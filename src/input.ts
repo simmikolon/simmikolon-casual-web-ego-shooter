@@ -11,6 +11,10 @@ export class Input {
   pressed = new Set<string>();
   /** Klick/Tap seit dem letzten Frame */
   clicked = false;
+  /** Rechtsklick bzw. Tap auf den Entladungs-Knopf seit dem letzten Frame */
+  altPressed = false;
+  /** Fläche des Entladungs-Knopfs auf Touch-Geräten, in Anteilen des Fensters: x0, y0, x1, y1 */
+  static readonly ALT_ZONE = [0.82, 0.26, 1, 0.6] as const;
 
   /** wird bei jeder echten Nutzergeste aufgerufen (z. B. um Audio freizuschalten) */
   onGesture: (() => void) | null = null;
@@ -44,6 +48,8 @@ export class Input {
         this.clicked = true;
         // Pointer Lock muss direkt in der Nutzergeste angefordert werden
         this.requestLock();
+      } else if (e.button === 2) {
+        this.altPressed = true;
       }
       this.onGesture?.();
     });
@@ -60,7 +66,7 @@ export class Input {
       if (!this.locked) this.mouseFire = false;
     });
 
-    // Touch: linke Bildschirmhälfte = Stick, rechte = Zielen + Dauerfeuer
+    // Touch: linke Bildschirmhälfte = Stick, rechte = Zielen + Dauerfeuer, Knopf am rechten Rand = Entladung
     canvas.addEventListener(
       'touchstart',
       (e) => {
@@ -68,8 +74,13 @@ export class Input {
         this.touch = true;
         this.clicked = true;
         this.onGesture?.();
+        const [zx0, zy0, zx1, zy1] = Input.ALT_ZONE;
         for (const t of Array.from(e.changedTouches)) {
-          if (t.clientX < window.innerWidth * 0.45 && this.moveId < 0) {
+          const u = t.clientX / window.innerWidth,
+            v = t.clientY / window.innerHeight;
+          if (u >= zx0 && u <= zx1 && v >= zy0 && v <= zy1) {
+            this.altPressed = true;
+          } else if (t.clientX < window.innerWidth * 0.45 && this.moveId < 0) {
             this.moveId = t.identifier;
             this.moveOX = t.clientX;
             this.moveOY = t.clientY;
@@ -136,5 +147,6 @@ export class Input {
     this.lookDX = 0;
     this.pressed.clear();
     this.clicked = false;
+    this.altPressed = false;
   }
 }

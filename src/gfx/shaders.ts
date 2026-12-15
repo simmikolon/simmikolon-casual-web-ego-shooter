@@ -256,8 +256,17 @@ out vec4 o;
 void main(){
   float d2 = dot(vUV, vUV);
   if (d2 > 1.0) discard;
-  float f = 1.0 - d2;
-  float a = mix(1.0, f * f, vSoft) * vColor.a;
+  float a;
+  if (vSoft > 1.5) {
+    // Ring (Schockwelle): harte Außenkante, nach innen auslaufend
+    float d = sqrt(d2);
+    a = smoothstep(0.45, 0.93, d) * (1.0 - smoothstep(0.93, 1.0, d));
+    a *= a;
+  } else {
+    float f = 1.0 - d2;
+    a = mix(1.0, f * f, vSoft);
+  }
+  a *= vColor.a;
   o = vec4(vColor.rgb * a, a);
 }`;
 

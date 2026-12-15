@@ -403,27 +403,62 @@ function heart(): Pix {
   return p;
 }
 
-function bolt(): Pix {
+/** Overdrive-Pickup: Doppelpfeil nach oben. */
+function over(): Pix {
   const p = new Pix(13, 15);
   const rows = [
-    '......XX...',
-    '.....XX....',
+    '.....X.....',
     '....XXX....',
-    '...XXX.....',
-    '..XXXXXXX..',
-    '....XXXX...',
+    '...XXXXX...',
+    '..XXX.XXX..',
+    '.XXX...XXX.',
+    '.XX..X..XX.',
     '....XXX....',
-    '...XXX.....',
-    '...XX......',
-    '..XX.......',
-    '..X........',
+    '...XXXXX...',
+    '..XXX.XXX..',
+    '.XXX...XXX.',
+    '.XX.....XX.',
   ];
   p.stamp(1, 2, rows, { X: E.yellow });
-  // heller Kern, magentafarbener Schein
-  p.set(6, 6, E.white);
-  p.set(7, 6, E.white);
+  p.set(6, 2, E.white);
+  p.set(6, 3, E.white);
   p.set(6, 7, E.white);
+  p.set(6, 8, E.white);
   p.outline(E.magenta);
+  return p;
+}
+
+/** Farben der Munitionskerne: [Rand, Symbol, dunkles Inneres] */
+export const CORE_COLORS: Record<string, [string, string, string]> = {
+  split: ['#ff3df0', '#ffb8fb', '#2a0630'],
+  arc: ['#2fd6ff', '#c8faff', '#06202e'],
+  burn: ['#ff7a1e', '#ffd166', '#2e1006'],
+};
+
+const CORE_SYMBOLS: Record<string, string[]> = {
+  // Fächer aus drei Splittern
+  split: ['X...X...X', 'X...X...X', '.X..X..X.', '.X..X..X.', '..X.X.X..', '..X.X.X..', '...XXX...', '....X....', '....X....'],
+  // Blitz
+  arc: ['.....XX..', '....XX...', '...XX....', '..XXXXX..', '....XX...', '...XX....', '..XX.....', '.XX......', '.X.......'],
+  // Flamme
+  burn: ['....X....', '....XX...', '...XXX...', '..XXXX.X.', '..XXXXXX.', '.XXXOXXX.', '.XXOOOXX.', '.XXOOOXX.', '..XXXXX..'],
+};
+
+/** Munitionskern: Glaskugel mit leuchtendem Symbol. */
+function core(kind: string, frame: number): Pix {
+  const [rim, sym, dark] = CORE_COLORS[kind];
+  const p = new Pix(17, 17);
+  p.disc(8.5, 8.5, 6.6, 6.6, emi(rim));
+  p.disc(8.5, 8.5, 5.3, 5.3, hex(dark));
+  p.stamp(4, 4, CORE_SYMBOLS[kind], { X: emi(sym), O: E.white });
+  // Glanzlicht auf dem Glas
+  p.set(4, 3, E.white);
+  p.set(3, 4, E.white);
+  p.set(4, 4, emi(sym));
+  p.outline(OUT);
+  // Funkeln
+  const sp: [number, number][] = frame ? [[1, 2], [15, 13], [13, 1]] : [[15, 3], [1, 13], [3, 15]];
+  for (const [x, y] of sp) p.set(x, y, emi(sym));
   return p;
 }
 
@@ -591,6 +626,13 @@ function weapon(frame: number): Pix {
     p.set(cx + sx * 12 - (sx > 0 ? 1 : 0), 62, g[5]);
     p.set(cx + sx * 12 - (sx > 0 ? 1 : 0), 81, g[5]);
   }
+  // Kernkammer im Deckel: leer dunkel, mit geladenem Kern leuchtet sie (HUD legt 'socket' darüber)
+  p.disc(cx, 72, 6.2, 6.2, g[0]);
+  p.disc(cx, 72, 5.2, 5.2, m[3]);
+  p.disc(cx, 71.4, 5.2, 4.6, m[5]);
+  p.disc(cx, 72.4, 4.6, 4.6, m[2]);
+  p.disc(cx, 72, 3.6, 3.6, hex('#05050c'));
+  p.set(cx - 2, 70, g[2]);
   // Kimme
   for (const sx of [-1, 1]) {
     const x0 = sx < 0 ? cx - 6 : cx + 2;
@@ -649,13 +691,35 @@ function weapon(frame: number): Pix {
   return p;
 }
 
-function muzzleFlash(seed: number): Pix {
+interface FlashStyle {
+  /** Farben von innen nach außen */
+  pal: [Col, Col, Col];
+  spikes: number;
+  /** höher = dünnere Zacken */
+  sharp: number;
+  /** Größe des runden Kerns */
+  base: number;
+  /** Mindestlänge der Zacken (0..1) */
+  min: number;
+}
+
+const FLASH_STYLES: Record<string, FlashStyle> = {
+  mg: { pal: [E.white, E.yellow, E.orange], spikes: 9, sharp: 1.6, base: 0.26, min: 0.45 },
+  // breiter Fächer aus vielen kurzen Zacken
+  split: { pal: [E.white, emi('#ffb8fb'), E.magenta], spikes: 14, sharp: 1.2, base: 0.3, min: 0.7 },
+  // wenige lange, dünne Funken
+  arc: { pal: [E.white, emi('#c8faff'), emi('#2fd6ff')], spikes: 6, sharp: 3.4, base: 0.17, min: 0.6 },
+  // runder Feuerball
+  burn: { pal: [emi('#fff3c0'), emi('#ffb52e'), emi('#ff4a12')], spikes: 7, sharp: 0.7, base: 0.36, min: 0.35 },
+};
+
+function muzzleFlash(seed: number, style: FlashStyle = FLASH_STYLES.mg): Pix {
   const rng = mulberry32(seed);
   const S = 76;
   const p = new Pix(S, S);
-  const N = 9;
+  const N = style.spikes;
   const len: number[] = [];
-  for (let i = 0; i < N; i++) len.push(0.45 + rng() * 0.55);
+  for (let i = 0; i < N; i++) len.push(style.min + rng() * (1 - style.min));
   const rot = rng() * 6.283;
   for (let y = 0; y < S; y++) {
     for (let x = 0; x < S; x++) {
@@ -665,11 +729,11 @@ function muzzleFlash(seed: number): Pix {
       const a = (((Math.atan2(dy, dx) + rot) / 6.283) * N + N * 4) % N;
       const i = Math.floor(a),
         fr = a - i;
-      const spike = Math.pow(1 - Math.abs(fr - 0.5) * 2, 1.6);
-      const edge = 0.26 + spike * len[i] * 0.72;
-      if (r < edge * 0.36) p.set(x, y, E.white);
-      else if (r < edge * 0.66) p.set(x, y, E.yellow);
-      else if (r < edge) p.set(x, y, E.orange);
+      const spike = Math.pow(1 - Math.abs(fr - 0.5) * 2, style.sharp);
+      const edge = style.base + spike * len[i] * (0.98 - style.base);
+      if (r < edge * 0.36) p.set(x, y, style.pal[0]);
+      else if (r < edge * 0.66) p.set(x, y, style.pal[1]);
+      else if (r < edge) p.set(x, y, style.pal[2]);
     }
   }
   return p;
@@ -733,6 +797,59 @@ function arrow(): Pix {
   return p;
 }
 
+/** Leuchtender Kern in der Kernkammer der Waffe (wird eingefärbt). */
+function socket(): Pix {
+  const p = new Pix(8, 8);
+  p.disc(4, 4, 3.6, 3.6, E.white);
+  return p;
+}
+
+/** Symbol der Entladung: Schockwellen-Ringe. */
+function waveIcon(): Pix {
+  const p = new Pix(11, 11);
+  p.stamp(
+    0,
+    0,
+    [
+      '...XXXXX...',
+      '..X.....X..',
+      '.X..XXX..X.',
+      'X..X...X..X',
+      'X.X..X..X.X',
+      'X.X.XXX.X.X',
+      'X.X..X..X.X',
+      'X..X...X..X',
+      '.X..XXX..X.',
+      '..X.....X..',
+      '...XXXXX...',
+    ],
+    { X: WHITE },
+  );
+  return p;
+}
+
+/** Maus mit hervorgehobener rechter Taste. */
+function mouseIcon(): Pix {
+  const p = new Pix(7, 10);
+  p.stamp(0, 0, ['.XXXXX.', 'X..XXXX', 'X..XXXX', 'X..XXXX', 'XXXXXXX', 'X.....X', 'X.....X', 'X.....X', 'X.....X', '.XXXXX.'], { X: WHITE });
+  return p;
+}
+
+/** Runder Touch-Knopf: Ring mit gerasterter Füllung. */
+function touchButton(): Pix {
+  const S = 31;
+  const p = new Pix(S, S);
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      const d = Math.hypot(x + 0.5 - S / 2, y + 0.5 - S / 2);
+      if (d > 15) continue;
+      if (d > 13.2) p.set(x, y, WHITE);
+      else if ((x + y) & 1) p.set(x, y, hex('#000000'));
+    }
+  }
+  return p;
+}
+
 /** Um 90° im Uhrzeigersinn gedrehte Kopie (für die seitlichen Trefferpfeile). */
 function rot90(src: Pix): Pix {
   const p = new Pix(src.h, src.w);
@@ -772,7 +889,11 @@ export function buildSprites(): Record<string, Pix> {
   s.spit0 = orb(0, emi('#3fbf2a'), E.lime);
   s.spit1 = orb(1, emi('#3fbf2a'), E.lime);
   s.heart = heart();
-  s.bolt = bolt();
+  s.over = over();
+  for (const k of Object.keys(CORE_COLORS)) {
+    s[`core_${k}0`] = core(k, 0);
+    s[`core_${k}1`] = core(k, 1);
+  }
   for (const k of Object.keys(TORCH_COLORS)) {
     const [a, b] = TORCH_COLORS[k];
     for (let f = 0; f < 3; f++) s[`torch_${k}${f}`] = torch(f, emi(a), emi(b));
@@ -790,6 +911,10 @@ export function buildSprites(): Record<string, Pix> {
   s.flash0 = muzzleFlash(3);
   s.flash1 = muzzleFlash(8);
   s.flash2 = muzzleFlash(21);
+  for (const k of ['split', 'arc', 'burn']) {
+    s[`flash_${k}0`] = muzzleFlash(5, FLASH_STYLES[k]);
+    s[`flash_${k}1`] = muzzleFlash(17, FLASH_STYLES[k]);
+  }
 
   const white = new Pix(4, 4);
   white.rect(0, 0, 4, 4, WHITE);
@@ -801,5 +926,9 @@ export function buildSprites(): Record<string, Pix> {
   s.dither = dither();
   s.arrow = arrow();
   s.arrowR = rot90(s.arrow);
+  s.socket = socket();
+  s.waveicon = waveIcon();
+  s.mouse = mouseIcon();
+  s.touchbtn = touchButton();
   return s;
 }

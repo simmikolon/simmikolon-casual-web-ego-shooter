@@ -10,15 +10,33 @@ Du spielst, so lange du überlebst.
 | --- | --- |
 | `W` `A` `S` `D` | laufen |
 | Maus | zielen (nur links/rechts, wie bei Doom) |
-| Linksklick halten (oder Leertaste) | feuern |
+| Linksklick halten (oder `J`) | feuern |
+| Rechtsklick (oder Leertaste) | Entladung – ab Feuerrate x3 |
 | `P` / `Esc` | Pause |
 | `M` · `C` · `F` · `+` `-` | Ton · CRT-Effekt · Vollbild · Maus-Empfindlichkeit |
 
-Touch: linke Bildschirmhälfte = laufen, rechte = zielen und Dauerfeuer.
+Touch: linke Bildschirmhälfte = laufen, rechte = zielen und Dauerfeuer,
+runder Knopf am rechten Rand = Entladung.
 
 **Der Kniff:** Die MG schießt anfangs langsam. Jeder Kill füllt die
 Feuerraten-Leiste (x1 bis x6) – wer am Stück tötet, feuert immer schneller.
-Ohne Kills kühlt sie wieder ab. Blitz-Pickups geben 8 Sekunden Overdrive.
+Ohne Kills kühlt sie wieder ab. Overdrive-Pickups (gelber Doppelpfeil) geben
+8 Sekunden volle Feuerrate.
+
+**Munitionskerne:** Zu jeder Welle (ab Welle 2) erscheint über dem Altar in der
+Hofmitte ein Kern; wer an den Altar tritt, lädt ihn für 10 Sekunden in die MG.
+Kolosse lassen ebenfalls einen fallen. Ein neuer Kern ersetzt den alten.
+
+| Kern | Wirkung |
+| --- | --- |
+| Splitter (magenta) | Fächer aus 5 Projektilen, kurze Reichweite, etwas langsamere Salven |
+| Blitz (cyan) | Treffer springt auf bis zu 3 Monster in der Nähe über |
+| Brand (orange) | Schüsse durchschlagen alles und setzen Monster in Brand |
+
+**Entladung:** Ab x3 lässt sich der Rausch als Schockwelle zünden. Je höher das
+Level, desto größer und stärker; für einen Augenblick ist man unverwundbar.
+Danach beginnt die Feuerrate wieder bei x1 – Kills durch die Welle heizen
+gleich wieder etwas auf.
 
 Monster: Ghul (Nahkampf), Irrlicht (schneller Schädelschwarm), Speier
 (Fernkampf), Blähling (explodiert – reißt andere mit) und Koloss (dicker Brocken).
@@ -55,16 +73,18 @@ src/
   gfx/             Renderer, Shader, Atlas
   game/
     arena.ts       Arenen (Karte als ASCII), Kollision, Wegfindung
-    game.ts        Spieler, MG, Monster, Spawn-Regisseur
+    game.ts        Spieler, MG (Kerne, Entladung), Monster, Spawn-Regisseur
     particles.ts   Partikel
 ```
 
 Eine neue Arena ist ein weiterer Eintrag in `ARENAS` (`src/game/arena.ts`):
-ASCII-Karte, Startpunkt, Farbstimmung und Lichter.
+ASCII-Karte, Startpunkt, Altar (dort erscheinen die Munitionskerne),
+Farbstimmung und Lichter.
 
 ### Hilfen zum Testen (URL-Parameter)
 
 - `?bot` – Autopilot spielt; `?bot&t=60` spult 60 Sekunden vor
 - `?zoo` – stellt alle Monster nebeneinander auf
 - `?sim=5` – spielt 5 Partien im Zeitraffer, Ergebnis in der Konsole
+  (`&cores=0` / `&alt=0`: der Bot ignoriert Kerne bzw. die Entladung)
 - `?debug=art` – zeigt alle erzeugten Grafiken

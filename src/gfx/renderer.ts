@@ -259,6 +259,11 @@ export class FxBatch {
     this.v(i + FX_STRIDE * 3, x - rad, y, z + rad, -1, 1, r, g, b, a, soft);
   }
 
+  /** Ring flach auf dem Boden (Schockwelle). */
+  ring(x: number, y: number, z: number, rad: number, r: number, g: number, b: number, a: number): void {
+    this.floorDisc(x, y, z, rad, r, g, b, a, 2);
+  }
+
   /** Zur Kamera gedrehte Scheibe (Feuerball, Lichthof). */
   disc(rx: number, rz: number, x: number, y: number, z: number, rad: number, r: number, g: number, b: number, a: number, soft = 1): void {
     if (this.n >= this.cap) return;
@@ -402,7 +407,7 @@ export class Renderer {
   world = new SpriteBatch(4096);
   hud = new SpriteBatch(2048);
   shadows = new FxBatch(256);
-  add = new FxBatch(512);
+  add = new FxBatch(1024);
   rects: Record<string, Rect> = {};
 
   private pSky: Program;

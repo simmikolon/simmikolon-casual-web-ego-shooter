@@ -1,6 +1,6 @@
 // HUD und Menüs. Alles wird in denselben Niedrig-Auflösungs-Puffer gezeichnet
 // wie die Welt und bekommt dadurch Bloom und Röhren-Look gratis dazu.
-import { EYE, ENEMIES, LEVEL_COLORS, type Game } from './game/game';
+import { CORES, CORE_TIME, DISCHARGE_LEVEL, EYE, ENEMIES, LEVEL_COLORS, type Game } from './game/game';
 import type { Renderer, RGB } from './gfx/renderer';
 import { angDiff } from './core/util';
 
@@ -24,6 +24,10 @@ const YELLOW: RGB = [1, 0.92, 0.35];
 const PINK: RGB = [1, 0.3, 0.55];
 const MAGENTA: RGB = [1, 0.25, 0.9];
 const RED: RGB = [1, 0.2, 0.25];
+const INK: RGB = [0.03, 0.01, 0.06];
+const OFF: RGB = [0.3, 0.24, 0.42];
+/** Mitte des Entladungs-Knopfs auf Touch-Geräten, in Anteilen des Bildes (passt zu Input.ALT_ZONE) */
+const TOUCH_BTN = [0.91, 0.43] as const;
 const tmpL: [number, number, number] = [1, 1, 1];
 
 const mmss = (t: number): string => {
@@ -56,13 +60,16 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     hud.text('ÜBERLEBE. SO LANGE DU KANNST.', cx, 90, 1, LAV, 0.5);
     if (Math.floor(ui.clock * 2.2) & 1) hud.text(ui.touch ? 'TIPPEN ZUM START' : 'KLICK ZUM START', cx, 122, 2, YELLOW, 0.5, 0.5);
     if (ui.touch) {
-      hud.text('LINKS: LAUFEN - RECHTS: ZIELEN + FEUERN', cx, 164, 1, WHITE, 0.5);
+      hud.text('LINKS: LAUFEN - RECHTS: ZIELEN + FEUERN', cx, 153, 1, WHITE, 0.5);
+      hud.text('KNOPF AM RECHTEN RAND: ENTLADUNG', cx, 164, 1, WHITE, 0.5);
     } else {
-      hud.text('WASD - LAUFEN   MAUS - ZIELEN   LINKSKLICK - FEUERN', cx, 164, 1, WHITE, 0.5);
+      hud.text('WASD - LAUFEN   MAUS - ZIELEN', cx, 153, 1, WHITE, 0.5);
+      hud.text('LINKSKLICK - FEUERN   RECHTSKLICK - ENTLADUNG', cx, 164, 1, WHITE, 0.5);
     }
-    hud.text('JEDER KILL HEIZT DIE MG AUF. BLEIB IM RAUSCH!', cx, 178, 1, PINK, 0.5);
-    hud.text('ARENA: ' + g.arena.def.name + (ui.best > 0 ? '   BESTWERT ' + ui.best : ''), cx, 198, 1, YELLOW, 0.5);
-    hud.text('M - TON   C - CRT   F - VOLLBILD   +/- MAUS', cx, 222, 1, DIM, 0.5);
+    hud.text('JEDER KILL HEIZT DIE MG AUF. BLEIB IM RAUSCH!', cx, 180, 1, PINK, 0.5);
+    hud.text('ZU JEDER WELLE: EIN MUNITIONSKERN AM ALTAR', cx, 191, 1, CORES.arc.col, 0.5);
+    hud.text('ARENA: ' + g.arena.def.name + (ui.best > 0 ? '   BESTWERT ' + ui.best : ''), cx, 207, 1, YELLOW, 0.5);
+    hud.text('M - TON   C - CRT   F - VOLLBILD   +/- MAUS', cx, 223, 1, DIM, 0.5);
     return;
   }
 
@@ -77,8 +84,24 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     tmpL[0] = Math.min(1.25, tmpL[0]);
     tmpL[1] = Math.min(1.25, tmpL[1]);
     tmpL[2] = Math.min(1.25, tmpL[2]);
-    if (g.muzzle > 0.3) hud.sprite2d('flash' + g.flashIdx, gx + 64 - 38, gy + 9 - 38, 1, lvCol, 1);
+    const core = g.dead ? null : g.core;
+    if (g.muzzle > 0.3) {
+      if (core) {
+        // jeder Kern hat sein eigenes Mündungsfeuer; der Splitter ein besonders breites
+        const sc = core === 'split' ? 1.3 : 1;
+        hud.sprite2d('flash_' + core + (g.flashIdx & 1), gx + 64 - 38 * sc, gy + 9 - 38 * sc, sc, WHITE, 1);
+      } else {
+        hud.sprite2d('flash' + g.flashIdx, gx + 64 - 38, gy + 9 - 38, 1, lvCol, 1);
+      }
+    }
     hud.sprite2d(g.muzzle > 0.45 ? 'gun1' : 'gun0', gx, gy, 1, WHITE, 0, 1, tmpL);
+    if (core && !(g.coreT < 2.5 && Math.floor(g.coreT * 8) & 1)) {
+      // geladener Kern glüht in der Kammer und färbt das Korn
+      const cc = CORES[core].col;
+      hud.sprite2d('socket', gx + 60, gy + 68, 1, cc, 1);
+      hud.fill(gx + 63, gy + 71, 2, 2, WHITE, 1);
+      hud.fill(gx + 63, gy + 3, 2, 2, cc, 1);
+    }
   }
 
   if (!g.dead) {
@@ -102,7 +125,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     // ---- Leben (unten links)
     const low = g.hp <= 30;
     const hpCol: RGB = low ? (Math.floor(ui.clock * 6) & 1 ? RED : [1, 0.6, 0.6]) : g.hp <= 60 ? YELLOW : [0.45, 1, 0.5];
-    hud.sprite2d('hudheart', 9, H - 24, 2, [0.03, 0.01, 0.06]);
+    hud.sprite2d('hudheart', 9, H - 24, 2, INK);
     hud.sprite2d('hudheart', 8, H - 25, 2, hpCol, low ? 0.6 : 0.2);
     hud.text(String(Math.ceil(g.hp)), 28, H - 24, 2, hpCol, 0, low ? 0.5 : 0.15);
 
@@ -113,13 +136,44 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       bh = 7;
     const od = g.overdrive > 0;
     hud.text(od ? 'OVERDRIVE' : 'FEUERRATE', bx, by - 10, 1, od ? YELLOW : LAV);
-    hud.fill(bx - 1, by - 1, bw + 2, bh + 2, [0.03, 0.01, 0.06]);
+    hud.fill(bx - 1, by - 1, bw + 2, bh + 2, INK);
     hud.fill(bx, by, bw, bh, [0.14, 0.09, 0.22]);
     const fillW = Math.round(bw * g.heat);
     const pulse = od ? 0.6 + 0.4 * Math.sin(ui.clock * 14) : 1;
     if (fillW > 0) hud.fill(bx, by, fillW, bh, [lvCol[0] * pulse, lvCol[1] * pulse, lvCol[2] * pulse], 0.25 + g.heat * 0.5);
-    for (const at of [0.12, 0.28, 0.46, 0.66, 0.86]) hud.fill(bx + Math.round(bw * at), by, 1, bh, [0.03, 0.01, 0.06]);
+    for (const at of [0.12, 0.28, 0.46, 0.66, 0.86]) hud.fill(bx + Math.round(bw * at), by, 1, bh, INK);
     hud.text('x' + g.level, W - 8, H - 24, 2, lvCol, 1, 0.2 + g.heat * 0.5);
+
+    // ---- Entladung: ab x3 bereit (Marke über der Leiste, Symbol daneben bzw. Touch-Knopf)
+    const ready = g.canDischarge;
+    const beat = 0.85 + 0.15 * Math.sin(ui.clock * 9);
+    const dCol: RGB = ready ? [(lvCol[0] * 0.7 + 0.3) * beat, (lvCol[1] * 0.7 + 0.3) * beat, (lvCol[2] * 0.7 + 0.3) * beat] : OFF;
+    hud.fill(bx + Math.round(bw * 0.28) - 1, by - 3, 3, 2, ready ? WHITE : OFF, ready ? 0.6 : 0);
+    if (ui.touch) {
+      const tx = Math.round(W * TOUCH_BTN[0]),
+        ty = Math.round(H * TOUCH_BTN[1]);
+      hud.sprite2d('touchbtn', tx - 15, ty - 15, 1, dCol, ready ? 0.7 : 0);
+      hud.sprite2d('waveicon', tx - 5, ty - 5, 1, ready ? WHITE : OFF, ready ? 0.8 : 0);
+    } else {
+      const wide = W >= 380;
+      hud.sprite2d('waveicon', bx - (wide ? 29 : 15), by - 3, 1, dCol, ready ? 0.7 : 0);
+      if (wide) hud.sprite2d('mouse', bx - 14, by - 2, 1, dCol, ready ? 0.5 : 0);
+    }
+    if (g.tipT > 0 && ready && Math.floor(ui.clock * 3) % 3 !== 0) {
+      hud.text(ui.touch ? 'KNOPF RECHTS: ENTLADUNG' : 'RECHTSKLICK: ENTLADUNG', cx, H / 2 - 30, 1, lvCol, 0.5, 0.6);
+    }
+
+    // ---- Munitionskern: Name, Restzeit, Symbol (über der Feuerrate)
+    if (g.core) {
+      const c = CORES[g.core];
+      const hide = g.coreT < 2.5 && Math.floor(g.coreT * 8) & 1;
+      hud.text(c.name, bx, by - 29, 1, c.col, 0, 0.5);
+      hud.fill(bx - 1, by - 21, bw + 2, 5, INK);
+      hud.fill(bx, by - 20, bw, 3, [0.14, 0.09, 0.22]);
+      const cw = Math.round((bw * g.coreT) / CORE_TIME);
+      if (cw > 0 && !hide) hud.fill(bx, by - 20, cw, 3, c.col, 0.7);
+      if (!hide) hud.sprite2d('core_' + g.core + (Math.floor(ui.clock * 6) & 1), W - 30, by - 36, 1, WHITE);
+    }
 
     // ---- Punkte (oben links)
     hud.text(String(g.score), 8, 7, 2, WHITE, 0, 0.1);
@@ -152,9 +206,18 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     for (const p of g.pickups) {
       const dx = p.x - g.x,
         dz = p.z - g.z;
-      const px = (-fz * dx + fx * dz) * sc,
+      let px = (-fz * dx + fx * dz) * sc,
         py = -(fx * dx + fz * dz) * sc;
-      if (Math.hypot(px, py) < 19 && Math.floor(ui.clock * 5) & 1) hud.fill(Math.round(rcx + px), Math.round(rcy + py), 1, 1, WHITE, 1);
+      const l = Math.hypot(px, py);
+      if (p.kind === 'core') {
+        // Kerne bleiben auch am Radarrand sichtbar: sie sind das Ziel der Welle
+        if (l > 19) {
+          px *= 19 / l;
+          py *= 19 / l;
+        }
+        const big = Math.floor(ui.clock * 5) & 1 ? 3 : 2;
+        hud.fill(Math.round(rcx + px - big / 2), Math.round(rcy + py - big / 2), big, big, CORES[p.core].col, 1);
+      } else if (l < 19 && Math.floor(ui.clock * 5) & 1) hud.fill(Math.round(rcx + px), Math.round(rcy + py), 1, 1, WHITE, 1);
     }
     hud.fill(rcx - 1, rcy - 1, 2, 2, WHITE, 0.6);
     hud.fill(rcx - 0.5, rcy - 4, 1, 3, WHITE, 0.3);
@@ -164,6 +227,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       const s = g.bannerT > 2.45 ? 4 : 3;
       hud.text(g.banner, cx + 2, 52 + 2, s, MAGENTA, 0.5, 0.3, false);
       hud.text(g.banner, cx, 52, s, WHITE, 0.5, 0.6, false);
+      if (g.bannerSub) hud.text(g.bannerSub, cx, 52 + s * 7 + 6, 1, g.bannerSubCol, 0.5, 0.7);
     }
     if (g.popupT > 0 && (g.popupT > 0.4 || Math.floor(g.popupT * 18) & 1)) {
       const rise = Math.round((1.5 - Math.min(1.5, g.popupT)) * 6);
@@ -180,6 +244,14 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     hud.text('C - CRT-EFFEKT: ' + (ui.crt ? 'AN' : 'AUS'), cx, 156, 1, LAV, 0.5);
     hud.text('+/- MAUS: ' + ui.sens.toFixed(1), cx, 168, 1, LAV, 0.5);
     hud.text('F - VOLLBILD', cx, 180, 1, LAV, 0.5);
+    hud.text(
+      ui.touch ? 'KNOPF RECHTS - ENTLADUNG (AB x' + DISCHARGE_LEVEL + ')' : 'RECHTSKLICK / LEERTASTE - ENTLADUNG (AB x' + DISCHARGE_LEVEL + ')',
+      cx,
+      128,
+      1,
+      LAV,
+      0.5,
+    );
   } else if (ui.mode === 'dead') {
     const t = g.deadT;
     if (t > 0.5) {
@@ -196,6 +268,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       }
       hud.text('ZEIT ' + mmss(g.time) + '   KILLS ' + g.kills + '   WELLE ' + g.wave, cx, 144, 1, LAV, 0.5);
       hud.text('HÖCHSTER RAUSCH x' + g.bestLevel, cx, 156, 1, LEVEL_COLORS[g.bestLevel], 0.5);
+      hud.text('KERNE ' + g.corePicks + '   ENTLADUNGEN ' + g.discharges, cx, 168, 1, DIM, 0.5);
     }
     if (t > 1.1 && Math.floor(ui.clock * 2.2) & 1) {
       hud.text(ui.touch ? 'TIPPEN - NOCHMAL' : 'KLICK ODER [R] - NOCHMAL', cx, 188, 2, YELLOW, 0.5, 0.5);

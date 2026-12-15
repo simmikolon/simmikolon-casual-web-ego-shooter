@@ -36,6 +36,9 @@ export class Audio {
   private lastShot = 0;
   private lastHit = 0;
   private lastSpawn = 0;
+  private lastKill = 0;
+  private lastZap = 0;
+  private lastDenied = 0;
 
   private paused = false;
 
@@ -187,15 +190,91 @@ export class Audio {
 
   // ---------------------------------------------------------------- Effekte
 
-  shot(heat: number): void {
+  /** core: geladener Munitionskern ('split' | 'arc' | 'burn') oder null für die blanke MG */
+  shot(heat: number, core: string | null = null): void {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     if (t - this.lastShot < 0.035) return;
     this.lastShot = t;
     const p = 1 + heat * 0.35 + (Math.random() - 0.5) * 0.08;
-    this.burst('bandpass', 1500 * p, 0.8, t, 0.09, 0.5, this.sfxBus, 500);
+    if (core === 'split') {
+      // schwere Salve: tiefer, länger, mehr Druck
+      this.burst('lowpass', 1500 * p, 0.7, t, 0.15, 0.6, this.sfxBus, 260);
+      this.tone('square', 120 * p, 42, t, 0.1, 0.3, this.sfxBus);
+      this.tone('sine', 82, 34, t, 0.15, 0.5, this.sfxBus);
+      return;
+    }
+    this.burst('bandpass', 1500 * p, 0.8, t, 0.09, core ? 0.4 : 0.5, this.sfxBus, 500);
     this.tone('square', 170 * p, 55, t, 0.07, 0.3, this.sfxBus);
     this.tone('sine', 95, 40, t, 0.1, 0.4, this.sfxBus);
+    if (core === 'arc') {
+      // elektrisches Sirren obendrauf
+      this.tone('sawtooth', 2100 * p, 420, t, 0.06, 0.1, this.sfxBus);
+      this.burst('highpass', 5200, 0.6, t, 0.04, 0.12, this.sfxBus);
+    } else if (core === 'burn') {
+      // Fauchen
+      this.burst('bandpass', 2800, 0.6, t, 0.18, 0.2, this.sfxBus, 700);
+    }
+  }
+
+  /** Kettenblitz springt über */
+  zap(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (t - this.lastZap < 0.05) return;
+    this.lastZap = t;
+    const f = 1700 + Math.random() * 900;
+    this.tone('square', f, f * 0.3, t, 0.07, 0.07, this.sfxBus);
+    this.burst('highpass', 6000, 0.5, t, 0.05, 0.1, this.sfxBus);
+  }
+
+  /** Ein Munitionskern erscheint am Altar */
+  coreSpawn(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    [86, 93, 98, 105].forEach((n, i) => {
+      this.tone('triangle', midi(n), midi(n), t + 0.25 + i * 0.07, 0.3, 0.1, this.sfxBus, 0.01);
+      this.tone('sine', midi(n), midi(n), t + 0.25 + i * 0.07, 0.4, 0.09, this.delay, 0.01);
+    });
+  }
+
+  /** Kern geladen: die Waffe fährt hoch */
+  corePickup(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone('sawtooth', 110, 660, t, 0.26, 0.2, this.sfxBus, 0.01);
+    this.burst('bandpass', 500, 2, t, 0.26, 0.16, this.sfxBus, 3600);
+    [69, 76, 81, 88].forEach((n, i) => this.tone('square', midi(n), midi(n), t + 0.12 + i * 0.045, 0.14, 0.11, this.sfxBus));
+    this.tone('triangle', midi(93), midi(93), t + 0.3, 0.35, 0.12, this.delay);
+  }
+
+  /** Kern verbraucht */
+  coreEnd(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone('triangle', midi(76), midi(69), t, 0.12, 0.14, this.sfxBus);
+    this.tone('triangle', midi(69), midi(57), t + 0.1, 0.2, 0.12, this.sfxBus);
+  }
+
+  /** Entladung: dumpfer Schlag, der nach außen wegrollt */
+  discharge(level: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const k = 0.75 + level * 0.05;
+    this.tone('sine', 190, 24, t, 0.9, 0.9 * k, this.sfxBus);
+    this.tone('sawtooth', 620, 36, t, 0.45, 0.28 * k, this.sfxBus);
+    this.burst('lowpass', 3200, 0.7, t, 0.85, 0.8 * k, this.sfxBus, 70);
+    this.burst('bandpass', 400, 1.5, t + 0.03, 0.4, 0.22, this.sfxBus, 5000);
+    this.tone('triangle', midi(50), midi(38), t + 0.05, 0.8, 0.16, this.delay, 0.01);
+  }
+
+  /** Entladung noch nicht bereit */
+  denied(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (t - this.lastDenied < 0.25) return;
+    this.lastDenied = t;
+    this.tone('square', 150, 110, t, 0.07, 0.12, this.sfxBus);
   }
 
   hit(): void {
@@ -209,6 +288,9 @@ export class Audio {
   kill(big: boolean): void {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
+    // viele gleichzeitige Kills (Entladung, Explosion) nicht aufeinanderstapeln
+    if (!big && t - this.lastKill < 0.03) return;
+    this.lastKill = t;
     const f = big ? 150 : 300 + Math.random() * 120;
     this.tone('sawtooth', f, f * 0.22, t, big ? 0.5 : 0.2, big ? 0.34 : 0.2, this.sfxBus);
     this.burst('lowpass', big ? 900 : 1600, 1, t, big ? 0.45 : 0.16, big ? 0.4 : 0.24, this.sfxBus, 200);

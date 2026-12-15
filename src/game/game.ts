@@ -1,4 +1,5 @@
-// Die Spielwelt: Spieler, MG, Monster, Geschosse, Pickups und der Spawn-Regisseur.
+// Die Spielwelt: Spieler, MG mit Munitionskernen und Entladung, Monster,
+// Geschosse, Pickups und der Spawn-Regisseur.
 import { Arena, type ArenaDef } from './arena';
 import { Particles } from './particles';
 import type { Audio } from '../audio';
@@ -169,6 +170,8 @@ export interface Enemy {
   anim: number;
   flash: number;
   cool: number;
+  /** Restzeit des Brandes (Brand-Kern) */
+  burn: number;
   seed: number;
   gone: boolean;
 }
@@ -181,11 +184,21 @@ interface Shot {
   vz: number;
   life: number;
 }
-interface Pickup {
+export type PickupKind = 'heart' | 'over' | 'core';
+export interface Pickup {
   x: number;
+  y: number;
   z: number;
-  kind: 'heart' | 'bolt';
+  kind: PickupKind;
+  core: CoreKind;
+  /** Alter (für die Animation) */
   t: number;
+  /** Restlebenszeit */
+  ttl: number;
+  /** kreist über dem Altar, bis der Spieler nah genug herankommt */
+  orbit: boolean;
+  /** fliegt dem Spieler ohne Reichweitengrenze zu */
+  homing: boolean;
 }
 interface Decal {
   x: number;
@@ -206,6 +219,8 @@ interface Tracer {
   t: number;
   life: number;
   col: RGB;
+  /** halbe Breite */
+  w: number;
 }
 interface Blast {
   x: number;
@@ -223,6 +238,23 @@ interface FlashLight {
   life: number;
   ball: number;
 }
+/** Kettenblitz: Folge von Punkten (x,y,z, x,y,z, ...) */
+interface Arc {
+  pts: number[];
+  t: number;
+  life: number;
+}
+/** Schockwelle der Entladung */
+interface Ring {
+  x: number;
+  z: number;
+  radius: number;
+  col: RGB;
+  t: number;
+  life: number;
+  /** Stärke des Lichts, das der Ring wirft (0 = keins) */
+  glow: number;
+}
 
 export interface Controls {
   /** -1..1 seitwärts (rechts positiv) */
@@ -232,6 +264,8 @@ export interface Controls {
   /** Drehung in Radiant für diesen Frame */
   turn: number;
   fire: boolean;
+  /** Entladung auslösen (einmaliger Tastendruck) */
+  alt: boolean;
 }
 
 const LEVEL_AT = [0, 0.12, 0.28, 0.46, 0.66, 0.86];
@@ -253,8 +287,48 @@ const levelOf = (heat: number): number => {
   return l;
 };
 
+// ---------------------------------------------------------------- Munitionskerne
+
+export type CoreKind = 'split' | 'arc' | 'burn';
+/** Laden die MG für kurze Zeit mit anderer Munition. */
+export const CORES: Record<CoreKind, { name: string; col: RGB }> = {
+  // Fächer aus Projektilen, kurze Reichweite
+  split: { name: 'SPLITTER', col: [1, 0.3, 0.92] },
+  // Treffer springt auf Nachbarn über
+  arc: { name: 'BLITZ', col: [0.3, 0.88, 1] },
+  // durchschlägt alles und setzt in Brand
+  burn: { name: 'BRAND', col: [1, 0.52, 0.14] },
+};
+const CORE_KINDS: CoreKind[] = ['split', 'arc', 'burn'];
+export const CORE_TIME = 10;
+
+const SPLIT_PELLETS = 5;
+const SPLIT_FAN = 0.36;
+const SPLIT_RANGE = 7.5;
+/** Splitter feuert schwerere Salven, dafür etwas langsamer */
+const SPLIT_RATE = 0.62;
+const ARC_JUMPS = 3;
+const ARC_RANGE = 3.4;
+const BURN_TIME = 3;
+
+/** Höhe, in der der Kern über dem Altar kreist, und Abstand, ab dem er dem Spieler zufliegt */
+const ALTAR_Y = 0.66;
+const ALTAR_REACH = 2.5;
+
+// ---------------------------------------------------------------- Entladung
+
+/** Ab diesem Rausch-Level lässt sich die Entladung zünden */
+export const DISCHARGE_LEVEL = 3;
+const DISCHARGE_DMG = [0, 0, 0, 4, 6, 9, 14];
+const dischargeRadius = (level: number): number => 3 + 0.9 * (level - 2);
+
 const WHITE: RGB = [1, 1, 1];
 const SPARK: RGB = [1, 0.85, 0.4];
+const FLAME: RGB[] = [
+  [1, 0.85, 0.3],
+  [1, 0.5, 0.12],
+  [1, 0.25, 0.08],
+];
 const tmpDir = { x: 0, z: 0 };
 const tmpL: [number, number, number] = [1, 1, 1];
 
@@ -284,6 +358,22 @@ export class Game {
   kick = 0;
   gunFrame = 0;
 
+  // Munitionskern
+  core: CoreKind | null = null;
+  coreT = 0;
+  private coreBag: CoreKind[] = [];
+  private lastCore: CoreKind | null = null;
+
+  // Entladung
+  dischargeCool = 0;
+  discharges = 0;
+  corePicks = 0;
+  /** > 0, solange der Hinweis auf die Entladung eingeblendet wird */
+  tipT = 0;
+  private tipShown = false;
+  private quiet = false;
+  private killMul = 0;
+
   // Gefühl
   bobT = 0;
   bobAmp = 0;
@@ -303,6 +393,8 @@ export class Game {
   wave = 0;
   bestLevel = 1;
   banner = '';
+  bannerSub = '';
+  bannerSubCol: RGB = WHITE;
   bannerT = 0;
   popup = '';
   popupT = 0;
@@ -315,6 +407,8 @@ export class Game {
   tracers: Tracer[] = [];
   blasts: Blast[] = [];
   flashes: FlashLight[] = [];
+  arcs: Arc[] = [];
+  rings: Ring[] = [];
 
   // Regisseur
   private budget = 0;
@@ -335,7 +429,21 @@ export class Game {
   }
 
   get fireRate(): number {
-    return 3.6 + 11.4 * this.heat;
+    return (3.6 + 11.4 * this.heat) * (this.core === 'split' ? SPLIT_RATE : 1);
+  }
+
+  /** Farbe von Mündungsfeuer und Leuchtspur: der Kern übersteuert den Rausch */
+  get shotColor(): RGB {
+    return this.core ? CORES[this.core].col : LEVEL_COLORS[this.level];
+  }
+
+  get canDischarge(): boolean {
+    return !this.dead && this.level >= DISCHARGE_LEVEL && this.dischargeCool <= 0;
+  }
+
+  /** Unter diesen Wert kühlt der Rausch nicht von selbst ab – er steigt mit den Wellen leicht an */
+  private get heatFloor(): number {
+    return Math.min(0.3, Math.max(0, this.wave - 1) * 0.03);
   }
 
   get alive(): number {
@@ -352,7 +460,7 @@ export class Game {
     if (!this.dead) {
       this.time += dt;
       this.updatePlayer(dt, c);
-      this.updateWeapon(dt, c.fire);
+      this.updateWeapon(dt, c.fire, c.alt);
       this.direct(dt);
     } else {
       this.deadT += dt;
@@ -377,6 +485,10 @@ export class Game {
     this.tracers = this.tracers.filter((t) => t.t < t.life);
     for (const f of this.flashes) f.t += dt;
     this.flashes = this.flashes.filter((f) => f.t < f.life);
+    for (const a of this.arcs) a.t += dt;
+    if (this.arcs.length) this.arcs = this.arcs.filter((a) => a.t < a.life);
+    for (const g of this.rings) g.t += dt;
+    if (this.rings.length) this.rings = this.rings.filter((g) => g.t < g.life);
     for (const d of this.decals) d.t += dt;
     if (this.decals.length > 0 && this.decals[0].t > 30) this.decals.shift();
     for (const d of this.dmgDirs) d.t -= dt;
@@ -392,6 +504,7 @@ export class Game {
     this.screenFlash = Math.max(0, this.screenFlash - dt * 5);
     this.bannerT = Math.max(0, this.bannerT - dt);
     this.popupT = Math.max(0, this.popupT - dt);
+    this.tipT = Math.max(0, this.tipT - dt);
     this.iframes = Math.max(0, this.iframes - dt);
   }
 
@@ -420,18 +533,29 @@ export class Game {
     this.sway = damp(this.sway, clamp(c.turn / Math.max(dt, 0.001), -6, 6) * -1.6 - mx * 3, 9, dt);
   }
 
-  private updateWeapon(dt: number, fire: boolean): void {
+  private updateWeapon(dt: number, fire: boolean, alt: boolean): void {
     // Der Rausch will gefüttert werden: er klingt ständig ab, ohne Kills schneller.
     this.sinceKill += dt;
     this.overdrive = Math.max(0, this.overdrive - dt);
     if (this.overdrive > 0) {
       this.heat = 1;
-    } else {
-      const floor = Math.min(0.3, Math.max(0, this.wave - 1) * 0.03);
+    } else if (this.heat > this.heatFloor) {
+      // der Boden bremst nur das Abkühlen – nach einer Entladung muss man sich wieder hochschießen
       const rate = this.sinceKill < 0.9 ? 0.015 + 0.055 * this.heat : 0.035 + 0.12 * this.heat;
-      this.heat = Math.max(floor, this.heat - dt * rate);
+      this.heat = Math.max(this.heatFloor, this.heat - dt * rate);
     }
     this.level = Math.min(this.level, levelOf(this.heat));
+
+    if (this.core) {
+      this.coreT -= dt;
+      if (this.coreT <= 0) {
+        this.core = null;
+        this.coreT = 0;
+        this.sfx.coreEnd();
+      }
+    }
+    this.dischargeCool = Math.max(0, this.dischargeCool - dt);
+    if (alt) this.discharge();
 
     this.fireCool -= dt;
     if (fire) {
@@ -446,64 +570,21 @@ export class Game {
   }
 
   private shoot(): void {
-    const A = this.arena;
-    const a = this.yaw + (Math.random() - 0.5) * (0.018 + this.heat * 0.035);
-    const dx = Math.cos(a),
-      dz = Math.sin(a);
-    let bestT = A.ray(this.x, this.z, dx, dz, 40, A.shot);
-    let best: Enemy | null = null;
-    for (const e of this.enemies) {
-      if (e.state === S_DYING || (e.state === S_SPAWN && e.t < 0.2)) continue;
-      const ex = e.x - this.x,
-        ez = e.z - this.z;
-      const t = ex * dx + ez * dz;
-      if (t < 0.05 || t > bestT) continue;
-      const hr = e.def.hitR;
-      if (ex * ex + ez * ez - t * t < hr * hr) {
-        best = e;
-        bestT = t;
+    const core = this.core;
+    const col = this.shotColor;
+    if (core === 'split') {
+      // Fächer: das mittlere Projektil geht genau dorthin, wohin man zielt
+      for (let i = 0; i < SPLIT_PELLETS; i++) {
+        const a = this.yaw + (i / (SPLIT_PELLETS - 1) - 0.5) * SPLIT_FAN + (Math.random() - 0.5) * 0.05;
+        this.fireRay(a, col, core);
       }
-    }
-    const hx = this.x + dx * bestT,
-      hz = this.z + dz * bestT;
-    const hy = best ? best.def.fly + best.def.h * (0.4 + Math.random() * 0.25) : 0.42 + Math.random() * 0.3;
-    const col = LEVEL_COLORS[this.level];
-    const fx = Math.cos(this.yaw),
-      fz = Math.sin(this.yaw);
-    this.tracers.push({
-      ax: this.x + fx * 0.45,
-      ay: EYE - 0.19,
-      az: this.z + fz * 0.45,
-      bx: hx,
-      by: hy,
-      bz: hz,
-      t: 0,
-      life: clamp(bestT / 70, 0.05, 0.14),
-      col,
-    });
-
-    if (best) {
-      this.damage(best, 1, dx, dz, hx, hy, hz, true);
     } else {
-      // Funken an der Wand
-      for (let i = 0; i < 5; i++) {
-        this.parts.spawn(
-          hx - dx * 0.06,
-          hy,
-          hz - dz * 0.06,
-          -dx * rand(0.5, 3) + rand(-1.5, 1.5),
-          rand(0, 3),
-          -dz * rand(0.5, 3) + rand(-1.5, 1.5),
-          rand(0.15, 0.4),
-          0.04,
-          SPARK,
-          9,
-          1,
-        );
-      }
+      this.fireRay(this.yaw + (Math.random() - 0.5) * (0.018 + this.heat * 0.035), col, core);
     }
 
     // Hülse fliegt nach rechts weg
+    const fx = Math.cos(this.yaw),
+      fz = Math.sin(this.yaw);
     const rx = -fz,
       rz = fx;
     this.parts.spawn(
@@ -520,12 +601,215 @@ export class Game {
       0.35,
     );
 
+    const heavy = core === 'split';
     this.muzzle = 1;
     this.flashIdx = (this.flashIdx + 1 + Math.floor(Math.random() * 2)) % 3;
     this.gunFrame ^= 1;
-    this.kick = 1;
-    this.shake = Math.min(1.6, this.shake + 0.16 + this.heat * 0.14);
-    this.sfx.shot(this.heat);
+    this.kick = heavy ? 1.5 : 1;
+    this.shake = Math.min(1.6, this.shake + (heavy ? 0.3 : 0.16) + this.heat * 0.14);
+    this.sfx.shot(this.heat, core);
+  }
+
+  /** Abstand entlang des Strahls, in dem er das Monster trifft, sonst -1. */
+  private rayHit(e: Enemy, dx: number, dz: number, maxT: number): number {
+    if (e.state === S_DYING || (e.state === S_SPAWN && e.t < 0.2)) return -1;
+    const ex = e.x - this.x,
+      ez = e.z - this.z;
+    const t = ex * dx + ez * dz;
+    if (t < 0.05 || t > maxT) return -1;
+    const hr = e.def.hitR;
+    return ex * ex + ez * ez - t * t < hr * hr ? t : -1;
+  }
+
+  /** Ein Projektil: Trefferprüfung, Schaden, Leuchtspur. */
+  private fireRay(a: number, col: RGB, core: CoreKind | null): void {
+    const A = this.arena;
+    const dx = Math.cos(a),
+      dz = Math.sin(a);
+    const wallT = A.ray(this.x, this.z, dx, dz, 40, A.shot);
+    let endT = core === 'split' ? Math.min(wallT, SPLIT_RANGE) : wallT;
+    let hy = 0.42 + Math.random() * 0.3;
+    let hitAny = false;
+
+    if (core === 'burn') {
+      // durchschlägt alles bis zur Wand und setzt in Brand
+      for (const e of this.enemies) {
+        const t = this.rayHit(e, dx, dz, wallT);
+        if (t < 0) continue;
+        hitAny = true;
+        const ey = e.def.fly + e.def.h * (0.4 + Math.random() * 0.25);
+        e.burn = BURN_TIME;
+        this.damage(e, 1, dx, dz, this.x + dx * t, ey, this.z + dz * t, true);
+      }
+    } else {
+      let best: Enemy | null = null;
+      for (const e of this.enemies) {
+        const t = this.rayHit(e, dx, dz, endT);
+        if (t < 0) continue;
+        best = e;
+        endT = t;
+      }
+      if (best) {
+        hitAny = true;
+        hy = best.def.fly + best.def.h * (0.4 + Math.random() * 0.25);
+        this.damage(best, 1, dx, dz, this.x + dx * endT, hy, this.z + dz * endT, true);
+        if (core === 'arc') this.chain(best, hy);
+      }
+    }
+
+    const hx = this.x + dx * endT,
+      hz = this.z + dz * endT;
+    const fx = Math.cos(this.yaw),
+      fz = Math.sin(this.yaw);
+    this.tracers.push({
+      ax: this.x + fx * 0.45,
+      ay: EYE - 0.19,
+      az: this.z + fz * 0.45,
+      bx: hx,
+      by: hy,
+      bz: hz,
+      t: 0,
+      life: clamp(endT / 70, 0.05, 0.14) * (core === 'burn' ? 1.6 : 1),
+      col,
+      w: core === 'burn' ? 0.032 : core === 'split' ? 0.02 : 0.016,
+    });
+
+    // Funken an der Wand (Splitter verpuffen vorher in der Luft)
+    if ((!hitAny || core === 'burn') && endT >= wallT - 0.001) {
+      const sc = core ? col : SPARK;
+      for (let i = 0; i < (core === 'split' ? 3 : 5); i++) {
+        this.parts.spawn(
+          hx - dx * 0.06,
+          hy,
+          hz - dz * 0.06,
+          -dx * rand(0.5, 3) + rand(-1.5, 1.5),
+          rand(0, 3),
+          -dz * rand(0.5, 3) + rand(-1.5, 1.5),
+          rand(0.15, 0.4),
+          0.04,
+          sc,
+          9,
+          1,
+        );
+      }
+    }
+  }
+
+  /** Blitz-Kern: der Treffer springt auf die nächsten Monster über. */
+  private chain(from: Enemy, fromY: number): void {
+    const A = this.arena;
+    const hit: Enemy[] = [from];
+    const pts = [from.x, fromY, from.z];
+    let cur = from;
+    for (let j = 0; j < ARC_JUMPS; j++) {
+      let next: Enemy | null = null;
+      let bd = ARC_RANGE * ARC_RANGE;
+      for (const e of this.enemies) {
+        if (e.state === S_DYING || (e.state === S_SPAWN && e.t < 0.2) || hit.includes(e)) continue;
+        const d2 = (e.x - cur.x) * (e.x - cur.x) + (e.z - cur.z) * (e.z - cur.z);
+        if (d2 >= bd || !A.los(cur.x, cur.z, e.x, e.z, A.shot)) continue;
+        bd = d2;
+        next = e;
+      }
+      if (!next) break;
+      hit.push(next);
+      const ny = next.def.fly + next.def.h * 0.55;
+      const l = Math.sqrt(bd) || 1;
+      pts.push(next.x, ny, next.z);
+      this.damage(next, 1, ((next.x - cur.x) / l) * 0.5, ((next.z - cur.z) / l) * 0.5, next.x, ny, next.z, true);
+      // übergesprungene Treffer blitzen schwächer als der direkte
+      next.flash = Math.min(next.flash, 0.55);
+      cur = next;
+    }
+    if (pts.length > 3) {
+      this.arcs.push({ pts, t: 0, life: 0.13 });
+      this.flashes.push({ x: cur.x, y: pts[pts.length - 2], z: cur.z, radius: 3.4, col: CORES.arc.col, t: 0, life: 0.12, ball: 0 });
+      this.sfx.zap();
+    }
+  }
+
+  /**
+   * Entladung: zündet den Rausch als Schockwelle. Je höher das Level, desto
+   * größer und stärker – danach beginnt der Rausch von vorn. Kills durch die
+   * Welle heizen sofort wieder auf.
+   */
+  private discharge(): void {
+    if (this.dead) return;
+    if (!this.canDischarge) {
+      this.sfx.denied();
+      return;
+    }
+    const A = this.arena;
+    const lv = this.level;
+    const col = LEVEL_COLORS[lv];
+    const R = dischargeRadius(lv);
+    const dmg = DISCHARGE_DMG[lv];
+
+    this.overdrive = 0;
+    this.heat = 0;
+    this.level = 1;
+    this.sinceKill = 0;
+    this.dischargeCool = 0.6;
+    this.discharges++;
+    this.tipT = 0;
+    // kurz unverwundbar: die Welle ist auch der Notausgang
+    this.iframes = Math.max(this.iframes, 0.5);
+
+    // Punkte zählen noch mit dem alten Level; Level-Einblendungen bleiben stumm
+    this.quiet = true;
+    this.killMul = lv;
+    for (const e of this.enemies) {
+      if (e.state === S_DYING) continue;
+      const dx = e.x - this.x,
+        dz = e.z - this.z;
+      const d = Math.hypot(dx, dz) || 0.001;
+      if (d > R + e.def.radius || !A.los(this.x, this.z, e.x, e.z, A.shot)) continue;
+      // wer überlebt, wird weggeschleudert und aus dem Angriff gerissen
+      const push = (8 + lv * 1.6) * (0.3 + 0.7 * Math.min(1, e.def.knock / 3.2));
+      e.kx += (dx / d) * push;
+      e.kz += (dz / d) * push;
+      if (e.state === S_WINDUP) {
+        e.state = S_CHASE;
+        e.t = 0;
+        e.cool = 0.5;
+      }
+      this.damage(e, dmg, 0, 0, e.x, e.def.fly + e.def.h * 0.5, e.z, true);
+      // alle Getroffenen blitzen gleichzeitig – gedämpft, sonst wird das Bild weiß
+      e.flash = Math.min(e.flash, 0.5);
+    }
+    this.quiet = false;
+    this.killMul = 0;
+    for (const s of this.shots) if (Math.hypot(s.x - this.x, s.z - this.z) < R) s.life = 0;
+
+    // Wucht
+    this.rings.push({ x: this.x, z: this.z, radius: R, col, t: 0, life: 0.45, glow: 1.25 });
+    this.rings.push({ x: this.x, z: this.z, radius: R * 0.7, col: WHITE, t: -0.07, life: 0.38, glow: 0 });
+    for (let i = 0; i < 70; i++) {
+      const a = (i / 70) * 6.283 + rand(-0.05, 0.05);
+      const sp = R * rand(2.2, 3.1);
+      const k = rand(0.6, 1.2);
+      this.parts.spawn(
+        this.x + Math.cos(a) * 0.5,
+        rand(0.08, 0.5),
+        this.z + Math.sin(a) * 0.5,
+        Math.cos(a) * sp,
+        rand(0, 1.6),
+        Math.sin(a) * sp,
+        rand(0.22, 0.4),
+        0.055,
+        i & 3 ? [col[0] * k, col[1] * k, col[2] * k] : WHITE,
+        3,
+        1,
+      );
+    }
+    this.shake = Math.min(2.5, this.shake + 1.2 + lv * 0.2);
+    this.screenFlash = Math.max(this.screenFlash, 0.08 + lv * 0.015);
+    this.kick = 2.4;
+    this.muzzle = 0;
+    this.popup = 'ENTLADUNG!';
+    this.popupCol = col;
+    this.popupT = 1.1;
+    this.sfx.discharge(lv);
   }
 
   private damage(e: Enemy, dmg: number, dx: number, dz: number, hx: number, hy: number, hz: number, byPlayer: boolean): void {
@@ -563,18 +847,20 @@ export class Game {
 
     if (byPlayer) {
       this.kills++;
-      this.score += d.score * this.level;
+      this.score += d.score * (this.killMul || this.level);
       this.killMarker = 1;
-      this.addHeat(d.heat);
+      // Kills durch die Entladung heizen nur halb so stark auf – sie soll etwas kosten
+      this.addHeat(this.killMul ? d.heat * 0.5 : d.heat);
       // Beute: Herzen häufiger, wenn es eng wird
       const need = this.hp < 40 ? 0.17 : this.hp < 70 ? 0.08 : 0.035;
       if (big) {
-        this.pickups.push({ x: e.x, z: e.z, kind: 'bolt', t: 0 });
-        this.pickups.push({ x: e.x + 0.5, z: e.z + 0.3, kind: 'heart', t: 0 });
+        this.drop('core', e.x, e.z, this.nextCore());
+        this.drop('heart', e.x + 0.5, e.z + 0.3);
+        if (Math.random() < 0.35) this.drop('over', e.x - 0.5, e.z + 0.3);
       } else if (e.type !== 'skull' && Math.random() < need) {
-        this.pickups.push({ x: e.x, z: e.z, kind: 'heart', t: 0 });
+        this.drop('heart', e.x, e.z);
       } else if (e.type !== 'skull' && Math.random() < 0.012) {
-        this.pickups.push({ x: e.x, z: e.z, kind: 'bolt', t: 0 });
+        this.drop('over', e.x, e.z);
       }
     }
   }
@@ -586,12 +872,67 @@ export class Game {
     if (lv > this.level) {
       this.level = lv;
       this.bestLevel = Math.max(this.bestLevel, lv);
+      if (lv >= DISCHARGE_LEVEL && !this.tipShown) {
+        this.tipShown = true;
+        this.tipT = 5;
+      }
+      if (this.quiet) return;
       this.popup = LEVEL_NAMES[lv];
       this.popupCol = LEVEL_COLORS[lv];
       this.popupT = 1.5;
       this.screenFlash = Math.max(this.screenFlash, 0.1);
       this.sfx.levelUp(lv);
     }
+  }
+
+  // ---------------------------------------------------------------- Beute
+
+  /** Legt ein Pickup auf den Boden. */
+  drop(kind: PickupKind, x: number, z: number, core: CoreKind = 'split'): void {
+    this.pickups.push({ x, y: 0.28, z, kind, core, t: 0, ttl: 16, orbit: false, homing: false });
+  }
+
+  /** Reihum, damit man alle Kerne zu sehen bekommt – nie zweimal derselbe hintereinander. */
+  private nextCore(): CoreKind {
+    if (this.coreBag.length === 0) {
+      const bag = CORE_KINDS.slice();
+      for (let i = bag.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [bag[i], bag[j]] = [bag[j], bag[i]];
+      }
+      if (bag[bag.length - 1] === this.lastCore) bag.reverse();
+      this.coreBag = bag;
+    }
+    this.lastCore = this.coreBag.pop()!;
+    return this.lastCore;
+  }
+
+  /** Zu jeder Welle erscheint ein Kern über dem Altar; ein liegengebliebener wird ersetzt. */
+  private altarCore(): void {
+    const al = this.arena.def.altar;
+    this.pickups = this.pickups.filter((p) => !p.orbit);
+    const kind = this.nextCore();
+    const c = CORES[kind];
+    this.pickups.push({ x: al.x, y: ALTAR_Y, z: al.z, kind: 'core', core: kind, t: 0, ttl: 1e9, orbit: true, homing: false });
+    this.bannerSub = 'KERN AM ALTAR: ' + c.name;
+    this.bannerSubCol = c.col;
+    this.flashes.push({ x: al.x, y: 1.1, z: al.z, radius: 9, col: c.col, t: 0, life: 0.7, ball: 0.8 });
+    this.parts.burst(al.x, 1.1, al.z, 26, c.col, 3.5, 0.8, 0.05, 2.5);
+    this.sfx.coreSpawn();
+  }
+
+  private loadCore(kind: CoreKind, x: number, z: number): void {
+    const c = CORES[kind];
+    this.core = kind;
+    this.coreT = CORE_TIME;
+    this.corePicks++;
+    this.popup = c.name + '!';
+    this.popupCol = c.col;
+    this.popupT = 1.6;
+    this.screenFlash = Math.max(this.screenFlash, 0.14);
+    this.parts.burst(x, 0.5, z, 18, c.col, 3, 0.6, 0.05, 2);
+    this.flashes.push({ x, y: 0.6, z, radius: 6, col: c.col, t: 0, life: 0.35, ball: 0 });
+    this.sfx.corePickup();
   }
 
   private addDecal(x: number, z: number, size: number, col: RGB): void {
@@ -635,6 +976,7 @@ export class Game {
       anim: Math.random() * 3,
       flash: 0,
       cool: type === 'spitter' ? rand(0.6, 1.6) : 0,
+      burn: 0,
       seed: Math.random() * 6.283,
       gone: false,
     });
@@ -653,6 +995,30 @@ export class Game {
       const d = e.def;
       e.flash = Math.max(0, e.flash - dt * 9);
       e.t += dt;
+      if (e.burn > 0 && e.state !== S_DYING) {
+        // Brand frisst sich durch: große Monster verlieren entsprechend mehr
+        e.burn -= dt;
+        e.hp -= (0.8 + 0.08 * d.hp) * dt;
+        if (Math.random() < dt * 26) {
+          this.parts.spawn(
+            e.x + rand(-0.3, 0.3) * d.w,
+            d.fly + d.h * rand(0.25, 0.85),
+            e.z + rand(-0.3, 0.3) * d.w,
+            rand(-0.3, 0.3),
+            rand(0.9, 1.9),
+            rand(-0.3, 0.3),
+            rand(0.25, 0.45),
+            0.07,
+            FLAME[Math.floor(Math.random() * 3)],
+            -1.5,
+            1,
+          );
+        }
+        if (e.hp <= 0) {
+          this.kill(e, true);
+          continue;
+        }
+      }
       if (e.state === S_SPAWN) {
         if (e.t >= SPAWN_TIME) {
           e.state = S_CHASE;
@@ -856,24 +1222,42 @@ export class Game {
   }
 
   private updatePickups(dt: number): void {
+    const al = this.arena.def.altar;
     for (const p of this.pickups) {
       p.t += dt;
+      if (p.orbit) {
+        // kreist um den Kristall, bis der Spieler an den Altar tritt
+        const a = p.t * 1.5;
+        p.x = al.x + Math.cos(a) * 0.72;
+        p.z = al.z + Math.sin(a) * 0.72;
+        p.y = ALTAR_Y + Math.sin(p.t * 2.3) * 0.05;
+        if (!this.dead && Math.hypot(this.x - al.x, this.z - al.z) < ALTAR_REACH) {
+          p.orbit = false;
+          p.homing = true;
+          p.ttl = 8;
+        }
+        continue;
+      }
+      p.ttl -= dt;
       if (this.dead) continue;
       const dx = this.x - p.x,
         dz = this.z - p.z;
       const d = Math.hypot(dx, dz);
-      if (d < 2.4 && d > 0.01) {
+      if ((p.homing || d < 2.4) && d > 0.01) {
         // Magnet
-        const pull = Math.min(d, (9 - d * 2) * dt);
+        const pull = Math.min(d, (p.homing ? 9 : 9 - d * 2) * dt);
         p.x += (dx / d) * pull;
         p.z += (dz / d) * pull;
       }
+      p.y = damp(p.y, 0.28, 6, dt);
       if (d < 0.6) {
-        p.t = 999;
+        p.ttl = 0;
         if (p.kind === 'heart') {
           this.hp = Math.min(MAX_HP, this.hp + 20);
           this.parts.burst(p.x, 0.5, p.z, 10, [1, 0.3, 0.45], 2, 0.5, 0.05, 2);
           this.sfx.pickup(false);
+        } else if (p.kind === 'core') {
+          this.loadCore(p.core, p.x, p.z);
         } else {
           this.overdrive = 8;
           this.heat = 1;
@@ -881,6 +1265,10 @@ export class Game {
           if (this.level < 6) {
             this.level = 6;
             this.bestLevel = 6;
+          }
+          if (!this.tipShown) {
+            this.tipShown = true;
+            this.tipT = 5;
           }
           this.popup = 'OVERDRIVE!';
           this.popupCol = [1, 0.9, 0.3];
@@ -891,7 +1279,7 @@ export class Game {
         }
       }
     }
-    this.pickups = this.pickups.filter((p) => p.t < 16);
+    this.pickups = this.pickups.filter((p) => p.ttl > 0);
   }
 
   private updateBlasts(dt: number): void {
@@ -934,8 +1322,12 @@ export class Game {
       this.budget += 1 + this.wave * 1.2;
       this.speedMul = 1 + Math.min(0.3, (this.wave - 1) * 0.02);
       this.banner = 'WELLE ' + this.wave;
+      this.bannerSub = '';
       this.bannerT = 2.6;
-      if (this.wave > 1) this.sfx.wave();
+      if (this.wave > 1) {
+        this.sfx.wave();
+        this.altarCore();
+      }
       if (this.wave >= 6 && this.wave % 3 === 0) this.spawnPack('brute');
     }
     this.budget = Math.min(40, this.budget + (0.45 + 0.014 * t) * dt);
@@ -1023,9 +1415,14 @@ export class Game {
 
     // ---- Lichter (wichtigste zuerst, falls das Limit greift)
     if (this.muzzle > 0) {
-      const c = LEVEL_COLORS[this.level];
+      const c = this.shotColor;
       const k = this.muzzle * 1.7;
       L.add(this.x + Math.cos(this.yaw) * 0.7, EYE, this.z + Math.sin(this.yaw) * 0.7, 7 + heat * 2.5, c[0] * k, c[1] * k, c[2] * k);
+    }
+    for (const g of this.rings) {
+      if (g.glow <= 0) continue;
+      const k = (1 - g.t / g.life) * g.glow;
+      L.add(g.x, 0.6, g.z, g.radius * 1.9, g.col[0] * k, g.col[1] * k, g.col[2] * k);
     }
     // schwache Laterne am Spieler, damit die Nähe lesbar bleibt
     L.add(cam.x, cam.y + 0.3, cam.z, 5, 0.22, 0.2, 0.3);
@@ -1033,13 +1430,21 @@ export class Game {
       const k = (1 - f.t / f.life) * 2.2;
       L.add(f.x, f.y, f.z, f.radius, f.col[0] * k, f.col[1] * k, f.col[2] * k);
     }
+    // wartet ein Kern am Altar, nimmt der Kristall dessen Farbe an
+    let altar: Pickup | null = null;
+    for (const p of this.pickups) if (p.orbit) altar = p;
     for (const l of A.lights) {
       let k: number;
       let c = l.col;
       if (l.sprite === 'crystal') {
-        // der Kristall pulsiert und glüht mit dem Rausch auf
-        k = 1.15 + 0.2 * Math.sin(time * 1.7) + heat * 0.9;
-        c = [lerp(l.col[0], 1.0, heat), lerp(l.col[1], 0.25, heat), lerp(l.col[2], 0.7, heat)];
+        if (altar) {
+          k = 1.7 + 0.5 * Math.sin(time * 6);
+          c = CORES[altar.core].col;
+        } else {
+          // der Kristall pulsiert und glüht mit dem Rausch auf
+          k = 1.15 + 0.2 * Math.sin(time * 1.7) + heat * 0.9;
+          c = [lerp(l.col[0], 1.0, heat), lerp(l.col[1], 0.25, heat), lerp(l.col[2], 0.7, heat)];
+        }
       } else {
         k = 0.88 + 0.12 * Math.sin(time * 11 + l.phase) * Math.sin(time * 7.3 + l.phase * 2.1);
       }
@@ -1048,7 +1453,11 @@ export class Game {
     for (const s of this.shots) L.add(s.x, s.y, s.z, 3.2, 0.5, 1.1, 0.2);
     for (const p of this.pickups) {
       if (p.kind === 'heart') L.add(p.x, 0.5, p.z, 2.2, 0.9, 0.15, 0.3);
-      else L.add(p.x, 0.5, p.z, 3, 1.0, 0.8, 0.2);
+      else if (p.kind === 'over') L.add(p.x, 0.5, p.z, 3, 1.0, 0.8, 0.2);
+      else if (!p.orbit) {
+        const c = CORES[p.core].col;
+        L.add(p.x, p.y + 0.25, p.z, 3.6, c[0] * 1.3, c[1] * 1.3, c[2] * 1.3);
+      }
     }
 
     // ---- Dekoration: Fackeln, Laternen, Kristall
@@ -1091,10 +1500,19 @@ export class Game {
         alpha = 1 - e.t / DIE_TIME;
         flash = 0.75 * alpha;
       }
+      // nie ganz weiß: mit Splitter, Blitz und Entladung blitzen oft viele Monster zugleich,
+      // und nah an der Kamera würde es sonst blenden
       const camDist = Math.hypot(e.x - cam.x, e.z - cam.z);
-      flash *= camDist < 2.5 ? 0.35 + 0.26 * camDist : 1;
+      flash *= clamp(0.22 + 0.07 * camDist, 0.22, 0.5);
       const y = d.fly + (d.fly > 0 ? Math.sin(e.anim * 3 + e.seed) * 0.06 : 0);
       L.sample(e.x, y + d.h * 0.5, e.z, tmpL, 0.2);
+      if (e.burn > 0 && e.state !== S_DYING) {
+        // brennende Monster glühen flackernd
+        const f = Math.min(1, e.burn * 2) * (0.7 + 0.3 * Math.sin(time * 31 + e.seed * 7));
+        tmpL[0] += 0.75 * f;
+        tmpL[1] += 0.28 * f;
+        tmpL[2] += 0.03 * f;
+      }
       r.world.billboard(r.rects[name], rx, rz, e.x, y, e.z, d.w, d.h, tmpL, WHITE, alpha, flash, glow);
       r.shadows.floorDisc(e.x, 0.01, e.z, d.radius * (d.fly > 0 ? 1.0 : 1.35), 0, 0, 0, (d.fly > 0 ? 0.4 : 0.6) * alpha);
     }
@@ -1104,12 +1522,27 @@ export class Game {
       r.world.billboard(r.rects['spit' + (Math.floor(time * 14) & 1)], rx, rz, s.x, s.y - 0.19, s.z, 0.375, 0.375, WHITE);
     }
     for (const p of this.pickups) {
-      if (p.t > 12.5 && Math.floor(p.t * 8) & 1) continue; // blinkt vor dem Verschwinden
+      if (p.ttl < 3.5 && Math.floor(p.t * 8) & 1) continue; // blinkt vor dem Verschwinden
       const spin = Math.max(0.2, Math.abs(Math.cos(p.t * 3.2)));
-      const y = 0.28 + Math.sin(p.t * 4) * 0.07;
+      const y = p.y + (p.orbit ? 0 : Math.sin(p.t * 4) * 0.07);
       if (p.kind === 'heart') r.world.billboard(r.rects.heart, rx, rz, p.x, y, p.z, (15 / 32) * spin, 13 / 32, WHITE);
-      else r.world.billboard(r.rects.bolt, rx, rz, p.x, y, p.z, (13 / 32) * 1.2 * spin, (15 / 32) * 1.2, WHITE);
-      r.shadows.floorDisc(p.x, 0.01, p.z, 0.2, 0, 0, 0, 0.4);
+      else if (p.kind === 'over') r.world.billboard(r.rects.over, rx, rz, p.x, y, p.z, (13 / 32) * 1.2 * spin, (15 / 32) * 1.2, WHITE);
+      else {
+        // Kerne drehen sich nicht, sie pulsieren – so bleibt das Symbol lesbar
+        const c = CORES[p.core].col;
+        const sz = (17 / 32) * (1.12 + 0.1 * Math.sin(p.t * 7));
+        r.world.billboard(r.rects['core_' + p.core + (Math.floor(p.t * 6) & 1)], rx, rz, p.x, y, p.z, sz, sz, WHITE);
+        r.add.disc(rx, rz, p.x, y + sz * 0.5, p.z, 0.5, c[0], c[1], c[2], 0.3 + 0.1 * Math.sin(p.t * 7));
+      }
+      if (!p.orbit) r.shadows.floorDisc(p.x, 0.01, p.z, 0.2, 0, 0, 0, 0.4);
+    }
+    if (altar) {
+      // Lichtsäule über dem Altar: von überall im Hof zu sehen
+      const c = CORES[altar.core].col;
+      const al = A.def.altar;
+      const k = 0.75 + 0.25 * Math.sin(time * 6);
+      r.add.beam(al.x, 0.5, al.z, al.x, 9, al.z, cam.x, cam.y, cam.z, 0.2, c[0], c[1], c[2], 0.1 * k);
+      r.add.beam(al.x, 0.5, al.z, al.x, 9, al.z, cam.x, cam.y, cam.z, 0.05, c[0], c[1], c[2], 0.38 * k);
     }
 
     this.parts.draw(r.world, rx, rz, cam.x, cam.z);
@@ -1126,7 +1559,50 @@ export class Game {
         by = lerp(t.ay, t.by, h),
         bz = lerp(t.az, t.bz, h);
       const a = 1 - f * 0.6;
-      r.add.beam(ax, ay, az, bx, by, bz, cam.x, cam.y, cam.z, 0.016, t.col[0], t.col[1], t.col[2], a);
+      r.add.beam(ax, ay, az, bx, by, bz, cam.x, cam.y, cam.z, t.w, t.col[0], t.col[1], t.col[2], a);
+    }
+    // ---- Kettenblitze: gezackt und jedes Bild neu gewürfelt, damit sie knistern
+    for (const a of this.arcs) {
+      const fade = 1 - (a.t / a.life) * 0.7;
+      const c = CORES.arc.col;
+      const pts = a.pts;
+      // ein Stück zur Kamera gezogen, sonst verschwindet der Blitz hinter den Monstern
+      const ox = -Math.cos(cam.yaw) * 0.4,
+        oz = -Math.sin(cam.yaw) * 0.4;
+      for (let i = 0; i + 5 < pts.length; i += 3) {
+        let px = pts[i] + ox,
+          py = pts[i + 1],
+          pz = pts[i + 2] + oz;
+        const ex = pts[i + 3] + ox,
+          ey = pts[i + 4],
+          ez = pts[i + 5] + oz;
+        const sx = px,
+          sy = py,
+          sz = pz;
+        for (let k = 1; k <= 3; k++) {
+          let qx = lerp(sx, ex, k / 3),
+            qy = lerp(sy, ey, k / 3),
+            qz = lerp(sz, ez, k / 3);
+          if (k < 3) {
+            qx += rand(-0.16, 0.16);
+            qy += rand(-0.16, 0.16);
+            qz += rand(-0.16, 0.16);
+          }
+          r.add.beam(px, py, pz, qx, qy, qz, cam.x, cam.y, cam.z, 0.045, c[0], c[1], c[2], fade * 0.9);
+          r.add.beam(px, py, pz, qx, qy, qz, cam.x, cam.y, cam.z, 0.016, 1, 1, 1, fade);
+          px = qx;
+          py = qy;
+          pz = qz;
+        }
+        r.add.disc(rx, rz, ex, ey, ez, 0.3, c[0], c[1], c[2], fade * 0.8);
+      }
+    }
+    // ---- Schockwelle der Entladung: Ring, der über den Boden rast
+    for (const g of this.rings) {
+      if (g.t < 0) continue;
+      const k = g.t / g.life;
+      const rad = g.radius * (0.25 + 0.75 * (1 - (1 - k) * (1 - k)));
+      r.add.ring(g.x, 0.03, g.z, rad, g.col[0], g.col[1], g.col[2], (1 - k) * 1.3);
     }
     // ---- Explosionen und Todesblitze als Feuerball
     for (const f of this.flashes) {

@@ -23,6 +23,8 @@ export interface ArenaDef {
   /** Zeilen von Nord nach Süd. Legende siehe CELLS. */
   map: string[];
   start: { x: number; z: number; yaw: number };
+  /** Mitte des Altars – dort erscheint zu jeder Welle ein Munitionskern */
+  altar: { x: number; z: number };
   theme: Theme;
   lights: (a: Arena) => LightDef[];
 }
@@ -517,6 +519,7 @@ const GRUFT: ArenaDef = {
     '############################',
   ],
   start: { x: 14, z: 19.5, yaw: -Math.PI / 2 },
+  altar: { x: 14, z: 14 },
   theme: {
     fog: [0.045, 0.022, 0.085],
     fogDensity: 0.058,

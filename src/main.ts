@@ -135,7 +135,7 @@ function boot(): void {
   window.addEventListener('blur', pause);
 
   /** Autopilot (?bot) – hält das Spiel für Tests und Screenshots am Laufen. */
-  const botSkill = { turn: 6, noise: 0 };
+  const botSkill = { turn: 6, noise: 0, cores: true, alt: true };
   let botNoise = 0,
     botNoiseT = 0;
   const botControls = (g: Game, dt: number): Controls => {
@@ -154,13 +154,42 @@ function boot(): void {
         target = e;
       }
     }
-    if (!target) return { mx: 0, mz: 0.6, turn: 1.8 * dt, fire: false };
+    // Kerne einsammeln, solange kein Monster direkt vor der Nase steht
+    let gmx = 0,
+      gmz = 0,
+      seek = false;
+    if (botSkill.cores && bd > 2.6) {
+      for (const p of g.pickups) {
+        if (p.kind !== 'core') continue;
+        const goal = p.orbit ? g.arena.def.altar : p;
+        const gx = goal.x - g.x,
+          gz = goal.z - g.z;
+        const gl = Math.hypot(gx, gz) || 1;
+        const fx = Math.cos(g.yaw),
+          fz = Math.sin(g.yaw);
+        gmz = (gx * fx + gz * fz) / gl;
+        gmx = (-gx * fz + gz * fx) / gl;
+        seek = true;
+      }
+    }
+    // Entladung, wenn es eng wird
+    let near = 0,
+      close = 0;
+    for (const e of g.enemies) {
+      if (e.state === 4) continue;
+      const d = Math.hypot(e.x - g.x, e.z - g.z);
+      if (d < 3.2) near++;
+      if (d < 2) close++;
+    }
+    const alt = botSkill.alt && g.canDischarge && (near >= 5 || (g.hp < 45 && close >= 2));
+    if (!target) return { mx: seek ? gmx : 0, mz: seek ? gmz : 0.6, turn: 1.8 * dt, fire: false, alt };
     const diff = angDiff(Math.atan2(target.z - g.z, target.x - g.x) + botNoise, g.yaw);
     return {
-      mx: Math.sin(g.time * 0.6) > 0 ? 1 : -1,
-      mz: bd < 4 ? -1 : bd > 9 ? 0.7 : 0,
+      mx: seek ? gmx : Math.sin(g.time * 0.6) > 0 ? 1 : -1,
+      mz: seek ? gmz : bd < 4 ? -1 : bd > 9 ? 0.7 : 0,
       turn: clamp(diff, -botSkill.turn * dt, botSkill.turn * dt),
       fire: Math.abs(diff) < 0.1 + botSkill.noise * 1.5,
+      alt,
     };
   };
 
@@ -176,15 +205,23 @@ function boot(): void {
     let turn = input.lookDX * 0.0022 * sens;
     if (input.down('ArrowRight', 'KeyE')) turn += 2.8 * dt;
     if (input.down('ArrowLeft', 'KeyQ')) turn -= 2.8 * dt;
-    return { mx: clamp(mx, -1, 1), mz: clamp(mz, -1, 1), turn, fire: input.mouseFire || input.touchFire || input.down('Space') };
+    return {
+      mx: clamp(mx, -1, 1),
+      mz: clamp(mz, -1, 1),
+      turn,
+      fire: input.mouseFire || input.touchFire || input.down('KeyJ', 'Enter'),
+      alt: input.altPressed || input.pressed.has('Space') || input.pressed.has('KeyK'),
+    };
   };
 
-  const IDLE: Controls = { mx: 0, mz: 0, turn: 0, fire: false };
+  const IDLE: Controls = { mx: 0, mz: 0, turn: 0, fire: false, alt: false };
 
   // Für die Balance: ?sim=N spielt N Partien im Zeitraffer und meldet die Ergebnisse
   if (params.has('sim')) {
     botSkill.turn = Number(params.get('turn') ?? 3.5);
     botSkill.noise = Number(params.get('noise') ?? 0.07);
+    botSkill.cores = params.get('cores') !== '0';
+    botSkill.alt = params.get('alt') !== '0';
     const runs = Number(params.get('sim') || 5);
     const out: string[] = [];
     for (let k = 0; k < runs; k++) {
@@ -199,7 +236,7 @@ function boot(): void {
       }
       const tot = lv.reduce((a, b) => a + b, 0);
       out.push(
-        `run ${k}: t=${game.time.toFixed(0)}s kills=${game.kills} score=${game.score} wave=${game.wave} lv%=${lv
+        `run ${k}: t=${game.time.toFixed(0)}s kills=${game.kills} score=${game.score} wave=${game.wave} cores=${game.corePicks} entl=${game.discharges} lv%=${lv
           .slice(1)
           .map((v) => Math.round((v / tot) * 100))
           .join('/')} | ${marks.join(' ')}`,
@@ -223,8 +260,10 @@ function boot(): void {
   if (zoo) {
     start();
     (['grunt', 'spitter', 'brute', 'bloater', 'skull'] as const).forEach((t, i) => game.spawn(t, 10.6 + i * 1.7, 16.2 - (i === 2 ? 0.6 : 0)));
-    game.pickups.push({ x: 13, z: 18, kind: 'heart', t: 0 }, { x: 15, z: 18, kind: 'bolt', t: 0 });
-    for (let i = 0; i < 40; i++) game.update(1 / 60, { mx: 0, mz: 0, turn: 0, fire: false });
+    game.drop('heart', 13, 18);
+    game.drop('over', 15, 18);
+    (['split', 'arc', 'burn'] as const).forEach((k, i) => game.drop('core', 12.2 + i * 0.9, 17.1, k));
+    for (let i = 0; i < 40; i++) game.update(1 / 60, IDLE);
     game.time = 0;
   }
 
