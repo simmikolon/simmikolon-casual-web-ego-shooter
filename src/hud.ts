@@ -1,11 +1,11 @@
 // HUD und Menüs. Alles wird in denselben Niedrig-Auflösungs-Puffer gezeichnet
 // wie die Welt und bekommt dadurch Bloom und Röhren-Look gratis dazu.
-import { CORES, CORE_TIME, DISCHARGE_LEVEL, EYE, ENEMIES, HOT_LEVEL, LEVEL_COLORS, TWIN_LEVEL, type Game } from './game/game';
+import { CORES, DISCHARGE_LEVEL, EYE, ENEMIES, HOT_LEVEL, LEVEL_COLORS, PERKS, TWIN_LEVEL, type Game } from './game/game';
 import { UZIS } from './art/uzi';
 import type { Renderer, RGB } from './gfx/renderer';
 import { angDiff } from './core/util';
 
-export type Mode = 'title' | 'playing' | 'paused' | 'dead';
+export type Mode = 'title' | 'playing' | 'paused' | 'choice' | 'dead';
 
 export interface Ui {
   mode: Mode;
@@ -38,6 +38,8 @@ export interface Ui {
   unlockT: number;
   /** > 0 nach dem Versuch, eine gesperrte Arena zu starten */
   denyT: number;
+  /** Segenswahl: markierte Zeile */
+  pick: number;
 }
 
 const WHITE: RGB = [1, 1, 1];
@@ -50,11 +52,22 @@ const RED: RGB = [1, 0.2, 0.25];
 const INK: RGB = [0.03, 0.01, 0.06];
 const OFF: RGB = [0.3, 0.24, 0.42];
 const EMBER: RGB = [1, 0.6, 0.2];
+const CYAN: RGB = [0.55, 0.95, 1];
+const BLOOD: RGB = [1, 0.22, 0.26];
+const CURSE: RGB = [1, 0.3, 0.92];
+const PANEL: RGB = [0.07, 0.04, 0.13];
 /** Arena-Auswahl: Oberkante des Namens im Titel bzw. nach dem Tod; Abstand der Pfeile von der Bildmitte */
 const SEL_Y = { title: 99, dead: 191 } as const;
 const SEL_DX = 112;
 /** Mitte des Entladungs-Knopfs auf Touch-Geräten, in Anteilen des Bildes (passt zu Input.ALT_ZONE) */
 const TOUCH_BTN = [0.91, 0.43] as const;
+/** ... und die des Sprung-Knopfs darunter (passt zu Input.DASH_ZONE) */
+const TOUCH_DASH = [0.91, 0.71] as const;
+/** Segenswahl: Oberkante der ersten Zeile, Zeilenhöhe, Abstand, Breite */
+const PICK_Y = 76,
+  PICK_H = 34,
+  PICK_GAP = 6,
+  PICK_W = 268;
 const tmpL: [number, number, number] = [1, 1, 1];
 
 export const mmss = (t: number): string => {
@@ -89,6 +102,36 @@ export function selectorHit(W: number, H: number, fx: number, fy: number, mode: 
   if (Math.abs(x - (W / 2 - SEL_DX)) < 30) return -1;
   if (Math.abs(x - (W / 2 + SEL_DX)) < 30) return 1;
   return 0;
+}
+
+/** Trifft ein Klick/Tap eine Zeile der Segenswahl? Liefert ihre Nummer oder -1. */
+export function choiceHit(W: number, H: number, fx: number, fy: number, n: number): number {
+  const x = fx * W,
+    y = fy * H;
+  if (Math.abs(x - W / 2) > PICK_W / 2) return -1;
+  for (let i = 0; i < n; i++) {
+    const y0 = PICK_Y + i * (PICK_H + PICK_GAP);
+    if (y >= y0 - 2 && y < y0 + PICK_H + 2) return i;
+  }
+  return -1;
+}
+
+/** Die Segen der Partie als Reihe kleiner Symbole; Punkte darunter zählen die Stufen. */
+function perkRow(r: Renderer, g: Game, x0: number, y: number, perRow: number, center = false): void {
+  const n = g.perkList.length;
+  for (let i = 0; i < n; i++) {
+    const id = g.perkList[i];
+    const p = PERKS[id];
+    const row = Math.floor(i / perRow);
+    const inRow = Math.min(perRow, n - row * perRow);
+    const x = (center ? x0 - (inRow * 12 - 3) / 2 : x0) + (i % perRow) * 12,
+      yy = y + row * 14;
+    // ein verbrauchter Phönix bleibt als Asche stehen
+    const spent = id === 'phoenix' && g.phoenixUsed;
+    r.hud.sprite2d('perk_' + id, x + 1, yy + 1, 1, INK);
+    r.hud.sprite2d('perk_' + id, x, yy, 1, spent ? OFF : p.col, spent ? 0 : 0.35);
+    if (p.max > 1) for (let k = 0; k < g.perks[id]; k++) r.hud.fill(x + k * 3, yy + 10, 2, 1, p.col, 0.3);
+  }
 }
 
 /** Arena-Auswahl: Name zwischen zwei Pfeilen, darunter Bestwerte bzw. die Bedingung zum Freischalten. */
@@ -142,17 +185,18 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     title(r, 'NEONGRUFT', 22, 5, [0.75, 1, 1], [0.85, 0.12, 0.75], ui.clock);
     hud.text('ÜBERLEBE. SO LANGE DU KANNST.', cx, 66, 1, LAV, 0.5);
     selector(r, ui, SEL_Y.title);
-    startPrompt(r, ui, 146, ui.touch ? 'TIPPEN ZUM START' : 'KLICK ZUM START');
+    startPrompt(r, ui, 144, ui.touch ? 'TIPPEN ZUM START' : 'KLICK ZUM START');
     if (ui.touch) {
-      hud.text('LINKS: LAUFEN - RECHTS: ZIELEN + FEUERN', cx, 170, 1, WHITE, 0.5);
-      hud.text('KNOPF AM RECHTEN RAND: ENTLADUNG', cx, 181, 1, WHITE, 0.5);
+      hud.text('LINKS: LAUFEN - RECHTS: ZIELEN + FEUERN', cx, 165, 1, WHITE, 0.5);
+      hud.text('KNÖPFE RECHTS: ENTLADUNG UND SPRUNG', cx, 176, 1, WHITE, 0.5);
     } else {
-      hud.text('WASD - LAUFEN   MAUS - ZIELEN', cx, 170, 1, WHITE, 0.5);
-      hud.text('LINKSKLICK - FEUERN   RECHTSKLICK - ENTLADUNG', cx, 181, 1, WHITE, 0.5);
+      hud.text('WASD - LAUFEN   MAUS - ZIELEN   SHIFT - SPRUNG', cx, 165, 1, WHITE, 0.5);
+      hud.text('LINKSKLICK - FEUERN   RECHTSKLICK - ENTLADUNG', cx, 176, 1, WHITE, 0.5);
     }
-    hud.text('KILLS HEIZEN AUF: x' + TWIN_LEVEL + ' DOPPEL-UZIS - x' + HOT_LEVEL + ' ROTGLUT', cx, 196, 1, PINK, 0.5);
-    hud.text('KERN VOM ALTAR HOLEN - KILLS LADEN IHN NACH', cx, 207, 1, CORES.arc.col, 0.5);
-    hud.text('M - TON   C - CRT   F - VOLLBILD   +/- MAUS', cx, 223, 1, DIM, 0.5);
+    hud.text('KILLS HEIZEN AUF: x' + TWIN_LEVEL + ' DOPPEL-UZIS - x' + HOT_LEVEL + ' ROTGLUT', cx, 190, 1, PINK, 0.5);
+    hud.text('KERN VOM ALTAR HOLEN - KILLS LADEN IHN NACH', cx, 201, 1, CORES.arc.col, 0.5);
+    hud.text('BLUTMOND: FÜRST STÜRZEN, SEGEN WÄHLEN', cx, 212, 1, [1, 0.5, 0.45], 0.5, 0.2);
+    hud.text('M - TON   C - CRT   F - VOLLBILD   +/- MAUS', cx, 227, 1, DIM, 0.5);
     return;
   }
 
@@ -246,11 +290,42 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     }
 
     // ---- Leben (unten links)
-    const low = g.hp <= 30;
-    const hpCol: RGB = low ? (Math.floor(ui.clock * 6) & 1 ? RED : [1, 0.6, 0.6]) : g.hp <= 60 ? YELLOW : [0.45, 1, 0.5];
+    const low = g.hp <= g.maxHp * 0.3;
+    const heal = g.healFlash;
+    const hpBase: RGB = low ? (Math.floor(ui.clock * 6) & 1 ? RED : [1, 0.6, 0.6]) : g.hp <= g.maxHp * 0.6 ? YELLOW : [0.45, 1, 0.5];
+    // Blutdurst: jede Heilung lässt die Anzeige kurz weiß aufleuchten
+    const hpCol: RGB = heal > 0 ? [hpBase[0] + (1 - hpBase[0]) * heal, hpBase[1] + (1 - hpBase[1]) * heal, hpBase[2] + (1 - hpBase[2]) * heal] : hpBase;
+    const hpText = String(Math.ceil(g.hp));
     hud.sprite2d('hudheart', 9, H - 24, 2, INK);
-    hud.sprite2d('hudheart', 8, H - 25, 2, hpCol, low ? 0.6 : 0.2);
-    hud.text(String(Math.ceil(g.hp)), 28, H - 24, 2, hpCol, 0, low ? 0.5 : 0.15);
+    hud.sprite2d('hudheart', 8, H - 25, 2, hpCol, low ? 0.6 : 0.2 + heal * 0.5);
+    hud.text(hpText, 28, H - 24, 2, hpCol, 0, low ? 0.5 : 0.15 + heal * 0.5);
+    // Schutzsiegel: was diese Welle noch abfängt, leuchtet; ein brechendes blitzt weiß
+    for (let i = 0; i < g.perks.ward; i++) {
+      const on = i < g.wards;
+      const broke = i === g.wards && g.wardFlash > 0.3;
+      hud.sprite2d('perk_ward', 32 + hpText.length * 12 + i * 11, H - 22, 1, broke ? WHITE : on ? PERKS.ward.col : OFF, broke ? 1 : on ? 0.5 : 0);
+    }
+
+    // ---- Sprung (über dem Leben): Symbol und Leiste, die sich wieder füllt
+    const dashReady = g.dashCool <= 0 && g.dashT <= 0;
+    const dashK = dashReady ? 1 : 1 - g.dashCool / g.dashWait;
+    const dashCol: RGB = dashReady ? CYAN : OFF;
+    if (ui.touch) {
+      const tx = Math.round(W * TOUCH_DASH[0]),
+        ty = Math.round(H * TOUCH_DASH[1]);
+      hud.sprite2d('touchbtn', tx - 15, ty - 15, 1, dashCol, dashReady ? 0.6 : 0);
+      hud.sprite2d('dashicon', tx - 3, ty - 3, 1, dashReady ? WHITE : OFF, dashReady ? 0.8 : 0);
+      if (!dashReady) hud.fill(tx - 10, ty + 19, Math.round(20 * dashK), 2, CYAN, 0.2);
+    } else if (ui.mode !== 'choice') {
+      hud.sprite2d('dashicon', 10, H - 39, 1, INK);
+      hud.sprite2d('dashicon', 9, H - 40, 1, dashCol, dashReady ? 0.7 : 0);
+      hud.fill(20, H - 38, 32, 4, INK);
+      hud.fill(21, H - 37, 30, 2, [0.14, 0.09, 0.22]);
+      const dw = Math.round(30 * dashK);
+      if (dw > 0) hud.fill(21, H - 37, dw, 2, dashReady ? CYAN : [0.3, 0.5, 0.6], dashReady ? 0.6 : 0.1);
+      // in den ersten Sekunden steht die Taste dabei
+      if (g.time < 14 && g.dashes === 0) hud.text('SHIFT', 56, H - 40, 1, Math.floor(ui.clock * 2) & 1 ? CYAN : LAV, 0, 0.3);
+    }
 
     // ---- Feuerrate / Rausch (unten rechts)
     const bx = W - 104,
@@ -303,7 +378,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       if (g.coreRefill) hud.text('+', bx + c.name.length * 6 + 3, by - 29, 1, g.coreFlash > 0.3 ? WHITE : c.col, 0, 0.5 + g.coreFlash * 0.5);
       hud.fill(bx - 1, by - 21, bw + 2, 5, INK);
       hud.fill(bx, by - 20, bw, 3, [0.14, 0.09, 0.22]);
-      const cw = Math.round((bw * g.coreT) / CORE_TIME);
+      const cw = Math.round((bw * Math.min(g.coreT, g.coreMax)) / g.coreMax);
       const f = g.coreFlash * 0.75,
         d = g.coreRefill ? 1 : 0.5;
       const cc: RGB = [(c.col[0] + (1 - c.col[0]) * f) * d, (c.col[1] + (1 - c.col[1]) * f) * d, (c.col[2] + (1 - c.col[2]) * f) * d];
@@ -314,12 +389,27 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     // ---- Punkte (oben links)
     hud.text(String(g.score), 8, 7, 2, WHITE, 0, 0.1);
     hud.text(ui.best > 0 ? 'BEST ' + Math.max(ui.best, g.score) : 'KILLS ' + g.kills, 8, 25, 1, DIM);
+    perkRow(r, g, 8, 37, 7);
 
     // ---- Zeit + Welle (oben Mitte)
     hud.text(mmss(g.time), cx, 7, 1, LAV, 0.5);
-    hud.text('WELLE ' + g.wave, cx, 17, 1, DIM, 0.5);
+    // Zorn: so viele Fürsten sind gefallen – so viel gefährlicher ist die Brut
+    hud.text('WELLE ' + g.wave + (g.bossKills > 0 ? '   ZORN ' + g.bossKills : ''), cx, 17, 1, DIM, 0.5);
     // Ziel der Partie: so lange überleben, dann öffnet sich die nächste Arena
-    if (ui.goal > 0) {
+    const boss = g.boss;
+    if (boss && ui.unlockT <= 0) {
+      // der Fürst: Name und Lebensleiste; unter der Marke gerät er in Raserei
+      const k = Math.max(0, boss.hp / boss.maxHp) * (boss.state === 0 ? Math.min(1, boss.t / Math.max(0.01, boss.spawnT)) : 1);
+      const raging = boss.hp < boss.maxHp * 0.4;
+      const fw = W >= 380 ? 150 : 118;
+      const fx0 = Math.round(cx - fw / 2);
+      const fc: RGB = raging ? (Math.floor(ui.clock * 8) & 1 ? BLOOD : [1, 0.6, 0.5]) : CURSE;
+      hud.text(g.bossName, cx, 27, 1, raging ? BLOOD : CURSE, 0.5, 0.4);
+      hud.fill(fx0 - 1, 37, fw + 2, 6, INK);
+      hud.fill(fx0, 38, fw, 4, [0.16, 0.05, 0.14]);
+      if (k > 0) hud.fill(fx0, 38, Math.max(1, Math.round(fw * k)), 4, fc, 0.5 + boss.flash * 0.5);
+      hud.fill(fx0 + Math.round(fw * 0.4), 38, 1, 4, raging ? INK : LAV);
+    } else if (ui.goal > 0) {
       const left = ui.goal - g.time;
       const soon = left < 15;
       if (!soon || Math.floor(ui.clock * 4) & 1) hud.text('NEUE ARENA AB ' + mmss(ui.goal), cx, 27, 1, soon ? YELLOW : OFF, 0.5, soon ? 0.5 : 0);
@@ -342,8 +432,9 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
         px *= 19 / l;
         py *= 19 / l;
       }
-      const big = e.type === 'brute' ? 3 : 2;
-      hud.fill(Math.round(rcx + px - big / 2), Math.round(rcy + py - big / 2), big, big, ENEMIES[e.type].gore, 0.5);
+      const lord = e.type === 'lord';
+      const big = lord ? 4 : e.type === 'brute' ? 3 : 2;
+      hud.fill(Math.round(rcx + px - big / 2), Math.round(rcy + py - big / 2), big, big, lord && Math.floor(ui.clock * 6) & 1 ? WHITE : ENEMIES[e.type].gore, lord ? 1 : 0.5);
     }
     for (const p of g.pickups) {
       const dx = p.x - g.x,
@@ -373,9 +464,19 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       if (g.bannerT > 0 && g.bannerSub) hud.text(g.bannerSub, cx, 84, 1, g.bannerSubCol, 0.5, 0.7);
     } else if (g.bannerT > 0 && (g.bannerT > 0.5 || Math.floor(g.bannerT * 16) & 1)) {
       const s = g.bannerT > 2.45 && g.bannerT < 2.6 ? 4 : 3;
-      hud.text(g.banner, cx + 2, 52 + 2, s, MAGENTA, 0.5, 0.3, false);
-      hud.text(g.banner, cx, 52, s, WHITE, 0.5, 0.6, false);
+      // weiße Banner tragen die übliche Magenta-Kante, farbige (Blutmond) ihre eigene, dunklere
+      const bc = g.bannerCol;
+      const plain = bc[1] > 0.9;
+      hud.text(g.banner, cx + 2, 52 + 2, s, plain ? MAGENTA : [bc[0] * 0.4, bc[1] * 0.4, bc[2] * 0.4], 0.5, 0.3, false);
+      hud.text(g.banner, cx, 52, s, bc, 0.5, plain ? 0.6 : 0.9, false);
       if (g.bannerSub) hud.text(g.bannerSub, cx, 52 + s * 7 + 6, 1, g.bannerSubCol, 0.5, 0.7);
+    }
+    if (g.multiT2 > 0 && (g.multiT2 > 0.4 || Math.floor(g.multiT2 * 18) & 1)) {
+      // Multikill: springt kurz groß auf, bleibt dann klein stehen
+      const punch = g.multiT2 > 1.62;
+      // unter einem Banner rückt er tiefer, damit sich nichts überdeckt
+      const my = g.bannerT > 0 || ui.unlockT > 0 ? 100 : H / 2 - 46;
+      hud.text(g.multi, cx, my - (punch ? 4 : 0), punch ? 2 : 1, punch ? WHITE : g.multiCol, 0.5, 0.9);
     }
     if (g.popupT > 0 && (g.popupT > 0.4 || Math.floor(g.popupT * 18) & 1)) {
       const rise = Math.round((1.5 - Math.min(1.5, g.popupT)) * 6);
@@ -386,20 +487,66 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
   // ---------------------------------------------------------------- Overlays
   if (ui.mode === 'paused') {
     dim(r);
-    title(r, 'PAUSE', 60, 4, WHITE, [0.85, 0.12, 0.75], ui.clock);
-    hud.text(ui.touch ? 'TIPPEN ZUM WEITERSPIELEN' : 'KLICK ZUM WEITERSPIELEN', cx, 112, 1, YELLOW, 0.5, 0.4);
-    hud.text('M - TON: ' + (ui.muted ? 'AUS' : 'AN'), cx, 144, 1, LAV, 0.5);
-    hud.text('C - CRT-EFFEKT: ' + (ui.crt ? 'AN' : 'AUS'), cx, 156, 1, LAV, 0.5);
-    hud.text('+/- MAUS: ' + ui.sens.toFixed(1), cx, 168, 1, LAV, 0.5);
-    hud.text('F - VOLLBILD', cx, 180, 1, LAV, 0.5);
+    title(r, 'PAUSE', 42, 4, WHITE, [0.85, 0.12, 0.75], ui.clock);
+    hud.text(ui.touch ? 'TIPPEN ZUM WEITERSPIELEN' : 'KLICK ZUM WEITERSPIELEN', cx, 84, 1, YELLOW, 0.5, 0.4);
     hud.text(
       ui.touch ? 'KNOPF RECHTS - ENTLADUNG (AB x' + DISCHARGE_LEVEL + ')' : 'RECHTSKLICK / LEERTASTE - ENTLADUNG (AB x' + DISCHARGE_LEVEL + ')',
       cx,
-      128,
+      100,
       1,
       LAV,
       0.5,
     );
+    hud.text(ui.touch ? 'KNOPF DARUNTER - SPRUNG' : 'SHIFT / MITTLERE MAUSTASTE - SPRUNG', cx, 111, 1, LAV, 0.5);
+    hud.text('M - TON: ' + (ui.muted ? 'AUS' : 'AN'), cx, 127, 1, LAV, 0.5);
+    hud.text('C - CRT-EFFEKT: ' + (ui.crt ? 'AN' : 'AUS'), cx, 138, 1, LAV, 0.5);
+    hud.text('+/- MAUS: ' + ui.sens.toFixed(1), cx, 149, 1, LAV, 0.5);
+    hud.text('F - VOLLBILD', cx, 160, 1, LAV, 0.5);
+    // die Segen der Partie, ausgeschrieben
+    if (g.perkList.length > 0) {
+      const names = g.perkList.map((id) => PERKS[id].name + (g.perks[id] > 1 ? ' x' + g.perks[id] : ''));
+      let line = '';
+      let y = 176;
+      for (const nm of names) {
+        if (line && (line.length + nm.length + 3) * 6 > W - 70) {
+          hud.text(line, cx, y, 1, CURSE, 0.5);
+          y += 10;
+          line = '';
+        }
+        line += (line ? ' - ' : '') + nm;
+      }
+      if (line) hud.text(line, cx, y, 1, CURSE, 0.5);
+    }
+  } else if (ui.mode === 'choice' && g.choice) {
+    // ---- Segenswahl: bis zu drei Zeilen, eine davon markiert
+    dim(r);
+    hud.text(g.bossName + ' IST GEFALLEN', cx, 30, 1, CURSE, 0.5, 0.4);
+    title(r, 'WÄHLE EINEN SEGEN', 44, 2, WHITE, [0.85, 0.12, 0.75], ui.clock);
+    const x0 = Math.round(cx - PICK_W / 2);
+    g.choice.forEach((id, i) => {
+      const p = PERKS[id];
+      const y = PICK_Y + i * (PICK_H + PICK_GAP);
+      const on = i === ui.pick;
+      const glow = on ? 0.55 + 0.25 * Math.sin(ui.clock * 7) : 0;
+      // Rahmen in der Farbe des Segens, die markierte Zeile leuchtet
+      hud.fill(x0 - 1, y - 1, PICK_W + 2, PICK_H + 2, on ? p.col : OFF, glow);
+      hud.fill(x0, y, PICK_W, PICK_H, on ? [p.col[0] * 0.16 + 0.03, p.col[1] * 0.16 + 0.02, p.col[2] * 0.16 + 0.05] : PANEL);
+      if (!ui.touch) hud.text('[' + (i + 1) + ']', x0 + 6, y + 14, 1, on ? WHITE : DIM);
+      const ix = x0 + (ui.touch ? 10 : 30);
+      hud.sprite2d('perk_' + id, ix + 1, y + 9, 2, INK);
+      hud.sprite2d('perk_' + id, ix, y + 8, 2, p.col, on ? 0.7 : 0.25);
+      hud.text(p.name, ix + 26, y + 5, 2, on ? WHITE : p.col, 0, on ? 0.4 : 0.15);
+      hud.text(p.desc, ix + 26, y + 23, 1, on ? LAV : DIM);
+      // mehrstufige Segen zeigen, die wievielte Stufe das wäre
+      if (p.max > 1) hud.text(g.perks[id] + 1 + '/' + p.max, x0 + PICK_W - 6, y + 5, 1, on ? p.col : DIM, 1);
+    });
+    const yh = PICK_Y + g.choice.length * (PICK_H + PICK_GAP) + 6;
+    if (Math.floor(ui.clock * 2.2) & 1 || ui.touch) hud.text(ui.touch ? 'SEGEN ANTIPPEN' : 'MAUS ODER [W] [S] - WÄHLEN   KLICK - NEHMEN', cx, yh, 1, YELLOW, 0.5, 0.4);
+    else hud.text('ODER GLEICH [1] [2] [3]', cx, yh, 1, YELLOW, 0.5, 0.4);
+    if (g.perkList.length > 0) {
+      hud.text('BISHER', cx, yh + 14, 1, DIM, 0.5);
+      perkRow(r, g, cx, yh + 24, 13, true);
+    }
   } else if (ui.mode === 'dead') {
     const t = g.deadT;
     if (t > 0.5) {
@@ -415,8 +562,10 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
         hud.text('BESTWERT ' + ui.best, cx, 86, 1, DIM, 0.5);
       }
       hud.text('ZEIT ' + mmss(g.time) + '   KILLS ' + g.kills + '   WELLE ' + g.wave, cx, 100, 1, LAV, 0.5);
-      hud.text('HÖCHSTER RAUSCH x' + g.bestLevel, cx, 111, 1, LEVEL_COLORS[g.bestLevel], 0.5);
-      hud.text('KERNE ' + g.corePicks + '   ENTLADUNGEN ' + g.discharges, cx, 122, 1, DIM, 0.5);
+      // der größte Multikill und die gestürzten Fürsten stehen dabei, sobald es sie gab
+      hud.text('HÖCHSTER RAUSCH x' + g.bestLevel + (g.bestMulti >= 3 ? '   MULTIKILL x' + g.bestMulti : ''), cx, 111, 1, LEVEL_COLORS[g.bestLevel], 0.5);
+      hud.text('KERNE ' + g.corePicks + '   ENTLADUNGEN ' + g.discharges + (g.bossKills > 0 ? '   FÜRSTEN ' + g.bossKills : ''), cx, 122, 1, g.bossKills > 0 ? CURSE : DIM, 0.5);
+      perkRow(r, g, cx, 2, 13, true);
       // Freischaltung: geschafft – oder wie viel noch fehlt
       if (ui.earned) {
         if (Math.floor(ui.clock * 5) & 1) hud.text('NEUE ARENA FREIGESCHALTET: ' + ui.earned, cx, 137, 1, YELLOW, 0.5, 0.8);

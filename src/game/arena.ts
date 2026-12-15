@@ -50,6 +50,10 @@ export interface ArenaDef {
   mix?: Record<string, number>;
   /** Tonart der Musik: Halbtöne über bzw. unter dem Grundton der ersten Arena */
   musicKey?: number;
+  /** Name des Fürsten, der hier zum Blutmond erwacht (Standard: DER GRUFTFÜRST) */
+  boss?: string;
+  /** Tönung seines Sprites */
+  bossTint?: RGB;
 }
 
 type Tex = number | ((x: number, z: number) => number);
@@ -83,6 +87,8 @@ export interface CellType {
 export const LAVA_DEPTH = 0.25;
 /** So weit (in Zellen) scheint die Glut auf Boden und Wände */
 const GLOW_REACH = 3.4;
+/** Unter niedrigeren Decken hat der Fürst keinen Platz */
+const TALL_CEIL = 2.3;
 
 const h2 = (x: number, z: number): number => {
   let h = (x * 374761393 + z * 668265263) | 0;
@@ -162,6 +168,8 @@ export class Arena {
   readonly hasLava: boolean;
   /** was Bodenmonster nicht freiwillig betreten: Wände und Glut */
   readonly walkBlock: Uint8Array;
+  /** was den Fürsten aufhält: Wände und niedrige Decken */
+  readonly tall: Uint8Array;
   readonly ceil: Float32Array;
   readonly occ: Uint8Array;
   /** Glutschein je Zelle (0..1) – beleuchtet Boden, Wände und Sprites in der Nähe der Glut */
@@ -176,6 +184,8 @@ export class Arena {
   readonly flowWalk: Int16Array;
   private cells: Record<string, CellType>;
   private open: number[] = [];
+  /** freie Zellen unter hoher Decke oder offenem Himmel, nie über der Glut */
+  private tallOpen: number[] = [];
   private lavaCells: number[] = [];
   private queue: Int32Array;
 
@@ -189,6 +199,7 @@ export class Arena {
     this.shot = new Uint8Array(n);
     this.lava = new Uint8Array(n);
     this.walkBlock = new Uint8Array(n);
+    this.tall = new Uint8Array(n);
     this.ceil = new Float32Array(n);
     this.occ = new Uint8Array(n);
     this.glow = new Float32Array(n);
@@ -205,10 +216,14 @@ export class Arena {
         this.shot[i] = c.solid && c.height >= 0.9 ? 1 : 0;
         this.lava[i] = !c.solid && c.lava ? 1 : 0;
         this.walkBlock[i] = this.solid[i] | this.lava[i];
+        this.tall[i] = c.solid || (c.ceil > 0 && c.ceil < TALL_CEIL) ? 1 : 0;
         this.ceil[i] = c.ceil;
         this.occ[i] = c.solid ? (c.height >= 0.9 ? 255 : 150) : 0;
         if (this.lava[i]) this.lavaCells.push(i);
-        else if (!c.solid) this.open.push(i);
+        else if (!c.solid) {
+          this.open.push(i);
+          if (!this.tall[i]) this.tallOpen.push(i);
+        }
       }
     }
     this.hasLava = this.lavaCells.length > 0;
@@ -431,7 +446,7 @@ export class Arena {
     return a + (b - a) * tz;
   }
 
-  collides(x: number, z: number, r: number): boolean {
+  collides(x: number, z: number, r: number, grid: Uint8Array = this.solid): boolean {
     const x0 = Math.floor(x - r),
       x1 = Math.floor(x + r),
       z0 = Math.floor(z - r),
@@ -439,21 +454,21 @@ export class Arena {
     for (let cz = z0; cz <= z1; cz++) {
       for (let cx = x0; cx <= x1; cx++) {
         if (cx < 0 || cz < 0 || cx >= this.w || cz >= this.h) return true;
-        if (this.solid[cz * this.w + cx]) return true;
+        if (grid[cz * this.w + cx]) return true;
       }
     }
     return false;
   }
 
-  /** Bewegt ein Objekt achsweise und lässt es an Wänden entlanggleiten. */
-  move(o: { x: number; z: number }, dx: number, dz: number, r: number): boolean {
+  /** Bewegt ein Objekt achsweise und lässt es an Wänden entlanggleiten. `grid`: was es aufhält. */
+  move(o: { x: number; z: number }, dx: number, dz: number, r: number, grid: Uint8Array = this.solid): boolean {
     let hit = false;
     if (dx !== 0) {
-      if (!this.collides(o.x + dx, o.z, r)) o.x += dx;
+      if (!this.collides(o.x + dx, o.z, r, grid)) o.x += dx;
       else hit = true;
     }
     if (dz !== 0) {
-      if (!this.collides(o.x, o.z + dz, r)) o.z += dz;
+      if (!this.collides(o.x, o.z + dz, r, grid)) o.z += dz;
       else hit = true;
     }
     return hit;
@@ -622,6 +637,25 @@ export class Arena {
     }
     const i = this.open[Math.floor(Math.random() * this.open.length)];
     return { x: (i % this.w) + 0.5, z: ((i / this.w) | 0) + 0.5 };
+  }
+
+  /**
+   * Zufällige Zelle mit Platz nach oben, im gewünschten Abstand zu einem Punkt und möglichst mit
+   * freier Sicht auf ihn – dort erscheint der Fürst.
+   */
+  randomTall(px: number, pz: number, minDist: number, maxDist: number): { x: number; z: number } {
+    const cells = this.tallOpen.length > 0 ? this.tallOpen : this.open;
+    const at = (i: number): { x: number; z: number } => ({ x: (i % this.w) + 0.5, z: ((i / this.w) | 0) + 0.5 });
+    let fallback = -1;
+    for (let tries = 0; tries < 80; tries++) {
+      const i = cells[Math.floor(Math.random() * cells.length)];
+      const p = at(i);
+      const d = Math.hypot(p.x - px, p.z - pz);
+      if (d < minDist || d > maxDist) continue;
+      if (this.los(p.x, p.z, px, pz, this.shot)) return p;
+      if (fallback < 0) fallback = i;
+    }
+    return at(fallback >= 0 ? fallback : cells[Math.floor(Math.random() * cells.length)]);
   }
 
   /** Zufällige Glut-Zelle (Mittelpunkt) – für aufsteigende Funken. */
@@ -886,6 +920,8 @@ const KRYPTA: ArenaDef = {
   spawnPath: 30,
   mix: { skull: 1.35, spitter: 1.2 },
   musicKey: -3,
+  boss: 'DER ASCHEFÜRST',
+  bossTint: [1, 0.74, 0.6],
   theme: {
     fog: [0.06, 0.02, 0.026],
     fogDensity: 0.05,

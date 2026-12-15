@@ -2,8 +2,9 @@
 
 Schneller Arena-Shooter für zwischendurch – läuft komplett im Browser.
 Düsterer Klosterhof, bunte Neonlichter, Monster als Pixel-Sprites, eine MG,
-die mit jedem Kill wächst. Du spielst, so lange du überlebst – und wer lange
-genug durchhält, schaltet die nächste Arena frei.
+die mit jedem Kill wächst. Du spielst, so lange du überlebst – wer lange
+genug durchhält, schaltet die nächste Arena frei, und wer unter dem Blutmond
+den Fürsten stürzt, nimmt einen Segen mit.
 
 ## Spielen
 
@@ -13,12 +14,14 @@ genug durchhält, schaltet die nächste Arena frei.
 | Maus | zielen (nur links/rechts, wie bei Doom) |
 | Linksklick halten (oder `J`) | feuern |
 | Rechtsklick (oder Leertaste) | Entladung – ab Feuerrate x3 |
+| `Shift` (oder mittlere Maustaste, `L`) | Sprung |
+| `1` `2` `3` / Maus + Klick | Segen wählen |
 | `P` / `Esc` | Pause |
 | `A` `D` / `←` `→` / Klick auf `<` `>` | Arena wählen (im Titel und nach dem Tod) |
 | `M` · `C` · `F` · `+` `-` | Ton · CRT-Effekt · Vollbild · Maus-Empfindlichkeit |
 
 Touch: linke Bildschirmhälfte = laufen, rechte = zielen und Dauerfeuer,
-runder Knopf am rechten Rand = Entladung.
+zwei runde Knöpfe am rechten Rand = Entladung (oben) und Sprung (unten).
 
 **Der Kniff:** Die MG schießt anfangs langsam. Jeder Kill füllt die
 Feuerraten-Leiste (x1 bis x6) – wer am Stück tötet, feuert immer schneller.
@@ -55,11 +58,50 @@ Danach beginnt die Feuerrate wieder bei x1 – die Uzis sind also erst einmal
 weg – und die nächste Entladung ist frühestens nach 4 Sekunden bereit.
 Kills durch die Welle heizen gleich wieder etwas auf.
 
+**Sprung:** Ein kurzer Satz in Laufrichtung (ohne Richtung: nach vorn), alle
+1,6 Sekunden bereit – die Leiste über dem Leben zeigt es an. Im Sprung ist man
+unverwundbar: mitten durch ein Rudel, durch einen Fluchfächer hindurch oder
+in der Krypta quer über einen Glutgraben.
+
+**Multikills:** Wer drei oder mehr Monster in einem Atemzug erledigt, bekommt
+Bonuspunkte – je mehr, desto steiler (Dreifach, Vierfach, Massaker, Gemetzel,
+Apokalypse). Der Rausch multipliziert mit. Irrlichter zählen halb.
+
+**Blutmond:** Zur 5. Welle – und danach alle vier Wellen – färbt sich der
+Himmel rot und der Fürst der Arena erwacht. Er schwebt auf Abstand, schleudert
+Fluchfächer und Fluchringe, beschwört Irrlichter und springt durch den Raum,
+wenn man ihm zu nahe kommt oder sich vor ihm versteckt. Unter 40 % Leben gerät
+er in Raserei und lässt jeder Salve eine zweite folgen. Solange er lebt, kommt
+weniger Fußvolk nach. Fällt er, zerfällt seine Brut mit ihm, es regnet Herzen
+und einen Kern – und man wählt einen von drei Segen. Jeder weitere Fürst hat
+mehr Leben und zaubert schneller.
+
+| Segen | Wirkung |
+| --- | --- |
+| Blutdurst (2 Stufen) | Kills heilen – höchstens 1 Leben je Sekunde und Stufe |
+| Eisenherz (3) | +30 maximales Leben und voll geheilt |
+| Langer Atem (2) | der Rausch kühlt langsamer ab |
+| Kernschmied (2) | Kerne halten 50 % länger |
+| Windläufer (2) | schneller laufen, öfter springen |
+| Nachhall | nach der Entladung bleibt der halbe Rausch stehen |
+| Vergeltung (2) | jeder Treffer, den man einsteckt, schlägt als Druckwelle zurück |
+| Schweres Kaliber | +1 Schaden je Schuss, etwas langsamere Salven |
+| Schutzsiegel (2) | fängt in jeder Welle einen Treffer ab |
+| Gier (2) | Punkte x1,5 – dafür 20 maximales Leben weniger |
+| Phönix | einmal dem Tod entkommen, mit halbem Leben und einer Schockwelle |
+| Seelensog | Beute fliegt aus der Ferne zu, Herzen heilen 10 mehr |
+| Glutsprung | der Sprung setzt in Brand, was er streift |
+
+**Zorn der Gruft:** Geschenkt gibt es die Segen nicht. Mit jedem gefallenen
+Fürsten trifft die Brut härter, läuft schneller und kommt zahlreicher (im HUD:
+`ZORN` neben der Welle).
+
 Je länger die Partie dauert, desto schneller kommt der Nachschub und desto
 seltener fallen Herzen: irgendwann gewinnt die Gruft.
 
 Monster: Ghul (Nahkampf), Irrlicht (schneller Schädelschwarm), Speier
-(Fernkampf), Blähling (explodiert – reißt andere mit) und Koloss (dicker Brocken).
+(Fernkampf), Blähling (explodiert – reißt andere mit), Koloss (dicker Brocken)
+und der Fürst (im Klosterhof der Gruftfürst, in der Krypta der Aschefürst).
 
 ## Arenen
 
@@ -87,6 +129,7 @@ Stege zu beiden Nachbarräumen.
 - Rückstoß (Schüsse, Entladung, platzende Blählinge) schleudert Bodenmonster
   auch hinein – dann brennen sie, bis sie wieder draußen sind.
 - Pickups über der Glut lassen sich vom Ufer aus einsammeln.
+- Der Sprung trägt über die Gräben, ohne dass man sich verbrennt.
 
 ## Entwickeln
 
@@ -123,7 +166,8 @@ src/
   gfx/             Renderer, Shader, Atlas
   game/
     arena.ts       Arenen (Karte als ASCII), Kollision, Wegfindung
-    game.ts        Spieler, Waffe (Formen, Kerne, Entladung), Monster, Spawn-Regisseur
+    game.ts        Spieler (Sprung, Segen), Waffe (Formen, Kerne, Entladung), Monster,
+                   Fürst, Spawn-Regisseur
     particles.ts   Partikel
 ```
 
@@ -133,7 +177,15 @@ Farbstimmung (Nebel, Himmel, Glutschein) und Lichter. `unlockMinutes` legt
 fest, wie lange man in der Arena davor überleben muss. Eigene Zellentypen
 (`cells`) dürfen die Karte umdeuten – so kommt die Krypta zu Glut (`lava`),
 Brücken, Gewölbedecke und Sarkophagen. Optional: Monster-Mischung (`mix`),
-Tonart der Musik (`musicKey`) und ein Hinweis zur ersten Welle (`tip`).
+Tonart der Musik (`musicKey`), ein Hinweis zur ersten Welle (`tip`) sowie Name
+und Färbung des Fürsten (`boss`, `bossTint`).
+
+Der Blutmond ist keine zweite Farbstimmung, sondern eine Überblendung:
+`Game.theme()` mischt Himmel, Nebel und Mond der Arena je nach Stand des
+Kampfes mit einer blutroten Palette. Der Fürst bleibt unter freiem Himmel
+bzw. hohen Decken (`Arena.tall`) – unter den niedrigen Kreuzgängen würde er
+in der Decke stecken. Ein neuer Segen ist ein Eintrag in `PERKS`
+(`src/game/game.ts`) plus ein 9x9-Symbol in `PERK_ICONS` (`src/art/sprites.ts`).
 
 Glut ist Teil des Gitters: Läufer bekommen ein eigenes Wegfeld, das sie nie
 betritt (`flowWalk`), Flieger nehmen das direkte (`flow`). Den Glutschein
@@ -145,8 +197,10 @@ derselben Textur wie die Deckenverschattung, Sprites bekommen ihn auf der CPU.
 - `?arena=2` (oder `?arena=krypta`) – startet in dieser Arena, auch wenn sie
   noch gesperrt ist; `?unlock` öffnet für diesen Besuch alle Arenen
 - `?bot` – Autopilot spielt; `?bot&t=60` spult 60 Sekunden vor
-- `?zoo` – stellt alle Monster nebeneinander auf
+- `?bot&boss` – der Fürst erwacht sofort; `?bot&segen` zeigt die Segenswahl;
+  `&perk=vamp,ward` gibt der Partie diese Segen gleich mit
+- `?zoo` – stellt alle Monster nebeneinander auf (`?zoo=lord`: dazu der Fürst)
 - `?sim=5` – spielt 5 Partien im Zeitraffer, Ergebnis in der Konsole
-  (`&cores=0` / `&alt=0`: der Bot ignoriert Kerne bzw. die Entladung;
-  `&arena=2` für die Glutkrypta)
+  (`&cores=0` / `&alt=0` / `&dash=0`: der Bot ignoriert Kerne, die Entladung
+  bzw. den Sprung; `&arena=2` für die Glutkrypta; `&perk=...` wie oben)
 - `?debug=art` – zeigt alle erzeugten Grafiken

@@ -34,6 +34,8 @@ export class Audio {
   intensity = 0;
   /** true = Spiel läuft (voller Beat), false = Menü (nur Fläche + Puls) */
   playing = false;
+  /** Blutmond: ein Fürst wütet – tiefe Glockenschläge legen sich über den Beat */
+  dread = false;
 
   private step = 0;
   private nextTime = 0;
@@ -414,6 +416,106 @@ export class Audio {
     if (player) this.tone('sawtooth', 150, 70, t, 0.16, 0.26, this.sfxBus);
   }
 
+  /** Sprung: kurzes Fauchen */
+  dash(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.burst('bandpass', 500, 0.8, t, 0.17, 0.3, this.sfxBus, 3400);
+    this.tone('sine', 210, 520, t, 0.12, 0.14, this.sfxBus);
+  }
+
+  /** Ein Schutzsiegel fängt einen Treffer ab und zerspringt */
+  block(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone('triangle', midi(88), midi(88), t, 0.28, 0.2, this.sfxBus);
+    this.tone('square', midi(95), midi(83), t + 0.02, 0.14, 0.08, this.sfxBus);
+    this.burst('highpass', 5200, 0.5, t, 0.09, 0.16, this.sfxBus);
+  }
+
+  /** Multikill – je größer (tier 0..3), desto länger die Tonleiter */
+  multi(tier: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    [74, 78, 81, 86, 90, 93].slice(0, 3 + tier).forEach((n, i) => {
+      this.tone('square', midi(n), midi(n), t + i * 0.045, 0.1, 0.1, this.sfxBus);
+      this.tone('triangle', midi(n + 12), midi(n + 12), t + i * 0.045, 0.16, 0.07, this.delay);
+    });
+  }
+
+  /** Segen gewählt: heller Akkord, der sich auffächert */
+  perk(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    [62, 69, 74, 78, 81].forEach((n, i) => {
+      this.tone('triangle', midi(n), midi(n), t + i * 0.035, 0.7, 0.13, this.sfxBus, 0.01);
+      this.tone('sine', midi(n + 12), midi(n + 12), t + i * 0.035, 0.9, 0.08, this.delay, 0.01);
+    });
+    this.burst('highpass', 6500, 0.5, t, 0.35, 0.08, this.sfxBus);
+  }
+
+  /** Phönix: aus der Asche – ein Aufheulen, dann der Schlag */
+  phoenix(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone('sawtooth', 80, 880, t, 0.5, 0.3, this.sfxBus, 0.02);
+    this.burst('bandpass', 300, 1.2, t, 0.5, 0.3, this.sfxBus, 5000);
+    this.tone('sine', 170, 26, t + 0.1, 0.9, 0.7, this.sfxBus);
+    [74, 81, 86, 93].forEach((n, i) => this.tone('triangle', midi(n), midi(n), t + 0.2 + i * 0.06, 0.5, 0.12, this.delay, 0.01));
+  }
+
+  /** Blutmond: eine tiefe Glocke kündigt den Fürsten an */
+  bossWarn(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    for (let k = 0; k < 2; k++) {
+      const at = t + k * 1.1;
+      this.tone('sine', midi(38 + this.key), midi(38 + this.key), at, 1.6, 0.5, this.sfxBus, 0.005);
+      this.tone('triangle', midi(50 + this.key), midi(50 + this.key), at, 1.2, 0.22, this.sfxBus, 0.005);
+      this.tone('sine', midi(56 + this.key), midi(56 + this.key), at, 0.9, 0.12, this.delay, 0.005);
+    }
+    this.burst('lowpass', 200, 1, t, 2.4, 0.3, this.sfxBus, 90);
+  }
+
+  /** Der Fürst erscheint: Grollen von unten, darüber ein Schrei */
+  bossSpawn(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone('sawtooth', 48, 96, t, 1.0, 0.4, this.sfxBus, 0.05);
+    this.tone('square', 760, 190, t + 0.25, 0.7, 0.13, this.sfxBus, 0.02);
+    this.tone('sawtooth', 770, 196, t + 0.25, 0.7, 0.1, this.delay, 0.02);
+    this.burst('bandpass', 250, 1.5, t, 1.0, 0.3, this.sfxBus, 2400);
+  }
+
+  /** Er holt zu einem Zauber aus (blink: er löst sich auf) */
+  bossCast(blink: boolean): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (blink) this.tone('sine', 1300, 240, t, 0.3, 0.14, this.sfxBus);
+    else {
+      this.tone('triangle', 260, 880, t, 0.5, 0.14, this.sfxBus, 0.02);
+      this.tone('sawtooth', 130, 440, t, 0.5, 0.07, this.delay, 0.02);
+    }
+  }
+
+  /** Er setzt sich an anderer Stelle wieder zusammen */
+  bossBlink(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.burst('bandpass', 2600, 2, t, 0.28, 0.2, this.sfxBus, 400);
+    this.tone('sine', 240, 1100, t + 0.05, 0.22, 0.12, this.sfxBus);
+  }
+
+  /** Der Fürst fällt: langes Aufheulen, das absackt – die Explosionen kommen einzeln dazu */
+  bossDie(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone('sawtooth', 520, 40, t, 1.5, 0.34, this.sfxBus, 0.02);
+    this.tone('square', 262, 30, t + 0.04, 1.5, 0.16, this.sfxBus, 0.02);
+    this.burst('lowpass', 2600, 0.7, t, 1.5, 0.35, this.sfxBus, 120);
+    [62, 66, 69, 74, 78, 81, 86].forEach((n, i) => this.tone('triangle', midi(n), midi(n), t + 1.5 + i * 0.07, 0.5, 0.12, this.delay, 0.01));
+  }
+
   /** Neue Arena freigeschaltet: kleine Fanfare */
   unlock(): void {
     if (!this.ctx) return;
@@ -538,6 +640,13 @@ export class Audio {
       o2.start(t);
       o.stop(t + dur * 2);
       o2.stop(t + dur * 2);
+    }
+
+    // Blutmond: Glockenschläge im Tritonus-Abstand
+    if (this.dread && (s === 0 || s === 10)) {
+      const bn = 50 + this.key + (s === 0 ? 0 : 6);
+      this.tone('triangle', midi(bn), midi(bn), t, dur * 6, 0.13, this.delay, 0.01);
+      this.tone('sine', midi(bn - 12), midi(bn - 12), t, dur * 5, 0.2, out, 0.01);
     }
 
     // Arpeggio ab Level 3, eine Oktave höher ab Level 5

@@ -1,10 +1,11 @@
-// Die Spielwelt: Spieler, die mit dem Rausch wachsende Waffe (MG, dann zwei
-// Uzis, dann glühende Läufe) samt Munitionskernen und Entladung, Monster,
-// Geschosse, Pickups, die Glut mancher Arenen und der Spawn-Regisseur.
+// Die Spielwelt: Spieler (samt Sprung), die mit dem Rausch wachsende Waffe (MG,
+// dann zwei Uzis, dann glühende Läufe) samt Munitionskernen und Entladung,
+// Monster, der Fürst des Blutmonds und seine Segen, Geschosse, Pickups, die
+// Glut mancher Arenen und der Spawn-Regisseur.
 import { Arena, LAVA_DEPTH, type ArenaDef } from './arena';
 import { Particles } from './particles';
 import type { Audio } from '../audio';
-import type { Camera, Renderer, RGB } from '../gfx/renderer';
+import type { Camera, Renderer, RGB, Theme } from '../gfx/renderer';
 import { clamp, damp, lerp, rand } from '../core/util';
 import { uziMuzzle } from '../art/uzi';
 
@@ -23,6 +24,14 @@ const LAVA_GRACE = 0.15;
 const LAVA_TICK = 0.45;
 /** So tief sinkt die Kamera beim Waten */
 const WADE_DIP = 0.2;
+
+// ---------------------------------------------------------------- Sprung
+
+/** Dauer und Weite des Sprungs – weit genug für die Glutrinnen der Krypta, wenn man am Rand abspringt */
+const DASH_TIME = 0.17;
+const DASH_DIST = 3.3;
+/** Pause bis zum nächsten Sprung */
+const DASH_COOL = 1.6;
 const EMBER_COLS: RGB[] = [
   [1, 0.85, 0.35],
   [1, 0.55, 0.14],
@@ -31,7 +40,7 @@ const EMBER_COLS: RGB[] = [
 
 // ---------------------------------------------------------------- Monster
 
-export type EType = 'grunt' | 'skull' | 'spitter' | 'bloater' | 'brute';
+export type EType = 'grunt' | 'skull' | 'spitter' | 'bloater' | 'brute' | 'lord';
 
 interface EnemyDef {
   hp: number;
@@ -163,6 +172,28 @@ export const ENEMIES: Record<EType, EnemyDef> = {
     windup: 0.5,
     recover: 0.65,
   },
+  // Der Fürst erscheint nur zum Blutmond (siehe lord()); Leben und Zauber wachsen mit jedem Auftritt
+  lord: {
+    hp: 130,
+    speed: 2.3,
+    radius: 0.6,
+    hitR: 0.72,
+    w: 2,
+    h: 2,
+    fly: 0.2,
+    frames: ['lord0', 'lord1'],
+    attack: 'lordA',
+    animRate: 2.6,
+    gore: [0.78, 0.35, 1.0],
+    score: 600,
+    heat: 0.3,
+    cost: 0,
+    knock: 0,
+    damage: 10,
+    reach: 14,
+    windup: 0.62,
+    recover: 0.45,
+  },
 };
 
 const S_SPAWN = 0,
@@ -196,6 +227,22 @@ export interface Enemy {
   detour: number;
   seed: number;
   gone: boolean;
+  /** so lange dauern Erscheinen und Zerfall */
+  spawnT: number;
+  dieT: number;
+  /** der Sprung (Glutsprung), der dieses Monster zuletzt versengt hat */
+  dashHit: number;
+  // ---- nur der Fürst
+  maxHp: number;
+  /** gewählter Zauber (ACT_*) und wie viele er schon gewirkt hat */
+  act: number;
+  actN: number;
+  /** noch ausstehende Salven des laufenden Zaubers und die Richtung, in die sie gehen */
+  volley: number;
+  aim: number;
+  /** so lange sieht er den Spieler nicht bzw. steht der ihm zu nah */
+  blind: number;
+  near: number;
 }
 
 interface Shot {
@@ -205,6 +252,9 @@ interface Shot {
   vx: number;
   vz: number;
   life: number;
+  /** 0 = Speichel des Speiers, 1 = Fluch des Fürsten */
+  kind: number;
+  dmg: number;
 }
 export type PickupKind = 'heart' | 'over' | 'core';
 export interface Pickup {
@@ -288,6 +338,8 @@ export interface Controls {
   fire: boolean;
   /** Entladung auslösen (einmaliger Tastendruck) */
   alt: boolean;
+  /** Sprung auslösen (einmaliger Tastendruck) */
+  dash: boolean;
 }
 
 const LEVEL_AT = [0, 0.12, 0.28, 0.46, 0.66, 0.86];
@@ -373,6 +425,93 @@ const HEART_COOL_WAVE = 0.2;
 const OVER_COOL = 30;
 const dischargeRadius = (level: number): number => 3 + 0.9 * (level - 2);
 
+// ---------------------------------------------------------------- Segen
+
+export type PerkId = 'vamp' | 'heart' | 'calm' | 'core' | 'swift' | 'echo' | 'thorn' | 'heavy' | 'ward' | 'greed' | 'phoenix' | 'magnet' | 'ember';
+/**
+ * Wer den Fürsten besiegt, wählt einen von drei Segen; sie gelten bis zum Ende der Partie.
+ * max: so oft lässt sich ein Segen stapeln (jede Stufe wirkt noch einmal).
+ */
+export const PERKS: Record<PerkId, { name: string; desc: string; col: RGB; max: number }> = {
+  vamp: { name: 'BLUTDURST', desc: 'KILLS HEILEN: MAX. 1 LEBEN JE SEK.', col: [1, 0.25, 0.35], max: 2 },
+  heart: { name: 'EISENHERZ', desc: '+30 MAX. LEBEN UND VOLL GEHEILT', col: [1, 0.55, 0.65], max: 3 },
+  calm: { name: 'LANGER ATEM', desc: 'DER RAUSCH KÜHLT LANGSAMER AB', col: [1, 0.72, 0.3], max: 2 },
+  core: { name: 'KERNSCHMIED', desc: 'KERNE HALTEN 50% LÄNGER', col: [0.3, 0.88, 1], max: 2 },
+  swift: { name: 'WINDLÄUFER', desc: 'SCHNELLER LAUFEN, ÖFTER SPRINGEN', col: [0.55, 1, 0.75], max: 2 },
+  echo: { name: 'NACHHALL', desc: 'ENTLADUNG LÄSST DEN HALBEN RAUSCH', col: [0.75, 0.5, 1], max: 1 },
+  thorn: { name: 'VERGELTUNG', desc: 'TREFFER LÖSEN EINE DRUCKWELLE AUS', col: [1, 0.4, 0.2], max: 2 },
+  heavy: { name: 'SCHWERES KALIBER', desc: '+1 SCHADEN, ETWAS LANGSAMER', col: [1, 0.85, 0.4], max: 1 },
+  ward: { name: 'SCHUTZSIEGEL', desc: 'JEDE WELLE BLOCKT 1 TREFFER', col: [0.5, 0.75, 1], max: 2 },
+  greed: { name: 'GIER', desc: 'PUNKTE x1.5, DAFÜR -20 MAX. LEBEN', col: [1, 0.92, 0.35], max: 2 },
+  phoenix: { name: 'PHÖNIX', desc: 'EINMAL DEM TOD ENTKOMMEN', col: [1, 0.6, 0.15], max: 1 },
+  magnet: { name: 'SEELENSOG', desc: 'BEUTE FLIEGT DIR ZU, HERZEN +10', col: [1, 0.3, 0.92], max: 1 },
+  ember: { name: 'GLUTSPRUNG', desc: 'SPRUNG ENTZÜNDET, WAS ER STREIFT', col: [1, 0.52, 0.14], max: 1 },
+};
+export const PERK_IDS = Object.keys(PERKS) as PerkId[];
+/** Vergeltung schlägt höchstens so oft zurück (s) */
+const THORN_COOL = 1.5;
+/**
+ * Zorn der Gruft: jeder gefallene Fürst macht ihre Brut gefährlicher – sie trifft härter, läuft
+ * schneller und kommt zahlreicher. Das Gegengewicht zu den Segen: irgendwann gewinnt die Gruft doch.
+ */
+const WRATH_DMG = 0.12,
+  WRATH_SPEED = 0.025,
+  WRATH_FLOW = 0.1;
+
+// ---------------------------------------------------------------- Fürst und Blutmond
+
+/** Der erste Fürst erwacht mit dieser Welle, danach alle BOSS_EVERY Wellen */
+const BOSS_WAVE = 5;
+const BOSS_EVERY = 4;
+const BOSS_HP = 130;
+/** jeder weitere Fürst hält so viel mehr aus */
+const BOSS_HP_STEP = 80;
+/** so lange nach dem Banner erscheint er – Zeit, sich umzusehen */
+const BOSS_DELAY = 2.6;
+const BOSS_SPAWN = 1.3;
+const BOSS_DIE = 1.5;
+/** Unter diesem Anteil seiner Leben gerät er in Raserei: schnellere, dichtere Zauber */
+const BOSS_RAGE = 0.4;
+/** Nach seinem Fall kommt so lange kein Nachschub */
+const BOSS_CALM = 3.5;
+// seine Zauber: Fächer, Ring und Beschwörung reihum, der Sprung durch den Raum nach Bedarf
+const ACT_FAN = 0,
+  ACT_RING = 1,
+  ACT_SUMMON = 2,
+  ACT_BLINK = 3;
+const BLINK_TIME = 0.32;
+const CURSE: RGB = [1, 0.3, 0.92];
+const BLOOD: RGB = [1, 0.22, 0.26];
+/** Farben der Geschosse je Art (Shot.kind) */
+const SHOT_COLS: RGB[] = [ENEMIES.spitter.gore, CURSE];
+/** Blutmond: dorthin wandern Himmel, Nebel und Mondlicht, solange ein Fürst wütet */
+const BLOOD_MOON = {
+  fog: [0.09, 0.012, 0.03],
+  ambient: [0.15, 0.065, 0.085],
+  moonCol: [0.34, 0.07, 0.08],
+  top: [0.04, 0.0, 0.012],
+  horizon: [0.44, 0.03, 0.06],
+  auroraA: [1, 0.14, 0.18],
+  auroraB: [0.9, 0.1, 0.5],
+  moon: [1, 0.2, 0.15],
+  moonDark: [0.62, 0.06, 0.08],
+  halo: [0.8, 0.1, 0.1],
+  ridge: [0.03, 0.004, 0.01],
+} satisfies Record<string, RGB>;
+const mix3 = (a: RGB, b: RGB, k: number): RGB => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
+
+// ---------------------------------------------------------------- Multikills
+
+/** Kills innerhalb dieses Fensters zählen als ein Multikill (ab drei gibt es Bonuspunkte) */
+const MULTI_WINDOW = 0.6;
+const MULTI_NAMES: [number, string][] = [
+  [10, 'APOKALYPSE'],
+  [7, 'GEMETZEL'],
+  [5, 'MASSAKER'],
+  [4, 'VIERFACH'],
+  [3, 'DREIFACH'],
+];
+
 // ---------------------------------------------------------------- Regisseur
 
 /** Ab dieser Spielzeit (s) wächst der Nachschub zusätzlich – quadratisch im Budget, linear im Takt */
@@ -389,6 +528,7 @@ const FLAME: RGB[] = [
 ];
 const tmpDir = { x: 0, z: 0 };
 const tmpL: [number, number, number] = [1, 1, 1];
+const tmpTint: [number, number, number] = [1, 1, 1];
 
 export class Game {
   arena: Arena;
@@ -401,9 +541,21 @@ export class Game {
   pvx = 0;
   pvz = 0;
   hp = MAX_HP;
+  /** wächst mit Eisenherz, schrumpft mit Gier */
+  maxHp = MAX_HP;
   dead = false;
   deadT = 0;
   iframes = 0;
+  // Sprung
+  /** Restzeit des laufenden Sprungs */
+  dashT = 0;
+  /** > 0: der nächste Sprung ist noch nicht bereit (dashWait = volle Pause, für die Anzeige) */
+  dashCool = 0;
+  dashWait = DASH_COOL;
+  dashes = 0;
+  private dashX = 0;
+  private dashZ = 0;
+  private dashId = 0;
   /** 0..1: der Spieler watet durch Glut (senkt die Kamera) */
   wade = 0;
   /** Uhr für die Schläge der Glut: < 0 = gerade verbrannt, ab LAVA_GRACE beißt sie wieder zu */
@@ -452,6 +604,44 @@ export class Game {
   private heartCool = 0;
   private overCool = 0;
 
+  // Segen
+  perks: Record<PerkId, number> = { vamp: 0, heart: 0, calm: 0, core: 0, swift: 0, echo: 0, thorn: 0, heavy: 0, ward: 0, greed: 0, phoenix: 0, magnet: 0, ember: 0 };
+  /** in der Reihenfolge, in der sie gewählt wurden (jede Art einmal) */
+  perkList: PerkId[] = [];
+  /** drei Segen zur Wahl – solange das gesetzt ist, hält die Hauptschleife das Spiel an */
+  choice: PerkId[] | null = null;
+  private choiceT = 0;
+  /** Schutzsiegel, die in dieser Welle noch einen Treffer abfangen */
+  wards = 0;
+  /** blitzt auf, wenn ein Siegel bricht bzw. Blutdurst heilt */
+  wardFlash = 0;
+  healFlash = 0;
+  phoenixUsed = false;
+  private thornCool = 0;
+  private vampCool = 0;
+
+  // Fürst
+  /** der Fürst, solange einer lebt (auch während er zerbirst) */
+  boss: Enemy | null = null;
+  bossKills = 0;
+  private bossCount = 0;
+  /** > 0: der Fürst ist angekündigt und erscheint gleich */
+  private bossIn = 0;
+  /** ein Fürst war fällig, während der letzte noch lebte */
+  private bossDue = false;
+  private calmT = 0;
+  /** 0..1: Blutmond */
+  moon = 0;
+
+  // Multikills
+  private multiN = 0;
+  private multiT = 0;
+  private multiLv = 1;
+  multi = '';
+  multiT2 = 0;
+  multiCol: RGB = WHITE;
+  bestMulti = 0;
+
   // Gefühl
   bobT = 0;
   bobAmp = 0;
@@ -471,6 +661,7 @@ export class Game {
   wave = 0;
   bestLevel = 1;
   banner = '';
+  bannerCol: RGB = WHITE;
   bannerSub = '';
   bannerSubCol: RGB = WHITE;
   bannerT = 0;
@@ -508,7 +699,22 @@ export class Game {
 
   get fireRate(): number {
     const twin = this.level >= TWIN_LEVEL ? TWIN_BONUS : 0;
-    return (3.6 + 11.4 * this.heat + twin) * (this.core === 'split' ? SPLIT_RATE : 1);
+    return (3.6 + 11.4 * this.heat + twin) * (this.core === 'split' ? SPLIT_RATE : 1) * (this.perks.heavy ? 0.8 : 1);
+  }
+
+  /** So lange hält ein frisch geladener Kern (Kernschmied verlängert) */
+  get coreMax(): number {
+    return CORE_TIME * (1 + 0.5 * this.perks.core);
+  }
+
+  /** Gier vervielfacht alle Punkte */
+  private get greed(): number {
+    return Math.pow(1.5, this.perks.greed);
+  }
+
+  /** Name des Fürsten dieser Arena */
+  get bossName(): string {
+    return this.arena.def.boss ?? 'DER GRUFTFÜRST';
   }
 
   /** Ab x5 glühen die Läufe: Schüsse durchschlagen ein Monster */
@@ -546,6 +752,15 @@ export class Game {
       this.updatePlayer(dt, c);
       this.updateWeapon(dt, c.fire, c.alt);
       this.direct(dt);
+      if (this.multiT > 0) {
+        this.multiT -= dt;
+        if (this.multiT <= 0) this.endMulti();
+      }
+      // der Fürst ist zerborsten: jetzt darf gewählt werden
+      if (this.choiceT > 0) {
+        this.choiceT -= dt;
+        if (this.choiceT <= 0) this.offer();
+      }
     } else {
       this.deadT += dt;
       this.pvx = damp(this.pvx, 0, 6, dt);
@@ -594,6 +809,14 @@ export class Game {
     this.popupT = Math.max(0, this.popupT - dt);
     this.tipT = Math.max(0, this.tipT - dt);
     this.iframes = Math.max(0, this.iframes - dt);
+    this.multiT2 = Math.max(0, this.multiT2 - dt);
+    this.wardFlash = Math.max(0, this.wardFlash - dt * 3);
+    this.healFlash = Math.max(0, this.healFlash - dt * 4);
+    this.thornCool = Math.max(0, this.thornCool - dt);
+    this.vampCool = Math.max(0, this.vampCool - dt);
+    // Blutmond: zieht auf, sobald der Fürst angekündigt ist, und verblasst mit seinem Fall
+    const bloody = this.bossIn > 0 || (this.boss !== null && this.boss.state !== S_DYING);
+    this.moon = damp(this.moon, bloody ? 1 : 0, bloody ? 1.1 : 0.7, dt);
   }
 
   private updatePlayer(dt: number, c: Controls): void {
@@ -607,15 +830,37 @@ export class Game {
       mx /= ml;
       mz /= ml;
     }
-    const wx = (fx * mz - fz * mx) * SPEED,
-      wz = (fz * mz + fx * mx) * SPEED;
-    // schnelles Ansprechen, minimales Nachgleiten
-    this.pvx = damp(this.pvx, wx, ml > 0.01 ? 13 : 10, dt);
-    this.pvz = damp(this.pvz, wz, ml > 0.01 ? 13 : 10, dt);
-    this.arena.move(this, this.pvx * dt, this.pvz * dt, PLAYER_R);
+    const speed = SPEED * (1 + 0.12 * this.perks.swift);
+    const wx = (fx * mz - fz * mx) * speed,
+      wz = (fz * mz + fx * mx) * speed;
 
-    // Glut: begehbar, aber sie kostet Leben – der Notausgang, wenn die Stege versperrt sind
-    const inLava = this.arena.inLava(this.x, this.z);
+    this.dashCool = Math.max(0, this.dashCool - dt);
+    // Sprung in Laufrichtung – wer stillsteht, springt nach vorn
+    if (c.dash) this.dash(ml > 0.3 ? wx : fx, ml > 0.3 ? wz : fz);
+    if (this.dashT > 0) {
+      // in kleinen Schritten, damit der Satz nicht durch eine Mauer schlägt
+      let left = (DASH_DIST / DASH_TIME) * Math.min(dt, this.dashT);
+      this.dashT -= dt;
+      while (left > 0) {
+        const s = Math.min(0.2, left);
+        this.arena.move(this, this.dashX * s, this.dashZ * s, PLAYER_R);
+        left -= s;
+      }
+      // er läuft im normalen Tempo aus
+      this.pvx = this.dashX * speed;
+      this.pvz = this.dashZ * speed;
+      this.dashTrail(dt);
+      if (this.perks.ember) this.singe();
+    } else {
+      // schnelles Ansprechen, minimales Nachgleiten
+      this.pvx = damp(this.pvx, wx, ml > 0.01 ? 13 : 10, dt);
+      this.pvz = damp(this.pvz, wz, ml > 0.01 ? 13 : 10, dt);
+      this.arena.move(this, this.pvx * dt, this.pvz * dt, PLAYER_R);
+    }
+
+    // Glut: begehbar, aber sie kostet Leben – der Notausgang, wenn die Stege versperrt sind.
+    // Im Sprung ist man darüber hinweg.
+    const inLava = this.dashT <= 0 && this.arena.inLava(this.x, this.z);
     this.wade = damp(this.wade, inLava ? 1 : 0, 12, dt);
     if (inLava) {
       this.lavaT += dt;
@@ -631,8 +876,54 @@ export class Game {
     const sp = Math.hypot(this.pvx, this.pvz);
     this.bobT += dt * sp * 1.75;
     this.bobAmp = damp(this.bobAmp, Math.min(1, sp / SPEED), 8, dt);
-    this.roll = damp(this.roll, -mx * 0.022, 8, dt);
+    // im Sprung legt sich die Kamera in die Kurve
+    const lean = this.dashT > 0 ? (this.dashX * -fz + this.dashZ * fx) * -0.07 : 0;
+    this.roll = damp(this.roll, -mx * 0.022 + lean, this.dashT > 0 ? 22 : 8, dt);
     this.sway = damp(this.sway, clamp(c.turn / Math.max(dt, 0.001), -6, 6) * -1.6 - mx * 3, 9, dt);
+  }
+
+  /** Sprung: ein kurzer Satz in gerader Linie. Trägt über die Glut und durch Geschosse und Hiebe. */
+  private dash(dx: number, dz: number): void {
+    if (this.dashCool > 0 || this.dashT > 0) return;
+    const l = Math.hypot(dx, dz) || 1;
+    this.dashX = dx / l;
+    this.dashZ = dz / l;
+    this.dashT = DASH_TIME;
+    this.dashWait = DASH_COOL * Math.pow(0.65, this.perks.swift);
+    this.dashCool = this.dashWait;
+    this.dashes++;
+    this.dashId++;
+    this.iframes = Math.max(this.iframes, DASH_TIME + 0.12);
+    this.kicks[0] = Math.max(this.kicks[0], 1.4);
+    this.kicks[1] = Math.max(this.kicks[1], 1.4);
+    this.sfx.dash();
+  }
+
+  /** Fahrtwind: Funken, die im Sprung an der Kamera vorbeirasen; mit Glutsprung eine Feuerspur am Boden. */
+  private dashTrail(dt: number): void {
+    const rx = -this.dashZ,
+      rz = this.dashX;
+    const n = Math.max(1, Math.round(dt * 240));
+    for (let i = 0; i < n; i++) {
+      const f = rand(2, 5.5),
+        s = rand(0.5, 1.6) * (Math.random() < 0.5 ? -1 : 1);
+      this.parts.spawn(this.x + this.dashX * f + rx * s, rand(0.15, 1.15), this.z + this.dashZ * f + rz * s, -this.dashX * 9, 0, -this.dashZ * 9, 0.22, 0.045, [0.6, 0.9, 1], 0, 1);
+    }
+    if (!this.perks.ember) return;
+    for (let i = 0; i < 2; i++) {
+      this.parts.spawn(this.x + rand(-0.25, 0.25), 0.05, this.z + rand(-0.25, 0.25), rand(-0.3, 0.3), rand(0.8, 2), rand(-0.3, 0.3), rand(0.4, 0.8), 0.07, FLAME[Math.floor(Math.random() * 3)], -1.2, 1);
+    }
+  }
+
+  /** Glutsprung: der Sprung versengt und entzündet, was er streift – jedes Monster einmal je Sprung. */
+  private singe(): void {
+    for (const e of this.enemies) {
+      if (e.state === S_DYING || e.dashHit === this.dashId) continue;
+      if (Math.hypot(e.x - this.x, e.z - this.z) > e.def.radius + 0.8) continue;
+      e.dashHit = this.dashId;
+      e.burn = BURN_TIME;
+      this.damage(e, 2, this.dashX * 0.6, this.dashZ * 0.6, e.x, e.def.fly + e.def.h * 0.5, e.z, true);
+    }
   }
 
   private updateWeapon(dt: number, fire: boolean, alt: boolean): void {
@@ -644,7 +935,7 @@ export class Game {
     } else if (this.heat > this.heatFloor) {
       // der Boden bremst nur das Abkühlen – nach einer Entladung muss man sich wieder hochschießen
       const rate = this.sinceKill < 0.9 ? 0.015 + 0.055 * this.heat : 0.035 + 0.12 * this.heat;
-      this.heat = Math.max(this.heatFloor, this.heat - dt * rate);
+      this.heat = Math.max(this.heatFloor, this.heat - dt * rate * Math.pow(0.5, this.perks.calm));
     }
     while (this.level > 1 && this.heat < LEVEL_AT[this.level - 1] - LEVEL_HYST) this.level--;
 
@@ -742,6 +1033,7 @@ export class Game {
     const dx = Math.cos(a),
       dz = Math.sin(a);
     const wallT = A.ray(this.x, this.z, dx, dz, 40, A.shot);
+    const dmg = 1 + this.perks.heavy;
     let endT = core === 'split' ? Math.min(wallT, SPLIT_RANGE) : wallT;
     let hy = 0.42 + Math.random() * 0.3;
     // bleibt das Projektil in einem Monster stecken, gibt es keine Funken an der Wand
@@ -754,7 +1046,7 @@ export class Game {
         if (t < 0) continue;
         const ey = e.def.fly + e.def.h * (0.4 + Math.random() * 0.25);
         e.burn = BURN_TIME;
-        this.damage(e, 1, dx, dz, this.x + dx * t, ey, this.z + dz * t, true);
+        this.damage(e, dmg, dx, dz, this.x + dx * t, ey, this.z + dz * t, true);
       }
     } else {
       // das vorderste Monster – und bei glühenden Läufen noch das dahinter
@@ -777,14 +1069,14 @@ export class Game {
       }
       if (first) {
         hy = first.def.fly + first.def.h * (0.4 + Math.random() * 0.25);
-        this.damage(first, 1, dx, dz, this.x + dx * t1, hy, this.z + dz * t1, true);
+        this.damage(first, dmg, dx, dz, this.x + dx * t1, hy, this.z + dz * t1, true);
         if (core === 'arc') this.chain(first, hy);
         if (!pierce) {
           endT = t1;
           stopped = true;
         } else if (second) {
           const sy = second.def.fly + second.def.h * (0.4 + Math.random() * 0.25);
-          this.damage(second, 1, dx, dz, this.x + dx * t2, sy, this.z + dz * t2, true);
+          this.damage(second, dmg, dx, dz, this.x + dx * t2, sy, this.z + dz * t2, true);
           endT = t2;
           stopped = true;
         }
@@ -875,15 +1167,13 @@ export class Game {
       this.sfx.denied();
       return;
     }
-    const A = this.arena;
     const lv = this.level;
     const col = LEVEL_COLORS[lv];
-    const R = dischargeRadius(lv);
-    const dmg = DISCHARGE_DMG[lv];
 
     this.overdrive = 0;
-    this.heat = 0;
-    this.level = 1;
+    // Nachhall: der halbe Rausch bleibt stehen
+    this.heat = this.perks.echo ? this.heat * 0.5 : 0;
+    this.level = levelOf(this.heat);
     this.sinceKill = 0;
     this.dischargeCool = DISCHARGE_COOL;
     this.discharges++;
@@ -894,34 +1184,54 @@ export class Game {
     // Punkte zählen noch mit dem alten Level; Level-Einblendungen bleiben stumm
     this.quiet = true;
     this.killMul = lv;
+    this.shock(dischargeRadius(lv), DISCHARGE_DMG[lv], 8 + lv * 1.6, col, 70);
+    this.quiet = false;
+    this.killMul = 0;
+
+    this.shake = Math.min(2.5, this.shake + 1.2 + lv * 0.2);
+    this.screenFlash = Math.max(this.screenFlash, 0.08 + lv * 0.015);
+    this.kicks[0] = this.kicks[1] = 2.4;
+    this.muzzle = 0;
+    this.popup = 'ENTLADUNG!';
+    this.popupCol = col;
+    this.popupT = 1.1;
+    this.sfx.discharge(lv);
+  }
+
+  /**
+   * Schockwelle um den Spieler: Schaden und Rückstoß für alles in Sicht, Geschosse verpuffen.
+   * Kern der Entladung – und von Vergeltung und Phönix. sparks = Zahl der Funken.
+   */
+  private shock(R: number, dmg: number, push: number, col: RGB, sparks: number): void {
+    const A = this.arena;
     for (const e of this.enemies) {
       if (e.state === S_DYING) continue;
       const dx = e.x - this.x,
         dz = e.z - this.z;
       const d = Math.hypot(dx, dz) || 0.001;
       if (d > R + e.def.radius || !A.los(this.x, this.z, e.x, e.z, A.shot)) continue;
-      // wer überlebt, wird weggeschleudert und aus dem Angriff gerissen
-      const push = (8 + lv * 1.6) * (0.3 + 0.7 * Math.min(1, e.def.knock / 3.2));
-      e.kx += (dx / d) * push;
-      e.kz += (dz / d) * push;
-      if (e.state === S_WINDUP) {
-        e.state = S_CHASE;
-        e.t = 0;
-        e.cool = 0.5;
+      // wer überlebt, wird weggeschleudert und aus dem Angriff gerissen – nur der Fürst steht wie ein Fels
+      if (e.type !== 'lord') {
+        const p = push * (0.3 + 0.7 * Math.min(1, e.def.knock / 3.2));
+        e.kx += (dx / d) * p;
+        e.kz += (dz / d) * p;
+        if (e.state === S_WINDUP) {
+          e.state = S_CHASE;
+          e.t = 0;
+          e.cool = 0.5;
+        }
       }
       this.damage(e, dmg, 0, 0, e.x, e.def.fly + e.def.h * 0.5, e.z, true);
       // alle Getroffenen blitzen gleichzeitig – gedämpft, sonst wird das Bild weiß
       e.flash = Math.min(e.flash, 0.5);
     }
-    this.quiet = false;
-    this.killMul = 0;
     for (const s of this.shots) if (Math.hypot(s.x - this.x, s.z - this.z) < R) s.life = 0;
 
     // Wucht
     this.rings.push({ x: this.x, z: this.z, radius: R, col, t: 0, life: 0.45, glow: 1.25 });
     this.rings.push({ x: this.x, z: this.z, radius: R * 0.7, col: WHITE, t: -0.07, life: 0.38, glow: 0 });
-    for (let i = 0; i < 70; i++) {
-      const a = (i / 70) * 6.283 + rand(-0.05, 0.05);
+    for (let i = 0; i < sparks; i++) {
+      const a = (i / sparks) * 6.283 + rand(-0.05, 0.05);
       const sp = R * rand(2.2, 3.1);
       const k = rand(0.6, 1.2);
       this.parts.spawn(
@@ -938,14 +1248,6 @@ export class Game {
         1,
       );
     }
-    this.shake = Math.min(2.5, this.shake + 1.2 + lv * 0.2);
-    this.screenFlash = Math.max(this.screenFlash, 0.08 + lv * 0.015);
-    this.kicks[0] = this.kicks[1] = 2.4;
-    this.muzzle = 0;
-    this.popup = 'ENTLADUNG!';
-    this.popupCol = col;
-    this.popupT = 1.1;
-    this.sfx.discharge(lv);
   }
 
   private damage(e: Enemy, dmg: number, dx: number, dz: number, hx: number, hy: number, hz: number, byPlayer: boolean): void {
@@ -969,7 +1271,8 @@ export class Game {
     e.t = 0;
     e.flash = 1;
     const cy = d.fly + d.h * 0.5;
-    const big = e.type === 'brute';
+    const lord = e.type === 'lord';
+    const big = e.type === 'brute' || lord;
     this.parts.burst(e.x, cy, e.z, big ? 70 : e.type === 'skull' ? 10 : 22, d.gore, big ? 5.5 : 4, 0.9, big ? 0.09 : 0.065, 2.6);
     this.parts.burst(e.x, cy, e.z, big ? 14 : 5, WHITE, 3, 0.35, 0.05, 2);
     const splats = big ? 5 : e.type === 'skull' ? 1 : 2;
@@ -980,22 +1283,40 @@ export class Game {
     this.sfx.kill(big);
 
     if (e.type === 'bloater') this.blasts.push({ x: e.x, z: e.z, delay: 0.1, byPlayer });
+    if (lord) this.lordFalls();
 
     if (byPlayer) {
       this.kills++;
-      this.score += d.score * (this.killMul || this.level);
+      const mul = this.killMul || this.level;
+      this.score += Math.round(d.score * mul * this.greed);
       this.killMarker = 1;
+      // Multikill: alles, was kurz nacheinander fällt, zählt zusammen (Irrlichter nur halb)
+      if (this.multiT <= 0) {
+        this.multiT = MULTI_WINDOW;
+        this.multiN = 0;
+        this.multiLv = mul;
+      }
+      this.multiN += e.type === 'skull' ? 0.5 : 1;
+      this.multiLv = Math.max(this.multiLv, mul);
+      // Blutdurst: ein Kill heilt – aber nicht öfter als einmal (zweite Stufe: zweimal) je Sekunde
+      if (this.perks.vamp && this.vampCool <= 0 && this.hp < this.maxHp) {
+        this.hp = Math.min(this.maxHp, this.hp + 1);
+        this.vampCool = 1 / this.perks.vamp;
+        this.healFlash = 1;
+      }
       // Kills durch die Entladung heizen nur halb so stark auf – sie soll etwas kosten
       this.addHeat(this.killMul ? d.heat * 0.5 : d.heat);
       // wer tötet, behält seinen Kern
       if (this.core && this.coreRefill) {
-        this.coreT = Math.min(CORE_TIME, this.coreT + CORE_REFILL * (big ? 4 : e.type === 'skull' ? 0.5 : 1));
+        this.coreT = Math.min(this.coreMax, this.coreT + CORE_REFILL * (big ? 4 : e.type === 'skull' ? 0.5 : 1));
         this.coreFlash = 1;
       }
       // Beute: Herzen häufiger, wenn es eng wird
       const need = this.hp < 40 ? 0.17 : this.hp < 70 ? 0.08 : 0.035;
       const heartCool = HEART_COOL + this.wave * HEART_COOL_WAVE;
-      if (big) {
+      if (lord) {
+        // seine Beute fällt erst, wenn er zerborsten ist (siehe lordDying)
+      } else if (big) {
         this.drop('core', e.x, e.z, this.nextCore());
         if (this.heartCool <= 0) {
           this.drop('heart', e.x + 0.5, e.z + 0.3);
@@ -1013,6 +1334,64 @@ export class Game {
         this.overCool = OVER_COOL;
       }
     }
+  }
+
+  /** Das Fenster eines Multikills ist zu: ab drei Kills gibt es einen Namen und Bonuspunkte. */
+  private endMulti(): void {
+    const n = Math.floor(this.multiN);
+    this.multiN = 0;
+    this.multiT = 0;
+    if (n < 3) return;
+    const name = MULTI_NAMES.find((m) => n >= m[0])![1];
+    // der Bonus wächst mit jedem weiteren Kill schneller – gedeckelt, damit eine Entladung kein Spiel entscheidet
+    const k = Math.min(n, 12);
+    const bonus = Math.round(10 * k * (k - 2) * this.multiLv * this.greed);
+    this.score += bonus;
+    this.bestMulti = Math.max(this.bestMulti, n);
+    this.multi = name + ' x' + n + '  +' + bonus;
+    this.multiCol = n >= 7 ? [1, 0.3, 0.9] : n >= 5 ? [1, 0.45, 0.3] : [1, 0.85, 0.4];
+    this.multiT2 = 1.8;
+    this.sfx.multi(n >= 10 ? 3 : n >= 7 ? 2 : n >= 5 ? 1 : 0);
+  }
+
+  // ---------------------------------------------------------------- Segen
+
+  /** Stellt bis zu drei Segen zur Wahl, die noch nicht ausgereizt sind. */
+  private offer(): void {
+    if (this.dead) return;
+    const pool = PERK_IDS.filter((id) => this.perks[id] < PERKS[id].max);
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    this.choice = pool.length > 0 ? pool.slice(0, 3) : null;
+  }
+
+  /** Nimmt einen Segen an (aus der Auswahl – oder zum Testen direkt). */
+  takePerk(id: PerkId): void {
+    this.choice = null;
+    if (this.perks[id] >= PERKS[id].max) return;
+    this.perks[id]++;
+    if (!this.perkList.includes(id)) this.perkList.push(id);
+    if (id === 'heart') {
+      this.maxHp += 30;
+      this.hp = this.maxHp;
+    } else if (id === 'greed') {
+      this.maxHp = Math.max(40, this.maxHp - 20);
+      this.hp = Math.min(this.hp, this.maxHp);
+    } else if (id === 'ward') {
+      this.wards = this.perks.ward;
+    }
+    const p = PERKS[id];
+    this.popup = p.name + '!';
+    this.popupCol = p.col;
+    this.popupT = 1.8;
+    this.screenFlash = Math.max(this.screenFlash, 0.16);
+    this.parts.burst(this.x, 0.5, this.z, 30, p.col, 4, 0.8, 0.05, 2.5);
+    this.flashes.push({ x: this.x, y: 0.8, z: this.z, radius: 8, col: p.col, t: 0, life: 0.5, ball: 0 });
+    // die Wahl soll nicht mit einem Treffer enden
+    this.iframes = Math.max(this.iframes, 1);
+    this.sfx.perk();
   }
 
   private addHeat(v: number): void {
@@ -1074,7 +1453,7 @@ export class Game {
   private loadCore(kind: CoreKind, x: number, z: number): void {
     const c = CORES[kind];
     this.core = kind;
-    this.coreT = CORE_TIME;
+    this.coreT = this.coreMax;
     this.coreRefill = true;
     this.corePicks++;
     this.popup = c.name + '!';
@@ -1095,13 +1474,31 @@ export class Game {
 
   hurt(dmg: number, fromX: number, fromZ: number): void {
     if (this.dead || this.iframes > 0) return;
+    this.dmgDirs.push({ a: Math.atan2(fromZ - this.z, fromX - this.x), t: 1 });
+    if (this.wards > 0) {
+      // Schutzsiegel: fängt den Treffer ab und zerspringt
+      this.wards--;
+      this.wardFlash = 1;
+      this.iframes = 0.6;
+      this.shake = Math.min(2.5, this.shake + 0.5);
+      this.rings.push({ x: this.x, z: this.z, radius: 1.6, col: PERKS.ward.col, t: 0, life: 0.3, glow: 0.8 });
+      this.parts.burst(this.x + Math.cos(this.yaw) * 0.6, EYE - 0.1, this.z + Math.sin(this.yaw) * 0.6, 16, PERKS.ward.col, 3, 0.5, 0.045, 1.5);
+      this.sfx.block();
+      return;
+    }
+    dmg *= 1 + WRATH_DMG * this.bossKills;
     this.hp -= dmg;
     this.iframes = 0.35;
     this.hurtFlash = Math.min(1, 0.55 + dmg / 40);
     this.shake = Math.min(2.5, this.shake + 0.8 + dmg / 20);
-    this.dmgDirs.push({ a: Math.atan2(fromZ - this.z, fromX - this.x), t: 1 });
     this.sfx.hurt();
     if (this.hp <= 0) this.die();
+    if (!this.dead && this.perks.thorn && this.thornCool <= 0) {
+      // Vergeltung: jeder Treffer schlägt als kleine Druckwelle zurück
+      this.thornCool = THORN_COOL;
+      const n = this.perks.thorn;
+      this.shock(2.4 + 0.6 * n, 1 + 2 * n, 9, PERKS.thorn.col, 30);
+    }
   }
 
   /** Die Glut verbrennt den Spieler. Kein Treffer von außen: keine Unverwundbarkeit, kein Richtungspfeil. */
@@ -1132,17 +1529,34 @@ export class Game {
   }
 
   private die(): void {
+    if (this.perks.phoenix && !this.phoenixUsed) {
+      // Phönix: einmal aus der Asche – mit einer Schockwelle, die Luft verschafft
+      this.phoenixUsed = true;
+      this.hp = Math.ceil(this.maxHp * 0.5);
+      this.iframes = 2.2;
+      this.shock(6.5, 10, 14, PERKS.phoenix.col, 90);
+      this.popup = 'PHÖNIX!';
+      this.popupCol = PERKS.phoenix.col;
+      this.popupT = 2.2;
+      this.screenFlash = 0.3;
+      this.hurtFlash = 0;
+      this.shake = 2.2;
+      this.sfx.phoenix();
+      return;
+    }
     this.hp = 0;
     this.dead = true;
     this.deadT = 0;
+    this.choice = null;
+    this.choiceT = 0;
     this.sfx.death();
   }
 
   // ---------------------------------------------------------------- Monster
 
-  spawn(type: EType, x: number, z: number): void {
+  spawn(type: EType, x: number, z: number): Enemy {
     const def = ENEMIES[type];
-    this.enemies.push({
+    const e: Enemy = {
       type,
       def,
       x,
@@ -1162,9 +1576,234 @@ export class Game {
       detour: 0,
       seed: Math.random() * 6.283,
       gone: false,
-    });
+      spawnT: SPAWN_TIME,
+      dieT: DIE_TIME,
+      dashHit: 0,
+      maxHp: def.hp,
+      act: 0,
+      actN: 0,
+      volley: 0,
+      aim: 0,
+      blind: 0,
+      near: 0,
+    };
+    this.enemies.push(e);
     this.parts.burst(x, def.fly + def.h * 0.5, z, 8, def.gore, 1.6, 0.5, 0.05, 2.2);
     this.sfx.spawn();
+    return e;
+  }
+
+  // ---------------------------------------------------------------- Fürst
+
+  /** Der Fürst erscheint – möglichst mit freier Sicht auf den Spieler, damit man ihn kommen sieht. */
+  spawnBoss(): void {
+    const n = ++this.bossCount;
+    const p = this.arena.randomTall(this.x, this.z, 5.5, 9);
+    const e = this.spawn('lord', p.x, p.z);
+    e.hp = e.maxHp = BOSS_HP + BOSS_HP_STEP * (n - 1);
+    e.spawnT = BOSS_SPAWN;
+    e.dieT = BOSS_DIE;
+    e.cool = 0.7;
+    this.boss = e;
+    this.bossIn = 0;
+    this.flashes.push({ x: p.x, y: 1.2, z: p.z, radius: 12, col: CURSE, t: 0, life: 0.9, ball: 1.2 });
+    this.parts.burst(p.x, 1.2, p.z, 50, CURSE, 5, 1, 0.07, 3);
+    this.shake = Math.min(2.5, this.shake + 1);
+    this.sfx.bossSpawn();
+  }
+
+  /**
+   * Der Fürst hält Abstand, umkreist den Spieler und wirkt reihum seine Zauber: Fluchfächer,
+   * Fluchring, Irrlichter beschwören. Wer ihm zu nahe kommt oder sich vor ihm versteckt, dem
+   * entzieht er sich mit einem Sprung durch den Raum. Schreibt die Wunschbewegung nach tmpDir.
+   */
+  private lord(e: Enemy, dt: number, dist: number, ux: number, uz: number): void {
+    const A = this.arena;
+    const d = e.def;
+    const rage = e.hp < e.maxHp * BOSS_RAGE;
+    // der erste Fürst lässt sich Zeit, jeder weitere zaubert etwas schneller – in Raserei erst recht
+    const tempo = (rage ? 0.62 : 1) * Math.max(0.7, 1.14 - (this.bossCount - 1) * 0.07);
+    e.blind = A.los(e.x, e.z, this.x, this.z, A.shot) ? 0 : e.blind + dt;
+    e.near = dist < 3 ? e.near + dt : 0;
+    tmpDir.x = tmpDir.z = 0;
+    const cy = d.fly + d.h * 0.55;
+
+    if (e.state === S_CHASE) {
+      const side = Math.sin(e.anim * 0.35 + e.seed) > 0 ? 1 : -1;
+      if (dist > 9) {
+        tmpDir.x = ux * d.speed;
+        tmpDir.z = uz * d.speed;
+      } else if (dist < 5) {
+        tmpDir.x = (-ux * 0.85 - uz * side * 0.5) * d.speed;
+        tmpDir.z = (-uz * 0.85 + ux * side * 0.5) * d.speed;
+      } else {
+        tmpDir.x = -uz * side * d.speed * 0.7;
+        tmpDir.z = ux * side * d.speed * 0.7;
+      }
+      if (e.cool > 0 || this.dead) return;
+      if (e.near > 0.6 || e.blind > 1.5 || dist > 13) {
+        e.act = ACT_BLINK;
+      } else {
+        e.act = e.actN++ % 3;
+        // genug Irrlichter unterwegs? Dann lieber noch ein Fächer
+        let skulls = 0;
+        for (const o of this.enemies) if (o.type === 'skull' && o.state !== S_DYING) skulls++;
+        if (e.act === ACT_SUMMON && skulls >= 8) e.act = ACT_FAN;
+      }
+      e.state = S_WINDUP;
+      e.t = 0;
+      this.sfx.bossCast(e.act === ACT_BLINK);
+      return;
+    }
+
+    if (e.state === S_WINDUP) {
+      if (e.act === ACT_BLINK) {
+        if (e.t < BLINK_TIME) return;
+        // löst sich auf und setzt sich anderswo wieder zusammen
+        this.parts.burst(e.x, cy, e.z, 30, CURSE, 4, 0.6, 0.06, 1);
+        this.flashes.push({ x: e.x, y: cy, z: e.z, radius: 6, col: CURSE, t: 0, life: 0.3, ball: 0 });
+        const p = A.randomTall(this.x, this.z, 5.5, 9);
+        e.x = p.x;
+        e.z = p.z;
+        e.vx = e.vz = e.kx = e.kz = 0;
+        e.state = S_SPAWN;
+        e.t = 0;
+        e.spawnT = 0.5;
+        e.cool = 0.35;
+        e.blind = e.near = 0;
+        this.parts.burst(e.x, cy, e.z, 20, CURSE, 3, 0.6, 0.06, 1);
+        this.sfx.bossBlink();
+        return;
+      }
+      // der Zauber sammelt sich: Funken strömen auf ihn zu
+      if (Math.random() < dt * 45) {
+        const a = Math.random() * 6.283,
+          r = rand(0.9, 1.6);
+        this.parts.spawn(e.x + Math.cos(a) * r, cy + rand(-0.7, 0.7), e.z + Math.sin(a) * r, -Math.cos(a) * r * 2.6, 0, -Math.sin(a) * r * 2.6, 0.34, 0.05, CURSE, 0, 1);
+      }
+      if (e.t < (e.act === ACT_SUMMON ? 0.8 : d.windup) * Math.max(0.75, tempo)) return;
+      if (e.act === ACT_SUMMON) {
+        const n = (rage ? 5 : 3) + Math.min(2, this.bossCount - 1);
+        for (let i = 0; i < n; i++) {
+          const a = e.seed + (i / n) * 6.283;
+          const x = e.x + Math.cos(a) * 1.3,
+            z = e.z + Math.sin(a) * 1.3;
+          if (!A.isSolid(x, z)) this.spawn('skull', x, z);
+        }
+        this.flashes.push({ x: e.x, y: cy, z: e.z, radius: 7, col: ENEMIES.skull.gore, t: 0, life: 0.35, ball: 0 });
+      } else {
+        // in Raserei (und ab dem dritten Fürsten) folgt jeder Salve eine zweite
+        e.volley = rage || this.bossCount >= 3 ? 1 : 0;
+        e.aim = Math.random() * 6.283;
+        this.volley(e, rage, dist, false);
+      }
+      e.state = S_RECOVER;
+      e.t = 0;
+      return;
+    }
+
+    // S_RECOVER
+    if (e.volley > 0 && e.t >= 0.3) {
+      e.volley--;
+      this.volley(e, rage, dist, true);
+    }
+    if (e.t >= d.recover && e.volley <= 0) {
+      e.state = S_CHASE;
+      e.t = 0;
+      e.cool = rand(1.0, 1.6) * tempo;
+    }
+  }
+
+  /** Eine Salve Flüche: Fächer auf den Spieler oder Ring nach allen Seiten. second = die Nachsalve. */
+  private volley(e: Enemy, rage: boolean, dist: number, second: boolean): void {
+    const dmg = e.def.damage;
+    if (e.act === ACT_FAN) {
+      const n = 5 + (rage ? 2 : 0);
+      // leicht vorgehalten, wie beim Speier; die Nachsalve zielt neu
+      const lead = Math.min(0.4, dist / 6.8 / 2.5);
+      const base = Math.atan2(this.z + this.pvz * lead - e.z, this.x + this.pvx * lead - e.x);
+      const fan = rage ? 1.1 : 0.85;
+      for (let i = 0; i < n; i++) this.curse(e, base + (i / (n - 1) - 0.5) * fan, second ? 5.6 : 6.8, dmg);
+    } else {
+      // Ring: langsam, mit Lücken zum Durchschlüpfen; die Nachsalve steht auf Lücke
+      const n = Math.min(20, 12 + 2 * this.bossCount);
+      const off = e.aim + (second ? Math.PI / n : 0);
+      for (let i = 0; i < n; i++) this.curse(e, off + (i / n) * 6.283, 4.4, dmg - 2);
+    }
+    this.flashes.push({ x: e.x, y: 1, z: e.z, radius: 7, col: CURSE, t: 0, life: 0.25, ball: 0 });
+    this.sfx.spit();
+  }
+
+  private curse(e: Enemy, a: number, speed: number, dmg: number): void {
+    const dx = Math.cos(a),
+      dz = Math.sin(a);
+    this.shots.push({ x: e.x + dx * 0.5, y: 0.66, z: e.z + dz * 0.5, vx: dx * speed, vz: dz * speed, life: 3.4, kind: 1, dmg });
+  }
+
+  /** Der Fürst fällt: seine Brut zerfällt mit ihm, seine Flüche verpuffen, die Gruft hält den Atem an. */
+  private lordFalls(): void {
+    for (const o of this.enemies) {
+      if (o.state === S_DYING || o.type === 'lord') continue;
+      o.state = S_DYING;
+      o.t = 0;
+      o.flash = 1;
+      this.parts.burst(o.x, o.def.fly + o.def.h * 0.5, o.z, 10, o.def.gore, 3, 0.7, 0.06, 2.4);
+    }
+    for (const s of this.shots) s.life = 0;
+    this.bossKills++;
+    this.calmT = BOSS_DIE + BOSS_CALM;
+    this.budget = Math.min(this.budget, 4);
+    this.banner = 'GEFALLEN!';
+    this.bannerCol = WHITE;
+    this.bannerSub = 'DIE GRUFT ZÜRNT - IHRE BRUT WIRD STÄRKER';
+    this.bannerSubCol = BLOOD;
+    this.bannerT = 2.6;
+    this.shake = 2.5;
+    this.sfx.bossDie();
+  }
+
+  /** Todeskampf: er zerbirst in einer Reihe von Explosionen, dann fällt die Beute und ein Segen winkt. */
+  private lordDying(e: Enemy, dt: number): void {
+    const cy = e.def.fly + e.def.h * 0.5;
+    if (e.t < e.dieT) {
+      if (Math.random() < dt * 10) {
+        const x = e.x + rand(-0.7, 0.7),
+          y = cy + rand(-0.8, 0.8),
+          z = e.z + rand(-0.7, 0.7);
+        this.flashes.push({ x, y, z, radius: 6, col: Math.random() < 0.5 ? CURSE : WHITE, t: 0, life: 0.25, ball: rand(0.35, 0.75) });
+        this.parts.burst(x, y, z, 12, e.def.gore, 5, 0.7, 0.07, 2.5);
+        this.shake = Math.min(2.5, this.shake + 0.35);
+        this.sfx.kill(false);
+      }
+      return;
+    }
+    this.flashes.push({ x: e.x, y: cy, z: e.z, radius: 16, col: CURSE, t: 0, life: 0.7, ball: 2.6 });
+    this.parts.burst(e.x, cy, e.z, 120, e.def.gore, 8, 1.2, 0.09, 3.5);
+    this.parts.burst(e.x, cy, e.z, 40, WHITE, 5, 0.6, 0.06, 3);
+    this.rings.push({ x: e.x, z: e.z, radius: 9, col: CURSE, t: 0, life: 0.7, glow: 1.4 });
+    this.addDecal(e.x, e.z, 2.6, [0.3, 0.1, 0.4]);
+    this.shake = 2.5;
+    this.screenFlash = Math.max(this.screenFlash, 0.3);
+    this.sfx.explode();
+    // Beute: fliegt dem Spieler zu, wo immer er steht
+    this.loot('heart', e.x + 0.5, e.z);
+    this.loot('heart', e.x - 0.5, e.z);
+    this.loot('core', e.x, e.z + 0.5, this.nextCore());
+    this.boss = null;
+    this.choiceT = 1.1;
+  }
+
+  /** Wie drop(), aber die Beute findet von selbst zum Spieler. */
+  private loot(kind: PickupKind, x: number, z: number, core: CoreKind = 'split'): void {
+    this.pickups.push({ x, y: 1, z, kind, core, t: 0, ttl: 12, orbit: false, homing: true });
+  }
+
+  /** Schiebt ein Monster beiseite: Läufer nie in die Glut, den Fürsten nie unter niedrige Decken. */
+  private shove(e: Enemy, dx: number, dz: number): void {
+    const A = this.arena;
+    const r = e.def.radius * 0.8;
+    if (e.def.fly === 0) A.moveGround(e, dx, dz, r);
+    else A.move(e, dx, dz, r, e.type === 'lord' ? A.tall : A.solid);
   }
 
   private updateEnemies(dt: number): void {
@@ -1193,9 +1832,9 @@ export class Game {
       }
       e.sink = damp(e.sink, inLava ? 1 : 0, 12, dt);
       if (e.burn > 0 && e.state !== S_DYING) {
-        // Brand frisst sich durch: große Monster verlieren entsprechend mehr
+        // Brand frisst sich durch: große Monster verlieren entsprechend mehr (der Fürst nicht mehr als ein Koloss)
         e.burn -= dt;
-        e.hp -= (0.8 + 0.08 * d.hp) * dt;
+        e.hp -= (0.8 + 0.08 * Math.min(d.hp, 30)) * dt;
         if (Math.random() < dt * 26) {
           this.parts.spawn(
             e.x + rand(-0.3, 0.3) * d.w,
@@ -1217,14 +1856,15 @@ export class Game {
         }
       }
       if (e.state === S_SPAWN) {
-        if (e.t >= SPAWN_TIME) {
+        if (e.t >= e.spawnT) {
           e.state = S_CHASE;
           e.t = 0;
         }
         continue;
       }
       if (e.state === S_DYING) {
-        if (e.t >= DIE_TIME) e.gone = true;
+        if (e.type === 'lord') this.lordDying(e, dt);
+        if (e.t >= e.dieT) e.gone = true;
         continue;
       }
       e.cool -= dt;
@@ -1316,7 +1956,7 @@ export class Game {
                 tz = pz + this.pvz * lead - e.z;
               const tl = Math.hypot(tx, tz) || 1;
               const sv = 6.2;
-              this.shots.push({ x: e.x + (tx / tl) * 0.3, y: 0.62, z: e.z + (tz / tl) * 0.3, vx: (tx / tl) * sv, vz: (tz / tl) * sv, life: 4 });
+              this.shots.push({ x: e.x + (tx / tl) * 0.3, y: 0.62, z: e.z + (tz / tl) * 0.3, vx: (tx / tl) * sv, vz: (tz / tl) * sv, life: 4, kind: 0, dmg: d.damage });
               this.sfx.spit();
               e.state = S_RECOVER;
               e.t = 0;
@@ -1342,6 +1982,14 @@ export class Game {
             if (e.t >= d.windup) this.kill(e, false);
           }
           break;
+
+        case 'lord':
+          this.lord(e, dt, dist, ux, uz);
+          // ist er gerade durch den Raum gesprungen, steht er schon woanders
+          if (e.state === S_SPAWN) continue;
+          wx = tmpDir.x;
+          wz = tmpDir.z;
+          break;
       }
 
       e.anim += dt * (0.4 + (0.6 * Math.hypot(wx, wz)) / Math.max(spd, 0.01));
@@ -1355,7 +2003,7 @@ export class Game {
         bumped = A.moveGround(e, e.vx * dt, e.vz * dt, d.radius * 0.8);
         A.move(e, e.kx * dt, e.kz * dt, d.radius * 0.8);
       } else {
-        bumped = A.move(e, (e.vx + e.kx) * dt, (e.vz + e.kz) * dt, d.radius * 0.8);
+        bumped = A.move(e, (e.vx + e.kx) * dt, (e.vz + e.kz) * dt, d.radius * 0.8, e.type === 'lord' ? A.tall : A.solid);
       }
       // Der Sichtstrahl ist dünn, der Körper nicht: wer trotz freier Sicht an einer Ecke hängt, nimmt den Weg außen herum
       if (bumped && ground && see) e.detour = 0.5;
@@ -1387,10 +2035,8 @@ export class Game {
         // schwere Monster weichen weniger; niemand wird dabei in die Glut gedrängt
         const wa = b.def.radius / (a.def.radius + b.def.radius);
         const push = (min - d) * 0.6;
-        if (a.def.fly === 0) A.moveGround(a, -nx * push * wa, -nz * push * wa, a.def.radius * 0.8);
-        else A.move(a, -nx * push * wa, -nz * push * wa, a.def.radius * 0.8);
-        if (b.def.fly === 0) A.moveGround(b, nx * push * (1 - wa), nz * push * (1 - wa), b.def.radius * 0.8);
-        else A.move(b, nx * push * (1 - wa), nz * push * (1 - wa), b.def.radius * 0.8);
+        this.shove(a, -nx * push * wa, -nz * push * wa);
+        this.shove(b, nx * push * (1 - wa), nz * push * (1 - wa));
       }
       // nicht im Spieler stehen
       const dx = a.x - px,
@@ -1399,8 +2045,7 @@ export class Game {
       const d2 = dx * dx + dz * dz;
       if (d2 < min * min && d2 > 1e-6 && a.state !== S_SPAWN) {
         const d = Math.sqrt(d2);
-        if (a.def.fly === 0) A.moveGround(a, (dx / d) * (min - d), (dz / d) * (min - d), a.def.radius * 0.8);
-        else A.move(a, (dx / d) * (min - d), (dz / d) * (min - d), a.def.radius * 0.8);
+        this.shove(a, (dx / d) * (min - d), (dz / d) * (min - d));
       }
     }
 
@@ -1417,16 +2062,17 @@ export class Game {
         cz = Math.floor(s.z);
       const wall = cx < 0 || cz < 0 || cx >= A.w || cz >= A.h || A.shot[cz * A.w + cx] === 1;
       const dp = Math.hypot(s.x - this.x, s.z - this.z);
-      if (!this.dead && dp < 0.42) {
-        this.hurt(ENEMIES.spitter.damage, s.x - s.vx, s.z - s.vz);
+      const col = SHOT_COLS[s.kind];
+      if (!this.dead && dp < 0.42 && s.life > 0) {
+        this.hurt(s.dmg, s.x - s.vx, s.z - s.vz);
         s.life = 0;
       }
       if (wall || s.life <= 0) {
         s.life = 0;
-        this.parts.burst(s.x - s.vx * dt, s.y, s.z - s.vz * dt, 10, ENEMIES.spitter.gore, 2.5, 0.4, 0.05, 1);
-        this.flashes.push({ x: s.x, y: s.y, z: s.z, radius: 2.5, col: ENEMIES.spitter.gore, t: 0, life: 0.15, ball: 0 });
-      } else if (Math.random() < dt * 24) {
-        this.parts.spawn(s.x, s.y, s.z, rand(-0.4, 0.4), rand(-0.2, 0.5), rand(-0.4, 0.4), 0.3, 0.04, ENEMIES.spitter.gore, 0, 1);
+        this.parts.burst(s.x - s.vx * dt, s.y, s.z - s.vz * dt, s.kind ? 6 : 10, col, 2.5, 0.4, 0.05, 1);
+        this.flashes.push({ x: s.x, y: s.y, z: s.z, radius: 2.5, col, t: 0, life: 0.15, ball: 0 });
+      } else if (Math.random() < dt * (s.kind ? 10 : 24)) {
+        this.parts.spawn(s.x, s.y, s.z, rand(-0.4, 0.4), rand(-0.2, 0.5), rand(-0.4, 0.4), 0.3, 0.04, col, 0, 1);
       }
     }
     this.shots = this.shots.filter((s) => s.life > 0);
@@ -1454,9 +2100,11 @@ export class Game {
       const dx = this.x - p.x,
         dz = this.z - p.z;
       const d = Math.hypot(dx, dz);
-      if ((p.homing || d < 2.4) && d > 0.01) {
+      // Seelensog: Beute kommt aus der Ferne angeflogen
+      const homing = p.homing || (this.perks.magnet > 0 && d < 11);
+      if ((homing || d < 2.4) && d > 0.01) {
         // Magnet
-        const pull = Math.min(d, (p.homing ? 9 : 9 - d * 2) * dt);
+        const pull = Math.min(d, (homing ? 9 : 9 - d * 2) * dt);
         p.x += (dx / d) * pull;
         p.z += (dz / d) * pull;
       }
@@ -1464,7 +2112,7 @@ export class Game {
       if (d < 0.6) {
         p.ttl = 0;
         if (p.kind === 'heart') {
-          this.hp = Math.min(MAX_HP, this.hp + 20);
+          this.hp = Math.min(this.maxHp, this.hp + (this.perks.magnet ? 30 : 20));
           this.parts.burst(p.x, 0.5, p.z, 10, [1, 0.3, 0.45], 2, 0.5, 0.05, 2);
           this.sfx.pickup(false);
         } else if (p.kind === 'core') {
@@ -1528,8 +2176,10 @@ export class Game {
         const d = Math.hypot(dx, dz);
         if (d > R + e.def.radius) continue;
         const n = d || 1;
-        e.kx += (dx / n) * 5;
-        e.kz += (dz / n) * 5;
+        if (e.type !== 'lord') {
+          e.kx += (dx / n) * 5;
+          e.kz += (dz / n) * 5;
+        }
         this.damage(e, d < R * 0.55 ? 8 : 4, 0, 0, e.x, e.def.fly + e.def.h * 0.5, e.z, b.byPlayer);
       }
       const dp = Math.hypot(this.x - b.x, this.z - b.z);
@@ -1554,8 +2204,9 @@ export class Game {
       this.wave++;
       this.nextWave = t + 24;
       this.budget += 1 + this.wave * 1.2;
-      this.speedMul = 1 + Math.min(0.3, (this.wave - 1) * 0.02);
+      this.speedMul = 1 + Math.min(0.3, (this.wave - 1) * 0.02) + WRATH_SPEED * this.bossKills;
       this.banner = 'WELLE ' + this.wave;
+      this.bannerCol = WHITE;
       this.bannerSub = '';
       this.bannerT = 2.6;
       const def = this.arena.def;
@@ -1571,15 +2222,33 @@ export class Game {
         this.coreRefill = false;
         this.altarCore();
       }
-      if (this.wave >= 6 && this.wave % 3 === 0) this.spawnPack('brute');
+      // Schutzsiegel laden sich mit jeder Welle neu
+      this.wards = this.perks.ward;
+      if ((this.wave >= BOSS_WAVE && (this.wave - BOSS_WAVE) % BOSS_EVERY === 0) || this.bossDue) {
+        // Blutmond: ein Fürst erwacht – lebt der letzte noch, kommt der nächste eine Welle später
+        this.bossDue = this.boss !== null;
+        if (!this.bossDue) this.heraldBoss();
+      } else if (this.wave >= 6 && this.wave % 3 === 0) this.spawnPack('brute');
     }
+    if (this.bossIn > 0) {
+      this.bossIn -= dt;
+      if (this.bossIn <= 0) this.spawnBoss();
+    }
+    // nach dem Fall des Fürsten hält die Gruft kurz den Atem an
+    if (this.calmT > 0) {
+      this.calmT -= dt;
+      return;
+    }
+    // solange er wütet, kommt weniger Fußvolk nach – der Kampf soll lesbar bleiben
+    const bossK = this.boss ? 0.55 : 1;
     // Nach der Aufwärmphase zieht der Nachschub immer schneller an: mit zwei Uzis, Durchschlag und
     // nachladenden Kernen hält man sonst ewig durch. Irgendwann gewinnt die Gruft.
     const late = Math.max(0, t - RAMP_START);
-    this.budget = Math.min(40, this.budget + (0.45 + 0.014 * t + RAMP_BUDGET * late * late) * dt);
+    const wrath = this.bossKills;
+    this.budget = Math.min(40 + 5 * wrath, this.budget + (0.45 + 0.014 * t + RAMP_BUDGET * late * late) * bossK * (1 + WRATH_FLOW * wrath) * dt);
     this.spawnT -= dt;
     const alive = this.alive;
-    const cap = Math.min(60, 7 + t * 0.22);
+    const cap = Math.min(60 + 4 * wrath, 7 + t * 0.22) * (this.boss ? 0.7 : 1);
     if (alive === 0 && t > 0.5) this.spawnT = Math.min(this.spawnT, 0);
     if (this.spawnT > 0 || alive >= cap) return;
 
@@ -1592,6 +2261,17 @@ export class Game {
     } else {
       this.spawnT = 0.15;
     }
+  }
+
+  /** Kündigt den Fürsten an: Banner, Glocke, der Mond färbt sich rot. Kurz darauf erscheint er. */
+  heraldBoss(): void {
+    this.bossIn = BOSS_DELAY;
+    this.banner = 'BLUTMOND';
+    this.bannerCol = BLOOD;
+    this.bannerSub = this.bossName + ' ERWACHT';
+    this.bannerSubCol = BLOOD;
+    this.bannerT = 4;
+    this.sfx.bossWarn();
   }
 
   private pickType(): EType {
@@ -1640,7 +2320,9 @@ export class Game {
 
   camera(): Camera {
     const bob = Math.sin(this.bobT) * 0.024 * this.bobAmp;
-    let y = EYE + bob - this.wade * WADE_DIP,
+    // der Sprung ist ein flacher Satz
+    const hop = this.dashT > 0 ? Math.sin((1 - this.dashT / DASH_TIME) * Math.PI) * 0.1 : 0;
+    let y = EYE + bob + hop - this.wade * WADE_DIP,
       roll = this.roll;
     if (this.dead) {
       const k = Math.min(1, this.deadT * 1.6);
@@ -1651,10 +2333,36 @@ export class Game {
     return { x: this.x, y, z: this.z, yaw: this.yaw, roll };
   }
 
-  draw(r: Renderer, cam: Camera, time: number): void {
+  /** Farbstimmung der Arena – unter dem Blutmond ins Rote verschoben. */
+  theme(): Theme {
+    const base = this.arena.def.theme;
+    const k = this.moon * 0.85;
+    if (k < 0.004) return base;
+    const B = BLOOD_MOON,
+      s = base.sky;
+    return {
+      fog: mix3(base.fog, B.fog, k),
+      fogDensity: base.fogDensity,
+      ambient: mix3(base.ambient, B.ambient, k),
+      moonDir: base.moonDir,
+      moonCol: mix3(base.moonCol, B.moonCol, k),
+      glow: base.glow,
+      sky: {
+        top: mix3(s.top, B.top, k),
+        horizon: mix3(s.horizon, B.horizon, k),
+        auroraA: mix3(s.auroraA, B.auroraA, k),
+        auroraB: mix3(s.auroraB, B.auroraB, k),
+        moon: mix3(s.moon, B.moon, k),
+        moonDark: mix3(s.moonDark, B.moonDark, k),
+        halo: mix3(s.halo, B.halo, k),
+        ridge: mix3(s.ridge, B.ridge, k),
+      },
+    };
+  }
+
+  draw(r: Renderer, cam: Camera, time: number, th: Theme = this.theme()): void {
     const A = this.arena;
     const L = r.lights;
-    const th = A.def.theme;
     L.ambient[0] = th.ambient[0] + th.moonCol[0] * 0.5;
     L.ambient[1] = th.ambient[1] + th.moonCol[1] * 0.5;
     L.ambient[2] = th.ambient[2] + th.moonCol[2] * 0.5;
@@ -1684,6 +2392,12 @@ export class Game {
       const k = (1 - f.t / f.life) * 2.2;
       L.add(f.x, f.y, f.z, f.radius, f.col[0] * k, f.col[1] * k, f.col[2] * k);
     }
+    // der Fürst leuchtet aus sich heraus – beim Zaubern heller
+    const lordE = this.boss;
+    if (lordE && lordE.state !== S_DYING) {
+      const k = (lordE.state === S_WINDUP ? 1.05 + 0.3 * Math.sin(time * 30) : 0.6) * (lordE.state === S_SPAWN ? Math.min(1, lordE.t / lordE.spawnT) : 1);
+      L.add(lordE.x, 1.3, lordE.z, 5.5, 0.75 * k, 0.25 * k, 0.95 * k);
+    }
     // wartet ein Kern am Altar, nimmt der Kristall dessen Farbe an
     let altar: Pickup | null = null;
     for (const p of this.pickups) if (p.orbit) altar = p;
@@ -1704,7 +2418,12 @@ export class Game {
       }
       L.add(l.x, l.y, l.z, l.radius, c[0] * k, c[1] * k, c[2] * k);
     }
-    for (const s of this.shots) L.add(s.x, s.y, s.z, 3.2, 0.5, 1.1, 0.2);
+    // viele Flüche auf einmal: nur jeder dritte wirft Licht, sonst sind die Lichter schnell aufgebraucht
+    let curses = 0;
+    for (const s of this.shots) {
+      if (s.kind === 0) L.add(s.x, s.y, s.z, 3.2, 0.5, 1.1, 0.2);
+      else if (curses++ % 3 === 0) L.add(s.x, s.y, s.z, 3.2, 0.8, 0.22, 0.75);
+    }
     for (const p of this.pickups) {
       if (p.kind === 'heart') L.add(p.x, 0.5, p.z, 2.2, 0.9, 0.15, 0.3);
       else if (p.kind === 'over') L.add(p.x, 0.5, p.z, 3, 1.0, 0.8, 0.2);
@@ -1739,20 +2458,43 @@ export class Game {
     // ---- Monster
     for (const e of this.enemies) {
       const d = e.def;
+      const lord = e.type === 'lord';
       let name = e.state === S_WINDUP ? d.attack : d.frames[Math.floor(e.anim * d.animRate) & 1];
-      if (e.type === 'spitter' && e.state === S_RECOVER) name = d.attack;
+      if ((e.type === 'spitter' || lord) && e.state === S_RECOVER) name = d.attack;
       let alpha = 1,
         glow = 0,
         flash = e.flash;
+      let tint: RGB = WHITE;
       if (e.state === S_SPAWN) {
-        alpha = e.t / SPAWN_TIME;
+        alpha = Math.min(1, e.t / e.spawnT);
         glow = 1 - alpha;
         // Lichtsäule beim Erscheinen
         r.add.disc(rx, rz, e.x, d.fly + d.h * 0.5, e.z, d.w * (1.1 - alpha * 0.6), d.gore[0], d.gore[1], d.gore[2], (1 - alpha) * 0.7);
+        if (lord) r.add.beam(e.x, 0, e.z, e.x, 9, e.z, cam.x, cam.y, cam.z, 0.5 * (1 - alpha) + 0.05, d.gore[0], d.gore[1], d.gore[2], (1 - alpha) * 0.5);
       } else if (e.state === S_DYING) {
-        // zerfällt in Pixel; nah an der Kamera gedämpft, sonst blendet es
-        alpha = 1 - e.t / DIE_TIME;
-        flash = 0.75 * alpha;
+        if (lord) {
+          // der Fürst flackert, solange er zerbirst, und löst sich erst ganz am Ende auf
+          const end = e.dieT - 0.3;
+          alpha = e.t < end ? 1 : Math.max(0, 1 - (e.t - end) / 0.3);
+          flash = 0.4 + 0.4 * Math.sin(e.t * 55);
+        } else {
+          // zerfällt in Pixel; nah an der Kamera gedämpft, sonst blendet es
+          alpha = 1 - e.t / e.dieT;
+          flash = 0.75 * alpha;
+        }
+      } else if (lord && e.state === S_WINDUP && e.act === ACT_BLINK) {
+        // löst sich auf, bevor er durch den Raum springt
+        alpha = Math.max(0, 1 - e.t / BLINK_TIME);
+        glow = 1 - alpha;
+      }
+      if (lord) {
+        // jede Arena färbt ihren Fürsten; in Raserei glüht er rot
+        const bt = A.def.bossTint ?? WHITE;
+        const rage = e.hp < e.maxHp * BOSS_RAGE && e.state !== S_DYING ? 0.75 + 0.25 * Math.sin(time * 14) : 0;
+        tmpTint[0] = bt[0];
+        tmpTint[1] = bt[1] * (1 - 0.4 * rage);
+        tmpTint[2] = bt[2] * (1 - 0.45 * rage);
+        tint = tmpTint;
       }
       // nie ganz weiß: mit Splitter, Blitz und Entladung blitzen oft viele Monster zugleich,
       // und nah an der Kamera würde es sonst blenden
@@ -1768,14 +2510,14 @@ export class Game {
         tmpL[1] += 0.28 * f;
         tmpL[2] += 0.03 * f;
       }
-      r.world.billboard(r.rects[name], rx, rz, e.x, y, e.z, d.w, d.h, tmpL, WHITE, alpha, flash, glow);
+      r.world.billboard(r.rects[name], rx, rz, e.x, y, e.z, d.w, d.h, tmpL, tint, alpha, flash, glow);
       const fy = A.inLava(e.x, e.z) ? 0.01 - LAVA_DEPTH : 0.01;
       r.shadows.floorDisc(e.x, fy, e.z, d.radius * (d.fly > 0 ? 1.0 : 1.35), 0, 0, 0, (d.fly > 0 ? 0.4 : 0.6) * alpha);
     }
 
     // ---- Geschosse, Pickups
     for (const s of this.shots) {
-      r.world.billboard(r.rects['spit' + (Math.floor(time * 14) & 1)], rx, rz, s.x, s.y - 0.19, s.z, 0.375, 0.375, WHITE);
+      r.world.billboard(r.rects[(s.kind ? 'curse' : 'spit') + (Math.floor(time * 14) & 1)], rx, rz, s.x, s.y - 0.19, s.z, 0.375, 0.375, WHITE);
     }
     for (const p of this.pickups) {
       if (p.ttl < 3.5 && Math.floor(p.t * 8) & 1) continue; // blinkt vor dem Verschwinden

@@ -1,6 +1,6 @@
 // Einstieg: baut die Grafiken, startet die Hauptschleife und verwaltet die
-// Spielzustände (Titel -> Spiel -> Pause/Tod -> Neustart) samt Arena-Auswahl
-// und Freischaltungen.
+// Spielzustände (Titel -> Spiel -> Pause/Segenswahl/Tod -> Neustart) samt
+// Arena-Auswahl und Freischaltungen.
 import { Renderer, type Camera } from './gfx/renderer';
 import { buildAtlas, type Atlas } from './gfx/atlas';
 import type { Pix } from './gfx/pix';
@@ -8,10 +8,10 @@ import { buildTiles, T, TILE } from './art/tiles';
 import { buildSprites } from './art/sprites';
 import { buildFont } from './art/font';
 import { ARENAS } from './game/arena';
-import { EYE, Game, type Controls } from './game/game';
+import { EYE, Game, PERKS, type Controls, type PerkId } from './game/game';
 import { Audio } from './audio';
 import { Input } from './input';
-import { drawHud, mmss, selectorHit, type Mode, type Ui } from './hud';
+import { choiceHit, drawHud, mmss, selectorHit, type Mode, type Ui } from './hud';
 import { angDiff, clamp } from './core/util';
 
 const params = new URLSearchParams(location.search);
@@ -148,6 +148,10 @@ function boot(): void {
   let unlockT = 0;
   /** > 0 nach dem Versuch, eine gesperrte Arena zu starten */
   let denyT = 0;
+  // Segenswahl: markierte Zeile, Sperre gegen versehentliches Bestätigen, aufgelaufene Mausbewegung
+  let pickSel = 0;
+  let pickLock = 0;
+  let pickAcc = 0;
 
   const start = (): void => {
     if (!open[sel]) {
@@ -214,7 +218,7 @@ function boot(): void {
   window.addEventListener('blur', pause);
 
   /** Autopilot (?bot) – hält das Spiel für Tests und Screenshots am Laufen. */
-  const botSkill = { turn: 6, noise: 0, cores: true, alt: true };
+  const botSkill = { turn: 6, noise: 0, cores: true, alt: true, dash: true };
   let botNoise = 0,
     botNoiseT = 0;
   // Wegfeld des Bots zu seinem Ziel (um die Glut herum); gilt, solange Ziel und Arena dieselben bleiben
@@ -279,6 +283,20 @@ function boot(): void {
     }
     return { ...c, mx: 0, mz: 0 };
   };
+  /** Der Bot springt nur, wo er auch landen kann: nicht vor die Wand und nicht in die Glut. */
+  const botDash = (g: Game, c: Controls): Controls => {
+    if (!c.dash) return c;
+    const A = g.arena;
+    // Richtung wie im Spiel: Laufrichtung, ohne Eingabe nach vorn
+    const fx = Math.cos(g.yaw + c.turn),
+      fz = Math.sin(g.yaw + c.turn);
+    const ml = Math.hypot(c.mx, c.mz);
+    const wx = ml > 0.3 ? (fx * c.mz - fz * c.mx) / ml : fx,
+      wz = ml > 0.3 ? (fz * c.mz + fx * c.mx) / ml : fz;
+    for (const d of [1.2, 2.3, 3.4]) if (A.isSolid(g.x + wx * d, g.z + wz * d)) return { ...c, dash: false };
+    for (const d of [2.6, 3.3, 3.8]) if (A.inLava(g.x + wx * d, g.z + wz * d)) return { ...c, dash: false };
+    return c;
+  };
   const botControls = (g: Game, dt: number): Controls => {
     botNoiseT -= dt;
     if (botNoiseT <= 0) {
@@ -294,6 +312,12 @@ function boot(): void {
         bd = d;
         target = e;
       }
+    }
+    // der Fürst geht vor, solange einem nichts Näheres auf den Leib rückt
+    const lord = g.boss;
+    if (lord && lord !== target && lord.state !== 4 && lord.state !== 0 && bd > 4.5 && g.arena.los(g.x, g.z, lord.x, lord.z, g.arena.shot)) {
+      target = lord;
+      bd = Math.min(bd, Math.hypot(lord.x - g.x, lord.z - g.z));
     }
     // Kerne einsammeln, solange kein Monster direkt vor der Nase steht
     let gmx = 0,
@@ -321,15 +345,36 @@ function boot(): void {
       if (d < 2) close++;
     }
     const alt = botSkill.alt && g.canDischarge && (near >= 5 || (g.hp < 45 && close >= 2));
-    if (!target) return botSafe(g, { mx: seek ? gmx : 0, mz: seek ? gmz : 0.6, turn: 1.8 * dt, fire: false, alt });
+    // Sprung: aus dem Gedränge heraus – oder quer weg, wenn ein Geschoss gleich einschlägt
+    let dash = botSkill.dash && g.dashCool <= 0 && (close >= 3 || (g.hp < 50 && close >= 1));
+    let dodge = false;
+    if (botSkill.dash && g.dashCool <= 0 && !dash) {
+      for (const s of g.shots) {
+        const dx = g.x - s.x,
+          dz = g.z - s.z;
+        const d = Math.hypot(dx, dz);
+        if (d < 1.9 && dx * s.vx + dz * s.vz > 0) dodge = true;
+      }
+    }
+    if (dodge) dash = true;
+    if (!target) return botDash(g, botSafe(g, { mx: seek ? gmx : 0, mz: seek ? gmz : 0.6, turn: 1.8 * dt, fire: false, alt, dash }));
     const diff = angDiff(Math.atan2(target.z - g.z, target.x - g.x) + botNoise, g.yaw);
-    return botSafe(g, {
-      mx: seek ? gmx : Math.sin(g.time * 0.6) > 0 ? 1 : -1,
-      mz: seek ? gmz : bd < 4 ? -1 : bd > 9 ? 0.7 : 0,
-      turn: clamp(diff, -botSkill.turn * dt, botSkill.turn * dt),
-      fire: Math.abs(diff) < 0.1 + botSkill.noise * 1.5,
-      alt,
-    });
+    const side = Math.sin(g.time * 0.6) > 0 ? 1 : -1;
+    return botDash(
+      g,
+      botSafe(g, {
+        mx: dodge ? side : seek ? gmx : side,
+        mz: dodge ? 0 : seek ? gmz : bd < 4 ? -1 : bd > 9 ? 0.7 : 0,
+        turn: clamp(diff, -botSkill.turn * dt, botSkill.turn * dt),
+        fire: Math.abs(diff) < 0.1 + botSkill.noise * 1.5,
+        alt,
+        dash,
+      }),
+    );
+  };
+  /** Der Bot nimmt irgendeinen der angebotenen Segen. */
+  const botPick = (g: Game): void => {
+    if (g.choice) g.takePerk(g.choice[Math.floor(Math.random() * g.choice.length)]);
   };
 
   const humanControls = (dt: number): Controls => {
@@ -350,10 +395,16 @@ function boot(): void {
       turn,
       fire: input.mouseFire || input.touchFire || input.down('KeyJ', 'Enter'),
       alt: input.altPressed || input.pressed.has('Space') || input.pressed.has('KeyK'),
+      dash: input.dashPressed || input.pressed.has('ShiftLeft') || input.pressed.has('ShiftRight') || input.pressed.has('KeyL'),
     };
   };
 
-  const IDLE: Controls = { mx: 0, mz: 0, turn: 0, fire: false, alt: false };
+  const IDLE: Controls = { mx: 0, mz: 0, turn: 0, fire: false, alt: false, dash: false };
+
+  /** Zum Testen: ?perk=vamp,ward gibt der Partie diese Segen gleich mit. */
+  const testPerks = (g: Game): void => {
+    for (const id of (params.get('perk') ?? '').split(',')) if (id in PERKS) g.takePerk(id as PerkId);
+  };
 
   // Für die Balance: ?sim=N spielt N Partien im Zeitraffer und meldet die Ergebnisse
   if (params.has('sim')) {
@@ -361,21 +412,24 @@ function boot(): void {
     botSkill.noise = Number(params.get('noise') ?? 0.07);
     botSkill.cores = params.get('cores') !== '0';
     botSkill.alt = params.get('alt') !== '0';
+    botSkill.dash = params.get('dash') !== '0';
     const runs = Number(params.get('sim') || 5);
     const out: string[] = [];
     for (let k = 0; k < runs; k++) {
       game = new Game(ARENAS[sel], audio);
+      testPerks(game);
       const lv = [0, 0, 0, 0, 0, 0, 0];
       const marks: string[] = [];
       let steps = 0;
       while (!game.dead && game.time < 900) {
         game.update(1 / 60, botControls(game, 1 / 60));
+        botPick(game);
         lv[game.level]++;
         if (++steps % 1800 === 0) marks.push(`${Math.round(game.time)}s:hp${Math.round(game.hp)}/n${game.alive}/x${game.level}`);
       }
       const tot = lv.reduce((a, b) => a + b, 0);
       out.push(
-        `run ${k}: t=${game.time.toFixed(0)}s kills=${game.kills} score=${game.score} wave=${game.wave} cores=${game.corePicks} entl=${game.discharges} glut=${game.scorches} lv%=${lv
+        `run ${k}: t=${game.time.toFixed(0)}s kills=${game.kills} score=${game.score} wave=${game.wave} cores=${game.corePicks} entl=${game.discharges} sprung=${game.dashes} glut=${game.scorches} fürst=${game.bossKills} segen=${game.perkList.join('+') || '-'} multi=${game.bestMulti} lv%=${lv
           .slice(1)
           .map((v) => Math.round((v / tot) * 100))
           .join('/')} | ${marks.join(' ')}`,
@@ -389,9 +443,17 @@ function boot(): void {
   // Für Tests: ?bot&t=45 spult 45 Spielsekunden vor
   if (bot) {
     start();
+    testPerks(game);
+    // ?boss: der Fürst erwacht sofort (danach lässt sich mit t=... in den Kampf vorspulen)
+    if (params.has('boss')) game.heraldBoss();
     const ff = Number(params.get('t') ?? 0);
-    for (let i = 0; i < ff * 60 && !game.dead; i++) game.update(1 / 60, botControls(game, 1 / 60));
+    for (let i = 0; i < ff * 60 && !game.dead; i++) {
+      game.update(1 / 60, botControls(game, 1 / 60));
+      botPick(game);
+    }
     if (params.has('hurt')) game.hurt(20, game.x + 1, game.z);
+    // ?segen: zeigt die Segenswahl, ohne dass der Bot sie gleich trifft
+    if (params.has('segen')) game.choice = ['vamp', 'thorn', 'phoenix'];
   }
 
   // Für Sichtprüfungen: ?zoo stellt je ein Monster vor den Spieler
@@ -402,6 +464,8 @@ function boot(): void {
     game.drop('heart', s.x - 1, s.z - 1.5);
     game.drop('over', s.x + 1, s.z - 1.5);
     (['split', 'arc', 'burn'] as const).forEach((k, i) => game.drop('core', s.x - 1.8 + i * 0.9, s.z - 2.4, k));
+    // ?zoo=lord: dazu der Fürst, ein Stück dahinter
+    if (params.get('zoo') === 'lord') game.spawn('lord', s.x, s.z - 6.2).spawnT = 0.3;
     for (let i = 0; i < 40; i++) game.update(1 / 60, IDLE);
     game.time = 0;
   }
@@ -463,8 +527,18 @@ function boot(): void {
         }
         if (zoo) break;
         game.update(dt, bot ? botControls(game, dt) : humanControls(dt));
-        audio.intensity = game.level - 1 + (game.overdrive > 0 ? 1 : 0);
+        // unter dem Blutmond bleibt die Musik oben, auch wenn der Rausch gerade abgekühlt ist
+        audio.dread = game.boss !== null;
+        audio.intensity = Math.max(game.level - 1 + (game.overdrive > 0 ? 1 : 0), game.boss ? 3 : 0);
         checkUnlock();
+        if (game.choice) {
+          // der Fürst ist gefallen: das Spiel hält an, bis ein Segen gewählt ist
+          mode = 'choice';
+          pickSel = Math.min(1, game.choice.length - 1);
+          pickLock = 0.6;
+          pickAcc = 0;
+          break;
+        }
         if (game.dead) {
           mode = 'dead';
           audio.playing = false;
@@ -496,6 +570,44 @@ function boot(): void {
         }
         break;
 
+      case 'choice': {
+        const opts = game.choice;
+        if (!opts) {
+          mode = 'playing';
+          break;
+        }
+        pickLock = Math.max(0, pickLock - dt);
+        // Markierung wandern lassen: W/S bzw. Pfeiltasten – oder die (eingefangene) Maus hoch und runter
+        pickAcc += input.lookDY;
+        let step = 0;
+        if (Math.abs(pickAcc) > 34) {
+          step = Math.sign(pickAcc);
+          pickAcc = 0;
+        }
+        if (input.pressed.has('ArrowUp') || input.pressed.has('KeyW')) step = -1;
+        if (input.pressed.has('ArrowDown') || input.pressed.has('KeyS')) step = 1;
+        const moved = clamp(pickSel + step, 0, opts.length - 1);
+        if (moved !== pickSel) {
+          pickSel = moved;
+          audio.click();
+        }
+        // wählen: Zifferntaste, Tap bzw. Klick auf die Zeile, oder die Markierung bestätigen
+        let take = -1;
+        if (pickLock <= 0) {
+          for (let i = 0; i < opts.length; i++) if (input.pressed.has('Digit' + (i + 1)) || input.pressed.has('Numpad' + (i + 1))) take = i;
+          if (input.clicked && input.clickFree) take = choiceHit(r.W, r.H, input.clickX, input.clickY, opts.length);
+          else if (go) take = pickSel;
+          if (bot && !params.has('segen')) take = Math.floor(Math.random() * opts.length);
+        }
+        if (take >= 0) {
+          game.takePerk(opts[take]);
+          mode = 'playing';
+          hadLock = input.locked;
+          input.requestLock();
+        }
+        break;
+      }
+
       case 'dead':
         game.update(dt, IDLE);
         if (game.deadT > 1.1) {
@@ -516,7 +628,9 @@ function boot(): void {
     } else {
       cam = game.camera();
     }
-    game.draw(r, cam, clock);
+    // im Titel steht die Arena in ihrem eigenen Licht, im Spiel färbt der Blutmond mit
+    const theme = mode === 'title' ? game.arena.def.theme : game.theme();
+    game.draw(r, cam, clock, theme);
     // Ziel der laufenden Partie: die nächste Arena, solange sie noch gesperrt ist
     const next = shown + 1 < ARENAS.length && !open[shown + 1] ? ARENAS[shown + 1] : null;
     const ui: Ui = {
@@ -540,15 +654,17 @@ function boot(): void {
       earned: earned >= 0 ? ARENAS[earned].name : '',
       unlockT,
       denyT,
+      pick: pickSel,
     };
     drawHud(r, game, ui);
 
     const rage = mode === 'title' ? 0 : clamp((game.heat - 0.4) / 0.6, 0, 1);
     rageSmooth += (rage - rageSmooth) * Math.min(1, dt * 4);
     const sh = mode === 'playing' || mode === 'dead' ? game.shake : 0;
-    r.render(cam, game.arena.def.theme, clock, {
+    r.render(cam, theme, clock, {
       hurt: mode === 'title' ? 0 : game.hurtFlash,
-      rage: rageSmooth * (game.overdrive > 0 ? 0.8 + 0.2 * Math.sin(clock * 12) : 0.75),
+      // im Sprung reißen die Farbsäume kurz auf, wie im Rausch
+      rage: rageSmooth * (game.overdrive > 0 ? 0.8 + 0.2 * Math.sin(clock * 12) : 0.75) + (mode === 'playing' && game.dashT > 0 ? 0.7 : 0),
       dead: mode === 'dead' ? Math.min(1, game.deadT * 1.5) : 0,
       flash: mode === 'title' ? 0 : game.screenFlash,
       shakeX: (Math.random() - 0.5) * sh * 2.6,
