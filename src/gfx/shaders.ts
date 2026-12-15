@@ -1,0 +1,401 @@
+// Alle GLSL-Shader (WebGL2 / GLSL ES 3.00).
+export const MAX_LIGHTS = 48;
+
+const HEAD = `#version 300 es
+precision highp float;
+precision highp int;
+`;
+
+const BAYER = `
+const float BAYER[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
+float bayer(ivec2 p){ return (BAYER[(p.x & 3) + (p.y & 3) * 4] + 0.5) / 16.0; }
+`;
+
+// Vollbild-Dreieck ohne Vertex-Puffer
+export const FULLSCREEN_VS = `${HEAD}
+out vec2 vUV;
+void main(){
+  vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+  vUV = p;
+  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+}`;
+
+// ---------------------------------------------------------------- Himmel
+// Wie bei Doom: ein Zylinder-Panorama, das nur mit dem Blickwinkel mitwandert.
+export const SKY_FS = `${HEAD}
+uniform vec2 uRes;
+uniform float uYaw;
+uniform float uTanX;
+uniform float uTime;
+uniform float uRage;
+out vec4 o;
+${BAYER}
+float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+void main(){
+  vec2 fc = gl_FragCoord.xy;
+  float nx = (fc.x / uRes.x) * 2.0 - 1.0;
+  float ang = uYaw + atan(nx * uTanX);
+  float su = floor(mod(ang / 6.2831853, 1.0) * 1024.0);
+  float sv = floor((fc.y - uRes.y * 0.5) * 0.55);
+  float a = su / 1024.0 * 6.2831853;
+  float dth = bayer(ivec2(int(su), int(sv) + 64));
+
+  // Verlauf: fast schwarzer Zenit, violett glimmender Horizont
+  float t = clamp(sv / 62.0, 0.0, 1.0);
+  float g = pow(1.0 - t, 2.6);
+  g = floor(g * 9.0 + dth) / 9.0;
+  vec3 c = mix(vec3(0.012, 0.008, 0.04), vec3(0.20, 0.05, 0.26), g);
+
+  // Polarlicht in Türkis -> Magenta
+  float wav = sin(a * 3.0 + uTime * 0.07) * 0.5 + sin(a * 7.0 - uTime * 0.05 + 1.7) * 0.3 + sin(a * 13.0 + uTime * 0.11 + 4.0) * 0.2;
+  float base = 24.0 + wav * 11.0;
+  float streak = 0.5 + 0.5 * sin(a * 96.0 + sin(a * 17.0 + uTime * 0.3) * 3.0);
+  float h = sv - base;
+  float au = smoothstep(-2.0, 1.5, h) * exp(-max(h, 0.0) / (7.0 + 16.0 * streak));
+  au *= 0.5 + 0.5 * sin(a * 5.0 + uTime * 0.21 + 1.0);
+  au = floor(au * 5.0 + dth) / 5.0;
+  vec3 auCol = mix(vec3(0.1, 0.95, 0.65), vec3(0.85, 0.2, 0.95), clamp(h / 20.0 + uRage * 0.5, 0.0, 1.0));
+  c += auCol * au * 0.42;
+  float glow = au * 0.12;
+
+  // Sterne
+  float st = hash(vec2(su, sv));
+  if (st > 0.9935 && sv > 5.0) {
+    float tw = 0.55 + 0.45 * sin(uTime * 2.5 + st * 900.0);
+    vec3 sc = mix(vec3(0.75, 0.85, 1.0), vec3(1.0, 0.7, 0.9), fract(st * 77.0));
+    c += sc * tw * (st - 0.9935) / 0.0065;
+  }
+
+  // Mond mit Hof
+  float du = mod(su - 768.0 + 512.0, 1024.0) - 512.0;
+  float dm = length(vec2(du * 0.7, sv - 46.0));
+  if (dm < 8.5) {
+    float cr = hash(floor(vec2(du * 0.7, sv) / 2.0) + 3.0);
+    c = mix(vec3(0.56, 0.66, 0.86), vec3(0.36, 0.44, 0.70), step(0.62, cr));
+    // Schattenseite -> Sichelform
+    if (length(vec2(du * 0.7 + 4.0, sv - 48.5)) > 9.0) c *= 0.55;
+    glow = 0.06;
+  } else {
+    float halo = max(0.0, 1.0 - (dm - 8.5) / 16.0);
+    halo = floor(halo * halo * 6.0 + dth) / 6.0;
+    c += vec3(0.20, 0.28, 0.55) * halo * 0.6;
+  }
+
+  // Silhouette: gotische Türme jenseits der Mauern
+  float cell = floor(su / 6.0);
+  float tower = step(0.72, hash(vec2(cell, 9.0))) * (10.0 + 22.0 * hash(vec2(cell, 5.0)));
+  float spire = tower > 0.0 ? tower - abs(mod(su, 6.0) - 2.5) * 2.5 : 0.0;
+  float hh = 7.0 + 4.0 * abs(sin(a * 4.0 + 1.0)) + 2.0 * hash(vec2(floor(su / 3.0), 7.0));
+  if (sv < max(hh, spire)) { c = vec3(0.022, 0.012, 0.045); glow = 0.0; }
+
+  o = vec4(c, glow);
+}`;
+
+// ---------------------------------------------------------------- Level
+export const LEVEL_VS = `${HEAD}
+layout(location=0) in vec3 aPos;
+layout(location=1) in vec2 aUV;
+layout(location=2) in float aLayer;
+layout(location=3) in vec3 aNormal;
+layout(location=4) in float aSky;
+uniform mat4 uViewProj;
+out vec3 vWorld;
+out vec2 vUV;
+flat out float vLayer;
+flat out vec3 vNormal;
+out float vSky;
+void main(){
+  vWorld = aPos;
+  vUV = aUV;
+  vLayer = aLayer;
+  vNormal = aNormal;
+  vSky = aSky;
+  gl_Position = uViewProj * vec4(aPos, 1.0);
+}`;
+
+export const LEVEL_FS = `${HEAD}
+precision highp sampler2DArray;
+#define MAX_LIGHTS ${MAX_LIGHTS}
+in vec3 vWorld;
+in vec2 vUV;
+flat in float vLayer;
+flat in vec3 vNormal;
+in float vSky;
+uniform sampler2DArray uTiles;
+uniform sampler2D uOcc;
+uniform vec2 uMapSize;
+uniform vec4 uLightPos[MAX_LIGHTS];
+uniform vec3 uLightCol[MAX_LIGHTS];
+uniform int uNumLights;
+uniform vec3 uAmbient;
+uniform vec3 uMoonDir;
+uniform vec3 uMoonCol;
+uniform vec3 uFogColor;
+uniform vec3 uCamPos;
+uniform float uFogDensity;
+uniform float uTime;
+out vec4 o;
+${BAYER}
+void main(){
+  vec4 tex = texture(uTiles, vec3(vUV, vLayer));
+  vec3 n = vNormal;
+  // Beleuchtung pro Textur-Texel statt pro Bildschirmpixel -> klobiger Pixel-Look
+  vec3 tp = floor((vWorld - n * (0.5 / 32.0)) * 32.0);
+  vec3 p = (tp + 0.5) / 32.0;
+  ivec2 dc = abs(n.y) > 0.5 ? ivec2(tp.xz) : ivec2(int(tp.x + tp.z), int(tp.y));
+  float dth = bayer(dc);
+  float fog = exp(-distance(p, uCamPos) * uFogDensity);
+
+  if (tex.a < 0.75) {
+    float pulse = 0.82 + 0.18 * sin(uTime * 2.4 + p.x * 0.9 + p.z * 1.3);
+    o = vec4(mix(uFogColor, tex.rgb * pulse, max(fog, 0.4)), 0.85);
+    return;
+  }
+
+  vec3 light = uAmbient * (0.5 + 0.5 * vSky) + uMoonCol * vSky * max(dot(n, uMoonDir), 0.0);
+  for (int i = 0; i < uNumLights; i++) {
+    vec3 d = uLightPos[i].xyz - p;
+    float r = uLightPos[i].w;
+    float d2 = dot(d, d);
+    float att = max(0.0, 1.0 - d2 / (r * r));
+    att *= att;
+    float ndl = max(dot(n, d * inversesqrt(d2 + 0.0001)), 0.0);
+    light += uLightCol[i] * att * (0.2 + 0.8 * ndl);
+  }
+
+  // billige Umgebungsverdeckung: Wandfuß und Boden an Wänden dunkler
+  float ao = 1.0;
+  if (abs(n.y) < 0.5) {
+    ao = mix(0.55, 1.0, smoothstep(0.0, 0.4, p.y));
+  } else if (n.y > 0.5) {
+    float occ = texture(uOcc, p.xz / uMapSize).r;
+    ao = 1.0 - 0.6 * smoothstep(0.1, 0.5, occ);
+  }
+  light *= ao;
+
+  // Helligkeit in wenige Stufen quantisieren (mit geordnetem Dithering)
+  vec3 l = sqrt(light);
+  l = floor(l * 8.0 + dth) / 8.0;
+  light = l * l;
+
+  vec3 c = tex.rgb * light;
+  c = mix(uFogColor, c, fog);
+  o = vec4(c, 0.0);
+}`;
+
+// ---------------------------------------------------------------- Sprites
+export const SPRITE_VS = `${HEAD}
+layout(location=0) in vec3 aPos;
+layout(location=1) in vec2 aUV;
+layout(location=2) in vec3 aLight;
+layout(location=3) in vec3 aTint;
+layout(location=4) in vec3 aFx;
+uniform mat4 uViewProj;
+out vec3 vWorld;
+out vec2 vUV;
+out vec3 vLight;
+out vec3 vTint;
+out vec3 vFx;
+void main(){
+  vWorld = aPos;
+  vUV = aUV;
+  vLight = aLight;
+  vTint = aTint;
+  vFx = aFx;
+  gl_Position = uViewProj * vec4(aPos, 1.0);
+}`;
+
+export const SPRITE_FS = `${HEAD}
+in vec3 vWorld;
+in vec2 vUV;
+in vec3 vLight;
+in vec3 vTint;
+in vec3 vFx; // x = Deckkraft (Auflösen), y = Weißblitz, z = Leuchten
+uniform sampler2D uAtlas;
+uniform vec2 uAtlasInv;
+uniform vec3 uFogColor;
+uniform vec3 uCamPos;
+uniform float uFogDensity;
+out vec4 o;
+float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+void main(){
+  vec4 t = texture(uAtlas, vUV * uAtlasInv);
+  if (t.a < 0.25) discard;
+  if (vFx.x < 0.999 && hash(floor(vUV)) > vFx.x) discard;
+  float glow = max(t.a < 0.75 ? 1.0 : 0.0, vFx.z);
+  vec3 c = t.rgb * vTint * mix(vLight, vec3(1.0), glow);
+  c = mix(c, vec3(1.0), vFx.y);
+  float fog = exp(-distance(vWorld, uCamPos) * uFogDensity);
+  c = mix(uFogColor, c, mix(fog, max(fog, 0.45), glow));
+  o = vec4(c, max(glow * 0.9, vFx.y * 0.3));
+}`;
+
+// ---------------------------------------------------------------- Effekte
+// Farbige Scheiben/Vierecke: Schatten (multiplikativ) und Leuchtspuren (additiv).
+export const FX_VS = `${HEAD}
+layout(location=0) in vec3 aPos;
+layout(location=1) in vec2 aUV;
+layout(location=2) in vec4 aColor;
+layout(location=3) in float aSoft;
+uniform mat4 uViewProj;
+out vec2 vUV;
+out vec4 vColor;
+out float vSoft;
+void main(){
+  vUV = aUV;
+  vColor = aColor;
+  vSoft = aSoft;
+  gl_Position = uViewProj * vec4(aPos, 1.0);
+}`;
+
+export const FX_FS = `${HEAD}
+in vec2 vUV;
+in vec4 vColor;
+in float vSoft;
+out vec4 o;
+void main(){
+  float d2 = dot(vUV, vUV);
+  if (d2 > 1.0) discard;
+  float f = 1.0 - d2;
+  float a = mix(1.0, f * f, vSoft) * vColor.a;
+  o = vec4(vColor.rgb * a, a);
+}`;
+
+// ---------------------------------------------------------------- Post-FX
+// Bloom: helle + leuchtende Bereiche herausziehen ...
+export const EXTRACT_FS = `${HEAD}
+in vec2 vUV;
+uniform sampler2D uTex;
+uniform float uThreshold;
+out vec4 o;
+void main(){
+  vec4 s = texture(uTex, vUV);
+  float l = max(s.r, max(s.g, s.b));
+  float k = smoothstep(uThreshold, uThreshold + 0.4, l) * 0.55;
+  o = vec4(s.rgb * (k + min(s.a, 1.0) * 1.1), 1.0);
+}`;
+
+// ... mehrfach herunterskalieren ...
+export const DOWN_FS = `${HEAD}
+in vec2 vUV;
+uniform sampler2D uTex;
+uniform vec2 uHalf;
+out vec4 o;
+void main(){
+  vec3 s = texture(uTex, vUV).rgb * 4.0;
+  s += texture(uTex, vUV - uHalf).rgb;
+  s += texture(uTex, vUV + uHalf).rgb;
+  s += texture(uTex, vUV + vec2(uHalf.x, -uHalf.y)).rgb;
+  s += texture(uTex, vUV - vec2(uHalf.x, -uHalf.y)).rgb;
+  o = vec4(s / 8.0, 1.0);
+}`;
+
+// ... und weich wieder hochskalieren (Dual-Kawase).
+export const UP_FS = `${HEAD}
+in vec2 vUV;
+uniform sampler2D uTex;
+uniform vec2 uHalf;
+uniform float uGain;
+out vec4 o;
+void main(){
+  vec3 s = texture(uTex, vUV + vec2(-uHalf.x * 2.0, 0.0)).rgb;
+  s += texture(uTex, vUV + vec2(-uHalf.x, uHalf.y)).rgb * 2.0;
+  s += texture(uTex, vUV + vec2(0.0, uHalf.y * 2.0)).rgb;
+  s += texture(uTex, vUV + vec2(uHalf.x, uHalf.y)).rgb * 2.0;
+  s += texture(uTex, vUV + vec2(uHalf.x * 2.0, 0.0)).rgb;
+  s += texture(uTex, vUV + vec2(uHalf.x, -uHalf.y)).rgb * 2.0;
+  s += texture(uTex, vUV + vec2(0.0, -uHalf.y * 2.0)).rgb;
+  s += texture(uTex, vUV + vec2(-uHalf.x, -uHalf.y)).rgb * 2.0;
+  o = vec4(s / 12.0 * uGain, 1.0);
+}`;
+
+// Finale: Röhrenmonitor. Wölbung, Farbsäume, Scanlines, Lochmaske, Vignette.
+export const CRT_FS = `${HEAD}
+in vec2 vUV;
+uniform sampler2D uScene;
+uniform sampler2D uBloom;
+uniform vec2 uSrcRes;
+uniform vec2 uOutRes;
+uniform vec2 uShake;
+uniform float uTime;
+uniform float uHurt;
+uniform float uRage;
+uniform float uDead;
+uniform float uCrt;
+uniform float uBloomAmt;
+uniform float uFlash;
+out vec4 o;
+
+float hash(vec2 p){ p = fract(p * vec2(443.897, 441.423)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x); }
+
+// "scharfes Bilinear": harte Pixel, aber ohne Flimmern bei krummen Skalierungen
+vec3 sharp(vec2 uv){
+  vec2 px = uv * uSrcRes;
+  vec2 scale = max(uOutRes / uSrcRes, vec2(1.0));
+  vec2 tx = floor(px);
+  vec2 f = px - tx;
+  vec2 k = clamp(f * scale, 0.0, 0.5) + clamp((f - 1.0) * scale + 0.5, 0.0, 0.5);
+  return texture(uScene, (tx + k) / uSrcRes).rgb;
+}
+
+void main(){
+  vec2 c = vUV * 2.0 - 1.0;
+  if (uCrt > 0.5) {
+    c.x *= 1.0 + pow(abs(c.y) / 4.6, 2.0);
+    c.y *= 1.0 + pow(abs(c.x) / 3.6, 2.0);
+  }
+  vec2 uv = c * 0.5 + 0.5 + uShake / uSrcRes;
+
+  // Farbsäume: wachsen zum Rand, bei Treffern und im Rausch
+  float r2 = dot(c, c);
+  float ca = (0.0004 + 0.0011 * r2) * (uCrt > 0.5 ? 1.0 : 0.3) + uHurt * 0.0022 + uRage * 0.0009;
+  vec2 dir = normalize(c + 1e-5);
+  vec3 col;
+  col.r = sharp(uv + dir * ca).r;
+  col.g = sharp(uv).g;
+  col.b = sharp(uv - dir * ca).b;
+
+  vec3 bloom = texture(uBloom, uv).rgb;
+  col += bloom * uBloomAmt;
+  float luma = dot(col, vec3(0.3, 0.55, 0.15));
+
+  if (uCrt > 0.5) {
+    // Scanlines (bei zu kleiner Ausgabe ausblenden, sonst Moiré)
+    float scaleY = uOutRes.y / uSrcRes.y;
+    float sl = 0.5 + 0.5 * cos(uv.y * uSrcRes.y * 6.2831853);
+    float sAmt = 0.34 * smoothstep(1.8, 3.2, scaleY) * (1.0 - clamp(luma, 0.0, 1.0) * 0.55);
+    col *= 1.0 - sAmt * (1.0 - sl);
+    // Lochmaske: feine RGB-Streifen
+    float m = mod(gl_FragCoord.x, 3.0);
+    vec3 mask = vec3(m < 1.0 ? 1.0 : 0.0, (m >= 1.0 && m < 2.0) ? 1.0 : 0.0, m >= 2.0 ? 1.0 : 0.0);
+    col *= mix(vec3(1.0), 0.72 + 0.56 * mask, 0.32 * smoothstep(2.5, 4.0, scaleY));
+    col *= 1.22;
+    // leichtes Netzbrummen
+    col *= 1.0 + 0.012 * sin(uTime * 110.0) + 0.02 * sin(uv.y * 7.0 - uTime * 2.2);
+  }
+
+  // Vignette
+  vec2 vq = uv * (1.0 - uv);
+  float vig = pow(clamp(vq.x * vq.y * 16.0, 0.0, 1.0), 0.28);
+  col *= mix(0.45, 1.0, vig);
+
+  // Treffer: roter Rand; Tod: entsättigt und rot
+  float edge = 1.0 - vig;
+  col += vec3(0.9, 0.05, 0.12) * uHurt * (0.1 + edge * 1.25);
+  col += vec3(0.5, 0.12, 0.6) * uRage * edge * 0.55;
+  float gray = dot(col, vec3(0.3, 0.55, 0.15));
+  col = mix(col, vec3(gray * 1.15, gray * 0.28, gray * 0.4), uDead * 0.85);
+  col += vec3(1.0, 0.95, 0.85) * uFlash;
+
+  // Körnung
+  col += (hash(gl_FragCoord.xy + fract(uTime) * 91.7) - 0.5) * 0.035;
+
+  // abgerundete Bildröhren-Ecken
+  if (uCrt > 0.5) {
+    vec2 e = smoothstep(vec2(1.0), vec2(1.0) - vec2(10.0) / uOutRes, abs(c));
+    col *= e.x * e.y;
+  } else {
+    col *= step(abs(c.x), 1.0) * step(abs(c.y), 1.0);
+  }
+  o = vec4(max(col, 0.0), 1.0);
+}`;

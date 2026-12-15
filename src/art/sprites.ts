@@ -1,0 +1,805 @@
+// Alle Sprites des Spiels: Monster, Waffe, Pickups, Effekte, HUD-Symbole.
+// Jede Figur wird aus schattierten Grundformen plus handgesetzten Pixeln gebaut.
+import { Pix, ramp, emi, hex, type Col } from '../gfx/pix';
+import { clamp, lerp, mulberry32 } from '../core/util';
+
+const OUT = hex('#0a0612');
+const DARKMOUTH = hex('#1a0514');
+const WHITE = hex('#ffffff');
+
+const R = {
+  flesh: ramp('#2a0a33', '#5c1452', '#9c1f5f', '#d63b6b', '#ff6f7d', '#ffb39a'),
+  toxic: ramp('#0b2230', '#0f4a45', '#1a7a4c', '#3fb54a', '#9be04e', '#eaff8a'),
+  brute: ramp('#2b0b1e', '#5e1220', '#a3241f', '#e0521f', '#ff8f2e', '#ffd166'),
+  bone: ramp('#2d2438', '#5b4d63', '#9a8c8f', '#d1c4ae', '#f2ead3'),
+  bloat: ramp('#2a1a2e', '#5b3a3a', '#8f6a33', '#c9a23a', '#f0d85a', '#fff7a8'),
+  metal: ramp('#0d0f1a', '#1f2738', '#3a4a63', '#6a82a0', '#a9c4d6', '#e6f6ff'),
+  gun: ramp('#0a0b14', '#171c2b', '#2a3448', '#465672', '#6f86a3', '#a9c4d6'),
+  brass: ramp('#5a3a10', '#a8741c', '#e8b830', '#fff08a'),
+  glove: ramp('#120a1a', '#24142f', '#3a2148', '#56306a'),
+  eye: ramp('#5d7d86', '#a9cfc6', '#e8fff2', '#ffffff'),
+};
+
+const E = {
+  yellow: emi('#ffe94d'),
+  cyan: emi('#4df3ff'),
+  blue: emi('#2a6cff'),
+  magenta: emi('#ff3df0'),
+  lime: emi('#a8ff3d'),
+  orange: emi('#ff9a2e'),
+  red: emi('#ff3b4a'),
+  white: emi('#ffffff'),
+  violet: emi('#b56bff'),
+};
+
+// ---------------------------------------------------------------- Monster
+
+/** Ghul: gehörnter Nahkämpfer, pink, glühende gelbe Augen. */
+function grunt(phase: number, attack: boolean): Pix {
+  const p = new Pix(32, 32);
+  const f = R.flesh,
+    cx = 16;
+  const bob = attack ? 0 : phase;
+  const liftL = phase ? 0 : 2,
+    liftR = phase ? 2 : 0;
+  const leg = f.slice(0, 4);
+
+  // Beine + Füße
+  p.capsule(cx - 4.5, 22, cx - 5, 28 - liftL, 2.6, 2.2, leg);
+  p.capsule(cx + 4.5, 22, cx + 5, 28 - liftR, 2.6, 2.2, leg);
+  for (const [sx, l] of [
+    [-1, liftL],
+    [1, liftR],
+  ]) {
+    const fx = cx + sx * 5;
+    p.rect(fx - 3, 29 - l, 6, 2, f[1]);
+    p.set(fx - 3, 30 - l, R.bone[3]);
+    p.set(fx - 1, 30 - l, R.bone[3]);
+    p.set(fx + 2, 30 - l, R.bone[3]);
+  }
+
+  // Arme (hinter dem Rumpf)
+  for (const sx of [-1, 1]) {
+    if (attack) {
+      p.capsule(cx + sx * 7.5, 14, cx + sx * 11.5, 6.5, 2.5, 2.2, f.slice(1, 5));
+      for (let k = -1; k <= 1; k++) {
+        p.set(cx + sx * 11.5 + k * 2 - 0.5, 3, R.bone[4]);
+        p.set(cx + sx * 11.5 + k * 2 - 0.5, 2, R.bone[3]);
+      }
+    } else {
+      const sw = (phase ? 1 : -1) * sx;
+      const hy = 22 + bob + sw;
+      p.capsule(cx + sx * 7.5, 15 + bob, cx + sx * 10.5, hy, 2.4, 2.1, f.slice(1, 5));
+      for (let k = -1; k <= 1; k++) p.set(cx + sx * 10.5 + k * 2 - 0.5, hy + 2.5, R.bone[4]);
+    }
+  }
+
+  // Rumpf und Kopf
+  p.ball(cx, 18 + bob, 7.5, 6.5, f, 0.6);
+  p.ball(cx, 10.5 + bob, 6.5, 5.5, f, 0.4);
+  // Rippen
+  for (const sx of [-1, 1]) {
+    p.set(cx + sx * 2 - (sx > 0 ? 1 : 0), 19 + bob, f[1]);
+    p.set(cx + sx * 3 - (sx > 0 ? 1 : 0), 20 + bob, f[1]);
+    p.set(cx + sx * 2 - (sx > 0 ? 1 : 0), 22 + bob, f[1]);
+  }
+
+  // Hörner
+  for (const sx of [-1, 1]) {
+    p.tri(cx + sx * 3, 6.5 + bob, cx + sx * 6.5, 8.5 + bob, cx + sx * 9, 1.5 + bob, R.bone[3]);
+    p.set(cx + sx * 8.5 - 0.5, 2 + bob, R.bone[4]);
+    p.set(cx + sx * 5 - 0.5, 7 + bob, R.bone[1]);
+  }
+
+  // Augen: schräg, glühend
+  const ey = 9 + bob;
+  p.rect(cx - 5, ey, 3, 2, E.yellow);
+  p.rect(cx + 2, ey, 3, 2, E.yellow);
+  p.set(cx - 3, ey, f[0]);
+  p.set(cx + 2, ey, f[0]);
+  p.set(cx - 5, ey + 1, emi('#ff9a2e'));
+  p.set(cx + 4, ey + 1, emi('#ff9a2e'));
+
+  // Maul
+  const my = 13 + bob;
+  const mh = attack ? 4 : 2;
+  p.rect(cx - 4, my, 8, mh, DARKMOUTH);
+  for (let x = -4; x < 4; x += 2) p.set(cx + x, my, R.bone[4]);
+  if (attack) {
+    for (let x = -3; x < 4; x += 2) p.set(cx + x, my + mh - 1, R.bone[4]);
+    p.set(cx - 1, my + 2, E.red);
+    p.set(cx, my + 2, E.red);
+  } else {
+    for (let x = -3; x < 4; x += 2) p.set(cx + x, my + 1, R.bone[3]);
+  }
+
+  p.outline(OUT);
+  return p;
+}
+
+/** Speier: schwebendes Glotzauge mit Tentakeln, giftgrün, schießt Leuchtkugeln. */
+function spitter(phase: number, attack: boolean): Pix {
+  const p = new Pix(32, 32);
+  const g = R.toxic,
+    cx = 16;
+
+  // Tentakel
+  for (let i = 0; i < 4; i++) {
+    const bx = cx - 6 + i * 4;
+    let x = bx,
+      y = 19;
+    for (let s = 0; s < 5; s++) {
+      const amp = attack ? 2.4 : 1.6;
+      const nx = bx + Math.round(Math.sin(s * 1.3 + i * 1.7 + phase * Math.PI) * amp);
+      const ny = 19 + (s + 1) * 2.2;
+      const rr = 1.5 - s * 0.14;
+      p.capsule(x + 0.5, y, nx + 0.5, ny, rr, rr - 0.1, g.slice(0, 4));
+      x = nx;
+      y = ny;
+    }
+  }
+
+  // Körper
+  p.ball(cx, 12.5, 9.5, 9, g, 0.7);
+
+  // Stacheln oben
+  for (const dx of [-6, -2.5, 2.5, 6]) {
+    const yb = 4.5 + Math.abs(dx) * 0.42;
+    p.tri(cx + dx - 1.5, yb + 1, cx + dx + 1.5, yb + 1, cx + dx * 1.25, yb - 3.5, R.bone[3]);
+  }
+  // Warzen
+  p.set(cx - 7, 15, g[5]);
+  p.set(cx + 6, 17, g[1]);
+  p.set(cx + 7, 10, g[2]);
+  p.set(cx - 6, 8, g[5]);
+
+  // Auge
+  p.ball(cx, 12.5, 5.4, 4.8, R.eye);
+  if (attack) {
+    p.disc(cx, 12.5, 3.6, 3.6, E.magenta);
+    p.disc(cx, 12.5, 2.4, 2.4, E.yellow);
+    p.disc(cx, 12.5, 1.2, 1.2, E.white);
+  } else {
+    p.disc(cx, 12.5, 2.9, 2.9, E.cyan);
+    p.rect(cx - 1, 10, 2, 5, hex('#04121a'));
+    p.set(cx - 2, 11, E.white);
+  }
+  // Lid
+  for (let x = -5; x <= 4; x++) {
+    const yy = 12.5 - Math.sqrt(Math.max(0, 1 - ((x + 0.5) / 5.4) ** 2)) * 4.8;
+    p.set(cx + x, Math.floor(yy), g[1]);
+  }
+
+  // Zähnchen
+  for (let x = -4; x <= 3; x++) {
+    p.set(cx + x, 19, DARKMOUTH);
+    if ((x & 1) === 0) p.set(cx + x, 20, R.bone[4]);
+  }
+
+  p.outline(OUT);
+  return p;
+}
+
+/** Koloss: riesiger Schläger, glutrot, mit leuchtendem Bauchmaul. */
+function brute(phase: number, attack: boolean): Pix {
+  const p = new Pix(48, 48);
+  const b = R.brute,
+    cx = 24;
+  const bob = attack ? 0 : phase;
+  const liftL = phase ? 0 : 3,
+    liftR = phase ? 3 : 0;
+
+  // Beine
+  p.capsule(cx - 6, 36, cx - 7.5, 42 - liftL, 4.2, 3.6, b.slice(0, 4));
+  p.capsule(cx + 6, 36, cx + 7.5, 42 - liftR, 4.2, 3.6, b.slice(0, 4));
+  for (const [sx, l] of [
+    [-1, liftL],
+    [1, liftR],
+  ]) {
+    const fx = cx + sx * 8;
+    p.rect(fx - 5, 44 - l, 10, 3, b[1]);
+    for (let k = -4; k <= 4; k += 3) p.set(fx + k, 46 - l, R.bone[3]);
+  }
+
+  // Arme + Fäuste
+  for (const sx of [-1, 1]) {
+    if (attack) {
+      p.capsule(cx + sx * 13, 20, cx + sx * 15.5, 9, 4.4, 4.2, b.slice(1, 6));
+      p.ball(cx + sx * 15.5, 6.5, 5.5, 5, b, 0.5);
+      for (let k = -3; k <= 3; k += 2) p.set(cx + sx * 15.5 + k - 0.5, 3, R.bone[3]);
+    } else {
+      const sw = (phase ? 1.5 : -1.5) * sx;
+      p.capsule(cx + sx * 13, 21 + bob, cx + sx * 16.5, 32 + bob + sw, 4.4, 4.0, b.slice(1, 6));
+      p.ball(cx + sx * 16.5, 35.5 + bob + sw, 5.5, 5, b, 0.5);
+      for (let k = -3; k <= 3; k += 2) p.set(cx + sx * 16.5 + k - 0.5, 39 + bob + sw, R.bone[3]);
+    }
+  }
+
+  // Rumpf, Schultern, Kopf
+  p.ball(cx, 27 + bob, 12.5, 11.5, b, 0.7);
+  for (const sx of [-1, 1]) p.ball(cx + sx * 11, 19 + bob, 6.2, 5.6, b, 0.5);
+  p.ball(cx, 13.5 + bob, 5.6, 5.2, b, 0.3);
+
+  // Hörner
+  for (const sx of [-1, 1]) {
+    p.tri(cx + sx * 3.5, 10 + bob, cx + sx * 5.5, 14 + bob, cx + sx * 12, 5 + bob, R.bone[3]);
+    p.tri(cx + sx * 9, 8 + bob, cx + sx * 12, 6.5 + bob, cx + sx * 12.5, 1.5 + bob, R.bone[4]);
+  }
+
+  // Augen
+  p.rect(cx - 4, 13 + bob, 2, 1, E.yellow);
+  p.rect(cx + 2, 13 + bob, 2, 1, E.yellow);
+  p.set(cx - 2, 12 + bob, b[0]);
+  p.set(cx + 1, 12 + bob, b[0]);
+  p.rect(cx - 2, 16 + bob, 4, 1, b[0]);
+
+  // Bauchmaul: glühender Schlund mit Zähnen
+  const hw = attack ? [5, 8, 10, 11, 11, 10, 8, 5] : [6, 8, 9, 9, 8, 6];
+  const my = (attack ? 23 : 25) + bob;
+  for (let r = 0; r < hw.length; r++) {
+    for (let x = -hw[r]; x < hw[r]; x++) {
+      const edge = r === 0 || r === hw.length - 1 || x === -hw[r] || x === hw[r] - 1;
+      const core = Math.abs(x + 0.5) < hw[r] * 0.45 && r > 1 && r < hw.length - 2;
+      p.set(cx + x, my + r, edge ? DARKMOUTH : core ? E.yellow : E.orange);
+    }
+  }
+  for (let x = -hw[1] + 1; x < hw[1] - 1; x += 3) {
+    p.set(cx + x, my + 1, R.bone[4]);
+    p.set(cx + x, my + 2, R.bone[3]);
+    p.set(cx + x + 1, my + hw.length - 2, R.bone[4]);
+    p.set(cx + x + 1, my + hw.length - 3, R.bone[3]);
+  }
+
+  // Glutrisse auf den Schultern
+  for (const sx of [-1, 1]) {
+    p.set(cx + sx * 11 - 0.5, 17 + bob, E.orange);
+    p.set(cx + sx * 12 - 0.5, 18 + bob, E.orange);
+    p.set(cx + sx * 12 - 0.5, 19 + bob, E.yellow);
+    p.set(cx + sx * 13 - 0.5, 20 + bob, E.orange);
+  }
+
+  p.outline(OUT);
+  return p;
+}
+
+/** Irrlicht: kleiner brennender Schädel, schnell, im Rudel. */
+function skull(phase: number): Pix {
+  const p = new Pix(16, 16);
+  // Flamme
+  p.disc(8, 8, 6.5, 6.5, E.blue);
+  p.disc(8, 8.5, 5.4, 5.6, E.cyan);
+  const tips = phase
+    ? [
+        [4, 0],
+        [9, -1],
+        [12, 1],
+      ]
+    : [
+        [3, 1],
+        [7, -1],
+        [11, 0],
+      ];
+  for (const [tx, ty] of tips) {
+    p.tri(tx - 2, 5, tx + 2, 5, tx + (phase ? 1 : -0.5), ty + 0.5, E.blue);
+    p.set(tx, 3, E.cyan);
+  }
+  // Schädel
+  p.ball(8, 9, 4.7, 4.3, R.bone);
+  p.rect(6, 12, 5, 2, R.bone[2]);
+  p.set(7, 13, DARKMOUTH);
+  p.set(9, 13, DARKMOUTH);
+  p.rect(5, 8, 2, 2, DARKMOUTH);
+  p.rect(9, 8, 2, 2, DARKMOUTH);
+  p.set(6, 9, E.magenta);
+  p.set(9, 9, E.magenta);
+  p.set(7, 11, DARKMOUTH);
+  p.set(8, 11, DARKMOUTH);
+  return p;
+}
+
+/** Blähling: aufgedunsener Sack voller Glutpusteln – explodiert. */
+function bloater(phase: number, fuse: boolean): Pix {
+  const p = new Pix(32, 32);
+  const bl = R.bloat,
+    cx = 16;
+  const bob = fuse ? 0 : phase;
+  const liftL = phase ? 0 : 1,
+    liftR = phase ? 1 : 0;
+
+  p.capsule(cx - 5, 25, cx - 6, 28 - liftL, 2.3, 2, bl.slice(0, 4));
+  p.capsule(cx + 5, 25, cx + 6, 28 - liftR, 2.3, 2, bl.slice(0, 4));
+  p.rect(cx - 9, 29 - liftL, 6, 2, bl[1]);
+  p.rect(cx + 3, 29 - liftR, 6, 2, bl[1]);
+
+  const rx = fuse ? 12.6 : 11.5,
+    ry = fuse ? 12 : 11;
+  p.ball(cx, 15 + bob, rx, ry, bl, 0.8);
+
+  // Adern
+  for (let i = 0; i < 5; i++) {
+    p.set(cx - 9 + i, 20 + bob - (i >> 1), bl[1]);
+    p.set(cx + 4 + i, 8 + bob + (i >> 1), bl[2]);
+  }
+
+  // Pusteln
+  const pust: [number, number][] = [
+    [-7, -4],
+    [5, -7],
+    [8, 1],
+    [-9, 3],
+    [-3, 7],
+    [4, 6],
+    [-1, -9],
+  ];
+  for (const [dx, dy] of pust) {
+    const x = cx + dx,
+      y = 15 + bob + dy;
+    p.rect(x, y, 2, 2, fuse ? E.yellow : E.orange);
+    p.set(x, y, fuse ? E.white : E.yellow);
+    p.set(x + 2, y + 2, bl[1]);
+  }
+
+  // Gesicht
+  p.rect(cx - 5, 12 + bob, 2, 2, DARKMOUTH);
+  p.rect(cx + 3, 12 + bob, 2, 2, DARKMOUTH);
+  p.set(cx - 4, 13 + bob, E.red);
+  p.set(cx + 3, 13 + bob, E.red);
+  for (let x = -4; x <= 3; x++) {
+    p.set(cx + x, 17 + bob, DARKMOUTH);
+    if ((x & 1) === 0) {
+      p.set(cx + x, 16 + bob, R.bone[3]);
+      p.set(cx + x, 18 + bob, R.bone[3]);
+    }
+  }
+
+  p.outline(OUT);
+  return p;
+}
+
+// ---------------------------------------------------------------- Objekte
+
+function orb(frame: number, a: Col, b: Col): Pix {
+  const p = new Pix(12, 12);
+  const r = frame ? 4.6 : 3.9;
+  p.disc(6, 6, r + 1, r + 1, a);
+  p.disc(6, 6, r - 0.6, r - 0.6, b);
+  p.disc(6, 6, r - 2.4, r - 2.4, E.white);
+  if (frame) {
+    p.set(1, 1, a);
+    p.set(10, 9, a);
+  } else {
+    p.set(10, 2, a);
+    p.set(1, 9, a);
+  }
+  return p;
+}
+
+function heart(): Pix {
+  const p = new Pix(15, 13);
+  const rows = [
+    '..XXX...XXX..',
+    '.XXXXX.XXXXX.',
+    'XXXXXXXXXXXXX',
+    'XXXXXXXXXXXXX',
+    'XXXXXXXXXXXXX',
+    '.XXXXXXXXXXX.',
+    '..XXXXXXXXX..',
+    '...XXXXXXX...',
+    '....XXXXX....',
+    '.....XXX.....',
+    '......X......',
+  ];
+  for (let y = 0; y < rows.length; y++) {
+    for (let x = 0; x < 13; x++) {
+      if (rows[y][x] !== 'X') continue;
+      const c = x + y > 15 ? emi('#c2143f') : x + y < 5 ? emi('#ff9db0') : emi('#ff3b5c');
+      p.set(x + 1, y + 1, c);
+    }
+  }
+  p.set(3, 3, E.white);
+  p.set(4, 3, E.white);
+  p.set(3, 4, E.white);
+  p.outline(OUT);
+  return p;
+}
+
+function bolt(): Pix {
+  const p = new Pix(13, 15);
+  const rows = [
+    '......XX...',
+    '.....XX....',
+    '....XXX....',
+    '...XXX.....',
+    '..XXXXXXX..',
+    '....XXXX...',
+    '....XXX....',
+    '...XXX.....',
+    '...XX......',
+    '..XX.......',
+    '..X........',
+  ];
+  p.stamp(1, 2, rows, { X: E.yellow });
+  // heller Kern, magentafarbener Schein
+  p.set(6, 6, E.white);
+  p.set(7, 6, E.white);
+  p.set(6, 7, E.white);
+  p.outline(E.magenta);
+  return p;
+}
+
+function torch(frame: number, outer: Col, mid: Col): Pix {
+  const p = new Pix(12, 18);
+  const sway = [0, 1, -1][frame];
+  // Flamme
+  p.disc(6, 7.5, 3.6, 4.2, outer);
+  p.tri(3.5, 6, 8.5, 6, 6 + sway * 1.6, 0.5, outer);
+  p.disc(6, 8.5, 2.3, 2.9, mid);
+  p.disc(6, 9.3, 1.2, 1.7, E.white);
+  p.set(6 + sway * 2, 1, mid);
+  if (frame === 1) p.set(2, 3, outer);
+  if (frame === 2) p.set(9, 2, outer);
+  // Halterung
+  const m = R.metal;
+  p.stamp(
+    0,
+    11,
+    ['..ABBBBBBC..', '..BCCCCCCD..', '...BCCCCD...', '....BCCD....', '.....BD.....', '.....BD.....', '.....BD.....'],
+    { A: m[5], B: m[4], C: m[2], D: m[1] },
+  );
+  return p;
+}
+
+function lamp(frame: number): Pix {
+  const p = new Pix(10, 14);
+  const m = R.metal;
+  p.rect(4, 0, 2, 4, m[2]); // Kette
+  p.set(4, 1, m[0]);
+  p.set(5, 3, m[0]);
+  p.rect(2, 4, 6, 1, m[4]);
+  p.rect(1, 5, 8, 6, m[1]);
+  p.rect(2, 5, 6, 6, emi('#7dd62a'));
+  p.rect(3, 6, 4, 4, E.lime);
+  p.rect(4, 7 + (frame ? 0 : 1), 2, 2, emi('#f4ffd0'));
+  p.rect(4, 5, 1, 6, m[1]);
+  p.rect(2, 11, 6, 1, m[4]);
+  p.rect(4, 12, 2, 1, m[2]);
+  return p;
+}
+
+function crystal(frame: number): Pix {
+  const p = new Pix(16, 36);
+  const cx = 8;
+  for (let y = 1; y < 35; y++) {
+    const hw = y < 11 ? lerp(0.6, 6.2, (y - 1) / 10) : lerp(6.2, 0.6, (y - 11) / 23);
+    for (let x = Math.ceil(cx - hw - 0.5); x <= Math.floor(cx + hw - 0.5); x++) {
+      const nx = (x + 0.5 - cx) / Math.max(hw, 0.6);
+      let c: Col;
+      if (nx < -0.35) c = emi('#f0d9ff');
+      else if (nx < 0.25) c = emi('#c98bff');
+      else c = emi('#7a3fe0');
+      if (y < 11 && nx >= -0.35 && nx < 0.25) c = emi('#dcb4ff');
+      p.set(x, y, c);
+    }
+  }
+  // Facettenkante + Funkeln
+  for (let y = 11; y < 30; y += 1) if ((y + frame) % 3 === 0) p.set(cx + 1, y, emi('#a060f0'));
+  if (frame) {
+    p.set(5, 8, E.white);
+    p.set(4, 8, E.white);
+    p.set(5, 7, E.white);
+    p.set(5, 9, E.white);
+  } else {
+    p.set(6, 16, E.white);
+    p.set(9, 5, E.white);
+  }
+  p.outline(emi('#4a1fa8'));
+  return p;
+}
+
+function splat(seed: number): Pix {
+  const rng = mulberry32(seed);
+  const p = new Pix(16, 16);
+  for (let i = 0; i < 5; i++) {
+    const a = rng() * 6.283,
+      d = rng() * 3.2;
+    const r = 1.4 + rng() * 2.4;
+    p.disc(8 + Math.cos(a) * d, 8 + Math.sin(a) * d, r, r, WHITE);
+  }
+  for (let i = 0; i < 7; i++) {
+    const a = rng() * 6.283,
+      d = 4.5 + rng() * 3;
+    p.set(8 + Math.cos(a) * d, 8 + Math.sin(a) * d, WHITE);
+  }
+  return p;
+}
+
+// ---------------------------------------------------------------- Waffe
+
+/** Das MG aus der Ich-Perspektive (von hinten oben). frame 1 = Schussbild. */
+function weapon(frame: number): Pix {
+  const p = new Pix(128, 96);
+  const cx = 64;
+  const g = R.gun,
+    m = R.metal;
+  const box = ramp('#141a12', '#26331c', '#3d5226', '#5a7534', '#86a04c');
+
+  const cyl = (y0: number, y1: number, hw0: number, hw1: number, rmp: Col[], dither: number): void => {
+    for (let y = y0; y < y1; y++) {
+      const hw = lerp(hw0, hw1, (y - y0) / Math.max(1, y1 - y0 - 1));
+      for (let x = Math.ceil(cx - hw - 0.5); x <= Math.floor(cx + hw - 0.5); x++) {
+        const nx = (x + 0.5 - cx) / hw;
+        const nz = Math.sqrt(Math.max(0, 1 - nx * nx));
+        let t = (nx * -0.55 + nz * 0.83 + 0.3) / 1.3;
+        if (dither > 0) t += ((((x + y) & 1) ? 0.5 : -0.5) * dither) / rmp.length;
+        p.set(x, y, rmp[clamp(Math.floor(t * rmp.length), 0, rmp.length - 1)]);
+      }
+    }
+  };
+
+  // Munitionskasten links
+  for (let y = 68; y < 96; y++) {
+    for (let x = 12; x < 40; x++) {
+      let c = box[2];
+      if (x < 14 || y < 70) c = box[4];
+      else if (x > 36) c = box[1];
+      else if (((x + y) & 1) === 0 && x > 26) c = box[1];
+      p.set(x, y, c);
+    }
+  }
+  p.rect(17, 78, 12, 2, hex('#e8b830'));
+  p.rect(17, 82, 7, 2, hex('#e8b830'));
+  p.rect(12, 74, 28, 1, box[0]);
+
+  // Patronengurt: im Bogen vom Kasten ins Gehäuse
+  const sh = frame ? 2.5 : 0;
+  for (let i = 0; i < 6; i++) {
+    const t = clamp((i * 5 + sh) / 27, 0, 1);
+    const bx = lerp(19, 45, t);
+    const by = 66 - Math.sin(t * Math.PI) * 7 - t * 5;
+    p.rect(bx - 2, by + 1, 5, 2, g[1]); // Gurtglied
+    p.capsule(bx, by - 2, bx, by + 5, 2.1, 2.1, R.brass);
+    p.disc(bx, by - 4.5, 1.5, 2.2, hex('#d9703a'));
+  }
+
+  // Gehäuse: kantiger Kasten, flächig schattiert
+  for (let y = 54; y < 96; y++) {
+    const hw = lerp(21, 27, (y - 54) / 41);
+    for (let x = Math.ceil(cx - hw - 0.5); x <= Math.floor(cx + hw - 0.5); x++) {
+      const nx = (x + 0.5 - cx) / hw;
+      let c = g[3];
+      if (nx < -0.86) c = g[5];
+      else if (nx < -0.76) c = g[4];
+      else if (nx > 0.8) c = g[1];
+      else if (nx > 0.68) c = g[2];
+      else if (nx > 0.25 && ((x + y) & 1)) c = g[2];
+      if (y === 54) c = g[5];
+      else if (y === 55) c = g[4];
+      p.set(x, y, c);
+    }
+  }
+  // Deckel mit Rippen
+  p.rect(cx - 14, 60, 28, 24, g[2]);
+  p.rect(cx - 14, 60, 28, 1, g[5]);
+  p.rect(cx - 14, 60, 1, 24, g[4]);
+  p.rect(cx + 13, 60, 1, 24, g[0]);
+  p.rect(cx - 14, 83, 28, 1, g[0]);
+  for (let y = 64; y < 81; y += 4) {
+    p.rect(cx - 10, y, 20, 1, g[0]);
+    p.rect(cx - 10, y + 1, 20, 1, g[4]);
+  }
+  for (const sx of [-1, 1]) {
+    p.set(cx + sx * 12 - (sx > 0 ? 1 : 0), 62, g[5]);
+    p.set(cx + sx * 12 - (sx > 0 ? 1 : 0), 81, g[5]);
+  }
+  // Kimme
+  for (const sx of [-1, 1]) {
+    const x0 = sx < 0 ? cx - 6 : cx + 2;
+    p.rect(x0, 87, 4, 6, g[4]);
+    p.rect(x0, 87, 4, 1, g[5]);
+    p.rect(x0 + 3, 88, 1, 5, g[1]);
+  }
+  // Spannhebel rechts
+  p.rect(cx + 23, 66, 8, 4, g[3]);
+  p.rect(cx + 23, 66, 8, 1, g[5]);
+  p.rect(cx + 29, 64, 4, 8, g[4]);
+  p.rect(cx + 29, 64, 4, 1, g[5]);
+  p.rect(cx + 32, 65, 1, 7, g[1]);
+
+  // Laufmantel mit Kühllöchern (das macht es zum MG)
+  cyl(17, 51, 8, 11.5, [g[1], g[2], g[2], g[3], g[3], g[4]], 0.5);
+  // schmaler Glanzstreifen
+  for (let y = 19; y < 50; y++) p.set(cx - Math.round(lerp(3, 4.5, (y - 17) / 33)), y, g[5]);
+  const rows = [21, 26, 32, 38, 45];
+  rows.forEach((vy, k) => {
+    const hw = lerp(8, 11.5, (vy - 17) / 33);
+    for (const fx of [-0.52, 0, 0.52]) {
+      const vx = Math.round(cx + fx * hw);
+      const sz = k < 2 ? 2 : 3;
+      p.rect(vx - 1, vy - 1, sz, sz, hex('#04040a'));
+      p.rect(vx - 1, vy - 1 + sz, sz, 1, g[5]);
+    }
+  });
+  // Manschette zwischen Lauf und Gehäuse
+  p.rect(cx - 14, 50, 28, 5, m[3]);
+  p.rect(cx - 14, 50, 28, 1, m[5]);
+  p.rect(cx - 14, 54, 28, 1, g[0]);
+  p.rect(cx - 14, 51, 2, 3, m[5]);
+  p.rect(cx + 11, 51, 3, 3, m[1]);
+  for (let x = cx - 9; x < cx + 10; x += 4) p.rect(x, 51, 1, 3, m[1]);
+
+  // Mündung (Mündungsfeuerdämpfer)
+  p.disc(cx, 15.5, 10, 5, m[4]);
+  p.disc(cx, 14.6, 10, 4.2, m[5]);
+  p.disc(cx, 15.5, 8, 3.9, g[1]);
+  p.disc(cx, 15.5, 5, 2.4, frame ? emi('#ff9a2e') : hex('#04040a'));
+  p.disc(cx, 15.5, 3, 1.4, frame ? E.yellow : hex('#000000'));
+
+  // Korn mit Leuchtpunkt
+  p.rect(cx - 1, 5, 2, 7, g[3]);
+  p.rect(cx - 1, 3, 2, 2, E.lime);
+
+  // Handschuhe an den Griffen
+  for (const sx of [-1, 1]) {
+    p.capsule(cx + sx * 19, 92, cx + sx * 19, 99, 4, 4, g.slice(0, 4));
+    p.ball(cx + sx * 25, 93, 9.5, 8, R.glove, 0.5);
+    for (let k = 0; k < 3; k++) p.rect(cx + sx * (21 + k * 4) - 1, 87, 2, 1, R.glove[3]);
+  }
+
+  p.outline(OUT);
+  return p;
+}
+
+function muzzleFlash(seed: number): Pix {
+  const rng = mulberry32(seed);
+  const S = 76;
+  const p = new Pix(S, S);
+  const N = 9;
+  const len: number[] = [];
+  for (let i = 0; i < N; i++) len.push(0.45 + rng() * 0.55);
+  const rot = rng() * 6.283;
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      const dx = (x + 0.5 - S / 2) / (S / 2),
+        dy = (y + 0.5 - S / 2) / (S / 2);
+      const r = Math.hypot(dx, dy);
+      const a = (((Math.atan2(dy, dx) + rot) / 6.283) * N + N * 4) % N;
+      const i = Math.floor(a),
+        fr = a - i;
+      const spike = Math.pow(1 - Math.abs(fr - 0.5) * 2, 1.6);
+      const edge = 0.26 + spike * len[i] * 0.72;
+      if (r < edge * 0.36) p.set(x, y, E.white);
+      else if (r < edge * 0.66) p.set(x, y, E.yellow);
+      else if (r < edge) p.set(x, y, E.orange);
+    }
+  }
+  return p;
+}
+
+// ---------------------------------------------------------------- HUD
+
+function hudHeart(): Pix {
+  const p = new Pix(9, 8);
+  p.stamp(0, 0, ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'], { X: WHITE });
+  return p;
+}
+
+function crosshair(): Pix {
+  const p = new Pix(9, 9);
+  p.rect(4, 0, 1, 3, WHITE);
+  p.rect(4, 6, 1, 3, WHITE);
+  p.rect(0, 4, 3, 1, WHITE);
+  p.rect(6, 4, 3, 1, WHITE);
+  p.set(4, 4, WHITE);
+  return p;
+}
+
+function hitmark(): Pix {
+  const p = new Pix(11, 11);
+  for (let i = 0; i < 4; i++) {
+    p.set(i, i, WHITE);
+    p.set(10 - i, i, WHITE);
+    p.set(i, 10 - i, WHITE);
+    p.set(10 - i, 10 - i, WHITE);
+  }
+  return p;
+}
+
+function radar(): Pix {
+  const S = 45;
+  const p = new Pix(S, S);
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      const d = Math.hypot(x + 0.5 - S / 2, y + 0.5 - S / 2);
+      if (d > 22) continue;
+      if (d > 20.8) p.set(x, y, WHITE);
+      else if ((x + y) & 1) p.set(x, y, hex('#000000'));
+    }
+  }
+  return p;
+}
+
+function dither(): Pix {
+  const p = new Pix(64, 64);
+  for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) if ((x + y) & 1) p.set(x, y, hex('#000000'));
+  return p;
+}
+
+function arrow(): Pix {
+  // Trefferrichtungs-Pfeil (zeigt nach oben)
+  const p = new Pix(15, 7);
+  p.stamp(0, 0, ['......XXX......', '....XXXXXXX....', '..XXXXX.XXXXX..', 'XXXXX.....XXXXX', 'XXX.........XXX'], {
+    X: WHITE,
+  });
+  return p;
+}
+
+/** Um 90° im Uhrzeigersinn gedrehte Kopie (für die seitlichen Trefferpfeile). */
+function rot90(src: Pix): Pix {
+  const p = new Pix(src.h, src.w);
+  for (let y = 0; y < src.h; y++) {
+    for (let x = 0; x < src.w; x++) {
+      const si = (y * src.w + x) * 4;
+      const di = (x * p.w + (src.h - 1 - y)) * 4;
+      for (let k = 0; k < 4; k++) p.d[di + k] = src.d[si + k];
+    }
+  }
+  return p;
+}
+
+export const TORCH_COLORS: Record<string, [string, string]> = {
+  m: ['#ff3df0', '#ffa8f8'],
+  c: ['#2fd6ff', '#b8f6ff'],
+  o: ['#ff7a1e', '#ffd166'],
+};
+
+export function buildSprites(): Record<string, Pix> {
+  const s: Record<string, Pix> = {};
+  s.grunt0 = grunt(0, false);
+  s.grunt1 = grunt(1, false);
+  s.gruntA = grunt(0, true);
+  s.spitter0 = spitter(0, false);
+  s.spitter1 = spitter(1, false);
+  s.spitterA = spitter(0, true);
+  s.brute0 = brute(0, false);
+  s.brute1 = brute(1, false);
+  s.bruteA = brute(0, true);
+  s.skull0 = skull(0);
+  s.skull1 = skull(1);
+  s.bloater0 = bloater(0, false);
+  s.bloater1 = bloater(1, false);
+  s.bloaterA = bloater(0, true);
+
+  s.spit0 = orb(0, emi('#3fbf2a'), E.lime);
+  s.spit1 = orb(1, emi('#3fbf2a'), E.lime);
+  s.heart = heart();
+  s.bolt = bolt();
+  for (const k of Object.keys(TORCH_COLORS)) {
+    const [a, b] = TORCH_COLORS[k];
+    for (let f = 0; f < 3; f++) s[`torch_${k}${f}`] = torch(f, emi(a), emi(b));
+  }
+  s.lamp0 = lamp(0);
+  s.lamp1 = lamp(1);
+  s.crystal0 = crystal(0);
+  s.crystal1 = crystal(1);
+  s.splat0 = splat(5);
+  s.splat1 = splat(9);
+  s.splat2 = splat(14);
+
+  s.gun0 = weapon(0);
+  s.gun1 = weapon(1);
+  s.flash0 = muzzleFlash(3);
+  s.flash1 = muzzleFlash(8);
+  s.flash2 = muzzleFlash(21);
+
+  const white = new Pix(4, 4);
+  white.rect(0, 0, 4, 4, WHITE);
+  s.white = white;
+  s.hudheart = hudHeart();
+  s.crosshair = crosshair();
+  s.hitmark = hitmark();
+  s.radar = radar();
+  s.dither = dither();
+  s.arrow = arrow();
+  s.arrowR = rot90(s.arrow);
+  return s;
+}
