@@ -851,6 +851,15 @@ function touchButton(): Pix {
   return p;
 }
 
+/** Vorhängeschloss: markiert gesperrte Arenen (wird eingefärbt). */
+function lockIcon(): Pix {
+  const p = new Pix(9, 11);
+  p.stamp(0, 0, ['..XXXXX..', '.XX...XX.', '.X.....X.', '.X.....X.', 'XXXXXXXXX', 'XXXXXXXXX', 'XXXX.XXXX', 'XXXX.XXXX', 'XXXX.XXXX', 'XXXXXXXXX', 'XXXXXXXXX'], {
+    X: WHITE,
+  });
+  return p;
+}
+
 /** Um 90° im Uhrzeigersinn gedrehte Kopie (für die seitlichen Trefferpfeile). */
 function rot90(src: Pix): Pix {
   const p = new Pix(src.h, src.w);
@@ -936,5 +945,6 @@ export function buildSprites(): Record<string, Pix> {
   s.waveicon = waveIcon();
   s.mouse = mouseIcon();
   s.touchbtn = touchButton();
+  s.lock = lockIcon();
   return s;
 }

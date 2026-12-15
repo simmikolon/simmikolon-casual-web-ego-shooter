@@ -2,7 +2,8 @@
 
 Schneller Arena-Shooter für zwischendurch – läuft komplett im Browser.
 Düsterer Klosterhof, bunte Neonlichter, Monster als Pixel-Sprites, eine MG,
-die mit jedem Kill wächst. Du spielst, so lange du überlebst.
+die mit jedem Kill wächst. Du spielst, so lange du überlebst – und wer lange
+genug durchhält, schaltet die nächste Arena frei.
 
 ## Spielen
 
@@ -13,6 +14,7 @@ die mit jedem Kill wächst. Du spielst, so lange du überlebst.
 | Linksklick halten (oder `J`) | feuern |
 | Rechtsklick (oder Leertaste) | Entladung – ab Feuerrate x3 |
 | `P` / `Esc` | Pause |
+| `A` `D` / `←` `→` / Klick auf `<` `>` | Arena wählen (im Titel und nach dem Tod) |
 | `M` · `C` · `F` · `+` `-` | Ton · CRT-Effekt · Vollbild · Maus-Empfindlichkeit |
 
 Touch: linke Bildschirmhälfte = laufen, rechte = zielen und Dauerfeuer,
@@ -59,6 +61,33 @@ seltener fallen Herzen: irgendwann gewinnt die Gruft.
 Monster: Ghul (Nahkampf), Irrlicht (schneller Schädelschwarm), Speier
 (Fernkampf), Blähling (explodiert – reißt andere mit) und Koloss (dicker Brocken).
 
+## Arenen
+
+| Arena | Freischaltung |
+| --- | --- |
+| Der Klosterhof | von Anfang an offen |
+| Die Glutkrypta | 3 Minuten im Klosterhof überleben |
+
+Die nächste Arena öffnet sich noch während der Partie, sobald die Zeit
+erreicht ist (Einblendung und Fanfare); bis dahin steht das Ziel unter der
+Wellenanzeige. Nach dem Tod ist die neue Arena gleich vorgewählt. Bestwert und
+längste Zeit werden je Arena gemerkt, Freischaltungen bleiben im Browser
+gespeichert (`localStorage`).
+
+**Die Glutkrypta:** Der Altar steht auf einer Insel unter offenem Himmel,
+ringsum ein Graben voller Glut. Vier Glutfälle speisen Rinnen, die den
+Gewölbering in vier Räume teilen; jeder Raum hat eine Brücke zur Insel und
+Stege zu beiden Nachbarräumen.
+
+- Glut verbrennt: wer hindurchwatet, verliert rund 13 Leben pro Sekunde –
+  als Abkürzung in der Not taugt sie trotzdem.
+- Ghule, Blählinge und Kolosse meiden die Glut und müssen außen herum über
+  die Brücken. Irrlichter und Speier fliegen einfach drüber; in der Krypta
+  gibt es von beiden etwas mehr.
+- Rückstoß (Schüsse, Entladung, platzende Blählinge) schleudert Bodenmonster
+  auch hinein – dann brennen sie, bis sie wieder draußen sind.
+- Pickups über der Glut lassen sich vom Ufer aus einsammeln.
+
 ## Entwickeln
 
 ```bash
@@ -100,12 +129,24 @@ src/
 
 Eine neue Arena ist ein weiterer Eintrag in `ARENAS` (`src/game/arena.ts`):
 ASCII-Karte, Startpunkt, Altar (dort erscheinen die Munitionskerne),
-Farbstimmung und Lichter.
+Farbstimmung (Nebel, Himmel, Glutschein) und Lichter. `unlockMinutes` legt
+fest, wie lange man in der Arena davor überleben muss. Eigene Zellentypen
+(`cells`) dürfen die Karte umdeuten – so kommt die Krypta zu Glut (`lava`),
+Brücken, Gewölbedecke und Sarkophagen. Optional: Monster-Mischung (`mix`),
+Tonart der Musik (`musicKey`) und ein Hinweis zur ersten Welle (`tip`).
+
+Glut ist Teil des Gitters: Läufer bekommen ein eigenes Wegfeld, das sie nie
+betritt (`flowWalk`), Flieger nehmen das direkte (`flow`). Den Glutschein
+berechnet die Arena einmal als Lichtkarte; der Level-Shader liest sie aus
+derselben Textur wie die Deckenverschattung, Sprites bekommen ihn auf der CPU.
 
 ### Hilfen zum Testen (URL-Parameter)
 
+- `?arena=2` (oder `?arena=krypta`) – startet in dieser Arena, auch wenn sie
+  noch gesperrt ist; `?unlock` öffnet für diesen Besuch alle Arenen
 - `?bot` – Autopilot spielt; `?bot&t=60` spult 60 Sekunden vor
 - `?zoo` – stellt alle Monster nebeneinander auf
 - `?sim=5` – spielt 5 Partien im Zeitraffer, Ergebnis in der Konsole
-  (`&cores=0` / `&alt=0`: der Bot ignoriert Kerne bzw. die Entladung)
+  (`&cores=0` / `&alt=0`: der Bot ignoriert Kerne bzw. die Entladung;
+  `&arena=2` für die Glutkrypta)
 - `?debug=art` – zeigt alle erzeugten Grafiken

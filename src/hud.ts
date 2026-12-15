@@ -16,6 +16,28 @@ export interface Ui {
   crt: boolean;
   sens: number;
   touch: boolean;
+  // ---- Arena-Auswahl (Titel und nach dem Tod)
+  /** Anzahl der Arenen */
+  arenas: number;
+  /** gewählte Arena */
+  sel: number;
+  selName: string;
+  selOpen: boolean;
+  /** Bedingung, falls sie noch gesperrt ist, z. B. „ÜBERLEBE 03:00 IM KLOSTERHOF“ */
+  selNeed: string;
+  selBest: number;
+  /** längste überlebte Zeit in der gewählten Arena (s) */
+  selTime: number;
+  // ---- Freischaltung in der laufenden Partie
+  /** so viele Sekunden muss man überleben, um die nächste Arena freizuschalten (0 = nichts mehr offen) */
+  goal: number;
+  goalName: string;
+  /** in dieser Partie freigeschaltete Arena ('' = keine) */
+  earned: string;
+  /** > 0, solange die Meldung dazu eingeblendet wird */
+  unlockT: number;
+  /** > 0 nach dem Versuch, eine gesperrte Arena zu starten */
+  denyT: number;
 }
 
 const WHITE: RGB = [1, 1, 1];
@@ -27,11 +49,15 @@ const MAGENTA: RGB = [1, 0.25, 0.9];
 const RED: RGB = [1, 0.2, 0.25];
 const INK: RGB = [0.03, 0.01, 0.06];
 const OFF: RGB = [0.3, 0.24, 0.42];
+const EMBER: RGB = [1, 0.6, 0.2];
+/** Arena-Auswahl: Oberkante des Namens im Titel bzw. nach dem Tod; Abstand der Pfeile von der Bildmitte */
+const SEL_Y = { title: 99, dead: 191 } as const;
+const SEL_DX = 112;
 /** Mitte des Entladungs-Knopfs auf Touch-Geräten, in Anteilen des Bildes (passt zu Input.ALT_ZONE) */
 const TOUCH_BTN = [0.91, 0.43] as const;
 const tmpL: [number, number, number] = [1, 1, 1];
 
-const mmss = (t: number): string => {
+export const mmss = (t: number): string => {
   const m = Math.floor(t / 60),
     s = Math.floor(t % 60);
   return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
@@ -50,6 +76,60 @@ function title(r: Renderer, text: string, y: number, scale: number, a: RGB, b: R
   r.hud.text(text, cx, y, scale, a, 0.5, 0.3, false);
 }
 
+/**
+ * Trifft ein Klick/Tap einen der Pfeile der Arena-Auswahl? (fx, fy) in Anteilen des Bildes.
+ * Liefert -1 (vorherige), 1 (nächste) oder 0.
+ */
+export function selectorHit(W: number, H: number, fx: number, fy: number, mode: Mode): number {
+  if (mode !== 'title' && mode !== 'dead') return 0;
+  const x = fx * W,
+    y = fy * H;
+  const y0 = SEL_Y[mode];
+  if (y < y0 - 14 || y > y0 + 28) return 0;
+  if (Math.abs(x - (W / 2 - SEL_DX)) < 30) return -1;
+  if (Math.abs(x - (W / 2 + SEL_DX)) < 30) return 1;
+  return 0;
+}
+
+/** Arena-Auswahl: Name zwischen zwei Pfeilen, darunter Bestwerte bzw. die Bedingung zum Freischalten. */
+function selector(r: Renderer, ui: Ui, y: number): void {
+  const hud = r.hud;
+  const cx = r.W / 2;
+  hud.text('ARENA ' + (ui.sel + 1) + '/' + ui.arenas, cx, y - 11, 1, DIM, 0.5);
+  hud.text(ui.selName, cx, y, 2, ui.selOpen ? YELLOW : LAV, 0.5, ui.selOpen ? 0.4 : 0);
+  if (ui.arenas > 1) {
+    // die Pfeile wippen, damit man sie als Schaltflächen erkennt
+    const nudge = Math.round(Math.sin(ui.clock * 5) * 1.5);
+    hud.text('<', cx - SEL_DX - nudge, y, 2, WHITE, 0.5, 0.5);
+    hud.text('>', cx + SEL_DX + nudge, y, 2, WHITE, 0.5, 0.5);
+  }
+  if (!ui.selOpen) {
+    const w = hud.textWidth(ui.selNeed);
+    const warn = ui.denyT > 0 && Math.floor(ui.clock * 14) & 1;
+    hud.sprite2d('lock', cx - w / 2 - 8, y + 17, 1, warn ? WHITE : PINK, 0.4);
+    hud.text(ui.selNeed, cx + 6, y + 19, 1, warn ? WHITE : PINK, 0.5, 0.4);
+  } else if (ui.selBest > 0 || ui.selTime > 0) {
+    hud.text('BESTWERT ' + ui.selBest + '   LÄNGSTE ZEIT ' + mmss(ui.selTime), cx, y + 19, 1, LAV, 0.5);
+  } else {
+    hud.text('NOCH NICHT GESPIELT', cx, y + 19, 1, DIM, 0.5);
+  }
+  if (ui.arenas > 1) hud.text(ui.touch ? 'PFEILE ANTIPPEN - ARENA WECHSELN' : '[A] [D] - ARENA WECHSELN', cx, y + 30, 1, DIM, 0.5);
+}
+
+/** Großer Start-Hinweis; bei gesperrter Arena stattdessen das Schloss. */
+function startPrompt(r: Renderer, ui: Ui, y: number, text: string): void {
+  const hud = r.hud;
+  const cx = r.W / 2;
+  if (!ui.selOpen) {
+    const col: RGB = ui.denyT > 0 && Math.floor(ui.clock * 14) & 1 ? WHITE : RED;
+    hud.text('GESPERRT', cx, y, 2, col, 0.5, 0.5);
+    hud.sprite2d('lock', cx - 68, y - 1, 2, col, 0.5);
+    hud.sprite2d('lock', cx + 50, y - 1, 2, col, 0.5);
+  } else if (Math.floor(ui.clock * 2.2) & 1) {
+    hud.text(text, cx, y, 2, YELLOW, 0.5, 0.5);
+  }
+}
+
 export function drawHud(r: Renderer, g: Game, ui: Ui): void {
   const hud = r.hud;
   const W = r.W,
@@ -57,19 +137,21 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
   const cx = W / 2;
 
   if (ui.mode === 'title') {
-    title(r, 'NEONGRUFT', 44, 5, [0.75, 1, 1], [0.85, 0.12, 0.75], ui.clock);
-    hud.text('ÜBERLEBE. SO LANGE DU KANNST.', cx, 90, 1, LAV, 0.5);
-    if (Math.floor(ui.clock * 2.2) & 1) hud.text(ui.touch ? 'TIPPEN ZUM START' : 'KLICK ZUM START', cx, 122, 2, YELLOW, 0.5, 0.5);
+    // eine gesperrte Arena sieht man nur wie durch ein Gitter
+    if (!ui.selOpen) dim(r);
+    title(r, 'NEONGRUFT', 22, 5, [0.75, 1, 1], [0.85, 0.12, 0.75], ui.clock);
+    hud.text('ÜBERLEBE. SO LANGE DU KANNST.', cx, 66, 1, LAV, 0.5);
+    selector(r, ui, SEL_Y.title);
+    startPrompt(r, ui, 146, ui.touch ? 'TIPPEN ZUM START' : 'KLICK ZUM START');
     if (ui.touch) {
-      hud.text('LINKS: LAUFEN - RECHTS: ZIELEN + FEUERN', cx, 153, 1, WHITE, 0.5);
-      hud.text('KNOPF AM RECHTEN RAND: ENTLADUNG', cx, 164, 1, WHITE, 0.5);
+      hud.text('LINKS: LAUFEN - RECHTS: ZIELEN + FEUERN', cx, 170, 1, WHITE, 0.5);
+      hud.text('KNOPF AM RECHTEN RAND: ENTLADUNG', cx, 181, 1, WHITE, 0.5);
     } else {
-      hud.text('WASD - LAUFEN   MAUS - ZIELEN', cx, 153, 1, WHITE, 0.5);
-      hud.text('LINKSKLICK - FEUERN   RECHTSKLICK - ENTLADUNG', cx, 164, 1, WHITE, 0.5);
+      hud.text('WASD - LAUFEN   MAUS - ZIELEN', cx, 170, 1, WHITE, 0.5);
+      hud.text('LINKSKLICK - FEUERN   RECHTSKLICK - ENTLADUNG', cx, 181, 1, WHITE, 0.5);
     }
-    hud.text('KILLS HEIZEN AUF: x' + TWIN_LEVEL + ' DOPPEL-UZIS - x' + HOT_LEVEL + ' ROTGLUT', cx, 180, 1, PINK, 0.5);
-    hud.text('KERN VOM ALTAR HOLEN - KILLS LADEN IHN NACH', cx, 191, 1, CORES.arc.col, 0.5);
-    hud.text('ARENA: ' + g.arena.def.name + (ui.best > 0 ? '   BESTWERT ' + ui.best : ''), cx, 207, 1, YELLOW, 0.5);
+    hud.text('KILLS HEIZEN AUF: x' + TWIN_LEVEL + ' DOPPEL-UZIS - x' + HOT_LEVEL + ' ROTGLUT', cx, 196, 1, PINK, 0.5);
+    hud.text('KERN VOM ALTAR HOLEN - KILLS LADEN IHN NACH', cx, 207, 1, CORES.arc.col, 0.5);
     hud.text('M - TON   C - CRT   F - VOLLBILD   +/- MAUS', cx, 223, 1, DIM, 0.5);
     return;
   }
@@ -236,6 +318,12 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     // ---- Zeit + Welle (oben Mitte)
     hud.text(mmss(g.time), cx, 7, 1, LAV, 0.5);
     hud.text('WELLE ' + g.wave, cx, 17, 1, DIM, 0.5);
+    // Ziel der Partie: so lange überleben, dann öffnet sich die nächste Arena
+    if (ui.goal > 0) {
+      const left = ui.goal - g.time;
+      const soon = left < 15;
+      if (!soon || Math.floor(ui.clock * 4) & 1) hud.text('NEUE ARENA AB ' + mmss(ui.goal), cx, 27, 1, soon ? YELLOW : OFF, 0.5, soon ? 0.5 : 0);
+    }
 
     // ---- Radar (oben rechts)
     const rcx = W - 30,
@@ -277,8 +365,14 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     hud.fill(rcx - 0.5, rcy - 4, 1, 3, WHITE, 0.3);
 
     // ---- Einblendungen
-    if (g.bannerT > 0 && (g.bannerT > 0.5 || Math.floor(g.bannerT * 16) & 1)) {
-      const s = g.bannerT > 2.45 ? 4 : 3;
+    if (ui.unlockT > 0 && (ui.unlockT > 0.5 || Math.floor(ui.unlockT * 16) & 1)) {
+      // neue Arena freigeschaltet – wichtiger als das Wellen-Banner, dessen Zeile zum Kern bleibt
+      if (ui.unlockT < 5.2 || Math.floor(ui.clock * 12) & 1) hud.text('NEUE ARENA FREIGESCHALTET', cx, 43, 1, YELLOW, 0.5, 0.8);
+      hud.text(ui.earned, cx + 2, 55 + 2, 3, EMBER, 0.5, 0.3, false);
+      hud.text(ui.earned, cx, 55, 3, WHITE, 0.5, 0.6, false);
+      if (g.bannerT > 0 && g.bannerSub) hud.text(g.bannerSub, cx, 84, 1, g.bannerSubCol, 0.5, 0.7);
+    } else if (g.bannerT > 0 && (g.bannerT > 0.5 || Math.floor(g.bannerT * 16) & 1)) {
+      const s = g.bannerT > 2.45 && g.bannerT < 2.6 ? 4 : 3;
       hud.text(g.banner, cx + 2, 52 + 2, s, MAGENTA, 0.5, 0.3, false);
       hud.text(g.banner, cx, 52, s, WHITE, 0.5, 0.6, false);
       if (g.bannerSub) hud.text(g.bannerSub, cx, 52 + s * 7 + 6, 1, g.bannerSubCol, 0.5, 0.7);
@@ -310,22 +404,29 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     const t = g.deadT;
     if (t > 0.5) {
       dim(r);
-      title(r, 'ERWISCHT!', 34, 4, PINK, [0.5, 0.05, 0.3], ui.clock);
+      title(r, 'ERWISCHT!', 14, 4, PINK, [0.5, 0.05, 0.3], ui.clock);
     }
     if (t > 0.8) {
-      hud.text('PUNKTE', cx, 84, 1, DIM, 0.5);
-      hud.text(String(g.score), cx, 96, 3, WHITE, 0.5, 0.3);
+      hud.text('PUNKTE', cx, 50, 1, DIM, 0.5);
+      hud.text(String(g.score), cx, 60, 3, WHITE, 0.5, 0.3);
       if (ui.newBest) {
-        if (Math.floor(ui.clock * 5) & 1) hud.text('NEUER BESTWERT!', cx, 124, 1, YELLOW, 0.5, 0.8);
+        if (Math.floor(ui.clock * 5) & 1) hud.text('NEUER BESTWERT!', cx, 86, 1, YELLOW, 0.5, 0.8);
       } else if (ui.best > 0) {
-        hud.text('BESTWERT ' + ui.best, cx, 124, 1, DIM, 0.5);
+        hud.text('BESTWERT ' + ui.best, cx, 86, 1, DIM, 0.5);
       }
-      hud.text('ZEIT ' + mmss(g.time) + '   KILLS ' + g.kills + '   WELLE ' + g.wave, cx, 144, 1, LAV, 0.5);
-      hud.text('HÖCHSTER RAUSCH x' + g.bestLevel, cx, 156, 1, LEVEL_COLORS[g.bestLevel], 0.5);
-      hud.text('KERNE ' + g.corePicks + '   ENTLADUNGEN ' + g.discharges, cx, 168, 1, DIM, 0.5);
+      hud.text('ZEIT ' + mmss(g.time) + '   KILLS ' + g.kills + '   WELLE ' + g.wave, cx, 100, 1, LAV, 0.5);
+      hud.text('HÖCHSTER RAUSCH x' + g.bestLevel, cx, 111, 1, LEVEL_COLORS[g.bestLevel], 0.5);
+      hud.text('KERNE ' + g.corePicks + '   ENTLADUNGEN ' + g.discharges, cx, 122, 1, DIM, 0.5);
+      // Freischaltung: geschafft – oder wie viel noch fehlt
+      if (ui.earned) {
+        if (Math.floor(ui.clock * 5) & 1) hud.text('NEUE ARENA FREIGESCHALTET: ' + ui.earned, cx, 137, 1, YELLOW, 0.5, 0.8);
+      } else if (ui.goal > 0) {
+        hud.text('NOCH ' + mmss(Math.max(1, Math.ceil(ui.goal - g.time))) + ' BIS ZUR NEUEN ARENA: ' + ui.goalName, cx, 137, 1, EMBER, 0.5, 0.3);
+      }
     }
-    if (t > 1.1 && Math.floor(ui.clock * 2.2) & 1) {
-      hud.text(ui.touch ? 'TIPPEN - NOCHMAL' : 'KLICK ODER [R] - NOCHMAL', cx, 188, 2, YELLOW, 0.5, 0.5);
+    if (t > 1.1) {
+      startPrompt(r, ui, 152, ui.touch ? 'TIPPEN - NOCHMAL' : 'KLICK ODER [R] - NOCHMAL');
+      selector(r, ui, SEL_Y.dead);
     }
   }
 }

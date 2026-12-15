@@ -28,6 +28,8 @@ uniform float uYaw;
 uniform float uTanX;
 uniform float uTime;
 uniform float uRage;
+// Farben der Arena: 0 Zenit, 1 Horizont, 2/3 Polarlicht, 4/5 Mond, 6 Hof, 7 Silhouette
+uniform vec3 uSky[8];
 out vec4 o;
 ${BAYER}
 float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -44,9 +46,9 @@ void main(){
   float t = clamp(sv / 62.0, 0.0, 1.0);
   float g = pow(1.0 - t, 2.6);
   g = floor(g * 9.0 + dth) / 9.0;
-  vec3 c = mix(vec3(0.012, 0.008, 0.04), vec3(0.20, 0.05, 0.26), g);
+  vec3 c = mix(uSky[0], uSky[1], g);
 
-  // Polarlicht in Türkis -> Magenta
+  // Polarlicht (im Klosterhof Türkis -> Magenta, in der Glutkrypta Feuerschein)
   float wav = sin(a * 3.0 + uTime * 0.07) * 0.5 + sin(a * 7.0 - uTime * 0.05 + 1.7) * 0.3 + sin(a * 13.0 + uTime * 0.11 + 4.0) * 0.2;
   float base = 24.0 + wav * 11.0;
   float streak = 0.5 + 0.5 * sin(a * 96.0 + sin(a * 17.0 + uTime * 0.3) * 3.0);
@@ -54,7 +56,7 @@ void main(){
   float au = smoothstep(-2.0, 1.5, h) * exp(-max(h, 0.0) / (7.0 + 16.0 * streak));
   au *= 0.5 + 0.5 * sin(a * 5.0 + uTime * 0.21 + 1.0);
   au = floor(au * 5.0 + dth) / 5.0;
-  vec3 auCol = mix(vec3(0.1, 0.95, 0.65), vec3(0.85, 0.2, 0.95), clamp(h / 20.0 + uRage * 0.5, 0.0, 1.0));
+  vec3 auCol = mix(uSky[2], uSky[3], clamp(h / 20.0 + uRage * 0.5, 0.0, 1.0));
   c += auCol * au * 0.42;
   float glow = au * 0.12;
 
@@ -71,14 +73,14 @@ void main(){
   float dm = length(vec2(du * 0.7, sv - 46.0));
   if (dm < 8.5) {
     float cr = hash(floor(vec2(du * 0.7, sv) / 2.0) + 3.0);
-    c = mix(vec3(0.56, 0.66, 0.86), vec3(0.36, 0.44, 0.70), step(0.62, cr));
+    c = mix(uSky[4], uSky[5], step(0.62, cr));
     // Schattenseite -> Sichelform
     if (length(vec2(du * 0.7 + 4.0, sv - 48.5)) > 9.0) c *= 0.55;
     glow = 0.06;
   } else {
     float halo = max(0.0, 1.0 - (dm - 8.5) / 16.0);
     halo = floor(halo * halo * 6.0 + dth) / 6.0;
-    c += vec3(0.20, 0.28, 0.55) * halo * 0.6;
+    c += uSky[6] * halo * 0.6;
   }
 
   // Silhouette: gotische Türme jenseits der Mauern
@@ -86,7 +88,7 @@ void main(){
   float tower = step(0.72, hash(vec2(cell, 9.0))) * (10.0 + 22.0 * hash(vec2(cell, 5.0)));
   float spire = tower > 0.0 ? tower - abs(mod(su, 6.0) - 2.5) * 2.5 : 0.0;
   float hh = 7.0 + 4.0 * abs(sin(a * 4.0 + 1.0)) + 2.0 * hash(vec2(floor(su / 3.0), 7.0));
-  if (sv < max(hh, spire)) { c = vec3(0.022, 0.012, 0.045); glow = 0.0; }
+  if (sv < max(hh, spire)) { c = uSky[7]; glow = 0.0; }
 
   o = vec4(c, glow);
 }`;
@@ -134,10 +136,18 @@ uniform vec3 uFogColor;
 uniform vec3 uCamPos;
 uniform float uFogDensity;
 uniform float uTime;
+uniform vec3 uGlowCol;
+uniform vec2 uFlow; // Textur-Layer, die fließen: x = Glut (Boden), y = Glutfall (Wand)
 out vec4 o;
 ${BAYER}
 void main(){
-  vec4 tex = texture(uTiles, vec3(vUV, vLayer));
+  // Glut wandert in ganzen Texeln (Pixel-Look): der Fall stürzt, die Fläche kriecht
+  vec2 uv = vUV;
+  bool fall = abs(vLayer - uFlow.y) < 0.5;
+  bool lava = abs(vLayer - uFlow.x) < 0.5;
+  if (fall) uv.y -= floor(uTime * 30.0) / 32.0;
+  else if (lava) uv += vec2(floor(uTime * 2.0), floor(uTime * 1.25)) / 32.0;
+  vec4 tex = texture(uTiles, vec3(uv, vLayer));
   vec3 n = vNormal;
   // Beleuchtung pro Textur-Texel statt pro Bildschirmpixel -> klobiger Pixel-Look
   vec3 tp = floor((vWorld - n * (0.5 / 32.0)) * 32.0);
@@ -148,11 +158,19 @@ void main(){
 
   if (tex.a < 0.75) {
     float pulse = 0.82 + 0.18 * sin(uTime * 2.4 + p.x * 0.9 + p.z * 1.3);
-    o = vec4(mix(uFogColor, tex.rgb * pulse, max(fog, 0.4)), 0.85);
+    // große Glutflächen speisen den Bloom schwächer, sonst überstrahlen sie das ganze Bild
+    o = vec4(mix(uFogColor, tex.rgb * pulse, max(fog, 0.4)), (fall || lava) ? 0.32 : 0.85);
     return;
   }
 
   vec3 light = uAmbient * (0.5 + 0.5 * vSky) + uMoonCol * vSky * max(dot(n, uMoonDir), 0.0);
+  // Glutschein: aus der Lichtkarte, von unten – Wände sind am Fuß am hellsten, Decken bekommen wenig ab
+  float gl = texture(uOcc, (p.xz + n.xz * 0.5) / uMapSize).g;
+  if (gl > 0.004) {
+    float up = n.y > 0.5 ? 1.0 : (n.y < -0.5 ? 0.3 : 1.0 - clamp(p.y / 2.6, 0.0, 0.72));
+    float flick = 0.86 + 0.14 * sin(uTime * 1.9 + p.x * 0.8 + p.z * 1.1);
+    light += uGlowCol * gl * up * flick;
+  }
   for (int i = 0; i < uNumLights; i++) {
     vec3 d = uLightPos[i].xyz - p;
     float r = uLightPos[i].w;

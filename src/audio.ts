@@ -25,6 +25,9 @@ export class Audio {
   private noise!: AudioBuffer;
   private padFilter: BiquadFilterNode | null = null;
   private padGain: GainNode | null = null;
+  private padOsc: [OscillatorNode, number][] = [];
+  /** Tonart: Halbtöne über bzw. unter dem Grundton D – jede Arena hat ihre eigene */
+  private key = 0;
 
   muted = false;
   /** 0..5 – steuert Tempo und Schichten der Musik */
@@ -41,6 +44,7 @@ export class Audio {
   private lastKill = 0;
   private lastZap = 0;
   private lastDenied = 0;
+  private lastSizzle = 0;
 
   private paused = false;
 
@@ -111,6 +115,14 @@ export class Audio {
     this.startPad();
     this.nextTime = ctx.currentTime + 0.1;
     this.timer = window.setInterval(() => this.schedule(), 25);
+  }
+
+  /** Stimmt die Musik um (Halbtöne relativ zur ersten Arena). */
+  setKey(k: number): void {
+    if (k === this.key) return;
+    this.key = k;
+    if (!this.ctx) return;
+    for (const [o, note] of this.padOsc) o.frequency.setTargetAtTime(midi(note + k), this.ctx.currentTime, 0.4);
   }
 
   toggleMute(): boolean {
@@ -391,6 +403,31 @@ export class Audio {
     this.tone('square', 660, 880, this.ctx.currentTime, 0.06, 0.1, this.sfxBus);
   }
 
+  /** Etwas gerät in die Glut. player: der Spieler selbst verbrennt sich (lauter, mit Schmerz). */
+  sizzle(player: boolean): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (!player && t - this.lastSizzle < 0.12) return;
+    this.lastSizzle = t;
+    this.burst('highpass', 3600, 0.7, t, player ? 0.34 : 0.26, player ? 0.34 : 0.16, this.sfxBus, 7500);
+    this.burst('bandpass', 900, 1.4, t, 0.2, player ? 0.22 : 0.1, this.sfxBus, 300);
+    if (player) this.tone('sawtooth', 150, 70, t, 0.16, 0.26, this.sfxBus);
+  }
+
+  /** Neue Arena freigeschaltet: kleine Fanfare */
+  unlock(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    [62, 69, 74, 78, 81, 86].forEach((n, i) => {
+      const at = t + i * 0.09;
+      this.tone('square', midi(n), midi(n), at, 0.22, 0.13, this.sfxBus, 0.005);
+      this.tone('triangle', midi(n + 12), midi(n + 12), at, 0.4, 0.11, this.delay, 0.01);
+    });
+    this.tone('sawtooth', midi(50), midi(50), t + 0.54, 0.9, 0.16, this.sfxBus, 0.02);
+    this.tone('triangle', midi(90), midi(90), t + 0.54, 0.9, 0.12, this.delay, 0.02);
+    this.burst('highpass', 6000, 0.5, t + 0.54, 0.5, 0.1, this.sfxBus);
+  }
+
   // ---------------------------------------------------------------- Musik
 
   private startPad(): void {
@@ -411,10 +448,11 @@ export class Audio {
     ]) {
       const o = ctx.createOscillator();
       o.type = 'sawtooth';
-      o.frequency.value = midi(note);
+      o.frequency.value = midi(note + this.key);
       o.detune.value = det;
       o.connect(f);
       o.start();
+      this.padOsc.push([o, note]);
     }
     // langsames Atmen des Filters
     const lfo = ctx.createOscillator();
@@ -480,10 +518,10 @@ export class Audio {
     if (n >= 0) {
       const o = ctx.createOscillator();
       o.type = 'sawtooth';
-      o.frequency.value = midi(38 + n);
+      o.frequency.value = midi(38 + n + this.key);
       const o2 = ctx.createOscillator();
       o2.type = 'square';
-      o2.frequency.value = midi(26 + n);
+      o2.frequency.value = midi(26 + n + this.key);
       const f = ctx.createBiquadFilter();
       f.type = 'lowpass';
       f.Q.value = 6;
@@ -504,7 +542,7 @@ export class Audio {
 
     // Arpeggio ab Level 3, eine Oktave höher ab Level 5
     if (inten >= 3) {
-      const root = 50 + CHORD[bar] + (inten >= 5 ? 12 : 0);
+      const root = 50 + this.key + CHORD[bar] + (inten >= 5 ? 12 : 0);
       const an = ARP[s];
       if (inten >= 4 || s % 2 === 0) {
         const fr = midi(root + an);

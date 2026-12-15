@@ -11,6 +11,16 @@ export class Input {
   pressed = new Set<string>();
   /** Klick/Tap seit dem letzten Frame */
   clicked = false;
+  /** Stelle des letzten Klicks/Taps in Anteilen der Spielfläche (0..1) */
+  clickX = 0;
+  clickY = 0;
+  /** true, wenn dieser Klick eine echte Stelle auf dem Bild hat (bei eingefangener Maus gibt es keinen Zeiger) */
+  clickFree = false;
+  /**
+   * Liefert true, wenn ein Klick an dieser Stelle die Maus nicht einfangen soll – für
+   * Schaltflächen im Menü, die man danach noch einmal treffen können muss.
+   */
+  keepCursor: ((x: number, y: number) => boolean) | null = null;
   /** Rechtsklick bzw. Tap auf den Entladungs-Knopf seit dem letzten Frame */
   altPressed = false;
   /** Fläche des Entladungs-Knopfs auf Touch-Geräten, in Anteilen des Fensters: x0, y0, x1, y1 */
@@ -46,8 +56,10 @@ export class Input {
       if (e.button === 0) {
         this.mouseFire = true;
         this.clicked = true;
+        this.clickFree = !this.locked;
+        this.setClick(e.clientX, e.clientY);
         // Pointer Lock muss direkt in der Nutzergeste angefordert werden
-        this.requestLock();
+        if (!(this.clickFree && this.keepCursor?.(this.clickX, this.clickY))) this.requestLock();
       } else if (e.button === 2) {
         this.altPressed = true;
       }
@@ -75,6 +87,10 @@ export class Input {
         this.clicked = true;
         this.onGesture?.();
         const [zx0, zy0, zx1, zy1] = Input.ALT_ZONE;
+        if (e.changedTouches.length > 0) {
+          this.clickFree = true;
+          this.setClick(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+        }
         for (const t of Array.from(e.changedTouches)) {
           const u = t.clientX / window.innerWidth,
             v = t.clientY / window.innerHeight;
@@ -125,6 +141,12 @@ export class Input {
       this.onGesture?.();
     });
     canvas.addEventListener('touchcancel', end);
+  }
+
+  private setClick(clientX: number, clientY: number): void {
+    const b = this.canvas.getBoundingClientRect();
+    this.clickX = (clientX - b.left) / Math.max(1, b.width);
+    this.clickY = (clientY - b.top) / Math.max(1, b.height);
   }
 
   requestLock(): void {

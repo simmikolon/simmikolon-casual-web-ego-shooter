@@ -1,7 +1,7 @@
 // Die Spielwelt: Spieler, die mit dem Rausch wachsende Waffe (MG, dann zwei
 // Uzis, dann glühende Läufe) samt Munitionskernen und Entladung, Monster,
-// Geschosse, Pickups und der Spawn-Regisseur.
-import { Arena, type ArenaDef } from './arena';
+// Geschosse, Pickups, die Glut mancher Arenen und der Spawn-Regisseur.
+import { Arena, LAVA_DEPTH, type ArenaDef } from './arena';
 import { Particles } from './particles';
 import type { Audio } from '../audio';
 import type { Camera, Renderer, RGB } from '../gfx/renderer';
@@ -12,6 +12,22 @@ export const EYE = 0.6;
 const PLAYER_R = 0.28;
 const SPEED = 5.4;
 const MAX_HP = 100;
+
+// ---------------------------------------------------------------- Glut
+
+/** Schaden je Schlag, solange der Spieler in der Glut steht */
+const LAVA_DMG = 6;
+/** So lange darf man die Glut streifen, bevor sie zum ersten Mal zubeißt ... */
+const LAVA_GRACE = 0.15;
+/** ... und in diesem Takt danach */
+const LAVA_TICK = 0.45;
+/** So tief sinkt die Kamera beim Waten */
+const WADE_DIP = 0.2;
+const EMBER_COLS: RGB[] = [
+  [1, 0.85, 0.35],
+  [1, 0.55, 0.14],
+  [1, 0.3, 0.08],
+];
 
 // ---------------------------------------------------------------- Monster
 
@@ -172,8 +188,12 @@ export interface Enemy {
   anim: number;
   flash: number;
   cool: number;
-  /** Restzeit des Brandes (Brand-Kern) */
+  /** Restzeit des Brandes (Brand-Kern oder Glut) */
   burn: number;
+  /** 0..1: steht in der Glut und versinkt darin */
+  sink: number;
+  /** > 0: hing an einer Ecke und folgt kurz dem Wegfeld, statt geradewegs auf den Spieler zuzulaufen */
+  detour: number;
   seed: number;
   gone: boolean;
 }
@@ -384,6 +404,11 @@ export class Game {
   dead = false;
   deadT = 0;
   iframes = 0;
+  /** 0..1: der Spieler watet durch Glut (senkt die Kamera) */
+  wade = 0;
+  /** Uhr für die Schläge der Glut: < 0 = gerade verbrannt, ab LAVA_GRACE beißt sie wieder zu */
+  private lavaT = 0;
+  private emberT = 0;
 
   // Waffe / Rausch
   heat = 0;
@@ -417,6 +442,8 @@ export class Game {
   dischargeCool = 0;
   discharges = 0;
   corePicks = 0;
+  /** Wie oft die Glut den Spieler verbrannt hat. */
+  scorches = 0;
   /** > 0, solange der Hinweis auf die Entladung eingeblendet wird */
   tipT = 0;
   private tipShown = false;
@@ -536,6 +563,7 @@ export class Game {
     this.updateShots(dt);
     this.updatePickups(dt);
     this.updateBlasts(dt);
+    if (A.hasLava) this.updateEmbers(dt);
     this.parts.update(dt);
 
     for (const t of this.tracers) t.t += dt;
@@ -585,6 +613,20 @@ export class Game {
     this.pvx = damp(this.pvx, wx, ml > 0.01 ? 13 : 10, dt);
     this.pvz = damp(this.pvz, wz, ml > 0.01 ? 13 : 10, dt);
     this.arena.move(this, this.pvx * dt, this.pvz * dt, PLAYER_R);
+
+    // Glut: begehbar, aber sie kostet Leben – der Notausgang, wenn die Stege versperrt sind
+    const inLava = this.arena.inLava(this.x, this.z);
+    this.wade = damp(this.wade, inLava ? 1 : 0, 12, dt);
+    if (inLava) {
+      this.lavaT += dt;
+      if (this.lavaT >= LAVA_GRACE) {
+        this.lavaT -= LAVA_TICK;
+        this.scorch();
+      }
+    } else {
+      // draußen läuft die Uhr langsam auf null zurück: wer am Rand tänzelt, spart sich nichts
+      this.lavaT = this.lavaT > 0 ? Math.max(0, this.lavaT - dt * 0.5) : Math.min(0, this.lavaT + dt);
+    }
 
     const sp = Math.hypot(this.pvx, this.pvz);
     this.bobT += dt * sp * 1.75;
@@ -1045,7 +1087,8 @@ export class Game {
   }
 
   private addDecal(x: number, z: number, size: number, col: RGB): void {
-    if (this.arena.isSolid(x, z)) return;
+    // in der Glut bleibt kein Fleck liegen
+    if (this.arena.isSolid(x, z) || this.arena.inLava(x, z)) return;
     if (this.decals.length >= 150) this.decals.shift();
     this.decals.push({ x, z, size, rot: Math.random() * 6.283, spr: Math.floor(Math.random() * 3), col, t: 0 });
   }
@@ -1058,12 +1101,41 @@ export class Game {
     this.shake = Math.min(2.5, this.shake + 0.8 + dmg / 20);
     this.dmgDirs.push({ a: Math.atan2(fromZ - this.z, fromX - this.x), t: 1 });
     this.sfx.hurt();
-    if (this.hp <= 0) {
-      this.hp = 0;
-      this.dead = true;
-      this.deadT = 0;
-      this.sfx.death();
+    if (this.hp <= 0) this.die();
+  }
+
+  /** Die Glut verbrennt den Spieler. Kein Treffer von außen: keine Unverwundbarkeit, kein Richtungspfeil. */
+  private scorch(): void {
+    if (this.dead) return;
+    this.hp -= LAVA_DMG;
+    this.scorches++;
+    this.hurtFlash = Math.max(this.hurtFlash, 0.5);
+    this.shake = Math.min(2.5, this.shake + 0.45);
+    for (let i = 0; i < 12; i++) {
+      const a = Math.random() * 6.283;
+      this.parts.spawn(
+        this.x + Math.cos(a) * 0.3,
+        -LAVA_DEPTH + 0.05,
+        this.z + Math.sin(a) * 0.3,
+        Math.cos(a) * rand(0.3, 1.4),
+        rand(1.5, 3.2),
+        Math.sin(a) * rand(0.3, 1.4),
+        rand(0.3, 0.6),
+        0.05,
+        EMBER_COLS[i % 3],
+        4,
+        1,
+      );
     }
+    this.sfx.sizzle(true);
+    if (this.hp <= 0) this.die();
+  }
+
+  private die(): void {
+    this.hp = 0;
+    this.dead = true;
+    this.deadT = 0;
+    this.sfx.death();
   }
 
   // ---------------------------------------------------------------- Monster
@@ -1086,6 +1158,8 @@ export class Game {
       flash: 0,
       cool: type === 'spitter' ? rand(0.6, 1.6) : 0,
       burn: 0,
+      sink: 0,
+      detour: 0,
       seed: Math.random() * 6.283,
       gone: false,
     });
@@ -1104,6 +1178,20 @@ export class Game {
       const d = e.def;
       e.flash = Math.max(0, e.flash - dt * 9);
       e.t += dt;
+      // Flieger schweben über die Glut hinweg; wer läuft, muss außen herum – oder brennt
+      const ground = d.fly === 0;
+      const inLava = ground && A.hasLava && e.state !== S_DYING && A.inLava(e.x, e.z);
+      if (inLava) {
+        if (e.sink < 0.05) {
+          // hineingestoßen: es zischt und spritzt
+          this.sfx.sizzle(false);
+          for (let i = 0; i < 10; i++) {
+            this.parts.spawn(e.x + rand(-0.3, 0.3), -LAVA_DEPTH + 0.05, e.z + rand(-0.3, 0.3), rand(-1.5, 1.5), rand(1.5, 3.5), rand(-1.5, 1.5), rand(0.3, 0.6), 0.055, EMBER_COLS[i % 3], 5, 1);
+          }
+        }
+        e.burn = BURN_TIME;
+      }
+      e.sink = damp(e.sink, inLava ? 1 : 0, 12, dt);
       if (e.burn > 0 && e.state !== S_DYING) {
         // Brand frisst sich durch: große Monster verlieren entsprechend mehr
         e.burn -= dt;
@@ -1146,11 +1234,13 @@ export class Game {
       const dist = Math.hypot(dx, dz) || 0.001;
       const ux = dx / dist,
         uz = dz / dist;
-      const see = A.los(e.x, e.z, px, pz, A.solid);
+      // freie Bahn zum Spieler? Für Läufer zählt Glut dabei als Hindernis
+      const see = A.los(e.x, e.z, px, pz, ground ? A.walkBlock : A.solid);
       let nx = ux,
         nz = uz;
-      if (!see) {
-        A.flowDir(e.x, e.z, tmpDir);
+      e.detour -= dt;
+      if (!see || e.detour > 0) {
+        A.flowDir(e.x, e.z, tmpDir, ground);
         nx = tmpDir.x;
         nz = tmpDir.z;
       }
@@ -1259,7 +1349,16 @@ export class Game {
       e.vz += (wz - e.vz) * acc;
       e.kx *= kdec;
       e.kz *= kdec;
-      A.move(e, (e.vx + e.kx) * dt, (e.vz + e.kz) * dt, d.radius * 0.8);
+      let bumped: boolean;
+      if (ground && A.hasLava) {
+        // aus eigenem Antrieb nie in die Glut – Rückstoß dagegen schleudert sie auch hinein
+        bumped = A.moveGround(e, e.vx * dt, e.vz * dt, d.radius * 0.8);
+        A.move(e, e.kx * dt, e.kz * dt, d.radius * 0.8);
+      } else {
+        bumped = A.move(e, (e.vx + e.kx) * dt, (e.vz + e.kz) * dt, d.radius * 0.8);
+      }
+      // Der Sichtstrahl ist dünn, der Körper nicht: wer trotz freier Sicht an einer Ecke hängt, nimmt den Weg außen herum
+      if (bumped && ground && see) e.detour = 0.5;
     }
 
     // Gedränge auflösen
@@ -1285,11 +1384,13 @@ export class Game {
           nx = dx / d;
           nz = dz / d;
         }
-        // schwere Monster weichen weniger
+        // schwere Monster weichen weniger; niemand wird dabei in die Glut gedrängt
         const wa = b.def.radius / (a.def.radius + b.def.radius);
         const push = (min - d) * 0.6;
-        A.move(a, -nx * push * wa, -nz * push * wa, a.def.radius * 0.8);
-        A.move(b, nx * push * (1 - wa), nz * push * (1 - wa), b.def.radius * 0.8);
+        if (a.def.fly === 0) A.moveGround(a, -nx * push * wa, -nz * push * wa, a.def.radius * 0.8);
+        else A.move(a, -nx * push * wa, -nz * push * wa, a.def.radius * 0.8);
+        if (b.def.fly === 0) A.moveGround(b, nx * push * (1 - wa), nz * push * (1 - wa), b.def.radius * 0.8);
+        else A.move(b, nx * push * (1 - wa), nz * push * (1 - wa), b.def.radius * 0.8);
       }
       // nicht im Spieler stehen
       const dx = a.x - px,
@@ -1298,7 +1399,8 @@ export class Game {
       const d2 = dx * dx + dz * dz;
       if (d2 < min * min && d2 > 1e-6 && a.state !== S_SPAWN) {
         const d = Math.sqrt(d2);
-        A.move(a, (dx / d) * (min - d), (dz / d) * (min - d), a.def.radius * 0.8);
+        if (a.def.fly === 0) A.moveGround(a, (dx / d) * (min - d), (dz / d) * (min - d), a.def.radius * 0.8);
+        else A.move(a, (dx / d) * (min - d), (dz / d) * (min - d), a.def.radius * 0.8);
       }
     }
 
@@ -1391,6 +1493,29 @@ export class Game {
     this.pickups = this.pickups.filter((p) => p.ttl > 0);
   }
 
+  /** Funken, die aus der Glut aufsteigen – nur in Sichtweite des Spielers. */
+  private updateEmbers(dt: number): void {
+    this.emberT += dt * 34;
+    while (this.emberT >= 1) {
+      this.emberT -= 1;
+      const p = this.arena.randomLava();
+      if (!p || Math.hypot(p.x - this.x, p.z - this.z) > 15) continue;
+      this.parts.spawn(
+        p.x + rand(-0.5, 0.5),
+        -LAVA_DEPTH + 0.03,
+        p.z + rand(-0.5, 0.5),
+        rand(-0.15, 0.15),
+        rand(0.35, 1.1),
+        rand(-0.15, 0.15),
+        rand(0.9, 2.4),
+        rand(0.025, 0.045),
+        EMBER_COLS[Math.floor(Math.random() * 3)],
+        -0.25,
+        1,
+      );
+    }
+  }
+
   private updateBlasts(dt: number): void {
     for (const b of this.blasts) {
       b.delay -= dt;
@@ -1433,6 +1558,13 @@ export class Game {
       this.banner = 'WELLE ' + this.wave;
       this.bannerSub = '';
       this.bannerT = 2.6;
+      const def = this.arena.def;
+      if (this.wave === 1 && def.tip) {
+        // was an dieser Arena anders ist, steht gleich unter der ersten Welle
+        this.bannerSub = def.tip;
+        this.bannerSubCol = def.tipCol ?? WHITE;
+        this.bannerT = 4.5;
+      }
       if (this.wave > 1) {
         this.sfx.wave();
         // der alte Kern lädt ab jetzt nicht mehr nach und läuft aus – der neue wartet am Altar
@@ -1475,6 +1607,9 @@ export class Game {
     if (w >= 3 && spitters < 2 + w / 3) opts.push(['spitter', 1.5 + w * 0.1]);
     if (w >= 4) opts.push(['bloater', 1.4]);
     if (w >= 6 && brutes < 1 + w / 6) opts.push(['brute', 0.3 + w * 0.03]);
+    // manche Arenen mischen anders, z. B. mehr Flieger, wo Läufer Umwege machen müssen
+    const mix = this.arena.def.mix;
+    if (mix) for (const o of opts) o[1] *= mix[o[0]] ?? 1;
     let sum = 0;
     for (const o of opts) sum += o[1];
     let r = Math.random() * sum;
@@ -1488,7 +1623,7 @@ export class Game {
   private spawnPack(type: EType): void {
     // die ersten Sekunden nah genug, damit sofort etwas passiert
     const near = this.time < 6;
-    const p = this.arena.randomOpen(this.x, this.z, near ? 6 : 7.5, near ? 10 : 1e9);
+    const p = this.arena.randomOpen(this.x, this.z, near ? 6 : 7.5, near ? 10 : 1e9, this.arena.def.spawnPath ?? 0);
     const n = type === 'skull' ? 4 : 1;
     for (let i = 0; i < n; i++) {
       let x = p.x,
@@ -1505,7 +1640,7 @@ export class Game {
 
   camera(): Camera {
     const bob = Math.sin(this.bobT) * 0.024 * this.bobAmp;
-    let y = EYE + bob,
+    let y = EYE + bob - this.wade * WADE_DIP,
       roll = this.roll;
     if (this.dead) {
       const k = Math.min(1, this.deadT * 1.6);
@@ -1523,6 +1658,8 @@ export class Game {
     L.ambient[0] = th.ambient[0] + th.moonCol[0] * 0.5;
     L.ambient[1] = th.ambient[1] + th.moonCol[1] * 0.5;
     L.ambient[2] = th.ambient[2] + th.moonCol[2] * 0.5;
+    L.glowAt = A.hasLava ? (x, z) => A.glowAt(x, z) : null;
+    L.glowCol = th.glow;
     const rx = -Math.sin(cam.yaw),
       rz = Math.cos(cam.yaw);
     const heat = this.heat;
@@ -1621,7 +1758,8 @@ export class Game {
       // und nah an der Kamera würde es sonst blenden
       const camDist = Math.hypot(e.x - cam.x, e.z - cam.z);
       flash *= clamp(0.22 + 0.07 * camDist, 0.22, 0.5);
-      const y = d.fly + (d.fly > 0 ? Math.sin(e.anim * 3 + e.seed) * 0.06 : 0);
+      // wer in der Glut steht, versinkt ein Stück darin
+      const y = d.fly + (d.fly > 0 ? Math.sin(e.anim * 3 + e.seed) * 0.06 : -e.sink * (LAVA_DEPTH + 0.1));
       L.sample(e.x, y + d.h * 0.5, e.z, tmpL, 0.2);
       if (e.burn > 0 && e.state !== S_DYING) {
         // brennende Monster glühen flackernd
@@ -1631,7 +1769,8 @@ export class Game {
         tmpL[2] += 0.03 * f;
       }
       r.world.billboard(r.rects[name], rx, rz, e.x, y, e.z, d.w, d.h, tmpL, WHITE, alpha, flash, glow);
-      r.shadows.floorDisc(e.x, 0.01, e.z, d.radius * (d.fly > 0 ? 1.0 : 1.35), 0, 0, 0, (d.fly > 0 ? 0.4 : 0.6) * alpha);
+      const fy = A.inLava(e.x, e.z) ? 0.01 - LAVA_DEPTH : 0.01;
+      r.shadows.floorDisc(e.x, fy, e.z, d.radius * (d.fly > 0 ? 1.0 : 1.35), 0, 0, 0, (d.fly > 0 ? 0.4 : 0.6) * alpha);
     }
 
     // ---- Geschosse, Pickups
@@ -1651,7 +1790,7 @@ export class Game {
         r.world.billboard(r.rects['core_' + p.core + (Math.floor(p.t * 6) & 1)], rx, rz, p.x, y, p.z, sz, sz, WHITE);
         r.add.disc(rx, rz, p.x, y + sz * 0.5, p.z, 0.5, c[0], c[1], c[2], 0.3 + 0.1 * Math.sin(p.t * 7));
       }
-      if (!p.orbit) r.shadows.floorDisc(p.x, 0.01, p.z, 0.2, 0, 0, 0, 0.4);
+      if (!p.orbit) r.shadows.floorDisc(p.x, A.inLava(p.x, p.z) ? 0.01 - LAVA_DEPTH : 0.01, p.z, 0.2, 0, 0, 0, 0.4);
     }
     if (altar) {
       // Lichtsäule über dem Altar: von überall im Hof zu sehen

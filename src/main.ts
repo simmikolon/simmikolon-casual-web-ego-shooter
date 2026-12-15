@@ -1,5 +1,6 @@
 // Einstieg: baut die Grafiken, startet die Hauptschleife und verwaltet die
-// Spielzustände (Titel -> Spiel -> Pause/Tod -> Neustart).
+// Spielzustände (Titel -> Spiel -> Pause/Tod -> Neustart) samt Arena-Auswahl
+// und Freischaltungen.
 import { Renderer, type Camera } from './gfx/renderer';
 import { buildAtlas, type Atlas } from './gfx/atlas';
 import type { Pix } from './gfx/pix';
@@ -10,7 +11,7 @@ import { ARENAS } from './game/arena';
 import { EYE, Game, type Controls } from './game/game';
 import { Audio } from './audio';
 import { Input } from './input';
-import { drawHud, type Mode, type Ui } from './hud';
+import { drawHud, mmss, selectorHit, type Mode, type Ui } from './hud';
 import { angDiff, clamp } from './core/util';
 
 const params = new URLSearchParams(location.search);
@@ -33,6 +34,9 @@ const store = {
     }
   },
 };
+
+/** Speicher-Schlüssel je Arena; die erste behält die Namen aus der Zeit, als es nur sie gab. */
+const keyOf = (what: string, i: number): string => (i === 0 ? what : what + '.' + ARENAS[i].id);
 
 /** Zeigt alle erzeugten Grafiken vergrößert an (?debug=art) – nur zum Entwickeln. */
 function showArt(tiles: Pix[], atlas: Atlas): void {
@@ -57,12 +61,18 @@ function showArt(tiles: Pix[], atlas: Atlas): void {
     c.style.cssText = `width:${w * scale}px;height:${h * scale}px;image-rendering:pixelated;margin:6px;vertical-align:top`;
     document.body.appendChild(c);
   };
-  const strip = new Uint8Array(TILE * tiles.length * TILE * 4);
-  tiles.forEach((t, k) => {
-    for (let y = 0; y < TILE; y++) strip.set(t.d.subarray(y * TILE * 4, (y + 1) * TILE * 4), (y * TILE * tiles.length + k * TILE) * 4);
-  });
   const zoom = Number(params.get('zoom') ?? 4);
-  put(strip, TILE * tiles.length, TILE, zoom);
+  // Kacheln in Zeilen zu je 13, damit auch viele auf den Schirm passen
+  const PER_ROW = 13;
+  for (let k0 = 0; k0 < tiles.length; k0 += PER_ROW) {
+    const row = tiles.slice(k0, k0 + PER_ROW);
+    const strip = new Uint8Array(TILE * row.length * TILE * 4);
+    row.forEach((t, k) => {
+      for (let y = 0; y < TILE; y++) strip.set(t.d.subarray(y * TILE * 4, (y + 1) * TILE * 4), (y * TILE * row.length + k * TILE) * 4);
+    });
+    put(strip, TILE * row.length, TILE, zoom);
+    document.body.appendChild(document.createElement('br'));
+  }
   put(atlas.data, atlas.size, atlas.size, zoom);
 }
 
@@ -89,12 +99,42 @@ function boot(): void {
   const audio = new Audio();
   const input = new Input(canvas);
   const bot = params.has('bot');
+  const zoo = params.has('zoo');
+
+  // ---- Arenen: Bestwerte, Freischaltungen, Auswahl
+  const best = ARENAS.map((_, i) => store.get(keyOf('best', i), 0));
+  /** längste überlebte Zeit je Arena in Sekunden – daran hängt die Freischaltung der nächsten */
+  const bestTime = ARENAS.map((_, i) => store.get(keyOf('time', i), 0));
+  const open = ARENAS.map((a, i) => i === 0 || a.unlockMinutes <= 0 || params.has('unlock') || store.get('open.' + a.id, 0) !== 0);
+  // wer die Zeit schon geschafft hat, hat die Arena – auch wenn der Merker dazu fehlt
+  for (let i = 1; i < ARENAS.length; i++) if (open[i - 1] && bestTime[i - 1] >= ARENAS[i].unlockMinutes * 60) open[i] = true;
+  let sel = clamp(Math.round(store.get('arena', 0)), 0, ARENAS.length - 1);
+  if (!open[sel]) sel = 0;
+  // Zum Entwickeln: ?arena=2 (oder ?arena=krypta) lädt eine Arena direkt, auch wenn sie noch gesperrt ist
+  const want = params.get('arena');
+  if (want !== null) {
+    const i = ARENAS.findIndex((a, k) => a.id === want || String(k + 1) === want);
+    if (i >= 0) {
+      sel = i;
+      open[i] = true;
+    }
+  }
 
   let mode: Mode = 'title';
-  let game = new Game(ARENAS[0], audio);
-  r.setLevel(game.arena.mesh, game.arena.occ, game.arena.w, game.arena.h);
+  let game = new Game(ARENAS[sel], audio);
+  /** Arena, deren Geometrie gerade geladen ist (= die der laufenden bzw. letzten Partie) */
+  let shown = -1;
+  /** Baut eine frische Partie in Arena i und lädt deren Geometrie, falls gerade eine andere zu sehen ist. */
+  const load = (i: number): void => {
+    game = new Game(ARENAS[i], audio);
+    if (shown !== i) {
+      r.setLevel(game.arena.mesh, game.arena.lightMap, game.arena.w, game.arena.h);
+      shown = i;
+    }
+    audio.setKey(ARENAS[i].musicKey ?? 0);
+  };
+  load(sel);
 
-  let best = store.get('best', 0);
   let sens = store.get('sens', 1);
   let crt = store.get('crt', 1) !== 0;
   let newBest = false;
@@ -102,15 +142,52 @@ function boot(): void {
   let clock = 0;
   let last = performance.now();
   let rageSmooth = 0;
+  /** in dieser Partie freigeschaltete Arena (-1 = keine) */
+  let earned = -1;
+  /** > 0, solange die Meldung dazu eingeblendet wird */
+  let unlockT = 0;
+  /** > 0 nach dem Versuch, eine gesperrte Arena zu starten */
+  let denyT = 0;
 
   const start = (): void => {
-    game = new Game(ARENAS[0], audio);
+    if (!open[sel]) {
+      denyT = 1;
+      audio.denied();
+      return;
+    }
+    load(sel);
     mode = 'playing';
     newBest = false;
+    earned = -1;
+    unlockT = 0;
     hadLock = input.locked;
     audio.playing = true;
     audio.intensity = 0;
     input.requestLock();
+  };
+
+  /** Wählt eine Arena (im Titel und nach dem Tod). */
+  const select = (i: number): void => {
+    i = (i + ARENAS.length) % ARENAS.length;
+    if (i === sel) return;
+    sel = i;
+    denyT = 0;
+    audio.click();
+    if (open[sel]) store.set('arena', sel);
+    // im Titel zeigt der Hintergrund sofort die gewählte Arena – eine gesperrte als Vorgeschmack
+    if (mode === 'title') load(sel);
+  };
+
+  /** Wer lange genug überlebt, schaltet noch in der laufenden Partie die nächste Arena frei. */
+  const checkUnlock = (): void => {
+    const n = shown + 1;
+    if (n >= ARENAS.length || open[n] || game.time < ARENAS[n].unlockMinutes * 60) return;
+    open[n] = true;
+    earned = n;
+    unlockT = 6;
+    audio.unlock();
+    // der Autopilot spielt nur zur Probe – er schaltet nichts dauerhaft frei
+    if (!bot) store.set('open.' + ARENAS[n].id, 1);
   };
 
   const pause = (): void => {
@@ -122,12 +199,14 @@ function boot(): void {
 
   // Audio und Vollbild dürfen nur direkt aus einer Nutzergeste heraus starten
   input.onGesture = () => audio.init();
+  // Klicks auf die Arena-Auswahl (oder auf eine gesperrte Arena) fangen die Maus nicht ein
+  input.keepCursor = (x, y) => (mode === 'title' || mode === 'dead') && (!open[sel] || selectorHit(r.W, r.H, x, y, mode) !== 0);
   window.addEventListener('keydown', (e) => {
     if (e.code !== 'KeyF' || e.repeat) return;
     if (document.fullscreenElement) void document.exitFullscreen();
     else void document.documentElement.requestFullscreen?.().catch(() => undefined);
   });
-  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__neongruft = { audio, game: () => game };
+  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__neongruft = { audio, game: () => game, mode: () => mode };
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) pause();
@@ -138,6 +217,68 @@ function boot(): void {
   const botSkill = { turn: 6, noise: 0, cores: true, alt: true };
   let botNoise = 0,
     botNoiseT = 0;
+  // Wegfeld des Bots zu seinem Ziel (um die Glut herum); gilt, solange Ziel und Arena dieselben bleiben
+  let botField: Int16Array | null = null,
+    botGoal = '';
+  const botDir = { x: 0, z: 0 };
+  /** Richtung (Welt, normiert) zum Ziel – in Arenen mit Glut auf dem Fußweg dorthin. */
+  const botPath = (g: Game, gx: number, gz: number): void => {
+    const A = g.arena;
+    if (!A.hasLava) {
+      const l = Math.hypot(gx - g.x, gz - g.z) || 1;
+      botDir.x = (gx - g.x) / l;
+      botDir.z = (gz - g.z) / l;
+      return;
+    }
+    const key = A.def.id + ':' + Math.floor(gx) + ':' + Math.floor(gz);
+    if (!botField || botField.length !== A.w * A.h) {
+      botField = new Int16Array(A.w * A.h);
+      botGoal = '';
+    }
+    if (key !== botGoal) {
+      A.fillField(botField, gx, gz, true);
+      botGoal = key;
+    }
+    A.fieldDir(botField, g.x, g.z, botDir, true);
+  };
+  /** Der Bot läuft nicht freiwillig in die Glut: er probiert Ausweichrichtungen, sonst bleibt er stehen. */
+  const botSafe = (g: Game, c: Controls): Controls => {
+    const A = g.arena;
+    if (!A.hasLava) return c;
+    const fx = Math.cos(g.yaw + c.turn),
+      fz = Math.sin(g.yaw + c.turn);
+    if (A.inLava(g.x, g.z)) {
+      // nichts wie raus: zum nächsten festen Boden
+      for (let d = 0.6; d < 4; d += 0.6) {
+        for (let k = 0; k < 8; k++) {
+          const dx = Math.cos((k * Math.PI) / 4),
+            dz = Math.sin((k * Math.PI) / 4);
+          const x = g.x + dx * d,
+            z = g.z + dz * d;
+          if (A.inLava(x, z) || A.isSolid(x, z)) continue;
+          return { ...c, mx: -dx * fz + dz * fx, mz: dx * fx + dz * fz };
+        }
+      }
+      return c;
+    }
+    const into = (mx: number, mz: number): boolean => {
+      const l = Math.hypot(mx, mz) || 1;
+      const wx = (fx * mz - fz * mx) / l,
+        wz = (fz * mz + fx * mx) / l;
+      return A.inLava(g.x + wx * 0.45, g.z + wz * 0.45) || A.inLava(g.x + wx * 0.9, g.z + wz * 0.9);
+    };
+    if (!into(c.mx, c.mz)) return c;
+    for (const [mx, mz] of [
+      [-c.mx, c.mz],
+      [c.mx, 0],
+      [-c.mx, 0],
+      [0, c.mz],
+      [c.mx, -c.mz],
+    ]) {
+      if ((mx !== 0 || mz !== 0) && !into(mx, mz)) return { ...c, mx, mz };
+    }
+    return { ...c, mx: 0, mz: 0 };
+  };
   const botControls = (g: Game, dt: number): Controls => {
     botNoiseT -= dt;
     if (botNoiseT <= 0) {
@@ -162,13 +303,11 @@ function boot(): void {
       for (const p of g.pickups) {
         if (p.kind !== 'core') continue;
         const goal = p.orbit ? g.arena.def.altar : p;
-        const gx = goal.x - g.x,
-          gz = goal.z - g.z;
-        const gl = Math.hypot(gx, gz) || 1;
+        botPath(g, goal.x, goal.z);
         const fx = Math.cos(g.yaw),
           fz = Math.sin(g.yaw);
-        gmz = (gx * fx + gz * fz) / gl;
-        gmx = (-gx * fz + gz * fx) / gl;
+        gmz = botDir.x * fx + botDir.z * fz;
+        gmx = -botDir.x * fz + botDir.z * fx;
         seek = true;
       }
     }
@@ -182,15 +321,15 @@ function boot(): void {
       if (d < 2) close++;
     }
     const alt = botSkill.alt && g.canDischarge && (near >= 5 || (g.hp < 45 && close >= 2));
-    if (!target) return { mx: seek ? gmx : 0, mz: seek ? gmz : 0.6, turn: 1.8 * dt, fire: false, alt };
+    if (!target) return botSafe(g, { mx: seek ? gmx : 0, mz: seek ? gmz : 0.6, turn: 1.8 * dt, fire: false, alt });
     const diff = angDiff(Math.atan2(target.z - g.z, target.x - g.x) + botNoise, g.yaw);
-    return {
+    return botSafe(g, {
       mx: seek ? gmx : Math.sin(g.time * 0.6) > 0 ? 1 : -1,
       mz: seek ? gmz : bd < 4 ? -1 : bd > 9 ? 0.7 : 0,
       turn: clamp(diff, -botSkill.turn * dt, botSkill.turn * dt),
       fire: Math.abs(diff) < 0.1 + botSkill.noise * 1.5,
       alt,
-    };
+    });
   };
 
   const humanControls = (dt: number): Controls => {
@@ -225,7 +364,7 @@ function boot(): void {
     const runs = Number(params.get('sim') || 5);
     const out: string[] = [];
     for (let k = 0; k < runs; k++) {
-      game = new Game(ARENAS[0], audio);
+      game = new Game(ARENAS[sel], audio);
       const lv = [0, 0, 0, 0, 0, 0, 0];
       const marks: string[] = [];
       let steps = 0;
@@ -236,15 +375,15 @@ function boot(): void {
       }
       const tot = lv.reduce((a, b) => a + b, 0);
       out.push(
-        `run ${k}: t=${game.time.toFixed(0)}s kills=${game.kills} score=${game.score} wave=${game.wave} cores=${game.corePicks} entl=${game.discharges} lv%=${lv
+        `run ${k}: t=${game.time.toFixed(0)}s kills=${game.kills} score=${game.score} wave=${game.wave} cores=${game.corePicks} entl=${game.discharges} glut=${game.scorches} lv%=${lv
           .slice(1)
           .map((v) => Math.round((v / tot) * 100))
           .join('/')} | ${marks.join(' ')}`,
       );
     }
-    console.log('SIM\n' + out.join('\n'));
+    console.log('SIM ' + ARENAS[sel].id + '\n' + out.join('\n'));
     document.title = 'SIMDONE';
-    game = new Game(ARENAS[0], audio);
+    game = new Game(ARENAS[sel], audio);
   }
 
   // Für Tests: ?bot&t=45 spult 45 Spielsekunden vor
@@ -256,13 +395,13 @@ function boot(): void {
   }
 
   // Für Sichtprüfungen: ?zoo stellt je ein Monster vor den Spieler
-  const zoo = params.has('zoo');
   if (zoo) {
     start();
-    (['grunt', 'spitter', 'brute', 'bloater', 'skull'] as const).forEach((t, i) => game.spawn(t, 10.6 + i * 1.7, 16.2 - (i === 2 ? 0.6 : 0)));
-    game.drop('heart', 13, 18);
-    game.drop('over', 15, 18);
-    (['split', 'arc', 'burn'] as const).forEach((k, i) => game.drop('core', 12.2 + i * 0.9, 17.1, k));
+    const s = game.arena.def.start;
+    (['grunt', 'spitter', 'brute', 'bloater', 'skull'] as const).forEach((t, i) => game.spawn(t, s.x - 3.4 + i * 1.7, s.z - 3.3 - (i === 2 ? 0.6 : 0)));
+    game.drop('heart', s.x - 1, s.z - 1.5);
+    game.drop('over', s.x + 1, s.z - 1.5);
+    (['split', 'arc', 'burn'] as const).forEach((k, i) => game.drop('core', s.x - 1.8 + i * 0.9, s.z - 2.4, k));
     for (let i = 0; i < 40; i++) game.update(1 / 60, IDLE);
     game.time = 0;
   }
@@ -272,6 +411,8 @@ function boot(): void {
     const dt = Math.min(0.05, Math.max(0.0001, (now - last) / 1000));
     last = now;
     clock += dt;
+    unlockT = Math.max(0, unlockT - dt);
+    denyT = Math.max(0, denyT - dt);
     r.resize();
 
     // ---- globale Tasten
@@ -291,11 +432,19 @@ function boot(): void {
     }
 
     const go = input.clicked || input.pressed.has('Enter') || input.pressed.has('Space');
+    // Arena-Auswahl: Tasten oder Klick/Tap auf die Pfeile neben dem Namen
+    let pick = 0;
+    if (ARENAS.length > 1 && (mode === 'title' || mode === 'dead')) {
+      if (input.pressed.has('ArrowLeft') || input.pressed.has('KeyA')) pick = -1;
+      else if (input.pressed.has('ArrowRight') || input.pressed.has('KeyD')) pick = 1;
+      else if (input.clicked && input.clickFree) pick = selectorHit(r.W, r.H, input.clickX, input.clickY, mode);
+    }
 
     // ---- Zustände
     switch (mode) {
       case 'title':
-        if (go) {
+        if (pick) select(sel + pick);
+        else if (go) {
           audio.init();
           audio.click();
           start();
@@ -315,13 +464,23 @@ function boot(): void {
         if (zoo) break;
         game.update(dt, bot ? botControls(game, dt) : humanControls(dt));
         audio.intensity = game.level - 1 + (game.overdrive > 0 ? 1 : 0);
+        checkUnlock();
         if (game.dead) {
           mode = 'dead';
           audio.playing = false;
-          if (game.score > best) {
-            best = game.score;
+          if (game.score > best[shown]) {
+            best[shown] = game.score;
             newBest = true;
-            store.set('best', best);
+            store.set(keyOf('best', shown), best[shown]);
+          }
+          if (game.time > bestTime[shown]) {
+            bestTime[shown] = Math.floor(game.time);
+            if (!bot) store.set(keyOf('time', shown), bestTime[shown]);
+          }
+          // die frisch freigeschaltete Arena ist gleich vorgewählt
+          if (earned >= 0) {
+            sel = earned;
+            if (!bot) store.set('arena', sel);
           }
         }
         break;
@@ -339,7 +498,10 @@ function boot(): void {
 
       case 'dead':
         game.update(dt, IDLE);
-        if (game.deadT > 1.1 && (go || input.pressed.has('KeyR') || (bot && game.deadT > 4))) start();
+        if (game.deadT > 1.1) {
+          if (pick) select(sel + pick);
+          else if (go || input.pressed.has('KeyR') || (bot && game.deadT > 4)) start();
+        }
         break;
     }
 
@@ -349,12 +511,36 @@ function boot(): void {
     if (mode === 'title') {
       // Kamerafahrt um den Altar
       const a = clock * 0.12;
-      cam = { x: 14 + Math.cos(a) * 4.2, y: EYE + 0.1, z: 14 + Math.sin(a) * 4.2, yaw: a + Math.PI + 0.35, roll: 0 };
+      const al = game.arena.def.altar;
+      cam = { x: al.x + Math.cos(a) * 4.2, y: EYE + 0.1, z: al.z + Math.sin(a) * 4.2, yaw: a + Math.PI + 0.35, roll: 0 };
     } else {
       cam = game.camera();
     }
     game.draw(r, cam, clock);
-    const ui: Ui = { mode, clock, best, newBest, muted: audio.muted, crt, sens, touch: input.touch };
+    // Ziel der laufenden Partie: die nächste Arena, solange sie noch gesperrt ist
+    const next = shown + 1 < ARENAS.length && !open[shown + 1] ? ARENAS[shown + 1] : null;
+    const ui: Ui = {
+      mode,
+      clock,
+      best: best[shown],
+      newBest,
+      muted: audio.muted,
+      crt,
+      sens,
+      touch: input.touch,
+      arenas: ARENAS.length,
+      sel,
+      selName: ARENAS[sel].name,
+      selOpen: open[sel],
+      selNeed: sel > 0 ? 'ÜBERLEBE ' + mmss(ARENAS[sel].unlockMinutes * 60) + ' ' + ARENAS[sel - 1].where : '',
+      selBest: best[sel],
+      selTime: bestTime[sel],
+      goal: next ? next.unlockMinutes * 60 : 0,
+      goalName: next ? next.name : '',
+      earned: earned >= 0 ? ARENAS[earned].name : '',
+      unlockT,
+      denyT,
+    };
     drawHud(r, game, ui);
 
     const rage = mode === 'title' ? 0 : clamp((game.heat - 0.4) / 0.6, 0, 1);

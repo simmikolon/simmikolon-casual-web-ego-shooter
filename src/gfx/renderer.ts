@@ -4,7 +4,7 @@ import * as S from './shaders';
 import { MAX_LIGHTS } from './shaders';
 import type { Atlas, Rect } from './atlas';
 import { GLYPH_W } from '../art/font';
-import { TILE } from '../art/tiles';
+import { T, TILE } from '../art/tiles';
 import { clamp, mul, ortho2d, perspective, viewYaw } from '../core/util';
 
 export { MAX_LIGHTS };
@@ -20,6 +20,9 @@ export class LightSet {
   col = new Float32Array(MAX_LIGHTS * 3);
   n = 0;
   ambient: [number, number, number] = [0.1, 0.1, 0.1];
+  /** Glutschein der Arena (siehe Arena.glowAt) – beleuchtet auch die Sprites; null = keiner */
+  glowAt: ((x: number, z: number) => number) | null = null;
+  glowCol: RGB = [0, 0, 0];
 
   clear(): void {
     this.n = 0;
@@ -55,6 +58,13 @@ export class LightSet {
       r += c[i * 3] * a;
       g += c[i * 3 + 1] * a;
       b += c[i * 3 + 2] * a;
+    }
+    if (this.glowAt) {
+      // von unten angestrahlt: mit der Höhe lässt der Schein nach
+      const k = this.glowAt(x, z) * Math.max(0.35, 1 - Math.max(0, y) * 0.35);
+      r += this.glowCol[0] * k;
+      g += this.glowCol[1] * k;
+      b += this.glowCol[2] * k;
     }
     const q = (v: number): number => {
       const s = Math.round(Math.sqrt(Math.max(v, min)) * 8) / 8;
@@ -376,12 +386,32 @@ export interface Camera {
   roll: number;
 }
 
+/** Farben des Himmelspanoramas */
+export interface Sky {
+  /** Zenit */
+  top: RGB;
+  horizon: RGB;
+  /** Polarlicht bzw. Feuerschein: unten ... */
+  auroraA: RGB;
+  /** ... und oben (im Rausch wandert alles dorthin) */
+  auroraB: RGB;
+  moon: RGB;
+  /** Krater und Schattenseite des Mondes */
+  moonDark: RGB;
+  halo: RGB;
+  /** Silhouette der Türme am Horizont */
+  ridge: RGB;
+}
+
 export interface Theme {
   fog: RGB;
   fogDensity: number;
   ambient: RGB;
   moonDir: RGB;
   moonCol: RGB;
+  /** Farbe des Glutscheins (Arenen ohne Glut: schwarz) */
+  glow: RGB;
+  sky: Sky;
 }
 
 export interface PostParams {
@@ -444,6 +474,7 @@ export class Renderer {
   private mView = new Float32Array(16);
   private mVP = new Float32Array(16);
   private mHud = new Float32Array(16);
+  private skyCols = new Float32Array(8 * 3);
 
   constructor(readonly canvas: HTMLCanvasElement) {
     const gl = canvas.getContext('webgl2', {
@@ -526,8 +557,11 @@ export class Renderer {
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.REPEAT);
   }
 
-  /** Lädt die statische Geometrie einer Arena (10 Floats pro Vertex). */
-  setLevel(mesh: Float32Array, occ: Uint8Array, mapW: number, mapH: number): void {
+  /**
+   * Lädt die statische Geometrie einer Arena (10 Floats pro Vertex) und ihre Lichtkarte
+   * (zwei Bytes je Zelle: Verdeckung, Glutschein).
+   */
+  setLevel(mesh: Float32Array, lightMap: Uint8Array, mapW: number, mapH: number): void {
     const gl = this.gl;
     if (this.levelVao) gl.deleteVertexArray(this.levelVao);
     if (this.levelBuf) gl.deleteBuffer(this.levelBuf);
@@ -549,7 +583,7 @@ export class Renderer {
     this.occTex = gl.createTexture()!;
     gl.bindTexture(gl.TEXTURE_2D, this.occTex);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, mapW, mapH, 0, gl.RED, gl.UNSIGNED_BYTE, occ);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, mapW, mapH, 0, gl.RG, gl.UNSIGNED_BYTE, lightMap);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -686,6 +720,9 @@ export class Renderer {
     gl.uniform1f(sky.u('uTanX'), Math.tan(FOV_Y / 2) * aspect);
     gl.uniform1f(sky.u('uTime'), time);
     gl.uniform1f(sky.u('uRage'), post.rage);
+    const sc = theme.sky;
+    [sc.top, sc.horizon, sc.auroraA, sc.auroraB, sc.moon, sc.moonDark, sc.halo, sc.ridge].forEach((c, i) => this.skyCols.set(c, i * 3));
+    gl.uniform3fv(sky.u('uSky[0]'), this.skyCols);
     this.fullscreen();
 
     // 2) Level
@@ -712,6 +749,8 @@ export class Renderer {
       gl.uniform3f(lv.u('uCamPos'), cam.x, cam.y, cam.z);
       gl.uniform1f(lv.u('uFogDensity'), theme.fogDensity);
       gl.uniform1f(lv.u('uTime'), time);
+      gl.uniform3fv(lv.u('uGlowCol'), theme.glow);
+      gl.uniform2f(lv.u('uFlow'), T.LAVA, T.LAVAFALL);
       gl.bindVertexArray(this.levelVao);
       gl.drawArrays(gl.TRIANGLES, 0, this.levelVerts);
       gl.activeTexture(gl.TEXTURE0);
