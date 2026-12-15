@@ -276,7 +276,10 @@ export class FxBatch {
     this.v(i + FX_STRIDE * 3, x - hx, y - rad, z - hz, -1, 1, r, g, b, a, soft);
   }
 
-  /** Band zwischen zwei Punkten, zur Kamera (cx,cy,cz) ausgerichtet – Leuchtspur. */
+  /**
+   * Band zwischen zwei Punkten, zur Kamera (cx,cy,cz) ausgerichtet – Leuchtspur.
+   * widthB: abweichende halbe Breite am Ende B (z. B. für gleichbleibende Breite im Bild).
+   */
   beam(
     ax: number,
     ay: number,
@@ -292,6 +295,7 @@ export class FxBatch {
     g: number,
     b: number,
     a: number,
+    widthB = width,
   ): void {
     if (this.n >= this.cap) return;
     const dx = bx - ax,
@@ -305,14 +309,14 @@ export class FxBatch {
       sy = dz * mx - dx * mz,
       sz = dx * my - dy * mx;
     const sl = Math.hypot(sx, sy, sz) || 1;
-    sx = (sx / sl) * width;
-    sy = (sy / sl) * width;
-    sz = (sz / sl) * width;
+    sx /= sl;
+    sy /= sl;
+    sz /= sl;
     const i = this.n++ * 4 * FX_STRIDE;
-    this.v(i, ax - sx, ay - sy, az - sz, 0, 0, r, g, b, a, 0);
-    this.v(i + FX_STRIDE, ax + sx, ay + sy, az + sz, 0, 0, r, g, b, a, 0);
-    this.v(i + FX_STRIDE * 2, bx + sx, by + sy, bz + sz, 0, 0, r, g, b, a, 0);
-    this.v(i + FX_STRIDE * 3, bx - sx, by - sy, bz - sz, 0, 0, r, g, b, a, 0);
+    this.v(i, ax - sx * width, ay - sy * width, az - sz * width, 0, 0, r, g, b, a, 0);
+    this.v(i + FX_STRIDE, ax + sx * width, ay + sy * width, az + sz * width, 0, 0, r, g, b, a, 0);
+    this.v(i + FX_STRIDE * 2, bx + sx * widthB, by + sy * widthB, bz + sz * widthB, 0, 0, r, g, b, a, 0);
+    this.v(i + FX_STRIDE * 3, bx - sx * widthB, by - sy * widthB, bz - sz * widthB, 0, 0, r, g, b, a, 0);
   }
 }
 

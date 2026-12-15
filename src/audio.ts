@@ -18,6 +18,8 @@ export class Audio {
   private ctx: AudioContext | null = null;
   private master!: GainNode;
   private sfxBus!: GainNode;
+  private gunL!: AudioNode;
+  private gunR!: AudioNode;
   private musicBus!: GainNode;
   private delay!: DelayNode;
   private noise!: AudioBuffer;
@@ -69,6 +71,20 @@ export class Audio {
     this.sfxBus = ctx.createGain();
     this.sfxBus.gain.value = 0.9;
     this.sfxBus.connect(this.master);
+    // Ausgänge für die linke und rechte Waffe. Das Verteilen kostet Pegel, deshalb etwas
+    // Verstärkung davor – zwei Waffen sollen nicht leiser klingen als eine.
+    const side = (pan: number): AudioNode => {
+      if (typeof ctx.createStereoPanner !== 'function') return this.sfxBus;
+      const gain = ctx.createGain();
+      gain.gain.value = 1.2;
+      const node = ctx.createStereoPanner();
+      node.pan.value = pan;
+      gain.connect(node);
+      node.connect(this.sfxBus);
+      return gain;
+    };
+    this.gunL = side(-0.3);
+    this.gunR = side(0.3);
 
     this.musicBus = ctx.createGain();
     this.musicBus.gain.value = 0.55;
@@ -190,30 +206,44 @@ export class Audio {
 
   // ---------------------------------------------------------------- Effekte
 
-  /** core: geladener Munitionskern ('split' | 'arc' | 'burn') oder null für die blanke MG */
-  shot(heat: number, core: string | null = null): void {
+  /**
+   * core: geladener Munitionskern ('split' | 'arc' | 'burn') oder null für die blanke Waffe.
+   * laser: Laserform (ab x5). side: -1 = linke, 1 = rechte Waffe, 0 = die einzelne in der Mitte.
+   */
+  shot(heat: number, core: string | null = null, laser = false, side = 0): void {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     if (t - this.lastShot < 0.035) return;
     this.lastShot = t;
+    // bei zwei Waffen liegt jeder Schuss leicht auf seiner Seite
+    const out = side < 0 ? this.gunL : side > 0 ? this.gunR : this.sfxBus;
     const p = 1 + heat * 0.35 + (Math.random() - 0.5) * 0.08;
     if (core === 'split') {
       // schwere Salve: tiefer, länger, mehr Druck
-      this.burst('lowpass', 1500 * p, 0.7, t, 0.15, 0.6, this.sfxBus, 260);
-      this.tone('square', 120 * p, 42, t, 0.1, 0.3, this.sfxBus);
-      this.tone('sine', 82, 34, t, 0.15, 0.5, this.sfxBus);
+      this.burst('lowpass', 1500 * p, 0.7, t, 0.15, 0.6, out, 260);
+      this.tone('square', 120 * p, 42, t, 0.1, 0.3, out);
+      this.tone('sine', 82, 34, t, 0.15, 0.5, out);
+      if (laser) this.tone('sawtooth', 1500 * p, 240, t, 0.1, 0.1, out);
       return;
     }
-    this.burst('bandpass', 1500 * p, 0.8, t, 0.09, core ? 0.4 : 0.5, this.sfxBus, 500);
-    this.tone('square', 170 * p, 55, t, 0.07, 0.3, this.sfxBus);
-    this.tone('sine', 95, 40, t, 0.1, 0.4, this.sfxBus);
+    if (laser) {
+      // Laserimpuls: fallender Pfiff statt Pulverknall, darunter ein kurzer Stoß
+      this.tone('sawtooth', 1900 * p, 260, t, 0.085, 0.22, out);
+      this.tone('square', 950 * p, 130, t, 0.07, 0.15, out);
+      this.tone('sine', 110, 46, t, 0.09, 0.42, out);
+      this.burst('bandpass', 3200, 1.2, t, 0.05, core ? 0.2 : 0.28, out, 900);
+    } else {
+      this.burst('bandpass', 1500 * p, 0.8, t, 0.09, core ? 0.4 : 0.5, out, 500);
+      this.tone('square', 170 * p, 55, t, 0.07, 0.3, out);
+      this.tone('sine', 95, 40, t, 0.1, 0.4, out);
+    }
     if (core === 'arc') {
       // elektrisches Sirren obendrauf
-      this.tone('sawtooth', 2100 * p, 420, t, 0.06, 0.1, this.sfxBus);
-      this.burst('highpass', 5200, 0.6, t, 0.04, 0.12, this.sfxBus);
+      this.tone('sawtooth', 2100 * p, 420, t, 0.06, 0.1, out);
+      this.burst('highpass', 5200, 0.6, t, 0.04, 0.12, out);
     } else if (core === 'burn') {
       // Fauchen
-      this.burst('bandpass', 2800, 0.6, t, 0.18, 0.2, this.sfxBus, 700);
+      this.burst('bandpass', 2800, 0.6, t, 0.18, 0.2, out, 700);
     }
   }
 

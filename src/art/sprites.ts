@@ -691,6 +691,41 @@ function weapon(frame: number): Pix {
   return p;
 }
 
+/** Ausschnitt der Waffe, den das Laser-Glühen überdeckt (linke obere Ecke im Waffen-Sprite) */
+export const GUN_GLOW_AT = { x: 50, y: 2 } as const;
+
+/**
+ * Laserform der Waffe: Kühllöcher, Mündungslinse, Korn und Lüftungsschlitze glühen.
+ * Rein weiß gezeichnet und im HUD in der Schussfarbe eingefärbt über die Waffe gelegt.
+ */
+function weaponGlow(): Pix {
+  const ox = GUN_GLOW_AT.x,
+    oy = GUN_GLOW_AT.y;
+  const p = new Pix(28, 82);
+  const cx = 64 - ox;
+  // Korn
+  p.rect(cx - 1, 3 - oy, 2, 2, E.white);
+  // Linse in der Mündung
+  p.disc(cx, 15.5 - oy, 6.4, 3.1, E.white);
+  p.disc(cx, 15.5 - oy, 3.4, 1.5, hex('#04040a'));
+  p.disc(cx, 15.5 - oy, 1.6, 0.8, E.white);
+  // Kühllöcher (dieselben Stellen wie im Laufmantel von weapon())
+  [21, 26, 32, 38, 45].forEach((vy, k) => {
+    const hw = lerp(8, 11.5, (vy - 17) / 33);
+    for (const fx of [-0.52, 0, 0.52]) {
+      const vx = Math.round(cx + fx * hw);
+      const sz = k < 2 ? 2 : 3;
+      p.rect(vx - 1, vy - 1 - oy, sz, sz, E.white);
+    }
+  });
+  // Lüftungsschlitze im Deckel, links und rechts der Kernkammer
+  for (let y = 64; y < 81; y += 4) {
+    p.rect(cx - 10, y - oy, 3, 1, E.white);
+    p.rect(cx + 7, y - oy, 3, 1, E.white);
+  }
+  return p;
+}
+
 interface FlashStyle {
   /** Farben von innen nach außen */
   pal: [Col, Col, Col];
@@ -711,6 +746,8 @@ const FLASH_STYLES: Record<string, FlashStyle> = {
   arc: { pal: [E.white, emi('#c8faff'), emi('#2fd6ff')], spikes: 6, sharp: 3.4, base: 0.17, min: 0.6 },
   // runder Feuerball
   burn: { pal: [emi('#fff3c0'), emi('#ffb52e'), emi('#ff4a12')], spikes: 7, sharp: 0.7, base: 0.36, min: 0.35 },
+  // Laser: kleiner vierzackiger Linsenstern, weiß – das HUD färbt ihn in der Schussfarbe
+  laser: { pal: [E.white, E.white, emi('#b4b4b4')], spikes: 4, sharp: 5, base: 0.2, min: 0.8 },
 };
 
 function muzzleFlash(seed: number, style: FlashStyle = FLASH_STYLES.mg): Pix {
@@ -908,6 +945,9 @@ export function buildSprites(): Record<string, Pix> {
 
   s.gun0 = weapon(0);
   s.gun1 = weapon(1);
+  s.gunglow = weaponGlow();
+  s.flash_laser0 = muzzleFlash(2, FLASH_STYLES.laser);
+  s.flash_laser1 = muzzleFlash(11, FLASH_STYLES.laser);
   s.flash0 = muzzleFlash(3);
   s.flash1 = muzzleFlash(8);
   s.flash2 = muzzleFlash(21);

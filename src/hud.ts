@@ -1,6 +1,7 @@
 // HUD und Menüs. Alles wird in denselben Niedrig-Auflösungs-Puffer gezeichnet
 // wie die Welt und bekommt dadurch Bloom und Röhren-Look gratis dazu.
-import { CORES, CORE_TIME, DISCHARGE_LEVEL, EYE, ENEMIES, LEVEL_COLORS, type Game } from './game/game';
+import { CORES, CORE_TIME, DISCHARGE_LEVEL, EYE, ENEMIES, LASER_LEVEL, LEVEL_COLORS, TWIN_LEVEL, gunSpread, type Game } from './game/game';
+import { GUN_GLOW_AT } from './art/sprites';
 import type { Renderer, RGB } from './gfx/renderer';
 import { angDiff } from './core/util';
 
@@ -66,8 +67,8 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       hud.text('WASD - LAUFEN   MAUS - ZIELEN', cx, 153, 1, WHITE, 0.5);
       hud.text('LINKSKLICK - FEUERN   RECHTSKLICK - ENTLADUNG', cx, 164, 1, WHITE, 0.5);
     }
-    hud.text('JEDER KILL HEIZT DIE MG AUF. BLEIB IM RAUSCH!', cx, 180, 1, PINK, 0.5);
-    hud.text('ZU JEDER WELLE: EIN MUNITIONSKERN AM ALTAR', cx, 191, 1, CORES.arc.col, 0.5);
+    hud.text('KILLS HEIZEN AUF: x' + TWIN_LEVEL + ' ZWILLINGS-MG - x' + LASER_LEVEL + ' LASER', cx, 180, 1, PINK, 0.5);
+    hud.text('KERN VOM ALTAR HOLEN - KILLS LADEN IHN NACH', cx, 191, 1, CORES.arc.col, 0.5);
     hud.text('ARENA: ' + g.arena.def.name + (ui.best > 0 ? '   BESTWERT ' + ui.best : ''), cx, 207, 1, YELLOW, 0.5);
     hud.text('M - TON   C - CRT   F - VOLLBILD   +/- MAUS', cx, 223, 1, DIM, 0.5);
     return;
@@ -78,29 +79,47 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
   if (!g.dead || g.deadT < 0.6) {
     const bobX = Math.cos(g.bobT * 0.5) * 5 * g.bobAmp;
     const bobY = Math.abs(Math.sin(g.bobT * 0.5)) * 4 * g.bobAmp;
-    const gx = Math.round(cx - 64 + bobX + g.sway);
-    const gy = Math.round(H - 91 + bobY + g.kick * 7 + (g.dead ? g.deadT * g.deadT * 600 : 0));
+    const drop = g.dead ? g.deadT * g.deadT * 600 : 0;
     r.lights.sample(g.x, EYE, g.z, tmpL, 0.3);
     tmpL[0] = Math.min(1.25, tmpL[0]);
     tmpL[1] = Math.min(1.25, tmpL[1]);
     tmpL[2] = Math.min(1.25, tmpL[2]);
     const core = g.dead ? null : g.core;
-    if (g.muzzle > 0.3) {
-      if (core) {
-        // jeder Kern hat sein eigenes Mündungsfeuer; der Splitter ein besonders breites
-        const sc = core === 'split' ? 1.3 : 1;
-        hud.sprite2d('flash_' + core + (g.flashIdx & 1), gx + 64 - 38 * sc, gy + 9 - 38 * sc, sc, WHITE, 1);
-      } else {
-        hud.sprite2d('flash' + g.flashIdx, gx + 64 - 38, gy + 9 - 38, 1, lvCol, 1);
+    const laser = !g.dead && g.laser;
+    const shot = g.shotColor;
+    const spread = gunSpread(W);
+    // Ab x3 rückt die MG nach links und eine zweite fährt rechts von unten ins Bild
+    for (let i = 0; i < 2; i++) {
+      if (i === 1 && g.twin < 0.02) continue;
+      const gx = Math.round(cx - 64 + bobX + g.sway + (i ? spread : -spread * g.twin));
+      const gy = Math.round(H - 91 + bobY + g.kicks[i] * 7 + drop + (i ? (1 - g.twin) * 110 : 0));
+      const fired = g.side === i;
+      if (fired && g.muzzle > 0.3) {
+        if (core) {
+          // jeder Kern hat sein eigenes Mündungsfeuer; der Splitter ein besonders breites
+          const sc = core === 'split' ? 1.3 : 1;
+          hud.sprite2d('flash_' + core + (g.flashIdx & 1), gx + 64 - 38 * sc, gy + 9 - 38 * sc, sc, WHITE, 1);
+        } else if (laser) {
+          hud.sprite2d('flash_laser' + (g.flashIdx & 1), gx + 64 - 38, gy + 15 - 38, 1, shot, 1);
+        } else {
+          hud.sprite2d('flash' + g.flashIdx, gx + 64 - 38, gy + 9 - 38, 1, lvCol, 1);
+        }
       }
-    }
-    hud.sprite2d(g.muzzle > 0.45 ? 'gun1' : 'gun0', gx, gy, 1, WHITE, 0, 1, tmpL);
-    if (core && !(g.coreT < 2.5 && Math.floor(g.coreT * 8) & 1)) {
-      // geladener Kern glüht in der Kammer und färbt das Korn
-      const cc = CORES[core].col;
-      hud.sprite2d('socket', gx + 60, gy + 68, 1, cc, 1);
-      hud.fill(gx + 63, gy + 71, 2, 2, WHITE, 1);
-      hud.fill(gx + 63, gy + 3, 2, 2, cc, 1);
+      // der Laser hat weder Gurtvorschub noch Mündungsfeuer aus Pulver
+      hud.sprite2d(fired && !laser && g.muzzle > 0.45 ? 'gun1' : 'gun0', gx, gy, 1, WHITE, 0, 1, tmpL);
+      if (laser) {
+        // Laserform: die Waffe glüht in der Schussfarbe und flammt mit jedem Impuls auf
+        const k = 0.62 + 0.14 * Math.sin(ui.clock * 11 + i * 2.4) + (fired ? g.muzzle * 0.5 : 0);
+        hud.sprite2d('gunglow', gx + GUN_GLOW_AT.x, gy + GUN_GLOW_AT.y, 1, [shot[0] * k, shot[1] * k, shot[2] * k], 1);
+        if (fired && g.muzzle > 0.3) hud.fill(gx + 62, gy + 14, 4, 3, WHITE, 1);
+      }
+      if (core && !(g.coreT < 2.5 && Math.floor(g.coreT * 8) & 1)) {
+        // geladener Kern glüht in der Kammer und färbt das Korn
+        const cc = CORES[core].col;
+        hud.sprite2d('socket', gx + 60, gy + 68, 1, cc, 1);
+        hud.fill(gx + 63, gy + 71, 2, 2, WHITE, 1);
+        hud.fill(gx + 63, gy + 3, 2, 2, cc, 1);
+      }
     }
   }
 
@@ -135,13 +154,16 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       bw = 62,
       bh = 7;
     const od = g.overdrive > 0;
-    hud.text(od ? 'OVERDRIVE' : 'FEUERRATE', bx, by - 10, 1, od ? YELLOW : LAV);
+    // die Leiste trägt den Namen der Waffenform, die der Rausch gerade freigeschaltet hat
+    const form = g.level >= LASER_LEVEL ? 'ZWILLINGS-LASER' : g.level >= TWIN_LEVEL ? 'ZWILLINGS-MG' : 'FEUERRATE';
+    hud.text(od ? 'OVERDRIVE' : form, bx + bw, by - 10, 1, od ? YELLOW : g.level >= TWIN_LEVEL ? lvCol : LAV, 1);
     hud.fill(bx - 1, by - 1, bw + 2, bh + 2, INK);
     hud.fill(bx, by, bw, bh, [0.14, 0.09, 0.22]);
     const fillW = Math.round(bw * g.heat);
     const pulse = od ? 0.6 + 0.4 * Math.sin(ui.clock * 14) : 1;
     if (fillW > 0) hud.fill(bx, by, fillW, bh, [lvCol[0] * pulse, lvCol[1] * pulse, lvCol[2] * pulse], 0.25 + g.heat * 0.5);
-    for (const at of [0.12, 0.28, 0.46, 0.66, 0.86]) hud.fill(bx + Math.round(bw * at), by, 1, bh, INK);
+    // die Schwellen zu Zwillings-MG (x3) und Laser (x5) sind hell markiert
+    for (const at of [0.12, 0.28, 0.46, 0.66, 0.86]) hud.fill(bx + Math.round(bw * at), by, 1, bh, at === 0.28 || at === 0.66 ? LAV : INK);
     hud.text('x' + g.level, W - 8, H - 24, 2, lvCol, 1, 0.2 + g.heat * 0.5);
 
     // ---- Entladung: ab x3 bereit (Marke über der Leiste, Symbol daneben bzw. Touch-Knopf)
@@ -155,9 +177,14 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       hud.sprite2d('touchbtn', tx - 15, ty - 15, 1, dCol, ready ? 0.7 : 0);
       hud.sprite2d('waveicon', tx - 5, ty - 5, 1, ready ? WHITE : OFF, ready ? 0.8 : 0);
     } else {
+      // auf schmalen Bildern steht links der Leiste die zweite Waffe: dann sitzt das Symbol über dem Level
       const wide = W >= 380;
-      hud.sprite2d('waveicon', bx - (wide ? 29 : 15), by - 3, 1, dCol, ready ? 0.7 : 0);
-      if (wide) hud.sprite2d('mouse', bx - 14, by - 2, 1, dCol, ready ? 0.5 : 0);
+      if (wide) {
+        hud.sprite2d('waveicon', bx - 29, by - 3, 1, dCol, ready ? 0.7 : 0);
+        hud.sprite2d('mouse', bx - 14, by - 2, 1, dCol, ready ? 0.5 : 0);
+      } else {
+        hud.sprite2d('waveicon', W - 21, by - 19, 1, dCol, ready ? 0.7 : 0);
+      }
     }
     if (g.tipT > 0 && ready && Math.floor(ui.clock * 3) % 3 !== 0) {
       hud.text(ui.touch ? 'KNOPF RECHTS: ENTLADUNG' : 'RECHTSKLICK: ENTLADUNG', cx, H / 2 - 30, 1, lvCol, 0.5, 0.6);
@@ -167,11 +194,16 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     if (g.core) {
       const c = CORES[g.core];
       const hide = g.coreT < 2.5 && Math.floor(g.coreT * 8) & 1;
+      // "+": Kills laden den Kern nach. Ab der nächsten Welle läuft er aus (gedimmt, ohne Plus)
       hud.text(c.name, bx, by - 29, 1, c.col, 0, 0.5);
+      if (g.coreRefill) hud.text('+', bx + c.name.length * 6 + 3, by - 29, 1, g.coreFlash > 0.3 ? WHITE : c.col, 0, 0.5 + g.coreFlash * 0.5);
       hud.fill(bx - 1, by - 21, bw + 2, 5, INK);
       hud.fill(bx, by - 20, bw, 3, [0.14, 0.09, 0.22]);
       const cw = Math.round((bw * g.coreT) / CORE_TIME);
-      if (cw > 0 && !hide) hud.fill(bx, by - 20, cw, 3, c.col, 0.7);
+      const f = g.coreFlash * 0.75,
+        d = g.coreRefill ? 1 : 0.5;
+      const cc: RGB = [(c.col[0] + (1 - c.col[0]) * f) * d, (c.col[1] + (1 - c.col[1]) * f) * d, (c.col[2] + (1 - c.col[2]) * f) * d];
+      if (cw > 0 && !hide) hud.fill(bx, by - 20, cw, 3, cc, g.coreRefill ? 0.7 + f * 0.3 : 0.25);
       if (!hide) hud.sprite2d('core_' + g.core + (Math.floor(ui.clock * 6) & 1), W - 30, by - 36, 1, WHITE);
     }
 

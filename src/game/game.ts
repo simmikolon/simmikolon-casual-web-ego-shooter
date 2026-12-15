@@ -1,5 +1,6 @@
-// Die Spielwelt: Spieler, MG mit Munitionskernen und Entladung, Monster,
-// Geschosse, Pickups und der Spawn-Regisseur.
+// Die Spielwelt: Spieler, die mit dem Rausch wachsende Waffe (MG, Zwillings-MG,
+// Zwillings-Laser) samt Munitionskernen und Entladung, Monster, Geschosse,
+// Pickups und der Spawn-Regisseur.
 import { Arena, type ArenaDef } from './arena';
 import { Particles } from './particles';
 import type { Audio } from '../audio';
@@ -221,6 +222,8 @@ interface Tracer {
   col: RGB;
   /** halbe Breite */
   w: number;
+  /** Laserimpuls: steht als ganzer Strahl im Raum, statt ihn entlangzurasen */
+  laser: boolean;
 }
 interface Blast {
   x: number;
@@ -269,7 +272,7 @@ export interface Controls {
 }
 
 const LEVEL_AT = [0, 0.12, 0.28, 0.46, 0.66, 0.86];
-export const LEVEL_NAMES = ['', '', 'WARMGELAUFEN', 'HEISS!', 'RASEND!', 'INFERNO!', 'BLUTRAUSCH!!'];
+export const LEVEL_NAMES = ['', '', 'WARMGELAUFEN', 'ZWILLINGS-MG!', 'RASEND!', 'ZWILLINGS-LASER!', 'BLUTRAUSCH!!'];
 /** Farbe von Mündungsfeuer und Leuchtspur je Rausch-Level */
 export const LEVEL_COLORS: RGB[] = [
   [1, 0.85, 0.45],
@@ -286,6 +289,24 @@ const levelOf = (heat: number): number => {
   for (let i = 1; i < LEVEL_AT.length; i++) if (heat >= LEVEL_AT[i]) l = i + 1;
   return l;
 };
+/** Ein Level fällt erst, wenn der Rausch so weit unter die Schwelle sinkt – sonst flackert die zweite Waffe */
+const LEVEL_HYST = 0.03;
+
+// ---------------------------------------------------------------- Waffenformen
+
+/** Ab diesem Rausch-Level feuert eine zweite MG mit ... */
+export const TWIN_LEVEL = 3;
+/** ... und ab diesem werden beide zu Lasern, deren Impulse ein Monster durchschlagen */
+export const LASER_LEVEL = 5;
+/** zusätzliche Schüsse pro Sekunde durch die zweite Waffe */
+const TWIN_BONUS = 2;
+/** Abstand der beiden Waffen von der Bildmitte in Bildpunkten (auf schmalen Bildern enger) */
+export const gunSpread = (viewW: number): number => Math.min(48, Math.round(viewW * 0.14));
+/** Die Mündung im Raum: so weit vor dem Auge, dass sie sich mit der gezeichneten Waffe deckt */
+const MUZZLE_FWD = 0.45;
+const MUZZLE_Y = EYE - 0.095;
+/** Bildpunkte -> Weltmaß in Mündungsentfernung (60° Sichtfeld, 240 Zeilen) */
+const PX_TO_WORLD = (Math.tan(Math.PI / 6) * MUZZLE_FWD) / 120;
 
 // ---------------------------------------------------------------- Munitionskerne
 
@@ -301,6 +322,8 @@ export const CORES: Record<CoreKind, { name: string; col: RGB }> = {
 };
 const CORE_KINDS: CoreKind[] = ['split', 'arc', 'burn'];
 export const CORE_TIME = 10;
+/** So viele Sekunden gibt ein Kill dem geladenen Kern zurück (Schädel die Hälfte, Koloss das Vierfache) */
+const CORE_REFILL = 0.5;
 
 const SPLIT_PELLETS = 5;
 const SPLIT_FAN = 0.36;
@@ -320,7 +343,23 @@ const ALTAR_REACH = 2.5;
 /** Ab diesem Rausch-Level lässt sich die Entladung zünden */
 export const DISCHARGE_LEVEL = 3;
 const DISCHARGE_DMG = [0, 0, 0, 4, 6, 9, 14];
+/** Pause zwischen zwei Entladungen – im dichten Gedränge wäre der Rausch sonst sofort wieder da */
+const DISCHARGE_COOL = 4;
+/**
+ * Mindestabstand zwischen zwei Herzen bzw. Overdrives: viele Kills sollen nicht unbegrenzt
+ * heilen. Die Gruft wird mit jeder Welle geiziger (HEART_COOL + Welle * HEART_COOL_WAVE).
+ */
+const HEART_COOL = 4;
+const HEART_COOL_WAVE = 0.2;
+const OVER_COOL = 30;
 const dischargeRadius = (level: number): number => 3 + 0.9 * (level - 2);
+
+// ---------------------------------------------------------------- Regisseur
+
+/** Ab dieser Spielzeit (s) wächst der Nachschub zusätzlich – quadratisch im Budget, linear im Takt */
+const RAMP_START = 90;
+const RAMP_BUDGET = 0.00004;
+const RAMP_PACE = 0.005;
 
 const WHITE: RGB = [1, 1, 1];
 const SPARK: RGB = [1, 0.85, 0.4];
@@ -355,12 +394,22 @@ export class Game {
   fireCool = 0;
   muzzle = 0;
   flashIdx = 0;
-  kick = 0;
   gunFrame = 0;
+  /** Rückstoß je Waffe (0 = links bzw. die einzelne, 1 = die zweite rechts) */
+  kicks: [number, number] = [0, 0];
+  /** die Waffe, die zuletzt gefeuert hat */
+  side = 0;
+  /** 0..1: wie weit die zweite Waffe ins Bild gefahren ist */
+  twin = 0;
+  private viewW = 426;
 
   // Munitionskern
   core: CoreKind | null = null;
   coreT = 0;
+  /** Kills laden den Kern nach – bis die nächste Welle einen neuen an den Altar bringt */
+  coreRefill = false;
+  /** blitzt kurz auf, wenn ein Kill den Kern nachgeladen hat */
+  coreFlash = 0;
   private coreBag: CoreKind[] = [];
   private lastCore: CoreKind | null = null;
 
@@ -373,6 +422,8 @@ export class Game {
   private tipShown = false;
   private quiet = false;
   private killMul = 0;
+  private heartCool = 0;
+  private overCool = 0;
 
   // Gefühl
   bobT = 0;
@@ -429,7 +480,13 @@ export class Game {
   }
 
   get fireRate(): number {
-    return (3.6 + 11.4 * this.heat) * (this.core === 'split' ? SPLIT_RATE : 1);
+    const twin = this.level >= TWIN_LEVEL ? TWIN_BONUS : 0;
+    return (3.6 + 11.4 * this.heat + twin) * (this.core === 'split' ? SPLIT_RATE : 1);
+  }
+
+  /** Ab x5 verschießen beide Waffen Laserimpulse */
+  get laser(): boolean {
+    return this.level >= LASER_LEVEL;
   }
 
   /** Farbe von Mündungsfeuer und Leuchtspur: der Kern übersteuert den Rausch */
@@ -496,7 +553,10 @@ export class Game {
 
     // Abklingende Effekte
     this.muzzle = Math.max(0, this.muzzle - dt * 16);
-    this.kick = damp(this.kick, 0, 18, dt);
+    this.kicks[0] = damp(this.kicks[0], 0, 18, dt);
+    this.kicks[1] = damp(this.kicks[1], 0, 18, dt);
+    this.twin = damp(this.twin, !this.dead && this.level >= TWIN_LEVEL ? 1 : 0, 8, dt);
+    this.coreFlash = Math.max(0, this.coreFlash - dt * 5);
     this.shake = Math.max(0, this.shake - dt * 5 * (0.6 + this.shake));
     this.hurtFlash = Math.max(0, this.hurtFlash - dt * 2.2);
     this.hitMarker = Math.max(0, this.hitMarker - dt * 7);
@@ -544,7 +604,7 @@ export class Game {
       const rate = this.sinceKill < 0.9 ? 0.015 + 0.055 * this.heat : 0.035 + 0.12 * this.heat;
       this.heat = Math.max(this.heatFloor, this.heat - dt * rate);
     }
-    this.level = Math.min(this.level, levelOf(this.heat));
+    while (this.level > 1 && this.heat < LEVEL_AT[this.level - 1] - LEVEL_HYST) this.level--;
 
     if (this.core) {
       this.coreT -= dt;
@@ -555,6 +615,8 @@ export class Game {
       }
     }
     this.dischargeCool = Math.max(0, this.dischargeCool - dt);
+    this.heartCool = Math.max(0, this.heartCool - dt);
+    this.overCool = Math.max(0, this.overCool - dt);
     if (alt) this.discharge();
 
     this.fireCool -= dt;
@@ -572,42 +634,52 @@ export class Game {
   private shoot(): void {
     const core = this.core;
     const col = this.shotColor;
+    const laser = this.laser;
+    // im Zwillingsbetrieb feuern die beiden Waffen abwechselnd
+    const two = this.level >= TWIN_LEVEL;
+    this.side = two ? this.side ^ 1 : 0;
+    const spread = gunSpread(this.viewW) * PX_TO_WORLD;
+    const lat = this.side ? spread : -spread * this.twin;
     if (core === 'split') {
       // Fächer: das mittlere Projektil geht genau dorthin, wohin man zielt
       for (let i = 0; i < SPLIT_PELLETS; i++) {
         const a = this.yaw + (i / (SPLIT_PELLETS - 1) - 0.5) * SPLIT_FAN + (Math.random() - 0.5) * 0.05;
-        this.fireRay(a, col, core);
+        this.fireRay(a, col, core, lat, laser);
       }
     } else {
-      this.fireRay(this.yaw + (Math.random() - 0.5) * (0.018 + this.heat * 0.035), col, core);
+      // Laser streuen kaum
+      const jitter = laser ? 0.014 : 0.018 + this.heat * 0.035;
+      this.fireRay(this.yaw + (Math.random() - 0.5) * jitter, col, core, lat, laser);
     }
 
-    // Hülse fliegt nach rechts weg
-    const fx = Math.cos(this.yaw),
-      fz = Math.sin(this.yaw);
-    const rx = -fz,
-      rz = fx;
-    this.parts.spawn(
-      this.x + fx * 0.75 + rx * 0.2,
-      EYE - 0.2,
-      this.z + fz * 0.75 + rz * 0.2,
-      rx * rand(1.6, 2.8) + fx * 0.6 + this.pvx,
-      rand(1.4, 2.4),
-      rz * rand(1.6, 2.8) + fz * 0.6 + this.pvz,
-      0.7,
-      0.03,
-      [1, 0.8, 0.3],
-      11,
-      0.35,
-    );
+    if (!laser) {
+      // Hülse fliegt nach rechts weg
+      const fx = Math.cos(this.yaw),
+        fz = Math.sin(this.yaw);
+      const rx = -fz,
+        rz = fx;
+      this.parts.spawn(
+        this.x + fx * 0.75 + rx * (0.2 + lat),
+        EYE - 0.2,
+        this.z + fz * 0.75 + rz * (0.2 + lat),
+        rx * rand(1.6, 2.8) + fx * 0.6 + this.pvx,
+        rand(1.4, 2.4),
+        rz * rand(1.6, 2.8) + fz * 0.6 + this.pvz,
+        0.7,
+        0.03,
+        [1, 0.8, 0.3],
+        11,
+        0.35,
+      );
+    }
 
     const heavy = core === 'split';
     this.muzzle = 1;
     this.flashIdx = (this.flashIdx + 1 + Math.floor(Math.random() * 2)) % 3;
     this.gunFrame ^= 1;
-    this.kick = heavy ? 1.5 : 1;
-    this.shake = Math.min(1.6, this.shake + (heavy ? 0.3 : 0.16) + this.heat * 0.14);
-    this.sfx.shot(this.heat, core);
+    this.kicks[this.side] = heavy ? 1.5 : laser ? 0.7 : 1;
+    this.shake = Math.min(1.6, this.shake + (heavy ? 0.3 : laser ? 0.1 : 0.16) + this.heat * 0.14);
+    this.sfx.shot(this.heat, core, laser, two ? (this.side ? 1 : -1) : 0);
   }
 
   /** Abstand entlang des Strahls, in dem er das Monster trifft, sonst -1. */
@@ -621,39 +693,61 @@ export class Game {
     return ex * ex + ez * ez - t * t < hr * hr ? t : -1;
   }
 
-  /** Ein Projektil: Trefferprüfung, Schaden, Leuchtspur. */
-  private fireRay(a: number, col: RGB, core: CoreKind | null): void {
+  /**
+   * Ein Projektil: Trefferprüfung, Schaden, Leuchtspur.
+   * lat = seitlicher Versatz der Mündung (zwei Waffen); laser = durchschlägt ein Monster.
+   */
+  private fireRay(a: number, col: RGB, core: CoreKind | null, lat: number, laser: boolean): void {
     const A = this.arena;
     const dx = Math.cos(a),
       dz = Math.sin(a);
     const wallT = A.ray(this.x, this.z, dx, dz, 40, A.shot);
     let endT = core === 'split' ? Math.min(wallT, SPLIT_RANGE) : wallT;
     let hy = 0.42 + Math.random() * 0.3;
-    let hitAny = false;
+    // bleibt das Projektil in einem Monster stecken, gibt es keine Funken an der Wand
+    let stopped = false;
 
     if (core === 'burn') {
       // durchschlägt alles bis zur Wand und setzt in Brand
       for (const e of this.enemies) {
         const t = this.rayHit(e, dx, dz, wallT);
         if (t < 0) continue;
-        hitAny = true;
         const ey = e.def.fly + e.def.h * (0.4 + Math.random() * 0.25);
         e.burn = BURN_TIME;
         this.damage(e, 1, dx, dz, this.x + dx * t, ey, this.z + dz * t, true);
       }
     } else {
-      let best: Enemy | null = null;
+      // das vorderste Monster – und für den Laser noch das dahinter
+      let first: Enemy | null = null,
+        second: Enemy | null = null;
+      let t1 = endT,
+        t2 = endT;
       for (const e of this.enemies) {
-        const t = this.rayHit(e, dx, dz, endT);
+        const t = this.rayHit(e, dx, dz, laser ? t2 : t1);
         if (t < 0) continue;
-        best = e;
-        endT = t;
+        if (t < t1) {
+          second = first;
+          t2 = t1;
+          first = e;
+          t1 = t;
+        } else if (laser) {
+          second = e;
+          t2 = t;
+        }
       }
-      if (best) {
-        hitAny = true;
-        hy = best.def.fly + best.def.h * (0.4 + Math.random() * 0.25);
-        this.damage(best, 1, dx, dz, this.x + dx * endT, hy, this.z + dz * endT, true);
-        if (core === 'arc') this.chain(best, hy);
+      if (first) {
+        hy = first.def.fly + first.def.h * (0.4 + Math.random() * 0.25);
+        this.damage(first, 1, dx, dz, this.x + dx * t1, hy, this.z + dz * t1, true);
+        if (core === 'arc') this.chain(first, hy);
+        if (!laser) {
+          endT = t1;
+          stopped = true;
+        } else if (second) {
+          const sy = second.def.fly + second.def.h * (0.4 + Math.random() * 0.25);
+          this.damage(second, 1, dx, dz, this.x + dx * t2, sy, this.z + dz * t2, true);
+          endT = t2;
+          stopped = true;
+        }
       }
     }
 
@@ -662,21 +756,23 @@ export class Game {
     const fx = Math.cos(this.yaw),
       fz = Math.sin(this.yaw);
     this.tracers.push({
-      ax: this.x + fx * 0.45,
-      ay: EYE - 0.19,
-      az: this.z + fz * 0.45,
+      ax: this.x + fx * MUZZLE_FWD - fz * lat,
+      ay: MUZZLE_Y,
+      az: this.z + fz * MUZZLE_FWD + fx * lat,
       bx: hx,
       by: hy,
       bz: hz,
       t: 0,
-      life: clamp(endT / 70, 0.05, 0.14) * (core === 'burn' ? 1.6 : 1),
+      life: laser ? 0.085 : clamp(endT / 70, 0.05, 0.14) * (core === 'burn' ? 1.6 : 1),
       col,
-      w: core === 'burn' ? 0.032 : core === 'split' ? 0.02 : 0.016,
+      // Laser: Breite je Meter Entfernung (siehe draw), sonst feste halbe Breite
+      w: laser ? (core === 'burn' ? 0.016 : 0.011) : core === 'burn' ? 0.032 : core === 'split' ? 0.02 : 0.016,
+      laser,
     });
 
     // Funken an der Wand (Splitter verpuffen vorher in der Luft)
-    if ((!hitAny || core === 'burn') && endT >= wallT - 0.001) {
-      const sc = core ? col : SPARK;
+    if (!stopped && endT >= wallT - 0.001) {
+      const sc = core || laser ? col : SPARK;
       for (let i = 0; i < (core === 'split' ? 3 : 5); i++) {
         this.parts.spawn(
           hx - dx * 0.06,
@@ -749,7 +845,7 @@ export class Game {
     this.heat = 0;
     this.level = 1;
     this.sinceKill = 0;
-    this.dischargeCool = 0.6;
+    this.dischargeCool = DISCHARGE_COOL;
     this.discharges++;
     this.tipT = 0;
     // kurz unverwundbar: die Welle ist auch der Notausgang
@@ -804,7 +900,7 @@ export class Game {
     }
     this.shake = Math.min(2.5, this.shake + 1.2 + lv * 0.2);
     this.screenFlash = Math.max(this.screenFlash, 0.08 + lv * 0.015);
-    this.kick = 2.4;
+    this.kicks[0] = this.kicks[1] = 2.4;
     this.muzzle = 0;
     this.popup = 'ENTLADUNG!';
     this.popupCol = col;
@@ -851,16 +947,30 @@ export class Game {
       this.killMarker = 1;
       // Kills durch die Entladung heizen nur halb so stark auf – sie soll etwas kosten
       this.addHeat(this.killMul ? d.heat * 0.5 : d.heat);
+      // wer tötet, behält seinen Kern
+      if (this.core && this.coreRefill) {
+        this.coreT = Math.min(CORE_TIME, this.coreT + CORE_REFILL * (big ? 4 : e.type === 'skull' ? 0.5 : 1));
+        this.coreFlash = 1;
+      }
       // Beute: Herzen häufiger, wenn es eng wird
       const need = this.hp < 40 ? 0.17 : this.hp < 70 ? 0.08 : 0.035;
+      const heartCool = HEART_COOL + this.wave * HEART_COOL_WAVE;
       if (big) {
         this.drop('core', e.x, e.z, this.nextCore());
-        this.drop('heart', e.x + 0.5, e.z + 0.3);
-        if (Math.random() < 0.35) this.drop('over', e.x - 0.5, e.z + 0.3);
-      } else if (e.type !== 'skull' && Math.random() < need) {
+        if (this.heartCool <= 0) {
+          this.drop('heart', e.x + 0.5, e.z + 0.3);
+          this.heartCool = heartCool;
+        }
+        if (this.overCool <= 0 && Math.random() < 0.35) {
+          this.drop('over', e.x - 0.5, e.z + 0.3);
+          this.overCool = OVER_COOL;
+        }
+      } else if (e.type !== 'skull' && this.heartCool <= 0 && Math.random() < need) {
         this.drop('heart', e.x, e.z);
-      } else if (e.type !== 'skull' && Math.random() < 0.012) {
+        this.heartCool = heartCool;
+      } else if (e.type !== 'skull' && this.overCool <= 0 && Math.random() < 0.012) {
         this.drop('over', e.x, e.z);
+        this.overCool = OVER_COOL;
       }
     }
   }
@@ -925,6 +1035,7 @@ export class Game {
     const c = CORES[kind];
     this.core = kind;
     this.coreT = CORE_TIME;
+    this.coreRefill = true;
     this.corePicks++;
     this.popup = c.name + '!';
     this.popupCol = c.col;
@@ -1326,11 +1437,16 @@ export class Game {
       this.bannerT = 2.6;
       if (this.wave > 1) {
         this.sfx.wave();
+        // der alte Kern lädt ab jetzt nicht mehr nach und läuft aus – der neue wartet am Altar
+        this.coreRefill = false;
         this.altarCore();
       }
       if (this.wave >= 6 && this.wave % 3 === 0) this.spawnPack('brute');
     }
-    this.budget = Math.min(40, this.budget + (0.45 + 0.014 * t) * dt);
+    // Nach der Aufwärmphase zieht der Nachschub immer schneller an: mit zwei Waffen, Lasern und
+    // nachladenden Kernen hält man sonst ewig durch. Irgendwann gewinnt die Gruft.
+    const late = Math.max(0, t - RAMP_START);
+    this.budget = Math.min(40, this.budget + (0.45 + 0.014 * t + RAMP_BUDGET * late * late) * dt);
     this.spawnT -= dt;
     const alive = this.alive;
     const cap = Math.min(60, 7 + t * 0.22);
@@ -1342,7 +1458,7 @@ export class Game {
     if (this.budget >= cost || alive < 3) {
       this.spawnPack(type);
       this.budget = Math.max(-3, this.budget - cost);
-      this.spawnT = rand(0.12, 0.65);
+      this.spawnT = rand(0.12, 0.65) / (1 + RAMP_PACE * late);
     } else {
       this.spawnT = 0.15;
     }
@@ -1412,6 +1528,7 @@ export class Game {
     const rx = -Math.sin(cam.yaw),
       rz = Math.cos(cam.yaw);
     const heat = this.heat;
+    this.viewW = r.W;
 
     // ---- Lichter (wichtigste zuerst, falls das Limit greift)
     if (this.muzzle > 0) {
@@ -1550,6 +1667,19 @@ export class Game {
     // ---- Leuchtspuren: ein kurzes Stück Licht, das den Strahl entlangrast
     for (const t of this.tracers) {
       const f = t.t / t.life;
+      if (t.laser) {
+        // Laserimpuls: der ganze Strahl steht kurz im Raum, farbiger Schein um einen weißen Kern.
+        // Die Breite wächst mit der Entfernung, damit er im Bild überall gleich dünn bleibt.
+        const k = 1 - f;
+        const da = Math.hypot(t.ax - cam.x, t.az - cam.z),
+          db = Math.hypot(t.bx - cam.x, t.bz - cam.z);
+        const wg = t.w * (0.7 + 0.3 * k),
+          wc = t.w * 0.36;
+        r.add.beam(t.ax, t.ay, t.az, t.bx, t.by, t.bz, cam.x, cam.y, cam.z, wg * da, t.col[0], t.col[1], t.col[2], 0.3 + 0.7 * k, wg * db);
+        r.add.beam(t.ax, t.ay, t.az, t.bx, t.by, t.bz, cam.x, cam.y, cam.z, wc * da, 1, 1, 1, k, wc * db);
+        r.add.disc(rx, rz, t.bx, t.by, t.bz, 0.14 + 0.08 * k, t.col[0], t.col[1], t.col[2], k);
+        continue;
+      }
       const h = Math.min(1, f * 1.5 + 0.25),
         tl = Math.max(0, h - 0.45);
       const ax = lerp(t.ax, t.bx, tl),

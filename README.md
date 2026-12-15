@@ -1,8 +1,8 @@
 # NEONGRUFT
 
 Schneller Arena-Shooter für zwischendurch – läuft komplett im Browser.
-Düsterer Klosterhof, bunte Neonlichter, Monster als Pixel-Sprites, eine MG.
-Du spielst, so lange du überlebst.
+Düsterer Klosterhof, bunte Neonlichter, Monster als Pixel-Sprites, eine MG,
+die mit jedem Kill wächst. Du spielst, so lange du überlebst.
 
 ## Spielen
 
@@ -23,9 +23,23 @@ Feuerraten-Leiste (x1 bis x6) – wer am Stück tötet, feuert immer schneller.
 Ohne Kills kühlt sie wieder ab. Overdrive-Pickups (gelber Doppelpfeil) geben
 8 Sekunden volle Feuerrate.
 
+**Die Waffe wächst mit:** Mit dem Rausch steigt nicht nur die Feuerrate.
+
+| Rausch | Waffe |
+| --- | --- |
+| x1 – x2 | eine MG |
+| x3 – x4 | Zwillings-MG: eine zweite MG fährt ins Bild, beide feuern abwechselnd |
+| x5 – x6 | Zwillings-Laser: Impulse, die ein Monster durchschlagen und das dahinter mittreffen |
+
+Fällt der Rausch, verschwindet auch die zweite Waffe wieder.
+
 **Munitionskerne:** Zu jeder Welle (ab Welle 2) erscheint über dem Altar in der
-Hofmitte ein Kern; wer an den Altar tritt, lädt ihn für 10 Sekunden in die MG.
-Kolosse lassen ebenfalls einen fallen. Ein neuer Kern ersetzt den alten.
+Hofmitte ein Kern; wer an den Altar tritt, lädt ihn für 10 Sekunden in die
+Waffe. Jeder Kill lädt den Kern um eine halbe Sekunde nach (im HUD steht dann
+ein `+` hinter dem Namen) – solange du tötest, bleibt er. Mit der nächsten
+Welle lädt der alte Kern nicht mehr nach und läuft aus; am Altar wartet dann
+schon der neue. Kolosse lassen ebenfalls einen Kern fallen. Ein neuer Kern
+ersetzt den alten, und Kerne wirken in jeder Waffenform.
 
 | Kern | Wirkung |
 | --- | --- |
@@ -35,8 +49,12 @@ Kolosse lassen ebenfalls einen fallen. Ein neuer Kern ersetzt den alten.
 
 **Entladung:** Ab x3 lässt sich der Rausch als Schockwelle zünden. Je höher das
 Level, desto größer und stärker; für einen Augenblick ist man unverwundbar.
-Danach beginnt die Feuerrate wieder bei x1 – Kills durch die Welle heizen
-gleich wieder etwas auf.
+Danach beginnt die Feuerrate wieder bei x1 – die zweite Waffe ist also erst
+einmal weg – und die nächste Entladung ist frühestens nach 4 Sekunden bereit.
+Kills durch die Welle heizen gleich wieder etwas auf.
+
+Je länger die Partie dauert, desto schneller kommt der Nachschub und desto
+seltener fallen Herzen: irgendwann gewinnt die Gruft.
 
 Monster: Ghul (Nahkampf), Irrlicht (schneller Schädelschwarm), Speier
 (Fernkampf), Blähling (explodiert – reißt andere mit) und Koloss (dicker Brocken).
@@ -73,7 +91,7 @@ src/
   gfx/             Renderer, Shader, Atlas
   game/
     arena.ts       Arenen (Karte als ASCII), Kollision, Wegfindung
-    game.ts        Spieler, MG (Kerne, Entladung), Monster, Spawn-Regisseur
+    game.ts        Spieler, Waffe (Formen, Kerne, Entladung), Monster, Spawn-Regisseur
     particles.ts   Partikel
 ```
 
