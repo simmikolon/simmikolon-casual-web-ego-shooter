@@ -1,11 +1,12 @@
-// Die Spielwelt: Spieler, die mit dem Rausch wachsende Waffe (MG, Zwillings-MG,
-// Zwillings-Laser) samt Munitionskernen und Entladung, Monster, Geschosse,
-// Pickups und der Spawn-Regisseur.
+// Die Spielwelt: Spieler, die mit dem Rausch wachsende Waffe (MG, dann zwei
+// Uzis, dann glühende Läufe) samt Munitionskernen und Entladung, Monster,
+// Geschosse, Pickups und der Spawn-Regisseur.
 import { Arena, type ArenaDef } from './arena';
 import { Particles } from './particles';
 import type { Audio } from '../audio';
 import type { Camera, Renderer, RGB } from '../gfx/renderer';
 import { clamp, damp, lerp, rand } from '../core/util';
+import { uziMuzzle } from '../art/uzi';
 
 export const EYE = 0.6;
 const PLAYER_R = 0.28;
@@ -222,8 +223,6 @@ interface Tracer {
   col: RGB;
   /** halbe Breite */
   w: number;
-  /** Laserimpuls: steht als ganzer Strahl im Raum, statt ihn entlangzurasen */
-  laser: boolean;
 }
 interface Blast {
   x: number;
@@ -272,7 +271,7 @@ export interface Controls {
 }
 
 const LEVEL_AT = [0, 0.12, 0.28, 0.46, 0.66, 0.86];
-export const LEVEL_NAMES = ['', '', 'WARMGELAUFEN', 'ZWILLINGS-MG!', 'RASEND!', 'ZWILLINGS-LASER!', 'BLUTRAUSCH!!'];
+export const LEVEL_NAMES = ['', '', 'WARMGELAUFEN', 'DOPPEL-UZIS!', 'RASEND!', 'ROTGLUT!', 'BLUTRAUSCH!!'];
 /** Farbe von Mündungsfeuer und Leuchtspur je Rausch-Level */
 export const LEVEL_COLORS: RGB[] = [
   [1, 0.85, 0.45],
@@ -294,19 +293,19 @@ const LEVEL_HYST = 0.03;
 
 // ---------------------------------------------------------------- Waffenformen
 
-/** Ab diesem Rausch-Level feuert eine zweite MG mit ... */
+/** Ab diesem Rausch-Level tauscht man die MG gegen zwei Uzis, die abwechselnd feuern ... */
 export const TWIN_LEVEL = 3;
-/** ... und ab diesem werden beide zu Lasern, deren Impulse ein Monster durchschlagen */
-export const LASER_LEVEL = 5;
+/** ... und ab diesem glühen deren Läufe: die Schüsse durchschlagen ein Monster */
+export const HOT_LEVEL = 5;
 /** zusätzliche Schüsse pro Sekunde durch die zweite Waffe */
 const TWIN_BONUS = 2;
-/** Abstand der beiden Waffen von der Bildmitte in Bildpunkten (auf schmalen Bildern enger) */
-export const gunSpread = (viewW: number): number => Math.min(48, Math.round(viewW * 0.14));
-/** Die Mündung im Raum: so weit vor dem Auge, dass sie sich mit der gezeichneten Waffe deckt */
-const MUZZLE_FWD = 0.45;
-const MUZZLE_Y = EYE - 0.095;
-/** Bildpunkte -> Weltmaß in Mündungsentfernung (60° Sichtfeld, 240 Zeilen) */
-const PX_TO_WORLD = (Math.tan(Math.PI / 6) * MUZZLE_FWD) / 120;
+/**
+ * Mündungen im Kameraraum (x rechts, y oben, z nach vorn) – deckungsgleich mit den
+ * gezeichneten Waffen, damit die Leuchtspur wirklich aus dem Lauf kommt.
+ */
+type V3 = [number, number, number];
+const MG_MUZZLE: V3 = [0, -0.095, 0.45];
+const UZI_MUZZLE: [V3, V3] = [uziMuzzle(-1), uziMuzzle(1)];
 
 // ---------------------------------------------------------------- Munitionskerne
 
@@ -395,13 +394,14 @@ export class Game {
   muzzle = 0;
   flashIdx = 0;
   gunFrame = 0;
-  /** Rückstoß je Waffe (0 = links bzw. die einzelne, 1 = die zweite rechts) */
+  /** Rückstoß je Waffe (0 = MG bzw. linke Uzi, 1 = rechte Uzi) */
   kicks: [number, number] = [0, 0];
   /** die Waffe, die zuletzt gefeuert hat */
   side = 0;
-  /** 0..1: wie weit die zweite Waffe ins Bild gefahren ist */
+  /** 0..1: Wechsel von der MG (0) zu den beiden Uzis (1) */
   twin = 0;
-  private viewW = 426;
+  /** seitlicher Versatz des letzten Mündungsfeuers (für sein Licht) */
+  private muzzleLat = 0;
 
   // Munitionskern
   core: CoreKind | null = null;
@@ -484,9 +484,9 @@ export class Game {
     return (3.6 + 11.4 * this.heat + twin) * (this.core === 'split' ? SPLIT_RATE : 1);
   }
 
-  /** Ab x5 verschießen beide Waffen Laserimpulse */
-  get laser(): boolean {
-    return this.level >= LASER_LEVEL;
+  /** Ab x5 glühen die Läufe: Schüsse durchschlagen ein Monster */
+  get hot(): boolean {
+    return this.level >= HOT_LEVEL;
   }
 
   /** Farbe von Mündungsfeuer und Leuchtspur: der Kern übersteuert den Rausch */
@@ -634,52 +634,50 @@ export class Game {
   private shoot(): void {
     const core = this.core;
     const col = this.shotColor;
-    const laser = this.laser;
-    // im Zwillingsbetrieb feuern die beiden Waffen abwechselnd
+    const hot = this.hot;
+    // mit den Uzis feuern linke und rechte Hand abwechselnd
     const two = this.level >= TWIN_LEVEL;
     this.side = two ? this.side ^ 1 : 0;
-    const spread = gunSpread(this.viewW) * PX_TO_WORLD;
-    const lat = this.side ? spread : -spread * this.twin;
+    const muzzle = two ? UZI_MUZZLE[this.side] : MG_MUZZLE;
     if (core === 'split') {
       // Fächer: das mittlere Projektil geht genau dorthin, wohin man zielt
       for (let i = 0; i < SPLIT_PELLETS; i++) {
         const a = this.yaw + (i / (SPLIT_PELLETS - 1) - 0.5) * SPLIT_FAN + (Math.random() - 0.5) * 0.05;
-        this.fireRay(a, col, core, lat, laser);
+        this.fireRay(a, col, core, muzzle, hot);
       }
     } else {
-      // Laser streuen kaum
-      const jitter = laser ? 0.014 : 0.018 + this.heat * 0.035;
-      this.fireRay(this.yaw + (Math.random() - 0.5) * jitter, col, core, lat, laser);
+      this.fireRay(this.yaw + (Math.random() - 0.5) * (0.018 + this.heat * 0.035), col, core, muzzle, hot);
     }
 
-    if (!laser) {
-      // Hülse fliegt nach rechts weg
-      const fx = Math.cos(this.yaw),
-        fz = Math.sin(this.yaw);
-      const rx = -fz,
-        rz = fx;
-      this.parts.spawn(
-        this.x + fx * 0.75 + rx * (0.2 + lat),
-        EYE - 0.2,
-        this.z + fz * 0.75 + rz * (0.2 + lat),
-        rx * rand(1.6, 2.8) + fx * 0.6 + this.pvx,
-        rand(1.4, 2.4),
-        rz * rand(1.6, 2.8) + fz * 0.6 + this.pvz,
-        0.7,
-        0.03,
-        [1, 0.8, 0.3],
-        11,
-        0.35,
-      );
-    }
+    // Hülse: die MG wirft nach rechts aus, die Uzis jeweils nach außen
+    const fx = Math.cos(this.yaw),
+      fz = Math.sin(this.yaw);
+    const rx = -fz,
+      rz = fx;
+    const out = two && !this.side ? -1 : 1;
+    const lat = two ? muzzle[0] * 0.9 : 0.2;
+    this.parts.spawn(
+      this.x + fx * (two ? 0.55 : 0.75) + rx * lat,
+      EYE - (two ? 0.15 : 0.2),
+      this.z + fz * (two ? 0.55 : 0.75) + rz * lat,
+      rx * out * rand(1.6, 2.8) + fx * 0.6 + this.pvx,
+      rand(1.4, 2.4),
+      rz * out * rand(1.6, 2.8) + fz * 0.6 + this.pvz,
+      0.7,
+      0.03,
+      [1, 0.8, 0.3],
+      11,
+      0.35,
+    );
 
     const heavy = core === 'split';
     this.muzzle = 1;
+    this.muzzleLat = muzzle[0];
     this.flashIdx = (this.flashIdx + 1 + Math.floor(Math.random() * 2)) % 3;
     this.gunFrame ^= 1;
-    this.kicks[this.side] = heavy ? 1.5 : laser ? 0.7 : 1;
-    this.shake = Math.min(1.6, this.shake + (heavy ? 0.3 : laser ? 0.1 : 0.16) + this.heat * 0.14);
-    this.sfx.shot(this.heat, core, laser, two ? (this.side ? 1 : -1) : 0);
+    this.kicks[this.side] = heavy ? 1.5 : 1;
+    this.shake = Math.min(1.6, this.shake + (heavy ? 0.3 : 0.16) + this.heat * 0.14);
+    this.sfx.shot(this.heat, core, two, two ? (this.side ? 1 : -1) : 0);
   }
 
   /** Abstand entlang des Strahls, in dem er das Monster trifft, sonst -1. */
@@ -695,9 +693,9 @@ export class Game {
 
   /**
    * Ein Projektil: Trefferprüfung, Schaden, Leuchtspur.
-   * lat = seitlicher Versatz der Mündung (zwei Waffen); laser = durchschlägt ein Monster.
+   * muzzle = Mündung der feuernden Waffe im Kameraraum; pierce = durchschlägt ein Monster.
    */
-  private fireRay(a: number, col: RGB, core: CoreKind | null, lat: number, laser: boolean): void {
+  private fireRay(a: number, col: RGB, core: CoreKind | null, muzzle: V3, pierce: boolean): void {
     const A = this.arena;
     const dx = Math.cos(a),
       dz = Math.sin(a);
@@ -717,20 +715,20 @@ export class Game {
         this.damage(e, 1, dx, dz, this.x + dx * t, ey, this.z + dz * t, true);
       }
     } else {
-      // das vorderste Monster – und für den Laser noch das dahinter
+      // das vorderste Monster – und bei glühenden Läufen noch das dahinter
       let first: Enemy | null = null,
         second: Enemy | null = null;
       let t1 = endT,
         t2 = endT;
       for (const e of this.enemies) {
-        const t = this.rayHit(e, dx, dz, laser ? t2 : t1);
+        const t = this.rayHit(e, dx, dz, pierce ? t2 : t1);
         if (t < 0) continue;
         if (t < t1) {
           second = first;
           t2 = t1;
           first = e;
           t1 = t;
-        } else if (laser) {
+        } else if (pierce) {
           second = e;
           t2 = t;
         }
@@ -739,7 +737,7 @@ export class Game {
         hy = first.def.fly + first.def.h * (0.4 + Math.random() * 0.25);
         this.damage(first, 1, dx, dz, this.x + dx * t1, hy, this.z + dz * t1, true);
         if (core === 'arc') this.chain(first, hy);
-        if (!laser) {
+        if (!pierce) {
           endT = t1;
           stopped = true;
         } else if (second) {
@@ -755,24 +753,24 @@ export class Game {
       hz = this.z + dz * endT;
     const fx = Math.cos(this.yaw),
       fz = Math.sin(this.yaw);
+    // Steht etwas direkt vor der Mündung, rückt der Startpunkt auf demselben Sehstrahl näher heran
+    const k = Math.min(1, (endT * 0.8) / muzzle[2]);
     this.tracers.push({
-      ax: this.x + fx * MUZZLE_FWD - fz * lat,
-      ay: MUZZLE_Y,
-      az: this.z + fz * MUZZLE_FWD + fx * lat,
+      ax: this.x + (fx * muzzle[2] - fz * muzzle[0]) * k,
+      ay: EYE + muzzle[1] * k,
+      az: this.z + (fz * muzzle[2] + fx * muzzle[0]) * k,
       bx: hx,
       by: hy,
       bz: hz,
       t: 0,
-      life: laser ? 0.085 : clamp(endT / 70, 0.05, 0.14) * (core === 'burn' ? 1.6 : 1),
+      life: clamp(endT / 70, 0.05, 0.14) * (core === 'burn' ? 1.6 : 1),
       col,
-      // Laser: Breite je Meter Entfernung (siehe draw), sonst feste halbe Breite
-      w: laser ? (core === 'burn' ? 0.016 : 0.011) : core === 'burn' ? 0.032 : core === 'split' ? 0.02 : 0.016,
-      laser,
+      w: core === 'burn' ? 0.032 : core === 'split' || pierce ? 0.02 : 0.016,
     });
 
     // Funken an der Wand (Splitter verpuffen vorher in der Luft)
     if (!stopped && endT >= wallT - 0.001) {
-      const sc = core || laser ? col : SPARK;
+      const sc = core ? col : SPARK;
       for (let i = 0; i < (core === 'split' ? 3 : 5); i++) {
         this.parts.spawn(
           hx - dx * 0.06,
@@ -1443,7 +1441,7 @@ export class Game {
       }
       if (this.wave >= 6 && this.wave % 3 === 0) this.spawnPack('brute');
     }
-    // Nach der Aufwärmphase zieht der Nachschub immer schneller an: mit zwei Waffen, Lasern und
+    // Nach der Aufwärmphase zieht der Nachschub immer schneller an: mit zwei Uzis, Durchschlag und
     // nachladenden Kernen hält man sonst ewig durch. Irgendwann gewinnt die Gruft.
     const late = Math.max(0, t - RAMP_START);
     this.budget = Math.min(40, this.budget + (0.45 + 0.014 * t + RAMP_BUDGET * late * late) * dt);
@@ -1528,13 +1526,15 @@ export class Game {
     const rx = -Math.sin(cam.yaw),
       rz = Math.cos(cam.yaw);
     const heat = this.heat;
-    this.viewW = r.W;
 
     // ---- Lichter (wichtigste zuerst, falls das Limit greift)
     if (this.muzzle > 0) {
       const c = this.shotColor;
       const k = this.muzzle * 1.7;
-      L.add(this.x + Math.cos(this.yaw) * 0.7, EYE, this.z + Math.sin(this.yaw) * 0.7, 7 + heat * 2.5, c[0] * k, c[1] * k, c[2] * k);
+      // das Licht sitzt an der Waffe, die gerade gefeuert hat
+      const lx = this.x + Math.cos(this.yaw) * 0.7 - Math.sin(this.yaw) * this.muzzleLat,
+        lz = this.z + Math.sin(this.yaw) * 0.7 + Math.cos(this.yaw) * this.muzzleLat;
+      L.add(lx, EYE, lz, 7 + heat * 2.5, c[0] * k, c[1] * k, c[2] * k);
     }
     for (const g of this.rings) {
       if (g.glow <= 0) continue;
@@ -1667,19 +1667,6 @@ export class Game {
     // ---- Leuchtspuren: ein kurzes Stück Licht, das den Strahl entlangrast
     for (const t of this.tracers) {
       const f = t.t / t.life;
-      if (t.laser) {
-        // Laserimpuls: der ganze Strahl steht kurz im Raum, farbiger Schein um einen weißen Kern.
-        // Die Breite wächst mit der Entfernung, damit er im Bild überall gleich dünn bleibt.
-        const k = 1 - f;
-        const da = Math.hypot(t.ax - cam.x, t.az - cam.z),
-          db = Math.hypot(t.bx - cam.x, t.bz - cam.z);
-        const wg = t.w * (0.7 + 0.3 * k),
-          wc = t.w * 0.36;
-        r.add.beam(t.ax, t.ay, t.az, t.bx, t.by, t.bz, cam.x, cam.y, cam.z, wg * da, t.col[0], t.col[1], t.col[2], 0.3 + 0.7 * k, wg * db);
-        r.add.beam(t.ax, t.ay, t.az, t.bx, t.by, t.bz, cam.x, cam.y, cam.z, wc * da, 1, 1, 1, k, wc * db);
-        r.add.disc(rx, rz, t.bx, t.by, t.bz, 0.14 + 0.08 * k, t.col[0], t.col[1], t.col[2], k);
-        continue;
-      }
       const h = Math.min(1, f * 1.5 + 0.25),
         tl = Math.max(0, h - 0.45);
       const ax = lerp(t.ax, t.bx, tl),

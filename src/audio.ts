@@ -208,9 +208,9 @@ export class Audio {
 
   /**
    * core: geladener Munitionskern ('split' | 'arc' | 'burn') oder null für die blanke Waffe.
-   * laser: Laserform (ab x5). side: -1 = linke, 1 = rechte Waffe, 0 = die einzelne in der Mitte.
+   * uzi: die kleinen Uzis statt der MG. side: -1 = linke, 1 = rechte Waffe, 0 = die MG in der Mitte.
    */
-  shot(heat: number, core: string | null = null, laser = false, side = 0): void {
+  shot(heat: number, core: string | null = null, uzi = false, side = 0): void {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     if (t - this.lastShot < 0.035) return;
@@ -223,15 +223,13 @@ export class Audio {
       this.burst('lowpass', 1500 * p, 0.7, t, 0.15, 0.6, out, 260);
       this.tone('square', 120 * p, 42, t, 0.1, 0.3, out);
       this.tone('sine', 82, 34, t, 0.15, 0.5, out);
-      if (laser) this.tone('sawtooth', 1500 * p, 240, t, 0.1, 0.1, out);
       return;
     }
-    if (laser) {
-      // Laserimpuls: fallender Pfiff statt Pulverknall, darunter ein kurzer Stoß
-      this.tone('sawtooth', 1900 * p, 260, t, 0.085, 0.22, out);
-      this.tone('square', 950 * p, 130, t, 0.07, 0.15, out);
-      this.tone('sine', 110, 46, t, 0.09, 0.42, out);
-      this.burst('bandpass', 3200, 1.2, t, 0.05, core ? 0.2 : 0.28, out, 900);
+    if (uzi) {
+      // Uzi: heller, trockener, kürzer als die MG – ein Knattern statt eines Hämmerns
+      this.burst('bandpass', 2300 * p, 0.9, t, 0.06, core ? 0.42 : 0.52, out, 800);
+      this.tone('square', 250 * p, 80, t, 0.05, 0.28, out);
+      this.tone('sine', 130, 55, t, 0.07, 0.36, out);
     } else {
       this.burst('bandpass', 1500 * p, 0.8, t, 0.09, core ? 0.4 : 0.5, out, 500);
       this.tone('square', 170 * p, 55, t, 0.07, 0.3, out);

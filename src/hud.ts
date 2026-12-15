@@ -1,7 +1,7 @@
 // HUD und Menüs. Alles wird in denselben Niedrig-Auflösungs-Puffer gezeichnet
 // wie die Welt und bekommt dadurch Bloom und Röhren-Look gratis dazu.
-import { CORES, CORE_TIME, DISCHARGE_LEVEL, EYE, ENEMIES, LASER_LEVEL, LEVEL_COLORS, TWIN_LEVEL, gunSpread, type Game } from './game/game';
-import { GUN_GLOW_AT } from './art/sprites';
+import { CORES, CORE_TIME, DISCHARGE_LEVEL, EYE, ENEMIES, HOT_LEVEL, LEVEL_COLORS, TWIN_LEVEL, type Game } from './game/game';
+import { UZIS } from './art/uzi';
 import type { Renderer, RGB } from './gfx/renderer';
 import { angDiff } from './core/util';
 
@@ -67,7 +67,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       hud.text('WASD - LAUFEN   MAUS - ZIELEN', cx, 153, 1, WHITE, 0.5);
       hud.text('LINKSKLICK - FEUERN   RECHTSKLICK - ENTLADUNG', cx, 164, 1, WHITE, 0.5);
     }
-    hud.text('KILLS HEIZEN AUF: x' + TWIN_LEVEL + ' ZWILLINGS-MG - x' + LASER_LEVEL + ' LASER', cx, 180, 1, PINK, 0.5);
+    hud.text('KILLS HEIZEN AUF: x' + TWIN_LEVEL + ' DOPPEL-UZIS - x' + HOT_LEVEL + ' ROTGLUT', cx, 180, 1, PINK, 0.5);
     hud.text('KERN VOM ALTAR HOLEN - KILLS LADEN IHN NACH', cx, 191, 1, CORES.arc.col, 0.5);
     hud.text('ARENA: ' + g.arena.def.name + (ui.best > 0 ? '   BESTWERT ' + ui.best : ''), cx, 207, 1, YELLOW, 0.5);
     hud.text('M - TON   C - CRT   F - VOLLBILD   +/- MAUS', cx, 223, 1, DIM, 0.5);
@@ -85,40 +85,62 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     tmpL[1] = Math.min(1.25, tmpL[1]);
     tmpL[2] = Math.min(1.25, tmpL[2]);
     const core = g.dead ? null : g.core;
-    const laser = !g.dead && g.laser;
-    const shot = g.shotColor;
-    const spread = gunSpread(W);
-    // Ab x3 rückt die MG nach links und eine zweite fährt rechts von unten ins Bild
-    for (let i = 0; i < 2; i++) {
-      if (i === 1 && g.twin < 0.02) continue;
-      const gx = Math.round(cx - 64 + bobX + g.sway + (i ? spread : -spread * g.twin));
-      const gy = Math.round(H - 91 + bobY + g.kicks[i] * 7 + drop + (i ? (1 - g.twin) * 110 : 0));
-      const fired = g.side === i;
-      if (fired && g.muzzle > 0.3) {
+    const coreOn = core && !(g.coreT < 2.5 && Math.floor(g.coreT * 8) & 1);
+    const sway = bobX + g.sway;
+
+    // ---- MG (x1-x2): sinkt weg, sobald die Uzis kommen
+    if (g.twin < 0.98) {
+      const gx = Math.round(cx - 64 + sway);
+      const gy = Math.round(H - 91 + bobY + g.kicks[0] * 7 * (1 - g.twin) + drop + g.twin * 120);
+      const fired = g.twin < 0.5 && g.muzzle > 0.3;
+      if (fired) {
         if (core) {
           // jeder Kern hat sein eigenes Mündungsfeuer; der Splitter ein besonders breites
           const sc = core === 'split' ? 1.3 : 1;
           hud.sprite2d('flash_' + core + (g.flashIdx & 1), gx + 64 - 38 * sc, gy + 9 - 38 * sc, sc, WHITE, 1);
-        } else if (laser) {
-          hud.sprite2d('flash_laser' + (g.flashIdx & 1), gx + 64 - 38, gy + 15 - 38, 1, shot, 1);
         } else {
           hud.sprite2d('flash' + g.flashIdx, gx + 64 - 38, gy + 9 - 38, 1, lvCol, 1);
         }
       }
-      // der Laser hat weder Gurtvorschub noch Mündungsfeuer aus Pulver
-      hud.sprite2d(fired && !laser && g.muzzle > 0.45 ? 'gun1' : 'gun0', gx, gy, 1, WHITE, 0, 1, tmpL);
-      if (laser) {
-        // Laserform: die Waffe glüht in der Schussfarbe und flammt mit jedem Impuls auf
-        const k = 0.62 + 0.14 * Math.sin(ui.clock * 11 + i * 2.4) + (fired ? g.muzzle * 0.5 : 0);
-        hud.sprite2d('gunglow', gx + GUN_GLOW_AT.x, gy + GUN_GLOW_AT.y, 1, [shot[0] * k, shot[1] * k, shot[2] * k], 1);
-        if (fired && g.muzzle > 0.3) hud.fill(gx + 62, gy + 14, 4, 3, WHITE, 1);
-      }
-      if (core && !(g.coreT < 2.5 && Math.floor(g.coreT * 8) & 1)) {
+      hud.sprite2d(fired && g.muzzle > 0.45 ? 'gun1' : 'gun0', gx, gy, 1, WHITE, 0, 1, tmpL);
+      if (coreOn) {
         // geladener Kern glüht in der Kammer und färbt das Korn
         const cc = CORES[core].col;
         hud.sprite2d('socket', gx + 60, gy + 68, 1, cc, 1);
         hud.fill(gx + 63, gy + 71, 2, 2, WHITE, 1);
         hud.fill(gx + 63, gy + 3, 2, 2, cc, 1);
+      }
+    }
+
+    // ---- Zwei Uzis (ab x3): kommen aus den unteren Ecken und zielen auf das Fadenkreuz
+    if (g.twin > 0.02) {
+      const hot = !g.dead && g.hot;
+      for (let i = 0; i < 2; i++) {
+        const u = UZIS[i];
+        const out = i ? 1 : -1;
+        // Rückstoß schiebt die Waffe entlang ihres Laufs zurück: nach unten außen
+        const ox = Math.round(sway * 0.6 + out * (g.kicks[i] * 3 + (1 - g.twin) * 40));
+        const oy = Math.round(bobY + g.kicks[i] * 5 + drop + (1 - g.twin) * 110);
+        const fired = g.side === i && g.twin > 0.5 && g.muzzle > 0.3;
+        if (fired) {
+          const mx = cx + u.mx + ox,
+            my = H / 2 + u.my + oy;
+          if (core) {
+            const sc = core === 'split' ? 1 : 0.8;
+            hud.sprite2d('flash_' + core + (g.flashIdx & 1), mx - 38 * sc, my - 38 * sc, sc, WHITE, 1);
+          } else {
+            hud.sprite2d('flash' + g.flashIdx, mx - 38 * 0.8, my - 38 * 0.8, 0.8, lvCol, 1);
+          }
+        }
+        const gx = Math.round(cx + u.ax) + ox,
+          gy = Math.round(H / 2 + u.ay) + oy;
+        hud.sprite2d('uzi' + i, gx, gy, 1, WHITE, 0, 1, tmpL);
+        if (hot) {
+          // Rotglut: der Lauf glüht und flammt mit jedem Schuss auf
+          const k = 0.75 + 0.15 * Math.sin(ui.clock * 9 + i * 2.4) + (fired ? g.muzzle * 0.4 : 0);
+          hud.sprite2d(`uzi${i}_hot`, gx, gy, 1, [k, 0.36 * k, 0.1 * k], 1);
+        }
+        if (coreOn) hud.sprite2d(`uzi${i}_core`, gx, gy, 1, CORES[core].col, 1);
       }
     }
   }
@@ -155,14 +177,14 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       bh = 7;
     const od = g.overdrive > 0;
     // die Leiste trägt den Namen der Waffenform, die der Rausch gerade freigeschaltet hat
-    const form = g.level >= LASER_LEVEL ? 'ZWILLINGS-LASER' : g.level >= TWIN_LEVEL ? 'ZWILLINGS-MG' : 'FEUERRATE';
+    const form = g.level >= HOT_LEVEL ? 'ROTGLUT' : g.level >= TWIN_LEVEL ? 'DOPPEL-UZIS' : 'FEUERRATE';
     hud.text(od ? 'OVERDRIVE' : form, bx + bw, by - 10, 1, od ? YELLOW : g.level >= TWIN_LEVEL ? lvCol : LAV, 1);
     hud.fill(bx - 1, by - 1, bw + 2, bh + 2, INK);
     hud.fill(bx, by, bw, bh, [0.14, 0.09, 0.22]);
     const fillW = Math.round(bw * g.heat);
     const pulse = od ? 0.6 + 0.4 * Math.sin(ui.clock * 14) : 1;
     if (fillW > 0) hud.fill(bx, by, fillW, bh, [lvCol[0] * pulse, lvCol[1] * pulse, lvCol[2] * pulse], 0.25 + g.heat * 0.5);
-    // die Schwellen zu Zwillings-MG (x3) und Laser (x5) sind hell markiert
+    // die Schwellen zu den Uzis (x3) und zur Rotglut (x5) sind hell markiert
     for (const at of [0.12, 0.28, 0.46, 0.66, 0.86]) hud.fill(bx + Math.round(bw * at), by, 1, bh, at === 0.28 || at === 0.66 ? LAV : INK);
     hud.text('x' + g.level, W - 8, H - 24, 2, lvCol, 1, 0.2 + g.heat * 0.5);
 

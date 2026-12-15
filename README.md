@@ -27,11 +27,11 @@ Ohne Kills kühlt sie wieder ab. Overdrive-Pickups (gelber Doppelpfeil) geben
 
 | Rausch | Waffe |
 | --- | --- |
-| x1 – x2 | eine MG |
-| x3 – x4 | Zwillings-MG: eine zweite MG fährt ins Bild, beide feuern abwechselnd |
-| x5 – x6 | Zwillings-Laser: Impulse, die ein Monster durchschlagen und das dahinter mittreffen |
+| x1 – x2 | die MG |
+| x3 – x4 | Doppel-Uzis: die MG weicht zwei Uzis, eine in jeder Hand, die abwechselnd feuern |
+| x5 – x6 | Rotglut: die Läufe glühen, jeder Schuss durchschlägt ein Monster und trifft das dahinter mit |
 
-Fällt der Rausch, verschwindet auch die zweite Waffe wieder.
+Fällt der Rausch unter x3, kommt die MG zurück.
 
 **Munitionskerne:** Zu jeder Welle (ab Welle 2) erscheint über dem Altar in der
 Hofmitte ein Kern; wer an den Altar tritt, lädt ihn für 10 Sekunden in die
@@ -49,8 +49,8 @@ ersetzt den alten, und Kerne wirken in jeder Waffenform.
 
 **Entladung:** Ab x3 lässt sich der Rausch als Schockwelle zünden. Je höher das
 Level, desto größer und stärker; für einen Augenblick ist man unverwundbar.
-Danach beginnt die Feuerrate wieder bei x1 – die zweite Waffe ist also erst
-einmal weg – und die nächste Entladung ist frühestens nach 4 Sekunden bereit.
+Danach beginnt die Feuerrate wieder bei x1 – die Uzis sind also erst einmal
+weg – und die nächste Entladung ist frühestens nach 4 Sekunden bereit.
 Kills durch die Welle heizen gleich wieder etwas auf.
 
 Je länger die Partie dauert, desto schneller kommt der Nachschub und desto
@@ -78,8 +78,11 @@ Framework und `dist` als Ausgabeordner.
   CRT-Shader (Wölbung, Scanlines, Lochmaske, Farbsäume, Vignette).
 - Beleuchtung pro Textur-Texel mit bis zu 48 Punktlichtern, gestuft und
   gedithert – dadurch bleibt alles „pixelig“.
-- Sämtliche Grafiken (Monster, Waffe, Texturen, Schrift) entstehen beim Start
+- Sämtliche Grafiken (Monster, Waffen, Texturen, Schrift) entstehen beim Start
   aus Code (`src/art`), der Sound aus der WebAudio-API (`src/audio.ts`).
+- Die Uzis sind ein kleines Klötzchenmodell (`src/art/uzi.ts`), das beim Start
+  mit der Perspektive der Spielwelt zu Sprites gerendert wird – deshalb zeigen
+  die Läufe aus den Bildecken wirklich auf das Fadenkreuz.
 
 ```
 src/
