@@ -20,6 +20,13 @@ den Fürsten stürzt, nimmt einen Segen mit.
 | `A` `D` / `←` `→` / Klick auf `<` `>` | Arena wählen (im Titel und nach dem Tod) |
 | `M` · `C` · `F` · `+` `-` | Ton · CRT-Effekt · Vollbild · Maus-Empfindlichkeit |
 
+**Gamepad** (Standardbelegung, wird erkannt, sobald man einen Knopf drückt):
+linker Stick läuft, rechter Stick zielt, `RT` (oder `X`) feuert, `A` (oder
+`LB`) springt, `B` (oder `RB`, `LT`) zündet die Entladung, `Start` pausiert.
+In den Menüs wählen Steuerkreuz oder Stick, `A` bestätigt. Treffer und
+Entladungen rumpeln im Pad, wenn Browser und Pad das können. Die Hinweise im
+Bild nennen jeweils das Gerät, das zuletzt benutzt wurde.
+
 Touch: linke Bildschirmhälfte = laufen, rechte = zielen und Dauerfeuer,
 zwei runde Knöpfe am rechten Rand = Entladung (oben) und Sprung (unten).
 
@@ -195,7 +202,7 @@ Framework und `dist` als Ausgabeordner.
 src/
   main.ts          Hauptschleife, Spielzustände
   hud.ts           HUD und Menüs
-  input.ts         Tastatur, Maus, Touch
+  input.ts         Tastatur, Maus, Touch, Gamepad
   audio.ts         Effekte + adaptive Musik
   art/             Pixel-Art-Generatoren (Sprites, Kacheln, Schrift)
   gfx/             Renderer, Shader, Atlas

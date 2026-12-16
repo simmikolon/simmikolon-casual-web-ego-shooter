@@ -401,16 +401,16 @@ function boot(): void {
     if (input.down('KeyS', 'ArrowDown')) mz -= 1;
     if (input.down('KeyD')) mx += 1;
     if (input.down('KeyA')) mx -= 1;
-    mx += input.stickX;
-    mz -= input.stickY;
-    let turn = input.lookDX * 0.0022 * sens;
+    mx += input.stickX + input.padX;
+    mz -= input.stickY + input.padY;
+    let turn = input.lookDX * 0.0022 * sens + input.padLook * 3.6 * sens * dt;
     if (input.down('ArrowRight', 'KeyE')) turn += 2.8 * dt;
     if (input.down('ArrowLeft', 'KeyQ')) turn -= 2.8 * dt;
     return {
       mx: clamp(mx, -1, 1),
       mz: clamp(mz, -1, 1),
       turn,
-      fire: input.mouseFire || input.touchFire || input.down('KeyJ', 'Enter'),
+      fire: input.mouseFire || input.touchFire || input.padFire || input.down('KeyJ', 'Enter'),
       alt: input.altPressed || input.pressed.has('Space') || input.pressed.has('KeyK'),
       dash: input.dashPressed || input.pressed.has('ShiftLeft') || input.pressed.has('ShiftRight') || input.pressed.has('KeyL'),
     };
@@ -507,6 +507,7 @@ function boot(): void {
     unlockT = Math.max(0, unlockT - dt);
     denyT = Math.max(0, denyT - dt);
     r.resize();
+    input.pollPad();
 
     // ---- globale Tasten
     if (input.pressed.has('KeyM')) audio.toggleMute();
@@ -555,7 +556,12 @@ function boot(): void {
           break;
         }
         if (zoo) break;
+        const hpWas = game.hp,
+          disWas = game.discharges;
         game.update(dt, bot ? botControls(game, dt) : humanControls(dt));
+        // das Gamepad meldet Treffer und Entladungen in der Hand
+        if (game.discharges > disWas) input.rumble(1, 0.6, 260);
+        else if (game.hp < hpWas) input.rumble(0.7, 0.4, 150);
         // unter dem Blutmond bleibt die Musik oben, auch wenn der Rausch gerade abgekühlt ist
         audio.dread = game.boss !== null;
         audio.intensity = Math.max(game.level - 1 + (game.overdrive > 0 ? 1 : 0), game.boss ? 3 : 0);
@@ -671,6 +677,7 @@ function boot(): void {
       crt,
       sens,
       touch: input.touch,
+      pad: input.pad,
       arenas: ARENAS.length,
       sel,
       selName: ARENAS[sel].name,

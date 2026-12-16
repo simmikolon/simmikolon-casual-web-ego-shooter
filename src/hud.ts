@@ -16,6 +16,8 @@ export interface Ui {
   crt: boolean;
   sens: number;
   touch: boolean;
+  /** zuletzt wurde ein Gamepad benutzt: Hinweise nennen dessen Knöpfe */
+  pad: boolean;
   // ---- Arena-Auswahl (Titel und nach dem Tod)
   /** Anzahl der Arenen */
   arenas: number;
@@ -156,7 +158,7 @@ function selector(r: Renderer, ui: Ui, y: number): void {
   } else {
     hud.text('NOCH NICHT GESPIELT', cx, y + 19, 1, DIM, 0.5);
   }
-  if (ui.arenas > 1) hud.text(ui.touch ? 'PFEILE ANTIPPEN - ARENA WECHSELN' : '[A] [D] - ARENA WECHSELN', cx, y + 30, 1, DIM, 0.5);
+  if (ui.arenas > 1) hud.text(ui.touch ? 'PFEILE ANTIPPEN - ARENA WECHSELN' : ui.pad ? 'STEUERKREUZ - ARENA WECHSELN' : '[A] [D] - ARENA WECHSELN', cx, y + 30, 1, DIM, 0.5);
 }
 
 /** Großer Start-Hinweis; bei gesperrter Arena stattdessen das Schloss. */
@@ -185,10 +187,13 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     title(r, 'NEONGRUFT', 22, 5, [0.75, 1, 1], [0.85, 0.12, 0.75], ui.clock);
     hud.text('ÜBERLEBE. SO LANGE DU KANNST.', cx, 66, 1, LAV, 0.5);
     selector(r, ui, SEL_Y.title);
-    startPrompt(r, ui, 144, ui.touch ? 'TIPPEN ZUM START' : 'KLICK ZUM START');
+    startPrompt(r, ui, 144, ui.touch ? 'TIPPEN ZUM START' : ui.pad ? 'A ZUM START' : 'KLICK ZUM START');
     if (ui.touch) {
       hud.text('LINKS: LAUFEN - RECHTS: ZIELEN + FEUERN', cx, 165, 1, WHITE, 0.5);
       hud.text('KNÖPFE RECHTS: ENTLADUNG UND SPRUNG', cx, 176, 1, WHITE, 0.5);
+    } else if (ui.pad) {
+      hud.text('STICKS - LAUFEN UND ZIELEN   RT - FEUERN', cx, 165, 1, WHITE, 0.5);
+      hud.text('A - SPRUNG   B - ENTLADUNG   START - PAUSE', cx, 176, 1, WHITE, 0.5);
     } else {
       hud.text('WASD - LAUFEN   MAUS - ZIELEN   SHIFT - SPRUNG', cx, 165, 1, WHITE, 0.5);
       hud.text('LINKSKLICK - FEUERN   RECHTSKLICK - ENTLADUNG', cx, 176, 1, WHITE, 0.5);
@@ -324,7 +329,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       const dw = Math.round(30 * dashK);
       if (dw > 0) hud.fill(21, H - 37, dw, 2, dashReady ? CYAN : [0.3, 0.5, 0.6], dashReady ? 0.6 : 0.1);
       // in den ersten Sekunden steht die Taste dabei
-      if (g.time < 14 && g.dashes === 0) hud.text('SHIFT', 56, H - 40, 1, Math.floor(ui.clock * 2) & 1 ? CYAN : LAV, 0, 0.3);
+      if (g.time < 14 && g.dashes === 0) hud.text(ui.pad ? 'A' : 'SHIFT', 56, H - 40, 1, Math.floor(ui.clock * 2) & 1 ? CYAN : LAV, 0, 0.3);
     }
 
     // ---- Feuerrate / Rausch (unten rechts)
@@ -360,16 +365,16 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       const wide = W >= 380;
       if (wide) {
         hud.sprite2d('waveicon', bx - 29, by - 3, 1, dCol, ready ? 0.7 : 0);
-        hud.sprite2d('mouse', bx - 14, by - 2, 1, dCol, ready ? 0.5 : 0);
+        if (!ui.pad) hud.sprite2d('mouse', bx - 14, by - 2, 1, dCol, ready ? 0.5 : 0);
       } else {
         hud.sprite2d('waveicon', W - 21, by - 19, 1, dCol, ready ? 0.7 : 0);
       }
     }
     if (g.dashTipT > 0 && g.dashes === 0) {
       // der erste Fürst zaubert, und gesprungen wurde noch nie: jetzt wäre der Moment
-      if (Math.floor(ui.clock * 5) & 1) hud.text(ui.touch ? 'KNOPF RECHTS UNTEN: SPRUNG!' : 'SHIFT: SPRUNG!', cx, H / 2 - 30, 1, CYAN, 0.5, 0.8);
+      if (Math.floor(ui.clock * 5) & 1) hud.text(ui.touch ? 'KNOPF RECHTS UNTEN: SPRUNG!' : ui.pad ? 'A: SPRUNG!' : 'SHIFT: SPRUNG!', cx, H / 2 - 30, 1, CYAN, 0.5, 0.8);
     } else if (g.tipT > 0 && ready && Math.floor(ui.clock * 3) % 3 !== 0) {
-      hud.text(ui.touch ? 'KNOPF RECHTS: ENTLADUNG' : 'RECHTSKLICK: ENTLADUNG', cx, H / 2 - 30, 1, lvCol, 0.5, 0.6);
+      hud.text(ui.touch ? 'KNOPF RECHTS: ENTLADUNG' : ui.pad ? 'B: ENTLADUNG' : 'RECHTSKLICK: ENTLADUNG', cx, H / 2 - 30, 1, lvCol, 0.5, 0.6);
     }
 
     // ---- Munitionskern: Name, Restzeit, Symbol (über der Feuerrate)
@@ -502,16 +507,16 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
   if (ui.mode === 'paused') {
     dim(r);
     title(r, 'PAUSE', 42, 4, WHITE, [0.85, 0.12, 0.75], ui.clock);
-    hud.text(ui.touch ? 'TIPPEN ZUM WEITERSPIELEN' : 'KLICK ZUM WEITERSPIELEN', cx, 84, 1, YELLOW, 0.5, 0.4);
+    hud.text(ui.touch ? 'TIPPEN ZUM WEITERSPIELEN' : ui.pad ? 'START ZUM WEITERSPIELEN' : 'KLICK ZUM WEITERSPIELEN', cx, 84, 1, YELLOW, 0.5, 0.4);
     hud.text(
-      ui.touch ? 'KNOPF RECHTS - ENTLADUNG (AB x' + DISCHARGE_LEVEL + ')' : 'RECHTSKLICK / LEERTASTE - ENTLADUNG (AB x' + DISCHARGE_LEVEL + ')',
+      ui.touch ? 'KNOPF RECHTS - ENTLADUNG (AB x' + DISCHARGE_LEVEL + ')' : ui.pad ? 'B / RB - ENTLADUNG (AB x' + DISCHARGE_LEVEL + ')' : 'RECHTSKLICK / LEERTASTE - ENTLADUNG (AB x' + DISCHARGE_LEVEL + ')',
       cx,
       100,
       1,
       LAV,
       0.5,
     );
-    hud.text(ui.touch ? 'KNOPF DARUNTER - SPRUNG' : 'SHIFT / MITTLERE MAUSTASTE - SPRUNG', cx, 111, 1, LAV, 0.5);
+    hud.text(ui.touch ? 'KNOPF DARUNTER - SPRUNG' : ui.pad ? 'A / LB - SPRUNG   RT - FEUERN' : 'SHIFT / MITTLERE MAUSTASTE - SPRUNG', cx, 111, 1, LAV, 0.5);
     hud.text('M - TON: ' + (ui.muted ? 'AUS' : 'AN'), cx, 127, 1, LAV, 0.5);
     hud.text('C - CRT-EFFEKT: ' + (ui.crt ? 'AN' : 'AUS'), cx, 138, 1, LAV, 0.5);
     hud.text('+/- MAUS: ' + ui.sens.toFixed(1), cx, 149, 1, LAV, 0.5);
@@ -555,7 +560,8 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       if (p.max > 1) hud.text(g.perks[id] + 1 + '/' + p.max, x0 + PICK_W - 6, y + 5, 1, on ? p.col : DIM, 1);
     });
     const yh = PICK_Y + g.choice.length * (PICK_H + PICK_GAP) + 6;
-    if (Math.floor(ui.clock * 2.2) & 1 || ui.touch) hud.text(ui.touch ? 'SEGEN ANTIPPEN' : 'MAUS ODER [W] [S] - WÄHLEN   KLICK - NEHMEN', cx, yh, 1, YELLOW, 0.5, 0.4);
+    if (ui.pad) hud.text('STICK - WÄHLEN   A - NEHMEN', cx, yh, 1, YELLOW, 0.5, 0.4);
+    else if (Math.floor(ui.clock * 2.2) & 1 || ui.touch) hud.text(ui.touch ? 'SEGEN ANTIPPEN' : 'MAUS ODER [W] [S] - WÄHLEN   KLICK - NEHMEN', cx, yh, 1, YELLOW, 0.5, 0.4);
     else hud.text('ODER GLEICH [1] [2] [3]', cx, yh, 1, YELLOW, 0.5, 0.4);
     if (g.perkList.length > 0) {
       hud.text('BISHER', cx, yh + 14, 1, DIM, 0.5);
@@ -588,7 +594,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       }
     }
     if (t > 1.1) {
-      startPrompt(r, ui, 152, ui.touch ? 'TIPPEN - NOCHMAL' : 'KLICK ODER [R] - NOCHMAL');
+      startPrompt(r, ui, 152, ui.touch ? 'TIPPEN - NOCHMAL' : ui.pad ? 'A - NOCHMAL' : 'KLICK ODER [R] - NOCHMAL');
       selector(r, ui, SEL_Y.dead);
     }
   }

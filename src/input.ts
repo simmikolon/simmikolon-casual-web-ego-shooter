@@ -1,4 +1,4 @@
-// Eingabe: Tastatur + Maus (Pointer Lock) und einfache Touch-Steuerung.
+// Eingabe: Tastatur + Maus (Pointer Lock), einfache Touch-Steuerung und Gamepad.
 import { clamp } from './core/util';
 
 export class Input {
@@ -39,6 +39,14 @@ export class Input {
   stickX = 0;
   stickY = 0;
   touchFire = false;
+  /** true, solange zuletzt ein Gamepad benutzt wurde – dann nennt das HUD dessen Knöpfe */
+  pad = false;
+  /** linker Stick des Gamepads (-1..1), rechter Stick waagerecht, Feuer (RT oder X) */
+  padX = 0;
+  padY = 0;
+  padLook = 0;
+  padFire = false;
+  private padPrev: boolean[] = [];
   private moveId = -1;
   private lookId = -1;
   private moveOX = 0;
@@ -50,6 +58,7 @@ export class Input {
       if (e.code === 'Tab' || e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
       if (!e.repeat) this.pressed.add(e.code);
       this.keys.add(e.code);
+      this.pad = false;
       this.onGesture?.();
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
@@ -59,6 +68,7 @@ export class Input {
     });
 
     canvas.addEventListener('mousedown', (e) => {
+      this.pad = false;
       if (e.button === 0) {
         this.mouseFire = true;
         this.clicked = true;
@@ -170,6 +180,66 @@ export class Input {
       if (p && typeof p.catch === 'function') p.catch(() => undefined);
     } catch {
       /* Pointer Lock nicht verfügbar – dann eben ohne */
+    }
+  }
+
+  private findPad(): Gamepad | null {
+    if (typeof navigator.getGamepads !== 'function') return null;
+    for (const p of navigator.getGamepads()) if (p && p.connected && p.buttons.length >= 10) return p;
+    return null;
+  }
+
+  /**
+   * Am Frame-Anfang aufrufen: liest das erste Gamepad aus (Standardbelegung). Die Sticks liegen
+   * danach in padX/padY/padLook; Knöpfe lösen dieselben Signale aus wie Tasten, damit Spiel und
+   * Menüs nichts davon wissen müssen: A = Sprung bzw. Bestätigen, B/RB/LT = Entladung, LB =
+   * Sprung, Start = Pause, Steuerkreuz und Stick-Ausschläge = Pfeiltasten.
+   */
+  pollPad(): void {
+    const gp = this.findPad();
+    if (!gp) {
+      this.padX = this.padY = this.padLook = 0;
+      this.padFire = false;
+      return;
+    }
+    const dead = (v: number): number => (Math.abs(v) < 0.18 ? 0 : (v - Math.sign(v) * 0.18) / 0.82);
+    this.padX = dead(gp.axes[0] ?? 0);
+    this.padY = dead(gp.axes[1] ?? 0);
+    // um die Mitte feinfühlig, am Anschlag schnell
+    const lx = dead(gp.axes[2] ?? 0);
+    this.padLook = lx * Math.abs(lx);
+    const b = (i: number): boolean => {
+      const x = gp.buttons[i];
+      return !!x && (x.pressed || x.value > 0.35);
+    };
+    this.padFire = b(7) || b(2);
+    const now = [b(0), b(1), b(4), b(5), b(6), b(9), b(12) || this.padY < -0.6, b(13) || this.padY > 0.6, b(14) || this.padX < -0.6, b(15) || this.padX > 0.6];
+    const hit = (i: number): boolean => now[i] && !this.padPrev[i];
+    if (hit(0)) {
+      this.dashPressed = true;
+      this.pressed.add('Enter');
+    }
+    if (hit(1) || hit(3) || hit(4)) this.altPressed = true;
+    if (hit(2)) this.dashPressed = true;
+    if (hit(5)) this.pressed.add('KeyP');
+    ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].forEach((code, i) => {
+      if (hit(6 + i)) this.pressed.add(code);
+    });
+    if (now.some(Boolean) || this.padFire || this.padLook !== 0) {
+      if (!this.pad) this.onGesture?.();
+      this.pad = true;
+    }
+    this.padPrev = now;
+  }
+
+  /** Lässt das Gamepad kurz rumpeln, wenn es das kann. */
+  rumble(strong: number, weak: number, ms: number): void {
+    if (!this.pad) return;
+    const act = (this.findPad() as { vibrationActuator?: { playEffect?: (type: string, params: object) => Promise<unknown> } } | null)?.vibrationActuator;
+    try {
+      void act?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak })?.catch(() => undefined);
+    } catch {
+      /* kein Rumble – dann eben ohne */
     }
   }
 
