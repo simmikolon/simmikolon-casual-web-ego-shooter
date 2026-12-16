@@ -8,6 +8,12 @@ den Fürsten stürzt, nimmt einen Segen mit.
 
 ## Spielen
 
+Der Titel ist ein kleines Menü: oben die Arena-Auswahl, darunter
+`SPIEL STARTEN` und `EINSTELLUNGEN`. `↑` `↓` (oder `W` `S`, Steuerkreuz,
+Mauszeiger) wählen den Eintrag, `←` `→` (oder `A` `D`) die Arena, `Enter`,
+Leertaste, `A` am Gamepad oder ein Klick führen aus. Ist die Arena noch
+gesperrt, steht statt „Spiel starten“ das Schloss.
+
 | Eingabe | Aktion |
 | --- | --- |
 | `W` `A` `S` `D` | laufen |
@@ -19,7 +25,7 @@ den Fürsten stürzt, nimmt einen Segen mit.
 | `P` / `Esc` | Pause |
 | `A` `D` / `←` `→` / Klick auf `<` `>` | Arena wählen (im Titel und nach dem Tod) |
 | `M` · `C` · `F` · `+` `-` | Ton · CRT-Effekt · Vollbild · Maus-Empfindlichkeit |
-| `O` / Knopf im Titel und in der Pause | Einstellungen |
+| `O` / Menü im Titel, Knopf in der Pause | Einstellungen |
 
 **Gamepad** (Standardbelegung, wird erkannt, sobald man einen Knopf drückt):
 linker Stick läuft, rechter Stick zielt, `RT` (oder `X`) feuert, `A` (oder
@@ -28,8 +34,8 @@ In den Menüs wählen Steuerkreuz oder Stick, `A` bestätigt. Treffer und
 Entladungen rumpeln im Pad, wenn Browser und Pad das können. Die Hinweise im
 Bild nennen jeweils das Gerät, das zuletzt benutzt wurde.
 
-**Einstellungen** (`O`, am Gamepad `Y` oder `Select`, oder der Knopf
-`EINSTELLUNGEN` im Titel und in der Pause; aus dem Spiel heraus wird dabei
+**Einstellungen** (`O`, am Gamepad `Y` oder `Select`, der Menüeintrag im
+Titel oder der Knopf `EINSTELLUNGEN` in der Pause; aus dem Spiel heraus wird dabei
 pausiert): Zeile mit `W` `S` bzw. Maus wählen, mit `A` `D`, den Pfeilen oder
 einem Klick ändern, `Esc` führt zurück. Beides wird im Browser gemerkt.
 

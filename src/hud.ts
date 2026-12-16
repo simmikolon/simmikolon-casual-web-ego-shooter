@@ -55,8 +55,10 @@ export interface Ui {
   setSel: number;
   /** von wo aus das Menü geöffnet wurde – dorthin führt „Zurück“ */
   setFrom: 'title' | 'paused';
-  /** der Zeiger steht über dem Knopf „Einstellungen“ */
+  /** der Zeiger steht über dem Knopf „Einstellungen“ (Pause) */
   setHover: boolean;
+  /** markierter Eintrag im Hauptmenü des Titels */
+  menuSel: number;
 }
 
 const WHITE: RGB = [1, 1, 1];
@@ -74,7 +76,7 @@ const BLOOD: RGB = [1, 0.22, 0.26];
 const CURSE: RGB = [1, 0.3, 0.92];
 const PANEL: RGB = [0.07, 0.04, 0.13];
 /** Arena-Auswahl: Oberkante des Namens im Titel bzw. nach dem Tod; Abstand der Pfeile von der Bildmitte */
-const SEL_Y = { title: 99, dead: 191 } as const;
+const SEL_Y = { title: 94, dead: 191 } as const;
 const SEL_DX = 112;
 /** Mitte des Entladungs-Knopfs auf Touch-Geräten, in Anteilen des Bildes (passt zu Input.ALT_ZONE) */
 const TOUCH_BTN = [0.91, 0.43] as const;
@@ -94,8 +96,15 @@ const SET_Y = 64,
 const SET_LEFT = 104,
   SET_BAR0 = 88,
   SET_BAR_W = 46;
-/** Knopf „Einstellungen“: Oberkante im Titel bzw. in der Pause, Breite, Höhe */
-const SET_BTN_Y = { title: 222, paused: 138 } as const;
+/** Hauptmenü im Titel: Oberkante der ersten Zeile, Zeilenhöhe, Abstand, Breite */
+const MENU_Y = 128,
+  MENU_H = 18,
+  MENU_GAP = 4,
+  MENU_W = 200;
+/** Einträge des Hauptmenüs: Spiel starten, Einstellungen */
+export const MENU_ITEMS = 2;
+/** Knopf „Einstellungen“ in der Pause: Oberkante, Breite, Höhe */
+const SET_BTN_Y = { paused: 138 } as const;
 const SET_BTN_W = 120,
   SET_BTN_H = 13;
 const tmpL: [number, number, number] = [1, 1, 1];
@@ -134,9 +143,21 @@ export function selectorHit(W: number, H: number, fx: number, fy: number, mode: 
   return 0;
 }
 
-/** Liegt (fx, fy) auf dem Knopf „Einstellungen“ im Titel bzw. in der Pause? */
+/** Trifft ein Klick/Tap einen Eintrag des Hauptmenüs im Titel? Liefert seine Nummer oder -1. */
+export function menuHit(W: number, H: number, fx: number, fy: number): number {
+  const x = fx * W,
+    y = fy * H;
+  if (Math.abs(x - W / 2) > MENU_W / 2 + 2) return -1;
+  for (let i = 0; i < MENU_ITEMS; i++) {
+    const y0 = MENU_Y + i * (MENU_H + MENU_GAP);
+    if (y >= y0 - 2 && y < y0 + MENU_H + 2) return i;
+  }
+  return -1;
+}
+
+/** Liegt (fx, fy) auf dem Knopf „Einstellungen“ in der Pause? */
 export function settingsButtonHit(W: number, H: number, fx: number, fy: number, mode: Mode): boolean {
-  if (mode !== 'title' && mode !== 'paused') return false;
+  if (mode !== 'paused') return false;
   const x = fx * W,
     y = fy * H;
   const y0 = SET_BTN_Y[mode];
@@ -166,7 +187,44 @@ export function settingsHit(W: number, H: number, fx: number, fy: number): { row
   return out;
 }
 
-/** Knopf „Einstellungen“ (Titel und Pause): Rahmen, darin der Name samt Taste */
+/**
+ * Hauptmenü im Titel: Spiel starten (bei gesperrter Arena das Schloss) und Einstellungen. Der markierte
+ * Eintrag leuchtet und trägt wippende Pfeile.
+ */
+function mainMenu(r: Renderer, ui: Ui): void {
+  const hud = r.hud;
+  const cx = r.W / 2;
+  const x0 = Math.round(cx - MENU_W / 2),
+    x1 = x0 + MENU_W;
+  const nudge = Math.round(Math.sin(ui.clock * 6) * 1.5);
+  for (let i = 0; i < MENU_ITEMS; i++) {
+    const y = MENU_Y + i * (MENU_H + MENU_GAP);
+    const on = i === ui.menuSel;
+    const locked = i === 0 && !ui.selOpen;
+    const warn = locked && ui.denyT > 0 && Math.floor(ui.clock * 14) & 1;
+    const edge: RGB = locked ? RED : CYAN;
+    const glow = on ? 0.55 + 0.25 * Math.sin(ui.clock * 7) : 0;
+    hud.fill(x0 - 1, y - 1, MENU_W + 2, MENU_H + 2, on ? edge : OFF, glow);
+    hud.fill(x0, y, MENU_W, MENU_H, on ? (locked ? [0.16, 0.03, 0.06] : [0.06, 0.1, 0.16]) : PANEL);
+    const label = i === 0 ? (locked ? 'GESPERRT' : 'SPIEL STARTEN') : 'EINSTELLUNGEN';
+    const col: RGB = locked ? (warn ? WHITE : on ? RED : PINK) : on ? YELLOW : DIM;
+    hud.text(label, cx, y + 2, 2, col, 0.5, on ? 0.5 : 0);
+    if (locked) {
+      const w = hud.textWidth(label, 2);
+      hud.sprite2d('lock', cx - w / 2 - 14, y + 4, 1, col, 0.4);
+      hud.sprite2d('lock', cx + w / 2 + 6, y + 4, 1, col, 0.4);
+    }
+    if (on) {
+      hud.text('>', x0 + 6 + nudge, y + 2, 2, WHITE, 0, 0.5);
+      hud.text('<', x1 - 15 - nudge, y + 2, 2, WHITE, 0, 0.5);
+    }
+  }
+  const hy = MENU_Y + MENU_ITEMS * (MENU_H + MENU_GAP) + 3;
+  if (ui.touch) hud.text('ANTIPPEN - AUSWÄHLEN', cx, hy, 1, DIM, 0.5);
+  else hud.text(ui.pad ? 'STEUERKREUZ - WÄHLEN UND ARENA   A - OK' : 'PFEILTASTEN - WÄHLEN UND ARENA   ENTER - OK', cx, hy, 1, DIM, 0.5);
+}
+
+/** Knopf „Einstellungen“ (Pause): Rahmen, darin der Name samt Taste */
 function settingsButton(r: Renderer, ui: Ui, y: number): void {
   const hud = r.hud;
   const x0 = Math.round(r.W / 2 - SET_BTN_W / 2);
@@ -266,7 +324,7 @@ function perkRow(r: Renderer, g: Game, x0: number, y: number, perRow: number, ce
 }
 
 /** Arena-Auswahl: Name zwischen zwei Pfeilen, darunter Bestwerte bzw. die Bedingung zum Freischalten. */
-function selector(r: Renderer, ui: Ui, y: number): void {
+function selector(r: Renderer, ui: Ui, y: number, hint = true): void {
   const hud = r.hud;
   const cx = r.W / 2;
   hud.text('ARENA ' + (ui.sel + 1) + '/' + ui.arenas, cx, y - 11, 1, DIM, 0.5);
@@ -287,7 +345,7 @@ function selector(r: Renderer, ui: Ui, y: number): void {
   } else {
     hud.text('NOCH NICHT GESPIELT', cx, y + 19, 1, DIM, 0.5);
   }
-  if (ui.arenas > 1) hud.text(ui.touch ? 'PFEILE ANTIPPEN - ARENA WECHSELN' : ui.pad ? 'STEUERKREUZ - ARENA WECHSELN' : '[A] [D] - ARENA WECHSELN', cx, y + 30, 1, DIM, 0.5);
+  if (hint && ui.arenas > 1) hud.text(ui.touch ? 'PFEILE ANTIPPEN - ARENA WECHSELN' : ui.pad ? 'STEUERKREUZ - ARENA WECHSELN' : '[A] [D] - ARENA WECHSELN', cx, y + 30, 1, DIM, 0.5);
 }
 
 /** Großer Start-Hinweis; bei gesperrter Arena stattdessen das Schloss. */
@@ -319,23 +377,30 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     // eine gesperrte Arena sieht man nur wie durch ein Gitter
     if (!ui.selOpen) dim(r);
     title(r, 'NEONGRUFT', 22, 5, [0.75, 1, 1], [0.85, 0.12, 0.75], ui.clock);
-    hud.text('ÜBERLEBE. SO LANGE DU KANNST.', cx, 66, 1, LAV, 0.5);
-    selector(r, ui, SEL_Y.title);
-    startPrompt(r, ui, 144, ui.touch ? 'TIPPEN ZUM START' : ui.pad ? 'A ZUM START' : 'KLICK ZUM START');
+    hud.text('ÜBERLEBE. SO LANGE DU KANNST.', cx, 64, 1, LAV, 0.5);
+    selector(r, ui, SEL_Y.title, false);
+    mainMenu(r, ui);
     if (ui.touch) {
-      hud.text('LINKS: LAUFEN - RECHTS: ZIELEN + FEUERN', cx, 165, 1, WHITE, 0.5);
-      hud.text('KNÖPFE RECHTS: ENTLADUNG UND SPRUNG', cx, 176, 1, WHITE, 0.5);
+      hud.text('LINKS: LAUFEN - RECHTS: ZIELEN + FEUERN', cx, 190, 1, WHITE, 0.5);
+      hud.text('KNÖPFE RECHTS: ENTLADUNG UND SPRUNG', cx, 201, 1, WHITE, 0.5);
     } else if (ui.pad) {
-      hud.text('STICKS - LAUFEN UND ZIELEN   RT - FEUERN', cx, 165, 1, WHITE, 0.5);
-      hud.text('A - SPRUNG   B - ENTLADUNG   START - PAUSE', cx, 176, 1, WHITE, 0.5);
+      hud.text('STICKS - LAUFEN UND ZIELEN   RT - FEUERN', cx, 190, 1, WHITE, 0.5);
+      hud.text('A - SPRUNG   B - ENTLADUNG   START - PAUSE', cx, 201, 1, WHITE, 0.5);
     } else {
-      hud.text('WASD - LAUFEN   MAUS - ZIELEN   SHIFT - SPRUNG', cx, 165, 1, WHITE, 0.5);
-      hud.text('LINKSKLICK - FEUERN   RECHTSKLICK - ENTLADUNG', cx, 176, 1, WHITE, 0.5);
+      hud.text('WASD - LAUFEN   MAUS - ZIELEN   SHIFT - SPRUNG', cx, 190, 1, WHITE, 0.5);
+      hud.text('LINKSKLICK - FEUERN   RECHTSKLICK - ENTLADUNG', cx, 201, 1, WHITE, 0.5);
     }
-    hud.text('KILLS HEIZEN AUF: x' + TWIN_LEVEL + ' DOPPEL-UZIS - x' + HOT_LEVEL + ' ROTGLUT', cx, 190, 1, PINK, 0.5);
-    hud.text('KERN VOM ALTAR HOLEN - KILLS LADEN IHN NACH', cx, 201, 1, CORES.arc.col, 0.5);
-    hud.text('BLUTMOND: FÜRST STÜRZEN, SEGEN WÄHLEN', cx, 212, 1, [1, 0.5, 0.45], 0.5, 0.2);
-    settingsButton(r, ui, SET_BTN_Y.title);
+    // die Kniffe des Spiels wechseln sich in einer Zeile ab
+    const tips: [string, RGB][] = [
+      ['KILLS HEIZEN AUF: x' + TWIN_LEVEL + ' DOPPEL-UZIS - x' + HOT_LEVEL + ' ROTGLUT', PINK],
+      ['KERN VOM ALTAR HOLEN - KILLS LADEN IHN NACH', CORES.arc.col],
+      ['BLUTMOND: FÜRST STÜRZEN, SEGEN WÄHLEN', [1, 0.5, 0.45]],
+    ];
+    const tp = (ui.clock / 4) % tips.length;
+    const [tipText, tipCol] = tips[Math.floor(tp)];
+    // kurzes Ein- und Ausblenden über das Flackern der Zeile
+    const edge = tp % 1;
+    if (edge > 0.06 && edge < 0.96) hud.text(tipText, cx, 217, 1, tipCol, 0.5, 0.2);
     return;
   }
 

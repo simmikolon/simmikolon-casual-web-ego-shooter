@@ -11,7 +11,7 @@ import { ARENAS } from './game/arena';
 import { EYE, Game, MARKS, MUTATORS, PERKS, type Controls, type Mark, type MutId, type PerkId } from './game/game';
 import { Audio } from './audio';
 import { Input } from './input';
-import { choiceHit, drawHud, mmss, selectorHit, SENS_MAX, SENS_MIN, SETTINGS_ROWS, settingsButtonHit, settingsHit, type Mode, type Ui } from './hud';
+import { choiceHit, drawHud, MENU_ITEMS, menuHit, mmss, selectorHit, SENS_MAX, SENS_MIN, SETTINGS_ROWS, settingsButtonHit, settingsHit, type Mode, type Ui } from './hud';
 import { angDiff, clamp } from './core/util';
 
 const params = new URLSearchParams(location.search);
@@ -156,6 +156,8 @@ function boot(): void {
   // Einstellungen: markierte Zeile und der Zustand, aus dem das Menü geöffnet wurde
   let setSel = 0;
   let setFrom: 'title' | 'paused' = 'title';
+  /** markierter Eintrag im Hauptmenü des Titels: 0 = Spiel starten, 1 = Einstellungen */
+  let menuSel = 0;
 
   const start = (): void => {
     if (!open[sel]) {
@@ -240,9 +242,13 @@ function boot(): void {
   // Audio und Vollbild dürfen nur direkt aus einer Nutzergeste heraus starten
   input.onGesture = () => audio.init();
   // Klicks auf die Arena-Auswahl (oder auf eine gesperrte Arena) fangen die Maus nicht ein
-  // ... ebenso der Knopf zu den Einstellungen und alles im Einstellungsmenü
-  input.keepCursor = (x, y) =>
-    mode === 'settings' || settingsButtonHit(r.W, r.H, x, y, mode) || ((mode === 'title' || mode === 'dead') && (!open[sel] || selectorHit(r.W, r.H, x, y, mode) !== 0));
+  // ... ebenso der Knopf zu den Einstellungen und alles im Einstellungsmenü; im Titel fängt nur „Spiel starten“ die Maus ein
+  input.keepCursor = (x, y) => {
+    if (mode === 'settings' || settingsButtonHit(r.W, r.H, x, y, mode)) return true;
+    if (mode === 'title') return !(open[sel] && menuHit(r.W, r.H, x, y) === 0);
+    if (mode === 'dead') return !open[sel] || selectorHit(r.W, r.H, x, y, mode) !== 0;
+    return false;
+  };
   window.addEventListener('keydown', (e) => {
     if (e.code !== 'KeyF' || e.repeat) return;
     if (document.fullscreenElement) void document.exitFullscreen();
@@ -595,15 +601,33 @@ function boot(): void {
 
     // ---- Zustände
     switch (mode) {
-      case 'title':
+      case 'title': {
+        // Hauptmenü: hoch/runter (W/S, Steuerkreuz) oder der Mauszeiger markiert, Enter/Klick führt aus
+        let step = 0;
+        if (input.pressed.has('ArrowUp') || input.pressed.has('KeyW')) step = -1;
+        if (input.pressed.has('ArrowDown') || input.pressed.has('KeyS')) step = 1;
+        if (step) {
+          menuSel = (menuSel + step + MENU_ITEMS) % MENU_ITEMS;
+          audio.click();
+        }
+        if (input.ptrMoved && input.ptrX >= 0) {
+          const h = menuHit(r.W, r.H, input.ptrX, input.ptrY);
+          if (h >= 0) menuSel = h;
+        }
+        let act = -1;
+        if (input.clicked && input.clickFree) {
+          act = menuHit(r.W, r.H, input.clickX, input.clickY);
+          if (act >= 0) menuSel = act;
+        } else if (input.clicked || input.pressed.has('Enter') || input.pressed.has('Space')) act = menuSel;
         if (toSettings) openSettings();
         else if (pick) select(sel + pick);
-        else if (go) {
+        else if (act === 0) {
           audio.init();
           audio.click();
           start();
-        }
+        } else if (act === 1) openSettings();
         break;
+      }
 
       case 'playing': {
         if (input.locked) hadLock = true;
@@ -798,6 +822,7 @@ function boot(): void {
       pick: pickSel,
       setSel,
       setFrom,
+      menuSel,
       setHover: input.ptrX >= 0 && settingsButtonHit(r.W, r.H, input.ptrX, input.ptrY, mode),
     };
     drawHud(r, game, ui);
