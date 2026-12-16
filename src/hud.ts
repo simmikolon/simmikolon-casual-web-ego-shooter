@@ -119,10 +119,10 @@ const PICK_Y = 76,
   PICK_GAP = 6,
   PICK_W = 268;
 /** Einstellungen: Oberkante der ersten Zeile, Zeilenhöhe, Abstand, Breite */
-const SET_Y = 64,
-  SET_H = 22,
+const SET_Y = 62,
+  SET_H = 14,
   SET_GAP = 4,
-  SET_W = 280;
+  SET_W = COL_W;
 /** Wertebereich rechts in jeder Zeile: Pfeile und die Leiste der Empfindlichkeit, vom rechten Rand aus gemessen */
 const SET_LEFT = 104,
   SET_BAR0 = 88,
@@ -148,10 +148,14 @@ const DEAD_Y = 162,
   DEAD_ROWS = 3,
   DEAD_VALUE_W = 122;
 const deadTop = (i: number): number => menuTop(i) - MENU_Y + DEAD_Y;
-/** Knopf „Einstellungen“ in der Pause: Oberkante, Breite, Höhe */
-const SET_BTN_Y = { paused: 138 } as const;
-const SET_BTN_W = 120,
-  SET_BTN_H = 13;
+/** Pause: Oberkante der Zeile Weiterspielen; darunter die Zeile Einstellungen (Oberkante, Breite, Höhe) und die Karte der Segen */
+const PAUSE_Y = 62;
+const SET_BTN_Y = { paused: PAUSE_Y + MENU_ROW_H[0] + MENU_GAP } as const;
+const SET_BTN_W = COL_W,
+  SET_BTN_H = MENU_ROW_H[1];
+const PAUSE_CARD_Y = SET_BTN_Y.paused + SET_BTN_H + 14;
+/** Oberkante der ersten Zeile der Fußzeile (Pause, Einstellungen, Titel) */
+const FOOT_Y = 197;
 const tmpL: [number, number, number] = [1, 1, 1];
 
 export const mmss = (t: number): string => {
@@ -235,7 +239,7 @@ export function settingsButtonHit(W: number, H: number, fx: number, fy: number, 
   const x = fx * W,
     y = fy * H;
   const y0 = SET_BTN_Y[mode];
-  return Math.abs(x - W / 2) <= SET_BTN_W / 2 + 2 && y >= y0 - 3 && y <= y0 + SET_BTN_H + 3;
+  return Math.abs(x - W / 2) <= SET_BTN_W / 2 + 2 && y >= y0 - MENU_GAP / 2 && y < y0 + SET_BTN_H + MENU_GAP / 2;
 }
 
 /**
@@ -376,43 +380,145 @@ function mainMenu(r: Renderer, ui: Ui): void {
   else keyLine(r, [[ui.pad ? 'STEUERKREUZ' : 'PFEILE', 'WÄHLEN UND ARENA'], [ui.pad ? 'A' : 'ENTER', 'OK']], cx, hy);
 }
 
-/** Knopf „Einstellungen“ (Pause): Rahmen, darin der Name samt Taste */
-function settingsButton(r: Renderer, ui: Ui, y: number): void {
+/** Unterzeile unter einem Schriftzug: Textstücke in eigenen Farben zwischen zwei feinen Linien, so breit wie die Spalte. */
+function tagline(r: Renderer, parts: readonly (readonly [string, RGB])[], y: number): void {
   const hud = r.hud;
-  const x0 = Math.round(r.W / 2 - SET_BTN_W / 2);
-  const glow = ui.setHover ? 0.6 + 0.2 * Math.sin(ui.clock * 7) : 0;
-  hud.fill(x0 - 1, y - 1, SET_BTN_W + 2, SET_BTN_H + 2, ui.setHover ? CYAN : OFF, glow);
-  hud.fill(x0, y, SET_BTN_W, SET_BTN_H, ui.setHover ? [0.06, 0.1, 0.16] : PANEL);
-  const label = ui.touch ? 'EINSTELLUNGEN' : ui.pad ? 'Y - EINSTELLUNGEN' : '[O] EINSTELLUNGEN';
-  hud.text(label, r.W / 2, y + 3, 1, ui.setHover ? WHITE : LAV, 0.5, ui.setHover ? 0.4 : 0);
+  const cx = r.W / 2;
+  const x0 = Math.round(cx - COL_W / 2);
+  let w = -6;
+  for (const [t] of parts) w += hud.textWidth(t) + 6;
+  let x = Math.round(cx - w / 2);
+  for (const [t, c] of parts) {
+    hud.text(t, x, y, 1, c);
+    x += hud.textWidth(t) + 6;
+  }
+  const lw = Math.round((COL_W - w) / 2) - 8;
+  if (lw < 4) return;
+  hud.fill(x0, y + 3, lw, 1, MAGENTA, 0.4);
+  hud.fill(x0 + COL_W - lw, y + 3, lw, 1, MAGENTA, 0.4);
 }
 
-/** Das Einstellungsmenü: Maus-Empfindlichkeit, Auto-Feuer, Zurück – darunter die Erklärung zur markierten Zeile. */
+/** Fußzeile unter einer feinen Linie: Zeilen aus Taste/Wirkung-Paaren; eine Zeile mit Abstand davor bekommt null davor. */
+function footer(r: Renderer, lines: readonly (readonly (readonly [string, string])[] | null)[]): void {
+  const cx = r.W / 2;
+  r.hud.fill(Math.round(cx - COL_W / 2), FOOT_Y - 6, COL_W, 1, OFF);
+  let y = FOOT_Y;
+  for (const l of lines) {
+    if (l === null) {
+      y += 5;
+      continue;
+    }
+    keyLine(r, l, cx, y);
+    y += 10;
+  }
+}
+
+/** Die Schalter, die überall gelten (nur mit Tastatur) */
+const toggles = (ui: Ui): [string, string][] => [
+  ['M', 'TON ' + (ui.muted ? 'AUS' : 'AN')],
+  ['C', 'CRT ' + (ui.crt ? 'AN' : 'AUS')],
+  ['F', 'VOLLBILD'],
+];
+
+/**
+ * Pause: Schriftzug, darunter Arena und Schwierigkeit der Partie; die Zeilen Weiterspielen und
+ * Einstellungen wie im Hauptmenü, darunter eine Karte mit den Segen der Partie und unten die Steuerung.
+ */
+function drawPause(r: Renderer, g: Game, ui: Ui): void {
+  const hud = r.hud;
+  const cx = r.W / 2;
+  const x0 = Math.round(cx - COL_W / 2),
+    x1 = x0 + COL_W;
+  // zweimal: das Spiel tritt weiter zurück als im Titel
+  dim(r);
+  dim(r);
+  title(r, 'PAUSE', 14, 4, WHITE, [0.85, 0.12, 0.75], ui.clock);
+  tagline(r, [[g.arena.def.name, LAV], ['-', DIM], [g.diff.name, g.diff.col]], 48);
+  const nudge = Math.round(Math.sin(ui.clock * 6) * 1.5);
+  // Weiterspielen: leuchtet, solange der Zeiger nicht auf den Einstellungen steht – ein Klick irgendwohin genügt
+  const y = PAUSE_Y,
+    h = MENU_ROW_H[0];
+  const on = !ui.setHover;
+  box(r, x0, y, COL_W, h, on ? CYAN : OFF, on ? [0.06, 0.1, 0.16] : PANEL, on ? 0.55 + 0.25 * Math.sin(ui.clock * 7) : 0);
+  if (on) {
+    hud.text('>', x0 - 10 + nudge, y + 7, 1, CYAN, 0, 0.5);
+    hud.text('<', x1 + 5 - nudge, y + 7, 1, CYAN, 0, 0.5);
+  }
+  hud.text('WEITERSPIELEN', cx, y + 3, 2, on ? YELLOW : LAV, 0.5, on ? 0.5 : 0);
+  if (!ui.touch && !ui.pad) hud.text('[P]', x1 - 10, y + 7, 1, on ? LAV : OFF, 1);
+  // Einstellungen
+  const sy = SET_BTN_Y.paused;
+  const so = ui.setHover;
+  box(r, x0, sy, COL_W, SET_BTN_H, so ? CYAN : OFF, so ? [0.06, 0.1, 0.16] : PANEL, so ? 0.55 + 0.25 * Math.sin(ui.clock * 7) : 0);
+  if (so) {
+    hud.text('>', x0 - 10 + nudge, sy + 4, 1, CYAN, 0, 0.5);
+    hud.text('<', x1 + 5 - nudge, sy + 4, 1, CYAN, 0, 0.5);
+  }
+  hud.text('EINSTELLUNGEN', x0 + 10, sy + 4, 1, so ? WHITE : LAV, 0, so ? 0.3 : 0);
+  const key = ui.touch ? '' : ui.pad ? 'Y' : '[O]';
+  if (key) hud.text(key, x1 - 10, sy + 4, 1, so ? LAV : OFF, 1);
+  // Karte mit den Segen der Partie: bis zehn mit Namen in zwei Spalten, mehr nur als Symbole
+  const n = g.perkList.length;
+  const cy = PAUSE_CARD_Y;
+  const rows = Math.ceil(n / 2);
+  const ch = n === 0 ? 22 : n <= 10 ? 9 + rows * 11 + 1 : 26;
+  box(r, x0, cy, COL_W, ch, OFF, PANEL);
+  cardTab(r, cx, cy, n > 0 ? [['SEGEN', DIM], ['' + n, LAV]] : [['SEGEN', DIM]], OFF);
+  if (n === 0) hud.text('KILLS FÜLLEN DIE SEELENSCHALE', cx, cy + 9, 1, DIM, 0.5);
+  else if (n > 10) perkRow(r, g, cx, cy + 9, 16, true);
+  else {
+    g.perkList.forEach((id, i) => {
+      const p = PERKS[id];
+      const px = i % 2 ? cx + 6 : x0 + 12,
+        py = cy + 9 + Math.floor(i / 2) * 11;
+      // ein verbrauchter Phönix bleibt als Asche stehen
+      const spent = id === 'phoenix' && g.phoenixUsed;
+      hud.sprite2d('perk_' + id, px + 1, py + 1, 1, INK);
+      hud.sprite2d('perk_' + id, px, py, 1, spent ? OFF : p.col, spent ? 0 : 0.35);
+      hud.text(p.name, px + 13, py + 1, 1, spent ? OFF : p.col, 0, 0.15);
+      if (g.perks[id] > 1) hud.text('x' + g.perks[id], px + 14 + hud.textWidth(p.name) + 4, py + 1, 1, DIM);
+    });
+  }
+  // unten die Steuerung, die man im Eifer vergisst, und die Schalter
+  const dl = 'ENTLADUNG AB x' + DISCHARGE_LEVEL;
+  if (ui.touch) footer(r, [[['KNOPF RECHTS', dl]], [['KNOPF DARUNTER', 'SPRUNG']]]);
+  else if (ui.pad) footer(r, [[['B / RB', dl]], [['A / LB', 'SPRUNG'], ['RT', 'FEUERN']], null, toggles(ui)]);
+  else footer(r, [[['RECHTSKLICK / LEERTASTE', dl]], [['SHIFT / MITTLERE MAUSTASTE', 'SPRUNG']], null, toggles(ui)]);
+}
+
+/** Das Einstellungsmenü: Maus-Empfindlichkeit, Auto-Feuer, Zurück – darunter eine Karte mit der Erklärung zur markierten Zeile. */
 function drawSettings(r: Renderer, ui: Ui): void {
   const hud = r.hud;
   const cx = r.W / 2;
   dim(r);
   if (ui.setFrom === 'paused') dim(r);
-  title(r, 'EINSTELLUNGEN', 26, 3, WHITE, [0.85, 0.12, 0.75], ui.clock);
+  // der Schriftzug ist lang: eine Stufe kleiner, unten bündig mit denen der anderen Bilder
+  title(r, 'EINSTELLUNGEN', 21, 3, WHITE, [0.85, 0.12, 0.75], ui.clock);
+  tagline(r, [['ALLES WIRD IM BROWSER GEMERKT', LAV]], 48);
   const x0 = Math.round(cx - SET_W / 2),
     x1 = x0 + SET_W;
-  const names = ['MAUS-EMPFINDLICHKEIT', 'AUTO-FEUER', ui.setFrom === 'paused' ? 'ZURÜCK ZUR PAUSE' : 'ZURÜCK'];
+  const nudge = Math.round(Math.sin(ui.clock * 6) * 1.5);
+  const names = ['EMPFINDLICHKEIT', 'AUTO-FEUER', ui.setFrom === 'paused' ? 'ZURÜCK ZUR PAUSE' : 'ZURÜCK'];
   for (let i = 0; i < SETTINGS_ROWS; i++) {
     const y = SET_Y + i * (SET_H + SET_GAP);
     const on = i === ui.setSel;
     const glow = on ? 0.55 + 0.25 * Math.sin(ui.clock * 7) : 0;
-    hud.fill(x0 - 1, y - 1, SET_W + 2, SET_H + 2, on ? CYAN : OFF, glow);
-    hud.fill(x0, y, SET_W, SET_H, on ? [0.06, 0.1, 0.16] : PANEL);
-    const ty = y + 8;
-    if (i === SETTINGS_ROWS - 1) {
-      hud.text(names[i], cx, ty, 1, on ? WHITE : LAV, 0.5, on ? 0.4 : 0);
-      continue;
+    box(r, x0, y, SET_W, SET_H, on ? CYAN : OFF, on ? [0.06, 0.1, 0.16] : PANEL, glow);
+    const ty = y + Math.round((SET_H - 7) / 2);
+    if (on) {
+      hud.text('>', x0 - 10 + nudge, ty, 1, CYAN, 0, 0.5);
+      hud.text('<', x1 + 5 - nudge, ty, 1, CYAN, 0, 0.5);
     }
     hud.text(names[i], x0 + 10, ty, 1, on ? WHITE : LAV, 0, on ? 0.3 : 0);
+    if (i === SETTINGS_ROWS - 1) {
+      const key = ui.touch ? '' : ui.pad ? 'B' : '[ESC]';
+      if (key) hud.text(key, x1 - 10, ty, 1, on ? LAV : OFF, 1);
+      continue;
+    }
     // Wert rechts, zwischen zwei Pfeilen
     const arrow = on ? WHITE : DIM;
     hud.text('<', x1 - SET_LEFT, ty, 1, arrow, 0, on ? 0.5 : 0);
-    hud.text('>', x1 - 14, ty, 1, arrow, 0, on ? 0.5 : 0);
+    hud.text('>', x1 - 15, ty, 1, arrow, 0, on ? 0.5 : 0);
     if (i === 0) {
       const k = (ui.sens - SENS_MIN) / (SENS_MAX - SENS_MIN);
       const bx = x1 - SET_BAR0;
@@ -422,27 +528,32 @@ function drawSettings(r: Renderer, ui: Ui): void {
       hud.fill(bx, ty + 2, w, 3, on ? CYAN : LAV, on ? 0.5 : 0.1);
       // die Grundeinstellung (1.0) ist markiert
       hud.fill(bx + Math.round((SET_BAR_W * (1 - SENS_MIN)) / (SENS_MAX - SENS_MIN)), ty + 1, 1, 5, DIM);
-      hud.text(ui.sens.toFixed(1), x1 - 20, ty, 1, on ? WHITE : LAV, 1, on ? 0.3 : 0);
+      hud.text(ui.sens.toFixed(1), x1 - 21, ty, 1, on ? WHITE : LAV, 1, on ? 0.3 : 0);
     } else {
-      const mid = x1 - (SET_LEFT + 14) / 2 + 3;
+      const mid = x1 - (SET_LEFT + 15) / 2 + 3;
       hud.text(ui.autoFire ? 'AN' : 'AUS', mid, ty, 1, ui.autoFire ? CYAN : DIM, 0.5, ui.autoFire ? 0.6 : 0);
     }
   }
-  // Erklärung zur markierten Zeile
-  let y = SET_Y + SETTINGS_ROWS * (SET_H + SET_GAP) + 6;
+  // Karte mit der Erklärung zur markierten Zeile; ihr Reiter nennt die Zeile
+  const cy = SET_Y + SETTINGS_ROWS * (SET_H + SET_GAP) + 10;
   const lines =
     ui.setSel === 0
-      ? ['WIE WEIT SICH DER BLICK JE MAUSBEWEGUNG DREHT', 'GILT AUCH FÜR DEN RECHTEN STICK']
+      ? ['WIE WEIT SICH DER BLICK DREHT, JE', 'MAUSBEWEGUNG UND AM RECHTEN STICK']
       : ui.setSel === 1
-        ? ['FEUERT VON SELBST, SOBALD DAS FADENKREUZ AUF EINEM', 'MONSTER IN REICHWEITE LIEGT (BIS ' + AUTO_RANGE + ' SCHRITT)']
-        : [ui.setFrom === 'paused' ? 'DANN GEHT ES WEITER, WO DU AUFGEHÖRT HAST' : 'EINSTELLUNGEN WERDEN IM BROWSER GEMERKT'];
+        ? ['FEUERT VON SELBST, SOBALD EIN MONSTER', 'IM FADENKREUZ IST (BIS ' + AUTO_RANGE + ' SCHRITT)']
+        : [ui.setFrom === 'paused' ? 'ES GEHT WEITER, WO DU AUFGEHÖRT HAST' : 'ZURÜCK INS HAUPTMENÜ'];
+  box(r, x0, cy, SET_W, 30, OFF, PANEL);
+  cardTab(r, cx, cy, [[names[ui.setSel], DIM]], OFF);
+  let ly = cy + (lines.length > 1 ? 9 : 14);
   for (const l of lines) {
-    hud.text(l, cx, y, 1, LAV, 0.5);
-    y += 11;
+    hud.text(l, cx, ly, 1, LAV, 0.5);
+    ly += 10;
   }
-  const hint = ui.touch ? 'ZEILE ANTIPPEN - ÄNDERN' : ui.pad ? 'STEUERKREUZ - WÄHLEN UND ÄNDERN   B - ZURÜCK' : '[W] [S] - WÄHLEN   [A] [D] - ÄNDERN   ESC - ZURÜCK';
-  hud.text(hint, cx, 188, 1, YELLOW, 0.5, 0.4);
-  if (!ui.touch) hud.text('M - TON: ' + (ui.muted ? 'AUS' : 'AN') + '   C - CRT: ' + (ui.crt ? 'AN' : 'AUS') + '   F - VOLLBILD', cx, 204, 1, DIM, 0.5);
+  if (ui.touch) {
+    r.hud.fill(x0, FOOT_Y - 6, COL_W, 1, OFF);
+    hud.text('ZEILE ANTIPPEN ZUM ÄNDERN', cx, FOOT_Y, 1, DIM, 0.5);
+  } else if (ui.pad) footer(r, [[['STEUERKREUZ', 'WÄHLEN UND ÄNDERN'], ['B', 'ZURÜCK']], null, toggles(ui)]);
+  else footer(r, [[['W/S', 'WÄHLEN'], ['A/D', 'ÄNDERN'], ['ESC', 'ZURÜCK']], null, toggles(ui)]);
 }
 
 /** Trifft ein Klick/Tap eine Zeile der Segenswahl? Liefert ihre Nummer oder -1. */
@@ -608,7 +719,7 @@ function drawDead(r: Renderer, g: Game, ui: Ui): void {
     hud.text(ui.selNeed, cx - w / 2 + 13, hy, 1, col, 0, 0.3);
   } else if (ui.touch) hud.text('PFEILE ANTIPPEN ZUM WECHSELN', cx, hy, 1, DIM, 0.5);
   else if (ui.pad) keyLine(r, [['STEUERKREUZ', 'ARENA UND SCHWIERIGKEIT']], cx, hy);
-  else keyLine(r, [['[A] [D]', 'ARENA'], ['[W] [S]', 'SCHWIERIGKEIT']], cx, hy);
+  else keyLine(r, [['A/D', 'ARENA'], ['W/S', 'SCHWIERIGKEIT']], cx, hy);
 }
 
 export function drawHud(r: Renderer, g: Game, ui: Ui): void {
@@ -626,30 +737,22 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     // die Welt tritt zurück; eine gesperrte Arena sieht man noch dunkler, wie durch ein Gitter
     dim(r);
     if (!ui.selOpen) dim(r);
-    const x0 = Math.round(cx - COL_W / 2);
     title(r, 'NEONGRUFT', 14, 4, [0.75, 1, 1], [0.85, 0.12, 0.75], ui.clock);
-    // Unterzeile zwischen zwei feinen Linien, so breit wie die Spalte
-    const tag = 'ÜBERLEBE. SO LANGE DU KANNST.';
-    const tw = hud.textWidth(tag);
-    const lw = Math.round((COL_W - tw) / 2) - 8;
-    hud.text(tag, cx, 48, 1, LAV, 0.5);
-    hud.fill(x0, 51, lw, 1, MAGENTA, 0.4);
-    hud.fill(x0 + COL_W - lw, 51, lw, 1, MAGENTA, 0.4);
+    tagline(r, [['ÜBERLEBE. SO LANGE DU KANNST.', LAV]], 48);
     arenaCard(r, ui);
     mainMenu(r, ui);
     // Fußzeile: die Steuerung, darunter abwechselnd ein Kniff des Spiels
-    const fy = 197;
-    hud.fill(x0, fy - 6, COL_W, 1, OFF);
-    if (ui.touch) {
-      keyLine(r, [['LINKS', 'LAUFEN'], ['RECHTS', 'ZIELEN + FEUERN']], cx, fy);
-      keyLine(r, [['KNÖPFE RECHTS', 'ENTLADUNG UND SPRUNG']], cx, fy + 10);
-    } else if (ui.pad) {
-      keyLine(r, [['STICKS', 'LAUFEN UND ZIELEN'], ['RT', 'FEUERN']], cx, fy);
-      keyLine(r, [['A', 'SPRUNG'], ['B', 'ENTLADUNG'], ['START', 'PAUSE']], cx, fy + 10);
-    } else {
-      keyLine(r, [['WASD', 'LAUFEN'], ['MAUS', 'ZIELEN'], ['SHIFT', 'SPRUNG']], cx, fy);
-      keyLine(r, [['LINKSKLICK', 'FEUERN'], ['RECHTSKLICK', 'ENTLADUNG']], cx, fy + 10);
-    }
+    if (ui.touch) footer(r, [[['LINKS', 'LAUFEN'], ['RECHTS', 'ZIELEN + FEUERN']], [['KNÖPFE RECHTS', 'ENTLADUNG UND SPRUNG']]]);
+    else if (ui.pad)
+      footer(r, [
+        [['STICKS', 'LAUFEN UND ZIELEN'], ['RT', 'FEUERN']],
+        [['A', 'SPRUNG'], ['B', 'ENTLADUNG'], ['START', 'PAUSE']],
+      ]);
+    else
+      footer(r, [
+        [['WASD', 'LAUFEN'], ['MAUS', 'ZIELEN'], ['SHIFT', 'SPRUNG']],
+        [['LINKSKLICK', 'FEUERN'], ['RECHTSKLICK', 'ENTLADUNG']],
+      ]);
     const tips: [string, RGB][] = [
       ['KILLS HEIZEN AUF: x' + TWIN_LEVEL + ' DOPPEL-UZIS - x' + HOT_LEVEL + ' ROTGLUT', PINK],
       ['KERN VOM ALTAR HOLEN - KILLS LADEN IHN NACH', CORES.arc.col],
@@ -661,7 +764,13 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     const [tipText, tipCol] = tips[Math.floor(tp)];
     // kurzes Ein- und Ausblenden über das Flackern der Zeile
     const edge = tp % 1;
-    if (edge > 0.06 && edge < 0.96) hud.text(tipText, cx, fy + 25, 1, tipCol, 0.5, 0.2);
+    if (edge > 0.06 && edge < 0.96) hud.text(tipText, cx, FOOT_Y + 25, 1, tipCol, 0.5, 0.2);
+    return;
+  }
+
+  // die Pause ist ein eigenes Bild: Waffe und Anzeigen treten ganz zurück
+  if (ui.mode === 'paused') {
+    drawPause(r, g, ui);
     return;
   }
 
@@ -1050,40 +1159,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
   }
 
   // ---------------------------------------------------------------- Overlays
-  if (ui.mode === 'paused') {
-    dim(r);
-    title(r, 'PAUSE', 36, 4, WHITE, [0.85, 0.12, 0.75], ui.clock);
-    hud.text(ui.touch ? 'TIPPEN ZUM WEITERSPIELEN' : ui.pad ? 'START ZUM WEITERSPIELEN' : 'KLICK ZUM WEITERSPIELEN', cx, 76, 1, YELLOW, 0.5, 0.4);
-    // der Schwierigkeitsgrad der laufenden Partie
-    hud.text('SCHWIERIGKEIT: ' + g.diff.name, cx, 88, 1, g.diff.col, 0.5, 0.3);
-    hud.text(
-      ui.touch ? 'KNOPF RECHTS - ENTLADUNG (AB x' + DISCHARGE_LEVEL + ')' : ui.pad ? 'B / RB - ENTLADUNG (AB x' + DISCHARGE_LEVEL + ')' : 'RECHTSKLICK / LEERTASTE - ENTLADUNG (AB x' + DISCHARGE_LEVEL + ')',
-      cx,
-      101,
-      1,
-      LAV,
-      0.5,
-    );
-    hud.text(ui.touch ? 'KNOPF DARUNTER - SPRUNG' : ui.pad ? 'A / LB - SPRUNG   RT - FEUERN' : 'SHIFT / MITTLERE MAUSTASTE - SPRUNG', cx, 112, 1, LAV, 0.5);
-    hud.text('AUTO-FEUER: ' + (ui.autoFire ? 'AN' : 'AUS') + '   MAUS: ' + ui.sens.toFixed(1), cx, 125, 1, ui.autoFire ? CYAN : LAV, 0.5);
-    settingsButton(r, ui, SET_BTN_Y.paused);
-    if (!ui.touch) hud.text('M - TON: ' + (ui.muted ? 'AUS' : 'AN') + '   C - CRT: ' + (ui.crt ? 'AN' : 'AUS') + '   F - VOLLBILD', cx, 160, 1, DIM, 0.5);
-    // die Segen der Partie, ausgeschrieben
-    if (g.perkList.length > 0) {
-      const names = g.perkList.map((id) => PERKS[id].name + (g.perks[id] > 1 ? ' x' + g.perks[id] : ''));
-      let line = '';
-      let y = 176;
-      for (const nm of names) {
-        if (line && (line.length + nm.length + 3) * 6 > W - 70) {
-          hud.text(line, cx, y, 1, CURSE, 0.5);
-          y += 10;
-          line = '';
-        }
-        line += (line ? ' - ' : '') + nm;
-      }
-      if (line) hud.text(line, cx, y, 1, CURSE, 0.5);
-    }
-  } else if (ui.mode === 'choice' && g.choice) {
+  if (ui.mode === 'choice' && g.choice) {
     // ---- Segenswahl: bis zu drei Zeilen, eine davon markiert
     dim(r);
     // woher der Segen kommt: vom gefallenen Fürsten oder aus der vollen Seelenschale
