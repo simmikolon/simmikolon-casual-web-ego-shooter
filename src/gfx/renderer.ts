@@ -161,6 +161,40 @@ export class SpriteBatch {
     this.v(i + SPR_STRIDE * 3, x - hx, y, z - hz, u0, v1, light, tint, alpha, flash, glow);
   }
 
+  /**
+   * Senkrechtes Viereck von (ax,az) nach (bx,bz) zwischen den Höhen y0 und y1 – für alles, was
+   * fest im Raum steht statt sich zur Kamera zu drehen (Fallgitter). (u0,v0)-(u1,v1) wählt den
+   * Ausschnitt des Sprites in Pixeln; v0 liegt oben.
+   */
+  wallQuad(
+    r: Rect,
+    ax: number,
+    az: number,
+    bx: number,
+    bz: number,
+    y0: number,
+    y1: number,
+    u0: number,
+    v0: number,
+    u1: number,
+    v1: number,
+    light: RGB,
+    tint: RGB = WHITE,
+    glow = 0,
+  ): void {
+    if (this.n >= this.cap) return;
+    const i = this.n++ * 4 * SPR_STRIDE;
+    const e = 0.02;
+    const ua = r.x + u0 + e,
+      ub = r.x + u1 - e,
+      va = r.y + v0 + e,
+      vb = r.y + v1 - e;
+    this.v(i, ax, y1, az, ua, va, light, tint, 1, 0, glow);
+    this.v(i + SPR_STRIDE, bx, y1, bz, ub, va, light, tint, 1, 0, glow);
+    this.v(i + SPR_STRIDE * 2, bx, y0, bz, ub, vb, light, tint, 1, 0, glow);
+    this.v(i + SPR_STRIDE * 3, ax, y0, az, ua, vb, light, tint, 1, 0, glow);
+  }
+
   /** Flaches, gedrehtes Viereck auf dem Boden (Blutflecken). */
   floorQuad(r: Rect, x: number, y: number, z: number, size: number, rot: number, light: RGB, tint: RGB, alpha: number, glow: number): void {
     if (this.n >= this.cap) return;

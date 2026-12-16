@@ -686,6 +686,50 @@ function torch(frame: number, outer: Col, mid: Col): Pix {
   return p;
 }
 
+/**
+ * Fallgitter, eine Zelle breit und zwei hoch: Eisenstäbe mit Querbändern, unten Dornen.
+ * Kachelt seitlich nahtlos; wird es hochgezogen, verschwindet der obere Teil im Sturz.
+ */
+function gate(): Pix {
+  const p = new Pix(32, 64);
+  const m = ramp('#0a0b10', '#191c25', '#2c313e', '#474f60', '#6c788b', '#9ca9ba');
+  const rust = hex('#5a3524');
+  const rng = mulberry32(77);
+  for (let k = 0; k < 4; k++) {
+    const x = 3 + k * 8;
+    for (let y = 0; y < 60; y++) {
+      p.set(x, y, m[4]);
+      p.set(x + 1, y, m[3]);
+      p.set(x + 2, y, m[1]);
+      if (rng() < 0.07) p.set(x + 1, y, rust);
+      if (rng() < 0.05) p.set(x, y, m[5]);
+    }
+    // Dorn
+    p.set(x, 60, m[3]);
+    p.set(x + 1, 60, m[3]);
+    p.set(x + 2, 60, m[1]);
+    p.set(x + 1, 61, m[4]);
+    p.set(x + 2, 61, m[1]);
+    p.set(x + 1, 62, m[5]);
+    p.set(x + 1, 63, m[5]);
+  }
+  for (const y of [5, 21, 37, 53]) {
+    for (let x = 0; x < 32; x++) {
+      p.set(x, y, m[5]);
+      p.set(x, y + 1, m[3]);
+      p.set(x, y + 2, m[2]);
+      p.set(x, y + 3, m[0]);
+      if (rng() < 0.1) p.set(x, y + 1, rust);
+    }
+    // Nieten an den Kreuzungen
+    for (let k = 0; k < 4; k++) {
+      p.set(4 + k * 8, y + 1, m[5]);
+      p.set(4 + k * 8, y + 2, m[1]);
+    }
+  }
+  return p;
+}
+
 function lamp(frame: number): Pix {
   const p = new Pix(10, 14);
   const m = R.metal;
@@ -1078,6 +1122,8 @@ export const TORCH_COLORS: Record<string, [string, string]> = {
   m: ['#ff3df0', '#ffa8f8'],
   c: ['#2fd6ff', '#b8f6ff'],
   o: ['#ff7a1e', '#ffd166'],
+  // Totenlicht im Beinhaus
+  g: ['#2fe89a', '#c4ffe4'],
 };
 
 export function buildSprites(): Record<string, Pix> {
@@ -1122,6 +1168,7 @@ export function buildSprites(): Record<string, Pix> {
     const [a, b] = TORCH_COLORS[k];
     for (let f = 0; f < 3; f++) s[`torch_${k}${f}`] = torch(f, emi(a), emi(b));
   }
+  s.gate = gate();
   s.lamp0 = lamp(0);
   s.lamp1 = lamp(1);
   s.crystal0 = crystal(0);

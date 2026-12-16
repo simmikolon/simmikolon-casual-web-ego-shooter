@@ -1,6 +1,6 @@
 // HUD und Menüs. Alles wird in denselben Niedrig-Auflösungs-Puffer gezeichnet
 // wie die Welt und bekommt dadurch Bloom und Röhren-Look gratis dazu.
-import { CORES, DISCHARGE_LEVEL, EYE, HOT_LEVEL, LEVEL_COLORS, MARKS, MUTATORS, PERKS, TWIN_LEVEL, type Game } from './game/game';
+import { CORES, DISCHARGE_LEVEL, EYE, GATE_DUE, GATE_FREE, GATE_SHUT, HOT_LEVEL, LEVEL_COLORS, MARKS, MUTATORS, PERKS, TWIN_LEVEL, type Game } from './game/game';
 import { UZIS } from './art/uzi';
 import type { Renderer, RGB } from './gfx/renderer';
 import { angDiff } from './core/util';
@@ -429,6 +429,11 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       const soon = left < 15;
       if (!soon || Math.floor(ui.clock * 4) & 1) hud.text('NEUE ARENA AB ' + mmss(ui.goal), cx, 27, 1, soon ? YELLOW : OFF, 0.5, soon ? 0.5 : 0);
     }
+    // Fallgitter: gleich wechseln sie – unter dem, was oben in der Mitte schon steht
+    const gates = g.arena.gates;
+    if (g.gateT > 0 && gates.some((gt) => g.gateDue(gt)) && Math.floor(ui.clock * 5) & 1) {
+      hud.text('GITTERWECHSEL IN ' + Math.ceil(g.gateT), cx, boss && ui.unlockT <= 0 ? 46 : ui.goal > 0 ? 37 : 27, 1, GATE_DUE, 0.5, 0.5);
+    }
 
     // ---- Radar (oben rechts)
     const rcx = W - 30,
@@ -437,6 +442,18 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     const fx = Math.cos(g.yaw),
       fz = Math.sin(g.yaw);
     const sc = 20 / 15;
+    // Fallgitter: rot = unten, gelb blinkend = wechselt gleich, ein matter Punkt = offen
+    for (const gt of gates) {
+      const dx = gt.x - g.x,
+        dz = gt.z - g.z;
+      const px = (-fz * dx + fx * dz) * sc,
+        py = -(fx * dx + fz * dz) * sc;
+      if (Math.hypot(px, py) > 18) continue;
+      const due = g.gateDue(gt);
+      if (due && Math.floor(ui.clock * 6) & 1) hud.fill(Math.round(rcx + px - 1.5), Math.round(rcy + py - 1.5), 3, 3, GATE_DUE, 1);
+      else if (g.gateDown(gt)) hud.fill(Math.round(rcx + px - 1.5), Math.round(rcy + py - 1.5), 3, 3, GATE_SHUT, 0.6);
+      else hud.fill(Math.round(rcx + px - 0.5), Math.round(rcy + py - 0.5), 1, 1, GATE_FREE, 0.2);
+    }
     for (const e of g.enemies) {
       const dx = e.x - g.x,
         dz = e.z - g.z;

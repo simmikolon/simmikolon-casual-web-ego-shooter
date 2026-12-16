@@ -2,7 +2,7 @@
 // dann zwei Uzis, dann glühende Läufe) samt Munitionskernen und Entladung,
 // Monster, der Fürst des Blutmonds und seine Segen, Geschosse, Pickups, die
 // Glut mancher Arenen und der Spawn-Regisseur.
-import { Arena, LAVA_DEPTH, type ArenaDef } from './arena';
+import { Arena, LAVA_DEPTH, type ArenaDef, type Gate } from './arena';
 import { Particles } from './particles';
 import type { Audio } from '../audio';
 import type { Camera, Renderer, RGB, Theme } from '../gfx/renderer';
@@ -498,24 +498,65 @@ const WRATH_DMG = 0.1,
   WRATH_SPEED = 0.02,
   WRATH_FLOW = 0.1;
 
-// ---------------------------------------------------------------- Wellen-Mutatoren
+// ---------------------------------------------------------------- Vorzeichen (Wellen-Mutatoren)
 
 /**
- * Ab der dritten Welle steht jede vierte unter einem Mutator (3, 7, 11, ...) – nie zugleich
- * mit einem Fürsten (5, 9, 13, ...). `from` = früheste Welle, in der er vorkommt.
+ * Jede dritte Welle steht unter einem Vorzeichen (3, 6, 9, ...), das ihr eine Eigenheit gibt.
+ * Auf Welle 9, 21, ... trifft es mit dem Blutmond zusammen. `from` = früheste Welle, in der
+ * es vorkommt.
  */
-export type MutId = 'gold' | 'swarm' | 'brittle' | 'hunt' | 'dark' | 'marked';
+export type MutId = 'gold' | 'swarm' | 'dark' | 'brittle' | 'fever' | 'hunt' | 'powder' | 'cores' | 'marked';
 export const MUTATORS: Record<MutId, { name: string; desc: string; col: RGB; from: number }> = {
   gold: { name: 'GOLDRAUSCH', desc: 'ALLE PUNKTE ZÄHLEN DOPPELT', col: [1, 0.86, 0.3], from: 3 },
-  swarm: { name: 'SCHWARM', desc: 'IRRLICHTER IN SCHAREN', col: [0.35, 0.9, 1], from: 3 },
+  swarm: { name: 'SCHWARM', desc: 'NUR IRRLICHTER - DAFÜR IN SCHAREN', col: [0.35, 0.9, 1], from: 3 },
+  dark: { name: 'FINSTERNIS', desc: 'DIE LICHTER ERLÖSCHEN', col: [0.62, 0.56, 1], from: 3 },
   brittle: { name: 'MORSCH', desc: 'EIN TREFFER GENÜGT - DAFÜR KOMMEN MEHR', col: [0.92, 0.86, 0.7], from: 3 },
-  hunt: { name: 'HETZJAGD', desc: 'DIE BRUT RENNT - KILLS HEIZEN DOPPELT', col: [1, 0.42, 0.3], from: 7 },
-  dark: { name: 'FINSTERNIS', desc: 'DIE LICHTER ERLÖSCHEN', col: [0.62, 0.56, 1], from: 7 },
-  marked: { name: 'GEZEICHNETE', desc: 'JEDES DRITTE MONSTER TRÄGT EIN MAL', col: [1, 0.3, 0.92], from: 7 },
+  fever: { name: 'FIEBER', desc: 'DER RAUSCH KÜHLT NICHT AB - ES KOMMEN MEHR', col: [1, 0.4, 0.62], from: 6 },
+  hunt: { name: 'HETZJAGD', desc: 'DIE BRUT RENNT - KILLS HEIZEN DOPPELT', col: [1, 0.42, 0.3], from: 6 },
+  powder: { name: 'PULVERFASS', desc: 'EIN BLÄHLING ZÜNDET DEN NÄCHSTEN', col: [1, 0.72, 0.2], from: 6 },
+  cores: { name: 'KERNREGEN', desc: 'DIE BRUT LÄSST KERNE FALLEN', col: [0.5, 1, 0.8], from: 6 },
+  marked: { name: 'GEZEICHNETE', desc: 'JEDES DRITTE MONSTER TRÄGT EIN MAL', col: [1, 0.3, 0.92], from: 6 },
 };
 const MUT_IDS = Object.keys(MUTATORS) as MutId[];
-const MUT_WAVE = 3,
-  MUT_EVERY = 4;
+const MUT_EVERY = 3;
+/** Fällt das Vorzeichen auf einen Blutmond, hat erst sein Banner Zeit – dann geht der Mond auf */
+const MUT_HERALD = 3.2;
+/**
+ * So viel dichter kommt der Nachschub unter einem Vorzeichen: was beim ersten Treffer zerfällt
+ * oder den Rausch füttert, darf zahlreicher sein.
+ */
+const MUT_FLOW: Partial<Record<MutId, number>> = { brittle: 1.7, swarm: 1.2, fever: 1.25, powder: 1.3 };
+/** Kernregen: so oft lässt ein Kill einen Kern fallen, frühestens nach dieser Pause (s) */
+const CORE_RAIN = 0.22,
+  CORE_RAIN_COOL = 2.5;
+/** Pulverfass: Blählinge kommen zu dritt und platzen schon bei einem Streifschuss der Nachbarn */
+const POWDER_PACK = 3,
+  POWDER_HP = 3;
+
+// ---------------------------------------------------------------- Fallgitter
+
+/** So lange vor dem Wechsel rasseln die Gitter, die sich gleich bewegen (s) */
+const GATE_WARN = 3;
+/** Der Gebeinfürst lässt weniger Zeit */
+const GATE_WARN_LORD = 1.8;
+/** Ein Gitter fällt in dieser Zeit herab ... */
+const GATE_FALL = 0.2;
+/** ... und wird in dieser wieder hochgezogen */
+const GATE_RISE = 1.1;
+/** ab dieser Höhe (0..1) passt man unter einem aufgehenden Gitter hindurch */
+const GATE_PASS = 0.6;
+/** so viel vom hochgezogenen Gitter ragt noch aus dem Sturz: die Dornen */
+const GATE_REST = 0.22;
+/** Schaden für den Spieler bzw. für Monster unter einem fallenden Gitter */
+const GATE_HURT = 20,
+  GATE_CRUSH = 12;
+/** Augen des Schädels im Sturz: Weg versperrt / wechselt gleich */
+export const GATE_SHUT: RGB = [1, 0.16, 0.12];
+export const GATE_DUE: RGB = [1, 0.82, 0.3];
+export const GATE_FREE: RGB = [0.2, 1, 0.62];
+const DUST: RGB = [0.6, 0.62, 0.56];
+/** Lautstärke eines Gitters je nach Entfernung */
+const gateVol = (d: number): number => clamp(1.15 - d / 16, 0.12, 1);
 
 // ---------------------------------------------------------------- Fürst und Blutmond
 
@@ -691,25 +732,37 @@ export class Game {
   private bossIn = 0;
   /** ein Fürst war fällig, während der letzte noch lebte */
   private bossDue = false;
+  /** > 0: der Blutmond wartet noch, bis das Vorzeichen der Welle sein Banner hatte */
+  private heraldIn = 0;
   private calmT = 0;
   /** 0..1: Blutmond */
   moon = 0;
 
   /** die Arena hat ihren eigenen Fürsten: den Aschefürsten mit seinen Glutsäulen */
   private readonly ash: boolean;
+  /** ... bzw. den Gebeinfürsten, der über die Fallgitter gebietet */
+  private readonly bone: boolean;
   omens: Omen[] = [];
   /** > 0: Hinweis auf den Sprung, wenn der erste Fürst zum ersten Mal zaubert */
   dashTipT = 0;
 
-  // Gezeichnete und Mutatoren
+  // Fallgitter
+  /** > 0: so viele Sekunden, bis die rasselnden Gitter wechseln */
+  gateT = 0;
+  /** bis zu dieser Welle ist der Wechsel schon angekündigt */
+  private gateFor = 0;
+  private gateTick = 0;
+
+  // Gezeichnete und Vorzeichen
   eliteKills = 0;
-  /** der Mutator der laufenden Welle */
+  /** das Vorzeichen der laufenden Welle */
   mutator: MutId | null = null;
   private lastMut: MutId | null = null;
-  /** alle Mutatoren der Partie, in der Reihenfolge ihres Auftretens (für die Auswertung) */
+  /** alle Vorzeichen der Partie, in der Reihenfolge ihres Auftretens (für die Auswertung) */
   mutLog: MutId[] = [];
   /** 0..1: Finsternis – die Lichter der Arena sind erloschen */
   dark = 0;
+  private coreRain = 0;
 
   // Multikills
   private multiN = 0;
@@ -770,9 +823,11 @@ export class Game {
   ) {
     this.arena = new Arena(def);
     this.ash = def.bossKind === 'ash';
+    this.bone = def.bossKind === 'bone';
     this.x = def.start.x;
     this.z = def.start.z;
     this.yaw = def.start.yaw;
+    this.initGates();
     this.arena.computeFlow(this.x, this.z);
   }
 
@@ -857,6 +912,7 @@ export class Game {
       this.bobAmp = damp(this.bobAmp, 0, 6, dt);
     }
 
+    if (A.gates.length > 0) this.updateGates(dt);
     this.flowT -= dt;
     if (this.flowT <= 0) {
       this.flowT = 0.15;
@@ -907,7 +963,7 @@ export class Game {
     this.dashTipT = Math.max(0, this.dashTipT - dt);
     this.dark = damp(this.dark, this.mutator === 'dark' ? 1 : 0, 1.3, dt);
     // Blutmond: zieht auf, sobald der Fürst angekündigt ist, und verblasst mit seinem Fall
-    const bloody = this.bossIn > 0 || (this.boss !== null && this.boss.state !== S_DYING);
+    const bloody = this.heraldIn > 0 || this.bossIn > 0 || (this.boss !== null && this.boss.state !== S_DYING);
     this.moon = damp(this.moon, bloody ? 1 : 0, bloody ? 1.1 : 0.7, dt);
   }
 
@@ -1024,7 +1080,7 @@ export class Game {
     this.overdrive = Math.max(0, this.overdrive - dt);
     if (this.overdrive > 0) {
       this.heat = 1;
-    } else if (this.heat > this.heatFloor) {
+    } else if (this.heat > this.heatFloor && this.mutator !== 'fever') {
       // der Boden bremst nur das Abkühlen – nach einer Entladung muss man sich wieder hochschießen
       const rate = this.sinceKill < 0.9 ? 0.015 + 0.055 * this.heat : 0.035 + 0.12 * this.heat;
       this.heat = Math.max(this.heatFloor, this.heat - dt * rate * Math.pow(0.5, this.perks.calm));
@@ -1042,6 +1098,7 @@ export class Game {
     this.dischargeCool = Math.max(0, this.dischargeCool - dt);
     this.heartCool = Math.max(0, this.heartCool - dt);
     this.overCool = Math.max(0, this.overCool - dt);
+    this.coreRain = Math.max(0, this.coreRain - dt);
     if (alt) this.discharge();
 
     this.fireCool -= dt;
@@ -1446,6 +1503,11 @@ export class Game {
         this.drop('over', e.x, e.z);
         this.overCool = OVER_COOL;
       }
+      // Kernregen: die Brut trägt Kerne in sich
+      if (this.mutator === 'cores' && !big && e.type !== 'skull' && this.coreRain <= 0 && Math.random() < CORE_RAIN) {
+        this.drop('core', e.x, e.z, this.nextCore());
+        this.coreRain = CORE_RAIN_COOL;
+      }
     }
   }
 
@@ -1731,6 +1793,7 @@ export class Game {
     };
     // Morsch: alles zerfällt beim ersten Treffer – nur der Koloss hält ein paar mehr aus
     if (this.mutator === 'brittle' && type !== 'lord') e.hp = type === 'brute' ? Math.ceil(def.hp / 5) : 1;
+    else if (this.mutator === 'powder' && type === 'bloater') e.hp = POWDER_HP;
     this.enemies.push(e);
     this.parts.burst(x, def.fly + def.h * 0.5, z, 8, def.gore, 1.6, 0.5, 0.05, 2.2);
     this.sfx.spawn();
@@ -1852,6 +1915,12 @@ export class Game {
           if (!A.isSolid(x, z)) this.spawn('skull', x, z);
         }
         this.flashes.push({ x: e.x, y: cy, z: e.z, radius: 7, col: ENEMIES.skull.gore, t: 0, life: 0.35, ball: 0 });
+        // der Gebeinfürst gebietet über die Gitter: mit seinen Irrlichtern wechseln sie außer der Reihe
+        if (this.bone && this.gateT <= 0) {
+          this.warnGates(GATE_WARN_LORD, this.gateCount(this.wave));
+          // steht die nächste Welle ohnehin bevor, wechseln sie dann nicht gleich noch einmal
+          if (this.nextWave - this.time < 8) this.gateFor = this.wave + 1;
+        }
       } else {
         // in Raserei (und ab dem dritten Fürsten) folgt jeder Salve eine zweite
         e.volley = rage || this.bossCount >= 3 ? 1 : 0;
@@ -2044,7 +2113,7 @@ export class Game {
     const A = this.arena;
     const r = e.def.radius * 0.8;
     if (e.def.fly === 0) A.moveGround(e, dx, dz, r);
-    else A.move(e, dx, dz, r, e.type === 'lord' ? A.tall : A.solid);
+    else A.move(e, dx, dz, r, e.type === 'lord' ? A.tall : e.type === 'skull' ? A.hard : A.solid);
   }
 
   private updateEnemies(dt: number): void {
@@ -2116,13 +2185,15 @@ export class Game {
       const dist = Math.hypot(dx, dz) || 0.001;
       const ux = dx / dist,
         uz = dz / dist;
+      // Irrlichter schlüpfen durch die Stäbe der Fallgitter, Speier spucken hindurch
+      const slip = e.type === 'skull';
       // freie Bahn zum Spieler? Für Läufer zählt Glut dabei als Hindernis
-      const see = A.los(e.x, e.z, px, pz, ground ? A.walkBlock : A.solid);
+      const see = A.los(e.x, e.z, px, pz, ground ? A.walkBlock : slip || e.type === 'spitter' ? A.hard : A.solid);
       let nx = ux,
         nz = uz;
       e.detour -= dt;
       if (!see || e.detour > 0) {
-        A.flowDir(e.x, e.z, tmpDir, ground);
+        A.flowDir(e.x, e.z, tmpDir, ground, slip);
         nx = tmpDir.x;
         nz = tmpDir.z;
       }
@@ -2250,7 +2321,7 @@ export class Game {
         bumped = A.moveGround(e, e.vx * dt, e.vz * dt, d.radius * 0.8);
         A.move(e, e.kx * dt, e.kz * dt, d.radius * 0.8);
       } else {
-        bumped = A.move(e, (e.vx + e.kx) * dt, (e.vz + e.kz) * dt, d.radius * 0.8, e.type === 'lord' ? A.tall : A.solid);
+        bumped = A.move(e, (e.vx + e.kx) * dt, (e.vz + e.kz) * dt, d.radius * 0.8, e.type === 'lord' ? A.tall : slip ? A.hard : A.solid);
       }
       // Der Sichtstrahl ist dünn, der Körper nicht: wer trotz freier Sicht an einer Ecke hängt, nimmt den Weg außen herum
       if (bumped && ground && see) e.detour = 0.5;
@@ -2447,6 +2518,11 @@ export class Game {
   /** Füttert die Arena laufend mit Nachschub; der Druck wächst mit der Zeit. */
   private direct(dt: number): void {
     const t = this.time;
+    // Fallgitter wechseln im Takt der Wellen: kurz vorher rasseln die, die sich gleich bewegen
+    if (this.arena.gates.length > 0 && this.wave >= 1 && this.gateT <= 0 && this.gateFor <= this.wave && t >= this.nextWave - GATE_WARN) {
+      this.gateFor = this.wave + 1;
+      this.warnGates(this.nextWave - t, this.gateCount(this.wave + 1));
+    }
     if (t >= this.nextWave) {
       this.wave++;
       this.nextWave = t + 24;
@@ -2471,12 +2547,22 @@ export class Game {
       }
       // Schutzsiegel laden sich mit jeder Welle neu
       this.wards = this.perks.ward;
-      this.setMutator(this.wave >= MUT_WAVE && (this.wave - MUT_WAVE) % MUT_EVERY === 0 ? this.pickMutator() : null);
+      // jede dritte Welle steht unter einem Vorzeichen
+      const mut = this.wave % MUT_EVERY === 0 ? this.pickMutator() : null;
+      this.setMutator(mut);
       if ((this.wave >= BOSS_WAVE && (this.wave - BOSS_WAVE) % BOSS_EVERY === 0) || this.bossDue) {
         // Blutmond: ein Fürst erwacht – lebt der letzte noch, kommt der nächste eine Welle später
         this.bossDue = this.boss !== null;
-        if (!this.bossDue) this.heraldBoss();
-      } else if (this.wave >= 6 && this.wave % 3 === 0) this.spawnPack('brute');
+        if (!this.bossDue) {
+          // unter einem Vorzeichen hat erst dessen Banner Zeit, dann geht der Mond auf
+          if (mut) this.heraldIn = MUT_HERALD;
+          else this.heraldBoss();
+        }
+      } else if (this.wave >= 7 && this.wave % 3 === 1) this.spawnPack('brute');
+    }
+    if (this.heraldIn > 0) {
+      this.heraldIn -= dt;
+      if (this.heraldIn <= 0) this.heraldBoss();
     }
     if (this.bossIn > 0) {
       this.bossIn -= dt;
@@ -2493,8 +2579,7 @@ export class Game {
     // nachladenden Kernen hält man sonst ewig durch. Irgendwann gewinnt die Gruft.
     const late = Math.max(0, t - RAMP_START);
     const wrath = this.bossKills;
-    // was beim ersten Treffer zerfällt, darf zahlreicher kommen; ein Schwarm ohnehin
-    const mutK = this.mutator === 'brittle' ? 1.7 : this.mutator === 'swarm' ? 1.2 : 1;
+    const mutK = (this.mutator && MUT_FLOW[this.mutator]) || 1;
     this.budget = Math.min(40 + 5 * wrath, this.budget + (0.45 + 0.014 * t + RAMP_BUDGET * late * late) * bossK * mutK * (1 + WRATH_FLOW * wrath) * dt);
     this.spawnT -= dt;
     const alive = this.alive;
@@ -2503,7 +2588,8 @@ export class Game {
     if (this.spawnT > 0 || alive >= cap) return;
 
     const type = this.pickType();
-    const cost = ENEMIES[type].cost * (type === 'skull' ? 4 : 1);
+    // Irrlichter kommen im Rudel; die Dreierrotte des Pulverfasses gibt es zum Preis von zweien
+    const cost = ENEMIES[type].cost * (type === 'skull' ? 4 : type === 'bloater' && this.mutator === 'powder' ? 2 : 1);
     if (this.budget >= cost || alive < 3) {
       this.spawnPack(type);
       this.budget = Math.max(-3, this.budget - cost);
@@ -2513,13 +2599,13 @@ export class Game {
     }
   }
 
-  /** Ein Mutator, der zu dieser Welle passt – nie derselbe zweimal hintereinander. */
+  /** Ein Vorzeichen, das zu dieser Welle passt – nie dasselbe zweimal hintereinander. */
   private pickMutator(): MutId {
     const pool = MUT_IDS.filter((id) => MUTATORS[id].from <= this.wave && id !== this.lastMut);
     return pool[Math.floor(Math.random() * pool.length)];
   }
 
-  /** Stellt die Welle unter einen Mutator (oder hebt ihn auf). Öffentlich nur zum Testen. */
+  /** Stellt die Welle unter ein Vorzeichen (oder hebt es auf). Öffentlich nur zum Testen. */
   setMutator(id: MutId | null): void {
     this.mutator = id;
     if (!id) return;
@@ -2551,7 +2637,8 @@ export class Game {
 
   private pickType(): EType {
     const w = this.wave;
-    if (this.mutator === 'swarm') return Math.random() < 0.85 ? 'skull' : 'grunt';
+    if (this.mutator === 'swarm') return 'skull';
+    if (this.mutator === 'powder') return Math.random() < 0.7 ? 'bloater' : 'grunt';
     let spitters = 0,
       brutes = 0;
     for (const e of this.enemies) {
@@ -2580,7 +2667,7 @@ export class Game {
     // die ersten Sekunden nah genug, damit sofort etwas passiert
     const near = this.time < 6;
     const p = this.arena.randomOpen(this.x, this.z, near ? 6 : 7.5, near ? 10 : 1e9, this.arena.def.spawnPath ?? 0);
-    const n = type === 'skull' ? (this.mutator === 'swarm' ? 6 : 4) : 1;
+    const n = type === 'skull' ? (this.mutator === 'swarm' ? 6 : 4) : type === 'bloater' && this.mutator === 'powder' ? POWDER_PACK : 1;
     for (let i = 0; i < n; i++) {
       let x = p.x,
         z = p.z;
@@ -2592,6 +2679,127 @@ export class Game {
       // der Zorn der Gruft zeichnet einen Teil des Nachschubs
       if (Math.random() < this.markChance) this.brand(e);
     }
+  }
+
+  // ================================================================ Fallgitter
+
+  /** So viele Gitter sind in dieser Welle höchstens unten */
+  private gateCount(wave: number): number {
+    return wave <= 1 ? 2 : wave <= 3 ? 3 : 4;
+  }
+
+  /** Das erste Muster steht von Anfang an – der Durchgang vor dem Spieler bleibt offen. */
+  private initGates(): void {
+    const A = this.arena;
+    if (A.gates.length === 0) return;
+    const far = (g: Gate): number => Math.hypot(g.x - this.x, g.z - this.z);
+    let keep = A.gates[0];
+    for (const g of A.gates) if (far(g) < far(keep)) keep = g;
+    A.planGates(this.gateCount(1), keep);
+    for (const g of A.gates) {
+      A.setGate(g, g.next);
+      g.pos = g.closed ? 0 : 1;
+    }
+  }
+
+  /** Ist dieses Gitter unten oder auf dem Weg dorthin? */
+  gateDown(g: Gate): boolean {
+    return g.moving !== 0 ? g.moving < 0 : g.closed;
+  }
+
+  /** Wird sich dieses Gitter beim angekündigten Wechsel bewegen? */
+  gateDue(g: Gate): boolean {
+    return this.gateT > 0 && g.next !== this.gateDown(g);
+  }
+
+  /** Kündigt einen Wechsel an: in `delay` Sekunden fallen bis zu `count` andere Gitter. */
+  private warnGates(delay: number, count: number): void {
+    this.arena.planGates(count);
+    this.gateT = delay;
+    this.gateTick = 0;
+  }
+
+  private updateGates(dt: number): void {
+    const A = this.arena;
+    const far = (g: Gate): number => Math.hypot(g.x - this.x, g.z - this.z);
+    if (this.gateT > 0) {
+      this.gateT -= dt;
+      this.gateTick -= dt;
+      // Was sich öffnet, wird schon vor dem Schlag hochgezogen: der neue Weg ist frei, bevor der
+      // alte zufällt – eingesperrt ist man nie.
+      if (this.gateT <= GATE_RISE * GATE_PASS) {
+        let near = 1e9;
+        for (const g of A.gates) {
+          if (g.next || !this.gateDown(g)) continue;
+          g.moving = 1;
+          near = Math.min(near, far(g));
+        }
+        if (near < 1e9) this.sfx.gateRise(gateVol(near));
+      }
+      if (this.gateT <= 0) {
+        for (const g of A.gates) if (g.next && !this.gateDown(g)) g.moving = -1;
+      } else if (this.gateTick <= 0) {
+        // was gleich wechselt, rasselt in seiner Führung
+        this.gateTick = 0.42;
+        let near = 1e9;
+        for (const g of A.gates) if (this.gateDue(g)) near = Math.min(near, far(g));
+        if (near < 1e9) this.sfx.gateWarn(gateVol(near));
+      }
+    }
+    for (const g of A.gates) {
+      if (g.moving < 0) {
+        g.pos -= dt / GATE_FALL;
+        if (g.pos <= 0) {
+          g.pos = 0;
+          g.moving = 0;
+          this.gateLands(g);
+        }
+      } else if (g.moving > 0) {
+        g.pos += dt / GATE_RISE;
+        if (g.closed && g.pos >= GATE_PASS) {
+          A.setGate(g, false);
+          this.flowT = 0;
+        }
+        if (g.pos >= 1) {
+          g.pos = 1;
+          g.moving = 0;
+        }
+      }
+    }
+  }
+
+  /** Ein Gitter schlägt auf: der Durchgang ist zu, und wer darunter steht, bekommt es zu spüren. */
+  private gateLands(g: Gate): void {
+    const A = this.arena;
+    A.setGate(g, true);
+    this.flowT = 0;
+    // drückt zur näheren Seite hinaus; true = stand wirklich unter dem Gitter
+    const squash = (o: { x: number; z: number }, r: number): boolean => {
+      const along = g.axis === 0 ? o.x - g.x : o.z - g.z,
+        across = g.axis === 0 ? o.z - g.z : o.x - g.x;
+      if (Math.abs(along) >= 0.5 + r || Math.abs(across) >= g.half + r) return false;
+      const to = (along >= 0 ? 1 : -1) * (0.5 + r + 0.002);
+      if (g.axis === 0) o.x = g.x + to;
+      else o.z = g.z + to;
+      return Math.abs(along) < 0.5;
+    };
+    const dist = Math.hypot(g.x - this.x, g.z - this.z);
+    // im Sprung rutscht man gerade noch darunter durch
+    if (squash(this, PLAYER_R)) this.hurt(GATE_HURT, g.x, g.z);
+    for (const e of this.enemies) {
+      if (e.state === S_DYING || e.type === 'skull' || e.type === 'lord') continue;
+      if (squash(e, e.def.radius * 0.8)) this.damage(e, GATE_CRUSH, 0, 0, e.x, e.def.fly + e.def.h * 0.6, e.z, true, true);
+    }
+    // Staub und Funken entlang der Schwelle
+    for (let i = 0; i < 16; i++) {
+      const s = rand(-g.half, g.half),
+        v = rand(-1.6, 1.6),
+        w = rand(-0.3, 0.3);
+      const spark = i % 4 === 0;
+      this.parts.spawn(g.axis === 0 ? g.x : g.x + s, 0.06, g.axis === 0 ? g.z + s : g.z, g.axis === 0 ? v : w, rand(0.4, 1.9), g.axis === 0 ? w : v, rand(0.3, 0.6), 0.05, spark ? SPARK : DUST, 3, spark ? 1 : 0);
+    }
+    this.shake = Math.min(2.5, this.shake + 1.1 / (1 + dist * 0.35));
+    this.sfx.gateSlam(gateVol(dist));
   }
 
   // ================================================================ Zeichnen
@@ -2738,6 +2946,14 @@ export class Game {
       }
       L.add(l.x, l.y, l.z, l.radius, c[0] * k, c[1] * k, c[2] * k);
     }
+    // Fallgitter: rotes Glimmen, wo der Weg versperrt ist; was gleich wechselt, flackert
+    for (const g of A.gates) {
+      const due = this.gateDue(g);
+      if (!due && !this.gateDown(g)) continue;
+      const c = due ? GATE_DUE : GATE_SHUT;
+      const k = (due ? 0.35 + 0.35 * Math.sin(time * 22) : 0.62) * (1 - 0.4 * dk);
+      L.add(g.x, 1.3, g.z, 4.4, c[0] * k, c[1] * k, c[2] * k);
+    }
     // viele Flüche auf einmal: nur jeder dritte wirft Licht, sonst sind die Lichter schnell aufgebraucht
     let curses = 0;
     for (const s of this.shots) {
@@ -2769,6 +2985,37 @@ export class Game {
         const rect = r.rects[l.sprite + (Math.floor(time * 9 + l.phase) % 3)];
         L.sample(l.sx, l.sy, l.sz, tmpL, 0.3);
         r.world.billboard(rect, rx, rz, l.sx, l.sy, l.sz, 12 / 32, 18 / 32, tmpL, WHITE, 1 - 0.8 * dk);
+      }
+    }
+
+    // ---- Fallgitter
+    if (A.gates.length > 0) {
+      const rect = r.rects.gate,
+        white = r.rects.white;
+      for (const g of A.gates) {
+        const due = this.gateDue(g);
+        const top = g.height;
+        // was gleich wechselt, rüttelt in seiner Führung
+        const raise = clamp(g.pos * (top - GATE_REST) + (due ? 0.016 + Math.sin(time * 47 + g.x * 3) * 0.016 : 0), 0, top - GATE_REST);
+        for (const i of g.cells) {
+          const cx = i % A.w,
+            cz = (i / A.w) | 0;
+          L.sample(cx + 0.5, 0.9, cz + 0.5, tmpL, 0.14);
+          // quer im Durchgang, in der Mitte der Zelle; der obere Teil steckt im Sturz
+          if (g.axis === 0) r.world.wallQuad(rect, cx + 0.5, cz, cx + 0.5, cz + 1, raise, top, 0, raise * 32, 32, top * 32, tmpL);
+          else r.world.wallQuad(rect, cx, cz + 0.5, cx + 1, cz + 0.5, raise, top, 0, raise * 32, 32, top * 32, tmpL);
+        }
+        // die Augenhöhlen des Schädels im Sturz glühen: rot = Weg versperrt, grün = frei
+        let eye: RGB = this.gateDown(g) ? GATE_SHUT : GATE_FREE;
+        if (due && Math.sin(time * 22) > 0) eye = GATE_DUE;
+        for (const side of [-0.516, 0.516]) {
+          for (const e of [-1, 1]) {
+            const a = (e * 2) / 32,
+              b = (e * 6) / 32;
+            if (g.axis === 0) r.world.wallQuad(white, g.x + side, g.z + a, g.x + side, g.z + b, top + 7 / 32, top + 12 / 32, 1, 1, 3, 3, WHITE, eye, 1);
+            else r.world.wallQuad(white, g.x + a, g.z + side, g.x + b, g.z + side, top + 7 / 32, top + 12 / 32, 1, 1, 3, 3, WHITE, eye, 1);
+          }
+        }
       }
     }
 

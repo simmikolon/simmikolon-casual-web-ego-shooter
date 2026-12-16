@@ -45,7 +45,26 @@ export const T = {
   EMBER_PILLAR_TOP: 36,
   OBSIDIAN: 37,
   OBSIDIAN2: 38,
-  COUNT: 39,
+  // Beinhaus
+  OSS_SKULLS: 39,
+  OSS_SKULLS_LIT: 40,
+  OSS_BONES: 41,
+  OSS_STONE: 42,
+  OSS_FLOOR: 43,
+  OSS_FLOOR2: 44,
+  OSS_FLOOR3: 45,
+  OSS_RUNE: 46,
+  OSS_VAULT: 47,
+  OSS_JAMB: 48,
+  OSS_ARCH_L: 49,
+  OSS_ARCH_R: 50,
+  OSS_PILLAR: 51,
+  OSS_PILLAR_TOP: 52,
+  OSS_BOX: 53,
+  OSS_BOXTOP: 54,
+  OSS_SILL_H: 55,
+  OSS_SILL_V: 56,
+  COUNT: 57,
 } as const;
 
 const STONE = ramp('#17131f', '#2a2638', '#423d55', '#5e5975', '#7f7a96', '#a5a1ba');
@@ -58,12 +77,20 @@ const WOOD = ramp('#150d13', '#2b1a22', '#46282e', '#663c38', '#875846', '#a87a5
 const MOSS = ramp('#1d3a2a', '#2f6a3a', '#5fa046');
 // Glutkrypta: warmer, rußiger Stein und Eisen
 const BASALT = ramp('#130b0e', '#23161a', '#392629', '#533b3a', '#725852', '#967a6e');
+const BASALT_RAMP = BASALT;
 const CINDER = ramp('#0f0a0d', '#1c1417', '#2c2124', '#413234', '#5a4847', '#776460');
 const IRON = ramp('#0b0a0f', '#17161e', '#272631', '#3c3b49', '#59586e');
 const ASHES = ramp('#4a3d3f', '#6b5a58', '#8d7b74');
 // Glut von dunkelrot bis weißgelb – alles leuchtend
 const HEAT = ['#7a1408', '#b5270a', '#e2480e', '#ff7a18', '#ffab2e', '#ffdc66', '#fff4b8'].map((c) => emi(c));
 const CRUST = ramp('#1c0907', '#2e100a', '#43190e');
+
+// Beinhaus: Gebein, kühler grünlicher Stein, dunkle Bodenplatten
+const BONE = ramp('#1b1812', '#3b3528', '#625944', '#8d8266', '#b9ad8b', '#e0d7b8');
+const CRYPT = ramp('#0d1312', '#19231f', '#28362f', '#3b4d43', '#536a5c', '#718a79');
+const FLAG = ramp('#0b1113', '#141e21', '#1f2d31', '#2e4045', '#41585c', '#5a7478');
+const GHOST = emi('#3dffa6');
+const GHOST_HI = emi('#d4ffe9');
 
 const CYAN = emi('#4df3ff');
 const MAGENTA = emi('#ff3df0');
@@ -407,19 +434,19 @@ function ashFloor(seed: number, ash: number, sparks: number): Pix {
 }
 
 /** Deckengewölbe: Steinplatten mit Kreuzrippen, die sich in jeder Zellenmitte treffen. */
-function vault(): Pix {
-  const p = bricks(57, CINDER, 16, 16, 0.12, 2);
+function vault(slab: Col[] = CINDER, rib: Col[] = BASALT, seed = 57): Pix {
+  const p = bricks(seed, slab, 16, 16, 0.12, 2);
   for (let i = 0; i < TILE; i++) {
     for (const x of [i, TILE - 1 - i]) {
-      p.set(x, i, BASALT[4]);
-      p.set(x + 1, i, BASALT[2]);
-      p.set(x - 1, i, CINDER[0]);
+      p.set(x, i, rib[4]);
+      p.set(x + 1, i, rib[2]);
+      p.set(x - 1, i, slab[0]);
     }
   }
   // Schlussstein
-  p.disc(16, 16, 3.4, 3.4, BASALT[1]);
-  p.disc(16, 16, 2.4, 2.4, BASALT[4]);
-  p.disc(15.6, 15.6, 1.2, 1.2, BASALT[5]);
+  p.disc(16, 16, 3.4, 3.4, rib[1]);
+  p.disc(16, 16, 2.4, 2.4, rib[4]);
+  p.disc(15.6, 15.6, 1.2, 1.2, rib[5]);
   return p;
 }
 
@@ -551,8 +578,8 @@ function grate(): Pix {
 }
 
 /** Sarkophag von der Seite – sichtbar ist die untere Hälfte (er ist 0,5 hoch). */
-function sarcSide(): Pix {
-  const p = bricks(351, BASALT, 32, 16, 0.08, 1);
+function sarcSide(BASALT: Col[] = BASALT_RAMP, glyph: Col = CYAN, seed = 351): Pix {
+  const p = bricks(seed, BASALT, 32, 16, 0.08, 1);
   for (let x = 0; x < TILE; x++) {
     // überstehender Deckel
     p.set(x, 16, BASALT[5]);
@@ -568,14 +595,14 @@ function sarcSide(): Pix {
     const x0 = 3 + k * 16;
     p.rect(x0, 21, 10, 8, BASALT[1]);
     p.rect(x0 + 1, 22, 8, 6, BASALT[0]);
-    p.stamp(x0 + 2, 22, ['.X..X.', 'X.XX.X', '..XX..', 'X.XX.X', '.X..X.', '..XX..'], { X: CYAN });
+    p.stamp(x0 + 2, 22, ['.X..X.', 'X.XX.X', '..XX..', 'X.XX.X', '.X..X.', '..XX..'], { X: glyph });
   }
   return p;
 }
 
 /** Deckplatte des Sarkophags mit erhabenem Kreuz. */
-function sarcTop(): Pix {
-  const p = bricks(352, BASALT, 32, 32, 0.1, 2);
+function sarcTop(BASALT: Col[] = BASALT_RAMP, gem: Col = CYAN, seed = 352): Pix {
+  const p = bricks(seed, BASALT, 32, 32, 0.1, 2);
   for (let i = 0; i < TILE; i++) {
     for (const k of [0, 31]) {
       p.set(i, k, BASALT[1]);
@@ -598,8 +625,183 @@ function sarcTop(): Pix {
   p.rect(7, 10, 17, 5, BASALT[4]);
   p.rect(13, 5, 4, 1, BASALT[5]);
   p.rect(7, 10, 16, 1, BASALT[5]);
-  p.rect(14, 11, 3, 3, CYAN);
+  p.rect(14, 11, 3, 3, gem);
   p.set(15, 12, emi('#ffffff'));
+  return p;
+}
+
+// ---------------------------------------------------------------- Beinhaus
+
+/** Ein Schädel von vorn, 7x7 Pixel. */
+const SKULL = ['.AABBB.', 'AABBBBC', 'AooBooC', 'BooBooC', 'BBBoBCC', '.BCBCB.', '.CoCoC.'];
+
+/** Schädelwand: versetzt gestapelte Schädel. `lit`: aus einigen Augenhöhlen glimmt es. */
+function skullWall(seed: number, lit: boolean): Pix {
+  const rng = mulberry32(seed);
+  const p = new Pix(TILE, TILE);
+  for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) p.set(x, y, BONE[rng() < 0.2 ? 1 : 0]);
+  for (let r = 0; r < 4; r++) {
+    for (let k = 0; k < 4; k++) {
+      const x0 = (k * 8 + (r & 1 ? 4 : 0)) % TILE,
+        y0 = r * 8;
+      // manche sind älter und dunkler
+      const o = rng() < 0.3 ? 1 : 0;
+      const glow = lit && rng() < 0.28;
+      const pal: Record<string, Col> = { A: BONE[5 - o], B: BONE[4 - o], C: BONE[2], o: glow ? GHOST : BONE[0] };
+      for (let j = 0; j < 7; j++) {
+        for (let i = 0; i < 7; i++) {
+          const c = pal[SKULL[j][i]];
+          if (c !== undefined) p.set((x0 + i) % TILE, y0 + j, c);
+        }
+      }
+      if (glow) {
+        p.set((x0 + 1) % TILE, y0 + 2, GHOST_HI);
+        p.set((x0 + 4) % TILE, y0 + 2, GHOST_HI);
+      }
+    }
+  }
+  return p;
+}
+
+/** Gestapelte Langknochen: abwechselnd liegende Schäfte und eine Reihe Gelenkköpfe von vorn. */
+function boneWall(seed: number): Pix {
+  const rng = mulberry32(seed);
+  const p = new Pix(TILE, TILE);
+  for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) p.set(x, y, BONE[rng() < 0.15 ? 1 : 0]);
+  for (let r = 0; r < 8; r++) {
+    const y0 = r * 4;
+    if (r & 1) {
+      // Gelenkköpfe
+      for (let k = 0; k < 8; k++) {
+        const x0 = k * 4 + (r & 2 ? 2 : 0);
+        const o = rng() < 0.3 ? 1 : 0;
+        p.set((x0 + 1) % TILE, y0, BONE[5 - o]);
+        p.set((x0 + 2) % TILE, y0, BONE[4 - o]);
+        p.set(x0 % TILE, y0 + 1, BONE[5 - o]);
+        p.set((x0 + 1) % TILE, y0 + 1, rng() < 0.5 ? BONE[2] : BONE[3]);
+        p.set((x0 + 2) % TILE, y0 + 1, BONE[3 - o]);
+        p.set(x0 % TILE, y0 + 2, BONE[3]);
+        p.set((x0 + 1) % TILE, y0 + 2, BONE[3 - o]);
+        p.set((x0 + 2) % TILE, y0 + 2, BONE[2]);
+      }
+    } else {
+      // zwei liegende Knochen je Reihe, mit verdickten Enden
+      for (let k = 0; k < 2; k++) {
+        const x0 = k * 16 + (r & 2 ? 8 : 0);
+        const o = rng() < 0.35 ? 1 : 0;
+        for (let i = 0; i < 15; i++) {
+          const end = i < 3 || i > 11;
+          const X = (x0 + i) % TILE;
+          if (end) p.set(X, y0, BONE[5 - o]);
+          p.set(X, y0 + 1, BONE[(end ? 4 : 5) - o]);
+          p.set(X, y0 + 2, BONE[end ? 3 : 2]);
+          if (end && i !== 2 && i !== 12) p.set(X, y0 + 3, BONE[2]);
+        }
+        p.set((x0 + 1) % TILE, y0 + 1, BONE[2]);
+        p.set((x0 + 13) % TILE, y0 + 1, BONE[2]);
+      }
+    }
+  }
+  return p;
+}
+
+/** Türpfosten: Quader mit der Führungsnut, in der das Fallgitter läuft. */
+function jamb(): Pix {
+  const p = bricks(441, CRYPT, 32, 16, 0.08, 1);
+  for (let y = 0; y < TILE; y++) {
+    p.set(13, y, CRYPT[5]);
+    p.set(14, y, CRYPT[1]);
+    p.set(15, y, CRYPT[0]);
+    p.set(16, y, CRYPT[0]);
+    p.set(17, y, CRYPT[1]);
+    p.set(18, y, CRYPT[4]);
+    // Eisenbeschlag
+    if (y % 8 === 3) for (const x of [12, 19]) p.set(x, y, IRON[4]);
+  }
+  return p;
+}
+
+/**
+ * Sturz über einem Fallgitter, zwei Zellen breit: oben Quader, unten ein Fries mit einem großen
+ * Schädel als Schlussstein. Unter dem Gewölbe ist nur die untere Hälfte zu sehen. Seine
+ * Augenhöhlen bleiben dunkel – das Spiel lässt sie je nach Zustand des Gitters glühen.
+ */
+function arch(): [Pix, Pix] {
+  const W = TILE * 2;
+  const p = new Pix(W, TILE);
+  const top = bricks(451, CRYPT, 32, 16, 0.08, 2);
+  for (let x = 0; x < W; x++) {
+    for (let y = 0; y < 16; y++) {
+      const i = (y * TILE + (x % TILE)) * 4,
+        o = (y * W + x) * 4;
+      for (let k = 0; k < 4; k++) p.d[o + k] = top.d[i + k];
+    }
+    // Fries: Wulst, vertieftes Band mit Gelenkköpfen, Wulst
+    p.set(x, 16, CRYPT[0]);
+    p.set(x, 17, BONE[5]);
+    p.set(x, 18, BONE[3]);
+    p.set(x, 19, CRYPT[0]);
+    for (let y = 20; y <= 27; y++) p.set(x, y, CRYPT[(x + y) % 9 === 0 ? 1 : 2]);
+    p.set(x, 28, CRYPT[0]);
+    p.set(x, 29, BONE[4]);
+    p.set(x, 30, BONE[2]);
+    p.set(x, 31, CRYPT[0]);
+  }
+  for (let k = 0; k < 8; k++) {
+    const x = 4 + k * 8;
+    if (Math.abs(x - 32) < 14) continue;
+    p.rect(x - 1, 23, 3, 3, BONE[2]);
+    p.rect(x - 1, 23, 2, 2, BONE[4]);
+  }
+  // Schlussstein-Schädel über der Fuge
+  p.ball(32, 22.5, 10.5, 6, BONE.slice(1), 0.6);
+  p.rect(26, 27, 12, 4, BONE[3]);
+  for (let x = 26; x < 38; x++) {
+    p.set(x, 27, BONE[4]);
+    p.set(x, 30, BONE[1]);
+    if (x % 2 === 1) for (let y = 28; y < 30; y++) p.set(x, y, BONE[0]);
+  }
+  p.set(25, 27, BONE[2]);
+  p.set(38, 27, BONE[2]);
+  // Augenhöhlen und Nase
+  p.rect(26, 20, 4, 5, BONE[0]);
+  p.rect(34, 20, 4, 5, BONE[0]);
+  p.rect(25, 21, 1, 3, BONE[0]);
+  p.rect(38, 21, 1, 3, BONE[0]);
+  p.rect(31, 24, 2, 3, BONE[0]);
+  p.set(30, 26, BONE[0]);
+  p.set(33, 26, BONE[0]);
+  const half = (x0: number): Pix => {
+    const h = new Pix(TILE, TILE);
+    for (let y = 0; y < TILE; y++) {
+      for (let x = 0; x < TILE; x++) {
+        const i = (y * W + x0 + x) * 4,
+          o = (y * TILE + x) * 4;
+        for (let k = 0; k < 4; k++) h.d[o + k] = p.d[i + k];
+      }
+    }
+    return h;
+  };
+  return [half(0), half(TILE)];
+}
+
+/** Schwelle unter einem Fallgitter: Bodenplatte mit der Eisenschiene, auf der es aufsetzt. */
+function sill(across: boolean): Pix {
+  const p = floor(461, 0, FLAG, [BONE[3], BONE[4]]);
+  for (let i = 0; i < TILE; i++) {
+    const put = (k: number, c: Col): void => (across ? p.set(i, k, c) : p.set(k, i, c));
+    put(13, IRON[4]);
+    put(14, IRON[2]);
+    put(15, IRON[0]);
+    put(16, IRON[0]);
+    put(17, IRON[2]);
+    put(18, IRON[3]);
+    // Löcher für die Dornen
+    if (i % 8 === 3 || i % 8 === 4) {
+      put(15, CRYPT[0]);
+      put(16, CRYPT[0]);
+    } else if (i % 8 === 7) put(14, IRON[4]);
+  }
   return p;
 }
 
@@ -651,6 +853,26 @@ export function buildTiles(): { data: Uint8Array; list: Pix[] } {
   list[T.EMBER_PILLAR_TOP] = pillar(true, BASALT);
   list[T.OBSIDIAN] = bigPillar(false, CINDER, CYAN, false);
   list[T.OBSIDIAN2] = bigPillar(true, CINDER, CYAN, false);
+
+  // ---- Beinhaus
+  const chips = [BONE[3], BONE[4]];
+  list[T.OSS_SKULLS] = skullWall(411, false);
+  list[T.OSS_SKULLS_LIT] = skullWall(412, true);
+  list[T.OSS_BONES] = boneWall(413);
+  list[T.OSS_STONE] = bricks(414, CRYPT, 32, 16, 0.08, 3);
+  list[T.OSS_FLOOR] = floor(421, 0, FLAG, chips);
+  list[T.OSS_FLOOR2] = floor(422, 5, FLAG, chips);
+  list[T.OSS_FLOOR3] = floor(423, 12, FLAG, chips);
+  list[T.OSS_RUNE] = runeFloor(floor(431, 0, FLAG, chips), FLAG);
+  list[T.OSS_VAULT] = vault(CRYPT, BONE, 58);
+  list[T.OSS_JAMB] = jamb();
+  [list[T.OSS_ARCH_L], list[T.OSS_ARCH_R]] = arch();
+  list[T.OSS_PILLAR] = pillar(false, BONE);
+  list[T.OSS_PILLAR_TOP] = pillar(true, BONE);
+  list[T.OSS_BOX] = sarcSide(CRYPT, GHOST, 471);
+  list[T.OSS_BOXTOP] = sarcTop(CRYPT, GHOST, 472);
+  list[T.OSS_SILL_H] = sill(true);
+  list[T.OSS_SILL_V] = sill(false);
 
   const data = new Uint8Array(T.COUNT * TILE * TILE * 4);
   list.forEach((p, i) => data.set(p.d, i * TILE * TILE * 4));

@@ -52,10 +52,15 @@ export interface ArenaDef {
   musicKey?: number;
   /** Name des Fürsten, der hier zum Blutmond erwacht (Standard: DER GRUFTFÜRST) */
   boss?: string;
-  /** 'ash' = der Aschefürst: eigene Gestalt, Glutgeschosse und Glutsäulen statt Flüchen */
-  bossKind?: 'ash';
+  /**
+   * 'ash' = der Aschefürst: eigene Gestalt, Glutgeschosse und Glutsäulen statt Flüchen.
+   * 'bone' = der Gebeinfürst: wenn er Irrlichter ruft, wechseln die Fallgitter außer der Reihe.
+   */
+  bossKind?: 'ash' | 'bone';
   /** Tönung seines Sprites */
   bossTint?: RGB;
+  /** Farbe des Lichts an offenen Fallgittern (Standard: fahles Grün) */
+  gateCol?: RGB;
 }
 
 type Tex = number | ((x: number, z: number) => number);
@@ -73,7 +78,7 @@ export interface CellType {
   /** Deckenhöhe (0 = offener Himmel) */
   ceil: number;
   floorTex?: Tex;
-  ceilTex?: number;
+  ceilTex?: Tex;
   segs?: Seg[];
   topTex?: number;
   /**
@@ -83,6 +88,39 @@ export interface CellType {
   lava?: boolean;
   /** Textur des Wandfußes unter Bodenhöhe, wo die Wand in der Glut steht (Standard: T.LAVARIM) */
   footTex?: number;
+  /**
+   * Durchgang mit Fallgitter: begehbar, solange das Gitter oben ist. Benachbarte Zellen bilden
+   * ein Gitter; `ceil` ist die Höhe des Durchgangs.
+   */
+  gate?: boolean;
+  /** Mauerwerk über einer niedrigeren Decke, vom höheren Nachbarn aus gesehen (Standard: Gesims) */
+  lintel?: Seg[];
+}
+
+/** Ein Fallgitter: sperrt einen Durchgang zwischen zwei Räumen, solange es unten ist. */
+export interface Gate {
+  /** Zellen des Durchgangs */
+  cells: number[];
+  /** Mitte des Durchgangs */
+  x: number;
+  z: number;
+  /** Richtung, in der man hindurchgeht: 0 = entlang x, 1 = entlang z */
+  axis: 0 | 1;
+  /** halbe Breite quer dazu */
+  half: number;
+  /** Höhe des Durchgangs */
+  height: number;
+  /** die beiden Räume, die es verbindet */
+  a: number;
+  b: number;
+  /** unten: sperrt den Weg */
+  closed: boolean;
+  /** Zustand nach dem nächsten Wechsel (siehe planGates) */
+  next: boolean;
+  /** 0 = unten, 1 = ganz hochgezogen – die Darstellung; das Spiel bewegt es */
+  pos: number;
+  /** -1 = fällt, 1 = wird hochgezogen, 0 = ruht */
+  moving: number;
 }
 
 /** So tief liegt die Glut unter dem Boden */
@@ -161,8 +199,10 @@ const DIRS: [number, number][] = [
 export class Arena {
   readonly w: number;
   readonly h: number;
-  /** blockiert Bewegung */
+  /** blockiert Bewegung – Mauern und alle Fallgitter, die gerade unten sind */
   readonly solid: Uint8Array;
+  /** nur die Mauern: was auch den aufhält, der durch Gitterstäbe schlüpft */
+  readonly hard: Uint8Array;
   /** blockiert Schüsse und Sicht (nur hohe Wände) */
   readonly shot: Uint8Array;
   /** Glut: begehbar, aber sie brennt */
@@ -184,6 +224,13 @@ export class Arena {
   readonly flow: Int16Array;
   /** dasselbe für Bodenmonster, die um die Glut herumlaufen müssen */
   readonly flowWalk: Int16Array;
+  /** ... und für Irrlichter, die durch die Stäbe der Fallgitter schlüpfen */
+  readonly flowSlip: Int16Array;
+  /** Fallgitter der Arena (leer, wenn sie keine hat) */
+  readonly gates: Gate[];
+  /** zählt jede Änderung an den Gittern – wer Wege zwischenspeichert, erkennt daran, dass sie veraltet sind */
+  gateRev = 0;
+  private rooms = 0;
   private cells: Record<string, CellType>;
   private open: number[] = [];
   /** freie Zellen unter hoher Decke oder offenem Himmel, nie über der Glut */
@@ -222,7 +269,7 @@ export class Arena {
         this.ceil[i] = c.ceil;
         this.occ[i] = c.solid ? (c.height >= 0.9 ? 255 : 150) : 0;
         if (this.lava[i]) this.lavaCells.push(i);
-        else if (!c.solid) {
+        else if (!c.solid && !c.gate) {
           this.open.push(i);
           if (!this.tall[i]) this.tallOpen.push(i);
         }
@@ -230,6 +277,9 @@ export class Arena {
     }
     this.hasLava = this.lavaCells.length > 0;
     this.flowWalk = this.hasLava ? new Int16Array(n) : this.flow;
+    this.gates = this.findGates();
+    this.hard = this.gates.length > 0 ? this.solid.slice() : this.solid;
+    this.flowSlip = this.gates.length > 0 ? new Int16Array(n) : this.flow;
     this.buildGlow();
     for (let i = 0; i < n; i++) {
       this.lightMap[i * 2] = this.occ[i];
@@ -244,6 +294,106 @@ export class Arena {
     const c = this.cells[this.def.map[z][x]];
     if (!c) throw new Error(`Unbekanntes Kartenzeichen "${this.def.map[z][x]}"`);
     return c;
+  }
+
+  // ---- Fallgitter
+
+  /** Sucht die Durchgänge der Karte und die Räume, die sie verbinden. */
+  private findGates(): Gate[] {
+    const { w, h, solid } = this;
+    const isGate = (x: number, z: number): boolean => x >= 0 && z >= 0 && x < w && z < h && this.cell(x, z).gate === true;
+    const free = (x: number, z: number): boolean => x >= 0 && z >= 0 && x < w && z < h && !solid[z * w + x] && !isGate(x, z);
+    // zusammenhängende Zellen von (x,z) aus, soweit `ok` reicht
+    const seen = new Uint8Array(w * h);
+    const flood = (x: number, z: number, ok: (x: number, z: number) => boolean): number[] => {
+      const out = [z * w + x];
+      seen[z * w + x] = 1;
+      for (let k = 0; k < out.length; k++) {
+        const cx = out[k] % w,
+          cz = (out[k] / w) | 0;
+        for (const [dx, dz] of DIRS) {
+          const nx = cx + dx,
+            nz = cz + dz;
+          if (!ok(nx, nz) || seen[nz * w + nx]) continue;
+          seen[nz * w + nx] = 1;
+          out.push(nz * w + nx);
+        }
+      }
+      return out;
+    };
+    const groups: number[][] = [];
+    for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) if (isGate(x, z) && !seen[z * w + x]) groups.push(flood(x, z, isGate));
+    if (groups.length === 0) return [];
+    // Räume: was an freien Zellen zusammenhängt, wenn alle Gitter unten wären
+    const room = new Int16Array(w * h).fill(-1);
+    for (let z = 0; z < h; z++) {
+      for (let x = 0; x < w; x++) {
+        if (!free(x, z) || seen[z * w + x]) continue;
+        for (const i of flood(x, z, free)) room[i] = this.rooms;
+        this.rooms++;
+      }
+    }
+    return groups.map((cells) => {
+      const x0 = cells[0] % w,
+        z0 = (cells[0] / w) | 0;
+      const axis = free(x0 - 1, z0) && free(x0 + 1, z0) ? 0 : 1;
+      const step = axis === 0 ? 1 : w;
+      let x = 0,
+        z = 0;
+      for (const i of cells) {
+        x += (i % w) + 0.5;
+        z += ((i / w) | 0) + 0.5;
+      }
+      const a = room[cells[0] - step],
+        b = room[cells[0] + step];
+      if (a < 0 || b < 0) throw new Error(`Arena ${this.def.id}: Fallgitter bei ${x0},${z0} verbindet keine zwei Räume`);
+      return { cells, x: x / cells.length, z: z / cells.length, axis, half: cells.length / 2, height: this.ceil[cells[0]], a, b, closed: false, next: false, pos: 1, moving: 0 };
+    });
+  }
+
+  /**
+   * Legt fest, welche Gitter nach dem nächsten Wechsel unten sind (`next`) – höchstens `count`.
+   * Ein zufälliger Spannbaum über die Räume bleibt offen: von jedem Raum führt immer ein Weg in
+   * jeden anderen. Was gerade unten ist, kommt zuerst in den Baum – es geht also hoch, und dafür
+   * fallen andere. `keep` bleibt auf jeden Fall offen.
+   */
+  planGates(count: number, keep?: Gate): void {
+    const order = this.gates.slice();
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+    const rank = (g: Gate): number => (g === keep ? 0 : g.closed ? 1 : 2);
+    order.sort((p, q) => rank(p) - rank(q));
+    const parent: number[] = [];
+    for (let i = 0; i < this.rooms; i++) parent.push(i);
+    const find = (i: number): number => {
+      while (parent[i] !== i) i = parent[i] = parent[parent[i]];
+      return i;
+    };
+    let left = count;
+    for (const g of order) {
+      const a = find(g.a),
+        b = find(g.b);
+      if (a !== b) {
+        parent[a] = b;
+        g.next = false;
+      } else {
+        // schließt nur einen Kreis: auf dieses Gitter kann das Wegenetz verzichten
+        g.next = left > 0 && g !== keep;
+        if (g.next) left--;
+      }
+    }
+  }
+
+  /** Lässt ein Gitter fallen bzw. gibt den Durchgang frei. */
+  setGate(g: Gate, closed: boolean): void {
+    g.closed = closed;
+    for (const i of g.cells) {
+      this.solid[i] = closed ? 1 : 0;
+      this.walkBlock[i] = this.solid[i] | this.lava[i];
+    }
+    this.gateRev++;
   }
 
   /** Glutschein: fällt mit dem Abstand zur nächsten Glut ab und dringt nicht durch Wände. */
@@ -391,7 +541,7 @@ export class Arena {
         const floorY = c.lava ? -LAVA_DEPTH : 0;
         flat(x, z, floorY, texOf(c.floorTex ?? T.FLOOR, x, z), 1, sky);
         // Decke
-        if (c.ceil > 0) flat(x, z, c.ceil, c.ceilTex ?? T.CEIL, -1, 0);
+        if (c.ceil > 0) flat(x, z, c.ceil, texOf(c.ceilTex ?? T.CEIL, x, z), -1, 0);
         for (const [dx, dz] of DIRS) {
           const nb = this.cell(x + dx, z + dz);
           if (nb.solid) {
@@ -405,8 +555,13 @@ export class Arena {
           } else {
             // Rand der Glutrinne
             if (c.lava && !nb.lava) wall(x, z, dx, dz, floorY, 0, T.LAVARIM, sky);
-            // Gesims über der Arkade, vom Hof aus gesehen
-            if (c.ceil === 0 && nb.ceil > 0) wall(x, z, dx, dz, nb.ceil, nb.ceil + LINTEL, lintelTex, 1);
+            // Gesims über der Arkade, vom Hof aus gesehen – oder der Sturz über einem niedrigeren Durchgang
+            if (nb.ceil > 0 && (c.ceil === 0 || c.ceil > nb.ceil)) {
+              const top = c.ceil > 0 ? c.ceil : 1e9;
+              for (const s of nb.lintel ?? [{ y0: nb.ceil, y1: nb.ceil + LINTEL, tex: lintelTex }]) {
+                if (s.y0 < top) wall(x, z, dx, dz, s.y0, Math.min(s.y1, top), texOf(s.tex, x + dx, z + dz), sky);
+              }
+            }
           }
         }
       }
@@ -535,15 +690,16 @@ export class Arena {
   computeFlow(px: number, pz: number): void {
     this.fillField(this.flow, px, pz, false);
     if (this.hasLava) this.fillField(this.flowWalk, px, pz, true);
+    if (this.gates.length > 0) this.fillField(this.flowSlip, px, pz, false, this.hard);
   }
 
   /**
    * Füllt ein Entfernungsfeld von (px,pz) aus. Mit `ground` zu Fuß: der Weg führt nie vom
    * festen Boden in die Glut (wohl aber aus ihr heraus – steht das Ziel in der Glut, endet
-   * der Weg an ihrem Rand).
+   * der Weg an ihrem Rand). `solid`: was den Weg versperrt.
    */
-  fillField(field: Int16Array, px: number, pz: number, ground: boolean): void {
-    const { w, h, queue, solid, lava } = this;
+  fillField(field: Int16Array, px: number, pz: number, ground: boolean, solid: Uint8Array = this.solid): void {
+    const { w, h, queue, lava } = this;
     field.fill(-1);
     const sx = Math.floor(px),
       sz = Math.floor(pz);
@@ -579,8 +735,8 @@ export class Arena {
    * Richtung (normiert) von (x,z) entlang eines Entfernungsfelds zu dessen Ziel.
    * `ground`: zu Fuß – wer nicht schon in der Glut steht, weicht ihr aus.
    */
-  fieldDir(field: Int16Array, x: number, z: number, out: { x: number; z: number }, ground: boolean): void {
-    const { w, h, solid, lava } = this;
+  fieldDir(field: Int16Array, x: number, z: number, out: { x: number; z: number }, ground: boolean, solid: Uint8Array = this.solid): void {
+    const { w, h, lava } = this;
     const cx = Math.floor(x),
       cz = Math.floor(z);
     const inside = cx >= 0 && cz >= 0 && cx < w && cz < h;
@@ -617,9 +773,13 @@ export class Arena {
     out.z = tz / l;
   }
 
-  /** Richtung (normiert) von (x,z) entlang des Fluss-Felds zum Spieler. */
-  flowDir(x: number, z: number, out: { x: number; z: number }, ground = false): void {
-    this.fieldDir(ground ? this.flowWalk : this.flow, x, z, out, ground);
+  /**
+   * Richtung (normiert) von (x,z) entlang des Fluss-Felds zum Spieler. `ground`: zu Fuß um die
+   * Glut herum; `slip`: durch die Stäbe der Fallgitter hindurch.
+   */
+  flowDir(x: number, z: number, out: { x: number; z: number }, ground = false, slip = false): void {
+    if (slip) this.fieldDir(this.flowSlip, x, z, out, false, this.hard);
+    else this.fieldDir(ground ? this.flowWalk : this.flow, x, z, out, ground);
   }
 
   /**
@@ -675,10 +835,11 @@ const CYAN: RGB = [0.12, 0.8, 1.0];
 const ORANGE: RGB = [1.0, 0.5, 0.12];
 const LIME: RGB = [0.5, 0.95, 0.2];
 const VIOLET: RGB = [0.66, 0.36, 1.0];
+const GHOST: RGB = [0.2, 1.0, 0.62];
 
 /** Fackel an einer Wandfläche; (dx,dz) zeigt von der Wand weg in den Raum. */
-function torch(x: number, z: number, dx: number, dz: number, kind: 'm' | 'c' | 'o', y = 0.82): LightDef {
-  const col = kind === 'm' ? MAGENTA : kind === 'c' ? CYAN : ORANGE;
+function torch(x: number, z: number, dx: number, dz: number, kind: 'm' | 'c' | 'o' | 'g', y = 0.82): LightDef {
+  const col = kind === 'm' ? MAGENTA : kind === 'c' ? CYAN : kind === 'g' ? GHOST : ORANGE;
   return {
     x: x + dx * 0.4,
     y: y + 0.45,
@@ -691,6 +852,18 @@ function torch(x: number, z: number, dx: number, dz: number, kind: 'm' | 'c' | '
     sz: z + dz * 0.09,
     phase: (x * 3.7 + z * 1.3) % 6.28,
   };
+}
+
+/**
+ * Für drehsymmetrische Arenen: stellt eine Fackel viermal auf, jeweils um 90° um die Mitte
+ * (c,c) gedreht.
+ */
+function torch4(L: LightDef[], c: number, x: number, z: number, dx: number, dz: number, kind: 'm' | 'c' | 'o' | 'g', y?: number): void {
+  for (let k = 0; k < 4; k++) {
+    L.push(torch(x, z, dx, dz, kind, y));
+    [x, z] = [2 * c - z, x];
+    [dx, dz] = [-dz, dx];
+  }
 }
 
 const GRUFT: ArenaDef = {
@@ -951,17 +1124,6 @@ const KRYPTA: ArenaDef = {
       for (let i = 0; i < k; i++) [x, z] = [2 * C - z, x];
       return [x, z];
     };
-    const dir = (k: number, dx: number, dz: number): [number, number] => {
-      for (let i = 0; i < k; i++) [dx, dz] = [-dz, dx];
-      return [dx, dz];
-    };
-    const torch4 = (x: number, z: number, dx: number, dz: number, kind: 'm' | 'c' | 'o', y?: number): void => {
-      for (let k = 0; k < 4; k++) {
-        const [tx, tz] = turn(k, x, z);
-        const [nx, nz] = dir(k, dx, dz);
-        L.push(torch(tx, tz, nx, nz, kind, y));
-      }
-    };
     // Kristall über dem Altar
     L.push({ x: C, y: 1.5, z: C, radius: 9, col: VIOLET, sprite: 'crystal', sx: C, sy: 0.72, sz: C, phase: 0 });
     // Glutfälle: unsichtbare Lichtquellen davor
@@ -970,16 +1132,191 @@ const KRYPTA: ArenaDef = {
       L.push({ x, y: 1.2, z, radius: 8.5, col: [EMBER[0] * 1.5, EMBER[1] * 1.5, EMBER[2] * 1.5], sprite: '', sx: x, sy: 0, sz: z, phase: k * 1.7 });
     }
     // kalte Flammen an den Eckpfeilern des Grabens, den Räumen zugewandt
-    torch4(22.5, 9, 0, -1, 'c', 1.0);
-    torch4(23, 9.5, 1, 0, 'c', 1.0);
+    torch4(L, C, 22.5, 9, 0, -1, 'c', 1.0);
+    torch4(L, C, 23, 9.5, 1, 0, 'c', 1.0);
     // ... und an den Außenwänden jedes Raums
-    torch4(21.5, 1, 0, 1, 'c');
-    torch4(31, 8.5, -1, 0, 'c');
+    torch4(L, C, 21.5, 1, 0, 1, 'c');
+    torch4(L, C, 31, 8.5, -1, 0, 'c');
     // Glutfackeln an den großen Pfeilern, zur Raummitte hin
-    torch4(26, 5, -1, 0, 'o', 1.0);
-    torch4(27, 6, 0, 1, 'o', 1.0);
+    torch4(L, C, 26, 5, -1, 0, 'o', 1.0);
+    torch4(L, C, 27, 6, 0, 1, 'o', 1.0);
     return L;
   },
 };
 
-export const ARENAS: ArenaDef[] = [GRUFT, KRYPTA];
+// ---------------------------------------------------------------- Arena 3
+
+/** Höhe der Durchgänge – darüber sitzt der Sturz mit dem Schädel */
+const DOOR_H = 2;
+
+/**
+ * Das Beinhaus: neun Kammern im Quadrat – der Altarhof in der Mitte, vier Höfe mit Beintürmen
+ * in den Ecken, dazwischen vier Grüfte unter dem Gewölbe. Zwölf Durchgänge verbinden die
+ * Nachbarn, jeder mit einem Fallgitter. Drehsymmetrisch wie die Glutkrypta.
+ *
+ * Kartenzeichen:
+ *   G Durchgang mit Fallgitter   J Türpfosten mit Führungsnut   S Gebeinkiste (niedrige Deckung)
+ *   O Beinturm                   P Knochenpfeiler unter dem Gewölbe
+ */
+const BEIN_MAP = [
+  '################################',
+  '#........#,,,,,,,,,,,,#........#',
+  '#.S......#,,,,,SS,,,,,#......S.#',
+  '#........J,,,P,,,,P,,,J........#',
+  '#...OO...G,,,,,,,,,,,,G...OO...#',
+  '#...OO...G,,,,,,,,,,,,G...OO...#',
+  '#........J,,,P,,,,P,,,J........#',
+  '#........#,,,,,,,,,,,,#........#',
+  '#........#,,,,,,,,,,,,#........#',
+  '###JGGJ#######JGGJ#######JGGJ###',
+  '#,,,,,,,,#............#,,,,,,,,#',
+  '#,,,,,,,,#.O........O.#,,,,,,,,#',
+  '#,,,,,,,,#............#,,,,,,,,#',
+  '#,,P,,P,,#...::::::...#,,P,,P,,#',
+  '#,,,,,,,,J...:....:...J,,,,,,,,#',
+  '#,S,,,,,,G...:.BB.:...G,,,,,,S,#',
+  '#,S,,,,,,G...:.BB.:...G,,,,,,S,#',
+  '#,,,,,,,,J...:....:...J,,,,,,,,#',
+  '#,,P,,P,,#...::::::...#,,P,,P,,#',
+  '#,,,,,,,,#............#,,,,,,,,#',
+  '#,,,,,,,,#.O........O.#,,,,,,,,#',
+  '#,,,,,,,,#............#,,,,,,,,#',
+  '###JGGJ#######JGGJ#######JGGJ###',
+  '#........#,,,,,,,,,,,,#........#',
+  '#........#,,,,,,,,,,,,#........#',
+  '#........J,,,P,,,,P,,,J........#',
+  '#...OO...G,,,,,,,,,,,,G...OO...#',
+  '#...OO...G,,,,,,,,,,,,G...OO...#',
+  '#........J,,,P,,,,P,,,J........#',
+  '#.S......#,,,,,SS,,,,,#......S.#',
+  '#........#,,,,,,,,,,,,#........#',
+  '################################',
+];
+
+const beinAt = (x: number, z: number): string => BEIN_MAP[z]?.[x] ?? '#';
+const ossBase = (x: number, z: number): number => (h2(x * 3 + 1, z * 5 + 2) < 0.16 ? T.OSS_SKULLS_LIT : T.OSS_SKULLS);
+const ossFloor = (x: number, z: number): number => {
+  const r = h2(x + 5, z + 13);
+  return r < 0.5 ? T.OSS_FLOOR : r < 0.82 ? T.OSS_FLOOR2 : T.OSS_FLOOR3;
+};
+/** Schwelle und Schlitz darüber: die Schiene läuft quer zum Durchgang */
+const sillTex = (x: number, z: number): number => (beinAt(x - 1, z) !== '.' && beinAt(x - 1, z) !== ',' ? T.OSS_SILL_H : T.OSS_SILL_V);
+/** Der Sturz ist zwei Zellen breit: linke und rechte Hälfte des Schädels */
+const archTex = (x: number, z: number): number => (beinAt(x - 1, z) === 'G' || beinAt(x, z - 1) === 'G' ? T.OSS_ARCH_R : T.OSS_ARCH_L);
+
+const BEIN_CELLS: Record<string, CellType> = {
+  '#': {
+    solid: true,
+    height: 3,
+    ceil: 0,
+    segs: [
+      { y0: 0, y1: 1, tex: ossBase },
+      { y0: 1, y1: 2, tex: T.OSS_BONES },
+      { y0: 2, y1: 3, tex: T.OSS_STONE },
+    ],
+  },
+  J: {
+    solid: true,
+    height: 3,
+    ceil: 0,
+    segs: [
+      { y0: 0, y1: 1, tex: T.OSS_JAMB },
+      { y0: 1, y1: 2, tex: T.OSS_JAMB },
+      { y0: 2, y1: 3, tex: T.OSS_STONE },
+    ],
+  },
+  G: {
+    solid: false,
+    height: 0,
+    ceil: DOOR_H,
+    gate: true,
+    floorTex: sillTex,
+    ceilTex: sillTex,
+    lintel: [{ y0: DOOR_H, y1: 3, tex: archTex }],
+  },
+  P: {
+    solid: true,
+    height: VAULT_H,
+    ceil: 0,
+    segs: [
+      { y0: 0, y1: 1, tex: T.OSS_PILLAR },
+      { y0: 1, y1: 2, tex: T.OSS_PILLAR_TOP },
+      { y0: 2, y1: VAULT_H, tex: T.OSS_PILLAR_TOP },
+    ],
+  },
+  O: {
+    solid: true,
+    height: 3,
+    ceil: 0,
+    segs: [
+      { y0: 0, y1: 1, tex: T.OSS_SKULLS_LIT },
+      { y0: 1, y1: 2, tex: T.OSS_BONES },
+      { y0: 2, y1: 3, tex: T.OSS_SKULLS },
+    ],
+  },
+  S: { solid: true, height: 0.5, ceil: 0, segs: [{ y0: 0, y1: 0.5, tex: T.OSS_BOX }], topTex: T.OSS_BOXTOP },
+  '.': { solid: false, height: 0, ceil: 0, floorTex: ossFloor },
+  ':': { solid: false, height: 0, ceil: 0, floorTex: T.OSS_RUNE },
+  ',': { solid: false, height: 0, ceil: VAULT_H, floorTex: ossFloor, ceilTex: T.OSS_VAULT },
+};
+
+const BEINHAUS: ArenaDef = {
+  id: 'beinhaus',
+  name: 'DAS BEINHAUS',
+  where: 'IM BEINHAUS',
+  unlockMinutes: 3,
+  cells: BEIN_CELLS,
+  map: BEIN_MAP,
+  // in der Südgruft, mit Blick durch den Durchgang auf den Altar
+  start: { x: 16, z: 27, yaw: -Math.PI / 2 },
+  altar: { x: 16, z: 16 },
+  tip: 'MIT JEDER WELLE FALLEN ANDERE GITTER',
+  tipCol: [0.6, 1, 0.8],
+  spawnPath: 34,
+  mix: { skull: 1.3 },
+  musicKey: 2,
+  boss: 'DER GEBEINFÜRST',
+  bossKind: 'bone',
+  bossTint: [0.82, 1, 0.8],
+  theme: {
+    fog: [0.02, 0.048, 0.044],
+    fogDensity: 0.056,
+    ambient: [0.085, 0.115, 0.105],
+    moonDir: [0.42, 0.78, 0.46],
+    moonCol: [0.13, 0.17, 0.15],
+    glow: [0, 0, 0],
+    // Totennacht: grünschwarzer Himmel, fahles Polarlicht, ein beinbleicher Mond
+    sky: {
+      top: [0.006, 0.02, 0.022],
+      horizon: [0.05, 0.2, 0.15],
+      auroraA: [0.25, 1.0, 0.55],
+      auroraB: [0.75, 0.95, 0.4],
+      moon: [0.9, 0.88, 0.7],
+      moonDark: [0.6, 0.58, 0.42],
+      halo: [0.3, 0.42, 0.26],
+      ridge: [0.01, 0.03, 0.028],
+    },
+  },
+  lights: () => {
+    const L: LightDef[] = [];
+    const C = 16;
+    // Kristall über dem Altar
+    L.push({ x: C, y: 1.5, z: C, radius: 9, col: VIOLET, sprite: 'crystal', sx: C, sy: 0.72, sz: C, phase: 0 });
+    // Totenlichter an den Beintürmen der Höfe
+    torch4(L, C, 6, 5, 1, 0, 'g', 1.0);
+    torch4(L, C, 4, 5, -1, 0, 'g', 1.0);
+    // Kerzenschein in den Grüften: an zwei Pfeilern über Kreuz ...
+    torch4(L, C, 14, 3.5, 1, 0, 'o', 1.0);
+    torch4(L, C, 18, 6.5, -1, 0, 'o', 1.0);
+    // ... und eine Totenlaterne unter dem Gewölbe, vor dem Durchgang zum Altar
+    let x = C,
+      z = 5.5;
+    for (let k = 0; k < 4; k++) {
+      L.push({ x, y: 1.6, z, radius: 6, col: [GHOST[0] * 0.8, GHOST[1] * 0.8, GHOST[2] * 0.8], sprite: 'lamp', sx: x, sy: VAULT_H - 14 / 32, sz: z, phase: k * 1.9 });
+      [x, z] = [2 * C - z, x];
+    }
+    return L;
+  },
+};
+
+export const ARENAS: ArenaDef[] = [GRUFT, KRYPTA, BEINHAUS];

@@ -49,6 +49,7 @@ export class Audio {
   private lastSizzle = 0;
   private lastClink = 0;
   private lastErupt = 0;
+  private lastSlam = 0;
 
   private paused = false;
 
@@ -563,6 +564,43 @@ export class Audio {
     this.tone('square', midi(57), midi(57), t, 0.5, 0.11, this.sfxBus, 0.01);
     this.tone('square', midi(63), midi(63), t + 0.12, 0.5, 0.11, this.sfxBus, 0.01);
     this.tone('triangle', midi(75), midi(69), t + 0.24, 0.7, 0.14, this.delay, 0.01);
+  }
+
+  /** Ein Fallgitter rasselt in seiner Führung: gleich bewegt es sich. vol: 0..1 je nach Nähe */
+  gateWarn(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    for (let i = 0; i < 3; i++) {
+      const at = t + i * 0.07 + Math.random() * 0.02;
+      const p = 0.9 + Math.random() * 0.25;
+      this.tone('square', 620 * p, 540 * p, at, 0.045, 0.05 * vol, this.sfxBus);
+      this.burst('bandpass', 3400 * p, 3, at, 0.05, 0.12 * vol, this.sfxBus);
+    }
+  }
+
+  /** Ein Fallgitter schlägt auf: Eisen auf Stein */
+  gateSlam(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (t - this.lastSlam < 0.04) return;
+    this.lastSlam = t;
+    this.tone('sine', 96, 34, t, 0.34, 0.75 * vol, this.sfxBus);
+    this.burst('lowpass', 1800, 0.8, t, 0.3, 0.6 * vol, this.sfxBus, 160);
+    this.tone('square', 233, 207, t, 0.5, 0.07 * vol, this.delay);
+    this.tone('square', 349, 311, t, 0.4, 0.05 * vol, this.delay);
+    this.burst('highpass', 5200, 0.7, t, 0.09, 0.2 * vol, this.sfxBus);
+  }
+
+  /** Fallgitter werden hochgezogen: Kettenrasseln, das ansteigt */
+  gateRise(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    for (let i = 0; i < 9; i++) {
+      const at = t + i * 0.11;
+      this.burst('bandpass', 1500 + i * 160, 4, at, 0.06, 0.16 * vol, this.sfxBus);
+      this.tone('square', 150 + i * 14, 130 + i * 14, at, 0.05, 0.045 * vol, this.sfxBus);
+    }
+    this.tone('sawtooth', 52, 78, t, 1.0, 0.1 * vol, this.sfxBus, 0.08);
   }
 
   /** Neue Arena freigeschaltet: kleine Fanfare */

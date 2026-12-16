@@ -125,25 +125,31 @@ Rausch und öfter ein Herz. Irrlichter und Fürsten tragen nie ein Mal.
 | Brut (grün) | zerfällt beim Tod in Irrlichter |
 | Fluch (magenta) | stirbt mit einem Ring aus Flüchen |
 
-**Vorzeichen:** Die Wellen 3, 7, 11, … stehen unter einem Vorzeichen (nie
-zugleich mit dem Blutmond). Es gilt für diese eine Welle und steht so lange
-neben der Wellenanzeige.
+**Vorzeichen:** Jede dritte Welle (3, 6, 9, …) steht unter einem Vorzeichen,
+das ihr eine Eigenheit gibt – nie dasselbe zweimal hintereinander. Es gilt für
+diese eine Welle und steht so lange neben der Wellenanzeige. Auf Welle 9,
+21, … trifft es mit dem Blutmond zusammen: erst das Vorzeichen, drei Sekunden
+später geht der Mond auf.
 
 | Vorzeichen | Wirkung |
 | --- | --- |
 | Goldrausch | alle Punkte zählen doppelt |
-| Schwarm | Irrlichter in Scharen |
+| Schwarm | nur Irrlichter – dafür in Scharen |
+| Finsternis | Fackeln und Laternen erlöschen, nur Kristall, Mündungsfeuer und die eigene Laterne leuchten noch |
 | Morsch | ein Treffer genügt – dafür kommen mehr |
-| Hetzjagd (ab Welle 7) | die Brut rennt, Kills heizen doppelt |
-| Finsternis (ab Welle 7) | Fackeln und Laternen erlöschen, nur Kristall, Mündungsfeuer und die eigene Laterne leuchten noch |
-| Gezeichnete (ab Welle 7) | jedes dritte Monster trägt ein Mal |
+| Fieber (ab Welle 6) | der Rausch kühlt nicht ab – dafür kommen mehr |
+| Hetzjagd (ab Welle 6) | die Brut rennt, Kills heizen doppelt |
+| Pulverfass (ab Welle 6) | Blählinge in Dreierrotten, so dünnhäutig, dass einer alle mitreißt |
+| Kernregen (ab Welle 6) | die Brut lässt Munitionskerne fallen |
+| Gezeichnete (ab Welle 6) | jedes dritte Monster trägt ein Mal |
 
 Je länger die Partie dauert, desto schneller kommt der Nachschub und desto
 seltener fallen Herzen: irgendwann gewinnt die Gruft.
 
 Monster: Ghul (Nahkampf), Irrlicht (schneller Schädelschwarm), Speier
 (Fernkampf), Blähling (explodiert – reißt andere mit), Koloss (dicker Brocken)
-und der Fürst (im Klosterhof der Gruftfürst, in der Krypta der Aschefürst).
+und der Fürst (im Klosterhof der Gruftfürst, in der Krypta der Aschefürst, im
+Beinhaus der Gebeinfürst).
 
 ## Arenen
 
@@ -151,6 +157,7 @@ und der Fürst (im Klosterhof der Gruftfürst, in der Krypta der Aschefürst).
 | --- | --- |
 | Der Klosterhof | von Anfang an offen |
 | Die Glutkrypta | 3 Minuten im Klosterhof überleben |
+| Das Beinhaus | 3 Minuten in der Glutkrypta überleben |
 
 Die nächste Arena öffnet sich noch während der Partie, sobald die Zeit
 erreicht ist (Einblendung und Fanfare); bis dahin steht das Ziel unter der
@@ -172,6 +179,29 @@ Stege zu beiden Nachbarräumen.
   auch hinein – dann brennen sie, bis sie wieder draußen sind.
 - Pickups über der Glut lassen sich vom Ufer aus einsammeln.
 - Der Sprung trägt über die Gräben, ohne dass man sich verbrennt.
+
+**Das Beinhaus:** Neun Kammern im Quadrat – in der Mitte der Altarhof, in den
+Ecken vier Höfe mit Beintürmen, dazwischen vier Grüfte unter dem Gewölbe.
+Zwölf Durchgänge verbinden die Nachbarn, und in jedem hängt ein Fallgitter.
+Im Takt der Wellen wechseln sie: was unten war, wird hochgezogen, dafür
+fallen andere – die Wege sind in jeder Welle neu.
+
+- Erst sind zwei Gitter unten, ab der zweiten Welle drei, ab der vierten vier.
+  Eingesperrt ist man nie: von jeder Kammer führt immer ein Weg in jede andere
+  (auch zum Altar, wo der Kern wartet) – nur nicht unbedingt der kurze.
+- Drei Sekunden vor dem Wechsel kündigt er sich an: `GITTERWECHSEL IN 3`, die
+  betroffenen Gitter rasseln, und die Augen des Schädels über dem Durchgang
+  blinken gelb. Sonst glühen sie rot (versperrt) oder grün (frei). Auf dem
+  Radar sind versperrte Durchgänge rote Marken.
+- Die neuen Wege gehen kurz vor dem Schlag auf, dann fallen die anderen Gitter –
+  schnell. Wer darunter steht, verliert 20 Leben und wird hinausgedrückt;
+  Monster ebenso, und was es dabei erwischt, zählt als Kill. Im Sprung rutscht
+  man gerade noch unbeschadet durch.
+- Gitter halten Läufer und Speier auf, aber keine Kugeln: man schießt durch
+  die Stäbe – Speier und der Fürst allerdings auch. Irrlichter schlüpfen
+  einfach hindurch; im Beinhaus gibt es etwas mehr von ihnen.
+- **Der Gebeinfürst** gebietet über die Gitter: jedes Mal, wenn er Irrlichter
+  ruft, wechseln sie außer der Reihe – mit kürzerer Vorwarnung.
 
 ## Entwickeln
 
@@ -207,9 +237,9 @@ src/
   art/             Pixel-Art-Generatoren (Sprites, Kacheln, Schrift)
   gfx/             Renderer, Shader, Atlas
   game/
-    arena.ts       Arenen (Karte als ASCII), Kollision, Wegfindung
+    arena.ts       Arenen (Karte als ASCII), Kollision, Wegfindung, Fallgitter
     game.ts        Spieler (Sprung, Segen), Waffe (Formen, Kerne, Entladung), Monster,
-                   Fürst, Spawn-Regisseur
+                   Fürst, Vorzeichen, Fallgitter, Spawn-Regisseur
     particles.ts   Partikel
 ```
 
@@ -218,7 +248,8 @@ ASCII-Karte, Startpunkt, Altar (dort erscheinen die Munitionskerne),
 Farbstimmung (Nebel, Himmel, Glutschein) und Lichter. `unlockMinutes` legt
 fest, wie lange man in der Arena davor überleben muss. Eigene Zellentypen
 (`cells`) dürfen die Karte umdeuten – so kommt die Krypta zu Glut (`lava`),
-Brücken, Gewölbedecke und Sarkophagen. Optional: Monster-Mischung (`mix`),
+Brücken, Gewölbedecke und Sarkophagen und das Beinhaus zu seinen Durchgängen
+(`gate`). Optional: Monster-Mischung (`mix`),
 Tonart der Musik (`musicKey`), ein Hinweis zur ersten Welle (`tip`) sowie Name,
 Färbung und Kampfweise des Fürsten (`boss`, `bossTint`, `bossKind`).
 
@@ -236,19 +267,35 @@ betritt (`flowWalk`), Flieger nehmen das direkte (`flow`). Den Glutschein
 berechnet die Arena einmal als Lichtkarte; der Level-Shader liest sie aus
 derselben Textur wie die Deckenverschattung, Sprites bekommen ihn auf der CPU.
 
+Fallgitter brauchen keine eigene Karte: Zellen mit `gate` sind Durchgänge,
+benachbarte bilden ein Gitter, und die Arena findet selbst heraus, welche
+Räume es verbindet. `Arena.planGates()` zieht für jeden Wechsel einen
+zufälligen Spannbaum über die Räume – dessen Gitter bleiben offen, von den
+übrigen fallen so viele wie gewünscht. Ist ein Gitter unten, steht es in
+`solid` (hält Spieler, Läufer und Speier auf), aber nie in `shot` (Kugeln und
+Blicke gehen durch); `hard` kennt nur die Mauern, und danach richten sich die
+Irrlichter (`flowSlip`). Gezeichnet werden die Gitter nicht im Level-Mesh,
+sondern jedes Bild neu als senkrechte Sprite-Flächen (`SpriteBatch.wallQuad`).
+
 ### Hilfen zum Testen (URL-Parameter)
 
-- `?arena=2` (oder `?arena=krypta`) – startet in dieser Arena, auch wenn sie
-  noch gesperrt ist; `?unlock` öffnet für diesen Besuch alle Arenen
+- `?arena=2` (oder `?arena=krypta`, `?arena=beinhaus`) – startet in dieser
+  Arena, auch wenn sie noch gesperrt ist; `?unlock` öffnet für diesen Besuch
+  alle Arenen
 - `?bot` – Autopilot spielt; `?bot&t=60` spult 60 Sekunden vor
 - `?bot&boss` – der Fürst erwacht sofort; `?bot&segen` zeigt die Segenswahl;
   `&perk=vamp,ward` gibt der Partie diese Segen gleich mit
 - `&mut=dark` – die laufende Welle bekommt dieses Vorzeichen (`gold`, `swarm`,
-  `brittle`, `hunt`, `dark`, `marked`); `&elite` zeichnet alle Monster, die
-  gerade da sind (`&elite=shield` mit einem bestimmten Mal)
+  `dark`, `brittle`, `fever`, `hunt`, `powder`, `cores`, `marked`); `&elite`
+  zeichnet alle Monster, die gerade da sind (`&elite=shield` mit einem
+  bestimmten Mal)
 - `?zoo` – stellt alle Monster nebeneinander auf (`?zoo=lord`: dazu der Fürst,
-  `?zoo=male`: jedes mit einem Mal, `?zoo=glut`: Glutsäulen in vier Stadien)
+  `?zoo=male`: jedes mit einem Mal, `?zoo=glut`: Glutsäulen in vier Stadien,
+  `?zoo=leer`: nur die Arena)
+- `&at=16,27,-90` – stellt den Spieler an diese Stelle (x, z, Blickrichtung in
+  Grad); `&gitter=zu` lässt alle Fallgitter herab
 - `?sim=5` – spielt 5 Partien im Zeitraffer, Ergebnis in der Konsole
   (`&cores=0` / `&alt=0` / `&dash=0`: der Bot ignoriert Kerne, die Entladung
-  bzw. den Sprung; `&arena=2` für die Glutkrypta; `&perk=...` wie oben)
+  bzw. den Sprung; `&arena=2` für die Glutkrypta, `&arena=3` fürs Beinhaus;
+  `&perk=...` wie oben)
 - `?debug=art` – zeigt alle erzeugten Grafiken

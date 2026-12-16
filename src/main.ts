@@ -221,20 +221,20 @@ function boot(): void {
   const botSkill = { turn: 6, noise: 0, cores: true, alt: true, dash: true };
   let botNoise = 0,
     botNoiseT = 0;
-  // Wegfeld des Bots zu seinem Ziel (um die Glut herum); gilt, solange Ziel und Arena dieselben bleiben
+  // Wegfeld des Bots zu seinem Ziel (um Glut und Fallgitter herum); gilt, solange Ziel, Arena und Gitter dieselben bleiben
   let botField: Int16Array | null = null,
     botGoal = '';
   const botDir = { x: 0, z: 0 };
-  /** Richtung (Welt, normiert) zum Ziel – in Arenen mit Glut auf dem Fußweg dorthin. */
+  /** Richtung (Welt, normiert) zum Ziel – in Arenen mit Glut oder Fallgittern auf dem Fußweg dorthin. */
   const botPath = (g: Game, gx: number, gz: number): void => {
     const A = g.arena;
-    if (!A.hasLava) {
+    if (!A.hasLava && A.gates.length === 0) {
       const l = Math.hypot(gx - g.x, gz - g.z) || 1;
       botDir.x = (gx - g.x) / l;
       botDir.z = (gz - g.z) / l;
       return;
     }
-    const key = A.def.id + ':' + Math.floor(gx) + ':' + Math.floor(gz);
+    const key = A.def.id + ':' + Math.floor(gx) + ':' + Math.floor(gz) + ':' + A.gateRev;
     if (!botField || botField.length !== A.w * A.h) {
       botField = new Int16Array(A.w * A.h);
       botGoal = '';
@@ -485,10 +485,13 @@ function boot(): void {
   if (zoo) {
     start();
     const s = game.arena.def.start;
-    (['grunt', 'spitter', 'brute', 'bloater', 'skull'] as const).forEach((t, i) => game.spawn(t, s.x - 3.4 + i * 1.7, s.z - 3.3 - (i === 2 ? 0.6 : 0)));
-    game.drop('heart', s.x - 1, s.z - 1.5);
-    game.drop('over', s.x + 1, s.z - 1.5);
-    (['split', 'arc', 'burn'] as const).forEach((k, i) => game.drop('core', s.x - 1.8 + i * 0.9, s.z - 2.4, k));
+    // ?zoo=leer: nur die Arena, ohne Monster und Beute
+    if (params.get('zoo') !== 'leer') {
+      (['grunt', 'spitter', 'brute', 'bloater', 'skull'] as const).forEach((t, i) => game.spawn(t, s.x - 3.4 + i * 1.7, s.z - 3.3 - (i === 2 ? 0.6 : 0)));
+      game.drop('heart', s.x - 1, s.z - 1.5);
+      game.drop('over', s.x + 1, s.z - 1.5);
+      (['split', 'arc', 'burn'] as const).forEach((k, i) => game.drop('core', s.x - 1.8 + i * 0.9, s.z - 2.4, k));
+    }
     // ?zoo=lord: dazu der Fürst, ein Stück dahinter; ?zoo=male: jedes Monster trägt ein anderes Mal
     if (params.get('zoo') === 'lord') game.spawnBoss();
     if (params.get('zoo') === 'male') game.enemies.forEach((e, i) => game.brand(e, (['shield', 'haste', 'brood', 'hex'] as const)[i % 4]));
@@ -497,6 +500,21 @@ function boot(): void {
     // ?zoo=glut: Glutsäulen in vier Stadien, vom frischen Mal bis zur zusammenfallenden Säule
     if (params.get('zoo') === 'glut') [0.25, 0.9, 1.06, 1.3].forEach((k, i) => game.omens.push({ x: s.x - 2.4 + i * 1.6, z: s.z - 2.2, r: 1.15, t: k, at: 1, dmg: 0 }));
     testWave(game);
+  }
+
+  // Für Sichtprüfungen: &at=16,27,-90 stellt den Spieler an diese Stelle (x, z, Blickrichtung in Grad)
+  const at = (params.get('at') ?? '').split(',').map(Number);
+  if (at.length >= 2 && at.every(Number.isFinite)) {
+    game.x = at[0];
+    game.z = at[1];
+    if (at.length > 2) game.yaw = (at[2] * Math.PI) / 180;
+  }
+  // ... und &gitter=zu lässt alle Fallgitter herab (bis zum nächsten Wechsel)
+  if (params.get('gitter') === 'zu') {
+    for (const g of game.arena.gates) {
+      game.arena.setGate(g, true);
+      g.pos = 0;
+    }
   }
 
   const frame = (now: number): void => {
