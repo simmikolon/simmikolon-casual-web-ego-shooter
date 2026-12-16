@@ -592,7 +592,7 @@ function boot(): void {
       }
       const tot = lv.reduce((a, b) => a + b, 0);
       out.push(
-        `run ${k}: t=${game.time.toFixed(0)}s kills=${game.kills} score=${game.score} wave=${game.wave} cores=${game.corePicks} entl=${game.discharges} sprung=${game.dashes} glut=${game.scorches} fürst=${game.bossKills} altar=${game.boons} kraft=${game.powerPicks} licht=${game.lifePicks}/${game.revives} segen=${game.perkList.map((id) => id + (game.perks[id] > 1 ? game.perks[id] : '')).join('+') || '-'} multi=${game.bestMulti} male=${game.eliteKills} dieb=${game.thiefKills}/${game.thiefSeen} galle=${game.acidBurns} eigentor=${game.ownGoals} rotten=${game.squads} mut=${game.mutLog.join('+') || '-'} lv%=${lv
+        `run ${k}: t=${game.time.toFixed(0)}s kills=${game.kills} score=${game.score} wave=${game.wave} cores=${game.corePicks} entl=${game.discharges} sprung=${game.dashes} glut=${game.scorches} fürst=${game.bossKills} altar=${game.boons} kraft=${game.powerPicks} licht=${game.lifePicks}/${game.revives} segen=${game.perkList.map((id) => id + (game.perks[id] > 1 ? game.perks[id] : '')).join('+') || '-'} multi=${game.bestMulti} male=${game.eliteKills} dieb=${game.thiefKills}/${game.thiefSeen} galle=${game.acidBurns} eigentor=${game.ownGoals} rotten=${game.squads}/${game.routs} mut=${game.mutLog.join('+') || '-'} lv%=${lv
           .slice(1)
           .map((v) => Math.round((v / tot) * 100))
           .join('/')} | ${marks.join(' ')}`,

@@ -244,9 +244,11 @@ Monster einen Teil der Arbeit tun:
   hindurchwatet – nur Flieger, die Unken selbst und der Fürst bleiben heil.
   Wer eine Meute durch die Galle lockt, bekommt sie angeschlagen heraus.
 - **Der Häscher reißt um.** Was in der Bahn seines Satzes steht, fliegt zur
-  Seite und steckt einen Schlag ein; ein Schild zerspringt dabei. Wer sich so
-  stellt, dass die Meute zwischen ihm und dem geduckten Häscher steht, lässt
-  ihn hindurchpflügen – und zündet er dabei einen Blähling, umso besser.
+  Seite. Verfehlt er den Spieler, war der Satz ein Eigentor: alles, was er
+  dabei umgerissen hat, steckt bei seiner Landung einen kräftigen Schlag ein –
+  ein Ghul überlebt ihn nicht, ein Schild zerspringt stattdessen. Trifft er,
+  bleibt die Meute heil. Ausweichen lohnt sich also doppelt, am meisten, wenn
+  die Meute zwischen einem und dem geduckten Häscher steht.
 - **Gallerte saugen Galle auf.** Hüpft ein Gallert durch eine Pfütze, wird er
   giftgrün: Galle macht ihm nichts mehr, und wenn er zerplatzt, hinterlässt er
   selbst eine Pfütze – seine Kinder und Kindeskinder ebenso. Eine Unke neben
@@ -259,7 +261,10 @@ Monster einen Teil der Arbeit tun:
   niemand zuschlägt, springt oder platzt.
 
 Stirbt ein Monster an der Galle oder unter einem Häscher, ist das ein
-`EIGENTOR!`: der Kill zählt für den Spieler, mit doppelten Punkten.
+`EIGENTOR!`: der Kill zählt für den Spieler, mit doppelten Punkten. Geschieht
+etwas davon zum ersten Mal vor den eigenen Augen, steht einmal in der
+Hinweiszeile, was da gerade passiert ist (`GALLE ÄTZT AUCH DIE BRUT`) – wie
+die Ersthinweise nur die ersten beiden Male.
 
 ### Rotten
 
@@ -270,14 +275,28 @@ unter den Vorzeichen Schwarm und Pulverfass bleiben sie aus. Der Preis einer
 Rotte geht vom Budget des Nachschubs ab – es kommen nicht mehr Monster, sie
 kommen nur gebündelt, und nie dieselbe Rotte zweimal hintereinander.
 
-| Rotte | ab Welle | Wer kommt |
-| --- | --- | --- |
-| Meute | 5 | drei Häscher |
-| Leibwache | 6 | eine Unke, zwei Häscher |
-| Spuk | 6 | drei Schemen, jeder von einer anderen Seite |
-| Geläut | 7 | ein Glöckner mit vier Ghulen |
-| Sumpfbrut | 8 | eine Unke, ein großes und zwei mittlere Gallerte |
-| Prozession | 10 | ein Koloss, ein Glöckner, zwei Ghule |
+| Rotte | ab Welle | Bannerträger | Tross |
+| --- | --- | --- | --- |
+| Meute | 5 | Häscher | zwei Häscher |
+| Leibwache | 6 | Unke | zwei Häscher |
+| Spuk | 6 | – | drei Schemen, jeder von einer anderen Seite |
+| Geläut | 7 | Glöckner | vier Ghule |
+| Sumpfbrut | 8 | Unke | ein großes und zwei mittlere Gallerte |
+| Prozession | 10 | Koloss | ein Glöckner, zwei Ghule |
+
+Der Erste jeder Rotte trägt ein Banner in ihrer Farbe über dem Kopf (auf dem
+Radar ein größerer Punkt). Sein Tross hält sich dicht bei ihm und greift nicht
+an, bis er das Zeichen gibt – und das ist sein erster Angriff: die Unke speit,
+der Glöckner läutet, der Koloss holt aus, der Häscher duckt sich. Vorher löst
+sich der Tross nur, wenn man ihm auf fünf Schritt nahe kommt, auf die Rotte
+schießt oder vierzehn Sekunden um sind.
+
+Fällt der Bannerträger als Erster seiner Rotte, ist sie zersprengt (`ROTTE
+ZERSPRENGT!`): der ganze Tross taumelt gut zweieinhalb Sekunden, und jeder
+Taumelnde gibt Punkte. Fällt er erst, nachdem einer aus dem Tross gefallen
+ist, erschrecken die Übrigen nur gut eine Sekunde. Wer das Banner zuerst
+holt, hat es danach leicht – muss dafür aber an einem Tross vorbei, der beim
+ersten Schuss losstürmt.
 
 ## Arenen
 
@@ -512,7 +531,7 @@ sondern jedes Bild neu als senkrechte Sprite-Flächen (`SpriteBatch.wallQuad`).
   `kraft` (aufgesammelte Kraftgaben), `licht` (gefundene Lebenslichter /
   abgewendete Tode), `dieb` (erlegte / gesichtete Langfinger), `galle`
   (Schläge durch Pfützen der Unken), `eigentor` (Monster, die an Galle oder
-  unter einem Häscher starben) und `rotten` (eingezogene Rotten). Richtwert für die Abstimmung im Klosterhof: der Bot hält
+  unter einem Häscher starben) und `rotten` (eingezogene / zersprengte Rotten). Richtwert für die Abstimmung im Klosterhof: der Bot hält
   als Märtyrer gut 3 Minuten durch, als Templer gut 5, als Pilger rund 10, als
   Novize über 20.
 - `&debug` – legt die laufende Partie in der Konsole als `game` offen

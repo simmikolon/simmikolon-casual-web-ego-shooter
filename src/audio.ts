@@ -881,6 +881,26 @@ export class Audio {
     this.burst('lowpass', 900, 0.8, t, 0.09, 0.26 * vol, this.sfxBus, 200);
   }
 
+  /** Der Bannerträger gibt das Zeichen, die Rotte stürmt los: ein kurzer, steigender Hornstoß */
+  rally(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const f = midi(52 + this.key);
+    this.tone('sawtooth', f, f * 1.5, t, 0.22, 0.12 * vol, this.sfxBus, 0.02);
+    this.tone('square', f * 1.5, f * 2.25, t, 0.22, 0.04 * vol, this.delay, 0.02);
+  }
+
+  /** Der Bannerträger fällt als Erster, die Rotte ist zersprengt: das Horn kippt und bricht ab */
+  rout(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const f = midi(57 + this.key);
+    this.tone('sawtooth', f, f * 0.5, t, 0.5, 0.16, this.sfxBus, 0.02);
+    this.tone('square', f * 1.5, f * 0.6, t + 0.04, 0.42, 0.06, this.delay, 0.02);
+    this.burst('bandpass', 1200, 1.5, t, 0.12, 0.2, this.sfxBus, 300);
+    [0.16, 0.3, 0.42].forEach((at, i) => this.tone('triangle', midi(69 - i * 4 + this.key), midi(64 - i * 4 + this.key), t + at, 0.12, 0.1, this.delay));
+  }
+
   /** Eine Rotte zieht ein: zwei Stöße auf dem Horn */
   rotte(): void {
     if (!this.ctx) return;

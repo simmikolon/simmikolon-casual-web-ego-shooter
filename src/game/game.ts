@@ -123,7 +123,20 @@ const INTRO_ORDER: EType[] = ['leaper', 'slime', 'wraith', 'toad', 'ringer', 'th
 /** So oft bekommt man jeden Hinweis insgesamt zu sehen, und so lange steht er da. */
 const INTRO_TIMES = 2;
 const INTRO_TIME = 4.5;
-/** Wie oft welcher Ersthinweis schon gezeigt wurde (zwei Bit je Art). main.ts merkt es sich über die Sitzung hinaus. */
+/**
+ * Was man über das Zusammenspiel der Brut wissen sollte – eingeblendet, wenn es zum ersten Mal vor
+ * den Augen des Spielers geschieht (wie die Ersthinweise: einmal je Partie, die ersten paar Male).
+ */
+const LESSONS = {
+  rotte: ['', 'FÄLLT DER BANNERTRÄGER ZUERST, TAUMELT DER REST', [1, 1, 1]],
+  galle: ['GALLE ÄTZT AUCH DIE BRUT', 'LOCK SIE HINDURCH', BILE],
+  satz: ['DER HÄSCHER REISST UM, WAS IM WEG STEHT', 'WEICH AUS - UND ER TRIFFT DIE SEINEN', [1, 0.5, 0.34]],
+  gift: ['GIFTIGER GALLERT', 'ER HAT GALLE GETRUNKEN - UND LÄSST SIE ZURÜCK', BILE],
+  bann: ['DER BANN BRICHT', 'OHNE GLÖCKNER TAUMELT, WEN ER TRIEB', BRASS],
+} as const satisfies Record<string, readonly [string, string, RGB]>;
+type Lesson = keyof typeof LESSONS;
+const LESSON_ORDER = Object.keys(LESSONS) as Lesson[];
+/** Wie oft welcher Hinweis schon gezeigt wurde (zwei Bit je Art bzw. Lektion). main.ts merkt es sich über die Sitzung hinaus. */
 export const LORE = { seen: 0 };
 
 /**
@@ -135,6 +148,7 @@ interface Squad {
   desc: string;
   col: RGB;
   from: number;
+  /** der Erste ist der Bannerträger (außer bei `spread`), die anderen ziehen in seinem Tross */
   who: readonly EType[];
   spread?: boolean;
 }
@@ -149,6 +163,16 @@ export const SQUADS: Record<string, Squad> = {
 /** Ab dieser Welle zieht je Welle eine Rotte ein, ab der zweiten Marke zwei. */
 const SQUAD_FROM = 5,
   SQUAD_TWO = 12;
+/**
+ * Der Tross hält sich beim Bannerträger, bis der das Zeichen gibt (sein erster Angriff), der Spieler
+ * so nahe kommt, auf die Rotte schießt – oder so viele Sekunden um sind.
+ */
+const ESCORT_NEAR = 5,
+  ESCORT_TIME = 14;
+/** Fällt der Bannerträger als Erster, taumelt der Rest so lange (sonst nur kurz) – und jeder Taumelnde ist so viele Punkte wert */
+const ROUT_DAZE = 2.6,
+  ROUT_DAZE_LATE = 1.2,
+  ROUT_SCORE = 40;
 
 export const ENEMIES: Record<EType, EnemyDef> = {
   grunt: {
@@ -563,6 +587,16 @@ export interface Enemy {
   daze: number;
   /** > 0: eben von einem Häscher umgerissen (nicht gleich noch einmal) */
   jolt: number;
+  /** Häscher im Satz: wen er umgerissen hat – verfehlt er den Spieler, steckt es den Schlag ein */
+  swept: Enemy[] | null;
+  /** Bannerträger einer Rotte: die Farbe seines Banners ... */
+  banner: RGB | null;
+  /** ... sein Tross (auch die Gefallenen) und die Zeit seit dem Einzug; < 0: das Zeichen ist gegeben */
+  pack: Enemy[] | null;
+  packT: number;
+  /** im Tross: der Bannerträger, bei dem es sich hält, solange `escort` gilt */
+  lead: Enemy | null;
+  escort: boolean;
 }
 
 /** Galle der Unke: fliegt im hohen Bogen und lässt eine Pfütze zurück, wo sie aufschlägt */
@@ -1020,12 +1054,13 @@ const GLOB_R = 1.15,
   PUDDLE_MAX = 14;
 /**
  * Zusammenspiel: die Brut kommt sich gegenseitig in die Quere. Galle verätzt auch Monster (so viel
- * je Schlag, in diesem Takt), ein springender Häscher reißt um, was in seiner Bahn steht, und fällt
- * der Glöckner, taumelt, wen er aufgepeitscht hat.
+ * je Schlag, in diesem Takt), ein springender Häscher reißt um, was in seiner Bahn steht (und
+ * verfehlt er den Spieler, steckt es diesen Schlag ein), und fällt der Glöckner, taumelt, wen er
+ * aufgepeitscht hat.
  */
 const ACID_DMG = 1,
   ACID_TICK = 0.4,
-  BUMP_DMG = 2,
+  BUMP_DMG = 3,
   BUMP_PUSH = 6.5,
   DAZE_TIME = 2.6;
 /** Giftige Gallerte: Radius und Dauer der Pfütze, die sie beim Zerplatzen hinterlassen */
@@ -1301,8 +1336,10 @@ export class Game {
   private squadIn = 0;
   private squadLeft = 0;
   private lastSquad = '';
-  /** eingezogene Rotten (für die Auswertung) */
+  /** eingezogene und zersprengte Rotten (für die Auswertung) */
   squads = 0;
+  routs = 0;
+  private learned = new Set<Lesson>();
 
   enemies: Enemy[] = [];
   shots: Shot[] = [];
@@ -2148,6 +2185,11 @@ export class Game {
     e.flash = 1;
     e.kx += dx * e.def.knock;
     e.kz += dz * e.def.knock;
+    // wer auf eine Rotte schießt, hat sie am Hals
+    if (byPlayer) {
+      if (e.escort && e.lead) this.rally(e.lead);
+      else if (e.pack && e.packT >= 0) this.rally(e);
+    }
     this.parts.burst(hx, hy, hz, 4, e.def.gore, 2.4, 0.5, 0.055, 1.2);
     if (byPlayer) {
       this.hitMarker = 1;
@@ -2281,8 +2323,9 @@ export class Game {
         this.coreRain = CORE_RAIN_COOL;
       }
     }
-    // zuletzt, damit seine Einblendung stehen bleibt
+    // zuletzt, damit ihre Einblendungen stehen bleiben
     if (e.type === 'ringer') this.hush(e, tolling);
+    if (e.pack) this.scatter(e, byPlayer);
   }
 
   /** Ein Gezeichneter fällt: sein Mal entlädt sich. */
@@ -2614,6 +2657,22 @@ export class Game {
     this.introQueue.push({ title: 'NEU: ' + name, tip, col, time: INTRO_TIME });
   }
 
+  /**
+   * Etwas vom Zusammenspiel der Brut ist eben zum ersten Mal in dieser Partie geschehen. true, wenn
+   * der Hinweis dazu noch fällig ist (die ersten paar Male) – dann steht er in der Hinweiszeile,
+   * es sei denn, der Aufrufer bringt mit `quiet` seine eigene Zeile mit.
+   */
+  private learn(key: Lesson, quiet = false): boolean {
+    if (this.learned.has(key)) return false;
+    this.learned.add(key);
+    const bit = (INTRO_ORDER.length + LESSON_ORDER.indexOf(key)) * 2;
+    if (((LORE.seen >> bit) & 3) >= INTRO_TIMES) return false;
+    LORE.seen += 1 << bit;
+    const [title, tip, col] = LESSONS[key];
+    if (!quiet) this.introQueue.push({ title, tip, col, time: INTRO_TIME });
+    return true;
+  }
+
   spawn(type: EType, x: number, z: number): Enemy {
     const def = ENEMIES[type];
     const e: Enemy = {
@@ -2663,6 +2722,12 @@ export class Game {
       toxic: false,
       daze: 0,
       jolt: 0,
+      swept: null,
+      banner: null,
+      pack: null,
+      packT: 0,
+      lead: null,
+      escort: false,
     };
     // Morsch: alles zerfällt beim ersten Treffer – nur der Koloss (und der Langfinger) hält ein paar mehr aus
     if (this.mutator === 'brittle' && type !== 'lord') e.hp = type === 'brute' ? Math.ceil(def.hp / 5) : type === 'thief' ? 3 : 1;
@@ -3257,7 +3322,17 @@ export class Game {
         e.daze -= dt;
         e.cool = Math.max(e.cool, 0.25);
       }
-      switch (dazed ? null : e.type) {
+      // Rotte: der Tross hält sich beim Bannerträger, bis der das Zeichen gibt oder der Spieler zu nahe kommt
+      if (e.escort) {
+        if (!e.lead) e.escort = false;
+        else if (dist < ESCORT_NEAR) this.rally(e.lead);
+      }
+      if (e.escort && !dazed) {
+        this.follow(e, spd, nx, nz);
+        wx = tmpDir.x;
+        wz = tmpDir.z;
+      }
+      switch (dazed || e.escort ? null : e.type) {
         case 'grunt':
         case 'brute':
         case 'slime':
@@ -3402,6 +3477,11 @@ export class Game {
           break;
       }
 
+      if (e.pack && e.packT >= 0) {
+        // der Bannerträger holt zum ersten Mal aus: das ist das Zeichen
+        e.packT += dt;
+        if (e.state === S_WINDUP || e.state === S_LEAP || e.packT > ESCORT_TIME) this.rally(e);
+      }
       e.anim += dt * (0.4 + (0.6 * Math.hypot(wx, wz)) / Math.max(spd, 0.01));
       e.vx += (wx - e.vx) * acc;
       e.vz += (wz - e.vz) * acc;
@@ -3511,6 +3591,7 @@ export class Game {
       e.flash = 0.8;
       this.parts.burst(e.x, e.y + d.h * 0.4, e.z, 12, BILE, 2.6, 0.5, 0.05, 1.5);
       this.sfx.squelch(e.type === 'slimeS');
+      if (Math.hypot(e.x - this.x, e.z - this.z) < 12) this.learn('gift');
       return false;
     }
     e.acid += dt;
@@ -3525,6 +3606,7 @@ export class Game {
     if (Math.hypot(e.x - this.x, e.z - this.z) < 12) this.sfx.sizzle(false);
     if (e.hp > 0) return false;
     this.ownGoal(e);
+    this.learn('galle');
     return true;
   }
 
@@ -3541,9 +3623,8 @@ export class Game {
   }
 
   /**
-   * Der Häscher im Satz reißt um, was in seiner Bahn steht: es fliegt zur Seite und steckt einen
-   * Schlag ein. Wer sich so stellt, dass die Meute zwischen ihm und dem Häscher steht, lässt die
-   * Brut die Arbeit tun.
+   * Der Häscher im Satz reißt um, was in seiner Bahn steht: es fliegt zur Seite. Ob es dabei auch
+   * einen Schlag einsteckt, entscheidet sich bei der Landung (siehe crash).
    */
   private plough(e: Enemy): void {
     const d = e.def;
@@ -3559,12 +3640,27 @@ export class Game {
       const push = BUMP_PUSH * Math.min(1, o.def.knock / 3);
       o.kx += (e.leapX * 0.45 - e.leapZ * side * 0.9) * push;
       o.kz += (e.leapZ * 0.45 + e.leapX * side * 0.9) * push;
-      const hy = o.y + o.def.fly + o.def.h * 0.5;
-      this.parts.burst(o.x, hy, o.z, 6, o.def.gore, 2.6, 0.5, 0.055, 1.4);
       this.parts.burst(o.x, o.y + 0.08, o.z, 4, DUST, 2, 0.4, 0.05, 2, 0.2);
       this.sfx.bump(this.volAt(o.x, o.z));
+      (e.swept ??= []).push(o);
+    }
+  }
+
+  /**
+   * Der Häscher landet. Hat er den Spieler verfehlt, war der Satz ein Eigentor: alles, was er dabei
+   * umgerissen hat, steckt einen Schlag ein (ein Schild zerspringt stattdessen). Wer ausweicht,
+   * lässt die Brut die Arbeit tun.
+   */
+  private crash(e: Enemy): void {
+    const swept = e.swept;
+    e.swept = null;
+    if (!swept || e.struck || this.dead) return;
+    let felled = false;
+    for (const o of swept) {
+      if (o.state === S_DYING || o.gone) continue;
+      const hy = o.y + o.def.fly + o.def.h * 0.5;
+      this.parts.burst(o.x, hy, o.z, 7, o.def.gore, 2.8, 0.5, 0.055, 1.4);
       if (o.ward > 0) {
-        // der Aufprall zerschlägt einen Schild, mehr nicht
         o.ward = 0;
         o.wardFlash = 1;
         this.sfx.shatter();
@@ -3572,8 +3668,94 @@ export class Game {
       }
       o.hp -= BUMP_DMG;
       o.flash = 1;
-      if (o.hp <= 0) this.ownGoal(o);
+      if (o.hp <= 0) {
+        this.ownGoal(o);
+        felled = true;
+      }
     }
+    if (felled) this.learn('satz');
+  }
+
+  /** Reißt ein Monster aus dem, was es gerade vorhatte, und lässt es benommen stehen. */
+  private stun(o: Enemy, secs: number): void {
+    o.daze = Math.max(o.daze, secs);
+    if (o.state === S_LEAP) {
+      o.leapT = 0;
+      o.swept = null;
+    }
+    if (o.state !== S_SPAWN) {
+      o.state = S_CHASE;
+      o.t = 0;
+    }
+  }
+
+  // ---- Rotten
+
+  /**
+   * Im Tross: hält sich dicht beim Bannerträger und zieht mit ihm. Ist der außer Sicht, nimmt es
+   * denselben Weg zum Spieler wie er. Schreibt die Wunschbewegung nach tmpDir.
+   */
+  private follow(e: Enemy, spd: number, nx: number, nz: number): void {
+    const L = e.lead!;
+    const dx = L.x - e.x,
+      dz = L.z - e.z;
+    const dl = Math.hypot(dx, dz) || 1;
+    const near = L.def.radius + e.def.radius + 0.45;
+    // Gallerte hüpfen auch im Tross
+    const hop = e.def.hop;
+    const pace = hop ? ((e.anim * hop) % 1 < HOP_AIR ? 1.45 : 0.2) : 1;
+    if (dl < near) {
+      // im Gleichschritt
+      tmpDir.x = L.vx;
+      tmpDir.z = L.vz;
+    } else if (dl < 7 && this.arena.losWalk(e.x, e.z, L.x, L.z)) {
+      const k = Math.min(1, 0.4 + (dl - near)) * spd * pace;
+      tmpDir.x = (dx / dl) * k;
+      tmpDir.z = (dz / dl) * k;
+    } else {
+      tmpDir.x = nx * spd * pace;
+      tmpDir.z = nz * spd * pace;
+    }
+  }
+
+  /** Der Bannerträger gibt das Zeichen: der Tross löst sich und stürmt los – nicht alle im selben Augenblick. */
+  private rally(lead: Enemy): void {
+    lead.packT = -1;
+    let n = 0;
+    for (const m of lead.pack ?? []) {
+      if (!m.escort) continue;
+      m.escort = false;
+      if (m.state === S_DYING) continue;
+      m.cool = Math.max(m.cool, rand(0.1, 0.6));
+      if (lead.banner) this.parts.burst(m.x, m.y + m.def.h * 0.8, m.z, 5, lead.banner, 2, 0.4, 0.045, 0.5);
+      n++;
+    }
+    if (n && lead.state !== S_DYING) this.sfx.rally(this.volAt(lead.x, lead.z));
+  }
+
+  /**
+   * Der Bannerträger fällt. Lebt sein ganzer Tross noch, ist die Rotte zersprengt: alle taumeln
+   * lange, und jeder Taumelnde zählt. Sonst erschrecken die Übrigen nur kurz.
+   */
+  private scatter(lead: Enemy, byPlayer: boolean): void {
+    const pack = lead.pack!;
+    lead.pack = null;
+    const left = pack.filter((m) => m.state !== S_DYING && !m.gone);
+    const first = byPlayer && left.length === pack.length;
+    for (const m of left) {
+      m.escort = false;
+      m.lead = null;
+      m.frenzy = 0;
+      this.stun(m, first ? ROUT_DAZE : ROUT_DAZE_LATE);
+      if (lead.banner) this.parts.burst(m.x, m.y + m.def.fly + m.def.h, m.z, 6, lead.banner, 1.8, 0.5, 0.045, 0.3);
+    }
+    if (!first || !left.length) return;
+    this.routs++;
+    this.score += Math.round(ROUT_SCORE * left.length * this.level * this.greed);
+    this.popup = 'ROTTE ZERSPRENGT!';
+    this.popupCol = lead.banner ?? WHITE;
+    this.popupT = 1.6;
+    this.sfx.rout();
   }
 
   /**
@@ -3587,16 +3769,14 @@ export class Game {
       if (o === e || !this.hears(o) || o.state === S_SPAWN) continue;
       if (!(o.frenzy > 0 || (tolling && Math.hypot(o.x - e.x, o.z - e.z) < R + o.def.radius))) continue;
       o.frenzy = 0;
-      o.daze = DAZE_TIME * (tolling ? 1 : 0.65);
       // was es gerade vorhatte, ist vergessen
-      if (o.state === S_LEAP) o.leapT = 0;
-      o.state = S_CHASE;
-      o.t = 0;
+      this.stun(o, DAZE_TIME * (tolling ? 1 : 0.65));
       this.parts.burst(o.x, o.y + o.def.fly + o.def.h, o.z, 5, BRASS, 1.6, 0.5, 0.045, 0.3);
       n++;
     }
     if (!n) return;
     this.sfx.hush(this.volAt(e.x, e.z));
+    this.learn('bann');
     if (tolling) {
       this.rings.push({ x: e.x, z: e.z, radius: R, col: [0.45, 0.45, 0.5], t: 0, life: 0.5, glow: 0.6 });
       this.popup = 'VERSTUMMT!';
@@ -3677,6 +3857,7 @@ export class Game {
       if (A.hasLava) while (far > 1 && A.inLava(e.x + ux * far, e.z + uz * far)) far -= 0.5;
       e.leapD = e.leapT = far / LEAP_SPEED;
       e.struck = false;
+      e.swept = null;
       e.state = S_LEAP;
       e.t = 0;
       this.sfx.leap(this.volAt(e.x, e.z));
@@ -3713,6 +3894,7 @@ export class Game {
       this.plough(e);
       if (e.leapT <= 0 || bumped) {
         // gelandet: er schlittert aus und braucht einen Moment
+        this.crash(e);
         e.leapT = 0;
         e.state = S_RECOVER;
         e.t = 0;
@@ -4512,8 +4694,11 @@ export class Game {
     const q = SQUADS[key];
     this.lastSquad = key;
     this.squads++;
-    this.introQueue.push({ title: 'ROTTE: ' + q.name, tip: q.desc, col: q.col, time: 3 });
+    // die ersten Male steht dabei, worauf es ankommt – danach, wer kommt
+    const fresh = !q.spread && this.learn('rotte', true);
+    this.introQueue.push({ title: 'ROTTE: ' + q.name, tip: fresh ? LESSONS.rotte[1] : q.desc, col: q.col, time: fresh ? INTRO_TIME : 3 });
     this.sfx.rotte();
+    let lead: Enemy | null = null;
     const path = A.def.spawnPath ?? 0;
     const p = A.randomOpen(this.x, this.z, 7.5, 1e9, path);
     const turn = Math.random() * 6.283;
@@ -4550,8 +4735,20 @@ export class Game {
       }
       const e = this.spawn(type, x, z);
       e.spawnT = SPAWN_TIME + i * 0.12;
-      if (Math.random() < this.markChance) this.brand(e);
       cost += def.cost;
+      if (q.spread) {
+        if (Math.random() < this.markChance) this.brand(e);
+      } else if (!lead) {
+        // der Erste trägt das Banner (und kein Mal – das eine Zeichen genügt)
+        lead = e;
+        e.banner = q.col;
+        e.pack = [];
+      } else {
+        e.lead = lead;
+        e.escort = true;
+        lead.pack!.push(e);
+        if (Math.random() < this.markChance) this.brand(e);
+      }
     });
     this.budget = Math.max(-12, this.budget - cost);
   }
@@ -5122,6 +5319,14 @@ export class Game {
         }
       } else if (e.toxic && e.state !== S_DYING) {
         r.add.disc(rx, rz, e.x, y + d.h * 0.45, e.z, d.w * 0.55, BILE[0], BILE[1], BILE[2], 0.16 + 0.05 * Math.sin(time * 7 + e.seed));
+      }
+      if (e.banner && e.state !== S_DYING) {
+        // Bannerträger einer Rotte: der Wimpel weht über seinem Kopf
+        const bc = e.banner;
+        const bh = 0.46,
+          bw = (bh * 9) / 11;
+        r.world.billboard(r.rects[Math.floor(time * 5 + e.seed) & 1 ? 'banner1' : 'banner0'], rx, rz, e.x + rx * bw * 0.4, y + lift + d.h * (d.hop ? 0.8 : 1) + 0.04, e.z + rz * bw * 0.4, bw, bh, WHITE, bc, alpha, 0, 1);
+        r.add.disc(rx, rz, e.x, y + d.h * 0.5, e.z, d.w * 0.7, bc[0], bc[1], bc[2], 0.1 * alpha);
       }
       if (e.mark && e.state !== S_DYING) {
         // Gezeichnete: Lichthof in der Farbe des Mals, das Mal selbst schwebt über dem Kopf

@@ -812,7 +812,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       }
       const lord = e.type === 'lord';
       // Gezeichnete tragen die Farbe ihres Mals und fallen etwas größer aus
-      const big = lord ? 4 : e.type === 'brute' || e.type === 'thief' || e.mark ? 3 : 2;
+      const big = lord ? 4 : e.type === 'brute' || e.type === 'thief' || e.mark || e.banner ? 3 : 2;
       // ... und der Langfinger blinkt golden: eine Gelegenheit, kein Gegner
       const thief = e.type === 'thief';
       const dot: RGB = (lord || thief) && Math.floor(ui.clock * 6) & 1 ? WHITE : e.mark ? MARKS[e.mark].col : e.def.gore;

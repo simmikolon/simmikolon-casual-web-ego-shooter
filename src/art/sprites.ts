@@ -1121,6 +1121,12 @@ function icon(rows: string[]): Pix {
   return p;
 }
 
+/** Banner des Rottenführers: Wimpel mit Schwalbenschwanz an einer Stange, in zwei Lagen im Wind */
+const BANNER: string[][] = [
+  ['X........', 'XXXXXXXXX', 'XXXXXXXX.', 'XXXXXXX..', 'XXXXXXXX.', 'XXXXXXXXX', 'X........', 'X........', 'X........', 'X........', 'X........'],
+  ['X........', 'XXXXXXX..', 'XXXXXXXXX', 'XXXXXXXX.', 'XXXXXXX..', 'XXXXXXXXX', 'X.....XX.', 'X........', 'X........', 'X........', 'X........'],
+];
+
 // ---------------------------------------------------------------- Objekte
 
 function orb(frame: number, a: Col, b: Col): Pix {
@@ -1853,6 +1859,8 @@ export function buildSprites(): Record<string, Pix> {
   s.bile0 = orb(0, E.bileDim, E.bile);
   s.bile1 = orb(1, E.bileDim, E.bile);
   for (const k of Object.keys(MARK_ICONS)) s['mark_' + k] = icon(MARK_ICONS[k]);
+  s.banner0 = icon(BANNER[0]);
+  s.banner1 = icon(BANNER[1]);
   s.bubble = bubble();
   s.curse0 = orb(0, emi('#b01fc4'), E.magenta);
   s.curse1 = orb(1, emi('#b01fc4'), E.magenta);
