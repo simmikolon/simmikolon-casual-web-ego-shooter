@@ -9,7 +9,7 @@ import { buildSprites } from './art/sprites';
 import { buildFont } from './art/font';
 import { ARENAS, FLOOD_TOP } from './game/arena';
 import { DIFFICULTIES, DIFF_DEFAULT, DIFF_LEGACY } from './game/difficulty';
-import { ENEMIES, EYE, Game, LORE, MARKS, MUTATORS, PERKS, SQUADS, type Controls, type EType, type Mark, type MutId, type PerkId } from './game/game';
+import { CORES, CORE_KINDS, ENEMIES, EYE, Game, LORE, MARKS, MUTATORS, PERKS, SQUADS, type Controls, type CoreKind, type EType, type Mark, type MutId, type PerkId } from './game/game';
 import { Audio } from './audio';
 import { Input } from './input';
 import {
@@ -545,6 +545,8 @@ function boot(): void {
   const testPerks = (g: Game): void => {
     for (const id of (params.get('perk') ?? '').split(',')) if (id in PERKS) g.takePerk(id as PerkId);
   };
+  /** Zum Testen: ?kern=saw – es gibt nur noch diesen Kern (null: alle im Wechsel). */
+  const testCore = ((k) => (k in CORES ? (k as CoreKind) : null))(params.get('kern') ?? '');
   /** Zum Testen: ?nur=toad lässt nur diese Art nachkommen, ?ohne=wraith,slime lässt diese Arten weg. */
   const testBrood = (g: Game): void => {
     const only = params.get('nur') ?? '';
@@ -581,6 +583,7 @@ function boot(): void {
       game = new Game(ARENAS[sel], audio, DIFFICULTIES[dsel]);
       testPerks(game);
       testBrood(game);
+      game.onlyCore = testCore;
       const lv = [0, 0, 0, 0, 0, 0, 0];
       const marks: string[] = [];
       let steps = 0;
@@ -592,7 +595,7 @@ function boot(): void {
       }
       const tot = lv.reduce((a, b) => a + b, 0);
       out.push(
-        `run ${k}: t=${game.time.toFixed(0)}s kills=${game.kills} score=${game.score} wave=${game.wave} cores=${game.corePicks} entl=${game.discharges} sprung=${game.dashes} glut=${game.scorches} fürst=${game.bossKills} altar=${game.boons} kraft=${game.powerPicks} licht=${game.lifePicks}/${game.revives} segen=${game.perkList.map((id) => id + (game.perks[id] > 1 ? game.perks[id] : '')).join('+') || '-'} multi=${game.bestMulti} male=${game.eliteKills} dieb=${game.thiefKills}/${game.thiefSeen} galle=${game.acidBurns} eigentor=${game.ownGoals} rotten=${game.squads}/${game.routs} mut=${game.mutLog.join('+') || '-'} lv%=${lv
+        `run ${k}: t=${game.time.toFixed(0)}s kills=${game.kills} score=${game.score} wave=${game.wave} cores=${game.corePicks} kerne=${CORE_KINDS.map((c) => c + ':' + (game.coreLog[c] ?? 0)).join(',')} entl=${game.discharges} nova=${game.novas} sprung=${game.dashes} glut=${game.scorches} fürst=${game.bossKills} altar=${game.boons} kraft=${game.powerPicks} licht=${game.lifePicks}/${game.revives} segen=${game.perkList.map((id) => id + (game.perks[id] > 1 ? game.perks[id] : '')).join('+') || '-'} multi=${game.bestMulti} male=${game.eliteKills} dieb=${game.thiefKills}/${game.thiefSeen} galle=${game.acidBurns} eigentor=${game.ownGoals} rotten=${game.squads}/${game.routs} mut=${game.mutLog.join('+') || '-'} lv%=${lv
           .slice(1)
           .map((v) => Math.round((v / tot) * 100))
           .join('/')} | ${marks.join(' ')}`,
@@ -616,6 +619,8 @@ function boot(): void {
     }
     if (params.has('hurt')) game.hurt(20, game.x + 1, game.z);
     testWave(game);
+    // ?kern=pull: dieser Kern ist geladen, und es kommt kein anderer mehr
+    if (testCore) game.giveCore(testCore);
     // ?segen: zeigt die Segenswahl, ohne dass der Bot sie gleich trifft
     if (params.has('segen')) game.choice = ['vamp', 'thorn', 'phoenix'];
   }
@@ -635,7 +640,7 @@ function boot(): void {
       game.drop('ward', s.x - 2, s.z - 1.5);
       game.drop('life', s.x, s.z - 1.5);
       game.drop('frost', s.x + 2, s.z - 1.5);
-      (['split', 'arc', 'burn'] as const).forEach((k, i) => game.drop('core', s.x - 1.8 + i * 0.9, s.z - 2.4, k));
+      CORE_KINDS.forEach((k, i) => game.drop('core', s.x - 2.8 + i * 0.8, s.z - 2.4, k));
     }
     // ?zoo=lord: dazu der Fürst, ein Stück dahinter; ?zoo=male: jedes Monster trägt ein anderes Mal
     if (params.get('zoo') === 'lord') game.spawnBoss();
@@ -653,6 +658,7 @@ function boot(): void {
     // ?zoo=glut: Glutsäulen in vier Stadien, vom frischen Mal bis zur zusammenfallenden Säule
     if (params.get('zoo') === 'glut') [0.25, 0.9, 1.06, 1.3].forEach((k, i) => game.omens.push({ x: s.x - 2.4 + i * 1.6, z: s.z - 2.2, r: 1.15, t: k, at: 1, dmg: 0 }));
     testWave(game);
+    if (testCore) game.giveCore(testCore);
   }
 
   const noHud = params.has('nohud');
@@ -672,7 +678,9 @@ function boot(): void {
   }
 
   LORE.seen = bot ? 0 : store.get('brut', 0);
-  let loreSaved = LORE.seen;
+  LORE.cores = bot ? 0 : store.get('kerne', 0);
+  let loreSaved = LORE.seen,
+    coresSaved = LORE.cores;
   const frame = (now: number): void => {
     requestAnimationFrame(frame);
     const dt = Math.min(0.05, Math.max(0.0001, (now - last) / 1000));
@@ -684,6 +692,11 @@ function boot(): void {
       // die Ersthinweise auf neue Monster kommen nur die ersten paar Male (der Bot zählt nicht mit)
       loreSaved = LORE.seen;
       if (!bot) store.set('brut', loreSaved);
+    }
+    if (LORE.cores !== coresSaved) {
+      // ebenso die Ersthinweise auf neue Kerne
+      coresSaved = LORE.cores;
+      if (!bot) store.set('kerne', coresSaved);
     }
     r.resize();
     input.pollPad();

@@ -113,17 +113,36 @@ Welle lädt der alte Kern nicht mehr nach und läuft aus; am Altar wartet dann
 schon der neue. Kolosse lassen ebenfalls einen Kern fallen. Ein neuer Kern
 ersetzt den alten, und Kerne wirken in jeder Waffenform.
 
-| Kern | Wirkung |
-| --- | --- |
-| Splitter (magenta) | Fächer aus 5 Projektilen, kurze Reichweite, etwas langsamere Salven |
-| Blitz (cyan) | Treffer springt auf bis zu 3 Monster in der Nähe über |
-| Brand (orange) | Schüsse durchschlagen alles und setzen Monster in Brand |
+Acht Kerne gibt es, und jeder macht aus der Waffe eine andere. Sie kommen
+reihum, nie zweimal derselbe hintereinander: Der erste Kern einer Partie ist
+einer der vier einfachen, ab Welle 3 mischen sich die vier anderen dazu. Wer
+einen Kern die ersten Male lädt, bekommt in einer Zeile gesagt, was er tut.
+
+| Kern | ab Welle | Wirkung | Kern-Entladung |
+| --- | --- | --- | --- |
+| Splitter (magenta) | 2 | Fächer aus 5 Projektilen, kurze Reichweite, etwas langsamere Salven | **Splitterkranz:** Splitter nach allen Seiten, weit über die Welle hinaus |
+| Blitz (cyan) | 2 | Treffer springt auf bis zu 3 Monster in der Nähe über | **Gewitter:** Blitze schlagen in die Nächsten ein, die noch stehen, und springen weiter |
+| Brand (orange) | 2 | Schüsse durchschlagen alles und setzen Monster in Brand | **Feuersturm:** alles ringsum fängt Feuer |
+| Frost (eisblau) | 2 | Treffer lassen kurz erstarren. Was erstarrt fällt, zersplittert: Eissplitter treffen die vier Nächsten und lassen sie erstarren – wer dann fällt, zersplittert wieder | **Frostnova:** alles ringsum erstarrt für 2,5 Sekunden, auch jenseits der Welle |
+| Spreng (gelb) | 3 | jeder Schuss explodiert am Einschlag: Flächenschaden und Rückstoß, Schilde zerspringen. Deutlich langsamere Salven; dem Schützen selbst tut die Explosion nichts | **Sperrfeuer:** ein Kranz aus Sprengladungen geht reihum hoch |
+| Geister (grün) | 3 | was die Waffe erlegt, kehrt als Geist zurück, sucht sich die nächste Brut – durch Mauern hindurch – und schlägt zu | **Geistersturm:** eine Schar Geister fährt aus |
+| Säge (rot) | 3 | statt Kugeln fliegen Sägeblätter: langsam geworfen, aber sie durchschlagen alles, prallen dreimal von den Mauern ab und treffen auf dem Rückweg noch einmal; nach sechs Schnitten zerspringt ein Blatt | **Sägenkranz:** Blätter nach allen Seiten |
+| Sog (violett) | 3 | der Einschlag reißt einen Schlund auf, der die Brut zu sich zieht, zermalmt und zum Schluss auseinanderwirft – der Fürst hält stand. Weitere Schüsse hinein füttern ihn. Die langsamsten Salven | **Mahlstrom:** drei große Schlünde ringsum |
+
+Die Kerne ergänzen sich mit dem Gelände: Sägeblätter sind in engen Gängen am
+stärksten, der Sog macht aus einer verstreuten Welle ein Ziel für die
+Entladung, Geister holen die Brut hinter der Deckung hervor.
 
 **Entladung:** Ab x3 lässt sich der Rausch als Schockwelle zünden. Je höher das
 Level, desto größer und stärker; für einen Augenblick ist man unverwundbar.
 Danach beginnt die Feuerrate wieder bei x1 – die Uzis sind also erst einmal
 weg – und die nächste Entladung ist frühestens nach 4 Sekunden bereit.
 Kills durch die Welle heizen gleich wieder etwas auf.
+
+**Kern-Entladung:** Ist ein Kern geladen, nimmt die Entladung seine Farbe und
+sein Wesen an (rechte Spalte der Tabelle; das Symbol im HUD trägt dann die
+Farbe des Kerns). Das kommt zur Schockwelle hinzu – der Kern bleibt geladen,
+und die Welle bleibt, was sie ist: der Notausgang.
 
 **Sprung:** Ein kurzer Satz in Laufrichtung (ohne Richtung: nach vorn), alle
 1,6 Sekunden bereit – die Leiste über dem Leben zeigt es an. Im Sprung ist man
@@ -186,7 +205,7 @@ Fürsten tragen nie ein Mal.
 
 | Mal | Wirkung |
 | --- | --- |
-| Schild (cyan) | eine Blase fängt Kugeln ab – Entladung, Explosionen und Glutsäulen zerschlagen sie sofort, Brand frisst sich hindurch |
+| Schild (cyan) | eine Blase fängt Kugeln ab – Entladung, Explosionen (auch die des Spreng-Kerns) und Glutsäulen zerschlagen sie sofort, Brand frisst sich hindurch |
 | Hast (rot) | läuft, schlägt und spuckt deutlich schneller |
 | Brut (grün) | zerfällt beim Tod in Irrlichter |
 | Fluch (magenta) | stirbt mit einem Ring aus Flüchen |
@@ -221,7 +240,7 @@ den Wellen die übrige Brut der Gruft – jede Art verlangt eine eigene Antwort:
 | Monster | ab Welle | Eigenheit | Antwort |
 | --- | --- | --- | --- |
 | Häscher | 3 | schleicht auf Sprungweite um einen herum, duckt sich (die Augen glühen auf, er knurrt) und springt einen dann in gerader Linie an – auch über Glutrinnen hinweg | zur Seite treten, sobald er sich duckt: er fliegt vorbei und braucht einen Moment, um sich zu fangen. Im eigenen Sprung ist man durch ihn hindurch |
-| Gallert | 4 | träge und zäh; zerplatzt in zwei mittlere Gallerte, jedes davon wieder in zwei kleine, flinke | nicht im Nahkampf aufschießen – sonst hat man sieben Gegner am Hals. Splitter, Blitz und Entladung räumen das Kleinvieh ab |
+| Gallert | 4 | träge und zäh; zerplatzt in zwei mittlere Gallerte, jedes davon wieder in zwei kleine, flinke | nicht im Nahkampf aufschießen – sonst hat man sieben Gegner am Hals. Splitter, Blitz, Spreng und Entladung räumen das Kleinvieh ab |
 | Schemen | 5 | schwebt langsam, aber geradewegs heran – durch jede Mauer und jedes Gitter. Alle paar Sekunden löst er sich auf und erscheint ein Stück näher. Seine Berührung kostet Leben *und* Rausch (`AUSGEZEHRT!`) | früh erledigen. Solange er in einer Mauer steckt oder sich gerade auflöst, ist er nicht zu treffen – dann greift er aber auch nicht an |
 | Unke | 6 | hält Abstand und speit Galle im hohen Bogen, auch über Glut, Wasser und Kanten hinweg. Ein Ring am Boden zeigt, wo sie aufschlägt; dort bleibt gut fünf Sekunden eine ätzende Pfütze | aus dem Ring laufen und die Pfütze meiden (rund 8 Leben pro Sekunde). Im Sprung kommt man trocken hinüber; in Glut und Wasser verzischt die Galle |
 | Glöckner | 7 | greift nie selbst an. Er hält sich im Hintergrund und läutet: ein Ring aus Bronze rollt durch den Raum, und alles, was ihn hört, rennt und schlägt für ein paar Sekunden schneller (es flackert bronzen) | zuerst erledigen – ohne Zuhörer läutet er nicht |
@@ -515,6 +534,8 @@ sondern jedes Bild neu als senkrechte Sprite-Flächen (`SpriteBatch.wallQuad`).
   lässt Arten weg (`thief` = kein Langfinger); `&dieb` schickt sofort einen
   Langfinger, `&rotte=wache` eine Rotte (`meute`, `wache`, `spuk`, `gelaeut`,
   `sumpf`, `zug`; ohne Namen irgendeine)
+- `&kern=saw` – nur noch dieser Kern (`split`, `arc`, `burn`, `frost`, `blast`,
+  `ghost`, `saw`, `pull`); mit `?bot` und `?zoo` ist er gleich geladen
 - `?zoo` – stellt alle Monster und jede Beute nebeneinander auf (`?zoo=neu`: Häscher, Schemen,
   Unke, Glöckner, die drei Gallerte und der Langfinger; `?zoo=lord`: dazu der Fürst,
   `?zoo=male`: jedes mit einem Mal, `?zoo=glut`: Glutsäulen in vier Stadien,
@@ -527,12 +548,13 @@ sondern jedes Bild neu als senkrechte Sprite-Flächen (`SpriteBatch.wallQuad`).
   bzw. den Sprung; `&arena=2` für die Glutkrypta, `&arena=3` fürs Beinhaus,
   `&arena=4` für die Stufenstadt; `&stufe=...` und `&perk=...` wie oben;
   `&simmax=1800` lässt eine Partie höchstens so viele Sekunden dauern, sonst
-  900). In der Ausgabe stehen u. a. `altar` (Segen aus der Seelenschale),
+  900; `&kern=frost` misst einen Kern allein). In der Ausgabe stehen u. a.
+  `kerne` (geladene Kerne je Art), `nova` (Kern-Entladungen), `altar` (Segen aus der Seelenschale),
   `kraft` (aufgesammelte Kraftgaben), `licht` (gefundene Lebenslichter /
   abgewendete Tode), `dieb` (erlegte / gesichtete Langfinger), `galle`
   (Schläge durch Pfützen der Unken), `eigentor` (Monster, die an Galle oder
   unter einem Häscher starben) und `rotten` (eingezogene / zersprengte Rotten). Richtwert für die Abstimmung im Klosterhof: der Bot hält
-  als Märtyrer gut 3 Minuten durch, als Templer gut 5, als Pilger rund 10, als
+  als Märtyrer gut 3 Minuten durch, als Templer gut 5, als Pilger gut 10, als
   Novize über 20.
 - `&debug` – legt die laufende Partie in der Konsole als `game` offen
   (z. B. `game.startFlood()` in der Stufenstadt)

@@ -805,6 +805,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     const tips: [string, RGB][] = [
       ['KILLS HEIZEN AUF: x' + TWIN_LEVEL + ' DOPPEL-UZIS - x' + HOT_LEVEL + ' ROTGLUT', PINK],
       ['KERN VOM ALTAR HOLEN - KILLS LADEN IHN NACH', CORES.arc.col],
+      ['ACHT KERNE - JEDER FÄRBT AUCH DIE ENTLADUNG', CORES.pull.col],
       ['KILLS FÜLLEN DIE SEELENSCHALE: SEGEN AM ALTAR', SOUL],
       ['BLUTMOND: FÜRST STÜRZEN, SEGEN WÄHLEN', [1, 0.5, 0.45]],
       ['LEBENSLICHTER: ERST ERLISCHT DIE KERZE, DANN DU', CANDLE],
@@ -848,8 +849,8 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       const fired = g.twin < 0.5 && g.muzzle > 0.3;
       if (fired) {
         if (core) {
-          // jeder Kern hat sein eigenes Mündungsfeuer; der Splitter ein besonders breites
-          const sc = core === 'split' ? 1.3 : 1;
+          // jeder Kern hat sein eigenes Mündungsfeuer; die schweren (langsamen) ein besonders breites
+          const sc = CORES[core].rate < 1 ? 1.3 : 1;
           hud.sprite2d('flash_' + core + (g.flashIdx & 1), gx + 64 - 38 * sc, gy + 9 - 38 * sc, sc, WHITE, 1);
         } else {
           hud.sprite2d('flash' + g.flashIdx, gx + 64 - 38, gy + 9 - 38, 1, lvCol, 1);
@@ -879,7 +880,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
           const mx = cx + u.mx + ox,
             my = H / 2 + u.my + oy;
           if (core) {
-            const sc = core === 'split' ? 1 : 0.8;
+            const sc = CORES[core].rate < 1 ? 1 : 0.8;
             hud.sprite2d('flash_' + core + (g.flashIdx & 1), mx - 38 * sc, my - 38 * sc, sc, WHITE, 1);
           } else {
             hud.sprite2d('flash' + g.flashIdx, mx - 38 * 0.8, my - 38 * 0.8, 0.8, lvCol, 1);
@@ -1013,7 +1014,9 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     // ---- Entladung: ab x3 bereit (Marke über der Leiste, Symbol daneben bzw. Touch-Knopf)
     const ready = g.canDischarge;
     const beat = 0.85 + 0.15 * Math.sin(ui.clock * 9);
-    const dCol: RGB = ready ? [(lvCol[0] * 0.7 + 0.3) * beat, (lvCol[1] * 0.7 + 0.3) * beat, (lvCol[2] * 0.7 + 0.3) * beat] : OFF;
+    // mit geladenem Kern trägt die Entladung dessen Farbe: sie wird zur Kern-Entladung
+    const dBase = g.core ? CORES[g.core].col : lvCol;
+    const dCol: RGB = ready ? [(dBase[0] * 0.7 + 0.3) * beat, (dBase[1] * 0.7 + 0.3) * beat, (dBase[2] * 0.7 + 0.3) * beat] : OFF;
     hud.fill(bx + Math.round(bw * 0.28) - 1, by - 3, 3, 2, ready ? WHITE : OFF, ready ? 0.6 : 0);
     if (ui.touch) {
       const tx = Math.round(W * TOUCH_BTN[0]),
