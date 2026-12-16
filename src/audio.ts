@@ -50,6 +50,10 @@ export class Audio {
   private lastClink = 0;
   private lastErupt = 0;
   private lastSlam = 0;
+  private lastSplash = 0;
+  /** Rauschen der Wasserfälle: läuft durch, die Lautstärke folgt dem Abstand (siehe setFalls) */
+  private fallGain: GainNode | null = null;
+  private fallVol = 0;
 
   private paused = false;
 
@@ -601,6 +605,110 @@ export class Audio {
       this.tone('square', 150 + i * 14, 130 + i * 14, at, 0.05, 0.045 * vol, this.sfxBus);
     }
     this.tone('sawtooth', 52, 78, t, 1.0, 0.1 * vol, this.sfxBus, 0.08);
+  }
+
+  /**
+   * Rauschen der Wasserfälle: v = 0..1 je nach Nähe (0 = aus). Die Quelle entsteht erst, wenn sie
+   * zum ersten Mal gebraucht wird, und läuft danach stumm weiter.
+   */
+  setFalls(v: number): void {
+    if (!this.ctx || (v <= 0 && !this.fallGain)) return;
+    if (!this.fallGain) {
+      const ctx = this.ctx;
+      const src = ctx.createBufferSource();
+      src.buffer = this.noise;
+      src.loop = true;
+      // tiefes Tosen und helles Zischen, beide leicht schwankend
+      const low = ctx.createBiquadFilter();
+      low.type = 'lowpass';
+      low.frequency.value = 520;
+      const high = ctx.createBiquadFilter();
+      high.type = 'bandpass';
+      high.frequency.value = 2600;
+      high.Q.value = 0.5;
+      const hg = ctx.createGain();
+      hg.gain.value = 0.35;
+      const g = ctx.createGain();
+      g.gain.value = 0;
+      src.connect(low);
+      src.connect(high);
+      high.connect(hg);
+      low.connect(g);
+      hg.connect(g);
+      g.connect(this.sfxBus);
+      const lfo = ctx.createOscillator();
+      lfo.frequency.value = 0.23;
+      const lg = ctx.createGain();
+      lg.gain.value = 130;
+      lfo.connect(lg);
+      lg.connect(low.frequency);
+      lfo.start();
+      src.start();
+      this.fallGain = g;
+    }
+    if (Math.abs(v - this.fallVol) < 0.01) return;
+    this.fallVol = v;
+    this.fallGain.gain.setTargetAtTime(v * 0.34, this.ctx.currentTime, 0.15);
+  }
+
+  /** Etwas platscht ins Wasser. vol: 0..1 */
+  splash(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (t - this.lastSplash < 0.1) return;
+    this.lastSplash = t;
+    this.burst('bandpass', 1500, 0.9, t, 0.24, 0.3 * vol, this.sfxBus, 420);
+    this.burst('highpass', 4200, 0.6, t + 0.03, 0.2, 0.13 * vol, this.sfxBus, 7000);
+    this.tone('sine', 190, 70, t, 0.13, 0.22 * vol, this.sfxBus);
+  }
+
+  /** Ein Schritt durchs Wasser */
+  wade(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const p = 0.85 + Math.random() * 0.4;
+    this.burst('bandpass', 1100 * p, 1.2, t, 0.13, 0.11, this.sfxBus, 500 * p);
+    this.burst('highpass', 5000, 0.6, t + 0.02, 0.07, 0.035, this.sfxBus);
+  }
+
+  /** Landung nach einem Sturz von der Kante. power: 0..1 */
+  land(power: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone('sine', 120, 42, t, 0.16, 0.3 + 0.3 * power, this.sfxBus);
+    this.burst('lowpass', 900, 0.7, t, 0.12, 0.16 + 0.2 * power, this.sfxBus, 200);
+  }
+
+  /** Der Flutfürst ruft das Wasser: ein Grollen aus der Tiefe, darüber ein schiefer Ruf */
+  floodWarn(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone('sawtooth', 44, 62, t, 2.6, 0.2, this.sfxBus, 0.5);
+    this.burst('lowpass', 260, 1.2, t, 2.8, 0.28, this.sfxBus, 900);
+    for (let i = 0; i < 3; i++) {
+      this.tone('triangle', midi(63 + this.key), midi(62 + this.key), t + i * 0.8, 0.5, 0.13, this.delay, 0.02);
+      this.tone('square', midi(51 + this.key), midi(50 + this.key), t + i * 0.8, 0.4, 0.05, this.sfxBus, 0.02);
+    }
+  }
+
+  /** Die Flut steigt: eine Woge rollt heran und bricht */
+  floodRise(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.burst('lowpass', 300, 0.8, t, 1.3, 0.6, this.sfxBus, 2600);
+    this.burst('bandpass', 700, 0.7, t + 0.25, 1.2, 0.3, this.sfxBus, 3200);
+    this.tone('sine', 70, 38, t, 1.0, 0.45, this.sfxBus, 0.05);
+    this.burst('highpass', 3800, 0.5, t + 0.6, 0.9, 0.16, this.sfxBus, 6500);
+  }
+
+  /** Die Flut zehrt am Spieler: dumpfes Gurgeln */
+  drown(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone('sine', 240, 90, t, 0.2, 0.28, this.sfxBus);
+    this.tone('sine', 330, 140, t + 0.07, 0.16, 0.16, this.sfxBus);
+    this.burst('bandpass', 600, 2, t, 0.22, 0.24, this.sfxBus, 220);
+    this.tone('sawtooth', 130, 64, t, 0.16, 0.2, this.sfxBus);
   }
 
   /** Neue Arena freigeschaltet: kleine Fanfare */

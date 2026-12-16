@@ -2,7 +2,7 @@
 // dann zwei Uzis, dann glühende Läufe) samt Munitionskernen und Entladung,
 // Monster, der Fürst des Blutmonds und seine Segen, Geschosse, Pickups, die
 // Glut mancher Arenen und der Spawn-Regisseur.
-import { Arena, LAVA_DEPTH, type ArenaDef, type Gate } from './arena';
+import { Arena, FLOOD_TOP, LAVA_DEPTH, STEP_UP, type ArenaDef, type Gate } from './arena';
 import { Particles } from './particles';
 import type { Audio } from '../audio';
 import type { Camera, Renderer, RGB, Theme } from '../gfx/renderer';
@@ -24,6 +24,35 @@ const LAVA_GRACE = 0.15;
 const LAVA_TICK = 0.45;
 /** So tief sinkt die Kamera beim Waten */
 const WADE_DIP = 0.2;
+
+// ---------------------------------------------------------------- Gelände, Wasser, Flut
+
+/** Wer über eine Kante tritt, fällt */
+const GRAVITY = 22;
+/** So schnell folgt die Kamera einer Stufe hinauf bzw. hinab (Einheiten je Sekunde) – Treppen laufen sich weich */
+const EYE_UP = 4.5,
+  EYE_DOWN = 14;
+/** Im Sprung nimmt man auch eine halbe Etage: vom Markt auf die Arkaden */
+const DASH_STEP = 0.56;
+/** Wasser bremst – den Spieler wenig, Läufer deutlich; Flieger gar nicht */
+const WATER_SLOW = 0.76,
+  WATER_SLOW_MOB = 0.6;
+/** Die Flut des Flutfürsten: Vorwarnung, Anstieg, Dauer, Ablauf – und die Pause bis zur nächsten */
+const FLOOD_WARN = 3,
+  FLOOD_RISE = 0.7,
+  FLOOD_HOLD = 4.5,
+  FLOOD_FALL = 1.3,
+  FLOOD_COOL = 15;
+/** Während der Vorwarnung sickert sie schon über das Pflaster */
+const FLOOD_SEEP = 0.07;
+/** Schaden je Schlag, solange der Spieler in der Flut steht, und der Takt dazu */
+const FLOOD_DMG = 5,
+  FLOOD_TICK = 0.5,
+  FLOOD_SLOW = 0.62;
+/** So tief muss man in ihr stehen, damit sie zählt */
+const FLOOD_DEEP = 0.14;
+const SPRAY: RGB = [0.62, 0.9, 0.95];
+const TIDE: RGB = [0.72, 0.36, 1.0];
 
 // ---------------------------------------------------------------- Sprung
 
@@ -232,8 +261,12 @@ export interface Enemy {
   type: EType;
   def: EnemyDef;
   x: number;
+  /** Höhe des Bodens, auf dem es steht bzw. über dem es schwebt */
+  y: number;
   z: number;
   vx: number;
+  /** Fallgeschwindigkeit, wenn es über eine Kante getreten ist */
+  vy: number;
   vz: number;
   kx: number;
   kz: number;
@@ -279,6 +312,8 @@ interface Shot {
   y: number;
   z: number;
   vx: number;
+  /** gezielte Geschosse steigen oder fallen zum Ziel; die anderen (0) folgen dem Gelände hinab */
+  vy: number;
   vz: number;
   life: number;
   /** 0 = Speichel des Speiers, 1 = Fluch des Gruftfürsten, 2 = Glutgeschoss des Aschefürsten */
@@ -303,6 +338,7 @@ export interface Pickup {
 }
 interface Decal {
   x: number;
+  y: number;
   z: number;
   size: number;
   rot: number;
@@ -325,6 +361,7 @@ interface Tracer {
 }
 interface Blast {
   x: number;
+  y: number;
   z: number;
   delay: number;
   byPlayer: boolean;
@@ -582,7 +619,9 @@ const BOSS_CALM = 3.5;
 const ACT_FAN = 0,
   ACT_RING = 1,
   ACT_SUMMON = 2,
-  ACT_BLINK = 3;
+  ACT_BLINK = 3,
+  // nur der Flutfürst: das Wasser steigt
+  ACT_FLOOD = 4;
 const BLINK_TIME = 0.32;
 const CURSE: RGB = [1, 0.3, 0.92];
 const BLOOD: RGB = [1, 0.22, 0.26];
@@ -643,7 +682,17 @@ export class Game {
 
   // Spieler
   x = 0;
+  /** Höhe des Bodens unter den Füßen */
+  y = 0;
   z = 0;
+  private vy = 0;
+  /** die Höhe, der die Kamera folgt: geglättet, damit Stufen nicht ruckeln */
+  private eyeY = 0;
+  /** Nachfedern nach einem Sturz von der Kante */
+  private dip = 0;
+  /** steht im Wasser (bremst) */
+  wet = false;
+  private wadeT = 0;
   yaw = 0;
   pvx = 0;
   pvz = 0;
@@ -746,6 +795,18 @@ export class Game {
   private readonly ash: boolean;
   /** ... bzw. den Gebeinfürsten, der über die Fallgitter gebietet */
   private readonly bone: boolean;
+  /** ... bzw. den Flutfürsten, der das Wasser steigen lässt */
+  private readonly tide: boolean;
+  /** Pegel der Flut über Höhe null (0 = keine) */
+  flood = 0;
+  /** 0 = Ruhe, 1 = sie kündigt sich an, 2 = steigt, 3 = steht, 4 = läuft ab */
+  floodPhase = 0;
+  /** Zeit in der laufenden Phase */
+  floodT = 0;
+  private floodCool = 0;
+  private tideT = 0;
+  /** Wie oft die Flut den Spieler erwischt hat. */
+  drownings = 0;
   omens: Omen[] = [];
   /** > 0: Hinweis auf den Sprung, wenn der erste Fürst zum ersten Mal zaubert */
   dashTipT = 0;
@@ -830,11 +891,36 @@ export class Game {
     this.arena = new Arena(def);
     this.ash = def.bossKind === 'ash';
     this.bone = def.bossKind === 'bone';
+    this.tide = def.bossKind === 'tide';
     this.x = def.start.x;
     this.z = def.start.z;
+    this.y = this.eyeY = this.arena.groundBox(this.x, this.z, PLAYER_R);
+    if (this.arena.hasHeights || this.arena.hasWater) this.parts.ground = (x, z) => this.arena.groundAt(x, z);
     this.yaw = def.start.yaw;
     this.initGates();
     this.arena.computeFlow(this.x, this.z);
+  }
+
+  /** Stellt den Spieler an eine Stelle (für Sichtprüfungen). */
+  place(x: number, z: number, yaw: number): void {
+    this.x = x;
+    this.z = z;
+    this.yaw = yaw;
+    this.y = this.eyeY = this.arena.groundBox(x, z, PLAYER_R);
+    this.arena.computeFlow(x, z);
+  }
+
+  private readonly skyAt = (x: number, z: number): number => this.arena.shadeAt(x, z);
+  private readonly glowAt = (x: number, z: number): number => this.arena.glowAt(x, z);
+
+  /** 0..1: wie laut der nächste Wasserfall rauscht */
+  get fallVol(): number {
+    let v = 0;
+    for (const f of this.arena.falls) {
+      const k = clamp(1 - Math.hypot(f.x - this.x, f.z - this.z) / (12 + f.w * 2), 0, 1);
+      v = Math.max(v, k * k * Math.min(1, 0.45 + f.w * 0.14));
+    }
+    return v;
   }
 
   get fireRate(): number {
@@ -854,7 +940,7 @@ export class Game {
 
   /** Farbe der Zauber des Fürsten dieser Arena */
   get bossCol(): RGB {
-    return this.ash ? ASH : CURSE;
+    return this.ash ? ASH : this.tide ? TIDE : CURSE;
   }
 
   /** So wahrscheinlich trägt ein neues Monster ein Mal */
@@ -921,6 +1007,8 @@ export class Game {
     }
 
     if (A.gates.length > 0) this.updateGates(dt);
+    if (this.floodPhase > 0 || this.floodCool > 0) this.updateFlood(dt);
+    if (A.hasWater) this.updateSpray(dt);
     this.flowT -= dt;
     if (this.flowT <= 0) {
       this.flowT = 0.15;
@@ -986,7 +1074,11 @@ export class Game {
       mx /= ml;
       mz /= ml;
     }
-    const speed = SPEED * (1 + 0.12 * this.perks.swift);
+    const A = this.arena;
+    const terrain = A.hasHeights || A.hasWater;
+    // Wasser bremst, die Flut erst recht – im Sprung ist man darüber hinweg
+    const flooded = this.dashT <= 0 && this.floodPhase >= 2 && this.flood - this.y > FLOOD_DEEP;
+    const speed = SPEED * (1 + 0.12 * this.perks.swift) * (flooded ? FLOOD_SLOW : this.wet ? WATER_SLOW : 1);
     const wx = (fx * mz - fz * mx) * speed,
       wz = (fz * mz + fx * mx) * speed;
 
@@ -999,9 +1091,12 @@ export class Game {
       this.dashT -= dt;
       while (left > 0) {
         const s = Math.min(0.2, left);
-        this.arena.move(this, this.dashX * s, this.dashZ * s, PLAYER_R);
+        A.moveStep(this, this.dashX * s, this.dashZ * s, PLAYER_R, DASH_STEP);
+        // der Satz trägt auf jede Stufe, die er erreicht – und über alles Tiefere hinweg
+        if (terrain) this.y = Math.max(this.y, A.groundBox(this.x, this.z, PLAYER_R));
         left -= s;
       }
+      this.vy = 0;
       // er läuft im normalen Tempo aus
       this.pvx = this.dashX * speed;
       this.pvz = this.dashZ * speed;
@@ -1011,12 +1106,27 @@ export class Game {
       // schnelles Ansprechen, minimales Nachgleiten
       this.pvx = damp(this.pvx, wx, ml > 0.01 ? 13 : 10, dt);
       this.pvz = damp(this.pvz, wz, ml > 0.01 ? 13 : 10, dt);
-      this.arena.move(this, this.pvx * dt, this.pvz * dt, PLAYER_R);
+      A.moveStep(this, this.pvx * dt, this.pvz * dt, PLAYER_R);
+      if (terrain) this.settle(dt);
     }
+    if (terrain) {
+      const d = this.y - this.eyeY;
+      this.eyeY += clamp(d, -EYE_DOWN * dt, EYE_UP * dt);
+      this.dip = damp(this.dip, 0, 9, dt);
+      this.wading(dt, Math.hypot(this.pvx, this.pvz));
+    }
+    // die Flut: wer in ihr steht, den zehrt sie aus
+    if (flooded) {
+      this.tideT += dt;
+      if (this.tideT >= FLOOD_TICK) {
+        this.tideT -= FLOOD_TICK;
+        this.drown();
+      }
+    } else this.tideT = Math.max(0, this.tideT - dt * 0.5);
 
     // Glut: begehbar, aber sie kostet Leben – der Notausgang, wenn die Stege versperrt sind.
     // Im Sprung ist man darüber hinweg.
-    const inLava = this.dashT <= 0 && this.arena.inLava(this.x, this.z);
+    const inLava = this.dashT <= 0 && A.inLava(this.x, this.z);
     this.wade = damp(this.wade, inLava ? 1 : 0, 12, dt);
     if (inLava) {
       this.lavaT += dt;
@@ -1036,6 +1146,56 @@ export class Game {
     const lean = this.dashT > 0 ? (this.dashX * -fz + this.dashZ * fx) * -0.07 : 0;
     this.roll = damp(this.roll, -mx * 0.022 + lean, this.dashT > 0 ? 22 : 8, dt);
     this.sway = damp(this.sway, clamp(c.turn / Math.max(dt, 0.001), -6, 6) * -1.6 - mx * 3, 9, dt);
+  }
+
+  /**
+   * Gelände unter den Füßen: Stufen hinauf und kleine Absätze hinab nimmt man im Gehen; wer über
+   * eine Kante tritt, fällt – und federt bei der Landung nach.
+   */
+  private settle(dt: number): void {
+    const g = this.arena.groundBox(this.x, this.z, PLAYER_R);
+    if (this.vy === 0 && g >= this.y - STEP_UP) {
+      this.y = g;
+      return;
+    }
+    this.vy -= GRAVITY * dt;
+    this.y += this.vy * dt;
+    if (this.y > g) return;
+    const hit = -this.vy;
+    this.y = g;
+    this.vy = 0;
+    if (hit > 2.5) {
+      this.dip = Math.min(0.16, hit * 0.022);
+      this.shake = Math.min(2.5, this.shake + hit * 0.05);
+      this.sfx.land(Math.min(1, hit / 7));
+      if (this.arena.inWater(this.x, this.z)) this.splash(this.x, this.z, 14, 1);
+    }
+  }
+
+  /** Waten: beim Hineinsteigen spritzt es, danach plätschert jeder Schritt. */
+  private wading(dt: number, sp: number): void {
+    const wet = this.dashT <= 0 && this.vy === 0 && this.arena.inWater(this.x, this.z);
+    if (wet && !this.wet) this.splash(this.x, this.z, 9, 0.7);
+    this.wet = wet;
+    if (!wet || sp < 1) return;
+    this.wadeT -= dt * sp;
+    if (this.wadeT > 0) return;
+    this.wadeT = 1.7;
+    this.sfx.wade();
+    const fx = Math.cos(this.yaw),
+      fz = Math.sin(this.yaw);
+    for (let i = 0; i < 3; i++) this.parts.spawn(this.x + fx * 0.3 + rand(-0.25, 0.25), this.y + 0.04, this.z + fz * 0.3 + rand(-0.25, 0.25), rand(-0.8, 0.8), rand(1, 2.2), rand(-0.8, 0.8), rand(0.25, 0.45), 0.04, SPRAY, 9, 0.5);
+  }
+
+  /** Wasser spritzt auf. */
+  private splash(x: number, z: number, n: number, vol: number): void {
+    const y = this.arena.groundAt(x, z) + 0.04;
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * 6.283,
+        v = rand(0.5, 2);
+      this.parts.spawn(x + Math.cos(a) * 0.2, y, z + Math.sin(a) * 0.2, Math.cos(a) * v, rand(1.5, 3.6), Math.sin(a) * v, rand(0.3, 0.6), 0.045, SPRAY, 9, 0.5);
+    }
+    if (vol > 0) this.sfx.splash(vol);
   }
 
   /** Sprung: ein kurzer Satz in gerader Linie. Trägt über die Glut und durch Geschosse und Hiebe. */
@@ -1063,11 +1223,11 @@ export class Game {
     for (let i = 0; i < n; i++) {
       const f = rand(2, 5.5),
         s = rand(0.5, 1.6) * (Math.random() < 0.5 ? -1 : 1);
-      this.parts.spawn(this.x + this.dashX * f + rx * s, rand(0.15, 1.15), this.z + this.dashZ * f + rz * s, -this.dashX * 9, 0, -this.dashZ * 9, 0.22, 0.045, [0.6, 0.9, 1], 0, 1);
+      this.parts.spawn(this.x + this.dashX * f + rx * s, this.y + rand(0.15, 1.15), this.z + this.dashZ * f + rz * s, -this.dashX * 9, 0, -this.dashZ * 9, 0.22, 0.045, [0.6, 0.9, 1], 0, 1);
     }
     if (!this.perks.ember) return;
     for (let i = 0; i < 2; i++) {
-      this.parts.spawn(this.x + rand(-0.25, 0.25), 0.05, this.z + rand(-0.25, 0.25), rand(-0.3, 0.3), rand(0.8, 2), rand(-0.3, 0.3), rand(0.4, 0.8), 0.07, FLAME[Math.floor(Math.random() * 3)], -1.2, 1);
+      this.parts.spawn(this.x + rand(-0.25, 0.25), this.y + 0.05, this.z + rand(-0.25, 0.25), rand(-0.3, 0.3), rand(0.8, 2), rand(-0.3, 0.3), rand(0.4, 0.8), 0.07, FLAME[Math.floor(Math.random() * 3)], -1.2, 1);
     }
   }
 
@@ -1075,10 +1235,10 @@ export class Game {
   private singe(): void {
     for (const e of this.enemies) {
       if (e.state === S_DYING || e.dashHit === this.dashId) continue;
-      if (Math.hypot(e.x - this.x, e.z - this.z) > e.def.radius + 0.8) continue;
+      if (Math.hypot(e.x - this.x, e.z - this.z) > e.def.radius + 0.8 || Math.abs(e.y - this.y) > 1) continue;
       e.dashHit = this.dashId;
       e.burn = BURN_TIME;
-      this.damage(e, 2, this.dashX * 0.6, this.dashZ * 0.6, e.x, e.def.fly + e.def.h * 0.5, e.z, true);
+      this.damage(e, 2, this.dashX * 0.6, this.dashZ * 0.6, e.x, e.y + e.def.fly + e.def.h * 0.5, e.z, true);
     }
   }
 
@@ -1148,7 +1308,7 @@ export class Game {
     const lat = two ? muzzle[0] * 0.9 : 0.2;
     this.parts.spawn(
       this.x + fx * (two ? 0.55 : 0.75) + rx * lat,
-      EYE - (two ? 0.15 : 0.2),
+      this.eyeY + EYE - (two ? 0.15 : 0.2),
       this.z + fz * (two ? 0.55 : 0.75) + rz * lat,
       rx * out * rand(1.6, 2.8) + fx * 0.6 + this.pvx,
       rand(1.4, 2.4),
@@ -1184,7 +1344,11 @@ export class Game {
     return false;
   }
 
-  /** Abstand entlang des Strahls, in dem er das Monster trifft, sonst -1. */
+  /**
+   * Abstand entlang des Strahls, in dem er das Monster trifft, sonst -1. Gezielt wird nur seitlich:
+   * die Höhe findet der Schuss von selbst – solange kein Gelände dazwischenliegt, etwa die Kante
+   * einer Terrasse, hinter der das Monster steht.
+   */
   private rayHit(e: Enemy, dx: number, dz: number, maxT: number): number {
     if (e.state === S_DYING || (e.state === S_SPAWN && e.t < 0.2)) return -1;
     const ex = e.x - this.x,
@@ -1192,7 +1356,11 @@ export class Game {
     const t = ex * dx + ez * dz;
     if (t < 0.05 || t > maxT) return -1;
     const hr = e.def.hitR;
-    return ex * ex + ez * ez - t * t < hr * hr ? t : -1;
+    if (ex * ex + ez * ez - t * t >= hr * hr) return -1;
+    const A = this.arena;
+    // es genügt, wenn der Kopf über die Kante schaut
+    if (A.hasHeights && !A.sight(this.x, this.y + EYE, this.z, this.x + dx * t, e.y + e.def.fly + e.def.h * 0.85, this.z + dz * t)) return -1;
+    return t;
   }
 
   /**
@@ -1203,19 +1371,22 @@ export class Game {
     const A = this.arena;
     const dx = Math.cos(a),
       dz = Math.sin(a);
-    const wallT = A.ray(this.x, this.z, dx, dz, 40, A.shot);
+    let hy = this.y + 0.42 + Math.random() * 0.3;
+    // ohne Ziel fliegt der Schuss waagerecht – bis zur Mauer oder zur nächsten Kante
+    const wallT = A.rayLevel(this.x, this.z, hy, dx, dz, 40);
     const dmg = 1 + this.perks.heavy;
     let endT = core === 'split' ? Math.min(wallT, SPLIT_RANGE) : wallT;
-    let hy = 0.42 + Math.random() * 0.3;
+    // Monster auf anderer Höhe trifft er bis zur Mauer dahinter (siehe rayHit)
+    const farT = A.hasHeights ? Math.min(A.ray(this.x, this.z, dx, dz, 40, A.shot), core === 'split' ? SPLIT_RANGE : 40) : endT;
     // bleibt das Projektil in einem Monster stecken, gibt es keine Funken an der Wand
     let stopped = false;
 
     if (core === 'burn') {
       // durchschlägt alles bis zur Wand und setzt in Brand
       for (const e of this.enemies) {
-        const t = this.rayHit(e, dx, dz, wallT);
+        const t = this.rayHit(e, dx, dz, farT);
         if (t < 0) continue;
-        const ey = e.def.fly + e.def.h * (0.4 + Math.random() * 0.25);
+        const ey = e.y + e.def.fly + e.def.h * (0.4 + Math.random() * 0.25);
         e.burn = BURN_TIME;
         this.damage(e, dmg, dx, dz, this.x + dx * t, ey, this.z + dz * t, true);
       }
@@ -1223,8 +1394,8 @@ export class Game {
       // das vorderste Monster – und bei glühenden Läufen noch das dahinter
       let first: Enemy | null = null,
         second: Enemy | null = null;
-      let t1 = endT,
-        t2 = endT;
+      let t1 = farT,
+        t2 = farT;
       for (const e of this.enemies) {
         const t = this.rayHit(e, dx, dz, pierce ? t2 : t1);
         if (t < 0) continue;
@@ -1239,14 +1410,14 @@ export class Game {
         }
       }
       if (first) {
-        hy = first.def.fly + first.def.h * (0.4 + Math.random() * 0.25);
+        hy = first.y + first.def.fly + first.def.h * (0.4 + Math.random() * 0.25);
         this.damage(first, dmg, dx, dz, this.x + dx * t1, hy, this.z + dz * t1, true);
         if (core === 'arc') this.chain(first, hy);
         if (!pierce) {
           endT = t1;
           stopped = true;
         } else if (second) {
-          const sy = second.def.fly + second.def.h * (0.4 + Math.random() * 0.25);
+          const sy = second.y + second.def.fly + second.def.h * (0.4 + Math.random() * 0.25);
           this.damage(second, dmg, dx, dz, this.x + dx * t2, sy, this.z + dz * t2, true);
           endT = t2;
           stopped = true;
@@ -1262,7 +1433,7 @@ export class Game {
     const k = Math.min(1, (endT * 0.8) / muzzle[2]);
     this.tracers.push({
       ax: this.x + (fx * muzzle[2] - fz * muzzle[0]) * k,
-      ay: EYE + muzzle[1] * k,
+      ay: this.eyeY + EYE + muzzle[1] * k,
       az: this.z + (fz * muzzle[2] + fx * muzzle[0]) * k,
       bx: hx,
       by: hy,
@@ -1312,7 +1483,7 @@ export class Game {
       }
       if (!next) break;
       hit.push(next);
-      const ny = next.def.fly + next.def.h * 0.55;
+      const ny = next.y + next.def.fly + next.def.h * 0.55;
       const l = Math.sqrt(bd) || 1;
       pts.push(next.x, ny, next.z);
       this.damage(next, 1, ((next.x - cur.x) / l) * 0.5, ((next.z - cur.z) / l) * 0.5, next.x, ny, next.z, true);
@@ -1392,7 +1563,7 @@ export class Game {
           e.cool = 0.5;
         }
       }
-      this.damage(e, dmg, 0, 0, e.x, e.def.fly + e.def.h * 0.5, e.z, true, true);
+      this.damage(e, dmg, 0, 0, e.x, e.y + e.def.fly + e.def.h * 0.5, e.z, true, true);
       // alle Getroffenen blitzen gleichzeitig – gedämpft, sonst wird das Bild weiß
       e.flash = Math.min(e.flash, 0.5);
     }
@@ -1407,7 +1578,7 @@ export class Game {
       const k = rand(0.6, 1.2);
       this.parts.spawn(
         this.x + Math.cos(a) * 0.5,
-        rand(0.08, 0.5),
+        this.y + rand(0.08, 0.5),
         this.z + Math.sin(a) * 0.5,
         Math.cos(a) * sp,
         rand(0, 1.6),
@@ -1432,9 +1603,9 @@ export class Game {
       if (e.ward <= 0) {
         e.ward = 0;
         e.flash = 1;
-        this.parts.burst(e.x, e.def.fly + e.def.h * 0.5, e.z, 26, MARKS.shield.col, 5, 0.6, 0.055, 2);
-        this.parts.burst(e.x, e.def.fly + e.def.h * 0.5, e.z, 8, WHITE, 3, 0.4, 0.045, 2);
-        this.flashes.push({ x: e.x, y: e.def.fly + e.def.h * 0.5, z: e.z, radius: 4.5, col: MARKS.shield.col, t: 0, life: 0.25, ball: 0 });
+        this.parts.burst(e.x, e.y + e.def.fly + e.def.h * 0.5, e.z, 26, MARKS.shield.col, 5, 0.6, 0.055, 2);
+        this.parts.burst(e.x, e.y + e.def.fly + e.def.h * 0.5, e.z, 8, WHITE, 3, 0.4, 0.045, 2);
+        this.flashes.push({ x: e.x, y: e.y + e.def.fly + e.def.h * 0.5, z: e.z, radius: 4.5, col: MARKS.shield.col, t: 0, life: 0.25, ball: 0 });
         this.sfx.shatter();
       } else if (byPlayer) this.sfx.clink();
       if (byPlayer) this.hitMarker = 1;
@@ -1458,7 +1629,7 @@ export class Game {
     e.state = S_DYING;
     e.t = 0;
     e.flash = 1;
-    const cy = d.fly + d.h * 0.5;
+    const cy = e.y + d.fly + d.h * 0.5;
     const lord = e.type === 'lord';
     const big = e.type === 'brute' || lord;
     this.parts.burst(e.x, cy, e.z, big ? 70 : e.type === 'skull' ? 10 : 22, d.gore, big ? 5.5 : 4, 0.9, big ? 0.09 : 0.065, 2.6);
@@ -1470,7 +1641,7 @@ export class Game {
     this.flashes.push({ x: e.x, y: cy, z: e.z, radius: big ? 7 : 3.6, col: d.gore, t: 0, life: big ? 0.45 : 0.22, ball: 0 });
     this.sfx.kill(big);
 
-    if (e.type === 'bloater') this.blasts.push({ x: e.x, z: e.z, delay: 0.1, byPlayer });
+    if (e.type === 'bloater') this.blasts.push({ x: e.x, y: e.y, z: e.z, delay: 0.1, byPlayer });
     if (lord) this.lordFalls();
     const elite = e.mark !== null;
     if (e.mark) this.markFalls(e, e.mark, big);
@@ -1537,7 +1708,7 @@ export class Game {
   private markFalls(e: Enemy, mark: Mark, big: boolean): void {
     const A = this.arena;
     const col = MARKS[mark].col;
-    this.parts.burst(e.x, e.def.fly + e.def.h * 0.5, e.z, 24, col, 5, 0.8, 0.06, 2);
+    this.parts.burst(e.x, e.y + e.def.fly + e.def.h * 0.5, e.z, 24, col, 5, 0.8, 0.06, 2);
     this.rings.push({ x: e.x, z: e.z, radius: 2.2, col, t: 0, life: 0.35, glow: 0.7 });
     if (mark === 'brood') {
       // die Brut schlüpft: Irrlichter, die sofort ausschwärmen
@@ -1610,8 +1781,8 @@ export class Game {
     this.popupCol = p.col;
     this.popupT = 1.8;
     this.screenFlash = Math.max(this.screenFlash, 0.16);
-    this.parts.burst(this.x, 0.5, this.z, 30, p.col, 4, 0.8, 0.05, 2.5);
-    this.flashes.push({ x: this.x, y: 0.8, z: this.z, radius: 8, col: p.col, t: 0, life: 0.5, ball: 0 });
+    this.parts.burst(this.x, this.y + 0.5, this.z, 30, p.col, 4, 0.8, 0.05, 2.5);
+    this.flashes.push({ x: this.x, y: this.y + 0.8, z: this.z, radius: 8, col: p.col, t: 0, life: 0.5, ball: 0 });
     // die Wahl soll nicht mit einem Treffer enden
     this.iframes = Math.max(this.iframes, 1);
     this.sfx.perk();
@@ -1641,7 +1812,7 @@ export class Game {
 
   /** Legt ein Pickup auf den Boden. */
   drop(kind: PickupKind, x: number, z: number, core: CoreKind = 'split'): void {
-    this.pickups.push({ x, y: 0.28, z, kind, core, t: 0, ttl: 16, orbit: false, homing: false });
+    this.pickups.push({ x, y: this.arena.groundAt(x, z) + 0.28, z, kind, core, t: 0, ttl: 16, orbit: false, homing: false });
   }
 
   /** Reihum, damit man alle Kerne zu sehen bekommt – nie zweimal derselbe hintereinander. */
@@ -1665,11 +1836,12 @@ export class Game {
     this.pickups = this.pickups.filter((p) => !p.orbit);
     const kind = this.nextCore();
     const c = CORES[kind];
-    this.pickups.push({ x: al.x, y: ALTAR_Y, z: al.z, kind: 'core', core: kind, t: 0, ttl: 1e9, orbit: true, homing: false });
+    const ay = this.arena.baseAt(al.x, al.z);
+    this.pickups.push({ x: al.x, y: ay + ALTAR_Y, z: al.z, kind: 'core', core: kind, t: 0, ttl: 1e9, orbit: true, homing: false });
     this.bannerSub = 'KERN AM ALTAR: ' + c.name;
     this.bannerSubCol = c.col;
-    this.flashes.push({ x: al.x, y: 1.1, z: al.z, radius: 9, col: c.col, t: 0, life: 0.7, ball: 0.8 });
-    this.parts.burst(al.x, 1.1, al.z, 26, c.col, 3.5, 0.8, 0.05, 2.5);
+    this.flashes.push({ x: al.x, y: ay + 1.1, z: al.z, radius: 9, col: c.col, t: 0, life: 0.7, ball: 0.8 });
+    this.parts.burst(al.x, ay + 1.1, al.z, 26, c.col, 3.5, 0.8, 0.05, 2.5);
     this.sfx.coreSpawn();
   }
 
@@ -1683,16 +1855,19 @@ export class Game {
     this.popupCol = c.col;
     this.popupT = 1.6;
     this.screenFlash = Math.max(this.screenFlash, 0.14);
-    this.parts.burst(x, 0.5, z, 18, c.col, 3, 0.6, 0.05, 2);
-    this.flashes.push({ x, y: 0.6, z, radius: 6, col: c.col, t: 0, life: 0.35, ball: 0 });
+    this.parts.burst(x, this.y + 0.5, z, 18, c.col, 3, 0.6, 0.05, 2);
+    this.flashes.push({ x, y: this.y + 0.6, z, radius: 6, col: c.col, t: 0, life: 0.35, ball: 0 });
     this.sfx.corePickup();
   }
 
   private addDecal(x: number, z: number, size: number, col: RGB): void {
     // in der Glut bleibt kein Fleck liegen
     if (this.arena.isSolid(x, z) || this.arena.inLava(x, z)) return;
+    // ... im Wasser auch nicht, und über Stufen und Kanten hinge er in der Luft
+    const y = this.arena.levelAt(x, z, size * 0.4);
+    if (Number.isNaN(y)) return;
     if (this.decals.length >= 150) this.decals.shift();
-    this.decals.push({ x, z, size, rot: Math.random() * 6.283, spr: Math.floor(Math.random() * 3), col, t: 0 });
+    this.decals.push({ x, y, z, size, rot: Math.random() * 6.283, spr: Math.floor(Math.random() * 3), col, t: 0 });
   }
 
   hurt(dmg: number, fromX: number, fromZ: number): void {
@@ -1705,7 +1880,7 @@ export class Game {
       this.iframes = 0.6;
       this.shake = Math.min(2.5, this.shake + 0.5);
       this.rings.push({ x: this.x, z: this.z, radius: 1.6, col: PERKS.ward.col, t: 0, life: 0.3, glow: 0.8 });
-      this.parts.burst(this.x + Math.cos(this.yaw) * 0.6, EYE - 0.1, this.z + Math.sin(this.yaw) * 0.6, 16, PERKS.ward.col, 3, 0.5, 0.045, 1.5);
+      this.parts.burst(this.x + Math.cos(this.yaw) * 0.6, this.y + EYE - 0.1, this.z + Math.sin(this.yaw) * 0.6, 16, PERKS.ward.col, 3, 0.5, 0.045, 1.5);
       this.sfx.block();
       return;
     }
@@ -1751,6 +1926,21 @@ export class Game {
     if (this.hp <= 0) this.die();
   }
 
+  /** Die Flut zehrt am Spieler – wie die Glut kein Treffer von außen. */
+  private drown(): void {
+    if (this.dead) return;
+    this.hp -= FLOOD_DMG;
+    this.drownings++;
+    this.hurtFlash = Math.max(this.hurtFlash, 0.45);
+    this.shake = Math.min(2.5, this.shake + 0.35);
+    for (let i = 0; i < 10; i++) {
+      const a = Math.random() * 6.283;
+      this.parts.spawn(this.x + Math.cos(a) * 0.3, this.flood + 0.03, this.z + Math.sin(a) * 0.3, Math.cos(a) * rand(0.3, 1.2), rand(1.2, 2.8), Math.sin(a) * rand(0.3, 1.2), rand(0.3, 0.6), 0.05, TIDE, 5, 1);
+    }
+    this.sfx.drown();
+    if (this.hp <= 0) this.die();
+  }
+
   private die(): void {
     if (this.perks.phoenix && !this.phoenixUsed) {
       // Phönix: einmal aus der Asche – mit einer Schockwelle, die Luft verschafft
@@ -1783,8 +1973,10 @@ export class Game {
       type,
       def,
       x,
+      y: this.arena.groundAt(x, z),
       z,
       vx: 0,
+      vy: 0,
       vz: 0,
       kx: 0,
       kz: 0,
@@ -1817,7 +2009,7 @@ export class Game {
     if (this.mutator === 'brittle' && type !== 'lord') e.hp = type === 'brute' ? Math.ceil(def.hp / 5) : 1;
     else if (this.mutator === 'powder' && type === 'bloater') e.hp = POWDER_HP;
     this.enemies.push(e);
-    this.parts.burst(x, def.fly + def.h * 0.5, z, 8, def.gore, 1.6, 0.5, 0.05, 2.2);
+    this.parts.burst(x, e.y + def.fly + def.h * 0.5, z, 8, def.gore, 1.6, 0.5, 0.05, 2.2);
     this.sfx.spawn();
     return e;
   }
@@ -1830,8 +2022,8 @@ export class Game {
     if (mark === 'shield') e.ward = 4 + Math.min(4, this.bossKills) + (e.type === 'brute' ? 6 : 0);
     e.spawnT = 0.8;
     const col = MARKS[mark].col;
-    this.parts.burst(e.x, e.def.fly + e.def.h * 0.5, e.z, 14, col, 2.5, 0.6, 0.05, 2.2);
-    this.flashes.push({ x: e.x, y: e.def.fly + e.def.h * 0.5, z: e.z, radius: 4, col, t: 0, life: 0.4, ball: 0 });
+    this.parts.burst(e.x, e.y + e.def.fly + e.def.h * 0.5, e.z, 14, col, 2.5, 0.6, 0.05, 2.2);
+    this.flashes.push({ x: e.x, y: e.y + e.def.fly + e.def.h * 0.5, z: e.z, radius: 4, col, t: 0, life: 0.4, ball: 0 });
   }
 
   // ---------------------------------------------------------------- Fürst
@@ -1848,8 +2040,8 @@ export class Game {
     e.cool = 0.7;
     this.boss = e;
     this.bossIn = 0;
-    this.flashes.push({ x: p.x, y: 1.2, z: p.z, radius: 12, col: this.bossCol, t: 0, life: 0.9, ball: 1.2 });
-    this.parts.burst(p.x, 1.2, p.z, 50, this.bossCol, 5, 1, 0.07, 3);
+    this.flashes.push({ x: p.x, y: e.y + 1.2, z: p.z, radius: 12, col: this.bossCol, t: 0, life: 0.9, ball: 1.2 });
+    this.parts.burst(p.x, e.y + 1.2, p.z, 50, this.bossCol, 5, 1, 0.07, 3);
     this.shake = Math.min(2.5, this.shake + 1);
     this.sfx.bossSpawn();
   }
@@ -1868,10 +2060,10 @@ export class Game {
     const rage = e.hp < e.maxHp * BOSS_RAGE;
     // der erste Fürst lässt sich Zeit, jeder weitere zaubert etwas schneller – in Raserei erst recht
     const tempo = (rage ? 0.62 : 1) * Math.max(0.7, 1.14 - (this.bossCount - 1) * 0.07);
-    e.blind = A.los(e.x, e.z, this.x, this.z, A.shot) ? 0 : e.blind + dt;
+    e.blind = A.sight(e.x, e.y + 1.2, e.z, this.x, this.y + EYE, this.z) ? 0 : e.blind + dt;
     e.near = dist < 3 ? e.near + dt : 0;
     tmpDir.x = tmpDir.z = 0;
-    const cy = d.fly + d.h * 0.55;
+    let cy = e.y + d.fly + d.h * 0.55;
     const col = this.bossCol;
 
     if (e.state === S_CHASE) {
@@ -1895,6 +2087,8 @@ export class Game {
         let skulls = 0;
         for (const o of this.enemies) if (o.type === 'skull' && o.state !== S_DYING) skulls++;
         if (e.act === ACT_SUMMON && skulls >= 8) e.act = ACT_FAN;
+        // der Flutfürst ruft statt des Rings das Wasser – steht es noch, bleibt es beim Ring
+        if (e.act === ACT_RING && this.tide && this.floodPhase === 0 && this.floodCool <= 0) e.act = ACT_FLOOD;
       }
       e.state = S_WINDUP;
       e.t = 0;
@@ -1911,6 +2105,8 @@ export class Game {
         const p = A.randomTall(this.x, this.z, 5.5, 9);
         e.x = p.x;
         e.z = p.z;
+        e.y = A.groundAt(p.x, p.z);
+        cy = e.y + d.fly + d.h * 0.55;
         e.vx = e.vz = e.kx = e.kz = 0;
         e.state = S_SPAWN;
         e.t = 0;
@@ -1928,7 +2124,10 @@ export class Game {
         this.parts.spawn(e.x + Math.cos(a) * r, cy + rand(-0.7, 0.7), e.z + Math.sin(a) * r, -Math.cos(a) * r * 2.6, 0, -Math.sin(a) * r * 2.6, 0.34, 0.05, col, 0, 1);
       }
       if (e.t < (e.act === ACT_SUMMON ? 0.8 : d.windup) * Math.max(0.75, tempo)) return;
-      if (e.act === ACT_SUMMON) {
+      if (e.act === ACT_FLOOD) {
+        this.startFlood();
+        this.flashes.push({ x: e.x, y: cy, z: e.z, radius: 9, col: TIDE, t: 0, life: 0.4, ball: 0 });
+      } else if (e.act === ACT_SUMMON) {
         const n = (rage ? 5 : 3) + Math.min(2, this.bossCount - 1);
         for (let i = 0; i < n; i++) {
           const a = e.seed + (i / n) * 6.283;
@@ -1982,21 +2181,115 @@ export class Game {
       const lead = Math.min(0.4, dist / 6.8 / 2.5);
       const base = Math.atan2(this.z + this.pvz * lead - e.z, this.x + this.pvx * lead - e.x);
       const fan = rage ? 1.1 : 0.85;
-      for (let i = 0; i < n; i++) this.curse(e, base + (i / (n - 1) - 0.5) * fan, second ? 5.6 : 6.8, dmg, kind);
+      const sp = second ? 5.6 : 6.8;
+      // der Fächer zielt auch in der Höhe: hinauf auf die Terrasse, hinab auf den Markt
+      const rise = ((this.y + 0.5 - (e.y + 0.66)) * sp) / Math.max(dist, 2);
+      for (let i = 0; i < n; i++) this.curse(e, base + (i / (n - 1) - 0.5) * fan, sp, dmg, kind, rise);
     } else {
       // Ring: langsam, mit Lücken zum Durchschlüpfen; die Nachsalve steht auf Lücke
       const n = Math.min(20, 12 + 2 * this.bossCount);
       const off = e.aim + (second ? Math.PI / n : 0);
       for (let i = 0; i < n; i++) this.curse(e, off + (i / n) * 6.283, 4.4, dmg - 2);
     }
-    this.flashes.push({ x: e.x, y: 1, z: e.z, radius: 7, col: this.bossCol, t: 0, life: 0.25, ball: 0 });
+    this.flashes.push({ x: e.x, y: e.y + 1, z: e.z, radius: 7, col: this.bossCol, t: 0, life: 0.25, ball: 0 });
     this.sfx.spit();
   }
 
-  private curse(e: Enemy, a: number, speed: number, dmg: number, kind = 1): void {
+  private curse(e: Enemy, a: number, speed: number, dmg: number, kind = 1, vy = 0): void {
     const dx = Math.cos(a),
       dz = Math.sin(a);
-    this.shots.push({ x: e.x + dx * 0.5, y: 0.66, z: e.z + dz * 0.5, vx: dx * speed, vz: dz * speed, life: 3.4, kind, dmg });
+    this.shots.push({ x: e.x + dx * 0.5, y: e.y + 0.66, z: e.z + dz * 0.5, vx: dx * speed, vy, vz: dz * speed, life: 3.4, kind, dmg });
+  }
+
+  // ---------------------------------------------------------------- Flut
+
+  /** Der Flutfürst ruft das Wasser: erst sickert es über das Pflaster, dann steigt es. */
+  private startFlood(): void {
+    if (this.floodPhase !== 0) return;
+    this.floodPhase = 1;
+    this.floodT = 0;
+    this.sfx.floodWarn();
+  }
+
+  /** Lässt die Flut sofort ablaufen (der Fürst ist gefallen). */
+  private endFlood(): void {
+    if (this.floodPhase === 0 || this.floodPhase === 4) return;
+    // läuft von dem Pegel ab, den sie gerade hat
+    this.floodT = FLOOD_FALL * (1 - this.flood / FLOOD_TOP);
+    this.floodPhase = 4;
+  }
+
+  /** Sekunden, bis die Flut steigt (0 = keine Warnung läuft) */
+  get floodIn(): number {
+    return this.floodPhase === 1 ? FLOOD_WARN - this.floodT : 0;
+  }
+
+  /** Steht die Flut hoch genug, um zu schaden (oder ist sie auf dem Weg dorthin)? */
+  get floodUp(): boolean {
+    return this.floodPhase === 2 || this.floodPhase === 3;
+  }
+
+  private updateFlood(dt: number): void {
+    this.floodCool = Math.max(0, this.floodCool - dt);
+    if (this.floodPhase === 0) return;
+    this.floodT += dt;
+    const t = this.floodT;
+    if (this.floodPhase === 1) {
+      this.flood = FLOOD_SEEP * Math.min(1, t / (FLOOD_WARN * 0.6));
+      if (t >= FLOOD_WARN) {
+        this.floodPhase = 2;
+        this.floodT = 0;
+        this.shake = Math.min(2.5, this.shake + 0.7);
+        this.sfx.floodRise();
+      }
+    } else if (this.floodPhase === 2) {
+      const k = Math.min(1, t / FLOOD_RISE);
+      this.flood = lerp(FLOOD_SEEP, FLOOD_TOP, k * k * (3 - 2 * k));
+      if (t >= FLOOD_RISE) {
+        this.floodPhase = 3;
+        this.floodT = 0;
+      }
+    } else if (this.floodPhase === 3) {
+      // sie wogt leicht
+      this.flood = FLOOD_TOP + Math.sin(t * 2.6) * 0.012;
+      if (t >= FLOOD_HOLD) {
+        this.floodPhase = 4;
+        this.floodT = 0;
+      }
+    } else {
+      const k = Math.min(1, t / FLOOD_FALL);
+      this.flood = FLOOD_TOP * (1 - k) * (1 - k);
+      if (t >= FLOOD_FALL) {
+        this.floodPhase = 0;
+        this.flood = 0;
+        this.floodCool = FLOOD_COOL;
+      }
+    }
+    // Blasen steigen auf, wo sie steht – nur in der Nähe des Spielers
+    if (this.flood > 0.02 && Math.random() < dt * (this.floodPhase === 1 ? 26 : 40)) {
+      const a = Math.random() * 6.283,
+        d = Math.sqrt(Math.random()) * 9;
+      const x = this.x + Math.cos(a) * d,
+        z = this.z + Math.sin(a) * d;
+      if (!this.arena.isSolid(x, z) && this.arena.groundAt(x, z) < this.flood) {
+        this.parts.spawn(x, this.flood + 0.02, z, rand(-0.2, 0.2), rand(0.5, 1.5), rand(-0.2, 0.2), rand(0.3, 0.7), 0.04, TIDE, -0.4, 1);
+      }
+    }
+  }
+
+  /** Gischt am Fuß der Wasserfälle – nur in Sichtweite des Spielers. */
+  private updateSpray(dt: number): void {
+    for (const f of this.arena.falls) {
+      const d = Math.hypot(f.x - this.x, f.z - this.z);
+      if (d > 22) continue;
+      if (Math.random() > dt * 46 * f.w) continue;
+      const along = rand(-0.5, 0.5) * f.w;
+      const x = f.x + (f.dz !== 0 ? along : f.dx * rand(0.05, 0.4)),
+        z = f.z + (f.dx !== 0 ? along : f.dz * rand(0.05, 0.4));
+      // feiner Dunst, der aufsteigt und abtreibt
+      if (Math.random() < 0.6) this.parts.spawn(x, f.y + rand(0, 0.25), z, f.dx * rand(0.2, 1.3) + rand(-0.3, 0.3), rand(0.5, 2.2), f.dz * rand(0.2, 1.3) + rand(-0.3, 0.3), rand(0.4, 0.9), rand(0.035, 0.06), SPRAY, 4, 0.35);
+      else this.parts.spawn(x, f.y + rand(0.1, 0.5), z, f.dx * rand(0.1, 0.5), rand(0.1, 0.5), f.dz * rand(0.1, 0.5), rand(0.7, 1.5), rand(0.05, 0.085), [0.5, 0.72, 0.8], -0.5, 0.2);
+    }
   }
 
   /**
@@ -2078,10 +2371,11 @@ export class Game {
       o.state = S_DYING;
       o.t = 0;
       o.flash = 1;
-      this.parts.burst(o.x, o.def.fly + o.def.h * 0.5, o.z, 10, o.def.gore, 3, 0.7, 0.06, 2.4);
+      this.parts.burst(o.x, o.y + o.def.fly + o.def.h * 0.5, o.z, 10, o.def.gore, 3, 0.7, 0.06, 2.4);
     }
     for (const s of this.shots) s.life = 0;
     this.omens = this.omens.filter((o) => o.t >= o.at);
+    this.endFlood();
     this.bossKills++;
     this.calmT = BOSS_DIE + BOSS_CALM;
     this.budget = Math.min(this.budget, 4);
@@ -2096,7 +2390,7 @@ export class Game {
 
   /** Todeskampf: er zerbirst in einer Reihe von Explosionen, dann fällt die Beute und ein Segen winkt. */
   private lordDying(e: Enemy, dt: number): void {
-    const cy = e.def.fly + e.def.h * 0.5;
+    const cy = e.y + e.def.fly + e.def.h * 0.5;
     if (e.t < e.dieT) {
       if (Math.random() < dt * 10) {
         const x = e.x + rand(-0.7, 0.7),
@@ -2114,6 +2408,7 @@ export class Game {
     this.parts.burst(e.x, cy, e.z, 40, WHITE, 5, 0.6, 0.06, 3);
     this.rings.push({ x: e.x, z: e.z, radius: 9, col: this.bossCol, t: 0, life: 0.7, glow: 1.4 });
     this.addDecal(e.x, e.z, 2.6, this.ash ? [0.3, 0.12, 0.05] : [0.3, 0.1, 0.4]);
+    this.endFlood();
     this.shake = 2.5;
     this.screenFlash = Math.max(this.screenFlash, 0.3);
     this.sfx.explode();
@@ -2127,7 +2422,30 @@ export class Game {
 
   /** Wie drop(), aber die Beute findet von selbst zum Spieler. */
   private loot(kind: PickupKind, x: number, z: number, core: CoreKind = 'split'): void {
-    this.pickups.push({ x, y: 1, z, kind, core, t: 0, ttl: 12, orbit: false, homing: true });
+    this.pickups.push({ x, y: this.arena.groundAt(x, z) + 1, z, kind, core, t: 0, ttl: 12, orbit: false, homing: true });
+  }
+
+  /**
+   * Gelände unter einem Monster: Läufer stehen auf dem Boden und fallen über Kanten hinab;
+   * Flieger gleiten über alles hinweg und steigen schon vor einer Kante auf deren Höhe.
+   */
+  private settleEnemy(e: Enemy, ground: boolean, dt: number): void {
+    const A = this.arena;
+    if (!ground) {
+      const g = A.groundBox(e.x, e.z, 0.7);
+      e.y += clamp(g - e.y, -4 * dt, 6 * dt);
+      return;
+    }
+    const g = A.groundBox(e.x, e.z, e.def.radius * 0.8);
+    if (e.vy === 0 && g >= e.y - STEP_UP) {
+      e.y = g;
+      return;
+    }
+    e.vy -= GRAVITY * dt;
+    e.y += e.vy * dt;
+    if (e.y > g) return;
+    e.y = g;
+    e.vy = 0;
   }
 
   /** Schiebt ein Monster beiseite: Läufer nie in die Glut, den Fürsten nie unter niedrige Decken. */
@@ -2144,6 +2462,7 @@ export class Game {
       pz = this.z;
     const acc = 1 - Math.exp(-8 * dt);
     const kdec = Math.exp(-7 * dt);
+    const terrain = A.hasHeights || A.hasWater;
 
     for (const e of this.enemies) {
       const d = e.def;
@@ -2152,6 +2471,13 @@ export class Game {
       e.t += dt;
       // Flieger schweben über die Glut hinweg; wer läuft, muss außen herum – oder brennt
       const ground = d.fly === 0;
+      if (terrain) this.settleEnemy(e, ground, dt);
+      // Wasser: Läufer waten hindurch und werden langsam; was brennt, erlischt
+      const inWater = terrain && ground && e.state !== S_DYING && e.vy === 0 && A.inWater(e.x, e.z);
+      if (inWater) {
+        if (e.sink < 0.05 && Math.hypot(e.x - px, e.z - pz) < 14) this.splash(e.x, e.z, 6, Math.random() < 0.3 ? 0.35 : 0);
+        e.burn = 0;
+      }
       const inLava = ground && A.hasLava && e.state !== S_DYING && A.inLava(e.x, e.z);
       if (inLava) {
         if (e.sink < 0.05) {
@@ -2163,7 +2489,7 @@ export class Game {
         }
         e.burn = BURN_TIME;
       }
-      e.sink = damp(e.sink, inLava ? 1 : 0, 12, dt);
+      e.sink = damp(e.sink, inLava || inWater ? 1 : 0, 12, dt);
       if (e.burn > 0 && e.state !== S_DYING) {
         // Brand frisst sich durch: große Monster verlieren entsprechend mehr (der Fürst nicht mehr als ein Koloss)
         e.burn -= dt;
@@ -2171,7 +2497,7 @@ export class Game {
         if (Math.random() < dt * 26) {
           this.parts.spawn(
             e.x + rand(-0.3, 0.3) * d.w,
-            d.fly + d.h * rand(0.25, 0.85),
+            e.y + d.fly + d.h * rand(0.25, 0.85),
             e.z + rand(-0.3, 0.3) * d.w,
             rand(-0.3, 0.3),
             rand(0.9, 1.9),
@@ -2210,7 +2536,9 @@ export class Game {
       // Irrlichter schlüpfen durch die Stäbe der Fallgitter, Speier spucken hindurch
       const slip = e.type === 'skull';
       // freie Bahn zum Spieler? Für Läufer zählt Glut dabei als Hindernis
-      const see = A.los(e.x, e.z, px, pz, ground ? A.walkBlock : slip || e.type === 'spitter' ? A.hard : A.solid);
+      const see = ground ? A.losWalk(e.x, e.z, px, pz) : A.los(e.x, e.z, px, pz, slip || e.type === 'spitter' ? A.hard : A.solid);
+      // Hiebe und Bisse treffen nur, wer auf gleicher Höhe steht – nicht den, der oben an der Kante lehnt
+      const level = Math.abs(e.y - this.y) < 0.75;
       let nx = ux,
         nz = uz;
       e.detour -= dt;
@@ -2221,9 +2549,10 @@ export class Game {
       }
       // Raserei (Mal) und Hetzjagd (Mutator) machen Beine
       const haste = e.mark === 'haste';
-      const spd = d.speed * this.speedMul * (haste ? 1.45 : 1) * (this.mutator === 'hunt' ? 1.25 : 1);
+      const slow = !ground ? 1 : this.floodPhase >= 2 && this.flood - e.y > FLOOD_DEEP ? FLOOD_SLOW : inWater ? WATER_SLOW_MOB : 1;
+      const spd = d.speed * this.speedMul * (haste ? 1.45 : 1) * (this.mutator === 'hunt' ? 1.25 : 1) * slow;
       if (haste && Math.random() < dt * 18) {
-        this.parts.spawn(e.x + rand(-0.25, 0.25) * d.w, d.fly + d.h * rand(0.1, 0.75), e.z + rand(-0.25, 0.25) * d.w, 0, rand(0.2, 0.9), 0, 0.32, 0.05, MARKS.haste.col, 0, 1);
+        this.parts.spawn(e.x + rand(-0.25, 0.25) * d.w, e.y + d.fly + d.h * rand(0.1, 0.75), e.z + rand(-0.25, 0.25) * d.w, 0, rand(0.2, 0.9), 0, 0.32, 0.05, MARKS.haste.col, 0, 1);
       }
       let wx = 0,
         wz = 0;
@@ -2234,7 +2563,7 @@ export class Game {
           if (e.state === S_CHASE) {
             wx = nx * spd;
             wz = nz * spd;
-            if (dist < d.reach && e.cool <= 0 && !this.dead) {
+            if (dist < d.reach && level && e.cool <= 0 && !this.dead) {
               e.state = S_WINDUP;
               e.t = 0;
             }
@@ -2242,11 +2571,11 @@ export class Game {
             wx = nx * spd * 0.3;
             wz = nz * spd * 0.3;
             if (e.t >= d.windup * (haste ? 0.7 : 1)) {
-              if (dist < d.reach + 0.4) this.hurt(d.damage, e.x, e.z);
+              if (dist < d.reach + 0.4 && level) this.hurt(d.damage, e.x, e.z);
               if (e.type === 'brute') {
                 // Faustschlag in den Boden
                 this.shake = Math.min(2.5, this.shake + 0.9 / (1 + dist * 0.3));
-                this.parts.burst(e.x + ux * 0.8, 0.1, e.z + uz * 0.8, 14, [0.6, 0.55, 0.7], 3, 0.5, 0.06, 2.5, 0.2);
+                this.parts.burst(e.x + ux * 0.8, e.y + 0.1, e.z + uz * 0.8, 14, [0.6, 0.55, 0.7], 3, 0.5, 0.06, 2.5, 0.2);
               }
               e.state = S_RECOVER;
               e.t = 0;
@@ -2264,7 +2593,7 @@ export class Game {
             sn = Math.sin(weave);
           wx = (nx * cs - nz * sn) * spd;
           wz = (nx * sn + nz * cs) * spd;
-          if (dist < d.reach && !this.dead) {
+          if (dist < d.reach && level && !this.dead) {
             this.hurt(d.damage, e.x, e.z);
             this.kill(e, false);
           }
@@ -2284,7 +2613,7 @@ export class Game {
               wx = -uz * side * spd * 0.6;
               wz = ux * side * spd * 0.6;
             }
-            if (see && dist < d.reach && e.cool <= 0 && !this.dead && A.los(e.x, e.z, px, pz, A.shot)) {
+            if (see && dist < d.reach && e.cool <= 0 && !this.dead && A.sight(e.x, e.y + 0.62, e.z, px, this.y + 0.5, pz)) {
               e.state = S_WINDUP;
               e.t = 0;
             }
@@ -2296,7 +2625,9 @@ export class Game {
                 tz = pz + this.pvz * lead - e.z;
               const tl = Math.hypot(tx, tz) || 1;
               const sv = 6.2;
-              this.shots.push({ x: e.x + (tx / tl) * 0.3, y: 0.62, z: e.z + (tz / tl) * 0.3, vx: (tx / tl) * sv, vz: (tz / tl) * sv, life: 4, kind: 0, dmg: d.damage });
+              // zielt auch in der Höhe: hinauf auf die Terrasse, hinab auf den Markt
+              const vy = ((this.y + 0.5 - (e.y + 0.62)) * sv) / Math.max(tl, 1);
+              this.shots.push({ x: e.x + (tx / tl) * 0.3, y: e.y + 0.62, z: e.z + (tz / tl) * 0.3, vx: (tx / tl) * sv, vy, vz: (tz / tl) * sv, life: 4, kind: 0, dmg: d.damage });
               this.sfx.spit();
               e.state = S_RECOVER;
               e.t = 0;
@@ -2311,7 +2642,7 @@ export class Game {
           wx = nx * spd;
           wz = nz * spd;
           if (e.state === S_CHASE) {
-            if (dist < d.reach && !this.dead) {
+            if (dist < d.reach && level && !this.dead) {
               e.state = S_WINDUP;
               e.t = 0;
             }
@@ -2342,6 +2673,9 @@ export class Game {
         // aus eigenem Antrieb nie in die Glut – Rückstoß dagegen schleudert sie auch hinein
         bumped = A.moveGround(e, e.vx * dt, e.vz * dt, d.radius * 0.8);
         A.move(e, e.kx * dt, e.kz * dt, d.radius * 0.8);
+      } else if (ground) {
+        // Läufer nehmen Treppen, aber keine Kanten – hinunter fallen sie einfach
+        bumped = A.moveStep(e, (e.vx + e.kx) * dt, (e.vz + e.kz) * dt, d.radius * 0.8);
       } else {
         bumped = A.move(e, (e.vx + e.kx) * dt, (e.vz + e.kz) * dt, d.radius * 0.8, e.type === 'lord' ? A.tall : slip ? A.hard : A.solid);
       }
@@ -2397,13 +2731,20 @@ export class Game {
     for (const s of this.shots) {
       s.life -= dt;
       s.x += s.vx * dt;
+      s.y += s.vy * dt;
       s.z += s.vz * dt;
       const cx = Math.floor(s.x),
         cz = Math.floor(s.z);
-      const wall = cx < 0 || cz < 0 || cx >= A.w || cz >= A.h || A.shot[cz * A.w + cx] === 1;
+      let wall = cx < 0 || cz < 0 || cx >= A.w || cz >= A.h || A.shot[cz * A.w + cx] === 1;
+      if (A.hasHeights && !wall) {
+        const g = A.groundAt(s.x, s.z);
+        // was nicht gezielt ist, folgt dem Gelände hinab – eine Kante hinauf hält es auf
+        if (s.vy === 0 && s.y > g + 0.66) s.y = Math.max(g + 0.66, s.y - 2.6 * dt);
+        if (s.y < g + 0.1) wall = true;
+      }
       const dp = Math.hypot(s.x - this.x, s.z - this.z);
       const col = SHOT_COLS[s.kind];
-      if (!this.dead && dp < 0.42 && s.life > 0) {
+      if (!this.dead && dp < 0.42 && s.life > 0 && s.y > this.y - 0.2 && s.y < this.y + 1.3) {
         this.hurt(s.dmg, s.x - s.vx, s.z - s.vz);
         s.life = 0;
       }
@@ -2420,6 +2761,7 @@ export class Game {
 
   private updatePickups(dt: number): void {
     const al = this.arena.def.altar;
+    const alY = this.arena.baseAt(al.x, al.z);
     for (const p of this.pickups) {
       p.t += dt;
       if (p.orbit) {
@@ -2427,7 +2769,7 @@ export class Game {
         const a = p.t * 1.5;
         p.x = al.x + Math.cos(a) * 0.72;
         p.z = al.z + Math.sin(a) * 0.72;
-        p.y = ALTAR_Y + Math.sin(p.t * 2.3) * 0.05;
+        p.y = alY + ALTAR_Y + Math.sin(p.t * 2.3) * 0.05;
         if (!this.dead && Math.hypot(this.x - al.x, this.z - al.z) < ALTAR_REACH) {
           p.orbit = false;
           p.homing = true;
@@ -2448,12 +2790,13 @@ export class Game {
         p.x += (dx / d) * pull;
         p.z += (dz / d) * pull;
       }
-      p.y = damp(p.y, 0.28, 6, dt);
+      // schwebt knapp über dem Boden – was dem Spieler zufliegt, kommt auf seine Höhe
+      p.y = damp(p.y, (homing && d < 3 ? this.y : this.arena.groundAt(p.x, p.z)) + 0.28, 6, dt);
       if (d < 0.6) {
         p.ttl = 0;
         if (p.kind === 'heart') {
           this.hp = Math.min(this.maxHp, this.hp + (this.perks.magnet ? 30 : 20));
-          this.parts.burst(p.x, 0.5, p.z, 10, [1, 0.3, 0.45], 2, 0.5, 0.05, 2);
+          this.parts.burst(p.x, this.y + 0.5, p.z, 10, [1, 0.3, 0.45], 2, 0.5, 0.05, 2);
           this.sfx.pickup(false);
         } else if (p.kind === 'core') {
           this.loadCore(p.core, p.x, p.z);
@@ -2473,7 +2816,7 @@ export class Game {
           this.popupCol = [1, 0.9, 0.3];
           this.popupT = 1.8;
           this.screenFlash = 0.25;
-          this.parts.burst(p.x, 0.5, p.z, 16, [1, 0.9, 0.3], 3, 0.6, 0.05, 2);
+          this.parts.burst(p.x, this.y + 0.5, p.z, 16, [1, 0.9, 0.3], 3, 0.6, 0.05, 2);
           this.sfx.pickup(true);
         }
       }
@@ -2520,13 +2863,13 @@ export class Game {
           e.kx += (dx / n) * 5;
           e.kz += (dz / n) * 5;
         }
-        this.damage(e, d < R * 0.55 ? 8 : 4, 0, 0, e.x, e.def.fly + e.def.h * 0.5, e.z, b.byPlayer, true);
+        this.damage(e, d < R * 0.55 ? 8 : 4, 0, 0, e.x, e.y + e.def.fly + e.def.h * 0.5, e.z, b.byPlayer, true);
       }
       const dp = Math.hypot(this.x - b.x, this.z - b.z);
       if (dp < R) this.hurt(8 + 24 * (1 - dp / R), b.x, b.z);
-      this.parts.burst(b.x, 0.6, b.z, 46, [1, 0.6, 0.15], 7, 0.8, 0.08, 3);
-      this.parts.burst(b.x, 0.6, b.z, 20, [1, 0.95, 0.6], 4, 0.5, 0.06, 3);
-      this.flashes.push({ x: b.x, y: 0.8, z: b.z, radius: 10, col: [1, 0.6, 0.2], t: 0, life: 0.4, ball: 1.7 });
+      this.parts.burst(b.x, b.y + 0.6, b.z, 46, [1, 0.6, 0.15], 7, 0.8, 0.08, 3);
+      this.parts.burst(b.x, b.y + 0.6, b.z, 20, [1, 0.95, 0.6], 4, 0.5, 0.06, 3);
+      this.flashes.push({ x: b.x, y: b.y + 0.8, z: b.z, radius: 10, col: [1, 0.6, 0.2], t: 0, life: 0.4, ball: 1.7 });
       this.addDecal(b.x, b.z, 2.2, [0.25, 0.1, 0.05]);
       this.shake = Math.min(2.5, this.shake + 1.6 / (1 + dp * 0.25));
       this.screenFlash = Math.max(this.screenFlash, 0.18 / (1 + dp * 0.3));
@@ -2810,7 +3153,7 @@ export class Game {
     if (squash(this, PLAYER_R)) this.hurt(GATE_HURT, g.x, g.z);
     for (const e of this.enemies) {
       if (e.state === S_DYING || e.type === 'skull' || e.type === 'lord') continue;
-      if (squash(e, e.def.radius * 0.8)) this.damage(e, GATE_CRUSH, 0, 0, e.x, e.def.fly + e.def.h * 0.6, e.z, true, true);
+      if (squash(e, e.def.radius * 0.8)) this.damage(e, GATE_CRUSH, 0, 0, e.x, e.y + e.def.fly + e.def.h * 0.6, e.z, true, true);
     }
     // Staub und Funken entlang der Schwelle
     for (let i = 0; i < 16; i++) {
@@ -2830,12 +3173,12 @@ export class Game {
     const bob = Math.sin(this.bobT) * 0.024 * this.bobAmp;
     // der Sprung ist ein flacher Satz
     const hop = this.dashT > 0 ? Math.sin((1 - this.dashT / DASH_TIME) * Math.PI) * 0.1 : 0;
-    let y = EYE + bob + hop - this.wade * WADE_DIP,
+    let y = this.eyeY + EYE + bob + hop - this.wade * WADE_DIP - this.dip,
       roll = this.roll;
     if (this.dead) {
       const k = Math.min(1, this.deadT * 1.6);
       const e = 1 - (1 - k) * (1 - k);
-      y = lerp(y, 0.16, e);
+      y = lerp(y, this.eyeY + 0.16, e);
       roll = lerp(roll, 0.42, e);
     }
     return { x: this.x, y, z: this.z, yaw: this.yaw, roll };
@@ -2898,10 +3241,20 @@ export class Game {
   draw(r: Renderer, cam: Camera, time: number, th: Theme = this.theme()): void {
     const A = this.arena;
     const L = r.lights;
-    L.ambient[0] = th.ambient[0] + th.moonCol[0] * 0.5;
-    L.ambient[1] = th.ambient[1] + th.moonCol[1] * 0.5;
-    L.ambient[2] = th.ambient[2] + th.moonCol[2] * 0.5;
-    L.glowAt = A.hasLava ? (x, z) => A.glowAt(x, z) : null;
+    if (A.hasShade) {
+      // dunkle Gassen, heller Markt: die Sprites bekommen dasselbe Himmelslicht wie die Mauern
+      for (let i = 0; i < 3; i++) {
+        L.ambient[i] = th.ambient[i];
+        L.sky[i] = th.moonCol[i] * 0.5;
+      }
+      L.skyAt = this.skyAt;
+    } else {
+      L.ambient[0] = th.ambient[0] + th.moonCol[0] * 0.5;
+      L.ambient[1] = th.ambient[1] + th.moonCol[1] * 0.5;
+      L.ambient[2] = th.ambient[2] + th.moonCol[2] * 0.5;
+      L.skyAt = null;
+    }
+    L.glowAt = A.hasGlow ? this.glowAt : null;
     L.glowCol = th.glow;
     const rx = -Math.sin(cam.yaw),
       rz = Math.cos(cam.yaw);
@@ -2914,12 +3267,12 @@ export class Game {
       // das Licht sitzt an der Waffe, die gerade gefeuert hat
       const lx = this.x + Math.cos(this.yaw) * 0.7 - Math.sin(this.yaw) * this.muzzleLat,
         lz = this.z + Math.sin(this.yaw) * 0.7 + Math.cos(this.yaw) * this.muzzleLat;
-      L.add(lx, EYE, lz, 7 + heat * 2.5, c[0] * k, c[1] * k, c[2] * k);
+      L.add(lx, this.eyeY + EYE, lz, 7 + heat * 2.5, c[0] * k, c[1] * k, c[2] * k);
     }
     for (const g of this.rings) {
       if (g.glow <= 0) continue;
       const k = (1 - g.t / g.life) * g.glow;
-      L.add(g.x, 0.6, g.z, g.radius * 1.9, g.col[0] * k, g.col[1] * k, g.col[2] * k);
+      L.add(g.x, A.groundAt(g.x, g.z) + 0.6, g.z, g.radius * 1.9, g.col[0] * k, g.col[1] * k, g.col[2] * k);
     }
     // schwache Laterne am Spieler, damit die Nähe lesbar bleibt – in der Finsternis das einzige stete Licht
     const dk = this.dark;
@@ -2934,7 +3287,7 @@ export class Game {
     if (lordE && lordE.state !== S_DYING) {
       const k = (lordE.state === S_WINDUP ? 1.05 + 0.3 * Math.sin(time * 30) : 0.6) * (lordE.state === S_SPAWN ? Math.min(1, lordE.t / lordE.spawnT) : 1);
       if (this.ash) L.add(lordE.x, 1.3, lordE.z, 5.5, 0.95 * k, 0.45 * k, 0.12 * k);
-      else L.add(lordE.x, 1.3, lordE.z, 5.5, 0.75 * k, 0.25 * k, 0.95 * k);
+      else L.add(lordE.x, lordE.y + 1.3, lordE.z, 5.5, 0.75 * k, 0.25 * k, 0.95 * k);
     }
     // Glutsäulen: das Mal glimmt, der Ausbruch leuchtet den Raum aus
     for (const o of this.omens) {
@@ -2949,9 +3302,16 @@ export class Game {
     // wartet ein Kern am Altar, nimmt der Kristall dessen Farbe an
     let altar: Pickup | null = null;
     for (const p of this.pickups) if (p.orbit) altar = p;
+    // in weitläufigen Arenen brennen ferne Lichter nicht mit: sie blenden mit dem Abstand aus
+    const far = A.lights.length > 32;
     for (const l of A.lights) {
       let k: number;
       let c = l.col;
+      let near = 1;
+      if (far) {
+        near = clamp((25 + l.radius - Math.hypot(l.x - cam.x, l.z - cam.z)) / 6, 0, 1);
+        if (near <= 0) continue;
+      }
       if (l.sprite === 'crystal') {
         if (altar) {
           k = 1.7 + 0.5 * Math.sin(time * 6);
@@ -2966,6 +3326,7 @@ export class Game {
         // Fackeln und Laternen flackern – in der Finsternis sind sie so gut wie aus
         k = (0.88 + 0.12 * Math.sin(time * 11 + l.phase) * Math.sin(time * 7.3 + l.phase * 2.1)) * (1 - 0.92 * dk);
       }
+      k *= near;
       L.add(l.x, l.y, l.z, l.radius, c[0] * k, c[1] * k, c[2] * k);
     }
     // Fallgitter: rotes Glimmen, wo der Weg versperrt ist; was gleich wechselt, flackert
@@ -2986,8 +3347,8 @@ export class Game {
       }
     }
     for (const p of this.pickups) {
-      if (p.kind === 'heart') L.add(p.x, 0.5, p.z, 2.2, 0.9, 0.15, 0.3);
-      else if (p.kind === 'over') L.add(p.x, 0.5, p.z, 3, 1.0, 0.8, 0.2);
+      if (p.kind === 'heart') L.add(p.x, p.y + 0.22, p.z, 2.2, 0.9, 0.15, 0.3);
+      else if (p.kind === 'over') L.add(p.x, p.y + 0.22, p.z, 3, 1.0, 0.8, 0.2);
       else if (!p.orbit) {
         const c = CORES[p.core].col;
         L.add(p.x, p.y + 0.25, p.z, 3.6, c[0] * 1.3, c[1] * 1.3, c[2] * 1.3);
@@ -2999,9 +3360,9 @@ export class Game {
       if (l.sprite === 'crystal') {
         const rect = r.rects['crystal' + (Math.floor(time * 3) & 1)];
         r.world.billboard(rect, rx, rz, l.sx, l.sy + Math.sin(time * 1.4) * 0.07, l.sz, 0.5, 1.125, WHITE);
-      } else if (l.sprite === 'lamp') {
+      } else if (l.sprite === 'lamp' || l.sprite === 'lantern') {
         // erloschene Lichter zerfallen ins Raster, bis nur noch ein Glimmen bleibt
-        const rect = r.rects['lamp' + (Math.floor(time * 4 + l.phase) & 1)];
+        const rect = r.rects[l.sprite + (Math.floor(time * 4 + l.phase) & 1)];
         r.world.billboard(rect, rx, rz, l.sx, l.sy, l.sz, 10 / 32, 14 / 32, WHITE, WHITE, 1 - 0.8 * dk);
       } else if (l.sprite) {
         const rect = r.rects[l.sprite + (Math.floor(time * 9 + l.phase) % 3)];
@@ -3043,9 +3404,9 @@ export class Game {
 
     // ---- Blutflecken
     for (const d of this.decals) {
-      L.sample(d.x, 0.1, d.z, tmpL);
+      L.sample(d.x, d.y + 0.1, d.z, tmpL);
       const fade = d.t > 26 ? 1 - (d.t - 26) / 4 : Math.min(1, d.t * 8);
-      r.decals.floorQuad(r.rects['splat' + d.spr], d.x, 0.012, d.z, d.size, d.rot, tmpL, d.col, fade, 0.3);
+      r.decals.floorQuad(r.rects['splat' + d.spr], d.x, d.y + 0.012, d.z, d.size, d.rot, tmpL, d.col, fade, 0.3);
     }
 
     // ---- Monster
@@ -3062,8 +3423,8 @@ export class Game {
         alpha = Math.min(1, e.t / e.spawnT);
         glow = 1 - alpha;
         // Lichtsäule beim Erscheinen
-        r.add.disc(rx, rz, e.x, d.fly + d.h * 0.5, e.z, d.w * (1.1 - alpha * 0.6), d.gore[0], d.gore[1], d.gore[2], (1 - alpha) * 0.7);
-        if (lord) r.add.beam(e.x, 0, e.z, e.x, 9, e.z, cam.x, cam.y, cam.z, 0.5 * (1 - alpha) + 0.05, d.gore[0], d.gore[1], d.gore[2], (1 - alpha) * 0.5);
+        r.add.disc(rx, rz, e.x, e.y + d.fly + d.h * 0.5, e.z, d.w * (1.1 - alpha * 0.6), d.gore[0], d.gore[1], d.gore[2], (1 - alpha) * 0.7);
+        if (lord) r.add.beam(e.x, e.y, e.z, e.x, e.y + 9, e.z, cam.x, cam.y, cam.z, 0.5 * (1 - alpha) + 0.05, d.gore[0], d.gore[1], d.gore[2], (1 - alpha) * 0.5);
       } else if (e.state === S_DYING) {
         if (lord) {
           // der Fürst flackert, solange er zerbirst, und löst sich erst ganz am Ende auf
@@ -3094,7 +3455,8 @@ export class Game {
       const camDist = Math.hypot(e.x - cam.x, e.z - cam.z);
       flash *= clamp(0.22 + 0.07 * camDist, 0.22, 0.5);
       // wer in der Glut steht, versinkt ein Stück darin
-      const y = d.fly + (d.fly > 0 ? Math.sin(e.anim * 3 + e.seed) * 0.06 : -e.sink * (LAVA_DEPTH + 0.1));
+      // ... und wer durchs Wasser watet, steht bis zu den Knöcheln darin
+      const y = e.y + d.fly + (d.fly > 0 ? Math.sin(e.anim * 3 + e.seed) * 0.06 : -e.sink * (A.hasLava ? LAVA_DEPTH + 0.1 : 0.1));
       L.sample(e.x, y + d.h * 0.5, e.z, tmpL, 0.2);
       if (e.burn > 0 && e.state !== S_DYING) {
         // brennende Monster glühen flackernd
@@ -3119,7 +3481,8 @@ export class Game {
           r.world.billboard(r.rects.bubble, rx, rz, bx, y - d.h * 0.08, bz, d.w * 1.3, d.h * 1.2, WHITE, e.wardFlash > 0.5 ? WHITE : mc, ba, 0, 1);
         }
       }
-      const fy = A.inLava(e.x, e.z) ? 0.01 - LAVA_DEPTH : 0.01;
+      // der Schatten liegt auf dem Boden darunter – wer gerade von einer Kante fällt, hat ihn unter sich
+      const fy = A.inLava(e.x, e.z) ? 0.01 - LAVA_DEPTH : (e.vy !== 0 || d.fly > 0 ? A.groundAt(e.x, e.z) : e.y) + 0.01;
       r.shadows.floorDisc(e.x, fy, e.z, d.radius * (d.fly > 0 ? 1.0 : 1.35), 0, 0, 0, (d.fly > 0 ? 0.4 : 0.6) * alpha);
     }
 
@@ -3152,7 +3515,8 @@ export class Game {
     for (const p of this.pickups) {
       if (p.ttl < 3.5 && Math.floor(p.t * 8) & 1) continue; // blinkt vor dem Verschwinden
       const spin = Math.max(0.2, Math.abs(Math.cos(p.t * 3.2)));
-      const y = p.y + (p.orbit ? 0 : Math.sin(p.t * 4) * 0.07);
+      // in der Flut treibt die Beute oben
+      const y = (p.orbit ? p.y : Math.max(p.y, this.flood + 0.06)) + (p.orbit ? 0 : Math.sin(p.t * 4) * 0.07);
       if (p.kind === 'heart') r.world.billboard(r.rects.heart, rx, rz, p.x, y, p.z, (15 / 32) * spin, 13 / 32, WHITE);
       else if (p.kind === 'over') r.world.billboard(r.rects.over, rx, rz, p.x, y, p.z, (13 / 32) * 1.2 * spin, (15 / 32) * 1.2, WHITE);
       else {
@@ -3162,15 +3526,16 @@ export class Game {
         r.world.billboard(r.rects['core_' + p.core + (Math.floor(p.t * 6) & 1)], rx, rz, p.x, y, p.z, sz, sz, WHITE);
         r.add.disc(rx, rz, p.x, y + sz * 0.5, p.z, 0.5, c[0], c[1], c[2], 0.3 + 0.1 * Math.sin(p.t * 7));
       }
-      if (!p.orbit) r.shadows.floorDisc(p.x, A.inLava(p.x, p.z) ? 0.01 - LAVA_DEPTH : 0.01, p.z, 0.2, 0, 0, 0, 0.4);
+      if (!p.orbit) r.shadows.floorDisc(p.x, A.inLava(p.x, p.z) ? 0.01 - LAVA_DEPTH : A.groundAt(p.x, p.z) + 0.01, p.z, 0.2, 0, 0, 0, 0.4);
     }
     if (altar) {
       // Lichtsäule über dem Altar: von überall im Hof zu sehen
       const c = CORES[altar.core].col;
       const al = A.def.altar;
       const k = 0.75 + 0.25 * Math.sin(time * 6);
-      r.add.beam(al.x, 0.5, al.z, al.x, 9, al.z, cam.x, cam.y, cam.z, 0.2, c[0], c[1], c[2], 0.1 * k);
-      r.add.beam(al.x, 0.5, al.z, al.x, 9, al.z, cam.x, cam.y, cam.z, 0.05, c[0], c[1], c[2], 0.38 * k);
+      const ay = A.baseAt(al.x, al.z);
+      r.add.beam(al.x, ay + 0.5, al.z, al.x, ay + 9, al.z, cam.x, cam.y, cam.z, 0.2, c[0], c[1], c[2], 0.1 * k);
+      r.add.beam(al.x, ay + 0.5, al.z, al.x, ay + 9, al.z, cam.x, cam.y, cam.z, 0.05, c[0], c[1], c[2], 0.38 * k);
     }
 
     this.parts.draw(r.world, rx, rz, cam.x, cam.z);
@@ -3230,7 +3595,7 @@ export class Game {
       if (g.t < 0) continue;
       const k = g.t / g.life;
       const rad = g.radius * (0.25 + 0.75 * (1 - (1 - k) * (1 - k)));
-      r.add.ring(g.x, 0.03, g.z, rad, g.col[0], g.col[1], g.col[2], (1 - k) * 1.3);
+      r.add.ring(g.x, Math.max(A.groundAt(g.x, g.z), this.flood) + 0.03, g.z, rad, g.col[0], g.col[1], g.col[2], (1 - k) * 1.3);
     }
     // ---- Explosionen und Todesblitze als Feuerball
     for (const f of this.flashes) {

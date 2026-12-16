@@ -7,7 +7,7 @@ import type { Pix } from './gfx/pix';
 import { buildTiles, T, TILE } from './art/tiles';
 import { buildSprites } from './art/sprites';
 import { buildFont } from './art/font';
-import { ARENAS } from './game/arena';
+import { ARENAS, FLOOD_TOP } from './game/arena';
 import { EYE, Game, MARKS, MUTATORS, PERKS, type Controls, type Mark, type MutId, type PerkId } from './game/game';
 import { Audio } from './audio';
 import { Input } from './input';
@@ -269,10 +269,10 @@ function boot(): void {
   let botField: Int16Array | null = null,
     botGoal = '';
   const botDir = { x: 0, z: 0 };
-  /** Richtung (Welt, normiert) zum Ziel – in Arenen mit Glut oder Fallgittern auf dem Fußweg dorthin. */
+  /** Richtung (Welt, normiert) zum Ziel – in Arenen mit Glut, Treppen oder Fallgittern auf dem Fußweg dorthin. */
   const botPath = (g: Game, gx: number, gz: number): void => {
     const A = g.arena;
-    if (!A.hasLava && A.gates.length === 0) {
+    if (!A.hasLava && !A.hasHeights && A.gates.length === 0) {
       const l = Math.hypot(gx - g.x, gz - g.z) || 1;
       botDir.x = (gx - g.x) / l;
       botDir.z = (gz - g.z) / l;
@@ -292,9 +292,12 @@ function boot(): void {
   /** Der Bot läuft nicht freiwillig in die Glut: er probiert Ausweichrichtungen, sonst bleibt er stehen. */
   const botSafe = (g: Game, c: Controls): Controls => {
     const A = g.arena;
-    if (!A.hasLava) return c;
+    // ... und wer vor der Flut im Trockenen steht, steigt nicht wieder zu ihr hinab
+    const tide = (g.floodIn > 0 || g.floodUp) && g.y >= FLOOD_TOP;
+    if (!A.hasLava && !tide) return c;
     const fx = Math.cos(g.yaw + c.turn),
       fz = Math.sin(g.yaw + c.turn);
+    const bad = (x: number, z: number): boolean => A.inLava(x, z) || (tide && !A.isSolid(x, z) && A.groundAt(x, z) < FLOOD_TOP);
     if (A.inLava(g.x, g.z)) {
       // nichts wie raus: zum nächsten festen Boden
       for (let d = 0.6; d < 4; d += 0.6) {
@@ -313,7 +316,7 @@ function boot(): void {
       const l = Math.hypot(mx, mz) || 1;
       const wx = (fx * mz - fz * mx) / l,
         wz = (fz * mz + fx * mx) / l;
-      return A.inLava(g.x + wx * 0.45, g.z + wz * 0.45) || A.inLava(g.x + wx * 0.9, g.z + wz * 0.9);
+      return bad(g.x + wx * 0.45, g.z + wz * 0.45) || bad(g.x + wx * 0.9, g.z + wz * 0.9);
     };
     if (!into(c.mx, c.mz)) return c;
     for (const [mx, mz] of [
@@ -339,6 +342,10 @@ function boot(): void {
       wz = ml > 0.3 ? (fz * c.mz + fx * c.mx) / ml : fz;
     for (const d of [1.2, 2.3, 3.4]) if (A.isSolid(g.x + wx * d, g.z + wz * d)) return { ...c, dash: false };
     for (const d of [2.6, 3.3, 3.8]) if (A.inLava(g.x + wx * d, g.z + wz * d)) return { ...c, dash: false };
+    // ... und nicht aus dem Trockenen in die Flut
+    if ((g.floodIn > 0 || g.floodUp) && g.y >= FLOOD_TOP) for (const d of [1.5, 2.6, 3.8]) if (A.groundAt(g.x + wx * d, g.z + wz * d) < FLOOD_TOP) return { ...c, dash: false };
+    // ... und nicht gegen eine Kante, an der er hängen bliebe
+    if (A.hasHeights) for (const d of [0.8, 1.6, 2.4, 3.2]) if (A.groundAt(g.x + wx * d, g.z + wz * d) > g.y + 0.55) return { ...c, dash: false };
     return c;
   };
   const botControls = (g: Game, dt: number): Controls => {
@@ -417,6 +424,19 @@ function boot(): void {
       fmx = -(dx / d) * fz + (dz / d) * fx;
       flee = true;
       if (botSkill.dash && g.dashCool <= 0 && o.at - o.t < 0.3) dash = true;
+    }
+    // die Flut: hinauf auf die nächste trockene Stelle, solange sie sich ankündigt oder steht
+    if ((g.floodIn > 0 || g.floodUp) && g.y < FLOOD_TOP + 0.03) {
+      const dry = g.arena.nearestAbove(g.x, g.z, FLOOD_TOP + 0.03);
+      if (dry) {
+        botPath(g, dry.x, dry.z);
+        const fx = Math.cos(g.yaw),
+          fz = Math.sin(g.yaw);
+        fmz = botDir.x * fx + botDir.z * fz;
+        fmx = -botDir.x * fz + botDir.z * fx;
+        flee = true;
+        dash = false;
+      }
     }
     if (!target) return botDash(g, botSafe(g, { mx: flee ? fmx : seek ? gmx : 0, mz: flee ? fmz : seek ? gmz : 0.6, turn: 1.8 * dt, fire: false, alt, dash }));
     const diff = angDiff(Math.atan2(target.z - g.z, target.x - g.x) + botNoise, g.yaw);
@@ -547,12 +567,13 @@ function boot(): void {
     testWave(game);
   }
 
+  const noHud = params.has('nohud');
+  // Für Tests in der Konsole: ?debug legt die laufende Partie als window.game offen
+  if (params.has('debug')) Object.defineProperty(window, 'game', { get: () => game });
   // Für Sichtprüfungen: &at=16,27,-90 stellt den Spieler an diese Stelle (x, z, Blickrichtung in Grad)
   const at = (params.get('at') ?? '').split(',').map(Number);
   if (at.length >= 2 && at.every(Number.isFinite)) {
-    game.x = at[0];
-    game.z = at[1];
-    if (at.length > 2) game.yaw = (at[2] * Math.PI) / 180;
+    game.place(at[0], at[1], at.length > 2 ? (at[2] * Math.PI) / 180 : game.yaw);
   }
   // ... und &gitter=zu lässt alle Fallgitter herab (bis zum nächsten Wechsel)
   if (params.get('gitter') === 'zu') {
@@ -786,7 +807,7 @@ function boot(): void {
       // Kamerafahrt um den Altar
       const a = clock * 0.12;
       const al = game.arena.def.altar;
-      cam = { x: al.x + Math.cos(a) * 4.2, y: EYE + 0.1, z: al.z + Math.sin(a) * 4.2, yaw: a + Math.PI + 0.35, roll: 0 };
+      cam = { x: al.x + Math.cos(a) * 4.2, y: game.arena.baseAt(al.x, al.z) + EYE + 0.1, z: al.z + Math.sin(a) * 4.2, yaw: a + Math.PI + 0.35, roll: 0 };
     } else {
       cam = game.camera();
     }
@@ -825,7 +846,8 @@ function boot(): void {
       menuSel,
       setHover: input.ptrX >= 0 && settingsButtonHit(r.W, r.H, input.ptrX, input.ptrY, mode),
     };
-    drawHud(r, game, ui);
+    // &nohud: nur die Welt, für Bilder
+    if (!noHud) drawHud(r, game, ui);
 
     const rage = inTitle ? 0 : clamp((game.heat - 0.4) / 0.6, 0, 1);
     rageSmooth += (rage - rageSmooth) * Math.min(1, dt * 4);
@@ -839,7 +861,10 @@ function boot(): void {
       shakeX: (Math.random() - 0.5) * sh * 2.6,
       shakeY: (Math.random() - 0.5) * sh * 2.6,
       crt,
+      flood: inTitle ? 0 : game.flood,
     });
+    // die Wasserfälle rauschen, je näher man ihnen steht (im Titel: wie vom Altar aus)
+    audio.setFalls(mode === 'paused' || mode === 'settings' ? 0 : inTitle ? game.fallVol * 0.6 : game.fallVol);
 
     input.endFrame();
   };

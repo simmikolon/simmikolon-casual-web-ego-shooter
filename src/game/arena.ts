@@ -17,6 +17,20 @@ export interface LightDef {
   phase: number;
 }
 
+/** Ein Wasserfall: wo er aufschlägt – für Gischt und Rauschen. */
+export interface FallDef {
+  /** Mitte seines Fußes, an der Wand */
+  x: number;
+  z: number;
+  /** Höhe des Wassers, in das er stürzt */
+  y: number;
+  /** Richtung von der Wand weg */
+  dx: number;
+  dz: number;
+  /** Breite in Zellen */
+  w: number;
+}
+
 export interface ArenaDef {
   id: string;
   name: string;
@@ -29,10 +43,23 @@ export interface ArenaDef {
   unlockMinutes: number;
   /** Zeilen von Nord nach Süd. Legende siehe CELLS (und `cells`). */
   map: string[];
+  /**
+   * Höhenkarte, Zeile für Zeile parallel zu `map`: je Zelle eine Ziffer in Viertelschritten
+   * (4 = eine Einheit). Bei Treppen der Fuß, bei Mauern der Sockel. Fehlt sie, ist die Arena eben.
+   */
+  heights?: string[];
   /** Eigene Kartenzeichen der Arena – ergänzen bzw. ersetzen die Grundlegende */
   cells?: Record<string, CellType>;
   /** Textur des Gesimses über überdachten Bereichen (Standard: T.TRIM) */
   lintelTex?: number;
+  /** Textur von Kanten, Stufen und Ufern – was man von unten an einem höheren Boden sieht */
+  rimTex?: number;
+  /** Textur der Ufer, vom Wasser aus gesehen (Standard: rimTex) */
+  bankTex?: number;
+  /** Textur der Oberseite niedriger Mauern, auf die man von weiter oben hinabsieht */
+  capTex?: number;
+  /** So weit (in Zellen) scheinen Glut bzw. Wasser auf Boden und Wände (Standard: 3,4) */
+  glowReach?: number;
   start: { x: number; z: number; yaw: number };
   /** Mitte des Altars – dort erscheint zu jeder Welle ein Munitionskern */
   altar: { x: number; z: number };
@@ -55,12 +82,15 @@ export interface ArenaDef {
   /**
    * 'ash' = der Aschefürst: eigene Gestalt, Glutgeschosse und Glutsäulen statt Flüchen.
    * 'bone' = der Gebeinfürst: wenn er Irrlichter ruft, wechseln die Fallgitter außer der Reihe.
+   * 'tide' = der Flutfürst: statt des Fluchrings lässt er das Wasser steigen.
    */
-  bossKind?: 'ash' | 'bone';
+  bossKind?: 'ash' | 'bone' | 'tide';
   /** Tönung seines Sprites */
   bossTint?: RGB;
   /** Farbe des Lichts an offenen Fallgittern (Standard: fahles Grün) */
   gateCol?: RGB;
+  /** Wasserfälle der Arena */
+  falls?: FallDef[];
 }
 
 type Tex = number | ((x: number, z: number) => number);
@@ -95,6 +125,20 @@ export interface CellType {
   gate?: boolean;
   /** Mauerwerk über einer niedrigeren Decke, vom höheren Nachbarn aus gesehen (Standard: Gesims) */
   lintel?: Seg[];
+  /**
+   * Treppe: steigt in diese Richtung ([dx, dz]) um STAIR_RISE an. Die Höhenkarte nennt ihren Fuß;
+   * eine Decke hängt über ihrem oberen Ende.
+   */
+  stair?: [number, number];
+  /**
+   * Wasser: der Spiegel liegt etwas unter dem Ufer. Wer hindurchwatet, wird langsamer – Läufer
+   * mehr als der Spieler, Flieger gar nicht.
+   */
+  water?: boolean;
+  /** Himmelslicht: 1 = offen, 0 = überdacht (die Vorgaben), darunter = finsterer */
+  shade?: number;
+  /** Stirnseite dieser Zelle, vom tieferen Nachbarn aus gesehen (Standard: rimTex der Arena) */
+  riserTex?: number;
 }
 
 /** Ein Fallgitter: sperrt einen Durchgang zwischen zwei Räumen, solange es unten ist. */
@@ -125,6 +169,16 @@ export interface Gate {
 
 /** So tief liegt die Glut unter dem Boden */
 export const LAVA_DEPTH = 0.25;
+/** ... und so tief der Wasserspiegel unter dem Ufer */
+export const WATER_DEPTH = 0.2;
+/** So viel Höhe überwindet eine Treppenzelle, in so vielen Stufen */
+export const STAIR_RISE = 0.5;
+const STEPS = 4;
+const STEP_H = STAIR_RISE / STEPS;
+/** Bis zu dieser Höhe steigt man im Gehen hinauf; alles darüber ist eine Kante */
+export const STEP_UP = 0.3;
+/** So hoch steigt die Flut des Flutfürsten (über Höhe null) */
+export const FLOOD_TOP = 0.42;
 /** So weit (in Zellen) scheint die Glut auf Boden und Wände */
 const GLOW_REACH = 3.4;
 /** Unter niedrigeren Decken hat der Fürst keinen Platz */
@@ -208,6 +262,28 @@ export class Arena {
   /** Glut: begehbar, aber sie brennt */
   readonly lava: Uint8Array;
   readonly hasLava: boolean;
+  /** Glut oder Wasser werfen einen Schein (siehe glow) */
+  readonly hasGlow: boolean;
+  /** Wasser: begehbar, aber es bremst */
+  readonly water: Uint8Array;
+  readonly hasWater: boolean;
+  /** Die Arena hat Höhen: Treppen, Terrassen, Kanten (sonst liegt aller Boden auf null) */
+  readonly hasHeights: boolean;
+  /** Höhe je Zelle laut Höhenkarte: der Boden, bei Treppen ihr Fuß, bei Mauern der Sockel */
+  readonly base: Float32Array;
+  /** Höhe der begehbaren Fläche: wie `base`, aber Glut und Wasser liegen tiefer */
+  readonly floor: Float32Array;
+  /** Treppen: 0 = keine, sonst 1 + Index (in DIRS) der Richtung, in die sie ansteigt */
+  readonly stair: Uint8Array;
+  /** Himmelslicht je Zelle (siehe CellType.shade) – beleuchtet die Sprites wie der Shader die Wände */
+  readonly shade: Float32Array;
+  readonly hasShade: boolean;
+  /** Die Flut kann steigen (Arena des Flutfürsten) */
+  readonly hasFlood: boolean;
+  /** Je Zelle vier Bits: in diese Richtungen (DIRS) kommt man zu Fuß weiter, ohne zu klettern */
+  private readonly walkMask: Uint8Array;
+  /** Deckenhöhe je Zelle über null (0 = offener Himmel) */
+  private readonly ceilY: Float32Array;
   /** was Bodenmonster nicht freiwillig betreten: Wände und Glut */
   readonly walkBlock: Uint8Array;
   /** was den Fürsten aufhält: Wände und niedrige Decken */
@@ -220,6 +296,7 @@ export class Arena {
   readonly lightMap: Uint8Array;
   readonly mesh: Float32Array;
   readonly lights: LightDef[];
+  readonly falls: FallDef[];
   /** Fluss-Feld: Schritt-Entfernung jeder Zelle zum Spieler (Luftweg über die Glut hinweg) */
   readonly flow: Int16Array;
   /** dasselbe für Bodenmonster, die um die Glut herumlaufen müssen */
@@ -236,6 +313,7 @@ export class Arena {
   /** freie Zellen unter hoher Decke oder offenem Himmel, nie über der Glut */
   private tallOpen: number[] = [];
   private lavaCells: number[] = [];
+  private waterCells: number[] = [];
   private queue: Int32Array;
 
   constructor(readonly def: ArenaDef) {
@@ -247,39 +325,75 @@ export class Arena {
     this.solid = new Uint8Array(n);
     this.shot = new Uint8Array(n);
     this.lava = new Uint8Array(n);
+    this.water = new Uint8Array(n);
     this.walkBlock = new Uint8Array(n);
     this.tall = new Uint8Array(n);
     this.ceil = new Float32Array(n);
+    this.ceilY = new Float32Array(n);
+    this.base = new Float32Array(n);
+    this.floor = new Float32Array(n);
+    this.stair = new Uint8Array(n);
+    this.shade = new Float32Array(n);
+    this.walkMask = new Uint8Array(n);
     this.occ = new Uint8Array(n);
     this.glow = new Float32Array(n);
     this.lightMap = new Uint8Array(n * 2);
     this.flow = new Int16Array(n);
     this.queue = new Int32Array(n);
+    this.hasFlood = def.bossKind === 'tide';
+    this.falls = def.falls ?? [];
 
+    const hm = def.heights;
+    if (hm && hm.length !== this.h) throw new Error(`Arena ${def.id}: Höhenkarte hat ${hm.length} statt ${this.h} Zeilen`);
+    let heights = false,
+      shaded = false;
     for (let z = 0; z < this.h; z++) {
       if (map[z].length !== this.w) throw new Error(`Arena ${def.id}: Zeile ${z} hat falsche Länge`);
+      if (hm && hm[z].length !== this.w) throw new Error(`Arena ${def.id}: Höhenzeile ${z} hat falsche Länge`);
       for (let x = 0; x < this.w; x++) {
         const c = this.cell(x, z);
         const i = z * this.w + x;
         this.solid[i] = c.solid ? 1 : 0;
         this.shot[i] = c.solid && c.height >= 0.9 ? 1 : 0;
         this.lava[i] = !c.solid && c.lava ? 1 : 0;
+        this.water[i] = !c.solid && c.water ? 1 : 0;
         this.walkBlock[i] = this.solid[i] | this.lava[i];
+        const b = hm ? (hm[z].charCodeAt(x) - 48) * 0.25 : 0;
+        this.base[i] = b;
+        this.floor[i] = b - (this.lava[i] ? LAVA_DEPTH : this.water[i] ? WATER_DEPTH : 0);
+        if (!c.solid && c.stair) this.stair[i] = 1 + DIRS.findIndex((d) => d[0] === c.stair![0] && d[1] === c.stair![1]);
+        if (b !== 0 || this.stair[i]) heights = true;
+        // die Decke hängt über dem oberen Ende einer Treppe
+        this.ceilY[i] = !c.solid && c.ceil > 0 ? b + (this.stair[i] ? STAIR_RISE : 0) + c.ceil : 0;
         this.tall[i] = c.solid || (c.ceil > 0 && c.ceil < TALL_CEIL) ? 1 : 0;
         this.ceil[i] = c.ceil;
         this.occ[i] = c.solid ? (c.height >= 0.9 ? 255 : 150) : 0;
+        this.shade[i] = c.solid ? -9 : (c.shade ?? (c.ceil > 0 ? 0 : 1));
+        if (c.shade !== undefined) shaded = true;
         if (this.lava[i]) this.lavaCells.push(i);
         else if (!c.solid && !c.gate) {
-          this.open.push(i);
-          if (!this.tall[i]) this.tallOpen.push(i);
+          if (this.water[i]) this.waterCells.push(i);
+          // im Wasser und auf Treppen erscheint nichts
+          else if (!this.stair[i]) {
+            this.open.push(i);
+            if (!this.tall[i]) this.tallOpen.push(i);
+          }
         }
       }
     }
     this.hasLava = this.lavaCells.length > 0;
-    this.flowWalk = this.hasLava ? new Int16Array(n) : this.flow;
+    this.hasWater = this.waterCells.length > 0;
+    const tg = def.theme.glow;
+    this.hasGlow = this.hasLava || (this.hasWater && tg[0] + tg[1] + tg[2] > 0);
+    this.hasHeights = heights;
+    this.hasShade = shaded;
+    this.flowWalk = this.hasLava || this.hasHeights ? new Int16Array(n) : this.flow;
     this.gates = this.findGates();
     this.hard = this.gates.length > 0 ? this.solid.slice() : this.solid;
     this.flowSlip = this.gates.length > 0 ? new Int16Array(n) : this.flow;
+    if (this.hasShade) this.softenShade();
+    this.buildShade();
+    if (this.hasHeights) this.buildWalkMask();
     this.buildGlow();
     for (let i = 0; i < n; i++) {
       this.lightMap[i * 2] = this.occ[i];
@@ -396,12 +510,104 @@ export class Arena {
     this.gateRev++;
   }
 
-  /** Glutschein: fällt mit dem Abstand zur nächsten Glut ab und dringt nicht durch Wände. */
+  /** Mauern übernehmen das Himmelslicht der Zellen davor, damit es sich weich überblenden lässt. */
+  private buildShade(): void {
+    const { w, h, shade } = this;
+    for (let z = 0; z < h; z++) {
+      for (let x = 0; x < w; x++) {
+        const i = z * w + x;
+        if (shade[i] > -8) continue;
+        let sum = 0,
+          n = 0;
+        for (const [dx, dz] of DIRS) {
+          const nx = x + dx,
+            nz = z + dz;
+          if (nx < 0 || nz < 0 || nx >= w || nz >= h || this.cell(nx, nz).solid) continue;
+          sum += shade[nz * w + nx];
+          n++;
+        }
+        shade[i] = n > 0 ? sum / n : -8;
+      }
+    }
+    for (let i = 0; i < w * h; i++) if (shade[i] <= -8) shade[i] = 1;
+  }
+
+  /**
+   * Weicht die Grenzen zwischen Hell und Dunkel auf: am Eingang einer Gasse dämmert es, bevor es
+   * finster wird. Nur für Arenen, die ihr Himmelslicht selbst festlegen.
+   */
+  private softenShade(): void {
+    const { w, h, shade } = this;
+    const src = shade.slice();
+    for (let z = 0; z < h; z++) {
+      for (let x = 0; x < w; x++) {
+        const i = z * w + x;
+        if (this.cell(x, z).solid) continue;
+        let sum = src[i] * 2,
+          n = 2;
+        for (const [dx, dz] of DIRS) {
+          const nx = x + dx,
+            nz = z + dz;
+          if (nx < 0 || nz < 0 || nx >= w || nz >= h || this.cell(nx, nz).solid) continue;
+          sum += src[nz * w + nx];
+          n++;
+        }
+        shade[i] = sum / n;
+      }
+    }
+  }
+
+  /** Höhe des Bodens einer Zelle an ihrer Kante in Richtung k (DIRS): tiefster und höchster Punkt. */
+  private edge(i: number, k: number, out: [number, number]): void {
+    const f = this.floor[i];
+    const s = this.stair[i];
+    out[0] = out[1] = f;
+    if (!s) return;
+    if (k === s - 1) out[0] = out[1] = f + STAIR_RISE;
+    else if (k !== ((s - 1) ^ 1)) out[1] = f + STAIR_RISE;
+  }
+
+  /**
+   * Wegmaske: von welcher Zelle kommt man zu Fuß in welchen Nachbarn? Hinunter immer, hinauf nur
+   * über Stufen bis STEP_UP – und zwar an jeder Stelle der gemeinsamen Kante, damit kein Monster
+   * neben der Treppe an der Mauer hängt.
+   */
+  private buildWalkMask(): void {
+    const { w, h } = this;
+    const a: [number, number] = [0, 0],
+      b: [number, number] = [0, 0];
+    for (let z = 0; z < h; z++) {
+      for (let x = 0; x < w; x++) {
+        const i = z * w + x;
+        if (this.cell(x, z).solid) continue;
+        let m = 0;
+        for (let k = 0; k < 4; k++) {
+          const nx = x + DIRS[k][0],
+            nz = z + DIRS[k][1];
+          if (nx < 0 || nz < 0 || nx >= w || nz >= h || this.cell(nx, nz).solid) continue;
+          const ni = nz * w + nx;
+          this.edge(i, k, a);
+          this.edge(ni, k ^ 1, b);
+          // zwei Treppen nebeneinander, die gleich ansteigen: eine breite Treppe
+          const twin = this.stair[i] !== 0 && this.stair[i] === this.stair[ni] && this.floor[i] === this.floor[ni];
+          if (twin || b[1] <= a[0] + STEP_UP + 1e-4) m |= 1 << k;
+        }
+        this.walkMask[i] = m;
+      }
+    }
+  }
+
+  /**
+   * Glutschein: fällt mit dem Abstand zur nächsten Glut ab und dringt nicht durch Wände.
+   * In Arenen ohne Glut schimmert auf dieselbe Weise das Wasser.
+   */
   private buildGlow(): void {
-    if (!this.hasLava) return;
+    if (!this.hasGlow) return;
+    const src = this.hasLava ? this.lavaCells : this.waterCells;
     const { w, h, shot, glow } = this;
+    const reach = this.def.glowReach ?? GLOW_REACH;
     const dist = new Float32Array(w * h).fill(1e9);
-    for (const i of this.lavaCells) dist[i] = 0;
+    for (const i of src) dist[i] = 0;
     // ein paar Durchläufe Entfernungs-Ausbreitung über die acht Nachbarn genügen bei dieser Reichweite
     for (let pass = 0; pass < 6; pass++) {
       for (let z = 0; z < h; z++) {
@@ -425,7 +631,7 @@ export class Arena {
       }
     }
     for (let i = 0; i < w * h; i++) {
-      const k = Math.max(0, 1 - dist[i] / GLOW_REACH);
+      const k = Math.max(0, 1 - dist[i] / reach);
       glow[i] = k * k;
     }
     // Mauern übernehmen den Schein der Zelle davor – sonst hätte der Boden an der Wand einen dunklen Saum
@@ -449,28 +655,30 @@ export class Arena {
 
   private buildMesh(): Float32Array {
     const out: number[] = [];
-    const vert = (x: number, y: number, z: number, u: number, v: number, layer: number, nx: number, ny: number, nz: number, sky: number): void => {
-      out.push(x, y, z, u, v, layer, nx, ny, nz, sky);
+    const { w, h, floor, base, stair, ceilY } = this;
+    // elf Zahlen je Ecke: Ort, Textur, Normale, Himmelslicht, Fußhöhe (für die Verdeckung am Wandfuß)
+    const vert = (x: number, y: number, z: number, u: number, v: number, layer: number, nx: number, ny: number, nz: number, sky: number, foot: number): void => {
+      out.push(x, y, z, u, v, layer, nx, ny, nz, sky, foot);
     };
     // Viereck a-b-c-d als zwei Dreiecke
-    const quad = (p: number[][], uv: number[][], layer: number, nx: number, ny: number, nz: number, sky: number): void => {
-      for (const k of [0, 1, 2, 0, 2, 3]) vert(p[k][0], p[k][1], p[k][2], uv[k][0], uv[k][1], layer, nx, ny, nz, sky);
+    const quad = (p: number[][], uv: number[][], layer: number, nx: number, ny: number, nz: number, sky: number, foot = 0): void => {
+      for (const k of [0, 1, 2, 0, 2, 3]) vert(p[k][0], p[k][1], p[k][2], uv[k][0], uv[k][1], layer, nx, ny, nz, sky, foot);
     };
     const texOf = (t: Tex, x: number, z: number): number => (typeof t === 'function' ? t(x, z) : t);
-    // waagerechte Fläche über der ganzen Zelle
-    const flat = (x: number, z: number, y: number, layer: number, ny: number, sky: number): void => {
+    // waagerechte Fläche
+    const rect = (x0: number, z0: number, x1: number, z1: number, y: number, layer: number, ny: number, sky: number): void => {
       quad(
         [
-          [x, y, z],
-          [x + 1, y, z],
-          [x + 1, y, z + 1],
-          [x, y, z + 1],
+          [x0, y, z0],
+          [x1, y, z0],
+          [x1, y, z1],
+          [x0, y, z1],
         ],
         [
-          [x, z],
-          [x + 1, z],
-          [x + 1, z + 1],
-          [x, z + 1],
+          [x0, z0],
+          [x1, z0],
+          [x1, z1],
+          [x0, z1],
         ],
         layer,
         0,
@@ -479,29 +687,35 @@ export class Arena {
         sky,
       );
     };
+    // ... über der ganzen Zelle
+    const flat = (x: number, z: number, y: number, layer: number, ny: number, sky: number): void => rect(x, z, x + 1, z + 1, y, layer, ny, sky);
 
-    // senkrechte Wandfläche an der Grenze zwischen offener Zelle (x,z) und Nachbar (x+dx, z+dz)
-    const wall = (x: number, z: number, dx: number, dz: number, y0: number, y1: number, layer: number, sky: number): void => {
+    /**
+     * Senkrechte Wandfläche an der Grenze zwischen offener Zelle (x,z) und Nachbar (x+dx, z+dz).
+     * foot = Höhe des Bodens davor, vref = Höhe, an der die Textur beginnt; e0..e1 = Ausschnitt der
+     * Kante (in Richtung der wachsenden Koordinate).
+     */
+    const wall = (x: number, z: number, dx: number, dz: number, y0: number, y1: number, layer: number, sky: number, foot = 0, vref = 0, e0 = 0, e1 = 1): void => {
       let ax: number, az: number, bx: number, bz: number;
       if (dx === 1) {
         ax = x + 1;
-        az = z;
+        az = z + e0;
         bx = x + 1;
-        bz = z + 1;
+        bz = z + e1;
       } else if (dx === -1) {
         ax = x;
-        az = z + 1;
+        az = z + e1;
         bx = x;
-        bz = z;
+        bz = z + e0;
       } else if (dz === 1) {
-        ax = x + 1;
+        ax = x + e1;
         az = z + 1;
-        bx = x;
+        bx = x + e0;
         bz = z + 1;
       } else {
-        ax = x;
+        ax = x + e0;
         az = z;
-        bx = x + 1;
+        bx = x + e1;
         bz = z;
       }
       const ua = dx !== 0 ? az : ax,
@@ -514,52 +728,153 @@ export class Arena {
           [ax, y0, az],
         ],
         [
-          [ua, -y1],
-          [ub, -y1],
-          [ub, -y0],
-          [ua, -y0],
+          [ua, vref - y1],
+          [ub, vref - y1],
+          [ub, vref - y0],
+          [ua, vref - y0],
         ],
         layer,
         -dx,
         0,
         -dz,
         sky,
+        foot,
       );
     };
 
+    /** Höhen, die man an der Kante einer Zelle in Richtung k sieht – in vier Abschnitten, Stufe für Stufe. */
+    const profile = (i: number, k: number, out: number[]): void => {
+      const f = floor[i];
+      const s = stair[i];
+      if (!s) {
+        out[0] = out[1] = out[2] = out[3] = f;
+        return;
+      }
+      const sd = s - 1;
+      for (let q = 0; q < STEPS; q++) {
+        if (k === sd) out[q] = f + STAIR_RISE - STEP_H * 0.5;
+        else if (k === (sd ^ 1)) out[q] = f + STEP_H * 0.5;
+        // seitlich: die Stufen der Reihe nach; sd 0 und 2 steigen mit der Koordinate an
+        else out[q] = f + ((sd & 1 ? STEPS - 1 - q : q) + 0.5) * STEP_H;
+      }
+    };
+    const pa = [0, 0, 0, 0],
+      pn = [0, 0, 0, 0];
+
     const lintelTex = this.def.lintelTex ?? T.TRIM;
-    for (let z = 0; z < this.h; z++) {
-      for (let x = 0; x < this.w; x++) {
+    const rimTex = this.def.rimTex ?? T.BLOCKS;
+    const bankTex = this.def.bankTex ?? rimTex;
+    for (let z = 0; z < h; z++) {
+      for (let x = 0; x < w; x++) {
         const c = this.cell(x, z);
+        const i = z * w + x;
         if (c.solid) {
-          // Oberseite niedriger Blöcke (Altar) – von oben einsehbar
-          if (c.topTex !== undefined) flat(x, z, c.height, c.topTex, 1, 1);
+          // Oberseite niedriger Blöcke (Altar) – von oben einsehbar; mit Höhen auch die niedriger Mauern
+          if (c.topTex !== undefined) flat(x, z, base[i] + c.height, c.topTex, 1, 1);
+          else if (this.hasHeights && c.height <= 2) flat(x, z, base[i] + c.height, this.def.capTex ?? T.TRIM, 1, 1);
           continue;
         }
-        const sky = c.ceil > 0 ? 0 : 1;
-        // Boden – Glut liegt etwas tiefer
-        const floorY = c.lava ? -LAVA_DEPTH : 0;
-        flat(x, z, floorY, texOf(c.floorTex ?? T.FLOOR, x, z), 1, sky);
-        // Decke
-        if (c.ceil > 0) flat(x, z, c.ceil, texOf(c.ceilTex ?? T.CEIL, x, z), -1, 0);
-        for (const [dx, dz] of DIRS) {
-          const nb = this.cell(x + dx, z + dz);
-          if (nb.solid) {
-            const top = c.ceil > 0 ? Math.min(nb.height, c.ceil) : nb.height;
-            for (const s of nb.segs ?? []) {
-              if (s.y0 >= top) continue;
-              wall(x, z, dx, dz, s.y0, Math.min(s.y1, top), texOf(s.tex, x + dx, z + dz), sky);
+        const sky = this.shade[i];
+        // Boden – Glut und Wasser liegen etwas tiefer
+        const fy = floor[i];
+        // wo die Glut steht, bleibt der Wandfuß auf Höhe null – so war es, bevor es Höhen gab
+        const foot = c.lava ? 0 : fy;
+        const ftex = texOf(c.floorTex ?? T.FLOOR, x, z);
+        if (stair[i]) {
+          // Stufen: Tritt und Stirn im Wechsel, vom Fuß zum Kopf der Treppe
+          const [sx, sz] = DIRS[stair[i] - 1];
+          const rt = c.riserTex ?? rimTex;
+          for (let q = 0; q < STEPS; q++) {
+            const y = fy + (q + 0.5) * STEP_H;
+            const t0 = q / STEPS,
+              t1 = (q + 1) / STEPS;
+            let x0 = x,
+              x1 = x + 1,
+              z0 = z,
+              z1 = z + 1;
+            if (sx === 1) {
+              x0 = x + t0;
+              x1 = x + t1;
+            } else if (sx === -1) {
+              x0 = x + 1 - t1;
+              x1 = x + 1 - t0;
+            } else if (sz === 1) {
+              z0 = z + t0;
+              z1 = z + t1;
+            } else {
+              z0 = z + 1 - t1;
+              z1 = z + 1 - t0;
             }
-            // Wandfuß, der in der Glut steht
-            if (c.lava) wall(x, z, dx, dz, floorY, 0, nb.footTex ?? T.LAVARIM, sky);
+            rect(x0, z0, x1, z1, y, ftex, 1, sky);
+            if (q === 0) continue;
+            // Stirn zur Stufe darunter: wie eine Wand, vom tieferen Tritt aus gesehen
+            const u0 = sx !== 0 ? z : x;
+            const px = sx === 1 ? x0 : sx === -1 ? x1 : 0,
+              pz = sz === 1 ? z0 : sz === -1 ? z1 : 0;
+            const p = sx !== 0 ? [[px, z], [px, z + 1]] : [[x, pz], [x + 1, pz]];
+            quad(
+              [
+                [p[0][0], y, p[0][1]],
+                [p[1][0], y, p[1][1]],
+                [p[1][0], y - STEP_H, p[1][1]],
+                [p[0][0], y - STEP_H, p[0][1]],
+              ],
+              [
+                [u0, 0],
+                [u0 + 1, 0],
+                [u0 + 1, STEP_H],
+                [u0, STEP_H],
+              ],
+              rt,
+              -sx,
+              0,
+              -sz,
+              sky,
+              y - STEP_H,
+            );
+          }
+        } else flat(x, z, fy, ftex, 1, sky);
+        // die Flut des Flutfürsten: liegt unsichtbar auf dem Boden, bis der Shader sie anhebt
+        if (this.hasFlood && fy < FLOOD_TOP) flat(x, z, fy, T.FLOOD, 1, sky);
+        // Decke
+        const cy = ceilY[i];
+        if (cy > 0) flat(x, z, cy, texOf(c.ceilTex ?? T.CEIL, x, z), -1, Math.min(sky, 0));
+        for (let k = 0; k < 4; k++) {
+          const [dx, dz] = DIRS[k];
+          const nb = this.cell(x + dx, z + dz);
+          const inside = x + dx >= 0 && z + dz >= 0 && x + dx < w && z + dz < h;
+          const ni = (z + dz) * w + x + dx;
+          if (nb.solid) {
+            const nbBase = inside ? base[ni] : base[i];
+            const nbTop = nbBase + nb.height;
+            const top = cy > 0 ? Math.min(nbTop, cy) : nbTop;
+            for (const s of nb.segs ?? []) {
+              const y0 = Math.max(nbBase + s.y0, fy),
+                y1 = Math.min(nbBase + s.y1, top);
+              if (y0 >= y1) continue;
+              wall(x, z, dx, dz, y0, y1, texOf(s.tex, x + dx, z + dz), sky, foot, nbBase);
+            }
+            // Sockel: der Wandfuß unter der Mauer, wo sie in Glut oder Wasser steht oder der Boden davor tiefer liegt
+            if (fy < nbBase) wall(x, z, dx, dz, fy, Math.min(nbBase, top), nb.footTex ?? (c.lava ? T.LAVARIM : c.water ? bankTex : rimTex), sky, foot, nbBase);
           } else {
-            // Rand der Glutrinne
-            if (c.lava && !nb.lava) wall(x, z, dx, dz, floorY, 0, T.LAVARIM, sky);
+            // Kante zum höheren Nachbarn: Rand der Glutrinne, Ufer, Stufe, Terrasse
+            profile(i, k, pa);
+            profile(ni, k ^ 1, pn);
+            const rt = c.lava ? T.LAVARIM : (nb.riserTex ?? (c.water ? bankTex : rimTex));
+            for (let q = 0; q < STEPS; ) {
+              let e = q + 1;
+              while (e < STEPS && pa[e] === pa[q] && pn[e] === pn[q]) e++;
+              if (pn[q] > pa[q] + 1e-4) wall(x, z, dx, dz, pa[q], pn[q], rt, sky, c.lava ? 0 : pa[q], pn[q], q / STEPS, e / STEPS);
+              q = e;
+            }
             // Gesims über der Arkade, vom Hof aus gesehen – oder der Sturz über einem niedrigeren Durchgang
-            if (nb.ceil > 0 && (c.ceil === 0 || c.ceil > nb.ceil)) {
-              const top = c.ceil > 0 ? c.ceil : 1e9;
+            const ncy = ceilY[ni];
+            if (ncy > 0 && (cy === 0 || cy > ncy)) {
+              const top = cy > 0 ? cy : 1e9;
+              // die Angaben des Sturzes zählen ab dem Boden unter der Decke
+              const off = ncy - nb.ceil;
               for (const s of nb.lintel ?? [{ y0: nb.ceil, y1: nb.ceil + LINTEL, tex: lintelTex }]) {
-                if (s.y0 < top) wall(x, z, dx, dz, s.y0, Math.min(s.y1, top), texOf(s.tex, x + dx, z + dz), sky);
+                if (off + s.y0 < top) wall(x, z, dx, dz, off + s.y0, Math.min(off + s.y1, top), texOf(s.tex, x + dx, z + dz), sky, foot, off);
               }
             }
           }
@@ -587,10 +902,18 @@ export class Arena {
     return this.lava[cz * this.w + cx] === 1;
   }
 
-  /** Glutschein an einem Punkt (0..1), weich zwischen den Zellen überblendet wie im Shader. */
-  glowAt(x: number, z: number): number {
-    if (!this.hasLava) return 0;
-    const { w, h, glow } = this;
+  /** Steht der Punkt im Wasser? */
+  inWater(x: number, z: number): boolean {
+    if (!this.hasWater) return false;
+    const cx = Math.floor(x),
+      cz = Math.floor(z);
+    if (cx < 0 || cz < 0 || cx >= this.w || cz >= this.h) return false;
+    return this.water[cz * this.w + cx] === 1;
+  }
+
+  /** Wert eines Zellfelds an einem Punkt, weich zwischen den Zellen überblendet wie im Shader. */
+  private blend(f: Float32Array, x: number, z: number): number {
+    const { w, h } = this;
     const fx = Math.min(Math.max(x - 0.5, 0), w - 1.001),
       fz = Math.min(Math.max(z - 0.5, 0), h - 1.001);
     const x0 = Math.floor(fx),
@@ -598,9 +921,94 @@ export class Arena {
     const tx = fx - x0,
       tz = fz - z0;
     const i = z0 * w + x0;
-    const a = glow[i] + (glow[i + 1] - glow[i]) * tx;
-    const b = glow[i + w] + (glow[i + w + 1] - glow[i + w]) * tx;
+    const a = f[i] + (f[i + 1] - f[i]) * tx;
+    const b = f[i + w] + (f[i + w + 1] - f[i + w]) * tx;
     return a + (b - a) * tz;
+  }
+
+  /** Glutschein (bzw. Wasserschimmer) an einem Punkt (0..1). */
+  glowAt(x: number, z: number): number {
+    return this.hasGlow ? this.blend(this.glow, x, z) : 0;
+  }
+
+  /** Himmelslicht an einem Punkt: 1 = unter freiem Himmel, 0 = überdacht, darunter = finstere Gasse. */
+  shadeAt(x: number, z: number): number {
+    return this.blend(this.shade, x, z);
+  }
+
+  // ---- Gelände
+
+  /** Bodenhöhe einer Zelle an einem Punkt: eben – oder die Schräge einer Treppe. */
+  private cellGround(i: number, x: number, z: number): number {
+    const s = this.stair[i];
+    if (!s) return this.floor[i];
+    const cx = i % this.w,
+      cz = (i / this.w) | 0;
+    const t = s === 1 ? x - cx : s === 2 ? cx + 1 - x : s === 3 ? z - cz : cz + 1 - z;
+    return this.floor[i] + Math.min(1, Math.max(0, t)) * STAIR_RISE;
+  }
+
+  /** Höhe des Bodens (bzw. des Wasserspiegels) an einem Punkt. */
+  groundAt(x: number, z: number): number {
+    if (!this.hasHeights && !this.hasWater) return 0;
+    const cx = Math.floor(x),
+      cz = Math.floor(z);
+    if (cx < 0 || cz < 0 || cx >= this.w || cz >= this.h) return 0;
+    return this.cellGround(cz * this.w + cx, x, z);
+  }
+
+  /** Höhe, auf der ein Körper mit Radius r steht: der höchste Boden unter ihm. */
+  groundBox(x: number, z: number, r: number): number {
+    if (!this.hasHeights && !this.hasWater) return 0;
+    const { w, h, hard, stair, floor } = this;
+    const x0 = Math.floor(x - r),
+      x1 = Math.floor(x + r),
+      z0 = Math.floor(z - r),
+      z1 = Math.floor(z + r);
+    let g = -1e9;
+    for (let cz = z0; cz <= z1; cz++) {
+      for (let cx = x0; cx <= x1; cx++) {
+        if (cx < 0 || cz < 0 || cx >= w || cz >= h) continue;
+        const i = cz * w + cx;
+        if (hard[i]) continue;
+        let y = floor[i];
+        const s = stair[i];
+        if (s) {
+          // die Schräge: es zählt die Ecke des Körpers, die am weitesten oben steht
+          const t = s === 1 ? Math.min(x + r, cx + 1) - cx : s === 2 ? cx + 1 - Math.max(x - r, cx) : s === 3 ? Math.min(z + r, cz + 1) - cz : cz + 1 - Math.max(z - r, cz);
+          y += Math.min(1, Math.max(0, t)) * STAIR_RISE;
+        }
+        if (y > g) g = y;
+      }
+    }
+    return g > -1e8 ? g : this.groundAt(x, z);
+  }
+
+  /** Höhe des Bodens, wenn er eben ist und das auch im Umkreis r bleibt – sonst NaN (für Flecken am Boden). */
+  levelAt(x: number, z: number, r: number): number {
+    if (!this.hasHeights && !this.hasWater) return 0;
+    const cx = Math.floor(x),
+      cz = Math.floor(z);
+    if (cx < 0 || cz < 0 || cx >= this.w || cz >= this.h) return NaN;
+    const i = cz * this.w + cx;
+    if (this.stair[i] || this.water[i]) return NaN;
+    const y = this.floor[i];
+    for (const [dx, dz] of DIRS) {
+      const nx = Math.floor(x + dx * r),
+        nz = Math.floor(z + dz * r);
+      if (nx < 0 || nz < 0 || nx >= this.w || nz >= this.h) continue;
+      const ni = nz * this.w + nx;
+      if (!this.hard[ni] && (this.stair[ni] !== 0 || this.floor[ni] !== y)) return NaN;
+    }
+    return y;
+  }
+
+  /** Höhe, auf der ein Block wie der Altar steht – der Boden um ihn herum. */
+  baseAt(x: number, z: number): number {
+    const cx = Math.floor(x),
+      cz = Math.floor(z);
+    if (cx < 0 || cz < 0 || cx >= this.w || cz >= this.h) return 0;
+    return this.base[cz * this.w + cx];
   }
 
   collides(x: number, z: number, r: number, grid: Uint8Array = this.solid): boolean {
@@ -632,10 +1040,30 @@ export class Arena {
   }
 
   /**
+   * Wie move(), aber mit Gelände: wer auf Höhe o.y steht, kommt höchstens `step` hinauf –
+   * Treppen ja, Kanten nein. Hinunter geht es überall.
+   */
+  moveStep(o: { x: number; y: number; z: number }, dx: number, dz: number, r: number, step = STEP_UP, grid: Uint8Array = this.solid): boolean {
+    if (!this.hasHeights) return this.move(o, dx, dz, r, grid);
+    const top = o.y + step;
+    let hit = false;
+    if (dx !== 0) {
+      if (!this.collides(o.x + dx, o.z, r, grid) && this.groundBox(o.x + dx, o.z, r) <= top) o.x += dx;
+      else hit = true;
+    }
+    if (dz !== 0) {
+      if (!this.collides(o.x, o.z + dz, r, grid) && this.groundBox(o.x, o.z + dz, r) <= top) o.z += dz;
+      else hit = true;
+    }
+    return hit;
+  }
+
+  /**
    * Wie move(), aber für Bodenmonster aus eigenem Antrieb: ihr Mittelpunkt betritt keine Glut.
    * Wer schon drinsteht (hineingestoßen), darf sich frei bewegen – sonst käme er nie wieder heraus.
    */
-  moveGround(o: { x: number; z: number }, dx: number, dz: number, r: number): boolean {
+  moveGround(o: { x: number; y: number; z: number }, dx: number, dz: number, r: number): boolean {
+    if (this.hasHeights) return this.moveStep(o, dx, dz, r);
     if (!this.hasLava || this.inLava(o.x, o.z)) return this.move(o, dx, dz, r);
     let hit = false;
     if (dx !== 0) {
@@ -684,12 +1112,132 @@ export class Arena {
     return this.ray(ax, az, dx / d, dz / d, d, grid) >= d - 1e-3;
   }
 
+  /**
+   * Freie Bahn zu Fuß: keine Mauer, keine Glut – und keine Kante, an der man hängen bliebe.
+   */
+  losWalk(ax: number, az: number, bx: number, bz: number): boolean {
+    if (!this.los(ax, az, bx, bz, this.walkBlock)) return false;
+    if (!this.hasHeights) return true;
+    const dx = bx - ax,
+      dz = bz - az;
+    const d = Math.hypot(dx, dz);
+    if (d < 1e-4) return true;
+    const { w, walkMask } = this;
+    let cx = Math.floor(ax),
+      cz = Math.floor(az);
+    const ex = Math.floor(bx),
+      ez = Math.floor(bz);
+    const sx = dx > 0 ? 1 : -1,
+      sz = dz > 0 ? 1 : -1;
+    const tdx = dx !== 0 ? Math.abs(d / dx) : 1e9,
+      tdz = dz !== 0 ? Math.abs(d / dz) : 1e9;
+    let tx = dx > 0 ? (cx + 1 - ax) * tdx : dx < 0 ? (ax - cx) * tdx : 1e9;
+    let tz = dz > 0 ? (cz + 1 - az) * tdz : dz < 0 ? (az - cz) * tdz : 1e9;
+    // Zelle für Zelle: jeder Übertritt muss ohne Klettern gehen
+    for (let n = 0; n < 200 && (cx !== ex || cz !== ez); n++) {
+      const m = walkMask[cz * w + cx];
+      if (tx < tz) {
+        if (!(m & (sx > 0 ? 1 : 2))) return false;
+        tx += tdx;
+        cx += sx;
+      } else {
+        if (!(m & (sz > 0 ? 4 : 8))) return false;
+        tz += tdz;
+        cz += sz;
+      }
+    }
+    return true;
+  }
+
+  /**
+   * Sicht von Punkt zu Punkt: keine hohe Mauer dazwischen und kein Gelände, das die Linie schneidet –
+   * etwa die Kante einer Terrasse, hinter der das Ziel steht.
+   */
+  sight(ax: number, ay: number, az: number, bx: number, by: number, bz: number): boolean {
+    if (!this.los(ax, az, bx, bz, this.shot)) return false;
+    if (!this.hasHeights) return true;
+    const dx = bx - ax,
+      dz = bz - az;
+    const d = Math.hypot(dx, dz);
+    if (d < 1e-4) return true;
+    const ux = dx / d,
+      uz = dz / d;
+    const w = this.w;
+    let cx = Math.floor(ax),
+      cz = Math.floor(az);
+    const sx = ux > 0 ? 1 : -1,
+      sz = uz > 0 ? 1 : -1;
+    const tdx = ux !== 0 ? Math.abs(1 / ux) : 1e9,
+      tdz = uz !== 0 ? Math.abs(1 / uz) : 1e9;
+    let tx = ux > 0 ? (cx + 1 - ax) * tdx : ux < 0 ? (ax - cx) * tdx : 1e9;
+    let tz = uz > 0 ? (cz + 1 - az) * tdz : uz < 0 ? (az - cz) * tdz : 1e9;
+    for (let n = 0; n < 200; n++) {
+      const t = Math.min(tx, tz);
+      if (t >= d) return true;
+      // an der Zellgrenze muss die Linie über dem Boden beider Zellen liegen
+      const px = ax + ux * t,
+        pz = az + uz * t;
+      const y = ay + ((by - ay) * t) / d + 0.02;
+      if (this.cellGround(cz * w + cx, px, pz) > y) return false;
+      if (tx < tz) {
+        tx += tdx;
+        cx += sx;
+      } else {
+        tz += tdz;
+        cz += sz;
+      }
+      if (this.cellGround(cz * w + cx, px, pz) > y) return false;
+    }
+    return true;
+  }
+
+  /**
+   * Wie weit fliegt ein waagerechter Schuss auf Höhe y, bis er auf Mauer oder Gelände trifft?
+   */
+  rayLevel(ox: number, oz: number, y: number, dx: number, dz: number, maxDist: number): number {
+    const far = this.ray(ox, oz, dx, dz, maxDist, this.shot);
+    if (!this.hasHeights) return far;
+    const w = this.w;
+    let cx = Math.floor(ox),
+      cz = Math.floor(oz);
+    const sx = dx > 0 ? 1 : -1,
+      sz = dz > 0 ? 1 : -1;
+    const tdx = dx !== 0 ? Math.abs(1 / dx) : 1e9,
+      tdz = dz !== 0 ? Math.abs(1 / dz) : 1e9;
+    let tx = dx > 0 ? (cx + 1 - ox) * tdx : dx < 0 ? (ox - cx) * tdx : 1e9;
+    let tz = dz > 0 ? (cz + 1 - oz) * tdz : dz < 0 ? (oz - cz) * tdz : 1e9;
+    let t0 = 0;
+    for (let n = 0; n < 200; n++) {
+      const t = Math.min(tx, tz);
+      if (t >= far) return far;
+      const px = ox + dx * t,
+        pz = oz + dz * t;
+      // die Schräge einer Treppe trifft er mitten in der Zelle
+      const i = cz * w + cx;
+      const g1 = this.cellGround(i, px, pz);
+      if (g1 > y) {
+        const g0 = this.cellGround(i, ox + dx * t0, oz + dz * t0);
+        return g1 > g0 ? t0 + ((t - t0) * Math.max(0, y - g0)) / (g1 - g0) : t0;
+      }
+      if (tx < tz) {
+        tx += tdx;
+        cx += sx;
+      } else {
+        tz += tdz;
+        cz += sz;
+      }
+      if (this.cellGround(cz * w + cx, px, pz) > y) return t;
+      t0 = t;
+    }
+    return far;
+  }
+
   // ---- Wegfindung
 
   /** Breitensuche vom Spieler aus: jede Zelle kennt danach ihre Entfernung in Schritten. */
   computeFlow(px: number, pz: number): void {
     this.fillField(this.flow, px, pz, false);
-    if (this.hasLava) this.fillField(this.flowWalk, px, pz, true);
+    if (this.hasLava || this.hasHeights) this.fillField(this.flowWalk, px, pz, true);
     if (this.gates.length > 0) this.fillField(this.flowSlip, px, pz, false, this.hard);
   }
 
@@ -699,7 +1247,8 @@ export class Arena {
    * der Weg an ihrem Rand). `solid`: was den Weg versperrt.
    */
   fillField(field: Int16Array, px: number, pz: number, ground: boolean, solid: Uint8Array = this.solid): void {
-    const { w, h, queue, lava } = this;
+    const { w, h, queue, lava, walkMask } = this;
+    const climb = ground && this.hasHeights;
     field.fill(-1);
     const sx = Math.floor(px),
       sz = Math.floor(pz);
@@ -717,13 +1266,16 @@ export class Arena {
         const x = i % w,
           z = (i / w) | 0;
         const d = field[i] + 1;
-        for (const [dx, dz] of DIRS) {
-          const nx = x + dx,
-            nz = z + dz;
+        for (let k = 0; k < 4; k++) {
+          const nx = x + DIRS[k][0],
+            nz = z + DIRS[k][1];
           if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue;
           const ni = nz * w + nx;
           if (solid[ni] || field[ni] >= 0) continue;
           if (ground && pass === 0 && lava[ni] && !lava[i]) continue;
+          // der Weg läuft vom Nachbarn hierher: er muss von dort ohne Klettern herüberkommen
+          // (liegt das Ziel in einem Block wie dem Altar, zählt jede Zelle daneben als angekommen)
+          if (climb && !(walkMask[ni] & (1 << (k ^ 1))) && !(d === 1 && solid[i])) continue;
           field[ni] = d;
           queue[tail++] = ni;
         }
@@ -732,17 +1284,52 @@ export class Arena {
   }
 
   /**
+   * Nächste freie Zelle (Mittelpunkt), die von (px,pz) aus zu Fuß erreichbar ist und deren Boden
+   * mindestens auf `level` liegt – dorthin flieht, wer der Flut entkommen will.
+   */
+  nearestAbove(px: number, pz: number, level: number): { x: number; z: number } | null {
+    const { w, h, queue, solid, walkMask, stair, floor } = this;
+    const sx = Math.floor(px),
+      sz = Math.floor(pz);
+    if (sx < 0 || sz < 0 || sx >= w || sz >= h) return null;
+    const seen = new Uint8Array(w * h);
+    let head = 0,
+      tail = 0;
+    queue[tail++] = sz * w + sx;
+    seen[sz * w + sx] = 1;
+    while (head < tail) {
+      const i = queue[head++];
+      if (!stair[i] && floor[i] >= level) return { x: (i % w) + 0.5, z: ((i / w) | 0) + 0.5 };
+      const x = i % w,
+        z = (i / w) | 0;
+      for (let k = 0; k < 4; k++) {
+        const nx = x + DIRS[k][0],
+          nz = z + DIRS[k][1];
+        if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue;
+        const ni = nz * w + nx;
+        if (solid[ni] || seen[ni]) continue;
+        if (this.hasHeights && !(walkMask[i] & (1 << k))) continue;
+        seen[ni] = 1;
+        queue[tail++] = ni;
+      }
+    }
+    return null;
+  }
+
+  /**
    * Richtung (normiert) von (x,z) entlang eines Entfernungsfelds zu dessen Ziel.
    * `ground`: zu Fuß – wer nicht schon in der Glut steht, weicht ihr aus.
    */
   fieldDir(field: Int16Array, x: number, z: number, out: { x: number; z: number }, ground: boolean, solid: Uint8Array = this.solid): void {
-    const { w, h, lava } = this;
+    const { w, h, lava, walkMask } = this;
     const cx = Math.floor(x),
       cz = Math.floor(z);
     const inside = cx >= 0 && cz >= 0 && cx < w && cz < h;
     let best = inside ? field[cz * w + cx] : -1;
     if (best < 0) best = 32000;
     const avoid = ground && this.hasLava && !(inside && lava[cz * w + cx]);
+    const climb = ground && this.hasHeights && inside;
+    const m0 = climb ? walkMask[cz * w + cx] : 15;
     let bx = cx,
       bz = cz;
     for (let dz = -1; dz <= 1; dz++) {
@@ -755,12 +1342,16 @@ export class Arena {
         const f = field[ni];
         if (f < 0 || f >= best) continue;
         if (avoid && lava[ni]) continue;
+        const mx = dx > 0 ? 1 : 2,
+          mz = dz > 0 ? 4 : 8;
         // nicht diagonal um Ecken schneiden
         if (dx !== 0 && dz !== 0) {
           const a = cz * w + nx,
             b = nz * w + cx;
           if (solid[a] || solid[b] || (avoid && (lava[a] || lava[b]))) continue;
-        }
+          // ... und nicht über Kanten: beide Wege um die Ecke müssen ohne Klettern gehen
+          if (climb && !(m0 & mx && m0 & mz && walkMask[a] & mz && walkMask[b] & mx)) continue;
+        } else if (climb && !(m0 & (dx !== 0 ? mx : mz))) continue;
         best = f;
         bx = nx;
         bz = nz;
@@ -1319,4 +1910,367 @@ const BEINHAUS: ArenaDef = {
   },
 };
 
-export const ARENAS: ArenaDef[] = [GRUFT, KRYPTA, BEINHAUS];
+// ---------------------------------------------------------------- Arena 4
+
+/** Häuser der Stadt sind vier Einheiten hoch, Laubengänge und Torbögen zwei */
+const TOWN_H = 4;
+const ARC_H = 2;
+/** Himmelslicht in den Gassen: zwischen den Häusern kommt vom Mond kaum etwas an */
+const ALLEY = -0.6;
+const AMBER: RGB = [1.0, 0.62, 0.22];
+const AQUA: RGB = [0.4, 0.88, 1.0];
+
+/** Spiegelt die Westhälfte einer Karte nach Osten; Treppen, die nach West oder Ost steigen, drehen sich mit. */
+const FLIP: Record<string, string> = { '<': '>', '>': '<', w: 'e', e: 'w' };
+const mirror = (rows: string[]): string[] => rows.map((r) => r + [...r].reverse().map((c) => FLIP[c] ?? c).join(''));
+
+/**
+ * Die Stufenstadt: eine Stadt am Hang, spiegelgleich zu beiden Seiten des Kanals. Oben im Norden
+ * die Terrasse mit dem großen Wasserfall und seinem Becken; über ein Wehr stürzt das Wasser auf
+ * den Marktplatz hinab, fließt um die Altarinsel und weiter durch die Gracht der Unterstadt zum
+ * Abfluss. Zwei Freitreppen führen vom Platz auf die Terrasse, Stufen in die erhöhten Laubengänge
+ * im Westen und Osten – und dahinter, zwischen den Häusern, liegt das Gewirr der finsteren Gassen.
+ * Hier steht nur die Westhälfte; die Osthälfte ist ihr Spiegelbild.
+ *
+ * Kartenzeichen:
+ *   # Haus          X Stadtmauer     F Wasserfall    D Abfluss       P Pfeiler des Laubengangs
+ *   O Obelisk       W Brüstung       M niedrige Mauer (Deckung)      B Altar
+ *   . Pflaster      t Platten        : Runenring     , Laubengang    = Brücke
+ *   ~ Wasser        V Wehr (Wasser, das über die Kante stürzt)       q Kai   u Gracht
+ *   a Gasse         c Gasse unter einem Torbogen     y Hinterhof
+ *   ^ < > Treppe, steigt nach Norden / Westen / Osten                N dasselbe im Laubengang
+ *   n w e Treppe in der Gasse
+ */
+const STADT_MAP = mirror([
+  'XXXXXXXXXXXXXXXXXXXXXXXFFF',
+  '#aa######ttttttttttt~~~~~~',
+  '#aa##yy##ttttttttOtt~~~~~~',
+  '#aa##yy##ttttttttttt~~~~~~',
+  '#aaaaaacctttttttttttt~~~~~',
+  '#aaaaaacctttttttttttttttt~',
+  '#aa######tttttttttttttttt=',
+  '#aa######tttttttttttttttt~',
+  '#aa######ttWWWOttttOWWWWtV',
+  '#nn######NNP...^^^^......~',
+  '#aa######,,,...^^^^......~',
+  '#aa##yy##,,,.............~',
+  '#aa##yy##,,P.............=',
+  '#aaaaaacc,,,<............=',
+  '#aaaaaacc,,,<............~',
+  '#aa##aa##,,P...OO........~',
+  '#aa##aa##,,,...OO.....~~~~',
+  '#cc##aa##,,,.........~~~~~',
+  '#cc##aa##,,P.....M..~~~ttt',
+  '#aa##aa##,,,.....M..~~t:::',
+  '#aa##aa##,,P........~~t:tt',
+  '#aaaaaacc,,,<.......=>t:tB',
+  '#aaaaaacc,,,<.......=>t:tB',
+  '#aa#aa###,,P........~~t:tt',
+  '#aa#aa###,,,.....M..~~t:::',
+  '#cc#aa###,,,.....M..~~~ttt',
+  '#cc#yyyy#,,P.........~~~~~',
+  '#aa###aa#,,,...OO.....~~~~',
+  '#aa###aa#,,P...OO........~',
+  '#aaaaaacc,,,<............~',
+  '#aaaaaacc,,,<............=',
+  '#aa##yy##,,P.............=',
+  '#aa##yy##,,,.............~',
+  '#aa######,,,.............~',
+  '#nn######NNP.............~',
+  '#aa######cc#####cc#####qqu',
+  '#aa######cc#####cc#####qqu',
+  '#aaaaaaaaaaaaaaaaaaaaaaqq=',
+  '#aaaaaaaaaaaaaaaaaaaaaaqq=',
+  '#aa###aa#######aa######qqu',
+  '#aa###aa###yyywaa######qqu',
+  '#aa###aa###yyywaa######qqu',
+  '#aa###aa#######aa######qqu',
+  '#aaaaaaaaaaaaaaaaaaaaaaqq=',
+  '#aaaaaaaaaaaaaaaaaaaaaaqq=',
+  '#######################qqu',
+  '#########################D',
+]);
+
+/** Höhen dazu, in Viertelschritten: Unterstadt und Platz 0, Laubengänge, Westgassen und Altarinsel 2, Terrasse 4 */
+const STADT_HEIGHTS = mirror([
+  '44444444444444444444444444',
+  '44444444444444444444444444',
+  '44444444444444444444444444',
+  '44444444444444444444444444',
+  '44444444444444444444444444',
+  '44444444444444444444444444',
+  '44444444444444444444444444',
+  '44444444444444444444444444',
+  '44444444444444444444444444',
+  '22222222222200022220000000',
+  '22222222222200000000000000',
+  '22222222222200000000000000',
+  '22222222222200000000000000',
+  '22222222222200000000000000',
+  '22222222222200000000000000',
+  '22222222222200000000000000',
+  '22222222222200000000000000',
+  '22222222222200000000000000',
+  '22222222222200000000000222',
+  '22222222222200000000002222',
+  '22222222222200000000002222',
+  '22222222222200000000002222',
+  '22222222222200000000002222',
+  '22222222222200000000002222',
+  '22222222222200000000002222',
+  '22222222222200000000000222',
+  '22222222222200000000000000',
+  '22222222222200000000000000',
+  '22222222222200000000000000',
+  '22222222222200000000000000',
+  '22222222222200000000000000',
+  '22222222222200000000000000',
+  '22222222222200000000000000',
+  '22222222222200000000000000',
+  '00000000000000000000000000',
+  '00000000000000000000000000',
+  '00000000000000000000000000',
+  '00000000000000000000000000',
+  '00000000000000000000000000',
+  '00000000000000000000000000',
+  '00000000000222000000000000',
+  '00000000000222000000000000',
+  '00000000000000000000000000',
+  '00000000000000000000000000',
+  '00000000000000000000000000',
+  '00000000000000000000000000',
+  '00000000000000000000000000',
+]);
+
+const stadtAt = (x: number, z: number): string => STADT_MAP[z]?.[x] ?? '#';
+/** Was im Licht liegt: Platz, Terrasse, Laubengang, Höfe und Gracht – dorthin zeigen die Häuser ihre Schauseite */
+const SHOWY = '.t:~V=<>^,Nyqu';
+const front = (x: number, z: number): boolean => SHOWY.includes(stadtAt(x + 1, z)) || SHOWY.includes(stadtAt(x - 1, z)) || SHOWY.includes(stadtAt(x, z + 1)) || SHOWY.includes(stadtAt(x, z - 1));
+
+const houseBase = (x: number, z: number): number => {
+  const r = h2(x * 3 + 1, z * 5 + 2);
+  if (!front(x, z)) return r < 0.07 ? T.TOWN_DOOR : T.ALLEY_WALL;
+  return r < 0.17 ? T.TOWN_DOOR : r < 0.42 ? T.TOWN_BLOCKS : T.TOWN_STONE;
+};
+const houseMid = (x: number, z: number): number => {
+  const r = h2(x * 7 + 3, z * 3 + 5);
+  if (!front(x, z)) return r < 0.1 ? T.TOWN_WINDOW : r < 0.26 ? T.TOWN_SHUTTER : T.ALLEY_WALL;
+  return r < 0.34 ? T.TOWN_WINDOW : r < 0.56 ? T.TOWN_SHUTTER : T.TOWN_FRAME;
+};
+const houseTop = (x: number, z: number): number => {
+  const r = h2(x * 5 + 9, z * 11 + 1);
+  return r < (front(x, z) ? 0.26 : 0.09) ? T.TOWN_WINDOW : r < 0.42 ? T.TOWN_SHUTTER : T.TOWN_FRAME;
+};
+const cobble = (x: number, z: number): number => {
+  const r = h2(x + 3, z + 17);
+  return r < 0.55 ? T.COBBLE : r < 0.85 ? T.COBBLE2 : T.COBBLE3;
+};
+const flags = (x: number, z: number): number => (h2(x + 9, z + 4) < 0.7 ? T.FLAGS : T.FLAGS2);
+const lane = (x: number, z: number): number => (h2(x + 21, z + 2) < 0.62 ? T.ALLEY_FLOOR : T.ALLEY_FLOOR2);
+
+/** Über einem Torbogen geht das Haus weiter */
+const ARCH: Seg[] = [
+  { y0: ARC_H, y1: 3, tex: T.TOWN_FRAME },
+  { y0: 3, y1: TOWN_H, tex: T.TOWN_ROOF },
+];
+
+const STADT_CELLS: Record<string, CellType> = {
+  '#': {
+    solid: true,
+    height: TOWN_H,
+    ceil: 0,
+    segs: [
+      { y0: 0, y1: 1, tex: houseBase },
+      { y0: 1, y1: 2, tex: houseMid },
+      { y0: 2, y1: 3, tex: houseTop },
+      { y0: 3, y1: TOWN_H, tex: T.TOWN_ROOF },
+    ],
+  },
+  X: {
+    solid: true,
+    height: TOWN_H,
+    ceil: 0,
+    segs: [
+      { y0: 0, y1: 1, tex: T.TOWN_BLOCKS },
+      { y0: 1, y1: 2, tex: T.TOWN_STONE },
+      { y0: 2, y1: 3, tex: T.TOWN_BLOCKS },
+      { y0: 3, y1: TOWN_H, tex: T.TOWN_TRIM },
+    ],
+  },
+  F: {
+    solid: true,
+    height: TOWN_H,
+    ceil: 0,
+    footTex: T.WATERFALL,
+    segs: [
+      { y0: 0, y1: 1, tex: T.WATERFALL },
+      { y0: 1, y1: 2, tex: T.WATERFALL },
+      { y0: 2, y1: 3, tex: T.WATERFALL },
+      { y0: 3, y1: TOWN_H, tex: T.WATERMOUTH },
+    ],
+  },
+  D: {
+    solid: true,
+    height: TOWN_H,
+    ceil: 0,
+    footTex: T.DRAIN,
+    segs: [
+      { y0: 0, y1: 1, tex: T.DRAIN },
+      { y0: 1, y1: 2, tex: T.ALLEY_WALL },
+      { y0: 2, y1: 3, tex: T.TOWN_FRAME },
+      { y0: 3, y1: TOWN_H, tex: T.TOWN_ROOF },
+    ],
+  },
+  P: {
+    solid: true,
+    height: ARC_H + LINTEL,
+    ceil: 0,
+    segs: [
+      { y0: 0, y1: 1, tex: T.TOWN_PILLAR },
+      { y0: 1, y1: ARC_H, tex: T.TOWN_PILLAR_TOP },
+      { y0: ARC_H, y1: ARC_H + LINTEL, tex: T.TOWN_TRIM },
+    ],
+  },
+  O: {
+    solid: true,
+    height: 3,
+    ceil: 0,
+    segs: [
+      { y0: 0, y1: 1, tex: T.TOWN_OBELISK },
+      { y0: 1, y1: 2, tex: T.TOWN_OBELISK2 },
+      { y0: 2, y1: 3, tex: T.TOWN_TRIM },
+    ],
+  },
+  W: { solid: true, height: 0.5, ceil: 0, segs: [{ y0: 0, y1: 0.5, tex: T.TOWN_LOW }] },
+  M: { solid: true, height: 1, ceil: 0, segs: [{ y0: 0, y1: 1, tex: T.TOWN_LOW }] },
+  B: { solid: true, height: 0.5, ceil: 0, segs: [{ y0: 0, y1: 0.5, tex: T.ALTAR }], topTex: T.ALTARTOP },
+  '.': { solid: false, height: 0, ceil: 0, floorTex: cobble },
+  t: { solid: false, height: 0, ceil: 0, floorTex: flags },
+  ':': { solid: false, height: 0, ceil: 0, floorTex: T.TOWN_RUNE },
+  ',': { solid: false, height: 0, ceil: ARC_H, floorTex: flags },
+  '=': { solid: false, height: 0, ceil: 0, floorTex: T.BRIDGE, riserTex: T.BRIDGE },
+  '~': { solid: false, height: 0, ceil: 0, floorTex: T.WATER, water: true },
+  V: { solid: false, height: 0, ceil: 0, floorTex: T.WATER, water: true, riserTex: T.WATERFALL },
+  u: { solid: false, height: 0, ceil: 0, floorTex: T.WATER, water: true, shade: 0.4 },
+  q: { solid: false, height: 0, ceil: 0, floorTex: flags, shade: 0.4 },
+  a: { solid: false, height: 0, ceil: 0, floorTex: lane, shade: ALLEY },
+  c: { solid: false, height: 0, ceil: ARC_H, floorTex: lane, shade: -0.85, lintel: ARCH },
+  y: { solid: false, height: 0, ceil: 0, floorTex: cobble, shade: 0.15 },
+  '^': { solid: false, height: 0, ceil: 0, floorTex: T.STEP, stair: [0, -1] },
+  '<': { solid: false, height: 0, ceil: 0, floorTex: T.STEP, stair: [-1, 0] },
+  '>': { solid: false, height: 0, ceil: 0, floorTex: T.STEP, stair: [1, 0] },
+  N: { solid: false, height: 0, ceil: ARC_H, floorTex: T.STEP, stair: [0, -1] },
+  n: { solid: false, height: 0, ceil: 0, floorTex: T.STEP, stair: [0, -1], shade: ALLEY },
+  w: { solid: false, height: 0, ceil: 0, floorTex: T.STEP, stair: [-1, 0], shade: ALLEY },
+  e: { solid: false, height: 0, ceil: 0, floorTex: T.STEP, stair: [1, 0], shade: ALLEY },
+};
+
+const STUFENSTADT: ArenaDef = {
+  id: 'stufenstadt',
+  name: 'DIE STUFENSTADT',
+  where: 'IN DER STUFENSTADT',
+  unlockMinutes: 3,
+  cells: STADT_CELLS,
+  map: STADT_MAP,
+  heights: STADT_HEIGHTS,
+  lintelTex: T.TOWN_TRIM,
+  rimTex: T.LEDGE,
+  bankTex: T.WATERRIM,
+  capTex: T.TOWN_CAP,
+  glowReach: 2.6,
+  // auf der Brücke über den Südkanal: der Blick geht über die Altarinsel hinauf zum Wasserfall
+  start: { x: 26, z: 31, yaw: -Math.PI / 2 },
+  altar: { x: 26, z: 22 },
+  tip: 'WASSER BREMST - DIE MONSTER MEHR ALS DICH',
+  tipCol: [0.5, 0.92, 1],
+  spawnPath: 36,
+  mix: { spitter: 1.25, skull: 1.2 },
+  musicKey: 5,
+  boss: 'DER FLUTFÜRST',
+  bossKind: 'tide',
+  bossTint: [0.74, 0.9, 1],
+  falls: [
+    { x: 26, z: 1, y: 0.8, dx: 0, dz: 1, w: 6 },
+    { x: 26, z: 9, y: -WATER_DEPTH, dx: 0, dz: 1, w: 2 },
+  ],
+  theme: {
+    fog: [0.03, 0.05, 0.1],
+    fogDensity: 0.027,
+    ambient: [0.16, 0.17, 0.25],
+    moonDir: [0.42, 0.78, 0.46],
+    moonCol: [0.24, 0.3, 0.42],
+    // das Wasser wirft einen fahlen Schimmer auf Ufer und Kaimauern
+    glow: [0.05, 0.17, 0.2],
+    // helle Mondnacht: tiefblauer Zenit, türkis glimmender Horizont, ein großer weißer Mond
+    sky: {
+      top: [0.02, 0.035, 0.11],
+      horizon: [0.14, 0.3, 0.42],
+      auroraA: [0.2, 0.92, 0.8],
+      auroraB: [0.45, 0.6, 1.0],
+      moon: [0.95, 0.97, 1.0],
+      moonDark: [0.6, 0.7, 0.86],
+      halo: [0.3, 0.44, 0.66],
+      ridge: [0.018, 0.03, 0.06],
+    },
+  },
+  lights: (a) => {
+    const L: LightDef[] = [];
+    const W = a.w;
+    /** Fackel samt Spiegelbild in der Osthälfte; die Höhe zählt ab dem Boden davor */
+    const pair = (x: number, z: number, dx: number, dz: number, kind: 'm' | 'c' | 'o' | 'g', y = 0.82): void => {
+      const g = a.baseAt(x + dx * 0.5, z + dz * 0.5);
+      L.push(torch(x, z, dx, dz, kind, g + y));
+      L.push(torch(W - x, z, -dx, dz, kind, g + y));
+    };
+    /** Laterne unter der Decke eines Laubengangs, samt Spiegelbild */
+    const lantern = (x: number, z: number): void => {
+      const g = a.baseAt(x, z);
+      for (const lx of [x, W - x]) {
+        L.push({ x: lx, y: g + 1.3, z, radius: 6, col: [AMBER[0] * 0.95, AMBER[1] * 0.95, AMBER[2] * 0.95], sprite: 'lantern', sx: lx, sy: g + ARC_H - 14 / 32, sz: z, phase: lx + z });
+      }
+    };
+    /** unsichtbare Lichtquelle: der Schein von stürzendem Wasser */
+    const shine = (x: number, y: number, z: number, radius: number, k: number): void => {
+      L.push({ x, y, z, radius, col: [AQUA[0] * k, AQUA[1] * k, AQUA[2] * k], sprite: '', sx: x, sy: 0, sz: z, phase: x + z });
+    };
+    const C = W / 2;
+    // Kristall über dem Altar
+    L.push({ x: C, y: 2.0, z: 22, radius: 10, col: VIOLET, sprite: 'crystal', sx: C, sy: 1.22, sz: 22, phase: 0 });
+    // der große Fall, das Wehr und der Abfluss
+    shine(C, 2.7, 1.9, 10.5, 1.25);
+    shine(C, 0.7, 9.8, 6.5, 0.9);
+    shine(C, 0.7, 45.1, 5.5, 0.6);
+    // Terrasse: kalte Flammen an den Obelisken der Freitreppen und am Becken, warme an den Häusern
+    pair(15, 8.5, 1, 0, 'c', 1.0);
+    pair(19, 8.5, -1, 0, 'c', 1.0);
+    pair(17.5, 3, 0, 1, 'm', 1.0);
+    pair(9, 2.5, 1, 0, 'o');
+    // Platz: die vier Obelisken, dem Becken zugewandt
+    pair(17, 16, 1, 0, 'm', 1.0);
+    pair(17, 28, 1, 0, 'm', 1.0);
+    // Laubengänge: Laternen unter der Decke
+    lantern(10, 11.5);
+    lantern(10, 21.9);
+    lantern(10, 32.5);
+    // Westgassen: Fackeln an den Kreuzungen und in den Höfen
+    pair(1, 6.5, 1, 0, 'o');
+    pair(1, 13.5, 1, 0, 'o');
+    pair(1, 22, 1, 0, 'o');
+    pair(1, 30, 1, 0, 'o');
+    pair(6, 2, 0, 1, 'g');
+    pair(6, 11, 0, 1, 'g');
+    pair(5, 18, 1, 0, 'o');
+    pair(7, 26, 0, 1, 'g');
+    pair(6, 33, 0, -1, 'g');
+    // Unterstadt: zwei Gassen, der erhöhte Hof und die Gracht
+    pair(5.5, 37, 0, 1, 'o');
+    pair(20.5, 37, 0, 1, 'o');
+    pair(4.5, 45, 0, -1, 'o');
+    pair(19.5, 45, 0, -1, 'o');
+    pair(12.5, 40, 0, 1, 'g');
+    pair(23, 40.5, 1, 0, 'c');
+    return L;
+  },
+};
+
+export const ARENAS: ArenaDef[] = [GRUFT, KRYPTA, BEINHAUS, STUFENSTADT];

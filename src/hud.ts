@@ -1,6 +1,7 @@
 // HUD und Menüs. Alles wird in denselben Niedrig-Auflösungs-Puffer gezeichnet
 // wie die Welt und bekommt dadurch Bloom und Röhren-Look gratis dazu.
 import { AUTO_RANGE, CORES, DISCHARGE_LEVEL, EYE, GATE_DUE, GATE_FREE, GATE_SHUT, HOT_LEVEL, LEVEL_COLORS, MARKS, MUTATORS, PERKS, TWIN_LEVEL, type Game } from './game/game';
+import { FLOOD_TOP } from './game/arena';
 import { UZIS } from './art/uzi';
 import type { Renderer, RGB } from './gfx/renderer';
 import { angDiff } from './core/util';
@@ -73,6 +74,7 @@ const OFF: RGB = [0.3, 0.24, 0.42];
 const EMBER: RGB = [1, 0.6, 0.2];
 const CYAN: RGB = [0.55, 0.95, 1];
 const BLOOD: RGB = [1, 0.22, 0.26];
+const TIDE_DUE: RGB = [0.45, 0.95, 1];
 const CURSE: RGB = [1, 0.3, 0.92];
 const PANEL: RGB = [0.07, 0.04, 0.13];
 /** Arena-Auswahl: Oberkante des Namens im Titel bzw. nach dem Tod; Abstand der Pfeile von der Bildmitte */
@@ -642,6 +644,13 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     const gates = g.arena.gates;
     if (g.gateT > 0 && gates.some((gt) => g.gateDue(gt)) && Math.floor(ui.clock * 5) & 1) {
       hud.text('GITTERWECHSEL IN ' + Math.ceil(g.gateT), cx, boss && ui.unlockT <= 0 ? 46 : ui.goal > 0 ? 37 : 27, 1, GATE_DUE, 0.5, 0.5);
+    }
+
+    // die Flut: erst die Warnung mit Frist, dann – solange sie steht – wohin man gehört
+    if (g.floodIn > 0) {
+      if (Math.floor(ui.clock * 6) & 1) hud.text('DIE FLUT STEIGT IN ' + Math.ceil(g.floodIn) + ' - NACH OBEN', cx, boss && ui.unlockT <= 0 ? 46 : 37, 1, TIDE_DUE, 0.5, 0.7);
+    } else if (g.floodUp && g.y < FLOOD_TOP && Math.floor(ui.clock * 8) & 1) {
+      hud.text('RAUS AUS DEM WASSER', cx, boss && ui.unlockT <= 0 ? 46 : 37, 1, BLOOD, 0.5, 0.7);
     }
 
     // ---- Radar (oben rechts)

@@ -1,5 +1,5 @@
 // Alle GLSL-Shader (WebGL2 / GLSL ES 3.00).
-export const MAX_LIGHTS = 48;
+export const MAX_LIGHTS = 64;
 
 const HEAD = `#version 300 es
 precision highp float;
@@ -100,19 +100,35 @@ layout(location=1) in vec2 aUV;
 layout(location=2) in float aLayer;
 layout(location=3) in vec3 aNormal;
 layout(location=4) in float aSky;
+layout(location=5) in float aFoot;
 uniform mat4 uViewProj;
+uniform vec2 uFlood; // x = Textur-Layer der Flut, y = ihr Pegel
 out vec3 vWorld;
 out vec2 vUV;
 flat out float vLayer;
 flat out vec3 vNormal;
 out float vSky;
+flat out float vFoot;
 void main(){
-  vWorld = aPos;
+  vec3 pos = aPos;
   vUV = aUV;
   vLayer = aLayer;
   vNormal = aNormal;
   vSky = aSky;
-  gl_Position = uViewProj * vec4(aPos, 1.0);
+  vFoot = aFoot;
+  if (abs(aLayer - uFlood.x) < 0.5) {
+    // die Flut liegt als Fläche auf jedem tiefen Boden und steigt mit dem Pegel; wo sie den
+    // Boden nicht erreicht, fällt das Dreieck in sich zusammen
+    vFoot = aPos.y;
+    if (uFlood.y <= max(aPos.y, 0.0) + 0.012) {
+      vWorld = aPos;
+      gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      return;
+    }
+    pos.y = uFlood.y;
+  }
+  vWorld = pos;
+  gl_Position = uViewProj * vec4(pos, 1.0);
 }`;
 
 export const LEVEL_FS = `${HEAD}
@@ -123,6 +139,7 @@ in vec2 vUV;
 flat in float vLayer;
 flat in vec3 vNormal;
 in float vSky;
+flat in float vFoot;
 uniform sampler2DArray uTiles;
 uniform sampler2D uOcc;
 uniform vec2 uMapSize;
@@ -138,6 +155,8 @@ uniform float uFogDensity;
 uniform float uTime;
 uniform vec3 uGlowCol;
 uniform vec2 uFlow; // Textur-Layer, die fließen: x = Glut (Boden), y = Glutfall (Wand)
+uniform vec2 uWater; // ... x = Wasser (Boden), y = Wasserfall (Wand)
+uniform vec2 uFlood; // x = Textur-Layer der Flut, y = ihr Pegel
 out vec4 o;
 ${BAYER}
 void main(){
@@ -145,8 +164,15 @@ void main(){
   vec2 uv = vUV;
   bool fall = abs(vLayer - uFlow.y) < 0.5;
   bool lava = abs(vLayer - uFlow.x) < 0.5;
+  bool wfall = abs(vLayer - uWater.y) < 0.5;
+  bool water = abs(vLayer - uWater.x) < 0.5;
+  bool flood = abs(vLayer - uFlood.x) < 0.5;
   if (fall) uv.y -= floor(uTime * 30.0) / 32.0;
   else if (lava) uv += vec2(floor(uTime * 2.0), floor(uTime * 1.25)) / 32.0;
+  // Wasser fließt nach Süden – vom Fall durch den Kanal zum Abfluss; die Flut wogt quer dazu
+  else if (wfall) uv.y -= floor(uTime * 42.0) / 32.0;
+  else if (water) uv -= vec2(floor(sin(uTime * 0.7) * 1.5 + 0.5), floor(uTime * 7.0)) / 32.0;
+  else if (flood) uv += vec2(floor(uTime * 5.0), floor(sin(uTime * 1.3) * 2.0 + 0.5)) / 32.0;
   vec4 tex = texture(uTiles, vec3(uv, vLayer));
   vec3 n = vNormal;
   // Beleuchtung pro Textur-Texel statt pro Bildschirmpixel -> klobiger Pixel-Look
@@ -155,19 +181,23 @@ void main(){
   ivec2 dc = abs(n.y) > 0.5 ? ivec2(tp.xz) : ivec2(int(tp.x + tp.z), int(tp.y));
   float dth = bayer(dc);
   float fog = exp(-distance(p, uCamPos) * uFogDensity);
+  // die Flut ist am Saum durchbrochen: sie kriecht gerastert über den Boden, bevor sie ihn bedeckt
+  if (flood && (uFlood.y - vFoot) * 9.0 < dth + 0.1) discard;
 
   if (tex.a < 0.75) {
     float pulse = 0.82 + 0.18 * sin(uTime * 2.4 + p.x * 0.9 + p.z * 1.3);
-    // große Glutflächen speisen den Bloom schwächer, sonst überstrahlen sie das ganze Bild
-    o = vec4(mix(uFogColor, tex.rgb * pulse, max(fog, 0.4)), (fall || lava) ? 0.32 : 0.85);
+    // große Glutflächen speisen den Bloom schwächer, sonst überstrahlen sie das ganze Bild;
+    // Gischt und Glanzlichter des Wassers leuchten nur schwach nach
+    float bloom = (fall || lava) ? 0.32 : ((water || wfall) ? 0.12 : (flood ? 0.4 : 0.85));
+    o = vec4(mix(uFogColor, tex.rgb * pulse, max(fog, 0.4)), bloom);
     return;
   }
 
-  vec3 light = uAmbient * (0.5 + 0.5 * vSky) + uMoonCol * vSky * max(dot(n, uMoonDir), 0.0);
+  vec3 light = uAmbient * (0.5 + 0.5 * vSky) + uMoonCol * max(vSky, 0.0) * max(dot(n, uMoonDir), 0.0);
   // Glutschein: aus der Lichtkarte, von unten – Wände sind am Fuß am hellsten, Decken bekommen wenig ab
   float gl = texture(uOcc, (p.xz + n.xz * 0.5) / uMapSize).g;
   if (gl > 0.004) {
-    float up = n.y > 0.5 ? 1.0 : (n.y < -0.5 ? 0.3 : 1.0 - clamp(p.y / 2.6, 0.0, 0.72));
+    float up = n.y > 0.5 ? 1.0 : (n.y < -0.5 ? 0.3 : 1.0 - clamp((p.y - vFoot) / 2.6, 0.0, 0.72));
     float flick = 0.86 + 0.14 * sin(uTime * 1.9 + p.x * 0.8 + p.z * 1.1);
     light += uGlowCol * gl * up * flick;
   }
@@ -184,7 +214,7 @@ void main(){
   // billige Umgebungsverdeckung: Wandfuß und Boden an Wänden dunkler
   float ao = 1.0;
   if (abs(n.y) < 0.5) {
-    ao = mix(0.55, 1.0, smoothstep(0.0, 0.4, p.y));
+    ao = mix(0.55, 1.0, smoothstep(0.0, 0.4, p.y - vFoot));
   } else if (n.y > 0.5) {
     float occ = texture(uOcc, p.xz / uMapSize).r;
     ao = 1.0 - 0.6 * smoothstep(0.1, 0.5, occ);

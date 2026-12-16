@@ -730,7 +730,7 @@ function gate(): Pix {
   return p;
 }
 
-function lamp(frame: number): Pix {
+function lamp(frame: number, glass = emi('#7dd62a'), core: number = E.lime, hot = emi('#f4ffd0')): Pix {
   const p = new Pix(10, 14);
   const m = R.metal;
   p.rect(4, 0, 2, 4, m[2]); // Kette
@@ -738,9 +738,9 @@ function lamp(frame: number): Pix {
   p.set(5, 3, m[0]);
   p.rect(2, 4, 6, 1, m[4]);
   p.rect(1, 5, 8, 6, m[1]);
-  p.rect(2, 5, 6, 6, emi('#7dd62a'));
-  p.rect(3, 6, 4, 4, E.lime);
-  p.rect(4, 7 + (frame ? 0 : 1), 2, 2, emi('#f4ffd0'));
+  p.rect(2, 5, 6, 6, glass);
+  p.rect(3, 6, 4, 4, core);
+  p.rect(4, 7 + (frame ? 0 : 1), 2, 2, hot);
   p.rect(4, 5, 1, 6, m[1]);
   p.rect(2, 11, 6, 1, m[4]);
   p.rect(4, 12, 2, 1, m[2]);
@@ -1171,6 +1171,9 @@ export function buildSprites(): Record<string, Pix> {
   s.gate = gate();
   s.lamp0 = lamp(0);
   s.lamp1 = lamp(1);
+  // dieselbe Laterne mit warmem Kerzenlicht (Stufenstadt)
+  s.lantern0 = lamp(0, emi('#d9801c'), E.orange, emi('#fff1c4'));
+  s.lantern1 = lamp(1, emi('#d9801c'), E.orange, emi('#fff1c4'));
   s.crystal0 = crystal(0);
   s.crystal1 = crystal(1);
   s.splat0 = splat(5);

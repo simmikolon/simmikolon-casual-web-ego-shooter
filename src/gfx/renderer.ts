@@ -23,6 +23,12 @@ export class LightSet {
   /** Glutschein der Arena (siehe Arena.glowAt) – beleuchtet auch die Sprites; null = keiner */
   glowAt: ((x: number, z: number) => number) | null = null;
   glowCol: RGB = [0, 0, 0];
+  /**
+   * Himmelslicht der Arena je Ort (siehe Arena.shadeAt): unter Dächern bleibt vom Grundlicht nur
+   * ein Teil, unter freiem Himmel kommt `sky` (der Mond) dazu. null = überall dasselbe Grundlicht.
+   */
+  skyAt: ((x: number, z: number) => number) | null = null;
+  sky: [number, number, number] = [0, 0, 0];
 
   clear(): void {
     this.n = 0;
@@ -45,6 +51,14 @@ export class LightSet {
     let r = this.ambient[0],
       g = this.ambient[1],
       b = this.ambient[2];
+    if (this.skyAt) {
+      const s = this.skyAt(x, z);
+      const k = 0.5 + 0.5 * s,
+        m = Math.max(0, s);
+      r = r * k + this.sky[0] * m;
+      g = g * k + this.sky[1] * m;
+      b = b * k + this.sky[2] * m;
+    }
     const p = this.pos,
       c = this.col;
     for (let i = 0; i < this.n; i++) {
@@ -456,6 +470,8 @@ export interface PostParams {
   shakeX: number;
   shakeY: number;
   crt: boolean;
+  /** Pegel der Flut über Höhe null (0 = keine) */
+  flood?: number;
 }
 
 const INTERNAL_H = 240;
@@ -592,7 +608,7 @@ export class Renderer {
   }
 
   /**
-   * Lädt die statische Geometrie einer Arena (10 Floats pro Vertex) und ihre Lichtkarte
+   * Lädt die statische Geometrie einer Arena (11 Floats pro Vertex) und ihre Lichtkarte
    * (zwei Bytes je Zelle: Verdeckung, Glutschein).
    */
   setLevel(mesh: Float32Array, lightMap: Uint8Array, mapW: number, mapH: number): void {
@@ -604,14 +620,14 @@ export class Renderer {
     this.levelBuf = gl.createBuffer()!;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.levelBuf);
     gl.bufferData(gl.ARRAY_BUFFER, mesh, gl.STATIC_DRAW);
-    const stride = 10 * 4;
-    [3, 2, 1, 3, 1].reduce((off, size, loc) => {
+    const stride = 11 * 4;
+    [3, 2, 1, 3, 1, 1].reduce((off, size, loc) => {
       gl.enableVertexAttribArray(loc);
       gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride, off * 4);
       return off + size;
     }, 0);
     gl.bindVertexArray(null);
-    this.levelVerts = mesh.length / 10;
+    this.levelVerts = mesh.length / 11;
 
     if (this.occTex) gl.deleteTexture(this.occTex);
     this.occTex = gl.createTexture()!;
@@ -785,6 +801,8 @@ export class Renderer {
       gl.uniform1f(lv.u('uTime'), time);
       gl.uniform3fv(lv.u('uGlowCol'), theme.glow);
       gl.uniform2f(lv.u('uFlow'), T.LAVA, T.LAVAFALL);
+      gl.uniform2f(lv.u('uWater'), T.WATER, T.WATERFALL);
+      gl.uniform2f(lv.u('uFlood'), T.FLOOD, post.flood ?? 0);
       gl.bindVertexArray(this.levelVao);
       gl.drawArrays(gl.TRIANGLES, 0, this.levelVerts);
       gl.activeTexture(gl.TEXTURE0);

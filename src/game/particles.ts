@@ -19,6 +19,8 @@ export class Particles {
   private b = new Float32Array(MAX);
   private grav = new Float32Array(MAX);
   private glow = new Float32Array(MAX);
+  /** Höhe des Bodens je Ort, auf dem Partikel liegen bleiben (null = überall null) */
+  ground: ((x: number, z: number) => number) | null = null;
 
   clear(): void {
     this.n = 0;
@@ -106,7 +108,7 @@ export class Particles {
       this.x[i] += this.vx[i] * dt;
       this.y[i] += this.vy[i] * dt;
       this.z[i] += this.vz[i] * dt;
-      const floor = this.size[i] * 0.5;
+      const floor = this.size[i] * 0.5 + (this.ground && this.grav[i] > 0 ? this.ground(this.x[i], this.z[i]) : 0);
       if (this.y[i] < floor && this.grav[i] > 0) {
         this.y[i] = floor;
         if (this.vy[i] < -1.2) this.vy[i] = -this.vy[i] * 0.35;

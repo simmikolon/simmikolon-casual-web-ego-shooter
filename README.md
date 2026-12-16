@@ -166,7 +166,7 @@ seltener fallen Herzen: irgendwann gewinnt die Gruft.
 Monster: Ghul (Nahkampf), Irrlicht (schneller Schädelschwarm), Speier
 (Fernkampf), Blähling (explodiert – reißt andere mit), Koloss (dicker Brocken)
 und der Fürst (im Klosterhof der Gruftfürst, in der Krypta der Aschefürst, im
-Beinhaus der Gebeinfürst).
+Beinhaus der Gebeinfürst, in der Stufenstadt der Flutfürst).
 
 ## Arenen
 
@@ -175,6 +175,7 @@ Beinhaus der Gebeinfürst).
 | Der Klosterhof | von Anfang an offen |
 | Die Glutkrypta | 3 Minuten im Klosterhof überleben |
 | Das Beinhaus | 3 Minuten in der Glutkrypta überleben |
+| Die Stufenstadt | 3 Minuten im Beinhaus überleben |
 
 Die nächste Arena öffnet sich noch während der Partie, sobald die Zeit
 erreicht ist (Einblendung und Fanfare); bis dahin steht das Ziel unter der
@@ -220,6 +221,38 @@ fallen andere – die Wege sind in jeder Welle neu.
 - **Der Gebeinfürst** gebietet über die Gitter: jedes Mal, wenn er Irrlichter
   ruft, wechseln sie außer der Reihe – mit kürzerer Vorwarnung.
 
+**Die Stufenstadt:** Die größte Arena (52 x 47 Felder) und die hellste – eine
+Stadt am Hang unter einem großen weißen Mond, auf drei Ebenen. Oben im Norden
+die Terrasse mit dem Wasserfall und seinem Becken; über ein Wehr stürzt das
+Wasser auf den Marktplatz hinab, fließt um die Altarinsel und weiter durch die
+Gracht der Unterstadt zum Abfluss. Zwei Freitreppen führen vom Platz auf die
+Terrasse, Stufen in die erhöhten Laubengänge im Westen und Osten. Dahinter,
+zwischen den Fachwerkhäusern, liegt ein verzweigtes Netz finsterer Gassen mit
+Torbögen, Hinterhöfen und eigenen Treppen – dort leuchten nur Fenster und
+vereinzelte Fackeln.
+
+- Treppen läuft man einfach hinauf. Kanten sind zu hoch zum Steigen, aber
+  hinunter geht es überall: von der Terrasse, aus dem Laubengang, von der
+  Insel. Der Sprung nimmt eine halbe Etage mit – vom Platz in den Laubengang
+  oder übers Wasser auf die Altarinsel.
+- Gezielt wird weiter nur seitlich: die Höhe findet der Schuss von selbst,
+  solange kein Gelände dazwischenliegt. Wer hinter der Terrassenkante steht,
+  ist von unten gedeckt – das gilt für beide Seiten.
+- Ghule, Blählinge und Kolosse müssen die Treppen nehmen und schlagen nur zu,
+  wenn sie auf derselben Höhe stehen. Speier spucken hinauf und hinab,
+  Irrlichter fliegen über alles hinweg; von beiden gibt es hier etwas mehr.
+- Wasser bremst: den Spieler auf gut drei Viertel seines Tempos, Läufer auf
+  60 %, Flieger gar nicht. Becken und Kanal sind also Abkürzung und Falle
+  zugleich – am besten lockt man die Brut hinein.
+- **Der Flutfürst** lässt statt des Fluchrings das Wasser steigen. Drei
+  Sekunden Vorwarnung (`DIE FLUT STEIGT IN 3`, das Pflaster beginnt zu
+  schimmern), dann stehen Marktplatz und Unterstadt für ein paar Sekunden
+  unter verfluchtem Wasser: wer darin steht, verliert rund 10 Leben pro
+  Sekunde und watet nur noch. Trocken bleiben Terrasse, Laubengänge, die
+  Gassen im Westen und Osten, die Altarinsel, der erhöhte Hinterhof der
+  Unterstadt und die oberen Stufen jeder Treppe. Im Sprung ist man über der
+  Flut; fällt der Fürst, läuft sie sofort ab.
+
 ## Entwickeln
 
 ```bash
@@ -237,8 +270,9 @@ Framework und `dist` als Ausgabeordner.
 - TypeScript + Vite, keine Laufzeit-Abhängigkeiten, keine Asset-Dateien.
 - Eigener WebGL2-Renderer: Szene in 240 Zeilen Höhe, dann Bloom und
   CRT-Shader (Wölbung, Scanlines, Lochmaske, Farbsäume, Vignette).
-- Beleuchtung pro Textur-Texel mit bis zu 48 Punktlichtern, gestuft und
-  gedithert – dadurch bleibt alles „pixelig“.
+- Beleuchtung pro Textur-Texel mit bis zu 64 Punktlichtern, gestuft und
+  gedithert – dadurch bleibt alles „pixelig“. In weitläufigen Arenen blenden
+  ferne Fackeln mit dem Abstand aus.
 - Sämtliche Grafiken (Monster, Waffen, Texturen, Schrift) entstehen beim Start
   aus Code (`src/art`), der Sound aus der WebAudio-API (`src/audio.ts`).
 - Die Uzis sind ein kleines Klötzchenmodell (`src/art/uzi.ts`), das beim Start
@@ -254,9 +288,10 @@ src/
   art/             Pixel-Art-Generatoren (Sprites, Kacheln, Schrift)
   gfx/             Renderer, Shader, Atlas
   game/
-    arena.ts       Arenen (Karte als ASCII), Kollision, Wegfindung, Fallgitter
+    arena.ts       Arenen (Karte als ASCII), Höhen und Treppen, Kollision,
+                   Wegfindung, Fallgitter
     game.ts        Spieler (Sprung, Segen), Waffe (Formen, Kerne, Entladung), Monster,
-                   Fürst, Vorzeichen, Fallgitter, Spawn-Regisseur
+                   Fürst, Vorzeichen, Fallgitter, Wasser und Flut, Spawn-Regisseur
     particles.ts   Partikel
 ```
 
@@ -265,8 +300,9 @@ ASCII-Karte, Startpunkt, Altar (dort erscheinen die Munitionskerne),
 Farbstimmung (Nebel, Himmel, Glutschein) und Lichter. `unlockMinutes` legt
 fest, wie lange man in der Arena davor überleben muss. Eigene Zellentypen
 (`cells`) dürfen die Karte umdeuten – so kommt die Krypta zu Glut (`lava`),
-Brücken, Gewölbedecke und Sarkophagen und das Beinhaus zu seinen Durchgängen
-(`gate`). Optional: Monster-Mischung (`mix`),
+Brücken, Gewölbedecke und Sarkophagen, das Beinhaus zu seinen Durchgängen
+(`gate`) und die Stufenstadt zu Treppen (`stair`), Wasser (`water`) und
+finsteren Gassen (`shade`). Optional: Monster-Mischung (`mix`),
 Tonart der Musik (`musicKey`), ein Hinweis zur ersten Welle (`tip`) sowie Name,
 Färbung und Kampfweise des Fürsten (`boss`, `bossTint`, `bossKind`).
 
@@ -284,6 +320,27 @@ betritt (`flowWalk`), Flieger nehmen das direkte (`flow`). Den Glutschein
 berechnet die Arena einmal als Lichtkarte; der Level-Shader liest sie aus
 derselben Textur wie die Deckenverschattung, Sprites bekommen ihn auf der CPU.
 
+Höhen stehen in einer zweiten Karte (`heights`), Zeile für Zeile parallel zur
+ersten: je Zelle eine Ziffer in Viertelschritten (`4` = eine Einheit). Eine
+Treppenzelle steigt in ihre Richtung um eine halbe Einheit an – gezeichnet in
+vier Stufen, begangen als Rampe; alles andere über 0,3 ist eine Kante. Daraus
+baut die Arena die Stirnflächen von Stufen, Terrassen und Ufern und eine
+gerichtete Wegmaske (`walkMask`): Läufer kommen hinunter überall, hinauf nur
+über Treppen, und ihr Wegfeld (`flowWalk`) weiß das. Schüsse und Blicke
+prüfen das Gelände in drei Dimensionen (`sight`, `rayLevel`), Körper stehen
+auf dem höchsten Boden unter sich (`groundBox`). Arenen ohne Höhenkarte
+bleiben eben und rechnen wie zuvor. Spiegelgleiche Karten wie die Stufenstadt
+schreibt man nur zur Hälfte (`mirror`).
+
+Wasser ist wie Glut ein abgesenkter Boden, nur harmlos: es bremst, schimmert
+über dieselbe Lichtkarte und fließt im Shader texelweise. `shade` regelt je
+Zelle das Himmelslicht – 1 unter freiem Himmel, 0 unter Dächern, darunter für
+Gassen, in die kaum Mondlicht fällt; die Übergänge weicht die Arena selbst
+auf, und Sprites bekommen denselben Wert auf der CPU. Die Flut ist eine
+zweite Bodenfläche, die in Arenen des Flutfürsten unsichtbar auf jedem tiefen
+Boden liegt: der Vertex-Shader hebt sie auf den Pegel (`uFlood`), der
+Fragment-Shader lässt sie am Saum gerastert auslaufen.
+
 Fallgitter brauchen keine eigene Karte: Zellen mit `gate` sind Durchgänge,
 benachbarte bilden ein Gitter, und die Arena findet selbst heraus, welche
 Räume es verbindet. `Arena.planGates()` zieht für jeden Wechsel einen
@@ -296,7 +353,7 @@ sondern jedes Bild neu als senkrechte Sprite-Flächen (`SpriteBatch.wallQuad`).
 
 ### Hilfen zum Testen (URL-Parameter)
 
-- `?arena=2` (oder `?arena=krypta`, `?arena=beinhaus`) – startet in dieser
+- `?arena=2` (oder `?arena=krypta`, `?arena=beinhaus`, `?arena=stufenstadt`) – startet in dieser
   Arena, auch wenn sie noch gesperrt ist; `?unlock` öffnet für diesen Besuch
   alle Arenen
 - `?bot` – Autopilot spielt; `?bot&t=60` spult 60 Sekunden vor
@@ -310,9 +367,12 @@ sondern jedes Bild neu als senkrechte Sprite-Flächen (`SpriteBatch.wallQuad`).
   `?zoo=male`: jedes mit einem Mal, `?zoo=glut`: Glutsäulen in vier Stadien,
   `?zoo=leer`: nur die Arena)
 - `&at=16,27,-90` – stellt den Spieler an diese Stelle (x, z, Blickrichtung in
-  Grad); `&gitter=zu` lässt alle Fallgitter herab
+  Grad); `&gitter=zu` lässt alle Fallgitter herab; `&nohud` blendet das HUD
+  aus (für Bilder)
 - `?sim=5` – spielt 5 Partien im Zeitraffer, Ergebnis in der Konsole
   (`&cores=0` / `&alt=0` / `&dash=0`: der Bot ignoriert Kerne, die Entladung
-  bzw. den Sprung; `&arena=2` für die Glutkrypta, `&arena=3` fürs Beinhaus;
-  `&perk=...` wie oben)
+  bzw. den Sprung; `&arena=2` für die Glutkrypta, `&arena=3` fürs Beinhaus,
+  `&arena=4` für die Stufenstadt; `&perk=...` wie oben)
+- `&debug` – legt die laufende Partie in der Konsole als `game` offen
+  (z. B. `game.startFlood()` in der Stufenstadt)
 - `?debug=art` – zeigt alle erzeugten Grafiken
