@@ -47,8 +47,22 @@ einem Klick ändern, `Esc` führt zurück. Beides wird im Browser gemerkt.
 | Maus-Empfindlichkeit | 0,2 bis 3,0 (auch mit `+` `-`); gilt auch für den rechten Stick |
 | Auto-Feuer | die Waffe feuert von selbst, solange das Fadenkreuz auf einem Monster in Reichweite (16 Schritt, mit dem Splitter-Kern dessen kürzere) liegt und keine Wand dazwischen ist – zwei Klammern neben dem Fadenkreuz leuchten dann auf. Selbst feuern geht weiterhin. |
 
-Touch: linke Bildschirmhälfte = laufen, rechte = zielen und Dauerfeuer,
-zwei runde Knöpfe am rechten Rand = Entladung (oben) und Sprung (unten).
+**Handy und Tablet:** Erkennt das Spiel ein Mobilgerät (Touchscreen mit
+Finger als Zeiger), blendet es im laufenden Spiel eine Touch-Steuerung ein –
+auf dem Desktop bleibt sie unsichtbar:
+
+| Fläche | Aktion |
+| --- | --- |
+| links: Stick | laufen – der Stick springt dorthin, wo der Daumen in der linken Hälfte aufsetzt |
+| rechts: Zielfläche | waagerecht wischen zielt, solange der Finger liegt, wird gefeuert – auch sie springt unter den Finger |
+| rechter Rand, oben | Entladung (leuchtet ab x3) |
+| rechter Rand, unten | Sprung (ein Ring zeigt, wie weit er wieder bereit ist) |
+| oben rechts | Pause und Vollbild (Vollbild hält das Bild, wo der Browser es kann, quer fest) |
+
+In den Menüs tippt man einfach auf die Einträge. Hochkant erinnert ein Hinweis
+daran, das Gerät quer zu halten. Wird eine Tastatur, Maus oder ein Gamepad
+benutzt, verschwindet die Steuerung bis zur nächsten Berührung. Zum Testen am
+Desktop: `?touch` erzwingt sie, `?touch=0` schaltet sie ab.
 
 **Schwierigkeitsgrade:** Vier Stufen, vorgewählt ist der Pilger. Die Wahl
 wird gemerkt; Bestwert und längste Zeit führt das Spiel je Arena **und** Stufe
@@ -418,6 +432,7 @@ src/
   main.ts          Hauptschleife, Spielzustände
   hud.ts           HUD und Menüs
   input.ts         Tastatur, Maus, Touch, Gamepad
+  touchpad.ts      Touch-Steuerung für Mobilgeräte (Stick, Zielfläche, Knöpfe)
   audio.ts         Effekte + adaptive Musik
   art/             Pixel-Art-Generatoren (Sprites, Kacheln, Schrift)
   gfx/             Renderer, Shader, Atlas

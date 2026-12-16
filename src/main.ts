@@ -12,6 +12,7 @@ import { DIFFICULTIES, DIFF_DEFAULT, DIFF_LEGACY } from './game/difficulty';
 import { ENEMIES, EYE, Game, LORE, MARKS, MUTATORS, PERKS, SQUADS, type Controls, type EType, type Mark, type MutId, type PerkId } from './game/game';
 import { Audio } from './audio';
 import { Input } from './input';
+import { TouchLayer } from './touchpad';
 import {
   choiceHit,
   diffHit,
@@ -121,6 +122,8 @@ function boot(): void {
 
   const audio = new Audio();
   const input = new Input(canvas);
+  // Touch-Steuerung (Stick links, Zielfläche und Knöpfe rechts) – nur auf Mobilgeräten bzw. bei Berührung
+  const touchPad = new TouchLayer(input, canvas);
   const bot = params.has('bot');
   const zoo = params.has('zoo');
 
@@ -963,6 +966,12 @@ function boot(): void {
     };
     // &nohud: nur die Welt, für Bilder
     if (!noHud) drawHud(r, game, ui);
+    touchPad.update({
+      playing: mode === 'playing' && !bot && !zoo && !noHud,
+      dashReady: game.dashCool <= 0 && game.dashT <= 0,
+      dashK: 1 - game.dashCool / game.dashWait,
+      altReady: game.canDischarge,
+    });
 
     const rage = inTitle ? 0 : clamp((game.heat - 0.4) / 0.6, 0, 1);
     rageSmooth += (rage - rageSmooth) * Math.min(1, dt * 4);

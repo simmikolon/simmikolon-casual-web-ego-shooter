@@ -107,10 +107,6 @@ const SEL_DX = 112;
 /** Schwierigkeitsgrad nach dem Tod: Oberkante der Zeile unter der Arena-Auswahl, Abstand ihrer Pfeile von der Mitte */
 const DIFF_Y = 209;
 const DIFF_DX = 84;
-/** Mitte des Entladungs-Knopfs auf Touch-Geräten, in Anteilen des Bildes (passt zu Input.ALT_ZONE) */
-const TOUCH_BTN = [0.91, 0.43] as const;
-/** ... und die des Sprung-Knopfs darunter (passt zu Input.DASH_ZONE) */
-const TOUCH_DASH = [0.91, 0.71] as const;
 /** Segenswahl: Oberkante der ersten Zeile, Zeilenhöhe, Abstand, Breite */
 const PICK_Y = 76,
   PICK_H = 34,
@@ -629,13 +625,8 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     const dashReady = g.dashCool <= 0 && g.dashT <= 0;
     const dashK = dashReady ? 1 : 1 - g.dashCool / g.dashWait;
     const dashCol: RGB = dashReady ? CYAN : OFF;
-    if (ui.touch) {
-      const tx = Math.round(W * TOUCH_DASH[0]),
-        ty = Math.round(H * TOUCH_DASH[1]);
-      hud.sprite2d('touchbtn', tx - 15, ty - 15, 1, dashCol, dashReady ? 0.6 : 0);
-      hud.sprite2d('dashicon', tx - 3, ty - 3, 1, dashReady ? WHITE : OFF, dashReady ? 0.8 : 0);
-      if (!dashReady) hud.fill(tx - 10, ty + 19, Math.round(20 * dashK), 2, CYAN, 0.2);
-    } else if (ui.mode !== 'choice') {
+    // mit Touch-Steuerung zeigt deren Sprung-Knopf, wie weit er wieder bereit ist
+    if (!ui.touch && ui.mode !== 'choice') {
       hud.sprite2d('dashicon', 10, H - 39, 1, INK);
       hud.sprite2d('dashicon', 9, H - 40, 1, dashCol, dashReady ? 0.7 : 0);
       hud.fill(20, H - 38, 32, 4, INK);
@@ -679,12 +670,8 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     const beat = 0.85 + 0.15 * Math.sin(ui.clock * 9);
     const dCol: RGB = ready ? [(lvCol[0] * 0.7 + 0.3) * beat, (lvCol[1] * 0.7 + 0.3) * beat, (lvCol[2] * 0.7 + 0.3) * beat] : OFF;
     hud.fill(bx + Math.round(bw * 0.28) - 1, by - 3, 3, 2, ready ? WHITE : OFF, ready ? 0.6 : 0);
-    if (ui.touch) {
-      const tx = Math.round(W * TOUCH_BTN[0]),
-        ty = Math.round(H * TOUCH_BTN[1]);
-      hud.sprite2d('touchbtn', tx - 15, ty - 15, 1, dCol, ready ? 0.7 : 0);
-      hud.sprite2d('waveicon', tx - 5, ty - 5, 1, ready ? WHITE : OFF, ready ? 0.8 : 0);
-    } else {
+    // mit Touch-Steuerung leuchtet stattdessen deren Entladungs-Knopf auf
+    if (!ui.touch) {
       // auf schmalen Bildern steht links der Leiste die zweite Waffe: dann sitzt das Symbol über dem Level
       const wide = W >= 380;
       if (wide) {
