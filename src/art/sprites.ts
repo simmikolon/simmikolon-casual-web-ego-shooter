@@ -15,6 +15,7 @@ const R = {
   bone: ramp('#2d2438', '#5b4d63', '#9a8c8f', '#d1c4ae', '#f2ead3'),
   bloat: ramp('#2a1a2e', '#5b3a3a', '#8f6a33', '#c9a23a', '#f0d85a', '#fff7a8'),
   robe: ramp('#0c0616', '#1b0d30', '#2e1750', '#46267a', '#6238a6', '#8a5ad6'),
+  ash: ramp('#0b0606', '#1d100e', '#341c17', '#4d281d', '#6e3822', '#96542b'),
   metal: ramp('#0d0f1a', '#1f2738', '#3a4a63', '#6a82a0', '#a9c4d6', '#e6f6ff'),
   gun: ramp('#0a0b14', '#171c2b', '#2a3448', '#465672', '#6f86a3', '#a9c4d6'),
   brass: ramp('#5a3a10', '#a8741c', '#e8b830', '#fff08a'),
@@ -362,12 +363,16 @@ function bloater(phase: number, fuse: boolean): Pix {
  * Der Fürst: schwebender Leichnam in zerschlissener Robe, gekrönt, in jeder Hand eine Flamme.
  * cast = er zaubert: Arme hochgerissen, Flammen groß, Augen und Rachen lodern.
  */
-function lord(phase: number, cast: boolean): Pix {
+function lord(phase: number, cast: boolean, ash = false): Pix {
   const p = new Pix(64, 64);
-  const rb = R.robe,
+  const rb = ash ? R.ash : R.robe,
     bn = R.bone,
     cx = 32;
   const bob = cast ? 0 : phase;
+  // der Aschefürst trägt dieselbe Gestalt in verkohltem Stoff: Glut statt Flüchen, eine Krone aus Flammen
+  const hot = ash ? E.orange : E.magenta,
+    dim = ash ? E.red : E.violet,
+    eye = ash ? E.yellow : E.cyan;
 
   // Stehkragen hinter dem Kopf
   for (const sx of [-1, 1]) {
@@ -393,26 +398,26 @@ function lord(phase: number, cast: boolean): Pix {
       p.set(x, y + bob, rb[clamp(i, 0, 5)]);
     }
   }
-  const glyph = cast ? E.white : E.magenta;
+  const glyph = cast ? E.white : hot;
   for (let k = 0; k < 4; k++) {
     const y = 37 + k * 5 + bob;
     p.set(cx - 1, y, glyph);
     p.set(cx, y, glyph);
-    p.set(cx - 1 + (k & 1), y + 1, cast ? E.magenta : E.violet);
-    p.set(cx - (k & 1), y - 1, cast ? E.magenta : E.violet);
+    p.set(cx - 1 + (k & 1), y + 1, cast ? hot : dim);
+    p.set(cx - (k & 1), y - 1, cast ? hot : dim);
   }
   // Geisterschleier unter dem Saum: er hat keine Füße
   for (let k = 0; k < 7; k++) {
     const x = cx - 13 + k * 4 + ((k + phase) & 1);
     const y = 59 + ((k * 3 + phase * 2) % 4);
-    p.set(x, y, E.violet);
-    if ((k + phase) & 1) p.set(x, y + 1, E.magenta);
+    p.set(x, y, dim);
+    if ((k + phase) & 1) p.set(x, y + 1, hot);
   }
 
   // Brustkette mit glimmendem Amulett
   for (let x = -5; x <= 5; x++) p.set(cx + x - (x > 0 ? 1 : 0), 29 + bob + Math.round(3 - (x * x) / 9), R.brass[2]);
   p.disc(cx, 33.5 + bob, 2.4, 2.4, R.brass[1]);
-  p.disc(cx, 33.5 + bob, 1.5, 1.5, cast ? E.white : E.magenta);
+  p.disc(cx, 33.5 + bob, 1.5, 1.5, cast ? E.white : hot);
 
   // Ärmel, Knochenhände und die Flammen darüber
   for (const sx of [-1, 1]) {
@@ -428,8 +433,8 @@ function lord(phase: number, cast: boolean): Pix {
     }
     const fy = hy - (cast ? 10 : 8.5),
       fr = cast ? 4.6 : 2.7;
-    const outer = sx < 0 ? E.magenta : E.cyan,
-      inner = sx < 0 ? emi('#ffb8fb') : emi('#c8faff');
+    const outer = ash ? (sx < 0 ? E.orange : E.red) : sx < 0 ? E.magenta : E.cyan,
+      inner = ash ? (sx < 0 ? emi('#ffe08a') : emi('#ffb070')) : sx < 0 ? emi('#ffb8fb') : emi('#c8faff');
     p.disc(hx, fy, fr, fr + 0.6, outer);
     p.tri(hx - fr * 0.7, fy - fr * 0.4, hx + fr * 0.7, fy - fr * 0.4, hx + (phase ? 1 : -1) * 1.2, fy - fr - (cast ? 4 : 3), outer);
     p.disc(hx, fy + 0.5, fr * 0.6, fr * 0.6, inner);
@@ -442,10 +447,10 @@ function lord(phase: number, cast: boolean): Pix {
 
   // Schulterstücke mit Dornen
   for (const sx of [-1, 1]) {
-    p.ball(cx + sx * 11.5, 26.5 + bob, 5.4, 4.2, R.metal, 0.5);
+    p.ball(cx + sx * 11.5, 26.5 + bob, 5.4, 4.2, ash ? R.brute : R.metal, 0.5);
     p.tri(cx + sx * 10, 23 + bob, cx + sx * 15, 24 + bob, cx + sx * 16.5, 16.5 + bob, bn[3]);
     p.set(cx + sx * 16 - 0.5, 18 + bob, bn[4]);
-    p.set(cx + sx * 9 - 0.5, 27 + bob, R.metal[5]);
+    p.set(cx + sx * 9 - 0.5, 27 + bob, ash ? E.orange : R.metal[5]);
   }
 
   // Kapuze, darin der Schädel
@@ -454,35 +459,35 @@ function lord(phase: number, cast: boolean): Pix {
   p.ball(cx, 16.5 + bob, 5.3, 5.4, bn);
   const jaw = cast ? 2 : 0;
   p.rect(cx - 3, 21 + bob, 6, 2 + jaw, bn[2]);
-  p.rect(cx - 2, 21 + bob, 4, 1 + jaw, cast ? E.magenta : DARKMOUTH);
+  p.rect(cx - 2, 21 + bob, 4, 1 + jaw, cast ? hot : DARKMOUTH);
   if (cast) p.rect(cx - 1, 22 + bob, 2, 1, E.white);
   for (let x = -3; x < 3; x += 2) p.set(cx + x, 22 + jaw + bob, bn[4]);
   // Augenhöhlen
   for (const sx of [-1, 1]) {
     const ex = cx + (sx < 0 ? -4 : 1);
     p.rect(ex, 15 + bob, 3, 3, DARKMOUTH);
-    p.rect(ex + (sx < 0 ? 1 : 0), 16 + bob, 2, 2, cast ? E.magenta : E.cyan);
+    p.rect(ex + (sx < 0 ? 1 : 0), 16 + bob, 2, 2, cast ? hot : eye);
     p.set(ex + 1, 16 + bob, E.white);
-    if (cast) p.set(ex + (sx < 0 ? 0 : 2), 14 + bob, E.magenta);
+    if (cast) p.set(ex + (sx < 0 ? 0 : 2), 14 + bob, hot);
   }
   p.set(cx - 1, 19 + bob, DARKMOUTH);
   p.set(cx, 19 + bob, DARKMOUTH);
 
-  // Krone
-  const br = R.brass;
+  // Krone – beim Aschefürsten ein Reif aus schwarzem Eisen, dessen Zacken lodern
+  const br = ash ? R.gun : R.brass;
   p.rect(cx - 7, 7 + bob, 14, 3, br[1]);
   p.rect(cx - 7, 7 + bob, 14, 1, br[3]);
   p.rect(cx - 7, 9 + bob, 14, 1, br[0]);
   for (let k = -2; k <= 2; k++) {
     const x = cx + k * 3.25,
-      top = (k === 0 ? 0.5 : Math.abs(k) === 1 ? 3 : 1.5) + bob;
-    p.tri(x - 1.6, 7 + bob, x + 1.6, 7 + bob, x, top, br[2]);
-    p.set(x - 0.5, top + 1, br[3]);
+      top = (k === 0 ? 0.5 : Math.abs(k) === 1 ? 3 : 1.5) + bob + (ash && (k + phase) & 1 ? 1 : 0);
+    p.tri(x - 1.6, 7 + bob, x + 1.6, 7 + bob, x, top, ash ? (k & 1 ? E.red : E.orange) : br[2]);
+    p.set(x - 0.5, top + 1, ash ? E.yellow : br[3]);
   }
-  p.set(cx - 1, 8 + bob, E.magenta);
+  p.set(cx - 1, 8 + bob, hot);
   p.set(cx, 8 + bob, E.white);
-  p.set(cx - 5, 8 + bob, E.cyan);
-  p.set(cx + 4, 8 + bob, E.cyan);
+  p.set(cx - 5, 8 + bob, eye);
+  p.set(cx + 4, 8 + bob, eye);
 
   p.outline(OUT);
   return p;
@@ -517,6 +522,35 @@ const PERK_ICONS: Record<string, string[]> = {
   // Flamme
   ember: ['....X....', '....XX...', '...XXX...', '..XXXX.X.', '..XXXXXX.', '.XXX.XXX.', '.XX...XX.', '.XX...XX.', '..XXXXX..'],
 };
+
+/** Male der Gezeichneten (9x9, schweben über dem Kopf und werden in der Farbe des Mals eingefärbt). */
+const MARK_ICONS: Record<string, string[]> = {
+  shield: PERK_ICONS.ward,
+  // Doppelwinkel nach oben
+  haste: ['....X....', '...XXX...', '..XX.XX..', '.XX...XX.', '....X....', '...XXX...', '..XX.XX..', '.XX...XX.', '.........'],
+  // Schädel
+  brood: ['..XXXXX..', '.XXXXXXX.', 'XX..X..XX', 'XX..X..XX', 'XXXXXXXXX', '.XXX.XXX.', '..XXXXX..', '..X.X.X..', '.........'],
+  // Stern mit hohler Mitte
+  hex: ['....X....', '...XXX...', '.X.XXX.X.', 'XXXX.XXXX', 'XXX...XXX', 'XXXX.XXXX', '.X.XXX.X.', '...XXX...', '....X....'],
+};
+
+/** Schild der Gezeichneten: kräftiger Rand, innen dünn schraffiert, oben links ein Glanzlicht. */
+function bubble(): Pix {
+  const p = new Pix(32, 32);
+  for (let y = 0; y < 32; y++) {
+    for (let x = 0; x < 32; x++) {
+      const dx = (x + 0.5 - 16) / 15.5,
+        dy = (y + 0.5 - 16) / 15.5;
+      const d = Math.hypot(dx, dy);
+      if (d > 1) continue;
+      const rim = d > 0.87;
+      const shine = Math.hypot(dx + 0.42, dy + 0.46) < 0.2;
+      const hatch = d > 0.5 && (x + y) % 5 === 0;
+      if (rim || shine || hatch) p.set(x, y, WHITE);
+    }
+  }
+  return p;
+}
 
 function icon(rows: string[]): Pix {
   const p = new Pix(rows[0].length, rows.length);
@@ -1065,10 +1099,17 @@ export function buildSprites(): Record<string, Pix> {
   s.lord0 = lord(0, false);
   s.lord1 = lord(1, false);
   s.lordA = lord(0, true);
+  s.ash0 = lord(0, false, true);
+  s.ash1 = lord(1, false, true);
+  s.ashA = lord(0, true, true);
 
   s.spit0 = orb(0, emi('#3fbf2a'), E.lime);
   s.spit1 = orb(1, emi('#3fbf2a'), E.lime);
   // Flüche des Fürsten
+  s.glut0 = orb(0, emi('#c8320f'), E.orange);
+  s.glut1 = orb(1, emi('#c8320f'), E.orange);
+  for (const k of Object.keys(MARK_ICONS)) s['mark_' + k] = icon(MARK_ICONS[k]);
+  s.bubble = bubble();
   s.curse0 = orb(0, emi('#b01fc4'), E.magenta);
   s.curse1 = orb(1, emi('#b01fc4'), E.magenta);
   s.heart = heart();

@@ -52,6 +52,8 @@ export interface ArenaDef {
   musicKey?: number;
   /** Name des Fürsten, der hier zum Blutmond erwacht (Standard: DER GRUFTFÜRST) */
   boss?: string;
+  /** 'ash' = der Aschefürst: eigene Gestalt, Glutgeschosse und Glutsäulen statt Flüchen */
+  bossKind?: 'ash';
   /** Tönung seines Sprites */
   bossTint?: RGB;
 }
@@ -921,7 +923,7 @@ const KRYPTA: ArenaDef = {
   mix: { skull: 1.35, spitter: 1.2 },
   musicKey: -3,
   boss: 'DER ASCHEFÜRST',
-  bossTint: [1, 0.74, 0.6],
+  bossKind: 'ash',
   theme: {
     fog: [0.06, 0.02, 0.026],
     fogDensity: 0.05,

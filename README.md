@@ -76,6 +76,15 @@ weniger Fußvolk nach. Fällt er, zerfällt seine Brut mit ihm, es regnet Herzen
 und einen Kern – und man wählt einen von drei Segen. Jeder weitere Fürst hat
 mehr Leben und zaubert schneller.
 
+**Der Aschefürst:** In der Glutkrypta kämpft der Fürst anders. Statt Flüchen
+wirft er Glutgeschosse, und statt des Fluchrings lässt er Glutsäulen aus dem
+Boden brechen: Glutkreise glimmen auf, ein Ring zieht sich zusammen, einen
+Atemzug später schießt dort die Glut empor. Die erste Säule zielt dorthin, wohin man
+gerade läuft, die übrigen streuen ringsum – stehen bleiben ist keine gute
+Idee. In Raserei (und ab dem dritten Fürsten ohnehin) läuft zusätzlich eine
+Glutspur vom Fürsten auf den Spieler zu. Der Sprung trägt unversehrt hindurch;
+Bodenmonster, die in einem Glutkreis stehen, fangen Feuer.
+
 | Segen | Wirkung |
 | --- | --- |
 | Blutdurst (2 Stufen) | Kills heilen – höchstens 1 Leben je Sekunde und Stufe |
@@ -93,8 +102,34 @@ mehr Leben und zaubert schneller.
 | Glutsprung | der Sprung setzt in Brand, was er streift |
 
 **Zorn der Gruft:** Geschenkt gibt es die Segen nicht. Mit jedem gefallenen
-Fürsten trifft die Brut härter, läuft schneller und kommt zahlreicher (im HUD:
-`ZORN` neben der Welle).
+Fürsten trifft die Brut härter, läuft schneller, kommt zahlreicher (im HUD:
+`ZORN` neben der Welle) – und immer mehr Monster sind gezeichnet.
+
+**Gezeichnete:** Ab dem ersten gefallenen Fürsten trägt manches Monster ein
+Mal: Es ist eingefärbt, hat einen Lichthof und sein Zeichen über dem Kopf; auf
+dem Radar ist es ein größerer Punkt. Je Zorn sind es 7 % mehr, höchstens
+30 %. Wer einen Gezeichneten erlegt, bekommt dreifache Punkte, doppelt so viel
+Rausch und öfter ein Herz. Irrlichter und Fürsten tragen nie ein Mal.
+
+| Mal | Wirkung |
+| --- | --- |
+| Schild (cyan) | eine Blase fängt Kugeln ab – Entladung, Explosionen und Glutsäulen zerschlagen sie sofort, Brand frisst sich hindurch |
+| Hast (rot) | läuft, schlägt und spuckt deutlich schneller |
+| Brut (grün) | zerfällt beim Tod in Irrlichter |
+| Fluch (magenta) | stirbt mit einem Ring aus Flüchen |
+
+**Vorzeichen:** Die Wellen 3, 7, 11, … stehen unter einem Vorzeichen (nie
+zugleich mit dem Blutmond). Es gilt für diese eine Welle und steht so lange
+neben der Wellenanzeige.
+
+| Vorzeichen | Wirkung |
+| --- | --- |
+| Goldrausch | alle Punkte zählen doppelt |
+| Schwarm | Irrlichter in Scharen |
+| Morsch | ein Treffer genügt – dafür kommen mehr |
+| Hetzjagd (ab Welle 7) | die Brut rennt, Kills heizen doppelt |
+| Finsternis (ab Welle 7) | Fackeln und Laternen erlöschen, nur Kristall, Mündungsfeuer und die eigene Laterne leuchten noch |
+| Gezeichnete (ab Welle 7) | jedes dritte Monster trägt ein Mal |
 
 Je länger die Partie dauert, desto schneller kommt der Nachschub und desto
 seltener fallen Herzen: irgendwann gewinnt die Gruft.
@@ -177,15 +212,17 @@ Farbstimmung (Nebel, Himmel, Glutschein) und Lichter. `unlockMinutes` legt
 fest, wie lange man in der Arena davor überleben muss. Eigene Zellentypen
 (`cells`) dürfen die Karte umdeuten – so kommt die Krypta zu Glut (`lava`),
 Brücken, Gewölbedecke und Sarkophagen. Optional: Monster-Mischung (`mix`),
-Tonart der Musik (`musicKey`), ein Hinweis zur ersten Welle (`tip`) sowie Name
-und Färbung des Fürsten (`boss`, `bossTint`).
+Tonart der Musik (`musicKey`), ein Hinweis zur ersten Welle (`tip`) sowie Name,
+Färbung und Kampfweise des Fürsten (`boss`, `bossTint`, `bossKind`).
 
 Der Blutmond ist keine zweite Farbstimmung, sondern eine Überblendung:
 `Game.theme()` mischt Himmel, Nebel und Mond der Arena je nach Stand des
 Kampfes mit einer blutroten Palette. Der Fürst bleibt unter freiem Himmel
 bzw. hohen Decken (`Arena.tall`) – unter den niedrigen Kreuzgängen würde er
 in der Decke stecken. Ein neuer Segen ist ein Eintrag in `PERKS`
-(`src/game/game.ts`) plus ein 9x9-Symbol in `PERK_ICONS` (`src/art/sprites.ts`).
+(`src/game/game.ts`) plus ein 9x9-Symbol in `PERK_ICONS` (`src/art/sprites.ts`);
+Male (`MARKS`, Symbole in `MARK_ICONS`) und Vorzeichen (`MUTATORS`) sind
+genauso als Tabellen angelegt.
 
 Glut ist Teil des Gitters: Läufer bekommen ein eigenes Wegfeld, das sie nie
 betritt (`flowWalk`), Flieger nehmen das direkte (`flow`). Den Glutschein
@@ -199,7 +236,11 @@ derselben Textur wie die Deckenverschattung, Sprites bekommen ihn auf der CPU.
 - `?bot` – Autopilot spielt; `?bot&t=60` spult 60 Sekunden vor
 - `?bot&boss` – der Fürst erwacht sofort; `?bot&segen` zeigt die Segenswahl;
   `&perk=vamp,ward` gibt der Partie diese Segen gleich mit
-- `?zoo` – stellt alle Monster nebeneinander auf (`?zoo=lord`: dazu der Fürst)
+- `&mut=dark` – die laufende Welle bekommt dieses Vorzeichen (`gold`, `swarm`,
+  `brittle`, `hunt`, `dark`, `marked`); `&elite` zeichnet alle Monster, die
+  gerade da sind (`&elite=shield` mit einem bestimmten Mal)
+- `?zoo` – stellt alle Monster nebeneinander auf (`?zoo=lord`: dazu der Fürst,
+  `?zoo=male`: jedes mit einem Mal, `?zoo=glut`: Glutsäulen in vier Stadien)
 - `?sim=5` – spielt 5 Partien im Zeitraffer, Ergebnis in der Konsole
   (`&cores=0` / `&alt=0` / `&dash=0`: der Bot ignoriert Kerne, die Entladung
   bzw. den Sprung; `&arena=2` für die Glutkrypta; `&perk=...` wie oben)

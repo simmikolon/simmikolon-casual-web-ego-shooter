@@ -8,7 +8,7 @@ import { buildTiles, T, TILE } from './art/tiles';
 import { buildSprites } from './art/sprites';
 import { buildFont } from './art/font';
 import { ARENAS } from './game/arena';
-import { EYE, Game, PERKS, type Controls, type PerkId } from './game/game';
+import { EYE, Game, MARKS, MUTATORS, PERKS, type Controls, type Mark, type MutId, type PerkId } from './game/game';
 import { Audio } from './audio';
 import { Input } from './input';
 import { choiceHit, drawHud, mmss, selectorHit, type Mode, type Ui } from './hud';
@@ -357,14 +357,31 @@ function boot(): void {
       }
     }
     if (dodge) dash = true;
-    if (!target) return botDash(g, botSafe(g, { mx: seek ? gmx : 0, mz: seek ? gmz : 0.6, turn: 1.8 * dt, fire: false, alt, dash }));
+    // Glutsäulen: runter vom Mal, bevor es ausbricht – zu Fuß, im Notfall mit einem Sprung
+    let flee = false,
+      fmx = 0,
+      fmz = 0;
+    for (const o of g.omens) {
+      if (o.t >= o.at) continue;
+      const dx = g.x - o.x,
+        dz = g.z - o.z;
+      const d = Math.hypot(dx, dz) || 0.01;
+      if (d > o.r + 0.55) continue;
+      const fx = Math.cos(g.yaw),
+        fz = Math.sin(g.yaw);
+      fmz = (dx / d) * fx + (dz / d) * fz;
+      fmx = -(dx / d) * fz + (dz / d) * fx;
+      flee = true;
+      if (botSkill.dash && g.dashCool <= 0 && o.at - o.t < 0.3) dash = true;
+    }
+    if (!target) return botDash(g, botSafe(g, { mx: flee ? fmx : seek ? gmx : 0, mz: flee ? fmz : seek ? gmz : 0.6, turn: 1.8 * dt, fire: false, alt, dash }));
     const diff = angDiff(Math.atan2(target.z - g.z, target.x - g.x) + botNoise, g.yaw);
     const side = Math.sin(g.time * 0.6) > 0 ? 1 : -1;
     return botDash(
       g,
       botSafe(g, {
-        mx: dodge ? side : seek ? gmx : side,
-        mz: dodge ? 0 : seek ? gmz : bd < 4 ? -1 : bd > 9 ? 0.7 : 0,
+        mx: flee ? fmx : dodge ? side : seek ? gmx : side,
+        mz: flee ? fmz : dodge ? 0 : seek ? gmz : bd < 4 ? -1 : bd > 9 ? 0.7 : 0,
         turn: clamp(diff, -botSkill.turn * dt, botSkill.turn * dt),
         fire: Math.abs(diff) < 0.1 + botSkill.noise * 1.5,
         alt,
@@ -405,6 +422,13 @@ function boot(): void {
   const testPerks = (g: Game): void => {
     for (const id of (params.get('perk') ?? '').split(',')) if (id in PERKS) g.takePerk(id as PerkId);
   };
+  /** Zum Testen: ?mut=dark stellt die laufende Welle unter diesen Mutator, ?elite zeichnet alle Monster. */
+  const testWave = (g: Game): void => {
+    const mut = params.get('mut') ?? '';
+    if (mut in MUTATORS) g.setMutator(mut as MutId);
+    const mark = params.get('elite');
+    if (mark !== null) for (const e of g.enemies) g.brand(e, mark in MARKS ? (mark as Mark) : undefined);
+  };
 
   // Für die Balance: ?sim=N spielt N Partien im Zeitraffer und meldet die Ergebnisse
   if (params.has('sim')) {
@@ -429,7 +453,7 @@ function boot(): void {
       }
       const tot = lv.reduce((a, b) => a + b, 0);
       out.push(
-        `run ${k}: t=${game.time.toFixed(0)}s kills=${game.kills} score=${game.score} wave=${game.wave} cores=${game.corePicks} entl=${game.discharges} sprung=${game.dashes} glut=${game.scorches} fürst=${game.bossKills} segen=${game.perkList.join('+') || '-'} multi=${game.bestMulti} lv%=${lv
+        `run ${k}: t=${game.time.toFixed(0)}s kills=${game.kills} score=${game.score} wave=${game.wave} cores=${game.corePicks} entl=${game.discharges} sprung=${game.dashes} glut=${game.scorches} fürst=${game.bossKills} segen=${game.perkList.join('+') || '-'} multi=${game.bestMulti} male=${game.eliteKills} mut=${game.mutLog.join('+') || '-'} lv%=${lv
           .slice(1)
           .map((v) => Math.round((v / tot) * 100))
           .join('/')} | ${marks.join(' ')}`,
@@ -452,6 +476,7 @@ function boot(): void {
       botPick(game);
     }
     if (params.has('hurt')) game.hurt(20, game.x + 1, game.z);
+    testWave(game);
     // ?segen: zeigt die Segenswahl, ohne dass der Bot sie gleich trifft
     if (params.has('segen')) game.choice = ['vamp', 'thorn', 'phoenix'];
   }
@@ -464,10 +489,14 @@ function boot(): void {
     game.drop('heart', s.x - 1, s.z - 1.5);
     game.drop('over', s.x + 1, s.z - 1.5);
     (['split', 'arc', 'burn'] as const).forEach((k, i) => game.drop('core', s.x - 1.8 + i * 0.9, s.z - 2.4, k));
-    // ?zoo=lord: dazu der Fürst, ein Stück dahinter
-    if (params.get('zoo') === 'lord') game.spawn('lord', s.x, s.z - 6.2).spawnT = 0.3;
-    for (let i = 0; i < 40; i++) game.update(1 / 60, IDLE);
+    // ?zoo=lord: dazu der Fürst, ein Stück dahinter; ?zoo=male: jedes Monster trägt ein anderes Mal
+    if (params.get('zoo') === 'lord') game.spawnBoss();
+    if (params.get('zoo') === 'male') game.enemies.forEach((e, i) => game.brand(e, (['shield', 'haste', 'brood', 'hex'] as const)[i % 4]));
+    for (let i = 0; i < 60; i++) game.update(1 / 60, IDLE);
     game.time = 0;
+    // ?zoo=glut: Glutsäulen in vier Stadien, vom frischen Mal bis zur zusammenfallenden Säule
+    if (params.get('zoo') === 'glut') [0.25, 0.9, 1.06, 1.3].forEach((k, i) => game.omens.push({ x: s.x - 2.4 + i * 1.6, z: s.z - 2.2, r: 1.15, t: k, at: 1, dmg: 0 }));
+    testWave(game);
   }
 
   const frame = (now: number): void => {

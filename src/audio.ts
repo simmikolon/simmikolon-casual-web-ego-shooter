@@ -47,6 +47,8 @@ export class Audio {
   private lastZap = 0;
   private lastDenied = 0;
   private lastSizzle = 0;
+  private lastClink = 0;
+  private lastErupt = 0;
 
   private paused = false;
 
@@ -514,6 +516,53 @@ export class Audio {
     this.tone('square', 262, 30, t + 0.04, 1.5, 0.16, this.sfxBus, 0.02);
     this.burst('lowpass', 2600, 0.7, t, 1.5, 0.35, this.sfxBus, 120);
     [62, 66, 69, 74, 78, 81, 86].forEach((n, i) => this.tone('triangle', midi(n), midi(n), t + 1.5 + i * 0.07, 0.5, 0.12, this.delay, 0.01));
+  }
+
+  /** Ein Schuss prallt am Schild eines Gezeichneten ab */
+  clink(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (t - this.lastClink < 0.05) return;
+    this.lastClink = t;
+    const p = 0.94 + Math.random() * 0.12;
+    this.tone('triangle', midi(96) * p, midi(91) * p, t, 0.07, 0.11, this.sfxBus);
+    this.burst('highpass', 6000, 0.6, t, 0.03, 0.08, this.sfxBus);
+  }
+
+  /** Der Schild bricht: Glas, das zerspringt */
+  shatter(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.burst('highpass', 4200, 0.6, t, 0.22, 0.26, this.sfxBus, 9000);
+    [91, 86, 95, 83].forEach((n, i) => this.tone('triangle', midi(n), midi(n - 5), t + i * 0.025, 0.16, 0.09, this.sfxBus));
+  }
+
+  /** Der Aschefürst zeichnet Male auf den Boden: es grollt von unten herauf */
+  omen(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone('sawtooth', 46, 110, t, 0.8, 0.26, this.sfxBus, 0.05);
+    this.burst('bandpass', 220, 1.4, t, 0.85, 0.22, this.sfxBus, 1800);
+  }
+
+  /** Eine Glutsäule bricht hervor */
+  erupt(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (t - this.lastErupt < 0.07) return;
+    this.lastErupt = t;
+    this.burst('lowpass', 3000, 0.8, t, 0.4, 0.42, this.sfxBus, 240);
+    this.burst('highpass', 3200, 0.6, t, 0.25, 0.14, this.sfxBus, 7000);
+    this.tone('sine', 150, 42, t, 0.3, 0.4, this.sfxBus);
+  }
+
+  /** Ein Mutator ergreift die Welle: zwei schiefe Töne, die sich reiben */
+  mutator(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone('square', midi(57), midi(57), t, 0.5, 0.11, this.sfxBus, 0.01);
+    this.tone('square', midi(63), midi(63), t + 0.12, 0.5, 0.11, this.sfxBus, 0.01);
+    this.tone('triangle', midi(75), midi(69), t + 0.24, 0.7, 0.14, this.delay, 0.01);
   }
 
   /** Neue Arena freigeschaltet: kleine Fanfare */

@@ -1,6 +1,6 @@
 // HUD und Menüs. Alles wird in denselben Niedrig-Auflösungs-Puffer gezeichnet
 // wie die Welt und bekommt dadurch Bloom und Röhren-Look gratis dazu.
-import { CORES, DISCHARGE_LEVEL, EYE, ENEMIES, HOT_LEVEL, LEVEL_COLORS, PERKS, TWIN_LEVEL, type Game } from './game/game';
+import { CORES, DISCHARGE_LEVEL, EYE, HOT_LEVEL, LEVEL_COLORS, MARKS, MUTATORS, PERKS, TWIN_LEVEL, type Game } from './game/game';
 import { UZIS } from './art/uzi';
 import type { Renderer, RGB } from './gfx/renderer';
 import { angDiff } from './core/util';
@@ -365,7 +365,10 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
         hud.sprite2d('waveicon', W - 21, by - 19, 1, dCol, ready ? 0.7 : 0);
       }
     }
-    if (g.tipT > 0 && ready && Math.floor(ui.clock * 3) % 3 !== 0) {
+    if (g.dashTipT > 0 && g.dashes === 0) {
+      // der erste Fürst zaubert, und gesprungen wurde noch nie: jetzt wäre der Moment
+      if (Math.floor(ui.clock * 5) & 1) hud.text(ui.touch ? 'KNOPF RECHTS UNTEN: SPRUNG!' : 'SHIFT: SPRUNG!', cx, H / 2 - 30, 1, CYAN, 0.5, 0.8);
+    } else if (g.tipT > 0 && ready && Math.floor(ui.clock * 3) % 3 !== 0) {
       hud.text(ui.touch ? 'KNOPF RECHTS: ENTLADUNG' : 'RECHTSKLICK: ENTLADUNG', cx, H / 2 - 30, 1, lvCol, 0.5, 0.6);
     }
 
@@ -393,8 +396,14 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
 
     // ---- Zeit + Welle (oben Mitte)
     hud.text(mmss(g.time), cx, 7, 1, LAV, 0.5);
-    // Zorn: so viele Fürsten sind gefallen – so viel gefährlicher ist die Brut
-    hud.text('WELLE ' + g.wave + (g.bossKills > 0 ? '   ZORN ' + g.bossKills : ''), cx, 17, 1, DIM, 0.5);
+    // Welle, ihr Mutator (in seiner Farbe) und der Zorn: so viele Fürsten sind gefallen
+    const wTxt = 'WELLE ' + g.wave,
+      mTxt = g.mutator ? '  ' + MUTATORS[g.mutator].name : '',
+      zTxt = g.bossKills > 0 ? '   ZORN ' + g.bossKills : '';
+    const wx0 = Math.round(cx - hud.textWidth(wTxt + mTxt + zTxt) / 2);
+    hud.text(wTxt, wx0, 17, 1, DIM);
+    if (g.mutator) hud.text(mTxt, wx0 + hud.textWidth(wTxt), 17, 1, MUTATORS[g.mutator].col, 0, 0.4);
+    if (zTxt) hud.text(zTxt, wx0 + hud.textWidth(wTxt + mTxt), 17, 1, DIM);
     // Ziel der Partie: so lange überleben, dann öffnet sich die nächste Arena
     const boss = g.boss;
     if (boss && ui.unlockT <= 0) {
@@ -403,8 +412,9 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       const raging = boss.hp < boss.maxHp * 0.4;
       const fw = W >= 380 ? 150 : 118;
       const fx0 = Math.round(cx - fw / 2);
-      const fc: RGB = raging ? (Math.floor(ui.clock * 8) & 1 ? BLOOD : [1, 0.6, 0.5]) : CURSE;
-      hud.text(g.bossName, cx, 27, 1, raging ? BLOOD : CURSE, 0.5, 0.4);
+      const bc = g.bossCol;
+      const fc: RGB = raging ? (Math.floor(ui.clock * 8) & 1 ? BLOOD : [1, 0.6, 0.5]) : bc;
+      hud.text(g.bossName, cx, 27, 1, raging ? BLOOD : bc, 0.5, 0.4);
       hud.fill(fx0 - 1, 37, fw + 2, 6, INK);
       hud.fill(fx0, 38, fw, 4, [0.16, 0.05, 0.14]);
       if (k > 0) hud.fill(fx0, 38, Math.max(1, Math.round(fw * k)), 4, fc, 0.5 + boss.flash * 0.5);
@@ -433,8 +443,10 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
         py *= 19 / l;
       }
       const lord = e.type === 'lord';
-      const big = lord ? 4 : e.type === 'brute' ? 3 : 2;
-      hud.fill(Math.round(rcx + px - big / 2), Math.round(rcy + py - big / 2), big, big, lord && Math.floor(ui.clock * 6) & 1 ? WHITE : ENEMIES[e.type].gore, lord ? 1 : 0.5);
+      // Gezeichnete tragen die Farbe ihres Mals und fallen etwas größer aus
+      const big = lord ? 4 : e.type === 'brute' || e.mark ? 3 : 2;
+      const dot: RGB = lord && Math.floor(ui.clock * 6) & 1 ? WHITE : e.mark ? MARKS[e.mark].col : e.def.gore;
+      hud.fill(Math.round(rcx + px - big / 2), Math.round(rcy + py - big / 2), big, big, dot, lord || e.mark ? 1 : 0.5);
     }
     for (const p of g.pickups) {
       const dx = p.x - g.x,
@@ -461,7 +473,9 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       if (ui.unlockT < 5.2 || Math.floor(ui.clock * 12) & 1) hud.text('NEUE ARENA FREIGESCHALTET', cx, 43, 1, YELLOW, 0.5, 0.8);
       hud.text(ui.earned, cx + 2, 55 + 2, 3, EMBER, 0.5, 0.3, false);
       hud.text(ui.earned, cx, 55, 3, WHITE, 0.5, 0.6, false);
-      if (g.bannerT > 0 && g.bannerSub) hud.text(g.bannerSub, cx, 84, 1, g.bannerSubCol, 0.5, 0.7);
+      // der Untertitel der Welle bleibt lesbar; ein Vorzeichen bringt seinen Namen mit
+      const pre = g.mutator && g.banner === MUTATORS[g.mutator].name ? g.banner + ': ' : '';
+      if (g.bannerT > 0 && g.bannerSub) hud.text(pre + g.bannerSub, cx, 84, 1, g.bannerSubCol, 0.5, 0.7);
     } else if (g.bannerT > 0 && (g.bannerT > 0.5 || Math.floor(g.bannerT * 16) & 1)) {
       const s = g.bannerT > 2.45 && g.bannerT < 2.6 ? 4 : 3;
       // weiße Banner tragen die übliche Magenta-Kante, farbige (Blutmond) ihre eigene, dunklere
@@ -520,7 +534,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
   } else if (ui.mode === 'choice' && g.choice) {
     // ---- Segenswahl: bis zu drei Zeilen, eine davon markiert
     dim(r);
-    hud.text(g.bossName + ' IST GEFALLEN', cx, 30, 1, CURSE, 0.5, 0.4);
+    hud.text(g.bossName + ' IST GEFALLEN', cx, 30, 1, g.bossCol, 0.5, 0.4);
     title(r, 'WÄHLE EINEN SEGEN', 44, 2, WHITE, [0.85, 0.12, 0.75], ui.clock);
     const x0 = Math.round(cx - PICK_W / 2);
     g.choice.forEach((id, i) => {
