@@ -72,6 +72,16 @@ export class Audio {
   /** Rauschen der Wasserfälle: läuft durch, die Lautstärke folgt dem Abstand (siehe setFalls) */
   private fallGain: GainNode | null = null;
   private fallVol = 0;
+  // Unwetter: Regen (draußen hell, unter Dach dumpf) und Wind
+  private rainGain: GainNode | null = null;
+  private rainLp: BiquadFilterNode | null = null;
+  private windGain: GainNode | null = null;
+  private windBp: BiquadFilterNode | null = null;
+  private rainVol = -1;
+  private rainRoof = -1;
+  private windVol = -1;
+  private lastStrike = 0;
+  private lastBoltWarn = 0;
 
   private paused = false;
 
@@ -1048,6 +1058,142 @@ export class Audio {
   }
 
   /** Der Flutfürst ruft das Wasser: ein Grollen aus der Tiefe, darüber ein schiefer Ruf */
+  /**
+   * Unwetter: Regen und Wind als Dauerschleifen. `rain` = Lautstärke (0 = aus), `roof` = wie sehr
+   * man unter Dach steht (0 = im Freien, 1 = tief im Gemäuer: dort prasselt es nur noch dumpf),
+   * `wind` = Stärke der Böe.
+   */
+  setStorm(rain: number, roof: number, wind: number): void {
+    if (!this.ctx || (rain <= 0 && !this.rainGain)) return;
+    const ctx = this.ctx;
+    if (!this.rainGain) {
+      const src = ctx.createBufferSource();
+      src.buffer = this.noise;
+      src.loop = true;
+      // Prasseln: breites Rauschen, dessen Höhen das Dach schluckt
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 420;
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 7000;
+      lp.Q.value = 0.4;
+      const g = ctx.createGain();
+      g.gain.value = 0;
+      src.connect(hp);
+      hp.connect(lp);
+      lp.connect(g);
+      g.connect(this.sfxBus);
+      src.start(0, 0.31);
+      this.rainGain = g;
+      this.rainLp = lp;
+      // Wind: schmales Band, das auf- und abheult
+      const ws = ctx.createBufferSource();
+      ws.buffer = this.noise;
+      ws.loop = true;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 340;
+      bp.Q.value = 2.6;
+      const wg = ctx.createGain();
+      wg.gain.value = 0;
+      ws.connect(bp);
+      bp.connect(wg);
+      wg.connect(this.sfxBus);
+      const lfo = ctx.createOscillator();
+      lfo.frequency.value = 0.13;
+      const lg = ctx.createGain();
+      lg.gain.value = 90;
+      lfo.connect(lg);
+      lg.connect(bp.frequency);
+      lfo.start();
+      ws.start(0, 0.57);
+      this.windGain = wg;
+      this.windBp = bp;
+    }
+    const t = ctx.currentTime;
+    if (Math.abs(rain - this.rainVol) > 0.01 || Math.abs(roof - this.rainRoof) > 0.02) {
+      this.rainVol = rain;
+      this.rainRoof = roof;
+      this.rainGain.gain.setTargetAtTime(rain * (0.2 - 0.11 * roof), t, 0.2);
+      this.rainLp!.frequency.setTargetAtTime(7000 - 5900 * roof, t, 0.2);
+    }
+    const w = rain > 0 ? wind : 0;
+    if (Math.abs(w - this.windVol) > 0.01) {
+      this.windVol = w;
+      this.windGain!.gain.setTargetAtTime(w * (0.22 - 0.1 * roof), t, 0.35);
+      this.windBp!.frequency.setTargetAtTime(300 + 260 * w, t, 0.5);
+    }
+  }
+
+  /** Donner: rollt nach, je näher desto lauter und heller. vol 0..1 */
+  thunder(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const v = Math.min(1, vol);
+    // das Grollen: tiefes Rauschen in mehreren Schüben, die sich überlagern
+    for (let i = 0; i < 4; i++) {
+      const at = t + i * (0.16 + Math.random() * 0.22);
+      this.burst('lowpass', 90 + Math.random() * 120 + 160 * v, 0.7, at, 1.1 + Math.random() * 1.3, (0.36 - i * 0.06) * v, this.sfxBus, 50);
+    }
+    this.tone('sine', 58, 30, t, 1.8, 0.3 * v, this.sfxBus, 0.04);
+    this.burst('lowpass', 420, 0.5, t + 0.3, 2.4, 0.12 * v, this.delay, 90);
+  }
+
+  /** Einschlag: das Krachen, dem der Donner folgt. vol = wie nah (0..1) */
+  strike(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (t - this.lastStrike < 0.09) return;
+    this.lastStrike = t;
+    const v = Math.min(1, vol);
+    if (v > 0.3) {
+      // der Riss: hell und hart
+      this.burst('highpass', 2400, 0.5, t, 0.12, 0.5 * v, this.sfxBus, 6500);
+      this.burst('bandpass', 1500, 0.8, t + 0.02, 0.3, 0.42 * v, this.sfxBus, 300);
+      this.tone('sawtooth', 190, 40, t, 0.22, 0.24 * v, this.sfxBus);
+    }
+    this.thunder(0.25 + 0.75 * v);
+  }
+
+  /** Ein Mal glimmt auf: die Luft knistert, gleich schlägt es ein. */
+  boltWarn(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (t - this.lastBoltWarn < 0.12) return;
+    this.lastBoltWarn = t;
+    for (let i = 0; i < 5; i++) this.burst('highpass', 5200 + Math.random() * 2500, 2, t + i * 0.07 + Math.random() * 0.03, 0.03, 0.05 + i * 0.012, this.sfxBus);
+    this.tone('square', midi(86 + this.key), midi(98 + this.key), t, 0.42, 0.028, this.delay, 0.3);
+  }
+
+  /** Die Gewitterfront zieht auf: fernes Grollen, darüber ein Hornruf. */
+  frontWarn(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.thunder(0.5);
+    this.burst('bandpass', 300, 1.6, t, 3.2, 0.2, this.sfxBus, 820);
+    for (let i = 0; i < 3; i++) {
+      this.tone('sawtooth', midi(50 + this.key), midi(50 + this.key), t + i * 0.9, 0.55, 0.08, this.delay, 0.06);
+      this.tone('triangle', midi(57 + this.key), midi(57 + this.key), t + i * 0.9, 0.55, 0.11, this.delay, 0.06);
+      this.tone('triangle', midi(62 + this.key), midi(61 + this.key), t + i * 0.9 + 0.28, 0.4, 0.1, this.delay, 0.03);
+    }
+  }
+
+  /** Ein Blitzableiter fängt den Blitz: Krachen mit metallischem Nachklang. */
+  rodCatch(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const v = Math.min(1, vol);
+    for (const [f, d] of [
+      [311, 0.9],
+      [466, 0.7],
+      [933, 0.5],
+    ]) {
+      this.tone('triangle', f * 2, f * 1.97, t, d, 0.08 * v, this.delay, 0.002);
+    }
+    this.burst('bandpass', 3400, 4, t, 0.35, 0.2 * v, this.sfxBus, 1200);
+  }
+
   floodWarn(): void {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;

@@ -3,7 +3,7 @@
 // Monster, der Fürst des Blutmonds und seine Segen, Geschosse, Pickups, die
 // Glut mancher Arenen und der Spawn-Regisseur. Wie hart das alles ausfällt, bestimmt der
 // Schwierigkeitsgrad (difficulty.ts).
-import { Arena, FLOOD_TOP, LAVA_DEPTH, STEP_UP, type ArenaDef, type Gate } from './arena';
+import { Arena, FLOOD_TOP, LAVA_DEPTH, STEP_UP, type ArenaDef, type Gate, type Rod } from './arena';
 import { DIFFICULTIES, DIFF_DEFAULT, type Difficulty } from './difficulty';
 import { Particles } from './particles';
 import type { Audio } from '../audio';
@@ -55,6 +55,44 @@ const FLOOD_DMG = 5,
 const FLOOD_DEEP = 0.14;
 const SPRAY: RGB = [0.62, 0.9, 0.95];
 const TIDE: RGB = [0.72, 0.36, 1.0];
+
+// ---- Unwetter (Sturmfeste)
+/** In diesem Umkreis trifft ein Blitz */
+export const BOLT_R = 1.3;
+/** Schaden am Spieler bzw. an der Brut */
+const BOLT_DMG = 22,
+  BOLT_HIT = 4;
+/** So lange glimmt das Mal, bevor es einschlägt – einzeln und in der Gewitterfront */
+const BOLT_WARN = 1.3,
+  BOLT_WARN_FRONT = 0.95;
+/** So lange steht der Blitz nach dem Einschlag am Himmel (nur Schau) */
+const BOLT_GLOW = 0.32;
+/** Ein Blitzableiter fängt, was in diesem Umkreis einschlüge ... */
+export const ROD_REACH = 4.2;
+/** ... und schleudert die Ladung auf die Brut in diesem Umkreis */
+const ROD_ARC = 6,
+  ROD_DMG = 5;
+/** Schlägt es in eine Lache ein, trifft es alle, die darin stehen – so lange knistert sie nach */
+const POOL_DMG = 12,
+  POOL_HIT = 4,
+  POOL_TIME = 0.6;
+/** Gewitterfront: die erste nach so vielen Sekunden, dann in diesem Abstand; Vorwarnung, Dauer, Schonfrist */
+const FRONT_FIRST = 50,
+  FRONT_EVERY = 42,
+  FRONT_WARN = 5,
+  FRONT_WARN_LORD = 3.2,
+  FRONT_TIME = 9,
+  FRONT_COOL = 12;
+/** Schwefelgelb der Male und Ableiter, fahles Violett der Blitze */
+const VOLT: RGB = [1, 0.88, 0.3];
+const BOLT_COL: RGB = [0.72, 0.7, 1.0];
+/** Regen: so viele Fäden fallen in einem Kasten dieser halben Breite und Höhe um die Kamera */
+const RAIN_N = 420,
+  RAIN_R = 10,
+  RAIN_H = 9;
+const RAIN = new Float32Array(RAIN_N * 4);
+for (let i = 0; i < RAIN.length; i++) RAIN[i] = Math.random();
+const RAIN_COL: RGB = [0.5, 0.58, 0.86];
 
 // ---------------------------------------------------------------- Sprung
 
@@ -134,6 +172,9 @@ const LESSONS = {
   satz: ['DER HÄSCHER REISST UM, WAS IM WEG STEHT', 'WEICH AUS - UND ER TRIFFT DIE SEINEN', [1, 0.5, 0.34]],
   gift: ['GIFTIGER GALLERT', 'ER HAT GALLE GETRUNKEN - UND LÄSST SIE ZURÜCK', BILE],
   bann: ['DER BANN BRICHT', 'OHNE GLÖCKNER TAUMELT, WEN ER TRIEB', BRASS],
+  blitz: ['DER BLITZ TRIFFT AUCH DIE BRUT', 'LOCK SIE INS FREIE', [1, 0.88, 0.3]],
+  ableiter: ['BLITZABLEITER', 'IN SEINEM KREIS BIST DU SICHER - DIE BRUT NICHT', [1, 0.88, 0.3]],
+  lache: ['WASSER LEITET', 'SCHLÄGT ES IN EINE LACHE EIN, TRIFFT ES ALLE DARIN', [0.5, 0.92, 1]],
 } as const satisfies Record<string, readonly [string, string, RGB]>;
 type Lesson = keyof typeof LESSONS;
 const LESSON_ORDER = Object.keys(LESSONS) as Lesson[];
@@ -649,7 +690,7 @@ interface Shot {
   vy: number;
   vz: number;
   life: number;
-  /** 0 = Speichel des Speiers, 1 = Fluch des Gruftfürsten, 2 = Glutgeschoss des Aschefürsten */
+  /** 0 = Speichel des Speiers, 1 = Fluch des Gruftfürsten, 2 = Glutgeschoss des Aschefürsten, 3 = Funke des Sturmfürsten */
   kind: number;
   dmg: number;
 }
@@ -731,6 +772,25 @@ interface Arc {
   pts: number[];
   t: number;
   life: number;
+  /** eigene Farbe (Standard: die des Blitz-Kerns) */
+  col?: RGB;
+}
+/** Ein Blitz des Unwetters: erst glimmt sein Mal am Boden, dann schlägt er ein */
+export interface Bolt {
+  x: number;
+  z: number;
+  /** Höhe des Einschlags: der Boden – oder die Spitze des Ableiters, der ihn fängt */
+  y: number;
+  t: number;
+  /** Zeitpunkt des Einschlags (in t); danach steht der Blitz noch BOLT_GLOW Sekunden */
+  at: number;
+  /** der Blitzableiter, der ihn auf sich zieht (dann trifft er niemanden am Boden) */
+  rod: Rod | null;
+  /** Zellen der Lache, in die er fährt (leer, wenn er auf trockenen Boden trifft) */
+  pool: number[];
+  /** sein gezackter Weg vom Himmel herab samt Ästen – erst mit dem Einschlag */
+  pts: number[][] | null;
+  seed: number;
 }
 /** Schockwelle der Entladung */
 interface Ring {
@@ -1221,13 +1281,15 @@ const ACT_FAN = 0,
   ACT_SUMMON = 2,
   ACT_BLINK = 3,
   // nur der Flutfürst: das Wasser steigt
-  ACT_FLOOD = 4;
+  ACT_FLOOD = 4,
+  // nur der Sturmfürst: er ruft die Gewitterfront
+  ACT_STORM = 5;
 const BLINK_TIME = 0.32;
 const CURSE: RGB = [1, 0.3, 0.92];
 const BLOOD: RGB = [1, 0.22, 0.26];
 /** Farben der Geschosse je Art (Shot.kind) */
-const SHOT_COLS: RGB[] = [ENEMIES.spitter.gore, CURSE, ASH];
-const SHOT_SPRITES = ['spit', 'curse', 'glut'];
+const SHOT_COLS: RGB[] = [ENEMIES.spitter.gore, CURSE, ASH, VOLT];
+const SHOT_SPRITES = ['spit', 'curse', 'glut', 'volt'];
 /** So lange steht eine Glutsäule nach dem Ausbruch (nur Schau – getroffen wird im ersten Augenblick) */
 const OMEN_BURN = 0.45;
 /** Blutmond: dorthin wandern Himmel, Nebel und Mondlicht, solange ein Fürst wütet */
@@ -1244,6 +1306,9 @@ const BLOOD_MOON = {
   halo: [0.8, 0.1, 0.1],
   ridge: [0.03, 0.004, 0.01],
 } satisfies Record<string, RGB>;
+/** Gewitterwolken und Wetterleuchten unter dem Blutmond (die Sturmfeste nutzt die Nordlichtfarben dafür) */
+const BLOOD_CLOUD: RGB = [0.2, 0.022, 0.045];
+const BLOOD_FLASH: RGB = [1, 0.5, 0.56];
 const mix3 = (a: RGB, b: RGB, k: number): RGB => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
 
 // ---------------------------------------------------------------- Die neue Brut
@@ -1521,6 +1586,36 @@ export class Game {
   /** Wie oft die Flut den Spieler erwischt hat. */
   drownings = 0;
   omens: Omen[] = [];
+
+  // Unwetter
+  /** ... bzw. den Sturmfürsten, der Blitze und die Gewitterfront ruft */
+  private readonly storm: boolean;
+  /** Blitze: angekündigte und eben eingeschlagene */
+  bolts: Bolt[] = [];
+  /** Lachen, in die es eben eingeschlagen hat: sie knistern nach */
+  private pools: { cells: number[]; t: number }[] = [];
+  /** Gewitterfront: 0 = Ruhe, 1 = sie zieht auf, 2 = sie tobt */
+  frontPhase = 0;
+  private frontT = 0;
+  private frontWarn = FRONT_WARN;
+  private frontLen = FRONT_TIME;
+  private frontNext = FRONT_FIRST;
+  private frontCool = 0;
+  private frontTick = 0;
+  /** 0..1: wie sehr sich der Himmel zuzieht (weich nachgeführt) */
+  private frontMood = 0;
+  private strikeT = 6;
+  /** Wetterleuchten: Helligkeit (klingt ab) und Richtung; dazu Nachzucken und verzögerter Donner */
+  skyFlash = 0;
+  private skyFlashDir = 0;
+  private sheetT = 3;
+  private flickers: { t: number; v: number }[] = [];
+  private thunders: { t: number; vol: number }[] = [];
+  /** Böe: 0 = Flaute, 1 = Sturm */
+  gust = 0.5;
+  /** Wie oft der Blitz den Spieler getroffen hat – und wie viele der Brut er erschlug. */
+  shocks = 0;
+  boltKills = 0;
   /** > 0: Hinweis auf den Sprung, wenn der erste Fürst zum ersten Mal zaubert */
   dashTipT = 0;
 
@@ -1651,6 +1746,7 @@ export class Game {
     this.ash = def.bossKind === 'ash';
     this.bone = def.bossKind === 'bone';
     this.tide = def.bossKind === 'tide';
+    this.storm = def.bossKind === 'storm';
     this.x = def.start.x;
     this.z = def.start.z;
     this.y = this.eyeY = this.arena.groundBox(this.x, this.z, PLAYER_R);
@@ -1682,6 +1778,17 @@ export class Game {
     return v;
   }
 
+  /** Unwetter: wie tief man unter Dach steht (0 = im Freien, 1 = im Gemäuer) – dämpft den Regen */
+  get stormRoof(): number {
+    return this.arena.hasStorm ? 1 - clamp(this.arena.shadeAt(this.x, this.z), 0, 1) : 0;
+  }
+
+  /** Steht der Spieler dort, wo ihn ein Blitz treffen kann: unter freiem Himmel, in keinem Schutzkreis? */
+  get exposed(): boolean {
+    const A = this.arena;
+    return A.hasStorm && A.openSky(this.x, this.z) && !A.rodNear(this.x, this.z, ROD_REACH);
+  }
+
   get fireRate(): number {
     const twin = this.level >= TWIN_LEVEL ? TWIN_BONUS : 0;
     return (3.6 + 11.4 * this.heat + twin) * (this.core ? CORES[this.core].rate : 1) * (this.perks.heavy ? 0.8 : 1);
@@ -1699,7 +1806,7 @@ export class Game {
 
   /** Farbe der Zauber des Fürsten dieser Arena */
   get bossCol(): RGB {
-    return this.ash ? ASH : this.tide ? TIDE : CURSE;
+    return this.ash ? ASH : this.tide ? TIDE : this.storm ? VOLT : CURSE;
   }
 
   /** Zorn der Gruft: gefallene Fürsten – jeder wiegt schwerer als der davor –, gewichtet mit dem Schwierigkeitsgrad */
@@ -1839,6 +1946,7 @@ export class Game {
     this.updatePickups(dt);
     this.updateBlasts(dt);
     if (this.omens.length) this.updateOmens(dt);
+    if (A.hasStorm) this.updateStorm(dt);
     if (A.hasLava) this.updateEmbers(dt);
     this.parts.update(dt);
 
@@ -3942,6 +4050,8 @@ export class Game {
         if (e.act === ACT_SUMMON && skulls >= 8) e.act = ACT_FAN;
         // der Flutfürst ruft statt des Rings das Wasser – steht es noch, bleibt es beim Ring
         if (e.act === ACT_RING && this.tide && this.floodPhase === 0 && this.floodCool <= 0) e.act = ACT_FLOOD;
+        // der Sturmfürst ruft statt des Rings die Gewitterfront – tobt sie schon, schleudert er Blitze (siehe volley)
+        if (e.act === ACT_RING && this.storm && this.frontPhase === 0 && this.frontCool <= 0) e.act = ACT_STORM;
       }
       e.state = S_WINDUP;
       e.t = 0;
@@ -3980,6 +4090,9 @@ export class Game {
       if (e.act === ACT_FLOOD) {
         this.startFlood();
         this.flashes.push({ x: e.x, y: cy, z: e.z, radius: 9, col: TIDE, t: 0, life: 0.4, ball: 0 });
+      } else if (e.act === ACT_STORM) {
+        this.startFront(FRONT_WARN_LORD, 5.5 + Math.min(3, this.bossCount) + (rage ? 1.5 : 0));
+        this.flashes.push({ x: e.x, y: cy, z: e.z, radius: 9, col: VOLT, t: 0, life: 0.4, ball: 0 });
       } else if (e.act === ACT_SUMMON) {
         const n = (rage ? 5 : 3) + Math.min(2, this.bossCount - 1);
         for (let i = 0; i < n; i++) {
@@ -4027,7 +4140,12 @@ export class Game {
       this.erupt(e, second);
       return;
     }
-    const kind = this.ash ? 2 : 1;
+    // der Sturmfürst lässt es um den Spieler einschlagen – steht der unter Dach, bleibt ihm nur der Ring
+    if (e.act !== ACT_FAN && this.storm && this.arena.openSky(this.x, this.z)) {
+      this.thunderbolts(e, second);
+      return;
+    }
+    const kind = this.ash ? 2 : this.storm ? 3 : 1;
     if (e.act === ACT_FAN) {
       const n = 5 + (rage ? 2 : 0);
       // leicht vorgehalten, wie beim Speier; die Nachsalve zielt neu
@@ -4042,7 +4160,7 @@ export class Game {
       // Ring: langsam, mit Lücken zum Durchschlüpfen; die Nachsalve steht auf Lücke
       const n = Math.min(20, 12 + 2 * this.bossCount);
       const off = e.aim + (second ? Math.PI / n : 0);
-      for (let i = 0; i < n; i++) this.curse(e, off + (i / n) * 6.283, 4.4, dmg - 2);
+      for (let i = 0; i < n; i++) this.curse(e, off + (i / n) * 6.283, 4.4, dmg - 2, this.storm ? 3 : 1);
     }
     this.flashes.push({ x: e.x, y: e.y + 1, z: e.z, radius: 7, col: this.bossCol, t: 0, life: 0.25, ball: 0 });
     this.sfx.spit();
@@ -4054,6 +4172,351 @@ export class Game {
     // Flüche fliegen je nach Schwierigkeitsgrad langsamer oder schneller
     const k = this.diff.speed;
     this.shots.push({ x: e.x + dx * 0.5, y: e.y + 0.66, z: e.z + dz * 0.5, vx: dx * speed * k, vy: vy * k, vz: dz * speed * k, life: 3.4, kind, dmg });
+  }
+
+  // ---------------------------------------------------------------- Unwetter
+
+  /** Sekunden, bis die Gewitterfront losbricht (0 = keine Warnung läuft) */
+  get frontIn(): number {
+    return this.frontPhase === 1 ? this.frontWarn - this.frontT : 0;
+  }
+
+  /** Tobt die Gewitterfront gerade? Dann die Sekunden, die sie noch dauert (sonst 0). */
+  get frontLeft(): number {
+    return this.frontPhase === 2 ? Math.max(0.01, this.frontLen - this.frontT) : 0;
+  }
+
+  /** Die Gewitterfront zieht auf: nach `warn` Sekunden schlägt es `secs` Sekunden lang Blitz auf Blitz ein. */
+  startFront(warn: number, secs: number): void {
+    if (this.frontPhase !== 0) return;
+    this.frontPhase = 1;
+    this.frontT = 0;
+    this.frontWarn = warn;
+    this.frontLen = secs;
+    this.sheet(0.9, Math.random() * 6.283, 0.5, 0.6);
+    this.sfx.frontWarn();
+  }
+
+  /** Die Front legt sich sofort (der Fürst ist gefallen). */
+  private endFront(): void {
+    if (this.frontPhase === 0) return;
+    this.frontPhase = 0;
+    this.frontCool = FRONT_COOL;
+    this.frontNext = this.time + FRONT_EVERY + rand(0, 8);
+  }
+
+  /** Wetterleuchten: der Himmel zuckt auf (und noch ein-, zweimal nach), der Donner folgt mit Verzug. */
+  private sheet(v: number, dir: number, delay: number, vol: number): void {
+    if (v > this.skyFlash) {
+      this.skyFlash = v;
+      this.skyFlashDir = dir;
+    }
+    const n = Math.random() < 0.6 ? 2 : 1;
+    for (let i = 1; i <= n; i++) this.flickers.push({ t: i * rand(0.07, 0.16), v: v * rand(0.45, 0.85) });
+    if (vol > 0) this.thunders.push({ t: delay, vol });
+  }
+
+  private updateStorm(dt: number): void {
+    const A = this.arena;
+    const out = A.openSky(this.x, this.z);
+    // Böen: der Wind schwillt an und ab, in der Front stürmt es
+    const tt = this.time;
+    this.frontMood = damp(this.frontMood, this.frontPhase ? 1 : 0, 1.2, dt);
+    this.gust = clamp(0.42 + 0.3 * Math.sin(tt * 0.37) + 0.2 * Math.sin(tt * 0.83 + 1.3) + 0.45 * this.frontMood, 0.08, 1.2);
+
+    // Wetterleuchten klingt ab und zuckt nach; in der Ferne blitzt es immer wieder
+    this.skyFlash = Math.max(0, this.skyFlash - dt * (this.skyFlash > 0.5 ? 6 : 2.2));
+    for (const f of this.flickers) {
+      f.t -= dt;
+      if (f.t <= 0) this.skyFlash = Math.max(this.skyFlash, f.v);
+    }
+    if (this.flickers.length) this.flickers = this.flickers.filter((f) => f.t > 0);
+    this.sheetT -= dt;
+    if (this.sheetT <= 0) {
+      this.sheetT = rand(3, 8) / (1 + 1.6 * this.frontMood);
+      this.sheet(rand(0.3, 0.7), Math.random() * 6.283, rand(0.7, 2.2), rand(0.16, 0.4));
+    }
+    for (const th of this.thunders) {
+      th.t -= dt;
+      if (th.t <= 0) this.sfx.thunder(th.vol);
+    }
+    if (this.thunders.length) this.thunders = this.thunders.filter((th) => th.t > 0);
+
+    // der Regen prasselt: Spritzer auf dem Boden rings um den Spieler
+    let drops = dt * (70 + 60 * this.frontMood);
+    while (drops > 0 && Math.random() < drops--) {
+      const a = Math.random() * 6.283,
+        d = Math.sqrt(Math.random()) * 8;
+      const x = this.x + Math.cos(a) * d,
+        z = this.z + Math.sin(a) * d;
+      if (!A.openSky(x, z)) continue;
+      this.parts.spawn(x, A.groundAt(x, z) + 0.02, z, rand(-0.5, 0.5), rand(0.7, 1.5), rand(-0.5, 0.5), rand(0.12, 0.22), 0.028, RAIN_COL, 9, 0.5);
+    }
+
+    for (const r of A.rods) r.hot = Math.max(0, r.hot - dt);
+    for (const p of this.pools) p.t += dt;
+    if (this.pools.length) this.pools = this.pools.filter((p) => p.t < POOL_TIME);
+
+    if (!this.dead) {
+      // die Gewitterfront: sie kommt reihum – solange ein Fürst wütet, ruft nur er sie
+      if (this.frontPhase === 0) {
+        this.frontCool = Math.max(0, this.frontCool - dt);
+        if (this.boss || this.calmT > 0 || this.choice) this.frontNext = Math.max(this.frontNext, tt + 10);
+        else if (this.wave >= 2 && tt >= this.frontNext) this.startFront(FRONT_WARN, FRONT_TIME + Math.min(5, this.wave * 0.3));
+      } else {
+        this.frontT += dt;
+        if (this.frontPhase === 1) {
+          if (this.frontT >= this.frontWarn) {
+            this.frontPhase = 2;
+            this.frontT = 0;
+            this.frontTick = 0;
+            this.shake = Math.min(2.5, this.shake + 0.6);
+          }
+        } else {
+          this.frontTick -= dt;
+          if (this.frontTick <= 0) {
+            // im Freien hagelt es Blitze; wer unter Dach steht, hört sie nur noch halb so dicht fallen
+            this.frontTick = rand(0.24, 0.4) * Math.max(0.7, 1 - this.wave * 0.012) * (out ? 1 : 2);
+            this.frontBolt(out);
+          }
+          if (this.frontT >= this.frontLen) this.endFront();
+        }
+      }
+      // dazwischen: einzelne Blitze, mit den Wellen häufiger. Im Freien gilt ein guter Teil dem Spieler.
+      this.strikeT -= dt;
+      if (this.strikeT <= 0 && this.wave >= 1) {
+        this.strikeT = rand(0.7, 1.3) * Math.max(3, 6.6 - this.wave * 0.2);
+        if (this.frontPhase !== 2) {
+          const r = Math.random();
+          if (out && tt > 18 && r < 0.45) {
+            const a = Math.random() * 6.283,
+              d = Math.sqrt(Math.random()) * 1.7;
+            this.callBolt(this.x + this.pvx * 0.7 + Math.cos(a) * d, this.z + this.pvz * 0.7 + Math.sin(a) * d, BOLT_WARN);
+          } else if (r < 0.7 || !this.boltAtBrood(BOLT_WARN)) {
+            // meist irgendwohin: wer die Brut vom Blitz erschlagen sehen will, muss sie ins Freie locken
+            const p = A.randomSky(this.x, this.z, 3.5, 17);
+            if (p) this.callBolt(p.x, p.z, BOLT_WARN);
+          }
+        }
+      }
+    }
+
+    // Male glimmen, Blitze schlagen ein
+    for (const b of this.bolts) {
+      const before = b.t;
+      b.t += dt;
+      if (before >= b.at) continue;
+      if (b.t >= b.at) {
+        this.strike(b);
+        continue;
+      }
+      // die Luft knistert: Funken steigen auf, immer dichter
+      if (Math.random() < dt * (5 + 22 * (b.t / b.at))) {
+        const a = Math.random() * 6.283,
+          d = b.rod ? 0.3 : Math.sqrt(Math.random()) * BOLT_R;
+        this.parts.spawn(b.x + Math.cos(a) * d, b.y + 0.05, b.z + Math.sin(a) * d, 0, rand(0.8, 2.4), 0, rand(0.2, 0.4), 0.04, Math.random() < 0.3 ? WHITE : VOLT, -0.6, 1);
+      }
+    }
+    if (this.bolts.length) this.bolts = this.bolts.filter((b) => b.t < b.at + BOLT_GLOW);
+  }
+
+  /** Ein Blitz der Front: dicht am Spieler, wenn der im Freien steht – sonst auf die Brut oder irgendwohin. */
+  private frontBolt(out: boolean): void {
+    const r = Math.random();
+    if (out && r < 0.55) {
+      const a = Math.random() * 6.283,
+        d = Math.sqrt(Math.random()) * 3.4;
+      if (this.callBolt(this.x + this.pvx * 0.55 + Math.cos(a) * d, this.z + this.pvz * 0.55 + Math.sin(a) * d, BOLT_WARN_FRONT)) return;
+    }
+    if (r > 0.75 && this.boltAtBrood(BOLT_WARN_FRONT)) return;
+    const p = this.arena.randomSky(this.x, this.z, 2, 16);
+    if (p) this.callBolt(p.x, p.z, BOLT_WARN_FRONT);
+  }
+
+  /** Lässt es bei einem Monster einschlagen, das unter freiem Himmel steht. false, wenn es keines gibt. */
+  private boltAtBrood(warn: number): boolean {
+    const es = this.enemies;
+    if (es.length === 0) return false;
+    for (let tries = 0; tries < 6; tries++) {
+      const e = es[Math.floor(Math.random() * es.length)];
+      if (e.state === S_DYING || e.type === 'lord' || !this.arena.openSky(e.x, e.z)) continue;
+      if (Math.hypot(e.x - this.x, e.z - this.z) > 22) continue;
+      // ein Stück voraus – wer weiterläuft, läuft hinein
+      if (this.callBolt(e.x + e.vx * 0.5 + rand(-0.5, 0.5), e.z + e.vz * 0.5 + rand(-0.5, 0.5), warn)) return true;
+    }
+    return false;
+  }
+
+  /**
+   * Kündigt einen Blitz an: ein Mal am Boden, nach `warn` Sekunden schlägt er dort ein. Unter Dach
+   * schlägt nichts ein; im Schutzkreis eines Blitzableiters fährt der Blitz in dessen Fangstange.
+   */
+  callBolt(x: number, z: number, warn: number): boolean {
+    const A = this.arena;
+    if (!A.openSky(x, z) || this.bolts.length >= 40) return false;
+    const seed = Math.random() * 100;
+    const rod = A.rodNear(x, z, ROD_REACH);
+    if (rod) {
+      // ist schon einer zu diesem Ableiter unterwegs, bleibt es bei dem
+      for (const b of this.bolts) if (b.rod === rod && b.t < b.at) return false;
+      this.bolts.push({ x: rod.x, z: rod.z, y: rod.top + 0.9, t: 0, at: warn, rod, pool: [], pts: null, seed });
+      return true;
+    }
+    // weg von Dachkanten: das Mal soll nicht unter die Arkade ragen, wo niemand getroffen wird
+    for (let k = 0; k < 8; k++) {
+      const dx = Math.cos((k * Math.PI) / 4),
+        dz = Math.sin((k * Math.PI) / 4);
+      if (!A.openSky(x + dx * BOLT_R * 0.8, z + dz * BOLT_R * 0.8) && !A.isSolid(x + dx * BOLT_R * 0.8, z + dz * BOLT_R * 0.8)) {
+        x -= dx * 0.55;
+        z -= dz * 0.55;
+      }
+    }
+    if (!A.openSky(x, z)) return false;
+    // nicht zwei Male übereinander
+    for (const b of this.bolts) if (!b.rod && b.t < b.at && Math.hypot(b.x - x, b.z - z) < BOLT_R) return false;
+    this.bolts.push({ x, z, y: A.groundAt(x, z), t: 0, at: warn, rod: null, pool: A.pool(x, z, 48), pts: null, seed });
+    if (Math.hypot(x - this.x, z - this.z) < 8) this.sfx.boltWarn();
+    return true;
+  }
+
+  /** Der Blitz schlägt ein: trifft, wer im Mal steht – oder fährt in den Ableiter, der ihn weiterschleudert. */
+  private strike(b: Bolt): void {
+    const A = this.arena;
+    const dp = Math.hypot(this.x - b.x, this.z - b.z);
+    // sein Weg: gezackt vom Himmel herab, mit ein, zwei Ästen, die im Leeren enden
+    const top = b.y + 17;
+    const main: number[] = [];
+    let px = b.x + rand(-3, 3),
+      pz = b.z + rand(-3, 3);
+    const N = 9;
+    for (let i = 0; i <= N; i++) {
+      const k = i / N,
+        j = 0.3 + (1 - k) * 0.95;
+      main.push(lerp(px, b.x, k) + (i < N ? rand(-j, j) : 0), lerp(top, b.y, k), lerp(pz, b.z, k) + (i < N ? rand(-j, j) : 0));
+    }
+    b.pts = [main];
+    for (let n = 0; n < 2; n++) {
+      const i = 3 * (2 + Math.floor(Math.random() * 4));
+      const br = [main[i], main[i + 1], main[i + 2]];
+      const a = Math.random() * 6.283;
+      for (let k = 1; k <= 3; k++) br.push(br[0] + Math.cos(a) * k * rand(0.7, 1.3), br[1] - k * rand(0.7, 1.5), br[2] + Math.sin(a) * k * rand(0.7, 1.3));
+      b.pts.push(br);
+    }
+    this.sheet(clamp(1.5 - dp * 0.05, 0.55, 1.4), Math.atan2(b.z - this.z, b.x - this.x), 0, 0);
+    this.flashes.push({ x: b.x, y: b.y + 1.2, z: b.z, radius: 15, col: BOLT_COL, t: 0, life: 0.42, ball: 0 });
+    this.shake = Math.min(2.5, this.shake + 1.5 / (1 + dp * 0.3));
+    if (dp < 7) this.screenFlash = Math.max(this.screenFlash, 0.2 * (1 - dp / 7));
+    const vol = clamp(1 - dp / 28, 0.1, 1);
+    this.sfx.strike(vol);
+
+    if (b.rod) {
+      // gefangen: die Fangstange glüht, die Ladung springt auf die Brut ringsum
+      const rod = b.rod;
+      rod.hot = 1.3;
+      this.parts.burst(rod.x, rod.top + 0.6, rod.z, 26, VOLT, 5, 0.5, 0.05, 3);
+      this.parts.burst(rod.x, rod.top + 0.6, rod.z, 10, WHITE, 3, 0.35, 0.045, 3);
+      let n = 0;
+      for (const e of this.enemies) {
+        if (e.state === S_DYING || e.type === 'lord' || !A.openSky(e.x, e.z)) continue;
+        if (Math.hypot(e.x - rod.x, e.z - rod.z) > ROD_ARC) continue;
+        this.arcs.push({ pts: [rod.x, rod.top - 0.6, rod.z, e.x, e.y + e.def.fly + e.def.h * 0.5, e.z], t: 0, life: 0.24, col: VOLT });
+        this.zapBrood(e, ROD_DMG, 0.9);
+        if (++n >= 4) break;
+      }
+      this.sfx.rodCatch(vol);
+      if (dp < ROD_REACH + 0.5) this.learn('ableiter');
+      return;
+    }
+
+    this.rings.push({ x: b.x, z: b.z, radius: BOLT_R * 2.3, col: BOLT_COL, t: 0, life: 0.32, glow: 1.1 });
+    for (let i = 0; i < 30; i++) {
+      const a = Math.random() * 6.283,
+        v = rand(1.5, 6.5);
+      this.parts.spawn(b.x, b.y + 0.1, b.z, Math.cos(a) * v, rand(1.5, 6), Math.sin(a) * v, rand(0.25, 0.6), 0.05, i % 3 === 0 ? WHITE : i % 3 === 1 ? VOLT : BOLT_COL, 9, 1);
+    }
+    this.addDecal(b.x, b.z, 1.9, [0.06, 0.06, 0.1]);
+    // getroffen wird nur, wer unter freiem Himmel steht: ein Dach schützt, auch an seiner Kante
+    if (!this.dead && dp < BOLT_R + PLAYER_R * 0.5 && A.openSky(this.x, this.z)) this.shockPlayer(BOLT_DMG, b.x, b.z);
+    for (const e of this.enemies) {
+      if (e.state === S_DYING || e.type === 'lord' || !A.openSky(e.x, e.z)) continue;
+      if (Math.hypot(e.x - b.x, e.z - b.z) > BOLT_R + e.def.radius) continue;
+      this.zapBrood(e, BOLT_HIT, 1.4);
+    }
+    if (b.pool.length > 0) {
+      // das Wasser leitet: wer in der Lache steht, bekommt seinen Teil ab
+      const w = A.w;
+      const wet = new Set(b.pool);
+      this.pools.push({ cells: b.pool, t: 0 });
+      const inPool = (x: number, z: number): boolean => wet.has(Math.floor(z) * w + Math.floor(x));
+      if (!this.dead && this.dashT <= 0 && inPool(this.x, this.z)) this.shockPlayer(POOL_DMG, b.x, b.z);
+      let hit = false;
+      for (const e of this.enemies) {
+        if (e.state === S_DYING || e.type === 'lord' || e.def.fly > 0 || !inPool(e.x, e.z)) continue;
+        this.zapBrood(e, POOL_HIT, 1.3);
+        hit = true;
+      }
+      if (dp < 9 && (hit || inPool(this.x, this.z))) this.learn('lache');
+    }
+  }
+
+  /** Der Blitz trifft den Spieler – ein Treffer wie jeder andere: Sprung und Schutzsiegel helfen. */
+  private shockPlayer(dmg: number, x: number, z: number): void {
+    const hp = this.hp,
+      wards = this.wards;
+    this.hurt(dmg, x, z);
+    if (this.hp >= hp && this.wards >= wards) return;
+    this.shocks++;
+    this.parts.burst(this.x, this.y + 0.7, this.z, 14, VOLT, 3.5, 0.4, 0.045, 2);
+  }
+
+  /** Der Blitz trifft ein Monster: Schilde zerspringen, was überlebt, taumelt. Erschlagene zählen als Eigentor. */
+  private zapBrood(e: Enemy, dmg: number, daze: number): void {
+    const cy = e.y + e.def.fly + e.def.h * 0.5;
+    if (e.ward > 0) {
+      e.ward = 0;
+      e.wardFlash = 1;
+      this.parts.burst(e.x, cy, e.z, 14, MARKS.shield.col, 4, 0.5, 0.05, 2);
+    }
+    e.hp -= dmg;
+    e.flash = 1;
+    this.parts.burst(e.x, cy, e.z, 8, VOLT, 3.2, 0.45, 0.05, 1.5);
+    if (e.hp > 0) {
+      this.stun(e, daze);
+      return;
+    }
+    this.ownGoal(e);
+    this.boltKills++;
+    if (Math.hypot(e.x - this.x, e.z - this.z) < 16) this.learn('blitz');
+  }
+
+  /**
+   * Blitze des Sturmfürsten: die erste Salve schlägt rings um den Spieler ein – das erste Mal dort,
+   * wo er gleich steht. Die Nachsalve läuft als Spur vom Fürsten auf ihn zu. Unter Dach und im
+   * Schutzkreis der Ableiter verpufft sie.
+   */
+  private thunderbolts(e: Enemy, second: boolean): void {
+    if (second) {
+      const dx = this.x - e.x,
+        dz = this.z - e.z;
+      const l = Math.hypot(dx, dz) || 1;
+      const n = Math.min(10, Math.ceil(l / 1.7) + 2);
+      for (let i = 1; i <= n; i++) this.callBolt(e.x + (dx / l) * i * 1.7, e.z + (dz / l) * i * 1.7, 0.6 + i * 0.12);
+    } else {
+      const n = Math.min(8, 4 + this.bossCount);
+      for (let i = 0; i < n; i++) {
+        let x = this.x + this.pvx * 0.45,
+          z = this.z + this.pvz * 0.45;
+        if (i > 0) {
+          const a = e.aim + (i / (n - 1)) * 6.283,
+            d = rand(1.9, 4);
+          x = this.x + Math.cos(a) * d;
+          z = this.z + Math.sin(a) * d;
+        }
+        this.callBolt(x, z, 0.9 + i * 0.12);
+      }
+    }
+    this.flashes.push({ x: e.x, y: e.y + 1, z: e.z, radius: 7, col: VOLT, t: 0, life: 0.25, ball: 0 });
+    this.sfx.boltWarn();
   }
 
   // ---------------------------------------------------------------- Flut
@@ -4232,6 +4695,9 @@ export class Game {
     for (const s of this.globs) s.done = true;
     this.omens = this.omens.filter((o) => o.t >= o.at);
     this.endFlood();
+    // mit ihm legt sich die Front; Male, die noch glimmen, verlöschen
+    this.bolts = this.bolts.filter((b) => b.t >= b.at);
+    this.endFront();
     this.bossKills++;
     this.calmT = BOSS_DIE + BOSS_CALM;
     this.budget = Math.min(this.budget, 4);
@@ -6045,7 +6511,7 @@ export class Game {
 
   /** Farbstimmung der Arena – unter dem Blutmond ins Rote verschoben, in der Finsternis fast schwarz. */
   theme(): Theme {
-    const t = this.moonTheme();
+    const t = this.stormTheme();
     const dk = this.dark;
     if (dk < 0.004) return t;
     // Finsternis: Himmel, Nebel und Grundlicht versinken; nur was selbst leuchtet, bleibt
@@ -6068,6 +6534,32 @@ export class Game {
         halo: dim(s.halo, 0.85),
         ridge: dim(s.ridge, 0.6),
       },
+      storm: t.storm,
+    };
+  }
+
+  /**
+   * Unwetter: zieht die Front auf, wird es finsterer; zuckt ein Blitz, hellt er auf, was unter
+   * freiem Himmel liegt – als kaltes Mondlicht, das der Shader nur dorthin lässt.
+   */
+  private stormTheme(): Theme {
+    const t = this.moonTheme();
+    if (!this.arena.hasStorm) return t;
+    const f = this.skyFlash,
+      m = this.frontMood;
+    const d = 1 - 0.16 * m;
+    const km = this.moon * 0.85,
+      base = this.arena.def.theme.sky;
+    return {
+      fog: [t.fog[0] * d + BOLT_COL[0] * f * 0.035, t.fog[1] * d + BOLT_COL[1] * f * 0.035, t.fog[2] * d + BOLT_COL[2] * f * 0.04],
+      fogDensity: t.fogDensity * (1 + 0.25 * m),
+      ambient: [t.ambient[0] * d + BOLT_COL[0] * f * 0.07, t.ambient[1] * d + BOLT_COL[1] * f * 0.07, t.ambient[2] * d + BOLT_COL[2] * f * 0.07],
+      moonDir: t.moonDir,
+      moonCol: [t.moonCol[0] * d + BOLT_COL[0] * f * 0.85, t.moonCol[1] * d + BOLT_COL[1] * f * 0.85, t.moonCol[2] * d + BOLT_COL[2] * f * 0.85],
+      glow: t.glow,
+      // unter dem Blutmond bleiben die Wolken Wolken: dunkelrot statt im grellen Rot des Nordlichts
+      sky: km > 0.004 ? { ...t.sky, auroraA: mix3(base.auroraA, BLOOD_CLOUD, km), auroraB: mix3(base.auroraB, BLOOD_FLASH, km) } : t.sky,
+      storm: { cover: 0.78 + 0.22 * m, flash: f, dir: this.skyFlashDir },
     };
   }
 
@@ -6158,6 +6650,17 @@ export class Game {
         L.add(o.x, 1, o.z, 4.5, k, 0.45 * k, 0.1 * k);
       }
     }
+    // Unwetter: Male glimmen schwefelgelb; getroffene Ableiter glühen nach
+    for (const b of this.bolts) {
+      if (b.t >= b.at) continue;
+      const k = 0.08 + 0.22 * (b.t / b.at);
+      L.add(b.x, b.y + 0.4, b.z, b.rod ? 4 : 2.6, VOLT[0] * k, VOLT[1] * k, VOLT[2] * k);
+    }
+    for (const rod of A.rods) {
+      if (rod.hot <= 0) continue;
+      const k = rod.hot * 1.1;
+      L.add(rod.x, rod.top - 0.5, rod.z, 9, VOLT[0] * k, VOLT[1] * k, VOLT[2] * k);
+    }
     // die neue Brut: Galle leuchtet in der Luft und am Boden; Unke und Glöckner glühen auf, wenn sie ausholen
     for (const s of this.globs) L.add(s.x, s.y, s.z, 3.4, 0.12, 0.95, 0.7);
     for (const p of this.puddles) {
@@ -6230,6 +6733,7 @@ export class Game {
       if (s.kind === 0) L.add(s.x, s.y, s.z, 3.2, 0.5, 1.1, 0.2);
       else if (curses++ % 3 === 0) {
         if (s.kind === 2) L.add(s.x, s.y, s.z, 3.2, 0.9, 0.42, 0.1);
+        else if (s.kind === 3) L.add(s.x, s.y, s.z, 3.2, 0.9, 0.78, 0.2);
         else L.add(s.x, s.y, s.z, 3.2, 0.8, 0.22, 0.75);
       }
     }
@@ -6267,6 +6771,11 @@ export class Game {
         // erloschene Lichter zerfallen ins Raster, bis nur noch ein Glimmen bleibt
         const rect = r.rects[l.sprite + (Math.floor(time * 4 + l.phase) & 1)];
         r.world.billboard(rect, rx, rz, l.sx, l.sy, l.sz, 10 / 32, 14 / 32, WHITE, WHITE, 1 - 0.8 * dk);
+      } else if (l.sprite === 'rod') {
+        // Fangstange auf dem Blitzableiter: an ihrer Spitze zuckt das Elmsfeuer
+        const rect = r.rects['rod' + (Math.floor(time * 7 + l.phase) & 1)];
+        L.sample(l.sx, l.sy + 0.4, l.sz, tmpL, 0.3);
+        r.world.billboard(rect, rx, rz, l.sx, l.sy, l.sz, 12 / 32, 30 / 32, tmpL, WHITE, 1);
       } else if (l.sprite) {
         const rect = r.rects[l.sprite + (Math.floor(time * 9 + l.phase) % 3)];
         L.sample(l.sx, l.sy, l.sz, tmpL, 0.3);
@@ -6658,10 +7167,12 @@ export class Game {
       const a = 1 - f * 0.6;
       r.add.beam(ax, ay, az, bx, by, bz, cam.x, cam.y, cam.z, t.w, t.col[0], t.col[1], t.col[2], a);
     }
+    // ---- Unwetter: Regen, Male, Blitze
+    if (A.hasStorm) this.drawStorm(r, cam, time, rx, rz);
     // ---- Kettenblitze: gezackt und jedes Bild neu gewürfelt, damit sie knistern
     for (const a of this.arcs) {
       const fade = 1 - (a.t / a.life) * 0.7;
-      const c = CORES.arc.col;
+      const c = a.col ?? CORES.arc.col;
       const pts = a.pts;
       // ein Stück zur Kamera gezogen, sonst verschwindet der Blitz hinter den Monstern
       const ox = -Math.cos(cam.yaw) * 0.4,
@@ -6709,6 +7220,110 @@ export class Game {
         r.add.disc(rx, rz, f.x, f.y, f.z, f.ball * (0.25 + k * 0.5), 1, 0.95, 0.7, (1 - k) * 1.2);
       } else {
         r.add.disc(rx, rz, f.x, f.y, f.z, 0.3 + k * 0.5, f.col[0], f.col[1], f.col[2], (1 - k) * 0.8);
+      }
+    }
+  }
+  /** Regen unter freiem Himmel, die Male der Blitze, die Blitze selbst, knisternde Lachen, die Kreise der Ableiter. */
+  private drawStorm(r: Renderer, cam: Camera, time: number, rx: number, rz: number): void {
+    const A = this.arena;
+    const w = A.w,
+      h = A.h;
+    // Regen: Fäden in einem Kasten um die Kamera, vom Wind schräg gelegt. Sie hängen an der Welt,
+    // nicht am Blick – und wo ein Dach ist, fällt keiner.
+    const g = this.gust;
+    const wx = 2.2 + 4.2 * g,
+      wz = 1.2 + 2.4 * g;
+    const fall = 15;
+    const n = Math.round(RAIN_N * (0.62 + 0.38 * this.frontMood));
+    const top = cam.y + 5.5;
+    const box = RAIN_R * 2;
+    for (let i = 0; i < n; i++) {
+      const sp = 0.8 + 0.4 * RAIN[i * 4 + 3];
+      const k = (RAIN[i * 4 + 2] + (time * sp * fall) / RAIN_H) % 1;
+      const y = top - k * RAIN_H;
+      // der Wind treibt den Faden, während er fällt
+      let x = RAIN[i * 4] * box + wx * k * (RAIN_H / fall) - cam.x,
+        z = RAIN[i * 4 + 1] * box + wz * k * (RAIN_H / fall) - cam.z;
+      x = cam.x + (((x % box) + box) % box) - RAIN_R;
+      z = cam.z + (((z % box) + box) % box) - RAIN_R;
+      const cx = Math.floor(x),
+        cz = Math.floor(z);
+      if (cx < 0 || cz < 0 || cx >= w || cz >= h) continue;
+      const ci = cz * w + cx;
+      if (!A.sky[ci] || y < A.floor[ci]) continue;
+      const len = 0.5 * sp;
+      r.add.beam(x, y, z, x - (wx / fall) * len, y + len, z - (wz / fall) * len, cam.x, cam.y, cam.z, 0.013, RAIN_COL[0], RAIN_COL[1], RAIN_COL[2], 0.16 + 0.1 * RAIN[i * 4 + 3]);
+    }
+
+    // Blitzableiter: ihr Schutzkreis schimmert am Boden – deutlicher, wenn die Front tobt oder sie eben trafen
+    for (const rod of A.rods) {
+      const d = Math.hypot(rod.x - cam.x, rod.z - cam.z);
+      if (d > 22) continue;
+      const a = (0.07 + 0.1 * this.frontMood + 0.5 * rod.hot) * (0.85 + 0.15 * Math.sin(time * 3 + rod.x));
+      r.add.ring(rod.x, A.groundAt(rod.x + 1.2, rod.z) + 0.03, rod.z, ROD_REACH, VOLT[0], VOLT[1], VOLT[2], a);
+      if (rod.hot > 0) r.add.disc(rx, rz, rod.x, rod.top + 0.6, rod.z, 0.5 + rod.hot * 0.5, VOLT[0], VOLT[1], VOLT[2], rod.hot * 0.8);
+    }
+
+    for (const b of this.bolts) {
+      if (b.t < b.at) {
+        const k = b.t / b.at;
+        const flick = 0.62 + 0.38 * Math.sin(time * 34 + b.seed * 9);
+        if (b.rod) {
+          // der Ableiter zieht ihn auf sich: an der Fangstange sammeln sich die Funken
+          r.add.disc(rx, rz, b.x, b.y - 0.2, b.z, 0.22 + 0.4 * k, VOLT[0], VOLT[1], VOLT[2], (0.3 + 0.6 * k) * flick);
+        } else {
+          // das Mal: ein Ring zieht sich zusammen, die Fläche darin flackert immer heller
+          const fy = b.y + 0.03;
+          r.add.ring(b.x, fy, b.z, BOLT_R * (1.9 - 0.9 * k), VOLT[0], VOLT[1], VOLT[2], 0.28 + 0.4 * k);
+          r.add.floorDisc(b.x, fy - 0.005, b.z, BOLT_R, 1, 0.8, 0.22, (0.05 + 0.2 * k) * flick);
+          // Lachen, in die er fährt, flimmern mit
+          for (let i = 0; i < b.pool.length; i++) {
+            const ci = b.pool[i];
+            r.add.floorDisc((ci % w) + 0.5, A.floor[ci] + 0.02, ((ci / w) | 0) + 0.5, 0.62, 1, 0.85, 0.3, (0.05 + 0.13 * k) * (0.6 + 0.4 * Math.sin(time * 27 + ci)));
+          }
+        }
+        // Vorentladung: ein dünner Faden tastet sich vom Himmel herab
+        const sky = b.y + 16;
+        const tip = lerp(sky, b.y + 0.3, k * k);
+        const jx = Math.sin(time * 61 + b.seed) * 0.12,
+          jz = Math.cos(time * 53 + b.seed * 2) * 0.12;
+        r.add.beam(b.x + jx * 4, sky, b.z + jz * 4, b.x + jx, tip, b.z + jz, cam.x, cam.y, cam.z, 0.035, BOLT_COL[0], BOLT_COL[1], BOLT_COL[2], (0.1 + 0.3 * k) * flick);
+        continue;
+      }
+      if (!b.pts) continue;
+      // der Blitz: breiter, fahler Schein um einen weißen Kern; er zuckt, bevor er verlischt
+      const k = (b.t - b.at) / BOLT_GLOW;
+      const fade = (1 - k) * (Math.sin(time * 85 + b.seed * 5) > -0.25 ? 1 : 0.3);
+      for (let p = 0; p < b.pts.length; p++) {
+        const pts = b.pts[p];
+        const thin = p > 0 ? 0.5 : 1;
+        for (let i = 0; i + 5 < pts.length; i += 3) {
+          r.add.beam(pts[i], pts[i + 1], pts[i + 2], pts[i + 3], pts[i + 4], pts[i + 5], cam.x, cam.y, cam.z, 0.2 * thin, BOLT_COL[0], BOLT_COL[1], BOLT_COL[2], fade * 0.3);
+          r.add.beam(pts[i], pts[i + 1], pts[i + 2], pts[i + 3], pts[i + 4], pts[i + 5], cam.x, cam.y, cam.z, 0.055 * thin, 1, 1, 1, fade);
+        }
+      }
+      r.add.disc(rx, rz, b.x, b.y + 0.3, b.z, 1.0 - 0.4 * k, BOLT_COL[0], BOLT_COL[1], BOLT_COL[2], fade * 0.7);
+      r.add.disc(rx, rz, b.x, b.y + 0.3, b.z, 0.42, 1, 1, 0.92, fade);
+    }
+
+    // Lachen, in die es einschlug: Funken zucken von Zelle zu Zelle über das Wasser
+    for (const p of this.pools) {
+      const fade = 1 - p.t / POOL_TIME;
+      const cs = p.cells;
+      for (let i = 0; i < cs.length; i++) {
+        const ci = cs[i];
+        r.add.floorDisc((ci % w) + 0.5, A.floor[ci] + 0.02, ((ci / w) | 0) + 0.5, 0.66, 1, 0.9, 0.4, fade * (0.1 + 0.2 * Math.random()));
+      }
+      const arcs = Math.min(10, cs.length);
+      for (let i = 0; i < arcs; i++) {
+        const a = cs[Math.floor(Math.random() * cs.length)],
+          c = cs[Math.floor(Math.random() * cs.length)];
+        const ax = (a % w) + Math.random(),
+          az = ((a / w) | 0) + Math.random(),
+          bx = (c % w) + Math.random(),
+          bz = ((c / w) | 0) + Math.random();
+        if (Math.hypot(ax - bx, az - bz) > 3) continue;
+        r.add.beam(ax, A.floor[a] + 0.06, az, bx, A.floor[c] + 0.06, bz, cam.x, cam.y, cam.z, 0.035, 1, 0.95, 0.6, fade);
       }
     }
   }

@@ -272,7 +272,8 @@ seltener fallen Herzen: irgendwann gewinnt die Gruft.
 Monster: Ghul (Nahkampf), Irrlicht (schneller Schädelschwarm), Speier
 (Fernkampf), Blähling (explodiert – reißt andere mit), Koloss (dicker Brocken)
 und der Fürst (im Klosterhof der Gruftfürst, in der Krypta der Aschefürst, im
-Beinhaus der Gebeinfürst, in der Stufenstadt der Flutfürst). Dazu kommt mit
+Beinhaus der Gebeinfürst, in der Stufenstadt der Flutfürst, in der Sturmfeste
+der Sturmfürst). Dazu kommt mit
 den Wellen die übrige Brut der Gruft – jede Art verlangt eine eigene Antwort:
 
 | Monster | ab Welle | Eigenheit | Antwort |
@@ -363,6 +364,7 @@ ersten Schuss losstürmt.
 | Die Glutkrypta | 3 Minuten im Klosterhof überleben |
 | Das Beinhaus | 3 Minuten in der Glutkrypta überleben |
 | Die Stufenstadt | 3 Minuten im Beinhaus überleben |
+| Die Sturmfeste | 3 Minuten in der Stufenstadt überleben |
 
 Die nächste Arena öffnet sich noch während der Partie, sobald die Zeit
 erreicht ist (Einblendung und Fanfare); bis dahin steht das Ziel unter der
@@ -410,7 +412,7 @@ fallen andere – die Wege sind in jeder Welle neu.
 - **Der Gebeinfürst** gebietet über die Gitter: jedes Mal, wenn er Irrlichter
   ruft, wechseln sie außer der Reihe – mit kürzerer Vorwarnung.
 
-**Die Stufenstadt:** Die größte Arena (52 x 47 Felder) und die hellste – eine
+**Die Stufenstadt:** Eine weitläufige Arena (52 x 47 Felder) und die hellste – eine
 Stadt am Hang unter einem großen weißen Mond, auf drei Ebenen. Oben im Norden
 die Terrasse mit dem Wasserfall und seinem Becken; über ein Wehr stürzt das
 Wasser auf den Marktplatz hinab, fließt um die Altarinsel und weiter durch die
@@ -443,6 +445,54 @@ vereinzelte Fackeln.
   Gassen im Westen und Osten, die Altarinsel, der erhöhte Hinterhof der
   Unterstadt und die oberen Stufen jeder Treppe. Im Sprung ist man über der
   Flut; fällt der Fürst, läuft sie sofort ab.
+
+**Die Sturmfeste:** Die größte Arena (60 x 51 Felder) – eine verfallene Festung
+auf der Klippe, über die ein Gewitter zieht. Drei Stufen den Fels hinauf: unten
+im Süden die Vorburg, ein weites, aufgeweichtes Feld mit Lachen, Mauerresten,
+einem Unterstand und zwei Wachstuben. Durch das Torhaus oder eine der beiden
+Breschen daneben geht es hinauf in den Burghof mit dem Altar, über zwei
+Freitreppen weiter auf die Seeterrasse, hinter deren Zinnen die See liegt; vom
+Regenbecken dort oben stürzt das Wasser über ein Wehr in den Hof. Links und
+rechts des Hofs liegen unter Dach die Arkaden und dahinter die Kasematten: ein
+Gewirr aus Gängen mit Waffenkammer, Lichthof und eigenen Treppen, das Vorburg,
+Hof und Terrasse ein zweites Mal verbindet. Wolken jagen über den Himmel, es
+regnet in Strömen, Böen legen den Regen schräg, und alle paar Sekunden zuckt
+Wetterleuchten – der Donner kommt mit Verzug.
+
+- **Regen** fällt nur unter freiem Himmel. Unter Arkaden, in Kasematten, Hallen
+  und im Tor ist es trocken, und das Prasseln klingt gedämpft.
+- **Blitze** schlagen nur unter freiem Himmel ein. Jeder kündigt sich an: ein
+  gelber Ring zieht sich am Boden zusammen, ein Faden tastet sich vom Himmel
+  herab, die Luft knistert – nach gut einer Sekunde schlägt es ein. Wer dann
+  im Mal steht, verliert 22 Leben; der Sprung trägt hindurch. Ein Einschlag
+  erhellt für einen Augenblick alles, was unter freiem Himmel liegt.
+- **Der Blitz trifft auch die Brut.** Kleines Volk erschlägt er (`EIGENTOR!`,
+  doppelte Punkte), alles andere taumelt gut eine Sekunde, und Schilde
+  zerspringen. Unter Dach sind auch die Monster sicher – wer sie vom Blitz
+  erschlagen sehen will, lockt sie ins Freie.
+- **Blitzableiter:** Sechs kupferne Fangtürme stehen auf den Freiflächen. In
+  ihrem Schutzkreis (ein fahler gelber Ring am Boden) schlägt kein Blitz in den
+  Boden – er fährt in die Fangstange, und die Ladung springt auf bis zu vier
+  Monster über, die im Umkreis unter freiem Himmel stehen. Der Kreis ist die
+  Zuflucht mitten auf dem Platz.
+- **Wasser leitet.** Schlägt der Blitz in eine Lache oder ein Becken, zuckt die
+  Ladung durch das ganze Wasser: wer darin steht, bekommt seinen Teil ab –
+  Spieler wie Brut, nur Flieger und Springende nicht. Die Lache flimmert schon,
+  solange das Mal noch glimmt.
+- **Die Gewitterfront:** Ab der zweiten Welle zieht alle Dreiviertelminute eine
+  Front auf. Fünf Sekunden Vorwarnung (`GEWITTERFRONT IN 5 - UNTER EIN DACH`, es
+  wird finsterer, der Wind dreht auf), dann schlägt es gut neun Sekunden lang
+  Blitz auf Blitz ein – die Hälfte davon dicht bei dem, der noch im Freien
+  steht, und mit kürzerer Vorwarnung. Dann heißt es: unter ein Dach oder in den
+  Kreis eines Ableiters. Die Brut drängt hinterher – und muss dafür durchs
+  Gewitter.
+- Hier gibt es etwas mehr Irrlichter und Häscher.
+- **Der Sturmfürst** ruft statt des Fluchrings die Gewitterfront, mit nur drei
+  Sekunden Vorwarnung. Steht man unter freiem Himmel, schleudert er statt des
+  Rings Blitze: erst ein Kranz von Malen rings um den Spieler (das erste dort,
+  wo man gleich steht), als Nachsalve eine Spur von ihm her. Unter Dach und im
+  Kreis der Ableiter verpuffen sie – dort bleibt ihm nur der Ring aus
+  Kugelblitzen. Fällt er, legt sich die Front sofort.
 
 ## Entwickeln
 
@@ -488,11 +538,11 @@ src/
   gfx/             Renderer, Shader, Atlas
   game/
     arena.ts       Arenen (Karte als ASCII), Höhen und Treppen, Kollision,
-                   Wegfindung, Fallgitter
+                   Wegfindung, Fallgitter, freier Himmel und Blitzableiter
     difficulty.ts  Schwierigkeitsgrade: je Stufe eine Zeile Zahlen
     game.ts        Spieler (Sprung, Segen, Lebenslichter), Waffe (Formen, Kerne, Entladung),
                    Sonderwaffen (Flinte, Kettensäge, Granaten, Plasma, Raketen), Monster, Fürst, Vorzeichen, Beute und Seelenschale, Fallgitter,
-                   Wasser und Flut, Spawn-Regisseur
+                   Wasser und Flut, Unwetter (Regen, Blitze, Gewitterfront), Spawn-Regisseur
     particles.ts   Partikel
 ```
 
@@ -502,8 +552,9 @@ Farbstimmung (Nebel, Himmel, Glutschein) und Lichter. `unlockMinutes` legt
 fest, wie lange man in der Arena davor überleben muss. Eigene Zellentypen
 (`cells`) dürfen die Karte umdeuten – so kommt die Krypta zu Glut (`lava`),
 Brücken, Gewölbedecke und Sarkophagen, das Beinhaus zu seinen Durchgängen
-(`gate`) und die Stufenstadt zu Treppen (`stair`), Wasser (`water`) und
-finsteren Gassen (`shade`). Optional: Monster-Mischung (`mix`),
+(`gate`), die Stufenstadt zu Treppen (`stair`), Wasser (`water`) und
+finsteren Gassen (`shade`) und die Sturmfeste zu ihren Blitzableitern (`rod`).
+Optional: Monster-Mischung (`mix`),
 Tonart der Musik (`musicKey`), ein Hinweis zur ersten Welle (`tip`) sowie Name,
 Färbung und Kampfweise des Fürsten (`boss`, `bossTint`, `bossKind`).
 
@@ -550,6 +601,20 @@ zweite Bodenfläche, die in Arenen des Flutfürsten unsichtbar auf jedem tiefen
 Boden liegt: der Vertex-Shader hebt sie auf den Pegel (`uFlood`), der
 Fragment-Shader lässt sie am Saum gerastert auslaufen.
 
+Das Unwetter schaltet eine Arena mit `storm: true` ein. Wo es regnet und
+einschlägt, muss niemand eintragen: die Arena merkt sich jede begehbare Zelle
+ohne Decke (`Arena.sky`) – dort fällt Regen, nur dort kündigt `Game.callBolt()`
+einen Blitz an, und nur wer dort steht, wird getroffen. Zellen mit `rod` sind
+Blitzableiter (`Arena.rods`), zusammenhängendes Wasser findet `Arena.pool()`.
+Der Regen ist ein Kasten aus Fäden, der mit der Kamera wandert, aber an der
+Welt hängt; über überdachten Zellen fällt keiner. Den Schein eines Einschlags
+gibt `Game.theme()` als Mondlicht weiter – das lässt der Level-Shader ohnehin
+nur auf Flächen unter freiem Himmel, Dächer werfen also von selbst Schatten.
+Der Himmel bekommt mit `Theme.storm` eine Wolkendecke (gerastertes Rauschen
+auf einer Ebene über der Kamera, vom Wind getrieben), Wetterleuchten aus einer
+Richtung und – wo die Karte an eine Klippe grenzt – statt des Gebirgskamms die
+See. Die Farben dafür stehen in den Feldern des Nordlichts.
+
 Fallgitter brauchen keine eigene Karte: Zellen mit `gate` sind Durchgänge,
 benachbarte bilden ein Gitter, und die Arena findet selbst heraus, welche
 Räume es verbindet. `Arena.planGates()` zieht für jeden Wechsel einen
@@ -562,7 +627,8 @@ sondern jedes Bild neu als senkrechte Sprite-Flächen (`SpriteBatch.wallQuad`).
 
 ### Hilfen zum Testen (URL-Parameter)
 
-- `?arena=2` (oder `?arena=krypta`, `?arena=beinhaus`, `?arena=stufenstadt`) – startet in dieser
+- `?arena=2` (oder `?arena=krypta`, `?arena=beinhaus`, `?arena=stufenstadt`,
+  `?arena=sturmfeste`) – startet in dieser
   Arena, auch wenn sie noch gesperrt ist; `?unlock` öffnet für diesen Besuch
   alle Arenen
 - `?stufe=1` (oder `?stufe=novize`, `pilger`, `templer`, `maertyrer`) – wählt
@@ -573,7 +639,8 @@ sondern jedes Bild neu als senkrechte Sprite-Flächen (`SpriteBatch.wallQuad`).
 - `&mut=dark` – die laufende Welle bekommt dieses Vorzeichen (`gold`, `swarm`,
   `dark`, `brittle`, `fever`, `hunt`, `powder`, `cores`, `marked`); `&elite`
   zeichnet alle Monster, die gerade da sind (`&elite=shield` mit einem
-  bestimmten Mal)
+  bestimmten Mal); `&front` lässt in der Sturmfeste gleich die Gewitterfront
+  aufziehen (`&front=20`: sie tobt 20 Sekunden)
 - `&nur=toad` – nur diese Art kommt als Nachschub (`leaper` = Häscher,
   `wraith` = Schemen, `toad` = Unke, `ringer` = Glöckner, `slime` = Gallert,
   ebenso `grunt`, `skull`, `spitter`, `bloater`, `brute`); `&ohne=wraith,slime`
@@ -588,6 +655,7 @@ sondern jedes Bild neu als senkrechte Sprite-Flächen (`SpriteBatch.wallQuad`).
 - `?zoo` – stellt alle Monster und jede Beute nebeneinander auf (`?zoo=neu`: Häscher, Schemen,
   Unke, Glöckner, die drei Gallerte und der Langfinger; `?zoo=lord`: dazu der Fürst,
   `?zoo=male`: jedes mit einem Mal, `?zoo=glut`: Glutsäulen in vier Stadien,
+  `?zoo=blitz`: die Male der Blitze in vier Stadien,
   `?zoo=waffen`: die fünf Sonderwaffen am Boden, `?zoo=leer`: nur die Arena)
 - `&at=16,27,-90` – stellt den Spieler an diese Stelle (x, z, Blickrichtung in
   Grad); `&gitter=zu` lässt alle Fallgitter herab; `&nohud` blendet das HUD
@@ -595,17 +663,19 @@ sondern jedes Bild neu als senkrechte Sprite-Flächen (`SpriteBatch.wallQuad`).
 - `?sim=5` – spielt 5 Partien im Zeitraffer, Ergebnis in der Konsole
   (`&cores=0` / `&alt=0` / `&dash=0`: der Bot ignoriert Kerne, die Entladung
   bzw. den Sprung; `&arena=2` für die Glutkrypta, `&arena=3` fürs Beinhaus,
-  `&arena=4` für die Stufenstadt; `&stufe=...` und `&perk=...` wie oben;
+  `&arena=4` für die Stufenstadt, `&arena=5` für die Sturmfeste; `&stufe=...` und `&perk=...` wie oben;
   `&simmax=1800` lässt eine Partie höchstens so viele Sekunden dauern, sonst
   900; `&kern=frost` misst einen Kern allein, `&waffe=plasma` eine Sonderwaffe,
   `&waffe=aus` die Partie ohne). In der Ausgabe stehen u. a.
   `kerne` (geladene Kerne je Art), `waffen` (aufgehobene Sonderwaffen je Art), `nova` (Kern-Entladungen), `altar` (Segen aus der Seelenschale),
   `kraft` (aufgesammelte Kraftgaben), `licht` (gefundene Lebenslichter /
   abgewendete Tode), `dieb` (erlegte / gesichtete Langfinger), `galle`
-  (Schläge durch Pfützen der Unken), `eigentor` (Monster, die an Galle oder
-  unter einem Häscher starben) und `rotten` (eingezogene / zersprengte Rotten). Richtwert für die Abstimmung im Klosterhof: der Bot hält
+  (Schläge durch Pfützen der Unken), `eigentor` (Monster, die an Galle,
+  unter einem Häscher oder am Blitz starben), `blitz` (vom Blitz erschlagene
+  Monster / Treffer am Spieler) und `rotten` (eingezogene / zersprengte Rotten). Richtwert für die Abstimmung im Klosterhof: der Bot hält
   als Märtyrer gut 3 Minuten durch, als Templer gut 5, als Pilger gut 10, als
   Novize über 20.
 - `&debug` – legt die laufende Partie in der Konsole als `game` offen
-  (z. B. `game.startFlood()` in der Stufenstadt)
+  (z. B. `game.startFlood()` in der Stufenstadt, `game.startFront(3, 10)` oder
+  `game.callBolt(x, z, 1)` in der Sturmfeste)
 - `?debug=art` – zeigt alle erzeugten Grafiken

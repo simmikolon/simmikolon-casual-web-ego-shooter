@@ -104,6 +104,8 @@ const EMBER: RGB = [1, 0.6, 0.2];
 const CYAN: RGB = [0.55, 0.95, 1];
 const BLOOD: RGB = [1, 0.22, 0.26];
 const TIDE_DUE: RGB = [0.45, 0.95, 1];
+/** Warnung vor der Gewitterfront: Schwefelgelb */
+const VOLT_DUE: RGB = [1, 0.9, 0.35];
 const CURSE: RGB = [1, 0.3, 0.92];
 const PANEL: RGB = [0.07, 0.04, 0.13];
 /** Titelbild: alles steht in einer Spalte dieser Breite */
@@ -1193,6 +1195,13 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       if (Math.floor(ui.clock * 6) & 1) hud.text('DIE FLUT STEIGT IN ' + Math.ceil(g.floodIn) + ' - NACH OBEN', cx, boss && ui.unlockT <= 0 ? 46 : 37, 1, TIDE_DUE, 0.5, 0.7);
     } else if (g.floodUp && g.y < FLOOD_TOP && Math.floor(ui.clock * 8) & 1) {
       hud.text('RAUS AUS DEM WASSER', cx, boss && ui.unlockT <= 0 ? 46 : 37, 1, BLOOD, 0.5, 0.7);
+    }
+
+    // die Gewitterfront: erst die Warnung mit Frist, dann – solange sie tobt – wohin man gehört
+    if (g.frontIn > 0) {
+      if (Math.floor(ui.clock * 6) & 1) hud.text('GEWITTERFRONT IN ' + Math.ceil(g.frontIn) + ' - UNTER EIN DACH', cx, boss && ui.unlockT <= 0 ? 46 : 37, 1, VOLT_DUE, 0.5, 0.7);
+    } else if (g.frontLeft > 0 && g.exposed && Math.floor(ui.clock * 8) & 1) {
+      hud.text('BLITZE! UNTER EIN DACH ODER ZUM ABLEITER', cx, boss && ui.unlockT <= 0 ? 46 : 37, 1, BLOOD, 0.5, 0.7);
     }
 
     // ---- Radar (oben rechts)
