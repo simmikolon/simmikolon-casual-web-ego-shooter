@@ -3,6 +3,7 @@
 import { Pix, ramp, emi, hex, type Col } from '../gfx/pix';
 import { clamp, lerp, mulberry32 } from '../core/util';
 import { UZIS } from './uzi';
+import { arsenalSprites } from './arsenal';
 
 const OUT = hex('#0a0612');
 const DARKMOUTH = hex('#1a0514');
@@ -1402,6 +1403,49 @@ function sawBlade(frame: number): Pix {
 }
 
 /** Geist eines Gefallenen (Geister-Kern): ein kleiner Schemen mit wehendem Saum. */
+/** Granate im Flug: dunkles Ei mit Zünderkappe; in jedem zweiten Bild blinkt die Lampe. */
+function grenade(frame: number): Pix {
+  const p = new Pix(9, 9);
+  const g = ramp('#141c10', '#26341c', '#3c5028', '#587238', '#7c9a50');
+  p.ball(4.5, 4.8, 3.3, 3.3, g, 1.2);
+  p.rect(3, 0, 3, 2, hex('#2b3850'));
+  p.set(4, 0, hex('#93adc8'));
+  p.rect(2, 4, 5, 1, hex('#e0b01c'));
+  p.set(4, 5, frame ? emi('#ff4a3a') : hex('#5a1410'));
+  p.outline(hex('#06080a'));
+  return p;
+}
+
+/** Plasmabolzen: ein gleißender Tropfen. */
+function plasmaBolt(frame: number): Pix {
+  const p = new Pix(11, 11);
+  p.disc(5.5, 5.5, frame ? 4.6 : 4.1, frame ? 4.1 : 4.6, emi('#1fae92'));
+  p.disc(5.5, 5.5, 3.2, 3.2, emi('#3dffd0'));
+  p.disc(5.5, 5.5, 1.9, 1.9, emi('#eafffa'));
+  if (frame) {
+    p.set(1, 1, emi('#3dffd0'));
+    p.set(9, 9, emi('#3dffd0'));
+  } else {
+    p.set(9, 1, emi('#3dffd0'));
+    p.set(1, 9, emi('#3dffd0'));
+  }
+  return p;
+}
+
+/** Rakete von hinten: Leitwerk, Rumpf und das flackernde Triebwerk. */
+function rocketBack(frame: number): Pix {
+  const p = new Pix(13, 13);
+  const g = ramp('#141c10', '#26341c', '#3c5028', '#587238');
+  // Leitwerk
+  p.rect(6, 0, 1, 13, hex('#2b3850'));
+  p.rect(0, 6, 13, 1, hex('#2b3850'));
+  p.ball(6.5, 6.5, 4.2, 4.2, g, 1.2);
+  p.disc(6.5, 6.5, frame ? 2.9 : 2.4, frame ? 2.9 : 2.4, emi('#ff8a2a'));
+  p.disc(6.5, 6.5, frame ? 1.7 : 1.3, frame ? 1.7 : 1.3, emi('#fff0b0'));
+  p.outline(hex('#06080a'));
+  return p;
+}
+
 function wisp(frame: number): Pix {
   const p = new Pix(11, 14);
   const body = ['...XXXXX...', '..XOOOOOX..', '.XOOOOOOOX.', '.XO.OOO.OX.', '.XO.OOO.OX.', '.XOOOOOOOX.', '.XOOOOOOOX.', '.XXOOOOOXX.', '..XOOOOOX..'];
@@ -1986,6 +2030,13 @@ export function buildSprites(): Record<string, Pix> {
   for (const k of Object.keys(CORE_COLORS)) {
     s[`flash_${k}0`] = muzzleFlash(5, FLASH_STYLES[k]);
     s[`flash_${k}1`] = muzzleFlash(17, FLASH_STYLES[k]);
+  }
+  // Sonderwaffen: Sichtfeld, Bildchen und was sie verschießen
+  Object.assign(s, arsenalSprites());
+  for (let f = 0; f < 2; f++) {
+    s['nade' + f] = grenade(f);
+    s['bolt' + f] = plasmaBolt(f);
+    s['rkt' + f] = rocketBack(f);
   }
   // was die Kerne verschießen: Sägeblätter und Geister
   for (let f = 0; f < 2; f++) {

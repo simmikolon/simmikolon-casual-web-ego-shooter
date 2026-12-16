@@ -18,12 +18,14 @@ import {
   PERKS,
   SOUL,
   TWIN_LEVEL,
+  WEAPONS,
   type PerkId,
   type Game,
 } from './game/game';
 import { FLOOD_TOP } from './game/arena';
 import type { Difficulty } from './game/difficulty';
 import { UZIS } from './art/uzi';
+import { ARSENAL } from './art/arsenal';
 import type { Renderer, RGB } from './gfx/renderer';
 import { angDiff } from './core/util';
 
@@ -482,9 +484,9 @@ function drawPause(r: Renderer, g: Game, ui: Ui): void {
   }
   // unten die Steuerung, die man im Eifer vergisst, und die Schalter
   const dl = 'ENTLADUNG AB x' + DISCHARGE_LEVEL;
-  if (ui.touch) footer(r, [[['KNOPF RECHTS', dl]], [['KNOPF DARUNTER', 'SPRUNG']]]);
-  else if (ui.pad) footer(r, [[['B / RB', dl]], [['A / LB', 'SPRUNG'], ['RT', 'FEUERN']], null, toggles(ui)]);
-  else footer(r, [[['RECHTSKLICK / LEERTASTE', dl]], [['SHIFT / MITTLERE MAUSTASTE', 'SPRUNG']], null, toggles(ui)]);
+  if (ui.touch) footer(r, [[['KNOPF RECHTS', dl]], [['KNOPF DARUNTER', 'SPRUNG'], ['ANZEIGE ANTIPPEN', 'WAFFE']]]);
+  else if (ui.pad) footer(r, [[['B / RB', dl]], [['A / LB', 'SPRUNG'], ['RT', 'FEUERN'], ['STICK-KLICK', 'WAFFE']], null, toggles(ui)]);
+  else footer(r, [[['RECHTSKLICK / LEERTASTE', dl]], [['SHIFT / MITTLERE MAUSTASTE', 'SPRUNG'], ['TAB', 'WAFFE']], null, toggles(ui)]);
 }
 
 /**
@@ -806,6 +808,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       ['KILLS HEIZEN AUF: x' + TWIN_LEVEL + ' DOPPEL-UZIS - x' + HOT_LEVEL + ' ROTGLUT', PINK],
       ['KERN VOM ALTAR HOLEN - KILLS LADEN IHN NACH', CORES.arc.col],
       ['ACHT KERNE - JEDER FÄRBT AUCH DIE ENTLADUNG', CORES.pull.col],
+      [ui.touch ? 'FLINTE, SÄGE, RAKETEN: SONDERWAFFEN LIEGEN BEREIT' : 'SONDERWAFFEN LIEGEN BEREIT - ' + (ui.pad ? 'STICK-KLICK' : 'TAB') + ' WECHSELT', WEAPONS.shotgun.col],
       ['KILLS FÜLLEN DIE SEELENSCHALE: SEGEN AM ALTAR', SOUL],
       ['BLUTMOND: FÜRST STÜRZEN, SEGEN WÄHLEN', [1, 0.5, 0.45]],
       ['LEBENSLICHTER: ERST ERLISCHT DIE KERZE, DANN DU', CANDLE],
@@ -843,9 +846,9 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     const sway = bobX + g.sway;
 
     // ---- MG (x1-x2): sinkt weg, sobald die Uzis kommen
-    if (g.twin < 0.98) {
+    if (g.twin < 0.98 && g.armUp < 0.98) {
       const gx = Math.round(cx - 64 + sway);
-      const gy = Math.round(H - 91 + bobY + g.kicks[0] * 7 * (1 - g.twin) + drop + g.twin * 120);
+      const gy = Math.round(H - 91 + bobY + g.kicks[0] * 7 * (1 - g.twin) + drop + g.twin * 120 + g.armUp * 130);
       const fired = g.twin < 0.5 && g.muzzle > 0.3;
       if (fired) {
         if (core) {
@@ -867,14 +870,14 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     }
 
     // ---- Zwei Uzis (ab x3): kommen aus den unteren Ecken und zielen auf das Fadenkreuz
-    if (g.twin > 0.02) {
+    if (g.twin > 0.02 && g.armUp < 0.98) {
       const hot = !g.dead && g.hot;
       for (let i = 0; i < 2; i++) {
         const u = UZIS[i];
         const out = i ? 1 : -1;
         // Rückstoß schiebt die Waffe entlang ihres Laufs zurück: nach unten außen
         const ox = Math.round(sway * 0.6 + out * (g.kicks[i] * 3 + (1 - g.twin) * 40));
-        const oy = Math.round(bobY + g.kicks[i] * 5 + drop + (1 - g.twin) * 110);
+        const oy = Math.round(bobY + g.kicks[i] * 5 + drop + (1 - g.twin) * 110 + g.armUp * 130);
         const fired = g.side === i && g.twin > 0.5 && g.muzzle > 0.3;
         if (fired) {
           const mx = cx + u.mx + ox,
@@ -896,6 +899,60 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
         }
         if (coreOn) hud.sprite2d(`uzi${i}_core`, gx, gy, 1, CORES[core].col, 1);
       }
+    }
+
+    // ---- Sonderwaffe: kommt von unten rechts ins Bild und zielt auf das Fadenkreuz
+    if (g.arm && g.armUp > 0.02) {
+      const art = ARSENAL[g.arm];
+      const w = WEAPONS[g.arm];
+      const t = g.armT;
+      let frame = 0,
+        jx = 0,
+        jy = 0,
+        dip = 0,
+        flash = 0;
+      if (g.arm === 'shotgun') {
+        // durchladen: der Vorderschaft fährt zurück und wieder vor
+        frame = t > 0.2 && t < 0.5 ? (t > 0.27 && t < 0.4 ? 2 : 1) : 0;
+        flash = 1.25;
+      } else if (g.arm === 'chainsaw') {
+        frame = Math.floor(g.armSpin) % 3;
+        // der Motor schüttelt die Säge – beim Schneiden heftig; mit Gas stößt sie nach vorn
+        const amp = 0.5 + g.sawRev * 1.1 + g.sawBite * 2;
+        const push = Math.max(0, g.sawRev - 0.3) * 12;
+        jx = Math.sin(ui.clock * 71) * amp - push;
+        jy = Math.cos(ui.clock * 93) * amp - push * 0.6;
+      } else if (g.arm === 'launcher') {
+        // die Trommel dreht nach dem Schuss eine Kammer weiter
+        frame = t < 0.07 ? 0 : t < 0.15 ? 1 : t < 0.23 ? 2 : 0;
+        flash = 0.8;
+      } else if (g.arm === 'plasma') {
+        frame = Math.floor(g.armSpin) % 3;
+        flash = 0.55;
+      } else {
+        // nach dem Schuss ist das Rohr leer: die Waffe taucht ab und kommt geladen wieder
+        const u = (t * g.armRate - 0.3) / 0.55;
+        if (g.armAmmo <= 0) frame = 1;
+        else if (u < 1) {
+          if (u > 0) dip = Math.sin(u * Math.PI) * 70;
+          frame = u < 0.5 ? 1 : 0;
+        }
+        flash = 1.1;
+      }
+      const f = art.frames[frame];
+      // Rückstoß schiebt die Waffe entlang ihres Laufs zurück: nach unten rechts
+      const kick = g.armKick * (g.arm === 'plasma' ? 3 : g.arm === 'chainsaw' ? 0 : g.arm === 'launcher' ? 10 : 15);
+      const rise = 1 - g.armUp;
+      const ox = Math.round(sway * 0.7 + kick * 0.8 + rise * 50 + jx);
+      const oy = Math.round(bobY + kick * 0.6 + drop + rise * 135 + dip + jy);
+      if (flash > 0 && g.muzzle > 0.3 && t < 0.12) {
+        const mx = cx + art.mx + ox,
+          my = H / 2 + art.my + oy;
+        hud.sprite2d('flash' + g.flashIdx, mx - 38 * flash, my - 38 * flash, flash, w.col, 1);
+      }
+      const gx = Math.round(cx + f.ax) + ox,
+        gy = Math.round(H / 2 + f.ay) + oy;
+      hud.sprite2d('w_' + g.arm + frame, gx, gy, 1, WHITE, 0, 1, tmpL);
     }
   }
 
@@ -1040,6 +1097,24 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       hud.text(ui.touch ? 'KNOPF RECHTS: ENTLADUNG' : ui.pad ? 'B: ENTLADUNG' : 'RECHTSKLICK: ENTLADUNG', cx, H / 2 - 30, 1, lvCol, 0.5, 0.6);
     }
 
+    // ---- Sonderwaffe: Bildchen und was noch in ihr steckt (unten, links der Mitte – dort sitzt sonst die MG)
+    if (g.arm) {
+      const w = WEAPONS[g.arm];
+      const out = g.armOut && g.armAmmo > 0;
+      const ic = r.rects['wi_' + g.arm];
+      // geschultert rückt die Anzeige nach links: in der Mitte steht dann wieder die MG mit ihrem Gurt
+      const ax = cx - 26 - Math.round((1 - g.armUp) * 24);
+      const low = g.armAmmo <= w.ammo * 0.25;
+      const col: RGB = !out ? DIM : low && Math.floor(ui.clock * 6) & 1 ? WHITE : w.col;
+      const n = g.arm === 'chainsaw' ? Math.ceil(g.armAmmo) + '%' : String(Math.ceil(g.armAmmo));
+      hud.sprite2d('wi_' + g.arm, ax - ic.w + 1, by - 11 - ic.h + 1, 1, INK);
+      hud.sprite2d('wi_' + g.arm, ax - ic.w, by - 11 - ic.h, 1, out ? WHITE : [0.45, 0.45, 0.5]);
+      hud.text(n, ax, by - 8, 2, col, 1, out ? 0.4 : 0);
+      // geschultert: wie man sie wieder in die Hand bekommt
+      if (!out && g.armAmmo > 0 && !ui.touch) hud.text(ui.pad ? 'STICK-KLICK' : 'TAB', ax - ic.w - 4, by - 18, 1, LAV, 1);
+      else if (g.core && out) hud.text('RUHT', bx + bw, by - 39, 1, DIM, 1);
+    }
+
     // ---- Munitionskern: Name, Restzeit, Symbol (über der Feuerrate)
     if (g.core) {
       const c = CORES[g.core];
@@ -1163,7 +1238,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       let px = (-fz * dx + fx * dz) * sc,
         py = -(fx * dx + fz * dz) * sc;
       const l = Math.hypot(px, py);
-      if (p.kind === 'core' || p.kind === 'boon' || p.kind === 'life') {
+      if (p.kind === 'core' || p.kind === 'boon' || p.kind === 'life' || p.kind === 'arm') {
         // Kerne bleiben auch am Radarrand sichtbar: sie sind das Ziel der Welle – ebenso der Segen
         // am Altar und ein Lebenslicht
         if (l > 19) {
@@ -1171,7 +1246,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
           py *= 19 / l;
         }
         const big = Math.floor(ui.clock * 5) & 1 ? 3 : 2;
-        hud.fill(Math.round(rcx + px - big / 2), Math.round(rcy + py - big / 2), big, big, p.kind === 'core' ? CORES[p.core].col : p.kind === 'boon' ? SOUL : CANDLE, 1);
+        hud.fill(Math.round(rcx + px - big / 2), Math.round(rcy + py - big / 2), big, big, p.kind === 'core' ? CORES[p.core].col : p.kind === 'boon' ? SOUL : p.kind === 'arm' ? WEAPONS[p.arm ?? 'shotgun'].col : CANDLE, 1);
       } else if (l < 19 && Math.floor(ui.clock * 5) & 1) hud.fill(Math.round(rcx + px), Math.round(rcy + py), 1, 1, WHITE, 1);
     }
     hud.fill(rcx - 1, rcy - 1, 2, 2, WHITE, 0.6);

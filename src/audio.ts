@@ -61,6 +61,14 @@ export class Audio {
   private lastSaw = 0;
   private lastVortex = 0;
   private lastVortexEnd = 0;
+  private lastPlasma = 0;
+  private lastPlasmaHit = 0;
+  private lastTink = 0;
+  private lastBlast = 0;
+  /** Motor der Kettensäge: läuft durch, sobald er einmal gebraucht wurde (siehe saw) */
+  private sawNodes: { o1: OscillatorNode; o2: OscillatorNode; lp: BiquadFilterNode; lfo: OscillatorNode; lfoG: GainNode; nf: BiquadFilterNode; ng: GainNode; g: GainNode } | null = null;
+  private sawRev = 0;
+  private sawBite = false;
   /** Rauschen der Wasserfälle: läuft durch, die Lautstärke folgt dem Abstand (siehe setFalls) */
   private fallGain: GainNode | null = null;
   private fallVol = 0;
@@ -381,6 +389,193 @@ export class Audio {
     this.lastVortexEnd = t;
     this.tone('sine', 240, 40, t, 0.22, 0.5 * vol, this.sfxBus);
     this.burst('lowpass', 1600, 0.8, t, 0.16, 0.3 * vol, this.sfxBus, 150);
+  }
+
+  // ---------------------------------------------------------------- Sonderwaffen
+
+  /** Flinte: breiter Knall mit Bauch */
+  shotgun(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.burst('lowpass', 3800, 0.6, t, 0.26, 0.75, this.sfxBus, 260);
+    this.burst('bandpass', 1500, 0.8, t, 0.09, 0.4, this.sfxBus, 600);
+    this.tone('sine', 170, 42, t, 0.24, 0.6, this.sfxBus);
+    this.tone('square', 95, 48, t, 0.08, 0.16, this.sfxBus);
+  }
+
+  /** Flinte: der Vorderschaft fährt zurück und wieder vor */
+  pump(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    for (const [dt, f] of [[0, 1700], [0.13, 2300]]) {
+      this.burst('bandpass', f, 2.2, t + dt, 0.045, 0.3, this.sfxBus);
+      this.tone('triangle', f * 0.16, f * 0.09, t + dt, 0.04, 0.16, this.sfxBus);
+    }
+  }
+
+  /**
+   * Kettensäge: rev = 0 (aus), um 0.3 Leerlauf, 1 Vollgas; bite = die Kette frisst sich gerade in
+   * etwas. Der Motor entsteht beim ersten Aufruf und läuft danach stumm weiter.
+   */
+  saw(rev: number, bite = false): void {
+    if (!this.ctx || (rev <= 0 && !this.sawNodes)) return;
+    const ctx = this.ctx;
+    if (!this.sawNodes) {
+      const o1 = ctx.createOscillator();
+      o1.type = 'sawtooth';
+      const o2 = ctx.createOscillator();
+      o2.type = 'square';
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.Q.value = 1.4;
+      // Tuckern: im Leerlauf hört man die einzelnen Zündungen
+      const trem = ctx.createGain();
+      trem.gain.value = 0.62;
+      const lfo = ctx.createOscillator();
+      lfo.type = 'square';
+      const lfoG = ctx.createGain();
+      lfo.connect(lfoG);
+      lfoG.connect(trem.gain);
+      const g = ctx.createGain();
+      g.gain.value = 0;
+      o1.connect(lp);
+      o2.connect(lp);
+      lp.connect(trem);
+      trem.connect(g);
+      // die Kette: Rauschen, das beim Sägen tiefer und lauter wird
+      const src = ctx.createBufferSource();
+      src.buffer = this.noise;
+      src.loop = true;
+      const nf = ctx.createBiquadFilter();
+      nf.type = 'bandpass';
+      nf.Q.value = 0.9;
+      const ng = ctx.createGain();
+      ng.gain.value = 0;
+      src.connect(nf);
+      nf.connect(ng);
+      ng.connect(g);
+      g.connect(this.sfxBus);
+      o1.start();
+      o2.start();
+      lfo.start();
+      src.start();
+      this.sawNodes = { o1, o2, lp, lfo, lfoG, nf, ng, g };
+      this.sawRev = -1;
+    }
+    if (Math.abs(rev - this.sawRev) < 0.01 && bite === this.sawBite) return;
+    this.sawRev = rev;
+    this.sawBite = bite;
+    const n = this.sawNodes;
+    const t = ctx.currentTime;
+    const f = 46 + rev * 78 - (bite ? 16 : 0);
+    n.o1.frequency.setTargetAtTime(f, t, 0.05);
+    n.o2.frequency.setTargetAtTime(f * 1.5 + 2, t, 0.05);
+    n.lp.frequency.setTargetAtTime(520 + rev * 2300, t, 0.05);
+    n.lfo.frequency.setTargetAtTime(12 + rev * 26, t, 0.05);
+    n.lfoG.gain.setTargetAtTime(0.38 - rev * 0.24, t, 0.05);
+    n.nf.frequency.setTargetAtTime(bite ? 1250 : 2700, t, 0.04);
+    n.ng.gain.setTargetAtTime(rev > 0.5 ? (bite ? 0.55 : 0.2) * rev : 0, t, 0.04);
+    n.g.gain.setTargetAtTime(rev <= 0 ? 0 : 0.07 + rev * 0.15, t, 0.06);
+  }
+
+  /** Granatwerfer: dumpfes Plopp */
+  grenade(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone('sine', 240, 62, t, 0.14, 0.55, this.sfxBus);
+    this.burst('lowpass', 1300, 1.2, t, 0.1, 0.4, this.sfxBus, 300);
+    this.burst('bandpass', 2800, 2, t + 0.02, 0.04, 0.12, this.sfxBus);
+  }
+
+  /** Eine Granate springt auf */
+  tink(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (t - this.lastTink < 0.05) return;
+    this.lastTink = t;
+    const p = 0.9 + Math.random() * 0.25;
+    this.tone('triangle', 1500 * p, 950 * p, t, 0.05, 0.16 * vol, this.sfxBus);
+    this.burst('highpass', 4200, 0.7, t, 0.03, 0.1 * vol, this.sfxBus);
+  }
+
+  /** Plasmawerfer: ein kurzer, singender Bolzen */
+  plasma(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (t - this.lastPlasma < 0.045) return;
+    this.lastPlasma = t;
+    const p = 0.94 + Math.random() * 0.12;
+    this.tone('sawtooth', 980 * p, 230, t, 0.1, 0.13, this.sfxBus);
+    this.tone('sine', 1900 * p, 520, t, 0.07, 0.12, this.sfxBus);
+    this.burst('bandpass', 2600, 2.4, t, 0.05, 0.1, this.sfxBus, 900);
+  }
+
+  /** Ein Plasmabolzen schlägt ein */
+  plasmaHit(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (t - this.lastPlasmaHit < 0.05) return;
+    this.lastPlasmaHit = t;
+    this.burst('highpass', 3000, 0.8, t, 0.09, 0.16 * vol, this.sfxBus, 7000);
+    this.tone('sine', 420, 140, t, 0.08, 0.12 * vol, this.sfxBus);
+  }
+
+  /** Raketenwerfer: die Rakete faucht aus dem Rohr */
+  rocket(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.burst('bandpass', 420, 0.7, t, 0.55, 0.5, this.sfxBus, 2600);
+    this.burst('lowpass', 900, 0.8, t, 0.18, 0.5, this.sfxBus, 200);
+    this.tone('sawtooth', 130, 58, t, 0.3, 0.22, this.sfxBus);
+  }
+
+  /** Granate oder Rakete geht hoch: tiefer und länger als die Sprengladung; size 1 = Granate, 2 = Rakete */
+  blast(vol: number, size = 1): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (t - this.lastBlast < 0.06) return;
+    this.lastBlast = t;
+    const k = size > 1 ? 1.35 : 1;
+    this.burst('lowpass', 2400, 0.7, t, 0.42 * k, 0.75 * vol, this.sfxBus, 70);
+    this.tone('sine', 130 / k, 28, t, 0.45 * k, 0.75 * vol, this.sfxBus);
+    this.tone('triangle', 62, 30, t + 0.03, 0.5 * k, 0.3 * vol, this.sfxBus);
+    this.burst('bandpass', 3400, 0.8, t, 0.06, 0.25 * vol, this.sfxBus);
+    if (size > 1) this.burst('lowpass', 420, 0.5, t + 0.12, 0.7, 0.3 * vol, this.sfxBus, 90);
+  }
+
+  /** Eine Sonderwaffe erscheint in der Arena */
+  armSpawn(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.burst('bandpass', 1900, 3, t, 0.06, 0.25, this.sfxBus);
+    [50, 57, 62].forEach((n, i) => this.tone('square', midi(n), midi(n), t + 0.05 + i * 0.07, 0.12, 0.1, this.sfxBus));
+    this.tone('triangle', midi(74), midi(74), t + 0.26, 0.3, 0.12, this.delay);
+  }
+
+  /** Sonderwaffe aufgenommen: sattes Einrasten */
+  armPickup(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.burst('bandpass', 1300, 2, t, 0.05, 0.4, this.sfxBus);
+    this.burst('bandpass', 2400, 2.5, t + 0.1, 0.05, 0.4, this.sfxBus);
+    this.tone('square', 110, 82, t, 0.12, 0.2, this.sfxBus);
+    [62, 69, 74].forEach((n, i) => this.tone('sawtooth', midi(n), midi(n), t + 0.12 + i * 0.05, 0.14, 0.08, this.sfxBus));
+  }
+
+  /** Waffenwechsel */
+  swap(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.burst('bandpass', 2100, 2.5, t, 0.04, 0.25, this.sfxBus);
+    this.tone('triangle', 300, 190, t, 0.05, 0.14, this.sfxBus);
+  }
+
+  /** Die Sonderwaffe ist leer */
+  armEmpty(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.burst('highpass', 3600, 1, t, 0.03, 0.22, this.sfxBus);
+    this.tone('square', 190, 120, t + 0.04, 0.1, 0.12, this.sfxBus);
   }
 
   /** Kettenblitz springt über */
