@@ -894,7 +894,7 @@ export type PerkId = 'vamp' | 'heart' | 'calm' | 'core' | 'swift' | 'echo' | 'th
  * bis zum Ende der Partie. max: so oft lässt sich ein Segen stapeln (jede Stufe wirkt noch einmal).
  */
 export const PERKS: Record<PerkId, { name: string; desc: string; col: RGB; max: number }> = {
-  vamp: { name: 'BLUTDURST', desc: 'KILLS HEILEN: MAX. 1 LEBEN JE SEK.', col: [1, 0.25, 0.35], max: 2 },
+  vamp: { name: 'BLUTDURST', desc: 'KILLS HEILEN (MAX. 1 LEBEN/SEK.)', col: [1, 0.25, 0.35], max: 2 },
   heart: { name: 'EISENHERZ', desc: '+30 MAX. LEBEN UND VOLL GEHEILT', col: [1, 0.55, 0.65], max: 3 },
   calm: { name: 'LANGER ATEM', desc: 'DER RAUSCH KÜHLT LANGSAMER AB', col: [1, 0.72, 0.3], max: 2 },
   core: { name: 'KERNSCHMIED', desc: 'KERNE HALTEN 50% LÄNGER', col: [0.3, 0.88, 1], max: 2 },
@@ -909,7 +909,7 @@ export const PERKS: Record<PerkId, { name: string; desc: string; col: RGB; max: 
   ember: { name: 'GLUTSPRUNG', desc: 'SPRUNG ENTZÜNDET, WAS ER STREIFT', col: [1, 0.52, 0.14], max: 1 },
   skin: { name: 'STEINHAUT', desc: 'TREFFER SCHMERZEN 15% WENIGER', col: [0.72, 0.78, 0.9], max: 2 },
   rob: { name: 'GRABRÄUBER', desc: 'DIE BRUT LÄSST MEHR BEUTE FALLEN', col: [0.95, 0.75, 0.4], max: 2 },
-  chill: { name: 'FROSTHAUCH', desc: 'ENTLADUNG LÄSST DIE BRUT ERSTARREN', col: FROST, max: 1 },
+  chill: { name: 'FROSTHAUCH', desc: 'ENTLADUNG FRIERT DIE BRUT EIN', col: FROST, max: 1 },
 };
 export const PERK_IDS = Object.keys(PERKS) as PerkId[];
 /** Vergeltung schlägt höchstens so oft zurück (s) */

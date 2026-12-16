@@ -18,6 +18,7 @@ import {
   PERKS,
   SOUL,
   TWIN_LEVEL,
+  type PerkId,
   type Game,
 } from './game/game';
 import { FLOOD_TOP } from './game/arena';
@@ -114,10 +115,10 @@ const TOUCH_BTN = [0.91, 0.43] as const;
 /** ... und die des Sprung-Knopfs darunter (passt zu Input.DASH_ZONE) */
 const TOUCH_DASH = [0.91, 0.71] as const;
 /** Segenswahl: Oberkante der ersten Zeile, Zeilenhöhe, Abstand, Breite */
-const PICK_Y = 76,
-  PICK_H = 34,
-  PICK_GAP = 6,
-  PICK_W = 268;
+const PICK_Y = 62,
+  PICK_H = 33,
+  PICK_GAP = 4,
+  PICK_W = COL_W;
 /** Einstellungen: Oberkante der ersten Zeile, Zeilenhöhe, Abstand, Breite */
 const SET_Y = 62,
   SET_H = 14,
@@ -486,6 +487,54 @@ function drawPause(r: Renderer, g: Game, ui: Ui): void {
   else footer(r, [[['RECHTSKLICK / LEERTASTE', dl]], [['SHIFT / MITTLERE MAUSTASTE', 'SPRUNG']], null, toggles(ui)]);
 }
 
+/**
+ * Segenswahl: Schriftzug, darunter woher der Segen kommt; bis zu drei Karten in Spaltenbreite (Symbol,
+ * Name, Wirkung, bei mehrstufigen Segen die Stufe), die markierte leuchtet in der Farbe des Segens.
+ * Darunter, wie man wählt, und eine Karte mit den Segen, die man schon hat.
+ */
+function drawChoice(r: Renderer, g: Game, ui: Ui, choice: readonly PerkId[]): void {
+  const hud = r.hud;
+  const cx = r.W / 2;
+  const x0 = Math.round(cx - PICK_W / 2),
+    x1 = x0 + PICK_W;
+  dim(r);
+  dim(r);
+  title(r, 'SEGEN', 14, 4, WHITE, [0.85, 0.12, 0.75], ui.clock);
+  // woher der Segen kommt: vom gefallenen Fürsten oder aus der vollen Seelenschale
+  if (g.choiceWhy === 'altar') tagline(r, [['DIE SEELENSCHALE IST VOLL', SOUL]], 48);
+  else tagline(r, [[g.bossName, g.bossCol], ['IST GEFALLEN', LAV]], 48);
+  const nudge = Math.round(Math.sin(ui.clock * 6) * 1.5);
+  choice.forEach((id, i) => {
+    const p = PERKS[id];
+    const y = PICK_Y + i * (PICK_H + PICK_GAP);
+    const on = i === ui.pick;
+    const glow = on ? 0.55 + 0.25 * Math.sin(ui.clock * 7) : 0;
+    // Rahmen in der Farbe des Segens, die markierte Karte leuchtet und trägt außen die Zeiger
+    box(r, x0, y, PICK_W, PICK_H, on ? p.col : OFF, on ? [p.col[0] * 0.16 + 0.03, p.col[1] * 0.16 + 0.02, p.col[2] * 0.16 + 0.05] : PANEL, glow);
+    if (on) {
+      hud.text('>', x0 - 10 + nudge, y + 13, 1, p.col, 0, 0.5);
+      hud.text('<', x1 + 5 - nudge, y + 13, 1, p.col, 0, 0.5);
+    }
+    hud.sprite2d('perk_' + id, x0 + 7, y + 8, 2, INK);
+    hud.sprite2d('perk_' + id, x0 + 6, y + 7, 2, p.col, on ? 0.7 : 0.25);
+    hud.text(p.name, x0 + 30, y + 5, 2, on ? WHITE : p.col, 0, on ? 0.4 : 0.15);
+    hud.text(p.desc, x0 + 30, y + 22, 1, on ? LAV : DIM);
+    // mehrstufige Segen zeigen, die wievielte Stufe das wäre
+    if (p.max > 1) hud.text(g.perks[id] + 1 + '/' + p.max, x1 - 6, y + 5, 1, on ? p.col : DIM, 1);
+  });
+  const yh = PICK_Y + choice.length * (PICK_H + PICK_GAP) + 2;
+  if (ui.touch) hud.text('SEGEN ANTIPPEN ZUM NEHMEN', cx, yh, 1, DIM, 0.5);
+  else if (ui.pad) keyLine(r, [['STICK', 'WÄHLEN'], ['A', 'NEHMEN']], cx, yh);
+  else keyLine(r, [['MAUS', 'WÄHLEN'], ['KLICK', 'NEHMEN'], ['1 2 3', 'DIREKT']], cx, yh);
+  // die Segen, die man schon hat
+  if (g.perkList.length > 0) {
+    const cy = yh + 16;
+    box(r, x0, cy, PICK_W, 24, OFF, PANEL);
+    cardTab(r, cx, cy, [['BISHER', DIM], ['' + g.perkList.length, LAV]], OFF);
+    perkRow(r, g, cx, cy + 8, 16, true);
+  }
+}
+
 /** Das Einstellungsmenü: Maus-Empfindlichkeit, Auto-Feuer, Zurück – darunter eine Karte mit der Erklärung zur markierten Zeile. */
 function drawSettings(r: Renderer, ui: Ui): void {
   const hud = r.hud;
@@ -563,7 +612,7 @@ export function choiceHit(W: number, H: number, fx: number, fy: number, n: numbe
   if (Math.abs(x - W / 2) > PICK_W / 2) return -1;
   for (let i = 0; i < n; i++) {
     const y0 = PICK_Y + i * (PICK_H + PICK_GAP);
-    if (y >= y0 - 2 && y < y0 + PICK_H + 2) return i;
+    if (y >= y0 - PICK_GAP / 2 && y < y0 + PICK_H + PICK_GAP / 2) return i;
   }
   return -1;
 }
@@ -768,9 +817,13 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     return;
   }
 
-  // die Pause ist ein eigenes Bild: Waffe und Anzeigen treten ganz zurück
+  // Pause und Segenswahl sind eigene Bilder: Waffe und Anzeigen treten ganz zurück
   if (ui.mode === 'paused') {
     drawPause(r, g, ui);
+    return;
+  }
+  if (ui.mode === 'choice' && g.choice) {
+    drawChoice(r, g, ui, g.choice);
     return;
   }
 
@@ -1159,40 +1212,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
   }
 
   // ---------------------------------------------------------------- Overlays
-  if (ui.mode === 'choice' && g.choice) {
-    // ---- Segenswahl: bis zu drei Zeilen, eine davon markiert
-    dim(r);
-    // woher der Segen kommt: vom gefallenen Fürsten oder aus der vollen Seelenschale
-    if (g.choiceWhy === 'altar') hud.text('DIE SEELENSCHALE IST VOLL', cx, 30, 1, SOUL, 0.5, 0.4);
-    else hud.text(g.bossName + ' IST GEFALLEN', cx, 30, 1, g.bossCol, 0.5, 0.4);
-    title(r, 'WÄHLE EINEN SEGEN', 44, 2, WHITE, [0.85, 0.12, 0.75], ui.clock);
-    const x0 = Math.round(cx - PICK_W / 2);
-    g.choice.forEach((id, i) => {
-      const p = PERKS[id];
-      const y = PICK_Y + i * (PICK_H + PICK_GAP);
-      const on = i === ui.pick;
-      const glow = on ? 0.55 + 0.25 * Math.sin(ui.clock * 7) : 0;
-      // Rahmen in der Farbe des Segens, die markierte Zeile leuchtet
-      hud.fill(x0 - 1, y - 1, PICK_W + 2, PICK_H + 2, on ? p.col : OFF, glow);
-      hud.fill(x0, y, PICK_W, PICK_H, on ? [p.col[0] * 0.16 + 0.03, p.col[1] * 0.16 + 0.02, p.col[2] * 0.16 + 0.05] : PANEL);
-      if (!ui.touch) hud.text('[' + (i + 1) + ']', x0 + 6, y + 14, 1, on ? WHITE : DIM);
-      const ix = x0 + (ui.touch ? 10 : 30);
-      hud.sprite2d('perk_' + id, ix + 1, y + 9, 2, INK);
-      hud.sprite2d('perk_' + id, ix, y + 8, 2, p.col, on ? 0.7 : 0.25);
-      hud.text(p.name, ix + 26, y + 5, 2, on ? WHITE : p.col, 0, on ? 0.4 : 0.15);
-      hud.text(p.desc, ix + 26, y + 23, 1, on ? LAV : DIM);
-      // mehrstufige Segen zeigen, die wievielte Stufe das wäre
-      if (p.max > 1) hud.text(g.perks[id] + 1 + '/' + p.max, x0 + PICK_W - 6, y + 5, 1, on ? p.col : DIM, 1);
-    });
-    const yh = PICK_Y + g.choice.length * (PICK_H + PICK_GAP) + 6;
-    if (ui.pad) hud.text('STICK - WÄHLEN   A - NEHMEN', cx, yh, 1, YELLOW, 0.5, 0.4);
-    else if (Math.floor(ui.clock * 2.2) & 1 || ui.touch) hud.text(ui.touch ? 'SEGEN ANTIPPEN' : 'MAUS ODER [W] [S] - WÄHLEN   KLICK - NEHMEN', cx, yh, 1, YELLOW, 0.5, 0.4);
-    else hud.text('ODER GLEICH [1] [2] [3]', cx, yh, 1, YELLOW, 0.5, 0.4);
-    if (g.perkList.length > 0) {
-      hud.text('BISHER', cx, yh + 14, 1, DIM, 0.5);
-      perkRow(r, g, cx, yh + 24, 13, true);
-    }
-  } else if (ui.mode === 'dead') {
+  if (ui.mode === 'dead') {
     drawDead(r, g, ui);
   }
 }
