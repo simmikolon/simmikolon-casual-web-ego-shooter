@@ -9,7 +9,7 @@ import { buildSprites } from './art/sprites';
 import { buildFont } from './art/font';
 import { ARENAS, FLOOD_TOP } from './game/arena';
 import { DIFFICULTIES, DIFF_DEFAULT, DIFF_LEGACY } from './game/difficulty';
-import { ENEMIES, EYE, Game, LORE, MARKS, MUTATORS, PERKS, type Controls, type EType, type Mark, type MutId, type PerkId } from './game/game';
+import { ENEMIES, EYE, Game, LORE, MARKS, MUTATORS, PERKS, SQUADS, type Controls, type EType, type Mark, type MutId, type PerkId } from './game/game';
 import { Audio } from './audio';
 import { Input } from './input';
 import {
@@ -553,13 +553,15 @@ function boot(): void {
   };
   /**
    * Zum Testen: ?mut=dark stellt die laufende Welle unter diesen Mutator, ?elite zeichnet alle Monster,
-   * ?dieb schickt sofort einen Langfinger.
+   * ?dieb schickt sofort einen Langfinger, ?rotte=wache eine Rotte (ohne Namen: irgendeine).
    */
   const testWave = (g: Game): void => {
     const mut = params.get('mut') ?? '';
     if (mut in MUTATORS) g.setMutator(mut as MutId);
     testBrood(g);
     if (params.has('dieb')) g.spawnThief();
+    const rotte = params.get('rotte');
+    if (rotte !== null) g.sendSquad(rotte in SQUADS ? rotte : undefined);
     const mark = params.get('elite');
     if (mark !== null) for (const e of g.enemies) g.brand(e, mark in MARKS ? (mark as Mark) : undefined);
   };
@@ -590,7 +592,7 @@ function boot(): void {
       }
       const tot = lv.reduce((a, b) => a + b, 0);
       out.push(
-        `run ${k}: t=${game.time.toFixed(0)}s kills=${game.kills} score=${game.score} wave=${game.wave} cores=${game.corePicks} entl=${game.discharges} sprung=${game.dashes} glut=${game.scorches} fürst=${game.bossKills} altar=${game.boons} kraft=${game.powerPicks} licht=${game.lifePicks}/${game.revives} segen=${game.perkList.map((id) => id + (game.perks[id] > 1 ? game.perks[id] : '')).join('+') || '-'} multi=${game.bestMulti} male=${game.eliteKills} dieb=${game.thiefKills}/${game.thiefSeen} galle=${game.acidBurns} mut=${game.mutLog.join('+') || '-'} lv%=${lv
+        `run ${k}: t=${game.time.toFixed(0)}s kills=${game.kills} score=${game.score} wave=${game.wave} cores=${game.corePicks} entl=${game.discharges} sprung=${game.dashes} glut=${game.scorches} fürst=${game.bossKills} altar=${game.boons} kraft=${game.powerPicks} licht=${game.lifePicks}/${game.revives} segen=${game.perkList.map((id) => id + (game.perks[id] > 1 ? game.perks[id] : '')).join('+') || '-'} multi=${game.bestMulti} male=${game.eliteKills} dieb=${game.thiefKills}/${game.thiefSeen} galle=${game.acidBurns} eigentor=${game.ownGoals} rotten=${game.squads} mut=${game.mutLog.join('+') || '-'} lv%=${lv
           .slice(1)
           .map((v) => Math.round((v / tot) * 100))
           .join('/')} | ${marks.join(' ')}`,

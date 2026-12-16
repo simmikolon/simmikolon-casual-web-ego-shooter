@@ -53,6 +53,7 @@ export class Audio {
   private lastSplash = 0;
   private lastBrood = 0;
   private lastSquelch = 0;
+  private lastBump = 0;
   /** Rauschen der Wasserfälle: läuft durch, die Lautstärke folgt dem Abstand (siehe setFalls) */
   private fallGain: GainNode | null = null;
   private fallVol = 0;
@@ -854,6 +855,43 @@ export class Audio {
     for (const [k, dur, peak] of parts) this.tone('sine', f * k, f * k * 0.996, t, dur, peak * vol, k > 1.4 ? this.delay : this.sfxBus, 0.004);
     this.burst('bandpass', 2400, 2, t, 0.07, 0.3 * vol, this.sfxBus);
     this.tone('square', f * 2, f * 2, t, 0.05, 0.08 * vol, this.sfxBus);
+  }
+
+  /** Der Glöckner fällt, sein Bann bricht: die Glocke scheppert zu Boden und erstickt */
+  hush(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const f = midi(57 + this.key);
+    for (const [k, peak] of [
+      [1, 0.26],
+      [1.19, 0.18],
+      [2.74, 0.1],
+    ]) this.tone('sine', f * k, f * k * 0.72, t, 0.26, peak * vol, this.sfxBus, 0.003);
+    this.burst('bandpass', 1900, 3, t, 0.09, 0.3 * vol, this.sfxBus, 700);
+    this.burst('lowpass', 500, 1, t + 0.05, 0.3, 0.26 * vol, this.sfxBus, 90);
+  }
+
+  /** Ein Häscher reißt im Satz ein anderes Monster um: dumpfer Aufprall */
+  bump(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (t - this.lastBump < 0.05) return;
+    this.lastBump = t;
+    this.tone('sine', 150, 48, t, 0.13, 0.34 * vol, this.sfxBus);
+    this.burst('lowpass', 900, 0.8, t, 0.09, 0.26 * vol, this.sfxBus, 200);
+  }
+
+  /** Eine Rotte zieht ein: zwei Stöße auf dem Horn */
+  rotte(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const f = midi(45 + this.key);
+    [0, 0.26].forEach((at, i) => {
+      const dur = i ? 0.55 : 0.2;
+      this.tone('sawtooth', f, f * (i ? 0.985 : 1), t + at, dur, 0.13, this.sfxBus, 0.03);
+      this.tone('square', f * 1.5, f * 1.5 * (i ? 0.985 : 1), t + at, dur, 0.05, this.delay, 0.03);
+    });
+    this.burst('lowpass', 420, 1.2, t, 0.8, 0.12, this.sfxBus, 180);
   }
 
   /** Ein Gallert zerplatzt in kleinere: nasses Schmatzen */

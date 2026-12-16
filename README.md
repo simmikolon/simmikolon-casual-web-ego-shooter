@@ -235,6 +235,50 @@ Taucht eine dieser Arten zum ersten Mal in einer Partie auf, stellt sie sich
 mit einer Zeile vor (`NEU: UNKE` und ein Rat darunter). Das geschieht nur die
 ersten beiden Male je Art – danach kennt man sich.
 
+### Die Brut steht sich selbst im Weg
+
+Was die Gruft schickt, verträgt sich nicht. Wer das ausnutzt, lässt die
+Monster einen Teil der Arbeit tun:
+
+- **Galle ätzt alle.** Die Pfützen der Unken verätzen auch jeden Läufer, der
+  hindurchwatet – nur Flieger, die Unken selbst und der Fürst bleiben heil.
+  Wer eine Meute durch die Galle lockt, bekommt sie angeschlagen heraus.
+- **Der Häscher reißt um.** Was in der Bahn seines Satzes steht, fliegt zur
+  Seite und steckt einen Schlag ein; ein Schild zerspringt dabei. Wer sich so
+  stellt, dass die Meute zwischen ihm und dem geduckten Häscher steht, lässt
+  ihn hindurchpflügen – und zündet er dabei einen Blähling, umso besser.
+- **Gallerte saugen Galle auf.** Hüpft ein Gallert durch eine Pfütze, wird er
+  giftgrün: Galle macht ihm nichts mehr, und wenn er zerplatzt, hinterlässt er
+  selbst eine Pfütze – seine Kinder und Kindeskinder ebenso. Eine Unke neben
+  einem Gallert ist also ein Grund, den Gallert zuerst und aus der Ferne zu
+  erledigen.
+- **Der Glöckner verstummt.** Fällt er, bricht sein Bann: wen er aufgepeitscht
+  hat, der taumelt knapp zwei Sekunden benommen (Sterne über dem Kopf).
+  Erwischt man ihn mitten im Ausholen (`VERSTUMMT!`), bleibt der Schlag aus und
+  es taumelt alles, was ihm gerade zuhörte – gut zweieinhalb Sekunden, in denen
+  niemand zuschlägt, springt oder platzt.
+
+Stirbt ein Monster an der Galle oder unter einem Häscher, ist das ein
+`EIGENTOR!`: der Kill zählt für den Spieler, mit doppelten Punkten.
+
+### Rotten
+
+Ab Welle 5 zieht in jeder Welle eine Rotte ein: ein fester Trupp, der gemeinsam
+an einer Stelle aus dem Licht tritt, angekündigt von zwei Hornstößen und einer
+Zeile (`ROTTE: LEIBWACHE`). Ab Welle 12 sind es zwei je Welle. Zum Blutmond und
+unter den Vorzeichen Schwarm und Pulverfass bleiben sie aus. Der Preis einer
+Rotte geht vom Budget des Nachschubs ab – es kommen nicht mehr Monster, sie
+kommen nur gebündelt, und nie dieselbe Rotte zweimal hintereinander.
+
+| Rotte | ab Welle | Wer kommt |
+| --- | --- | --- |
+| Meute | 5 | drei Häscher |
+| Leibwache | 6 | eine Unke, zwei Häscher |
+| Spuk | 6 | drei Schemen, jeder von einer anderen Seite |
+| Geläut | 7 | ein Glöckner mit vier Ghulen |
+| Sumpfbrut | 8 | eine Unke, ein großes und zwei mittlere Gallerte |
+| Prozession | 10 | ein Koloss, ein Glöckner, zwei Ghule |
+
 ## Arenen
 
 | Arena | Freischaltung |
@@ -450,7 +494,8 @@ sondern jedes Bild neu als senkrechte Sprite-Flächen (`SpriteBatch.wallQuad`).
   `wraith` = Schemen, `toad` = Unke, `ringer` = Glöckner, `slime` = Gallert,
   ebenso `grunt`, `skull`, `spitter`, `bloater`, `brute`); `&ohne=wraith,slime`
   lässt Arten weg (`thief` = kein Langfinger); `&dieb` schickt sofort einen
-  Langfinger
+  Langfinger, `&rotte=wache` eine Rotte (`meute`, `wache`, `spuk`, `gelaeut`,
+  `sumpf`, `zug`; ohne Namen irgendeine)
 - `?zoo` – stellt alle Monster und jede Beute nebeneinander auf (`?zoo=neu`: Häscher, Schemen,
   Unke, Glöckner, die drei Gallerte und der Langfinger; `?zoo=lord`: dazu der Fürst,
   `?zoo=male`: jedes mit einem Mal, `?zoo=glut`: Glutsäulen in vier Stadien,
@@ -465,10 +510,11 @@ sondern jedes Bild neu als senkrechte Sprite-Flächen (`SpriteBatch.wallQuad`).
   `&simmax=1800` lässt eine Partie höchstens so viele Sekunden dauern, sonst
   900). In der Ausgabe stehen u. a. `altar` (Segen aus der Seelenschale),
   `kraft` (aufgesammelte Kraftgaben), `licht` (gefundene Lebenslichter /
-  abgewendete Tode), `dieb` (erlegte / gesichtete Langfinger) und `galle`
-  (Schläge durch Pfützen der Unken). Richtwert für die Abstimmung im Klosterhof: der Bot hält
-  als Märtyrer gut 3 Minuten durch, als Templer 5, als Pilger gut 9, als
-  Novize rund 18.
+  abgewendete Tode), `dieb` (erlegte / gesichtete Langfinger), `galle`
+  (Schläge durch Pfützen der Unken), `eigentor` (Monster, die an Galle oder
+  unter einem Häscher starben) und `rotten` (eingezogene Rotten). Richtwert für die Abstimmung im Klosterhof: der Bot hält
+  als Märtyrer gut 3 Minuten durch, als Templer gut 5, als Pilger rund 10, als
+  Novize über 20.
 - `&debug` – legt die laufende Partie in der Konsole als `game` offen
   (z. B. `game.startFlood()` in der Stufenstadt)
 - `?debug=art` – zeigt alle erzeugten Grafiken
