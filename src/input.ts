@@ -18,6 +18,11 @@ export class Input {
   clickY = 0;
   /** true, wenn dieser Klick eine echte Stelle auf dem Bild hat (bei eingefangener Maus gibt es keinen Zeiger) */
   clickFree = false;
+  /** Stelle des freien Mauszeigers in Anteilen der Spielfläche (-1 = keiner, z. B. bei eingefangener Maus) */
+  ptrX = -1;
+  ptrY = -1;
+  /** der freie Zeiger hat sich seit dem letzten Frame bewegt */
+  ptrMoved = false;
   /**
    * Liefert true, wenn ein Klick an dieser Stelle die Maus nicht einfangen soll – für
    * Schaltflächen im Menü, die man danach noch einmal treffen können muss.
@@ -93,10 +98,19 @@ export class Input {
       // auch ohne Pointer Lock nutzbar (z. B. in eingebetteten Vorschauen)
       this.lookDX += clamp(e.movementX || 0, -250, 250);
       this.lookDY += clamp(e.movementY || 0, -250, 250);
+      if (this.locked) {
+        this.ptrX = this.ptrY = -1;
+      } else {
+        const b = this.canvas.getBoundingClientRect();
+        this.ptrX = (e.clientX - b.left) / Math.max(1, b.width);
+        this.ptrY = (e.clientY - b.top) / Math.max(1, b.height);
+        this.ptrMoved = true;
+      }
     });
     document.addEventListener('pointerlockchange', () => {
       this.locked = document.pointerLockElement === canvas;
       if (!this.locked) this.mouseFire = false;
+      else this.ptrX = this.ptrY = -1;
     });
 
     // Touch: linke Bildschirmhälfte = Stick, rechte = Zielen + Dauerfeuer, Knöpfe am rechten Rand = Entladung und Sprung
@@ -193,7 +207,7 @@ export class Input {
    * Am Frame-Anfang aufrufen: liest das erste Gamepad aus (Standardbelegung). Die Sticks liegen
    * danach in padX/padY/padLook; Knöpfe lösen dieselben Signale aus wie Tasten, damit Spiel und
    * Menüs nichts davon wissen müssen: A = Sprung bzw. Bestätigen, B/RB/LT = Entladung, LB =
-   * Sprung, Start = Pause, Steuerkreuz und Stick-Ausschläge = Pfeiltasten.
+   * Sprung, Start = Pause, Y/Select = Einstellungen, Steuerkreuz und Stick-Ausschläge = Pfeiltasten.
    */
   pollPad(): void {
     const gp = this.findPad();
@@ -213,7 +227,7 @@ export class Input {
       return !!x && (x.pressed || x.value > 0.35);
     };
     this.padFire = b(7) || b(2);
-    const now = [b(0), b(1), b(4), b(5), b(6), b(9), b(12) || this.padY < -0.6, b(13) || this.padY > 0.6, b(14) || this.padX < -0.6, b(15) || this.padX > 0.6];
+    const now = [b(0), b(1), b(4), b(5), b(6), b(9), b(12) || this.padY < -0.6, b(13) || this.padY > 0.6, b(14) || this.padX < -0.6, b(15) || this.padX > 0.6, b(3) || b(8)];
     const hit = (i: number): boolean => now[i] && !this.padPrev[i];
     if (hit(0)) {
       this.dashPressed = true;
@@ -222,6 +236,7 @@ export class Input {
     if (hit(1) || hit(3) || hit(4)) this.altPressed = true;
     if (hit(2)) this.dashPressed = true;
     if (hit(5)) this.pressed.add('KeyP');
+    if (hit(10)) this.pressed.add('KeyO');
     ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].forEach((code, i) => {
       if (hit(6 + i)) this.pressed.add(code);
     });
@@ -254,6 +269,7 @@ export class Input {
     this.lookDY = 0;
     this.pressed.clear();
     this.clicked = false;
+    this.ptrMoved = false;
     this.altPressed = false;
     this.dashPressed = false;
   }

@@ -380,6 +380,8 @@ export interface Controls {
   alt: boolean;
   /** Sprung auslösen (einmaliger Tastendruck) */
   dash: boolean;
+  /** Auto-Feuer: feuert von selbst, solange das Fadenkreuz auf einem Monster in Reichweite liegt */
+  auto?: boolean;
 }
 
 const LEVEL_AT = [0, 0.12, 0.28, 0.46, 0.66, 0.86];
@@ -439,6 +441,8 @@ const CORE_REFILL = 0.5;
 const SPLIT_PELLETS = 5;
 const SPLIT_FAN = 0.36;
 const SPLIT_RANGE = 7.5;
+/** Reichweite des Auto-Feuers – weiter weg muss man selbst abdrücken */
+export const AUTO_RANGE = 16;
 /** Splitter feuert schwerere Salven, dafür etwas langsamer */
 const SPLIT_RATE = 0.62;
 const ARC_JUMPS = 3;
@@ -782,6 +786,8 @@ export class Game {
   hurtFlash = 0;
   hitMarker = 0;
   killMarker = 0;
+  /** Auto-Feuer hat in diesem Frame ein Monster im Fadenkreuz */
+  autoLock = false;
   screenFlash = 0;
   dmgDirs: { a: number; t: number }[] = [];
 
@@ -894,7 +900,9 @@ export class Game {
     if (!this.dead) {
       this.time += dt;
       this.updatePlayer(dt, c);
-      this.updateWeapon(dt, c.fire, c.alt);
+      // Auto-Feuer prüft nach der Drehung dieses Frames, damit es genau dorthin schießt, wo das Fadenkreuz jetzt liegt
+      this.autoLock = !!c.auto && this.inSights();
+      this.updateWeapon(dt, c.fire || this.autoLock, c.alt);
       this.direct(dt);
       if (this.multiT > 0) {
         this.multiT -= dt;
@@ -1160,6 +1168,20 @@ export class Game {
     this.kicks[this.side] = heavy ? 1.5 : 1;
     this.shake = Math.min(1.6, this.shake + (heavy ? 0.3 : 0.16) + this.heat * 0.14);
     this.sfx.shot(this.heat, core, two, two ? (this.side ? 1 : -1) : 0);
+  }
+
+  /**
+   * Liegt das Fadenkreuz auf einem Monster in Reichweite, ohne Wand dazwischen? Dieselbe Prüfung wie ein
+   * echter Schuss (ohne Streuung); mit dem Splitter-Kern zählt dessen kürzere Reichweite.
+   */
+  inSights(range = AUTO_RANGE): boolean {
+    if (this.dead) return false;
+    const A = this.arena;
+    const dx = Math.cos(this.yaw),
+      dz = Math.sin(this.yaw);
+    const maxT = Math.min(A.ray(this.x, this.z, dx, dz, range, A.shot), this.core === 'split' ? SPLIT_RANGE : range);
+    for (const e of this.enemies) if (this.rayHit(e, dx, dz, maxT) >= 0) return true;
+    return false;
   }
 
   /** Abstand entlang des Strahls, in dem er das Monster trifft, sonst -1. */

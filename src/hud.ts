@@ -1,11 +1,17 @@
 // HUD und Menüs. Alles wird in denselben Niedrig-Auflösungs-Puffer gezeichnet
 // wie die Welt und bekommt dadurch Bloom und Röhren-Look gratis dazu.
-import { CORES, DISCHARGE_LEVEL, EYE, GATE_DUE, GATE_FREE, GATE_SHUT, HOT_LEVEL, LEVEL_COLORS, MARKS, MUTATORS, PERKS, TWIN_LEVEL, type Game } from './game/game';
+import { AUTO_RANGE, CORES, DISCHARGE_LEVEL, EYE, GATE_DUE, GATE_FREE, GATE_SHUT, HOT_LEVEL, LEVEL_COLORS, MARKS, MUTATORS, PERKS, TWIN_LEVEL, type Game } from './game/game';
 import { UZIS } from './art/uzi';
 import type { Renderer, RGB } from './gfx/renderer';
 import { angDiff } from './core/util';
 
-export type Mode = 'title' | 'playing' | 'paused' | 'choice' | 'dead';
+export type Mode = 'title' | 'playing' | 'paused' | 'choice' | 'dead' | 'settings';
+
+/** Grenzen der Maus-Empfindlichkeit */
+export const SENS_MIN = 0.2,
+  SENS_MAX = 3;
+/** Zeilen des Einstellungsmenüs: Maus-Empfindlichkeit, Auto-Feuer, Zurück */
+export const SETTINGS_ROWS = 3;
 
 export interface Ui {
   mode: Mode;
@@ -15,6 +21,8 @@ export interface Ui {
   muted: boolean;
   crt: boolean;
   sens: number;
+  /** Auto-Feuer eingeschaltet */
+  autoFire: boolean;
   touch: boolean;
   /** zuletzt wurde ein Gamepad benutzt: Hinweise nennen dessen Knöpfe */
   pad: boolean;
@@ -42,6 +50,13 @@ export interface Ui {
   denyT: number;
   /** Segenswahl: markierte Zeile */
   pick: number;
+  // ---- Einstellungen
+  /** markierte Zeile im Einstellungsmenü */
+  setSel: number;
+  /** von wo aus das Menü geöffnet wurde – dorthin führt „Zurück“ */
+  setFrom: 'title' | 'paused';
+  /** der Zeiger steht über dem Knopf „Einstellungen“ */
+  setHover: boolean;
 }
 
 const WHITE: RGB = [1, 1, 1];
@@ -70,6 +85,19 @@ const PICK_Y = 76,
   PICK_H = 34,
   PICK_GAP = 6,
   PICK_W = 268;
+/** Einstellungen: Oberkante der ersten Zeile, Zeilenhöhe, Abstand, Breite */
+const SET_Y = 64,
+  SET_H = 22,
+  SET_GAP = 4,
+  SET_W = 280;
+/** Wertebereich rechts in jeder Zeile: Pfeile und die Leiste der Empfindlichkeit, vom rechten Rand aus gemessen */
+const SET_LEFT = 104,
+  SET_BAR0 = 88,
+  SET_BAR_W = 46;
+/** Knopf „Einstellungen“: Oberkante im Titel bzw. in der Pause, Breite, Höhe */
+const SET_BTN_Y = { title: 222, paused: 138 } as const;
+const SET_BTN_W = 120,
+  SET_BTN_H = 13;
 const tmpL: [number, number, number] = [1, 1, 1];
 
 export const mmss = (t: number): string => {
@@ -104,6 +132,107 @@ export function selectorHit(W: number, H: number, fx: number, fy: number, mode: 
   if (Math.abs(x - (W / 2 - SEL_DX)) < 30) return -1;
   if (Math.abs(x - (W / 2 + SEL_DX)) < 30) return 1;
   return 0;
+}
+
+/** Liegt (fx, fy) auf dem Knopf „Einstellungen“ im Titel bzw. in der Pause? */
+export function settingsButtonHit(W: number, H: number, fx: number, fy: number, mode: Mode): boolean {
+  if (mode !== 'title' && mode !== 'paused') return false;
+  const x = fx * W,
+    y = fy * H;
+  const y0 = SET_BTN_Y[mode];
+  return Math.abs(x - W / 2) <= SET_BTN_W / 2 + 2 && y >= y0 - 3 && y <= y0 + SET_BTN_H + 3;
+}
+
+/**
+ * Trifft ein Klick/Tap eine Zeile des Einstellungsmenüs? row = Zeile (-1 = keine), dir = -1/1 auf einem der
+ * Pfeile, bar = Stelle auf der Leiste der Empfindlichkeit (0..1, sonst -1).
+ */
+export function settingsHit(W: number, H: number, fx: number, fy: number): { row: number; dir: number; bar: number } {
+  const x = fx * W,
+    y = fy * H;
+  const x1 = Math.round(W / 2 - SET_W / 2) + SET_W;
+  const out = { row: -1, dir: 0, bar: -1 };
+  if (Math.abs(x - W / 2) > SET_W / 2 + 2) return out;
+  for (let i = 0; i < SETTINGS_ROWS; i++) {
+    const y0 = SET_Y + i * (SET_H + SET_GAP);
+    if (y < y0 - 2 || y >= y0 + SET_H + 2) continue;
+    out.row = i;
+    if (i === SETTINGS_ROWS - 1) break;
+    if (x >= x1 - SET_LEFT - 6 && x < x1 - SET_BAR0 - 1) out.dir = -1;
+    else if (x >= x1 - 18) out.dir = 1;
+    else if (i === 0 && x >= x1 - SET_BAR0 - 1 && x <= x1 - SET_BAR0 + SET_BAR_W + 1) out.bar = Math.min(1, Math.max(0, (x - (x1 - SET_BAR0)) / SET_BAR_W));
+    break;
+  }
+  return out;
+}
+
+/** Knopf „Einstellungen“ (Titel und Pause): Rahmen, darin der Name samt Taste */
+function settingsButton(r: Renderer, ui: Ui, y: number): void {
+  const hud = r.hud;
+  const x0 = Math.round(r.W / 2 - SET_BTN_W / 2);
+  const glow = ui.setHover ? 0.6 + 0.2 * Math.sin(ui.clock * 7) : 0;
+  hud.fill(x0 - 1, y - 1, SET_BTN_W + 2, SET_BTN_H + 2, ui.setHover ? CYAN : OFF, glow);
+  hud.fill(x0, y, SET_BTN_W, SET_BTN_H, ui.setHover ? [0.06, 0.1, 0.16] : PANEL);
+  const label = ui.touch ? 'EINSTELLUNGEN' : ui.pad ? 'Y - EINSTELLUNGEN' : '[O] EINSTELLUNGEN';
+  hud.text(label, r.W / 2, y + 3, 1, ui.setHover ? WHITE : LAV, 0.5, ui.setHover ? 0.4 : 0);
+}
+
+/** Das Einstellungsmenü: Maus-Empfindlichkeit, Auto-Feuer, Zurück – darunter die Erklärung zur markierten Zeile. */
+function drawSettings(r: Renderer, ui: Ui): void {
+  const hud = r.hud;
+  const cx = r.W / 2;
+  dim(r);
+  if (ui.setFrom === 'paused') dim(r);
+  title(r, 'EINSTELLUNGEN', 26, 3, WHITE, [0.85, 0.12, 0.75], ui.clock);
+  const x0 = Math.round(cx - SET_W / 2),
+    x1 = x0 + SET_W;
+  const names = ['MAUS-EMPFINDLICHKEIT', 'AUTO-FEUER', ui.setFrom === 'paused' ? 'ZURÜCK ZUR PAUSE' : 'ZURÜCK'];
+  for (let i = 0; i < SETTINGS_ROWS; i++) {
+    const y = SET_Y + i * (SET_H + SET_GAP);
+    const on = i === ui.setSel;
+    const glow = on ? 0.55 + 0.25 * Math.sin(ui.clock * 7) : 0;
+    hud.fill(x0 - 1, y - 1, SET_W + 2, SET_H + 2, on ? CYAN : OFF, glow);
+    hud.fill(x0, y, SET_W, SET_H, on ? [0.06, 0.1, 0.16] : PANEL);
+    const ty = y + 8;
+    if (i === SETTINGS_ROWS - 1) {
+      hud.text(names[i], cx, ty, 1, on ? WHITE : LAV, 0.5, on ? 0.4 : 0);
+      continue;
+    }
+    hud.text(names[i], x0 + 10, ty, 1, on ? WHITE : LAV, 0, on ? 0.3 : 0);
+    // Wert rechts, zwischen zwei Pfeilen
+    const arrow = on ? WHITE : DIM;
+    hud.text('<', x1 - SET_LEFT, ty, 1, arrow, 0, on ? 0.5 : 0);
+    hud.text('>', x1 - 14, ty, 1, arrow, 0, on ? 0.5 : 0);
+    if (i === 0) {
+      const k = (ui.sens - SENS_MIN) / (SENS_MAX - SENS_MIN);
+      const bx = x1 - SET_BAR0;
+      hud.fill(bx - 1, ty + 1, SET_BAR_W + 2, 5, INK);
+      hud.fill(bx, ty + 2, SET_BAR_W, 3, [0.14, 0.09, 0.22]);
+      const w = Math.max(1, Math.round(SET_BAR_W * k));
+      hud.fill(bx, ty + 2, w, 3, on ? CYAN : LAV, on ? 0.5 : 0.1);
+      // die Grundeinstellung (1.0) ist markiert
+      hud.fill(bx + Math.round((SET_BAR_W * (1 - SENS_MIN)) / (SENS_MAX - SENS_MIN)), ty + 1, 1, 5, DIM);
+      hud.text(ui.sens.toFixed(1), x1 - 20, ty, 1, on ? WHITE : LAV, 1, on ? 0.3 : 0);
+    } else {
+      const mid = x1 - (SET_LEFT + 14) / 2 + 3;
+      hud.text(ui.autoFire ? 'AN' : 'AUS', mid, ty, 1, ui.autoFire ? CYAN : DIM, 0.5, ui.autoFire ? 0.6 : 0);
+    }
+  }
+  // Erklärung zur markierten Zeile
+  let y = SET_Y + SETTINGS_ROWS * (SET_H + SET_GAP) + 6;
+  const lines =
+    ui.setSel === 0
+      ? ['WIE WEIT SICH DER BLICK JE MAUSBEWEGUNG DREHT', 'GILT AUCH FÜR DEN RECHTEN STICK']
+      : ui.setSel === 1
+        ? ['FEUERT VON SELBST, SOBALD DAS FADENKREUZ AUF EINEM', 'MONSTER IN REICHWEITE LIEGT (BIS ' + AUTO_RANGE + ' SCHRITT)']
+        : [ui.setFrom === 'paused' ? 'DANN GEHT ES WEITER, WO DU AUFGEHÖRT HAST' : 'EINSTELLUNGEN WERDEN IM BROWSER GEMERKT'];
+  for (const l of lines) {
+    hud.text(l, cx, y, 1, LAV, 0.5);
+    y += 11;
+  }
+  const hint = ui.touch ? 'ZEILE ANTIPPEN - ÄNDERN' : ui.pad ? 'STEUERKREUZ - WÄHLEN UND ÄNDERN   B - ZURÜCK' : '[W] [S] - WÄHLEN   [A] [D] - ÄNDERN   ESC - ZURÜCK';
+  hud.text(hint, cx, 188, 1, YELLOW, 0.5, 0.4);
+  if (!ui.touch) hud.text('M - TON: ' + (ui.muted ? 'AUS' : 'AN') + '   C - CRT: ' + (ui.crt ? 'AN' : 'AUS') + '   F - VOLLBILD', cx, 204, 1, DIM, 0.5);
 }
 
 /** Trifft ein Klick/Tap eine Zeile der Segenswahl? Liefert ihre Nummer oder -1. */
@@ -181,6 +310,11 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     H = r.H;
   const cx = W / 2;
 
+  if (ui.mode === 'settings') {
+    drawSettings(r, ui);
+    return;
+  }
+
   if (ui.mode === 'title') {
     // eine gesperrte Arena sieht man nur wie durch ein Gitter
     if (!ui.selOpen) dim(r);
@@ -201,7 +335,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     hud.text('KILLS HEIZEN AUF: x' + TWIN_LEVEL + ' DOPPEL-UZIS - x' + HOT_LEVEL + ' ROTGLUT', cx, 190, 1, PINK, 0.5);
     hud.text('KERN VOM ALTAR HOLEN - KILLS LADEN IHN NACH', cx, 201, 1, CORES.arc.col, 0.5);
     hud.text('BLUTMOND: FÜRST STÜRZEN, SEGEN WÄHLEN', cx, 212, 1, [1, 0.5, 0.45], 0.5, 0.2);
-    hud.text('M - TON   C - CRT   F - VOLLBILD   +/- MAUS', cx, 227, 1, DIM, 0.5);
+    settingsButton(r, ui, SET_BTN_Y.title);
     return;
   }
 
@@ -279,6 +413,16 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
   if (!g.dead) {
     // ---- Fadenkreuz + Treffermarker
     hud.sprite2d('crosshair', cx - 4.5, H / 2 - 4.5, 1, g.hitMarker > 0.2 ? YELLOW : WHITE, 0.3);
+    if (ui.autoFire && ui.mode === 'playing') {
+      // Auto-Feuer: zwei Klammern neben dem Fadenkreuz, die aufleuchten, solange es ein Monster erfasst
+      const lk = g.autoLock;
+      const ac: RGB = lk ? CYAN : OFF;
+      for (const sx of [-9, 8]) {
+        hud.fill(cx + sx, H / 2 - 3, 1, 7, ac, lk ? 0.6 : 0);
+        hud.fill(cx + sx + (sx < 0 ? 1 : -1), H / 2 - 3, 1, 1, ac, lk ? 0.6 : 0);
+        hud.fill(cx + sx + (sx < 0 ? 1 : -1), H / 2 + 3, 1, 1, ac, lk ? 0.6 : 0);
+      }
+    }
     if (g.killMarker > 0.35) hud.sprite2d('hitmark', cx - 5.5, H / 2 - 5.5, 1, PINK, 1);
     else if (g.hitMarker > 0.45) hud.sprite2d('hitmark', cx - 5.5, H / 2 - 5.5, 1, WHITE, 0.4);
 
@@ -534,10 +678,9 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       0.5,
     );
     hud.text(ui.touch ? 'KNOPF DARUNTER - SPRUNG' : ui.pad ? 'A / LB - SPRUNG   RT - FEUERN' : 'SHIFT / MITTLERE MAUSTASTE - SPRUNG', cx, 111, 1, LAV, 0.5);
-    hud.text('M - TON: ' + (ui.muted ? 'AUS' : 'AN'), cx, 127, 1, LAV, 0.5);
-    hud.text('C - CRT-EFFEKT: ' + (ui.crt ? 'AN' : 'AUS'), cx, 138, 1, LAV, 0.5);
-    hud.text('+/- MAUS: ' + ui.sens.toFixed(1), cx, 149, 1, LAV, 0.5);
-    hud.text('F - VOLLBILD', cx, 160, 1, LAV, 0.5);
+    hud.text('AUTO-FEUER: ' + (ui.autoFire ? 'AN' : 'AUS') + '   MAUS: ' + ui.sens.toFixed(1), cx, 125, 1, ui.autoFire ? CYAN : LAV, 0.5);
+    settingsButton(r, ui, SET_BTN_Y.paused);
+    if (!ui.touch) hud.text('M - TON: ' + (ui.muted ? 'AUS' : 'AN') + '   C - CRT: ' + (ui.crt ? 'AN' : 'AUS') + '   F - VOLLBILD', cx, 160, 1, DIM, 0.5);
     // die Segen der Partie, ausgeschrieben
     if (g.perkList.length > 0) {
       const names = g.perkList.map((id) => PERKS[id].name + (g.perks[id] > 1 ? ' x' + g.perks[id] : ''));

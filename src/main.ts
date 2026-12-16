@@ -11,7 +11,7 @@ import { ARENAS } from './game/arena';
 import { EYE, Game, MARKS, MUTATORS, PERKS, type Controls, type Mark, type MutId, type PerkId } from './game/game';
 import { Audio } from './audio';
 import { Input } from './input';
-import { choiceHit, drawHud, mmss, selectorHit, type Mode, type Ui } from './hud';
+import { choiceHit, drawHud, mmss, selectorHit, SENS_MAX, SENS_MIN, SETTINGS_ROWS, settingsButtonHit, settingsHit, type Mode, type Ui } from './hud';
 import { angDiff, clamp } from './core/util';
 
 const params = new URLSearchParams(location.search);
@@ -135,7 +135,8 @@ function boot(): void {
   };
   load(sel);
 
-  let sens = store.get('sens', 1);
+  let sens = clamp(store.get('sens', 1), SENS_MIN, SENS_MAX);
+  let autoFire = store.get('auto', 0) !== 0;
   let crt = store.get('crt', 1) !== 0;
   let newBest = false;
   let hadLock = false;
@@ -152,6 +153,9 @@ function boot(): void {
   let pickSel = 0;
   let pickLock = 0;
   let pickAcc = 0;
+  // Einstellungen: markierte Zeile und der Zustand, aus dem das Menü geöffnet wurde
+  let setSel = 0;
+  let setFrom: 'title' | 'paused' = 'title';
 
   const start = (): void => {
     if (!open[sel]) {
@@ -201,10 +205,44 @@ function boot(): void {
     if (document.pointerLockElement) document.exitPointerLock();
   };
 
+  const setSens = (v: number): void => {
+    sens = clamp(Math.round(v * 10) / 10, SENS_MIN, SENS_MAX);
+    store.set('sens', sens);
+  };
+
+  /** Öffnet das Einstellungsmenü aus dem Titel oder der Pause (aus dem Spiel heraus wird erst pausiert). */
+  const openSettings = (): void => {
+    if (mode === 'playing') pause();
+    if (mode !== 'title' && mode !== 'paused') return;
+    setFrom = mode;
+    mode = 'settings';
+    setSel = 0;
+    audio.click();
+    if (document.pointerLockElement) document.exitPointerLock();
+  };
+  const closeSettings = (): void => {
+    mode = setFrom;
+    audio.click();
+  };
+  /** Ändert die Einstellung in Zeile row: dir = -1/1 (bei Auto-Feuer schaltet jede Richtung um). */
+  const changeSetting = (row: number, dir: number): void => {
+    if (row === 0) {
+      const was = sens;
+      setSens(sens + dir * 0.1);
+      if (sens !== was) audio.click();
+    } else if (row === 1) {
+      autoFire = !autoFire;
+      store.set('auto', autoFire ? 1 : 0);
+      audio.click();
+    }
+  };
+
   // Audio und Vollbild dürfen nur direkt aus einer Nutzergeste heraus starten
   input.onGesture = () => audio.init();
   // Klicks auf die Arena-Auswahl (oder auf eine gesperrte Arena) fangen die Maus nicht ein
-  input.keepCursor = (x, y) => (mode === 'title' || mode === 'dead') && (!open[sel] || selectorHit(r.W, r.H, x, y, mode) !== 0);
+  // ... ebenso der Knopf zu den Einstellungen und alles im Einstellungsmenü
+  input.keepCursor = (x, y) =>
+    mode === 'settings' || settingsButtonHit(r.W, r.H, x, y, mode) || ((mode === 'title' || mode === 'dead') && (!open[sel] || selectorHit(r.W, r.H, x, y, mode) !== 0));
   window.addEventListener('keydown', (e) => {
     if (e.code !== 'KeyF' || e.repeat) return;
     if (document.fullscreenElement) void document.exitFullscreen();
@@ -411,6 +449,7 @@ function boot(): void {
       mz: clamp(mz, -1, 1),
       turn,
       fire: input.mouseFire || input.touchFire || input.padFire || input.down('KeyJ', 'Enter'),
+      auto: autoFire,
       alt: input.altPressed || input.pressed.has('Space') || input.pressed.has('KeyK'),
       dash: input.dashPressed || input.pressed.has('ShiftLeft') || input.pressed.has('ShiftRight') || input.pressed.has('KeyL'),
     };
@@ -537,11 +576,13 @@ function boot(): void {
       [['Equal', 'NumpadAdd', 'BracketRight'], 0.1],
       [['Minus', 'NumpadSubtract', 'BracketLeft', 'Slash'], -0.1],
     ] as [string[], number][]) {
-      if (codes.some((c) => input.pressed.has(c))) {
-        sens = clamp(Math.round((sens + d) * 10) / 10, 0.2, 3);
-        store.set('sens', sens);
-      }
+      if (codes.some((c) => input.pressed.has(c))) setSens(sens + d);
     }
+    // Einstellungen: O (Gamepad: Y/Select) oder Klick auf den Knopf im Titel bzw. in der Pause
+    const toSettings =
+      !bot &&
+      (((mode === 'title' || mode === 'paused' || mode === 'playing') && input.pressed.has('KeyO')) ||
+        (input.clicked && input.clickFree && settingsButtonHit(r.W, r.H, input.clickX, input.clickY, mode)));
 
     const go = input.clicked || input.pressed.has('Enter') || input.pressed.has('Space');
     // Arena-Auswahl: Tasten oder Klick/Tap auf die Pfeile neben dem Namen
@@ -555,7 +596,8 @@ function boot(): void {
     // ---- Zustände
     switch (mode) {
       case 'title':
-        if (pick) select(sel + pick);
+        if (toSettings) openSettings();
+        else if (pick) select(sel + pick);
         else if (go) {
           audio.init();
           audio.click();
@@ -571,6 +613,10 @@ function boot(): void {
         } else if (input.clicked) input.requestLock();
         if (input.pressed.has('KeyP') || input.pressed.has('Escape')) {
           pause();
+          break;
+        }
+        if (toSettings) {
+          openSettings();
           break;
         }
         if (zoo) break;
@@ -614,7 +660,8 @@ function boot(): void {
       }
 
       case 'paused':
-        if (go || input.pressed.has('KeyP')) {
+        if (toSettings) openSettings();
+        else if (go || input.pressed.has('KeyP')) {
           mode = 'playing';
           hadLock = false;
           audio.init();
@@ -661,6 +708,44 @@ function boot(): void {
         break;
       }
 
+      case 'settings': {
+        // markieren: W/S bzw. Pfeiltasten (Steuerkreuz) oder der freie Mauszeiger
+        let step = 0;
+        if (input.pressed.has('ArrowUp') || input.pressed.has('KeyW')) step = -1;
+        if (input.pressed.has('ArrowDown') || input.pressed.has('KeyS')) step = 1;
+        if (step) {
+          setSel = (setSel + step + SETTINGS_ROWS) % SETTINGS_ROWS;
+          audio.click();
+        }
+        if (input.ptrMoved && input.ptrX >= 0) {
+          const h = settingsHit(r.W, r.H, input.ptrX, input.ptrY);
+          if (h.row >= 0) setSel = h.row;
+        }
+        // ändern: A/D bzw. links/rechts; Bestätigen schaltet um bzw. führt zurück
+        let dir = 0;
+        if (input.pressed.has('ArrowLeft') || input.pressed.has('KeyA')) dir = -1;
+        if (input.pressed.has('ArrowRight') || input.pressed.has('KeyD')) dir = 1;
+        if (dir && setSel < SETTINGS_ROWS - 1) changeSetting(setSel, dir);
+        const back = input.pressed.has('Escape') || input.pressed.has('KeyO') || input.pressed.has('KeyP') || input.altPressed;
+        if (input.clicked && input.clickFree) {
+          const h = settingsHit(r.W, r.H, input.clickX, input.clickY);
+          if (h.row >= 0) {
+            setSel = h.row;
+            if (h.row === SETTINGS_ROWS - 1) closeSettings();
+            else if (h.bar >= 0) {
+              setSens(SENS_MIN + h.bar * (SENS_MAX - SENS_MIN));
+              audio.click();
+            } else if (h.dir) changeSetting(h.row, h.dir);
+            else if (h.row === 1) changeSetting(1, 1);
+          }
+        } else if (back) closeSettings();
+        else if (input.pressed.has('Enter') || input.pressed.has('Space')) {
+          if (setSel === SETTINGS_ROWS - 1) closeSettings();
+          else if (setSel === 1) changeSetting(1, 1);
+        }
+        break;
+      }
+
       case 'dead':
         game.update(dt, IDLE);
         if (game.deadT > 1.1) {
@@ -673,7 +758,7 @@ function boot(): void {
     // ---- Zeichnen
     r.begin();
     let cam: Camera;
-    if (mode === 'title') {
+    if (mode === 'title' || (mode === 'settings' && setFrom === 'title')) {
       // Kamerafahrt um den Altar
       const a = clock * 0.12;
       const al = game.arena.def.altar;
@@ -682,7 +767,8 @@ function boot(): void {
       cam = game.camera();
     }
     // im Titel steht die Arena in ihrem eigenen Licht, im Spiel färbt der Blutmond mit
-    const theme = mode === 'title' ? game.arena.def.theme : game.theme();
+    const inTitle = mode === 'title' || (mode === 'settings' && setFrom === 'title');
+    const theme = inTitle ? game.arena.def.theme : game.theme();
     game.draw(r, cam, clock, theme);
     // Ziel der laufenden Partie: die nächste Arena, solange sie noch gesperrt ist
     const next = shown + 1 < ARENAS.length && !open[shown + 1] ? ARENAS[shown + 1] : null;
@@ -694,6 +780,7 @@ function boot(): void {
       muted: audio.muted,
       crt,
       sens,
+      autoFire,
       touch: input.touch,
       pad: input.pad,
       arenas: ARENAS.length,
@@ -709,18 +796,21 @@ function boot(): void {
       unlockT,
       denyT,
       pick: pickSel,
+      setSel,
+      setFrom,
+      setHover: input.ptrX >= 0 && settingsButtonHit(r.W, r.H, input.ptrX, input.ptrY, mode),
     };
     drawHud(r, game, ui);
 
-    const rage = mode === 'title' ? 0 : clamp((game.heat - 0.4) / 0.6, 0, 1);
+    const rage = inTitle ? 0 : clamp((game.heat - 0.4) / 0.6, 0, 1);
     rageSmooth += (rage - rageSmooth) * Math.min(1, dt * 4);
     const sh = mode === 'playing' || mode === 'dead' ? game.shake : 0;
     r.render(cam, theme, clock, {
-      hurt: mode === 'title' ? 0 : game.hurtFlash,
+      hurt: inTitle ? 0 : game.hurtFlash,
       // im Sprung reißen die Farbsäume kurz auf, wie im Rausch
       rage: rageSmooth * (game.overdrive > 0 ? 0.8 + 0.2 * Math.sin(clock * 12) : 0.75) + (mode === 'playing' && game.dashT > 0 ? 0.7 : 0),
       dead: mode === 'dead' ? Math.min(1, game.deadT * 1.5) : 0,
-      flash: mode === 'title' ? 0 : game.screenFlash,
+      flash: inTitle ? 0 : game.screenFlash,
       shakeX: (Math.random() - 0.5) * sh * 2.6,
       shakeY: (Math.random() - 0.5) * sh * 2.6,
       crt,

@@ -19,6 +19,7 @@ den Fürsten stürzt, nimmt einen Segen mit.
 | `P` / `Esc` | Pause |
 | `A` `D` / `←` `→` / Klick auf `<` `>` | Arena wählen (im Titel und nach dem Tod) |
 | `M` · `C` · `F` · `+` `-` | Ton · CRT-Effekt · Vollbild · Maus-Empfindlichkeit |
+| `O` / Knopf im Titel und in der Pause | Einstellungen |
 
 **Gamepad** (Standardbelegung, wird erkannt, sobald man einen Knopf drückt):
 linker Stick läuft, rechter Stick zielt, `RT` (oder `X`) feuert, `A` (oder
@@ -26,6 +27,16 @@ linker Stick läuft, rechter Stick zielt, `RT` (oder `X`) feuert, `A` (oder
 In den Menüs wählen Steuerkreuz oder Stick, `A` bestätigt. Treffer und
 Entladungen rumpeln im Pad, wenn Browser und Pad das können. Die Hinweise im
 Bild nennen jeweils das Gerät, das zuletzt benutzt wurde.
+
+**Einstellungen** (`O`, am Gamepad `Y` oder `Select`, oder der Knopf
+`EINSTELLUNGEN` im Titel und in der Pause; aus dem Spiel heraus wird dabei
+pausiert): Zeile mit `W` `S` bzw. Maus wählen, mit `A` `D`, den Pfeilen oder
+einem Klick ändern, `Esc` führt zurück. Beides wird im Browser gemerkt.
+
+| Einstellung | Wirkung |
+| --- | --- |
+| Maus-Empfindlichkeit | 0,2 bis 3,0 (auch mit `+` `-`); gilt auch für den rechten Stick |
+| Auto-Feuer | die Waffe feuert von selbst, solange das Fadenkreuz auf einem Monster in Reichweite (16 Schritt, mit dem Splitter-Kern dessen kürzere) liegt und keine Wand dazwischen ist – zwei Klammern neben dem Fadenkreuz leuchten dann auf. Selbst feuern geht weiterhin. |
 
 Touch: linke Bildschirmhälfte = laufen, rechte = zielen und Dauerfeuer,
 zwei runde Knöpfe am rechten Rand = Entladung (oben) und Sprung (unten).
