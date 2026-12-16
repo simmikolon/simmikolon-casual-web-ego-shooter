@@ -1,8 +1,10 @@
 // Die Spielwelt: Spieler (samt Sprung), die mit dem Rausch wachsende Waffe (MG,
 // dann zwei Uzis, dann glühende Läufe) samt Munitionskernen und Entladung,
 // Monster, der Fürst des Blutmonds und seine Segen, Geschosse, Pickups, die
-// Glut mancher Arenen und der Spawn-Regisseur.
+// Glut mancher Arenen und der Spawn-Regisseur. Wie hart das alles ausfällt, bestimmt der
+// Schwierigkeitsgrad (difficulty.ts).
 import { Arena, FLOOD_TOP, LAVA_DEPTH, STEP_UP, type ArenaDef, type Gate } from './arena';
+import { DIFFICULTIES, DIFF_DEFAULT, type Difficulty } from './difficulty';
 import { Particles } from './particles';
 import type { Audio } from '../audio';
 import type { Camera, Renderer, RGB, Theme } from '../gfx/renderer';
@@ -12,7 +14,6 @@ import { uziMuzzle } from '../art/uzi';
 export const EYE = 0.6;
 const PLAYER_R = 0.28;
 const SPEED = 5.4;
-const MAX_HP = 100;
 
 // ---------------------------------------------------------------- Glut
 
@@ -282,6 +283,8 @@ export interface Enemy {
   sink: number;
   /** > 0: hing an einer Ecke und folgt kurz dem Wegfeld, statt geradewegs auf den Spieler zuzulaufen */
   detour: number;
+  /** > 0: vom Frosthauch erstarrt – lebt so lange in Zeitlupe */
+  chill: number;
   seed: number;
   gone: boolean;
   /** so lange dauern Erscheinen und Zerfall */
@@ -320,7 +323,11 @@ interface Shot {
   kind: number;
   dmg: number;
 }
-export type PickupKind = 'heart' | 'over' | 'core';
+/**
+ * Beute: Herz, Overdrive und Munitionskern – dazu die Kraftgaben Schutzsiegel (`ward`) und
+ * Raureif (`frost`), das Lebenslicht (`life`) und der Segen, der über dem Altar wartet (`boon`).
+ */
+export type PickupKind = 'heart' | 'over' | 'core' | 'ward' | 'frost' | 'life' | 'boon';
 export interface Pickup {
   x: number;
   y: number;
@@ -503,15 +510,59 @@ const DISCHARGE_COOL = 4;
  */
 const HEART_COOL = 4;
 const HEART_COOL_WAVE = 0.2;
-const OVER_COOL = 30;
 const dischargeRadius = (level: number): number => 3 + 0.9 * (level - 2);
+
+// ---------------------------------------------------------------- Kraftgaben, Lebenslichter, Seelen
+
+/**
+ * Kraftgaben fallen selten und reihum: Overdrive, Raureif, Schutzsiegel. So oft lässt ein Kill
+ * eine fallen (Irrlichter nie) – und frühestens nach dieser Pause (s).
+ */
+const POWER_CHANCE = 0.016,
+  POWER_COOL = 28;
+const POWER_KINDS: PickupKind[] = ['over', 'frost', 'ward'];
+/** Raureif: so lange erstarrt die Brut, und so langsam ist sie dann (der Fürst gibt weniger nach) */
+export const FROST_TIME = 5;
+const FROST_SLOW = 0.25,
+  FROST_LORD = 0.6;
+/** Frosthauch (Segen): so lange erstarrt, was die Entladung trifft */
+const CHILL_TIME = 3;
+export const FROST: RGB = [0.62, 0.9, 1];
+const FROST_TINT: RGB = [0.6, 0.82, 1.15];
+/** So viele Schutzsiegel trägt man höchstens */
+const WARD_MAX = 3;
+/**
+ * Lebenslichter: erlischt das Leben, erlischt stattdessen eine Kerze und man steht mit halbem
+ * Leben wieder auf. Wie viele man mitbringt, bestimmt der Schwierigkeitsgrad. Wer welche
+ * mitbringt, findet selten auch eine als Beute (oder bekommt eine verlorene vom Fürsten zurück)
+ * und trägt höchstens eine mehr als zu Beginn. Die Gruft gibt aber nur so viele her, wie man
+ * tragen kann – danach ist Schluss. Auf den Stufen ohne Lebenslicht gibt es keine.
+ */
+const LIFE_CHANCE = 0.003,
+  LIFE_CHANCE_BIG = 0.08,
+  LIFE_COOL = 120,
+  LIFE_FIRST = 60;
+export const CANDLE: RGB = [1, 0.8, 0.42];
+/**
+ * Seelen: jeder Kill füllt die Seelenschale. Ist sie voll, wartet über dem Altar ein Segen –
+ * so kommt man auch zwischen den Fürsten zu Segen. Jeder weitere kostet mehr.
+ */
+const SOUL_FIRST = 60,
+  SOUL_STEP = 60,
+  SOUL_CURVE = 6;
+const SOUL_OF: Record<EType, number> = { grunt: 1, skull: 0.4, spitter: 2, bloater: 2, brute: 6, lord: 0 };
+export const SOUL: RGB = [0.86, 0.6, 1];
+/** So viele Seelen kostet der nächste Segen am Altar, wenn schon n geholt sind */
+function soulCost(n: number, diff: Difficulty): number {
+  return (SOUL_FIRST + SOUL_STEP * n + SOUL_CURVE * n * n) * diff.souls;
+}
 
 // ---------------------------------------------------------------- Segen
 
-export type PerkId = 'vamp' | 'heart' | 'calm' | 'core' | 'swift' | 'echo' | 'thorn' | 'heavy' | 'ward' | 'greed' | 'phoenix' | 'magnet' | 'ember';
+export type PerkId = 'vamp' | 'heart' | 'calm' | 'core' | 'swift' | 'echo' | 'thorn' | 'heavy' | 'ward' | 'greed' | 'phoenix' | 'magnet' | 'ember' | 'skin' | 'rob' | 'chill';
 /**
- * Wer den Fürsten besiegt, wählt einen von drei Segen; sie gelten bis zum Ende der Partie.
- * max: so oft lässt sich ein Segen stapeln (jede Stufe wirkt noch einmal).
+ * Wer den Fürsten besiegt oder die Seelenschale füllt, wählt einen von drei Segen; sie gelten
+ * bis zum Ende der Partie. max: so oft lässt sich ein Segen stapeln (jede Stufe wirkt noch einmal).
  */
 export const PERKS: Record<PerkId, { name: string; desc: string; col: RGB; max: number }> = {
   vamp: { name: 'BLUTDURST', desc: 'KILLS HEILEN: MAX. 1 LEBEN JE SEK.', col: [1, 0.25, 0.35], max: 2 },
@@ -527,6 +578,9 @@ export const PERKS: Record<PerkId, { name: string; desc: string; col: RGB; max: 
   phoenix: { name: 'PHÖNIX', desc: 'EINMAL DEM TOD ENTKOMMEN', col: [1, 0.6, 0.15], max: 1 },
   magnet: { name: 'SEELENSOG', desc: 'BEUTE FLIEGT DIR ZU, HERZEN +10', col: [1, 0.3, 0.92], max: 1 },
   ember: { name: 'GLUTSPRUNG', desc: 'SPRUNG ENTZÜNDET, WAS ER STREIFT', col: [1, 0.52, 0.14], max: 1 },
+  skin: { name: 'STEINHAUT', desc: 'TREFFER SCHMERZEN 15% WENIGER', col: [0.72, 0.78, 0.9], max: 2 },
+  rob: { name: 'GRABRÄUBER', desc: 'DIE BRUT LÄSST MEHR BEUTE FALLEN', col: [0.95, 0.75, 0.4], max: 2 },
+  chill: { name: 'FROSTHAUCH', desc: 'ENTLADUNG LÄSST DIE BRUT ERSTARREN', col: FROST, max: 1 },
 };
 export const PERK_IDS = Object.keys(PERKS) as PerkId[];
 /** Vergeltung schlägt höchstens so oft zurück (s) */
@@ -538,6 +592,14 @@ const THORN_COOL = 1.5;
 const WRATH_DMG = 0.1,
   WRATH_SPEED = 0.02,
   WRATH_FLOW = 0.1;
+/**
+ * Der Zorn wächst mit jedem Fürsten schneller (der n-te legt 1 + WRATH_GROW * (n - 1) drauf):
+ * wer sich mit Segen eindeckt, hält sonst ewig durch. Schneller als so wird die Brut davon
+ * aber nicht, und mehr als so viele stehen nie zugleich im Raum.
+ */
+const WRATH_GROW = 0.35,
+  WRATH_SPEED_MAX = 0.2,
+  ALIVE_MAX = 96;
 
 // ---------------------------------------------------------------- Vorzeichen (Wellen-Mutatoren)
 
@@ -696,9 +758,14 @@ export class Game {
   yaw = 0;
   pvx = 0;
   pvz = 0;
-  hp = MAX_HP;
-  /** wächst mit Eisenherz, schrumpft mit Gier */
-  maxHp = MAX_HP;
+  hp: number;
+  /** je nach Schwierigkeitsgrad; wächst mit Eisenherz, schrumpft mit Gier */
+  maxHp: number;
+  /** Lebenslichter: so oft steht man noch wieder auf */
+  lives: number;
+  /** blitzt auf, wenn ein neues Lebenslicht brennt bzw. eines erlischt */
+  lifeFlash = 0;
+  lifeLost = 0;
   dead = false;
   deadT = 0;
   iframes = 0;
@@ -758,14 +825,36 @@ export class Game {
   private quiet = false;
   private killMul = 0;
   private heartCool = 0;
-  private overCool = 0;
+
+  // Kraftgaben und Seelen
+  private powerCool = 0;
+  private powerBag: PickupKind[] = [];
+  private lifeCool = LIFE_FIRST;
+  /** so viele Lebenslichter gibt die Gruft in dieser Partie noch her */
+  private lifeStock: number;
+  /** > 0: Raureif – die Brut ist erstarrt */
+  frost = 0;
+  /** Seelen in der Schale und wie viele der nächste Segen am Altar kostet */
+  souls = 0;
+  soulGoal: number;
+  /** so viele Segen hat der Altar schon gewährt */
+  boons = 0;
+  /** so viele Segen hat die Schale schon freigegeben – danach richtet sich ihr Preis */
+  private boonsDue = 0;
+  /** aufgesammelte Kraftgaben und Lebenslichter (für die Auswertung) */
+  powerPicks = 0;
+  lifePicks = 0;
+  /** so oft hat ein Lebenslicht (oder der Phönix) den Tod abgewendet */
+  revives = 0;
 
   // Segen
-  perks: Record<PerkId, number> = { vamp: 0, heart: 0, calm: 0, core: 0, swift: 0, echo: 0, thorn: 0, heavy: 0, ward: 0, greed: 0, phoenix: 0, magnet: 0, ember: 0 };
+  perks: Record<PerkId, number> = { vamp: 0, heart: 0, calm: 0, core: 0, swift: 0, echo: 0, thorn: 0, heavy: 0, ward: 0, greed: 0, phoenix: 0, magnet: 0, ember: 0, skin: 0, rob: 0, chill: 0 };
   /** in der Reihenfolge, in der sie gewählt wurden (jede Art einmal) */
   perkList: PerkId[] = [];
   /** drei Segen zur Wahl – solange das gesetzt ist, hält die Hauptschleife das Spiel an */
   choice: PerkId[] | null = null;
+  /** woher die Wahl kommt: vom gefallenen Fürsten oder von der vollen Seelenschale */
+  choiceWhy: 'lord' | 'altar' = 'lord';
   private choiceT = 0;
   /** Schutzsiegel, die in dieser Welle noch einen Treffer abfangen */
   wards = 0;
@@ -887,8 +976,14 @@ export class Game {
   constructor(
     def: ArenaDef,
     private sfx: Audio,
+    /** der Schwierigkeitsgrad dieser Partie */
+    readonly diff: Difficulty = DIFFICULTIES[DIFF_DEFAULT],
   ) {
     this.arena = new Arena(def);
+    this.hp = this.maxHp = diff.hp;
+    this.lives = diff.lives;
+    this.soulGoal = soulCost(0, diff);
+    this.lifeStock = this.livesMax;
     this.ash = def.bossKind === 'ash';
     this.bone = def.bossKind === 'bone';
     this.tide = def.bossKind === 'tide';
@@ -943,9 +1038,46 @@ export class Game {
     return this.ash ? ASH : this.tide ? TIDE : CURSE;
   }
 
+  /** Zorn der Gruft: gefallene Fürsten – jeder wiegt schwerer als der davor –, gewichtet mit dem Schwierigkeitsgrad */
+  private get wrath(): number {
+    const n = this.bossKills;
+    return (n + (WRATH_GROW * n * (n - 1)) / 2) * this.diff.wrath;
+  }
+
   /** So wahrscheinlich trägt ein neues Monster ein Mal */
   private get markChance(): number {
-    return Math.min(MARK_MAX, MARK_CHANCE * this.bossKills) + (this.mutator === 'marked' ? 0.34 : 0);
+    return Math.min(MARK_MAX, MARK_CHANCE * this.wrath) + (this.mutator === 'marked' ? 0.34 : 0);
+  }
+
+  /** So viele Lebenslichter trägt man höchstens: eins mehr als zu Beginn – ohne Lebenslicht keins */
+  get livesMax(): number {
+    return this.diff.lives > 0 ? this.diff.lives + 1 : 0;
+  }
+
+  /** Wie oft Beute fällt: Schwierigkeitsgrad mal Grabräuber */
+  private get loot(): number {
+    return this.diff.loot * (1 + 0.4 * this.perks.rob);
+  }
+
+  /** So viel von jedem Schaden kommt an: Schwierigkeitsgrad mal Steinhaut */
+  private get toll(): number {
+    return this.diff.hurt * Math.pow(0.85, this.perks.skin);
+  }
+
+  /** Gibt es noch einen Segen, der sich wählen ließe? */
+  get perkLeft(): boolean {
+    return PERK_IDS.some((id) => this.perks[id] < PERKS[id].max);
+  }
+
+  /** Wartet über dem Altar ein Segen? */
+  get boonWaiting(): boolean {
+    for (const p of this.pickups) if (p.kind === 'boon') return true;
+    return false;
+  }
+
+  /** Zeitlupe eines Monsters: 1 = keine; unter Raureif oder Frosthauch deutlich weniger */
+  private slowOf(e: Enemy): number {
+    return this.frost > 0 || e.chill > 0 ? (e.type === 'lord' ? FROST_LORD : FROST_SLOW) : 1;
   }
 
   /** Name des Fürsten dieser Arena */
@@ -1057,6 +1189,8 @@ export class Game {
     this.thornCool = Math.max(0, this.thornCool - dt);
     this.vampCool = Math.max(0, this.vampCool - dt);
     this.dashTipT = Math.max(0, this.dashTipT - dt);
+    this.lifeFlash = Math.max(0, this.lifeFlash - dt * 1.2);
+    this.lifeLost = Math.max(0, this.lifeLost - dt * 0.8);
     this.dark = damp(this.dark, this.mutator === 'dark' ? 1 : 0, 1.3, dt);
     // Blutmond: zieht auf, sobald der Fürst angekündigt ist, und verblasst mit seinem Fall
     const bloody = this.heraldIn > 0 || this.bossIn > 0 || (this.boss !== null && this.boss.state !== S_DYING);
@@ -1251,7 +1385,7 @@ export class Game {
     } else if (this.heat > this.heatFloor && this.mutator !== 'fever') {
       // der Boden bremst nur das Abkühlen – nach einer Entladung muss man sich wieder hochschießen
       const rate = this.sinceKill < 0.9 ? 0.015 + 0.055 * this.heat : 0.035 + 0.12 * this.heat;
-      this.heat = Math.max(this.heatFloor, this.heat - dt * rate * Math.pow(0.5, this.perks.calm));
+      this.heat = Math.max(this.heatFloor, this.heat - dt * rate * Math.pow(0.5, this.perks.calm) * this.diff.cool);
     }
     while (this.level > 1 && this.heat < LEVEL_AT[this.level - 1] - LEVEL_HYST) this.level--;
 
@@ -1265,7 +1399,9 @@ export class Game {
     }
     this.dischargeCool = Math.max(0, this.dischargeCool - dt);
     this.heartCool = Math.max(0, this.heartCool - dt);
-    this.overCool = Math.max(0, this.overCool - dt);
+    this.powerCool = Math.max(0, this.powerCool - dt);
+    this.lifeCool = Math.max(0, this.lifeCool - dt);
+    this.frost = Math.max(0, this.frost - dt);
     this.coreRain = Math.max(0, this.coreRain - dt);
     if (alt) this.discharge();
 
@@ -1526,7 +1662,8 @@ export class Game {
     // Punkte zählen noch mit dem alten Level; Level-Einblendungen bleiben stumm
     this.quiet = true;
     this.killMul = lv;
-    this.shock(dischargeRadius(lv), DISCHARGE_DMG[lv], 8 + lv * 1.6, col, 70);
+    // Frosthauch: was die Welle überlebt, erstarrt
+    this.shock(dischargeRadius(lv), DISCHARGE_DMG[lv], 8 + lv * 1.6, col, 70, this.perks.chill ? CHILL_TIME : 0);
     this.quiet = false;
     this.killMul = 0;
 
@@ -1542,9 +1679,10 @@ export class Game {
 
   /**
    * Schockwelle um den Spieler: Schaden und Rückstoß für alles in Sicht, Geschosse verpuffen.
-   * Kern der Entladung – und von Vergeltung und Phönix. sparks = Zahl der Funken.
+   * Kern der Entladung – und von Vergeltung, Phönix und Lebenslicht. sparks = Zahl der Funken,
+   * chill = so lange erstarrt, was getroffen wird (Frosthauch).
    */
-  private shock(R: number, dmg: number, push: number, col: RGB, sparks: number): void {
+  private shock(R: number, dmg: number, push: number, col: RGB, sparks: number, chill = 0): void {
     const A = this.arena;
     for (const e of this.enemies) {
       if (e.state === S_DYING) continue;
@@ -1566,6 +1704,10 @@ export class Game {
       this.damage(e, dmg, 0, 0, e.x, e.y + e.def.fly + e.def.h * 0.5, e.z, true, true);
       // alle Getroffenen blitzen gleichzeitig – gedämpft, sonst wird das Bild weiß
       e.flash = Math.min(e.flash, 0.5);
+      if (chill > 0 && e.state !== S_DYING) {
+        e.chill = Math.max(e.chill, chill);
+        this.parts.burst(e.x, e.y + e.def.fly + e.def.h * 0.5, e.z, 6, FROST, 1.6, 0.5, 0.045, 0.5);
+      }
     }
     for (const s of this.shots) if (Math.hypot(s.x - this.x, s.z - this.z) < R) s.life = 0;
 
@@ -1674,9 +1816,14 @@ export class Game {
         this.coreT = Math.min(this.coreMax, this.coreT + CORE_REFILL * (big ? 4 : e.type === 'skull' ? 0.5 : 1));
         this.coreFlash = 1;
       }
-      // Beute: Herzen häufiger, wenn es eng wird
-      const need = this.hp < 40 ? 0.17 : this.hp < 70 ? 0.08 : 0.035;
-      const heartCool = HEART_COOL + this.wave * HEART_COOL_WAVE;
+      // Seelen füllen die Schale am Altar (Gezeichnete doppelt)
+      this.souls += SOUL_OF[e.type] * (elite ? 2 : 1);
+      this.checkBoon();
+      // Beute: Herzen häufiger, wenn es eng wird – wie oft überhaupt, hängt an Stufe und Grabräuber
+      const loot = this.loot;
+      const left = this.hp / this.diff.hp;
+      const need = (left < 0.4 ? 0.17 : left < 0.7 ? 0.08 : 0.035) * loot;
+      const heartCool = (HEART_COOL + this.wave * HEART_COOL_WAVE) / loot;
       if (lord) {
         // seine Beute fällt erst, wenn er zerborsten ist (siehe lordDying)
       } else if (big) {
@@ -1685,16 +1832,22 @@ export class Game {
           this.drop('heart', e.x + 0.5, e.z + 0.3);
           this.heartCool = heartCool;
         }
-        if (this.overCool <= 0 && Math.random() < 0.35) {
-          this.drop('over', e.x - 0.5, e.z + 0.3);
-          this.overCool = OVER_COOL;
+        if (this.powerCool <= 0 && Math.random() < 0.4 * loot) {
+          this.drop(this.nextPower(), e.x - 0.5, e.z + 0.3);
+          this.powerCool = POWER_COOL;
         }
       } else if (e.type !== 'skull' && this.heartCool <= 0 && Math.random() < (elite ? Math.max(need, 0.4) : need)) {
         this.drop('heart', e.x, e.z);
         this.heartCool = heartCool;
-      } else if (e.type !== 'skull' && this.overCool <= 0 && Math.random() < 0.012) {
-        this.drop('over', e.x, e.z);
-        this.overCool = OVER_COOL;
+      } else if (e.type !== 'skull' && this.powerCool <= 0 && Math.random() < POWER_CHANCE * loot) {
+        this.drop(this.nextPower(), e.x, e.z);
+        this.powerCool = POWER_COOL;
+      }
+      // Lebenslicht: selten – und nur, solange noch Platz für eine Kerze ist
+      if (!lord && e.type !== 'skull' && this.lifeStock > 0 && this.lives < this.livesMax && this.lifeCool <= 0 && Math.random() < (big ? LIFE_CHANCE_BIG : LIFE_CHANCE) * loot) {
+        this.drop('life', e.x + 0.3, e.z - 0.4);
+        this.lifeCool = LIFE_COOL;
+        this.lifeStock--;
       }
       // Kernregen: die Brut trägt Kerne in sich
       if (this.mutator === 'cores' && !big && e.type !== 'skull' && this.coreRain <= 0 && Math.random() < CORE_RAIN) {
@@ -1751,8 +1904,9 @@ export class Game {
   // ---------------------------------------------------------------- Segen
 
   /** Stellt bis zu drei Segen zur Wahl, die noch nicht ausgereizt sind. */
-  private offer(): void {
+  private offer(why: 'lord' | 'altar' = 'lord'): void {
     if (this.dead) return;
+    this.choiceWhy = why;
     const pool = PERK_IDS.filter((id) => this.perks[id] < PERKS[id].max);
     for (let i = pool.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -1774,7 +1928,7 @@ export class Game {
       this.maxHp = Math.max(40, this.maxHp - 20);
       this.hp = Math.min(this.hp, this.maxHp);
     } else if (id === 'ward') {
-      this.wards = this.perks.ward;
+      this.wards = Math.max(this.wards, this.perks.ward);
     }
     const p = PERKS[id];
     this.popup = p.name + '!';
@@ -1830,10 +1984,47 @@ export class Game {
     return this.lastCore;
   }
 
+  /** Kraftgaben reihum, damit man alle zu sehen bekommt; ein Siegel nur, solange noch eins Platz hat. */
+  private nextPower(): PickupKind {
+    for (let tries = 0; tries < 4; tries++) {
+      if (this.powerBag.length === 0) {
+        const bag = POWER_KINDS.slice();
+        for (let i = bag.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [bag[i], bag[j]] = [bag[j], bag[i]];
+        }
+        this.powerBag = bag;
+      }
+      const kind = this.powerBag.pop()!;
+      if (kind !== 'ward' || this.wards < WARD_MAX) return kind;
+    }
+    return 'over';
+  }
+
+  /**
+   * Ist die Seelenschale voll, erscheint über dem Altar ein Segen. Der nächste erst, wenn dieser
+   * geholt ist – die Seelen dafür sammeln sich derweil weiter.
+   */
+  private checkBoon(): void {
+    if (this.souls < this.soulGoal || this.dead || this.boonWaiting || !this.perkLeft) return;
+    this.souls -= this.soulGoal;
+    this.boonsDue++;
+    this.soulGoal = soulCost(this.boonsDue, this.diff);
+    const al = this.arena.def.altar;
+    const ay = this.arena.baseAt(al.x, al.z);
+    this.pickups.push({ x: al.x, y: ay + ALTAR_Y + 0.3, z: al.z, kind: 'boon', core: 'split', t: 0, ttl: 1e9, orbit: true, homing: false });
+    this.popup = 'SEGEN AM ALTAR!';
+    this.popupCol = SOUL;
+    this.popupT = 2.4;
+    this.flashes.push({ x: al.x, y: ay + 1.4, z: al.z, radius: 9, col: SOUL, t: 0, life: 0.7, ball: 0.8 });
+    this.parts.burst(al.x, ay + 1.4, al.z, 30, SOUL, 3.5, 0.9, 0.05, 2.5);
+    this.sfx.boon();
+  }
+
   /** Zu jeder Welle erscheint ein Kern über dem Altar; ein liegengebliebener wird ersetzt. */
   private altarCore(): void {
     const al = this.arena.def.altar;
-    this.pickups = this.pickups.filter((p) => !p.orbit);
+    this.pickups = this.pickups.filter((p) => !(p.orbit && p.kind === 'core'));
     const kind = this.nextCore();
     const c = CORES[kind];
     const ay = this.arena.baseAt(al.x, al.z);
@@ -1884,7 +2075,7 @@ export class Game {
       this.sfx.block();
       return;
     }
-    dmg *= 1 + WRATH_DMG * this.bossKills;
+    dmg *= (1 + WRATH_DMG * this.wrath) * this.toll;
     this.hp -= dmg;
     this.iframes = 0.35;
     this.hurtFlash = Math.min(1, 0.55 + dmg / 40);
@@ -1902,7 +2093,7 @@ export class Game {
   /** Die Glut verbrennt den Spieler. Kein Treffer von außen: keine Unverwundbarkeit, kein Richtungspfeil. */
   private scorch(): void {
     if (this.dead) return;
-    this.hp -= LAVA_DMG;
+    this.hp -= LAVA_DMG * this.toll;
     this.scorches++;
     this.hurtFlash = Math.max(this.hurtFlash, 0.5);
     this.shake = Math.min(2.5, this.shake + 0.45);
@@ -1929,7 +2120,7 @@ export class Game {
   /** Die Flut zehrt am Spieler – wie die Glut kein Treffer von außen. */
   private drown(): void {
     if (this.dead) return;
-    this.hp -= FLOOD_DMG;
+    this.hp -= FLOOD_DMG * this.toll;
     this.drownings++;
     this.hurtFlash = Math.max(this.hurtFlash, 0.45);
     this.shake = Math.min(2.5, this.shake + 0.35);
@@ -1945,16 +2136,16 @@ export class Game {
     if (this.perks.phoenix && !this.phoenixUsed) {
       // Phönix: einmal aus der Asche – mit einer Schockwelle, die Luft verschafft
       this.phoenixUsed = true;
-      this.hp = Math.ceil(this.maxHp * 0.5);
-      this.iframes = 2.2;
-      this.shock(6.5, 10, 14, PERKS.phoenix.col, 90);
-      this.popup = 'PHÖNIX!';
-      this.popupCol = PERKS.phoenix.col;
-      this.popupT = 2.2;
-      this.screenFlash = 0.3;
-      this.hurtFlash = 0;
-      this.shake = 2.2;
+      this.rise(PERKS.phoenix.col, 'PHÖNIX!');
       this.sfx.phoenix();
+      return;
+    }
+    if (this.lives > 0) {
+      // Lebenslicht: statt des Lebens erlischt eine Kerze
+      this.lives--;
+      this.lifeLost = 1;
+      this.rise(CANDLE, 'EIN LICHT ERLISCHT');
+      this.sfx.rekindle();
       return;
     }
     this.hp = 0;
@@ -1963,6 +2154,23 @@ export class Game {
     this.choice = null;
     this.choiceT = 0;
     this.sfx.death();
+  }
+
+  /** Dem Tod entkommen (Phönix, Lebenslicht): halbes Leben und eine Schockwelle, die Luft verschafft. */
+  private rise(col: RGB, text: string): void {
+    this.revives++;
+    this.hp = Math.ceil(this.maxHp * 0.5);
+    this.iframes = 2.2;
+    this.shock(6.5, 10, 14, col, 90);
+    this.popup = text;
+    this.popupCol = col;
+    this.popupT = 2.2;
+    this.screenFlash = 0.3;
+    this.hurtFlash = 0;
+    this.shake = 2.2;
+    // was gerade an einem zehrt, lässt kurz los
+    this.lavaT = -1;
+    this.tideT = -1;
   }
 
   // ---------------------------------------------------------------- Monster
@@ -1989,6 +2197,7 @@ export class Game {
       burn: 0,
       sink: 0,
       detour: 0,
+      chill: 0,
       seed: Math.random() * 6.283,
       gone: false,
       spawnT: SPAWN_TIME,
@@ -2034,7 +2243,7 @@ export class Game {
     const p = this.arena.randomTall(this.x, this.z, 5.5, 9);
     const e = this.spawn('lord', p.x, p.z);
     if (this.ash) e.def = ASH_LORD;
-    e.hp = e.maxHp = BOSS_HP + BOSS_HP_STEP * (n - 1);
+    e.hp = e.maxHp = Math.round((BOSS_HP + BOSS_HP_STEP * (n - 1)) * this.diff.bossHp);
     e.spawnT = BOSS_SPAWN;
     e.dieT = BOSS_DIE;
     e.cool = 0.7;
@@ -2059,7 +2268,8 @@ export class Game {
     const d = e.def;
     const rage = e.hp < e.maxHp * BOSS_RAGE;
     // der erste Fürst lässt sich Zeit, jeder weitere zaubert etwas schneller – in Raserei erst recht
-    const tempo = (rage ? 0.62 : 1) * Math.max(0.7, 1.14 - (this.bossCount - 1) * 0.07);
+    // (und je nach Schwierigkeitsgrad gemächlicher oder hastiger)
+    const tempo = ((rage ? 0.62 : 1) * Math.max(0.7, 1.14 - (this.bossCount - 1) * 0.07)) / this.diff.speed;
     e.blind = A.sight(e.x, e.y + 1.2, e.z, this.x, this.y + EYE, this.z) ? 0 : e.blind + dt;
     e.near = dist < 3 ? e.near + dt : 0;
     tmpDir.x = tmpDir.z = 0;
@@ -2198,7 +2408,9 @@ export class Game {
   private curse(e: Enemy, a: number, speed: number, dmg: number, kind = 1, vy = 0): void {
     const dx = Math.cos(a),
       dz = Math.sin(a);
-    this.shots.push({ x: e.x + dx * 0.5, y: e.y + 0.66, z: e.z + dz * 0.5, vx: dx * speed, vy, vz: dz * speed, life: 3.4, kind, dmg });
+    // Flüche fliegen je nach Schwierigkeitsgrad langsamer oder schneller
+    const k = this.diff.speed;
+    this.shots.push({ x: e.x + dx * 0.5, y: e.y + 0.66, z: e.z + dz * 0.5, vx: dx * speed * k, vy: vy * k, vz: dz * speed * k, life: 3.4, kind, dmg });
   }
 
   // ---------------------------------------------------------------- Flut
@@ -2413,15 +2625,21 @@ export class Game {
     this.screenFlash = Math.max(this.screenFlash, 0.3);
     this.sfx.explode();
     // Beute: fliegt dem Spieler zu, wo immer er steht
-    this.loot('heart', e.x + 0.5, e.z);
-    this.loot('heart', e.x - 0.5, e.z);
-    this.loot('core', e.x, e.z + 0.5, this.nextCore());
+    this.bring('heart', e.x + 0.5, e.z);
+    this.bring('heart', e.x - 0.5, e.z);
+    this.bring('core', e.x, e.z + 0.5, this.nextCore());
+    // ... und ein erloschenes Lebenslicht entzündet sich neu – solange die Gruft noch welche hergibt
+    if (this.lives < this.diff.lives && this.lifeStock > 0) {
+      this.bring('life', e.x, e.z - 0.5);
+      this.lifeStock--;
+      this.lifeCool = LIFE_COOL;
+    }
     this.boss = null;
     this.choiceT = 1.1;
   }
 
   /** Wie drop(), aber die Beute findet von selbst zum Spieler. */
-  private loot(kind: PickupKind, x: number, z: number, core: CoreKind = 'split'): void {
+  private bring(kind: PickupKind, x: number, z: number, core: CoreKind = 'split'): void {
     this.pickups.push({ x, y: this.arena.groundAt(x, z) + 1, z, kind, core, t: 0, ttl: 12, orbit: false, homing: true });
   }
 
@@ -2456,18 +2674,26 @@ export class Game {
     else A.move(e, dx, dz, r, e.type === 'lord' ? A.tall : e.type === 'skull' ? A.hard : A.solid);
   }
 
-  private updateEnemies(dt: number): void {
+  private updateEnemies(real: number): void {
     const A = this.arena;
     const px = this.x,
       pz = this.z;
-    const acc = 1 - Math.exp(-8 * dt);
-    const kdec = Math.exp(-7 * dt);
     const terrain = A.hasHeights || A.hasWater;
 
     for (const e of this.enemies) {
       const d = e.def;
-      e.flash = Math.max(0, e.flash - dt * 9);
-      e.wardFlash = Math.max(0, e.wardFlash - dt * 6);
+      e.flash = Math.max(0, e.flash - real * 9);
+      e.wardFlash = Math.max(0, e.wardFlash - real * 6);
+      e.chill = Math.max(0, e.chill - real);
+      // Raureif und Frosthauch: erstarrte Monster leben in Zeitlupe – sie laufen, schlagen und
+      // zaubern langsamer. Wer schon zerfällt, zerfällt im gewohnten Tempo.
+      const slowed = e.state === S_DYING ? 1 : this.slowOf(e);
+      const dt = real * slowed;
+      const acc = 1 - Math.exp(-8 * dt);
+      const kdec = Math.exp(-7 * dt);
+      if (slowed < 1 && Math.random() < real * 7) {
+        this.parts.spawn(e.x + rand(-0.3, 0.3) * d.w, e.y + d.fly + d.h * rand(0.2, 0.95), e.z + rand(-0.3, 0.3) * d.w, 0, rand(-0.5, -0.1), 0, rand(0.3, 0.5), 0.04, FROST, 0, 1);
+      }
       e.t += dt;
       // Flieger schweben über die Glut hinweg; wer läuft, muss außen herum – oder brennt
       const ground = d.fly === 0;
@@ -2624,7 +2850,7 @@ export class Game {
               const tx = px + this.pvx * lead - e.x,
                 tz = pz + this.pvz * lead - e.z;
               const tl = Math.hypot(tx, tz) || 1;
-              const sv = 6.2;
+              const sv = 6.2 * this.diff.speed;
               // zielt auch in der Höhe: hinauf auf die Terrasse, hinab auf den Markt
               const vy = ((this.y + 0.5 - (e.y + 0.62)) * sv) / Math.max(tl, 1);
               this.shots.push({ x: e.x + (tx / tl) * 0.3, y: e.y + 0.62, z: e.z + (tz / tl) * 0.3, vx: (tx / tl) * sv, vy, vz: (tz / tl) * sv, life: 4, kind: 0, dmg: d.damage });
@@ -2726,8 +2952,10 @@ export class Game {
     if (list.some((e) => e.gone)) this.enemies = list.filter((e) => !e.gone);
   }
 
-  private updateShots(dt: number): void {
+  private updateShots(real: number): void {
     const A = this.arena;
+    // unter Raureif hängen auch Speichel und Flüche fast still in der Luft
+    const dt = this.frost > 0 ? real * FROST_SLOW : real;
     for (const s of this.shots) {
       s.life -= dt;
       s.x += s.vx * dt;
@@ -2765,11 +2993,12 @@ export class Game {
     for (const p of this.pickups) {
       p.t += dt;
       if (p.orbit) {
-        // kreist um den Kristall, bis der Spieler an den Altar tritt
-        const a = p.t * 1.5;
+        // kreist um den Kristall, bis der Spieler an den Altar tritt – der Segen gegenüber dem Kern, etwas höher
+        const boon = p.kind === 'boon';
+        const a = p.t * 1.5 + (boon ? Math.PI : 0);
         p.x = al.x + Math.cos(a) * 0.72;
         p.z = al.z + Math.sin(a) * 0.72;
-        p.y = alY + ALTAR_Y + Math.sin(p.t * 2.3) * 0.05;
+        p.y = alY + ALTAR_Y + (boon ? 0.3 : 0) + Math.sin(p.t * 2.3) * 0.05;
         if (!this.dead && Math.hypot(this.x - al.x, this.z - al.z) < ALTAR_REACH) {
           p.orbit = false;
           p.homing = true;
@@ -2800,7 +3029,38 @@ export class Game {
           this.sfx.pickup(false);
         } else if (p.kind === 'core') {
           this.loadCore(p.core, p.x, p.z);
+        } else if (p.kind === 'boon') {
+          // der Segen vom Altar: jetzt wird gewählt
+          this.boons++;
+          this.parts.burst(p.x, this.y + 0.6, p.z, 24, SOUL, 3.5, 0.7, 0.05, 2);
+          this.offer('altar');
+        } else if (p.kind === 'ward') {
+          // Schutzsiegel: fängt den nächsten Treffer ab
+          this.powerPicks++;
+          this.wards = Math.min(WARD_MAX, this.wards + 1);
+          this.gain('SCHUTZSIEGEL!', PERKS.ward.col, p.x, p.z);
+          this.sfx.seal();
+        } else if (p.kind === 'frost') {
+          // Raureif: die Brut erstarrt
+          this.powerPicks++;
+          this.frost = FROST_TIME;
+          this.gain('RAUREIF!', FROST, p.x, p.z);
+          this.rings.push({ x: this.x, z: this.z, radius: 9, col: FROST, t: 0, life: 0.6, glow: 1 });
+          this.sfx.frost();
+        } else if (p.kind === 'life') {
+          // Lebenslicht: eine Kerze mehr – ist kein Platz mehr, heilt sie ganz
+          this.lifePicks++;
+          if (this.lives < this.livesMax) {
+            this.lives++;
+            this.lifeFlash = 1;
+            this.gain('LEBENSLICHT!', CANDLE, p.x, p.z);
+          } else {
+            this.hp = this.maxHp;
+            this.gain('VOLL GEHEILT!', CANDLE, p.x, p.z);
+          }
+          this.sfx.candle();
         } else {
+          this.powerPicks++;
           this.overdrive = 8;
           this.heat = 1;
           this.sinceKill = 0;
@@ -2822,6 +3082,16 @@ export class Game {
       }
     }
     this.pickups = this.pickups.filter((p) => p.ttl > 0);
+  }
+
+  /** Eine Kraftgabe ist aufgesammelt: Einblendung, Blitz, Funken in ihrer Farbe. */
+  private gain(text: string, col: RGB, x: number, z: number): void {
+    this.popup = text;
+    this.popupCol = col;
+    this.popupT = 1.8;
+    this.screenFlash = Math.max(this.screenFlash, 0.16);
+    this.parts.burst(x, this.y + 0.5, z, 18, col, 3, 0.6, 0.05, 2);
+    this.flashes.push({ x, y: this.y + 0.6, z, radius: 6, col, t: 0, life: 0.35, ball: 0 });
   }
 
   /** Funken, die aus der Glut aufsteigen – nur in Sichtweite des Spielers. */
@@ -2891,8 +3161,8 @@ export class Game {
     if (t >= this.nextWave) {
       this.wave++;
       this.nextWave = t + 24;
-      this.budget += 1 + this.wave * 1.2;
-      this.speedMul = 1 + Math.min(0.3, (this.wave - 1) * 0.02) + WRATH_SPEED * this.bossKills;
+      this.budget += (1 + this.wave * 1.2) * this.diff.flow;
+      this.speedMul = (1 + Math.min(0.3, (this.wave - 1) * 0.02) + Math.min(WRATH_SPEED_MAX, WRATH_SPEED * this.wrath)) * this.diff.speed;
       this.banner = 'WELLE ' + this.wave;
       this.bannerCol = WHITE;
       this.bannerSub = '';
@@ -2910,8 +3180,8 @@ export class Game {
         this.coreRefill = false;
         this.altarCore();
       }
-      // Schutzsiegel laden sich mit jeder Welle neu
-      this.wards = this.perks.ward;
+      // Schutzsiegel laden sich mit jeder Welle neu – aufgesammelte bleiben
+      this.wards = Math.max(this.wards, this.perks.ward);
       // jede dritte Welle steht unter einem Vorzeichen
       const mut = this.wave % MUT_EVERY === 0 ? this.pickMutator() : null;
       this.setMutator(mut);
@@ -2943,12 +3213,13 @@ export class Game {
     // Nach der Aufwärmphase zieht der Nachschub immer schneller an: mit zwei Uzis, Durchschlag und
     // nachladenden Kernen hält man sonst ewig durch. Irgendwann gewinnt die Gruft.
     const late = Math.max(0, t - RAMP_START);
-    const wrath = this.bossKills;
+    const D = this.diff;
+    const wrath = this.wrath;
     const mutK = (this.mutator && MUT_FLOW[this.mutator]) || 1;
-    this.budget = Math.min(40 + 5 * wrath, this.budget + (0.45 + 0.014 * t + RAMP_BUDGET * late * late) * bossK * mutK * (1 + WRATH_FLOW * wrath) * dt);
+    this.budget = Math.min(40 + 5 * wrath, this.budget + (0.45 + 0.014 * t + RAMP_BUDGET * D.ramp * late * late) * bossK * mutK * (1 + WRATH_FLOW * wrath) * D.flow * dt);
     this.spawnT -= dt;
     const alive = this.alive;
-    const cap = Math.min(60 + 4 * wrath, 7 + t * 0.22) * (this.boss ? 0.7 : 1) * (mutK > 1 ? 1.3 : 1);
+    const cap = Math.min(ALIVE_MAX, 60 + 4 * wrath, 7 + t * 0.22) * (this.boss ? 0.7 : 1) * (mutK > 1 ? 1.3 : 1) * D.flow;
     if (alive === 0 && t > 0.5) this.spawnT = Math.min(this.spawnT, 0);
     if (this.spawnT > 0 || alive >= cap) return;
 
@@ -2958,7 +3229,7 @@ export class Game {
     if (this.budget >= cost || alive < 3) {
       this.spawnPack(type);
       this.budget = Math.max(-3, this.budget - cost);
-      this.spawnT = rand(0.12, 0.65) / (1 + RAMP_PACE * late);
+      this.spawnT = rand(0.12, 0.65) / (1 + RAMP_PACE * D.ramp * late);
     } else {
       this.spawnT = 0.15;
     }
@@ -3299,9 +3570,14 @@ export class Game {
         L.add(o.x, 1, o.z, 4.5, k, 0.45 * k, 0.1 * k);
       }
     }
-    // wartet ein Kern am Altar, nimmt der Kristall dessen Farbe an
-    let altar: Pickup | null = null;
-    for (const p of this.pickups) if (p.orbit) altar = p;
+    // wartet ein Kern am Altar, nimmt der Kristall dessen Farbe an – sonst die eines wartenden Segens
+    let altar: Pickup | null = null,
+      boon: Pickup | null = null;
+    for (const p of this.pickups) {
+      if (!p.orbit) continue;
+      if (p.kind === 'core') altar = p;
+      else boon = p;
+    }
     // in weitläufigen Arenen brennen ferne Lichter nicht mit: sie blenden mit dem Abstand aus
     const far = A.lights.length > 32;
     for (const l of A.lights) {
@@ -3313,9 +3589,9 @@ export class Game {
         if (near <= 0) continue;
       }
       if (l.sprite === 'crystal') {
-        if (altar) {
+        if (altar || boon) {
           k = 1.7 + 0.5 * Math.sin(time * 6);
-          c = CORES[altar.core].col;
+          c = altar ? CORES[altar.core].col : SOUL;
         } else {
           // der Kristall pulsiert und glüht mit dem Rausch auf
           k = 1.15 + 0.2 * Math.sin(time * 1.7) + heat * 0.9;
@@ -3349,6 +3625,10 @@ export class Game {
     for (const p of this.pickups) {
       if (p.kind === 'heart') L.add(p.x, p.y + 0.22, p.z, 2.2, 0.9, 0.15, 0.3);
       else if (p.kind === 'over') L.add(p.x, p.y + 0.22, p.z, 3, 1.0, 0.8, 0.2);
+      else if (p.kind === 'ward') L.add(p.x, p.y + 0.22, p.z, 3, 0.35, 0.6, 1.1);
+      else if (p.kind === 'frost') L.add(p.x, p.y + 0.22, p.z, 3.2, 0.5, 0.85, 1.1);
+      else if (p.kind === 'life') L.add(p.x, p.y + 0.3, p.z, 3.4, 1.1, 0.7, 0.25);
+      else if (p.kind === 'boon') L.add(p.x, p.y + 0.25, p.z, 3.8, SOUL[0] * 1.2, SOUL[1] * 1.2, SOUL[2] * 1.2);
       else if (!p.orbit) {
         const c = CORES[p.core].col;
         L.add(p.x, p.y + 0.25, p.z, 3.6, c[0] * 1.3, c[1] * 1.3, c[2] * 1.3);
@@ -3450,6 +3730,8 @@ export class Game {
         tmpTint[2] = bt[2] * (1 - 0.45 * rage);
         tint = tmpTint;
       } else if (e.mark) tint = MARKS[e.mark].tint;
+      // erstarrt: von Raureif überzogen
+      if (e.state !== S_DYING && this.slowOf(e) < 1) tint = FROST_TINT;
       // nie ganz weiß: mit Splitter, Blitz und Entladung blitzen oft viele Monster zugleich,
       // und nah an der Kamera würde es sonst blenden
       const camDist = Math.hypot(e.x - cam.x, e.z - cam.z);
@@ -3519,7 +3801,27 @@ export class Game {
       const y = (p.orbit ? p.y : Math.max(p.y, this.flood + 0.06)) + (p.orbit ? 0 : Math.sin(p.t * 4) * 0.07);
       if (p.kind === 'heart') r.world.billboard(r.rects.heart, rx, rz, p.x, y, p.z, (15 / 32) * spin, 13 / 32, WHITE);
       else if (p.kind === 'over') r.world.billboard(r.rects.over, rx, rz, p.x, y, p.z, (13 / 32) * 1.2 * spin, (15 / 32) * 1.2, WHITE);
-      else {
+      else if (p.kind === 'ward') r.world.billboard(r.rects.ward, rx, rz, p.x, y, p.z, (13 / 32) * 1.15 * spin, (15 / 32) * 1.15, WHITE);
+      else if (p.kind === 'frost') {
+        // der Eisstern dreht sich nicht, er funkelt
+        const sz = (15 / 32) * (1.1 + 0.08 * Math.sin(p.t * 6));
+        r.world.billboard(r.rects['frost' + (Math.floor(p.t * 5) & 1)], rx, rz, p.x, y, p.z, sz, sz, WHITE);
+        r.add.disc(rx, rz, p.x, y + sz * 0.5, p.z, 0.45, FROST[0], FROST[1], FROST[2], 0.22 + 0.08 * Math.sin(p.t * 6));
+      } else if (p.kind === 'life') {
+        // die Kerze steht still, nur ihre Flamme flackert
+        r.world.billboard(r.rects['candle' + (Math.floor(p.t * 9) & 1)], rx, rz, p.x, y, p.z, (9 / 32) * 1.3, (15 / 32) * 1.3, WHITE);
+        r.add.disc(rx, rz, p.x, y + 0.5, p.z, 0.42, CANDLE[0], CANDLE[1], CANDLE[2], 0.24 + 0.1 * Math.sin(p.t * 11));
+      } else if (p.kind === 'boon') {
+        // der Segen: ein Stern, der pulsiert – von überall her an seiner Lichtsäule zu erkennen
+        const sz = (15 / 32) * (1.25 + 0.14 * Math.sin(p.t * 5));
+        r.world.billboard(r.rects['boon' + (Math.floor(p.t * 6) & 1)], rx, rz, p.x, y, p.z, sz, sz, WHITE);
+        r.add.disc(rx, rz, p.x, y + sz * 0.5, p.z, 0.55, SOUL[0], SOUL[1], SOUL[2], 0.32 + 0.12 * Math.sin(p.t * 5));
+        if (p.orbit) {
+          const k = 0.75 + 0.25 * Math.sin(time * 5 + 1);
+          r.add.beam(p.x, y + 0.3, p.z, p.x, y + 9, p.z, cam.x, cam.y, cam.z, 0.14, SOUL[0], SOUL[1], SOUL[2], 0.1 * k);
+          r.add.beam(p.x, y + 0.3, p.z, p.x, y + 9, p.z, cam.x, cam.y, cam.z, 0.04, SOUL[0], SOUL[1], SOUL[2], 0.34 * k);
+        }
+      } else {
         // Kerne drehen sich nicht, sie pulsieren – so bleibt das Symbol lesbar
         const c = CORES[p.core].col;
         const sz = (17 / 32) * (1.12 + 0.1 * Math.sin(p.t * 7));

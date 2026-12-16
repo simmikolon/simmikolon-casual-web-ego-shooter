@@ -521,6 +521,12 @@ const PERK_ICONS: Record<string, string[]> = {
   magnet: ['.XXX.XXX.', '.XXX.XXX.', '.........', '.XXX.XXX.', '.XXX.XXX.', '.XXX.XXX.', '.XXXXXXX.', '..XXXXX..', '...XXX...'],
   // Flamme
   ember: ['....X....', '....XX...', '...XXX...', '..XXXX.X.', '..XXXXXX.', '.XXX.XXX.', '.XX...XX.', '.XX...XX.', '..XXXXX..'],
+  // Mauerwerk
+  skin: ['XXXX.XXXX', 'XXXX.XXXX', '.........', 'XX.XXX.XX', 'XX.XXX.XX', '.........', 'XXXX.XXXX', 'XXXX.XXXX', '.........'],
+  // Truhe
+  rob: ['.XXXXXXX.', 'XXXXXXXXX', 'XXXXXXXXX', '.........', 'XXXX.XXXX', 'XXX...XXX', 'XXXX.XXXX', 'XXXXXXXXX', 'XXXXXXXXX'],
+  // Eisstern
+  chill: ['..X.X.X..', '...XXX...', 'X...X...X', '.X..X..X.', 'XXXXXXXXX', '.X..X..X.', 'X...X...X', '...XXX...', '..X.X.X..'],
 };
 
 /** Male der Gezeichneten (9x9, schweben über dem Kopf und werden in der Farbe des Mals eingefärbt). */
@@ -627,6 +633,113 @@ function over(): Pix {
   p.set(6, 7, E.white);
   p.set(6, 8, E.white);
   p.outline(E.magenta);
+  return p;
+}
+
+/** Schutzsiegel-Pickup: ein Schild aus blauem Glas mit hellem Kreuz. */
+function ward(): Pix {
+  const p = new Pix(13, 15);
+  const rows = [
+    'XXXXXXXXXXX',
+    'XOOOOOOOOOX',
+    'XOOOOWOOOOX',
+    'XOOOOWOOOOX',
+    'XOOWWWWWOOX',
+    'XOOOOWOOOOX',
+    'XOOOOWOOOOX',
+    '.XOOOWOOOX.',
+    '.XOOOOOOOX.',
+    '..XOOOOOX..',
+    '...XOOOX...',
+    '....XOX....',
+    '.....X.....',
+  ];
+  p.stamp(1, 1, rows, { X: emi('#6fb4ff'), O: emi('#12306b'), W: E.white });
+  // Glanzlicht oben links
+  p.set(2, 2, emi('#b9dcff'));
+  p.set(3, 2, emi('#b9dcff'));
+  p.set(2, 3, emi('#b9dcff'));
+  p.outline(OUT);
+  return p;
+}
+
+/** Raureif-Pickup: ein Eisstern mit sechs Armen, der funkelt (zwei Bilder). */
+function frost(frame: number): Pix {
+  const p = new Pix(15, 15);
+  const ice = emi('#8fdcff'),
+    pale = emi('#dff8ff');
+  const c = 7;
+  for (let k = 0; k < 6; k++) {
+    const a = (k / 6) * Math.PI * 2 + Math.PI / 2;
+    const dx = Math.cos(a),
+      dy = Math.sin(a);
+    p.line(c, c, c + dx * 6, c + dy * 6, ice);
+    // Widerhaken an jedem Arm
+    for (const side of [-1, 1]) {
+      const b = a + side * 0.95;
+      p.line(c + dx * 3.6, c + dy * 3.6, c + dx * 3.6 + Math.cos(b) * 2, c + dy * 3.6 + Math.sin(b) * 2, ice);
+    }
+  }
+  p.disc(7.5, 7.5, 1.6, 1.6, pale);
+  p.set(c, c, E.white);
+  p.outline(OUT);
+  // Funkeln an wechselnden Spitzen
+  for (let k = frame; k < 6; k += 2) {
+    const a = (k / 6) * Math.PI * 2 + Math.PI / 2;
+    p.set(Math.round(c + Math.cos(a) * 6), Math.round(c + Math.sin(a) * 6), E.white);
+  }
+  return p;
+}
+
+/** Lebenslicht-Pickup: eine Kerze im Messinghalter; ihre Flamme flackert (zwei Bilder). */
+function candle(frame: number): Pix {
+  const p = new Pix(9, 15);
+  // Flamme
+  p.set(frame ? 5 : 4, 1, E.orange);
+  p.rect(frame ? 4 : 3, 2, 2, 1, E.orange);
+  p.rect(3, 3, 3, 2, E.orange);
+  p.set(4, 5, E.orange);
+  p.set(4, 3, E.yellow);
+  p.set(4, 4, E.white);
+  // Docht, Wachs mit Lichtkante und einem Tropfen
+  p.set(4, 6, hex('#2d2438'));
+  p.rect(2, 7, 5, 5, emi('#d9c9a3'));
+  p.rect(2, 7, 1, 5, emi('#fff3cf'));
+  p.rect(6, 7, 1, 5, emi('#a8926a'));
+  p.set(3, 7, emi('#fff3cf'));
+  p.set(5, 8, emi('#fff3cf'));
+  // Halter
+  p.rect(1, 12, 7, 1, emi(R.brass[2]));
+  p.rect(2, 13, 5, 1, emi(R.brass[1]));
+  p.outline(OUT);
+  return p;
+}
+
+/** Segen, der über dem Altar wartet: ein vierzackiger Stern, der atmet (zwei Bilder). */
+function boon(frame: number): Pix {
+  const p = new Pix(15, 15);
+  const rim = emi('#c77dff'),
+    mid = emi('#f0c8ff');
+  const c = 7;
+  const R = frame ? 6 : 5;
+  for (let y = 0; y < 15; y++) {
+    for (let x = 0; x < 15; x++) {
+      // Astroide: schlank zu den Spitzen hin
+      const v = Math.sqrt(Math.abs(x - c) / R) + Math.sqrt(Math.abs(y - c) / R);
+      if (v <= 1.001) p.set(x, y, v < 0.5 ? E.white : v < 0.85 ? mid : rim);
+    }
+  }
+  p.outline(OUT);
+  // kurze schräge Strahlen
+  const d = frame ? 4 : 3;
+  for (const [sx, sy] of [
+    [-1, -1],
+    [1, -1],
+    [-1, 1],
+    [1, 1],
+  ]) {
+    p.set(c + sx * d, c + sy * d, mid);
+  }
   return p;
 }
 
@@ -1160,6 +1273,12 @@ export function buildSprites(): Record<string, Pix> {
   s.curse1 = orb(1, emi('#b01fc4'), E.magenta);
   s.heart = heart();
   s.over = over();
+  s.ward = ward();
+  for (let f = 0; f < 2; f++) {
+    s['frost' + f] = frost(f);
+    s['candle' + f] = candle(f);
+    s['boon' + f] = boon(f);
+  }
   for (const k of Object.keys(CORE_COLORS)) {
     s[`core_${k}0`] = core(k, 0);
     s[`core_${k}1`] = core(k, 1);
@@ -1213,5 +1332,11 @@ export function buildSprites(): Record<string, Pix> {
   for (const k of Object.keys(PERK_ICONS)) s['perk_' + k] = icon(PERK_ICONS[k]);
   // Symbol des Sprungs
   s.dashicon = icon(['X..X...', 'XX.XX..', '.XX.XX.', '..XX.XX', '.XX.XX.', 'XX.XX..', 'X..X...']);
+  // Lebenslicht im HUD: Flamme und Kerze getrennt, damit eine erloschene dunkel bleibt
+  s.candle_flame = icon(['...X...', '..XXX..', '..XXX..', '...X...', '.......', '.......', '.......', '.......', '.......', '.......', '.......', '.......']);
+  s.candle_body = icon(['.......', '.......', '.......', '.......', '...X...', '.XXXXX.', '.XXXXX.', '.XXXXX.', '.XXXXX.', '.XXXXX.', '.XXXXX.', 'XXXXXXX']);
+  // Raureif und Seelenschale
+  s.frosticon = icon(['...X...', '.X.X.X.', '..XXX..', 'XXXXXXX', '..XXX..', '.X.X.X.', '...X...']);
+  s.soulicon = icon(['...X...', '...X...', '..XXX..', 'XXXXXXX', '..XXX..', '...X...', '...X...']);
   return s;
 }

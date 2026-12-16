@@ -1,0 +1,114 @@
+// Schwierigkeitsgrade. Jede Stufe ist eine Zeile Zahlen, an denen Spieler, Brut und Beute
+// hängen – das Spiel selbst kennt keine Sonderfälle je Stufe. Bestwerte werden je Stufe
+// getrennt geführt.
+import type { RGB } from '../gfx/renderer';
+
+export interface Difficulty {
+  /** Kennung für Speicher und URL (?stufe=...) */
+  id: string;
+  name: string;
+  /** eine Zeile fürs Menü */
+  desc: string;
+  col: RGB;
+  /** Leben zu Beginn */
+  hp: number;
+  /** Lebenslichter zu Beginn: so oft steht man wieder auf */
+  lives: number;
+  /** Schaden, den man einsteckt */
+  hurt: number;
+  /** Nachschub: wie viel Brut die Gruft schickt und wie viel davon zugleich im Raum steht */
+  flow: number;
+  /** Tempo der Brut – laufen, zaubern, Geschosse */
+  speed: number;
+  /** wie steil der Druck nach der Aufwärmphase anzieht */
+  ramp: number;
+  /** wie hart der Zorn der Gruft ausfällt (je gefallenem Fürsten) */
+  wrath: number;
+  /** Leben des Fürsten */
+  bossHp: number;
+  /** Beute: wie oft Herzen und Kraftgaben fallen */
+  loot: number;
+  /** so viele Seelen kostet ein Segen am Altar */
+  souls: number;
+  /** wie schnell der Rausch abkühlt */
+  cool: number;
+}
+
+export const DIFFICULTIES: Difficulty[] = [
+  {
+    id: 'novize',
+    name: 'NOVIZE',
+    desc: 'GNÄDIGE GRUFT: 150 LEBEN, 2 LEBENSLICHTER',
+    col: [0.45, 1, 0.5],
+    hp: 150,
+    lives: 2,
+    hurt: 0.7,
+    flow: 0.85,
+    speed: 0.94,
+    ramp: 0.9,
+    wrath: 1,
+    bossHp: 0.75,
+    loot: 1.3,
+    souls: 1.2,
+    cool: 0.75,
+  },
+  {
+    id: 'pilger',
+    name: 'PILGER',
+    desc: 'FAIRER KAMPF: 120 LEBEN, 1 LEBENSLICHT',
+    col: [0.55, 0.95, 1],
+    hp: 120,
+    lives: 1,
+    hurt: 0.85,
+    flow: 0.92,
+    speed: 0.97,
+    ramp: 1,
+    wrath: 1,
+    bossHp: 0.9,
+    loot: 1.15,
+    souls: 1.6,
+    cool: 0.9,
+  },
+  {
+    id: 'templer',
+    name: 'TEMPLER',
+    desc: 'OHNE NETZ: 100 LEBEN, KEIN LEBENSLICHT',
+    col: [1, 0.72, 0.3],
+    hp: 100,
+    lives: 0,
+    hurt: 1,
+    flow: 1,
+    speed: 1,
+    ramp: 1,
+    wrath: 1,
+    bossHp: 1,
+    loot: 1,
+    souls: 2.5,
+    cool: 1,
+  },
+  {
+    id: 'maertyrer',
+    name: 'MÄRTYRER',
+    desc: 'GNADENLOS: MEHR BRUT, HÄRTERE TREFFER',
+    col: [1, 0.25, 0.3],
+    hp: 100,
+    lives: 0,
+    hurt: 1.25,
+    flow: 1.15,
+    speed: 1.06,
+    ramp: 1.4,
+    wrath: 1.3,
+    bossHp: 1.25,
+    loot: 0.8,
+    souls: 3.5,
+    cool: 1.1,
+  },
+];
+
+/** Vorgewählt, solange nichts anderes gemerkt ist: der Pilger */
+export const DIFF_DEFAULT = 1;
+/**
+ * So hart war die Gruft, bevor es Stufen gab: Bestwerte aus dieser Zeit gehören dem Templer
+ * (er behält deshalb die alten Speicher-Schlüssel).
+ */
+export const DIFF_LEGACY = 2;

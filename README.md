@@ -4,13 +4,15 @@ Schneller Arena-Shooter für zwischendurch – läuft komplett im Browser.
 Düsterer Klosterhof, bunte Neonlichter, Monster als Pixel-Sprites, eine MG,
 die mit jedem Kill wächst. Du spielst, so lange du überlebst – wer lange
 genug durchhält, schaltet die nächste Arena frei, und wer unter dem Blutmond
-den Fürsten stürzt, nimmt einen Segen mit.
+den Fürsten stürzt, nimmt einen Segen mit. Vier Schwierigkeitsgrade vom
+gnädigen Novizen bis zum Märtyrer, jeder mit eigener Bestenliste.
 
 ## Spielen
 
 Der Titel ist ein kleines Menü: oben die Arena-Auswahl, darunter
-`SPIEL STARTEN` und `EINSTELLUNGEN`. `↑` `↓` (oder `W` `S`, Steuerkreuz,
-Mauszeiger) wählen den Eintrag, `←` `→` (oder `A` `D`) die Arena, `Enter`,
+`SPIEL STARTEN`, `SCHWIERIGKEIT` und `EINSTELLUNGEN`. `↑` `↓` (oder `W` `S`,
+Steuerkreuz, Mauszeiger) wählen den Eintrag, `←` `→` (oder `A` `D`) die Arena –
+auf der Zeile `SCHWIERIGKEIT` stattdessen den Schwierigkeitsgrad –, `Enter`,
 Leertaste, `A` am Gamepad oder ein Klick führen aus. Ist die Arena noch
 gesperrt, steht statt „Spiel starten“ das Schloss.
 
@@ -24,6 +26,7 @@ gesperrt, steht statt „Spiel starten“ das Schloss.
 | `1` `2` `3` / Maus + Klick | Segen wählen |
 | `P` / `Esc` | Pause |
 | `A` `D` / `←` `→` / Klick auf `<` `>` | Arena wählen (im Titel und nach dem Tod) |
+| `1` – `4` / Klick auf `<` `>` der Zeile | Schwierigkeitsgrad wählen (im Titel und nach dem Tod; nach dem Tod auch `W` `S` / `↑` `↓`) |
 | `M` · `C` · `F` · `+` `-` | Ton · CRT-Effekt · Vollbild · Maus-Empfindlichkeit |
 | `O` / Menü im Titel, Knopf in der Pause | Einstellungen |
 
@@ -47,10 +50,49 @@ einem Klick ändern, `Esc` führt zurück. Beides wird im Browser gemerkt.
 Touch: linke Bildschirmhälfte = laufen, rechte = zielen und Dauerfeuer,
 zwei runde Knöpfe am rechten Rand = Entladung (oben) und Sprung (unten).
 
+**Schwierigkeitsgrade:** Vier Stufen, vorgewählt ist der Pilger. Die Wahl
+wird gemerkt; Bestwert und längste Zeit führt das Spiel je Arena **und** Stufe
+getrennt (im Titel und nach dem Tod steht jeweils der Wert der gewählten
+Stufe). Arenen schaltet man auf jeder Stufe frei.
+
+| Stufe | Leben | Lebenslichter | Treffer | Brut | Beute | erster Segen am Altar |
+| --- | --- | --- | --- | --- | --- | --- |
+| Novize | 150 | 2 (höchstens 3) | 70 % Schaden | 15 % weniger, etwas langsamer | reichlich | 72 Seelen |
+| Pilger | 120 | 1 (höchstens 2) | 85 % Schaden | 8 % weniger | etwas mehr | 96 Seelen |
+| Templer | 100 | – | voll | wie gehabt | wie gehabt | 150 Seelen |
+| Märtyrer | 100 | – | 125 % Schaden | 15 % mehr, schneller, steilerer Anstieg, härterer Zorn | karg | 210 Seelen |
+
+Der Templer ist die Gruft, wie sie vor den Stufen war – Bestwerte aus dieser
+Zeit gehören ihm. Auf den leichteren Stufen hat der Fürst außerdem weniger
+Leben und der Rausch kühlt langsamer ab, beim Märtyrer ist es umgekehrt.
+
 **Der Kniff:** Die MG schießt anfangs langsam. Jeder Kill füllt die
 Feuerraten-Leiste (x1 bis x6) – wer am Stück tötet, feuert immer schneller.
-Ohne Kills kühlt sie wieder ab. Overdrive-Pickups (gelber Doppelpfeil) geben
-8 Sekunden volle Feuerrate.
+Ohne Kills kühlt sie wieder ab.
+
+**Beute:** Die Brut lässt Herzen fallen (öfter, wenn es eng wird) und
+gelegentlich eine Kraftgabe – reihum eine der drei:
+
+| Kraftgabe | Wirkung |
+| --- | --- |
+| Overdrive (gelber Doppelpfeil) | 8 Sekunden volle Feuerrate |
+| Raureif (Eiskristall) | die Brut erstarrt für 5 Sekunden fast völlig – sie bewegt sich, schlägt und spuckt in Zeitlupe, ihre Geschosse ebenso. Der Fürst lässt sich nur bremsen. Eine Leiste über dem Leben zeigt, wie lange noch. |
+| Schutzsiegel (blauer Schild) | fängt den nächsten Treffer ab; man trägt bis zu drei |
+
+**Lebenslichter:** Novize und Pilger bringen Kerzen mit (im HUD neben dem
+Leben). Erlischt das Leben, erlischt stattdessen eine Kerze: man steht mit
+halbem Leben wieder auf, und eine Schockwelle verschafft Luft. Selten fällt
+ein Lebenslicht als Beute – so trägt man eines mehr als zu Beginn –, und ein
+gefallener Fürst zündet ein erloschenes wieder an. Die Gruft gibt je Partie
+aber nur begrenzt viele her (Novize 3, Pilger 2). Templer und Märtyrer spielen
+ohne Netz.
+
+**Seelenschale:** Jeder Kill füllt die Schale (die schmale Leiste unter den
+Kills): Ghul 1 Seele, Irrlicht 0,4, Speier und Blähling 2, Koloss 6,
+Gezeichnete doppelt. Ist sie voll, wartet über dem Altar ein Segen – wer ihn
+holt, wählt wie nach einem Fürsten einen von dreien. So kommt man auch
+zwischen den Blutmonden zu Segen. Jeder weitere kostet mehr, und auf den
+härteren Stufen ist die Schale von vornherein tiefer.
 
 **Die Waffe wächst mit:** Mit dem Rausch steigt nicht nur die Feuerrate.
 
@@ -124,10 +166,15 @@ Bodenmonster, die in einem Glutkreis stehen, fangen Feuer.
 | Phönix | einmal dem Tod entkommen, mit halbem Leben und einer Schockwelle |
 | Seelensog | Beute fliegt aus der Ferne zu, Herzen heilen 10 mehr |
 | Glutsprung | der Sprung setzt in Brand, was er streift |
+| Steinhaut (2) | Treffer schmerzen je Stufe 15 % weniger |
+| Grabräuber (2) | die Brut lässt je Stufe 40 % mehr Beute fallen |
+| Frosthauch | was die Entladung trifft, erstarrt für 3 Sekunden |
 
 **Zorn der Gruft:** Geschenkt gibt es die Segen nicht. Mit jedem gefallenen
 Fürsten trifft die Brut härter, läuft schneller, kommt zahlreicher (im HUD:
-`ZORN` neben der Welle) – und immer mehr Monster sind gezeichnet.
+`ZORN` neben der Welle) – und immer mehr Monster sind gezeichnet. Jeder Fürst
+wiegt dabei schwerer als der davor: wer sich mit Segen eindeckt, hält trotzdem
+nicht ewig durch.
 
 **Gezeichnete:** Ab dem ersten gefallenen Fürsten trägt manches Monster ein
 Mal: Es ist eingefärbt, hat einen Lichthof und sein Zeichen über dem Kopf; auf
@@ -180,8 +227,8 @@ Beinhaus der Gebeinfürst, in der Stufenstadt der Flutfürst).
 Die nächste Arena öffnet sich noch während der Partie, sobald die Zeit
 erreicht ist (Einblendung und Fanfare); bis dahin steht das Ziel unter der
 Wellenanzeige. Nach dem Tod ist die neue Arena gleich vorgewählt. Bestwert und
-längste Zeit werden je Arena gemerkt, Freischaltungen bleiben im Browser
-gespeichert (`localStorage`).
+längste Zeit werden je Arena und Schwierigkeitsgrad gemerkt, Freischaltungen
+bleiben im Browser gespeichert (`localStorage`).
 
 **Die Glutkrypta:** Der Altar steht auf einer Insel unter offenem Himmel,
 ringsum ein Graben voller Glut. Vier Glutfälle speisen Rinnen, die den
@@ -290,8 +337,10 @@ src/
   game/
     arena.ts       Arenen (Karte als ASCII), Höhen und Treppen, Kollision,
                    Wegfindung, Fallgitter
-    game.ts        Spieler (Sprung, Segen), Waffe (Formen, Kerne, Entladung), Monster,
-                   Fürst, Vorzeichen, Fallgitter, Wasser und Flut, Spawn-Regisseur
+    difficulty.ts  Schwierigkeitsgrade: je Stufe eine Zeile Zahlen
+    game.ts        Spieler (Sprung, Segen, Lebenslichter), Waffe (Formen, Kerne, Entladung),
+                   Monster, Fürst, Vorzeichen, Beute und Seelenschale, Fallgitter,
+                   Wasser und Flut, Spawn-Regisseur
     particles.ts   Partikel
 ```
 
@@ -314,6 +363,14 @@ in der Decke stecken. Ein neuer Segen ist ein Eintrag in `PERKS`
 (`src/game/game.ts`) plus ein 9x9-Symbol in `PERK_ICONS` (`src/art/sprites.ts`);
 Male (`MARKS`, Symbole in `MARK_ICONS`) und Vorzeichen (`MUTATORS`) sind
 genauso als Tabellen angelegt.
+
+Ein Schwierigkeitsgrad ist eine Zeile in `DIFFICULTIES`
+(`src/game/difficulty.ts`): Leben und Lebenslichter zu Beginn, dazu Faktoren
+für eingesteckten Schaden, Nachschub, Tempo der Brut, Anstieg, Zorn, Leben des
+Fürsten, Beute, Preis der Seelenschale und Abkühlen des Rauschs. Das Spiel
+kennt keine Sonderfälle je Stufe, es rechnet nur mit diesen Zahlen. Bestwerte
+liegen je Arena und Stufe im `localStorage`; der Templer (`DIFF_LEGACY`) behält
+die Schlüssel aus der Zeit vor den Stufen.
 
 Glut ist Teil des Gitters: Läufer bekommen ein eigenes Wegfeld, das sie nie
 betritt (`flowWalk`), Flieger nehmen das direkte (`flow`). Den Glutschein
@@ -356,6 +413,8 @@ sondern jedes Bild neu als senkrechte Sprite-Flächen (`SpriteBatch.wallQuad`).
 - `?arena=2` (oder `?arena=krypta`, `?arena=beinhaus`, `?arena=stufenstadt`) – startet in dieser
   Arena, auch wenn sie noch gesperrt ist; `?unlock` öffnet für diesen Besuch
   alle Arenen
+- `?stufe=1` (oder `?stufe=novize`, `pilger`, `templer`, `maertyrer`) – wählt
+  für diesen Besuch den Schwierigkeitsgrad
 - `?bot` – Autopilot spielt; `?bot&t=60` spult 60 Sekunden vor
 - `?bot&boss` – der Fürst erwacht sofort; `?bot&segen` zeigt die Segenswahl;
   `&perk=vamp,ward` gibt der Partie diese Segen gleich mit
@@ -363,7 +422,7 @@ sondern jedes Bild neu als senkrechte Sprite-Flächen (`SpriteBatch.wallQuad`).
   `dark`, `brittle`, `fever`, `hunt`, `powder`, `cores`, `marked`); `&elite`
   zeichnet alle Monster, die gerade da sind (`&elite=shield` mit einem
   bestimmten Mal)
-- `?zoo` – stellt alle Monster nebeneinander auf (`?zoo=lord`: dazu der Fürst,
+- `?zoo` – stellt alle Monster und jede Beute nebeneinander auf (`?zoo=lord`: dazu der Fürst,
   `?zoo=male`: jedes mit einem Mal, `?zoo=glut`: Glutsäulen in vier Stadien,
   `?zoo=leer`: nur die Arena)
 - `&at=16,27,-90` – stellt den Spieler an diese Stelle (x, z, Blickrichtung in
@@ -372,7 +431,13 @@ sondern jedes Bild neu als senkrechte Sprite-Flächen (`SpriteBatch.wallQuad`).
 - `?sim=5` – spielt 5 Partien im Zeitraffer, Ergebnis in der Konsole
   (`&cores=0` / `&alt=0` / `&dash=0`: der Bot ignoriert Kerne, die Entladung
   bzw. den Sprung; `&arena=2` für die Glutkrypta, `&arena=3` fürs Beinhaus,
-  `&arena=4` für die Stufenstadt; `&perk=...` wie oben)
+  `&arena=4` für die Stufenstadt; `&stufe=...` und `&perk=...` wie oben;
+  `&simmax=1800` lässt eine Partie höchstens so viele Sekunden dauern, sonst
+  900). In der Ausgabe stehen u. a. `altar` (Segen aus der Seelenschale),
+  `kraft` (aufgesammelte Kraftgaben) und `licht` (gefundene Lebenslichter /
+  abgewendete Tode). Richtwert für die Abstimmung im Klosterhof: der Bot hält
+  als Märtyrer gut 3 Minuten durch, als Templer 5, als Pilger knapp 10, als
+  Novize über 20.
 - `&debug` – legt die laufende Partie in der Konsole als `game` offen
   (z. B. `game.startFlood()` in der Stufenstadt)
 - `?debug=art` – zeigt alle erzeugten Grafiken

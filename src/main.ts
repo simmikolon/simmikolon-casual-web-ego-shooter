@@ -1,6 +1,6 @@
 // Einstieg: baut die Grafiken, startet die Hauptschleife und verwaltet die
 // Spielzustände (Titel -> Spiel -> Pause/Segenswahl/Tod -> Neustart) samt
-// Arena-Auswahl und Freischaltungen.
+// Arena-Auswahl, Schwierigkeitsgrad und Freischaltungen.
 import { Renderer, type Camera } from './gfx/renderer';
 import { buildAtlas, type Atlas } from './gfx/atlas';
 import type { Pix } from './gfx/pix';
@@ -8,10 +8,29 @@ import { buildTiles, T, TILE } from './art/tiles';
 import { buildSprites } from './art/sprites';
 import { buildFont } from './art/font';
 import { ARENAS, FLOOD_TOP } from './game/arena';
+import { DIFFICULTIES, DIFF_DEFAULT, DIFF_LEGACY } from './game/difficulty';
 import { EYE, Game, MARKS, MUTATORS, PERKS, type Controls, type Mark, type MutId, type PerkId } from './game/game';
 import { Audio } from './audio';
 import { Input } from './input';
-import { choiceHit, drawHud, MENU_ITEMS, menuHit, mmss, selectorHit, SENS_MAX, SENS_MIN, SETTINGS_ROWS, settingsButtonHit, settingsHit, type Mode, type Ui } from './hud';
+import {
+  choiceHit,
+  diffHit,
+  drawHud,
+  MENU_DIFF,
+  MENU_ITEMS,
+  MENU_SETTINGS,
+  MENU_START,
+  menuHit,
+  mmss,
+  selectorHit,
+  SENS_MAX,
+  SENS_MIN,
+  SETTINGS_ROWS,
+  settingsButtonHit,
+  settingsHit,
+  type Mode,
+  type Ui,
+} from './hud';
 import { angDiff, clamp } from './core/util';
 
 const params = new URLSearchParams(location.search);
@@ -35,8 +54,12 @@ const store = {
   },
 };
 
-/** Speicher-Schlüssel je Arena; die erste behält die Namen aus der Zeit, als es nur sie gab. */
-const keyOf = (what: string, i: number): string => (i === 0 ? what : what + '.' + ARENAS[i].id);
+/**
+ * Speicher-Schlüssel je Arena und Schwierigkeitsgrad. Die erste Arena behält die Namen aus der
+ * Zeit, als es nur sie gab – und der Templer die aus der Zeit vor den Schwierigkeitsgraden: so
+ * hart war die Gruft damals, also gehören ihm die alten Bestwerte.
+ */
+const keyOf = (what: string, i: number, d: number): string => (i === 0 ? what : what + '.' + ARENAS[i].id) + (d === DIFF_LEGACY ? '' : '@' + DIFFICULTIES[d].id);
 
 /** Zeigt alle erzeugten Grafiken vergrößert an (?debug=art) – nur zum Entwickeln. */
 function showArt(tiles: Pix[], atlas: Atlas): void {
@@ -101,13 +124,13 @@ function boot(): void {
   const bot = params.has('bot');
   const zoo = params.has('zoo');
 
-  // ---- Arenen: Bestwerte, Freischaltungen, Auswahl
-  const best = ARENAS.map((_, i) => store.get(keyOf('best', i), 0));
-  /** längste überlebte Zeit je Arena in Sekunden – daran hängt die Freischaltung der nächsten */
-  const bestTime = ARENAS.map((_, i) => store.get(keyOf('time', i), 0));
+  // ---- Arenen: Bestwerte (je Arena und Schwierigkeitsgrad), Freischaltungen, Auswahl
+  const best = ARENAS.map((_, i) => DIFFICULTIES.map((_d, d) => store.get(keyOf('best', i, d), 0)));
+  /** längste überlebte Zeit je Arena und Schwierigkeitsgrad in Sekunden */
+  const bestTime = ARENAS.map((_, i) => DIFFICULTIES.map((_d, d) => store.get(keyOf('time', i, d), 0)));
   const open = ARENAS.map((a, i) => i === 0 || a.unlockMinutes <= 0 || params.has('unlock') || store.get('open.' + a.id, 0) !== 0);
-  // wer die Zeit schon geschafft hat, hat die Arena – auch wenn der Merker dazu fehlt
-  for (let i = 1; i < ARENAS.length; i++) if (open[i - 1] && bestTime[i - 1] >= ARENAS[i].unlockMinutes * 60) open[i] = true;
+  // wer die Zeit schon geschafft hat – gleich in welchem Schwierigkeitsgrad –, hat die Arena, auch wenn der Merker dazu fehlt
+  for (let i = 1; i < ARENAS.length; i++) if (open[i - 1] && Math.max(...bestTime[i - 1]) >= ARENAS[i].unlockMinutes * 60) open[i] = true;
   let sel = clamp(Math.round(store.get('arena', 0)), 0, ARENAS.length - 1);
   if (!open[sel]) sel = 0;
   // Zum Entwickeln: ?arena=2 (oder ?arena=krypta) lädt eine Arena direkt, auch wenn sie noch gesperrt ist
@@ -120,13 +143,24 @@ function boot(): void {
     }
   }
 
+  // ---- Schwierigkeitsgrad: gemerkt wie die Arena; ?stufe=1 (oder ?stufe=novize) wählt ihn für diesen Besuch
+  let dsel = clamp(Math.round(store.get('diff', DIFF_DEFAULT)), 0, DIFFICULTIES.length - 1);
+  const wantDiff = params.get('stufe');
+  if (wantDiff !== null) {
+    const d = DIFFICULTIES.findIndex((x, k) => x.id === wantDiff || String(k + 1) === wantDiff);
+    if (d >= 0) dsel = d;
+  }
+
   let mode: Mode = 'title';
-  let game = new Game(ARENAS[sel], audio);
+  let game = new Game(ARENAS[sel], audio, DIFFICULTIES[dsel]);
   /** Arena, deren Geometrie gerade geladen ist (= die der laufenden bzw. letzten Partie) */
   let shown = -1;
+  /** Schwierigkeitsgrad der laufenden bzw. letzten Partie – für ihn zählen ihre Punkte */
+  let played = dsel;
   /** Baut eine frische Partie in Arena i und lädt deren Geometrie, falls gerade eine andere zu sehen ist. */
   const load = (i: number): void => {
-    game = new Game(ARENAS[i], audio);
+    game = new Game(ARENAS[i], audio, DIFFICULTIES[dsel]);
+    played = dsel;
     if (shown !== i) {
       r.setLevel(game.arena.mesh, game.arena.lightMap, game.arena.w, game.arena.h);
       shown = i;
@@ -188,6 +222,15 @@ function boot(): void {
     if (mode === 'title') load(sel);
   };
 
+  /** Wählt den Schwierigkeitsgrad (im Titel und nach dem Tod); er gilt ab der nächsten Partie. */
+  const setDiff = (d: number): void => {
+    d = (d + DIFFICULTIES.length) % DIFFICULTIES.length;
+    if (d === dsel) return;
+    dsel = d;
+    audio.click();
+    if (!bot) store.set('diff', dsel);
+  };
+
   /** Wer lange genug überlebt, schaltet noch in der laufenden Partie die nächste Arena frei. */
   const checkUnlock = (): void => {
     const n = shown + 1;
@@ -245,8 +288,8 @@ function boot(): void {
   // ... ebenso der Knopf zu den Einstellungen und alles im Einstellungsmenü; im Titel fängt nur „Spiel starten“ die Maus ein
   input.keepCursor = (x, y) => {
     if (mode === 'settings' || settingsButtonHit(r.W, r.H, x, y, mode)) return true;
-    if (mode === 'title') return !(open[sel] && menuHit(r.W, r.H, x, y) === 0);
-    if (mode === 'dead') return !open[sel] || selectorHit(r.W, r.H, x, y, mode) !== 0;
+    if (mode === 'title') return !(open[sel] && menuHit(r.W, r.H, x, y) === MENU_START);
+    if (mode === 'dead') return !open[sel] || selectorHit(r.W, r.H, x, y, mode) !== 0 || diffHit(r.W, r.H, x, y, mode) !== 0;
     return false;
   };
   window.addEventListener('keydown', (e) => {
@@ -370,13 +413,13 @@ function boot(): void {
       target = lord;
       bd = Math.min(bd, Math.hypot(lord.x - g.x, lord.z - g.z));
     }
-    // Kerne einsammeln, solange kein Monster direkt vor der Nase steht
+    // Kerne (und den Segen am Altar) einsammeln, solange kein Monster direkt vor der Nase steht
     let gmx = 0,
       gmz = 0,
       seek = false;
     if (botSkill.cores && bd > 2.6) {
       for (const p of g.pickups) {
-        if (p.kind !== 'core') continue;
+        if (p.kind !== 'core' && p.kind !== 'boon') continue;
         const goal = p.orbit ? g.arena.def.altar : p;
         botPath(g, goal.x, goal.z);
         const fx = Math.cos(g.yaw),
@@ -503,14 +546,16 @@ function boot(): void {
     botSkill.alt = params.get('alt') !== '0';
     botSkill.dash = params.get('dash') !== '0';
     const runs = Number(params.get('sim') || 5);
+    // so lange (s) darf eine Partie höchstens dauern
+    const simMax = Number(params.get('simmax') || 900);
     const out: string[] = [];
     for (let k = 0; k < runs; k++) {
-      game = new Game(ARENAS[sel], audio);
+      game = new Game(ARENAS[sel], audio, DIFFICULTIES[dsel]);
       testPerks(game);
       const lv = [0, 0, 0, 0, 0, 0, 0];
       const marks: string[] = [];
       let steps = 0;
-      while (!game.dead && game.time < 900) {
+      while (!game.dead && game.time < simMax) {
         game.update(1 / 60, botControls(game, 1 / 60));
         botPick(game);
         lv[game.level]++;
@@ -518,15 +563,15 @@ function boot(): void {
       }
       const tot = lv.reduce((a, b) => a + b, 0);
       out.push(
-        `run ${k}: t=${game.time.toFixed(0)}s kills=${game.kills} score=${game.score} wave=${game.wave} cores=${game.corePicks} entl=${game.discharges} sprung=${game.dashes} glut=${game.scorches} fürst=${game.bossKills} segen=${game.perkList.join('+') || '-'} multi=${game.bestMulti} male=${game.eliteKills} mut=${game.mutLog.join('+') || '-'} lv%=${lv
+        `run ${k}: t=${game.time.toFixed(0)}s kills=${game.kills} score=${game.score} wave=${game.wave} cores=${game.corePicks} entl=${game.discharges} sprung=${game.dashes} glut=${game.scorches} fürst=${game.bossKills} altar=${game.boons} kraft=${game.powerPicks} licht=${game.lifePicks}/${game.revives} segen=${game.perkList.map((id) => id + (game.perks[id] > 1 ? game.perks[id] : '')).join('+') || '-'} multi=${game.bestMulti} male=${game.eliteKills} mut=${game.mutLog.join('+') || '-'} lv%=${lv
           .slice(1)
           .map((v) => Math.round((v / tot) * 100))
           .join('/')} | ${marks.join(' ')}`,
       );
     }
-    console.log('SIM ' + ARENAS[sel].id + '\n' + out.join('\n'));
+    console.log('SIM ' + ARENAS[sel].id + ' ' + DIFFICULTIES[dsel].id + '\n' + out.join('\n'));
     document.title = 'SIMDONE';
-    game = new Game(ARENAS[sel], audio);
+    game = new Game(ARENAS[sel], audio, DIFFICULTIES[dsel]);
   }
 
   // Für Tests: ?bot&t=45 spult 45 Spielsekunden vor
@@ -555,6 +600,9 @@ function boot(): void {
       (['grunt', 'spitter', 'brute', 'bloater', 'skull'] as const).forEach((t, i) => game.spawn(t, s.x - 3.4 + i * 1.7, s.z - 3.3 - (i === 2 ? 0.6 : 0)));
       game.drop('heart', s.x - 1, s.z - 1.5);
       game.drop('over', s.x + 1, s.z - 1.5);
+      game.drop('ward', s.x - 2, s.z - 1.5);
+      game.drop('life', s.x, s.z - 1.5);
+      game.drop('frost', s.x + 2, s.z - 1.5);
       (['split', 'arc', 'burn'] as const).forEach((k, i) => game.drop('core', s.x - 1.8 + i * 0.9, s.z - 2.4, k));
     }
     // ?zoo=lord: dazu der Fürst, ein Stück dahinter; ?zoo=male: jedes Monster trägt ein anderes Mal
@@ -612,12 +660,26 @@ function boot(): void {
         (input.clicked && input.clickFree && settingsButtonHit(r.W, r.H, input.clickX, input.clickY, mode)));
 
     const go = input.clicked || input.pressed.has('Enter') || input.pressed.has('Space');
-    // Arena-Auswahl: Tasten oder Klick/Tap auf die Pfeile neben dem Namen
-    let pick = 0;
-    if (ARENAS.length > 1 && (mode === 'title' || mode === 'dead')) {
-      if (input.pressed.has('ArrowLeft') || input.pressed.has('KeyA')) pick = -1;
-      else if (input.pressed.has('ArrowRight') || input.pressed.has('KeyD')) pick = 1;
-      else if (input.clicked && input.clickFree) pick = selectorHit(r.W, r.H, input.clickX, input.clickY, mode);
+    // Arena-Auswahl: Tasten oder Klick/Tap auf die Pfeile neben dem Namen.
+    // Schwierigkeitsgrad: im Titel dieselben Tasten, solange seine Menüzeile markiert ist; nach dem
+    // Tod hoch/runter; überall ein Klick/Tap auf seine Pfeile oder gleich die Ziffer der Stufe.
+    let pick = 0,
+      dpick = 0;
+    if (mode === 'title' || mode === 'dead') {
+      const side = input.pressed.has('ArrowLeft') || input.pressed.has('KeyA') ? -1 : input.pressed.has('ArrowRight') || input.pressed.has('KeyD') ? 1 : 0;
+      if (mode === 'title' && menuSel === MENU_DIFF) dpick = side;
+      else if (ARENAS.length > 1) pick = side;
+      if (!pick && !dpick && input.clicked && input.clickFree) {
+        if (ARENAS.length > 1) pick = selectorHit(r.W, r.H, input.clickX, input.clickY, mode);
+        if (!pick) dpick = diffHit(r.W, r.H, input.clickX, input.clickY, mode);
+      }
+      if (mode === 'dead' && !pick && !dpick) {
+        if (input.pressed.has('ArrowUp') || input.pressed.has('KeyW')) dpick = 1;
+        else if (input.pressed.has('ArrowDown') || input.pressed.has('KeyS')) dpick = -1;
+      }
+      if (!pick && !dpick) {
+        for (let d = 0; d < DIFFICULTIES.length; d++) if (input.pressed.has('Digit' + (d + 1)) || input.pressed.has('Numpad' + (d + 1))) dpick = d - dsel;
+      }
     }
 
     // ---- Zustände
@@ -642,11 +704,13 @@ function boot(): void {
         } else if (input.clicked || input.pressed.has('Enter') || input.pressed.has('Space')) act = menuSel;
         if (toSettings) openSettings();
         else if (pick) select(sel + pick);
-        else if (act === 0) {
+        else if (dpick) setDiff(dsel + dpick);
+        else if (act === MENU_START) {
           audio.init();
           audio.click();
           start();
-        } else if (act === 1) openSettings();
+        } else if (act === MENU_DIFF) setDiff(dsel + 1);
+        else if (act === MENU_SETTINGS) openSettings();
         break;
       }
 
@@ -686,14 +750,15 @@ function boot(): void {
         if (game.dead) {
           mode = 'dead';
           audio.playing = false;
-          if (game.score > best[shown]) {
-            best[shown] = game.score;
+          // Bestwert und längste Zeit zählen je Arena und Schwierigkeitsgrad
+          if (game.score > best[shown][played]) {
+            best[shown][played] = game.score;
             newBest = true;
-            store.set(keyOf('best', shown), best[shown]);
+            store.set(keyOf('best', shown, played), game.score);
           }
-          if (game.time > bestTime[shown]) {
-            bestTime[shown] = Math.floor(game.time);
-            if (!bot) store.set(keyOf('time', shown), bestTime[shown]);
+          if (game.time > bestTime[shown][played]) {
+            bestTime[shown][played] = Math.floor(game.time);
+            if (!bot) store.set(keyOf('time', shown, played), bestTime[shown][played]);
           }
           // die frisch freigeschaltete Arena ist gleich vorgewählt
           if (earned >= 0) {
@@ -795,6 +860,7 @@ function boot(): void {
         game.update(dt, IDLE);
         if (game.deadT > 1.1) {
           if (pick) select(sel + pick);
+          else if (dpick) setDiff(dsel + dpick);
           else if (go || input.pressed.has('KeyR') || (bot && game.deadT > 4)) start();
         }
         break;
@@ -820,7 +886,7 @@ function boot(): void {
     const ui: Ui = {
       mode,
       clock,
-      best: best[shown],
+      best: best[shown][played],
       newBest,
       muted: audio.muted,
       crt,
@@ -833,8 +899,9 @@ function boot(): void {
       selName: ARENAS[sel].name,
       selOpen: open[sel],
       selNeed: sel > 0 ? 'ÜBERLEBE ' + mmss(ARENAS[sel].unlockMinutes * 60) + ' ' + ARENAS[sel - 1].where : '',
-      selBest: best[sel],
-      selTime: bestTime[sel],
+      selBest: best[sel][dsel],
+      selTime: bestTime[sel][dsel],
+      diff: DIFFICULTIES[dsel],
       goal: next ? next.unlockMinutes * 60 : 0,
       goalName: next ? next.name : '',
       earned: earned >= 0 ? ARENAS[earned].name : '',
@@ -845,6 +912,7 @@ function boot(): void {
       setFrom,
       menuSel,
       setHover: input.ptrX >= 0 && settingsButtonHit(r.W, r.H, input.ptrX, input.ptrY, mode),
+      diffHover: mode === 'dead' && input.ptrX >= 0 && diffHit(r.W, r.H, input.ptrX, input.ptrY, mode) !== 0,
     };
     // &nohud: nur die Welt, für Bilder
     if (!noHud) drawHud(r, game, ui);

@@ -471,6 +471,62 @@ export class Audio {
     [74, 81, 86, 93].forEach((n, i) => this.tone('triangle', midi(n), midi(n), t + 0.2 + i * 0.06, 0.5, 0.12, this.delay, 0.01));
   }
 
+  /** Raureif: die Brut erstarrt – gläsernes Klirren, das absinkt und ausfriert */
+  frost(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    [98, 93, 91, 86, 81].forEach((n, i) => {
+      this.tone('triangle', midi(n), midi(n - 1), t + i * 0.045, 0.5, 0.11, this.sfxBus, 0.004);
+      this.tone('sine', midi(n + 12), midi(n + 12), t + i * 0.045, 0.7, 0.06, this.delay, 0.004);
+    });
+    this.burst('highpass', 8000, 0.6, t, 0.55, 0.14, this.sfxBus, 3200);
+    this.tone('sine', 480, 150, t, 0.7, 0.2, this.sfxBus, 0.01);
+  }
+
+  /** Schutzsiegel aufgesammelt: heller Schlag auf Metall */
+  seal(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone('triangle', midi(76), midi(76), t, 0.3, 0.2, this.sfxBus);
+    this.tone('triangle', midi(83), midi(83), t + 0.05, 0.4, 0.18, this.sfxBus);
+    this.tone('sine', midi(95), midi(95), t + 0.05, 0.6, 0.08, this.delay);
+    this.burst('highpass', 5200, 0.5, t, 0.06, 0.12, this.sfxBus);
+  }
+
+  /** Ein Lebenslicht entzündet sich: warmer Dreiklang, der aufsteigt */
+  candle(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    [62, 66, 69, 74, 81].forEach((n, i) => {
+      this.tone('triangle', midi(n), midi(n), t + i * 0.07, 0.5, 0.16, this.sfxBus, 0.01);
+      this.tone('sine', midi(n + 12), midi(n + 12), t + i * 0.07, 0.8, 0.08, this.delay, 0.01);
+    });
+    this.burst('bandpass', 1800, 1.5, t, 0.2, 0.08, this.sfxBus, 4200);
+  }
+
+  /** Ein Lebenslicht erlischt und trägt einen zurück: ein Hauch, dann der Schlag */
+  rekindle(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.burst('bandpass', 2400, 0.9, t, 0.35, 0.3, this.sfxBus, 300);
+    this.tone('sine', 150, 28, t + 0.08, 0.9, 0.65, this.sfxBus);
+    this.tone('triangle', midi(69), midi(57), t, 0.45, 0.2, this.sfxBus, 0.01);
+    [69, 76, 81].forEach((n, i) => this.tone('triangle', midi(n), midi(n), t + 0.28 + i * 0.07, 0.5, 0.12, this.delay, 0.01));
+  }
+
+  /** Die Seelenschale ist voll: über dem Altar wartet ein Segen – zwei Glockenschläge */
+  boon(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    [74, 81].forEach((n, i) => {
+      const at = t + i * 0.22;
+      this.tone('sine', midi(n), midi(n), at, 1.1, 0.2, this.sfxBus, 0.004);
+      this.tone('triangle', midi(n + 12), midi(n + 12), at, 0.8, 0.1, this.delay, 0.004);
+      this.tone('sine', midi(n + 19), midi(n + 19), at, 0.5, 0.05, this.sfxBus, 0.004);
+    });
+    this.burst('highpass', 6500, 0.5, t, 0.3, 0.07, this.sfxBus);
+  }
+
   /** Blutmond: eine tiefe Glocke kündigt den Fürsten an */
   bossWarn(): void {
     if (!this.ctx) return;
