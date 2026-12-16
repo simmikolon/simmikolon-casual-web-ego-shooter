@@ -51,6 +51,8 @@ export class Audio {
   private lastErupt = 0;
   private lastSlam = 0;
   private lastSplash = 0;
+  private lastBrood = 0;
+  private lastSquelch = 0;
   /** Rauschen der Wasserfälle: läuft durch, die Lautstärke folgt dem Abstand (siehe setFalls) */
   private fallGain: GainNode | null = null;
   private fallVol = 0;
@@ -765,6 +767,147 @@ export class Audio {
     this.tone('sine', 330, 140, t + 0.07, 0.16, 0.16, this.sfxBus);
     this.burst('bandpass', 600, 2, t, 0.22, 0.24, this.sfxBus, 220);
     this.tone('sawtooth', 130, 64, t, 0.16, 0.2, this.sfxBus);
+  }
+
+  // ---------------------------------------------------------------- Die neue Brut
+
+  /** Der Häscher duckt sich zum Satz: ein kurzes Knurren. vol: 0..1 je nach Nähe */
+  leapWarn(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (t - this.lastBrood < 0.06) return;
+    this.lastBrood = t;
+    this.tone('sawtooth', 95, 150, t, 0.3, 0.2 * vol, this.sfxBus, 0.03);
+    this.tone('square', 190, 310, t + 0.05, 0.24, 0.05 * vol, this.sfxBus, 0.03);
+    this.burst('bandpass', 420, 4, t, 0.3, 0.14 * vol, this.sfxBus, 900);
+  }
+
+  /** ... und springt: Fauchen, das an einem vorbeirast */
+  leap(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.burst('bandpass', 700, 0.9, t, 0.26, 0.32 * vol, this.sfxBus, 3600);
+    this.tone('sawtooth', 330, 120, t, 0.2, 0.12 * vol, this.sfxBus);
+  }
+
+  /** Der Schemen huscht: ein Wispern, das abreißt und woanders wieder einsetzt */
+  wraith(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.burst('bandpass', 3200, 6, t, 0.3, 0.16 * vol, this.sfxBus, 900);
+    this.tone('sine', 880, 330, t, 0.3, 0.09 * vol, this.delay, 0.02);
+    this.tone('sine', 932, 349, t + 0.03, 0.3, 0.06 * vol, this.delay, 0.02);
+  }
+
+  /** Seine Berührung: Kälte, die den Rausch aus den Adern zieht */
+  chillTouch(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone('sine', 1400, 180, t, 0.5, 0.2, this.sfxBus, 0.01);
+    this.tone('triangle', 700, 90, t + 0.02, 0.5, 0.12, this.delay, 0.01);
+    this.burst('highpass', 5000, 0.6, t, 0.3, 0.14, this.sfxBus, 1500);
+  }
+
+  /** Die Unke bläht den Kehlsack: ein Quaken, das anschwillt */
+  croak(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    for (let i = 0; i < 2; i++) {
+      const at = t + i * 0.2;
+      this.tone('square', 92 + i * 14, 138 + i * 20, at, 0.16, 0.13 * vol, this.sfxBus, 0.02);
+      this.burst('bandpass', 380, 7, at, 0.16, 0.16 * vol, this.sfxBus, 620);
+    }
+  }
+
+  /** ... und speit: ein nasser Schwall im hohen Bogen */
+  lob(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone('triangle', 240, 620, t, 0.26, 0.2 * vol, this.sfxBus, 0.01);
+    this.burst('lowpass', 1400, 1.2, t, 0.2, 0.2 * vol, this.sfxBus, 500);
+  }
+
+  /** Die Galle schlägt auf und frisst sich zischend in den Boden */
+  bile(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.burst('lowpass', 2200, 1, t, 0.2, 0.34 * vol, this.sfxBus, 300);
+    this.tone('sine', 190, 70, t, 0.16, 0.22 * vol, this.sfxBus);
+    this.burst('highpass', 4200, 0.7, t + 0.05, 0.6, 0.11 * vol, this.sfxBus, 7500);
+  }
+
+  /** Die Glocke des Glöckners: schief, mit langem Nachhall. vol: 0..1 je nach Nähe */
+  bell(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    // die Teiltöne einer Glocke liegen nicht auf der Obertonreihe – daher klingt sie nach Bronze
+    const f = midi(57 + this.key);
+    const parts: [number, number, number][] = [
+      [0.5, 2.2, 0.2],
+      [1, 1.8, 0.3],
+      [1.19, 1.3, 0.16],
+      [1.5, 1.0, 0.12],
+      [2, 0.8, 0.14],
+      [2.74, 0.5, 0.08],
+      [4.07, 0.3, 0.05],
+    ];
+    for (const [k, dur, peak] of parts) this.tone('sine', f * k, f * k * 0.996, t, dur, peak * vol, k > 1.4 ? this.delay : this.sfxBus, 0.004);
+    this.burst('bandpass', 2400, 2, t, 0.07, 0.3 * vol, this.sfxBus);
+    this.tone('square', f * 2, f * 2, t, 0.05, 0.08 * vol, this.sfxBus);
+  }
+
+  /** Ein Gallert zerplatzt in kleinere: nasses Schmatzen */
+  squelch(small: boolean): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (t - this.lastSquelch < 0.05) return;
+    this.lastSquelch = t;
+    const p = small ? 1.6 : 1;
+    this.tone('sine', 300 * p, 90 * p, t, 0.16, 0.24, this.sfxBus);
+    this.tone('sine', 140 * p, 420 * p, t + 0.07, 0.12, 0.16, this.sfxBus);
+    this.burst('lowpass', 1600, 3, t, 0.2, 0.24, this.sfxBus, 260);
+  }
+
+  /** Ein Langfinger schleicht herein: Münzen klimpern im Sack */
+  thief(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    [93, 98, 96, 101, 105].forEach((n, i) => {
+      const at = t + i * 0.07;
+      this.tone('triangle', midi(n), midi(n), at, 0.16, 0.12, this.sfxBus);
+      this.tone('sine', midi(n + 12), midi(n + 12), at, 0.2, 0.05, this.delay);
+    });
+    this.burst('highpass', 7000, 0.6, t, 0.34, 0.07, this.sfxBus);
+  }
+
+  /** ... läuft klimpernd davon (jeder Schritt ein Ton) */
+  jingle(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const n = 96 + Math.floor(Math.random() * 4) * 2;
+    this.tone('triangle', midi(n), midi(n), t, 0.09, 0.07 * vol, this.sfxBus);
+    this.burst('highpass', 8000, 0.6, t, 0.03, 0.05 * vol, this.sfxBus);
+  }
+
+  /** ... und ist entwischt: ein hämisches Kichern, das im Boden verschwindet */
+  thiefGone(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    [84, 81, 84, 79, 76].forEach((n, i) => this.tone('square', midi(n), midi(n - 2), t + i * 0.08, 0.07, 0.08, this.sfxBus));
+    this.burst('bandpass', 900, 1, t + 0.3, 0.4, 0.14, this.sfxBus, 160);
+  }
+
+  /** Der Sack platzt: Gold regnet */
+  jackpot(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    [84, 88, 91, 96, 100, 103, 108].forEach((n, i) => {
+      const at = t + i * 0.045;
+      this.tone('triangle', midi(n), midi(n), at, 0.3, 0.13, this.sfxBus);
+      this.tone('sine', midi(n + 12), midi(n + 12), at, 0.4, 0.06, this.delay);
+    });
+    this.burst('highpass', 6500, 0.5, t, 0.5, 0.12, this.sfxBus);
+    this.tone('square', midi(60), midi(60), t, 0.2, 0.08, this.sfxBus);
   }
 
   /** Neue Arena freigeschaltet: kleine Fanfare */

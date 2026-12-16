@@ -21,6 +21,16 @@ const R = {
   brass: ramp('#5a3a10', '#a8741c', '#e8b830', '#fff08a'),
   glove: ramp('#120a1a', '#24142f', '#3a2148', '#56306a'),
   eye: ramp('#5d7d86', '#a9cfc6', '#e8fff2', '#ffffff'),
+  // kaltes Gebein des Häschers
+  cold: ramp('#1c1830', '#3d3a5c', '#6f7396', '#a9b3cc', '#e4ecf7'),
+  // der Schemen ist fast nur Schatten – seine Kontur leuchtet
+  shade: ramp('#06050d', '#0e0b1c', '#17132e', '#221c44', '#30285e'),
+  toad: ramp('#0e0c16', '#1f1a2b', '#372c3f', '#544355', '#77626b', '#a08c85'),
+  belly: ramp('#3a2f3d', '#6b5a5c', '#a39480', '#d6c9a4'),
+  cowl: ramp('#120a0a', '#25130f', '#3f2116', '#5d331f', '#7f4a2a', '#a8693a'),
+  jelly: ramp('#0b0f3d', '#16237a', '#2145c4', '#3f7bf2', '#7db9ff', '#d9f1ff'),
+  imp: ramp('#17142a', '#2e2850', '#4d4480', '#7468ad', '#a59bd6'),
+  sack: ramp('#2e1c0e', '#553318', '#80502a', '#aa733f'),
 };
 
 const E = {
@@ -33,6 +43,13 @@ const E = {
   red: emi('#ff3b4a'),
   white: emi('#ffffff'),
   violet: emi('#b56bff'),
+  // Galle der Unke
+  bile: emi('#1ff0c0'),
+  bileDim: emi('#0f9c80'),
+  bilePale: emi('#b4ffe9'),
+  // Kontur des Schemens
+  wisp: emi('#93a4ff'),
+  gold: emi('#ffd23f'),
 };
 
 // ---------------------------------------------------------------- Monster
@@ -354,6 +371,546 @@ function bloater(phase: number, fuse: boolean): Pix {
       p.set(cx + x, 18 + bob, R.bone[3]);
     }
   }
+
+  p.outline(OUT);
+  return p;
+}
+
+/**
+ * Häscher: knochiges Hetztier, das auf seinen langen Armen läuft. Es duckt sich – und springt.
+ * pose: 0/1 = schleicht, 2 = geduckt, 3 = im Sprung
+ */
+function leaper(pose: number): Pix {
+  const p = new Pix(32, 32);
+  const b = R.cold,
+    cx = 16;
+  const crouch = pose === 2,
+    leap = pose === 3;
+  const phase = pose === 1 ? 1 : 0;
+  // der Rumpf: geduckt tief, im Sprung gestreckt
+  const dy = crouch ? 3 : leap ? -2 : phase;
+  const sinew = hex('#35123a');
+
+  // Hinterläufe
+  for (const sx of [-1, 1]) {
+    if (leap) {
+      p.capsule(cx + sx * 3.5, 23, cx + sx * 6, 30, 2, 1.3, b.slice(0, 3));
+      p.set(cx + sx * 6 - 0.5, 31, b[3]);
+    } else {
+      const lift = !crouch && (sx < 0 ? phase : 1 - phase) ? 1 : 0;
+      p.capsule(cx + sx * 4.5, 23 + dy * 0.4, cx + sx * 6, 28 - lift, 2.2, 1.8, b.slice(0, 3));
+      p.rect(cx + sx * 6 - 2, 29 - lift, 4, 2, b[1]);
+      p.set(cx + sx * 6 - 2, 30 - lift, b[3]);
+      p.set(cx + sx * 6 + 1, 30 - lift, b[3]);
+    }
+  }
+
+  // Brustkorb: dunkles Sehnenfleisch, darüber die Rippen – in der Mitte glimmt es
+  const ty = 20 + dy;
+  p.ball(cx, ty, 5.4, 5, [sinew, hex('#4a1a4c'), b[1]], 0.5);
+  for (let k = 0; k < 3; k++) {
+    const y = ty - 2 + k * 2;
+    for (let x = -4 + k; x <= 3 - k; x++) p.set(cx + x, y, x < -1 ? b[4] : x > 0 ? b[2] : sinew);
+  }
+  p.set(cx - 1, ty - 1, E.red);
+  p.set(cx, ty + 1, E.red);
+  p.set(cx - 1, ty + 3, emi('#ff7a5c'));
+
+  // Arme: lang und sehnig, mit Ellbogen nach außen
+  for (const sx of [-1, 1]) {
+    const shx = cx + sx * 7.5,
+      shy = 13 + dy;
+    const step = !crouch && !leap && (sx < 0 ? 1 - phase : phase) ? 2 : 0;
+    const hx = cx + sx * (leap ? 12.5 : crouch ? 12.5 : 11),
+      hy = leap ? 7 : crouch ? 27 : 27 - step;
+    const ex = cx + sx * (leap ? 12 : crouch ? 14 : 12.5),
+      ey = leap ? 13 : (shy + hy) / 2 - (crouch ? 1 : 0);
+    p.capsule(shx, shy, ex, ey, 1.9, 1.5, b.slice(1, 5));
+    p.capsule(ex, ey, hx, hy, 1.5, 1.4, b.slice(1, 5));
+    // Klauen
+    for (let k = -1; k <= 1; k++) {
+      const kx = hx + k * 2 - 0.5;
+      if (leap) {
+        p.set(kx, hy - 2, b[3]);
+        p.set(kx + sx * (k + 1) * 0.5, hy - 3, b[4]);
+        p.set(kx + sx * (k + 1) * 0.5, hy - 4, b[4]);
+        p.set(kx + sx * (k + 1), hy - 5, b[4]);
+      } else {
+        p.set(kx, hy + 2, b[4]);
+        p.set(kx, hy + 3, b[4]);
+      }
+    }
+    // Schulterblatt mit Dorn
+    p.ball(shx, shy - 1, 2.8, 2.6, b, 0.4);
+    p.tri(shx - 1.5, shy - 2, shx + 1.5, shy - 2, shx + sx * 2.5, shy - 8, b[3]);
+    p.set(shx + sx * 2.5 - 0.5, shy - 7, b[4]);
+    p.set(shx + sx * 0.5 - 0.5, shy - 2, b[1]);
+  }
+
+  // Kopf: Wolfsschädel, davor die Schnauze
+  const hy = 11 + dy + (leap ? 3 : 0);
+  for (const dx of [-3, 0, 3]) p.tri(cx + dx - 1.5, hy - 3, cx + dx + 1.5, hy - 3, cx + dx, hy - 8 + Math.abs(dx) * 0.7, b[2]);
+  p.ball(cx, hy, 5.2, 4.6, b, 0.3);
+  p.ball(cx, hy + 4, 3.4, 3, b.slice(1), 0.3);
+  // Augen: tief in den Höhlen, rot – vor dem Sprung lodern sie
+  const wild = crouch || leap;
+  for (const sx of [-1, 1]) {
+    const ex = cx + (sx < 0 ? -4 : 2);
+    p.rect(ex - (sx < 0 ? 1 : 0), hy - 2, 3, 3, DARKMOUTH);
+    p.rect(ex, hy - 1, 2, 2, E.red);
+    if (wild) {
+      p.set(ex + (sx < 0 ? 1 : 0), hy - 1, E.yellow);
+      p.set(ex + (sx < 0 ? -1 : 2), hy - 2, E.red);
+    }
+  }
+  p.set(cx - 1, hy + 3, sinew);
+  p.set(cx, hy + 3, sinew);
+  if (wild) {
+    // der Rachen steht offen
+    const mh = leap ? 4 : 3;
+    p.rect(cx - 3, hy + 4, 6, mh, DARKMOUTH);
+    for (let x = -3; x < 3; x += 2) {
+      p.set(cx + x, hy + 4, b[4]);
+      p.set(cx + x + 1, hy + 3 + mh, b[4]);
+    }
+    p.rect(cx - 1, hy + 5, 2, mh - 2, E.red);
+  } else {
+    for (let x = -3; x < 3; x++) p.set(cx + x, hy + 6, x & 1 ? DARKMOUTH : b[4]);
+    // Reißzähne
+    p.set(cx - 3, hy + 7, b[4]);
+    p.set(cx + 2, hy + 7, b[4]);
+  }
+
+  p.outline(OUT);
+  return p;
+}
+
+/**
+ * Schemen: ein Schatten in zerfetzter Kutte, kaum mehr als eine leuchtende Kontur.
+ * Er geht durch Wände. grab = er greift zu.
+ */
+function wraith(phase: number, grab: boolean): Pix {
+  const p = new Pix(32, 40);
+  const s = R.shade,
+    cx = 16;
+
+  // Arme: dünn und überlang
+  for (const sx of [-1, 1]) {
+    const hx = cx + sx * (grab ? 12 : 11.5),
+      hy = grab ? 8 : 25 + (phase ? sx : -sx) * 0.5;
+    const ex = cx + sx * (grab ? 11 : 10),
+      ey = grab ? 16 : 20;
+    p.capsule(cx + sx * 5.5, 16, ex, ey, 2, 1.5, s.slice(1, 5));
+    p.capsule(ex, ey, hx, hy, 1.5, 1.1, s.slice(1, 5));
+    // Finger
+    for (let k = -1; k <= 1; k++) {
+      const fx = hx + k * 1.5 - 0.5,
+        dir = grab ? -1 : 1;
+      p.set(fx, hy + dir * 2, s[3]);
+      p.set(fx + sx * k * 0.4, hy + dir * 3, s[4]);
+      p.set(fx + sx * k * 0.6, hy + dir * 4, E.wisp);
+    }
+  }
+
+  // Kutte: läuft nach unten in einen Schweif aus, der hin und her weht
+  for (let y = 13; y < 39; y++) {
+    const t = (y - 13) / 25;
+    const hw = lerp(7.4, 1, Math.pow(t, 1.25));
+    const mid = cx + Math.sin((y - 13) * 0.24 + phase * Math.PI) * t * 3.2;
+    for (let x = Math.ceil(mid - hw - 0.5); x <= Math.floor(mid + hw - 0.5); x++) {
+      const nx = (x + 0.5 - mid) / Math.max(hw, 0.8);
+      // unten ist der Stoff zerschlissen
+      if (t > 0.45 && (x * 3 + y * 5 + phase * 2) % 7 === 0) continue;
+      let i = nx < -0.5 ? 3 : nx < 0.15 ? 2 : 1;
+      if ((x + (y >> 2)) % 5 === 0) i--;
+      p.set(x, y, s[clamp(i, 0, 4)]);
+    }
+  }
+  // matt glimmende Naht
+  for (let y = 19; y < 31; y += 3) p.set(cx - 1 + (Math.sin((y - 13) * 0.24 + phase * Math.PI) * ((y - 13) / 25) * 3.2) | 0, y, emi('#4a55b8'));
+
+  // Kapuze, darin nichts als zwei Augen
+  p.ball(cx, 10, 6.8, 7.6, s.slice(1), 0.4);
+  p.disc(cx, 11.5, 4.6, 5.2, s[0]);
+  for (const sx of [-1, 1]) {
+    const ex = cx + (sx < 0 ? -3 : 1);
+    p.rect(ex, 10, 2, grab ? 3 : 2, E.white);
+    p.set(ex + (sx < 0 ? -1 : 2), 9, E.wisp);
+    if (grab) p.set(ex + (sx < 0 ? 0 : 1), 9, E.wisp);
+  }
+  if (grab) {
+    // ein Maul reißt auf
+    p.disc(cx, 15, 2.4, 2.2, E.wisp);
+    p.disc(cx, 15, 1.3, 1.2, E.white);
+  }
+
+  p.outline(E.wisp);
+  return p;
+}
+
+/**
+ * Unke: breite Gruftkröte, die Galle in hohem Bogen speit. swell = die Kehle bläht sich zum Wurf.
+ */
+function toad(phase: number, swell: boolean): Pix {
+  const p = new Pix(40, 32);
+  const t = R.toad,
+    cx = 20;
+  const up = swell ? -1 : phase;
+
+  // Hinterschenkel
+  for (const sx of [-1, 1]) p.ball(cx + sx * 14, 22, 4.6, 5.4, t.slice(0, 5), 0.5);
+  // Rumpf und Kopf in einem
+  p.ball(cx, 19 + up, 14.5, 9.6, t, 0.8);
+  p.ball(cx, 13 + up, 11, 6.6, t.slice(1), 0.6);
+
+  // Augenhügel mit Querpupille
+  for (const sx of [-1, 1]) {
+    const ex = cx + sx * 7.5,
+      ey = 8 + up;
+    p.ball(ex, ey, 4, 3.8, t.slice(2), 0.3);
+    if (swell) {
+      p.rect(ex - 2, ey, 4, 1, E.yellow);
+      p.set(ex - 0.5, ey, DARKMOUTH);
+    } else {
+      p.disc(ex, ey + 0.3, 2.5, 2.3, E.yellow);
+      p.rect(ex - 2, ey, 4, 1, DARKMOUTH);
+      p.set(ex - 2, ey - 1, E.white);
+    }
+  }
+
+  // Kehlsack: prall und leuchtend, wenn sie gleich speit
+  if (swell) {
+    p.disc(cx, 22, 11.6, 8.4, E.bileDim);
+    p.disc(cx - 0.6, 21.4, 9.6, 6.8, E.bile);
+    p.disc(cx - 3, 19, 3.4, 2.4, E.bilePale);
+    p.set(cx - 5, 18, E.white);
+    for (const [dx, dy] of [
+      [6, 3],
+      [-7, 4],
+      [2, 6],
+    ]) {
+      p.set(cx + dx, 21 + dy, E.bileDim);
+    }
+  } else {
+    p.ball(cx, 22 + up, 7 + phase, 4.2 + phase * 0.6, R.belly, 0.5);
+    p.set(cx - 3, 22 + up, E.bile);
+    p.set(cx + 2, 24 + up, E.bile);
+    p.set(cx + 4, 21 + up, E.bileDim);
+  }
+
+  // Maul: ein breiter Strich, die Winkel hängen
+  const my = 16 + up;
+  for (let x = -12; x <= 11; x++) {
+    const sag = Math.abs(x + 0.5) > 9 ? 1 : 0;
+    p.set(cx + x, my + sag, DARKMOUTH);
+    if (swell && Math.abs(x + 0.5) < 6) p.set(cx + x, my + 1, DARKMOUTH);
+  }
+  p.set(cx - 2, 13 + up, t[0]);
+  p.set(cx + 1, 13 + up, t[0]);
+
+  // Warzen: manche glimmen
+  const warts: [number, number, number][] = [
+    [-11, 15, 1],
+    [10, 13, 1],
+    [-4, 9, 0],
+    [3, 10, 1],
+    [13, 19, 0],
+    [-13, 20, 1],
+    [0, 7, 0],
+    [-9, 11, 0],
+  ];
+  for (const [dx, dy, lit] of warts) {
+    p.set(cx + dx, dy + up, lit ? E.bile : t[5]);
+    p.set(cx + dx + 1, dy + up + 1, t[1]);
+  }
+
+  // Vorderbeine mit gespreizten Zehen
+  for (const sx of [-1, 1]) {
+    p.capsule(cx + sx * 11, 21 + up, cx + sx * 14.5, 27, 2.6, 2.2, t.slice(1, 5));
+    const fx = cx + sx * 15;
+    p.rect(fx - 3, 28, 6, 2, t[2]);
+    for (const k of [-3, -1, 2]) p.set(fx + k, 30, t[5]);
+  }
+
+  p.outline(OUT);
+  return p;
+}
+
+/**
+ * Glöckner: Gebein in brauner Kutte mit einer Glocke am Stab. Ihr Schlag peitscht die Brut auf.
+ * toll = er läutet: Stab hochgerissen, die Glocke glüht.
+ */
+function ringer(phase: number, toll: boolean): Pix {
+  const p = new Pix(40, 44);
+  const c = R.cowl,
+    bn = R.bone,
+    br = R.brass,
+    cx = 25;
+  const bob = toll ? 0 : phase;
+
+  // Stab mit Haken, daran die Glocke
+  const sx0 = 12,
+    top = toll ? 2 : 5;
+  for (let y = top; y < 42; y++) {
+    p.set(sx0, y, c[5]);
+    p.set(sx0 + 1, y, c[3]);
+    if (y % 9 === 4) p.set(sx0, y, c[2]);
+  }
+  p.rect(sx0 - 6, top - 1, 7, 1, c[5]);
+  p.rect(sx0 - 6, top, 7, 1, c[3]);
+  p.set(sx0 - 6, top + 1, c[5]);
+  // Glocke: schwingt mit dem Schritt, beim Läuten weit aus
+  const swing = toll ? -1 : phase ? 1 : 0;
+  const bx = sx0 - 5.5 + swing,
+    by = top + 1;
+  const metal = toll ? [emi('#b8621a'), emi('#ffb52e'), E.yellow, E.white] : br;
+  p.rect(bx - 0.5, by, 1, 2, br[1]);
+  const widths = [1.5, 2.5, 3, 3.5, 3.5, 4, 4, 4.5, 5.5];
+  widths.forEach((hw, k) => {
+    for (let x = Math.ceil(bx - hw - 0.5); x <= Math.floor(bx + hw - 0.5); x++) {
+      const nx = (x + 0.5 - bx) / hw;
+      let i = nx < -0.5 ? 3 : nx < 0.1 ? 2 : nx < 0.6 ? 1 : 0;
+      // der Rand ist wulstig und fängt das Licht
+      if (k === widths.length - 1) i = Math.min(3, i + 1);
+      p.set(x, by + 2 + k, metal[i]);
+    }
+  });
+  // ein Glanzpunkt, der auch im Finstern blinkt
+  p.set(bx - 2.5, by + 5, toll ? E.white : E.gold);
+  p.rect(bx - 0.5 - swing, by + 11, 1, 2, br[0]);
+  p.set(bx - 0.5 - swing, by + 13, br[1]);
+  if (toll) {
+    // der Schall: Bögen zu beiden Seiten
+    for (let k = -2; k <= 2; k++) {
+      p.set(bx - 7 + Math.abs(k) * 0.7 + 1, by + 6 + k * 1.6, E.yellow);
+      p.set(bx + 8.5 - Math.abs(k) * 0.7, by + 6 + k * 1.6, E.yellow);
+    }
+  }
+
+  // Kutte: glockig, mit Falten und zerfranstem Saum
+  const hem = [0, 2, 1, 3, 0, 2, 3, 1];
+  for (let y = 21; y < 43; y++) {
+    const t = (y - 21) / 21;
+    const hw = lerp(5.6, 9.6, Math.pow(t, 0.8));
+    for (let x = Math.ceil(cx - hw - 0.5); x <= Math.floor(cx + hw - 0.5); x++) {
+      const nx = (x + 0.5 - cx) / hw;
+      if (y > 39 + hem[(x + phase * 2) & 7] - 1) continue;
+      let i = nx < -0.6 ? 4 : nx < -0.15 ? 3 : nx < 0.45 ? 2 : 1;
+      const fold = (x + (y >> 3)) % 5;
+      if (fold === 0) i--;
+      else if (fold === 1 && nx < 0.3) i++;
+      p.set(x, y + bob, c[clamp(i, 0, 5)]);
+    }
+  }
+  // Strick um die Hüfte
+  for (let x = -6; x <= 5; x++) p.set(cx + x, 30 + bob, bn[2]);
+  p.rect(cx + 2, 31 + bob, 1, 4, bn[2]);
+  p.set(cx + 2, 35 + bob, bn[3]);
+  // Knochenfüße
+  for (const sx of [-1, 1]) {
+    const lift = (sx < 0 ? phase : 1 - phase) && !toll ? 1 : 0;
+    p.rect(cx + sx * 4 - 1, 42 - lift, 3, 1, bn[3]);
+    p.set(cx + sx * 4 - 1, 43 - lift, bn[2]);
+    p.set(cx + sx * 4 + 1, 43 - lift, bn[2]);
+  }
+
+  // linker Arm führt den Stab, der rechte hängt – beim Läuten reckt er sich
+  p.capsule(cx - 5, 23 + bob, sx0 + 3, (toll ? 20 : 25) + bob, 2.8, 2.6, c.slice(1, 5));
+  p.rect(sx0 - 1, (toll ? 19 : 24) + bob, 4, 3, bn[3]);
+  p.set(sx0 - 1, (toll ? 19 : 24) + bob, bn[4]);
+  p.set(sx0 + 2, (toll ? 21 : 26) + bob, bn[1]);
+  if (toll) {
+    p.capsule(cx + 5, 23, cx + 10, 14, 2.8, 2.4, c.slice(1, 5));
+    p.ball(cx + 10.5, 11.5, 2, 2, bn.slice(1));
+    for (let k = -1; k <= 1; k++) {
+      p.set(cx + 10 + k * 2, 9, bn[4]);
+      p.set(cx + 10 + k * 2 + k * 0.5, 8, bn[3]);
+    }
+  } else {
+    p.capsule(cx + 5.5, 23 + bob, cx + 7.5, 32 + bob + (phase ? -1 : 0), 2.8, 2.5, c.slice(1, 5));
+    p.rect(cx + 6, 34 + bob + (phase ? -1 : 0), 3, 2, bn[3]);
+  }
+
+  // Kapuze mit Schädel
+  p.ball(cx, 14 + bob, 6.6, 7.2, c.slice(1), 0.5);
+  p.disc(cx, 15.5 + bob, 4.5, 5.2, hex('#070308'));
+  p.ball(cx, 15 + bob, 3.7, 3.9, bn);
+  for (const sx of [-1, 1]) {
+    const ex = cx + (sx < 0 ? -3 : 1);
+    p.rect(ex, 14 + bob, 2, 2, DARKMOUTH);
+    p.set(ex + (sx < 0 ? 1 : 0), 15 + bob, toll ? E.yellow : E.orange);
+  }
+  p.set(cx - 1, 17 + bob, DARKMOUTH);
+  const jaw = toll ? 2 : 0;
+  p.rect(cx - 2, 18 + bob, 4, 1 + jaw, toll ? DARKMOUTH : bn[2]);
+  for (let x = -2; x < 2; x += 2) p.set(cx + x, 18 + jaw + bob, bn[4]);
+
+  p.outline(OUT);
+  return p;
+}
+
+/**
+ * Gallert: ein blauer Klumpen, in dem noch treibt, was er verschlungen hat. Zerplatzt er,
+ * werden zwei kleinere daraus. S = Kantenlänge (40 groß, 28 mittel, 18 klein);
+ * pose: 0 = ruht, 1 = geduckt vor dem Hüpfer, 2 = reckt sich und schnappt.
+ */
+function slime(S: number, pose: number): Pix {
+  const p = new Pix(S, S);
+  const j = R.jelly,
+    cx = S / 2;
+  const big = S >= 36,
+    tiny = S < 22;
+  const rx = S * (pose === 1 ? 0.47 : pose === 2 ? 0.37 : 0.43),
+    ry = S * (pose === 1 ? 0.27 : pose === 2 ? 0.44 : 0.34);
+  const base = S - 3;
+  const cy = base - ry * 0.72;
+
+  // der Leib: eine Kuppel, unten platt
+  for (let y = Math.floor(cy - ry); y <= base; y++) {
+    for (let x = 0; x < S; x++) {
+      const nx = (x + 0.5 - cx) / rx,
+        ny = (y + 0.5 - cy) / ry;
+      // zum Boden hin läuft er breit aus
+      const foot = y > cy ? 1 + ((y - cy) / (base - cy)) * 0.12 : 1;
+      if ((nx / foot) * (nx / foot) + (ny > 0 ? ny * ny * 0.55 : ny * ny) > 1) continue;
+      const nz = Math.sqrt(Math.max(0, 1 - nx * nx - Math.min(1, ny * ny)));
+      let t = (nx * -0.5 + ny * -0.62 + nz * 0.6 + 0.35) / 1.4;
+      t += ((x + y) & 1 ? 0.5 : -0.5) * 0.7 / j.length;
+      p.set(x, y, j[clamp(Math.floor(t * j.length), 0, j.length - 1)]);
+    }
+  }
+
+  // was in ihm treibt: ein Schädel (nur im großen), Knöchelchen, Blasen
+  const iy = cy + ry * 0.18;
+  if (big) {
+    const kx = cx + 8,
+      ky = iy + 4;
+    p.disc(kx, ky, 3.4, 3, hex('#9fc0f0'));
+    p.rect(kx - 2, ky + 2, 4, 2, hex('#7fa3de'));
+    p.set(kx - 2, ky, j[0]);
+    p.set(kx + 1, ky, j[0]);
+    p.set(kx - 1, ky + 3, j[1]);
+    p.set(kx + 1, ky + 3, j[1]);
+    p.rect(cx - 9, iy + 4, 4, 1, hex('#9fc0f0'));
+    p.set(cx - 10, iy + 3, hex('#9fc0f0'));
+    p.set(cx - 5, iy + 5, hex('#9fc0f0'));
+  } else if (!tiny) {
+    p.rect(cx + 2, iy + 2, 3, 1, hex('#9fc0f0'));
+    p.set(cx + 5, iy + 1, hex('#9fc0f0'));
+  }
+  const bubbles: [number, number][] = big
+    ? [
+        [-8, -3],
+        [9, -4],
+        [-3, 5],
+        [2, -6],
+      ]
+    : tiny
+      ? [[3, 1]]
+      : [
+          [-6, 1],
+          [5, -3],
+        ];
+  for (const [dx, dy] of bubbles) {
+    p.set(cx + dx, iy + dy, j[5]);
+    p.set(cx + dx, iy + dy + 1, j[1]);
+  }
+
+  // Augen und Maul
+  const ey = cy - ry * 0.12,
+    ed = tiny ? 2.5 : S * 0.15;
+  const ew = tiny ? 1 : big ? 3 : 2,
+    eh = tiny ? 2 : big ? 4 : 3;
+  for (const sx of [-1, 1]) {
+    const ex = Math.round(cx + sx * ed - ew / 2);
+    p.rect(ex, ey, ew, eh, E.white);
+    // die Pupille schielt zur Mitte
+    if (!tiny) p.rect(ex + (sx < 0 ? ew - 1 : 0), ey + eh - 2, 1, 2, j[0]);
+  }
+  if (pose === 2) {
+    const mw = tiny ? 2 : big ? 8 : 5,
+      mh = tiny ? 2 : big ? 5 : 3;
+    const mx = Math.round(cx - mw / 2),
+      my = Math.round(ey + eh + 2);
+    p.rect(mx, my, mw, mh, DARKMOUTH);
+    if (!tiny) {
+      for (let x = 0; x < mw; x += 2) p.set(mx + x, my, j[5]);
+      p.rect(mx + 1, my + mh - 1, mw - 2, 1, hex('#4a1030'));
+    }
+  } else if (!tiny) {
+    const mw = big ? 6 : 4;
+    for (let x = 0; x < mw; x++) p.set(Math.round(cx - mw / 2) + x, ey + eh + 2 + (x === 0 || x === mw - 1 ? -1 : 0), j[0]);
+  }
+
+  // Glanzlicht
+  const gx = cx - rx * 0.45,
+    gy = cy - ry * 0.55;
+  p.set(gx, gy, E.white);
+  if (!tiny) {
+    p.set(gx + 1, gy, j[5]);
+    p.set(gx, gy + 1, j[5]);
+    if (big) p.set(gx + 1, gy - 1, E.white);
+  }
+
+  p.outline(OUT);
+  // Tropfen am Saum
+  if (!tiny) {
+    p.set(cx - rx * 0.8, base + 1, j[2]);
+    p.set(cx + rx * 0.6 + (pose === 1 ? 2 : 0), base + 1, j[2]);
+  }
+  return p;
+}
+
+/**
+ * Langfinger: ein kleiner Dieb mit Maske und prallem Sack. Greift nicht an – er rennt.
+ */
+function thief(phase: number): Pix {
+  const p = new Pix(24, 24);
+  const m = R.imp,
+    sk = R.sack,
+    cx = 10;
+  const bob = phase;
+
+  // der Sack über der Schulter, obenauf blinkt Gold
+  p.ball(17, 10 - bob, 5.6, 6, sk, 0.5);
+  p.rect(13, 5 - bob, 6, 1, sk[0]);
+  p.set(15, 4 - bob, E.gold);
+  p.set(17, 3 - bob, E.gold);
+  p.set(18, 4 - bob, E.yellow);
+  p.set(16, 3 - bob, phase ? E.white : E.gold);
+  p.set(14, 3 - bob, E.gold);
+  p.set(19, 3 - bob, phase ? E.gold : E.white);
+  // Flicken
+  p.rect(18, 11 - bob, 3, 3, sk[1]);
+  p.set(19, 12 - bob, sk[3]);
+
+  // Beine: rennen
+  for (const sx of [-1, 1]) {
+    const fwd = (sx < 0 ? phase : 1 - phase) ? 1 : 0;
+    p.capsule(cx + sx * 2.5, 17, cx + sx * (3 + fwd), 21 - fwd, 1.7, 1.4, m.slice(0, 3));
+    p.rect(cx + sx * (3 + fwd) - 2, 22 - fwd, 4, 1, m[1]);
+  }
+
+  // Rumpf, Arm am Sack
+  p.ball(cx, 15 + bob * 0.5, 4.6, 4.2, m.slice(0, 4), 0.5);
+  p.capsule(cx + 3, 13, 14, 9 - bob, 1.6, 1.4, m.slice(1, 4));
+  p.capsule(cx - 4, 14, cx - 6.5, 17 + (phase ? -2 : 0), 1.5, 1.3, m.slice(1, 4));
+
+  // Kopf mit Segelohren und langer Nase
+  const hy = 8 + bob;
+  for (const sx of [-1, 1]) p.tri(cx + sx * 3, hy - 1, cx + sx * 3, hy + 2, cx + sx * 8.5, hy - 3, m[2]);
+  p.set(cx - 8, hy - 3, m[4]);
+  p.ball(cx, hy, 4.6, 4.2, m, 0.3);
+  // Maske
+  p.rect(cx - 4, hy - 1, 8, 2, hex('#0c0a16'));
+  p.set(cx - 3, hy - 1, E.yellow);
+  p.set(cx + 1, hy - 1, E.yellow);
+  p.set(cx - 2, hy, E.gold);
+  p.set(cx + 2, hy, E.gold);
+  // Nase und Grinsen
+  p.rect(cx - 1, hy + 1, 2, 2, m[4]);
+  p.set(cx - 1, hy + 3, m[3]);
+  for (let x = -2; x <= 2; x++) p.set(cx + x, hy + 3 + (Math.abs(x) === 2 ? -1 : 0), x === 0 ? R.bone[4] : DARKMOUTH);
 
   p.outline(OUT);
   return p;
@@ -1261,12 +1818,40 @@ export function buildSprites(): Record<string, Pix> {
   s.ash0 = lord(0, false, true);
   s.ash1 = lord(1, false, true);
   s.ashA = lord(0, true, true);
+  s.leaper0 = leaper(0);
+  s.leaper1 = leaper(1);
+  s.leaperA = leaper(2);
+  s.leaperL = leaper(3);
+  s.wraith0 = wraith(0, false);
+  s.wraith1 = wraith(1, false);
+  s.wraithA = wraith(0, true);
+  s.toad0 = toad(0, false);
+  s.toad1 = toad(1, false);
+  s.toadA = toad(0, true);
+  s.ringer0 = ringer(0, false);
+  s.ringer1 = ringer(1, false);
+  s.ringerA = ringer(0, true);
+  // Gallert in drei Größen: groß, mittel, klein
+  for (const [k, S] of [
+    ['slime', 40],
+    ['slimeM', 28],
+    ['slimeS', 18],
+  ] as const) {
+    s[k + '0'] = slime(S, 0);
+    s[k + '1'] = slime(S, 1);
+    s[k + 'A'] = slime(S, 2);
+  }
+  s.thief0 = thief(0);
+  s.thief1 = thief(1);
 
   s.spit0 = orb(0, emi('#3fbf2a'), E.lime);
   s.spit1 = orb(1, emi('#3fbf2a'), E.lime);
   // Flüche des Fürsten
   s.glut0 = orb(0, emi('#c8320f'), E.orange);
   s.glut1 = orb(1, emi('#c8320f'), E.orange);
+  // Galle der Unke
+  s.bile0 = orb(0, E.bileDim, E.bile);
+  s.bile1 = orb(1, E.bileDim, E.bile);
   for (const k of Object.keys(MARK_ICONS)) s['mark_' + k] = icon(MARK_ICONS[k]);
   s.bubble = bubble();
   s.curse0 = orb(0, emi('#b01fc4'), E.magenta);

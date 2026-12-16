@@ -9,7 +9,7 @@ import { buildSprites } from './art/sprites';
 import { buildFont } from './art/font';
 import { ARENAS, FLOOD_TOP } from './game/arena';
 import { DIFFICULTIES, DIFF_DEFAULT, DIFF_LEGACY } from './game/difficulty';
-import { EYE, Game, MARKS, MUTATORS, PERKS, type Controls, type Mark, type MutId, type PerkId } from './game/game';
+import { ENEMIES, EYE, Game, LORE, MARKS, MUTATORS, PERKS, type Controls, type EType, type Mark, type MutId, type PerkId } from './game/game';
 import { Audio } from './audio';
 import { Input } from './input';
 import {
@@ -468,6 +468,21 @@ function boot(): void {
       flee = true;
       if (botSkill.dash && g.dashCool <= 0 && o.at - o.t < 0.3) dash = true;
     }
+    // Galle der Unken: weg von dort, wo sie gleich aufschlägt, und heraus aus ihren Pfützen
+    const away = (x: number, z: number, r: number): boolean => {
+      const dx = g.x - x,
+        dz = g.z - z;
+      const d = Math.hypot(dx, dz) || 0.01;
+      if (d > r) return false;
+      const fx = Math.cos(g.yaw),
+        fz = Math.sin(g.yaw);
+      fmz = (dx / d) * fx + (dz / d) * fz;
+      fmx = -(dx / d) * fz + (dz / d) * fx;
+      flee = true;
+      return true;
+    };
+    for (const p of g.puddles) away(p.x, p.z, p.r + 0.35);
+    for (const s of g.globs) if (away(s.tx, s.tz, 1.6) && botSkill.dash && g.dashCool <= 0 && s.T - s.t < 0.25) dash = true;
     // die Flut: hinauf auf die nächste trockene Stelle, solange sie sich ankündigt oder steht
     if ((g.floodIn > 0 || g.floodUp) && g.y < FLOOD_TOP + 0.03) {
       const dry = g.arena.nearestAbove(g.x, g.z, FLOOD_TOP + 0.03);
@@ -530,10 +545,21 @@ function boot(): void {
   const testPerks = (g: Game): void => {
     for (const id of (params.get('perk') ?? '').split(',')) if (id in PERKS) g.takePerk(id as PerkId);
   };
-  /** Zum Testen: ?mut=dark stellt die laufende Welle unter diesen Mutator, ?elite zeichnet alle Monster. */
+  /** Zum Testen: ?nur=toad lässt nur diese Art nachkommen, ?ohne=wraith,slime lässt diese Arten weg. */
+  const testBrood = (g: Game): void => {
+    const only = params.get('nur') ?? '';
+    if (only in ENEMIES && only !== 'lord') g.only = only as EType;
+    for (const id of (params.get('ohne') ?? '').split(',')) if (id in ENEMIES) g.banned.add(id as EType);
+  };
+  /**
+   * Zum Testen: ?mut=dark stellt die laufende Welle unter diesen Mutator, ?elite zeichnet alle Monster,
+   * ?dieb schickt sofort einen Langfinger.
+   */
   const testWave = (g: Game): void => {
     const mut = params.get('mut') ?? '';
     if (mut in MUTATORS) g.setMutator(mut as MutId);
+    testBrood(g);
+    if (params.has('dieb')) g.spawnThief();
     const mark = params.get('elite');
     if (mark !== null) for (const e of g.enemies) g.brand(e, mark in MARKS ? (mark as Mark) : undefined);
   };
@@ -552,6 +578,7 @@ function boot(): void {
     for (let k = 0; k < runs; k++) {
       game = new Game(ARENAS[sel], audio, DIFFICULTIES[dsel]);
       testPerks(game);
+      testBrood(game);
       const lv = [0, 0, 0, 0, 0, 0, 0];
       const marks: string[] = [];
       let steps = 0;
@@ -563,7 +590,7 @@ function boot(): void {
       }
       const tot = lv.reduce((a, b) => a + b, 0);
       out.push(
-        `run ${k}: t=${game.time.toFixed(0)}s kills=${game.kills} score=${game.score} wave=${game.wave} cores=${game.corePicks} entl=${game.discharges} sprung=${game.dashes} glut=${game.scorches} fürst=${game.bossKills} altar=${game.boons} kraft=${game.powerPicks} licht=${game.lifePicks}/${game.revives} segen=${game.perkList.map((id) => id + (game.perks[id] > 1 ? game.perks[id] : '')).join('+') || '-'} multi=${game.bestMulti} male=${game.eliteKills} mut=${game.mutLog.join('+') || '-'} lv%=${lv
+        `run ${k}: t=${game.time.toFixed(0)}s kills=${game.kills} score=${game.score} wave=${game.wave} cores=${game.corePicks} entl=${game.discharges} sprung=${game.dashes} glut=${game.scorches} fürst=${game.bossKills} altar=${game.boons} kraft=${game.powerPicks} licht=${game.lifePicks}/${game.revives} segen=${game.perkList.map((id) => id + (game.perks[id] > 1 ? game.perks[id] : '')).join('+') || '-'} multi=${game.bestMulti} male=${game.eliteKills} dieb=${game.thiefKills}/${game.thiefSeen} galle=${game.acidBurns} mut=${game.mutLog.join('+') || '-'} lv%=${lv
           .slice(1)
           .map((v) => Math.round((v / tot) * 100))
           .join('/')} | ${marks.join(' ')}`,
@@ -596,7 +623,10 @@ function boot(): void {
     start();
     const s = game.arena.def.start;
     // ?zoo=leer: nur die Arena, ohne Monster und Beute
-    if (params.get('zoo') !== 'leer') {
+    if (params.get('zoo') === 'neu') {
+      // ?zoo=neu: die neue Brut – Häscher, Schemen, Unke, Glöckner, die drei Gallerte und der Langfinger
+      (['leaper', 'wraith', 'toad', 'ringer', 'slime', 'slimeM', 'slimeS', 'thief'] as const).forEach((t, i) => game.spawn(t, s.x - 3.6 + i * 1.1 - (i > 4 ? 0.12 * (i - 4) : 0), s.z - 4.2 + (i > 4 ? 0.4 : 0)));
+    } else if (params.get('zoo') !== 'leer') {
       (['grunt', 'spitter', 'brute', 'bloater', 'skull'] as const).forEach((t, i) => game.spawn(t, s.x - 3.4 + i * 1.7, s.z - 3.3 - (i === 2 ? 0.6 : 0)));
       game.drop('heart', s.x - 1, s.z - 1.5);
       game.drop('over', s.x + 1, s.z - 1.5);
@@ -608,7 +638,15 @@ function boot(): void {
     // ?zoo=lord: dazu der Fürst, ein Stück dahinter; ?zoo=male: jedes Monster trägt ein anderes Mal
     if (params.get('zoo') === 'lord') game.spawnBoss();
     if (params.get('zoo') === 'male') game.enemies.forEach((e, i) => game.brand(e, (['shield', 'haste', 'brood', 'hex'] as const)[i % 4]));
+    // die neue Brut hält für das Bild still: zurück in die Reihe, nachdem sie erschienen ist
+    const row = params.get('zoo') === 'neu' ? game.enemies.map((e) => ({ e, x: e.x, z: e.z })) : [];
     for (let i = 0; i < 60; i++) game.update(1 / 60, IDLE);
+    for (const o of row) {
+      o.e.x = o.x;
+      o.e.z = o.z;
+      o.e.state = 1;
+      o.e.act = 0;
+    }
     game.time = 0;
     // ?zoo=glut: Glutsäulen in vier Stadien, vom frischen Mal bis zur zusammenfallenden Säule
     if (params.get('zoo') === 'glut') [0.25, 0.9, 1.06, 1.3].forEach((k, i) => game.omens.push({ x: s.x - 2.4 + i * 1.6, z: s.z - 2.2, r: 1.15, t: k, at: 1, dmg: 0 }));
@@ -631,6 +669,8 @@ function boot(): void {
     }
   }
 
+  LORE.seen = bot ? 0 : store.get('brut', 0);
+  let loreSaved = LORE.seen;
   const frame = (now: number): void => {
     requestAnimationFrame(frame);
     const dt = Math.min(0.05, Math.max(0.0001, (now - last) / 1000));
@@ -638,6 +678,11 @@ function boot(): void {
     clock += dt;
     unlockT = Math.max(0, unlockT - dt);
     denyT = Math.max(0, denyT - dt);
+    if (LORE.seen !== loreSaved) {
+      // die Ersthinweise auf neue Monster kommen nur die ersten paar Male (der Bot zählt nicht mit)
+      loreSaved = LORE.seen;
+      if (!bot) store.set('brut', loreSaved);
+    }
     r.resize();
     input.pollPad();
 

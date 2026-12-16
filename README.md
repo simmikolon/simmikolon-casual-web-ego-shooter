@@ -88,8 +88,9 @@ aber nur begrenzt viele her (Novize 3, Pilger 2). Templer und Märtyrer spielen
 ohne Netz.
 
 **Seelenschale:** Jeder Kill füllt die Schale (die schmale Leiste unter den
-Kills): Ghul 1 Seele, Irrlicht 0,4, Speier und Blähling 2, Koloss 6,
-Gezeichnete doppelt. Ist sie voll, wartet über dem Altar ein Segen – wer ihn
+Kills): Ghul 1 Seele, Irrlicht 0,4, Speier und Blähling 2, Koloss 6, Häscher
+1,5, Schemen 2, Unke und Glöckner 3, ein Gallert samt allem, was aus ihm
+schlüpft, 4, der Langfinger 5 – Gezeichnete doppelt. Ist sie voll, wartet über dem Altar ein Segen – wer ihn
 holt, wählt wie nach einem Fürsten einen von dreien. So kommt man auch
 zwischen den Blutmonden zu Segen. Jeder weitere kostet mehr, und auf den
 härteren Stufen ist die Schale von vornherein tiefer.
@@ -180,7 +181,8 @@ nicht ewig durch.
 Mal: Es ist eingefärbt, hat einen Lichthof und sein Zeichen über dem Kopf; auf
 dem Radar ist es ein größerer Punkt. Je Zorn sind es 7 % mehr, höchstens
 30 %. Wer einen Gezeichneten erlegt, bekommt dreifache Punkte, doppelt so viel
-Rausch und öfter ein Herz. Irrlichter und Fürsten tragen nie ein Mal.
+Rausch und öfter ein Herz. Irrlichter, die kleinsten Gallerte, Langfinger und
+Fürsten tragen nie ein Mal.
 
 | Mal | Wirkung |
 | --- | --- |
@@ -197,7 +199,7 @@ später geht der Mond auf.
 
 | Vorzeichen | Wirkung |
 | --- | --- |
-| Goldrausch | alle Punkte zählen doppelt |
+| Goldrausch | alle Punkte zählen doppelt – und ein Langfinger schleicht herein |
 | Schwarm | nur Irrlichter – dafür in Scharen |
 | Finsternis | Fackeln und Laternen erlöschen, nur Kristall, Mündungsfeuer und die eigene Laterne leuchten noch |
 | Morsch | ein Treffer genügt – dafür kommen mehr |
@@ -213,7 +215,25 @@ seltener fallen Herzen: irgendwann gewinnt die Gruft.
 Monster: Ghul (Nahkampf), Irrlicht (schneller Schädelschwarm), Speier
 (Fernkampf), Blähling (explodiert – reißt andere mit), Koloss (dicker Brocken)
 und der Fürst (im Klosterhof der Gruftfürst, in der Krypta der Aschefürst, im
-Beinhaus der Gebeinfürst, in der Stufenstadt der Flutfürst).
+Beinhaus der Gebeinfürst, in der Stufenstadt der Flutfürst). Dazu kommt mit
+den Wellen die übrige Brut der Gruft – jede Art verlangt eine eigene Antwort:
+
+| Monster | ab Welle | Eigenheit | Antwort |
+| --- | --- | --- | --- |
+| Häscher | 3 | schleicht auf Sprungweite um einen herum, duckt sich (die Augen glühen auf, er knurrt) und springt einen dann in gerader Linie an – auch über Glutrinnen hinweg | zur Seite treten, sobald er sich duckt: er fliegt vorbei und braucht einen Moment, um sich zu fangen. Im eigenen Sprung ist man durch ihn hindurch |
+| Gallert | 4 | träge und zäh; zerplatzt in zwei mittlere Gallerte, jedes davon wieder in zwei kleine, flinke | nicht im Nahkampf aufschießen – sonst hat man sieben Gegner am Hals. Splitter, Blitz und Entladung räumen das Kleinvieh ab |
+| Schemen | 5 | schwebt langsam, aber geradewegs heran – durch jede Mauer und jedes Gitter. Alle paar Sekunden löst er sich auf und erscheint ein Stück näher. Seine Berührung kostet Leben *und* Rausch (`AUSGEZEHRT!`) | früh erledigen. Solange er in einer Mauer steckt oder sich gerade auflöst, ist er nicht zu treffen – dann greift er aber auch nicht an |
+| Unke | 6 | hält Abstand und speit Galle im hohen Bogen, auch über Glut, Wasser und Kanten hinweg. Ein Ring am Boden zeigt, wo sie aufschlägt; dort bleibt gut fünf Sekunden eine ätzende Pfütze | aus dem Ring laufen und die Pfütze meiden (rund 8 Leben pro Sekunde). Im Sprung kommt man trocken hinüber; in Glut und Wasser verzischt die Galle |
+| Glöckner | 7 | greift nie selbst an. Er hält sich im Hintergrund und läutet: ein Ring aus Bronze rollt durch den Raum, und alles, was ihn hört, rennt und schlägt für ein paar Sekunden schneller (es flackert bronzen) | zuerst erledigen – ohne Zuhörer läutet er nicht |
+| Langfinger | 4 | kein Gegner, sondern eine Gelegenheit: alle paar Wellen schleicht ein Wicht mit einem Sack voll Beute herein (`EIN LANGFINGER!`, auf dem Radar blinkt er golden). Wird er bemerkt, rennt er – immer dorthin, wo man nicht ist – und entwischt nach gut zehn Sekunden | erlegen, bevor er im Boden verschwindet: der Sack gibt einen Kern, ein Herz, oft eine Kraftgabe und reichlich Punkte. Zum Blutmond kommt er nie |
+
+Von den Besonderen sind nie zu viele zugleich unterwegs (anfangs ein Glöckner,
+zwei Unken, zwei große Gallerte, drei Schemen oder Häscher); mit den Wellen
+werden es mehr. Unter den Vorzeichen Schwarm und Pulverfass bleiben sie aus.
+
+Taucht eine dieser Arten zum ersten Mal in einer Partie auf, stellt sie sich
+mit einer Zeile vor (`NEU: UNKE` und ein Rat darunter). Das geschieht nur die
+ersten beiden Male je Art – danach kennt man sich.
 
 ## Arenen
 
@@ -237,9 +257,10 @@ Stege zu beiden Nachbarräumen.
 
 - Glut verbrennt: wer hindurchwatet, verliert rund 13 Leben pro Sekunde –
   als Abkürzung in der Not taugt sie trotzdem.
-- Ghule, Blählinge und Kolosse meiden die Glut und müssen außen herum über
-  die Brücken. Irrlichter und Speier fliegen einfach drüber; in der Krypta
-  gibt es von beiden etwas mehr.
+- Ghule, Blählinge, Kolosse, Gallerte und Glöckner meiden die Glut und müssen
+  außen herum über die Brücken. Irrlichter, Speier und Schemen fliegen einfach
+  drüber, Häscher setzen mit einem Satz über die Rinnen, und Unken speien von
+  drüben herüber; in der Krypta gibt es etwas mehr Irrlichter, Speier und Unken.
 - Rückstoß (Schüsse, Entladung, platzende Blählinge) schleudert Bodenmonster
   auch hinein – dann brennen sie, bis sie wieder draußen sind.
 - Pickups über der Glut lassen sich vom Ufer aus einsammeln.
@@ -264,7 +285,8 @@ fallen andere – die Wege sind in jeder Welle neu.
   man gerade noch unbeschadet durch.
 - Gitter halten Läufer und Speier auf, aber keine Kugeln: man schießt durch
   die Stäbe – Speier und der Fürst allerdings auch. Irrlichter schlüpfen
-  einfach hindurch; im Beinhaus gibt es etwas mehr von ihnen.
+  einfach hindurch, Schemen schweben durch Gitter wie durch Mauern; im
+  Beinhaus gibt es von beiden etwas mehr.
 - **Der Gebeinfürst** gebietet über die Gitter: jedes Mal, wenn er Irrlichter
   ruft, wechseln sie außer der Reihe – mit kürzerer Vorwarnung.
 
@@ -288,6 +310,8 @@ vereinzelte Fackeln.
 - Ghule, Blählinge und Kolosse müssen die Treppen nehmen und schlagen nur zu,
   wenn sie auf derselben Höhe stehen. Speier spucken hinauf und hinab,
   Irrlichter fliegen über alles hinweg; von beiden gibt es hier etwas mehr.
+  Unken speien ihre Galle auf die Terrasse hinauf und von ihr herab, der
+  Häscher springt eine halbe Etage hoch – und jede Kante hinunter.
 - Wasser bremst: den Spieler auf gut drei Viertel seines Tempos, Läufer auf
   60 %, Flieger gar nicht. Becken und Kanal sind also Abkürzung und Falle
   zugleich – am besten lockt man die Brut hinein.
@@ -422,7 +446,13 @@ sondern jedes Bild neu als senkrechte Sprite-Flächen (`SpriteBatch.wallQuad`).
   `dark`, `brittle`, `fever`, `hunt`, `powder`, `cores`, `marked`); `&elite`
   zeichnet alle Monster, die gerade da sind (`&elite=shield` mit einem
   bestimmten Mal)
-- `?zoo` – stellt alle Monster und jede Beute nebeneinander auf (`?zoo=lord`: dazu der Fürst,
+- `&nur=toad` – nur diese Art kommt als Nachschub (`leaper` = Häscher,
+  `wraith` = Schemen, `toad` = Unke, `ringer` = Glöckner, `slime` = Gallert,
+  ebenso `grunt`, `skull`, `spitter`, `bloater`, `brute`); `&ohne=wraith,slime`
+  lässt Arten weg (`thief` = kein Langfinger); `&dieb` schickt sofort einen
+  Langfinger
+- `?zoo` – stellt alle Monster und jede Beute nebeneinander auf (`?zoo=neu`: Häscher, Schemen,
+  Unke, Glöckner, die drei Gallerte und der Langfinger; `?zoo=lord`: dazu der Fürst,
   `?zoo=male`: jedes mit einem Mal, `?zoo=glut`: Glutsäulen in vier Stadien,
   `?zoo=leer`: nur die Arena)
 - `&at=16,27,-90` – stellt den Spieler an diese Stelle (x, z, Blickrichtung in
@@ -434,10 +464,11 @@ sondern jedes Bild neu als senkrechte Sprite-Flächen (`SpriteBatch.wallQuad`).
   `&arena=4` für die Stufenstadt; `&stufe=...` und `&perk=...` wie oben;
   `&simmax=1800` lässt eine Partie höchstens so viele Sekunden dauern, sonst
   900). In der Ausgabe stehen u. a. `altar` (Segen aus der Seelenschale),
-  `kraft` (aufgesammelte Kraftgaben) und `licht` (gefundene Lebenslichter /
-  abgewendete Tode). Richtwert für die Abstimmung im Klosterhof: der Bot hält
-  als Märtyrer gut 3 Minuten durch, als Templer 5, als Pilger knapp 10, als
-  Novize über 20.
+  `kraft` (aufgesammelte Kraftgaben), `licht` (gefundene Lebenslichter /
+  abgewendete Tode), `dieb` (erlegte / gesichtete Langfinger) und `galle`
+  (Schläge durch Pfützen der Unken). Richtwert für die Abstimmung im Klosterhof: der Bot hält
+  als Märtyrer gut 3 Minuten durch, als Templer 5, als Pilger gut 9, als
+  Novize rund 18.
 - `&debug` – legt die laufende Partie in der Konsole als `game` offen
   (z. B. `game.startFlood()` in der Stufenstadt)
 - `?debug=art` – zeigt alle erzeugten Grafiken

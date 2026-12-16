@@ -812,9 +812,11 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       }
       const lord = e.type === 'lord';
       // Gezeichnete tragen die Farbe ihres Mals und fallen etwas größer aus
-      const big = lord ? 4 : e.type === 'brute' || e.mark ? 3 : 2;
-      const dot: RGB = lord && Math.floor(ui.clock * 6) & 1 ? WHITE : e.mark ? MARKS[e.mark].col : e.def.gore;
-      hud.fill(Math.round(rcx + px - big / 2), Math.round(rcy + py - big / 2), big, big, dot, lord || e.mark ? 1 : 0.5);
+      const big = lord ? 4 : e.type === 'brute' || e.type === 'thief' || e.mark ? 3 : 2;
+      // ... und der Langfinger blinkt golden: eine Gelegenheit, kein Gegner
+      const thief = e.type === 'thief';
+      const dot: RGB = (lord || thief) && Math.floor(ui.clock * 6) & 1 ? WHITE : e.mark ? MARKS[e.mark].col : e.def.gore;
+      hud.fill(Math.round(rcx + px - big / 2), Math.round(rcy + py - big / 2), big, big, dot, lord || thief || e.mark ? 1 : 0.5);
     }
     for (const p of g.pickups) {
       const dx = p.x - g.x,
@@ -864,6 +866,12 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     if (g.popupT > 0 && (g.popupT > 0.4 || Math.floor(g.popupT * 18) & 1)) {
       const rise = Math.round((1.5 - Math.min(1.5, g.popupT)) * 6);
       hud.text(g.popup, cx, H / 2 + 26 - rise, 2, g.popupCol, 0.5, 0.8);
+    }
+    if (g.introT > 0 && (g.introT > 0.5 || Math.floor(g.introT * 16) & 1)) {
+      // eine neue Art stellt sich vor: Name in ihrer Farbe, darunter der Rat
+      const fresh = g.introT > 4.1 && Math.floor(ui.clock * 14) & 1;
+      hud.text('NEU: ' + g.intro, cx, H / 2 + 48, 1, fresh ? WHITE : g.introCol, 0.5, 0.8);
+      hud.text(g.introTip, cx, H / 2 + 59, 1, WHITE, 0.5, 0.35);
     }
   }
 

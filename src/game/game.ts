@@ -70,7 +70,7 @@ const EMBER_COLS: RGB[] = [
 
 // ---------------------------------------------------------------- Monster
 
-export type EType = 'grunt' | 'skull' | 'spitter' | 'bloater' | 'brute' | 'lord';
+export type EType = 'grunt' | 'skull' | 'spitter' | 'bloater' | 'brute' | 'leaper' | 'wraith' | 'toad' | 'ringer' | 'slime' | 'slimeM' | 'slimeS' | 'thief' | 'lord';
 
 interface EnemyDef {
   hp: number;
@@ -94,7 +94,37 @@ interface EnemyDef {
   reach: number;
   windup: number;
   recover: number;
+  /** Kleinvieh (Irrlicht, Gallertling): zählt im Multikill halb, trägt nie Beute und nie ein Mal */
+  minor?: boolean;
+  /** Gallerte hüpfen: so viele Sätze je Einheit ihrer Animation */
+  hop?: number;
 }
+
+/** Farben der neuen Brut: Schemen, Galle der Unke, Bronze des Glöckners, Gold des Langfingers */
+const WISP: RGB = [0.58, 0.64, 1];
+const BILE: RGB = [0.15, 0.95, 0.75];
+const BRASS: RGB = [1, 0.66, 0.26];
+const GOLD: RGB = [1, 0.86, 0.3];
+const JELLY: RGB = [0.3, 0.55, 1];
+
+/**
+ * Ersthinweise auf die neue Brut: Name, Rat und Farbe. Eingeblendet, wenn eine Art zum ersten Mal
+ * in einer Partie auftaucht – und das nur die ersten paar Partien, danach kennt man sich.
+ */
+const INTROS: Partial<Record<EType, readonly [string, string, RGB]>> = {
+  leaper: ['HÄSCHER', 'DUCKT ER SICH: ZUR SEITE!', [1, 0.5, 0.34]],
+  slime: ['GALLERT', 'ZERPLATZT IN IMMER KLEINERE', JELLY],
+  wraith: ['SCHEMEN', 'GEHT DURCH MAUERN, ZEHRT AM RAUSCH', WISP],
+  toad: ['UNKE', 'SPEIT GALLE IM BOGEN - RAUS AUS DEM RING!', BILE],
+  ringer: ['GLÖCKNER', 'SEIN GELÄUT MACHT DIE BRUT RASEND', BRASS],
+  thief: ['LANGFINGER', 'ERLEG IHN, EHE ER ENTWISCHT', GOLD],
+};
+const INTRO_ORDER: EType[] = ['leaper', 'slime', 'wraith', 'toad', 'ringer', 'thief'];
+/** So oft bekommt man jeden Hinweis insgesamt zu sehen, und so lange steht er da. */
+const INTRO_TIMES = 2;
+const INTRO_TIME = 4.5;
+/** Wie oft welcher Ersthinweis schon gezeigt wurde (zwei Bit je Art). main.ts merkt es sich über die Sitzung hinaus. */
+export const LORE = { seen: 0 };
 
 export const ENEMIES: Record<EType, EnemyDef> = {
   grunt: {
@@ -138,6 +168,7 @@ export const ENEMIES: Record<EType, EnemyDef> = {
     reach: 0.55,
     windup: 0,
     recover: 0,
+    minor: true,
   },
   spitter: {
     hp: 4,
@@ -202,6 +233,184 @@ export const ENEMIES: Record<EType, EnemyDef> = {
     windup: 0.5,
     recover: 0.65,
   },
+  // Häscher: umschleicht den Spieler, duckt sich – und springt ihn in gerader Linie an (reach = Sprungweite)
+  leaper: {
+    hp: 4,
+    speed: 3.3,
+    radius: 0.3,
+    hitR: 0.4,
+    w: 1,
+    h: 1,
+    fly: 0,
+    frames: ['leaper0', 'leaper1'],
+    attack: 'leaperA',
+    animRate: 7,
+    gore: [1, 0.2, 0.22],
+    score: 20,
+    heat: 0.06,
+    cost: 2.2,
+    knock: 3,
+    damage: 14,
+    reach: 6,
+    windup: 0.45,
+    recover: 0.7,
+  },
+  // Schemen: schwebt durch jede Mauer, huscht näher heran, und seine Berührung zehrt am Rausch
+  wraith: {
+    hp: 5,
+    speed: 1.5,
+    radius: 0.3,
+    hitR: 0.4,
+    w: 1,
+    h: 1.25,
+    fly: 0.12,
+    frames: ['wraith0', 'wraith1'],
+    attack: 'wraithA',
+    animRate: 3,
+    gore: WISP,
+    score: 30,
+    heat: 0.07,
+    cost: 2.6,
+    knock: 1.8,
+    damage: 11,
+    reach: 1,
+    windup: 0.45,
+    recover: 0.5,
+  },
+  // Unke: hält Abstand und speit Galle im hohen Bogen – wo sie aufschlägt, bleibt eine ätzende Pfütze
+  toad: {
+    hp: 7,
+    speed: 1.6,
+    radius: 0.4,
+    hitR: 0.48,
+    w: 1.25,
+    h: 1,
+    fly: 0,
+    frames: ['toad0', 'toad1'],
+    attack: 'toadA',
+    animRate: 3,
+    gore: BILE,
+    score: 35,
+    heat: 0.08,
+    cost: 3.3,
+    knock: 1.6,
+    damage: 10,
+    reach: 10.5,
+    windup: 0.7,
+    recover: 0.4,
+  },
+  // Glöckner: greift nie selbst an – sein Glockenschlag peitscht die Brut ringsum auf (reach = Hörweite)
+  ringer: {
+    hp: 9,
+    speed: 1.9,
+    radius: 0.36,
+    hitR: 0.46,
+    w: 1.25,
+    h: 1.375,
+    fly: 0,
+    frames: ['ringer0', 'ringer1'],
+    attack: 'ringerA',
+    animRate: 3.5,
+    gore: BRASS,
+    score: 50,
+    heat: 0.1,
+    cost: 4,
+    knock: 1.8,
+    damage: 0,
+    reach: 7,
+    windup: 0.8,
+    recover: 0.5,
+  },
+  // Gallert: träge und zäh – zerplatzt in zwei mittlere, die wieder in je zwei kleine
+  slime: {
+    hp: 8,
+    speed: 1.5,
+    radius: 0.48,
+    hitR: 0.56,
+    w: 1.25,
+    h: 1.25,
+    fly: 0,
+    frames: ['slime0', 'slime1'],
+    attack: 'slimeA',
+    animRate: 1,
+    gore: JELLY,
+    score: 20,
+    heat: 0.05,
+    cost: 3.5,
+    knock: 1.2,
+    damage: 14,
+    reach: 1.05,
+    windup: 0.3,
+    recover: 0.5,
+    hop: 1.5,
+  },
+  slimeM: {
+    hp: 3,
+    speed: 2.2,
+    radius: 0.34,
+    hitR: 0.42,
+    w: 0.875,
+    h: 0.875,
+    fly: 0,
+    frames: ['slimeM0', 'slimeM1'],
+    attack: 'slimeMA',
+    animRate: 1,
+    gore: JELLY,
+    score: 8,
+    heat: 0.025,
+    cost: 1.2,
+    knock: 2.4,
+    damage: 9,
+    reach: 0.9,
+    windup: 0.26,
+    recover: 0.45,
+    hop: 2,
+  },
+  slimeS: {
+    hp: 1,
+    speed: 3.1,
+    radius: 0.22,
+    hitR: 0.3,
+    w: 0.5625,
+    h: 0.5625,
+    fly: 0,
+    frames: ['slimeS0', 'slimeS1'],
+    attack: 'slimeSA',
+    animRate: 1,
+    gore: JELLY,
+    score: 3,
+    heat: 0.01,
+    cost: 0.4,
+    knock: 4,
+    damage: 5,
+    reach: 0.72,
+    windup: 0.2,
+    recover: 0.4,
+    minor: true,
+    hop: 2.6,
+  },
+  // Langfinger: kein Gegner, sondern eine Gelegenheit – er rennt mit seinem Sack davon (siehe thief())
+  thief: {
+    hp: 6,
+    speed: 4.4,
+    radius: 0.24,
+    hitR: 0.36,
+    w: 0.75,
+    h: 0.75,
+    fly: 0,
+    frames: ['thief0', 'thief1'],
+    attack: 'thief0',
+    animRate: 9,
+    gore: GOLD,
+    score: 150,
+    heat: 0.12,
+    cost: 0,
+    knock: 1.5,
+    damage: 0,
+    reach: 0,
+    windup: 0,
+    recover: 0,
+  },
   // Der Fürst erscheint nur zum Blutmond (siehe lord()); Leben und Zauber wachsen mit jedem Auftritt
   lord: {
     hp: 130,
@@ -254,7 +463,10 @@ const S_SPAWN = 0,
   S_CHASE = 1,
   S_WINDUP = 2,
   S_RECOVER = 3,
-  S_DYING = 4;
+  S_DYING = 4,
+  // der Häscher im Satz; der Schemen, während er sich auflöst
+  S_LEAP = 5,
+  S_FADE = 6;
 const SPAWN_TIME = 0.55;
 const DIE_TIME = 0.28;
 
@@ -308,6 +520,56 @@ export interface Enemy {
   /** so lange sieht er den Spieler nicht bzw. steht der ihm zu nah */
   blind: number;
   near: number;
+  // ---- die neue Brut
+  /** > 0: vom Glockenschlag des Glöckners aufgepeitscht */
+  frenzy: number;
+  /** Häscher: Richtung des Satzes, seine Restzeit und Dauer – und ob er schon getroffen hat */
+  leapX: number;
+  leapZ: number;
+  leapT: number;
+  leapD: number;
+  struck: boolean;
+  /** Schemen: Zeit bis zum nächsten Huschen. Langfinger: Zeit, bis er entwischt */
+  fuse: number;
+}
+
+/** Galle der Unke: fliegt im hohen Bogen und lässt eine Pfütze zurück, wo sie aufschlägt */
+export interface Glob {
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  /** ihre Schwerkraft: unter Gewölben fliegt sie flacher */
+  g: number;
+  /** dort schlägt sie auf – und nach so vielen Sekunden */
+  tx: number;
+  tz: number;
+  T: number;
+  t: number;
+  dmg: number;
+  done: boolean;
+}
+/** Ätzende Pfütze: zehrt an jedem, der darin steht – im Sprung kommt man trocken hinüber */
+export interface Puddle {
+  x: number;
+  y: number;
+  z: number;
+  r: number;
+  t: number;
+  life: number;
+  rot: number;
+}
+/** Ein Gallert ist zerplatzt: im nächsten Augenblick schlüpfen dort zwei kleinere */
+interface Hatch {
+  type: EType;
+  x: number;
+  z: number;
+  burn: number;
+  chill: number;
+  frenzy: number;
+  seed: number;
 }
 
 interface Shot {
@@ -550,7 +812,7 @@ export const CANDLE: RGB = [1, 0.8, 0.42];
 const SOUL_FIRST = 60,
   SOUL_STEP = 60,
   SOUL_CURVE = 6;
-const SOUL_OF: Record<EType, number> = { grunt: 1, skull: 0.4, spitter: 2, bloater: 2, brute: 6, lord: 0 };
+const SOUL_OF: Record<EType, number> = { grunt: 1, skull: 0.4, spitter: 2, bloater: 2, brute: 6, leaper: 1.5, wraith: 2, toad: 3, ringer: 3, slime: 1.5, slimeM: 0.75, slimeS: 0.25, thief: 5, lord: 0 };
 export const SOUL: RGB = [0.86, 0.6, 1];
 /** So viele Seelen kostet der nächste Segen am Altar, wenn schon n geholt sind */
 function soulCost(n: number, diff: Difficulty): number {
@@ -707,6 +969,32 @@ const BLOOD_MOON = {
   ridge: [0.03, 0.004, 0.01],
 } satisfies Record<string, RGB>;
 const mix3 = (a: RGB, b: RGB, k: number): RGB => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
+
+// ---------------------------------------------------------------- Die neue Brut
+
+/** Häscher: Tempo und größte Weite seines Satzes */
+const LEAP_SPEED = 13,
+  LEAP_MAX = 6.5;
+/** Schemen: so lange löst er sich auf, bevor er näher wieder erscheint – und so viel Rausch zehrt seine Berührung */
+const FADE_TIME = 0.28,
+  WRAITH_DRAIN = 0.18;
+/** Unke: Radius von Einschlag und Pfütze, deren Dauer, Schaden und Takt */
+const GLOB_R = 1.15,
+  PUDDLE_TIME = 5.5,
+  PUDDLE_DMG = 4,
+  PUDDLE_GRACE = 0.15,
+  PUDDLE_TICK = 0.5,
+  PUDDLE_MAX = 10;
+/** Glöckner: so lange rast, wer seine Glocke hört */
+const FRENZY_TIME = 4.5;
+const FRENZY_TINT: RGB = [1.1, 0.74, 0.5];
+/** Gallerte: dieser Teil eines Hüpfers ist der Satz, der Rest das Zusammensacken */
+const HOP_AIR = 0.6;
+/** Ein Gallert zerplatzt in zwei der nächstkleineren Art */
+const SPLIT: Partial<Record<EType, EType>> = { slime: 'slimeM', slimeM: 'slimeS' };
+/** Langfinger: ab dieser Welle schleicht einer herein; so lange hat man, bevor er entwischt */
+const THIEF_FROM = 4,
+  THIEF_TIME = 13;
 
 // ---------------------------------------------------------------- Multikills
 
@@ -955,9 +1243,38 @@ export class Game {
   popup = '';
   popupT = 0;
   popupCol: RGB = WHITE;
+  /** Ersthinweis auf eine neue Art (Name, Rat), solange introT > 0 */
+  intro = '';
+  introTip = '';
+  introCol: RGB = WHITE;
+  introT = 0;
+  private introQueue: EType[] = [];
+  private introMet = new Set<EType>();
 
   enemies: Enemy[] = [];
   shots: Shot[] = [];
+  /** Galle der Unken in der Luft und die Pfützen, die sie hinterlässt */
+  globs: Glob[] = [];
+  puddles: Puddle[] = [];
+  private hatch: Hatch[] = [];
+  /** Uhr für die Schläge der Galle (wie lavaT) */
+  private bileT = 0;
+  /** Wie oft eine Pfütze den Spieler verätzt hat. */
+  acidBurns = 0;
+  // Langfinger: der nächste kommt frühestens mit dieser Welle; > 0: er ist unterwegs
+  private thiefWave = THIEF_FROM;
+  private thiefIn = 0;
+  /** sein Fluchtweg: Wegfeld zu einem Ziel fern vom Spieler */
+  private thiefField: Int16Array | null = null;
+  private thiefGoal = { x: 0, z: 0 };
+  private thiefPlan = 0;
+  private thiefStep = 0;
+  /** gesichtete und erlegte Langfinger (für die Auswertung) */
+  thiefSeen = 0;
+  thiefKills = 0;
+  /** Zum Testen: nur diese Art kommt als Nachschub – bzw. diese Arten kommen gar nicht */
+  only: EType | null = null;
+  readonly banned = new Set<EType>();
   pickups: Pickup[] = [];
   decals: Decal[] = [];
   tracers: Tracer[] = [];
@@ -1149,6 +1466,7 @@ export class Game {
 
     this.updateEnemies(dt);
     this.updateShots(dt);
+    if (this.globs.length || this.puddles.length || this.bileT !== 0) this.updateBile(dt);
     this.updatePickups(dt);
     this.updateBlasts(dt);
     if (this.omens.length) this.updateOmens(dt);
@@ -1189,6 +1507,15 @@ export class Game {
     this.thornCool = Math.max(0, this.thornCool - dt);
     this.vampCool = Math.max(0, this.vampCool - dt);
     this.dashTipT = Math.max(0, this.dashTipT - dt);
+    this.introT = Math.max(0, this.introT - dt);
+    if (this.introT <= 0 && this.introQueue.length) {
+      // mehrere Neue in einer Welle stellen sich nacheinander vor
+      const [name, tip, col] = INTROS[this.introQueue.shift()!]!;
+      this.intro = name;
+      this.introTip = tip;
+      this.introCol = col;
+      this.introT = INTRO_TIME;
+    }
     this.lifeFlash = Math.max(0, this.lifeFlash - dt * 1.2);
     this.lifeLost = Math.max(0, this.lifeLost - dt * 0.8);
     this.dark = damp(this.dark, this.mutator === 'dark' ? 1 : 0, 1.3, dt);
@@ -1487,6 +1814,8 @@ export class Game {
    */
   private rayHit(e: Enemy, dx: number, dz: number, maxT: number): number {
     if (e.state === S_DYING || (e.state === S_SPAWN && e.t < 0.2)) return -1;
+    // ein Schemen, der sich gerade auflöst, ist nicht zu fassen
+    if (e.state === S_FADE && e.t > FADE_TIME * 0.4) return -1;
     const ex = e.x - this.x,
       ez = e.z - this.z;
     const t = ex * dx + ez * dz;
@@ -1695,10 +2024,12 @@ export class Game {
         const p = push * (0.3 + 0.7 * Math.min(1, e.def.knock / 3.2));
         e.kx += (dx / d) * p;
         e.kz += (dz / d) * p;
-        if (e.state === S_WINDUP) {
+        if (e.state === S_WINDUP || e.state === S_LEAP) {
+          // auch den Häscher holt die Welle aus dem Satz
           e.state = S_CHASE;
           e.t = 0;
-          e.cool = 0.5;
+          e.leapT = 0;
+          e.cool = e.type === 'leaper' ? 1.2 : 0.5;
         }
       }
       this.damage(e, dmg, 0, 0, e.x, e.y + e.def.fly + e.def.h * 0.5, e.z, true, true);
@@ -1710,6 +2041,11 @@ export class Game {
       }
     }
     for (const s of this.shots) if (Math.hypot(s.x - this.x, s.z - this.z) < R) s.life = 0;
+    for (const s of this.globs) {
+      if (s.done || Math.hypot(s.x - this.x, s.z - this.z) >= R) continue;
+      s.done = true;
+      this.parts.burst(s.x, s.y, s.z, 10, BILE, 3, 0.4, 0.05, 1);
+    }
 
     // Wucht
     this.rings.push({ x: this.x, z: this.z, radius: R, col, t: 0, life: 0.45, glow: 1.25 });
@@ -1774,9 +2110,9 @@ export class Game {
     const cy = e.y + d.fly + d.h * 0.5;
     const lord = e.type === 'lord';
     const big = e.type === 'brute' || lord;
-    this.parts.burst(e.x, cy, e.z, big ? 70 : e.type === 'skull' ? 10 : 22, d.gore, big ? 5.5 : 4, 0.9, big ? 0.09 : 0.065, 2.6);
+    this.parts.burst(e.x, cy, e.z, big ? 70 : d.minor ? 10 : 22, d.gore, big ? 5.5 : 4, 0.9, big ? 0.09 : 0.065, 2.6);
     this.parts.burst(e.x, cy, e.z, big ? 14 : 5, WHITE, 3, 0.35, 0.05, 2);
-    const splats = big ? 5 : e.type === 'skull' ? 1 : 2;
+    const splats = big ? 5 : d.minor ? 1 : 2;
     for (let i = 0; i < splats; i++) {
       this.addDecal(e.x + rand(-0.5, 0.5) * d.w, e.z + rand(-0.5, 0.5) * d.w, rand(0.45, 0.95) * (big ? 1.5 : 1), d.gore);
     }
@@ -1784,6 +2120,27 @@ export class Game {
     this.sfx.kill(big);
 
     if (e.type === 'bloater') this.blasts.push({ x: e.x, y: e.y, z: e.z, delay: 0.1, byPlayer });
+    // Gallerte zerplatzen in kleinere – die schlüpfen erst im nächsten Augenblick, damit dieselbe
+    // Explosion oder Druckwelle sie nicht gleich mit erwischt
+    const child = SPLIT[e.type];
+    if (child) {
+      this.hatch.push({ type: child, x: e.x, z: e.z, burn: e.burn, chill: e.chill, frenzy: e.frenzy, seed: Math.random() * 6.283 });
+      this.sfx.squelch(child === 'slimeS');
+    }
+    const thief = e.type === 'thief';
+    if (thief) {
+      // der Sack platzt: Gold regnet
+      this.parts.burst(e.x, cy, e.z, 40, GOLD, 5.5, 1, 0.055, 4);
+      this.parts.burst(e.x, cy, e.z, 14, WHITE, 3.5, 0.6, 0.045, 3);
+      this.flashes.push({ x: e.x, y: cy, z: e.z, radius: 8, col: GOLD, t: 0, life: 0.45, ball: 0.7 });
+      if (byPlayer) {
+        this.thiefKills++;
+        this.popup = 'BEUTE!';
+        this.popupCol = GOLD;
+        this.popupT = 1.8;
+        this.sfx.jackpot();
+      }
+    }
     if (lord) this.lordFalls();
     const elite = e.mark !== null;
     if (e.mark) this.markFalls(e, e.mark, big);
@@ -1801,7 +2158,7 @@ export class Game {
         this.multiN = 0;
         this.multiLv = mul;
       }
-      this.multiN += e.type === 'skull' ? 0.5 : 1;
+      this.multiN += d.minor ? 0.5 : 1;
       this.multiLv = Math.max(this.multiLv, mul);
       // Blutdurst: ein Kill heilt – aber nicht öfter als einmal (zweite Stufe: zweimal) je Sekunde
       if (this.perks.vamp && this.vampCool <= 0 && this.hp < this.maxHp) {
@@ -1813,7 +2170,7 @@ export class Game {
       this.addHeat((this.killMul ? d.heat * 0.5 : d.heat) * (elite ? 2 : 1) * (this.mutator === 'hunt' ? 2 : 1));
       // wer tötet, behält seinen Kern
       if (this.core && this.coreRefill) {
-        this.coreT = Math.min(this.coreMax, this.coreT + CORE_REFILL * (big ? 4 : e.type === 'skull' ? 0.5 : 1));
+        this.coreT = Math.min(this.coreMax, this.coreT + CORE_REFILL * (big ? 4 : d.minor ? 0.5 : 1));
         this.coreFlash = 1;
       }
       // Seelen füllen die Schale am Altar (Gezeichnete doppelt)
@@ -1836,21 +2193,30 @@ export class Game {
           this.drop(this.nextPower(), e.x - 0.5, e.z + 0.3);
           this.powerCool = POWER_COOL;
         }
-      } else if (e.type !== 'skull' && this.heartCool <= 0 && Math.random() < (elite ? Math.max(need, 0.4) : need)) {
+      } else if (thief) {
+        // sein Sack: ein Kern, ein Herz – und oft eine Kraftgabe
+        this.drop('core', e.x, e.z, this.nextCore());
+        this.drop('heart', e.x + 0.45, e.z + 0.25);
+        this.heartCool = heartCool;
+        if (Math.random() < 0.6) {
+          this.drop(this.nextPower(), e.x - 0.45, e.z + 0.25);
+          this.powerCool = POWER_COOL;
+        }
+      } else if (!d.minor && this.heartCool <= 0 && Math.random() < (elite ? Math.max(need, 0.4) : need)) {
         this.drop('heart', e.x, e.z);
         this.heartCool = heartCool;
-      } else if (e.type !== 'skull' && this.powerCool <= 0 && Math.random() < POWER_CHANCE * loot) {
+      } else if (!d.minor && this.powerCool <= 0 && Math.random() < POWER_CHANCE * loot) {
         this.drop(this.nextPower(), e.x, e.z);
         this.powerCool = POWER_COOL;
       }
       // Lebenslicht: selten – und nur, solange noch Platz für eine Kerze ist
-      if (!lord && e.type !== 'skull' && this.lifeStock > 0 && this.lives < this.livesMax && this.lifeCool <= 0 && Math.random() < (big ? LIFE_CHANCE_BIG : LIFE_CHANCE) * loot) {
+      if (!lord && !d.minor && this.lifeStock > 0 && this.lives < this.livesMax && this.lifeCool <= 0 && Math.random() < (big ? LIFE_CHANCE_BIG : LIFE_CHANCE) * loot) {
         this.drop('life', e.x + 0.3, e.z - 0.4);
         this.lifeCool = LIFE_COOL;
         this.lifeStock--;
       }
       // Kernregen: die Brut trägt Kerne in sich
-      if (this.mutator === 'cores' && !big && e.type !== 'skull' && this.coreRain <= 0 && Math.random() < CORE_RAIN) {
+      if (this.mutator === 'cores' && !big && !d.minor && !thief && this.coreRain <= 0 && Math.random() < CORE_RAIN) {
         this.drop('core', e.x, e.z, this.nextCore());
         this.coreRain = CORE_RAIN_COOL;
       }
@@ -2175,6 +2541,16 @@ export class Game {
 
   // ---------------------------------------------------------------- Monster
 
+  /** Eine Art der neuen Brut taucht zum ersten Mal in dieser Partie auf: kurz vorstellen. */
+  private meet(type: EType): void {
+    if (!INTROS[type] || this.introMet.has(type)) return;
+    this.introMet.add(type);
+    const bit = INTRO_ORDER.indexOf(type) * 2;
+    if (((LORE.seen >> bit) & 3) >= INTRO_TIMES) return;
+    LORE.seen += 1 << bit;
+    this.introQueue.push(type);
+  }
+
   spawn(type: EType, x: number, z: number): Enemy {
     const def = ENEMIES[type];
     const e: Enemy = {
@@ -2193,7 +2569,7 @@ export class Game {
       t: 0,
       anim: Math.random() * 3,
       flash: 0,
-      cool: type === 'spitter' ? rand(0.6, 1.6) : 0,
+      cool: type === 'spitter' ? rand(0.6, 1.6) : type === 'toad' ? rand(1, 2.2) : type === 'ringer' ? rand(2, 3) : type === 'leaper' ? rand(0.5, 1.3) : 0,
       burn: 0,
       sink: 0,
       detour: 0,
@@ -2213,10 +2589,18 @@ export class Game {
       aim: 0,
       blind: 0,
       near: 0,
+      frenzy: 0,
+      leapX: 0,
+      leapZ: 0,
+      leapT: 0,
+      leapD: 1,
+      struck: false,
+      fuse: type === 'wraith' ? rand(1.4, 2.8) : 0,
     };
-    // Morsch: alles zerfällt beim ersten Treffer – nur der Koloss hält ein paar mehr aus
-    if (this.mutator === 'brittle' && type !== 'lord') e.hp = type === 'brute' ? Math.ceil(def.hp / 5) : 1;
+    // Morsch: alles zerfällt beim ersten Treffer – nur der Koloss (und der Langfinger) hält ein paar mehr aus
+    if (this.mutator === 'brittle' && type !== 'lord') e.hp = type === 'brute' ? Math.ceil(def.hp / 5) : type === 'thief' ? 3 : 1;
     else if (this.mutator === 'powder' && type === 'bloater') e.hp = POWDER_HP;
+    this.meet(type);
     this.enemies.push(e);
     this.parts.burst(x, e.y + def.fly + def.h * 0.5, z, 8, def.gore, 1.6, 0.5, 0.05, 2.2);
     this.sfx.spawn();
@@ -2225,7 +2609,7 @@ export class Game {
 
   /** Zeichnet ein Monster: es trägt fortan ein Mal (zufällig, wenn keins genannt ist). */
   brand(e: Enemy, mark: Mark = MARK_IDS[Math.floor(Math.random() * MARK_IDS.length)]): void {
-    if (e.type === 'lord' || e.type === 'skull') return;
+    if (e.type === 'lord' || e.type === 'thief' || e.def.minor) return;
     e.mark = mark;
     // der Schild wächst mit dem Zorn; ein Koloss trägt einen dickeren
     if (mark === 'shield') e.ward = 4 + Math.min(4, this.bossKills) + (e.type === 'brute' ? 6 : 0);
@@ -2586,6 +2970,7 @@ export class Game {
       this.parts.burst(o.x, o.y + o.def.fly + o.def.h * 0.5, o.z, 10, o.def.gore, 3, 0.7, 0.06, 2.4);
     }
     for (const s of this.shots) s.life = 0;
+    for (const s of this.globs) s.done = true;
     this.omens = this.omens.filter((o) => o.t >= o.at);
     this.endFlood();
     this.bossKills++;
@@ -2670,8 +3055,15 @@ export class Game {
   private shove(e: Enemy, dx: number, dz: number): void {
     const A = this.arena;
     const r = e.def.radius * 0.8;
-    if (e.def.fly === 0) A.moveGround(e, dx, dz, r);
+    if (e.type === 'wraith') this.drift(e, dx, dz);
+    else if (e.def.fly === 0) A.moveGround(e, dx, dz, r);
     else A.move(e, dx, dz, r, e.type === 'lord' ? A.tall : e.type === 'skull' ? A.hard : A.solid);
+  }
+
+  /** Der Schemen kennt keine Mauern: er treibt frei durch den Raum und bleibt nur in der Arena. */
+  private drift(e: Enemy, dx: number, dz: number): void {
+    e.x = clamp(e.x + dx, 1.2, this.arena.w - 1.2);
+    e.z = clamp(e.z + dz, 1.2, this.arena.h - 1.2);
   }
 
   private updateEnemies(real: number): void {
@@ -2679,6 +3071,7 @@ export class Game {
     const px = this.x,
       pz = this.z;
     const terrain = A.hasHeights || A.hasWater;
+    if (this.hatch.length) this.hatchOut();
 
     for (const e of this.enemies) {
       const d = e.def;
@@ -2753,6 +3146,7 @@ export class Game {
         continue;
       }
       e.cool -= dt;
+      e.frenzy = Math.max(0, e.frenzy - dt);
 
       const dx = px - e.x,
         dz = pz - e.z;
@@ -2761,8 +3155,10 @@ export class Game {
         uz = dz / dist;
       // Irrlichter schlüpfen durch die Stäbe der Fallgitter, Speier spucken hindurch
       const slip = e.type === 'skull';
+      // der Schemen schwebt durch jede Mauer
+      const ghost = e.type === 'wraith';
       // freie Bahn zum Spieler? Für Läufer zählt Glut dabei als Hindernis
-      const see = ground ? A.losWalk(e.x, e.z, px, pz) : A.los(e.x, e.z, px, pz, slip || e.type === 'spitter' ? A.hard : A.solid);
+      const see = ghost || (ground ? A.losWalk(e.x, e.z, px, pz) : A.los(e.x, e.z, px, pz, slip || e.type === 'spitter' ? A.hard : A.solid));
       // Hiebe und Bisse treffen nur, wer auf gleicher Höhe steht – nicht den, der oben an der Kante lehnt
       const level = Math.abs(e.y - this.y) < 0.75;
       let nx = ux,
@@ -2773,12 +3169,14 @@ export class Game {
         nx = tmpDir.x;
         nz = tmpDir.z;
       }
-      // Raserei (Mal) und Hetzjagd (Mutator) machen Beine
+      // Raserei (Mal), der Glockenschlag des Glöckners und Hetzjagd (Mutator) machen Beine
       const haste = e.mark === 'haste';
+      const fast = haste || e.frenzy > 0;
       const slow = !ground ? 1 : this.floodPhase >= 2 && this.flood - e.y > FLOOD_DEEP ? FLOOD_SLOW : inWater ? WATER_SLOW_MOB : 1;
-      const spd = d.speed * this.speedMul * (haste ? 1.45 : 1) * (this.mutator === 'hunt' ? 1.25 : 1) * slow;
-      if (haste && Math.random() < dt * 18) {
-        this.parts.spawn(e.x + rand(-0.25, 0.25) * d.w, e.y + d.fly + d.h * rand(0.1, 0.75), e.z + rand(-0.25, 0.25) * d.w, 0, rand(0.2, 0.9), 0, 0.32, 0.05, MARKS.haste.col, 0, 1);
+      // der Langfinger rennt immer gleich schnell – er soll einzuholen bleiben
+      const spd = d.speed * (e.type === 'thief' ? 1 : this.speedMul * (haste ? 1.45 : fast ? 1.4 : 1) * (this.mutator === 'hunt' ? 1.25 : 1)) * slow;
+      if (fast && Math.random() < dt * 18) {
+        this.parts.spawn(e.x + rand(-0.25, 0.25) * d.w, e.y + d.fly + d.h * rand(0.1, 0.75), e.z + rand(-0.25, 0.25) * d.w, 0, rand(0.2, 0.9), 0, 0.32, 0.05, haste ? MARKS.haste.col : BRASS, 0, 1);
       }
       let wx = 0,
         wz = 0;
@@ -2786,9 +3184,14 @@ export class Game {
       switch (e.type) {
         case 'grunt':
         case 'brute':
+        case 'slime':
+        case 'slimeM':
+        case 'slimeS':
           if (e.state === S_CHASE) {
-            wx = nx * spd;
-            wz = nz * spd;
+            // Gallerte schnellen vor und sacken zusammen
+            const pace = d.hop ? ((e.anim * d.hop) % 1 < HOP_AIR ? 1.45 : 0.2) : 1;
+            wx = nx * spd * pace;
+            wz = nz * spd * pace;
             if (dist < d.reach && level && e.cool <= 0 && !this.dead) {
               e.state = S_WINDUP;
               e.t = 0;
@@ -2796,7 +3199,7 @@ export class Game {
           } else if (e.state === S_WINDUP) {
             wx = nx * spd * 0.3;
             wz = nz * spd * 0.3;
-            if (e.t >= d.windup * (haste ? 0.7 : 1)) {
+            if (e.t >= d.windup * (fast ? 0.7 : 1)) {
               if (dist < d.reach + 0.4 && level) this.hurt(d.damage, e.x, e.z);
               if (e.type === 'brute') {
                 // Faustschlag in den Boden
@@ -2857,7 +3260,7 @@ export class Game {
               this.sfx.spit();
               e.state = S_RECOVER;
               e.t = 0;
-              e.cool = (Math.max(1.4, 2.6 - this.wave * 0.07) + rand(0, 0.6)) * (haste ? 0.6 : 1);
+              e.cool = (Math.max(1.4, 2.6 - this.wave * 0.07) + rand(0, 0.6)) * (fast ? 0.6 : 1);
             }
           } else if (e.t >= d.recover) {
             e.state = S_CHASE;
@@ -2880,6 +3283,40 @@ export class Game {
           }
           break;
 
+        case 'leaper':
+          this.leaper(e, dt, dist, ux, uz, nx, nz, spd, see, level, fast);
+          wx = tmpDir.x;
+          wz = tmpDir.z;
+          break;
+
+        case 'wraith':
+          this.wraith(e, dt, dist, ux, uz, spd, level, fast);
+          // ist er gerade gehuscht, steht er schon woanders
+          if (e.state === S_SPAWN) continue;
+          wx = tmpDir.x;
+          wz = tmpDir.z;
+          break;
+
+        case 'toad':
+          this.toad(e, dist, ux, uz, nx, nz, spd, see, fast);
+          wx = tmpDir.x;
+          wz = tmpDir.z;
+          break;
+
+        case 'ringer':
+          this.ringer(e, dist, ux, uz, nx, nz, spd, see);
+          wx = tmpDir.x;
+          wz = tmpDir.z;
+          break;
+
+        case 'thief':
+          this.thief(e, dt, dist, spd);
+          // entwischt?
+          if (e.state === S_DYING) continue;
+          wx = tmpDir.x;
+          wz = tmpDir.z;
+          break;
+
         case 'lord':
           this.lord(e, dt, dist, ux, uz);
           // ist er gerade durch den Raum gesprungen, steht er schon woanders
@@ -2895,7 +3332,10 @@ export class Game {
       e.kx *= kdec;
       e.kz *= kdec;
       let bumped: boolean;
-      if (ground && A.hasLava) {
+      if (ghost) {
+        this.drift(e, (e.vx + e.kx) * dt, (e.vz + e.kz) * dt);
+        bumped = false;
+      } else if (ground && A.hasLava) {
         // aus eigenem Antrieb nie in die Glut – Rückstoß dagegen schleudert sie auch hinein
         bumped = A.moveGround(e, e.vx * dt, e.vz * dt, d.radius * 0.8);
         A.move(e, e.kx * dt, e.kz * dt, d.radius * 0.8);
@@ -2950,6 +3390,523 @@ export class Game {
     }
 
     if (list.some((e) => e.gone)) this.enemies = list.filter((e) => !e.gone);
+  }
+
+  // ---------------------------------------------------------------- Die neue Brut
+
+  /** Lautstärke je nach Entfernung zum Spieler */
+  private volAt(x: number, z: number): number {
+    return clamp(1.2 - Math.hypot(x - this.x, z - this.z) / 13, 0.15, 1);
+  }
+
+  /** Gallerte zerfallen: wo eben eines zerplatzt ist, schlüpfen zwei der nächstkleineren Art. */
+  private hatchOut(): void {
+    const A = this.arena;
+    for (const h of this.hatch) {
+      const r = ENEMIES[h.type].radius * 0.8;
+      for (let i = 0; i < 2; i++) {
+        const a = h.seed + i * Math.PI;
+        let x = h.x + Math.cos(a) * 0.3,
+          z = h.z + Math.sin(a) * 0.3;
+        // nicht in die Mauer und nicht vom festen Boden in die Glut
+        if (A.collides(x, z, r) || (A.inLava(x, z) && !A.inLava(h.x, h.z))) {
+          x = h.x;
+          z = h.z;
+        }
+        const e = this.spawn(h.type, x, z);
+        e.spawnT = 0.22;
+        e.kx = Math.cos(a) * 4.2;
+        e.kz = Math.sin(a) * 4.2;
+        // was die Mutter plagte, plagt auch die Kinder
+        e.burn = h.burn;
+        e.chill = h.chill;
+        e.frenzy = h.frenzy;
+      }
+    }
+    this.hatch.length = 0;
+  }
+
+  /**
+   * Häscher: schleicht auf Sprungweite um den Spieler, duckt sich – und springt ihn in gerader
+   * Linie an. Wer rechtzeitig zur Seite tritt, an dem fliegt er vorbei; wer springt, durch den
+   * hindurch. Schreibt die Wunschbewegung nach tmpDir.
+   */
+  private leaper(e: Enemy, dt: number, dist: number, ux: number, uz: number, nx: number, nz: number, spd: number, see: boolean, level: boolean, fast: boolean): void {
+    const A = this.arena;
+    const d = e.def;
+    tmpDir.x = tmpDir.z = 0;
+    if (e.state === S_CHASE) {
+      // zu Fuß muss er um die Glut herum – sein Satz aber trägt darüber hinweg
+      const clear = see || (A.hasLava && dist < d.reach && A.los(e.x, e.z, this.x, this.z, A.solid));
+      if (!see || dist > 5.5) {
+        tmpDir.x = nx * spd;
+        tmpDir.z = nz * spd;
+      } else {
+        // umkreist ihn und hält dabei Abstand
+        const side = Math.sin(e.anim * 0.3 + e.seed) > 0 ? 1 : -1;
+        const pull = clamp((dist - 3.6) * 0.6, -0.8, 0.8);
+        tmpDir.x = (ux * pull - uz * side * 0.75) * spd;
+        tmpDir.z = (uz * pull + ux * side * 0.75) * spd;
+      }
+      if (clear && level && e.cool <= 0 && dist < d.reach && dist > 1 && !this.dead) {
+        e.state = S_WINDUP;
+        e.t = 0;
+        this.sfx.leapWarn(this.volAt(e.x, e.z));
+      }
+      return;
+    }
+    if (e.state === S_WINDUP) {
+      if (e.t < d.windup * (fast ? 0.7 : 1)) return;
+      // der Satz geht dorthin, wo der Spieler jetzt steht – und ein Stück darüber hinaus
+      e.leapX = ux;
+      e.leapZ = uz;
+      let far = Math.min(dist + 1.3, LEAP_MAX);
+      // über die Glut hinweg, aber nie mitten hinein: dann lieber kürzer
+      if (A.hasLava) while (far > 1 && A.inLava(e.x + ux * far, e.z + uz * far)) far -= 0.5;
+      e.leapD = e.leapT = far / LEAP_SPEED;
+      e.struck = false;
+      e.state = S_LEAP;
+      e.t = 0;
+      this.sfx.leap(this.volAt(e.x, e.z));
+      this.parts.burst(e.x, e.y + 0.08, e.z, 6, DUST, 2, 0.4, 0.05, 2, 0.2);
+      return;
+    }
+    if (e.state === S_LEAP) {
+      // in kleinen Schritten, damit der Satz nicht durch eine Mauer schlägt
+      let left = LEAP_SPEED * Math.min(dt, e.leapT);
+      e.leapT -= dt;
+      const r = d.radius * 0.8;
+      let bumped = false;
+      while (left > 0 && !bumped) {
+        const s = Math.min(0.2, left);
+        const x0 = e.x,
+          z0 = e.z;
+        // der Satz trägt über die Glut und eine halbe Etage hinauf
+        if (A.hasHeights) A.moveStep(e, e.leapX * s, e.leapZ * s, r, DASH_STEP);
+        else A.move(e, e.leapX * s, e.leapZ * s, r);
+        // eine Ecke streifen bremst ihn nicht – erst eine Mauer, an der es nicht weitergeht
+        bumped = Math.hypot(e.x - x0, e.z - z0) < s * 0.4;
+        left -= s;
+      }
+      if (A.hasHeights) {
+        e.y = Math.max(e.y, A.groundBox(e.x, e.z, r));
+        e.vy = 0;
+      }
+      e.vx = e.vz = 0;
+      // trifft, wen er im Flug streift – ein Mal
+      if (!e.struck && !this.dead && Math.hypot(this.x - e.x, this.z - e.z) < d.radius + PLAYER_R + 0.22 && Math.abs(e.y - this.y) < 0.9) {
+        e.struck = true;
+        this.hurt(d.damage, e.x - e.leapX * 0.5, e.z - e.leapZ * 0.5);
+      }
+      if (e.leapT <= 0 || bumped) {
+        // gelandet: er schlittert aus und braucht einen Moment
+        e.leapT = 0;
+        e.state = S_RECOVER;
+        e.t = 0;
+        e.vx = e.leapX * 2.5;
+        e.vz = e.leapZ * 2.5;
+        e.cool = rand(1.6, 2.4) * (fast ? 0.7 : 1);
+        this.parts.burst(e.x, e.y + 0.08, e.z, 8, DUST, 2.2, 0.4, 0.05, 2, 0.2);
+      }
+      return;
+    }
+    if (e.t >= d.recover) e.state = S_CHASE;
+  }
+
+  /**
+   * Schemen: schwebt geradewegs auf den Spieler zu, durch jede Mauer. Alle paar Sekunden löst er
+   * sich auf und setzt sich ein Stück näher wieder zusammen. Seine Berührung zehrt am Rausch.
+   * Schreibt die Wunschbewegung nach tmpDir.
+   */
+  private wraith(e: Enemy, dt: number, dist: number, ux: number, uz: number, spd: number, level: boolean, fast: boolean): void {
+    const A = this.arena;
+    const d = e.def;
+    tmpDir.x = tmpDir.z = 0;
+    const cy = e.y + d.fly + d.h * 0.5;
+    if (e.state === S_FADE) {
+      if (e.t < FADE_TIME) return;
+      // näher heran, leicht versetzt – wenn es geht, nicht mitten in eine Mauer
+      const far = Math.max(1.9, dist - rand(2.2, 3));
+      const back = Math.atan2(-uz, -ux);
+      let x = e.x,
+        z = e.z;
+      for (let tries = 0; tries < 6; tries++) {
+        const a = back + rand(-0.6, 0.6);
+        x = this.x + Math.cos(a) * far;
+        z = this.z + Math.sin(a) * far;
+        if (!A.isSolid(x, z)) break;
+      }
+      e.x = clamp(x, 1.2, A.w - 1.2);
+      e.z = clamp(z, 1.2, A.h - 1.2);
+      if (A.hasHeights) e.y = A.groundBox(e.x, e.z, 0.7);
+      e.vx = e.vz = e.kx = e.kz = 0;
+      e.state = S_SPAWN;
+      e.t = 0;
+      e.spawnT = 0.3;
+      e.fuse = rand(2.4, 3.6) * (fast ? 0.7 : 1);
+      this.parts.burst(e.x, e.y + d.fly + d.h * 0.5, e.z, 10, WISP, 2, 0.5, 0.05, 0.4);
+      this.sfx.wraith(this.volAt(e.x, e.z));
+      return;
+    }
+    if (e.state === S_CHASE) {
+      // in leichtem Bogen, wie vom Wind getragen
+      const sway = Math.sin(e.anim * 1.7 + e.seed) * 0.45;
+      tmpDir.x = (ux - uz * sway) * spd;
+      tmpDir.z = (uz + ux * sway) * spd;
+      e.fuse -= dt;
+      // aus der Mauer heraus greift er nicht an: wer zupackt, lässt sich auch treffen
+      if (dist < d.reach && level && e.cool <= 0 && !this.dead && A.los(e.x, e.z, this.x, this.z, A.shot)) {
+        e.state = S_WINDUP;
+        e.t = 0;
+      } else if (e.fuse <= 0 && dist > 3.2 && !this.dead) {
+        e.state = S_FADE;
+        e.t = 0;
+        this.parts.burst(e.x, cy, e.z, 10, WISP, 2, 0.5, 0.05, 0.4);
+      }
+      return;
+    }
+    if (e.state === S_WINDUP) {
+      tmpDir.x = ux * spd * 0.5;
+      tmpDir.z = uz * spd * 0.5;
+      if (e.t < d.windup * (fast ? 0.7 : 1)) return;
+      if (dist < d.reach + 0.45 && level && A.los(e.x, e.z, this.x, this.z, A.shot)) {
+        const before = this.hp;
+        this.hurt(d.damage, e.x, e.z);
+        // die Kälte zieht den Rausch aus den Adern – nur, wenn die Berührung wirklich ankam
+        if (this.hp < before && !this.dead) {
+          this.heat = Math.max(0, this.heat - WRAITH_DRAIN);
+          this.popup = 'AUSGEZEHRT!';
+          this.popupCol = WISP;
+          this.popupT = 1.2;
+          for (let i = 0; i < 12; i++) {
+            const k = rand(0.15, 0.9);
+            this.parts.spawn(lerp(this.x, e.x, k), this.y + rand(0.3, 0.9), lerp(this.z, e.z, k), -ux * rand(1, 3), rand(-0.2, 0.6), -uz * rand(1, 3), rand(0.3, 0.6), 0.05, WISP, 0, 1);
+          }
+          this.sfx.chillTouch();
+        }
+      }
+      e.state = S_RECOVER;
+      e.t = 0;
+      return;
+    }
+    if (e.t >= d.recover) {
+      e.state = S_CHASE;
+      e.cool = 0.3;
+    }
+  }
+
+  /**
+   * Unke: hält Abstand und speit Galle im hohen Bogen – über Glut, Gräben und niedrige Mauern
+   * hinweg. Schreibt die Wunschbewegung nach tmpDir.
+   */
+  private toad(e: Enemy, dist: number, ux: number, uz: number, nx: number, nz: number, spd: number, see: boolean, fast: boolean): void {
+    const A = this.arena;
+    const d = e.def;
+    tmpDir.x = tmpDir.z = 0;
+    if (e.state === S_CHASE) {
+      const side = Math.sin(e.anim * 0.4 + e.seed) > 0 ? 1 : -1;
+      // freie Wurfbahn genügt ihr – zu Fuß hinkommen muss sie nicht
+      const clear = dist < d.reach && (see || A.los(e.x, e.z, this.x, this.z, A.shot));
+      if (!clear || dist > 8.5) {
+        tmpDir.x = nx * spd;
+        tmpDir.z = nz * spd;
+      } else if (dist < 4.2) {
+        tmpDir.x = (-ux * 0.85 - uz * side * 0.4) * spd;
+        tmpDir.z = (-uz * 0.85 + ux * side * 0.4) * spd;
+      } else {
+        tmpDir.x = -uz * side * spd * 0.45;
+        tmpDir.z = ux * side * spd * 0.45;
+      }
+      if (e.cool <= 0 && clear && dist > 1.6 && !this.dead && A.los(e.x, e.z, this.x, this.z, A.shot)) {
+        e.state = S_WINDUP;
+        e.t = 0;
+        this.sfx.croak(this.volAt(e.x, e.z));
+      }
+      return;
+    }
+    if (e.state === S_WINDUP) {
+      if (e.t < d.windup * (fast ? 0.7 : 1)) return;
+      this.lob(e, dist);
+      e.state = S_RECOVER;
+      e.t = 0;
+      e.cool = (Math.max(2.6, 3.8 - this.wave * 0.06) + rand(0, 0.8)) * (fast ? 0.7 : 1);
+      return;
+    }
+    if (e.t >= d.recover) e.state = S_CHASE;
+  }
+
+  /** Die Unke speit: die Galle fliegt dorthin, wo der Spieler gleich steht. */
+  private lob(e: Enemy, dist: number): void {
+    const A = this.arena;
+    const T = clamp(dist / 7.5, 0.6, 1.1) / this.diff.speed;
+    // halb vorgehalten: wer geradeaus weiterläuft, kommt noch davon
+    let tx = this.x + this.pvx * T * 0.55,
+      tz = this.z + this.pvz * T * 0.55;
+    if (A.isSolid(tx, tz)) {
+      tx = this.x;
+      tz = this.z;
+    }
+    const y0 = e.y + 0.6;
+    const ty = A.inLava(tx, tz) ? -LAVA_DEPTH : A.groundAt(tx, tz);
+    // unter Gewölben fliegt sie flach, im Freien im hohen Bogen
+    let low = false;
+    for (let k = 0; k <= 4 && !low; k++) {
+      const cx = Math.floor(lerp(e.x, tx, k / 4)),
+        cz = Math.floor(lerp(e.z, tz, k / 4));
+      low = cx >= 0 && cz >= 0 && cx < A.w && cz < A.h && A.ceil[cz * A.w + cx] > 0;
+    }
+    const g = low ? 5 : 10;
+    this.globs.push({ x: e.x, y: y0, z: e.z, vx: (tx - e.x) / T, vy: (ty - y0) / T + 0.5 * g * T, vz: (tz - e.z) / T, g, tx, tz, T, t: 0, dmg: e.def.damage, done: false });
+    this.flashes.push({ x: e.x, y: y0, z: e.z, radius: 3.5, col: BILE, t: 0, life: 0.2, ball: 0 });
+    this.sfx.lob(this.volAt(e.x, e.z));
+  }
+
+  /** Galle in der Luft, Pfützen am Boden – und was sie dem antun, der darin steht. */
+  private updateBile(real: number): void {
+    const A = this.arena;
+    // unter Raureif hängt auch die Galle fast still in der Luft
+    const dt = this.frost > 0 ? real * FROST_SLOW : real;
+    for (const s of this.globs) {
+      s.t += dt;
+      s.vy -= s.g * dt;
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.z += s.vz * dt;
+      const cx = Math.floor(s.x),
+        cz = Math.floor(s.z);
+      const wall = cx < 0 || cz < 0 || cx >= A.w || cz >= A.h || A.shot[cz * A.w + cx] === 1;
+      const floor = wall ? 0 : A.inLava(s.x, s.z) ? -LAVA_DEPTH : Math.max(A.groundAt(s.x, s.z), this.flood);
+      if (wall || s.y < floor - 0.08) {
+        // an einer Mauer oder Kante zerplatzt: keine Pfütze
+        s.done = true;
+        this.parts.burst(s.x - s.vx * dt, s.y, s.z - s.vz * dt, 14, BILE, 3, 0.5, 0.05, 2);
+        this.flashes.push({ x: s.x, y: s.y, z: s.z, radius: 3, col: BILE, t: 0, life: 0.18, ball: 0 });
+      } else if (s.vy < 0 && s.y <= floor + 0.06) this.splat(s, floor);
+      else if (Math.random() < dt * 30) this.parts.spawn(s.x, s.y, s.z, rand(-0.3, 0.3), rand(-0.6, 0.1), rand(-0.3, 0.3), 0.35, 0.045, BILE, 2, 1);
+    }
+    if (this.globs.length) this.globs = this.globs.filter((s) => !s.done);
+
+    let inside = false;
+    for (const p of this.puddles) {
+      p.t += real;
+      const k = Math.min(1, (p.life - p.t) / 1.2);
+      // sie brodelt
+      if (Math.random() < real * 9 * k) {
+        const a = Math.random() * 6.283,
+          r = Math.sqrt(Math.random()) * p.r * 0.85;
+        this.parts.spawn(p.x + Math.cos(a) * r, p.y + 0.04, p.z + Math.sin(a) * r, 0, rand(0.3, 1), 0, rand(0.3, 0.6), 0.04, BILE, -0.3, 1);
+      }
+      if (!this.dead && this.dashT <= 0 && Math.abs(this.y - p.y) < 0.4 && Math.hypot(this.x - p.x, this.z - p.z) < p.r * (0.6 + 0.4 * k) - 0.08) inside = true;
+    }
+    if (this.puddles.length && this.puddles[0].t >= this.puddles[0].life) this.puddles = this.puddles.filter((p) => p.t < p.life);
+    if (inside) {
+      this.bileT += real;
+      if (this.bileT >= PUDDLE_GRACE) {
+        this.bileT -= PUDDLE_TICK;
+        this.corrode();
+      }
+    } else {
+      // draußen läuft die Uhr langsam auf null zurück – wie bei der Glut
+      this.bileT = this.bileT > 0 ? Math.max(0, this.bileT - real * 0.5) : Math.min(0, this.bileT + real);
+    }
+  }
+
+  /** Die Galle schlägt auf: sie trifft, wer dort steht, und bleibt als Pfütze liegen. */
+  private splat(s: Glob, floor: number): void {
+    const A = this.arena;
+    s.done = true;
+    const dp = Math.hypot(this.x - s.x, this.z - s.z);
+    if (!this.dead && dp < GLOB_R * 0.8 + PLAYER_R && Math.abs(this.y - floor) < 0.9) this.hurt(s.dmg, s.x, s.z);
+    this.parts.burst(s.x, floor + 0.15, s.z, 30, BILE, 4, 0.7, 0.055, 3, 0.4);
+    this.flashes.push({ x: s.x, y: floor + 0.4, z: s.z, radius: 5, col: BILE, t: 0, life: 0.3, ball: 0 });
+    this.rings.push({ x: s.x, z: s.z, radius: GLOB_R * 1.25, col: BILE, t: 0, life: 0.3, glow: 0 });
+    this.shake = Math.min(2.5, this.shake + 0.5 / (1 + dp * 0.5));
+    this.sfx.bile(this.volAt(s.x, s.z));
+    // in Glut, Wasser und Flut verzischt sie – und auf Stufen und an Kanten fände sie keinen Halt
+    if (A.inLava(s.x, s.z) || A.inWater(s.x, s.z) || this.flood > A.groundAt(s.x, s.z) + 0.02 || Number.isNaN(A.levelAt(s.x, s.z, GLOB_R * 0.5))) {
+      for (let i = 0; i < 10; i++) this.parts.spawn(s.x + rand(-0.5, 0.5), floor + 0.05, s.z + rand(-0.5, 0.5), rand(-0.3, 0.3), rand(0.8, 2), rand(-0.3, 0.3), rand(0.4, 0.8), 0.07, [0.6, 0.8, 0.75], -0.6, 0.4);
+      return;
+    }
+    if (this.puddles.length >= PUDDLE_MAX) this.puddles.shift();
+    this.puddles.push({ x: s.x, y: floor, z: s.z, r: GLOB_R, t: 0, life: PUDDLE_TIME, rot: Math.random() * 6.283 });
+  }
+
+  /** Die Galle verätzt den Spieler. Wie die Glut kein Treffer von außen: keine Unverwundbarkeit, kein Richtungspfeil. */
+  private corrode(): void {
+    if (this.dead) return;
+    this.hp -= PUDDLE_DMG * this.toll;
+    this.acidBurns++;
+    this.hurtFlash = Math.max(this.hurtFlash, 0.42);
+    this.shake = Math.min(2.5, this.shake + 0.35);
+    for (let i = 0; i < 10; i++) {
+      const a = Math.random() * 6.283;
+      this.parts.spawn(this.x + Math.cos(a) * 0.3, this.y + 0.05, this.z + Math.sin(a) * 0.3, Math.cos(a) * rand(0.3, 1.2), rand(1.2, 2.8), Math.sin(a) * rand(0.3, 1.2), rand(0.3, 0.6), 0.05, BILE, 4, 1);
+    }
+    this.sfx.sizzle(true);
+    if (this.hp <= 0) this.die();
+  }
+
+  /** Hört dieses Monster auf die Glocke? Der Fürst nicht, andere Glöckner nicht – und der Langfinger hat anderes im Sinn. */
+  private hears(o: Enemy): boolean {
+    return o.state !== S_DYING && o.type !== 'lord' && o.type !== 'ringer' && o.type !== 'thief';
+  }
+
+  /**
+   * Glöckner: greift nie selbst an. Er hält sich im Hintergrund und läutet – und wer die Glocke
+   * hört, rennt und schlägt eine Weile schneller. Schreibt die Wunschbewegung nach tmpDir.
+   */
+  private ringer(e: Enemy, dist: number, ux: number, uz: number, nx: number, nz: number, spd: number, see: boolean): void {
+    const d = e.def;
+    tmpDir.x = tmpDir.z = 0;
+    if (e.state === S_CHASE) {
+      const side = Math.sin(e.anim * 0.35 + e.seed) > 0 ? 1 : -1;
+      if (!see || dist > 8.5) {
+        tmpDir.x = nx * spd;
+        tmpDir.z = nz * spd;
+      } else if (dist < 5) {
+        tmpDir.x = (-ux * 0.8 - uz * side * 0.5) * spd;
+        tmpDir.z = (-uz * 0.8 + ux * side * 0.5) * spd;
+      } else {
+        tmpDir.x = -uz * side * spd * 0.5;
+        tmpDir.z = ux * side * spd * 0.5;
+      }
+      if (e.cool > 0 || this.dead || dist > 14) return;
+      // er läutet nur, wenn jemand zuhört
+      let n = 0;
+      for (const o of this.enemies) if (o !== e && this.hears(o) && o.frenzy < 1 && Math.hypot(o.x - e.x, o.z - e.z) < d.reach) n++;
+      if (n >= 2) {
+        e.state = S_WINDUP;
+        e.t = 0;
+      } else e.cool = 0.4;
+      return;
+    }
+    if (e.state === S_WINDUP) {
+      if (e.t < d.windup) return;
+      this.chime(e);
+      e.state = S_RECOVER;
+      e.t = 0;
+      e.cool = rand(5.5, 7.5);
+      return;
+    }
+    if (e.t >= d.recover) e.state = S_CHASE;
+  }
+
+  /** Der Glockenschlag: ein Ring aus Bronze rollt durch den Raum und peitscht auf, wen er erreicht. */
+  private chime(e: Enemy): void {
+    const d = e.def;
+    const R = d.reach;
+    const dp = Math.hypot(e.x - this.x, e.z - this.z);
+    // gedämpft: der Ring soll zeigen, wie weit die Glocke trägt – nicht blenden
+    this.rings.push({ x: e.x, z: e.z, radius: R, col: [0.5, 0.33, 0.13], t: 0, life: 0.6, glow: 1.2 });
+    this.rings.push({ x: e.x, z: e.z, radius: R * 0.55, col: [0.3, 0.2, 0.08], t: -0.12, life: 0.5, glow: 0 });
+    this.flashes.push({ x: e.x, y: e.y + 1, z: e.z, radius: 6, col: BRASS, t: 0, life: 0.35, ball: 0 });
+    this.shake = Math.min(2.5, this.shake + 0.6 / (1 + dp * 0.25));
+    this.sfx.bell(clamp(1.25 - dp / 14, 0.25, 1));
+    for (const o of this.enemies) {
+      if (o === e || !this.hears(o) || Math.hypot(o.x - e.x, o.z - e.z) > R + o.def.radius) continue;
+      o.frenzy = FRENZY_TIME;
+      this.parts.burst(o.x, o.y + o.def.fly + o.def.h * 0.6, o.z, 5, BRASS, 2, 0.4, 0.045, 0.5);
+    }
+  }
+
+  /**
+   * Langfinger: zählt seine Beute, bis man ihm zu nahe kommt – dann rennt er, immer dorthin, wo
+   * der Spieler nicht ist. Wer ihn erlegt, bevor er sich davonmacht, dem gehört sein Sack.
+   * Schreibt die Wunschbewegung nach tmpDir.
+   */
+  private thief(e: Enemy, dt: number, dist: number, spd: number): void {
+    const A = this.arena;
+    const d = e.def;
+    tmpDir.x = tmpDir.z = 0;
+    if (e.act === 0) {
+      if (dist > 4.5 && e.hp >= e.maxHp && e.t < 5) return;
+      // aufgeschreckt
+      e.act = 1;
+      e.fuse = THIEF_TIME;
+      this.thiefPlan = 0;
+    }
+    e.fuse -= dt;
+    if (e.fuse <= 0) {
+      this.vanish(e);
+      return;
+    }
+    this.thiefPlan -= dt;
+    if (this.thiefPlan <= 0 || !this.thiefField || Math.hypot(e.x - this.thiefGoal.x, e.z - this.thiefGoal.z) < 1.2) this.planEscape(e);
+    A.fieldDir(this.thiefField!, e.x, e.z, tmpDir, true);
+    tmpDir.x *= spd;
+    tmpDir.z *= spd;
+    // er verliert Münzen: eine goldene Spur – und jeder Schritt klimpert
+    if (Math.random() < dt * 22) this.parts.spawn(e.x + rand(-0.15, 0.15), e.y + rand(0.25, 0.6), e.z + rand(-0.15, 0.15), rand(-0.5, 0.5), rand(0.8, 2), rand(-0.5, 0.5), rand(0.4, 0.7), 0.04, GOLD, 7, 1);
+    this.thiefStep -= dt;
+    if (this.thiefStep <= 0) {
+      this.thiefStep = 0.21;
+      this.sfx.jingle(this.volAt(e.x, e.z));
+    }
+    // kurz bevor er entwischt, wird er hektisch
+    if (e.fuse < 2.5 && Math.random() < dt * 14) this.parts.spawn(e.x, e.y + d.h, e.z, rand(-1, 1), rand(1, 2.4), rand(-1, 1), 0.4, 0.045, WHITE, 5, 1);
+  }
+
+  /** Sucht dem Langfinger ein Fluchtziel: weit weg vom Spieler und für ihn früher zu erreichen als für den. */
+  private planEscape(e: Enemy): void {
+    const A = this.arena;
+    const n = A.w * A.h;
+    if (!this.thiefField || this.thiefField.length !== n) this.thiefField = new Int16Array(n);
+    const f = this.thiefField;
+    A.fillField(f, e.x, e.z, true);
+    let best = -1e9,
+      bx = e.x,
+      bz = e.z;
+    for (let k = 0; k < 14; k++) {
+      const p = A.randomOpen(this.x, this.z, 7);
+      const i = Math.floor(p.z) * A.w + Math.floor(p.x);
+      const mine = f[i];
+      if (mine < 0) continue;
+      const his = A.flowWalk[i] < 0 ? 60 : A.flowWalk[i];
+      const score = his - 0.6 * mine + rand(0, 3);
+      if (score > best) {
+        best = score;
+        bx = p.x;
+        bz = p.z;
+      }
+    }
+    this.thiefGoal.x = bx;
+    this.thiefGoal.z = bz;
+    A.fillField(f, bx, bz, true);
+    this.thiefPlan = rand(1.6, 2.4);
+  }
+
+  /** Der Langfinger entwischt: er verschwindet im Boden – samt Sack. */
+  private vanish(e: Enemy): void {
+    e.state = S_DYING;
+    e.t = 0;
+    e.dieT = 0.45;
+    e.struck = true;
+    this.parts.burst(e.x, e.y + 0.15, e.z, 18, DUST, 2.6, 0.6, 0.06, 2, 0.2);
+    this.popup = 'ENTWISCHT!';
+    this.popupCol = [0.8, 0.68, 0.4];
+    this.popupT = 1.6;
+    this.sfx.thiefGone();
+  }
+
+  /** Ein Langfinger schleicht herein – möglichst dort, wo man ihn gleich sieht. */
+  spawnThief(): Enemy {
+    const A = this.arena;
+    const path = A.def.spawnPath ?? 0;
+    let p = A.randomOpen(this.x, this.z, 5, 9, path);
+    for (let k = 0; k < 12 && !A.los(p.x, p.z, this.x, this.z, A.shot); k++) p = A.randomOpen(this.x, this.z, 5, 9, path);
+    const e = this.spawn('thief', p.x, p.z);
+    if (this.mutator !== 'brittle') e.hp = Math.round(e.def.hp + this.wave * 0.5);
+    e.maxHp = e.hp;
+    e.spawnT = 0.7;
+    this.thiefSeen++;
+    this.thiefIn = 0;
+    this.popup = 'EIN LANGFINGER!';
+    this.popupCol = GOLD;
+    this.popupT = 2.2;
+    this.flashes.push({ x: p.x, y: e.y + 0.5, z: p.z, radius: 7, col: GOLD, t: 0, life: 0.6, ball: 0.5 });
+    this.parts.burst(p.x, e.y + 0.4, p.z, 20, GOLD, 3, 0.8, 0.05, 3);
+    this.sfx.thief();
+    return e;
   }
 
   private updateShots(real: number): void {
@@ -3193,7 +4150,18 @@ export class Game {
           if (mut) this.heraldIn = MUT_HERALD;
           else this.heraldBoss();
         }
-      } else if (this.wave >= 7 && this.wave % 3 === 1) this.spawnPack('brute');
+      } else {
+        if (this.wave >= 7 && this.wave % 3 === 1) this.spawnPack('brute');
+        // ab und zu schleicht ein Langfinger herein (zum Goldrausch immer) – nie zum Blutmond
+        if ((this.wave >= this.thiefWave || mut === 'gold') && this.wave >= THIEF_FROM && !this.boss) {
+          this.thiefIn = rand(5, 14);
+          this.thiefWave = this.wave + 3 + Math.floor(Math.random() * 2);
+        }
+      }
+    }
+    if (this.thiefIn > 0) {
+      this.thiefIn -= dt;
+      if (this.thiefIn <= 0 && !this.boss && this.bossIn <= 0 && this.heraldIn <= 0 && !this.banned.has('thief')) this.spawnThief();
     }
     if (this.heraldIn > 0) {
       this.heraldIn -= dt;
@@ -3256,7 +4224,7 @@ export class Game {
     this.sfx.mutator();
     if (id === 'brittle') {
       // auch wer schon da ist, wird morsch
-      for (const e of this.enemies) if (e.type !== 'lord') e.hp = Math.min(e.hp, e.type === 'brute' ? Math.ceil(e.def.hp / 5) : 1);
+      for (const e of this.enemies) if (e.type !== 'lord') e.hp = Math.min(e.hp, e.type === 'brute' ? Math.ceil(e.def.hp / 5) : e.type === 'thief' ? 3 : 1);
     }
   }
 
@@ -3273,22 +4241,27 @@ export class Game {
 
   private pickType(): EType {
     const w = this.wave;
+    if (this.only) return this.only;
     if (this.mutator === 'swarm') return 'skull';
     if (this.mutator === 'powder') return Math.random() < 0.7 ? 'bloater' : 'grunt';
-    let spitters = 0,
-      brutes = 0;
-    for (const e of this.enemies) {
-      if (e.type === 'spitter') spitters++;
-      else if (e.type === 'brute') brutes++;
-    }
+    // von den Besonderen sind nie zu viele zugleich unterwegs
+    const count: Partial<Record<EType, number>> = {};
+    for (const e of this.enemies) count[e.type] = (count[e.type] ?? 0) + 1;
+    const has = (t: EType): number => count[t] ?? 0;
     const opts: [EType, number][] = [['grunt', 5]];
     if (w >= 2) opts.push(['skull', 2]);
-    if (w >= 3 && spitters < 2 + w / 3) opts.push(['spitter', 1.5 + w * 0.1]);
+    if (w >= 3 && has('spitter') < 2 + w / 3) opts.push(['spitter', 1.5 + w * 0.1]);
+    if (w >= 3 && has('leaper') < Math.min(6, 2 + w / 4)) opts.push(['leaper', 1.2 + w * 0.05]);
     if (w >= 4) opts.push(['bloater', 1.4]);
-    if (w >= 6 && brutes < 1 + w / 6) opts.push(['brute', 0.3 + w * 0.03]);
+    if (w >= 4 && has('slime') < Math.min(4, 1 + w / 5)) opts.push(['slime', 0.9]);
+    if (w >= 5 && has('wraith') < Math.min(5, 1 + w / 4)) opts.push(['wraith', 0.9 + w * 0.04]);
+    if (w >= 6 && has('brute') < 1 + w / 6) opts.push(['brute', 0.3 + w * 0.03]);
+    if (w >= 6 && has('toad') < Math.min(3, 1 + w / 7)) opts.push(['toad', 0.8 + w * 0.03]);
+    if (w >= 7 && has('ringer') < (w >= 12 ? 2 : 1)) opts.push(['ringer', 0.5]);
     // manche Arenen mischen anders, z. B. mehr Flieger, wo Läufer Umwege machen müssen
     const mix = this.arena.def.mix;
     if (mix) for (const o of opts) o[1] *= mix[o[0]] ?? 1;
+    if (this.banned.size) for (const o of opts) if (this.banned.has(o[0])) o[1] = 0;
     let sum = 0;
     for (const o of opts) sum += o[1];
     let r = Math.random() * sum;
@@ -3423,7 +4396,7 @@ export class Game {
     // im Sprung rutscht man gerade noch darunter durch
     if (squash(this, PLAYER_R)) this.hurt(GATE_HURT, g.x, g.z);
     for (const e of this.enemies) {
-      if (e.state === S_DYING || e.type === 'skull' || e.type === 'lord') continue;
+      if (e.state === S_DYING || e.type === 'skull' || e.type === 'wraith' || e.type === 'lord') continue;
       if (squash(e, e.def.radius * 0.8)) this.damage(e, GATE_CRUSH, 0, 0, e.x, e.y + e.def.fly + e.def.h * 0.6, e.z, true, true);
     }
     // Staub und Funken entlang der Schwelle
@@ -3570,6 +4543,24 @@ export class Game {
         L.add(o.x, 1, o.z, 4.5, k, 0.45 * k, 0.1 * k);
       }
     }
+    // die neue Brut: Galle leuchtet in der Luft und am Boden; Unke und Glöckner glühen auf, wenn sie ausholen
+    for (const s of this.globs) L.add(s.x, s.y, s.z, 3.4, 0.12, 0.95, 0.7);
+    for (const p of this.puddles) {
+      const k = Math.min(1, p.t * 6, (p.life - p.t) / 1.2) * (0.55 + 0.08 * Math.sin(time * 9 + p.rot));
+      L.add(p.x, p.y + 0.35, p.z, 2.4, 0.07 * k, 0.6 * k, 0.45 * k);
+    }
+    for (const e of this.enemies) {
+      if (e.type === 'toad' && e.state === S_WINDUP) {
+        const k = Math.min(1, e.t / e.def.windup);
+        L.add(e.x, e.y + 0.5, e.z, 3, 0.1 * k, 0.8 * k, 0.6 * k);
+      } else if (e.type === 'ringer' && (e.state === S_WINDUP || e.state === S_RECOVER)) {
+        const k = e.state === S_WINDUP ? Math.min(1, e.t / e.def.windup) * 0.8 : 1.3 * (1 - e.t / e.def.recover);
+        L.add(e.x, e.y + 1, e.z, 4.5, k, 0.62 * k, 0.2 * k);
+      } else if (e.type === 'thief' && e.state !== S_DYING) {
+        const k = 0.5 + 0.15 * Math.sin(time * 12 + e.seed);
+        L.add(e.x, e.y + 0.5, e.z, 2.6, k, 0.8 * k, 0.25 * k);
+      }
+    }
     // wartet ein Kern am Altar, nimmt der Kristall dessen Farbe an – sonst die eines wartenden Segens
     let altar: Pickup | null = null,
       boon: Pickup | null = null;
@@ -3689,16 +4680,64 @@ export class Game {
       r.decals.floorQuad(r.rects['splat' + d.spr], d.x, d.y + 0.012, d.z, d.size, d.rot, tmpL, d.col, fade, 0.3);
     }
 
+    // ---- Pfützen der Unken: ein leuchtender Fleck mit hellem Rand – wo der endet, ist man sicher
+    for (let i = 0; i < this.puddles.length; i++) {
+      const p = this.puddles[i];
+      const k = Math.min(1, (p.life - p.t) / 1.2);
+      const fade = Math.min(1, p.t * 6) * k;
+      const rad = p.r * (0.6 + 0.4 * k);
+      const pulse = 0.85 + 0.15 * Math.sin(time * 7 + p.rot * 3);
+      r.decals.floorQuad(r.rects['splat' + (i % 3)], p.x, p.y + 0.014, p.z, rad * 2.4, p.rot, WHITE, BILE, fade * 0.7, 1);
+      r.add.floorDisc(p.x, p.y + 0.02, p.z, rad, 0.04, 0.5, 0.36, 0.2 * fade * pulse);
+      r.add.ring(p.x, p.y + 0.022, p.z, rad, BILE[0], BILE[1], BILE[2], 0.3 * fade * pulse);
+    }
+
     // ---- Monster
     for (const e of this.enemies) {
       const d = e.def;
       const lord = e.type === 'lord';
       let name = e.state === S_WINDUP ? d.attack : d.frames[Math.floor(e.anim * d.animRate) & 1];
-      if ((e.type === 'spitter' || lord) && e.state === S_RECOVER) name = d.attack;
+      if ((e.type === 'spitter' || e.type === 'ringer' || lord) && e.state === S_RECOVER) name = d.attack;
       let alpha = 1,
         glow = 0,
         flash = e.flash;
       let tint: RGB = WHITE;
+      // Höhe über dem Boden und Verzerrung: der Häscher im Satz, hüpfende Gallerte
+      let lift = 0,
+        sw = 1,
+        sh = 1,
+        flip = false;
+      if (e.type === 'leaper') {
+        if (e.state === S_LEAP) {
+          name = 'leaperL';
+          lift = Math.sin(clamp(1 - e.leapT / e.leapD, 0, 1) * Math.PI) * 0.34;
+        } else if (e.state === S_RECOVER && e.t < 0.3) name = d.attack;
+      } else if (d.hop) {
+        if (e.state === S_WINDUP) {
+          // reckt sich zum Biss
+          sh = 1 + 0.12 * Math.min(1, e.t / d.windup);
+        } else if (e.state === S_RECOVER) name = d.frames[1];
+        else {
+          const ph = (e.anim * d.hop) % 1;
+          if (ph < HOP_AIR) {
+            const k = Math.sin((ph / HOP_AIR) * Math.PI);
+            name = d.frames[0];
+            lift = k * 0.2 * d.h;
+            sh = 1 + 0.1 * k;
+            sw = 1 - 0.07 * k;
+          } else {
+            name = d.frames[1];
+            // schwappt nach
+            const k = Math.sin(((ph - HOP_AIR) / (1 - HOP_AIR)) * Math.PI);
+            sh = 1 - 0.06 * k;
+            sw = 1 + 0.05 * k;
+          }
+        }
+      } else if (e.type === 'thief') {
+        // er schaut dorthin, wohin er rennt
+        flip = e.vx * rx + e.vz * rz > 0.3;
+        if (e.act === 0 && e.state !== S_DYING) name = d.frames[Math.floor(time * 2.5 + e.seed) & 1];
+      }
       if (e.state === S_SPAWN) {
         alpha = Math.min(1, e.t / e.spawnT);
         glow = 1 - alpha;
@@ -3720,6 +4759,17 @@ export class Game {
         // löst sich auf, bevor er durch den Raum springt
         alpha = Math.max(0, 1 - e.t / BLINK_TIME);
         glow = 1 - alpha;
+      } else if (e.state === S_FADE) {
+        // der Schemen zerfällt ins Raster, bevor er näher wieder erscheint
+        alpha = Math.max(0, 1 - e.t / FADE_TIME);
+        glow = 1 - alpha;
+      }
+      if (e.type === 'thief' && e.state === S_DYING && e.struck) {
+        // entwischt: er versinkt im Boden, statt zu zerfallen
+        alpha = 1;
+        flash = 0;
+        sh = Math.max(0.05, 1 - e.t / e.dieT);
+        sw = 1 + 0.2 * (e.t / e.dieT);
       }
       if (lord) {
         // jede Arena darf ihren Fürsten färben; in Raserei glüht er rot
@@ -3729,6 +4779,9 @@ export class Game {
         tmpTint[1] = bt[1] * (1 - 0.4 * rage);
         tmpTint[2] = bt[2] * (1 - 0.45 * rage);
         tint = tmpTint;
+      } else if (e.frenzy > 0 && Math.sin(time * 16 + e.seed) > -0.4) {
+        // vom Glockenschlag aufgepeitscht: flackert in Bronze
+        tint = FRENZY_TINT;
       } else if (e.mark) tint = MARKS[e.mark].tint;
       // erstarrt: von Raureif überzogen
       if (e.state !== S_DYING && this.slowOf(e) < 1) tint = FROST_TINT;
@@ -3747,7 +4800,20 @@ export class Game {
         tmpL[1] += 0.28 * f;
         tmpL[2] += 0.03 * f;
       }
-      r.world.billboard(r.rects[name], rx, rz, e.x, y, e.z, d.w, d.h, tmpL, tint, alpha, flash, glow);
+      if (e.type === 'wraith') {
+        // der Schemen leuchtet fahl aus sich heraus und ist nie ganz da
+        tmpL[0] += 0.16;
+        tmpL[1] += 0.18;
+        tmpL[2] += 0.3;
+        alpha *= 0.86 + 0.08 * Math.sin(time * 5 + e.seed);
+        if (e.state === S_WINDUP) r.add.disc(rx, rz, e.x, y + d.h * 0.55, e.z, 0.6, WISP[0], WISP[1], WISP[2], 0.25 * Math.min(1, e.t / d.windup));
+      } else if (e.type === 'thief' && e.state !== S_DYING) {
+        r.add.disc(rx, rz, e.x, y + d.h * 0.55, e.z, 0.42, GOLD[0], GOLD[1], GOLD[2], 0.16 + 0.07 * Math.sin(time * 12 + e.seed));
+      } else if (e.type === 'leaper' && e.state === S_WINDUP) {
+        // geduckt zum Satz: die Augen glühen auf – jetzt zur Seite!
+        r.add.disc(rx, rz, e.x, y + d.h * 0.55, e.z, 0.5, 1, 0.15, 0.12, 0.3 * Math.min(1, e.t / d.windup));
+      }
+      r.world.billboard(r.rects[name], rx, rz, e.x, y + lift, e.z, d.w * sw, d.h * sh, tmpL, tint, alpha, flash, glow, flip);
       if (e.mark && e.state !== S_DYING) {
         // Gezeichnete: Lichthof in der Farbe des Mals, das Mal selbst schwebt über dem Kopf
         const mc = MARKS[e.mark].col;
@@ -3771,6 +4837,17 @@ export class Game {
     // ---- Geschosse, Pickups
     for (const s of this.shots) {
       r.world.billboard(r.rects[SHOT_SPRITES[s.kind] + (Math.floor(time * 14) & 1)], rx, rz, s.x, s.y - 0.19, s.z, 0.375, 0.375, WHITE);
+    }
+    // Galle im Flug – und am Boden das Mal, wo sie gleich aufschlägt
+    for (const s of this.globs) {
+      const sz = 0.44 + 0.04 * Math.sin(time * 20 + s.tx);
+      r.world.billboard(r.rects['bile' + (Math.floor(time * 12) & 1)], rx, rz, s.x, s.y - sz * 0.5, s.z, sz, sz, WHITE);
+      const fy = (A.inLava(s.tx, s.tz) ? -LAVA_DEPTH : Math.max(A.groundAt(s.tx, s.tz), this.flood)) + 0.03;
+      const k = clamp(s.t / s.T, 0, 1);
+      const pulse = 0.65 + 0.35 * Math.sin(time * 26);
+      r.add.ring(s.tx, fy, s.tz, GLOB_R * (1.8 - 0.8 * k), BILE[0], BILE[1], BILE[2], 0.3 + 0.5 * k);
+      r.add.floorDisc(s.tx, fy - 0.005, s.tz, GLOB_R, 0.05, 0.7, 0.5, (0.08 + 0.3 * k) * pulse);
+      r.shadows.floorDisc(s.x, A.groundAt(s.x, s.z) + 0.01, s.z, 0.16, 0, 0, 0, 0.4);
     }
     for (const o of this.omens) {
       const fy = A.inLava(o.x, o.z) ? 0.03 - LAVA_DEPTH : 0.03;
