@@ -9,7 +9,7 @@ import { buildSprites } from './art/sprites';
 import { buildFont } from './art/font';
 import { ARENAS, FLOOD_TOP } from './game/arena';
 import { DIFFICULTIES, DIFF_DEFAULT, DIFF_LEGACY } from './game/difficulty';
-import { ENEMIES, EYE, Game, LORE, MARKS, MUTATORS, PERKS, SQUADS, type Controls, type EType, type Mark, type MutId, type PerkId } from './game/game';
+import { CORES, CORE_KINDS, ENEMIES, EYE, Game, LORE, MARKS, MUTATORS, PERKS, SQUADS, WEAPONS, WEAPON_KINDS, type Controls, type CoreKind, type WeaponKind, type EType, type Mark, type MutId, type PerkId } from './game/game';
 import { Audio } from './audio';
 import { Input } from './input';
 import {
@@ -307,7 +307,8 @@ function boot(): void {
   /** Autopilot (?bot) – hält das Spiel für Tests und Screenshots am Laufen. */
   const botSkill = { turn: 6, noise: 0, cores: true, alt: true, dash: true };
   let botNoise = 0,
-    botNoiseT = 0;
+    botNoiseT = 0,
+    botSwapT = 0;
   // Wegfeld des Bots zu seinem Ziel (um Glut und Fallgitter herum); gilt, solange Ziel, Arena und Gitter dieselben bleiben
   let botField: Int16Array | null = null,
     botGoal = '';
@@ -419,7 +420,7 @@ function boot(): void {
       seek = false;
     if (botSkill.cores && bd > 2.6) {
       for (const p of g.pickups) {
-        if (p.kind !== 'core' && p.kind !== 'boon') continue;
+        if (p.kind !== 'core' && p.kind !== 'boon' && p.kind !== 'arm') continue;
         const goal = p.orbit ? g.arena.def.altar : p;
         botPath(g, goal.x, goal.z);
         const fx = Math.cos(g.yaw),
@@ -499,15 +500,30 @@ function boot(): void {
     if (!target) return botDash(g, botSafe(g, { mx: flee ? fmx : seek ? gmx : 0, mz: flee ? fmz : seek ? gmz : 0.6, turn: 1.8 * dt, fire: false, alt, dash }));
     const diff = angDiff(Math.atan2(target.z - g.z, target.x - g.x) + botNoise, g.yaw);
     const side = Math.sin(g.time * 0.6) > 0 ? 1 : -1;
+    // mit der Kettensäge geht es hinein statt auf Abstand, mit der Flinte nah heran
+    const arm = g.armed;
+    // die Säge nur, wenn etwas nah ist und noch Leben da ist – sonst wieder die MG
+    botSwapT -= dt;
+    let swap = false;
+    if (g.arm === 'chainsaw' && g.armAmmo > 0 && botSwapT <= 0 && g.armOut !== (g.armOut ? bd < 5.5 && g.hp > 30 : bd < 3.2 && g.hp > 45)) {
+      swap = true;
+      botSwapT = 0.8;
+    }
+    if (arm === 'chainsaw' && !flee) {
+      return botDash(g, botSafe(g, { mx: dodge ? side : 0, mz: bd > 1.2 ? 1 : 0.2, turn: clamp(diff, -botSkill.turn * dt, botSkill.turn * dt), fire: bd < 2.6 && Math.abs(diff) < 0.7, alt, dash: dodge, swap }));
+    }
+    const nearT = arm === 'shotgun' ? 3.5 : arm === 'rocket' || arm === 'launcher' ? 5 : 4,
+      farT = arm === 'shotgun' ? 7 : 9;
     return botDash(
       g,
       botSafe(g, {
         mx: flee ? fmx : dodge ? side : seek ? gmx : side,
-        mz: flee ? fmz : dodge ? 0 : seek ? gmz : bd < 4 ? -1 : bd > 9 ? 0.7 : 0,
+        mz: flee ? fmz : dodge ? 0 : seek ? gmz : bd < nearT ? -1 : bd > farT ? 0.7 : 0,
         turn: clamp(diff, -botSkill.turn * dt, botSkill.turn * dt),
         fire: Math.abs(diff) < 0.1 + botSkill.noise * 1.5,
         alt,
         dash,
+        swap,
       }),
     );
   };
@@ -536,6 +552,7 @@ function boot(): void {
       auto: autoFire,
       alt: input.altPressed || input.pressed.has('Space') || input.pressed.has('KeyK'),
       dash: input.dashPressed || input.pressed.has('ShiftLeft') || input.pressed.has('ShiftRight') || input.pressed.has('KeyL'),
+      swap: input.swapPressed || input.pressed.has('Tab') || input.pressed.has('KeyR') || input.pressed.has('KeyX'),
     };
   };
 
@@ -544,6 +561,16 @@ function boot(): void {
   /** Zum Testen: ?perk=vamp,ward gibt der Partie diese Segen gleich mit. */
   const testPerks = (g: Game): void => {
     for (const id of (params.get('perk') ?? '').split(',')) if (id in PERKS) g.takePerk(id as PerkId);
+  };
+  /** Zum Testen: ?kern=saw – es gibt nur noch diesen Kern (null: alle im Wechsel). */
+  const testCore = ((k) => (k in CORES ? (k as CoreKind) : null))(params.get('kern') ?? '');
+  // ?waffe=rocket: diese Sonderwaffe liegt gleich in der Hand, und es kommt keine andere; ?waffe=aus: gar keine
+  const testArm = ((k) => (k in WEAPONS ? (k as WeaponKind) : null))(params.get('waffe') ?? '');
+  const noArms = params.get('waffe') === 'aus';
+  const armTest = (g: Game, give: boolean): void => {
+    g.noArms = noArms;
+    g.onlyArm = testArm;
+    if (testArm && give) g.takeArm(testArm);
   };
   /** Zum Testen: ?nur=toad lässt nur diese Art nachkommen, ?ohne=wraith,slime lässt diese Arten weg. */
   const testBrood = (g: Game): void => {
@@ -581,6 +608,8 @@ function boot(): void {
       game = new Game(ARENAS[sel], audio, DIFFICULTIES[dsel]);
       testPerks(game);
       testBrood(game);
+      game.onlyCore = testCore;
+      armTest(game, false);
       const lv = [0, 0, 0, 0, 0, 0, 0];
       const marks: string[] = [];
       let steps = 0;
@@ -592,7 +621,7 @@ function boot(): void {
       }
       const tot = lv.reduce((a, b) => a + b, 0);
       out.push(
-        `run ${k}: t=${game.time.toFixed(0)}s kills=${game.kills} score=${game.score} wave=${game.wave} cores=${game.corePicks} entl=${game.discharges} sprung=${game.dashes} glut=${game.scorches} fürst=${game.bossKills} altar=${game.boons} kraft=${game.powerPicks} licht=${game.lifePicks}/${game.revives} segen=${game.perkList.map((id) => id + (game.perks[id] > 1 ? game.perks[id] : '')).join('+') || '-'} multi=${game.bestMulti} male=${game.eliteKills} dieb=${game.thiefKills}/${game.thiefSeen} galle=${game.acidBurns} eigentor=${game.ownGoals} rotten=${game.squads}/${game.routs} mut=${game.mutLog.join('+') || '-'} lv%=${lv
+        `run ${k}: t=${game.time.toFixed(0)}s kills=${game.kills} score=${game.score} wave=${game.wave} cores=${game.corePicks} kerne=${CORE_KINDS.map((c) => c + ':' + (game.coreLog[c] ?? 0)).join(',')} waffen=${WEAPON_KINDS.map((c) => c + ':' + (game.armLog[c] ?? 0)).join(',')} entl=${game.discharges} nova=${game.novas} sprung=${game.dashes} glut=${game.scorches} fürst=${game.bossKills} altar=${game.boons} kraft=${game.powerPicks} licht=${game.lifePicks}/${game.revives} segen=${game.perkList.map((id) => id + (game.perks[id] > 1 ? game.perks[id] : '')).join('+') || '-'} multi=${game.bestMulti} male=${game.eliteKills} dieb=${game.thiefKills}/${game.thiefSeen} galle=${game.acidBurns} eigentor=${game.ownGoals} rotten=${game.squads}/${game.routs} mut=${game.mutLog.join('+') || '-'} lv%=${lv
           .slice(1)
           .map((v) => Math.round((v / tot) * 100))
           .join('/')} | ${marks.join(' ')}`,
@@ -616,6 +645,9 @@ function boot(): void {
     }
     if (params.has('hurt')) game.hurt(20, game.x + 1, game.z);
     testWave(game);
+    // ?kern=pull: dieser Kern ist geladen, und es kommt kein anderer mehr
+    if (testCore) game.giveCore(testCore);
+    armTest(game, true);
     // ?segen: zeigt die Segenswahl, ohne dass der Bot sie gleich trifft
     if (params.has('segen')) game.choice = ['vamp', 'thorn', 'phoenix'];
   }
@@ -628,6 +660,9 @@ function boot(): void {
     if (params.get('zoo') === 'neu') {
       // ?zoo=neu: die neue Brut – Häscher, Schemen, Unke, Glöckner, die drei Gallerte und der Langfinger
       (['leaper', 'wraith', 'toad', 'ringer', 'slime', 'slimeM', 'slimeS', 'thief'] as const).forEach((t, i) => game.spawn(t, s.x - 3.6 + i * 1.1 - (i > 4 ? 0.12 * (i - 4) : 0), s.z - 4.2 + (i > 4 ? 0.4 : 0)));
+    } else if (params.get('zoo') === 'waffen') {
+      // ?zoo=waffen: die fünf Sonderwaffen liegen nebeneinander bereit
+      WEAPON_KINDS.forEach((k, i) => game.pickups.push({ x: s.x - 3.2 + i * 1.6, y: 0.45, z: s.z - 3.6, kind: 'arm', core: 'split', arm: k, t: i * 0.7, ttl: 1e9, orbit: false, homing: false }));
     } else if (params.get('zoo') !== 'leer') {
       (['grunt', 'spitter', 'brute', 'bloater', 'skull'] as const).forEach((t, i) => game.spawn(t, s.x - 3.4 + i * 1.7, s.z - 3.3 - (i === 2 ? 0.6 : 0)));
       game.drop('heart', s.x - 1, s.z - 1.5);
@@ -635,7 +670,7 @@ function boot(): void {
       game.drop('ward', s.x - 2, s.z - 1.5);
       game.drop('life', s.x, s.z - 1.5);
       game.drop('frost', s.x + 2, s.z - 1.5);
-      (['split', 'arc', 'burn'] as const).forEach((k, i) => game.drop('core', s.x - 1.8 + i * 0.9, s.z - 2.4, k));
+      CORE_KINDS.forEach((k, i) => game.drop('core', s.x - 2.8 + i * 0.8, s.z - 2.4, k));
     }
     // ?zoo=lord: dazu der Fürst, ein Stück dahinter; ?zoo=male: jedes Monster trägt ein anderes Mal
     if (params.get('zoo') === 'lord') game.spawnBoss();
@@ -653,6 +688,10 @@ function boot(): void {
     // ?zoo=glut: Glutsäulen in vier Stadien, vom frischen Mal bis zur zusammenfallenden Säule
     if (params.get('zoo') === 'glut') [0.25, 0.9, 1.06, 1.3].forEach((k, i) => game.omens.push({ x: s.x - 2.4 + i * 1.6, z: s.z - 2.2, r: 1.15, t: k, at: 1, dmg: 0 }));
     testWave(game);
+    if (testCore) game.giveCore(testCore);
+    armTest(game, true);
+    // der Zoo steht still: die Waffe ist gleich oben
+    if (game.arm) game.armUp = 1;
   }
 
   const noHud = params.has('nohud');
@@ -672,7 +711,11 @@ function boot(): void {
   }
 
   LORE.seen = bot ? 0 : store.get('brut', 0);
-  let loreSaved = LORE.seen;
+  LORE.cores = bot ? 0 : store.get('kerne', 0);
+  LORE.arms = bot ? 0 : store.get('waffen', 0);
+  let loreSaved = LORE.seen,
+    coresSaved = LORE.cores,
+    armsSaved = LORE.arms;
   const frame = (now: number): void => {
     requestAnimationFrame(frame);
     const dt = Math.min(0.05, Math.max(0.0001, (now - last) / 1000));
@@ -685,6 +728,16 @@ function boot(): void {
       loreSaved = LORE.seen;
       if (!bot) store.set('brut', loreSaved);
     }
+    if (LORE.cores !== coresSaved) {
+      // ebenso die Ersthinweise auf neue Kerne
+      coresSaved = LORE.cores;
+      if (!bot) store.set('kerne', coresSaved);
+    }
+    if (LORE.arms !== armsSaved) {
+      armsSaved = LORE.arms;
+      if (!bot) store.set('waffen', armsSaved);
+    }
+    input.swapZone = game.arm !== null && game.armAmmo > 0;
     r.resize();
     input.pollPad();
 
@@ -981,6 +1034,8 @@ function boot(): void {
     });
     // die Wasserfälle rauschen, je näher man ihnen steht (im Titel: wie vom Altar aus)
     audio.setFalls(mode === 'paused' || mode === 'settings' ? 0 : inTitle ? game.fallVol * 0.6 : game.fallVol);
+    // die Kettensäge läuft nur, solange gespielt wird – in Pause, Segenswahl und Menüs schweigt der Motor
+    if (mode !== 'playing') audio.saw(0);
 
     input.endFrame();
   };

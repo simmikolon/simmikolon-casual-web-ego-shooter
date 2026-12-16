@@ -2,7 +2,8 @@
 
 Schneller Arena-Shooter für zwischendurch – läuft komplett im Browser.
 Düsterer Klosterhof, bunte Neonlichter, Monster als Pixel-Sprites, eine MG,
-die mit jedem Kill wächst. Du spielst, so lange du überlebst – wer lange
+die mit jedem Kill wächst – und alle zwei Wellen liegt irgendwo eine Flinte,
+eine Kettensäge oder ein Raketenwerfer bereit. Du spielst, so lange du überlebst – wer lange
 genug durchhält, schaltet die nächste Arena frei, und wer unter dem Blutmond
 den Fürsten stürzt, nimmt einen Segen mit. Vier Schwierigkeitsgrade vom
 gnädigen Novizen bis zum Märtyrer, jeder mit eigener Bestenliste.
@@ -23,6 +24,7 @@ gesperrt, steht statt „Spiel starten“ das Schloss.
 | Linksklick halten (oder `J`) | feuern |
 | Rechtsklick (oder Leertaste) | Entladung – ab Feuerrate x3 |
 | `Shift` (oder mittlere Maustaste, `L`) | Sprung |
+| `Tab` (oder `R`, `X`, Mausrad) | Sonderwaffe schultern bzw. wieder ziehen |
 | `1` `2` `3` / Maus + Klick | Segen wählen |
 | `P` / `Esc` | Pause |
 | `A` `D` / `←` `→` / Klick auf `<` `>` | Arena wählen (im Titel und nach dem Tod) |
@@ -32,7 +34,8 @@ gesperrt, steht statt „Spiel starten“ das Schloss.
 
 **Gamepad** (Standardbelegung, wird erkannt, sobald man einen Knopf drückt):
 linker Stick läuft, rechter Stick zielt, `RT` (oder `X`) feuert, `A` (oder
-`LB`) springt, `B` (oder `RB`, `LT`) zündet die Entladung, `Start` pausiert.
+`LB`) springt, `B` (oder `RB`, `LT`) zündet die Entladung, ein Klick auf
+einen der Sticks wechselt zwischen Sonderwaffe und MG, `Start` pausiert.
 In den Menüs wählen Steuerkreuz oder Stick, `A` bestätigt. Treffer und
 Entladungen rumpeln im Pad, wenn Browser und Pad das können. Die Hinweise im
 Bild nennen jeweils das Gerät, das zuletzt benutzt wurde.
@@ -45,10 +48,12 @@ einem Klick ändern, `Esc` führt zurück. Beides wird im Browser gemerkt.
 | Einstellung | Wirkung |
 | --- | --- |
 | Maus-Empfindlichkeit | 0,2 bis 3,0 (auch mit `+` `-`); gilt auch für den rechten Stick |
-| Auto-Feuer | die Waffe feuert von selbst, solange das Fadenkreuz auf einem Monster in Reichweite (16 Schritt, mit dem Splitter-Kern dessen kürzere) liegt und keine Wand dazwischen ist – zwei Klammern neben dem Fadenkreuz leuchten dann auf. Selbst feuern geht weiterhin. |
+| Auto-Feuer | die Waffe feuert von selbst, solange das Fadenkreuz auf einem Monster in Reichweite (16 Schritt; mit dem Splitter-Kern oder einer Sonderwaffe deren eigene) liegt und keine Wand dazwischen ist – zwei Klammern neben dem Fadenkreuz leuchten dann auf. Selbst feuern geht weiterhin. |
 
 Touch: linke Bildschirmhälfte = laufen, rechte = zielen und Dauerfeuer,
 zwei runde Knöpfe am rechten Rand = Entladung (oben) und Sprung (unten).
+Wer eine Sonderwaffe trägt, tippt auf ihre Munitionsanzeige unten, um sie zu
+schultern oder wieder zu ziehen.
 
 **Schwierigkeitsgrade:** Vier Stufen, vorgewählt ist der Pilger. Die Wahl
 wird gemerkt; Bestwert und längste Zeit führt das Spiel je Arena **und** Stufe
@@ -113,17 +118,69 @@ Welle lädt der alte Kern nicht mehr nach und läuft aus; am Altar wartet dann
 schon der neue. Kolosse lassen ebenfalls einen Kern fallen. Ein neuer Kern
 ersetzt den alten, und Kerne wirken in jeder Waffenform.
 
-| Kern | Wirkung |
-| --- | --- |
-| Splitter (magenta) | Fächer aus 5 Projektilen, kurze Reichweite, etwas langsamere Salven |
-| Blitz (cyan) | Treffer springt auf bis zu 3 Monster in der Nähe über |
-| Brand (orange) | Schüsse durchschlagen alles und setzen Monster in Brand |
+Acht Kerne gibt es, und jeder macht aus der Waffe eine andere. Sie kommen
+reihum, nie zweimal derselbe hintereinander: Der erste Kern einer Partie ist
+einer der vier einfachen, ab Welle 3 mischen sich die vier anderen dazu. Wer
+einen Kern die ersten Male lädt, bekommt in einer Zeile gesagt, was er tut.
+
+| Kern | ab Welle | Wirkung | Kern-Entladung |
+| --- | --- | --- | --- |
+| Splitter (magenta) | 2 | Fächer aus 5 Projektilen, kurze Reichweite, etwas langsamere Salven | **Splitterkranz:** Splitter nach allen Seiten, weit über die Welle hinaus |
+| Blitz (cyan) | 2 | Treffer springt auf bis zu 3 Monster in der Nähe über | **Gewitter:** Blitze schlagen in die Nächsten ein, die noch stehen, und springen weiter |
+| Brand (orange) | 2 | Schüsse durchschlagen alles und setzen Monster in Brand | **Feuersturm:** alles ringsum fängt Feuer |
+| Frost (eisblau) | 2 | Treffer lassen kurz erstarren. Was erstarrt fällt, zersplittert: Eissplitter treffen die vier Nächsten und lassen sie erstarren – wer dann fällt, zersplittert wieder | **Frostnova:** alles ringsum erstarrt für 2,5 Sekunden, auch jenseits der Welle |
+| Spreng (gelb) | 3 | jeder Schuss explodiert am Einschlag: Flächenschaden und Rückstoß, Schilde zerspringen. Deutlich langsamere Salven; dem Schützen selbst tut die Explosion nichts | **Sperrfeuer:** ein Kranz aus Sprengladungen geht reihum hoch |
+| Geister (grün) | 3 | was die Waffe erlegt, kehrt als Geist zurück, sucht sich die nächste Brut – durch Mauern hindurch – und schlägt zu | **Geistersturm:** eine Schar Geister fährt aus |
+| Säge (rot) | 3 | statt Kugeln fliegen Sägeblätter: langsam geworfen, aber sie durchschlagen alles, prallen dreimal von den Mauern ab und treffen auf dem Rückweg noch einmal; nach sechs Schnitten zerspringt ein Blatt | **Sägenkranz:** Blätter nach allen Seiten |
+| Sog (violett) | 3 | der Einschlag reißt einen Schlund auf, der die Brut zu sich zieht, zermalmt und zum Schluss auseinanderwirft – der Fürst hält stand. Weitere Schüsse hinein füttern ihn. Die langsamsten Salven | **Mahlstrom:** drei große Schlünde ringsum |
+
+Die Kerne ergänzen sich mit dem Gelände: Sägeblätter sind in engen Gängen am
+stärksten, der Sog macht aus einer verstreuten Welle ein Ziel für die
+Entladung, Geister holen die Brut hinter der Deckung hervor.
 
 **Entladung:** Ab x3 lässt sich der Rausch als Schockwelle zünden. Je höher das
 Level, desto größer und stärker; für einen Augenblick ist man unverwundbar.
 Danach beginnt die Feuerrate wieder bei x1 – die Uzis sind also erst einmal
 weg – und die nächste Entladung ist frühestens nach 4 Sekunden bereit.
 Kills durch die Welle heizen gleich wieder etwas auf.
+
+**Kern-Entladung:** Ist ein Kern geladen, nimmt die Entladung seine Farbe und
+sein Wesen an (rechte Spalte der Tabelle; das Symbol im HUD trägt dann die
+Farbe des Kerns). Das kommt zur Schockwelle hinzu – der Kern bleibt geladen,
+und die Welle bleibt, was sie ist: der Notausgang.
+
+**Sonderwaffen:** Ganz andere Kaliber als die MG – eigene Waffen mit eigenem
+Vorrat, unabhängig von den Kernen. Zu jeder zweiten Welle (2, 4, 6 …)
+erscheint ein paar Sekunden nach Wellenbeginn irgendwo in der Arena eine
+(`FLINTE LIEGT BEREIT!`): eine Lichtsäule in ihrer Farbe zeigt, wo, das Radar
+ebenfalls. Sie liegt 45 Sekunden, dann ist sie weg; kommt die nächste, bevor
+die alte geholt wurde, ersetzt sie sie. Die erste einer Partie ist immer die
+Flinte, danach kommen sie reihum, nie zweimal dieselbe hintereinander.
+
+| Sonderwaffe | ab Welle | Vorrat | Wirkung |
+| --- | --- | --- | --- |
+| Flinte (bernstein) | 2 | 18 Patronen | zehn Schrote in einem Kegel, kurze Reichweite. Jedes Schrot durchschlägt, was es trifft, und lässt es kurz taumeln – aus nächster Nähe räumt ein Schuss eine ganze Reihe ab. Nach jedem Schuss wird durchgeladen |
+| Kettensäge (rot-orange) | 2 | ein Tank (100 %) | Feuer halten und hinein: die Kette schneidet bis zu vier Monster im Bogen direkt vor dir, und was sie erwischt, kommt nicht zum Zug. Jedes Monster, das sie fällt, gibt 4 Leben zurück. Sprit verbraucht sie nur, solange der Abzug gehalten wird |
+| Granatwerfer (giftgrün) | 4 | 12 Granaten | wirft im Bogen; Granaten prallen von Mauern und Boden ab und gehen nach gut einer Sekunde hoch – oder sofort, wenn sie ein Monster treffen. Gut um die Ecke, über Kanten und in Rudel hinein |
+| Plasmawerfer (türkis) | 4 | 90 Ladungen | Dauerfeuer aus glühenden Bolzen, schnell und genau. Bolzen zerschlagen Schilde |
+| Raketenwerfer (orange) | 6 | 6 Raketen | eine Rakete, ein Krater: der größte Knall im Spiel, mit Extraschaden für das, was sie direkt trifft. Dafür wird nach jedem Schuss nachgeladen |
+
+Die Sonderwaffe ersetzt die MG, solange sie in der Hand ist, und bleibt, bis
+sie leer ist – unten links der Mitte stehen ihr Bild und ihr Vorrat. `Tab`
+(oder `R`, `X`, Mausrad, Stick-Klick) schultert sie und holt MG oder Uzis
+zurück, ein zweites Mal zieht sie wieder: Raketen für das Rudel aufsparen,
+den Rest mit der MG erledigen. Dieselbe Waffe noch einmal aufzuheben füllt
+sie auf (bis zum Anderthalbfachen), eine andere ersetzt sie.
+
+Rausch und Kerne laufen weiter: Kills mit der Sonderwaffe heizen auf wie alle
+anderen, und der Rausch lässt auch sie schneller feuern (bis zu 35 %; nur die
+Säge sägt immer gleich schnell). Ein geladener Kern ruht, solange die
+Sonderwaffe in der Hand ist – seine Zeit läuft erst weiter, wenn die MG
+wieder dran ist –, und die Entladung bleibt jederzeit verfügbar. Der Segen
+„Schweres Kaliber“ wirkt auch hier: ein Viertel mehr Schaden, etwas
+langsamere Schüsse. Die eigenen Granaten und Raketen tun dem Schützen
+nichts. Wer eine Sonderwaffe die ersten Male aufhebt, bekommt in einer Zeile
+gesagt, was sie kann.
 
 **Sprung:** Ein kurzer Satz in Laufrichtung (ohne Richtung: nach vorn), alle
 1,6 Sekunden bereit – die Leiste über dem Leben zeigt es an. Im Sprung ist man
@@ -186,7 +243,7 @@ Fürsten tragen nie ein Mal.
 
 | Mal | Wirkung |
 | --- | --- |
-| Schild (cyan) | eine Blase fängt Kugeln ab – Entladung, Explosionen und Glutsäulen zerschlagen sie sofort, Brand frisst sich hindurch |
+| Schild (cyan) | eine Blase fängt Kugeln ab – Entladung, Explosionen (auch die des Spreng-Kerns) und Glutsäulen zerschlagen sie sofort, Brand frisst sich hindurch |
 | Hast (rot) | läuft, schlägt und spuckt deutlich schneller |
 | Brut (grün) | zerfällt beim Tod in Irrlichter |
 | Fluch (magenta) | stirbt mit einem Ring aus Flüchen |
@@ -221,7 +278,7 @@ den Wellen die übrige Brut der Gruft – jede Art verlangt eine eigene Antwort:
 | Monster | ab Welle | Eigenheit | Antwort |
 | --- | --- | --- | --- |
 | Häscher | 3 | schleicht auf Sprungweite um einen herum, duckt sich (die Augen glühen auf, er knurrt) und springt einen dann in gerader Linie an – auch über Glutrinnen hinweg | zur Seite treten, sobald er sich duckt: er fliegt vorbei und braucht einen Moment, um sich zu fangen. Im eigenen Sprung ist man durch ihn hindurch |
-| Gallert | 4 | träge und zäh; zerplatzt in zwei mittlere Gallerte, jedes davon wieder in zwei kleine, flinke | nicht im Nahkampf aufschießen – sonst hat man sieben Gegner am Hals. Splitter, Blitz und Entladung räumen das Kleinvieh ab |
+| Gallert | 4 | träge und zäh; zerplatzt in zwei mittlere Gallerte, jedes davon wieder in zwei kleine, flinke | nicht im Nahkampf aufschießen – sonst hat man sieben Gegner am Hals. Splitter, Blitz, Spreng und Entladung räumen das Kleinvieh ab |
 | Schemen | 5 | schwebt langsam, aber geradewegs heran – durch jede Mauer und jedes Gitter. Alle paar Sekunden löst er sich auf und erscheint ein Stück näher. Seine Berührung kostet Leben *und* Rausch (`AUSGEZEHRT!`) | früh erledigen. Solange er in einer Mauer steckt oder sich gerade auflöst, ist er nicht zu treffen – dann greift er aber auch nicht an |
 | Unke | 6 | hält Abstand und speit Galle im hohen Bogen, auch über Glut, Wasser und Kanten hinweg. Ein Ring am Boden zeigt, wo sie aufschlägt; dort bleibt gut fünf Sekunden eine ätzende Pfütze | aus dem Ring laufen und die Pfütze meiden (rund 8 Leben pro Sekunde). Im Sprung kommt man trocken hinüber; in Glut und Wasser verzischt die Galle |
 | Glöckner | 7 | greift nie selbst an. Er hält sich im Hintergrund und läutet: ein Ring aus Bronze rollt durch den Raum, und alles, was ihn hört, rennt und schlägt für ein paar Sekunden schneller (es flackert bronzen) | zuerst erledigen – ohne Zuhörer läutet er nicht |
@@ -412,6 +469,13 @@ Framework und `dist` als Ausgabeordner.
 - Die Uzis sind ein kleines Klötzchenmodell (`src/art/uzi.ts`), das beim Start
   mit der Perspektive der Spielwelt zu Sprites gerendert wird – deshalb zeigen
   die Läufe aus den Bildecken wirklich auf das Fadenkreuz.
+- Die Sonderwaffen samt Händen sind kleine 3D-Modelle aus Quadern, Zylindern
+  und Kugeln (`src/art/arsenal.ts`), die ein winziger Raytracer
+  (`src/art/model.ts`) beim Start zu Pixel-Sprites rendert – gestuft
+  schattiert und mit Umriss, damit sie zum Rest passen. Was sich bewegt
+  (Vorderschaft, Kette, Trommel, Spulen, Rakete im Rohr), sind einfach mehrere
+  Bilder desselben Modells; aus der Seitenansicht entsteht das Bildchen fürs
+  HUD und für die Waffe am Boden.
 
 ```
 src/
@@ -419,14 +483,15 @@ src/
   hud.ts           HUD und Menüs
   input.ts         Tastatur, Maus, Touch, Gamepad
   audio.ts         Effekte + adaptive Musik
-  art/             Pixel-Art-Generatoren (Sprites, Kacheln, Schrift)
+  art/             Pixel-Art-Generatoren (Sprites, Kacheln, Schrift),
+                   dazu die Modelle der Uzis und der Sonderwaffen
   gfx/             Renderer, Shader, Atlas
   game/
     arena.ts       Arenen (Karte als ASCII), Höhen und Treppen, Kollision,
                    Wegfindung, Fallgitter
     difficulty.ts  Schwierigkeitsgrade: je Stufe eine Zeile Zahlen
     game.ts        Spieler (Sprung, Segen, Lebenslichter), Waffe (Formen, Kerne, Entladung),
-                   Monster, Fürst, Vorzeichen, Beute und Seelenschale, Fallgitter,
+                   Sonderwaffen (Flinte, Kettensäge, Granaten, Plasma, Raketen), Monster, Fürst, Vorzeichen, Beute und Seelenschale, Fallgitter,
                    Wasser und Flut, Spawn-Regisseur
     particles.ts   Partikel
 ```
@@ -515,10 +580,15 @@ sondern jedes Bild neu als senkrechte Sprite-Flächen (`SpriteBatch.wallQuad`).
   lässt Arten weg (`thief` = kein Langfinger); `&dieb` schickt sofort einen
   Langfinger, `&rotte=wache` eine Rotte (`meute`, `wache`, `spuk`, `gelaeut`,
   `sumpf`, `zug`; ohne Namen irgendeine)
+- `&kern=saw` – nur noch dieser Kern (`split`, `arc`, `burn`, `frost`, `blast`,
+  `ghost`, `saw`, `pull`); mit `?bot` und `?zoo` ist er gleich geladen
+- `&waffe=rocket` – nur noch diese Sonderwaffe (`shotgun`, `chainsaw`,
+  `launcher`, `plasma`, `rocket`); mit `?bot` und `?zoo` ist sie gleich in der
+  Hand. `&waffe=aus`: es kommen keine Sonderwaffen
 - `?zoo` – stellt alle Monster und jede Beute nebeneinander auf (`?zoo=neu`: Häscher, Schemen,
   Unke, Glöckner, die drei Gallerte und der Langfinger; `?zoo=lord`: dazu der Fürst,
   `?zoo=male`: jedes mit einem Mal, `?zoo=glut`: Glutsäulen in vier Stadien,
-  `?zoo=leer`: nur die Arena)
+  `?zoo=waffen`: die fünf Sonderwaffen am Boden, `?zoo=leer`: nur die Arena)
 - `&at=16,27,-90` – stellt den Spieler an diese Stelle (x, z, Blickrichtung in
   Grad); `&gitter=zu` lässt alle Fallgitter herab; `&nohud` blendet das HUD
   aus (für Bilder)
@@ -527,12 +597,14 @@ sondern jedes Bild neu als senkrechte Sprite-Flächen (`SpriteBatch.wallQuad`).
   bzw. den Sprung; `&arena=2` für die Glutkrypta, `&arena=3` fürs Beinhaus,
   `&arena=4` für die Stufenstadt; `&stufe=...` und `&perk=...` wie oben;
   `&simmax=1800` lässt eine Partie höchstens so viele Sekunden dauern, sonst
-  900). In der Ausgabe stehen u. a. `altar` (Segen aus der Seelenschale),
+  900; `&kern=frost` misst einen Kern allein, `&waffe=plasma` eine Sonderwaffe,
+  `&waffe=aus` die Partie ohne). In der Ausgabe stehen u. a.
+  `kerne` (geladene Kerne je Art), `waffen` (aufgehobene Sonderwaffen je Art), `nova` (Kern-Entladungen), `altar` (Segen aus der Seelenschale),
   `kraft` (aufgesammelte Kraftgaben), `licht` (gefundene Lebenslichter /
   abgewendete Tode), `dieb` (erlegte / gesichtete Langfinger), `galle`
   (Schläge durch Pfützen der Unken), `eigentor` (Monster, die an Galle oder
   unter einem Häscher starben) und `rotten` (eingezogene / zersprengte Rotten). Richtwert für die Abstimmung im Klosterhof: der Bot hält
-  als Märtyrer gut 3 Minuten durch, als Templer gut 5, als Pilger rund 10, als
+  als Märtyrer gut 3 Minuten durch, als Templer gut 5, als Pilger gut 10, als
   Novize über 20.
 - `&debug` – legt die laufende Partie in der Konsole als `game` offen
   (z. B. `game.startFlood()` in der Stufenstadt)

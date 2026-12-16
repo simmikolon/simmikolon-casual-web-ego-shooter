@@ -3,6 +3,7 @@
 import { Pix, ramp, emi, hex, type Col } from '../gfx/pix';
 import { clamp, lerp, mulberry32 } from '../core/util';
 import { UZIS } from './uzi';
+import { arsenalSprites } from './arsenal';
 
 const OUT = hex('#0a0612');
 const DARKMOUTH = hex('#1a0514');
@@ -1311,7 +1312,29 @@ export const CORE_COLORS: Record<string, [string, string, string]> = {
   split: ['#ff3df0', '#ffb8fb', '#2a0630'],
   arc: ['#2fd6ff', '#c8faff', '#06202e'],
   burn: ['#ff7a1e', '#ffd166', '#2e1006'],
+  frost: ['#6f9bff', '#e6f2ff', '#081430'],
+  blast: ['#ffe14d', '#ffc83a', '#302406'],
+  ghost: ['#5dff7e', '#d2ffd9', '#06260e'],
+  saw: ['#ff3a44', '#ffc2c6', '#30060a'],
+  pull: ['#a86bff', '#e3cfff', '#160630'],
 };
+
+/** Liegt (dx, dy) auf einem Sägeblatt mit Radius r und n schrägen Zähnen der Höhe `tooth`? */
+const onSaw = (dx: number, dy: number, r: number, n: number, rot: number, tooth: number): boolean => {
+  const a = ((Math.atan2(dy, dx) + rot) / 6.283) * n;
+  return Math.hypot(dx, dy) <= r + tooth * (a - Math.floor(a));
+};
+
+/** Symbol aus einer Formel: `at` sagt je Bildpunkt (relativ zur Mitte), was dort steht. */
+function drawn(size: number, at: (dx: number, dy: number) => string): string[] {
+  const rows: string[] = [];
+  for (let y = 0; y < size; y++) {
+    let row = '';
+    for (let x = 0; x < size; x++) row += at(x + 0.5 - size / 2, y + 0.5 - size / 2);
+    rows.push(row);
+  }
+  return rows;
+}
 
 const CORE_SYMBOLS: Record<string, string[]> = {
   // Fächer aus drei Splittern
@@ -1320,6 +1343,21 @@ const CORE_SYMBOLS: Record<string, string[]> = {
   arc: ['.....XX..', '....XX...', '...XX....', '..XXXXX..', '....XX...', '...XX....', '..XX.....', '.XX......', '.X.......'],
   // Flamme
   burn: ['....X....', '....XX...', '...XXX...', '..XXXX.X.', '..XXXXXX.', '.XXXOXXX.', '.XXOOOXX.', '.XXOOOXX.', '..XXXXX..'],
+  // Eiskristall
+  frost: ['....X....', '.X..X..X.', '..X.X.X..', '...XXX...', 'XXXXOXXXX', '...XXX...', '..X.X.X..', '.X..X..X.', '....X....'],
+  // Bombe mit brennender Lunte
+  blast: ['......O..', '.....OOO.', '.....XO..', '..XXXX...', '.XXXXXX..', '.XX.XXX..', '.XXXXXX..', '.XXXXXX..', '..XXXX...'],
+  // Geist
+  ghost: ['..XXXXX..', '.XXXXXXX.', '.XX.X.XX.', '.XX.X.XX.', '.XXXXXXX.', '.XXXXXXX.', '.XXXXXXX.', '.XXXXXXX.', '.X.X.X.X.'],
+  // Sägeblatt mit schrägen Zähnen
+  saw: drawn(9, (dx, dy) => (Math.hypot(dx, dy) < 0.9 ? '.' : onSaw(dx, dy, 2.5, 6, 0.3, 2) ? 'X' : '.')),
+  // Strudel mit zwei Armen
+  pull: drawn(9, (dx, dy) => {
+    const d = Math.hypot(dx, dy);
+    if (d < 0.8) return 'O';
+    const ph = (Math.atan2(dy, dx) - d * 0.8) / Math.PI;
+    return d <= 4.4 && ph - Math.floor(ph) < 0.44 ? 'X' : '.';
+  }),
 };
 
 /** Munitionskern: Glaskugel mit leuchtendem Symbol. */
@@ -1337,6 +1375,83 @@ function core(kind: string, frame: number): Pix {
   // Funkeln
   const sp: [number, number][] = frame ? [[1, 2], [15, 13], [13, 1]] : [[15, 3], [1, 13], [3, 15]];
   for (const [x, y] of sp) p.set(x, y, emi(sym));
+  return p;
+}
+
+/** Sägeblatt im Flug (Säge-Kern): Stahl mit glühenden Zähnen; frame dreht es um einen halben Zahn weiter. */
+function sawBlade(frame: number): Pix {
+  const S = 15;
+  const p = new Pix(S, S);
+  const steel = ramp('#2b303d', '#474f61', '#6d788d', '#a3aec2');
+  const rot = frame * (Math.PI / 8);
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      const dx = x + 0.5 - S / 2,
+        dy = y + 0.5 - S / 2;
+      if (!onSaw(dx, dy, 4.4, 8, rot, 2.4)) continue;
+      const d = Math.hypot(dx, dy);
+      let c: Col;
+      if (d < 1.3) c = hex('#1c0a0e');
+      else if (d > 4.1) c = emi(d > 5.6 ? '#ff9aa0' : '#ff2a36');
+      // Schliff: zwei helle Sektoren, die mit dem Blatt umlaufen
+      else c = steel[clamp(Math.floor(1.6 + 1.5 * Math.sin(Math.atan2(dy, dx) * 2 + rot * 2 + 0.6) - (d > 3 ? 0 : 0.8)), 0, 3)];
+      p.set(x, y, c);
+    }
+  }
+  p.outline(OUT);
+  return p;
+}
+
+/** Geist eines Gefallenen (Geister-Kern): ein kleiner Schemen mit wehendem Saum. */
+/** Granate im Flug: dunkles Ei mit Zünderkappe; in jedem zweiten Bild blinkt die Lampe. */
+function grenade(frame: number): Pix {
+  const p = new Pix(9, 9);
+  const g = ramp('#141c10', '#26341c', '#3c5028', '#587238', '#7c9a50');
+  p.ball(4.5, 4.8, 3.3, 3.3, g, 1.2);
+  p.rect(3, 0, 3, 2, hex('#2b3850'));
+  p.set(4, 0, hex('#93adc8'));
+  p.rect(2, 4, 5, 1, hex('#e0b01c'));
+  p.set(4, 5, frame ? emi('#ff4a3a') : hex('#5a1410'));
+  p.outline(hex('#06080a'));
+  return p;
+}
+
+/** Plasmabolzen: ein gleißender Tropfen. */
+function plasmaBolt(frame: number): Pix {
+  const p = new Pix(11, 11);
+  p.disc(5.5, 5.5, frame ? 4.6 : 4.1, frame ? 4.1 : 4.6, emi('#1fae92'));
+  p.disc(5.5, 5.5, 3.2, 3.2, emi('#3dffd0'));
+  p.disc(5.5, 5.5, 1.9, 1.9, emi('#eafffa'));
+  if (frame) {
+    p.set(1, 1, emi('#3dffd0'));
+    p.set(9, 9, emi('#3dffd0'));
+  } else {
+    p.set(9, 1, emi('#3dffd0'));
+    p.set(1, 9, emi('#3dffd0'));
+  }
+  return p;
+}
+
+/** Rakete von hinten: Leitwerk, Rumpf und das flackernde Triebwerk. */
+function rocketBack(frame: number): Pix {
+  const p = new Pix(13, 13);
+  const g = ramp('#141c10', '#26341c', '#3c5028', '#587238');
+  // Leitwerk
+  p.rect(6, 0, 1, 13, hex('#2b3850'));
+  p.rect(0, 6, 13, 1, hex('#2b3850'));
+  p.ball(6.5, 6.5, 4.2, 4.2, g, 1.2);
+  p.disc(6.5, 6.5, frame ? 2.9 : 2.4, frame ? 2.9 : 2.4, emi('#ff8a2a'));
+  p.disc(6.5, 6.5, frame ? 1.7 : 1.3, frame ? 1.7 : 1.3, emi('#fff0b0'));
+  p.outline(hex('#06080a'));
+  return p;
+}
+
+function wisp(frame: number): Pix {
+  const p = new Pix(11, 14);
+  const body = ['...XXXXX...', '..XOOOOOX..', '.XOOOOOOOX.', '.XO.OOO.OX.', '.XO.OOO.OX.', '.XOOOOOOOX.', '.XOOOOOOOX.', '.XXOOOOOXX.', '..XOOOOOX..'];
+  const tail = frame ? ['..XXOOOXX..', '...XXOXX...', '...X.XX....', '.....X.....'] : ['..XXOOOXX..', '...XXOXX...', '....XX.X...', '.....X.....'];
+  p.stamp(0, 0, [...body, ...tail], { X: emi('#3fe06a'), O: emi('#d8ffdf') });
+  p.outline(hex('#06260e'));
   return p;
 }
 
@@ -1633,6 +1748,16 @@ const FLASH_STYLES: Record<string, FlashStyle> = {
   arc: { pal: [E.white, emi('#c8faff'), emi('#2fd6ff')], spikes: 6, sharp: 3.4, base: 0.17, min: 0.6 },
   // runder Feuerball
   burn: { pal: [emi('#fff3c0'), emi('#ffb52e'), emi('#ff4a12')], spikes: 7, sharp: 0.7, base: 0.36, min: 0.35 },
+  // Eisstern: acht dünne, gleichmäßige Nadeln
+  frost: { pal: [E.white, emi('#d8ecff'), emi('#6f9bff')], spikes: 8, sharp: 2.6, base: 0.2, min: 0.7 },
+  // dicker, runder Mündungsknall
+  blast: { pal: [emi('#fffbe0'), emi('#ffe14d'), emi('#ff7a1e')], spikes: 10, sharp: 0.9, base: 0.42, min: 0.5 },
+  // fahle, breite Zungen
+  ghost: { pal: [E.white, emi('#c9ffd2'), emi('#3fe06a')], spikes: 5, sharp: 1.3, base: 0.24, min: 0.5 },
+  // vier scharfe Klingen
+  saw: { pal: [E.white, emi('#ffc2c6'), emi('#ff3a44')], spikes: 4, sharp: 2.2, base: 0.2, min: 0.85 },
+  // fast rund, mit kurzen Zacken
+  pull: { pal: [emi('#f4eaff'), emi('#c9a2ff'), emi('#7a3df0')], spikes: 12, sharp: 0.6, base: 0.36, min: 0.3 },
 };
 
 function muzzleFlash(seed: number, style: FlashStyle = FLASH_STYLES.mg): Pix {
@@ -1902,9 +2027,21 @@ export function buildSprites(): Record<string, Pix> {
   s.flash0 = muzzleFlash(3);
   s.flash1 = muzzleFlash(8);
   s.flash2 = muzzleFlash(21);
-  for (const k of ['split', 'arc', 'burn']) {
+  for (const k of Object.keys(CORE_COLORS)) {
     s[`flash_${k}0`] = muzzleFlash(5, FLASH_STYLES[k]);
     s[`flash_${k}1`] = muzzleFlash(17, FLASH_STYLES[k]);
+  }
+  // Sonderwaffen: Sichtfeld, Bildchen und was sie verschießen
+  Object.assign(s, arsenalSprites());
+  for (let f = 0; f < 2; f++) {
+    s['nade' + f] = grenade(f);
+    s['bolt' + f] = plasmaBolt(f);
+    s['rkt' + f] = rocketBack(f);
+  }
+  // was die Kerne verschießen: Sägeblätter und Geister
+  for (let f = 0; f < 2; f++) {
+    s['saw' + f] = sawBlade(f);
+    s['wisp' + f] = wisp(f);
   }
 
   const white = new Pix(4, 4);
