@@ -960,6 +960,7 @@ function boot(): void {
       menuSel,
       setHover: input.ptrX >= 0 && settingsButtonHit(r.W, r.H, input.ptrX, input.ptrY, mode),
       diffHover: mode === 'dead' && input.ptrX >= 0 && diffHit(r.W, r.H, input.ptrX, input.ptrY, mode) !== 0,
+      selHover: mode === 'dead' && input.ptrX >= 0 && selectorHit(r.W, r.H, input.ptrX, input.ptrY, mode) !== 0,
     };
     // &nohud: nur die Welt, für Bilder
     if (!noHud) drawHud(r, game, ui);
