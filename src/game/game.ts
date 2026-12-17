@@ -4206,7 +4206,7 @@ export class Game {
     return this.moon > 0.004 ? mix3(WHITE, BLOOD_CORE, this.moon) : WHITE;
   }
 
-  /** Farbe der Male, Funken und Überschläge (die Ableiter selbst bleiben schwefelgelb) */
+  /** Farbe der Male, Funken und Überschläge */
   private get markCol(): RGB {
     return this.moon > 0.004 ? mix3(VOLT, BLOOD_MARK, this.moon) : VOLT;
   }
@@ -7295,12 +7295,14 @@ export class Game {
       r.add.beam(x, y, z, x - (wx / fall) * len, y + len, z - (wz / fall) * len, cam.x, cam.y, cam.z, 0.013, rc[0], rc[1], rc[2], (0.16 + 0.1 * RAIN[i * 4 + 3]) * rainA);
     }
 
-    // Blitzableiter: ihr Schutzkreis schimmert am Boden – deutlicher, wenn die Front tobt oder sie eben trafen
+    // Blitzableiter: ihr Schutzkreis schimmert am Boden – deutlicher, wenn die Front tobt oder sie eben trafen.
+    // Unter dem Blutmond wird er weiß, damit er sich von den roten Malen abhebt.
+    const ring = this.moon > 0.004 ? mix3(VOLT, WHITE, this.moon) : VOLT;
     for (const rod of A.rods) {
       const d = Math.hypot(rod.x - cam.x, rod.z - cam.z);
       if (d > 22) continue;
       const a = (0.07 + 0.1 * this.frontMood + 0.5 * rod.hot) * (0.85 + 0.15 * Math.sin(time * 3 + rod.x));
-      r.add.ring(rod.x, A.groundAt(rod.x + 1.2, rod.z) + 0.03, rod.z, ROD_REACH, VOLT[0], VOLT[1], VOLT[2], a);
+      r.add.ring(rod.x, A.groundAt(rod.x + 1.2, rod.z) + 0.03, rod.z, ROD_REACH, ring[0], ring[1], ring[2], a);
       if (rod.hot > 0) r.add.disc(rx, rz, rod.x, rod.top + 0.6, rod.z, 0.5 + rod.hot * 0.5, VOLT[0], VOLT[1], VOLT[2], rod.hot * 0.8);
     }
 

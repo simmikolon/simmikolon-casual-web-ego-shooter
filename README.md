@@ -495,8 +495,8 @@ Wetterleuchten – der Donner kommt mit Verzug.
   Kugelblitzen. Fällt er, legt sich die Front sofort.
 - Unter dem Blutmond färbt sich das Unwetter mit: die Wolken werden
   dunkelrot, es regnet rot, und rot fahren die Blitze herab – samt ihren
-  Malen und dem Schein, den sie werfen. Nur die Schutzkreise der Ableiter
-  bleiben schwefelgelb, damit man sie im roten Licht noch findet.
+  Malen und dem Schein, den sie werfen. Die Schutzkreise der Ableiter
+  werden dabei weiß, damit man sie im roten Licht noch findet.
 
 ## Entwickeln
 
