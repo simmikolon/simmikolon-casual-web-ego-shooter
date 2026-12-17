@@ -127,7 +127,53 @@ export const T = {
   FORT_ROD3: 115,
   FORT_STUMP: 116,
   FORT_STUMP2: 117,
-  COUNT: 118,
+  // Frostwarte
+  ICE_WALL: 118,
+  ICE_WALL2: 119,
+  ICE_VEIN: 120,
+  ICE_TOP: 121,
+  ROCK: 122,
+  ROCK2: 123,
+  ROCK_TOP: 124,
+  SNOW: 125,
+  SNOW2: 126,
+  SNOW3: 127,
+  SNOW_PATH: 128,
+  ICE: 129,
+  ICE2: 130,
+  ICE3: 131,
+  ICE_RUNE: 132,
+  FROST_FLOOR: 133,
+  FROST_FLOOR2: 134,
+  ICE_CEIL: 135,
+  ICE_PILLAR: 136,
+  ICE_PILLAR_TOP: 137,
+  STATION: 138,
+  STATION_WIN: 139,
+  STATION_DOOR: 140,
+  STATION_TOP: 141,
+  DECK: 142,
+  CRATE: 143,
+  CRATE_TOP: 144,
+  MAST: 145,
+  MAST_TOP: 146,
+  CRYPT_ICE: 147,
+  CRYPT_RUNE: 148,
+  CRYPT_FLOOR: 149,
+  CRYPT_FLOOR2: 150,
+  CRYPT_VAULT: 151,
+  ICE_JAMB: 152,
+  ICE_ARCH: 153,
+  ICE_SILL: 154,
+  ICE_LEDGE: 155,
+  ICE_STEP: 156,
+  SNOW_LOW: 157,
+  SNOW_CAP: 158,
+  ICE_BLOCK: 159,
+  FROZEN_SARC: 160,
+  FROZEN_SARCTOP: 161,
+  STATION_ROOF: 162,
+  COUNT: 163,
 } as const;
 
 const STONE = ramp('#17131f', '#2a2638', '#423d55', '#5e5975', '#7f7a96', '#a5a1ba');
@@ -180,6 +226,18 @@ const CLOTH = ramp('#170a26', '#2b1247', '#45206e', '#63329a');
 const VOLT = emi('#ffe04a');
 const VOLT_HI = emi('#fffbd2');
 const VOLT_LO = emi('#c98a1c');
+
+// Frostwarte: Schnee im Polarlicht, blaues Gletschereis, dunkler Fels, das Signalrot der Station
+const SNOW = ramp('#36476a', '#566d93', '#7c95b8', '#a3bad6', '#c8dbee', '#ecf5ff');
+const GLACIER = ramp('#081a30', '#0f2d4c', '#18476f', '#286896', '#4a93bf', '#8ecbe6');
+const ICE = ramp('#0a2444', '#103b6a', '#1a5a92', '#3382b8', '#66afd9', '#b4e0f6');
+const ROCK = ramp('#0b0d13', '#171b25', '#262c3a', '#394253', '#515c6f', '#707c91');
+const HULL = ramp('#1c0909', '#3a100e', '#611a14', '#8c281c', '#b53d28', '#d8623d');
+const FROZEN = ramp('#0b1420', '#16263a', '#243c56', '#375875', '#507896', '#7099b5');
+const RIME = emi('#5fe6ff');
+const RIME_HI = emi('#e2fdff');
+const RIME_LO = emi('#1f8fc9');
+const BEACON = emi('#ff3b30');
 
 const CYAN = emi('#4df3ff');
 const MAGENTA = emi('#ff3df0');
@@ -1515,6 +1573,518 @@ function stump(upper: boolean): Pix {
   return p;
 }
 
+// ---------------------------------------------------------------- Frostwarte
+
+/** Raureif: helle Kristalle – oben auf Simsen und Kanten oder über die ganze Kachel verstreut. */
+function rime(p: Pix, seed: number, amount: number, top = true): Pix {
+  const rng = mulberry32(seed);
+  for (let i = 0; i < amount; i++) {
+    const x = Math.floor(rng() * TILE);
+    const y = top ? Math.floor(rng() * rng() * 14) : Math.floor(rng() * TILE);
+    p.set(x, y, SNOW[3 + Math.floor(rng() * 3)]);
+    if (rng() < 0.35) p.set(x + 1, y, SNOW[3]);
+  }
+  return p;
+}
+
+/** Schneewechte auf einer Mauerkrone: hängt über, darunter Eiszapfen. Seitlich kachelbar. */
+function cornice(p: Pix, seed: number, depth = 6): Pix {
+  const rng = mulberry32(seed);
+  for (let x = 0; x < TILE; x++) {
+    const t = (x / TILE) * 6.283;
+    const edge = depth + Math.round(Math.sin(t * 2 + seed) * 1.5 + Math.sin(t * 5 + 1) * 0.9);
+    for (let y = 0; y < edge; y++) {
+      const i = y === 0 ? 5 : y >= edge - 1 ? 2 : y >= edge - 2 ? 3 : rng() < 0.18 ? 5 : 4;
+      p.set(x, y, SNOW[i]);
+    }
+    p.set(x, edge, GLACIER[0]);
+    if (rng() < 0.28) {
+      const len = 2 + Math.floor(rng() * 6);
+      for (let y = edge; y < edge + len; y++) p.set(x, y, y === edge + len - 1 ? SNOW[5] : GLACIER[5]);
+    }
+  }
+  return p;
+}
+
+/**
+ * Gletschereis: gewellte Jahresschichten, helle Sprünge, eingeschlossene Luft. In beide Richtungen
+ * kachelbar. Mit `vein` zieht sich eine leuchtende Ader hindurch – gefrorenes Polarlicht.
+ */
+function glacier(seed: number, cracks: number, vein = false, R: Col[] = GLACIER): Pix {
+  const p = new Pix(TILE, TILE);
+  const rng = mulberry32(seed);
+  const a = tileNoise(seed + 1, 4, 4),
+    b = tileNoise(seed + 2, 8, 8),
+    warp = tileNoise(seed + 3, 2, 4);
+  for (let y = 0; y < TILE; y++) {
+    for (let x = 0; x < TILE; x++) {
+      const u = (x + 0.5) / TILE,
+        v = (y + 0.5) / TILE;
+      const band = (((v * 4 + (warp(u, v) - 0.5) * 1.4) % 1) + 1) % 1;
+      let k = a(u, v) * 0.5 + b(u, v) * 0.3 + 0.12;
+      if (band < 0.1) k -= 0.2;
+      else if (band > 0.82) k += 0.12;
+      let i = Math.floor(k * 6);
+      if (rng() < 0.05) i += rng() < 0.5 ? -1 : 1;
+      p.set(x, y, R[clamp(i, 0, 5)]);
+    }
+  }
+  for (let c = 0; c < cracks; c++) {
+    let x = Math.floor(rng() * TILE),
+      y = Math.floor(rng() * TILE);
+    const len = 8 + Math.floor(rng() * 18);
+    const dir = rng() < 0.5 ? -1 : 1;
+    for (let s = 0; s < len; s++) {
+      p.set((x + TILE * 4) % TILE, y % TILE, R[5]);
+      p.set((x + 1 + TILE * 4) % TILE, y % TILE, R[1]);
+      y++;
+      const r = rng();
+      if (r < 0.5) x += dir;
+      else if (r < 0.62) x -= dir;
+    }
+  }
+  for (let i = 0; i < 9; i++) p.set(Math.floor(rng() * TILE), Math.floor(rng() * TILE), SNOW[4]);
+  if (vein) {
+    let x = 9 + Math.floor(rng() * 14);
+    for (let y = 1; y < TILE - 1; y++) {
+      const k = 1 - Math.abs(y / TILE - 0.5) * 1.7;
+      p.set(x - 2, y, R[4]);
+      p.set(x + 2, y, R[4]);
+      p.set(x - 1, y, k > 0.35 ? RIME_LO : R[5]);
+      p.set(x + 1, y, k > 0.35 ? RIME_LO : R[5]);
+      p.set(x, y, k > 0.55 ? RIME_HI : RIME);
+      // Seitenäste
+      if (k > 0.3 && rng() < 0.16) {
+        const side = rng() < 0.5 ? -1 : 1;
+        const n = 2 + Math.floor(rng() * 4);
+        for (let j = 1; j <= n; j++) p.set(x + side * (1 + j), y - (j >> 1), j === n ? RIME_LO : RIME);
+      }
+      const r = rng();
+      if (r < 0.28) x--;
+      else if (r < 0.56) x++;
+      x = clamp(x, 5, 26);
+    }
+  }
+  return p;
+}
+
+/** Fels: geklüftetes, fast schwarzes Gestein; auf den Absätzen über den Klüften bleibt Schnee liegen. */
+function crag(seed: number, snowAmt: number): Pix {
+  const p = new Pix(TILE, TILE);
+  const rng = mulberry32(seed);
+  const a = tileNoise(seed + 1, 4, 4),
+    b = tileNoise(seed + 2, 8, 8),
+    w = tileNoise(seed + 3, 4, 2);
+  for (let y = 0; y < TILE; y++) {
+    for (let x = 0; x < TILE; x++) {
+      const u = (x + 0.5) / TILE,
+        v = (y + 0.5) / TILE;
+      const k = a(u, v) * 0.6 + b(u, v) * 0.4;
+      const f = (((u * 2 + v * 3 + (w(u, v) - 0.5) * 1.3) % 1) + 1) % 1;
+      let i = 1 + Math.floor(k * 4.6);
+      if (f < 0.07) i = 0;
+      else if (f < 0.15) i++;
+      if (rng() < 0.06) i--;
+      p.set(x, y, ROCK[clamp(i, 0, 5)]);
+      if (f > 0.88 && rng() < snowAmt) p.set(x, y, SNOW[f > 0.95 ? 2 : 3 + Math.floor(rng() * 2)]);
+    }
+  }
+  return p;
+}
+
+/**
+ * Schnee: weiche Wehen, Windrippen, hier und da ein Funkeln. `stones` Brocken ragen heraus,
+ * `tracks` Fußspuren ziehen hindurch; `packed` = festgetretener, dunklerer Schnee.
+ */
+function snowField(seed: number, stones: number, tracks: number, packed = false): Pix {
+  const p = new Pix(TILE, TILE);
+  const rng = mulberry32(seed);
+  const a = tileNoise(seed + 1, 2, 2),
+    b = tileNoise(seed + 2, 4, 4),
+    c = tileNoise(seed + 3, 16, 16);
+  for (let y = 0; y < TILE; y++) {
+    for (let x = 0; x < TILE; x++) {
+      const u = (x + 0.5) / TILE,
+        v = (y + 0.5) / TILE;
+      const rip = Math.sin((u * 2 + v * 5 + b(u, v) * 0.9) * 6.283);
+      const k = a(u, v) * 0.5 + b(u, v) * 0.3 + rip * 0.09 + (c(u, v) - 0.5) * 0.16;
+      const i = packed ? 1 + Math.floor(k * 3.6) : 2 + Math.floor(k * 4.3);
+      p.set(x, y, SNOW[clamp(i, 0, 5)]);
+    }
+  }
+  for (let i = 0; i < (packed ? 4 : 11); i++) p.set(Math.floor(rng() * TILE), Math.floor(rng() * TILE), SNOW[5]);
+  for (let k = 0; k < stones; k++) {
+    const x = 1 + Math.floor(rng() * (TILE - 5)),
+      y = 1 + Math.floor(rng() * (TILE - 4));
+    const w = 2 + Math.floor(rng() * 2);
+    p.rect(x, y, w, 2, ROCK[2 + Math.floor(rng() * 2)]);
+    p.set(x, y, ROCK[5]);
+    p.rect(x, y + 2, w + 1, 1, SNOW[1]);
+    p.rect(x, y - 1, w, 1, SNOW[5]);
+  }
+  for (let k = 0; k < tracks; k++) {
+    // eine Reihe Tritte quer über die Kachel
+    let x = Math.floor(rng() * TILE),
+      y = Math.floor(rng() * TILE);
+    const dx = rng() < 0.5 ? 6 : -6,
+      dy = 3 + Math.floor(rng() * 3);
+    for (let s = 0; s < 5; s++) {
+      const ox = (x + (s & 1 ? 2 : -2) + TILE * 4) % TILE,
+        oy = (y + TILE * 4) % TILE;
+      p.rect(ox, oy, 2, 3, SNOW[1]);
+      p.set(ox, oy, SNOW[0]);
+      p.rect(ox, (oy + 3) % TILE, 2, 1, SNOW[5]);
+      x += dx;
+      y += dy;
+    }
+  }
+  return p;
+}
+
+/**
+ * Blankes Eis: tiefes Blau, darin ein Netz feiner Sprünge, Schleifspuren und verwehter Schnee.
+ * In beide Richtungen kachelbar.
+ */
+function iceSheet(seed: number, cracks: boolean, drift: number): Pix {
+  const p = new Pix(TILE, TILE);
+  const rng = mulberry32(seed);
+  const a = tileNoise(seed + 1, 2, 2),
+    b = tileNoise(seed + 2, 4, 4),
+    g = tileNoise(seed + 3, 16, 16),
+    d = tileNoise(seed + 4, 4, 4);
+  const pts: number[][] = [];
+  for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) pts.push([(i + 0.5 + (rng() - 0.5) * 0.8) * (TILE / 3), (j + 0.5 + (rng() - 0.5) * 0.8) * (TILE / 3)]);
+  for (let y = 0; y < TILE; y++) {
+    for (let x = 0; x < TILE; x++) {
+      const u = (x + 0.5) / TILE,
+        v = (y + 0.5) / TILE;
+      const k = a(u, v) * 0.55 + b(u, v) * 0.35 + (g(u, v) - 0.5) * 0.14;
+      let i = 1 + Math.floor(k * 3.2);
+      if (cracks) {
+        let d1 = 1e9,
+          d2 = 1e9;
+        for (const q of pts) {
+          let dx = Math.abs(x + 0.5 - q[0]),
+            dy = Math.abs(y + 0.5 - q[1]);
+          if (dx > TILE / 2) dx = TILE - dx;
+          if (dy > TILE / 2) dy = TILE - dy;
+          const dd = Math.hypot(dx, dy);
+          if (dd < d1) {
+            d2 = d1;
+            d1 = dd;
+          } else if (dd < d2) d2 = dd;
+        }
+        if (d2 - d1 < 0.75) i = 5;
+        else if (d2 - d1 < 1.7) i++;
+      }
+      p.set(x, y, ICE[clamp(i, 0, 5)]);
+      // verwehter Schnee
+      const s = d(u, v) + (g(v, u) - 0.5) * 0.25;
+      if (s > 1.02 - drift * 0.085) p.set(x, y, SNOW[s > 1.1 - drift * 0.085 ? 4 : 3]);
+    }
+  }
+  // Schleifspuren: flache, gerade Kratzer
+  for (let k = 0; k < 5; k++) {
+    let x = Math.floor(rng() * TILE),
+      y = Math.floor(rng() * TILE);
+    const len = 6 + Math.floor(rng() * 10);
+    const slope = (rng() - 0.5) * 0.7;
+    for (let s = 0; s < len; s++) p.set((x + s) % TILE, (Math.round(y + s * slope) + TILE) % TILE, ICE[4]);
+    x = y;
+  }
+  for (let i = 0; i < 5; i++) p.set(Math.floor(rng() * TILE), Math.floor(rng() * TILE), SNOW[5]);
+  return p;
+}
+
+/** Decke der Eishöhle: dunkles Eis, aus dem Zapfen herabhängen (man sieht ihre hellen Spitzen). */
+function iceCeiling(): Pix {
+  const p = glacier(811, 1, false, [GLACIER[0], GLACIER[0], GLACIER[1], GLACIER[2], GLACIER[3], GLACIER[4]]);
+  const rng = mulberry32(812);
+  for (let k = 0; k < 9; k++) {
+    const x = 1 + Math.floor(rng() * (TILE - 3)),
+      y = 1 + Math.floor(rng() * (TILE - 3));
+    p.rect(x, y, 2, 2, GLACIER[4]);
+    p.set(x, y, SNOW[5]);
+    p.set(x + 1, y + 1, GLACIER[1]);
+  }
+  return p;
+}
+
+/**
+ * Wand eines Stationscontainers: signalrotes Wellblech mit weißem Streifen, unten eingeschneit.
+ * kind 0 = blank, 1 = Bullauge mit warmem Licht, 2 = Schott mit Handrad.
+ */
+function container(seed: number, kind: number): Pix {
+  const p = new Pix(TILE, TILE);
+  const rng = mulberry32(seed);
+  for (let y = 0; y < TILE; y++) {
+    for (let x = 0; x < TILE; x++) {
+      let i = [4, 3, 2, 3][x & 3];
+      if (y < 2 || y > 29) i = y === 0 || y === 30 ? 5 : 1;
+      else if (y >= 8 && y <= 10) i = -1;
+      else if (rng() < 0.05) i--;
+      p.set(x, y, i < 0 ? SNOW[[4, 3, 2, 3][x & 3]] : HULL[clamp(i, 0, 5)]);
+    }
+  }
+  // Roststreifen von den Nieten herab
+  for (let k = 0; k < 5; k++) {
+    const x = Math.floor(rng() * TILE),
+      y0 = 2 + Math.floor(rng() * 8);
+    const len = 3 + Math.floor(rng() * 9);
+    for (let y = y0; y < y0 + len; y++) p.set(x, y, HULL[y === y0 ? 0 : 1]);
+  }
+  if (kind === 1) {
+    // Bullauge
+    const cx = 15.5,
+      cy = 18;
+    for (let y = 9; y < 28; y++) {
+      for (let x = 6; x < 26; x++) {
+        const dd = Math.hypot(x + 0.5 - cx - 0.5, y + 0.5 - cy);
+        if (dd > 7.2) continue;
+        if (dd > 5.6) p.set(x, y, IRON[dd > 6.5 ? 1 : y < cy ? 4 : 3]);
+        else p.set(x, y, WINDOW[dd < 2.2 ? 3 : dd < 3.8 ? 2 : y > cy + 1 ? 0 : 1]);
+      }
+    }
+    p.rect(15, 13, 2, 11, IRON[1]);
+    p.rect(10, 17, 12, 2, IRON[1]);
+    for (const [x, y] of [
+      [9, 12],
+      [22, 12],
+      [9, 24],
+      [22, 24],
+    ]) {
+      p.set(x, y, IRON[4]);
+    }
+  } else if (kind === 2) {
+    // Schott: eingelassene Stahltür mit Handrad und Warnstreifen
+    p.rect(5, 3, 22, 29, IRON[0]);
+    p.rect(6, 4, 20, 28, IRON[2]);
+    p.rect(7, 5, 18, 26, IRON[3]);
+    for (let x = 7; x < 25; x++) for (let y = 5; y < 8; y++) p.set(x, y, (x + y) % 6 < 3 ? VOLT_LO : IRON[0]);
+    for (let a = 0; a < 20; a++) {
+      const x = Math.round(15.5 + Math.cos((a / 20) * 6.283) * 4.5),
+        y = Math.round(18.5 + Math.sin((a / 20) * 6.283) * 4.5);
+      p.set(x, y, IRON[a < 10 ? 4 : 1]);
+    }
+    p.rect(15, 14, 2, 10, IRON[4]);
+    p.rect(11, 18, 10, 2, IRON[4]);
+    p.rect(15, 18, 2, 2, HULL[4]);
+    for (const y of [9, 28]) {
+      p.set(8, y, IRON[4]);
+      p.set(23, y, IRON[4]);
+    }
+  }
+  // unten eingeschneit
+  for (let x = 0; x < TILE; x++) {
+    const h = 3 + Math.round(Math.sin((x / TILE) * 6.283 * 2 + seed) * 1.6 + Math.sin((x / TILE) * 6.283 * 3) * 0.8);
+    for (let y = TILE - h; y < TILE; y++) p.set(x, y, SNOW[y === TILE - h ? 5 : rng() < 0.2 ? 3 : 4]);
+  }
+  return p;
+}
+
+/** Stahlboden der Station: Riffelblech-Platten, in den Rillen sitzt der Reif. */
+function deck(): Pix {
+  const p = new Pix(TILE, TILE);
+  const rng = mulberry32(831);
+  for (let y = 0; y < TILE; y++) {
+    for (let x = 0; x < TILE; x++) {
+      const lx = x & 15,
+        ly = y & 15;
+      let i = 2;
+      if (lx === 15 || ly === 15) i = 0;
+      else if (lx === 0 || ly === 0) i = 4;
+      else if ((lx + ly) % 4 === 0 && ((lx - ly + 32) % 8 < 3 || (lx - ly + 32) % 8 > 5)) i = 3;
+      else if (rng() < 0.05) i = 1;
+      p.set(x, y, IRON[i]);
+    }
+  }
+  for (let k = 0; k < 4; k++) {
+    p.set(2 + (k & 1) * 16, 2 + (k >> 1) * 16, SNOW[2]);
+    p.set(13 + (k & 1) * 16, 13 + (k >> 1) * 16, SNOW[2]);
+  }
+  return rime(p, 832, 16, false);
+}
+
+/** Versorgungskiste: Bretter im Stahlrahmen, eine weiße Schablonenmarke; oben liegt Schnee. */
+function crate(top: boolean): Pix {
+  const p = new Pix(TILE, TILE);
+  const rng = mulberry32(top ? 842 : 841);
+  for (let y = 0; y < TILE; y++) {
+    for (let x = 0; x < TILE; x++) {
+      const lx = x & 15;
+      let i = 3 + ((y >> 3) & 1);
+      if ((y & 7) === 7) i = 0;
+      else if ((y & 7) === 0) i++;
+      else if (rng() < 0.14) i--;
+      if (lx < 2 || lx > 13) i = lx === 0 || lx === 15 ? 0 : 2;
+      p.set(x, y, WOOD[clamp(i, 0, 5)]);
+    }
+  }
+  if (top) {
+    const n = tileNoise(843, 4, 4);
+    for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) if (n(x / TILE, y / TILE) > 0.36) p.set(x, y, SNOW[n(x / TILE, y / TILE) > 0.46 ? (rng() < 0.2 ? 5 : 4) : 3]);
+    return p;
+  }
+  for (let x = 0; x < TILE; x++) {
+    p.set(x, 0, IRON[4]);
+    p.set(x, 1, IRON[2]);
+    p.set(x, 30, IRON[3]);
+    p.set(x, 31, IRON[0]);
+  }
+  // Schablone: ein Pfeil nach oben und zwei Balken
+  for (const ox of [3, 19]) {
+    p.stamp(ox, 11, ['..XX..', '.XXXX.', 'XXXXXX', '..XX..', '..XX..', '......', 'XXXXXX'], { X: SNOW[4] });
+  }
+  return rime(p, 844, 22);
+}
+
+/** Funkmast: Fachwerk aus Stahlrohr vor dem Dunkel, rot-weiß gebändert; oben das rote Warnlicht. */
+function mast(top: boolean): Pix {
+  const p = new Pix(TILE, TILE);
+  p.rect(0, 0, TILE, TILE, 0x05070c);
+  const tube = (x: number, y: number, c: number): void => {
+    p.set((x + TILE) % TILE, y, c);
+  };
+  for (let y = 0; y < TILE; y++) {
+    const red = (y >> 3) & 1;
+    const hi = red ? HULL[5] : SNOW[5],
+      mid = red ? HULL[3] : SNOW[3],
+      lo = red ? HULL[1] : SNOW[1];
+    // Eckrohre
+    for (const x of [0, 15, 16, 31]) tube(x, y, x === 0 || x === 16 ? hi : lo);
+    tube(1, y, mid);
+    tube(17, y, mid);
+    // Kreuzstreben
+    const t = y & 15;
+    for (const o of [0, 16]) {
+      tube(o + 2 + Math.round((t / 15) * 11), y, mid);
+      tube(o + 13 - Math.round((t / 15) * 11), y, lo);
+    }
+    if (t === 0 || t === 15) for (let x = 0; x < TILE; x++) tube(x, y, t === 0 ? hi : lo);
+  }
+  if (top) {
+    // Warnlicht in seinem Käfig
+    p.rect(0, 0, TILE, 3, IRON[1]);
+    for (let x = 0; x < TILE; x++) p.set(x, 0, IRON[4]);
+    for (const o of [3, 19]) {
+      p.rect(o, 5, 10, 8, IRON[0]);
+      p.rect(o + 1, 6, 8, 6, BEACON);
+      p.rect(o + 3, 7, 4, 3, emi('#ffb3a8'));
+      p.rect(o + 5, 5, 1, 8, IRON[1]);
+    }
+  }
+  return p;
+}
+
+/** Tor im Eis: Pfosten mit Führungsnut, darin ein Band leuchtender Frostrunen. */
+function iceJamb(): Pix {
+  const p = pillar(false, GLACIER);
+  p.rect(12, 0, 8, TILE, GLACIER[0]);
+  p.rect(13, 0, 6, TILE, GLACIER[1]);
+  const glyphs = [
+    ['.X.X.', '..X..', 'XXXXX', '..X..', '.X.X.'],
+    ['..X..', '.XXX.', 'X.X.X', '..X..', '..X..'],
+    ['X...X', '.X.X.', '..X..', '.X.X.', 'X...X'],
+    ['..X..', '.X.X.', 'X.X.X', '.X.X.', '..X..'],
+  ];
+  glyphs.forEach((g, k) => p.stamp(14, 2 + k * 8, g, { X: k & 1 ? RIME_LO : RIME }));
+  return rime(p, 851, 18);
+}
+
+/** Sturz über dem Tor: Eis mit einer großen Frostrune – dem Siegel. Seitlich kachelbar. */
+function iceArch(): Pix {
+  const p = cornice(glacier(853, 1), 854, 5);
+  for (let x = 0; x < TILE; x++) {
+    p.set(x, 30, GLACIER[5]);
+    p.set(x, 31, GLACIER[0]);
+  }
+  // Schneestern: sechs Strahlen mit Widerhaken
+  const cx = 15.5,
+    cy = 18.5;
+  for (let a = 0; a < 6; a++) {
+    const dx = Math.cos((a / 6) * 6.283 + 0.5236),
+      dy = Math.sin((a / 6) * 6.283 + 0.5236);
+    for (let r = 1; r <= 8; r++) {
+      p.set(Math.round(cx + dx * r), Math.round(cy + dy * r), r < 4 ? RIME_HI : RIME);
+      if (r === 5 || r === 7) {
+        for (const s of [-1, 1]) {
+          const bx = Math.cos((a / 6) * 6.283 + 0.5236 + s * 1.05),
+            by = Math.sin((a / 6) * 6.283 + 0.5236 + s * 1.05);
+          p.set(Math.round(cx + dx * r + bx * 1.5), Math.round(cy + dy * r + by * 1.5), RIME_LO);
+        }
+      }
+    }
+  }
+  p.rect(15, 18, 2, 2, RIME_HI);
+  return p;
+}
+
+/** Schwelle und Laibung des Tors: blankes Eis mit der Nut, in der der Pfropf saß. */
+function iceSill(): Pix {
+  const p = iceSheet(857, false, 2);
+  for (let i = 0; i < TILE; i++) {
+    for (const [k, c] of [
+      [13, GLACIER[5]],
+      [14, GLACIER[0]],
+      [15, GLACIER[1]],
+      [16, GLACIER[1]],
+      [17, GLACIER[0]],
+      [18, GLACIER[4]],
+    ]) {
+      p.set(i, k, c);
+      p.set(k, i, c);
+    }
+  }
+  return p;
+}
+
+/** Stirn von Stufen und Terrassen: oben die verschneite Trittkante (vier Zeilen), darunter Firn in Schichten. */
+function iceLedge(): Pix {
+  const p = glacier(861, 2, false, [GLACIER[1], GLACIER[2], GLACIER[3], GLACIER[4], GLACIER[5], SNOW[3]]);
+  for (let x = 0; x < TILE; x++) {
+    p.set(x, 0, SNOW[5]);
+    p.set(x, 1, SNOW[x % 7 === 3 ? 3 : 4]);
+    p.set(x, 2, SNOW[x % 5 === 1 ? 2 : 3]);
+    p.set(x, 3, GLACIER[0]);
+  }
+  return p;
+}
+
+/** Tritt einer ins Eis gehauenen Treppe: festgetretener Schnee im Stufenraster. */
+function iceStep(): Pix {
+  const p = snowField(863, 0, 0, true);
+  for (let y = 0; y < TILE; y++) {
+    for (let x = 0; x < TILE; x++) {
+      const lx = x & 7,
+        ly = y & 7;
+      if (lx === 7 || ly === 7) p.set(x, y, SNOW[0]);
+      else if (lx === 0 || ly === 0) p.set(x, y, SNOW[4]);
+    }
+  }
+  return p;
+}
+
+/** Aus Schneeblöcken gesetzte Mauer, wie ein Iglu. */
+function snowBlocks(seed: number, bw: number, bh: number): Pix {
+  const p = bricks(seed, [SNOW[0], SNOW[1], SNOW[2], SNOW[3], SNOW[4], SNOW[5]], bw, bh, 0.07, 0);
+  const rng = mulberry32(seed + 5);
+  for (let i = 0; i < 12; i++) p.set(Math.floor(rng() * TILE), Math.floor(rng() * TILE), SNOW[5]);
+  return p;
+}
+
+/** Dach eines Containers, von innen: Wellblech und Spanten. */
+function stationRoof(): Pix {
+  const p = new Pix(TILE, TILE);
+  for (let y = 0; y < TILE; y++) {
+    for (let x = 0; x < TILE; x++) {
+      let i = [2, 1, 0, 1][y & 3];
+      if ((x & 15) < 2) i = (x & 15) === 0 ? 4 : 2;
+      p.set(x, y, (x & 15) < 2 ? IRON[i] : HULL[i]);
+    }
+  }
+  return p;
+}
+
 export function buildTiles(): { data: Uint8Array; list: Pix[] } {
   const list: Pix[] = new Array(T.COUNT);
   const brick = bricks(11, STONE, 16, 8, 0.1, 2);
@@ -1651,6 +2221,53 @@ export function buildTiles(): { data: Uint8Array; list: Pix[] } {
   list[T.FORT_ROD3] = rod(2);
   list[T.FORT_STUMP] = stump(false);
   list[T.FORT_STUMP2] = stump(true);
+
+  // ---- Frostwarte
+  list[T.ICE_WALL] = glacier(801, 2);
+  list[T.ICE_WALL2] = glacier(802, 4);
+  list[T.ICE_VEIN] = glacier(803, 1, true);
+  list[T.ICE_TOP] = cornice(glacier(804, 2), 805);
+  list[T.ROCK] = crag(806, 0.5);
+  list[T.ROCK2] = crag(807, 0.85);
+  list[T.ROCK_TOP] = cornice(crag(808, 0.7), 809, 7);
+  list[T.SNOW] = snowField(813, 0, 0);
+  list[T.SNOW2] = snowField(814, 1, 0);
+  list[T.SNOW3] = snowField(815, 3, 0);
+  list[T.SNOW_PATH] = snowField(816, 0, 2, true);
+  list[T.ICE] = iceSheet(817, true, 1);
+  list[T.ICE2] = iceSheet(818, false, 2);
+  list[T.ICE3] = iceSheet(819, true, 3);
+  list[T.ICE_RUNE] = runeFloor(snowField(820, 0, 0, true), GLACIER);
+  list[T.FROST_FLOOR] = rime(cobble(821, ROCK, 4, 0), 822, 30, false);
+  list[T.FROST_FLOOR2] = rime(cobble(823, ROCK, 5, 0), 824, 70, false);
+  list[T.ICE_CEIL] = iceCeiling();
+  list[T.ICE_PILLAR] = rime(pillar(false, GLACIER), 825, 20);
+  list[T.ICE_PILLAR_TOP] = rime(pillar(true, GLACIER), 826, 12);
+  list[T.STATION] = container(827, 0);
+  list[T.STATION_WIN] = container(828, 1);
+  list[T.STATION_DOOR] = container(829, 2);
+  list[T.STATION_TOP] = cornice(container(830, 0), 833, 5);
+  list[T.DECK] = deck();
+  list[T.CRATE] = crate(false);
+  list[T.CRATE_TOP] = crate(true);
+  list[T.MAST] = mast(false);
+  list[T.MAST_TOP] = mast(true);
+  list[T.CRYPT_ICE] = rime(bricks(845, FROZEN, 16, 8, 0.1, 3), 846, 46);
+  list[T.CRYPT_RUNE] = rime(runeWall(847, 0, RIME, FROZEN, [FROZEN[0], FROZEN[0], FROZEN[1], FROZEN[2], FROZEN[3], FROZEN[4]]), 848, 30);
+  list[T.CRYPT_FLOOR] = floor(849, 10, FROZEN, [SNOW[3], SNOW[4]]);
+  list[T.CRYPT_FLOOR2] = rime(floor(850, 16, FROZEN, [SNOW[2], SNOW[4]]), 852, 40, false);
+  list[T.CRYPT_VAULT] = vault([FROZEN[0], FROZEN[0], FROZEN[1], FROZEN[2], FROZEN[3], FROZEN[4]], GLACIER, 855);
+  list[T.ICE_JAMB] = iceJamb();
+  list[T.ICE_ARCH] = iceArch();
+  list[T.ICE_SILL] = iceSill();
+  list[T.ICE_LEDGE] = iceLedge();
+  list[T.ICE_STEP] = iceStep();
+  list[T.SNOW_LOW] = snowBlocks(865, 16, 8);
+  list[T.SNOW_CAP] = snowBlocks(866, 16, 16);
+  list[T.ICE_BLOCK] = cornice(glacier(867, 3, false, [GLACIER[1], GLACIER[2], GLACIER[3], GLACIER[4], GLACIER[5], SNOW[4]]), 868, 3);
+  list[T.FROZEN_SARC] = rime(sarcSide(FROZEN, RIME, 869), 870, 26);
+  list[T.FROZEN_SARCTOP] = rime(sarcTop(FROZEN, RIME, 871), 872, 34, false);
+  list[T.STATION_ROOF] = stationRoof();
 
   const data = new Uint8Array(T.COUNT * TILE * TILE * 4);
   list.forEach((p, i) => data.set(p.d, i * TILE * TILE * 4));

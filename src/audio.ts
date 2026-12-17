@@ -79,6 +79,7 @@ export class Audio {
   private windBp: BiquadFilterNode | null = null;
   private rainVol = -1;
   private rainRoof = -1;
+  private rainDry = false;
   private windVol = -1;
   private lastStrike = 0;
   private lastBoltWarn = 0;
@@ -985,6 +986,60 @@ export class Audio {
     this.tone('sawtooth', 52, 78, t, 1.0, 0.1 * vol, this.sfxBus, 0.08);
   }
 
+  /** Ein Eissiegel ist geladen: ein gläserner Ruf, darunter fährt ein Riss durchs Eis */
+  sealWake(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    [86, 93, 98].forEach((n, i) => {
+      this.tone('triangle', midi(n + this.key), midi(n + this.key), t + i * 0.09, 0.6, 0.1 * vol, this.sfxBus, 0.005);
+      this.tone('sine', midi(n + 12 + this.key), midi(n + 12 + this.key), t + i * 0.09, 0.9, 0.05 * vol, this.delay, 0.005);
+    });
+    this.tone('sawtooth', 70, 38, t, 0.7, 0.16 * vol, this.sfxBus, 0.02);
+    this.burst('highpass', 3000, 0.7, t, 0.35, 0.16 * vol, this.sfxBus, 8000);
+  }
+
+  /** Das Eis eines Siegels knackt; k = 0..1: wie weit es schon gerissen ist */
+  sealCrack(vol: number, k: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const n = 2 + Math.round(k * 2);
+    for (let i = 0; i < n; i++) {
+      const at = t + i * 0.045 + Math.random() * 0.025;
+      const p = 0.8 + Math.random() * 0.5;
+      this.burst('highpass', 3800 * p, 2.5, at, 0.035, 0.22 * vol, this.sfxBus, 7500);
+      this.tone('triangle', 1900 * p, 700 * p, at, 0.05, 0.07 * vol, this.sfxBus);
+    }
+    // darunter ächzt der Gletscher
+    this.tone('sawtooth', 58 + 30 * k, 44, t, 0.3, (0.07 + 0.08 * k) * vol, this.sfxBus, 0.03);
+  }
+
+  /** Ein Eissiegel birst: dumpfer Schlag, splitterndes Eis, Brocken prasseln nach */
+  sealBreak(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone('sine', 120, 30, t, 0.5, 0.8 * vol, this.sfxBus);
+    this.burst('lowpass', 2400, 0.8, t, 0.45, 0.55 * vol, this.sfxBus, 180);
+    this.burst('highpass', 4200, 0.6, t, 0.5, 0.34 * vol, this.sfxBus, 9500);
+    [98, 91, 95, 86, 102, 89, 93].forEach((n, i) => {
+      const at = t + 0.03 + i * 0.05 + Math.random() * 0.03;
+      this.tone('triangle', midi(n), midi(n - 7), at, 0.16, 0.09 * vol, this.sfxBus);
+      this.tone('sine', midi(n + 12), midi(n + 5), at, 0.3, 0.04 * vol, this.delay);
+    });
+    for (let i = 0; i < 6; i++) this.burst('bandpass', 2200 + Math.random() * 2600, 3, t + 0.25 + i * 0.09 + Math.random() * 0.05, 0.05, 0.12 * vol, this.sfxBus);
+  }
+
+  /** Der Frostfürst ruft den Whiteout: der Wind heult auf, darüber ein kalter, fallender Ruf */
+  whiteout(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.burst('bandpass', 380, 2.2, t, 2.6, 0.3, this.sfxBus, 1500);
+    this.burst('highpass', 5200, 0.6, t + 0.2, 1.8, 0.1, this.sfxBus, 2400);
+    for (let i = 0; i < 3; i++) {
+      this.tone('triangle', midi(81 + this.key - i * 5), midi(74 + this.key - i * 5), t + i * 0.42, 0.7, 0.1, this.delay, 0.05);
+      this.tone('sine', midi(69 + this.key - i * 5), midi(62 + this.key - i * 5), t + i * 0.42, 0.7, 0.08, this.sfxBus, 0.05);
+    }
+  }
+
   /**
    * Rauschen der Wasserfälle: v = 0..1 je nach Nähe (0 = aus). Die Quelle entsteht erst, wenn sie
    * zum ersten Mal gebraucht wird, und läuft danach stumm weiter.
@@ -1061,9 +1116,9 @@ export class Audio {
   /**
    * Unwetter: Regen und Wind als Dauerschleifen. `rain` = Lautstärke (0 = aus), `roof` = wie sehr
    * man unter Dach steht (0 = im Freien, 1 = tief im Gemäuer: dort prasselt es nur noch dumpf),
-   * `wind` = Stärke der Böe.
+   * `wind` = Stärke der Böe. `dry` = Schneefall: kein Prasseln, dafür heult der Wind umso mehr.
    */
-  setStorm(rain: number, roof: number, wind: number): void {
+  setStorm(rain: number, roof: number, wind: number, dry = false): void {
     if (!this.ctx || (rain <= 0 && !this.rainGain)) return;
     const ctx = this.ctx;
     if (!this.rainGain) {
@@ -1112,13 +1167,14 @@ export class Audio {
       this.windBp = bp;
     }
     const t = ctx.currentTime;
-    if (Math.abs(rain - this.rainVol) > 0.01 || Math.abs(roof - this.rainRoof) > 0.02) {
+    if (Math.abs(rain - this.rainVol) > 0.01 || Math.abs(roof - this.rainRoof) > 0.02 || dry !== this.rainDry) {
       this.rainVol = rain;
       this.rainRoof = roof;
-      this.rainGain.gain.setTargetAtTime(rain * (0.2 - 0.11 * roof), t, 0.2);
+      this.rainDry = dry;
+      this.rainGain.gain.setTargetAtTime(dry ? 0 : rain * (0.2 - 0.11 * roof), t, 0.2);
       this.rainLp!.frequency.setTargetAtTime(7000 - 5900 * roof, t, 0.2);
     }
-    const w = rain > 0 ? wind : 0;
+    const w = rain > 0 ? wind * (dry ? 1.5 : 1) : 0;
     if (Math.abs(w - this.windVol) > 0.01) {
       this.windVol = w;
       this.windGain!.gain.setTargetAtTime(w * (0.22 - 0.1 * roof), t, 0.35);

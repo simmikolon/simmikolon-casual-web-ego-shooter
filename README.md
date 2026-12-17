@@ -273,7 +273,7 @@ Monster: Ghul (Nahkampf), Irrlicht (schneller Schädelschwarm), Speier
 (Fernkampf), Blähling (explodiert – reißt andere mit), Koloss (dicker Brocken)
 und der Fürst (im Klosterhof der Gruftfürst, in der Krypta der Aschefürst, im
 Beinhaus der Gebeinfürst, in der Stufenstadt der Flutfürst, in der Sturmfeste
-der Sturmfürst). Dazu kommt mit
+der Sturmfürst, in der Frostwarte der Frostfürst). Dazu kommt mit
 den Wellen die übrige Brut der Gruft – jede Art verlangt eine eigene Antwort:
 
 | Monster | ab Welle | Eigenheit | Antwort |
@@ -365,6 +365,7 @@ ersten Schuss losstürmt.
 | Das Beinhaus | 3 Minuten in der Glutkrypta überleben |
 | Die Stufenstadt | 3 Minuten im Beinhaus überleben |
 | Die Sturmfeste | 3 Minuten in der Stufenstadt überleben |
+| Die Frostwarte | 3 Minuten in der Sturmfeste überleben |
 
 Die nächste Arena öffnet sich noch während der Partie, sobald die Zeit
 erreicht ist (Einblendung und Fanfare); bis dahin steht das Ziel unter der
@@ -412,7 +413,7 @@ fallen andere – die Wege sind in jeder Welle neu.
 - **Der Gebeinfürst** gebietet über die Gitter: jedes Mal, wenn er Irrlichter
   ruft, wechseln sie außer der Reihe – mit kürzerer Vorwarnung.
 
-**Die Stufenstadt:** Eine weitläufige Arena (52 x 47 Felder) und die hellste – eine
+**Die Stufenstadt:** Eine weitläufige, helle Arena (52 x 47 Felder) – eine
 Stadt am Hang unter einem großen weißen Mond, auf drei Ebenen. Oben im Norden
 die Terrasse mit dem Wasserfall und seinem Becken; über ein Wehr stürzt das
 Wasser auf den Marktplatz hinab, fließt um die Altarinsel und weiter durch die
@@ -446,7 +447,7 @@ vereinzelte Fackeln.
   Unterstadt und die oberen Stufen jeder Treppe. Im Sprung ist man über der
   Flut; fällt der Fürst, läuft sie sofort ab.
 
-**Die Sturmfeste:** Die größte Arena (60 x 51 Felder) – eine verfallene Festung
+**Die Sturmfeste:** Eine weite Arena (60 x 51 Felder) – eine verfallene Festung
 auf der Klippe, über die ein Gewitter zieht. Drei Stufen den Fels hinauf: unten
 im Süden die Vorburg, ein weites, aufgeweichtes Feld mit Lachen, Mauerresten,
 einem Unterstand und zwei Wachstuben. Durch das Torhaus oder eine der beiden
@@ -498,6 +499,68 @@ Wetterleuchten – der Donner kommt mit Verzug.
   Malen und dem Schein, den sie werfen. Die Schutzkreise der Ableiter
   werden dabei weiß, damit man sie im roten Licht noch findet.
 
+**Die Frostwarte:** Die mit Abstand größte Arena (84 x 68 Felder) – eine
+verlassene Forschungsstation in der Antarktis, eingegraben in den Gletscher.
+Polarnacht, Südlicht über dem Gebirge am Horizont, und es schneit. Man beginnt
+im **Stationshof**: Altar im Runenring, rote Wohncontainer, ein Funkmast, ein
+zugefrorener Tümpel – und vier Tore im Gletschereis, jedes mit einem Pfropf aus
+Eis versiegelt. Dahinter liegen sieben weitere Bereiche, die erst nach und nach
+aufgehen:
+
+| Siegel | Bereich | Was dort wartet |
+| --- | --- | --- |
+| 1 | Der gefrorene See (Osten) | die größte Freifläche: blankes Eis, Eisberge und ein eingefrorenes Wrack, auf dessen Deck man über zwei Treppen kommt |
+| 2 | Die Gletscherspalte (Westen) | verwinkelte Schluchten zwischen Eiswänden, dazwischen gefrorene Rinnen als Rutschbahn |
+| 3 | Das Funkfeld (Norden) | ein Schneefeld, darüber über zwei Treppen eine weite Terrasse mit Sendemasten, Schneewällen und einem Ausguck |
+| 4 | Das Depot (Süden) | Lagergänge zwischen Containerstapeln unter Wellblech, in der Mitte der offene Ladehof |
+| 5 | Der Kristalldom (hinter der Spalte) | eine Höhle im Gletscher mit Eissäulen; durch das Loch in der Kuppel schneit es auf den Eisspiegel |
+| 6 | Die Gruft im Eis (hinter dem See) | was die Station ausgegraben hat: Pfeilerhallen und eingefrorene Sarkophage um einen kleinen Lichthof |
+| 7 | Die Nordpassage | zwei Stollen verbinden Dom, Funkfeld und Gruft |
+| 8 | Die Südpassage | zwei Stollen verbinden Spalte, Depot und See – damit ist der Ring um den Hof geschlossen |
+
+- **Eissiegel:** Abschüsse laden das nächste Siegel; oben in der Mitte steht,
+  welches und wie weit (`EISSIEGEL 9/30 - DIE GLETSCHERSPALTE`). Ist es voll,
+  reißt das Eis gut drei Sekunden lang – es knackt immer schneller, Splitter
+  rieseln, der Pfropf glüht (`DAS EIS BRICHT`) – und birst dann. Die Splitter
+  treffen und schleudern jede Brut, die davorsteht; dem Spieler tun sie nichts.
+  Eine Einblendung nennt den neuen Bereich und die Richtung. Als Templer
+  bricht das erste Siegel nach 14 Abschüssen, jedes weitere verlangt mehr (das
+  letzte 95); die Zahlen folgen dem Nachschub der Stufe – als Novize sind es
+  weniger, als Märtyrer mehr. Was beim Bersten stirbt, zählt schon für das
+  nächste Siegel.
+- Versiegeltes Eis hält alles auf: Spieler, Läufer, Irrlichter, Kugeln und
+  Blicke – nur Schemen schweben hindurch. Die Brut erscheint nur in Bereichen,
+  die schon offen sind; mit jedem Siegel wird die Arena größer und die Wege
+  länger.
+- Auf dem Radar sind geschlossene Siegel fahle Punkte; das Siegel, das gerade
+  lädt, leuchtet und bleibt als Richtungsmarke am Radarrand hängen, wenn es
+  außer Reichweite liegt.
+- **Blankes Eis** (See, Rinnen der Spalte, Eisspiegel im Dom, der Tümpel im
+  Hof) ist glatt: man wird etwas schneller, lenkt aber träge und rutscht aus,
+  wenn man loslässt – unter den Sohlen stiebt der Reif. Läufer schlittern
+  genauso, und Rückstoß trägt sie auf dem Eis weit: Entladung, Flinte und
+  platzende Blählinge fegen ganze Rotten über den See. Flieger kümmert das
+  Eis nicht. Schnee, Pfade, Höhlenboden und das Wrackdeck sind griffig.
+- **Schnee** fällt nur unter freiem Himmel – in Dom, Gruft, Depot und in den
+  Containern ist es still, der Wind klingt gedämpft. Der Wind dreht langsam
+  und trägt die Flocken mit. Etwa jede Dreiviertelminute zieht für ein paar
+  Sekunden eine **Schneebö** durch: dichteres Treiben, kürzere Sicht, sonst
+  harmlos.
+- Hier gibt es etwas mehr Irrlichter, Häscher und Schemen.
+- **Der Frostfürst** schleudert Reifkugeln: wer getroffen wird, hat
+  **Frostbiss** – anderthalb Sekunden lang nur noch gut 60 % Tempo. Statt des
+  Fluchrings ruft er den **Whiteout** (`WHITEOUT!`): rund acht Sekunden sieht
+  man nur wenige Schritte weit, die Flocken jagen als Striche quer durchs Bild,
+  und unter freiem Himmel schiebt der Sturm den Spieler vor sich her – unter
+  einem Dach steht man ruhig. Tobt der Whiteout schon, bricht der Fürst
+  **Eiszapfen** los: fahle Kreise am Boden, über denen es rieselt, erst ein
+  Kranz um den Spieler (der erste dort, wo man gleich steht – auf dem Eis
+  rutscht man ihm entgegen), als Nachsalve eine Reihe von ihm her. Nach etwa
+  einer Sekunde schlagen sie ein: Schaden und Frostbiss. Brut, die darunter
+  steht, wird ebenfalls getroffen und erstarrt. Fällt der Fürst, legt sich der
+  Whiteout sofort.
+- Unter dem Blutmond schneit es rot, und auch der Whiteout färbt sich.
+
 ## Entwickeln
 
 ```bash
@@ -542,11 +605,13 @@ src/
   gfx/             Renderer, Shader, Atlas
   game/
     arena.ts       Arenen (Karte als ASCII), Höhen und Treppen, Kollision,
-                   Wegfindung, Fallgitter, freier Himmel und Blitzableiter
+                   Wegfindung, Fallgitter und Eissiegel, freier Himmel,
+                   Blitzableiter, blankes Eis
     difficulty.ts  Schwierigkeitsgrade: je Stufe eine Zeile Zahlen
     game.ts        Spieler (Sprung, Segen, Lebenslichter), Waffe (Formen, Kerne, Entladung),
                    Sonderwaffen (Flinte, Kettensäge, Granaten, Plasma, Raketen), Monster, Fürst, Vorzeichen, Beute und Seelenschale, Fallgitter,
-                   Wasser und Flut, Unwetter (Regen, Blitze, Gewitterfront), Spawn-Regisseur
+                   Wasser und Flut, Unwetter (Regen, Blitze, Gewitterfront),
+                   Eissiegel, Eis und Schnee (Schneeböen, Whiteout, Eiszapfen), Spawn-Regisseur
     particles.ts   Partikel
 ```
 
@@ -557,7 +622,8 @@ fest, wie lange man in der Arena davor überleben muss. Eigene Zellentypen
 (`cells`) dürfen die Karte umdeuten – so kommt die Krypta zu Glut (`lava`),
 Brücken, Gewölbedecke und Sarkophagen, das Beinhaus zu seinen Durchgängen
 (`gate`), die Stufenstadt zu Treppen (`stair`), Wasser (`water`) und
-finsteren Gassen (`shade`) und die Sturmfeste zu ihren Blitzableitern (`rod`).
+finsteren Gassen (`shade`), die Sturmfeste zu ihren Blitzableitern (`rod`)
+und die Frostwarte zu blankem Eis (`ice`) und Eissiegeln (`seal`).
 Optional: Monster-Mischung (`mix`),
 Tonart der Musik (`musicKey`), ein Hinweis zur ersten Welle (`tip`) sowie Name,
 Färbung und Kampfweise des Fürsten (`boss`, `bossTint`, `bossKind`).
@@ -629,10 +695,31 @@ Blicke gehen durch); `hard` kennt nur die Mauern, und danach richten sich die
 Irrlichter (`flowSlip`). Gezeichnet werden die Gitter nicht im Level-Mesh,
 sondern jedes Bild neu als senkrechte Sprite-Flächen (`SpriteBatch.wallQuad`).
 
+Eissiegel sind dieselben Durchgänge, nur mit einer Nummer (`seal: 3` an der
+Zelle): alle Tore mit derselben Nummer gehören zu einem Siegel und bersten
+gemeinsam. Die Reihenfolge, die Namen und die nötigen Abschüsse stehen in
+`ArenaDef.seals`; `Game.chargeSeal()` zählt mit, `breakSeal()` öffnet. Anders
+als ein Fallgitter ist ein Siegel massiv – es steht auch in `shot` und `hard`.
+Solange Siegel zu sind, flutet die Arena vom Startpunkt aus, was erreichbar
+ist (`Arena.reachable`), und nur dort erscheint Brut; mit jedem Siegel wird
+neu geflutet. Gezeichnet wird der Pfropf wie ein Gitter als Sprite-Fläche, in
+drei Stadien vom glatten bis zum gesprungenen Eis.
+
+Schnee schaltet eine Arena mit `snow: true` ein und nutzt dieselbe Himmelskarte
+wie der Regen: ein Kasten aus Flocken, der mit der Kamera wandert, an der Welt
+hängt und mit dem Wind driftet; je stärker der Wind, desto mehr werden aus den
+Punkten Striche. Schneebö und Whiteout sind ein einziger Wert (`Game.white`),
+den `Game.theme()` in Nebel und Himmel mischt. Blankes Eis ist nur ein
+Zellenmerkmal (`ice`): auf solchen Zellen bekommen Spieler und Läufer weniger
+Haftung und der Rückstoß klingt langsamer ab – mehr steckt nicht dahinter.
+`Theme.sky.peaks` tauscht den gotischen Kamm am Horizont gegen ein
+verschneites Gebirge, und `lightReach` lässt in sehr großen Arenen ferne
+Lichter früher ausblenden, damit die 64 Lichter für die Umgebung reichen.
+
 ### Hilfen zum Testen (URL-Parameter)
 
 - `?arena=2` (oder `?arena=krypta`, `?arena=beinhaus`, `?arena=stufenstadt`,
-  `?arena=sturmfeste`) – startet in dieser
+  `?arena=sturmfeste`, `?arena=frostwarte`) – startet in dieser
   Arena, auch wenn sie noch gesperrt ist; `?unlock` öffnet für diesen Besuch
   alle Arenen
 - `?stufe=1` (oder `?stufe=novize`, `pilger`, `templer`, `maertyrer`) – wählt
@@ -644,7 +731,9 @@ sondern jedes Bild neu als senkrechte Sprite-Flächen (`SpriteBatch.wallQuad`).
   `dark`, `brittle`, `fever`, `hunt`, `powder`, `cores`, `marked`); `&elite`
   zeichnet alle Monster, die gerade da sind (`&elite=shield` mit einem
   bestimmten Mal); `&front` lässt in der Sturmfeste gleich die Gewitterfront
-  aufziehen (`&front=20`: sie tobt 20 Sekunden)
+  aufziehen (`&front=20`: sie tobt 20 Sekunden), `&whiteout` in der Frostwarte
+  den Whiteout (`&whiteout=20` ebenso); `&siegel=auf` bricht dort alle
+  Eissiegel sofort
 - `&nur=toad` – nur diese Art kommt als Nachschub (`leaper` = Häscher,
   `wraith` = Schemen, `toad` = Unke, `ringer` = Glöckner, `slime` = Gallert,
   ebenso `grunt`, `skull`, `spitter`, `bloater`, `brute`); `&ohne=wraith,slime`
@@ -667,7 +756,7 @@ sondern jedes Bild neu als senkrechte Sprite-Flächen (`SpriteBatch.wallQuad`).
 - `?sim=5` – spielt 5 Partien im Zeitraffer, Ergebnis in der Konsole
   (`&cores=0` / `&alt=0` / `&dash=0`: der Bot ignoriert Kerne, die Entladung
   bzw. den Sprung; `&arena=2` für die Glutkrypta, `&arena=3` fürs Beinhaus,
-  `&arena=4` für die Stufenstadt, `&arena=5` für die Sturmfeste; `&stufe=...` und `&perk=...` wie oben;
+  `&arena=4` für die Stufenstadt, `&arena=5` für die Sturmfeste, `&arena=6` für die Frostwarte; `&stufe=...` und `&perk=...` wie oben;
   `&simmax=1800` lässt eine Partie höchstens so viele Sekunden dauern, sonst
   900; `&kern=frost` misst einen Kern allein, `&waffe=plasma` eine Sonderwaffe,
   `&waffe=aus` die Partie ohne). In der Ausgabe stehen u. a.
@@ -676,10 +765,12 @@ sondern jedes Bild neu als senkrechte Sprite-Flächen (`SpriteBatch.wallQuad`).
   abgewendete Tode), `dieb` (erlegte / gesichtete Langfinger), `galle`
   (Schläge durch Pfützen der Unken), `eigentor` (Monster, die an Galle,
   unter einem Häscher oder am Blitz starben), `blitz` (vom Blitz erschlagene
-  Monster / Treffer am Spieler) und `rotten` (eingezogene / zersprengte Rotten). Richtwert für die Abstimmung im Klosterhof: der Bot hält
+  Monster / Treffer am Spieler), `siegel` (Sekunde, in der jedes Eissiegel
+  brach) und `rotten` (eingezogene / zersprengte Rotten). Richtwert für die Abstimmung im Klosterhof: der Bot hält
   als Märtyrer gut 3 Minuten durch, als Templer gut 5, als Pilger gut 10, als
   Novize über 20.
 - `&debug` – legt die laufende Partie in der Konsole als `game` offen
   (z. B. `game.startFlood()` in der Stufenstadt, `game.startFront(3, 10)` oder
-  `game.callBolt(x, z, 1)` in der Sturmfeste)
+  `game.callBolt(x, z, 1)` in der Sturmfeste, `game.startWhiteout(10)` oder
+  `game.openSeals()` in der Frostwarte)
 - `?debug=art` – zeigt alle erzeugten Grafiken

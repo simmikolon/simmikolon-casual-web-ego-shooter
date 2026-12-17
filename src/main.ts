@@ -624,6 +624,10 @@ function boot(): void {
     if (mark !== null) for (const e of g.enemies) g.brand(e, mark in MARKS ? (mark as Mark) : undefined);
     // &front: die Gewitterfront der Sturmfeste zieht gleich auf (&front=N: sie tobt N Sekunden)
     if (params.has('front') && g.arena.hasStorm) g.startFront(2.5, Number(params.get('front')) || 12);
+    // &whiteout: über der Frostwarte bricht gleich das Schneetreiben los (&whiteout=N: es tobt N Sekunden)
+    if (params.has('whiteout') && g.arena.hasSnow) g.startWhiteout(Number(params.get('whiteout')) || 12);
+    // &siegel=auf: alle Eissiegel der Frostwarte sind schon gebrochen
+    if (params.get('siegel') === 'auf') g.openSeals();
   };
 
   // Für die Balance: ?sim=N spielt N Partien im Zeitraffer und meldet die Ergebnisse
@@ -654,7 +658,7 @@ function boot(): void {
       }
       const tot = lv.reduce((a, b) => a + b, 0);
       out.push(
-        `run ${k}: t=${game.time.toFixed(0)}s kills=${game.kills} score=${game.score} wave=${game.wave} cores=${game.corePicks} kerne=${CORE_KINDS.map((c) => c + ':' + (game.coreLog[c] ?? 0)).join(',')} waffen=${WEAPON_KINDS.map((c) => c + ':' + (game.armLog[c] ?? 0)).join(',')} entl=${game.discharges} nova=${game.novas} sprung=${game.dashes} glut=${game.scorches} fürst=${game.bossKills} altar=${game.boons} kraft=${game.powerPicks} licht=${game.lifePicks}/${game.revives} segen=${game.perkList.map((id) => id + (game.perks[id] > 1 ? game.perks[id] : '')).join('+') || '-'} multi=${game.bestMulti} male=${game.eliteKills} dieb=${game.thiefKills}/${game.thiefSeen} galle=${game.acidBurns} eigentor=${game.ownGoals} blitz=${game.boltKills}/${game.shocks} rotten=${game.squads}/${game.routs} mut=${game.mutLog.join('+') || '-'} lv%=${lv
+        `run ${k}: t=${game.time.toFixed(0)}s kills=${game.kills} score=${game.score} wave=${game.wave} cores=${game.corePicks} kerne=${CORE_KINDS.map((c) => c + ':' + (game.coreLog[c] ?? 0)).join(',')} waffen=${WEAPON_KINDS.map((c) => c + ':' + (game.armLog[c] ?? 0)).join(',')} entl=${game.discharges} nova=${game.novas} sprung=${game.dashes} glut=${game.scorches} fürst=${game.bossKills} altar=${game.boons} kraft=${game.powerPicks} licht=${game.lifePicks}/${game.revives} segen=${game.perkList.map((id) => id + (game.perks[id] > 1 ? game.perks[id] : '')).join('+') || '-'} multi=${game.bestMulti} male=${game.eliteKills} dieb=${game.thiefKills}/${game.thiefSeen} galle=${game.acidBurns} eigentor=${game.ownGoals} blitz=${game.boltKills}/${game.shocks} siegel=${game.sealLog.map((t) => t.toFixed(0)).join('/') || '-'} rotten=${game.squads}/${game.routs} mut=${game.mutLog.join('+') || '-'} lv%=${lv
           .slice(1)
           .map((v) => Math.round((v / tot) * 100))
           .join('/')} | ${marks.join(' ')}`,
@@ -1070,7 +1074,8 @@ function boot(): void {
     // die Wasserfälle rauschen, je näher man ihnen steht (im Titel: wie vom Altar aus)
     audio.setFalls(mode === 'paused' || mode === 'settings' ? 0 : inTitle ? game.fallVol * 0.6 : game.fallVol);
     // über der Sturmfeste regnet und stürmt es: draußen hell und laut, unter Dach dumpf
-    audio.setStorm(!game.arena.hasStorm || mode === 'paused' || mode === 'settings' ? 0 : inTitle ? 0.6 : 1, game.stormRoof, game.gust);
+    const weather = game.arena.hasStorm || game.arena.hasSnow;
+    audio.setStorm(!weather || mode === 'paused' || mode === 'settings' ? 0 : inTitle ? 0.6 : 1, game.stormRoof, game.gust, game.arena.hasSnow);
     // die Kettensäge läuft nur, solange gespielt wird – in Pause, Segenswahl und Menüs schweigt der Motor
     if (mode !== 'playing') audio.saw(0);
 

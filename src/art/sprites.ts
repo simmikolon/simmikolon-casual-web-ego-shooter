@@ -1521,6 +1521,117 @@ function gate(): Pix {
   return p;
 }
 
+/**
+ * Eispfropf in einem Tor der Frostwarte, eine Zelle breit und zweieinhalb hoch: massives Eis, darin
+ * das Frostsiegel. stage 0 = unversehrt, 1 = erste Sprünge, 2 = kurz vor dem Bersten. Kachelt
+ * seitlich nahtlos.
+ */
+function iceGate(stage: number): Pix {
+  const W = 32,
+    H = 80;
+  const p = new Pix(W, H);
+  const ice = ramp('#081a30', '#0f2d4c', '#18476f', '#286896', '#4a93bf', '#8ecbe6');
+  const snow = ramp('#566d93', '#7c95b8', '#a3bad6', '#c8dbee', '#ecf5ff');
+  const rng = mulberry32(311);
+  const k1 = (6.283 * 3) / W,
+    k2 = (6.283 * 2) / W;
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      // senkrechte Schlieren, quer dazu die Schichten des Gletschers
+      let i = 2 + (Math.sin(x * k1 + Math.sin(y * 0.13) * 1.5) > 0.3 ? 1 : 0) + (Math.sin(y * 0.4 + Math.sin(x * k2) * 2) > 0.72 ? 1 : 0);
+      if ((y + Math.round(Math.sin(x * k2) * 2)) % 13 === 0) i--;
+      if (rng() < 0.06) i += rng() < 0.5 ? -1 : 1;
+      p.set(x, y, ice[clamp(i, 0, 5)]);
+    }
+  }
+  // Reif an der Oberkante, eine Schneewehe am Fuß
+  for (let x = 0; x < W; x++) {
+    const top = 2 + Math.round(Math.sin(x * k2 + 1) * 1.2);
+    for (let y = 0; y < top; y++) p.set(x, y, snow[3]);
+    const foot = 4 + Math.round(Math.sin(x * k1 + 2) * 1.5 + Math.sin(x * k2) * 1);
+    for (let y = H - foot; y < H; y++) p.set(x, y, snow[y === H - foot ? 4 : rng() < 0.2 ? 2 : 3]);
+  }
+  // das Siegel: ein Schneestern, der mit jedem Sprung heller glüht
+  const lo = emi('#1f8fc9'),
+    mid = emi('#5fe6ff'),
+    hi = emi('#e2fdff');
+  const ray = stage === 0 ? lo : mid,
+    core = stage === 2 ? hi : stage === 1 ? mid : lo;
+  const cx = 15.5,
+    cy = 42.5;
+  for (let a = 0; a < 6; a++) {
+    const ang = (a / 6) * 6.283 + 0.5236;
+    const dx = Math.cos(ang),
+      dy = Math.sin(ang);
+    for (let r = 1; r <= 11; r++) {
+      p.set(Math.round(cx + dx * r), Math.round(cy + dy * r), r < 5 ? core : ray);
+      if (r === 6 || r === 9) {
+        for (const sd of [-1, 1]) {
+          for (let b = 1; b <= 2; b++) p.set(Math.round(cx + dx * r + Math.cos(ang + sd * 1.05) * b), Math.round(cy + dy * r + Math.sin(ang + sd * 1.05) * b), ray);
+        }
+      }
+    }
+  }
+  p.rect(14, 41, 4, 4, core);
+  p.rect(15, 42, 2, 2, stage > 0 ? hi : mid);
+  // Sprünge laufen vom Siegel aus durch den Pfropf
+  const walks = stage === 0 ? 0 : stage === 1 ? 4 : 10;
+  const crack = mulberry32(977);
+  for (let k = 0; k < walks; k++) {
+    let a = crack() * 6.283;
+    let x = cx + Math.cos(a) * 6,
+      y = cy + Math.sin(a) * 6;
+    const len = stage === 1 ? 12 + crack() * 10 : 22 + crack() * 26;
+    for (let s = 0; s < len; s++) {
+      const px = ((Math.round(x) % W) + W) % W,
+        py = Math.round(y);
+      p.set(px, py, stage === 2 && s < len * 0.55 ? (s % 3 === 0 ? hi : mid) : snow[4]);
+      if (stage === 2) p.set(px + 1, py, ice[0]);
+      a += (crack() - 0.5) * 1.1;
+      x += Math.cos(a);
+      y += Math.sin(a) * 1.25;
+    }
+  }
+  return p;
+}
+
+/** Eiskristalle, die aus dem Boden der Höhle wachsen: ein Büschel kalter, leuchtender Spitzen. */
+function shard(frame: number): Pix {
+  const p = new Pix(20, 28);
+  const a = emi('#1f8fc9'),
+    b = emi('#5fe6ff'),
+    c = emi('#e2fdff');
+  // [Fußpunkt x, Spitze x, Spitze y, halbe Breite]
+  const spikes = [
+    [5, 2, 10, 2.2],
+    [15, 18, 8, 2.2],
+    [8, 6, 4, 2.6],
+    [12, 14, 1, 3],
+    [10, 10, 12, 3.4],
+  ];
+  for (const [fx, tx, ty, hw] of spikes) {
+    for (let y = ty; y < 28; y++) {
+      const t = (y - ty) / (27 - ty);
+      const mx = tx + (fx - tx) * t;
+      const w = 0.5 + hw * Math.min(1, t * 1.6);
+      for (let x = Math.ceil(mx - w); x <= Math.floor(mx + w); x++) {
+        const nx = (x - mx) / w;
+        p.set(x, y, nx < -0.3 ? c : nx < 0.35 ? b : a);
+      }
+    }
+  }
+  if (frame) {
+    p.set(13, 5, E.white);
+    p.set(14, 4, E.white);
+    p.set(5, 13, E.white);
+  } else {
+    p.set(7, 8, E.white);
+    p.set(16, 12, E.white);
+  }
+  p.outline(emi('#0f4f86'));
+  return p;
+}
+
 function lamp(frame: number, glass = emi('#7dd62a'), core: number = E.lime, hot = emi('#f4ffd0')): Pix {
   const p = new Pix(10, 14);
   const m = R.metal;
@@ -2052,6 +2163,12 @@ export function buildSprites(): Record<string, Pix> {
     for (let f = 0; f < 3; f++) s[`torch_${k}${f}`] = torch(f, emi(a), emi(b));
   }
   s.gate = gate();
+  // Frostwarte: der Eispfropf in drei Stadien, Eiskristalle, die Eissplitter des Frostfürsten
+  for (let f = 0; f < 3; f++) s['icegate' + f] = iceGate(f);
+  s.shard0 = shard(0);
+  s.shard1 = shard(1);
+  s.rime0 = orb(0, emi('#1f8fc9'), emi('#c4f6ff'));
+  s.rime1 = orb(1, emi('#1f8fc9'), emi('#c4f6ff'));
   s.lamp0 = lamp(0);
   s.lamp1 = lamp(1);
   s.rod0 = rodTip(0);

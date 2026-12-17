@@ -767,6 +767,19 @@ export interface Omen {
   at: number;
   dmg: number;
 }
+/** Eiszapfen des Frostfürsten: erst ein Mal am Boden, dann stürzt er herab. */
+export interface Icicle {
+  x: number;
+  z: number;
+  /** Höhe des Bodens dort */
+  y: number;
+  /** Radius, in dem er trifft */
+  r: number;
+  t: number;
+  /** Zeitpunkt des Einschlags (in t) */
+  at: number;
+  dmg: number;
+}
 /** Kettenblitz: Folge von Punkten (x,y,z, x,y,z, ...) */
 interface Arc {
   pts: number[];
@@ -1259,6 +1272,53 @@ const DUST: RGB = [0.6, 0.62, 0.56];
 /** Lautstärke eines Gitters je nach Entfernung */
 const gateVol = (d: number): number => clamp(1.15 - d / 16, 0.12, 1);
 
+// ---------------------------------------------------------------- Frostwarte: Eis, Siegel, Schnee
+
+/** Blankes Eis: so träge spricht die Bewegung des Spielers an – mit bzw. ohne Eingabe (sonst 13 bzw. 10) */
+const ICE_GRIP = 2.5,
+  ICE_GLIDE = 0.7;
+/** ... dafür wird er darauf etwas schneller */
+const ICE_SPEED = 1.14;
+/** ... und so träge die Brut: Antritt und Abklingen des Rückstoßes (sonst 8 bzw. 7) */
+const ICE_ACC = 2.3,
+  ICE_KDEC = 1.9;
+/** Eissiegel: so lange reißt ein geladenes Siegel, bevor es birst */
+const SEAL_BREAK = 3.2;
+/** Seine Splitter treffen die Brut in diesem Umkreis */
+const SEAL_BLAST = 2.8,
+  SEAL_DMG = 8;
+/** Farbe der Eissiegel, ihres Lichts und der Zauber des Frostfürsten */
+export const RIME: RGB = [0.45, 0.92, 1];
+/** Ein Siegel hört man auch aus der Ferne brechen – die Arena ist groß */
+const sealVol = (d: number): number => clamp(1.15 - d / 30, 0.3, 1);
+/** Schneefall: Flocken in einem Kasten um die Kamera (x, z, Phase, Eigenart je Flocke) */
+const SNOW_N = 820,
+  SNOW_R = 9,
+  SNOW_H = 7.5;
+const FLAKES = new Float32Array(SNOW_N * 4);
+for (let i = 0; i < FLAKES.length; i++) FLAKES[i] = Math.random();
+const SNOW_COL: RGB = [0.8, 0.9, 1];
+/** ... unter dem Blutmond fällt er rosig */
+const BLOOD_SNOW: RGB = [1, 0.5, 0.55];
+/** Schneeböen ziehen von selbst durch: die erste nach so vielen Sekunden, jede so lang und so stark */
+const SQUALL_FIRST = 40,
+  SQUALL_TIME = 7,
+  SQUALL_K = 0.5;
+/** Whiteout des Frostfürsten: Dauer und Pause danach */
+const WHITE_TIME = 8,
+  WHITE_COOL = 12;
+/** So schnell treibt der Sturm den Spieler unter freiem Himmel vor sich her */
+const WHITE_PUSH = 1.3;
+/** Dorthin verschwimmen Nebel und Himmel im Schneetreiben */
+const WHITE_VEIL: RGB = [0.36, 0.44, 0.56];
+const BLOOD_VEIL: RGB = [0.42, 0.14, 0.17];
+/** Frostbiss: von einer Reifkugel getroffen, läuft man so lange so viel langsamer */
+const NUMB_TIME = 1.5,
+  NUMB_SLOW = 0.62;
+/** Eiszapfen: so lange stürzt er, nachdem er abgebrochen ist – und so lange stecken die Trümmer */
+const ICICLE_FALL = 0.26,
+  ICICLE_REST = 0.5;
+
 // ---------------------------------------------------------------- Fürst und Blutmond
 
 /** Der erste Fürst erwacht mit dieser Welle, danach alle BOSS_EVERY Wellen */
@@ -1283,13 +1343,15 @@ const ACT_FAN = 0,
   // nur der Flutfürst: das Wasser steigt
   ACT_FLOOD = 4,
   // nur der Sturmfürst: er ruft die Gewitterfront
-  ACT_STORM = 5;
+  ACT_STORM = 5,
+  // nur der Frostfürst: er ruft den Whiteout
+  ACT_WHITE = 6;
 const BLINK_TIME = 0.32;
 const CURSE: RGB = [1, 0.3, 0.92];
 const BLOOD: RGB = [1, 0.22, 0.26];
 /** Farben der Geschosse je Art (Shot.kind) */
-const SHOT_COLS: RGB[] = [ENEMIES.spitter.gore, CURSE, ASH, VOLT];
-const SHOT_SPRITES = ['spit', 'curse', 'glut', 'volt'];
+const SHOT_COLS: RGB[] = [ENEMIES.spitter.gore, CURSE, ASH, VOLT, RIME];
+const SHOT_SPRITES = ['spit', 'curse', 'glut', 'volt', 'rime'];
 /** So lange steht eine Glutsäule nach dem Ausbruch (nur Schau – getroffen wird im ersten Augenblick) */
 const OMEN_BURN = 0.45;
 /** Blutmond: dorthin wandern Himmel, Nebel und Mondlicht, solange ein Fürst wütet */
@@ -1631,6 +1693,33 @@ export class Game {
   private gateFor = 0;
   private gateTick = 0;
 
+  // Frostwarte
+  /** ... ihr Fürst: Reifkugeln, Eiszapfen und der Whiteout */
+  private readonly frostLord: boolean;
+  /** Eissiegel, das gerade geladen wird (ab 1; 0 = keines mehr) – und sein Stand */
+  sealNow = 0;
+  sealKills = 0;
+  sealNeed = 0;
+  /** > 0: so viele Sekunden, bis das geladene Siegel birst */
+  sealT = 0;
+  private sealTick = 0;
+  /** wann welches Siegel brach (für die Auswertung) */
+  sealLog: number[] = [];
+  icicles: Icicle[] = [];
+  /** Schneetreiben: Restdauer und Stärke der laufenden Böe, Pause bis zum nächsten Whiteout, Zeit bis zur nächsten Böe */
+  private whiteT = 0;
+  private whiteK = 0;
+  private whiteCool = 0;
+  private squallT = SQUALL_FIRST;
+  /** 0..1: wie dicht es gerade treibt (weich nachgeführt) */
+  white = 0;
+  /** Wind: Richtung und der Weg, den er die Flocken schon getragen hat */
+  private windA = 0.6;
+  private driftX = 0;
+  private driftZ = 0;
+  /** > 0: Frostbiss – die Beine sind taub */
+  numb = 0;
+
   // Gezeichnete und Vorzeichen
   eliteKills = 0;
   /** das Vorzeichen der laufenden Welle */
@@ -1752,6 +1841,7 @@ export class Game {
     this.bone = def.bossKind === 'bone';
     this.tide = def.bossKind === 'tide';
     this.storm = def.bossKind === 'storm';
+    this.frostLord = def.bossKind === 'frost';
     this.x = def.start.x;
     this.z = def.start.z;
     this.y = this.eyeY = this.arena.groundBox(this.x, this.z, PLAYER_R);
@@ -1785,7 +1875,7 @@ export class Game {
 
   /** Unwetter: wie tief man unter Dach steht (0 = im Freien, 1 = im Gemäuer) – dämpft den Regen */
   get stormRoof(): number {
-    return this.arena.hasStorm ? 1 - clamp(this.arena.shadeAt(this.x, this.z), 0, 1) : 0;
+    return this.arena.hasStorm || this.arena.hasSnow ? 1 - clamp(this.arena.shadeAt(this.x, this.z), 0, 1) : 0;
   }
 
   /** Steht der Spieler dort, wo ihn ein Blitz treffen kann: unter freiem Himmel, in keinem Schutzkreis? */
@@ -1811,7 +1901,7 @@ export class Game {
 
   /** Farbe der Zauber des Fürsten dieser Arena */
   get bossCol(): RGB {
-    return this.ash ? ASH : this.tide ? TIDE : this.storm ? VOLT : CURSE;
+    return this.ash ? ASH : this.tide ? TIDE : this.storm ? VOLT : this.frostLord ? RIME : CURSE;
   }
 
   /** Zorn der Gruft: gefallene Fürsten – jeder wiegt schwerer als der davor –, gewichtet mit dem Schwierigkeitsgrad */
@@ -1952,6 +2042,8 @@ export class Game {
     this.updateBlasts(dt);
     if (this.omens.length) this.updateOmens(dt);
     if (A.hasStorm) this.updateStorm(dt);
+    if (A.hasSnow) this.updateSnow(dt);
+    if (this.icicles.length) this.updateIcicles(dt);
     if (A.hasLava) this.updateEmbers(dt);
     this.parts.update(dt);
 
@@ -1994,6 +2086,7 @@ export class Game {
     this.thornCool = Math.max(0, this.thornCool - dt);
     this.vampCool = Math.max(0, this.vampCool - dt);
     this.dashTipT = Math.max(0, this.dashTipT - dt);
+    this.numb = Math.max(0, this.numb - dt);
     this.introT = Math.max(0, this.introT - dt);
     if (this.introT <= 0 && this.introQueue.length) {
       // mehrere Hinweise in einer Welle kommen nacheinander
@@ -2026,7 +2119,7 @@ export class Game {
     const terrain = A.hasHeights || A.hasWater;
     // Wasser bremst, die Flut erst recht – im Sprung ist man darüber hinweg
     const flooded = this.dashT <= 0 && this.floodPhase >= 2 && this.flood - this.y > FLOOD_DEEP;
-    const speed = SPEED * (1 + 0.12 * this.perks.swift) * (flooded ? FLOOD_SLOW : this.wet ? WATER_SLOW : 1);
+    const speed = SPEED * (1 + 0.12 * this.perks.swift) * (flooded ? FLOOD_SLOW : this.wet ? WATER_SLOW : 1) * (this.numb > 0 ? NUMB_SLOW : 1);
     const wx = (fx * mz - fz * mx) * speed,
       wz = (fz * mz + fx * mx) * speed;
 
@@ -2051,10 +2144,15 @@ export class Game {
       this.dashTrail(dt);
       if (this.perks.ember) this.singe();
     } else {
-      // schnelles Ansprechen, minimales Nachgleiten
-      this.pvx = damp(this.pvx, wx, ml > 0.01 ? 13 : 10, dt);
-      this.pvz = damp(this.pvz, wz, ml > 0.01 ? 13 : 10, dt);
-      A.moveStep(this, this.pvx * dt, this.pvz * dt, PLAYER_R);
+      // schnelles Ansprechen, minimales Nachgleiten – außer auf blankem Eis: dort kommt man nur
+      // träge in Fahrt, wird dafür schneller und rutscht lange nach
+      const slick = A.hasIce && A.onIce(this.x, this.z);
+      const grip = slick ? (ml > 0.01 ? ICE_GRIP : ICE_GLIDE) : ml > 0.01 ? 13 : 10;
+      const top = slick ? ICE_SPEED : 1;
+      this.pvx = damp(this.pvx, wx * top, grip, dt);
+      this.pvz = damp(this.pvz, wz * top, grip, dt);
+      const hit = A.moveStep(this, this.pvx * dt, this.pvz * dt, PLAYER_R);
+      if (slick) this.skid(dt, hit);
       if (terrain) this.settle(dt);
     }
     if (terrain) {
@@ -3464,6 +3562,7 @@ export class Game {
 
     if (byPlayer) {
       this.kills++;
+      if (this.sealNow > 0) this.chargeSeal();
       const mul = this.killMul || this.level;
       // Gezeichnete sind das Dreifache wert
       this.score += Math.round(d.score * mul * this.greed * (elite ? 3 : 1));
@@ -4057,6 +4156,8 @@ export class Game {
         if (e.act === ACT_RING && this.tide && this.floodPhase === 0 && this.floodCool <= 0) e.act = ACT_FLOOD;
         // der Sturmfürst ruft statt des Rings die Gewitterfront – tobt sie schon, schleudert er Blitze (siehe volley)
         if (e.act === ACT_RING && this.storm && this.frontPhase === 0 && this.frontCool <= 0) e.act = ACT_STORM;
+        // der Frostfürst ruft statt des Rings den Whiteout – tobt er schon, lässt er Eiszapfen fallen (siehe volley)
+        if (e.act === ACT_RING && this.frostLord && this.whiteK < 1 && this.whiteCool <= 0) e.act = ACT_WHITE;
       }
       e.state = S_WINDUP;
       e.t = 0;
@@ -4098,6 +4199,9 @@ export class Game {
       } else if (e.act === ACT_STORM) {
         this.startFront(FRONT_WARN_LORD, 5.5 + Math.min(3, this.bossCount) + (rage ? 1.5 : 0));
         this.flashes.push({ x: e.x, y: cy, z: e.z, radius: 9, col: VOLT, t: 0, life: 0.4, ball: 0 });
+      } else if (e.act === ACT_WHITE) {
+        this.startWhiteout(WHITE_TIME + Math.min(3, this.bossCount) + (rage ? 1.5 : 0));
+        this.flashes.push({ x: e.x, y: cy, z: e.z, radius: 9, col: RIME, t: 0, life: 0.4, ball: 0 });
       } else if (e.act === ACT_SUMMON) {
         const n = (rage ? 5 : 3) + Math.min(2, this.bossCount - 1);
         for (let i = 0; i < n; i++) {
@@ -4150,7 +4254,12 @@ export class Game {
       this.thunderbolts(e, second);
       return;
     }
-    const kind = this.ash ? 2 : this.storm ? 3 : 1;
+    // der Frostfürst bricht Eiszapfen los: sie stürzen auf den Spieler herab, wo immer er steht
+    if (e.act !== ACT_FAN && this.frostLord) {
+      this.icefall(e, second);
+      return;
+    }
+    const kind = this.ash ? 2 : this.storm ? 3 : this.frostLord ? 4 : 1;
     if (e.act === ACT_FAN) {
       const n = 5 + (rage ? 2 : 0);
       // leicht vorgehalten, wie beim Speier; die Nachsalve zielt neu
@@ -4729,6 +4838,9 @@ export class Game {
     // mit ihm legt sich die Front; Male, die noch glimmen, verlöschen
     this.bolts = this.bolts.filter((b) => b.t >= b.at);
     this.endFront();
+    // ... und das Schneetreiben; Zapfen, die noch hängen, bleiben oben
+    this.icicles = this.icicles.filter((o) => o.t >= o.at - ICICLE_FALL);
+    if (this.whiteK >= 1) this.whiteT = Math.min(this.whiteT, 0.01);
     this.bossKills++;
     this.calmT = BOSS_DIE + BOSS_CALM;
     this.budget = Math.min(this.budget, 4);
@@ -4838,8 +4950,10 @@ export class Game {
       // zaubern langsamer. Wer schon zerfällt, zerfällt im gewohnten Tempo.
       const slowed = e.state === S_DYING ? 1 : this.slowOf(e);
       const dt = real * slowed;
-      const acc = 1 - Math.exp(-8 * dt);
-      const kdec = Math.exp(-7 * dt);
+      // auf blankem Eis kommen Läufer nur träge in Fahrt – und schlittern weit, wenn man sie trifft
+      const slick = d.fly === 0 && A.hasIce && A.onIce(e.x, e.z);
+      const acc = 1 - Math.exp(-(slick ? ICE_ACC : 8) * dt);
+      const kdec = Math.exp(-(slick ? ICE_KDEC : 7) * dt);
       if (slowed < 1 && Math.random() < real * 7) {
         this.parts.spawn(e.x + rand(-0.3, 0.3) * d.w, e.y + d.fly + d.h * rand(0.2, 0.95), e.z + rand(-0.3, 0.3) * d.w, 0, rand(-0.5, -0.1), 0, rand(0.3, 0.5), 0.04, FROST, 0, 1);
       }
@@ -5946,7 +6060,10 @@ export class Game {
       const dp = Math.hypot(s.x - this.x, s.z - this.z);
       const col = SHOT_COLS[s.kind];
       if (!this.dead && dp < 0.42 && s.life > 0 && s.y > this.y - 0.2 && s.y < this.y + 1.3) {
+        const hp = this.hp;
         this.hurt(s.dmg, s.x - s.vx, s.z - s.vz);
+        // Reifkugeln des Frostfürsten: wen sie verwunden, dem werden die Beine taub
+        if (s.kind === 4 && this.hp < hp && !this.dead) this.frostbite();
         s.life = 0;
       }
       if (wall || s.life <= 0) {
@@ -6129,7 +6246,7 @@ export class Game {
   private direct(dt: number): void {
     const t = this.time;
     // Fallgitter wechseln im Takt der Wellen: kurz vorher rasseln die, die sich gleich bewegen
-    if (this.arena.gates.length > 0 && this.wave >= 1 && this.gateT <= 0 && this.gateFor <= this.wave && t >= this.nextWave - GATE_WARN) {
+    if (this.arena.gates.length > 0 && !this.arena.sealed && this.wave >= 1 && this.gateT <= 0 && this.gateFor <= this.wave && t >= this.nextWave - GATE_WARN) {
       this.gateFor = this.wave + 1;
       this.warnGates(this.nextWave - t, this.gateCount(this.wave + 1));
     }
@@ -6413,6 +6530,10 @@ export class Game {
   private initGates(): void {
     const A = this.arena;
     if (A.gates.length === 0) return;
+    if (A.sealed) {
+      this.initSeals();
+      return;
+    }
     const far = (g: Gate): number => Math.hypot(g.x - this.x, g.z - this.z);
     let keep = A.gates[0];
     for (const g of A.gates) if (far(g) < far(keep)) keep = g;
@@ -6442,6 +6563,10 @@ export class Game {
 
   private updateGates(dt: number): void {
     const A = this.arena;
+    if (A.sealed) {
+      this.updateSeals(dt);
+      return;
+    }
     const far = (g: Gate): number => Math.hypot(g.x - this.x, g.z - this.z);
     if (this.gateT > 0) {
       this.gateT -= dt;
@@ -6523,6 +6648,306 @@ export class Game {
     this.sfx.gateSlam(gateVol(dist));
   }
 
+  // ================================================================ Eissiegel
+
+  /** Alle Siegel sind zu; das erste lädt sich mit den ersten Abschüssen. */
+  private initSeals(): void {
+    const A = this.arena;
+    for (const g of A.gates) {
+      A.setGate(g, g.seal > 0);
+      g.pos = g.closed ? 0 : 1;
+      g.moving = 0;
+    }
+    this.sealNow = 0;
+    this.sealKills = 0;
+    this.nextSeal();
+  }
+
+  /** Das nächste Siegel ist an der Reihe – oder keines mehr. */
+  private nextSeal(): void {
+    const seals = this.arena.def.seals ?? [];
+    this.sealNow = this.sealNow < seals.length ? this.sealNow + 1 : 0;
+    // wo weniger Brut kommt, braucht es auch weniger Abschüsse
+    this.sealNeed = this.sealNow > 0 ? Math.max(1, Math.round(seals[this.sealNow - 1].kills * this.diff.flow)) : 0;
+  }
+
+  /** Name des Bereichs hinter dem Siegel, das gerade lädt bzw. birst ('' = keines mehr) */
+  get sealName(): string {
+    return this.sealNow > 0 ? this.arena.def.seals![this.sealNow - 1].name : '';
+  }
+
+  /** Gehört dieses Tor zum Siegel, das gerade lädt bzw. birst? */
+  sealDue(g: Gate): boolean {
+    return g.closed && g.seal > 0 && g.seal === this.sealNow;
+  }
+
+  /** Ein Abschuss lädt das Siegel; ist es voll, beginnt das Eis zu reißen. */
+  private chargeSeal(): void {
+    this.sealKills++;
+    if (this.sealT <= 0 && this.sealKills >= this.sealNeed) this.wakeSeal();
+  }
+
+  private wakeSeal(): void {
+    this.sealT = SEAL_BREAK;
+    this.sealTick = 0.3;
+    let near = 1e9;
+    for (const g of this.arena.gates) if (g.seal === this.sealNow) near = Math.min(near, Math.hypot(g.x - this.x, g.z - this.z));
+    this.sfx.sealWake(sealVol(near));
+  }
+
+  /** Bricht alle Siegel auf einmal (für Sichtprüfungen). */
+  openSeals(): void {
+    const A = this.arena;
+    if (!A.sealed) return;
+    for (const g of A.gates) {
+      A.setGate(g, false);
+      g.pos = 1;
+    }
+    this.sealNow = 0;
+    this.sealT = 0;
+    A.computeFlow(this.x, this.z);
+  }
+
+  private updateSeals(dt: number): void {
+    if (this.sealT <= 0) return;
+    const A = this.arena;
+    this.sealT -= dt;
+    this.sealTick -= dt;
+    const k = clamp(1 - this.sealT / SEAL_BREAK, 0, 1);
+    let near = 1e9;
+    for (const g of A.gates) {
+      if (g.seal !== this.sealNow) continue;
+      g.pos = k;
+      near = Math.min(near, Math.hypot(g.x - this.x, g.z - this.z));
+      // Splitter rieseln aus den Rissen
+      if (Math.random() < dt * (8 + 34 * k)) {
+        const s = rand(-g.half, g.half),
+          side = Math.random() < 0.5 ? -1 : 1;
+        const x = g.axis === 0 ? g.x + side * 0.42 : g.x + s,
+          z = g.axis === 0 ? g.z + s : g.z + side * 0.42;
+        const out = side * rand(0.4, 1.8);
+        this.parts.spawn(x, rand(0.3, g.height), z, g.axis === 0 ? out : 0, rand(-0.4, 0.9), g.axis === 0 ? 0 : out, rand(0.4, 0.8), 0.05, Math.random() < 0.3 ? WHITE : RIME, 6, 1);
+      }
+    }
+    if (this.sealT <= 0) {
+      this.breakSeal();
+      return;
+    }
+    if (this.sealTick <= 0) {
+      // das Eis knackt, immer schneller
+      this.sealTick = 0.55 - 0.38 * k;
+      this.sfx.sealCrack(sealVol(near), k);
+      this.shake = Math.min(2.5, this.shake + (0.1 + 0.3 * k) / (1 + near * 0.2));
+    }
+  }
+
+  /** Das Siegel birst: der Weg ist frei, und die Splitter treffen, was davor steht. */
+  private breakSeal(): void {
+    const A = this.arena;
+    const n = this.sealNow;
+    const def = A.def.seals![n - 1];
+    // erst die Buchführung – was die Splitter erschlagen, zählt schon für das nächste Siegel
+    this.sealKills = Math.max(0, this.sealKills - this.sealNeed);
+    this.sealT = 0;
+    this.nextSeal();
+    this.sealLog.push(this.time);
+    let near = 1e9;
+    for (const g of A.gates) {
+      if (g.seal !== n) continue;
+      A.setGate(g, false);
+      g.pos = 1;
+      const dist = Math.hypot(g.x - this.x, g.z - this.z);
+      near = Math.min(near, dist);
+      // der Pfropf zerspringt: Brocken und Splitter fliegen nach beiden Seiten
+      for (let i = 0; i < 70; i++) {
+        const s = rand(-g.half, g.half),
+          v = rand(-7, 7),
+          w = rand(-1.2, 1.2),
+          o = rand(-0.3, 0.3);
+        this.parts.spawn(g.axis === 0 ? g.x + o : g.x + s, rand(0.1, g.height), g.axis === 0 ? g.z + s : g.z + o, g.axis === 0 ? v : w, rand(0.5, 5), g.axis === 0 ? w : v, rand(0.5, 1.2), i % 5 === 0 ? 0.11 : 0.055, i % 3 === 0 ? WHITE : RIME, 9, 1);
+      }
+      this.flashes.push({ x: g.x, y: g.height * 0.5, z: g.z, radius: 11, col: RIME, t: 0, life: 0.5, ball: 1.4 });
+      this.rings.push({ x: g.x, z: g.z, radius: 5, col: RIME, t: 0, life: 0.5, glow: 1.2 });
+      for (const e of this.enemies) {
+        if (e.state === S_DYING || e.type === 'lord') continue;
+        const dx = e.x - g.x,
+          dz = e.z - g.z;
+        const d = Math.hypot(dx, dz);
+        if (d > SEAL_BLAST + e.def.radius) continue;
+        const l = d || 1;
+        e.kx += (dx / l) * 5;
+        e.kz += (dz / l) * 5;
+        this.damage(e, SEAL_DMG, 0, 0, e.x, e.y + e.def.fly + e.def.h * 0.5, e.z, true, true);
+      }
+      this.shake = Math.min(2.5, this.shake + 1.6 / (1 + dist * 0.12));
+    }
+    this.flowT = 0;
+    this.screenFlash = Math.max(this.screenFlash, 0.2 / (1 + near * 0.08));
+    this.sfx.sealBreak(sealVol(near));
+    this.introQueue.push({ title: def.name + ' IST OFFEN', tip: def.hint, col: RIME, time: INTRO_TIME });
+    if (this.sealNow > 0 && this.sealT <= 0 && this.sealKills >= this.sealNeed) this.wakeSeal();
+  }
+
+  // ================================================================ Eis und Schnee
+
+  /** Rutschpartie: unter den Sohlen stiebt der Reif – erst recht, wenn man gegen etwas schlittert. */
+  private skid(dt: number, hit: boolean): void {
+    const v = Math.hypot(this.pvx, this.pvz);
+    if (v < 2.2 || Math.random() > dt * (hit ? 40 : 3 + v * 2.2)) return;
+    const a = Math.random() * 6.283;
+    this.parts.spawn(this.x + Math.cos(a) * 0.2, this.y + 0.04, this.z + Math.sin(a) * 0.2, -this.pvx * 0.12 + rand(-0.5, 0.5), rand(0.3, 1), -this.pvz * 0.12 + rand(-0.5, 0.5), rand(0.25, 0.5), 0.04, Math.random() < 0.5 ? WHITE : RIME, 3, 0.4);
+  }
+
+  /** Frostbiss: die Beine werden taub. */
+  private frostbite(): void {
+    if (this.numb <= 0) {
+      this.popup = 'FROSTBISS!';
+      this.popupCol = RIME;
+      this.popupT = 1.2;
+      this.sfx.chillTouch();
+    }
+    this.numb = NUMB_TIME;
+  }
+
+  /** Der Frostfürst ruft den Whiteout: so lange sieht man kaum die Hand vor Augen, und der Sturm schiebt. */
+  startWhiteout(time: number): void {
+    this.whiteT = time;
+    this.whiteK = 1;
+    this.whiteCool = time + WHITE_COOL;
+    this.popup = 'WHITEOUT!';
+    this.popupCol = RIME;
+    this.popupT = 2;
+    this.sfx.whiteout();
+  }
+
+  private updateSnow(dt: number): void {
+    const A = this.arena;
+    this.whiteCool = Math.max(0, this.whiteCool - dt);
+    if (this.whiteT > 0) {
+      this.whiteT -= dt;
+      if (this.whiteT <= 0) this.whiteK = 0;
+    } else if (!this.dead) {
+      // Schneeböen ziehen von selbst durch – dichter, aber harmlos
+      this.squallT -= dt;
+      if (this.squallT <= 0) {
+        this.squallT = rand(34, 62);
+        this.whiteT = SQUALL_TIME;
+        this.whiteK = SQUALL_K;
+      }
+    }
+    this.white = damp(this.white, this.whiteK, this.whiteK > 0 ? 1.5 : 0.8, dt);
+    const tt = this.time;
+    this.gust = clamp(0.3 + 0.16 * Math.sin(tt * 0.31) + 0.1 * Math.sin(tt * 0.77 + 1.3) + 0.85 * this.white, 0.08, 1.3);
+    // der Wind dreht langsam und trägt die Flocken mit
+    this.windA = 0.6 + 0.5 * Math.sin(tt * 0.07) + 0.25 * Math.sin(tt * 0.19 + 2);
+    const ws = 0.5 + 5.5 * this.gust;
+    this.driftX += Math.cos(this.windA) * ws * dt;
+    this.driftZ += Math.sin(this.windA) * ws * dt;
+    // im Whiteout treibt der Sturm den Spieler vor sich her – unter einem Dach ist Ruhe
+    if (!this.dead && this.white > 0.6 && this.dashT <= 0 && A.openSky(this.x, this.z)) {
+      const p = ((WHITE_PUSH * (this.white - 0.6)) / 0.4) * dt;
+      A.moveStep(this, Math.cos(this.windA) * p, Math.sin(this.windA) * p, PLAYER_R);
+    }
+  }
+
+  /** Eiszapfen: um den Spieler herum – oder, als Nachsalve, in einer Reihe auf ihn zu. */
+  private icefall(e: Enemy, second: boolean): void {
+    const A = this.arena;
+    const dmg = e.def.damage + 3;
+    const drop = (x: number, z: number, r: number, at: number): void => {
+      if (A.isSolid(x, z) || !A.reachable(x, z)) return;
+      this.icicles.push({ x, z, y: A.groundAt(x, z), r, t: 0, at, dmg });
+    };
+    if (second) {
+      const dx = this.x - e.x,
+        dz = this.z - e.z;
+      const l = Math.hypot(dx, dz) || 1;
+      const n = Math.min(10, Math.ceil(l / 1.5) + 2);
+      for (let i = 1; i <= n; i++) drop(e.x + (dx / l) * i * 1.5, e.z + (dz / l) * i * 1.5, 0.95, 0.6 + i * 0.1);
+    } else {
+      const n = Math.min(9, 5 + this.bossCount);
+      for (let i = 0; i < n; i++) {
+        // der erste dorthin, wo der Spieler gleich steht – auf dem Eis rutscht er dem Zapfen entgegen
+        if (i === 0) drop(this.x + this.pvx * 0.5, this.z + this.pvz * 0.5, 1.1, 0.9);
+        else {
+          const a = e.aim + (i / (n - 1)) * 6.283,
+            d = rand(1.7, 3.8);
+          drop(this.x + Math.cos(a) * d, this.z + Math.sin(a) * d, 1.1, 0.9 + i * 0.12);
+        }
+      }
+    }
+    this.flashes.push({ x: e.x, y: e.y + 1, z: e.z, radius: 7, col: RIME, t: 0, life: 0.25, ball: 0 });
+    this.sfx.sealCrack(0.9, 0.2);
+  }
+
+  private updateIcicles(dt: number): void {
+    for (const o of this.icicles) {
+      const before = o.t;
+      o.t += dt;
+      if (before >= o.at) continue;
+      if (o.t < o.at) {
+        // über dem Mal rieselt es schon
+        if (Math.random() < dt * (5 + 16 * (o.t / o.at))) {
+          const a = Math.random() * 6.283,
+            d = Math.sqrt(Math.random()) * o.r;
+          this.parts.spawn(o.x + Math.cos(a) * d, o.y + rand(1.6, 3), o.z + Math.sin(a) * d, 0, rand(-2.5, -1), 0, rand(0.3, 0.5), 0.035, WHITE, 3, 0.6);
+        }
+        continue;
+      }
+      // Einschlag: trifft, wer jetzt darunter steht – auch die eigene Brut, und die erstarrt
+      const dp = Math.hypot(this.x - o.x, this.z - o.z);
+      if (!this.dead && dp < o.r + PLAYER_R * 0.5 && Math.abs(this.y - o.y) < 1.2) {
+        const hp = this.hp;
+        this.hurt(o.dmg, o.x, o.z);
+        if (this.hp < hp && !this.dead) this.frostbite();
+      }
+      for (const e of this.enemies) {
+        if (e.state === S_DYING || e.type === 'lord') continue;
+        if (Math.hypot(e.x - o.x, e.z - o.z) > o.r + e.def.radius) continue;
+        e.chill = Math.max(e.chill, 2.5);
+        this.damage(e, 5, 0, 0, e.x, e.y + e.def.fly + e.def.h * 0.5, e.z, false, true);
+      }
+      for (let i = 0; i < 24; i++) {
+        const a = Math.random() * 6.283,
+          v = rand(1, 5);
+        this.parts.spawn(o.x, o.y + 0.15, o.z, Math.cos(a) * v, rand(1, 5), Math.sin(a) * v, rand(0.35, 0.8), i % 4 === 0 ? 0.09 : 0.05, i % 3 === 0 ? WHITE : RIME, 9, 1);
+      }
+      this.flashes.push({ x: o.x, y: o.y + 0.5, z: o.z, radius: 5, col: RIME, t: 0, life: 0.25, ball: 0 });
+      this.shake = Math.min(2.5, this.shake + 0.8 / (1 + dp * 0.4));
+      this.sfx.icebreak(clamp(1.2 - dp / 14, 0.25, 1));
+    }
+    this.icicles = this.icicles.filter((o) => o.t < o.at + ICICLE_REST);
+  }
+
+  /** Schneetreiben: Nebel und Himmel verschwimmen im Weiß (unter dem Blutmond im Rot). */
+  private snowTheme(t: Theme): Theme {
+    const w = this.white;
+    if (!this.arena.hasSnow || w < 0.004) return t;
+    const veil = this.moon > 0.004 ? mix3(WHITE_VEIL, BLOOD_VEIL, this.moon * 0.85) : WHITE_VEIL;
+    const s = t.sky;
+    const dim = (c: RGB, by: number): RGB => [c[0] * (1 - by * w), c[1] * (1 - by * w), c[2] * (1 - by * w)];
+    return {
+      fog: mix3(t.fog, veil, 0.7 * w),
+      fogDensity: t.fogDensity * (1 + 2.6 * w),
+      ambient: mix3(t.ambient, veil, 0.22 * w),
+      moonDir: t.moonDir,
+      moonCol: dim(t.moonCol, 0.45),
+      glow: t.glow,
+      sky: {
+        top: mix3(s.top, veil, 0.5 * w),
+        horizon: mix3(s.horizon, veil, 0.62 * w),
+        auroraA: dim(s.auroraA, 0.8),
+        auroraB: dim(s.auroraB, 0.8),
+        moon: mix3(s.moon, veil, 0.5 * w),
+        moonDark: mix3(s.moonDark, veil, 0.5 * w),
+        halo: mix3(s.halo, veil, 0.45 * w),
+        ridge: mix3(s.ridge, veil, 0.6 * w),
+        peaks: s.peaks,
+      },
+      storm: t.storm,
+    };
+  }
+
   // ================================================================ Zeichnen
 
   camera(): Camera {
@@ -6542,7 +6967,7 @@ export class Game {
 
   /** Farbstimmung der Arena – unter dem Blutmond ins Rote verschoben, in der Finsternis fast schwarz. */
   theme(): Theme {
-    const t = this.stormTheme();
+    const t = this.snowTheme(this.stormTheme());
     const dk = this.dark;
     if (dk < 0.004) return t;
     // Finsternis: Himmel, Nebel und Grundlicht versinken; nur was selbst leuchtet, bleibt
@@ -6564,6 +6989,7 @@ export class Game {
         moonDark: dim(s.moonDark, 0.7),
         halo: dim(s.halo, 0.85),
         ridge: dim(s.ridge, 0.6),
+        peaks: s.peaks,
       },
       storm: t.storm,
     };
@@ -6617,6 +7043,7 @@ export class Game {
         moonDark: mix3(s.moonDark, B.moonDark, k),
         halo: mix3(s.halo, B.halo, k),
         ridge: mix3(s.ridge, B.ridge, k),
+        peaks: s.peaks,
       },
     };
   }
@@ -6727,12 +7154,13 @@ export class Game {
     }
     // in weitläufigen Arenen brennen ferne Lichter nicht mit: sie blenden mit dem Abstand aus
     const far = A.lights.length > 32;
+    const reach = A.def.lightReach ?? 25;
     for (const l of A.lights) {
       let k: number;
       let c = l.col;
       let near = 1;
       if (far) {
-        near = clamp((25 + l.radius - Math.hypot(l.x - cam.x, l.z - cam.z)) / 6, 0, 1);
+        near = clamp((reach + l.radius - Math.hypot(l.x - cam.x, l.z - cam.z)) / 6, 0, 1);
         if (near <= 0) continue;
       }
       if (l.sprite === 'crystal') {
@@ -6752,8 +7180,23 @@ export class Game {
       k *= near;
       L.add(l.x, l.y, l.z, l.radius, c[0] * k, c[1] * k, c[2] * k);
     }
+    // Eissiegel: das Eis glimmt von innen – das Siegel, das gerade lädt, umso heller, je voller es ist;
+    // reißt es, flackert es
+    if (A.sealed) {
+      const charge = this.sealNeed > 0 ? clamp(this.sealKills / this.sealNeed, 0, 1) : 0;
+      for (const g of A.gates) {
+        if (!g.closed) continue;
+        const d = Math.hypot(g.x - cam.x, g.z - cam.z);
+        if (d > reach + 6) continue;
+        const due = g.seal === this.sealNow;
+        let k = due ? 0.32 + 0.4 * charge + 0.08 * Math.sin(time * 3 + g.x) : 0.24;
+        if (due && this.sealT > 0) k = 0.8 + 0.35 * Math.sin(time * (16 + 30 * g.pos));
+        k *= (1 - 0.4 * dk) * clamp((reach + 6 - d) / 6, 0, 1);
+        L.add(g.x, 1.3, g.z, due ? 6.5 : 4.6, RIME[0] * k, RIME[1] * k, RIME[2] * k);
+      }
+    }
     // Fallgitter: rotes Glimmen, wo der Weg versperrt ist; was gleich wechselt, flackert
-    for (const g of A.gates) {
+    for (const g of A.sealed ? [] : A.gates) {
       const due = this.gateDue(g);
       if (!due && !this.gateDown(g)) continue;
       const c = due ? GATE_DUE : GATE_SHUT;
@@ -6767,6 +7210,7 @@ export class Game {
       else if (curses++ % 3 === 0) {
         if (s.kind === 2) L.add(s.x, s.y, s.z, 3.2, 0.9, 0.42, 0.1);
         else if (s.kind === 3) L.add(s.x, s.y, s.z, 3.2, 0.9, 0.78, 0.2);
+        else if (s.kind === 4) L.add(s.x, s.y, s.z, 3.2, 0.3, 0.8, 0.95);
         else L.add(s.x, s.y, s.z, 3.2, 0.8, 0.22, 0.75);
       }
     }
@@ -6804,6 +7248,12 @@ export class Game {
         // erloschene Lichter zerfallen ins Raster, bis nur noch ein Glimmen bleibt
         const rect = r.rects[l.sprite + (Math.floor(time * 4 + l.phase) & 1)];
         r.world.billboard(rect, rx, rz, l.sx, l.sy, l.sz, 10 / 32, 14 / 32, WHITE, WHITE, 1 - 0.8 * dk);
+      } else if (l.sprite === 'shard') {
+        // Eiskristalle leuchten von innen und pulsieren träge
+        if (far && Math.hypot(l.sx - cam.x, l.sz - cam.z) > reach + 14) continue;
+        const rect = r.rects['shard' + (Math.floor(time * 2.4 + l.phase) & 1)];
+        const k = (0.8 + 0.12 * Math.sin(time * 1.9 + l.phase)) * (1 - 0.7 * dk);
+        r.world.billboard(rect, rx, rz, l.sx, l.sy, l.sz, 20 / 32, 28 / 32, [k, k, k]);
       } else if (l.sprite === 'rod') {
         // Fangstange auf dem Blitzableiter: an ihrer Spitze zuckt das Elmsfeuer
         const rect = r.rects['rod' + (Math.floor(time * 7 + l.phase) & 1)];
@@ -6816,8 +7266,32 @@ export class Game {
       }
     }
 
-    // ---- Fallgitter
-    if (A.gates.length > 0) {
+    // ---- Eissiegel: ein Pfropf aus Eis füllt den Durchgang – von beiden Seiten eine Fläche, knapp
+    // hinter der Laibung. Je weiter es reißt, desto heller glüht es aus den Sprüngen.
+    if (A.sealed) {
+      for (const g of A.gates) {
+        if (!g.closed) continue;
+        const due = g.seal === this.sealNow;
+        const breaking = due && this.sealT > 0;
+        const rect = r.rects['icegate' + (breaking ? (g.pos < 0.34 ? 0 : g.pos < 0.67 ? 1 : 2) : 0)];
+        const top = g.height;
+        const jit = breaking ? Math.sin(time * 61 + g.x * 3) * 0.012 * (0.4 + g.pos) : 0;
+        const glow = breaking ? 0.25 + 0.5 * g.pos * (0.6 + 0.4 * Math.sin(time * 23)) : due ? 0.12 + 0.1 * Math.sin(time * 2.4 + g.z) : 0.05;
+        for (const i of g.cells) {
+          const cx = i % A.w,
+            cz = (i / A.w) | 0;
+          for (const side of [0.12, 0.88]) {
+            if (g.axis === 0) {
+              L.sample(cx + (side < 0.5 ? -0.2 : 1.2), 1, cz + 0.5, tmpL, 0.3);
+              r.world.wallQuad(rect, cx + side + jit, cz, cx + side + jit, cz + 1, 0, top, 0, 0, 32, top * 32, tmpL, WHITE, glow);
+            } else {
+              L.sample(cx + 0.5, 1, cz + (side < 0.5 ? -0.2 : 1.2), tmpL, 0.3);
+              r.world.wallQuad(rect, cx, cz + side + jit, cx + 1, cz + side + jit, 0, top, 0, 0, 32, top * 32, tmpL, WHITE, glow);
+            }
+          }
+        }
+      }
+    } else if (A.gates.length > 0) {
       const rect = r.rects.gate,
         white = r.rects.white;
       for (const g of A.gates) {
@@ -7202,6 +7676,7 @@ export class Game {
     }
     // ---- Unwetter: Regen, Male, Blitze
     if (A.hasStorm) this.drawStorm(r, cam, time, rx, rz);
+    if (A.hasSnow) this.drawSnow(r, cam, time, rx, rz);
     // ---- Kettenblitze: gezackt und jedes Bild neu gewürfelt, damit sie knistern
     for (const a of this.arcs) {
       const fade = 1 - (a.t / a.life) * 0.7;
@@ -7257,6 +7732,76 @@ export class Game {
     }
   }
   /** Regen unter freiem Himmel, die Male der Blitze, die Blitze selbst, knisternde Lachen, die Kreise der Ableiter. */
+  /**
+   * Schneefall: Flocken in einem Kasten um die Kamera. Sie hängen an der Welt, nicht am Blick; der
+   * Wind trägt sie, im Schneetreiben fegen sie fast waagerecht – und wo ein Dach ist, fällt keine.
+   * Dazu die Eiszapfen des Frostfürsten.
+   */
+  private drawSnow(r: Renderer, cam: Camera, time: number, rx: number, rz: number): void {
+    const A = this.arena;
+    const w = A.w,
+      h = A.h;
+    const col = this.moon > 0.004 ? mix3(SNOW_COL, BLOOD_SNOW, this.moon) : SNOW_COL;
+    const wh = this.white;
+    const ws = 0.5 + 5.5 * this.gust;
+    const wx = Math.cos(this.windA) * ws,
+      wz = Math.sin(this.windA) * ws;
+    const n = Math.round(SNOW_N * (0.68 + 0.32 * Math.min(1, wh * 1.5)));
+    const top = cam.y + 4.3;
+    const box = SNOW_R * 2;
+    for (let i = 0; i < n; i++) {
+      const s = FLAKES[i * 4 + 3];
+      const fall = 1.2 + 1.5 * s;
+      const k = (FLAKES[i * 4 + 2] + (time * fall) / SNOW_H) % 1;
+      const y = top - k * SNOW_H;
+      // jede Flocke lässt sich etwas anders treiben und taumelt dabei
+      const par = 0.7 + 0.6 * s;
+      let x = FLAKES[i * 4] * box + this.driftX * par + Math.sin(time * (0.8 + s) + i * 1.7) * 0.22 - cam.x,
+        z = FLAKES[i * 4 + 1] * box + this.driftZ * par + Math.cos(time * (0.7 + s) + i * 2.3) * 0.22 - cam.z;
+      x = cam.x + (((x % box) + box) % box) - SNOW_R;
+      z = cam.z + (((z % box) + box) % box) - SNOW_R;
+      const cx = Math.floor(x),
+        cz = Math.floor(z);
+      if (cx < 0 || cz < 0 || cx >= w || cz >= h) continue;
+      const ci = cz * w + cx;
+      if (!A.sky[ci] || y < A.floor[ci]) continue;
+      // dicht vor dem Auge wären sie Kleckse: dort blasser
+      const d = Math.hypot(x - cam.x, z - cam.z, y - cam.y);
+      const a = (0.34 + 0.4 * s) * clamp(d / 1.6, 0.2, 1);
+      const size = 0.019 + 0.022 * s;
+      if (ws > 2.6) {
+        // im Wind ziehen sie Striche
+        const len = 0.0042 * (ws - 2.6) * par;
+        r.add.beam(x, y, z, x - wx * len, y + fall * len, z - wz * len, cam.x, cam.y, cam.z, size * 0.8, col[0], col[1], col[2], a * clamp((d - 0.6) / 1.6, 0, 1));
+      } else r.add.disc(rx, rz, x, y, z, size, col[0], col[1], col[2], a);
+    }
+
+    for (const o of this.icicles) {
+      const fy = o.y + 0.03;
+      if (o.t < o.at) {
+        // das Mal: ein Ring zieht sich zusammen, darin wächst der Schatten des Zapfens
+        const k = o.t / o.at;
+        const pulse = 0.65 + 0.35 * Math.sin(time * 26);
+        r.add.ring(o.x, fy, o.z, o.r * (1.9 - 0.9 * k), RIME[0], RIME[1], RIME[2], 0.3 + 0.45 * k);
+        r.add.floorDisc(o.x, fy - 0.005, o.z, o.r, 0.25, 0.7, 1, (0.06 + 0.3 * k) * pulse);
+        r.shadows.floorDisc(o.x, fy - 0.01, o.z, o.r * (0.3 + 0.6 * k), 0, 0, 0, 0.25 + 0.3 * k);
+        const left = o.at - o.t;
+        if (left < ICICLE_FALL) {
+          // er stürzt: ein heller Keil, die Spitze voran
+          const yy = o.y + (left / ICICLE_FALL) * 7;
+          r.add.beam(o.x, yy, o.z, o.x, yy + 1.5, o.z, cam.x, cam.y, cam.z, 0.2, 0.75, 0.95, 1, 0.9);
+          r.add.beam(o.x, yy + 0.2, o.z, o.x, yy + 1.5, o.z, cam.x, cam.y, cam.z, 0.09, 1, 1, 1, 0.9);
+        }
+      } else {
+        // Trümmer: der Stumpf steckt noch einen Augenblick im Boden
+        const k = (o.t - o.at) / ICICLE_REST;
+        const a = 1 - k;
+        r.add.beam(o.x, fy, o.z, o.x, o.y + 1.1 * (1 - 0.5 * k), o.z, cam.x, cam.y, cam.z, 0.24 * (1 - 0.3 * k), 0.6, 0.9, 1, a * 0.8);
+        r.add.ring(o.x, fy, o.z, o.r * (1 + 0.8 * k), RIME[0], RIME[1], RIME[2], a * 0.5);
+      }
+    }
+  }
+
   private drawStorm(r: Renderer, cam: Camera, time: number, rx: number, rz: number): void {
     const A = this.arena;
     const w = A.w,

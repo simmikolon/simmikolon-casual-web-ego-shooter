@@ -9,6 +9,7 @@ import {
   FROST,
   FROST_TIME,
   GATE_DUE,
+  RIME,
   GATE_FREE,
   GATE_SHUT,
   HOT_LEVEL,
@@ -106,6 +107,8 @@ const BLOOD: RGB = [1, 0.22, 0.26];
 const TIDE_DUE: RGB = [0.45, 0.95, 1];
 /** Warnung vor der Gewitterfront: Schwefelgelb */
 const VOLT_DUE: RGB = [1, 0.9, 0.35];
+/** Stand des Eissiegels, solange es noch lädt */
+const SEAL_DIM: RGB = [0.36, 0.7, 0.82];
 const CURSE: RGB = [1, 0.3, 0.92];
 const PANEL: RGB = [0.07, 0.04, 0.13];
 /** Titelbild: alles steht in einer Spalte dieser Breite */
@@ -1190,6 +1193,14 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       hud.text('GITTERWECHSEL IN ' + Math.ceil(g.gateT), cx, boss && ui.unlockT <= 0 ? 46 : ui.goal > 0 ? 37 : 27, 1, GATE_DUE, 0.5, 0.5);
     }
 
+    // Eissiegel: wie weit das nächste geladen ist – und, wenn es reißt, was gleich offen steht
+    if (g.arena.sealed && g.sealNow > 0) {
+      const y = boss && ui.unlockT <= 0 ? 46 : ui.goal > 0 ? 37 : 27;
+      if (g.sealT > 0) {
+        if (Math.floor(ui.clock * 6) & 1) hud.text('DAS EIS BRICHT: ' + g.sealName, cx, y, 1, RIME, 0.5, 0.7);
+      } else hud.text('EISSIEGEL ' + Math.min(g.sealKills, g.sealNeed) + '/' + g.sealNeed + ' - ' + g.sealName, cx, y, 1, SEAL_DIM, 0.5, 0.2);
+    }
+
     // die Flut: erst die Warnung mit Frist, dann – solange sie steht – wohin man gehört
     if (g.floodIn > 0) {
       if (Math.floor(ui.clock * 6) & 1) hud.text('DIE FLUT STEIGT IN ' + Math.ceil(g.floodIn) + ' - NACH OBEN', cx, boss && ui.unlockT <= 0 ? 46 : 37, 1, TIDE_DUE, 0.5, 0.7);
@@ -1215,8 +1226,24 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     for (const gt of gates) {
       const dx = gt.x - g.x,
         dz = gt.z - g.z;
-      const px = (-fz * dx + fx * dz) * sc,
+      let px = (-fz * dx + fx * dz) * sc,
         py = -(fx * dx + fz * dz) * sc;
+      if (gt.seal > 0) {
+        // Eissiegel: das, was gerade lädt, zeigt auch aus der Ferne die Richtung (am Rand des Radars);
+        // die übrigen sind matte Punkte, gebrochene verschwinden
+        if (!gt.closed) continue;
+        const due = g.sealDue(gt);
+        const l = Math.hypot(px, py);
+        if (l > 19) {
+          if (!due) continue;
+          px *= 19 / l;
+          py *= 19 / l;
+        }
+        if (due) {
+          if (g.sealT <= 0 || Math.floor(ui.clock * 8) & 1) hud.fill(Math.round(rcx + px - 1.5), Math.round(rcy + py - 1.5), 3, 3, g.sealT > 0 ? WHITE : RIME, 1);
+        } else hud.fill(Math.round(rcx + px - 1), Math.round(rcy + py - 1), 2, 2, RIME, 0.35);
+        continue;
+      }
       if (Math.hypot(px, py) > 18) continue;
       const due = g.gateDue(gt);
       if (due && Math.floor(ui.clock * 6) & 1) hud.fill(Math.round(rcx + px - 1.5), Math.round(rcy + py - 1.5), 3, 3, GATE_DUE, 1);

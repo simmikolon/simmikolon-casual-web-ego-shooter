@@ -84,8 +84,9 @@ export interface ArenaDef {
    * 'bone' = der Gebeinfürst: wenn er Irrlichter ruft, wechseln die Fallgitter außer der Reihe.
    * 'tide' = der Flutfürst: statt des Fluchrings lässt er das Wasser steigen.
    * 'storm' = der Sturmfürst: statt des Fluchrings ruft er Blitze und die Gewitterfront herbei.
+   * 'frost' = der Frostfürst: er schleudert Reifkugeln, lässt Eiszapfen fallen und ruft den Whiteout.
    */
-  bossKind?: 'ash' | 'bone' | 'tide' | 'storm';
+  bossKind?: 'ash' | 'bone' | 'tide' | 'storm' | 'frost';
   /** Tönung seines Sprites */
   bossTint?: RGB;
   /** Farbe des Lichts an offenen Fallgittern (Standard: fahles Grün) */
@@ -94,6 +95,25 @@ export interface ArenaDef {
   falls?: FallDef[];
   /** Unwetter: unter freiem Himmel regnet es, und dort schlagen Blitze ein */
   storm?: boolean;
+  /** Schneefall: unter freiem Himmel treiben Flocken im Wind (kein Gewitter) */
+  snow?: boolean;
+  /**
+   * Eissiegel: die Tore der Arena sind zugefroren und brechen der Reihe nach auf, sobald der
+   * Spieler genug Brut erschlagen hat. Eintrag n gehört zu den Torzellen mit `seal` = n + 1.
+   */
+  seals?: SealDef[];
+  /** Lichter, die weiter als so von der Kamera entfernt sind, bleiben dunkel (Standard: 25) */
+  lightReach?: number;
+}
+
+/** Ein Eissiegel: versperrt einen oder mehrere Durchgänge, bis es bricht. */
+export interface SealDef {
+  /** Name des Bereichs, den es freigibt */
+  name: string;
+  /** ... und was den Spieler dort erwartet (Einblendung, wenn es bricht) */
+  hint: string;
+  /** so viele Abschüsse braucht es, bis es bricht */
+  kills: number;
 }
 
 /** Ein Blitzableiter: fängt Blitze, die in seiner Nähe einschlagen würden. */
@@ -155,6 +175,10 @@ export interface CellType {
   riserTex?: number;
   /** Blitzableiter (nur für solide Zellen) */
   rod?: boolean;
+  /** Blankes Eis: wer darüber läuft, kommt ins Rutschen – der Spieler wie die Brut */
+  ice?: boolean;
+  /** Torzelle unter einem Eissiegel: die Nummer des Siegels (ab 1, siehe ArenaDef.seals) */
+  seal?: number;
 }
 
 /** Ein Fallgitter: sperrt einen Durchgang zwischen zwei Räumen, solange es unten ist. */
@@ -181,6 +205,8 @@ export interface Gate {
   pos: number;
   /** -1 = fällt, 1 = wird hochgezogen, 0 = ruht */
   moving: number;
+  /** Eissiegel, das diesen Durchgang versperrt (ab 1); 0 = ein gewöhnliches Fallgitter */
+  seal: number;
 }
 
 /** So tief liegt die Glut unter dem Boden */
@@ -298,6 +324,16 @@ export class Arena {
   readonly hasFlood: boolean;
   /** Unwetter über der Arena (siehe ArenaDef.storm) */
   readonly hasStorm: boolean;
+  /** Schneefall statt Regen (siehe ArenaDef.snow) */
+  readonly hasSnow: boolean;
+  /** Blankes Eis (siehe CellType.ice) */
+  readonly ice: Uint8Array;
+  readonly hasIce: boolean;
+  /**
+   * Eissiegel statt Fallgitter: was zu ist, ist massiv – kein Schuss, kein Blick und kein Irrlicht
+   * kommt hindurch, und dahinter erscheint nichts.
+   */
+  readonly sealed: boolean;
   /** Begehbarer Boden unter freiem Himmel: dort regnet es, dort schlagen Blitze ein */
   readonly sky: Uint8Array;
   private skyCells: number[] = [];
@@ -335,6 +371,11 @@ export class Arena {
   private open: number[] = [];
   /** freie Zellen unter hoher Decke oder offenem Himmel, nie über der Glut */
   private tallOpen: number[] = [];
+  /** Mit Eissiegeln: alle freien Zellen der Karte – `open` und `tallOpen` nennen dann nur, was schon zugänglich ist */
+  private allOpen: number[] = [];
+  private allTall: number[] = [];
+  /** ... und was vom Start aus zu erreichen ist */
+  private reach: Uint8Array | null = null;
   private lavaCells: number[] = [];
   private waterCells: number[] = [];
   private queue: Int32Array;
@@ -365,13 +406,16 @@ export class Arena {
     this.queue = new Int32Array(n);
     this.hasFlood = def.bossKind === 'tide';
     this.hasStorm = def.storm === true;
+    this.hasSnow = def.snow === true;
+    this.ice = new Uint8Array(n);
     this.sky = new Uint8Array(n);
     this.falls = def.falls ?? [];
 
     const hm = def.heights;
     if (hm && hm.length !== this.h) throw new Error(`Arena ${def.id}: Höhenkarte hat ${hm.length} statt ${this.h} Zeilen`);
     let heights = false,
-      shaded = false;
+      shaded = false,
+      icy = false;
     for (let z = 0; z < this.h; z++) {
       if (map[z].length !== this.w) throw new Error(`Arena ${def.id}: Zeile ${z} hat falsche Länge`);
       if (hm && hm[z].length !== this.w) throw new Error(`Arena ${def.id}: Höhenzeile ${z} hat falsche Länge`);
@@ -382,6 +426,8 @@ export class Arena {
         this.shot[i] = c.solid && c.height >= 0.9 ? 1 : 0;
         this.lava[i] = !c.solid && c.lava ? 1 : 0;
         this.water[i] = !c.solid && c.water ? 1 : 0;
+        this.ice[i] = !c.solid && c.ice ? 1 : 0;
+        if (this.ice[i]) icy = true;
         this.walkBlock[i] = this.solid[i] | this.lava[i];
         const b = hm ? (hm[z].charCodeAt(x) - 48) * 0.25 : 0;
         this.base[i] = b;
@@ -417,8 +463,15 @@ export class Arena {
     this.hasGlow = this.hasLava || (this.hasWater && tg[0] + tg[1] + tg[2] > 0);
     this.hasHeights = heights;
     this.hasShade = shaded;
+    this.hasIce = icy;
     this.flowWalk = this.hasLava || this.hasHeights ? new Int16Array(n) : this.flow;
     this.gates = this.findGates();
+    this.sealed = this.gates.some((g) => g.seal > 0);
+    if (this.sealed) {
+      this.allOpen = this.open;
+      this.allTall = this.tallOpen;
+      this.reach = new Uint8Array(n);
+    }
     this.hard = this.gates.length > 0 ? this.solid.slice() : this.solid;
     this.flowSlip = this.gates.length > 0 ? new Int16Array(n) : this.flow;
     if (this.hasShade) this.softenShade();
@@ -491,7 +544,7 @@ export class Arena {
       const a = room[cells[0] - step],
         b = room[cells[0] + step];
       if (a < 0 || b < 0) throw new Error(`Arena ${this.def.id}: Fallgitter bei ${x0},${z0} verbindet keine zwei Räume`);
-      return { cells, x: x / cells.length, z: z / cells.length, axis, half: cells.length / 2, height: this.ceil[cells[0]], a, b, closed: false, next: false, pos: 1, moving: 0 };
+      return { cells, x: x / cells.length, z: z / cells.length, axis, half: cells.length / 2, height: this.ceil[cells[0]], a, b, closed: false, next: false, pos: 1, moving: 0, seal: this.cell(x0, z0).seal ?? 0 };
     });
   }
 
@@ -536,8 +589,62 @@ export class Arena {
     for (const i of g.cells) {
       this.solid[i] = closed ? 1 : 0;
       this.walkBlock[i] = this.solid[i] | this.lava[i];
+      if (this.sealed) {
+        // ein Eissiegel ist ein massiver Pfropf, kein Gitter
+        this.hard[i] = this.shot[i] = this.solid[i];
+        this.tall[i] = closed || (this.ceil[i] > 0 && this.ceil[i] < TALL_CEIL) ? 1 : 0;
+      }
     }
     this.gateRev++;
+    if (this.sealed) this.findReach();
+  }
+
+  /**
+   * Mit Eissiegeln: bestimmt neu, was vom Start aus zugänglich ist. Nur dort erscheinen Brut,
+   * Beute und der Fürst – hinter einem Siegel bleibt es still, bis es bricht.
+   */
+  private findReach(): void {
+    const { w, h, solid, queue } = this;
+    const reach = this.reach!;
+    reach.fill(0);
+    const s = Math.floor(this.def.start.z) * w + Math.floor(this.def.start.x);
+    let head = 0,
+      tail = 0;
+    queue[tail++] = s;
+    reach[s] = 1;
+    while (head < tail) {
+      const i = queue[head++];
+      const x = i % w,
+        z = (i / w) | 0;
+      for (const [dx, dz] of DIRS) {
+        const nx = x + dx,
+          nz = z + dz;
+        if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue;
+        const ni = nz * w + nx;
+        if (solid[ni] || reach[ni]) continue;
+        reach[ni] = 1;
+        queue[tail++] = ni;
+      }
+    }
+    this.open = this.allOpen.filter((i) => reach[i] === 1);
+    this.tallOpen = this.allTall.filter((i) => reach[i] === 1);
+  }
+
+  /** Ist diese Stelle schon zugänglich? (Ohne Eissiegel: immer.) */
+  reachable(x: number, z: number): boolean {
+    if (!this.reach) return true;
+    const cx = Math.floor(x),
+      cz = Math.floor(z);
+    if (cx < 0 || cz < 0 || cx >= this.w || cz >= this.h) return false;
+    return this.reach[cz * this.w + cx] === 1;
+  }
+
+  /** Steht man hier auf blankem Eis? */
+  onIce(x: number, z: number): boolean {
+    const cx = Math.floor(x),
+      cz = Math.floor(z);
+    if (cx < 0 || cz < 0 || cx >= this.w || cz >= this.h) return false;
+    return this.ice[cz * this.w + cx] === 1;
   }
 
   /** Mauern übernehmen das Himmelslicht der Zellen davor, damit es sich weich überblenden lässt. */
@@ -2724,4 +2831,544 @@ const STURMFESTE: ArenaDef = {
   },
 };
 
-export const ARENAS: ArenaDef[] = [GRUFT, KRYPTA, BEINHAUS, STUFENSTADT, STURMFESTE];
+// ---------------------------------------------------------------- Arena 6: Die Frostwarte
+
+/**
+ * Eine verlassene Polarstation über einer Gruft im Eis. Vom Stationshof in der Mitte führen vier
+ * zugefrorene Tore hinaus: nach Osten auf den gefrorenen See mit dem Wrack, nach Westen in die
+ * Gletscherspalte, nach Norden aufs Funkfeld, nach Süden ins Depot. Dahinter liegen der
+ * Kristalldom und die Gruft – und zuletzt schließen zwei Passagen den Ring.
+ *
+ * Die Tore sind Eissiegel (Ziffern = Reihenfolge): jeder Abschuss lädt das nächste, bis es bricht.
+ *
+ * Legende: `#` Gletscherwand (vor Gruft bzw. Station: Mauerwerk bzw. Containerwand), `X` Fels,
+ * `H` Container, `K`/`Q` Kiste (halb/ganz), `W` Schneemauer, `I` Eissäule, `O` Eisblock, `M` Funkmast,
+ * `P` Pfeiler, `S` Sarkophag, `B` Altar, `J` Torpfosten; `.` Schnee, `t` Trampelpfad, `:` Runenring,
+ * `p` Schnee der Terrasse, `~` blankes Eis, `,` Höhlenboden, `i` Eis in der Höhle, `o` das Loch in
+ * der Kuppel, `c` Gruft, `y` ihr Lichthof, `s` Stahlboden unter Dach, `q` Ladehof, `d` Deck des
+ * Wracks, `^ < >` Treppen, `1`–`8` Tore.
+ */
+const ICE_H = 4;
+/** Durchgang unter einem Eisbogen */
+const SEAL_H = 2.5;
+/** Kuppel des Kristalldoms */
+const DOME_H = 3.5;
+/** Gewölbe der Gruft */
+const CRYPT_H = 3;
+/** Hallen und Depot der Station */
+const SHED_H = 2.5;
+
+const FROST_MAP = [
+  '####################################################################################',
+  '####################################################################################',
+  '#########,,######,,###########ppppppppppppppppppppppppp#####cccccccccccccccccccc####',
+  '#######,,,,,,,,,,,,,##########ppppppp<<pppppppppppppQpp####cccccccccccccccccccccc###',
+  '####,,,,,,,,,,,,,,,,,#########pppMppp<<pppppKpppppppppp###ccccccScccccccScccSccccc##',
+  '####,,,,,,,,,,,,,,,,,#########ppppppppppppppppppppMpppp###ccSccccccccccccccccccccc##',
+  '###,,,,,,,,,,,P,,,,,,#########ppppppppppppppppppppppppp###cccccccccccccccccccccccc##',
+  '###,,,,,,,,,,,,,,,,,,,,,,#####ppppppppppppppppppppppppp###ccccPcccPcccPcccPcccPccc##',
+  '##,,,,,,P,,,,,,,,,,,P,,,,,####ppppppppppppMppppWWpppppp###cccccccccccccccccccccccc##',
+  '##,,,,,,,,,,,,,,,,,,,,,,,,####ppppppppWppppppppppppHHHp###cccccccccXyyyyyccccccScc##',
+  '##,,,,,,,,,iiiiii,,,,,,,,,####pppppKppWppppppppppppHHHp###cccccccccyyyyyyccccccccc##',
+  '##,,,I,,,,,iooooi,,,,,,I,,####ppppppppWppppppppppppHHHp###cccccccccyyyyyyccccccccc##',
+  '###,,,,,,,iiooooii,,,,,,,#####pWWpppppppKKppppMpppppppp###cccccccccyyyyyXccccccScc##',
+  '###,,,,,,,,iooooi,I,,,,,,,####ppppppppppppppppppppppppp###cccccccccccccccccccccccc##',
+  '###,,,,,,,,iiiiii,,,,,,,,,####ppppppppppppppppppppppppp###ccccPcccPcccPcccPcccPccc##',
+  '###,,,,,,,,,,,,,,,,,,,,,,,####ppp^^^pppppppppppp^^^pppp###cccccccccccccccccccccccc##',
+  '###,,,,P,,,,,,,,,,,,,P,,,,####ppp^^^pppppppppppp^^^pppp###cccccccccccccccccccccccc##',
+  '###,,,,,,,,,,,,,,,,,,##,,,####..........ttt............#J#ccccccScccScccccccSccccc##',
+  '########,,,,,,,,,,,,###,,,##J#..........ttt...K........t7ccccccccccccccccccccccccc##',
+  '#########,,,,,P,,,,#####,,,,7t.I........ttt............t7cccccccccccccccccccccccc###',
+  '#########,,,,,,,,,,#####,,,,7t.......K..ttt..........I.t7ccccccccccccccccccccccc####',
+  '#########,,,,,,,,,######,,,,7t..........ttt............#J###########ccc#############',
+  '##########,,,,##############J#..........ttt............############J666J############',
+  '###########,,,##########################ttt#####################...#ttt#############',
+  '##########J555J#########################ttt#####################.........###########',
+  '###########...#########################J333J####################.........###########',
+  '###########...##########################ttt####################...###.~~~..#########',
+  '##.....##.......##......######..........ttt.........##########.~~~...~~~~~~..#######',
+  '##..............##......#####...........ttt...HHHHHHH########.....~~~I~~~~~~..######',
+  '##.....##...I...........####..HHHHHHH...ttt...HsssssH.#######.......~~~~~~~~...#####',
+  '##~~#..#####..#####...######..HHHHHHH...ttt..WHssQssH.########..XX..~~~~~~~....#####',
+  '##~~#..#####..#####...######............ttt..WHsssssH.########..X...~~~~~OO....#####',
+  '##~~#.........#####..#######........WW..ttt...HsssssH.########....~~~~~~~~O~~~~.####',
+  '##~~#.........###.....######...HH.......ttt..M........#######.~~~~~~~~~~~~~~~~~~.###',
+  '##~~####..#####..K.....#####..I.......::::::...K......###.....~~~~~~~~~~~~~~~~~~.###',
+  '##~~####..####.........###J#..........:tttt:..........#J#....~~~~~~~~~~~~~~~~~~~####',
+  '##~~~~....####...I.......t2ttttttttttt:tBBt:ttttttttttt1ttt..~~~~~~~~~~~~~~~~~~.####',
+  '##~~~~....####...........t2ttttttttttt:tBBt:ttttttttttt1ttt..~~~~~~~~~~~~~~~~~~.####',
+  '##~~####..####...........t2ttttttttttt:tttt:ttttttttttt1ttt..~~~~~I~~~O~~~~~~~~.####',
+  '##~~####.......I.......###J#..........::::::..........#J#....~~~~~~~~~~~~~~~~~~~.###',
+  '##~~####...............#####..Q..K......ttt....~~~~~..###....~~~~~~~~~~~~~~~~~~~...#',
+  '##~~####..#######..#########......KK....ttt...~~~~~~~.###..~~~~~~~~~~~~~~~~~~~~~..##',
+  '##~~####..#######..#########......KQ....ttt...~~~~~~~.###...~~~~~~~~~~~~~~~~~~O~.###',
+  '##~~##........###..#########............ttt....~~~~~..###....~O~~~~~~~~~~~~~~OO~.###',
+  '##~~##...........~~~~#######...K....W...ttt.WWW.......##....~~O~~~~~~~~~~~~~~~~~~.##',
+  '##~~~....II......~~~~~~.####........W...ttt........I..##....~~~~~~~~~~~~~~~~~~~~~.##',
+  '##~~~............~~~~~~.#####...........ttt..........###....~~~~~~~~~~~~~~~~~~~~~###',
+  '##~~##..K.....#######...######..........ttt.........########I~~~~~~~~~~~~~~~~~~~.###',
+  '##~~##........#######...################ttt#################.~~~ddddddddddd~~~~.####',
+  '##~~#####..##########...###############J444J################.~ddddddddKddddddd~.####',
+  '##~~#####..##########...################sss###############..>>dddHHHHdddMdddddd~.###',
+  '##~~#####......######..#####ssssssssssssssssssssssssss####.~>>dddHHHHdddddddddd~.###',
+  '##~~#####......######..#####sssssssssHHsssssHHssssssss####..~~ddddddddddddKddd~~.###',
+  '##~~#########..######...####ssHHHHHsssssssssssssHHHHss#####..~~~ddddddddddd~~~~.####',
+  '##~~###..........####...####ssHHHHHsssssssssssssHHHHss#######.~~~~~~~~^^~~~~~~~.####',
+  '##~~###.........Q.###...##J#sssssssssqqqqqqqqqssssssss#######.~~~~~~~~^^~~~~~~~I####',
+  '##~~###..X................8ssQsssssssqqqqqqqqqKsssssss#J#...#.~~~~~~~~~~~~~~~~~~####',
+  '##~~~.........I...........8sssHHHHHssqqKqqqqqqssHHHHsss8......~~~~~~~~~~~~~~~~~.####',
+  '##~~~.....................8sssHHHHHssqqqqMqqqqssHHHHsss8.......~~~~~~~~~~~~~~~~#####',
+  '##..###..........####...##J#sssssssssqqqqqqKKqssHHHHsss8.......~~~~~~~~~~~O~~.######',
+  '##..#######..########...####ssssssssKqqqQqqqqqssssssQs#J#...##.~~~...~~~~~~...######',
+  '##..#######..########...####ssHHHHHssqqqqqqqqqssssssss########.~~O...~~~~~~..#######',
+  '##....~~~~~~~~~~~~~~....####ssHHHHHsssssssssssssHHHHss########.~~....~~~I~...#######',
+  '##....~~~~~~~~~~~~~~....####ssHHHHHsssssssssssssHHHHss#########..###......##########',
+  '##....~~~~~~~~~~~~~~....####sssssssssHHHHHHHHHssssssss###############....###########',
+  '############################ssssssssssssssssssssssssss################..############',
+  '####################################################################################',
+  '####################################################################################',
+];
+
+const FROST_HEIGHTS = [
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000008888888844444444444444444440000000000000000000000000000',
+  '000000000000000000000000000008888888844444444444444444440000000000000000000000000000',
+  '000000000000000000000000000008888888864444444444444444440000000000000000000000000000',
+  '000000000000000000000000000008888888864444444444444444440000000000000000000000000000',
+  '000000000000000000000000000008888888844444444444444444440000000000000000000000000000',
+  '000000000000000000000000000008888888844444444444444444440000000000000000000000000000',
+  '000000000000000000000000000004444444444444444444444444440000000000000000000000000000',
+  '000000000000000000000000000004444444444444444444444444440000000000000000000000000000',
+  '000000000000000000000000000004444444444444444444444444440000000000000000000000000000',
+  '000000000000000000000000000004444444444444444444444444440000000000000000000000000000',
+  '000000000000000000000000000004444444444444444444444444440000000000000000000000000000',
+  '000000000000000000000000000004444444444444444444444444440000000000000000000000000000',
+  '000000000000000000000000000004444444444444444444444444440000000000000000000000000000',
+  '000000000000000000000000000004444444444444444444444444440000000000000000000000000000',
+  '000000000000000000000000000004444222444444444444222444440000000000000000000000000000',
+  '000000000000000000000000000004444000444444444444000444440000000000000000000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000044444444444000000000',
+  '000000000000000000000000000000000000000000000000000000000000004444444444444444000000',
+  '000000000000000000000000000000000000000000000000000000000000024444444444444444400000',
+  '000000000000000000000000000000000000000000000000000000000000024444444444444444400000',
+  '000000000000000000000000000000000000000000000000000000000000004444444444444444000000',
+  '000000000000000000000000000000000000000000000000000000000000000044444444444000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000022000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+];
+
+const frostAt = (x: number, z: number): string => FROST_MAP[z]?.[x] ?? '#';
+/** Was liegt vor dieser Mauer? 1 = Gruft, 2 = Station, 0 = Gletscher */
+const frostSide = (x: number, z: number): number => {
+  let k = 0;
+  for (const [dx, dz] of DIRS) {
+    const c = frostAt(x + dx, z + dz);
+    if (c === 'c' || c === 'y') return 1;
+    if (c === 's' || c === 'q') k = 2;
+  }
+  return k;
+};
+const frostLow = (x: number, z: number): number => {
+  const k = frostSide(x, z);
+  const r = h2(x * 3 + 1, z * 5 + 2);
+  if (k === 1) return r < 0.2 ? T.CRYPT_RUNE : T.CRYPT_ICE;
+  if (k === 2) return r < 0.14 ? T.STATION_DOOR : T.STATION;
+  return r < 0.1 ? T.ICE_VEIN : r < 0.56 ? T.ICE_WALL : T.ICE_WALL2;
+};
+const frostMid = (x: number, z: number): number => {
+  const k = frostSide(x, z);
+  const r = h2(x * 7 + 3, z * 3 + 5);
+  if (k === 1) return r < 0.12 ? T.CRYPT_RUNE : T.CRYPT_ICE;
+  if (k === 2) return r < 0.3 ? T.STATION_WIN : T.STATION;
+  return r < 0.13 ? T.ICE_VEIN : r < 0.5 ? T.ICE_WALL2 : T.ICE_WALL;
+};
+const frostHigh = (x: number, z: number): number => {
+  const k = frostSide(x, z);
+  if (k === 1) return T.CRYPT_ICE;
+  if (k === 2) return T.STATION;
+  const r = h2(x * 5 + 9, z * 11 + 1);
+  return r < 0.07 ? T.ICE_VEIN : r < 0.55 ? T.ICE_WALL : T.ICE_WALL2;
+};
+const boxLow = (x: number, z: number): number => (h2(x * 3 + 7, z * 5 + 1) < 0.2 ? T.STATION_DOOR : T.STATION);
+const boxMid = (x: number, z: number): number => (h2(x * 7 + 1, z * 3 + 9) < 0.36 ? T.STATION_WIN : T.STATION);
+const snowFloor = (x: number, z: number): number => {
+  const r = h2(x + 5, z + 13);
+  return r < 0.62 ? T.SNOW : r < 0.9 ? T.SNOW2 : T.SNOW3;
+};
+const iceFloor = (x: number, z: number): number => {
+  const r = h2(x + 11, z + 7);
+  return r < 0.45 ? T.ICE : r < 0.8 ? T.ICE2 : T.ICE3;
+};
+const caveFloor = (x: number, z: number): number => (h2(x + 2, z + 19) < 0.6 ? T.FROST_FLOOR : T.FROST_FLOOR2);
+const cryptFloor = (x: number, z: number): number => (h2(x + 23, z + 3) < 0.66 ? T.CRYPT_FLOOR : T.CRYPT_FLOOR2);
+
+/** Über dem Eisbogen eines Tors: in der Mitte sitzt die Rune des Siegels */
+const sealArch = (x: number, z: number): number => {
+  const c = frostAt(x, z);
+  const mid = (frostAt(x - 1, z) === c && frostAt(x + 1, z) === c) || (frostAt(x, z - 1) === c && frostAt(x, z + 1) === c);
+  return mid ? T.ICE_ARCH : T.ICE_TOP;
+};
+const OVER_SEAL: Seg[] = [
+  { y0: SEAL_H, y1: 3, tex: T.ICE_WALL2 },
+  { y0: 3, y1: ICE_H, tex: sealArch },
+];
+/** Rand des Lochs in der Kuppel, Mauerkrone über der Gruft, Dachkante der Station */
+const OVER_DOME: Seg[] = [{ y0: DOME_H, y1: ICE_H, tex: T.ICE_TOP }];
+const OVER_CRYPT: Seg[] = [{ y0: CRYPT_H, y1: ICE_H, tex: T.ICE_TOP }];
+const OVER_SHED: Seg[] = [{ y0: SHED_H, y1: 3, tex: T.STATION_TOP }];
+
+const sealCell = (n: number): CellType => ({ solid: false, height: 0, ceil: SEAL_H, gate: true, seal: n, floorTex: T.ICE_SILL, ceilTex: T.ICE_SILL, lintel: OVER_SEAL });
+
+const FROST_CELLS: Record<string, CellType> = {
+  '#': {
+    solid: true,
+    height: ICE_H,
+    ceil: 0,
+    segs: [
+      { y0: 0, y1: 1, tex: frostLow },
+      { y0: 1, y1: 2, tex: frostMid },
+      { y0: 2, y1: 3, tex: frostHigh },
+      { y0: 3, y1: ICE_H, tex: T.ICE_TOP },
+    ],
+  },
+  X: {
+    solid: true,
+    height: ICE_H,
+    ceil: 0,
+    segs: [
+      { y0: 0, y1: 1, tex: T.ROCK },
+      { y0: 1, y1: 2, tex: T.ROCK2 },
+      { y0: 2, y1: 3, tex: T.ROCK },
+      { y0: 3, y1: ICE_H, tex: T.ROCK_TOP },
+    ],
+  },
+  H: {
+    solid: true,
+    height: 3,
+    ceil: 0,
+    segs: [
+      { y0: 0, y1: 1, tex: boxLow },
+      { y0: 1, y1: 2, tex: boxMid },
+      { y0: 2, y1: 3, tex: T.STATION_TOP },
+    ],
+  },
+  M: {
+    solid: true,
+    height: ICE_H,
+    ceil: 0,
+    segs: [
+      { y0: 0, y1: 1, tex: T.MAST },
+      { y0: 1, y1: 2, tex: T.MAST },
+      { y0: 2, y1: 3, tex: T.MAST },
+      { y0: 3, y1: ICE_H, tex: T.MAST_TOP },
+    ],
+  },
+  P: {
+    solid: true,
+    height: ICE_H,
+    ceil: 0,
+    segs: [
+      { y0: 0, y1: 1, tex: T.ICE_PILLAR },
+      { y0: 1, y1: 2, tex: T.ICE_PILLAR },
+      { y0: 2, y1: 3, tex: T.ICE_PILLAR_TOP },
+      { y0: 3, y1: ICE_H, tex: T.ICE_TOP },
+    ],
+  },
+  J: {
+    solid: true,
+    height: ICE_H,
+    ceil: 0,
+    segs: [
+      { y0: 0, y1: 1, tex: T.ICE_JAMB },
+      { y0: 1, y1: 2, tex: T.ICE_JAMB },
+      { y0: 2, y1: 3, tex: T.ICE_PILLAR_TOP },
+      { y0: 3, y1: ICE_H, tex: T.ICE_TOP },
+    ],
+  },
+  I: {
+    solid: true,
+    height: 2,
+    ceil: 0,
+    segs: [
+      { y0: 0, y1: 1, tex: T.ICE_PILLAR },
+      { y0: 1, y1: 2, tex: T.ICE_PILLAR_TOP },
+    ],
+    topTex: T.SNOW,
+  },
+  O: {
+    solid: true,
+    height: 1.5,
+    ceil: 0,
+    segs: [
+      { y0: 0, y1: 0.5, tex: T.ICE_WALL2 },
+      { y0: 0.5, y1: 1.5, tex: T.ICE_BLOCK },
+    ],
+    topTex: T.SNOW2,
+  },
+  K: { solid: true, height: 0.5, ceil: 0, segs: [{ y0: 0, y1: 0.5, tex: T.CRATE }], topTex: T.CRATE_TOP },
+  Q: { solid: true, height: 1, ceil: 0, segs: [{ y0: 0, y1: 1, tex: T.CRATE }], topTex: T.CRATE_TOP },
+  W: { solid: true, height: 0.5, ceil: 0, segs: [{ y0: 0, y1: 0.5, tex: T.SNOW_LOW }], topTex: T.SNOW_CAP },
+  S: { solid: true, height: 0.5, ceil: 0, segs: [{ y0: 0, y1: 0.5, tex: T.FROZEN_SARC }], topTex: T.FROZEN_SARCTOP },
+  B: { solid: true, height: 0.5, ceil: 0, segs: [{ y0: 0, y1: 0.5, tex: T.ALTAR }], topTex: T.ALTARTOP },
+  '.': { solid: false, height: 0, ceil: 0, floorTex: snowFloor },
+  p: { solid: false, height: 0, ceil: 0, floorTex: snowFloor },
+  t: { solid: false, height: 0, ceil: 0, floorTex: T.SNOW_PATH },
+  ':': { solid: false, height: 0, ceil: 0, floorTex: T.ICE_RUNE },
+  '~': { solid: false, height: 0, ceil: 0, floorTex: iceFloor, ice: true },
+  ',': { solid: false, height: 0, ceil: DOME_H, floorTex: caveFloor, ceilTex: T.ICE_CEIL, lintel: OVER_DOME },
+  i: { solid: false, height: 0, ceil: DOME_H, floorTex: iceFloor, ceilTex: T.ICE_CEIL, ice: true, lintel: OVER_DOME },
+  o: { solid: false, height: 0, ceil: 0, floorTex: iceFloor, ice: true },
+  c: { solid: false, height: 0, ceil: CRYPT_H, floorTex: cryptFloor, ceilTex: T.CRYPT_VAULT, shade: -0.15, lintel: OVER_CRYPT },
+  y: { solid: false, height: 0, ceil: 0, floorTex: snowFloor },
+  s: { solid: false, height: 0, ceil: SHED_H, floorTex: T.DECK, ceilTex: T.STATION_ROOF, lintel: OVER_SHED },
+  q: { solid: false, height: 0, ceil: 0, floorTex: T.SNOW_PATH },
+  d: { solid: false, height: 0, ceil: 0, floorTex: T.DECK, riserTex: T.STATION },
+  '^': { solid: false, height: 0, ceil: 0, floorTex: T.ICE_STEP, stair: [0, -1] },
+  '<': { solid: false, height: 0, ceil: 0, floorTex: T.ICE_STEP, stair: [-1, 0] },
+  '>': { solid: false, height: 0, ceil: 0, floorTex: T.ICE_STEP, stair: [1, 0] },
+  '1': sealCell(1),
+  '2': sealCell(2),
+  '3': sealCell(3),
+  '4': sealCell(4),
+  '5': sealCell(5),
+  '6': sealCell(6),
+  '7': sealCell(7),
+  '8': sealCell(8),
+};
+
+/** Das Leuchten im Eis: gefrorenes Polarlicht */
+const RIME: RGB = [0.42, 0.9, 1.0];
+/** Warnlichter der Funkmasten */
+const BEACON: RGB = [1.0, 0.2, 0.16];
+
+const FROSTWARTE: ArenaDef = {
+  id: 'frostwarte',
+  name: 'DIE FROSTWARTE',
+  where: 'IN DER FROSTWARTE',
+  unlockMinutes: 3,
+  cells: FROST_CELLS,
+  map: FROST_MAP,
+  heights: FROST_HEIGHTS,
+  lintelTex: T.ICE_TOP,
+  rimTex: T.ICE_LEDGE,
+  capTex: T.SNOW_CAP,
+  snow: true,
+  lightReach: 19,
+  seals: [
+    { name: 'DER GEFRORENE SEE', hint: 'IM OSTEN - BLANKES EIS UND EIN WRACK', kills: 14 },
+    { name: 'DIE GLETSCHERSPALTE', hint: 'IM WESTEN - ENGE SCHLUCHTEN IM EIS', kills: 30 },
+    { name: 'DAS FUNKFELD', hint: 'IM NORDEN - MASTEN AUF DER TERRASSE', kills: 45 },
+    { name: 'DAS DEPOT', hint: 'IM SÜDEN - LAGERGÄNGE UM DEN LADEHOF', kills: 55 },
+    { name: 'DER KRISTALLDOM', hint: 'HINTER DER SPALTE - EINE HÖHLE IM GLETSCHER', kills: 65 },
+    { name: 'DIE GRUFT IM EIS', hint: 'HINTER DEM SEE - WAS DIE STATION AUSGRUB', kills: 75 },
+    { name: 'DIE NORDPASSAGE', hint: 'DOM, FUNKFELD UND GRUFT SIND VERBUNDEN', kills: 85 },
+    { name: 'DIE SÜDPASSAGE', hint: 'SPALTE, DEPOT UND SEE SIND VERBUNDEN', kills: 95 },
+  ],
+  // im Stationshof, südlich des Altars: der Blick geht über den Runenring zum Nordtor
+  start: { x: 41.5, z: 44.5, yaw: -Math.PI / 2 },
+  altar: { x: 41, z: 37 },
+  tip: 'ABSCHÜSSE SPRENGEN DIE EISSIEGEL - AUF BLANKEM EIS RUTSCHT ALLES',
+  tipCol: [0.6, 0.94, 1],
+  spawnPath: 40,
+  mix: { skull: 1.2, leaper: 1.2, wraith: 1.15 },
+  musicKey: 3,
+  boss: 'DER FROSTFÜRST',
+  bossKind: 'frost',
+  bossTint: [0.7, 0.92, 1],
+  gateCol: RIME,
+  theme: {
+    fog: [0.06, 0.09, 0.15],
+    fogDensity: 0.03,
+    ambient: [0.215, 0.243, 0.33],
+    moonDir: [-0.34, 0.8, 0.5],
+    moonCol: [0.31, 0.385, 0.52],
+    glow: [0, 0, 0],
+    // Polarnacht: tiefblauer Zenit, am Horizont ein Rest Dämmerung, darüber das Südlicht in Grün und Violett
+    sky: {
+      top: [0.012, 0.03, 0.09],
+      horizon: [0.16, 0.3, 0.4],
+      auroraA: [0.22, 1.0, 0.62],
+      auroraB: [0.66, 0.42, 1.0],
+      moon: [0.94, 0.97, 1.0],
+      moonDark: [0.62, 0.72, 0.88],
+      halo: [0.3, 0.46, 0.62],
+      // am Horizont steht das Transantarktische Gebirge: `ridge` ist sein Schnee im Mondlicht
+      ridge: [0.42, 0.55, 0.72],
+      peaks: 1,
+    },
+  },
+  lights: (a) => {
+    const L: LightDef[] = [];
+    /** Fackel an einer Wand; die Höhe zählt ab dem Boden davor */
+    const tc = (x: number, z: number, dx: number, dz: number, kind: 'm' | 'c' | 'o', y = 0.82): void => {
+      L.push(torch(x, z, dx, dz, kind, a.baseAt(x + dx * 0.5, z + dz * 0.5) + y));
+    };
+    /** Eiskristalle, die aus dem Boden wachsen und von innen leuchten */
+    const shard = (x: number, z: number, k = 1): void => {
+      const g = a.baseAt(x, z);
+      L.push({ x, y: g + 0.9, z, radius: 5.6, col: [RIME[0] * k * 0.8, RIME[1] * k * 0.8, RIME[2] * k * 0.8], sprite: 'shard', sx: x, sy: g, sz: z, phase: x * 2.3 + z });
+    };
+    /** Arbeitslampe unter einem Stationsdach */
+    const lantern = (x: number, z: number): void => {
+      const g = a.baseAt(x, z);
+      L.push({ x, y: g + SHED_H - 0.7, z, radius: 6.4, col: [AMBER[0] * 0.95, AMBER[1] * 0.95, AMBER[2] * 0.95], sprite: 'lantern', sx: x, sy: g + SHED_H - 14 / 32, sz: z, phase: x + z });
+    };
+    /** Warnlicht an der Spitze eines Funkmasts (die Lampe selbst sitzt in seiner Textur) */
+    const beacon = (x: number, z: number): void => {
+      const g = a.baseAt(x, z);
+      L.push({ x: x + 0.5, y: g + 3.7, z: z + 0.5, radius: 7.5, col: BEACON, sprite: '', sx: x, sy: 0, sz: z, phase: x * 1.3 + z });
+    };
+    /** unsichtbare Lichtquelle: der Schein aus Bullaugen bzw. durch das Loch in der Kuppel */
+    const shine = (x: number, y: number, z: number, radius: number, col: RGB, k: number): void => {
+      L.push({ x, y, z, radius, col: [col[0] * k, col[1] * k, col[2] * k], sprite: '', sx: x, sy: 0, sz: z, phase: x + z });
+    };
+
+    // ---- Stationshof: Kristall über dem Altar, Signalfackeln der Station an den Toren, ihre Lampen
+    L.push({ x: 41, y: 2.5, z: 37, radius: 10, col: [0.36, 0.82, 1.0], sprite: 'crystal', sx: 41, sy: 1.72, sz: 37, phase: 0 });
+    tc(28, 33.5, 1, 0, 'o');
+    tc(28, 41.5, 1, 0, 'o');
+    tc(54, 33.5, -1, 0, 'o');
+    tc(54, 41.5, -1, 0, 'o');
+    tc(37.5, 27, 0, 1, 'o');
+    tc(44.5, 27, 0, 1, 'o');
+    tc(37.5, 48, 0, -1, 'o');
+    tc(44.5, 48, 0, -1, 'o');
+    lantern(49.5, 31.5);
+    shine(33.5, 0.9, 31.4, 4.6, AMBER, 0.7);
+    beacon(45, 33);
+    shard(32.5, 45.5);
+    shard(51.5, 34.5);
+    shard(30.5, 37.9, 0.8);
+
+    // ---- der gefrorene See: Kristalle am Ufer, Fackeln am Deckshaus des Wracks
+    shard(63.5, 29.5);
+    shard(69.5, 25.5);
+    shard(77.5, 34.5);
+    shard(81.5, 44.5);
+    shard(58.5, 44.5);
+    shard(70.5, 63.5);
+    shard(62.5, 58.5, 0.8);
+    tc(66.5, 52, 0, 1, 'o');
+    tc(67.5, 50, 0, -1, 'o');
+    beacon(72, 50);
+
+    // ---- Gletscherspalte: Kristalle in den Kammern, kalte Fackeln in den Gängen
+    shard(4.5, 28.5);
+    tc(18, 28.5, 1, 0, 'c');
+    shard(20.5, 30.6);
+    shard(9.5, 33.5);
+    tc(14, 36.5, 1, 0, 'c');
+    tc(2, 40.5, 1, 0, 'c');
+    shard(12.5, 40.5);
+    tc(8, 42, 1, 0, 'c');
+    shard(13.5, 46.5);
+    shard(22.5, 48.5);
+    tc(9, 50, 1, 0, 'c');
+    tc(2, 52.5, 1, 0, 'c');
+    shard(11.5, 54.5);
+    shard(20.5, 57.5);
+    shard(2.5, 60.5);
+    shard(4.5, 63.5);
+    shard(21.5, 63.5);
+
+    // ---- Kristalldom: durch das Loch in der Kuppel fällt das Polarlicht, ringsum wachsen Kristalle
+    shine(14, 2.7, 12.5, 9.5, [0.5, 0.9, 0.8], 0.75);
+    shard(5.5, 9.5, 1.15);
+    shard(22.5, 9.5, 1.15);
+    shard(5.5, 15.5, 1.15);
+    shard(22.5, 15.5, 1.15);
+    shard(11.5, 4.5, 1.15);
+    shard(17.5, 4.5, 1.15);
+    shard(11.5, 19.5, 1.15);
+    shard(17.5, 19.5, 1.15);
+    tc(26.5, 19, 0, 1, 'c');
+    tc(12.5, 22, 0, 1, 'c');
+
+    // ---- Funkfeld: Warnlichter auf den Masten, der Schein der Funkbude, Kristalle am Hang
+    beacon(33, 4);
+    beacon(42, 8);
+    beacon(50, 5);
+    beacon(46, 12);
+    shine(50.4, 1.9, 10.5, 4.8, AMBER, 0.8);
+    shard(33.5, 20.5);
+    shard(51.5, 21.5);
+    shard(36.5, 13.5);
+    shard(47.5, 3.5);
+    shard(31.5, 9.5, 0.85);
+    tc(30, 19.5, 1, 0, 'c');
+    tc(55, 21.5, -1, 0, 'c');
+
+    // ---- Gruft im Eis: Neonfackeln an Pfeilern und Wänden – hier brennt noch, was die Station fand
+    tc(62.5, 8, 0, 1, 'm');
+    tc(70.5, 8, 0, 1, 'c');
+    tc(78.5, 8, 0, 1, 'm');
+    tc(62.5, 14, 0, -1, 'c');
+    tc(66.5, 14, 0, -1, 'm');
+    tc(74.5, 14, 0, -1, 'c');
+    tc(69.5, 2, 0, 1, 'm');
+    tc(63.5, 21, 0, -1, 'c');
+    tc(75.5, 21, 0, -1, 'm');
+    tc(58, 11.5, 1, 0, 'm');
+    tc(82, 10.5, -1, 0, 'c');
+
+    // ---- Depot: Arbeitslampen in den Gängen, das Warnlicht über dem Ladehof
+    lantern(41.5, 51.6);
+    lantern(36, 53.5);
+    lantern(46.5, 53.5);
+    lantern(29, 56.5);
+    lantern(52.8, 55.8);
+    lantern(29, 60);
+    lantern(52.8, 61);
+    lantern(36, 62.5);
+    lantern(46.5, 62.5);
+    lantern(33, 65.5);
+    lantern(49, 65.5);
+    beacon(41, 58);
+    return L;
+  },
+};
+
+export const ARENAS: ArenaDef[] = [GRUFT, KRYPTA, BEINHAUS, STUFENSTADT, STURMFESTE, FROSTWARTE];

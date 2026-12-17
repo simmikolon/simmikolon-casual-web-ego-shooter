@@ -449,6 +449,8 @@ export interface Sky {
   halo: RGB;
   /** Silhouette der Türme am Horizont */
   ridge: RGB;
+  /** > 0: statt gotischer Türme steht ein verschneites Gebirge am Horizont (`ridge` ist die Farbe seines Schnees) */
+  peaks?: number;
 }
 
 export interface Theme {
@@ -782,6 +784,7 @@ export class Renderer {
     // die See liegt ein gutes Stück unter der Klippe
     gl.uniform4f(sky.u('uStorm'), st ? st.cover : 0, st ? st.flash : 0, st ? st.dir : 0, st ? cam.y + 7 : 0);
     gl.uniform2f(sky.u('uCamXZ'), cam.x, cam.z);
+    gl.uniform1f(sky.u('uPeaks'), sc.peaks ?? 0);
     this.fullscreen();
 
     // 2) Level

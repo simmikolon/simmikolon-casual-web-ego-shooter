@@ -34,6 +34,8 @@ uniform vec3 uSky[8];
 // w = Höhe des Auges über der See (0 = keine See hinter den Mauern)
 uniform vec4 uStorm;
 uniform vec2 uCamXZ;
+// > 0: Gebirge statt Türmen am Horizont
+uniform float uPeaks;
 out vec4 o;
 ${BAYER}
 float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -149,7 +151,20 @@ void main(){
       hh = spire = -99.0;
     }
   }
-  if (sv < max(hh, spire)) { c = uSky[7] * (1.0 + lit * 1.5); glow = 0.0; }
+  if (uPeaks > 0.0) {
+    // Polargebirge: zackige Grate rings um den Horizont. Oben liegt Schnee im Mondlicht, die
+    // Flanken stehen im Schatten, durchzogen von Rinnen voll Firn.
+    float m = 5.0 + 9.0 * (1.0 - abs(sin(a * 3.0 + 1.0))) + 6.0 * (1.0 - abs(sin(a * 8.0 + 2.3))) + 3.0 * (1.0 - abs(sin(a * 19.0 + 0.7))) + 1.5 * hash(vec2(floor(su / 2.0), 7.0));
+    if (sv < m) {
+      float d = m - sv;
+      float cap = step(d, 1.5 + 0.22 * m * hash(vec2(floor(su / 3.0), 11.0)));
+      float gully = step(0.82, hash(vec2(floor(su / 2.0), floor((sv + su * 0.5) / 3.0))));
+      c = uSky[7] * (cap > 0.5 ? 1.0 : gully > 0.5 ? 0.5 : 0.24) * (1.0 + lit * 1.5);
+      // am Fuß verschwimmt es im Dunst
+      c = mix(c, uSky[1] * 0.6, clamp(1.0 - sv / 5.0, 0.0, 1.0) * 0.7);
+      glow = 0.0;
+    }
+  } else if (sv < max(hh, spire)) { c = uSky[7] * (1.0 + lit * 1.5); glow = 0.0; }
 
   o = vec4(c, glow);
 }`;
