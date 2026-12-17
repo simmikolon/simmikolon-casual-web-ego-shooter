@@ -13,10 +13,12 @@ import {
   GATE_FREE,
   GATE_SHUT,
   HOT_LEVEL,
+  INFERNO,
   LEVEL_COLORS,
   MARKS,
   MUTATORS,
   PERKS,
+  SEAR_OUT,
   SOUL,
   TWIN_LEVEL,
   WEAPONS,
@@ -28,7 +30,7 @@ import type { Difficulty } from './game/difficulty';
 import { UZIS } from './art/uzi';
 import { ARSENAL } from './art/arsenal';
 import type { Renderer, RGB } from './gfx/renderer';
-import { angDiff } from './core/util';
+import { angDiff, clamp } from './core/util';
 
 export type Mode = 'title' | 'playing' | 'paused' | 'choice' | 'dead' | 'settings';
 
@@ -107,6 +109,12 @@ const BLOOD: RGB = [1, 0.22, 0.26];
 const TIDE_DUE: RGB = [0.45, 0.95, 1];
 /** Warnung vor der Gewitterfront: Schwefelgelb */
 const VOLT_DUE: RGB = [1, 0.9, 0.35];
+/** Warnung vor dem Funkensturm der Hölle */
+const CINDER_DUE: RGB = [1, 0.62, 0.22];
+/** Glut auf der Haut, kurz vor dem Entflammen */
+const WHITE_HOT: RGB = [1, 0.86, 0.5];
+/** Seelenlicht: so leuchten die Laternen unter den Dächern der Hölle – und so zeigt das Radar das nächste Dach */
+const SHELTER: RGB = [0.46, 0.9, 1];
 /** Stand des Eissiegels, solange es noch lädt */
 const SEAL_DIM: RGB = [0.36, 0.7, 0.82];
 const CURSE: RGB = [1, 0.3, 0.92];
@@ -989,6 +997,17 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       else hud.rect2d(arR, cx - 46, H / 2 - 7, -7, 15, RED, 1);
     }
 
+    // ---- Die Hölle: wer brennt (oder gleich Feuer fängt), dem züngeln Flammen vom unteren Bildrand herauf
+    const heat = g.ablaze ? 1 : clamp((g.sear - 0.55) / 0.45, 0, 1);
+    if (heat > 0) {
+      const lift = Math.round((1 - heat) * 20);
+      for (let x = -6, i = 0; x < W; x += 44, i++) {
+        const f = (Math.floor(ui.clock * 9) + i * 2) % 3;
+        const dy = Math.round(2 * Math.sin(ui.clock * 7 + i * 1.9));
+        hud.sprite2d('hsaum' + f, x, H - 28 + lift + dy, 1, WHITE, 0.9, g.ablaze ? 0.9 : 0.35 + 0.4 * heat);
+      }
+    }
+
     // ---- Leben (unten links)
     const low = g.hp <= g.maxHp * 0.3;
     const heal = g.healFlash;
@@ -1053,6 +1072,20 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       hud.fill(20, fy + 2, 32, 4, INK);
       hud.fill(21, fy + 3, 30, 2, [0.14, 0.09, 0.22]);
       hud.fill(21, fy + 3, Math.max(1, Math.round((30 * g.frost) / FROST_TIME)), 2, FROST, 0.7);
+    }
+
+    // ---- Glut (über Sprung und Raureif): so heiß ist einem schon – voll heißt: man brennt,
+    // und zwar, bis die Anzeige unter die Marke gefallen ist
+    if (g.sear > 0.02) {
+      const gy = (ui.touch ? H - 40 : H - 53) - (g.frost > 0 ? 13 : 0);
+      const blink = (Math.floor(ui.clock * 10) & 1) === 1;
+      const gc: RGB = g.ablaze ? (blink ? WHITE_HOT : BLOOD) : g.sear > 0.7 && blink ? WHITE_HOT : INFERNO;
+      hud.sprite2d('gluticon', 10, gy, 1, INK);
+      hud.sprite2d('gluticon', 9, gy - 1, 1, gc, g.ablaze ? 1 : 0.7);
+      hud.fill(20, gy + 2, 32, 4, INK);
+      hud.fill(21, gy + 3, 30, 2, [0.2, 0.06, 0.05]);
+      hud.fill(21, gy + 3, Math.max(1, Math.round(30 * g.sear)), 2, gc, g.ablaze ? 0.9 : 0.6);
+      if (g.ablaze) hud.fill(21 + Math.round(30 * SEAR_OUT), gy + 2, 1, 4, WHITE, 0.4);
     }
 
     // ---- Feuerrate / Rausch (unten rechts)
@@ -1215,6 +1248,13 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       hud.text('BLITZE! UNTER EIN DACH ODER ZUM ABLEITER', cx, boss && ui.unlockT <= 0 ? 46 : 37, 1, BLOOD, 0.5, 0.7);
     }
 
+    // der Funkensturm: erst die Warnung mit Frist, dann – solange er tobt – wohin man gehört
+    if (g.cinderIn > 0) {
+      if (Math.floor(ui.clock * 6) & 1) hud.text('FUNKENSTURM IN ' + Math.ceil(g.cinderIn) + ' - UNTER EIN DACH', cx, boss && ui.unlockT <= 0 ? 46 : 37, 1, CINDER_DUE, 0.5, 0.7);
+    } else if ((g.cinderLeft > 0 || g.ablaze) && g.exposed && Math.floor(ui.clock * 8) & 1) {
+      hud.text(g.ablaze ? 'DU BRENNST! UNTER EIN DACH' : 'FUNKENSTURM! UNTER EIN DACH', cx, boss && ui.unlockT <= 0 ? 46 : 37, 1, BLOOD, 0.5, 0.7);
+    }
+
     // ---- Radar (oben rechts)
     const rcx = W - 30,
       rcy = 30;
@@ -1284,6 +1324,28 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
         const big = Math.floor(ui.clock * 5) & 1 ? 3 : 2;
         hud.fill(Math.round(rcx + px - big / 2), Math.round(rcy + py - big / 2), big, big, p.kind === 'core' ? CORES[p.core].col : p.kind === 'boon' ? SOUL : p.kind === 'arm' ? WEAPONS[p.arm ?? 'shotgun'].col : CANDLE, 1);
       } else if (l < 19 && Math.floor(ui.clock * 5) & 1) hud.fill(Math.round(rcx + px), Math.round(rcy + py), 1, 1, WHITE, 1);
+    }
+    // die Hölle: droht oder tobt der Funkensturm, blinkt das nächste Dach als kleiner Giebel –
+    // außer Reichweite bleibt er als Richtungsmarke am Radarrand hängen
+    const roof = g.shelter;
+    if (roof) {
+      const dx = roof.x - g.x,
+        dz = roof.z - g.z;
+      let px = (-fz * dx + fx * dz) * sc,
+        py = -(fx * dx + fz * dz) * sc;
+      const l = Math.hypot(px, py);
+      if (l > 18) {
+        px *= 18 / l;
+        py *= 18 / l;
+      }
+      const rx0 = Math.round(rcx + px),
+        ry0 = Math.round(rcy + py);
+      const rc: RGB = Math.floor(ui.clock * 6) & 1 ? WHITE : SHELTER;
+      hud.fill(rx0, ry0 - 2, 1, 1, rc, 1);
+      hud.fill(rx0 - 1, ry0 - 1, 3, 1, rc, 1);
+      hud.fill(rx0 - 2, ry0, 5, 1, rc, 1);
+      hud.fill(rx0 - 2, ry0 + 1, 1, 1, rc, 1);
+      hud.fill(rx0 + 2, ry0 + 1, 1, 1, rc, 1);
     }
     hud.fill(rcx - 1, rcy - 1, 2, 2, WHITE, 0.6);
     hud.fill(rcx - 0.5, rcy - 4, 1, 3, WHITE, 0.3);

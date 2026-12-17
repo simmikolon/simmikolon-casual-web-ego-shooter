@@ -5,6 +5,7 @@ import { clamp, lerp, mulberry32 } from '../core/util';
 import { UZIS } from './uzi';
 import { arsenalSprites } from './arsenal';
 import { frostSprites } from './frost';
+import { hellSprites } from './hell';
 
 const OUT = hex('#0a0612');
 const DARKMOUTH = hex('#1a0514');
@@ -2172,6 +2173,8 @@ export function buildSprites(): Record<string, Pix> {
   s.rime1 = orb(1, emi('#1f8fc9'), emi('#c4f6ff'));
   // ... und ihre Kulisse: Wimpel, Wegweiser, Eiszapfen, Pinguine, das Auge im Eis
   Object.assign(s, frostSprites());
+  // Die Hölle: ihr Fürst, Höllenfeuer und Glutbrocken, Seelenlaternen, die Rippen des Titanen
+  Object.assign(s, hellSprites());
   s.lamp0 = lamp(0);
   s.lamp1 = lamp(1);
   s.rod0 = rodTip(0);

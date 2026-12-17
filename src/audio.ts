@@ -83,6 +83,15 @@ export class Audio {
   private windVol = -1;
   private lastStrike = 0;
   private lastBoltWarn = 0;
+  // Die Hölle: das Feuer tost als Dauerschleife, im Funkensturm faucht es auf (siehe setInferno)
+  private fireGain: GainNode | null = null;
+  private fireMid: BiquadFilterNode | null = null;
+  private fireMidGain: GainNode | null = null;
+  private fireVol = -1;
+  private fireRoof = -1;
+  private lastMeteor = 0;
+  private lastMeteorWarn = 0;
+  private lastCrackle = 0;
 
   private paused = false;
 
@@ -1351,6 +1360,139 @@ export class Audio {
     this.tone('sine', 330, 140, t + 0.07, 0.16, 0.16, this.sfxBus);
     this.burst('bandpass', 600, 2, t, 0.22, 0.24, this.sfxBus, 220);
     this.tone('sawtooth', 130, 64, t, 0.16, 0.2, this.sfxBus);
+  }
+
+  // ---------------------------------------------------------------- Die Hölle
+
+  /**
+   * Das Feuer der Hölle als Dauerschleife: ein tiefes Tosen, darüber ein Fauchen, das der
+   * Funkensturm aufreißt. `v` = Lautstärke (0 = aus, 1 = der Sturm tobt), `roof` = wie tief man
+   * unter Dach steht (0 = im Freien, 1 = im Gemäuer: dort klingt es dumpfer).
+   */
+  setInferno(v: number, roof: number): void {
+    if (!this.ctx || (v <= 0 && !this.fireGain)) return;
+    const ctx = this.ctx;
+    if (!this.fireGain) {
+      const src = ctx.createBufferSource();
+      src.buffer = this.noise;
+      src.loop = true;
+      // Tosen: tiefes Rauschen, das träge an- und abschwillt
+      const low = ctx.createBiquadFilter();
+      low.type = 'lowpass';
+      low.frequency.value = 240;
+      low.Q.value = 0.7;
+      // Fauchen: ein Band in den Mitten
+      const mid = ctx.createBiquadFilter();
+      mid.type = 'bandpass';
+      mid.frequency.value = 900;
+      mid.Q.value = 0.6;
+      const mg = ctx.createGain();
+      mg.gain.value = 0.2;
+      const g = ctx.createGain();
+      g.gain.value = 0;
+      src.connect(low);
+      src.connect(mid);
+      mid.connect(mg);
+      low.connect(g);
+      mg.connect(g);
+      g.connect(this.sfxBus);
+      const lfo = ctx.createOscillator();
+      lfo.frequency.value = 0.31;
+      const lg = ctx.createGain();
+      lg.gain.value = 70;
+      lfo.connect(lg);
+      lg.connect(low.frequency);
+      lfo.start();
+      src.start(0, 0.73);
+      this.fireGain = g;
+      this.fireMid = mid;
+      this.fireMidGain = mg;
+    }
+    if (Math.abs(v - this.fireVol) < 0.01 && Math.abs(roof - this.fireRoof) < 0.02) return;
+    this.fireVol = v;
+    this.fireRoof = roof;
+    const t = ctx.currentTime;
+    this.fireGain.gain.setTargetAtTime(v * (0.36 - 0.14 * roof), t, 0.25);
+    this.fireMid!.frequency.setTargetAtTime(700 + 900 * v - 300 * roof, t, 0.4);
+    this.fireMidGain!.gain.setTargetAtTime(0.18 + 0.5 * v * (1 - 0.6 * roof), t, 0.3);
+  }
+
+  /** Der Funkensturm zieht auf: die Vulkane grollen, darüber ein Hornruf aus der Tiefe. */
+  cinderWarn(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone('sawtooth', 38, 58, t, 3.2, 0.2, this.sfxBus, 0.6);
+    this.burst('lowpass', 160, 1.0, t, 3.4, 0.34, this.sfxBus, 620);
+    this.burst('bandpass', 500, 1.2, t + 0.5, 3, 0.12, this.sfxBus, 1900);
+    for (let i = 0; i < 3; i++) {
+      this.tone('sawtooth', midi(45 + this.key), midi(45 + this.key), t + i * 0.95, 0.62, 0.09, this.delay, 0.08);
+      this.tone('square', midi(52 + this.key), midi(51 + this.key), t + i * 0.95, 0.62, 0.05, this.delay, 0.08);
+      this.tone('triangle', midi(58 + this.key), midi(57 + this.key), t + i * 0.95 + 0.3, 0.42, 0.09, this.delay, 0.04);
+    }
+  }
+
+  /** Er bricht los: die Vulkane speien, eine Walze aus Feuer fegt über den Krater. */
+  cinderBreak(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.burst('lowpass', 200, 0.8, t, 2.2, 0.6, this.sfxBus, 2400);
+    this.burst('bandpass', 420, 0.9, t + 0.15, 1.9, 0.3, this.sfxBus, 2800);
+    this.burst('highpass', 3600, 0.5, t + 0.5, 1.4, 0.13, this.sfxBus, 7000);
+    this.tone('sine', 62, 30, t, 1.6, 0.5, this.sfxBus, 0.04);
+    this.tone('sawtooth', 92, 40, t, 0.9, 0.2, this.sfxBus, 0.02);
+  }
+
+  /** Funken prasseln auf Stein: ein kurzes, helles Knacken. vol 0..1 */
+  crackle(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (t - this.lastCrackle < 0.05) return;
+    this.lastCrackle = t;
+    this.burst('highpass', 3200 + Math.random() * 3600, 1.5, t, 0.025 + Math.random() * 0.03, (0.05 + Math.random() * 0.07) * vol, this.sfxBus);
+  }
+
+  /** Das Mal eines Glutbrockens glimmt auf: von hoch oben ein Pfeifen, das fällt. */
+  meteorWarn(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (t - this.lastMeteorWarn < 0.16) return;
+    this.lastMeteorWarn = t;
+    this.tone('sine', 1900, 520, t, 0.9, 0.05, this.delay, 0.25);
+    this.burst('bandpass', 2600, 3, t, 0.9, 0.06, this.sfxBus, 700);
+  }
+
+  /** Ein Glutbrocken schlägt ein: ein dumpfer Schlag, Gestein birst, Glut zischt. vol = wie nah (0..1) */
+  meteor(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (t - this.lastMeteor < 0.08) return;
+    this.lastMeteor = t;
+    const v = Math.min(1, vol);
+    this.tone('sine', 120, 30, t, 0.55, 0.62 * v, this.sfxBus);
+    this.burst('lowpass', 700 + 1500 * v, 0.8, t, 0.6, 0.55 * v, this.sfxBus, 90);
+    if (v > 0.3) {
+      this.burst('bandpass', 1800, 0.9, t + 0.02, 0.28, 0.3 * v, this.sfxBus, 420);
+      this.burst('highpass', 4200, 0.6, t + 0.08, 0.5, 0.13 * v, this.sfxBus, 8000);
+    }
+    this.burst('lowpass', 300, 0.6, t + 0.2, 1.3, 0.14 * v, this.delay, 70);
+  }
+
+  /** Der Spieler fängt Feuer: es lodert auf. */
+  ignite(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.burst('bandpass', 500, 0.9, t, 0.6, 0.42, this.sfxBus, 3200);
+    this.burst('highpass', 3000, 0.6, t + 0.05, 0.5, 0.2, this.sfxBus, 8000);
+    this.tone('sawtooth', 110, 260, t, 0.3, 0.22, this.sfxBus, 0.02);
+    this.tone('square', midi(70 + this.key), midi(64 + this.key), t + 0.05, 0.35, 0.07, this.delay, 0.01);
+  }
+
+  /** Die Flammen am Spieler erlöschen: ein Zischen, das verklingt. */
+  douse(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.burst('highpass', 5200, 0.6, t, 0.5, 0.16, this.sfxBus, 1800);
+    this.tone('sine', 420, 180, t, 0.25, 0.08, this.sfxBus, 0.02);
   }
 
   // ---------------------------------------------------------------- Die neue Brut

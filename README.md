@@ -273,7 +273,8 @@ Monster: Ghul (Nahkampf), Irrlicht (schneller Schädelschwarm), Speier
 (Fernkampf), Blähling (explodiert – reißt andere mit), Koloss (dicker Brocken)
 und der Fürst (im Klosterhof der Gruftfürst, in der Krypta der Aschefürst, im
 Beinhaus der Gebeinfürst, in der Stufenstadt der Flutfürst, in der Sturmfeste
-der Sturmfürst, in der Frostwarte der Frostfürst). Dazu kommt mit
+der Sturmfürst, in der Frostwarte der Frostfürst, in der Hölle der
+Höllenfürst). Dazu kommt mit
 den Wellen die übrige Brut der Gruft – jede Art verlangt eine eigene Antwort:
 
 | Monster | ab Welle | Eigenheit | Antwort |
@@ -318,7 +319,8 @@ Monster einen Teil der Arbeit tun:
   es taumelt alles, was ihm gerade zuhörte – gut zweieinhalb Sekunden, in denen
   niemand zuschlägt, springt oder platzt.
 
-Stirbt ein Monster an der Galle oder unter einem Häscher, ist das ein
+Stirbt ein Monster an der Galle oder unter einem Häscher (ebenso am Blitz der
+Sturmfeste oder unter einem Glutbrocken der Hölle), ist das ein
 `EIGENTOR!`: der Kill zählt für den Spieler, mit doppelten Punkten. Geschieht
 etwas davon zum ersten Mal vor den eigenen Augen, steht einmal in der
 Hinweiszeile, was da gerade passiert ist (`GALLE ÄTZT AUCH DIE BRUT`) – wie
@@ -366,6 +368,7 @@ ersten Schuss losstürmt.
 | Die Stufenstadt | 3 Minuten im Beinhaus überleben |
 | Die Sturmfeste | 3 Minuten in der Stufenstadt überleben |
 | Die Frostwarte | 3 Minuten in der Sturmfeste überleben |
+| Die Hölle | 3 Minuten in der Frostwarte überleben |
 
 Die nächste Arena öffnet sich noch während der Partie, sobald die Zeit
 erreicht ist (Einblendung und Fanfare); bis dahin steht das Ziel unter der
@@ -499,7 +502,7 @@ Wetterleuchten – der Donner kommt mit Verzug.
   Malen und dem Schein, den sie werfen. Die Schutzkreise der Ableiter
   werden dabei weiß, damit man sie im roten Licht noch findet.
 
-**Die Frostwarte:** Die mit Abstand größte Arena (84 x 68 Felder) – eine
+**Die Frostwarte:** Eine der beiden großen Arenen (84 x 68 Felder) – eine
 verlassene Forschungsstation in der Antarktis, eingegraben in den Gletscher.
 Polarnacht, Südlicht über dem Gebirge am Horizont, und es schneit. Man beginnt
 im **Stationshof**: Altar im Runenring, rote Wohncontainer, ein Funkmast, ein
@@ -594,6 +597,84 @@ geschah:
   die Pistenraupe, der Turm und der Eisblock des Erfrorenen; Zelt, Schlitten
   und Schneemann stehen auf niedrigen Schneehügeln, um die man herumläuft.
 
+**Die Hölle:** Die größte aller Arenen (104 x 92 Felder) – ein Krater voller
+Glut unter einer schwarzen Sonne, deren Flammenkranz durch Aschewolken brennt;
+am Horizont speien Vulkane. Man beginnt im Süden in der **Torhalle** vor dem
+Höllentor. Davor liegt das **Knochenfeld**: über den Weg nach Norden wölben
+sich die Rippen eines Titanen, sein Schädel liegt daneben in der Asche. In der
+Mitte des Kraters der **Glutsee** mit der Insel, auf der eine
+**Stufenpyramide** steht – auf ihrer Spitze der Altar, über dem eine Säule aus
+Licht in die Sonne steigt. Drei Stege führen hinüber (Süden, Westen, Osten),
+zwei weitere von der Insel nach Norden. Im Westen liegt die
+**Seelenschmiede**, im Osten der **Kerker**: zwei Pfeilerhallen im Fels, durch
+die je ein Glutfall stürzt (Ambosse und Ketten hier, Käfige und Gerippe dort).
+Im Norden steigen zwei **Terrassen** den Kraterrand hinauf, mit einem Tempel,
+Arkaden unter der Klippe und einer Glutrinne, die über zwei Wehre in den See
+stürzt. Acht Obsidiannadeln und die Pyramide sind von überall zu sehen –
+verlaufen kann man sich trotzdem.
+
+- **Funkenflug:** Unter freiem Himmel treiben Funken im heißen Wind, und schon
+  bei ruhigem Himmel stürzt alle paar Sekunden ein **Glutbrocken** herab. Er
+  kündigt sich an: ein glühendes Mal am Boden, ein Ring zieht sich zusammen,
+  in der Mitte wächst sein Schatten – nach anderthalb Sekunden schlägt er ein
+  (die letzten Augenblicke sieht man ihn mit seinem Schweif stürzen). Wer dann
+  im Mal steht, verliert 20 Leben; der Sprung trägt hindurch. Unter ein Dach
+  fällt keiner.
+- **Brandherde:** Wo ein Brocken einschlägt, brennt der Boden gut fünf
+  Sekunden weiter. Wer hindurchläuft, verliert rund 8 Leben pro Sekunde und
+  nimmt Glut mit (siehe unten); im Sprung kommt man heil hinüber. In Glut und
+  Wasser bleibt kein Brandherd zurück.
+- **Der Glutbrocken trifft auch die Brut.** Kleines Volk erschlägt er
+  (`EIGENTOR!`, doppelte Punkte), alles andere brennt und taumelt, Schilde
+  zerspringen. Läufer, die durch einen Brandherd rennen, fangen Feuer. Unter
+  Dach sind auch die Monster sicher – wer sie erschlagen sehen will, lockt sie
+  ins Freie.
+- **Der Funkensturm:** Ab der zweiten Welle bricht immer wieder der
+  Funkensturm los – dazwischen liegt etwa eine Dreiviertelminute Ruhe. Fünf
+  Sekunden Vorwarnung (`FUNKENSTURM IN 5 - UNTER EIN DACH`: der Himmel glüht
+  auf, die Vulkane brechen aus, der Wind dreht auf), dann jagen die Funken gut
+  neun Sekunden lang (mit den Wellen bis zu vierzehn) als Striche quer durchs
+  Bild, Glut fegt über den Boden, und es hagelt Glutbrocken – die Hälfte davon
+  dicht bei dem, der noch im Freien steht, und mit kürzerer Vorwarnung.
+- **Glut auf der Haut:** Wer im Funkensturm unter freiem Himmel steht, wird
+  heiß – die Glut-Anzeige (Flamme, links unten über dem Sprung) füllt sich in
+  gut drei Sekunden. Ist sie voll, **brennt man** (`DU BRENNST!`, Flammen
+  züngeln vom unteren Bildrand herauf): rund 8 Leben pro Sekunde, bis die
+  Anzeige unter ihre Marke gefallen ist. Unter einem Dach kühlt man in einer
+  knappen Sekunde ab, im Freien erst, wenn der Sturm vorbei ist. Auch sonst
+  bleibt Glut kleben: ein Treffer vom Glutbrocken, ein Brandherd, ein
+  Pechschädel des Fürsten und jeder Schritt durch die Lava füllen die Anzeige
+  ein Stück – wer schon angesengt in den Sturm gerät, brennt schneller.
+- **Dächer:** Schutz bieten die Torhalle, die beiden Hallen, der Tempel und
+  die Arkaden der Terrassen, die Kolonnaden am Seeufer, die Torbögen an den
+  Stegen und gut zwanzig **Baldachine**, die über den ganzen Krater verteilt
+  stehen. Unter Baldachinen, Bögen und Arkaden hängen **Seelenlaternen**: ihr
+  kaltes, blaues Licht ist im roten Krater von weitem zu sehen – wer es eilig
+  hat, läuft auf das Blau zu. Und das **Radar** hilft: solange der Sturm droht
+  oder tobt (oder man brennt) und man im Freien steht, blinkt dort das nächste
+  Dach als kleiner Giebel – liegt es außer Reichweite, hängt er als
+  Richtungsmarke am Radarrand. Die Brut drängt hinterher; im Sturm schwelt,
+  was von ihr im Freien steht.
+- Glut verbrennt wie in der Krypta, und sie liegt hier auf allen Ebenen: im
+  See, in der Rinne der oberen Terrasse, in Gruben auf dem Knochenfeld und in
+  den Hallen. Läufer müssen über die Stege und Treppen.
+- Hier gibt es etwas mehr Irrlichter, Blählinge, Kolosse, Speier und Unken.
+- **Der Höllenfürst** wirft **Pechschädel**: wer getroffen wird, an dem klebt
+  Glut. Statt des Fluchrings ruft er den Funkensturm, mit nur gut drei
+  Sekunden Vorwarnung. Tobt der schon, lässt er Glutbrocken regnen: erst ein
+  Kranz von Malen rings um den Spieler (das erste dort, wo man gleich steht),
+  als Nachsalve eine Spur von ihm her. Wer unter einem Dach steht, unter dem
+  brechen stattdessen Glutsäulen aus dem Boden – sicher ist man vor ihm
+  nirgends. Fällt er, legt sich der Sturm sofort, und die Male, die noch
+  glimmen, erlöschen.
+- Unter dem Blutmond brennt der Kranz der schwarzen Sonne blutrot.
+
+Kulisse: Banner der Hölle wehen an Torhalle, Torbögen, Tempel und Hallen;
+Schädel auf Pfählen säumen die Wege, Knochenhände greifen aus Asche und Glut,
+über Kratern steht Schwefeldampf, Glutketten spannen sich von den Nadeln der
+Insel zu den Feuerschalen der Pyramide, und in jeder Feuerschale brennt
+Höllenfeuer.
+
 ## Entwickeln
 
 ```bash
@@ -646,6 +727,7 @@ src/
                    Sonderwaffen (Flinte, Kettensäge, Granaten, Plasma, Raketen), Monster, Fürst, Vorzeichen, Beute und Seelenschale, Fallgitter,
                    Wasser und Flut, Unwetter (Regen, Blitze, Gewitterfront),
                    Eissiegel, Eis und Schnee (Schneeböen, Whiteout, Eiszapfen),
+                   Funkenflug und Funkensturm (Glutbrocken, Brandherde, Glut auf der Haut),
                    Kulisse (Requisiten, Pinguine, die Gestalt unter dem Eis, Fußspuren), Spawn-Regisseur
     particles.ts   Partikel
 ```
@@ -674,7 +756,7 @@ zwei Punkten, `beacon` ein kreisendes Leuchtfeuer, `critters` Getier ohne
 Anteil am Kampf, `deep` die Runde dessen, was unter dem Eis schwimmt. Lichter
 kennen neben dem Flackern drei Betriebsarten (`mode`): `blink` (Warnlicht),
 `broken` (Wackelkontakt) und `steady`. Die Sprites der Frostwarte stehen in
-`src/art/frost.ts`.
+`src/art/frost.ts`, die der Hölle in `src/art/hell.ts`.
 Optional: Monster-Mischung (`mix`),
 Tonart der Musik (`musicKey`), ein Hinweis zur ersten Welle (`tip`) sowie Name,
 Färbung und Kampfweise des Fürsten (`boss`, `bossTint`, `bossKind`).
@@ -767,10 +849,24 @@ Haftung und der Rückstoß klingt langsamer ab – mehr steckt nicht dahinter.
 verschneites Gebirge, und `lightReach` lässt in sehr großen Arenen ferne
 Lichter früher ausblenden, damit die 64 Lichter für die Umgebung reichen.
 
+Der Funkenflug der Hölle (`embers: true`) nutzt wieder dieselbe Himmelskarte:
+ein Kasten aus Funken um die Kamera, die bei ruhigem Himmel träge aufsteigen
+und im Sturm als Striche mit dem Wind herabjagen. Der Funkensturm ist ein
+einziger Wert (`Game.cinder`), den `Game.theme()` in Nebel, Grundlicht und
+Himmel mischt; `Theme.sky.hell` schaltet den Höllenhimmel ein (schwarze Sonne
+mit Flammenkranz, Aschewolken, Vulkane am Horizont, Funken) und lässt ihn über
+1 hinaus wüten (Ausbrüche, Lavabomben). Glutbrocken (`Game.callMeteor()`)
+fallen wie die Blitze nur auf Zellen unter freiem Himmel und treffen nur, wer
+dort steht; die Glut auf der Haut ist `Game.sear`. Anders als in der Krypta
+liegt die Lava hier auf mehreren Höhenstufen – ihre Oberfläche kennt
+`Arena.surfaceAt()`. Mit `flanks` zeigen hohe Mauern, die auf verschieden
+hohen Sockeln nebeneinanderstehen (die Kraterwand über drei Terrassen), ihre
+Flanke zur niedrigeren Nachbarin, statt dort durchsichtig zu sein.
+
 ### Hilfen zum Testen (URL-Parameter)
 
 - `?arena=2` (oder `?arena=krypta`, `?arena=beinhaus`, `?arena=stufenstadt`,
-  `?arena=sturmfeste`, `?arena=frostwarte`) – startet in dieser
+  `?arena=sturmfeste`, `?arena=frostwarte`, `?arena=hoelle`) – startet in dieser
   Arena, auch wenn sie noch gesperrt ist; `?unlock` öffnet für diesen Besuch
   alle Arenen
 - `?stufe=1` (oder `?stufe=novize`, `pilger`, `templer`, `maertyrer`) – wählt
@@ -784,7 +880,8 @@ Lichter früher ausblenden, damit die 64 Lichter für die Umgebung reichen.
   bestimmten Mal); `&front` lässt in der Sturmfeste gleich die Gewitterfront
   aufziehen (`&front=20`: sie tobt 20 Sekunden), `&whiteout` in der Frostwarte
   den Whiteout (`&whiteout=20` ebenso); `&siegel=auf` bricht dort alle
-  Eissiegel sofort
+  Eissiegel sofort; `&funkensturm` lässt in der Hölle gleich den Funkensturm
+  losbrechen (`&funkensturm=20`: er tobt 20 Sekunden)
 - `&nur=toad` – nur diese Art kommt als Nachschub (`leaper` = Häscher,
   `wraith` = Schemen, `toad` = Unke, `ringer` = Glöckner, `slime` = Gallert,
   ebenso `grunt`, `skull`, `spitter`, `bloater`, `brute`); `&ohne=wraith,slime`
@@ -800,6 +897,7 @@ Lichter früher ausblenden, damit die 64 Lichter für die Umgebung reichen.
   Unke, Glöckner, die drei Gallerte und der Langfinger; `?zoo=lord`: dazu der Fürst,
   `?zoo=male`: jedes mit einem Mal, `?zoo=glut`: Glutsäulen in vier Stadien,
   `?zoo=blitz`: die Male der Blitze in vier Stadien,
+  `?zoo=brocken`: Glutbrocken der Hölle in vier Stadien samt zwei Brandherden (ohne Monster),
   `?zoo=waffen`: die fünf Sonderwaffen am Boden, `?zoo=leer`: nur die Arena)
 - `&at=16,27,-90` – stellt den Spieler an diese Stelle (x, z, Blickrichtung in
   Grad); `&gitter=zu` lässt alle Fallgitter herab; `&nohud` blendet das HUD
@@ -807,7 +905,7 @@ Lichter früher ausblenden, damit die 64 Lichter für die Umgebung reichen.
 - `?sim=5` – spielt 5 Partien im Zeitraffer, Ergebnis in der Konsole
   (`&cores=0` / `&alt=0` / `&dash=0`: der Bot ignoriert Kerne, die Entladung
   bzw. den Sprung; `&arena=2` für die Glutkrypta, `&arena=3` fürs Beinhaus,
-  `&arena=4` für die Stufenstadt, `&arena=5` für die Sturmfeste, `&arena=6` für die Frostwarte; `&stufe=...` und `&perk=...` wie oben;
+  `&arena=4` für die Stufenstadt, `&arena=5` für die Sturmfeste, `&arena=6` für die Frostwarte, `&arena=7` für die Hölle; `&stufe=...` und `&perk=...` wie oben;
   `&simmax=1800` lässt eine Partie höchstens so viele Sekunden dauern, sonst
   900; `&kern=frost` misst einen Kern allein, `&waffe=plasma` eine Sonderwaffe,
   `&waffe=aus` die Partie ohne). In der Ausgabe stehen u. a.
@@ -815,15 +913,18 @@ Lichter früher ausblenden, damit die 64 Lichter für die Umgebung reichen.
   `kraft` (aufgesammelte Kraftgaben), `licht` (gefundene Lebenslichter /
   abgewendete Tode), `dieb` (erlegte / gesichtete Langfinger), `galle`
   (Schläge durch Pfützen der Unken), `eigentor` (Monster, die an Galle,
-  unter einem Häscher oder am Blitz starben), `blitz` (vom Blitz erschlagene
-  Monster / Treffer am Spieler), `siegel` (Sekunde, in der jedes Eissiegel
+  unter einem Häscher, am Blitz oder unter einem Glutbrocken starben), `blitz` (vom Blitz erschlagene
+  Monster / Treffer am Spieler), `funken` (Funkenstürme / wie oft der Spieler
+  Feuer fing), `brocken` (vom Glutbrocken erschlagene Monster / Treffer am
+  Spieler), `brand` (Schläge durch Brandherde), `siegel` (Sekunde, in der jedes Eissiegel
   brach) und `rotten` (eingezogene / zersprengte Rotten). Richtwert für die Abstimmung im Klosterhof: der Bot hält
   als Märtyrer gut 3 Minuten durch, als Templer gut 5, als Pilger gut 10, als
   Novize über 20.
 - `&debug` – legt die laufende Partie in der Konsole als `game` offen
   (z. B. `game.startFlood()` in der Stufenstadt, `game.startFront(3, 10)` oder
   `game.callBolt(x, z, 1)` in der Sturmfeste, `game.startWhiteout(10)` oder
-  `game.openSeals()` in der Frostwarte)
+  `game.openSeals()` in der Frostwarte, `game.startCinders(3, 12)` oder
+  `game.callMeteor(x, z, 1.5)` in der Hölle)
 - `?debug=art` – zeigt alle erzeugten Grafiken; `&ab=163` beginnt bei dieser
   Kachel, `&spr=ping` zeigt nur die Sprites, deren Name so anfängt – jedes
   einzeln; `&zoom=3` vergrößert

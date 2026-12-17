@@ -36,6 +36,9 @@ uniform vec4 uStorm;
 uniform vec2 uCamXZ;
 // > 0: Gebirge statt Türmen am Horizont
 uniform float uPeaks;
+// > 0: Höllenhimmel – Vulkane, schwarze Sonne, Funkenflug, Feuermeer; über 1 hinaus: so sehr
+// tobt der Funkensturm (die Vulkane speien, die Funken fliegen dichter)
+uniform float uHell;
 out vec4 o;
 ${BAYER}
 float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -89,13 +92,29 @@ void main(){
   if (dm < 8.5) {
     float cr = hash(floor(vec2(du * 0.7, sv) / 2.0) + 3.0);
     c = mix(uSky[4], uSky[5], step(0.62, cr));
-    // Schattenseite -> Sichelform
-    if (length(vec2(du * 0.7 + 4.0, sv - 48.5)) > 9.0) c *= 0.55;
-    glow = 0.06;
+    if (uHell > 0.0) {
+      // die schwarze Sonne: eine Scheibe aus Finsternis, an ihrem Rand brennt der Kranz
+      float edge = smoothstep(6.4, 8.5, dm);
+      c += uSky[6] * edge * edge * 1.1;
+      glow = edge * 0.45;
+    } else {
+      // Schattenseite -> Sichelform
+      if (length(vec2(du * 0.7 + 4.0, sv - 48.5)) > 9.0) c *= 0.55;
+      glow = 0.06;
+    }
   } else {
     float halo = max(0.0, 1.0 - (dm - 8.5) / 16.0);
     halo = floor(halo * halo * 6.0 + dth) / 6.0;
     c += uSky[6] * halo * 0.6;
+    if (uHell > 0.0) {
+      // Protuberanzen: Flammenzungen, die um die Scheibe wandern
+      float ra = atan(sv - 46.0, du * 0.7);
+      float ray = 0.5 + 0.5 * sin(ra * 9.0 + uTime * 0.5) * sin(ra * 4.0 - uTime * 0.31);
+      float corona = max(0.0, 1.0 - (dm - 8.5) / (5.0 + 17.0 * ray));
+      corona = floor(corona * corona * 6.0 + dth) / 6.0;
+      c += uSky[6] * corona * 0.85;
+      glow = max(glow, corona * 0.4);
+    }
   }
 
   // Gewitterhimmel: eine Wolkendecke zieht über die Arena, in ihr zuckt das Wetterleuchten
@@ -110,6 +129,7 @@ void main(){
     // dicke Wolken sind dunkel, an ihren Rändern fängt sich das Licht vom Horizont
     float rim = dens * (1.0 - dens) * 4.0;
     c = mix(c, uSky[2], dens * 0.92) + uSky[1] * rim * 0.32;
+    if (uHell > 0.0) glow *= 1.0 - 0.85 * dens;
     // Wetterleuchten: von innen erhellt, am hellsten in seiner Richtung; dünne Stellen strahlen,
     // dicke stehen als Schattenriss davor
     if (uStorm.y > 0.0) {
@@ -123,11 +143,60 @@ void main(){
     }
   }
 
+  if (uHell > 0.0 && sv > -1.0) {
+    // Funkenflug: in jeder Spalte steigen Funken auf und verglühen auf dem Weg nach oben
+    float fury = clamp(uHell - 1.0, 0.0, 1.0);
+    float rise = sv - uTime * (4.0 + 9.0 * hash(vec2(su, 1.0)));
+    float eh = hash(vec2(su, floor(rise / 21.0)));
+    if (eh > 0.955 - 0.075 * fury && mod(rise, 21.0) < 1.0 + step(0.99 - 0.05 * fury, eh)) {
+      float fade = clamp(1.15 - sv / 58.0, 0.0, 1.0);
+      c += mix(uSky[1], uSky[3], fract(eh * 31.0)) * fade * 1.5;
+      glow = max(glow, 0.35 * fade);
+    }
+  }
+
   // Silhouette: gotische Türme jenseits der Mauern
   float cell = floor(su / 6.0);
   float tower = step(0.72, hash(vec2(cell, 9.0))) * (10.0 + 22.0 * hash(vec2(cell, 5.0)));
   float spire = tower > 0.0 ? tower - abs(mod(su, 6.0) - 2.5) * 2.5 : 0.0;
   float hh = 7.0 + 4.0 * abs(sin(a * 4.0 + 1.0)) + 2.0 * hash(vec2(floor(su / 3.0), 7.0));
+  // Hölle: statt der Türme der zerklüftete Kraterrand und drei Vulkane – vdu ist der Abstand zur
+  // Achse des Kegels, an dem man gerade steht, vtop die Höhe seines Schlunds
+  float vdu = 0.0;
+  float vtop = 0.0;
+  if (uHell > 0.0) {
+    hh = 3.5 + 5.0 * (1.0 - abs(sin(a * 5.0 + 1.0))) + 3.0 * (1.0 - abs(sin(a * 13.0 + 2.3))) + 1.5 * hash(vec2(floor(su / 2.0), 7.0));
+    spire = 0.0;
+    for (int k = 0; k < 3; k++) {
+      float vc = k == 0 ? 256.0 : (k == 1 ? 452.0 : 72.0);
+      float vh = k == 0 ? 44.0 : (k == 1 ? 27.0 : 33.0);
+      float d = mod(su - vc + 512.0, 1024.0) - 512.0;
+      float cone = min(vh - abs(d) * 0.6 + 1.6 * hash(vec2(floor(su / 2.0), 3.0 + float(k))), vh - 6.0 + 1.2 * hash(vec2(floor(su / 3.0), 17.0)));
+      if (cone > spire) {
+        spire = cone;
+        vdu = d;
+        vtop = vh - 6.0;
+      }
+    }
+    // über dem Schlund steht der Feuerschein
+    if (vtop > 0.0 && sv >= spire) {
+      // ... und im Funkensturm speit der Berg: die Säule wächst, flackert und reißt Glutfetzen mit
+      float fury = clamp(uHell - 1.0, 0.0, 1.0);
+      float up = max(sv - vtop, 0.0);
+      float plume = exp(-up / (11.0 + 20.0 * fury)) * exp(-vdu * vdu / (130.0 + 260.0 * fury * (0.3 + up * 0.03))) * (0.7 + 0.3 * sin(uTime * (0.9 + 5.0 * fury) + vtop + up * 0.2 * fury));
+      plume = floor(plume * 6.0 + dth) / 6.0;
+      c += uSky[3] * plume * (0.8 + 0.9 * fury);
+      glow = max(glow, plume * (0.3 + 0.3 * fury));
+      if (fury > 0.0) {
+        // Glutfetzen: Bahnen, die aus dem Schlund aufsteigen und seitwärts wegkippen
+        float lane = floor((vdu + up * 0.35 * sign(vdu)) / 3.0);
+        float ph = fract(hash(vec2(lane, vtop)) + uTime * (0.25 + 0.3 * hash(vec2(lane, 2.0))));
+        float bomb = step(abs(up - ph * 46.0), 1.0) * step(0.55, hash(vec2(lane, 5.0))) * step(abs(vdu), 8.0 + up * 0.5) * (1.0 - ph);
+        c += uSky[3] * bomb * fury * 1.6;
+        glow = max(glow, bomb * fury * 0.5);
+      }
+    }
+  }
   if (uStorm.w > 0.0) {
     // die Feste steht an der Klippe: nach Norden liegt die See, dort gibt es keine Türme
     float land = smoothstep(150.0, 230.0, abs(du));
@@ -138,16 +207,27 @@ void main(){
       float dist = uStorm.w * 114.0 / (0.5 - sv);
       vec2 sp = vec2(cos(a), sin(a)) * dist + uCamXZ;
       float swell = vn(sp * 0.07 + vec2(0.0, uTime * 0.21));
-      float w = fract(sp.y * 0.16 + swell * 2.2 + uTime * 0.3);
-      float crest = step(w, 0.13) * step(0.42, vn(sp * vec2(0.5, 0.11) + vec2(uTime * 0.2, 3.0)));
-      float near = exp(-dist / 150.0);
-      float da = abs(mod(a - uStorm.z + 3.14159265, 6.2831853) - 3.14159265);
-      float fl = uStorm.y * (0.2 + 0.8 * exp(-da * da * 1.5));
-      vec3 sea = mix(uSky[1] * 0.7, uSky[7] + uSky[1] * (0.16 + 0.2 * swell), near);
-      sea += (uSky[1] * 0.9 + uSky[4] * 0.35 * exp(-du * du / 2600.0)) * crest * near;
-      sea += uSky[3] * fl * (0.1 + 0.5 * crest * near + 0.2 * swell);
-      c = sea;
-      glow = crest * near * fl * 0.25;
+      if (uHell > 0.0) {
+        // das Feuermeer: schwarze Schollen treiben auf der Glut, in den Rissen dazwischen leuchtet sie
+        float crust = vn(sp * 0.085 + vec2(uTime * 0.05, uTime * 0.03)) * 0.62 + vn(sp * 0.26 - vec2(uTime * 0.04, 0.0)) * 0.38;
+        float heat = smoothstep(0.44, 0.6, crust);
+        heat = floor(heat * 4.0 + dth) / 4.0;
+        float near = exp(-dist / 210.0);
+        vec3 fire = mix(uSky[1] * 0.85, uSky[3] * 1.1, heat * (0.55 + 0.45 * swell));
+        c = mix(uSky[1] * 0.8, mix(uSky[7] * 1.5, fire, 0.2 + 0.8 * heat), near) + uSky[3] * uStorm.y * 0.12;
+        glow = heat * near * 0.28;
+      } else {
+        float w = fract(sp.y * 0.16 + swell * 2.2 + uTime * 0.3);
+        float crest = step(w, 0.13) * step(0.42, vn(sp * vec2(0.5, 0.11) + vec2(uTime * 0.2, 3.0)));
+        float near = exp(-dist / 150.0);
+        float da = abs(mod(a - uStorm.z + 3.14159265, 6.2831853) - 3.14159265);
+        float fl = uStorm.y * (0.2 + 0.8 * exp(-da * da * 1.5));
+        vec3 sea = mix(uSky[1] * 0.7, uSky[7] + uSky[1] * (0.16 + 0.2 * swell), near);
+        sea += (uSky[1] * 0.9 + uSky[4] * 0.35 * exp(-du * du / 2600.0)) * crest * near;
+        sea += uSky[3] * fl * (0.1 + 0.5 * crest * near + 0.2 * swell);
+        c = sea;
+        glow = crest * near * fl * 0.25;
+      }
       hh = spire = -99.0;
     }
   }
@@ -164,7 +244,25 @@ void main(){
       c = mix(c, uSky[1] * 0.6, clamp(1.0 - sv / 5.0, 0.0, 1.0) * 0.7);
       glow = 0.0;
     }
-  } else if (sv < max(hh, spire)) { c = uSky[7] * (1.0 + lit * 1.5); glow = 0.0; }
+  } else if (sv < max(hh, spire)) {
+    c = uSky[7] * (1.0 + lit * 1.5);
+    glow = 0.0;
+    if (uHell > 0.0) {
+      // der Fels steht im Widerschein der Glut: zum Fuß hin heller
+      c += uSky[1] * 0.11 * clamp(1.0 - sv / 13.0, 0.0, 1.0);
+      if (spire > hh && sv > hh - 1.0) {
+        // Glutbäche rinnen vom Schlund die Flanken hinab
+        float lx = vdu + sign(vdu) * (vtop - sv) * 0.42;
+        float lane = floor(lx / 4.0);
+        float run = step(0.5, hash(vec2(lane, 3.0 + vtop))) * step(vtop - sv, vtop * (0.3 + 0.65 * hash(vec2(lane, 8.0))));
+        if (run > 0.5 && mod(floor(lx + 2.0 * sin(sv * 0.5 + lane)), 4.0) < 1.0) {
+          float pulse = 0.62 + 0.38 * sin(uTime * 1.3 + lane * 2.1 - sv * 0.45);
+          c = mix(uSky[1], uSky[3], 0.55) * pulse * 1.25;
+          glow = 0.32 * pulse;
+        }
+      }
+    }
+  }
 
   o = vec4(c, glow);
 }`;

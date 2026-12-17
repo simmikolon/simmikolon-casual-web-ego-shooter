@@ -451,6 +451,11 @@ export interface Sky {
   ridge: RGB;
   /** > 0: statt gotischer Türme steht ein verschneites Gebirge am Horizont (`ridge` ist die Farbe seines Schnees) */
   peaks?: number;
+  /**
+   * > 0: Höllenhimmel – Vulkane am Horizont, eine schwarze Sonne mit brennendem Kranz, Funken, die
+   * aufsteigen, und hinter den Mauern ein Meer aus Feuer statt der See.
+   */
+  hell?: number;
 }
 
 export interface Theme {
@@ -755,7 +760,8 @@ export class Renderer {
     const gl = this.gl;
     const { W, H } = this;
     const aspect = W / H;
-    perspective(this.mProj, FOV_Y, aspect, 0.05, 80);
+    // in den weitläufigsten Arenen reicht der Blick von einem Ende zum anderen
+    perspective(this.mProj, FOV_Y, aspect, 0.05, Math.max(80, Math.hypot(this.mapW, this.mapH) + 4));
     viewYaw(this.mView, cam.x, cam.y, cam.z, cam.yaw, cam.roll);
     mul(this.mVP, this.mProj, this.mView);
     ortho2d(this.mHud, W, H);
@@ -785,6 +791,7 @@ export class Renderer {
     gl.uniform4f(sky.u('uStorm'), st ? st.cover : 0, st ? st.flash : 0, st ? st.dir : 0, st ? cam.y + 7 : 0);
     gl.uniform2f(sky.u('uCamXZ'), cam.x, cam.z);
     gl.uniform1f(sky.u('uPeaks'), sc.peaks ?? 0);
+    gl.uniform1f(sky.u('uHell'), sc.hell ?? 0);
     this.fullscreen();
 
     // 2) Level

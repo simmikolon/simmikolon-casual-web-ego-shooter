@@ -9,7 +9,7 @@ import { buildSprites } from './art/sprites';
 import { buildFont } from './art/font';
 import { ARENAS, FLOOD_TOP } from './game/arena';
 import { DIFFICULTIES, DIFF_DEFAULT, DIFF_LEGACY } from './game/difficulty';
-import { BOLT_R, CORES, CORE_KINDS, ENEMIES, EYE, Game, LORE, MARKS, MUTATORS, PERKS, SQUADS, WEAPONS, WEAPON_KINDS, type Controls, type CoreKind, type WeaponKind, type EType, type Mark, type MutId, type PerkId } from './game/game';
+import { BOLT_R, CORES, CORE_KINDS, ENEMIES, EYE, Game, LORE, MARKS, METEOR_R, MUTATORS, PERKS, SQUADS, WEAPONS, WEAPON_KINDS, type Controls, type CoreKind, type WeaponKind, type EType, type Mark, type MutId, type PerkId } from './game/game';
 import { Audio } from './audio';
 import { Input } from './input';
 import {
@@ -354,7 +354,8 @@ function boot(): void {
     // ... und wer vor der Flut im Trockenen steht, steigt nicht wieder zu ihr hinab
     const tide = (g.floodIn > 0 || g.floodUp) && g.y >= FLOOD_TOP;
     // ... und wer vor der Gewitterfront unter Dach steht, tritt nicht hinaus ins Freie
-    const front = (g.frontLeft > 0 || (g.frontIn > 0 && g.frontIn < 2)) && !A.openSky(g.x, g.z);
+    // ... und ebenso wenig in den Funkensturm der Hölle
+    const front = (g.frontLeft > 0 || (g.frontIn > 0 && g.frontIn < 2) || g.cinderLeft > 0 || (g.cinderIn > 0 && g.cinderIn < 2)) && !A.openSky(g.x, g.z);
     if (!A.hasLava && !tide && !front) return c;
     const fx = Math.cos(g.yaw + c.turn),
       fz = Math.sin(g.yaw + c.turn);
@@ -406,7 +407,7 @@ function boot(): void {
     // ... und nicht aus dem Trockenen in die Flut
     if ((g.floodIn > 0 || g.floodUp) && g.y >= FLOOD_TOP) for (const d of [1.5, 2.6, 3.8]) if (A.groundAt(g.x + wx * d, g.z + wz * d) < FLOOD_TOP) return { ...c, dash: false };
     // ... und nicht aus dem Schutz des Dachs hinaus in die Gewitterfront
-    if (g.frontLeft > 0 && !A.openSky(g.x, g.z)) for (const d of [1.5, 2.6, 3.8]) if (A.openSky(g.x + wx * d, g.z + wz * d)) return { ...c, dash: false };
+    if ((g.frontLeft > 0 || g.cinderLeft > 0) && !A.openSky(g.x, g.z)) for (const d of [1.5, 2.6, 3.8]) if (A.openSky(g.x + wx * d, g.z + wz * d)) return { ...c, dash: false };
     // ... und nicht gegen eine Kante, an der er hängen bliebe
     if (A.hasHeights) for (const d of [0.8, 1.6, 2.4, 3.2]) if (A.groundAt(g.x + wx * d, g.z + wz * d) > g.y + 0.55) return { ...c, dash: false };
     return c;
@@ -517,6 +518,9 @@ function boot(): void {
       return true;
     };
     for (const p of g.puddles) away(p.x, p.z, p.r + 0.35);
+    // Glutbrocken: runter vom Mal, bevor er einschlägt – und heraus aus den Brandherden, die er hinterlässt
+    for (const b of g.blazes) if (b.t < b.life - 0.6 && Math.abs(g.y - b.y) < 1) away(b.x, b.z, b.r + 0.4);
+    for (const m of g.meteors) if (m.t < m.at && Math.abs(g.y - m.y) < 1.3 && away(m.x, m.z, METEOR_R + 0.6) && botSkill.dash && g.dashCool <= 0 && m.at - m.t < 0.3) dash = true;
     for (const s of g.globs) if (away(s.tx, s.tz, 1.6) && botSkill.dash && g.dashCool <= 0 && s.T - s.t < 0.25) dash = true;
     // die Flut: hinauf auf die nächste trockene Stelle, solange sie sich ankündigt oder steht
     if ((g.floodIn > 0 || g.floodUp) && g.y < FLOOD_TOP + 0.03) {
@@ -531,8 +535,9 @@ function boot(): void {
         dash = false;
       }
     }
-    // die Gewitterfront: unter das nächste Dach, kurz bevor sie losbricht und solange sie tobt
-    if ((g.frontLeft > 0 || (g.frontIn > 0 && g.frontIn < 3.2)) && g.exposed) {
+    // die Gewitterfront: unter das nächste Dach, kurz bevor sie losbricht und solange sie tobt –
+    // und genauso vor dem Funkensturm der Hölle (dort auch, solange man noch brennt)
+    if ((g.frontLeft > 0 || (g.frontIn > 0 && g.frontIn < 3.2) || g.cinderLeft > 0 || (g.cinderIn > 0 && g.cinderIn < 3.6) || g.ablaze) && g.exposed) {
       const roof = g.arena.nearestRoof(g.x, g.z);
       if (roof) {
         botPath(g, roof.x, roof.z);
@@ -641,6 +646,8 @@ function boot(): void {
     if (params.has('front') && g.arena.hasStorm) g.startFront(2.5, Number(params.get('front')) || 12);
     // &whiteout: über der Frostwarte bricht gleich das Schneetreiben los (&whiteout=N: es tobt N Sekunden)
     if (params.has('whiteout') && g.arena.hasSnow) g.startWhiteout(Number(params.get('whiteout')) || 12);
+    // &funkensturm: über der Hölle bricht gleich der Funkensturm los (&funkensturm=N: er tobt N Sekunden)
+    if (params.has('funkensturm') && g.arena.hasEmbers) g.startCinders(2.5, Number(params.get('funkensturm')) || 12);
     // &siegel=auf: alle Eissiegel der Frostwarte sind schon gebrochen
     if (params.get('siegel') === 'auf') g.openSeals();
   };
@@ -673,7 +680,7 @@ function boot(): void {
       }
       const tot = lv.reduce((a, b) => a + b, 0);
       out.push(
-        `run ${k}: t=${game.time.toFixed(0)}s kills=${game.kills} score=${game.score} wave=${game.wave} cores=${game.corePicks} kerne=${CORE_KINDS.map((c) => c + ':' + (game.coreLog[c] ?? 0)).join(',')} waffen=${WEAPON_KINDS.map((c) => c + ':' + (game.armLog[c] ?? 0)).join(',')} entl=${game.discharges} nova=${game.novas} sprung=${game.dashes} glut=${game.scorches} fürst=${game.bossKills} altar=${game.boons} kraft=${game.powerPicks} licht=${game.lifePicks}/${game.revives} segen=${game.perkList.map((id) => id + (game.perks[id] > 1 ? game.perks[id] : '')).join('+') || '-'} multi=${game.bestMulti} male=${game.eliteKills} dieb=${game.thiefKills}/${game.thiefSeen} galle=${game.acidBurns} eigentor=${game.ownGoals} blitz=${game.boltKills}/${game.shocks} siegel=${game.sealLog.map((t) => t.toFixed(0)).join('/') || '-'} rotten=${game.squads}/${game.routs} mut=${game.mutLog.join('+') || '-'} lv%=${lv
+        `run ${k}: t=${game.time.toFixed(0)}s kills=${game.kills} score=${game.score} wave=${game.wave} cores=${game.corePicks} kerne=${CORE_KINDS.map((c) => c + ':' + (game.coreLog[c] ?? 0)).join(',')} waffen=${WEAPON_KINDS.map((c) => c + ':' + (game.armLog[c] ?? 0)).join(',')} entl=${game.discharges} nova=${game.novas} sprung=${game.dashes} glut=${game.scorches} fürst=${game.bossKills} altar=${game.boons} kraft=${game.powerPicks} licht=${game.lifePicks}/${game.revives} segen=${game.perkList.map((id) => id + (game.perks[id] > 1 ? game.perks[id] : '')).join('+') || '-'} multi=${game.bestMulti} male=${game.eliteKills} dieb=${game.thiefKills}/${game.thiefSeen} galle=${game.acidBurns} eigentor=${game.ownGoals} blitz=${game.boltKills}/${game.shocks} funken=${game.cinderStorms}/${game.ignitions} brocken=${game.meteorKills}/${game.meteorHits} brand=${game.fireBurns} siegel=${game.sealLog.map((t) => t.toFixed(0)).join('/') || '-'} rotten=${game.squads}/${game.routs} mut=${game.mutLog.join('+') || '-'} lv%=${lv
           .slice(1)
           .map((v) => Math.round((v / tot) * 100))
           .join('/')} | ${marks.join(' ')}`,
@@ -708,14 +715,14 @@ function boot(): void {
   if (zoo) {
     start();
     const s = game.arena.def.start;
-    // ?zoo=leer: nur die Arena, ohne Monster und Beute
+    // ?zoo=leer: nur die Arena, ohne Monster und Beute (ebenso ?zoo=brocken, siehe unten)
     if (params.get('zoo') === 'neu') {
       // ?zoo=neu: die neue Brut – Häscher, Schemen, Unke, Glöckner, die drei Gallerte und der Langfinger
       (['leaper', 'wraith', 'toad', 'ringer', 'slime', 'slimeM', 'slimeS', 'thief'] as const).forEach((t, i) => game.spawn(t, s.x - 3.6 + i * 1.1 - (i > 4 ? 0.12 * (i - 4) : 0), s.z - 4.2 + (i > 4 ? 0.4 : 0)));
     } else if (params.get('zoo') === 'waffen') {
       // ?zoo=waffen: die fünf Sonderwaffen liegen nebeneinander bereit
       WEAPON_KINDS.forEach((k, i) => game.pickups.push({ x: s.x - 3.2 + i * 1.6, y: 0.45, z: s.z - 3.6, kind: 'arm', core: 'split', arm: k, t: i * 0.7, ttl: 1e9, orbit: false, homing: false }));
-    } else if (params.get('zoo') !== 'leer') {
+    } else if (params.get('zoo') !== 'leer' && params.get('zoo') !== 'brocken') {
       (['grunt', 'spitter', 'brute', 'bloater', 'skull'] as const).forEach((t, i) => game.spawn(t, s.x - 3.4 + i * 1.7, s.z - 3.3 - (i === 2 ? 0.6 : 0)));
       game.drop('heart', s.x - 1, s.z - 1.5);
       game.drop('over', s.x + 1, s.z - 1.5);
@@ -741,6 +748,17 @@ function boot(): void {
     if (params.get('zoo') === 'glut') [0.25, 0.9, 1.06, 1.3].forEach((k, i) => game.omens.push({ x: s.x - 2.4 + i * 1.6, z: s.z - 2.2, r: 1.15, t: k, at: 1, dmg: 0 }));
     // ?zoo=blitz: die Male der Blitze in vier Stadien, vom ersten Knistern bis kurz vor dem Einschlag
     if (params.get('zoo') === 'blitz') [0.2, 0.5, 0.8, 0.97].forEach((k, i) => game.bolts.push({ x: s.x - 4.2 + i * 2.8, z: s.z - 4.2, y: 0, t: k, at: 1, rod: null, pool: [], pts: null, seed: i * 7 }));
+    // ?zoo=brocken: Glutbrocken der Hölle in vier Stadien – frisches Mal, glühendes Mal, im Sturz, Brandherd
+    if (params.get('zoo') === 'brocken') {
+      const A = game.arena;
+      [0.2, 0.55, 0.8, 0.93].forEach((k, i) => {
+        const x = s.x - 4.2 + i * 2.8,
+          z = s.z - 6;
+        game.meteors.push({ x, z, y: A.surfaceAt(x, z), r: METEOR_R, t: k * 1.5, at: 1.5, dmg: 0, ox: -2.4, oz: -1.2, seed: i * 7 });
+      });
+      game.blazes.push({ x: s.x - 2.6, y: A.surfaceAt(s.x - 2.6, s.z - 9.5), z: s.z - 9.5, r: 1, t: 0.6, life: 1e9, seed: 3 });
+      game.blazes.push({ x: s.x + 2.6, y: A.surfaceAt(s.x + 2.6, s.z - 9.5), z: s.z - 9.5, r: 1, t: 0.6, life: 1e9, seed: 11 });
+    }
     testWave(game);
     if (testCore) game.giveCore(testCore);
     armTest(game, true);
@@ -1089,8 +1107,13 @@ function boot(): void {
     // die Wasserfälle rauschen, je näher man ihnen steht (im Titel: wie vom Altar aus)
     audio.setFalls(mode === 'paused' || mode === 'settings' ? 0 : inTitle ? game.fallVol * 0.6 : game.fallVol);
     // über der Sturmfeste regnet und stürmt es: draußen hell und laut, unter Dach dumpf
-    const weather = game.arena.hasStorm || game.arena.hasSnow;
-    audio.setStorm(!weather || mode === 'paused' || mode === 'settings' ? 0 : inTitle ? 0.6 : 1, game.stormRoof, game.gust, game.arena.hasSnow);
+    // (über der Frostwarte und der Hölle fällt kein Regen: dort heult nur der Wind)
+    const hell = game.arena.hasEmbers;
+    const weather = game.arena.hasStorm || game.arena.hasSnow || hell;
+    const quiet = mode === 'paused' || mode === 'settings';
+    audio.setStorm(!weather || quiet ? 0 : inTitle ? 0.6 : hell ? 0.3 + 0.7 * game.cinder : 1, game.stormRoof, game.gust, game.arena.hasSnow || hell);
+    // die Hölle brennt: ein Grollen aus der Tiefe, das im Funkensturm zum Brausen anschwillt
+    audio.setInferno(!hell || quiet ? 0 : inTitle ? 0.3 : 0.24 + 0.76 * game.cinder, game.stormRoof);
     // die Kettensäge läuft nur, solange gespielt wird – in Pause, Segenswahl und Menüs schweigt der Motor
     if (mode !== 'playing') audio.saw(0);
 
