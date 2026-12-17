@@ -9,7 +9,7 @@ import { buildSprites } from './art/sprites';
 import { buildFont } from './art/font';
 import { ARENAS, FLOOD_TOP } from './game/arena';
 import { DIFFICULTIES, DIFF_DEFAULT, DIFF_LEGACY } from './game/difficulty';
-import { CORES, CORE_KINDS, ENEMIES, EYE, Game, LORE, MARKS, MUTATORS, PERKS, SQUADS, WEAPONS, WEAPON_KINDS, type Controls, type CoreKind, type WeaponKind, type EType, type Mark, type MutId, type PerkId } from './game/game';
+import { BOLT_R, CORES, CORE_KINDS, ENEMIES, EYE, Game, LORE, MARKS, MUTATORS, PERKS, SQUADS, WEAPONS, WEAPON_KINDS, type Controls, type CoreKind, type WeaponKind, type EType, type Mark, type MutId, type PerkId } from './game/game';
 import { Audio } from './audio';
 import { Input } from './input';
 import {
@@ -338,10 +338,12 @@ function boot(): void {
     const A = g.arena;
     // ... und wer vor der Flut im Trockenen steht, steigt nicht wieder zu ihr hinab
     const tide = (g.floodIn > 0 || g.floodUp) && g.y >= FLOOD_TOP;
-    if (!A.hasLava && !tide) return c;
+    // ... und wer vor der Gewitterfront unter Dach steht, tritt nicht hinaus ins Freie
+    const front = (g.frontLeft > 0 || (g.frontIn > 0 && g.frontIn < 2)) && !A.openSky(g.x, g.z);
+    if (!A.hasLava && !tide && !front) return c;
     const fx = Math.cos(g.yaw + c.turn),
       fz = Math.sin(g.yaw + c.turn);
-    const bad = (x: number, z: number): boolean => A.inLava(x, z) || (tide && !A.isSolid(x, z) && A.groundAt(x, z) < FLOOD_TOP);
+    const bad = (x: number, z: number): boolean => A.inLava(x, z) || (tide && !A.isSolid(x, z) && A.groundAt(x, z) < FLOOD_TOP) || (front && A.openSky(x, z));
     if (A.inLava(g.x, g.z)) {
       // nichts wie raus: zum nächsten festen Boden
       for (let d = 0.6; d < 4; d += 0.6) {
@@ -388,6 +390,8 @@ function boot(): void {
     for (const d of [2.6, 3.3, 3.8]) if (A.inLava(g.x + wx * d, g.z + wz * d)) return { ...c, dash: false };
     // ... und nicht aus dem Trockenen in die Flut
     if ((g.floodIn > 0 || g.floodUp) && g.y >= FLOOD_TOP) for (const d of [1.5, 2.6, 3.8]) if (A.groundAt(g.x + wx * d, g.z + wz * d) < FLOOD_TOP) return { ...c, dash: false };
+    // ... und nicht aus dem Schutz des Dachs hinaus in die Gewitterfront
+    if (g.frontLeft > 0 && !A.openSky(g.x, g.z)) for (const d of [1.5, 2.6, 3.8]) if (A.openSky(g.x + wx * d, g.z + wz * d)) return { ...c, dash: false };
     // ... und nicht gegen eine Kante, an der er hängen bliebe
     if (A.hasHeights) for (const d of [0.8, 1.6, 2.4, 3.2]) if (A.groundAt(g.x + wx * d, g.z + wz * d) > g.y + 0.55) return { ...c, dash: false };
     return c;
@@ -469,6 +473,21 @@ function boot(): void {
       flee = true;
       if (botSkill.dash && g.dashCool <= 0 && o.at - o.t < 0.3) dash = true;
     }
+    // Blitze: runter vom Mal, bevor es einschlägt – und raus aus der Lache, in die einer fährt
+    for (const b of g.bolts) {
+      if (b.t >= b.at || b.rod) continue;
+      const dx = g.x - b.x,
+        dz = g.z - b.z;
+      const d = Math.hypot(dx, dz) || 0.01;
+      const wet = b.pool.length > 0 && g.arena.inWater(g.x, g.z) && b.pool.includes(Math.floor(g.z) * g.arena.w + Math.floor(g.x));
+      if (d > BOLT_R + 0.6 && !wet) continue;
+      const fx = Math.cos(g.yaw),
+        fz = Math.sin(g.yaw);
+      fmz = (dx / d) * fx + (dz / d) * fz;
+      fmx = -(dx / d) * fz + (dz / d) * fx;
+      flee = true;
+      if (botSkill.dash && g.dashCool <= 0 && b.at - b.t < 0.3) dash = true;
+    }
     // Galle der Unken: weg von dort, wo sie gleich aufschlägt, und heraus aus ihren Pfützen
     const away = (x: number, z: number, r: number): boolean => {
       const dx = g.x - x,
@@ -495,6 +514,18 @@ function boot(): void {
         fmx = -botDir.x * fz + botDir.z * fx;
         flee = true;
         dash = false;
+      }
+    }
+    // die Gewitterfront: unter das nächste Dach, kurz bevor sie losbricht und solange sie tobt
+    if ((g.frontLeft > 0 || (g.frontIn > 0 && g.frontIn < 3.2)) && g.exposed) {
+      const roof = g.arena.nearestRoof(g.x, g.z);
+      if (roof) {
+        botPath(g, roof.x, roof.z);
+        const fx = Math.cos(g.yaw),
+          fz = Math.sin(g.yaw);
+        fmz = botDir.x * fx + botDir.z * fz;
+        fmx = -botDir.x * fz + botDir.z * fx;
+        flee = true;
       }
     }
     if (!target) return botDash(g, botSafe(g, { mx: flee ? fmx : seek ? gmx : 0, mz: flee ? fmz : seek ? gmz : 0.6, turn: 1.8 * dt, fire: false, alt, dash }));
@@ -591,6 +622,8 @@ function boot(): void {
     if (rotte !== null) g.sendSquad(rotte in SQUADS ? rotte : undefined);
     const mark = params.get('elite');
     if (mark !== null) for (const e of g.enemies) g.brand(e, mark in MARKS ? (mark as Mark) : undefined);
+    // &front: die Gewitterfront der Sturmfeste zieht gleich auf (&front=N: sie tobt N Sekunden)
+    if (params.has('front') && g.arena.hasStorm) g.startFront(2.5, Number(params.get('front')) || 12);
   };
 
   // Für die Balance: ?sim=N spielt N Partien im Zeitraffer und meldet die Ergebnisse
@@ -621,7 +654,7 @@ function boot(): void {
       }
       const tot = lv.reduce((a, b) => a + b, 0);
       out.push(
-        `run ${k}: t=${game.time.toFixed(0)}s kills=${game.kills} score=${game.score} wave=${game.wave} cores=${game.corePicks} kerne=${CORE_KINDS.map((c) => c + ':' + (game.coreLog[c] ?? 0)).join(',')} waffen=${WEAPON_KINDS.map((c) => c + ':' + (game.armLog[c] ?? 0)).join(',')} entl=${game.discharges} nova=${game.novas} sprung=${game.dashes} glut=${game.scorches} fürst=${game.bossKills} altar=${game.boons} kraft=${game.powerPicks} licht=${game.lifePicks}/${game.revives} segen=${game.perkList.map((id) => id + (game.perks[id] > 1 ? game.perks[id] : '')).join('+') || '-'} multi=${game.bestMulti} male=${game.eliteKills} dieb=${game.thiefKills}/${game.thiefSeen} galle=${game.acidBurns} eigentor=${game.ownGoals} rotten=${game.squads}/${game.routs} mut=${game.mutLog.join('+') || '-'} lv%=${lv
+        `run ${k}: t=${game.time.toFixed(0)}s kills=${game.kills} score=${game.score} wave=${game.wave} cores=${game.corePicks} kerne=${CORE_KINDS.map((c) => c + ':' + (game.coreLog[c] ?? 0)).join(',')} waffen=${WEAPON_KINDS.map((c) => c + ':' + (game.armLog[c] ?? 0)).join(',')} entl=${game.discharges} nova=${game.novas} sprung=${game.dashes} glut=${game.scorches} fürst=${game.bossKills} altar=${game.boons} kraft=${game.powerPicks} licht=${game.lifePicks}/${game.revives} segen=${game.perkList.map((id) => id + (game.perks[id] > 1 ? game.perks[id] : '')).join('+') || '-'} multi=${game.bestMulti} male=${game.eliteKills} dieb=${game.thiefKills}/${game.thiefSeen} galle=${game.acidBurns} eigentor=${game.ownGoals} blitz=${game.boltKills}/${game.shocks} rotten=${game.squads}/${game.routs} mut=${game.mutLog.join('+') || '-'} lv%=${lv
           .slice(1)
           .map((v) => Math.round((v / tot) * 100))
           .join('/')} | ${marks.join(' ')}`,
@@ -687,6 +720,8 @@ function boot(): void {
     game.time = 0;
     // ?zoo=glut: Glutsäulen in vier Stadien, vom frischen Mal bis zur zusammenfallenden Säule
     if (params.get('zoo') === 'glut') [0.25, 0.9, 1.06, 1.3].forEach((k, i) => game.omens.push({ x: s.x - 2.4 + i * 1.6, z: s.z - 2.2, r: 1.15, t: k, at: 1, dmg: 0 }));
+    // ?zoo=blitz: die Male der Blitze in vier Stadien, vom ersten Knistern bis kurz vor dem Einschlag
+    if (params.get('zoo') === 'blitz') [0.2, 0.5, 0.8, 0.97].forEach((k, i) => game.bolts.push({ x: s.x - 4.2 + i * 2.8, z: s.z - 4.2, y: 0, t: k, at: 1, rod: null, pool: [], pts: null, seed: i * 7 }));
     testWave(game);
     if (testCore) game.giveCore(testCore);
     armTest(game, true);
@@ -1034,6 +1069,8 @@ function boot(): void {
     });
     // die Wasserfälle rauschen, je näher man ihnen steht (im Titel: wie vom Altar aus)
     audio.setFalls(mode === 'paused' || mode === 'settings' ? 0 : inTitle ? game.fallVol * 0.6 : game.fallVol);
+    // über der Sturmfeste regnet und stürmt es: draußen hell und laut, unter Dach dumpf
+    audio.setStorm(!game.arena.hasStorm || mode === 'paused' || mode === 'settings' ? 0 : inTitle ? 0.6 : 1, game.stormRoof, game.gust);
     // die Kettensäge läuft nur, solange gespielt wird – in Pause, Segenswahl und Menüs schweigt der Motor
     if (mode !== 'playing') audio.saw(0);
 

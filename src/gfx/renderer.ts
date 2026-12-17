@@ -460,6 +460,11 @@ export interface Theme {
   /** Farbe des Glutscheins (Arenen ohne Glut: schwarz) */
   glow: RGB;
   sky: Sky;
+  /**
+   * Gewitterhimmel: `cover` = Wolkendecke (0..1), `flash` = Wetterleuchten (0 = keines),
+   * `dir` = Richtung, in der es aufleuchtet (Winkel wie die Blickrichtung)
+   */
+  storm?: { cover: number; flash: number; dir: number };
 }
 
 export interface PostParams {
@@ -487,7 +492,7 @@ export class Renderer {
   world = new SpriteBatch(4096);
   hud = new SpriteBatch(2048);
   shadows = new FxBatch(256);
-  add = new FxBatch(1024);
+  add = new FxBatch(2048);
   rects: Record<string, Rect> = {};
 
   private pSky: Program;
@@ -773,6 +778,10 @@ export class Renderer {
     const sc = theme.sky;
     [sc.top, sc.horizon, sc.auroraA, sc.auroraB, sc.moon, sc.moonDark, sc.halo, sc.ridge].forEach((c, i) => this.skyCols.set(c, i * 3));
     gl.uniform3fv(sky.u('uSky[0]'), this.skyCols);
+    const st = theme.storm;
+    // die See liegt ein gutes Stück unter der Klippe
+    gl.uniform4f(sky.u('uStorm'), st ? st.cover : 0, st ? st.flash : 0, st ? st.dir : 0, st ? cam.y + 7 : 0);
+    gl.uniform2f(sky.u('uCamXZ'), cam.x, cam.z);
     this.fullscreen();
 
     // 2) Level

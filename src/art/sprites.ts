@@ -1538,6 +1538,47 @@ function lamp(frame: number, glass = emi('#7dd62a'), core: number = E.lime, hot 
   return p;
 }
 
+/** Fangstange auf einem Blitzableiter: Kupferspitze über einem Kranz aus Zinken, an der Spitze das Elmsfeuer. */
+function rodTip(frame: number): Pix {
+  const p = new Pix(12, 30);
+  const cu = [hex('#38190e'), hex('#874520'), hex('#da984e')];
+  const pat = hex('#429a7d');
+  // Stange, nach oben verjüngt
+  p.rect(5, 6, 2, 24, cu[1]);
+  p.rect(5, 6, 1, 24, cu[2]);
+  p.rect(5, 2, 1, 5, cu[2]);
+  p.set(6, 5, cu[1]);
+  // Kranz: vier Zinken, vom Grünspan angelaufen
+  p.rect(2, 20, 8, 1, cu[2]);
+  p.rect(2, 21, 8, 1, cu[0]);
+  for (const x of [1, 4, 7, 10]) {
+    p.rect(x, 15, 1, 6, x === 4 || x === 7 ? cu[1] : pat);
+    p.set(x, 14, cu[2]);
+  }
+  p.rect(3, 27, 6, 3, cu[0]);
+  p.rect(3, 27, 6, 1, cu[2]);
+  p.set(4, 24, pat);
+  p.set(6, 12, pat);
+  // Elmsfeuer: ein Büschel an der Spitze, es zuckt
+  const hot = emi('#fffbd2'),
+    glow = emi('#ffe04a');
+  p.set(5, 1, hot);
+  p.set(5, 0, glow);
+  if (frame === 0) {
+    p.set(4, 1, glow);
+    p.set(6, 0, glow);
+    p.set(1, 13, glow);
+    p.set(10, 13, hot);
+  } else {
+    p.set(6, 1, glow);
+    p.set(4, 0, glow);
+    p.set(1, 13, hot);
+    p.set(10, 13, glow);
+    p.set(7, 13, glow);
+  }
+  return p;
+}
+
 function crystal(frame: number): Pix {
   const p = new Pix(16, 36);
   const cx = 8;
@@ -1925,6 +1966,8 @@ export const TORCH_COLORS: Record<string, [string, string]> = {
   o: ['#ff7a1e', '#ffd166'],
   // Totenlicht im Beinhaus
   g: ['#2fe89a', '#c4ffe4'],
+  // Elmsfeuer der Sturmfeste
+  v: ['#7a5cff', '#dcd4ff'],
 };
 
 export function buildSprites(): Record<string, Pix> {
@@ -1989,6 +2032,9 @@ export function buildSprites(): Record<string, Pix> {
   s.bubble = bubble();
   s.curse0 = orb(0, emi('#b01fc4'), E.magenta);
   s.curse1 = orb(1, emi('#b01fc4'), E.magenta);
+  // Funken des Sturmfürsten
+  s.volt0 = orb(0, emi('#c98a1c'), E.yellow);
+  s.volt1 = orb(1, emi('#c98a1c'), E.yellow);
   s.heart = heart();
   s.over = over();
   s.ward = ward();
@@ -2008,6 +2054,8 @@ export function buildSprites(): Record<string, Pix> {
   s.gate = gate();
   s.lamp0 = lamp(0);
   s.lamp1 = lamp(1);
+  s.rod0 = rodTip(0);
+  s.rod1 = rodTip(1);
   // dieselbe Laterne mit warmem Kerzenlicht (Stufenstadt)
   s.lantern0 = lamp(0, emi('#d9801c'), E.orange, emi('#fff1c4'));
   s.lantern1 = lamp(1, emi('#d9801c'), E.orange, emi('#fff1c4'));

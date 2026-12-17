@@ -30,9 +30,19 @@ uniform float uTime;
 uniform float uRage;
 // Farben der Arena: 0 Zenit, 1 Horizont, 2/3 Polarlicht, 4/5 Mond, 6 Hof, 7 Silhouette
 uniform vec3 uSky[8];
+// Gewitter: x = Wolkendecke (0 = klarer Himmel), y = Wetterleuchten, z = dessen Richtung,
+// w = Höhe des Auges über der See (0 = keine See hinter den Mauern)
+uniform vec4 uStorm;
+uniform vec2 uCamXZ;
 out vec4 o;
 ${BAYER}
 float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+// Wertrauschen für Wolken und Wellen
+float vn(vec2 p){
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
 void main(){
   vec2 fc = gl_FragCoord.xy;
   float nx = (fc.x / uRes.x) * 2.0 - 1.0;
@@ -57,12 +67,15 @@ void main(){
   au *= 0.5 + 0.5 * sin(a * 5.0 + uTime * 0.21 + 1.0);
   au = floor(au * 5.0 + dth) / 5.0;
   vec3 auCol = mix(uSky[2], uSky[3], clamp(h / 20.0 + uRage * 0.5, 0.0, 1.0));
+  float cover = uStorm.x;
+  // unter einer Wolkendecke gibt es kein Polarlicht: dort sind uSky[2] und [3] die Farben der Wolken
+  if (cover > 0.0) au = 0.0;
   c += auCol * au * 0.42;
   float glow = au * 0.12;
 
   // Sterne
   float st = hash(vec2(su, sv));
-  if (st > 0.9935 && sv > 5.0) {
+  if (cover < 0.5 && st > 0.9935 && sv > 5.0) {
     float tw = 0.55 + 0.45 * sin(uTime * 2.5 + st * 900.0);
     vec3 sc = mix(vec3(0.75, 0.85, 1.0), vec3(1.0, 0.7, 0.9), fract(st * 77.0));
     c += sc * tw * (st - 0.9935) / 0.0065;
@@ -83,12 +96,60 @@ void main(){
     c += uSky[6] * halo * 0.6;
   }
 
+  // Gewitterhimmel: eine Wolkendecke zieht über die Arena, in ihr zuckt das Wetterleuchten
+  float lit = 0.0;
+  if (cover > 0.0) {
+    // die Decke als Ebene über dem Betrachter: zum Horizont hin staucht sie sich
+    vec2 cp = vec2(cos(a), sin(a)) * (150.0 / (max(sv, 0.0) + 7.0));
+    vec2 dr = vec2(uTime * 0.33, uTime * 0.12);
+    float n = vn(cp * 0.55 + dr) * 0.55 + vn(cp * 1.4 + dr * 1.8 + 7.0) * 0.3 + vn(cp * 3.3 + dr * 2.7 + 3.0) * 0.15;
+    float dens = smoothstep(0.66 - 0.42 * cover, 0.92 - 0.36 * cover, n);
+    dens = floor(dens * 4.0 + dth) / 4.0;
+    // dicke Wolken sind dunkel, an ihren Rändern fängt sich das Licht vom Horizont
+    float rim = dens * (1.0 - dens) * 4.0;
+    c = mix(c, uSky[2], dens * 0.92) + uSky[1] * rim * 0.32;
+    // Wetterleuchten: von innen erhellt, am hellsten in seiner Richtung; dünne Stellen strahlen,
+    // dicke stehen als Schattenriss davor
+    if (uStorm.y > 0.0) {
+      float da = abs(mod(a - uStorm.z + 3.14159265, 6.2831853) - 3.14159265);
+      float fl = uStorm.y * (0.16 + 0.84 * exp(-da * da * 1.5)) * (0.25 + 0.75 * n) * (1.0 - 0.72 * dens) * (0.35 + 0.65 * exp(-max(sv, 0.0) / 46.0));
+      // fein gestuft: ein schwaches Leuchten soll den Himmel nicht mit einem Raster überziehen
+      fl = floor(min(max(fl - 0.03, 0.0), 1.6) * 12.0 + dth * 0.7 + 0.15) / 12.0;
+      c += uSky[3] * fl;
+      lit = fl;
+      glow = max(glow, fl * 0.3);
+    }
+  }
+
   // Silhouette: gotische Türme jenseits der Mauern
   float cell = floor(su / 6.0);
   float tower = step(0.72, hash(vec2(cell, 9.0))) * (10.0 + 22.0 * hash(vec2(cell, 5.0)));
   float spire = tower > 0.0 ? tower - abs(mod(su, 6.0) - 2.5) * 2.5 : 0.0;
   float hh = 7.0 + 4.0 * abs(sin(a * 4.0 + 1.0)) + 2.0 * hash(vec2(floor(su / 3.0), 7.0));
-  if (sv < max(hh, spire)) { c = uSky[7]; glow = 0.0; }
+  if (uStorm.w > 0.0) {
+    // die Feste steht an der Klippe: nach Norden liegt die See, dort gibt es keine Türme
+    float land = smoothstep(150.0, 230.0, abs(du));
+    hh *= land;
+    spire *= land;
+    if (sv < 0.0) {
+      // die See: eine Ebene unter dem Betrachter, Wellenkämme rollen auf die Klippe zu
+      float dist = uStorm.w * 114.0 / (0.5 - sv);
+      vec2 sp = vec2(cos(a), sin(a)) * dist + uCamXZ;
+      float swell = vn(sp * 0.07 + vec2(0.0, uTime * 0.21));
+      float w = fract(sp.y * 0.16 + swell * 2.2 + uTime * 0.3);
+      float crest = step(w, 0.13) * step(0.42, vn(sp * vec2(0.5, 0.11) + vec2(uTime * 0.2, 3.0)));
+      float near = exp(-dist / 150.0);
+      float da = abs(mod(a - uStorm.z + 3.14159265, 6.2831853) - 3.14159265);
+      float fl = uStorm.y * (0.2 + 0.8 * exp(-da * da * 1.5));
+      vec3 sea = mix(uSky[1] * 0.7, uSky[7] + uSky[1] * (0.16 + 0.2 * swell), near);
+      sea += (uSky[1] * 0.9 + uSky[4] * 0.35 * exp(-du * du / 2600.0)) * crest * near;
+      sea += uSky[3] * fl * (0.1 + 0.5 * crest * near + 0.2 * swell);
+      c = sea;
+      glow = crest * near * fl * 0.25;
+      hh = spire = -99.0;
+    }
+  }
+  if (sv < max(hh, spire)) { c = uSky[7] * (1.0 + lit * 1.5); glow = 0.0; }
 
   o = vec4(c, glow);
 }`;
