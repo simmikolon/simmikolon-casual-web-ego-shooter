@@ -1309,6 +1309,11 @@ const BLOOD_MOON = {
 /** Gewitterwolken und Wetterleuchten unter dem Blutmond (die Sturmfeste nutzt die Nordlichtfarben dafür) */
 const BLOOD_CLOUD: RGB = [0.2, 0.022, 0.045];
 const BLOOD_FLASH: RGB = [1, 0.5, 0.56];
+/** Unter dem Blutmond regnet es rot, und rot fahren die Blitze herab: Regen, Schein, Kern und Mal */
+const BLOOD_RAIN: RGB = [1, 0.17, 0.2];
+const BLOOD_BOLT: RGB = [1, 0.16, 0.2];
+const BLOOD_CORE: RGB = [1, 0.74, 0.7];
+const BLOOD_MARK: RGB = [1, 0.26, 0.12];
 const mix3 = (a: RGB, b: RGB, k: number): RGB => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
 
 // ---------------------------------------------------------------- Die neue Brut
@@ -4186,6 +4191,26 @@ export class Game {
     return this.frontPhase === 2 ? Math.max(0.01, this.frontLen - this.frontT) : 0;
   }
 
+  /** Farbe des Regens – unter dem Blutmond färbt sich das ganze Unwetter rot */
+  private get rainCol(): RGB {
+    return this.moon > 0.004 ? mix3(RAIN_COL, BLOOD_RAIN, this.moon) : RAIN_COL;
+  }
+
+  /** Farbe des Blitzes: sein Schein und das Licht, das er wirft */
+  private get boltCol(): RGB {
+    return this.moon > 0.004 ? mix3(BOLT_COL, BLOOD_BOLT, this.moon) : BOLT_COL;
+  }
+
+  /** Farbe seines weißglühenden Kerns */
+  private get boltCore(): RGB {
+    return this.moon > 0.004 ? mix3(WHITE, BLOOD_CORE, this.moon) : WHITE;
+  }
+
+  /** Farbe der Male, Funken und Überschläge (die Ableiter selbst bleiben schwefelgelb) */
+  private get markCol(): RGB {
+    return this.moon > 0.004 ? mix3(VOLT, BLOOD_MARK, this.moon) : VOLT;
+  }
+
   /** Die Gewitterfront zieht auf: nach `warn` Sekunden schlägt es `secs` Sekunden lang Blitz auf Blitz ein. */
   startFront(warn: number, secs: number): void {
     if (this.frontPhase !== 0) return;
@@ -4244,13 +4269,14 @@ export class Game {
 
     // der Regen prasselt: Spritzer auf dem Boden rings um den Spieler
     let drops = dt * (70 + 60 * this.frontMood);
+    const rc = this.rainCol;
     while (drops > 0 && Math.random() < drops--) {
       const a = Math.random() * 6.283,
         d = Math.sqrt(Math.random()) * 8;
       const x = this.x + Math.cos(a) * d,
         z = this.z + Math.sin(a) * d;
       if (!A.openSky(x, z)) continue;
-      this.parts.spawn(x, A.groundAt(x, z) + 0.02, z, rand(-0.5, 0.5), rand(0.7, 1.5), rand(-0.5, 0.5), rand(0.12, 0.22), 0.028, RAIN_COL, 9, 0.5);
+      this.parts.spawn(x, A.groundAt(x, z) + 0.02, z, rand(-0.5, 0.5), rand(0.7, 1.5), rand(-0.5, 0.5), rand(0.12, 0.22), 0.028, rc, 9, 0.5);
     }
 
     for (const r of A.rods) r.hot = Math.max(0, r.hot - dt);
@@ -4302,6 +4328,8 @@ export class Game {
     }
 
     // Male glimmen, Blitze schlagen ein
+    const mc = this.markCol,
+      core = this.boltCore;
     for (const b of this.bolts) {
       const before = b.t;
       b.t += dt;
@@ -4314,7 +4342,7 @@ export class Game {
       if (Math.random() < dt * (5 + 22 * (b.t / b.at))) {
         const a = Math.random() * 6.283,
           d = b.rod ? 0.3 : Math.sqrt(Math.random()) * BOLT_R;
-        this.parts.spawn(b.x + Math.cos(a) * d, b.y + 0.05, b.z + Math.sin(a) * d, 0, rand(0.8, 2.4), 0, rand(0.2, 0.4), 0.04, Math.random() < 0.3 ? WHITE : VOLT, -0.6, 1);
+        this.parts.spawn(b.x + Math.cos(a) * d, b.y + 0.05, b.z + Math.sin(a) * d, 0, rand(0.8, 2.4), 0, rand(0.2, 0.4), 0.04, Math.random() < 0.3 ? core : mc, -0.6, 1);
       }
     }
     if (this.bolts.length) this.bolts = this.bolts.filter((b) => b.t < b.at + BOLT_GLOW);
@@ -4383,6 +4411,9 @@ export class Game {
   private strike(b: Bolt): void {
     const A = this.arena;
     const dp = Math.hypot(this.x - b.x, this.z - b.z);
+    const bc = this.boltCol,
+      mc = this.markCol,
+      core = this.boltCore;
     // sein Weg: gezackt vom Himmel herab, mit ein, zwei Ästen, die im Leeren enden
     const top = b.y + 17;
     const main: number[] = [];
@@ -4403,7 +4434,7 @@ export class Game {
       b.pts.push(br);
     }
     this.sheet(clamp(1.5 - dp * 0.05, 0.55, 1.4), Math.atan2(b.z - this.z, b.x - this.x), 0, 0);
-    this.flashes.push({ x: b.x, y: b.y + 1.2, z: b.z, radius: 15, col: BOLT_COL, t: 0, life: 0.42, ball: 0 });
+    this.flashes.push({ x: b.x, y: b.y + 1.2, z: b.z, radius: 15, col: bc, t: 0, life: 0.42, ball: 0 });
     this.shake = Math.min(2.5, this.shake + 1.5 / (1 + dp * 0.3));
     if (dp < 7) this.screenFlash = Math.max(this.screenFlash, 0.2 * (1 - dp / 7));
     const vol = clamp(1 - dp / 28, 0.1, 1);
@@ -4413,13 +4444,13 @@ export class Game {
       // gefangen: die Fangstange glüht, die Ladung springt auf die Brut ringsum
       const rod = b.rod;
       rod.hot = 1.3;
-      this.parts.burst(rod.x, rod.top + 0.6, rod.z, 26, VOLT, 5, 0.5, 0.05, 3);
-      this.parts.burst(rod.x, rod.top + 0.6, rod.z, 10, WHITE, 3, 0.35, 0.045, 3);
+      this.parts.burst(rod.x, rod.top + 0.6, rod.z, 26, mc, 5, 0.5, 0.05, 3);
+      this.parts.burst(rod.x, rod.top + 0.6, rod.z, 10, core, 3, 0.35, 0.045, 3);
       let n = 0;
       for (const e of this.enemies) {
         if (e.state === S_DYING || e.type === 'lord' || !A.openSky(e.x, e.z)) continue;
         if (Math.hypot(e.x - rod.x, e.z - rod.z) > ROD_ARC) continue;
-        this.arcs.push({ pts: [rod.x, rod.top - 0.6, rod.z, e.x, e.y + e.def.fly + e.def.h * 0.5, e.z], t: 0, life: 0.24, col: VOLT });
+        this.arcs.push({ pts: [rod.x, rod.top - 0.6, rod.z, e.x, e.y + e.def.fly + e.def.h * 0.5, e.z], t: 0, life: 0.24, col: mc });
         this.zapBrood(e, ROD_DMG, 0.9);
         if (++n >= 4) break;
       }
@@ -4428,11 +4459,11 @@ export class Game {
       return;
     }
 
-    this.rings.push({ x: b.x, z: b.z, radius: BOLT_R * 2.3, col: BOLT_COL, t: 0, life: 0.32, glow: 1.1 });
+    this.rings.push({ x: b.x, z: b.z, radius: BOLT_R * 2.3, col: bc, t: 0, life: 0.32, glow: 1.1 });
     for (let i = 0; i < 30; i++) {
       const a = Math.random() * 6.283,
         v = rand(1.5, 6.5);
-      this.parts.spawn(b.x, b.y + 0.1, b.z, Math.cos(a) * v, rand(1.5, 6), Math.sin(a) * v, rand(0.25, 0.6), 0.05, i % 3 === 0 ? WHITE : i % 3 === 1 ? VOLT : BOLT_COL, 9, 1);
+      this.parts.spawn(b.x, b.y + 0.1, b.z, Math.cos(a) * v, rand(1.5, 6), Math.sin(a) * v, rand(0.25, 0.6), 0.05, i % 3 === 0 ? core : i % 3 === 1 ? mc : bc, 9, 1);
     }
     this.addDecal(b.x, b.z, 1.9, [0.06, 0.06, 0.1]);
     // getroffen wird nur, wer unter freiem Himmel steht: ein Dach schützt, auch an seiner Kante
@@ -4466,7 +4497,7 @@ export class Game {
     this.hurt(dmg, x, z);
     if (this.hp >= hp && this.wards >= wards) return;
     this.shocks++;
-    this.parts.burst(this.x, this.y + 0.7, this.z, 14, VOLT, 3.5, 0.4, 0.045, 2);
+    this.parts.burst(this.x, this.y + 0.7, this.z, 14, this.markCol, 3.5, 0.4, 0.045, 2);
   }
 
   /** Der Blitz trifft ein Monster: Schilde zerspringen, was überlebt, taumelt. Erschlagene zählen als Eigentor. */
@@ -4479,7 +4510,7 @@ export class Game {
     }
     e.hp -= dmg;
     e.flash = 1;
-    this.parts.burst(e.x, cy, e.z, 8, VOLT, 3.2, 0.45, 0.05, 1.5);
+    this.parts.burst(e.x, cy, e.z, 8, this.markCol, 3.2, 0.45, 0.05, 1.5);
     if (e.hp > 0) {
       this.stun(e, daze);
       return;
@@ -6549,13 +6580,14 @@ export class Game {
       m = this.frontMood;
     const d = 1 - 0.16 * m;
     const km = this.moon * 0.85,
-      base = this.arena.def.theme.sky;
+      base = this.arena.def.theme.sky,
+      bc = this.boltCol;
     return {
-      fog: [t.fog[0] * d + BOLT_COL[0] * f * 0.035, t.fog[1] * d + BOLT_COL[1] * f * 0.035, t.fog[2] * d + BOLT_COL[2] * f * 0.04],
+      fog: [t.fog[0] * d + bc[0] * f * 0.035, t.fog[1] * d + bc[1] * f * 0.035, t.fog[2] * d + bc[2] * f * 0.04],
       fogDensity: t.fogDensity * (1 + 0.25 * m),
-      ambient: [t.ambient[0] * d + BOLT_COL[0] * f * 0.07, t.ambient[1] * d + BOLT_COL[1] * f * 0.07, t.ambient[2] * d + BOLT_COL[2] * f * 0.07],
+      ambient: [t.ambient[0] * d + bc[0] * f * 0.07, t.ambient[1] * d + bc[1] * f * 0.07, t.ambient[2] * d + bc[2] * f * 0.07],
       moonDir: t.moonDir,
-      moonCol: [t.moonCol[0] * d + BOLT_COL[0] * f * 0.85, t.moonCol[1] * d + BOLT_COL[1] * f * 0.85, t.moonCol[2] * d + BOLT_COL[2] * f * 0.85],
+      moonCol: [t.moonCol[0] * d + bc[0] * f * 0.85, t.moonCol[1] * d + bc[1] * f * 0.85, t.moonCol[2] * d + bc[2] * f * 0.85],
       glow: t.glow,
       // unter dem Blutmond bleiben die Wolken Wolken: dunkelrot statt im grellen Rot des Nordlichts
       sky: km > 0.004 ? { ...t.sky, auroraA: mix3(base.auroraA, BLOOD_CLOUD, km), auroraB: mix3(base.auroraB, BLOOD_FLASH, km) } : t.sky,
@@ -6651,10 +6683,11 @@ export class Game {
       }
     }
     // Unwetter: Male glimmen schwefelgelb; getroffene Ableiter glühen nach
+    const markCol = this.markCol;
     for (const b of this.bolts) {
       if (b.t >= b.at) continue;
       const k = 0.08 + 0.22 * (b.t / b.at);
-      L.add(b.x, b.y + 0.4, b.z, b.rod ? 4 : 2.6, VOLT[0] * k, VOLT[1] * k, VOLT[2] * k);
+      L.add(b.x, b.y + 0.4, b.z, b.rod ? 4 : 2.6, markCol[0] * k, markCol[1] * k, markCol[2] * k);
     }
     for (const rod of A.rods) {
       if (rod.hot <= 0) continue;
@@ -7228,6 +7261,13 @@ export class Game {
     const A = this.arena;
     const w = A.w,
       h = A.h;
+    // unter dem Blutmond fällt roter Regen, und rot zucken die Blitze
+    const rc = this.rainCol,
+      bc = this.boltCol,
+      core = this.boltCore,
+      mc = this.markCol;
+    // roter Regen ist dunkler als fahler: etwas kräftiger, damit er sich vom Himmel abhebt
+    const rainA = 1 + 0.5 * this.moon;
     // Regen: Fäden in einem Kasten um die Kamera, vom Wind schräg gelegt. Sie hängen an der Welt,
     // nicht am Blick – und wo ein Dach ist, fällt keiner.
     const g = this.gust;
@@ -7252,7 +7292,7 @@ export class Game {
       const ci = cz * w + cx;
       if (!A.sky[ci] || y < A.floor[ci]) continue;
       const len = 0.5 * sp;
-      r.add.beam(x, y, z, x - (wx / fall) * len, y + len, z - (wz / fall) * len, cam.x, cam.y, cam.z, 0.013, RAIN_COL[0], RAIN_COL[1], RAIN_COL[2], 0.16 + 0.1 * RAIN[i * 4 + 3]);
+      r.add.beam(x, y, z, x - (wx / fall) * len, y + len, z - (wz / fall) * len, cam.x, cam.y, cam.z, 0.013, rc[0], rc[1], rc[2], (0.16 + 0.1 * RAIN[i * 4 + 3]) * rainA);
     }
 
     // Blitzableiter: ihr Schutzkreis schimmert am Boden – deutlicher, wenn die Front tobt oder sie eben trafen
@@ -7270,16 +7310,16 @@ export class Game {
         const flick = 0.62 + 0.38 * Math.sin(time * 34 + b.seed * 9);
         if (b.rod) {
           // der Ableiter zieht ihn auf sich: an der Fangstange sammeln sich die Funken
-          r.add.disc(rx, rz, b.x, b.y - 0.2, b.z, 0.22 + 0.4 * k, VOLT[0], VOLT[1], VOLT[2], (0.3 + 0.6 * k) * flick);
+          r.add.disc(rx, rz, b.x, b.y - 0.2, b.z, 0.22 + 0.4 * k, mc[0], mc[1], mc[2], (0.3 + 0.6 * k) * flick);
         } else {
           // das Mal: ein Ring zieht sich zusammen, die Fläche darin flackert immer heller
           const fy = b.y + 0.03;
-          r.add.ring(b.x, fy, b.z, BOLT_R * (1.9 - 0.9 * k), VOLT[0], VOLT[1], VOLT[2], 0.28 + 0.4 * k);
-          r.add.floorDisc(b.x, fy - 0.005, b.z, BOLT_R, 1, 0.8, 0.22, (0.05 + 0.2 * k) * flick);
+          r.add.ring(b.x, fy, b.z, BOLT_R * (1.9 - 0.9 * k), mc[0], mc[1], mc[2], 0.28 + 0.4 * k);
+          r.add.floorDisc(b.x, fy - 0.005, b.z, BOLT_R, mc[0], mc[1] * 0.9, mc[2] * 0.75, (0.05 + 0.2 * k) * flick);
           // Lachen, in die er fährt, flimmern mit
           for (let i = 0; i < b.pool.length; i++) {
             const ci = b.pool[i];
-            r.add.floorDisc((ci % w) + 0.5, A.floor[ci] + 0.02, ((ci / w) | 0) + 0.5, 0.62, 1, 0.85, 0.3, (0.05 + 0.13 * k) * (0.6 + 0.4 * Math.sin(time * 27 + ci)));
+            r.add.floorDisc((ci % w) + 0.5, A.floor[ci] + 0.02, ((ci / w) | 0) + 0.5, 0.62, mc[0], mc[1], mc[2], (0.05 + 0.13 * k) * (0.6 + 0.4 * Math.sin(time * 27 + ci)));
           }
         }
         // Vorentladung: ein dünner Faden tastet sich vom Himmel herab
@@ -7287,7 +7327,7 @@ export class Game {
         const tip = lerp(sky, b.y + 0.3, k * k);
         const jx = Math.sin(time * 61 + b.seed) * 0.12,
           jz = Math.cos(time * 53 + b.seed * 2) * 0.12;
-        r.add.beam(b.x + jx * 4, sky, b.z + jz * 4, b.x + jx, tip, b.z + jz, cam.x, cam.y, cam.z, 0.035, BOLT_COL[0], BOLT_COL[1], BOLT_COL[2], (0.1 + 0.3 * k) * flick);
+        r.add.beam(b.x + jx * 4, sky, b.z + jz * 4, b.x + jx, tip, b.z + jz, cam.x, cam.y, cam.z, 0.035, bc[0], bc[1], bc[2], (0.1 + 0.3 * k) * flick);
         continue;
       }
       if (!b.pts) continue;
@@ -7298,12 +7338,12 @@ export class Game {
         const pts = b.pts[p];
         const thin = p > 0 ? 0.5 : 1;
         for (let i = 0; i + 5 < pts.length; i += 3) {
-          r.add.beam(pts[i], pts[i + 1], pts[i + 2], pts[i + 3], pts[i + 4], pts[i + 5], cam.x, cam.y, cam.z, 0.2 * thin, BOLT_COL[0], BOLT_COL[1], BOLT_COL[2], fade * 0.3);
-          r.add.beam(pts[i], pts[i + 1], pts[i + 2], pts[i + 3], pts[i + 4], pts[i + 5], cam.x, cam.y, cam.z, 0.055 * thin, 1, 1, 1, fade);
+          r.add.beam(pts[i], pts[i + 1], pts[i + 2], pts[i + 3], pts[i + 4], pts[i + 5], cam.x, cam.y, cam.z, 0.2 * thin, bc[0], bc[1], bc[2], fade * 0.3);
+          r.add.beam(pts[i], pts[i + 1], pts[i + 2], pts[i + 3], pts[i + 4], pts[i + 5], cam.x, cam.y, cam.z, 0.055 * thin, core[0], core[1], core[2], fade);
         }
       }
-      r.add.disc(rx, rz, b.x, b.y + 0.3, b.z, 1.0 - 0.4 * k, BOLT_COL[0], BOLT_COL[1], BOLT_COL[2], fade * 0.7);
-      r.add.disc(rx, rz, b.x, b.y + 0.3, b.z, 0.42, 1, 1, 0.92, fade);
+      r.add.disc(rx, rz, b.x, b.y + 0.3, b.z, 1.0 - 0.4 * k, bc[0], bc[1], bc[2], fade * 0.7);
+      r.add.disc(rx, rz, b.x, b.y + 0.3, b.z, 0.42, core[0], core[1], core[2] * 0.92, fade);
     }
 
     // Lachen, in die es einschlug: Funken zucken von Zelle zu Zelle über das Wasser
@@ -7312,7 +7352,7 @@ export class Game {
       const cs = p.cells;
       for (let i = 0; i < cs.length; i++) {
         const ci = cs[i];
-        r.add.floorDisc((ci % w) + 0.5, A.floor[ci] + 0.02, ((ci / w) | 0) + 0.5, 0.66, 1, 0.9, 0.4, fade * (0.1 + 0.2 * Math.random()));
+        r.add.floorDisc((ci % w) + 0.5, A.floor[ci] + 0.02, ((ci / w) | 0) + 0.5, 0.66, mc[0], mc[1], mc[2], fade * (0.1 + 0.2 * Math.random()));
       }
       const arcs = Math.min(10, cs.length);
       for (let i = 0; i < arcs; i++) {
@@ -7323,7 +7363,7 @@ export class Game {
           bx = (c % w) + Math.random(),
           bz = ((c / w) | 0) + Math.random();
         if (Math.hypot(ax - bx, az - bz) > 3) continue;
-        r.add.beam(ax, A.floor[a] + 0.06, az, bx, A.floor[c] + 0.06, bz, cam.x, cam.y, cam.z, 0.035, 1, 0.95, 0.6, fade);
+        r.add.beam(ax, A.floor[a] + 0.06, az, bx, A.floor[c] + 0.06, bz, cam.x, cam.y, cam.z, 0.035, core[0], core[1] * 0.95, core[2] * 0.6, fade);
       }
     }
   }
