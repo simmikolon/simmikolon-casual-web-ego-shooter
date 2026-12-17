@@ -1,6 +1,7 @@
 // Prozedural erzeugte 32x32-Texturen für Wände, Böden und Decken.
 import { Pix, ramp, emi, hex, type Col } from '../gfx/pix';
 import { clamp, mulberry32 } from '../core/util';
+import { buildFont } from './font';
 
 export const TILE = 32;
 
@@ -173,7 +174,47 @@ export const T = {
   FROZEN_SARC: 160,
   FROZEN_SARCTOP: 161,
   STATION_ROOF: 162,
-  COUNT: 163,
+  ICE_BROOD: 163,
+  ICE_BROOD2: 164,
+  ICE_FALL: 165,
+  ICE_FALL_TOP: 166,
+  ICE_STRATA: 167,
+  ICE_TOP2: 168,
+  STATION_NUM: 169,
+  STATION_DARK: 170,
+  STATION_VENT: 171,
+  BOX_B: 172,
+  BOX_B_DOOR: 173,
+  BOX_B_TOP: 174,
+  BOX_Y: 175,
+  BOX_Y_DOOR: 176,
+  BOX_Y_TOP: 177,
+  BARREL: 178,
+  BARREL_TOP: 179,
+  SNOW_BANK: 180,
+  SNOW4: 181,
+  SNOW5: 182,
+  TRACK_NS: 183,
+  TRACK_EW: 184,
+  ICE4: 185,
+  ICE5: 186,
+  DECK2: 187,
+  DECK3: 188,
+  FROZEN_MAN: 189,
+  TOWER: 190,
+  TOWER_RED: 191,
+  TOWER_WIN: 192,
+  TOWER_DOOR: 193,
+  TOWER_LAMP: 194,
+  TOWER_CAP: 195,
+  CAT_TRACK: 196,
+  CAT_FRONT: 197,
+  CAT_CAB: 198,
+  CRYPT_RELIEF: 199,
+  SARC_OPEN: 200,
+  BOX_B0: 201,
+  BOX_Y0: 202,
+  COUNT: 203,
 } as const;
 
 const STONE = ramp('#17131f', '#2a2638', '#423d55', '#5e5975', '#7f7a96', '#a5a1ba');
@@ -233,6 +274,11 @@ const GLACIER = ramp('#081a30', '#0f2d4c', '#18476f', '#286896', '#4a93bf', '#8e
 const ICE = ramp('#0a2444', '#103b6a', '#1a5a92', '#3382b8', '#66afd9', '#b4e0f6');
 const ROCK = ramp('#0b0d13', '#171b25', '#262c3a', '#394253', '#515c6f', '#707c91');
 const HULL = ramp('#1c0909', '#3a100e', '#611a14', '#8c281c', '#b53d28', '#d8623d');
+const HULL_RAMP = HULL;
+// Frachtcontainer: verblichenes Blau und Postgelb
+const CARGO_B = ramp('#07131c', '#0d2738', '#164460', '#22678a', '#3a8fb0', '#62b5cf');
+const CARGO_Y = ramp('#1c1405', '#3a2a0a', '#61470f', '#8c6a16', '#b58f22', '#d8b545');
+const FUR = ramp('#1a1410', '#3a2c20', '#5c4832', '#80684a');
 const FROZEN = ramp('#0b1420', '#16263a', '#243c56', '#375875', '#507896', '#7099b5');
 const RIME = emi('#5fe6ff');
 const RIME_HI = emi('#e2fdff');
@@ -1588,7 +1634,7 @@ function rime(p: Pix, seed: number, amount: number, top = true): Pix {
 }
 
 /** Schneewechte auf einer Mauerkrone: hängt über, darunter Eiszapfen. Seitlich kachelbar. */
-function cornice(p: Pix, seed: number, depth = 6): Pix {
+function cornice(p: Pix, seed: number, depth = 6, ice = 0.28, long = 6): Pix {
   const rng = mulberry32(seed);
   for (let x = 0; x < TILE; x++) {
     const t = (x / TILE) * 6.283;
@@ -1598,8 +1644,8 @@ function cornice(p: Pix, seed: number, depth = 6): Pix {
       p.set(x, y, SNOW[i]);
     }
     p.set(x, edge, GLACIER[0]);
-    if (rng() < 0.28) {
-      const len = 2 + Math.floor(rng() * 6);
+    if (rng() < ice) {
+      const len = 2 + Math.floor(rng() * long);
       for (let y = edge; y < edge + len; y++) p.set(x, y, y === edge + len - 1 ? SNOW[5] : GLACIER[5]);
     }
   }
@@ -1812,9 +1858,11 @@ function iceCeiling(): Pix {
 
 /**
  * Wand eines Stationscontainers: signalrotes Wellblech mit weißem Streifen, unten eingeschneit.
- * kind 0 = blank, 1 = Bullauge mit warmem Licht, 2 = Schott mit Handrad.
+ * kind 0 = blank, 1 = Bullauge mit warmem Licht, 2 = Schott mit Handrad, 3 = Kennung in
+ * Schablonenschrift, 4 = erloschenes, zugefrorenes Bullauge, 5 = Lüftungsgitter.
+ * `HULL` = Farbe des Blechs (die Frachtcontainer im Depot sind blau und gelb).
  */
-function container(seed: number, kind: number): Pix {
+function container(seed: number, kind: number, HULL: Col[] = HULL_RAMP, mark = 'FW-07'): Pix {
   const p = new Pix(TILE, TILE);
   const rng = mulberry32(seed);
   for (let y = 0; y < TILE; y++) {
@@ -1852,6 +1900,40 @@ function container(seed: number, kind: number): Pix {
       [22, 12],
       [9, 24],
       [22, 24],
+    ]) {
+      p.set(x, y, IRON[4]);
+    }
+  } else if (kind === 4) {
+    // dasselbe Bullauge, aber dahinter ist es dunkel: Eisblumen auf dem Glas
+    const cx = 15.5,
+      cy = 18;
+    for (let y = 9; y < 28; y++) {
+      for (let x = 6; x < 26; x++) {
+        const dd = Math.hypot(x - cx, y + 0.5 - cy);
+        if (dd > 7.2) continue;
+        if (dd > 5.6) p.set(x, y, IRON[dd > 6.5 ? 1 : y < cy ? 4 : 3]);
+        else p.set(x, y, rng() < 0.3 + (y - 12) * 0.035 ? SNOW[1 + Math.floor(rng() * 3)] : GLACIER[rng() < 0.5 ? 0 : 1]);
+      }
+    }
+    p.rect(15, 13, 2, 11, IRON[1]);
+    p.rect(10, 17, 12, 2, IRON[1]);
+  } else if (kind === 3) {
+    // Kennung, mit der Schablone aufgespritzt
+    const w = mark.length * 6 - 1;
+    stencil(p, mark, Math.floor((TILE - w) / 2), 15, SNOW[4], seed + 7);
+  } else if (kind === 5) {
+    // Lüftungsgitter: Lamellen, darüber ein Rußstreifen
+    p.rect(8, 13, 16, 12, IRON[0]);
+    for (let y = 14; y < 24; y += 2) {
+      p.rect(9, y, 14, 1, IRON[3]);
+      p.rect(9, y + 1, 14, 1, IRON[1]);
+    }
+    for (let x = 10; x < 22; x++) for (let y = 11 - Math.floor(rng() * 5); y < 13; y++) p.set(x, y, HULL[y < 9 ? 1 : 0]);
+    for (const [x, y] of [
+      [8, 13],
+      [23, 13],
+      [8, 24],
+      [23, 24],
     ]) {
       p.set(x, y, IRON[4]);
     }
@@ -2085,6 +2167,530 @@ function stationRoof(): Pix {
   return p;
 }
 
+const FONT = buildFont();
+/** Schablonenschrift, halb abgeblättert. */
+function stencil(p: Pix, text: string, x: number, y: number, c: Col, seed: number): void {
+  const rng = mulberry32(seed);
+  let cx = x;
+  for (const ch of text) {
+    const g = FONT['f_' + ch];
+    if (g) {
+      for (let j = 0; j < g.h; j++) for (let i = 0; i < g.w; i++) if (g.has(i, j) && rng() > 0.12) p.set(cx + i, y + j, c);
+    }
+    cx += 6;
+  }
+}
+
+/**
+ * Brut im Eis: hinter der Wand steckt etwas, das der Gletscher vor langer Zeit verschluckt hat.
+ * kind 0 = ein Ghul, die Klaue gegen das Eis gepresst; 1 = ein Schwarm Irrlichter.
+ */
+function frozenBrood(seed: number, kind: number): Pix {
+  const p = glacier(seed, 1);
+  const rng = mulberry32(seed + 9);
+  const m = new Pix(TILE, TILE);
+  const X = 0xffffff;
+  const eyes: [number, number][] = [];
+  if (kind === 0) {
+    m.ball(16, 12, 5.2, 5, [X]);
+    m.tri(11, 9, 9, 3, 13, 8, X);
+    m.tri(21, 9, 23, 3, 19, 8, X);
+    m.capsule(16, 18, 16, 31, 6.5, 7.5, [X]);
+    m.capsule(10, 19, 5, 12, 2.2, 1.8, [X]);
+    m.capsule(22, 20, 26, 27, 2.2, 1.8, [X]);
+    // die Klaue: gespreizte Finger am Eis
+    for (const a of [-0.9, -0.3, 0.3]) m.line(5, 12, Math.round(5 + Math.sin(a) * 5), Math.round(12 - Math.cos(a) * 5), X);
+    eyes.push([14, 11], [18, 11]);
+  } else {
+    for (const [cx, cy, r] of [
+      [10, 10, 4.2],
+      [22, 16, 5],
+      [12, 24, 3.6],
+    ]) {
+      m.ball(cx, cy, r, r, [X]);
+      m.rect(Math.round(cx - r * 0.5), Math.round(cy + r * 0.6), Math.round(r), 2, X);
+      eyes.push([Math.round(cx - r * 0.4), Math.round(cy - r * 0.1)], [Math.round(cx + r * 0.4), Math.round(cy - r * 0.1)]);
+    }
+  }
+  for (let y = 0; y < TILE; y++) {
+    for (let x = 0; x < TILE; x++) {
+      if (!m.has(x, y)) continue;
+      // das Eis davor ist nicht klar: Schlieren bleiben stehen
+      if (rng() < 0.16) continue;
+      const edge = !m.has(x - 1, y) || !m.has(x + 1, y) || !m.has(x, y - 1) || !m.has(x, y + 1);
+      p.set(x, y, edge ? GLACIER[1] : rng() < 0.25 ? GLACIER[1] : GLACIER[0]);
+    }
+  }
+  for (const [x, y] of eyes) p.set(x, y, kind === 0 ? emi('#b89a30') : emi('#3aa0c8'));
+  return p;
+}
+
+/** Gefrorener Wasserfall: Eisvorhänge, Strähne neben Strähne. Nach oben und unten kachelbar. */
+function iceFall(top: boolean): Pix {
+  const p = new Pix(TILE, TILE);
+  const rng = mulberry32(top ? 881 : 880);
+  const n = tileNoise(882, 8, 2);
+  for (let x = 0; x < TILE; x++) {
+    const u = (x / TILE) * 6.283;
+    const col = Math.sin(u * 3) * 0.9 + Math.sin(u * 7 + 1) * 0.6 + Math.sin(u * 13 + 2) * 0.3;
+    for (let y = 0; y < TILE; y++) {
+      // Wülste: das Wasser ist in Schüben erstarrt
+      const bulge = Math.sin((y / TILE) * 6.283 * 2 + Math.sin(u * 2) * 2.2);
+      let k = 0.5 + col * 0.2 + bulge * 0.14 + (n(x / TILE, y / TILE) - 0.5) * 0.4;
+      if (rng() < 0.04) k += 0.25;
+      p.set(x, y, k > 0.95 ? SNOW[5] : ICE[clamp(Math.floor(k * 6), 1, 5)]);
+    }
+  }
+  return top ? cornice(p, 883, 5, 0.1) : p;
+}
+
+/** Altes Eis mit Moränenbändern: Staub und Geröll aus Jahrtausenden. */
+function strata(seed: number): Pix {
+  const p = glacier(seed, 1, false, [GLACIER[0], GLACIER[0], GLACIER[1], GLACIER[2], GLACIER[3], GLACIER[4]]);
+  const rng = mulberry32(seed + 1);
+  for (const y0 of [9, 22]) {
+    for (let x = 0; x < TILE; x++) {
+      const y = y0 + Math.round(Math.sin((x / TILE) * 6.283 * 2 + y0) * 1.5);
+      p.set(x, y, ROCK[rng() < 0.5 ? 2 : 1]);
+      if (rng() < 0.5) p.set(x, y + 1, ROCK[2]);
+      if (rng() < 0.12) {
+        p.rect(x, y - 1, 2, 2, ROCK[3]);
+        p.set(x, y - 1, ROCK[5]);
+      }
+    }
+  }
+  return p;
+}
+
+/** Fässer, Seite an Seite: eines mit Treibstoff, eines mit Warnraute. */
+function barrel(top: boolean): Pix {
+  const p = new Pix(TILE, TILE);
+  const rng = mulberry32(top ? 891 : 890);
+  if (top) {
+    const s = snowField(892, 0, 0, true);
+    p.blit(s, 0, 0);
+    for (const [cx, cy, R] of [
+      [8, 8, HULL],
+      [24, 8, CARGO_B],
+      [8, 24, CARGO_B],
+      [24, 24, HULL],
+    ] as [number, number, Col[]][]) {
+      for (let y = cy - 8; y < cy + 8; y++) {
+        for (let x = cx - 8; x < cx + 8; x++) {
+          const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
+          if (d > 7.4) continue;
+          p.set(x, y, d > 6.3 ? R[1] : d > 5.3 ? R[4] : rng() < 0.3 ? SNOW[4] : R[3]);
+        }
+      }
+      p.rect(cx + 2, cy - 4, 2, 2, IRON[4]);
+      p.set(cx - 3, cy + 2, IRON[1]);
+    }
+    return p;
+  }
+  p.rect(0, 0, TILE, TILE, 0x05070c);
+  ([HULL, CARGO_B] as Col[][]).forEach((R, k) => {
+    const x0 = k * 16;
+    for (let y = 0; y < TILE; y++) {
+      for (let x = 1; x < 15; x++) {
+        const t = (x - 1) / 13;
+        let i = t < 0.12 ? 2 : t < 0.3 ? 4 : t < 0.5 ? 5 : t < 0.72 ? 3 : t < 0.9 ? 2 : 1;
+        if (y % 11 === 8) i = Math.min(5, i + 1);
+        else if (y % 11 === 9) i = Math.max(0, i - 2);
+        else if (rng() < 0.05) i--;
+        p.set(x0 + x, y, R[clamp(i, 0, 5)]);
+      }
+    }
+    // Deckelrand (auf Höhe 0,75 endet das Fass)
+    p.rect(x0 + 1, 8, 14, 1, R[5]);
+    p.rect(x0 + 1, 9, 14, 1, R[0]);
+    if (k === 0) {
+      // Warnraute
+      for (let j = -3; j <= 3; j++) for (let i = -(3 - Math.abs(j)); i <= 3 - Math.abs(j); i++) p.set(x0 + 7 + i, 21 + j, Math.abs(i) + Math.abs(j) === 3 ? IRON[0] : VOLT_LO);
+      p.rect(x0 + 7, 19, 1, 3, IRON[0]);
+      p.set(x0 + 7, 23, IRON[0]);
+    } else stencil(p, 'H', x0 + 5, 17, SNOW[4], 3);
+  });
+  for (let x = 0; x < TILE; x++) {
+    const h = 2 + Math.round(Math.sin((x / TILE) * 6.283 * 2 + 1) * 1.2);
+    for (let y = TILE - h; y < TILE; y++) p.set(x, y, SNOW[y === TILE - h ? 5 : 4]);
+  }
+  return p;
+}
+
+/** Stirn einer Schneewehe: oben der weiche Rand, darunter – bei hohen Kanten – das Eis der Terrasse. */
+function snowBank(): Pix {
+  const p = iceLedge();
+  const rng = mulberry32(895);
+  for (let x = 0; x < TILE; x++) {
+    const d = 8 + Math.round(Math.sin((x / TILE) * 6.283 * 2) * 1.2 + Math.sin((x / TILE) * 6.283 * 5 + 1) * 0.8);
+    for (let y = 0; y < d; y++) {
+      const i = y === 0 ? 5 : y < 2 ? 4 : y >= d - 1 ? 1 : y >= d - 3 ? 2 : rng() < 0.2 ? 4 : 3;
+      p.set(x, y, SNOW[i]);
+    }
+  }
+  return p;
+}
+
+/** Sastrugi: vom Wind zu scharfen Rippen geschliffener Schnee. */
+function sastrugi(seed: number): Pix {
+  const p = snowField(seed, 0, 0);
+  const w = tileNoise(seed + 1, 4, 4);
+  for (let y = 0; y < TILE; y++) {
+    for (let x = 0; x < TILE; x++) {
+      const u = x / TILE,
+        v = y / TILE;
+      const f = (((u * 3 + v * 1 + (w(u, v) - 0.5) * 0.9) % 1) + 1) % 1;
+      if (f < 0.1) p.set(x, y, SNOW[5]);
+      else if (f < 0.2) p.set(x, y, SNOW[4]);
+      else if (f > 0.9) p.set(x, y, SNOW[1]);
+      else if (f > 0.8) p.set(x, y, SNOW[2]);
+    }
+  }
+  return p;
+}
+
+/** Spuren im Schnee: die Dreizehen der Pinguine, kreuz und quer. */
+function pawTracks(seed: number): Pix {
+  const p = snowField(seed, 0, 0);
+  const rng = mulberry32(seed + 3);
+  for (let k = 0; k < 3; k++) {
+    let x = rng() * TILE,
+      y = rng() * TILE;
+    const a = rng() * 6.283;
+    for (let s = 0; s < 7; s++) {
+      const ox = Math.round(x + (s & 1 ? 1.5 : -1.5) * Math.sin(a)),
+        oy = Math.round(y - (s & 1 ? 1.5 : -1.5) * Math.cos(a));
+      const put = (i: number, j: number, c: Col): void => p.set((((ox + i) % TILE) + TILE) % TILE, (((oy + j) % TILE) + TILE) % TILE, c);
+      put(0, 0, SNOW[0]);
+      put(1, 0, SNOW[1]);
+      put(0, 1, SNOW[1]);
+      put(-1, -1, SNOW[1]);
+      x += Math.cos(a) * 4.4;
+      y += Math.sin(a) * 4.4;
+    }
+  }
+  return p;
+}
+
+/** Schlittenspur auf dem Trampelpfad: zwei Rillen, dazwischen Tritte. `ew` = verläuft von West nach Ost. */
+function sledTrack(ew: boolean): Pix {
+  const p = snowField(897, 0, 1, true);
+  for (let t = 0; t < TILE; t++) {
+    for (const o of [9, 22]) {
+      const w = Math.round(Math.sin((t / TILE) * 6.283) * 0.6);
+      const put = (a: number, c: Col): void => (ew ? p.set(t, a, c) : p.set(a, t, c));
+      put(o + w - 1, SNOW[4]);
+      put(o + w, SNOW[0]);
+      put(o + w + 1, SNOW[1]);
+      put(o + w + 2, SNOW[4]);
+    }
+  }
+  return p;
+}
+
+/** Eis mit eingefrorenen Blasen: Perlenschnüre, die auf dem Weg nach oben erstarrt sind. */
+function bubbleIce(seed: number): Pix {
+  const p = iceSheet(seed, false, 1);
+  const rng = mulberry32(seed + 5);
+  for (let k = 0; k < 7; k++) {
+    const cx = 3 + Math.floor(rng() * 26),
+      cy = 3 + Math.floor(rng() * 26);
+    const r = 1 + Math.floor(rng() * 3);
+    for (let a = 0; a < 16; a++) {
+      const x = Math.round(cx + Math.cos((a / 16) * 6.283) * r),
+        y = Math.round(cy + Math.sin((a / 16) * 6.283) * r);
+      p.set(x, y, a < 8 ? ICE[5] : ICE[4]);
+    }
+    if (r > 1) p.set(cx - 1, cy - 1, SNOW[5]);
+  }
+  return p;
+}
+
+/** Tiefes, klares Eis: darunter ist es schwarz – und ein Fisch ist mit eingefroren. */
+function deepIce(seed: number): Pix {
+  const p = iceSheet(seed, true, 0);
+  for (let y = 0; y < TILE; y++) {
+    for (let x = 0; x < TILE; x++) {
+      const d = Math.hypot(x - 15.5, y - 15.5);
+      if (d < 11 + Math.sin(Math.atan2(y - 15.5, x - 15.5) * 5) * 1.5) {
+        const i = y * TILE * 4 + x * 4;
+        // dunkler, aber die Sprünge bleiben
+        if (p.d[i] < 0x60) p.set(x, y, d < 7 ? hex('#061630') : ICE[0]);
+      }
+    }
+  }
+  // Fischgerippe
+  p.rect(11, 15, 10, 1, SNOW[3]);
+  for (let x = 12; x < 20; x += 2) {
+    p.set(x, 14, SNOW[2]);
+    p.set(x, 16, SNOW[2]);
+  }
+  p.rect(20, 14, 3, 3, SNOW[3]);
+  p.set(21, 15, hex('#061630'));
+  p.set(10, 14, SNOW[2]);
+  p.set(10, 16, SNOW[2]);
+  return p;
+}
+
+/** Stahlboden mit Markierung: gelbe Winkel für eine Stellfläche – oder eine Bodenluke. */
+function deckMark(hatch: boolean): Pix {
+  const p = deck();
+  if (hatch) {
+    p.rect(5, 5, 22, 22, IRON[0]);
+    p.rect(6, 6, 20, 20, IRON[2]);
+    for (let y = 8; y < 24; y += 3) p.rect(8, y, 16, 1, IRON[0]);
+    p.rect(6, 6, 20, 1, IRON[4]);
+    p.rect(14, 24, 4, 1, VOLT_LO);
+    for (const [x, y] of [
+      [6, 6],
+      [25, 6],
+      [6, 25],
+      [25, 25],
+    ]) {
+      p.set(x, y, IRON[4]);
+    }
+    return p;
+  }
+  const Y = hex('#c9a227'),
+    YD = hex('#7c6414');
+  for (let i = 2; i < 11; i++) {
+    for (const [x, y] of [
+      [i, 2],
+      [2, i],
+      [TILE - 1 - i, 2],
+      [TILE - 3, i],
+      [i, TILE - 3],
+      [2, TILE - 1 - i],
+      [TILE - 1 - i, TILE - 3],
+      [TILE - 3, TILE - 1 - i],
+    ]) {
+      p.set(x, y, (i * 7 + x) % 5 === 0 ? YD : Y);
+    }
+  }
+  return p;
+}
+
+/**
+ * Der Letzte der Besatzung: im Eisblock erstarrt, die Laterne noch in der Hand – und sie brennt.
+ */
+function frozenMan(): Pix {
+  const p = glacier(901, 2, false, [GLACIER[1], GLACIER[2], GLACIER[3], GLACIER[4], GLACIER[5], SNOW[4]]);
+  const rng = mulberry32(902);
+  const m = new Pix(TILE, TILE);
+  // Parka mit Kapuze, ein Arm hält die Laterne vor sich
+  m.ball(15, 8, 4.6, 4.8, [1]);
+  m.capsule(15, 15, 15, 24, 5.6, 5, [1]);
+  m.capsule(12, 25, 12, 31, 2.4, 2.2, [1]);
+  m.capsule(18, 25, 18, 31, 2.4, 2.2, [1]);
+  m.capsule(10, 15, 8, 22, 2, 1.8, [1]);
+  m.capsule(20, 15, 24, 19, 2, 1.8, [1]);
+  for (let y = 0; y < TILE; y++) {
+    for (let x = 0; x < TILE; x++) {
+      if (!m.has(x, y)) continue;
+      if (rng() < 0.1) continue;
+      const edge = !m.has(x - 1, y) || !m.has(x + 1, y) || !m.has(x, y - 1);
+      p.set(x, y, edge ? HULL[1] : y < 13 ? HULL[2] : rng() < 0.2 ? HULL[1] : HULL[2]);
+    }
+  }
+  // Pelzrand der Kapuze, darin das Gesicht im Schatten; die Schneebrille spiegelt
+  for (let a = 0; a < 16; a++) p.set(Math.round(15 + Math.cos((a / 16) * 6.283) * 3.4), Math.round(8.5 + Math.sin((a / 16) * 6.283) * 3.4), FUR[2 + (a & 1)]);
+  p.rect(13, 7, 5, 4, 0x05070c);
+  p.rect(13, 8, 5, 1, GLACIER[4]);
+  // die Laterne
+  p.rect(24, 19, 3, 1, IRON[4]);
+  p.rect(24, 20, 3, 4, WINDOW[2]);
+  p.rect(25, 21, 1, 2, WINDOW[3]);
+  p.rect(24, 24, 3, 1, IRON[3]);
+  // Sprünge im Eis davor
+  for (let k = 0; k < 3; k++) {
+    let x = Math.floor(rng() * TILE),
+      y = Math.floor(rng() * 8);
+    for (let s2 = 0; s2 < 20; s2++) {
+      p.set(((x % TILE) + TILE) % TILE, y, SNOW[4]);
+      y++;
+      x += rng() < 0.4 ? 1 : rng() < 0.5 ? -1 : 0;
+      if (y >= TILE) break;
+    }
+  }
+  return cornice(p, 903, 3, 0.2, 4);
+}
+
+/**
+ * Die Warte: ein stählerner Leuchtturm, weiß mit roten Bauchbinden. kind 0 = weißes Blech,
+ * 1 = rote Binde, 2 = Bullauge, 3 = Fuß mit Tür, 4 = Laternenraum, 5 = Galerie und Dachkante.
+ */
+function tower(kind: number): Pix {
+  const p = new Pix(TILE, TILE);
+  const rng = mulberry32(910 + kind);
+  const base = kind === 1 ? HULL : [SNOW[0], SNOW[0], SNOW[1], SNOW[2], SNOW[3], SNOW[4]];
+  for (let y = 0; y < TILE; y++) {
+    for (let x = 0; x < TILE; x++) {
+      const lx = x & 15;
+      let i = 4;
+      if (lx === 0) i = 5;
+      else if (lx === 15) i = 2;
+      else if ((y & 15) === 15) i = 2;
+      else if ((y & 15) === 0) i = 5;
+      else if (rng() < 0.06) i = 3;
+      p.set(x, y, base[i]);
+    }
+  }
+  // Nieten und Rostfahnen
+  for (let y = 3; y < TILE; y += 16) for (let x = 3; x < TILE; x += 5) p.set(x, y, base[2]);
+  for (let k = 0; k < 4; k++) {
+    const x = Math.floor(rng() * TILE),
+      y0 = Math.floor(rng() * 20);
+    for (let y = y0; y < y0 + 4 + rng() * 8; y++) p.set(x, y, kind === 1 ? HULL[1] : hex('#6b5a4c'));
+  }
+  if (kind === 2) {
+    for (let y = 8; y < 24; y++) {
+      for (let x = 8; x < 24; x++) {
+        const d = Math.hypot(x - 15.5, y - 15.5);
+        if (d > 6.6) continue;
+        p.set(x, y, d > 5 ? IRON[d > 5.9 ? 1 : 4] : WINDOW[d < 2 ? 3 : d < 3.6 ? 2 : 1]);
+      }
+    }
+    p.rect(15, 11, 1, 10, IRON[1]);
+    p.rect(11, 15, 10, 1, IRON[1]);
+  } else if (kind === 3) {
+    p.rect(8, 6, 16, 26, IRON[0]);
+    p.rect(9, 7, 14, 25, IRON[2]);
+    p.rect(10, 8, 12, 10, IRON[3]);
+    p.rect(10, 20, 12, 10, IRON[3]);
+    p.rect(12, 10, 8, 5, WINDOW[0]);
+    p.rect(13, 11, 6, 3, WINDOW[1]);
+    p.rect(20, 19, 2, 3, IRON[4]);
+    for (let x = 8; x < 24; x++) p.set(x, 5, (x & 3) < 2 ? VOLT_LO : IRON[0]);
+    for (let x = 0; x < TILE; x++) {
+      const h = 3 + Math.round(Math.sin((x / TILE) * 6.283 * 2) * 1.4);
+      for (let y = TILE - h; y < TILE; y++) p.set(x, y, SNOW[y === TILE - h ? 5 : 4]);
+    }
+  } else if (kind === 4) {
+    // Laternenraum: Glas rundum, dahinter das Feuer
+    p.rect(0, 0, TILE, TILE, IRON[1]);
+    for (let x = 0; x < TILE; x++) {
+      for (let y = 3; y < 28; y++) {
+        if ((x & 7) === 0) continue;
+        const t = Math.abs(y - 15) / 13;
+        p.set(x, y, t < 0.25 ? emi('#fffbe0') : t < 0.55 ? emi('#ffe9a8') : t < 0.8 ? emi('#ffc45a') : emi('#f09a2e'));
+      }
+    }
+    p.rect(0, 0, TILE, 2, IRON[3]);
+    p.rect(0, 28, TILE, 1, IRON[4]);
+    p.rect(0, 29, TILE, 3, IRON[2]);
+  } else if (kind === 5) {
+    // Galerie: Geländer vor dunklem Dach, oben die Schneehaube
+    p.rect(0, 0, TILE, TILE, IRON[1]);
+    for (let y = 0; y < 14; y++) for (let x = 0; x < TILE; x++) p.set(x, y, HULL[[3, 2, 1, 2][x & 3]]);
+    p.rect(0, 14, TILE, 2, IRON[4]);
+    for (let x = 0; x < TILE; x += 4) p.rect(x, 16, 1, 14, IRON[3]);
+    p.rect(0, 22, TILE, 1, IRON[3]);
+    p.rect(0, 30, TILE, 2, IRON[4]);
+    cornice(p, 915, 4, 0.3, 5);
+  }
+  return kind === 0 || kind === 1 || kind === 2 ? rime(p, 916 + kind, 18) : p;
+}
+
+/**
+ * Die Pistenraupe, bis über die Ketten eingeschneit. kind 0 = Seite mit Laufwerk,
+ * 1 = Bug bzw. Heck, 2 = Kabine.
+ */
+function snowcat(kind: number): Pix {
+  const p = new Pix(TILE, TILE);
+  const rng = mulberry32(920 + kind);
+  const O = ramp('#2a1204', '#552608', '#8c4410', '#c2661a', '#e88a2a', '#f5b25a');
+  for (let y = 0; y < TILE; y++) {
+    for (let x = 0; x < TILE; x++) {
+      let i = 3;
+      if (y === 0) i = 5;
+      else if (y === 31 || (x & 15) === 15) i = 1;
+      else if ((x & 15) === 0) i = 4;
+      else if (rng() < 0.06) i = 2;
+      p.set(x, y, O[i]);
+    }
+  }
+  if (kind === 0) {
+    // Laufwerk: Kette, Laufrollen
+    p.rect(0, 15, TILE, 17, IRON[0]);
+    for (let x = 0; x < TILE; x++) {
+      p.set(x, 15, x % 4 < 2 ? IRON[3] : IRON[1]);
+      p.set(x, 16, IRON[1]);
+    }
+    for (const cx of [5, 16, 27]) {
+      for (let y = 18; y < 29; y++) {
+        for (let x = cx - 5; x <= cx + 5; x++) {
+          const d = Math.hypot(x - cx, y - 23);
+          if (d < 4.6) p.set(x, y, d < 1.5 ? IRON[4] : d > 3.6 ? IRON[3] : IRON[2]);
+        }
+      }
+    }
+    p.rect(2, 4, 28, 2, SNOW[4]);
+    stencil(p, 'FW 3', 4, 7, SNOW[4], 5);
+  } else if (kind === 1) {
+    // Bug: Kühlergrill, zwei tote Scheinwerfer, der Räumschild
+    p.rect(9, 5, 14, 8, IRON[0]);
+    for (let y = 6; y < 12; y += 2) p.rect(10, y, 12, 1, IRON[3]);
+    for (const cx of [4, 27]) {
+      p.rect(cx - 2, 6, 5, 5, IRON[1]);
+      p.rect(cx - 1, 7, 3, 3, GLACIER[4]);
+      p.set(cx - 1, 7, SNOW[5]);
+    }
+    p.rect(0, 17, TILE, 15, IRON[2]);
+    p.rect(0, 17, TILE, 1, IRON[4]);
+    for (let x = 0; x < TILE; x++) for (let y = 19; y < 22; y++) p.set(x, y, (x + y) % 8 < 4 ? VOLT_LO : IRON[0]);
+  } else {
+    // Kabine: Scheiben voller Eisblumen, darüber die Dachkante
+    p.rect(2, 6, 12, 18, IRON[0]);
+    p.rect(18, 6, 12, 18, IRON[0]);
+    for (const x0 of [3, 19]) {
+      for (let y = 7; y < 23; y++) for (let x = x0; x < x0 + 10; x++) p.set(x, y, rng() < 0.2 + (y - 7) * 0.035 ? SNOW[2 + Math.floor(rng() * 3)] : GLACIER[rng() < 0.6 ? 0 : 1]);
+    }
+    cornice(p, 925, 4, 0.2, 4);
+    return p;
+  }
+  for (let x = 0; x < TILE; x++) {
+    const h = 5 + Math.round(Math.sin((x / TILE) * 6.283 * 2 + kind) * 2 + Math.sin((x / TILE) * 6.283 * 3) * 1);
+    for (let y = TILE - h; y < TILE; y++) p.set(x, y, SNOW[y === TILE - h ? 5 : rng() < 0.2 ? 3 : 4]);
+  }
+  return p;
+}
+
+/** Relief in der Gruftwand: eine verhüllte Gestalt, die Hände über der Brust – halb im Eis. */
+function cryptRelief(): Pix {
+  const p = bricks(931, FROZEN, 16, 8, 0.08, 1);
+  p.rect(7, 2, 18, 30, FROZEN[0]);
+  p.rect(8, 3, 16, 29, FROZEN[1]);
+  const body = [FROZEN[2], FROZEN[3], FROZEN[4], FROZEN[5]];
+  p.capsule(16, 16, 16, 31, 5.5, 6.5, body, 0.5);
+  p.ball(16, 9, 4.4, 4.8, body, 0.5);
+  // Kapuze: das Gesicht ist ein Loch, darin zwei kalte Funken
+  p.ball(16, 10, 2.6, 3, [FROZEN[0]]);
+  p.set(15, 10, RIME_LO);
+  p.set(17, 10, RIME_LO);
+  p.line(11, 19, 16, 22, FROZEN[5]);
+  p.line(21, 19, 16, 22, FROZEN[5]);
+  p.line(11, 20, 16, 23, FROZEN[1]);
+  p.line(21, 20, 16, 23, FROZEN[1]);
+  for (let y = 24; y < 32; y += 3) p.line(12, y, 20, y + 1, FROZEN[2]);
+  return rime(p, 932, 60);
+}
+
+/** Deckel eines Sarkophags, von innen aufgebrochen: ein gezacktes Loch, Reif an den Rändern. */
+function sarcOpen(): Pix {
+  const p = sarcTop(FROZEN, RIME, 871);
+  const rng = mulberry32(935);
+  for (let y = 4; y < 28; y++) {
+    for (let x = 4; x < 28; x++) {
+      const a = Math.atan2(y - 15.5, x - 15.5);
+      const d = Math.hypot((x - 15.5) * 0.8, y - 15.5);
+      const r = 8 + Math.sin(a * 5) * 2.2 + Math.sin(a * 9 + 1) * 1.1;
+      if (d < r - 1.2) p.set(x, y, d < r - 4 ? 0x020409 : 0x070c16);
+      else if (d < r) p.set(x, y, rng() < 0.5 ? SNOW[4] : FROZEN[5]);
+    }
+  }
+  return rime(p, 936, 30, false);
+}
+
 export function buildTiles(): { data: Uint8Array; list: Pix[] } {
   const list: Pix[] = new Array(T.COUNT);
   const brick = bricks(11, STONE, 16, 8, 0.1, 2);
@@ -2268,6 +2874,47 @@ export function buildTiles(): { data: Uint8Array; list: Pix[] } {
   list[T.FROZEN_SARC] = rime(sarcSide(FROZEN, RIME, 869), 870, 26);
   list[T.FROZEN_SARCTOP] = rime(sarcTop(FROZEN, RIME, 871), 872, 34, false);
   list[T.STATION_ROOF] = stationRoof();
+  // ... und was sie lebendig macht: Brut im Eis, Eisfälle, Frachtcontainer, Fässer, die Warte
+  list[T.ICE_BROOD] = frozenBrood(873, 0);
+  list[T.ICE_BROOD2] = frozenBrood(874, 1);
+  list[T.ICE_FALL] = iceFall(false);
+  list[T.ICE_FALL_TOP] = iceFall(true);
+  list[T.ICE_STRATA] = strata(875);
+  list[T.ICE_TOP2] = cornice(glacier(876, 3), 877, 8, 0.5, 14);
+  list[T.STATION_NUM] = container(878, 3);
+  list[T.STATION_DARK] = container(879, 4);
+  list[T.STATION_VENT] = container(884, 5);
+  list[T.BOX_B] = container(885, 3, CARGO_B, 'C-112');
+  list[T.BOX_B_DOOR] = container(886, 2, CARGO_B);
+  list[T.BOX_B_TOP] = cornice(container(887, 0, CARGO_B), 888, 5);
+  list[T.BOX_Y] = container(889, 3, CARGO_Y, 'P-48');
+  list[T.BOX_Y_DOOR] = container(893, 2, CARGO_Y);
+  list[T.BOX_Y_TOP] = cornice(container(894, 0, CARGO_Y), 896, 5);
+  list[T.BARREL] = barrel(false);
+  list[T.BARREL_TOP] = barrel(true);
+  list[T.SNOW_BANK] = snowBank();
+  list[T.SNOW4] = sastrugi(898);
+  list[T.SNOW5] = pawTracks(899);
+  list[T.TRACK_NS] = sledTrack(false);
+  list[T.TRACK_EW] = sledTrack(true);
+  list[T.ICE4] = bubbleIce(905);
+  list[T.ICE5] = deepIce(906);
+  list[T.DECK2] = deckMark(false);
+  list[T.DECK3] = deckMark(true);
+  list[T.FROZEN_MAN] = frozenMan();
+  list[T.TOWER] = tower(0);
+  list[T.TOWER_RED] = tower(1);
+  list[T.TOWER_WIN] = tower(2);
+  list[T.TOWER_DOOR] = tower(3);
+  list[T.TOWER_LAMP] = tower(4);
+  list[T.TOWER_CAP] = tower(5);
+  list[T.CAT_TRACK] = snowcat(0);
+  list[T.CAT_FRONT] = snowcat(1);
+  list[T.CAT_CAB] = snowcat(2);
+  list[T.CRYPT_RELIEF] = cryptRelief();
+  list[T.SARC_OPEN] = sarcOpen();
+  list[T.BOX_B0] = container(897, 0, CARGO_B);
+  list[T.BOX_Y0] = container(898, 0, CARGO_Y);
 
   const data = new Uint8Array(T.COUNT * TILE * TILE * 4);
   list.forEach((p, i) => data.set(p.d, i * TILE * TILE * 4));

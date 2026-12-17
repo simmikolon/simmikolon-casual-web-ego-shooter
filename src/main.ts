@@ -87,7 +87,8 @@ function showArt(tiles: Pix[], atlas: Atlas): void {
   const zoom = Number(params.get('zoom') ?? 4);
   // Kacheln in Zeilen zu je 13, damit auch viele auf den Schirm passen
   const PER_ROW = 13;
-  for (let k0 = 0; k0 < tiles.length; k0 += PER_ROW) {
+  // &ab=163 zeigt die Kacheln erst ab dieser Nummer
+  for (let k0 = Number(params.get('ab') ?? 0); k0 < tiles.length; k0 += PER_ROW) {
     const row = tiles.slice(k0, k0 + PER_ROW);
     const strip = new Uint8Array(TILE * row.length * TILE * 4);
     row.forEach((t, k) => {
@@ -95,6 +96,20 @@ function showArt(tiles: Pix[], atlas: Atlas): void {
     });
     put(strip, TILE * row.length, TILE, zoom);
     document.body.appendChild(document.createElement('br'));
+  }
+  // &spr=ping zeigt nur die Sprites, deren Name so beginnt – jedes für sich, auf Nachtblau
+  const only = params.get('spr');
+  if (only !== null) {
+    document.body.replaceChildren();
+    document.body.style.background = '#16263a';
+    for (const name of Object.keys(atlas.rects).sort()) {
+      if (!name.startsWith(only)) continue;
+      const r = atlas.rects[name];
+      const d = new Uint8Array(r.w * r.h * 4);
+      for (let y = 0; y < r.h; y++) d.set(atlas.data.subarray(((r.y + y) * atlas.size + r.x) * 4, ((r.y + y) * atlas.size + r.x + r.w) * 4), y * r.w * 4);
+      put(d, r.w, r.h, zoom);
+    }
+    return;
   }
   put(atlas.data, atlas.size, atlas.size, zoom);
 }

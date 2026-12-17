@@ -4,6 +4,7 @@ import { Pix, ramp, emi, hex, type Col } from '../gfx/pix';
 import { clamp, lerp, mulberry32 } from '../core/util';
 import { UZIS } from './uzi';
 import { arsenalSprites } from './arsenal';
+import { frostSprites } from './frost';
 
 const OUT = hex('#0a0612');
 const DARKMOUTH = hex('#1a0514');
@@ -2169,6 +2170,8 @@ export function buildSprites(): Record<string, Pix> {
   s.shard1 = shard(1);
   s.rime0 = orb(0, emi('#1f8fc9'), emi('#c4f6ff'));
   s.rime1 = orb(1, emi('#1f8fc9'), emi('#c4f6ff'));
+  // ... und ihre Kulisse: Wimpel, Wegweiser, Eiszapfen, Pinguine, das Auge im Eis
+  Object.assign(s, frostSprites());
   s.lamp0 = lamp(0);
   s.lamp1 = lamp(1);
   s.rod0 = rodTip(0);

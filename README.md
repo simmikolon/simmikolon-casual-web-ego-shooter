@@ -561,6 +561,39 @@ aufgehen:
   Whiteout sofort.
 - Unter dem Blutmond schneit es rot, und auch der Whiteout färbt sich.
 
+Die Station ist verlassen, aber nicht leer – jeder Bereich erzählt, was hier
+geschah:
+
+| Bereich | Kulisse |
+| --- | --- |
+| Stationshof | Wimpel säumen die vier Wege, in deren Mitte die Kufenspuren der Schlitten liegen; Stationsflagge, ein Wegweiser (SEE, SPALTE, FUNK, DEPOT), ein Schneemann, ein Zelt, in dem noch Licht brennt, Schlitten und Skier. Vom Funkmast hängen bunte Lichterketten, über dem Hangar steht `FROSTWARTE`, aus einem Container steigt Dampf. Am Tümpel: ein Eisloch samt Angel – und zwei Pinguine. |
+| Der gefrorene See | ein Tor aus Walrippen am Ufer, drei Gräber vor dem Tor zur Gruft, ein zweites Eisloch. Das Wrack heißt »SÜDLICHT«: Rettungsringe am Deckshaus, Fässer an Deck, Positionslichter am Mast, am Bug eine zerschlissene Flagge. Im Eis sieht man hier und da einen eingefrorenen Fisch. |
+| Die Gletscherspalte | das letzte Lager der Expedition: Zelt, Schlitten – und der Erfrorene, der mit seiner Laterne in einem Eisblock steht. Leitern und Seile an den Wänden, gefrorene Wasserfälle, Wimpel an den Abzweigen, zwei Gräber im Süden. In den Wänden friert die Brut im Eis. |
+| Das Funkfeld | auf dem Ausguck steht **die Warte**: ein rot-weiß geringelter Turm, dessen Leuchtfeuer über das Feld kreist – man sieht es vom Hof aus. Am Fuß der Terrasse eine eingeschneite Pistenraupe; die Funkbude raucht noch und sendet Morsezeichen, die niemand mehr hört. Zwischen den Masten blinken Warnlichter. |
+| Das Depot | blaue und gelbe Frachtcontainer mit Kennungen und Warnschildern, Fässer in den Gängen, ein Stern aus Lichterketten über dem Ladehof. Eine Lampe hat einen Wackelkontakt und sprüht Funken. Ein Pinguin hat sich in den Hof verirrt. |
+| Der Kristalldom | Eiszapfen an der Kuppel, Stalagmiten am Boden; durch das Loch fällt ein Schacht aus Polarlicht auf den Eisspiegel, über dem Frostnebel steht. |
+| Die Gruft im Eis | die Grabung: zwei Strahler (einer flackert) beleuchten, was die Station in der Nordwand freigelegt hat – **ein Auge im Eis**. Es ist zu, solange man fern bleibt, blinzelt, wenn man näher kommt, und sieht einen an (`ES SIEHT DICH AN`); unter dem Blutmond ist es rot und weit offen. Ein Sarkophag ist aufgebrochen. |
+
+- **Schneewehen:** an Mauern und mitten im Feld liegt der Schnee eine
+  Viertelstufe höher. Man läuft einfach darüber; Wege, Tore und Treppen bleiben
+  eben.
+- **Pinguine** stehen herum, watscheln ein paar Schritte und rufen. Kommt
+  ihnen der Spieler oder die Brut zu nahe, nehmen sie Reißaus – auf blankem
+  Eis werfen sie sich auf den Bauch und rutschen. Sie sind reine Kulisse:
+  nichts trifft sie, nichts hält an ihnen an.
+- **Unter dem Eis des Sees** zieht etwas Großes seine Runden: ein langer
+  Schatten mit schimmernden Lichtern an den Flanken. Kommt es nah, ächzt das
+  Eis; steht man direkt darüber, stiebt der Reif.
+- **Eiskristalle** klingen, wenn man sie streift – jeder in seinem Ton,
+  passend zur Musik.
+- Im Schnee bleiben die **Fußspuren** des Spielers eine Weile stehen, dicht
+  über dem Boden treibt der Wind Schlieren vor sich her (Schneefegen), Wimpel
+  und Flaggen flattern mit den Böen.
+- Requisiten sind Kulisse: man läuft und schießt durch Wimpel, Schilder und
+  Zapfen hindurch. Deckung geben nur Blöcke in der Karte – neu sind Fässer,
+  die Pistenraupe, der Turm und der Eisblock des Erfrorenen; Zelt, Schlitten
+  und Schneemann stehen auf niedrigen Schneehügeln, um die man herumläuft.
+
 ## Entwickeln
 
 ```bash
@@ -606,12 +639,14 @@ src/
   game/
     arena.ts       Arenen (Karte als ASCII), Höhen und Treppen, Kollision,
                    Wegfindung, Fallgitter und Eissiegel, freier Himmel,
-                   Blitzableiter, blankes Eis
+                   Blitzableiter, blankes Eis, Kulisse (Requisiten,
+                   Lichterketten, Leuchtfeuer)
     difficulty.ts  Schwierigkeitsgrade: je Stufe eine Zeile Zahlen
     game.ts        Spieler (Sprung, Segen, Lebenslichter), Waffe (Formen, Kerne, Entladung),
                    Sonderwaffen (Flinte, Kettensäge, Granaten, Plasma, Raketen), Monster, Fürst, Vorzeichen, Beute und Seelenschale, Fallgitter,
                    Wasser und Flut, Unwetter (Regen, Blitze, Gewitterfront),
-                   Eissiegel, Eis und Schnee (Schneeböen, Whiteout, Eiszapfen), Spawn-Regisseur
+                   Eissiegel, Eis und Schnee (Schneeböen, Whiteout, Eiszapfen),
+                   Kulisse (Requisiten, Pinguine, die Gestalt unter dem Eis, Fußspuren), Spawn-Regisseur
     particles.ts   Partikel
 ```
 
@@ -624,6 +659,22 @@ Brücken, Gewölbedecke und Sarkophagen, das Beinhaus zu seinen Durchgängen
 (`gate`), die Stufenstadt zu Treppen (`stair`), Wasser (`water`) und
 finsteren Gassen (`shade`), die Sturmfeste zu ihren Blitzableitern (`rod`)
 und die Frostwarte zu blankem Eis (`ice`) und Eissiegeln (`seal`).
+Texturen dürfen je Zelle gewählt werden – bei Wänden auch je Blickrichtung
+(so hat der Turm seine Tür nur auf einer Seite). Mit `stacked` bekommen hohe
+Blöcke auch zu einem niedrigeren Nachbarblock hin eine Wandfläche (Fahrerhaus
+hinter der Pritsche), mit `readable` wird keine Wandtextur gespiegelt, damit
+Kennungen lesbar bleiben.
+
+Kulisse steht ebenfalls in der Arena: `props` sind Requisiten – Sprites, die
+sich zur Kamera drehen, fest an einer Wand hängen (`face`, auf Wunsch mit
+eigener Rückseite), von der Decke hängen (`hang`) oder flach am Boden liegen
+(`flat`); sie können flattern (`frames`, `wind`), leuchten (`glow`), dampfen
+(`emit`) und Geräusche machen (`sound`). `strings` sind Lichterketten zwischen
+zwei Punkten, `beacon` ein kreisendes Leuchtfeuer, `critters` Getier ohne
+Anteil am Kampf, `deep` die Runde dessen, was unter dem Eis schwimmt. Lichter
+kennen neben dem Flackern drei Betriebsarten (`mode`): `blink` (Warnlicht),
+`broken` (Wackelkontakt) und `steady`. Die Sprites der Frostwarte stehen in
+`src/art/frost.ts`.
 Optional: Monster-Mischung (`mix`),
 Tonart der Musik (`musicKey`), ein Hinweis zur ersten Welle (`tip`) sowie Name,
 Färbung und Kampfweise des Fürsten (`boss`, `bossTint`, `bossKind`).
@@ -773,4 +824,6 @@ Lichter früher ausblenden, damit die 64 Lichter für die Umgebung reichen.
   (z. B. `game.startFlood()` in der Stufenstadt, `game.startFront(3, 10)` oder
   `game.callBolt(x, z, 1)` in der Sturmfeste, `game.startWhiteout(10)` oder
   `game.openSeals()` in der Frostwarte)
-- `?debug=art` – zeigt alle erzeugten Grafiken
+- `?debug=art` – zeigt alle erzeugten Grafiken; `&ab=163` beginnt bei dieser
+  Kachel, `&spr=ping` zeigt nur die Sprites, deren Name so anfängt – jedes
+  einzeln; `&zoom=3` vergrößert

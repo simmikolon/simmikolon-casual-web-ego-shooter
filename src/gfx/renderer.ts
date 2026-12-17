@@ -493,7 +493,7 @@ export class Renderer {
   decals = new SpriteBatch(256);
   world = new SpriteBatch(4096);
   hud = new SpriteBatch(2048);
-  shadows = new FxBatch(256);
+  shadows = new FxBatch(384);
   add = new FxBatch(2048);
   rects: Record<string, Rect> = {};
 

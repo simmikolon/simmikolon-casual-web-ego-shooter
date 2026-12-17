@@ -1028,6 +1028,78 @@ export class Audio {
     for (let i = 0; i < 6; i++) this.burst('bandpass', 2200 + Math.random() * 2600, 3, t + 0.25 + i * 0.09 + Math.random() * 0.05, 0.05, 0.12 * vol, this.sfxBus);
   }
 
+  // ---- Kulisse der Frostwarte
+
+  /** Ein Eiskristall klingt, wenn man ihn streift: ein gläserner Ton aus der Tonart der Arena – jeder Kristall hat seinen */
+  chime(step: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const n = 84 + this.key + [0, 3, 7, 10, 12, 15][step % 6];
+    this.tone('sine', midi(n), midi(n), t, 0.9, 0.07, this.delay, 0.004);
+    this.tone('triangle', midi(n + 12), midi(n + 12), t, 0.35, 0.035, this.sfxBus, 0.002);
+    this.tone('sine', midi(n + 19), midi(n + 19), t + 0.05, 0.5, 0.02, this.delay, 0.004);
+  }
+
+  /** Ein Pinguin schimpft: zwei heisere, näselnde Rufe */
+  squawk(vol: number): void {
+    if (!this.ctx || vol <= 0.01) return;
+    const t = this.ctx.currentTime;
+    for (let i = 0; i < 2; i++) {
+      const at = t + i * 0.16;
+      const p = 0.9 + Math.random() * 0.25;
+      this.tone('sawtooth', 520 * p, 380 * p, at, 0.11, 0.07 * vol, this.sfxBus, 0.01);
+      this.tone('square', 790 * p, 610 * p, at, 0.1, 0.03 * vol, this.sfxBus, 0.01);
+      this.burst('bandpass', 1700 * p, 5, at, 0.1, 0.07 * vol, this.sfxBus, 1200);
+    }
+  }
+
+  /** Das Eis des Sees ächzt: etwas Großes zieht darunter vorbei */
+  iceGroan(vol: number): void {
+    if (!this.ctx || vol <= 0.01) return;
+    const t = this.ctx.currentTime;
+    this.tone('sine', 58, 41, t, 2.2, 0.3 * vol, this.sfxBus, 0.5);
+    this.tone('sine', 87, 62, t + 0.3, 1.8, 0.14 * vol, this.delay, 0.4);
+    this.tone('triangle', 116, 82, t + 0.1, 1.6, 0.05 * vol, this.sfxBus, 0.5);
+    // ... und es knackt nach
+    for (let i = 0; i < 3; i++) {
+      const at = t + 0.9 + i * 0.35 + Math.random() * 0.2;
+      this.burst('highpass', 3000 + Math.random() * 1500, 2, at, 0.04, 0.09 * vol, this.delay, 6500);
+      this.tone('triangle', 1500, 500, at, 0.06, 0.03 * vol, this.sfxBus);
+    }
+  }
+
+  /** Aus der Funkbude: Rauschen, darin ein paar Morsezeichen, die niemand mehr sendet */
+  radio(vol: number): void {
+    if (!this.ctx || vol <= 0.01) return;
+    const t = this.ctx.currentTime;
+    this.burst('bandpass', 2400, 1.2, t, 1.3, 0.05 * vol, this.sfxBus, 1700);
+    const f = 880 + Math.random() * 260;
+    let at = t + 0.12;
+    const n = 4 + Math.floor(Math.random() * 4);
+    for (let i = 0; i < n; i++) {
+      const d = Math.random() < 0.4 ? 0.15 : 0.05;
+      this.tone('sine', f, f, at, d, 0.04 * vol, this.sfxBus, 0.004);
+      at += d + 0.07;
+    }
+  }
+
+  /** Wackelkontakt: eine Lampe knistert und sprüht Funken */
+  spark(vol: number): void {
+    if (!this.ctx || vol <= 0.01) return;
+    const t = this.ctx.currentTime;
+    for (let i = 0; i < 3; i++) this.burst('highpass', 5000 + Math.random() * 3000, 1.5, t + i * 0.035 + Math.random() * 0.02, 0.025, 0.12 * vol, this.sfxBus);
+    this.tone('square', 110, 100, t, 0.09, 0.03 * vol, this.sfxBus, 0.002);
+  }
+
+  /** Das Auge im Eis öffnet sich: ein tiefer Atemzug, darüber ein dünner, schiefer Akkord */
+  eyeOpen(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone('sawtooth', 44, 33, t, 2.4, 0.22, this.sfxBus, 0.6);
+    this.burst('lowpass', 300, 1.2, t, 2.2, 0.2, this.sfxBus, 900);
+    [72, 73, 79].forEach((n, i) => this.tone('sine', midi(n + this.key), midi(n + this.key - 1), t + 0.25 + i * 0.12, 1.8, 0.05, this.delay, 0.3));
+  }
+
   /** Der Frostfürst ruft den Whiteout: der Wind heult auf, darüber ein kalter, fallender Ruf */
   whiteout(): void {
     if (!this.ctx) return;
