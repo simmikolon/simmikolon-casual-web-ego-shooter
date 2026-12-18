@@ -1,15 +1,17 @@
 // Einstieg: baut die Grafiken, startet die Hauptschleife und verwaltet die
 // Spielzustände (Titel -> Spiel -> Pause/Segenswahl/Tod -> Neustart) samt
 // Arena-Auswahl, Schwierigkeitsgrad und Freischaltungen.
-import { Renderer, type Camera } from './gfx/renderer';
+import { Renderer, type Camera, type RGB } from './gfx/renderer';
 import { buildAtlas, type Atlas } from './gfx/atlas';
 import type { Pix } from './gfx/pix';
 import { buildTiles, T, TILE } from './art/tiles';
 import { buildSprites } from './art/sprites';
 import { buildFont } from './art/font';
+import { buildVisor } from './art/visor';
 import { ARENAS, FLOOD_TOP } from './game/arena';
 import { DIFFICULTIES, DIFF_DEFAULT, DIFF_LEGACY } from './game/difficulty';
 import { BOLT_R, CORES, CORE_KINDS, ENEMIES, EYE, Game, LORE, MARKS, METEOR_R, MUTATORS, PERKS, SQUADS, WEAPONS, WEAPON_KINDS, type Controls, type CoreKind, type WeaponKind, type EType, type Mark, type MutId, type PerkId } from './game/game';
+import { Helm } from './game/helm';
 import { Audio } from './audio';
 import { Input } from './input';
 import {
@@ -187,6 +189,10 @@ function boot(): void {
   let sens = clamp(store.get('sens', 1), SENS_MIN, SENS_MAX);
   let autoFire = store.get('auto', 0) !== 0;
   let crt = store.get('crt', 1) !== 0;
+  // Helm-Visier (Einstellung; ?visier bzw. ?visier=0 erzwingt es für Bilder) – und der Helm selbst
+  let visor = params.has('visier') ? params.get('visier') !== '0' : store.get('visier', 0) !== 0;
+  const helm = new Helm();
+  const helmLight: [number, number, number] = [1, 1, 1];
   let newBest = false;
   let hadLock = false;
   let clock = 0;
@@ -215,6 +221,8 @@ function boot(): void {
       return;
     }
     load(sel);
+    // jede Partie beginnt damit, dass man den Helm aufsetzt
+    helm.reset();
     mode = 'playing';
     newBest = false;
     earned = -1;
@@ -284,7 +292,7 @@ function boot(): void {
     mode = setFrom;
     audio.click();
   };
-  /** Ändert die Einstellung in Zeile row: dir = -1/1 (bei Auto-Feuer schaltet jede Richtung um). */
+  /** Ändert die Einstellung in Zeile row: dir = -1/1 (bei Auto-Feuer und Helm-Visier schaltet jede Richtung um). */
   const changeSetting = (row: number, dir: number): void => {
     if (row === 0) {
       const was = sens;
@@ -293,6 +301,10 @@ function boot(): void {
     } else if (row === 1) {
       autoFire = !autoFire;
       store.set('auto', autoFire ? 1 : 0);
+      audio.click();
+    } else if (row === 2) {
+      visor = !visor;
+      store.set('visier', visor ? 1 : 0);
       audio.click();
     }
   };
@@ -312,7 +324,7 @@ function boot(): void {
     if (document.fullscreenElement) void document.exitFullscreen();
     else void document.documentElement.requestFullscreen?.().catch(() => undefined);
   });
-  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__neongruft = { audio, game: () => game, mode: () => mode };
+  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__neongruft = { audio, game: () => game, mode: () => mode, helm };
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) pause();
@@ -863,6 +875,7 @@ function boot(): void {
       crt = !crt;
       store.set('crt', crt ? 1 : 0);
     }
+    if (input.pressed.has('KeyV')) changeSetting(2, 1);
     for (const [codes, d] of [
       [['Equal', 'NumpadAdd', 'BracketRight'], 0.1],
       [['Minus', 'NumpadSubtract', 'BracketLeft', 'Slash'], -0.1],
@@ -1062,12 +1075,12 @@ function boot(): void {
               setSens(SENS_MIN + h.bar * (SENS_MAX - SENS_MIN));
               audio.click();
             } else if (h.dir) changeSetting(h.row, h.dir);
-            else if (h.row === 1) changeSetting(1, 1);
+            else if (h.row > 0) changeSetting(h.row, 1);
           }
         } else if (back) closeSettings();
         else if (input.pressed.has('Enter') || input.pressed.has('Space')) {
           if (setSel === SETTINGS_ROWS - 1) closeSettings();
-          else if (setSel === 1) changeSetting(1, 1);
+          else if (setSel > 0) changeSetting(setSel, 1);
         }
         break;
       }
@@ -1097,6 +1110,21 @@ function boot(): void {
     const inTitle = mode === 'title' || (mode === 'settings' && setFrom === 'title');
     const theme = inTitle ? game.arena.def.theme : game.theme();
     game.draw(r, cam, clock, theme);
+    // Helm-Visier: im Titel (Kamerafahrt um den Altar) trägt niemand einen Helm. Rahmen und Glas werden
+    // für das Bildformat gebaut, sobald man ihn zum ersten Mal braucht – und neu, wenn es sich ändert.
+    const worn = visor && !inTitle;
+    if (worn && helm.width !== r.W) {
+      const art = buildVisor(r.W, r.H);
+      r.setVisor(art);
+      helm.fit(art);
+    }
+    const seated = helm.update(dt, game, cam, worn, mode === 'playing' || mode === 'dead');
+    if (seated) audio.helm(seated > 0);
+    if (helm.dirty) {
+      r.setGlass(helm.glass);
+      helm.dirty = false;
+    }
+    const helmOn = (worn || helm.seat > 0) && helm.width === r.W;
     // Ziel der laufenden Partie: die nächste Arena, solange sie noch gesperrt ist
     const next = shown + 1 < ARENAS.length && !open[shown + 1] ? ARENAS[shown + 1] : null;
     const ui: Ui = {
@@ -1108,6 +1136,8 @@ function boot(): void {
       crt,
       sens,
       autoFire,
+      visor,
+      helm: helmOn,
       touch: input.touch,
       pad: input.pad,
       arenas: ARENAS.length,
@@ -1134,6 +1164,12 @@ function boot(): void {
     // &nohud: nur die Welt, für Bilder
     if (!noHud) drawHud(r, game, ui);
 
+    // auf Rahmen und Glas fällt das Licht, in dem man steht
+    const helmTint = (): RGB => {
+      r.lights.sample(cam.x, cam.y, cam.z, helmLight, 0.3);
+      for (let i = 0; i < 3; i++) helmLight[i] = Math.min(1.25, helmLight[i]);
+      return helmLight;
+    };
     const rage = inTitle ? 0 : clamp((game.heat - 0.4) / 0.6, 0, 1);
     rageSmooth += (rage - rageSmooth) * Math.min(1, dt * 4);
     const sh = mode === 'playing' || mode === 'dead' ? game.shake : 0;
@@ -1147,6 +1183,7 @@ function boot(): void {
       shakeY: (Math.random() - 0.5) * sh * 2.6,
       crt,
       flood: inTitle ? 0 : game.flood,
+      visor: helmOn ? helm.params(mode !== 'playing', helmTint(), clamp(game.muzzle * 0.5 + game.screenFlash, 0, 1)) : null,
     });
     // die Wasserfälle rauschen, je näher man ihnen steht (im Titel: wie vom Altar aus)
     audio.setFalls(mode === 'paused' || mode === 'settings' ? 0 : inTitle ? game.fallVol * 0.6 : game.fallVol);

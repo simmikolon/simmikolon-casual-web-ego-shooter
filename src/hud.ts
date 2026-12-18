@@ -31,6 +31,7 @@ import { FLOOD_TOP } from './game/arena';
 import type { Difficulty } from './game/difficulty';
 import { UZIS } from './art/uzi';
 import { ARSENAL } from './art/arsenal';
+import { visorInset } from './art/visor';
 import type { Renderer, RGB } from './gfx/renderer';
 import { angDiff, clamp } from './core/util';
 
@@ -39,8 +40,8 @@ export type Mode = 'title' | 'playing' | 'paused' | 'choice' | 'dead' | 'setting
 /** Grenzen der Maus-Empfindlichkeit */
 export const SENS_MIN = 0.2,
   SENS_MAX = 3;
-/** Zeilen des Einstellungsmenüs: Maus-Empfindlichkeit, Auto-Feuer, Zurück */
-export const SETTINGS_ROWS = 3;
+/** Zeilen des Einstellungsmenüs: Maus-Empfindlichkeit, Auto-Feuer, Helm-Visier, Zurück */
+export const SETTINGS_ROWS = 4;
 
 export interface Ui {
   mode: Mode;
@@ -52,6 +53,10 @@ export interface Ui {
   sens: number;
   /** Auto-Feuer eingeschaltet */
   autoFire: boolean;
+  /** Helm-Visier eingeschaltet (die Einstellung) ... */
+  visor: boolean;
+  /** ... und ob der Helm gerade im Bild ist: dann rücken die Anzeigen vom Rand ab, ins Glas */
+  helm: boolean;
   touch: boolean;
   /** zuletzt wurde ein Gamepad benutzt: Hinweise nennen dessen Knöpfe */
   pad: boolean;
@@ -558,7 +563,7 @@ function drawChoice(r: Renderer, g: Game, ui: Ui, choice: readonly PerkId[]): vo
   }
 }
 
-/** Das Einstellungsmenü: Maus-Empfindlichkeit, Auto-Feuer, Zurück – darunter eine Karte mit der Erklärung zur markierten Zeile. */
+/** Das Einstellungsmenü: Maus-Empfindlichkeit, Auto-Feuer, Helm-Visier, Zurück – darunter eine Karte mit der Erklärung zur markierten Zeile. */
 function drawSettings(r: Renderer, ui: Ui): void {
   const hud = r.hud;
   const cx = r.W / 2;
@@ -570,7 +575,7 @@ function drawSettings(r: Renderer, ui: Ui): void {
   const x0 = Math.round(cx - SET_W / 2),
     x1 = x0 + SET_W;
   const nudge = Math.round(Math.sin(ui.clock * 6) * 1.5);
-  const names = ['EMPFINDLICHKEIT', 'AUTO-FEUER', ui.setFrom === 'paused' ? 'ZURÜCK ZUR PAUSE' : 'ZURÜCK'];
+  const names = ['EMPFINDLICHKEIT', 'AUTO-FEUER', 'HELM-VISIER', ui.setFrom === 'paused' ? 'ZURÜCK ZUR PAUSE' : 'ZURÜCK'];
   for (let i = 0; i < SETTINGS_ROWS; i++) {
     const y = SET_Y + i * (SET_H + SET_GAP);
     const on = i === ui.setSel;
@@ -603,7 +608,8 @@ function drawSettings(r: Renderer, ui: Ui): void {
       hud.text(ui.sens.toFixed(1), x1 - 21, ty, 1, on ? WHITE : LAV, 1, on ? 0.3 : 0);
     } else {
       const mid = x1 - (SET_LEFT + 15) / 2 + 3;
-      hud.text(ui.autoFire ? 'AN' : 'AUS', mid, ty, 1, ui.autoFire ? CYAN : DIM, 0.5, ui.autoFire ? 0.6 : 0);
+      const val = i === 1 ? ui.autoFire : ui.visor;
+      hud.text(val ? 'AN' : 'AUS', mid, ty, 1, val ? CYAN : DIM, 0.5, val ? 0.6 : 0);
     }
   }
   // Karte mit der Erklärung zur markierten Zeile; ihr Reiter nennt die Zeile
@@ -613,7 +619,9 @@ function drawSettings(r: Renderer, ui: Ui): void {
       ? ['WIE WEIT SICH DER BLICK DREHT, JE', 'MAUSBEWEGUNG UND AM RECHTEN STICK']
       : ui.setSel === 1
         ? ['FEUERT VON SELBST, SOBALD EIN MONSTER', 'IM FADENKREUZ IST (BIS ' + AUTO_RANGE + ' SCHRITT)']
-        : [ui.setFrom === 'paused' ? 'ES GEHT WEITER, WO DU AUFGEHÖRT HAST' : 'ZURÜCK INS HAUPTMENÜ'];
+        : ui.setSel === 2
+          ? ['MASKE VOR DEN AUGEN: GEWÖLBTES GLAS,', ui.touch || ui.pad ? 'ANZEIGEN IM VISIER, BLUT AM GLAS' : 'ANZEIGEN IM VISIER, BLUT - TASTE V']
+          : [ui.setFrom === 'paused' ? 'ES GEHT WEITER, WO DU AUFGEHÖRT HAST' : 'ZURÜCK INS HAUPTMENÜ'];
   box(r, x0, cy, SET_W, 30, OFF, PANEL);
   cardTab(r, cx, cy, [[names[ui.setSel], DIM]], OFF);
   let ly = cy + (lines.length > 1 ? 9 : 14);
@@ -796,9 +804,9 @@ function drawDead(r: Renderer, g: Game, ui: Ui): void {
 
 export function drawHud(r: Renderer, g: Game, ui: Ui): void {
   const hud = r.hud;
-  const W = r.W,
+  let W = r.W,
     H = r.H;
-  const cx = W / 2;
+  let cx = W / 2;
 
   if (ui.mode === 'settings') {
     drawSettings(r, ui);
@@ -853,6 +861,8 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
   }
 
   // ---------------------------------------------------------------- Waffe
+  // (eine eigene Schicht: Waffen und Hände gehören zur Welt – durch das Helm-Visier sieht man sie hinter dem Glas)
+  const gun = r.hands;
   const lvCol = LEVEL_COLORS[g.level];
   if (!g.dead || g.deadT < 0.6) {
     const bobX = Math.cos(g.bobT * 0.5) * 5 * g.bobAmp;
@@ -875,18 +885,18 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
         if (core) {
           // jeder Kern hat sein eigenes Mündungsfeuer; die schweren (langsamen) ein besonders breites
           const sc = CORES[core].rate < 1 ? 1.3 : 1;
-          hud.sprite2d('flash_' + core + (g.flashIdx & 1), gx + 64 - 38 * sc, gy + 9 - 38 * sc, sc, WHITE, 1);
+          gun.sprite2d('flash_' + core + (g.flashIdx & 1), gx + 64 - 38 * sc, gy + 9 - 38 * sc, sc, WHITE, 1);
         } else {
-          hud.sprite2d('flash' + g.flashIdx, gx + 64 - 38, gy + 9 - 38, 1, lvCol, 1);
+          gun.sprite2d('flash' + g.flashIdx, gx + 64 - 38, gy + 9 - 38, 1, lvCol, 1);
         }
       }
-      hud.sprite2d(fired && g.muzzle > 0.45 ? 'gun1' : 'gun0', gx, gy, 1, WHITE, 0, 1, tmpL);
+      gun.sprite2d(fired && g.muzzle > 0.45 ? 'gun1' : 'gun0', gx, gy, 1, WHITE, 0, 1, tmpL);
       if (coreOn) {
         // geladener Kern glüht in der Kammer und färbt das Korn
         const cc = CORES[core].col;
-        hud.sprite2d('socket', gx + 60, gy + 68, 1, cc, 1);
-        hud.fill(gx + 63, gy + 71, 2, 2, WHITE, 1);
-        hud.fill(gx + 63, gy + 3, 2, 2, cc, 1);
+        gun.sprite2d('socket', gx + 60, gy + 68, 1, cc, 1);
+        gun.fill(gx + 63, gy + 71, 2, 2, WHITE, 1);
+        gun.fill(gx + 63, gy + 3, 2, 2, cc, 1);
       }
     }
 
@@ -905,20 +915,20 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
             my = H / 2 + u.my + oy;
           if (core) {
             const sc = CORES[core].rate < 1 ? 1 : 0.8;
-            hud.sprite2d('flash_' + core + (g.flashIdx & 1), mx - 38 * sc, my - 38 * sc, sc, WHITE, 1);
+            gun.sprite2d('flash_' + core + (g.flashIdx & 1), mx - 38 * sc, my - 38 * sc, sc, WHITE, 1);
           } else {
-            hud.sprite2d('flash' + g.flashIdx, mx - 38 * 0.8, my - 38 * 0.8, 0.8, lvCol, 1);
+            gun.sprite2d('flash' + g.flashIdx, mx - 38 * 0.8, my - 38 * 0.8, 0.8, lvCol, 1);
           }
         }
         const gx = Math.round(cx + u.ax) + ox,
           gy = Math.round(H / 2 + u.ay) + oy;
-        hud.sprite2d('uzi' + i, gx, gy, 1, WHITE, 0, 1, tmpL);
+        gun.sprite2d('uzi' + i, gx, gy, 1, WHITE, 0, 1, tmpL);
         if (hot) {
           // Rotglut: der Lauf glüht und flammt mit jedem Schuss auf
           const k = 0.75 + 0.15 * Math.sin(ui.clock * 9 + i * 2.4) + (fired ? g.muzzle * 0.4 : 0);
-          hud.sprite2d(`uzi${i}_hot`, gx, gy, 1, [k, 0.36 * k, 0.1 * k], 1);
+          gun.sprite2d(`uzi${i}_hot`, gx, gy, 1, [k, 0.36 * k, 0.1 * k], 1);
         }
-        if (coreOn) hud.sprite2d(`uzi${i}_core`, gx, gy, 1, CORES[core].col, 1);
+        if (coreOn) gun.sprite2d(`uzi${i}_core`, gx, gy, 1, CORES[core].col, 1);
       }
     }
 
@@ -969,15 +979,25 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       if (flash > 0 && g.muzzle > 0.3 && t < 0.12) {
         const mx = cx + art.mx + ox,
           my = H / 2 + art.my + oy;
-        hud.sprite2d('flash' + g.flashIdx, mx - 38 * flash, my - 38 * flash, flash, w.col, 1);
+        gun.sprite2d('flash' + g.flashIdx, mx - 38 * flash, my - 38 * flash, flash, w.col, 1);
       }
       const gx = Math.round(cx + f.ax) + ox,
         gy = Math.round(H / 2 + f.ay) + oy;
-      hud.sprite2d('w_' + g.arm + frame, gx, gy, 1, WHITE, 0, 1, tmpL);
+      gun.sprite2d('w_' + g.arm + frame, gx, gy, 1, WHITE, 0, 1, tmpL);
     }
   }
 
   if (!g.dead) {
+    if (ui.helm) {
+      // Helm-Visier: die Anzeigen stehen im Glas – also rückt alles vom Bildrand ab, hinter den Rahmen
+      // passt nichts. Die Mitte bleibt, wo sie ist.
+      const pad = visorInset(W);
+      hud.ox = pad.x;
+      hud.oy = pad.y;
+      W -= 2 * pad.x;
+      H -= 2 * pad.y;
+      cx = W / 2;
+    }
     // ---- Fadenkreuz + Treffermarker
     hud.sprite2d('crosshair', cx - 4.5, H / 2 - 4.5, 1, g.hitMarker > 0.2 ? YELLOW : WHITE, 0.3);
     if (ui.autoFire && ui.mode === 'playing') {
@@ -1009,10 +1029,11 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     const heat = g.ablaze ? 1 : clamp((g.sear - 0.55) / 0.45, 0, 1);
     if (heat > 0) {
       const lift = Math.round((1 - heat) * 20);
-      for (let x = -6, i = 0; x < W; x += 44, i++) {
+      // (sie brennen draußen, vor dem Visier: also in der Schicht der Waffen und am wirklichen Bildrand)
+      for (let x = -6, i = 0; x < r.W; x += 44, i++) {
         const f = (Math.floor(ui.clock * 9) + i * 2) % 3;
         const dy = Math.round(2 * Math.sin(ui.clock * 7 + i * 1.9));
-        hud.sprite2d('hsaum' + f, x, H - 28 + lift + dy, 1, WHITE, 0.9, g.ablaze ? 0.9 : 0.35 + 0.4 * heat);
+        gun.sprite2d('hsaum' + f, x, r.H - 28 + lift + dy, 1, WHITE, 0.9, g.ablaze ? 0.9 : 0.35 + 0.4 * heat);
       }
     }
 
@@ -1056,8 +1077,9 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     const dashK = dashReady ? 1 : 1 - g.dashCool / g.dashWait;
     const dashCol: RGB = dashReady ? CYAN : OFF;
     if (ui.touch) {
-      const tx = Math.round(W * TOUCH_DASH[0]),
-        ty = Math.round(H * TOUCH_DASH[1]);
+      // (die Knöpfe bleiben, wo der Finger sie sucht – auch wenn das Visier alles andere einrückt)
+      const tx = Math.round(r.W * TOUCH_DASH[0]) - hud.ox,
+        ty = Math.round(r.H * TOUCH_DASH[1]) - hud.oy;
       hud.sprite2d('touchbtn', tx - 15, ty - 15, 1, dashCol, dashReady ? 0.6 : 0);
       hud.sprite2d('dashicon', tx - 3, ty - 3, 1, dashReady ? WHITE : OFF, dashReady ? 0.8 : 0);
       if (!dashReady) hud.fill(tx - 10, ty + 19, Math.round(20 * dashK), 2, CYAN, 0.2);
@@ -1134,8 +1156,8 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     const dCol: RGB = ready ? [(dBase[0] * 0.7 + 0.3) * beat, (dBase[1] * 0.7 + 0.3) * beat, (dBase[2] * 0.7 + 0.3) * beat] : OFF;
     hud.fill(bx + Math.round(bw * 0.28) - 1, by - 3, 3, 2, ready ? WHITE : OFF, ready ? 0.6 : 0);
     if (ui.touch) {
-      const tx = Math.round(W * TOUCH_BTN[0]),
-        ty = Math.round(H * TOUCH_BTN[1]);
+      const tx = Math.round(r.W * TOUCH_BTN[0]) - hud.ox,
+        ty = Math.round(r.H * TOUCH_BTN[1]) - hud.oy;
       hud.sprite2d('touchbtn', tx - 15, ty - 15, 1, dCol, ready ? 0.7 : 0);
       hud.sprite2d('waveicon', tx - 5, ty - 5, 1, ready ? WHITE : OFF, ready ? 0.8 : 0);
     } else {
@@ -1439,6 +1461,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       hud.text(g.intro, cx, H / 2 + 48, 1, fresh ? WHITE : g.introCol, 0.5, 0.8);
       hud.text(g.introTip, cx, H / 2 + 59, 1, WHITE, 0.5, 0.35);
     }
+    hud.ox = hud.oy = 0;
   }
 
   // ---------------------------------------------------------------- Overlays

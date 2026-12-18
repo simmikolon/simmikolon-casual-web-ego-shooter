@@ -1,8 +1,9 @@
 // WebGL2-Renderer: zeichnet die Szene in einen niedrig aufgelösten Puffer
 // (Pixel-Look) und schickt sie dann durch Bloom und CRT-Shader auf den Schirm.
 import * as S from './shaders';
-import { MAX_LIGHTS } from './shaders';
+import { MAX_LIGHTS, VISOR_K } from './shaders';
 import type { Atlas, Rect } from './atlas';
+import { HELM_SHELL, VISOR_BEND, type VisorArt } from '../art/visor';
 import { GLYPH_W } from '../art/font';
 import { T, TILE } from '../art/tiles';
 import { clamp, mul, ortho2d, perspective, viewYaw } from '../core/util';
@@ -147,6 +148,9 @@ export class SpriteBatch {
   data: Float32Array;
   n = 0;
   rects: Record<string, Rect> = {};
+  /** Versatz für alles, was in Bildschirmpixeln gezeichnet wird (die Anzeigen im Helm-Visier rücken vom Rand ab) */
+  ox = 0;
+  oy = 0;
 
   constructor(readonly cap: number) {
     this.data = new Float32Array(cap * 4 * SPR_STRIDE);
@@ -283,6 +287,8 @@ export class SpriteBatch {
       u1 = r.x + r.w - e,
       v0 = r.y + e,
       v1 = r.y + r.h - e;
+    x += this.ox;
+    y += this.oy;
     this.v(i, x, y, 0, u0, v0, light, tint, alpha, 0, glow);
     this.v(i + SPR_STRIDE, x + w, y, 0, u1, v0, light, tint, alpha, 0, glow);
     this.v(i + SPR_STRIDE * 2, x + w, y + h, 0, u1, v1, light, tint, alpha, 0, glow);
@@ -529,6 +535,33 @@ export interface Theme {
   mist?: { a: RGB; b: RGB; k: number };
 }
 
+/** Helm-Visier: wie der Helm gerade sitzt und was sein Glas mitmacht (siehe `Helm.params` und VISOR_FS) */
+export interface VisorParams {
+  /** 0..1: wie sehr das Glas die Welt wölbt (wächst beim Aufsetzen) */
+  strength: number;
+  /** so viele Pixel ist der Helm noch angehoben (0 = er sitzt) */
+  lift: number;
+  /** Versatz des Helms gegen die Welt in Pixeln – und der der Anzeigen */
+  swayX: number;
+  swayY: number;
+  hudX: number;
+  hudY: number;
+  /** 0..1: wie sehr die Anzeigen der Wölbung folgen */
+  bend: number;
+  /** 0..1: Sprünge im Glas */
+  crack: number;
+  /** 0..1: die Anzeigen sind an (fährt hoch) */
+  power: number;
+  /** 0..1: ein Treffer stört die Anzeigen */
+  glitch: number;
+  /** statt der Anzeigen steht ein Menü im Bild: es bleibt gerade und vor dem Rahmen */
+  menu: boolean;
+  /** Licht am Ort des Trägers: es fällt auf Rahmen und Glas */
+  light: RGB;
+  /** Gegenlicht (Mündungsfeuer, Blitze): lässt Kratzer aufscheinen */
+  flash: number;
+}
+
 export interface PostParams {
   hurt: number;
   rage: number;
@@ -539,6 +572,8 @@ export interface PostParams {
   crt: boolean;
   /** Pegel der Flut über Höhe null (0 = keine) */
   flood?: number;
+  /** Helm-Visier: gesetzt, solange der Helm im Bild ist (und `setVisor` das Bildformat kennt) */
+  visor?: VisorParams | null;
 }
 
 const INTERNAL_H = 240;
@@ -552,6 +587,8 @@ export class Renderer {
   lights = new LightSet();
   decals = new SpriteBatch(256);
   world = new SpriteBatch(4096);
+  /** Waffen und Hände: wie das HUD in Bildschirmpixeln, aber Teil der Welt – sie liegen hinter dem Glas des Visiers */
+  hands = new SpriteBatch(64);
   hud = new SpriteBatch(2048);
   shadows = new FxBatch(384);
   add = new FxBatch(2048);
@@ -565,6 +602,7 @@ export class Renderer {
   private pDown: Program;
   private pUp: Program;
   private pCrt: Program;
+  private pVisor: Program;
 
   private scene!: Target;
   private depth!: WebGLRenderbuffer;
@@ -580,6 +618,18 @@ export class Renderer {
   private mistTex: WebGLTexture;
   private mistW = 0;
   private mistH = 0;
+  // Helm-Visier: die breiter gerenderte Welt, Schichten für Waffen und Anzeigen, Rahmen, Glas und was daran klebt
+  private wide: Target | null = null;
+  private wideDepth: WebGLRenderbuffer | null = null;
+  private handsT: Target | null = null;
+  private hudT: Target | null = null;
+  private frameTex: WebGLTexture | null = null;
+  private lensTex: WebGLTexture | null = null;
+  private glassTex: WebGLTexture | null = null;
+  /** Bildbreite, für die das Visier gebaut ist (0 = noch keins) */
+  private visorW = 0;
+  private padX = 0;
+  private padY = 0;
 
   private levelVao: WebGLVertexArrayObject | null = null;
   private levelBuf: WebGLBuffer | null = null;
@@ -616,6 +666,7 @@ export class Renderer {
     this.pDown = new Program(gl, S.FULLSCREEN_VS, S.DOWN_FS);
     this.pUp = new Program(gl, S.FULLSCREEN_VS, S.UP_FS);
     this.pCrt = new Program(gl, S.FULLSCREEN_VS, S.CRT_FS);
+    this.pVisor = new Program(gl, S.FULLSCREEN_VS, S.VISOR_FS);
 
     this.emptyVao = gl.createVertexArray()!;
     this.mistTex = gl.createTexture()!;
@@ -666,7 +717,7 @@ export class Renderer {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     this.rects = atlas.rects;
-    for (const b of [this.decals, this.world, this.hud]) b.rects = atlas.rects;
+    for (const b of [this.decals, this.world, this.hands, this.hud]) b.rects = atlas.rects;
   }
 
   setTiles(data: Uint8Array, layers: number): void {
@@ -749,6 +800,60 @@ export class Renderer {
       this.mistH = h;
     }
     gl.activeTexture(gl.TEXTURE0);
+  }
+
+  /**
+   * Lädt das Helm-Visier für die laufende Bildgröße: Rahmen und Glas (siehe `buildVisor`) – und legt
+   * die Puffer an, die es braucht. Die Welt wird dafür rundum breiter gerendert, als das Bild ist:
+   * das gewölbte Glas schaut am Rand weiter hinaus, in der Mitte bleibt jedes Pixel, wo es war.
+   */
+  setVisor(art: VisorArt): void {
+    const gl = this.gl;
+    const drop = (t: Target | null): void => {
+      if (!t) return;
+      gl.deleteFramebuffer(t.fbo);
+      gl.deleteTexture(t.tex);
+    };
+    drop(this.wide);
+    drop(this.handsT);
+    drop(this.hudT);
+    if (this.wideDepth) gl.deleteRenderbuffer(this.wideDepth);
+    for (const t of [this.frameTex, this.lensTex, this.glassTex]) if (t) gl.deleteTexture(t);
+    const W = art.w,
+      H = art.h;
+    // Wölbung plus Farbsaum plus die Brechung am Rahmen – und etwas Luft
+    this.padX = Math.ceil((W / 2) * (VISOR_K + 0.03)) + 6;
+    this.padY = Math.ceil((H / 2) * (VISOR_K + 0.03)) + 6;
+    this.wide = this.mkTarget(W + 2 * this.padX, H + 2 * this.padY, false);
+    this.wideDepth = gl.createRenderbuffer()!;
+    gl.bindRenderbuffer(gl.RENDERBUFFER, this.wideDepth);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, this.wide.w, this.wide.h);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.wideDepth);
+    this.handsT = this.mkTarget(W, H, false);
+    this.hudT = this.mkTarget(W, H, false);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    const image = (data: Uint8Array | null): WebGLTexture => {
+      const tex = gl.createTexture()!;
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      return tex;
+    };
+    this.frameTex = image(art.frame);
+    this.lensTex = image(art.lens);
+    this.glassTex = image(new Uint8Array(W * H * 4));
+    this.visorW = W;
+  }
+
+  /** Lädt hoch, was auf dem Glas des Visiers klebt (vier Bytes je Pixel: Farbe und Dicke), sooft es sich ändert. */
+  setGlass(data: Uint8Array): void {
+    if (!this.glassTex || data.length !== this.visorW * this.H * 4) return;
+    const gl = this.gl;
+    gl.bindTexture(gl.TEXTURE_2D, this.glassTex);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, this.visorW, this.H, gl.RGBA, gl.UNSIGNED_BYTE, data);
   }
 
   /** Taschenlampe und Nebel für ein Programm setzen (Level und Sprites teilen sich den Baustein). */
@@ -862,6 +967,7 @@ export class Renderer {
     this.lights.clear();
     this.decals.clear();
     this.world.clear();
+    this.hands.clear();
     this.hud.clear();
     this.shadows.clear();
     this.add.clear();
@@ -870,15 +976,21 @@ export class Renderer {
   render(cam: Camera, theme: Theme, time: number, post: PostParams): void {
     const gl = this.gl;
     const { W, H } = this;
-    const aspect = W / H;
+    // Helm-Visier: die Welt geht in einen Puffer, der rundum breiter ist als das Bild – mit entsprechend
+    // weiterem Blickwinkel, damit in der Mitte alles so groß bleibt wie ohne Helm
+    const vis = post.visor && this.wide && this.visorW === W ? post.visor : null;
+    const view = vis ? this.wide! : this.scene;
+    const VW = view.w,
+      VH = view.h;
+    const tanY = (Math.tan(FOV_Y / 2) * VH) / H;
     // in den weitläufigsten Arenen reicht der Blick von einem Ende zum anderen
-    perspective(this.mProj, FOV_Y, aspect, 0.05, Math.max(80, Math.hypot(this.mapW, this.mapH) + 4));
+    perspective(this.mProj, 2 * Math.atan(tanY), VW / VH, 0.05, Math.max(80, Math.hypot(this.mapW, this.mapH) + 4));
     viewYaw(this.mView, cam.x, cam.y, cam.z, cam.yaw, cam.roll);
     mul(this.mVP, this.mProj, this.mView);
     ortho2d(this.mHud, W, H);
 
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.scene.fbo);
-    gl.viewport(0, 0, W, H);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, view.fbo);
+    gl.viewport(0, 0, VW, VH);
     gl.disable(gl.BLEND);
     gl.disable(gl.CULL_FACE);
     gl.depthMask(true);
@@ -892,9 +1004,9 @@ export class Renderer {
     gl.disable(gl.DEPTH_TEST);
     gl.depthMask(false);
     const sky = this.pSky.use();
-    gl.uniform2f(sky.u('uRes'), W, H);
+    gl.uniform2f(sky.u('uRes'), VW, VH);
     gl.uniform1f(sky.u('uYaw'), cam.yaw);
-    gl.uniform1f(sky.u('uTanX'), Math.tan(FOV_Y / 2) * aspect);
+    gl.uniform1f(sky.u('uTanX'), (tanY * VW) / VH);
     gl.uniform1f(sky.u('uTime'), time);
     gl.uniform1f(sky.u('uRage'), post.rage);
     const sc = theme.sky;
@@ -979,14 +1091,49 @@ export class Renderer {
     this.drawFx(this.add);
     gl.disable(gl.BLEND);
 
-    // 6) HUD (gleicher Puffer -> bekommt Bloom und CRT mit ab)
+    // 6) Waffen und HUD (gleicher Puffer -> bekommt Bloom und CRT mit ab)
     gl.disable(gl.DEPTH_TEST);
     this.pSprite.use();
     gl.uniformMatrix4fv(sp.u('uViewProj'), false, this.mHud);
     gl.uniform1f(sp.u('uFogDensity'), 0);
     // das HUD steht vor allem Nebel
     gl.uniform4f(sp.u('uMistA'), 0, 0, 0, 0);
-    this.drawSprites(this.hud);
+    if (!vis) {
+      this.drawSprites(this.hands);
+      this.drawSprites(this.hud);
+    } else {
+      // Helm-Visier: Waffen und Anzeigen bekommen je eine eigene Schicht, dann setzt ein Durchgang
+      // alles so zusammen, wie man es durch den Helm sieht – und erst das Ergebnis geht in Bloom und CRT
+      gl.uniform1f(sp.u('uLayer'), 1);
+      gl.clearColor(0, 0, 0, 0);
+      for (const [t, batch] of [
+        [this.handsT!, this.hands],
+        [this.hudT!, this.hud],
+      ] as const) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo);
+        gl.viewport(0, 0, W, H);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        this.drawSprites(batch);
+      }
+      gl.uniform1f(sp.u('uLayer'), 0);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.scene.fbo);
+      gl.viewport(0, 0, W, H);
+      const vp = this.pVisor.use();
+      [this.wide!.tex, this.handsT!.tex, this.hudT!.tex, this.frameTex, this.lensTex, this.glassTex].forEach((t, i) => {
+        gl.activeTexture(gl.TEXTURE0 + i);
+        gl.bindTexture(gl.TEXTURE_2D, t);
+      });
+      gl.activeTexture(gl.TEXTURE0);
+      ['uScene', 'uHands', 'uHud', 'uFrame', 'uLens', 'uGlass'].forEach((n, i) => gl.uniform1i(vp.u(n), i));
+      gl.uniform2f(vp.u('uRes'), W, H);
+      gl.uniform2f(vp.u('uPad'), this.padX, this.padY);
+      gl.uniform4f(vp.u('uSway'), vis.swayX, vis.swayY, vis.hudX, vis.hudY);
+      gl.uniform4f(vp.u('uHelm'), VISOR_K * vis.strength, vis.lift, VISOR_BEND * vis.bend * (W / 426), vis.crack);
+      gl.uniform4f(vp.u('uFx'), vis.power, vis.glitch, time % 1000, vis.flash);
+      gl.uniform3fv(vp.u('uLight'), vis.light);
+      gl.uniform2f(vp.u('uShell'), HELM_SHELL, vis.menu ? 1 : 0);
+      this.fullscreen();
+    }
 
     // 7) Bloom
     const b = this.bloom;

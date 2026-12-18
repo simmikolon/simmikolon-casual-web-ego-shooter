@@ -889,6 +889,22 @@ export interface Vortex {
   seed: number;
 }
 
+/**
+ * Was dem Spieler ins Gesicht spritzt: Ort in der Welt, Menge (1 = ein gewöhnliches Monster) und
+ * Farbe. Das Helm-Visier (siehe `Helm`) holt es ab und bringt es aufs Glas.
+ */
+export interface Spatter {
+  x: number;
+  y: number;
+  z: number;
+  amt: number;
+  col: RGB;
+  /** das eigene Blut: der Spieler wurde getroffen, (x, z) ist, woher der Schlag kam */
+  own: boolean;
+  /** nur ein Sprühnebel (Kettensäge) */
+  fine: boolean;
+}
+
 export interface Controls {
   /** -1..1 seitwärts (rechts positiv) */
   mx: number;
@@ -2259,6 +2275,8 @@ export class Game {
   /** Auto-Feuer hat in diesem Frame ein Monster im Fadenkreuz */
   autoLock = false;
   screenFlash = 0;
+  /** was seit dem letzten Bild gespritzt hat – die Hauptschleife reicht es ans Helm-Visier weiter */
+  spatter: Spatter[] = [];
   dmgDirs: { a: number; t: number }[] = [];
 
   // Stand
@@ -3261,6 +3279,7 @@ export class Game {
       const hy = e.y + e.def.fly + e.def.h * (0.35 + Math.random() * 0.3);
       this.damage(e, dmg, fx * 0.3, fz * 0.3, hx, hy, hz, true);
       this.parts.burst(hx, hy, hz, 3, e.def.gore, 4.5, 0.5, 0.06, 2.2);
+      this.spurt(hx, hy, hz, 1, e.def.gore, false, true);
       if (Math.random() < 0.5) this.parts.burst(hx, hy, hz, 2, SPARK, 4, 0.2, 0.035, 1.5);
       if (e.state === S_DYING) {
         // was die Säge fällt, gibt ein wenig Leben zurück
@@ -4096,6 +4115,7 @@ export class Game {
       this.addDecal(e.x + rand(-0.5, 0.5) * d.w, e.z + rand(-0.5, 0.5) * d.w, rand(0.45, 0.95) * (big ? 1.5 : 1), d.gore);
     }
     this.flashes.push({ x: e.x, y: cy, z: e.z, radius: big ? 7 : 3.6, col: d.gore, t: 0, life: big ? 0.45 : 0.22, ball: 0 });
+    this.spurt(e.x, cy, e.z, big ? 2.2 : d.minor ? 0.45 : 1, d.gore);
     this.sfx.kill(big);
 
     if (e.type === 'bloater') this.blasts.push({ x: e.x, y: e.y, z: e.z, delay: 0.1, byPlayer });
@@ -4432,6 +4452,11 @@ export class Game {
     this.sfx.corePickup();
   }
 
+  /** Merkt vor, dass es bei (x, y, z) gespritzt hat (siehe `spatter`). Ohne Helm verfällt das ungenutzt. */
+  private spurt(x: number, y: number, z: number, amt: number, col: RGB, own = false, fine = false): void {
+    if (this.spatter.length < 24) this.spatter.push({ x, y, z, amt, col, own, fine });
+  }
+
   private addDecal(x: number, z: number, size: number, col: RGB): void {
     // in der Glut bleibt kein Fleck liegen
     if (this.arena.isSolid(x, z) || this.arena.inLava(x, z)) return;
@@ -4461,6 +4486,7 @@ export class Game {
     this.iframes = 0.35;
     this.hurtFlash = Math.min(1, 0.55 + dmg / 40);
     this.shake = Math.min(2.5, this.shake + 0.8 + dmg / 20);
+    this.spurt(fromX, this.y + EYE, fromZ, dmg / 16, BLOOD, true);
     this.sfx.hurt();
     if (this.hp <= 0) this.die();
     if (!this.dead && this.perks.thorn && this.thornCool <= 0) {

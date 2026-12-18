@@ -759,6 +759,23 @@ export class Audio {
     this.tone('square', 660, 880, this.ctx.currentTime, 0.06, 0.1, this.sfxBus);
   }
 
+  /** Der Helm rastet ein (dumpfer Schlag, die Dichtung zischt, die Anzeigen fahren hoch) – oder wird abgenommen. */
+  helm(on: boolean): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (on) {
+      this.tone('sine', 120, 46, t, 0.16, 0.34, this.sfxBus);
+      this.burst('lowpass', 900, 0.8, t, 0.07, 0.3, this.sfxBus, 240);
+      this.burst('highpass', 5200, 0.6, t + 0.05, 0.3, 0.1, this.sfxBus, 2400);
+      [79, 86, 91].forEach((n, i) => this.tone('square', midi(n), midi(n), t + 0.3 + i * 0.07, 0.06, 0.07, this.sfxBus));
+      this.tone('triangle', midi(91), midi(91), t + 0.44, 0.3, 0.06, this.delay, 0.01);
+    } else {
+      this.burst('highpass', 2600, 0.6, t, 0.2, 0.12, this.sfxBus, 6000);
+      this.tone('sine', 70, 130, t, 0.1, 0.2, this.sfxBus);
+      this.tone('square', midi(79), midi(67), t, 0.09, 0.06, this.sfxBus);
+    }
+  }
+
   /** Etwas gerät in die Glut. player: der Spieler selbst verbrennt sich (lauter, mit Schmerz). */
   sizzle(player: boolean): void {
     if (!this.ctx) return;

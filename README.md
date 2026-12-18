@@ -29,7 +29,7 @@ gesperrt, steht statt „Spiel starten“ das Schloss.
 | `P` / `Esc` | Pause |
 | `A` `D` / `←` `→` / Klick auf `<` `>` | Arena wählen (im Titel und nach dem Tod) |
 | `1` – `4` / Klick auf `<` `>` der Zeile | Schwierigkeitsgrad wählen (im Titel und nach dem Tod; nach dem Tod auch `W` `S` / `↑` `↓`) |
-| `M` · `C` · `F` · `+` `-` | Ton · CRT-Effekt · Vollbild · Maus-Empfindlichkeit |
+| `M` · `C` · `V` · `F` · `+` `-` | Ton · CRT-Effekt · Helm-Visier · Vollbild · Maus-Empfindlichkeit |
 | `O` / Menü im Titel, Knopf in der Pause | Einstellungen |
 
 **Gamepad** (Standardbelegung, wird erkannt, sobald man einen Knopf drückt):
@@ -43,12 +43,13 @@ Bild nennen jeweils das Gerät, das zuletzt benutzt wurde.
 **Einstellungen** (`O`, am Gamepad `Y` oder `Select`, der Menüeintrag im
 Titel oder der Knopf `EINSTELLUNGEN` in der Pause; aus dem Spiel heraus wird dabei
 pausiert): Zeile mit `W` `S` bzw. Maus wählen, mit `A` `D`, den Pfeilen oder
-einem Klick ändern, `Esc` führt zurück. Beides wird im Browser gemerkt.
+einem Klick ändern, `Esc` führt zurück. Alles wird im Browser gemerkt.
 
 | Einstellung | Wirkung |
 | --- | --- |
 | Maus-Empfindlichkeit | 0,2 bis 3,0 (auch mit `+` `-`); gilt auch für den rechten Stick |
 | Auto-Feuer | die Waffe feuert von selbst, solange das Fadenkreuz auf einem Monster in Reichweite (16 Schritt; mit dem Splitter-Kern oder einer Sonderwaffe deren eigene) liegt und keine Wand dazwischen ist – zwei Klammern neben dem Fadenkreuz leuchten dann auf. Selbst feuern geht weiterhin. |
+| Helm-Visier | (auch mit `V`; zunächst aus) man schaut durch das Visier eines Helms: sein Rahmen steht im Bild, das gewölbte Glas verzerrt die Welt zum Rand hin, und die Anzeigen sind ins Glas projiziert und folgen seiner Wölbung. Wer aus der Nähe tötet, bekommt Spritzer ab, die am Glas herunterlaufen und trocknen; eigene Treffer stören kurz die Anzeigen, und unter halbem Leben reißt das Glas. Zu Beginn jeder Partie setzt man den Helm auf. Vorerst nur fürs Auge – am Spiel selbst ändert es nichts. |
 
 Touch: linke Bildschirmhälfte = laufen, rechte = zielen und Dauerfeuer,
 zwei runde Knöpfe am rechten Rand = Entladung (oben) und Sprung (unten).
@@ -841,6 +842,19 @@ Framework und `dist` als Ausgabeordner.
   ferne Fackeln mit dem Abstand aus.
 - Sämtliche Grafiken (Monster, Waffen, Texturen, Schrift) entstehen beim Start
   aus Code (`src/art`), der Sound aus der WebAudio-API (`src/audio.ts`).
+- Das Helm-Visier (Einstellung, `V`) ist ein eigener Durchgang vor Bloom und
+  CRT, in der niedrigen Auflösung des Spiels (`VISOR_FS` in
+  `src/gfx/shaders.ts`): Die Welt wird dafür rundum breiter gerendert als das
+  Bild und durch das gewölbte Glas zurück ins Bild gezogen – die Mitte bleibt
+  pixelgenau, zum Rand hin schaut man weiter hinaus, am Rahmen laufen die
+  Farben auseinander. Waffen und Anzeigen haben je eine eigene Schicht: die
+  Waffen liegen hinter dem Glas, die Anzeigen stehen als Projektion darin
+  (ganze Spalten rutschen zur Mitte, so bleibt jede Ziffer heil). Rahmen,
+  Kratzer, Schmutz und Sprünge entstehen je Bildformat aus Code
+  (`src/art/visor.ts`); was auf dem Glas klebt und herunterläuft, malt
+  `src/game/helm.ts` in ein kleines Bild in Spielauflösung. Das Spiel meldet
+  dafür nur, wo es gespritzt hat (`Game.spatter`) – dort lässt sich das Visier
+  später ins Spielgeschehen einhängen.
 - Die Uzis sind ein kleines Klötzchenmodell (`src/art/uzi.ts`), das beim Start
   mit der Perspektive der Spielwelt zu Sprites gerendert wird – deshalb zeigen
   die Läufe aus den Bildecken wirklich auf das Fadenkreuz.
@@ -859,7 +873,8 @@ src/
   input.ts         Tastatur, Maus, Touch, Gamepad
   audio.ts         Effekte + adaptive Musik
   art/             Pixel-Art-Generatoren (Sprites, Kacheln, Schrift),
-                   dazu die Modelle der Uzis und der Sonderwaffen
+                   dazu die Modelle der Uzis und der Sonderwaffen und
+                   Rahmen und Glas des Helm-Visiers
   gfx/             Renderer, Shader, Atlas
   game/
     arena.ts       Arenen (Karte als ASCII), Höhen und Treppen, Kollision,
@@ -875,6 +890,8 @@ src/
                    Tech-Labor (Laserschranken, Versuchstanks, Abriegelung, Schneidstrahl),
                    Nebelklamm (Taschenlampe, Steintüren, Nebel und Nebelflut),
                    Kulisse (Requisiten, Pinguine, die Gestalt unter dem Eis, Fußspuren), Spawn-Regisseur
+    helm.ts        Helm-Visier: Sitz und Nachfedern des Helms, Sprünge im
+                   Glas, Blut, das daran herunterläuft und trocknet
     particles.ts   Partikel
 ```
 
@@ -1108,6 +1125,8 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   Grad); `&gitter=zu` lässt alle Fallgitter herab; `&nohud` blendet das HUD
   aus (für Bilder). In der Nebelklamm laufen nach `&at` noch ein paar
   Schritte Spielzeit, damit die Lampe brennt und Türen offen stehen
+- `&visier` – schaltet für diesen Besuch das Helm-Visier ein (`&visier=0`:
+  aus), gleich was eingestellt ist
 - `?sim=5` – spielt 5 Partien im Zeitraffer, Ergebnis in der Konsole
   (`&cores=0` / `&alt=0` / `&dash=0`: der Bot ignoriert Kerne, die Entladung
   bzw. den Sprung; `&arena=2` für die Glutkrypta, `&arena=3` fürs Beinhaus,
