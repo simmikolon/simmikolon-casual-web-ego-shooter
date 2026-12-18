@@ -2,7 +2,7 @@
 // Das Glas ist ein Bild in der Auflösung des Spiels (vier Bytes je Pixel: Farbe und Dicke dessen, was
 // darauf klebt). Hier wird hineingemalt, der Shader macht daraus Kleckse mit Kante und Glanz.
 import type { Camera, RGB, VisorParams } from '../gfx/renderer';
-import { HELM_SHELL, type VisorArt } from '../art/visor';
+import { HELM_SHELL, LENS_EDGE, type VisorArt } from '../art/visor';
 import { angDiff, clamp, damp, rand } from '../core/util';
 import type { Game } from './game';
 
@@ -20,6 +20,18 @@ const SEAT_TIME = 0.55,
   LIFT_TIME = 0.32,
   BOOT_TIME = 0.5;
 const TAN_Y = Math.tan(Math.PI / 6);
+/** Feder und Dämpfung, an denen der Helm hängt: gut zwei Schwingungen je Sekunde, nach einer ist Ruhe */
+const SPRING = 170,
+  DRAG = 13;
+/** Dreht sich der Blick, hinkt der Helm nach (Pixel je rad/s, höchstens SWAY_MAX) und neigt sich (Bogenmaß je rad/s, höchstens TILT_MAX) */
+const SWAY_TURN = 1.5,
+  SWAY_MAX = 11,
+  TILT_TURN = 0.0034,
+  TILT_MAX = 0.026;
+/** Bewegungsunschärfe: Belichtungszeit (s), angenommene Entfernung der Welt (Schritt) und die längste Spur (Pixel) */
+const SHUTTER = 0.007,
+  BLUR_DEPTH = 5,
+  BLUR_MAX = 9;
 
 /** Ein Rinnsal: läuft stockend nach unten und zieht eine dünne Spur */
 interface Drip {
@@ -47,9 +59,25 @@ export class Helm {
   crack = 0;
   /** > 0: ein Treffer stört die Anzeigen */
   glitch = 0;
-  /** Versatz des Helms gegen die Welt, in Pixeln */
+  // Der Helm hängt an Gurten, nicht am Schädel: Versatz gegen die Welt (Pixel) und Neigung (Bogenmaß),
+  // jeweils mit ihrer Geschwindigkeit – er hinkt jeder Bewegung des Kopfes nach und federt aus.
   private sx = 0;
   private sy = 0;
+  private tilt = 0;
+  private vx = 0;
+  private vy = 0;
+  private vt = 0;
+  // Bewegung des Kopfes, geglättet (die Maus liefert Stöße): Drehung (rad/s), dann vorwärts,
+  // seitwärts und aufwärts (Schritt/s) – und wo er im letzten Bild war
+  private turn = 0;
+  private fwd = 0;
+  private lat = 0;
+  private rise = 0;
+  private seen = false;
+  private lx = 0;
+  private ly = 0;
+  private lz = 0;
+  private lyaw = 0;
   private w = 0;
   private h = 0;
   /** das Glas (siehe oben) – und ob sich seit dem letzten Hochladen etwas getan hat */
@@ -70,7 +98,7 @@ export class Helm {
     this.h = art.h;
     this.glass = new Uint8Array(art.w * art.h * 4);
     this.mask = new Uint8Array(art.w * art.h);
-    for (let i = 0; i < this.mask.length; i++) this.mask[i] = art.lens[i * 4] > 0 ? 1 : 0;
+    for (let i = 0; i < this.mask.length; i++) this.mask[i] = art.lens[i * 4] > LENS_EDGE ? 1 : 0;
     this.drips.length = 0;
     this.wet = false;
     this.dirty = true;
@@ -86,6 +114,10 @@ export class Helm {
     this.glitch = 0;
     this.seat = 0;
     this.power = 0;
+    this.sx = this.sy = this.tilt = 0;
+    this.vx = this.vy = this.vt = 0;
+    this.turn = this.fwd = this.lat = this.rise = 0;
+    this.seen = false;
   }
 
   /**
@@ -99,15 +131,34 @@ export class Helm {
     this.power = worn && this.seat >= 1 ? Math.min(1, this.power + dt / BOOT_TIME) : 0;
     const event = worn && was < 1 && this.seat >= 1 ? 1 : !worn && was >= 1 ? -1 : 0;
     if (!live) {
+      // in Pause und Menüs steht alles still: der Helm kommt zur Ruhe, nichts verwischt
       this.sx = damp(this.sx, 0, 12, dt);
       this.sy = damp(this.sy, 0, 12, dt);
+      this.tilt = damp(this.tilt, 0, 12, dt);
+      this.vx = this.vy = this.vt = 0;
+      this.turn = this.fwd = this.lat = this.rise = 0;
+      this.seen = false;
       g.spatter.length = 0;
       return event;
     }
-    // der Helm sitzt nicht bombenfest: er hinkt der Drehung nach, wippt im Schritt und scheppert bei Treffern
-    const jolt = g.dead ? 0 : g.shake * 1.3;
-    this.sx = damp(this.sx, clamp(g.sway * 0.22, -3, 3) + (Math.random() - 0.5) * jolt, 16, dt);
-    this.sy = damp(this.sy, Math.abs(Math.sin(g.bobT * 0.5)) * 1.7 * g.bobAmp + (Math.random() - 0.5) * jolt, 16, dt);
+    this.track(dt, cam);
+    // der Helm sitzt nicht bombenfest: er hinkt jeder Drehung nach und schwingt aus, neigt sich in
+    // sie hinein, wippt im Schritt, sackt beim Steigen und scheppert bei Treffern
+    const jolt = g.dead ? 0 : g.shake * 2.2;
+    const bob = Math.abs(Math.sin(g.bobT * 0.5)) * 1.7 * g.bobAmp;
+    const tx = clamp(-this.turn * SWAY_TURN - this.lat * 0.45, -SWAY_MAX, SWAY_MAX) + (Math.random() - 0.5) * jolt;
+    const ty = clamp(this.rise * 1.1, -5, 5) + bob + (Math.random() - 0.5) * jolt;
+    const tt = clamp(this.turn * TILT_TURN + this.lat * 0.0012, -TILT_MAX, TILT_MAX);
+    // (in kleinen Schritten gerechnet, damit die Feder auch bei wenigen Bildern je Sekunde ruhig bleibt)
+    for (let left = Math.min(dt, 0.1); left > 0; left -= 0.008) {
+      const h = Math.min(left, 0.008);
+      this.vx += (SPRING * (tx - this.sx) - DRAG * this.vx) * h;
+      this.vy += (SPRING * (ty - this.sy) - DRAG * this.vy) * h;
+      this.vt += (SPRING * (tt - this.tilt) - DRAG * this.vt) * h;
+      this.sx += this.vx * h;
+      this.sy += this.vy * h;
+      this.tilt += this.vt * h;
+    }
     this.glitch = Math.max(0, this.glitch - dt * 3.2);
     // Sprünge: ab der Hälfte des Lebens reißt das Glas, kurz vor dem Ende ist es übersät; Heilung flickt es langsam
     const want = g.dead ? 1 : clamp(1.15 - (2 * g.hp) / g.maxHp, 0, 1);
@@ -118,6 +169,34 @@ export class Helm {
     return event;
   }
 
+  /** Misst, wie schnell sich der Kopf seit dem letzten Bild gedreht und bewegt hat. */
+  private track(dt: number, cam: Camera): void {
+    let turn = 0,
+      fwd = 0,
+      lat = 0,
+      rise = 0;
+    const dx = cam.x - this.lx,
+      dz = cam.z - this.lz;
+    // ein Satz über mehrere Schritte ist kein Laufen (neue Partie, zweites Leben)
+    if (this.seen && dt > 0 && Math.hypot(dx, dz) < 3) {
+      const fx = Math.cos(cam.yaw),
+        fz = Math.sin(cam.yaw);
+      turn = clamp(angDiff(cam.yaw, this.lyaw) / dt, -16, 16);
+      fwd = (dx * fx + dz * fz) / dt;
+      lat = (-dx * fz + dz * fx) / dt;
+      rise = (cam.y - this.ly) / dt;
+    }
+    this.seen = true;
+    this.lx = cam.x;
+    this.ly = cam.y;
+    this.lz = cam.z;
+    this.lyaw = cam.yaw;
+    this.turn = damp(this.turn, turn, 22, dt);
+    this.fwd = damp(this.fwd, fwd, 18, dt);
+    this.lat = damp(this.lat, lat, 18, dt);
+    this.rise = damp(this.rise, rise, 18, dt);
+  }
+
   /** Was der Shader vom Helm wissen muss. menu: statt der Anzeigen steht ein Menü im Bild – das bleibt gerade und vorn. */
   params(menu: boolean, light: RGB, flash: number): VisorParams {
     const s = this.seat;
@@ -126,6 +205,10 @@ export class Helm {
     const lift = Math.round((1 - back) * (this.h + HELM_SHELL));
     const sx = Math.round(this.sx),
       sy = Math.round(this.sy);
+    // Bewegungsunschärfe: so weit zieht in der Zeit einer Belichtung vorbei, was im Bild steht –
+    // beim Drehen alles gleich weit, beim Laufen nimmt man eine mittlere Entfernung an
+    const focal = this.h / 2 / TAN_Y;
+    const pan = (this.turn * focal + (this.lat * focal) / BLUR_DEPTH) * SHUTTER;
     return {
       strength: s * s * (3 - 2 * s),
       lift,
@@ -134,6 +217,10 @@ export class Helm {
       // die Anzeigen stehen im Glas, nicht auf dem Rahmen: sie machen nur die halbe Bewegung mit
       hudX: menu ? 0 : Math.round(this.sx * 0.5),
       hudY: menu ? 0 : Math.round(this.sy * 0.5),
+      tilt: this.tilt,
+      blurX: clamp(pan, -BLUR_MAX, BLUR_MAX),
+      blurY: clamp(((this.rise * focal) / BLUR_DEPTH) * SHUTTER, -3, 3),
+      zoom: clamp((Math.abs(this.fwd) / BLUR_DEPTH) * SHUTTER * 2, 0, 0.055),
       bend: menu ? 0 : 1,
       crack: this.crack,
       power: menu ? 1 : this.power,

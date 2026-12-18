@@ -49,7 +49,7 @@ einem Klick ändern, `Esc` führt zurück. Alles wird im Browser gemerkt.
 | --- | --- |
 | Maus-Empfindlichkeit | 0,2 bis 3,0 (auch mit `+` `-`); gilt auch für den rechten Stick |
 | Auto-Feuer | die Waffe feuert von selbst, solange das Fadenkreuz auf einem Monster in Reichweite (16 Schritt; mit dem Splitter-Kern oder einer Sonderwaffe deren eigene) liegt und keine Wand dazwischen ist – zwei Klammern neben dem Fadenkreuz leuchten dann auf. Selbst feuern geht weiterhin. |
-| Helm-Visier | (auch mit `V`; zunächst aus) man schaut durch das Visier eines Helms: sein Rahmen steht im Bild, das gewölbte Glas verzerrt die Welt zum Rand hin, und die Anzeigen sind ins Glas projiziert und folgen seiner Wölbung. Wer aus der Nähe tötet, bekommt Spritzer ab, die am Glas herunterlaufen und trocknen; eigene Treffer stören kurz die Anzeigen, und unter halbem Leben reißt das Glas. Zu Beginn jeder Partie setzt man den Helm auf. Vorerst nur fürs Auge – am Spiel selbst ändert es nichts. |
+| Helm-Visier | (auch mit `V`; zunächst aus) man schaut durch eine Schutzbrille mit durchgehendem Glas: ihr Rahmen steht im Bild (Bogen über der Stirn, Ausschnitt für die Nase), das Glas wölbt sich nach außen ums Gesicht, verzerrt die Welt zum Rand hin und lässt sie dort verschwimmen, und die Anzeigen sind ins Glas projiziert und folgen seiner Wölbung. Die Brille sitzt nicht bombenfest: Sie hinkt jeder Drehung nach, neigt sich hinein und federt aus – und wer sich schnell dreht oder läuft, sieht die Welt dahinter verwischen. Wer aus der Nähe tötet, bekommt Spritzer ab, die am Glas herunterlaufen und trocknen; eigene Treffer stören kurz die Anzeigen, und unter halbem Leben reißt das Glas. Zu Beginn jeder Partie setzt man sie auf. Vorerst nur fürs Auge – am Spiel selbst ändert es nichts. |
 
 Touch: linke Bildschirmhälfte = laufen, rechte = zielen und Dauerfeuer,
 zwei runde Knöpfe am rechten Rand = Entladung (oben) und Sprung (unten).
@@ -847,14 +847,22 @@ Framework und `dist` als Ausgabeordner.
   `src/gfx/shaders.ts`): Die Welt wird dafür rundum breiter gerendert als das
   Bild und durch das gewölbte Glas zurück ins Bild gezogen – die Mitte bleibt
   pixelgenau, zum Rand hin schaut man weiter hinaus, am Rahmen laufen die
-  Farben auseinander. Waffen und Anzeigen haben je eine eigene Schicht: die
-  Waffen liegen hinter dem Glas, die Anzeigen stehen als Projektion darin
-  (ganze Spalten rutschen zur Mitte, so bleibt jede Ziffer heil). Rahmen,
-  Kratzer, Schmutz und Sprünge entstehen je Bildformat aus Code
-  (`src/art/visor.ts`); was auf dem Glas klebt und herunterläuft, malt
-  `src/game/helm.ts` in ein kleines Bild in Spielauflösung. Das Spiel meldet
-  dafür nur, wo es gespritzt hat (`Game.spatter`) – dort lässt sich das Visier
-  später ins Spielgeschehen einhängen.
+  Farben auseinander, und das Bild verschwimmt dort (neun Proben je Pixel,
+  deren Streuung mit der Nähe zum Rahmen wächst; dieselben Proben ziehen bei
+  Bewegung die Welt in Laufrichtung zur Spur). Das Glas wölbt sich nach außen
+  ums Gesicht: an den Seiten ist es dem Auge näher, deshalb ist die Öffnung
+  dort höher als in der Mitte, und die Anzeigen fächern zum Rand hin auf.
+  Waffen und Anzeigen haben je eine eigene Schicht: die Waffen liegen hinter
+  dem Glas, die Anzeigen stehen als Projektion darin (ganze Spalten rutschen,
+  so bleibt jede Ziffer heil) und bleiben scharf. Rahmen, Kratzer, Schmutz und
+  Sprünge entstehen je Bildformat aus Code (`src/art/visor.ts`), dazu der
+  Abstand jedes Pixels zur Glaskante – daraus macht der Shader Randunschärfe
+  und Schatten. Was auf dem Glas klebt und herunterläuft, malt
+  `src/game/helm.ts` in ein kleines Bild in Spielauflösung; dort hängt die
+  Brille auch an einer gedämpften Feder, die aus der gemessenen Bewegung des
+  Kopfes Versatz, Neigung und die Länge der Bewegungsspur macht. Das Spiel
+  meldet nur, wo es gespritzt hat (`Game.spatter`) – dort lässt sich das
+  Visier später ins Spielgeschehen einhängen.
 - Die Uzis sind ein kleines Klötzchenmodell (`src/art/uzi.ts`), das beim Start
   mit der Perspektive der Spielwelt zu Sprites gerendert wird – deshalb zeigen
   die Läufe aus den Bildecken wirklich auf das Fadenkreuz.
@@ -890,8 +898,8 @@ src/
                    Tech-Labor (Laserschranken, Versuchstanks, Abriegelung, Schneidstrahl),
                    Nebelklamm (Taschenlampe, Steintüren, Nebel und Nebelflut),
                    Kulisse (Requisiten, Pinguine, die Gestalt unter dem Eis, Fußspuren), Spawn-Regisseur
-    helm.ts        Helm-Visier: Sitz und Nachfedern des Helms, Sprünge im
-                   Glas, Blut, das daran herunterläuft und trocknet
+    helm.ts        Helm-Visier: Sitz und Federung der Brille, Bewegungsunschärfe,
+                   Sprünge im Glas, Blut, das daran herunterläuft und trocknet
     particles.ts   Partikel
 ```
 

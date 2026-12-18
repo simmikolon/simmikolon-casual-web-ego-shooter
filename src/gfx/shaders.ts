@@ -1,4 +1,6 @@
 // Alle GLSL-Shader (WebGL2 / GLSL ES 3.00).
+import { LENS_EDGE } from '../art/visor';
+
 export const MAX_LIGHTS = 64;
 
 const HEAD = `#version 300 es
@@ -637,30 +639,44 @@ void main(){
 }`;
 
 // ---------------------------------------------------------------- Helm-Visier
-// Setzt das Bild aus Schichten zusammen, wie man sie durch einen Helm sieht – in der niedrigen
+// Setzt das Bild aus Schichten zusammen, wie man sie durch eine Schutzbrille sieht – in der niedrigen
 // Auflösung des Spiels, damit alles Pixel bleibt. Von hinten nach vorn: die Welt (durch das gewölbte
-// Glas verzerrt, deshalb rundum breiter gerendert als das Bild), Waffen und Hände, das Glas mit
-// Schmutz, Kratzern, Sprüngen und dem, was daran herunterläuft, die Anzeigen als Projektion im Glas
-// und zuletzt der Rahmen des Helms. Alles am Helm wandert mit dessen Versatz gemeinsam.
+// Glas verzerrt, deshalb rundum breiter gerendert als das Bild), Waffen und Hände, der Rahmen der
+// Brille, das Glas mit Schmutz, Kratzern, Sprüngen und dem, was daran herunterläuft, und die
+// Anzeigen als Projektion im Glas. Alles an der Brille wandert und neigt sich mit ihr gemeinsam.
+// Scharf ist nur, was im Glas steht: der Rahmen sitzt zu dicht vor dem Auge, zu ihm hin verschwimmt
+// auch die Welt – und sie verwischt, wenn man sich dreht oder läuft.
 /** So stark wölbt das Glas die Welt: am Bildrand schaut man um diesen Anteil weiter hinaus als ohne Helm. */
 export const VISOR_K = 0.16;
+/** Unschärfe am Rahmen: Radius in Pixeln unmittelbar an der Kante – und so weit reicht sie ins Glas hinein */
+const RIM_BLUR = 3.2,
+  RIM_WIDTH = 36;
 export const VISOR_FS = `${HEAD}
 uniform sampler2D uScene; // die Welt, rundum um uPad breiter als das Bild
 uniform sampler2D uHands; // Waffen und Hände (Alpha: siehe uLayer im Sprite-Shader)
 uniform sampler2D uHud;   // die Anzeigen, ebenso
-uniform sampler2D uFrame; // der Rahmen: Alpha 0 = Glas, um 0.5 = leuchtet, 1 = Helm
-uniform sampler2D uLens;  // das Glas: r = Abstand zum Rahmen in Pixeln, g = Kratzer, b = Schmutz, a = Sprünge
+uniform sampler2D uFrame; // der Rahmen: Alpha um 0.5 = leuchtet, 1 = Helm
+uniform sampler2D uLens;  // das Glas: r = Abstand zur Kante (über ${LENS_EDGE} Glas, darunter Rahmen), g = Kratzer, b = Schmutz, a = Sprünge
 uniform sampler2D uGlass; // was auf dem Glas klebt: rgb = Farbe, a = Dicke
 uniform vec2 uRes;
 uniform vec2 uPad;
-uniform vec4 uSway;  // xy = Versatz des Helms in Pixeln, zw = der Anzeigen
-uniform vec4 uHelm;  // x = Wölbung, y = so weit ist der Helm angehoben (Pixel), z = Biegung der Anzeigen (Pixel), w = Schaden am Glas (0..1)
+uniform vec4 uSway;  // xy = Versatz der Brille in Pixeln, zw = der Anzeigen
+uniform vec4 uHelm;  // x = Wölbung, y = so weit ist die Brille angehoben (Pixel), z = Biegung der Anzeigen (Pixel), w = Schaden am Glas (0..1)
 uniform vec4 uFx;    // x = Anzeigen an (0..1, fährt hoch), y = Störung, z = Zeit, w = Gegenlicht
 uniform vec3 uLight; // Licht am Ort des Trägers
 uniform vec2 uShell; // x = Höhe der Schale unter dem Rahmen, y > 0: ein Menü steht im Bild (bleibt gerade und vorn)
+uniform vec4 uMove;  // xy = so weit verwischt die Welt (Pixel: Drehen, Seitwärtslaufen, Fallen), z = ... und zum Rand hin wachsend (Vorwärtslaufen, Sprung), w = Neigung der Brille (Bogenmaß)
 out vec4 o;
 ${BAYER}
 float hash(vec2 p){ p = fract(p * vec2(443.897, 441.423)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x); }
+
+const float K = ${VISOR_K.toFixed(3)};
+const vec3 SHELL = vec3(0.024, 0.02, 0.035);
+// Abtastpunkte der Unschärfe: eine Scheibe (der erste sitzt in der Mitte) – und wo auf der Strecke
+// der Bewegung jeder von ihnen liegt
+const vec2 DISC[9] = vec2[9](vec2(0.0, 0.0), vec2(-0.301, 0.276), vec2(0.046, -0.525), vec2(0.38, 0.495), vec2(-0.696, -0.123),
+  vec2(0.66, -0.42), vec2(-0.221, 0.821), vec2(-0.421, -0.81), vec2(0.913, 0.334));
+const float ALONG[9] = float[9](0.0, -0.5, 0.5, -0.125, 0.375, -0.25, 0.25, -0.375, 0.125);
 
 // Schichten lesen; außerhalb liegt nichts
 vec4 layer(sampler2D t, ivec2 p){
@@ -669,66 +685,128 @@ vec4 layer(sampler2D t, ivec2 p){
   return texelFetch(t, p, 0);
 }
 
+// Bildpunkt (von oben links gezählt – so liegen die Bilder der Brille im Speicher) -> derselbe Punkt
+// auf etwas, das um shift verschoben und um tilt geneigt ist
+ivec2 turned(ivec2 p, vec2 shift, float tilt){
+  vec2 c = vec2(p) + 0.5 - uRes * 0.5;
+  float sn = sin(tilt), cs = cos(tilt);
+  return ivec2(floor(vec2(cs * c.x + sn * c.y, cs * c.y - sn * c.x) + uRes * 0.5 - shift));
+}
+
+// Bildpunkt -> Punkt auf der Brille: sie ist verschoben, geneigt und, solange sie aufgesetzt wird, angehoben
+ivec2 onHelm(ivec2 p){ return turned(p, uSway.xy, uMove.w) + ivec2(0, int(uHelm.y)); }
+
+// Was liegt an diesem Punkt der Brille? 0 = nichts (unter der Schale ist man im Freien), 1 = Glas,
+// 2 = Rahmen, 3 = Schale (über, neben und unter dem Rahmen gibt es nur noch Helm).
+// sd = Abstand zur Kante des Glases in Pixeln, im Rahmen negativ
+int part(ivec2 hp, out vec4 lens, out float sd){
+  ivec2 n = ivec2(uRes);
+  lens = vec4(0.0);
+  sd = 0.0;
+  if (float(hp.y) >= uRes.y + uShell.x) return 0;
+  if (hp.y >= n.y || hp.y < 0 || hp.x < 0 || hp.x >= n.x) return 3;
+  lens = texelFetch(uLens, hp, 0);
+  sd = lens.r * 255.0 - ${LENS_EDGE.toFixed(1)};
+  return sd > 0.5 ? 1 : 2;
+}
+
+vec4 frameAt(ivec2 hp){
+  vec4 f = texelFetch(uFrame, hp, 0);
+  // Lämpchen pulsen langsam
+  if (f.a < 0.75) return vec4(f.rgb * (0.72 + 0.28 * sin(uFx.z * 2.6 + float(hp.x) * 0.3)), 0.8);
+  // der Rahmen steht im Schatten; was durchs Glas fällt, hellt ihn auf
+  return vec4(f.rgb * (0.5 + 0.8 * uLight + 0.6 * uFx.w), 0.0);
+}
+
+// Die Welt an einem Bildpunkt (Pixelmitte, von unten links gezählt wie gl_FragCoord): das Glas wölbt
+// sich, zum Rand hin sieht man weiter hinaus; unmittelbar am Rahmen (rim, Pixel) bricht es noch
+// einmal stärker, und die Farben laufen dort auseinander. Alpha = Bloom.
+vec4 world(vec2 p, float rim){
+  vec2 c = p - uRes * 0.5;
+  float r2 = dot(c, c) / dot(uRes * 0.5, uRes * 0.5);
+  vec2 dir = normalize(c + 1e-4);
+  vec2 wide = uRes + 2.0 * uPad;
+  vec4 w = vec4(0.0);
+  for (int i = 0; i < 3; i++) {
+    float f = float(i - 1);
+    vec2 s = c * (1.0 + uHelm.x * (1.0 - 0.045 * f) * r2) + dir * rim * (1.0 - 0.25 * f);
+    vec4 t = texelFetch(uScene, ivec2(clamp(floor(s + wide * 0.5), vec2(0.0), wide - 1.0)), 0);
+    w[i] = t[i];
+    if (i == 1) w.a = t.a;
+  }
+  return w;
+}
+
+// Was man an einem Bildpunkt (von oben links gezählt) sieht – noch ohne alles, was im und am Glas
+// ist: die Welt (um m Pixel versetzt abgetastet: so verwischt sie in der Bewegung), davor Waffen und
+// Hände (dicht vor dem Glas, nur der Rand bricht sie) – oder eben den Rahmen
+vec4 seen(ivec2 sp, vec2 m){
+  vec4 lens;
+  float sd;
+  ivec2 hp = onHelm(sp);
+  int k = part(hp, lens, sd);
+  if (k == 3) return vec4(SHELL * (0.5 + 0.8 * uLight), 0.0);
+  if (k == 2) return frameAt(hp);
+  float rim = 0.0;
+  if (k == 1) {
+    rim = 1.0 - min(sd, 9.0) / 9.0;
+    rim = rim * rim * 5.0 * (uHelm.x / K);
+  }
+  vec2 p = vec2(float(sp.x) + 0.5, uRes.y - 0.5 - float(sp.y));
+  vec4 w = world(p + m, rim);
+  vec2 dir = normalize(p - uRes * 0.5 + 1e-4);
+  vec4 hd = layer(uHands, ivec2(floor(p)) + ivec2(floor(dir * rim + 0.5)));
+  if (hd.a > 0.25) w = vec4(hd.rgb, clamp(hd.a * 2.0 - 1.0, 0.0, 1.0));
+  return w;
+}
+
 void main(){
   ivec2 res = ivec2(uRes);
   ivec2 fc = ivec2(gl_FragCoord.xy);
-  // Bildpunkt von oben links gezählt – so liegen die Bilder des Helms im Speicher
   ivec2 sp = ivec2(fc.x, res.y - 1 - fc.y);
-  // derselbe Punkt auf dem Helm: er ist verschoben und, solange er aufgesetzt wird, angehoben
-  ivec2 hp = sp - ivec2(uSway.xy) + ivec2(0, int(uHelm.y));
+  ivec2 hp = onHelm(sp);
   bool menu = uShell.y > 0.5;
-  // unter der Schale ist man im Freien, darüber und daneben gibt es nur Helm
-  bool below = float(hp.y) >= uRes.y + uShell.x;
-  bool shell = !below && (hp.y >= res.y || hp.y < 0 || hp.x < 0 || hp.x >= res.x);
-  vec4 lens = (below || shell) ? vec4(0.0) : texelFetch(uLens, hp, 0);
-  bool glass = lens.r > 0.0;
+  vec4 lens;
+  float sd;
+  int kind = part(hp, lens, sd);
+  bool glass = kind == 1;
   float bd = bayer(sp);
 
-  vec3 col = vec3(0.0);
-  float bloom = 0.0;
-  if (glass || below) {
-    // ---- die Welt: das Glas wölbt sich, zum Rand hin sieht man weiter hinaus; unmittelbar am
-    // Rahmen bricht es noch einmal stärker, und die Farben laufen dort auseinander
-    vec2 c = gl_FragCoord.xy - uRes * 0.5;
-    float r2 = dot(c, c) / dot(uRes * 0.5, uRes * 0.5);
-    vec2 dir = normalize(c + 1e-4);
-    float edge = glass ? lens.r * 255.0 : 99.0;
-    float rim = 1.0 - min(edge, 9.0) / 9.0;
-    rim = rim * rim * 5.0 * (uHelm.x / ${VISOR_K.toFixed(3)});
-    vec2 wide = uRes + 2.0 * uPad;
-    vec3 w;
-    float wb = 0.0;
-    for (int i = 0; i < 3; i++) {
-      float f = float(i - 1);
-      vec2 s = c * (1.0 + uHelm.x * (1.0 - 0.045 * f) * r2) + dir * rim * (1.0 - 0.25 * f);
-      vec4 t = texelFetch(uScene, ivec2(clamp(floor(s + wide * 0.5), vec2(0.0), wide - 1.0)), 0);
-      w[i] = t[i];
-      if (i == 1) wb = t.a;
-    }
-    col = w;
-    bloom = wb;
-    // ---- Waffen und Hände: dicht vor dem Glas, nur der Rand bricht sie
-    vec4 hd = layer(uHands, fc + ivec2(floor(dir * rim + 0.5)));
-    if (hd.a > 0.25) {
-      col = hd.rgb;
-      bloom = clamp(hd.a * 2.0 - 1.0, 0.0, 1.0);
-    }
+  // ---- Unschärfe: der Rahmen sitzt dicht vor dem Auge, seine Kante ist nie scharf, und zu ihr hin
+  // verschwimmt auch, was man durchs Glas sieht. Die Welt verwischt außerdem in der Bewegung.
+  float worn = uHelm.x / K;
+  float rb = 0.0;
+  if (glass) rb = ${RIM_BLUR.toFixed(1)} * pow(1.0 - min(sd, ${RIM_WIDTH.toFixed(1)}) / ${RIM_WIDTH.toFixed(1)}, 1.7) * worn;
+  else if (kind == 2) rb = ${RIM_BLUR.toFixed(1)} * clamp(1.0 + sd / 5.0, 0.0, 1.0) * worn;
+  vec2 mv = kind < 2 ? uMove.xy + (gl_FragCoord.xy - uRes * 0.5) * uMove.z : vec2(0.0);
+  vec4 base;
+  if (kind == 3) {
+    // die Schale unter dem Rahmen: dunkel, mit einer hellen Kante am unteren Rand
+    float y = float(hp.y) - uRes.y;
+    float k = y >= uShell.x - 2.0 ? 3.2 : (y >= uShell.x - 4.0 ? 0.5 : 1.0 + 0.6 * step(bd, y / uShell.x));
+    base = vec4(SHELL * (hp.y < res.y ? 1.0 : k) * (0.5 + 0.8 * uLight), 0.0);
+  } else if (rb < 0.45 && dot(mv, mv) < 0.6) {
+    base = seen(sp, vec2(0.0));
+  } else {
+    base = vec4(0.0);
+    for (int i = 0; i < 9; i++) base += seen(sp + ivec2(floor(DISC[i] * rb + 0.5)), mv * ALONG[i]);
+    base /= 9.0;
   }
+  vec3 col = base.rgb;
+  float bloom = base.a;
 
   if (glass) {
-    float edge = lens.r * 255.0;
     float luma = dot(col, vec3(0.3, 0.55, 0.15));
-    // ---- das Glas selbst: zum Rahmen hin dunkelt es ab, leicht kühl getönt
-    float sh = 1.0 - smoothstep(0.0, 15.0, edge);
-    sh = floor(sh * sh * 4.0 + bd) / 4.0;
-    col *= (1.0 - 0.6 * sh) * vec3(0.94, 0.985, 1.0);
+    // ---- das Glas selbst: der Schatten des Rahmens liegt darauf, und es ist leicht kühl getönt
+    float sh = 1.0 - smoothstep(0.0, 18.0, sd);
+    col *= (1.0 - 0.6 * sh * sh) * vec3(0.94, 0.985, 1.0);
     // Schmutz sammelt sich am Rand
     if (lens.b * 0.85 > bd) {
       col = col * 0.62 + vec3(0.035, 0.03, 0.045) * (0.4 + uLight);
       bloom *= 0.5;
     }
-    // ein matter Schein liegt schräg auf dem Glas und wandert mit dem Helm
-    float gl = float(hp.x) * 0.6 + float(hp.y);
+    // ein matter Schein liegt schräg auf dem Glas; dreht man den Kopf, wandert er darüber
+    float gl = float(hp.x) * 0.6 + float(hp.y) + uSway.x * 3.0;
     float span = uRes.x * 0.6 + uRes.y;
     float band = max(1.0 - abs(gl - span * 0.36) / 15.0, 0.55 * (1.0 - abs(gl - span * 0.36 - 27.0) / 5.0));
     if (band * 0.55 > bd) col += vec3(0.045, 0.055, 0.08) * (0.35 + uLight * 0.5 + uFx.w);
@@ -756,15 +834,16 @@ void main(){
     }
   }
 
-  // ---- die Anzeigen: ins Glas projiziert. Sie folgen seiner Wölbung – am Bildrand rutschen ganze
-  // Spalten zur Mitte hin, so bleibt jede Ziffer heil –, leuchten, lassen die Welt durchscheinen
-  // und flackern, wenn der Helm etwas abbekommt
-  ivec2 up = sp - ivec2(uSway.zw);
+  // ---- die Anzeigen: ins Glas projiziert. Das Glas läuft ums Gesicht – an den Seiten ist es dem
+  // Auge näher, was dort steht, rückt von der Mitte weg: ganze Spalten rutschen nach außen, so
+  // bleibt jede Ziffer heil. Sie leuchten, lassen die Welt durchscheinen und flackern, wenn der
+  // Helm etwas abbekommt. Ein Menü dagegen bleibt, wo es ist.
+  ivec2 up = menu ? sp : turned(sp, uSway.zw, uMove.w * 0.5);
   float ux = (float(up.x) + 0.5) / (uRes.x * 0.5) - 1.0;
   float vy = (float(up.y) + 0.5) / (uRes.y * 0.5) - 1.0;
-  float bow = floor(uHelm.z * pow(abs(ux), 2.4) + 0.5);
+  float bow = floor(uHelm.z * pow(abs(ux), 2.2) + 0.5);
   float zone = clamp(vy / 0.3, -1.0, 1.0);
-  up.y += int(sign(zone) * floor(bow * abs(zone) + 0.5));
+  up.y -= int(sign(zone) * floor(bow * abs(zone) + 0.5));
   float tick = floor(uFx.z * 24.0);
   if (uFx.y > 0.0) {
     float row = floor(float(up.y) / 3.0);
@@ -774,10 +853,6 @@ void main(){
   bool lit = hud.a > 0.25;
   if (menu) {
     // ein Menü ist kein Teil des Helms: es steht unverändert vor allem
-    if (!glass && !below) {
-      vec4 f = shell ? vec4(0.024, 0.02, 0.035, 1.0) : texelFetch(uFrame, hp, 0);
-      col = f.rgb * (f.a < 0.75 ? vec3(1.0) : 0.5 + 0.8 * uLight);
-    }
     if (lit) {
       col = hud.rgb;
       bloom = clamp(hud.a * 2.0 - 1.0, 0.0, 1.0);
@@ -802,26 +877,6 @@ void main(){
       // das Glas ist dick: dahinter steht noch einmal ein schwaches Geisterbild
       vec4 gh = layer(uHud, ivec2(up.x - 1, res.y - 1 - (up.y - 1)));
       if (gh.a > 0.25) col += gh.rgb * 0.1;
-    }
-  }
-
-  // ---- der Helm: Rahmen und Schale
-  if (shell) {
-    // die Schale unter dem Rahmen: dunkel, mit einer hellen Kante am unteren Rand
-    float y = float(hp.y) - uRes.y;
-    float k = y >= uShell.x - 2.0 ? 3.2 : (y >= uShell.x - 4.0 ? 0.5 : 1.0 + 0.6 * step(bd, y / uShell.x));
-    col = vec3(0.024, 0.02, 0.035) * (hp.y < res.y ? 1.0 : k) * (0.5 + 0.8 * uLight);
-    bloom = 0.0;
-  } else if (!glass && !below) {
-    vec4 f = texelFetch(uFrame, hp, 0);
-    if (f.a < 0.75) {
-      // Lämpchen pulsen langsam
-      col = f.rgb * (0.72 + 0.28 * sin(uFx.z * 2.6 + float(hp.x) * 0.3));
-      bloom = 0.8;
-    } else {
-      // der Rahmen steht im Schatten; was durchs Glas fällt, hellt ihn auf
-      col = f.rgb * (0.5 + 0.8 * uLight + 0.6 * uFx.w);
-      bloom = 0.0;
     }
   }
   o = vec4(col, bloom);

@@ -546,6 +546,13 @@ export interface VisorParams {
   swayY: number;
   hudX: number;
   hudY: number;
+  /** Neigung des Helms gegen die Welt (Bogenmaß, im Uhrzeigersinn) */
+  tilt: number;
+  /** so weit verwischt die Welt in der Bewegung, in Pixeln: beim Drehen und Seitwärtslaufen, beim Steigen und Fallen */
+  blurX: number;
+  blurY: number;
+  /** ... und beim Vorwärtslaufen: Anteil des Abstands zur Bildmitte */
+  zoom: number;
   /** 0..1: wie sehr die Anzeigen der Wölbung folgen */
   bend: number;
   /** 0..1: Sprünge im Glas */
@@ -1130,6 +1137,7 @@ export class Renderer {
       gl.uniform4f(vp.u('uSway'), vis.swayX, vis.swayY, vis.hudX, vis.hudY);
       gl.uniform4f(vp.u('uHelm'), VISOR_K * vis.strength, vis.lift, VISOR_BEND * vis.bend * (W / 426), vis.crack);
       gl.uniform4f(vp.u('uFx'), vis.power, vis.glitch, time % 1000, vis.flash);
+      gl.uniform4f(vp.u('uMove'), vis.blurX, vis.blurY, vis.zoom, vis.tilt);
       gl.uniform3fv(vp.u('uLight'), vis.light);
       gl.uniform2f(vp.u('uShell'), HELM_SHELL, vis.menu ? 1 : 0);
       this.fullscreen();

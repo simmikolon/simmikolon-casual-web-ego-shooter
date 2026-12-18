@@ -1,6 +1,7 @@
 // Das Helm-Visier: der Rahmen, durch den man hinaussieht, und was das Glas an Spuren trägt.
 // Wie alle Grafiken entsteht beides aus Code – hier aber erst, wenn die Bildbreite feststeht,
-// denn der Rahmen folgt dem Bildrand.
+// denn der Rahmen folgt dem Bildrand. Die Form ist die einer Schutzbrille, von innen gesehen:
+// ein einziges Glas, das ums Gesicht läuft, mit einem Ausschnitt für die Nase.
 import { Pix, hex, emi, type Col } from '../gfx/pix';
 import { mulberry32 } from '../core/util';
 
@@ -10,51 +11,68 @@ export interface VisorArt {
   /** der Rahmen: Farbe und Deckung wie bei den Sprites (0 = Glas, 128 = leuchtet, 255 = Helm) */
   frame: Uint8Array;
   /**
-   * das Glas, vier Bytes je Pixel: Abstand zum Rahmen in Pixeln (0 = Rahmen), Kratzer, Schmutz
-   * und Sprünge – ein Sprung zeigt sich, sobald der Schaden (0..255) seinen Wert erreicht.
+   * das Glas, vier Bytes je Pixel: Abstand zur Kante zwischen Glas und Rahmen in Pixeln (um LENS_EDGE
+   * versetzt: darüber Glas, darunter Rahmen), Kratzer, Schmutz und Sprünge – ein Sprung zeigt sich,
+   * sobald der Schaden (0..255) seinen Wert erreicht.
    */
   lens: Uint8Array;
 }
 
-/** So weit rücken die Anzeigen vom Bildrand ab, wenn das Visier sie trägt: hinter den Rahmen passt nichts. */
+/** Wert des ersten Kanals von `VisorArt.lens` genau auf der Kante: alles darüber ist Glas */
+export const LENS_EDGE = 128;
+
+/**
+ * So weit rücken die Anzeigen vom Bildrand ab, wenn das Visier sie trägt: hinter den Rahmen passt
+ * nichts. In der Höhe ist das der Abstand in der Bildmitte – zu den Seiten hin wandern sie wieder
+ * um VISOR_BEND hinaus.
+ */
 export function visorInset(W: number): { x: number; y: number } {
-  return { x: Math.round(W * 0.05), y: 9 };
+  return { x: Math.round(W * 0.07), y: 15 };
 }
 
-/** Um so viele Pixel biegt das Visier die Anzeigen am Bildrand zur Mitte hin (siehe VISOR_FS). */
-export const VISOR_BEND = 9;
+/**
+ * Das Glas läuft ums Gesicht: an den Seiten ist es dem Auge näher als in der Mitte. Was im Glas
+ * steht, wirkt dort größer – um so viele Pixel rücken die Anzeigen am Bildrand von der Mitte weg
+ * (siehe VISOR_FS). Der Rahmen folgt derselben Linie: über der Nasenwurzel zieht er herunter.
+ */
+export const VISOR_BEND = 8;
 /** Sitzt der Helm, hängt unter dem Rahmen noch so viel Schale (Pixel) – sie zieht beim Aufsetzen durchs Bild */
 export const HELM_SHELL = 64;
 
-// Stärke des Rahmens in der Mitte jeder Seite; zu den Ecken hin wird er dicker
-const TOP = 7,
-  BOTTOM = 6;
-/** oben und unten zieht sich die Öffnung zu den Seiten hin zusammen – wie ein Visier, das ums Gesicht läuft */
-const BOW_TOP = 8,
-  BOW_BOTTOM = 10;
-const R_TOP = 24,
-  R_BOTTOM = 40;
-/** Nasensteg unten in der Mitte: Höhe und halbe Breite */
-const NOSE_H = 11,
-  NOSE_W = 21;
+// Stärke des Rahmens über und unter den Augen, wo die Öffnung am höchsten ist – und an den Seiten
+// (Anteil der Bildbreite)
+const TOP = 5,
+  BOTTOM = 5,
+  SIDE = 0.03;
+/**
+ * Zur Bildmitte hin wird die Öffnung niedriger (dort ist das Glas am weitesten weg): über der
+ * Nasenwurzel zieht der Rahmen herunter, darunter herauf. Höhe in Pixeln, Breite als Anteil der Bildbreite.
+ */
+const BROW_H = 9,
+  BROW_W = 0.2,
+  CHIN_H = 6,
+  CHIN_W = 0.22;
+/** ... und unten in der Mitte sitzt der Ausschnitt für die Nase */
+const NOSE_H = 22,
+  NOSE_W = 0.08;
+/** Rundung der Ecken, als Anteil der Bildhöhe: außen läuft die Brille weich aus */
+const R_TOP = 0.24,
+  R_BOTTOM = 0.25;
 
 /** Liegt (x, y) im Glas? */
 function glassAt(x: number, y: number, W: number, H: number): boolean {
-  const side = Math.round(W * 0.028);
-  const a = W / 2 - side;
+  const a = W / 2 - Math.round(W * SIDE);
   const dx = x + 0.5 - W / 2;
-  const u = Math.min(1, Math.abs(dx) / a);
-  // Oberkante: zur Seite hin tiefer, in der Mitte sitzt der Sensor in einer kleinen Nase
   const ax = Math.abs(dx);
-  const top = TOP + BOW_TOP * u * u + (ax < 7 ? 3 : ax < 10 ? 10 - ax : 0);
-  const bottom = H - BOTTOM - BOW_BOTTOM * u * u - NOSE_H * Math.exp(-(dx * dx) / (NOSE_W * NOSE_W));
+  const bell = (w: number): number => Math.exp(-((dx / (W * w)) ** 2));
+  const top = TOP + BROW_H * bell(BROW_W);
+  const bottom = H - BOTTOM - CHIN_H * bell(CHIN_W) - NOSE_H * bell(NOSE_W);
   const yy = y + 0.5;
   if (yy < top || yy > bottom || ax > a) return false;
-  // runde Ecken: oben enger als unten, wo die Wangenstücke hochziehen
-  const upper = yy < (top + bottom) / 2;
-  const r = upper ? R_TOP : R_BOTTOM;
+  const upper = yy < H / 2;
+  const r = H * (upper ? R_TOP : R_BOTTOM);
   const qx = ax - (a - r),
-    qy = (upper ? top + r - yy : yy - (bottom - r));
+    qy = upper ? top + r - yy : yy - (bottom - r);
   return qx <= 0 || qy <= 0 || qx * qx + qy * qy <= r * r;
 }
 
@@ -189,7 +207,10 @@ export function buildVisor(W: number, H: number): VisorArt {
 
   // ---- das Glas
   const lens = new Uint8Array(W * H * 4);
-  for (let i = 0; i < W * H; i++) lens[i * 4] = glass[i] ? Math.max(1, Math.min(255, Math.round(into[i]))) : 0;
+  // Abstand zur Kante, mit Vorzeichen: im Glas über LENS_EDGE, im Rahmen darunter
+  for (let i = 0; i < W * H; i++) {
+    lens[i * 4] = glass[i] ? LENS_EDGE + Math.max(1, Math.min(127, Math.round(into[i]))) : LENS_EDGE - Math.max(1, Math.min(127, Math.round(out[i])));
+  }
   const mark = (x: number, y: number, ch: number, v: number, keep = false): void => {
     x = Math.round(x);
     y = Math.round(y);
