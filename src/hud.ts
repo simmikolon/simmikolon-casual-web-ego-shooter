@@ -115,6 +115,10 @@ const VOLT_DUE: RGB = [1, 0.9, 0.35];
 const CINDER_DUE: RGB = [1, 0.62, 0.22];
 /** Warnung vor der Abriegelung des Tech-Labors: Alarmrot, das ins Orange spielt */
 const LOCK_DUE: RGB = [1, 0.42, 0.2];
+/** Warnung vor der Nebelflut der Nebelklamm: fahles Nebelgrün */
+const MIST_DUE: RGB = [0.62, 0.95, 0.86];
+/** Schein der Taschenlampe */
+const LAMP: RGB = [1, 0.93, 0.7];
 /** Glut auf der Haut, kurz vor dem Entflammen */
 const WHITE_HOT: RGB = [1, 0.86, 0.5];
 /** Seelenlicht: so leuchten die Laternen unter den Dächern der Hölle – und so zeigt das Radar das nächste Dach */
@@ -1092,6 +1096,18 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       if (g.ablaze) hud.fill(21 + Math.round(30 * SEAR_OUT), gy + 2, 1, 4, WHITE, 0.4);
     }
 
+    // ---- Taschenlampe (zuoberst): sie brennt, solange es finster ist – und wird nie leer
+    if (g.torch > 0.05) {
+      const ly = (ui.touch ? H - 40 : H - 53) - (g.frost > 0 ? 13 : 0) - (g.sear > 0.02 ? 13 : 0);
+      const lk = (0.82 + 0.18 * Math.sin(ui.clock * 5.3)) * g.torch;
+      const lc: RGB = [LAMP[0] * lk, LAMP[1] * lk, LAMP[2] * lk];
+      hud.sprite2d('lampicon', 10, ly + 1, 1, INK);
+      hud.sprite2d('lampicon', 9, ly, 1, lc, 0.8 * g.torch);
+      // ihr Kegel: drei kurze Strahlen
+      for (let i = -1; i <= 1; i++) hud.fill(18, ly + 3 + i * 2, 3 - Math.abs(i), 1, lc, 0.7 * g.torch);
+      hud.text('LAMPE', 24, ly + 1, 1, lc, 0, 0.3 * g.torch);
+    }
+
     // ---- Feuerrate / Rausch (unten rechts)
     const bx = W - 104,
       by = H - 17,
@@ -1264,6 +1280,11 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       if (Math.floor(ui.clock * 6) & 1) hud.text('ABRIEGELUNG IN ' + Math.ceil(g.lockIn) + ' - ALLE SCHRANKEN ZÜNDEN', cx, boss && ui.unlockT <= 0 ? 46 : 37, 1, LOCK_DUE, 0.5, 0.7);
     } else if (g.lockLeft > 0) {
       hud.text('ABGERIEGELT: ' + Math.ceil(g.lockLeft) + ' - SPRING DURCH DIE STRAHLEN', cx, boss && ui.unlockT <= 0 ? 46 : 37, 1, BLOOD, 0.5, Math.floor(ui.clock * 4) & 1 ? 0.7 : 0.35);
+    }
+
+    // die Nebelflut: die Warnung mit Frist – und wo man dann noch etwas sieht
+    if (g.mistIn > 0 && Math.floor(ui.clock * 6) & 1) {
+      hud.text('NEBELFLUT IN ' + Math.ceil(g.mistIn) + ' - AN DER GLUT BLEIBT ES KLAR', cx, boss && ui.unlockT <= 0 ? 46 : 37, 1, MIST_DUE, 0.5, 0.7);
     }
 
     // ---- Radar (oben rechts)

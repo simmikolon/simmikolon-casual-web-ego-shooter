@@ -372,6 +372,7 @@ ersten Schuss losstürmt.
 | Die Frostwarte | 3 Minuten in der Sturmfeste überleben |
 | Die Hölle | 3 Minuten in der Frostwarte überleben |
 | Das Tech-Labor | 3 Minuten in der Hölle überleben |
+| Die Nebelklamm | 3 Minuten im Tech-Labor überleben |
 
 Die nächste Arena öffnet sich noch während der Partie, sobald die Zeit
 erreicht ist (Einblendung und Fanfare); bis dahin steht das Ziel unter der
@@ -756,6 +757,68 @@ Schränken des Rechenzentrums, Teslaspulen auf den Generatoren, Fässer und ein
 Warnlicht am Schott, Dampf aus den Gitterrosten – und ein paar Leuchten mit
 Wackelkontakt.
 
+**Die Nebelklamm:** Zurück ins Gemäuer – Mauerwerk, Kreuzgänge, Neonfackeln und
+Fallgitter wie in Klosterhof, Glutkrypta und Beinhaus, nur liegt das alles
+diesmal in einer Felsenklamm und ist die größte Arena des Spiels (128 x 104
+Felder): ein verwinkeltes Geflecht aus Höfen, Höhlen, Stollen und Grüften, in
+dem Wasser und Glut aufeinandertreffen. In der Mitte liegt der **Altarhof**
+mit zwei Kreuzgängen. Von Norden fließt der Bach der Klamm durch das Tor in
+den Wassergraben, von Süden die Glutrinne der Esse in den Glutgraben – die
+Altarinsel liegt genau dazwischen. In den Ecken des Hofs verbergen sich hinter
+Steintüren vier kleine Höfe: der **Brunnenhof** (Türkis), der **Kristallhof**
+(Violett), der **Pilzgarten** (Gelbgrün) und der **Feuerhof** (Bernstein);
+jeder hat einen zweiten Ausgang nach draußen. Um den Altarhof zieht sich ein
+Ring aus acht Bereichen, jeder in seiner eigenen Farbe:
+
+| Bereich | Was dort wartet |
+| --- | --- |
+| Die Quellklamm (Norden) | hohe, zackige Felswände, Moos, Farn und Leuchtpilze, dazwischen steht immer Nebel. Im Fels sitzt der **Wasserkoloss**: ein steinernes Gesicht, aus dessen Maul die Quelle in den Teich stürzt |
+| Tropfsteinhöhle und Mondhof (Nordwesten) | die Höhle ist finster. Dahinter der Mondhof aus bleichem Stein: ein Kreuzgang mit Seelenlaternen, in der Mitte der Teich mit dem Mondstein |
+| Kristallgrotte und Runenhof (Nordosten) | Drusen tauchen die Grotte in Violett. Im Runenhof steht ein Kreis aus Menhiren um den großen Kristall |
+| Die Nebelgräber (Westen) | ein Friedhof, auf dem der Nebel am dichtesten steht: Grabplatten in Reihen, tote Bäume, Beintürme mit Totenlichtern. In der Mitte das **Mausoleum** – innen finster |
+| Die Finstergänge (Osten) | Katakomben aus Gebein: ein Ring, ein Kreuz, in der Mitte die Halle mit dem Sarkophag, in den Vierteln vier Kammern hinter Steintüren. Hier brennt kein Licht außer ein paar Kerzen |
+| Pilzhof und Quellgrotte (Südwesten) | Riesenpilze in drei Farben, jeder ein Licht, dazu ein Teich; der Weg dorthin führt durch den Wurzelkeller |
+| Die Glutesse (Süden) | eine hohe Halle mit acht Obsidiansäulen. Im Süden liegt der Glutsee unter dem offenen Schlot, darüber der **Glutkoloss**, aus dessen Maul die Glut fällt |
+| Glutkammer und Aschehof (Südosten) | ein Hof aus Glutfels und Asche mit Glutsee, Glutfall, Feuerschalen und Gebein |
+
+Sechzehn Fallgitter verbinden die Bereiche; sie wechseln wie im Beinhaus, nur
+sind es hier mehr (erst drei, dann fünf, zuletzt sechs zugleich unten).
+
+- **Die Taschenlampe:** In Tropfsteinhöhle, Mausoleum und Finstergängen ist es
+  stockfinster. Dort geht die Lampe von selbst an (ein Klicken, unten links
+  steht `LAMPE`) und wirft einen Kegel, gut sechzehn Schritt weit – nur was er
+  streift, ist zu sehen. Sie brennt, solange man im Finstern bleibt, und wird
+  nie leer; zurück im Licht erlischt sie nach einem Augenblick. Unter dem
+  Vorzeichen »Finsternis« brennt sie überall.
+- **Steintüren:** Neunzehn Platten mit einer glühenden Rune versperren Weg,
+  Schuss und Blick. Sie fahren von selbst in den Sturz, sobald man näher kommt,
+  und fallen wieder zu, wenn niemand mehr davorsteht – allerdings öffnen sie
+  sich auch der Brut. Die Farbe der Rune verrät, wohin es geht (Geistergrün:
+  ins Finstere). Schemen brauchen keine Tür.
+- **Nebel:** In der Klamm, über den Gräbern und im Pilzhof steht er immer. Er
+  liegt als Bank am Boden, schluckt die Ferne und gibt jedem Licht einen Hof;
+  im Finstern zeichnet sich der Lampenkegel in ihm ab.
+- **Die Nebelflut:** Ab der ersten Welle steigt er immer wieder – dazwischen
+  liegt etwa eine Minute. Vier Sekunden Vorwarnung (`NEBELFLUT IN 4 - AN DER
+  GLUT BLEIBT ES KLAR`, ein Horn), dann kriecht er aus Klamm und Grüften durch
+  Tore und Türen, bis er die ganze Arena füllt, und steht dort eine
+  Viertelminute, ehe er sich zurückzieht. Nur die Hitze hält ihn fern: an
+  Glutgraben, Rinne, Esse und Aschehof bleibt die Sicht frei – dort kämpft es
+  sich so lange am besten.
+- Wasser bremst, Glut verbrennt (wie in Stufenstadt und Glutkrypta); über Bach
+  und Rinne führen Stege, und der Sprung trägt hinüber.
+- Hier gibt es mehr Schemen, Irrlichter und Häscher – was durch Mauern
+  schwebt, fliegt oder springt, kommt in dem Gewinkel am besten voran.
+- **Der Nebelfürst** ruft statt des Fluchrings die Nebelflut, mit nur zwei
+  Sekunden Vorwarnung; steht sie schon, bleibt es beim Ring.
+
+Kulisse: steinerne Wächter mit glimmenden Augen an den Toren, Seerosen und
+Schilf an den Teichen, Ranken an den Felswänden, Tropfsteine an den
+Höhlendecken, Grabsteine (keiner wie der andere), Kerzen auf den Sarkophagen,
+Gerippe und Ketten in den Finstergängen, Käfige und Ambosse in der Esse,
+Schwefeldampf über der Glut – und durch den Schlot der Esse sieht man den
+Himmel.
+
 ## Entwickeln
 
 ```bash
@@ -800,9 +863,9 @@ src/
   gfx/             Renderer, Shader, Atlas
   game/
     arena.ts       Arenen (Karte als ASCII), Höhen und Treppen, Kollision,
-                   Wegfindung, Fallgitter und Eissiegel, freier Himmel,
-                   Blitzableiter, blankes Eis, Kulisse (Requisiten,
-                   Lichterketten, Leuchtfeuer)
+                   Wegfindung, Fallgitter und Eissiegel, Türen, freier Himmel,
+                   Blitzableiter, blankes Eis, Finsternis und Nebel, Kulisse
+                   (Requisiten, Lichterketten, Leuchtfeuer)
     difficulty.ts  Schwierigkeitsgrade: je Stufe eine Zeile Zahlen
     game.ts        Spieler (Sprung, Segen, Lebenslichter), Waffe (Formen, Kerne, Entladung),
                    Sonderwaffen (Flinte, Kettensäge, Granaten, Plasma, Raketen), Monster, Fürst, Vorzeichen, Beute und Seelenschale, Fallgitter,
@@ -810,6 +873,7 @@ src/
                    Eissiegel, Eis und Schnee (Schneeböen, Whiteout, Eiszapfen),
                    Funkenflug und Funkensturm (Glutbrocken, Brandherde, Glut auf der Haut),
                    Tech-Labor (Laserschranken, Versuchstanks, Abriegelung, Schneidstrahl),
+                   Nebelklamm (Taschenlampe, Steintüren, Nebel und Nebelflut),
                    Kulisse (Requisiten, Pinguine, die Gestalt unter dem Eis, Fußspuren), Spawn-Regisseur
     particles.ts   Partikel
 ```
@@ -821,8 +885,9 @@ fest, wie lange man in der Arena davor überleben muss. Eigene Zellentypen
 (`cells`) dürfen die Karte umdeuten – so kommt die Krypta zu Glut (`lava`),
 Brücken, Gewölbedecke und Sarkophagen, das Beinhaus zu seinen Durchgängen
 (`gate`), die Stufenstadt zu Treppen (`stair`), Wasser (`water`) und
-finsteren Gassen (`shade`), die Sturmfeste zu ihren Blitzableitern (`rod`)
-und die Frostwarte zu blankem Eis (`ice`) und Eissiegeln (`seal`).
+finsteren Gassen (`shade`), die Sturmfeste zu ihren Blitzableitern (`rod`),
+die Frostwarte zu blankem Eis (`ice`) und Eissiegeln (`seal`) und die
+Nebelklamm zu Steintüren (`door`), Finsternis (`dark`) und Nebel (`mist`).
 Texturen dürfen je Zelle gewählt werden – bei Wänden auch je Blickrichtung
 (so hat der Turm seine Tür nur auf einer Seite). Mit `stacked` bekommen hohe
 Blöcke auch zu einem niedrigeren Nachbarblock hin eine Wandfläche (Fahrerhaus
@@ -966,10 +1031,42 @@ Bot und Radar, wo es brennt oder gleich brennen wird. Mit dem Labor ist der
 Kachelstapel 286 Lagen hoch – `Renderer.setTiles()` meldet in der Konsole,
 falls eine Grafikkarte weniger Lagen fasst.
 
+Auch die Nebelklamm entsteht aus Rechtecken und Ovalen (`planKlamm()`), dazu
+bekommt jede Zelle einen Bereich (`KZ`), der Mauerwerk, Boden, Decke und
+Mauerhöhe vorgibt. Am Ende rechnet der Plan ein Höhenfeld für alles, worüber
+kein Himmel steht – Fels, aber auch Höhlen, Gänge und Arkaden: am Rand eines
+Hofs steht das Gebirge so hoch wie dessen Mauer (in der Klamm gezackt),
+dahinter steigt es in Stufen an. Damit das von jedem Hof aus lückenlos
+aussieht, gibt es `CellType.over` („Fels über dem Dach“): eine überdachte
+Zelle zählt für die Flanken (`flanks`) als Mauer dieser Höhe. Jede Mauer zeigt
+dem Raum davor dessen Mauerwerk und darüber den Fels – die Textur wird je
+Blickrichtung gewählt. Die Sprites der Klamm stehen in `src/art/klamm.ts`; mit
+ihr ist der Kachelstapel 374 Lagen hoch.
+
+Finster ist eine Zelle mit `dark` (`Arena.darkAt()`): dorthin dringt kein
+Himmelslicht, und `Game.updateTorch()` schaltet die Lampe ein. Sie
+ist das einzige Spotlicht des Renderers (`LightSet.spot`): ein Kegel mit
+weichem Rand, der wie die Punktlichter je Texel gerechnet wird. Türen sind
+Zellen mit `door`; benachbarte bilden eine Tür (`Arena.doors`). Geschlossen
+stehen sie in `solid`, `shot` und `hard` – die Wegfindung rechnet trotzdem
+durch sie hindurch, denn sie gehen ja auf (`Game.updateDoors()`). Gezeichnet
+werden sie wie die Fallgitter jedes Bild neu als Sprite-Flächen.
+
+Der Nebel ist eine Karte mit einem Texel je Zelle (Dichte, Farbe, Höhe der
+Bank, Helligkeit), die der Fragment-Shader vom Auge bis zum Texel abschreitet
+(`mistTo` in `src/gfx/shaders.ts`) – deshalb liegt er wirklich im Raum, statt
+nur die Ferne einzufärben, und nimmt das Licht der Lampe an. Wo er zu Hause
+ist, steht in `CellType.mist`; für die Flut (`ArenaDef.mistTide`,
+`Game.startMist()`) misst `Arena.buildMist()` einmal aus, in welcher
+Reihenfolge er von dort aus jede offene Zelle erreicht und wo die Glut ihn
+fernhält. `Theme.mist` gibt ihm seine beiden Farben, `Theme.glow2` lässt das
+Wasser türkis schimmern, obwohl die Arena auch Glut hat, und `lightBudget`
+sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
+
 ### Hilfen zum Testen (URL-Parameter)
 
 - `?arena=2` (oder `?arena=krypta`, `?arena=beinhaus`, `?arena=stufenstadt`,
-  `?arena=sturmfeste`, `?arena=frostwarte`, `?arena=hoelle`, `?arena=labor`) – startet in dieser
+  `?arena=sturmfeste`, `?arena=frostwarte`, `?arena=hoelle`, `?arena=labor`, `?arena=klamm`) – startet in dieser
   Arena, auch wenn sie noch gesperrt ist; `?unlock` öffnet für diesen Besuch
   alle Arenen
 - `?stufe=1` (oder `?stufe=novize`, `pilger`, `templer`, `maertyrer`) – wählt
@@ -987,7 +1084,9 @@ falls eine Grafikkarte weniger Lagen fasst.
   losbrechen (`&funkensturm=20`: er tobt 20 Sekunden); `&alarm` löst im
   Tech-Labor gleich die Abriegelung aus (`&alarm=20`: sie dauert 20 Sekunden),
   `&strahl` lässt den Maschinenfürsten – so einer da ist, etwa mit `?zoo=lord` –
-  den Schneidstrahl zünden (`&strahl=heiss`: er brennt schon)
+  den Schneidstrahl zünden (`&strahl=heiss`: er brennt schon); `&nebel` lässt
+  in der Nebelklamm gleich die Nebelflut steigen (`&nebel=30`: sie steht 30
+  Sekunden)
 - `&nur=toad` – nur diese Art kommt als Nachschub (`leaper` = Häscher,
   `wraith` = Schemen, `toad` = Unke, `ringer` = Glöckner, `slime` = Gallert,
   ebenso `grunt`, `skull`, `spitter`, `bloater`, `brute`); `&ohne=wraith,slime`
@@ -1007,11 +1106,12 @@ falls eine Grafikkarte weniger Lagen fasst.
   `?zoo=waffen`: die fünf Sonderwaffen am Boden, `?zoo=leer`: nur die Arena)
 - `&at=16,27,-90` – stellt den Spieler an diese Stelle (x, z, Blickrichtung in
   Grad); `&gitter=zu` lässt alle Fallgitter herab; `&nohud` blendet das HUD
-  aus (für Bilder)
+  aus (für Bilder). In der Nebelklamm laufen nach `&at` noch ein paar
+  Schritte Spielzeit, damit die Lampe brennt und Türen offen stehen
 - `?sim=5` – spielt 5 Partien im Zeitraffer, Ergebnis in der Konsole
   (`&cores=0` / `&alt=0` / `&dash=0`: der Bot ignoriert Kerne, die Entladung
   bzw. den Sprung; `&arena=2` für die Glutkrypta, `&arena=3` fürs Beinhaus,
-  `&arena=4` für die Stufenstadt, `&arena=5` für die Sturmfeste, `&arena=6` für die Frostwarte, `&arena=7` für die Hölle, `&arena=8` für das Tech-Labor; `&stufe=...` und `&perk=...` wie oben;
+  `&arena=4` für die Stufenstadt, `&arena=5` für die Sturmfeste, `&arena=6` für die Frostwarte, `&arena=7` für die Hölle, `&arena=8` für das Tech-Labor, `&arena=9` für die Nebelklamm; `&stufe=...` und `&perk=...` wie oben;
   `&simmax=1800` lässt eine Partie höchstens so viele Sekunden dauern, sonst
   900; `&kern=frost` misst einen Kern allein, `&waffe=plasma` eine Sonderwaffe,
   `&waffe=aus` die Partie ohne). In der Ausgabe stehen u. a.
@@ -1025,7 +1125,8 @@ falls eine Grafikkarte weniger Lagen fasst.
   Spieler), `brand` (Schläge durch Brandherde), `laser` (von Laserschranken
   zerschnittene Monster / Treffer am Spieler), `tanks` (geborstene Versuchstanks /
   was dabei fiel), `alarm` (Abriegelungen), `strahl` (vom Schneidstrahl
-  zerschnittene Monster / Treffer am Spieler), `siegel` (Sekunde, in der jedes Eissiegel
+  zerschnittene Monster / Treffer am Spieler), `nebel` (Nebelfluten), `lampe` (wie oft die
+  Taschenlampe anging), `türen` (wie oft eine Steintür auffuhr), `siegel` (Sekunde, in der jedes Eissiegel
   brach) und `rotten` (eingezogene / zersprengte Rotten). Richtwert für die Abstimmung im Klosterhof: der Bot hält
   als Märtyrer gut 3 Minuten durch, als Templer gut 5, als Pilger gut 10, als
   Novize über 20.
@@ -1034,7 +1135,8 @@ falls eine Grafikkarte weniger Lagen fasst.
   `game.callBolt(x, z, 1)` in der Sturmfeste, `game.startWhiteout(10)` oder
   `game.openSeals()` in der Frostwarte, `game.startCinders(3, 12)` oder
   `game.callMeteor(x, z, 1.5)` in der Hölle, `game.startLockdown(3, 10)` oder
-  `game.castSweep()` im Tech-Labor)
+  `game.castSweep()` im Tech-Labor, `game.startMist(3, 15)` in der Nebelklamm)
 - `?debug=art` – zeigt alle erzeugten Grafiken; `&ab=163` beginnt bei dieser
-  Kachel, `&spr=ping` zeigt nur die Sprites, deren Name so anfängt – jedes
-  einzeln; `&zoom=3` vergrößert
+  Kachel, `&je=4` setzt vier Kacheln lückenlos in eine Zeile (für Bilder aus
+  mehreren Kacheln), `&spr=ping` zeigt nur die Sprites, deren Name so anfängt –
+  jedes einzeln; `&zoom=3` vergrößert

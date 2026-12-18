@@ -81,12 +81,12 @@ function showArt(tiles: Pix[], atlas: Atlas): void {
       img.data[i * 4 + 3] = a === 0 ? 0 : 255;
     }
     ctx.putImageData(img, 0, 0);
-    c.style.cssText = `width:${w * scale}px;height:${h * scale}px;image-rendering:pixelated;margin:6px;vertical-align:top`;
+    c.style.cssText = `width:${w * scale}px;height:${h * scale}px;image-rendering:pixelated;margin:${params.has('je') ? 0 : 6}px;vertical-align:top`;
     document.body.appendChild(c);
   };
   const zoom = Number(params.get('zoom') ?? 4);
-  // Kacheln in Zeilen zu je 13, damit auch viele auf den Schirm passen
-  const PER_ROW = 13;
+  // Kacheln in Zeilen zu je 13, damit auch viele auf den Schirm passen (&je=4: zu je vier, für Bilder aus mehreren Kacheln)
+  const PER_ROW = Number(params.get('je') ?? 13);
   // &ab=163 zeigt die Kacheln erst ab dieser Nummer
   for (let k0 = Number(params.get('ab') ?? 0); k0 < tiles.length; k0 += PER_ROW) {
     const row = tiles.slice(k0, k0 + PER_ROW);
@@ -683,6 +683,8 @@ function boot(): void {
     if (params.has('alarm')) g.startLockdown(2.5, Number(params.get('alarm')) || 12);
     // &strahl: der Maschinenfürst (so einer da ist) zündet den Schneidstrahl – &strahl=heiss: er brennt schon
     if (params.has('strahl')) g.castSweep(params.get('strahl') === 'heiss');
+    // &nebel: in der Nebelklamm kündigt sich gleich die Nebelflut an (&nebel=N: sie steht N Sekunden)
+    if (params.has('nebel')) g.startMist(2.5, Number(params.get('nebel')) || 15);
   };
 
   // Für die Balance: ?sim=N spielt N Partien im Zeitraffer und meldet die Ergebnisse
@@ -713,7 +715,7 @@ function boot(): void {
       }
       const tot = lv.reduce((a, b) => a + b, 0);
       out.push(
-        `run ${k}: t=${game.time.toFixed(0)}s kills=${game.kills} score=${game.score} wave=${game.wave} cores=${game.corePicks} kerne=${CORE_KINDS.map((c) => c + ':' + (game.coreLog[c] ?? 0)).join(',')} waffen=${WEAPON_KINDS.map((c) => c + ':' + (game.armLog[c] ?? 0)).join(',')} entl=${game.discharges} nova=${game.novas} sprung=${game.dashes} glut=${game.scorches} fürst=${game.bossKills} altar=${game.boons} kraft=${game.powerPicks} licht=${game.lifePicks}/${game.revives} segen=${game.perkList.map((id) => id + (game.perks[id] > 1 ? game.perks[id] : '')).join('+') || '-'} multi=${game.bestMulti} male=${game.eliteKills} dieb=${game.thiefKills}/${game.thiefSeen} galle=${game.acidBurns} eigentor=${game.ownGoals} blitz=${game.boltKills}/${game.shocks} funken=${game.cinderStorms}/${game.ignitions} brocken=${game.meteorKills}/${game.meteorHits} brand=${game.fireBurns} laser=${game.laserKills}/${game.laserHits} tanks=${game.tankBursts}/${game.tankKills} alarm=${game.lockdowns} strahl=${game.beamKills}/${game.beamHits} siegel=${game.sealLog.map((t) => t.toFixed(0)).join('/') || '-'} rotten=${game.squads}/${game.routs} mut=${game.mutLog.join('+') || '-'} lv%=${lv
+        `run ${k}: t=${game.time.toFixed(0)}s kills=${game.kills} score=${game.score} wave=${game.wave} cores=${game.corePicks} kerne=${CORE_KINDS.map((c) => c + ':' + (game.coreLog[c] ?? 0)).join(',')} waffen=${WEAPON_KINDS.map((c) => c + ':' + (game.armLog[c] ?? 0)).join(',')} entl=${game.discharges} nova=${game.novas} sprung=${game.dashes} glut=${game.scorches} fürst=${game.bossKills} altar=${game.boons} kraft=${game.powerPicks} licht=${game.lifePicks}/${game.revives} segen=${game.perkList.map((id) => id + (game.perks[id] > 1 ? game.perks[id] : '')).join('+') || '-'} multi=${game.bestMulti} male=${game.eliteKills} dieb=${game.thiefKills}/${game.thiefSeen} galle=${game.acidBurns} eigentor=${game.ownGoals} blitz=${game.boltKills}/${game.shocks} funken=${game.cinderStorms}/${game.ignitions} brocken=${game.meteorKills}/${game.meteorHits} brand=${game.fireBurns} laser=${game.laserKills}/${game.laserHits} tanks=${game.tankBursts}/${game.tankKills} alarm=${game.lockdowns} strahl=${game.beamKills}/${game.beamHits} nebel=${game.mistTides} lampe=${game.torchUses} türen=${game.doorOpens} siegel=${game.sealLog.map((t) => t.toFixed(0)).join('/') || '-'} rotten=${game.squads}/${game.routs} mut=${game.mutLog.join('+') || '-'} lv%=${lv
           .slice(1)
           .map((v) => Math.round((v / tot) * 100))
           .join('/')} | ${marks.join(' ')}`,
@@ -806,6 +808,8 @@ function boot(): void {
   const at = (params.get('at') ?? '').split(',').map(Number);
   if (at.length >= 2 && at.every(Number.isFinite)) {
     game.place(at[0], at[1], at.length > 2 ? (at[2] * Math.PI) / 180 : game.yaw);
+    // ... und was dem Spieler folgt, kommt nach: die Lampe geht an, Türen fahren auf
+    if (game.arena.hasDark || game.arena.doors.length > 0) for (let i = 0; i < 45; i++) game.update(1 / 60, IDLE);
   }
   // ... und &gitter=zu lässt alle Fallgitter herab (bis zum nächsten Wechsel)
   if (params.get('gitter') === 'zu') {
@@ -1156,6 +1160,8 @@ function boot(): void {
     audio.setInferno(!hell || quiet ? 0 : inTitle ? 0.3 : 0.24 + 0.76 * game.cinder, game.stormRoof);
     // das Tech-Labor summt: Trafos und Lüftung – im Alarm legt sich ein Dröhnen darunter
     audio.setLab(game.lasers.length === 0 || quiet ? 0 : inTitle ? 0.5 : 0.8, inTitle ? 0 : game.alarm);
+    // in der Nebelklamm raunt der Nebel, je dichter er um einen steht
+    audio.setMist(!game.arena.hasMist || quiet ? 0 : inTitle ? game.fog * 0.5 : game.fog);
     // die Kettensäge läuft nur, solange gespielt wird – in Pause, Segenswahl und Menüs schweigt der Motor
     if (mode !== 'playing') audio.saw(0);
 

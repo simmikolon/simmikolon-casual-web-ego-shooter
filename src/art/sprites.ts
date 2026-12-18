@@ -7,6 +7,7 @@ import { arsenalSprites } from './arsenal';
 import { frostSprites } from './frost';
 import { hellSprites } from './hell';
 import { laborSprites } from './labor';
+import { klammSprites } from './klamm';
 
 const OUT = hex('#0a0612');
 const DARKMOUTH = hex('#1a0514');
@@ -2178,6 +2179,8 @@ export function buildSprites(): Record<string, Pix> {
   Object.assign(s, hellSprites());
   // Das Tech-Labor: der Maschinenfürst, Versuchstanks, Spulen und Hologramme
   Object.assign(s, laborSprites());
+  // Die Nebelklamm: Steintüren, Leuchtpilze, Tropfsteine, Grabmale
+  Object.assign(s, klammSprites());
   s.lamp0 = lamp(0);
   s.lamp1 = lamp(1);
   s.rod0 = rodTip(0);
@@ -2236,6 +2239,8 @@ export function buildSprites(): Record<string, Pix> {
   for (const k of Object.keys(PERK_ICONS)) s['perk_' + k] = icon(PERK_ICONS[k]);
   // Symbol des Sprungs
   s.dashicon = icon(['X..X...', 'XX.XX..', '.XX.XX.', '..XX.XX', '.XX.XX.', 'XX.XX..', 'X..X...']);
+  // Taschenlampe: Kopf links, Griff rechts
+  s.lampicon = icon(['.......', 'XX.....', 'XXXXXXX', 'XXXXXXX', 'XXXXXXX', 'XX.....', '.......']);
   // Lebenslicht im HUD: Flamme und Kerze getrennt, damit eine erloschene dunkel bleibt
   s.candle_flame = icon(['...X...', '..XXX..', '..XXX..', '...X...', '.......', '.......', '.......', '.......', '.......', '.......', '.......', '.......']);
   s.candle_body = icon(['.......', '.......', '.......', '.......', '...X...', '.XXXXX.', '.XXXXX.', '.XXXXX.', '.XXXXX.', '.XXXXX.', '.XXXXX.', 'XXXXXXX']);

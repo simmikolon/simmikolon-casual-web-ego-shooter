@@ -3,7 +3,7 @@
 // Monster, der Fürst des Blutmonds und seine Segen, Geschosse, Pickups, die
 // Glut mancher Arenen und der Spawn-Regisseur. Wie hart das alles ausfällt, bestimmt der
 // Schwierigkeitsgrad (difficulty.ts).
-import { Arena, FLOOD_TOP, LAVA_DEPTH, STEP_UP, type ArenaDef, type Gate, type PropDef, type Rod } from './arena';
+import { Arena, FLOOD_TOP, LAVA_DEPTH, STEP_UP, type ArenaDef, type Door, type Gate, type PropDef, type Rod } from './arena';
 import { DIFFICULTIES, DIFF_DEFAULT, type Difficulty } from './difficulty';
 import { Particles } from './particles';
 import type { Audio } from '../audio';
@@ -179,6 +179,9 @@ const LESSONS = {
   laser: ['LASERSCHRANKE', 'IM SPRUNG KOMMST DU UNVERSEHRT HINDURCH', [1, 0.32, 0.22]],
   schranke: ['DER LASER SCHNEIDET AUCH DIE BRUT', 'LOCK SIE DURCH DIE SCHRANKEN', [1, 0.32, 0.22]],
   tank: ['VERSUCHSTANK GEBORSTEN', 'FROST, BLITZ, FEUER, SOG - JE NACH FARBE', [0.45, 0.95, 1]],
+  lampe: ['TASCHENLAMPE', 'IM FINSTERN GEHT SIE VON SELBST AN', [1, 0.93, 0.7]],
+  tuer: ['STEINTÜREN', 'SIE ÖFFNEN SICH VON SELBST - AUCH DER BRUT', [1, 0.72, 0.3]],
+  nebel: ['NEBELFLUT', 'ER KRIECHT AUS DEN GRÜFTEN - NUR DIE GLUT HÄLT IHN FERN', [0.62, 0.95, 0.86]],
 } as const satisfies Record<string, readonly [string, string, RGB]>;
 type Lesson = keyof typeof LESSONS;
 const LESSON_ORDER = Object.keys(LESSONS) as Lesson[];
@@ -1293,6 +1296,44 @@ const DUST: RGB = [0.6, 0.62, 0.56];
 /** Lautstärke eines Gitters je nach Entfernung */
 const gateVol = (d: number): number => clamp(1.15 - d / 16, 0.12, 1);
 
+// ---------------------------------------------------------------- Nebelklamm: Taschenlampe, Türen, Nebelflut
+
+/** Taschenlampe: so lange brennt sie nach, wenn man aus dem Finstern tritt */
+const TORCH_HOLD = 1.2;
+/** ... so weit reicht ihr Kegel, und so weit öffnet er sich (halber Winkel außen und innen) */
+const TORCH_RANGE = 16,
+  TORCH_OUTER = 0.52,
+  TORCH_INNER = 0.25;
+const TORCH_COL: RGB = [1.24, 1.15, 0.94];
+/** Türen: so nah muss man ihnen kommen (längs und quer zum Durchgang) – die Brut etwas näher */
+const DOOR_NEAR = 3.1,
+  DOOR_NEAR_FOE = 2.3,
+  DOOR_SIDE = 0.8;
+/**
+ * ... so schnell fahren sie auf und fallen wieder zu, ab dieser Höhe (0..1) passt man hindurch, so
+ * lange warten sie auf Nachzügler, und so viel von ihnen ragt offen noch aus dem Sturz
+ */
+const DOOR_RISE = 0.34,
+  DOOR_FALL = 0.5,
+  DOOR_PASS = 0.5,
+  DOOR_HOLD = 0.9,
+  DOOR_REST = 0.1;
+const DOOR_RUNE: RGB = [1, 0.66, 0.24];
+/**
+ * Nebelflut: die erste nach so vielen Sekunden, mit so viel Vorwarnung; so lange steht sie, so
+ * schnell kriecht sie (Zellen je Sekunde), über so viele Zellen verdichtet sich ihr Saum – und so
+ * dicht wird sie. Ruft sie der Nebelfürst, bleibt weniger Zeit.
+ */
+const MIST_FIRST = 40,
+  MIST_WARN = 4,
+  MIST_WARN_LORD = 2,
+  MIST_TIME = 15,
+  MIST_COOL = 12,
+  MIST_SPEED = 12,
+  MIST_BAND = 9,
+  MIST_TIDE = 0.9;
+const MIST_COL: RGB = [0.62, 0.95, 0.86];
+
 // ---------------------------------------------------------------- Frostwarte: Eis, Siegel, Schnee
 
 /** Blankes Eis: so träge spricht die Bewegung des Spielers an – mit bzw. ohne Eingabe (sonst 13 bzw. 10) */
@@ -1679,7 +1720,9 @@ const ACT_FAN = 0,
   // nur der Höllenfürst: er ruft den Funkensturm
   ACT_CINDER = 7,
   // nur der Maschinenfürst: er löst die Abriegelung aus
-  ACT_LOCK = 8;
+  ACT_LOCK = 8,
+  // nur der Nebelfürst: er ruft die Nebelflut
+  ACT_MIST = 9;
 const BLINK_TIME = 0.32;
 const CURSE: RGB = [1, 0.3, 0.92];
 const BLOOD: RGB = [1, 0.22, 0.26];
@@ -1772,6 +1815,7 @@ const RAMP_BUDGET = 0.00004;
 const RAMP_PACE = 0.005;
 
 const WHITE: RGB = [1, 1, 1];
+const BLACK: RGB = [0, 0, 0];
 const SPARK: RGB = [1, 0.85, 0.4];
 const FLAME: RGB[] = [
   [1, 0.85, 0.3],
@@ -2109,6 +2153,41 @@ export class Game {
   meteorHits = 0;
   meteorKills = 0;
 
+  // Die Nebelklamm
+  /** ... ihr Fürst: statt des Fluchrings ruft er die Nebelflut */
+  private readonly mistLord: boolean;
+  /** Taschenlampe: brennt sie – und wie hell (0..1, weich nachgeführt) */
+  torchOn = false;
+  torch = 0;
+  private torchHold = 0;
+  /** ihr Kegel folgt dem Blick mit einem Hauch Verzug; > 0: sie flackert noch vom Einschalten */
+  private torchYaw = 0;
+  private torchFlick = 0;
+  /** wie oft sie angegangen ist (für die Auswertung) */
+  torchUses = 0;
+  /** wie oft sich eine Tür geöffnet hat (für die Auswertung) */
+  doorOpens = 0;
+  /** Nebel je Zelle, so wie er gerade steht (0..1) – und dasselbe als Textur für den Renderer */
+  private mistNow = new Float32Array(0);
+  private mistData = new Uint8Array(0);
+  /** der Stand der Flut, mit dem die Textur zuletzt gefüllt wurde (-1 = noch nie) */
+  private mistDrawn = -1;
+  private mistSent = false;
+  /** Nebelflut: 0 = Ruhe, 1 = sie kündigt sich an, 2 = sie steigt und steht, 3 = sie zieht sich zurück */
+  mistPhase = 0;
+  private mistT = 0;
+  private mistWarn = MIST_WARN;
+  private mistLen = MIST_TIME;
+  /** so viele Schritte weit ist sie aus ihren Quellen gekrochen */
+  private mistFront = 0;
+  private mistNext = MIST_FIRST;
+  private mistCool = 0;
+  /** 0..1: wie dicht der Nebel um den Spieler steht (weich nachgeführt) – und welche seiner beiden Farben er dort hat */
+  fog = 0;
+  private fogTint = 0;
+  /** wie oft die Flut kam (für die Auswertung) */
+  mistTides = 0;
+
   // Das Tech-Labor
   /** ... sein Fürst: Plasmabolzen, die Abriegelung und der Schneidstrahl */
   private readonly tech: boolean;
@@ -2272,6 +2351,7 @@ export class Game {
     this.frostLord = def.bossKind === 'frost';
     this.hell = def.bossKind === 'hell';
     this.tech = def.bossKind === 'tech';
+    this.mistLord = def.bossKind === 'mist';
     this.x = def.start.x;
     this.z = def.start.z;
     this.y = this.eyeY = this.arena.groundBox(this.x, this.z, PLAYER_R);
@@ -2280,6 +2360,8 @@ export class Game {
     this.initScene();
     this.initGates();
     this.initLab();
+    this.initMist();
+    this.torchYaw = this.yaw;
     this.arena.computeFlow(this.x, this.z);
   }
 
@@ -2294,6 +2376,9 @@ export class Game {
 
   private readonly skyAt = (x: number, z: number): number => this.arena.shadeAt(x, z);
   private readonly glowAt = (x: number, z: number): number => this.arena.glowAt(x, z);
+  private readonly glow2At = (x: number, z: number): number => this.arena.glow2At(x, z);
+  /** Abstand jedes Arenalichts zur Kamera, sortiert (siehe ArenaDef.lightBudget) */
+  private lightRank = new Float32Array(0);
 
   /** 0..1: wie laut der nächste Wasserfall rauscht */
   get fallVol(): number {
@@ -2456,6 +2541,9 @@ export class Game {
     }
 
     if (A.gates.length > 0) this.updateGates(dt);
+    if (A.doors.length > 0) this.updateDoors(dt);
+    if (A.hasDark) this.updateTorch(dt);
+    if (A.hasMist) this.updateMist(dt);
     if (this.floodPhase > 0 || this.floodCool > 0) this.updateFlood(dt);
     if (A.hasWater) this.updateSpray(dt);
     this.flowT -= dt;
@@ -4658,6 +4746,8 @@ export class Game {
         if (e.act === ACT_RING && this.hell && this.cinderPhase === 0 && this.cinderCool <= 0) e.act = ACT_CINDER;
         // der Maschinenfürst löst statt des Rings die Abriegelung aus – läuft sie schon, zündet er den Schneidstrahl (siehe volley)
         if (e.act === ACT_RING && this.tech && this.lockPhase === 0 && this.lockCool <= 0) e.act = ACT_LOCK;
+        // der Nebelfürst ruft statt des Rings die Nebelflut – steht sie schon, bleibt es beim Ring
+        if (e.act === ACT_RING && this.mistLord && this.mistPhase === 0 && this.mistCool <= 0) e.act = ACT_MIST;
       }
       e.state = S_WINDUP;
       e.t = 0;
@@ -4708,6 +4798,10 @@ export class Game {
       } else if (e.act === ACT_LOCK) {
         this.startLockdown(LOCK_WARN_LORD, 6 + Math.min(3, this.bossCount) + (rage ? 1.5 : 0));
         this.flashes.push({ x: e.x, y: cy, z: e.z, radius: 9, col: LASER_COL, t: 0, life: 0.4, ball: 0 });
+      } else if (e.act === ACT_MIST) {
+        this.startMist(MIST_WARN_LORD, 9 + Math.min(3, this.bossCount) + (rage ? 1.5 : 0));
+        this.mistCool = MIST_COOL;
+        this.flashes.push({ x: e.x, y: cy, z: e.z, radius: 9, col: MIST_COL, t: 0, life: 0.4, ball: 0 });
       } else if (e.act === ACT_SUMMON) {
         const n = (rage ? 5 : 3) + Math.min(2, this.bossCount - 1);
         for (let i = 0; i < n; i++) {
@@ -7478,7 +7572,8 @@ export class Game {
 
   /** So viele Gitter sind in dieser Welle höchstens unten */
   private gateCount(wave: number): number {
-    return wave <= 1 ? 2 : wave <= 3 ? 3 : 4;
+    const n = this.arena.def.gatesDown ?? [2, 3, 4];
+    return wave <= 1 ? n[0] : wave <= 3 ? n[1] : n[2];
   }
 
   /** Das erste Muster steht von Anfang an – der Durchgang vor dem Spieler bleibt offen. */
@@ -7802,6 +7897,328 @@ export class Game {
     if (!this.dead && this.white > 0.6 && this.dashT <= 0 && A.openSky(this.x, this.z)) {
       const p = ((WHITE_PUSH * (this.white - 0.6)) / 0.4) * dt;
       A.moveStep(this, Math.cos(this.windA) * p, Math.sin(this.windA) * p, PLAYER_R);
+    }
+  }
+
+  // ================================================================ Die Nebelklamm
+
+  /**
+   * Taschenlampe: wo es finster ist, geht sie von selbst an – und brennt, solange man dort bleibt
+   * (sie wird nie leer). Zurück im Licht, glimmt sie einen Augenblick nach.
+   */
+  private updateTorch(dt: number): void {
+    const A = this.arena;
+    // in der Finsternis (Mutator) brennt sie überall
+    const want = !this.dead && (A.darkAt(this.x, this.z) || this.mutator === 'dark');
+    if (want) this.torchHold = TORCH_HOLD;
+    else this.torchHold = Math.max(0, this.torchHold - dt);
+    const on = !this.dead && this.torchHold > 0;
+    if (on !== this.torchOn) {
+      this.torchOn = on;
+      this.sfx.torch(on);
+      if (on) {
+        this.torchFlick = 0.22;
+        this.torchUses++;
+        this.learn('lampe');
+      }
+    }
+    this.torchFlick = Math.max(0, this.torchFlick - dt);
+    this.torch = damp(this.torch, on ? 1 : 0, on ? 16 : 7, dt);
+    // der Kegel hängt dem Blick einen Hauch nach
+    this.torchYaw += angDiff(this.yaw, this.torchYaw) * Math.min(1, dt * 22);
+  }
+
+  /** Stellt die Taschenlampe in die Lichter dieses Frames (wenn sie brennt). */
+  private torchLight(r: Renderer, cam: Camera, time: number): void {
+    let k = this.torch;
+    if (k < 0.02) return;
+    // beim Einschalten zuckt sie kurz, danach brennt sie fast ruhig
+    if (this.torchFlick > 0 && Math.sin(time * 95) > 0.2) k *= 0.35;
+    k *= 0.97 + 0.03 * Math.sin(time * 13.7);
+    const a = this.torchYaw + Math.sin(this.bobT) * 0.012 * this.bobAmp;
+    const fx = Math.cos(a),
+      fz = Math.sin(a);
+    // sie sitzt rechts unter dem Auge und zielt eine Spur nach unten
+    const dy = -0.07 + Math.cos(this.bobT * 2) * 0.006 * this.bobAmp;
+    const l = Math.hypot(1, dy);
+    r.lights.spot(cam.x - fz * 0.14, cam.y - 0.1, cam.z + fx * 0.14, fx / l, dy / l, fz / l, TORCH_RANGE, TORCH_OUTER, TORCH_INNER, TORCH_COL[0] * k, TORCH_COL[1] * k, TORCH_COL[2] * k);
+  }
+
+  /** Steht jemand an (x,z) vor dieser Tür – höchstens `reach` davor oder dahinter, und nicht hinter der Mauer daneben? */
+  private atDoor(d: Door, x: number, z: number, reach: number): boolean {
+    const along = d.axis === 0 ? x - d.x : z - d.z,
+      across = d.axis === 0 ? z - d.z : x - d.x;
+    if (Math.abs(along) >= reach || Math.abs(across) >= d.half + DOOR_SIDE) return false;
+    if (Math.abs(along) < 0.75) return true;
+    // freie Bahn bis vor die Schwelle? Sonst steht er nur im Gang nebenan
+    const s = (along > 0 ? 1 : -1) * 0.7;
+    const tx = d.axis === 0 ? d.x + s : d.x,
+      tz = d.axis === 0 ? d.z : d.z + s;
+    return this.arena.los(x, z, tx, tz, this.arena.shot);
+  }
+
+  /**
+   * Türen: sie fahren in den Sturz, sobald sich der Spieler oder die Brut nähert, und fallen wieder
+   * zu, wenn eine Weile niemand mehr davorsteht. Zu versperren sie Weg, Schuss und Blick.
+   */
+  private updateDoors(dt: number): void {
+    const A = this.arena;
+    for (const d of A.doors) {
+      let near = !this.dead && this.atDoor(d, this.x, this.z, DOOR_NEAR);
+      if (!near) {
+        for (const e of this.enemies) {
+          // Schemen gehen durch die Mauer, der Fürst passt nicht hindurch
+          if (e.state === S_DYING || e.type === 'wraith' || e.type === 'lord') continue;
+          if (Math.abs(e.x - d.x) > 4 || Math.abs(e.z - d.z) > 4) continue;
+          if (this.atDoor(d, e.x, e.z, DOOR_NEAR_FOE)) {
+            near = true;
+            break;
+          }
+        }
+      }
+      if (near) {
+        d.hold = DOOR_HOLD;
+        if (d.pos < 1 && d.moving <= 0) {
+          if (d.moving === 0 && d.pos <= 0) {
+            this.doorOpens++;
+            const dist = Math.hypot(d.x - this.x, d.z - this.z);
+            if (dist < 20) this.sfx.doorOpen(gateVol(dist));
+            if (dist < 6) this.learn('tuer');
+          }
+          d.moving = 1;
+        }
+      } else if (d.pos > 0 && d.moving === 0) {
+        d.hold -= dt;
+        if (d.hold <= 0) d.moving = -1;
+      }
+      if (d.moving > 0) {
+        d.pos = Math.min(1, d.pos + dt / DOOR_RISE);
+        if (d.shut && d.pos >= DOOR_PASS) {
+          A.setDoor(d, false);
+          this.flowT = 0;
+        }
+        if (d.pos >= 1) d.moving = 0;
+      } else if (d.moving < 0) {
+        d.pos = Math.max(0, d.pos - dt / DOOR_FALL);
+        if (!d.shut && d.pos < DOOR_PASS) A.setDoor(d, true);
+        if (d.pos <= 0) {
+          d.moving = 0;
+          const dist = Math.hypot(d.x - this.x, d.z - this.z);
+          if (dist < 20) {
+            this.sfx.doorShut(gateVol(dist));
+            // Staub rieselt von der Schwelle
+            for (let i = 0; i < 6; i++) {
+              const o = rand(-d.half, d.half);
+              this.parts.spawn(d.axis === 0 ? d.x : d.x + o, A.groundAt(d.x, d.z) + 0.05, d.axis === 0 ? d.z + o : d.z, rand(-0.5, 0.5), rand(0.2, 0.9), rand(-0.5, 0.5), rand(0.3, 0.5), 0.04, DUST, 3, 0);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  /** Zeichnet die Türen: eine Steinplatte quer im Durchgang, die nach oben in den Sturz fährt; ihre Rune glüht. */
+  private drawDoors(r: Renderer, cam: Camera, time: number): void {
+    const A = this.arena;
+    const L = r.lights;
+    const rect = r.rects.door,
+      rune = r.rects.doorrune;
+    const tintOf = A.def.doorCol;
+    const dk = this.dark;
+    for (const d of A.doors) {
+      const dist = Math.hypot(d.x - cam.x, d.z - cam.z);
+      if (dist > 48) continue;
+      const top = d.height;
+      const base = A.groundAt(d.x, d.z);
+      const raise = d.pos * (top - DOOR_REST);
+      // von der Seite beleuchtet, auf der der Betrachter steht
+      const side = (d.axis === 0 ? cam.x - d.x : cam.z - d.z) >= 0 ? 1 : -1;
+      const col = tintOf ? tintOf(d.x, d.z) : DOOR_RUNE;
+      // die Rune pulsiert träge; fährt die Tür, flammt sie auf
+      const pulse = (0.62 + 0.2 * Math.sin(time * 2.1 + d.x * 1.7 + d.z)) * (1 - 0.3 * dk) + (d.moving !== 0 ? 0.5 : 0);
+      const rc: RGB = [col[0] * pulse, col[1] * pulse, col[2] * pulse];
+      const n = d.cells.length;
+      for (let k = 0; k < n; k++) {
+        const i = d.cells[k];
+        const cx = i % A.w,
+          cz = (i / A.w) | 0;
+        // zweiflüglig: die rechte Hälfte ist das Spiegelbild der linken
+        const flip = n > 1 && k >= n / 2;
+        if (d.axis === 0) {
+          L.sample(cx + 0.5 + side * 0.45, base + 0.9, cz + 0.5, tmpL, 0.07);
+          const a = flip ? cz + 1 : cz,
+            b = flip ? cz : cz + 1;
+          r.world.wallQuad(rect, cx + 0.5, a, cx + 0.5, b, base + raise, base + top, 0, raise * 32, 32, top * 32, tmpL);
+        } else {
+          L.sample(cx + 0.5, base + 0.9, cz + 0.5 + side * 0.45, tmpL, 0.07);
+          const a = flip ? cx + 1 : cx,
+            b = flip ? cx : cx + 1;
+          r.world.wallQuad(rect, a, cz + 0.5, b, cz + 0.5, base + raise, base + top, 0, raise * 32, 32, top * 32, tmpL);
+        }
+      }
+      // die Rune sitzt in der Mitte der Platte, auf beiden Seiten, und fährt mit ihr hoch
+      const ry0 = base + raise + 0.78,
+        ry1 = Math.min(base + top, ry0 + 0.5);
+      if (ry1 - ry0 > 0.03) {
+        const cut = 16 - (ry1 - ry0) * 32;
+        for (const off of [-0.02, 0.02]) {
+          if (d.axis === 0) r.world.wallQuad(rune, d.x + off, d.z - 0.25, d.x + off, d.z + 0.25, ry0, ry1, 0, cut, 16, 16, WHITE, rc, 1);
+          else r.world.wallQuad(rune, d.x - 0.25, d.z + off, d.x + 0.25, d.z + off, ry0, ry1, 0, cut, 16, 16, WHITE, rc, 1);
+        }
+      }
+    }
+  }
+
+  /** Legt das Nebelfeld an: zu Beginn steht er nur dort, wo er zu Hause ist. */
+  private initMist(): void {
+    const A = this.arena;
+    if (!A.hasMist) return;
+    const n = A.w * A.h;
+    this.mistNow = new Float32Array(n);
+    this.mistData = new Uint8Array(n * 4);
+    for (let i = 0; i < n; i++) {
+      this.mistData[i * 4 + 1] = Math.round(clamp(A.mistTint[i], 0, 1) * 255);
+      this.mistData[i * 4 + 2] = Math.round(clamp((A.mistTop[i] - 0.4) / 5, 0, 1) * 255);
+      this.mistData[i * 4 + 3] = Math.round(clamp(A.mistLit[i], 0, 1) * 255);
+    }
+    this.fillMist();
+    this.fog = A.blend(this.mistNow, this.x, this.z);
+    this.fogTint = A.blend(A.mistTint, this.x, this.z);
+  }
+
+  /** Schreibt den Nebel so ins Feld, wie er beim jetzigen Stand der Flut steht. */
+  private fillMist(): void {
+    const A = this.arena;
+    const { mist, mistDist, mistDry } = A;
+    const now = this.mistNow,
+      data = this.mistData;
+    const front = this.mistFront;
+    for (let i = 0; i < now.length; i++) {
+      let v = mist[i];
+      if (front > 0 && mistDist[i] >= 0) {
+        // die Flut: ihr Saum ist dünn, dahinter verdichtet sie sich – wo die Glut heizt, verfliegt sie
+        const t = clamp((front - mistDist[i]) / MIST_BAND, 0, 1) * MIST_TIDE * (1 - mistDry[i]);
+        if (t > v) v = t;
+      }
+      now[i] = v;
+      data[i * 4] = Math.round(v * 255);
+    }
+    this.mistDrawn = front;
+    this.mistSent = false;
+  }
+
+  /** Kündigt sich die Nebelflut an? Dann die Sekunden bis dahin (sonst 0). */
+  get mistIn(): number {
+    return this.mistPhase === 1 ? Math.max(0.01, this.mistWarn - this.mistT) : 0;
+  }
+
+  /** Steht die Flut (oder steigt sie noch)? */
+  get mistUp(): boolean {
+    return this.mistPhase === 2;
+  }
+
+  /** Die Nebelflut: nach `warn` Sekunden quillt er aus seinen Quellen und steht dann `secs` Sekunden in der ganzen Arena. */
+  startMist(warn: number, secs: number): void {
+    if (this.mistPhase !== 0 || !this.arena.hasMist) return;
+    this.mistPhase = 1;
+    this.mistT = 0;
+    this.mistWarn = warn;
+    this.mistLen = secs;
+    this.mistTides++;
+    this.sfx.mistHorn();
+    this.learn('nebel');
+  }
+
+  private updateMist(dt: number): void {
+    const A = this.arena;
+    this.mistCool = Math.max(0, this.mistCool - dt);
+    const full = A.mistReach + MIST_BAND;
+    if (this.mistPhase === 0) {
+      if (A.def.mistTide && !this.dead && this.wave >= 1) {
+        this.mistNext -= dt;
+        if (this.mistNext <= 0) this.startMist(MIST_WARN, MIST_TIME);
+      }
+    } else if (this.mistPhase === 1) {
+      this.mistT += dt;
+      if (this.mistT >= this.mistWarn) {
+        this.mistPhase = 2;
+        this.mistT = 0;
+        this.popup = 'NEBELFLUT!';
+        this.popupCol = MIST_COL;
+        this.popupT = 2;
+        this.sfx.mistRise();
+      }
+    } else if (this.mistPhase === 2) {
+      this.mistFront = Math.min(full, this.mistFront + MIST_SPEED * dt);
+      if (this.mistFront >= full) {
+        this.mistT += dt;
+        if (this.mistT >= this.mistLen) this.mistPhase = 3;
+      }
+    } else {
+      this.mistFront = Math.max(0, this.mistFront - MIST_SPEED * 0.7 * dt);
+      if (this.mistFront <= 0) {
+        this.mistPhase = 0;
+        this.mistNext = rand(44, 62);
+      }
+    }
+    if (this.mistFront !== this.mistDrawn) this.fillMist();
+    this.fog = damp(this.fog, A.blend(this.mistNow, this.x, this.z), 2.6, dt);
+    this.fogTint = damp(this.fogTint, A.blend(A.mistTint, this.x, this.z), 2, dt);
+  }
+
+  /** Nebel um den Betrachter: der Himmel verschwimmt, die Ferne rückt heran; unter dem Blutmond färbt er sich rot. */
+  private mistTheme(t: Theme): Theme {
+    const m = t.mist;
+    if (!m || !this.arena.hasMist) return t;
+    const dk = this.dark,
+      km = this.moon * 0.6;
+    const tone = (c: RGB): RGB => {
+      const v = km > 0.004 ? mix3(c, BLOOD_VEIL, km) : c;
+      return dk > 0.004 ? [v[0] * (1 - 0.6 * dk), v[1] * (1 - 0.6 * dk), v[2] * (1 - 0.6 * dk)] : v;
+    };
+    const a = tone(m.a),
+      b = tone(m.b);
+    const f = this.fog;
+    if (f < 0.004 && dk < 0.004 && km < 0.004) return t;
+    const veil = mix3(a, b, this.fogTint);
+    const s = t.sky;
+    const dim = (c: RGB, by: number): RGB => [c[0] * (1 - by * f), c[1] * (1 - by * f), c[2] * (1 - by * f)];
+    return {
+      ...t,
+      fog: mix3(t.fog, [veil[0] * 0.55, veil[1] * 0.55, veil[2] * 0.55], 0.6 * f),
+      fogDensity: t.fogDensity * (1 + 0.6 * f),
+      sky: {
+        ...s,
+        top: mix3(s.top, [veil[0] * 0.35, veil[1] * 0.35, veil[2] * 0.35], 0.7 * f),
+        horizon: mix3(s.horizon, veil, 0.85 * f),
+        auroraA: dim(s.auroraA, 0.85),
+        auroraB: dim(s.auroraB, 0.85),
+        moon: mix3(s.moon, veil, 0.55 * f),
+        moonDark: mix3(s.moonDark, veil, 0.6 * f),
+        halo: mix3(s.halo, veil, 0.4 * f),
+        ridge: mix3(s.ridge, [veil[0] * 0.7, veil[1] * 0.7, veil[2] * 0.7], 0.8 * f),
+      },
+      mist: { a, b, k: m.k },
+    };
+  }
+
+  /** Lichter im Nebel bekommen einen Hof – und die Nebelkarte geht an den Renderer, wenn sie sich geändert hat. */
+  private drawMist(r: Renderer, cam: Camera, time: number, rx: number, rz: number): void {
+    const A = this.arena;
+    if (!this.mistSent) {
+      r.setMist(this.mistData, A.w, A.h);
+      this.mistSent = true;
+    }
+    const dk = this.dark;
+    for (const l of A.lights) {
+      const d = Math.hypot(l.x - cam.x, l.z - cam.z);
+      if (d > 26 || d < 0.6) continue;
+      const m = A.blend(this.mistNow, l.x, l.z);
+      if (m < 0.12) continue;
+      // je dichter der Nebel und je näher das Licht, desto größer sein Hof
+      const k = Math.min(1, m * 1.4) * clamp(1.15 - d / 26, 0, 1) * (1 - 0.8 * dk) * (0.9 + 0.1 * Math.sin(time * 9 + l.phase));
+      const c = l.col;
+      r.add.disc(rx, rz, l.x, l.y, l.z, 0.7 + 0.9 * m, c[0], c[1], c[2], 0.085 * k);
     }
   }
 
@@ -9042,6 +9459,7 @@ export class Game {
       moonDir: t.moonDir,
       moonCol: dim(t.moonCol, 0.45),
       glow: t.glow,
+      glow2: t.glow2,
       sky: {
         top: mix3(s.top, veil, 0.5 * w),
         horizon: mix3(s.horizon, veil, 0.62 * w),
@@ -9055,6 +9473,7 @@ export class Game {
         hell: s.hell,
       },
       storm: t.storm,
+      mist: t.mist,
     };
   }
 
@@ -9070,9 +9489,11 @@ export class Game {
       moonDir: t.moonDir,
       moonCol: mix3(t.moonCol, CINDER_GLOW, 0.28 * c),
       glow: t.glow,
+      glow2: t.glow2,
       // (hell über 1: so sehr wütet der Himmel – siehe SKY_FS)
       sky: { ...s, top: mix3(s.top, CINDER_TOP, 0.7 * c), horizon: mix3(s.horizon, CINDER_GLOW, 0.5 * c), hell: (s.hell ?? 1) + c },
       storm: t.storm ? { cover: Math.min(1, t.storm.cover + 0.32 * c), flash: t.storm.flash, dir: t.storm.dir } : undefined,
+      mist: t.mist,
     };
   }
 
@@ -9095,7 +9516,7 @@ export class Game {
 
   /** Farbstimmung der Arena – unter dem Blutmond ins Rote verschoben, in der Finsternis fast schwarz. */
   theme(): Theme {
-    const t = this.labTheme(this.cinderTheme(this.snowTheme(this.stormTheme())));
+    const t = this.mistTheme(this.labTheme(this.cinderTheme(this.snowTheme(this.stormTheme()))));
     const dk = this.dark;
     if (dk < 0.004) return t;
     // Finsternis: Himmel, Nebel und Grundlicht versinken; nur was selbst leuchtet, bleibt
@@ -9108,6 +9529,7 @@ export class Game {
       moonDir: t.moonDir,
       moonCol: dim(t.moonCol, 0.9),
       glow: t.glow,
+      glow2: t.glow2,
       sky: {
         top: dim(s.top, 0.85),
         horizon: dim(s.horizon, 0.9),
@@ -9121,6 +9543,7 @@ export class Game {
         hell: s.hell,
       },
       storm: t.storm,
+      mist: t.mist,
     };
   }
 
@@ -9144,9 +9567,11 @@ export class Game {
       moonDir: t.moonDir,
       moonCol: [t.moonCol[0] * d + bc[0] * f * 0.85, t.moonCol[1] * d + bc[1] * f * 0.85, t.moonCol[2] * d + bc[2] * f * 0.85],
       glow: t.glow,
+      glow2: t.glow2,
       // unter dem Blutmond bleiben die Wolken Wolken: dunkelrot statt im grellen Rot des Nordlichts
       sky: km > 0.004 ? { ...t.sky, auroraA: mix3(base.auroraA, BLOOD_CLOUD, km), auroraB: mix3(base.auroraB, BLOOD_FLASH, km) } : t.sky,
       storm: { cover: 0.78 + 0.22 * m, flash: f, dir: this.skyFlashDir },
+      mist: t.mist,
     };
   }
 
@@ -9163,6 +9588,7 @@ export class Game {
       moonDir: base.moonDir,
       moonCol: mix3(base.moonCol, B.moonCol, k),
       glow: base.glow,
+      glow2: base.glow2,
       sky: {
         top: mix3(s.top, B.top, k),
         horizon: mix3(s.horizon, B.horizon, k),
@@ -9176,6 +9602,7 @@ export class Game {
         hell: s.hell,
       },
       storm: base.storm,
+      mist: base.mist,
     };
   }
 
@@ -9197,11 +9624,14 @@ export class Game {
     }
     L.glowAt = A.hasGlow ? this.glowAt : null;
     L.glowCol = th.glow;
+    L.glow2At = A.hasGlow2 ? this.glow2At : null;
+    L.glow2Col = th.glow2 ?? BLACK;
     const rx = -Math.sin(cam.yaw),
       rz = Math.cos(cam.yaw);
     const heat = this.heat;
 
     // ---- Lichter (wichtigste zuerst, falls das Limit greift)
+    if (A.hasDark) this.torchLight(r, cam, time);
     if (this.muzzle > 0) {
       const c = this.shotColor;
       const k = this.muzzle * 1.7;
@@ -9290,7 +9720,20 @@ export class Game {
     }
     // in weitläufigen Arenen brennen ferne Lichter nicht mit: sie blenden mit dem Abstand aus
     const far = A.lights.length > 32;
-    const reach = A.def.lightReach ?? 25;
+    let reach = A.def.lightReach ?? 25;
+    const budget = A.def.lightBudget ?? 0;
+    if (budget > 0 && A.lights.length > budget) {
+      // sehr viele Lichter: nur die nächsten brennen – die Reichweite schrumpft so weit, dass das Limit hält,
+      // und weil sie das stetig tut, blendet dabei nichts schlagartig weg
+      let rank = this.lightRank;
+      if (rank.length !== A.lights.length) rank = this.lightRank = new Float32Array(A.lights.length);
+      for (let i = 0; i < rank.length; i++) {
+        const l = A.lights[i];
+        rank[i] = Math.hypot(l.x - cam.x, l.z - cam.z) - l.radius;
+      }
+      rank.sort();
+      reach = Math.min(reach, rank[budget]);
+    }
     const alarm = this.alarm;
     for (const l of A.lights) {
       let k: number;
@@ -9434,6 +9877,8 @@ export class Game {
 
     if (A.hasScene) this.drawScene(r, cam, time, rx, rz);
     if (this.lasers.length || this.tanks.length) this.drawLab(r, cam, time, rx, rz);
+    if (A.doors.length > 0) this.drawDoors(r, cam, time);
+    if (A.hasMist) this.drawMist(r, cam, time, rx, rz);
 
     // ---- Eissiegel: ein Pfropf aus Eis füllt den Durchgang – von beiden Seiten eine Fläche, knapp
     // hinter der Laibung. Je weiter es reißt, desto heller glüht es aus den Sprüngen.

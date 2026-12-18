@@ -102,6 +102,11 @@ export class Audio {
   private lastLaserCut = 0;
   private lastTankHit = 0;
   private lastTankBreak = 0;
+  // Die Nebelklamm: im Nebel raunt und tropft es (siehe setMist); Türen mahlen im Stein
+  private mistGain: GainNode | null = null;
+  private mistVol = -1;
+  private lastDoor = 0;
+  private lastDoorShut = 0;
 
   private paused = false;
 
@@ -1577,6 +1582,108 @@ export class Audio {
     const t = ctx.currentTime;
     this.labGain.gain.setTargetAtTime(v * 0.3, t, 0.3);
     this.labAlarmGain!.gain.setTargetAtTime(0.3 * alarm, t, 0.12);
+  }
+
+  // ---------------------------------------------------------------- Die Nebelklamm
+
+  /** Die Taschenlampe: ein trockenes Klicken – an etwas heller als aus. */
+  torch(on: boolean): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.burst('highpass', 3800, 1.2, t, 0.025, 0.2, this.sfxBus);
+    this.tone('square', on ? 1500 : 900, on ? 2100 : 620, t, 0.03, 0.07, this.sfxBus, 0.001);
+    if (on) this.tone('sine', 2640, 2640, t + 0.03, 0.22, 0.018, this.delay, 0.005);
+  }
+
+  /** Eine Steintür fährt in den Sturz: Stein mahlt auf Stein, darunter zischt es. vol: 0..1 je nach Nähe */
+  doorOpen(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (t - this.lastDoor < 0.08) return;
+    this.lastDoor = t;
+    this.burst('bandpass', 240, 1.6, t, 0.34, 0.5 * vol, this.sfxBus, 620);
+    this.burst('lowpass', 160, 0.9, t, 0.3, 0.42 * vol, this.sfxBus, 90);
+    this.tone('sawtooth', 58, 96, t, 0.3, 0.11 * vol, this.sfxBus, 0.03);
+    this.burst('highpass', 4600, 0.7, t + 0.02, 0.2, 0.07 * vol, this.sfxBus, 2400);
+    this.tone('triangle', midi(69 + this.key), midi(76 + this.key), t + 0.05, 0.3, 0.035 * vol, this.delay, 0.02);
+  }
+
+  /** ... und setzt wieder auf: ein dumpfer Schlag, der kurz nachhallt. */
+  doorShut(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (t - this.lastDoorShut < 0.08) return;
+    this.lastDoorShut = t;
+    this.tone('sine', 84, 38, t, 0.26, 0.5 * vol, this.sfxBus);
+    this.burst('lowpass', 900, 0.8, t, 0.2, 0.36 * vol, this.sfxBus, 120);
+    this.tone('triangle', 131, 123, t, 0.4, 0.04 * vol, this.delay);
+  }
+
+  /** Die Nebelflut kündigt sich an: ein fernes Horn aus der Tiefe, zweimal, darunter ein Raunen. */
+  mistHorn(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    for (let i = 0; i < 2; i++) {
+      const at = t + i * 1.25;
+      const n = midi(41 + this.key);
+      this.tone('sawtooth', n, n * 0.985, at, 1.0, 0.16, this.delay, 0.22);
+      this.tone('sine', n * 1.5, n * 1.48, at, 1.0, 0.1, this.sfxBus, 0.25);
+      this.tone('triangle', n * 2.01, n * 1.97, at + 0.05, 0.9, 0.05, this.delay, 0.3);
+    }
+    this.burst('bandpass', 300, 1.4, t, 2.6, 0.12, this.sfxBus, 720);
+  }
+
+  /** ... und bricht herein: ein langer, kalter Atemzug, darüber ein dünner, fallender Ruf. */
+  mistRise(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.burst('bandpass', 260, 1.1, t, 3.2, 0.24, this.sfxBus, 1300);
+    this.burst('highpass', 5600, 0.5, t + 0.3, 2.2, 0.05, this.sfxBus, 3000);
+    [74, 69, 62].forEach((n, i) => this.tone('sine', midi(n + this.key), midi(n + this.key - 2), t + 0.2 + i * 0.5, 1.3, 0.05, this.delay, 0.25));
+  }
+
+  /**
+   * Im Nebel: ein tiefes Raunen, das träge an- und abschwillt. `v` = 0..1, wie dicht er um den
+   * Spieler steht (0 = aus). Die Quelle entsteht erst, wenn sie gebraucht wird.
+   */
+  setMist(v: number): void {
+    if (!this.ctx || (v <= 0 && !this.mistGain)) return;
+    const ctx = this.ctx;
+    if (!this.mistGain) {
+      const g = ctx.createGain();
+      g.gain.value = 0;
+      g.connect(this.sfxBus);
+      const src = ctx.createBufferSource();
+      src.buffer = this.noise;
+      src.loop = true;
+      // zwei schmale Bänder Rauschen, die gegeneinander wandern: es klingt wie Atem in einem Schacht
+      for (const [f, q, lf, depth, gain] of [
+        [210, 3.2, 0.11, 60, 0.5],
+        [470, 4.5, 0.07, 150, 0.22],
+      ]) {
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = f;
+        bp.Q.value = q;
+        const bg = ctx.createGain();
+        bg.gain.value = gain;
+        src.connect(bp);
+        bp.connect(bg);
+        bg.connect(g);
+        const lfo = ctx.createOscillator();
+        lfo.frequency.value = lf;
+        const lg = ctx.createGain();
+        lg.gain.value = depth;
+        lfo.connect(lg);
+        lg.connect(bp.frequency);
+        lfo.start();
+      }
+      src.start(0, 0.63);
+      this.mistGain = g;
+    }
+    if (Math.abs(v - this.mistVol) < 0.01) return;
+    this.mistVol = v;
+    this.mistGain.gain.setTargetAtTime(v * 0.42, ctx.currentTime, 0.4);
   }
 
   /** Eine Laserschranke flackert auf: gleich brennt sie. vol = wie nah (0..1) */

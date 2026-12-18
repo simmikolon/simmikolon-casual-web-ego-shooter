@@ -11,6 +11,7 @@ export { MAX_LIGHTS };
 
 export type RGB = readonly [number, number, number];
 const WHITE: RGB = [1, 1, 1];
+const BLACK: RGB = [0, 0, 0];
 
 // ---------------------------------------------------------------- Lichter
 
@@ -23,15 +24,33 @@ export class LightSet {
   /** Glutschein der Arena (siehe Arena.glowAt) – beleuchtet auch die Sprites; null = keiner */
   glowAt: ((x: number, z: number) => number) | null = null;
   glowCol: RGB = [0, 0, 0];
+  /** ... und ihr zweiter Schein (Wasser neben der Glut, siehe Arena.glow2At) */
+  glow2At: ((x: number, z: number) => number) | null = null;
+  glow2Col: RGB = [0, 0, 0];
   /**
    * Himmelslicht der Arena je Ort (siehe Arena.shadeAt): unter Dächern bleibt vom Grundlicht nur
    * ein Teil, unter freiem Himmel kommt `sky` (der Mond) dazu. null = überall dasselbe Grundlicht.
    */
   skyAt: ((x: number, z: number) => number) | null = null;
   sky: [number, number, number] = [0, 0, 0];
+  /**
+   * Taschenlampe: ein Lichtkegel vom Betrachter aus. spotPos = Ort und Reichweite (0 = aus),
+   * spotDir = Richtung und Kosinus des äußeren Kegels, spotCol = Farbe und Kosinus des inneren.
+   */
+  spotPos = new Float32Array(4);
+  spotDir = new Float32Array(4);
+  spotCol = new Float32Array(4);
 
   clear(): void {
     this.n = 0;
+    this.spotPos[3] = 0;
+  }
+
+  /** Schaltet die Taschenlampe ein: Ort, Richtung (normiert), Reichweite, halber Öffnungswinkel außen und innen, Farbe. */
+  spot(x: number, y: number, z: number, dx: number, dy: number, dz: number, range: number, outer: number, inner: number, r: number, g: number, b: number): void {
+    this.spotPos.set([x, y, z, range]);
+    this.spotDir.set([dx, dy, dz, Math.cos(outer)]);
+    this.spotCol.set([r, g, b, Math.cos(inner)]);
   }
 
   add(x: number, y: number, z: number, radius: number, r: number, g: number, b: number): void {
@@ -79,6 +98,35 @@ export class LightSet {
       r += this.glowCol[0] * k;
       g += this.glowCol[1] * k;
       b += this.glowCol[2] * k;
+    }
+    if (this.glow2At) {
+      const k = this.glow2At(x, z) * Math.max(0.35, 1 - Math.max(0, y) * 0.35);
+      r += this.glow2Col[0] * k;
+      g += this.glow2Col[1] * k;
+      b += this.glow2Col[2] * k;
+    }
+    const sp = this.spotPos;
+    if (sp[3] > 0) {
+      // Taschenlampe – wie im Shader (spotAt), nur ohne Einfallswinkel
+      const dx = x - sp[0],
+        dy = y - sp[1],
+        dz = z - sp[2];
+      const d2 = dx * dx + dy * dy + dz * dz;
+      const att = 1 - d2 / (sp[3] * sp[3]);
+      // was der Träger selbst in der Hand hält, steht nicht im Kegel
+      if (att > 0 && d2 > 0.2) {
+        const sd = this.spotDir,
+          sc = this.spotCol;
+        const ca = (dx * sd[0] + dy * sd[1] + dz * sd[2]) / Math.sqrt(d2);
+        const step = (e0: number, e1: number): number => {
+          const t = Math.min(1, Math.max(0, (ca - e0) / (e1 - e0)));
+          return t * t * (3 - 2 * t);
+        };
+        const k = att * att * (step(sd[3], sc[3]) * (0.72 + 0.5 * step(sc[3], 1)) + step(sd[3] - 0.22, sd[3]) * 0.1) * 0.85 * Math.min(1, 0.4 + d2 * 0.2);
+        r += sc[0] * k;
+        g += sc[1] * k;
+        b += sc[2] * k;
+      }
     }
     const q = (v: number): number => {
       const s = Math.round(Math.sqrt(Math.max(v, min)) * 8) / 8;
@@ -466,12 +514,19 @@ export interface Theme {
   moonCol: RGB;
   /** Farbe des Glutscheins (Arenen ohne Glut: schwarz) */
   glow: RGB;
+  /** Farbe des zweiten Scheins: das Wasser einer Arena, die auch Glut hat (siehe Arena.glow2) */
+  glow2?: RGB;
   sky: Sky;
   /**
    * Gewitterhimmel: `cover` = Wolkendecke (0..1), `flash` = Wetterleuchten (0 = keines),
    * `dir` = Richtung, in der es aufleuchtet (Winkel wie die Blickrichtung)
    */
   storm?: { cover: number; flash: number; dir: number };
+  /**
+   * Nebelschwaden (siehe Renderer.setMist): `a` und `b` sind ihre beiden Farben – welche wo gilt,
+   * steht in der Nebelkarte –, `k` ihre Dichte (0 = kein Nebel).
+   */
+  mist?: { a: RGB; b: RGB; k: number };
 }
 
 export interface PostParams {
@@ -521,6 +576,10 @@ export class Renderer {
   private occTex!: WebGLTexture;
   private mapW = 1;
   private mapH = 1;
+  /** Nebelkarte der Arena (vier Bytes je Zelle) – bzw. ein leerer Fleck, solange keine geladen ist */
+  private mistTex: WebGLTexture;
+  private mistW = 0;
+  private mistH = 0;
 
   private levelVao: WebGLVertexArrayObject | null = null;
   private levelBuf: WebGLBuffer | null = null;
@@ -559,6 +618,8 @@ export class Renderer {
     this.pCrt = new Program(gl, S.FULLSCREEN_VS, S.CRT_FS);
 
     this.emptyVao = gl.createVertexArray()!;
+    this.mistTex = gl.createTexture()!;
+    this.setMist(null, 1, 1);
 
     // gemeinsamer Index-Puffer für alle Vierecke
     const maxQuads = 4096;
@@ -629,7 +690,7 @@ export class Renderer {
 
   /**
    * Lädt die statische Geometrie einer Arena (11 Floats pro Vertex) und ihre Lichtkarte
-   * (zwei Bytes je Zelle: Verdeckung, Glutschein).
+   * (vier Bytes je Zelle: Verdeckung, Glutschein, zweiter Schein, ungenutzt).
    */
   setLevel(mesh: Float32Array, lightMap: Uint8Array, mapW: number, mapH: number): void {
     const gl = this.gl;
@@ -653,7 +714,7 @@ export class Renderer {
     this.occTex = gl.createTexture()!;
     gl.bindTexture(gl.TEXTURE_2D, this.occTex);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, mapW, mapH, 0, gl.RG, gl.UNSIGNED_BYTE, lightMap);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, mapW, mapH, 0, gl.RGBA, gl.UNSIGNED_BYTE, lightMap);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -661,6 +722,48 @@ export class Renderer {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     this.mapW = mapW;
     this.mapH = mapH;
+    // der Nebel der vorigen Arena gilt hier nicht mehr
+    this.setMist(null, 1, 1);
+  }
+
+  /**
+   * Lädt die Nebelkarte: je Zelle vier Bytes – Dichte, Mischung der beiden Nebelfarben, Höhe der
+   * Schwaden, ihr Eigenlicht. Das Spiel ruft das auf, sooft sich der Nebel bewegt hat. null = kein Nebel.
+   */
+  setMist(data: Uint8Array | null, w: number, h: number): void {
+    const gl = this.gl;
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, this.mistTex);
+    if (!data) {
+      w = h = 1;
+      data = new Uint8Array(4);
+    }
+    if (w === this.mistW && h === this.mistH) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, data);
+    else {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      this.mistW = w;
+      this.mistH = h;
+    }
+    gl.activeTexture(gl.TEXTURE0);
+  }
+
+  /** Taschenlampe und Nebel für ein Programm setzen (Level und Sprites teilen sich den Baustein). */
+  private mistUniforms(p: Program, theme: Theme, time: number): void {
+    const gl = this.gl;
+    const L = this.lights;
+    gl.uniform4fv(p.u('uSpotPos'), L.spotPos);
+    gl.uniform4fv(p.u('uSpotDir'), L.spotDir);
+    gl.uniform4fv(p.u('uSpotCol'), L.spotCol);
+    gl.uniform1i(p.u('uMist'), 2);
+    const m = theme.mist;
+    const on = m !== undefined && m.k > 0 && this.mistW > 1;
+    gl.uniform2f(p.u('uMistMap'), this.mistW, this.mistH);
+    gl.uniform4f(p.u('uMistA'), m ? m.a[0] : 0, m ? m.a[1] : 0, m ? m.a[2] : 0, on ? m.k : 0);
+    gl.uniform4f(p.u('uMistB'), m ? m.b[0] : 0, m ? m.b[1] : 0, m ? m.b[2] : 0, time % 4096);
   }
 
   private mkTarget(w: number, h: number, linear: boolean): Target {
@@ -781,6 +884,9 @@ export class Renderer {
     gl.depthMask(true);
     gl.clearColor(theme.fog[0], theme.fog[1], theme.fog[2], 0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, this.mistTex);
+    gl.activeTexture(gl.TEXTURE0);
 
     // 1) Himmel
     gl.disable(gl.DEPTH_TEST);
@@ -827,9 +933,11 @@ export class Renderer {
       gl.uniform1f(lv.u('uFogDensity'), theme.fogDensity);
       gl.uniform1f(lv.u('uTime'), time);
       gl.uniform3fv(lv.u('uGlowCol'), theme.glow);
+      gl.uniform3fv(lv.u('uGlowCol2'), theme.glow2 ?? BLACK);
       gl.uniform2f(lv.u('uFlow'), T.LAVA, T.LAVAFALL);
       gl.uniform2f(lv.u('uWater'), T.WATER, T.WATERFALL);
       gl.uniform2f(lv.u('uFlood'), T.FLOOD, post.flood ?? 0);
+      this.mistUniforms(lv, theme, time);
       gl.bindVertexArray(this.levelVao);
       gl.drawArrays(gl.TRIANGLES, 0, this.levelVerts);
       gl.activeTexture(gl.TEXTURE0);
@@ -844,6 +952,7 @@ export class Renderer {
     gl.uniform3fv(sp.u('uFogColor'), theme.fog);
     gl.uniform3f(sp.u('uCamPos'), cam.x, cam.y, cam.z);
     gl.uniform1f(sp.u('uFogDensity'), theme.fogDensity);
+    this.mistUniforms(sp, theme, time);
     gl.depthMask(false);
     gl.enable(gl.POLYGON_OFFSET_FILL);
     gl.polygonOffset(-1, -2);
@@ -875,6 +984,8 @@ export class Renderer {
     this.pSprite.use();
     gl.uniformMatrix4fv(sp.u('uViewProj'), false, this.mHud);
     gl.uniform1f(sp.u('uFogDensity'), 0);
+    // das HUD steht vor allem Nebel
+    gl.uniform4f(sp.u('uMistA'), 0, 0, 0, 0);
     this.drawSprites(this.hud);
 
     // 7) Bloom

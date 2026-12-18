@@ -11,6 +11,73 @@ const float BAYER[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.
 float bayer(ivec2 p){ return (BAYER[(p.x & 3) + (p.y & 3) * 4] + 0.5) / 16.0; }
 `;
 
+// Taschenlampe und Nebelschwaden – gemeinsam für Level und Sprites.
+// Die Lampe ist ein Lichtkegel vom Betrachter aus. Weil sie am Auge sitzt, braucht sie keine Schatten:
+// was sie nicht erreicht, sieht man auch nicht.
+// Der Nebel steht je Zelle in einer kleinen Textur und wird vom Auge zum Punkt abgeschritten – so liegt
+// er als Bank in der Ferne, füllt nur die Gänge, in denen er steht, und der Lampenkegel zeichnet sich in ihm ab.
+export const MIST_STEPS = 10;
+const MIST = `
+#define MIST_STEPS ${MIST_STEPS}
+uniform vec4 uSpotPos; // xyz = Ort der Lampe, w = Reichweite (0 = aus)
+uniform vec4 uSpotDir; // xyz = Richtung, w = Kosinus des äußeren Kegels
+uniform vec4 uSpotCol; // rgb = Farbe, w = Kosinus des inneren Kegels
+uniform sampler2D uMist; // je Zelle: R = Dichte, G = Mischung der beiden Farben, B = Höhe der Schwaden, A = ihr Eigenlicht
+uniform vec2 uMistMap; // Größe der Karte in Zellen
+uniform vec4 uMistA; // rgb = Farbe, a = Stärke (0 = hier gibt es keinen Nebel)
+uniform vec4 uMistB; // rgb = zweite Farbe, a = Zeit (die Schwaden treiben)
+
+// Licht der Lampe an einem Punkt, ohne Einfallswinkel
+float spotAt(vec3 q){
+  vec3 d = q - uSpotPos.xyz;
+  float d2 = dot(d, d);
+  float att = max(0.0, 1.0 - d2 / (uSpotPos.w * uSpotPos.w));
+  float ca = dot(d * inversesqrt(d2 + 0.0001), uSpotDir.xyz);
+  // heller Kern, darum ein weicher Hof – und ein schwacher Streuschein, damit der Rand des Blickfelds nicht absäuft
+  float cone = smoothstep(uSpotDir.w, uSpotCol.w, ca);
+  float spill = smoothstep(uSpotDir.w - 0.22, uSpotDir.w, ca);
+  float core = smoothstep(uSpotCol.w, 1.0, ca);
+  return att * att * (cone * (0.72 + 0.5 * core) + spill * 0.1);
+}
+
+float mhash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float mnoise(vec2 p){
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mhash(i), mhash(i + vec2(1.0, 0.0)), f.x), mix(mhash(i + vec2(0.0, 1.0)), mhash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+// Weg durch den Nebel vom Auge zum Punkt: rgb = was die Schwaden an Licht zurückwerfen, a = was vom Punkt durchkommt
+vec4 mistTo(vec3 cam, vec3 p, float jit){
+  vec3 d = p - cam;
+  float len = length(d);
+  float far = min(len, 36.0);
+  float sl = far / float(MIST_STEPS);
+  vec3 stp = d * (sl / max(len, 0.0001));
+  vec3 q = cam + stp * jit;
+  vec2 drift = vec2(uMistB.a * 0.09, uMistB.a * 0.06);
+  float t = 1.0;
+  vec3 acc = vec3(0.0);
+  for (int i = 0; i < MIST_STEPS; i++) {
+    vec4 m = texture(uMist, q.xz / uMistMap);
+    if (m.r > 0.004) {
+      // die Schwaden liegen am Boden und dünnen nach oben aus
+      float top = 0.4 + m.b * 5.0;
+      float hgt = clamp((top - q.y) / 0.8, 0.0, 1.0);
+      float n = mnoise(q.xz * 0.42 + drift + q.y * 0.35) * 0.65 + mnoise(q.xz * 1.3 - drift * 1.7) * 0.35;
+      float dens = m.r * hgt * (0.5 + 1.0 * n) * uMistA.a;
+      float a = 1.0 - exp(-dens * sl);
+      vec3 col = mix(uMistA.rgb, uMistB.rgb, m.g) * m.a;
+      if (uSpotPos.w > 0.0) col += uSpotCol.rgb * spotAt(q) * 0.5;
+      acc += t * a * col;
+      t *= 1.0 - a;
+    }
+    q += stp;
+  }
+  return vec4(acc, t);
+}
+`;
+
 // Vollbild-Dreieck ohne Vertex-Puffer
 export const FULLSCREEN_VS = `${HEAD}
 out vec2 vUV;
@@ -328,11 +395,13 @@ uniform vec3 uCamPos;
 uniform float uFogDensity;
 uniform float uTime;
 uniform vec3 uGlowCol;
+uniform vec3 uGlowCol2; // zweiter Schein: Wasser, wo die Arena auch Glut hat
 uniform vec2 uFlow; // Textur-Layer, die fließen: x = Glut (Boden), y = Glutfall (Wand)
 uniform vec2 uWater; // ... x = Wasser (Boden), y = Wasserfall (Wand)
 uniform vec2 uFlood; // x = Textur-Layer der Flut, y = ihr Pegel
 out vec4 o;
 ${BAYER}
+${MIST}
 void main(){
   // Glut wandert in ganzen Texeln (Pixel-Look): der Fall stürzt, die Fläche kriecht
   vec2 uv = vUV;
@@ -357,23 +426,29 @@ void main(){
   float fog = exp(-distance(p, uCamPos) * uFogDensity);
   // die Flut ist am Saum durchbrochen: sie kriecht gerastert über den Boden, bevor sie ihn bedeckt
   if (flood && (uFlood.y - vFoot) * 9.0 < dth + 0.1) discard;
+  // Nebelschwaden zwischen Auge und Fläche (gerastert wie alles andere)
+  vec4 mi = uMistA.a > 0.0 ? mistTo(uCamPos, p, bayer(ivec2(gl_FragCoord.xy))) : vec4(0.0, 0.0, 0.0, 1.0);
 
   if (tex.a < 0.75) {
     float pulse = 0.82 + 0.18 * sin(uTime * 2.4 + p.x * 0.9 + p.z * 1.3);
     // große Glutflächen speisen den Bloom schwächer, sonst überstrahlen sie das ganze Bild;
     // Gischt und Glanzlichter des Wassers leuchten nur schwach nach
     float bloom = (fall || lava) ? 0.32 : ((water || wfall) ? 0.12 : (flood ? 0.4 : 0.85));
-    o = vec4(mix(uFogColor, tex.rgb * pulse, max(fog, 0.4)), bloom);
+    // was selbst leuchtet, schimmert auch durch dichten Nebel
+    float thru = max(mi.a, 0.3);
+    o = vec4(mix(uFogColor, tex.rgb * pulse, max(fog, 0.4)) * thru + mi.rgb, bloom * thru);
     return;
   }
 
   vec3 light = uAmbient * (0.5 + 0.5 * vSky) + uMoonCol * max(vSky, 0.0) * max(dot(n, uMoonDir), 0.0);
   // Glutschein: aus der Lichtkarte, von unten – Wände sind am Fuß am hellsten, Decken bekommen wenig ab
-  float gl = texture(uOcc, (p.xz + n.xz * 0.5) / uMapSize).g;
-  if (gl > 0.004) {
+  vec2 gl = texture(uOcc, (p.xz + n.xz * 0.5) / uMapSize).gb;
+  if (gl.x + gl.y > 0.004) {
     float up = n.y > 0.5 ? 1.0 : (n.y < -0.5 ? 0.3 : 1.0 - clamp((p.y - vFoot) / 2.6, 0.0, 0.72));
     float flick = 0.86 + 0.14 * sin(uTime * 1.9 + p.x * 0.8 + p.z * 1.1);
-    light += uGlowCol * gl * up * flick;
+    // Wasser wirft wandernde Lichtflecken statt zu flackern
+    float wave = 0.78 + 0.22 * sin(uTime * 1.3 + p.x * 1.9 - p.z * 1.3 + sin(uTime * 0.7 + p.z * 2.3) * 1.4);
+    light += (uGlowCol * gl.x * flick + uGlowCol2 * gl.y * wave) * up;
   }
   for (int i = 0; i < uNumLights; i++) {
     vec3 d = uLightPos[i].xyz - p;
@@ -383,6 +458,14 @@ void main(){
     att *= att;
     float ndl = max(dot(n, d * inversesqrt(d2 + 0.0001)), 0.0);
     light += uLightCol[i] * att * (0.2 + 0.8 * ndl);
+  }
+  // Taschenlampe: Flächen, die ihr zugewandt sind, strahlen auf; der Boden bekommt Streiflicht
+  if (uSpotPos.w > 0.0) {
+    vec3 d = uSpotPos.xyz - p;
+    float d2 = dot(d, d);
+    float ndl = max(dot(n, d * inversesqrt(d2 + 0.0001)), 0.0);
+    // dicht vor der Lampe blendet sie nicht
+    light += uSpotCol.rgb * spotAt(p) * (0.3 + 0.7 * ndl) * min(1.0, 0.4 + d2 * 0.2);
   }
 
   // billige Umgebungsverdeckung: Wandfuß und Boden an Wänden dunkler
@@ -402,7 +485,7 @@ void main(){
 
   vec3 c = tex.rgb * light;
   c = mix(uFogColor, c, fog);
-  o = vec4(c, 0.0);
+  o = vec4(c * mi.a + mi.rgb, 0.0);
 }`;
 
 // ---------------------------------------------------------------- Sprites
@@ -439,6 +522,8 @@ uniform vec3 uFogColor;
 uniform vec3 uCamPos;
 uniform float uFogDensity;
 out vec4 o;
+${BAYER}
+${MIST}
 float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main(){
   vec4 t = texture(uAtlas, vUV * uAtlasInv);
@@ -449,7 +534,15 @@ void main(){
   c = mix(c, vec3(1.0), vFx.y);
   float fog = exp(-distance(vWorld, uCamPos) * uFogDensity);
   c = mix(uFogColor, c, mix(fog, max(fog, 0.45), glow));
-  o = vec4(c, max(glow * 0.9, vFx.y * 0.3));
+  float bloom = max(glow * 0.9, vFx.y * 0.3);
+  if (uMistA.a > 0.0) {
+    // Nebelschwaden: was glüht (Augen, Flammen), schimmert hindurch
+    vec4 mi = mistTo(uCamPos, vWorld, bayer(ivec2(gl_FragCoord.xy)));
+    float thru = mix(mi.a, max(mi.a, 0.42), glow);
+    c = c * thru + mi.rgb;
+    bloom *= thru;
+  }
+  o = vec4(c, bloom);
 }`;
 
 // ---------------------------------------------------------------- Effekte
