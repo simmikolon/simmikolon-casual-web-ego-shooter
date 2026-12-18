@@ -176,11 +176,17 @@ const LESSONS = {
   ableiter: ['BLITZABLEITER', 'IN SEINEM KREIS BIST DU SICHER - DIE BRUT NICHT', [1, 0.88, 0.3]],
   lache: ['WASSER LEITET', 'SCHLÄGT ES IN EINE LACHE EIN, TRIFFT ES ALLE DARIN', [0.5, 0.92, 1]],
   brocken: ['DER GLUTBROCKEN TRIFFT AUCH DIE BRUT', 'LOCK SIE INS FREIE', [1, 0.34, 0.06]],
+  laser: ['LASERSCHRANKE', 'IM SPRUNG KOMMST DU UNVERSEHRT HINDURCH', [1, 0.32, 0.22]],
+  schranke: ['DER LASER SCHNEIDET AUCH DIE BRUT', 'LOCK SIE DURCH DIE SCHRANKEN', [1, 0.32, 0.22]],
+  tank: ['VERSUCHSTANK GEBORSTEN', 'FROST, BLITZ, FEUER, SOG - JE NACH FARBE', [0.45, 0.95, 1]],
 } as const satisfies Record<string, readonly [string, string, RGB]>;
 type Lesson = keyof typeof LESSONS;
 const LESSON_ORDER = Object.keys(LESSONS) as Lesson[];
-/** Wie oft welcher Hinweis schon gezeigt wurde (zwei Bit je Art bzw. Lektion). main.ts merkt es sich über die Sitzung hinaus. */
-export const LORE = { seen: 0, cores: 0, arms: 0 };
+/**
+ * Wie oft welcher Hinweis schon gezeigt wurde (zwei Bit je Art bzw. Lektion; was in `seen` keinen
+ * Platz mehr hat, steht in `more`). main.ts merkt es sich über die Sitzung hinaus.
+ */
+export const LORE = { seen: 0, more: 0, cores: 0, arms: 0 };
 
 /**
  * Rotten: feste Trupps, die gemeinsam aus einer Richtung einziehen, statt dass der Regisseur jede
@@ -533,6 +539,10 @@ const ASH_LORD: EnemyDef = { ...ENEMIES.lord, frames: ['ash0', 'ash1'], attack: 
 export const INFERNO: RGB = [1, 0.34, 0.06];
 /** ... und eine eigene Gestalt, größer als die anderen Fürsten: gehörnt, mit Schwingen aus Glut */
 const HELL_LORD: EnemyDef = { ...ENEMIES.lord, frames: ['hell0', 'hell1'], attack: 'hellA', gore: [1, 0.36, 0.08], w: 2.5, h: 2.5, hitR: 0.85 };
+/** Der Maschinenfürst des Tech-Labors: Farbe seiner Plasmabolzen und des Schneidstrahls */
+export const PLASM: RGB = [0.35, 1, 0.55];
+/** ... und seine Gestalt, so groß wie der Höllenfürst: eine gepanzerte Kugel mit einem einzigen Auge */
+const TECH_LORD: EnemyDef = { ...ENEMIES.lord, frames: ['tech0', 'tech1'], attack: 'techA', gore: [0.4, 1, 0.6], w: 2.5, h: 2.5, hitR: 0.85 };
 
 /**
  * Male der Gezeichneten: Monster, die der Zorn der Gruft gezeichnet hat. Jedes Mal verlangt
@@ -644,6 +654,8 @@ export interface Enemy {
   /** im Tross: der Bannerträger, bei dem es sich hält, solange `escort` gilt */
   lead: Enemy | null;
   escort: boolean;
+  /** > 0: eben von einer Laserschranke oder dem Schneidstrahl versengt (nicht gleich noch einmal) */
+  laserT: number;
 }
 
 /** Galle der Unke: fliegt im hohen Bogen und lässt eine Pfütze zurück, wo sie aufschlägt */
@@ -697,7 +709,8 @@ interface Shot {
   life: number;
   /**
    * 0 = Speichel des Speiers, 1 = Fluch des Gruftfürsten, 2 = Glutgeschoss des Aschefürsten,
-   * 3 = Funke des Sturmfürsten, 4 = Reifkugel des Frostfürsten, 5 = Pechschädel des Höllenfürsten
+   * 3 = Funke des Sturmfürsten, 4 = Reifkugel des Frostfürsten, 5 = Pechschädel des Höllenfürsten,
+   * 6 = Plasmabolzen des Maschinenfürsten
    */
   kind: number;
   dmg: number;
@@ -1498,6 +1511,144 @@ export interface Blaze {
   seed: number;
 }
 
+// ---------------------------------------------------------------- Das Tech-Labor
+
+/**
+ * Laserschranken: jede läuft in ihrem eigenen Takt um – erst ist sie aus, dann flackert die
+ * Warnung, dann brennt der Strahl. So lange dauern Pause, Warnung und Brennen.
+ */
+const LASER_OFF = 3.6,
+  LASER_WARN = 1.1,
+  LASER_ON = 1.7;
+const LASER_CYCLE = LASER_OFF + LASER_WARN + LASER_ON;
+/** So nah an der Linie trifft der Strahl */
+export const LASER_R = 0.3;
+/** Schaden am Spieler bzw. an der Brut – die trifft er höchstens in diesem Takt */
+const LASER_DMG = 14,
+  LASER_HIT = 2,
+  LASER_TICK = 0.4;
+/** Höhen der vier Strahlen einer Schranke: dort sitzen die Linsen in der Wand */
+const LASER_Y = [0.27, 0.7, 1.27, 1.7];
+export const LASER_COL: RGB = [1, 0.16, 0.1];
+/**
+ * Abriegelung: Alarm, dann brennen alle Schranken zugleich. Die erste nach so vielen Sekunden,
+ * dann in diesem Abstand; Vorwarnung (die des Fürsten ist kürzer), Dauer, Schonfrist.
+ */
+const LOCK_FIRST = 50,
+  LOCK_EVERY = 46,
+  LOCK_WARN = 5,
+  LOCK_WARN_LORD = 3.2,
+  LOCK_TIME = 8,
+  LOCK_COOL = 12;
+/** Alarmlicht: dorthin kippen Nebel, Grundlicht und Deckenlicht, solange der Alarm läuft */
+const ALARM_FOG: RGB = [0.1, 0.016, 0.014],
+  ALARM_AMB: RGB = [0.36, 0.07, 0.06],
+  ALARM_LAMP: RGB = [1, 0.14, 0.1];
+/**
+ * Versuchstanks: so viel halten sie aus, so nah an ihrer Mitte trifft ein Schuss, so lange
+ * dauert es, bis ein geborstener nachgefüllt ist – und zwischen diesen Höhen steht das Glas
+ * (der Tank steht auf seinem Sockel).
+ */
+const TANK_HP = 4,
+  TANK_REFILL = 26,
+  TANK_Y0 = 0.5,
+  TANK_Y1 = 1.94;
+export const TANK_R = 0.4;
+/** Was in ihnen steckt (TankDef.kind): Kryo, Tesla, Plasma, Sog – Name, Farbe und Bild */
+export const TANKS: { name: string; col: RGB; sprite: string }[] = [
+  { name: 'KRYO', col: [0.4, 0.9, 1], sprite: 'labkryo' },
+  { name: 'TESLA', col: [1, 0.88, 0.3], sprite: 'labtesla' },
+  { name: 'PLASMA', col: [1, 0.45, 0.14], sprite: 'labplasma' },
+  { name: 'SOG', col: [0.6, 0.36, 1], sprite: 'labsog' },
+];
+/** Kryo: in diesem Umkreis erstarrt alles so lange – die Splitter richten etwas Schaden an */
+const KRYO_R = 4.6,
+  KRYO_CHILL = 4.5,
+  KRYO_DMG = 2;
+/** Tesla: so viele Blitze fahren in die nächste Brut in diesem Umkreis; was überlebt, taumelt */
+const TESLA_N = 6,
+  TESLA_R = 7,
+  TESLA_DMG = 5,
+  TESLA_DAZE = 1.6;
+/** Plasma: Radius, Schaden und Rückstoß der Explosion – was sie überlebt, brennt */
+const PLASMA_R = 3.8,
+  PLASMA_DMG = 9,
+  PLASMA_PUSH = 9;
+/** Sog: so groß ist der Schlund, der sich auftut */
+const SOG_SIZE = 1.3;
+const GLASS: RGB = [0.75, 0.93, 1];
+/**
+ * Schneidstrahl des Maschinenfürsten: so lange glimmt die Warnung, so lange brennt er, so
+ * schnell dreht er sich (rad/s) und so weit reicht er; so nah an der Linie trifft er – mit
+ * diesem Schaden an der Brut, höchstens im Takt der Laserschranken.
+ */
+const CUT_WARN = 1.05,
+  CUT_TIME = 2.8,
+  CUT_SPEED = 0.95,
+  CUT_REACH = 26,
+  CUT_R = 0.3,
+  CUT_HIT = 2;
+/** Erst ab diesem Abstand vom Fürsten trifft er: der Strahl beginnt an seinem Leib */
+const CUT_FROM = 0.9;
+
+/** Ein Versuchstank auf seinem Sockel */
+export interface Tank {
+  x: number;
+  z: number;
+  /** was in ihm steckt (Index in TANKS) */
+  kind: number;
+  hp: number;
+  /** > 0: geborsten – nach so vielen Sekunden ist er nachgefüllt */
+  down: number;
+  /** blitzt auf, wenn ein Schuss ins Glas schlägt */
+  flash: number;
+  seed: number;
+}
+/** Eine Laserschranke quer durch einen Gang */
+export interface Laser {
+  ax: number;
+  az: number;
+  bx: number;
+  bz: number;
+  /** Richtung (normiert), Länge und Mitte */
+  ux: number;
+  uz: number;
+  len: number;
+  x: number;
+  z: number;
+  /** Zeit in ihrem Umlauf */
+  t: number;
+  /** 0 = aus, 1 = die Warnung flackert, 2 = sie brennt */
+  state: number;
+  /** 0..1: wie hell der Strahl gerade steht (weich nachgeführt) */
+  k: number;
+}
+/** Der Schneidstrahl: Arme aus Licht, die sich um den Maschinenfürsten drehen */
+export interface Cutter {
+  /** Zeit seit dem Zauber: nach `warn` Sekunden wird er heiß und dreht sich `len` Sekunden lang */
+  t: number;
+  warn: number;
+  len: number;
+  /** Winkel des ersten Arms, Drehsinn mal Tempo, Zahl der Arme */
+  a: number;
+  w: number;
+  arms: number;
+  dmg: number;
+  /** so weit reicht jeder Arm bis zur nächsten Mauer (jedes Bild neu vermessen) */
+  reach: number[];
+}
+
+/** Wo steht eine Schranke in ihrem Umlauf? 0 = aus, 1 = die Warnung flackert, 2 = sie brennt */
+const laserState = (t: number): number => (t < LASER_OFF ? 0 : t < LASER_OFF + LASER_WARN ? 1 : 2);
+
+/** Quadrat des Abstands eines Punkts von der Linie einer Laserschranke */
+function laserDist2(l: Laser, x: number, z: number): number {
+  const t = clamp((x - l.ax) * l.ux + (z - l.az) * l.uz, 0, l.len);
+  const dx = x - (l.ax + l.ux * t),
+    dz = z - (l.az + l.uz * t);
+  return dx * dx + dz * dz;
+}
+
 // ---------------------------------------------------------------- Fürst und Blutmond
 
 /** Der erste Fürst erwacht mit dieser Welle, danach alle BOSS_EVERY Wellen */
@@ -1526,13 +1677,15 @@ const ACT_FAN = 0,
   // nur der Frostfürst: er ruft den Whiteout
   ACT_WHITE = 6,
   // nur der Höllenfürst: er ruft den Funkensturm
-  ACT_CINDER = 7;
+  ACT_CINDER = 7,
+  // nur der Maschinenfürst: er löst die Abriegelung aus
+  ACT_LOCK = 8;
 const BLINK_TIME = 0.32;
 const CURSE: RGB = [1, 0.3, 0.92];
 const BLOOD: RGB = [1, 0.22, 0.26];
 /** Farben der Geschosse je Art (Shot.kind) */
-const SHOT_COLS: RGB[] = [ENEMIES.spitter.gore, CURSE, ASH, VOLT, RIME, INFERNO];
-const SHOT_SPRITES = ['spit', 'curse', 'glut', 'volt', 'rime', 'pech'];
+const SHOT_COLS: RGB[] = [ENEMIES.spitter.gore, CURSE, ASH, VOLT, RIME, INFERNO, PLASM];
+const SHOT_SPRITES = ['spit', 'curse', 'glut', 'volt', 'rime', 'pech', 'techb'];
 /** So lange steht eine Glutsäule nach dem Ausbruch (nur Schau – getroffen wird im ersten Augenblick) */
 const OMEN_BURN = 0.45;
 /** Blutmond: dorthin wandern Himmel, Nebel und Mondlicht, solange ein Fürst wütet */
@@ -1956,6 +2109,45 @@ export class Game {
   meteorHits = 0;
   meteorKills = 0;
 
+  // Das Tech-Labor
+  /** ... sein Fürst: Plasmabolzen, die Abriegelung und der Schneidstrahl */
+  private readonly tech: boolean;
+  /** Versuchstanks auf ihren Sockeln und die Laserschranken in den Gängen */
+  tanks: Tank[] = [];
+  lasers: Laser[] = [];
+  /** Abstand des Tanks, den tankRay() zuletzt gefunden hat */
+  private tankT = 0;
+  /** Abriegelung: 0 = Ruhe, 1 = der Alarm läuft, 2 = alle Schranken brennen */
+  lockPhase = 0;
+  private lockT = 0;
+  private lockWarn = LOCK_WARN;
+  private lockLen = LOCK_TIME;
+  private lockNext = LOCK_FIRST;
+  private lockCool = 0;
+  private sirenT = 0;
+  /** 0..1: Alarmlicht (weich nachgeführt) – danach richten sich Nebel, Grundlicht und Lampen */
+  alarm = 0;
+  /** der Schneidstrahl des Maschinenfürsten, solange er glimmt oder brennt */
+  cutter: Cutter | null = null;
+  /**
+   * Sektoren des Labors: je Zelle die Nummer des Abschnitts, in dem sie liegt (-1 = Wand oder
+   * Schwelle einer Schranke) – das, was man erreicht, ohne durch eine Laserschranke zu gehen.
+   * Dazu je Sektor seine Zellen. Abgeriegelt kommt der Nachschub in den Sektor des Spielers.
+   */
+  private sector: Int16Array | null = null;
+  private sectorCells: number[][] = [];
+  /**
+   * Für die Auswertung: Abriegelungen, wie oft eine Schranke den Spieler versengt und wie viele der
+   * Brut sie zerschnitten hat, geborstene Tanks und was dabei fiel, Treffer und Opfer des Schneidstrahls
+   */
+  lockdowns = 0;
+  laserHits = 0;
+  laserKills = 0;
+  tankBursts = 0;
+  tankKills = 0;
+  beamHits = 0;
+  beamKills = 0;
+
   // Gezeichnete und Vorzeichen
   eliteKills = 0;
   /** das Vorzeichen der laufenden Welle */
@@ -2079,6 +2271,7 @@ export class Game {
     this.storm = def.bossKind === 'storm';
     this.frostLord = def.bossKind === 'frost';
     this.hell = def.bossKind === 'hell';
+    this.tech = def.bossKind === 'tech';
     this.x = def.start.x;
     this.z = def.start.z;
     this.y = this.eyeY = this.arena.groundBox(this.x, this.z, PLAYER_R);
@@ -2086,6 +2279,7 @@ export class Game {
     this.yaw = def.start.yaw;
     this.initScene();
     this.initGates();
+    this.initLab();
     this.arena.computeFlow(this.x, this.z);
   }
 
@@ -2143,7 +2337,7 @@ export class Game {
 
   /** Farbe der Zauber des Fürsten dieser Arena */
   get bossCol(): RGB {
-    return this.ash ? ASH : this.tide ? TIDE : this.storm ? VOLT : this.frostLord ? RIME : this.hell ? INFERNO : CURSE;
+    return this.ash ? ASH : this.tide ? TIDE : this.storm ? VOLT : this.frostLord ? RIME : this.hell ? INFERNO : this.tech ? PLASM : CURSE;
   }
 
   /** Zorn der Gruft: gefallene Fürsten – jeder wiegt schwerer als der davor –, gewichtet mit dem Schwierigkeitsgrad */
@@ -2286,6 +2480,7 @@ export class Game {
     if (A.hasStorm) this.updateStorm(dt);
     if (A.hasSnow) this.updateSnow(dt);
     if (A.hasEmbers) this.updateCinders(dt);
+    if (this.lasers.length || this.tanks.length) this.updateLab(dt);
     if (this.icicles.length) this.updateIcicles(dt);
     if (A.hasScene) this.updateScene(dt);
     if (A.hasLava) this.updateEmbers(dt);
@@ -2701,12 +2896,17 @@ export class Game {
         e.burn = BURN_TIME;
         this.damage(e, dmg, dx, dz, this.x + dx * t, ey, this.z + dz * t, true);
       }
+      // ... auch durch jeden Versuchstank auf seinem Weg
+      for (const tk of this.tanks) if (this.tankOnRay(tk, dx, dz, endT) >= 0) this.hitTank(tk, dmg);
     } else {
+      // ein Versuchstank in der Schusslinie fängt ab, was hinter ihm steht
+      const tank = this.tanks.length ? this.tankRay(dx, dz, endT) : null;
+      const lim = tank ? Math.min(farT, this.tankT) : farT;
       // das vorderste Monster – und bei glühenden Läufen noch das dahinter
       let first: Enemy | null = null,
         second: Enemy | null = null;
-      let t1 = farT,
-        t2 = farT;
+      let t1 = lim,
+        t2 = lim;
       for (const e of this.enemies) {
         const t = this.rayHit(e, dx, dz, pierce ? t2 : t1);
         if (t < 0) continue;
@@ -2738,6 +2938,13 @@ export class Game {
           endT = t2;
           stopped = true;
         }
+      }
+      if (tank && !stopped) {
+        // der Schuss schlägt ins Glas
+        endT = this.tankT;
+        stopped = true;
+        hy = TANK_Y0 + rand(0.35, 1.1);
+        this.hitTank(tank, dmg);
       }
     }
 
@@ -2945,9 +3152,19 @@ export class Game {
       if (!A.los(this.x, this.z, e.x, e.z, A.shot)) continue;
       near.push([d, e]);
     }
+    const dmg = CS_DMG * this.armDmg;
+    // die Kette frisst sich auch ins Glas der Versuchstanks
+    for (const t of this.tanks) {
+      if (t.down > 0) continue;
+      const dx = t.x - this.x,
+        dz = t.z - this.z;
+      const d = Math.hypot(dx, dz);
+      if (d > CS_RANGE + TANK_R || Math.abs(angDiff(Math.atan2(dz, dx), this.yaw)) > CS_ARC) continue;
+      this.hitTank(t, dmg);
+      this.sawBite = 1;
+    }
     if (near.length === 0) return;
     near.sort((a, b) => a[0] - b[0]);
-    const dmg = CS_DMG * this.armDmg;
     for (let i = 0; i < Math.min(CS_MAX, near.length); i++) {
       const [d, e] = near[i];
       const n = d || 1;
@@ -3111,6 +3328,15 @@ export class Game {
           m.life = m.t;
           break;
         }
+        // ein Versuchstank im Weg: was nicht über ihn hinwegfliegt, schlägt ins Glas
+        if (m.t < m.life && this.tanks.length && m.y < TANK_Y1) {
+          const tk = this.tankAt(m.x, m.z, 0.12);
+          if (tk) {
+            m.life = m.t;
+            // der Plasmabolzen sprengt nichts: er ritzt nur das Glas
+            if (m.kind === M_PLASMA) this.hitTank(tk, PL_DMG * this.armDmg);
+          }
+        }
       }
       if (m.t >= m.life) this.missileEnds(m);
       else if (m.kind === M_ROCKET) {
@@ -3206,6 +3432,8 @@ export class Game {
       this.damage(e, dmg, 0, 0, e.x, cy, e.z, true, true);
       e.flash = Math.min(e.flash, 0.6);
     }
+    // Versuchstanks in Reichweite reißt sie mit: so pflanzt sich eine Explosion von Tank zu Tank fort
+    if (this.tanks.length) this.burstTanks(x, z, R);
     const dp = Math.hypot(this.x - x, this.z - z);
     // bei Dauerfeuer überlagern sich die Ladungen: jede weitere fällt leiser und sparsamer aus
     const calm = size === 0 && this.boomCool > 0;
@@ -3412,6 +3640,14 @@ export class Game {
           if (--b.cuts <= 0) {
             b.life = b.t;
             break;
+          }
+        }
+        // am Glas eines Versuchstanks zerspringt es – und der Tank gleich mit
+        if (b.t < b.life && this.tanks.length) {
+          const tk = this.tankAt(b.x, b.z, 0.2);
+          if (tk) {
+            this.hitTank(tk, TANK_HP);
+            b.life = b.t;
           }
         }
       }
@@ -3692,6 +3928,8 @@ export class Game {
       s.done = true;
       this.parts.burst(s.x, s.y, s.z, 10, BILE, 3, 0.4, 0.05, 1);
     }
+    // ... und die Versuchstanks ringsum bersten
+    if (this.tanks.length) this.burstTanks(this.x, this.z, R);
 
     // Wucht
     this.rings.push({ x: this.x, z: this.z, radius: R, col, t: 0, life: 0.45, glow: 1.25 });
@@ -4239,8 +4477,8 @@ export class Game {
     if (!INTROS[type] || this.introMet.has(type)) return;
     this.introMet.add(type);
     const bit = INTRO_ORDER.indexOf(type) * 2;
-    if (((LORE.seen >> bit) & 3) >= INTRO_TIMES) return;
-    LORE.seen += 1 << bit;
+    if (((LORE.seen >>> bit) & 3) >= INTRO_TIMES) return;
+    LORE.seen += 2 ** bit;
     const [name, tip, col] = INTROS[type]!;
     this.introQueue.push({ title: 'NEU: ' + name, tip, col, time: INTRO_TIME });
   }
@@ -4253,9 +4491,12 @@ export class Game {
   private learn(key: Lesson, quiet = false): boolean {
     if (this.learned.has(key)) return false;
     this.learned.add(key);
-    const bit = (INTRO_ORDER.length + LESSON_ORDER.indexOf(key)) * 2;
-    if (((LORE.seen >> bit) & 3) >= INTRO_TIMES) return false;
-    LORE.seen += 1 << bit;
+    // zwei Bit je Hinweis, sechzehn Hinweise je Zahl: die ersten stehen in `seen`, die übrigen in `more`
+    const n = INTRO_ORDER.length + LESSON_ORDER.indexOf(key);
+    const word = n < 16 ? 'seen' : 'more';
+    const bit = (n % 16) * 2;
+    if (((LORE[word] >>> bit) & 3) >= INTRO_TIMES) return false;
+    LORE[word] += 2 ** bit;
     const [title, tip, col] = LESSONS[key];
     if (!quiet) this.introQueue.push({ title, tip, col, time: INTRO_TIME });
     return true;
@@ -4316,6 +4557,7 @@ export class Game {
       packT: 0,
       lead: null,
       escort: false,
+      laserT: 0,
     };
     // Morsch: alles zerfällt beim ersten Treffer – nur der Koloss (und der Langfinger) hält ein paar mehr aus
     if (this.mutator === 'brittle' && type !== 'lord') e.hp = type === 'brute' ? Math.ceil(def.hp / 5) : type === 'thief' ? 3 : 1;
@@ -4348,6 +4590,7 @@ export class Game {
     const e = this.spawn('lord', p.x, p.z);
     if (this.ash) e.def = ASH_LORD;
     if (this.hell) e.def = HELL_LORD;
+    if (this.tech) e.def = TECH_LORD;
     e.hp = e.maxHp = Math.round((BOSS_HP + BOSS_HP_STEP * (n - 1)) * this.diff.bossHp);
     e.spawnT = BOSS_SPAWN;
     e.dieT = BOSS_DIE;
@@ -4413,6 +4656,8 @@ export class Game {
         if (e.act === ACT_RING && this.frostLord && this.whiteK < 1 && this.whiteCool <= 0) e.act = ACT_WHITE;
         // der Höllenfürst ruft statt des Rings den Funkensturm – tobt er schon, lässt er Glutbrocken regnen (siehe volley)
         if (e.act === ACT_RING && this.hell && this.cinderPhase === 0 && this.cinderCool <= 0) e.act = ACT_CINDER;
+        // der Maschinenfürst löst statt des Rings die Abriegelung aus – läuft sie schon, zündet er den Schneidstrahl (siehe volley)
+        if (e.act === ACT_RING && this.tech && this.lockPhase === 0 && this.lockCool <= 0) e.act = ACT_LOCK;
       }
       e.state = S_WINDUP;
       e.t = 0;
@@ -4460,6 +4705,9 @@ export class Game {
       } else if (e.act === ACT_CINDER) {
         this.startCinders(CINDER_WARN_LORD, 6 + Math.min(3, this.bossCount) + (rage ? 1.5 : 0));
         this.flashes.push({ x: e.x, y: cy, z: e.z, radius: 9, col: INFERNO, t: 0, life: 0.4, ball: 0 });
+      } else if (e.act === ACT_LOCK) {
+        this.startLockdown(LOCK_WARN_LORD, 6 + Math.min(3, this.bossCount) + (rage ? 1.5 : 0));
+        this.flashes.push({ x: e.x, y: cy, z: e.z, radius: 9, col: LASER_COL, t: 0, life: 0.4, ball: 0 });
       } else if (e.act === ACT_SUMMON) {
         const n = (rage ? 5 : 3) + Math.min(2, this.bossCount - 1);
         for (let i = 0; i < n; i++) {
@@ -4491,7 +4739,8 @@ export class Game {
       e.volley--;
       this.volley(e, rage, dist, true);
     }
-    if (e.t >= d.recover && e.volley <= 0) {
+    // solange sein Schneidstrahl brennt, steht er still und hält ihn
+    if (e.t >= d.recover && e.volley <= 0 && !this.cutter) {
       e.state = S_CHASE;
       e.t = 0;
       e.cool = rand(1.0, 1.6) * tempo;
@@ -4523,7 +4772,12 @@ export class Game {
       else this.erupt(e, second);
       return;
     }
-    const kind = this.ash ? 2 : this.storm ? 3 : this.frostLord ? 4 : this.hell ? 5 : 1;
+    // der Maschinenfürst zündet den Schneidstrahl – einmal je Zauber, auch wenn eine Nachsalve fällig wäre
+    if (e.act !== ACT_FAN && this.tech) {
+      if (!second) this.sweep(e, rage);
+      return;
+    }
+    const kind = this.ash ? 2 : this.storm ? 3 : this.frostLord ? 4 : this.hell ? 5 : this.tech ? 6 : 1;
     if (e.act === ACT_FAN) {
       const n = 5 + (rage ? 2 : 0);
       // leicht vorgehalten, wie beim Speier; die Nachsalve zielt neu
@@ -5524,6 +5778,9 @@ export class Game {
     // ... und der Funkensturm; Glutbrocken, deren Mal erst glimmt, bleiben am Himmel
     this.meteors = this.meteors.filter((m) => m.t >= m.at - METEOR_FALL);
     this.endCinders();
+    // ... und die Abriegelung ist aufgehoben, sein Schneidstrahl erloschen
+    this.cutter = null;
+    this.endLockdown();
     this.bossKills++;
     this.calmT = BOSS_DIE + BOSS_CALM;
     this.budget = Math.min(this.budget, 4);
@@ -5555,7 +5812,7 @@ export class Game {
     this.parts.burst(e.x, cy, e.z, 120, e.def.gore, 8, 1.2, 0.09, 3.5);
     this.parts.burst(e.x, cy, e.z, 40, WHITE, 5, 0.6, 0.06, 3);
     this.rings.push({ x: e.x, z: e.z, radius: 9, col: this.bossCol, t: 0, life: 0.7, glow: 1.4 });
-    this.addDecal(e.x, e.z, 2.6, this.ash || this.hell ? [0.3, 0.12, 0.05] : [0.3, 0.1, 0.4]);
+    this.addDecal(e.x, e.z, 2.6, this.ash || this.hell ? [0.3, 0.12, 0.05] : this.tech ? [0.08, 0.3, 0.16] : [0.3, 0.1, 0.4]);
     this.endFlood();
     this.shake = 2.5;
     this.screenFlash = Math.max(this.screenFlash, 0.3);
@@ -6740,6 +6997,14 @@ export class Game {
         if (s.vy === 0 && s.y > g + 0.66) s.y = Math.max(g + 0.66, s.y - 2.6 * dt);
         if (s.y < g + 0.1) wall = true;
       }
+      // ein heiler Versuchstank fängt Geschosse ab: Deckung, solange das Glas hält
+      if (!wall && this.tanks.length && s.y < TANK_Y1) {
+        const tk = this.tankAt(s.x, s.z, 0.08);
+        if (tk) {
+          wall = true;
+          tk.flash = Math.max(tk.flash, 0.6);
+        }
+      }
       const dp = Math.hypot(s.x - this.x, s.z - this.z);
       const col = SHOT_COLS[s.kind];
       if (!this.dead && dp < 0.42 && s.life > 0 && s.y > this.y - 0.2 && s.y < this.y + 1.3) {
@@ -6913,6 +7178,8 @@ export class Game {
         }
         this.damage(e, d < R * 0.55 ? 8 : 4, 0, 0, e.x, e.y + e.def.fly + e.def.h * 0.5, e.z, b.byPlayer, true);
       }
+      // platzt ein Blähbauch neben einem Versuchstank, birst der mit
+      if (this.tanks.length) this.burstTanks(b.x, b.z, R * 0.8);
       const dp = Math.hypot(this.x - b.x, this.z - b.z);
       if (dp < R) this.hurt(8 + 24 * (1 - dp / R), b.x, b.z);
       this.parts.burst(b.x, b.y + 0.6, b.z, 46, [1, 0.6, 0.15], 7, 0.8, 0.08, 3);
@@ -7134,7 +7401,8 @@ export class Game {
     this.sfx.rotte();
     let lead: Enemy | null = null;
     const path = A.def.spawnPath ?? 0;
-    const p = A.randomOpen(this.x, this.z, 7.5, 1e9, path);
+    // (im abgeriegelten Labor tritt auch die Rotte im Sektor des Spielers an)
+    const p = this.sectorSpawn() ?? A.randomOpen(this.x, this.z, 7.5, 1e9, path);
     const turn = Math.random() * 6.283;
     const angles: number[] = [];
     let cost = 0;
@@ -7190,7 +7458,8 @@ export class Game {
   private spawnPack(type: EType): void {
     // die ersten Sekunden nah genug, damit sofort etwas passiert
     const near = this.time < 6;
-    const p = this.arena.randomOpen(this.x, this.z, near ? 6 : 7.5, near ? 10 : 1e9, this.arena.def.spawnPath ?? 0);
+    // im abgeriegelten Labor: mitten im Sektor des Spielers
+    const p = this.sectorSpawn() ?? this.arena.randomOpen(this.x, this.z, near ? 6 : 7.5, near ? 10 : 1e9, this.arena.def.spawnPath ?? 0);
     const n = type === 'skull' ? (this.mutator === 'swarm' ? 6 : 4) : type === 'bloater' && this.mutator === 'powder' ? POWDER_PACK : 1;
     for (let i = 0; i < n; i++) {
       let x = p.x,
@@ -7534,6 +7803,648 @@ export class Game {
       const p = ((WHITE_PUSH * (this.white - 0.6)) / 0.4) * dt;
       A.moveStep(this, Math.cos(this.windA) * p, Math.sin(this.windA) * p, PLAYER_R);
     }
+  }
+
+  // ================================================================ Das Tech-Labor
+
+  /** Stellt die Versuchstanks auf ihre Sockel und schaltet die Laserschranken ein. */
+  private initLab(): void {
+    const def = this.arena.def;
+    for (const t of def.tanks ?? []) this.tanks.push({ x: t.x, z: t.z, kind: t.kind, hp: TANK_HP, down: 0, flash: 0, seed: Math.random() * 6.283 });
+    for (const l of def.lasers ?? []) {
+      const len = Math.hypot(l.bx - l.ax, l.bz - l.az) || 1;
+      const t = (l.phase % 1) * LASER_CYCLE;
+      const state = laserState(t);
+      this.lasers.push({ ax: l.ax, az: l.az, bx: l.bx, bz: l.bz, ux: (l.bx - l.ax) / len, uz: (l.bz - l.az) / len, len, x: (l.ax + l.bx) / 2, z: (l.az + l.bz) / 2, t, state, k: state === 2 ? 1 : 0 });
+    }
+    if (this.lasers.length === 0) return;
+    // ---- Sektoren: alles, was zusammenhängt, ohne dass eine Schranke dazwischenliegt
+    const A = this.arena;
+    const W = A.w,
+      H = A.h;
+    const sec = new Int16Array(W * H).fill(-1);
+    const sill = new Uint8Array(W * H);
+    for (const l of this.lasers) {
+      for (let d = 0.25; d < l.len; d += 0.5) sill[Math.floor(l.az + l.uz * d) * W + Math.floor(l.ax + l.ux * d)] = 1;
+    }
+    const stack: number[] = [];
+    for (let i0 = 0; i0 < W * H; i0++) {
+      if (A.solid[i0] || sill[i0] || sec[i0] >= 0) continue;
+      const id = this.sectorCells.length;
+      const cells: number[] = [];
+      sec[i0] = id;
+      stack.push(i0);
+      while (stack.length) {
+        const i = stack.pop()!;
+        // (Glut, Wasser und Treppen gehören zum Sektor – nur erscheint dort nichts)
+        if (!A.lava[i] && !A.water[i] && !A.stair[i]) cells.push(i);
+        const x = i % W;
+        for (const j of [i - W, i + W, x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1]) {
+          if (j < 0 || j >= W * H || A.solid[j] || sill[j] || sec[j] >= 0) continue;
+          sec[j] = id;
+          stack.push(j);
+        }
+      }
+      this.sectorCells.push(cells);
+    }
+    this.sector = sec;
+  }
+
+  /**
+   * Abgeriegelt: der Nachschub tritt im Sektor des Spielers aus dem Licht – er ist mit der Brut
+   * eingeschlossen. Eine freie Stelle dort, nicht zu nah und nicht zu fern; null, wenn sich keine
+   * findet (dann kommt der Nachschub wie sonst von irgendwo).
+   */
+  private sectorSpawn(): { x: number; z: number } | null {
+    const sec = this.sector;
+    if (!sec || this.lockPhase !== 2) return null;
+    const W = this.arena.w;
+    const id = sec[Math.floor(this.z) * W + Math.floor(this.x)];
+    if (id === undefined || id < 0) return null;
+    const cells = this.sectorCells[id];
+    if (cells.length === 0) return null;
+    // in einem kurzen Gangstück ist nirgends Platz in gebührendem Abstand: dort darf es näher sein
+    for (const min of [6.5, 4.5]) {
+      for (let tries = 0; tries < 24; tries++) {
+        const i = cells[Math.floor(Math.random() * cells.length)];
+        const x = (i % W) + 0.5,
+          z = ((i / W) | 0) + 0.5;
+        const d = Math.hypot(x - this.x, z - this.z);
+        if (d >= min && d <= 17) return { x, z };
+      }
+    }
+    return null;
+  }
+
+  /** Sekunden, bis die Abriegelung greift (0 = kein Alarm läuft) */
+  get lockIn(): number {
+    return this.lockPhase === 1 ? this.lockWarn - this.lockT : 0;
+  }
+
+  /** Sind die Gänge abgeriegelt? Dann die Sekunden, die es noch dauert (sonst 0). */
+  get lockLeft(): number {
+    return this.lockPhase === 2 ? Math.max(0.01, this.lockLen - this.lockT) : 0;
+  }
+
+  /** Alarm: nach `warn` Sekunden brennen `secs` Sekunden lang alle Laserschranken zugleich. */
+  startLockdown(warn: number, secs: number): void {
+    if (this.lockPhase !== 0 || this.lasers.length === 0) return;
+    this.lockPhase = 1;
+    this.lockT = 0;
+    this.lockWarn = warn;
+    this.lockLen = secs;
+    this.sirenT = 0.85;
+    this.lockdowns++;
+    this.sfx.alarm();
+  }
+
+  /** Die Abriegelung ist aufgehoben (ihre Zeit ist um, oder der Fürst ist gefallen). */
+  private endLockdown(): void {
+    if (this.lockPhase === 0) return;
+    const open = this.lockPhase === 2;
+    this.lockPhase = 0;
+    this.lockCool = LOCK_COOL;
+    this.lockNext = this.time + LOCK_EVERY + rand(0, 8);
+    if (!open) return;
+    // alle Schranken erlöschen; die, die ohnehin gleich wieder dran wären, lassen sich etwas Zeit
+    for (const l of this.lasers) if (laserState(l.t) !== 0) l.t = rand(0, LASER_OFF - 1.4);
+    this.sfx.lockEnd();
+  }
+
+  /**
+   * Brennt an dieser Stelle eine Laserschranke – oder zündet sie im nächsten Augenblick? Für alles,
+   * was ihr aus dem Weg gehen will (der Bot) oder sie anzeigt (das Radar).
+   */
+  laserNear(x: number, z: number, pad = 0.6): boolean {
+    const all = this.lockPhase === 1 && this.lockWarn - this.lockT < 0.6;
+    for (const l of this.lasers) {
+      if (l.state !== 2 && !all && !(l.state === 1 && this.lockPhase === 0 && LASER_OFF + LASER_WARN - l.t < 0.5)) continue;
+      if (laserDist2(l, x, z) < pad * pad) return true;
+    }
+    return false;
+  }
+
+  /**
+   * Das Labor läuft weiter, auch wenn niemand mehr forscht: die Laserschranken in den Gängen
+   * schalten reihum – Pause, Warnung, Strahl –, und von Zeit zu Zeit riegelt der Alarm alles ab:
+   * dann brennen sie alle zugleich. Wer hindurchmuss, springt; die Brut läuft hinein und wird
+   * zerschnitten. Dazu die Versuchstanks, die sich nach dem Bersten wieder füllen, und der
+   * Schneidstrahl des Maschinenfürsten.
+   */
+  private updateLab(dt: number): void {
+    const tt = this.time;
+    if (!this.dead && this.lasers.length) {
+      // die Abriegelung kommt reihum – solange ein Fürst wütet oder sich ankündigt, löst nur er sie aus
+      if (this.lockPhase === 0) {
+        this.lockCool = Math.max(0, this.lockCool - dt);
+        if (this.boss || this.bossIn > 0 || this.heraldIn > 0 || this.calmT > 0 || this.choice) this.lockNext = Math.max(this.lockNext, tt + 10);
+        else if (this.wave >= 2 && tt >= this.lockNext) this.startLockdown(LOCK_WARN, LOCK_TIME + Math.min(4, this.wave * 0.25));
+      } else {
+        this.lockT += dt;
+        if (this.lockPhase === 1) {
+          this.sirenT -= dt;
+          if (this.sirenT <= 0) {
+            this.sirenT += 0.85;
+            this.sfx.siren();
+          }
+          if (this.lockT >= this.lockWarn) {
+            this.lockPhase = 2;
+            this.lockT = 0;
+            this.shake = Math.min(2.5, this.shake + 0.6);
+            this.sfx.lockdown();
+          }
+        } else if (this.lockT >= this.lockLen) this.endLockdown();
+      }
+    }
+    const locked = this.lockPhase === 2;
+    this.alarm = damp(this.alarm, locked ? 1 : this.lockPhase === 1 ? 0.55 : 0, locked ? 5 : 2.2, dt);
+
+    // ---- Laserschranken: jede in ihrem Takt; abgeriegelt brennen alle, und ihre Uhren stehen
+    for (const l of this.lasers) {
+      let state = 2;
+      if (!locked) {
+        l.t = (l.t + dt) % LASER_CYCLE;
+        state = laserState(l.t);
+        // der Alarm läuft: was noch aus ist, flackert schon
+        if (this.lockPhase === 1 && state === 0) state = 1;
+      }
+      if (state !== l.state) {
+        // einzelne Schranken hört man schalten – im Alarm geht das in der Sirene unter
+        if (this.lockPhase === 0 && state !== 0) {
+          const d = Math.hypot(l.x - this.x, l.z - this.z);
+          if (d < 22) {
+            const vol = clamp(1.15 - d / 20, 0.08, 1);
+            if (state === 2) this.sfx.laserOn(vol);
+            else this.sfx.laserWarn(vol);
+          }
+        }
+        l.state = state;
+      }
+      l.k = damp(l.k, state === 2 ? 1 : 0, state === 2 ? 30 : 16, dt);
+    }
+    // wer in einem brennenden Strahl steht, wird versengt – ein Treffer wie jeder andere: im Sprung geht man hindurch
+    if (!this.dead && this.iframes <= 0) {
+      const rr = LASER_R + PLAYER_R * 0.35;
+      for (const l of this.lasers) {
+        if (l.state !== 2 || laserDist2(l, this.x, this.z) > rr * rr) continue;
+        // der Schlag kommt von dem Sender, der näher ist
+        const a = Math.hypot(l.ax - this.x, l.az - this.z) < Math.hypot(l.bx - this.x, l.bz - this.z);
+        this.hurt(LASER_DMG, a ? l.ax : l.bx, a ? l.az : l.bz);
+        this.laserHits++;
+        this.parts.burst(this.x, this.y + 0.7, this.z, 14, LASER_COL, 3.5, 0.4, 0.045, 2);
+        this.sfx.laserBurn();
+        this.learn('laser');
+        break;
+      }
+    }
+    // ... und die Brut erst recht: sie kennt die Schranken nicht
+    for (const e of this.enemies) {
+      e.laserT = Math.max(0, e.laserT - dt);
+      if (e.laserT > 0 || e.type === 'lord' || e.state === S_SPAWN || !this.solidFoe(e)) continue;
+      const rr = LASER_R + e.def.radius * 0.5;
+      for (const l of this.lasers) {
+        if (l.state !== 2 || laserDist2(l, e.x, e.z) > rr * rr) continue;
+        this.cutBrood(e, LASER_HIT, LASER_COL);
+        break;
+      }
+    }
+
+    // ---- Versuchstanks: geborstene füllen sich wieder
+    for (const t of this.tanks) {
+      t.flash = Math.max(0, t.flash - dt * 5);
+      if (t.down <= 0) continue;
+      t.down -= dt;
+      if (t.down > 0) continue;
+      t.down = 0;
+      t.hp = TANK_HP;
+      t.flash = 1;
+      const c = TANKS[t.kind].col;
+      const d = Math.hypot(t.x - this.x, t.z - this.z);
+      if (d < 30) {
+        this.parts.burst(t.x, TANK_Y0 + 0.7, t.z, 12, c, 1.6, 0.6, 0.045, 1.2);
+        this.flashes.push({ x: t.x, y: TANK_Y0 + 0.7, z: t.z, radius: 4.5, col: c, t: 0, life: 0.4, ball: 0 });
+      }
+      if (d < 16) this.sfx.tankFill(this.volAt(t.x, t.z));
+    }
+    if (this.cutter) this.updateCutter(dt);
+  }
+
+  /**
+   * Ein Strahl schneidet ein Monster – die Laserschranke oder (beam) der Schneidstrahl des Fürsten.
+   * Ein Schild fängt den Schnitt ab und zerspringt. Was daran zugrunde geht, zählt für den Spieler
+   * und bringt seine Punkte – aber mehr nicht: kein Rausch, keine Beute, keine Seelen. Die Arbeit
+   * hat ja das Labor getan. (Nur der Langfinger lässt seinen Sack auch hier fallen.)
+   */
+  private cutBrood(e: Enemy, dmg: number, col: RGB, beam = false): void {
+    const cy = e.y + e.def.fly + e.def.h * 0.5;
+    e.laserT = LASER_TICK;
+    this.parts.burst(e.x, cy, e.z, 6, col, 3, 0.35, 0.045, 1.5);
+    const near = Math.hypot(e.x - this.x, e.z - this.z);
+    if (e.ward > 0) {
+      e.ward = 0;
+      e.wardFlash = 1;
+      this.parts.burst(e.x, cy, e.z, 14, MARKS.shield.col, 4, 0.5, 0.05, 2);
+      if (near < 14) this.sfx.shatter();
+      return;
+    }
+    e.hp -= dmg;
+    e.flash = 1;
+    if (near < 14) this.sfx.laserCut(this.volAt(e.x, e.z));
+    if (e.hp > 0) return;
+    if (e.type === 'thief') this.kill(e, true);
+    else {
+      this.kill(e, false);
+      this.kills++;
+      this.score += Math.round(e.def.score * this.level * this.greed);
+      if (near < 12 && this.popupT < 0.5) {
+        this.popup = 'ZERSCHNITTEN!';
+        this.popupCol = col;
+        this.popupT = 1;
+      }
+    }
+    if (beam) this.beamKills++;
+    else {
+      this.laserKills++;
+      if (near < 16) this.learn('schranke');
+    }
+  }
+
+  /** Trifft ein Strahl vom Spieler aus das Glas dieses Tanks? Dann der Abstand bis dorthin, sonst -1. */
+  private tankOnRay(t: Tank, dx: number, dz: number, maxT: number): number {
+    if (t.down > 0) return -1;
+    const ex = t.x - this.x,
+      ez = t.z - this.z;
+    const along = ex * dx + ez * dz;
+    if (along < 0.05 || along > maxT + TANK_R) return -1;
+    const off2 = ex * ex + ez * ez - along * along;
+    if (off2 >= TANK_R * TANK_R) return -1;
+    const hit = Math.max(0.05, along - Math.sqrt(TANK_R * TANK_R - off2));
+    return hit > maxT ? -1 : hit;
+  }
+
+  /** Der vorderste Versuchstank auf einem Strahl vom Spieler aus – sein Abstand steht danach in tankT. */
+  private tankRay(dx: number, dz: number, maxT: number): Tank | null {
+    let best: Tank | null = null;
+    this.tankT = maxT;
+    for (const t of this.tanks) {
+      const d = this.tankOnRay(t, dx, dz, this.tankT);
+      if (d < 0) continue;
+      best = t;
+      this.tankT = d;
+    }
+    return best;
+  }
+
+  /** Der Versuchstank, der an dieser Stelle steht (im Umkreis r um sein Glas) – oder null. */
+  private tankAt(x: number, z: number, r: number): Tank | null {
+    for (const t of this.tanks) {
+      if (t.down > 0) continue;
+      const dx = t.x - x,
+        dz = t.z - z;
+      const rr = TANK_R + r;
+      if (dx * dx + dz * dz < rr * rr) return t;
+    }
+    return null;
+  }
+
+  /** Alle Versuchstanks im Umkreis R, die von dort aus zu sehen sind, bersten (Explosion, Druckwelle). */
+  private burstTanks(x: number, z: number, R: number): void {
+    const A = this.arena;
+    for (const t of this.tanks) {
+      if (t.down > 0 || Math.hypot(t.x - x, t.z - z) > R + TANK_R || !A.los(x, z, t.x, t.z, A.shot)) continue;
+      this.burstTank(t);
+    }
+  }
+
+  /** Ein Treffer schlägt ins Glas: es splittert – und birst, wenn es genug abbekommen hat. */
+  private hitTank(t: Tank, dmg: number): void {
+    if (t.down > 0) return;
+    t.hp -= dmg;
+    t.flash = 1;
+    this.hitMarker = 1;
+    this.parts.burst(t.x, TANK_Y0 + rand(0.3, 1.1), t.z, 4, GLASS, 2.6, 0.35, 0.04, 2);
+    if (t.hp <= 0) this.burstTank(t);
+    else this.sfx.tankHit(this.volAt(t.x, t.z));
+  }
+
+  /**
+   * Der Tank birst, und was in ihm steckt, bricht aus: Kryo lässt alles ringsum erstarren, Tesla
+   * schleudert Blitze in die nächste Brut, Plasma geht als Feuerball hoch, Sog reißt einen Schlund
+   * auf. Dem Spieler tut nichts davon etwas – wer die Brut an einen Tank lockt, hat eine Falle.
+   */
+  private burstTank(t: Tank): void {
+    if (t.down > 0) return;
+    // zuallererst: eine Explosion kann den nächsten Tank mitreißen – diesen hier nicht noch einmal
+    t.down = TANK_REFILL + rand(0, 6);
+    t.hp = 0;
+    t.flash = 0;
+    this.tankBursts++;
+    const A = this.arena;
+    const { col, name } = TANKS[t.kind];
+    const y = TANK_Y0 + 0.7;
+    const kills = this.kills;
+    const dp = Math.hypot(t.x - this.x, t.z - this.z);
+    // Glas und Brühe
+    this.parts.burst(t.x, y, t.z, 26, GLASS, 5, 0.6, 0.045, 3);
+    this.parts.burst(t.x, y, t.z, 30, col, 4, 0.8, 0.06, 2.5);
+    this.flashes.push({ x: t.x, y, z: t.z, radius: 8, col, t: 0, life: 0.4, ball: 0.7 });
+    this.shake = Math.min(2.2, this.shake + 0.7 / (1 + dp * 0.25));
+    this.sfx.tankBreak(t.kind, 1 / (1 + dp * 0.08));
+
+    if (t.kind === 0) {
+      // Kryo: Kältewelle – alles ringsum erstarrt, die Splitter ritzen
+      for (const e of this.enemies) {
+        if (!this.solidFoe(e)) continue;
+        const d = Math.hypot(e.x - t.x, e.z - t.z);
+        if (d > KRYO_R + e.def.radius || !A.los(t.x, t.z, e.x, e.z, A.shot)) continue;
+        const cy = e.y + e.def.fly + e.def.h * 0.5;
+        e.chill = Math.max(e.chill, KRYO_CHILL);
+        this.damage(e, KRYO_DMG, 0, 0, e.x, cy, e.z, true, true);
+        e.flash = Math.min(e.flash, 0.5);
+        if (e.state !== S_DYING) this.parts.burst(e.x, cy, e.z, 6, FROST, 1.6, 0.5, 0.045, 0.5);
+      }
+      this.rings.push({ x: t.x, z: t.z, radius: KRYO_R, col: ICE, t: 0, life: 0.5, glow: 0.7 });
+      this.parts.burst(t.x, y, t.z, 40, FROST, 6, 0.7, 0.05, 1);
+    } else if (t.kind === 1) {
+      // Tesla: Blitze fahren in die Nächsten – was überlebt, taumelt
+      const near: [number, Enemy][] = [];
+      for (const e of this.enemies) {
+        if (!this.solidFoe(e)) continue;
+        const d = Math.hypot(e.x - t.x, e.z - t.z);
+        if (d <= TESLA_R + e.def.radius && A.los(t.x, t.z, e.x, e.z, A.shot)) near.push([d, e]);
+      }
+      near.sort((p, q) => p[0] - q[0]);
+      for (const [, e] of near.slice(0, TESLA_N)) {
+        if (e.state === S_DYING) continue;
+        const cy = e.y + e.def.fly + e.def.h * 0.55;
+        this.arcs.push({ pts: [t.x, y + 0.3, t.z, e.x, cy, e.z], t: 0, life: 0.24, col });
+        this.damage(e, TESLA_DMG, 0, 0, e.x, cy, e.z, true, true);
+        e.flash = Math.min(e.flash, 0.6);
+        if (e.type !== 'lord' && e.state !== S_DYING) this.stun(e, TESLA_DAZE);
+      }
+      // ein paar Blitze schlagen ins Leere, damit es auch ohne Opfer knistert
+      for (let i = near.length; i < 3; i++) {
+        const a = Math.random() * 6.283,
+          d = Math.min(rand(1.5, 3.2), A.ray(t.x, t.z, Math.cos(a), Math.sin(a), 3.2, A.shot) - 0.1);
+        if (d > 0.4) this.arcs.push({ pts: [t.x, y + 0.3, t.z, t.x + Math.cos(a) * d, rand(0.1, 1.6), t.z + Math.sin(a) * d], t: 0, life: 0.2, col });
+      }
+      this.rings.push({ x: t.x, z: t.z, radius: TESLA_R * 0.6, col, t: 0, life: 0.3, glow: 0.8 });
+    } else if (t.kind === 2) {
+      // Plasma: ein Feuerball – was ihn überlebt, brennt
+      for (const e of this.enemies) {
+        if (!this.solidFoe(e)) continue;
+        if (Math.hypot(e.x - t.x, e.z - t.z) <= PLASMA_R + e.def.radius && A.los(t.x, t.z, e.x, e.z, A.shot)) e.burn = Math.max(e.burn, BURN_TIME);
+      }
+      this.explode(t.x, 1, t.z, PLASMA_R, PLASMA_DMG, PLASMA_PUSH, col, 1);
+    } else {
+      // Sog: ein Schlund tut sich auf, wo der Tank stand
+      this.openVortex(t.x, t.z, SOG_SIZE);
+    }
+
+    const fell = this.kills - kills;
+    this.tankKills += fell;
+    if (this.popupT < 0.5 || fell > 0) {
+      this.popup = name + '!';
+      this.popupCol = col;
+      this.popupT = 1.2;
+    }
+    this.learn('tank');
+  }
+
+  /**
+   * Schneidstrahl des Maschinenfürsten: Arme aus Licht fahren aus ihm heraus und drehen sich um
+   * ihn – erst glimmen sie nur, dann brennen sie. Mauern halten sie auf; wer im Freien steht,
+   * springt hindurch oder läuft mit. In Raserei sind es drei statt zwei.
+   */
+  private sweep(e: Enemy, rage: boolean): void {
+    const arms = rage ? 3 : 2;
+    this.cutter = {
+      t: 0,
+      warn: CUT_WARN,
+      len: CUT_TIME + Math.min(1.5, 0.5 * (this.bossCount - 1)),
+      // der Spieler steht zu Beginn genau zwischen zwei Armen
+      a: Math.atan2(this.z - e.z, this.x - e.x) + Math.PI / arms,
+      w: (Math.random() < 0.5 ? 1 : -1) * CUT_SPEED * (rage ? 1.2 : 1),
+      arms,
+      dmg: e.def.damage + 6,
+      reach: new Array<number>(arms).fill(0),
+    };
+    this.flashes.push({ x: e.x, y: e.y + 1, z: e.z, radius: 7, col: PLASM, t: 0, life: 0.25, ball: 0 });
+    this.sfx.beamWarn();
+  }
+
+  /** Zum Testen: der Maschinenfürst zündet sofort den Schneidstrahl – `hot`: er brennt schon. */
+  castSweep(hot = false): void {
+    const e = this.boss;
+    if (!this.tech || !e || e.state === S_DYING || this.cutter) return;
+    this.sweep(e, false);
+    if (hot) this.cutter!.t = CUT_WARN + 0.4;
+    // gleich vermessen, damit er auch im stehenden Bild zu sehen ist
+    this.updateCutter(0);
+  }
+
+  private updateCutter(dt: number): void {
+    const c = this.cutter!;
+    const e = this.boss;
+    // fällt der Fürst, erlischt der Strahl mit ihm
+    if (!e || e.state === S_DYING) {
+      this.cutter = null;
+      return;
+    }
+    const A = this.arena;
+    // erstarrt der Fürst, dreht sich auch sein Strahl langsamer
+    const sdt = dt * this.slowOf(e);
+    const cold = c.t < c.warn;
+    c.t += sdt;
+    const hot = c.t >= c.warn;
+    if (c.t >= c.warn + c.len) {
+      this.cutter = null;
+      return;
+    }
+    if (hot && cold) {
+      this.shake = Math.min(2.5, this.shake + 0.5);
+      this.sfx.beam();
+    }
+    if (hot) c.a += c.w * sdt;
+    const cy = e.y + e.def.fly + e.def.h * 0.42;
+    const near = Math.hypot(e.x - this.x, e.z - this.z) < 34;
+    for (let i = 0; i < c.arms; i++) {
+      const a = c.a + (i / c.arms) * 6.283;
+      const dx = Math.cos(a),
+        dz = Math.sin(a);
+      // jedes Bild neu vermessen: die nächste Mauer hält den Arm auf
+      const reach = A.ray(e.x, e.z, dx, dz, CUT_REACH, A.shot);
+      c.reach[i] = reach;
+      if (!hot) continue;
+      // Funken, wo er sich in die Wand frisst
+      if (near && Math.random() < dt * 34) {
+        this.parts.spawn(e.x + dx * (reach - 0.06), cy + rand(-0.1, 0.1), e.z + dz * (reach - 0.06), -dx * rand(0.5, 3) + rand(-1.5, 1.5), rand(0, 3), -dz * rand(0.5, 3) + rand(-1.5, 1.5), rand(0.15, 0.4), 0.04, PLASM, 9, 1);
+      }
+      // der Spieler: ein Treffer wie jeder andere – der Sprung trägt hindurch
+      const px = this.x - e.x,
+        pz = this.z - e.z;
+      const along = px * dx + pz * dz;
+      if (!this.dead && this.iframes <= 0 && along > CUT_FROM && along < reach + 0.1 && Math.abs(px * dz - pz * dx) < CUT_R + PLAYER_R * 0.35) {
+        this.hurt(c.dmg, e.x, e.z);
+        this.beamHits++;
+        this.parts.burst(this.x, this.y + 0.7, this.z, 14, PLASM, 3.5, 0.4, 0.045, 2);
+        this.sfx.laserBurn();
+      }
+      // die eigene Brut schont er nicht
+      for (const o of this.enemies) {
+        if (o.laserT > 0 || o.type === 'lord' || o.state === S_SPAWN || !this.solidFoe(o)) continue;
+        const ox = o.x - e.x,
+          oz = o.z - e.z;
+        const al = ox * dx + oz * dz;
+        if (al < CUT_FROM || al > reach + 0.1 || Math.abs(ox * dz - oz * dx) > CUT_R + o.def.radius * 0.5) continue;
+        this.cutBrood(o, CUT_HIT, PLASM, true);
+      }
+      // ... und die Tanks, über die er streicht, bersten
+      for (const t of this.tanks) {
+        if (t.down > 0) continue;
+        const tx = t.x - e.x,
+          tz = t.z - e.z;
+        const al = tx * dx + tz * dz;
+        if (al < CUT_FROM || al > reach + TANK_R || Math.abs(tx * dz - tz * dx) > TANK_R) continue;
+        this.burstTank(t);
+      }
+    }
+  }
+
+  /** Alarm: Nebel, Grundlicht und Arbeitslicht kippen ins Rot und pulsieren mit der Sirene. */
+  private labTheme(t: Theme): Theme {
+    const a = this.alarm;
+    if (a < 0.004) return t;
+    const k = a * (0.72 + 0.28 * Math.sin(this.time * 5.2));
+    return { ...t, fog: mix3(t.fog, ALARM_FOG, 0.8 * k), ambient: mix3(t.ambient, ALARM_AMB, 0.78 * k), moonCol: mix3(t.moonCol, ALARM_AMB, 0.7 * k) };
+  }
+
+  /** Lichter des Labors: der Schneidstrahl, brennende Schranken in der Nähe, der Schimmer der Tanks. */
+  private labLights(r: Renderer, cam: Camera, time: number): void {
+    const L = r.lights;
+    const dk = this.dark;
+    const c = this.cutter,
+      e = this.boss;
+    if (c && e && c.t >= c.warn) {
+      const k = 0.75 * Math.min(1, (c.warn + c.len - c.t) * 4) * (0.9 + 0.1 * Math.sin(time * 47));
+      for (let i = 0; i < c.arms; i++) {
+        const a = c.a + (i / c.arms) * 6.283;
+        // zwei Lichter je Arm: eines nah am Fürsten, eines weiter draußen
+        for (const f of [3, 9]) {
+          const d = Math.min(f, c.reach[i] - 0.4);
+          if (d > 1) L.add(e.x + Math.cos(a) * d, e.y + 1, e.z + Math.sin(a) * d, 5.5, PLASM[0] * k, PLASM[1] * k, PLASM[2] * k);
+        }
+      }
+    }
+    // brennende Schranken tauchen ihren Gang in Rot
+    for (const l of this.lasers) {
+      if (l.k < 0.05) continue;
+      const d = Math.hypot(l.x - cam.x, l.z - cam.z);
+      if (d > 17) continue;
+      const k = 0.8 * l.k * clamp((17 - d) / 4, 0, 1);
+      L.add(l.x, 1, l.z, 4.6, LASER_COL[0] * k, LASER_COL[1] * k, LASER_COL[2] * k);
+    }
+    // die Tanks schimmern in der Farbe dessen, was in ihnen steckt
+    for (const t of this.tanks) {
+      if (t.down > 0) continue;
+      const d = Math.hypot(t.x - cam.x, t.z - cam.z);
+      if (d > 15) continue;
+      const col = TANKS[t.kind].col;
+      const k = (0.5 + 0.08 * Math.sin(time * 2.6 + t.seed) + 0.6 * t.flash) * (1 - 0.5 * dk) * clamp((15 - d) / 4, 0, 1);
+      L.add(t.x, TANK_Y0 + 0.75, t.z, 4.2, col[0] * k, col[1] * k, col[2] * k);
+    }
+  }
+
+  /** Was das Labor ausmacht: die Versuchstanks, die Strahlen der Laserschranken, der Schneidstrahl. */
+  private drawLab(r: Renderer, cam: Camera, time: number, rx: number, rz: number): void {
+    const L = r.lights;
+    // ---- Versuchstanks: ein Glaszylinder auf seinem Sockel; geborsten bleibt ein Stumpf mit Scherben
+    for (const t of this.tanks) {
+      const dx = t.x - cam.x,
+        dz = t.z - cam.z;
+      const d2 = dx * dx + dz * dz;
+      if (d2 > 52 * 52) continue;
+      L.sample(t.x, TANK_Y0 + 0.7, t.z, tmpL, 0.3);
+      const { col, sprite } = TANKS[t.kind];
+      if (t.down > 0) {
+        const rect = r.rects.labscherben;
+        r.world.billboard(rect, rx, rz, t.x, TANK_Y0, t.z, 0.75, (0.75 * rect.h) / rect.w, tmpL);
+        // kurz bevor er wieder voll ist, steigt die Brühe schon: ein Schimmer über dem Stumpf
+        if (t.down < 1.5 && d2 < 30 * 30) r.add.disc(rx, rz, t.x, TANK_Y0 + 0.5, t.z, 0.5, col[0], col[1], col[2], 0.3 * (1 - t.down / 1.5));
+        continue;
+      }
+      const rect = r.rects[sprite + (Math.floor(time * 2.6 + t.seed) & 1)];
+      r.world.billboard(rect, rx, rz, t.x, TANK_Y0, t.z, 0.75, (0.75 * rect.h) / rect.w, tmpL, WHITE, 1, t.flash * 0.55);
+      if (d2 < 30 * 30) r.add.disc(rx, rz, t.x, TANK_Y0 + 0.72, t.z, 0.95, col[0], col[1], col[2], 0.1 + 0.03 * Math.sin(time * 2.6 + t.seed) + 0.25 * t.flash);
+    }
+
+    // ---- Laserschranken: vier Strahlen von Linse zu Linse. Die Warnung flackert als dünner Faden.
+    const C = LASER_COL;
+    for (const l of this.lasers) {
+      if (l.state === 0 && l.k < 0.02) continue;
+      if (Math.hypot(l.x - cam.x, l.z - cam.z) > 48) continue;
+      if (l.state === 1) {
+        // im Alarm flackern sie hastiger
+        const fl = Math.sin(time * (this.lockPhase === 1 ? 52 : 34) + l.x * 3 + l.z) > 0 ? 0.7 : 0.2;
+        for (const y of LASER_Y) {
+          r.add.beam(l.ax, y, l.az, l.bx, y, l.bz, cam.x, cam.y, cam.z, 0.016, C[0], C[1], C[2], fl);
+          // die Linsen glimmen schon
+          r.add.disc(rx, rz, l.ax, y, l.az, 0.09, C[0], C[1], C[2], fl);
+          r.add.disc(rx, rz, l.bx, y, l.bz, 0.09, C[0], C[1], C[2], fl);
+        }
+        r.add.beam(l.ax, 0.025, l.az, l.bx, 0.025, l.bz, l.x, 60, l.z, 0.3, C[0], C[1], C[2], 0.17 * fl);
+      }
+      if (l.k < 0.02) continue;
+      const k = l.k * (0.9 + 0.1 * Math.sin(time * 53 + l.x * 2 + l.z));
+      for (const y of LASER_Y) {
+        r.add.beam(l.ax, y, l.az, l.bx, y, l.bz, cam.x, cam.y, cam.z, 0.075, C[0], C[1], C[2], 0.42 * k);
+        r.add.beam(l.ax, y, l.az, l.bx, y, l.bz, cam.x, cam.y, cam.z, 0.022, 1, 0.82, 0.74, 0.95 * k);
+        // die Linsen glühen
+        r.add.disc(rx, rz, l.ax, y, l.az, 0.13, C[0], C[1], C[2], 0.8 * k);
+        r.add.disc(rx, rz, l.bx, y, l.bz, 0.13, C[0], C[1], C[2], 0.8 * k);
+      }
+      // Widerschein auf dem Boden
+      r.add.beam(l.ax, 0.025, l.az, l.bx, 0.025, l.bz, l.x, 60, l.z, 0.5, C[0], C[1], C[2], 0.16 * k);
+    }
+
+    // ---- Schneidstrahl: erst dünne Fäden und ein Streifen am Boden, dann gleißende Balken
+    const c = this.cutter,
+      e = this.boss;
+    if (!c || !e) return;
+    const P = PLASM;
+    const y = e.y + e.def.fly + e.def.h * 0.42;
+    const hot = c.t >= c.warn;
+    for (let i = 0; i < c.arms; i++) {
+      const a = c.a + (i / c.arms) * 6.283;
+      const dx = Math.cos(a),
+        dz = Math.sin(a);
+      const reach = Math.max(CUT_FROM, c.reach[i]);
+      const x0 = e.x + dx * CUT_FROM * 0.5,
+        z0 = e.z + dz * CUT_FROM * 0.5;
+      const x1 = e.x + dx * reach,
+        z1 = e.z + dz * reach;
+      const mx = (x0 + x1) * 0.5,
+        mz = (z0 + z1) * 0.5;
+      if (!hot) {
+        const w = c.t / c.warn;
+        const fl = (0.2 + 0.6 * w) * (Math.sin(time * 44 + i * 2.1) > 0 ? 1 : 0.45);
+        r.add.beam(x0, y, z0, x1, y, z1, cam.x, cam.y, cam.z, 0.02, P[0], P[1], P[2], fl);
+        r.add.beam(x0, 0.03, z0, x1, 0.03, z1, mx, 60, mz, 0.34, P[0], P[1], P[2], 0.08 + 0.2 * w);
+      } else {
+        const fade = Math.min(1, (c.warn + c.len - c.t) * 4, (c.t - c.warn) * 9);
+        const fl = 0.86 + 0.14 * Math.sin(time * 61 + i * 2.1);
+        r.add.beam(x0, y, z0, x1, y, z1, cam.x, cam.y, cam.z, 0.3, P[0], P[1], P[2], 0.22 * fade * fl);
+        r.add.beam(x0, y, z0, x1, y, z1, cam.x, cam.y, cam.z, 0.13, P[0], P[1], P[2], 0.7 * fade * fl);
+        r.add.beam(x0, y, z0, x1, y, z1, cam.x, cam.y, cam.z, 0.045, 1, 1, 1, fade);
+        r.add.beam(x0, 0.03, z0, x1, 0.03, z1, mx, 60, mz, 0.55, P[0], P[1], P[2], 0.2 * fade);
+        // wo er auftrifft, gleißt es
+        r.add.disc(rx, rz, x1 - dx * 0.1, y, z1 - dz * 0.1, 0.55 + 0.1 * fl, P[0], P[1], P[2], 0.75 * fade);
+        r.add.disc(rx, rz, x1 - dx * 0.1, y, z1 - dz * 0.1, 0.22, 1, 1, 1, 0.9 * fade);
+      }
+    }
+    // der Kern, aus dem er kommt
+    const kk = hot ? 1 : c.t / c.warn;
+    r.add.disc(rx, rz, e.x, y, e.z, 0.5 + 0.3 * kk, P[0], P[1], P[2], 0.5 * kk);
   }
 
   // ================================================================ Kulisse
@@ -8184,7 +9095,7 @@ export class Game {
 
   /** Farbstimmung der Arena – unter dem Blutmond ins Rote verschoben, in der Finsternis fast schwarz. */
   theme(): Theme {
-    const t = this.cinderTheme(this.snowTheme(this.stormTheme()));
+    const t = this.labTheme(this.cinderTheme(this.snowTheme(this.stormTheme())));
     const dk = this.dark;
     if (dk < 0.004) return t;
     // Finsternis: Himmel, Nebel und Grundlicht versinken; nur was selbst leuchtet, bleibt
@@ -8318,6 +9229,7 @@ export class Game {
       const k = (lordE.state === S_WINDUP ? 1.05 + 0.3 * Math.sin(time * 30) : 0.6) * (lordE.state === S_SPAWN ? Math.min(1, lordE.t / lordE.spawnT) : 1);
       if (this.ash) L.add(lordE.x, 1.3, lordE.z, 5.5, 0.95 * k, 0.45 * k, 0.12 * k);
       else if (this.hell) L.add(lordE.x, lordE.y + 1.5, lordE.z, 7, 1.0 * k, 0.34 * k, 0.08 * k);
+      else if (this.tech) L.add(lordE.x, lordE.y + 1.5, lordE.z, 7, 0.32 * k, 1.0 * k, 0.5 * k);
       else L.add(lordE.x, lordE.y + 1.3, lordE.z, 5.5, 0.75 * k, 0.25 * k, 0.95 * k);
     }
     // Glutsäulen: das Mal glimmt, der Ausbruch leuchtet den Raum aus
@@ -8332,6 +9244,7 @@ export class Game {
       }
     }
     if (A.hasEmbers) this.cinderLights(r, cam, time);
+    if (this.lasers.length || this.tanks.length) this.labLights(r, cam, time);
     // Unwetter: Male glimmen schwefelgelb; getroffene Ableiter glühen nach
     const markCol = this.markCol;
     for (const b of this.bolts) {
@@ -8378,6 +9291,7 @@ export class Game {
     // in weitläufigen Arenen brennen ferne Lichter nicht mit: sie blenden mit dem Abstand aus
     const far = A.lights.length > 32;
     const reach = A.def.lightReach ?? 25;
+    const alarm = this.alarm;
     for (const l of A.lights) {
       let k: number;
       let c = l.col;
@@ -8401,8 +9315,14 @@ export class Game {
         const s = 0.5 + 0.5 * Math.sin(time * 2.1 + l.phase);
         k = (0.1 + 0.9 * s * s * s) * (1 - 0.6 * dk);
       } else if (l.mode === 'broken') k = brokenK(time, l.phase) * (1 - 0.92 * dk);
-      else if (l.mode === 'steady') k = 1 - 0.92 * dk;
-      else {
+      else if (l.mode === 'steady') {
+        k = 1 - 0.92 * dk;
+        if (alarm > 0.004) {
+          // Alarm: das Arbeitslicht kippt ins Rot und pulsiert mit der Sirene
+          c = mix3(l.col, ALARM_LAMP, 0.86 * alarm);
+          k *= 1 - 0.5 * alarm * (0.5 - 0.5 * Math.sin(this.time * 5.2));
+        }
+      } else {
         // Fackeln und Laternen flackern – in der Finsternis sind sie so gut wie aus
         k = (0.88 + 0.12 * Math.sin(time * 11 + l.phase) * Math.sin(time * 7.3 + l.phase * 2.1)) * (1 - 0.92 * dk);
       }
@@ -8442,6 +9362,7 @@ export class Game {
         else if (s.kind === 3) L.add(s.x, s.y, s.z, 3.2, 0.9, 0.78, 0.2);
         else if (s.kind === 4) L.add(s.x, s.y, s.z, 3.2, 0.3, 0.8, 0.95);
         else if (s.kind === 5) L.add(s.x, s.y, s.z, 3.2, 1.0, 0.36, 0.06);
+        else if (s.kind === 6) L.add(s.x, s.y, s.z, 3.2, 0.3, 1.0, 0.5);
         else L.add(s.x, s.y, s.z, 3.2, 0.8, 0.22, 0.75);
       }
     }
@@ -8512,6 +9433,7 @@ export class Game {
     }
 
     if (A.hasScene) this.drawScene(r, cam, time, rx, rz);
+    if (this.lasers.length || this.tanks.length) this.drawLab(r, cam, time, rx, rz);
 
     // ---- Eissiegel: ein Pfropf aus Eis füllt den Durchgang – von beiden Seiten eine Fläche, knapp
     // hinter der Laibung. Je weiter es reißt, desto heller glüht es aus den Sprüngen.
@@ -8764,9 +9686,9 @@ export class Game {
 
     // ---- Geschosse, Pickups
     for (const s of this.shots) {
-      // (Pechschädel sind eine Spur größer)
-      const sz = s.kind === 5 ? 0.4375 : 0.375;
-      r.world.billboard(r.rects[SHOT_SPRITES[s.kind] + (Math.floor(time * 14) & 1)], rx, rz, s.x, s.y - (s.kind === 5 ? 0.22 : 0.19), s.z, sz, sz, WHITE);
+      // (Pechschädel und Plasmabolzen sind eine Spur größer)
+      const sz = s.kind >= 5 ? 0.4375 : 0.375;
+      r.world.billboard(r.rects[SHOT_SPRITES[s.kind] + (Math.floor(time * 14) & 1)], rx, rz, s.x, s.y - (s.kind >= 5 ? 0.22 : 0.19), s.z, sz, sz, WHITE);
     }
     // Galle im Flug – und am Boden das Mal, wo sie gleich aufschlägt
     for (const s of this.globs) {

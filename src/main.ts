@@ -328,10 +328,10 @@ function boot(): void {
   let botField: Int16Array | null = null,
     botGoal = '';
   const botDir = { x: 0, z: 0 };
-  /** Richtung (Welt, normiert) zum Ziel – in Arenen mit Glut, Treppen oder Fallgittern auf dem Fußweg dorthin. */
+  /** Richtung (Welt, normiert) zum Ziel – in Arenen mit Glut, Treppen oder Fallgittern und im verwinkelten Labor auf dem Fußweg dorthin. */
   const botPath = (g: Game, gx: number, gz: number): void => {
     const A = g.arena;
-    if (!A.hasLava && !A.hasHeights && A.gates.length === 0) {
+    if (!A.hasLava && !A.hasHeights && A.gates.length === 0 && g.lasers.length === 0) {
       const l = Math.hypot(gx - g.x, gz - g.z) || 1;
       botDir.x = (gx - g.x) / l;
       botDir.z = (gz - g.z) / l;
@@ -356,19 +356,22 @@ function boot(): void {
     // ... und wer vor der Gewitterfront unter Dach steht, tritt nicht hinaus ins Freie
     // ... und ebenso wenig in den Funkensturm der Hölle
     const front = (g.frontLeft > 0 || (g.frontIn > 0 && g.frontIn < 2) || g.cinderLeft > 0 || (g.cinderIn > 0 && g.cinderIn < 2)) && !A.openSky(g.x, g.z);
-    if (!A.hasLava && !tide && !front) return c;
+    // ... und im Labor läuft er in keine Laserschranke, die brennt oder gleich zündet
+    const lab = g.lasers.length > 0;
+    if (!A.hasLava && !tide && !front && !lab) return c;
     const fx = Math.cos(g.yaw + c.turn),
       fz = Math.sin(g.yaw + c.turn);
-    const bad = (x: number, z: number): boolean => A.inLava(x, z) || (tide && !A.isSolid(x, z) && A.groundAt(x, z) < FLOOD_TOP) || (front && A.openSky(x, z));
-    if (A.inLava(g.x, g.z)) {
-      // nichts wie raus: zum nächsten festen Boden
+    const bad = (x: number, z: number): boolean =>
+      A.inLava(x, z) || (tide && !A.isSolid(x, z) && A.groundAt(x, z) < FLOOD_TOP) || (front && A.openSky(x, z)) || (lab && g.laserNear(x, z, 0.75));
+    if (A.inLava(g.x, g.z) || (lab && g.laserNear(g.x, g.z, 0.6))) {
+      // nichts wie raus: zum nächsten festen Boden (bzw. aus dem Strahl)
       for (let d = 0.6; d < 4; d += 0.6) {
         for (let k = 0; k < 8; k++) {
           const dx = Math.cos((k * Math.PI) / 4),
             dz = Math.sin((k * Math.PI) / 4);
           const x = g.x + dx * d,
             z = g.z + dz * d;
-          if (A.inLava(x, z) || A.isSolid(x, z)) continue;
+          if (A.inLava(x, z) || A.isSolid(x, z) || (lab && g.laserNear(x, z, 0.75))) continue;
           return { ...c, mx: -dx * fz + dz * fx, mz: dx * fx + dz * fz };
         }
       }
@@ -404,6 +407,8 @@ function boot(): void {
       wz = ml > 0.3 ? (fz * c.mz + fx * c.mx) / ml : fz;
     for (const d of [1.2, 2.3, 3.4]) if (A.isSolid(g.x + wx * d, g.z + wz * d)) return { ...c, dash: false };
     for (const d of [2.6, 3.3, 3.8]) if (A.inLava(g.x + wx * d, g.z + wz * d)) return { ...c, dash: false };
+    // ... und nicht mitten in einer Laserschranke (hindurch schon: der Sprung trägt)
+    if (g.lasers.length) for (const d of [2.9, 3.3, 3.7]) if (g.laserNear(g.x + wx * d, g.z + wz * d, 0.65)) return { ...c, dash: false };
     // ... und nicht aus dem Trockenen in die Flut
     if ((g.floodIn > 0 || g.floodUp) && g.y >= FLOOD_TOP) for (const d of [1.5, 2.6, 3.8]) if (A.groundAt(g.x + wx * d, g.z + wz * d) < FLOOD_TOP) return { ...c, dash: false };
     // ... und nicht aus dem Schutz des Dachs hinaus in die Gewitterfront
@@ -522,6 +527,30 @@ function boot(): void {
     for (const b of g.blazes) if (b.t < b.life - 0.6 && Math.abs(g.y - b.y) < 1) away(b.x, b.z, b.r + 0.4);
     for (const m of g.meteors) if (m.t < m.at && Math.abs(g.y - m.y) < 1.3 && away(m.x, m.z, METEOR_R + 0.6) && botSkill.dash && g.dashCool <= 0 && m.at - m.t < 0.3) dash = true;
     for (const s of g.globs) if (away(s.tx, s.tz, 1.6) && botSkill.dash && g.dashCool <= 0 && s.T - s.t < 0.25) dash = true;
+    // Schneidstrahl des Maschinenfürsten: kurz bevor ein Arm über einen hinwegstreicht, ihm entgegen hindurchspringen
+    const cut = g.cutter,
+      cl = g.boss;
+    if (cut && cl && cut.t >= cut.warn - 0.1) {
+      const bx = g.x - cl.x,
+        bz = g.z - cl.z;
+      const bl = Math.hypot(bx, bz) || 0.01;
+      const turnDir = Math.sign(cut.w);
+      for (let i = 0; i < cut.arms; i++) {
+        if (bl < 0.9 || bl > cut.reach[i] + 0.5) continue;
+        // so weit (rad) muss der Arm noch drehen, bis er einen trifft; er ist so breit wie `wide`
+        const gap = angDiff(Math.atan2(bz, bx), cut.a + (i / cut.arms) * 6.283) * turnDir;
+        const wide = 0.5 / bl;
+        if (gap < -wide || gap > Math.abs(cut.w) * 0.2 + wide) continue;
+        const tx = (bz / bl) * turnDir,
+          tz = (-bx / bl) * turnDir;
+        const fx = Math.cos(g.yaw),
+          fz = Math.sin(g.yaw);
+        fmz = tx * fx + tz * fz;
+        fmx = -tx * fz + tz * fx;
+        flee = true;
+        if (botSkill.dash && g.dashCool <= 0) dash = true;
+      }
+    }
     // die Flut: hinauf auf die nächste trockene Stelle, solange sie sich ankündigt oder steht
     if ((g.floodIn > 0 || g.floodUp) && g.y < FLOOD_TOP + 0.03) {
       const dry = g.arena.nearestAbove(g.x, g.z, FLOOD_TOP + 0.03);
@@ -650,6 +679,10 @@ function boot(): void {
     if (params.has('funkensturm') && g.arena.hasEmbers) g.startCinders(2.5, Number(params.get('funkensturm')) || 12);
     // &siegel=auf: alle Eissiegel der Frostwarte sind schon gebrochen
     if (params.get('siegel') === 'auf') g.openSeals();
+    // &alarm: im Tech-Labor heult gleich der Alarm, dann ist abgeriegelt (&alarm=N: N Sekunden lang)
+    if (params.has('alarm')) g.startLockdown(2.5, Number(params.get('alarm')) || 12);
+    // &strahl: der Maschinenfürst (so einer da ist) zündet den Schneidstrahl – &strahl=heiss: er brennt schon
+    if (params.has('strahl')) g.castSweep(params.get('strahl') === 'heiss');
   };
 
   // Für die Balance: ?sim=N spielt N Partien im Zeitraffer und meldet die Ergebnisse
@@ -680,7 +713,7 @@ function boot(): void {
       }
       const tot = lv.reduce((a, b) => a + b, 0);
       out.push(
-        `run ${k}: t=${game.time.toFixed(0)}s kills=${game.kills} score=${game.score} wave=${game.wave} cores=${game.corePicks} kerne=${CORE_KINDS.map((c) => c + ':' + (game.coreLog[c] ?? 0)).join(',')} waffen=${WEAPON_KINDS.map((c) => c + ':' + (game.armLog[c] ?? 0)).join(',')} entl=${game.discharges} nova=${game.novas} sprung=${game.dashes} glut=${game.scorches} fürst=${game.bossKills} altar=${game.boons} kraft=${game.powerPicks} licht=${game.lifePicks}/${game.revives} segen=${game.perkList.map((id) => id + (game.perks[id] > 1 ? game.perks[id] : '')).join('+') || '-'} multi=${game.bestMulti} male=${game.eliteKills} dieb=${game.thiefKills}/${game.thiefSeen} galle=${game.acidBurns} eigentor=${game.ownGoals} blitz=${game.boltKills}/${game.shocks} funken=${game.cinderStorms}/${game.ignitions} brocken=${game.meteorKills}/${game.meteorHits} brand=${game.fireBurns} siegel=${game.sealLog.map((t) => t.toFixed(0)).join('/') || '-'} rotten=${game.squads}/${game.routs} mut=${game.mutLog.join('+') || '-'} lv%=${lv
+        `run ${k}: t=${game.time.toFixed(0)}s kills=${game.kills} score=${game.score} wave=${game.wave} cores=${game.corePicks} kerne=${CORE_KINDS.map((c) => c + ':' + (game.coreLog[c] ?? 0)).join(',')} waffen=${WEAPON_KINDS.map((c) => c + ':' + (game.armLog[c] ?? 0)).join(',')} entl=${game.discharges} nova=${game.novas} sprung=${game.dashes} glut=${game.scorches} fürst=${game.bossKills} altar=${game.boons} kraft=${game.powerPicks} licht=${game.lifePicks}/${game.revives} segen=${game.perkList.map((id) => id + (game.perks[id] > 1 ? game.perks[id] : '')).join('+') || '-'} multi=${game.bestMulti} male=${game.eliteKills} dieb=${game.thiefKills}/${game.thiefSeen} galle=${game.acidBurns} eigentor=${game.ownGoals} blitz=${game.boltKills}/${game.shocks} funken=${game.cinderStorms}/${game.ignitions} brocken=${game.meteorKills}/${game.meteorHits} brand=${game.fireBurns} laser=${game.laserKills}/${game.laserHits} tanks=${game.tankBursts}/${game.tankKills} alarm=${game.lockdowns} strahl=${game.beamKills}/${game.beamHits} siegel=${game.sealLog.map((t) => t.toFixed(0)).join('/') || '-'} rotten=${game.squads}/${game.routs} mut=${game.mutLog.join('+') || '-'} lv%=${lv
           .slice(1)
           .map((v) => Math.round((v / tot) * 100))
           .join('/')} | ${marks.join(' ')}`,
@@ -783,9 +816,11 @@ function boot(): void {
   }
 
   LORE.seen = bot ? 0 : store.get('brut', 0);
+  LORE.more = bot ? 0 : store.get('lehren', 0);
   LORE.cores = bot ? 0 : store.get('kerne', 0);
   LORE.arms = bot ? 0 : store.get('waffen', 0);
   let loreSaved = LORE.seen,
+    moreSaved = LORE.more,
     coresSaved = LORE.cores,
     armsSaved = LORE.arms;
   const frame = (now: number): void => {
@@ -799,6 +834,11 @@ function boot(): void {
       // die Ersthinweise auf neue Monster kommen nur die ersten paar Male (der Bot zählt nicht mit)
       loreSaved = LORE.seen;
       if (!bot) store.set('brut', loreSaved);
+    }
+    if (LORE.more !== moreSaved) {
+      // ... sie füllen inzwischen zwei Zahlen
+      moreSaved = LORE.more;
+      if (!bot) store.set('lehren', moreSaved);
     }
     if (LORE.cores !== coresSaved) {
       // ebenso die Ersthinweise auf neue Kerne
@@ -1114,6 +1154,8 @@ function boot(): void {
     audio.setStorm(!weather || quiet ? 0 : inTitle ? 0.6 : hell ? 0.3 + 0.7 * game.cinder : 1, game.stormRoof, game.gust, game.arena.hasSnow || hell);
     // die Hölle brennt: ein Grollen aus der Tiefe, das im Funkensturm zum Brausen anschwillt
     audio.setInferno(!hell || quiet ? 0 : inTitle ? 0.3 : 0.24 + 0.76 * game.cinder, game.stormRoof);
+    // das Tech-Labor summt: Trafos und Lüftung – im Alarm legt sich ein Dröhnen darunter
+    audio.setLab(game.lasers.length === 0 || quiet ? 0 : inTitle ? 0.5 : 0.8, inTitle ? 0 : game.alarm);
     // die Kettensäge läuft nur, solange gespielt wird – in Pause, Segenswahl und Menüs schweigt der Motor
     if (mode !== 'playing') audio.saw(0);
 

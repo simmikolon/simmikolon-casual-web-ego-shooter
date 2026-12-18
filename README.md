@@ -274,7 +274,7 @@ Monster: Ghul (Nahkampf), Irrlicht (schneller Schädelschwarm), Speier
 und der Fürst (im Klosterhof der Gruftfürst, in der Krypta der Aschefürst, im
 Beinhaus der Gebeinfürst, in der Stufenstadt der Flutfürst, in der Sturmfeste
 der Sturmfürst, in der Frostwarte der Frostfürst, in der Hölle der
-Höllenfürst). Dazu kommt mit
+Höllenfürst, im Tech-Labor der Maschinenfürst). Dazu kommt mit
 den Wellen die übrige Brut der Gruft – jede Art verlangt eine eigene Antwort:
 
 | Monster | ab Welle | Eigenheit | Antwort |
@@ -324,7 +324,9 @@ Sturmfeste oder unter einem Glutbrocken der Hölle), ist das ein
 `EIGENTOR!`: der Kill zählt für den Spieler, mit doppelten Punkten. Geschieht
 etwas davon zum ersten Mal vor den eigenen Augen, steht einmal in der
 Hinweiszeile, was da gerade passiert ist (`GALLE ÄTZT AUCH DIE BRUT`) – wie
-die Ersthinweise nur die ersten beiden Male.
+die Ersthinweise nur die ersten beiden Male. Was im Tech-Labor in eine
+Laserschranke läuft, ist dagegen kein Eigentor, sondern ein schlichter Kill
+(siehe dort).
 
 ### Rotten
 
@@ -369,6 +371,7 @@ ersten Schuss losstürmt.
 | Die Sturmfeste | 3 Minuten in der Stufenstadt überleben |
 | Die Frostwarte | 3 Minuten in der Sturmfeste überleben |
 | Die Hölle | 3 Minuten in der Frostwarte überleben |
+| Das Tech-Labor | 3 Minuten in der Hölle überleben |
 
 Die nächste Arena öffnet sich noch während der Partie, sobald die Zeit
 erreicht ist (Einblendung und Fanfare); bis dahin steht das Ziel unter der
@@ -675,6 +678,84 @@ Schädel auf Pfählen säumen die Wege, Knochenhände greifen aus Asche und Glut
 Insel zu den Feuerschalen der Pyramide, und in jeder Feuerschale brennt
 Höllenfeuer.
 
+**Das Tech-Labor:** Kein Gemäuer mehr, sondern Stahl, Glas und Neonröhren –
+ein verlassenes Forschungslabor (96 x 76 Felder), in dem die Versuche
+weiterlaufen. In der Mitte liegt die **Kernhalle** mit vier Reaktorsäulen und
+einem Lichthof unter offenem Nachthimmel; dort steht der Altar. Von ihr führen
+vier **Hauptkorridore**, vier Felder breit und schnurgerade, zu den großen
+Hallen: im Norden die **Brutkammer** (Brutbehälter in der Wand, Seziertische),
+im Süden die **Schleuse** vor dem Schott (hier beginnt man), im Westen das
+**Rechenzentrum** zwischen Schrankreihen, im Osten die **Generatorhalle** mit
+ihren Teslaspulen. Außen herum verbindet ein Ring aus schmaleren
+**Ringkorridoren** die Hallen, mit einer Lagernische an jeder Ecke; neben den
+Hauptkorridoren nach Norden und Süden liegen vier **Nebenlabore**, jedes mit
+einer Tür zum Korridor und einem Durchgang zur Kernhalle. Schilder an den
+Mündungen nennen, wohin ein Gang führt (`BRUT`, `TOR`, `NETZ`, `VOLT`), und
+jede Halle hat ihre eigene Lichtfarbe.
+
+- **Laserschranken:** 26 Schwellen liegen quer in den Korridoren. Jede läuft
+  in ihrem eigenen Takt: gut dreieinhalb Sekunden Pause, eine Sekunde Warnung
+  (die Linsen glimmen, dünne Fäden flackern), dann brennen knapp zwei Sekunden
+  lang vier Strahlen von Wand zu Wand. Wer hineinläuft, verliert 14 Leben –
+  und gleich noch einmal, wenn er darin stehen bleibt. **Der Sprung trägt
+  hindurch.** Warnschilder und Streifen am Boden zeigen jede Schwelle; auf dem
+  Radar sind brennende Schranken rote Linien (blinkend, solange sie warnen).
+- **Der Laser schneidet auch die Brut.** Sie kennt die Schranken nicht und
+  läuft hinein: Irrlichter und Ghule überleben das selten, Schilde
+  zerspringen. Solche Kills zählen für den Spieler (`ZERSCHNITTEN!`) und
+  bringen ihre einfachen Punkte – aber weder Rausch noch Beute noch Seelen:
+  die Arbeit hat ja das Labor getan. Nur der Langfinger lässt seinen Sack auch
+  dort fallen.
+- **Versuchstanks:** In Hallen, Nebenlaboren und Nischen stehen zwanzig
+  Glaszylinder auf Sockeln. Ein paar Treffer (vier mit der MG) lassen sie
+  bersten, ebenso jede Explosion und Druckwelle in der Nähe, die Kettensäge
+  oder ein Sägeblatt – und was in ihnen steckt, bricht aus. Dem Spieler tut
+  nichts davon etwas: wer die Brut an einen Tank lockt, hat eine Falle. Solange
+  das Glas heil ist, fängt es außerdem feindliche Geschosse ab. Nach einer
+  knappen halben Minute ist ein geborstener Tank nachgefüllt. Auf dem Radar
+  sind heile Tanks kleine Marken in ihrer Farbe.
+
+  | Tank | Wirkung |
+  | --- | --- |
+  | Kryo (eisblau) | Kältewelle: alles im Umkreis erstarrt für gut vier Sekunden und nimmt etwas Schaden |
+  | Tesla (gelb) | Blitze fahren in die sechs Nächsten: kleines Volk fällt, der Rest taumelt |
+  | Plasma (orange) | ein Feuerball – was die Explosion überlebt, brennt |
+  | Sog (violett) | ein Schlund tut sich auf und reißt die Brut zusammen (wie beim Sog-Kern) |
+
+- **Die Abriegelung:** Ab der zweiten Welle heult immer wieder der Alarm –
+  dazwischen liegt etwa eine Dreiviertelminute Ruhe. Fünf Sekunden Vorwarnung
+  (`ABRIEGELUNG IN 5 - ALLE SCHRANKEN ZÜNDEN`: Sirene, das Licht kippt ins Rot,
+  alle Schranken flackern), dann brennen gut acht Sekunden lang (mit den Wellen
+  bis zu zwölf) **alle** Schranken zugleich (`ABGERIEGELT: 8 - SPRING DURCH DIE
+  STRAHLEN`). Das Labor ist dann in Sektoren zerschnitten – und der Nachschub
+  (auch jede Rotte) tritt so lange im Sektor des Spielers aus dem Licht: man
+  ist mit der Brut eingeschlossen. Nur in einem kurzen Gangstück zwischen zwei
+  Schranken ist dafür kein Platz – dort muss die Brut durch die Strahlen. Wer
+  hinauswill, springt durch einen Strahl. Es lohnt sich
+  also, beim Alarm dorthin zu gehen, wo man kämpfen will – am besten neben
+  einen vollen Tank.
+- Hier gibt es weniger Irrlichter (die holen die Schranken ohnehin aus der
+  Luft), dafür mehr Speier, Häscher, Glöckner, Kolosse und Schemen. Der
+  Nachschub erscheint näher am Spieler als in den anderen großen Arenen –
+  sonst liefe er auf dem langen Weg reihenweise in die Schranken.
+- **Der Maschinenfürst** – eine gepanzerte Kugel mit einem einzigen Auge –
+  feuert **Plasmabolzen**. Statt des Fluchrings löst er die Abriegelung aus,
+  mit nur gut drei Sekunden Vorwarnung (solange er da ist, kommt sie nur von
+  ihm). Läuft sie schon oder ist sie eben erst vorbei, zündet er den
+  **Schneidstrahl**: zwei Arme aus Licht fahren aus ihm heraus (in Raserei
+  drei), glimmen eine Sekunde lang als dünne Fäden und brennen dann knapp drei
+  Sekunden, während sie sich um ihn drehen – er selbst steht so lange still.
+  Mauern, Säulen und Schränke halten die Arme auf; wer im Freien steht,
+  springt hindurch oder läuft mit (16 Leben pro Treffer). Seine eigene Brut
+  schont der Strahl nicht, und Tanks, über die er streicht, bersten. Fällt der
+  Fürst, erlischt der Strahl, und die Abriegelung ist aufgehoben.
+
+Kulisse: Brutbehälter mit grüner Nährlösung in der Nordwand, Kadaver und
+Roboterarme auf den Seziertischen, blubbernde Kolben, Hologramme über den
+Schränken des Rechenzentrums, Teslaspulen auf den Generatoren, Fässer und ein
+Warnlicht am Schott, Dampf aus den Gitterrosten – und ein paar Leuchten mit
+Wackelkontakt.
+
 ## Entwickeln
 
 ```bash
@@ -728,6 +809,7 @@ src/
                    Wasser und Flut, Unwetter (Regen, Blitze, Gewitterfront),
                    Eissiegel, Eis und Schnee (Schneeböen, Whiteout, Eiszapfen),
                    Funkenflug und Funkensturm (Glutbrocken, Brandherde, Glut auf der Haut),
+                   Tech-Labor (Laserschranken, Versuchstanks, Abriegelung, Schneidstrahl),
                    Kulisse (Requisiten, Pinguine, die Gestalt unter dem Eis, Fußspuren), Spawn-Regisseur
     particles.ts   Partikel
 ```
@@ -756,7 +838,8 @@ zwei Punkten, `beacon` ein kreisendes Leuchtfeuer, `critters` Getier ohne
 Anteil am Kampf, `deep` die Runde dessen, was unter dem Eis schwimmt. Lichter
 kennen neben dem Flackern drei Betriebsarten (`mode`): `blink` (Warnlicht),
 `broken` (Wackelkontakt) und `steady`. Die Sprites der Frostwarte stehen in
-`src/art/frost.ts`, die der Hölle in `src/art/hell.ts`.
+`src/art/frost.ts`, die der Hölle in `src/art/hell.ts`, die des Tech-Labors in
+`src/art/labor.ts`.
 Optional: Monster-Mischung (`mix`),
 Tonart der Musik (`musicKey`), ein Hinweis zur ersten Welle (`tip`) sowie Name,
 Färbung und Kampfweise des Fürsten (`boss`, `bossTint`, `bossKind`).
@@ -863,10 +946,30 @@ liegt die Lava hier auf mehreren Höhenstufen – ihre Oberfläche kennt
 hohen Sockeln nebeneinanderstehen (die Kraterwand über drei Terrassen), ihre
 Flanke zur niedrigeren Nachbarin, statt dort durchsichtig zu sein.
 
+Das Tech-Labor tippt seine Karte nicht als ASCII, sondern setzt sie aus
+Rechtecken zusammen (`planLab()` in `src/game/arena.ts`): Hallen, Korridore
+und Nebenräume werden als Kästen eingetragen und an beiden Achsen gespiegelt;
+dabei fallen die Versuchstanks (`ArenaDef.tanks`), die Laserschranken
+(`ArenaDef.lasers`), Deckenleuchten und Sektorschilder gleich mit ab.
+`CellType.roofTex` gibt niedrigen Blöcken (Sockel, Tische) eine eigene
+Deckfläche. Die Schranken stehen nicht im Gitter: `Game.updateLab()` schaltet
+sie reihum, prüft Spieler und Brut gegen die Strecke von Sender zu Sender und
+zeichnet die Strahlen jedes Bild neu als additive Bänder (`FxBatch.beam`) –
+ebenso den Schneidstrahl des Fürsten, dessen Arme jedes Bild neu bis zur
+nächsten Mauer vermessen werden. Für die Abriegelung flutet das Spiel einmal
+alle Zellen, ohne eine Schwelle zu überschreiten (`Game.sector`): daraus
+ergibt sich, in welchem Sektor der Spieler steht und wo sein Nachschub
+erscheint. Der Alarm ist wie Whiteout und Funkensturm ein einziger Wert
+(`Game.alarm`), den `Game.theme()` in Nebel und Grundlicht mischt; die
+Deckenleuchten färben sich über denselben Wert rot. `Game.laserNear()` sagt
+Bot und Radar, wo es brennt oder gleich brennen wird. Mit dem Labor ist der
+Kachelstapel 286 Lagen hoch – `Renderer.setTiles()` meldet in der Konsole,
+falls eine Grafikkarte weniger Lagen fasst.
+
 ### Hilfen zum Testen (URL-Parameter)
 
 - `?arena=2` (oder `?arena=krypta`, `?arena=beinhaus`, `?arena=stufenstadt`,
-  `?arena=sturmfeste`, `?arena=frostwarte`, `?arena=hoelle`) – startet in dieser
+  `?arena=sturmfeste`, `?arena=frostwarte`, `?arena=hoelle`, `?arena=labor`) – startet in dieser
   Arena, auch wenn sie noch gesperrt ist; `?unlock` öffnet für diesen Besuch
   alle Arenen
 - `?stufe=1` (oder `?stufe=novize`, `pilger`, `templer`, `maertyrer`) – wählt
@@ -881,7 +984,10 @@ Flanke zur niedrigeren Nachbarin, statt dort durchsichtig zu sein.
   aufziehen (`&front=20`: sie tobt 20 Sekunden), `&whiteout` in der Frostwarte
   den Whiteout (`&whiteout=20` ebenso); `&siegel=auf` bricht dort alle
   Eissiegel sofort; `&funkensturm` lässt in der Hölle gleich den Funkensturm
-  losbrechen (`&funkensturm=20`: er tobt 20 Sekunden)
+  losbrechen (`&funkensturm=20`: er tobt 20 Sekunden); `&alarm` löst im
+  Tech-Labor gleich die Abriegelung aus (`&alarm=20`: sie dauert 20 Sekunden),
+  `&strahl` lässt den Maschinenfürsten – so einer da ist, etwa mit `?zoo=lord` –
+  den Schneidstrahl zünden (`&strahl=heiss`: er brennt schon)
 - `&nur=toad` – nur diese Art kommt als Nachschub (`leaper` = Häscher,
   `wraith` = Schemen, `toad` = Unke, `ringer` = Glöckner, `slime` = Gallert,
   ebenso `grunt`, `skull`, `spitter`, `bloater`, `brute`); `&ohne=wraith,slime`
@@ -905,7 +1011,7 @@ Flanke zur niedrigeren Nachbarin, statt dort durchsichtig zu sein.
 - `?sim=5` – spielt 5 Partien im Zeitraffer, Ergebnis in der Konsole
   (`&cores=0` / `&alt=0` / `&dash=0`: der Bot ignoriert Kerne, die Entladung
   bzw. den Sprung; `&arena=2` für die Glutkrypta, `&arena=3` fürs Beinhaus,
-  `&arena=4` für die Stufenstadt, `&arena=5` für die Sturmfeste, `&arena=6` für die Frostwarte, `&arena=7` für die Hölle; `&stufe=...` und `&perk=...` wie oben;
+  `&arena=4` für die Stufenstadt, `&arena=5` für die Sturmfeste, `&arena=6` für die Frostwarte, `&arena=7` für die Hölle, `&arena=8` für das Tech-Labor; `&stufe=...` und `&perk=...` wie oben;
   `&simmax=1800` lässt eine Partie höchstens so viele Sekunden dauern, sonst
   900; `&kern=frost` misst einen Kern allein, `&waffe=plasma` eine Sonderwaffe,
   `&waffe=aus` die Partie ohne). In der Ausgabe stehen u. a.
@@ -916,7 +1022,10 @@ Flanke zur niedrigeren Nachbarin, statt dort durchsichtig zu sein.
   unter einem Häscher, am Blitz oder unter einem Glutbrocken starben), `blitz` (vom Blitz erschlagene
   Monster / Treffer am Spieler), `funken` (Funkenstürme / wie oft der Spieler
   Feuer fing), `brocken` (vom Glutbrocken erschlagene Monster / Treffer am
-  Spieler), `brand` (Schläge durch Brandherde), `siegel` (Sekunde, in der jedes Eissiegel
+  Spieler), `brand` (Schläge durch Brandherde), `laser` (von Laserschranken
+  zerschnittene Monster / Treffer am Spieler), `tanks` (geborstene Versuchstanks /
+  was dabei fiel), `alarm` (Abriegelungen), `strahl` (vom Schneidstrahl
+  zerschnittene Monster / Treffer am Spieler), `siegel` (Sekunde, in der jedes Eissiegel
   brach) und `rotten` (eingezogene / zersprengte Rotten). Richtwert für die Abstimmung im Klosterhof: der Bot hält
   als Märtyrer gut 3 Minuten durch, als Templer gut 5, als Pilger gut 10, als
   Novize über 20.
@@ -924,7 +1033,8 @@ Flanke zur niedrigeren Nachbarin, statt dort durchsichtig zu sein.
   (z. B. `game.startFlood()` in der Stufenstadt, `game.startFront(3, 10)` oder
   `game.callBolt(x, z, 1)` in der Sturmfeste, `game.startWhiteout(10)` oder
   `game.openSeals()` in der Frostwarte, `game.startCinders(3, 12)` oder
-  `game.callMeteor(x, z, 1.5)` in der Hölle)
+  `game.callMeteor(x, z, 1.5)` in der Hölle, `game.startLockdown(3, 10)` oder
+  `game.castSweep()` im Tech-Labor)
 - `?debug=art` – zeigt alle erzeugten Grafiken; `&ab=163` beginnt bei dieser
   Kachel, `&spr=ping` zeigt nur die Sprites, deren Name so anfängt – jedes
   einzeln; `&zoom=3` vergrößert

@@ -14,12 +14,14 @@ import {
   GATE_SHUT,
   HOT_LEVEL,
   INFERNO,
+  LASER_COL,
   LEVEL_COLORS,
   MARKS,
   MUTATORS,
   PERKS,
   SEAR_OUT,
   SOUL,
+  TANKS,
   TWIN_LEVEL,
   WEAPONS,
   type PerkId,
@@ -111,6 +113,8 @@ const TIDE_DUE: RGB = [0.45, 0.95, 1];
 const VOLT_DUE: RGB = [1, 0.9, 0.35];
 /** Warnung vor dem Funkensturm der Hölle */
 const CINDER_DUE: RGB = [1, 0.62, 0.22];
+/** Warnung vor der Abriegelung des Tech-Labors: Alarmrot, das ins Orange spielt */
+const LOCK_DUE: RGB = [1, 0.42, 0.2];
 /** Glut auf der Haut, kurz vor dem Entflammen */
 const WHITE_HOT: RGB = [1, 0.86, 0.5];
 /** Seelenlicht: so leuchten die Laternen unter den Dächern der Hölle – und so zeigt das Radar das nächste Dach */
@@ -1255,6 +1259,13 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       hud.text(g.ablaze ? 'DU BRENNST! UNTER EIN DACH' : 'FUNKENSTURM! UNTER EIN DACH', cx, boss && ui.unlockT <= 0 ? 46 : 37, 1, BLOOD, 0.5, 0.7);
     }
 
+    // die Abriegelung: erst die Warnung mit Frist, dann – solange sie gilt – wie lange noch
+    if (g.lockIn > 0) {
+      if (Math.floor(ui.clock * 6) & 1) hud.text('ABRIEGELUNG IN ' + Math.ceil(g.lockIn) + ' - ALLE SCHRANKEN ZÜNDEN', cx, boss && ui.unlockT <= 0 ? 46 : 37, 1, LOCK_DUE, 0.5, 0.7);
+    } else if (g.lockLeft > 0) {
+      hud.text('ABGERIEGELT: ' + Math.ceil(g.lockLeft) + ' - SPRING DURCH DIE STRAHLEN', cx, boss && ui.unlockT <= 0 ? 46 : 37, 1, BLOOD, 0.5, Math.floor(ui.clock * 4) & 1 ? 0.7 : 0.35);
+    }
+
     // ---- Radar (oben rechts)
     const rcx = W - 30,
       rcy = 30;
@@ -1262,6 +1273,28 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     const fx = Math.cos(g.yaw),
       fz = Math.sin(g.yaw);
     const sc = 20 / 15;
+    // Tech-Labor: Laserschranken als rote Striche (brennt) bzw. blinkend (zündet gleich), heile Versuchstanks als Punkt in ihrer Farbe
+    for (const l of g.lasers) {
+      if (l.state === 0 || (l.state === 1 && !(Math.floor(ui.clock * 8) & 1))) continue;
+      const n = Math.max(2, Math.round(l.len * sc * 0.8));
+      for (let i = 0; i <= n; i++) {
+        const dx = l.ax + (l.bx - l.ax) * (i / n) - g.x,
+          dz = l.az + (l.bz - l.az) * (i / n) - g.z;
+        const px = (-fz * dx + fx * dz) * sc,
+          py = -(fx * dx + fz * dz) * sc;
+        if (Math.hypot(px, py) > 18) continue;
+        hud.fill(Math.round(rcx + px - 0.5), Math.round(rcy + py - 0.5), 1, 1, LASER_COL, l.state === 2 ? 1 : 0.6);
+      }
+    }
+    for (const t of g.tanks) {
+      if (t.down > 0) continue;
+      const dx = t.x - g.x,
+        dz = t.z - g.z;
+      const px = (-fz * dx + fx * dz) * sc,
+        py = -(fx * dx + fz * dz) * sc;
+      if (Math.hypot(px, py) > 18) continue;
+      hud.fill(Math.round(rcx + px - 0.5), Math.round(rcy + py - 1), 1, 2, TANKS[t.kind].col, 0.9);
+    }
     // Fallgitter: rot = unten, gelb blinkend = wechselt gleich, ein matter Punkt = offen
     for (const gt of gates) {
       const dx = gt.x - g.x,

@@ -6,6 +6,7 @@ import { UZIS } from './uzi';
 import { arsenalSprites } from './arsenal';
 import { frostSprites } from './frost';
 import { hellSprites } from './hell';
+import { laborSprites } from './labor';
 
 const OUT = hex('#0a0612');
 const DARKMOUTH = hex('#1a0514');
@@ -2175,6 +2176,8 @@ export function buildSprites(): Record<string, Pix> {
   Object.assign(s, frostSprites());
   // Die Hölle: ihr Fürst, Höllenfeuer und Glutbrocken, Seelenlaternen, die Rippen des Titanen
   Object.assign(s, hellSprites());
+  // Das Tech-Labor: der Maschinenfürst, Versuchstanks, Spulen und Hologramme
+  Object.assign(s, laborSprites());
   s.lamp0 = lamp(0);
   s.lamp1 = lamp(1);
   s.rod0 = rodTip(0);

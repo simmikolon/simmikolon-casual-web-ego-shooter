@@ -92,6 +92,16 @@ export class Audio {
   private lastMeteor = 0;
   private lastMeteorWarn = 0;
   private lastCrackle = 0;
+  // Das Tech-Labor: Trafobrummen und Lüftung als Dauerschleife, im Alarm ein Dröhnen dazu (siehe setLab)
+  private labGain: GainNode | null = null;
+  private labAlarmGain: GainNode | null = null;
+  private labVol = -1;
+  private labAlarm = -1;
+  private lastLaser = 0;
+  private lastLaserWarn = 0;
+  private lastLaserCut = 0;
+  private lastTankHit = 0;
+  private lastTankBreak = 0;
 
   private paused = false;
 
@@ -1493,6 +1503,235 @@ export class Audio {
     const t = this.ctx.currentTime;
     this.burst('highpass', 5200, 0.6, t, 0.5, 0.16, this.sfxBus, 1800);
     this.tone('sine', 420, 180, t, 0.25, 0.08, this.sfxBus, 0.02);
+  }
+
+  // ---------------------------------------------------------------- Das Tech-Labor
+
+  /**
+   * Das Labor summt: Trafobrummen und Lüftung als Dauerschleife. `v` = Lautstärke (0 = aus),
+   * `alarm` = 0..1: im Alarm legt sich ein tiefes Dröhnen darunter.
+   */
+  setLab(v: number, alarm: number): void {
+    if (!this.ctx || (v <= 0 && !this.labGain)) return;
+    const ctx = this.ctx;
+    if (!this.labGain) {
+      const g = ctx.createGain();
+      g.gain.value = 0;
+      g.connect(this.sfxBus);
+      // Trafo: zwei tiefe Sägezähne, leicht gegeneinander verstimmt und dumpf gefiltert
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 220;
+      lp.Q.value = 0.8;
+      const hg = ctx.createGain();
+      hg.gain.value = 0.2;
+      for (const f of [50, 100.7]) {
+        const o = ctx.createOscillator();
+        o.type = 'sawtooth';
+        o.frequency.value = f;
+        o.connect(lp);
+        o.start();
+      }
+      lp.connect(hg);
+      hg.connect(g);
+      // Lüftung: ein breites Band Rauschen, das träge atmet
+      const src = ctx.createBufferSource();
+      src.buffer = this.noise;
+      src.loop = true;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 560;
+      bp.Q.value = 0.5;
+      const ng = ctx.createGain();
+      ng.gain.value = 0.13;
+      src.connect(bp);
+      bp.connect(ng);
+      ng.connect(g);
+      const lfo = ctx.createOscillator();
+      lfo.frequency.value = 0.19;
+      const lg = ctx.createGain();
+      lg.gain.value = 90;
+      lfo.connect(lg);
+      lg.connect(bp.frequency);
+      lfo.start();
+      src.start(0, 0.41);
+      // Alarm: ein tiefes Dröhnen, das im Takt der Sirene pocht
+      const ao = ctx.createOscillator();
+      ao.type = 'square';
+      ao.frequency.value = 73.4;
+      const alp = ctx.createBiquadFilter();
+      alp.type = 'lowpass';
+      alp.frequency.value = 320;
+      const ag = ctx.createGain();
+      ag.gain.value = 0;
+      ao.connect(alp);
+      alp.connect(ag);
+      ag.connect(g);
+      ao.start();
+      this.labGain = g;
+      this.labAlarmGain = ag;
+    }
+    if (Math.abs(v - this.labVol) < 0.01 && Math.abs(alarm - this.labAlarm) < 0.02) return;
+    this.labVol = v;
+    this.labAlarm = alarm;
+    const t = ctx.currentTime;
+    this.labGain.gain.setTargetAtTime(v * 0.3, t, 0.3);
+    this.labAlarmGain!.gain.setTargetAtTime(0.3 * alarm, t, 0.12);
+  }
+
+  /** Eine Laserschranke flackert auf: gleich brennt sie. vol = wie nah (0..1) */
+  laserWarn(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (t - this.lastLaserWarn < 0.08) return;
+    this.lastLaserWarn = t;
+    for (let i = 0; i < 2; i++) this.tone('square', 1480, 1480, t + i * 0.13, 0.06, 0.035 * vol, this.sfxBus, 0.002);
+  }
+
+  /** ... und zündet: ein hartes Schnappen, dann sirrt der Strahl. */
+  laserOn(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (t - this.lastLaser < 0.06) return;
+    this.lastLaser = t;
+    this.burst('highpass', 4800, 0.8, t, 0.04, 0.16 * vol, this.sfxBus);
+    this.tone('sawtooth', 220, 880, t, 0.09, 0.09 * vol, this.sfxBus, 0.002);
+    this.tone('square', 1760, 1740, t + 0.05, 0.5, 0.018 * vol, this.delay, 0.02);
+  }
+
+  /** Ein Strahl versengt den Spieler (die Schranke wie der Schneidstrahl): ein greller Schlag. */
+  laserBurn(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone('sawtooth', 2400, 300, t, 0.2, 0.2, this.sfxBus, 0.002);
+    this.burst('highpass', 3200, 0.7, t, 0.28, 0.3, this.sfxBus, 9000);
+    this.tone('square', 96, 60, t, 0.18, 0.22, this.sfxBus);
+  }
+
+  /** Ein Strahl schneidet in die Brut: ein kurzes Zischen. */
+  laserCut(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (t - this.lastLaserCut < 0.06) return;
+    this.lastLaserCut = t;
+    this.burst('highpass', 3800 + Math.random() * 1500, 0.9, t, 0.1, 0.16 * vol, this.sfxBus, 8000);
+    this.tone('sawtooth', 1500, 420, t, 0.08, 0.05 * vol, this.sfxBus);
+  }
+
+  /** Alarm: die Abriegelung steht bevor – ein Horn in zwei Tönen. */
+  alarm(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    for (let i = 0; i < 2; i++) {
+      this.tone('sawtooth', midi(62 + this.key), midi(62 + this.key), t + i * 0.42, 0.2, 0.13, this.sfxBus, 0.01);
+      this.tone('sawtooth', midi(57 + this.key), midi(57 + this.key), t + i * 0.42 + 0.2, 0.2, 0.13, this.sfxBus, 0.01);
+      this.tone('square', midi(74 + this.key), midi(74 + this.key), t + i * 0.42, 0.2, 0.04, this.delay, 0.01);
+    }
+    this.burst('bandpass', 700, 2, t, 0.9, 0.08, this.sfxBus, 1500);
+  }
+
+  /** ... und heult weiter, bis sie greift: ein Sirenenstoß. */
+  siren(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone('sawtooth', 520, 860, t, 0.36, 0.085, this.sfxBus, 0.04);
+    this.tone('square', 260, 430, t, 0.36, 0.04, this.delay, 0.04);
+  }
+
+  /** Abgeriegelt: schwere Riegel fallen, alle Strahlen zünden zugleich. */
+  lockdown(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone('sine', 110, 36, t, 0.5, 0.6, this.sfxBus);
+    this.burst('lowpass', 1500, 0.8, t, 0.4, 0.45, this.sfxBus, 140);
+    this.burst('highpass', 4200, 0.7, t + 0.03, 0.5, 0.2, this.sfxBus, 9000);
+    this.tone('sawtooth', 180, 1320, t + 0.02, 0.22, 0.14, this.sfxBus, 0.005);
+    this.tone('square', 1320, 1300, t + 0.2, 1.1, 0.03, this.delay, 0.05);
+  }
+
+  /** Die Abriegelung ist aufgehoben: die Strahlen erlöschen, die Anlage atmet aus. */
+  lockEnd(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone('sawtooth', 900, 110, t, 0.6, 0.1, this.sfxBus, 0.01);
+    this.burst('bandpass', 2400, 1.2, t, 0.7, 0.12, this.sfxBus, 300);
+    this.tone('triangle', midi(69 + this.key), midi(69 + this.key), t + 0.25, 0.3, 0.09, this.delay, 0.01);
+    this.tone('triangle', midi(76 + this.key), midi(76 + this.key), t + 0.4, 0.45, 0.09, this.delay, 0.01);
+  }
+
+  /** Ein Treffer schlägt ins Glas eines Versuchstanks: es knackt. */
+  tankHit(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (t - this.lastTankHit < 0.04) return;
+    this.lastTankHit = t;
+    const p = 0.9 + Math.random() * 0.25;
+    this.tone('triangle', midi(100) * p, midi(93) * p, t, 0.05, 0.1 * vol, this.sfxBus);
+    this.burst('highpass', 5200, 0.8, t, 0.04, 0.12 * vol, this.sfxBus);
+    this.tone('sine', 240 * p, 170 * p, t, 0.08, 0.08 * vol, this.sfxBus);
+  }
+
+  /**
+   * Der Tank birst: Glas zerspringt, die Brühe schwappt heraus – und je nach Inhalt (0 = Kryo,
+   * 1 = Tesla, 2 = Plasma, 3 = Sog) klingt nach, was ausbricht.
+   */
+  tankBreak(kind: number, vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (t - this.lastTankBreak < 0.05) return;
+    this.lastTankBreak = t;
+    const v = Math.min(1, vol);
+    this.burst('highpass', 3600, 0.6, t, 0.3, 0.34 * v, this.sfxBus, 9500);
+    [93, 88, 97, 84, 91].forEach((n, i) => this.tone('triangle', midi(n), midi(n - 6), t + i * 0.022, 0.18, 0.08 * v, this.sfxBus));
+    this.burst('lowpass', 900, 0.8, t + 0.03, 0.4, 0.3 * v, this.sfxBus, 160);
+    if (kind === 0) {
+      // Kryo: es faucht eiskalt
+      this.burst('highpass', 2400, 0.5, t + 0.05, 0.9, 0.2 * v, this.sfxBus, 7000);
+      this.tone('sine', midi(88), midi(100), t + 0.05, 0.5, 0.06 * v, this.delay, 0.05);
+    } else if (kind === 1) {
+      // Tesla: Entladungen knattern
+      for (let i = 0; i < 6; i++) {
+        const at = t + 0.02 + i * 0.045 + Math.random() * 0.02;
+        const f = 1500 + Math.random() * 1400;
+        this.tone('square', f, f * 0.3, at, 0.06, 0.09 * v, this.sfxBus);
+        this.burst('highpass', 6000, 0.5, at, 0.04, 0.1 * v, this.sfxBus);
+      }
+    } else if (kind === 3) {
+      // Sog: ein Schlürfen nach innen
+      this.tone('sawtooth', 320, 60, t + 0.03, 0.5, 0.14 * v, this.sfxBus, 0.02);
+    }
+    // Plasma geht als Explosion hoch: die macht ihren eigenen Lärm
+  }
+
+  /** Ein Tank ist wieder voll: es blubbert, ein Ton steigt auf. */
+  tankFill(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    for (let i = 0; i < 5; i++) {
+      const f = 260 + Math.random() * 380;
+      this.tone('sine', f, f * 1.7, t + i * 0.07 + Math.random() * 0.03, 0.06, 0.07 * vol, this.sfxBus, 0.005);
+    }
+    this.tone('triangle', midi(64 + this.key), midi(76 + this.key), t + 0.1, 0.5, 0.06 * vol, this.delay, 0.1);
+  }
+
+  /** Der Maschinenfürst lädt den Schneidstrahl: ein Heulen, das steigt. */
+  beamWarn(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone('sawtooth', 110, 1100, t, 1.0, 0.11, this.sfxBus, 0.25);
+    this.tone('square', 220, 2200, t, 1.0, 0.035, this.delay, 0.3);
+    this.burst('bandpass', 600, 2.5, t, 1.0, 0.1, this.sfxBus, 4200);
+  }
+
+  /** ... und zündet ihn: ein Schlag, dann brennt die Luft. */
+  beam(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone('sine', 130, 40, t, 0.4, 0.5, this.sfxBus);
+    this.burst('highpass', 2600, 0.6, t, 0.5, 0.3, this.sfxBus, 8000);
+    this.tone('sawtooth', 1400, 700, t, 2.6, 0.05, this.sfxBus, 0.03);
+    this.tone('square', 93, 90, t, 2.6, 0.07, this.sfxBus, 0.03);
+    this.burst('bandpass', 1800, 1.5, t, 2.6, 0.09, this.sfxBus, 1200);
   }
 
   // ---------------------------------------------------------------- Die neue Brut

@@ -610,6 +610,14 @@ export class Renderer {
 
   setTiles(data: Uint8Array, layers: number): void {
     const gl = this.gl;
+    // WebGL2 sichert nur 256 Lagen zu. Fast jedes Gerät kann mehr – wo nicht, bleiben wenigstens
+    // die ersten 256 Kacheln richtig, statt dass die ganze Welt schwarz wird.
+    const max = gl.getParameter(gl.MAX_ARRAY_TEXTURE_LAYERS) as number;
+    if (layers > max) {
+      console.warn('Nur ' + max + ' von ' + layers + ' Kacheln passen in die Textur dieses Geräts');
+      layers = max;
+      data = data.subarray(0, max * TILE * TILE * 4);
+    }
     this.tilesTex = gl.createTexture()!;
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tilesTex);
     gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA8, TILE, TILE, layers, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
