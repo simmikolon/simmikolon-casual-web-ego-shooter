@@ -650,7 +650,7 @@ void main(){
 export const VISOR_K = 0.16;
 /** Unschärfe am Rahmen: Radius in Pixeln unmittelbar an der Kante – und so weit reicht sie ins Glas hinein */
 const RIM_BLUR = 3.2,
-  RIM_WIDTH = 36;
+  RIM_WIDTH = 40;
 export const VISOR_FS = `${HEAD}
 uniform sampler2D uScene; // die Welt, rundum um uPad breiter als das Bild
 uniform sampler2D uHands; // Waffen und Hände (Alpha: siehe uLayer im Sprite-Shader)
@@ -774,10 +774,15 @@ void main(){
 
   // ---- Unschärfe: der Rahmen sitzt dicht vor dem Auge, seine Kante ist nie scharf, und zu ihr hin
   // verschwimmt auch, was man durchs Glas sieht. Die Welt verwischt außerdem in der Bewegung.
-  float worn = uHelm.x / K;
+  // (Gerechnet wird nur mit Mal und Plus: pow() liefert bei 0 je nach Grafikkarte Unsinn – und 0 steht
+  // hier in der ganzen Mitte des Glases; ein einziger unbestimmter Wert schwärzt dort alles.)
+  float worn = clamp(uHelm.x / K, 0.0, 1.0);
   float rb = 0.0;
-  if (glass) rb = ${RIM_BLUR.toFixed(1)} * pow(1.0 - min(sd, ${RIM_WIDTH.toFixed(1)}) / ${RIM_WIDTH.toFixed(1)}, 1.7) * worn;
-  else if (kind == 2) rb = ${RIM_BLUR.toFixed(1)} * clamp(1.0 + sd / 5.0, 0.0, 1.0) * worn;
+  if (glass) {
+    float e = clamp(1.0 - sd * ${(1 / RIM_WIDTH).toFixed(5)}, 0.0, 1.0);
+    rb = ${RIM_BLUR.toFixed(1)} * e * e * worn;
+  } else if (kind == 2) rb = ${RIM_BLUR.toFixed(1)} * clamp(1.0 + sd * 0.2, 0.0, 1.0) * worn;
+  rb = clamp(rb, 0.0, ${RIM_BLUR.toFixed(1)});
   vec2 mv = kind < 2 ? uMove.xy + (gl_FragCoord.xy - uRes * 0.5) * uMove.z : vec2(0.0);
   vec4 base;
   if (kind == 3) {
@@ -841,7 +846,8 @@ void main(){
   ivec2 up = menu ? sp : turned(sp, uSway.zw, uMove.w * 0.5);
   float ux = (float(up.x) + 0.5) / (uRes.x * 0.5) - 1.0;
   float vy = (float(up.y) + 0.5) / (uRes.y * 0.5) - 1.0;
-  float bow = floor(uHelm.z * pow(abs(ux), 2.2) + 0.5);
+  float ax = min(abs(ux), 1.5);
+  float bow = floor(uHelm.z * ax * ax * (0.8 + 0.2 * ax) + 0.5);
   float zone = clamp(vy / 0.3, -1.0, 1.0);
   up.y -= int(sign(zone) * floor(bow * abs(zone) + 0.5));
   float tick = floor(uFx.z * 24.0);
