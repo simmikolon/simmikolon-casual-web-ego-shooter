@@ -1886,6 +1886,14 @@ const PRESS_R = 10,
   PRESS_MAX = 30,
   /** in der Ebbe liegt die Grenze so viel tiefer */
   PRESS_EBB = 0.55,
+  /**
+   * Solange ein Fürst wütet, liegt sie ebenfalls tiefer (der Kampf soll lesbar bleiben) – aber ab der
+   * Welle BOSS_PRESS_FROM mit jeder Welle etwas weniger: sein Gefolge wächst. So steigt der Druck auch
+   * nach den ersten Minuten weiter, ohne dass die Grenze selbst höher läge als ohne Fürst.
+   */
+  BOSS_PRESS = 0.7,
+  BOSS_PRESS_FROM = 12,
+  BOSS_PRESS_STEP = 0.011,
   /** so viel darf in der ganzen Arena unterwegs sein (in Kosten: Vielfaches der Druckgrenze; in Köpfen dazu) */
   FIELD_PER_PRESS = 1.9,
   ALIVE_PER_PRESS = 1.25,
@@ -2479,6 +2487,11 @@ export class Game {
   /** Wie viele gerade nur der Fährte folgen – und wie viele die Gruft zurückgeholt hat (für die Auswertung) */
   lost = 0;
   recalls = 0;
+  /**
+   * Was den Nachschub zuletzt aufgehalten hat (für die Auswertung): 0 nichts, 1 Druck, 2 Feld, 3 auf dem
+   * Weg, 4 Abgehängte, 5 Köpfe, 6 Vorrat leer, 7 keine Pforte recht, 8 Atempause nach dem Fürsten
+   */
+  hold = 0;
 
   constructor(
     def: ArenaDef,
@@ -7595,6 +7608,7 @@ export class Game {
     this.updateRifts(dt);
     if (this.calmT > 0) {
       this.calmT -= dt;
+      this.hold = 8;
       return;
     }
     // solange er wütet, kommt weniger Fußvolk nach – der Kampf soll lesbar bleiben
@@ -7629,7 +7643,7 @@ export class Game {
     const cap =
       Math.min(PRESS_MAX, PRESS_BASE + PRESS_WAVE * Math.min(w, PRESS_KNEE) + PRESS_LATE * D.ramp * Math.max(0, w - PRESS_KNEE) + Math.min(WRATH_PRESS_MAX, WRATH_PRESS * wrath)) *
       (ebb ? PRESS_EBB : 1) *
-      (this.boss ? 0.7 : 1) *
+      (this.boss ? Math.min(1, BOSS_PRESS + BOSS_PRESS_STEP * Math.max(0, w - BOSS_PRESS_FROM)) : 1) *
       (mutK > 1 ? 1.3 : 1) *
       D.flow;
     this.press = press;
@@ -7641,7 +7655,21 @@ export class Game {
     if (alive === 0 && t > 0.5) this.spawnT = Math.min(this.spawnT, 0);
     if (this.spawnT > 0) return;
     // ein paar sind immer da; darüber hinaus nur, solange der Spieler Luft hat
-    if (alive >= 3 && (press >= cap || field >= cap * FIELD_PER_PRESS || field - press >= cap * ROUTE_PER_PRESS || (strayed && this.astrayT < LOST_HOLD_MAX) || alive >= Math.min(ALIVE_MAX, 6 + cap * ALIVE_PER_PRESS, OPEN_HEADS + t * OPEN_RATE * D.flow))) {
+    this.hold =
+      alive < 3
+        ? 0
+        : press >= cap
+          ? 1
+          : field >= cap * FIELD_PER_PRESS
+            ? 2
+            : field - press >= cap * ROUTE_PER_PRESS
+              ? 3
+              : strayed && this.astrayT < LOST_HOLD_MAX
+                ? 4
+                : alive >= Math.min(ALIVE_MAX, 6 + cap * ALIVE_PER_PRESS, OPEN_HEADS + t * OPEN_RATE * D.flow)
+                  ? 5
+                  : 0;
+    if (this.hold) {
       this.spawnT = 0.15;
       return;
     }
@@ -7657,6 +7685,7 @@ export class Game {
       // im Takt, nicht im Schwall: auch ein voller Vorrat kommt Stück für Stück
       this.spawnT = rand(0.2, 0.7) / (1 + Math.min(1, 0.05 * w));
     } else {
+      this.hold = this.budget >= cost || alive < 3 ? 7 : 6;
       this.spawnT = 0.15;
     }
   }

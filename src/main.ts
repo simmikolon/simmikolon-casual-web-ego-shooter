@@ -872,6 +872,38 @@ function boot(): void {
       const fleeAt = Number(params.get('flucht') || 0);
       const fleeLog: string[] = [];
       fleeGoal = null;
+      // Verlauf (&verlauf): je Minute eingesteckter Schaden, Kills, mittlere Rausch-Stufe, der Anteil
+      // der Zeit ohne Kill seit über 2,5 s (Leerlauf), Heilung, Zahl der Treffer und der schwerste Treffer –
+      // daran sieht man, ob es schwerer wird und ob der Fluss hält. Dazu das Ende: Leben drei Sekunden
+      // vor dem Tod, der schwerste Treffer in dieser Zeit und wie viele Monster zuletzt auf vier Schritt standen.
+      const trace = params.has('verlauf');
+      // (&verlauf=10: Abschnitte von zehn Sekunden statt einer Minute)
+      const span = Math.max(1, Number(params.get('verlauf')) || 60) * 60;
+      let bossSum = 0,
+        costSum = 0;
+      const course: string[] = [];
+      let hpWas = game.hp,
+        hurtSum = 0,
+        killsWas = 0,
+        lvSum = 0,
+        idle = 0,
+        healSum = 0,
+        hits = 0,
+        worst = 0;
+      const last: number[] = [];
+      const lastHit: number[] = [];
+      // Takt: mittleres Gedränge (7 Schritt) je Sechstel der Welle, getrennt für die ersten und die späteren
+      // acht Minuten – zeigt, ob Ansturm und Ebbe im Spiel ankommen
+      // ... und was den Nachschub aufhält (Anteile je Minute, siehe Game.hold), dazu die mittlere Zahl Lebender
+      // ... und der Fluss im Kampf gegen den Fürsten gegenüber dem übrigen Spiel (ab Minute 1,5):
+      // Bilder, Kills, Summe der Rausch-Stufen, Bilder im Leerlauf, Summe der Lebenden – je [ohne, mit Fürst]
+      const duel = [new Float64Array(5), new Float64Array(5)];
+      let duelKills = 0;
+      const why = new Float64Array(9);
+      let heads = 0;
+      const stall: string[] = [];
+      const beat = [new Float64Array(6), new Float64Array(6)];
+      const beatN = [new Float64Array(6), new Float64Array(6)];
       let steps = 0;
       while (!game.dead && game.time < simMax) {
         const fleeing = fleeAt > 0 && game.time >= fleeAt && game.time < fleeAt + 12;
@@ -889,11 +921,55 @@ function boot(): void {
         }
         botPick(game);
         lv[game.level]++;
+        if (trace) {
+          const d = hpWas - game.hp;
+          if (d > 0.5) {
+            hurtSum += d;
+            hits++;
+            worst = Math.max(worst, d);
+          } else if (d < 0) healSum -= d;
+          last.push(hpWas);
+          lastHit.push(Math.max(0, d));
+          if (last.length > 180) {
+            last.shift();
+            lastHit.shift();
+          }
+          hpWas = game.hp;
+          lvSum += game.level;
+          why[game.hold]++;
+          if (game.boss) bossSum++;
+          for (const e of game.enemies) if (e.state !== 4) costSum += e.def.cost;
+          if (game.time > 90) {
+            const dd = duel[game.boss ? 1 : 0];
+            dd[0]++;
+            dd[1] += game.kills - duelKills;
+            dd[2] += game.level;
+            if (game.sinceKill > 2.5) dd[3]++;
+            dd[4] += game.alive;
+          }
+          duelKills = game.kills;
+          heads += game.alive;
+          if (game.sinceKill > 2.5) idle++;
+          if ((steps + 1) % span === 0) {
+            course.push(`${Math.round(hurtSum)}/${game.kills - killsWas}/${(lvSum / span).toFixed(1)}/${Math.round((idle / span) * 100)}/${Math.round(healSum)}/${hits}/${Math.round(worst)}`);
+            stall.push(Array.from(why, (v) => Math.round((v / span) * 100)).join('.') + '.' + (heads / span).toFixed(1) + ':' + Math.round((bossSum / span) * 100) + ':' + (costSum / Math.max(1, heads)).toFixed(2));
+            bossSum = costSum = 0;
+            why.fill(0);
+            hurtSum = lvSum = idle = healSum = hits = worst = heads = 0;
+            killsWas = game.kills;
+          }
+        }
         if (++steps % 30 === 0) {
           let n = 0;
           for (const e of game.enemies) if (e.state !== 4 && Math.hypot(e.x - game.x, e.z - game.z) < 7) n++;
           crowd.push(n);
           aliveLog.push(game.alive);
+          if (trace) {
+            const part = game.time < 480 ? 0 : 1;
+            const bin = Math.min(5, Math.floor(((game.time % 24) / 24) * 6));
+            beat[part][bin] += n;
+            beatN[part][bin]++;
+          }
         }
         if (steps % 1800 === 0) marks.push(`${Math.round(game.time)}s:hp${Math.round(game.hp)}/n${game.alive}/x${game.level}`);
       }
@@ -908,7 +984,7 @@ function boot(): void {
       const press = blocks.join(' ');
       const tot = lv.reduce((a, b) => a + b, 0);
       out.push(
-        `run ${k}: t=${game.time.toFixed(0)}s kills=${game.kills} score=${game.score} wave=${game.wave} gedränge=[${press}] zurück=${game.recalls}${fleeLog.length ? ' flucht=' + fleeLog.join(' ') : ''} cores=${game.corePicks} kerne=${CORE_KINDS.map((c) => c + ':' + (game.coreLog[c] ?? 0)).join(',')} waffen=${WEAPON_KINDS.map((c) => c + ':' + (game.armLog[c] ?? 0)).join(',')} entl=${game.discharges} nova=${game.novas} sprung=${game.dashes} glut=${game.scorches} fürst=${game.bossKills} altar=${game.boons} kraft=${game.powerPicks} licht=${game.lifePicks}/${game.revives} segen=${game.perkList.map((id) => id + (game.perks[id] > 1 ? game.perks[id] : '')).join('+') || '-'} multi=${game.bestMulti} male=${game.eliteKills} dieb=${game.thiefKills}/${game.thiefSeen} galle=${game.acidBurns} eigentor=${game.ownGoals} blitz=${game.boltKills}/${game.shocks} funken=${game.cinderStorms}/${game.ignitions} brocken=${game.meteorKills}/${game.meteorHits} brand=${game.fireBurns} laser=${game.laserKills}/${game.laserHits} tanks=${game.tankBursts}/${game.tankKills} alarm=${game.lockdowns} strahl=${game.beamKills}/${game.beamHits} nebel=${game.mistTides} lampe=${game.torchUses} türen=${game.doorOpens} siegel=${game.sealLog.map((t) => t.toFixed(0)).join('/') || '-'} rotten=${game.squads}/${game.routs} mut=${game.mutLog.join('+') || '-'} lv%=${lv
+        `run ${k}: t=${game.time.toFixed(0)}s kills=${game.kills} score=${game.score} wave=${game.wave} gedränge=[${press}] zurück=${game.recalls}${fleeLog.length ? ' flucht=' + fleeLog.join(' ') : ''}${trace ? ` takt=${beat.map((b, i) => Array.from(b, (v, j) => (v / Math.max(1, beatN[i][j])).toFixed(1)).join('/')).join(' ')}` + ' fürstkampf=' + duel.map((d) => `${(d[0] / 60).toFixed(0)}s:${((d[1] / Math.max(1, d[0])) * 3600).toFixed(0)}:${(d[2] / Math.max(1, d[0])).toFixed(1)}:${((d[3] / Math.max(1, d[0])) * 100).toFixed(0)}:${(d[4] / Math.max(1, d[0])).toFixed(1)}`).join('|') + ' halt=' + stall.join(' ') + ' verlauf=' + course.join(' ') + (game.dead ? ` ende=${Math.round(last[0] ?? 0)}/${Math.round(Math.max(0, ...lastHit))}/${game.enemies.filter((e) => e.state !== 4 && Math.hypot(e.x - game.x, e.z - game.z) < 4).length}/${game.maxHp}` : '') : ''} cores=${game.corePicks} kerne=${CORE_KINDS.map((c) => c + ':' + (game.coreLog[c] ?? 0)).join(',')} waffen=${WEAPON_KINDS.map((c) => c + ':' + (game.armLog[c] ?? 0)).join(',')} entl=${game.discharges} nova=${game.novas} sprung=${game.dashes} glut=${game.scorches} fürst=${game.bossKills} altar=${game.boons} kraft=${game.powerPicks} licht=${game.lifePicks}/${game.revives} segen=${game.perkList.map((id) => id + (game.perks[id] > 1 ? game.perks[id] : '')).join('+') || '-'} multi=${game.bestMulti} male=${game.eliteKills} dieb=${game.thiefKills}/${game.thiefSeen} galle=${game.acidBurns} eigentor=${game.ownGoals} blitz=${game.boltKills}/${game.shocks} funken=${game.cinderStorms}/${game.ignitions} brocken=${game.meteorKills}/${game.meteorHits} brand=${game.fireBurns} laser=${game.laserKills}/${game.laserHits} tanks=${game.tankBursts}/${game.tankKills} alarm=${game.lockdowns} strahl=${game.beamKills}/${game.beamHits} nebel=${game.mistTides} lampe=${game.torchUses} türen=${game.doorOpens} siegel=${game.sealLog.map((t) => t.toFixed(0)).join('/') || '-'} rotten=${game.squads}/${game.routs} mut=${game.mutLog.join('+') || '-'} lv%=${lv
           .slice(1)
           .map((v) => Math.round((v / tot) * 100))
           .join('/')} | ${marks.join(' ')}`,

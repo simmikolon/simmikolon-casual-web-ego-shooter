@@ -289,7 +289,12 @@ ertrinken. Dafür sorgen vier Dinge.
   Ende; in der Ebbe liegt sie bei gut der Hälfte. Dasselbe gilt für das, was
   noch auf dem Weg ist: wer davonläuft, zieht kein Heer hinter sich her. Auch
   der Nachschub selbst zieht nur die ersten acht Wellen kräftig an. Schwerer wird es danach durch
-  das, *was* kommt: mehr Besondere, Rotten, Gezeichnete, der Zorn.
+  das, *was* kommt: mehr Besondere, Rotten, Gezeichnete, der Zorn – und durch
+  das **Gefolge des Fürsten**: solange einer wütet, liegt die Grenze tiefer
+  (bei 70 %), damit der Kampf lesbar bleibt; ab Welle 12 schrumpft diese
+  Schonung mit jeder Welle, ab etwa Welle 40 gibt es sie nicht mehr. So wird
+  es bis in die zwanzigste Minute hinein spürbar dichter, ohne dass je mehr
+  auf den Spieler einstürmt, als die Grenze ohne Fürst ohnehin erlaubt.
 - **Brutpforten:** Der Nachschub tritt nicht mehr irgendwo ringsum aus dem
   Licht, sondern an wenigen Stellen ein Stück Weg entfernt – erst an einer, ab
   Welle 3 an zweien, ab Welle 9 an dreien. Violetter Dunst steigt dort auf,
@@ -1004,7 +1009,8 @@ Den Nachschub führt `Game.direct()`. Der Zufluss (`FLOW_*`) füllt einen kleine
 Vorrat, Ansturm und Ebbe (`TIDE_*`) geben ihm den Takt, der Auftakt (`OPEN_*`,
 `FLOW_FIRST`) hält die ersten Sekunden klein; ausgegeben wird er nur,
 solange der Druck unter der Grenze der Welle liegt (`PRESS_*`: die Kosten aller
-Monster mit Fühlung im Umkreis `PRESS_R`), nicht zu viel insgesamt unterwegs
+Monster mit Fühlung im Umkreis `PRESS_R`; im Fürstenkampf tiefer, siehe
+`BOSS_PRESS*`), nicht zu viel insgesamt unterwegs
 ist (`FIELD_PER_PRESS`, `ALIVE_PER_PRESS`; `ROUTE_PER_PRESS` für das, was noch
 auf dem Weg ist) und nicht ein großer Teil der Brut noch sucht (`LOST_HOLD`,
 längstens `LOST_HOLD_MAX` Sekunden am Stück). Die Brutpforten sind `Game.rifts`
@@ -1222,7 +1228,18 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   `&flucht=300` ist die Fluchtprobe: ab Sekunde 300 hört er zwölf Sekunden
   lang auf zu schießen und rennt zu einer fernen Stelle, `flucht` nennt dann
   je Sekunde, was ihm im Umkreis von 7 / 12 Schritt folgt und wie viele
-  insgesamt leben). In der Ausgabe stehen u. a.
+  insgesamt leben; `&verlauf` hängt den Verlauf der Partie an, `&verlauf=10`
+  in Abschnitten von zehn Sekunden statt einer Minute: `verlauf` nennt je
+  Abschnitt eingesteckten Schaden / Kills / mittlere Rausch-Stufe / Anteil der
+  Zeit ohne Kill seit über 2,5 s (Leerlauf, in %) / Heilung / Zahl der Treffer /
+  schwersten Treffer; `halt`, was den Nachschub aufgehalten hat – Anteile in %
+  in der Reihenfolge von `Game.hold`, dann die mittlere Zahl Lebender, der
+  Anteil der Zeit mit Fürst und die mittleren Kosten je Monster; `takt` das
+  mittlere Gedränge je Sechstel der Welle, vor und ab Minute 8; `fürstkampf`
+  Dauer, Kills je Minute, Rausch, Leerlauf und Lebende ohne | mit Fürst; `ende`
+  das Leben drei Sekunden vor dem Tod, den schwersten Treffer in dieser Zeit,
+  die Monster im Umkreis von vier Schritt und das höchste Leben). In der
+  Ausgabe stehen u. a.
   `gedränge` (je fünf Minuten: Monster im Umkreis von 7 Schritt im Mittel, nach
   dem `^` das 95. Perzentil, nach dem `/` die mittlere Zahl Lebender), `zurück`
   (abgehängte Monster, die die Gruft zurückgeholt hat),
