@@ -189,8 +189,9 @@ export interface ArenaDef {
   tip?: string;
   tipCol?: RGB;
   /**
-   * Nachschub erscheint höchstens so viele Schritte Fußweg vom Spieler entfernt
-   * (0 = egal). Für verwinkelte Arenen, in denen Monster sonst ewig unterwegs wären.
+   * Was abseits der Brutpforten erscheint (der Spuk, der Langfinger, Nachschub ohne passende
+   * Pforte), erscheint höchstens so viele Schritte Fußweg vom Spieler entfernt (0 = egal). Für
+   * verwinkelte Arenen, in denen Monster sonst ewig unterwegs wären.
    */
   spawnPath?: number;
   /** Gewichte für den Nachschub je Monsterart (1 = normal) */
@@ -2077,6 +2078,11 @@ export class Arena {
     }
     const i = this.open[Math.floor(Math.random() * this.open.length)];
     return { x: (i % this.w) + 0.5, z: ((i / this.w) | 0) + 0.5 };
+  }
+
+  /** Irgendeine freie, zugängliche Zelle (nie in der Glut) – als Index ins Gitter */
+  randomCell(): number {
+    return this.open[Math.floor(Math.random() * this.open.length)];
   }
 
   /**

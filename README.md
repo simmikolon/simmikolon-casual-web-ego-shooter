@@ -233,7 +233,9 @@ Bodenmonster, die in einem Glutkreis stehen, fangen Feuer.
 Fürsten trifft die Brut härter, läuft schneller, kommt zahlreicher (im HUD:
 `ZORN` neben der Welle) – und immer mehr Monster sind gezeichnet. Jeder Fürst
 wiegt dabei schwerer als der davor: wer sich mit Segen eindeckt, hält trotzdem
-nicht ewig durch.
+nicht ewig durch. Schneller und zahlreicher wird die Brut dabei nur bis zu
+einer Grenze (10 % Tempo, die Hälfte mehr Nachschub) – härter trifft sie ohne
+Ende.
 
 **Gezeichnete:** Ab dem ersten gefallenen Fürsten trägt manches Monster ein
 Mal: Es ist eingefärbt, hat einen Lichthof und sein Zeichen über dem Kopf; auf
@@ -267,8 +269,57 @@ später geht der Mond auf.
 | Kernregen (ab Welle 6) | die Brut lässt Munitionskerne fallen |
 | Gezeichnete (ab Welle 6) | jedes dritte Monster trägt ein Mal |
 
-Je länger die Partie dauert, desto schneller kommt der Nachschub und desto
-seltener fallen Herzen: irgendwann gewinnt die Gruft.
+### Wellen, Gezeiten und Fährte
+
+Die Gruft wird mit der Zeit gefährlicher, aber nicht mehr voller: eine Arena
+soll sich auch zwanzig Minuten lang spielen lassen, ohne in Monstern zu
+ertrinken. Dafür sorgen vier Dinge.
+
+- **Gezeiten:** Jede Welle (24 Sekunden) rollt an und ebbt ab. Gut die erste
+  Hälfte ist Ansturm, danach kommt nur noch ein Rinnsal – Zeit, aufzuräumen,
+  den Kern zu holen und Luft zu schöpfen, ehe die nächste anrollt.
+- **Druckgrenze:** Der Regisseur zählt, was dem Spieler im Umkreis von zehn
+  Schritt auf den Fersen ist (jede Art wiegt, was sie kostet: ein Ghul 1, ein
+  Koloss 7). Liegt das über der Grenze der Welle, hält er den Nachschub
+  zurück – wer bedrängt ist, bekommt nicht noch mehr auf den Hals. Die Grenze
+  wächst die ersten elf Wellen zügig, danach nur noch sacht, und sie hat ein
+  Ende; in der Ebbe liegt sie bei gut der Hälfte. Auch der Nachschub selbst
+  zieht nur die ersten acht Wellen kräftig an. Schwerer wird es danach durch
+  das, *was* kommt: mehr Besondere, Rotten, Gezeichnete, der Zorn.
+- **Brutpforten:** Der Nachschub tritt nicht mehr irgendwo ringsum aus dem
+  Licht, sondern an wenigen Stellen ein Stück Weg entfernt – erst an einer, ab
+  Welle 3 an zweien, ab Welle 9 an dreien. Violetter Dunst steigt dort auf,
+  und das Radar zeigt jede Pforte als kleines violettes Kreuz (am Rand, wenn
+  sie weiter weg liegt). So hat der Kampf eine Front – und einen Rücken, in
+  den man ausweichen kann. Kommt man einer Pforte zu nahe, weicht sie sofort;
+  läuft man ihr davon, rückt sie erst nach vier Sekunden nach. Mit jeder Welle
+  zieht eine um: die nächste kommt aus neuer Richtung. Auch Rotten ziehen
+  durch eine Pforte ein.
+- **Fährte:** Die Brut weiß nicht mehr von selbst, wo man steckt. Sie muss
+  einen sehen (freie Sicht, bis 15 Schritt) oder aus der Nähe wittern (bis
+  neun Schritte Weg). Reißt beides gut zwei Sekunden ab, folgt sie nur noch
+  der Fährte – mit halbem Tempo; auf dem Radar verblassen ihre Punkte
+  (`ABGEHÄNGT`). Wer getroffen wird, weiß wieder, woher es kam. Was die Fährte
+  länger verloren hat, weit zurückliegt und außer Sicht ist, holt die Gruft
+  zurück: es verschwindet und tritt später an einer Pforte neu an. Solange ein
+  großer Teil der Brut noch sucht, kommt nichts nach – **wer um ein paar Ecken
+  davonläuft, hat ein paar Sekunden Ruhe.** Im offenen Hof geht das nur über
+  die Entfernung, in Gängen schon hinter der zweiten Ecke. Ausgenommen sind
+  die Geister: Irrlichter und Schemen verlieren niemanden – ebenso der Fürst,
+  Gezeichnete bleiben zumindest in der Arena, und unter dem Vorzeichen
+  Hetzjagd verliert keiner die Fährte.
+
+Dazu passt das **Tempo**: Mit den Wellen wird die Brut schneller, aber nur um
+ein Fünftel (ab Welle 17). Das gewöhnliche Fußvolk – Ghul, Speier, Blähling,
+Koloss – bleibt damit bei rund zwei Dritteln des eigenen Tempos oder darunter:
+Davonlaufen lohnt sich. Schneller sind nur die, deren Art es ist: Irrlichter,
+Häscher, die kleinen Gallerte – und alles unter Hast, Glockenschlag oder
+Hetzjagd.
+
+Weil weniger Monster zugleich da sind, zählt jede Welle mehr als die davor:
+alle Punkte sind je Welle 3 % mehr wert (in Welle 34 das Doppelte). Herzen
+fallen mit den Wellen seltener, und der Zorn wächst mit jedem Fürsten:
+irgendwann gewinnt die Gruft – nur eben nicht mehr durch schiere Masse.
 
 Monster: Ghul (Nahkampf), Irrlicht (schneller Schädelschwarm), Speier
 (Fernkampf), Blähling (explodiert – reißt andere mit), Koloss (dicker Brocken)
@@ -737,9 +788,7 @@ jede Halle hat ihre eigene Lichtfarbe.
   also, beim Alarm dorthin zu gehen, wo man kämpfen will – am besten neben
   einen vollen Tank.
 - Hier gibt es weniger Irrlichter (die holen die Schranken ohnehin aus der
-  Luft), dafür mehr Speier, Häscher, Glöckner, Kolosse und Schemen. Der
-  Nachschub erscheint näher am Spieler als in den anderen großen Arenen –
-  sonst liefe er auf dem langen Weg reihenweise in die Schranken.
+  Luft), dafür mehr Speier, Häscher, Glöckner, Kolosse und Schemen.
 - **Der Maschinenfürst** – eine gepanzerte Kugel mit einem einzigen Auge –
   feuert **Plasmabolzen**. Statt des Fluchrings löst er die Abriegelung aus,
   mit nur gut drei Sekunden Vorwarnung (solange er da ist, kommt sie nur von
@@ -943,6 +992,21 @@ in der Decke stecken. Ein neuer Segen ist ein Eintrag in `PERKS`
 Male (`MARKS`, Symbole in `MARK_ICONS`) und Vorzeichen (`MUTATORS`) sind
 genauso als Tabellen angelegt.
 
+Den Nachschub führt `Game.direct()`. Der Zufluss (`FLOW_*`) füllt einen kleinen
+Vorrat, Ansturm und Ebbe (`TIDE_*`) geben ihm den Takt; ausgegeben wird er nur,
+solange der Druck unter der Grenze der Welle liegt (`PRESS_*`: die Kosten aller
+Monster mit Fühlung im Umkreis `PRESS_R`), nicht zu viel insgesamt unterwegs
+ist (`FIELD_PER_PRESS`, `ALIVE_PER_PRESS`) und nicht ein großer Teil der Brut
+noch sucht (`LOST_HOLD`). Die Brutpforten sind `Game.rifts`
+(`placeRift()`, `updateRifts()`, `entry()`): Stellen, die `RIFT_MIN` bis
+`RIFT_MAX` Schritte im Wegfeld vom Spieler entfernt liegen, bevorzugt außer
+Sicht, abseits seiner Laufrichtung und voneinander entfernt. Die Fühlung jedes
+Monsters steht in `Enemy.track` (Sekunden ohne Sicht und Witterung; negativ,
+solange es frisch aus der Pforte kommt): `updateEnemies()` prüft sie viermal je
+Sekunde, bremst ab `TRACK_LOST` auf `TRAIL_SPEED` und ruft `recall()`, wenn ein
+Monster nach `RECALL_AFTER` Sekunden weiter als `RECALL_STEPS` Schritte
+zurückliegt – sein Preis fließt zurück in den Vorrat.
+
 Ein Schwierigkeitsgrad ist eine Zeile in `DIFFICULTIES`
 (`src/game/difficulty.ts`): Leben und Lebenslichter zu Beginn, dazu Faktoren
 für eingesteckten Schaden, Nachschub, Tempo der Brut, Anstieg, Zorn, Leben des
@@ -1141,7 +1205,15 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   `&arena=4` für die Stufenstadt, `&arena=5` für die Sturmfeste, `&arena=6` für die Frostwarte, `&arena=7` für die Hölle, `&arena=8` für das Tech-Labor, `&arena=9` für die Nebelklamm; `&stufe=...` und `&perk=...` wie oben;
   `&simmax=1800` lässt eine Partie höchstens so viele Sekunden dauern, sonst
   900; `&kern=frost` misst einen Kern allein, `&waffe=plasma` eine Sonderwaffe,
-  `&waffe=aus` die Partie ohne). In der Ausgabe stehen u. a.
+  `&waffe=aus` die Partie ohne; `&turn=1.6&noise=0.3` macht den Bot zu einem
+  mäßigen Schützen – Drehtempo in rad/s und Streuung beim Zielen;
+  `&flucht=300` ist die Fluchtprobe: ab Sekunde 300 hört er zwölf Sekunden
+  lang auf zu schießen und rennt zu einer fernen Stelle, `flucht` nennt dann
+  je Sekunde, was ihm im Umkreis von 7 / 12 Schritt folgt und wie viele
+  insgesamt leben). In der Ausgabe stehen u. a.
+  `gedränge` (je fünf Minuten: Monster im Umkreis von 7 Schritt im Mittel, nach
+  dem `^` das 95. Perzentil, nach dem `/` die mittlere Zahl Lebender), `zurück`
+  (abgehängte Monster, die die Gruft zurückgeholt hat),
   `kerne` (geladene Kerne je Art), `waffen` (aufgehobene Sonderwaffen je Art), `nova` (Kern-Entladungen), `altar` (Segen aus der Seelenschale),
   `kraft` (aufgesammelte Kraftgaben), `licht` (gefundene Lebenslichter /
   abgewendete Tode), `dieb` (erlegte / gesichtete Langfinger), `galle`

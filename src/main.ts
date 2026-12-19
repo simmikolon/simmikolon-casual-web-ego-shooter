@@ -736,6 +736,35 @@ function boot(): void {
       }),
     );
   };
+  /**
+   * Fluchtprobe (?sim&flucht=300): der Bot hört auf zu schießen und rennt zu einer fernen Stelle –
+   * so lässt sich messen, ob Davonlaufen Luft verschafft.
+   */
+  let fleeGoal: { x: number; z: number } | null = null;
+  const botFlee = (g: Game, dt: number): Controls => {
+    if (!fleeGoal || Math.hypot(fleeGoal.x - g.x, fleeGoal.z - g.z) < 2) {
+      // unter ein paar fernen Stellen die, um die am wenigsten Brut steht
+      let best = 1e9;
+      for (let k = 0; k < 12; k++) {
+        const c = g.arena.randomOpen(g.x, g.z, 16, 34, 60);
+        let n = 0;
+        for (const e of g.enemies) if (Math.hypot(e.x - c.x, e.z - c.z) < 9) n++;
+        for (const e of g.enemies) if (Math.hypot(e.x - (g.x + c.x) / 2, e.z - (g.z + c.z) / 2) < 6) n++;
+        if (n < best) {
+          best = n;
+          fleeGoal = c;
+        }
+      }
+    }
+    const A = g.arena;
+    if (!botField || botField.length !== A.w * A.h) botField = new Int16Array(A.w * A.h);
+    A.fillField(botField, fleeGoal!.x, fleeGoal!.z, true);
+    botGoal = '';
+    A.fieldDir(botField, g.x, g.z, botDir, true);
+    const diff = angDiff(Math.atan2(botDir.z, botDir.x), g.yaw);
+    return botDash(g, botSafe(g, { mx: 0, mz: Math.abs(diff) < 1.2 ? 1 : 0.3, turn: clamp(diff, -6 * dt, 6 * dt), fire: false, alt: false, dash: g.dashCool <= 0 && Math.abs(diff) < 0.4 }));
+  };
+
   /** Der Bot nimmt irgendeinen der angebotenen Segen. */
   const botPick = (g: Game): void => {
     if (g.choice) g.takePerk(g.choice[Math.floor(Math.random() * g.choice.length)]);
@@ -835,16 +864,51 @@ function boot(): void {
       armTest(game, false);
       const lv = [0, 0, 0, 0, 0, 0, 0];
       const marks: string[] = [];
+      // Gedränge: wie viele Monster stehen im Umkreis von 7 Schritt (zweimal je Sekunde gemessen)
+      const crowd: number[] = [];
+      const aliveLog: number[] = [];
+      // Fluchtprobe: ab dieser Sekunde rennt der Bot zwölf Sekunden lang davon; jede Sekunde wird gezählt,
+      // was ihm noch im Umkreis von 7 und 12 Schritt folgt
+      const fleeAt = Number(params.get('flucht') || 0);
+      const fleeLog: string[] = [];
+      fleeGoal = null;
       let steps = 0;
       while (!game.dead && game.time < simMax) {
-        game.update(1 / 60, botControls(game, 1 / 60));
+        const fleeing = fleeAt > 0 && game.time >= fleeAt && game.time < fleeAt + 12;
+        game.update(1 / 60, fleeing ? botFlee(game, 1 / 60) : botControls(game, 1 / 60));
+        if (fleeAt > 0 && game.time >= fleeAt - 1 && game.time < fleeAt + 22 && steps % 60 === 0) {
+          let n7 = 0,
+            n12 = 0;
+          for (const e of game.enemies) {
+            if (e.state === 4) continue;
+            const d = Math.hypot(e.x - game.x, e.z - game.z);
+            if (d < 7) n7++;
+            if (d < 12) n12++;
+          }
+          fleeLog.push(`${n7}/${n12}/${game.alive}`);
+        }
         botPick(game);
         lv[game.level]++;
-        if (++steps % 1800 === 0) marks.push(`${Math.round(game.time)}s:hp${Math.round(game.hp)}/n${game.alive}/x${game.level}`);
+        if (++steps % 30 === 0) {
+          let n = 0;
+          for (const e of game.enemies) if (e.state !== 4 && Math.hypot(e.x - game.x, e.z - game.z) < 7) n++;
+          crowd.push(n);
+          aliveLog.push(game.alive);
+        }
+        if (steps % 1800 === 0) marks.push(`${Math.round(game.time)}s:hp${Math.round(game.hp)}/n${game.alive}/x${game.level}`);
       }
+      // je Fünf-Minuten-Abschnitt: Mittel^95-Perzentil des Gedränges und die mittlere Zahl Lebender
+      const mean = (v: number[]): number => v.reduce((x, y) => x + y, 0) / Math.max(1, v.length);
+      const blocks: string[] = [];
+      for (let b0 = 0; b0 < crowd.length; b0 += 600) {
+        const part = crowd.slice(b0, b0 + 600);
+        const sorted = [...part].sort((x, y) => x - y);
+        blocks.push(`${mean(part).toFixed(1)}^${sorted[Math.floor(sorted.length * 0.95)]}/${mean(aliveLog.slice(b0, b0 + 600)).toFixed(0)}`);
+      }
+      const press = blocks.join(' ');
       const tot = lv.reduce((a, b) => a + b, 0);
       out.push(
-        `run ${k}: t=${game.time.toFixed(0)}s kills=${game.kills} score=${game.score} wave=${game.wave} cores=${game.corePicks} kerne=${CORE_KINDS.map((c) => c + ':' + (game.coreLog[c] ?? 0)).join(',')} waffen=${WEAPON_KINDS.map((c) => c + ':' + (game.armLog[c] ?? 0)).join(',')} entl=${game.discharges} nova=${game.novas} sprung=${game.dashes} glut=${game.scorches} fürst=${game.bossKills} altar=${game.boons} kraft=${game.powerPicks} licht=${game.lifePicks}/${game.revives} segen=${game.perkList.map((id) => id + (game.perks[id] > 1 ? game.perks[id] : '')).join('+') || '-'} multi=${game.bestMulti} male=${game.eliteKills} dieb=${game.thiefKills}/${game.thiefSeen} galle=${game.acidBurns} eigentor=${game.ownGoals} blitz=${game.boltKills}/${game.shocks} funken=${game.cinderStorms}/${game.ignitions} brocken=${game.meteorKills}/${game.meteorHits} brand=${game.fireBurns} laser=${game.laserKills}/${game.laserHits} tanks=${game.tankBursts}/${game.tankKills} alarm=${game.lockdowns} strahl=${game.beamKills}/${game.beamHits} nebel=${game.mistTides} lampe=${game.torchUses} türen=${game.doorOpens} siegel=${game.sealLog.map((t) => t.toFixed(0)).join('/') || '-'} rotten=${game.squads}/${game.routs} mut=${game.mutLog.join('+') || '-'} lv%=${lv
+        `run ${k}: t=${game.time.toFixed(0)}s kills=${game.kills} score=${game.score} wave=${game.wave} gedränge=[${press}] zurück=${game.recalls}${fleeLog.length ? ' flucht=' + fleeLog.join(' ') : ''} cores=${game.corePicks} kerne=${CORE_KINDS.map((c) => c + ':' + (game.coreLog[c] ?? 0)).join(',')} waffen=${WEAPON_KINDS.map((c) => c + ':' + (game.armLog[c] ?? 0)).join(',')} entl=${game.discharges} nova=${game.novas} sprung=${game.dashes} glut=${game.scorches} fürst=${game.bossKills} altar=${game.boons} kraft=${game.powerPicks} licht=${game.lifePicks}/${game.revives} segen=${game.perkList.map((id) => id + (game.perks[id] > 1 ? game.perks[id] : '')).join('+') || '-'} multi=${game.bestMulti} male=${game.eliteKills} dieb=${game.thiefKills}/${game.thiefSeen} galle=${game.acidBurns} eigentor=${game.ownGoals} blitz=${game.boltKills}/${game.shocks} funken=${game.cinderStorms}/${game.ignitions} brocken=${game.meteorKills}/${game.meteorHits} brand=${game.fireBurns} laser=${game.laserKills}/${game.laserHits} tanks=${game.tankBursts}/${game.tankKills} alarm=${game.lockdowns} strahl=${game.beamKills}/${game.beamHits} nebel=${game.mistTides} lampe=${game.torchUses} türen=${game.doorOpens} siegel=${game.sealLog.map((t) => t.toFixed(0)).join('/') || '-'} rotten=${game.squads}/${game.routs} mut=${game.mutLog.join('+') || '-'} lv%=${lv
           .slice(1)
           .map((v) => Math.round((v / tot) * 100))
           .join('/')} | ${marks.join(' ')}`,

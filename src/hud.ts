@@ -19,9 +19,11 @@ import {
   MARKS,
   MUTATORS,
   PERKS,
+  RIFT,
   SEAR_OUT,
   SOUL,
   TANKS,
+  TRACK_LOST,
   TWIN_LEVEL,
   WEAPONS,
   type PerkId,
@@ -1575,6 +1577,22 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       else if (g.gateDown(gt)) hud.fill(Math.round(rcx + px - 1.5), Math.round(rcy + py - 1.5), 3, 3, GATE_SHUT, 0.6);
       else hud.fill(Math.round(rcx + px - 0.5), Math.round(rcy + py - 0.5), 1, 1, GATE_FREE, 0.2);
     }
+    // Brutpforten: ein kleines Kreuz dort, woher der Nachschub kommt (am Rand, wenn es weiter weg liegt) –
+    // so sieht man, wo die Front steht und wo der Rücken frei ist
+    for (const r of g.rifts) {
+      const dx = r.x - g.x,
+        dz = r.z - g.z;
+      let px = (-fz * dx + fx * dz) * sc,
+        py = -(fx * dx + fz * dz) * sc;
+      const l = Math.hypot(px, py);
+      if (l > 19) {
+        px *= 19 / l;
+        py *= 19 / l;
+      }
+      const a = 0.4 + 0.6 * r.glow;
+      hud.fill(Math.round(rcx + px - 1.5), Math.round(rcy + py - 0.5), 3, 1, RIFT, a);
+      hud.fill(Math.round(rcx + px - 0.5), Math.round(rcy + py - 1.5), 1, 3, RIFT, a);
+    }
     for (const e of g.enemies) {
       const dx = e.x - g.x,
         dz = e.z - g.z;
@@ -1591,7 +1609,8 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       // ... und der Langfinger blinkt golden: eine Gelegenheit, kein Gegner
       const thief = e.type === 'thief';
       const dot: RGB = (lord || thief) && Math.floor(ui.clock * 6) & 1 ? WHITE : e.mark ? MARKS[e.mark].col : e.def.gore;
-      hud.fill(Math.round(rcx + px - big / 2), Math.round(rcy + py - big / 2), big, big, dot, lord || thief || e.mark ? 1 : 0.5);
+      // wer die Fährte verloren hat, verblasst
+      hud.fill(Math.round(rcx + px - big / 2), Math.round(rcy + py - big / 2), big, big, dot, lord || thief || e.mark ? 1 : e.track > TRACK_LOST ? 0.22 : 0.5);
     }
     for (const p of g.pickups) {
       const dx = p.x - g.x,

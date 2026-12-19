@@ -182,6 +182,7 @@ const LESSONS = {
   lampe: ['TASCHENLAMPE', 'IM FINSTERN GEHT SIE VON SELBST AN', [1, 0.93, 0.7]],
   tuer: ['STEINTÜREN', 'SIE ÖFFNEN SICH VON SELBST - AUCH DER BRUT', [1, 0.72, 0.3]],
   nebel: ['NEBELFLUT', 'ER KRIECHT AUS DEN GRÜFTEN - NUR DIE GLUT HÄLT IHN FERN', [0.62, 0.95, 0.86]],
+  faehrte: ['ABGEHÄNGT', 'OHNE SICHT VERLIERT DIE BRUT DEINE FÄHRTE', [0.72, 0.3, 1]],
 } as const satisfies Record<string, readonly [string, string, RGB]>;
 type Lesson = keyof typeof LESSONS;
 const LESSON_ORDER = Object.keys(LESSONS) as Lesson[];
@@ -659,6 +660,13 @@ export interface Enemy {
   escort: boolean;
   /** > 0: eben von einer Laserschranke oder dem Schneidstrahl versengt (nicht gleich noch einmal) */
   laserT: number;
+  /**
+   * Fühlung: so lange (s) hat es den Spieler weder gesehen noch gewittert – ab TRACK_LOST folgt es
+   * nur noch der Fährte. Negativ: frisch aus der Pforte, es weiß noch, wohin es soll.
+   */
+  track: number;
+  /** Zeit bis zum nächsten Wittern */
+  senseT: number;
 }
 
 /** Galle der Unke: fliegt im hohen Bogen und lässt eine Pfütze zurück, wo sie aufschlägt */
@@ -1241,16 +1249,28 @@ const THORN_COOL = 1.5;
  * schneller und kommt zahlreicher. Das Gegengewicht zu den Segen: irgendwann gewinnt die Gruft doch.
  */
 const WRATH_DMG = 0.1,
-  WRATH_SPEED = 0.02,
-  WRATH_FLOW = 0.1;
+  WRATH_SPEED = 0.01,
+  WRATH_FLOW = 0.1,
+  /** ... und hebt die Druckgrenze des Regisseurs */
+  WRATH_PRESS = 0.5;
 /**
  * Der Zorn wächst mit jedem Fürsten schneller (der n-te legt 1 + WRATH_GROW * (n - 1) drauf):
- * wer sich mit Segen eindeckt, hält sonst ewig durch. Schneller als so wird die Brut davon
- * aber nicht, und mehr als so viele stehen nie zugleich im Raum.
+ * wer sich mit Segen eindeckt, hält sonst ewig durch. Härter trifft die Brut damit ohne Grenze –
+ * schneller und zahlreicher wird sie aber nur bis hierhin, und mehr als ALIVE_MAX stehen nie
+ * zugleich im Raum.
  */
 const WRATH_GROW = 0.35,
-  WRATH_SPEED_MAX = 0.2,
-  ALIVE_MAX = 96;
+  WRATH_SPEED_MAX = 0.1,
+  WRATH_FLOW_MAX = 0.5,
+  WRATH_PRESS_MAX = 5,
+  ALIVE_MAX = 48;
+/**
+ * Mit den Wellen wird die Brut schneller – aber nur bis hierhin: das Fußvolk bleibt deutlich
+ * langsamer als der Spieler (davonlaufen muss sich lohnen). Schnell sind die, deren Art es ist:
+ * Irrlichter, Häscher im Satz, Raserei, Glockenschlag, Hetzjagd.
+ */
+const SPEED_WAVE = 0.0125,
+  SPEED_WAVE_MAX = 0.2;
 
 // ---------------------------------------------------------------- Vorzeichen (Wellen-Mutatoren)
 
@@ -1825,10 +1845,91 @@ const MULTI_NAMES: [number, string][] = [
 
 // ---------------------------------------------------------------- Regisseur
 
-/** Ab dieser Spielzeit (s) wächst der Nachschub zusätzlich – quadratisch im Budget, linear im Takt */
-const RAMP_START = 90;
-const RAMP_BUDGET = 0.00004;
-const RAMP_PACE = 0.005;
+/** So lange dauert eine Welle (s) */
+const WAVE_TIME = 24;
+/** Um so viel sind alle Punkte je Welle mehr wert (Welle 34: das Doppelte) */
+const WAVE_WORTH = 0.03;
+/**
+ * Nachschub je Sekunde (in Kosten der Brut): die ersten Wellen zieht er zügig an, ab FLOW_KNEE nur
+ * noch sacht. Die Gruft wird mit der Zeit gefährlicher – Arten, Rotten, Male, Zorn –, aber nicht
+ * mehr voller.
+ */
+const FLOW_BASE = 0.5,
+  FLOW_WAVE = 0.34,
+  FLOW_KNEE = 8,
+  FLOW_LATE = 0.11;
+/**
+ * Gezeiten: jede Welle rollt an und ebbt ab. Bis TIDE_TURN (Anteil der Welle) kommt der Ansturm,
+ * danach nur noch ein Rinnsal – Zeit, aufzuräumen und Luft zu holen, ehe die nächste anrollt.
+ */
+const TIDE_TURN = 0.58,
+  TIDE_SURGE = 1.5,
+  TIDE_EBB = 0.3;
+/**
+ * Druck: die Kosten aller Monster, die dem Spieler im Umkreis PRESS_R auf den Fersen sind. Liegt
+ * er über der Grenze der Welle, hält der Regisseur den Nachschub zurück – wer bedrängt ist,
+ * bekommt nicht noch mehr auf den Hals. Die Grenze wächst wie der Nachschub: erst zügig, dann sacht.
+ */
+const PRESS_R = 10,
+  PRESS_BASE = 6,
+  PRESS_WAVE = 1.3,
+  PRESS_KNEE = 11,
+  PRESS_LATE = 0.2,
+  PRESS_MAX = 30,
+  /** in der Ebbe liegt die Grenze so viel tiefer */
+  PRESS_EBB = 0.55,
+  /** so viel darf in der ganzen Arena unterwegs sein (in Kosten: Vielfaches der Druckgrenze; in Köpfen dazu) */
+  FIELD_PER_PRESS = 1.9,
+  ALIVE_PER_PRESS = 1.25,
+  /** sucht ein so großer Teil der Brut (in Kosten) noch nach dem Spieler, schickt die Gruft nichts nach: wer sie abhängt, hat Ruhe */
+  LOST_HOLD = 0.4;
+/**
+ * Fühlung: die Brut weiß nicht mehr von selbst, wo der Spieler steckt. Sie sieht ihn (freie Sicht
+ * bis SIGHT) oder wittert ihn aus der Nähe (bis SENSE_STEPS Schritte Weg). Reißt beides länger als
+ * TRACK_LOST ab, folgt sie nur noch seiner Fährte – mit TRAIL_SPEED ihres Tempos. Irrlichter und
+ * Schemen sind Geister: sie verlieren niemanden.
+ */
+const SIGHT = 15,
+  SENSE_STEPS = 9,
+  SENSE_EVERY = 0.25,
+  TRAIL_SPEED = 0.5,
+  /** frisch aus der Pforte weiß die Brut so lange (s), wohin sie soll – auch ohne Sicht */
+  FRESH_SCENT = 10;
+export const TRACK_LOST = 2;
+/**
+ * Abgehängt: wer die Fährte so lange (s) verloren hat, so weit (Schritte Weg) zurückliegt und außer
+ * Sicht ist, den holt die Gruft zurück – er verschwindet, und sein Preis fließt in den Nachschub,
+ * der an den Brutpforten beim Spieler neu antritt.
+ */
+const RECALL_AFTER = 6,
+  RECALL_STEPS = 24;
+/**
+ * Brutpforten: der Nachschub tritt nicht mehr irgendwo ringsum aus dem Licht, sondern an wenigen
+ * Stellen, die RIFT_MIN bis RIFT_MAX Schritte Weg vom Spieler entfernt liegen. So hat der Kampf
+ * eine Front – und einen Rücken, in den man ausweichen kann. Läuft der Spieler davon, rücken die
+ * Pforten erst nach RIFT_FOLLOW Sekunden nach; kommt er einer zu nahe, weicht sie sofort.
+ */
+const RIFT_MIN = 9,
+  RIFT_MAX = 22,
+  RIFT_NEAR = 6.5,
+  RIFT_FOLLOW = 4,
+  /** ab diesen Wellen gibt es eine zweite und eine dritte Pforte */
+  RIFT_TWO = 3,
+  RIFT_THREE = 9;
+export const RIFT: RGB = [0.72, 0.3, 1];
+
+/** Brutpforte: hier tritt der Nachschub in die Arena */
+export interface Rift {
+  x: number;
+  z: number;
+  /** s, seit sie hier liegt – und wie lange sie höchstens bleibt */
+  age: number;
+  life: number;
+  /** s, die sie dem Spieler schon zu fern liegt */
+  far: number;
+  /** > 0: eben ist hier etwas herausgetreten (für Radar und Funken) */
+  glow: number;
+}
 
 const WHITE: RGB = [1, 1, 1];
 const BLACK: RGB = [0, 0, 0];
@@ -2350,6 +2451,17 @@ export class Game {
   private nextWave = 0;
   private flowT = 0;
   private speedMul = 1;
+  /** Brutpforten: von hier tritt der Nachschub in die Arena */
+  rifts: Rift[] = [];
+  private riftT = 0;
+  /** Druck auf den Spieler und seine Grenze, wie der Regisseur sie zuletzt gemessen hat (für die Auswertung) */
+  press = 0;
+  pressCap = 0;
+  /** Ebbt die Welle gerade ab? */
+  ebb = false;
+  /** Wie viele gerade nur der Fährte folgen – und wie viele die Gruft zurückgeholt hat (für die Auswertung) */
+  lost = 0;
+  recalls = 0;
 
   constructor(
     def: ArenaDef,
@@ -2433,9 +2545,12 @@ export class Game {
     return CORE_TIME * (1 + 0.5 * this.perks.core);
   }
 
-  /** Gier vervielfacht alle Punkte, der Goldrausch verdoppelt sie */
+  /**
+   * Gier vervielfacht alle Punkte, der Goldrausch verdoppelt sie – und jede Welle ist mehr wert
+   * als die davor: die Gruft wird nicht mehr voller, dafür zählt, wer lange durchhält.
+   */
   private get greed(): number {
-    return Math.pow(1.5, this.perks.greed) * (this.mutator === 'gold' ? 2 : 1);
+    return Math.pow(1.5, this.perks.greed) * (this.mutator === 'gold' ? 2 : 1) * (1 + WAVE_WORTH * Math.max(0, this.wave - 1));
   }
 
   /** Farbe der Zauber des Fürsten dieser Arena */
@@ -4080,6 +4195,8 @@ export class Game {
       if (byPlayer) this.hitMarker = 1;
       if (!breaker) return;
     }
+    // wer getroffen wird, weiß wieder, woher es kam
+    if (byPlayer) e.track = Math.min(e.track, 0);
     e.hp -= dmg;
     e.flash = 1;
     e.kx += dx * e.def.knock;
@@ -4672,6 +4789,8 @@ export class Game {
       lead: null,
       escort: false,
       laserT: 0,
+      track: -FRESH_SCENT,
+      senseT: Math.random() * SENSE_EVERY,
     };
     // Morsch: alles zerfällt beim ersten Treffer – nur der Koloss (und der Langfinger) hält ein paar mehr aus
     if (this.mutator === 'brittle' && type !== 'lord') e.hp = type === 'brute' ? Math.ceil(def.hp / 5) : type === 'thief' ? 3 : 1;
@@ -6000,6 +6119,7 @@ export class Game {
       pz = this.z;
     const terrain = A.hasHeights || A.hasWater;
     if (this.hatch.length) this.hatchOut();
+    let lost = 0;
 
     for (const e of this.enemies) {
       const d = e.def;
@@ -6102,12 +6222,32 @@ export class Game {
         nx = tmpDir.x;
         nz = tmpDir.z;
       }
+      // Fühlung: sehen oder aus der Nähe wittern. Reißt beides ab, bleibt nur die Fährte – und wer
+      // weit abgehängt ist, den holt die Gruft zurück (Geister, Fürst und Langfinger ausgenommen)
+      let trail = 1;
+      if (!slip && !ghost && e.type !== 'lord' && e.type !== 'thief' && !this.dead) {
+        e.senseT -= real;
+        if (e.senseT <= 0) {
+          e.senseT += SENSE_EVERY;
+          const steps = this.stepsAt(e.x, e.z, ground);
+          // (unter dem Vorzeichen Hetzjagd verliert niemand die Fährte)
+          if ((steps >= 0 && steps <= SENSE_STEPS) || e.frenzy > 0 || this.mutator === 'hunt' || (dist < SIGHT && (see || A.los(e.x, e.z, px, pz, A.shot)))) e.track = Math.min(e.track, 0);
+          else {
+            e.track += SENSE_EVERY;
+            if (e.track > RECALL_AFTER && (steps < 0 || steps > RECALL_STEPS) && this.recall(e, dist)) continue;
+          }
+        }
+        if (e.track > TRACK_LOST) {
+          trail = TRAIL_SPEED;
+          lost++;
+        }
+      }
       // Raserei (Mal), der Glockenschlag des Glöckners und Hetzjagd (Mutator) machen Beine
       const haste = e.mark === 'haste';
       const fast = haste || e.frenzy > 0;
       const slow = !ground ? 1 : this.floodPhase >= 2 && this.flood - e.y > FLOOD_DEEP ? FLOOD_SLOW : inWater ? WATER_SLOW_MOB : 1;
       // der Langfinger rennt immer gleich schnell – er soll einzuholen bleiben
-      const spd = d.speed * (e.type === 'thief' ? 1 : this.speedMul * (haste ? 1.45 : fast ? 1.4 : 1) * (this.mutator === 'hunt' ? 1.25 : 1)) * slow;
+      const spd = d.speed * (e.type === 'thief' ? 1 : this.speedMul * (haste ? 1.45 : fast ? 1.4 : 1) * (this.mutator === 'hunt' ? 1.25 : 1)) * slow * trail;
       if (fast && Math.random() < dt * 18) {
         this.parts.spawn(e.x + rand(-0.25, 0.25) * d.w, e.y + d.fly + d.h * rand(0.1, 0.75), e.z + rand(-0.25, 0.25) * d.w, 0, rand(0.2, 0.9), 0, 0.32, 0.05, haste ? MARKS.haste.col : BRASS, 0, 1);
       }
@@ -6303,6 +6443,10 @@ export class Game {
       if (bumped && ground && see) e.detour = 0.5;
     }
 
+    this.lost = lost;
+    // die ersten Male steht dabei, was eben geschehen ist
+    if (lost >= 4) this.learn('faehrte');
+
     // Gedränge auflösen
     const list = this.enemies;
     for (let i = 0; i < list.length; i++) {
@@ -6344,6 +6488,32 @@ export class Game {
     }
 
     if (list.some((e) => e.gone)) this.enemies = list.filter((e) => !e.gone);
+  }
+
+  /** Schritte Weg von dort bis zum Spieler (zu Fuß um Glut und Kanten herum); -1: kein Weg */
+  private stepsAt(x: number, z: number, ground: boolean): number {
+    const A = this.arena;
+    const cx = Math.floor(x),
+      cz = Math.floor(z);
+    if (cx < 0 || cz < 0 || cx >= A.w || cz >= A.h) return -1;
+    return (ground ? A.flowWalk : A.flow)[cz * A.w + cx];
+  }
+
+  /**
+   * Abgehängt und außer Sicht: die Gruft holt das Monster zurück. Es verschwindet ohne Aufhebens,
+   * sein Preis fließt in den Nachschub – der tritt an den Brutpforten beim Spieler neu an.
+   * Rotten bleiben beisammen, Gezeichnete bleiben in der Arena: die will man noch erlegen.
+   */
+  private recall(e: Enemy, dist: number): boolean {
+    if (e.state !== S_CHASE || e.mark || e.banner || e.lead || e.pack || e.daze > 0) return false;
+    if (dist < 30 && this.arena.los(e.x, e.z, this.x, this.z, this.arena.shot)) return false;
+    e.state = S_DYING;
+    e.t = 0;
+    e.dieT = 0;
+    e.gone = true;
+    this.budget += e.def.cost;
+    this.recalls++;
+    return true;
   }
 
   // ---------------------------------------------------------------- Die neue Brut
@@ -7325,9 +7495,12 @@ export class Game {
     }
     if (t >= this.nextWave) {
       this.wave++;
-      this.nextWave = t + 24;
-      this.budget += (1 + this.wave * 1.2) * this.diff.flow;
-      this.speedMul = (1 + Math.min(0.3, (this.wave - 1) * 0.02) + Math.min(WRATH_SPEED_MAX, WRATH_SPEED * this.wrath)) * this.diff.speed;
+      this.nextWave = t + WAVE_TIME;
+      // die Welle rollt an: ein Schwung gleich zu Beginn
+      this.budget += Math.min(12, 2 + this.wave) * this.diff.flow;
+      this.speedMul = (1 + Math.min(SPEED_WAVE_MAX, (this.wave - 1) * SPEED_WAVE) + Math.min(WRATH_SPEED_MAX, WRATH_SPEED * this.wrath)) * this.diff.speed;
+      // ... und aus neuer Richtung: eine der Pforten zieht um
+      if (this.rifts.length) this.rifts[this.wave % this.rifts.length].life = 0;
       this.banner = 'WELLE ' + this.wave;
       this.bannerCol = WHITE;
       this.bannerSub = '';
@@ -7406,31 +7579,186 @@ export class Game {
       this.calmT -= dt;
       return;
     }
+    this.updateRifts(dt);
     // solange er wütet, kommt weniger Fußvolk nach – der Kampf soll lesbar bleiben
     const bossK = this.boss ? 0.55 : 1;
-    // Nach der Aufwärmphase zieht der Nachschub immer schneller an: mit zwei Uzis, Durchschlag und
-    // nachladenden Kernen hält man sonst ewig durch. Irgendwann gewinnt die Gruft.
-    const late = Math.max(0, t - RAMP_START);
     const D = this.diff;
+    const w = this.wave;
     const wrath = this.wrath;
     const mutK = (this.mutator && MUT_FLOW[this.mutator]) || 1;
-    this.budget = Math.min(40 + 5 * wrath, this.budget + (0.45 + 0.014 * t + RAMP_BUDGET * D.ramp * late * late) * bossK * mutK * (1 + WRATH_FLOW * wrath) * D.flow * dt);
+    // Gezeiten: erst der Ansturm, dann die Ebbe (die erste Welle ist ohnehin ein Rinnsal)
+    const ebb = (this.ebb = w > 1 && 1 - (this.nextWave - t) / WAVE_TIME > TIDE_TURN);
+    // Der Nachschub wächst die ersten Wellen zügig, danach nur noch sacht – und er staut sich nicht
+    // mehr zu einem Schwall auf: was der Regisseur zurückhält, verfällt bis auf einen kleinen Vorrat.
+    // (Zurückgeholte zählen obendrauf: sie kommen wieder.)
+    const flow = (FLOW_BASE + FLOW_WAVE * Math.min(w, FLOW_KNEE) + FLOW_LATE * D.ramp * Math.max(0, w - FLOW_KNEE)) * (ebb ? TIDE_EBB : TIDE_SURGE) * bossK * mutK * (1 + Math.min(WRATH_FLOW_MAX, WRATH_FLOW * wrath)) * D.flow;
+    const stock = Math.min(30, 10 + 1.5 * w);
+    if (this.budget < stock) this.budget = Math.min(stock, this.budget + flow * dt);
     this.spawnT -= dt;
-    const alive = this.alive;
-    const cap = Math.min(ALIVE_MAX, 60 + 4 * wrath, 7 + t * 0.22) * (this.boss ? 0.7 : 1) * (mutK > 1 ? 1.3 : 1) * D.flow;
+    // Druck: was dem Spieler im Umkreis auf den Fersen ist – und was insgesamt unterwegs ist
+    let alive = 0,
+      press = 0,
+      field = 0,
+      astray = 0;
+    for (const e of this.enemies) {
+      if (e.state === S_DYING) continue;
+      alive++;
+      field += e.def.cost;
+      if (e.track > TRACK_LOST) astray += e.def.cost;
+      else if (Math.hypot(e.x - this.x, e.z - this.z) < PRESS_R) press += e.def.cost;
+    }
+    // Die Grenze des Drucks steigt mit den Wellen (und dem Zorn) – aber sie hat ein Ende: mehr, als
+    // sich lesen und bekämpfen lässt, stürzt sich nie zugleich auf den Spieler.
+    const cap =
+      Math.min(PRESS_MAX, PRESS_BASE + PRESS_WAVE * Math.min(w, PRESS_KNEE) + PRESS_LATE * D.ramp * Math.max(0, w - PRESS_KNEE) + Math.min(WRATH_PRESS_MAX, WRATH_PRESS * wrath)) *
+      (ebb ? PRESS_EBB : 1) *
+      (this.boss ? 0.7 : 1) *
+      (mutK > 1 ? 1.3 : 1) *
+      D.flow;
+    this.press = press;
+    this.pressCap = cap;
     if (alive === 0 && t > 0.5) this.spawnT = Math.min(this.spawnT, 0);
-    if (this.spawnT > 0 || alive >= cap) return;
+    if (this.spawnT > 0) return;
+    // ein paar sind immer da; darüber hinaus nur, solange der Spieler Luft hat
+    if (alive >= 3 && (press >= cap || field >= cap * FIELD_PER_PRESS || astray > field * LOST_HOLD || alive >= Math.min(ALIVE_MAX, 6 + cap * ALIVE_PER_PRESS, 7 + t * 0.22))) {
+      this.spawnT = 0.15;
+      return;
+    }
 
     const type = this.pickType();
     // Irrlichter kommen im Rudel; die Dreierrotte des Pulverfasses gibt es zum Preis von zweien
     const cost = ENEMIES[type].cost * (type === 'skull' ? 4 : type === 'bloater' && this.mutator === 'powder' ? 2 : 1);
-    if (this.budget >= cost || alive < 3) {
-      this.spawnPack(type);
+    // (liegen gerade alle Pforten zu fern, wartet der Nachschub, bis eine nachgerückt ist)
+    const p = this.budget >= cost || alive < 3 ? this.entry(false) : null;
+    if (p) {
+      this.spawnPack(type, p);
       this.budget = Math.max(-3, this.budget - cost);
-      this.spawnT = rand(0.12, 0.65) / (1 + RAMP_PACE * D.ramp * late);
+      // im Takt, nicht im Schwall: auch ein voller Vorrat kommt Stück für Stück
+      this.spawnT = rand(0.2, 0.7) / (1 + Math.min(1, 0.05 * w));
     } else {
       this.spawnT = 0.15;
     }
+  }
+
+  // ---------------------------------------------------------------- Brutpforten
+
+  /** So viele Pforten stehen in dieser Welle offen */
+  private get riftCount(): number {
+    return this.wave >= RIFT_THREE ? 3 : this.wave >= RIFT_TWO ? 2 : 1;
+  }
+
+  /**
+   * Sucht einer Pforte einen neuen Platz: im rechten Abstand (Schritte Weg) zum Spieler, am liebsten
+   * außer Sicht, nicht dort, wohin er gerade läuft, und abseits der anderen Pforten.
+   */
+  private placeRift(r: Rift): void {
+    const A = this.arena;
+    const px = this.x,
+      pz = this.z;
+    // die ersten Sekunden nah genug, damit sofort etwas passiert
+    const early = this.time < 6;
+    const min = early ? 5 : RIFT_MIN,
+      max = early ? 11 : RIFT_MAX;
+    let best = -1e9,
+      found = false;
+    for (let tries = 0; tries < 48; tries++) {
+      const i = A.randomCell();
+      const steps = A.flowWalk[i];
+      if (steps < min || steps > max) continue;
+      const x = (i % A.w) + 0.5,
+        z = ((i / A.w) | 0) + 0.5;
+      const dx = x - px,
+        dz = z - pz;
+      const d = Math.hypot(dx, dz);
+      if (d < (early ? 5.5 : 7.5)) continue;
+      let score = Math.random() * 1.5;
+      if (!A.los(x, z, px, pz, A.shot)) score += 1.5;
+      score -= (2.5 * Math.max(0, this.pvx * dx + this.pvz * dz)) / (d * SPEED);
+      const a = Math.atan2(dz, dx);
+      for (const o of this.rifts) if (o !== r) score += 0.7 * Math.min(1.6, Math.abs(angDiff(a, Math.atan2(o.z - pz, o.x - px)))) - (Math.hypot(o.x - x, o.z - z) < 5 ? 2 : 0);
+      if (score > best) {
+        best = score;
+        r.x = x;
+        r.z = z;
+        found = true;
+      }
+    }
+    if (!found) {
+      const p = A.randomOpen(px, pz, 7.5, 1e9, A.def.spawnPath ?? 0);
+      r.x = p.x;
+      r.z = p.z;
+    }
+    r.age = 0;
+    r.far = 0;
+    r.life = rand(20, 34);
+  }
+
+  /** Liegt die Pforte so, dass aus ihr gerade Nachschub treten kann? */
+  private riftReady(r: Rift): boolean {
+    const steps = this.stepsAt(r.x, r.z, true);
+    return steps >= 0 && steps <= RIFT_MAX + 6 && Math.hypot(r.x - this.x, r.z - this.z) >= RIFT_NEAR;
+  }
+
+  /**
+   * Die Pforten wandern: kommt der Spieler einer zu nahe, weicht sie sofort; läuft er ihr davon,
+   * rückt sie erst nach einer Weile nach – das ist die Verschnaufpause, die sich erlaufen lässt.
+   */
+  private updateRifts(dt: number): void {
+    while (this.rifts.length < this.riftCount) {
+      const r: Rift = { x: 0, z: 0, age: 0, life: 0, far: 0, glow: 0 };
+      this.placeRift(r);
+      this.rifts.push(r);
+    }
+    for (const r of this.rifts) {
+      r.age += dt;
+      r.glow = Math.max(0, r.glow - dt);
+      // ein Dunst steigt auf, wo die Brut hervorkommt – dichter, solange gerade etwas heraustritt
+      if (Math.random() < dt * (5 + 16 * r.glow) && Math.hypot(r.x - this.x, r.z - this.z) < 30) {
+        const x = r.x + rand(-1.1, 1.1),
+          z = r.z + rand(-1.1, 1.1);
+        this.parts.spawn(x, this.arena.groundAt(x, z) + 0.05, z, rand(-0.15, 0.15), rand(0.5, 1.4), rand(-0.15, 0.15), rand(0.7, 1.3), 0.045, RIFT, -0.4, 1);
+      }
+    }
+    this.riftT -= dt;
+    if (this.riftT > 0) return;
+    this.riftT = 0.25;
+    for (const r of this.rifts) {
+      const steps = this.stepsAt(r.x, r.z, true);
+      const near = Math.hypot(r.x - this.x, r.z - this.z) < RIFT_NEAR;
+      r.far = steps < 0 || steps > RIFT_MAX + 6 ? r.far + 0.25 : 0;
+      if (near || r.far >= RIFT_FOLLOW || r.age > r.life) this.placeRift(r);
+    }
+  }
+
+  /**
+   * Eine Stelle, an der Nachschub antritt: bei einer der Pforten (im abgeriegelten Labor: mitten im
+   * Sektor des Spielers). Liegt gerade keine Pforte recht, gibt es mit `force` sofort eine neue –
+   * sonst null: der Nachschub wartet.
+   */
+  private entry(force: boolean): { x: number; z: number } | null {
+    const sec = this.sectorSpawn();
+    if (sec) return sec;
+    const A = this.arena;
+    if (!this.rifts.length) this.updateRifts(0);
+    const ready = this.rifts.filter((r) => this.riftReady(r));
+    let r = ready[Math.floor(Math.random() * ready.length)];
+    if (!r) {
+      if (!force) return null;
+      r = this.rifts[Math.floor(Math.random() * this.rifts.length)];
+      this.placeRift(r);
+    }
+    r.glow = 1;
+    const base = this.stepsAt(r.x, r.z, true);
+    // ein paar Schritte um die Pforte gestreut – aber nicht hinter die nächste Mauer und nicht in die Glut
+    for (let tries = 0; tries < 10; tries++) {
+      const x = r.x + rand(-2.4, 2.4),
+        z = r.z + rand(-2.4, 2.4);
+      if (A.collides(x, z, 0.4) || A.inLava(x, z) || Math.hypot(x - this.x, z - this.z) < RIFT_NEAR - 1) continue;
+      const steps = this.stepsAt(x, z, true);
+      if (steps < 0 || Math.abs(steps - base) > 4 || !A.los(x, z, r.x, r.z, A.solid)) continue;
+      return { x, z };
+    }
+    return { x: r.x, z: r.z };
   }
 
   /** Ein Vorzeichen, das zu dieser Welle passt – nie dasselbe zweimal hintereinander. */
@@ -7521,8 +7849,8 @@ export class Game {
     this.sfx.rotte();
     let lead: Enemy | null = null;
     const path = A.def.spawnPath ?? 0;
-    // (im abgeriegelten Labor tritt auch die Rotte im Sektor des Spielers an)
-    const p = this.sectorSpawn() ?? A.randomOpen(this.x, this.z, 7.5, 1e9, path);
+    // die Rotte zieht durch eine der Pforten ein (im abgeriegelten Labor im Sektor des Spielers)
+    const p = this.entry(true)!;
     const turn = Math.random() * 6.283;
     const angles: number[] = [];
     let cost = 0;
@@ -7575,11 +7903,7 @@ export class Game {
     this.budget = Math.max(-12, this.budget - cost);
   }
 
-  private spawnPack(type: EType): void {
-    // die ersten Sekunden nah genug, damit sofort etwas passiert
-    const near = this.time < 6;
-    // im abgeriegelten Labor: mitten im Sektor des Spielers
-    const p = this.sectorSpawn() ?? this.arena.randomOpen(this.x, this.z, near ? 6 : 7.5, near ? 10 : 1e9, this.arena.def.spawnPath ?? 0);
+  private spawnPack(type: EType, p: { x: number; z: number } = this.entry(true)!): void {
     const n = type === 'skull' ? (this.mutator === 'swarm' ? 6 : 4) : type === 'bloater' && this.mutator === 'powder' ? POWDER_PACK : 1;
     for (let i = 0; i < n; i++) {
       let x = p.x,
