@@ -37,11 +37,35 @@ import { angDiff, clamp } from './core/util';
 
 export type Mode = 'title' | 'playing' | 'paused' | 'choice' | 'dead' | 'settings';
 
-/** Grenzen der Maus-Empfindlichkeit */
-export const SENS_MIN = 0.2,
-  SENS_MAX = 3;
-/** Zeilen des Einstellungsmenüs: Maus-Empfindlichkeit, Auto-Feuer, Helm-Visier, Zurück */
-export const SETTINGS_ROWS = 4;
+/** Steuerungsarten, für die das Einstellungsmenü eigene Regler hat */
+export const DEV_MOUSE = 0,
+  DEV_PAD = 1,
+  DEV_TOUCH = 2;
+const DEVICES = ['MAUS', 'CONTROLLER', 'TOUCH'] as const;
+
+/** Schieberegler des Einstellungsmenüs: Grenzen, Schrittweite, Grundeinstellung und wie der Wert dasteht */
+export type SliderId = 'sens' | 'padLook' | 'padDead' | 'touchMove' | 'touchLook';
+const mult = (v: number): string => v.toFixed(1);
+export const SLIDERS: Record<SliderId, { min: number; max: number; step: number; def: number; fmt: (v: number) => string }> = {
+  /** Maus: Drehung je Mausbewegung */
+  sens: { min: 0.2, max: 3, step: 0.1, def: 1, fmt: mult },
+  /** Controller: Drehgeschwindigkeit des rechten Sticks am Anschlag */
+  padLook: { min: 0.2, max: 3, step: 0.1, def: 1, fmt: mult },
+  /** Controller: Totzone beider Sticks (Anteil des Ausschlags) */
+  padDead: { min: 0.04, max: 0.4, step: 0.02, def: 0.18, fmt: (v) => Math.round(v * 100) + '%' },
+  /** Touch: linker Stick – höher = kürzerer Daumenweg bis zum vollen Tempo */
+  touchMove: { min: 0.5, max: 2, step: 0.1, def: 1, fmt: mult },
+  /** Touch: Drehung je Wischer auf der rechten Seite */
+  touchLook: { min: 0.2, max: 3, step: 0.1, def: 1, fmt: mult },
+};
+
+/** Zeilen des Einstellungsmenüs: oben die Steuerungsart, darunter ihre Regler, dann Auto-Feuer, Helm-Visier, Zurück */
+export type SetRow = 'dev' | SliderId | 'auto' | 'visor' | 'back';
+const DEV_ROWS: readonly (readonly SliderId[])[] = [['sens'], ['padLook', 'padDead'], ['touchLook', 'touchMove']];
+export const settingRows = (dev: number): SetRow[] => ['dev', ...DEV_ROWS[dev], 'auto', 'visor', 'back'];
+/** so viele Zeilen hat das Menü höchstens – danach richtet sich die Karte mit der Erklärung, damit sie nicht springt */
+const SET_MAX_ROWS = 3 + Math.max(...DEV_ROWS.map((d) => d.length)) + 1;
+const isSlider = (row: SetRow): row is SliderId => row in SLIDERS;
 
 export interface Ui {
   mode: Mode;
@@ -50,7 +74,10 @@ export interface Ui {
   newBest: boolean;
   muted: boolean;
   crt: boolean;
-  sens: number;
+  /** Werte der Schieberegler */
+  sliders: Record<SliderId, number>;
+  /** Steuerungsart, deren Regler das Einstellungsmenü gerade zeigt */
+  setDev: number;
   /** Auto-Feuer eingeschaltet */
   autoFire: boolean;
   /** Helm-Visier eingeschaltet (die Einstellung) ... */
@@ -151,8 +178,8 @@ const PICK_Y = 62,
   PICK_W = COL_W;
 /** Einstellungen: Oberkante der ersten Zeile, Zeilenhöhe, Abstand, Breite */
 const SET_Y = 62,
-  SET_H = 14,
-  SET_GAP = 4,
+  SET_H = 13,
+  SET_GAP = 3,
   SET_W = COL_W;
 /** Wertebereich rechts in jeder Zeile: Pfeile und die Leiste der Empfindlichkeit, vom rechten Rand aus gemessen */
 const SET_LEFT = 104,
@@ -307,23 +334,23 @@ export function quitHit(W: number, H: number, fx: number, fy: number, mode: Mode
 }
 
 /**
- * Trifft ein Klick/Tap eine Zeile des Einstellungsmenüs? row = Zeile (-1 = keine), dir = -1/1 auf einem der
- * Pfeile, bar = Stelle auf der Leiste der Empfindlichkeit (0..1, sonst -1).
+ * Trifft ein Klick/Tap eine Zeile des Einstellungsmenüs (mit diesen Zeilen)? row = Zeile (-1 = keine),
+ * dir = -1/1 auf einem der Pfeile, bar = Stelle auf der Leiste eines Schiebereglers (0..1, sonst -1).
  */
-export function settingsHit(W: number, H: number, fx: number, fy: number): { row: number; dir: number; bar: number } {
+export function settingsHit(W: number, H: number, fx: number, fy: number, rows: readonly SetRow[]): { row: number; dir: number; bar: number } {
   const x = fx * W,
     y = fy * H;
   const x1 = Math.round(W / 2 - SET_W / 2) + SET_W;
   const out = { row: -1, dir: 0, bar: -1 };
   if (Math.abs(x - W / 2) > SET_W / 2 + 2) return out;
-  for (let i = 0; i < SETTINGS_ROWS; i++) {
+  for (let i = 0; i < rows.length; i++) {
     const y0 = SET_Y + i * (SET_H + SET_GAP);
-    if (y < y0 - 2 || y >= y0 + SET_H + 2) continue;
+    if (y < y0 - SET_GAP / 2 || y >= y0 + SET_H + SET_GAP / 2) continue;
     out.row = i;
-    if (i === SETTINGS_ROWS - 1) break;
+    if (rows[i] === 'back') break;
     if (x >= x1 - SET_LEFT - 6 && x < x1 - SET_BAR0 - 1) out.dir = -1;
     else if (x >= x1 - 18) out.dir = 1;
-    else if (i === 0 && x >= x1 - SET_BAR0 - 1 && x <= x1 - SET_BAR0 + SET_BAR_W + 1) out.bar = Math.min(1, Math.max(0, (x - (x1 - SET_BAR0)) / SET_BAR_W));
+    else if (isSlider(rows[i]) && x >= x1 - SET_BAR0 - 1 && x <= x1 - SET_BAR0 + SET_BAR_W + 1) out.bar = Math.min(1, Math.max(0, (x - (x1 - SET_BAR0)) / SET_BAR_W));
     break;
   }
   return out;
@@ -597,7 +624,46 @@ function drawChoice(r: Renderer, g: Game, ui: Ui, choice: readonly PerkId[]): vo
   }
 }
 
-/** Das Einstellungsmenü: Maus-Empfindlichkeit, Auto-Feuer, Helm-Visier, Zurück – darunter eine Karte mit der Erklärung zur markierten Zeile. */
+/** Beschriftung jeder Zeile des Einstellungsmenüs */
+const SET_NAMES: Record<Exclude<SetRow, 'back'>, string> = {
+  dev: 'STEUERUNG',
+  sens: 'EMPFINDLICHKEIT',
+  padLook: 'BLICK (R-STICK)',
+  padDead: 'TOTZONE',
+  touchLook: 'ZIELEN (RECHTS)',
+  touchMove: 'LAUFEN (LINKS)',
+  auto: 'AUTO-FEUER',
+  visor: 'HELM-VISIER',
+};
+
+/** Erklärung zur markierten Zeile: höchstens zwei Zeilen */
+function settingHelp(row: SetRow, ui: Ui): string[] {
+  switch (row) {
+    case 'dev':
+      return ['FÜR WELCHE STEUERUNG DIE REGLER', 'DARUNTER GELTEN (JEDE MERKT SICH IHRE)'];
+    case 'sens':
+      return ['WIE WEIT SICH DER BLICK DREHT,', 'JE STRECKE, DIE DIE MAUS FÄHRT'];
+    case 'padLook':
+      return ['WIE SCHNELL SICH DER BLICK DREHT,', 'WENN DER RECHTE STICK AM ANSCHLAG IST'];
+    case 'padDead':
+      return ['SO WEIT BLEIBEN DIE STICKS STUMM -', 'MEHR, WENN DER BLICK SELBST WANDERT'];
+    case 'touchLook':
+      return ['WIE WEIT SICH DER BLICK DREHT, JE', 'WISCHER AUF DER RECHTEN BILDHÄLFTE'];
+    case 'touchMove':
+      return ['WIE EMPFINDLICH DER STICK LINKS IST:', 'HÖHER = KÜRZERER WEG ZUM VOLLTEMPO'];
+    case 'auto':
+      return ['FEUERT VON SELBST, SOBALD EIN MONSTER', 'IM FADENKREUZ IST (BIS ' + AUTO_RANGE + ' SCHRITT)'];
+    case 'visor':
+      return ['MASKE VOR DEN AUGEN: GEWÖLBTES GLAS,', ui.touch || ui.pad ? 'ANZEIGEN IM VISIER, BLUT AM GLAS' : 'ANZEIGEN IM VISIER, BLUT - TASTE V'];
+    case 'back':
+      return [ui.setFrom === 'paused' ? 'ES GEHT WEITER, WO DU AUFGEHÖRT HAST' : 'ZURÜCK INS HAUPTMENÜ'];
+  }
+}
+
+/**
+ * Das Einstellungsmenü: oben die Steuerungsart (Maus, Controller, Touch) mit ihren Reglern, darunter
+ * Auto-Feuer, Helm-Visier, Zurück – und eine Karte mit der Erklärung zur markierten Zeile.
+ */
 function drawSettings(r: Renderer, ui: Ui): void {
   const hud = r.hud;
   const cx = r.W / 2;
@@ -609,10 +675,12 @@ function drawSettings(r: Renderer, ui: Ui): void {
   const x0 = Math.round(cx - SET_W / 2),
     x1 = x0 + SET_W;
   const nudge = Math.round(Math.sin(ui.clock * 6) * 1.5);
-  const names = ['EMPFINDLICHKEIT', 'AUTO-FEUER', 'HELM-VISIER', ui.setFrom === 'paused' ? 'ZURÜCK ZUR PAUSE' : 'ZURÜCK'];
-  for (let i = 0; i < SETTINGS_ROWS; i++) {
+  const rows = settingRows(ui.setDev);
+  const sel = Math.min(ui.setSel, rows.length - 1);
+  const nameOf = (row: SetRow): string => (row === 'back' ? (ui.setFrom === 'paused' ? 'ZURÜCK ZUR PAUSE' : 'ZURÜCK') : SET_NAMES[row]);
+  rows.forEach((row, i) => {
     const y = SET_Y + i * (SET_H + SET_GAP);
-    const on = i === ui.setSel;
+    const on = i === sel;
     const glow = on ? 0.55 + 0.25 * Math.sin(ui.clock * 7) : 0;
     box(r, x0, y, SET_W, SET_H, on ? CYAN : OFF, on ? [0.06, 0.1, 0.16] : PANEL, glow);
     const ty = y + Math.round((SET_H - 7) / 2);
@@ -620,48 +688,48 @@ function drawSettings(r: Renderer, ui: Ui): void {
       hud.text('>', x0 - 10 + nudge, ty, 1, CYAN, 0, 0.5);
       hud.text('<', x1 + 5 - nudge, ty, 1, CYAN, 0, 0.5);
     }
-    hud.text(names[i], x0 + 10, ty, 1, on ? WHITE : LAV, 0, on ? 0.3 : 0);
-    if (i === SETTINGS_ROWS - 1) {
+    // die Regler einer Steuerungsart sind eingerückt: sie gehören zur Zeile darüber
+    const sub = isSlider(row) ? 4 : 0;
+    hud.text(nameOf(row), x0 + 10 + sub, ty, 1, on ? WHITE : row === 'dev' ? CYAN : LAV, 0, on ? 0.3 : 0);
+    if (row === 'back') {
       const key = ui.touch ? '' : ui.pad ? 'B' : '[ESC]';
       if (key) hud.text(key, x1 - 10, ty, 1, on ? LAV : OFF, 1);
-      continue;
+      return;
     }
     // Wert rechts, zwischen zwei Pfeilen
     const arrow = on ? WHITE : DIM;
     hud.text('<', x1 - SET_LEFT, ty, 1, arrow, 0, on ? 0.5 : 0);
     hud.text('>', x1 - 15, ty, 1, arrow, 0, on ? 0.5 : 0);
-    if (i === 0) {
-      const k = (ui.sens - SENS_MIN) / (SENS_MAX - SENS_MIN);
+    const mid = x1 - (SET_LEFT + 15) / 2 + 3;
+    if (isSlider(row)) {
+      const S = SLIDERS[row];
+      const v = ui.sliders[row];
+      const k = (v - S.min) / (S.max - S.min);
       const bx = x1 - SET_BAR0;
       hud.fill(bx - 1, ty + 1, SET_BAR_W + 2, 5, INK);
       hud.fill(bx, ty + 2, SET_BAR_W, 3, [0.14, 0.09, 0.22]);
       const w = Math.max(1, Math.round(SET_BAR_W * k));
       hud.fill(bx, ty + 2, w, 3, on ? CYAN : LAV, on ? 0.5 : 0.1);
-      // die Grundeinstellung (1.0) ist markiert
-      hud.fill(bx + Math.round((SET_BAR_W * (1 - SENS_MIN)) / (SENS_MAX - SENS_MIN)), ty + 1, 1, 5, DIM);
-      hud.text(ui.sens.toFixed(1), x1 - 21, ty, 1, on ? WHITE : LAV, 1, on ? 0.3 : 0);
+      // die Grundeinstellung ist markiert
+      hud.fill(bx + Math.round((SET_BAR_W * (S.def - S.min)) / (S.max - S.min)), ty + 1, 1, 5, DIM);
+      hud.text(S.fmt(v), x1 - 21, ty, 1, on ? WHITE : LAV, 1, on ? 0.3 : 0);
+    } else if (row === 'dev') {
+      hud.text(DEVICES[ui.setDev], mid, ty, 1, YELLOW, 0.5, on ? 0.5 : 0.2);
     } else {
-      const mid = x1 - (SET_LEFT + 15) / 2 + 3;
-      const val = i === 1 ? ui.autoFire : ui.visor;
+      const val = row === 'auto' ? ui.autoFire : ui.visor;
       hud.text(val ? 'AN' : 'AUS', mid, ty, 1, val ? CYAN : DIM, 0.5, val ? 0.6 : 0);
     }
-  }
-  // Karte mit der Erklärung zur markierten Zeile; ihr Reiter nennt die Zeile
-  const cy = SET_Y + SETTINGS_ROWS * (SET_H + SET_GAP) + 10;
-  const lines =
-    ui.setSel === 0
-      ? ['WIE WEIT SICH DER BLICK DREHT, JE', 'MAUSBEWEGUNG UND AM RECHTEN STICK']
-      : ui.setSel === 1
-        ? ['FEUERT VON SELBST, SOBALD EIN MONSTER', 'IM FADENKREUZ IST (BIS ' + AUTO_RANGE + ' SCHRITT)']
-        : ui.setSel === 2
-          ? ['MASKE VOR DEN AUGEN: GEWÖLBTES GLAS,', ui.touch || ui.pad ? 'ANZEIGEN IM VISIER, BLUT AM GLAS' : 'ANZEIGEN IM VISIER, BLUT - TASTE V']
-          : [ui.setFrom === 'paused' ? 'ES GEHT WEITER, WO DU AUFGEHÖRT HAST' : 'ZURÜCK INS HAUPTMENÜ'];
-  box(r, x0, cy, SET_W, 30, OFF, PANEL);
-  cardTab(r, cx, cy, [[names[ui.setSel], DIM]], OFF);
-  let ly = cy + (lines.length > 1 ? 9 : 14);
+  });
+  // Karte mit der Erklärung zur markierten Zeile; ihr Reiter nennt die Zeile. Sie steht immer unter der
+  // längsten Liste, damit sie beim Wechsel der Steuerungsart nicht springt.
+  const cy = SET_Y + SET_MAX_ROWS * (SET_H + SET_GAP) + 5;
+  const lines = settingHelp(rows[sel], ui);
+  box(r, x0, cy, SET_W, 25, OFF, PANEL);
+  cardTab(r, cx, cy, [[nameOf(rows[sel]), DIM]], OFF);
+  let ly = cy + (lines.length > 1 ? 7 : 11);
   for (const l of lines) {
     hud.text(l, cx, ly, 1, LAV, 0.5);
-    ly += 10;
+    ly += 9;
   }
   if (ui.touch) {
     r.hud.fill(x0, FOOT_Y - 6, COL_W, 1, OFF);

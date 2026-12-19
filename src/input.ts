@@ -3,8 +3,10 @@ import { clamp } from './core/util';
 
 export class Input {
   keys = new Set<string>();
-  /** aufgelaufene Maus-/Touch-Drehung in Pixeln seit dem letzten Frame */
+  /** aufgelaufene Mausbewegung in Pixeln seit dem letzten Frame */
   lookDX = 0;
+  /** aufgelaufene Wischstrecke auf der rechten Touch-Seite in Pixeln seit dem letzten Frame */
+  touchDX = 0;
   /** aufgelaufene Mausbewegung nach unten – nur für Menüs, gezielt wird allein waagerecht */
   lookDY = 0;
   mouseFire = false;
@@ -46,6 +48,10 @@ export class Input {
   onGesture: (() => void) | null = null;
 
   touch = false;
+  /** so weit (in CSS-Pixeln) muss der Daumen links wandern, bis der virtuelle Stick am Anschlag ist */
+  stickRadius = 48;
+  /** Totzone beider Gamepad-Sticks (Anteil des Ausschlags) */
+  deadZone = 0.18;
   stickX = 0;
   stickY = 0;
   touchFire = false;
@@ -176,10 +182,10 @@ export class Input {
         e.preventDefault();
         for (const t of Array.from(e.changedTouches)) {
           if (t.identifier === this.moveId) {
-            this.stickX = clamp((t.clientX - this.moveOX) / 48, -1, 1);
-            this.stickY = clamp((t.clientY - this.moveOY) / 48, -1, 1);
+            this.stickX = clamp((t.clientX - this.moveOX) / this.stickRadius, -1, 1);
+            this.stickY = clamp((t.clientY - this.moveOY) / this.stickRadius, -1, 1);
           } else if (t.identifier === this.lookId) {
-            this.lookDX += (t.clientX - this.lookX) * 2.4;
+            this.touchDX += t.clientX - this.lookX;
             this.lookX = t.clientX;
           }
         }
@@ -239,7 +245,8 @@ export class Input {
       this.padFire = false;
       return;
     }
-    const dead = (v: number): number => (Math.abs(v) < 0.18 ? 0 : (v - Math.sign(v) * 0.18) / 0.82);
+    const dz = this.deadZone;
+    const dead = (v: number): number => (Math.abs(v) < dz ? 0 : (v - Math.sign(v) * dz) / (1 - dz));
     this.padX = dead(gp.axes[0] ?? 0);
     this.padY = dead(gp.axes[1] ?? 0);
     // um die Mitte feinfühlig, am Anschlag schnell
@@ -291,6 +298,7 @@ export class Input {
   endFrame(): void {
     this.lookDX = 0;
     this.lookDY = 0;
+    this.touchDX = 0;
     this.pressed.clear();
     this.clicked = false;
     this.ptrMoved = false;

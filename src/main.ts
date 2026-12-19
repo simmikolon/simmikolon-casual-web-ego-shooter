@@ -31,12 +31,16 @@ import {
   pauseHit,
   quitHit,
   selectorHit,
-  SENS_MAX,
-  SENS_MIN,
-  SETTINGS_ROWS,
+  DEV_MOUSE,
+  DEV_PAD,
+  DEV_TOUCH,
+  SLIDERS,
+  settingRows,
   settingsButtonHit,
   settingsHit,
   type Mode,
+  type SetRow,
+  type SliderId,
   type Ui,
 } from './hud';
 import { angDiff, clamp } from './core/util';
@@ -192,7 +196,27 @@ function boot(): void {
   };
   load(sel);
 
-  let sens = clamp(store.get('sens', 1), SENS_MIN, SENS_MAX);
+  // Schieberegler je Steuerungsart. Früher galt die Maus-Empfindlichkeit auch für Stick und Touch –
+  // wer sie verstellt hatte, behält sie dort als Ausgangswert.
+  const oldSens = store.get('sens', 1);
+  const sl: Record<SliderId, number> = {
+    sens: oldSens,
+    padLook: store.get('padLook', oldSens),
+    padDead: store.get('padDead', SLIDERS.padDead.def),
+    touchMove: store.get('touchMove', SLIDERS.touchMove.def),
+    touchLook: store.get('touchLook', oldSens),
+  };
+  /** Setzt einen Schieberegler (gerundet auf seine Schrittweite, in seinen Grenzen), merkt ihn und gibt ihn an die Eingabe weiter. */
+  const setSlider = (id: SliderId, v: number): void => {
+    const S = SLIDERS[id];
+    sl[id] = Number(clamp(Math.round((v - S.min) / S.step) * S.step + S.min, S.min, S.max).toFixed(2));
+    store.set(id, sl[id]);
+    input.deadZone = sl.padDead;
+    input.stickRadius = 48 / sl.touchMove;
+  };
+  for (const id of Object.keys(sl) as SliderId[]) sl[id] = clamp(sl[id], SLIDERS[id].min, SLIDERS[id].max);
+  input.deadZone = sl.padDead;
+  input.stickRadius = 48 / sl.touchMove;
   let autoFire = store.get('auto', 0) !== 0;
   let crt = store.get('crt', 1) !== 0;
   // Helm-Visier (Einstellung; ?visier bzw. ?visier=0 erzwingt es für Bilder) – und der Helm selbst
@@ -217,6 +241,8 @@ function boot(): void {
   // Einstellungen: markierte Zeile und der Zustand, aus dem das Menü geöffnet wurde
   let setSel = 0;
   let setFrom: 'title' | 'paused' = 'title';
+  /** Steuerungsart, deren Regler das Einstellungsmenü zeigt – beim Öffnen die, mit der man gerade spielt */
+  let setDev = DEV_MOUSE;
   /** markierter Eintrag im Hauptmenü des Titels: 0 = Spiel starten, 1 = Einstellungen */
   let menuSel = 0;
   /** markierte Zeile der Pause: Weiterspielen, Einstellungen, Hauptmenü */
@@ -318,11 +344,6 @@ function boot(): void {
     if (document.pointerLockElement) document.exitPointerLock();
   };
 
-  const setSens = (v: number): void => {
-    sens = clamp(Math.round(v * 10) / 10, SENS_MIN, SENS_MAX);
-    store.set('sens', sens);
-  };
-
   /** Öffnet das Einstellungsmenü aus dem Titel oder der Pause (aus dem Spiel heraus wird erst pausiert). */
   const openSettings = (): void => {
     if (mode === 'playing') pause();
@@ -330,6 +351,7 @@ function boot(): void {
     setFrom = mode;
     mode = 'settings';
     setSel = 0;
+    setDev = input.touch ? DEV_TOUCH : input.pad ? DEV_PAD : DEV_MOUSE;
     audio.click();
     if (document.pointerLockElement) document.exitPointerLock();
   };
@@ -338,16 +360,20 @@ function boot(): void {
     audio.click();
   };
   /** Ändert die Einstellung in Zeile row: dir = -1/1 (bei Auto-Feuer und Helm-Visier schaltet jede Richtung um). */
-  const changeSetting = (row: number, dir: number): void => {
-    if (row === 0) {
-      const was = sens;
-      setSens(sens + dir * 0.1);
-      if (sens !== was) audio.click();
-    } else if (row === 1) {
+  const changeSetting = (row: SetRow, dir: number): void => {
+    if (row === 'dev') {
+      setDev = (setDev + dir + 3) % 3;
+      audio.click();
+    } else if (row in SLIDERS) {
+      const id = row as SliderId;
+      const was = sl[id];
+      setSlider(id, sl[id] + dir * SLIDERS[id].step);
+      if (sl[id] !== was) audio.click();
+    } else if (row === 'auto') {
       autoFire = !autoFire;
       store.set('auto', autoFire ? 1 : 0);
       audio.click();
-    } else if (row === 2) {
+    } else if (row === 'visor') {
       visor = !visor;
       store.set('visier', visor ? 1 : 0);
       audio.click();
@@ -678,7 +704,7 @@ function boot(): void {
     if (input.down('KeyA')) mx -= 1;
     mx += input.stickX + input.padX;
     mz -= input.stickY + input.padY;
-    let turn = input.lookDX * 0.0022 * sens + input.padLook * 3.6 * sens * dt;
+    let turn = input.lookDX * 0.0022 * sl.sens + input.touchDX * 0.00528 * sl.touchLook + input.padLook * 3.6 * sl.padLook * dt;
     if (input.down('ArrowRight', 'KeyE')) turn += 2.8 * dt;
     if (input.down('ArrowLeft', 'KeyQ')) turn -= 2.8 * dt;
     return {
@@ -920,12 +946,12 @@ function boot(): void {
       crt = !crt;
       store.set('crt', crt ? 1 : 0);
     }
-    if (input.pressed.has('KeyV')) changeSetting(2, 1);
+    if (input.pressed.has('KeyV')) changeSetting('visor', 1);
     for (const [codes, d] of [
       [['Equal', 'NumpadAdd', 'BracketRight'], 0.1],
       [['Minus', 'NumpadSubtract', 'BracketLeft', 'Slash'], -0.1],
     ] as [string[], number][]) {
-      if (codes.some((c) => input.pressed.has(c))) setSens(sens + d);
+      if (codes.some((c) => input.pressed.has(c))) setSlider('sens', sl.sens + d);
     }
     // Einstellungen: O (Gamepad: Y/Select) oder Klick auf den Knopf im Titel bzw. in der Pause
     const toSettings =
@@ -1097,40 +1123,46 @@ function boot(): void {
       }
 
       case 'settings': {
+        // die Zeilen hängen von der gewählten Steuerungsart ab
+        const rows = settingRows(setDev);
+        const last = rows.length - 1;
+        setSel = Math.min(setSel, last);
         // markieren: W/S bzw. Pfeiltasten (Steuerkreuz) oder der freie Mauszeiger
         let step = 0;
         if (input.pressed.has('ArrowUp') || input.pressed.has('KeyW')) step = -1;
         if (input.pressed.has('ArrowDown') || input.pressed.has('KeyS')) step = 1;
         if (step) {
-          setSel = (setSel + step + SETTINGS_ROWS) % SETTINGS_ROWS;
+          setSel = (setSel + step + rows.length) % rows.length;
           audio.click();
         }
         if (input.ptrMoved && input.ptrX >= 0) {
-          const h = settingsHit(r.W, r.H, input.ptrX, input.ptrY);
+          const h = settingsHit(r.W, r.H, input.ptrX, input.ptrY, rows);
           if (h.row >= 0) setSel = h.row;
         }
-        // ändern: A/D bzw. links/rechts; Bestätigen schaltet um bzw. führt zurück
+        // ändern: A/D bzw. links/rechts; Bestätigen schaltet um bzw. führt zurück (bei Reglern nichts)
         let dir = 0;
         if (input.pressed.has('ArrowLeft') || input.pressed.has('KeyA')) dir = -1;
         if (input.pressed.has('ArrowRight') || input.pressed.has('KeyD')) dir = 1;
-        if (dir && setSel < SETTINGS_ROWS - 1) changeSetting(setSel, dir);
+        if (dir && setSel < last) changeSetting(rows[setSel], dir);
         const back = input.pressed.has('Escape') || input.pressed.has('KeyO') || input.pressed.has('KeyP') || input.altPressed;
+        const confirm = (row: SetRow): void => {
+          if (row === 'back') closeSettings();
+          else if (!(row in SLIDERS)) changeSetting(row, 1);
+        };
         if (input.clicked && input.clickFree) {
-          const h = settingsHit(r.W, r.H, input.clickX, input.clickY);
+          const h = settingsHit(r.W, r.H, input.clickX, input.clickY, rows);
           if (h.row >= 0) {
             setSel = h.row;
-            if (h.row === SETTINGS_ROWS - 1) closeSettings();
-            else if (h.bar >= 0) {
-              setSens(SENS_MIN + h.bar * (SENS_MAX - SENS_MIN));
+            const row = rows[h.row];
+            if (h.bar >= 0 && row in SLIDERS) {
+              const S = SLIDERS[row as SliderId];
+              setSlider(row as SliderId, S.min + h.bar * (S.max - S.min));
               audio.click();
-            } else if (h.dir) changeSetting(h.row, h.dir);
-            else if (h.row > 0) changeSetting(h.row, 1);
+            } else if (h.dir) changeSetting(row, h.dir);
+            else confirm(row);
           }
         } else if (back) closeSettings();
-        else if (input.pressed.has('Enter') || input.pressed.has('Space')) {
-          if (setSel === SETTINGS_ROWS - 1) closeSettings();
-          else if (setSel > 0) changeSetting(setSel, 1);
-        }
+        else if (input.pressed.has('Enter') || input.pressed.has('Space')) confirm(rows[setSel]);
         break;
       }
 
@@ -1187,7 +1219,8 @@ function boot(): void {
       newBest,
       muted: audio.muted,
       crt,
-      sens,
+      sliders: sl,
+      setDev,
       autoFire,
       visor,
       helm: helmOn,
