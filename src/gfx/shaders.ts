@@ -92,7 +92,8 @@ void main(){
 // ---------------------------------------------------------------- Himmel
 // Wie bei Doom: ein Zylinder-Panorama, das nur mit dem Blickwinkel mitwandert.
 export const SKY_FS = `${HEAD}
-uniform vec2 uRes;
+uniform vec2 uRes;    // in Spielpixeln ...
+uniform float uScale; // ... so viele Bildpixel hat jeder: der Himmel bleibt in ihrem Raster
 uniform float uYaw;
 uniform float uTanX;
 uniform float uTime;
@@ -118,7 +119,7 @@ float vn(vec2 p){
   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 void main(){
-  vec2 fc = gl_FragCoord.xy;
+  vec2 fc = floor(gl_FragCoord.xy / uScale) + 0.5;
   float nx = (fc.x / uRes.x) * 2.0 - 1.0;
   float ang = uYaw + atan(nx * uTanX);
   float su = floor(mod(ang / 6.2831853, 1.0) * 1024.0);
@@ -498,6 +499,9 @@ layout(location=2) in vec3 aLight;
 layout(location=3) in vec3 aTint;
 layout(location=4) in vec3 aFx;
 uniform mat4 uViewProj;
+// > 0: Waffen und HUD (in Spielpixeln) – die Ecken rasten auf ganze Spielpixel ein, so sehen sie in
+// jeder Auflösung aus wie in der ursprünglichen (dieselben Pixel wären dort gesetzt worden)
+uniform float uSnap;
 out vec3 vWorld;
 out vec2 vUV;
 out vec3 vLight;
@@ -509,7 +513,8 @@ void main(){
   vLight = aLight;
   vTint = aTint;
   vFx = aFx;
-  gl_Position = uViewProj * vec4(aPos, 1.0);
+  vec3 p = uSnap > 0.5 ? vec3(ceil(aPos.xy - 0.5), aPos.z) : aPos;
+  gl_Position = uViewProj * vec4(p, 1.0);
 }`;
 
 export const SPRITE_FS = `${HEAD}
@@ -666,6 +671,7 @@ uniform vec4 uFx;    // x = Anzeigen an (0..1, fährt hoch), y = Störung, z = Z
 uniform vec3 uLight; // Licht am Ort des Trägers
 uniform vec2 uShell; // x = Höhe der Schale unter dem Rahmen, y > 0: ein Menü steht im Bild (bleibt gerade und vorn)
 uniform vec4 uMove;  // xy = so weit verwischt die Welt (Pixel: Drehen, Seitwärtslaufen, Fallen), z = ... und zum Rand hin wachsend (Vorwärtslaufen, Sprung), w = Neigung der Brille (Bogenmaß)
+uniform float uScale; // Auflösung der Welt: so viele Bildpixel je Spielpixel (Rahmen, Glas und Anzeigen bleiben in Spielpixeln)
 out vec4 o;
 ${BAYER}
 float hash(vec2 p){ p = fract(p * vec2(443.897, 441.423)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x); }
@@ -730,7 +736,7 @@ vec4 world(vec2 p, float rim){
   for (int i = 0; i < 3; i++) {
     float f = float(i - 1);
     vec2 s = c * (1.0 + uHelm.x * (1.0 - 0.045 * f) * r2) + dir * rim * (1.0 - 0.25 * f);
-    vec4 t = texelFetch(uScene, ivec2(clamp(floor(s + wide * 0.5), vec2(0.0), wide - 1.0)), 0);
+    vec4 t = texelFetch(uScene, ivec2(clamp(floor((s + wide * 0.5) * uScale), vec2(0.0), wide * uScale - 1.0)), 0);
     w[i] = t[i];
     if (i == 1) w.a = t.a;
   }
@@ -739,8 +745,9 @@ vec4 world(vec2 p, float rim){
 
 // Was man an einem Bildpunkt (von oben links gezählt) sieht – noch ohne alles, was im und am Glas
 // ist: die Welt (um m Pixel versetzt abgetastet: so verwischt sie in der Bewegung), davor Waffen und
-// Hände (dicht vor dem Glas, nur der Rand bricht sie) – oder eben den Rahmen
-vec4 seen(ivec2 sp, vec2 m){
+// Hände (dicht vor dem Glas, nur der Rand bricht sie) – oder eben den Rahmen. sub: wo im Spielpixel
+// der Bildpunkt liegt (bei feinerer Auflösung der Welt; sonst seine Mitte)
+vec4 seen(ivec2 sp, vec2 m, vec2 sub){
   vec4 lens;
   float sd;
   ivec2 hp = onHelm(sp);
@@ -752,7 +759,7 @@ vec4 seen(ivec2 sp, vec2 m){
     rim = 1.0 - min(sd, 9.0) / 9.0;
     rim = rim * rim * 5.0 * (uHelm.x / K);
   }
-  vec2 p = vec2(float(sp.x) + 0.5, uRes.y - 0.5 - float(sp.y));
+  vec2 p = vec2(float(sp.x), uRes.y - 1.0 - float(sp.y)) + sub;
   vec4 w = world(p + m, rim);
   vec2 dir = normalize(p - uRes * 0.5 + 1e-4);
   vec4 hd = layer(uHands, ivec2(floor(p)) + ivec2(floor(dir * rim + 0.5)));
@@ -762,7 +769,10 @@ vec4 seen(ivec2 sp, vec2 m){
 
 void main(){
   ivec2 res = ivec2(uRes);
-  ivec2 fc = ivec2(gl_FragCoord.xy);
+  // der Bildpunkt in Spielpixeln: ganz (für Rahmen, Glas, Anzeigen) und wo darin (für die Welt)
+  vec2 fq = gl_FragCoord.xy / uScale;
+  vec2 sub = fract(fq);
+  ivec2 fc = ivec2(floor(fq));
   ivec2 sp = ivec2(fc.x, res.y - 1 - fc.y);
   ivec2 hp = onHelm(sp);
   bool menu = uShell.y > 0.5;
@@ -783,7 +793,7 @@ void main(){
     rb = ${RIM_BLUR.toFixed(1)} * e * e * worn;
   } else if (kind == 2) rb = ${RIM_BLUR.toFixed(1)} * clamp(1.0 + sd * 0.2, 0.0, 1.0) * worn;
   rb = clamp(rb, 0.0, ${RIM_BLUR.toFixed(1)});
-  vec2 mv = kind < 2 ? uMove.xy + (gl_FragCoord.xy - uRes * 0.5) * uMove.z : vec2(0.0);
+  vec2 mv = kind < 2 ? uMove.xy + (fq - uRes * 0.5) * uMove.z : vec2(0.0);
   vec4 base;
   if (kind == 3) {
     // die Schale unter dem Rahmen: dunkel, mit einer hellen Kante am unteren Rand
@@ -791,10 +801,10 @@ void main(){
     float k = y >= uShell.x - 2.0 ? 3.2 : (y >= uShell.x - 4.0 ? 0.5 : 1.0 + 0.6 * step(bd, y / uShell.x));
     base = vec4(SHELL * (hp.y < res.y ? 1.0 : k) * (0.5 + 0.8 * uLight), 0.0);
   } else if (rb < 0.45 && dot(mv, mv) < 0.6) {
-    base = seen(sp, vec2(0.0));
+    base = seen(sp, vec2(0.0), sub);
   } else {
     base = vec4(0.0);
-    for (int i = 0; i < 9; i++) base += seen(sp + ivec2(floor(DISC[i] * rb + 0.5)), mv * ALONG[i]);
+    for (int i = 0; i < 9; i++) base += seen(sp + ivec2(floor(DISC[i] * rb + 0.5)), mv * ALONG[i], sub);
     base /= 9.0;
   }
   vec3 col = base.rgb;
@@ -893,7 +903,8 @@ export const CRT_FS = `${HEAD}
 in vec2 vUV;
 uniform sampler2D uScene;
 uniform sampler2D uBloom;
-uniform vec2 uSrcRes;
+uniform vec2 uSrcRes;  // Größe des Bildes (bei feinerer Auflösung ein Vielfaches ...)
+uniform vec2 uLogRes;  // ... der Spielpixel: in ihrem Raster laufen Bildzeilen und Wackeln
 uniform vec2 uOutRes;
 uniform vec2 uShake;
 uniform float uTime;
@@ -924,7 +935,7 @@ void main(){
     c.x *= 1.0 + pow(abs(c.y) / 4.6, 2.0);
     c.y *= 1.0 + pow(abs(c.x) / 3.6, 2.0);
   }
-  vec2 uv = c * 0.5 + 0.5 + uShake / uSrcRes;
+  vec2 uv = c * 0.5 + 0.5 + uShake / uLogRes;
 
   // Farbsäume: wachsen zum Rand, bei Treffern und im Rausch
   float r2 = dot(c, c);
@@ -941,8 +952,8 @@ void main(){
 
   if (uCrt > 0.5) {
     // Scanlines (bei zu kleiner Ausgabe ausblenden, sonst Moiré)
-    float scaleY = uOutRes.y / uSrcRes.y;
-    float sl = 0.5 + 0.5 * cos(uv.y * uSrcRes.y * 6.2831853);
+    float scaleY = uOutRes.y / uLogRes.y;
+    float sl = 0.5 + 0.5 * cos(uv.y * uLogRes.y * 6.2831853);
     float sAmt = 0.34 * smoothstep(1.8, 3.2, scaleY) * (1.0 - clamp(luma, 0.0, 1.0) * 0.55);
     col *= 1.0 - sAmt * (1.0 - sl);
     // Lochmaske: feine RGB-Streifen

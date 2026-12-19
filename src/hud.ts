@@ -50,7 +50,7 @@ export const PAGE_CONTROLS = 0,
   PAGE_SHADER = 2;
 
 /** Schieberegler des Einstellungsmenüs: Grenzen, Schrittweite, Grundeinstellung und wie der Wert dasteht */
-export type SliderId = 'sens' | 'padLook' | 'padDead' | 'touchMove' | 'touchLook' | 'fov' | 'blur';
+export type SliderId = 'sens' | 'padLook' | 'padDead' | 'touchMove' | 'touchLook' | 'res' | 'fov' | 'blur';
 const mult = (v: number): string => v.toFixed(1);
 export const SLIDERS: Record<SliderId, { min: number; max: number; step: number; def: number; fmt: (v: number) => string }> = {
   /** Maus: Drehung je Mausbewegung */
@@ -63,6 +63,8 @@ export const SLIDERS: Record<SliderId, { min: number; max: number; step: number;
   touchMove: { min: 0.5, max: 2, step: 0.1, def: 1, fmt: mult },
   /** Touch: Drehung je Wischer auf der rechten Seite */
   touchLook: { min: 0.2, max: 3, step: 0.1, def: 1, fmt: mult },
+  /** Auflösung der Welt: Vielfaches von 240 Zeilen (1 = wie bisher) */
+  res: { min: 1, max: 4, step: 1, def: 1, fmt: (v) => v * 240 + 'P' },
   /** Sichtfeld: senkrechter Blickwinkel in Grad (60 = wie bisher) */
   fov: { min: 50, max: 85, step: 5, def: 60, fmt: (v) => v + '°' },
   /** Bewegungsunschärfe: Stärke (0 = aus, 1 = wie gedacht) */
@@ -83,7 +85,7 @@ export const settingRows = (page: number, dev: number): SetRow[] =>
   page === PAGE_CONTROLS
     ? ['page', 'dev', ...DEV_ROWS[dev], 'auto', 'back']
     : page === PAGE_VIEW
-      ? ['page', 'fov', 'blur', 'visor', 'back']
+      ? ['page', 'res', 'fov', 'blur', 'visor', 'back']
       : ['page', 'crt', 'bloom', 'fringe', 'grain', 'vignette', 'back'];
 /** so viele Zeilen stehen unter der Reiterleiste höchstens – danach richtet sich die Karte mit der Erklärung, damit sie nicht springt */
 const SET_MAX_ROWS = Math.max(...[0, 1, 2].flatMap((p) => [0, 1, 2].map((d) => settingRows(p, d).length - 1)));
@@ -102,6 +104,8 @@ export interface Ui {
   flags: Record<FlagId, boolean>;
   /** Seite des Einstellungsmenüs */
   setPage: number;
+  /** feinste Auflösung, die der Bildschirm darstellen kann (Vielfaches von 240 Zeilen) */
+  resMax: number;
   /** Steuerungsart, deren Regler das Einstellungsmenü gerade zeigt */
   setDev: number;
   /** Auto-Feuer eingeschaltet */
@@ -212,8 +216,8 @@ const SET_Y = 62,
   SET_W = COL_W;
 /** Wertebereich rechts in jeder Zeile: Pfeile und die Leiste der Empfindlichkeit, vom rechten Rand aus gemessen */
 const SET_LEFT = 104,
-  SET_BAR0 = 88,
-  SET_BAR_W = 46;
+  SET_BAR0 = 91,
+  SET_BAR_W = 45;
 /** Hauptmenü im Titel: Oberkante der ersten Zeile, Höhe der Zeilen (der Start ist größer), Abstand */
 const MENU_Y = 118,
   MENU_GAP = 4;
@@ -681,6 +685,7 @@ const SET_NAMES: Record<Exclude<SetRow, 'back'>, string> = {
   touchLook: 'ZIELEN (RECHTS)',
   touchMove: 'LAUFEN (LINKS)',
   auto: 'AUTO-FEUER',
+  res: 'AUFLÖSUNG',
   fov: 'SICHTFELD',
   blur: 'UNSCHÄRFE',
   visor: 'HELM-VISIER',
@@ -711,6 +716,11 @@ function settingHelp(row: SetRow, ui: Ui): string[] {
       return ['WIE EMPFINDLICH DER STICK LINKS IST:', 'HÖHER = KÜRZERER WEG ZUM VOLLTEMPO'];
     case 'auto':
       return ['FEUERT VON SELBST, SOBALD EIN MONSTER', 'IM FADENKREUZ IST (BIS ' + AUTO_RANGE + ' SCHRITT)'];
+    case 'res':
+      return [
+        'WIE FEIN DIE WELT GEZEICHNET WIRD -',
+        ui.sliders.res > ui.resMax ? 'DIESER BILDSCHIRM SCHAFFT NUR ' + ui.resMax * 240 + 'P' : 'HUD BLEIBT PIXELIG, KOSTET LEISTUNG',
+      ];
     case 'fov':
       return ['WIE VIEL VON DER WELT INS BILD PASST', 'STANDARD: ' + SLIDERS.fov.def + '° (WIE BISHER)'];
     case 'blur':

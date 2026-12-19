@@ -208,6 +208,7 @@ function boot(): void {
     padDead: store.get('padDead', SLIDERS.padDead.def),
     touchMove: store.get('touchMove', SLIDERS.touchMove.def),
     touchLook: store.get('touchLook', oldSens),
+    res: store.get('res', SLIDERS.res.def),
     fov: store.get('fov', SLIDERS.fov.def),
     blur: store.get('blur', SLIDERS.blur.def),
   };
@@ -1237,6 +1238,7 @@ function boot(): void {
       helm.fit(art);
     }
     // Sichtfeld und Bewegungsunschärfe aus den Einstellungen – für die Welt, das Visier und die Unschärfe
+    r.setScale(sl.res);
     r.fovY = (sl.fov * Math.PI) / 180;
     helm.tanY = Math.tan(r.fovY / 2);
     helm.blurAmt = sl.blur;
@@ -1260,6 +1262,7 @@ function boot(): void {
       sliders: sl,
       flags: flags(),
       setPage,
+      resMax: r.resMax,
       setDev,
       autoFire,
       visor,

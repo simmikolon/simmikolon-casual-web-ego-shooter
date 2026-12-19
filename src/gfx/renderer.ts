@@ -603,6 +603,12 @@ export class Renderer {
   H = INTERNAL_H;
   /** senkrechter Blickwinkel (Bogenmaß) – eine Einstellung */
   fovY = (FOV_DEFAULT * Math.PI) / 180;
+  /**
+   * Auflösung der Welt als Vielfaches der Spielpixel (W x H bleibt das Raster für HUD, Waffen und Visier):
+   * gewünscht – und tatsächlich, höchstens so fein, wie der Bildschirm Pixel hat
+   */
+  private scale = 1;
+  private ks = 1;
 
   lights = new LightSet();
   decals = new SpriteBatch(256);
@@ -651,6 +657,8 @@ export class Renderer {
   private glassTex: WebGLTexture | null = null;
   /** Bildbreite, für die das Visier gebaut ist (0 = noch keins) */
   private visorW = 0;
+  /** Auflösung, für die der breite Puffer des Visiers angelegt ist */
+  private visorKs = 0;
   private padX = 0;
   private padY = 0;
 
@@ -838,21 +846,15 @@ export class Renderer {
       gl.deleteFramebuffer(t.fbo);
       gl.deleteTexture(t.tex);
     };
-    drop(this.wide);
     drop(this.handsT);
     drop(this.hudT);
-    if (this.wideDepth) gl.deleteRenderbuffer(this.wideDepth);
     for (const t of [this.frameTex, this.lensTex, this.glassTex]) if (t) gl.deleteTexture(t);
     const W = art.w,
       H = art.h;
     // Wölbung plus Farbsaum plus die Brechung am Rahmen – und etwas Luft
     this.padX = Math.ceil((W / 2) * (VISOR_K + 0.03)) + 6;
     this.padY = Math.ceil((H / 2) * (VISOR_K + 0.03)) + 6;
-    this.wide = this.mkTarget(W + 2 * this.padX, H + 2 * this.padY, false);
-    this.wideDepth = gl.createRenderbuffer()!;
-    gl.bindRenderbuffer(gl.RENDERBUFFER, this.wideDepth);
-    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, this.wide.w, this.wide.h);
-    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.wideDepth);
+    this.mkWide(W, H);
     this.handsT = this.mkTarget(W, H, false);
     this.hudT = this.mkTarget(W, H, false);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -870,6 +872,45 @@ export class Renderer {
     this.lensTex = image(art.lens);
     this.glassTex = image(new Uint8Array(W * H * 4));
     this.visorW = W;
+  }
+
+  /** Der breite Puffer, in den die Welt fürs Visier gerendert wird – in der eingestellten Auflösung. */
+  private mkWide(W: number, H: number): void {
+    const gl = this.gl;
+    if (this.wide) {
+      gl.deleteFramebuffer(this.wide.fbo);
+      gl.deleteTexture(this.wide.tex);
+    }
+    if (this.wideDepth) gl.deleteRenderbuffer(this.wideDepth);
+    const k = this.ks;
+    this.wide = this.mkTarget((W + 2 * this.padX) * k, (H + 2 * this.padY) * k, false);
+    this.wideDepth = gl.createRenderbuffer()!;
+    gl.bindRenderbuffer(gl.RENDERBUFFER, this.wideDepth);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, this.wide.w, this.wide.h);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.wideDepth);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    this.visorKs = k;
+  }
+
+  /**
+   * Auflösung der Welt als Vielfaches von 240 Zeilen (1 = wie bisher). Wirkt höchstens so weit, wie der
+   * Bildschirm Pixel hat; HUD, Waffen, Schrift und Visier bleiben im Raster der Spielpixel.
+   */
+  setScale(k: number): void {
+    k = Math.max(1, Math.round(k));
+    if (k === this.scale) return;
+    this.scale = k;
+    this.resize();
+  }
+
+  /** tatsächlich verwendete Auflösung (Vielfaches von 240 Zeilen) */
+  get resScale(): number {
+    return this.ks;
+  }
+
+  /** feinste Auflösung, die dieser Bildschirm (in seiner jetzigen Größe) darstellen kann */
+  get resMax(): number {
+    return Math.max(1, Math.floor(this.canvas.height / INTERNAL_H));
   }
 
   /** Lädt hoch, was auf dem Glas des Visiers klebt (vier Bytes je Pixel: Farbe und Dicke), sooft es sich ändert. */
@@ -928,13 +969,18 @@ export class Renderer {
     const pw = Math.max(2, Math.round(cw * dpr)),
       ph = Math.max(2, Math.round(ch * dpr));
     const W = Math.round((INTERNAL_H * aspect) / 2) * 2;
+    // feiner als der Bildschirm lohnt nicht
+    const ks = clamp(this.scale, 1, Math.max(1, Math.floor(ph / INTERNAL_H)));
     this.canvas.style.width = cw + 'px';
     this.canvas.style.height = ch + 'px';
-    if (this.canvas.width === pw && this.canvas.height === ph && this.W === W && this.scene) return;
+    if (this.canvas.width === pw && this.canvas.height === ph && this.W === W && this.ks === ks && this.scene) return;
     this.canvas.width = pw;
     this.canvas.height = ph;
     this.W = W;
     this.H = INTERNAL_H;
+    this.ks = ks;
+    // das Visier ist für eine Bildbreite gebaut – gleich breit, aber andere Auflösung: nur den Puffer der Welt neu
+    if (this.wide && this.visorW === W && this.visorKs !== ks) this.mkWide(W, INTERNAL_H);
 
     if (this.scene) {
       gl.deleteFramebuffer(this.scene.fbo);
@@ -947,16 +993,20 @@ export class Renderer {
         gl.deleteTexture(b.tex);
       }
     }
-    this.scene = this.mkTarget(this.W, this.H, true);
+    const SW = this.W * ks,
+      SH = this.H * ks;
+    this.scene = this.mkTarget(SW, SH, true);
     this.depth = gl.createRenderbuffer()!;
     gl.bindRenderbuffer(gl.RENDERBUFFER, this.depth);
-    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, this.W, this.H);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, SW, SH);
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.depth);
-    this.scene2 = this.mkTarget(this.W, this.H, true);
+    this.scene2 = this.mkTarget(SW, SH, true);
     this.bloom = [];
-    let bw = this.W,
-      bh = this.H;
-    for (let i = 0; i < 4; i++) {
+    let bw = SW,
+      bh = SH;
+    // je feiner die Auflösung, desto mehr Stufen – so strahlt das Leuchten gleich weit
+    const levels = 4 + Math.round(Math.log2(ks));
+    for (let i = 0; i < levels; i++) {
       bw = Math.max(2, Math.ceil(bw / 2));
       bh = Math.max(2, Math.ceil(bh / 2));
       this.bloom.push(this.mkTarget(bw, bh, true));
@@ -1002,14 +1052,16 @@ export class Renderer {
 
   render(cam: Camera, theme: Theme, time: number, post: PostParams): void {
     const gl = this.gl;
-    const { W, H } = this;
+    const { W, H, ks } = this;
+    const SW = W * ks,
+      SH = H * ks;
     // Helm-Visier: die Welt geht in einen Puffer, der rundum breiter ist als das Bild – mit entsprechend
     // weiterem Blickwinkel, damit in der Mitte alles so groß bleibt wie ohne Helm
-    const vis = post.visor && this.wide && this.visorW === W ? post.visor : null;
+    const vis = post.visor && this.wide && this.visorW === W && this.visorKs === ks ? post.visor : null;
     const view = vis ? this.wide! : this.scene;
     const VW = view.w,
       VH = view.h;
-    const tanY = (Math.tan(this.fovY / 2) * VH) / H;
+    const tanY = (Math.tan(this.fovY / 2) * VH) / SH;
     // in den weitläufigsten Arenen reicht der Blick von einem Ende zum anderen
     perspective(this.mProj, 2 * Math.atan(tanY), VW / VH, 0.05, Math.max(80, Math.hypot(this.mapW, this.mapH) + 4));
     viewYaw(this.mView, cam.x, cam.y, cam.z, cam.yaw, cam.roll);
@@ -1031,7 +1083,9 @@ export class Renderer {
     gl.disable(gl.DEPTH_TEST);
     gl.depthMask(false);
     const sky = this.pSky.use();
-    gl.uniform2f(sky.u('uRes'), VW, VH);
+    // der Himmel bleibt im Raster der Spielpixel
+    gl.uniform2f(sky.u('uRes'), VW / ks, VH / ks);
+    gl.uniform1f(sky.u('uScale'), ks);
     gl.uniform1f(sky.u('uYaw'), cam.yaw);
     gl.uniform1f(sky.u('uTanX'), (tanY * VW) / VH);
     gl.uniform1f(sky.u('uTime'), time);
@@ -1127,12 +1181,13 @@ export class Renderer {
     if (!vis && mb && (Math.abs(mb.x) + Math.abs(mb.y) > 0.3 || mb.zoom > 0.002)) {
       const mp = this.pMotion.use();
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.scene2.fbo);
-      gl.viewport(0, 0, W, H);
+      gl.viewport(0, 0, SW, SH);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, this.scene.tex);
       gl.uniform1i(mp.u('uTex'), 0);
-      gl.uniform2f(mp.u('uRes'), W, H);
-      gl.uniform3f(mp.u('uMove'), mb.x, mb.y, mb.zoom);
+      gl.uniform2f(mp.u('uRes'), SW, SH);
+      // (die Strecke ist in Spielpixeln angegeben)
+      gl.uniform3f(mp.u('uMove'), mb.x * ks, mb.y * ks, mb.zoom);
       this.fullscreen();
       gl.bindTexture(gl.TEXTURE_2D, this.atlasTex);
       out = this.scene2;
@@ -1142,6 +1197,8 @@ export class Renderer {
     gl.uniform1f(sp.u('uFogDensity'), 0);
     // das HUD steht vor allem Nebel
     gl.uniform4f(sp.u('uMistA'), 0, 0, 0, 0);
+    // Waffen und HUD rasten auf die Spielpixel ein, auch wenn die Welt feiner ist
+    gl.uniform1f(sp.u('uSnap'), 1);
     if (!vis) {
       this.drawSprites(this.hands);
       this.drawSprites(this.hud);
@@ -1161,7 +1218,7 @@ export class Renderer {
       }
       gl.uniform1f(sp.u('uLayer'), 0);
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.scene.fbo);
-      gl.viewport(0, 0, W, H);
+      gl.viewport(0, 0, SW, SH);
       const vp = this.pVisor.use();
       [this.wide!.tex, this.handsT!.tex, this.hudT!.tex, this.frameTex, this.lensTex, this.glassTex].forEach((t, i) => {
         gl.activeTexture(gl.TEXTURE0 + i);
@@ -1177,8 +1234,11 @@ export class Renderer {
       gl.uniform4f(vp.u('uMove'), vis.blurX, vis.blurY, vis.zoom, vis.tilt);
       gl.uniform3fv(vp.u('uLight'), vis.light);
       gl.uniform2f(vp.u('uShell'), HELM_SHELL, vis.menu ? 1 : 0);
+      gl.uniform1f(vp.u('uScale'), ks);
       this.fullscreen();
     }
+    this.pSprite.use();
+    gl.uniform1f(sp.u('uSnap'), 0);
 
     // 7) Bloom (abschaltbar)
     const b = this.bloom;
@@ -1195,7 +1255,8 @@ export class Renderer {
     gl.bindTexture(gl.TEXTURE_2D, b[0].tex);
     gl.uniform1i(crt.u('uBloom'), 1);
     gl.activeTexture(gl.TEXTURE0);
-    gl.uniform2f(crt.u('uSrcRes'), W, H);
+    gl.uniform2f(crt.u('uSrcRes'), SW, SH);
+    gl.uniform2f(crt.u('uLogRes'), W, H);
     gl.uniform2f(crt.u('uOutRes'), this.canvas.width, this.canvas.height);
     gl.uniform2f(crt.u('uShake'), post.shakeX, post.shakeY);
     gl.uniform1f(crt.u('uTime'), time % 1000);
