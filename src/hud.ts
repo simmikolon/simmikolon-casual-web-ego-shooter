@@ -91,8 +91,10 @@ export interface Ui {
   setSel: number;
   /** von wo aus das Menü geöffnet wurde – dorthin führt „Zurück“ */
   setFrom: 'title' | 'paused';
-  /** der Zeiger steht über dem Knopf „Einstellungen“ (Pause) */
-  setHover: boolean;
+  /** markierte Zeile der Pause: 0 = Weiterspielen, 1 = Einstellungen, 2 = Hauptmenü */
+  pauseSel: number;
+  /** der Zeiger steht über der Zeile „Hauptmenü“ (nach dem Tod) */
+  quitHover: boolean;
   /** markierter Eintrag im Hauptmenü des Titels */
   menuSel: number;
   /** der Zeiger steht über der Zeile des Schwierigkeitsgrads (nach dem Tod) */
@@ -172,17 +174,34 @@ export const MENU_START = 0,
   MENU_SETTINGS = 2;
 /** Zeile des Schwierigkeitsgrads: so breit ist rechts der Bereich mit Pfeilen und Name */
 const MENU_VALUE_W = 82;
-/** Nach dem Tod: Zeilen Nochmal, Arena, Schwierigkeit – gleich hoch wie die des Hauptmenüs, nur weiter unten */
-const DEAD_Y = 162,
-  DEAD_ROWS = 3,
+/** Nach dem Tod: Zeilen Nochmal, Arena, Schwierigkeit, Hauptmenü – wie die des Hauptmenüs, nur etwas enger gesetzt */
+const DEAD_Y = 156,
+  DEAD_GAP = 3,
+  DEAD_ROWS = 4,
   DEAD_VALUE_W = 122;
-const deadTop = (i: number): number => menuTop(i) - MENU_Y + DEAD_Y;
-/** Pause: Oberkante der Zeile Weiterspielen; darunter die Zeile Einstellungen (Oberkante, Breite, Höhe) und die Karte der Segen */
+const DEAD_ROW_H = [20, 13, 13, 13] as const;
+/** ... die Zeile, die ins Hauptmenü führt */
+const DEAD_QUIT = 3;
+const deadTop = (i: number): number => {
+  let y = DEAD_Y;
+  for (let k = 0; k < i; k++) y += DEAD_ROW_H[k] + DEAD_GAP;
+  return y;
+};
+/** Pause: Zeilen Weiterspielen (groß), Einstellungen und Hauptmenü wie im Hauptmenü; darunter die Karte der Segen */
 const PAUSE_Y = 62;
-const SET_BTN_Y = { paused: PAUSE_Y + MENU_ROW_H[0] + MENU_GAP } as const;
-const SET_BTN_W = COL_W,
-  SET_BTN_H = MENU_ROW_H[1];
-const PAUSE_CARD_Y = SET_BTN_Y.paused + SET_BTN_H + 14;
+export const PAUSE_ROWS = 3;
+export const PAUSE_RESUME = 0,
+  PAUSE_SETTINGS = 1,
+  PAUSE_QUIT = 2;
+const PAUSE_ROW_H = [MENU_ROW_H[0], MENU_ROW_H[1], MENU_ROW_H[1]] as const;
+const pauseTop = (i: number): number => {
+  let y = PAUSE_Y;
+  for (let k = 0; k < i; k++) y += PAUSE_ROW_H[k] + MENU_GAP;
+  return y;
+};
+const PAUSE_CARD_Y = pauseTop(PAUSE_ROWS) - MENU_GAP + 14;
+/** so viele Segen stehen auf der Karte der Pause mit Namen, mehr nur als Symbole */
+const PAUSE_NAMED = 8;
 /** Oberkante der ersten Zeile der Fußzeile (Pause, Einstellungen, Titel) */
 const FOOT_Y = 197;
 const tmpL: [number, number, number] = [1, 1, 1];
@@ -224,10 +243,11 @@ export function selectorHit(W: number, H: number, fx: number, fy: number, mode: 
   return deadRowHit(W, x, y, 1);
 }
 
-/** Nach dem Tod: trifft (x, y) die Zeile row (1 = Arena, 2 = Schwierigkeit)? Links auf dem Pfeil -1, sonst 1, daneben 0. */
+/** Nach dem Tod: trifft (x, y) die Zeile row (1 = Arena, 2 = Schwierigkeit, 3 = Hauptmenü)? Links auf dem Pfeil -1, sonst 1, daneben 0. */
 function deadRowHit(W: number, x: number, y: number, row: number): number {
   const y0 = deadTop(row);
-  if (y < y0 - MENU_GAP / 2 || y >= y0 + MENU_ROW_H[row] + MENU_GAP / 2 || Math.abs(x - W / 2) > COL_W / 2 + 2) return 0;
+  if (y < y0 - DEAD_GAP / 2 || y >= y0 + DEAD_ROW_H[row] + DEAD_GAP / 2 || Math.abs(x - W / 2) > COL_W / 2 + 2) return 0;
+  if (row === DEAD_QUIT) return 1;
   const vx = Math.round(W / 2 - COL_W / 2) + COL_W - DEAD_VALUE_W;
   return x >= vx - 6 && x < vx + 14 ? -1 : 1;
 }
@@ -262,13 +282,28 @@ export function menuHit(W: number, H: number, fx: number, fy: number): number {
   return -1;
 }
 
-/** Liegt (fx, fy) auf dem Knopf „Einstellungen“ in der Pause? */
-export function settingsButtonHit(W: number, H: number, fx: number, fy: number, mode: Mode): boolean {
-  if (mode !== 'paused') return false;
+/** Trifft ein Klick/Tap eine Zeile der Pause? Liefert ihre Nummer (PAUSE_RESUME …) oder -1. */
+export function pauseHit(W: number, H: number, fx: number, fy: number): number {
   const x = fx * W,
     y = fy * H;
-  const y0 = SET_BTN_Y[mode];
-  return Math.abs(x - W / 2) <= SET_BTN_W / 2 + 2 && y >= y0 - MENU_GAP / 2 && y < y0 + SET_BTN_H + MENU_GAP / 2;
+  if (Math.abs(x - W / 2) > COL_W / 2 + 2) return -1;
+  for (let i = 0; i < PAUSE_ROWS; i++) {
+    const y0 = pauseTop(i);
+    if (y >= y0 - MENU_GAP / 2 && y < y0 + PAUSE_ROW_H[i] + MENU_GAP / 2) return i;
+  }
+  return -1;
+}
+
+/** Liegt (fx, fy) auf dem Knopf „Einstellungen“ in der Pause? */
+export function settingsButtonHit(W: number, H: number, fx: number, fy: number, mode: Mode): boolean {
+  return mode === 'paused' && pauseHit(W, H, fx, fy) === PAUSE_SETTINGS;
+}
+
+/** Liegt (fx, fy) auf der Zeile „Hauptmenü“ – in der Pause oder nach dem Tod? */
+export function quitHit(W: number, H: number, fx: number, fy: number, mode: Mode): boolean {
+  if (mode === 'paused') return pauseHit(W, H, fx, fy) === PAUSE_QUIT;
+  if (mode === 'dead') return deadRowHit(W, fx * W, fy * H, DEAD_QUIT) !== 0;
+  return false;
 }
 
 /**
@@ -464,37 +499,36 @@ function drawPause(r: Renderer, g: Game, ui: Ui): void {
   title(r, 'PAUSE', 14, 4, WHITE, [0.85, 0.12, 0.75], ui.clock);
   tagline(r, [[g.arena.def.name, LAV], ['-', DIM], [g.diff.name, g.diff.col]], 48);
   const nudge = Math.round(Math.sin(ui.clock * 6) * 1.5);
-  // Weiterspielen: leuchtet, solange der Zeiger nicht auf den Einstellungen steht – ein Klick irgendwohin genügt
-  const y = PAUSE_Y,
-    h = MENU_ROW_H[0];
-  const on = !ui.setHover;
-  box(r, x0, y, COL_W, h, on ? CYAN : OFF, on ? [0.06, 0.1, 0.16] : PANEL, on ? 0.55 + 0.25 * Math.sin(ui.clock * 7) : 0);
-  if (on) {
-    hud.text('>', x0 - 10 + nudge, y + 7, 1, CYAN, 0, 0.5);
-    hud.text('<', x1 + 5 - nudge, y + 7, 1, CYAN, 0, 0.5);
+  // Weiterspielen (ein Klick irgendwohin genügt), Einstellungen, Hauptmenü – die markierte Zeile leuchtet
+  for (let i = 0; i < PAUSE_ROWS; i++) {
+    const y = pauseTop(i),
+      h = PAUSE_ROW_H[i];
+    const ty = y + Math.round((h - 7) / 2);
+    const on = i === ui.pauseSel;
+    box(r, x0, y, COL_W, h, on ? CYAN : OFF, on ? [0.06, 0.1, 0.16] : PANEL, on ? 0.55 + 0.25 * Math.sin(ui.clock * 7) : 0);
+    if (on) {
+      hud.text('>', x0 - 10 + nudge, ty, 1, CYAN, 0, 0.5);
+      hud.text('<', x1 + 5 - nudge, ty, 1, CYAN, 0, 0.5);
+    }
+    if (i === PAUSE_RESUME) {
+      hud.text('WEITERSPIELEN', cx, y + 3, 2, on ? YELLOW : LAV, 0.5, on ? 0.5 : 0);
+      const key = ui.touch ? '' : ui.pad ? 'START' : '[P]';
+      if (key) hud.text(key, x1 - 10, ty, 1, on ? LAV : OFF, 1);
+      continue;
+    }
+    hud.text(i === PAUSE_SETTINGS ? 'EINSTELLUNGEN' : 'HAUPTMENÜ', x0 + 10, ty, 1, on ? WHITE : LAV, 0, on ? 0.3 : 0);
+    const key = ui.touch ? '' : i === PAUSE_SETTINGS ? (ui.pad ? 'Y' : '[O]') : ui.pad ? '' : '[Q]';
+    if (key) hud.text(key, x1 - 10, ty, 1, on ? LAV : OFF, 1);
   }
-  hud.text('WEITERSPIELEN', cx, y + 3, 2, on ? YELLOW : LAV, 0.5, on ? 0.5 : 0);
-  if (!ui.touch && !ui.pad) hud.text('[P]', x1 - 10, y + 7, 1, on ? LAV : OFF, 1);
-  // Einstellungen
-  const sy = SET_BTN_Y.paused;
-  const so = ui.setHover;
-  box(r, x0, sy, COL_W, SET_BTN_H, so ? CYAN : OFF, so ? [0.06, 0.1, 0.16] : PANEL, so ? 0.55 + 0.25 * Math.sin(ui.clock * 7) : 0);
-  if (so) {
-    hud.text('>', x0 - 10 + nudge, sy + 4, 1, CYAN, 0, 0.5);
-    hud.text('<', x1 + 5 - nudge, sy + 4, 1, CYAN, 0, 0.5);
-  }
-  hud.text('EINSTELLUNGEN', x0 + 10, sy + 4, 1, so ? WHITE : LAV, 0, so ? 0.3 : 0);
-  const key = ui.touch ? '' : ui.pad ? 'Y' : '[O]';
-  if (key) hud.text(key, x1 - 10, sy + 4, 1, so ? LAV : OFF, 1);
-  // Karte mit den Segen der Partie: bis zehn mit Namen in zwei Spalten, mehr nur als Symbole
+  // Karte mit den Segen der Partie: bis acht mit Namen in zwei Spalten, mehr nur als Symbole
   const n = g.perkList.length;
   const cy = PAUSE_CARD_Y;
   const rows = Math.ceil(n / 2);
-  const ch = n === 0 ? 22 : n <= 10 ? 9 + rows * 11 + 1 : 26;
+  const ch = n === 0 ? 22 : n <= PAUSE_NAMED ? 9 + rows * 11 + 1 : 26;
   box(r, x0, cy, COL_W, ch, OFF, PANEL);
   cardTab(r, cx, cy, n > 0 ? [['SEGEN', DIM], ['' + n, LAV]] : [['SEGEN', DIM]], OFF);
   if (n === 0) hud.text('KILLS FÜLLEN DIE SEELENSCHALE', cx, cy + 9, 1, DIM, 0.5);
-  else if (n > 10) perkRow(r, g, cx, cy + 9, 16, true);
+  else if (n > PAUSE_NAMED) perkRow(r, g, cx, cy + 9, 16, true);
   else {
     g.perkList.forEach((id, i) => {
       const p = PERKS[id];
@@ -702,7 +736,7 @@ function resultLayout(g: Game, ui: Ui): { best: number; rule: number; stats: num
 
 /**
  * Nach dem Tod: oben der Schriftzug und die Ergebniskarte, gemeinsam mittig im freien Raum; unten
- * dieselben Zeilen wie im Hauptmenü: Nochmal, Arena, Schwierigkeit – darunter ein Hinweis.
+ * Zeilen wie im Hauptmenü: Nochmal, Arena, Schwierigkeit, Hauptmenü – darunter ein Hinweis.
  */
 function drawDead(r: Renderer, g: Game, ui: Ui): void {
   const hud = r.hud;
@@ -754,7 +788,7 @@ function drawDead(r: Renderer, g: Game, ui: Ui): void {
   const nudge = Math.round(Math.sin(ui.clock * 6) * 1.5);
   for (let i = 0; i < DEAD_ROWS; i++) {
     const y = deadTop(i),
-      h = MENU_ROW_H[i];
+      h = DEAD_ROW_H[i];
     const ty = y + Math.round((h - 7) / 2);
     if (i === 0) {
       // Nochmal: der Knopf, der ohnehin gilt – er leuchtet immer
@@ -777,6 +811,15 @@ function drawDead(r: Renderer, g: Game, ui: Ui): void {
       }
       continue;
     }
+    if (i === DEAD_QUIT) {
+      // zurück ins Hauptmenü: Bestwert und Freischaltungen sind schon gemerkt
+      const on = ui.quitHover;
+      box(r, x0, y, COL_W, h, on ? CYAN : OFF, on ? [0.06, 0.1, 0.16] : PANEL, on ? 0.5 : 0);
+      hud.text('HAUPTMENÜ', x0 + 10, ty, 1, on ? WHITE : LAV, 0, on ? 0.3 : 0);
+      const key = ui.touch ? '' : ui.pad ? 'B' : '[Q]';
+      if (key) hud.text(key, x1 - 10, ty, 1, on ? LAV : OFF, 1);
+      continue;
+    }
     // Arena bzw. Schwierigkeit: links die Beschriftung, rechts der Name zwischen seinen Pfeilen
     const on = i === 1 ? ui.selHover : ui.diffHover;
     box(r, x0, y, COL_W, h, on ? CYAN : OFF, on ? [0.06, 0.1, 0.16] : PANEL, on ? 0.5 : 0);
@@ -790,7 +833,7 @@ function drawDead(r: Renderer, g: Game, ui: Ui): void {
     hud.text(name, (vx + 5 + x1 - 15) / 2, ty, 1, col, 0.5, 0.4);
   }
   // darunter: bei gesperrter Arena die Bedingung, sonst wie man wählt
-  const hy = deadTop(DEAD_ROWS) + 2;
+  const hy = deadTop(DEAD_ROWS) - DEAD_GAP + 2;
   if (!ui.selOpen) {
     const warn = ui.denyT > 0 && Math.floor(ui.clock * 14) & 1;
     const col: RGB = warn ? WHITE : PINK;

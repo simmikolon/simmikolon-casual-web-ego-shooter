@@ -1,5 +1,5 @@
 // Einstieg: baut die Grafiken, startet die Hauptschleife und verwaltet die
-// Spielzustände (Titel -> Spiel -> Pause/Segenswahl/Tod -> Neustart) samt
+// Spielzustände (Titel -> Spiel -> Pause/Segenswahl/Tod -> Neustart oder zurück zum Titel) samt
 // Arena-Auswahl, Schwierigkeitsgrad und Freischaltungen.
 import { Renderer, type Camera, type RGB } from './gfx/renderer';
 import { buildAtlas, type Atlas } from './gfx/atlas';
@@ -24,6 +24,12 @@ import {
   MENU_START,
   menuHit,
   mmss,
+  PAUSE_QUIT,
+  PAUSE_RESUME,
+  PAUSE_ROWS,
+  PAUSE_SETTINGS,
+  pauseHit,
+  quitHit,
   selectorHit,
   SENS_MAX,
   SENS_MIN,
@@ -213,6 +219,8 @@ function boot(): void {
   let setFrom: 'title' | 'paused' = 'title';
   /** markierter Eintrag im Hauptmenü des Titels: 0 = Spiel starten, 1 = Einstellungen */
   let menuSel = 0;
+  /** markierte Zeile der Pause: Weiterspielen, Einstellungen, Hauptmenü */
+  let pauseSel = PAUSE_RESUME;
 
   const start = (): void => {
     if (!open[sel]) {
@@ -266,9 +274,46 @@ function boot(): void {
     if (!bot) store.set('open.' + ARENAS[n].id, 1);
   };
 
+  /** Merkt Bestwert und längste Zeit der Partie (je Arena und Schwierigkeitsgrad) und wählt eine frisch freigeschaltete Arena vor. */
+  const record = (): void => {
+    if (game.score > best[shown][played]) {
+      best[shown][played] = game.score;
+      newBest = true;
+      store.set(keyOf('best', shown, played), game.score);
+    }
+    if (game.time > bestTime[shown][played]) {
+      bestTime[shown][played] = Math.floor(game.time);
+      if (!bot) store.set(keyOf('time', shown, played), bestTime[shown][played]);
+    }
+    if (earned >= 0) {
+      sel = earned;
+      if (!bot) store.set('arena', sel);
+    }
+  };
+
+  /** Bricht die Partie ab (aus der Pause) bzw. verlässt das Ergebnis (nach dem Tod) und kehrt ins Hauptmenü zurück. */
+  const toTitle = (): void => {
+    // wer aus der Pause aufgibt, behält, was er bis dahin geschafft hat
+    if (mode === 'paused') record();
+    audio.click();
+    audio.playing = false;
+    audio.intensity = 0;
+    audio.dread = false;
+    audio.resume();
+    mode = 'title';
+    menuSel = MENU_START;
+    denyT = 0;
+    earned = -1;
+    unlockT = 0;
+    // frische Arena als Hintergrund der Kamerafahrt – ohne die Reste der letzten Partie
+    load(sel);
+    if (document.pointerLockElement) document.exitPointerLock();
+  };
+
   const pause = (): void => {
     if (mode !== 'playing') return;
     mode = 'paused';
+    pauseSel = PAUSE_RESUME;
     audio.suspend();
     if (document.pointerLockElement) document.exitPointerLock();
   };
@@ -314,7 +359,7 @@ function boot(): void {
   // Klicks auf die Arena-Auswahl (oder auf eine gesperrte Arena) fangen die Maus nicht ein
   // ... ebenso der Knopf zu den Einstellungen und alles im Einstellungsmenü; im Titel fängt nur „Spiel starten“ die Maus ein
   input.keepCursor = (x, y) => {
-    if (mode === 'settings' || settingsButtonHit(r.W, r.H, x, y, mode)) return true;
+    if (mode === 'settings' || settingsButtonHit(r.W, r.H, x, y, mode) || quitHit(r.W, r.H, x, y, mode)) return true;
     if (mode === 'title') return !(open[sel] && menuHit(r.W, r.H, x, y) === MENU_START);
     if (mode === 'dead') return !open[sel] || selectorHit(r.W, r.H, x, y, mode) !== 0 || diffHit(r.W, r.H, x, y, mode) !== 0;
     return false;
@@ -979,28 +1024,31 @@ function boot(): void {
         if (game.dead) {
           mode = 'dead';
           audio.playing = false;
-          // Bestwert und längste Zeit zählen je Arena und Schwierigkeitsgrad
-          if (game.score > best[shown][played]) {
-            best[shown][played] = game.score;
-            newBest = true;
-            store.set(keyOf('best', shown, played), game.score);
-          }
-          if (game.time > bestTime[shown][played]) {
-            bestTime[shown][played] = Math.floor(game.time);
-            if (!bot) store.set(keyOf('time', shown, played), bestTime[shown][played]);
-          }
-          // die frisch freigeschaltete Arena ist gleich vorgewählt
-          if (earned >= 0) {
-            sel = earned;
-            if (!bot) store.set('arena', sel);
-          }
+          // Bestwert und längste Zeit zählen je Arena und Schwierigkeitsgrad; die frisch freigeschaltete Arena ist gleich vorgewählt
+          record();
         }
         break;
       }
 
-      case 'paused':
-        if (toSettings) openSettings();
-        else if (go || input.pressed.has('KeyP')) {
+      case 'paused': {
+        // markieren: W/S bzw. Pfeiltasten (Steuerkreuz) oder der freie Mauszeiger – neben den Zeilen gilt Weiterspielen
+        let step = 0;
+        if (input.pressed.has('ArrowUp') || input.pressed.has('KeyW')) step = -1;
+        if (input.pressed.has('ArrowDown') || input.pressed.has('KeyS')) step = 1;
+        if (step) {
+          pauseSel = (pauseSel + step + PAUSE_ROWS) % PAUSE_ROWS;
+          audio.click();
+        }
+        if (input.ptrMoved && input.ptrX >= 0) pauseSel = Math.max(PAUSE_RESUME, pauseHit(r.W, r.H, input.ptrX, input.ptrY));
+        // ausführen: Klick auf eine Zeile (ein Klick daneben spielt weiter), Enter/Leertaste/A auf der markierten, P/Start, Q
+        let act = -1;
+        if (input.clicked) act = input.clickFree ? Math.max(PAUSE_RESUME, pauseHit(r.W, r.H, input.clickX, input.clickY)) : PAUSE_RESUME;
+        else if (input.pressed.has('Enter') || input.pressed.has('Space')) act = pauseSel;
+        if (input.pressed.has('KeyP')) act = PAUSE_RESUME;
+        if (input.pressed.has('KeyQ')) act = PAUSE_QUIT;
+        if (toSettings || act === PAUSE_SETTINGS) openSettings();
+        else if (act === PAUSE_QUIT) toTitle();
+        else if (act === PAUSE_RESUME) {
           mode = 'playing';
           hadLock = false;
           audio.init();
@@ -1008,6 +1056,7 @@ function boot(): void {
           input.requestLock();
         }
         break;
+      }
 
       case 'choice': {
         const opts = game.choice;
@@ -1088,7 +1137,11 @@ function boot(): void {
       case 'dead':
         game.update(dt, IDLE);
         if (game.deadT > 1.1) {
-          if (pick) select(sel + pick);
+          // zurück ins Hauptmenü: Q, B am Gamepad oder Klick auf die Zeile (Esc bleibt frei, um die Maus loszulassen)
+          const quit =
+            !bot && (input.pressed.has('KeyQ') || (input.pad && input.altPressed) || (input.clicked && input.clickFree && quitHit(r.W, r.H, input.clickX, input.clickY, mode)));
+          if (quit) toTitle();
+          else if (pick) select(sel + pick);
           else if (dpick) setDiff(dsel + dpick);
           else if (go || input.pressed.has('KeyR') || (bot && game.deadT > 4)) start();
         }
@@ -1157,7 +1210,8 @@ function boot(): void {
       setSel,
       setFrom,
       menuSel,
-      setHover: input.ptrX >= 0 && settingsButtonHit(r.W, r.H, input.ptrX, input.ptrY, mode),
+      pauseSel,
+      quitHover: mode === 'dead' && input.ptrX >= 0 && quitHit(r.W, r.H, input.ptrX, input.ptrY, mode),
       diffHover: mode === 'dead' && input.ptrX >= 0 && diffHit(r.W, r.H, input.ptrX, input.ptrY, mode) !== 0,
       selHover: mode === 'dead' && input.ptrX >= 0 && selectorHit(r.W, r.H, input.ptrX, input.ptrY, mode) !== 0,
     };
