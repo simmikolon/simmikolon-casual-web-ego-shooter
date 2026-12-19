@@ -277,7 +277,10 @@ ertrinken. Dafür sorgen vier Dinge.
 
 - **Gezeiten:** Jede Welle (24 Sekunden) rollt an und ebbt ab. Gut die erste
   Hälfte ist Ansturm, danach kommt nur noch ein Rinnsal – Zeit, aufzuräumen,
-  den Kern zu holen und Luft zu schöpfen, ehe die nächste anrollt.
+  den Kern zu holen und Luft zu schöpfen, ehe die nächste anrollt. Die erste
+  Welle ist der **Auftakt**: sie beginnt mit drei Monstern, und nur alle paar
+  Sekunden darf eines mehr zugleich da sein (fünf nach zehn Sekunden, sieben
+  nach knapp zwanzig) – kein Schwall, ehe man die Waffe kennt.
 - **Druckgrenze:** Der Regisseur zählt, was dem Spieler im Umkreis von zehn
   Schritt auf den Fersen ist (jede Art wiegt, was sie kostet: ein Ghul 1, ein
   Koloss 7). Liegt das über der Grenze der Welle, hält er den Nachschub
@@ -998,7 +1001,8 @@ Male (`MARKS`, Symbole in `MARK_ICONS`) und Vorzeichen (`MUTATORS`) sind
 genauso als Tabellen angelegt.
 
 Den Nachschub führt `Game.direct()`. Der Zufluss (`FLOW_*`) füllt einen kleinen
-Vorrat, Ansturm und Ebbe (`TIDE_*`) geben ihm den Takt; ausgegeben wird er nur,
+Vorrat, Ansturm und Ebbe (`TIDE_*`) geben ihm den Takt, der Auftakt (`OPEN_*`,
+`FLOW_FIRST`) hält die ersten Sekunden klein; ausgegeben wird er nur,
 solange der Druck unter der Grenze der Welle liegt (`PRESS_*`: die Kosten aller
 Monster mit Fühlung im Umkreis `PRESS_R`), nicht zu viel insgesamt unterwegs
 ist (`FIELD_PER_PRESS`, `ALIVE_PER_PRESS`; `ROUTE_PER_PRESS` für das, was noch

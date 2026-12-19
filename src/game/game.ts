@@ -1866,6 +1866,14 @@ const TIDE_TURN = 0.58,
   TIDE_SURGE = 1.5,
   TIDE_EBB = 0.3;
 /**
+ * Auftakt: die Partie beginnt mit einer Handvoll, nicht mit einem Schwall. Die Zahl der Monster,
+ * die zugleich da sein dürfen, wächst von OPEN_HEADS um OPEN_RATE je Sekunde (drei sind es immer;
+ * später greifen die Grenzen der Welle); und die erste Welle bekommt nur FLOW_FIRST des Nachschubs.
+ */
+const OPEN_HEADS = 2,
+  OPEN_RATE = 0.25,
+  FLOW_FIRST = 0.75;
+/**
  * Druck: die Kosten aller Monster, die dem Spieler im Umkreis PRESS_R auf den Fersen sind. Liegt
  * er über der Grenze der Welle, hält der Regisseur den Nachschub zurück – wer bedrängt ist,
  * bekommt nicht noch mehr auf den Hals. Die Grenze wächst wie der Nachschub: erst zügig, dann sacht.
@@ -7506,7 +7514,7 @@ export class Game {
       this.wave++;
       this.nextWave = t + WAVE_TIME;
       // die Welle rollt an: ein Schwung gleich zu Beginn
-      this.budget += Math.min(12, 2 + this.wave) * this.diff.flow;
+      this.budget += Math.min(12, 1 + this.wave) * this.diff.flow;
       this.speedMul = (1 + Math.min(SPEED_WAVE_MAX, (this.wave - 1) * SPEED_WAVE) + Math.min(WRATH_SPEED_MAX, WRATH_SPEED * this.wrath)) * this.diff.speed;
       // ... und aus neuer Richtung: eine der Pforten zieht um
       if (this.rifts.length) this.rifts[this.wave % this.rifts.length].life = 0;
@@ -7600,7 +7608,7 @@ export class Game {
     // Der Nachschub wächst die ersten Wellen zügig, danach nur noch sacht – und er staut sich nicht
     // mehr zu einem Schwall auf: was der Regisseur zurückhält, verfällt bis auf einen kleinen Vorrat.
     // (Zurückgeholte zählen obendrauf: sie kommen wieder.)
-    const flow = (FLOW_BASE + FLOW_WAVE * Math.min(w, FLOW_KNEE) + FLOW_LATE * D.ramp * Math.max(0, w - FLOW_KNEE)) * (ebb ? TIDE_EBB : w > 1 ? TIDE_SURGE : 1) * bossK * mutK * (1 + Math.min(WRATH_FLOW_MAX, WRATH_FLOW * wrath)) * D.flow;
+    const flow = (FLOW_BASE + FLOW_WAVE * Math.min(w, FLOW_KNEE) + FLOW_LATE * D.ramp * Math.max(0, w - FLOW_KNEE)) * (ebb ? TIDE_EBB : w > 1 ? TIDE_SURGE : FLOW_FIRST) * bossK * mutK * (1 + Math.min(WRATH_FLOW_MAX, WRATH_FLOW * wrath)) * D.flow;
     const stock = Math.min(30, 10 + 1.5 * w);
     if (this.budget < stock) this.budget = Math.min(stock, this.budget + flow * dt);
     this.spawnT -= dt;
@@ -7633,7 +7641,7 @@ export class Game {
     if (alive === 0 && t > 0.5) this.spawnT = Math.min(this.spawnT, 0);
     if (this.spawnT > 0) return;
     // ein paar sind immer da; darüber hinaus nur, solange der Spieler Luft hat
-    if (alive >= 3 && (press >= cap || field >= cap * FIELD_PER_PRESS || field - press >= cap * ROUTE_PER_PRESS || (strayed && this.astrayT < LOST_HOLD_MAX) || alive >= Math.min(ALIVE_MAX, 6 + cap * ALIVE_PER_PRESS, 7 + t * 0.22))) {
+    if (alive >= 3 && (press >= cap || field >= cap * FIELD_PER_PRESS || field - press >= cap * ROUTE_PER_PRESS || (strayed && this.astrayT < LOST_HOLD_MAX) || alive >= Math.min(ALIVE_MAX, 6 + cap * ALIVE_PER_PRESS, OPEN_HEADS + t * OPEN_RATE * D.flow))) {
       this.spawnT = 0.15;
       return;
     }
