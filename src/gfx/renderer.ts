@@ -609,6 +609,15 @@ export class Renderer {
    */
   private scale = 1;
   private ks = 1;
+  /**
+   * Tiefen-Vordurchgang: erst nur die Tiefe des Levels, dann die Farbe – so rechnet der teure Level-Shader
+   * jeden Bildpunkt einmal statt für jede übereinanderliegende Fläche, und der Himmel nur, wo er zu sehen ist
+   */
+  depthPrepass = true;
+  /** Licht-Culling: der Level-Shader bekommt nur die Lichter, deren Kugel das Sichtfeld berührt */
+  cullLights = true;
+  /** Zahlen des letzten Bildes – für die Bildzeit-Anzeige */
+  readonly stats = { lights: 0, lightsAll: 0, tris: 0 };
 
   lights = new LightSet();
   decals = new SpriteBatch(256);
@@ -622,6 +631,7 @@ export class Renderer {
 
   private pSky: Program;
   private pLevel: Program;
+  private pLevelZ: Program;
   private pSprite: Program;
   private pFx: Program;
   private pExtract: Program;
@@ -677,6 +687,10 @@ export class Renderer {
   private mVP = new Float32Array(16);
   private mHud = new Float32Array(16);
   private skyCols = new Float32Array(8 * 3);
+  /** die sechs Ebenen des Sichtfelds (nx, ny, nz, d – Normale zeigt hinein) */
+  private planes = new Float32Array(24);
+  private cullPos = new Float32Array(MAX_LIGHTS * 4);
+  private cullCol = new Float32Array(MAX_LIGHTS * 3);
 
   constructor(readonly canvas: HTMLCanvasElement) {
     const gl = canvas.getContext('webgl2', {
@@ -691,6 +705,7 @@ export class Renderer {
 
     this.pSky = new Program(gl, S.FULLSCREEN_VS, S.SKY_FS);
     this.pLevel = new Program(gl, S.LEVEL_VS, S.LEVEL_FS);
+    this.pLevelZ = new Program(gl, S.LEVEL_VS, S.LEVEL_DEPTH_FS);
     this.pSprite = new Program(gl, S.SPRITE_VS, S.SPRITE_FS);
     this.pFx = new Program(gl, S.FX_VS, S.FX_FS);
     this.pExtract = new Program(gl, S.FULLSCREEN_VS, S.EXTRACT_FS);
@@ -1050,6 +1065,54 @@ export class Renderer {
     this.add.clear();
   }
 
+  /**
+   * Sucht die Lichter heraus, deren Kugel das Sichtfeld (aus der Matrix vp) berührt, und legt sie der Reihe
+   * nach in cullPos/cullCol. Ein Licht ganz außerhalb erhellt keinen sichtbaren Punkt – es fällt weg.
+   */
+  private cull(vp: Float32Array): number {
+    const m = vp,
+      pl = this.planes;
+    // Ebenen nach Gribb/Hartmann aus den Zeilen der Matrix (spaltenweise abgelegt: Zeile i = m[i], m[4+i], m[8+i], m[12+i])
+    for (let k = 0; k < 6; k++) {
+      const row = k >> 1,
+        sg = k & 1 ? -1 : 1;
+      let a = m[3] + sg * m[row],
+        b = m[7] + sg * m[4 + row],
+        c = m[11] + sg * m[8 + row],
+        d = m[15] + sg * m[12 + row];
+      const len = Math.hypot(a, b, c) || 1;
+      a /= len;
+      b /= len;
+      c /= len;
+      d /= len;
+      pl[k * 4] = a;
+      pl[k * 4 + 1] = b;
+      pl[k * 4 + 2] = c;
+      pl[k * 4 + 3] = d;
+    }
+    const L = this.lights;
+    let n = 0;
+    for (let i = 0; i < L.n; i++) {
+      const x = L.pos[i * 4],
+        y = L.pos[i * 4 + 1],
+        z = L.pos[i * 4 + 2],
+        // etwas Spielraum: der Shader beleuchtet Texelmitten, die knapp neben der Fläche liegen
+        r = L.pos[i * 4 + 3] + 0.1;
+      let inside = true;
+      for (let k = 0; k < 24; k += 4) {
+        if (pl[k] * x + pl[k + 1] * y + pl[k + 2] * z + pl[k + 3] < -r) {
+          inside = false;
+          break;
+        }
+      }
+      if (!inside) continue;
+      this.cullPos.set(L.pos.subarray(i * 4, i * 4 + 4), n * 4);
+      this.cullCol.set(L.col.subarray(i * 3, i * 3 + 3), n * 3);
+      n++;
+    }
+    return n;
+  }
+
   render(cam: Camera, theme: Theme, time: number, post: PostParams): void {
     const gl = this.gl;
     const { W, H, ks } = this;
@@ -1079,33 +1142,59 @@ export class Renderer {
     gl.bindTexture(gl.TEXTURE_2D, this.mistTex);
     gl.activeTexture(gl.TEXTURE0);
 
-    // 1) Himmel
-    gl.disable(gl.DEPTH_TEST);
-    gl.depthMask(false);
-    const sky = this.pSky.use();
-    // der Himmel bleibt im Raster der Spielpixel
-    gl.uniform2f(sky.u('uRes'), VW / ks, VH / ks);
-    gl.uniform1f(sky.u('uScale'), ks);
-    gl.uniform1f(sky.u('uYaw'), cam.yaw);
-    gl.uniform1f(sky.u('uTanX'), (tanY * VW) / VH);
-    gl.uniform1f(sky.u('uTime'), time);
-    gl.uniform1f(sky.u('uRage'), post.rage);
-    const sc = theme.sky;
-    [sc.top, sc.horizon, sc.auroraA, sc.auroraB, sc.moon, sc.moonDark, sc.halo, sc.ridge].forEach((c, i) => this.skyCols.set(c, i * 3));
-    gl.uniform3fv(sky.u('uSky[0]'), this.skyCols);
-    const st = theme.storm;
-    // die See liegt ein gutes Stück unter der Klippe
-    gl.uniform4f(sky.u('uStorm'), st ? st.cover : 0, st ? st.flash : 0, st ? st.dir : 0, st ? cam.y + 7 : 0);
-    gl.uniform2f(sky.u('uCamXZ'), cam.x, cam.z);
-    gl.uniform1f(sky.u('uPeaks'), sc.peaks ?? 0);
-    gl.uniform1f(sky.u('uHell'), sc.hell ?? 0);
-    this.fullscreen();
+    // 1) Himmel – mit Vordurchgang erst nach dem Level, dann nur dort, wo kein Level davor steht
+    const pre = this.depthPrepass && this.levelVao !== null;
+    const drawSky = (): void => {
+      const sky = this.pSky.use();
+      // der Himmel bleibt im Raster der Spielpixel
+      gl.uniform2f(sky.u('uRes'), VW / ks, VH / ks);
+      gl.uniform1f(sky.u('uScale'), ks);
+      gl.uniform1f(sky.u('uYaw'), cam.yaw);
+      gl.uniform1f(sky.u('uTanX'), (tanY * VW) / VH);
+      gl.uniform1f(sky.u('uTime'), time);
+      gl.uniform1f(sky.u('uRage'), post.rage);
+      const sc = theme.sky;
+      [sc.top, sc.horizon, sc.auroraA, sc.auroraB, sc.moon, sc.moonDark, sc.halo, sc.ridge].forEach((c, i) => this.skyCols.set(c, i * 3));
+      gl.uniform3fv(sky.u('uSky[0]'), this.skyCols);
+      const st = theme.storm;
+      // die See liegt ein gutes Stück unter der Klippe
+      gl.uniform4f(sky.u('uStorm'), st ? st.cover : 0, st ? st.flash : 0, st ? st.dir : 0, st ? cam.y + 7 : 0);
+      gl.uniform2f(sky.u('uCamXZ'), cam.x, cam.z);
+      gl.uniform1f(sky.u('uPeaks'), sc.peaks ?? 0);
+      gl.uniform1f(sky.u('uHell'), sc.hell ?? 0);
+      this.fullscreen();
+    };
+    if (!pre) {
+      gl.disable(gl.DEPTH_TEST);
+      gl.depthMask(false);
+      drawSky();
+    }
 
     // 2) Level
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
     gl.depthMask(true);
+    const nl = this.cullLights ? this.cull(this.mVP) : this.lights.n;
+    this.stats.lights = nl;
+    this.stats.lightsAll = this.lights.n;
+    this.stats.tris = this.levelVerts / 3;
     if (this.levelVao) {
+      gl.bindVertexArray(this.levelVao);
+      if (pre) {
+        // ... a) nur Tiefe (gleicher Vertex-Shader, darum dieselben Tiefen); die Flut lässt Löcher wie im Farbdurchgang
+        const lz = this.pLevelZ.use();
+        gl.uniformMatrix4fv(lz.u('uViewProj'), false, this.mVP);
+        gl.uniform2f(lz.u('uFlood'), T.FLOOD, post.flood ?? 0);
+        gl.colorMask(false, false, false, false);
+        gl.drawArrays(gl.TRIANGLES, 0, this.levelVerts);
+        gl.colorMask(true, true, true, true);
+        // ... b) der Himmel kommt ganz nach hinten und füllt nur, was noch leer ist
+        gl.depthMask(false);
+        gl.depthRange(1, 1);
+        drawSky();
+        gl.depthRange(0, 1);
+        gl.bindVertexArray(this.levelVao);
+      }
       const lv = this.pLevel.use();
       gl.uniformMatrix4fv(lv.u('uViewProj'), false, this.mVP);
       gl.activeTexture(gl.TEXTURE0);
@@ -1115,9 +1204,10 @@ export class Renderer {
       gl.bindTexture(gl.TEXTURE_2D, this.occTex);
       gl.uniform1i(lv.u('uOcc'), 1);
       gl.uniform2f(lv.u('uMapSize'), this.mapW, this.mapH);
-      gl.uniform4fv(lv.u('uLightPos[0]'), this.lights.pos);
-      gl.uniform3fv(lv.u('uLightCol[0]'), this.lights.col);
-      gl.uniform1i(lv.u('uNumLights'), this.lights.n);
+      const culled = this.cullLights;
+      gl.uniform4fv(lv.u('uLightPos[0]'), culled ? this.cullPos : this.lights.pos, 0, Math.max(1, nl) * 4);
+      gl.uniform3fv(lv.u('uLightCol[0]'), culled ? this.cullCol : this.lights.col, 0, Math.max(1, nl) * 3);
+      gl.uniform1i(lv.u('uNumLights'), nl);
       gl.uniform3fv(lv.u('uAmbient'), theme.ambient);
       gl.uniform3fv(lv.u('uMoonDir'), theme.moonDir);
       gl.uniform3fv(lv.u('uMoonCol'), theme.moonCol);
@@ -1131,9 +1221,10 @@ export class Renderer {
       gl.uniform2f(lv.u('uWater'), T.WATER, T.WATERFALL);
       gl.uniform2f(lv.u('uFlood'), T.FLOOD, post.flood ?? 0);
       this.mistUniforms(lv, theme, time);
-      gl.bindVertexArray(this.levelVao);
+      // ... c) die Farbe: nur, was im Vordurchgang vorn lag (Tiefe ist schon geschrieben)
       gl.drawArrays(gl.TRIANGLES, 0, this.levelVerts);
       gl.activeTexture(gl.TEXTURE0);
+      gl.depthMask(true);
     }
 
     // 3) Bodendecals + Schatten (kein Tiefenschreiben)

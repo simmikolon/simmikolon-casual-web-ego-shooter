@@ -72,12 +72,12 @@ export const SLIDERS: Record<SliderId, { min: number; max: number; step: number;
 };
 
 /** Schalter des Einstellungsmenüs (an/aus) */
-export type FlagId = 'auto' | 'visor' | 'crt' | 'bloom' | 'fringe' | 'grain' | 'vignette';
+export type FlagId = 'auto' | 'visor' | 'fps' | 'crt' | 'bloom' | 'fringe' | 'grain' | 'vignette';
 
 /**
  * Zeilen des Einstellungsmenüs: die erste ist immer die Reiterleiste der Seiten, die letzte „Zurück“.
- * Steuerung: die Steuerungsart, darunter ihre Regler, dann Auto-Feuer. Bild: Sichtfeld, Bewegungsunschärfe,
- * Helm-Visier. Shader: was beim Nachbearbeiten des Bildes an ist.
+ * Steuerung: die Steuerungsart, darunter ihre Regler, dann Auto-Feuer. Bild: Auflösung, Sichtfeld,
+ * Bewegungsunschärfe, Helm-Visier, Bildzeit-Anzeige. Shader: was beim Nachbearbeiten des Bildes an ist.
  */
 export type SetRow = 'page' | 'dev' | SliderId | FlagId | 'back';
 const DEV_ROWS: readonly (readonly SliderId[])[] = [['sens'], ['padLook', 'padDead'], ['touchLook', 'touchMove']];
@@ -85,7 +85,7 @@ export const settingRows = (page: number, dev: number): SetRow[] =>
   page === PAGE_CONTROLS
     ? ['page', 'dev', ...DEV_ROWS[dev], 'auto', 'back']
     : page === PAGE_VIEW
-      ? ['page', 'res', 'fov', 'blur', 'visor', 'back']
+      ? ['page', 'res', 'fov', 'blur', 'visor', 'fps', 'back']
       : ['page', 'crt', 'bloom', 'fringe', 'grain', 'vignette', 'back'];
 /** so viele Zeilen stehen unter der Reiterleiste höchstens – danach richtet sich die Karte mit der Erklärung, damit sie nicht springt */
 const SET_MAX_ROWS = Math.max(...[0, 1, 2].flatMap((p) => [0, 1, 2].map((d) => settingRows(p, d).length - 1)));
@@ -689,6 +689,7 @@ const SET_NAMES: Record<Exclude<SetRow, 'back'>, string> = {
   fov: 'SICHTFELD',
   blur: 'UNSCHÄRFE',
   visor: 'HELM-VISIER',
+  fps: 'BILDZEIT',
   crt: 'CRT-RÖHRE',
   bloom: 'LEUCHTEN (BLOOM)',
   fringe: 'FARBSÄUME',
@@ -727,6 +728,8 @@ function settingHelp(row: SetRow, ui: Ui): string[] {
       return ['BEWEGUNGSUNSCHÄRFE BEIM DREHEN,', 'LAUFEN UND FALLEN - MIT UND OHNE VISIER'];
     case 'visor':
       return ['MASKE VOR DEN AUGEN: GEWÖLBTES GLAS,', keys ? 'ANZEIGEN IM VISIER, BLUT - TASTE V' : 'ANZEIGEN IM VISIER, BLUT AM GLAS'];
+    case 'fps':
+      return ['BILDER JE SEKUNDE UND BILDZEIT IN MS', 'LINKS AM RAND, MIT CPU, GPU, LICHTERN'];
     case 'crt':
       return ['ALTE BILDRÖHRE: GEWÖLBTES BILD,', keys ? 'BILDZEILEN, LOCHMASKE - TASTE C' : 'BILDZEILEN UND LOCHMASKE'];
     case 'bloom':

@@ -14,6 +14,7 @@ import { BOLT_R, CORES, CORE_KINDS, ENEMIES, EYE, Game, LORE, MARKS, METEOR_R, M
 import { Helm } from './game/helm';
 import { Audio } from './audio';
 import { Input } from './input';
+import { Perf } from './perf';
 import {
   choiceHit,
   diffHit,
@@ -139,6 +140,10 @@ function boot(): void {
     document.getElementById('fail')!.style.display = 'flex';
     return;
   }
+  // zum Vergleichen: ?vorab=0 schaltet den Tiefen-Vordurchgang ab, ?alleLichter das Licht-Culling
+  r.depthPrepass = params.get('vorab') !== '0';
+  r.cullLights = !params.has('alleLichter');
+  const perf = new Perf(r);
 
   const tiles = buildTiles();
   const atlas = buildAtlas({ ...buildSprites(), ...buildFont() });
@@ -233,7 +238,9 @@ function boot(): void {
     vignette: store.get('vignette', 1) !== 0,
   };
   /** Stand aller Schalter des Einstellungsmenüs */
-  const flags = (): Record<FlagId, boolean> => ({ auto: autoFire, visor, crt, ...fx });
+  // Bildzeit-Anzeige links am Rand (Einstellung; ?fps bzw. ?fps=0 erzwingt sie)
+  let showFps = params.has('fps') ? params.get('fps') !== '0' : store.get('fps', 0) !== 0;
+  const flags = (): Record<FlagId, boolean> => ({ auto: autoFire, visor, fps: showFps, crt, ...fx });
   // Helm-Visier (Einstellung; ?visier bzw. ?visier=0 erzwingt es für Bilder) – und der Helm selbst
   let visor = params.has('visier') ? params.get('visier') !== '0' : store.get('visier', 0) !== 0;
   const helm = new Helm();
@@ -397,6 +404,10 @@ function boot(): void {
       visor = !visor;
       store.set('visier', visor ? 1 : 0);
       audio.click();
+    } else if (row === 'fps') {
+      showFps = !showFps;
+      store.set('fps', showFps ? 1 : 0);
+      audio.click();
     } else if (row === 'crt') {
       crt = !crt;
       store.set('crt', crt ? 1 : 0);
@@ -424,7 +435,7 @@ function boot(): void {
     if (document.fullscreenElement) void document.exitFullscreen();
     else void document.documentElement.requestFullscreen?.().catch(() => undefined);
   });
-  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__neongruft = { audio, game: () => game, mode: () => mode, helm };
+  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__neongruft = { audio, game: () => game, mode: () => mode, helm, r };
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) pause();
@@ -941,6 +952,8 @@ function boot(): void {
     armsSaved = LORE.arms;
   const frame = (now: number): void => {
     requestAnimationFrame(frame);
+    perf.on = showFps;
+    perf.begin(now);
     const dt = Math.min(0.05, Math.max(0.0001, (now - last) / 1000));
     last = now;
     clock += dt;
@@ -1303,6 +1316,7 @@ function boot(): void {
     const rage = inTitle ? 0 : clamp((game.heat - 0.4) / 0.6, 0, 1);
     rageSmooth += (rage - rageSmooth) * Math.min(1, dt * 4);
     const sh = mode === 'playing' || mode === 'dead' ? game.shake : 0;
+    perf.gpuBegin();
     r.render(cam, theme, clock, {
       hurt: inTitle ? 0 : game.hurtFlash,
       // im Sprung reißen die Farbsäume kurz auf, wie im Rausch
@@ -1318,6 +1332,7 @@ function boot(): void {
       flood: inTitle ? 0 : game.flood,
       visor: helmOn ? helm.params(mode !== 'playing', helmTint(), clamp(game.muzzle * 0.5 + game.screenFlash, 0, 1)) : null,
     });
+    perf.gpuEnd();
     // die Wasserfälle rauschen, je näher man ihnen steht (im Titel: wie vom Altar aus)
     audio.setFalls(mode === 'paused' || mode === 'settings' ? 0 : inTitle ? game.fallVol * 0.6 : game.fallVol);
     // über der Sturmfeste regnet und stürmt es: draußen hell und laut, unter Dach dumpf
@@ -1336,6 +1351,7 @@ function boot(): void {
     if (mode !== 'playing') audio.saw(0);
 
     input.endFrame();
+    perf.end();
   };
   requestAnimationFrame(frame);
 }

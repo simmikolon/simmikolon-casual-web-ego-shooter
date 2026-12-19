@@ -347,6 +347,8 @@ layout(location=4) in float aSky;
 layout(location=5) in float aFoot;
 uniform mat4 uViewProj;
 uniform vec2 uFlood; // x = Textur-Layer der Flut, y = ihr Pegel
+// Tiefen-Vordurchgang und Farbdurchgang teilen sich diesen Shader: beide müssen bitgleiche Tiefen liefern
+invariant gl_Position;
 out vec3 vWorld;
 out vec2 vUV;
 flat out float vLayer;
@@ -373,6 +375,27 @@ void main(){
   }
   vWorld = pos;
   gl_Position = uViewProj * vec4(pos, 1.0);
+}`;
+
+// Tiefen-Vordurchgang: schreibt nur die Tiefe des Levels, damit der teure Farb-Shader danach jeden
+// sichtbaren Bildpunkt genau einmal rechnet (verdeckte Flächen fallen am Tiefentest heraus). Er muss
+// genau dort Löcher lassen, wo der Farb-Shader verwirft: am gerasterten Saum der steigenden Flut.
+export const LEVEL_DEPTH_FS = `${HEAD}
+in vec3 vWorld;
+flat in float vLayer;
+flat in vec3 vNormal;
+flat in float vFoot;
+uniform vec2 uFlood;
+out vec4 o;
+${BAYER}
+void main(){
+  if (abs(vLayer - uFlood.x) < 0.5) {
+    vec3 n = vNormal;
+    vec3 tp = floor((vWorld - n * (0.5 / 32.0)) * 32.0);
+    ivec2 dc = abs(n.y) > 0.5 ? ivec2(tp.xz) : ivec2(int(tp.x + tp.z), int(tp.y));
+    if ((uFlood.y - vFoot) * 9.0 < bayer(dc) + 0.1) discard;
+  }
+  o = vec4(0.0);
 }`;
 
 export const LEVEL_FS = `${HEAD}
