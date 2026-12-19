@@ -2080,9 +2080,9 @@ export class Arena {
     return { x: (i % this.w) + 0.5, z: ((i / this.w) | 0) + 0.5 };
   }
 
-  /** Irgendeine freie, zugängliche Zelle (nie in der Glut) – als Index ins Gitter */
-  randomCell(): number {
-    return this.open[Math.floor(Math.random() * this.open.length)];
+  /** Alle freien, zugänglichen Zellen (nie in der Glut) – als Indizes ins Gitter, zum Durchsuchen */
+  get openCells(): readonly number[] {
+    return this.open;
   }
 
   /**

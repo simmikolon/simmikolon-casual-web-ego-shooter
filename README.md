@@ -283,8 +283,9 @@ ertrinken. Dafür sorgen vier Dinge.
   Koloss 7). Liegt das über der Grenze der Welle, hält er den Nachschub
   zurück – wer bedrängt ist, bekommt nicht noch mehr auf den Hals. Die Grenze
   wächst die ersten elf Wellen zügig, danach nur noch sacht, und sie hat ein
-  Ende; in der Ebbe liegt sie bei gut der Hälfte. Auch der Nachschub selbst
-  zieht nur die ersten acht Wellen kräftig an. Schwerer wird es danach durch
+  Ende; in der Ebbe liegt sie bei gut der Hälfte. Dasselbe gilt für das, was
+  noch auf dem Weg ist: wer davonläuft, zieht kein Heer hinter sich her. Auch
+  der Nachschub selbst zieht nur die ersten acht Wellen kräftig an. Schwerer wird es danach durch
   das, *was* kommt: mehr Besondere, Rotten, Gezeichnete, der Zorn.
 - **Brutpforten:** Der Nachschub tritt nicht mehr irgendwo ringsum aus dem
   Licht, sondern an wenigen Stellen ein Stück Weg entfernt – erst an einer, ab
@@ -294,7 +295,9 @@ ertrinken. Dafür sorgen vier Dinge.
   den man ausweichen kann. Kommt man einer Pforte zu nahe, weicht sie sofort;
   läuft man ihr davon, rückt sie erst nach vier Sekunden nach. Mit jeder Welle
   zieht eine um: die nächste kommt aus neuer Richtung. Auch Rotten ziehen
-  durch eine Pforte ein.
+  durch eine Pforte ein. Führt zu Fuß gar kein Weg zum Spieler (etwa hinter
+  lauter herabgelassenen Gittern), öffnen sich die Pforten jenseits davon –
+  der Nachschub versiegt nie, bloß weil man unerreichbar steht.
 - **Fährte:** Die Brut weiß nicht mehr von selbst, wo man steckt. Sie muss
   einen sehen (freie Sicht, bis 15 Schritt) oder aus der Nähe wittern (bis
   neun Schritte Weg). Reißt beides gut zwei Sekunden ab, folgt sie nur noch
@@ -303,7 +306,9 @@ ertrinken. Dafür sorgen vier Dinge.
   länger verloren hat, weit zurückliegt und außer Sicht ist, holt die Gruft
   zurück: es verschwindet und tritt später an einer Pforte neu an. Solange ein
   großer Teil der Brut noch sucht, kommt nichts nach – **wer um ein paar Ecken
-  davonläuft, hat ein paar Sekunden Ruhe.** Im offenen Hof geht das nur über
+  davonläuft, hat ein paar Sekunden Ruhe** (höchstens zehn: wer sich bloß
+  versteckt und die Verirrten im Kreis führt, bekommt wieder Besuch). Im
+  offenen Hof geht das nur über
   die Entfernung, in Gängen schon hinter der zweiten Ecke. Ausgenommen sind
   die Geister: Irrlichter und Schemen verlieren niemanden – ebenso der Fürst,
   Gezeichnete bleiben zumindest in der Arena, und unter dem Vorzeichen
@@ -996,11 +1001,14 @@ Den Nachschub führt `Game.direct()`. Der Zufluss (`FLOW_*`) füllt einen kleine
 Vorrat, Ansturm und Ebbe (`TIDE_*`) geben ihm den Takt; ausgegeben wird er nur,
 solange der Druck unter der Grenze der Welle liegt (`PRESS_*`: die Kosten aller
 Monster mit Fühlung im Umkreis `PRESS_R`), nicht zu viel insgesamt unterwegs
-ist (`FIELD_PER_PRESS`, `ALIVE_PER_PRESS`) und nicht ein großer Teil der Brut
-noch sucht (`LOST_HOLD`). Die Brutpforten sind `Game.rifts`
+ist (`FIELD_PER_PRESS`, `ALIVE_PER_PRESS`; `ROUTE_PER_PRESS` für das, was noch
+auf dem Weg ist) und nicht ein großer Teil der Brut noch sucht (`LOST_HOLD`,
+längstens `LOST_HOLD_MAX` Sekunden am Stück). Die Brutpforten sind `Game.rifts`
 (`placeRift()`, `updateRifts()`, `entry()`): Stellen, die `RIFT_MIN` bis
 `RIFT_MAX` Schritte im Wegfeld vom Spieler entfernt liegen, bevorzugt außer
-Sicht, abseits seiner Laufrichtung und voneinander entfernt. Die Fühlung jedes
+Sicht, abseits seiner Laufrichtung und voneinander entfernt (ist der Spieler
+zu Fuß nicht zu erreichen, zählt ersatzweise der Weg durch die Luft bzw. durchs
+Gitter: `Rift.loose`). Die Fühlung jedes
 Monsters steht in `Enemy.track` (Sekunden ohne Sicht und Witterung; negativ,
 solange es frisch aus der Pforte kommt): `updateEnemies()` prüft sie viermal je
 Sekunde, bremst ab `TRACK_LOST` auf `TRAIL_SPEED` und ruft `recall()`, wenn ein

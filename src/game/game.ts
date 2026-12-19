@@ -1881,8 +1881,11 @@ const PRESS_R = 10,
   /** so viel darf in der ganzen Arena unterwegs sein (in Kosten: Vielfaches der Druckgrenze; in Köpfen dazu) */
   FIELD_PER_PRESS = 1.9,
   ALIVE_PER_PRESS = 1.25,
+  /** ... und so viel davon darf noch auf dem Weg zu ihm sein: wer davonläuft, zieht kein Heer hinter sich her */
+  ROUTE_PER_PRESS = 1.2,
   /** sucht ein so großer Teil der Brut (in Kosten) noch nach dem Spieler, schickt die Gruft nichts nach: wer sie abhängt, hat Ruhe */
-  LOST_HOLD = 0.4;
+  LOST_HOLD = 0.4,
+  LOST_HOLD_MAX = 10;
 /**
  * Fühlung: die Brut weiß nicht mehr von selbst, wo der Spieler steckt. Sie sieht ihn (freie Sicht
  * bis SIGHT) oder wittert ihn aus der Nähe (bis SENSE_STEPS Schritte Weg). Reißt beides länger als
@@ -1929,6 +1932,8 @@ export interface Rift {
   far: number;
   /** > 0: eben ist hier etwas herausgetreten (für Radar und Funken) */
   glow: number;
+  /** Der Spieler war zu Fuß nicht zu erreichen, als sie gesetzt wurde: ihr Abstand zählt durch die Luft */
+  loose: boolean;
 }
 
 const WHITE: RGB = [1, 1, 1];
@@ -2454,6 +2459,10 @@ export class Game {
   /** Brutpforten: von hier tritt der Nachschub in die Arena */
   rifts: Rift[] = [];
   private riftT = 0;
+  /** Arbeitsspeicher für die Platzsuche der Pforten */
+  private riftCells: number[] = [];
+  /** s, die der Nachschub schon auf Abgehängte wartet */
+  private astrayT = 0;
   /** Druck auf den Spieler und seine Grenze, wie der Regisseur sie zuletzt gemessen hat (für die Auswertung) */
   press = 0;
   pressCap = 0;
@@ -7575,11 +7584,11 @@ export class Game {
       if (this.bossIn <= 0) this.spawnBoss();
     }
     // nach dem Fall des Fürsten hält die Gruft kurz den Atem an
+    this.updateRifts(dt);
     if (this.calmT > 0) {
       this.calmT -= dt;
       return;
     }
-    this.updateRifts(dt);
     // solange er wütet, kommt weniger Fußvolk nach – der Kampf soll lesbar bleiben
     const bossK = this.boss ? 0.55 : 1;
     const D = this.diff;
@@ -7591,7 +7600,7 @@ export class Game {
     // Der Nachschub wächst die ersten Wellen zügig, danach nur noch sacht – und er staut sich nicht
     // mehr zu einem Schwall auf: was der Regisseur zurückhält, verfällt bis auf einen kleinen Vorrat.
     // (Zurückgeholte zählen obendrauf: sie kommen wieder.)
-    const flow = (FLOW_BASE + FLOW_WAVE * Math.min(w, FLOW_KNEE) + FLOW_LATE * D.ramp * Math.max(0, w - FLOW_KNEE)) * (ebb ? TIDE_EBB : TIDE_SURGE) * bossK * mutK * (1 + Math.min(WRATH_FLOW_MAX, WRATH_FLOW * wrath)) * D.flow;
+    const flow = (FLOW_BASE + FLOW_WAVE * Math.min(w, FLOW_KNEE) + FLOW_LATE * D.ramp * Math.max(0, w - FLOW_KNEE)) * (ebb ? TIDE_EBB : w > 1 ? TIDE_SURGE : 1) * bossK * mutK * (1 + Math.min(WRATH_FLOW_MAX, WRATH_FLOW * wrath)) * D.flow;
     const stock = Math.min(30, 10 + 1.5 * w);
     if (this.budget < stock) this.budget = Math.min(stock, this.budget + flow * dt);
     this.spawnT -= dt;
@@ -7617,10 +7626,14 @@ export class Game {
       D.flow;
     this.press = press;
     this.pressCap = cap;
+    // Abgehängte halten den Nachschub auf – aber nur eine Weile: wer sich bloß versteckt und die
+    // Verirrten im Kreis führt, bekommt nach ein paar Sekunden trotzdem wieder Besuch.
+    const strayed = astray > field * LOST_HOLD;
+    this.astrayT = strayed ? this.astrayT + dt : Math.max(0, this.astrayT - dt * 0.5);
     if (alive === 0 && t > 0.5) this.spawnT = Math.min(this.spawnT, 0);
     if (this.spawnT > 0) return;
     // ein paar sind immer da; darüber hinaus nur, solange der Spieler Luft hat
-    if (alive >= 3 && (press >= cap || field >= cap * FIELD_PER_PRESS || astray > field * LOST_HOLD || alive >= Math.min(ALIVE_MAX, 6 + cap * ALIVE_PER_PRESS, 7 + t * 0.22))) {
+    if (alive >= 3 && (press >= cap || field >= cap * FIELD_PER_PRESS || field - press >= cap * ROUTE_PER_PRESS || (strayed && this.astrayT < LOST_HOLD_MAX) || alive >= Math.min(ALIVE_MAX, 6 + cap * ALIVE_PER_PRESS, 7 + t * 0.22))) {
       this.spawnT = 0.15;
       return;
     }
@@ -7648,6 +7661,25 @@ export class Game {
   }
 
   /**
+   * Schritte Weg von einer Zelle zum Spieler, wie die Pforten sie zählen: zu Fuß – und nur mit
+   * `loose` (der Spieler ist zu Fuß nicht zu erreichen) ersatzweise durch die Luft oder durchs Gitter.
+   */
+  private riftSteps(i: number, loose: boolean): number {
+    const A = this.arena;
+    const s = A.flowWalk[i];
+    if (s >= 0 || !loose) return s;
+    return A.flow[i] >= 0 ? A.flow[i] : A.flowSlip[i];
+  }
+
+  private riftStepsAt(x: number, z: number, loose: boolean): number {
+    const A = this.arena;
+    const cx = Math.floor(x),
+      cz = Math.floor(z);
+    if (cx < 0 || cz < 0 || cx >= A.w || cz >= A.h) return -1;
+    return this.riftSteps(cz * A.w + cx, loose);
+  }
+
+  /**
    * Sucht einer Pforte einen neuen Platz: im rechten Abstand (Schritte Weg) zum Spieler, am liebsten
    * außer Sicht, nicht dort, wohin er gerade läuft, und abseits der anderen Pforten.
    */
@@ -7659,18 +7691,31 @@ export class Game {
     const early = this.time < 6;
     const min = early ? 5 : RIFT_MIN,
       max = early ? 11 : RIFT_MAX;
+    // Erst alle Zellen im rechten Abstand sammeln (würfeln allein trifft in weiten Arenen oder hinter
+    // herabgelassenen Gittern zu selten), dann unter einer Handvoll davon die beste nehmen.
+    // Zweiter Anlauf, wenn zu Fuß gar kein Weg zum Spieler führt (er steht hinter Gittern oder wohin
+    // die Brut nicht klettern kann): dann zählt der Weg durch die Luft – der Nachschub versiegt nie,
+    // bloß weil der Spieler unerreichbar steht.
+    const cells = this.riftCells;
+    let n = 0;
+    for (let pass = 0; pass < 2 && n === 0; pass++) {
+      r.loose = pass === 1;
+      for (const i of A.openCells) {
+        const steps = this.riftSteps(i, r.loose);
+        if (steps < min || steps > max) continue;
+        if (Math.hypot((i % A.w) + 0.5 - px, ((i / A.w) | 0) + 0.5 - pz) < (early ? 5.5 : 7.5)) continue;
+        cells[n++] = i;
+      }
+    }
     let best = -1e9,
       found = false;
-    for (let tries = 0; tries < 48; tries++) {
-      const i = A.randomCell();
-      const steps = A.flowWalk[i];
-      if (steps < min || steps > max) continue;
+    for (let tries = 0; tries < Math.min(n, 48); tries++) {
+      const i = cells[n <= 48 ? tries : Math.floor(Math.random() * n)];
       const x = (i % A.w) + 0.5,
         z = ((i / A.w) | 0) + 0.5;
       const dx = x - px,
         dz = z - pz;
       const d = Math.hypot(dx, dz);
-      if (d < (early ? 5.5 : 7.5)) continue;
       let score = Math.random() * 1.5;
       if (!A.los(x, z, px, pz, A.shot)) score += 1.5;
       score -= (2.5 * Math.max(0, this.pvx * dx + this.pvz * dz)) / (d * SPEED);
@@ -7690,12 +7735,13 @@ export class Game {
     }
     r.age = 0;
     r.far = 0;
-    r.life = rand(20, 34);
+    // (eine Pforte auf Verdacht bleibt nur kurz: sobald wieder ein Weg zu Fuß führt, zählt der)
+    r.life = r.loose ? 5 : rand(20, 34);
   }
 
   /** Liegt die Pforte so, dass aus ihr gerade Nachschub treten kann? */
   private riftReady(r: Rift): boolean {
-    const steps = this.stepsAt(r.x, r.z, true);
+    const steps = this.riftStepsAt(r.x, r.z, r.loose);
     return steps >= 0 && steps <= RIFT_MAX + 6 && Math.hypot(r.x - this.x, r.z - this.z) >= RIFT_NEAR;
   }
 
@@ -7705,7 +7751,7 @@ export class Game {
    */
   private updateRifts(dt: number): void {
     while (this.rifts.length < this.riftCount) {
-      const r: Rift = { x: 0, z: 0, age: 0, life: 0, far: 0, glow: 0 };
+      const r: Rift = { x: 0, z: 0, age: 0, life: 0, far: 0, glow: 0, loose: false };
       this.placeRift(r);
       this.rifts.push(r);
     }
@@ -7723,7 +7769,7 @@ export class Game {
     if (this.riftT > 0) return;
     this.riftT = 0.25;
     for (const r of this.rifts) {
-      const steps = this.stepsAt(r.x, r.z, true);
+      const steps = this.riftStepsAt(r.x, r.z, r.loose);
       const near = Math.hypot(r.x - this.x, r.z - this.z) < RIFT_NEAR;
       r.far = steps < 0 || steps > RIFT_MAX + 6 ? r.far + 0.25 : 0;
       if (near || r.far >= RIFT_FOLLOW || r.age > r.life) this.placeRift(r);
@@ -7748,13 +7794,13 @@ export class Game {
       this.placeRift(r);
     }
     r.glow = 1;
-    const base = this.stepsAt(r.x, r.z, true);
+    const base = this.riftStepsAt(r.x, r.z, r.loose);
     // ein paar Schritte um die Pforte gestreut – aber nicht hinter die nächste Mauer und nicht in die Glut
     for (let tries = 0; tries < 10; tries++) {
       const x = r.x + rand(-2.4, 2.4),
         z = r.z + rand(-2.4, 2.4);
       if (A.collides(x, z, 0.4) || A.inLava(x, z) || Math.hypot(x - this.x, z - this.z) < RIFT_NEAR - 1) continue;
-      const steps = this.stepsAt(x, z, true);
+      const steps = this.riftStepsAt(x, z, r.loose);
       if (steps < 0 || Math.abs(steps - base) > 4 || !A.los(x, z, r.x, r.z, A.solid)) continue;
       return { x, z };
     }
@@ -7850,7 +7896,8 @@ export class Game {
     let lead: Enemy | null = null;
     const path = A.def.spawnPath ?? 0;
     // die Rotte zieht durch eine der Pforten ein (im abgeriegelten Labor im Sektor des Spielers)
-    const p = this.entry(true)!;
+    // (der Spuk kommt von allen Seiten – er braucht keine Pforte)
+    const p = q.spread ? { x: this.x, z: this.z } : this.entry(true)!;
     const turn = Math.random() * 6.283;
     const angles: number[] = [];
     let cost = 0;
