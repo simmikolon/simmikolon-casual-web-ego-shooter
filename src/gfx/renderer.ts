@@ -908,8 +908,8 @@ export class Renderer {
   }
 
   /**
-   * Auflösung der Welt als Vielfaches von 240 Zeilen (1 = wie bisher). Wirkt höchstens so weit, wie der
-   * Bildschirm Pixel hat; HUD, Waffen, Schrift und Visier bleiben im Raster der Spielpixel.
+   * Auflösung der Welt als Vielfaches von 240 Zeilen (die Einstellung Detail: 1 = LOW, 2 = HIGH). Wirkt höchstens
+   * so weit, wie der Bildschirm Pixel hat; HUD, Waffen, Schrift und Visier bleiben im Raster der Spielpixel.
    */
   setScale(k: number): void {
     k = Math.max(1, Math.round(k));

@@ -50,7 +50,7 @@ export const PAGE_CONTROLS = 0,
   PAGE_SHADER = 2;
 
 /** Schieberegler des Einstellungsmenüs: Grenzen, Schrittweite, Grundeinstellung und wie der Wert dasteht */
-export type SliderId = 'sens' | 'padLook' | 'padDead' | 'touchMove' | 'touchLook' | 'res' | 'fov' | 'blur';
+export type SliderId = 'sens' | 'padLook' | 'padDead' | 'touchMove' | 'touchLook' | 'fov' | 'blur';
 const mult = (v: number): string => v.toFixed(1);
 export const SLIDERS: Record<SliderId, { min: number; max: number; step: number; def: number; fmt: (v: number) => string }> = {
   /** Maus: Drehung je Mausbewegung */
@@ -63,8 +63,6 @@ export const SLIDERS: Record<SliderId, { min: number; max: number; step: number;
   touchMove: { min: 0.5, max: 2, step: 0.1, def: 1, fmt: mult },
   /** Touch: Drehung je Wischer auf der rechten Seite */
   touchLook: { min: 0.2, max: 3, step: 0.1, def: 1, fmt: mult },
-  /** Auflösung der Welt: Vielfaches von 240 Zeilen (1 = wie bisher) */
-  res: { min: 1, max: 4, step: 1, def: 1, fmt: (v) => v * 240 + 'P' },
   /** Sichtfeld: senkrechter Blickwinkel in Grad (60 = wie bisher) */
   fov: { min: 50, max: 85, step: 5, def: 60, fmt: (v) => v + '°' },
   /** Bewegungsunschärfe: Stärke (0 = aus, 1 = wie gedacht) */
@@ -72,11 +70,12 @@ export const SLIDERS: Record<SliderId, { min: number; max: number; step: number;
 };
 
 /** Schalter des Einstellungsmenüs (an/aus) */
-export type FlagId = 'auto' | 'visor' | 'fps' | 'crt' | 'bloom' | 'fringe' | 'grain' | 'vignette';
+/** detail: Auflösung der Welt – an = HIGH (480p, Standard), aus = LOW (240p) */
+export type FlagId = 'auto' | 'detail' | 'visor' | 'fps' | 'crt' | 'bloom' | 'fringe' | 'grain' | 'vignette';
 
 /**
  * Zeilen des Einstellungsmenüs: die erste ist immer die Reiterleiste der Seiten, die letzte „Zurück“.
- * Steuerung: die Steuerungsart, darunter ihre Regler, dann Auto-Feuer. Bild: Auflösung, Sichtfeld,
+ * Steuerung: die Steuerungsart, darunter ihre Regler, dann Auto-Feuer. Bild: Detail (Auflösung), Sichtfeld,
  * Bewegungsunschärfe, Helm-Visier, Bildzeit-Anzeige. Shader: was beim Nachbearbeiten des Bildes an ist.
  */
 export type SetRow = 'page' | 'dev' | SliderId | FlagId | 'back';
@@ -85,7 +84,7 @@ export const settingRows = (page: number, dev: number): SetRow[] =>
   page === PAGE_CONTROLS
     ? ['page', 'dev', ...DEV_ROWS[dev], 'auto', 'back']
     : page === PAGE_VIEW
-      ? ['page', 'res', 'fov', 'blur', 'visor', 'fps', 'back']
+      ? ['page', 'detail', 'fov', 'blur', 'visor', 'fps', 'back']
       : ['page', 'crt', 'bloom', 'fringe', 'grain', 'vignette', 'back'];
 /** so viele Zeilen stehen unter der Reiterleiste höchstens – danach richtet sich die Karte mit der Erklärung, damit sie nicht springt */
 const SET_MAX_ROWS = Math.max(...[0, 1, 2].flatMap((p) => [0, 1, 2].map((d) => settingRows(p, d).length - 1)));
@@ -685,7 +684,7 @@ const SET_NAMES: Record<Exclude<SetRow, 'back'>, string> = {
   touchLook: 'ZIELEN (RECHTS)',
   touchMove: 'LAUFEN (LINKS)',
   auto: 'AUTO-FEUER',
-  res: 'AUFLÖSUNG',
+  detail: 'DETAIL',
   fov: 'SICHTFELD',
   blur: 'UNSCHÄRFE',
   visor: 'HELM-VISIER',
@@ -717,10 +716,10 @@ function settingHelp(row: SetRow, ui: Ui): string[] {
       return ['WIE EMPFINDLICH DER STICK LINKS IST:', 'HÖHER = KÜRZERER WEG ZUM VOLLTEMPO'];
     case 'auto':
       return ['FEUERT VON SELBST, SOBALD EIN MONSTER', 'IM FADENKREUZ IST (BIS ' + AUTO_RANGE + ' SCHRITT)'];
-    case 'res':
+    case 'detail':
       return [
-        'WIE FEIN DIE WELT GEZEICHNET WIRD -',
-        ui.sliders.res > ui.resMax ? 'DIESER BILDSCHIRM SCHAFFT NUR ' + ui.resMax * 240 + 'P' : 'HUD BLEIBT PIXELIG, KOSTET LEISTUNG',
+        'WIE FEIN DIE WELT GEZEICHNET WIRD:',
+        ui.flags.detail && ui.resMax < 2 ? 'DIESER BILDSCHIRM SCHAFFT NUR 240P' : 'LOW = 240P, HIGH = 480P (STANDARD)',
       ];
     case 'fov':
       return ['WIE VIEL VON DER WELT INS BILD PASST', 'STANDARD: ' + SLIDERS.fov.def + '° (WIE BISHER)'];
@@ -814,7 +813,9 @@ function drawSettings(r: Renderer, ui: Ui): void {
       hud.text(DEVICES[ui.setDev], mid, ty, 1, YELLOW, 0.5, on ? 0.5 : 0.2);
     } else if (row !== 'page') {
       const val = ui.flags[row];
-      hud.text(val ? 'AN' : 'AUS', mid, ty, 1, val ? CYAN : DIM, 0.5, val ? 0.6 : 0);
+      // das Detail ist eine Wahl zwischen zwei Stufen, kein An/Aus
+      if (row === 'detail') hud.text(val ? 'HIGH' : 'LOW', mid, ty, 1, val ? CYAN : LAV, 0.5, val ? 0.6 : 0.2);
+      else hud.text(val ? 'AN' : 'AUS', mid, ty, 1, val ? CYAN : DIM, 0.5, val ? 0.6 : 0);
     }
   }
   // Karte mit der Erklärung zur markierten Zeile; ihr Reiter nennt die Zeile. Sie steht immer unter der

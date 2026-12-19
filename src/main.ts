@@ -213,7 +213,6 @@ function boot(): void {
     padDead: store.get('padDead', SLIDERS.padDead.def),
     touchMove: store.get('touchMove', SLIDERS.touchMove.def),
     touchLook: store.get('touchLook', oldSens),
-    res: store.get('res', SLIDERS.res.def),
     fov: store.get('fov', SLIDERS.fov.def),
     blur: store.get('blur', SLIDERS.blur.def),
   };
@@ -229,6 +228,9 @@ function boot(): void {
   input.deadZone = sl.padDead;
   input.stickRadius = 48 / sl.touchMove;
   let autoFire = store.get('auto', 0) !== 0;
+  // Detail: HIGH = Welt in 480p (Standard), LOW = 240p. Gemerkt unter 'res' als Vielfaches von 240 Zeilen –
+  // wer früher noch feiner gestellt hatte (3, 4), bekommt HIGH: mehr sieht man nicht
+  let detail = store.get('res', 2) >= 2;
   let crt = store.get('crt', 1) !== 0;
   // die übrigen Shader: Leuchten, Farbsäume, Körnung, Vignette (alle an wie bisher)
   const fx = {
@@ -240,7 +242,7 @@ function boot(): void {
   /** Stand aller Schalter des Einstellungsmenüs */
   // Bildzeit-Anzeige links am Rand (Einstellung; ?fps bzw. ?fps=0 erzwingt sie)
   let showFps = params.has('fps') ? params.get('fps') !== '0' : store.get('fps', 0) !== 0;
-  const flags = (): Record<FlagId, boolean> => ({ auto: autoFire, visor, fps: showFps, crt, ...fx });
+  const flags = (): Record<FlagId, boolean> => ({ auto: autoFire, detail, visor, fps: showFps, crt, ...fx });
   // Helm-Visier (Einstellung; ?visier bzw. ?visier=0 erzwingt es für Bilder) – und der Helm selbst
   let visor = params.has('visier') ? params.get('visier') !== '0' : store.get('visier', 0) !== 0;
   const helm = new Helm();
@@ -403,6 +405,10 @@ function boot(): void {
     } else if (row === 'visor') {
       visor = !visor;
       store.set('visier', visor ? 1 : 0);
+      audio.click();
+    } else if (row === 'detail') {
+      detail = !detail;
+      store.set('res', detail ? 2 : 1);
       audio.click();
     } else if (row === 'fps') {
       showFps = !showFps;
@@ -1250,8 +1256,8 @@ function boot(): void {
       r.setVisor(art);
       helm.fit(art);
     }
-    // Sichtfeld und Bewegungsunschärfe aus den Einstellungen – für die Welt, das Visier und die Unschärfe
-    r.setScale(sl.res);
+    // Detail, Sichtfeld und Bewegungsunschärfe aus den Einstellungen – für die Welt, das Visier und die Unschärfe
+    r.setScale(detail ? 2 : 1);
     r.fovY = (sl.fov * Math.PI) / 180;
     helm.tanY = Math.tan(r.fovY / 2);
     helm.blurAmt = sl.blur;
