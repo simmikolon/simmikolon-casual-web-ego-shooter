@@ -1953,7 +1953,19 @@ const RIFT_MIN = 9,
   RIFT_FOLLOW = 4,
   /** ab diesen Wellen gibt es eine zweite und eine dritte Pforte */
   RIFT_TWO = 3,
-  RIFT_THREE = 9;
+  RIFT_THREE = 9,
+  /**
+   * Wohin eine Pforte rückt: bis Welle RIFT_FRONT_WAVES halten sich die Pforten beieinander (die Brut
+   * kommt als Front von einer Seite) und möglichst weit weg (es bleibt Zeit zu zielen). Danach dreht
+   * sich das je Welle um RIFT_TURN, bis sie sich mit RIFT_SPREAD um den Spieler verteilen: aus der
+   * Front wird eine Zange. Gewicht je Bogenmaß Winkelabstand (bis RIFT_ANGLE) bzw. für die volle Ferne.
+   */
+  RIFT_FRONT = 0.7,
+  RIFT_FRONT_WAVES = 6,
+  RIFT_TURN = 0.14,
+  RIFT_SPREAD = 0.7,
+  RIFT_ANGLE = 1.6,
+  RIFT_FAR = 1.5;
 export const RIFT: RGB = [0.72, 0.3, 1];
 
 /** Brutpforte: hier tritt der Nachschub in die Arena */
@@ -7773,6 +7785,9 @@ export class Game {
         cells[n++] = i;
       }
     }
+    // erst Front, später Zange: unter null zieht es die Pforten zueinander, darüber auseinander
+    const spread = Math.min(RIFT_SPREAD, -RIFT_FRONT + RIFT_TURN * Math.max(0, this.wave - RIFT_FRONT_WAVES));
+    const far = (RIFT_FAR * Math.max(0, -spread)) / RIFT_FRONT;
     let best = -1e9,
       found = false;
     for (let tries = 0; tries < Math.min(n, 48); tries++) {
@@ -7785,8 +7800,9 @@ export class Game {
       let score = Math.random() * 1.5;
       if (!A.los(x, z, px, pz, A.shot)) score += 1.5;
       score -= (2.5 * Math.max(0, this.pvx * dx + this.pvz * dz)) / (d * SPEED);
+      if (far > 0) score += far * Math.min(1, (this.riftSteps(i, r.loose) - min) / 8);
       const a = Math.atan2(dz, dx);
-      for (const o of this.rifts) if (o !== r) score += 0.7 * Math.min(1.6, Math.abs(angDiff(a, Math.atan2(o.z - pz, o.x - px)))) - (Math.hypot(o.x - x, o.z - z) < 5 ? 2 : 0);
+      for (const o of this.rifts) if (o !== r) score += spread * Math.min(RIFT_ANGLE, Math.abs(angDiff(a, Math.atan2(o.z - pz, o.x - px)))) - (Math.hypot(o.x - x, o.z - z) < 5 ? 2 : 0);
       if (score > best) {
         best = score;
         r.x = x;

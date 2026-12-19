@@ -305,7 +305,11 @@ ertrinken. Dafür sorgen vier Dinge.
   sie weiter weg liegt). So hat der Kampf eine Front – und einen Rücken, in
   den man ausweichen kann. Kommt man einer Pforte zu nahe, weicht sie sofort;
   läuft man ihr davon, rückt sie erst nach vier Sekunden nach. Mit jeder Welle
-  zieht eine um: die nächste kommt aus neuer Richtung. Auch Rotten ziehen
+  zieht eine um. In den ersten Wellen halten sich die Pforten beieinander und
+  möglichst fern: die Brut kommt als Front von einer Seite, und es bleibt Zeit
+  zu zielen – gerade in den offenen Höfen (Klosterhof, Beinhaus), wo sonst
+  sofort alles von allen Seiten da ist. Ab Welle 6 rücken sie Welle um Welle
+  auseinander, bis sie einen ab Welle 16 in die Zange nehmen. Auch Rotten ziehen
   durch eine Pforte ein. Führt zu Fuß gar kein Weg zum Spieler (etwa hinter
   lauter herabgelassenen Gittern), öffnen sich die Pforten jenseits davon –
   der Nachschub versiegt nie, bloß weil man unerreichbar steht.
@@ -1020,7 +1024,9 @@ auf dem Weg ist) und nicht ein großer Teil der Brut noch sucht (`LOST_HOLD`,
 längstens `LOST_HOLD_MAX` Sekunden am Stück). Die Brutpforten sind `Game.rifts`
 (`placeRift()`, `updateRifts()`, `entry()`): Stellen, die `RIFT_MIN` bis
 `RIFT_MAX` Schritte im Wegfeld vom Spieler entfernt liegen, bevorzugt außer
-Sicht, abseits seiner Laufrichtung und voneinander entfernt (ist der Spieler
+Sicht und abseits seiner Laufrichtung – anfangs beieinander und fern
+(`RIFT_FRONT`, `RIFT_FAR` bis Welle `RIFT_FRONT_WAVES`), dann je Welle um
+`RIFT_TURN` weiter auseinander, bis `RIFT_SPREAD` erreicht ist (ist der Spieler
 zu Fuß nicht zu erreichen, zählt ersatzweise der Weg durch die Luft bzw. durchs
 Gitter: `Rift.loose`). Die Fühlung jedes
 Monsters steht in `Enemy.track` (Sekunden ohne Sicht und Witterung; negativ,
