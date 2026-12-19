@@ -212,7 +212,7 @@ Bodenmonster, die in einem Glutkreis stehen, fangen Feuer.
 
 | Segen | Wirkung |
 | --- | --- |
-| Blutdurst (2 Stufen) | Kills heilen – höchstens 1 Leben je Sekunde und Stufe |
+| Blutdurst (2 Stufen) | Kills heilen – anfangs höchstens 1 Leben je Sekunde und Stufe; mit den Wellen und im späten Zorn wird er wie die Herzen geiziger (Welle 20: alle 2 Sekunden) |
 | Eisenherz (3) | +30 maximales Leben und voll geheilt |
 | Langer Atem (2) | der Rausch kühlt langsamer ab |
 | Kernschmied (2) | Kerne halten 50 % länger |
@@ -235,7 +235,10 @@ Fürsten trifft die Brut härter, läuft schneller, kommt zahlreicher (im HUD:
 wiegt dabei schwerer als der davor: wer sich mit Segen eindeckt, hält trotzdem
 nicht ewig durch. Schneller und zahlreicher wird die Brut dabei nur bis zu
 einer Grenze (10 % Tempo, die Hälfte mehr Nachschub) – härter trifft sie ohne
-Ende.
+Ende, ab dem fünften Fürsten aber nur noch halb so steil. Dafür wird die Gruft
+von da an geiziger: Herzen und Blutdurst lassen mit jedem weiteren Fürsten
+länger auf sich warten. Wer spät fällt, fällt so am aufgelaufenen Schaden und
+nicht an einem einzelnen Treffer.
 
 **Gezeichnete:** Ab dem ersten gefallenen Fürsten trägt manches Monster ein
 Mal: Es ist eingefärbt, hat einen Lichthof und sein Zeichen über dem Kopf; auf
@@ -331,7 +334,8 @@ Hetzjagd.
 
 Weil weniger Monster zugleich da sind, zählt jede Welle mehr als die davor:
 alle Punkte sind je Welle 3 % mehr wert (in Welle 34 das Doppelte). Herzen
-fallen mit den Wellen seltener, und der Zorn wächst mit jedem Fürsten:
+fallen mit den Wellen seltener (im späten Zorn noch seltener), und der Zorn
+wächst mit jedem Fürsten:
 irgendwann gewinnt die Gruft – nur eben nicht mehr durch schiere Masse.
 
 Monster: Ghul (Nahkampf), Irrlicht (schneller Schädelschwarm), Speier
