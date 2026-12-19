@@ -43,8 +43,14 @@ export const DEV_MOUSE = 0,
   DEV_TOUCH = 2;
 const DEVICES = ['MAUS', 'CONTROLLER', 'TOUCH'] as const;
 
+/** Seiten des Einstellungsmenüs */
+export const PAGES = ['STEUERUNG', 'BILD', 'SHADER'] as const;
+export const PAGE_CONTROLS = 0,
+  PAGE_VIEW = 1,
+  PAGE_SHADER = 2;
+
 /** Schieberegler des Einstellungsmenüs: Grenzen, Schrittweite, Grundeinstellung und wie der Wert dasteht */
-export type SliderId = 'sens' | 'padLook' | 'padDead' | 'touchMove' | 'touchLook';
+export type SliderId = 'sens' | 'padLook' | 'padDead' | 'touchMove' | 'touchLook' | 'fov' | 'blur';
 const mult = (v: number): string => v.toFixed(1);
 export const SLIDERS: Record<SliderId, { min: number; max: number; step: number; def: number; fmt: (v: number) => string }> = {
   /** Maus: Drehung je Mausbewegung */
@@ -57,14 +63,30 @@ export const SLIDERS: Record<SliderId, { min: number; max: number; step: number;
   touchMove: { min: 0.5, max: 2, step: 0.1, def: 1, fmt: mult },
   /** Touch: Drehung je Wischer auf der rechten Seite */
   touchLook: { min: 0.2, max: 3, step: 0.1, def: 1, fmt: mult },
+  /** Sichtfeld: senkrechter Blickwinkel in Grad (60 = wie bisher) */
+  fov: { min: 50, max: 85, step: 5, def: 60, fmt: (v) => v + '°' },
+  /** Bewegungsunschärfe: Stärke (0 = aus, 1 = wie gedacht) */
+  blur: { min: 0, max: 1.5, step: 0.25, def: 1, fmt: (v) => (v <= 0 ? 'AUS' : Math.round(v * 100) + '%') },
 };
 
-/** Zeilen des Einstellungsmenüs: oben die Steuerungsart, darunter ihre Regler, dann Auto-Feuer, Helm-Visier, Zurück */
-export type SetRow = 'dev' | SliderId | 'auto' | 'visor' | 'back';
+/** Schalter des Einstellungsmenüs (an/aus) */
+export type FlagId = 'auto' | 'visor' | 'crt' | 'bloom' | 'fringe' | 'grain' | 'vignette';
+
+/**
+ * Zeilen des Einstellungsmenüs: die erste ist immer die Reiterleiste der Seiten, die letzte „Zurück“.
+ * Steuerung: die Steuerungsart, darunter ihre Regler, dann Auto-Feuer. Bild: Sichtfeld, Bewegungsunschärfe,
+ * Helm-Visier. Shader: was beim Nachbearbeiten des Bildes an ist.
+ */
+export type SetRow = 'page' | 'dev' | SliderId | FlagId | 'back';
 const DEV_ROWS: readonly (readonly SliderId[])[] = [['sens'], ['padLook', 'padDead'], ['touchLook', 'touchMove']];
-export const settingRows = (dev: number): SetRow[] => ['dev', ...DEV_ROWS[dev], 'auto', 'visor', 'back'];
-/** so viele Zeilen hat das Menü höchstens – danach richtet sich die Karte mit der Erklärung, damit sie nicht springt */
-const SET_MAX_ROWS = 3 + Math.max(...DEV_ROWS.map((d) => d.length)) + 1;
+export const settingRows = (page: number, dev: number): SetRow[] =>
+  page === PAGE_CONTROLS
+    ? ['page', 'dev', ...DEV_ROWS[dev], 'auto', 'back']
+    : page === PAGE_VIEW
+      ? ['page', 'fov', 'blur', 'visor', 'back']
+      : ['page', 'crt', 'bloom', 'fringe', 'grain', 'vignette', 'back'];
+/** so viele Zeilen stehen unter der Reiterleiste höchstens – danach richtet sich die Karte mit der Erklärung, damit sie nicht springt */
+const SET_MAX_ROWS = Math.max(...[0, 1, 2].flatMap((p) => [0, 1, 2].map((d) => settingRows(p, d).length - 1)));
 const isSlider = (row: SetRow): row is SliderId => row in SLIDERS;
 
 export interface Ui {
@@ -74,8 +96,12 @@ export interface Ui {
   newBest: boolean;
   muted: boolean;
   crt: boolean;
-  /** Werte der Schieberegler */
+  /** Werte der Schieberegler ... */
   sliders: Record<SliderId, number>;
+  /** ... und der Schalter */
+  flags: Record<FlagId, boolean>;
+  /** Seite des Einstellungsmenüs */
+  setPage: number;
   /** Steuerungsart, deren Regler das Einstellungsmenü gerade zeigt */
   setDev: number;
   /** Auto-Feuer eingeschaltet */
@@ -176,7 +202,10 @@ const PICK_Y = 62,
   PICK_H = 33,
   PICK_GAP = 4,
   PICK_W = COL_W;
-/** Einstellungen: Oberkante der ersten Zeile, Zeilenhöhe, Abstand, Breite */
+/** Einstellungen: Reiterleiste der Seiten (Oberkante, Höhe) */
+const TAB_Y = 46,
+  TAB_H = 11;
+/** ... Oberkante der ersten Zeile darunter, Zeilenhöhe, Abstand, Breite */
 const SET_Y = 62,
   SET_H = 13,
   SET_GAP = 3,
@@ -333,18 +362,36 @@ export function quitHit(W: number, H: number, fx: number, fy: number, mode: Mode
   return false;
 }
 
+/** Reiter i der Leiste im Einstellungsmenü: linke Kante und Breite (alle gleich breit, mit Fuge) */
+const tabBox = (W: number, i: number): [number, number] => {
+  const w = Math.floor((SET_W - 2 * 4) / PAGES.length);
+  return [Math.round(W / 2 - SET_W / 2) + i * (w + 4), w];
+};
+
+/** Zeile i (ab 1, unter der Reiterleiste) des Einstellungsmenüs: Oberkante */
+const setTop = (i: number): number => SET_Y + (i - 1) * (SET_H + SET_GAP);
+
 /**
- * Trifft ein Klick/Tap eine Zeile des Einstellungsmenüs (mit diesen Zeilen)? row = Zeile (-1 = keine),
- * dir = -1/1 auf einem der Pfeile, bar = Stelle auf der Leiste eines Schiebereglers (0..1, sonst -1).
+ * Trifft ein Klick/Tap eine Zeile des Einstellungsmenüs (mit diesen Zeilen)? row = Zeile (-1 = keine; 0 =
+ * Reiterleiste, dann ist tab der getroffene Reiter), dir = -1/1 auf einem der Pfeile, bar = Stelle auf der
+ * Leiste eines Schiebereglers (0..1, sonst -1).
  */
-export function settingsHit(W: number, H: number, fx: number, fy: number, rows: readonly SetRow[]): { row: number; dir: number; bar: number } {
+export function settingsHit(W: number, H: number, fx: number, fy: number, rows: readonly SetRow[]): { row: number; dir: number; bar: number; tab: number } {
   const x = fx * W,
     y = fy * H;
   const x1 = Math.round(W / 2 - SET_W / 2) + SET_W;
-  const out = { row: -1, dir: 0, bar: -1 };
+  const out = { row: -1, dir: 0, bar: -1, tab: -1 };
   if (Math.abs(x - W / 2) > SET_W / 2 + 2) return out;
-  for (let i = 0; i < rows.length; i++) {
-    const y0 = SET_Y + i * (SET_H + SET_GAP);
+  if (y >= TAB_Y - 2 && y < TAB_Y + TAB_H + 2) {
+    out.row = 0;
+    for (let i = 0; i < PAGES.length; i++) {
+      const [tx, tw] = tabBox(W, i);
+      if (x >= tx - 2 && x < tx + tw + 2) out.tab = i;
+    }
+    return out;
+  }
+  for (let i = 1; i < rows.length; i++) {
+    const y0 = setTop(i);
     if (y < y0 - SET_GAP / 2 || y >= y0 + SET_H + SET_GAP / 2) continue;
     out.row = i;
     if (rows[i] === 'back') break;
@@ -626,21 +673,32 @@ function drawChoice(r: Renderer, g: Game, ui: Ui, choice: readonly PerkId[]): vo
 
 /** Beschriftung jeder Zeile des Einstellungsmenüs */
 const SET_NAMES: Record<Exclude<SetRow, 'back'>, string> = {
-  dev: 'STEUERUNG',
+  page: 'SEITE',
+  dev: 'GERÄT',
   sens: 'EMPFINDLICHKEIT',
   padLook: 'BLICK (R-STICK)',
   padDead: 'TOTZONE',
   touchLook: 'ZIELEN (RECHTS)',
   touchMove: 'LAUFEN (LINKS)',
   auto: 'AUTO-FEUER',
+  fov: 'SICHTFELD',
+  blur: 'UNSCHÄRFE',
   visor: 'HELM-VISIER',
+  crt: 'CRT-RÖHRE',
+  bloom: 'LEUCHTEN (BLOOM)',
+  fringe: 'FARBSÄUME',
+  grain: 'KÖRNUNG',
+  vignette: 'VIGNETTE',
 };
 
 /** Erklärung zur markierten Zeile: höchstens zwei Zeilen */
 function settingHelp(row: SetRow, ui: Ui): string[] {
+  const keys = !ui.touch && !ui.pad;
   switch (row) {
+    case 'page':
+      return ['DREI SEITEN: STEUERUNG, BILD, SHADER', ui.touch ? 'REITER ANTIPPEN ZUM WECHSELN' : ui.pad ? 'STEUERKREUZ LINKS/RECHTS WECHSELT' : 'A/D ODER KLICK WECHSELT DIE SEITE'];
     case 'dev':
-      return ['FÜR WELCHE STEUERUNG DIE REGLER', 'DARUNTER GELTEN (JEDE MERKT SICH IHRE)'];
+      return ['FÜR WELCHES GERÄT DIE REGLER DARUNTER', 'GELTEN: MAUS, CONTROLLER ODER TOUCH'];
     case 'sens':
       return ['WIE WEIT SICH DER BLICK DREHT,', 'JE STRECKE, DIE DIE MAUS FÄHRT'];
     case 'padLook':
@@ -653,48 +711,74 @@ function settingHelp(row: SetRow, ui: Ui): string[] {
       return ['WIE EMPFINDLICH DER STICK LINKS IST:', 'HÖHER = KÜRZERER WEG ZUM VOLLTEMPO'];
     case 'auto':
       return ['FEUERT VON SELBST, SOBALD EIN MONSTER', 'IM FADENKREUZ IST (BIS ' + AUTO_RANGE + ' SCHRITT)'];
+    case 'fov':
+      return ['WIE VIEL VON DER WELT INS BILD PASST', 'STANDARD: ' + SLIDERS.fov.def + '° (WIE BISHER)'];
+    case 'blur':
+      return ['BEWEGUNGSUNSCHÄRFE BEIM DREHEN,', 'LAUFEN UND FALLEN - MIT UND OHNE VISIER'];
     case 'visor':
-      return ['MASKE VOR DEN AUGEN: GEWÖLBTES GLAS,', ui.touch || ui.pad ? 'ANZEIGEN IM VISIER, BLUT AM GLAS' : 'ANZEIGEN IM VISIER, BLUT - TASTE V'];
+      return ['MASKE VOR DEN AUGEN: GEWÖLBTES GLAS,', keys ? 'ANZEIGEN IM VISIER, BLUT - TASTE V' : 'ANZEIGEN IM VISIER, BLUT AM GLAS'];
+    case 'crt':
+      return ['ALTE BILDRÖHRE: GEWÖLBTES BILD,', keys ? 'BILDZEILEN, LOCHMASKE - TASTE C' : 'BILDZEILEN UND LOCHMASKE'];
+    case 'bloom':
+      return ['HELLES STRAHLT ÜBER SEINEN RAND:', 'NEON, FEUER, MÜNDUNGSFEUER'];
+    case 'fringe':
+      return ['FARBSÄUME ZUM BILDRAND HIN,', 'STÄRKER BEI TREFFERN UND IM RAUSCH'];
+    case 'grain':
+      return ['FEINES RAUSCHEN ÜBER DEM GANZEN', 'BILD, WIE AUF ALTEM FILM'];
+    case 'vignette':
+      return ['DUNKLE ECKEN UND RÄNDER:', 'SIE LENKEN DEN BLICK IN DIE MITTE'];
     case 'back':
-      return [ui.setFrom === 'paused' ? 'ES GEHT WEITER, WO DU AUFGEHÖRT HAST' : 'ZURÜCK INS HAUPTMENÜ'];
+      return ['ALLES WIRD IM BROWSER GEMERKT', ui.setFrom === 'paused' ? 'ES GEHT WEITER, WO DU AUFGEHÖRT HAST' : 'ZURÜCK INS HAUPTMENÜ'];
   }
 }
 
 /**
- * Das Einstellungsmenü: oben die Steuerungsart (Maus, Controller, Touch) mit ihren Reglern, darunter
- * Auto-Feuer, Helm-Visier, Zurück – und eine Karte mit der Erklärung zur markierten Zeile.
+ * Das Einstellungsmenü: unter dem Schriftzug die Reiter der Seiten (Steuerung, Bild, Shader), darunter
+ * die Zeilen der gewählten Seite und eine Karte mit der Erklärung zur markierten Zeile.
  */
 function drawSettings(r: Renderer, ui: Ui): void {
   const hud = r.hud;
   const cx = r.W / 2;
   dim(r);
   if (ui.setFrom === 'paused') dim(r);
-  // der Schriftzug ist lang: eine Stufe kleiner, unten bündig mit denen der anderen Bilder
-  title(r, 'EINSTELLUNGEN', 21, 3, WHITE, [0.85, 0.12, 0.75], ui.clock);
-  tagline(r, [['ALLES WIRD IM BROWSER GEMERKT', LAV]], 48);
+  // der Schriftzug ist lang: eine Stufe kleiner – und etwas höher, darunter stehen die Reiter
+  title(r, 'EINSTELLUNGEN', 18, 3, WHITE, [0.85, 0.12, 0.75], ui.clock);
   const x0 = Math.round(cx - SET_W / 2),
     x1 = x0 + SET_W;
   const nudge = Math.round(Math.sin(ui.clock * 6) * 1.5);
-  const rows = settingRows(ui.setDev);
+  const rows = settingRows(ui.setPage, ui.setDev);
   const sel = Math.min(ui.setSel, rows.length - 1);
   const nameOf = (row: SetRow): string => (row === 'back' ? (ui.setFrom === 'paused' ? 'ZURÜCK ZUR PAUSE' : 'ZURÜCK') : SET_NAMES[row]);
-  rows.forEach((row, i) => {
-    const y = SET_Y + i * (SET_H + SET_GAP);
+  const glow = 0.55 + 0.25 * Math.sin(ui.clock * 7);
+  // Reiterleiste: der Reiter der offenen Seite ist hell; ist die Leiste markiert, leuchtet er und trägt die Zeiger
+  const barOn = sel === 0;
+  for (let i = 0; i < PAGES.length; i++) {
+    const [tx, tw] = tabBox(r.W, i);
+    const open = i === ui.setPage;
+    box(r, tx, TAB_Y, tw, TAB_H, open ? (barOn ? CYAN : LAV) : OFF, open ? [0.06, 0.1, 0.16] : PANEL, open && barOn ? glow : 0);
+    hud.text(PAGES[i], tx + tw / 2, TAB_Y + 2, 1, open ? (barOn ? WHITE : YELLOW) : DIM, 0.5, open ? 0.3 : 0);
+  }
+  if (barOn) {
+    hud.text('>', x0 - 10 + nudge, TAB_Y + 2, 1, CYAN, 0, 0.5);
+    hud.text('<', x1 + 5 - nudge, TAB_Y + 2, 1, CYAN, 0, 0.5);
+  }
+  for (let i = 1; i < rows.length; i++) {
+    const row = rows[i];
+    const y = setTop(i);
     const on = i === sel;
-    const glow = on ? 0.55 + 0.25 * Math.sin(ui.clock * 7) : 0;
-    box(r, x0, y, SET_W, SET_H, on ? CYAN : OFF, on ? [0.06, 0.1, 0.16] : PANEL, glow);
+    box(r, x0, y, SET_W, SET_H, on ? CYAN : OFF, on ? [0.06, 0.1, 0.16] : PANEL, on ? glow : 0);
     const ty = y + Math.round((SET_H - 7) / 2);
     if (on) {
       hud.text('>', x0 - 10 + nudge, ty, 1, CYAN, 0, 0.5);
       hud.text('<', x1 + 5 - nudge, ty, 1, CYAN, 0, 0.5);
     }
     // die Regler einer Steuerungsart sind eingerückt: sie gehören zur Zeile darüber
-    const sub = isSlider(row) ? 4 : 0;
+    const sub = ui.setPage === PAGE_CONTROLS && isSlider(row) ? 4 : 0;
     hud.text(nameOf(row), x0 + 10 + sub, ty, 1, on ? WHITE : row === 'dev' ? CYAN : LAV, 0, on ? 0.3 : 0);
     if (row === 'back') {
       const key = ui.touch ? '' : ui.pad ? 'B' : '[ESC]';
       if (key) hud.text(key, x1 - 10, ty, 1, on ? LAV : OFF, 1);
-      return;
+      continue;
     }
     // Wert rechts, zwischen zwei Pfeilen
     const arrow = on ? WHITE : DIM;
@@ -715,17 +799,17 @@ function drawSettings(r: Renderer, ui: Ui): void {
       hud.text(S.fmt(v), x1 - 21, ty, 1, on ? WHITE : LAV, 1, on ? 0.3 : 0);
     } else if (row === 'dev') {
       hud.text(DEVICES[ui.setDev], mid, ty, 1, YELLOW, 0.5, on ? 0.5 : 0.2);
-    } else {
-      const val = row === 'auto' ? ui.autoFire : ui.visor;
+    } else if (row !== 'page') {
+      const val = ui.flags[row];
       hud.text(val ? 'AN' : 'AUS', mid, ty, 1, val ? CYAN : DIM, 0.5, val ? 0.6 : 0);
     }
-  });
+  }
   // Karte mit der Erklärung zur markierten Zeile; ihr Reiter nennt die Zeile. Sie steht immer unter der
-  // längsten Liste, damit sie beim Wechsel der Steuerungsart nicht springt.
-  const cy = SET_Y + SET_MAX_ROWS * (SET_H + SET_GAP) + 5;
+  // längsten Liste, damit sie beim Wechsel der Seite nicht springt.
+  const cy = setTop(SET_MAX_ROWS + 1) + 5;
   const lines = settingHelp(rows[sel], ui);
   box(r, x0, cy, SET_W, 25, OFF, PANEL);
-  cardTab(r, cx, cy, [[nameOf(rows[sel]), DIM]], OFF);
+  cardTab(r, cx, cy, [[sel === 0 ? PAGES[ui.setPage] : nameOf(rows[sel]), DIM]], OFF);
   let ly = cy + (lines.length > 1 ? 7 : 11);
   for (const l of lines) {
     hud.text(l, cx, ly, 1, LAV, 0.5);

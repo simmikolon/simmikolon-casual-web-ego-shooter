@@ -19,7 +19,6 @@ const MAX_DRIPS = 48;
 const SEAT_TIME = 0.55,
   LIFT_TIME = 0.32,
   BOOT_TIME = 0.5;
-const TAN_Y = Math.tan(Math.PI / 6);
 /** Feder und Dämpfung, an denen der Helm hängt: gut zwei Schwingungen je Sekunde, nach einer ist Ruhe */
 const SPRING = 170,
   DRAG = 13;
@@ -51,6 +50,10 @@ interface Drip {
 }
 
 export class Helm {
+  /** Tangens des halben senkrechten Blickwinkels (aus der Einstellung „Sichtfeld“) */
+  tanY = Math.tan(Math.PI / 6);
+  /** Stärke der Bewegungsunschärfe (Einstellung): 0 = aus, 1 = wie gedacht */
+  blurAmt = 1;
   /** 0 = abgesetzt, 1 = sitzt */
   seat = 0;
   /** 0..1: die Anzeigen fahren hoch */
@@ -205,10 +208,7 @@ export class Helm {
     const lift = Math.round((1 - back) * (this.h + HELM_SHELL));
     const sx = Math.round(this.sx),
       sy = Math.round(this.sy);
-    // Bewegungsunschärfe: so weit zieht in der Zeit einer Belichtung vorbei, was im Bild steht –
-    // beim Drehen alles gleich weit, beim Laufen nimmt man eine mittlere Entfernung an
-    const focal = this.h / 2 / TAN_Y;
-    const pan = (this.turn * focal + (this.lat * focal) / BLUR_DEPTH) * SHUTTER;
+    const mb = this.blur(this.h);
     return {
       strength: s * s * (3 - 2 * s),
       lift,
@@ -218,9 +218,9 @@ export class Helm {
       hudX: menu ? 0 : Math.round(this.sx * 0.5),
       hudY: menu ? 0 : Math.round(this.sy * 0.5),
       tilt: this.tilt,
-      blurX: clamp(pan, -BLUR_MAX, BLUR_MAX),
-      blurY: clamp(((this.rise * focal) / BLUR_DEPTH) * SHUTTER, -3, 3),
-      zoom: clamp((Math.abs(this.fwd) / BLUR_DEPTH) * SHUTTER * 2, 0, 0.055),
+      blurX: mb.x,
+      blurY: mb.y,
+      zoom: mb.zoom,
       bend: menu ? 0 : 1,
       crack: this.crack,
       power: menu ? 1 : this.power,
@@ -231,11 +231,27 @@ export class Helm {
     };
   }
 
+  /**
+   * Bewegungsunschärfe für ein Bild der Höhe h (Pixel) – mit Helm wie ohne: so weit zieht in der Zeit
+   * einer Belichtung vorbei, was im Bild steht. Beim Drehen alles gleich weit, beim Laufen nimmt man eine
+   * mittlere Entfernung an. Außerhalb des Spiels (Pause, Menüs) steht alles still.
+   */
+  blur(h: number): { x: number; y: number; zoom: number } {
+    const k = this.blurAmt;
+    const focal = h / 2 / this.tanY;
+    const pan = (this.turn * focal + (this.lat * focal) / BLUR_DEPTH) * SHUTTER;
+    return {
+      x: clamp(pan, -BLUR_MAX, BLUR_MAX) * k,
+      y: clamp(((this.rise * focal) / BLUR_DEPTH) * SHUTTER, -3, 3) * k,
+      zoom: clamp((Math.abs(this.fwd) / BLUR_DEPTH) * SHUTTER * 2, 0, 0.055) * k,
+    };
+  }
+
   /** Holt ab, was im Spiel gespritzt hat, und bringt es dorthin aufs Glas, wo man es gesehen hat. */
   private take(g: Game, cam: Camera): void {
     const fx = Math.cos(cam.yaw),
       fz = Math.sin(cam.yaw);
-    const tanX = (TAN_Y * this.w) / this.h;
+    const tanX = (this.tanY * this.w) / this.h;
     for (const s of g.spatter) {
       const dx = s.x - cam.x,
         dz = s.z - cam.z;
@@ -254,7 +270,7 @@ export class Helm {
         lat = -dx * fz + dz * fx;
       if (dist > SPLASH_RANGE || fwd < 0.12) continue;
       const nx = lat / (fwd * tanX),
-        ny = (cam.y - s.y) / (fwd * TAN_Y);
+        ny = (cam.y - s.y) / (fwd * this.tanY);
       if (Math.abs(nx) > 1.2) continue;
       const near = 1 - dist / SPLASH_RANGE;
       const x = this.w * (0.5 + clamp(nx, -1, 1) * 0.42),

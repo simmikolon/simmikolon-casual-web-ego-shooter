@@ -577,6 +577,16 @@ export interface PostParams {
   shakeX: number;
   shakeY: number;
   crt: boolean;
+  /** Shader, die sich abschalten lassen: Leuchten (Bloom), Farbsäume, Körnung, Vignette */
+  bloom: boolean;
+  fringe: boolean;
+  grain: boolean;
+  vignette: boolean;
+  /**
+   * Bewegungsunschärfe ohne Helm (mit Helm verwischt der Visier-Shader die Welt selbst): so weit verwischt
+   * sie in Pixeln (x, y) und zum Rand hin wachsend (zoom, Anteil des Abstands zur Mitte)
+   */
+  blur?: { x: number; y: number; zoom: number } | null;
   /** Pegel der Flut über Höhe null (0 = keine) */
   flood?: number;
   /** Helm-Visier: gesetzt, solange der Helm im Bild ist (und `setVisor` das Bildformat kennt) */
@@ -584,12 +594,15 @@ export interface PostParams {
 }
 
 const INTERNAL_H = 240;
-const FOV_Y = (60 * Math.PI) / 180;
+/** Grundeinstellung des senkrechten Blickwinkels */
+export const FOV_DEFAULT = 60;
 
 export class Renderer {
   gl: WebGL2RenderingContext;
   W = 426;
   H = INTERNAL_H;
+  /** senkrechter Blickwinkel (Bogenmaß) – eine Einstellung */
+  fovY = (FOV_DEFAULT * Math.PI) / 180;
 
   lights = new LightSet();
   decals = new SpriteBatch(256);
@@ -610,8 +623,11 @@ export class Renderer {
   private pUp: Program;
   private pCrt: Program;
   private pVisor: Program;
+  private pMotion: Program;
 
   private scene!: Target;
+  /** zweiter Puffer in Bildgröße: in ihn verwischt die Bewegungsunschärfe die Welt, dann kommen Waffen und HUD darauf */
+  private scene2!: Target;
   private depth!: WebGLRenderbuffer;
   private bloom: Target[] = [];
 
@@ -674,6 +690,7 @@ export class Renderer {
     this.pUp = new Program(gl, S.FULLSCREEN_VS, S.UP_FS);
     this.pCrt = new Program(gl, S.FULLSCREEN_VS, S.CRT_FS);
     this.pVisor = new Program(gl, S.FULLSCREEN_VS, S.VISOR_FS);
+    this.pMotion = new Program(gl, S.FULLSCREEN_VS, S.MOTION_FS);
 
     this.emptyVao = gl.createVertexArray()!;
     this.mistTex = gl.createTexture()!;
@@ -923,6 +940,8 @@ export class Renderer {
       gl.deleteFramebuffer(this.scene.fbo);
       gl.deleteTexture(this.scene.tex);
       gl.deleteRenderbuffer(this.depth);
+      gl.deleteFramebuffer(this.scene2.fbo);
+      gl.deleteTexture(this.scene2.tex);
       for (const b of this.bloom) {
         gl.deleteFramebuffer(b.fbo);
         gl.deleteTexture(b.tex);
@@ -933,6 +952,7 @@ export class Renderer {
     gl.bindRenderbuffer(gl.RENDERBUFFER, this.depth);
     gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, this.W, this.H);
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.depth);
+    this.scene2 = this.mkTarget(this.W, this.H, true);
     this.bloom = [];
     let bw = this.W,
       bh = this.H;
@@ -989,7 +1009,7 @@ export class Renderer {
     const view = vis ? this.wide! : this.scene;
     const VW = view.w,
       VH = view.h;
-    const tanY = (Math.tan(FOV_Y / 2) * VH) / H;
+    const tanY = (Math.tan(this.fovY / 2) * VH) / H;
     // in den weitläufigsten Arenen reicht der Blick von einem Ende zum anderen
     perspective(this.mProj, 2 * Math.atan(tanY), VW / VH, 0.05, Math.max(80, Math.hypot(this.mapW, this.mapH) + 4));
     viewYaw(this.mView, cam.x, cam.y, cam.z, cam.yaw, cam.roll);
@@ -1100,6 +1120,23 @@ export class Renderer {
 
     // 6) Waffen und HUD (gleicher Puffer -> bekommt Bloom und CRT mit ab)
     gl.disable(gl.DEPTH_TEST);
+    // ... vorher, ohne Helm, die Bewegungsunschärfe: die Welt wird in den zweiten Puffer verwischt,
+    // Waffen und HUD kommen erst danach darauf und bleiben scharf
+    let out = this.scene;
+    const mb = post.blur;
+    if (!vis && mb && (Math.abs(mb.x) + Math.abs(mb.y) > 0.3 || mb.zoom > 0.002)) {
+      const mp = this.pMotion.use();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.scene2.fbo);
+      gl.viewport(0, 0, W, H);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.scene.tex);
+      gl.uniform1i(mp.u('uTex'), 0);
+      gl.uniform2f(mp.u('uRes'), W, H);
+      gl.uniform3f(mp.u('uMove'), mb.x, mb.y, mb.zoom);
+      this.fullscreen();
+      gl.bindTexture(gl.TEXTURE_2D, this.atlasTex);
+      out = this.scene2;
+    }
     this.pSprite.use();
     gl.uniformMatrix4fv(sp.u('uViewProj'), false, this.mHud);
     gl.uniform1f(sp.u('uFogDensity'), 0);
@@ -1143,12 +1180,43 @@ export class Renderer {
       this.fullscreen();
     }
 
-    // 7) Bloom
+    // 7) Bloom (abschaltbar)
+    const b = this.bloom;
+    if (post.bloom) this.drawBloom(out);
+
+    // 8) CRT auf den Bildschirm
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+    const crt = this.pCrt.use();
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, out.tex);
+    gl.uniform1i(crt.u('uScene'), 0);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, b[0].tex);
+    gl.uniform1i(crt.u('uBloom'), 1);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.uniform2f(crt.u('uSrcRes'), W, H);
+    gl.uniform2f(crt.u('uOutRes'), this.canvas.width, this.canvas.height);
+    gl.uniform2f(crt.u('uShake'), post.shakeX, post.shakeY);
+    gl.uniform1f(crt.u('uTime'), time % 1000);
+    gl.uniform1f(crt.u('uHurt'), post.hurt);
+    gl.uniform1f(crt.u('uRage'), post.rage);
+    gl.uniform1f(crt.u('uDead'), post.dead);
+    gl.uniform1f(crt.u('uCrt'), post.crt ? 1 : 0);
+    gl.uniform1f(crt.u('uBloomAmt'), post.bloom ? 0.62 : 0);
+    gl.uniform3f(crt.u('uFx'), post.fringe ? 1 : 0, post.grain ? 1 : 0, post.vignette ? 1 : 0);
+    gl.uniform1f(crt.u('uFlash'), post.flash);
+    this.fullscreen();
+  }
+
+  /** Leuchten: helle Stellen aus src herausziehen, mehrfach verkleinern und wieder aufaddieren (Ergebnis in bloom[0]). */
+  private drawBloom(src: Target): void {
+    const gl = this.gl;
     const b = this.bloom;
     const ex = this.pExtract.use();
     gl.bindFramebuffer(gl.FRAMEBUFFER, b[0].fbo);
     gl.viewport(0, 0, b[0].w, b[0].h);
-    gl.bindTexture(gl.TEXTURE_2D, this.scene.tex);
+    gl.bindTexture(gl.TEXTURE_2D, src.tex);
     gl.uniform1i(ex.u('uTex'), 0);
     gl.uniform1f(ex.u('uThreshold'), 0.62);
     this.fullscreen();
@@ -1175,28 +1243,5 @@ export class Renderer {
       this.fullscreen();
     }
     gl.disable(gl.BLEND);
-
-    // 8) CRT auf den Bildschirm
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
-    const crt = this.pCrt.use();
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, this.scene.tex);
-    gl.uniform1i(crt.u('uScene'), 0);
-    gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, b[0].tex);
-    gl.uniform1i(crt.u('uBloom'), 1);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.uniform2f(crt.u('uSrcRes'), W, H);
-    gl.uniform2f(crt.u('uOutRes'), this.canvas.width, this.canvas.height);
-    gl.uniform2f(crt.u('uShake'), post.shakeX, post.shakeY);
-    gl.uniform1f(crt.u('uTime'), time % 1000);
-    gl.uniform1f(crt.u('uHurt'), post.hurt);
-    gl.uniform1f(crt.u('uRage'), post.rage);
-    gl.uniform1f(crt.u('uDead'), post.dead);
-    gl.uniform1f(crt.u('uCrt'), post.crt ? 1 : 0);
-    gl.uniform1f(crt.u('uBloomAmt'), 0.62);
-    gl.uniform1f(crt.u('uFlash'), post.flash);
-    this.fullscreen();
   }
 }

@@ -34,10 +34,13 @@ import {
   DEV_MOUSE,
   DEV_PAD,
   DEV_TOUCH,
+  PAGES,
+  PAGE_CONTROLS,
   SLIDERS,
   settingRows,
   settingsButtonHit,
   settingsHit,
+  type FlagId,
   type Mode,
   type SetRow,
   type SliderId,
@@ -205,6 +208,8 @@ function boot(): void {
     padDead: store.get('padDead', SLIDERS.padDead.def),
     touchMove: store.get('touchMove', SLIDERS.touchMove.def),
     touchLook: store.get('touchLook', oldSens),
+    fov: store.get('fov', SLIDERS.fov.def),
+    blur: store.get('blur', SLIDERS.blur.def),
   };
   /** Setzt einen Schieberegler (gerundet auf seine Schrittweite, in seinen Grenzen), merkt ihn und gibt ihn an die Eingabe weiter. */
   const setSlider = (id: SliderId, v: number): void => {
@@ -219,6 +224,15 @@ function boot(): void {
   input.stickRadius = 48 / sl.touchMove;
   let autoFire = store.get('auto', 0) !== 0;
   let crt = store.get('crt', 1) !== 0;
+  // die übrigen Shader: Leuchten, Farbsäume, Körnung, Vignette (alle an wie bisher)
+  const fx = {
+    bloom: store.get('bloom', 1) !== 0,
+    fringe: store.get('fringe', 1) !== 0,
+    grain: store.get('grain', 1) !== 0,
+    vignette: store.get('vignette', 1) !== 0,
+  };
+  /** Stand aller Schalter des Einstellungsmenüs */
+  const flags = (): Record<FlagId, boolean> => ({ auto: autoFire, visor, crt, ...fx });
   // Helm-Visier (Einstellung; ?visier bzw. ?visier=0 erzwingt es für Bilder) – und der Helm selbst
   let visor = params.has('visier') ? params.get('visier') !== '0' : store.get('visier', 0) !== 0;
   const helm = new Helm();
@@ -243,6 +257,8 @@ function boot(): void {
   let setFrom: 'title' | 'paused' = 'title';
   /** Steuerungsart, deren Regler das Einstellungsmenü zeigt – beim Öffnen die, mit der man gerade spielt */
   let setDev = DEV_MOUSE;
+  /** Seite des Einstellungsmenüs (Steuerung, Bild, Shader) – bleibt beim nächsten Öffnen dieselbe */
+  let setPage = PAGE_CONTROLS;
   /** markierter Eintrag im Hauptmenü des Titels: 0 = Spiel starten, 1 = Einstellungen */
   let menuSel = 0;
   /** markierte Zeile der Pause: Weiterspielen, Einstellungen, Hauptmenü */
@@ -361,7 +377,10 @@ function boot(): void {
   };
   /** Ändert die Einstellung in Zeile row: dir = -1/1 (bei Auto-Feuer und Helm-Visier schaltet jede Richtung um). */
   const changeSetting = (row: SetRow, dir: number): void => {
-    if (row === 'dev') {
+    if (row === 'page') {
+      setPage = (setPage + dir + PAGES.length) % PAGES.length;
+      audio.click();
+    } else if (row === 'dev') {
       setDev = (setDev + dir + 3) % 3;
       audio.click();
     } else if (row in SLIDERS) {
@@ -376,6 +395,15 @@ function boot(): void {
     } else if (row === 'visor') {
       visor = !visor;
       store.set('visier', visor ? 1 : 0);
+      audio.click();
+    } else if (row === 'crt') {
+      crt = !crt;
+      store.set('crt', crt ? 1 : 0);
+      audio.click();
+    } else if (row in fx) {
+      const id = row as keyof typeof fx;
+      fx[id] = !fx[id];
+      store.set(id, fx[id] ? 1 : 0);
       audio.click();
     }
   };
@@ -1123,8 +1151,8 @@ function boot(): void {
       }
 
       case 'settings': {
-        // die Zeilen hängen von der gewählten Steuerungsart ab
-        const rows = settingRows(setDev);
+        // die Zeilen hängen von der Seite und der gewählten Steuerungsart ab; die erste ist die Reiterleiste
+        const rows = settingRows(setPage, setDev);
         const last = rows.length - 1;
         setSel = Math.min(setSel, last);
         // markieren: W/S bzw. Pfeiltasten (Steuerkreuz) oder der freie Mauszeiger
@@ -1154,7 +1182,12 @@ function boot(): void {
           if (h.row >= 0) {
             setSel = h.row;
             const row = rows[h.row];
-            if (h.bar >= 0 && row in SLIDERS) {
+            if (row === 'page') {
+              if (h.tab >= 0 && h.tab !== setPage) {
+                setPage = h.tab;
+                audio.click();
+              }
+            } else if (h.bar >= 0 && row in SLIDERS) {
               const S = SLIDERS[row as SliderId];
               setSlider(row as SliderId, S.min + h.bar * (S.max - S.min));
               audio.click();
@@ -1203,7 +1236,12 @@ function boot(): void {
       r.setVisor(art);
       helm.fit(art);
     }
-    const seated = helm.update(dt, game, cam, worn, mode === 'playing' || mode === 'dead');
+    // Sichtfeld und Bewegungsunschärfe aus den Einstellungen – für die Welt, das Visier und die Unschärfe
+    r.fovY = (sl.fov * Math.PI) / 180;
+    helm.tanY = Math.tan(r.fovY / 2);
+    helm.blurAmt = sl.blur;
+    const live = mode === 'playing' || mode === 'dead';
+    const seated = helm.update(dt, game, cam, worn, live);
     if (seated) audio.helm(seated > 0);
     if (helm.dirty) {
       r.setGlass(helm.glass);
@@ -1220,6 +1258,8 @@ function boot(): void {
       muted: audio.muted,
       crt,
       sliders: sl,
+      flags: flags(),
+      setPage,
       setDev,
       autoFire,
       visor,
@@ -1269,6 +1309,9 @@ function boot(): void {
       shakeX: (Math.random() - 0.5) * sh * 2.6,
       shakeY: (Math.random() - 0.5) * sh * 2.6,
       crt,
+      ...fx,
+      // ohne Helm verwischt ein eigener Durchgang die Welt (mit Helm tut es der Visier-Shader)
+      blur: !helmOn && live && sl.blur > 0 ? helm.blur(r.H) : null,
       flood: inTitle ? 0 : game.flood,
       visor: helmOn ? helm.params(mode !== 'playing', helmTint(), clamp(game.muzzle * 0.5 + game.screenFlash, 0, 1)) : null,
     });

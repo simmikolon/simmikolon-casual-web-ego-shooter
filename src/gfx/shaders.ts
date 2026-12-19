@@ -903,6 +903,7 @@ uniform float uDead;
 uniform float uCrt;
 uniform float uBloomAmt;
 uniform float uFlash;
+uniform vec3 uFx;    // an/aus: Farbsäume, Körnung, Vignette
 out vec4 o;
 
 float hash(vec2 p){ p = fract(p * vec2(443.897, 441.423)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x); }
@@ -927,7 +928,7 @@ void main(){
 
   // Farbsäume: wachsen zum Rand, bei Treffern und im Rausch
   float r2 = dot(c, c);
-  float ca = (0.0004 + 0.0011 * r2) * (uCrt > 0.5 ? 1.0 : 0.3) + uHurt * 0.0022 + uRage * 0.0009;
+  float ca = ((0.0004 + 0.0011 * r2) * (uCrt > 0.5 ? 1.0 : 0.3) + uHurt * 0.0022 + uRage * 0.0009) * uFx.x;
   vec2 dir = normalize(c + 1e-5);
   vec3 col;
   col.r = sharp(uv + dir * ca).r;
@@ -956,7 +957,7 @@ void main(){
   // Vignette
   vec2 vq = uv * (1.0 - uv);
   float vig = pow(clamp(vq.x * vq.y * 16.0, 0.0, 1.0), 0.28);
-  col *= mix(0.45, 1.0, vig);
+  col *= mix(1.0, mix(0.45, 1.0, vig), uFx.z);
 
   // Treffer: roter Rand; Tod: entsättigt und rot
   float edge = 1.0 - vig;
@@ -967,7 +968,7 @@ void main(){
   col += vec3(1.0, 0.95, 0.85) * uFlash;
 
   // Körnung
-  col += (hash(gl_FragCoord.xy + fract(uTime) * 91.7) - 0.5) * 0.035;
+  col += (hash(gl_FragCoord.xy + fract(uTime) * 91.7) - 0.5) * 0.035 * uFx.y;
 
   // abgerundete Bildröhren-Ecken
   if (uCrt > 0.5) {
@@ -977,4 +978,23 @@ void main(){
     col *= step(abs(c.x), 1.0) * step(abs(c.y), 1.0);
   }
   o = vec4(max(col, 0.0), 1.0);
+}`;
+
+
+// ---------------------------------------------------------------- Bewegungsunschärfe
+// Ohne Helm: verwischt die Welt (vor Waffen und HUD) entlang der Bewegung – wie der Visier-Shader,
+// mit denselben neun Proben: gleich weit beim Drehen, Seitwärtslaufen und Fallen, zum Rand hin
+// wachsend beim Vorwärtslaufen. Der Alphakanal (wie stark etwas leuchtet) verwischt mit.
+export const MOTION_FS = `${HEAD}
+uniform sampler2D uTex;
+uniform vec2 uRes;
+uniform vec3 uMove;
+out vec4 o;
+const float ALONG[9] = float[9](0.0, -0.5, 0.5, -0.125, 0.375, -0.25, 0.25, -0.375, 0.125);
+void main(){
+  vec2 p = gl_FragCoord.xy;
+  vec2 mv = uMove.xy + (p - uRes * 0.5) * uMove.z;
+  vec4 s = vec4(0.0);
+  for (int i = 0; i < 9; i++) s += texture(uTex, (p + mv * ALONG[i]) / uRes);
+  o = s / 9.0;
 }`;
