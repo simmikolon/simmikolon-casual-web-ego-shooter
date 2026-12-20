@@ -97,7 +97,7 @@ ohne Netz.
 Kills): Ghul 1 Seele, Irrlicht 0,4, Speier und Blähling 2, Koloss 6, Häscher
 1,5, Schemen 2, Unke und Glöckner 3, ein Gallert samt allem, was aus ihm
 schlüpft, 4, Wiedergänger 1,5, Alb 2, Basilisk und Klageweib 3, Schinder und
-Langfinger 5 – Gezeichnete doppelt. Ist sie voll, wartet über dem Altar ein Segen – wer ihn
+Langfinger 5, Wicht 0,2, Feuerteufel 1 – Gezeichnete doppelt. Ist sie voll, wartet über dem Altar ein Segen – wer ihn
 holt, wählt wie nach einem Fürsten einen von dreien. So kommt man auch
 zwischen den Blutmonden zu Segen. Jeder weitere kostet mehr, und auf den
 härteren Stufen ist die Schale von vornherein tiefer.
@@ -191,7 +191,7 @@ in der Krypta quer über einen Glutgraben.
 
 **Multikills:** Wer drei oder mehr Monster in einem Atemzug erledigt, bekommt
 Bonuspunkte – je mehr, desto steiler (Dreifach, Vierfach, Massaker, Gemetzel,
-Apokalypse). Der Rausch multipliziert mit. Irrlichter zählen halb.
+Apokalypse). Der Rausch multipliziert mit. Irrlichter und Wichte zählen halb.
 
 **Blutmond:** Zur 5. Welle – und danach alle vier Wellen – färbt sich der
 Himmel rot und der Fürst der Arena erwacht. Er schwebt auf Abstand, schleudert
@@ -327,8 +327,8 @@ Dazu passt das **Tempo**: Mit den Wellen wird die Brut schneller, aber nur um
 ein Fünftel (ab Welle 17). Das gewöhnliche Fußvolk – Ghul, Speier, Blähling,
 Koloss – bleibt damit bei rund zwei Dritteln des eigenen Tempos oder darunter:
 Davonlaufen lohnt sich. Schneller sind nur die, deren Art es ist: Irrlichter,
-Häscher, die kleinen Gallerte – und alles unter Hast, Glockenschlag oder
-Hetzjagd.
+Häscher, Wichte, die kleinen Gallerte – und alles unter Hast, Glockenschlag
+oder Hetzjagd.
 
 Weil weniger Monster zugleich da sind, zählt jede Welle mehr als die davor:
 alle Punkte sind je Welle 3 % mehr wert (in Welle 34 das Doppelte). Herzen
@@ -350,7 +350,7 @@ den Wellen die übrige Brut der Gruft – jede Art verlangt eine eigene Antwort:
 | Schemen | 5 | schwebt langsam, aber geradewegs heran – durch jede Mauer und jedes Gitter. Alle paar Sekunden löst er sich auf und erscheint ein Stück näher. Seine Berührung kostet Leben *und* Rausch (`AUSGEZEHRT!`) | früh erledigen. Solange er in einer Mauer steckt oder sich gerade auflöst, ist er nicht zu treffen – dann greift er aber auch nicht an |
 | Unke | 6 | hält Abstand und speit Galle im hohen Bogen, auch über Glut, Wasser und Kanten hinweg. Ein Ring am Boden zeigt, wo sie aufschlägt; dort bleibt gut fünf Sekunden eine ätzende Pfütze | aus dem Ring laufen und die Pfütze meiden (rund 8 Leben pro Sekunde). Im Sprung kommt man trocken hinüber; in Glut und Wasser verzischt die Galle |
 | Glöckner | 7 | greift nie selbst an. Er hält sich im Hintergrund und läutet: ein Ring aus Bronze rollt durch den Raum, und alles, was ihn hört, rennt und schlägt für ein paar Sekunden schneller (es flackert bronzen) | zuerst erledigen – ohne Zuhörer läutet er nicht |
-| Langfinger | 4 | kein Gegner, sondern eine Gelegenheit: alle paar Wellen schleicht ein Wicht mit einem Sack voll Beute herein (`EIN LANGFINGER!`, auf dem Radar blinkt er golden). Wird er bemerkt, rennt er – immer dorthin, wo man nicht ist – und entwischt nach gut zehn Sekunden | erlegen, bevor er im Boden verschwindet: der Sack gibt einen Kern, ein Herz, oft eine Kraftgabe und reichlich Punkte. Zum Blutmond kommt er nie |
+| Langfinger | 4 | kein Gegner, sondern eine Gelegenheit: alle paar Wellen schleicht ein Kobold mit einem Sack voll Beute herein (`EIN LANGFINGER!`, auf dem Radar blinkt er golden). Wird er bemerkt, rennt er – immer dorthin, wo man nicht ist – und entwischt nach gut zehn Sekunden | erlegen, bevor er im Boden verschwindet: der Sack gibt einen Kern, ein Herz, oft eine Kraftgabe und reichlich Punkte. Zum Blutmond kommt er nie |
 
 Ab Welle 5 steigt dazu **das Grauen** aus der Gruft – fünf Arten, die weniger
 durch Masse drohen als dadurch, dass man sie nicht einfach wegschießen kann:
@@ -363,12 +363,22 @@ durch Masse drohen als dadurch, dass man sie nicht einfach wegschießen kann:
 | Klageweib | 9 | schwebt auf Abstand, holt Luft und schreit. Der Schrei – ein heulender Schädel – folgt dem Spieler gut fünf Sekunden lang, wendet aber träge. Solange er jagt, schweigt sie | den Schrei abschießen (ein Treffer genügt, er fängt die Kugel ab), ihn gegen eine Mauer laufen lassen oder mit einem Haken ins Leere schicken. Explosionen bringen ihn zum Schweigen – und fällt sie, verstummt er |
 | Schinder | 10 | ein Schlächter mit Beil: zäh, langsam, sein Hieb kostet 22 Leben. Aus der Ferne schwingt er einen Haken an der Kette über dem Kopf und wirft ihn dorthin, wo man steht. Sitzt der Haken (`AM HAKEN!`), zieht die Kette einen zu ihm – wer ankommt, bekommt das Beil | dem Haken seitlich ausweichen (er fliegt gerade) oder durch ihn hindurchspringen. Hängt man fest: springen – das reißt die Kette (`LOSGERISSEN!`), und er taumelt. Um eine Mauerecke hält sie auch nicht. Er lässt ein Herz fallen |
 
+Und zwischen allem wuseln **die Wichte** – das Kanonenfutter der Gruft, und
+die, die ihm aus der zweiten Reihe Feuer geben:
+
+| Monster | ab Welle | Eigenheit | Antwort |
+| --- | --- | --- | --- |
+| Wicht | 2 | ein kniehohes Teufelchen mit Segelohren und zu vielen Zähnen. Kommt nie allein: fünf purzeln nacheinander aus einer Pforte (man hört sie keckern), huschen im Zickzack heran und schnappen zu (6 Leben). Ein Treffer genügt. Wichte tragen weder Beute noch Mal und geben von allem nur einen Bruchteil: Punkte, Rausch, Seelen, Nachladung für den Kern | mähen – dafür sind sie da. Gefährlich werden sie erst, wenn man sie über etwas Größerem vergisst: fünf Bisse kosten 30 Leben |
+| Feuerteufel | 4 | ein verkohlter Geselle mit Flammenkrone, so zäh wie ein Ghul. Er hält Abstand, holt über dem Kopf aus (es faucht, der Feuerball wächst und leuchtet) und wirft – auch über Glut hinweg und von einer Terrasse herab. Der Feuerball kostet 10 Leben, fliegt aber langsamer, als man läuft: mal fast dorthin, wo man steht, mal dorthin, wo man ankäme | den Ball kommen sehen und die Richtung wechseln; hinter seinem Ziel schlägt er auf dem Boden auf. Was von der übrigen Brut in seiner Bahn steht, fängt ihn ab und brennt (siehe unten) – ein Feuerteufel hinter der Meute ist ein halber Verbündeter |
+
 Von den Besonderen sind nie zu viele zugleich unterwegs (anfangs ein Glöckner,
 zwei Unken, zwei große Gallerte, drei Schemen oder Häscher; vom Grauen drei
 Wiedergänger, zwei Albe und je ein Basilisk, Klageweib und Schinder); mit den
 Wellen werden es mehr – ab Welle 14 bis 18 je zwei Basilisken, Klageweiber und
-Schinder, bis zu vier Albe und fünf Wiedergänger. Unter den Vorzeichen Schwarm
-und Pulverfass bleiben sie aus.
+Schinder, bis zu vier Albe und fünf Wiedergänger. Feuerteufel sind es anfangs
+drei, ab Welle 10 fünf; Wichte kommen nach, solange weniger als ein Dutzend
+unterwegs ist. Unter den Vorzeichen Schwarm und Pulverfass bleiben sie alle
+aus.
 
 Taucht eine dieser Arten zum ersten Mal in einer Partie auf, stellt sie sich
 mit einer Zeile vor (`NEU: UNKE` und ein Rat darunter). Das geschieht nur die
@@ -403,9 +413,15 @@ Monster einen Teil der Arbeit tun:
   Schinder oder ein zweiter Basilisk –, fängt es den Blick ab und steckt ihn
   selbst ein (die Linie zeigt dann auf das Monster): ein Schild zerspringt
   daran, ein Blähling platzt.
+- **Der Feuerball verbrennt, was ihm in die Bahn läuft.** Feuerteufel werfen
+  ohne Rücksicht: steht ein Ghul, ein Koloss oder sonst etwas von der übrigen
+  Brut zwischen ihnen und dem Spieler, trifft der Ball das – ein Schild
+  zerspringt daran, und was der Treffer nicht gleich erschlägt, brennt
+  anderthalb Sekunden. Nur über die Wichte fliegt er hinweg, und die eigene
+  Sippe trifft er nicht.
 
-Stirbt ein Monster an der Galle, unter einem Häscher oder im Blick eines
-Basilisken (ebenso am Blitz der
+Stirbt ein Monster an der Galle, unter einem Häscher, im Blick eines
+Basilisken oder am Feuerball eines Feuerteufels (ebenso am Blitz der
 Sturmfeste oder unter einem Glutbrocken der Hölle), ist das ein
 `EIGENTOR!`: der Kill zählt für den Spieler, mit doppelten Punkten. Geschieht
 etwas davon zum ersten Mal vor den eigenen Augen, steht einmal in der
@@ -435,14 +451,16 @@ kommen nur gebündelt, und nie dieselbe Rotte zweimal hintereinander.
 | Albdruck | 9 | – | drei Albe, jeder von einer anderen Seite |
 | Totentanz | 10 | Klageweib | drei Wiedergänger |
 | Hochgericht | 13 | Schinder | zwei Basilisken |
+| Gewimmel | 5 | – | acht Wichte, jeder von einer anderen Seite |
+| Brandstifter | 7 | Feuerteufel | ein Feuerteufel, vier Wichte |
 
 Der Erste jeder Rotte trägt ein Banner in ihrer Farbe über dem Kopf (auf dem
 Radar ein größerer Punkt). Sein Tross hält sich dicht bei ihm und greift nicht
 an, bis er das Zeichen gibt – und das ist sein erster Angriff: die Unke speit,
 der Glöckner läutet, der Koloss holt aus, der Häscher duckt sich, das
-Klageweib holt Luft, der Schinder schwingt Haken oder Beil. Vorher löst
-sich der Tross nur, wenn man ihm auf fünf Schritt nahe kommt, auf die Rotte
-schießt oder vierzehn Sekunden um sind.
+Klageweib holt Luft, der Schinder schwingt Haken oder Beil, der Feuerteufel
+holt zum Wurf aus. Vorher löst sich der Tross nur, wenn man ihm auf fünf
+Schritt nahe kommt, auf die Rotte schießt oder vierzehn Sekunden um sind.
 
 Fällt der Bannerträger als Erster seiner Rotte, ist sie zersprengt (`ROTTE
 ZERSPRENGT!`): der ganze Tross taumelt gut zweieinhalb Sekunden, und jeder
@@ -480,10 +498,11 @@ Stege zu beiden Nachbarräumen.
 
 - Glut verbrennt: wer hindurchwatet, verliert rund 13 Leben pro Sekunde –
   als Abkürzung in der Not taugt sie trotzdem.
-- Ghule, Blählinge, Kolosse, Gallerte und Glöckner meiden die Glut und müssen
-  außen herum über die Brücken. Irrlichter, Speier und Schemen fliegen einfach
-  drüber, Häscher setzen mit einem Satz über die Rinnen, und Unken speien von
-  drüben herüber; in der Krypta gibt es etwas mehr Irrlichter, Speier und Unken.
+- Ghule, Wichte, Blählinge, Kolosse, Gallerte und Glöckner meiden die Glut und
+  müssen außen herum über die Brücken. Irrlichter, Speier und Schemen fliegen
+  einfach drüber, Häscher setzen mit einem Satz über die Rinnen, Unken speien
+  und Feuerteufel werfen von drüben herüber; in der Krypta gibt es etwas mehr
+  Irrlichter, Speier, Unken und Feuerteufel.
 - Rückstoß (Schüsse, Entladung, platzende Blählinge) schleudert Bodenmonster
   auch hinein – dann brennen sie, bis sie wieder draußen sind.
 - Pickups über der Glut lassen sich vom Ufer aus einsammeln.
@@ -756,7 +775,8 @@ verlaufen kann man sich trotzdem.
   See, in der Rinne der oberen Terrasse, in Gruben auf dem Knochenfeld und in
   den Hallen. Läufer müssen über die Stege und Treppen.
 - Hier gibt es etwas mehr Irrlichter, Blählinge, Kolosse, Speier, Unken,
-  Basilisken und Schinder.
+  Basilisken und Schinder – und deutlich mehr Wichte und Feuerteufel: hier
+  sind sie zu Hause.
 - **Der Höllenfürst** wirft **Pechschädel**: wer getroffen wird, an dem klebt
   Glut. Statt des Fluchrings ruft er den Funkensturm, mit nur gut drei
   Sekunden Vorwarnung. Tobt der schon, lässt er Glutbrocken regnen: erst ein
@@ -1071,7 +1091,19 @@ Klageschrei ist ein gewöhnliches Geschoss mit Besitzerin, das die Kugeln des
 Spielers über `wailRay()` treffen. Die Haken der Schinder stehen in
 `Game.hooks` (`updateHooks()`); hängt der Spieler an einem (`Game.hooked`),
 zieht ihn `drag()`. Die Sprites dazu – samt Schrei, Haken und Kette – stehen
-in `src/art/grauen.ts`.
+in `src/art/grauen.ts`. Die Wichte brauchen noch weniger: Der Wicht ist ein
+Ghul mit einem einzigen Leben, der im Rudel kommt (`IMP_PACK` in `spawnPack()`
+und beim Preis in `direct()`) und im Lauf Haken schlägt. Der Feuerteufel
+(`pyro()`) wirft ein Geschoss der Art `FIREBALL`; für diese Art prüft
+`updateShots()` auch die Brut in der Bahn und ruft `torchBrood()`. Beide
+sind eine Beigabe und sollen das Spiel voller machen, nicht leichter: ein
+Rudel Wichte kostet den Regisseur so viel wie ein Ghul, ein Feuerteufel
+ebenso, und entsprechend klein ist ihr Lohn (Seelen, Rausch, Nachladung für
+den Kern). Außerdem verbraucht ihr Auftritt nur ein Viertel des Takts, in dem
+der Regisseur nachschiebt (`FODDER_BEAT` in `direct()`): sie kommen zum
+übrigen Nachschub hinzu, nicht an seiner Stelle. Ohne diese Regel füllt
+billiges Kanonenfutter die Reihen langsamer wieder auf, und der Bot hielt als
+Templer rund 6 % länger durch. Ihre Sprites stehen in `src/art/wichte.ts`.
 
 Ein Schwierigkeitsgrad ist eine Zeile in `DIFFICULTIES`
 (`src/game/difficulty.ts`): Leben und Lebenslichter zu Beginn, dazu Faktoren
@@ -1245,11 +1277,13 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
 - `&nur=toad` – nur diese Art kommt als Nachschub (`leaper` = Häscher,
   `wraith` = Schemen, `toad` = Unke, `ringer` = Glöckner, `slime` = Gallert,
   `revenant` = Wiedergänger, `alb`, `basilisk`, `banshee` = Klageweib,
-  `flayer` = Schinder, ebenso `grunt`, `skull`, `spitter`, `bloater`, `brute`);
+  `flayer` = Schinder, `imp` = Wicht, `pyro` = Feuerteufel, ebenso `grunt`,
+  `skull`, `spitter`, `bloater`, `brute`);
   `&ohne=wraith,slime`
   lässt Arten weg (`thief` = kein Langfinger); `&dieb` schickt sofort einen
   Langfinger, `&rotte=wache` eine Rotte (`meute`, `wache`, `spuk`, `gelaeut`,
-  `sumpf`, `zug`, `grab`, `albdruck`, `tanz`, `gericht`; ohne Namen irgendeine)
+  `sumpf`, `zug`, `grab`, `albdruck`, `tanz`, `gericht`, `gewimmel`, `brand`;
+  ohne Namen irgendeine)
 - `&kern=saw` – nur noch dieser Kern (`split`, `arc`, `burn`, `frost`, `blast`,
   `ghost`, `saw`, `pull`); mit `?bot` und `?zoo` ist er gleich geladen
 - `&waffe=rocket` – nur noch diese Sonderwaffe (`shotgun`, `chainsaw`,
@@ -1257,7 +1291,8 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   Hand. `&waffe=aus`: es kommen keine Sonderwaffen
 - `?zoo` – stellt alle Monster und jede Beute nebeneinander auf (`?zoo=neu`: Häscher, Schemen,
   Unke, Glöckner, die drei Gallerte und der Langfinger; `?zoo=grauen`: Wiedergänger – einer
-  davon als Haufen Gebein –, Alb (enttarnt), Basilisk, Klageweib und Schinder; `?zoo=lord`: dazu der Fürst,
+  davon als Haufen Gebein –, Alb (enttarnt), Basilisk, Klageweib und Schinder; `?zoo=wichte`: ein
+  Rudel Wichte und zwei Feuerteufel; `?zoo=lord`: dazu der Fürst,
   `?zoo=male`: jedes mit einem Mal, `?zoo=glut`: Glutsäulen in vier Stadien,
   `?zoo=blitz`: die Male der Blitze in vier Stadien,
   `?zoo=brocken`: Glutbrocken der Hölle in vier Stadien samt zwei Brandherden (ohne Monster),
@@ -1308,13 +1343,16 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   Taschenlampe anging), `türen` (wie oft eine Steintür auffuhr), `siegel` (Sekunde, in der jedes Eissiegel
   brach), `rotten` (eingezogene / zersprengte Rotten), `grauen` (aufgestandene
   Wiedergänger / abgeschossene Klageschreie / Hakentreffer / gebrochene Blicke),
+  `feuer` (geworfene Feuerbälle / davon in die Brut gegangen / Monster, die
+  einer auf der Stelle erschlug),
   `schaden` (eingesteckter Schaden je Quelle: die Art des Monsters oder des
   Geschosses – `curse` sind die Flüche des Fürsten, `knall` platzende
-  Blählinge, `haken` der Haken des Schinders, `wail` der Klageschrei) und
+  Blählinge, `haken` der Haken des Schinders, `wail` der Klageschrei, `fire`
+  der Feuerball) und
   `brut` (wie viele von jeder Art angetreten sind). Schaden geteilt durch Köpfe
   zeigt, ob eine Art ihren Preis wert ist. Richtwert für die Abstimmung im
   Klosterhof (mit `&simmax=3600`): der Bot hält als Märtyrer gut 4 Minuten
-  durch, als Templer gut 8, als Pilger über 20, als Novize über 30. Die
+  durch, als Templer rund 9, als Pilger über 20, als Novize über 30. Die
   Partien streuen stark – erst ab rund hundert je Stufe ist das Mittel auf
   wenige Prozent genau.
 - `&debug` – legt die laufende Partie in der Konsole als `game` offen

@@ -53,6 +53,10 @@ export class Audio {
   private lastSplash = 0;
   private lastBrood = 0;
   private lastBones = 0;
+  private lastChitter = 0;
+  private lastSqueak = 0;
+  private lastKindle = 0;
+  private lastFireHit = 0;
   private lastSquelch = 0;
   private lastBump = 0;
   private lastBoom = 0;
@@ -2113,6 +2117,65 @@ export class Audio {
     this.tone('sine', 125, 36, t, 0.24, 0.42 * vol, this.sfxBus);
     this.burst('lowpass', 1500, 0.8, t, 0.16, 0.34 * vol, this.sfxBus, 140);
     this.burst('bandpass', 2700, 5, t, 0.05, 0.22 * vol, this.sfxBus);
+  }
+
+  // ---------------------------------------------------------------- Die Wichte
+
+  /** Ein Rudel Wichte purzelt aus der Pforte: ein Keckern aus kurzen, hellen Lauten. vol: 0..1 je nach Nähe */
+  chitter(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    // (fünf treten zugleich an – gekeckert wird einmal)
+    if (t - this.lastChitter < 0.3) return;
+    this.lastChitter = t;
+    for (let i = 0; i < 5; i++) {
+      const at = t + i * 0.07 + Math.random() * 0.025;
+      const f = 760 + Math.random() * 520;
+      this.tone('square', f, f * (i & 1 ? 1.5 : 0.7), at, 0.05, 0.075 * vol, this.sfxBus, 0.005);
+      this.burst('bandpass', f * 2.2, 6, at, 0.04, 0.16 * vol, this.sfxBus);
+    }
+  }
+
+  /** Ein Wicht zerplatzt: ein kurzes Quieken, das abreißt */
+  squeak(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (t - this.lastSqueak < 0.05) return;
+    this.lastSqueak = t;
+    const f = 1250 + Math.random() * 500;
+    this.tone('square', f, f * 0.42, t, 0.11, 0.1 * vol, this.sfxBus);
+    this.tone('triangle', f * 1.5, f * 0.6, t, 0.09, 0.07 * vol, this.delay);
+  }
+
+  /** Der Feuerteufel holt aus: über seinem Kopf lodert es auf – ein Fauchen, das anschwillt */
+  kindle(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (t - this.lastKindle < 0.06) return;
+    this.lastKindle = t;
+    this.swell('bandpass', 420, 1.2, t, 0.5, 0.34 * vol, this.sfxBus, 2600);
+    this.tone('sawtooth', 82, 196, t, 0.25, 0.1 * vol, this.sfxBus, 0.3);
+    for (let i = 0; i < 4; i++) this.burst('highpass', 3000 + Math.random() * 3000, 1.5, t + 0.08 + i * 0.1 + Math.random() * 0.04, 0.03, 0.08 * vol, this.sfxBus);
+  }
+
+  /** ... und wirft: der Feuerball faucht davon */
+  fireball(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.burst('bandpass', 520, 0.8, t, 0.34, 0.26 * vol, this.sfxBus, 2600);
+    this.burst('lowpass', 900, 0.8, t, 0.4, 0.17 * vol, this.sfxBus, 180);
+    this.tone('sine', 170, 62, t, 0.26, 0.18 * vol, this.sfxBus);
+  }
+
+  /** Ein Feuerball zerplatzt: ein dumpfes Puffen, Glut prasselt nach */
+  fireHit(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (t - this.lastFireHit < 0.05) return;
+    this.lastFireHit = t;
+    this.burst('lowpass', 1900, 0.8, t, 0.24, 0.26 * vol, this.sfxBus, 220);
+    this.tone('sine', 120, 44, t, 0.2, 0.19 * vol, this.sfxBus);
+    for (let i = 0; i < 3; i++) this.burst('highpass', 3400 + Math.random() * 3000, 1.5, t + 0.05 + i * 0.06 + Math.random() * 0.03, 0.03, 0.08 * vol, this.sfxBus);
   }
 
   // ---------------------------------------------------------------- Die neue Brut

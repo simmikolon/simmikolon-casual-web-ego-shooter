@@ -128,6 +128,8 @@ export type EType =
   | 'basilisk'
   | 'banshee'
   | 'flayer'
+  | 'imp'
+  | 'pyro'
   | 'lord';
 
 interface EnemyDef {
@@ -170,6 +172,9 @@ const NIGHT: RGB = [0.62, 0.36, 1];
 const GAZE: RGB = [1, 0.2, 0.12];
 const KEEN: RGB = [0.62, 0.78, 1];
 const GORY: RGB = [0.85, 0.1, 0.12];
+/** Farben der Wichte: Lehm des Wichts, Lohe des Feuerteufels */
+const CLAY: RGB = [0.95, 0.6, 0.3];
+const BLAZE: RGB = [1, 0.5, 0.1];
 
 /**
  * Ersthinweise auf die neue Brut: Name, Rat und Farbe. Eingeblendet, wenn eine Art zum ersten Mal
@@ -187,10 +192,15 @@ const INTROS: Partial<Record<EType, readonly [string, string, RGB]>> = {
   basilisk: ['BASILISK', 'SEIN BLICK BRENNT - BRICH DIE SICHT ODER SPRING!', GAZE],
   banshee: ['KLAGEWEIB', 'IHR SCHREI FOLGT DIR - SCHIESS IHN AB', KEEN],
   flayer: ['SCHINDER', 'SEIN HAKEN ZIEHT DICH HERAN - SPRING DICH FREI!', GORY],
+  imp: ['WICHT', 'KANONENFUTTER - ABER SIE KOMMEN IM RUDEL', CLAY],
+  pyro: ['FEUERTEUFEL', 'WEICH AUS - SEIN FEUERBALL VERBRENNT AUCH DIE BRUT', BLAZE],
 };
 const INTRO_ORDER: EType[] = ['leaper', 'slime', 'wraith', 'toad', 'ringer', 'thief'];
-/** Das Grauen kam später dazu: seine Hinweise zählt ein eigenes Wort (`LORE.dread`), damit die alten Plätze bleiben. */
-const DREAD_ORDER: EType[] = ['revenant', 'alb', 'basilisk', 'banshee', 'flayer'];
+/**
+ * Das Grauen kam später dazu (und nach ihm die Wichte): ihre Hinweise zählt ein eigenes Wort
+ * (`LORE.dread`), damit die alten Plätze bleiben.
+ */
+const DREAD_ORDER: EType[] = ['revenant', 'alb', 'basilisk', 'banshee', 'flayer', 'imp', 'pyro'];
 /** So oft bekommt man jeden Hinweis insgesamt zu sehen, und so lange steht er da. */
 const INTRO_TIMES = 2;
 const INTRO_TIME = 4.5;
@@ -216,6 +226,7 @@ const LESSONS = {
   nebel: ['NEBELFLUT', 'ER KRIECHT AUS DEN GRÜFTEN - NUR DIE GLUT HÄLT IHN FERN', [0.62, 0.95, 0.86]],
   faehrte: ['ABGEHÄNGT', 'OHNE SICHT VERLIERT DIE BRUT DEINE FÄHRTE', [0.72, 0.3, 1]],
   blick: ['DER BLICK TRIFFT, WAS IM WEG STEHT', 'BRING ETWAS DICKES ZWISCHEN DICH UND DEN BASILISKEN', GAZE],
+  feuer: ['DER FEUERBALL VERBRENNT AUCH DIE BRUT', 'LASS SIE IHM IN DIE BAHN LAUFEN', BLAZE],
 } as const satisfies Record<string, readonly [string, string, RGB]>;
 type Lesson = keyof typeof LESSONS;
 const LESSON_ORDER = Object.keys(LESSONS) as Lesson[];
@@ -250,6 +261,9 @@ export const SQUADS: Record<string, Squad> = {
   albdruck: { name: 'ALBDRUCK', desc: 'DREI ALBE - HÖRST DU SIE ATMEN?', col: NIGHT, from: 9, who: ['alb', 'alb', 'alb'], spread: true },
   tanz: { name: 'TOTENTANZ', desc: 'EIN KLAGEWEIB FÜHRT DIE GEFALLENEN', col: KEEN, from: 10, who: ['banshee', 'revenant', 'revenant', 'revenant'] },
   gericht: { name: 'HOCHGERICHT', desc: 'EIN SCHINDER UND ZWEI BASILISKEN', col: GORY, from: 13, who: ['flayer', 'basilisk', 'basilisk'] },
+  // die Wichte
+  gewimmel: { name: 'GEWIMMEL', desc: 'ACHT WICHTE VON ALLEN SEITEN', col: CLAY, from: 5, who: ['imp', 'imp', 'imp', 'imp', 'imp', 'imp', 'imp', 'imp'], spread: true },
+  brand: { name: 'BRANDSTIFTER', desc: 'ZWEI FEUERTEUFEL UND IHRE WICHTE', col: BLAZE, from: 7, who: ['pyro', 'pyro', 'imp', 'imp', 'imp', 'imp'] },
 };
 /** Ab dieser Welle zieht je Welle eine Rotte ein, ab der zweiten Marke zwei. */
 const SQUAD_FROM = 5,
@@ -661,6 +675,53 @@ export const ENEMIES: Record<EType, EnemyDef> = {
     windup: 0.45,
     recover: 0.6,
   },
+  // ---- die Wichte
+  // Wicht: Kanonenfutter – ein Treffer genügt, dafür kommen sie zu fünft und huschen im Zickzack heran
+  imp: {
+    hp: 1,
+    speed: 3.4,
+    radius: 0.24,
+    hitR: 0.34,
+    w: 0.75,
+    h: 0.75,
+    fly: 0,
+    frames: ['imp0', 'imp1'],
+    attack: 'impA',
+    animRate: 9,
+    gore: [0.95, 0.5, 0.2],
+    score: 4,
+    heat: 0.01,
+    cost: 0.2,
+    knock: 4,
+    damage: 6,
+    reach: 0.8,
+    windup: 0.18,
+    recover: 0.45,
+    minor: true,
+  },
+  // Feuerteufel: hält Abstand und wirft Feuerbälle – langsam genug zum Ausweichen, und sie
+  // verbrennen auch die Brut, die ihnen in die Bahn läuft (reach = so weit wirft er)
+  pyro: {
+    hp: 3,
+    speed: 2.3,
+    radius: 0.3,
+    hitR: 0.4,
+    w: 1,
+    h: 1.25,
+    fly: 0,
+    frames: ['pyro0', 'pyro1'],
+    attack: 'pyroA',
+    animRate: 5,
+    gore: [1, 0.45, 0.1],
+    score: 15,
+    heat: 0.05,
+    cost: 1,
+    knock: 2.8,
+    damage: 10,
+    reach: 11,
+    windup: 0.55,
+    recover: 0.4,
+  },
   // Der Fürst erscheint nur zum Blutmond (siehe lord()); Leben und Zauber wachsen mit jedem Auftritt
   lord: {
     hp: 130,
@@ -885,15 +946,16 @@ interface Shot {
    * 0 = Speichel des Speiers, 1 = Fluch des Gruftfürsten, 2 = Glutgeschoss des Aschefürsten,
    * 3 = Funke des Sturmfürsten, 4 = Reifkugel des Frostfürsten, 5 = Pechschädel des Höllenfürsten,
    * 6 = Plasmabolzen des Maschinenfürsten, 7 = Klageschrei des Klageweibs (folgt dem Spieler und
-   * lässt sich abschießen)
+   * lässt sich abschießen), 8 = Feuerball des Feuerteufels (verbrennt auch die Brut)
    */
   kind: number;
   dmg: number;
-  /** Klageschrei: wer ihn ausgestoßen hat – fällt sie, verstummt er */
+  /** Klageschrei: wer ihn ausgestoßen hat – fällt sie, verstummt er. Feuerball: wer ihn geworfen hat (den trifft er nicht) */
   owner?: Enemy;
 }
-/** Klageschrei: die Art des Geschosses (Shot.kind) */
-const WAIL = 7;
+/** Klageschrei und Feuerball: die Art des Geschosses (Shot.kind) */
+const WAIL = 7,
+  FIREBALL = 8;
 /** Der Haken des Schinders an seiner Kette: fliegt, sitzt – oder wird wieder eingeholt */
 export interface Hook {
   owner: Enemy;
@@ -1410,6 +1472,8 @@ const SOUL_OF: Record<EType, number> = {
   basilisk: 3,
   banshee: 3,
   flayer: 5,
+  imp: 0.2,
+  pyro: 1,
   lord: 0,
 };
 export const SOUL: RGB = [0.86, 0.6, 1];
@@ -1965,8 +2029,8 @@ const BLINK_TIME = 0.32;
 const CURSE: RGB = [1, 0.3, 0.92];
 const BLOOD: RGB = [1, 0.22, 0.26];
 /** Farben der Geschosse je Art (Shot.kind) */
-const SHOT_COLS: RGB[] = [ENEMIES.spitter.gore, CURSE, ASH, VOLT, RIME, INFERNO, PLASM, KEEN];
-const SHOT_SPRITES = ['spit', 'curse', 'glut', 'volt', 'rime', 'pech', 'techb', 'wail'];
+const SHOT_COLS: RGB[] = [ENEMIES.spitter.gore, CURSE, ASH, VOLT, RIME, INFERNO, PLASM, KEEN, BLAZE];
+const SHOT_SPRITES = ['spit', 'curse', 'glut', 'volt', 'rime', 'pech', 'techb', 'wail', 'fire'];
 /** So lange steht eine Glutsäule nach dem Ausbruch (nur Schau – getroffen wird im ersten Augenblick) */
 const OMEN_BURN = 0.45;
 /** Blutmond: dorthin wandern Himmel, Nebel und Mondlicht, solange ein Fürst wütet */
@@ -2067,6 +2131,36 @@ const WAIL_SPEED = 4.5,
   WAIL_TURN = 2.1,
   WAIL_LIFE = 5.5,
   WAIL_R = 0.36;
+/** Wichte kommen im Rudel: so viele auf einmal – und so weit schlagen sie im Lauf Haken (rad) */
+const IMP_PACK = 5,
+  IMP_WEAVE = 0.6;
+/**
+ * Wichte und Feuerteufel sind Beigabe: sie kommen zum übrigen Nachschub hinzu, nicht an seiner
+ * Stelle. Ihr Auftritt verbraucht deshalb nur diesen Bruchteil des Takts, in dem der Regisseur
+ * nachschiebt – sonst füllt das billige Kanonenfutter die Reihen langsamer wieder auf als ein
+ * Auftritt, der mehr kostet, und das Spiel wird leichter (der Bot hielt als Templer 6 % länger durch).
+ */
+const FODDER_BEAT = 0.25;
+/**
+ * Feuerteufel: bis hierhin rückt er heran, ab hier weicht er zurück; so hoch über seinen Füßen
+ * verlässt der Feuerball die Hand – und so viel vom Weg des Spielers hält er mindestens und
+ * höchstens vor (der Anteil wird bei jedem Wurf neu gewürfelt: mal fast dorthin, wo man steht, mal
+ * dorthin, wo man ankäme – wer den Ball kommen sieht und die Richtung wechselt, entgeht ihm immer).
+ */
+const PYRO_FAR = 8.5,
+  PYRO_NEAR = 3.4,
+  PYRO_HAND = 0.95,
+  PYRO_LEAD0 = 0.2,
+  PYRO_LEAD1 = 1.1;
+/**
+ * Sein Feuerball: Tempo (auf jeder Stufe langsamer, als der Spieler läuft), Lebensdauer, Trefferradius – und was er
+ * der Brut antut, die ihm in die Bahn läuft: Schaden und so lange brennt sie.
+ */
+const BALL_SPEED = 5,
+  BALL_LIFE = 3.4,
+  BALL_R = 0.48,
+  BALL_FOE = 2,
+  BALL_BURN = 1.5;
 /**
  * Schinder: so lange schwingt er den Haken, so schnell und so weit fliegt der, so viel reißt er –
  * und so zieht die Kette: Tempo, längste Dauer und der Abstand, bei dem sie loslässt.
@@ -2710,6 +2804,10 @@ export class Game {
   wailsShot = 0;
   hookHits = 0;
   gazesBroken = 0;
+  /** ... und Feuerbälle: geworfen, in die Brut gegangen – und wie viele sie dabei auf der Stelle erschlugen */
+  ballsThrown = 0;
+  ballHits = 0;
+  ballKills = 0;
   /** Uhr für die Schläge der Galle (wie lavaT) */
   private bileT = 0;
   /** Wie oft eine Pfütze den Spieler verätzt hat. */
@@ -4658,6 +4756,7 @@ export class Game {
     this.flashes.push({ x: e.x, y: cy, z: e.z, radius: big ? 7 : 3.6, col: d.gore, t: 0, life: big ? 0.45 : 0.22, ball: 0 });
     this.spurt(e.x, cy, e.z, big ? 2.2 : d.minor ? 0.45 : 1, d.gore);
     this.sfx.kill(big);
+    if (e.type === 'imp') this.sfx.squeak(this.volAt(e.x, e.z));
 
     if (e.type === 'bloater') this.blasts.push({ x: e.x, y: e.y, z: e.z, delay: 0.1, byPlayer });
     // fällt das Klageweib, verstummen ihre Schreie
@@ -4727,7 +4826,8 @@ export class Game {
       this.addHeat((this.killMul ? d.heat * 0.5 : d.heat) * (elite ? 2 : 1) * (this.mutator === 'hunt' ? 2 : 1));
       // wer tötet, behält seinen Kern
       if (this.core && this.coreRefill) {
-        this.coreT = Math.min(this.coreMax, this.coreT + CORE_REFILL * (big ? 4 : d.minor ? 0.5 : 1));
+        // (Wichte kommen zu fünft und sind billig: jeder lädt nur ein Viertel nach)
+        this.coreT = Math.min(this.coreMax, this.coreT + CORE_REFILL * (big ? 4 : e.type === 'imp' ? 0.25 : d.minor ? 0.5 : 1));
         this.coreFlash = 1;
       }
       // Seelen füllen die Schale am Altar (Gezeichnete doppelt)
@@ -5207,7 +5307,9 @@ export class Game {
                   ? rand(1.2, 2.4)
                   : type === 'banshee'
                     ? rand(1.5, 3)
-                    : 0,
+                    : type === 'pyro'
+                      ? rand(0.5, 1.4)
+                      : 0,
       burn: 0,
       sink: 0,
       detour: 0,
@@ -5256,7 +5358,9 @@ export class Game {
     this.meet(type);
     this.enemies.push(e);
     this.parts.burst(x, e.y + def.fly + def.h * 0.5, z, 8, def.gore, 1.6, 0.5, 0.05, 2.2);
-    this.sfx.spawn();
+    // (ein Rudel Wichte kündigt sich nicht mit Grollen an – es keckert)
+    if (type === 'imp') this.sfx.chitter(this.volAt(x, z));
+    else this.sfx.spawn();
     return e;
   }
 
@@ -6753,11 +6857,20 @@ export class Game {
         case 'slime':
         case 'slimeM':
         case 'slimeS':
+        case 'imp':
           if (e.state === S_CHASE) {
             // Gallerte schnellen vor und sacken zusammen
             const pace = d.hop ? ((e.anim * d.hop) % 1 < HOP_AIR ? 1.45 : 0.2) : 1;
             wx = nx * spd * pace;
             wz = nz * spd * pace;
+            if (e.type === 'imp' && see && dist > 1.6) {
+              // Wichte huschen im Zickzack heran, jeder in seinem Takt – erst kurz vor dem Ziel geradeaus
+              const weave = Math.sin(e.anim * 2.6 + e.seed) * IMP_WEAVE;
+              const cs = Math.cos(weave),
+                sn = Math.sin(weave);
+              wx = (nx * cs - nz * sn) * spd;
+              wz = (nx * sn + nz * cs) * spd;
+            }
             if (dist < d.reach && level && e.cool <= 0 && !this.dead) {
               e.state = S_WINDUP;
               e.t = 0;
@@ -6903,6 +7016,12 @@ export class Game {
 
         case 'flayer':
           this.flayer(e, dt, dist, ux, uz, nx, nz, spd, see, level, fast);
+          wx = tmpDir.x;
+          wz = tmpDir.z;
+          break;
+
+        case 'pyro':
+          this.pyro(e, dist, ux, uz, nx, nz, spd, see, fast);
           wx = tmpDir.x;
           wz = tmpDir.z;
           break;
@@ -7899,6 +8018,84 @@ export class Game {
     if (e.t >= d.recover) e.state = S_CHASE;
   }
 
+  /**
+   * Feuerteufel: hält Abstand, holt über dem Kopf aus – und wirft einen Feuerball. Der fliegt
+   * langsamer, als der Spieler läuft: wer ihn kommen sieht, weicht aus. Und er verbrennt auch die
+   * Brut, die ihm in die Bahn läuft. Schreibt die Wunschbewegung nach tmpDir.
+   */
+  private pyro(e: Enemy, dist: number, ux: number, uz: number, nx: number, nz: number, spd: number, see: boolean, fast: boolean): void {
+    const d = e.def;
+    tmpDir.x = tmpDir.z = 0;
+    if (e.state === S_CHASE) {
+      const side = Math.sin(e.anim * 0.5 + e.seed) > 0 ? 1 : -1;
+      if (!see || dist > PYRO_FAR) {
+        tmpDir.x = nx * spd;
+        tmpDir.z = nz * spd;
+      } else if (dist < PYRO_NEAR) {
+        tmpDir.x = (-ux * 0.8 - uz * side * 0.5) * spd;
+        tmpDir.z = (-uz * 0.8 + ux * side * 0.5) * spd;
+      } else {
+        tmpDir.x = -uz * side * spd * 0.6;
+        tmpDir.z = ux * side * spd * 0.6;
+      }
+      // er wirft, sobald die Bahn frei ist – auch über die Glut hinweg und von der Terrasse herab
+      if (e.cool > 0 || this.dead || dist > d.reach || !this.arena.sight(e.x, e.y + PYRO_HAND, e.z, this.x, this.y + 0.5, this.z)) return;
+      e.state = S_WINDUP;
+      e.t = 0;
+      this.sfx.kindle(this.volAt(e.x, e.z));
+      return;
+    }
+    if (e.state === S_WINDUP) {
+      if (e.t < d.windup * (fast ? 0.7 : 1)) return;
+      const sv = BALL_SPEED * this.diff.speed;
+      // mal fast dorthin, wo der Spieler steht, mal dorthin, wo er ankäme, wenn er so weiterliefe
+      const lead = Math.min(1.6, dist / sv) * rand(PYRO_LEAD0, PYRO_LEAD1);
+      const tx = this.x + this.pvx * lead - e.x,
+        tz = this.z + this.pvz * lead - e.z;
+      const tl = Math.hypot(tx, tz) || 1;
+      const y0 = e.y + PYRO_HAND;
+      // zielt auch in der Höhe; hinter dem Ziel schlägt er irgendwann auf dem Boden auf
+      const vy = ((this.y + 0.5 - y0) * sv) / Math.max(tl, 1);
+      this.shots.push({ x: e.x + (tx / tl) * 0.35, y: y0, z: e.z + (tz / tl) * 0.35, vx: (tx / tl) * sv, vy: vy || 0.001, vz: (tz / tl) * sv, life: BALL_LIFE, kind: FIREBALL, dmg: d.damage, owner: e });
+      this.ballsThrown++;
+      this.flashes.push({ x: e.x, y: y0, z: e.z, radius: 4, col: BLAZE, t: 0, life: 0.2, ball: 0 });
+      this.sfx.fireball(this.volAt(e.x, e.z));
+      e.state = S_RECOVER;
+      e.t = 0;
+      e.cool = (Math.max(1.5, 2.5 - this.wave * 0.05) + rand(0, 0.7)) * (fast ? 0.6 : 1);
+      return;
+    }
+    if (e.t >= d.recover) e.state = S_CHASE;
+  }
+
+  /**
+   * Der Feuerball trifft die Brut: Schilde zerspringen, und was er nicht gleich erschlägt, brennt.
+   * Erschlagene zählen als Eigentor.
+   */
+  private torchBrood(o: Enemy, s: Shot): void {
+    const cy = o.y + o.def.fly + o.def.h * 0.5;
+    if (o.ward > 0) {
+      o.ward = 0;
+      o.wardFlash = 1;
+      this.parts.burst(o.x, cy, o.z, 14, MARKS.shield.col, 4, 0.5, 0.05, 2);
+    }
+    const sp = Math.hypot(s.vx, s.vz) || 1;
+    o.hp -= BALL_FOE;
+    o.flash = 1;
+    o.burn = Math.max(o.burn, BALL_BURN);
+    o.kx += (s.vx / sp) * o.def.knock * 0.6;
+    o.kz += (s.vz / sp) * o.def.knock * 0.6;
+    // (wen das Feuer erfasst, den sieht man – auch den Alb)
+    if (o.type === 'alb') o.fuse = ALB_SHOWN;
+    this.ballHits++;
+    const near = Math.hypot(o.x - this.x, o.z - this.z) < 14;
+    if (o.hp <= 0) {
+      this.ownGoal(o);
+      this.ballKills++;
+    }
+    if (near) this.learn('feuer');
+  }
+
   /** Der Haken dieses Schinders, solange er draußen ist */
   private hookOf(e: Enemy): Hook | null {
     for (const h of this.hooks) if (h.owner === e) return h;
@@ -8228,9 +8425,29 @@ export class Game {
           tk.flash = Math.max(tk.flash, 0.6);
         }
       }
+      const ball = s.kind === FIREBALL;
+      // der Feuerball ist geworfen, nicht geschossen: hinter seinem Ziel schlägt er auf dem Boden auf
+      if (ball && !wall && s.y < A.groundAt(s.x, s.z) + 0.14) wall = true;
       const dp = Math.hypot(s.x - this.x, s.z - this.z);
       const col = SHOT_COLS[s.kind];
-      if (!this.dead && dp < 0.42 && s.life > 0 && s.y > this.y - 0.2 && s.y < this.y + 1.3) {
+      if (ball && !wall && s.life > 0) {
+        // ... und er verbrennt auch die Brut, die ihm in die Bahn läuft – nur über die Wichte fliegt
+        // er hinweg, und die eigene Sippe wirft sich nichts an den Kopf
+        for (const o of this.enemies) {
+          if (o === s.owner || o.type === 'imp' || o.type === 'pyro' || o.type === 'lord') continue;
+          if (o.state === S_DYING || o.state === S_SPAWN || o.state === S_DOWN || o.state === S_FADE) continue;
+          const oy = o.y + o.def.fly;
+          if (s.y < oy - 0.1 || s.y > oy + o.def.h + 0.1) continue;
+          const reach = o.def.radius + 0.2;
+          const ex = o.x - s.x,
+            ez = o.z - s.z;
+          if (ex * ex + ez * ez >= reach * reach) continue;
+          this.torchBrood(o, s);
+          s.life = 0;
+          break;
+        }
+      }
+      if (!this.dead && dp < (ball ? BALL_R : 0.42) && s.life > 0 && s.y > this.y - 0.2 && s.y < this.y + 1.3) {
         const hp = this.hp;
         this.hurt(s.dmg, s.x - s.vx, s.z - s.vz, SHOT_SPRITES[s.kind]);
         // Reifkugeln des Frostfürsten: wen sie verwunden, dem werden die Beine taub
@@ -8243,8 +8460,20 @@ export class Game {
         // (ein Klageschrei, der gegen eine Mauer läuft, verhallt hörbar: man soll wissen, dass er fort ist)
         if (wall && s.kind === WAIL && s.life > 0) this.sfx.wailPop(this.volAt(s.x, s.z) * 0.7);
         s.life = 0;
+        if (ball) {
+          // der Feuerball zerplatzt in einer Stichflamme
+          for (let i = 0; i < 12; i++) {
+            this.parts.spawn(s.x - s.vx * dt, s.y, s.z - s.vz * dt, rand(-1.6, 1.6), rand(0.2, 2.4), rand(-1.6, 1.6), rand(0.25, 0.5), 0.07, FLAME[i % 3], -1.5, 1);
+          }
+          this.flashes.push({ x: s.x, y: s.y, z: s.z, radius: 4, col, t: 0, life: 0.22, ball: 0.4 });
+          this.sfx.fireHit(this.volAt(s.x, s.z));
+          continue;
+        }
         this.parts.burst(s.x - s.vx * dt, s.y, s.z - s.vz * dt, s.kind ? 6 : 10, col, 2.5, 0.4, 0.05, 1);
         this.flashes.push({ x: s.x, y: s.y, z: s.z, radius: 2.5, col, t: 0, life: 0.15, ball: 0 });
+      } else if (ball) {
+        // er zieht eine Fahne aus Flammen hinter sich her
+        if (Math.random() < dt * 34) this.parts.spawn(s.x + rand(-0.1, 0.1), s.y + rand(-0.1, 0.1), s.z + rand(-0.1, 0.1), rand(-0.3, 0.3), rand(0.3, 1.1), rand(-0.3, 0.3), rand(0.2, 0.4), 0.06, FLAME[Math.floor(Math.random() * 3)], -1.2, 1);
       } else if (Math.random() < dt * (s.kind ? 10 : 24)) {
         this.parts.spawn(s.x, s.y, s.z, rand(-0.4, 0.4), rand(-0.2, 0.5), rand(-0.4, 0.4), 0.3, 0.04, col, 0, 1);
       }
@@ -8581,8 +8810,8 @@ export class Game {
     }
 
     const type = this.pickType();
-    // Irrlichter kommen im Rudel; die Dreierrotte des Pulverfasses gibt es zum Preis von zweien
-    const cost = ENEMIES[type].cost * (type === 'skull' ? 4 : type === 'bloater' && this.mutator === 'powder' ? 2 : 1);
+    // Irrlichter und Wichte kommen im Rudel; die Dreierrotte des Pulverfasses gibt es zum Preis von zweien
+    const cost = ENEMIES[type].cost * (type === 'skull' ? 4 : type === 'imp' ? IMP_PACK : type === 'bloater' && this.mutator === 'powder' ? 2 : 1);
     // (liegen gerade alle Pforten zu fern, wartet der Nachschub, bis eine nachgerückt ist)
     const p = this.budget >= cost || alive < 3 ? this.entry(false) : null;
     if (p) {
@@ -8590,6 +8819,9 @@ export class Game {
       this.budget = Math.max(-3, this.budget - cost);
       // im Takt, nicht im Schwall: auch ein voller Vorrat kommt Stück für Stück
       this.spawnT = rand(0.2, 0.7) / (1 + Math.min(1, 0.05 * w));
+      // (Wichte und Feuerteufel sind Beigabe: nach ihnen geht es fast ohne Pause weiter – außer es
+      // kommt zum Testen ohnehin nichts anderes)
+      if (!this.only && (type === 'imp' || type === 'pyro')) this.spawnT *= FODDER_BEAT;
     } else {
       this.hold = this.budget >= cost || alive < 3 ? 7 : 6;
       this.spawnT = 0.15;
@@ -8811,6 +9043,9 @@ export class Game {
     if (w >= 8 && has('basilisk') < (w >= 14 ? 2 : 1)) opts.push(['basilisk', 0.6 + w * 0.02]);
     if (w >= 9 && has('banshee') < (w >= 15 ? 2 : 1)) opts.push(['banshee', 0.55]);
     if (w >= 10 && has('flayer') < (w >= 18 ? 2 : 1)) opts.push(['flayer', 0.3 + w * 0.015]);
+    // die Wichte: Kanonenfutter im Rudel – und die Feuerteufel, die aus der zweiten Reihe werfen
+    if (w >= 2 && has('imp') < 12) opts.push(['imp', 1.7]);
+    if (w >= 4 && has('pyro') < Math.min(5, 1 + w / 3)) opts.push(['pyro', 1 + w * 0.05]);
     // manche Arenen mischen anders, z. B. mehr Flieger, wo Läufer Umwege machen müssen
     const mix = this.arena.def.mix;
     if (mix) for (const o of opts) o[1] *= mix[o[0]] ?? 1;
@@ -8900,7 +9135,7 @@ export class Game {
   }
 
   private spawnPack(type: EType, p: { x: number; z: number } = this.entry(true)!): void {
-    const n = type === 'skull' ? (this.mutator === 'swarm' ? 6 : 4) : type === 'bloater' && this.mutator === 'powder' ? POWDER_PACK : 1;
+    const n = type === 'skull' ? (this.mutator === 'swarm' ? 6 : 4) : type === 'imp' ? IMP_PACK : type === 'bloater' && this.mutator === 'powder' ? POWDER_PACK : 1;
     for (let i = 0; i < n; i++) {
       let x = p.x,
         z = p.z;
@@ -8909,6 +9144,8 @@ export class Game {
         z += rand(-0.3, 0.3);
       }
       const e = this.spawn(type, x, z);
+      // (Wichte purzeln einer nach dem anderen aus der Pforte)
+      if (type === 'imp') e.spawnT = SPAWN_TIME + i * 0.1;
       // der Zorn der Gruft zeichnet einen Teil des Nachschubs
       if (Math.random() < this.markChance) this.brand(e);
     }
@@ -11064,6 +11301,10 @@ export class Game {
       } else if (e.type === 'revenant' && e.state === S_DOWN && e.t > DOWN_TIME - DOWN_STIR) {
         const k = (e.t - (DOWN_TIME - DOWN_STIR)) / DOWN_STIR;
         L.add(e.x, e.y + 0.3, e.z, 2.4, 0.3 * k, 0.8 * k, 0.45 * k);
+      } else if (e.type === 'pyro' && e.state === S_WINDUP) {
+        // der Feuerball wächst über seinem Kopf
+        const k = Math.min(1, e.t / e.def.windup);
+        L.add(e.x, e.y + 1.1, e.z, 3.4, k, 0.5 * k, 0.1 * k);
       }
     }
     // wartet ein Kern am Altar, nimmt der Kristall dessen Farbe an – sonst die eines wartenden Segens
@@ -11157,6 +11398,7 @@ export class Game {
     for (const s of this.shots) {
       if (s.kind === 0) L.add(s.x, s.y, s.z, 3.2, 0.5, 1.1, 0.2);
       else if (s.kind === WAIL) L.add(s.x, s.y, s.z, 3.4, 0.4, 0.55, 1);
+      else if (s.kind === FIREBALL) L.add(s.x, s.y, s.z, 3.8, 1.1, 0.5, 0.1);
       else if (curses++ % 3 === 0) {
         if (s.kind === 2) L.add(s.x, s.y, s.z, 3.2, 0.9, 0.42, 0.1);
         else if (s.kind === 3) L.add(s.x, s.y, s.z, 3.2, 0.9, 0.78, 0.2);
@@ -11365,6 +11607,9 @@ export class Game {
         else if (e.act === 1 && e.state === S_RECOVER) name = 'flayerC';
       } else if (e.type === 'basilisk' || e.type === 'banshee') {
         if (e.state === S_RECOVER && e.t < 0.3) name = d.attack;
+      } else if (e.type === 'pyro') {
+        // nach dem Wurf steht er mit vorgerecktem Arm da
+        if (e.state === S_RECOVER) name = 'pyroT';
       }
       if (e.state === S_SPAWN && e.type === 'revenant' && e.lives === 0) {
         // das Gebein fügt sich zusammen: er richtet sich aus dem Haufen auf
@@ -11470,6 +11715,14 @@ export class Game {
       } else if (e.type === 'alb' && e.state === S_WINDUP) {
         // er zeigt sich zum Hieb: die Augen glühen auf
         r.add.disc(rx, rz, e.x, y + d.h * 0.72, e.z, 0.4, 1, 0.12, 0.2, 0.28 * Math.min(1, e.t / d.windup));
+      } else if (e.type === 'pyro' && e.state !== S_DYING) {
+        // seine Flammenkrone leuchtet ihn selbst an; holt er aus, wächst der Feuerball über seinem Kopf
+        tmpL[0] += 0.16;
+        tmpL[1] += 0.07;
+        if (e.state === S_WINDUP) {
+          const k = Math.min(1, e.t / d.windup);
+          r.add.disc(rx, rz, e.x, y + d.h * 0.86, e.z, 0.2 + 0.26 * k, BLAZE[0], BLAZE[1], BLAZE[2], (0.2 + 0.3 * k) * (0.8 + 0.2 * Math.sin(time * 40 + e.seed)));
+        }
       } else if (e.type === 'banshee' && e.state !== S_DYING) {
         // bleich leuchtet sie aus sich heraus; holt sie Luft, schwillt der Schein an
         tmpL[0] += 0.1;
@@ -11589,10 +11842,13 @@ export class Game {
     // ---- Geschosse, Pickups
     for (const s of this.shots) {
       // (Pechschädel und Plasmabolzen sind eine Spur größer, der Klageschrei erst recht – und er heult langsamer)
-      const wail = s.kind === WAIL;
-      const sz = wail ? 0.5 : s.kind >= 5 ? 0.4375 : 0.375;
-      r.world.billboard(r.rects[SHOT_SPRITES[s.kind] + (Math.floor(time * (wail ? 9 : 14)) & 1)], rx, rz, s.x, s.y - (wail ? 0.25 : s.kind >= 5 ? 0.22 : 0.19), s.z, sz, sz, WHITE);
+      const wail = s.kind === WAIL,
+        ball = s.kind === FIREBALL;
+      const sz = wail || ball ? 0.5 : s.kind >= 5 ? 0.4375 : 0.375;
+      r.world.billboard(r.rects[SHOT_SPRITES[s.kind] + (Math.floor(time * (wail ? 9 : 14)) & 1)], rx, rz, s.x, s.y - (wail || ball ? 0.25 : s.kind >= 5 ? 0.22 : 0.19), s.z, sz, sz, WHITE);
       if (wail) r.add.disc(rx, rz, s.x, s.y, s.z, 0.42, KEEN[0], KEEN[1], KEEN[2], 0.2);
+      // (der Feuerball lodert: sein Schein flackert)
+      else if (ball) r.add.disc(rx, rz, s.x, s.y, s.z, 0.5, BLAZE[0], BLAZE[1], BLAZE[2], 0.2 + 0.08 * Math.sin(time * 37 + s.life * 9));
     }
     // Galle im Flug – und am Boden das Mal, wo sie gleich aufschlägt
     for (const s of this.globs) {
