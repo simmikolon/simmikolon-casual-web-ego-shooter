@@ -168,6 +168,8 @@ const YELLOW: RGB = [1, 0.92, 0.35];
 const PINK: RGB = [1, 0.3, 0.55];
 const MAGENTA: RGB = [1, 0.25, 0.9];
 const RED: RGB = [1, 0.2, 0.25];
+/** Warnmarke für den Blick des Basilisken */
+const GAZE: RGB = [1, 0.6, 0.15];
 const INK: RGB = [0.03, 0.01, 0.06];
 const OFF: RGB = [0.3, 0.24, 0.42];
 const EMBER: RGB = [1, 0.6, 0.2];
@@ -1236,6 +1238,19 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       else hud.rect2d(arR, cx - 46, H / 2 - 7, -7, 15, RED, 1);
     }
 
+    // ---- Blick des Basilisken: von dort starrt er einen an – die Marke blinkt schneller, je näher der Schlag.
+    // (Liegt er vor einem, sieht man die Linie selbst.)
+    for (const z of g.gazes) {
+      const rel = angDiff(z.a, g.yaw);
+      if (Math.abs(rel) < 0.6 || Math.floor(ui.clock * (5 + 13 * z.k)) & 1) continue;
+      const ar = r.rects.arrow,
+        arR = r.rects.arrowR;
+      if (Math.abs(rel) < 0.79) hud.rect2d(ar, cx - 7, H / 2 - 60, 15, 7, GAZE, 1);
+      else if (Math.abs(rel) > 2.36) hud.rect2d(ar, cx - 7, H / 2 + 50, 15, -7, GAZE, 1);
+      else if (rel > 0) hud.rect2d(arR, cx + 56, H / 2 - 7, 7, 15, GAZE, 1);
+      else hud.rect2d(arR, cx - 56, H / 2 - 7, -7, 15, GAZE, 1);
+    }
+
     // ---- Die Hölle: wer brennt (oder gleich Feuer fängt), dem züngeln Flammen vom unteren Bildrand herauf
     const heat = g.ablaze ? 1 : clamp((g.sear - 0.55) / 0.45, 0, 1);
     if (heat > 0) {
@@ -1594,6 +1609,8 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       hud.fill(Math.round(rcx + px - 0.5), Math.round(rcy + py - 1.5), 1, 3, RIFT, a);
     }
     for (const e of g.enemies) {
+      // ein Alb, der sich verbirgt, steht auch nicht auf dem Radar – nur sein Mal verriete ihn
+      if (e.veil > 0.5 && !e.mark) continue;
       const dx = e.x - g.x,
         dz = e.z - g.z;
       let px = (-fz * dx + fx * dz) * sc,
@@ -1605,12 +1622,12 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       }
       const lord = e.type === 'lord';
       // Gezeichnete tragen die Farbe ihres Mals und fallen etwas größer aus
-      const big = lord ? 4 : e.type === 'brute' || e.type === 'thief' || e.mark || e.banner ? 3 : 2;
+      const big = lord ? 4 : e.type === 'brute' || e.type === 'flayer' || e.type === 'thief' || e.mark || e.banner ? 3 : 2;
       // ... und der Langfinger blinkt golden: eine Gelegenheit, kein Gegner
       const thief = e.type === 'thief';
       const dot: RGB = (lord || thief) && Math.floor(ui.clock * 6) & 1 ? WHITE : e.mark ? MARKS[e.mark].col : e.def.gore;
-      // wer die Fährte verloren hat, verblasst
-      hud.fill(Math.round(rcx + px - big / 2), Math.round(rcy + py - big / 2), big, big, dot, lord || thief || e.mark ? 1 : e.track > TRACK_LOST ? 0.22 : 0.5);
+      // wer die Fährte verloren hat, verblasst – und ein Haufen Gebein glimmt nur
+      hud.fill(Math.round(rcx + px - big / 2), Math.round(rcy + py - big / 2), big, big, dot, e.state === 7 ? 0.25 : lord || thief || e.mark ? 1 : e.track > TRACK_LOST ? 0.22 : 0.5);
     }
     for (const p of g.pickups) {
       const dx = p.x - g.x,

@@ -109,7 +109,26 @@ const EMBER_COLS: RGB[] = [
 
 // ---------------------------------------------------------------- Monster
 
-export type EType = 'grunt' | 'skull' | 'spitter' | 'bloater' | 'brute' | 'leaper' | 'wraith' | 'toad' | 'ringer' | 'slime' | 'slimeM' | 'slimeS' | 'thief' | 'lord';
+export type EType =
+  | 'grunt'
+  | 'skull'
+  | 'spitter'
+  | 'bloater'
+  | 'brute'
+  | 'leaper'
+  | 'wraith'
+  | 'toad'
+  | 'ringer'
+  | 'slime'
+  | 'slimeM'
+  | 'slimeS'
+  | 'thief'
+  | 'revenant'
+  | 'alb'
+  | 'basilisk'
+  | 'banshee'
+  | 'flayer'
+  | 'lord';
 
 interface EnemyDef {
   hp: number;
@@ -145,6 +164,12 @@ const BILE: RGB = [0.15, 0.95, 0.75];
 const BRASS: RGB = [1, 0.66, 0.26];
 const GOLD: RGB = [1, 0.86, 0.3];
 const JELLY: RGB = [0.3, 0.55, 1];
+/** Farben des Grauens: Leichenlicht des Wiedergängers, Nacht des Albs, Blick des Basilisken, Klage, Blut des Schinders */
+const GRAVE: RGB = [0.45, 1, 0.6];
+const NIGHT: RGB = [0.62, 0.36, 1];
+const GAZE: RGB = [1, 0.2, 0.12];
+const KEEN: RGB = [0.62, 0.78, 1];
+const GORY: RGB = [0.85, 0.1, 0.12];
 
 /**
  * Ersthinweise auf die neue Brut: Name, Rat und Farbe. Eingeblendet, wenn eine Art zum ersten Mal
@@ -157,8 +182,15 @@ const INTROS: Partial<Record<EType, readonly [string, string, RGB]>> = {
   toad: ['UNKE', 'SPEIT GALLE IM BOGEN - RAUS AUS DEM RING!', BILE],
   ringer: ['GLÖCKNER', 'SEIN GELÄUT MACHT DIE BRUT RASEND', BRASS],
   thief: ['LANGFINGER', 'ERLEG IHN, EHE ER ENTWISCHT', GOLD],
+  revenant: ['WIEDERGÄNGER', 'ZERSCHLAG SEIN GEBEIN - SONST STEHT ER WIEDER AUF', GRAVE],
+  alb: ['ALB', 'FAST UNSICHTBAR - NUR SEINE AUGEN GLIMMEN IM DUNKEL', NIGHT],
+  basilisk: ['BASILISK', 'SEIN BLICK BRENNT - BRICH DIE SICHT ODER SPRING!', GAZE],
+  banshee: ['KLAGEWEIB', 'IHR SCHREI FOLGT DIR - SCHIESS IHN AB', KEEN],
+  flayer: ['SCHINDER', 'SEIN HAKEN ZIEHT DICH HERAN - SPRING DICH FREI!', GORY],
 };
 const INTRO_ORDER: EType[] = ['leaper', 'slime', 'wraith', 'toad', 'ringer', 'thief'];
+/** Das Grauen kam später dazu: seine Hinweise zählt ein eigenes Wort (`LORE.dread`), damit die alten Plätze bleiben. */
+const DREAD_ORDER: EType[] = ['revenant', 'alb', 'basilisk', 'banshee', 'flayer'];
 /** So oft bekommt man jeden Hinweis insgesamt zu sehen, und so lange steht er da. */
 const INTRO_TIMES = 2;
 const INTRO_TIME = 4.5;
@@ -183,6 +215,7 @@ const LESSONS = {
   tuer: ['STEINTÜREN', 'SIE ÖFFNEN SICH VON SELBST - AUCH DER BRUT', [1, 0.72, 0.3]],
   nebel: ['NEBELFLUT', 'ER KRIECHT AUS DEN GRÜFTEN - NUR DIE GLUT HÄLT IHN FERN', [0.62, 0.95, 0.86]],
   faehrte: ['ABGEHÄNGT', 'OHNE SICHT VERLIERT DIE BRUT DEINE FÄHRTE', [0.72, 0.3, 1]],
+  blick: ['DER BLICK TRIFFT, WAS IM WEG STEHT', 'BRING ETWAS DICKES ZWISCHEN DICH UND DEN BASILISKEN', GAZE],
 } as const satisfies Record<string, readonly [string, string, RGB]>;
 type Lesson = keyof typeof LESSONS;
 const LESSON_ORDER = Object.keys(LESSONS) as Lesson[];
@@ -190,7 +223,7 @@ const LESSON_ORDER = Object.keys(LESSONS) as Lesson[];
  * Wie oft welcher Hinweis schon gezeigt wurde (zwei Bit je Art bzw. Lektion; was in `seen` keinen
  * Platz mehr hat, steht in `more`). main.ts merkt es sich über die Sitzung hinaus.
  */
-export const LORE = { seen: 0, more: 0, cores: 0, arms: 0 };
+export const LORE = { seen: 0, more: 0, cores: 0, arms: 0, dread: 0 };
 
 /**
  * Rotten: feste Trupps, die gemeinsam aus einer Richtung einziehen, statt dass der Regisseur jede
@@ -212,6 +245,11 @@ export const SQUADS: Record<string, Squad> = {
   gelaeut: { name: 'GELÄUT', desc: 'EIN GLÖCKNER MIT GEFOLGE', col: BRASS, from: 7, who: ['ringer', 'grunt', 'grunt', 'grunt', 'grunt'] },
   sumpf: { name: 'SUMPFBRUT', desc: 'EINE UNKE UND IHRE GALLERTE', col: JELLY, from: 8, who: ['toad', 'slime', 'slimeM', 'slimeM'] },
   zug: { name: 'PROZESSION', desc: 'EIN KOLOSS, VOM GLÖCKNER GETRIEBEN', col: BRASS, from: 10, who: ['brute', 'ringer', 'grunt', 'grunt'] },
+  // das Grauen
+  grab: { name: 'GRABWACHE', desc: 'VIER WIEDERGÄNGER - ZERSCHLAG IHR GEBEIN', col: GRAVE, from: 6, who: ['revenant', 'revenant', 'revenant', 'revenant'] },
+  albdruck: { name: 'ALBDRUCK', desc: 'DREI ALBE - HÖRST DU SIE ATMEN?', col: NIGHT, from: 9, who: ['alb', 'alb', 'alb'], spread: true },
+  tanz: { name: 'TOTENTANZ', desc: 'EIN KLAGEWEIB FÜHRT DIE GEFALLENEN', col: KEEN, from: 10, who: ['banshee', 'revenant', 'revenant', 'revenant'] },
+  gericht: { name: 'HOCHGERICHT', desc: 'EIN SCHINDER UND ZWEI BASILISKEN', col: GORY, from: 13, who: ['flayer', 'basilisk', 'basilisk'] },
 };
 /** Ab dieser Welle zieht je Welle eine Rotte ein, ab der zweiten Marke zwei. */
 const SQUAD_FROM = 5,
@@ -512,6 +550,117 @@ export const ENEMIES: Record<EType, EnemyDef> = {
     windup: 0,
     recover: 0,
   },
+  // ---- das Grauen
+  // Wiedergänger: fällt er unter Kugeln, sackt er nur zusammen – und steht wieder auf, wenn niemand sein Gebein zerschlägt
+  revenant: {
+    hp: 4,
+    speed: 2.4,
+    radius: 0.32,
+    hitR: 0.42,
+    w: 1,
+    h: 1.25,
+    fly: 0,
+    frames: ['revenant0', 'revenant1'],
+    attack: 'revenantA',
+    animRate: 5,
+    gore: [0.86, 0.82, 0.66],
+    score: 20,
+    heat: 0.05,
+    cost: 2,
+    knock: 2.6,
+    damage: 12,
+    reach: 1,
+    windup: 0.3,
+    recover: 0.45,
+  },
+  // Alb: so gut wie unsichtbar, bis er zuschlägt (oder getroffen wird) – und er kommt gern von hinten
+  alb: {
+    hp: 4,
+    speed: 3.1,
+    radius: 0.3,
+    hitR: 0.4,
+    w: 1,
+    h: 1.25,
+    fly: 0,
+    frames: ['alb0', 'alb1'],
+    attack: 'albA',
+    animRate: 7,
+    gore: [0.5, 0.28, 0.85],
+    score: 30,
+    heat: 0.07,
+    cost: 2.5,
+    knock: 3,
+    damage: 16,
+    reach: 1.15,
+    windup: 0.5,
+    recover: 0.7,
+  },
+  // Basilisk: hält Abstand und starrt – hält sein Blick lange genug, brennt er (reach = so weit reicht er)
+  basilisk: {
+    hp: 8,
+    speed: 1.75,
+    radius: 0.38,
+    hitR: 0.46,
+    w: 1.25,
+    h: 1.375,
+    fly: 0,
+    frames: ['basilisk0', 'basilisk1'],
+    attack: 'basiliskA',
+    animRate: 4,
+    gore: [0.95, 0.16, 0.2],
+    score: 45,
+    heat: 0.09,
+    cost: 4.2,
+    knock: 1.6,
+    damage: 18,
+    reach: 13,
+    windup: 1.4,
+    recover: 0.6,
+  },
+  // Klageweib: schwebt auf Abstand und schickt einen Schrei, der dem Spieler folgt (reach = so weit trägt er)
+  banshee: {
+    hp: 7,
+    speed: 1.6,
+    radius: 0.32,
+    hitR: 0.42,
+    w: 1,
+    h: 1.375,
+    fly: 0.14,
+    frames: ['banshee0', 'banshee1'],
+    attack: 'bansheeA',
+    animRate: 3,
+    gore: [0.86, 0.9, 1],
+    score: 45,
+    heat: 0.09,
+    cost: 3.4,
+    knock: 2,
+    damage: 12,
+    reach: 12,
+    windup: 0.8,
+    recover: 0.5,
+  },
+  // Schinder: ein Schlächter mit Beil – und einem Haken an der Kette, der den Spieler zu ihm heranzieht
+  flayer: {
+    hp: 16,
+    speed: 1.9,
+    radius: 0.44,
+    hitR: 0.52,
+    w: 1.375,
+    h: 1.5,
+    fly: 0,
+    frames: ['flayer0', 'flayer1'],
+    attack: 'flayerA',
+    animRate: 3.4,
+    gore: [0.8, 0.12, 0.12],
+    score: 80,
+    heat: 0.14,
+    cost: 5.5,
+    knock: 0.9,
+    damage: 22,
+    reach: 1.5,
+    windup: 0.45,
+    recover: 0.6,
+  },
   // Der Fürst erscheint nur zum Blutmond (siehe lord()); Leben und Zauber wachsen mit jedem Auftritt
   lord: {
     hp: 130,
@@ -575,7 +724,9 @@ const S_SPAWN = 0,
   S_DYING = 4,
   // der Häscher im Satz; der Schemen, während er sich auflöst
   S_LEAP = 5,
-  S_FADE = 6;
+  S_FADE = 6,
+  // der Wiedergänger als Haufen Gebein: er rührt sich nicht – noch nicht
+  S_DOWN = 7;
 const SPAWN_TIME = 0.55;
 const DIE_TIME = 0.28;
 
@@ -632,13 +783,20 @@ export interface Enemy {
   // ---- die neue Brut
   /** > 0: vom Glockenschlag des Glöckners aufgepeitscht */
   frenzy: number;
-  /** Häscher: Richtung des Satzes, seine Restzeit und Dauer – und ob er schon getroffen hat */
+  /**
+   * Häscher: Richtung des Satzes, seine Restzeit und Dauer – und ob er schon getroffen hat.
+   * Basilisk: leapX/leapZ = wo sein Blick zuletzt endete, leapD = in welcher Höhe.
+   */
   leapX: number;
   leapZ: number;
   leapT: number;
   leapD: number;
   struck: boolean;
-  /** Schemen: Zeit bis zum nächsten Huschen. Langfinger: Zeit, bis er entwischt */
+  /**
+   * Schemen: Zeit bis zum nächsten Huschen. Langfinger: Zeit, bis er entwischt. Alb: so lange ist er
+   * noch enttarnt. Basilisk: so lange hat er den Spieler beim Starren nicht gesehen. Schinder: Zeit
+   * bis zum nächsten Hakenwurf.
+   */
   fuse: number;
   /** Uhr für die Schläge der Galle, solange es in einer Pfütze steht */
   acid: number;
@@ -667,6 +825,11 @@ export interface Enemy {
   track: number;
   /** Zeit bis zum nächsten Wittern */
   senseT: number;
+  // ---- das Grauen
+  /** Wiedergänger: so oft steht er noch auf, wenn er fällt */
+  lives: number;
+  /** Alb: 0 = zu sehen … 1 = so gut wie unsichtbar */
+  veil: number;
 }
 
 /** Galle der Unke: fliegt im hohen Bogen und lässt eine Pfütze zurück, wo sie aufschlägt */
@@ -721,10 +884,29 @@ interface Shot {
   /**
    * 0 = Speichel des Speiers, 1 = Fluch des Gruftfürsten, 2 = Glutgeschoss des Aschefürsten,
    * 3 = Funke des Sturmfürsten, 4 = Reifkugel des Frostfürsten, 5 = Pechschädel des Höllenfürsten,
-   * 6 = Plasmabolzen des Maschinenfürsten
+   * 6 = Plasmabolzen des Maschinenfürsten, 7 = Klageschrei des Klageweibs (folgt dem Spieler und
+   * lässt sich abschießen)
    */
   kind: number;
   dmg: number;
+  /** Klageschrei: wer ihn ausgestoßen hat – fällt sie, verstummt er */
+  owner?: Enemy;
+}
+/** Klageschrei: die Art des Geschosses (Shot.kind) */
+const WAIL = 7;
+/** Der Haken des Schinders an seiner Kette: fliegt, sitzt – oder wird wieder eingeholt */
+export interface Hook {
+  owner: Enemy;
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vz: number;
+  /** 0 = fliegt, 1 = sitzt im Spieler und zieht, 2 = wird eingeholt */
+  state: number;
+  t: number;
+  /** sitzt er: so lange hat der Schinder den Spieler schon nicht mehr im Blick */
+  blind: number;
 }
 /**
  * Beute: Herz, Overdrive und Munitionskern – dazu die Kraftgaben Schutzsiegel (`ward`) und
@@ -1209,7 +1391,27 @@ export const CANDLE: RGB = [1, 0.8, 0.42];
 const SOUL_FIRST = 60,
   SOUL_STEP = 60,
   SOUL_CURVE = 6;
-const SOUL_OF: Record<EType, number> = { grunt: 1, skull: 0.4, spitter: 2, bloater: 2, brute: 6, leaper: 1.5, wraith: 2, toad: 3, ringer: 3, slime: 1.5, slimeM: 0.75, slimeS: 0.25, thief: 5, lord: 0 };
+const SOUL_OF: Record<EType, number> = {
+  grunt: 1,
+  skull: 0.4,
+  spitter: 2,
+  bloater: 2,
+  brute: 6,
+  leaper: 1.5,
+  wraith: 2,
+  toad: 3,
+  ringer: 3,
+  slime: 1.5,
+  slimeM: 0.75,
+  slimeS: 0.25,
+  thief: 5,
+  revenant: 1.5,
+  alb: 2,
+  basilisk: 3,
+  banshee: 3,
+  flayer: 5,
+  lord: 0,
+};
 export const SOUL: RGB = [0.86, 0.6, 1];
 /** So viele Seelen kostet der nächste Segen am Altar, wenn schon n geholt sind */
 function soulCost(n: number, diff: Difficulty): number {
@@ -1763,8 +1965,8 @@ const BLINK_TIME = 0.32;
 const CURSE: RGB = [1, 0.3, 0.92];
 const BLOOD: RGB = [1, 0.22, 0.26];
 /** Farben der Geschosse je Art (Shot.kind) */
-const SHOT_COLS: RGB[] = [ENEMIES.spitter.gore, CURSE, ASH, VOLT, RIME, INFERNO, PLASM];
-const SHOT_SPRITES = ['spit', 'curse', 'glut', 'volt', 'rime', 'pech', 'techb'];
+const SHOT_COLS: RGB[] = [ENEMIES.spitter.gore, CURSE, ASH, VOLT, RIME, INFERNO, PLASM, KEEN];
+const SHOT_SPRITES = ['spit', 'curse', 'glut', 'volt', 'rime', 'pech', 'techb', 'wail'];
 /** So lange steht eine Glutsäule nach dem Ausbruch (nur Schau – getroffen wird im ersten Augenblick) */
 const OMEN_BURN = 0.45;
 /** Blutmond: dorthin wandern Himmel, Nebel und Mondlicht, solange ein Fürst wütet */
@@ -1830,6 +2032,53 @@ const SPLIT: Partial<Record<EType, EType>> = { slime: 'slimeM', slimeM: 'slimeS'
 /** Langfinger: ab dieser Welle schleicht einer herein; so lange hat man, bevor er entwischt */
 const THIEF_FROM = 4,
   THIEF_TIME = 13;
+
+// ---------------------------------------------------------------- Das Grauen
+
+/**
+ * Wiedergänger: so lange liegt sein Gebein, bevor er wieder aufsteht (davon zuletzt so lange zuckend),
+ * so viel hält der Haufen aus, im ersten Augenblick ist er nicht zu treffen – und so lange braucht
+ * er zum Aufstehen.
+ */
+const DOWN_TIME = 2.9,
+  DOWN_STIR = 0.9,
+  DOWN_HP = 2,
+  DOWN_GRACE = 0.3,
+  RISE_TIME = 0.55;
+/**
+ * Alb: so wenig ist von ihm zu sehen, solange er sich verbirgt (aus der Nähe etwas mehr), so lange
+ * bleibt er nach einem Treffer enttarnt – und in diesem Umkreis hört man ihn atmen.
+ */
+const ALB_FAINT = 0.07,
+  ALB_NEAR = 0.2,
+  ALB_SHOWN = 1.1,
+  ALB_HEAR = 7.5;
+/** Seine Augen sitzen so weit links und rechts der Mitte (Schritt) */
+const ALB_EYES = [-0.078, 0.078];
+/**
+ * Basilisk: so lange darf der Spieler beim Starren außer Sicht sein, ehe der Blick bricht; so viel
+ * steckt die Brut ein, die ihm in den Blick läuft – und ab diesem Leibesumfang verdeckt sie den Spieler.
+ */
+const GAZE_BLIND = 0.3,
+  GAZE_FOE = 6,
+  GAZE_COVER = 0.38;
+/** Klageschrei: Tempo, Wendigkeit (rad/s), Lebensdauer und Trefferradius für die Kugeln des Spielers */
+const WAIL_SPEED = 4.5,
+  WAIL_TURN = 2.1,
+  WAIL_LIFE = 5.5,
+  WAIL_R = 0.36;
+/**
+ * Schinder: so lange schwingt er den Haken, so schnell und so weit fliegt der, so viel reißt er –
+ * und so zieht die Kette: Tempo, längste Dauer und der Abstand, bei dem sie loslässt.
+ */
+const HOOK_WINDUP = 0.65,
+  HOOK_SPEED = 15,
+  HOOK_RANGE = 9.5,
+  HOOK_DMG = 6,
+  HOOK_PULL = 9,
+  HOOK_HOLD = 1.3,
+  HOOK_NEAR = 1.75,
+  HOOK_BACK = 24;
 
 // ---------------------------------------------------------------- Multikills
 
@@ -2438,6 +2687,29 @@ export class Game {
   globs: Glob[] = [];
   puddles: Puddle[] = [];
   private hatch: Hatch[] = [];
+  /** Haken der Schinder – und der, an dem der Spieler gerade hängt */
+  hooks: Hook[] = [];
+  hooked: Hook | null = null;
+  /** Blicke der Basilisken, die gerade auf dem Spieler liegen: Richtung – und wie weit sie sind (0..1) */
+  gazes: { a: number; k: number }[] = [];
+  /** Uhr für das Atmen der Albe (damit nicht alle zugleich schnaufen) */
+  private albT = 0;
+  /** der Blick, der gerade am meisten droht: wie laut und wie weit – danach richtet sich sein Ton */
+  private stareVol = 0;
+  private stareK = 0;
+  /** Säge und Schrot zerfetzen: was sie fällen, steht nicht wieder auf (nur während ihres Treffers gesetzt) */
+  private rend = false;
+  /** der Klageschrei, den wailRay zuletzt auf dem Strahl gefunden hat */
+  private wailHit: Shot | null = null;
+  /** Auswertung: woher der Schaden kam, den der Spieler eingesteckt hat (Art des Monsters oder des Geschosses) */
+  hurtLog: Record<string, number> = {};
+  /** ... und wie viele von jeder Art angetreten sind */
+  spawnLog: Partial<Record<EType, number>> = {};
+  /** Auswertung: aufgestandene Wiedergänger, abgeschossene Klageschreie, Hakentreffer, gebrochene Blicke */
+  risen = 0;
+  wailsShot = 0;
+  hookHits = 0;
+  gazesBroken = 0;
   /** Uhr für die Schläge der Galle (wie lavaT) */
   private bileT = 0;
   /** Wie oft eine Pfütze den Spieler verätzt hat. */
@@ -2717,6 +2989,7 @@ export class Game {
 
     this.updateEnemies(dt);
     this.updateShots(dt);
+    if (this.hooks.length) this.updateHooks(dt);
     if (this.fuses.length) this.updateFuses(dt);
     if (this.shatters.length) this.updateShatters(dt);
     if (this.wisps.length) this.updateWisps(dt);
@@ -2724,6 +2997,7 @@ export class Game {
     if (this.vortices.length) this.updateVortices(dt);
     if (this.missiles.length) this.updateMissiles(dt);
     this.sfx.saw(!this.dead && this.armed === 'chainsaw' ? this.sawRev : 0, this.sawBite > 0.3);
+    this.sfx.stare(this.stareVol, this.stareK);
     if (this.globs.length || this.puddles.length || this.bileT !== 0) this.updateBile(dt);
     this.updatePickups(dt);
     this.updateBlasts(dt);
@@ -2842,6 +3116,8 @@ export class Game {
       this.pvx = damp(this.pvx, wx * top, grip, dt);
       this.pvz = damp(this.pvz, wz * top, grip, dt);
       const hit = A.moveStep(this, this.pvx * dt, this.pvz * dt, PLAYER_R);
+      // am Haken: die Kette zieht zum Schinder – dagegen anlaufen bremst nur
+      if (this.hooked) this.drag(dt);
       if (slick) this.skid(dt, hit);
       if (terrain) this.settle(dt);
     }
@@ -2933,6 +3209,16 @@ export class Game {
       this.parts.spawn(x + Math.cos(a) * 0.2, y, z + Math.sin(a) * 0.2, Math.cos(a) * v, rand(1.5, 3.6), Math.sin(a) * v, rand(0.3, 0.6), 0.045, SPRAY, 9, 0.5);
     }
     if (vol > 0) this.sfx.splash(vol);
+  }
+
+  /** Am Haken des Schinders: die Kette zieht den Spieler heran. */
+  private drag(dt: number): void {
+    const o = this.hooked!.owner;
+    const dx = o.x - this.x,
+      dz = o.z - this.z;
+    const d = Math.hypot(dx, dz) || 1;
+    this.arena.moveStep(this, (dx / d) * HOOK_PULL * dt, (dz / d) * HOOK_PULL * dt, PLAYER_R);
+    this.shake = Math.max(this.shake, 0.3);
   }
 
   /** Sprung: ein kurzer Satz in gerader Linie. Trägt über die Glut und durch Geschosse und Hiebe. */
@@ -3092,8 +3378,48 @@ export class Game {
       dz = Math.sin(this.yaw);
     const arm = this.armed;
     const maxT = Math.min(A.ray(this.x, this.z, dx, dz, range, A.shot), arm ? WEAPONS[arm].reach : this.core === 'split' ? SPLIT_RANGE : range);
-    for (const e of this.enemies) if (this.rayHit(e, dx, dz, maxT) >= 0) return true;
-    return false;
+    for (const e of this.enemies) {
+      // einen Alb, der sich verbirgt, erfasst es erst aus der Nähe – sonst wäre das Fadenkreuz ein Spürhund
+      if (e.veil > 0.5 && Math.hypot(e.x - this.x, e.z - this.z) > 3) continue;
+      if (this.rayHit(e, dx, dz, maxT) >= 0) return true;
+    }
+    return this.shots.length > 0 && this.wailRay(dx, dz, maxT) >= 0;
+  }
+
+  /**
+   * Abstand entlang des Strahls zum vordersten Klageschrei, den er trifft, sonst -1 (der Schrei
+   * steht danach in wailHit). Wie bei den Monstern zählt nur die Richtung, nicht die Höhe.
+   */
+  private wailRay(dx: number, dz: number, maxT: number): number {
+    let best = -1;
+    this.wailHit = null;
+    for (const s of this.shots) {
+      if (s.kind !== WAIL || s.life <= 0) continue;
+      const ex = s.x - this.x,
+        ez = s.z - this.z;
+      const t = ex * dx + ez * dz;
+      if (t < 0.05 || t > maxT || (best >= 0 && t > best)) continue;
+      if (ex * ex + ez * ez - t * t >= WAIL_R * WAIL_R) continue;
+      best = t;
+      this.wailHit = s;
+    }
+    return best;
+  }
+
+  /** Ein Klageschrei zerplatzt unter dem Feuer des Spielers. */
+  private popWail(s: Shot): void {
+    if (s.life <= 0) return;
+    // (Funken und Lichtblitz kommen von updateShots, wenn er erlischt)
+    s.life = 0;
+    this.wailsShot++;
+    this.hitMarker = 1;
+    this.parts.burst(s.x, s.y, s.z, 12, KEEN, 3.2, 0.45, 0.05, 1);
+    this.sfx.wailPop(this.volAt(s.x, s.z));
+  }
+
+  /** Explosionen bringen Klageschreie im Umkreis zum Schweigen. */
+  private quell(x: number, z: number, R: number): void {
+    for (const s of this.shots) if (s.kind === WAIL && Math.hypot(s.x - x, s.z - z) < R) this.popWail(s);
   }
 
   /**
@@ -3105,6 +3431,8 @@ export class Game {
     if (e.state === S_DYING || (e.state === S_SPAWN && e.t < 0.2)) return -1;
     // ein Schemen, der sich gerade auflöst, ist nicht zu fassen
     if (e.state === S_FADE && e.t > FADE_TIME * 0.4) return -1;
+    // ein Wiedergänger, der eben zusammensackt, lässt die Garbe durch: den Haufen muss man eigens zerschlagen
+    if (e.state === S_DOWN && e.t < DOWN_GRACE) return -1;
     const ex = e.x - this.x,
       ez = e.z - this.z;
     const t = ex * dx + ez * dz;
@@ -3149,6 +3477,8 @@ export class Game {
       }
       // ... auch durch jeden Versuchstank auf seinem Weg
       for (const tk of this.tanks) if (this.tankOnRay(tk, dx, dz, endT) >= 0) this.hitTank(tk, dmg);
+      // ... und jeden Klageschrei
+      if (this.shots.length) while (this.wailRay(dx, dz, farT) >= 0) this.popWail(this.wailHit!);
     } else {
       // ein Versuchstank in der Schusslinie fängt ab, was hinter ihm steht
       const tank = this.tanks.length ? this.tankRay(dx, dz, endT) : null;
@@ -3171,6 +3501,20 @@ export class Game {
           t2 = t;
         }
       }
+      // ein Klageschrei in der Schusslinie zerplatzt – und fängt die Kugel ab, solange die Läufe nicht glühen
+      const wail = this.shots.length && this.wailRay(dx, dz, first ? t1 : lim) >= 0 ? this.wailHit : null;
+      if (wail) {
+        const wt = (wail.x - this.x) * dx + (wail.z - this.z) * dz;
+        this.popWail(wail);
+        if (!pierce) {
+          first = null;
+          endT = wt;
+          hy = wail.y;
+          stopped = true;
+        }
+      }
+      // Schrot zerfetzt: was es fällt, steht nicht wieder auf
+      this.rend = kick > 1;
       if (first) {
         hy = first.y + first.def.fly + first.def.h * (0.4 + Math.random() * 0.25);
         // Frost: erst erstarrt es, dann der Treffer – fällt es dabei, zersplittert es schon
@@ -3190,6 +3534,7 @@ export class Game {
           stopped = true;
         }
       }
+      this.rend = false;
       if (tank && !stopped) {
         // der Schuss schlägt ins Glas
         endT = this.tankT;
@@ -3422,7 +3767,10 @@ export class Game {
       const hx = e.x - ((e.x - this.x) / n) * e.def.hitR * 0.7,
         hz = e.z - ((e.z - this.z) / n) * e.def.hitR * 0.7;
       const hy = e.y + e.def.fly + e.def.h * (0.35 + Math.random() * 0.3);
+      // (was die Säge fällt, steht nicht wieder auf)
+      this.rend = true;
       this.damage(e, dmg, fx * 0.3, fz * 0.3, hx, hy, hz, true);
+      this.rend = false;
       this.parts.burst(hx, hy, hz, 3, e.def.gore, 4.5, 0.5, 0.06, 2.2);
       this.spurt(hx, hy, hz, 1, e.def.gore, false, true);
       if (Math.random() < 0.5) this.parts.burst(hx, hy, hz, 2, SPARK, 4, 0.2, 0.035, 1.5);
@@ -3686,6 +4034,7 @@ export class Game {
     }
     // Versuchstanks in Reichweite reißt sie mit: so pflanzt sich eine Explosion von Tank zu Tank fort
     if (this.tanks.length) this.burstTanks(x, z, R);
+    if (this.shots.length) this.quell(x, z, R);
     const dp = Math.hypot(this.x - x, this.z - z);
     // bei Dauerfeuer überlagern sich die Ladungen: jede weitere fällt leiser und sparsamer aus
     const calm = size === 0 && this.boomCool > 0;
@@ -4241,7 +4590,52 @@ export class Game {
       this.hitMarker = 1;
       this.sfx.hit();
     }
-    if (e.hp <= 0) this.kill(e, byPlayer);
+    // wer den Alb trifft, sieht ihn eine Weile
+    if (e.type === 'alb') e.fuse = ALB_SHOWN;
+    if (e.hp > 0) return;
+    // Der Wiedergänger sackt unter Kugeln nur zusammen. Druckwelle und Explosion, Feuer und Frost,
+    // Säge und Schrot zerschlagen ihn gleich ganz.
+    if (e.lives > 0 && !breaker && !this.rend && e.burn <= 0 && this.slowOf(e) >= 1) this.collapse(e, byPlayer);
+    else this.kill(e, byPlayer);
+  }
+
+  /**
+   * Der Wiedergänger fällt unter Kugeln: er sackt zu einem Haufen Gebein zusammen. Wer den nicht
+   * zerschlägt, hat ihn gleich wieder vor sich. Noch kein Kill – nur der Rausch bekommt seinen
+   * Teil, damit die Kette nicht reißt.
+   */
+  private collapse(e: Enemy, byPlayer: boolean): void {
+    const d = e.def;
+    e.lives--;
+    e.state = S_DOWN;
+    e.t = 0;
+    // (unter Morsch genügt auch beim Gebein ein Treffer)
+    e.hp = this.mutator === 'brittle' ? 1 : DOWN_HP;
+    e.flash = 1;
+    e.vx = e.vz = 0;
+    e.kx *= 0.3;
+    e.kz *= 0.3;
+    e.ward = 0;
+    e.daze = 0;
+    e.frenzy = 0;
+    this.parts.burst(e.x, e.y + d.h * 0.45, e.z, 14, d.gore, 3.2, 0.7, 0.06, 2.6, 0.3);
+    this.parts.burst(e.x, e.y + 0.1, e.z, 6, DUST, 2, 0.5, 0.05, 2, 0.2);
+    this.sfx.bones(this.volAt(e.x, e.z));
+    if (byPlayer) this.addHeat(d.heat * 0.5);
+  }
+
+  /** Das Gebein fügt sich wieder zusammen: der Wiedergänger steht auf – ein Mal. */
+  private arise(e: Enemy): void {
+    e.state = S_SPAWN;
+    e.t = 0;
+    e.spawnT = RISE_TIME;
+    e.hp = this.mutator === 'brittle' ? 1 : e.def.hp;
+    e.cool = 0.4;
+    e.track = Math.min(e.track, 0);
+    this.risen++;
+    this.parts.burst(e.x, e.y + 0.3, e.z, 12, GRAVE, 2.4, 0.6, 0.05, 2.5);
+    this.flashes.push({ x: e.x, y: e.y + 0.5, z: e.z, radius: 3.5, col: GRAVE, t: 0, life: 0.3, ball: 0 });
+    this.sfx.arise(this.volAt(e.x, e.z));
   }
 
   private kill(e: Enemy, byPlayer: boolean): void {
@@ -4266,6 +4660,15 @@ export class Game {
     this.sfx.kill(big);
 
     if (e.type === 'bloater') this.blasts.push({ x: e.x, y: e.y, z: e.z, delay: 0.1, byPlayer });
+    // fällt das Klageweib, verstummen ihre Schreie
+    if (e.type === 'banshee') for (const s of this.shots) if (s.owner === e) s.life = 0;
+    const flayer = e.type === 'flayer';
+    if (flayer) {
+      // der Schinder platzt wie ein nasser Sack
+      this.parts.burst(e.x, cy, e.z, 34, GORY, 5, 1, 0.075, 2.8);
+      this.addDecal(e.x, e.z, 1.5, d.gore);
+      this.shake = Math.min(2.5, this.shake + 0.5);
+    }
     // Gallerte zerplatzen in kleinere – die schlüpfen erst im nächsten Augenblick, damit dieselbe
     // Explosion oder Druckwelle sie nicht gleich mit erwischt
     const child = SPLIT[e.type];
@@ -4346,6 +4749,12 @@ export class Game {
         if (this.powerCool <= 0 && Math.random() < 0.4 * loot) {
           this.drop(this.nextPower(), e.x - 0.5, e.z + 0.3);
           this.powerCool = POWER_COOL;
+        }
+      } else if (flayer) {
+        // an seinem Gürtel hängt, was er anderen genommen hat
+        if (this.heartCool <= 0) {
+          this.drop('heart', e.x, e.z);
+          this.heartCool = heartCool;
         }
       } else if (thief) {
         // sein Sack: ein Kern, ein Herz – und oft eine Kraftgabe
@@ -4614,7 +5023,7 @@ export class Game {
     this.decals.push({ x, y, z, size, rot: Math.random() * 6.283, spr: Math.floor(Math.random() * 3), col, t: 0 });
   }
 
-  hurt(dmg: number, fromX: number, fromZ: number): void {
+  hurt(dmg: number, fromX: number, fromZ: number, by = 'sonst'): void {
     if (this.dead || this.iframes > 0) return;
     this.dmgDirs.push({ a: Math.atan2(fromZ - this.z, fromX - this.x), t: 1 });
     if (this.wards > 0) {
@@ -4630,6 +5039,7 @@ export class Game {
     }
     dmg *= (1 + WRATH_DMG * this.wrath) * this.toll;
     this.hp -= dmg;
+    this.hurtLog[by] = (this.hurtLog[by] ?? 0) + dmg;
     this.iframes = 0.35;
     this.hurtFlash = Math.min(1, 0.55 + dmg / 40);
     this.shake = Math.min(2.5, this.shake + 0.8 + dmg / 20);
@@ -4737,9 +5147,11 @@ export class Game {
   private meet(type: EType): void {
     if (!INTROS[type] || this.introMet.has(type)) return;
     this.introMet.add(type);
-    const bit = INTRO_ORDER.indexOf(type) * 2;
-    if (((LORE.seen >>> bit) & 3) >= INTRO_TIMES) return;
-    LORE.seen += 2 ** bit;
+    const late = DREAD_ORDER.indexOf(type);
+    const word = late >= 0 ? 'dread' : 'seen';
+    const bit = (late >= 0 ? late : INTRO_ORDER.indexOf(type)) * 2;
+    if (((LORE[word] >>> bit) & 3) >= INTRO_TIMES) return;
+    LORE[word] += 2 ** bit;
     const [name, tip, col] = INTROS[type]!;
     this.introQueue.push({ title: 'NEU: ' + name, tip, col, time: INTRO_TIME });
   }
@@ -4765,6 +5177,7 @@ export class Game {
 
   spawn(type: EType, x: number, z: number): Enemy {
     const def = ENEMIES[type];
+    this.spawnLog[type] = (this.spawnLog[type] ?? 0) + 1;
     const e: Enemy = {
       type,
       def,
@@ -4781,7 +5194,20 @@ export class Game {
       t: 0,
       anim: Math.random() * 3,
       flash: 0,
-      cool: type === 'spitter' ? rand(0.6, 1.6) : type === 'toad' ? rand(1, 2.2) : type === 'ringer' ? rand(2, 3) : type === 'leaper' ? rand(0.5, 1.3) : 0,
+      cool:
+        type === 'spitter'
+          ? rand(0.6, 1.6)
+          : type === 'toad'
+            ? rand(1, 2.2)
+            : type === 'ringer'
+              ? rand(2, 3)
+              : type === 'leaper'
+                ? rand(0.5, 1.3)
+                : type === 'basilisk'
+                  ? rand(1.2, 2.4)
+                  : type === 'banshee'
+                    ? rand(1.5, 3)
+                    : 0,
       burn: 0,
       sink: 0,
       detour: 0,
@@ -4807,7 +5233,7 @@ export class Game {
       leapT: 0,
       leapD: 1,
       struck: false,
-      fuse: type === 'wraith' ? rand(1.4, 2.8) : 0,
+      fuse: type === 'wraith' ? rand(1.4, 2.8) : type === 'flayer' ? rand(1.5, 3.5) : 0,
       acid: 0,
       toxic: false,
       daze: 0,
@@ -4821,9 +5247,11 @@ export class Game {
       laserT: 0,
       track: -FRESH_SCENT,
       senseT: Math.random() * SENSE_EVERY,
+      lives: type === 'revenant' ? 1 : 0,
+      veil: 0,
     };
-    // Morsch: alles zerfällt beim ersten Treffer – nur der Koloss (und der Langfinger) hält ein paar mehr aus
-    if (this.mutator === 'brittle' && type !== 'lord') e.hp = type === 'brute' ? Math.ceil(def.hp / 5) : type === 'thief' ? 3 : 1;
+    // Morsch: alles zerfällt beim ersten Treffer – nur Koloss und Schinder (und der Langfinger) halten ein paar mehr aus
+    if (this.mutator === 'brittle' && type !== 'lord') e.hp = type === 'brute' || type === 'flayer' ? Math.ceil(def.hp / 5) : type === 'thief' ? 3 : 1;
     else if (this.mutator === 'powder' && type === 'bloater') e.hp = POWDER_HP;
     this.meet(type);
     this.enemies.push(e);
@@ -6150,9 +6578,19 @@ export class Game {
     const terrain = A.hasHeights || A.hasWater;
     if (this.hatch.length) this.hatchOut();
     let lost = 0;
+    this.albT -= real;
+    this.gazes.length = 0;
+    this.stareVol = this.stareK = 0;
 
     for (const e of this.enemies) {
       const d = e.def;
+      if (e.type === 'alb') {
+        // der Alb verbirgt sich, solange er schleicht – wer ihn trifft, anzündet, erstarren lässt
+        // oder durchs Wasser treibt, sieht ihn
+        e.fuse = Math.max(0, e.fuse - real);
+        const shown = e.state !== S_CHASE || e.fuse > 0 || e.burn > 0 || e.daze > 0 || e.flash > 0.05 || e.sink > 0.3 || this.slowOf(e) < 1;
+        e.veil = damp(e.veil, shown ? 0 : 1, shown ? 18 : 2.4, real);
+      }
       e.flash = Math.max(0, e.flash - real * 9);
       e.wardFlash = Math.max(0, e.wardFlash - real * 6);
       e.chill = Math.max(0, e.chill - real);
@@ -6223,6 +6661,14 @@ export class Game {
       if (e.state === S_DYING) {
         if (e.type === 'lord') this.lordDying(e, dt);
         if (e.t >= e.dieT) e.gone = true;
+        continue;
+      }
+      if (e.state === S_DOWN) {
+        // das Gebein des Wiedergängers: liegt still, beginnt zu zucken – und fügt sich wieder zusammen
+        if (e.t > DOWN_TIME - DOWN_STIR && Math.random() < dt * 16) {
+          this.parts.spawn(e.x + rand(-0.3, 0.3), e.y + rand(0.05, 0.35), e.z + rand(-0.3, 0.3), 0, rand(0.6, 1.7), 0, rand(0.3, 0.6), 0.045, GRAVE, -0.4, 1);
+        }
+        if (e.t >= DOWN_TIME) this.arise(e);
         continue;
       }
       e.cool -= dt;
@@ -6303,6 +6749,7 @@ export class Game {
       switch (dazed || e.escort ? null : e.type) {
         case 'grunt':
         case 'brute':
+        case 'revenant':
         case 'slime':
         case 'slimeM':
         case 'slimeS':
@@ -6319,7 +6766,7 @@ export class Game {
             wx = nx * spd * 0.3;
             wz = nz * spd * 0.3;
             if (e.t >= d.windup * (fast ? 0.7 : 1)) {
-              if (dist < d.reach + 0.4 && level) this.hurt(d.damage, e.x, e.z);
+              if (dist < d.reach + 0.4 && level) this.hurt(d.damage, e.x, e.z, e.type);
               if (e.type === 'brute') {
                 // Faustschlag in den Boden
                 this.shake = Math.min(2.5, this.shake + 0.9 / (1 + dist * 0.3));
@@ -6342,7 +6789,7 @@ export class Game {
           wx = (nx * cs - nz * sn) * spd;
           wz = (nx * sn + nz * cs) * spd;
           if (dist < d.reach && level && !this.dead) {
-            this.hurt(d.damage, e.x, e.z);
+            this.hurt(d.damage, e.x, e.z, e.type);
             this.kill(e, false);
           }
           break;
@@ -6436,6 +6883,30 @@ export class Game {
           wz = tmpDir.z;
           break;
 
+        case 'alb':
+          this.alb(e, dt, dist, ux, uz, nx, nz, spd, see, level, fast);
+          wx = tmpDir.x;
+          wz = tmpDir.z;
+          break;
+
+        case 'basilisk':
+          this.basilisk(e, dt, dist, ux, uz, nx, nz, spd, fast);
+          wx = tmpDir.x;
+          wz = tmpDir.z;
+          break;
+
+        case 'banshee':
+          this.banshee(e, dist, ux, uz, nx, nz, spd, see, fast);
+          wx = tmpDir.x;
+          wz = tmpDir.z;
+          break;
+
+        case 'flayer':
+          this.flayer(e, dt, dist, ux, uz, nx, nz, spd, see, level, fast);
+          wx = tmpDir.x;
+          wz = tmpDir.z;
+          break;
+
         case 'lord':
           this.lord(e, dt, dist, ux, uz);
           // ist er gerade durch den Raum gesprungen, steht er schon woanders
@@ -6481,10 +6952,11 @@ export class Game {
     const list = this.enemies;
     for (let i = 0; i < list.length; i++) {
       const a = list[i];
-      if (a.state === S_DYING) continue;
+      // (über einen Haufen Gebein steigt man hinweg)
+      if (a.state === S_DYING || a.state === S_DOWN) continue;
       for (let j = i + 1; j < list.length; j++) {
         const b = list[j];
-        if (b.state === S_DYING) continue;
+        if (b.state === S_DYING || b.state === S_DOWN) continue;
         const dx = b.x - a.x,
           dz = b.z - a.z;
         const min = (a.def.radius + b.def.radius) * 0.92;
@@ -6627,7 +7099,7 @@ export class Game {
   private plough(e: Enemy): void {
     const d = e.def;
     for (const o of this.enemies) {
-      if (o === e || o.jolt > 0 || o.state === S_DYING || o.state === S_SPAWN || o.type === 'lord' || o.type === 'wraith' || o.def.fly > 0.3) continue;
+      if (o === e || o.jolt > 0 || o.state === S_DYING || o.state === S_SPAWN || o.state === S_DOWN || o.type === 'lord' || o.type === 'wraith' || o.def.fly > 0.3) continue;
       if (Math.abs(o.y - e.y) > 0.9) continue;
       const bx = o.x - e.x,
         bz = o.z - e.z;
@@ -6676,6 +7148,8 @@ export class Game {
 
   /** Reißt ein Monster aus dem, was es gerade vorhatte, und lässt es benommen stehen. */
   private stun(o: Enemy, secs: number): void {
+    // ein Haufen Gebein taumelt nicht
+    if (o.state === S_DOWN) return;
     o.daze = Math.max(o.daze, secs);
     if (o.state === S_LEAP) {
       o.leapT = 0;
@@ -6887,7 +7361,7 @@ export class Game {
       // trifft, wen er im Flug streift – ein Mal
       if (!e.struck && !this.dead && Math.hypot(this.x - e.x, this.z - e.z) < d.radius + PLAYER_R + 0.22 && Math.abs(e.y - this.y) < 0.9) {
         e.struck = true;
-        this.hurt(d.damage, e.x - e.leapX * 0.5, e.z - e.leapZ * 0.5);
+        this.hurt(d.damage, e.x - e.leapX * 0.5, e.z - e.leapZ * 0.5, e.type);
       }
       this.plough(e);
       if (e.leapT <= 0 || bumped) {
@@ -6964,7 +7438,7 @@ export class Game {
       if (e.t < d.windup * (fast ? 0.7 : 1)) return;
       if (dist < d.reach + 0.45 && level && A.los(e.x, e.z, this.x, this.z, A.shot)) {
         const before = this.hp;
-        this.hurt(d.damage, e.x, e.z);
+        this.hurt(d.damage, e.x, e.z, e.type);
         // die Kälte zieht den Rausch aus den Adern – nur, wenn die Berührung wirklich ankam
         if (this.hp < before && !this.dead) {
           this.heat = Math.max(0, this.heat - WRAITH_DRAIN);
@@ -7109,7 +7583,7 @@ export class Game {
     const A = this.arena;
     s.done = true;
     const dp = Math.hypot(this.x - s.x, this.z - s.z);
-    if (!this.dead && dp < GLOB_R * 0.8 + PLAYER_R && Math.abs(this.y - floor) < 0.9) this.hurt(s.dmg, s.x, s.z);
+    if (!this.dead && dp < GLOB_R * 0.8 + PLAYER_R && Math.abs(this.y - floor) < 0.9) this.hurt(s.dmg, s.x, s.z, 'galle');
     this.parts.burst(s.x, floor + 0.15, s.z, 30, BILE, 4, 0.7, 0.055, 3, 0.4);
     this.flashes.push({ x: s.x, y: floor + 0.4, z: s.z, radius: 5, col: BILE, t: 0, life: 0.3, ball: 0 });
     this.rings.push({ x: s.x, z: s.z, radius: GLOB_R * 1.25, col: BILE, t: 0, life: 0.3, glow: 0 });
@@ -7197,6 +7671,425 @@ export class Game {
       o.frenzy = FRENZY_TIME;
       this.parts.burst(o.x, o.y + o.def.fly + o.def.h * 0.6, o.z, 5, BRASS, 2, 0.4, 0.045, 0.5);
     }
+  }
+
+  // ---- das Grauen
+
+  /**
+   * Alb: so gut wie unsichtbar, solange er schleicht. Schaut der Spieler in seine Richtung, schlägt
+   * er einen Bogen – er will ihm in den Rücken. Zum Hieb muss er sich zeigen: dann faucht er, und
+   * man hat einen Augenblick. Schreibt die Wunschbewegung nach tmpDir.
+   */
+  private alb(e: Enemy, dt: number, dist: number, ux: number, uz: number, nx: number, nz: number, spd: number, see: boolean, level: boolean, fast: boolean): void {
+    const d = e.def;
+    tmpDir.x = tmpDir.z = 0;
+    if (e.state === S_CHASE) {
+      const fx = Math.cos(this.yaw),
+        fz = Math.sin(this.yaw);
+      const hidden = e.veil > 0.5;
+      // so sehr steht er im Blick des Spielers (1 = mitten im Fadenkreuz)
+      const facing = -(fx * ux + fz * uz);
+      if (see && hidden && facing > 0.45 && dist > 2.4 && dist < 9) {
+        // im Bogen aus dem Blickfeld heraus, auf der Seite, auf der er ohnehin steht
+        const s = fz * ux - fx * uz >= 0 ? 1 : -1;
+        tmpDir.x = (ux * 0.45 + uz * s * 0.9) * spd;
+        tmpDir.z = (uz * 0.45 - ux * s * 0.9) * spd;
+      } else {
+        tmpDir.x = nx * spd;
+        tmpDir.z = nz * spd;
+      }
+      if (hidden) {
+        // er atmet – wer hinhört, weiß, dass er da ist
+        if (dist < ALB_HEAR && this.albT <= 0 && !this.dead) {
+          this.albT = rand(1.2, 2.2);
+          this.sfx.albBreath(clamp(1.15 - dist / ALB_HEAR, 0.2, 1));
+        }
+        // ... und Nacht dampft von ihm ab: mehr verrät ihn nicht
+        if (Math.random() < dt * 7) this.parts.spawn(e.x + rand(-0.22, 0.22), e.y + rand(0.15, 1.1), e.z + rand(-0.22, 0.22), 0, rand(0.15, 0.5), 0, rand(0.4, 0.7), 0.035, NIGHT, -0.2, 0.6);
+      }
+      if (dist < d.reach * 0.92 && level && e.cool <= 0 && !this.dead) {
+        e.state = S_WINDUP;
+        e.t = 0;
+        this.sfx.albHiss(this.volAt(e.x, e.z));
+      }
+      return;
+    }
+    if (e.state === S_WINDUP) {
+      tmpDir.x = nx * spd * 0.35;
+      tmpDir.z = nz * spd * 0.35;
+      if (e.t < d.windup * (fast ? 0.7 : 1)) return;
+      if (dist < d.reach + 0.35 && level) this.hurt(d.damage, e.x, e.z, e.type);
+      e.state = S_RECOVER;
+      e.t = 0;
+      return;
+    }
+    if (e.t >= d.recover) {
+      e.state = S_CHASE;
+      e.cool = 0.6;
+      // einen Atemzug lang bleibt er noch zu sehen
+      e.fuse = Math.max(e.fuse, 0.35);
+    }
+  }
+
+  /**
+   * Steht etwas Dickes zwischen Basilisk und Spieler? Dann fängt es den Blick ab – wer die Brut
+   * vor sich herschiebt, lässt sie den Schlag einstecken.
+   */
+  private coverOf(e: Enemy, dist: number, ux: number, uz: number): Enemy | null {
+    let best: Enemy | null = null;
+    let bt = dist - 0.35;
+    for (const o of this.enemies) {
+      if (o === e || o.type === 'lord' || o.def.radius < GAZE_COVER || o.def.fly > 0.3) continue;
+      if (o.state === S_DYING || o.state === S_DOWN || (o.state === S_SPAWN && o.t < 0.2) || Math.abs(o.y - e.y) > 1) continue;
+      const bx = o.x - e.x,
+        bz = o.z - e.z;
+      const t = bx * ux + bz * uz;
+      if (t < 0.6 || t >= bt) continue;
+      if (bx * bx + bz * bz - t * t >= o.def.radius * o.def.radius * 0.8) continue;
+      best = o;
+      bt = t;
+    }
+    return best;
+  }
+
+  /**
+   * Basilisk: hält Abstand und starrt. Der Blick braucht seine Zeit – eine Linie aus Glut zeigt,
+   * wohin er geht –, dann brennt er. Wer die Sicht bricht, im rechten Augenblick springt oder
+   * etwas Dickes zwischen sich und ihn bringt, bleibt heil. Schreibt die Wunschbewegung nach tmpDir.
+   */
+  private basilisk(e: Enemy, dt: number, dist: number, ux: number, uz: number, nx: number, nz: number, spd: number, fast: boolean): void {
+    const A = this.arena;
+    const d = e.def;
+    tmpDir.x = tmpDir.z = 0;
+    // freier Blick: keine Mauer dazwischen – und keine Kante
+    const clear = dist < d.reach && A.los(e.x, e.z, this.x, this.z, A.shot) && (!A.hasHeights || A.sight(e.x, e.y + d.h * 0.78, e.z, this.x, this.y + EYE, this.z));
+    if (e.state === S_CHASE) {
+      const side = Math.sin(e.anim * 0.4 + e.seed) > 0 ? 1 : -1;
+      if (!clear || dist > 9.5) {
+        tmpDir.x = nx * spd;
+        tmpDir.z = nz * spd;
+      } else if (dist < 4.5) {
+        tmpDir.x = (-ux * 0.85 - uz * side * 0.45) * spd;
+        tmpDir.z = (-uz * 0.85 + ux * side * 0.45) * spd;
+      } else {
+        tmpDir.x = -uz * side * spd * 0.5;
+        tmpDir.z = ux * side * spd * 0.5;
+      }
+      if (e.cool <= 0 && clear && dist > 1.5 && !this.dead) {
+        e.state = S_WINDUP;
+        e.t = 0;
+        e.fuse = 0;
+        e.act = 0;
+        e.struck = true;
+        this.sfx.gaze(this.volAt(e.x, e.z));
+      }
+      return;
+    }
+    if (e.state === S_WINDUP) {
+      const T = d.windup * (fast ? 0.75 : 1);
+      e.fuse = clear ? 0 : e.fuse + dt;
+      if (this.dead || e.fuse > GAZE_BLIND) {
+        // der Blick bricht
+        e.state = S_RECOVER;
+        e.t = 0;
+        e.cool = rand(2.2, 3.2);
+        if (!this.dead) {
+          this.gazesBroken++;
+          this.sfx.gazeBreak(this.volAt(e.x, e.z));
+        }
+        return;
+      }
+      // worauf er starrt: auf den Spieler – oder auf das, was sich dazwischenschiebt
+      const cover = this.coverOf(e, dist, ux, uz);
+      e.struck = !cover;
+      if (cover) {
+        e.leapX = cover.x;
+        e.leapZ = cover.z;
+        e.leapD = cover.y + cover.def.fly + cover.def.h * 0.55;
+      } else this.gazes.push({ a: Math.atan2(e.z - this.z, e.x - this.x), k: Math.min(1, e.t / T) });
+      // der Ton des Blicks: starren mehrere, hört man den, der am meisten droht
+      const k = Math.min(1, e.t / T);
+      const v = this.volAt(e.x, e.z) * (cover ? 0.6 : 1);
+      if (v * (0.3 + k) > this.stareVol * (0.3 + this.stareK)) {
+        this.stareVol = v;
+        this.stareK = k;
+      }
+      if (e.t < T) return;
+      // ... und jetzt brennt er
+      if (cover) {
+        const cy = e.leapD;
+        this.parts.burst(cover.x, cy, cover.z, 14, GAZE, 4, 0.5, 0.055, 1.6);
+        this.flashes.push({ x: cover.x, y: cy, z: cover.z, radius: 4, col: GAZE, t: 0, life: 0.25, ball: 0 });
+        if (Math.hypot(cover.x - this.x, cover.z - this.z) < 14) this.learn('blick');
+        if (cover.ward > 0) {
+          cover.ward = 0;
+          cover.wardFlash = 1;
+          this.sfx.shatter();
+        } else {
+          cover.hp -= GAZE_FOE;
+          cover.flash = 1;
+          if (cover.hp <= 0) this.ownGoal(cover);
+        }
+      } else if (clear) {
+        const hp = this.hp;
+        this.hurt(d.damage, e.x, e.z, e.type);
+        if (this.hp < hp && !this.dead) {
+          this.screenFlash = Math.max(this.screenFlash, 0.22);
+          this.parts.burst(this.x + ux * -0.5, this.y + EYE - 0.2, this.z + uz * -0.5, 12, GAZE, 3, 0.4, 0.045, 1.5);
+        }
+      }
+      e.act = 1;
+      e.state = S_RECOVER;
+      e.t = 0;
+      e.cool = (Math.max(3.6, 5 - this.wave * 0.05) + rand(0, 1)) * (fast ? 0.7 : 1);
+      this.sfx.gazeFire(this.volAt(e.x, e.z));
+      return;
+    }
+    if (e.t >= d.recover) {
+      e.state = S_CHASE;
+      e.act = 0;
+    }
+  }
+
+  /**
+   * Klageweib: schwebt auf Abstand, holt Luft – und schreit. Der Schrei folgt dem Spieler: man
+   * schießt ihn ab, lässt ihn gegen eine Mauer laufen oder hängt ihn ab, bis er verhallt.
+   * Schreibt die Wunschbewegung nach tmpDir.
+   */
+  private banshee(e: Enemy, dist: number, ux: number, uz: number, nx: number, nz: number, spd: number, see: boolean, fast: boolean): void {
+    const d = e.def;
+    tmpDir.x = tmpDir.z = 0;
+    if (e.state === S_CHASE) {
+      const side = Math.sin(e.anim * 0.35 + e.seed) > 0 ? 1 : -1;
+      if (!see || dist > 9) {
+        tmpDir.x = nx * spd;
+        tmpDir.z = nz * spd;
+      } else if (dist < 5) {
+        tmpDir.x = (-ux * 0.8 - uz * side * 0.5) * spd;
+        tmpDir.z = (-uz * 0.8 + ux * side * 0.5) * spd;
+      } else {
+        tmpDir.x = -uz * side * spd * 0.55;
+        tmpDir.z = ux * side * spd * 0.55;
+      }
+      if (e.cool > 0 || this.dead || !see || dist > d.reach || dist < 2) return;
+      // solange ihr letzter Schrei noch jagt, schweigt sie
+      for (const s of this.shots) {
+        if (s.owner !== e) continue;
+        e.cool = 0.4;
+        return;
+      }
+      e.state = S_WINDUP;
+      e.t = 0;
+      this.sfx.inhale(this.volAt(e.x, e.z));
+      return;
+    }
+    if (e.state === S_WINDUP) {
+      if (e.t < d.windup * (fast ? 0.7 : 1)) return;
+      const sv = WAIL_SPEED * this.diff.speed;
+      const y0 = e.y + d.fly + d.h * 0.66;
+      this.shots.push({ x: e.x + ux * 0.35, y: y0, z: e.z + uz * 0.35, vx: ux * sv, vy: 0.001, vz: uz * sv, life: WAIL_LIFE, kind: WAIL, dmg: d.damage, owner: e });
+      this.rings.push({ x: e.x, z: e.z, radius: 2.4, col: [0.3, 0.4, 0.62], t: 0, life: 0.4, glow: 0.7 });
+      this.flashes.push({ x: e.x, y: y0, z: e.z, radius: 4.5, col: KEEN, t: 0, life: 0.25, ball: 0 });
+      this.sfx.wail(this.volAt(e.x, e.z));
+      e.state = S_RECOVER;
+      e.t = 0;
+      e.cool = (Math.max(4.4, 6 - this.wave * 0.06) + rand(0, 1)) * (fast ? 0.7 : 1);
+      return;
+    }
+    if (e.t >= d.recover) e.state = S_CHASE;
+  }
+
+  /** Der Haken dieses Schinders, solange er draußen ist */
+  private hookOf(e: Enemy): Hook | null {
+    for (const h of this.hooks) if (h.owner === e) return h;
+    return null;
+  }
+
+  /**
+   * Schinder: stapft heran und hackt zu, wenn er den Spieler erreicht. Ist der noch fern, schwingt
+   * er den Haken an der Kette und wirft ihn dorthin, wo der Spieler steht. Trifft er, zieht die
+   * Kette den Spieler heran – bis ein Sprung sie reißt. Schreibt die Wunschbewegung nach tmpDir.
+   */
+  private flayer(e: Enemy, dt: number, dist: number, ux: number, uz: number, nx: number, nz: number, spd: number, see: boolean, level: boolean, fast: boolean): void {
+    const A = this.arena;
+    const d = e.def;
+    tmpDir.x = tmpDir.z = 0;
+    e.fuse -= dt;
+    const mine = this.hookOf(e);
+    if (e.state === S_CHASE) {
+      tmpDir.x = nx * spd;
+      tmpDir.z = nz * spd;
+      if (this.dead) return;
+      if (dist < d.reach && level && e.cool <= 0) {
+        e.state = S_WINDUP;
+        e.t = 0;
+        e.act = 0;
+      } else if (e.fuse <= 0 && !mine && !this.hooked && see && dist > 3.2 && dist < HOOK_RANGE - 1 && Math.abs(e.y - this.y) < 1 && A.los(e.x, e.z, this.x, this.z, A.shot)) {
+        e.state = S_WINDUP;
+        e.t = 0;
+        e.act = 1;
+        this.sfx.chainWhirl(this.volAt(e.x, e.z));
+      }
+      return;
+    }
+    if (e.state === S_WINDUP) {
+      if (e.act === 1) {
+        // er schwingt den Haken über dem Kopf – und wirft ihn dorthin, wo der Spieler jetzt steht
+        if (e.t < HOOK_WINDUP * (fast ? 0.75 : 1)) return;
+        this.hooks.push({ owner: e, x: e.x + ux * 0.5, y: e.y + 1, z: e.z + uz * 0.5, vx: ux, vz: uz, state: 0, t: 0, blind: 0 });
+        e.state = S_RECOVER;
+        e.t = 0;
+        e.fuse = rand(6, 8) * (fast ? 0.7 : 1);
+        this.sfx.chainThrow(this.volAt(e.x, e.z));
+        return;
+      }
+      tmpDir.x = nx * spd * 0.3;
+      tmpDir.z = nz * spd * 0.3;
+      if (e.t < d.windup * (fast ? 0.7 : 1)) return;
+      if (dist < d.reach + 0.4 && level) this.hurt(d.damage, e.x, e.z, e.type);
+      // das Beil fährt in den Boden
+      this.shake = Math.min(2.5, this.shake + 0.7 / (1 + dist * 0.3));
+      this.parts.burst(e.x + ux * 0.8, e.y + 0.1, e.z + uz * 0.8, 10, SPARK, 3.4, 0.35, 0.045, 2.5, 0.6);
+      this.sfx.chop(this.volAt(e.x, e.z));
+      e.state = S_RECOVER;
+      e.t = 0;
+      return;
+    }
+    if (e.act === 1) {
+      // der Haken ist draußen: er steht und holt ein. Hängt der Spieler daran und ist heran, hackt er gleich zu.
+      if (mine) {
+        if (mine.state === 1 && dist < d.reach + 0.3 && level) {
+          e.state = S_WINDUP;
+          e.t = 0;
+          e.act = 0;
+        }
+        return;
+      }
+      if (e.t >= 0.3) {
+        e.state = S_CHASE;
+        e.act = 0;
+        e.cool = Math.max(e.cool, 0.2);
+      }
+      return;
+    }
+    if (e.t >= d.recover) {
+      e.state = S_CHASE;
+      e.cool = 0.25;
+    }
+  }
+
+  /** Der Haken sitzt: ab jetzt zieht die Kette. */
+  private snag(h: Hook): void {
+    h.state = 1;
+    h.t = 0;
+    h.blind = 0;
+    this.hooked = h;
+    this.hookHits++;
+    this.popup = 'AM HAKEN!';
+    this.popupCol = GORY;
+    this.popupT = 1.2;
+    this.shake = Math.min(2.5, this.shake + 0.8);
+    this.sfx.hookHit();
+  }
+
+  /** Die Kette lässt los – oder reißt (torn): dann taumelt der Schinder, der eben noch zog. */
+  private unhook(h: Hook, torn: boolean): void {
+    if (this.hooked === h) this.hooked = null;
+    h.state = 2;
+    h.t = 0;
+    if (!torn) return;
+    const o = h.owner;
+    this.popup = 'LOSGERISSEN!';
+    this.popupCol = WHITE;
+    this.popupT = 1.1;
+    for (let i = 0; i < 10; i++) {
+      const k = rand(0.1, 0.6);
+      this.parts.spawn(lerp(this.x, o.x, k), this.y + rand(0.5, 1), lerp(this.z, o.z, k), rand(-2, 2), rand(0.5, 2.5), rand(-2, 2), rand(0.25, 0.45), 0.04, SPARK, 6, 1);
+    }
+    this.sfx.chainSnap();
+    if (o.state !== S_DYING) this.stun(o, 0.9);
+  }
+
+  /** Haken der Schinder: fliegen, sitzen und ziehen – und werden wieder eingeholt. */
+  private updateHooks(real: number): void {
+    const A = this.arena;
+    // unter Raureif hängt auch der Haken fast still in der Luft
+    const dt = this.frost > 0 ? real * FROST_SLOW : real;
+    let done = false;
+    for (const h of this.hooks) {
+      const o = h.owner;
+      h.t += real;
+      // wer fällt oder taumelt, dem gleitet die Kette aus der Hand
+      const lost = o.state === S_DYING || o.gone || o.daze > 0;
+      if (h.state === 0) {
+        if (lost) {
+          h.state = 2;
+          h.t = 0;
+          continue;
+        }
+        // in kleinen Schritten, damit er nicht durch eine Mauer – oder den Spieler – schlägt
+        let left = HOOK_SPEED * dt;
+        while (left > 0 && h.state === 0) {
+          const s = Math.min(0.25, left);
+          left -= s;
+          h.x += h.vx * s;
+          h.z += h.vz * s;
+          const cx = Math.floor(h.x),
+            cz = Math.floor(h.z);
+          const wall =
+            cx < 0 ||
+            cz < 0 ||
+            cx >= A.w ||
+            cz >= A.h ||
+            A.shot[cz * A.w + cx] === 1 ||
+            (A.hasHeights && A.groundAt(h.x, h.z) > h.y - 0.15) ||
+            (this.tanks.length > 0 && h.y < TANK_Y1 && this.tankAt(h.x, h.z, 0.08) !== null);
+          if (wall) {
+            this.parts.burst(h.x - h.vx * s, h.y, h.z - h.vz * s, 7, SPARK, 3, 0.3, 0.04, 1.5);
+            this.sfx.chainClank(this.volAt(h.x, h.z));
+            h.state = 2;
+            h.t = 0;
+          } else if (Math.hypot(h.x - o.x, h.z - o.z) > HOOK_RANGE) {
+            h.state = 2;
+            h.t = 0;
+          } else if (!this.dead && this.iframes <= 0 && Math.hypot(h.x - this.x, h.z - this.z) < 0.5 && Math.abs(h.y - (this.y + 0.8)) < 1.1) {
+            // (im Sprung fliegt er durch einen hindurch)
+            const hp = this.hp;
+            this.hurt(HOOK_DMG, o.x, o.z, 'haken');
+            // er greift nur, wenn er wirklich Fleisch findet – ein Schutzsiegel lässt ihn abgleiten
+            if (this.hp < hp && !this.dead && !this.hooked) this.snag(h);
+            else {
+              h.state = 2;
+              h.t = 0;
+            }
+          }
+        }
+      } else if (h.state === 1) {
+        h.x = this.x;
+        h.z = this.z;
+        h.y = this.y + 0.75;
+        const d = Math.hypot(o.x - this.x, o.z - this.z);
+        h.blind = A.los(o.x, o.z, this.x, this.z, A.shot) ? 0 : h.blind + real;
+        // ein Sprung reißt die Kette – und um eine Mauerecke hält sie auch nicht
+        if (!this.dead && !lost && (this.dashT > 0 || h.blind > 0.25)) this.unhook(h, true);
+        else if (this.dead || lost || d < HOOK_NEAR || h.t > HOOK_HOLD) this.unhook(h, false);
+      } else {
+        // eingeholt: zurück in seine Hand
+        const dx = o.x - h.x,
+          dz = o.z - h.z;
+        const d = Math.hypot(dx, dz);
+        const step = HOOK_BACK * real;
+        if (lost || d <= step + 0.45 || h.t > 1.2) {
+          h.state = 3;
+          done = true;
+        } else {
+          h.x += (dx / d) * step;
+          h.z += (dz / d) * step;
+          h.y = damp(h.y, o.y + 1, 8, real);
+        }
+      }
+    }
+    if (done) this.hooks = this.hooks.filter((h) => h.state !== 3);
   }
 
   /**
@@ -7305,6 +8198,16 @@ export class Game {
     const dt = this.frost > 0 ? real * FROST_SLOW : real;
     for (const s of this.shots) {
       s.life -= dt;
+      if (s.kind === WAIL && !this.dead && s.life > 0) {
+        // der Klageschrei folgt dem Spieler – aber er wendet träge: wer Haken schlägt, lässt ihn ins Leere laufen
+        const sp = Math.hypot(s.vx, s.vz);
+        const cur = Math.atan2(s.vz, s.vx);
+        const a = cur + clamp(angDiff(Math.atan2(this.z - s.z, this.x - s.x), cur), -WAIL_TURN * dt, WAIL_TURN * dt);
+        s.vx = Math.cos(a) * sp;
+        s.vz = Math.sin(a) * sp;
+        // (nie genau 0: sonst gälte er als ungezielt und folgte dem Gelände)
+        s.vy = clamp((this.y + 0.7 - s.y) * 3, -2.5, 2.5) || 0.001;
+      }
       s.x += s.vx * dt;
       s.y += s.vy * dt;
       s.z += s.vz * dt;
@@ -7329,7 +8232,7 @@ export class Game {
       const col = SHOT_COLS[s.kind];
       if (!this.dead && dp < 0.42 && s.life > 0 && s.y > this.y - 0.2 && s.y < this.y + 1.3) {
         const hp = this.hp;
-        this.hurt(s.dmg, s.x - s.vx, s.z - s.vz);
+        this.hurt(s.dmg, s.x - s.vx, s.z - s.vz, SHOT_SPRITES[s.kind]);
         // Reifkugeln des Frostfürsten: wen sie verwunden, dem werden die Beine taub
         if (s.kind === 4 && this.hp < hp && !this.dead) this.frostbite();
         // Pechschädel des Höllenfürsten: wen sie verwunden, an dem bleibt die Glut kleben
@@ -7337,6 +8240,8 @@ export class Game {
         s.life = 0;
       }
       if (wall || s.life <= 0) {
+        // (ein Klageschrei, der gegen eine Mauer läuft, verhallt hörbar: man soll wissen, dass er fort ist)
+        if (wall && s.kind === WAIL && s.life > 0) this.sfx.wailPop(this.volAt(s.x, s.z) * 0.7);
         s.life = 0;
         this.parts.burst(s.x - s.vx * dt, s.y, s.z - s.vz * dt, s.kind ? 6 : 10, col, 2.5, 0.4, 0.05, 1);
         this.flashes.push({ x: s.x, y: s.y, z: s.z, radius: 2.5, col, t: 0, life: 0.15, ball: 0 });
@@ -7500,8 +8405,9 @@ export class Game {
       }
       // platzt ein Blähbauch neben einem Versuchstank, birst der mit
       if (this.tanks.length) this.burstTanks(b.x, b.z, R * 0.8);
+      if (this.shots.length) this.quell(b.x, b.z, R);
       const dp = Math.hypot(this.x - b.x, this.z - b.z);
-      if (dp < R) this.hurt(8 + 24 * (1 - dp / R), b.x, b.z);
+      if (dp < R) this.hurt(8 + 24 * (1 - dp / R), b.x, b.z, 'knall');
       this.parts.burst(b.x, b.y + 0.6, b.z, 46, [1, 0.6, 0.15], 7, 0.8, 0.08, 3);
       this.parts.burst(b.x, b.y + 0.6, b.z, 20, [1, 0.95, 0.6], 4, 0.5, 0.06, 3);
       this.flashes.push({ x: b.x, y: b.y + 0.8, z: b.z, radius: 10, col: [1, 0.6, 0.2], t: 0, life: 0.4, ball: 1.7 });
@@ -7865,7 +8771,7 @@ export class Game {
     this.sfx.mutator();
     if (id === 'brittle') {
       // auch wer schon da ist, wird morsch
-      for (const e of this.enemies) if (e.type !== 'lord') e.hp = Math.min(e.hp, e.type === 'brute' ? Math.ceil(e.def.hp / 5) : e.type === 'thief' ? 3 : 1);
+      for (const e of this.enemies) if (e.type !== 'lord') e.hp = Math.min(e.hp, e.type === 'brute' || e.type === 'flayer' ? Math.ceil(e.def.hp / 5) : e.type === 'thief' ? 3 : 1);
     }
   }
 
@@ -7899,6 +8805,12 @@ export class Game {
     if (w >= 6 && has('brute') < 1 + w / 6) opts.push(['brute', 0.3 + w * 0.03]);
     if (w >= 6 && has('toad') < Math.min(3, 1 + w / 7)) opts.push(['toad', 0.8 + w * 0.03]);
     if (w >= 7 && has('ringer') < (w >= 12 ? 2 : 1)) opts.push(['ringer', 0.5]);
+    // das Grauen: erst die Wiedergänger, dann nach und nach, was schlimmer ist
+    if (w >= 5 && has('revenant') < Math.min(5, 1 + w / 4)) opts.push(['revenant', 1.1 + w * 0.03]);
+    if (w >= 7 && has('alb') < Math.min(4, 2 + Math.floor((w - 6) / 6))) opts.push(['alb', 0.8 + w * 0.03]);
+    if (w >= 8 && has('basilisk') < (w >= 14 ? 2 : 1)) opts.push(['basilisk', 0.6 + w * 0.02]);
+    if (w >= 9 && has('banshee') < (w >= 15 ? 2 : 1)) opts.push(['banshee', 0.55]);
+    if (w >= 10 && has('flayer') < (w >= 18 ? 2 : 1)) opts.push(['flayer', 0.3 + w * 0.015]);
     // manche Arenen mischen anders, z. B. mehr Flieger, wo Läufer Umwege machen müssen
     const mix = this.arena.def.mix;
     if (mix) for (const o of opts) o[1] *= mix[o[0]] ?? 1;
@@ -9136,7 +10048,7 @@ export class Game {
         pz = this.z - e.z;
       const along = px * dx + pz * dz;
       if (!this.dead && this.iframes <= 0 && along > CUT_FROM && along < reach + 0.1 && Math.abs(px * dz - pz * dx) < CUT_R + PLAYER_R * 0.35) {
-        this.hurt(c.dmg, e.x, e.z);
+        this.hurt(c.dmg, e.x, e.z, 'strahl');
         this.beamHits++;
         this.parts.burst(this.x, this.y + 0.7, this.z, 14, PLASM, 3.5, 0.4, 0.045, 2);
         this.sfx.laserBurn();
@@ -10142,6 +11054,16 @@ export class Game {
       } else if (e.type === 'thief' && e.state !== S_DYING) {
         const k = 0.5 + 0.15 * Math.sin(time * 12 + e.seed);
         L.add(e.x, e.y + 0.5, e.z, 2.6, k, 0.8 * k, 0.25 * k);
+      } else if (e.type === 'basilisk' && e.state === S_WINDUP) {
+        // das Grauen: der Blick des Basilisken glüht auf, das Klageweib leuchtet fahl, im Gebein glimmt es
+        const k = Math.min(1, e.t / e.def.windup);
+        L.add(e.x, e.y + 1, e.z, 3.5, 1.1 * k, 0.2 * k, 0.12 * k);
+      } else if (e.type === 'banshee' && e.state !== S_DYING) {
+        const k = e.state === S_WINDUP ? 0.35 + 0.6 * Math.min(1, e.t / e.def.windup) : 0.3;
+        L.add(e.x, e.y + 0.9, e.z, 2.8, 0.5 * k, 0.62 * k, 0.95 * k);
+      } else if (e.type === 'revenant' && e.state === S_DOWN && e.t > DOWN_TIME - DOWN_STIR) {
+        const k = (e.t - (DOWN_TIME - DOWN_STIR)) / DOWN_STIR;
+        L.add(e.x, e.y + 0.3, e.z, 2.4, 0.3 * k, 0.8 * k, 0.45 * k);
       }
     }
     // wartet ein Kern am Altar, nimmt der Kristall dessen Farbe an – sonst die eines wartenden Segens
@@ -10234,6 +11156,7 @@ export class Game {
     let curses = 0;
     for (const s of this.shots) {
       if (s.kind === 0) L.add(s.x, s.y, s.z, 3.2, 0.5, 1.1, 0.2);
+      else if (s.kind === WAIL) L.add(s.x, s.y, s.z, 3.4, 0.4, 0.55, 1);
       else if (curses++ % 3 === 0) {
         if (s.kind === 2) L.add(s.x, s.y, s.z, 3.2, 0.9, 0.42, 0.1);
         else if (s.kind === 3) L.add(s.x, s.y, s.z, 3.2, 0.9, 0.78, 0.2);
@@ -10433,8 +11356,24 @@ export class Game {
         // er schaut dorthin, wohin er rennt
         flip = e.vx * rx + e.vz * rz > 0.3;
         if (e.act === 0 && e.state !== S_DYING) name = d.frames[Math.floor(time * 2.5 + e.seed) & 1];
+      } else if (e.type === 'revenant') {
+        // ein Haufen Gebein – zuletzt zuckt es darin
+        if (e.state === S_DOWN) name = e.t > DOWN_TIME - DOWN_STIR && Math.floor(time * 13) & 1 ? 'revenantD1' : 'revenantD0';
+      } else if (e.type === 'flayer') {
+        // er schwingt den Haken über dem Kopf – und holt ihn mit vorgerecktem Arm wieder ein
+        if (e.act === 1 && e.state === S_WINDUP) name = 'flayerH';
+        else if (e.act === 1 && e.state === S_RECOVER) name = 'flayerC';
+      } else if (e.type === 'basilisk' || e.type === 'banshee') {
+        if (e.state === S_RECOVER && e.t < 0.3) name = d.attack;
       }
-      if (e.state === S_SPAWN) {
+      if (e.state === S_SPAWN && e.type === 'revenant' && e.lives === 0) {
+        // das Gebein fügt sich zusammen: er richtet sich aus dem Haufen auf
+        const k = Math.min(1, e.t / e.spawnT);
+        if (k < 0.4) name = 'revenantD1';
+        else sh = 0.5 + 0.5 * ((k - 0.4) / 0.6);
+        glow = 0.6 * (1 - k);
+        r.add.disc(rx, rz, e.x, e.y + d.h * 0.35, e.z, d.w * (0.9 - k * 0.3), GRAVE[0], GRAVE[1], GRAVE[2], (1 - k) * 0.5);
+      } else if (e.state === S_SPAWN) {
         alpha = Math.min(1, e.t / e.spawnT);
         glow = 1 - alpha;
         // Lichtsäule beim Erscheinen
@@ -10492,6 +11431,10 @@ export class Game {
       // und nah an der Kamera würde es sonst blenden
       const camDist = Math.hypot(e.x - cam.x, e.z - cam.z);
       flash *= clamp(0.22 + 0.07 * camDist, 0.22, 0.5);
+      // der Alb: von seinem Leib bleibt nur ein Flirren im Raster, aus der Nähe etwas mehr – Schatten,
+      // Mal und Banner verraten ihn trotzdem
+      let body = alpha;
+      if (e.veil > 0.01) body *= lerp(1, ALB_FAINT + ALB_NEAR * clamp(1 - (camDist - 1.2) / 2.6, 0, 1), e.veil);
       // wer in der Glut steht, versinkt ein Stück darin
       // ... und wer durchs Wasser watet, steht bis zu den Knöcheln darin
       const y = e.y + d.fly + (d.fly > 0 ? Math.sin(e.anim * 3 + e.seed) * 0.06 : -e.sink * (A.hasLava && !A.hasHeights ? LAVA_DEPTH + 0.1 : 0.1));
@@ -10520,8 +11463,54 @@ export class Game {
       } else if (e.type === 'leaper' && e.state === S_WINDUP) {
         // geduckt zum Satz: die Augen glühen auf – jetzt zur Seite!
         r.add.disc(rx, rz, e.x, y + d.h * 0.55, e.z, 0.5, 1, 0.15, 0.12, 0.3 * Math.min(1, e.t / d.windup));
+      } else if (e.type === 'revenant' && e.state === S_DOWN && e.t > DOWN_TIME - DOWN_STIR) {
+        // es zuckt im Gebein: gleich steht er wieder
+        const k = (e.t - (DOWN_TIME - DOWN_STIR)) / DOWN_STIR;
+        r.add.disc(rx, rz, e.x, y + 0.22, e.z, 0.3 + 0.3 * k, GRAVE[0], GRAVE[1], GRAVE[2], (0.12 + 0.3 * k) * (0.7 + 0.3 * Math.sin(time * 30)));
+      } else if (e.type === 'alb' && e.state === S_WINDUP) {
+        // er zeigt sich zum Hieb: die Augen glühen auf
+        r.add.disc(rx, rz, e.x, y + d.h * 0.72, e.z, 0.4, 1, 0.12, 0.2, 0.28 * Math.min(1, e.t / d.windup));
+      } else if (e.type === 'banshee' && e.state !== S_DYING) {
+        // bleich leuchtet sie aus sich heraus; holt sie Luft, schwillt der Schein an
+        tmpL[0] += 0.1;
+        tmpL[1] += 0.12;
+        tmpL[2] += 0.2;
+        if (e.state === S_WINDUP) r.add.disc(rx, rz, e.x, y + d.h * 0.7, e.z, 0.6, KEEN[0], KEEN[1], KEEN[2], 0.3 * Math.min(1, e.t / d.windup));
+      } else if (e.type === 'basilisk' && (e.state === S_WINDUP || (e.state === S_RECOVER && e.act === 1 && e.t < 0.16))) {
+        // sein Blick: eine Linie aus Glut vom Auge zum Ziel – sie schwillt an, flackert und gleißt im Schlag
+        const ey = y + d.h * 0.8;
+        let bx = e.leapX,
+          by = e.leapD,
+          bz = e.leapZ;
+        if (e.struck) {
+          // auf den Spieler: die Linie endet kurz vor der Brust, nicht im Auge der Kamera
+          const gx = cam.x - e.x,
+            gz = cam.z - e.z;
+          const gl = Math.hypot(gx, gz) || 1;
+          bx = cam.x - (gx / gl) * 0.5;
+          bz = cam.z - (gz / gl) * 0.5;
+          by = cam.y - 0.22;
+        }
+        if (e.state === S_WINDUP) {
+          const k = Math.min(1, e.t / (d.windup * (e.mark === 'haste' || e.frenzy > 0 ? 0.75 : 1)));
+          // (es flackert erst im letzten Fünftel: wer dann springt, ist im Schlag noch unverwundbar)
+          const fl = k > 0.8 ? 0.7 + 0.3 * Math.sin(time * 60) : 1;
+          // (auf den Spieler zu läuft sie auf die Kamera zu und wird von selbst breit: dort schmaler)
+          r.add.beam(e.x, ey, e.z, bx, by, bz, cam.x, cam.y, cam.z, (e.struck ? 0.01 : 0.015) + (e.struck ? 0.02 : 0.035) * k, GAZE[0], GAZE[1], GAZE[2], (0.18 + 0.6 * k) * fl);
+          r.add.disc(rx, rz, e.x, ey, e.z, 0.14 + 0.2 * k, GAZE[0], GAZE[1], GAZE[2], (0.25 + 0.4 * k) * fl);
+        } else {
+          const k = 1 - e.t / 0.16;
+          r.add.beam(e.x, ey, e.z, bx, by, bz, cam.x, cam.y, cam.z, 0.02 + 0.1 * k, 1, 0.75, 0.5, k);
+          r.add.disc(rx, rz, e.x, ey, e.z, 0.6 * k, 1, 0.6, 0.35, 0.8 * k);
+        }
       }
-      r.world.billboard(r.rects[name], rx, rz, e.x, y + lift, e.z, d.w * sw, d.h * sh, tmpL, tint, alpha, flash, glow, flip);
+      r.world.billboard(r.rects[name], rx, rz, e.x, y + lift, e.z, d.w * sw, d.h * sh, tmpL, tint, body, flash, glow, flip);
+      if (e.veil > 0.01 && e.state !== S_DYING) {
+        // im Dunkel glimmen nur seine Augen – und heller, sooft er blinzelt
+        const p = Math.max(0, Math.sin(time * 2.3 + e.seed * 3));
+        const a = e.veil * alpha * (0.18 + 0.6 * p * p * p * p);
+        for (const s of ALB_EYES) r.add.disc(rx, rz, e.x + rx * s, y + lift + d.h * 0.8, e.z + rz * s, 0.034, 1, 0.14, 0.1, a);
+      }
       if (e.daze > 0 && e.state !== S_DYING) {
         // ... und sieht Sterne
         const k = Math.min(1, e.daze * 2);
@@ -10535,12 +11524,14 @@ export class Game {
       } else if (e.toxic && e.state !== S_DYING) {
         r.add.disc(rx, rz, e.x, y + d.h * 0.45, e.z, d.w * 0.55, BILE[0], BILE[1], BILE[2], 0.16 + 0.05 * Math.sin(time * 7 + e.seed));
       }
+      // (über einem Haufen Gebein hängen Wimpel und Mal tiefer)
+      const top = e.state === S_DOWN ? d.h * 0.42 : d.h;
       if (e.banner && e.state !== S_DYING) {
         // Bannerträger einer Rotte: der Wimpel weht über seinem Kopf
         const bc = e.banner;
         const bh = 0.46,
           bw = (bh * 9) / 11;
-        r.world.billboard(r.rects[Math.floor(time * 5 + e.seed) & 1 ? 'banner1' : 'banner0'], rx, rz, e.x + rx * bw * 0.4, y + lift + d.h * (d.hop ? 0.8 : 1) + 0.04, e.z + rz * bw * 0.4, bw, bh, WHITE, bc, alpha, 0, 1);
+        r.world.billboard(r.rects[Math.floor(time * 5 + e.seed) & 1 ? 'banner1' : 'banner0'], rx, rz, e.x + rx * bw * 0.4, y + lift + top * (d.hop ? 0.8 : 1) + 0.04, e.z + rz * bw * 0.4, bw, bh, WHITE, bc, alpha, 0, 1);
         r.add.disc(rx, rz, e.x, y + d.h * 0.5, e.z, d.w * 0.7, bc[0], bc[1], bc[2], 0.1 * alpha);
       }
       if (e.mark && e.state !== S_DYING) {
@@ -10549,7 +11540,7 @@ export class Game {
         const pulse = 0.75 + 0.25 * Math.sin(time * 7 + e.seed);
         r.add.disc(rx, rz, e.x, y + d.h * 0.5, e.z, d.w * 0.8, mc[0], mc[1], mc[2], 0.2 * pulse * alpha);
         const ms = 0.26 + 0.05 * d.w;
-        r.world.billboard(r.rects['mark_' + e.mark], rx, rz, e.x, y + d.h + 0.1 + Math.sin(time * 4 + e.seed) * 0.04, e.z, ms, ms, WHITE, mc, alpha, 0, 1);
+        r.world.billboard(r.rects['mark_' + e.mark], rx, rz, e.x, y + top + 0.1 + Math.sin(time * 4 + e.seed) * 0.04, e.z, ms, ms, WHITE, mc, alpha, 0, 1);
         if (e.ward > 0) {
           // der Schild: eine gerasterte Blase vor dem Monster, die bei jedem Treffer aufblitzt
           const bx = e.x - Math.cos(cam.yaw) * 0.06,
@@ -10560,14 +11551,48 @@ export class Game {
       }
       // der Schatten liegt auf dem Boden darunter – wer gerade von einer Kante fällt, hat ihn unter sich
       const fy = A.inLava(e.x, e.z) ? A.surfaceAt(e.x, e.z) + 0.01 : (e.vy !== 0 || d.fly > 0 ? A.groundAt(e.x, e.z) : e.y) + 0.01;
-      r.shadows.floorDisc(e.x, fy, e.z, d.radius * (d.fly > 0 ? 1.0 : 1.35), 0, 0, 0, (d.fly > 0 ? 0.4 : 0.6) * alpha);
+      r.shadows.floorDisc(e.x, fy, e.z, d.radius * (d.fly > 0 ? 1.0 : 1.35), 0, 0, 0, (d.fly > 0 ? 0.4 : 0.6) * alpha * (1 - 0.4 * e.veil));
+    }
+
+    // ---- Haken der Schinder: die Kette hängt Glied für Glied zwischen seiner Hand und dem Haken
+    for (const h of this.hooks) {
+      const o = h.owner;
+      // (seine Hand: im Bild links oben, solange er den Arm vorreckt)
+      const ax = o.x - rx * 0.6,
+        ay = o.y + 1.08,
+        az = o.z - rz * 0.6;
+      let bx = h.x,
+        by = h.y,
+        bz = h.z;
+      if (h.state === 1) {
+        // sitzt er im Spieler, läuft die Kette von unten ins Bild
+        bx = cam.x + Math.cos(cam.yaw) * 0.45;
+        by = cam.y - 0.46;
+        bz = cam.z + Math.sin(cam.yaw) * 0.45;
+      }
+      const len = Math.hypot(bx - ax, by - ay, bz - az);
+      const n = Math.max(2, Math.ceil(len / 0.2));
+      // straff, wenn sie zieht – sonst hängt sie durch
+      const sag = h.state === 1 ? 0.04 : Math.min(0.5, len * 0.06);
+      L.sample((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2, tmpL, 0.2);
+      // (blankes Eisen: die Kette soll man auch im Dunkeln sehen – an ihr hängt, ob man springen muss)
+      tmpL[0] += 0.2;
+      tmpL[1] += 0.2;
+      tmpL[2] += 0.25;
+      for (let i = 1; i < n; i++) {
+        const k = i / n;
+        r.world.billboard(r.rects[i & 1 ? 'link1' : 'link0'], rx, rz, lerp(ax, bx, k), lerp(ay, by, k) - Math.sin(k * Math.PI) * sag - 0.09, lerp(az, bz, k), 0.1875, 0.1875, tmpL, WHITE);
+      }
+      if (h.state !== 1) r.world.billboard(r.rects.hook0, rx, rz, h.x, h.y - 0.19, h.z, 0.375, 0.375, tmpL, WHITE);
     }
 
     // ---- Geschosse, Pickups
     for (const s of this.shots) {
-      // (Pechschädel und Plasmabolzen sind eine Spur größer)
-      const sz = s.kind >= 5 ? 0.4375 : 0.375;
-      r.world.billboard(r.rects[SHOT_SPRITES[s.kind] + (Math.floor(time * 14) & 1)], rx, rz, s.x, s.y - (s.kind >= 5 ? 0.22 : 0.19), s.z, sz, sz, WHITE);
+      // (Pechschädel und Plasmabolzen sind eine Spur größer, der Klageschrei erst recht – und er heult langsamer)
+      const wail = s.kind === WAIL;
+      const sz = wail ? 0.5 : s.kind >= 5 ? 0.4375 : 0.375;
+      r.world.billboard(r.rects[SHOT_SPRITES[s.kind] + (Math.floor(time * (wail ? 9 : 14)) & 1)], rx, rz, s.x, s.y - (wail ? 0.25 : s.kind >= 5 ? 0.22 : 0.19), s.z, sz, sz, WHITE);
+      if (wail) r.add.disc(rx, rz, s.x, s.y, s.z, 0.42, KEEN[0], KEEN[1], KEEN[2], 0.2);
     }
     // Galle im Flug – und am Boden das Mal, wo sie gleich aufschlägt
     for (const s of this.globs) {

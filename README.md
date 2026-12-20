@@ -96,7 +96,8 @@ ohne Netz.
 **Seelenschale:** Jeder Kill füllt die Schale (die schmale Leiste unter den
 Kills): Ghul 1 Seele, Irrlicht 0,4, Speier und Blähling 2, Koloss 6, Häscher
 1,5, Schemen 2, Unke und Glöckner 3, ein Gallert samt allem, was aus ihm
-schlüpft, 4, der Langfinger 5 – Gezeichnete doppelt. Ist sie voll, wartet über dem Altar ein Segen – wer ihn
+schlüpft, 4, Wiedergänger 1,5, Alb 2, Basilisk und Klageweib 3, Schinder und
+Langfinger 5 – Gezeichnete doppelt. Ist sie voll, wartet über dem Altar ein Segen – wer ihn
 holt, wählt wie nach einem Fürsten einen von dreien. So kommt man auch
 zwischen den Blutmonden zu Segen. Jeder weitere kostet mehr, und auf den
 härteren Stufen ist die Schale von vornherein tiefer.
@@ -351,9 +352,23 @@ den Wellen die übrige Brut der Gruft – jede Art verlangt eine eigene Antwort:
 | Glöckner | 7 | greift nie selbst an. Er hält sich im Hintergrund und läutet: ein Ring aus Bronze rollt durch den Raum, und alles, was ihn hört, rennt und schlägt für ein paar Sekunden schneller (es flackert bronzen) | zuerst erledigen – ohne Zuhörer läutet er nicht |
 | Langfinger | 4 | kein Gegner, sondern eine Gelegenheit: alle paar Wellen schleicht ein Wicht mit einem Sack voll Beute herein (`EIN LANGFINGER!`, auf dem Radar blinkt er golden). Wird er bemerkt, rennt er – immer dorthin, wo man nicht ist – und entwischt nach gut zehn Sekunden | erlegen, bevor er im Boden verschwindet: der Sack gibt einen Kern, ein Herz, oft eine Kraftgabe und reichlich Punkte. Zum Blutmond kommt er nie |
 
+Ab Welle 5 steigt dazu **das Grauen** aus der Gruft – fünf Arten, die weniger
+durch Masse drohen als dadurch, dass man sie nicht einfach wegschießen kann:
+
+| Monster | ab Welle | Eigenheit | Antwort |
+| --- | --- | --- | --- |
+| Wiedergänger | 5 | ein Gerippe in rostiger Rüstung, kaum zäher als ein Ghul. Fällt er unter Kugeln, sackt er nur zu einem Haufen Gebein zusammen (noch kein Kill) – und steht nach knapp drei Sekunden wieder auf, ein Mal. Kurz vorher zuckt es grün im Haufen | das Gebein zerschießen, bevor es sich wieder fügt: der Haufen hält zwei Treffer aus (im ersten Augenblick geht die Garbe noch hindurch). Druckwelle und Explosion, Feuer, Frost, Säge und Schrot zerschlagen ihn gleich ganz |
+| Alb | 7 | so gut wie unsichtbar: ein Flirren im Raster, zwei glimmende Augen, ein Atmen – und auf dem Radar fehlt er. Schaut man in seine Richtung, schlägt er einen Bogen: er will einem in den Rücken. Zum Hieb muss er sich zeigen – er faucht, die Augen glühen auf | hinhören, und beim Fauchen einen Schritt weg: der Hieb braucht eine halbe Sekunde. Jeder Treffer enttarnt ihn für gut eine Sekunde, ebenso Feuer, Frost, Benommenheit und Wasser. Das Fadenkreuz erfasst ihn erst auf drei Schritt |
+| Basilisk | 8 | hält Abstand und starrt: eine Linie aus Glut zeigt von seinen Augen auf den Spieler, ein Ton schwillt an, und nach knapp anderthalb Sekunden brennt der Blick (18 Leben) – ohne Geschoss, dem man ausweichen könnte. Steht er außerhalb des Bildes, blinkt ein orangefarbener Pfeil in seine Richtung | die Sicht brechen (eine Drittelsekunde hinter einer Mauer genügt), ihn vorher fällen oder betäuben – oder springen, sobald die Linie flackert. Steht etwas Dickes dazwischen, trifft der Blick das (siehe unten) |
+| Klageweib | 9 | schwebt auf Abstand, holt Luft und schreit. Der Schrei – ein heulender Schädel – folgt dem Spieler gut fünf Sekunden lang, wendet aber träge. Solange er jagt, schweigt sie | den Schrei abschießen (ein Treffer genügt, er fängt die Kugel ab), ihn gegen eine Mauer laufen lassen oder mit einem Haken ins Leere schicken. Explosionen bringen ihn zum Schweigen – und fällt sie, verstummt er |
+| Schinder | 10 | ein Schlächter mit Beil: zäh, langsam, sein Hieb kostet 22 Leben. Aus der Ferne schwingt er einen Haken an der Kette über dem Kopf und wirft ihn dorthin, wo man steht. Sitzt der Haken (`AM HAKEN!`), zieht die Kette einen zu ihm – wer ankommt, bekommt das Beil | dem Haken seitlich ausweichen (er fliegt gerade) oder durch ihn hindurchspringen. Hängt man fest: springen – das reißt die Kette (`LOSGERISSEN!`), und er taumelt. Um eine Mauerecke hält sie auch nicht. Er lässt ein Herz fallen |
+
 Von den Besonderen sind nie zu viele zugleich unterwegs (anfangs ein Glöckner,
-zwei Unken, zwei große Gallerte, drei Schemen oder Häscher); mit den Wellen
-werden es mehr. Unter den Vorzeichen Schwarm und Pulverfass bleiben sie aus.
+zwei Unken, zwei große Gallerte, drei Schemen oder Häscher; vom Grauen drei
+Wiedergänger, zwei Albe und je ein Basilisk, Klageweib und Schinder); mit den
+Wellen werden es mehr – ab Welle 14 bis 18 je zwei Basilisken, Klageweiber und
+Schinder, bis zu vier Albe und fünf Wiedergänger. Unter den Vorzeichen Schwarm
+und Pulverfass bleiben sie aus.
 
 Taucht eine dieser Arten zum ersten Mal in einer Partie auf, stellt sie sich
 mit einer Zeile vor (`NEU: UNKE` und ein Rat darunter). Das geschieht nur die
@@ -383,8 +398,14 @@ Monster einen Teil der Arbeit tun:
   Erwischt man ihn mitten im Ausholen (`VERSTUMMT!`), bleibt der Schlag aus und
   es taumelt alles, was ihm gerade zuhörte – gut zweieinhalb Sekunden, in denen
   niemand zuschlägt, springt oder platzt.
+- **Der Blick trifft, was im Weg steht.** Schiebt sich etwas Dickes zwischen
+  den Basilisken und den Spieler – Koloss, Blähling, Unke, großer Gallert,
+  Schinder oder ein zweiter Basilisk –, fängt es den Blick ab und steckt ihn
+  selbst ein (die Linie zeigt dann auf das Monster): ein Schild zerspringt
+  daran, ein Blähling platzt.
 
-Stirbt ein Monster an der Galle oder unter einem Häscher (ebenso am Blitz der
+Stirbt ein Monster an der Galle, unter einem Häscher oder im Blick eines
+Basilisken (ebenso am Blitz der
 Sturmfeste oder unter einem Glutbrocken der Hölle), ist das ein
 `EIGENTOR!`: der Kill zählt für den Spieler, mit doppelten Punkten. Geschieht
 etwas davon zum ersten Mal vor den eigenen Augen, steht einmal in der
@@ -410,11 +431,16 @@ kommen nur gebündelt, und nie dieselbe Rotte zweimal hintereinander.
 | Geläut | 7 | Glöckner | vier Ghule |
 | Sumpfbrut | 8 | Unke | ein großes und zwei mittlere Gallerte |
 | Prozession | 10 | Koloss | ein Glöckner, zwei Ghule |
+| Grabwache | 6 | Wiedergänger | drei Wiedergänger |
+| Albdruck | 9 | – | drei Albe, jeder von einer anderen Seite |
+| Totentanz | 10 | Klageweib | drei Wiedergänger |
+| Hochgericht | 13 | Schinder | zwei Basilisken |
 
 Der Erste jeder Rotte trägt ein Banner in ihrer Farbe über dem Kopf (auf dem
 Radar ein größerer Punkt). Sein Tross hält sich dicht bei ihm und greift nicht
 an, bis er das Zeichen gibt – und das ist sein erster Angriff: die Unke speit,
-der Glöckner läutet, der Koloss holt aus, der Häscher duckt sich. Vorher löst
+der Glöckner läutet, der Koloss holt aus, der Häscher duckt sich, das
+Klageweib holt Luft, der Schinder schwingt Haken oder Beil. Vorher löst
 sich der Tross nur, wenn man ihm auf fünf Schritt nahe kommt, auf die Rotte
 schießt oder vierzehn Sekunden um sind.
 
@@ -423,7 +449,9 @@ ZERSPRENGT!`): der ganze Tross taumelt gut zweieinhalb Sekunden, und jeder
 Taumelnde gibt Punkte. Fällt er erst, nachdem einer aus dem Tross gefallen
 ist, erschrecken die Übrigen nur gut eine Sekunde. Wer das Banner zuerst
 holt, hat es danach leicht – muss dafür aber an einem Tross vorbei, der beim
-ersten Schuss losstürmt.
+ersten Schuss losstürmt. Bei der Grabwache genügt es nicht, den Bannerträger
+zu fällen: sackt er nur zusammen, weht das Banner über seinem Gebein weiter –
+zersprengt ist die Rotte erst, wenn auch der Haufen zerschlagen ist.
 
 ## Arenen
 
@@ -481,7 +509,7 @@ fallen andere – die Wege sind in jeder Welle neu.
 - Gitter halten Läufer und Speier auf, aber keine Kugeln: man schießt durch
   die Stäbe – Speier und der Fürst allerdings auch. Irrlichter schlüpfen
   einfach hindurch, Schemen schweben durch Gitter wie durch Mauern; im
-  Beinhaus gibt es von beiden etwas mehr.
+  Beinhaus gibt es von beiden etwas mehr – und mehr Wiedergänger.
 - **Der Gebeinfürst** gebietet über die Gitter: jedes Mal, wenn er Irrlichter
   ruft, wechseln sie außer der Reihe – mit kürzerer Vorwarnung.
 
@@ -618,7 +646,7 @@ aufgehen:
   und trägt die Flocken mit. Etwa jede Dreiviertelminute zieht für ein paar
   Sekunden eine **Schneebö** durch: dichteres Treiben, kürzere Sicht, sonst
   harmlos.
-- Hier gibt es etwas mehr Irrlichter, Häscher und Schemen.
+- Hier gibt es etwas mehr Irrlichter, Häscher, Schemen und Klageweiber.
 - **Der Frostfürst** schleudert Reifkugeln: wer getroffen wird, hat
   **Frostbiss** – anderthalb Sekunden lang nur noch gut 60 % Tempo. Statt des
   Fluchrings ruft er den **Whiteout** (`WHITEOUT!`): rund acht Sekunden sieht
@@ -727,7 +755,8 @@ verlaufen kann man sich trotzdem.
 - Glut verbrennt wie in der Krypta, und sie liegt hier auf allen Ebenen: im
   See, in der Rinne der oberen Terrasse, in Gruben auf dem Knochenfeld und in
   den Hallen. Läufer müssen über die Stege und Treppen.
-- Hier gibt es etwas mehr Irrlichter, Blählinge, Kolosse, Speier und Unken.
+- Hier gibt es etwas mehr Irrlichter, Blählinge, Kolosse, Speier, Unken,
+  Basilisken und Schinder.
 - **Der Höllenfürst** wirft **Pechschädel**: wer getroffen wird, an dem klebt
   Glut. Statt des Fluchrings ruft er den Funkensturm, mit nur gut drei
   Sekunden Vorwarnung. Tobt der schon, lässt er Glutbrocken regnen: erst ein
@@ -871,7 +900,8 @@ sind es hier mehr (erst drei, dann fünf, zuletzt sechs zugleich unten).
 - Wasser bremst, Glut verbrennt (wie in Stufenstadt und Glutkrypta); über Bach
   und Rinne führen Stege, und der Sprung trägt hinüber.
 - Hier gibt es mehr Schemen, Irrlichter und Häscher – was durch Mauern
-  schwebt, fliegt oder springt, kommt in dem Gewinkel am besten voran.
+  schwebt, fliegt oder springt, kommt in dem Gewinkel am besten voran –, und
+  mehr Albe: im Finstern verraten sie nur noch ihre Augen.
 - **Der Nebelfürst** ruft statt des Fluchrings die Nebelflut, mit nur zwei
   Sekunden Vorwarnung; steht sie schon, bleibt es beim Ring.
 
@@ -1024,6 +1054,24 @@ solange es frisch aus der Pforte kommt): `updateEnemies()` prüft sie viermal je
 Sekunde, bremst ab `TRACK_LOST` auf `TRAIL_SPEED` und ruft `recall()`, wenn ein
 Monster nach `RECALL_AFTER` Sekunden weiter als `RECALL_STEPS` Schritte
 zurückliegt – sein Preis fließt zurück in den Vorrat.
+
+Eine neue Monsterart ist ein Eintrag in `ENEMIES` (Werte, Bilder, Preis), eine
+Zeile in `Game.pickType()` (ab welcher Welle, wie viele zugleich, wie oft) und
+– wenn sie mehr kann als heranlaufen und zuschlagen – ein eigener Zweig in
+`updateEnemies()`. Ersthinweis (`INTROS`), Seelen (`SOUL_OF`) und Rotten
+(`SQUADS`) sind Tabellen. Das Grauen kommt mit wenig Sonderbau aus: Der
+Wiedergänger ist ein Ghul mit einem Leben in Reserve (`Enemy.lives`, Zustand
+`S_DOWN`, `collapse()` und `arise()`; `damage()` entscheidet, ob ein Treffer
+nur fällt oder zerschlägt). Der Alb trägt einen Schleier (`Enemy.veil`), den
+der Sprite-Shader als gerasterte Deckkraft zeichnet. Der Blick des Basilisken
+ist ein Angriff ohne Geschoss (`basilisk()`, `coverOf()`; `Game.gazes` speist
+die Warnpfeile im HUD); seinen Ton führt das Spiel in jedem Bild wie den Motor
+der Säge (`Audio.stare()`), damit er abreißt, sobald der Blick bricht. Der
+Klageschrei ist ein gewöhnliches Geschoss mit Besitzerin, das die Kugeln des
+Spielers über `wailRay()` treffen. Die Haken der Schinder stehen in
+`Game.hooks` (`updateHooks()`); hängt der Spieler an einem (`Game.hooked`),
+zieht ihn `drag()`. Die Sprites dazu – samt Schrei, Haken und Kette – stehen
+in `src/art/grauen.ts`.
 
 Ein Schwierigkeitsgrad ist eine Zeile in `DIFFICULTIES`
 (`src/game/difficulty.ts`): Leben und Lebenslichter zu Beginn, dazu Faktoren
@@ -1196,17 +1244,20 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   Sekunden)
 - `&nur=toad` – nur diese Art kommt als Nachschub (`leaper` = Häscher,
   `wraith` = Schemen, `toad` = Unke, `ringer` = Glöckner, `slime` = Gallert,
-  ebenso `grunt`, `skull`, `spitter`, `bloater`, `brute`); `&ohne=wraith,slime`
+  `revenant` = Wiedergänger, `alb`, `basilisk`, `banshee` = Klageweib,
+  `flayer` = Schinder, ebenso `grunt`, `skull`, `spitter`, `bloater`, `brute`);
+  `&ohne=wraith,slime`
   lässt Arten weg (`thief` = kein Langfinger); `&dieb` schickt sofort einen
   Langfinger, `&rotte=wache` eine Rotte (`meute`, `wache`, `spuk`, `gelaeut`,
-  `sumpf`, `zug`; ohne Namen irgendeine)
+  `sumpf`, `zug`, `grab`, `albdruck`, `tanz`, `gericht`; ohne Namen irgendeine)
 - `&kern=saw` – nur noch dieser Kern (`split`, `arc`, `burn`, `frost`, `blast`,
   `ghost`, `saw`, `pull`); mit `?bot` und `?zoo` ist er gleich geladen
 - `&waffe=rocket` – nur noch diese Sonderwaffe (`shotgun`, `chainsaw`,
   `launcher`, `plasma`, `rocket`); mit `?bot` und `?zoo` ist sie gleich in der
   Hand. `&waffe=aus`: es kommen keine Sonderwaffen
 - `?zoo` – stellt alle Monster und jede Beute nebeneinander auf (`?zoo=neu`: Häscher, Schemen,
-  Unke, Glöckner, die drei Gallerte und der Langfinger; `?zoo=lord`: dazu der Fürst,
+  Unke, Glöckner, die drei Gallerte und der Langfinger; `?zoo=grauen`: Wiedergänger – einer
+  davon als Haufen Gebein –, Alb (enttarnt), Basilisk, Klageweib und Schinder; `?zoo=lord`: dazu der Fürst,
   `?zoo=male`: jedes mit einem Mal, `?zoo=glut`: Glutsäulen in vier Stadien,
   `?zoo=blitz`: die Male der Blitze in vier Stadien,
   `?zoo=brocken`: Glutbrocken der Hölle in vier Stadien samt zwei Brandherden (ohne Monster),
@@ -1255,9 +1306,17 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   was dabei fiel), `alarm` (Abriegelungen), `strahl` (vom Schneidstrahl
   zerschnittene Monster / Treffer am Spieler), `nebel` (Nebelfluten), `lampe` (wie oft die
   Taschenlampe anging), `türen` (wie oft eine Steintür auffuhr), `siegel` (Sekunde, in der jedes Eissiegel
-  brach) und `rotten` (eingezogene / zersprengte Rotten). Richtwert für die Abstimmung im Klosterhof: der Bot hält
-  als Märtyrer gut 3 Minuten durch, als Templer gut 5, als Pilger gut 10, als
-  Novize über 20.
+  brach), `rotten` (eingezogene / zersprengte Rotten), `grauen` (aufgestandene
+  Wiedergänger / abgeschossene Klageschreie / Hakentreffer / gebrochene Blicke),
+  `schaden` (eingesteckter Schaden je Quelle: die Art des Monsters oder des
+  Geschosses – `curse` sind die Flüche des Fürsten, `knall` platzende
+  Blählinge, `haken` der Haken des Schinders, `wail` der Klageschrei) und
+  `brut` (wie viele von jeder Art angetreten sind). Schaden geteilt durch Köpfe
+  zeigt, ob eine Art ihren Preis wert ist. Richtwert für die Abstimmung im
+  Klosterhof (mit `&simmax=3600`): der Bot hält als Märtyrer gut 4 Minuten
+  durch, als Templer gut 8, als Pilger über 20, als Novize über 30. Die
+  Partien streuen stark – erst ab rund hundert je Stufe ist das Mittel auf
+  wenige Prozent genau.
 - `&debug` – legt die laufende Partie in der Konsole als `game` offen
   (z. B. `game.startFlood()` in der Stufenstadt, `game.startFront(3, 10)` oder
   `game.callBolt(x, z, 1)` in der Sturmfeste, `game.startWhiteout(10)` oder
