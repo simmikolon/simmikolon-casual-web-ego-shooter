@@ -97,7 +97,7 @@ ohne Netz.
 Kills): Ghul 1 Seele, Irrlicht 0,4, Speier und Blähling 2, Koloss 6, Häscher
 1,5, Schemen 2, Unke und Glöckner 3, ein Gallert samt allem, was aus ihm
 schlüpft, 4, Wiedergänger 1,5, Alb 2, Basilisk und Klageweib 3, Schinder und
-Langfinger 5, Wicht 0,2, Feuerteufel 1 – Gezeichnete doppelt. Ist sie voll, wartet über dem Altar ein Segen – wer ihn
+Langfinger 5, Wicht 0,2, Feuerteufel 1, Blutschwinge 0,3 – Gezeichnete doppelt. Ist sie voll, wartet über dem Altar ein Segen – wer ihn
 holt, wählt wie nach einem Fürsten einen von dreien. So kommt man auch
 zwischen den Blutmonden zu Segen. Jeder weitere kostet mehr, und auf den
 härteren Stufen ist die Schale von vornherein tiefer.
@@ -191,7 +191,7 @@ in der Krypta quer über einen Glutgraben.
 
 **Multikills:** Wer drei oder mehr Monster in einem Atemzug erledigt, bekommt
 Bonuspunkte – je mehr, desto steiler (Dreifach, Vierfach, Massaker, Gemetzel,
-Apokalypse). Der Rausch multipliziert mit. Irrlichter und Wichte zählen halb.
+Apokalypse). Der Rausch multipliziert mit. Irrlichter, Wichte und Blutschwingen zählen halb.
 
 **Blutmond:** Zur 5. Welle – und danach alle vier Wellen – färbt sich der
 Himmel rot und der Fürst der Arena erwacht. Er schwebt auf Abstand, schleudert
@@ -327,8 +327,8 @@ Dazu passt das **Tempo**: Mit den Wellen wird die Brut schneller, aber nur um
 ein Fünftel (ab Welle 17). Das gewöhnliche Fußvolk – Ghul, Speier, Blähling,
 Koloss – bleibt damit bei rund zwei Dritteln des eigenen Tempos oder darunter:
 Davonlaufen lohnt sich. Schneller sind nur die, deren Art es ist: Irrlichter,
-Häscher, Wichte, die kleinen Gallerte – und alles unter Hast, Glockenschlag
-oder Hetzjagd.
+Häscher, Wichte, Blutschwingen, die kleinen Gallerte – und alles unter Hast,
+Glockenschlag oder Hetzjagd.
 
 Weil weniger Monster zugleich da sind, zählt jede Welle mehr als die davor:
 alle Punkte sind je Welle 3 % mehr wert (in Welle 34 das Doppelte). Herzen
@@ -371,13 +371,47 @@ die, die ihm aus der zweiten Reihe Feuer geben:
 | Wicht | 2 | ein kniehohes Teufelchen mit Segelohren und zu vielen Zähnen. Kommt nie allein: fünf purzeln nacheinander aus einer Pforte (man hört sie keckern), huschen im Zickzack heran und schnappen zu (6 Leben). Ein Treffer genügt. Wichte tragen weder Beute noch Mal und geben von allem nur einen Bruchteil: Punkte, Rausch, Seelen, Nachladung für den Kern | mähen – dafür sind sie da. Gefährlich werden sie erst, wenn man sie über etwas Größerem vergisst: fünf Bisse kosten 30 Leben |
 | Feuerteufel | 4 | ein verkohlter Geselle mit Flammenkrone, so zäh wie ein Ghul. Er hält Abstand, holt über dem Kopf aus (es faucht, der Feuerball wächst und leuchtet) und wirft – auch über Glut hinweg und von einer Terrasse herab. Der Feuerball kostet 10 Leben, fliegt aber langsamer, als man läuft: mal fast dorthin, wo man steht, mal dorthin, wo man ankäme | den Ball kommen sehen und die Richtung wechseln; hinter seinem Ziel schlägt er auf dem Boden auf. Was von der übrigen Brut in seiner Bahn steht, fängt ihn ab und brennt (siehe unten) – ein Feuerteufel hinter der Meute ist ein halber Verbündeter |
 
+Und über allem kreist **der Schwarm** – die einzige Brut, die wirklich von
+oben kommt:
+
+| Monster | ab Welle | Eigenheit | Antwort |
+| --- | --- | --- | --- |
+| Blutschwinge | 3 | eine Fledermaus der Hölle: blutrote Schwingen, glimmende Augen, ein Rachen voller Zähne. Sie kommt zu fünft und aus keiner Pforte – der Schwarm senkt sich flatternd vom Himmel herab, am liebsten vor den eigenen Augen, und kreist dann gut zwei Schritt über dem Boden um den Spieler, jede auf ihrer eigenen Bahn. Reihum bleibt eine in der Luft stehen, bäumt sich auf und schreit (ihr Rachen glüht auf) – eine halbe Sekunde später stößt sie in gerader Linie herab, dorthin, wo man gleich steht (9,5 Schritt je Sekunde; man selbst läuft 5,4). Ihr Biss kostet 8 Leben. Schreit oder stößt eine außerhalb des Bildes oder über dem Bildrand, blinkt ein blutroter Pfeil in ihre Richtung | beim Schrei die Richtung wechseln oder springen: sie schießt vorbei und flattert danach gut eine Sekunde benommen in Kopfhöhe – leichte Beute. Besser noch: sie im Sturz abschießen (`ABGEFANGEN!`, doppelte Punkte). Ein Treffer genügt, auch solange sie kreist |
+
+- **Sie fliegen wirklich.** Blutschwingen ziehen über Mäuerchen, Altar und
+  Kisten, über Glut und Wasser hinweg, halten sich über dem Kopf dessen, der
+  auf einer Terrasse steht, und ducken sich unter Gewölbe und Laubengänge –
+  nur an Mauern, Gittern und Türen kommen sie nicht vorbei. Ihr Schatten am
+  Boden verrät, wo sie gerade kreisen.
+- **Der Schuss findet sie von selbst** – wie alles, was höher oder tiefer
+  steht, und auch über ein Mäuerchen hinweg. Nur steil nach oben reicht er
+  nicht: was über dem Bildrand fliegt, ist außer Reichweite. So eng zieht
+  deshalb keine ihren Kreis, und wer unter eine läuft, auf den stößt sie von
+  dort nicht gleich herab: sie wartet bis zu zwei Sekunden, ob sie wieder ins
+  Bild kommt. Jeden Stoß soll man kommen sehen und abfangen können.
+- **Sie stoßen nacheinander.** Nach einem Stoß braucht jede drei bis vier
+  Sekunden, und bis Welle 8 ist immer nur eine unterwegs; in den ersten Wellen
+  lässt der Schwarm danach sogar einen Atemzug vergehen (in Welle 3 gut eine
+  Sekunde, mit jeder Welle weniger). Ab Welle 9 dürfen zwei zugleich stoßen,
+  ab Welle 17 drei – dann eine gute halbe Sekunde versetzt. Näher als
+  zweieinhalb Schritt stößt keine: von dort kreist sie erst wieder hinaus.
+- **Der Sprung trägt hindurch**, wie durch den Häscher. Hat sie gebissen,
+  zieht sie in ihrer Richtung davon und steigt wieder auf; prallt sie gegen
+  eine Mauer, ist der Stoß vorbei.
+- **Kleinvieh mit einer Ausnahme:** Blutschwingen tragen kein Mal und geben von
+  allem nur einen Bruchteil (6 Punkte, 0,3 Seelen, ein Viertel der Nachladung
+  für den Kern). Aber sie haben sich vollgesogen: ab und zu lässt eine ein
+  Herz fallen – halb so oft wie ein Ghul. Getroffene trudeln zu Boden.
+
 Von den Besonderen sind nie zu viele zugleich unterwegs (anfangs ein Glöckner,
 zwei Unken, zwei große Gallerte, drei Schemen oder Häscher; vom Grauen drei
 Wiedergänger, zwei Albe und je ein Basilisk, Klageweib und Schinder); mit den
 Wellen werden es mehr – ab Welle 14 bis 18 je zwei Basilisken, Klageweiber und
 Schinder, bis zu vier Albe und fünf Wiedergänger. Feuerteufel sind es anfangs
 drei, ab Welle 10 fünf; Wichte kommen nach, solange weniger als ein Dutzend
-unterwegs ist. Unter den Vorzeichen Schwarm und Pulverfass bleiben sie alle
+unterwegs ist. Ein neuer Schwarm Blutschwingen fällt erst ein, wenn vom
+letzten kaum noch welche kreisen: anfangs höchstens zwei, ab Welle 18
+höchstens sieben. Unter den Vorzeichen Schwarm und Pulverfass bleiben sie alle
 aus.
 
 Taucht eine dieser Arten zum ersten Mal in einer Partie auf, stellt sie sich
@@ -453,6 +487,7 @@ kommen nur gebündelt, und nie dieselbe Rotte zweimal hintereinander.
 | Hochgericht | 13 | Schinder | zwei Basilisken |
 | Gewimmel | 5 | – | acht Wichte, jeder von einer anderen Seite |
 | Brandstifter | 7 | Feuerteufel | ein Feuerteufel, vier Wichte |
+| Höllenschwarm | 6 | – | neun Blutschwingen in drei Grüppchen, jedes von einer anderen Seite – am liebsten dort, wo der Himmel offen ist |
 
 Der Erste jeder Rotte trägt ein Banner in ihrer Farbe über dem Kopf (auf dem
 Radar ein größerer Punkt). Sein Tross hält sich dicht bei ihm und greift nicht
@@ -499,8 +534,9 @@ Stege zu beiden Nachbarräumen.
 - Glut verbrennt: wer hindurchwatet, verliert rund 13 Leben pro Sekunde –
   als Abkürzung in der Not taugt sie trotzdem.
 - Ghule, Wichte, Blählinge, Kolosse, Gallerte und Glöckner meiden die Glut und
-  müssen außen herum über die Brücken. Irrlichter, Speier und Schemen fliegen
-  einfach drüber, Häscher setzen mit einem Satz über die Rinnen, Unken speien
+  müssen außen herum über die Brücken. Irrlichter, Speier, Schemen und
+  Blutschwingen fliegen einfach drüber, Häscher setzen mit einem Satz über die
+  Rinnen, Unken speien
   und Feuerteufel werfen von drüben herüber; in der Krypta gibt es etwas mehr
   Irrlichter, Speier, Unken und Feuerteufel.
 - Rückstoß (Schüsse, Entladung, platzende Blählinge) schleudert Bodenmonster
@@ -606,7 +642,7 @@ Wetterleuchten – der Donner kommt mit Verzug.
   steht, und mit kürzerer Vorwarnung. Dann heißt es: unter ein Dach oder in den
   Kreis eines Ableiters. Die Brut drängt hinterher – und muss dafür durchs
   Gewitter.
-- Hier gibt es etwas mehr Irrlichter und Häscher.
+- Hier gibt es etwas mehr Irrlichter, Häscher und Blutschwingen.
 - **Der Sturmfürst** ruft statt des Fluchrings die Gewitterfront, mit nur drei
   Sekunden Vorwarnung. Steht man unter freiem Himmel, schleudert er statt des
   Rings Blitze: erst ein Kranz von Malen rings um den Spieler (das erste dort,
@@ -770,13 +806,14 @@ verlaufen kann man sich trotzdem.
   oder tobt (oder man brennt) und man im Freien steht, blinkt dort das nächste
   Dach als kleiner Giebel – liegt es außer Reichweite, hängt er als
   Richtungsmarke am Radarrand. Die Brut drängt hinterher; im Sturm schwelt,
-  was von ihr im Freien steht.
+  was von ihr im Freien steht – nur Irrlichtern, Schemen und Blutschwingen
+  tut er nichts.
 - Glut verbrennt wie in der Krypta, und sie liegt hier auf allen Ebenen: im
   See, in der Rinne der oberen Terrasse, in Gruben auf dem Knochenfeld und in
   den Hallen. Läufer müssen über die Stege und Treppen.
 - Hier gibt es etwas mehr Irrlichter, Blählinge, Kolosse, Speier, Unken,
-  Basilisken und Schinder – und deutlich mehr Wichte und Feuerteufel: hier
-  sind sie zu Hause.
+  Basilisken und Schinder – und deutlich mehr Wichte, Feuerteufel und
+  Blutschwingen: hier sind sie zu Hause.
 - **Der Höllenfürst** wirft **Pechschädel**: wer getroffen wird, an dem klebt
   Glut. Statt des Fluchrings ruft er den Funkensturm, mit nur gut drei
   Sekunden Vorwarnung. Tobt der schon, lässt er Glutbrocken regnen: erst ein
@@ -817,7 +854,8 @@ jede Halle hat ihre eigene Lichtfarbe.
   Radar sind brennende Schranken rote Linien (blinkend, solange sie warnen).
 - **Der Laser schneidet auch die Brut.** Sie kennt die Schranken nicht und
   läuft hinein: Irrlichter und Ghule überleben das selten, Schilde
-  zerspringen. Solche Kills zählen für den Spieler (`ZERSCHNITTEN!`) und
+  zerspringen. Blutschwingen ziehen über den obersten Strahl hinweg, wo die
+  Decke hoch genug ist – im Sturz und danach erwischt er auch sie. Solche Kills zählen für den Spieler (`ZERSCHNITTEN!`) und
   bringen ihre einfachen Punkte – aber weder Rausch noch Beute noch Seelen:
   die Arbeit hat ja das Labor getan. Nur der Langfinger lässt seinen Sack auch
   dort fallen.
@@ -919,9 +957,9 @@ sind es hier mehr (erst drei, dann fünf, zuletzt sechs zugleich unten).
   sich so lange am besten.
 - Wasser bremst, Glut verbrennt (wie in Stufenstadt und Glutkrypta); über Bach
   und Rinne führen Stege, und der Sprung trägt hinüber.
-- Hier gibt es mehr Schemen, Irrlichter und Häscher – was durch Mauern
-  schwebt, fliegt oder springt, kommt in dem Gewinkel am besten voran –, und
-  mehr Albe: im Finstern verraten sie nur noch ihre Augen.
+- Hier gibt es mehr Schemen, Irrlichter, Häscher und Blutschwingen – was
+  durch Mauern schwebt, fliegt oder springt, kommt in dem Gewinkel am besten
+  voran –, und mehr Albe: im Finstern verraten sie nur noch ihre Augen.
 - **Der Nebelfürst** ruft statt des Fluchrings die Nebelflut, mit nur zwei
   Sekunden Vorwarnung; steht sie schon, bleibt es beim Ring.
 
@@ -1105,6 +1143,41 @@ der Regisseur nachschiebt (`FODDER_BEAT` in `direct()`): sie kommen zum
 billiges Kanonenfutter die Reihen langsamer wieder auf, und der Bot hielt als
 Templer rund 6 % länger durch. Ihre Sprites stehen in `src/art/wichte.ts`.
 
+Die Blutschwingen sind die erste Art, die wirklich in der Höhe unterwegs ist:
+bei ihnen ist `Enemy.y` die Flughöhe selbst, nicht der Boden darunter.
+`soar()` führt sie – über dem Boden bzw. dem Kopf des Spielers, über
+Mäuerchen hinweg, unter Gewölben hindurch (`batAir()` schaut dafür ein Stück
+voraus) –, `bat()` lässt sie kreisen, schreien und stoßen. Die Arena kennt
+dafür ihren Luftraum: `Arena.airBox()` nennt Boden und Decke an einer Stelle,
+`airFree()` und `moveAir()` bewegen einen Leib in seiner Höhe, `airLine()`
+prüft die freie Flugbahn von Punkt zu Punkt im Raum – gespeist aus zwei
+Rastern, `top` (Oberkante niedriger Blöcke bis `FLY_OVER`) und `wall` (was
+jeden Schuss aufhält, wie hoch er auch fliegt). `rayHit()` prüft für sie die
+Schusslinie im Raum und lässt aus, was steiler über dem Spieler fliegt als der
+Bildrand (`aloft()`, `BAT_STEEP`). Damit das kein Versteck wird, hält `bat()`
+die Bahn weiter außen, und von dort oben stößt keine gleich herab
+(`BAT_BLIND`). Wo ein Schwarm einfällt, wählt `swoopIn()` – ohne Pforte, mit
+Platz nach oben, freier Flugbahn und möglichst vor den Augen des Spielers;
+`Game.stoops` speist die Warnpfeile im HUD. Anders als die Wichte sind die
+Blutschwingen keine Beigabe: ein Schwarm kostet den Regisseur so viel wie
+zweieinhalb Ghule und verbraucht einen vollen Takt. Damit er dafür nicht auch
+deren Herzen kostet, lässt jede Blutschwinge halb so oft eines fallen wie ein
+Ghul (`BAT_HEART`) – ohne diese Regel hielt der Bot als Märtyrer rund 5 %
+kürzer durch (260 s statt 273 s): nicht die Bisse machten es schwerer, sondern
+die fehlende Beute. Mit ihr hält er im Klosterhof etwa so lange durch wie
+zuvor: als Märtyrer 274 s gegen 273 s, als Templer 549 s gegen 557 s (je 960
+Läufe, beides innerhalb der Streuung), als Pilger 1572 s gegen 1523 s (je
+1120 Läufe, +3 % – am Rand der Streuung). Zwei Arenen macht der Schwarm
+messbar härter (Templer, je 480 Läufe): die Hölle (391 s gegen 425 s) und die
+Frostwarte (452 s gegen 481 s) – beides Arenen, in denen schon die Umgebung
+viel austeilt. Seine Bisse, knapp 3 Leben je Minute, kommen dort zum übrigen
+Schaden hinzu. In der Krypta (454 s gegen 460 s) und den anderen Arenen
+bleibt der Unterschied innerhalb der Streuung. Von rund 33 Stößen je
+Templer-Partie trifft ihn jeder vierzehnte, knapp die Hälfte fängt er im
+Sturz ab; ohne den Sprung trifft etwa jeder sechste. Ihre Sprites stehen in
+`src/art/schwarm.ts`, ihre Klänge (`flutter()`, `screech()`, `stoop()`,
+`batDie()`) in `src/audio.ts`.
+
 Ein Schwierigkeitsgrad ist eine Zeile in `DIFFICULTIES`
 (`src/game/difficulty.ts`): Leben und Lebenslichter zu Beginn, dazu Faktoren
 für eingesteckten Schaden, Nachschub, Tempo der Brut, Anstieg, Zorn, Leben des
@@ -1277,13 +1350,13 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
 - `&nur=toad` – nur diese Art kommt als Nachschub (`leaper` = Häscher,
   `wraith` = Schemen, `toad` = Unke, `ringer` = Glöckner, `slime` = Gallert,
   `revenant` = Wiedergänger, `alb`, `basilisk`, `banshee` = Klageweib,
-  `flayer` = Schinder, `imp` = Wicht, `pyro` = Feuerteufel, ebenso `grunt`,
-  `skull`, `spitter`, `bloater`, `brute`);
+  `flayer` = Schinder, `imp` = Wicht, `pyro` = Feuerteufel, `bat` =
+  Blutschwinge, ebenso `grunt`, `skull`, `spitter`, `bloater`, `brute`);
   `&ohne=wraith,slime`
   lässt Arten weg (`thief` = kein Langfinger); `&dieb` schickt sofort einen
   Langfinger, `&rotte=wache` eine Rotte (`meute`, `wache`, `spuk`, `gelaeut`,
-  `sumpf`, `zug`, `grab`, `albdruck`, `tanz`, `gericht`, `gewimmel`, `brand`;
-  ohne Namen irgendeine)
+  `sumpf`, `zug`, `grab`, `albdruck`, `tanz`, `gericht`, `gewimmel`, `brand`,
+  `schwarm`; ohne Namen irgendeine)
 - `&kern=saw` – nur noch dieser Kern (`split`, `arc`, `burn`, `frost`, `blast`,
   `ghost`, `saw`, `pull`); mit `?bot` und `?zoo` ist er gleich geladen
 - `&waffe=rocket` – nur noch diese Sonderwaffe (`shotgun`, `chainsaw`,
@@ -1292,7 +1365,8 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
 - `?zoo` – stellt alle Monster und jede Beute nebeneinander auf (`?zoo=neu`: Häscher, Schemen,
   Unke, Glöckner, die drei Gallerte und der Langfinger; `?zoo=grauen`: Wiedergänger – einer
   davon als Haufen Gebein –, Alb (enttarnt), Basilisk, Klageweib und Schinder; `?zoo=wichte`: ein
-  Rudel Wichte und zwei Feuerteufel; `?zoo=lord`: dazu der Fürst,
+  Rudel Wichte und zwei Feuerteufel; `?zoo=schwarm`: sechs Blutschwingen – drei im Flügelschlag,
+  eine im Schrei, eine im Sturz, eine benommen; `?zoo=lord`: dazu der Fürst,
   `?zoo=male`: jedes mit einem Mal, `?zoo=glut`: Glutsäulen in vier Stadien,
   `?zoo=blitz`: die Male der Blitze in vier Stadien,
   `?zoo=brocken`: Glutbrocken der Hölle in vier Stadien samt zwei Brandherden (ohne Monster),
@@ -1344,7 +1418,8 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   brach), `rotten` (eingezogene / zersprengte Rotten), `grauen` (aufgestandene
   Wiedergänger / abgeschossene Klageschreie / Hakentreffer / gebrochene Blicke),
   `feuer` (geworfene Feuerbälle / davon in die Brut gegangen / Monster, die
-  einer auf der Stelle erschlug),
+  einer auf der Stelle erschlug), `sturz` (Sturzflüge der Blutschwingen / Bisse
+  / im Sturz abgefangene),
   `schaden` (eingesteckter Schaden je Quelle: die Art des Monsters oder des
   Geschosses – `curse` sind die Flüche des Fürsten, `knall` platzende
   Blählinge, `haken` der Haken des Schinders, `wail` der Klageschrei, `fire`

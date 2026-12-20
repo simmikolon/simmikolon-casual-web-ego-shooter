@@ -444,6 +444,8 @@ export const FLOOD_TOP = 0.42;
 const GLOW_REACH = 3.4;
 /** Unter niedrigeren Decken hat der Fürst keinen Platz */
 const TALL_CEIL = 2.3;
+/** Blöcke bis zu dieser Höhe überfliegt, wer hoch genug fliegt (siehe Arena.airBox) – alles Höhere ist eine Mauer */
+const FLY_OVER = 1.2;
 
 const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
 
@@ -566,10 +568,17 @@ export class Arena {
   private readonly walkMask: Uint8Array;
   /** Deckenhöhe je Zelle über null (0 = offener Himmel) */
   private readonly ceilY: Float32Array;
+  /**
+   * Oberkante niedriger Blöcke (Mäuerchen, Altar, Kisten) über null – über sie fliegt hinweg, wer
+   * hoch genug fliegt. Für alles andere 1e9: Mauern, und was erst ein Gitter oder eine Tür versperrt.
+   */
+  private readonly top: Float32Array;
   /** was Bodenmonster nicht freiwillig betreten: Wände und Glut */
   readonly walkBlock: Uint8Array;
   /** was den Fürsten aufhält: Wände und niedrige Decken */
   readonly tall: Uint8Array;
+  /** was jeden Schuss aufhält, wie hoch er auch fliegt: Mauern – aber kein Mäuerchen, über das eine Blutschwinge hinwegfliegt */
+  readonly wall: Uint8Array;
   readonly ceil: Float32Array;
   readonly occ: Uint8Array;
   /** Glutschein je Zelle (0..1) – beleuchtet Boden, Wände und Sprites in der Nähe der Glut */
@@ -646,8 +655,10 @@ export class Arena {
     this.water = new Uint8Array(n);
     this.walkBlock = new Uint8Array(n);
     this.tall = new Uint8Array(n);
+    this.wall = new Uint8Array(n);
     this.ceil = new Float32Array(n);
     this.ceilY = new Float32Array(n);
+    this.top = new Float32Array(n);
     this.base = new Float32Array(n);
     this.floor = new Float32Array(n);
     this.stair = new Uint8Array(n);
@@ -704,6 +715,8 @@ export class Arena {
         this.ceilY[i] = !c.solid && c.ceil > 0 ? b + (this.stair[i] ? STAIR_RISE : 0) + c.ceil : 0;
         this.tall[i] = c.solid || (c.ceil > 0 && c.ceil < TALL_CEIL) ? 1 : 0;
         this.ceil[i] = c.ceil;
+        this.top[i] = c.solid && c.height <= FLY_OVER ? b + c.height : 1e9;
+        this.wall[i] = this.shot[i] && this.top[i] >= 1e8 ? 1 : 0;
         this.occ[i] = c.solid ? (c.height >= 0.9 ? 255 : 150) : 0;
         this.shade[i] = c.solid ? -9 : (c.shade ?? (c.dark ? -1 : c.ceil > 0 ? 0 : 1));
         if (c.shade !== undefined || c.dark) shaded = true;
@@ -878,7 +891,7 @@ export class Arena {
       this.walkBlock[i] = this.solid[i] | this.lava[i];
       if (this.sealed) {
         // ein Eissiegel ist ein massiver Pfropf, kein Gitter
-        this.hard[i] = this.shot[i] = this.solid[i];
+        this.hard[i] = this.shot[i] = this.wall[i] = this.solid[i];
         this.tall[i] = closed || (this.ceil[i] > 0 && this.ceil[i] < TALL_CEIL) ? 1 : 0;
       }
     }
@@ -969,7 +982,7 @@ export class Arena {
   setDoor(d: Door, shut: boolean): void {
     d.shut = shut;
     for (const i of d.cells) {
-      this.solid[i] = this.hard[i] = this.shot[i] = shut ? 1 : 0;
+      this.solid[i] = this.hard[i] = this.shot[i] = this.wall[i] = shut ? 1 : 0;
       this.walkBlock[i] = this.solid[i] | this.lava[i];
       this.tall[i] = shut || (this.ceil[i] > 0 && this.ceil[i] < TALL_CEIL) ? 1 : 0;
     }
@@ -1916,6 +1929,123 @@ export class Arena {
       t0 = t;
     }
     return far;
+  }
+
+  // ---- Luftraum: für Flieger, die wirklich in der Höhe unterwegs sind (die Blutschwingen)
+
+  /**
+   * Der Luftraum an einer Stelle für einen Körper mit Radius r: `lo` = worauf er aufsetzen würde
+   * (der höchste Boden, Wasser- oder Glutspiegel oder niedrige Block unter ihm), `hi` = die
+   * niedrigste Decke über ihm (Infinity unter freiem Himmel). Mauern zählen nicht – an ihnen kommt
+   * er ohnehin nicht vorbei.
+   */
+  airBox(x: number, z: number, r: number, out: { lo: number; hi: number }): void {
+    const { w, h, solid, top, floor, stair, ceilY } = this;
+    const x0 = Math.floor(x - r),
+      x1 = Math.floor(x + r),
+      z0 = Math.floor(z - r),
+      z1 = Math.floor(z + r);
+    let lo = -1e9,
+      hi = Infinity;
+    for (let cz = z0; cz <= z1; cz++) {
+      for (let cx = x0; cx <= x1; cx++) {
+        if (cx < 0 || cz < 0 || cx >= w || cz >= h) continue;
+        const i = cz * w + cx;
+        if (solid[i]) {
+          if (top[i] < 1e8 && top[i] > lo) lo = top[i];
+          continue;
+        }
+        const g = floor[i] + (stair[i] ? STAIR_RISE : 0);
+        if (g > lo) lo = g;
+        if (ceilY[i] > 0 && ceilY[i] < hi) hi = ceilY[i];
+      }
+    }
+    out.lo = lo > -1e8 ? lo : 0;
+    out.hi = hi;
+  }
+
+  /**
+   * Passt ein Leib mit Radius r, der von y0 bis y1 reicht, an dieser Stelle in den Luftraum? Über
+   * niedrige Blöcke kommt er hinweg, wenn er hoch genug fliegt, unter Decken hindurch, wenn tief genug.
+   */
+  airFree(x: number, z: number, r: number, y0: number, y1: number): boolean {
+    const { w, h, solid, top, floor, ceilY } = this;
+    const x0 = Math.floor(x - r),
+      x1 = Math.floor(x + r),
+      z0 = Math.floor(z - r),
+      z1 = Math.floor(z + r);
+    for (let cz = z0; cz <= z1; cz++) {
+      for (let cx = x0; cx <= x1; cx++) {
+        if (cx < 0 || cz < 0 || cx >= w || cz >= h) return false;
+        const i = cz * w + cx;
+        if (solid[i]) {
+          if (top[i] > y0) return false;
+        } else if (floor[i] > y0 || (ceilY[i] > 0 && ceilY[i] < y1)) return false;
+      }
+    }
+    return true;
+  }
+
+  /** Wie move(), aber im Raum: aufgehalten wird nur, wessen Leib (y0 bis y1) nicht vorbeipasst (siehe airFree). */
+  moveAir(o: { x: number; z: number }, dx: number, dz: number, r: number, y0: number, y1: number): boolean {
+    let hit = false;
+    if (dx !== 0) {
+      if (this.airFree(o.x + dx, o.z, r, y0, y1)) o.x += dx;
+      else hit = true;
+    }
+    if (dz !== 0) {
+      if (this.airFree(o.x, o.z + dz, r, y0, y1)) o.z += dz;
+      else hit = true;
+    }
+    return hit;
+  }
+
+  /** Liegt die Höhe y0 bis y1 an dieser Stelle einer Zelle im Freien? */
+  private airCell(i: number, x: number, z: number, y0: number, y1: number): boolean {
+    if (this.solid[i]) return this.top[i] <= y0 + 0.02;
+    return this.cellGround(i, x, z) <= y0 + 0.02 && (this.ceilY[i] === 0 || this.ceilY[i] >= y1 - 0.02);
+  }
+
+  /**
+   * Freie Flugbahn von Punkt zu Punkt für einen Leib der Höhe `tall` (die Punkte nennen seine
+   * Unterkante): über Blöcke und Gelände hinweg, unter Decken hindurch – und an keiner Mauer vorbei.
+   */
+  airLine(ax: number, ay: number, az: number, bx: number, by: number, bz: number, tall: number): boolean {
+    const dx = bx - ax,
+      dz = bz - az;
+    const d = Math.hypot(dx, dz);
+    if (d < 1e-4) return true;
+    const ux = dx / d,
+      uz = dz / d;
+    const { w, h } = this;
+    let cx = Math.floor(ax),
+      cz = Math.floor(az);
+    if (cx < 0 || cz < 0 || cx >= w || cz >= h) return false;
+    const sx = ux > 0 ? 1 : -1,
+      sz = uz > 0 ? 1 : -1;
+    const tdx = ux !== 0 ? Math.abs(1 / ux) : 1e9,
+      tdz = uz !== 0 ? Math.abs(1 / uz) : 1e9;
+    let tx = ux > 0 ? (cx + 1 - ax) * tdx : ux < 0 ? (ax - cx) * tdx : 1e9;
+    let tz = uz > 0 ? (cz + 1 - az) * tdz : uz < 0 ? (az - cz) * tdz : 1e9;
+    for (let n = 0; n < 200; n++) {
+      const t = Math.min(tx, tz);
+      if (t >= d) return true;
+      // an der Zellgrenze muss der Leib in beide Zellen passen
+      const px = ax + ux * t,
+        pz = az + uz * t;
+      const y = ay + ((by - ay) * t) / d;
+      if (!this.airCell(cz * w + cx, px, pz, y, y + tall)) return false;
+      if (tx < tz) {
+        tx += tdx;
+        cx += sx;
+      } else {
+        tz += tdz;
+        cz += sz;
+      }
+      if (cx < 0 || cz < 0 || cx >= w || cz >= h) return false;
+      if (!this.airCell(cz * w + cx, px, pz, y, y + tall)) return false;
+    }
+    return true;
   }
 
   // ---- Wegfindung
@@ -3310,7 +3440,7 @@ const STURMFESTE: ArenaDef = {
   tip: 'BLITZE TREFFEN NUR UNTER FREIEM HIMMEL - AUCH DIE BRUT',
   tipCol: [1, 0.92, 0.45],
   spawnPath: 40,
-  mix: { skull: 1.2, leaper: 1.15 },
+  mix: { skull: 1.2, leaper: 1.15, bat: 1.2 },
   musicKey: -2,
   boss: 'DER STURMFÜRST',
   bossKind: 'storm',
@@ -4714,7 +4844,7 @@ const HOELLE: ArenaDef = {
   tip: 'IM FUNKENSTURM BRENNT, WER KEIN DACH FINDET - GLUT VERBRENNT',
   tipCol: [1, 0.62, 0.22],
   spawnPath: 44,
-  mix: { skull: 1.3, bloater: 1.2, brute: 1.12, spitter: 1.1, toad: 1.1, basilisk: 1.15, flayer: 1.25, imp: 1.3, pyro: 1.5 },
+  mix: { skull: 1.3, bloater: 1.2, brute: 1.12, spitter: 1.1, toad: 1.1, basilisk: 1.15, flayer: 1.25, imp: 1.3, pyro: 1.5, bat: 1.6 },
   musicKey: -5,
   boss: 'DER HÖLLENFÜRST',
   bossKind: 'hell',
@@ -7126,8 +7256,8 @@ const NEBELKLAMM: ArenaDef = {
   tipCol: [0.6, 1, 0.9],
   // die Klamm ist weitläufig: der Nachschub kommt aus der Nähe
   spawnPath: 34,
-  // mehr von dem, was aus Nebel und Finsternis kommt: Irrlichter, Schädel, Springer
-  mix: { wraith: 1.3, skull: 1.15, leaper: 1.15, alb: 1.35 },
+  // mehr von dem, was aus Nebel und Finsternis kommt: Irrlichter, Schädel, Springer – und Blutschwingen
+  mix: { wraith: 1.3, skull: 1.15, leaper: 1.15, alb: 1.35, bat: 1.25 },
   musicKey: -1,
   boss: 'DER NEBELFÜRST',
   bossKind: 'mist',

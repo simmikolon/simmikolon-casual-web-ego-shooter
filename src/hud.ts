@@ -26,6 +26,7 @@ import {
   TRACK_LOST,
   TWIN_LEVEL,
   WEAPONS,
+  WINE,
   type PerkId,
   type Game,
 } from './game/game';
@@ -1249,6 +1250,19 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       else if (Math.abs(rel) > 2.36) hud.rect2d(ar, cx - 7, H / 2 + 50, 15, -7, GAZE, 1);
       else if (rel > 0) hud.rect2d(arR, cx + 56, H / 2 - 7, 7, 15, GAZE, 1);
       else hud.rect2d(arR, cx - 56, H / 2 - 7, -7, 15, GAZE, 1);
+    }
+
+    // ---- Blutschwingen: von dort stößt eine herab. Die Marke steht, solange sie schreit, und blinkt
+    // im Sturz – schneller, je näher sie ist. (Hat man sie vor sich im Bild, sieht man sie selbst.)
+    for (const z of g.stoops) {
+      const rel = angDiff(z.a, g.yaw);
+      if ((Math.abs(rel) < 0.6 && !z.up) || (z.k > 0 && Math.floor(ui.clock * (7 + 14 * z.k)) & 1)) continue;
+      const ar = r.rects.arrow,
+        arR = r.rects.arrowR;
+      if (Math.abs(rel) < 0.79) hud.rect2d(ar, cx - 7, H / 2 - 70, 15, 7, WINE, 1);
+      else if (Math.abs(rel) > 2.36) hud.rect2d(ar, cx - 7, H / 2 + 60, 15, -7, WINE, 1);
+      else if (rel > 0) hud.rect2d(arR, cx + 66, H / 2 - 7, 7, 15, WINE, 1);
+      else hud.rect2d(arR, cx - 66, H / 2 - 7, -7, 15, WINE, 1);
     }
 
     // ---- Die Hölle: wer brennt (oder gleich Feuer fängt), dem züngeln Flammen vom unteren Bildrand herauf

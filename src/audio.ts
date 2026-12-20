@@ -57,6 +57,9 @@ export class Audio {
   private lastSqueak = 0;
   private lastKindle = 0;
   private lastFireHit = 0;
+  private lastFlutter = 0;
+  private lastScreech = 0;
+  private lastBatDie = 0;
   private lastSquelch = 0;
   private lastBump = 0;
   private lastBoom = 0;
@@ -2176,6 +2179,57 @@ export class Audio {
     this.burst('lowpass', 1900, 0.8, t, 0.24, 0.26 * vol, this.sfxBus, 220);
     this.tone('sine', 120, 44, t, 0.2, 0.19 * vol, this.sfxBus);
     for (let i = 0; i < 3; i++) this.burst('highpass', 3400 + Math.random() * 3000, 1.5, t + 0.05 + i * 0.06 + Math.random() * 0.03, 0.03, 0.08 * vol, this.sfxBus);
+  }
+
+  // ---------------------------------------------------------------- Der Schwarm
+
+  /** Ein Schwarm Blutschwingen senkt sich herab: ledernes Flattern, dazwischen hohes Fiepen. vol: 0..1 je nach Nähe */
+  flutter(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    // (fünf kommen zugleich – geflattert wird einmal)
+    if (t - this.lastFlutter < 0.5) return;
+    this.lastFlutter = t;
+    for (let i = 0; i < 9; i++) {
+      const at = t + i * 0.075 + Math.random() * 0.02;
+      // ein Flügelschlag: ein dumpfer, kurzer Luftstoß
+      this.burst('lowpass', 520 + Math.random() * 260, 0.9, at, 0.05, 0.3 * vol, this.sfxBus, 160);
+      if (i % 3 === 1) {
+        const f = 3300 + Math.random() * 1500;
+        this.tone('sine', f, f * 1.25, at, 0.045, 0.045 * vol, this.delay, 0.004);
+      }
+    }
+  }
+
+  /** Eine Blutschwinge kündigt den Sturzflug an: ein gellender Schrei, der abfällt – jetzt hinsehen oder ausweichen */
+  screech(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (t - this.lastScreech < 0.08) return;
+    this.lastScreech = t;
+    const f = 2500 + Math.random() * 500;
+    this.tone('sawtooth', f, f * 0.52, t, 0.46, 0.19 * vol, this.sfxBus, 0.012);
+    this.tone('square', f * 1.5, f * 0.8, t, 0.36, 0.08 * vol, this.delay, 0.012);
+    this.burst('bandpass', f * 1.2, 5, t, 0.42, 0.34 * vol, this.sfxBus, f * 0.6);
+  }
+
+  /** ... und stößt herab: die Luft pfeift an ihren Schwingen */
+  stoop(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.swell('bandpass', 900, 1.4, t, 0.42, 0.24 * vol, this.sfxBus, 3800);
+    this.tone('sine', 1400, 520, t + 0.1, 0.3, 0.05 * vol, this.sfxBus, 0.05);
+  }
+
+  /** Eine Blutschwinge fällt: ein Fiepen, das abreißt, und ein dumpfer Schlag der Schwingen */
+  batDie(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (t - this.lastBatDie < 0.05) return;
+    this.lastBatDie = t;
+    const f = 2100 + Math.random() * 700;
+    this.tone('sawtooth', f, f * 0.35, t, 0.16, 0.12 * vol, this.sfxBus);
+    this.burst('lowpass', 700, 0.9, t + 0.02, 0.08, 0.26 * vol, this.sfxBus, 180);
   }
 
   // ---------------------------------------------------------------- Die neue Brut
