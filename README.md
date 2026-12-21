@@ -212,7 +212,7 @@ Bodenmonster, die in einem Glutkreis stehen, fangen Feuer.
 
 | Segen | Wirkung |
 | --- | --- |
-| Blutdurst (2 Stufen) | Kills heilen – höchstens 1 Leben je Sekunde und Stufe |
+| Blutdurst (2 Stufen) | Kills heilen – anfangs höchstens 1 Leben je Sekunde und Stufe; mit den Wellen und im späten Zorn wird er wie die Herzen geiziger (Welle 20: alle 2 Sekunden) |
 | Eisenherz (3) | +30 maximales Leben und voll geheilt |
 | Langer Atem (2) | der Rausch kühlt langsamer ab |
 | Kernschmied (2) | Kerne halten 50 % länger |
@@ -235,7 +235,10 @@ Fürsten trifft die Brut härter, läuft schneller, kommt zahlreicher (im HUD:
 wiegt dabei schwerer als der davor: wer sich mit Segen eindeckt, hält trotzdem
 nicht ewig durch. Schneller und zahlreicher wird die Brut dabei nur bis zu
 einer Grenze (10 % Tempo, die Hälfte mehr Nachschub) – härter trifft sie ohne
-Ende.
+Ende, ab dem fünften Fürsten aber nur noch halb so steil. Dafür wird die Gruft
+von da an geiziger: Herzen und Blutdurst lassen mit jedem weiteren Fürsten
+länger auf sich warten. Wer spät fällt, fällt so am aufgelaufenen Schaden und
+nicht an einem einzelnen Treffer.
 
 **Gezeichnete:** Ab dem ersten gefallenen Fürsten trägt manches Monster ein
 Mal: Es ist eingefärbt, hat einen Lichthof und sein Zeichen über dem Kopf; auf
@@ -302,7 +305,11 @@ ertrinken. Dafür sorgen vier Dinge.
   sie weiter weg liegt). So hat der Kampf eine Front – und einen Rücken, in
   den man ausweichen kann. Kommt man einer Pforte zu nahe, weicht sie sofort;
   läuft man ihr davon, rückt sie erst nach vier Sekunden nach. Mit jeder Welle
-  zieht eine um: die nächste kommt aus neuer Richtung. Auch Rotten ziehen
+  zieht eine um. In den ersten Wellen halten sich die Pforten beieinander und
+  möglichst fern: die Brut kommt als Front von einer Seite, und es bleibt Zeit
+  zu zielen – gerade in den offenen Höfen (Klosterhof, Beinhaus), wo sonst
+  sofort alles von allen Seiten da ist. Ab Welle 6 rücken sie Welle um Welle
+  auseinander, bis sie einen ab Welle 16 in die Zange nehmen. Auch Rotten ziehen
   durch eine Pforte ein. Führt zu Fuß gar kein Weg zum Spieler (etwa hinter
   lauter herabgelassenen Gittern), öffnen sich die Pforten jenseits davon –
   der Nachschub versiegt nie, bloß weil man unerreichbar steht.
@@ -331,7 +338,8 @@ Hetzjagd.
 
 Weil weniger Monster zugleich da sind, zählt jede Welle mehr als die davor:
 alle Punkte sind je Welle 3 % mehr wert (in Welle 34 das Doppelte). Herzen
-fallen mit den Wellen seltener, und der Zorn wächst mit jedem Fürsten:
+fallen mit den Wellen seltener (im späten Zorn noch seltener), und der Zorn
+wächst mit jedem Fürsten:
 irgendwann gewinnt die Gruft – nur eben nicht mehr durch schiere Masse.
 
 Monster: Ghul (Nahkampf), Irrlicht (schneller Schädelschwarm), Speier
@@ -1035,7 +1043,9 @@ auf dem Weg ist) und nicht ein großer Teil der Brut noch sucht (`LOST_HOLD`,
 längstens `LOST_HOLD_MAX` Sekunden am Stück). Die Brutpforten sind `Game.rifts`
 (`placeRift()`, `updateRifts()`, `entry()`): Stellen, die `RIFT_MIN` bis
 `RIFT_MAX` Schritte im Wegfeld vom Spieler entfernt liegen, bevorzugt außer
-Sicht, abseits seiner Laufrichtung und voneinander entfernt (ist der Spieler
+Sicht und abseits seiner Laufrichtung – anfangs beieinander und fern
+(`RIFT_FRONT`, `RIFT_FAR` bis Welle `RIFT_FRONT_WAVES`), dann je Welle um
+`RIFT_TURN` weiter auseinander, bis `RIFT_SPREAD` erreicht ist (ist der Spieler
 zu Fuß nicht zu erreichen, zählt ersatzweise der Weg durch die Luft bzw. durchs
 Gitter: `Rift.loose`). Die Fühlung jedes
 Monsters steht in `Enemy.track` (Sekunden ohne Sicht und Witterung; negativ,

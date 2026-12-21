@@ -257,6 +257,12 @@ const DISCHARGE_COOL = 4;
  */
 const HEART_COOL = 4;
 const HEART_COOL_WAVE = 0.2;
+/**
+ * Blutdurst wird mit den Wellen im selben Maß geiziger wie die Herzen (HEART_COOL_WAVE / HEART_COOL):
+ * die Pause zwischen zwei Heilungen wächst je Welle um diesen Anteil. Sonst wäre er die einzige
+ * Heilquelle, die nie versiegt.
+ */
+const VAMP_COOL_WAVE = 0.05;
 const dischargeRadius = (level: number): number => 3 + 0.9 * (level - 2);
 
 // ---------------------------------------------------------------- Kraftgaben, Lebenslichter, Seelen
@@ -308,15 +314,28 @@ const THORN_COOL = 1.5;
  * schneller und kommt zahlreicher. Das Gegengewicht zu den Segen: irgendwann gewinnt die Gruft doch.
  */
 const WRATH_DMG = 0.1,
+  /**
+   * ... aber nur bis zu diesem Zorn (dem fünften Fürsten) in vollem Maß; darüber hinaus legt jeder
+   * Zorn nur noch WRATH_DMG_LATE drauf. Sonst trifft nach einem Dutzend Fürsten alles vier- bis
+   * fünfmal so hart, und lange Partien enden an einzelnen Treffern.
+   */
+  WRATH_KNEE = 8.5,
+  WRATH_DMG_LATE = 0.05,
+  /**
+   * Dafür wird die Gruft jenseits des Knicks geiziger: je Zorn wächst die Pause zwischen zwei Herzen
+   * (und zwei Schlucken Blutdurst) um diesen Anteil. Spät stirbt man so am aufgelaufenen Schaden –
+   * abgestimmt darauf, dass Partien im Mittel so lange dauern wie mit dem vollen Zorn-Schaden.
+   */
+  WRATH_HEAL = 0.05,
   WRATH_SPEED = 0.01,
   WRATH_FLOW = 0.1,
   /** ... und hebt die Druckgrenze des Regisseurs */
   WRATH_PRESS = 0.5;
 /**
  * Der Zorn wächst mit jedem Fürsten schneller (der n-te legt 1 + WRATH_GROW * (n - 1) drauf):
- * wer sich mit Segen eindeckt, hält sonst ewig durch. Härter trifft die Brut damit ohne Grenze –
- * schneller und zahlreicher wird sie aber nur bis hierhin, und mehr als ALIVE_MAX stehen nie
- * zugleich im Raum.
+ * wer sich mit Segen eindeckt, hält sonst ewig durch. Härter trifft die Brut damit ohne Grenze
+ * (ab WRATH_KNEE flacher) – schneller und zahlreicher wird sie aber nur bis hierhin, und mehr als
+ * ALIVE_MAX stehen nie zugleich im Raum.
  */
 const WRATH_GROW = 0.35,
   WRATH_SPEED_MAX = 0.1,
@@ -556,7 +575,19 @@ const RIFT_MIN = 9,
   RIFT_FOLLOW = 4,
   /** ab diesen Wellen gibt es eine zweite und eine dritte Pforte */
   RIFT_TWO = 3,
-  RIFT_THREE = 9;
+  RIFT_THREE = 9,
+  /**
+   * Wohin eine Pforte rückt: bis Welle RIFT_FRONT_WAVES halten sich die Pforten beieinander (die Brut
+   * kommt als Front von einer Seite) und möglichst weit weg (es bleibt Zeit zu zielen). Danach dreht
+   * sich das je Welle um RIFT_TURN, bis sie sich mit RIFT_SPREAD um den Spieler verteilen: aus der
+   * Front wird eine Zange. Gewicht je Bogenmaß Winkelabstand (bis RIFT_ANGLE) bzw. für die volle Ferne.
+   */
+  RIFT_FRONT = 0.7,
+  RIFT_FRONT_WAVES = 6,
+  RIFT_TURN = 0.14,
+  RIFT_SPREAD = 0.7,
+  RIFT_ANGLE = 1.6,
+  RIFT_FAR = 1.5;
 export const RIFT: RGB = [0.72, 0.3, 1];
 
 const BLACK: RGB = [0, 0, 0];
@@ -1041,6 +1072,16 @@ export class Game {
   private get wrath(): number {
     const n = this.bossKills;
     return (n + (WRATH_GROW * n * (n - 1)) / 2) * this.diff.wrath;
+  }
+
+  /** So viel länger lässt die Gruft im späten Zorn auf Herzen und Blutdurst warten */
+  private get drought(): number {
+    return 1 + WRATH_HEAL * Math.max(0, this.wrath - WRATH_KNEE);
+  }
+  /** So viel härter trifft die Brut im Zorn */
+  private get wrathDmg(): number {
+    const w = this.wrath;
+    return 1 + WRATH_DMG * Math.min(w, WRATH_KNEE) + WRATH_DMG_LATE * Math.max(0, w - WRATH_KNEE);
   }
 
   /** So wahrscheinlich trägt ein neues Monster ein Mal */
@@ -2763,7 +2804,7 @@ export class Game {
       // Blutdurst: ein Kill heilt – aber nicht öfter als einmal (zweite Stufe: zweimal) je Sekunde
       if (this.perks.vamp && this.vampCool <= 0 && this.hp < this.maxHp) {
         this.hp = Math.min(this.maxHp, this.hp + 1);
-        this.vampCool = 1 / this.perks.vamp;
+        this.vampCool = ((1 + VAMP_COOL_WAVE * this.wave) * this.drought) / this.perks.vamp;
         this.healFlash = 1;
       }
       // Kills durch die Entladung heizen nur halb so stark auf – sie soll etwas kosten
@@ -2780,7 +2821,7 @@ export class Game {
       const loot = this.loot;
       const left = this.hp / this.diff.hp;
       const need = (left < 0.4 ? 0.17 : left < 0.7 ? 0.08 : 0.035) * loot;
-      const heartCool = (HEART_COOL + this.wave * HEART_COOL_WAVE) / loot;
+      const heartCool = ((HEART_COOL + this.wave * HEART_COOL_WAVE) * this.drought) / loot;
       if (lord) {
         // seine Beute fällt erst, wenn er zerborsten ist (siehe lordDying)
       } else if (big) {
@@ -3074,7 +3115,7 @@ export class Game {
       this.sfx.block();
       return;
     }
-    dmg *= (1 + WRATH_DMG * this.wrath) * this.toll;
+    dmg *= this.wrathDmg * this.toll;
     this.hp -= dmg;
     this.iframes = 0.35;
     this.hurtFlash = Math.min(1, 0.55 + dmg / 40);
@@ -5293,6 +5334,9 @@ export class Game {
         cells[n++] = i;
       }
     }
+    // erst Front, später Zange: unter null zieht es die Pforten zueinander, darüber auseinander
+    const spread = Math.min(RIFT_SPREAD, -RIFT_FRONT + RIFT_TURN * Math.max(0, this.wave - RIFT_FRONT_WAVES));
+    const far = (RIFT_FAR * Math.max(0, -spread)) / RIFT_FRONT;
     let best = -1e9,
       found = false;
     for (let tries = 0; tries < Math.min(n, 48); tries++) {
@@ -5305,8 +5349,9 @@ export class Game {
       let score = Math.random() * 1.5;
       if (!A.los(x, z, px, pz, A.shot)) score += 1.5;
       score -= (2.5 * Math.max(0, this.pvx * dx + this.pvz * dz)) / (d * SPEED);
+      if (far > 0) score += far * Math.min(1, (this.riftSteps(i, r.loose) - min) / 8);
       const a = Math.atan2(dz, dx);
-      for (const o of this.rifts) if (o !== r) score += 0.7 * Math.min(1.6, Math.abs(angDiff(a, Math.atan2(o.z - pz, o.x - px)))) - (Math.hypot(o.x - x, o.z - z) < 5 ? 2 : 0);
+      for (const o of this.rifts) if (o !== r) score += spread * Math.min(RIFT_ANGLE, Math.abs(angDiff(a, Math.atan2(o.z - pz, o.x - px)))) - (Math.hypot(o.x - x, o.z - z) < 5 ? 2 : 0);
       if (score > best) {
         best = score;
         r.x = x;
