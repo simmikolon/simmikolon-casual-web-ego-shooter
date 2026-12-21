@@ -24,6 +24,19 @@ export const SPARK: RGB = [1, 0.85, 0.4];
 export const RIME: RGB = [0.45, 0.92, 1];
 /** Farbe der Kälte, die die Brut erstarren lässt (Frosthauch, Raureif) */
 export const FROST: RGB = [0.62, 0.9, 1];
+/** Flammen und Glut: Funken der Lava, Brandherde, Feuer auf der Haut (je drei Töne von hell nach dunkel) */
+export const FLAME: RGB[] = [
+  [1, 0.85, 0.3],
+  [1, 0.5, 0.12],
+  [1, 0.25, 0.08],
+];
+export const EMBER_COLS: RGB[] = [
+  [1, 0.85, 0.35],
+  [1, 0.55, 0.14],
+  [1, 0.3, 0.08],
+];
+/** So lange brennt ein Monster, das Feuer gefangen hat (s) */
+export const BURN_TIME = 3;
 /** Staub, wo etwas aufschlägt oder aufsetzt */
 export const DUST: RGB = [0.6, 0.62, 0.56];
 /** Dorthin färben sich Nebel und Schneetreiben unter dem Blutmond */

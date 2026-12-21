@@ -43,7 +43,7 @@ liegen meist in Blöcken beisammen, Theme-, Licht- und Zeichenmethoden aber weit
 | ~~Nebel~~ (erledigt: `mechanics/mist.ts`) | `initMist` 7480 … `drawMist` | `MIST_*` |
 | ~~Schnee, Eis, Eiszapfen~~ (erledigt: `mechanics/snow.ts`) | `skid` 7251 … `updateSnow`, `icefall`/`updateIcicles` 8787, `snowTheme` 8856, `drawSnow` 9765 | `ICE_*`, `SNOW_*`, `FLAKES`, `WHITE_*`, `ICICLE_*`, `NUMB_*`, `SQUALL_*` |
 | ~~Unwetter (Sturmfeste)~~ (erledigt: `mechanics/storm.ts`) | `startFront` 4084 … `thunderbolts`, `stormTheme` 8961, `drawStorm` 9855 | `BOLT_*`, `ROD_*`, `POOL_DMG`, `FRONT_*`, `RAIN*`, `VOLT` |
-| Funkenflug, Brocken, Brand (Hölle) | `startCinders` 4435 … `hail`, `cinderTheme` 8888, `cinderLights` 9969, `drawCinders` 10000 | `CINDER*`, `SEAR_*`, `METEOR_*`, `FIRE_*`, `LAVA_SEAR`, `PITCH_SEAR` |
+| ~~Funkenflug, Brocken, Brand (Hölle)~~ (erledigt: `mechanics/hell.ts`) | `startCinders` 4435 … `hail`, `cinderTheme` 8888, `cinderLights` 9969, `drawCinders` 10000 | `CINDER*`, `SEAR_*`, `METEOR_*`, `FIRE_*`, `LAVA_SEAR`, `PITCH_SEAR` |
 | Tech-Labor | `initLab` 7635 … `drawLab` | `LASER_*`, `LOCK_*`, `TANK*`, `KRYO_R`, `TESLA_N`, `PLASMA_R`, `CUT_*`, `laserState`, `laserDist2` |
 | Kulisse (Requisiten, Getier, Tiefe, Fußspuren) | `initScene` 8277 … `drawScene` | `PROP_FAR`, `STRING_FAR`, `EYE_*`, `CRITTER_*`, `C_*`, `DEEP_*`, `STEP_*` |
 
@@ -100,9 +100,9 @@ if (A.hasWater) this.flood.spray(dt);
    mit `Math.random()`, in dieser Reihenfolge. Ziehen sie in eigene Module um, müssen sie
    weiterhin in derselben Reihenfolge und vor allen anderen Zufallsaufrufen laufen. Also
    Import-Reihenfolge Unwetter → Schnee → Funken, und kein anderer Modul-Code mit Zufall
-   dazwischen. `RAIN` steckt jetzt in `mechanics/storm.ts`, `FLAKES` in `mechanics/snow.ts`;
-   `game.ts` importiert beide in dieser Reihenfolge nach den übrigen Mechaniken, die Funken
-   kommen als Import dahinter. `hud.ts` und `main.ts`
+   dazwischen. Erledigt: `RAIN`, `FLAKES` und `CINDERS` stecken in `mechanics/storm.ts`,
+   `snow.ts` und `hell.ts`; `game.ts` importiert sie in dieser Reihenfolge als letzte
+   Mechaniken, und das muss so bleiben. `hud.ts` und `main.ts`
    dürfen diese Module nicht vor `game.ts` importieren.
 3. **Reihenfolge der Lichter.** In `draw()` werden die Lichter nach Wichtigkeit gesammelt; das
    Limit schneidet hinten ab. Die Lichter einer Mechanik müssen an derselben Stelle
@@ -113,7 +113,9 @@ if (A.hasWater) this.flood.spray(dt);
 5. Bild-Hashes gelten nur auf demselben Rechner (Browser-Version). Meldet der Test „anderer
    Rechner“, zählen nur die Spielstände; das ist in Ordnung.
 6. `tsc --noUnusedLocals` meldet schon vor dem Umbau vier Stellen (`audio.ts` timer, zwei in
-   `game.ts`, `art/labor.ts` RED_LO). Die sind nicht neu.
+   `game.ts`, `art/labor.ts` RED_LO). Die sind nicht neu. Eine der beiden aus `game.ts`
+   („All variables are unused“ im Bild der Glutbrocken) steht seit dem Umzug der Hölle in
+   `mechanics/hell.ts`; es bleiben vier.
 7. **Grün heißt nicht abgedeckt.** Der Rauchtest erreicht nicht jeden Zweig (bei der Flut z. B.
    nie das Ertrinken, weil der Bot die Flut meidet). Darum je Mechanik:
    - `npm run smoke -- --abdeckung` vor dem Umbau: `smoke-out/abdeckung.txt` listet je Datei die

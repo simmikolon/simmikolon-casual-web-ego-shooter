@@ -12,8 +12,9 @@ import { buildVisor } from './art/visor';
 import { FLOOD_TOP } from './game/arena';
 import { ARENAS } from './game/arenas';
 import { DIFFICULTIES, DIFF_DEFAULT, DIFF_LEGACY } from './game/difficulty';
-import { EYE, Game, LORE, METEOR_R } from './game/game';
+import { EYE, Game, LORE } from './game/game';
 import { BOLT_R } from './game/mechanics/storm';
+import { METEOR_R } from './game/mechanics/hell';
 import { CORES, CORE_KINDS, WEAPONS, WEAPON_KINDS, type CoreKind, type WeaponKind } from './game/data/arms';
 import { ENEMIES, MARKS, SQUADS, type EType, type Mark } from './game/data/enemies';
 import { MUTATORS, PERKS, type MutId, type PerkId } from './game/data/perks';
@@ -491,7 +492,7 @@ function boot(): void {
     const tide = (g.flood.dueIn > 0 || g.flood.up) && g.y >= FLOOD_TOP;
     // ... und wer vor der Gewitterfront unter Dach steht, tritt nicht hinaus ins Freie
     // ... und ebenso wenig in den Funkensturm der Hölle
-    const front = (g.storm.left > 0 || (g.storm.dueIn > 0 && g.storm.dueIn < 2) || g.cinderLeft > 0 || (g.cinderIn > 0 && g.cinderIn < 2)) && !A.openSky(g.x, g.z);
+    const front = (g.storm.left > 0 || (g.storm.dueIn > 0 && g.storm.dueIn < 2) || g.hell.left > 0 || (g.hell.dueIn > 0 && g.hell.dueIn < 2)) && !A.openSky(g.x, g.z);
     // ... und im Labor läuft er in keine Laserschranke, die brennt oder gleich zündet
     const lab = g.lasers.length > 0;
     if (!A.hasLava && !tide && !front && !lab) return c;
@@ -548,7 +549,7 @@ function boot(): void {
     // ... und nicht aus dem Trockenen in die Flut
     if ((g.flood.dueIn > 0 || g.flood.up) && g.y >= FLOOD_TOP) for (const d of [1.5, 2.6, 3.8]) if (A.groundAt(g.x + wx * d, g.z + wz * d) < FLOOD_TOP) return { ...c, dash: false };
     // ... und nicht aus dem Schutz des Dachs hinaus in die Gewitterfront
-    if ((g.storm.left > 0 || g.cinderLeft > 0) && !A.openSky(g.x, g.z)) for (const d of [1.5, 2.6, 3.8]) if (A.openSky(g.x + wx * d, g.z + wz * d)) return { ...c, dash: false };
+    if ((g.storm.left > 0 || g.hell.left > 0) && !A.openSky(g.x, g.z)) for (const d of [1.5, 2.6, 3.8]) if (A.openSky(g.x + wx * d, g.z + wz * d)) return { ...c, dash: false };
     // ... und nicht gegen eine Kante, an der er hängen bliebe
     if (A.hasHeights) for (const d of [0.8, 1.6, 2.4, 3.2]) if (A.groundAt(g.x + wx * d, g.z + wz * d) > g.y + 0.55) return { ...c, dash: false };
     return c;
@@ -660,8 +661,8 @@ function boot(): void {
     };
     for (const p of g.puddles) away(p.x, p.z, p.r + 0.35);
     // Glutbrocken: runter vom Mal, bevor er einschlägt – und heraus aus den Brandherden, die er hinterlässt
-    for (const b of g.blazes) if (b.t < b.life - 0.6 && Math.abs(g.y - b.y) < 1) away(b.x, b.z, b.r + 0.4);
-    for (const m of g.meteors) if (m.t < m.at && Math.abs(g.y - m.y) < 1.3 && away(m.x, m.z, METEOR_R + 0.6) && botSkill.dash && g.dashCool <= 0 && m.at - m.t < 0.3) dash = true;
+    for (const b of g.hell.blazes) if (b.t < b.life - 0.6 && Math.abs(g.y - b.y) < 1) away(b.x, b.z, b.r + 0.4);
+    for (const m of g.hell.meteors) if (m.t < m.at && Math.abs(g.y - m.y) < 1.3 && away(m.x, m.z, METEOR_R + 0.6) && botSkill.dash && g.dashCool <= 0 && m.at - m.t < 0.3) dash = true;
     for (const s of g.globs) if (away(s.tx, s.tz, 1.6) && botSkill.dash && g.dashCool <= 0 && s.T - s.t < 0.25) dash = true;
     // Schneidstrahl des Maschinenfürsten: kurz bevor ein Arm über einen hinwegstreicht, ihm entgegen hindurchspringen
     const cut = g.cutter,
@@ -702,7 +703,7 @@ function boot(): void {
     }
     // die Gewitterfront: unter das nächste Dach, kurz bevor sie losbricht und solange sie tobt –
     // und genauso vor dem Funkensturm der Hölle (dort auch, solange man noch brennt)
-    if ((g.storm.left > 0 || (g.storm.dueIn > 0 && g.storm.dueIn < 3.2) || g.cinderLeft > 0 || (g.cinderIn > 0 && g.cinderIn < 3.6) || g.ablaze) && g.exposed) {
+    if ((g.storm.left > 0 || (g.storm.dueIn > 0 && g.storm.dueIn < 3.2) || g.hell.left > 0 || (g.hell.dueIn > 0 && g.hell.dueIn < 3.6) || g.hell.ablaze) && g.exposed) {
       const roof = g.arena.nearestRoof(g.x, g.z);
       if (roof) {
         botPath(g, roof.x, roof.z);
@@ -841,7 +842,7 @@ function boot(): void {
     // &whiteout: über der Frostwarte bricht gleich das Schneetreiben los (&whiteout=N: es tobt N Sekunden)
     if (params.has('whiteout') && g.arena.hasSnow) g.snow.start(Number(params.get('whiteout')) || 12);
     // &funkensturm: über der Hölle bricht gleich der Funkensturm los (&funkensturm=N: er tobt N Sekunden)
-    if (params.has('funkensturm') && g.arena.hasEmbers) g.startCinders(2.5, Number(params.get('funkensturm')) || 12);
+    if (params.has('funkensturm') && g.arena.hasEmbers) g.hell.start(2.5, Number(params.get('funkensturm')) || 12);
     // &siegel=auf: alle Eissiegel der Frostwarte sind schon gebrochen
     if (params.get('siegel') === 'auf') g.seals.openAll();
     // &alarm: im Tech-Labor heult gleich der Alarm, dann ist abgeriegelt (&alarm=N: N Sekunden lang)
@@ -991,7 +992,7 @@ function boot(): void {
       const press = blocks.join(' ');
       const tot = lv.reduce((a, b) => a + b, 0);
       out.push(
-        `run ${k}: t=${game.time.toFixed(0)}s kills=${game.kills} score=${game.score} wave=${game.wave} gedränge=[${press}] zurück=${game.recalls}${fleeLog.length ? ' flucht=' + fleeLog.join(' ') : ''}${trace ? ` takt=${beat.map((b, i) => Array.from(b, (v, j) => (v / Math.max(1, beatN[i][j])).toFixed(1)).join('/')).join(' ')}` + ' fürstkampf=' + duel.map((d) => `${(d[0] / 60).toFixed(0)}s:${((d[1] / Math.max(1, d[0])) * 3600).toFixed(0)}:${(d[2] / Math.max(1, d[0])).toFixed(1)}:${((d[3] / Math.max(1, d[0])) * 100).toFixed(0)}:${(d[4] / Math.max(1, d[0])).toFixed(1)}`).join('|') + ' halt=' + stall.join(' ') + ' verlauf=' + course.join(' ') + (game.dead ? ` ende=${Math.round(last[0] ?? 0)}/${Math.round(Math.max(0, ...lastHit))}/${game.enemies.filter((e) => e.state !== 4 && Math.hypot(e.x - game.x, e.z - game.z) < 4).length}/${game.maxHp}` : '') : ''} cores=${game.corePicks} kerne=${CORE_KINDS.map((c) => c + ':' + (game.coreLog[c] ?? 0)).join(',')} waffen=${WEAPON_KINDS.map((c) => c + ':' + (game.armLog[c] ?? 0)).join(',')} entl=${game.discharges} nova=${game.novas} sprung=${game.dashes} glut=${game.scorches} fürst=${game.bossKills} altar=${game.boons} kraft=${game.powerPicks} licht=${game.lifePicks}/${game.revives} segen=${game.perkList.map((id) => id + (game.perks[id] > 1 ? game.perks[id] : '')).join('+') || '-'} multi=${game.bestMulti} male=${game.eliteKills} dieb=${game.thiefKills}/${game.thiefSeen} galle=${game.acidBurns} eigentor=${game.ownGoals} blitz=${game.storm.kills}/${game.storm.shocks} funken=${game.cinderStorms}/${game.ignitions} brocken=${game.meteorKills}/${game.meteorHits} brand=${game.fireBurns} laser=${game.laserKills}/${game.laserHits} tanks=${game.tankBursts}/${game.tankKills} alarm=${game.lockdowns} strahl=${game.beamKills}/${game.beamHits} nebel=${game.mist.tides} lampe=${game.torch.uses} türen=${game.doors.opens} siegel=${game.seals.log.map((t) => t.toFixed(0)).join('/') || '-'} rotten=${game.squads}/${game.routs} mut=${game.mutLog.join('+') || '-'} lv%=${lv
+        `run ${k}: t=${game.time.toFixed(0)}s kills=${game.kills} score=${game.score} wave=${game.wave} gedränge=[${press}] zurück=${game.recalls}${fleeLog.length ? ' flucht=' + fleeLog.join(' ') : ''}${trace ? ` takt=${beat.map((b, i) => Array.from(b, (v, j) => (v / Math.max(1, beatN[i][j])).toFixed(1)).join('/')).join(' ')}` + ' fürstkampf=' + duel.map((d) => `${(d[0] / 60).toFixed(0)}s:${((d[1] / Math.max(1, d[0])) * 3600).toFixed(0)}:${(d[2] / Math.max(1, d[0])).toFixed(1)}:${((d[3] / Math.max(1, d[0])) * 100).toFixed(0)}:${(d[4] / Math.max(1, d[0])).toFixed(1)}`).join('|') + ' halt=' + stall.join(' ') + ' verlauf=' + course.join(' ') + (game.dead ? ` ende=${Math.round(last[0] ?? 0)}/${Math.round(Math.max(0, ...lastHit))}/${game.enemies.filter((e) => e.state !== 4 && Math.hypot(e.x - game.x, e.z - game.z) < 4).length}/${game.maxHp}` : '') : ''} cores=${game.corePicks} kerne=${CORE_KINDS.map((c) => c + ':' + (game.coreLog[c] ?? 0)).join(',')} waffen=${WEAPON_KINDS.map((c) => c + ':' + (game.armLog[c] ?? 0)).join(',')} entl=${game.discharges} nova=${game.novas} sprung=${game.dashes} glut=${game.scorches} fürst=${game.bossKills} altar=${game.boons} kraft=${game.powerPicks} licht=${game.lifePicks}/${game.revives} segen=${game.perkList.map((id) => id + (game.perks[id] > 1 ? game.perks[id] : '')).join('+') || '-'} multi=${game.bestMulti} male=${game.eliteKills} dieb=${game.thiefKills}/${game.thiefSeen} galle=${game.acidBurns} eigentor=${game.ownGoals} blitz=${game.storm.kills}/${game.storm.shocks} funken=${game.hell.storms}/${game.hell.ignitions} brocken=${game.hell.meteorKills}/${game.hell.meteorHits} brand=${game.hell.fireBurns} laser=${game.laserKills}/${game.laserHits} tanks=${game.tankBursts}/${game.tankKills} alarm=${game.lockdowns} strahl=${game.beamKills}/${game.beamHits} nebel=${game.mist.tides} lampe=${game.torch.uses} türen=${game.doors.opens} siegel=${game.seals.log.map((t) => t.toFixed(0)).join('/') || '-'} rotten=${game.squads}/${game.routs} mut=${game.mutLog.join('+') || '-'} lv%=${lv
           .slice(1)
           .map((v) => Math.round((v / tot) * 100))
           .join('/')} | ${marks.join(' ')}`,
@@ -1065,10 +1066,10 @@ function boot(): void {
       [0.2, 0.55, 0.8, 0.93].forEach((k, i) => {
         const x = s.x - 4.2 + i * 2.8,
           z = s.z - 6;
-        game.meteors.push({ x, z, y: A.surfaceAt(x, z), r: METEOR_R, t: k * 1.5, at: 1.5, dmg: 0, ox: -2.4, oz: -1.2, seed: i * 7 });
+        game.hell.meteors.push({ x, z, y: A.surfaceAt(x, z), r: METEOR_R, t: k * 1.5, at: 1.5, dmg: 0, ox: -2.4, oz: -1.2, seed: i * 7 });
       });
-      game.blazes.push({ x: s.x - 2.6, y: A.surfaceAt(s.x - 2.6, s.z - 9.5), z: s.z - 9.5, r: 1, t: 0.6, life: 1e9, seed: 3 });
-      game.blazes.push({ x: s.x + 2.6, y: A.surfaceAt(s.x + 2.6, s.z - 9.5), z: s.z - 9.5, r: 1, t: 0.6, life: 1e9, seed: 11 });
+      game.hell.blazes.push({ x: s.x - 2.6, y: A.surfaceAt(s.x - 2.6, s.z - 9.5), z: s.z - 9.5, r: 1, t: 0.6, life: 1e9, seed: 3 });
+      game.hell.blazes.push({ x: s.x + 2.6, y: A.surfaceAt(s.x + 2.6, s.z - 9.5), z: s.z - 9.5, r: 1, t: 0.6, life: 1e9, seed: 11 });
     }
     testWave(game);
     if (testCore) game.giveCore(testCore);
@@ -1493,9 +1494,9 @@ function boot(): void {
     const hell = game.arena.hasEmbers;
     const weather = game.arena.hasStorm || game.arena.hasSnow || hell;
     const quiet = mode === 'paused' || mode === 'settings';
-    audio.setStorm(!weather || quiet ? 0 : inTitle ? 0.6 : hell ? 0.3 + 0.7 * game.cinder : 1, game.stormRoof, game.gust, game.arena.hasSnow || hell);
+    audio.setStorm(!weather || quiet ? 0 : inTitle ? 0.6 : hell ? 0.3 + 0.7 * game.hell.fury : 1, game.stormRoof, game.gust, game.arena.hasSnow || hell);
     // die Hölle brennt: ein Grollen aus der Tiefe, das im Funkensturm zum Brausen anschwillt
-    audio.setInferno(!hell || quiet ? 0 : inTitle ? 0.3 : 0.24 + 0.76 * game.cinder, game.stormRoof);
+    audio.setInferno(!hell || quiet ? 0 : inTitle ? 0.3 : 0.24 + 0.76 * game.hell.fury, game.stormRoof);
     // das Tech-Labor summt: Trafos und Lüftung – im Alarm legt sich ein Dröhnen darunter
     audio.setLab(game.lasers.length === 0 || quiet ? 0 : inTitle ? 0.5 : 0.8, inTitle ? 0 : game.alarm);
     // in der Nebelklamm raunt der Nebel, je dichter er um einen steht
