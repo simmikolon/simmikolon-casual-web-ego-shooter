@@ -3,7 +3,7 @@
 // Monster, der Fürst des Blutmonds und seine Segen, Geschosse, Pickups, die
 // Glut mancher Arenen und der Spawn-Regisseur. Wie hart das alles ausfällt, bestimmt der
 // Schwierigkeitsgrad (difficulty.ts).
-import { Arena, FLOOD_TOP, LAVA_DEPTH, STEP_UP, type Door, type Gate } from './arena';
+import { Arena, LAVA_DEPTH, STEP_UP, type Door, type Gate } from './arena';
 import type { ArenaDef, PropDef } from './arena-def';
 import { DIFFICULTIES, DIFF_DEFAULT, type Difficulty } from './difficulty';
 import { Particles } from './particles';
@@ -16,6 +16,7 @@ import { CORES, CORE_KINDS, type CoreKind, HOT_LEVEL, LEVEL_AT, LEVEL_COLORS, LE
 import { ASH, ASH_LORD, BILE, BRASS, ENEMIES, type EType, GOLD, HELL_LORD, INFERNO, INTROS, INTRO_ORDER, MARKS, MARK_IDS, type Mark, PLASM, SOUL_OF, SQUADS, TECH_LORD, WISP } from './data/enemies';
 import { FROST, MUTATORS, MUT_IDS, type MutId, PERKS, PERK_IDS, type PerkId } from './data/perks';
 import type { Arc, Blade, Blast, Blaze, Bolt, Controls, Critter, Cutter, Decal, Enemy, FlashLight, Footstep, Glob, Hatch, Icicle, Laser, Meteor, Missile, Omen, Pickup, PickupKind, Puddle, Rift, Ring, Shatter, Shot, Spatter, Tank, Tracer, V3, Vortex, Wisp } from './entities';
+import { FLOOD_SLOW, Flood, SPRAY, TIDE, WATER_SLOW, WATER_SLOW_MOB } from './mechanics/flood';
 
 export const EYE = 0.6;
 const PLAYER_R = 0.28;
@@ -32,7 +33,8 @@ const LAVA_TICK = 0.45;
 /** So tief sinkt die Kamera beim Waten */
 const WADE_DIP = 0.2;
 
-// ---------------------------------------------------------------- Gelände, Wasser, Flut
+// ---------------------------------------------------------------- Gelände
+// (Wasser und Flut: mechanics/flood.ts)
 
 /** Wer über eine Kante tritt, fällt */
 const GRAVITY = 22;
@@ -41,25 +43,6 @@ const EYE_UP = 4.5,
   EYE_DOWN = 14;
 /** Im Sprung nimmt man auch eine halbe Etage: vom Markt auf die Arkaden */
 const DASH_STEP = 0.56;
-/** Wasser bremst – den Spieler wenig, Läufer deutlich; Flieger gar nicht */
-const WATER_SLOW = 0.76,
-  WATER_SLOW_MOB = 0.6;
-/** Die Flut des Flutfürsten: Vorwarnung, Anstieg, Dauer, Ablauf – und die Pause bis zur nächsten */
-const FLOOD_WARN = 3,
-  FLOOD_RISE = 0.7,
-  FLOOD_HOLD = 4.5,
-  FLOOD_FALL = 1.3,
-  FLOOD_COOL = 15;
-/** Während der Vorwarnung sickert sie schon über das Pflaster */
-const FLOOD_SEEP = 0.07;
-/** Schaden je Schlag, solange der Spieler in der Flut steht, und der Takt dazu */
-const FLOOD_DMG = 5,
-  FLOOD_TICK = 0.5,
-  FLOOD_SLOW = 0.62;
-/** So tief muss man in ihr stehen, damit sie zählt */
-const FLOOD_DEEP = 0.14;
-const SPRAY: RGB = [0.62, 0.9, 0.95];
-const TIDE: RGB = [0.72, 0.36, 1.0];
 
 // ---- Unwetter (Sturmfeste)
 /** In diesem Umkreis trifft ein Blitz */
@@ -1131,16 +1114,8 @@ export class Game {
   private readonly bone: boolean;
   /** ... bzw. den Flutfürsten, der das Wasser steigen lässt */
   private readonly tide: boolean;
-  /** Pegel der Flut über Höhe null (0 = keine) */
-  flood = 0;
-  /** 0 = Ruhe, 1 = sie kündigt sich an, 2 = steigt, 3 = steht, 4 = läuft ab */
-  floodPhase = 0;
-  /** Zeit in der laufenden Phase */
-  floodT = 0;
-  private floodCool = 0;
-  private tideT = 0;
-  /** Wie oft die Flut den Spieler erwischt hat. */
-  drownings = 0;
+  /** die Flut, die er ruft (mechanics/flood.ts) */
+  readonly flood = new Flood(this);
   omens: Omen[] = [];
 
   // Unwetter
@@ -1468,7 +1443,7 @@ export class Game {
 
   constructor(
     def: ArenaDef,
-    private sfx: Audio,
+    readonly sfx: Audio,
     /** der Schwierigkeitsgrad dieser Partie */
     readonly diff: Difficulty = DIFFICULTIES[DIFF_DEFAULT],
   ) {
@@ -1583,7 +1558,7 @@ export class Game {
   }
 
   /** So viel von jedem Schaden kommt an: Schwierigkeitsgrad mal Steinhaut */
-  private get toll(): number {
+  get toll(): number {
     return this.diff.hurt * Math.pow(0.85, this.perks.skin);
   }
 
@@ -1680,8 +1655,8 @@ export class Game {
     if (A.doors.length > 0) this.updateDoors(dt);
     if (A.hasDark) this.updateTorch(dt);
     if (A.hasMist) this.updateMist(dt);
-    if (this.floodPhase > 0 || this.floodCool > 0) this.updateFlood(dt);
-    if (A.hasWater) this.updateSpray(dt);
+    this.flood.update(dt);
+    if (A.hasWater) this.flood.spray(dt);
     this.flowT -= dt;
     if (this.flowT <= 0) {
       this.flowT = 0.15;
@@ -1781,7 +1756,7 @@ export class Game {
     const A = this.arena;
     const terrain = A.hasHeights || A.hasWater;
     // Wasser bremst, die Flut erst recht – im Sprung ist man darüber hinweg
-    const flooded = this.dashT <= 0 && this.floodPhase >= 2 && this.flood - this.y > FLOOD_DEEP;
+    const flooded = this.dashT <= 0 && this.flood.deep(this.y);
     const speed = SPEED * (1 + 0.12 * this.perks.swift) * (flooded ? FLOOD_SLOW : this.wet ? WATER_SLOW : 1) * (this.numb > 0 ? NUMB_SLOW : 1);
     const wx = (fx * mz - fz * mx) * speed,
       wz = (fz * mz + fx * mx) * speed;
@@ -1825,13 +1800,7 @@ export class Game {
       this.wading(dt, Math.hypot(this.pvx, this.pvz));
     }
     // die Flut: wer in ihr steht, den zehrt sie aus
-    if (flooded) {
-      this.tideT += dt;
-      if (this.tideT >= FLOOD_TICK) {
-        this.tideT -= FLOOD_TICK;
-        this.drown();
-      }
-    } else this.tideT = Math.max(0, this.tideT - dt * 0.5);
+    this.flood.soak(dt, flooded);
 
     // Glut: begehbar, aber sie kostet Leben – der Notausgang, wenn die Stege versperrt sind.
     // Im Sprung ist man darüber hinweg.
@@ -2512,7 +2481,7 @@ export class Game {
             hit = true;
           } else m.z = nz;
           m.y += m.vy * h;
-          const gy = Math.max(A.groundAt(m.x, m.z), this.flood) + 0.1;
+          const gy = Math.max(A.groundAt(m.x, m.z), this.flood.level) + 0.1;
           if (m.y < gy) {
             m.y = gy;
             if (m.vy < -2) hit = true;
@@ -3645,22 +3614,7 @@ export class Game {
     if (this.hp <= 0) this.die();
   }
 
-  /** Die Flut zehrt am Spieler – wie die Glut kein Treffer von außen. */
-  private drown(): void {
-    if (this.dead) return;
-    this.hp -= FLOOD_DMG * this.toll;
-    this.drownings++;
-    this.hurtFlash = Math.max(this.hurtFlash, 0.45);
-    this.shake = Math.min(2.5, this.shake + 0.35);
-    for (let i = 0; i < 10; i++) {
-      const a = Math.random() * 6.283;
-      this.parts.spawn(this.x + Math.cos(a) * 0.3, this.flood + 0.03, this.z + Math.sin(a) * 0.3, Math.cos(a) * rand(0.3, 1.2), rand(1.2, 2.8), Math.sin(a) * rand(0.3, 1.2), rand(0.3, 0.6), 0.05, TIDE, 5, 1);
-    }
-    this.sfx.drown();
-    if (this.hp <= 0) this.die();
-  }
-
-  private die(): void {
+  die(): void {
     if (this.perks.phoenix && !this.phoenixUsed) {
       // Phönix: einmal aus der Asche – mit einer Schockwelle, die Luft verschafft
       this.phoenixUsed = true;
@@ -3698,7 +3652,7 @@ export class Game {
     this.shake = 2.2;
     // was gerade an einem zehrt, lässt kurz los
     this.lavaT = -1;
-    this.tideT = -1;
+    this.flood.soakT = -1;
     this.blazeT = -1;
     this.sear = 0;
     this.ablaze = false;
@@ -3885,7 +3839,7 @@ export class Game {
         for (const o of this.enemies) if (o.type === 'skull' && o.state !== S_DYING) skulls++;
         if (e.act === ACT_SUMMON && skulls >= 8) e.act = ACT_FAN;
         // der Flutfürst ruft statt des Rings das Wasser – steht es noch, bleibt es beim Ring
-        if (e.act === ACT_RING && this.tide && this.floodPhase === 0 && this.floodCool <= 0) e.act = ACT_FLOOD;
+        if (e.act === ACT_RING && this.tide && this.flood.phase === 0 && this.flood.cool <= 0) e.act = ACT_FLOOD;
         // der Sturmfürst ruft statt des Rings die Gewitterfront – tobt sie schon, schleudert er Blitze (siehe volley)
         if (e.act === ACT_RING && this.storm && this.frontPhase === 0 && this.frontCool <= 0) e.act = ACT_STORM;
         // der Frostfürst ruft statt des Rings den Whiteout – tobt er schon, lässt er Eiszapfen fallen (siehe volley)
@@ -3932,7 +3886,7 @@ export class Game {
       }
       if (e.t < (e.act === ACT_SUMMON ? 0.8 : d.windup) * Math.max(0.75, tempo)) return;
       if (e.act === ACT_FLOOD) {
-        this.startFlood();
+        this.flood.start();
         this.flashes.push({ x: e.x, y: cy, z: e.z, radius: 9, col: TIDE, t: 0, life: 0.4, ball: 0 });
       } else if (e.act === ACT_STORM) {
         this.startFront(FRONT_WARN_LORD, 5.5 + Math.min(3, this.bossCount) + (rage ? 1.5 : 0));
@@ -4827,97 +4781,6 @@ export class Game {
     this.sfx.meteorWarn();
   }
 
-  // ---------------------------------------------------------------- Flut
-
-  /** Der Flutfürst ruft das Wasser: erst sickert es über das Pflaster, dann steigt es. */
-  private startFlood(): void {
-    if (this.floodPhase !== 0) return;
-    this.floodPhase = 1;
-    this.floodT = 0;
-    this.sfx.floodWarn();
-  }
-
-  /** Lässt die Flut sofort ablaufen (der Fürst ist gefallen). */
-  private endFlood(): void {
-    if (this.floodPhase === 0 || this.floodPhase === 4) return;
-    // läuft von dem Pegel ab, den sie gerade hat
-    this.floodT = FLOOD_FALL * (1 - this.flood / FLOOD_TOP);
-    this.floodPhase = 4;
-  }
-
-  /** Sekunden, bis die Flut steigt (0 = keine Warnung läuft) */
-  get floodIn(): number {
-    return this.floodPhase === 1 ? FLOOD_WARN - this.floodT : 0;
-  }
-
-  /** Steht die Flut hoch genug, um zu schaden (oder ist sie auf dem Weg dorthin)? */
-  get floodUp(): boolean {
-    return this.floodPhase === 2 || this.floodPhase === 3;
-  }
-
-  private updateFlood(dt: number): void {
-    this.floodCool = Math.max(0, this.floodCool - dt);
-    if (this.floodPhase === 0) return;
-    this.floodT += dt;
-    const t = this.floodT;
-    if (this.floodPhase === 1) {
-      this.flood = FLOOD_SEEP * Math.min(1, t / (FLOOD_WARN * 0.6));
-      if (t >= FLOOD_WARN) {
-        this.floodPhase = 2;
-        this.floodT = 0;
-        this.shake = Math.min(2.5, this.shake + 0.7);
-        this.sfx.floodRise();
-      }
-    } else if (this.floodPhase === 2) {
-      const k = Math.min(1, t / FLOOD_RISE);
-      this.flood = lerp(FLOOD_SEEP, FLOOD_TOP, k * k * (3 - 2 * k));
-      if (t >= FLOOD_RISE) {
-        this.floodPhase = 3;
-        this.floodT = 0;
-      }
-    } else if (this.floodPhase === 3) {
-      // sie wogt leicht
-      this.flood = FLOOD_TOP + Math.sin(t * 2.6) * 0.012;
-      if (t >= FLOOD_HOLD) {
-        this.floodPhase = 4;
-        this.floodT = 0;
-      }
-    } else {
-      const k = Math.min(1, t / FLOOD_FALL);
-      this.flood = FLOOD_TOP * (1 - k) * (1 - k);
-      if (t >= FLOOD_FALL) {
-        this.floodPhase = 0;
-        this.flood = 0;
-        this.floodCool = FLOOD_COOL;
-      }
-    }
-    // Blasen steigen auf, wo sie steht – nur in der Nähe des Spielers
-    if (this.flood > 0.02 && Math.random() < dt * (this.floodPhase === 1 ? 26 : 40)) {
-      const a = Math.random() * 6.283,
-        d = Math.sqrt(Math.random()) * 9;
-      const x = this.x + Math.cos(a) * d,
-        z = this.z + Math.sin(a) * d;
-      if (!this.arena.isSolid(x, z) && this.arena.groundAt(x, z) < this.flood) {
-        this.parts.spawn(x, this.flood + 0.02, z, rand(-0.2, 0.2), rand(0.5, 1.5), rand(-0.2, 0.2), rand(0.3, 0.7), 0.04, TIDE, -0.4, 1);
-      }
-    }
-  }
-
-  /** Gischt am Fuß der Wasserfälle – nur in Sichtweite des Spielers. */
-  private updateSpray(dt: number): void {
-    for (const f of this.arena.falls) {
-      const d = Math.hypot(f.x - this.x, f.z - this.z);
-      if (d > 22) continue;
-      if (Math.random() > dt * 46 * f.w) continue;
-      const along = rand(-0.5, 0.5) * f.w;
-      const x = f.x + (f.dz !== 0 ? along : f.dx * rand(0.05, 0.4)),
-        z = f.z + (f.dx !== 0 ? along : f.dz * rand(0.05, 0.4));
-      // feiner Dunst, der aufsteigt und abtreibt
-      if (Math.random() < 0.6) this.parts.spawn(x, f.y + rand(0, 0.25), z, f.dx * rand(0.2, 1.3) + rand(-0.3, 0.3), rand(0.5, 2.2), f.dz * rand(0.2, 1.3) + rand(-0.3, 0.3), rand(0.4, 0.9), rand(0.035, 0.06), SPRAY, 4, 0.35);
-      else this.parts.spawn(x, f.y + rand(0.1, 0.5), z, f.dx * rand(0.1, 0.5), rand(0.1, 0.5), f.dz * rand(0.1, 0.5), rand(0.7, 1.5), rand(0.05, 0.085), [0.5, 0.72, 0.8], -0.5, 0.2);
-    }
-  }
-
   /**
    * Glutsäulen des Aschefürsten: Male glimmen auf dem Boden, kurz darauf bricht dort die Glut
    * hervor. Die erste Salve zielt auf den Spieler und streut um ihn herum – stehenbleiben ist
@@ -5010,7 +4873,7 @@ export class Game {
     for (const s of this.shots) s.life = 0;
     for (const s of this.globs) s.done = true;
     this.omens = this.omens.filter((o) => o.t >= o.at);
-    this.endFlood();
+    this.flood.end();
     // mit ihm legt sich die Front; Male, die noch glimmen, verlöschen
     this.bolts = this.bolts.filter((b) => b.t >= b.at);
     this.endFront();
@@ -5055,7 +4918,7 @@ export class Game {
     this.parts.burst(e.x, cy, e.z, 40, WHITE, 5, 0.6, 0.06, 3);
     this.rings.push({ x: e.x, z: e.z, radius: 9, col: this.bossCol, t: 0, life: 0.7, glow: 1.4 });
     this.addDecal(e.x, e.z, 2.6, this.ash || this.hell ? [0.3, 0.12, 0.05] : this.tech ? [0.08, 0.3, 0.16] : [0.3, 0.1, 0.4]);
-    this.endFlood();
+    this.flood.end();
     this.shake = 2.5;
     this.screenFlash = Math.max(this.screenFlash, 0.3);
     this.sfx.explode();
@@ -5248,7 +5111,7 @@ export class Game {
       // Raserei (Mal), der Glockenschlag des Glöckners und Hetzjagd (Mutator) machen Beine
       const haste = e.mark === 'haste';
       const fast = haste || e.frenzy > 0;
-      const slow = !ground ? 1 : this.floodPhase >= 2 && this.flood - e.y > FLOOD_DEEP ? FLOOD_SLOW : inWater ? WATER_SLOW_MOB : 1;
+      const slow = !ground ? 1 : this.flood.deep(e.y) ? FLOOD_SLOW : inWater ? WATER_SLOW_MOB : 1;
       // der Langfinger rennt immer gleich schnell – er soll einzuholen bleiben
       const spd = d.speed * (e.type === 'thief' ? 1 : this.speedMul * (haste ? 1.45 : fast ? 1.4 : 1) * (this.mutator === 'hunt' ? 1.25 : 1)) * slow * trail;
       if (fast && Math.random() < dt * 18) {
@@ -5587,7 +5450,7 @@ export class Game {
    */
   private pool(x: number, z: number, y: number, r: number, life: number): boolean {
     const A = this.arena;
-    if (A.inLava(x, z) || A.inWater(x, z) || this.flood > A.groundAt(x, z) + 0.02 || Number.isNaN(A.levelAt(x, z, r * 0.5))) return false;
+    if (A.inLava(x, z) || A.inWater(x, z) || this.flood.level > A.groundAt(x, z) + 0.02 || Number.isNaN(A.levelAt(x, z, r * 0.5))) return false;
     if (this.puddles.length >= PUDDLE_MAX) this.puddles.shift();
     this.puddles.push({ x, y, z, r, t: 0, life, rot: Math.random() * 6.283 });
     return true;
@@ -6041,7 +5904,7 @@ export class Game {
       const cx = Math.floor(s.x),
         cz = Math.floor(s.z);
       const wall = cx < 0 || cz < 0 || cx >= A.w || cz >= A.h || A.shot[cz * A.w + cx] === 1;
-      const floor = wall ? 0 : A.inLava(s.x, s.z) ? A.surfaceAt(s.x, s.z) : Math.max(A.groundAt(s.x, s.z), this.flood);
+      const floor = wall ? 0 : A.inLava(s.x, s.z) ? A.surfaceAt(s.x, s.z) : Math.max(A.groundAt(s.x, s.z), this.flood.level);
       if (wall || s.y < floor - 0.08) {
         // an einer Mauer oder Kante zerplatzt: keine Pfütze
         s.done = true;
@@ -9546,7 +9409,7 @@ export class Game {
     for (const s of this.globs) {
       const sz = 0.44 + 0.04 * Math.sin(time * 20 + s.tx);
       r.world.billboard(r.rects['bile' + (Math.floor(time * 12) & 1)], rx, rz, s.x, s.y - sz * 0.5, s.z, sz, sz, WHITE);
-      const fy = (A.inLava(s.tx, s.tz) ? A.surfaceAt(s.tx, s.tz) : Math.max(A.groundAt(s.tx, s.tz), this.flood)) + 0.03;
+      const fy = (A.inLava(s.tx, s.tz) ? A.surfaceAt(s.tx, s.tz) : Math.max(A.groundAt(s.tx, s.tz), this.flood.level)) + 0.03;
       const k = clamp(s.t / s.T, 0, 1);
       const pulse = 0.65 + 0.35 * Math.sin(time * 26);
       r.add.ring(s.tx, fy, s.tz, GLOB_R * (1.8 - 0.8 * k), BILE[0], BILE[1], BILE[2], 0.3 + 0.5 * k);
@@ -9580,7 +9443,7 @@ export class Game {
       if (p.ttl < 3.5 && Math.floor(p.t * 8) & 1) continue; // blinkt vor dem Verschwinden
       const spin = Math.max(0.2, Math.abs(Math.cos(p.t * 3.2)));
       // in der Flut treibt die Beute oben
-      const y = (p.orbit ? p.y : Math.max(p.y, this.flood + 0.06)) + (p.orbit ? 0 : Math.sin(p.t * 4) * 0.07);
+      const y = (p.orbit ? p.y : Math.max(p.y, this.flood.level + 0.06)) + (p.orbit ? 0 : Math.sin(p.t * 4) * 0.07);
       if (p.kind === 'heart') r.world.billboard(r.rects.heart, rx, rz, p.x, y, p.z, (15 / 32) * spin, 13 / 32, WHITE);
       else if (p.kind === 'over') r.world.billboard(r.rects.over, rx, rz, p.x, y, p.z, (13 / 32) * 1.2 * spin, (15 / 32) * 1.2, WHITE);
       else if (p.kind === 'ward') r.world.billboard(r.rects.ward, rx, rz, p.x, y, p.z, (13 / 32) * 1.15 * spin, (15 / 32) * 1.15, WHITE);
@@ -9614,7 +9477,7 @@ export class Game {
         r.add.disc(rx, rz, p.x, y + 0.12, p.z, 0.75, c[0], c[1], c[2], 0.16 + 0.06 * k);
         r.add.beam(p.x, y + 0.3, p.z, p.x, y + 9, p.z, cam.x, cam.y, cam.z, 0.16, c[0], c[1], c[2], 0.1 * k);
         r.add.beam(p.x, y + 0.3, p.z, p.x, y + 9, p.z, cam.x, cam.y, cam.z, 0.045, c[0], c[1], c[2], 0.34 * k);
-        r.add.ring(p.x, Math.max(A.groundAt(p.x, p.z), this.flood) + 0.03, p.z, 0.5 + 0.12 * Math.sin(p.t * 3), c[0], c[1], c[2], 0.5);
+        r.add.ring(p.x, Math.max(A.groundAt(p.x, p.z), this.flood.level) + 0.03, p.z, 0.5 + 0.12 * Math.sin(p.t * 3), c[0], c[1], c[2], 0.5);
       } else {
         // Kerne drehen sich nicht, sie pulsieren – so bleibt das Symbol lesbar
         const c = CORES[p.core].col;
@@ -9660,7 +9523,7 @@ export class Game {
       const c = CORES.pull.col;
       const k = Math.min(1, v.t * 6, (v.life - v.t) * 5);
       const R = PULL_R * v.size;
-      const fy = Math.max(A.groundAt(v.x, v.z), this.flood) + 0.03;
+      const fy = Math.max(A.groundAt(v.x, v.z), this.flood.level) + 0.03;
       // ein dunkler Grund, in den Ring um Ring hineinstürzt
       r.shadows.floorDisc(v.x, fy - 0.01, v.z, PULL_CORE * v.size * 1.5, 0, 0, 0, 0.75 * k);
       for (let i = 0; i < 3; i++) {
@@ -9743,7 +9606,7 @@ export class Game {
       if (g.t < 0) continue;
       const k = g.t / g.life;
       const rad = g.radius * (0.25 + 0.75 * (1 - (1 - k) * (1 - k)));
-      r.add.ring(g.x, Math.max(A.groundAt(g.x, g.z), this.flood) + 0.03, g.z, rad, g.col[0], g.col[1], g.col[2], (1 - k) * 1.3);
+      r.add.ring(g.x, Math.max(A.groundAt(g.x, g.z), this.flood.level) + 0.03, g.z, rad, g.col[0], g.col[1], g.col[2], (1 - k) * 1.3);
     }
     // ---- Explosionen und Todesblitze als Feuerball
     for (const f of this.flashes) {

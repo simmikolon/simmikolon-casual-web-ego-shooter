@@ -36,7 +36,7 @@ liegen meist in Blöcken beisammen, Theme-, Licht- und Zeichenmethoden aber weit
 
 | Mechanik | Methoden (Startzeile) | Konstanten oben |
 |---|---|---|
-| Flut + Gischt | `startFlood` 4833 … `updateSpray` | `FLOOD_*`, `WATER_SLOW`, `SPRAY`, `TIDE` |
+| ~~Flut + Gischt~~ (erledigt: `mechanics/flood.ts`) | `startFlood` 4833 … `updateSpray` | `FLOOD_*`, `WATER_SLOW`, `SPRAY`, `TIDE` |
 | Fallgitter | `gateCount` 6981 … `gateLands` | `GATE_*`, `DUST`, `gateVol` |
 | Eissiegel | `initSeals` 7111 … `breakSeal` | `SEAL_*`, `RIME`, `sealVol` |
 | Taschenlampe + Türen | `updateTorch` 7316 … `drawDoors` | `TORCH_*`, `DOOR_*` |
@@ -51,25 +51,39 @@ liegen meist in Blöcken beisammen, Theme-, Licht- und Zeichenmethoden aber weit
 von klein nach groß. Je Mechanik ein Commit, nach jedem Commit `npx tsc --noEmit -p .` und
 `npm run smoke`.
 
-**Muster (Vorschlag, beim ersten Schritt festlegen):**
+**Muster (festgelegt mit der Flut, Vorbild: `src/game/mechanics/flood.ts`):**
 
 ```ts
-// src/game/mechanics/flood.ts
+// src/game/mechanics/flood.ts – Kopfkommentar: was die Mechanik tut, wer von außen liest
+const FLOOD_WARN = 3, …;            // Konstanten der Mechanik; nur was andere brauchen, wird exportiert
+export const TIDE: RGB = […];
 export class Flood {
-  // Zustand, der bisher als floodPhase, floodT … in Game lag
-  constructor(private g: Game) {}
-  update(dt: number): void { … }   // Rumpf 1:1 aus Game, this.<feld> → this.g.<feld> wo nötig
-  draw?(r: Renderer, cam: Camera, time: number): void
-  lights?(…): void
+  level = 0; phase = 0; t = 0; cool = 0;   // Zustand ohne Präfix: floodPhase → flood.phase
+  constructor(private readonly g: Game) {}
+  start(): void { … }               // Rümpfe 1:1, mit const g = this.g; this.x → g.x
+  update(dt: number): void { if (this.phase === 0 && this.cool <= 0) return; … }
+  draw?(…) / lights?(…)             // wo die Mechanik zeichnet; Aufruf an derselben Stelle wie bisher
 }
+// game.ts, an der Stelle der alten Felder:
+readonly flood = new Flood(this);
+// game.ts update(), an der alten Stelle:
+this.flood.update(dt);
+if (A.hasWater) this.flood.spray(dt);
 ```
 
-- Die Mechanik bekommt eine Referenz auf `Game`. Was sie von dort braucht (`hurt`, `damage`,
-  `parts`, `enemies`, `audio`, Spielerposition …), wird in `Game` sichtbar gemacht: `private`
-  fällt dort weg. Keine Logik umbauen, nur verschieben.
+- Die Mechanik bekommt eine Referenz auf `Game`. Was sie von dort braucht, wird in `Game`
+  sichtbar gemacht: `private` fällt dort weg (bei der Flut: `sfx`, `toll`, `die`). Keine Logik
+  umbauen, nur verschieben.
+- Schalter auf den **Zustand** der Mechanik (`if (floodPhase > 0 || floodCool > 0)`) wandern als
+  frühes `return` in ihr `update()`. Schalter auf die **Arena** (`if (A.hasWater)`) bleiben in
+  `Game`.
+- Ein Ausdruck über den Zustand, der an mehreren Stellen steht, darf zu einer kleinen Abfrage
+  werden (`flood.deep(y)` für Spieler und Brut), wenn er weder Zufall zieht noch etwas ändert.
+- `main.ts` und `hud.ts` greifen direkt auf die Instanz zu (`g.flood.dueIn`, `g.flood.up`,
+  `game.flood.level`), keine Weiterleitungen auf `Game`.
 - Öffentliche Einstiege, die `main.ts` für Tests aufruft (`startFront`, `startWhiteout`,
-  `startCinders`, `openSeals`, `startLockdown`, `castSweep`, `startMist`), entweder auf `Game`
-  als Weiterleitung lassen oder die Aufrufe in `main.ts` umstellen.
+  `startCinders`, `openSeals`, `startLockdown`, `castSweep`, `startMist`): die Aufrufe in
+  `main.ts` auf die Instanz umstellen, wie bei der Flut.
 - `hud.ts` importiert viele Konstanten aus `game.ts` (`GATE_*`, `RIME`, `LASER_COL`, `TANKS`,
   `SEAR_OUT`, `TRACK_LOST`, `RIFT` …). Die Imports ziehen mit um.
 - Die Farbe `FROST` liegt seit Stufe 1 in `data/perks.ts`, weil `PERKS` sie braucht. Dort ist
@@ -95,6 +109,12 @@ export class Flood {
    Rechner“, zählen nur die Spielstände; das ist in Ordnung.
 6. `tsc --noUnusedLocals` meldet schon vor dem Umbau vier Stellen (`audio.ts` timer, zwei in
    `game.ts`, `art/labor.ts` RED_LO). Die sind nicht neu.
+7. **Grün heißt nicht abgedeckt.** Der Rauchtest erreicht nicht jeden Zweig. Probe: in jeden
+   Zweig der Mechanik testweise ein zusätzliches `Math.random()` setzen und
+   `npm run smoke -- <arena>` laufen lassen; bleibt er grün, läuft der Zweig dort nie. Bei der
+   Flut betraf das das Ertrinken (der Bot meidet die Flut). Solche Zweige mit einem Differenzlauf
+   prüfen: alter Stand (`git worktree add`) gegen neuen, gleicher fester Zufall, Szenario per
+   `?debug` und `window.game`, Spielstand in kurzen Abständen vergleichen.
 
 ## Stufe 3 (später, eigene Sitzung)
 

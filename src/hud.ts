@@ -1463,9 +1463,9 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     }
 
     // die Flut: erst die Warnung mit Frist, dann – solange sie steht – wohin man gehört
-    if (g.floodIn > 0) {
-      if (Math.floor(ui.clock * 6) & 1) hud.text('DIE FLUT STEIGT IN ' + Math.ceil(g.floodIn) + ' - NACH OBEN', cx, boss && ui.unlockT <= 0 ? 46 : 37, 1, TIDE_DUE, 0.5, 0.7);
-    } else if (g.floodUp && g.y < FLOOD_TOP && Math.floor(ui.clock * 8) & 1) {
+    if (g.flood.dueIn > 0) {
+      if (Math.floor(ui.clock * 6) & 1) hud.text('DIE FLUT STEIGT IN ' + Math.ceil(g.flood.dueIn) + ' - NACH OBEN', cx, boss && ui.unlockT <= 0 ? 46 : 37, 1, TIDE_DUE, 0.5, 0.7);
+    } else if (g.flood.up && g.y < FLOOD_TOP && Math.floor(ui.clock * 8) & 1) {
       hud.text('RAUS AUS DEM WASSER', cx, boss && ui.unlockT <= 0 ? 46 : 37, 1, BLOOD, 0.5, 0.7);
     }
 

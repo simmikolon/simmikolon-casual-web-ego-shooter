@@ -487,7 +487,7 @@ function boot(): void {
   const botSafe = (g: Game, c: Controls): Controls => {
     const A = g.arena;
     // ... und wer vor der Flut im Trockenen steht, steigt nicht wieder zu ihr hinab
-    const tide = (g.floodIn > 0 || g.floodUp) && g.y >= FLOOD_TOP;
+    const tide = (g.flood.dueIn > 0 || g.flood.up) && g.y >= FLOOD_TOP;
     // ... und wer vor der Gewitterfront unter Dach steht, tritt nicht hinaus ins Freie
     // ... und ebenso wenig in den Funkensturm der Hölle
     const front = (g.frontLeft > 0 || (g.frontIn > 0 && g.frontIn < 2) || g.cinderLeft > 0 || (g.cinderIn > 0 && g.cinderIn < 2)) && !A.openSky(g.x, g.z);
@@ -545,7 +545,7 @@ function boot(): void {
     // ... und nicht mitten in einer Laserschranke (hindurch schon: der Sprung trägt)
     if (g.lasers.length) for (const d of [2.9, 3.3, 3.7]) if (g.laserNear(g.x + wx * d, g.z + wz * d, 0.65)) return { ...c, dash: false };
     // ... und nicht aus dem Trockenen in die Flut
-    if ((g.floodIn > 0 || g.floodUp) && g.y >= FLOOD_TOP) for (const d of [1.5, 2.6, 3.8]) if (A.groundAt(g.x + wx * d, g.z + wz * d) < FLOOD_TOP) return { ...c, dash: false };
+    if ((g.flood.dueIn > 0 || g.flood.up) && g.y >= FLOOD_TOP) for (const d of [1.5, 2.6, 3.8]) if (A.groundAt(g.x + wx * d, g.z + wz * d) < FLOOD_TOP) return { ...c, dash: false };
     // ... und nicht aus dem Schutz des Dachs hinaus in die Gewitterfront
     if ((g.frontLeft > 0 || g.cinderLeft > 0) && !A.openSky(g.x, g.z)) for (const d of [1.5, 2.6, 3.8]) if (A.openSky(g.x + wx * d, g.z + wz * d)) return { ...c, dash: false };
     // ... und nicht gegen eine Kante, an der er hängen bliebe
@@ -687,7 +687,7 @@ function boot(): void {
       }
     }
     // die Flut: hinauf auf die nächste trockene Stelle, solange sie sich ankündigt oder steht
-    if ((g.floodIn > 0 || g.floodUp) && g.y < FLOOD_TOP + 0.03) {
+    if ((g.flood.dueIn > 0 || g.flood.up) && g.y < FLOOD_TOP + 0.03) {
       const dry = g.arena.nearestAbove(g.x, g.z, FLOOD_TOP + 0.03);
       if (dry) {
         botPath(g, dry.x, dry.z);
@@ -1481,7 +1481,7 @@ function boot(): void {
       ...fx,
       // ohne Helm verwischt ein eigener Durchgang die Welt (mit Helm tut es der Visier-Shader)
       blur: !helmOn && live && sl.blur > 0 ? helm.blur(r.H) : null,
-      flood: inTitle ? 0 : game.flood,
+      flood: inTitle ? 0 : game.flood.level,
       visor: helmOn ? helm.params(mode !== 'playing', helmTint(), clamp(game.muzzle * 0.5 + game.screenFlash, 0, 1)) : null,
     });
     perf.gpuEnd();
