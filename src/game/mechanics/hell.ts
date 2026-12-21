@@ -297,9 +297,9 @@ export class Hell {
 
   /**
    * Kündigt einen Glutbrocken an: ein Mal am Boden, nach `warn` Sekunden schlägt er dort ein.
-   * Unter ein Dach fällt keiner.
+   * Unter ein Dach fällt keiner. (Auch zum Testen in der Konsole: `game.hell.call(x, z, 1.5)` mit &debug.)
    */
-  private call(x: number, z: number, warn: number): boolean {
+  call(x: number, z: number, warn: number): boolean {
     const g = this.g;
     const A = g.arena;
     if (!A.openSky(x, z) || this.meteors.length >= 36) return false;

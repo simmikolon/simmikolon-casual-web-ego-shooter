@@ -966,13 +966,18 @@ src/
     entities.ts    Datenformen von Monstern, Geschossen, Pickups und Effekten
     difficulty.ts  Schwierigkeitsgrade: je Stufe eine Zeile Zahlen
     game.ts        Spieler (Sprung, Segen, Lebenslichter), Waffe (Formen, Kerne, Entladung),
-                   Sonderwaffen (Flinte, Kettensäge, Granaten, Plasma, Raketen), Monster, Fürst, Vorzeichen, Beute und Seelenschale, Fallgitter,
-                   Wasser und Flut, Unwetter (Regen, Blitze, Gewitterfront),
-                   Eissiegel, Eis und Schnee (Schneeböen, Whiteout, Eiszapfen),
-                   Funkenflug und Funkensturm (Glutbrocken, Brandherde, Glut auf der Haut),
-                   Tech-Labor (Laserschranken, Versuchstanks, Abriegelung, Schneidstrahl),
-                   Nebelklamm (Taschenlampe, Steintüren, Nebel und Nebelflut),
-                   Kulisse (Requisiten, Pinguine, die Gestalt unter dem Eis, Fußspuren), Spawn-Regisseur
+                   Sonderwaffen (Flinte, Kettensäge, Granaten, Plasma, Raketen), Monster, Fürst,
+                   Vorzeichen, Beute und Seelenschale, Wasser, Spawn-Regisseur; ruft die Mechaniken
+    common.ts      Werte, die Game und mehrere Mechaniken teilen (Farben, Zustände der Monster)
+    mechanics/     die Arena-Mechaniken, je eine Klasse mit Zustand, Konstanten, Update,
+                   Lichtern und Zeichnen (Game hält sie als game.flood, game.storm …):
+                   flood.ts (Flut und Gischt), gates.ts (Fallgitter), seals.ts (Eissiegel),
+                   storm.ts (Unwetter: Regen, Blitze, Gewitterfront), snow.ts (Eis und Schnee:
+                   Schneeböen, Whiteout, Eiszapfen), hell.ts (Funkenflug und Funkensturm,
+                   Glutbrocken, Brandherde, Glut auf der Haut), lab.ts (Tech-Labor:
+                   Laserschranken, Versuchstanks, Abriegelung, Schneidstrahl), torch.ts,
+                   doors.ts, mist.ts (Nebelklamm: Taschenlampe, Steintüren, Nebel und Nebelflut),
+                   scene.ts (Kulisse: Requisiten, Pinguine, die Gestalt unter dem Eis, Fußspuren)
     helm.ts        Helm-Visier: Sitz und Federung der Brille, Bewegungsunschärfe,
                    Sprünge im Glas, Blut, das daran herunterläuft und trocknet
     particles.ts   Partikel
@@ -1075,7 +1080,7 @@ Fragment-Shader lässt sie am Saum gerastert auslaufen.
 
 Das Unwetter schaltet eine Arena mit `storm: true` ein. Wo es regnet und
 einschlägt, muss niemand eintragen: die Arena merkt sich jede begehbare Zelle
-ohne Decke (`Arena.sky`) – dort fällt Regen, nur dort kündigt `Game.callBolt()`
+ohne Decke (`Arena.sky`) – dort fällt Regen, nur dort kündigt `Storm.call()`
 einen Blitz an, und nur wer dort steht, wird getroffen. Zellen mit `rod` sind
 Blitzableiter (`Arena.rods`), zusammenhängendes Wasser findet `Arena.pool()`.
 Der Regen ist ein Kasten aus Fäden, der mit der Kamera wandert, aber an der
@@ -1100,7 +1105,7 @@ sondern jedes Bild neu als senkrechte Sprite-Flächen (`SpriteBatch.wallQuad`).
 Eissiegel sind dieselben Durchgänge, nur mit einer Nummer (`seal: 3` an der
 Zelle): alle Tore mit derselben Nummer gehören zu einem Siegel und bersten
 gemeinsam. Die Reihenfolge, die Namen und die nötigen Abschüsse stehen in
-`ArenaDef.seals`; `Game.chargeSeal()` zählt mit, `breakSeal()` öffnet. Anders
+`ArenaDef.seals`; `Seals.charge()` zählt mit, `Seals.burst()` öffnet. Anders
 als ein Fallgitter ist ein Siegel massiv – es steht auch in `shot` und `hard`.
 Solange Siegel zu sind, flutet die Arena vom Startpunkt aus, was erreichbar
 ist (`Arena.reachable`), und nur dort erscheint Brut; mit jedem Siegel wird
@@ -1110,7 +1115,7 @@ drei Stadien vom glatten bis zum gesprungenen Eis.
 Schnee schaltet eine Arena mit `snow: true` ein und nutzt dieselbe Himmelskarte
 wie der Regen: ein Kasten aus Flocken, der mit der Kamera wandert, an der Welt
 hängt und mit dem Wind driftet; je stärker der Wind, desto mehr werden aus den
-Punkten Striche. Schneebö und Whiteout sind ein einziger Wert (`Game.white`),
+Punkten Striche. Schneebö und Whiteout sind ein einziger Wert (`Snow.white`),
 den `Game.theme()` in Nebel und Himmel mischt. Blankes Eis ist nur ein
 Zellenmerkmal (`ice`): auf solchen Zellen bekommen Spieler und Läufer weniger
 Haftung und der Rückstoß klingt langsamer ab – mehr steckt nicht dahinter.
@@ -1121,12 +1126,12 @@ Lichter früher ausblenden, damit die 64 Lichter für die Umgebung reichen.
 Der Funkenflug der Hölle (`embers: true`) nutzt wieder dieselbe Himmelskarte:
 ein Kasten aus Funken um die Kamera, die bei ruhigem Himmel träge aufsteigen
 und im Sturm als Striche mit dem Wind herabjagen. Der Funkensturm ist ein
-einziger Wert (`Game.cinder`), den `Game.theme()` in Nebel, Grundlicht und
+einziger Wert (`Hell.fury`), den `Game.theme()` in Nebel, Grundlicht und
 Himmel mischt; `Theme.sky.hell` schaltet den Höllenhimmel ein (schwarze Sonne
 mit Flammenkranz, Aschewolken, Vulkane am Horizont, Funken) und lässt ihn über
-1 hinaus wüten (Ausbrüche, Lavabomben). Glutbrocken (`Game.callMeteor()`)
+1 hinaus wüten (Ausbrüche, Lavabomben). Glutbrocken (`Hell.call()`)
 fallen wie die Blitze nur auf Zellen unter freiem Himmel und treffen nur, wer
-dort steht; die Glut auf der Haut ist `Game.sear`. Anders als in der Krypta
+dort steht; die Glut auf der Haut ist `Hell.sear`. Anders als in der Krypta
 liegt die Lava hier auf mehreren Höhenstufen – ihre Oberfläche kennt
 `Arena.surfaceAt()`. Mit `flanks` zeigen hohe Mauern, die auf verschieden
 hohen Sockeln nebeneinanderstehen (die Kraterwand über drei Terrassen), ihre
@@ -1138,16 +1143,16 @@ und Nebenräume werden als Kästen eingetragen und an beiden Achsen gespiegelt;
 dabei fallen die Versuchstanks (`ArenaDef.tanks`), die Laserschranken
 (`ArenaDef.lasers`), Deckenleuchten und Sektorschilder gleich mit ab.
 `CellType.roofTex` gibt niedrigen Blöcken (Sockel, Tische) eine eigene
-Deckfläche. Die Schranken stehen nicht im Gitter: `Game.updateLab()` schaltet
+Deckfläche. Die Schranken stehen nicht im Gitter: `Lab.update()` schaltet
 sie reihum, prüft Spieler und Brut gegen die Strecke von Sender zu Sender und
 zeichnet die Strahlen jedes Bild neu als additive Bänder (`FxBatch.beam`) –
 ebenso den Schneidstrahl des Fürsten, dessen Arme jedes Bild neu bis zur
 nächsten Mauer vermessen werden. Für die Abriegelung flutet das Spiel einmal
-alle Zellen, ohne eine Schwelle zu überschreiten (`Game.sector`): daraus
+alle Zellen, ohne eine Schwelle zu überschreiten (`Lab.sector`): daraus
 ergibt sich, in welchem Sektor der Spieler steht und wo sein Nachschub
 erscheint. Der Alarm ist wie Whiteout und Funkensturm ein einziger Wert
-(`Game.alarm`), den `Game.theme()` in Nebel und Grundlicht mischt; die
-Deckenleuchten färben sich über denselben Wert rot. `Game.laserNear()` sagt
+(`Lab.alarm`), den `Game.theme()` in Nebel und Grundlicht mischt; die
+Deckenleuchten färben sich über denselben Wert rot. `Lab.laserNear()` sagt
 Bot und Radar, wo es brennt oder gleich brennen wird. Mit dem Labor ist der
 Kachelstapel 286 Lagen hoch – `Renderer.setTiles()` meldet in der Konsole,
 falls eine Grafikkarte weniger Lagen fasst.
@@ -1165,12 +1170,12 @@ Blickrichtung gewählt. Die Sprites der Klamm stehen in `src/art/klamm.ts`; mit
 ihr ist der Kachelstapel 374 Lagen hoch.
 
 Finster ist eine Zelle mit `dark` (`Arena.darkAt()`): dorthin dringt kein
-Himmelslicht, und `Game.updateTorch()` schaltet die Lampe ein. Sie
+Himmelslicht, und `Torch.update()` schaltet die Lampe ein. Sie
 ist das einzige Spotlicht des Renderers (`LightSet.spot`): ein Kegel mit
 weichem Rand, der wie die Punktlichter je Texel gerechnet wird. Türen sind
 Zellen mit `door`; benachbarte bilden eine Tür (`Arena.doors`). Geschlossen
 stehen sie in `solid`, `shot` und `hard` – die Wegfindung rechnet trotzdem
-durch sie hindurch, denn sie gehen ja auf (`Game.updateDoors()`). Gezeichnet
+durch sie hindurch, denn sie gehen ja auf (`Doors.update()`). Gezeichnet
 werden sie wie die Fallgitter jedes Bild neu als Sprite-Flächen.
 
 Der Nebel ist eine Karte mit einem Texel je Zelle (Dichte, Farbe, Höhe der
@@ -1178,7 +1183,7 @@ Bank, Helligkeit), die der Fragment-Shader vom Auge bis zum Texel abschreitet
 (`mistTo` in `src/gfx/shaders.ts`) – deshalb liegt er wirklich im Raum, statt
 nur die Ferne einzufärben, und nimmt das Licht der Lampe an. Wo er zu Hause
 ist, steht in `CellType.mist`; für die Flut (`ArenaDef.mistTide`,
-`Game.startMist()`) misst `Arena.buildMist()` einmal aus, in welcher
+`Mist.start()`) misst `Arena.buildMist()` einmal aus, in welcher
 Reihenfolge er von dort aus jede offene Zelle erreicht und wo die Glut ihn
 fernhält. `Theme.mist` gibt ihm seine beiden Farben, `Theme.glow2` lässt das
 Wasser türkis schimmern, obwohl die Arena auch Glut hat, und `lightBudget`
@@ -1273,11 +1278,11 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   als Märtyrer gut 3 Minuten durch, als Templer gut 5, als Pilger gut 10, als
   Novize über 20.
 - `&debug` – legt die laufende Partie in der Konsole als `game` offen
-  (z. B. `game.startFlood()` in der Stufenstadt, `game.startFront(3, 10)` oder
-  `game.callBolt(x, z, 1)` in der Sturmfeste, `game.startWhiteout(10)` oder
-  `game.openSeals()` in der Frostwarte, `game.startCinders(3, 12)` oder
-  `game.callMeteor(x, z, 1.5)` in der Hölle, `game.startLockdown(3, 10)` oder
-  `game.castSweep()` im Tech-Labor, `game.startMist(3, 15)` in der Nebelklamm)
+  (z. B. `game.flood.start()` in der Stufenstadt, `game.storm.start(3, 10)` oder
+  `game.storm.call(x, z, 1)` in der Sturmfeste, `game.snow.start(10)` oder
+  `game.seals.openAll()` in der Frostwarte, `game.hell.start(3, 12)` oder
+  `game.hell.call(x, z, 1.5)` in der Hölle, `game.lab.startLockdown(3, 10)` oder
+  `game.lab.castSweep()` im Tech-Labor, `game.mist.start(3, 15)` in der Nebelklamm)
 - `?debug=art` – zeigt alle erzeugten Grafiken; `&ab=163` beginnt bei dieser
   Kachel, `&je=4` setzt vier Kacheln lückenlos in eine Zeile (für Bilder aus
   mehreren Kacheln), `&spr=ping` zeigt nur die Sprites, deren Name so anfängt –

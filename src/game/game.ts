@@ -3306,7 +3306,7 @@ export class Game {
    * dem Boden brechen (siehe erupt).
    *
    * Der Höllenfürst wirft Pechschädel, ruft statt des Rings den Funkensturm und lässt Glutbrocken
-   * regnen (siehe hail) – wer sich vor ihnen unter ein Dach rettet, unter dem bricht die Glut hervor.
+   * regnen (siehe hell.lordVolley) – wer sich vor ihnen unter ein Dach rettet, unter dem bricht die Glut hervor.
    */
   private lord(e: Enemy, dt: number, dist: number, ux: number, uz: number): void {
     const A = this.arena;

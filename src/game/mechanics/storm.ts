@@ -307,8 +307,9 @@ export class Storm {
   /**
    * Kündigt einen Blitz an: ein Mal am Boden, nach `warn` Sekunden schlägt er dort ein. Unter Dach
    * schlägt nichts ein; im Schutzkreis eines Blitzableiters fährt der Blitz in dessen Fangstange.
+   * (Auch zum Testen in der Konsole: `game.storm.call(x, z, 1)` mit &debug.)
    */
-  private call(x: number, z: number, warn: number): boolean {
+  call(x: number, z: number, warn: number): boolean {
     const g = this.g;
     const A = g.arena;
     if (!A.openSky(x, z) || this.bolts.length >= 40) return false;
