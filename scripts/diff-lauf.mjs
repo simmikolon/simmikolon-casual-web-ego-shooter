@@ -1,6 +1,7 @@
 // Differenzlauf für Umbauten: dasselbe Szenario auf einem alten Stand und auf dem Arbeitsstand,
 // mit festem Zufall und fester Uhr wie im Rauchtest. Gedacht für Zweige, die der Rauchtest nicht
-// erreicht (npm run smoke -- --abdeckung zeigt sie).
+// erreicht (npm run smoke -- --abdeckung zeigt sie). Fertige Szenarien, je Mechanik eines, liegen
+// in scripts/szenarien/.
 //
 //   node scripts/diff-lauf.mjs <szenario.mjs> [alter Stand, Vorgabe HEAD]
 //   node scripts/diff-lauf.mjs <szenario.mjs> --selbst   alter Stand zweimal: ist das Szenario stabil?

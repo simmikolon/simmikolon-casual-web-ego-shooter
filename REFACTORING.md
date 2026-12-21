@@ -138,6 +138,17 @@ if (A.hasWater) this.flood.spray(dt);
    - Für die Zweige der Mechanik, die dort stehen, ein Szenario schreiben und mit
      `node scripts/diff-lauf.mjs <szenario.mjs> <alter Stand>` den alten gegen den neuen Stand
      fahren (Aufbau im Kopf der Datei). Mit `--selbst` vorher prüfen, ob das Szenario stabil ist.
+   - Die Szenarien aus Stufe 2 liegen in `scripts/szenarien/` (je Mechanik eine Datei, dazu
+     `brut.mjs` für die neue Brut und die Balance). Ihre Pfade haben Alternativen (`neu|alt`),
+     sie laufen also auch gegen Stände vor Stufe 2. Nach jedem Schritt von Stufe 3 alle fahren:
+     `for f in scripts/szenarien/*.mjs; do node scripts/diff-lauf.mjs $f <alter Stand>; done`
+     (dauert rund eine halbe Stunde). Ein Szenario, das sich im Zoo abspielt, misst nichts: dort
+     steht die Zeit still.
+8. **Vor jeder Stufe nach liegengebliebenen Branches schauen.** Zwei Branches mit Features waren
+   vor Stufe 1 abgezweigt und nie gemergt; das fiel erst vor dem Merge von Stufe 2 auf. Vorher
+   also `git fetch origin` und für jeden Branch
+   `git rev-list --count origin/<Haupt-Branch>..origin/<branch>` prüfen und, was fehlt, zuerst
+   hereinholen.
 
 ## Stufe 3 (als Nächstes, eigene Sitzung)
 
