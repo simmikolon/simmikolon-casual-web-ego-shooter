@@ -1307,15 +1307,15 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     }
 
     // ---- Taschenlampe (zuoberst): sie brennt, solange es finster ist – und wird nie leer
-    if (g.torch > 0.05) {
+    if (g.torch.glow > 0.05) {
       const ly = (ui.touch ? H - 40 : H - 53) - (g.frost > 0 ? 13 : 0) - (g.sear > 0.02 ? 13 : 0);
-      const lk = (0.82 + 0.18 * Math.sin(ui.clock * 5.3)) * g.torch;
+      const lk = (0.82 + 0.18 * Math.sin(ui.clock * 5.3)) * g.torch.glow;
       const lc: RGB = [LAMP[0] * lk, LAMP[1] * lk, LAMP[2] * lk];
       hud.sprite2d('lampicon', 10, ly + 1, 1, INK);
-      hud.sprite2d('lampicon', 9, ly, 1, lc, 0.8 * g.torch);
+      hud.sprite2d('lampicon', 9, ly, 1, lc, 0.8 * g.torch.glow);
       // ihr Kegel: drei kurze Strahlen
-      for (let i = -1; i <= 1; i++) hud.fill(18, ly + 3 + i * 2, 3 - Math.abs(i), 1, lc, 0.7 * g.torch);
-      hud.text('LAMPE', 24, ly + 1, 1, lc, 0, 0.3 * g.torch);
+      for (let i = -1; i <= 1; i++) hud.fill(18, ly + 3 + i * 2, 3 - Math.abs(i), 1, lc, 0.7 * g.torch.glow);
+      hud.text('LAMPE', 24, ly + 1, 1, lc, 0, 0.3 * g.torch.glow);
     }
 
     // ---- Feuerrate / Rausch (unten rechts)

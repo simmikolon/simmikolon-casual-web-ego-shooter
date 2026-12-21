@@ -20,6 +20,7 @@ import { DUST, INTRO_TIME, PLAYER_R, RIME, SPARK, S_CHASE, S_DYING, S_FADE, S_LE
 import { FLOOD_SLOW, Flood, SPRAY, TIDE, WATER_SLOW, WATER_SLOW_MOB } from './mechanics/flood';
 import { Gates, gateVol } from './mechanics/gates';
 import { Seals } from './mechanics/seals';
+import { Torch } from './mechanics/torch';
 
 export const EYE = 0.6;
 const SPEED = 5.4;
@@ -379,15 +380,9 @@ const CORE_RAIN = 0.22,
 const POWDER_PACK = 3,
   POWDER_HP = 3;
 
-// ---------------------------------------------------------------- Nebelklamm: Taschenlampe, Türen, Nebelflut
+// ---------------------------------------------------------------- Nebelklamm: Türen, Nebelflut
+// (Taschenlampe: mechanics/torch.ts)
 
-/** Taschenlampe: so lange brennt sie nach, wenn man aus dem Finstern tritt */
-const TORCH_HOLD = 1.2;
-/** ... so weit reicht ihr Kegel, und so weit öffnet er sich (halber Winkel außen und innen) */
-const TORCH_RANGE = 16,
-  TORCH_OUTER = 0.52,
-  TORCH_INNER = 0.25;
-const TORCH_COL: RGB = [1.24, 1.15, 0.94];
 /** Türen: so nah muss man ihnen kommen (längs und quer zum Durchgang) – die Brut etwas näher */
 const DOOR_NEAR = 3.1,
   DOOR_NEAR_FOE = 2.3,
@@ -1188,15 +1183,8 @@ export class Game {
   // Die Nebelklamm
   /** ... ihr Fürst: statt des Fluchrings ruft er die Nebelflut */
   private readonly mistLord: boolean;
-  /** Taschenlampe: brennt sie – und wie hell (0..1, weich nachgeführt) */
-  torchOn = false;
-  torch = 0;
-  private torchHold = 0;
-  /** ihr Kegel folgt dem Blick mit einem Hauch Verzug; > 0: sie flackert noch vom Einschalten */
-  private torchYaw = 0;
-  private torchFlick = 0;
-  /** wie oft sie angegangen ist (für die Auswertung) */
-  torchUses = 0;
+  /** Taschenlampe (mechanics/torch.ts) */
+  readonly torch = new Torch(this);
   /** wie oft sich eine Tür geöffnet hat (für die Auswertung) */
   doorOpens = 0;
   /** Nebel je Zelle, so wie er gerade steht (0..1) – und dasselbe als Textur für den Renderer */
@@ -1418,7 +1406,7 @@ export class Game {
     }
     this.initLab();
     this.initMist();
-    this.torchYaw = this.yaw;
+    this.torch.yaw = this.yaw;
     this.arena.computeFlow(this.x, this.z);
   }
 
@@ -1605,7 +1593,7 @@ export class Game {
       else this.gates.update(dt);
     }
     if (A.doors.length > 0) this.updateDoors(dt);
-    if (A.hasDark) this.updateTorch(dt);
+    if (A.hasDark) this.torch.update(dt);
     if (A.hasMist) this.updateMist(dt);
     this.flood.update(dt);
     if (A.hasWater) this.flood.spray(dt);
@@ -3628,7 +3616,7 @@ export class Game {
    * der Hinweis dazu noch fällig ist (die ersten paar Male) – dann steht er in der Hinweiszeile,
    * es sei denn, der Aufrufer bringt mit `quiet` seine eigene Zeile mit.
    */
-  private learn(key: Lesson, quiet = false): boolean {
+  learn(key: Lesson, quiet = false): boolean {
     if (this.learned.has(key)) return false;
     this.learned.add(key);
     // zwei Bit je Hinweis, sechzehn Hinweise je Zahl: die ersten stehen in `seen`, die übrigen in `more`
@@ -6847,48 +6835,6 @@ export class Game {
 
   // ================================================================ Die Nebelklamm
 
-  /**
-   * Taschenlampe: wo es finster ist, geht sie von selbst an – und brennt, solange man dort bleibt
-   * (sie wird nie leer). Zurück im Licht, glimmt sie einen Augenblick nach.
-   */
-  private updateTorch(dt: number): void {
-    const A = this.arena;
-    // in der Finsternis (Mutator) brennt sie überall
-    const want = !this.dead && (A.darkAt(this.x, this.z) || this.mutator === 'dark');
-    if (want) this.torchHold = TORCH_HOLD;
-    else this.torchHold = Math.max(0, this.torchHold - dt);
-    const on = !this.dead && this.torchHold > 0;
-    if (on !== this.torchOn) {
-      this.torchOn = on;
-      this.sfx.torch(on);
-      if (on) {
-        this.torchFlick = 0.22;
-        this.torchUses++;
-        this.learn('lampe');
-      }
-    }
-    this.torchFlick = Math.max(0, this.torchFlick - dt);
-    this.torch = damp(this.torch, on ? 1 : 0, on ? 16 : 7, dt);
-    // der Kegel hängt dem Blick einen Hauch nach
-    this.torchYaw += angDiff(this.yaw, this.torchYaw) * Math.min(1, dt * 22);
-  }
-
-  /** Stellt die Taschenlampe in die Lichter dieses Frames (wenn sie brennt). */
-  private torchLight(r: Renderer, cam: Camera, time: number): void {
-    let k = this.torch;
-    if (k < 0.02) return;
-    // beim Einschalten zuckt sie kurz, danach brennt sie fast ruhig
-    if (this.torchFlick > 0 && Math.sin(time * 95) > 0.2) k *= 0.35;
-    k *= 0.97 + 0.03 * Math.sin(time * 13.7);
-    const a = this.torchYaw + Math.sin(this.bobT) * 0.012 * this.bobAmp;
-    const fx = Math.cos(a),
-      fz = Math.sin(a);
-    // sie sitzt rechts unter dem Auge und zielt eine Spur nach unten
-    const dy = -0.07 + Math.cos(this.bobT * 2) * 0.006 * this.bobAmp;
-    const l = Math.hypot(1, dy);
-    r.lights.spot(cam.x - fz * 0.14, cam.y - 0.1, cam.z + fx * 0.14, fx / l, dy / l, fz / l, TORCH_RANGE, TORCH_OUTER, TORCH_INNER, TORCH_COL[0] * k, TORCH_COL[1] * k, TORCH_COL[2] * k);
-  }
-
   /** Steht jemand an (x,z) vor dieser Tür – höchstens `reach` davor oder dahinter, und nicht hinter der Mauer daneben? */
   private atDoor(d: Door, x: number, z: number, reach: number): boolean {
     const along = d.axis === 0 ? x - d.x : z - d.z,
@@ -8576,7 +8522,7 @@ export class Game {
     const heat = this.heat;
 
     // ---- Lichter (wichtigste zuerst, falls das Limit greift)
-    if (A.hasDark) this.torchLight(r, cam, time);
+    if (A.hasDark) this.torch.light(r, cam, time);
     if (this.muzzle > 0) {
       const c = this.shotColor;
       const k = this.muzzle * 1.7;
