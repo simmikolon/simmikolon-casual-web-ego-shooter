@@ -16,10 +16,11 @@ import { CORES, CORE_KINDS, type CoreKind, HOT_LEVEL, LEVEL_AT, LEVEL_COLORS, LE
 import { ASH, ASH_LORD, BILE, BRASS, ENEMIES, type EType, GOLD, HELL_LORD, INFERNO, INTROS, INTRO_ORDER, MARKS, MARK_IDS, type Mark, PLASM, SOUL_OF, SQUADS, TECH_LORD, WISP } from './data/enemies';
 import { FROST, MUTATORS, MUT_IDS, type MutId, PERKS, PERK_IDS, type PerkId } from './data/perks';
 import type { Arc, Blade, Blast, Blaze, Bolt, Controls, Critter, Cutter, Decal, Enemy, FlashLight, Footstep, Glob, Hatch, Icicle, Laser, Meteor, Missile, Omen, Pickup, PickupKind, Puddle, Rift, Ring, Shatter, Shot, Spatter, Tank, Tracer, V3, Vortex, Wisp } from './entities';
+import { DUST, PLAYER_R, SPARK, S_CHASE, S_DYING, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, WHITE } from './common';
 import { FLOOD_SLOW, Flood, SPRAY, TIDE, WATER_SLOW, WATER_SLOW_MOB } from './mechanics/flood';
+import { Gates, gateVol } from './mechanics/gates';
 
 export const EYE = 0.6;
-const PLAYER_R = 0.28;
 const SPEED = 5.4;
 
 // ---------------------------------------------------------------- Glut
@@ -143,14 +144,6 @@ const ROUT_DAZE = 2.6,
 const MARK_CHANCE = 0.07,
   MARK_MAX = 0.3;
 
-const S_SPAWN = 0,
-  S_CHASE = 1,
-  S_WINDUP = 2,
-  S_RECOVER = 3,
-  S_DYING = 4,
-  // der Häscher im Satz; der Schemen, während er sich auflöst
-  S_LEAP = 5,
-  S_FADE = 6;
 const SPAWN_TIME = 0.55;
 const DIE_TIME = 0.28;
 
@@ -385,31 +378,6 @@ const CORE_RAIN = 0.22,
 /** Pulverfass: Blählinge kommen zu dritt und platzen schon bei einem Streifschuss der Nachbarn */
 const POWDER_PACK = 3,
   POWDER_HP = 3;
-
-// ---------------------------------------------------------------- Fallgitter
-
-/** So lange vor dem Wechsel rasseln die Gitter, die sich gleich bewegen (s) */
-const GATE_WARN = 3;
-/** Der Gebeinfürst lässt weniger Zeit */
-const GATE_WARN_LORD = 1.8;
-/** Ein Gitter fällt in dieser Zeit herab ... */
-const GATE_FALL = 0.2;
-/** ... und wird in dieser wieder hochgezogen */
-const GATE_RISE = 1.1;
-/** ab dieser Höhe (0..1) passt man unter einem aufgehenden Gitter hindurch */
-const GATE_PASS = 0.6;
-/** so viel vom hochgezogenen Gitter ragt noch aus dem Sturz: die Dornen */
-const GATE_REST = 0.22;
-/** Schaden für den Spieler bzw. für Monster unter einem fallenden Gitter */
-const GATE_HURT = 20,
-  GATE_CRUSH = 12;
-/** Augen des Schädels im Sturz: Weg versperrt / wechselt gleich */
-export const GATE_SHUT: RGB = [1, 0.16, 0.12];
-export const GATE_DUE: RGB = [1, 0.82, 0.3];
-export const GATE_FREE: RGB = [0.2, 1, 0.62];
-const DUST: RGB = [0.6, 0.62, 0.56];
-/** Lautstärke eines Gitters je nach Entfernung */
-const gateVol = (d: number): number => clamp(1.15 - d / 16, 0.12, 1);
 
 // ---------------------------------------------------------------- Nebelklamm: Taschenlampe, Türen, Nebelflut
 
@@ -908,9 +876,7 @@ const RIFT_MIN = 9,
   RIFT_THREE = 9;
 export const RIFT: RGB = [0.72, 0.3, 1];
 
-const WHITE: RGB = [1, 1, 1];
 const BLACK: RGB = [0, 0, 0];
-const SPARK: RGB = [1, 0.85, 0.4];
 const FLAME: RGB[] = [
   [1, 0.85, 0.3],
   [1, 0.5, 0.12],
@@ -1150,12 +1116,8 @@ export class Game {
   /** > 0: Hinweis auf den Sprung, wenn der erste Fürst zum ersten Mal zaubert */
   dashTipT = 0;
 
-  // Fallgitter
-  /** > 0: so viele Sekunden, bis die rasselnden Gitter wechseln */
-  gateT = 0;
-  /** bis zu dieser Welle ist der Wechsel schon angekündigt */
-  private gateFor = 0;
-  private gateTick = 0;
+  /** Fallgitter (mechanics/gates.ts) */
+  readonly gates = new Gates(this);
 
   // Frostwarte
   /** ... ihr Fürst: Reifkugeln, Eiszapfen und der Whiteout */
@@ -1417,8 +1379,8 @@ export class Game {
   // Regisseur
   private budget = 0;
   private spawnT = 0.6;
-  private nextWave = 0;
-  private flowT = 0;
+  nextWave = 0;
+  flowT = 0;
   private speedMul = 1;
   /** Brutpforten: von hier tritt der Nachschub in die Arena */
   rifts: Rift[] = [];
@@ -1466,7 +1428,10 @@ export class Game {
     if (this.arena.hasHeights || this.arena.hasWater) this.parts.ground = (x, z) => this.arena.groundAt(x, z);
     this.yaw = def.start.yaw;
     this.initScene();
-    this.initGates();
+    if (this.arena.gates.length > 0) {
+      if (this.arena.sealed) this.initSeals();
+      else this.gates.init();
+    }
     this.initLab();
     this.initMist();
     this.torchYaw = this.yaw;
@@ -1651,7 +1616,10 @@ export class Game {
       this.bobAmp = damp(this.bobAmp, 0, 6, dt);
     }
 
-    if (A.gates.length > 0) this.updateGates(dt);
+    if (A.gates.length > 0) {
+      if (A.sealed) this.updateSeals(dt);
+      else this.gates.update(dt);
+    }
     if (A.doors.length > 0) this.updateDoors(dt);
     if (A.hasDark) this.updateTorch(dt);
     if (A.hasMist) this.updateMist(dt);
@@ -3149,7 +3117,7 @@ export class Game {
   }
 
   /** breaker = Druckwelle oder Explosion: zerschlägt einen Schild und trifft trotzdem. */
-  private damage(e: Enemy, dmg: number, dx: number, dz: number, hx: number, hy: number, hz: number, byPlayer: boolean, breaker = false): void {
+  damage(e: Enemy, dmg: number, dx: number, dz: number, hx: number, hy: number, hz: number, byPlayer: boolean, breaker = false): void {
     if (e.state === S_DYING) return;
     if (e.ward > 0) {
       // Schild der Gezeichneten: fängt den Treffer ab, bis er bricht
@@ -3914,11 +3882,7 @@ export class Game {
         }
         this.flashes.push({ x: e.x, y: cy, z: e.z, radius: 7, col: ENEMIES.skull.gore, t: 0, life: 0.35, ball: 0 });
         // der Gebeinfürst gebietet über die Gitter: mit seinen Irrlichtern wechseln sie außer der Reihe
-        if (this.bone && this.gateT <= 0) {
-          this.warnGates(GATE_WARN_LORD, this.gateCount(this.wave));
-          // steht die nächste Welle ohnehin bevor, wechseln sie dann nicht gleich noch einmal
-          if (this.nextWave - this.time < 8) this.gateFor = this.wave + 1;
-        }
+        if (this.bone && this.gates.shiftIn <= 0) this.gates.lordShift();
       } else {
         // in Raserei (und ab dem dritten Fürsten) folgt jeder Salve eine zweite
         e.volley = rage || this.bossCount >= 3 ? 1 : 0;
@@ -6355,10 +6319,7 @@ export class Game {
   private direct(dt: number): void {
     const t = this.time;
     // Fallgitter wechseln im Takt der Wellen: kurz vorher rasseln die, die sich gleich bewegen
-    if (this.arena.gates.length > 0 && !this.arena.sealed && this.wave >= 1 && this.gateT <= 0 && this.gateFor <= this.wave && t >= this.nextWave - GATE_WARN) {
-      this.gateFor = this.wave + 1;
-      this.warnGates(this.nextWave - t, this.gateCount(this.wave + 1));
-    }
+    if (this.arena.gates.length > 0 && !this.arena.sealed) this.gates.direct();
     if (t >= this.nextWave) {
       this.wave++;
       this.nextWave = t + WAVE_TIME;
@@ -6836,136 +6797,6 @@ export class Game {
       // der Zorn der Gruft zeichnet einen Teil des Nachschubs
       if (Math.random() < this.markChance) this.brand(e);
     }
-  }
-
-  // ================================================================ Fallgitter
-
-  /** So viele Gitter sind in dieser Welle höchstens unten */
-  private gateCount(wave: number): number {
-    const n = this.arena.def.gatesDown ?? [2, 3, 4];
-    return wave <= 1 ? n[0] : wave <= 3 ? n[1] : n[2];
-  }
-
-  /** Das erste Muster steht von Anfang an – der Durchgang vor dem Spieler bleibt offen. */
-  private initGates(): void {
-    const A = this.arena;
-    if (A.gates.length === 0) return;
-    if (A.sealed) {
-      this.initSeals();
-      return;
-    }
-    const far = (g: Gate): number => Math.hypot(g.x - this.x, g.z - this.z);
-    let keep = A.gates[0];
-    for (const g of A.gates) if (far(g) < far(keep)) keep = g;
-    A.planGates(this.gateCount(1), keep);
-    for (const g of A.gates) {
-      A.setGate(g, g.next);
-      g.pos = g.closed ? 0 : 1;
-    }
-  }
-
-  /** Ist dieses Gitter unten oder auf dem Weg dorthin? */
-  gateDown(g: Gate): boolean {
-    return g.moving !== 0 ? g.moving < 0 : g.closed;
-  }
-
-  /** Wird sich dieses Gitter beim angekündigten Wechsel bewegen? */
-  gateDue(g: Gate): boolean {
-    return this.gateT > 0 && g.next !== this.gateDown(g);
-  }
-
-  /** Kündigt einen Wechsel an: in `delay` Sekunden fallen bis zu `count` andere Gitter. */
-  private warnGates(delay: number, count: number): void {
-    this.arena.planGates(count);
-    this.gateT = delay;
-    this.gateTick = 0;
-  }
-
-  private updateGates(dt: number): void {
-    const A = this.arena;
-    if (A.sealed) {
-      this.updateSeals(dt);
-      return;
-    }
-    const far = (g: Gate): number => Math.hypot(g.x - this.x, g.z - this.z);
-    if (this.gateT > 0) {
-      this.gateT -= dt;
-      this.gateTick -= dt;
-      // Was sich öffnet, wird schon vor dem Schlag hochgezogen: der neue Weg ist frei, bevor der
-      // alte zufällt – eingesperrt ist man nie.
-      if (this.gateT <= GATE_RISE * GATE_PASS) {
-        let near = 1e9;
-        for (const g of A.gates) {
-          if (g.next || !this.gateDown(g)) continue;
-          g.moving = 1;
-          near = Math.min(near, far(g));
-        }
-        if (near < 1e9) this.sfx.gateRise(gateVol(near));
-      }
-      if (this.gateT <= 0) {
-        for (const g of A.gates) if (g.next && !this.gateDown(g)) g.moving = -1;
-      } else if (this.gateTick <= 0) {
-        // was gleich wechselt, rasselt in seiner Führung
-        this.gateTick = 0.42;
-        let near = 1e9;
-        for (const g of A.gates) if (this.gateDue(g)) near = Math.min(near, far(g));
-        if (near < 1e9) this.sfx.gateWarn(gateVol(near));
-      }
-    }
-    for (const g of A.gates) {
-      if (g.moving < 0) {
-        g.pos -= dt / GATE_FALL;
-        if (g.pos <= 0) {
-          g.pos = 0;
-          g.moving = 0;
-          this.gateLands(g);
-        }
-      } else if (g.moving > 0) {
-        g.pos += dt / GATE_RISE;
-        if (g.closed && g.pos >= GATE_PASS) {
-          A.setGate(g, false);
-          this.flowT = 0;
-        }
-        if (g.pos >= 1) {
-          g.pos = 1;
-          g.moving = 0;
-        }
-      }
-    }
-  }
-
-  /** Ein Gitter schlägt auf: der Durchgang ist zu, und wer darunter steht, bekommt es zu spüren. */
-  private gateLands(g: Gate): void {
-    const A = this.arena;
-    A.setGate(g, true);
-    this.flowT = 0;
-    // drückt zur näheren Seite hinaus; true = stand wirklich unter dem Gitter
-    const squash = (o: { x: number; z: number }, r: number): boolean => {
-      const along = g.axis === 0 ? o.x - g.x : o.z - g.z,
-        across = g.axis === 0 ? o.z - g.z : o.x - g.x;
-      if (Math.abs(along) >= 0.5 + r || Math.abs(across) >= g.half + r) return false;
-      const to = (along >= 0 ? 1 : -1) * (0.5 + r + 0.002);
-      if (g.axis === 0) o.x = g.x + to;
-      else o.z = g.z + to;
-      return Math.abs(along) < 0.5;
-    };
-    const dist = Math.hypot(g.x - this.x, g.z - this.z);
-    // im Sprung rutscht man gerade noch darunter durch
-    if (squash(this, PLAYER_R)) this.hurt(GATE_HURT, g.x, g.z);
-    for (const e of this.enemies) {
-      if (e.state === S_DYING || e.type === 'skull' || e.type === 'wraith' || e.type === 'lord') continue;
-      if (squash(e, e.def.radius * 0.8)) this.damage(e, GATE_CRUSH, 0, 0, e.x, e.y + e.def.fly + e.def.h * 0.6, e.z, true, true);
-    }
-    // Staub und Funken entlang der Schwelle
-    for (let i = 0; i < 16; i++) {
-      const s = rand(-g.half, g.half),
-        v = rand(-1.6, 1.6),
-        w = rand(-0.3, 0.3);
-      const spark = i % 4 === 0;
-      this.parts.spawn(g.axis === 0 ? g.x : g.x + s, 0.06, g.axis === 0 ? g.z + s : g.z, g.axis === 0 ? v : w, rand(0.4, 1.9), g.axis === 0 ? w : v, rand(0.3, 0.6), 0.05, spark ? SPARK : DUST, 3, spark ? 1 : 0);
-    }
-    this.shake = Math.min(2.5, this.shake + 1.1 / (1 + dist * 0.35));
-    this.sfx.gateSlam(gateVol(dist));
   }
 
   // ================================================================ Eissiegel
@@ -9059,13 +8890,7 @@ export class Game {
       }
     }
     // Fallgitter: rotes Glimmen, wo der Weg versperrt ist; was gleich wechselt, flackert
-    for (const g of A.sealed ? [] : A.gates) {
-      const due = this.gateDue(g);
-      if (!due && !this.gateDown(g)) continue;
-      const c = due ? GATE_DUE : GATE_SHUT;
-      const k = (due ? 0.35 + 0.35 * Math.sin(time * 22) : 0.62) * (1 - 0.4 * dk);
-      L.add(g.x, 1.3, g.z, 4.4, c[0] * k, c[1] * k, c[2] * k);
-    }
+    if (!A.sealed) this.gates.lights(L, time, dk);
     // viele Flüche auf einmal: nur jeder dritte wirft Licht, sonst sind die Lichter schnell aufgebraucht
     let curses = 0;
     for (const s of this.shots) {
@@ -9175,35 +9000,7 @@ export class Game {
           }
         }
       }
-    } else if (A.gates.length > 0) {
-      const rect = r.rects.gate,
-        white = r.rects.white;
-      for (const g of A.gates) {
-        const due = this.gateDue(g);
-        const top = g.height;
-        // was gleich wechselt, rüttelt in seiner Führung
-        const raise = clamp(g.pos * (top - GATE_REST) + (due ? 0.016 + Math.sin(time * 47 + g.x * 3) * 0.016 : 0), 0, top - GATE_REST);
-        for (const i of g.cells) {
-          const cx = i % A.w,
-            cz = (i / A.w) | 0;
-          L.sample(cx + 0.5, 0.9, cz + 0.5, tmpL, 0.14);
-          // quer im Durchgang, in der Mitte der Zelle; der obere Teil steckt im Sturz
-          if (g.axis === 0) r.world.wallQuad(rect, cx + 0.5, cz, cx + 0.5, cz + 1, raise, top, 0, raise * 32, 32, top * 32, tmpL);
-          else r.world.wallQuad(rect, cx, cz + 0.5, cx + 1, cz + 0.5, raise, top, 0, raise * 32, 32, top * 32, tmpL);
-        }
-        // die Augenhöhlen des Schädels im Sturz glühen: rot = Weg versperrt, grün = frei
-        let eye: RGB = this.gateDown(g) ? GATE_SHUT : GATE_FREE;
-        if (due && Math.sin(time * 22) > 0) eye = GATE_DUE;
-        for (const side of [-0.516, 0.516]) {
-          for (const e of [-1, 1]) {
-            const a = (e * 2) / 32,
-              b = (e * 6) / 32;
-            if (g.axis === 0) r.world.wallQuad(white, g.x + side, g.z + a, g.x + side, g.z + b, top + 7 / 32, top + 12 / 32, 1, 1, 3, 3, WHITE, eye, 1);
-            else r.world.wallQuad(white, g.x + a, g.z + side, g.x + b, g.z + side, top + 7 / 32, top + 12 / 32, 1, 1, 3, 3, WHITE, eye, 1);
-          }
-        }
-      }
-    }
+    } else if (A.gates.length > 0) this.gates.draw(r, time);
 
     // ---- Blutflecken
     for (const d of this.decals) {

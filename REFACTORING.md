@@ -37,7 +37,7 @@ liegen meist in Blöcken beisammen, Theme-, Licht- und Zeichenmethoden aber weit
 | Mechanik | Methoden (Startzeile) | Konstanten oben |
 |---|---|---|
 | ~~Flut + Gischt~~ (erledigt: `mechanics/flood.ts`) | `startFlood` 4833 … `updateSpray` | `FLOOD_*`, `WATER_SLOW`, `SPRAY`, `TIDE` |
-| Fallgitter | `gateCount` 6981 … `gateLands` | `GATE_*`, `DUST`, `gateVol` |
+| ~~Fallgitter~~ (erledigt: `mechanics/gates.ts`) | `gateCount` 6981 … `gateLands` | `GATE_*`, `DUST`, `gateVol` |
 | Eissiegel | `initSeals` 7111 … `breakSeal` | `SEAL_*`, `RIME`, `sealVol` |
 | Taschenlampe + Türen | `updateTorch` 7316 … `drawDoors` | `TORCH_*`, `DOOR_*` |
 | Nebel | `initMist` 7480 … `drawMist` | `MIST_*` |

@@ -1,10 +1,11 @@
 // HUD und Menüs. Alles wird in denselben Niedrig-Auflösungs-Puffer gezeichnet
 // wie die Welt und bekommt dadurch Bloom und Röhren-Look gratis dazu.
-import { AUTO_RANGE, CANDLE, DISCHARGE_LEVEL, EYE, FROST_TIME, GATE_DUE, RIME, GATE_FREE, GATE_SHUT, LASER_COL, RIFT, SEAR_OUT, SOUL, TANKS, TRACK_LOST, type Game } from './game/game';
+import { AUTO_RANGE, CANDLE, DISCHARGE_LEVEL, EYE, FROST_TIME, RIME, LASER_COL, RIFT, SEAR_OUT, SOUL, TANKS, TRACK_LOST, type Game } from './game/game';
 import { CORES, HOT_LEVEL, LEVEL_COLORS, TWIN_LEVEL, WEAPONS } from './game/data/arms';
 import { INFERNO, MARKS } from './game/data/enemies';
 import { FROST, MUTATORS, PERKS, type PerkId } from './game/data/perks';
 import { FLOOD_TOP } from './game/arena';
+import { GATE_DUE, GATE_FREE, GATE_SHUT } from './game/mechanics/gates';
 import type { Difficulty } from './game/difficulty';
 import { UZIS } from './art/uzi';
 import { ARSENAL } from './art/arsenal';
@@ -1450,8 +1451,8 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     }
     // Fallgitter: gleich wechseln sie – unter dem, was oben in der Mitte schon steht
     const gates = g.arena.gates;
-    if (g.gateT > 0 && gates.some((gt) => g.gateDue(gt)) && Math.floor(ui.clock * 5) & 1) {
-      hud.text('GITTERWECHSEL IN ' + Math.ceil(g.gateT), cx, boss && ui.unlockT <= 0 ? 46 : ui.goal > 0 ? 37 : 27, 1, GATE_DUE, 0.5, 0.5);
+    if (g.gates.shiftIn > 0 && gates.some((gt) => g.gates.due(gt)) && Math.floor(ui.clock * 5) & 1) {
+      hud.text('GITTERWECHSEL IN ' + Math.ceil(g.gates.shiftIn), cx, boss && ui.unlockT <= 0 ? 46 : ui.goal > 0 ? 37 : 27, 1, GATE_DUE, 0.5, 0.5);
     }
 
     // Eissiegel: wie weit das nächste geladen ist – und, wenn es reißt, was gleich offen steht
@@ -1547,9 +1548,9 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
         continue;
       }
       if (Math.hypot(px, py) > 18) continue;
-      const due = g.gateDue(gt);
+      const due = g.gates.due(gt);
       if (due && Math.floor(ui.clock * 6) & 1) hud.fill(Math.round(rcx + px - 1.5), Math.round(rcy + py - 1.5), 3, 3, GATE_DUE, 1);
-      else if (g.gateDown(gt)) hud.fill(Math.round(rcx + px - 1.5), Math.round(rcy + py - 1.5), 3, 3, GATE_SHUT, 0.6);
+      else if (g.gates.down(gt)) hud.fill(Math.round(rcx + px - 1.5), Math.round(rcy + py - 1.5), 3, 3, GATE_SHUT, 0.6);
       else hud.fill(Math.round(rcx + px - 0.5), Math.round(rcy + py - 0.5), 1, 1, GATE_FREE, 0.2);
     }
     // Brutpforten: ein kleines Kreuz dort, woher der Nachschub kommt (am Rand, wenn es weiter weg liegt) –
