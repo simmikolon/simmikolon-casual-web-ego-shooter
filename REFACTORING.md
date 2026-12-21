@@ -44,7 +44,7 @@ liegen meist in Blöcken beisammen, Theme-, Licht- und Zeichenmethoden aber weit
 | ~~Schnee, Eis, Eiszapfen~~ (erledigt: `mechanics/snow.ts`) | `skid` 7251 … `updateSnow`, `icefall`/`updateIcicles` 8787, `snowTheme` 8856, `drawSnow` 9765 | `ICE_*`, `SNOW_*`, `FLAKES`, `WHITE_*`, `ICICLE_*`, `NUMB_*`, `SQUALL_*` |
 | ~~Unwetter (Sturmfeste)~~ (erledigt: `mechanics/storm.ts`) | `startFront` 4084 … `thunderbolts`, `stormTheme` 8961, `drawStorm` 9855 | `BOLT_*`, `ROD_*`, `POOL_DMG`, `FRONT_*`, `RAIN*`, `VOLT` |
 | ~~Funkenflug, Brocken, Brand (Hölle)~~ (erledigt: `mechanics/hell.ts`) | `startCinders` 4435 … `hail`, `cinderTheme` 8888, `cinderLights` 9969, `drawCinders` 10000 | `CINDER*`, `SEAR_*`, `METEOR_*`, `FIRE_*`, `LAVA_SEAR`, `PITCH_SEAR` |
-| Tech-Labor | `initLab` 7635 … `drawLab` | `LASER_*`, `LOCK_*`, `TANK*`, `KRYO_R`, `TESLA_N`, `PLASMA_R`, `CUT_*`, `laserState`, `laserDist2` |
+| ~~Tech-Labor~~ (erledigt: `mechanics/lab.ts`) | `initLab` 7635 … `drawLab` | `LASER_*`, `LOCK_*`, `TANK*`, `KRYO_R`, `TESLA_N`, `PLASMA_R`, `CUT_*`, `laserState`, `laserDist2` |
 | Kulisse (Requisiten, Getier, Tiefe, Fußspuren) | `initScene` 8277 … `drawScene` | `PROP_FAR`, `STRING_FAR`, `EYE_*`, `CRITTER_*`, `C_*`, `DEEP_*`, `STEP_*` |
 
 **Reihenfolge:** mit der Flut anfangen, sie ist klein und setzt das Muster. Danach die übrigen,
@@ -87,7 +87,7 @@ if (A.hasWater) this.flood.spray(dt);
 - `hud.ts` importiert viele Konstanten aus `game.ts` (`GATE_*`, `RIME`, `LASER_COL`, `TANKS`,
   `SEAR_OUT`, `TRACK_LOST`, `RIFT` …). Die Imports ziehen mit um.
 - ~~Die Farbe `FROST` liegt seit Stufe 1 in `data/perks.ts`~~ – liegt jetzt in `common.ts` neben
-  `RIME`; `data/perks.ts` importiert sie von dort.
+  `RIME`; `data/perks.ts` importiert sie von dort. Ebenso `ICE` (Splitter, Frostnova, Kryotank).
 - Böe (`gust`) und Wind (`windA`, `driftX`, `driftZ`) bleiben in Game: Unwetter, Schnee,
   Funkenflug und Kulisse lesen und setzen sie.
 

@@ -1,6 +1,6 @@
 // HUD und Menüs. Alles wird in denselben Niedrig-Auflösungs-Puffer gezeichnet
 // wie die Welt und bekommt dadurch Bloom und Röhren-Look gratis dazu.
-import { AUTO_RANGE, CANDLE, DISCHARGE_LEVEL, EYE, FROST_TIME, LASER_COL, RIFT, SOUL, TANKS, TRACK_LOST, type Game } from './game/game';
+import { AUTO_RANGE, CANDLE, DISCHARGE_LEVEL, EYE, FROST_TIME, RIFT, SOUL, TRACK_LOST, type Game } from './game/game';
 import { CORES, HOT_LEVEL, LEVEL_COLORS, TWIN_LEVEL, WEAPONS } from './game/data/arms';
 import { INFERNO, MARKS } from './game/data/enemies';
 import { MUTATORS, PERKS, type PerkId } from './game/data/perks';
@@ -8,6 +8,7 @@ import { FLOOD_TOP } from './game/arena';
 import { FROST, RIME } from './game/common';
 import { GATE_DUE, GATE_FREE, GATE_SHUT } from './game/mechanics/gates';
 import { SEAR_OUT } from './game/mechanics/hell';
+import { LASER_COL, TANKS } from './game/mechanics/lab';
 import type { Difficulty } from './game/difficulty';
 import { UZIS } from './art/uzi';
 import { ARSENAL } from './art/arsenal';
@@ -1487,10 +1488,10 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     }
 
     // die Abriegelung: erst die Warnung mit Frist, dann – solange sie gilt – wie lange noch
-    if (g.lockIn > 0) {
-      if (Math.floor(ui.clock * 6) & 1) hud.text('ABRIEGELUNG IN ' + Math.ceil(g.lockIn) + ' - ALLE SCHRANKEN ZÜNDEN', cx, boss && ui.unlockT <= 0 ? 46 : 37, 1, LOCK_DUE, 0.5, 0.7);
-    } else if (g.lockLeft > 0) {
-      hud.text('ABGERIEGELT: ' + Math.ceil(g.lockLeft) + ' - SPRING DURCH DIE STRAHLEN', cx, boss && ui.unlockT <= 0 ? 46 : 37, 1, BLOOD, 0.5, Math.floor(ui.clock * 4) & 1 ? 0.7 : 0.35);
+    if (g.lab.lockIn > 0) {
+      if (Math.floor(ui.clock * 6) & 1) hud.text('ABRIEGELUNG IN ' + Math.ceil(g.lab.lockIn) + ' - ALLE SCHRANKEN ZÜNDEN', cx, boss && ui.unlockT <= 0 ? 46 : 37, 1, LOCK_DUE, 0.5, 0.7);
+    } else if (g.lab.lockLeft > 0) {
+      hud.text('ABGERIEGELT: ' + Math.ceil(g.lab.lockLeft) + ' - SPRING DURCH DIE STRAHLEN', cx, boss && ui.unlockT <= 0 ? 46 : 37, 1, BLOOD, 0.5, Math.floor(ui.clock * 4) & 1 ? 0.7 : 0.35);
     }
 
     // die Nebelflut: die Warnung mit Frist – und wo man dann noch etwas sieht
@@ -1506,7 +1507,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       fz = Math.sin(g.yaw);
     const sc = 20 / 15;
     // Tech-Labor: Laserschranken als rote Striche (brennt) bzw. blinkend (zündet gleich), heile Versuchstanks als Punkt in ihrer Farbe
-    for (const l of g.lasers) {
+    for (const l of g.lab.lasers) {
       if (l.state === 0 || (l.state === 1 && !(Math.floor(ui.clock * 8) & 1))) continue;
       const n = Math.max(2, Math.round(l.len * sc * 0.8));
       for (let i = 0; i <= n; i++) {
@@ -1518,7 +1519,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
         hud.fill(Math.round(rcx + px - 0.5), Math.round(rcy + py - 0.5), 1, 1, LASER_COL, l.state === 2 ? 1 : 0.6);
       }
     }
-    for (const t of g.tanks) {
+    for (const t of g.lab.tanks) {
       if (t.down > 0) continue;
       const dx = t.x - g.x,
         dz = t.z - g.z;

@@ -24,6 +24,8 @@ export const SPARK: RGB = [1, 0.85, 0.4];
 export const RIME: RGB = [0.45, 0.92, 1];
 /** Farbe der Kälte, die die Brut erstarren lässt (Frosthauch, Raureif) */
 export const FROST: RGB = [0.62, 0.9, 1];
+/** Farbe von Eis, das zerspringt: Splitter, Frostnova, der Kryotank */
+export const ICE: RGB = [0.72, 0.9, 1];
 /** Flammen und Glut: Funken der Lava, Brandherde, Feuer auf der Haut (je drei Töne von hell nach dunkel) */
 export const FLAME: RGB[] = [
   [1, 0.85, 0.3],
