@@ -1,4 +1,4 @@
-# Umbau: Übergabe für Stufe 2
+# Umbau: Übergabe für Stufe 3
 
 Arbeitsnotiz für den laufenden Umbau. Wenn alle Stufen erledigt sind, wird diese Datei gelöscht.
 
@@ -18,15 +18,20 @@ lesen können. **Kein Verhalten ändern.** Kein Gameplay, keine Balance, keine O
   - `game/arena.ts` → `arena.ts` (Klasse) + `arena-def.ts` (Typen) + `arenas/<arena>.ts`
   - Tabellen aus `game.ts` → `game/data/{enemies,arms,perks}.ts`, Datenformen →
     `game/entities.ts`
+- **Stufe 2:** die Arena-Mechaniken aus `Game` gelöst, je Mechanik eine Klasse unter
+  `game/mechanics/` (`flood`, `gates`, `seals`, `torch`, `doors`, `mist`, `storm`, `snow`,
+  `hell`, `lab`, `scene`); Werte, die mehrere brauchen, in `game/common.ts`. Rauchtest
+  unverändert, dazu je Mechanik ein Differenzlauf alt gegen neu. Muster und Fallstricke stehen
+  unten und gelten auch für Stufe 3.
 
-`game/game.ts` hat noch ca. 10 100 Zeilen. Davon sind ca. 900 Zeilen Tuning-Konstanten, der
-Rest ist die Klasse `Game` (ab Zeile ~940). Darum geht es jetzt.
+`game/game.ts` hat noch ca. 6 300 Zeilen (vor Stufe 2 ca. 10 100). Davon sind ca. 560 Zeilen
+Tuning-Konstanten, der Rest ist die Klasse `Game` (ab Zeile ~567).
 
-## Stufe 2: Arena-Mechaniken aus `Game` herauslösen
+## Stufe 2: Arena-Mechaniken aus `Game` herauslösen (erledigt)
 
-Jede Mechanik besteht heute aus eigenen Feldern, einem Block Konstanten oben in `game.ts`,
+Vorher bestand jede Mechanik aus eigenen Feldern, einem Block Konstanten oben in `game.ts`,
 Update- und Zeichen-Methoden und einem Stück Lichter in `draw()`. `update()` und `draw()`
-rufen sie über Schalter auf (`if (A.hasStorm) this.updateStorm(dt)` usw.).
+riefen sie über Schalter auf (`if (A.hasStorm) this.updateStorm(dt)` usw.).
 
 Ziel: je Mechanik eine Datei unter `src/game/mechanics/`, mit Zustand, Konstanten, Update,
 Zeichnen, Lichtern und Farbstimmung. `Game` hält nur noch die Instanzen und ruft sie auf.
@@ -124,7 +129,7 @@ if (A.hasWater) this.flood.spray(dt);
      `node scripts/diff-lauf.mjs <szenario.mjs> <alter Stand>` den alten gegen den neuen Stand
      fahren (Aufbau im Kopf der Datei). Mit `--selbst` vorher prüfen, ob das Szenario stabil ist.
 
-## Stufe 3 (später, eigene Sitzung)
+## Stufe 3 (als Nächstes, eigene Sitzung)
 
 Gegner-KI (`updateEnemies`, `lord`, `leaper`, `wraith`, `volley`, `direct` …) nach
 `game/ai/`, Waffen und Kerne (`fireRay`, `shoot`, `nova`, `sawCut`, Missiles, Blades,
