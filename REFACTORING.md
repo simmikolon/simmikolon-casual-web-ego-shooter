@@ -42,13 +42,13 @@ liegen meist in Blöcken beisammen, Theme-, Licht- und Zeichenmethoden aber weit
 | ~~Taschenlampe + Türen~~ (erledigt: `mechanics/torch.ts`, `mechanics/doors.ts`) | `updateTorch` 7316 … `drawDoors` | `TORCH_*`, `DOOR_*` |
 | ~~Nebel~~ (erledigt: `mechanics/mist.ts`) | `initMist` 7480 … `drawMist` | `MIST_*` |
 | Schnee, Eis, Eiszapfen | `skid` 7251 … `updateSnow`, `icefall`/`updateIcicles` 8787, `snowTheme` 8856, `drawSnow` 9765 | `ICE_*`, `SNOW_*`, `FLAKES`, `WHITE_*`, `ICICLE_*`, `NUMB_*`, `SQUALL_*` |
-| Unwetter (Sturmfeste) | `startFront` 4084 … `thunderbolts`, `stormTheme` 8961, `drawStorm` 9855 | `BOLT_*`, `ROD_*`, `POOL_DMG`, `FRONT_*`, `RAIN*`, `VOLT` |
+| ~~Unwetter (Sturmfeste)~~ (erledigt: `mechanics/storm.ts`) | `startFront` 4084 … `thunderbolts`, `stormTheme` 8961, `drawStorm` 9855 | `BOLT_*`, `ROD_*`, `POOL_DMG`, `FRONT_*`, `RAIN*`, `VOLT` |
 | Funkenflug, Brocken, Brand (Hölle) | `startCinders` 4435 … `hail`, `cinderTheme` 8888, `cinderLights` 9969, `drawCinders` 10000 | `CINDER*`, `SEAR_*`, `METEOR_*`, `FIRE_*`, `LAVA_SEAR`, `PITCH_SEAR` |
 | Tech-Labor | `initLab` 7635 … `drawLab` | `LASER_*`, `LOCK_*`, `TANK*`, `KRYO_R`, `TESLA_N`, `PLASMA_R`, `CUT_*`, `laserState`, `laserDist2` |
 | Kulisse (Requisiten, Getier, Tiefe, Fußspuren) | `initScene` 8277 … `drawScene` | `PROP_FAR`, `STRING_FAR`, `EYE_*`, `CRITTER_*`, `C_*`, `DEEP_*`, `STEP_*` |
 
 **Reihenfolge:** mit der Flut anfangen, sie ist klein und setzt das Muster. Danach die übrigen,
-von klein nach groß. Je Mechanik ein Commit, nach jedem Commit `npx tsc --noEmit -p .` und
+von klein nach groß – nur das Unwetter vor dem Schnee (Fallstrick 2). Je Mechanik ein Commit, nach jedem Commit `npx tsc --noEmit -p .` und
 `npm run smoke`.
 
 **Muster (festgelegt mit der Flut, Vorbild: `src/game/mechanics/flood.ts`):**
@@ -98,7 +98,9 @@ if (A.hasWater) this.flood.spray(dt);
    mit `Math.random()`, in dieser Reihenfolge. Ziehen sie in eigene Module um, müssen sie
    weiterhin in derselben Reihenfolge und vor allen anderen Zufallsaufrufen laufen. Also
    Import-Reihenfolge Unwetter → Schnee → Funken, und kein anderer Modul-Code mit Zufall
-   dazwischen.
+   dazwischen. `RAIN` steckt jetzt in `mechanics/storm.ts`, das `game.ts` nach den übrigen
+   Mechaniken importiert; Schnee und Funken kommen als Importe dahinter. `hud.ts` und `main.ts`
+   dürfen diese Module nicht vor `game.ts` importieren.
 3. **Reihenfolge der Lichter.** In `draw()` werden die Lichter nach Wichtigkeit gesammelt; das
    Limit schneidet hinten ab. Die Lichter einer Mechanik müssen an derselben Stelle
    eingesammelt werden wie bisher, sonst ändern sich die Bilder.

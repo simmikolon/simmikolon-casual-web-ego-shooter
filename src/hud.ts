@@ -1472,9 +1472,9 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     }
 
     // die Gewitterfront: erst die Warnung mit Frist, dann – solange sie tobt – wohin man gehört
-    if (g.frontIn > 0) {
-      if (Math.floor(ui.clock * 6) & 1) hud.text('GEWITTERFRONT IN ' + Math.ceil(g.frontIn) + ' - UNTER EIN DACH', cx, boss && ui.unlockT <= 0 ? 46 : 37, 1, VOLT_DUE, 0.5, 0.7);
-    } else if (g.frontLeft > 0 && g.exposed && Math.floor(ui.clock * 8) & 1) {
+    if (g.storm.dueIn > 0) {
+      if (Math.floor(ui.clock * 6) & 1) hud.text('GEWITTERFRONT IN ' + Math.ceil(g.storm.dueIn) + ' - UNTER EIN DACH', cx, boss && ui.unlockT <= 0 ? 46 : 37, 1, VOLT_DUE, 0.5, 0.7);
+    } else if (g.storm.left > 0 && g.exposed && Math.floor(ui.clock * 8) & 1) {
       hud.text('BLITZE! UNTER EIN DACH ODER ZUM ABLEITER', cx, boss && ui.unlockT <= 0 ? 46 : 37, 1, BLOOD, 0.5, 0.7);
     }
 
