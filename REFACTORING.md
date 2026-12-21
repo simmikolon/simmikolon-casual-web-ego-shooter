@@ -39,7 +39,7 @@ liegen meist in Blöcken beisammen, Theme-, Licht- und Zeichenmethoden aber weit
 | ~~Flut + Gischt~~ (erledigt: `mechanics/flood.ts`) | `startFlood` 4833 … `updateSpray` | `FLOOD_*`, `WATER_SLOW`, `SPRAY`, `TIDE` |
 | ~~Fallgitter~~ (erledigt: `mechanics/gates.ts`) | `gateCount` 6981 … `gateLands` | `GATE_*`, `DUST`, `gateVol` |
 | ~~Eissiegel~~ (erledigt: `mechanics/seals.ts`) | `initSeals` 7111 … `breakSeal` | `SEAL_*`, `RIME`, `sealVol` |
-| Taschenlampe + Türen | `updateTorch` 7316 … `drawDoors` | `TORCH_*`, `DOOR_*` |
+| ~~Taschenlampe + Türen~~ (erledigt: `mechanics/torch.ts`, `mechanics/doors.ts`) | `updateTorch` 7316 … `drawDoors` | `TORCH_*`, `DOOR_*` |
 | Nebel | `initMist` 7480 … `drawMist` | `MIST_*` |
 | Schnee, Eis, Eiszapfen | `skid` 7251 … `updateSnow`, `icefall`/`updateIcicles` 8787, `snowTheme` 8856, `drawSnow` 9765 | `ICE_*`, `SNOW_*`, `FLAKES`, `WHITE_*`, `ICICLE_*`, `NUMB_*`, `SQUALL_*` |
 | Unwetter (Sturmfeste) | `startFront` 4084 … `thunderbolts`, `stormTheme` 8961, `drawStorm` 9855 | `BOLT_*`, `ROD_*`, `POOL_DMG`, `FRONT_*`, `RAIN*`, `VOLT` |
