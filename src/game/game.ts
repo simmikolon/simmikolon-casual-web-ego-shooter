@@ -3,7 +3,7 @@
 // Monster, der Fürst des Blutmonds und seine Segen, Geschosse, Pickups, die
 // Glut mancher Arenen und der Spawn-Regisseur. Wie hart das alles ausfällt, bestimmt der
 // Schwierigkeitsgrad (difficulty.ts).
-import { Arena, LAVA_DEPTH, STEP_UP, type Door, type Gate } from './arena';
+import { Arena, LAVA_DEPTH, STEP_UP, type Door } from './arena';
 import type { ArenaDef, PropDef } from './arena-def';
 import { DIFFICULTIES, DIFF_DEFAULT, type Difficulty } from './difficulty';
 import { Particles } from './particles';
@@ -16,9 +16,10 @@ import { CORES, CORE_KINDS, type CoreKind, HOT_LEVEL, LEVEL_AT, LEVEL_COLORS, LE
 import { ASH, ASH_LORD, BILE, BRASS, ENEMIES, type EType, GOLD, HELL_LORD, INFERNO, INTROS, INTRO_ORDER, MARKS, MARK_IDS, type Mark, PLASM, SOUL_OF, SQUADS, TECH_LORD, WISP } from './data/enemies';
 import { FROST, MUTATORS, MUT_IDS, type MutId, PERKS, PERK_IDS, type PerkId } from './data/perks';
 import type { Arc, Blade, Blast, Blaze, Bolt, Controls, Critter, Cutter, Decal, Enemy, FlashLight, Footstep, Glob, Hatch, Icicle, Laser, Meteor, Missile, Omen, Pickup, PickupKind, Puddle, Rift, Ring, Shatter, Shot, Spatter, Tank, Tracer, V3, Vortex, Wisp } from './entities';
-import { DUST, PLAYER_R, SPARK, S_CHASE, S_DYING, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, WHITE } from './common';
+import { DUST, INTRO_TIME, PLAYER_R, RIME, SPARK, S_CHASE, S_DYING, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, WHITE } from './common';
 import { FLOOD_SLOW, Flood, SPRAY, TIDE, WATER_SLOW, WATER_SLOW_MOB } from './mechanics/flood';
 import { Gates, gateVol } from './mechanics/gates';
+import { Seals } from './mechanics/seals';
 
 export const EYE = 0.6;
 const SPEED = 5.4;
@@ -95,9 +96,8 @@ const EMBER_COLS: RGB[] = [
   [1, 0.55, 0.14],
   [1, 0.3, 0.08],
 ];
-/** So oft bekommt man jeden Hinweis insgesamt zu sehen, und so lange steht er da. */
+/** So oft bekommt man jeden Hinweis insgesamt zu sehen (wie lange er dasteht: INTRO_TIME). */
 const INTRO_TIMES = 2;
-const INTRO_TIME = 4.5;
 /**
  * Was man über das Zusammenspiel der Brut wissen sollte – eingeblendet, wenn es zum ersten Mal vor
  * den Augen des Spielers geschieht (wie die Ersthinweise: einmal je Partie, die ersten paar Male).
@@ -427,15 +427,6 @@ const ICE_SPEED = 1.14;
 /** ... und so träge die Brut: Antritt und Abklingen des Rückstoßes (sonst 8 bzw. 7) */
 const ICE_ACC = 2.3,
   ICE_KDEC = 1.9;
-/** Eissiegel: so lange reißt ein geladenes Siegel, bevor es birst */
-const SEAL_BREAK = 3.2;
-/** Seine Splitter treffen die Brut in diesem Umkreis */
-const SEAL_BLAST = 2.8,
-  SEAL_DMG = 8;
-/** Farbe der Eissiegel, ihres Lichts und der Zauber des Frostfürsten */
-export const RIME: RGB = [0.45, 0.92, 1];
-/** Ein Siegel hört man auch aus der Ferne brechen – die Arena ist groß */
-const sealVol = (d: number): number => clamp(1.15 - d / 30, 0.3, 1);
 /** Schneefall: Flocken in einem Kasten um die Kamera (x, z, Phase, Eigenart je Flocke) */
 const SNOW_N = 820,
   SNOW_R = 9,
@@ -1122,15 +1113,8 @@ export class Game {
   // Frostwarte
   /** ... ihr Fürst: Reifkugeln, Eiszapfen und der Whiteout */
   private readonly frostLord: boolean;
-  /** Eissiegel, das gerade geladen wird (ab 1; 0 = keines mehr) – und sein Stand */
-  sealNow = 0;
-  sealKills = 0;
-  sealNeed = 0;
-  /** > 0: so viele Sekunden, bis das geladene Siegel birst */
-  sealT = 0;
-  private sealTick = 0;
-  /** wann welches Siegel brach (für die Auswertung) */
-  sealLog: number[] = [];
+  /** Eissiegel (mechanics/seals.ts) */
+  readonly seals = new Seals(this);
   icicles: Icicle[] = [];
   // ---- Kulisse: was in der Arena lebt und sich regt, ohne mitzukämpfen
   critters: Critter[] = [];
@@ -1331,7 +1315,7 @@ export class Game {
   introCol: RGB = WHITE;
   introT = 0;
   introLen = 1;
-  private introQueue: { title: string; tip: string; col: RGB; time: number }[] = [];
+  introQueue: { title: string; tip: string; col: RGB; time: number }[] = [];
   private introMet = new Set<EType>();
   // Rotten: > 0: die nächste ist unterwegs; so viele kommen in dieser Welle noch
   private squadIn = 0;
@@ -1429,7 +1413,7 @@ export class Game {
     this.yaw = def.start.yaw;
     this.initScene();
     if (this.arena.gates.length > 0) {
-      if (this.arena.sealed) this.initSeals();
+      if (this.arena.sealed) this.seals.init();
       else this.gates.init();
     }
     this.initLab();
@@ -1617,7 +1601,7 @@ export class Game {
     }
 
     if (A.gates.length > 0) {
-      if (A.sealed) this.updateSeals(dt);
+      if (A.sealed) this.seals.update(dt);
       else this.gates.update(dt);
     }
     if (A.doors.length > 0) this.updateDoors(dt);
@@ -3210,7 +3194,7 @@ export class Game {
 
     if (byPlayer) {
       this.kills++;
-      if (this.sealNow > 0) this.chargeSeal();
+      if (this.seals.now > 0) this.seals.charge();
       const mul = this.killMul || this.level;
       // Gezeichnete sind das Dreifache wert
       this.score += Math.round(d.score * mul * this.greed * (elite ? 3 : 1));
@@ -6799,146 +6783,6 @@ export class Game {
     }
   }
 
-  // ================================================================ Eissiegel
-
-  /** Alle Siegel sind zu; das erste lädt sich mit den ersten Abschüssen. */
-  private initSeals(): void {
-    const A = this.arena;
-    for (const g of A.gates) {
-      A.setGate(g, g.seal > 0);
-      g.pos = g.closed ? 0 : 1;
-      g.moving = 0;
-    }
-    this.sealNow = 0;
-    this.sealKills = 0;
-    this.nextSeal();
-  }
-
-  /** Das nächste Siegel ist an der Reihe – oder keines mehr. */
-  private nextSeal(): void {
-    const seals = this.arena.def.seals ?? [];
-    this.sealNow = this.sealNow < seals.length ? this.sealNow + 1 : 0;
-    // wo weniger Brut kommt, braucht es auch weniger Abschüsse
-    this.sealNeed = this.sealNow > 0 ? Math.max(1, Math.round(seals[this.sealNow - 1].kills * this.diff.flow)) : 0;
-  }
-
-  /** Name des Bereichs hinter dem Siegel, das gerade lädt bzw. birst ('' = keines mehr) */
-  get sealName(): string {
-    return this.sealNow > 0 ? this.arena.def.seals![this.sealNow - 1].name : '';
-  }
-
-  /** Gehört dieses Tor zum Siegel, das gerade lädt bzw. birst? */
-  sealDue(g: Gate): boolean {
-    return g.closed && g.seal > 0 && g.seal === this.sealNow;
-  }
-
-  /** Ein Abschuss lädt das Siegel; ist es voll, beginnt das Eis zu reißen. */
-  private chargeSeal(): void {
-    this.sealKills++;
-    if (this.sealT <= 0 && this.sealKills >= this.sealNeed) this.wakeSeal();
-  }
-
-  private wakeSeal(): void {
-    this.sealT = SEAL_BREAK;
-    this.sealTick = 0.3;
-    let near = 1e9;
-    for (const g of this.arena.gates) if (g.seal === this.sealNow) near = Math.min(near, Math.hypot(g.x - this.x, g.z - this.z));
-    this.sfx.sealWake(sealVol(near));
-  }
-
-  /** Bricht alle Siegel auf einmal (für Sichtprüfungen). */
-  openSeals(): void {
-    const A = this.arena;
-    if (!A.sealed) return;
-    for (const g of A.gates) {
-      A.setGate(g, false);
-      g.pos = 1;
-    }
-    this.sealNow = 0;
-    this.sealT = 0;
-    A.computeFlow(this.x, this.z);
-  }
-
-  private updateSeals(dt: number): void {
-    if (this.sealT <= 0) return;
-    const A = this.arena;
-    this.sealT -= dt;
-    this.sealTick -= dt;
-    const k = clamp(1 - this.sealT / SEAL_BREAK, 0, 1);
-    let near = 1e9;
-    for (const g of A.gates) {
-      if (g.seal !== this.sealNow) continue;
-      g.pos = k;
-      near = Math.min(near, Math.hypot(g.x - this.x, g.z - this.z));
-      // Splitter rieseln aus den Rissen
-      if (Math.random() < dt * (8 + 34 * k)) {
-        const s = rand(-g.half, g.half),
-          side = Math.random() < 0.5 ? -1 : 1;
-        const x = g.axis === 0 ? g.x + side * 0.42 : g.x + s,
-          z = g.axis === 0 ? g.z + s : g.z + side * 0.42;
-        const out = side * rand(0.4, 1.8);
-        this.parts.spawn(x, rand(0.3, g.height), z, g.axis === 0 ? out : 0, rand(-0.4, 0.9), g.axis === 0 ? 0 : out, rand(0.4, 0.8), 0.05, Math.random() < 0.3 ? WHITE : RIME, 6, 1);
-      }
-    }
-    if (this.sealT <= 0) {
-      this.breakSeal();
-      return;
-    }
-    if (this.sealTick <= 0) {
-      // das Eis knackt, immer schneller
-      this.sealTick = 0.55 - 0.38 * k;
-      this.sfx.sealCrack(sealVol(near), k);
-      this.shake = Math.min(2.5, this.shake + (0.1 + 0.3 * k) / (1 + near * 0.2));
-    }
-  }
-
-  /** Das Siegel birst: der Weg ist frei, und die Splitter treffen, was davor steht. */
-  private breakSeal(): void {
-    const A = this.arena;
-    const n = this.sealNow;
-    const def = A.def.seals![n - 1];
-    // erst die Buchführung – was die Splitter erschlagen, zählt schon für das nächste Siegel
-    this.sealKills = Math.max(0, this.sealKills - this.sealNeed);
-    this.sealT = 0;
-    this.nextSeal();
-    this.sealLog.push(this.time);
-    let near = 1e9;
-    for (const g of A.gates) {
-      if (g.seal !== n) continue;
-      A.setGate(g, false);
-      g.pos = 1;
-      const dist = Math.hypot(g.x - this.x, g.z - this.z);
-      near = Math.min(near, dist);
-      // der Pfropf zerspringt: Brocken und Splitter fliegen nach beiden Seiten
-      for (let i = 0; i < 70; i++) {
-        const s = rand(-g.half, g.half),
-          v = rand(-7, 7),
-          w = rand(-1.2, 1.2),
-          o = rand(-0.3, 0.3);
-        this.parts.spawn(g.axis === 0 ? g.x + o : g.x + s, rand(0.1, g.height), g.axis === 0 ? g.z + s : g.z + o, g.axis === 0 ? v : w, rand(0.5, 5), g.axis === 0 ? w : v, rand(0.5, 1.2), i % 5 === 0 ? 0.11 : 0.055, i % 3 === 0 ? WHITE : RIME, 9, 1);
-      }
-      this.flashes.push({ x: g.x, y: g.height * 0.5, z: g.z, radius: 11, col: RIME, t: 0, life: 0.5, ball: 1.4 });
-      this.rings.push({ x: g.x, z: g.z, radius: 5, col: RIME, t: 0, life: 0.5, glow: 1.2 });
-      for (const e of this.enemies) {
-        if (e.state === S_DYING || e.type === 'lord') continue;
-        const dx = e.x - g.x,
-          dz = e.z - g.z;
-        const d = Math.hypot(dx, dz);
-        if (d > SEAL_BLAST + e.def.radius) continue;
-        const l = d || 1;
-        e.kx += (dx / l) * 5;
-        e.kz += (dz / l) * 5;
-        this.damage(e, SEAL_DMG, 0, 0, e.x, e.y + e.def.fly + e.def.h * 0.5, e.z, true, true);
-      }
-      this.shake = Math.min(2.5, this.shake + 1.6 / (1 + dist * 0.12));
-    }
-    this.flowT = 0;
-    this.screenFlash = Math.max(this.screenFlash, 0.2 / (1 + near * 0.08));
-    this.sfx.sealBreak(sealVol(near));
-    this.introQueue.push({ title: def.name + ' IST OFFEN', tip: def.hint, col: RIME, time: INTRO_TIME });
-    if (this.sealNow > 0 && this.sealT <= 0 && this.sealKills >= this.sealNeed) this.wakeSeal();
-  }
-
   // ================================================================ Eis und Schnee
 
   /** Rutschpartie: unter den Sohlen stiebt der Reif – erst recht, wenn man gegen etwas schlittert. */
@@ -8876,19 +8720,7 @@ export class Game {
     if (A.hasScene) this.sceneLights(r, cam, time);
     // Eissiegel: das Eis glimmt von innen – das Siegel, das gerade lädt, umso heller, je voller es ist;
     // reißt es, flackert es
-    if (A.sealed) {
-      const charge = this.sealNeed > 0 ? clamp(this.sealKills / this.sealNeed, 0, 1) : 0;
-      for (const g of A.gates) {
-        if (!g.closed) continue;
-        const d = Math.hypot(g.x - cam.x, g.z - cam.z);
-        if (d > reach + 6) continue;
-        const due = g.seal === this.sealNow;
-        let k = due ? 0.32 + 0.4 * charge + 0.08 * Math.sin(time * 3 + g.x) : 0.24;
-        if (due && this.sealT > 0) k = 0.8 + 0.35 * Math.sin(time * (16 + 30 * g.pos));
-        k *= (1 - 0.4 * dk) * clamp((reach + 6 - d) / 6, 0, 1);
-        L.add(g.x, 1.3, g.z, due ? 6.5 : 4.6, RIME[0] * k, RIME[1] * k, RIME[2] * k);
-      }
-    }
+    if (A.sealed) this.seals.lights(L, cam, time, dk, reach);
     // Fallgitter: rotes Glimmen, wo der Weg versperrt ist; was gleich wechselt, flackert
     if (!A.sealed) this.gates.lights(L, time, dk);
     // viele Flüche auf einmal: nur jeder dritte wirft Licht, sonst sind die Lichter schnell aufgebraucht
@@ -8975,32 +8807,9 @@ export class Game {
     if (A.doors.length > 0) this.drawDoors(r, cam, time);
     if (A.hasMist) this.drawMist(r, cam, time, rx, rz);
 
-    // ---- Eissiegel: ein Pfropf aus Eis füllt den Durchgang – von beiden Seiten eine Fläche, knapp
-    // hinter der Laibung. Je weiter es reißt, desto heller glüht es aus den Sprüngen.
-    if (A.sealed) {
-      for (const g of A.gates) {
-        if (!g.closed) continue;
-        const due = g.seal === this.sealNow;
-        const breaking = due && this.sealT > 0;
-        const rect = r.rects['icegate' + (breaking ? (g.pos < 0.34 ? 0 : g.pos < 0.67 ? 1 : 2) : 0)];
-        const top = g.height;
-        const jit = breaking ? Math.sin(time * 61 + g.x * 3) * 0.012 * (0.4 + g.pos) : 0;
-        const glow = breaking ? 0.25 + 0.5 * g.pos * (0.6 + 0.4 * Math.sin(time * 23)) : due ? 0.12 + 0.1 * Math.sin(time * 2.4 + g.z) : 0.05;
-        for (const i of g.cells) {
-          const cx = i % A.w,
-            cz = (i / A.w) | 0;
-          for (const side of [0.12, 0.88]) {
-            if (g.axis === 0) {
-              L.sample(cx + (side < 0.5 ? -0.2 : 1.2), 1, cz + 0.5, tmpL, 0.3);
-              r.world.wallQuad(rect, cx + side + jit, cz, cx + side + jit, cz + 1, 0, top, 0, 0, 32, top * 32, tmpL, WHITE, glow);
-            } else {
-              L.sample(cx + 0.5, 1, cz + (side < 0.5 ? -0.2 : 1.2), tmpL, 0.3);
-              r.world.wallQuad(rect, cx, cz + side + jit, cx + 1, cz + side + jit, 0, top, 0, 0, 32, top * 32, tmpL, WHITE, glow);
-            }
-          }
-        }
-      }
-    } else if (A.gates.length > 0) this.gates.draw(r, time);
+    // ---- Eissiegel: ein Pfropf aus Eis füllt den Durchgang; sonst die Fallgitter
+    if (A.sealed) this.seals.draw(r, time);
+    else if (A.gates.length > 0) this.gates.draw(r, time);
 
     // ---- Blutflecken
     for (const d of this.decals) {

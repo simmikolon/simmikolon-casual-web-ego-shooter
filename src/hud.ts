@@ -1,10 +1,11 @@
 // HUD und Menüs. Alles wird in denselben Niedrig-Auflösungs-Puffer gezeichnet
 // wie die Welt und bekommt dadurch Bloom und Röhren-Look gratis dazu.
-import { AUTO_RANGE, CANDLE, DISCHARGE_LEVEL, EYE, FROST_TIME, RIME, LASER_COL, RIFT, SEAR_OUT, SOUL, TANKS, TRACK_LOST, type Game } from './game/game';
+import { AUTO_RANGE, CANDLE, DISCHARGE_LEVEL, EYE, FROST_TIME, LASER_COL, RIFT, SEAR_OUT, SOUL, TANKS, TRACK_LOST, type Game } from './game/game';
 import { CORES, HOT_LEVEL, LEVEL_COLORS, TWIN_LEVEL, WEAPONS } from './game/data/arms';
 import { INFERNO, MARKS } from './game/data/enemies';
 import { FROST, MUTATORS, PERKS, type PerkId } from './game/data/perks';
 import { FLOOD_TOP } from './game/arena';
+import { RIME } from './game/common';
 import { GATE_DUE, GATE_FREE, GATE_SHUT } from './game/mechanics/gates';
 import type { Difficulty } from './game/difficulty';
 import { UZIS } from './art/uzi';
@@ -1456,11 +1457,11 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     }
 
     // Eissiegel: wie weit das nächste geladen ist – und, wenn es reißt, was gleich offen steht
-    if (g.arena.sealed && g.sealNow > 0) {
+    if (g.arena.sealed && g.seals.now > 0) {
       const y = boss && ui.unlockT <= 0 ? 46 : ui.goal > 0 ? 37 : 27;
-      if (g.sealT > 0) {
-        if (Math.floor(ui.clock * 6) & 1) hud.text('DAS EIS BRICHT: ' + g.sealName, cx, y, 1, RIME, 0.5, 0.7);
-      } else hud.text('EISSIEGEL ' + Math.min(g.sealKills, g.sealNeed) + '/' + g.sealNeed + ' - ' + g.sealName, cx, y, 1, SEAL_DIM, 0.5, 0.2);
+      if (g.seals.breakIn > 0) {
+        if (Math.floor(ui.clock * 6) & 1) hud.text('DAS EIS BRICHT: ' + g.seals.name, cx, y, 1, RIME, 0.5, 0.7);
+      } else hud.text('EISSIEGEL ' + Math.min(g.seals.kills, g.seals.need) + '/' + g.seals.need + ' - ' + g.seals.name, cx, y, 1, SEAL_DIM, 0.5, 0.2);
     }
 
     // die Flut: erst die Warnung mit Frist, dann – solange sie steht – wohin man gehört
@@ -1535,7 +1536,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
         // Eissiegel: das, was gerade lädt, zeigt auch aus der Ferne die Richtung (am Rand des Radars);
         // die übrigen sind matte Punkte, gebrochene verschwinden
         if (!gt.closed) continue;
-        const due = g.sealDue(gt);
+        const due = g.seals.due(gt);
         const l = Math.hypot(px, py);
         if (l > 19) {
           if (!due) continue;
@@ -1543,7 +1544,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
           py *= 19 / l;
         }
         if (due) {
-          if (g.sealT <= 0 || Math.floor(ui.clock * 8) & 1) hud.fill(Math.round(rcx + px - 1.5), Math.round(rcy + py - 1.5), 3, 3, g.sealT > 0 ? WHITE : RIME, 1);
+          if (g.seals.breakIn <= 0 || Math.floor(ui.clock * 8) & 1) hud.fill(Math.round(rcx + px - 1.5), Math.round(rcy + py - 1.5), 3, 3, g.seals.breakIn > 0 ? WHITE : RIME, 1);
         } else hud.fill(Math.round(rcx + px - 1), Math.round(rcy + py - 1), 2, 2, RIME, 0.35);
         continue;
       }
