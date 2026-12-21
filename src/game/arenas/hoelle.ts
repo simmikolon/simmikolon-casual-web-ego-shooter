@@ -422,7 +422,7 @@ export const HOELLE: ArenaDef = {
   tip: 'IM FUNKENSTURM BRENNT, WER KEIN DACH FINDET - GLUT VERBRENNT',
   tipCol: [1, 0.62, 0.22],
   spawnPath: 44,
-  mix: { skull: 1.3, bloater: 1.2, brute: 1.12, spitter: 1.1, toad: 1.1 },
+  mix: { skull: 1.3, bloater: 1.2, brute: 1.12, spitter: 1.1, toad: 1.1, basilisk: 1.15, flayer: 1.25, imp: 1.3, pyro: 1.5, bat: 1.6 },
   musicKey: -5,
   boss: 'DER HÖLLENFÜRST',
   bossKind: 'hell',

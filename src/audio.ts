@@ -52,6 +52,14 @@ export class Audio {
   private lastSlam = 0;
   private lastSplash = 0;
   private lastBrood = 0;
+  private lastBones = 0;
+  private lastChitter = 0;
+  private lastSqueak = 0;
+  private lastKindle = 0;
+  private lastFireHit = 0;
+  private lastFlutter = 0;
+  private lastScreech = 0;
+  private lastBatDie = 0;
   private lastSquelch = 0;
   private lastBump = 0;
   private lastBoom = 0;
@@ -69,6 +77,10 @@ export class Audio {
   private sawNodes: { o1: OscillatorNode; o2: OscillatorNode; lp: BiquadFilterNode; lfo: OscillatorNode; lfoG: GainNode; nf: BiquadFilterNode; ng: GainNode; g: GainNode } | null = null;
   private sawRev = 0;
   private sawBite = false;
+  // Der Blick des Basilisken: eine Stimme, die das Spiel führt (siehe stare)
+  private stareNodes: { o1: OscillatorNode; o2: OscillatorNode; o3: OscillatorNode; nf: BiquadFilterNode; g: GainNode } | null = null;
+  private stareLevel = 0;
+  private stareK = 0;
   /** Rauschen der Wasserfälle: läuft durch, die Lautstärke folgt dem Abstand (siehe setFalls) */
   private fallGain: GainNode | null = null;
   private fallVol = 0;
@@ -276,6 +288,26 @@ export class Audio {
     g.connect(out);
     s.start(t, Math.random() * 0.9);
     s.stop(t + dur + 0.03);
+  }
+
+  /** Wie burst(), aber anschwellend: das Rauschen kommt auf, statt einzusetzen (Atem, Sog, Anlauf). */
+  private swell(filter: BiquadFilterType, freq: number, q: number, t: number, dur: number, peak: number, out: AudioNode, freqEnd = freq): void {
+    const ctx = this.ctx!;
+    const s = ctx.createBufferSource();
+    s.buffer = this.noise;
+    s.loop = true;
+    const f = ctx.createBiquadFilter();
+    f.type = filter;
+    f.frequency.setValueAtTime(freq, t);
+    if (freqEnd !== freq) f.frequency.exponentialRampToValueAtTime(freqEnd, t + dur);
+    f.Q.value = q;
+    const g = ctx.createGain();
+    this.env(g, t, peak, dur * 0.8, dur * 0.25);
+    s.connect(f);
+    f.connect(g);
+    g.connect(out);
+    s.start(t, Math.random() * 0.9);
+    s.stop(t + dur * 1.05 + 0.05);
   }
 
   // ---------------------------------------------------------------- Effekte
@@ -1856,6 +1888,348 @@ export class Audio {
     this.tone('sawtooth', 1400, 700, t, 2.6, 0.05, this.sfxBus, 0.03);
     this.tone('square', 93, 90, t, 2.6, 0.07, this.sfxBus, 0.03);
     this.burst('bandpass', 1800, 1.5, t, 2.6, 0.09, this.sfxBus, 1200);
+  }
+
+  // ---------------------------------------------------------------- Das Grauen
+
+  /** Der Wiedergänger sackt zusammen: Gebein klappert auf Stein. vol: 0..1 je nach Nähe */
+  bones(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (t - this.lastBones < 0.06) return;
+    this.lastBones = t;
+    for (let i = 0; i < 6; i++) {
+      const at = t + i * 0.035 + Math.random() * 0.02;
+      this.burst('bandpass', 1500 + Math.random() * 2200, 9, at, 0.035, 0.3 * vol, this.sfxBus);
+      this.tone('triangle', 700 + Math.random() * 900, 400, at, 0.03, 0.05 * vol, this.sfxBus);
+    }
+    this.tone('sine', 130, 55, t, 0.14, 0.22 * vol, this.sfxBus);
+    this.burst('highpass', 3200, 0.7, t + 0.12, 0.2, 0.08 * vol, this.sfxBus, 1200);
+  }
+
+  /** ... und fügt sich wieder zusammen: das Klappern läuft rückwärts, darüber ein fahler Ton */
+  arise(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    for (let i = 0; i < 5; i++) {
+      const at = t + 0.34 - i * 0.07;
+      this.burst('bandpass', 1300 + i * 380, 9, at, 0.035, 0.2 * vol, this.sfxBus);
+    }
+    const f = midi(50 + this.key);
+    this.tone('sine', f, f * 1.5, t, 0.5, 0.13 * vol, this.delay, 0.2);
+    this.tone('triangle', f * 2.02, f * 3, t + 0.05, 0.45, 0.05 * vol, this.delay, 0.2);
+    this.swell('bandpass', 300, 2, t, 0.45, 0.14 * vol, this.sfxBus, 1400);
+  }
+
+  /** Der Alb atmet: ein Zug ein, ein Zug aus – ganz nah, und doch ist nichts zu sehen */
+  albBreath(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.swell('bandpass', 520, 3.5, t, 0.5, 0.2 * vol, this.sfxBus, 1100);
+    this.burst('bandpass', 950, 3, t + 0.62, 0.6, 0.15 * vol, this.sfxBus, 380);
+    this.tone('sine', 82, 74, t + 0.62, 0.5, 0.08 * vol, this.sfxBus, 0.08);
+  }
+
+  /** ... und zeigt sich zum Hieb: ein Fauchen, das einem in den Nacken fährt */
+  albHiss(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.burst('highpass', 2600, 0.8, t, 0.42, 0.24 * vol, this.sfxBus, 7200);
+    this.burst('bandpass', 1500, 5, t, 0.3, 0.17 * vol, this.sfxBus, 2600);
+    this.tone('sawtooth', 470, 230, t, 0.34, 0.07 * vol, this.sfxBus, 0.02);
+    this.tone('sawtooth', 499, 244, t, 0.34, 0.05 * vol, this.delay, 0.02);
+  }
+
+  /** Der Basilisk schlägt das Auge auf: ein kurzes Aufglimmen – ab jetzt läuft die Zeit (siehe stare) */
+  gaze(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.swell('bandpass', 700, 4, t, 0.22, 0.34 * vol, this.sfxBus, 2400);
+    this.tone('triangle', 340, 170, t, 0.2, 0.14 * vol, this.sfxBus, 0.02);
+    this.tone('sine', 510, 255, t, 0.24, 0.07 * vol, this.delay, 0.02);
+  }
+
+  /**
+   * Der Blick des Basilisken: ein Ton, der mit dem Blick steigt und schwillt – zwei Stimmen knapp
+   * nebeneinander, deren Flattern immer schneller wird. level = 0 (keiner starrt) .. 1 (ganz nah),
+   * k = 0..1: so weit ist der Blick. Das Spiel führt die Stimme wie den Motor der Säge in jedem
+   * Bild: bricht der Blick, fällt der Basilisk oder taumelt er, bricht auch der Ton.
+   */
+  stare(level: number, k: number): void {
+    if (!this.ctx || (level <= 0 && !this.stareNodes)) return;
+    const ctx = this.ctx;
+    if (!this.stareNodes) {
+      const g = ctx.createGain();
+      g.gain.value = 0;
+      g.connect(this.sfxBus);
+      const voice = (type: OscillatorType, vol: number): OscillatorNode => {
+        const o = ctx.createOscillator();
+        o.type = type;
+        const og = ctx.createGain();
+        og.gain.value = vol;
+        o.connect(og);
+        og.connect(g);
+        o.start();
+        return o;
+      };
+      const o1 = voice('sine', 0.16);
+      const o2 = voice('sawtooth', 0.05);
+      const o3 = voice('sine', 0.08);
+      // darüber ein Sengen: Rauschen, das mit dem Ton heller wird
+      const src = ctx.createBufferSource();
+      src.buffer = this.noise;
+      src.loop = true;
+      const nf = ctx.createBiquadFilter();
+      nf.type = 'bandpass';
+      nf.Q.value = 6;
+      const ng = ctx.createGain();
+      ng.gain.value = 0.09;
+      src.connect(nf);
+      nf.connect(ng);
+      ng.connect(g);
+      src.start();
+      this.stareNodes = { o1, o2, o3, nf, g };
+      this.stareLevel = 0;
+    }
+    const n = this.stareNodes;
+    const t = ctx.currentTime;
+    if (level <= 0) {
+      if (this.stareLevel <= 0) return;
+      this.stareLevel = 0;
+      n.g.gain.setTargetAtTime(0, t, 0.035);
+      return;
+    }
+    const fresh = this.stareLevel <= 0;
+    if (!fresh && Math.abs(level - this.stareLevel) < 0.01 && Math.abs(k - this.stareK) < 0.004) return;
+    this.stareLevel = level;
+    this.stareK = k;
+    const f = 170 * Math.pow(4.5, k);
+    const tune = (p: AudioParam, v: number): void => {
+      // ein neuer Blick setzt unten an, statt vom letzten herabzugleiten
+      if (fresh) {
+        p.cancelScheduledValues(t);
+        p.setValueAtTime(v, t);
+      } else p.setTargetAtTime(v, t, 0.03);
+    };
+    tune(n.o1.frequency, f);
+    tune(n.o2.frequency, f * 0.5);
+    tune(n.o3.frequency, f * 1.018);
+    tune(n.nf.frequency, 900 * Math.pow(4.6, k));
+    n.g.gain.setTargetAtTime(level * (0.3 + 0.7 * k), t, 0.03);
+  }
+
+  /** Der Blick bricht ab: der Ton kippt und verglimmt */
+  gazeBreak(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone('sine', 620, 110, t, 0.28, 0.14 * vol, this.sfxBus);
+    this.burst('lowpass', 1800, 1, t, 0.22, 0.12 * vol, this.sfxBus, 200);
+  }
+
+  /** ... oder er brennt: ein Peitschenknall aus Glut */
+  gazeFire(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone('sawtooth', 1500, 160, t, 0.2, 0.2 * vol, this.sfxBus);
+    this.tone('square', 760, 95, t, 0.16, 0.08 * vol, this.sfxBus);
+    this.burst('highpass', 3000, 0.7, t, 0.1, 0.3 * vol, this.sfxBus, 9000);
+    this.tone('sine', 120, 42, t, 0.22, 0.26 * vol, this.sfxBus);
+  }
+
+  /** Das Klageweib holt Luft: ein langes, rasselndes Einatmen */
+  inhale(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.swell('bandpass', 380, 2.5, t, 0.75, 0.2 * vol, this.sfxBus, 2600);
+    this.tone('sine', 196, 392, t, 0.75, 0.05 * vol, this.delay, 0.5);
+  }
+
+  /** ... und schreit: zwei Stimmen, die sich reiben und fallen */
+  wail(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const f = midi(79 + this.key);
+    this.tone('sawtooth', f, f * 0.56, t, 1.1, 0.12 * vol, this.sfxBus, 0.04);
+    this.tone('triangle', f * 1.06, f * 0.6, t, 1.1, 0.14 * vol, this.delay, 0.04);
+    this.tone('sine', f * 2, f * 1.1, t, 0.9, 0.09 * vol, this.delay, 0.04);
+    this.burst('bandpass', 2400, 3, t, 0.9, 0.16 * vol, this.sfxBus, 900);
+  }
+
+  /** Ein Klageschrei zerplatzt (oder verhallt an der Mauer) */
+  wailPop(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone('sine', 1300, 260, t, 0.16, 0.16 * vol, this.sfxBus);
+    this.tone('triangle', 1960, 520, t, 0.12, 0.07 * vol, this.delay);
+    this.burst('highpass', 4200, 0.8, t, 0.08, 0.16 * vol, this.sfxBus);
+  }
+
+  /** Der Schinder schwingt den Haken: die Kette rasselt, immer schneller */
+  chainWhirl(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    let at = 0;
+    for (let i = 0; i < 8; i++) {
+      this.burst('bandpass', 2300 + (i & 1) * 900, 10, t + at, 0.03, 0.5 * vol, this.sfxBus);
+      this.tone('square', 1800 + (i & 1) * 700, 1500, t + at, 0.02, 0.07 * vol, this.sfxBus);
+      at += 0.11 - i * 0.008;
+    }
+    this.swell('bandpass', 260, 1.5, t, 0.6, 0.3 * vol, this.sfxBus, 900);
+  }
+
+  /** ... und wirft: ein Sausen, die Kette läuft aus */
+  chainThrow(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.burst('bandpass', 500, 1.2, t, 0.3, 0.55 * vol, this.sfxBus, 3200);
+    for (let i = 0; i < 6; i++) this.burst('bandpass', 2600 + Math.random() * 800, 10, t + i * 0.04, 0.025, 0.32 * vol, this.sfxBus);
+  }
+
+  /** Der Haken schlägt gegen Stein */
+  chainClank(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone('square', 640, 600, t, 0.07, 0.1 * vol, this.sfxBus);
+    this.tone('triangle', 1730, 1650, t, 0.16, 0.1 * vol, this.delay);
+    this.burst('bandpass', 3100, 4, t, 0.05, 0.3 * vol, this.sfxBus);
+  }
+
+  /** Der Haken sitzt: ein nasser Ruck, die Kette strafft sich */
+  hookHit(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone('sine', 170, 48, t, 0.2, 0.42, this.sfxBus);
+    this.burst('lowpass', 1500, 1, t, 0.14, 0.34, this.sfxBus, 220);
+    this.tone('triangle', 1480, 1400, t + 0.04, 0.3, 0.1, this.delay);
+    this.tone('sawtooth', 110, 220, t + 0.05, 0.4, 0.07, this.sfxBus, 0.05);
+  }
+
+  /** Die Kette reißt: ein heller Schlag, Glieder springen davon */
+  chainSnap(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.burst('highpass', 3600, 0.8, t, 0.07, 0.4, this.sfxBus);
+    this.tone('square', 2200, 820, t, 0.09, 0.12, this.sfxBus);
+    [0.07, 0.15, 0.25].forEach((at, i) => this.tone('triangle', 2400 - i * 330, 2300 - i * 330, t + at, 0.08, 0.07, this.delay));
+  }
+
+  /** Das Beil des Schinders fährt nieder */
+  chop(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone('sine', 125, 36, t, 0.24, 0.42 * vol, this.sfxBus);
+    this.burst('lowpass', 1500, 0.8, t, 0.16, 0.34 * vol, this.sfxBus, 140);
+    this.burst('bandpass', 2700, 5, t, 0.05, 0.22 * vol, this.sfxBus);
+  }
+
+  // ---------------------------------------------------------------- Die Wichte
+
+  /** Ein Rudel Wichte purzelt aus der Pforte: ein Keckern aus kurzen, hellen Lauten. vol: 0..1 je nach Nähe */
+  chitter(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    // (fünf treten zugleich an – gekeckert wird einmal)
+    if (t - this.lastChitter < 0.3) return;
+    this.lastChitter = t;
+    for (let i = 0; i < 5; i++) {
+      const at = t + i * 0.07 + Math.random() * 0.025;
+      const f = 760 + Math.random() * 520;
+      this.tone('square', f, f * (i & 1 ? 1.5 : 0.7), at, 0.05, 0.075 * vol, this.sfxBus, 0.005);
+      this.burst('bandpass', f * 2.2, 6, at, 0.04, 0.16 * vol, this.sfxBus);
+    }
+  }
+
+  /** Ein Wicht zerplatzt: ein kurzes Quieken, das abreißt */
+  squeak(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (t - this.lastSqueak < 0.05) return;
+    this.lastSqueak = t;
+    const f = 1250 + Math.random() * 500;
+    this.tone('square', f, f * 0.42, t, 0.11, 0.1 * vol, this.sfxBus);
+    this.tone('triangle', f * 1.5, f * 0.6, t, 0.09, 0.07 * vol, this.delay);
+  }
+
+  /** Der Feuerteufel holt aus: über seinem Kopf lodert es auf – ein Fauchen, das anschwillt */
+  kindle(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (t - this.lastKindle < 0.06) return;
+    this.lastKindle = t;
+    this.swell('bandpass', 420, 1.2, t, 0.5, 0.34 * vol, this.sfxBus, 2600);
+    this.tone('sawtooth', 82, 196, t, 0.25, 0.1 * vol, this.sfxBus, 0.3);
+    for (let i = 0; i < 4; i++) this.burst('highpass', 3000 + Math.random() * 3000, 1.5, t + 0.08 + i * 0.1 + Math.random() * 0.04, 0.03, 0.08 * vol, this.sfxBus);
+  }
+
+  /** ... und wirft: der Feuerball faucht davon */
+  fireball(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.burst('bandpass', 520, 0.8, t, 0.34, 0.26 * vol, this.sfxBus, 2600);
+    this.burst('lowpass', 900, 0.8, t, 0.4, 0.17 * vol, this.sfxBus, 180);
+    this.tone('sine', 170, 62, t, 0.26, 0.18 * vol, this.sfxBus);
+  }
+
+  /** Ein Feuerball zerplatzt: ein dumpfes Puffen, Glut prasselt nach */
+  fireHit(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (t - this.lastFireHit < 0.05) return;
+    this.lastFireHit = t;
+    this.burst('lowpass', 1900, 0.8, t, 0.24, 0.26 * vol, this.sfxBus, 220);
+    this.tone('sine', 120, 44, t, 0.2, 0.19 * vol, this.sfxBus);
+    for (let i = 0; i < 3; i++) this.burst('highpass', 3400 + Math.random() * 3000, 1.5, t + 0.05 + i * 0.06 + Math.random() * 0.03, 0.03, 0.08 * vol, this.sfxBus);
+  }
+
+  // ---------------------------------------------------------------- Der Schwarm
+
+  /** Ein Schwarm Blutschwingen senkt sich herab: ledernes Flattern, dazwischen hohes Fiepen. vol: 0..1 je nach Nähe */
+  flutter(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    // (fünf kommen zugleich – geflattert wird einmal)
+    if (t - this.lastFlutter < 0.5) return;
+    this.lastFlutter = t;
+    for (let i = 0; i < 9; i++) {
+      const at = t + i * 0.075 + Math.random() * 0.02;
+      // ein Flügelschlag: ein dumpfer, kurzer Luftstoß
+      this.burst('lowpass', 520 + Math.random() * 260, 0.9, at, 0.05, 0.3 * vol, this.sfxBus, 160);
+      if (i % 3 === 1) {
+        const f = 3300 + Math.random() * 1500;
+        this.tone('sine', f, f * 1.25, at, 0.045, 0.045 * vol, this.delay, 0.004);
+      }
+    }
+  }
+
+  /** Eine Blutschwinge kündigt den Sturzflug an: ein gellender Schrei, der abfällt – jetzt hinsehen oder ausweichen */
+  screech(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (t - this.lastScreech < 0.08) return;
+    this.lastScreech = t;
+    const f = 2500 + Math.random() * 500;
+    this.tone('sawtooth', f, f * 0.52, t, 0.46, 0.19 * vol, this.sfxBus, 0.012);
+    this.tone('square', f * 1.5, f * 0.8, t, 0.36, 0.08 * vol, this.delay, 0.012);
+    this.burst('bandpass', f * 1.2, 5, t, 0.42, 0.34 * vol, this.sfxBus, f * 0.6);
+  }
+
+  /** ... und stößt herab: die Luft pfeift an ihren Schwingen */
+  stoop(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.swell('bandpass', 900, 1.4, t, 0.42, 0.24 * vol, this.sfxBus, 3800);
+    this.tone('sine', 1400, 520, t + 0.1, 0.3, 0.05 * vol, this.sfxBus, 0.05);
+  }
+
+  /** Eine Blutschwinge fällt: ein Fiepen, das abreißt, und ein dumpfer Schlag der Schwingen */
+  batDie(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (t - this.lastBatDie < 0.05) return;
+    this.lastBatDie = t;
+    const f = 2100 + Math.random() * 700;
+    this.tone('sawtooth', f, f * 0.35, t, 0.16, 0.12 * vol, this.sfxBus);
+    this.burst('lowpass', 700, 0.9, t + 0.02, 0.08, 0.26 * vol, this.sfxBus, 180);
   }
 
   // ---------------------------------------------------------------- Die neue Brut

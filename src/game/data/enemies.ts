@@ -4,7 +4,29 @@ import type { RGB } from '../../gfx/renderer';
 
 // ---------------------------------------------------------------- Monster
 
-export type EType = 'grunt' | 'skull' | 'spitter' | 'bloater' | 'brute' | 'leaper' | 'wraith' | 'toad' | 'ringer' | 'slime' | 'slimeM' | 'slimeS' | 'thief' | 'lord';
+export type EType =
+  | 'grunt'
+  | 'skull'
+  | 'spitter'
+  | 'bloater'
+  | 'brute'
+  | 'leaper'
+  | 'wraith'
+  | 'toad'
+  | 'ringer'
+  | 'slime'
+  | 'slimeM'
+  | 'slimeS'
+  | 'thief'
+  | 'revenant'
+  | 'alb'
+  | 'basilisk'
+  | 'banshee'
+  | 'flayer'
+  | 'imp'
+  | 'pyro'
+  | 'bat'
+  | 'lord';
 
 export interface EnemyDef {
   hp: number;
@@ -28,7 +50,7 @@ export interface EnemyDef {
   reach: number;
   windup: number;
   recover: number;
-  /** Kleinvieh (Irrlicht, Gallertling): zählt im Multikill halb, trägt nie Beute und nie ein Mal */
+  /** Kleinvieh (Irrlicht, Gallertling, Wicht, Blutschwinge): zählt im Multikill halb, trägt nie ein Mal und – bis auf die Blutschwinge (BAT_HEART) – nie Beute */
   minor?: boolean;
   /** Gallerte hüpfen: so viele Sätze je Einheit ihrer Animation */
   hop?: number;
@@ -40,6 +62,17 @@ export const BILE: RGB = [0.15, 0.95, 0.75];
 export const BRASS: RGB = [1, 0.66, 0.26];
 export const GOLD: RGB = [1, 0.86, 0.3];
 const JELLY: RGB = [0.3, 0.55, 1];
+/** Farben des Grauens: Leichenlicht des Wiedergängers, Nacht des Albs, Blick des Basilisken, Klage, Blut des Schinders */
+export const GRAVE: RGB = [0.45, 1, 0.6];
+export const NIGHT: RGB = [0.62, 0.36, 1];
+export const GAZE: RGB = [1, 0.2, 0.12];
+export const KEEN: RGB = [0.62, 0.78, 1];
+export const GORY: RGB = [0.85, 0.1, 0.12];
+/** Farben der Wichte: Lehm des Wichts, Lohe des Feuerteufels */
+const CLAY: RGB = [0.95, 0.6, 0.3];
+export const BLAZE: RGB = [1, 0.5, 0.1];
+/** Farbe des Schwarms: das geronnene Blut der Blutschwingen */
+export const WINE: RGB = [0.95, 0.14, 0.36];
 
 /**
  * Ersthinweise auf die neue Brut: Name, Rat und Farbe. Eingeblendet, wenn eine Art zum ersten Mal
@@ -52,12 +85,26 @@ export const INTROS: Partial<Record<EType, readonly [string, string, RGB]>> = {
   toad: ['UNKE', 'SPEIT GALLE IM BOGEN - RAUS AUS DEM RING!', BILE],
   ringer: ['GLÖCKNER', 'SEIN GELÄUT MACHT DIE BRUT RASEND', BRASS],
   thief: ['LANGFINGER', 'ERLEG IHN, EHE ER ENTWISCHT', GOLD],
+  revenant: ['WIEDERGÄNGER', 'ZERSCHLAG SEIN GEBEIN - SONST STEHT ER WIEDER AUF', GRAVE],
+  alb: ['ALB', 'FAST UNSICHTBAR - NUR SEINE AUGEN GLIMMEN IM DUNKEL', NIGHT],
+  basilisk: ['BASILISK', 'SEIN BLICK BRENNT - BRICH DIE SICHT ODER SPRING!', GAZE],
+  banshee: ['KLAGEWEIB', 'IHR SCHREI FOLGT DIR - SCHIESS IHN AB', KEEN],
+  flayer: ['SCHINDER', 'SEIN HAKEN ZIEHT DICH HERAN - SPRING DICH FREI!', GORY],
+  imp: ['WICHT', 'KANONENFUTTER - ABER SIE KOMMEN IM RUDEL', CLAY],
+  pyro: ['FEUERTEUFEL', 'WEICH AUS - SEIN FEUERBALL VERBRENNT AUCH DIE BRUT', BLAZE],
+  bat: ['BLUTSCHWINGE', 'STÖSST VON OBEN HERAB - FANG SIE IM STURZ AB', WINE],
 };
 export const INTRO_ORDER: EType[] = ['leaper', 'slime', 'wraith', 'toad', 'ringer', 'thief'];
+/**
+ * Das Grauen kam später dazu (und nach ihm die Wichte und der Schwarm): ihre Hinweise zählt ein
+ * eigenes Wort (`LORE.dread`), damit die alten Plätze bleiben.
+ */
+export const DREAD_ORDER: EType[] = ['revenant', 'alb', 'basilisk', 'banshee', 'flayer', 'imp', 'pyro', 'bat'];
 
 /**
  * Rotten: feste Trupps, die gemeinsam aus einer Richtung einziehen, statt dass der Regisseur jede
- * Art einzeln würfelt. `from`: ab dieser Welle; `spread`: jeder kommt von einer anderen Seite.
+ * Art einzeln würfelt. `from`: ab dieser Welle; `spread`: jeder kommt von einer anderen Seite
+ * (mit `clump` in Grüppchen).
  */
 interface Squad {
   name: string;
@@ -67,6 +114,8 @@ interface Squad {
   /** der Erste ist der Bannerträger (außer bei `spread`), die anderen ziehen in seinem Tross */
   who: readonly EType[];
   spread?: boolean;
+  /** mit `spread`: so viele kommen jeweils gemeinsam von einer Seite (sonst jeder von seiner eigenen) */
+  clump?: number;
 }
 export const SQUADS: Record<string, Squad> = {
   meute: { name: 'MEUTE', desc: 'DREI HÄSCHER AUF EINMAL', col: [1, 0.5, 0.34], from: 5, who: ['leaper', 'leaper', 'leaper'] },
@@ -75,6 +124,16 @@ export const SQUADS: Record<string, Squad> = {
   gelaeut: { name: 'GELÄUT', desc: 'EIN GLÖCKNER MIT GEFOLGE', col: BRASS, from: 7, who: ['ringer', 'grunt', 'grunt', 'grunt', 'grunt'] },
   sumpf: { name: 'SUMPFBRUT', desc: 'EINE UNKE UND IHRE GALLERTE', col: JELLY, from: 8, who: ['toad', 'slime', 'slimeM', 'slimeM'] },
   zug: { name: 'PROZESSION', desc: 'EIN KOLOSS, VOM GLÖCKNER GETRIEBEN', col: BRASS, from: 10, who: ['brute', 'ringer', 'grunt', 'grunt'] },
+  // das Grauen
+  grab: { name: 'GRABWACHE', desc: 'VIER WIEDERGÄNGER - ZERSCHLAG IHR GEBEIN', col: GRAVE, from: 6, who: ['revenant', 'revenant', 'revenant', 'revenant'] },
+  albdruck: { name: 'ALBDRUCK', desc: 'DREI ALBE - HÖRST DU SIE ATMEN?', col: NIGHT, from: 9, who: ['alb', 'alb', 'alb'], spread: true },
+  tanz: { name: 'TOTENTANZ', desc: 'EIN KLAGEWEIB FÜHRT DIE GEFALLENEN', col: KEEN, from: 10, who: ['banshee', 'revenant', 'revenant', 'revenant'] },
+  gericht: { name: 'HOCHGERICHT', desc: 'EIN SCHINDER UND ZWEI BASILISKEN', col: GORY, from: 13, who: ['flayer', 'basilisk', 'basilisk'] },
+  // die Wichte
+  gewimmel: { name: 'GEWIMMEL', desc: 'ACHT WICHTE VON ALLEN SEITEN', col: CLAY, from: 5, who: ['imp', 'imp', 'imp', 'imp', 'imp', 'imp', 'imp', 'imp'], spread: true },
+  brand: { name: 'BRANDSTIFTER', desc: 'ZWEI FEUERTEUFEL UND IHRE WICHTE', col: BLAZE, from: 7, who: ['pyro', 'pyro', 'imp', 'imp', 'imp', 'imp'] },
+  // der Schwarm
+  schwarm: { name: 'HÖLLENSCHWARM', desc: 'NEUN BLUTSCHWINGEN - SIE KOMMEN VON OBEN', col: WINE, from: 6, who: ['bat', 'bat', 'bat', 'bat', 'bat', 'bat', 'bat', 'bat', 'bat'], spread: true, clump: 3 },
 };
 
 export const ENEMIES: Record<EType, EnemyDef> = {
@@ -362,6 +421,189 @@ export const ENEMIES: Record<EType, EnemyDef> = {
     windup: 0,
     recover: 0,
   },
+  // ---- das Grauen
+  // Wiedergänger: fällt er unter Kugeln, sackt er nur zusammen – und steht wieder auf, wenn niemand sein Gebein zerschlägt
+  revenant: {
+    hp: 4,
+    speed: 2.4,
+    radius: 0.32,
+    hitR: 0.42,
+    w: 1,
+    h: 1.25,
+    fly: 0,
+    frames: ['revenant0', 'revenant1'],
+    attack: 'revenantA',
+    animRate: 5,
+    gore: [0.86, 0.82, 0.66],
+    score: 20,
+    heat: 0.05,
+    cost: 2,
+    knock: 2.6,
+    damage: 12,
+    reach: 1,
+    windup: 0.3,
+    recover: 0.45,
+  },
+  // Alb: so gut wie unsichtbar, bis er zuschlägt (oder getroffen wird) – und er kommt gern von hinten
+  alb: {
+    hp: 4,
+    speed: 3.1,
+    radius: 0.3,
+    hitR: 0.4,
+    w: 1,
+    h: 1.25,
+    fly: 0,
+    frames: ['alb0', 'alb1'],
+    attack: 'albA',
+    animRate: 7,
+    gore: [0.5, 0.28, 0.85],
+    score: 30,
+    heat: 0.07,
+    cost: 2.5,
+    knock: 3,
+    damage: 16,
+    reach: 1.15,
+    windup: 0.5,
+    recover: 0.7,
+  },
+  // Basilisk: hält Abstand und starrt – hält sein Blick lange genug, brennt er (reach = so weit reicht er)
+  basilisk: {
+    hp: 8,
+    speed: 1.75,
+    radius: 0.38,
+    hitR: 0.46,
+    w: 1.25,
+    h: 1.375,
+    fly: 0,
+    frames: ['basilisk0', 'basilisk1'],
+    attack: 'basiliskA',
+    animRate: 4,
+    gore: [0.95, 0.16, 0.2],
+    score: 45,
+    heat: 0.09,
+    cost: 4.2,
+    knock: 1.6,
+    damage: 18,
+    reach: 13,
+    windup: 1.4,
+    recover: 0.6,
+  },
+  // Klageweib: schwebt auf Abstand und schickt einen Schrei, der dem Spieler folgt (reach = so weit trägt er)
+  banshee: {
+    hp: 7,
+    speed: 1.6,
+    radius: 0.32,
+    hitR: 0.42,
+    w: 1,
+    h: 1.375,
+    fly: 0.14,
+    frames: ['banshee0', 'banshee1'],
+    attack: 'bansheeA',
+    animRate: 3,
+    gore: [0.86, 0.9, 1],
+    score: 45,
+    heat: 0.09,
+    cost: 3.4,
+    knock: 2,
+    damage: 12,
+    reach: 12,
+    windup: 0.8,
+    recover: 0.5,
+  },
+  // Schinder: ein Schlächter mit Beil – und einem Haken an der Kette, der den Spieler zu ihm heranzieht
+  flayer: {
+    hp: 16,
+    speed: 1.9,
+    radius: 0.44,
+    hitR: 0.52,
+    w: 1.375,
+    h: 1.5,
+    fly: 0,
+    frames: ['flayer0', 'flayer1'],
+    attack: 'flayerA',
+    animRate: 3.4,
+    gore: [0.8, 0.12, 0.12],
+    score: 80,
+    heat: 0.14,
+    cost: 5.5,
+    knock: 0.9,
+    damage: 22,
+    reach: 1.5,
+    windup: 0.45,
+    recover: 0.6,
+  },
+  // ---- die Wichte
+  // Wicht: Kanonenfutter – ein Treffer genügt, dafür kommen sie zu fünft und huschen im Zickzack heran
+  imp: {
+    hp: 1,
+    speed: 3.4,
+    radius: 0.24,
+    hitR: 0.34,
+    w: 0.75,
+    h: 0.75,
+    fly: 0,
+    frames: ['imp0', 'imp1'],
+    attack: 'impA',
+    animRate: 9,
+    gore: [0.95, 0.5, 0.2],
+    score: 4,
+    heat: 0.01,
+    cost: 0.2,
+    knock: 4,
+    damage: 6,
+    reach: 0.8,
+    windup: 0.18,
+    recover: 0.45,
+    minor: true,
+  },
+  // Feuerteufel: hält Abstand und wirft Feuerbälle – langsam genug zum Ausweichen, und sie
+  // verbrennen auch die Brut, die ihnen in die Bahn läuft (reach = so weit wirft er)
+  pyro: {
+    hp: 3,
+    speed: 2.3,
+    radius: 0.3,
+    hitR: 0.4,
+    w: 1,
+    h: 1.25,
+    fly: 0,
+    frames: ['pyro0', 'pyro1'],
+    attack: 'pyroA',
+    animRate: 5,
+    gore: [1, 0.45, 0.1],
+    score: 15,
+    heat: 0.05,
+    cost: 1,
+    knock: 2.8,
+    damage: 10,
+    reach: 11,
+    windup: 0.55,
+    recover: 0.4,
+  },
+  // Blutschwinge: kreist im Schwarm hoch über dem Spieler, kündigt sich mit einem Schrei an – und
+  // stößt in gerader Linie auf ihn herab (reach = aus welchem Abstand, windup = so lange schreit sie
+  // vorher, recover = so lange flattert sie benommen in Kopfhöhe, wenn sie ihn verfehlt hat)
+  bat: {
+    hp: 1,
+    speed: 4.2,
+    radius: 0.2,
+    hitR: 0.38,
+    w: 1,
+    h: 0.75,
+    fly: 0.3,
+    frames: ['bat0', 'bat2'],
+    attack: 'batS',
+    animRate: 13,
+    gore: WINE,
+    score: 6,
+    heat: 0.02,
+    cost: 0.5,
+    knock: 4,
+    damage: 8,
+    reach: 8.5,
+    windup: 0.55,
+    recover: 1.1,
+    minor: true,
+  },
   // Der Fürst erscheint nur zum Blutmond (siehe lord()); Leben und Zauber wachsen mit jedem Auftritt
   lord: {
     hp: 130,
@@ -414,4 +656,27 @@ export const MARKS: Record<Mark, { name: string; col: RGB; tint: RGB }> = {
   hex: { name: 'FLUCH', col: [1, 0.3, 0.92], tint: [1, 0.68, 1] },
 };
 export const MARK_IDS = Object.keys(MARKS) as Mark[];
-export const SOUL_OF: Record<EType, number> = { grunt: 1, skull: 0.4, spitter: 2, bloater: 2, brute: 6, leaper: 1.5, wraith: 2, toad: 3, ringer: 3, slime: 1.5, slimeM: 0.75, slimeS: 0.25, thief: 5, lord: 0 };
+export const SOUL_OF: Record<EType, number> = {
+  grunt: 1,
+  skull: 0.4,
+  spitter: 2,
+  bloater: 2,
+  brute: 6,
+  leaper: 1.5,
+  wraith: 2,
+  toad: 3,
+  ringer: 3,
+  slime: 1.5,
+  slimeM: 0.75,
+  slimeS: 0.25,
+  thief: 5,
+  revenant: 1.5,
+  alb: 2,
+  basilisk: 3,
+  banshee: 3,
+  flayer: 5,
+  imp: 0.2,
+  pyro: 1,
+  bat: 0.3,
+  lord: 0,
+};

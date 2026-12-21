@@ -9,10 +9,10 @@ lesen können. **Kein Verhalten ändern.** Kein Gameplay, keine Balance, keine O
 
 ## Stand (erledigt)
 
-- **Stufe 0:** Rauchtest `npm run smoke` (`scripts/smoke.mjs`). 29 Fälle: alle 9 Arenen im
-  Zeitraffer (Bot, 4 Minuten) und als Bild, dazu Titel, Zoo und Arena-Ereignisse. `Math.random`,
-  `performance.now` und `requestAnimationFrame` sind festgelegt, deshalb ist jeder Lauf
-  deterministisch. Grundlinie: `scripts/smoke-baseline.json`.
+- **Stufe 0:** Rauchtest `npm run smoke` (`scripts/smoke.mjs`). 32 Fälle: alle 9 Arenen im
+  Zeitraffer (Bot, 4 Minuten) und als Bild, dazu Titel, Zoo (auch Grauen, Wichte, Schwarm) und
+  Arena-Ereignisse. `Math.random`, `performance.now` und `requestAnimationFrame` sind festgelegt,
+  deshalb ist jeder Lauf deterministisch. Grundlinie: `scripts/smoke-baseline.json`.
 - **Stufe 1:** reines Verschieben, Rauchtest danach unverändert (auch die Bilder):
   - `art/tiles.ts` → `art/tiles/` (je Arena eine Datei, `common.ts`, `ids.ts`)
   - `game/arena.ts` → `arena.ts` (Klasse) + `arena-def.ts` (Typen) + `arenas/<arena>.ts`
@@ -23,9 +23,18 @@ lesen können. **Kein Verhalten ändern.** Kein Gameplay, keine Balance, keine O
   `hell`, `lab`, `scene`); Werte, die mehrere brauchen, in `game/common.ts`. Rauchtest
   unverändert, dazu je Mechanik ein Differenzlauf alt gegen neu. Muster und Fallstricke stehen
   unten und gelten auch für Stufe 3.
+- **Nachgezogen:** zwei Branches, die vor Stufe 1 abgezweigt und nie in den Haupt-Branch
+  gekommen waren: `claude/zealous-noether-g9h81k` (Balance: Pforten erst als Front, Zorn flacht
+  ab) und `claude/pensive-meitner-y1vzg9` (neue Brut: das Grauen, die Wichte, der Schwarm).
+  Gemergt, nicht neu geschrieben. Was der Umbau verschoben hatte, steht an seinem neuen Platz:
+  Tabellen in `data/enemies.ts`, Typen in `entities.ts`, `S_DOWN` in `common.ts`, Beimischungen
+  in `arenas/*.ts`, Blutschwingen über den Schranken in `mechanics/lab.ts` und im Funkensturm in
+  `mechanics/hell.ts`. Die Grundlinie stammt jeweils aus dem Originalstand ohne Umbau (bei der
+  neuen Brut: beide Branches zusammen im alten Code); der umgebaute Stand trifft sie genau, dazu
+  Differenzläufe gegen dieselben Stände.
 
-`game/game.ts` hat noch ca. 6 300 Zeilen (vor Stufe 2 ca. 10 100). Davon sind ca. 560 Zeilen
-Tuning-Konstanten, der Rest ist die Klasse `Game` (ab Zeile ~567).
+`game/game.ts` hat ca. 7 850 Zeilen (vor Stufe 2 ca. 10 100; die neue Brut brachte ca. 1 500
+dazu). Davon sind ca. 740 Zeilen Tuning-Konstanten, der Rest ist die Klasse `Game` (ab Zeile ~744).
 
 ## Stufe 2: Arena-Mechaniken aus `Game` herauslösen (erledigt)
 
@@ -114,7 +123,8 @@ if (A.hasWater) this.flood.spray(dt);
    eingesammelt werden wie bisher, sonst ändern sich die Bilder.
 4. **Grundlinie nicht neu schreiben** (`npm run smoke -- --update`), außer nach einer gewollten
    Verhaltensänderung, und die gibt es hier nicht. Weicht der Rauchtest ab, ist der Umbau
-   falsch.
+   falsch. (Einzige Ausnahme bisher: die nachgezogenen Branches oben. Dort kam die neue
+   Grundlinie aus dem Originalstand, nie aus dem umgebauten Code.)
 5. Bild-Hashes gelten nur auf demselben Rechner (Browser-Version). Meldet der Test „anderer
    Rechner“, zählen nur die Spielstände; das ist in Ordnung.
 6. `tsc --noUnusedLocals` meldet schon vor dem Umbau vier Stellen (`audio.ts` timer, zwei in
@@ -131,7 +141,8 @@ if (A.hasWater) this.flood.spray(dt);
 
 ## Stufe 3 (als Nächstes, eigene Sitzung)
 
-Gegner-KI (`updateEnemies`, `lord`, `leaper`, `wraith`, `volley`, `direct` …) nach
-`game/ai/`, Waffen und Kerne (`fireRay`, `shoot`, `nova`, `sawCut`, Missiles, Blades,
-Vortices) nach `game/weapons/`, `draw()` (750 Zeilen) in benannte Schritte zerlegen,
-`boot()` in `main.ts` (1 370 Zeilen) aufteilen. Ziel: `Game` mit ca. 3 000 bis 4 000 Zeilen.
+Gegner-KI (`updateEnemies`, `lord`, `leaper`, `wraith`, `volley`, `direct` …, dazu die neue
+Brut: `alb`, `basilisk`, `banshee`, `flayer` samt Haken, `pyro`, `bat` samt Flug, `collapse`/
+`arise`) nach `game/ai/`, Waffen und Kerne (`fireRay`, `shoot`, `nova`, `sawCut`, Missiles,
+Blades, Vortices) nach `game/weapons/`, `draw()` (ca. 830 Zeilen) in benannte Schritte
+zerlegen, `boot()` in `main.ts` (ca. 1 470 Zeilen) aufteilen. Ziel: `Game` mit ca. 3 000 bis 4 000 Zeilen.

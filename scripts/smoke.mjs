@@ -69,6 +69,9 @@ CASES.push({ name: 'zoo-male', kind: 'render', frames: 30, url: '?arena=gruft&zo
 CASES.push({ name: 'zoo-glut', kind: 'render', frames: 30, url: '?arena=krypta&zoo=glut' });
 CASES.push({ name: 'zoo-blitz', kind: 'render', frames: 30, url: '?arena=sturmfeste&zoo=blitz' });
 CASES.push({ name: 'zoo-brocken', kind: 'render', frames: 30, url: '?arena=hoelle&zoo=brocken' });
+CASES.push({ name: 'zoo-grauen', kind: 'render', frames: 30, url: '?arena=beinhaus&zoo=grauen' });
+CASES.push({ name: 'zoo-wichte', kind: 'render', frames: 30, url: '?arena=krypta&zoo=wichte' });
+CASES.push({ name: 'zoo-schwarm', kind: 'render', frames: 30, url: '?arena=hoelle&zoo=schwarm' });
 CASES.push({ name: 'waffen-kerne', kind: 'render', frames: 90, url: '?arena=frostwarte&bot&t=20&waffe=rocket&kern=pull&perk=vamp,thorn&mut=swarm&elite&rotte' });
 
 const SEED = 0x5eed;

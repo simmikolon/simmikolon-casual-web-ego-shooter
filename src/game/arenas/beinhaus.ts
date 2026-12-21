@@ -134,7 +134,7 @@ export const BEINHAUS: ArenaDef = {
   tip: 'MIT JEDER WELLE FALLEN ANDERE GITTER',
   tipCol: [0.6, 1, 0.8],
   spawnPath: 34,
-  mix: { skull: 1.3, wraith: 1.3 },
+  mix: { skull: 1.3, wraith: 1.3, revenant: 1.4 },
   musicKey: 2,
   boss: 'DER GEBEINFÜRST',
   bossKind: 'bone',

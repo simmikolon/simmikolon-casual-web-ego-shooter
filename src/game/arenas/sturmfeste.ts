@@ -233,7 +233,7 @@ export const STURMFESTE: ArenaDef = {
   tip: 'BLITZE TREFFEN NUR UNTER FREIEM HIMMEL - AUCH DIE BRUT',
   tipCol: [1, 0.92, 0.45],
   spawnPath: 40,
-  mix: { skull: 1.2, leaper: 1.15 },
+  mix: { skull: 1.2, leaper: 1.15, bat: 1.2 },
   musicKey: -2,
   boss: 'DER STURMFÜRST',
   bossKind: 'storm',

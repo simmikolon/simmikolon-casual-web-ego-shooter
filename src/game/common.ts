@@ -16,7 +16,9 @@ export const S_SPAWN = 0,
   S_DYING = 4,
   // der Häscher im Satz; der Schemen, während er sich auflöst
   S_LEAP = 5,
-  S_FADE = 6;
+  S_FADE = 6,
+  // der Wiedergänger als Haufen Gebein: er rührt sich nicht – noch nicht
+  S_DOWN = 7;
 
 export const WHITE: RGB = [1, 1, 1];
 export const SPARK: RGB = [1, 0.85, 0.4];

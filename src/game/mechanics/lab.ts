@@ -355,6 +355,8 @@ export class Lab {
     for (const e of g.enemies) {
       e.laserT = Math.max(0, e.laserT - dt);
       if (e.laserT > 0 || e.type === 'lord' || e.state === S_SPAWN || !g.solidFoe(e)) continue;
+      // (eine Blutschwinge, die hoch genug fliegt, zieht über den obersten Strahl hinweg)
+      if (e.type === 'bat' && e.y + e.def.fly > LASER_Y[LASER_Y.length - 1] + 0.1) continue;
       const rr = LASER_R + e.def.radius * 0.5;
       for (const l of this.lasers) {
         if (l.state !== 2 || laserDist2(l, e.x, e.z) > rr * rr) continue;
@@ -647,7 +649,7 @@ export class Lab {
         pz = g.z - e.z;
       const along = px * dx + pz * dz;
       if (!g.dead && g.iframes <= 0 && along > CUT_FROM && along < reach + 0.1 && Math.abs(px * dz - pz * dx) < CUT_R + PLAYER_R * 0.35) {
-        g.hurt(c.dmg, e.x, e.z);
+        g.hurt(c.dmg, e.x, e.z, 'strahl');
         this.beamHits++;
         g.parts.burst(g.x, g.y + 0.7, g.z, 14, PLASM, 3.5, 0.4, 0.045, 2);
         g.sfx.laserBurn();

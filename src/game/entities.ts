@@ -52,19 +52,29 @@ export interface Enemy {
   /** noch ausstehende Salven des laufenden Zaubers und die Richtung, in die sie gehen */
   volley: number;
   aim: number;
-  /** so lange sieht er den Spieler nicht bzw. steht der ihm zu nah */
+  /**
+   * so lange sieht er den Spieler nicht bzw. steht der ihm zu nah. Blutschwinge: so lange hätte sie
+   * schon stoßen dürfen, stand aber über dem Bildrand (siehe BAT_BLIND)
+   */
   blind: number;
   near: number;
   // ---- die neue Brut
   /** > 0: vom Glockenschlag des Glöckners aufgepeitscht */
   frenzy: number;
-  /** Häscher: Richtung des Satzes, seine Restzeit und Dauer – und ob er schon getroffen hat */
+  /**
+   * Häscher: Richtung des Satzes, seine Restzeit und Dauer – und ob er schon getroffen hat.
+   * Basilisk: leapX/leapZ = wo sein Blick zuletzt endete, leapD = in welcher Höhe.
+   */
   leapX: number;
   leapZ: number;
   leapT: number;
   leapD: number;
   struck: boolean;
-  /** Schemen: Zeit bis zum nächsten Huschen. Langfinger: Zeit, bis er entwischt */
+  /**
+   * Schemen: Zeit bis zum nächsten Huschen. Langfinger: Zeit, bis er entwischt. Alb: so lange ist er
+   * noch enttarnt. Basilisk: so lange hat er den Spieler beim Starren nicht gesehen. Schinder: Zeit
+   * bis zum nächsten Hakenwurf. Blutschwinge: um so viel enger zieht sie gerade ihren Kreis.
+   */
   fuse: number;
   /** Uhr für die Schläge der Galle, solange es in einer Pfütze steht */
   acid: number;
@@ -93,6 +103,19 @@ export interface Enemy {
   track: number;
   /** Zeit bis zum nächsten Wittern */
   senseT: number;
+  // ---- das Grauen
+  /** Wiedergänger: so oft steht er noch auf, wenn er fällt */
+  lives: number;
+  /** Alb: 0 = zu sehen … 1 = so gut wie unsichtbar */
+  veil: number;
+  // ---- der Schwarm
+  /**
+   * Blutschwinge: der Drehsinn ihrer Bahn um den Spieler (+1/-1) – und so lange dreht sie nach
+   * einem Anstoß nicht gleich wieder um. Bei ihr ist `y` die Flughöhe selbst, nicht der Boden
+   * darunter; `leapD` nennt die Höhe, in der sie den Sturz abfängt, `vy` sein Gefälle.
+   */
+  wheel: number;
+  wheelT: number;
 }
 
 /** Galle der Unke: fliegt im hohen Bogen und lässt eine Pfütze zurück, wo sie aufschlägt */
@@ -147,10 +170,27 @@ export interface Shot {
   /**
    * 0 = Speichel des Speiers, 1 = Fluch des Gruftfürsten, 2 = Glutgeschoss des Aschefürsten,
    * 3 = Funke des Sturmfürsten, 4 = Reifkugel des Frostfürsten, 5 = Pechschädel des Höllenfürsten,
-   * 6 = Plasmabolzen des Maschinenfürsten
+   * 6 = Plasmabolzen des Maschinenfürsten, 7 = Klageschrei des Klageweibs (folgt dem Spieler und
+   * lässt sich abschießen), 8 = Feuerball des Feuerteufels (verbrennt auch die Brut)
    */
   kind: number;
   dmg: number;
+  /** Klageschrei: wer ihn ausgestoßen hat – fällt sie, verstummt er. Feuerball: wer ihn geworfen hat (den trifft er nicht) */
+  owner?: Enemy;
+}
+/** Der Haken des Schinders an seiner Kette: fliegt, sitzt – oder wird wieder eingeholt */
+export interface Hook {
+  owner: Enemy;
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vz: number;
+  /** 0 = fliegt, 1 = sitzt im Spieler und zieht, 2 = wird eingeholt */
+  state: number;
+  t: number;
+  /** sitzt er: so lange hat der Schinder den Spieler schon nicht mehr im Blick */
+  blind: number;
 }
 /**
  * Beute: Herz, Overdrive und Munitionskern – dazu die Kraftgaben Schutzsiegel (`ward`) und

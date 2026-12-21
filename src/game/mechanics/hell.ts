@@ -242,9 +242,10 @@ export class Hell {
         }
       }
       // im Sturm fängt auch die Brut Feuer, die unter freiem Himmel steht – sie schwelt aber nur
+      // (Blutschwingen sind im Funkenflug zu Hause: ihnen tut er nichts)
       if (this.phase === 2) {
         for (const e of g.enemies) {
-          if (e.state === S_DYING || e.state === S_SPAWN || e.type === 'lord' || e.type === 'skull' || e.type === 'wraith') continue;
+          if (e.state === S_DYING || e.state === S_SPAWN || e.type === 'lord' || e.type === 'skull' || e.type === 'wraith' || e.type === 'bat') continue;
           if (e.burn > 0.4 || Math.random() > dt * 0.16 || !A.openSky(e.x, e.z)) continue;
           e.burn = 1.3;
         }

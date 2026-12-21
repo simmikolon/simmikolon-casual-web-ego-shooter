@@ -131,7 +131,7 @@ export const KRYPTA: ArenaDef = {
   tip: 'GLUT VERBRENNT - BODENMONSTER MÜSSEN AUSSEN HERUM',
   tipCol: [1, 0.6, 0.2],
   spawnPath: 30,
-  mix: { skull: 1.35, spitter: 1.2, toad: 1.25 },
+  mix: { skull: 1.35, spitter: 1.2, toad: 1.25, pyro: 1.3 },
   musicKey: -3,
   boss: 'DER ASCHEFÜRST',
   bossKind: 'ash',

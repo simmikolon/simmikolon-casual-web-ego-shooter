@@ -565,7 +565,12 @@ function boot(): void {
     for (const e of g.enemies) {
       if (e.state === 4 || e.state === 0) continue;
       const d = Math.hypot(e.x - g.x, e.z - g.z);
-      if (d < bd && g.arena.los(g.x, g.z, e.x, e.z, g.arena.shot)) {
+      // einen Alb, der sich verbirgt, sieht auch der Bot erst aus der Nähe
+      if (e.veil > 0.5 && d > 3.2) continue;
+      // eine Blutschwinge steil über dem Kopf erreicht kein Schuss – über ein Mäuerchen hinweg dagegen schon
+      const bat = e.type === 'bat';
+      if (bat && g.aloft(e, d)) continue;
+      if (d < bd && g.arena.los(g.x, g.z, e.x, e.z, bat ? g.arena.wall : g.arena.shot)) {
         bd = d;
         target = e;
       }
@@ -599,7 +604,8 @@ function boot(): void {
       if (e.state === 4) continue;
       const d = Math.hypot(e.x - g.x, e.z - g.z);
       if (d < 3.2) near++;
-      if (d < 2) close++;
+      // (eine Blutschwinge über dem Kopf steht einem nicht auf den Füßen)
+      if (d < 2 && !(e.type === 'bat' && e.y - g.y > 0.9)) close++;
     }
     const alt = botSkill.alt && g.canDischarge && (near >= 5 || (g.hp < 45 && close >= 2));
     // Sprung: aus dem Gedränge heraus – oder quer weg, wenn ein Geschoss gleich einschlägt
@@ -612,8 +618,57 @@ function boot(): void {
         const d = Math.hypot(dx, dz);
         if (d < 1.9 && dx * s.vx + dz * s.vz > 0) dodge = true;
       }
+      // der Haken des Schinders: quer weg, wenn er heranfliegt – und hängt man daran, reißt der Sprung die Kette
+      for (const h of g.hooks) {
+        const dx = g.x - h.x,
+          dz = g.z - h.z;
+        if (h.state === 0 && Math.hypot(dx, dz) < 2.6 && dx * h.vx + dz * h.vz > 0 && Math.abs(dx * h.vz - dz * h.vx) < 0.8) dodge = true;
+      }
+      if (g.hooked) dodge = true;
+      // der Blick des Basilisken: im letzten Augenblick springen
+      for (const e of g.enemies) {
+        if (e.type !== 'basilisk' || e.state !== 2 || !e.struck) continue;
+        if (e.t > e.def.windup * (e.mark === 'haste' || e.frenzy > 0 ? 0.75 : 1) - 0.2) dodge = true;
+      }
+      // eine Blutschwinge im Sturz: ist sie fast heran, zur Seite springen
+      for (const e of g.enemies) {
+        if (e.type !== 'bat' || e.state !== 5 || e.struck) continue;
+        const dx = g.x - e.x,
+          dz = g.z - e.z;
+        if (Math.hypot(dx, dz) < 1.7 && dx * e.leapX + dz * e.leapZ > 0) dodge = true;
+      }
     }
     if (dodge) dash = true;
+    // ein Klageschrei, der heranjagt, wird abgeschossen – außer es steht einem etwas näher auf den Füßen
+    let aim: { x: number; z: number } | null = target;
+    let wd = Math.min(7, bd > 2.5 ? 1e9 : bd);
+    for (const s of g.shots) {
+      if (s.kind !== 7) continue;
+      const d = Math.hypot(s.x - g.x, s.z - g.z);
+      if (d < wd && g.arena.los(g.x, g.z, s.x, s.z, g.arena.shot)) {
+        wd = d;
+        aim = s;
+      }
+    }
+    // ein Basilisk, dessen Blick schon auf einem liegt, geht vor: fällt er rechtzeitig, bricht der Blick
+    if (bd > 2.5 && aim === target) {
+      for (const e of g.enemies) {
+        if (e.type !== 'basilisk' || e.state !== 2 || !e.struck) continue;
+        aim = e;
+        break;
+      }
+    }
+    // eine Blutschwinge, die schreit oder schon herabstößt, geht ebenfalls vor: wer sie abfängt, den beißt sie nicht
+    if (bd > 2.5 && aim === target) {
+      let sd = 1e9;
+      for (const e of g.enemies) {
+        if (e.type !== 'bat' || (e.state !== 2 && (e.state !== 5 || e.struck))) continue;
+        const d = Math.hypot(e.x - g.x, e.z - g.z);
+        if (d >= sd || g.aloft(e, d) || !g.arena.los(g.x, g.z, e.x, e.z, g.arena.wall)) continue;
+        sd = d;
+        aim = e;
+      }
+    }
     // Glutsäulen: runter vom Mal, bevor es ausbricht – zu Fuß, im Notfall mit einem Sprung
     let flee = false,
       fmx = 0,
@@ -714,8 +769,8 @@ function boot(): void {
         flee = true;
       }
     }
-    if (!target) return botDash(g, botSafe(g, { mx: flee ? fmx : seek ? gmx : 0, mz: flee ? fmz : seek ? gmz : 0.6, turn: 1.8 * dt, fire: false, alt, dash }));
-    const diff = angDiff(Math.atan2(target.z - g.z, target.x - g.x) + botNoise, g.yaw);
+    if (!aim) return botDash(g, botSafe(g, { mx: flee ? fmx : seek ? gmx : 0, mz: flee ? fmz : seek ? gmz : 0.6, turn: 1.8 * dt, fire: false, alt, dash }));
+    const diff = angDiff(Math.atan2(aim.z - g.z, aim.x - g.x) + botNoise, g.yaw);
     const side = Math.sin(g.time * 0.6) > 0 ? 1 : -1;
     // mit der Kettensäge geht es hinein statt auf Abstand, mit der Flinte nah heran
     const arm = g.armed;
@@ -992,7 +1047,7 @@ function boot(): void {
       const press = blocks.join(' ');
       const tot = lv.reduce((a, b) => a + b, 0);
       out.push(
-        `run ${k}: t=${game.time.toFixed(0)}s kills=${game.kills} score=${game.score} wave=${game.wave} gedränge=[${press}] zurück=${game.recalls}${fleeLog.length ? ' flucht=' + fleeLog.join(' ') : ''}${trace ? ` takt=${beat.map((b, i) => Array.from(b, (v, j) => (v / Math.max(1, beatN[i][j])).toFixed(1)).join('/')).join(' ')}` + ' fürstkampf=' + duel.map((d) => `${(d[0] / 60).toFixed(0)}s:${((d[1] / Math.max(1, d[0])) * 3600).toFixed(0)}:${(d[2] / Math.max(1, d[0])).toFixed(1)}:${((d[3] / Math.max(1, d[0])) * 100).toFixed(0)}:${(d[4] / Math.max(1, d[0])).toFixed(1)}`).join('|') + ' halt=' + stall.join(' ') + ' verlauf=' + course.join(' ') + (game.dead ? ` ende=${Math.round(last[0] ?? 0)}/${Math.round(Math.max(0, ...lastHit))}/${game.enemies.filter((e) => e.state !== 4 && Math.hypot(e.x - game.x, e.z - game.z) < 4).length}/${game.maxHp}` : '') : ''} cores=${game.corePicks} kerne=${CORE_KINDS.map((c) => c + ':' + (game.coreLog[c] ?? 0)).join(',')} waffen=${WEAPON_KINDS.map((c) => c + ':' + (game.armLog[c] ?? 0)).join(',')} entl=${game.discharges} nova=${game.novas} sprung=${game.dashes} glut=${game.scorches} fürst=${game.bossKills} altar=${game.boons} kraft=${game.powerPicks} licht=${game.lifePicks}/${game.revives} segen=${game.perkList.map((id) => id + (game.perks[id] > 1 ? game.perks[id] : '')).join('+') || '-'} multi=${game.bestMulti} male=${game.eliteKills} dieb=${game.thiefKills}/${game.thiefSeen} galle=${game.acidBurns} eigentor=${game.ownGoals} blitz=${game.storm.kills}/${game.storm.shocks} funken=${game.hell.storms}/${game.hell.ignitions} brocken=${game.hell.meteorKills}/${game.hell.meteorHits} brand=${game.hell.fireBurns} laser=${game.lab.laserKills}/${game.lab.laserHits} tanks=${game.lab.tankBursts}/${game.lab.tankKills} alarm=${game.lab.lockdowns} strahl=${game.lab.beamKills}/${game.lab.beamHits} nebel=${game.mist.tides} lampe=${game.torch.uses} türen=${game.doors.opens} siegel=${game.seals.log.map((t) => t.toFixed(0)).join('/') || '-'} rotten=${game.squads}/${game.routs} mut=${game.mutLog.join('+') || '-'} lv%=${lv
+        `run ${k}: t=${game.time.toFixed(0)}s kills=${game.kills} score=${game.score} wave=${game.wave} gedränge=[${press}] zurück=${game.recalls}${fleeLog.length ? ' flucht=' + fleeLog.join(' ') : ''}${trace ? ` takt=${beat.map((b, i) => Array.from(b, (v, j) => (v / Math.max(1, beatN[i][j])).toFixed(1)).join('/')).join(' ')}` + ' fürstkampf=' + duel.map((d) => `${(d[0] / 60).toFixed(0)}s:${((d[1] / Math.max(1, d[0])) * 3600).toFixed(0)}:${(d[2] / Math.max(1, d[0])).toFixed(1)}:${((d[3] / Math.max(1, d[0])) * 100).toFixed(0)}:${(d[4] / Math.max(1, d[0])).toFixed(1)}`).join('|') + ' halt=' + stall.join(' ') + ' verlauf=' + course.join(' ') + (game.dead ? ` ende=${Math.round(last[0] ?? 0)}/${Math.round(Math.max(0, ...lastHit))}/${game.enemies.filter((e) => e.state !== 4 && Math.hypot(e.x - game.x, e.z - game.z) < 4).length}/${game.maxHp}` : '') : ''} cores=${game.corePicks} kerne=${CORE_KINDS.map((c) => c + ':' + (game.coreLog[c] ?? 0)).join(',')} waffen=${WEAPON_KINDS.map((c) => c + ':' + (game.armLog[c] ?? 0)).join(',')} entl=${game.discharges} nova=${game.novas} sprung=${game.dashes} glut=${game.scorches} fürst=${game.bossKills} altar=${game.boons} kraft=${game.powerPicks} licht=${game.lifePicks}/${game.revives} segen=${game.perkList.map((id) => id + (game.perks[id] > 1 ? game.perks[id] : '')).join('+') || '-'} multi=${game.bestMulti} male=${game.eliteKills} dieb=${game.thiefKills}/${game.thiefSeen} galle=${game.acidBurns} eigentor=${game.ownGoals} blitz=${game.storm.kills}/${game.storm.shocks} funken=${game.hell.storms}/${game.hell.ignitions} brocken=${game.hell.meteorKills}/${game.hell.meteorHits} brand=${game.hell.fireBurns} laser=${game.lab.laserKills}/${game.lab.laserHits} tanks=${game.lab.tankBursts}/${game.lab.tankKills} alarm=${game.lab.lockdowns} strahl=${game.lab.beamKills}/${game.lab.beamHits} nebel=${game.mist.tides} lampe=${game.torch.uses} türen=${game.doors.opens} siegel=${game.seals.log.map((t) => t.toFixed(0)).join('/') || '-'} rotten=${game.squads}/${game.routs} grauen=${game.risen}/${game.wailsShot}/${game.hookHits}/${game.gazesBroken} feuer=${game.ballsThrown}/${game.ballHits}/${game.ballKills} sturz=${game.stoopsMade}/${game.stoopBites}/${game.stoopsShot} schaden=${Object.entries(game.hurtLog).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ':' + Math.round(v)).join(',') || '-'} brut=${Object.entries(game.spawnLog).map(([k, v]) => k + ':' + v).join(',') || '-'} mut=${game.mutLog.join('+') || '-'} lv%=${lv
           .slice(1)
           .map((v) => Math.round((v / tot) * 100))
           .join('/')} | ${marks.join(' ')}`,
@@ -1031,6 +1086,15 @@ function boot(): void {
     if (params.get('zoo') === 'neu') {
       // ?zoo=neu: die neue Brut – Häscher, Schemen, Unke, Glöckner, die drei Gallerte und der Langfinger
       (['leaper', 'wraith', 'toad', 'ringer', 'slime', 'slimeM', 'slimeS', 'thief'] as const).forEach((t, i) => game.spawn(t, s.x - 3.6 + i * 1.1 - (i > 4 ? 0.12 * (i - 4) : 0), s.z - 4.2 + (i > 4 ? 0.4 : 0)));
+    } else if (params.get('zoo') === 'grauen') {
+      // ?zoo=grauen: das Grauen – Wiedergänger (einer davon als Haufen Gebein), Alb, Basilisk, Klageweib und Schinder
+      (['revenant', 'revenant', 'alb', 'basilisk', 'banshee', 'flayer'] as const).forEach((t, i) => game.spawn(t, s.x - 3.6 + i * 1.45, s.z - 4.2));
+    } else if (params.get('zoo') === 'wichte') {
+      // ?zoo=wichte: ein Rudel Wichte und zwei Feuerteufel
+      (['imp', 'imp', 'imp', 'imp', 'imp', 'pyro', 'pyro'] as const).forEach((t, i) => game.spawn(t, s.x - 3.3 + (i > 4 ? 4.4 + (i - 5) * 1.5 : i * 0.85), s.z - (i > 4 ? 4.2 : 3.6)));
+    } else if (params.get('zoo') === 'schwarm') {
+      // ?zoo=schwarm: sechs Blutschwingen – drei im Flügelschlag, eine im Schrei, eine im Sturz, eine benommen
+      for (let i = 0; i < 6; i++) game.spawn('bat', s.x - 3.5 + i * 1.4, s.z - 4.4);
     } else if (params.get('zoo') === 'waffen') {
       // ?zoo=waffen: die fünf Sonderwaffen liegen nebeneinander bereit
       WEAPON_KINDS.forEach((k, i) => game.pickups.push({ x: s.x - 3.2 + i * 1.6, y: 0.45, z: s.z - 3.6, kind: 'arm', core: 'split', arm: k, t: i * 0.7, ttl: 1e9, orbit: false, homing: false }));
@@ -1047,13 +1111,41 @@ function boot(): void {
     if (params.get('zoo') === 'lord') game.spawnBoss();
     if (params.get('zoo') === 'male') game.enemies.forEach((e, i) => game.brand(e, (['shield', 'haste', 'brood', 'hex'] as const)[i % 4]));
     // die neue Brut hält für das Bild still: zurück in die Reihe, nachdem sie erschienen ist
-    const row = params.get('zoo') === 'neu' ? game.enemies.map((e) => ({ e, x: e.x, z: e.z })) : [];
+    const grauen = params.get('zoo') === 'grauen',
+      schwarm = params.get('zoo') === 'schwarm';
+    const row = params.get('zoo') === 'neu' || params.get('zoo') === 'wichte' || grauen || schwarm ? game.enemies.map((e) => ({ e, x: e.x, z: e.z })) : [];
     for (let i = 0; i < 60; i++) game.update(1 / 60, IDLE);
     for (const o of row) {
       o.e.x = o.x;
       o.e.z = o.z;
       o.e.state = 1;
       o.e.act = 0;
+    }
+    if (schwarm) {
+      // fürs Bild: jede in ihrer Pose und in einer Höhe, in der man sie sieht
+      row.forEach((o, i) => {
+        const e = o.e;
+        e.y = [1.5, 1.7, 1.5, 1.75, 0.95, 0.1][i] ?? 1.5;
+        e.anim = (i % 3) / e.def.animRate + 0.01;
+        e.vx = e.vz = e.vy = 0;
+        e.t = 0.5;
+        if (i === 3) e.state = 2;
+        else if (i === 4) e.state = 5;
+        else if (i === 5) {
+          e.state = 3;
+          e.struck = false;
+        }
+      });
+    }
+    if (grauen && row.length > 2) {
+      // der zweite Wiedergänger liegt schon als Gebein da, und der Alb zeigt sich fürs Bild
+      const heap = row[1].e;
+      heap.state = 7;
+      heap.t = 0.6;
+      heap.lives = 0;
+      heap.hp = 2;
+      row[2].e.fuse = 30;
+      row[2].e.veil = 0;
     }
     game.time = 0;
     // ?zoo=glut: Glutsäulen in vier Stadien, vom frischen Mal bis zur zusammenfallenden Säule
@@ -1100,10 +1192,12 @@ function boot(): void {
   LORE.more = bot ? 0 : store.get('lehren', 0);
   LORE.cores = bot ? 0 : store.get('kerne', 0);
   LORE.arms = bot ? 0 : store.get('waffen', 0);
+  LORE.dread = bot ? 0 : store.get('grauen', 0);
   let loreSaved = LORE.seen,
     moreSaved = LORE.more,
     coresSaved = LORE.cores,
-    armsSaved = LORE.arms;
+    armsSaved = LORE.arms,
+    dreadSaved = LORE.dread;
   const frame = (now: number): void => {
     requestAnimationFrame(frame);
     perf.on = showFps;
@@ -1131,6 +1225,11 @@ function boot(): void {
     if (LORE.arms !== armsSaved) {
       armsSaved = LORE.arms;
       if (!bot) store.set('waffen', armsSaved);
+    }
+    if (LORE.dread !== dreadSaved) {
+      // ... und die auf das Grauen
+      dreadSaved = LORE.dread;
+      if (!bot) store.set('grauen', dreadSaved);
     }
     input.swapZone = game.arm !== null && game.armAmmo > 0;
     r.resize();
@@ -1502,7 +1601,11 @@ function boot(): void {
     // in der Nebelklamm raunt der Nebel, je dichter er um einen steht
     audio.setMist(!game.arena.hasMist || quiet ? 0 : inTitle ? game.mist.fog * 0.5 : game.mist.fog);
     // die Kettensäge läuft nur, solange gespielt wird – in Pause, Segenswahl und Menüs schweigt der Motor
-    if (mode !== 'playing') audio.saw(0);
+    // (und mit ihm der Ton, in dem ein Basilisk starrt)
+    if (mode !== 'playing') {
+      audio.saw(0);
+      audio.stare(0, 0);
+    }
 
     input.endFrame();
     perf.end();

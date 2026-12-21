@@ -494,7 +494,7 @@ export const FROSTWARTE: ArenaDef = {
   tip: 'ABSCHÜSSE SPRENGEN DIE EISSIEGEL - AUF BLANKEM EIS RUTSCHT ALLES',
   tipCol: [0.6, 0.94, 1],
   spawnPath: 40,
-  mix: { skull: 1.2, leaper: 1.2, wraith: 1.15 },
+  mix: { skull: 1.2, leaper: 1.2, wraith: 1.15, banshee: 1.3 },
   musicKey: 3,
   boss: 'DER FROSTFÜRST',
   bossKind: 'frost',

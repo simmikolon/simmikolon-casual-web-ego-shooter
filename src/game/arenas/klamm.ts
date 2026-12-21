@@ -1595,8 +1595,8 @@ export const NEBELKLAMM: ArenaDef = {
   tipCol: [0.6, 1, 0.9],
   // die Klamm ist weitläufig: der Nachschub kommt aus der Nähe
   spawnPath: 34,
-  // mehr von dem, was aus Nebel und Finsternis kommt: Irrlichter, Schädel, Springer
-  mix: { wraith: 1.3, skull: 1.15, leaper: 1.15 },
+  // mehr von dem, was aus Nebel und Finsternis kommt: Irrlichter, Schädel, Springer – und Blutschwingen
+  mix: { wraith: 1.3, skull: 1.15, leaper: 1.15, alb: 1.35, bat: 1.25 },
   musicKey: -1,
   boss: 'DER NEBELFÜRST',
   bossKind: 'mist',
