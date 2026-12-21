@@ -1,0 +1,296 @@
+// Wie eine Arena beschrieben wird: Karte, Lichter, Requisiten und was sie sonst mitbringt.
+import type { RGB, Theme } from '../gfx/renderer';
+import type { Arena, CellType } from './arena';
+
+export interface LightDef {
+  x: number;
+  y: number;
+  z: number;
+  radius: number;
+  col: RGB;
+  /** Sprite-Präfix ('torch_m', 'lamp', 'crystal') – leer = unsichtbare Lichtquelle */
+  sprite: string;
+  /** Position des Sprites (untere Mitte) */
+  sx: number;
+  sy: number;
+  sz: number;
+  phase: number;
+  /**
+   * Statt des gewöhnlichen Flackerns: 'blink' = Warnlicht, das träge an- und abschwillt;
+   * 'broken' = Wackelkontakt, fällt immer wieder aus; 'steady' = brennt ruhig.
+   */
+  mode?: 'blink' | 'broken' | 'steady';
+}
+
+/**
+ * Requisite: ein Sprite, das fest in der Arena steht – Wimpel, Wegweiser, Eiszapfen, Schilder.
+ * Requisiten sind Kulisse: man läuft und schießt durch sie hindurch. Was im Weg stehen soll,
+ * bekommt in der Karte eine eigene (niedrige) Zelle als Sockel.
+ */
+export interface PropDef {
+  /** Name des Sprites; bei mehreren Bildern ohne Nummer (name0, name1 ...) */
+  sprite: string;
+  /** untere Mitte – bei hängenden (`hang`) die obere */
+  x: number;
+  y: number;
+  z: number;
+  /** Größe in Zellen; ohne Höhe gilt das Seitenverhältnis des Sprites */
+  w: number;
+  h?: number;
+  /** Bilder der Animation und ihr Tempo (Bilder je Sekunde) */
+  frames?: number;
+  rate?: number;
+  phase?: number;
+  /** hängt von der Decke: (x,y,z) ist die obere Mitte */
+  hang?: boolean;
+  /**
+   * Steht fest im Raum statt sich zur Kamera zu drehen: Richtung, in der die Fläche verläuft
+   * (Einheitsvektor). Für alles, was an einer Wand hängt.
+   */
+  face?: [number, number];
+  /** nur mit `face`: dieses Sprite sieht, wer von hinten draufschaut (sonst dasselbe, gespiegelt) */
+  back?: string;
+  /** liegt flach auf dem Boden (Eisloch); `w` ist die Kantenlänge, `rot` die Drehung */
+  flat?: boolean;
+  rot?: number;
+  /** leuchtet von selbst (0..1) */
+  glow?: number;
+  tint?: RGB;
+  /** flattert im Wind: je stärker die Böe, desto schneller die Bilder */
+  wind?: boolean;
+  /** auch aus großer Ferne zu sehen (sonst blendet die Arena ferne Requisiten aus) */
+  far?: boolean;
+  /** Dampf, Frostnebel bzw. Schwefeldampf, der hier aufsteigt */
+  emit?: 'steam' | 'mist' | 'fume';
+  /** macht ab und zu ein Geräusch, wenn man in der Nähe ist ('radio' = Funkrauschen) */
+  sound?: 'radio';
+  /**
+   * Sonderrolle, die das Spiel kennt: 'eye' = das Auge im Eis (öffnet sich, wenn man näher kommt),
+   * 'shaft' = Lichtschacht (kein Sprite: `w` ist sein Radius, `h` seine Höhe).
+   */
+  role?: 'eye' | 'shaft';
+}
+
+/** Lichterkette: hängt durch zwischen zwei Punkten, mit so vielen Birnen */
+export interface StringDef {
+  ax: number;
+  ay: number;
+  az: number;
+  bx: number;
+  by: number;
+  bz: number;
+  bulbs: number;
+  /** so tief hängt sie in der Mitte durch */
+  sag: number;
+  /** Farben der Birnen, der Reihe nach */
+  cols: RGB[];
+}
+
+/** Leuchtfeuer: ein Lichtkegel, der sich um einen Turm dreht */
+export interface BeaconDef {
+  x: number;
+  y: number;
+  z: number;
+  /** Umläufe je Sekunde */
+  speed: number;
+  /** so weit reicht der Kegel */
+  reach: number;
+  col: RGB;
+}
+
+/** Wo Getier lebt, das mit dem Kampf nichts zu tun hat (Pinguine) */
+export interface CritterDef {
+  x: number;
+  z: number;
+  /** so weit entfernen sie sich von ihrem Platz */
+  roam: number;
+  /** so viele sind es */
+  count: number;
+}
+
+/** Etwas Großes zieht unter dem Eis seine Bahn: Wegpunkte der Runde */
+export interface DeepDef {
+  path: [number, number][];
+  /** Zellen je Sekunde */
+  speed: number;
+}
+
+/**
+ * Versuchstank: steht auf einem Sockel und zerspringt unter Beschuss. Was dann geschieht, hängt
+ * davon ab, was in ihm gärt: 0 = Kryo (alles ringsum gefriert), 1 = Tesla (Funken springen auf die
+ * Brut über), 2 = Plasma (eine Explosion), 3 = Sog (ein Strudel reißt alles an sich).
+ */
+export interface TankDef {
+  /** Mitte seines Sockels */
+  x: number;
+  z: number;
+  kind: number;
+}
+
+/** Laserschranke: sperrt einen Korridor von Wand zu Wand – im Takt, mit Vorwarnung. */
+export interface LaserDef {
+  ax: number;
+  az: number;
+  bx: number;
+  bz: number;
+  /** Versatz im Takt (0..1), damit nicht alle zugleich feuern */
+  phase: number;
+}
+
+/** Ein Wasserfall: wo er aufschlägt – für Gischt und Rauschen. */
+export interface FallDef {
+  /** Mitte seines Fußes, an der Wand */
+  x: number;
+  z: number;
+  /** Höhe des Wassers, in das er stürzt */
+  y: number;
+  /** Richtung von der Wand weg */
+  dx: number;
+  dz: number;
+  /** Breite in Zellen */
+  w: number;
+}
+
+export interface ArenaDef {
+  id: string;
+  name: string;
+  /** Ortsangabe für Sätze wie „Überlebe 3:00 im Klosterhof“ */
+  where: string;
+  /**
+   * So viele Minuten muss man in der vorherigen Arena überlebt haben, damit diese
+   * freigeschaltet wird (0 = von Anfang an offen).
+   */
+  unlockMinutes: number;
+  /** Zeilen von Nord nach Süd. Legende siehe CELLS (und `cells`). */
+  map: string[];
+  /**
+   * Höhenkarte, Zeile für Zeile parallel zu `map`: je Zelle eine Ziffer in Viertelschritten
+   * (4 = eine Einheit). Bei Treppen der Fuß, bei Mauern der Sockel. Fehlt sie, ist die Arena eben.
+   */
+  heights?: string[];
+  /** Eigene Kartenzeichen der Arena – ergänzen bzw. ersetzen die Grundlegende */
+  cells?: Record<string, CellType>;
+  /** Textur des Gesimses über überdachten Bereichen (Standard: T.TRIM) */
+  lintelTex?: number;
+  /** Textur von Kanten, Stufen und Ufern – was man von unten an einem höheren Boden sieht */
+  rimTex?: number;
+  /** Textur der Ufer, vom Wasser aus gesehen (Standard: rimTex) */
+  bankTex?: number;
+  /** Textur der Oberseite niedriger Mauern, auf die man von weiter oben hinabsieht */
+  capTex?: number;
+  /** So weit (in Zellen) scheinen Glut bzw. Wasser auf Boden und Wände (Standard: 3,4) */
+  glowReach?: number;
+  start: { x: number; z: number; yaw: number };
+  /** Mitte des Altars – dort erscheint zu jeder Welle ein Munitionskern */
+  altar: { x: number; z: number };
+  theme: Theme;
+  lights: (a: Arena) => LightDef[];
+  /** Hinweis, der mit der ersten Welle eingeblendet wird */
+  tip?: string;
+  tipCol?: RGB;
+  /**
+   * Was abseits der Brutpforten erscheint (der Spuk, der Langfinger, Nachschub ohne passende
+   * Pforte), erscheint höchstens so viele Schritte Fußweg vom Spieler entfernt (0 = egal). Für
+   * verwinkelte Arenen, in denen Monster sonst ewig unterwegs wären.
+   */
+  spawnPath?: number;
+  /** Gewichte für den Nachschub je Monsterart (1 = normal) */
+  mix?: Record<string, number>;
+  /** Tonart der Musik: Halbtöne über bzw. unter dem Grundton der ersten Arena */
+  musicKey?: number;
+  /** Name des Fürsten, der hier zum Blutmond erwacht (Standard: DER GRUFTFÜRST) */
+  boss?: string;
+  /**
+   * 'ash' = der Aschefürst: eigene Gestalt, Glutgeschosse und Glutsäulen statt Flüchen.
+   * 'bone' = der Gebeinfürst: wenn er Irrlichter ruft, wechseln die Fallgitter außer der Reihe.
+   * 'tide' = der Flutfürst: statt des Fluchrings lässt er das Wasser steigen.
+   * 'storm' = der Sturmfürst: statt des Fluchrings ruft er Blitze und die Gewitterfront herbei.
+   * 'frost' = der Frostfürst: er schleudert Reifkugeln, lässt Eiszapfen fallen und ruft den Whiteout.
+   * 'hell' = der Höllenfürst: eigene Gestalt, Höllenfeuer, das den Spieler in Brand setzt, und der Funkensturm.
+   * 'tech' = der Maschinenfürst: eigene Gestalt, Plasmabolzen, die Abriegelung und der Schneidstrahl.
+   * 'mist' = der Nebelfürst: statt des Fluchrings ruft er die Nebelflut.
+   */
+  bossKind?: 'ash' | 'bone' | 'tide' | 'storm' | 'frost' | 'hell' | 'tech' | 'mist';
+  /** Tönung seines Sprites */
+  bossTint?: RGB;
+  /** Farbe des Lichts an offenen Fallgittern (Standard: fahles Grün) */
+  gateCol?: RGB;
+  /** Wasserfälle der Arena */
+  falls?: FallDef[];
+  /** Unwetter: unter freiem Himmel regnet es, und dort schlagen Blitze ein */
+  storm?: boolean;
+  /** Schneefall: unter freiem Himmel treiben Flocken im Wind (kein Gewitter) */
+  snow?: boolean;
+  /**
+   * Funkenflug: unter freiem Himmel treibt Glut durch die Luft – und immer wieder zieht der
+   * Funkensturm auf, der dort Glutbrocken regnen lässt und alles in Brand setzt, was kein Dach findet.
+   */
+  embers?: boolean;
+  /**
+   * Eissiegel: die Tore der Arena sind zugefroren und brechen der Reihe nach auf, sobald der
+   * Spieler genug Brut erschlagen hat. Eintrag n gehört zu den Torzellen mit `seal` = n + 1.
+   */
+  seals?: SealDef[];
+  /** Lichter, die weiter als so von der Kamera entfernt sind, bleiben dunkel (Standard: 25) */
+  lightReach?: number;
+  /**
+   * Höchstens so viele Lichter der Arena brennen zugleich – die nächsten. Für Arenen mit so vielen
+   * Lichtern, dass sonst die 64 des Shaders nicht reichten (der Rest bleibt für Schüsse, Brut und Beute).
+   */
+  lightBudget?: number;
+  /** Kulisse: Requisiten, Lichterketten, ein Leuchtfeuer */
+  props?: (a: Arena) => PropDef[];
+  strings?: (a: Arena) => StringDef[];
+  beacon?: BeaconDef;
+  /** Getier und das, was unter dem Eis schwimmt */
+  critters?: CritterDef[];
+  deep?: DeepDef;
+  /**
+   * Blöcke verschiedener Höhe stehen aneinander (Fahrerhaus hinter der Pritsche, Fass vor dem
+   * Container): dann bekommt der höhere auch zum niedrigeren Nachbarn hin eine Wandfläche.
+   */
+  stacked?: boolean;
+  /**
+   * Hohe Mauern stehen auf verschieden hohen Sockeln nebeneinander (Kraterwand über drei Terrassen):
+   * dann zeigt die höhere über der niedrigeren ihre Flanke, statt dort durchsichtig zu sein.
+   */
+  flanks?: boolean;
+  /** Auf den Wänden steht Schrift (Kennungen, Schilder): dann spiegelt die Arena ihre Texturen auf keiner Seite. */
+  readable?: boolean;
+  /** Versuchstanks und Laserschranken (Tech-Labor) */
+  tanks?: TankDef[];
+  lasers?: LaserDef[];
+  /**
+   * Nebelflut: aus den Zellen mit stehendem Nebel (CellType.mist) quillt er immer wieder hervor und
+   * kriecht durch die ganze Arena – nur wo Glut den Boden heizt, hält er sich nicht.
+   */
+  mistTide?: boolean;
+  /**
+   * So viele Fallgitter sind in den Wellen 1, 2–3 und danach höchstens unten (Standard: 2, 3, 4) –
+   * weitläufige Arenen mit vielen Gittern brauchen mehr, damit der Wechsel auffällt.
+   */
+  gatesDown?: [number, number, number];
+  /** Farbe der Rune auf einer Tür, je nachdem, wo sie steht (Standard: Bernstein) */
+  doorCol?: (x: number, z: number) => RGB;
+}
+
+/** Ein Eissiegel: versperrt einen oder mehrere Durchgänge, bis es bricht. */
+export interface SealDef {
+  /** Name des Bereichs, den es freigibt */
+  name: string;
+  /** ... und was den Spieler dort erwartet (Einblendung, wenn es bricht) */
+  hint: string;
+  /** so viele Abschüsse braucht es, bis es bricht */
+  kills: number;
+}
+
+/** Ein Blitzableiter: fängt Blitze, die in seiner Nähe einschlagen würden. */
+export interface Rod {
+  /** Mitte seiner Zelle */
+  x: number;
+  z: number;
+  /** Höhe seiner Spitze */
+  top: number;
+  /** > 0: eben getroffen, glüht nach (das Spiel zählt herunter) */
+  hot: number;
+}

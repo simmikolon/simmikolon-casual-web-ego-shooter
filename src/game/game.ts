@@ -3,7 +3,8 @@
 // Monster, der Fürst des Blutmonds und seine Segen, Geschosse, Pickups, die
 // Glut mancher Arenen und der Spawn-Regisseur. Wie hart das alles ausfällt, bestimmt der
 // Schwierigkeitsgrad (difficulty.ts).
-import { Arena, FLOOD_TOP, LAVA_DEPTH, STEP_UP, type ArenaDef, type Door, type Gate, type PropDef, type Rod } from './arena';
+import { Arena, FLOOD_TOP, LAVA_DEPTH, STEP_UP, type Door, type Gate } from './arena';
+import type { ArenaDef, PropDef, Rod } from './arena-def';
 import { DIFFICULTIES, DIFF_DEFAULT, type Difficulty } from './difficulty';
 import { Particles } from './particles';
 import type { Audio } from '../audio';
