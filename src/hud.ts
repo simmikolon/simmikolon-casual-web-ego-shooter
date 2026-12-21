@@ -1,34 +1,9 @@
 // HUD und Menüs. Alles wird in denselben Niedrig-Auflösungs-Puffer gezeichnet
 // wie die Welt und bekommt dadurch Bloom und Röhren-Look gratis dazu.
-import {
-  AUTO_RANGE,
-  CANDLE,
-  CORES,
-  DISCHARGE_LEVEL,
-  EYE,
-  FROST,
-  FROST_TIME,
-  GATE_DUE,
-  RIME,
-  GATE_FREE,
-  GATE_SHUT,
-  HOT_LEVEL,
-  INFERNO,
-  LASER_COL,
-  LEVEL_COLORS,
-  MARKS,
-  MUTATORS,
-  PERKS,
-  RIFT,
-  SEAR_OUT,
-  SOUL,
-  TANKS,
-  TRACK_LOST,
-  TWIN_LEVEL,
-  WEAPONS,
-  type PerkId,
-  type Game,
-} from './game/game';
+import { AUTO_RANGE, CANDLE, DISCHARGE_LEVEL, EYE, FROST_TIME, GATE_DUE, RIME, GATE_FREE, GATE_SHUT, LASER_COL, RIFT, SEAR_OUT, SOUL, TANKS, TRACK_LOST, type Game } from './game/game';
+import { CORES, HOT_LEVEL, LEVEL_COLORS, TWIN_LEVEL, WEAPONS } from './game/data/arms';
+import { INFERNO, MARKS } from './game/data/enemies';
+import { FROST, MUTATORS, PERKS, type PerkId } from './game/data/perks';
 import { FLOOD_TOP } from './game/arena';
 import type { Difficulty } from './game/difficulty';
 import { UZIS } from './art/uzi';

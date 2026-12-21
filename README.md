@@ -889,7 +889,12 @@ npm install
 npm run dev      # Dev-Server
 npm run build    # Typprüfung + Produktions-Build nach dist/
 npm run preview  # Build lokal ansehen
+npm run smoke    # Rauchtest: alle Arenen im Zeitraffer und im Bild, gegen eine Grundlinie
 ```
+
+Der Rauchtest braucht Playwright mit Chromium (`npm i -D playwright && npx playwright
+install chromium`). Zufall und Uhr sind dabei festgelegt; was er prüft und wie man die
+Grundlinie nach einer gewollten Änderung neu schreibt, steht in `scripts/smoke.mjs`.
 
 Deploy auf Vercel: Repo importieren, fertig – `vercel.json` setzt Vite als
 Framework und `dist` als Ausgabeordner.
@@ -942,15 +947,23 @@ src/
   hud.ts           HUD und Menüs
   input.ts         Tastatur, Maus, Touch, Gamepad
   audio.ts         Effekte + adaptive Musik
-  art/             Pixel-Art-Generatoren (Sprites, Kacheln, Schrift),
-                   dazu die Modelle der Uzis und der Sonderwaffen und
-                   Rahmen und Glas des Helm-Visiers
+  art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu die Modelle
+                   der Uzis und der Sonderwaffen und Rahmen und Glas des Helm-Visiers
+    tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei,
+                   Geteiltes in common.ts, die Kachelnummern in ids.ts
   gfx/             Renderer, Shader, Atlas
   game/
-    arena.ts       Arenen (Karte als ASCII), Höhen und Treppen, Kollision,
+    arena.ts       Aufbau einer Arena aus ihrer Karte: Höhen und Treppen, Kollision,
                    Wegfindung, Fallgitter und Eissiegel, Türen, freier Himmel,
                    Blitzableiter, blankes Eis, Finsternis und Nebel, Kulisse
                    (Requisiten, Lichterketten, Leuchtfeuer)
+    arena-def.ts   wie eine Arena beschrieben wird (ArenaDef und ihre Teile)
+    arenas/        die Karten: je Arena eine Datei, ARENAS in index.ts,
+                   Lichtfarben und Fackeln in common.ts
+    data/          Tabellen: Monster, Fürsten, Male, Rotten (enemies.ts),
+                   Rausch-Stufen, Sonderwaffen, Kerne (arms.ts), Segen und
+                   Mutatoren (perks.ts)
+    entities.ts    Datenformen von Monstern, Geschossen, Pickups und Effekten
     difficulty.ts  Schwierigkeitsgrade: je Stufe eine Zeile Zahlen
     game.ts        Spieler (Sprung, Segen, Lebenslichter), Waffe (Formen, Kerne, Entladung),
                    Sonderwaffen (Flinte, Kettensäge, Granaten, Plasma, Raketen), Monster, Fürst, Vorzeichen, Beute und Seelenschale, Fallgitter,
@@ -965,7 +978,8 @@ src/
     particles.ts   Partikel
 ```
 
-Eine neue Arena ist ein weiterer Eintrag in `ARENAS` (`src/game/arena.ts`):
+Eine neue Arena ist eine weitere Datei in `src/game/arenas/` und ein Eintrag in
+`ARENAS` (`src/game/arenas/index.ts`):
 ASCII-Karte, Startpunkt, Altar (dort erscheinen die Munitionskerne),
 Farbstimmung (Nebel, Himmel, Glutschein) und Lichter. `unlockMinutes` legt
 fest, wie lange man in der Arena davor überleben muss. Eigene Zellentypen
@@ -1001,7 +1015,7 @@ Der Blutmond ist keine zweite Farbstimmung, sondern eine Überblendung:
 Kampfes mit einer blutroten Palette. Der Fürst bleibt unter freiem Himmel
 bzw. hohen Decken (`Arena.tall`) – unter den niedrigen Kreuzgängen würde er
 in der Decke stecken. Ein neuer Segen ist ein Eintrag in `PERKS`
-(`src/game/game.ts`) plus ein 9x9-Symbol in `PERK_ICONS` (`src/art/sprites.ts`);
+(`src/game/data/perks.ts`) plus ein 9x9-Symbol in `PERK_ICONS` (`src/art/sprites.ts`);
 Male (`MARKS`, Symbole in `MARK_ICONS`) und Vorzeichen (`MUTATORS`) sind
 genauso als Tabellen angelegt.
 
@@ -1119,7 +1133,7 @@ hohen Sockeln nebeneinanderstehen (die Kraterwand über drei Terrassen), ihre
 Flanke zur niedrigeren Nachbarin, statt dort durchsichtig zu sein.
 
 Das Tech-Labor tippt seine Karte nicht als ASCII, sondern setzt sie aus
-Rechtecken zusammen (`planLab()` in `src/game/arena.ts`): Hallen, Korridore
+Rechtecken zusammen (`planLab()` in `src/game/arenas/labor.ts`): Hallen, Korridore
 und Nebenräume werden als Kästen eingetragen und an beiden Achsen gespiegelt;
 dabei fallen die Versuchstanks (`ArenaDef.tanks`), die Laserschranken
 (`ArenaDef.lasers`), Deckenleuchten und Sektorschilder gleich mit ab.

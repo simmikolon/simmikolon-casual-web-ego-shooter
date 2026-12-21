@@ -1,0 +1,508 @@
+// Was in einer Partie herumfliegt, -läuft und -liegt: die Datenformen von Monstern, Geschossen,
+// Pickups, Effekten und den Mechaniken der Arenen. Die Logik dazu steht in game.ts.
+import type { Rod } from './arena-def';
+import type { RGB } from '../gfx/renderer';
+import type { CoreKind, WeaponKind } from './data/arms';
+import type { EType, EnemyDef, Mark } from './data/enemies';
+
+export interface Enemy {
+  type: EType;
+  def: EnemyDef;
+  x: number;
+  /** Höhe des Bodens, auf dem es steht bzw. über dem es schwebt */
+  y: number;
+  z: number;
+  vx: number;
+  /** Fallgeschwindigkeit, wenn es über eine Kante getreten ist */
+  vy: number;
+  vz: number;
+  kx: number;
+  kz: number;
+  hp: number;
+  state: number;
+  t: number;
+  anim: number;
+  flash: number;
+  cool: number;
+  /** Restzeit des Brandes (Brand-Kern oder Glut) */
+  burn: number;
+  /** 0..1: steht in der Glut und versinkt darin */
+  sink: number;
+  /** > 0: hing an einer Ecke und folgt kurz dem Wegfeld, statt geradewegs auf den Spieler zuzulaufen */
+  detour: number;
+  /** > 0: vom Frosthauch erstarrt – lebt so lange in Zeitlupe */
+  chill: number;
+  seed: number;
+  gone: boolean;
+  /** so lange dauern Erscheinen und Zerfall */
+  spawnT: number;
+  dieT: number;
+  /** der Sprung (Glutsprung), der dieses Monster zuletzt versengt hat */
+  dashHit: number;
+  /** Mal eines Gezeichneten (null = gewöhnliches Monster) */
+  mark: Mark | null;
+  /** Schild: so viel fängt er noch ab; blitzt bei jedem Treffer auf */
+  ward: number;
+  wardFlash: number;
+  // ---- nur der Fürst
+  maxHp: number;
+  /** gewählter Zauber (ACT_*) und wie viele er schon gewirkt hat */
+  act: number;
+  actN: number;
+  /** noch ausstehende Salven des laufenden Zaubers und die Richtung, in die sie gehen */
+  volley: number;
+  aim: number;
+  /** so lange sieht er den Spieler nicht bzw. steht der ihm zu nah */
+  blind: number;
+  near: number;
+  // ---- die neue Brut
+  /** > 0: vom Glockenschlag des Glöckners aufgepeitscht */
+  frenzy: number;
+  /** Häscher: Richtung des Satzes, seine Restzeit und Dauer – und ob er schon getroffen hat */
+  leapX: number;
+  leapZ: number;
+  leapT: number;
+  leapD: number;
+  struck: boolean;
+  /** Schemen: Zeit bis zum nächsten Huschen. Langfinger: Zeit, bis er entwischt */
+  fuse: number;
+  /** Uhr für die Schläge der Galle, solange es in einer Pfütze steht */
+  acid: number;
+  /** Gallert, der Galle aufgesogen hat: unempfindlich gegen sie – und hinterlässt selbst eine Pfütze */
+  toxic: boolean;
+  /** > 0: benommen – steht und taumelt */
+  daze: number;
+  /** > 0: eben von einem Häscher umgerissen (nicht gleich noch einmal) */
+  jolt: number;
+  /** Häscher im Satz: wen er umgerissen hat – verfehlt er den Spieler, steckt es den Schlag ein */
+  swept: Enemy[] | null;
+  /** Bannerträger einer Rotte: die Farbe seines Banners ... */
+  banner: RGB | null;
+  /** ... sein Tross (auch die Gefallenen) und die Zeit seit dem Einzug; < 0: das Zeichen ist gegeben */
+  pack: Enemy[] | null;
+  packT: number;
+  /** im Tross: der Bannerträger, bei dem es sich hält, solange `escort` gilt */
+  lead: Enemy | null;
+  escort: boolean;
+  /** > 0: eben von einer Laserschranke oder dem Schneidstrahl versengt (nicht gleich noch einmal) */
+  laserT: number;
+  /**
+   * Fühlung: so lange (s) hat es den Spieler weder gesehen noch gewittert – ab TRACK_LOST folgt es
+   * nur noch der Fährte. Negativ: frisch aus der Pforte, es weiß noch, wohin es soll.
+   */
+  track: number;
+  /** Zeit bis zum nächsten Wittern */
+  senseT: number;
+}
+
+/** Galle der Unke: fliegt im hohen Bogen und lässt eine Pfütze zurück, wo sie aufschlägt */
+export interface Glob {
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  /** ihre Schwerkraft: unter Gewölben fliegt sie flacher */
+  g: number;
+  /** dort schlägt sie auf – und nach so vielen Sekunden */
+  tx: number;
+  tz: number;
+  T: number;
+  t: number;
+  dmg: number;
+  done: boolean;
+}
+/** Ätzende Pfütze: zehrt an jedem, der darin steht – im Sprung kommt man trocken hinüber */
+export interface Puddle {
+  x: number;
+  y: number;
+  z: number;
+  r: number;
+  t: number;
+  life: number;
+  rot: number;
+}
+/** Ein Gallert ist zerplatzt: im nächsten Augenblick schlüpfen dort zwei kleinere */
+export interface Hatch {
+  type: EType;
+  x: number;
+  z: number;
+  burn: number;
+  chill: number;
+  frenzy: number;
+  toxic: boolean;
+  seed: number;
+}
+
+export interface Shot {
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  /** gezielte Geschosse steigen oder fallen zum Ziel; die anderen (0) folgen dem Gelände hinab */
+  vy: number;
+  vz: number;
+  life: number;
+  /**
+   * 0 = Speichel des Speiers, 1 = Fluch des Gruftfürsten, 2 = Glutgeschoss des Aschefürsten,
+   * 3 = Funke des Sturmfürsten, 4 = Reifkugel des Frostfürsten, 5 = Pechschädel des Höllenfürsten,
+   * 6 = Plasmabolzen des Maschinenfürsten
+   */
+  kind: number;
+  dmg: number;
+}
+/**
+ * Beute: Herz, Overdrive und Munitionskern – dazu die Kraftgaben Schutzsiegel (`ward`) und
+ * Raureif (`frost`), das Lebenslicht (`life`) und der Segen, der über dem Altar wartet (`boon`).
+ */
+export type PickupKind = 'heart' | 'over' | 'core' | 'ward' | 'frost' | 'life' | 'boon' | 'arm';
+export interface Pickup {
+  x: number;
+  y: number;
+  z: number;
+  kind: PickupKind;
+  core: CoreKind;
+  /** bei `arm`: welche Sonderwaffe hier liegt */
+  arm?: WeaponKind;
+  /** Alter (für die Animation) */
+  t: number;
+  /** Restlebenszeit */
+  ttl: number;
+  /** kreist über dem Altar, bis der Spieler nah genug herankommt */
+  orbit: boolean;
+  /** fliegt dem Spieler ohne Reichweitengrenze zu */
+  homing: boolean;
+}
+export interface Decal {
+  x: number;
+  y: number;
+  z: number;
+  size: number;
+  rot: number;
+  spr: number;
+  col: RGB;
+  t: number;
+}
+export interface Tracer {
+  ax: number;
+  ay: number;
+  az: number;
+  bx: number;
+  by: number;
+  bz: number;
+  t: number;
+  life: number;
+  col: RGB;
+  /** halbe Breite */
+  w: number;
+}
+export interface Blast {
+  x: number;
+  y: number;
+  z: number;
+  delay: number;
+  byPlayer: boolean;
+}
+export interface FlashLight {
+  x: number;
+  y: number;
+  z: number;
+  radius: number;
+  col: RGB;
+  t: number;
+  life: number;
+  ball: number;
+}
+/** Glutsäule des Aschefürsten: erst glimmt ein Mal auf dem Boden, dann bricht die Glut hervor */
+export interface Omen {
+  x: number;
+  z: number;
+  /** Radius, in dem die Säule trifft */
+  r: number;
+  t: number;
+  /** Zeitpunkt des Ausbruchs (in t); danach steht die Säule noch OMEN_BURN Sekunden */
+  at: number;
+  dmg: number;
+}
+/** Eiszapfen des Frostfürsten: erst ein Mal am Boden, dann stürzt er herab. */
+export interface Icicle {
+  x: number;
+  z: number;
+  /** Höhe des Bodens dort */
+  y: number;
+  /** Radius, in dem er trifft */
+  r: number;
+  t: number;
+  /** Zeitpunkt des Einschlags (in t) */
+  at: number;
+  dmg: number;
+}
+/** Kettenblitz: Folge von Punkten (x,y,z, x,y,z, ...) */
+export interface Arc {
+  pts: number[];
+  t: number;
+  life: number;
+  /** eigene Farbe (Standard: die des Blitz-Kerns) */
+  col?: RGB;
+}
+/** Ein Blitz des Unwetters: erst glimmt sein Mal am Boden, dann schlägt er ein */
+export interface Bolt {
+  x: number;
+  z: number;
+  /** Höhe des Einschlags: der Boden – oder die Spitze des Ableiters, der ihn fängt */
+  y: number;
+  t: number;
+  /** Zeitpunkt des Einschlags (in t); danach steht der Blitz noch BOLT_GLOW Sekunden */
+  at: number;
+  /** der Blitzableiter, der ihn auf sich zieht (dann trifft er niemanden am Boden) */
+  rod: Rod | null;
+  /** Zellen der Lache, in die er fährt (leer, wenn er auf trockenen Boden trifft) */
+  pool: number[];
+  /** sein gezackter Weg vom Himmel herab samt Ästen – erst mit dem Einschlag */
+  pts: number[][] | null;
+  seed: number;
+}
+/** Schockwelle der Entladung */
+export interface Ring {
+  x: number;
+  z: number;
+  radius: number;
+  col: RGB;
+  t: number;
+  life: number;
+  /** Stärke des Lichts, das der Ring wirft (0 = keins) */
+  glow: number;
+}
+/** Frost-Kern: ein Erstarrtes ist gefallen und zersplittert gleich */
+export interface Shatter {
+  x: number;
+  y: number;
+  z: number;
+  delay: number;
+}
+/** Geister-Kern: der Geist eines Gefallenen auf der Jagd nach der nächsten Brut */
+export interface Wisp {
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  t: number;
+  target: Enemy | null;
+  seed: number;
+}
+/** Säge-Kern: ein Sägeblatt im Flug */
+export interface Blade {
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vz: number;
+  t: number;
+  life: number;
+  bounces: number;
+  /** so viele Schnitte hält es noch aus */
+  cuts: number;
+  dmg: number;
+  /** wen es wann zuletzt getroffen hat */
+  hits: Map<Enemy, number>;
+  seed: number;
+}
+/** Sog-Kern: ein offener Schlund */
+export interface Vortex {
+  x: number;
+  y: number;
+  z: number;
+  t: number;
+  life: number;
+  tick: number;
+  /** 1 = gewöhnlich; gefüttert oder als Mahlstrom größer */
+  size: number;
+  seed: number;
+}
+
+/**
+ * Was dem Spieler ins Gesicht spritzt: Ort in der Welt, Menge (1 = ein gewöhnliches Monster) und
+ * Farbe. Das Helm-Visier (siehe `Helm`) holt es ab und bringt es aufs Glas.
+ */
+export interface Spatter {
+  x: number;
+  y: number;
+  z: number;
+  amt: number;
+  col: RGB;
+  /** das eigene Blut: der Spieler wurde getroffen, (x, z) ist, woher der Schlag kam */
+  own: boolean;
+  /** nur ein Sprühnebel (Kettensäge) */
+  fine: boolean;
+}
+
+export interface Controls {
+  /** -1..1 seitwärts (rechts positiv) */
+  mx: number;
+  /** -1..1 vorwärts */
+  mz: number;
+  /** Drehung in Radiant für diesen Frame */
+  turn: number;
+  fire: boolean;
+  /** Entladung auslösen (einmaliger Tastendruck) */
+  alt: boolean;
+  /** Sprung auslösen (einmaliger Tastendruck) */
+  dash: boolean;
+  /** Auto-Feuer: feuert von selbst, solange das Fadenkreuz auf einem Monster in Reichweite liegt */
+  auto?: boolean;
+  /** Wechsel zwischen Sonderwaffe und MG bzw. Uzis (einmaliger Tastendruck) */
+  swap?: boolean;
+}
+/**
+ * Mündungen im Kameraraum (x rechts, y oben, z nach vorn) – deckungsgleich mit den
+ * gezeichneten Waffen, damit die Leuchtspur wirklich aus dem Lauf kommt.
+ */
+export type V3 = [number, number, number];
+
+/** Was die Sonderwaffen verschießen: Granaten springen, Plasmabolzen und Raketen fliegen geradeaus. */
+export interface Missile {
+  kind: number;
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  t: number;
+  life: number;
+  /** Bolzen und Raketen ziehen auf die Höhe dessen, worauf gezielt wurde: von y0 auf ty über die Strecke td */
+  y0: number;
+  ty: number;
+  td: number;
+  /** zurückgelegter Weg */
+  s: number;
+  /** das Monster, in das es eingeschlagen ist */
+  hit: Enemy | null;
+  seed: number;
+}
+
+/** Getier, das mit dem Kampf nichts zu tun hat: ein Pinguin */
+export interface Critter {
+  x: number;
+  y: number;
+  z: number;
+  /** sein Platz und wie weit er sich davon entfernt */
+  hx: number;
+  hz: number;
+  roam: number;
+  /** Blickrichtung */
+  a: number;
+  state: number;
+  /** Zeit, die der Zustand noch dauert */
+  t: number;
+  /** Ziel des Spaziergangs */
+  tx: number;
+  tz: number;
+  anim: number;
+  /** rutscht gerade auf dem Bauch */
+  slide: boolean;
+  /** > 0: reckt den Hals und ruft */
+  call: number;
+  /** Pause bis zum nächsten Ruf */
+  cool: number;
+}
+export interface Footstep {
+  x: number;
+  y: number;
+  z: number;
+  rot: number;
+  t: number;
+}
+
+/** Glutbrocken: erst ein Mal am Boden, dann stürzt er vom Himmel */
+export interface Meteor {
+  x: number;
+  z: number;
+  /** Höhe des Bodens dort */
+  y: number;
+  /** Radius, in dem er trifft */
+  r: number;
+  t: number;
+  /** Zeitpunkt des Einschlags (in t); danach glüht der Krater noch METEOR_REST Sekunden */
+  at: number;
+  dmg: number;
+  /** er kommt schräg herein: so weit liegt sein Weg am Himmel neben dem Mal */
+  ox: number;
+  oz: number;
+  seed: number;
+}
+/** Brandherd: es brennt, wo ein Glutbrocken einschlug */
+export interface Blaze {
+  x: number;
+  y: number;
+  z: number;
+  r: number;
+  t: number;
+  life: number;
+  seed: number;
+}
+
+/** Ein Versuchstank auf seinem Sockel */
+export interface Tank {
+  x: number;
+  z: number;
+  /** was in ihm steckt (Index in TANKS) */
+  kind: number;
+  hp: number;
+  /** > 0: geborsten – nach so vielen Sekunden ist er nachgefüllt */
+  down: number;
+  /** blitzt auf, wenn ein Schuss ins Glas schlägt */
+  flash: number;
+  seed: number;
+}
+/** Eine Laserschranke quer durch einen Gang */
+export interface Laser {
+  ax: number;
+  az: number;
+  bx: number;
+  bz: number;
+  /** Richtung (normiert), Länge und Mitte */
+  ux: number;
+  uz: number;
+  len: number;
+  x: number;
+  z: number;
+  /** Zeit in ihrem Umlauf */
+  t: number;
+  /** 0 = aus, 1 = die Warnung flackert, 2 = sie brennt */
+  state: number;
+  /** 0..1: wie hell der Strahl gerade steht (weich nachgeführt) */
+  k: number;
+}
+/** Der Schneidstrahl: Arme aus Licht, die sich um den Maschinenfürsten drehen */
+export interface Cutter {
+  /** Zeit seit dem Zauber: nach `warn` Sekunden wird er heiß und dreht sich `len` Sekunden lang */
+  t: number;
+  warn: number;
+  len: number;
+  /** Winkel des ersten Arms, Drehsinn mal Tempo, Zahl der Arme */
+  a: number;
+  w: number;
+  arms: number;
+  dmg: number;
+  /** so weit reicht jeder Arm bis zur nächsten Mauer (jedes Bild neu vermessen) */
+  reach: number[];
+}
+
+/** Brutpforte: hier tritt der Nachschub in die Arena */
+export interface Rift {
+  x: number;
+  z: number;
+  /** s, seit sie hier liegt – und wie lange sie höchstens bleibt */
+  age: number;
+  life: number;
+  /** s, die sie dem Spieler schon zu fern liegt */
+  far: number;
+  /** > 0: eben ist hier etwas herausgetreten (für Radar und Funken) */
+  glow: number;
+  /** Der Spieler war zu Fuß nicht zu erreichen, als sie gesetzt wurde: ihr Abstand zählt durch die Luft */
+  loose: boolean;
+}

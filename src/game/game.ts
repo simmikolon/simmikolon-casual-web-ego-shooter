@@ -4,7 +4,7 @@
 // Glut mancher Arenen und der Spawn-Regisseur. Wie hart das alles ausfällt, bestimmt der
 // Schwierigkeitsgrad (difficulty.ts).
 import { Arena, FLOOD_TOP, LAVA_DEPTH, STEP_UP, type Door, type Gate } from './arena';
-import type { ArenaDef, PropDef, Rod } from './arena-def';
+import type { ArenaDef, PropDef } from './arena-def';
 import { DIFFICULTIES, DIFF_DEFAULT, type Difficulty } from './difficulty';
 import { Particles } from './particles';
 import type { Audio } from '../audio';
@@ -12,6 +12,10 @@ import type { Camera, Renderer, RGB, Theme } from '../gfx/renderer';
 import { angDiff, clamp, damp, lerp, rand } from '../core/util';
 import { uziMuzzle } from '../art/uzi';
 import { ARSENAL } from '../art/arsenal';
+import { CORES, CORE_KINDS, type CoreKind, HOT_LEVEL, LEVEL_AT, LEVEL_COLORS, LEVEL_NAMES, TWIN_LEVEL, WEAPONS, WEAPON_KINDS, type WeaponKind } from './data/arms';
+import { ASH, ASH_LORD, BILE, BRASS, ENEMIES, type EType, GOLD, HELL_LORD, INFERNO, INTROS, INTRO_ORDER, MARKS, MARK_IDS, type Mark, PLASM, SOUL_OF, SQUADS, TECH_LORD, WISP } from './data/enemies';
+import { FROST, MUTATORS, MUT_IDS, type MutId, PERKS, PERK_IDS, type PerkId } from './data/perks';
+import type { Arc, Blade, Blast, Blaze, Bolt, Controls, Critter, Cutter, Decal, Enemy, FlashLight, Footstep, Glob, Hatch, Icicle, Laser, Meteor, Missile, Omen, Pickup, PickupKind, Puddle, Rift, Ring, Shatter, Shot, Spatter, Tank, Tracer, V3, Vortex, Wisp } from './entities';
 
 export const EYE = 0.6;
 const PLAYER_R = 0.28;
@@ -107,59 +111,6 @@ const EMBER_COLS: RGB[] = [
   [1, 0.55, 0.14],
   [1, 0.3, 0.08],
 ];
-
-// ---------------------------------------------------------------- Monster
-
-export type EType = 'grunt' | 'skull' | 'spitter' | 'bloater' | 'brute' | 'leaper' | 'wraith' | 'toad' | 'ringer' | 'slime' | 'slimeM' | 'slimeS' | 'thief' | 'lord';
-
-interface EnemyDef {
-  hp: number;
-  speed: number;
-  radius: number;
-  /** Trefferradius für die MG (etwas großzügig, es gibt kein Hoch/Runter) */
-  hitR: number;
-  w: number;
-  h: number;
-  /** Höhe der Sprite-Unterkante über dem Boden */
-  fly: number;
-  frames: [string, string];
-  attack: string;
-  animRate: number;
-  gore: RGB;
-  score: number;
-  heat: number;
-  cost: number;
-  knock: number;
-  damage: number;
-  reach: number;
-  windup: number;
-  recover: number;
-  /** Kleinvieh (Irrlicht, Gallertling): zählt im Multikill halb, trägt nie Beute und nie ein Mal */
-  minor?: boolean;
-  /** Gallerte hüpfen: so viele Sätze je Einheit ihrer Animation */
-  hop?: number;
-}
-
-/** Farben der neuen Brut: Schemen, Galle der Unke, Bronze des Glöckners, Gold des Langfingers */
-const WISP: RGB = [0.58, 0.64, 1];
-const BILE: RGB = [0.15, 0.95, 0.75];
-const BRASS: RGB = [1, 0.66, 0.26];
-const GOLD: RGB = [1, 0.86, 0.3];
-const JELLY: RGB = [0.3, 0.55, 1];
-
-/**
- * Ersthinweise auf die neue Brut: Name, Rat und Farbe. Eingeblendet, wenn eine Art zum ersten Mal
- * in einer Partie auftaucht – und das nur die ersten paar Partien, danach kennt man sich.
- */
-const INTROS: Partial<Record<EType, readonly [string, string, RGB]>> = {
-  leaper: ['HÄSCHER', 'DUCKT ER SICH: ZUR SEITE!', [1, 0.5, 0.34]],
-  slime: ['GALLERT', 'ZERPLATZT IN IMMER KLEINERE', JELLY],
-  wraith: ['SCHEMEN', 'GEHT DURCH MAUERN, ZEHRT AM RAUSCH', WISP],
-  toad: ['UNKE', 'SPEIT GALLE IM BOGEN - RAUS AUS DEM RING!', BILE],
-  ringer: ['GLÖCKNER', 'SEIN GELÄUT MACHT DIE BRUT RASEND', BRASS],
-  thief: ['LANGFINGER', 'ERLEG IHN, EHE ER ENTWISCHT', GOLD],
-};
-const INTRO_ORDER: EType[] = ['leaper', 'slime', 'wraith', 'toad', 'ringer', 'thief'];
 /** So oft bekommt man jeden Hinweis insgesamt zu sehen, und so lange steht er da. */
 const INTRO_TIMES = 2;
 const INTRO_TIME = 4.5;
@@ -192,28 +143,6 @@ const LESSON_ORDER = Object.keys(LESSONS) as Lesson[];
  * Platz mehr hat, steht in `more`). main.ts merkt es sich über die Sitzung hinaus.
  */
 export const LORE = { seen: 0, more: 0, cores: 0, arms: 0 };
-
-/**
- * Rotten: feste Trupps, die gemeinsam aus einer Richtung einziehen, statt dass der Regisseur jede
- * Art einzeln würfelt. `from`: ab dieser Welle; `spread`: jeder kommt von einer anderen Seite.
- */
-interface Squad {
-  name: string;
-  desc: string;
-  col: RGB;
-  from: number;
-  /** der Erste ist der Bannerträger (außer bei `spread`), die anderen ziehen in seinem Tross */
-  who: readonly EType[];
-  spread?: boolean;
-}
-export const SQUADS: Record<string, Squad> = {
-  meute: { name: 'MEUTE', desc: 'DREI HÄSCHER AUF EINMAL', col: [1, 0.5, 0.34], from: 5, who: ['leaper', 'leaper', 'leaper'] },
-  wache: { name: 'LEIBWACHE', desc: 'EINE UNKE, ZWEI HÄSCHER', col: BILE, from: 6, who: ['toad', 'leaper', 'leaper'] },
-  spuk: { name: 'SPUK', desc: 'DREI SCHEMEN VON DREI SEITEN', col: WISP, from: 6, who: ['wraith', 'wraith', 'wraith'], spread: true },
-  gelaeut: { name: 'GELÄUT', desc: 'EIN GLÖCKNER MIT GEFOLGE', col: BRASS, from: 7, who: ['ringer', 'grunt', 'grunt', 'grunt', 'grunt'] },
-  sumpf: { name: 'SUMPFBRUT', desc: 'EINE UNKE UND IHRE GALLERTE', col: JELLY, from: 8, who: ['toad', 'slime', 'slimeM', 'slimeM'] },
-  zug: { name: 'PROZESSION', desc: 'EIN KOLOSS, VOM GLÖCKNER GETRIEBEN', col: BRASS, from: 10, who: ['brute', 'ringer', 'grunt', 'grunt'] },
-};
 /** Ab dieser Welle zieht je Welle eine Rotte ein, ab der zweiten Marke zwei. */
 const SQUAD_FROM = 5,
   SQUAD_TWO = 12;
@@ -227,344 +156,6 @@ const ESCORT_NEAR = 5,
 const ROUT_DAZE = 2.6,
   ROUT_DAZE_LATE = 1.2,
   ROUT_SCORE = 40;
-
-export const ENEMIES: Record<EType, EnemyDef> = {
-  grunt: {
-    hp: 3,
-    speed: 2.7,
-    radius: 0.32,
-    hitR: 0.4,
-    w: 1,
-    h: 1,
-    fly: 0,
-    frames: ['grunt0', 'grunt1'],
-    attack: 'gruntA',
-    animRate: 6,
-    gore: [1.0, 0.22, 0.5],
-    score: 10,
-    heat: 0.05,
-    cost: 1,
-    knock: 3.2,
-    damage: 10,
-    reach: 0.95,
-    windup: 0.24,
-    recover: 0.4,
-  },
-  skull: {
-    hp: 1,
-    speed: 4.5,
-    radius: 0.2,
-    hitR: 0.3,
-    w: 0.5,
-    h: 0.5,
-    fly: 0.42,
-    frames: ['skull0', 'skull1'],
-    attack: 'skull1',
-    animRate: 10,
-    gore: [0.3, 0.9, 1.0],
-    score: 5,
-    heat: 0.018,
-    cost: 0.45,
-    knock: 5,
-    damage: 7,
-    reach: 0.55,
-    windup: 0,
-    recover: 0,
-    minor: true,
-  },
-  spitter: {
-    hp: 4,
-    speed: 2.0,
-    radius: 0.34,
-    hitR: 0.42,
-    w: 1,
-    h: 1,
-    fly: 0.22,
-    frames: ['spitter0', 'spitter1'],
-    attack: 'spitterA',
-    animRate: 4,
-    gore: [0.55, 1.0, 0.25],
-    score: 25,
-    heat: 0.07,
-    cost: 2.2,
-    knock: 2.6,
-    damage: 12,
-    reach: 12,
-    windup: 0.5,
-    recover: 0.3,
-  },
-  bloater: {
-    hp: 5,
-    speed: 1.75,
-    radius: 0.42,
-    hitR: 0.5,
-    w: 1.15,
-    h: 1.15,
-    fly: 0,
-    frames: ['bloater0', 'bloater1'],
-    attack: 'bloaterA',
-    animRate: 4,
-    gore: [1.0, 0.85, 0.25],
-    score: 20,
-    heat: 0.07,
-    cost: 2.2,
-    knock: 1.6,
-    damage: 30,
-    reach: 1.6,
-    windup: 0.7,
-    recover: 0,
-  },
-  brute: {
-    hp: 30,
-    speed: 1.55,
-    radius: 0.55,
-    hitR: 0.62,
-    w: 1.6,
-    h: 1.6,
-    fly: 0,
-    frames: ['brute0', 'brute1'],
-    attack: 'bruteA',
-    animRate: 3.2,
-    gore: [1.0, 0.5, 0.1],
-    score: 100,
-    heat: 0.25,
-    cost: 7,
-    knock: 0.5,
-    damage: 28,
-    reach: 1.5,
-    windup: 0.5,
-    recover: 0.65,
-  },
-  // Häscher: umschleicht den Spieler, duckt sich – und springt ihn in gerader Linie an (reach = Sprungweite)
-  leaper: {
-    hp: 4,
-    speed: 3.3,
-    radius: 0.3,
-    hitR: 0.4,
-    w: 1,
-    h: 1,
-    fly: 0,
-    frames: ['leaper0', 'leaper1'],
-    attack: 'leaperA',
-    animRate: 7,
-    gore: [1, 0.2, 0.22],
-    score: 20,
-    heat: 0.06,
-    cost: 2.2,
-    knock: 3,
-    damage: 14,
-    reach: 6,
-    windup: 0.45,
-    recover: 0.7,
-  },
-  // Schemen: schwebt durch jede Mauer, huscht näher heran, und seine Berührung zehrt am Rausch
-  wraith: {
-    hp: 5,
-    speed: 1.5,
-    radius: 0.3,
-    hitR: 0.4,
-    w: 1,
-    h: 1.25,
-    fly: 0.12,
-    frames: ['wraith0', 'wraith1'],
-    attack: 'wraithA',
-    animRate: 3,
-    gore: WISP,
-    score: 30,
-    heat: 0.07,
-    cost: 2.6,
-    knock: 1.8,
-    damage: 11,
-    reach: 1,
-    windup: 0.45,
-    recover: 0.5,
-  },
-  // Unke: hält Abstand und speit Galle im hohen Bogen – wo sie aufschlägt, bleibt eine ätzende Pfütze
-  toad: {
-    hp: 7,
-    speed: 1.6,
-    radius: 0.4,
-    hitR: 0.48,
-    w: 1.25,
-    h: 1,
-    fly: 0,
-    frames: ['toad0', 'toad1'],
-    attack: 'toadA',
-    animRate: 3,
-    gore: BILE,
-    score: 35,
-    heat: 0.08,
-    cost: 3.3,
-    knock: 1.6,
-    damage: 10,
-    reach: 10.5,
-    windup: 0.7,
-    recover: 0.4,
-  },
-  // Glöckner: greift nie selbst an – sein Glockenschlag peitscht die Brut ringsum auf (reach = Hörweite)
-  ringer: {
-    hp: 9,
-    speed: 1.9,
-    radius: 0.36,
-    hitR: 0.46,
-    w: 1.25,
-    h: 1.375,
-    fly: 0,
-    frames: ['ringer0', 'ringer1'],
-    attack: 'ringerA',
-    animRate: 3.5,
-    gore: BRASS,
-    score: 50,
-    heat: 0.1,
-    cost: 4,
-    knock: 1.8,
-    damage: 0,
-    reach: 7,
-    windup: 0.8,
-    recover: 0.5,
-  },
-  // Gallert: träge und zäh – zerplatzt in zwei mittlere, die wieder in je zwei kleine
-  slime: {
-    hp: 8,
-    speed: 1.5,
-    radius: 0.48,
-    hitR: 0.56,
-    w: 1.25,
-    h: 1.25,
-    fly: 0,
-    frames: ['slime0', 'slime1'],
-    attack: 'slimeA',
-    animRate: 1,
-    gore: JELLY,
-    score: 20,
-    heat: 0.05,
-    cost: 3.5,
-    knock: 1.2,
-    damage: 14,
-    reach: 1.05,
-    windup: 0.3,
-    recover: 0.5,
-    hop: 1.5,
-  },
-  slimeM: {
-    hp: 3,
-    speed: 2.2,
-    radius: 0.34,
-    hitR: 0.42,
-    w: 0.875,
-    h: 0.875,
-    fly: 0,
-    frames: ['slimeM0', 'slimeM1'],
-    attack: 'slimeMA',
-    animRate: 1,
-    gore: JELLY,
-    score: 8,
-    heat: 0.025,
-    cost: 1.2,
-    knock: 2.4,
-    damage: 9,
-    reach: 0.9,
-    windup: 0.26,
-    recover: 0.45,
-    hop: 2,
-  },
-  slimeS: {
-    hp: 1,
-    speed: 3.1,
-    radius: 0.22,
-    hitR: 0.3,
-    w: 0.5625,
-    h: 0.5625,
-    fly: 0,
-    frames: ['slimeS0', 'slimeS1'],
-    attack: 'slimeSA',
-    animRate: 1,
-    gore: JELLY,
-    score: 3,
-    heat: 0.01,
-    cost: 0.4,
-    knock: 4,
-    damage: 5,
-    reach: 0.72,
-    windup: 0.2,
-    recover: 0.4,
-    minor: true,
-    hop: 2.6,
-  },
-  // Langfinger: kein Gegner, sondern eine Gelegenheit – er rennt mit seinem Sack davon (siehe thief())
-  thief: {
-    hp: 6,
-    speed: 4.4,
-    radius: 0.24,
-    hitR: 0.36,
-    w: 0.75,
-    h: 0.75,
-    fly: 0,
-    frames: ['thief0', 'thief1'],
-    attack: 'thief0',
-    animRate: 9,
-    gore: GOLD,
-    score: 150,
-    heat: 0.12,
-    cost: 0,
-    knock: 1.5,
-    damage: 0,
-    reach: 0,
-    windup: 0,
-    recover: 0,
-  },
-  // Der Fürst erscheint nur zum Blutmond (siehe lord()); Leben und Zauber wachsen mit jedem Auftritt
-  lord: {
-    hp: 130,
-    speed: 2.3,
-    radius: 0.6,
-    hitR: 0.72,
-    w: 2,
-    h: 2,
-    fly: 0.2,
-    frames: ['lord0', 'lord1'],
-    attack: 'lordA',
-    animRate: 2.6,
-    gore: [0.78, 0.35, 1.0],
-    score: 600,
-    heat: 0.3,
-    cost: 0,
-    knock: 0,
-    damage: 10,
-    reach: 14,
-    windup: 0.62,
-    recover: 0.45,
-  },
-};
-
-/** Der Aschefürst der Glutkrypta: dieselbe Gestalt in Asche und Glut */
-const ASH: RGB = [1, 0.5, 0.14];
-const ASH_LORD: EnemyDef = { ...ENEMIES.lord, frames: ['ash0', 'ash1'], attack: 'ashA', gore: ASH };
-/** Der Höllenfürst: Farbe seiner Zauber, des Funkensturms und der Glutbrocken */
-export const INFERNO: RGB = [1, 0.34, 0.06];
-/** ... und eine eigene Gestalt, größer als die anderen Fürsten: gehörnt, mit Schwingen aus Glut */
-const HELL_LORD: EnemyDef = { ...ENEMIES.lord, frames: ['hell0', 'hell1'], attack: 'hellA', gore: [1, 0.36, 0.08], w: 2.5, h: 2.5, hitR: 0.85 };
-/** Der Maschinenfürst des Tech-Labors: Farbe seiner Plasmabolzen und des Schneidstrahls */
-export const PLASM: RGB = [0.35, 1, 0.55];
-/** ... und seine Gestalt, so groß wie der Höllenfürst: eine gepanzerte Kugel mit einem einzigen Auge */
-const TECH_LORD: EnemyDef = { ...ENEMIES.lord, frames: ['tech0', 'tech1'], attack: 'techA', gore: [0.4, 1, 0.6], w: 2.5, h: 2.5, hitR: 0.85 };
-
-/**
- * Male der Gezeichneten: Monster, die der Zorn der Gruft gezeichnet hat. Jedes Mal verlangt
- * eine eigene Antwort – und entlädt sich, wenn sein Träger fällt.
- */
-export type Mark = 'shield' | 'haste' | 'brood' | 'hex';
-export const MARKS: Record<Mark, { name: string; col: RGB; tint: RGB }> = {
-  // fängt Schüsse ab, bis er bricht – Druckwellen und Explosionen zerschlagen ihn sofort
-  shield: { name: 'SCHILD', col: [0.45, 0.9, 1], tint: [0.82, 0.96, 1] },
-  // rennt und schlägt schneller
-  haste: { name: 'HAST', col: [1, 0.25, 0.2], tint: [1, 0.6, 0.52] },
-  // zerfällt in Irrlichter
-  brood: { name: 'BRUT', col: [0.5, 1, 0.4], tint: [0.72, 1, 0.68] },
-  // stirbt mit einem Ring aus Flüchen
-  hex: { name: 'FLUCH', col: [1, 0.3, 0.92], tint: [1, 0.68, 1] },
-};
-const MARK_IDS = Object.keys(MARKS) as Mark[];
 /** Anteil Gezeichneter am Nachschub je gefallenem Fürsten (und seine Obergrenze) */
 const MARK_CHANCE = 0.07,
   MARK_MAX = 0.3;
@@ -580,371 +171,6 @@ const S_SPAWN = 0,
 const SPAWN_TIME = 0.55;
 const DIE_TIME = 0.28;
 
-export interface Enemy {
-  type: EType;
-  def: EnemyDef;
-  x: number;
-  /** Höhe des Bodens, auf dem es steht bzw. über dem es schwebt */
-  y: number;
-  z: number;
-  vx: number;
-  /** Fallgeschwindigkeit, wenn es über eine Kante getreten ist */
-  vy: number;
-  vz: number;
-  kx: number;
-  kz: number;
-  hp: number;
-  state: number;
-  t: number;
-  anim: number;
-  flash: number;
-  cool: number;
-  /** Restzeit des Brandes (Brand-Kern oder Glut) */
-  burn: number;
-  /** 0..1: steht in der Glut und versinkt darin */
-  sink: number;
-  /** > 0: hing an einer Ecke und folgt kurz dem Wegfeld, statt geradewegs auf den Spieler zuzulaufen */
-  detour: number;
-  /** > 0: vom Frosthauch erstarrt – lebt so lange in Zeitlupe */
-  chill: number;
-  seed: number;
-  gone: boolean;
-  /** so lange dauern Erscheinen und Zerfall */
-  spawnT: number;
-  dieT: number;
-  /** der Sprung (Glutsprung), der dieses Monster zuletzt versengt hat */
-  dashHit: number;
-  /** Mal eines Gezeichneten (null = gewöhnliches Monster) */
-  mark: Mark | null;
-  /** Schild: so viel fängt er noch ab; blitzt bei jedem Treffer auf */
-  ward: number;
-  wardFlash: number;
-  // ---- nur der Fürst
-  maxHp: number;
-  /** gewählter Zauber (ACT_*) und wie viele er schon gewirkt hat */
-  act: number;
-  actN: number;
-  /** noch ausstehende Salven des laufenden Zaubers und die Richtung, in die sie gehen */
-  volley: number;
-  aim: number;
-  /** so lange sieht er den Spieler nicht bzw. steht der ihm zu nah */
-  blind: number;
-  near: number;
-  // ---- die neue Brut
-  /** > 0: vom Glockenschlag des Glöckners aufgepeitscht */
-  frenzy: number;
-  /** Häscher: Richtung des Satzes, seine Restzeit und Dauer – und ob er schon getroffen hat */
-  leapX: number;
-  leapZ: number;
-  leapT: number;
-  leapD: number;
-  struck: boolean;
-  /** Schemen: Zeit bis zum nächsten Huschen. Langfinger: Zeit, bis er entwischt */
-  fuse: number;
-  /** Uhr für die Schläge der Galle, solange es in einer Pfütze steht */
-  acid: number;
-  /** Gallert, der Galle aufgesogen hat: unempfindlich gegen sie – und hinterlässt selbst eine Pfütze */
-  toxic: boolean;
-  /** > 0: benommen – steht und taumelt */
-  daze: number;
-  /** > 0: eben von einem Häscher umgerissen (nicht gleich noch einmal) */
-  jolt: number;
-  /** Häscher im Satz: wen er umgerissen hat – verfehlt er den Spieler, steckt es den Schlag ein */
-  swept: Enemy[] | null;
-  /** Bannerträger einer Rotte: die Farbe seines Banners ... */
-  banner: RGB | null;
-  /** ... sein Tross (auch die Gefallenen) und die Zeit seit dem Einzug; < 0: das Zeichen ist gegeben */
-  pack: Enemy[] | null;
-  packT: number;
-  /** im Tross: der Bannerträger, bei dem es sich hält, solange `escort` gilt */
-  lead: Enemy | null;
-  escort: boolean;
-  /** > 0: eben von einer Laserschranke oder dem Schneidstrahl versengt (nicht gleich noch einmal) */
-  laserT: number;
-  /**
-   * Fühlung: so lange (s) hat es den Spieler weder gesehen noch gewittert – ab TRACK_LOST folgt es
-   * nur noch der Fährte. Negativ: frisch aus der Pforte, es weiß noch, wohin es soll.
-   */
-  track: number;
-  /** Zeit bis zum nächsten Wittern */
-  senseT: number;
-}
-
-/** Galle der Unke: fliegt im hohen Bogen und lässt eine Pfütze zurück, wo sie aufschlägt */
-export interface Glob {
-  x: number;
-  y: number;
-  z: number;
-  vx: number;
-  vy: number;
-  vz: number;
-  /** ihre Schwerkraft: unter Gewölben fliegt sie flacher */
-  g: number;
-  /** dort schlägt sie auf – und nach so vielen Sekunden */
-  tx: number;
-  tz: number;
-  T: number;
-  t: number;
-  dmg: number;
-  done: boolean;
-}
-/** Ätzende Pfütze: zehrt an jedem, der darin steht – im Sprung kommt man trocken hinüber */
-export interface Puddle {
-  x: number;
-  y: number;
-  z: number;
-  r: number;
-  t: number;
-  life: number;
-  rot: number;
-}
-/** Ein Gallert ist zerplatzt: im nächsten Augenblick schlüpfen dort zwei kleinere */
-interface Hatch {
-  type: EType;
-  x: number;
-  z: number;
-  burn: number;
-  chill: number;
-  frenzy: number;
-  toxic: boolean;
-  seed: number;
-}
-
-interface Shot {
-  x: number;
-  y: number;
-  z: number;
-  vx: number;
-  /** gezielte Geschosse steigen oder fallen zum Ziel; die anderen (0) folgen dem Gelände hinab */
-  vy: number;
-  vz: number;
-  life: number;
-  /**
-   * 0 = Speichel des Speiers, 1 = Fluch des Gruftfürsten, 2 = Glutgeschoss des Aschefürsten,
-   * 3 = Funke des Sturmfürsten, 4 = Reifkugel des Frostfürsten, 5 = Pechschädel des Höllenfürsten,
-   * 6 = Plasmabolzen des Maschinenfürsten
-   */
-  kind: number;
-  dmg: number;
-}
-/**
- * Beute: Herz, Overdrive und Munitionskern – dazu die Kraftgaben Schutzsiegel (`ward`) und
- * Raureif (`frost`), das Lebenslicht (`life`) und der Segen, der über dem Altar wartet (`boon`).
- */
-export type PickupKind = 'heart' | 'over' | 'core' | 'ward' | 'frost' | 'life' | 'boon' | 'arm';
-export interface Pickup {
-  x: number;
-  y: number;
-  z: number;
-  kind: PickupKind;
-  core: CoreKind;
-  /** bei `arm`: welche Sonderwaffe hier liegt */
-  arm?: WeaponKind;
-  /** Alter (für die Animation) */
-  t: number;
-  /** Restlebenszeit */
-  ttl: number;
-  /** kreist über dem Altar, bis der Spieler nah genug herankommt */
-  orbit: boolean;
-  /** fliegt dem Spieler ohne Reichweitengrenze zu */
-  homing: boolean;
-}
-interface Decal {
-  x: number;
-  y: number;
-  z: number;
-  size: number;
-  rot: number;
-  spr: number;
-  col: RGB;
-  t: number;
-}
-interface Tracer {
-  ax: number;
-  ay: number;
-  az: number;
-  bx: number;
-  by: number;
-  bz: number;
-  t: number;
-  life: number;
-  col: RGB;
-  /** halbe Breite */
-  w: number;
-}
-interface Blast {
-  x: number;
-  y: number;
-  z: number;
-  delay: number;
-  byPlayer: boolean;
-}
-interface FlashLight {
-  x: number;
-  y: number;
-  z: number;
-  radius: number;
-  col: RGB;
-  t: number;
-  life: number;
-  ball: number;
-}
-/** Glutsäule des Aschefürsten: erst glimmt ein Mal auf dem Boden, dann bricht die Glut hervor */
-export interface Omen {
-  x: number;
-  z: number;
-  /** Radius, in dem die Säule trifft */
-  r: number;
-  t: number;
-  /** Zeitpunkt des Ausbruchs (in t); danach steht die Säule noch OMEN_BURN Sekunden */
-  at: number;
-  dmg: number;
-}
-/** Eiszapfen des Frostfürsten: erst ein Mal am Boden, dann stürzt er herab. */
-export interface Icicle {
-  x: number;
-  z: number;
-  /** Höhe des Bodens dort */
-  y: number;
-  /** Radius, in dem er trifft */
-  r: number;
-  t: number;
-  /** Zeitpunkt des Einschlags (in t) */
-  at: number;
-  dmg: number;
-}
-/** Kettenblitz: Folge von Punkten (x,y,z, x,y,z, ...) */
-interface Arc {
-  pts: number[];
-  t: number;
-  life: number;
-  /** eigene Farbe (Standard: die des Blitz-Kerns) */
-  col?: RGB;
-}
-/** Ein Blitz des Unwetters: erst glimmt sein Mal am Boden, dann schlägt er ein */
-export interface Bolt {
-  x: number;
-  z: number;
-  /** Höhe des Einschlags: der Boden – oder die Spitze des Ableiters, der ihn fängt */
-  y: number;
-  t: number;
-  /** Zeitpunkt des Einschlags (in t); danach steht der Blitz noch BOLT_GLOW Sekunden */
-  at: number;
-  /** der Blitzableiter, der ihn auf sich zieht (dann trifft er niemanden am Boden) */
-  rod: Rod | null;
-  /** Zellen der Lache, in die er fährt (leer, wenn er auf trockenen Boden trifft) */
-  pool: number[];
-  /** sein gezackter Weg vom Himmel herab samt Ästen – erst mit dem Einschlag */
-  pts: number[][] | null;
-  seed: number;
-}
-/** Schockwelle der Entladung */
-interface Ring {
-  x: number;
-  z: number;
-  radius: number;
-  col: RGB;
-  t: number;
-  life: number;
-  /** Stärke des Lichts, das der Ring wirft (0 = keins) */
-  glow: number;
-}
-/** Frost-Kern: ein Erstarrtes ist gefallen und zersplittert gleich */
-interface Shatter {
-  x: number;
-  y: number;
-  z: number;
-  delay: number;
-}
-/** Geister-Kern: der Geist eines Gefallenen auf der Jagd nach der nächsten Brut */
-export interface Wisp {
-  x: number;
-  y: number;
-  z: number;
-  vx: number;
-  vy: number;
-  vz: number;
-  t: number;
-  target: Enemy | null;
-  seed: number;
-}
-/** Säge-Kern: ein Sägeblatt im Flug */
-export interface Blade {
-  x: number;
-  y: number;
-  z: number;
-  vx: number;
-  vz: number;
-  t: number;
-  life: number;
-  bounces: number;
-  /** so viele Schnitte hält es noch aus */
-  cuts: number;
-  dmg: number;
-  /** wen es wann zuletzt getroffen hat */
-  hits: Map<Enemy, number>;
-  seed: number;
-}
-/** Sog-Kern: ein offener Schlund */
-export interface Vortex {
-  x: number;
-  y: number;
-  z: number;
-  t: number;
-  life: number;
-  tick: number;
-  /** 1 = gewöhnlich; gefüttert oder als Mahlstrom größer */
-  size: number;
-  seed: number;
-}
-
-/**
- * Was dem Spieler ins Gesicht spritzt: Ort in der Welt, Menge (1 = ein gewöhnliches Monster) und
- * Farbe. Das Helm-Visier (siehe `Helm`) holt es ab und bringt es aufs Glas.
- */
-export interface Spatter {
-  x: number;
-  y: number;
-  z: number;
-  amt: number;
-  col: RGB;
-  /** das eigene Blut: der Spieler wurde getroffen, (x, z) ist, woher der Schlag kam */
-  own: boolean;
-  /** nur ein Sprühnebel (Kettensäge) */
-  fine: boolean;
-}
-
-export interface Controls {
-  /** -1..1 seitwärts (rechts positiv) */
-  mx: number;
-  /** -1..1 vorwärts */
-  mz: number;
-  /** Drehung in Radiant für diesen Frame */
-  turn: number;
-  fire: boolean;
-  /** Entladung auslösen (einmaliger Tastendruck) */
-  alt: boolean;
-  /** Sprung auslösen (einmaliger Tastendruck) */
-  dash: boolean;
-  /** Auto-Feuer: feuert von selbst, solange das Fadenkreuz auf einem Monster in Reichweite liegt */
-  auto?: boolean;
-  /** Wechsel zwischen Sonderwaffe und MG bzw. Uzis (einmaliger Tastendruck) */
-  swap?: boolean;
-}
-
-const LEVEL_AT = [0, 0.12, 0.28, 0.46, 0.66, 0.86];
-export const LEVEL_NAMES = ['', '', 'WARMGELAUFEN', 'DOPPEL-UZIS!', 'RASEND!', 'ROTGLUT!', 'BLUTRAUSCH!!'];
-/** Farbe von Mündungsfeuer und Leuchtspur je Rausch-Level */
-export const LEVEL_COLORS: RGB[] = [
-  [1, 0.85, 0.45],
-  [1, 0.85, 0.45],
-  [1, 0.72, 0.3],
-  [1, 0.5, 0.22],
-  [1, 0.35, 0.5],
-  [1, 0.3, 0.9],
-  [0.75, 0.5, 1],
-];
-
 const levelOf = (heat: number): number => {
   let l = 1;
   for (let i = 1; i < LEVEL_AT.length; i++) if (heat >= LEVEL_AT[i]) l = i + 1;
@@ -952,40 +178,10 @@ const levelOf = (heat: number): number => {
 };
 /** Ein Level fällt erst, wenn der Rausch so weit unter die Schwelle sinkt – sonst flackert die zweite Waffe */
 const LEVEL_HYST = 0.03;
-
-// ---------------------------------------------------------------- Waffenformen
-
-/** Ab diesem Rausch-Level tauscht man die MG gegen zwei Uzis, die abwechselnd feuern ... */
-export const TWIN_LEVEL = 3;
-/** ... und ab diesem glühen deren Läufe: die Schüsse durchschlagen ein Monster */
-export const HOT_LEVEL = 5;
 /** zusätzliche Schüsse pro Sekunde durch die zweite Waffe */
 const TWIN_BONUS = 2;
-/**
- * Mündungen im Kameraraum (x rechts, y oben, z nach vorn) – deckungsgleich mit den
- * gezeichneten Waffen, damit die Leuchtspur wirklich aus dem Lauf kommt.
- */
-type V3 = [number, number, number];
 const MG_MUZZLE: V3 = [0, -0.095, 0.45];
 const UZI_MUZZLE: [V3, V3] = [uziMuzzle(-1), uziMuzzle(1)];
-
-// ---------------------------------------------------------------- Sonderwaffen
-
-/**
- * Sonderwaffen: alle zwei Wellen liegt irgendwo in der Arena eine bereit. Sie haben begrenzte
- * Munition und ersetzen so lange MG bzw. Uzis; ist sie leer, kommt die alte Waffe zurück. Mit den
- * Kernen haben sie nichts zu tun – der Kern ruht, solange man eine von ihnen in der Hand hat.
- * `rate` = Schüsse je Sekunde, `reach` = so weit löst das Auto-Feuer aus.
- */
-export type WeaponKind = 'shotgun' | 'chainsaw' | 'launcher' | 'plasma' | 'rocket';
-export const WEAPONS: Record<WeaponKind, { name: string; desc: string; col: RGB; ammo: number; rate: number; from: number; reach: number }> = {
-  shotgun: { name: 'FLINTE', desc: 'ZEHN SCHROTE AUF EINMAL - JE NÄHER, DESTO BÖSER', col: [1, 0.66, 0.32], ammo: 18, rate: 1.35, from: 2, reach: 9 },
-  chainsaw: { name: 'KETTENSÄGE', desc: 'FEUER HALTEN UND HINEIN - WAS SIE FÄLLT, HEILT DICH', col: [1, 0.4, 0.22], ammo: 100, rate: 11, from: 2, reach: 2.1 },
-  launcher: { name: 'GRANATWERFER', desc: 'GRANATEN SPRINGEN UM DIE ECKE UND REISSEN LÜCKEN', col: [0.66, 0.95, 0.36], ammo: 12, rate: 1.7, from: 4, reach: 12 },
-  plasma: { name: 'PLASMAWERFER', desc: 'DAUERFEUER AUS GLÜHENDEN BOLZEN - BRICHT SCHILDE', col: [0.24, 1, 0.82], ammo: 90, rate: 11, from: 4, reach: 16 },
-  rocket: { name: 'RAKETENWERFER', desc: 'EINE RAKETE, EIN KRATER - ZIEL AUF DIE MEUTE', col: [1, 0.5, 0.3], ammo: 6, rate: 0.95, from: 6, reach: 16 },
-};
-export const WEAPON_KINDS = Object.keys(WEAPONS) as WeaponKind[];
 /** Mündungen im Kameraraum – aus denselben Modellen, die im Sichtfeld zu sehen sind */
 const ARM_MUZZLE = Object.fromEntries(WEAPON_KINDS.map((k) => [k, ARSENAL[k].muzzle])) as Record<WeaponKind, V3>;
 /** ab dieser Welle liegt alle ARM_EVERY Wellen eine Sonderwaffe bereit – kurz nach dem Wellenbanner */
@@ -1037,57 +233,6 @@ const RK_SPEED0 = 10,
 const M_NADE = 0,
   M_PLASMA = 1,
   M_ROCKET = 2;
-
-/** Was die Sonderwaffen verschießen: Granaten springen, Plasmabolzen und Raketen fliegen geradeaus. */
-export interface Missile {
-  kind: number;
-  x: number;
-  y: number;
-  z: number;
-  vx: number;
-  vy: number;
-  vz: number;
-  t: number;
-  life: number;
-  /** Bolzen und Raketen ziehen auf die Höhe dessen, worauf gezielt wurde: von y0 auf ty über die Strecke td */
-  y0: number;
-  ty: number;
-  td: number;
-  /** zurückgelegter Weg */
-  s: number;
-  /** das Monster, in das es eingeschlagen ist */
-  hit: Enemy | null;
-  seed: number;
-}
-
-// ---------------------------------------------------------------- Munitionskerne
-
-export type CoreKind = 'split' | 'arc' | 'burn' | 'frost' | 'blast' | 'ghost' | 'saw' | 'pull';
-/**
- * Laden die Waffe für kurze Zeit mit anderer Munition – jeder Kern macht aus ihr eine andere Waffe.
- * `desc`: der Rat, der beim ersten Aufsammeln eingeblendet wird. `from`: ab dieser Welle kommt er vor.
- * `rate`: Faktor auf die Feuerrate (die schweren Kerne feuern langsamer). `nova`: so heißt die
- * Entladung, solange er geladen ist (siehe Game.nova).
- */
-export const CORES: Record<CoreKind, { name: string; desc: string; col: RGB; from: number; rate: number; nova: string }> = {
-  // Fächer aus Projektilen, kurze Reichweite
-  split: { name: 'SPLITTER', desc: 'FÄCHER AUS FÜNF SPLITTERN - GEH NAH RAN', col: [1, 0.3, 0.92], from: 2, rate: 0.62, nova: 'SPLITTERKRANZ' },
-  // Treffer springt auf Nachbarn über
-  arc: { name: 'BLITZ', desc: 'TREFFER SPRINGEN AUF DIE NÄCHSTEN ÜBER', col: [0.3, 0.88, 1], from: 2, rate: 1, nova: 'GEWITTER' },
-  // durchschlägt alles und setzt in Brand
-  burn: { name: 'BRAND', desc: 'DURCHSCHLÄGT ALLES UND SETZT IN BRAND', col: [1, 0.52, 0.14], from: 2, rate: 1, nova: 'FEUERSTURM' },
-  // Treffer lassen erstarren; wer erstarrt fällt, zersplittert und reißt die Umstehenden mit
-  frost: { name: 'FROST', desc: 'FRIERT EIN - WER SO FÄLLT, ZERSPLITTERT', col: [0.5, 0.66, 1], from: 2, rate: 1, nova: 'FROSTNOVA' },
-  // jeder Schuss explodiert: Flächenschaden und Rückstoß, zerschlägt Schilde
-  blast: { name: 'SPRENG', desc: 'JEDER SCHUSS EXPLODIERT UND BRICHT SCHILDE', col: [1, 0.9, 0.3], from: 3, rate: 0.42, nova: 'SPERRFEUER' },
-  // was fällt, kehrt als Geist zurück und stürzt sich auf die nächste Brut
-  ghost: { name: 'GEISTER', desc: 'WAS FÄLLT, KEHRT ALS GEIST ZURÜCK UND JAGT', col: [0.45, 1, 0.55], from: 3, rate: 1, nova: 'GEISTERSTURM' },
-  // Sägeblätter: durchschlagen alles und prallen von den Mauern ab
-  saw: { name: 'SÄGE', desc: 'SÄGEBLÄTTER DURCHSCHLAGEN ALLES UND PRALLEN AB', col: [1, 0.22, 0.26], from: 3, rate: 0.4, nova: 'SÄGENKRANZ' },
-  // reißt einen Schlund auf, der die Brut zusammenzieht und zermalmt
-  pull: { name: 'SOG', desc: 'EIN SCHLUND, DER DIE BRUT ZU SICH ZIEHT', col: [0.66, 0.42, 1], from: 3, rate: 0.36, nova: 'MAHLSTROM' },
-};
-export const CORE_KINDS = Object.keys(CORES) as CoreKind[];
 /** Wie oft der Hinweis zu welchem Kern schon gezeigt wurde (zwei Bit je Kern, wie LORE.seen). */
 const CORE_HINTS = 2;
 export const CORE_TIME = 10;
@@ -1187,7 +332,6 @@ const FROST_SLOW = 0.25,
   FROST_LORD = 0.6;
 /** Frosthauch (Segen): so lange erstarrt, was die Entladung trifft */
 const CHILL_TIME = 3;
-export const FROST: RGB = [0.62, 0.9, 1];
 const FROST_TINT: RGB = [0.6, 0.82, 1.15];
 /** So viele Schutzsiegel trägt man höchstens */
 const WARD_MAX = 3;
@@ -1210,39 +354,11 @@ export const CANDLE: RGB = [1, 0.8, 0.42];
 const SOUL_FIRST = 60,
   SOUL_STEP = 60,
   SOUL_CURVE = 6;
-const SOUL_OF: Record<EType, number> = { grunt: 1, skull: 0.4, spitter: 2, bloater: 2, brute: 6, leaper: 1.5, wraith: 2, toad: 3, ringer: 3, slime: 1.5, slimeM: 0.75, slimeS: 0.25, thief: 5, lord: 0 };
 export const SOUL: RGB = [0.86, 0.6, 1];
 /** So viele Seelen kostet der nächste Segen am Altar, wenn schon n geholt sind */
 function soulCost(n: number, diff: Difficulty): number {
   return (SOUL_FIRST + SOUL_STEP * n + SOUL_CURVE * n * n) * diff.souls;
 }
-
-// ---------------------------------------------------------------- Segen
-
-export type PerkId = 'vamp' | 'heart' | 'calm' | 'core' | 'swift' | 'echo' | 'thorn' | 'heavy' | 'ward' | 'greed' | 'phoenix' | 'magnet' | 'ember' | 'skin' | 'rob' | 'chill';
-/**
- * Wer den Fürsten besiegt oder die Seelenschale füllt, wählt einen von drei Segen; sie gelten
- * bis zum Ende der Partie. max: so oft lässt sich ein Segen stapeln (jede Stufe wirkt noch einmal).
- */
-export const PERKS: Record<PerkId, { name: string; desc: string; col: RGB; max: number }> = {
-  vamp: { name: 'BLUTDURST', desc: 'KILLS HEILEN (MAX. 1 LEBEN/SEK.)', col: [1, 0.25, 0.35], max: 2 },
-  heart: { name: 'EISENHERZ', desc: '+30 MAX. LEBEN UND VOLL GEHEILT', col: [1, 0.55, 0.65], max: 3 },
-  calm: { name: 'LANGER ATEM', desc: 'DER RAUSCH KÜHLT LANGSAMER AB', col: [1, 0.72, 0.3], max: 2 },
-  core: { name: 'KERNSCHMIED', desc: 'KERNE HALTEN 50% LÄNGER', col: [0.3, 0.88, 1], max: 2 },
-  swift: { name: 'WINDLÄUFER', desc: 'SCHNELLER LAUFEN, ÖFTER SPRINGEN', col: [0.55, 1, 0.75], max: 2 },
-  echo: { name: 'NACHHALL', desc: 'ENTLADUNG LÄSST DEN HALBEN RAUSCH', col: [0.75, 0.5, 1], max: 1 },
-  thorn: { name: 'VERGELTUNG', desc: 'TREFFER LÖSEN EINE DRUCKWELLE AUS', col: [1, 0.4, 0.2], max: 2 },
-  heavy: { name: 'SCHWERES KALIBER', desc: '+1 SCHADEN, ETWAS LANGSAMER', col: [1, 0.85, 0.4], max: 1 },
-  ward: { name: 'SCHUTZSIEGEL', desc: 'JEDE WELLE BLOCKT 1 TREFFER', col: [0.5, 0.75, 1], max: 2 },
-  greed: { name: 'GIER', desc: 'PUNKTE x1.5, DAFÜR -20 MAX. LEBEN', col: [1, 0.92, 0.35], max: 2 },
-  phoenix: { name: 'PHÖNIX', desc: 'EINMAL DEM TOD ENTKOMMEN', col: [1, 0.6, 0.15], max: 1 },
-  magnet: { name: 'SEELENSOG', desc: 'BEUTE FLIEGT DIR ZU, HERZEN +10', col: [1, 0.3, 0.92], max: 1 },
-  ember: { name: 'GLUTSPRUNG', desc: 'SPRUNG ENTZÜNDET, WAS ER STREIFT', col: [1, 0.52, 0.14], max: 1 },
-  skin: { name: 'STEINHAUT', desc: 'TREFFER SCHMERZEN 15% WENIGER', col: [0.72, 0.78, 0.9], max: 2 },
-  rob: { name: 'GRABRÄUBER', desc: 'DIE BRUT LÄSST MEHR BEUTE FALLEN', col: [0.95, 0.75, 0.4], max: 2 },
-  chill: { name: 'FROSTHAUCH', desc: 'ENTLADUNG FRIERT DIE BRUT EIN', col: FROST, max: 1 },
-};
-export const PERK_IDS = Object.keys(PERKS) as PerkId[];
 /** Vergeltung schlägt höchstens so oft zurück (s) */
 const THORN_COOL = 1.5;
 /**
@@ -1272,27 +388,6 @@ const WRATH_GROW = 0.35,
  */
 const SPEED_WAVE = 0.0125,
   SPEED_WAVE_MAX = 0.2;
-
-// ---------------------------------------------------------------- Vorzeichen (Wellen-Mutatoren)
-
-/**
- * Jede dritte Welle steht unter einem Vorzeichen (3, 6, 9, ...), das ihr eine Eigenheit gibt.
- * Auf Welle 9, 21, ... trifft es mit dem Blutmond zusammen. `from` = früheste Welle, in der
- * es vorkommt.
- */
-export type MutId = 'gold' | 'swarm' | 'dark' | 'brittle' | 'fever' | 'hunt' | 'powder' | 'cores' | 'marked';
-export const MUTATORS: Record<MutId, { name: string; desc: string; col: RGB; from: number }> = {
-  gold: { name: 'GOLDRAUSCH', desc: 'ALLE PUNKTE ZÄHLEN DOPPELT', col: [1, 0.86, 0.3], from: 3 },
-  swarm: { name: 'SCHWARM', desc: 'NUR IRRLICHTER - DAFÜR IN SCHAREN', col: [0.35, 0.9, 1], from: 3 },
-  dark: { name: 'FINSTERNIS', desc: 'DIE LICHTER ERLÖSCHEN', col: [0.62, 0.56, 1], from: 3 },
-  brittle: { name: 'MORSCH', desc: 'EIN TREFFER GENÜGT - DAFÜR KOMMEN MEHR', col: [0.92, 0.86, 0.7], from: 3 },
-  fever: { name: 'FIEBER', desc: 'DER RAUSCH KÜHLT NICHT AB - ES KOMMEN MEHR', col: [1, 0.4, 0.62], from: 6 },
-  hunt: { name: 'HETZJAGD', desc: 'DIE BRUT RENNT - KILLS HEIZEN DOPPELT', col: [1, 0.42, 0.3], from: 6 },
-  powder: { name: 'PULVERFASS', desc: 'EIN BLÄHLING ZÜNDET DEN NÄCHSTEN', col: [1, 0.72, 0.2], from: 6 },
-  cores: { name: 'KERNREGEN', desc: 'DIE BRUT LÄSST KERNE FALLEN', col: [0.5, 1, 0.8], from: 6 },
-  marked: { name: 'GEZEICHNETE', desc: 'JEDES DRITTE MONSTER TRÄGT EIN MAL', col: [1, 0.3, 0.92], from: 6 },
-};
-const MUT_IDS = Object.keys(MUTATORS) as MutId[];
 const MUT_EVERY = 3;
 /** Fällt das Vorzeichen auf einen Blutmond, hat erst sein Banner Zeit – dann geht der Mond auf */
 const MUT_HERALD = 3.2;
@@ -1440,39 +535,6 @@ const STEP_LEN = 0.62,
   STEP_MAX = 44;
 const STEP_COL: RGB = [0.3, 0.38, 0.52];
 
-/** Getier, das mit dem Kampf nichts zu tun hat: ein Pinguin */
-export interface Critter {
-  x: number;
-  y: number;
-  z: number;
-  /** sein Platz und wie weit er sich davon entfernt */
-  hx: number;
-  hz: number;
-  roam: number;
-  /** Blickrichtung */
-  a: number;
-  state: number;
-  /** Zeit, die der Zustand noch dauert */
-  t: number;
-  /** Ziel des Spaziergangs */
-  tx: number;
-  tz: number;
-  anim: number;
-  /** rutscht gerade auf dem Bauch */
-  slide: boolean;
-  /** > 0: reckt den Hals und ruft */
-  call: number;
-  /** Pause bis zum nächsten Ruf */
-  cool: number;
-}
-interface Footstep {
-  x: number;
-  y: number;
-  z: number;
-  rot: number;
-  t: number;
-}
-
 /** Schneeböen ziehen von selbst durch: die erste nach so vielen Sekunden, jede so lang und so stark */
 const SQUALL_FIRST = 40,
   SQUALL_TIME = 7,
@@ -1561,34 +623,6 @@ const FIRE_TIME = 5.5,
 /** Pechschädel des Höllenfürsten: so viel Glut bleibt an einem kleben */
 const PITCH_SEAR = 0.34;
 
-/** Glutbrocken: erst ein Mal am Boden, dann stürzt er vom Himmel */
-export interface Meteor {
-  x: number;
-  z: number;
-  /** Höhe des Bodens dort */
-  y: number;
-  /** Radius, in dem er trifft */
-  r: number;
-  t: number;
-  /** Zeitpunkt des Einschlags (in t); danach glüht der Krater noch METEOR_REST Sekunden */
-  at: number;
-  dmg: number;
-  /** er kommt schräg herein: so weit liegt sein Weg am Himmel neben dem Mal */
-  ox: number;
-  oz: number;
-  seed: number;
-}
-/** Brandherd: es brennt, wo ein Glutbrocken einschlug */
-export interface Blaze {
-  x: number;
-  y: number;
-  z: number;
-  r: number;
-  t: number;
-  life: number;
-  seed: number;
-}
-
 // ---------------------------------------------------------------- Das Tech-Labor
 
 /**
@@ -1668,53 +702,6 @@ const CUT_WARN = 1.05,
   CUT_HIT = 2;
 /** Erst ab diesem Abstand vom Fürsten trifft er: der Strahl beginnt an seinem Leib */
 const CUT_FROM = 0.9;
-
-/** Ein Versuchstank auf seinem Sockel */
-export interface Tank {
-  x: number;
-  z: number;
-  /** was in ihm steckt (Index in TANKS) */
-  kind: number;
-  hp: number;
-  /** > 0: geborsten – nach so vielen Sekunden ist er nachgefüllt */
-  down: number;
-  /** blitzt auf, wenn ein Schuss ins Glas schlägt */
-  flash: number;
-  seed: number;
-}
-/** Eine Laserschranke quer durch einen Gang */
-export interface Laser {
-  ax: number;
-  az: number;
-  bx: number;
-  bz: number;
-  /** Richtung (normiert), Länge und Mitte */
-  ux: number;
-  uz: number;
-  len: number;
-  x: number;
-  z: number;
-  /** Zeit in ihrem Umlauf */
-  t: number;
-  /** 0 = aus, 1 = die Warnung flackert, 2 = sie brennt */
-  state: number;
-  /** 0..1: wie hell der Strahl gerade steht (weich nachgeführt) */
-  k: number;
-}
-/** Der Schneidstrahl: Arme aus Licht, die sich um den Maschinenfürsten drehen */
-export interface Cutter {
-  /** Zeit seit dem Zauber: nach `warn` Sekunden wird er heiß und dreht sich `len` Sekunden lang */
-  t: number;
-  warn: number;
-  len: number;
-  /** Winkel des ersten Arms, Drehsinn mal Tempo, Zahl der Arme */
-  a: number;
-  w: number;
-  arms: number;
-  dmg: number;
-  /** so weit reicht jeder Arm bis zur nächsten Mauer (jedes Bild neu vermessen) */
-  reach: number[];
-}
 
 /** Wo steht eine Schranke in ihrem Umlauf? 0 = aus, 1 = die Warnung flackert, 2 = sie brennt */
 const laserState = (t: number): number => (t < LASER_OFF ? 0 : t < LASER_OFF + LASER_WARN ? 1 : 2);
@@ -1937,21 +924,6 @@ const RIFT_MIN = 9,
   RIFT_TWO = 3,
   RIFT_THREE = 9;
 export const RIFT: RGB = [0.72, 0.3, 1];
-
-/** Brutpforte: hier tritt der Nachschub in die Arena */
-export interface Rift {
-  x: number;
-  z: number;
-  /** s, seit sie hier liegt – und wie lange sie höchstens bleibt */
-  age: number;
-  life: number;
-  /** s, die sie dem Spieler schon zu fern liegt */
-  far: number;
-  /** > 0: eben ist hier etwas herausgetreten (für Radar und Funken) */
-  glow: number;
-  /** Der Spieler war zu Fuß nicht zu erreichen, als sie gesetzt wurde: ihr Abstand zählt durch die Luft */
-  loose: boolean;
-}
 
 const WHITE: RGB = [1, 1, 1];
 const BLACK: RGB = [0, 0, 0];
