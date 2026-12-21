@@ -1,7 +1,6 @@
 // Segen des Altars und Mutatoren der Wellen.
 import type { RGB } from '../../gfx/renderer';
-
-export const FROST: RGB = [0.62, 0.9, 1];
+import { FROST } from '../common';
 
 // ---------------------------------------------------------------- Segen
 

@@ -839,7 +839,7 @@ function boot(): void {
     // &front: die Gewitterfront der Sturmfeste zieht gleich auf (&front=N: sie tobt N Sekunden)
     if (params.has('front') && g.arena.hasStorm) g.storm.start(2.5, Number(params.get('front')) || 12);
     // &whiteout: über der Frostwarte bricht gleich das Schneetreiben los (&whiteout=N: es tobt N Sekunden)
-    if (params.has('whiteout') && g.arena.hasSnow) g.startWhiteout(Number(params.get('whiteout')) || 12);
+    if (params.has('whiteout') && g.arena.hasSnow) g.snow.start(Number(params.get('whiteout')) || 12);
     // &funkensturm: über der Hölle bricht gleich der Funkensturm los (&funkensturm=N: er tobt N Sekunden)
     if (params.has('funkensturm') && g.arena.hasEmbers) g.startCinders(2.5, Number(params.get('funkensturm')) || 12);
     // &siegel=auf: alle Eissiegel der Frostwarte sind schon gebrochen

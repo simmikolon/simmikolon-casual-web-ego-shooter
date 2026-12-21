@@ -22,6 +22,8 @@ export const WHITE: RGB = [1, 1, 1];
 export const SPARK: RGB = [1, 0.85, 0.4];
 /** Farbe der Eissiegel, ihres Lichts und der Zauber des Frostfürsten */
 export const RIME: RGB = [0.45, 0.92, 1];
+/** Farbe der Kälte, die die Brut erstarren lässt (Frosthauch, Raureif) */
+export const FROST: RGB = [0.62, 0.9, 1];
 /** Staub, wo etwas aufschlägt oder aufsetzt */
 export const DUST: RGB = [0.6, 0.62, 0.56];
 /** Dorthin färben sich Nebel und Schneetreiben unter dem Blutmond */

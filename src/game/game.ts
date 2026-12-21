@@ -14,17 +14,18 @@ import { uziMuzzle } from '../art/uzi';
 import { ARSENAL } from '../art/arsenal';
 import { CORES, CORE_KINDS, type CoreKind, HOT_LEVEL, LEVEL_AT, LEVEL_COLORS, LEVEL_NAMES, TWIN_LEVEL, WEAPONS, WEAPON_KINDS, type WeaponKind } from './data/arms';
 import { ASH, ASH_LORD, BILE, BRASS, ENEMIES, type EType, GOLD, HELL_LORD, INFERNO, INTROS, INTRO_ORDER, MARKS, MARK_IDS, type Mark, PLASM, SOUL_OF, SQUADS, TECH_LORD, WISP } from './data/enemies';
-import { FROST, MUTATORS, MUT_IDS, type MutId, PERKS, PERK_IDS, type PerkId } from './data/perks';
-import type { Arc, Blade, Blast, Blaze, Controls, Critter, Cutter, Decal, Enemy, FlashLight, Footstep, Glob, Hatch, Icicle, Laser, Meteor, Missile, Omen, Pickup, PickupKind, Puddle, Rift, Ring, Shatter, Shot, Spatter, Tank, Tracer, V3, Vortex, Wisp } from './entities';
-import { BLOOD_VEIL, DUST, INTRO_TIME, mix3, PLAYER_R, RIME, SPARK, S_CHASE, S_DYING, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, WHITE } from './common';
+import { MUTATORS, MUT_IDS, type MutId, PERKS, PERK_IDS, type PerkId } from './data/perks';
+import type { Arc, Blade, Blast, Blaze, Controls, Critter, Cutter, Decal, Enemy, FlashLight, Footstep, Glob, Hatch, Laser, Meteor, Missile, Omen, Pickup, PickupKind, Puddle, Rift, Ring, Shatter, Shot, Spatter, Tank, Tracer, V3, Vortex, Wisp } from './entities';
+import { DUST, FROST, INTRO_TIME, mix3, PLAYER_R, RIME, SPARK, S_CHASE, S_DYING, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, WHITE } from './common';
 import { FLOOD_SLOW, Flood, SPRAY, TIDE, WATER_SLOW, WATER_SLOW_MOB } from './mechanics/flood';
 import { Gates } from './mechanics/gates';
 import { Doors } from './mechanics/doors';
 import { Mist, MIST_COL } from './mechanics/mist';
 import { Seals } from './mechanics/seals';
 import { Torch } from './mechanics/torch';
-// Unwetter würfelt beim Laden den Regen – vor Schnee und Funken (REFACTORING.md, Fallstrick 2)
+// Unwetter und Schnee würfeln beim Laden Regen und Flocken – in dieser Reihenfolge, vor den Funken (REFACTORING.md, Fallstrick 2)
 import { ROD_REACH, Storm, VOLT } from './mechanics/storm';
+import { ICE_ACC, ICE_GLIDE, ICE_GRIP, ICE_KDEC, ICE_SPEED, NUMB_SLOW, Snow, WHITE_TIME } from './mechanics/snow';
 
 export const EYE = 0.6;
 const SPEED = 5.4;
@@ -352,25 +353,7 @@ const POWDER_PACK = 3,
 
 // ---------------------------------------------------------------- Frostwarte: Eis, Siegel, Schnee
 
-/** Blankes Eis: so träge spricht die Bewegung des Spielers an – mit bzw. ohne Eingabe (sonst 13 bzw. 10) */
-const ICE_GRIP = 2.5,
-  ICE_GLIDE = 0.7;
-/** ... dafür wird er darauf etwas schneller */
-const ICE_SPEED = 1.14;
-/** ... und so träge die Brut: Antritt und Abklingen des Rückstoßes (sonst 8 bzw. 7) */
-const ICE_ACC = 2.3,
-  ICE_KDEC = 1.9;
-/** Schneefall: Flocken in einem Kasten um die Kamera (x, z, Phase, Eigenart je Flocke) */
-const SNOW_N = 820,
-  SNOW_R = 9,
-  SNOW_H = 7.5;
-const FLAKES = new Float32Array(SNOW_N * 4);
-for (let i = 0; i < FLAKES.length; i++) FLAKES[i] = Math.random();
-const SNOW_COL: RGB = [0.8, 0.9, 1];
-/** ... unter dem Blutmond fällt er rosig */
-const BLOOD_SNOW: RGB = [1, 0.5, 0.55];
-/** Schneefegen: so viele Schlieren treibt der Wind dicht über den Boden */
-const SWEEP_N = 90;
+// (Eis und Schnee: mechanics/snow.ts; Eissiegel: mechanics/seals.ts)
 
 // ---- Kulisse: Requisiten, Lichterketten, Leuchtfeuer, Getier
 /** Requisiten, die weiter weg sind, zeichnet die Arena nicht (außer denen, die man von weitem sehen soll) */
@@ -409,24 +392,6 @@ const STEP_LEN = 0.62,
   STEP_LIFE = 26,
   STEP_MAX = 44;
 const STEP_COL: RGB = [0.3, 0.38, 0.52];
-
-/** Schneeböen ziehen von selbst durch: die erste nach so vielen Sekunden, jede so lang und so stark */
-const SQUALL_FIRST = 40,
-  SQUALL_TIME = 7,
-  SQUALL_K = 0.5;
-/** Whiteout des Frostfürsten: Dauer und Pause danach */
-const WHITE_TIME = 8,
-  WHITE_COOL = 12;
-/** So schnell treibt der Sturm den Spieler unter freiem Himmel vor sich her */
-const WHITE_PUSH = 1.3;
-/** Dorthin verschwimmen Nebel und Himmel im Schneetreiben */
-const WHITE_VEIL: RGB = [0.36, 0.44, 0.56];
-/** Frostbiss: von einer Reifkugel getroffen, läuft man so lange so viel langsamer */
-const NUMB_TIME = 1.5,
-  NUMB_SLOW = 0.62;
-/** Eiszapfen: so lange stürzt er, nachdem er abgebrochen ist – und so lange stecken die Trümmer */
-const ICICLE_FALL = 0.26,
-  ICICLE_REST = 0.5;
 
 // ---------------------------------------------------------------- Die Hölle: Funkenflug und Funkensturm
 
@@ -1016,7 +981,8 @@ export class Game {
   private readonly frostLord: boolean;
   /** Eissiegel (mechanics/seals.ts) */
   readonly seals = new Seals(this);
-  icicles: Icicle[] = [];
+  /** Eis, Schnee, Whiteout und Eiszapfen (mechanics/snow.ts) */
+  readonly snow = new Snow(this);
   // ---- Kulisse: was in der Arena lebt und sich regt, ohne mitzukämpfen
   critters: Critter[] = [];
   /** die Gestalt unter dem Eis: ihre Runde als Punktfolge (x, z, x, z ...), wo ihr Kopf gerade ist, Pause bis zum nächsten Ächzen */
@@ -1036,19 +1002,10 @@ export class Game {
   private eyeSeen = false;
   /** Zeit bis zum nächsten Funkspruch aus der Funkbude */
   private radioT = 5;
-  /** Schneetreiben: Restdauer und Stärke der laufenden Böe, Pause bis zum nächsten Whiteout, Zeit bis zur nächsten Böe */
-  private whiteT = 0;
-  private whiteK = 0;
-  private whiteCool = 0;
-  private squallT = SQUALL_FIRST;
-  /** 0..1: wie dicht es gerade treibt (weich nachgeführt) */
-  white = 0;
-  /** Wind: Richtung und der Weg, den er die Flocken schon getragen hat */
-  private windA = 0.6;
-  private driftX = 0;
-  private driftZ = 0;
-  /** > 0: Frostbiss – die Beine sind taub */
-  numb = 0;
+  /** Wind: Richtung und der Weg, den er die Flocken schon getragen hat – Schnee, Funkenflug und Kulisse teilen ihn */
+  windA = 0.6;
+  driftX = 0;
+  driftZ = 0;
 
   // Die Hölle
   /** ... ihr Fürst: Pechschädel, Glutbrocken, Glutsäulen und der Funkensturm */
@@ -1505,10 +1462,10 @@ export class Game {
     this.updateBlasts(dt);
     if (this.omens.length) this.updateOmens(dt);
     if (A.hasStorm) this.storm.update(dt);
-    if (A.hasSnow) this.updateSnow(dt);
+    if (A.hasSnow) this.snow.update(dt);
     if (A.hasEmbers) this.updateCinders(dt);
     if (this.lasers.length || this.tanks.length) this.updateLab(dt);
-    if (this.icicles.length) this.updateIcicles(dt);
+    this.snow.updateIcicles(dt);
     if (A.hasScene) this.updateScene(dt);
     if (A.hasLava) this.updateEmbers(dt);
     this.parts.update(dt);
@@ -1552,7 +1509,7 @@ export class Game {
     this.thornCool = Math.max(0, this.thornCool - dt);
     this.vampCool = Math.max(0, this.vampCool - dt);
     this.dashTipT = Math.max(0, this.dashTipT - dt);
-    this.numb = Math.max(0, this.numb - dt);
+    this.snow.numb = Math.max(0, this.snow.numb - dt);
     this.introT = Math.max(0, this.introT - dt);
     if (this.introT <= 0 && this.introQueue.length) {
       // mehrere Hinweise in einer Welle kommen nacheinander
@@ -1585,7 +1542,7 @@ export class Game {
     const terrain = A.hasHeights || A.hasWater;
     // Wasser bremst, die Flut erst recht – im Sprung ist man darüber hinweg
     const flooded = this.dashT <= 0 && this.flood.deep(this.y);
-    const speed = SPEED * (1 + 0.12 * this.perks.swift) * (flooded ? FLOOD_SLOW : this.wet ? WATER_SLOW : 1) * (this.numb > 0 ? NUMB_SLOW : 1);
+    const speed = SPEED * (1 + 0.12 * this.perks.swift) * (flooded ? FLOOD_SLOW : this.wet ? WATER_SLOW : 1) * (this.snow.numb > 0 ? NUMB_SLOW : 1);
     const wx = (fx * mz - fz * mx) * speed,
       wz = (fz * mz + fx * mx) * speed;
 
@@ -1618,7 +1575,7 @@ export class Game {
       this.pvx = damp(this.pvx, wx * top, grip, dt);
       this.pvz = damp(this.pvz, wz * top, grip, dt);
       const hit = A.moveStep(this, this.pvx * dt, this.pvz * dt, PLAYER_R);
-      if (slick) this.skid(dt, hit);
+      if (slick) this.snow.skid(dt, hit);
       if (terrain) this.settle(dt);
     }
     if (terrain) {
@@ -3671,7 +3628,7 @@ export class Game {
         // der Sturmfürst ruft statt des Rings die Gewitterfront – tobt sie schon, schleudert er Blitze (siehe volley)
         if (e.act === ACT_RING && this.stormLord && this.storm.phase === 0 && this.storm.cool <= 0) e.act = ACT_STORM;
         // der Frostfürst ruft statt des Rings den Whiteout – tobt er schon, lässt er Eiszapfen fallen (siehe volley)
-        if (e.act === ACT_RING && this.frostLord && this.whiteK < 1 && this.whiteCool <= 0) e.act = ACT_WHITE;
+        if (e.act === ACT_RING && this.frostLord && this.snow.force < 1 && this.snow.cool <= 0) e.act = ACT_WHITE;
         // der Höllenfürst ruft statt des Rings den Funkensturm – tobt er schon, lässt er Glutbrocken regnen (siehe volley)
         if (e.act === ACT_RING && this.hell && this.cinderPhase === 0 && this.cinderCool <= 0) e.act = ACT_CINDER;
         // der Maschinenfürst löst statt des Rings die Abriegelung aus – läuft sie schon, zündet er den Schneidstrahl (siehe volley)
@@ -3720,7 +3677,7 @@ export class Game {
         this.storm.lordCall(5.5 + Math.min(3, this.bossCount) + (rage ? 1.5 : 0));
         this.flashes.push({ x: e.x, y: cy, z: e.z, radius: 9, col: VOLT, t: 0, life: 0.4, ball: 0 });
       } else if (e.act === ACT_WHITE) {
-        this.startWhiteout(WHITE_TIME + Math.min(3, this.bossCount) + (rage ? 1.5 : 0));
+        this.snow.start(WHITE_TIME + Math.min(3, this.bossCount) + (rage ? 1.5 : 0));
         this.flashes.push({ x: e.x, y: cy, z: e.z, radius: 9, col: RIME, t: 0, life: 0.4, ball: 0 });
       } else if (e.act === ACT_CINDER) {
         this.startCinders(CINDER_WARN_LORD, 6 + Math.min(3, this.bossCount) + (rage ? 1.5 : 0));
@@ -3782,7 +3739,7 @@ export class Game {
     }
     // der Frostfürst bricht Eiszapfen los: sie stürzen auf den Spieler herab, wo immer er steht
     if (e.act !== ACT_FAN && this.frostLord) {
-      this.icefall(e, second);
+      this.snow.lordVolley(e, second);
       return;
     }
     // der Höllenfürst lässt Glutbrocken regnen – wer unter einem Dach steht, unter dem bricht stattdessen die Glut hervor
@@ -4329,8 +4286,7 @@ export class Game {
     // mit ihm legt sich die Front; Male, die noch glimmen, verlöschen
     this.storm.end();
     // ... und das Schneetreiben; Zapfen, die noch hängen, bleiben oben
-    this.icicles = this.icicles.filter((o) => o.t >= o.at - ICICLE_FALL);
-    if (this.whiteK >= 1) this.whiteT = Math.min(this.whiteT, 0.01);
+    this.snow.end();
     // ... und der Funkensturm; Glutbrocken, deren Mal erst glimmt, bleiben am Himmel
     this.meteors = this.meteors.filter((m) => m.t >= m.at - METEOR_FALL);
     this.endCinders();
@@ -5618,7 +5574,7 @@ export class Game {
         const hp = this.hp;
         this.hurt(s.dmg, s.x - s.vx, s.z - s.vz);
         // Reifkugeln des Frostfürsten: wen sie verwunden, dem werden die Beine taub
-        if (s.kind === 4 && this.hp < hp && !this.dead) this.frostbite();
+        if (s.kind === 4 && this.hp < hp && !this.dead) this.snow.frostbite();
         // Pechschädel des Höllenfürsten: wen sie verwunden, an dem bleibt die Glut kleben
         if (s.kind === 5 && this.hp < hp && !this.dead) this.addSear(PITCH_SEAR);
         s.life = 0;
@@ -6283,68 +6239,6 @@ export class Game {
       const e = this.spawn(type, x, z);
       // der Zorn der Gruft zeichnet einen Teil des Nachschubs
       if (Math.random() < this.markChance) this.brand(e);
-    }
-  }
-
-  // ================================================================ Eis und Schnee
-
-  /** Rutschpartie: unter den Sohlen stiebt der Reif – erst recht, wenn man gegen etwas schlittert. */
-  private skid(dt: number, hit: boolean): void {
-    const v = Math.hypot(this.pvx, this.pvz);
-    if (v < 2.2 || Math.random() > dt * (hit ? 40 : 3 + v * 2.2)) return;
-    const a = Math.random() * 6.283;
-    this.parts.spawn(this.x + Math.cos(a) * 0.2, this.y + 0.04, this.z + Math.sin(a) * 0.2, -this.pvx * 0.12 + rand(-0.5, 0.5), rand(0.3, 1), -this.pvz * 0.12 + rand(-0.5, 0.5), rand(0.25, 0.5), 0.04, Math.random() < 0.5 ? WHITE : RIME, 3, 0.4);
-  }
-
-  /** Frostbiss: die Beine werden taub. */
-  private frostbite(): void {
-    if (this.numb <= 0) {
-      this.popup = 'FROSTBISS!';
-      this.popupCol = RIME;
-      this.popupT = 1.2;
-      this.sfx.chillTouch();
-    }
-    this.numb = NUMB_TIME;
-  }
-
-  /** Der Frostfürst ruft den Whiteout: so lange sieht man kaum die Hand vor Augen, und der Sturm schiebt. */
-  startWhiteout(time: number): void {
-    this.whiteT = time;
-    this.whiteK = 1;
-    this.whiteCool = time + WHITE_COOL;
-    this.popup = 'WHITEOUT!';
-    this.popupCol = RIME;
-    this.popupT = 2;
-    this.sfx.whiteout();
-  }
-
-  private updateSnow(dt: number): void {
-    const A = this.arena;
-    this.whiteCool = Math.max(0, this.whiteCool - dt);
-    if (this.whiteT > 0) {
-      this.whiteT -= dt;
-      if (this.whiteT <= 0) this.whiteK = 0;
-    } else if (!this.dead) {
-      // Schneeböen ziehen von selbst durch – dichter, aber harmlos
-      this.squallT -= dt;
-      if (this.squallT <= 0) {
-        this.squallT = rand(34, 62);
-        this.whiteT = SQUALL_TIME;
-        this.whiteK = SQUALL_K;
-      }
-    }
-    this.white = damp(this.white, this.whiteK, this.whiteK > 0 ? 1.5 : 0.8, dt);
-    const tt = this.time;
-    this.gust = clamp(0.3 + 0.16 * Math.sin(tt * 0.31) + 0.1 * Math.sin(tt * 0.77 + 1.3) + 0.85 * this.white, 0.08, 1.3);
-    // der Wind dreht langsam und trägt die Flocken mit
-    this.windA = 0.6 + 0.5 * Math.sin(tt * 0.07) + 0.25 * Math.sin(tt * 0.19 + 2);
-    const ws = 0.5 + 5.5 * this.gust;
-    this.driftX += Math.cos(this.windA) * ws * dt;
-    this.driftZ += Math.sin(this.windA) * ws * dt;
-    // im Whiteout treibt der Sturm den Spieler vor sich her – unter einem Dach ist Ruhe
-    if (!this.dead && this.white > 0.6 && this.dashT <= 0 && A.openSky(this.x, this.z)) {
-      const p = ((WHITE_PUSH * (this.white - 0.6)) / 0.4) * dt;
-      A.moveStep(this, Math.cos(this.windA) * p, Math.sin(this.windA) * p, PLAYER_R);
     }
   }
 
@@ -7418,7 +7312,7 @@ export class Game {
     const b = A.def.beacon;
     if (b && Math.hypot(b.x - cam.x, b.z - cam.z) < 76) {
       const a = time * b.speed * 6.283;
-      const k = (1 - 0.4 * dk) * (1 + 0.5 * this.white);
+      const k = (1 - 0.4 * dk) * (1 + 0.5 * this.snow.white);
       r.add.disc(rx, rz, b.x, b.y, b.z, 2.6, b.col[0], b.col[1], b.col[2], 0.3 * k);
       r.add.disc(rx, rz, b.x, b.y, b.z, 1.1, b.col[0], b.col[1], b.col[2], 0.55 * k);
       const N = 8;
@@ -7504,107 +7398,6 @@ export class Game {
     }
   }
 
-  /** Eiszapfen: um den Spieler herum – oder, als Nachsalve, in einer Reihe auf ihn zu. */
-  private icefall(e: Enemy, second: boolean): void {
-    const A = this.arena;
-    const dmg = e.def.damage + 3;
-    const drop = (x: number, z: number, r: number, at: number): void => {
-      if (A.isSolid(x, z) || !A.reachable(x, z)) return;
-      this.icicles.push({ x, z, y: A.groundAt(x, z), r, t: 0, at, dmg });
-    };
-    if (second) {
-      const dx = this.x - e.x,
-        dz = this.z - e.z;
-      const l = Math.hypot(dx, dz) || 1;
-      const n = Math.min(10, Math.ceil(l / 1.5) + 2);
-      for (let i = 1; i <= n; i++) drop(e.x + (dx / l) * i * 1.5, e.z + (dz / l) * i * 1.5, 0.95, 0.6 + i * 0.1);
-    } else {
-      const n = Math.min(9, 5 + this.bossCount);
-      for (let i = 0; i < n; i++) {
-        // der erste dorthin, wo der Spieler gleich steht – auf dem Eis rutscht er dem Zapfen entgegen
-        if (i === 0) drop(this.x + this.pvx * 0.5, this.z + this.pvz * 0.5, 1.1, 0.9);
-        else {
-          const a = e.aim + (i / (n - 1)) * 6.283,
-            d = rand(1.7, 3.8);
-          drop(this.x + Math.cos(a) * d, this.z + Math.sin(a) * d, 1.1, 0.9 + i * 0.12);
-        }
-      }
-    }
-    this.flashes.push({ x: e.x, y: e.y + 1, z: e.z, radius: 7, col: RIME, t: 0, life: 0.25, ball: 0 });
-    this.sfx.sealCrack(0.9, 0.2);
-  }
-
-  private updateIcicles(dt: number): void {
-    for (const o of this.icicles) {
-      const before = o.t;
-      o.t += dt;
-      if (before >= o.at) continue;
-      if (o.t < o.at) {
-        // über dem Mal rieselt es schon
-        if (Math.random() < dt * (5 + 16 * (o.t / o.at))) {
-          const a = Math.random() * 6.283,
-            d = Math.sqrt(Math.random()) * o.r;
-          this.parts.spawn(o.x + Math.cos(a) * d, o.y + rand(1.6, 3), o.z + Math.sin(a) * d, 0, rand(-2.5, -1), 0, rand(0.3, 0.5), 0.035, WHITE, 3, 0.6);
-        }
-        continue;
-      }
-      // Einschlag: trifft, wer jetzt darunter steht – auch die eigene Brut, und die erstarrt
-      const dp = Math.hypot(this.x - o.x, this.z - o.z);
-      if (!this.dead && dp < o.r + PLAYER_R * 0.5 && Math.abs(this.y - o.y) < 1.2) {
-        const hp = this.hp;
-        this.hurt(o.dmg, o.x, o.z);
-        if (this.hp < hp && !this.dead) this.frostbite();
-      }
-      for (const e of this.enemies) {
-        if (e.state === S_DYING || e.type === 'lord') continue;
-        if (Math.hypot(e.x - o.x, e.z - o.z) > o.r + e.def.radius) continue;
-        e.chill = Math.max(e.chill, 2.5);
-        this.damage(e, 5, 0, 0, e.x, e.y + e.def.fly + e.def.h * 0.5, e.z, false, true);
-      }
-      for (let i = 0; i < 24; i++) {
-        const a = Math.random() * 6.283,
-          v = rand(1, 5);
-        this.parts.spawn(o.x, o.y + 0.15, o.z, Math.cos(a) * v, rand(1, 5), Math.sin(a) * v, rand(0.35, 0.8), i % 4 === 0 ? 0.09 : 0.05, i % 3 === 0 ? WHITE : RIME, 9, 1);
-      }
-      this.flashes.push({ x: o.x, y: o.y + 0.5, z: o.z, radius: 5, col: RIME, t: 0, life: 0.25, ball: 0 });
-      this.shake = Math.min(2.5, this.shake + 0.8 / (1 + dp * 0.4));
-      this.sfx.icebreak(clamp(1.2 - dp / 14, 0.25, 1));
-    }
-    this.icicles = this.icicles.filter((o) => o.t < o.at + ICICLE_REST);
-  }
-
-  /** Schneetreiben: Nebel und Himmel verschwimmen im Weiß (unter dem Blutmond im Rot). */
-  private snowTheme(t: Theme): Theme {
-    const w = this.white;
-    if (!this.arena.hasSnow || w < 0.004) return t;
-    const veil = this.moon > 0.004 ? mix3(WHITE_VEIL, BLOOD_VEIL, this.moon * 0.85) : WHITE_VEIL;
-    const s = t.sky;
-    const dim = (c: RGB, by: number): RGB => [c[0] * (1 - by * w), c[1] * (1 - by * w), c[2] * (1 - by * w)];
-    return {
-      fog: mix3(t.fog, veil, 0.7 * w),
-      fogDensity: t.fogDensity * (1 + 2.6 * w),
-      ambient: mix3(t.ambient, veil, 0.22 * w),
-      moonDir: t.moonDir,
-      moonCol: dim(t.moonCol, 0.45),
-      glow: t.glow,
-      glow2: t.glow2,
-      sky: {
-        top: mix3(s.top, veil, 0.5 * w),
-        horizon: mix3(s.horizon, veil, 0.62 * w),
-        auroraA: dim(s.auroraA, 0.8),
-        auroraB: dim(s.auroraB, 0.8),
-        moon: mix3(s.moon, veil, 0.5 * w),
-        moonDark: mix3(s.moonDark, veil, 0.5 * w),
-        halo: mix3(s.halo, veil, 0.45 * w),
-        ridge: mix3(s.ridge, veil, 0.6 * w),
-        peaks: s.peaks,
-        hell: s.hell,
-      },
-      storm: t.storm,
-      mist: t.mist,
-    };
-  }
-
   /** Funkensturm: Nebel, Grundlicht und Himmel verglühen – der Krater steht in Flammen, die Vulkane brechen aus. */
   private cinderTheme(t: Theme): Theme {
     const c = this.cinder;
@@ -7644,7 +7437,7 @@ export class Game {
 
   /** Farbstimmung der Arena – unter dem Blutmond ins Rote verschoben, in der Finsternis fast schwarz. */
   theme(): Theme {
-    const t = this.mist.theme(this.labTheme(this.cinderTheme(this.snowTheme(this.storm.theme(this.moonTheme())))));
+    const t = this.mist.theme(this.labTheme(this.cinderTheme(this.snow.theme(this.storm.theme(this.moonTheme())))));
     const dk = this.dark;
     if (dk < 0.004) return t;
     // Finsternis: Himmel, Nebel und Grundlicht versinken; nur was selbst leuchtet, bleibt
@@ -8314,7 +8107,7 @@ export class Game {
     }
     // ---- Unwetter: Regen, Male, Blitze
     if (A.hasStorm) this.storm.draw(r, cam, time, rx, rz);
-    if (A.hasSnow) this.drawSnow(r, cam, time, rx, rz);
+    if (A.hasSnow) this.snow.draw(r, cam, time, rx, rz);
     if (A.hasEmbers) this.drawCinders(r, cam, time, rx, rz);
     // ---- Kettenblitze: gezackt und jedes Bild neu gewürfelt, damit sie knistern
     for (const a of this.arcs) {
@@ -8376,96 +8169,6 @@ export class Game {
    * Wind trägt sie, im Schneetreiben fegen sie fast waagerecht – und wo ein Dach ist, fällt keine.
    * Dazu die Eiszapfen des Frostfürsten.
    */
-  private drawSnow(r: Renderer, cam: Camera, time: number, rx: number, rz: number): void {
-    const A = this.arena;
-    const w = A.w,
-      h = A.h;
-    const col = this.moon > 0.004 ? mix3(SNOW_COL, BLOOD_SNOW, this.moon) : SNOW_COL;
-    const wh = this.white;
-    const ws = 0.5 + 5.5 * this.gust;
-    const wx = Math.cos(this.windA) * ws,
-      wz = Math.sin(this.windA) * ws;
-    const n = Math.round(SNOW_N * (0.68 + 0.32 * Math.min(1, wh * 1.5)));
-    const top = cam.y + 4.3;
-    const box = SNOW_R * 2;
-    for (let i = 0; i < n; i++) {
-      const s = FLAKES[i * 4 + 3];
-      const fall = 1.2 + 1.5 * s;
-      const k = (FLAKES[i * 4 + 2] + (time * fall) / SNOW_H) % 1;
-      const y = top - k * SNOW_H;
-      // jede Flocke lässt sich etwas anders treiben und taumelt dabei
-      const par = 0.7 + 0.6 * s;
-      let x = FLAKES[i * 4] * box + this.driftX * par + Math.sin(time * (0.8 + s) + i * 1.7) * 0.22 - cam.x,
-        z = FLAKES[i * 4 + 1] * box + this.driftZ * par + Math.cos(time * (0.7 + s) + i * 2.3) * 0.22 - cam.z;
-      x = cam.x + (((x % box) + box) % box) - SNOW_R;
-      z = cam.z + (((z % box) + box) % box) - SNOW_R;
-      const cx = Math.floor(x),
-        cz = Math.floor(z);
-      if (cx < 0 || cz < 0 || cx >= w || cz >= h) continue;
-      const ci = cz * w + cx;
-      if (!A.sky[ci] || y < A.floor[ci]) continue;
-      // dicht vor dem Auge wären sie Kleckse: dort blasser
-      const d = Math.hypot(x - cam.x, z - cam.z, y - cam.y);
-      const a = (0.34 + 0.4 * s) * clamp(d / 1.6, 0.2, 1);
-      const size = 0.019 + 0.022 * s;
-      if (ws > 2.6) {
-        // im Wind ziehen sie Striche
-        const len = 0.0042 * (ws - 2.6) * par;
-        r.add.beam(x, y, z, x - wx * len, y + fall * len, z - wz * len, cam.x, cam.y, cam.z, size * 0.8, col[0], col[1], col[2], a * clamp((d - 0.6) / 1.6, 0, 1));
-      } else r.add.disc(rx, rz, x, y, z, size, col[0], col[1], col[2], a);
-    }
-
-    // Schneefegen: dicht über dem Boden treibt der Wind den Schnee in Schlieren vor sich her
-    const sweep = clamp(this.gust * 1.5, 0.25, 1.4);
-    const ux = Math.cos(this.windA),
-      uz = Math.sin(this.windA);
-    for (let i = 0; i < SWEEP_N; i++) {
-      const s = FLAKES[i * 4 + 2];
-      const par = 2.4 + 1.8 * s;
-      let x = FLAKES[i * 4 + 1] * box + this.driftX * par - cam.x,
-        z = FLAKES[i * 4 + 3] * box + this.driftZ * par - cam.z;
-      x = cam.x + (((x % box) + box) % box) - SNOW_R;
-      z = cam.z + (((z % box) + box) % box) - SNOW_R;
-      const cx = Math.floor(x),
-        cz = Math.floor(z);
-      if (cx < 0 || cz < 0 || cx >= w || cz >= h) continue;
-      const ci = cz * w + cx;
-      if (!A.sky[ci] || A.solid[ci]) continue;
-      const d = Math.hypot(x - cam.x, z - cam.z);
-      // zum Rand des Kastens hin blenden sie aus, damit keine auftaucht oder verschwindet
-      const a = (0.05 + 0.1 * s) * sweep * clamp((SNOW_R - d) / 2.5, 0, 1) * clamp(d / 1.2, 0, 1);
-      if (a <= 0.004) continue;
-      const y = A.floor[ci] + 0.03 + 0.09 * s + 0.02 * Math.sin(time * 3 + i);
-      const len = (0.35 + 0.5 * s) * (0.6 + 0.5 * sweep);
-      r.add.beam(x, y, z, x - ux * len, y, z - uz * len, cam.x, cam.y + 2, cam.z, 0.014 + 0.012 * s, col[0], col[1], col[2], a);
-    }
-
-    for (const o of this.icicles) {
-      const fy = o.y + 0.03;
-      if (o.t < o.at) {
-        // das Mal: ein Ring zieht sich zusammen, darin wächst der Schatten des Zapfens
-        const k = o.t / o.at;
-        const pulse = 0.65 + 0.35 * Math.sin(time * 26);
-        r.add.ring(o.x, fy, o.z, o.r * (1.9 - 0.9 * k), RIME[0], RIME[1], RIME[2], 0.3 + 0.45 * k);
-        r.add.floorDisc(o.x, fy - 0.005, o.z, o.r, 0.25, 0.7, 1, (0.06 + 0.3 * k) * pulse);
-        r.shadows.floorDisc(o.x, fy - 0.01, o.z, o.r * (0.3 + 0.6 * k), 0, 0, 0, 0.25 + 0.3 * k);
-        const left = o.at - o.t;
-        if (left < ICICLE_FALL) {
-          // er stürzt: ein heller Keil, die Spitze voran
-          const yy = o.y + (left / ICICLE_FALL) * 7;
-          r.add.beam(o.x, yy, o.z, o.x, yy + 1.5, o.z, cam.x, cam.y, cam.z, 0.2, 0.75, 0.95, 1, 0.9);
-          r.add.beam(o.x, yy + 0.2, o.z, o.x, yy + 1.5, o.z, cam.x, cam.y, cam.z, 0.09, 1, 1, 1, 0.9);
-        }
-      } else {
-        // Trümmer: der Stumpf steckt noch einen Augenblick im Boden
-        const k = (o.t - o.at) / ICICLE_REST;
-        const a = 1 - k;
-        r.add.beam(o.x, fy, o.z, o.x, o.y + 1.1 * (1 - 0.5 * k), o.z, cam.x, cam.y, cam.z, 0.24 * (1 - 0.3 * k), 0.6, 0.9, 1, a * 0.8);
-        r.add.ring(o.x, fy, o.z, o.r * (1 + 0.8 * k), RIME[0], RIME[1], RIME[2], a * 0.5);
-      }
-    }
-  }
-
   /** Lichter der Hölle: Male glimmen, Krater glühen nach, Brandherde flackern (nur in der Nähe – die Lichter sind knapp). */
   private cinderLights(r: Renderer, cam: Camera, time: number): void {
     const L = r.lights;

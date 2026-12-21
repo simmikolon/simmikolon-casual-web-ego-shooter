@@ -41,7 +41,7 @@ liegen meist in Blöcken beisammen, Theme-, Licht- und Zeichenmethoden aber weit
 | ~~Eissiegel~~ (erledigt: `mechanics/seals.ts`) | `initSeals` 7111 … `breakSeal` | `SEAL_*`, `RIME`, `sealVol` |
 | ~~Taschenlampe + Türen~~ (erledigt: `mechanics/torch.ts`, `mechanics/doors.ts`) | `updateTorch` 7316 … `drawDoors` | `TORCH_*`, `DOOR_*` |
 | ~~Nebel~~ (erledigt: `mechanics/mist.ts`) | `initMist` 7480 … `drawMist` | `MIST_*` |
-| Schnee, Eis, Eiszapfen | `skid` 7251 … `updateSnow`, `icefall`/`updateIcicles` 8787, `snowTheme` 8856, `drawSnow` 9765 | `ICE_*`, `SNOW_*`, `FLAKES`, `WHITE_*`, `ICICLE_*`, `NUMB_*`, `SQUALL_*` |
+| ~~Schnee, Eis, Eiszapfen~~ (erledigt: `mechanics/snow.ts`) | `skid` 7251 … `updateSnow`, `icefall`/`updateIcicles` 8787, `snowTheme` 8856, `drawSnow` 9765 | `ICE_*`, `SNOW_*`, `FLAKES`, `WHITE_*`, `ICICLE_*`, `NUMB_*`, `SQUALL_*` |
 | ~~Unwetter (Sturmfeste)~~ (erledigt: `mechanics/storm.ts`) | `startFront` 4084 … `thunderbolts`, `stormTheme` 8961, `drawStorm` 9855 | `BOLT_*`, `ROD_*`, `POOL_DMG`, `FRONT_*`, `RAIN*`, `VOLT` |
 | Funkenflug, Brocken, Brand (Hölle) | `startCinders` 4435 … `hail`, `cinderTheme` 8888, `cinderLights` 9969, `drawCinders` 10000 | `CINDER*`, `SEAR_*`, `METEOR_*`, `FIRE_*`, `LAVA_SEAR`, `PITCH_SEAR` |
 | Tech-Labor | `initLab` 7635 … `drawLab` | `LASER_*`, `LOCK_*`, `TANK*`, `KRYO_R`, `TESLA_N`, `PLASMA_R`, `CUT_*`, `laserState`, `laserDist2` |
@@ -86,8 +86,10 @@ if (A.hasWater) this.flood.spray(dt);
   `main.ts` auf die Instanz umstellen, wie bei der Flut.
 - `hud.ts` importiert viele Konstanten aus `game.ts` (`GATE_*`, `RIME`, `LASER_COL`, `TANKS`,
   `SEAR_OUT`, `TRACK_LOST`, `RIFT` …). Die Imports ziehen mit um.
-- Die Farbe `FROST` liegt seit Stufe 1 in `data/perks.ts`, weil `PERKS` sie braucht. Dort ist
-  sie fehl am Platz; beim Umzug von Schnee und Eis einen besseren Ort finden.
+- ~~Die Farbe `FROST` liegt seit Stufe 1 in `data/perks.ts`~~ – liegt jetzt in `common.ts` neben
+  `RIME`; `data/perks.ts` importiert sie von dort.
+- Böe (`gust`) und Wind (`windA`, `driftX`, `driftZ`) bleiben in Game: Unwetter, Schnee,
+  Funkenflug und Kulisse lesen und setzen sie.
 
 ## Fallstricke (wichtig für einen grünen Rauchtest)
 
@@ -98,8 +100,9 @@ if (A.hasWater) this.flood.spray(dt);
    mit `Math.random()`, in dieser Reihenfolge. Ziehen sie in eigene Module um, müssen sie
    weiterhin in derselben Reihenfolge und vor allen anderen Zufallsaufrufen laufen. Also
    Import-Reihenfolge Unwetter → Schnee → Funken, und kein anderer Modul-Code mit Zufall
-   dazwischen. `RAIN` steckt jetzt in `mechanics/storm.ts`, das `game.ts` nach den übrigen
-   Mechaniken importiert; Schnee und Funken kommen als Importe dahinter. `hud.ts` und `main.ts`
+   dazwischen. `RAIN` steckt jetzt in `mechanics/storm.ts`, `FLAKES` in `mechanics/snow.ts`;
+   `game.ts` importiert beide in dieser Reihenfolge nach den übrigen Mechaniken, die Funken
+   kommen als Import dahinter. `hud.ts` und `main.ts`
    dürfen diese Module nicht vor `game.ts` importieren.
 3. **Reihenfolge der Lichter.** In `draw()` werden die Lichter nach Wichtigkeit gesammelt; das
    Limit schneidet hinten ab. Die Lichter einer Mechanik müssen an derselben Stelle

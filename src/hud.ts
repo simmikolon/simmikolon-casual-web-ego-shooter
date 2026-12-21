@@ -3,9 +3,9 @@
 import { AUTO_RANGE, CANDLE, DISCHARGE_LEVEL, EYE, FROST_TIME, LASER_COL, RIFT, SEAR_OUT, SOUL, TANKS, TRACK_LOST, type Game } from './game/game';
 import { CORES, HOT_LEVEL, LEVEL_COLORS, TWIN_LEVEL, WEAPONS } from './game/data/arms';
 import { INFERNO, MARKS } from './game/data/enemies';
-import { FROST, MUTATORS, PERKS, type PerkId } from './game/data/perks';
+import { MUTATORS, PERKS, type PerkId } from './game/data/perks';
 import { FLOOD_TOP } from './game/arena';
-import { RIME } from './game/common';
+import { FROST, RIME } from './game/common';
 import { GATE_DUE, GATE_FREE, GATE_SHUT } from './game/mechanics/gates';
 import type { Difficulty } from './game/difficulty';
 import { UZIS } from './art/uzi';
