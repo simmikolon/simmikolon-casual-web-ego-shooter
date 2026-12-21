@@ -4,7 +4,8 @@
 import { Renderer, type Camera, type RGB } from './gfx/renderer';
 import { buildAtlas, type Atlas } from './gfx/atlas';
 import type { Pix } from './gfx/pix';
-import { buildTiles, T, TILE } from './art/tiles';
+import { buildTiles } from './art/tiles';
+import { T, TILE } from './art/tiles/ids';
 import { buildSprites } from './art/sprites';
 import { buildFont } from './art/font';
 import { buildVisor } from './art/visor';

@@ -1,5 +1,5 @@
 // Arenen: Kartendaten, Geometrie-Aufbau, Kollision, Sichtlinien und Wegfindung.
-import { T } from '../art/tiles';
+import { T } from '../art/tiles/ids';
 import type { RGB, Theme } from '../gfx/renderer';
 
 export interface LightDef {

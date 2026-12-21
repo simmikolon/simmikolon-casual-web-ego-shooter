@@ -5,7 +5,7 @@ import { MAX_LIGHTS, VISOR_K } from './shaders';
 import type { Atlas, Rect } from './atlas';
 import { HELM_SHELL, VISOR_BEND, type VisorArt } from '../art/visor';
 import { GLYPH_W } from '../art/font';
-import { T, TILE } from '../art/tiles';
+import { T, TILE } from '../art/tiles/ids';
 import { clamp, mul, ortho2d, perspective, viewYaw } from '../core/util';
 
 export { MAX_LIGHTS };
