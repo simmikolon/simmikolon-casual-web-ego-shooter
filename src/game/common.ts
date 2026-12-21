@@ -1,6 +1,7 @@
 // Was Game und die Mechaniken der Arenen (mechanics/) gemeinsam brauchen: der Körper des
-// Spielers, die Zustände der Brut und Grundfarben. Nur Werte – keine Logik, kein Zufall.
+// Spielers, die Zustände der Brut, Grundfarben und kleine Helfer dazu – kein Zufall.
 import type { RGB } from '../gfx/renderer';
+import { lerp } from '../core/util';
 
 export const PLAYER_R = 0.28;
 
@@ -23,3 +24,7 @@ export const SPARK: RGB = [1, 0.85, 0.4];
 export const RIME: RGB = [0.45, 0.92, 1];
 /** Staub, wo etwas aufschlägt oder aufsetzt */
 export const DUST: RGB = [0.6, 0.62, 0.56];
+/** Dorthin färben sich Nebel und Schneetreiben unter dem Blutmond */
+export const BLOOD_VEIL: RGB = [0.42, 0.14, 0.17];
+
+export const mix3 = (a: RGB, b: RGB, k: number): RGB => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];

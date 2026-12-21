@@ -1493,8 +1493,8 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     }
 
     // die Nebelflut: die Warnung mit Frist – und wo man dann noch etwas sieht
-    if (g.mistIn > 0 && Math.floor(ui.clock * 6) & 1) {
-      hud.text('NEBELFLUT IN ' + Math.ceil(g.mistIn) + ' - AN DER GLUT BLEIBT ES KLAR', cx, boss && ui.unlockT <= 0 ? 46 : 37, 1, MIST_DUE, 0.5, 0.7);
+    if (g.mist.dueIn > 0 && Math.floor(ui.clock * 6) & 1) {
+      hud.text('NEBELFLUT IN ' + Math.ceil(g.mist.dueIn) + ' - AN DER GLUT BLEIBT ES KLAR', cx, boss && ui.unlockT <= 0 ? 46 : 37, 1, MIST_DUE, 0.5, 0.7);
     }
 
     // ---- Radar (oben rechts)

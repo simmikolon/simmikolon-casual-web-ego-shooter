@@ -16,10 +16,11 @@ import { CORES, CORE_KINDS, type CoreKind, HOT_LEVEL, LEVEL_AT, LEVEL_COLORS, LE
 import { ASH, ASH_LORD, BILE, BRASS, ENEMIES, type EType, GOLD, HELL_LORD, INFERNO, INTROS, INTRO_ORDER, MARKS, MARK_IDS, type Mark, PLASM, SOUL_OF, SQUADS, TECH_LORD, WISP } from './data/enemies';
 import { FROST, MUTATORS, MUT_IDS, type MutId, PERKS, PERK_IDS, type PerkId } from './data/perks';
 import type { Arc, Blade, Blast, Blaze, Bolt, Controls, Critter, Cutter, Decal, Enemy, FlashLight, Footstep, Glob, Hatch, Icicle, Laser, Meteor, Missile, Omen, Pickup, PickupKind, Puddle, Rift, Ring, Shatter, Shot, Spatter, Tank, Tracer, V3, Vortex, Wisp } from './entities';
-import { DUST, INTRO_TIME, PLAYER_R, RIME, SPARK, S_CHASE, S_DYING, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, WHITE } from './common';
+import { BLOOD_VEIL, DUST, INTRO_TIME, mix3, PLAYER_R, RIME, SPARK, S_CHASE, S_DYING, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, WHITE } from './common';
 import { FLOOD_SLOW, Flood, SPRAY, TIDE, WATER_SLOW, WATER_SLOW_MOB } from './mechanics/flood';
 import { Gates } from './mechanics/gates';
 import { Doors } from './mechanics/doors';
+import { Mist, MIST_COL } from './mechanics/mist';
 import { Seals } from './mechanics/seals';
 import { Torch } from './mechanics/torch';
 
@@ -381,23 +382,7 @@ const CORE_RAIN = 0.22,
 const POWDER_PACK = 3,
   POWDER_HP = 3;
 
-// ---------------------------------------------------------------- Nebelklamm: Nebelflut
-// (Taschenlampe: mechanics/torch.ts, Türen: mechanics/doors.ts)
-
-/**
- * Nebelflut: die erste nach so vielen Sekunden, mit so viel Vorwarnung; so lange steht sie, so
- * schnell kriecht sie (Zellen je Sekunde), über so viele Zellen verdichtet sich ihr Saum – und so
- * dicht wird sie. Ruft sie der Nebelfürst, bleibt weniger Zeit.
- */
-const MIST_FIRST = 40,
-  MIST_WARN = 4,
-  MIST_WARN_LORD = 2,
-  MIST_TIME = 15,
-  MIST_COOL = 12,
-  MIST_SPEED = 12,
-  MIST_BAND = 9,
-  MIST_TIDE = 0.9;
-const MIST_COL: RGB = [0.62, 0.95, 0.86];
+// (Nebelklamm: mechanics/torch.ts, doors.ts, mist.ts)
 
 // ---------------------------------------------------------------- Frostwarte: Eis, Siegel, Schnee
 
@@ -470,7 +455,6 @@ const WHITE_TIME = 8,
 const WHITE_PUSH = 1.3;
 /** Dorthin verschwimmen Nebel und Himmel im Schneetreiben */
 const WHITE_VEIL: RGB = [0.36, 0.44, 0.56];
-const BLOOD_VEIL: RGB = [0.42, 0.14, 0.17];
 /** Frostbiss: von einer Reifkugel getroffen, läuft man so lange so viel langsamer */
 const NUMB_TIME = 1.5,
   NUMB_SLOW = 0.62;
@@ -701,7 +685,6 @@ const BLOOD_RAIN: RGB = [1, 0.17, 0.2];
 const BLOOD_BOLT: RGB = [1, 0.16, 0.2];
 const BLOOD_CORE: RGB = [1, 0.74, 0.7];
 const BLOOD_MARK: RGB = [1, 0.26, 0.12];
-const mix3 = (a: RGB, b: RGB, k: number): RGB => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
 
 // ---------------------------------------------------------------- Die neue Brut
 
@@ -1174,26 +1157,8 @@ export class Game {
   readonly torch = new Torch(this);
   /** Steintüren (mechanics/doors.ts) */
   readonly doors = new Doors(this);
-  /** Nebel je Zelle, so wie er gerade steht (0..1) – und dasselbe als Textur für den Renderer */
-  private mistNow = new Float32Array(0);
-  private mistData = new Uint8Array(0);
-  /** der Stand der Flut, mit dem die Textur zuletzt gefüllt wurde (-1 = noch nie) */
-  private mistDrawn = -1;
-  private mistSent = false;
-  /** Nebelflut: 0 = Ruhe, 1 = sie kündigt sich an, 2 = sie steigt und steht, 3 = sie zieht sich zurück */
-  mistPhase = 0;
-  private mistT = 0;
-  private mistWarn = MIST_WARN;
-  private mistLen = MIST_TIME;
-  /** so viele Schritte weit ist sie aus ihren Quellen gekrochen */
-  private mistFront = 0;
-  private mistNext = MIST_FIRST;
-  private mistCool = 0;
-  /** 0..1: wie dicht der Nebel um den Spieler steht (weich nachgeführt) – und welche seiner beiden Farben er dort hat */
-  fog = 0;
-  private fogTint = 0;
-  /** wie oft die Flut kam (für die Auswertung) */
-  mistTides = 0;
+  /** Nebel und Nebelflut (mechanics/mist.ts) */
+  readonly mist = new Mist(this);
 
   // Das Tech-Labor
   /** ... sein Fürst: Plasmabolzen, die Abriegelung und der Schneidstrahl */
@@ -1392,7 +1357,7 @@ export class Game {
       else this.gates.init();
     }
     this.initLab();
-    this.initMist();
+    this.mist.init();
     this.torch.yaw = this.yaw;
     this.arena.computeFlow(this.x, this.z);
   }
@@ -1581,7 +1546,7 @@ export class Game {
     }
     if (A.doors.length > 0) this.doors.update(dt);
     if (A.hasDark) this.torch.update(dt);
-    if (A.hasMist) this.updateMist(dt);
+    if (A.hasMist) this.mist.update(dt);
     this.flood.update(dt);
     if (A.hasWater) this.flood.spray(dt);
     this.flowT -= dt;
@@ -3776,7 +3741,7 @@ export class Game {
         // der Maschinenfürst löst statt des Rings die Abriegelung aus – läuft sie schon, zündet er den Schneidstrahl (siehe volley)
         if (e.act === ACT_RING && this.tech && this.lockPhase === 0 && this.lockCool <= 0) e.act = ACT_LOCK;
         // der Nebelfürst ruft statt des Rings die Nebelflut – steht sie schon, bleibt es beim Ring
-        if (e.act === ACT_RING && this.mistLord && this.mistPhase === 0 && this.mistCool <= 0) e.act = ACT_MIST;
+        if (e.act === ACT_RING && this.mistLord && this.mist.phase === 0 && this.mist.cool <= 0) e.act = ACT_MIST;
       }
       e.state = S_WINDUP;
       e.t = 0;
@@ -3828,8 +3793,7 @@ export class Game {
         this.startLockdown(LOCK_WARN_LORD, 6 + Math.min(3, this.bossCount) + (rage ? 1.5 : 0));
         this.flashes.push({ x: e.x, y: cy, z: e.z, radius: 9, col: LASER_COL, t: 0, life: 0.4, ball: 0 });
       } else if (e.act === ACT_MIST) {
-        this.startMist(MIST_WARN_LORD, 9 + Math.min(3, this.bossCount) + (rage ? 1.5 : 0));
-        this.mistCool = MIST_COOL;
+        this.mist.lordCall(9 + Math.min(3, this.bossCount) + (rage ? 1.5 : 0));
         this.flashes.push({ x: e.x, y: cy, z: e.z, radius: 9, col: MIST_COL, t: 0, life: 0.4, ball: 0 });
       } else if (e.act === ACT_SUMMON) {
         const n = (rage ? 5 : 3) + Math.min(2, this.bossCount - 1);
@@ -6822,159 +6786,6 @@ export class Game {
 
   // ================================================================ Die Nebelklamm
 
-  /** Legt das Nebelfeld an: zu Beginn steht er nur dort, wo er zu Hause ist. */
-  private initMist(): void {
-    const A = this.arena;
-    if (!A.hasMist) return;
-    const n = A.w * A.h;
-    this.mistNow = new Float32Array(n);
-    this.mistData = new Uint8Array(n * 4);
-    for (let i = 0; i < n; i++) {
-      this.mistData[i * 4 + 1] = Math.round(clamp(A.mistTint[i], 0, 1) * 255);
-      this.mistData[i * 4 + 2] = Math.round(clamp((A.mistTop[i] - 0.4) / 5, 0, 1) * 255);
-      this.mistData[i * 4 + 3] = Math.round(clamp(A.mistLit[i], 0, 1) * 255);
-    }
-    this.fillMist();
-    this.fog = A.blend(this.mistNow, this.x, this.z);
-    this.fogTint = A.blend(A.mistTint, this.x, this.z);
-  }
-
-  /** Schreibt den Nebel so ins Feld, wie er beim jetzigen Stand der Flut steht. */
-  private fillMist(): void {
-    const A = this.arena;
-    const { mist, mistDist, mistDry } = A;
-    const now = this.mistNow,
-      data = this.mistData;
-    const front = this.mistFront;
-    for (let i = 0; i < now.length; i++) {
-      let v = mist[i];
-      if (front > 0 && mistDist[i] >= 0) {
-        // die Flut: ihr Saum ist dünn, dahinter verdichtet sie sich – wo die Glut heizt, verfliegt sie
-        const t = clamp((front - mistDist[i]) / MIST_BAND, 0, 1) * MIST_TIDE * (1 - mistDry[i]);
-        if (t > v) v = t;
-      }
-      now[i] = v;
-      data[i * 4] = Math.round(v * 255);
-    }
-    this.mistDrawn = front;
-    this.mistSent = false;
-  }
-
-  /** Kündigt sich die Nebelflut an? Dann die Sekunden bis dahin (sonst 0). */
-  get mistIn(): number {
-    return this.mistPhase === 1 ? Math.max(0.01, this.mistWarn - this.mistT) : 0;
-  }
-
-  /** Steht die Flut (oder steigt sie noch)? */
-  get mistUp(): boolean {
-    return this.mistPhase === 2;
-  }
-
-  /** Die Nebelflut: nach `warn` Sekunden quillt er aus seinen Quellen und steht dann `secs` Sekunden in der ganzen Arena. */
-  startMist(warn: number, secs: number): void {
-    if (this.mistPhase !== 0 || !this.arena.hasMist) return;
-    this.mistPhase = 1;
-    this.mistT = 0;
-    this.mistWarn = warn;
-    this.mistLen = secs;
-    this.mistTides++;
-    this.sfx.mistHorn();
-    this.learn('nebel');
-  }
-
-  private updateMist(dt: number): void {
-    const A = this.arena;
-    this.mistCool = Math.max(0, this.mistCool - dt);
-    const full = A.mistReach + MIST_BAND;
-    if (this.mistPhase === 0) {
-      if (A.def.mistTide && !this.dead && this.wave >= 1) {
-        this.mistNext -= dt;
-        if (this.mistNext <= 0) this.startMist(MIST_WARN, MIST_TIME);
-      }
-    } else if (this.mistPhase === 1) {
-      this.mistT += dt;
-      if (this.mistT >= this.mistWarn) {
-        this.mistPhase = 2;
-        this.mistT = 0;
-        this.popup = 'NEBELFLUT!';
-        this.popupCol = MIST_COL;
-        this.popupT = 2;
-        this.sfx.mistRise();
-      }
-    } else if (this.mistPhase === 2) {
-      this.mistFront = Math.min(full, this.mistFront + MIST_SPEED * dt);
-      if (this.mistFront >= full) {
-        this.mistT += dt;
-        if (this.mistT >= this.mistLen) this.mistPhase = 3;
-      }
-    } else {
-      this.mistFront = Math.max(0, this.mistFront - MIST_SPEED * 0.7 * dt);
-      if (this.mistFront <= 0) {
-        this.mistPhase = 0;
-        this.mistNext = rand(44, 62);
-      }
-    }
-    if (this.mistFront !== this.mistDrawn) this.fillMist();
-    this.fog = damp(this.fog, A.blend(this.mistNow, this.x, this.z), 2.6, dt);
-    this.fogTint = damp(this.fogTint, A.blend(A.mistTint, this.x, this.z), 2, dt);
-  }
-
-  /** Nebel um den Betrachter: der Himmel verschwimmt, die Ferne rückt heran; unter dem Blutmond färbt er sich rot. */
-  private mistTheme(t: Theme): Theme {
-    const m = t.mist;
-    if (!m || !this.arena.hasMist) return t;
-    const dk = this.dark,
-      km = this.moon * 0.6;
-    const tone = (c: RGB): RGB => {
-      const v = km > 0.004 ? mix3(c, BLOOD_VEIL, km) : c;
-      return dk > 0.004 ? [v[0] * (1 - 0.6 * dk), v[1] * (1 - 0.6 * dk), v[2] * (1 - 0.6 * dk)] : v;
-    };
-    const a = tone(m.a),
-      b = tone(m.b);
-    const f = this.fog;
-    if (f < 0.004 && dk < 0.004 && km < 0.004) return t;
-    const veil = mix3(a, b, this.fogTint);
-    const s = t.sky;
-    const dim = (c: RGB, by: number): RGB => [c[0] * (1 - by * f), c[1] * (1 - by * f), c[2] * (1 - by * f)];
-    return {
-      ...t,
-      fog: mix3(t.fog, [veil[0] * 0.55, veil[1] * 0.55, veil[2] * 0.55], 0.6 * f),
-      fogDensity: t.fogDensity * (1 + 0.6 * f),
-      sky: {
-        ...s,
-        top: mix3(s.top, [veil[0] * 0.35, veil[1] * 0.35, veil[2] * 0.35], 0.7 * f),
-        horizon: mix3(s.horizon, veil, 0.85 * f),
-        auroraA: dim(s.auroraA, 0.85),
-        auroraB: dim(s.auroraB, 0.85),
-        moon: mix3(s.moon, veil, 0.55 * f),
-        moonDark: mix3(s.moonDark, veil, 0.6 * f),
-        halo: mix3(s.halo, veil, 0.4 * f),
-        ridge: mix3(s.ridge, [veil[0] * 0.7, veil[1] * 0.7, veil[2] * 0.7], 0.8 * f),
-      },
-      mist: { a, b, k: m.k },
-    };
-  }
-
-  /** Lichter im Nebel bekommen einen Hof – und die Nebelkarte geht an den Renderer, wenn sie sich geändert hat. */
-  private drawMist(r: Renderer, cam: Camera, time: number, rx: number, rz: number): void {
-    const A = this.arena;
-    if (!this.mistSent) {
-      r.setMist(this.mistData, A.w, A.h);
-      this.mistSent = true;
-    }
-    const dk = this.dark;
-    for (const l of A.lights) {
-      const d = Math.hypot(l.x - cam.x, l.z - cam.z);
-      if (d > 26 || d < 0.6) continue;
-      const m = A.blend(this.mistNow, l.x, l.z);
-      if (m < 0.12) continue;
-      // je dichter der Nebel und je näher das Licht, desto größer sein Hof
-      const k = Math.min(1, m * 1.4) * clamp(1.15 - d / 26, 0, 1) * (1 - 0.8 * dk) * (0.9 + 0.1 * Math.sin(time * 9 + l.phase));
-      const c = l.col;
-      r.add.disc(rx, rz, l.x, l.y, l.z, 0.7 + 0.9 * m, c[0], c[1], c[2], 0.085 * k);
-    }
-  }
-
   // ================================================================ Das Tech-Labor
 
   /** Stellt die Versuchstanks auf ihre Sockel und schaltet die Laserschranken ein. */
@@ -8269,7 +8080,7 @@ export class Game {
 
   /** Farbstimmung der Arena – unter dem Blutmond ins Rote verschoben, in der Finsternis fast schwarz. */
   theme(): Theme {
-    const t = this.mistTheme(this.labTheme(this.cinderTheme(this.snowTheme(this.stormTheme()))));
+    const t = this.mist.theme(this.labTheme(this.cinderTheme(this.snowTheme(this.stormTheme()))));
     const dk = this.dark;
     if (dk < 0.004) return t;
     // Finsternis: Himmel, Nebel und Grundlicht versinken; nur was selbst leuchtet, bleibt
@@ -8613,7 +8424,7 @@ export class Game {
     if (A.hasScene) this.drawScene(r, cam, time, rx, rz);
     if (this.lasers.length || this.tanks.length) this.drawLab(r, cam, time, rx, rz);
     if (A.doors.length > 0) this.doors.draw(r, cam, time);
-    if (A.hasMist) this.drawMist(r, cam, time, rx, rz);
+    if (A.hasMist) this.mist.draw(r, cam, time, rx, rz);
 
     // ---- Eissiegel: ein Pfropf aus Eis füllt den Durchgang; sonst die Fallgitter
     if (A.sealed) this.seals.draw(r, time);
