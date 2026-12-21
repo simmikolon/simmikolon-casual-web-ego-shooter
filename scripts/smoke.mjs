@@ -5,6 +5,7 @@
 //   npm run smoke            prüft gegen scripts/smoke-baseline.json
 //   npm run smoke -- --update  schreibt die Grundlinie neu (nur nach einer gewollten Verhaltensänderung!)
 //   npm run smoke -- labor   nur Fälle, deren Name „labor“ enthält
+//   npm run smoke -- --abdeckung  dazu: welche Zeilen in keinem Fall laufen (smoke-out/abdeckung.txt)
 //
 // Geprüft wird:
 //   - keine Fehler in der Konsole oder als Ausnahme
@@ -21,6 +22,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
+import { collect, report } from './abdeckung.mjs';
 
 const require = createRequire(import.meta.url);
 let chromium;
@@ -36,6 +38,7 @@ const BASE = join(root, 'scripts', 'smoke-baseline.json');
 const OUT = join(root, 'smoke-out');
 const args = process.argv.slice(2);
 const update = args.includes('--update');
+const cover = args.includes('--abdeckung');
 const filter = args.filter((a) => !a.startsWith('--'));
 
 const ARENAS = ['gruft', 'krypta', 'beinhaus', 'stufenstadt', 'sturmfeste', 'frostwarte', 'hoelle', 'labor', 'klamm'];
@@ -147,6 +150,7 @@ const runCase = async (c) => {
   const ctx = await browser.newContext({ viewport: { width: 640, height: 360 }, deviceScaleFactor: 1 });
   await ctx.addInitScript(INIT);
   const page = await ctx.newPage();
+  if (cover) await page.coverage.startJSCoverage({ resetOnNavigation: false });
   const errors = [];
   const logs = [];
   page.on('pageerror', (e) => errors.push(String(e.stack || e)));
@@ -171,6 +175,7 @@ const runCase = async (c) => {
     writeFileSync(join(OUT, c.name + '.png'), png);
     out.bild = createHash('sha1').update(png).digest('hex').slice(0, 16);
   }
+  if (cover) collect(await page.coverage.stopJSCoverage());
   await ctx.close();
   return { errors, out };
 };
@@ -210,6 +215,7 @@ await browser.close();
 await server.close();
 
 for (const n of notes) console.log('hinweis: ' + n);
+if (cover) console.log(`abdeckung: ${report(root, OUT)} Zeilen ganz oder teilweise nie gelaufen – smoke-out/abdeckung.txt`);
 if (update) {
   // nur die gelaufenen Fälle ersetzen, die übrigen bleiben stehen
   // (Bilder von einem anderen Rechner taugen hier nicht zum Vergleich: die fallen weg)

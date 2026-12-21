@@ -109,12 +109,13 @@ if (A.hasWater) this.flood.spray(dt);
    Rechner“, zählen nur die Spielstände; das ist in Ordnung.
 6. `tsc --noUnusedLocals` meldet schon vor dem Umbau vier Stellen (`audio.ts` timer, zwei in
    `game.ts`, `art/labor.ts` RED_LO). Die sind nicht neu.
-7. **Grün heißt nicht abgedeckt.** Der Rauchtest erreicht nicht jeden Zweig. Probe: in jeden
-   Zweig der Mechanik testweise ein zusätzliches `Math.random()` setzen und
-   `npm run smoke -- <arena>` laufen lassen; bleibt er grün, läuft der Zweig dort nie. Bei der
-   Flut betraf das das Ertrinken (der Bot meidet die Flut). Solche Zweige mit einem Differenzlauf
-   prüfen: alter Stand (`git worktree add`) gegen neuen, gleicher fester Zufall, Szenario per
-   `?debug` und `window.game`, Spielstand in kurzen Abständen vergleichen.
+7. **Grün heißt nicht abgedeckt.** Der Rauchtest erreicht nicht jeden Zweig (bei der Flut z. B.
+   nie das Ertrinken, weil der Bot die Flut meidet). Darum je Mechanik:
+   - `npm run smoke -- --abdeckung` vor dem Umbau: `smoke-out/abdeckung.txt` listet je Datei die
+     Zeilen, die in keinem Fall laufen (`~` = nur teilweise), mit der Methode davor.
+   - Für die Zweige der Mechanik, die dort stehen, ein Szenario schreiben und mit
+     `node scripts/diff-lauf.mjs <szenario.mjs> <alter Stand>` den alten gegen den neuen Stand
+     fahren (Aufbau im Kopf der Datei). Mit `--selbst` vorher prüfen, ob das Szenario stabil ist.
 
 ## Stufe 3 (später, eigene Sitzung)
 
