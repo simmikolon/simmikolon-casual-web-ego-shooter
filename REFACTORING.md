@@ -45,7 +45,7 @@ liegen meist in Blöcken beisammen, Theme-, Licht- und Zeichenmethoden aber weit
 | ~~Unwetter (Sturmfeste)~~ (erledigt: `mechanics/storm.ts`) | `startFront` 4084 … `thunderbolts`, `stormTheme` 8961, `drawStorm` 9855 | `BOLT_*`, `ROD_*`, `POOL_DMG`, `FRONT_*`, `RAIN*`, `VOLT` |
 | ~~Funkenflug, Brocken, Brand (Hölle)~~ (erledigt: `mechanics/hell.ts`) | `startCinders` 4435 … `hail`, `cinderTheme` 8888, `cinderLights` 9969, `drawCinders` 10000 | `CINDER*`, `SEAR_*`, `METEOR_*`, `FIRE_*`, `LAVA_SEAR`, `PITCH_SEAR` |
 | ~~Tech-Labor~~ (erledigt: `mechanics/lab.ts`) | `initLab` 7635 … `drawLab` | `LASER_*`, `LOCK_*`, `TANK*`, `KRYO_R`, `TESLA_N`, `PLASMA_R`, `CUT_*`, `laserState`, `laserDist2` |
-| Kulisse (Requisiten, Getier, Tiefe, Fußspuren) | `initScene` 8277 … `drawScene` | `PROP_FAR`, `STRING_FAR`, `EYE_*`, `CRITTER_*`, `C_*`, `DEEP_*`, `STEP_*` |
+| ~~Kulisse (Requisiten, Getier, Tiefe, Fußspuren)~~ (erledigt: `mechanics/scene.ts`) | `initScene` 8277 … `drawScene` | `PROP_FAR`, `STRING_FAR`, `EYE_*`, `CRITTER_*`, `C_*`, `DEEP_*`, `STEP_*` |
 
 **Reihenfolge:** mit der Flut anfangen, sie ist klein und setzt das Muster. Danach die übrigen,
 von klein nach groß – nur das Unwetter vor dem Schnee (Fallstrick 2). Je Mechanik ein Commit, nach jedem Commit `npx tsc --noEmit -p .` und
