@@ -81,7 +81,7 @@ export class Gun {
   update(dt: number, fire: boolean): void {
     const g = this.g;
     this.cool -= dt;
-    if (fire && !g.armed && g.armUp < 0.3) {
+    if (fire && !g.arms.armed && g.arms.up < 0.3) {
       const interval = 1 / this.rate;
       if (this.cool < -interval) this.cool = 0;
       let n = 0;
@@ -307,7 +307,7 @@ export class Gun {
     const A = g.arena;
     const dx = Math.cos(g.yaw),
       dz = Math.sin(g.yaw);
-    const arm = g.armed;
+    const arm = g.arms.armed;
     const reach = arm ? WEAPONS[arm].reach : g.core === 'split' ? SPLIT_RANGE : range;
     const maxT = Math.min(A.ray(g.x, g.z, dx, dz, range, A.shot), reach);
     // (Blutschwingen fliegen über Mäuerchen hinweg: sie erfasst es noch dahinter)

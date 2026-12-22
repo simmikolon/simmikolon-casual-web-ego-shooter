@@ -12,7 +12,8 @@ import { buildVisor } from './art/visor';
 import { FLOOD_TOP } from './game/arena';
 import { ARENAS } from './game/arenas';
 import { DIFFICULTIES, DIFF_DEFAULT, DIFF_LEGACY } from './game/difficulty';
-import { Game, LORE } from './game/game';
+import { Game } from './game/game';
+import { LORE } from './game/data/lessons';
 import { EYE } from './game/common';
 import { BOLT_R } from './game/mechanics/storm';
 import { METEOR_R } from './game/mechanics/hell';
@@ -774,11 +775,11 @@ function boot(): void {
     const diff = angDiff(Math.atan2(aim.z - g.z, aim.x - g.x) + botNoise, g.yaw);
     const side = Math.sin(g.time * 0.6) > 0 ? 1 : -1;
     // mit der Kettensäge geht es hinein statt auf Abstand, mit der Flinte nah heran
-    const arm = g.armed;
+    const arm = g.arms.armed;
     // die Säge nur, wenn etwas nah ist und noch Leben da ist – sonst wieder die MG
     botSwapT -= dt;
     let swap = false;
-    if (g.arm === 'chainsaw' && g.armAmmo > 0 && botSwapT <= 0 && g.armOut !== (g.armOut ? bd < 5.5 && g.hp > 30 : bd < 3.2 && g.hp > 45)) {
+    if (g.arms.kind === 'chainsaw' && g.arms.ammo > 0 && botSwapT <= 0 && g.arms.out !== (g.arms.out ? bd < 5.5 && g.hp > 30 : bd < 3.2 && g.hp > 45)) {
       swap = true;
       botSwapT = 0.8;
     }
@@ -870,9 +871,9 @@ function boot(): void {
   const testArm = ((k) => (k in WEAPONS ? (k as WeaponKind) : null))(params.get('waffe') ?? '');
   const noArms = params.get('waffe') === 'aus';
   const armTest = (g: Game, give: boolean): void => {
-    g.noArms = noArms;
-    g.onlyArm = testArm;
-    if (testArm && give) g.takeArm(testArm);
+    g.arms.none = noArms;
+    g.arms.only = testArm;
+    if (testArm && give) g.arms.take(testArm);
   };
   /** Zum Testen: ?nur=toad lässt nur diese Art nachkommen, ?ohne=wraith,slime lässt diese Arten weg. */
   const testBrood = (g: Game): void => {
@@ -1048,7 +1049,7 @@ function boot(): void {
       const press = blocks.join(' ');
       const tot = lv.reduce((a, b) => a + b, 0);
       out.push(
-        `run ${k}: t=${game.time.toFixed(0)}s kills=${game.kills} score=${game.score} wave=${game.wave} gedränge=[${press}] zurück=${game.brood.recalls}${fleeLog.length ? ' flucht=' + fleeLog.join(' ') : ''}${trace ? ` takt=${beat.map((b, i) => Array.from(b, (v, j) => (v / Math.max(1, beatN[i][j])).toFixed(1)).join('/')).join(' ')}` + ' fürstkampf=' + duel.map((d) => `${(d[0] / 60).toFixed(0)}s:${((d[1] / Math.max(1, d[0])) * 3600).toFixed(0)}:${(d[2] / Math.max(1, d[0])).toFixed(1)}:${((d[3] / Math.max(1, d[0])) * 100).toFixed(0)}:${(d[4] / Math.max(1, d[0])).toFixed(1)}`).join('|') + ' halt=' + stall.join(' ') + ' verlauf=' + course.join(' ') + (game.dead ? ` ende=${Math.round(last[0] ?? 0)}/${Math.round(Math.max(0, ...lastHit))}/${game.enemies.filter((e) => e.state !== 4 && Math.hypot(e.x - game.x, e.z - game.z) < 4).length}/${game.maxHp}` : '') : ''} cores=${game.corePicks} kerne=${CORE_KINDS.map((c) => c + ':' + (game.coreLog[c] ?? 0)).join(',')} waffen=${WEAPON_KINDS.map((c) => c + ':' + (game.armLog[c] ?? 0)).join(',')} entl=${game.discharge.count} nova=${game.discharge.novas} sprung=${game.dashes} glut=${game.scorches} fürst=${game.lord.kills} altar=${game.boons} kraft=${game.powerPicks} licht=${game.lifePicks}/${game.revives} segen=${game.perkList.map((id) => id + (game.perks[id] > 1 ? game.perks[id] : '')).join('+') || '-'} multi=${game.bestMulti} male=${game.eliteKills} dieb=${game.thief.kills}/${game.thief.seen} galle=${game.toad.burns} eigentor=${game.brood.ownGoals} blitz=${game.storm.kills}/${game.storm.shocks} funken=${game.hell.storms}/${game.hell.ignitions} brocken=${game.hell.meteorKills}/${game.hell.meteorHits} brand=${game.hell.fireBurns} laser=${game.lab.laserKills}/${game.lab.laserHits} tanks=${game.lab.tankBursts}/${game.lab.tankKills} alarm=${game.lab.lockdowns} strahl=${game.lab.beamKills}/${game.lab.beamHits} nebel=${game.mist.tides} lampe=${game.torch.uses} türen=${game.doors.opens} siegel=${game.seals.log.map((t) => t.toFixed(0)).join('/') || '-'} rotten=${game.squads.sent}/${game.squads.routs} grauen=${game.foot.risen}/${game.shots.wailsShot}/${game.flayer.hits}/${game.basilisk.broken} feuer=${game.pyro.thrown}/${game.pyro.hits}/${game.pyro.kills} sturz=${game.bat.dives}/${game.bat.bites}/${game.bat.shotDown} schaden=${Object.entries(game.hurtLog).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ':' + Math.round(v)).join(',') || '-'} brut=${Object.entries(game.brood.spawnLog).map(([k, v]) => k + ':' + v).join(',') || '-'} mut=${game.director.mutLog.join('+') || '-'} lv%=${lv
+        `run ${k}: t=${game.time.toFixed(0)}s kills=${game.kills} score=${game.score} wave=${game.wave} gedränge=[${press}] zurück=${game.brood.recalls}${fleeLog.length ? ' flucht=' + fleeLog.join(' ') : ''}${trace ? ` takt=${beat.map((b, i) => Array.from(b, (v, j) => (v / Math.max(1, beatN[i][j])).toFixed(1)).join('/')).join(' ')}` + ' fürstkampf=' + duel.map((d) => `${(d[0] / 60).toFixed(0)}s:${((d[1] / Math.max(1, d[0])) * 3600).toFixed(0)}:${(d[2] / Math.max(1, d[0])).toFixed(1)}:${((d[3] / Math.max(1, d[0])) * 100).toFixed(0)}:${(d[4] / Math.max(1, d[0])).toFixed(1)}`).join('|') + ' halt=' + stall.join(' ') + ' verlauf=' + course.join(' ') + (game.dead ? ` ende=${Math.round(last[0] ?? 0)}/${Math.round(Math.max(0, ...lastHit))}/${game.enemies.filter((e) => e.state !== 4 && Math.hypot(e.x - game.x, e.z - game.z) < 4).length}/${game.maxHp}` : '') : ''} cores=${game.corePicks} kerne=${CORE_KINDS.map((c) => c + ':' + (game.coreLog[c] ?? 0)).join(',')} waffen=${WEAPON_KINDS.map((c) => c + ':' + (game.arms.log[c] ?? 0)).join(',')} entl=${game.discharge.count} nova=${game.discharge.novas} sprung=${game.dashes} glut=${game.scorches} fürst=${game.lord.kills} altar=${game.boons} kraft=${game.powerPicks} licht=${game.lifePicks}/${game.revives} segen=${game.perkList.map((id) => id + (game.perks[id] > 1 ? game.perks[id] : '')).join('+') || '-'} multi=${game.bestMulti} male=${game.eliteKills} dieb=${game.thief.kills}/${game.thief.seen} galle=${game.toad.burns} eigentor=${game.brood.ownGoals} blitz=${game.storm.kills}/${game.storm.shocks} funken=${game.hell.storms}/${game.hell.ignitions} brocken=${game.hell.meteorKills}/${game.hell.meteorHits} brand=${game.hell.fireBurns} laser=${game.lab.laserKills}/${game.lab.laserHits} tanks=${game.lab.tankBursts}/${game.lab.tankKills} alarm=${game.lab.lockdowns} strahl=${game.lab.beamKills}/${game.lab.beamHits} nebel=${game.mist.tides} lampe=${game.torch.uses} türen=${game.doors.opens} siegel=${game.seals.log.map((t) => t.toFixed(0)).join('/') || '-'} rotten=${game.squads.sent}/${game.squads.routs} grauen=${game.foot.risen}/${game.shots.wailsShot}/${game.flayer.hits}/${game.basilisk.broken} feuer=${game.pyro.thrown}/${game.pyro.hits}/${game.pyro.kills} sturz=${game.bat.dives}/${game.bat.bites}/${game.bat.shotDown} schaden=${Object.entries(game.hurtLog).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ':' + Math.round(v)).join(',') || '-'} brut=${Object.entries(game.brood.spawnLog).map(([k, v]) => k + ':' + v).join(',') || '-'} mut=${game.director.mutLog.join('+') || '-'} lv%=${lv
           .slice(1)
           .map((v) => Math.round((v / tot) * 100))
           .join('/')} | ${marks.join(' ')}`,
@@ -1168,7 +1169,7 @@ function boot(): void {
     if (testCore) game.giveCore(testCore);
     armTest(game, true);
     // der Zoo steht still: die Waffe ist gleich oben
-    if (game.arm) game.armUp = 1;
+    if (game.arms.kind) game.arms.up = 1;
   }
 
   const noHud = params.has('nohud');
@@ -1232,7 +1233,7 @@ function boot(): void {
       dreadSaved = LORE.dread;
       if (!bot) store.set('grauen', dreadSaved);
     }
-    input.swapZone = game.arm !== null && game.armAmmo > 0;
+    input.swapZone = game.arms.kind !== null && game.arms.ammo > 0;
     r.resize();
     input.pollPad();
 

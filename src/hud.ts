@@ -1073,9 +1073,9 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     const sway = bobX + g.sway;
 
     // ---- MG (x1-x2): sinkt weg, sobald die Uzis kommen
-    if (g.gun.twin < 0.98 && g.armUp < 0.98) {
+    if (g.gun.twin < 0.98 && g.arms.up < 0.98) {
       const gx = Math.round(cx - 64 + sway);
-      const gy = Math.round(H - 91 + bobY + g.gun.kicks[0] * 7 * (1 - g.gun.twin) + drop + g.gun.twin * 120 + g.armUp * 130);
+      const gy = Math.round(H - 91 + bobY + g.gun.kicks[0] * 7 * (1 - g.gun.twin) + drop + g.gun.twin * 120 + g.arms.up * 130);
       const fired = g.gun.twin < 0.5 && g.gun.muzzle > 0.3;
       if (fired) {
         if (core) {
@@ -1097,14 +1097,14 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     }
 
     // ---- Zwei Uzis (ab x3): kommen aus den unteren Ecken und zielen auf das Fadenkreuz
-    if (g.gun.twin > 0.02 && g.armUp < 0.98) {
+    if (g.gun.twin > 0.02 && g.arms.up < 0.98) {
       const hot = !g.dead && g.gun.hot;
       for (let i = 0; i < 2; i++) {
         const u = UZIS[i];
         const out = i ? 1 : -1;
         // Rückstoß schiebt die Waffe entlang ihres Laufs zurück: nach unten außen
         const ox = Math.round(sway * 0.6 + out * (g.gun.kicks[i] * 3 + (1 - g.gun.twin) * 40));
-        const oy = Math.round(bobY + g.gun.kicks[i] * 5 + drop + (1 - g.gun.twin) * 110 + g.armUp * 130);
+        const oy = Math.round(bobY + g.gun.kicks[i] * 5 + drop + (1 - g.gun.twin) * 110 + g.arms.up * 130);
         const fired = g.gun.side === i && g.gun.twin > 0.5 && g.gun.muzzle > 0.3;
         if (fired) {
           const mx = cx + u.mx + ox,
@@ -1129,37 +1129,37 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     }
 
     // ---- Sonderwaffe: kommt von unten rechts ins Bild und zielt auf das Fadenkreuz
-    if (g.arm && g.armUp > 0.02) {
-      const art = ARSENAL[g.arm];
-      const w = WEAPONS[g.arm];
-      const t = g.armT;
+    if (g.arms.kind && g.arms.up > 0.02) {
+      const art = ARSENAL[g.arms.kind];
+      const w = WEAPONS[g.arms.kind];
+      const t = g.arms.t;
       let frame = 0,
         jx = 0,
         jy = 0,
         dip = 0,
         flash = 0;
-      if (g.arm === 'shotgun') {
+      if (g.arms.kind === 'shotgun') {
         // durchladen: der Vorderschaft fährt zurück und wieder vor
         frame = t > 0.2 && t < 0.5 ? (t > 0.27 && t < 0.4 ? 2 : 1) : 0;
         flash = 1.25;
-      } else if (g.arm === 'chainsaw') {
-        frame = Math.floor(g.armSpin) % 3;
+      } else if (g.arms.kind === 'chainsaw') {
+        frame = Math.floor(g.arms.spin) % 3;
         // der Motor schüttelt die Säge – beim Schneiden heftig; mit Gas stößt sie nach vorn
-        const amp = 0.5 + g.sawRev * 1.1 + g.sawBite * 2;
-        const push = Math.max(0, g.sawRev - 0.3) * 12;
+        const amp = 0.5 + g.arms.sawRev * 1.1 + g.arms.sawBite * 2;
+        const push = Math.max(0, g.arms.sawRev - 0.3) * 12;
         jx = Math.sin(ui.clock * 71) * amp - push;
         jy = Math.cos(ui.clock * 93) * amp - push * 0.6;
-      } else if (g.arm === 'launcher') {
+      } else if (g.arms.kind === 'launcher') {
         // die Trommel dreht nach dem Schuss eine Kammer weiter
         frame = t < 0.07 ? 0 : t < 0.15 ? 1 : t < 0.23 ? 2 : 0;
         flash = 0.8;
-      } else if (g.arm === 'plasma') {
-        frame = Math.floor(g.armSpin) % 3;
+      } else if (g.arms.kind === 'plasma') {
+        frame = Math.floor(g.arms.spin) % 3;
         flash = 0.55;
       } else {
         // nach dem Schuss ist das Rohr leer: die Waffe taucht ab und kommt geladen wieder
-        const u = (t * g.armRate - 0.3) / 0.55;
-        if (g.armAmmo <= 0) frame = 1;
+        const u = (t * g.arms.rate - 0.3) / 0.55;
+        if (g.arms.ammo <= 0) frame = 1;
         else if (u < 1) {
           if (u > 0) dip = Math.sin(u * Math.PI) * 70;
           frame = u < 0.5 ? 1 : 0;
@@ -1168,8 +1168,8 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       }
       const f = art.frames[frame];
       // Rückstoß schiebt die Waffe entlang ihres Laufs zurück: nach unten rechts
-      const kick = g.armKick * (g.arm === 'plasma' ? 3 : g.arm === 'chainsaw' ? 0 : g.arm === 'launcher' ? 10 : 15);
-      const rise = 1 - g.armUp;
+      const kick = g.arms.kick * (g.arms.kind === 'plasma' ? 3 : g.arms.kind === 'chainsaw' ? 0 : g.arms.kind === 'launcher' ? 10 : 15);
+      const rise = 1 - g.arms.up;
       const ox = Math.round(sway * 0.7 + kick * 0.8 + rise * 50 + jx);
       const oy = Math.round(bobY + kick * 0.6 + drop + rise * 135 + dip + jy);
       if (flash > 0 && g.gun.muzzle > 0.3 && t < 0.12) {
@@ -1179,7 +1179,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       }
       const gx = Math.round(cx + f.ax) + ox,
         gy = Math.round(H / 2 + f.ay) + oy;
-      gun.sprite2d('w_' + g.arm + frame, gx, gy, 1, WHITE, 0, 1, tmpL);
+      gun.sprite2d('w_' + g.arms.kind + frame, gx, gy, 1, WHITE, 0, 1, tmpL);
     }
   }
 
@@ -1400,20 +1400,20 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     }
 
     // ---- Sonderwaffe: Bildchen und was noch in ihr steckt (unten, links der Mitte – dort sitzt sonst die MG)
-    if (g.arm) {
-      const w = WEAPONS[g.arm];
-      const out = g.armOut && g.armAmmo > 0;
-      const ic = r.rects['wi_' + g.arm];
+    if (g.arms.kind) {
+      const w = WEAPONS[g.arms.kind];
+      const out = g.arms.out && g.arms.ammo > 0;
+      const ic = r.rects['wi_' + g.arms.kind];
       // geschultert rückt die Anzeige nach links: in der Mitte steht dann wieder die MG mit ihrem Gurt
-      const ax = cx - 26 - Math.round((1 - g.armUp) * 24);
-      const low = g.armAmmo <= w.ammo * 0.25;
+      const ax = cx - 26 - Math.round((1 - g.arms.up) * 24);
+      const low = g.arms.ammo <= w.ammo * 0.25;
       const col: RGB = !out ? DIM : low && Math.floor(ui.clock * 6) & 1 ? WHITE : w.col;
-      const n = g.arm === 'chainsaw' ? Math.ceil(g.armAmmo) + '%' : String(Math.ceil(g.armAmmo));
-      hud.sprite2d('wi_' + g.arm, ax - ic.w + 1, by - 11 - ic.h + 1, 1, INK);
-      hud.sprite2d('wi_' + g.arm, ax - ic.w, by - 11 - ic.h, 1, out ? WHITE : [0.45, 0.45, 0.5]);
+      const n = g.arms.kind === 'chainsaw' ? Math.ceil(g.arms.ammo) + '%' : String(Math.ceil(g.arms.ammo));
+      hud.sprite2d('wi_' + g.arms.kind, ax - ic.w + 1, by - 11 - ic.h + 1, 1, INK);
+      hud.sprite2d('wi_' + g.arms.kind, ax - ic.w, by - 11 - ic.h, 1, out ? WHITE : [0.45, 0.45, 0.5]);
       hud.text(n, ax, by - 8, 2, col, 1, out ? 0.4 : 0);
       // geschultert: wie man sie wieder in die Hand bekommt
-      if (!out && g.armAmmo > 0 && !ui.touch) hud.text(ui.pad ? 'STICK-KLICK' : 'TAB', ax - ic.w - 4, by - 18, 1, LAV, 1);
+      if (!out && g.arms.ammo > 0 && !ui.touch) hud.text(ui.pad ? 'STICK-KLICK' : 'TAB', ax - ic.w - 4, by - 18, 1, LAV, 1);
       else if (g.core && out) hud.text('RUHT', bx + bw, by - 39, 1, DIM, 1);
     }
 

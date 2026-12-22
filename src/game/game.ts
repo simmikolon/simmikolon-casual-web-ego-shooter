@@ -4,27 +4,27 @@
 // ausfällt, bestimmt der Schwierigkeitsgrad (difficulty.ts).
 //
 // Was die Monster tun, wer wann antritt und der Fürst: ai/. Was die Arenen mitbringen: mechanics/.
-// Schuss, Geschosse, Entladung und was die Kerne anrichten: weapons/.
+// Waffen, Entladung und was die Kerne anrichten: weapons/.
 import { Arena, LAVA_DEPTH, STEP_UP } from './arena';
 import type { ArenaDef } from './arena-def';
 import { DIFFICULTIES, DIFF_DEFAULT, type Difficulty } from './difficulty';
 import { Particles } from './particles';
 import type { Audio } from '../audio';
 import type { Camera, Renderer, RGB, Theme } from '../gfx/renderer';
-import { angDiff, clamp, damp, lerp, rand } from '../core/util';
-import { CORES, CORE_KINDS, type CoreKind, LEVEL_AT, LEVEL_COLORS, LEVEL_NAMES, levelOf, WEAPONS, WEAPON_KINDS, type WeaponKind } from './data/arms';
+import { clamp, damp, lerp, rand } from '../core/util';
+import { CORES, CORE_KINDS, type CoreKind, LEVEL_AT, LEVEL_COLORS, LEVEL_NAMES, levelOf, WEAPONS } from './data/arms';
 import { BILE, BLAZE, DREAD_ORDER, type EType, GAZE, GOLD, GORY, GRAVE, INTRO_ORDER, INTROS, KEEN, type Mark, MARKS, SOUL_OF, WINE, WISP } from './data/enemies';
-import { type Lesson, LESSON_ORDER, LESSONS } from './data/lessons';
+import { type Lesson, LESSON_ORDER, LESSONS, LORE } from './data/lessons';
 import { type MutId, PERKS, PERK_IDS, type PerkId } from './data/perks';
 import type { Arc, Blast, Controls, Decal, Enemy, FlashLight, Pickup, PickupKind, Ring, Spatter, Tracer } from './entities';
-import { BLOOD, BURN_TIME, DASH_STEP, EMBER_COLS, EYE, FLAME, FROST, GRAVITY, INTRO_TIME, LIFE_COOL, mix3, PLAYER_R, S_DOWN, S_DYING, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, SPARK, SPEED, WHITE } from './common';
+import { BLOOD, BURN_TIME, DASH_STEP, EMBER_COLS, EYE, FLAME, FROST, GRAVITY, INTRO_TIME, LIFE_COOL, mix3, PLAYER_R, S_DOWN, S_DYING, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, SPEED, WHITE } from './common';
 import { FLOOD_SLOW, Flood, SPRAY, WATER_SLOW } from './mechanics/flood';
 import { Gates } from './mechanics/gates';
 import { Doors } from './mechanics/doors';
 import { Mist } from './mechanics/mist';
 import { Seals } from './mechanics/seals';
 import { Torch } from './mechanics/torch';
-import { ALARM_LAMP, Lab, TANK_R } from './mechanics/lab';
+import { ALARM_LAMP, Lab } from './mechanics/lab';
 import { brokenK, Scene } from './mechanics/scene';
 // Unwetter, Schnee und Hölle würfeln beim Laden Regen, Flocken und Funken – in dieser Reihenfolge (REFACTORING.md, Fallstrick 2)
 import { ROD_REACH, Storm } from './mechanics/storm';
@@ -49,10 +49,11 @@ import { Squads } from './ai/squads';
 import { Brood } from './ai/brood';
 import { Rifts } from './ai/rifts';
 import { Director } from './ai/director';
+import { Arms } from './weapons/arms';
 import { Blades } from './weapons/blades';
 import { Cores, SHATTER_DELAY } from './weapons/cores';
 import { Discharge, DISCHARGE_LEVEL } from './weapons/discharge';
-import { ARM_MUZZLE, Gun } from './weapons/gun';
+import { Gun } from './weapons/gun';
 import { M_NADE, M_PLASMA, M_ROCKET, Missiles } from './weapons/missiles';
 import { PULL_CORE, PULL_R, Vortices } from './weapons/vortex';
 import { GHOST_LIFE, Wisps } from './weapons/wisps';
@@ -86,38 +87,12 @@ const DASH_DIST = 3.3;
 const DASH_COOL = 1.6;
 /** So oft bekommt man jeden Hinweis insgesamt zu sehen (wie lange er dasteht: INTRO_TIME). */
 const INTRO_TIMES = 2;
-/**
- * Wie oft welcher Hinweis schon gezeigt wurde (zwei Bit je Art bzw. Lektion; was in `seen` keinen
- * Platz mehr hat, steht in `more`). main.ts merkt es sich über die Sitzung hinaus.
- */
-export const LORE = { seen: 0, more: 0, cores: 0, arms: 0, dread: 0 };
 /** Anteil Gezeichneter am Nachschub je gefallenem Fürsten (und seine Obergrenze) */
 const MARK_CHANCE = 0.07,
   MARK_MAX = 0.3;
 
 /** Ein Level fällt erst, wenn der Rausch so weit unter die Schwelle sinkt – sonst flackert die zweite Waffe */
 const LEVEL_HYST = 0.03;
-/** so lange liegt eine Sonderwaffe bereit (s) – wann die nächste kommt: ai/director.ts */
-const ARM_TTL = 45;
-/** so oft erklärt ein Hinweis eine neue Sonderwaffe */
-const ARM_HINTS = 2;
-/** auch die Sonderwaffen feuern im Rausch schneller – um so viel bei vollem Rausch */
-const ARM_HEAT = 0.35;
-// Flinte: ein Kegel aus Schroten, kurze Reichweite, jedes durchschlägt ein Monster und wirft zurück
-const SG_PELLETS = 10,
-  SG_SPREAD = 0.27,
-  SG_RANGE = 11,
-  SG_DMG = 1.8,
-  SG_KICK = 1.7;
-// Kettensäge: schneidet alles im Bogen vor dem Spieler, solange Sprit da ist
-const CS_RANGE = 1.9,
-  CS_ARC = 0.95,
-  CS_TICK = 0.09,
-  CS_DMG = 2,
-  CS_FUEL = 5.5,
-  CS_MAX = 4,
-  CS_HEAL = 4,
-  CS_DAZE = 0.3;
 /** Wie oft der Hinweis zu welchem Kern schon gezeigt wurde (zwei Bit je Kern, wie LORE.seen). */
 const CORE_HINTS = 2;
 export const CORE_TIME = 10;
@@ -128,7 +103,7 @@ const CORE_REFILL = 0.5;
 const ALTAR_Y = 0.66;
 const ALTAR_REACH = 2.5;
 
-// (Schuss, Geschosse, Entladung und was die Kerne anrichten: weapons/)
+// (Waffen, Entladung und was die Kerne anrichten: weapons/)
 
 // ---------------------------------------------------------------- Herzen
 
@@ -340,33 +315,10 @@ export class Game {
   onlyCore: CoreKind | null = null;
   /** aufgesammelte Kerne je Art (für die Auswertung) */
   coreLog: Partial<Record<CoreKind, number>> = {};
-  // Sonderwaffe: welche man hat, was noch in ihr steckt und ob sie gerade in der Hand liegt
-  arm: WeaponKind | null = null;
-  armAmmo = 0;
-  armOut = false;
-  /** 0..1: wie weit sie gehoben ist (0 = MG bzw. Uzis sind dran) */
-  armUp = 0;
-  /** Sekunden seit dem letzten Schuss (Durchladen, Trommel, Nachladen) */
-  armT = 9;
-  armKick = 0;
-  /** läuft mit dem, was sich an der Waffe dreht: Kette, Plasmaspulen */
-  armSpin = 0;
-  private armCool = 0;
-  private armPumped = true;
-  /** Kettensäge: Drehzahl 0..1 und wie frisch der letzte Schnitt ist */
-  sawRev = 0;
-  sawBite = 0;
-  private sawTick = 0;
+  /** Sonderwaffen (weapons/arms.ts) */
+  readonly arms = new Arms(this);
   /** Granaten, Plasmabolzen und Raketen (weapons/missiles.ts) */
   readonly missiles = new Missiles(this);
-  private armBag: WeaponKind[] = [];
-  private lastArm: WeaponKind | null = null;
-  private armTold = new Set<WeaponKind>();
-  /** Zum Testen: nur diese Sonderwaffe kommt vor – bzw. gar keine */
-  onlyArm: WeaponKind | null = null;
-  noArms = false;
-  /** aufgesammelte Sonderwaffen je Art (für die Auswertung) */
-  armLog: Partial<Record<WeaponKind, number>> = {};
   // was die Kerne in die Welt setzen
   /** Kettenblitz, Eissplitter, Zünder (weapons/cores.ts) */
   readonly cores = new Cores(this);
@@ -692,21 +644,6 @@ export class Game {
     return false;
   }
 
-  /** Die Sonderwaffe, mit der gerade gefeuert wird – null, solange MG bzw. Uzis dran sind */
-  get armed(): WeaponKind | null {
-    return this.arm && this.armOut && this.armAmmo > 0 ? this.arm : null;
-  }
-
-  /** Schüsse je Sekunde der Sonderwaffe in der Hand: der Rausch treibt auch sie an */
-  get armRate(): number {
-    return this.arm ? WEAPONS[this.arm].rate * (1 + ARM_HEAT * this.heat) * (this.perks.heavy ? 0.8 : 1) : 1;
-  }
-
-  /** Schwere Kugeln wirken auch in den Sonderwaffen */
-  get armDmg(): number {
-    return 1 + 0.25 * this.perks.heavy;
-  }
-
   /** Unter diesen Wert kühlt der Rausch nicht von selbst ab – er steigt mit den Wellen leicht an */
   private get heatFloor(): number {
     return Math.min(0.3, Math.max(0, this.wave - 1) * 0.03);
@@ -769,7 +706,7 @@ export class Game {
     this.blades.update(dt);
     this.vortices.update(dt);
     this.missiles.update(dt);
-    this.sfx.saw(!this.dead && this.armed === 'chainsaw' ? this.sawRev : 0, this.sawBite > 0.3);
+    this.sfx.saw(!this.dead && this.arms.armed === 'chainsaw' ? this.arms.sawRev : 0, this.arms.sawBite > 0.3);
     this.sfx.stare(this.basilisk.stareVol, this.basilisk.stareK);
     this.toad.update(dt);
     this.updatePickups(dt);
@@ -799,10 +736,7 @@ export class Game {
 
     // Abklingende Effekte
     this.gun.settle(dt);
-    // die leere Waffe bleibt noch einen Augenblick oben, damit man den letzten Schuss sieht
-    this.armUp = damp(this.armUp, !this.dead && this.arm && this.armOut && (this.armAmmo > 0 || this.armT < 0.45) ? 1 : 0, 11, dt);
-    this.armKick = damp(this.armKick, 0, 13, dt);
-    this.sawBite = Math.max(0, this.sawBite - dt * 6);
+    this.arms.settle(dt);
     this.coreFlash = Math.max(0, this.coreFlash - dt * 5);
     this.boomCool = Math.max(0, this.boomCool - dt);
     this.shake = Math.max(0, this.shake - dt * 5 * (0.6 + this.shake));
@@ -1033,7 +967,7 @@ export class Game {
     while (this.level > 1 && this.heat < LEVEL_AT[this.level - 1] - LEVEL_HYST) this.level--;
 
     // der Kern ruht, solange eine Sonderwaffe in der Hand liegt
-    if (this.core && !this.armed) {
+    if (this.core && !this.arms.armed) {
       this.coreT -= dt;
       if (this.coreT <= 0) {
         this.core = null;
@@ -1048,12 +982,8 @@ export class Game {
     this.frost = Math.max(0, this.frost - dt);
     this.coreRain = Math.max(0, this.coreRain - dt);
     if (alt) this.discharge.fire();
-    if (swap && this.arm && this.armAmmo > 0) {
-      this.armOut = !this.armOut;
-      this.armCool = Math.max(this.armCool, 0.25);
-      this.sfx.swap();
-    }
-    this.updateArm(dt, fire);
+    if (swap) this.arms.swap();
+    this.arms.update(dt, fire);
     this.gun.update(dt, fire);
   }
 
@@ -1084,200 +1014,6 @@ export class Game {
     // es genügt, wenn der Kopf über die Kante schaut
     if (A.hasHeights && !A.sight(this.x, this.y + EYE, this.z, this.x + dx * t, e.y + e.def.fly + e.def.h * 0.85, this.z + dz * t)) return -1;
     return t;
-  }
-
-  // ---------------------------------------------------------------- Sonderwaffen
-
-  /** Welche Sonderwaffe als Nächstes bereitliegt: reihum, nie zweimal dieselbe – die erste ist immer die Flinte. */
-  private nextArm(): WeaponKind {
-    if (this.onlyArm) return this.onlyArm;
-    if (!this.lastArm) return (this.lastArm = 'shotgun');
-    if (this.armBag.length === 0) {
-      const bag = WEAPON_KINDS.filter((k) => WEAPONS[k].from <= this.wave && k !== this.lastArm);
-      for (let i = bag.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [bag[i], bag[j]] = [bag[j], bag[i]];
-      }
-      this.armBag = bag;
-    }
-    this.lastArm = this.armBag.pop() ?? 'shotgun';
-    return this.lastArm;
-  }
-
-  /** Legt eine Sonderwaffe in die Arena: ein Stück weg vom Spieler, aber zu Fuß erreichbar. Eine liegengebliebene verschwindet. */
-  spawnArm(kind: WeaponKind = this.nextArm()): void {
-    if (this.dead) return;
-    const w = WEAPONS[kind];
-    const at = this.arena.randomOpen(this.x, this.z, 5, 13, 26);
-    this.pickups = this.pickups.filter((p) => p.kind !== 'arm');
-    const y = this.arena.groundAt(at.x, at.z);
-    this.pickups.push({ x: at.x, y: y + 0.45, z: at.z, kind: 'arm', core: 'split', arm: kind, t: 0, ttl: ARM_TTL, orbit: false, homing: false });
-    this.popup = w.name + ' LIEGT BEREIT!';
-    this.popupCol = w.col;
-    this.popupT = 2.4;
-    this.flashes.push({ x: at.x, y: y + 1, z: at.z, radius: 8, col: w.col, t: 0, life: 0.6, ball: 0.7 });
-    this.parts.burst(at.x, y + 0.8, at.z, 22, w.col, 3.5, 0.8, 0.05, 2.5);
-    this.sfx.armSpawn();
-  }
-
-  /** Nimmt eine Sonderwaffe auf: dieselbe füllt nur auf, eine andere ersetzt die alte. */
-  takeArm(kind: WeaponKind, x = this.x, z = this.z): void {
-    const w = WEAPONS[kind];
-    if (this.arm === kind) this.armAmmo = Math.min(w.ammo * 1.5, this.armAmmo + w.ammo);
-    else {
-      this.arm = kind;
-      this.armAmmo = w.ammo;
-      this.armUp = 0;
-    }
-    this.armOut = true;
-    this.armT = 9;
-    this.armCool = 0.3;
-    this.armPumped = true;
-    this.armLog[kind] = (this.armLog[kind] ?? 0) + 1;
-    if (!this.armTold.has(kind)) {
-      // die ersten paar Male steht dabei, was diese Waffe kann
-      this.armTold.add(kind);
-      const bit = WEAPON_KINDS.indexOf(kind) * 2;
-      if (((LORE.arms >> bit) & 3) < ARM_HINTS) {
-        LORE.arms += 1 << bit;
-        this.introQueue.push({ title: w.name, tip: w.desc, col: w.col, time: INTRO_TIME });
-      }
-    }
-    this.popup = w.name + '!';
-    this.popupCol = w.col;
-    this.popupT = 1.6;
-    this.screenFlash = Math.max(this.screenFlash, 0.14);
-    this.parts.burst(x, this.y + 0.5, z, 18, w.col, 3, 0.6, 0.05, 2);
-    this.flashes.push({ x, y: this.y + 0.6, z, radius: 6, col: w.col, t: 0, life: 0.35, ball: 0 });
-    this.sfx.armPickup();
-  }
-
-  /** Die Sonderwaffe in der Hand: Abzug, Munition und alles, was sich an ihr bewegt. */
-  private updateArm(dt: number, fire: boolean): void {
-    this.armT += dt;
-    this.armCool = Math.max(0, this.armCool - dt);
-    // leer und gesenkt: weg damit
-    if (this.arm && this.armAmmo <= 0 && this.armUp < 0.05) {
-      this.arm = null;
-      this.armOut = false;
-    }
-    if (this.arm === 'shotgun' && !this.armPumped && this.armT > 0.24) {
-      // durchladen: die leere Hülse fliegt nach rechts heraus
-      this.armPumped = true;
-      this.sfx.pump();
-      const fx = Math.cos(this.yaw),
-        fz = Math.sin(this.yaw);
-      this.parts.spawn(this.x + fx * 0.6 - fz * 0.22, this.eyeY + EYE - 0.16, this.z + fz * 0.6 + fx * 0.22, -fz * rand(1.5, 2.4) + this.pvx, rand(1.6, 2.6), fx * rand(1.5, 2.4) + this.pvz, 0.8, 0.045, [0.9, 0.2, 0.18], 11, 0.3);
-    }
-    const arm = this.armed;
-    const ready = arm !== null && this.armUp > 0.8;
-    if (arm !== 'chainsaw') this.sawRev = 0;
-    else {
-      const rev = ready && fire;
-      this.sawRev = damp(this.sawRev, rev ? 1 : 0.3, rev ? 10 : 5, dt);
-      this.armSpin += dt * (1.5 + this.sawRev * 20);
-      if (rev) {
-        this.armAmmo = Math.max(0, this.armAmmo - CS_FUEL * dt);
-        this.armT = 0;
-        this.sawTick -= dt;
-        if (this.sawTick <= 0) {
-          this.sawTick = CS_TICK;
-          this.sawCut();
-        }
-        this.shake = Math.max(this.shake, 0.1 + this.sawBite * 0.3);
-        if (this.armAmmo <= 0) this.armSpent();
-      }
-      return;
-    }
-    if (arm === 'plasma') this.armSpin += dt * (fire && ready ? 14 : 2.5);
-    if (!arm || !ready || !fire || this.armCool > 0) return;
-    this.armCool = 1 / this.armRate;
-    this.armAmmo--;
-    this.armT = 0;
-    this.armKick = 1;
-    if (arm === 'shotgun') this.fireShotgun();
-    else if (arm === 'launcher') this.missiles.fire(M_NADE);
-    else if (arm === 'plasma') this.missiles.fire(M_PLASMA);
-    else this.missiles.fire(M_ROCKET);
-    if (this.armAmmo <= 0) this.armSpent();
-  }
-
-  private armSpent(): void {
-    this.popup = WEAPONS[this.arm!].name + ' LEER';
-    this.popupCol = [0.75, 0.75, 0.8];
-    this.popupT = 1.2;
-    this.sfx.armEmpty();
-  }
-
-  /** Flinte: zehn Schrote in einem Kegel, zur Mitte hin dichter. */
-  private fireShotgun(): void {
-    const mz = ARM_MUZZLE.shotgun;
-    const dmg = SG_DMG * this.armDmg;
-    for (let i = 0; i < SG_PELLETS; i++) {
-      const a = this.yaw + (Math.random() + Math.random() - 1) * SG_SPREAD * 0.5;
-      this.gun.ray(a, WEAPONS.shotgun.col, null, mz, true, dmg, SG_RANGE, SG_KICK);
-    }
-    this.armPumped = false;
-    this.gun.muzzle = 1;
-    this.gun.muzzleLat = mz[0];
-    this.gun.flashIdx = (this.gun.flashIdx + 1 + Math.floor(Math.random() * 2)) % 3;
-    this.shake = Math.min(1.8, this.shake + 0.55);
-    this.sfx.shotgun();
-  }
-
-  /** Kettensäge: schneidet die nächsten Monster im Bogen vor dem Spieler. Was sie trifft, kommt nicht zum Zug. */
-  private sawCut(): void {
-    const A = this.arena;
-    const fx = Math.cos(this.yaw),
-      fz = Math.sin(this.yaw);
-    const near: [number, Enemy][] = [];
-    for (const e of this.enemies) {
-      if (!this.solidFoe(e)) continue;
-      const dx = e.x - this.x,
-        dz = e.z - this.z;
-      const d = Math.hypot(dx, dz);
-      if (d > CS_RANGE + e.def.radius) continue;
-      // was einem auf den Füßen steht, erwischt die Kette immer
-      if (d > 0.7 && Math.abs(angDiff(Math.atan2(dz, dx), this.yaw)) > CS_ARC) continue;
-      if (Math.abs(e.y + e.def.fly + e.def.h * 0.5 - (this.y + 0.5)) > 1.2 + e.def.h * 0.5) continue;
-      if (!A.los(this.x, this.z, e.x, e.z, A.shot)) continue;
-      near.push([d, e]);
-    }
-    const dmg = CS_DMG * this.armDmg;
-    // die Kette frisst sich auch ins Glas der Versuchstanks
-    for (const t of this.lab.tanks) {
-      if (t.down > 0) continue;
-      const dx = t.x - this.x,
-        dz = t.z - this.z;
-      const d = Math.hypot(dx, dz);
-      if (d > CS_RANGE + TANK_R || Math.abs(angDiff(Math.atan2(dz, dx), this.yaw)) > CS_ARC) continue;
-      this.lab.hitTank(t, dmg);
-      this.sawBite = 1;
-    }
-    if (near.length === 0) return;
-    near.sort((a, b) => a[0] - b[0]);
-    for (let i = 0; i < Math.min(CS_MAX, near.length); i++) {
-      const [d, e] = near[i];
-      const n = d || 1;
-      const hx = e.x - ((e.x - this.x) / n) * e.def.hitR * 0.7,
-        hz = e.z - ((e.z - this.z) / n) * e.def.hitR * 0.7;
-      const hy = e.y + e.def.fly + e.def.h * (0.35 + Math.random() * 0.3);
-      // (was die Säge fällt, steht nicht wieder auf)
-      this.rend = true;
-      this.damage(e, dmg, fx * 0.3, fz * 0.3, hx, hy, hz, true);
-      this.rend = false;
-      this.parts.burst(hx, hy, hz, 3, e.def.gore, 4.5, 0.5, 0.06, 2.2);
-      this.spurt(hx, hy, hz, 1, e.def.gore, false, true);
-      if (Math.random() < 0.5) this.parts.burst(hx, hy, hz, 2, SPARK, 4, 0.2, 0.035, 1.5);
-      if (e.state === S_DYING) {
-        // was die Säge fällt, gibt ein wenig Leben zurück
-        if (this.hp < this.maxHp) {
-          this.hp = Math.min(this.maxHp, this.hp + CS_HEAL);
-          this.healFlash = 1;
-        }
-      } else if (e.type !== 'lord') this.brood.stun(e, CS_DAZE);
-    }
-    this.sawBite = 1;
   }
 
   // ---------------------------------------------------------------- Explosionen
@@ -1766,7 +1502,7 @@ export class Game {
   }
 
   /** Merkt vor, dass es bei (x, y, z) gespritzt hat (siehe `spatter`). Ohne Helm verfällt das ungenutzt. */
-  private spurt(x: number, y: number, z: number, amt: number, col: RGB, own = false, fine = false): void {
+  spurt(x: number, y: number, z: number, amt: number, col: RGB, own = false, fine = false): void {
     if (this.spatter.length < 24) this.spatter.push({ x, y, z, amt, col, own, fine });
   }
 
@@ -1965,7 +1701,7 @@ export class Game {
         } else if (p.kind === 'core') {
           this.loadCore(p.core, p.x, p.z);
         } else if (p.kind === 'arm') {
-          this.takeArm(p.arm ?? 'shotgun', p.x, p.z);
+          this.arms.take(p.arm ?? 'shotgun', p.x, p.z);
         } else if (p.kind === 'boon') {
           // der Segen vom Altar: jetzt wird gewählt
           this.boons++;

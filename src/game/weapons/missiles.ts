@@ -169,7 +169,7 @@ export class Missiles {
           if (tk) {
             m.life = m.t;
             // der Plasmabolzen sprengt nichts: er ritzt nur das Glas
-            if (m.kind === M_PLASMA) g.lab.hitTank(tk, PL_DMG * g.armDmg);
+            if (m.kind === M_PLASMA) g.lab.hitTank(tk, PL_DMG * g.arms.dmg);
           }
         }
       }
@@ -188,7 +188,7 @@ export class Missiles {
   /** Einschlag oder Ende der Zündschnur. */
   private ends(m: Missile): void {
     const g = this.g;
-    const k = g.armDmg;
+    const k = g.arms.dmg;
     if (m.kind === M_NADE) {
       g.explode(m.x, m.y + 0.25, m.z, NADE_R, NADE_DMG * k, NADE_PUSH, WEAPONS.launcher.col, 1);
     } else if (m.kind === M_ROCKET) {

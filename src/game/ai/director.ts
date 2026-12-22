@@ -165,7 +165,7 @@ export class Director {
     if (t >= this.nextWave) this.startWave(t);
     if (this.armIn > 0) {
       this.armIn -= dt;
-      if (this.armIn <= 0) g.spawnArm();
+      if (this.armIn <= 0) g.arms.spawn();
     }
     if (g.squads.due > 0) {
       g.squads.due -= dt;
@@ -307,7 +307,7 @@ export class Director {
       g.coreRefill = false;
       g.altarCore();
     }
-    if (!g.noArms && g.wave >= ARM_FROM && (g.wave - ARM_FROM) % ARM_EVERY === 0) this.armIn = ARM_DELAY;
+    if (!g.arms.none && g.wave >= ARM_FROM && (g.wave - ARM_FROM) % ARM_EVERY === 0) this.armIn = ARM_DELAY;
     // Schutzsiegel laden sich mit jeder Welle neu – aufgesammelte bleiben
     g.wards = Math.max(g.wards, g.perks.ward);
     // jede dritte Welle steht unter einem Vorzeichen
