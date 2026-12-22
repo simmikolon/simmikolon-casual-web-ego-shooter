@@ -35,6 +35,7 @@ import { tmpDir } from './ai/common';
 import { Ringer } from './ai/ringer';
 import { Banshee, WAIL, WAIL_R, WAIL_TURN } from './ai/banshee';
 import { FADE_TIME, Wraith } from './ai/wraith';
+import { Thief, THIEF_FROM } from './ai/thief';
 
 export const EYE = 0.6;
 const SPEED = 5.4;
@@ -470,10 +471,6 @@ const FRENZY_TINT: RGB = [1.1, 0.74, 0.5];
 const HOP_AIR = 0.6;
 /** Ein Gallert zerplatzt in zwei der nächstkleineren Art */
 const SPLIT: Partial<Record<EType, EType>> = { slime: 'slimeM', slimeM: 'slimeS' };
-/** Langfinger: ab dieser Welle schleicht einer herein; so lange hat man, bevor er entwischt */
-const THIEF_FROM = 4,
-  THIEF_TIME = 13;
-
 // ---------------------------------------------------------------- Das Grauen
 
 /** Feuerball: die Art des Geschosses (Shot.kind) */
@@ -1044,6 +1041,7 @@ export class Game {
   readonly ringer = new Ringer(this);
   readonly banshee = new Banshee(this);
   readonly wraith = new Wraith(this);
+  readonly thief = new Thief(this);
   shots: Shot[] = [];
   /** Galle der Unken in der Luft und die Pfützen, die sie hinterlässt */
   globs: Glob[] = [];
@@ -1094,17 +1092,6 @@ export class Game {
   acidBurns = 0;
   /** Eigentore: Monster, die an der eigenen Brut zugrunde gingen (Galle, Häschersprung). */
   ownGoals = 0;
-  // Langfinger: der nächste kommt frühestens mit dieser Welle; > 0: er ist unterwegs
-  private thiefWave = THIEF_FROM;
-  private thiefIn = 0;
-  /** sein Fluchtweg: Wegfeld zu einem Ziel fern vom Spieler */
-  private thiefField: Int16Array | null = null;
-  private thiefGoal = { x: 0, z: 0 };
-  private thiefPlan = 0;
-  private thiefStep = 0;
-  /** gesichtete und erlegte Langfinger (für die Auswertung) */
-  thiefSeen = 0;
-  thiefKills = 0;
   /** Zum Testen: nur diese Art kommt als Nachschub – bzw. diese Arten kommen gar nicht */
   only: EType | null = null;
   readonly banned = new Set<EType>();
@@ -3111,7 +3098,7 @@ export class Game {
       this.parts.burst(e.x, cy, e.z, 14, WHITE, 3.5, 0.6, 0.045, 3);
       this.flashes.push({ x: e.x, y: cy, z: e.z, radius: 8, col: GOLD, t: 0, life: 0.45, ball: 0.7 });
       if (byPlayer) {
-        this.thiefKills++;
+        this.thief.kills++;
         this.popup = 'BEUTE!';
         this.popupCol = GOLD;
         this.popupT = 1.8;
@@ -4454,7 +4441,7 @@ export class Game {
           break;
 
         case 'thief':
-          this.thief(e, dt, dist, spd);
+          this.thief.step(e, dt, dist, spd);
           // entwischt?
           if (e.state === S_DYING) continue;
           wx = tmpDir.x;
@@ -5706,106 +5693,6 @@ export class Game {
     if (done) this.hooks = this.hooks.filter((h) => h.state !== 3);
   }
 
-  /**
-   * Langfinger: zählt seine Beute, bis man ihm zu nahe kommt – dann rennt er, immer dorthin, wo
-   * der Spieler nicht ist. Wer ihn erlegt, bevor er sich davonmacht, dem gehört sein Sack.
-   * Schreibt die Wunschbewegung nach tmpDir.
-   */
-  private thief(e: Enemy, dt: number, dist: number, spd: number): void {
-    const A = this.arena;
-    const d = e.def;
-    tmpDir.x = tmpDir.z = 0;
-    if (e.act === 0) {
-      if (dist > 4.5 && e.hp >= e.maxHp && e.t < 5) return;
-      // aufgeschreckt
-      e.act = 1;
-      e.fuse = THIEF_TIME;
-      this.thiefPlan = 0;
-    }
-    e.fuse -= dt;
-    if (e.fuse <= 0) {
-      this.vanish(e);
-      return;
-    }
-    this.thiefPlan -= dt;
-    if (this.thiefPlan <= 0 || !this.thiefField || Math.hypot(e.x - this.thiefGoal.x, e.z - this.thiefGoal.z) < 1.2) this.planEscape(e);
-    A.fieldDir(this.thiefField!, e.x, e.z, tmpDir, true);
-    tmpDir.x *= spd;
-    tmpDir.z *= spd;
-    // er verliert Münzen: eine goldene Spur – und jeder Schritt klimpert
-    if (Math.random() < dt * 22) this.parts.spawn(e.x + rand(-0.15, 0.15), e.y + rand(0.25, 0.6), e.z + rand(-0.15, 0.15), rand(-0.5, 0.5), rand(0.8, 2), rand(-0.5, 0.5), rand(0.4, 0.7), 0.04, GOLD, 7, 1);
-    this.thiefStep -= dt;
-    if (this.thiefStep <= 0) {
-      this.thiefStep = 0.21;
-      this.sfx.jingle(this.volAt(e.x, e.z));
-    }
-    // kurz bevor er entwischt, wird er hektisch
-    if (e.fuse < 2.5 && Math.random() < dt * 14) this.parts.spawn(e.x, e.y + d.h, e.z, rand(-1, 1), rand(1, 2.4), rand(-1, 1), 0.4, 0.045, WHITE, 5, 1);
-  }
-
-  /** Sucht dem Langfinger ein Fluchtziel: weit weg vom Spieler und für ihn früher zu erreichen als für den. */
-  private planEscape(e: Enemy): void {
-    const A = this.arena;
-    const n = A.w * A.h;
-    if (!this.thiefField || this.thiefField.length !== n) this.thiefField = new Int16Array(n);
-    const f = this.thiefField;
-    A.fillField(f, e.x, e.z, true);
-    let best = -1e9,
-      bx = e.x,
-      bz = e.z;
-    for (let k = 0; k < 14; k++) {
-      const p = A.randomOpen(this.x, this.z, 7);
-      const i = Math.floor(p.z) * A.w + Math.floor(p.x);
-      const mine = f[i];
-      if (mine < 0) continue;
-      const his = A.flowWalk[i] < 0 ? 60 : A.flowWalk[i];
-      const score = his - 0.6 * mine + rand(0, 3);
-      if (score > best) {
-        best = score;
-        bx = p.x;
-        bz = p.z;
-      }
-    }
-    this.thiefGoal.x = bx;
-    this.thiefGoal.z = bz;
-    A.fillField(f, bx, bz, true);
-    this.thiefPlan = rand(1.6, 2.4);
-  }
-
-  /** Der Langfinger entwischt: er verschwindet im Boden – samt Sack. */
-  private vanish(e: Enemy): void {
-    e.state = S_DYING;
-    e.t = 0;
-    e.dieT = 0.45;
-    e.struck = true;
-    this.parts.burst(e.x, e.y + 0.15, e.z, 18, DUST, 2.6, 0.6, 0.06, 2, 0.2);
-    this.popup = 'ENTWISCHT!';
-    this.popupCol = [0.8, 0.68, 0.4];
-    this.popupT = 1.6;
-    this.sfx.thiefGone();
-  }
-
-  /** Ein Langfinger schleicht herein – möglichst dort, wo man ihn gleich sieht. */
-  spawnThief(): Enemy {
-    const A = this.arena;
-    const path = A.def.spawnPath ?? 0;
-    let p = A.randomOpen(this.x, this.z, 5, 9, path);
-    for (let k = 0; k < 12 && !A.los(p.x, p.z, this.x, this.z, A.shot); k++) p = A.randomOpen(this.x, this.z, 5, 9, path);
-    const e = this.spawn('thief', p.x, p.z);
-    if (this.mutator !== 'brittle') e.hp = Math.round(e.def.hp + this.wave * 0.5);
-    e.maxHp = e.hp;
-    e.spawnT = 0.7;
-    this.thiefSeen++;
-    this.thiefIn = 0;
-    this.popup = 'EIN LANGFINGER!';
-    this.popupCol = GOLD;
-    this.popupT = 2.2;
-    this.flashes.push({ x: p.x, y: e.y + 0.5, z: p.z, radius: 7, col: GOLD, t: 0, life: 0.6, ball: 0.5 });
-    this.parts.burst(p.x, e.y + 0.4, p.z, 20, GOLD, 3, 0.8, 0.05, 3);
-    this.sfx.thief();
-    return e;
-  }
-
   private updateShots(real: number): void {
     const A = this.arena;
     // unter Raureif hängen auch Speichel und Flüche fast still in der Luft
@@ -6114,9 +6001,9 @@ export class Game {
       } else {
         if (this.wave >= 7 && this.wave % 3 === 1) this.spawnPack('brute');
         // ab und zu schleicht ein Langfinger herein (zum Goldrausch immer) – nie zum Blutmond
-        if ((this.wave >= this.thiefWave || mut === 'gold') && this.wave >= THIEF_FROM && !this.boss) {
-          this.thiefIn = rand(5, 14);
-          this.thiefWave = this.wave + 3 + Math.floor(Math.random() * 2);
+        if ((this.wave >= this.thief.wave || mut === 'gold') && this.wave >= THIEF_FROM && !this.boss) {
+          this.thief.due = rand(5, 14);
+          this.thief.wave = this.wave + 3 + Math.floor(Math.random() * 2);
         }
         // Rotten: je Welle zieht ein fester Trupp gemeinsam ein, später zwei – nur nicht, wenn das
         // Vorzeichen ohnehin bestimmt, was kommt
@@ -6141,9 +6028,9 @@ export class Game {
         }
       }
     }
-    if (this.thiefIn > 0) {
-      this.thiefIn -= dt;
-      if (this.thiefIn <= 0 && !this.boss && this.bossIn <= 0 && this.heraldIn <= 0 && !this.banned.has('thief')) this.spawnThief();
+    if (this.thief.due > 0) {
+      this.thief.due -= dt;
+      if (this.thief.due <= 0 && !this.boss && this.bossIn <= 0 && this.heraldIn <= 0 && !this.banned.has('thief')) this.thief.appear();
     }
     if (this.heraldIn > 0) {
       this.heraldIn -= dt;
