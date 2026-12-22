@@ -73,3 +73,15 @@ export const zumTank = (d) => `(g) => {
 }`;
 /** nah vor eine Mauer, Blick darauf (mit Versatz, damit es schräg abprallt) */
 export const zurMauer = (d, schief = 0.25) => `(g) => { const A = g.arena; for (let k = 0; k < 64; k++) { const a = k * 0.0982; const r = A.ray(g.x, g.z, Math.cos(a), Math.sin(a), 30, A.shot); if (r < 3 || r > 14) continue; g.place(g.x + Math.cos(a) * (r - ${d}), g.z + Math.sin(a) * (r - ${d}), a + ${schief}); return [Math.round(g.x * 10), Math.round(g.z * 10)]; } throw new Error('keine Mauer'); }`;
+
+/**
+ * Das Bild dieses Augenblicks muss zeigen, was gemeint ist – `h.drawn('sprite')`, `h.lit(…)`, `licht(…)` –, sonst
+ * schlägt der Lauf fehl. wert = was dazu in die Messung soll
+ */
+export const zeigt = (wenn, wert = '1') => `(g, h) => { h.paint(); if (!(${wenn})) throw new Error('nicht im Bild: ' + ${JSON.stringify(wenn)}); return ${wert}; }`;
+
+/** Bedingung für zeigt: ein Licht mit diesem Radius und dieser Farbe (nur ihr Verhältnis zählt: die Helligkeit schwankt) */
+export const licht = (radius, [r, g, b]) => {
+  const m = Math.max(r, g, b);
+  return `h.lit((x, y, z, R, r, g, b) => { const m = Math.max(r, g, b); return m > 0 && Math.abs(R - ${radius}) < 1e-4 && Math.abs(r / m - ${r / m}) + Math.abs(g / m - ${g / m}) + Math.abs(b / m - ${b / m}) < 1e-4; }) > 0`;
+};
