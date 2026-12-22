@@ -6,10 +6,11 @@
 // Glut auf der Haut sammelt sich auch anderswo: in der Lava, durch die Pechschädel des Fürsten
 // und die Glutsäulen des Aschefürsten (Game ruft addSear). Böe und Wind (Game.gust, windA,
 // driftX/Z) teilen sich Funkenflug, Unwetter, Schnee und Kulisse. Von außen lesen das HUD
-// (Warnung, Glut, Radar) und main.ts (Bot, Ton, Zoo, Test-Einstieg ?funkensturm, Auswertung).
+// (Warnung, Glut, Radar), bot.ts, app/ambience.ts (Ton) und dev/ (Zoo, Test-Einstieg ?funkensturm,
+// Auswertung).
 //
-// CINDERS wird beim Laden des Moduls gewürfelt – nach RAIN und FLAKES (REFACTORING.md,
-// Fallstrick 2): game.ts importiert dieses Modul direkt nach mechanics/snow.ts.
+// CINDERS wird beim Laden des Moduls gewürfelt – nach RAIN und FLAKES (README,
+// „Umbauen“): game.ts importiert dieses Modul direkt nach mechanics/snow.ts.
 import type { Enemy, Meteor, Blaze } from '../entities';
 import type { Game } from '../game';
 import type { Camera, Renderer, RGB, Theme } from '../../gfx/renderer';

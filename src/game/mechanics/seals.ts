@@ -3,7 +3,7 @@
 // schließlich – die Splitter treffen die Brut davor, der Weg ist frei, das nächste Siegel lädt.
 //
 // Die Siegel sind Gitter der Arena (A.gates mit seal > 0, A.sealed); die Fallgitter laufen dann
-// nicht. Von außen lesen das HUD (Stand, Karte) und main.ts (Auswertung: log).
+// nicht. Von außen lesen das HUD (Stand, Karte) und dev/sim.ts (Auswertung: log).
 import type { Gate } from '../arena';
 import type { Game } from '../game';
 import type { Camera, LightSet, Renderer } from '../../gfx/renderer';

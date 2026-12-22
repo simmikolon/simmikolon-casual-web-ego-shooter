@@ -6,8 +6,8 @@
 // Explosionen (tankRay/tankOnRay, tankAt, hitTank, burstTanks). Dazu der Schneidstrahl des
 // Maschinenfürsten (sweep), den Game in seiner Salve zündet.
 //
-// Von außen lesen das HUD (Warnung, Radar) und main.ts (Bot, Ton, Test-Einstiege ?alarm und
-// ?strahl, Auswertung); die Kulisse taucht ihre Lampen im Alarm in ALARM_LAMP.
+// Von außen lesen das HUD (Warnung, Radar), bot.ts, app/ambience.ts (Ton) und dev/ (Test-Einstiege
+// ?alarm und ?strahl, Auswertung); die Kulisse taucht ihre Lampen im Alarm in ALARM_LAMP.
 import type { Cutter, Enemy, Laser, Tank } from '../entities';
 import type { Game } from '../game';
 import type { Camera, Renderer, RGB, Theme } from '../../gfx/renderer';

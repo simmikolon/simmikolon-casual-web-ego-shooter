@@ -26,7 +26,7 @@ import { Seals } from './mechanics/seals';
 import { Torch } from './mechanics/torch';
 import { Lab } from './mechanics/lab';
 import { Scene } from './mechanics/scene';
-// Unwetter, Schnee und Hölle würfeln beim Laden Regen, Flocken und Funken – in dieser Reihenfolge (REFACTORING.md, Fallstrick 2)
+// Unwetter, Schnee und Hölle würfeln beim Laden Regen, Flocken und Funken – in dieser Reihenfolge (README, „Umbauen“)
 import { ROD_REACH, Storm } from './mechanics/storm';
 import { ICE_GLIDE, ICE_GRIP, ICE_SPEED, NUMB_SLOW, Snow } from './mechanics/snow';
 import { Hell, LAVA_SEAR } from './mechanics/hell';

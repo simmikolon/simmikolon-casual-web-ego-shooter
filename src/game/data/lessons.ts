@@ -30,6 +30,6 @@ export const LESSON_ORDER = Object.keys(LESSONS) as Lesson[];
 
 /**
  * Wie oft welcher Hinweis schon gezeigt wurde (zwei Bit je Art bzw. Lektion; was in `seen` keinen
- * Platz mehr hat, steht in `more`). main.ts merkt es sich über die Sitzung hinaus.
+ * Platz mehr hat, steht in `more`). app/lore.ts merkt es sich über die Sitzung hinaus.
  */
 export const LORE = { seen: 0, more: 0, cores: 0, arms: 0, dread: 0 };

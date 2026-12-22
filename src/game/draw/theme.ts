@@ -2,7 +2,7 @@
 // Blutmond, dann, was die Mechaniken der Arenen daran drehen (Gewitter, Whiteout, Funkensturm, Alarm, Nebelflut),
 // zuletzt die Finsternis.
 //
-// Von außen: Game.theme(); main.ts reicht das Ergebnis an den Renderer und an Game.draw() weiter.
+// Von außen: Game.theme(); app/picture.ts reicht das Ergebnis an den Renderer und an Game.draw() weiter.
 import type { Game } from '../game';
 import type { RGB, Theme } from '../../gfx/renderer';
 import { mix3 } from '../common';

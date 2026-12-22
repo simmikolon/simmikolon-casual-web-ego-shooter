@@ -5,10 +5,10 @@
 //
 // Wie träge Spieler und Brut auf dem Eis sind (ICE_*), rechnet Game beim Laufen; die Böe und der
 // Wind (Game.gust, windA, driftX/Z) teilen sich Schnee, Funkenflug und Kulisse. Von außen lesen
-// main.ts (Test-Einstieg ?whiteout) und Game (Laufen, Kulisse) den Zustand.
+// dev/switches.ts (Test-Einstieg ?whiteout) und Game (Laufen, Kulisse) den Zustand.
 //
-// FLAKES wird beim Laden des Moduls gewürfelt – nach RAIN, vor CINDERS (REFACTORING.md,
-// Fallstrick 2): game.ts importiert dieses Modul direkt nach mechanics/storm.ts.
+// FLAKES wird beim Laden des Moduls gewürfelt – nach RAIN, vor CINDERS (README,
+// „Umbauen“): game.ts importiert dieses Modul direkt nach mechanics/storm.ts.
 import type { Enemy, Icicle } from '../entities';
 import type { Game } from '../game';
 import type { Camera, Renderer, RGB, Theme } from '../../gfx/renderer';

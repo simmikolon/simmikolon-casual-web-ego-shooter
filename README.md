@@ -1005,12 +1005,61 @@ npm run smoke    # Rauchtest: alle Arenen im Zeitraffer und im Bild, gegen eine 
 Der Rauchtest braucht Playwright mit Chromium (`npm i -D playwright && npx playwright
 install chromium`). Zufall und Uhr sind dabei festgelegt; was er prüft und wie man die
 Grundlinie nach einer gewollten Änderung neu schreibt, steht in `scripts/smoke.mjs`.
-Für Umbauten gibt es dazu den Differenzlauf `node scripts/diff-lauf.mjs <szenario> <alter Stand>`:
-Er spielt ein Szenario auf einem alten Git-Stand und auf dem Arbeitsstand und vergleicht jede
-Messung. Fertige Szenarien, je Arena-Mechanik und Gegner eines, liegen in `scripts/szenarien/`.
+Für Umbauten gibt es dazu den Differenzlauf (siehe unten).
 
 Deploy auf Vercel: Repo importieren, fertig – `vercel.json` setzt Vite als
 Framework und `dist` als Ausgabeordner.
+
+### Umbauen
+
+Wer Code umzieht, ohne das Spiel zu ändern, hat zwei Netze:
+
+- **Rauchtest** (`npm run smoke`): 32 Fälle, die Partien als Zahlen, dazu Bilder. Weicht er nach einem
+  reinen Umbau ab, ist der Umbau falsch – die Grundlinie schreibt man nur nach einer gewollten Änderung
+  am Spiel neu. Bilder vergleicht er nur auf dem Rechner, von dem die Grundlinie stammt („anderer Rechner“:
+  dann zählen die Spielstände). Er nimmt auch Namen von Fällen (`npm run smoke -- sim-gruft bild-gruft`).
+- **Differenzlauf** (`node scripts/diff-lauf.mjs <szenario.mjs> <alter Stand>`): spielt ein Szenario auf
+  einem alten Git-Stand und auf dem Arbeitsstand und vergleicht jede Messung: Spielstand, Zufallsfolge,
+  Töne, jeden Zeichenaufruf und jedes Licht, was im Speicher landet und was die Touch-Ebene bekommt. Die
+  Szenarien liegen in `scripts/szenarien/`: je Arena-Mechanik und je Gegner eines, dazu die Waffen, das
+  Zeichnen, die Menüs mit Tasten, Klicks und Berührungen (`menues`), der Autopilot (`bot`) und die Schalter
+  der Adresse (`pruefhilfen`). Aufbau und Schalter stehen im Kopf der Datei. Alle auf einmal (derweil nichts
+  in `src/` und `scripts/` ändern, der Arbeitsstand wird live ausgeliefert):
+
+  ```bash
+  ls scripts/szenarien/*.mjs | xargs -P 4 -I{} node scripts/diff-lauf.mjs {} <alter Stand> --seiten=1
+  ```
+
+  Jeder Lauf endet mit `n/m gleich – <szenario>`; fehlt die Zeile, ist er abgebrochen („Target crashed“:
+  der Speicher war voll; `brut.mjs` darum ohne `--abdeckung` fahren).
+
+Worüber man stolpert:
+
+1. **Reihenfolge des Zufalls.** Code verschieben ist harmlos, ihn in anderer Reihenfolge ausführen nicht:
+   jeder `Math.random`-Aufruf mehr, weniger oder früher ändert die ganze Partie danach. Darum entstehen
+   beim Start auch zwei Partien nacheinander (`App`).
+2. **Zufall beim Laden.** `mechanics/storm.ts`, `snow.ts` und `hell.ts` würfeln Regen, Flocken und Funken
+   schon beim Laden, in dieser Reihenfolge. `game.ts` importiert sie als letzte Mechaniken und vor KI,
+   Waffen und `draw/`; `main.ts` importiert `game.ts` vor allem aus `app/`, `dev/` und `hud.ts`. Das muss
+   so bleiben, und kein anderes Modul darf beim Laden würfeln.
+3. **Reihenfolge der Lichter.** Sie werden nach Wichtigkeit gesammelt, und das Limit schneidet hinten ab.
+   Wer Lichter an anderer Stelle einsammelt, ändert Bilder.
+4. **Grün heißt nicht abgedeckt.** `npm run smoke -- --abdeckung` schreibt nach `smoke-out/abdeckung.txt`,
+   welche Zeilen in keinem Fall liefen; der Differenzlauf ergänzt den Bericht mit demselben Schalter. Für
+   Zweige, die dort stehen, erst ein Szenario schreiben, dann umziehen.
+5. **„gleich“ heißt nur, dass beide Stände dasselbe tun** – auch wenn das Szenario an seinem Zweck
+   vorbeiläuft. Neue Szenarien einmal mit `--zeigen` ansehen und die Gegenprobe machen: einen Wert ändern
+   oder zwei Schritte vertauschen, der Lauf muss ANDERS melden.
+6. **Umbenannte Felder** in den Szenarien vorn ergänzen, die alten stehen lassen (`'flood.phase|floodPhase'`),
+   dann laufen sie gegen alte wie neue Stände. Gibt es einen Pfad in `watch` nicht, steht auf beiden Seiten
+   `undefined`, und die Messung sagt nichts.
+7. **Alte Rümpfe gegen neue vergleichen** (aus git, mit den Umbenennungen, per Skript): das findet auch, was
+   kein Lauf erreicht. `tsc --noUnusedLocals` meldet vier bekannte Stellen (`audio.ts`, `art/labor.ts`,
+   `mechanics/hell.ts`, `ai/toad.ts`); mehr heißt, dass beim Umzug etwas übrig geblieben ist.
+
+Das Muster im Code: Was eigenen Stand hat, ist eine Klasse und bekommt den Besitzer übergeben (`new Flood(game)`,
+`new ChoiceMenu(app)`), der Rest ist eine Funktion `f(app, …)` bzw. `f(g, …)`. Zugegriffen wird direkt auf die
+Instanz (`game.flood.level`, `app.settings.crt`), ohne Weiterleitungen.
 
 ## Technik
 
@@ -1056,8 +1105,24 @@ Framework und `dist` als Ausgabeordner.
 
 ```
 src/
-  main.ts          Hauptschleife, Spielzustände
-  hud.ts           HUD und Menüs
+  main.ts          Einstieg: Aufbau und Hauptschleife
+  app/             das Programm um das Spiel herum; app.ts hält den gemeinsamen Stand (Spielzustand,
+                   laufende Partie, gewählte Arena und Stufe) und wechselt ihn (starten, pausieren,
+                   zurück in den Titel), alle anderen bekommen die App übergeben
+    controls.ts    Eingaben: der Mensch am Steuer, globale Tasten, was sie in den Menüs bedeuten
+    play.ts        ein Bild lang spielen
+    menus/         die übrigen Zustände, je eine Datei: title.ts, paused.ts, choice.ts (Segenswahl),
+                   settings.ts (Einstellungen), dead.ts – gezeichnet werden sie in hud.ts
+    picture.ts     ein Bild zeichnen: Kamera, Welt, Helm, HUD (Werte dafür: ui.ts), Nachbearbeitung
+    ambience.ts    der Klang der Arena: Wasser, Sturm, Glut, Labor, Nebel
+    settings.ts    Einstellungen: Regler und Schalter
+    progress.ts    Bestwerte und freigeschaltete Arenen; lore.ts: welche Ersthinweise schon kamen
+    store.ts       was der Browser sich merkt (localStorage)
+  bot.ts           der Autopilot (?bot, ?sim)
+  dev/             Hilfen zum Testen: switches.ts (Schalter der Adresse, die an der Partie drehen),
+                   sim.ts (?sim), zoo.ts (?zoo), art.ts (?debug=art)
+  params.ts        die Schalter in der Adresse
+  hud.ts           HUD und Menüs zeichnen
   input.ts         Tastatur, Maus, Touch, Gamepad
   touchpad.ts      Touch-Steuerung für Mobilgeräte (Stick, Zielfläche, Knöpfe)
   audio.ts         Effekte + adaptive Musik

@@ -2,7 +2,7 @@
 //
 // Die Flut kündigt sich an, steigt, steht, läuft ab und ruht dann eine Weile. Wer tief genug in
 // ihr steht, wird langsam (Spieler wie Brut) und verliert im Takt Leben. Den Pegel lesen auch der
-// Renderer (Wasserfläche), main.ts (Bot) und das HUD (Warnung), dazu Game überall dort, wo etwas
+// Renderer (Wasserfläche), der Bot (bot.ts) und das HUD (Warnung), dazu Game überall dort, wo etwas
 // auf dem Boden liegt oder landet.
 import { FLOOD_TOP } from '../arena';
 import type { Game } from '../game';

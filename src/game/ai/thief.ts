@@ -1,8 +1,8 @@
 // Langfinger: zählt seine Beute, bis man ihm zu nahe kommt – dann rennt er, immer dorthin, wo der
 // Spieler nicht ist. Wer ihn erlegt, bevor er entwischt, dem gehört sein Sack (kill()).
 //
-// Wann der nächste kommt, entscheidet die Regie (thief.wave, thief.due); main.ts ruft appear() mit
-// &dieb und liest seen und kills für die Auswertung.
+// Wann der nächste kommt, entscheidet die Regie (thief.wave, thief.due); dev/ ruft appear() mit
+// &dieb (switches.ts) und liest seen und kills für die Auswertung (sim.ts).
 import type { Enemy } from '../entities';
 import type { Game } from '../game';
 import { rand } from '../../core/util';

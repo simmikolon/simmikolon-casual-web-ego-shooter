@@ -1,4 +1,4 @@
-// Menüs und Steuerung (main.ts): Titel, Arena- und Stufenwahl, Einstellungen, Pause, Segenswahl, Tod, zurück in den
+// Menüs und Steuerung (src/app/): Titel, Arena- und Stufenwahl, Einstellungen, Pause, Segenswahl, Tod, zurück in den
 // Titel, Freischalten, globale Tasten, Laufen und Drehen – ohne Bot, mit echten Tasten, Klicks und Berührungen.
 // Der Differenzlauf misst dabei den ganzen Ablauf der Hauptschleife (Zeile „title ~…“ am Ende jeder Messung).
 //

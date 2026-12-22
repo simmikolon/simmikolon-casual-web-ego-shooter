@@ -5,10 +5,10 @@
 // Lachen leiten den Schlag an alle, die darin stehen.
 //
 // Die Böe (Game.gust) teilt sich das Unwetter mit Schnee und Funkenflug, ebenso Game.stormRoof und
-// Game.exposed. Von außen lesen das HUD (Warnung) und main.ts (Bot, Zoo, Test-Einstieg ?front,
-// Auswertung).
+// Game.exposed. Von außen lesen das HUD (Warnung), bot.ts und dev/ (Zoo, Test-Einstieg
+// ?front, Auswertung).
 //
-// RAIN wird beim Laden des Moduls gewürfelt – vor FLAKES und CINDERS (REFACTORING.md, Fallstrick 2):
+// RAIN wird beim Laden des Moduls gewürfelt – vor FLAKES und CINDERS (README, „Umbauen“):
 // game.ts muss dieses Modul vor allen anderen Modulen mit Zufall beim Laden importieren.
 import type { Bolt, Enemy } from '../entities';
 import type { Game } from '../game';

@@ -3,8 +3,8 @@
 // Weile und zieht sich wieder zurück – nur an der Glut bleibt es klar.
 //
 // Das Nebelfeld je Zelle geht als Textur an den Renderer; dazu die Farbstimmung (Himmel und Ferne
-// verschwimmen) und ein Hof um die Lichter. Von außen lesen das HUD (Warnung) und main.ts (Ton,
-// Test-Einstieg ?nebel, Auswertung).
+// verschwimmen) und ein Hof um die Lichter. Von außen lesen das HUD (Warnung), app/ambience.ts (Ton) und
+// dev/ (Test-Einstieg ?nebel, Auswertung).
 import type { Game } from '../game';
 import type { Camera, Renderer, RGB, Theme } from '../../gfx/renderer';
 import { clamp, damp, rand } from '../../core/util';
