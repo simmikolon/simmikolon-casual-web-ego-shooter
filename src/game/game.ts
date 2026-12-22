@@ -11,12 +11,12 @@ import { Particles } from './particles';
 import type { Audio } from '../audio';
 import type { Camera, Renderer, RGB, Theme } from '../gfx/renderer';
 import { clamp, damp, lerp, rand } from '../core/util';
-import { CORES, CORE_KINDS, type CoreKind, LEVEL_AT, LEVEL_COLORS, LEVEL_NAMES, levelOf, WEAPONS } from './data/arms';
+import { CORES, CORE_KINDS, type CoreKind, LEVEL_AT, LEVEL_COLORS, LEVEL_NAMES, levelOf } from './data/arms';
 import { BILE, BLAZE, DREAD_ORDER, type EType, GAZE, GOLD, GORY, GRAVE, INTRO_ORDER, INTROS, KEEN, type Mark, MARKS, SOUL_OF, WINE, WISP } from './data/enemies';
 import { type Lesson, LESSON_ORDER, LESSONS, LORE } from './data/lessons';
 import { type MutId, PERKS, PERK_IDS, type PerkId } from './data/perks';
 import type { Arc, Blast, Controls, Decal, Enemy, FlashLight, Pickup, PickupKind, Ring, Spatter, Tracer } from './entities';
-import { BLOOD, BURN_TIME, DASH_STEP, EMBER_COLS, EYE, FLAME, FROST, GRAVITY, INTRO_TIME, LIFE_COOL, mix3, PLAYER_R, S_DOWN, S_DYING, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, SPEED, WHITE } from './common';
+import { BLOOD, BURN_TIME, CANDLE, DASH_STEP, EMBER_COLS, EYE, FLAME, FROST, GRAVITY, INTRO_TIME, LIFE_COOL, mix3, PLAYER_R, S_DOWN, S_DYING, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, SOUL, SPEED, WHITE } from './common';
 import { FLOOD_SLOW, Flood, SPRAY, WATER_SLOW } from './mechanics/flood';
 import { Gates } from './mechanics/gates';
 import { Doors } from './mechanics/doors';
@@ -59,6 +59,7 @@ import { Vortices } from './weapons/vortex';
 import { Wisps } from './weapons/wisps';
 // Was draw() zeichnet, ohne dass es zu einer Mechanik, einem Monster oder einer Waffe gehört
 import { drawArcs, drawDecals, drawFlashes, drawRings, drawTracers, flashLights, ringLights } from './draw/effects';
+import { altarLoot, drawAltarBeam, drawLoot, lootLights } from './draw/loot';
 import { themeOf } from './draw/theme';
 
 // ---------------------------------------------------------------- Glut
@@ -148,7 +149,6 @@ const WARD_MAX = 3;
 const LIFE_CHANCE = 0.003,
   LIFE_CHANCE_BIG = 0.08,
   LIFE_FIRST = 60;
-export const CANDLE: RGB = [1, 0.8, 0.42];
 /**
  * Seelen: jeder Kill füllt die Seelenschale. Ist sie voll, wartet über dem Altar ein Segen –
  * so kommt man auch zwischen den Fürsten zu Segen. Jeder weitere kostet mehr.
@@ -156,7 +156,6 @@ export const CANDLE: RGB = [1, 0.8, 0.42];
 const SOUL_FIRST = 60,
   SOUL_STEP = 60,
   SOUL_CURVE = 6;
-export const SOUL: RGB = [0.86, 0.6, 1];
 /** So viele Seelen kostet der nächste Segen am Altar, wenn schon n geholt sind */
 function soulCost(n: number, diff: Difficulty): number {
   return (SOUL_FIRST + SOUL_STEP * n + SOUL_CURVE * n * n) * diff.souls;
@@ -1906,13 +1905,7 @@ export class Game {
       }
     }
     // wartet ein Kern am Altar, nimmt der Kristall dessen Farbe an – sonst die eines wartenden Segens
-    let altar: Pickup | null = null,
-      boon: Pickup | null = null;
-    for (const p of this.pickups) {
-      if (!p.orbit) continue;
-      if (p.kind === 'core') altar = p;
-      else boon = p;
-    }
+    const { altar, boon } = altarLoot(this);
     // in weitläufigen Arenen brennen ferne Lichter nicht mit: sie blenden mit dem Abstand aus
     const far = A.lights.length > 32;
     let reach = A.def.lightReach ?? 25;
@@ -1974,21 +1967,7 @@ export class Game {
     // Fallgitter: rotes Glimmen, wo der Weg versperrt ist; was gleich wechselt, flackert
     if (!A.sealed) this.gates.lights(L, time, dk);
     this.shots.lights(L);
-    for (const p of this.pickups) {
-      if (p.kind === 'heart') L.add(p.x, p.y + 0.22, p.z, 2.2, 0.9, 0.15, 0.3);
-      else if (p.kind === 'over') L.add(p.x, p.y + 0.22, p.z, 3, 1.0, 0.8, 0.2);
-      else if (p.kind === 'ward') L.add(p.x, p.y + 0.22, p.z, 3, 0.35, 0.6, 1.1);
-      else if (p.kind === 'frost') L.add(p.x, p.y + 0.22, p.z, 3.2, 0.5, 0.85, 1.1);
-      else if (p.kind === 'life') L.add(p.x, p.y + 0.3, p.z, 3.4, 1.1, 0.7, 0.25);
-      else if (p.kind === 'boon') L.add(p.x, p.y + 0.25, p.z, 3.8, SOUL[0] * 1.2, SOUL[1] * 1.2, SOUL[2] * 1.2);
-      else if (p.kind === 'arm') {
-        const c = WEAPONS[p.arm ?? 'shotgun'].col;
-        L.add(p.x, p.y + 0.3, p.z, 4.2, c[0] * 1.3, c[1] * 1.3, c[2] * 1.3);
-      } else if (!p.orbit) {
-        const c = CORES[p.core].col;
-        L.add(p.x, p.y + 0.25, p.z, 3.6, c[0] * 1.3, c[1] * 1.3, c[2] * 1.3);
-      }
-    }
+    lootLights(this, L);
     this.blades.lights(L);
     this.wisps.lights(L);
     this.missiles.lights(L);
@@ -2340,69 +2319,14 @@ export class Game {
     this.shots.draw(r, time, rx, rz);
     this.toad.drawGlobs(r, time, rx, rz);
     this.lord.draw(r, cam, time);
-    for (const p of this.pickups) {
-      if (p.ttl < 3.5 && Math.floor(p.t * 8) & 1) continue; // blinkt vor dem Verschwinden
-      const spin = Math.max(0.2, Math.abs(Math.cos(p.t * 3.2)));
-      // in der Flut treibt die Beute oben
-      const y = (p.orbit ? p.y : Math.max(p.y, this.flood.level + 0.06)) + (p.orbit ? 0 : Math.sin(p.t * 4) * 0.07);
-      if (p.kind === 'heart') r.world.billboard(r.rects.heart, rx, rz, p.x, y, p.z, (15 / 32) * spin, 13 / 32, WHITE);
-      else if (p.kind === 'over') r.world.billboard(r.rects.over, rx, rz, p.x, y, p.z, (13 / 32) * 1.2 * spin, (15 / 32) * 1.2, WHITE);
-      else if (p.kind === 'ward') r.world.billboard(r.rects.ward, rx, rz, p.x, y, p.z, (13 / 32) * 1.15 * spin, (15 / 32) * 1.15, WHITE);
-      else if (p.kind === 'frost') {
-        // der Eisstern dreht sich nicht, er funkelt
-        const sz = (15 / 32) * (1.1 + 0.08 * Math.sin(p.t * 6));
-        r.world.billboard(r.rects['frost' + (Math.floor(p.t * 5) & 1)], rx, rz, p.x, y, p.z, sz, sz, WHITE);
-        r.add.disc(rx, rz, p.x, y + sz * 0.5, p.z, 0.45, FROST[0], FROST[1], FROST[2], 0.22 + 0.08 * Math.sin(p.t * 6));
-      } else if (p.kind === 'life') {
-        // die Kerze steht still, nur ihre Flamme flackert
-        r.world.billboard(r.rects['candle' + (Math.floor(p.t * 9) & 1)], rx, rz, p.x, y, p.z, (9 / 32) * 1.3, (15 / 32) * 1.3, WHITE);
-        r.add.disc(rx, rz, p.x, y + 0.5, p.z, 0.42, CANDLE[0], CANDLE[1], CANDLE[2], 0.24 + 0.1 * Math.sin(p.t * 11));
-      } else if (p.kind === 'boon') {
-        // der Segen: ein Stern, der pulsiert – von überall her an seiner Lichtsäule zu erkennen
-        const sz = (15 / 32) * (1.25 + 0.14 * Math.sin(p.t * 5));
-        r.world.billboard(r.rects['boon' + (Math.floor(p.t * 6) & 1)], rx, rz, p.x, y, p.z, sz, sz, WHITE);
-        r.add.disc(rx, rz, p.x, y + sz * 0.5, p.z, 0.55, SOUL[0], SOUL[1], SOUL[2], 0.32 + 0.12 * Math.sin(p.t * 5));
-        if (p.orbit) {
-          const k = 0.75 + 0.25 * Math.sin(time * 5 + 1);
-          r.add.beam(p.x, y + 0.3, p.z, p.x, y + 9, p.z, cam.x, cam.y, cam.z, 0.14, SOUL[0], SOUL[1], SOUL[2], 0.1 * k);
-          r.add.beam(p.x, y + 0.3, p.z, p.x, y + 9, p.z, cam.x, cam.y, cam.z, 0.04, SOUL[0], SOUL[1], SOUL[2], 0.34 * k);
-        }
-      } else if (p.kind === 'arm') {
-        // Sonderwaffe: schwebt in ihrer Lichtsäule, von überall im Hof zu sehen
-        const c = WEAPONS[p.arm ?? 'shotgun'].col;
-        const rect = r.rects['wi_' + (p.arm ?? 'shotgun')];
-        const w = rect.w / 42,
-          h = rect.h / 42;
-        const k = 0.75 + 0.25 * Math.sin(time * 5 + 2);
-        r.world.billboard(rect, rx, rz, p.x, y - h * 0.5 + 0.12, p.z, w, h, WHITE);
-        r.add.disc(rx, rz, p.x, y + 0.12, p.z, 0.75, c[0], c[1], c[2], 0.16 + 0.06 * k);
-        r.add.beam(p.x, y + 0.3, p.z, p.x, y + 9, p.z, cam.x, cam.y, cam.z, 0.16, c[0], c[1], c[2], 0.1 * k);
-        r.add.beam(p.x, y + 0.3, p.z, p.x, y + 9, p.z, cam.x, cam.y, cam.z, 0.045, c[0], c[1], c[2], 0.34 * k);
-        r.add.ring(p.x, Math.max(A.groundAt(p.x, p.z), this.flood.level) + 0.03, p.z, 0.5 + 0.12 * Math.sin(p.t * 3), c[0], c[1], c[2], 0.5);
-      } else {
-        // Kerne drehen sich nicht, sie pulsieren – so bleibt das Symbol lesbar
-        const c = CORES[p.core].col;
-        const sz = (17 / 32) * (1.12 + 0.1 * Math.sin(p.t * 7));
-        r.world.billboard(r.rects['core_' + p.core + (Math.floor(p.t * 6) & 1)], rx, rz, p.x, y, p.z, sz, sz, WHITE);
-        r.add.disc(rx, rz, p.x, y + sz * 0.5, p.z, 0.5, c[0], c[1], c[2], 0.3 + 0.1 * Math.sin(p.t * 7));
-      }
-      if (!p.orbit) r.shadows.floorDisc(p.x, A.surfaceAt(p.x, p.z) + 0.01, p.z, 0.2, 0, 0, 0, 0.4);
-    }
+    drawLoot(this, r, cam, time, rx, rz);
     // ---- was die Kerne in die Welt setzen: Sägeblätter, Geister, Schlünde
     this.blades.draw(r, rx, rz);
     // ---- was die Sonderwaffen verschießen
     this.missiles.draw(r, rx, rz);
     this.wisps.draw(r, rx, rz);
     this.vortices.draw(r, time, rx, rz);
-    if (altar) {
-      // Lichtsäule über dem Altar: von überall im Hof zu sehen
-      const c = CORES[altar.core].col;
-      const al = A.def.altar;
-      const k = 0.75 + 0.25 * Math.sin(time * 6);
-      const ay = A.baseAt(al.x, al.z);
-      r.add.beam(al.x, ay + 0.5, al.z, al.x, ay + 9, al.z, cam.x, cam.y, cam.z, 0.2, c[0], c[1], c[2], 0.1 * k);
-      r.add.beam(al.x, ay + 0.5, al.z, al.x, ay + 9, al.z, cam.x, cam.y, cam.z, 0.05, c[0], c[1], c[2], 0.38 * k);
-    }
+    if (altar) drawAltarBeam(this, r, cam, time, altar);
 
     this.parts.draw(r.world, rx, rz, cam.x, cam.z);
 

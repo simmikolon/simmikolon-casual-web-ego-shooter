@@ -50,6 +50,10 @@ export const EMBER_COLS: RGB[] = [
 ];
 /** So lange brennt ein Monster, das Feuer gefangen hat (s) */
 export const BURN_TIME = 3;
+/** Kerzenschein der Lebenslichter */
+export const CANDLE: RGB = [1, 0.8, 0.42];
+/** Farbe der Seelen: die Seelenschale und der Segen, der über dem Altar wartet */
+export const SOUL: RGB = [0.86, 0.6, 1];
 /** Staub, wo etwas aufschlägt oder aufsetzt */
 export const DUST: RGB = [0.6, 0.62, 0.56];
 /** Dorthin färben sich Nebel und Schneetreiben unter dem Blutmond */
