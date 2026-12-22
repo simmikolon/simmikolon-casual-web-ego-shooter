@@ -1,4 +1,4 @@
-# Umbau: Übergabe für Stufe 3c
+# Umbau: Übergabe für Stufe 3d
 
 Arbeitsnotiz für den laufenden Umbau. Wenn alle Stufen erledigt sind, wird diese Datei gelöscht.
 
@@ -28,6 +28,9 @@ lesen können. **Kein Verhalten ändern.** Kein Gameplay, keine Balance, keine O
   Ausgangsstand `c96b6d5`. Was wohin gezogen ist, steht unten.
 - **Stufe 3b:** Waffen und Kerne aus `Game` gelöst, acht Klassen unter `game/weapons/`. Rauchtest nach jedem
   Commit unverändert, dazu vier neue Szenarien (56 Fälle) gegen den Ausgangsstand `5fb22fd`.
+- **Stufe 3c:** `draw()` zerlegt. Gezeichnet wird in den Klassen, denen die Dinge gehören, der Rest unter
+  `game/draw/`. Rauchtest nach jedem Commit unverändert, dazu misst der Differenzlauf jetzt jeden Zeichenaufruf und
+  jedes Licht; ein neues Szenario (`zeichnen`, 29 Fälle) gegen den Ausgangsstand `fbbde5a`.
 - **Nachgezogen:** zwei Branches, die vor Stufe 1 abgezweigt und nie in den Haupt-Branch
   gekommen waren: `claude/zealous-noether-g9h81k` (Balance: Pforten erst als Front, Zorn flacht
   ab) und `claude/pensive-meitner-y1vzg9` (neue Brut: das Grauen, die Wichte, der Schwarm).
@@ -38,8 +41,9 @@ lesen können. **Kein Verhalten ändern.** Kein Gameplay, keine Balance, keine O
   neuen Brut: beide Branches zusammen im alten Code); der umgebaute Stand trifft sie genau, dazu
   Differenzläufe gegen dieselben Stände.
 
-`game/game.ts` hat noch ca. 2 740 Zeilen (vor Stufe 2 ca. 10 100, vor 3a ca. 7 850, vor 3b ca. 4 130). Davon sind
-ca. 160 Zeilen Tuning-Konstanten, der Rest ist die Klasse `Game`; `draw()` allein hat ca. 830.
+`game/game.ts` hat noch ca. 1 920 Zeilen (vor Stufe 2 ca. 10 100, vor 3a ca. 7 850, vor 3b ca. 4 130, vor 3c
+ca. 2 740); `draw()` ist auf 90 Zeilen geschrumpft und nur noch das Inhaltsverzeichnis des Bildes. Offen ist `boot()`
+in `main.ts` (ca. 1 470 Zeilen).
 
 ## Stufe 2: Arena-Mechaniken (erledigt)
 
@@ -120,14 +124,17 @@ if (A.hasWater) this.flood.spray(dt);
      `node scripts/diff-lauf.mjs <szenario.mjs> <alter Stand>` den alten gegen den neuen Stand
      fahren (Aufbau im Kopf der Datei). Mit `--selbst` vorher prüfen, ob das Szenario stabil ist.
    - Die Szenarien liegen in `scripts/szenarien/`: je Mechanik und je KI-Klasse eine Datei,
-     `schuss`, `waffen`, `kerne` und `entladung` für die Waffen, dazu `brut.mjs` für die neue Brut und die
-     Balance; Helfer (einen Trupp aufstellen, töten, ablesen) in
+     `schuss`, `waffen`, `kerne` und `entladung` für die Waffen, `zeichnen` für das Bild (Schaukästen: jede Art in
+     jedem Zustand, jede Beute, jedes Geschoss, alles zugleich, in allen Arenen), dazu `brut.mjs` für die neue Brut
+     und die Balance; Helfer (einen Trupp aufstellen, töten, ablesen) in
      `lib/trupp.mjs`. Ihre Pfade haben Alternativen (`neu|alt`), sie laufen also auch gegen Stände vor
      Stufe 2, 3a bzw. 3b. Beim nächsten Umzug die neuen Pfade **vorn** ergänzen, die alten stehen lassen.
    - Alle fahren (`<alter Stand>` = der Ausgangsstand der Stufe), vier zugleich, je eine Browser-Seite:
      `ls scripts/szenarien/*.mjs | xargs -P 4 -I{} node scripts/diff-lauf.mjs {} <alter Stand> --seiten=1`
-     (ca. 26 Minuten auf 4 Kernen). Derweil nichts in `src/` und `scripts/` ändern: der Arbeitsstand wird
-     live ausgeliefert.
+     (ca. 11 Minuten auf 4 Kernen, wenn die Messungen des alten Stands schon abgelegt sind; beim ersten Lauf gegen
+     einen neuen Ausgangsstand deutlich länger). Derweil nichts in `src/` und `scripts/` ändern: der Arbeitsstand wird live ausgeliefert. Wer
+     weiterarbeiten will, prüft eine Kopie: `git archive <commit> | tar -x -C <kopie>`, darin `node_modules` und
+     `smoke-out/laeufe` als Verknüpfung, `GIT_DIR` auf das Repo gesetzt.
    - Die Messungen des alten Stands legt der Differenzlauf in `smoke-out/laeufe/` ab und nimmt sie beim nächsten
      Mal von dort, solange Szenario, Messcode und Browser dieselben sind; `--frisch` fährt ihn neu. Ein einzelner
      Fall: `--nur=<text>`. Mit `store: { auto: 1 }` startet ein Fall mit gespeicherten Einstellungen; so laufen auch
@@ -135,6 +142,15 @@ if (A.hasWater) this.flood.spray(dt);
      weil sie nach der echten Uhr geht).
    - Gemessen werden seit 3b auch die **Töne** (welcher, womit, in welcher Reihenfolge). `h.heard('zap')` sagt im
      Szenario, wie oft einer kam.
+   - Seit 3c misst er auch **das Bild**: jeden Zeichenaufruf mit allen Werten (ungerundet), jedes Licht, Grundlicht,
+     Kamera, Farbstimmung und alles, was `r.render` bekommt, in einer Prüfsumme, die die Reihenfolge merkt – in jedem
+     Bild aus `frames` und zusätzlich nach jedem `update`-Schritt und jedem `eval`. Wirklich gemalt wird nur, wovon
+     ein Foto kommt (`--voll` malt alles). Im Szenario: `h.drawn('saw0')`, `h.lit(…)`, `h.paint()`; aus
+     `lib/trupp.mjs` `zeigt(wenn, wert)` und `licht(radius, [r, g, b])`: sie schlagen fehl, wenn das Erwartete nicht im
+     Bild ist.
+   - Wer Messcode oder ein Szenario ändert, fährt den alten Stand einmal neu (die Ablage hängt daran).
+   - Der Rauchtest nimmt Namen von Fällen (`npm run smoke -- sim-gruft bild-gruft …`): auf drei Prozesse verteilt
+     braucht er ca. 55 statt 87 Sekunden. Nachzählen, dass zusammen 32 Fälle „ok“ melden.
    - Ein Szenario, das sich im Zoo abspielt, misst nichts: dort steht die Zeit still. Ohne `&bot` läuft
      sie nur in den `update`-Schritten, `frames` zeichnet dann bloß.
    - Eine Weiche im Szenario nie nach `g.lord ?? g`: im alten Stand heißt oft eine **Methode** so wie
@@ -161,7 +177,7 @@ if (A.hasWater) this.flood.spray(dt);
    `git rev-list --count origin/<Haupt-Branch>..origin/<branch>` prüfen und, was fehlt, zuerst
    hereinholen. In einer Cloud-Sitzung ist der Klon flach: erst `git fetch --unshallow origin`, sonst zählt der
    Befehl für alte Branches Unsinn.
-   Vor 3b geprüft: alles ist im Haupt-Branch, bis auf einen. Bewusst liegen geblieben ist seit 3a
+   Vor 3b und vor 3c geprüft: alles ist im Haupt-Branch, bis auf einen. Bewusst liegen geblieben ist seit 3a
    `claude/pensive-gates-bop459` (Touch-Steuerung, ein Commit). Er ändert
    `input.ts`, `hud.ts` und `main.ts` – vor dem Aufteilen von `boot()` entscheiden, ob er zuerst hereinkommt.
 
@@ -254,86 +270,112 @@ Zeile gelaufen, bis auf Absicherungen: Teilen durch null (`|| 1`, `|| 0.001`) un
 
 **Aufgefallen, nicht geändert:** `gun.frame` wird bei jedem Schuss umgeschaltet, aber nirgends gelesen.
 
-## Plan für die nächsten Sitzungen
+## Stufe 3c: `draw()` (erledigt)
 
-Es bleiben zwei Teile, **je einer pro Sitzung**, jeder mit eigenem Ausgangsstand und eigenen Szenarien.
+`Game.draw()` rechnet Grundlicht und Blickrichtung aus und ruft dann jedes Stück an seiner alten Stelle, je eine Zeile:
+erst die Lichter, dann alles, was zu sehen ist. Vorbild ist `src/game/weapons/blades.ts`.
 
-| | Was | Ausgangsstand | Danach |
-|---|---|---|---|
-| **3c** | `draw()` zerlegen, Zeichnen in eigene Dateien | `fbbde5a` (Ende von 3b) | `game.ts` ca. 1 950 Zeilen |
-| **3d** | `boot()` in `main.ts` aufteilen | Ende von 3c | Umbau fertig, diese Datei löschen |
-
-Vor 3d ist der Touch-Branch dran (Fallstrick 8): entweder vorher hereinholen, als eigener Schritt außerhalb
-des Umbaus, denn er ändert Verhalten, oder aufgeben.
-
-**Ablauf je Teil** (hat sich in 3a und 3b bewährt): Plan zeigen, am kleinsten Stück das Muster vormachen und
-bestätigen lassen; dann ein Stück pro Commit, nach jedem `tsc`, Rauchtest und das passende Szenario gegen den
-Ausgangsstand; nach jedem Umzug die alten Rümpfe aus git mit den Umbenennungen gegen die neuen vergleichen
-(kleines Skript, nicht im Repo: Methoden per Regex ausschneiden, `this.` → `g.`, `diff`; ebenso die Festwerte) –
-das findet, was kein Lauf erreicht. Auch das Umziehen selbst geht am sichersten per Skript, erst an einer Kopie des
-Repos. Am Ende alle Szenarien, Übergabe nachziehen.
-
-## Stufe 3c: `draw()` (als Nächstes)
-
-`game.ts` 1910–2741 (Stand `fbbde5a`), davor `camera()`, `theme()`, `moonTheme()` (ab 1831). Die Abschnitte tragen schon
-Überschriften, in dieser Reihenfolge:
-
-| Abschnitt | Zeilen | liest vor allem |
+| Datei | Was | früher in `draw()` |
 |---|---|---|
-| Vorspann: Grundlicht, Himmelslicht, `rx`/`rz` | 1911 (23) | Arena, `theme` |
-| Lichter | 1934 (196) | fast alles; ruft `torch.light` und die `lights()` von `hell`, `lab`, `storm`, `scene`, `seals`, `gates` |
-| Dekoration: Fackeln, Laternen, Kristall | 2130 (46) | Arena; ruft `scene`, `lab`, `doors`, `mist` |
-| Eissiegel, Fallgitter | 2176 (4) | ruft `seals`, `gates` |
-| Blutflecken | 2180 (7) | `decals` |
-| Pfützen der Unken | 2187 (12) | `toad.puddles` |
-| Monster | 2199 (286) | `enemies` |
-| Haken der Schinder | 2485 (32) | `flayer.hooks` |
-| Geschosse, Pickups | 2517 (93) | `shots.list`, `toad.globs`, `lord.omens`, `pickups` |
-| Sägeblätter, Geschosse der Sonderwaffen, Geister, Schlünde, Lichtsäule am Altar, Partikel | 2610 (60) | `blades`, `missiles`, `wisps`, `vortices` |
-| Leuchtspuren | 2670 (14) | `tracers` |
-| Unwetter, Schnee, Glut | 2684 (4) | ruft `storm`, `snow`, `hell` |
-| Kettenblitze | 2688 (36) | `arcs`; **würfelt** |
-| Ringe, Feuerbälle | 2724 (17) | `rings`, `flashes` |
+| `weapons/gun.ts` | `lights` | Mündungslicht |
+| `weapons/blades.ts`, `wisps.ts`, `vortex.ts`, `missiles.ts` | `lights`, `draw` | Sägeblätter, Geister, Schlünde, Geschosse der Sonderwaffen |
+| `ai/toad.ts` | `lights`, `drawPuddles`, `drawGlobs` | Pfützen (unter den Monstern) und Galle im Flug (nach den Geschossen) |
+| `ai/flayer.ts` | `draw` | Haken und Kette |
+| `ai/shots.ts` | `lights`, `draw` | Geschosse der Brut |
+| `ai/lord.ts` | `lights`, `draw` | sein eigenes Leuchten, die Glutsäulen |
+| `draw/brood.ts` | `broodLights`, `drawBrood` | Monster samt Fürst (knapp 290 Zeilen am Stück), `BAT_FLAP`, `TOXIC_TINT`, `FRENZY_TINT`, `FROST_TINT` |
+| `draw/lamps.ts` | Klasse `Lamps` (`game.lamps`): `reach`, `lights`, `draw` | Lichter der Arena und „Dekoration“; `lightRank` → `lamps.rank` |
+| `draw/loot.ts` | `altarLoot`, `lootLights`, `drawLoot`, `drawAltarBeam` | Pickups, was am Altar wartet, seine Lichtsäule |
+| `draw/effects.ts` | `ringLights`, `flashLights`, `drawDecals`, `drawTracers`, `drawArcs`, `drawRings`, `drawFlashes` | Ringe, Feuerbälle, Blutflecken, Leuchtspuren, Kettenblitze (würfeln) |
+| `draw/theme.ts` | `themeOf` | `theme`, `moonTheme`, `BLOOD_MOON`; `Game.theme()` ruft es |
+
+- **Muster:** Parameter nur, was gebraucht wird, immer in der Folge `r, cam, time, rx, rz`; Lichter bekommen
+  `L: LightSet`. Schalter auf die Arena (`if (A.hasStorm)`) bleiben in `Game.draw()`. In `draw/` ist alles ohne Zustand
+  eine Funktion `f(g: Game, …)`; nur `Lamps` ist eine Klasse, weil sie sich die sortierten Abstände merkt.
+- `SOUL` und `CANDLE` liegen jetzt in `common.ts` (`hud.ts` und `draw/` lesen sie). Wieder privat sind `GHOST_LIFE`,
+  `PULL_R`, `PULL_CORE`, `SHOT_SPRITES`, `GLOB_R`, `OMEN_BURN`.
+- `game.ts` importiert `draw/` zuletzt, nach den Waffen (Fallstrick 2). `draw/` importiert keinen Wert aus `game.ts`.
+
+**Geprüft** am Ende von 3c gegen `fbbde5a`: Rauchtest 32 von 32 (Grundlinie unverändert), alle 285 Fälle aus den 36 Dateien
+in `scripts/szenarien/` gleich, auch in jedem Zeichenaufruf und jedem Licht. Dazu mechanisch verglichen: setzt man die
+neuen Rümpfe wieder in `draw()`, `theme()` und `moonTheme()` ein, steht Zeile für Zeile der alte Text da (ohne
+Kommentare); alle Festwerte haben denselben Ausdruck. Gegenprobe an den neuen Orten: 27 einzeln geänderte Werte melden
+alle ANDERS (der Blutmond nur dort, wo er scheint: `fuerst`, `zeichnen` „Funke des Sturmfürsten“), ebenso jedes
+vertauschte Nachbarpaar in `draw()`, das zusammen vorkommen kann.
+Von `draw/` und den neuen Methoden ist jede Zeile gelaufen, bis auf eine Absicherung (`|| 1` beim Blick des Basilisken).
+
+**Aufgefallen, nicht geändert:** nichts Neues am Spiel. Im Code: `drawBrood` ist 1:1 umgezogen und darum mit knapp 290 Zeilen
+ein großer Brocken geblieben; wer es teilen will, findet die Nahtstellen an den Kommentaren (Haltung, Ton, Schein je Art, Bild,
+Sterne, Banner, Mal, Schatten).
+
+## Stufe 3d: `boot()` (als Nächstes, letzter Teil)
+
+Ausgangsstand ist das Ende von 3c: `e772c0b`, der letzte Commit am Code (danach kam nur noch diese Datei). Nach 3d ist
+der Umbau fertig, und diese Datei wird gelöscht.
+
+**Vorher entscheiden:** der Touch-Branch `claude/pensive-gates-bop459` (Fallstrick 8). Entweder vor 3d hereinholen,
+als eigener Schritt außerhalb des Umbaus, denn er ändert Verhalten (dann neuer Ausgangsstand und neue Grundlinie aus
+dem Stand vor 3d), oder aufgeben. Nach 3d ist er nur noch von Hand zu übertragen.
+
+`main.ts` 143–1616 (unverändert seit `fbbde5a`), fast ganz aus inneren Funktionen gebaut, die sich die Variablen teilen:
+
+| Abschnitt | Zeilen | was er sich mit anderen teilt |
+|---|---|---|
+| Aufbau: Renderer, Atlas, Ton, Eingabe | 143 (29) | `r`, `audio`, `input`, `perf`, `bot`, `zoo` – alle |
+| Arenen, Bestwerte, Schwierigkeitsgrad, `load` | 172 (45) | `sel`, `dsel`, `shown`, `played`, `best`, `bestTime`, `open`, `game` |
+| Einstellungen: Regler, Schalter | 217 (43) | `sl`, `autoFire`, `detail`, `crt`, `fx`, `showFps`, `visor` |
+| Stand der Menüs | 260 (27) | `mode`, `menuSel`, `pauseSel`, `pickSel`, `setSel`, `setFrom`, `setPage`, `setDev`, `unlockT`, `denyT` |
+| Partie: `start`, `select`, `setDiff`, `checkUnlock`, `record`, `toTitle`, `pause` | 287 (97) | alles davor |
+| Einstellungsmenü: `openSettings`, `closeSettings`, `changeSetting` | 384 (55) | Einstellungen, `mode`, `helm` |
+| Gesten, Fenster-Ereignisse | 439 (22) | `mode`, `pause`, Menüs |
+| **Bot**: `botPath`, `botSafe`, `botDash`, `botControls`, `botFlee`, `botPick` | 461 (376) | nur `g` und eigener Stand (`botSkill`, `botNoise`, `botField`, `botGoal`, `botDir`, `fleeGoal`) |
+| Steuerung des Menschen | 838 (25) | `input`, `sl`, `autoFire` |
+| Testschalter: `testPerks`, `armTest`, `testBrood`, `testWave` | 864 (48) | nur `params` und `g` |
+| `?sim` (Balance) | 913 (150) | Bot, Testschalter, `sel`, `dsel`; setzt `game` |
+| `?bot&t=`, `?zoo`, `?at`, `?gitter`, Hinweise laden | 1063 (140) | `game`, Testschalter, Bot |
+| Hauptschleife: Hinweise merken, globale Tasten | 1203 (79) | fast alles |
+| … Zustände (`switch (mode)`) | 1282 (202) | fast alles |
+| … Zeichnen, `Ui` für das HUD, Ton | 1484 (130) | fast alles |
 
 **Vorschlag:**
 
-1. *Muster am kleinsten Stück:* `blades.draw(…)` und `blades.lights(L)`, wie es die Mechaniken schon tun (Vorbild
-   `mechanics/hell.ts`). Danach ebenso, was seine Klasse schon hat: `wisps`, `vortices`, `missiles`, `toad` (Pfützen,
-   Galle), `flayer` (Haken), `shots`, `lord` (Glutsäulen). Viele der Festwerte, die heute nur für `draw()` exportiert
-   sind (`GHOST_LIFE`, `PULL_R`, `PULL_CORE`, `SHOT_SPRITES`, `GLOB_R` …), werden damit wieder privat.
-2. *Der Rest in eigene Dateien*, etwa `game/draw/`: Monster (das Licht- und Bildstück je Monster), Lichter, Beute und
-   Altar, Effekte (Blutflecken, Leuchtspuren, Kettenblitze, Ringe, Feuerbälle), Stimmung (`theme`, `moonTheme`).
-   `BAT_FLAP`, `TOXIC_TINT`, `FRENZY_TINT`, `FROST_TINT` stehen nur für `draw()` noch in `game.ts` und ziehen mit.
+1. *Muster am Bot:* er ist groß, hängt nur an `g` und hat eigenen Stand – eine Klasse (`src/bot.ts`: `controls(g, dt)`,
+   `flee`, `pick`, `skill`). Rümpfe 1:1, die Folge der Zufallszahlen bleibt (`botNoise` würfelt in `botControls`,
+   `botPick` beim Segen, dazu `Math.random` in der Segenswahl der Hauptschleife).
+2. Testschalter, `?sim`, `?zoo` und die übrigen Prüfhilfen in eine Datei: sie laufen nur mit Schaltern in der Adresse.
+3. Einstellungen (Regler, Schalter, Speichern) und Bestwerte (`best`, `bestTime`, `open`, `record`, `checkUnlock`) als
+   je ein Stück mit eigenem Stand; dann die Menüs, je Zustand eine Funktion.
+4. Zuletzt die Hauptschleife: sie bleibt in `main.ts` und ruft nur noch.
 
 **Worauf es ankommt:**
 
-- Die Reihenfolge der Lichter (Fallstrick 3), die der Zeichenaufrufe (Überlagerung) und die der
-  `Math.random`-Aufrufe (nur Kettenblitze würfeln in `game.ts`, dazu die gerufenen Klassen). Die Geschosse stehen
-  zwischen Sägeblättern und Geistern: also vier Aufrufe in dieser Folge, nicht nach Klassen umsortiert.
-- Über Abschnitte hinweg geteilte Zwischenwerte: `A`, `L`, `rx`, `rz`; `dk`, `lamp`, `far`, `reach` rechnet „Lichter“
-  aus und „Dekoration“ liest sie; `altar` (der wartende Kern) findet „Lichter“, die Lichtsäule am Altar braucht ihn.
-- **Zuerst die Messung schärfen.** Ein Bild-Hash sagt nur, dass etwas anders ist, und nur im Augenblick des Fotos.
-  Wie seit 3b bei den Tönen sollte `diff-lauf.mjs` jeden Zeichenaufruf mit seinen Werten in eine Prüfsumme nehmen
-  (`r.world`, `r.add`, `r.shadows`, `r.lights.add` …, die Methoden am Prototyp umhüllen). Dann zählt jedes Bild aus
-  `frames`, auch Reihenfolge und Lichter.
-- `update`-Schritte zeichnen nicht. Szenarien für `draw()` brauchen `frames` und `shot` im richtigen Moment.
+- `main.ts` lädt `game.ts` vor den Modulen mit Zufall beim Laden (Fallstrick 2): neue Dateien aus `boot()` dürfen
+  `mechanics/storm`, `snow`, `hell` nicht vor `game.ts` importieren. `main.ts` importiert heute `BOLT_R` und `METEOR_R`
+  von dort, für den Bot; `import { Game }` steht davor, und das muss so bleiben.
+- Die Reihenfolge der Schritte in `frame()`: `Math.random` wird auch für das Wackeln der Kamera gezogen
+  (`shakeX`, `shakeY`), je Bild zweimal, nach dem Zeichnen.
+- Der Rauchtest spielt mit Bot, Zoo und `?sim`; die **Menüs** sieht er kaum. Vor dem Umzug ein Szenario dafür:
+  Titel, Arena- und Stufenwahl, Einstellungen (alle Seiten und Geräte), Pause, Segenswahl, Tod, zurück in den Titel –
+  mit Tasten und mit Klicks. Vorbild ist der letzte Fall in `schuss.mjs` (startet mit Enter, ohne Bot). Der
+  Differenzlauf misst dabei schon jeden HUD-Aufruf und die Töne; **dazu nehmen** sollte er, was in `localStorage`
+  landet (Einstellungen, Bestwerte, Freischaltungen).
+- `window.game` (`?debug`) und `__neongruft` sind die Griffe der Prüfwerkzeuge: sie müssen bleiben.
 
-**Beim Zeichnen nie gelaufen** (Rauchtest und alle Szenarien, Ende von 3b): Die Zahlen stehen in
-`smoke-out/abdeckung.txt` (nach dem Lauf mit `--abdeckung`), hier nach Sache:
+**In `main.ts` nie gelaufen** (Rauchtest und alle Szenarien, Ende von 3c; die Zeilen stehen nach einem Lauf mit
+`--abdeckung` in `smoke-out/abdeckung.txt`), hier nach Sache:
 
-- Wiedergänger: das Gebein, kurz bevor es wieder aufsteht (Licht, Zucken, Schein), und das zweite Aufstehen aus dem
-  Boden (`lives === 0`)
-- Langfinger, der vom Blitz getroffen zerfällt (`struck`)
-- Funke des Sturmfürsten (Licht), der Blitz des Basilisken im Augenblick des Schlags (die ersten 0,16 s)
-- Lebenslicht als Beute und der Segen über dem Altar, samt ihrem Licht und der Lichtsäule
-- Teilweise: Feldzeichen (zweites Bild), Schildblase im Aufblitzen, Fundstück ohne Waffenangabe (`p.arm ?? …`)
+- Titel und Menüs: `select`, `setDiff`, gesperrte Arena, `toTitle`, `pause`, `openSettings`, `closeSettings`,
+  `changeSetting`, `setSlider`; von der Hauptschleife die Zustände `paused` und `settings` ganz, `title`, `choice` und
+  `dead` bis auf den Weg des Bots bzw. den Start mit Enter
+- Freischalten der nächsten Arena (`checkUnlock`), Vollbild (`F`), Pause beim Verlassen des Fensters
+- globale Tasten: `C` (Röhre), `V` (Visier), Empfindlichkeit, `O`; Klicks auf Pfeile, Regler, Reiter
+- die Hälfte der Steuerung (`humanControls`: Tasten zum Laufen und Drehen)
+- Prüfhilfen: `?debug=art`, `?flucht` (`botFlee`), `?at`, `?gitter=zu`, `?kern` im Zoo, einzelne Zweige
+  von `?ohne`, `?rotte`, `?elite`
 
-Diese Fälle gehören in ein eigenes Szenario (`zeichnen.mjs`), **bevor** umgezogen wird.
-
-
-## Stufe 3d: `boot()`
-
-`main.ts` 143–1616, fast ganz aus inneren Funktionen gebaut, die sich die Variablen teilen: Arenen und Bestwerte,
-Einstellungen, der Bot (`bot*`, 461–836, gut abzutrennen), die Testschalter (`testPerks`, `armTest`, `testBrood`,
-`testWave`), die Auswertung von `?sim`, die Hauptschleife. Der Bot würfelt (`botNoise`): seine Aufrufe gehören
-zur Zufallsfolge des Rauchtests.
+**Ablauf** (hat sich in 3a bis 3c bewährt): Plan zeigen; Messung und Szenario zuerst; am kleinsten Stück das Muster
+vormachen und bestätigen lassen; dann ein Stück pro Commit, nach jedem `tsc`, Rauchtest und das passende Szenario gegen
+den Ausgangsstand; nach jedem Umzug die alten Rümpfe aus git mit den Umbenennungen gegen die neuen vergleichen (kleines
+Skript, nicht im Repo) – das findet, was kein Lauf erreicht. In 3c setzte das Skript die neuen Rümpfe wieder in `draw()`
+ein und verlangte denselben Text wie im Ausgangsstand. Auch das Umziehen selbst geht am sichersten per Skript. Am Ende
+alle Szenarien fahren, dann diese Datei löschen und in der README nachziehen, was sich verschoben hat.
