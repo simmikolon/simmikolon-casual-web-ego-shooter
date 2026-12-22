@@ -4,7 +4,7 @@
 const R = '(g.rifts.list ?? g.rifts)';
 const W = ['director.budget|budget', 'enemies.length', 'director.hold|hold', 'wave', 'time'];
 const START = ['frames', 30, 30];
-const url = '?arena=gruft&waffe=aus';
+const url = '?arena=gruft';
 const pforten = `(g) => ${R}.map((r) => [Math.round(r.x * 10), Math.round(r.z * 10), Math.round(r.life * 10), Math.round(r.age * 10), Math.round(r.far * 100), Math.round(r.glow * 100), r.loose])`;
 const welle = (n) => `(g) => { g.hp = g.maxHp = 1e6; g.wave = ${n}; ${R}.length = 0; return ${n}; }`;
 const versetzt = (wenn) => `(g) => { const A = g.arena; let best = null; for (let Z = 1.5; Z < A.h; Z++) for (let X = 1.5; X < A.w; X++) { if (A.isSolid(X, Z)) continue; const w = ${wenn}; if (w !== null && (!best || w > best[2])) best = [X, Z, w]; } if (!best) return null; g.x = best[0]; g.z = best[1]; g.y = A.groundAt(g.x, g.z); g.flowT = 0; return best.map((v) => Math.round(v * 10)); }`;
@@ -12,7 +12,7 @@ const antritt = (n, force) => `(g, h) => { const out = []; for (let i = 0; i < $
 
 const wellen = (arena) => ({
   name: `pforten: Wellen 1 bis 14, ${arena}`,
-  url: `?arena=${arena}&nur=grunt&waffe=aus`,
+  url: `?arena=${arena}`,
   watch: W,
   steps: [START, ['eval', pforten], ...[1, 3, 9, 14].flatMap((n) => [['eval', welle(n)], ['update', 150, 30], ['eval', pforten], ['eval', antritt(4, false)]]), ['frames', 2, 1], ['shot']],
 });
@@ -42,16 +42,16 @@ export default [
   },
   {
     name: 'pforten: zu Fuß unerreichbar',
-    url: '?arena=krypta&nur=grunt&waffe=aus',
+    url: '?arena=krypta',
     watch: W,
     steps: [START, ['eval', '(g) => { g.flowT = 1e9; g.arena.flowWalk.fill(-1); return g.arena.flow.filter((v) => v >= 0).length; }'], ['eval', welle(9)], ['update', 200, 20], ['eval', pforten], ['eval', antritt(4, false)]],
   },
   {
     name: 'pforten: hinter dem Gitter',
-    url: '?arena=beinhaus&nur=grunt&waffe=aus',
+    url: '?arena=beinhaus',
     watch: W,
     steps: [START, ['eval', welle(9)], ['eval', "(g) => { const A = g.arena; let n = 0; for (let i = 0; i < A.flowWalk.length; i++) if (A.flowWalk[i] >= 0) { A.flowWalk[i] = -1; n++; } g.flowT = 1e9; g.arena.computeFlow = () => {}; return n; }"], ['update', 60, 10], ['eval', pforten], ['eval', "(g) => { g.arena.flow.fill(-1); return 0; }"], ['eval', welle(9)], ['update', 60, 10], ['eval', pforten]],
   },
-  { name: 'pforten: im abgeriegelten Labor', url: '?arena=labor&waffe=aus', watch: W, steps: [START, ['eval', welle(9)], ['eval', "(g, h) => (h.call('lab.lordCall', 8), g.lab.lockPhase)"], ['update', 300, 20], ['eval', antritt(4, false)], ['eval', "(g, h) => [...Array(3)].map(() => { const p = h.call('bat.swoopIn|swoopIn'); return [Math.round(p.x * 100), Math.round(p.z * 100)]; })"], ['eval', pforten]] },
-  { name: 'pforten: der Schwarm von oben', url: '?arena=stufenstadt&nur=bat&waffe=aus', watch: W, steps: [START, ['eval', welle(9)], ['eval', "(g, h) => [...Array(6)].map((_, i) => { g.yaw = i; const p = h.call('bat.swoopIn|swoopIn'); return [Math.round(p.x * 100), Math.round(p.z * 100)]; })"], ['update', 300, 20]] },
+  { name: 'pforten: im abgeriegelten Labor', url: '?arena=labor', watch: W, steps: [START, ['eval', welle(9)], ['eval', "(g, h) => (h.call('lab.lordCall', 8), g.lab.lockPhase)"], ['update', 300, 20], ['eval', antritt(4, false)], ['eval', "(g, h) => [...Array(3)].map(() => { const p = h.call('bat.swoopIn|swoopIn'); return [Math.round(p.x * 100), Math.round(p.z * 100)]; })"], ['eval', pforten]] },
+  { name: 'pforten: der Schwarm von oben', url: '?arena=stufenstadt', watch: W, steps: [START, ['eval', welle(9)], ['eval', "(g, h) => [...Array(6)].map((_, i) => { g.yaw = i; const p = h.call('bat.swoopIn|swoopIn'); return [Math.round(p.x * 100), Math.round(p.z * 100)]; })"], ['update', 300, 20]] },
 ];

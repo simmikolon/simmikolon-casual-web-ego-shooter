@@ -28,19 +28,19 @@ const turn = '(g) => (g.yaw += 1.6)';
 export default [
   {
     name: 'alb: anschleichen, Hieb, nachsetzen',
-    url: '?arena=gruft&nur=alb&waffe=aus',
+    url: '?arena=gruft',
     watch: W,
     steps: [['frames', 30, 30], ['eval', albs(3, 6)], ['update', 60, 10], ['eval', veils], ['frames', 2, 1], ['shot'], ['eval', turn], ['update', 240, 10], ['eval', veils], ['frames', 4, 1], ['shot'], ['eval', turn], ['update', 400, 20], ['eval', veils], ['frames', 2, 1], ['shot']],
   },
   {
     name: 'alb: Raserei (Mal) und Glockenschlag',
-    url: '?arena=gruft&nur=alb&waffe=aus',
+    url: '?arena=gruft',
     watch: W,
     steps: [['frames', 30, 30], ['eval', albs(4, 4, "if (i & 1) e.mark = 'haste'; else e.frenzy = 6;")], ['update', 400, 10], ['eval', veils], ['frames', 2, 1], ['shot']],
   },
   {
     name: 'alb: enttarnt durch Treffer, Brand, Frost, Benommenheit',
-    url: '?arena=gruft&nur=alb&waffe=aus',
+    url: '?arena=gruft',
     watch: W,
     steps: [
       ['frames', 30, 30],
@@ -54,11 +54,11 @@ export default [
       ['shot'],
     ],
   },
-  { name: 'alb: im Wasser', url: '?arena=stufenstadt&nur=alb&waffe=aus', watch: W, steps: [['frames', 30, 30], ['eval', '(g) => { const A = g.arena; for (let z = 1; z < A.h; z++) for (let x = 1; x < A.w; x++) if (A.inWater(x + 0.5, z + 0.5) && !A.isSolid(x + 0.5, z + 0.5)) { g.place(x + 0.5, z + 0.5, 0); return [x, z]; } return null; }'], ['eval', albs(5, 5)], ['update', 400, 20], ['eval', veils], ['frames', 2, 1], ['shot']] },
+  { name: 'alb: im Wasser', url: '?arena=stufenstadt', watch: W, steps: [['frames', 30, 30], ['eval', '(g) => { const A = g.arena; for (let z = 1; z < A.h; z++) for (let x = 1; x < A.w; x++) if (A.inWater(x + 0.5, z + 0.5) && !A.isSolid(x + 0.5, z + 0.5)) { g.place(x + 0.5, z + 0.5, 0); return [x, z]; } return null; }'], ['eval', albs(5, 5)], ['update', 400, 20], ['eval', veils], ['frames', 2, 1], ['shot']] },
   { name: 'alb: gegen den Bot', url: '?arena=krypta&bot&nur=alb', watch: W, steps: [['frames', 60, 30], ['eval', albs(4, 5)], ['frames', 90, 15], ['shot'], ['frames', 150, 15], ['eval', veils], ['shot']] },
   {
     name: 'alb: der Spieler fällt',
-    url: '?arena=gruft&nur=alb&waffe=aus',
+    url: '?arena=gruft',
     watch: W,
     steps: [['frames', 30, 30], ['eval', albs(4, 5)], ['update', 60, 20], ['eval', '(g) => { g.lives = 0; g.hp = 1; return g.hp; }'], ['update', 500, 20], ['eval', veils]],
   },

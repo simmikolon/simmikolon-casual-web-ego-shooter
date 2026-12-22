@@ -166,7 +166,7 @@ const run = async (browser, base, sc, cover = false) => {
       );
       out.forEach((p, k) => log.push(`${tag}.${k} ${p}`));
     } else if (kind === 'shot') {
-      log.push(`${tag} ${createHash('sha1').update(await page.screenshot()).digest('hex').slice(0, 16)}`);
+      log.push(`${tag} ${createHash('sha1').update(await page.screenshot({ timeout: 180000 })).digest('hex').slice(0, 16)}`);
     } else throw new Error('unbekannter Schritt: ' + kind);
   }
   log.push('zufall ' + (await page.evaluate(() => [Math.random(), Math.random(), Math.random()].join(' '))));

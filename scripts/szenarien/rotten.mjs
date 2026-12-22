@@ -5,7 +5,7 @@ import { lage } from './lib/trupp.mjs';
 
 const W = ['hp', 'dead', 'score', 'enemies.length', 'squads.sent|squads', 'squads.routs|routs', 'squads.due|squadIn', 'squads.left|squadLeft', 'director.budget|budget', 'popup', 'introQueue.length', 'intro'];
 const START = ['frames', 30, 30];
-const url = '?arena=gruft&nur=grunt&waffe=aus';
+const url = '?arena=gruft';
 const SEND = "h.call('squads.send|sendSquad'";
 const kommt = (key, { hp = 1e6, wach = false } = {}) => `(g, h) => {
   ${hp ? `g.hp = g.maxHp = ${hp};` : ''}
@@ -20,9 +20,9 @@ const ARTEN = ['meute', 'wache', 'spuk', 'gelaeut', 'sumpf', 'zug', 'grab', 'alb
 
 export default [
   { name: 'rotten: alle ziehen ein', url, watch: W, steps: [START, ...ARTEN.flatMap((k) => [['eval', kommt(k)], ['update', 50, 25]]), ['frames', 2, 1], ['shot'], ['eval', zustand]] },
-  { name: 'rotten: Einzug über Stufen, mit Malen', url: '?arena=stufenstadt&nur=grunt&waffe=aus', watch: W, steps: [START, ['eval', "(g) => (typeof g.lord === 'object' ? (g.lord.kills = 6) : (g.bossKills = 6))"], ...['spuk', 'zug', 'gewimmel', 'schwarm', 'sumpf'].flatMap((k) => [['eval', kommt(k)], ['update', 120, 30]]), ['eval', zustand]] },
+  { name: 'rotten: Einzug über Stufen, mit Malen', url: '?arena=stufenstadt', watch: W, steps: [START, ['eval', "(g) => (typeof g.lord === 'object' ? (g.lord.kills = 6) : (g.bossKills = 6))"], ...['spuk', 'zug', 'gewimmel', 'schwarm', 'sumpf'].flatMap((k) => [['eval', kommt(k)], ['update', 120, 30]]), ['eval', zustand]] },
   { name: 'rotten: der Tross marschiert', url, watch: W, steps: [START, ['eval', kommt('zug')], ['update', 400, 20], ['eval', zustand], ['frames', 2, 1], ['shot'], ['eval', kommt('sumpf')], ['update', 600, 20], ['eval', zustand]] },
-  { name: 'rotten: hinter Mauern', url: '?arena=klamm&nur=grunt&waffe=aus', watch: W, steps: [START, ['eval', kommt('gelaeut')], ['update', 1000, 25], ['eval', zustand]] },
+  { name: 'rotten: hinter Mauern', url: '?arena=klamm', watch: W, steps: [START, ['eval', kommt('gelaeut')], ['update', 1000, 25], ['eval', zustand]] },
   { name: 'rotten: Zeit um', url, watch: W, steps: [START, ['eval', kommt('zug', { wach: true })], ['eval', "(g) => { const L = g.enemies.find((e) => e.pack); L.packT = 13.5; return !!L; }"], ['update', 120, 5], ['eval', zustand]] },
   { name: 'rotten: Zeichen durch Nähe und Treffer', url, watch: W, steps: [START, ['eval', kommt('tanz', { wach: true })], ['eval', "(g) => { const e = g.enemies.find((e) => e.escort); e.x = g.x + 3; e.z = g.z; return e.type; }"], ['update', 60, 5], ['eval', kommt('zug', { wach: true })], ['eval', "(g) => { const e = g.enemies.find((e) => e.escort); g.damage(e, 1, 1, 0, e.x, e.y + 0.5, e.z, true); return e.escort; }"], ['update', 60, 5], ['eval', kommt('gericht', { wach: true })], ['eval', "(g) => { const e = g.enemies.find((e) => e.pack); g.damage(e, 1, 1, 0, e.x, e.y + 0.5, e.z, true); return e.packT; }"], ['update', 200, 10], ['eval', zustand]] },
   { name: 'rotten: zersprengt', url, watch: W, steps: [START, ['eval', kommt('zug', { wach: true })], ['update', 20, 5], ['eval', faellt('e.pack')], ['update', 40, 5], ['frames', 2, 1], ['shot'], ['eval', zustand], ['update', 200, 10], ['eval', kommt('zug', { wach: true })], ['eval', faellt('e.escort')], ['update', 60, 10], ['eval', faellt('e.pack')], ['eval', zustand], ['update', 200, 10], ['eval', kommt('meute', { wach: true })], ['eval', faellt('e.escort')], ['eval', faellt('e.escort')], ['update', 60, 10], ['eval', faellt('e.pack')], ['update', 60, 10], ['eval', zustand]] },

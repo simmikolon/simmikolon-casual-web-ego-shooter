@@ -1,5 +1,6 @@
 // Was in einer Partie herumfliegt, -läuft und -liegt: die Datenformen von Monstern, Geschossen,
-// Pickups, Effekten und den Mechaniken der Arenen. Die Logik dazu steht in game.ts.
+// Pickups, Effekten und den Mechaniken der Arenen. Die Logik dazu steht in game.ts,
+// ai/ und mechanics/.
 import type { Rod } from './arena-def';
 import type { RGB } from '../gfx/renderer';
 import type { CoreKind, WeaponKind } from './data/arms';
