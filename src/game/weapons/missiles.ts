@@ -1,11 +1,12 @@
 // Granaten, Plasmabolzen und Raketen: was die Sonderwaffen verschießen, vom Lauf bis zum Einschlag.
 //
-// Von außen: arms.ts feuert sie ab (fire), draw() zeichnet sie nach ihrer Art (M_*). Gesprengt wird mit
-// explode() in Game.
+// Von außen: arms.ts feuert sie ab (fire), Game.draw() ruft lights und draw an ihrer Stelle. Gesprengt wird
+// mit explode() in Game.
 import type { Enemy, Missile } from '../entities';
 import type { Game } from '../game';
+import type { LightSet, Renderer } from '../../gfx/renderer';
 import { rand } from '../../core/util';
-import { EYE, FLAME, SPARK } from '../common';
+import { EYE, FLAME, SPARK, WHITE } from '../common';
 import { WEAPONS } from '../data/arms';
 import { TANK_Y1 } from '../mechanics/lab';
 import { ARM_MUZZLE } from './gun';
@@ -230,5 +231,35 @@ export class Missiles {
       cz = Math.floor(z);
     if (cx < 0 || cz < 0 || cx >= A.w || cz >= A.h || A.shot[cz * A.w + cx] === 1) return true;
     return A.hasHeights && A.groundAt(x, z) > y + 0.05;
+  }
+
+  /** Raketen leuchten alle, von den Plasmabolzen nur jeder dritte. */
+  lights(L: LightSet): void {
+    let bolts = 0;
+    for (const m of this.list) {
+      if (m.kind === M_ROCKET) L.add(m.x, m.y, m.z, 4.2, 1.2, 0.6, 0.2);
+      else if (m.kind === M_PLASMA && bolts++ % 3 === 0) L.add(m.x, m.y, m.z, 3, 0.2, 0.9, 0.72);
+    }
+  }
+
+  /** Granate mit blinkendem Zünder, Plasmabolzen, Rakete mit ihrem Feuerschweif. */
+  draw(r: Renderer, rx: number, rz: number): void {
+    const A = this.g.arena;
+    for (const m of this.list) {
+      const f = Math.floor(m.t * 16 + m.seed) & 1;
+      if (m.kind === M_NADE) {
+        r.world.billboard(r.rects['nade' + f], rx, rz, m.x, m.y - 0.12, m.z, 0.24, 0.24, WHITE);
+        if (f) r.add.disc(rx, rz, m.x, m.y, m.z, 0.2, 1, 0.25, 0.15, 0.5);
+        r.shadows.floorDisc(m.x, A.groundAt(m.x, m.z) + 0.01, m.z, 0.14, 0, 0, 0, 0.4);
+      } else if (m.kind === M_PLASMA) {
+        const c = WEAPONS.plasma.col;
+        r.world.billboard(r.rects['bolt' + f], rx, rz, m.x, m.y - 0.16, m.z, 0.32, 0.32, WHITE);
+        r.add.disc(rx, rz, m.x, m.y, m.z, 0.42, c[0], c[1], c[2], 0.3);
+      } else {
+        r.world.billboard(r.rects['rkt' + f], rx, rz, m.x, m.y - 0.2, m.z, 0.4, 0.4, WHITE);
+        r.add.disc(rx, rz, m.x, m.y, m.z, 0.5 + 0.12 * f, 1, 0.55, 0.15, 0.4);
+        r.shadows.floorDisc(m.x, A.groundAt(m.x, m.z) + 0.01, m.z, 0.2, 0, 0, 0, 0.4);
+      }
+    }
   }
 }

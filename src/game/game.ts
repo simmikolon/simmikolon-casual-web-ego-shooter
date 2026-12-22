@@ -54,7 +54,7 @@ import { Blades } from './weapons/blades';
 import { Cores, SHATTER_DELAY } from './weapons/cores';
 import { Discharge, DISCHARGE_LEVEL } from './weapons/discharge';
 import { Gun } from './weapons/gun';
-import { M_NADE, M_PLASMA, M_ROCKET, Missiles } from './weapons/missiles';
+import { Missiles } from './weapons/missiles';
 import { Vortices } from './weapons/vortex';
 import { Wisps } from './weapons/wisps';
 
@@ -2115,12 +2115,7 @@ export class Game {
     }
     this.blades.lights(L);
     this.wisps.lights(L);
-    // Raketen leuchten alle, von den Plasmabolzen nur jeder dritte
-    let bolts = 0;
-    for (const m of this.missiles.list) {
-      if (m.kind === M_ROCKET) L.add(m.x, m.y, m.z, 4.2, 1.2, 0.6, 0.2);
-      else if (m.kind === M_PLASMA && bolts++ % 3 === 0) L.add(m.x, m.y, m.z, 3, 0.2, 0.9, 0.72);
-    }
+    this.missiles.lights(L);
 
     // ---- Dekoration: Fackeln, Laternen, Kristall
     for (const l of A.lights) {
@@ -2605,22 +2600,7 @@ export class Game {
     // ---- was die Kerne in die Welt setzen: Sägeblätter, Geister, Schlünde
     this.blades.draw(r, rx, rz);
     // ---- was die Sonderwaffen verschießen
-    for (const m of this.missiles.list) {
-      const f = Math.floor(m.t * 16 + m.seed) & 1;
-      if (m.kind === M_NADE) {
-        r.world.billboard(r.rects['nade' + f], rx, rz, m.x, m.y - 0.12, m.z, 0.24, 0.24, WHITE);
-        if (f) r.add.disc(rx, rz, m.x, m.y, m.z, 0.2, 1, 0.25, 0.15, 0.5);
-        r.shadows.floorDisc(m.x, A.groundAt(m.x, m.z) + 0.01, m.z, 0.14, 0, 0, 0, 0.4);
-      } else if (m.kind === M_PLASMA) {
-        const c = WEAPONS.plasma.col;
-        r.world.billboard(r.rects['bolt' + f], rx, rz, m.x, m.y - 0.16, m.z, 0.32, 0.32, WHITE);
-        r.add.disc(rx, rz, m.x, m.y, m.z, 0.42, c[0], c[1], c[2], 0.3);
-      } else {
-        r.world.billboard(r.rects['rkt' + f], rx, rz, m.x, m.y - 0.2, m.z, 0.4, 0.4, WHITE);
-        r.add.disc(rx, rz, m.x, m.y, m.z, 0.5 + 0.12 * f, 1, 0.55, 0.15, 0.4);
-        r.shadows.floorDisc(m.x, A.groundAt(m.x, m.z) + 0.01, m.z, 0.2, 0, 0, 0, 0.4);
-      }
-    }
+    this.missiles.draw(r, rx, rz);
     this.wisps.draw(r, rx, rz);
     this.vortices.draw(r, time, rx, rz);
     if (altar) {
