@@ -1,13 +1,12 @@
 // Der gemeinsame Stand des Programms: der Spielzustand (mode), die laufende Partie, die gewählte Arena und Stufe – und
 // die Schritte, die ihn wechseln: starten, pausieren, zurück in den Titel. Jede Datei in app/ bekommt die App übergeben.
-// (game.ts zuerst: es legt fest, in welcher Folge Unwetter, Schnee und Hölle beim Laden würfeln)
-import { Game } from '../game/game';
 import type { Audio } from '../audio';
 import { Bot } from '../bot';
 import { clamp } from '../core/util';
 import type { Renderer } from '../gfx/renderer';
 import { ARENAS } from '../game/arenas';
 import { DIFFICULTIES, DIFF_DEFAULT } from '../game/difficulty';
+import { Game } from '../game/game';
 import { Helm } from '../game/helm';
 import { MENU_START, PAUSE_RESUME, type Mode } from '../hud';
 import type { Input } from '../input';
