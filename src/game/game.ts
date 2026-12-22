@@ -4,7 +4,7 @@
 // ausfällt, bestimmt der Schwierigkeitsgrad (difficulty.ts).
 //
 // Was die Monster tun, wer wann antritt und der Fürst: ai/. Was die Arenen mitbringen: mechanics/.
-// Schuss, Entladung und was die Kerne anrichten: weapons/.
+// Schuss, Geschosse, Entladung und was die Kerne anrichten: weapons/.
 import { Arena, LAVA_DEPTH, STEP_UP } from './arena';
 import type { ArenaDef } from './arena-def';
 import { DIFFICULTIES, DIFF_DEFAULT, type Difficulty } from './difficulty';
@@ -16,7 +16,7 @@ import { CORES, CORE_KINDS, type CoreKind, LEVEL_AT, LEVEL_COLORS, LEVEL_NAMES, 
 import { BILE, BLAZE, DREAD_ORDER, type EType, GAZE, GOLD, GORY, GRAVE, INTRO_ORDER, INTROS, KEEN, type Mark, MARKS, SOUL_OF, WINE, WISP } from './data/enemies';
 import { type Lesson, LESSON_ORDER, LESSONS } from './data/lessons';
 import { type MutId, PERKS, PERK_IDS, type PerkId } from './data/perks';
-import type { Arc, Blast, Controls, Decal, Enemy, FlashLight, Missile, Pickup, PickupKind, Ring, Spatter, Tracer } from './entities';
+import type { Arc, Blast, Controls, Decal, Enemy, FlashLight, Pickup, PickupKind, Ring, Spatter, Tracer } from './entities';
 import { BLOOD, BURN_TIME, DASH_STEP, EMBER_COLS, EYE, FLAME, FROST, GRAVITY, INTRO_TIME, LIFE_COOL, mix3, PLAYER_R, S_DOWN, S_DYING, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, SPARK, SPEED, WHITE } from './common';
 import { FLOOD_SLOW, Flood, SPRAY, WATER_SLOW } from './mechanics/flood';
 import { Gates } from './mechanics/gates';
@@ -24,7 +24,7 @@ import { Doors } from './mechanics/doors';
 import { Mist } from './mechanics/mist';
 import { Seals } from './mechanics/seals';
 import { Torch } from './mechanics/torch';
-import { ALARM_LAMP, Lab, TANK_R, TANK_Y1 } from './mechanics/lab';
+import { ALARM_LAMP, Lab, TANK_R } from './mechanics/lab';
 import { brokenK, Scene } from './mechanics/scene';
 // Unwetter, Schnee und Hölle würfeln beim Laden Regen, Flocken und Funken – in dieser Reihenfolge (REFACTORING.md, Fallstrick 2)
 import { ROD_REACH, Storm } from './mechanics/storm';
@@ -53,6 +53,7 @@ import { Blades } from './weapons/blades';
 import { Cores, SHATTER_DELAY } from './weapons/cores';
 import { Discharge, DISCHARGE_LEVEL } from './weapons/discharge';
 import { ARM_MUZZLE, Gun } from './weapons/gun';
+import { M_NADE, M_PLASMA, M_ROCKET, Missiles } from './weapons/missiles';
 import { PULL_CORE, PULL_R, Vortices } from './weapons/vortex';
 import { GHOST_LIFE, Wisps } from './weapons/wisps';
 
@@ -117,30 +118,6 @@ const CS_RANGE = 1.9,
   CS_MAX = 4,
   CS_HEAL = 4,
   CS_DAZE = 0.3;
-// Granaten: fliegen im Bogen, springen auf und gehen nach kurzer Zeit oder am ersten Monster hoch
-const NADE_SPEED = 13.5,
-  NADE_UP = 3.4,
-  NADE_GRAV = 15,
-  NADE_FUSE = 1.25,
-  NADE_R = 2.7,
-  NADE_DMG = 7,
-  NADE_PUSH = 7;
-// Plasma: schnelle Bolzen, die Schilde brechen
-const PL_SPEED = 28,
-  PL_DMG = 2.4,
-  PL_LIFE = 1.3;
-// Rakete: beschleunigt, großer Krater, Volltreffer zählt extra
-const RK_SPEED0 = 10,
-  RK_SPEED = 27,
-  RK_ACC = 42,
-  RK_LIFE = 3,
-  RK_R = 3.5,
-  RK_DMG = 14,
-  RK_HIT = 8,
-  RK_PUSH = 10;
-const M_NADE = 0,
-  M_PLASMA = 1,
-  M_ROCKET = 2;
 /** Wie oft der Hinweis zu welchem Kern schon gezeigt wurde (zwei Bit je Kern, wie LORE.seen). */
 const CORE_HINTS = 2;
 export const CORE_TIME = 10;
@@ -151,7 +128,7 @@ const CORE_REFILL = 0.5;
 const ALTAR_Y = 0.66;
 const ALTAR_REACH = 2.5;
 
-// (Schuss, Entladung und was die Kerne anrichten: weapons/)
+// (Schuss, Geschosse, Entladung und was die Kerne anrichten: weapons/)
 
 // ---------------------------------------------------------------- Herzen
 
@@ -380,7 +357,8 @@ export class Game {
   sawRev = 0;
   sawBite = 0;
   private sawTick = 0;
-  missiles: Missile[] = [];
+  /** Granaten, Plasmabolzen und Raketen (weapons/missiles.ts) */
+  readonly missiles = new Missiles(this);
   private armBag: WeaponKind[] = [];
   private lastArm: WeaponKind | null = null;
   private armTold = new Set<WeaponKind>();
@@ -725,7 +703,7 @@ export class Game {
   }
 
   /** Schwere Kugeln wirken auch in den Sonderwaffen */
-  private get armDmg(): number {
+  get armDmg(): number {
     return 1 + 0.25 * this.perks.heavy;
   }
 
@@ -790,7 +768,7 @@ export class Game {
     this.wisps.update(dt);
     this.blades.update(dt);
     this.vortices.update(dt);
-    if (this.missiles.length) this.updateMissiles(dt);
+    this.missiles.update(dt);
     this.sfx.saw(!this.dead && this.armed === 'chainsaw' ? this.sawRev : 0, this.sawBite > 0.3);
     this.sfx.stare(this.basilisk.stareVol, this.basilisk.stareK);
     this.toad.update(dt);
@@ -1218,9 +1196,9 @@ export class Game {
     this.armT = 0;
     this.armKick = 1;
     if (arm === 'shotgun') this.fireShotgun();
-    else if (arm === 'launcher') this.fireMissile(M_NADE);
-    else if (arm === 'plasma') this.fireMissile(M_PLASMA);
-    else this.fireMissile(M_ROCKET);
+    else if (arm === 'launcher') this.missiles.fire(M_NADE);
+    else if (arm === 'plasma') this.missiles.fire(M_PLASMA);
+    else this.missiles.fire(M_ROCKET);
     if (this.armAmmo <= 0) this.armSpent();
   }
 
@@ -1300,190 +1278,6 @@ export class Game {
       } else if (e.type !== 'lord') this.brood.stun(e, CS_DAZE);
     }
     this.sawBite = 1;
-  }
-
-  /** Wohin zielt das Fadenkreuz? Höhe und Abstand des vordersten Monsters – oder null, wenn dort keins steht. */
-  private aimAt(dx: number, dz: number): { y: number; t: number } | null {
-    const A = this.arena;
-    const maxT = A.ray(this.x, this.z, dx, dz, 40, A.shot);
-    let best: Enemy | null = null,
-      bt = maxT;
-    for (const e of this.enemies) {
-      const t = this.rayHit(e, dx, dz, bt);
-      if (t >= 0) {
-        best = e;
-        bt = t;
-      }
-    }
-    return best ? { y: best.y + best.def.fly + best.def.h * 0.5, t: bt } : null;
-  }
-
-  /** Steckt an dieser Stelle auf Höhe y eine Mauer oder das Gelände? */
-  private solidAt(x: number, z: number, y: number): boolean {
-    const A = this.arena;
-    const cx = Math.floor(x),
-      cz = Math.floor(z);
-    if (cx < 0 || cz < 0 || cx >= A.w || cz >= A.h || A.shot[cz * A.w + cx] === 1) return true;
-    return A.hasHeights && A.groundAt(x, z) > y + 0.05;
-  }
-
-  /** Granate, Plasmabolzen oder Rakete: fliegt aus der Mündung der Waffe los. */
-  private fireMissile(kind: number): void {
-    const arm = kind === M_NADE ? 'launcher' : kind === M_PLASMA ? 'plasma' : 'rocket';
-    const mz = ARM_MUZZLE[arm];
-    const spread = kind === M_PLASMA ? (Math.random() - 0.5) * 0.035 : 0;
-    const a = this.yaw + spread;
-    const dx = Math.cos(a),
-      dz = Math.sin(a);
-    const fx = Math.cos(this.yaw),
-      fz = Math.sin(this.yaw);
-    let x = this.x + fx * mz[2] - fz * mz[0],
-      z = this.z + fz * mz[2] + fx * mz[0];
-    const y = this.eyeY + EYE + mz[1];
-    // wer mit der Nase an der Mauer steht, feuert von dort, wo er steht
-    if (this.solidAt(x, z, y)) {
-      x = this.x;
-      z = this.z;
-    }
-    const aim = kind === M_NADE ? null : this.aimAt(dx, dz);
-    const sp = kind === M_NADE ? NADE_SPEED : kind === M_PLASMA ? PL_SPEED : RK_SPEED0;
-    this.missiles.push({
-      kind,
-      x,
-      y,
-      z,
-      vx: dx * sp + (kind === M_NADE ? this.pvx * 0.5 : 0),
-      vy: kind === M_NADE ? NADE_UP : 0,
-      vz: dz * sp + (kind === M_NADE ? this.pvz * 0.5 : 0),
-      t: 0,
-      life: kind === M_NADE ? NADE_FUSE : kind === M_PLASMA ? PL_LIFE : RK_LIFE,
-      y0: y,
-      ty: aim ? aim.y : y,
-      td: aim ? Math.max(0.5, aim.t) : 1,
-      s: 0,
-      hit: null,
-      seed: Math.random() * 6.283,
-    });
-    this.gun.muzzle = kind === M_PLASMA ? 0.7 : 1;
-    this.gun.muzzleLat = mz[0];
-    this.gun.flashIdx = (this.gun.flashIdx + 1 + Math.floor(Math.random() * 2)) % 3;
-    if (kind === M_NADE) {
-      this.shake = Math.min(1.6, this.shake + 0.3);
-      this.sfx.grenade();
-    } else if (kind === M_PLASMA) {
-      this.shake = Math.min(1.2, this.shake + 0.06);
-      this.sfx.plasma();
-    } else {
-      this.shake = Math.min(1.8, this.shake + 0.5);
-      this.sfx.rocket();
-      // Rückstrahl
-      this.parts.burst(this.x - fx * 0.5, y, this.z - fz * 0.5, 8, [0.3, 0.28, 0.32], 2, 0.7, 0.09, 1.2, 0);
-    }
-  }
-
-  private updateMissiles(dt: number): void {
-    const A = this.arena;
-    for (const m of this.missiles) {
-      let left = dt;
-      while (left > 0 && m.t < m.life) {
-        let sp = Math.hypot(m.vx, m.vz);
-        const h = Math.min(left, 0.2 / Math.max(5, sp));
-        left -= h;
-        m.t += h;
-        if (m.kind === M_NADE) {
-          m.vy -= NADE_GRAV * h;
-          const nx = m.x + m.vx * h,
-            nz = m.z + m.vz * h;
-          let hit = false;
-          if (this.solidAt(nx, m.z, m.y)) {
-            m.vx = -m.vx * 0.5;
-            hit = true;
-          } else m.x = nx;
-          if (this.solidAt(m.x, nz, m.y)) {
-            m.vz = -m.vz * 0.5;
-            hit = true;
-          } else m.z = nz;
-          m.y += m.vy * h;
-          const gy = Math.max(A.groundAt(m.x, m.z), this.flood.level) + 0.1;
-          if (m.y < gy) {
-            m.y = gy;
-            if (m.vy < -2) hit = true;
-            m.vy = m.vy < -2 ? -m.vy * 0.42 : 0;
-            m.vx *= 0.75;
-            m.vz *= 0.75;
-          }
-          if (hit) {
-            this.parts.burst(m.x, m.y, m.z, 3, SPARK, 2.4, 0.25, 0.035, 1.5);
-            this.sfx.tink(1 / (1 + Math.hypot(this.x - m.x, this.z - m.z) * 0.12));
-          }
-        } else {
-          if (m.kind === M_ROCKET && sp < RK_SPEED) {
-            const k = Math.min(RK_SPEED, sp + RK_ACC * h) / sp;
-            m.vx *= k;
-            m.vz *= k;
-            sp *= k;
-          }
-          m.s += sp * h;
-          m.y = m.y0 + (m.ty - m.y0) * Math.min(1, m.s / m.td);
-          const nx = m.x + m.vx * h,
-            nz = m.z + m.vz * h;
-          if (this.solidAt(nx, nz, m.y)) {
-            m.life = m.t;
-            break;
-          }
-          m.x = nx;
-          m.z = nz;
-        }
-        for (const e of this.enemies) {
-          if (!this.solidFoe(e)) continue;
-          const ex = e.x - m.x,
-            ez = e.z - m.z;
-          const rr = e.def.hitR + 0.22;
-          if (ex * ex + ez * ez > rr * rr) continue;
-          if (Math.abs(e.y + e.def.fly + e.def.h * 0.5 - m.y) > e.def.h * 0.5 + 0.55) continue;
-          m.hit = e;
-          m.life = m.t;
-          break;
-        }
-        // ein Versuchstank im Weg: was nicht über ihn hinwegfliegt, schlägt ins Glas
-        if (m.t < m.life && this.lab.tanks.length && m.y < TANK_Y1) {
-          const tk = this.lab.tankAt(m.x, m.z, 0.12);
-          if (tk) {
-            m.life = m.t;
-            // der Plasmabolzen sprengt nichts: er ritzt nur das Glas
-            if (m.kind === M_PLASMA) this.lab.hitTank(tk, PL_DMG * this.armDmg);
-          }
-        }
-      }
-      if (m.t >= m.life) this.missileEnds(m);
-      else if (m.kind === M_ROCKET) {
-        // Rauchfahne und Funken aus dem Triebwerk
-        if (Math.random() < dt * 60) this.parts.spawn(m.x, m.y, m.z, rand(-0.4, 0.4), rand(0.1, 0.7), rand(-0.4, 0.4), rand(0.5, 0.9), 0.09, [0.2, 0.18, 0.22], -0.6, 0);
-        if (Math.random() < dt * 50) this.parts.spawn(m.x, m.y, m.z, -m.vx * 0.15 + rand(-1, 1), rand(-0.5, 1), -m.vz * 0.15 + rand(-1, 1), rand(0.12, 0.25), 0.04, FLAME[1], 4, 1);
-      } else if (m.kind === M_PLASMA && Math.random() < dt * 22) {
-        this.parts.spawn(m.x, m.y, m.z, rand(-0.5, 0.5), rand(-0.3, 0.6), rand(-0.5, 0.5), rand(0.12, 0.22), 0.035, WEAPONS.plasma.col, 0, 1);
-      }
-    }
-    this.missiles = this.missiles.filter((m) => m.t < m.life);
-  }
-
-  /** Einschlag oder Ende der Zündschnur. */
-  private missileEnds(m: Missile): void {
-    const k = this.armDmg;
-    if (m.kind === M_NADE) {
-      this.explode(m.x, m.y + 0.25, m.z, NADE_R, NADE_DMG * k, NADE_PUSH, WEAPONS.launcher.col, 1);
-    } else if (m.kind === M_ROCKET) {
-      // Volltreffer: erst die Rakete selbst, dann der Krater
-      if (m.hit) this.damage(m.hit, RK_HIT * k, 0, 0, m.x, m.y, m.z, true, true);
-      this.explode(m.x, m.y, m.z, RK_R, RK_DMG * k, RK_PUSH, WEAPONS.rocket.col, 2);
-    } else {
-      const col = WEAPONS.plasma.col;
-      const l = Math.hypot(m.vx, m.vz) || 1;
-      if (m.hit) this.damage(m.hit, PL_DMG * k, (m.vx / l) * 0.3, (m.vz / l) * 0.3, m.x, m.y, m.z, true, true);
-      this.parts.burst(m.x, m.y, m.z, 6, col, 3.2, 0.3, 0.045, 1.2);
-      this.flashes.push({ x: m.x, y: m.y, z: m.z, radius: 2.6, col, t: 0, life: 0.12, ball: 0.22 });
-      this.sfx.plasmaHit(1 / (1 + Math.hypot(this.x - m.x, this.z - m.z) * 0.1));
-    }
   }
 
   // ---------------------------------------------------------------- Explosionen
@@ -2591,7 +2385,7 @@ export class Game {
     for (let i = 0; i < this.wisps.list.length; i += 3) L.add(this.wisps.list[i].x, this.wisps.list[i].y, this.wisps.list[i].z, 2.8, 0.28, 0.8, 0.38);
     // Raketen leuchten alle, von den Plasmabolzen nur jeder dritte
     let bolts = 0;
-    for (const m of this.missiles) {
+    for (const m of this.missiles.list) {
       if (m.kind === M_ROCKET) L.add(m.x, m.y, m.z, 4.2, 1.2, 0.6, 0.2);
       else if (m.kind === M_PLASMA && bolts++ % 3 === 0) L.add(m.x, m.y, m.z, 3, 0.2, 0.9, 0.72);
     }
@@ -3085,7 +2879,7 @@ export class Game {
       r.shadows.floorDisc(b.x, A.groundAt(b.x, b.z) + 0.01, b.z, 0.17, 0, 0, 0, 0.4);
     }
     // ---- was die Sonderwaffen verschießen
-    for (const m of this.missiles) {
+    for (const m of this.missiles.list) {
       const f = Math.floor(m.t * 16 + m.seed) & 1;
       if (m.kind === M_NADE) {
         r.world.billboard(r.rects['nade' + f], rx, rz, m.x, m.y - 0.12, m.z, 0.24, 0.24, WHITE);
