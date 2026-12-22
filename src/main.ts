@@ -9,7 +9,7 @@ import { buildSprites } from './art/sprites';
 import { buildFont } from './art/font';
 import { buildVisor } from './art/visor';
 import { ARENAS } from './game/arenas';
-import { DIFFICULTIES, DIFF_DEFAULT, DIFF_LEGACY } from './game/difficulty';
+import { DIFFICULTIES, DIFF_DEFAULT } from './game/difficulty';
 import { Game } from './game/game';
 import { LORE } from './game/data/lessons';
 import { EYE } from './game/common';
@@ -21,6 +21,7 @@ import type { Controls } from './game/entities';
 import { Helm } from './game/helm';
 import { Audio } from './audio';
 import { Bot } from './bot';
+import { keyOf, store } from './app/store';
 import { showArt } from './dev/art';
 import { Input } from './input';
 import { Perf } from './perf';
@@ -61,31 +62,6 @@ import { clamp } from './core/util';
 import { params } from './params';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
-
-const store = {
-  get(key: string, fallback: number): number {
-    try {
-      const v = localStorage.getItem('neongruft.' + key);
-      return v === null || isNaN(Number(v)) ? fallback : Number(v);
-    } catch {
-      return fallback;
-    }
-  },
-  set(key: string, v: number): void {
-    try {
-      localStorage.setItem('neongruft.' + key, String(v));
-    } catch {
-      /* privater Modus o. Ä. – dann wird eben nichts gemerkt */
-    }
-  },
-};
-
-/**
- * Speicher-Schlüssel je Arena und Schwierigkeitsgrad. Die erste Arena behält die Namen aus der
- * Zeit, als es nur sie gab – und der Templer die aus der Zeit vor den Schwierigkeitsgraden: so
- * hart war die Gruft damals, also gehören ihm die alten Bestwerte.
- */
-const keyOf = (what: string, i: number, d: number): string => (i === 0 ? what : what + '.' + ARENAS[i].id) + (d === DIFF_LEGACY ? '' : '@' + DIFFICULTIES[d].id);
 
 function boot(): void {
   let r: Renderer;
