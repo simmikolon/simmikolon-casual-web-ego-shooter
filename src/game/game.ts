@@ -15,8 +15,8 @@ import { ARSENAL } from '../art/arsenal';
 import { CORES, CORE_KINDS, type CoreKind, HOT_LEVEL, LEVEL_AT, LEVEL_COLORS, LEVEL_NAMES, TWIN_LEVEL, WEAPONS, WEAPON_KINDS, type WeaponKind } from './data/arms';
 import { ASH, ASH_LORD, BILE, BLAZE, BRASS, DREAD_ORDER, ENEMIES, type EType, GAZE, GOLD, GORY, GRAVE, HELL_LORD, INFERNO, INTROS, INTRO_ORDER, KEEN, MARKS, MARK_IDS, type Mark, PLASM, SOUL_OF, SQUADS, TECH_LORD, WINE, WISP } from './data/enemies';
 import { MUTATORS, MUT_IDS, type MutId, PERKS, PERK_IDS, type PerkId } from './data/perks';
-import type { Arc, Blade, Blast, Controls, Decal, Enemy, FlashLight, Glob, Hatch, Hook, Missile, Omen, Pickup, PickupKind, Puddle, Rift, Ring, Shatter, Shot, Spatter, Tracer, V3, Vortex, Wisp } from './entities';
-import { BURN_TIME, DASH_STEP, DUST, EMBER_COLS, EYE, FLAME, FROST, ICE, INTRO_TIME, mix3, PLAYER_R, RIME, S_CHASE, S_DOWN, S_DYING, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, SPARK, WHITE } from './common';
+import type { Arc, Blade, Blast, Controls, Decal, Enemy, FlashLight, Hatch, Hook, Missile, Omen, Pickup, PickupKind, Rift, Ring, Shatter, Shot, Spatter, Tracer, V3, Vortex, Wisp } from './entities';
+import { BURN_TIME, DASH_STEP, DUST, EMBER_COLS, EYE, FLAME, FROST, FROST_SLOW, ICE, INTRO_TIME, mix3, PLAYER_R, RIME, S_CHASE, S_DOWN, S_DYING, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, SPARK, WHITE } from './common';
 import { FLOOD_SLOW, Flood, SPRAY, TIDE, WATER_SLOW, WATER_SLOW_MOB } from './mechanics/flood';
 import { Gates } from './mechanics/gates';
 import { Doors } from './mechanics/doors';
@@ -39,6 +39,7 @@ import { Thief, THIEF_FROM } from './ai/thief';
 import { Leaper } from './ai/leaper';
 import { BALL_R, FIREBALL, Pyro } from './ai/pyro';
 import { Basilisk } from './ai/basilisk';
+import { GLOB_R, Toad, TOXIC_POOL } from './ai/toad';
 
 const SPEED = 5.4;
 
@@ -285,8 +286,7 @@ const POWER_CHANCE = 0.016,
 const POWER_KINDS: PickupKind[] = ['over', 'frost', 'ward'];
 /** Raureif: so lange erstarrt die Brut, und so langsam ist sie dann (der Fürst gibt weniger nach) */
 export const FROST_TIME = 5;
-const FROST_SLOW = 0.25,
-  FROST_LORD = 0.6;
+const FROST_LORD = 0.6;
 /** Frosthauch (Segen): so lange erstarrt, was die Entladung trifft */
 const CHILL_TIME = 3;
 const FROST_TINT: RGB = [0.6, 0.82, 1.15];
@@ -443,21 +443,7 @@ const BLOOD_MOON = {
 
 // ---------------------------------------------------------------- Die neue Brut
 
-/** Unke: Radius von Einschlag und Pfütze, deren Dauer, Schaden und Takt */
-const GLOB_R = 1.15,
-  PUDDLE_TIME = 5.5,
-  PUDDLE_DMG = 4,
-  PUDDLE_GRACE = 0.15,
-  PUDDLE_TICK = 0.5,
-  PUDDLE_MAX = 14;
-/**
- * Zusammenspiel: die Brut kommt sich gegenseitig in die Quere. Galle verätzt auch Monster (so viel
- * je Schlag, in diesem Takt).
- */
-const ACID_DMG = 1,
-  ACID_TICK = 0.4;
-/** Giftige Gallerte: Radius und Dauer der Pfütze, die sie beim Zerplatzen hinterlassen */
-const TOXIC_POOL: Partial<Record<EType, readonly [number, number]>> = { slime: [1, 4.5], slimeM: [0.75, 3.5], slimeS: [0.5, 2.5] };
+/** ... und ihr Ton, wenn sie Galle getrunken haben (ai/toad.ts) */
 const TOXIC_TINT: RGB = [0.55, 1.35, 0.4];
 /** Glöckner: Ton dessen, wer in Raserei ist (ai/ringer.ts) */
 const FRENZY_TINT: RGB = [1.1, 0.74, 0.5];
@@ -1011,10 +997,8 @@ export class Game {
   readonly leaper = new Leaper(this);
   readonly pyro = new Pyro(this);
   readonly basilisk = new Basilisk(this);
+  readonly toad = new Toad(this);
   shots: Shot[] = [];
-  /** Galle der Unken in der Luft und die Pfützen, die sie hinterlässt */
-  globs: Glob[] = [];
-  puddles: Puddle[] = [];
   private hatch: Hatch[] = [];
   /** Haken der Schinder – und der, an dem der Spieler gerade hängt */
   hooks: Hook[] = [];
@@ -1045,10 +1029,6 @@ export class Game {
   stoopsMade = 0;
   stoopBites = 0;
   stoopsShot = 0;
-  /** Uhr für die Schläge der Galle (wie lavaT) */
-  private bileT = 0;
-  /** Wie oft eine Pfütze den Spieler verätzt hat. */
-  acidBurns = 0;
   /** Eigentore: Monster, die an der eigenen Brut zugrunde gingen (Galle, Häschersprung). */
   ownGoals = 0;
   /** Zum Testen: nur diese Art kommt als Nachschub – bzw. diese Arten kommen gar nicht */
@@ -1338,7 +1318,7 @@ export class Game {
     if (this.missiles.length) this.updateMissiles(dt);
     this.sfx.saw(!this.dead && this.armed === 'chainsaw' ? this.sawRev : 0, this.sawBite > 0.3);
     this.sfx.stare(this.basilisk.stareVol, this.basilisk.stareK);
-    if (this.globs.length || this.puddles.length || this.bileT !== 0) this.updateBile(dt);
+    this.toad.update(dt);
     this.updatePickups(dt);
     this.updateBlasts(dt);
     if (this.omens.length) this.updateOmens(dt);
@@ -2878,7 +2858,7 @@ export class Game {
       }
     }
     for (const s of this.shots) if (Math.hypot(s.x - this.x, s.z - this.z) < R) s.life = 0;
-    for (const s of this.globs) {
+    for (const s of this.toad.globs) {
       if (s.done || Math.hypot(s.x - this.x, s.z - this.z) >= R) continue;
       s.done = true;
       this.parts.burst(s.x, s.y, s.z, 10, BILE, 3, 0.4, 0.05, 1);
@@ -3045,7 +3025,7 @@ export class Game {
     }
     // ein giftiger Gallert hinterlässt, was er aufgesogen hat
     const pool = e.toxic ? TOXIC_POOL[e.type] : undefined;
-    if (pool && this.pool(e.x, e.z, e.y, pool[0], pool[1])) this.parts.burst(e.x, e.y + 0.15, e.z, 14, BILE, 3, 0.5, 0.05, 3, 0.4);
+    if (pool && this.toad.pool(e.x, e.z, e.y, pool[0], pool[1])) this.parts.burst(e.x, e.y + 0.15, e.z, 14, BILE, 3, 0.5, 0.05, 3, 0.4);
     // Frost-Kern: wer erstarrt fällt, zersplittert im nächsten Augenblick
     if (this.core === 'frost' && !lord && (e.chill > 0 || this.frost > 0)) this.shatters.push({ x: e.x, y: cy, z: e.z, delay: SHATTER_DELAY });
     // Geister-Kern: was der Spieler erlegt, kehrt als Geist zurück
@@ -3963,7 +3943,7 @@ export class Game {
       this.parts.burst(o.x, o.y + o.def.fly + o.def.h * 0.5, o.z, 10, o.def.gore, 3, 0.7, 0.06, 2.4);
     }
     for (const s of this.shots) s.life = 0;
-    for (const s of this.globs) s.done = true;
+    for (const s of this.toad.globs) s.done = true;
     this.omens = this.omens.filter((o) => o.t >= o.at);
     this.flood.end();
     // mit ihm legt sich die Front; Male, die noch glimmen, verlöschen
@@ -4182,7 +4162,7 @@ export class Game {
       e.frenzy = Math.max(0, e.frenzy - dt);
       e.jolt = Math.max(0, e.jolt - dt);
       // Galle ätzt auch die Brut – nur wer fliegt oder springt, kommt trocken hinüber
-      if (this.puddles.length && ground && e.state !== S_LEAP && this.soak(e, dt)) continue;
+      if (this.toad.puddles.length && ground && e.state !== S_LEAP && this.toad.soak(e, dt)) continue;
 
       const dx = px - e.x,
         dz = pz - e.z;
@@ -4387,7 +4367,7 @@ export class Game {
           break;
 
         case 'toad':
-          this.toad(e, dist, ux, uz, nx, nz, spd, see, fast);
+          this.toad.step(e, dist, ux, uz, nx, nz, spd, see, fast);
           wx = tmpDir.x;
           wz = tmpDir.z;
           break;
@@ -4583,62 +4563,6 @@ export class Game {
     }
   }
 
-  /**
-   * Ein Läufer steht in der Galle: sie verätzt ihn wie den Spieler. Unken macht die eigene Galle
-   * nichts, Gallerte saugen sie auf und werden giftig. true, wenn das Monster daran zugrunde ging.
-   */
-  private soak(e: Enemy, dt: number): boolean {
-    if (e.type === 'toad' || e.type === 'lord' || e.toxic) return false;
-    let inside = false;
-    for (const p of this.puddles) {
-      const k = Math.min(1, (p.life - p.t) / 1.2);
-      if (Math.abs(e.y - p.y) < 0.4 && Math.hypot(e.x - p.x, e.z - p.z) < p.r * (0.6 + 0.4 * k)) {
-        inside = true;
-        break;
-      }
-    }
-    if (!inside) {
-      e.acid = Math.max(0, e.acid - dt * 0.5);
-      return false;
-    }
-    const d = e.def;
-    if (d.hop) {
-      // der Gallert trinkt sich voll
-      e.toxic = true;
-      e.flash = 0.8;
-      this.parts.burst(e.x, e.y + d.h * 0.4, e.z, 12, BILE, 2.6, 0.5, 0.05, 1.5);
-      this.sfx.squelch(e.type === 'slimeS');
-      if (Math.hypot(e.x - this.x, e.z - this.z) < 12) this.learn('gift');
-      return false;
-    }
-    e.acid += dt;
-    if (e.acid < ACID_TICK) return false;
-    e.acid -= ACID_TICK;
-    e.hp -= ACID_DMG;
-    e.flash = 0.7;
-    for (let i = 0; i < 6; i++) {
-      const a = Math.random() * 6.283;
-      this.parts.spawn(e.x + Math.cos(a) * 0.2, e.y + 0.05, e.z + Math.sin(a) * 0.2, Math.cos(a) * rand(0.2, 0.9), rand(1, 2.4), Math.sin(a) * rand(0.2, 0.9), rand(0.3, 0.5), 0.045, BILE, 4, 1);
-    }
-    if (Math.hypot(e.x - this.x, e.z - this.z) < 12) this.sfx.sizzle(false);
-    if (e.hp > 0) return false;
-    this.ownGoal(e);
-    this.learn('galle');
-    return true;
-  }
-
-  /**
-   * Legt eine Pfütze Galle ab. In Glut, Wasser und Flut verzischt sie, und auf Stufen und an Kanten
-   * fände sie keinen Halt: dann false.
-   */
-  private pool(x: number, z: number, y: number, r: number, life: number): boolean {
-    const A = this.arena;
-    if (A.inLava(x, z) || A.inWater(x, z) || this.flood.level > A.groundAt(x, z) + 0.02 || Number.isNaN(A.levelAt(x, z, r * 0.5))) return false;
-    if (this.puddles.length >= PUDDLE_MAX) this.puddles.shift();
-    this.puddles.push({ x, y, z, r, t: 0, life, rot: Math.random() * 6.283 });
-    return true;
-  }
-
   /** Reißt ein Monster aus dem, was es gerade vorhatte, und lässt es benommen stehen. */
   stun(o: Enemy, secs: number): void {
     // ein Haufen Gebein taumelt nicht
@@ -4754,154 +4678,6 @@ export class Game {
       }
     }
     this.hatch.length = 0;
-  }
-
-  /**
-   * Unke: hält Abstand und speit Galle im hohen Bogen – über Glut, Gräben und niedrige Mauern
-   * hinweg. Schreibt die Wunschbewegung nach tmpDir.
-   */
-  private toad(e: Enemy, dist: number, ux: number, uz: number, nx: number, nz: number, spd: number, see: boolean, fast: boolean): void {
-    const A = this.arena;
-    const d = e.def;
-    tmpDir.x = tmpDir.z = 0;
-    if (e.state === S_CHASE) {
-      const side = Math.sin(e.anim * 0.4 + e.seed) > 0 ? 1 : -1;
-      // freie Wurfbahn genügt ihr – zu Fuß hinkommen muss sie nicht
-      const clear = dist < d.reach && (see || A.los(e.x, e.z, this.x, this.z, A.shot));
-      if (!clear || dist > 8.5) {
-        tmpDir.x = nx * spd;
-        tmpDir.z = nz * spd;
-      } else if (dist < 4.2) {
-        tmpDir.x = (-ux * 0.85 - uz * side * 0.4) * spd;
-        tmpDir.z = (-uz * 0.85 + ux * side * 0.4) * spd;
-      } else {
-        tmpDir.x = -uz * side * spd * 0.45;
-        tmpDir.z = ux * side * spd * 0.45;
-      }
-      if (e.cool <= 0 && clear && dist > 1.6 && !this.dead && A.los(e.x, e.z, this.x, this.z, A.shot)) {
-        e.state = S_WINDUP;
-        e.t = 0;
-        this.sfx.croak(this.volAt(e.x, e.z));
-      }
-      return;
-    }
-    if (e.state === S_WINDUP) {
-      if (e.t < d.windup * (fast ? 0.7 : 1)) return;
-      this.lob(e, dist);
-      e.state = S_RECOVER;
-      e.t = 0;
-      e.cool = (Math.max(2.6, 3.8 - this.wave * 0.06) + rand(0, 0.8)) * (fast ? 0.7 : 1);
-      return;
-    }
-    if (e.t >= d.recover) e.state = S_CHASE;
-  }
-
-  /** Die Unke speit: die Galle fliegt dorthin, wo der Spieler gleich steht. */
-  private lob(e: Enemy, dist: number): void {
-    const A = this.arena;
-    const T = clamp(dist / 7.5, 0.6, 1.1) / this.diff.speed;
-    // halb vorgehalten: wer geradeaus weiterläuft, kommt noch davon
-    let tx = this.x + this.pvx * T * 0.55,
-      tz = this.z + this.pvz * T * 0.55;
-    if (A.isSolid(tx, tz)) {
-      tx = this.x;
-      tz = this.z;
-    }
-    const y0 = e.y + 0.6;
-    const ty = A.surfaceAt(tx, tz);
-    // unter Gewölben fliegt sie flach, im Freien im hohen Bogen
-    let low = false;
-    for (let k = 0; k <= 4 && !low; k++) {
-      const cx = Math.floor(lerp(e.x, tx, k / 4)),
-        cz = Math.floor(lerp(e.z, tz, k / 4));
-      low = cx >= 0 && cz >= 0 && cx < A.w && cz < A.h && A.ceil[cz * A.w + cx] > 0;
-    }
-    const g = low ? 5 : 10;
-    this.globs.push({ x: e.x, y: y0, z: e.z, vx: (tx - e.x) / T, vy: (ty - y0) / T + 0.5 * g * T, vz: (tz - e.z) / T, g, tx, tz, T, t: 0, dmg: e.def.damage, done: false });
-    this.flashes.push({ x: e.x, y: y0, z: e.z, radius: 3.5, col: BILE, t: 0, life: 0.2, ball: 0 });
-    this.sfx.lob(this.volAt(e.x, e.z));
-  }
-
-  /** Galle in der Luft, Pfützen am Boden – und was sie dem antun, der darin steht. */
-  private updateBile(real: number): void {
-    const A = this.arena;
-    // unter Raureif hängt auch die Galle fast still in der Luft
-    const dt = this.frost > 0 ? real * FROST_SLOW : real;
-    for (const s of this.globs) {
-      s.t += dt;
-      s.vy -= s.g * dt;
-      s.x += s.vx * dt;
-      s.y += s.vy * dt;
-      s.z += s.vz * dt;
-      const cx = Math.floor(s.x),
-        cz = Math.floor(s.z);
-      const wall = cx < 0 || cz < 0 || cx >= A.w || cz >= A.h || A.shot[cz * A.w + cx] === 1;
-      const floor = wall ? 0 : A.inLava(s.x, s.z) ? A.surfaceAt(s.x, s.z) : Math.max(A.groundAt(s.x, s.z), this.flood.level);
-      if (wall || s.y < floor - 0.08) {
-        // an einer Mauer oder Kante zerplatzt: keine Pfütze
-        s.done = true;
-        this.parts.burst(s.x - s.vx * dt, s.y, s.z - s.vz * dt, 14, BILE, 3, 0.5, 0.05, 2);
-        this.flashes.push({ x: s.x, y: s.y, z: s.z, radius: 3, col: BILE, t: 0, life: 0.18, ball: 0 });
-      } else if (s.vy < 0 && s.y <= floor + 0.06) this.splat(s, floor);
-      else if (Math.random() < dt * 30) this.parts.spawn(s.x, s.y, s.z, rand(-0.3, 0.3), rand(-0.6, 0.1), rand(-0.3, 0.3), 0.35, 0.045, BILE, 2, 1);
-    }
-    if (this.globs.length) this.globs = this.globs.filter((s) => !s.done);
-
-    let inside = false;
-    for (const p of this.puddles) {
-      p.t += real;
-      const k = Math.min(1, (p.life - p.t) / 1.2);
-      // sie brodelt
-      if (Math.random() < real * 9 * k) {
-        const a = Math.random() * 6.283,
-          r = Math.sqrt(Math.random()) * p.r * 0.85;
-        this.parts.spawn(p.x + Math.cos(a) * r, p.y + 0.04, p.z + Math.sin(a) * r, 0, rand(0.3, 1), 0, rand(0.3, 0.6), 0.04, BILE, -0.3, 1);
-      }
-      if (!this.dead && this.dashT <= 0 && Math.abs(this.y - p.y) < 0.4 && Math.hypot(this.x - p.x, this.z - p.z) < p.r * (0.6 + 0.4 * k) - 0.08) inside = true;
-    }
-    if (this.puddles.some((p) => p.t >= p.life)) this.puddles = this.puddles.filter((p) => p.t < p.life);
-    if (inside) {
-      this.bileT += real;
-      if (this.bileT >= PUDDLE_GRACE) {
-        this.bileT -= PUDDLE_TICK;
-        this.corrode();
-      }
-    } else {
-      // draußen läuft die Uhr langsam auf null zurück – wie bei der Glut
-      this.bileT = this.bileT > 0 ? Math.max(0, this.bileT - real * 0.5) : Math.min(0, this.bileT + real);
-    }
-  }
-
-  /** Die Galle schlägt auf: sie trifft, wer dort steht, und bleibt als Pfütze liegen. */
-  private splat(s: Glob, floor: number): void {
-    const A = this.arena;
-    s.done = true;
-    const dp = Math.hypot(this.x - s.x, this.z - s.z);
-    if (!this.dead && dp < GLOB_R * 0.8 + PLAYER_R && Math.abs(this.y - floor) < 0.9) this.hurt(s.dmg, s.x, s.z, 'galle');
-    this.parts.burst(s.x, floor + 0.15, s.z, 30, BILE, 4, 0.7, 0.055, 3, 0.4);
-    this.flashes.push({ x: s.x, y: floor + 0.4, z: s.z, radius: 5, col: BILE, t: 0, life: 0.3, ball: 0 });
-    this.rings.push({ x: s.x, z: s.z, radius: GLOB_R * 1.25, col: BILE, t: 0, life: 0.3, glow: 0 });
-    this.shake = Math.min(2.5, this.shake + 0.5 / (1 + dp * 0.5));
-    this.sfx.bile(this.volAt(s.x, s.z));
-    // in Glut, Wasser und Flut verzischt sie – und auf Stufen und an Kanten fände sie keinen Halt
-    if (!this.pool(s.x, s.z, floor, GLOB_R, PUDDLE_TIME)) {
-      for (let i = 0; i < 10; i++) this.parts.spawn(s.x + rand(-0.5, 0.5), floor + 0.05, s.z + rand(-0.5, 0.5), rand(-0.3, 0.3), rand(0.8, 2), rand(-0.3, 0.3), rand(0.4, 0.8), 0.07, [0.6, 0.8, 0.75], -0.6, 0.4);
-    }
-  }
-
-  /** Die Galle verätzt den Spieler. Wie die Glut kein Treffer von außen: keine Unverwundbarkeit, kein Richtungspfeil. */
-  private corrode(): void {
-    if (this.dead) return;
-    this.hp -= PUDDLE_DMG * this.toll;
-    this.acidBurns++;
-    this.hurtFlash = Math.max(this.hurtFlash, 0.42);
-    this.shake = Math.min(2.5, this.shake + 0.35);
-    for (let i = 0; i < 10; i++) {
-      const a = Math.random() * 6.283;
-      this.parts.spawn(this.x + Math.cos(a) * 0.3, this.y + 0.05, this.z + Math.sin(a) * 0.3, Math.cos(a) * rand(0.3, 1.2), rand(1.2, 2.8), Math.sin(a) * rand(0.3, 1.2), rand(0.3, 0.6), 0.05, BILE, 4, 1);
-    }
-    this.sfx.sizzle(true);
-    if (this.hp <= 0) this.die();
   }
 
   // ---- das Grauen
@@ -6282,8 +6058,8 @@ export class Game {
     // Unwetter: Male glimmen schwefelgelb; getroffene Ableiter glühen nach
     this.storm.lights(L);
     // die neue Brut: Galle leuchtet in der Luft und am Boden; Unke und Glöckner glühen auf, wenn sie ausholen
-    for (const s of this.globs) L.add(s.x, s.y, s.z, 3.4, 0.12, 0.95, 0.7);
-    for (const p of this.puddles) {
+    for (const s of this.toad.globs) L.add(s.x, s.y, s.z, 3.4, 0.12, 0.95, 0.7);
+    for (const p of this.toad.puddles) {
       const k = Math.min(1, p.t * 6, (p.life - p.t) / 1.2) * (0.55 + 0.08 * Math.sin(time * 9 + p.rot));
       L.add(p.x, p.y + 0.35, p.z, 2.4, 0.07 * k, 0.6 * k, 0.45 * k);
     }
@@ -6488,8 +6264,8 @@ export class Game {
     }
 
     // ---- Pfützen der Unken: ein leuchtender Fleck mit hellem Rand – wo der endet, ist man sicher
-    for (let i = 0; i < this.puddles.length; i++) {
-      const p = this.puddles[i];
+    for (let i = 0; i < this.toad.puddles.length; i++) {
+      const p = this.toad.puddles[i];
       const k = Math.min(1, (p.life - p.t) / 1.2);
       const fade = Math.min(1, p.t * 6) * k;
       const rad = p.r * (0.6 + 0.4 * k);
@@ -6829,7 +6605,7 @@ export class Game {
       else if (ball) r.add.disc(rx, rz, s.x, s.y, s.z, 0.5, BLAZE[0], BLAZE[1], BLAZE[2], 0.2 + 0.08 * Math.sin(time * 37 + s.life * 9));
     }
     // Galle im Flug – und am Boden das Mal, wo sie gleich aufschlägt
-    for (const s of this.globs) {
+    for (const s of this.toad.globs) {
       const sz = 0.44 + 0.04 * Math.sin(time * 20 + s.tx);
       r.world.billboard(r.rects['bile' + (Math.floor(time * 12) & 1)], rx, rz, s.x, s.y - sz * 0.5, s.z, sz, sz, WHITE);
       const fy = (A.inLava(s.tx, s.tz) ? A.surfaceAt(s.tx, s.tz) : Math.max(A.groundAt(s.tx, s.tz), this.flood.level)) + 0.03;

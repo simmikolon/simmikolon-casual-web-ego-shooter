@@ -30,6 +30,8 @@ export const SPARK: RGB = [1, 0.85, 0.4];
 export const RIME: RGB = [0.45, 0.92, 1];
 /** Farbe der Kälte, die die Brut erstarren lässt (Frosthauch, Raureif) */
 export const FROST: RGB = [0.62, 0.9, 1];
+/** Unter Raureif und Frosthauch lebt die Brut in Zeitlupe, samt ihren Geschossen: in diesem Bruchteil des Tempos */
+export const FROST_SLOW = 0.25;
 /** Farbe von Eis, das zerspringt: Splitter, Frostnova, der Kryotank */
 export const ICE: RGB = [0.72, 0.9, 1];
 /** Flammen und Glut: Funken der Lava, Brandherde, Feuer auf der Haut (je drei Töne von hell nach dunkel) */
