@@ -1,0 +1,569 @@
+// Menüs und Steuerung (main.ts): Titel, Arena- und Stufenwahl, Einstellungen, Pause, Segenswahl, Tod, zurück in den
+// Titel, Freischalten, globale Tasten, Laufen und Drehen – ohne Bot, mit echten Tasten, Klicks und Berührungen.
+// Der Differenzlauf misst dabei den ganzen Ablauf der Hauptschleife (Zeile „title ~…“ am Ende jeder Messung).
+//
+// `ist(…)` schlägt fehl, wenn das Szenario nicht dort ist, wo es sein soll. Stellen im HUD: Abstand von der Bildmitte,
+// Zeile (0–240) – sie stehen so in hud.ts (MENU_Y, DEAD_Y, PAUSE_Y, PICK_Y, SET_Y …).
+import { gilt, schrei } from './lib/trupp.mjs';
+
+const START = ['frames', 10, 10];
+const BILD = [['frames', 1, 1], ['shot']];
+const watch = ['core', 'perkList.length', 'boons', 'arms.kind', 'arms.out', 'dashT', 'discharge.count'];
+const t = (code, n) => ['taste', code, n];
+const ist = (wenn) => ['eval', gilt(wenn, 'h.texts()')];
+const modus = (m) => ist(`h.mode() === '${m}'`);
+const liest = (...texte) => ist(texte.map((x) => `h.reads(${JSON.stringify(x)})`).join(' && '));
+const merkt = (k, v) => ist(`h.stored('${k}') === ${v === null ? 'null' : `'${v}'`}`);
+const tu = (js) => ['eval', `(g, h) => { ${js} return 0; }`];
+
+// ---- Stellen
+const TITEL = { zurueck: [-105, 88], vor: [105, 88], start: [0, 128], grad: [80, 149], leichter: [38, 149], einstellungen: [0, 167], daneben: [170, 150] };
+const PAUSE = { weiter: [0, 72], einstellungen: [0, 93], titel: [0, 111], daneben: [170, 72] };
+const TOD = { nochmal: [0, 166], arena: [80, 185], arenaZurueck: [0, 185], grad: [80, 201], leichter: [0, 201], titel: [0, 217] };
+const SEGEN = (i) => [0, 78 + 37 * i];
+const REITER = (i) => [-79 + 78 * i, 51];
+/** Zeile i des Einstellungsmenüs (ab 1): links/rechts die Pfeile, dazwischen die Leiste, links außen der Name */
+const ZEILE = (i) => ({ links: [15, 68 + (i - 1) * 16], rechts: [107, 68 + (i - 1) * 16], leiste: (k) => [25 + 45 * k, 68 + (i - 1) * 16], name: [-80, 68 + (i - 1) * 16] });
+/** Zeilen je Seite, die Reiterleiste eingerechnet (Steuerung: Maus, Controller, Touch) */
+const SEITEN = [5, 7, 7];
+
+/** die Brut bleibt weg, und der Spieler hält alles aus – hier geht es um die Menüs */
+const ruhig = tu('const D = g.director; D.nextWave = D.calmT = 1e9; g.enemies.length = 0; g.pickups.length = 0; g.hp = g.maxHp;');
+/** ein Leben, dann der Tod (mit Punkten und Zeit) */
+const stirb = (punkte, zeit) => tu(`g.score = ${punkte}; g.time = ${zeit}; g.lives = 0; g.die();`);
+const segen = tu("g.choice = ['vamp', 'thorn', 'phoenix'];");
+
+/** dasselbe Menü mit der Maus und mit dem Finger: je ein Fall */
+const beide = (name, rest, bau) =>
+  [
+    ['Klicks', 'klick', { fang: true }],
+    ['Finger', 'tipp', { touch: true }],
+  ].map(([wie, art, dazu]) => ({ name: `${name} (${wie})`, watch, ...dazu, ...rest, steps: bau((p) => [art, ...p], art) }));
+
+/** alle Zeilen der Einstellungen mit Tasten: jede einmal vor und zurück, dann bestätigen */
+const zeilen = (n) => Array.from({ length: n - 2 }, () => [t('KeyS'), t('KeyD'), t('ArrowLeft'), t('KeyA'), t('ArrowRight'), t('Enter'), t('Space')]).flat();
+
+export default [
+  // ---------------------------------------------------------------- Titel
+  {
+    name: 'titel: Tasten, gesperrte Arena, Stufen',
+    url: '?',
+    watch,
+    fang: true,
+    steps: [
+      START,
+      modus('title'),
+      ...BILD,
+      // Menü hinauf und hinab, über beide Enden
+      t('KeyS'), t('ArrowDown'), t('KeyS'), t('KeyW'), t('ArrowUp'), t('ArrowUp'),
+      // die nächste Arena ist gesperrt: Vorgeschmack, kein Start, nichts gemerkt
+      t('ArrowRight'),
+      liest('DIE GLUTKRYPTA', 'ÜBERLEBE'),
+      merkt('arena', null),
+      t('Enter'),
+      ist("h.mode() === 'title' && h.did('ton.denied') === 1"),
+      ['frames', 70, 10],
+      ...BILD,
+      t('Space'),
+      t('KeyA'),
+      merkt('arena', '0'),
+      // rückwärts über den Anfang hinaus, und wieder vor
+      t('ArrowLeft'),
+      liest('DIE NEBELKLAMM'),
+      t('KeyD'),
+      liest('DER KLOSTERHOF'),
+      // Schwierigkeitsgrad: seine Zeile markiert, dann dieselben Tasten; Ziffern gelten immer
+      t('KeyS'), t('KeyD'), merkt('diff', '2'), t('ArrowRight'), t('ArrowRight'), merkt('diff', '0'), t('KeyA'), merkt('diff', '3'), t('Enter'), t('Space'), merkt('diff', '1'),
+      t('Digit4'), merkt('diff', '3'), t('Numpad1'), merkt('diff', '0'), t('Digit1'), t('Digit2'), t('Digit3'),
+      ...BILD,
+      // Einstellungen und zurück, dann das Spiel
+      t('KeyS'), t('Enter'), modus('settings'), t('Escape'), modus('title'),
+      t('KeyO'), modus('settings'), t('KeyO'), modus('title'),
+      t('KeyW', 2), t('Enter'), modus('playing'),
+      ist("h.did('fang') === 1 && h.did('helm.reset') === 1"),
+      ['frames', 20, 10],
+    ],
+  },
+  ...beide('titel', { url: '?' }, (auf, art) => [
+    START,
+    auf(TITEL.vor), liest('DIE GLUTKRYPTA'),
+    auf(TITEL.start), ist("h.mode() === 'title' && h.did('ton.denied') === 1"), ['frames', 5, 5],
+    auf(TITEL.zurueck), merkt('arena', '0'),
+    auf(TITEL.zurueck), liest('DIE NEBELKLAMM'), auf(TITEL.vor), liest('DER KLOSTERHOF'),
+    auf(TITEL.grad), merkt('diff', '2'), auf(TITEL.leichter), auf(TITEL.leichter), merkt('diff', '0'),
+    auf(TITEL.daneben), modus('title'),
+    auf(TITEL.einstellungen), modus('settings'), auf(ZEILE(SEITEN[0] - 1 + (art === 'tipp' ? 1 : 0)).name), modus('title'),
+    ...BILD,
+    ...(art === 'klick' ? [['zeiger', ...TITEL.start], ['zeiger', ...TITEL.grad], ['zeiger', ...TITEL.einstellungen], ...BILD, ['zeiger', ...TITEL.daneben], ['zeiger', ...TITEL.start]] : []),
+    auf(TITEL.start), modus('playing'),
+    ist(`h.did('fang') === ${art === 'klick' ? 1 : 0}`),
+    ['frames', 20, 10],
+    ...BILD,
+  ]),
+  {
+    // jede Arena einmal als Hintergrund des Titels: ihr Licht, ihre Kulisse und ihr Klang
+    name: 'titel: alle Arenen offen (?unlock)',
+    url: '?unlock',
+    watch,
+    steps: [START, ...Array.from({ length: 9 }, (_, i) => [t('KeyD'), ['frames', 30, 15], merkt('arena', String((i + 1) % 9))]).flat(), t('KeyA'), ...BILD, t('Enter'), modus('playing'), ['frames', 20, 10]],
+  },
+  {
+    // die Maus ist im Titel noch gefangen: ein Klick hat dann keine Stelle und führt die markierte Zeile aus
+    name: 'titel: Klick ohne Zeiger',
+    url: '?',
+    watch,
+    fang: true,
+    steps: [START, t('KeyS'), tu("document.getElementById('game').requestPointerLock();"), ['frames', 2, 1], ['klick', 0, 20], merkt('diff', '2'), t('KeyW'), ['maus', 5, 3], ['klick', 0, 20], modus('playing'), ['frames', 5, 5]],
+  },
+
+  // ---------------------------------------------------------------- Einstellungen
+  {
+    name: 'einstellungen: Tasten, alle Seiten und Geräte',
+    url: '?',
+    watch,
+    steps: [
+      START,
+      t('KeyO'),
+      modus('settings'),
+      ...BILD,
+      // Seite Steuerung, für Maus, Controller und Touch (die zweite Zeile wählt das Gerät: nach dem Hin und Her eines weiter)
+      ...[0, 1, 2].flatMap((d) => [...zeilen(d === 0 ? 5 : 6), t('KeyS'), t('KeyD'), ['frames', 1, 1], t('KeyS'), t('ArrowDown'), t('KeyD'), t('KeyW')]),
+      // ... die beiden übrigen Seiten; über den oberen Rand hinaus steht man auf „Zurück“
+      ...[1, 2].flatMap((s) => [t('KeyD'), ...BILD, ...zeilen(SEITEN[s]), t('KeyS'), t('KeyS')]),
+      t('KeyA', 4),
+      t('KeyW'),
+      t('Enter'),
+      modus('title'),
+      ['frames', 2, 1],
+      // die Seite bleibt dieselbe, die Zeile fängt oben an
+      t('KeyO'), ...BILD, t('KeyP'), modus('title'), t('KeyO'), t('Escape'), modus('title'),
+    ],
+  },
+  ...beide('einstellungen', { url: '?' }, (auf, art) => [
+    START,
+    auf(TITEL.einstellungen),
+    modus('settings'),
+    ...BILD,
+    // Steuerung: Gerät wechseln, jeden Regler über Pfeile, Leiste und (wirkungslos) den Namen
+    ...[0, 1, 2].flatMap((k) => {
+      const d = art === 'tipp' ? (2 + k) % 3 : k;
+      const regler = d === 0 ? [2] : [2, 3];
+      return [
+        ...regler.flatMap((i) => [auf(ZEILE(i).rechts), auf(ZEILE(i).links), auf(ZEILE(i).links), auf(ZEILE(i).leiste(0.02)), auf(ZEILE(i).leiste(0.8)), auf(ZEILE(i).name)]),
+        auf(ZEILE(regler.length + 2).rechts), auf(ZEILE(regler.length + 2).name),
+        auf(ZEILE(1).links), auf(ZEILE(1).rechts), auf(ZEILE(1).name),
+        ['frames', 1, 1],
+      ];
+    }),
+    // Bild und Shader: Reiter, dann jede Zeile
+    ...[1, 2].flatMap((s) => [
+      auf(REITER(s)),
+      auf(REITER(s)),
+      ...BILD,
+      ...[1, 2, 3, 4, 5].flatMap((i) => [auf(ZEILE(i).links), auf(ZEILE(i).name), auf(ZEILE(i).rechts), ...(s === 1 && (i === 2 || i === 3) ? [auf(ZEILE(i).leiste(0)), auf(ZEILE(i).leiste(1))] : [])]),
+    ]),
+    auf([170, 100]),
+    modus('settings'),
+    ...(art === 'klick' ? [['zeiger', ...ZEILE(2).name], ['zeiger', ...REITER(0)], ['zeiger', 170, 100], ...BILD, ['klick', 0, 20, 'right'], modus('title'), auf(TITEL.einstellungen)] : []),
+    auf(ZEILE(6).name),
+    modus('title'),
+    // kein Klick in den Menüs darf die Maus einfangen
+    ist("h.did('fang') === 0"),
+    auf(TITEL.start),
+    ['frames', 20, 10],
+  ]),
+  {
+    // was gespeichert ist, gilt beim Start: Regler (die alte Empfindlichkeit auch für Stick und Finger), Schalter, Stufe, Arena
+    name: 'einstellungen: gespeicherte Werte',
+    url: '?',
+    watch,
+    store: { sens: 1.7, padDead: 0.9, touchMove: 1.5, fov: 75, blur: 0.5, auto: 1, res: 1, crt: 0, bloom: 0, fringe: 0, grain: 0, vignette: 0, visier: 1, fps: 1, diff: 3, arena: 1, 'open.krypta': 1, 'best.krypta@maertyrer': 4711, 'time.krypta@maertyrer': 95 },
+    steps: [START, liest('DIE GLUTKRYPTA', '4711'), t('KeyO'), ['frames', 2, 1], t('KeyD'), t('KeyD'), t('KeyO'), t('Enter'), modus('playing'), ['frames', 60, 15], t('KeyP'), ['frames', 10, 5], t('KeyO'), ['frames', 5, 5], t('Escape'), t('Enter'), ['frames', 10, 5]],
+  },
+  {
+    // krumme Werte: außerhalb der Grenzen, kein Text, eine Arena, die es nicht gibt bzw. die noch zu ist
+    name: 'einstellungen: krumme Werte im Speicher',
+    url: '?',
+    watch,
+    store: { sens: 99, padDead: 'x', touchMove: 0, arena: 77, diff: -4, res: 4, blur: -1 },
+    steps: [START, liest('DER KLOSTERHOF'), t('KeyO'), ['frames', 2, 1], t('Escape'), t('Enter'), ['frames', 10, 5]],
+  },
+  // wer die Zeit geschafft hat, hat die Arena – auch ohne Merker, und eine nach der anderen; ?arena und ?stufe gehen vor
+  ...[
+    ['?', { arena: 2, time: 200, 'time.krypta@novize': 181 }, 'DAS BEINHAUS'],
+    ['?', { arena: 2, 'open.krypta': 1 }, 'DER KLOSTERHOF'],
+    ['?arena=labor&stufe=novize', { diff: 3 }, 'DAS TECH-LABOR'],
+    ['?arena=2&stufe=4', {}, 'DIE GLUTKRYPTA'],
+    ['?arena=mond&stufe=held', {}, 'DER KLOSTERHOF'],
+    ['?visier=0&fps', { visier: 1 }, 'DER KLOSTERHOF'],
+    ['?visier&fps=0', { fps: 1 }, 'DER KLOSTERHOF'],
+    ['?nohud&vorab=0&alleLichter', {}, ''],
+    ['?touch', {}, 'DER KLOSTERHOF'],
+  ].map(([url, store, name]) => ({ name: `start: ${url} ${JSON.stringify(store)}`, url, store, watch, steps: [START, ist(name ? `h.reads('${name}')` : 'h.texts().length === 0'), t('KeyD'), t('KeyA'), t('Enter'), modus('playing'), ['frames', 40, 20], t('KeyP'), ['frames', 3, 3]] })),
+
+  {
+    // privater Modus: der Browser verweigert den Speicher – gespielt wird mit den Vorgaben, gemerkt wird nichts
+    name: 'start: Speicher verweigert',
+    url: '?',
+    watch,
+    vorher: "for (const k of ['getItem', 'setItem']) Storage.prototype[k] = () => { window.__spy.mark('verweigert', k); throw new Error('privat'); };",
+    steps: [START, liest('DER KLOSTERHOF'), t('Digit4'), t('KeyC'), t('KeyO'), t('KeyD'), t('KeyS'), t('KeyD'), t('Escape'), t('Enter'), ['frames', 10, 5], stirb(9, 9), ['frames', 75, 25], ist("h.mode() === 'dead' && h.did('verweigert') > 100")],
+  },
+  {
+    name: 'start: Browser ohne WebGL2',
+    url: '?',
+    vorher: "const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, ...a) { return k === 'webgl2' ? null : get.call(this, k, ...a); };",
+    bereit: "document.getElementById('fail').style.display === 'flex'",
+    fehler: true,
+    steps: [['eval', "() => [document.getElementById('game').style.display, window.game === undefined, window.__neongruft === undefined]"], ['shot']],
+  },
+
+  // ---------------------------------------------------------------- Pause
+  {
+    name: 'pause: Tasten, Fenster, Maus frei',
+    url: '?',
+    watch,
+    fang: true,
+    steps: [
+      START,
+      t('Enter'),
+      ['frames', 30, 15],
+      ruhig,
+      t('KeyP'),
+      ist("h.mode() === 'paused' && h.did('lass') === 1 && h.did('ton.suspend') === 1"),
+      ...BILD,
+      // Zeilen hinauf und hinab, über beide Enden, dann in die Einstellungen und zurück
+      t('KeyS'), t('ArrowDown'), t('KeyS'), t('KeyW'), t('ArrowUp'), t('Enter'),
+      modus('settings'), t('KeyS'), t('KeyD'), ...BILD, t('KeyP'), modus('paused'),
+      t('KeyO'), modus('settings'), t('KeyO'), modus('paused'),
+      t('KeyP'), modus('playing'), ['frames', 5, 5],
+      t('Escape'), modus('paused'), t('KeyW', 3), t('Space'), modus('playing'), ['frames', 5, 5],
+      // aus dem Spiel gleich in die Einstellungen
+      t('KeyO'), modus('settings'), t('Escape'), modus('paused'), t('Enter'), ['frames', 5, 5],
+      // (gleich nach der Taste ist die Maus noch gefangen: ein Klick hat keine Stelle und spielt weiter)
+      ['frames', 2, 1], t('KeyP'), ['klick', ...PAUSE.titel], modus('playing'), ['frames', 5, 5],
+      // die Maus kommt frei (Esc im Browser), das Fenster verliert den Fokus, der Reiter verschwindet
+      tu('document.exitPointerLock();'), ['frames', 2, 1], modus('paused'), t('Enter'), ['frames', 5, 5],
+      tu("dispatchEvent(new Event('blur'));"), modus('paused'), ['frames', 2, 2], t('Enter'), ['frames', 5, 5],
+      tu("Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange'));"), modus('paused'),
+      tu("Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange')); dispatchEvent(new Event('blur'));"), modus('paused'),
+      t('Enter'), ['frames', 10, 5],
+      // aufgeben: Punkte und Zeit bleiben gemerkt
+      tu('g.score = 777; g.time = 42.5;'), t('KeyP'), t('KeyQ'),
+      ist("h.mode() === 'title' && h.stored('best@pilger') === '777' && h.stored('time@pilger') === '42'"),
+      liest('777'),
+      ['frames', 10, 5],
+      ...BILD,
+      // schlechter als beim letzten Mal: nichts Neues im Speicher
+      t('Enter'), ['frames', 5, 5], t('KeyP'), t('KeyS', 2), t('Enter'), modus('title'), merkt('best@pilger', '777'),
+      t('KeyO'), t('Escape'), t('KeyP'), t('KeyQ'), modus('title'),
+    ],
+  },
+  ...beide('pause', { url: '?' }, (auf, art) => {
+    const knopf = art === 'klick' ? t('KeyP') : ['knopf', '#pad .small.play'];
+    // (die Maus ist erst ein Bild später wieder frei)
+    const halt = [knopf, ['frames', 1, 1]];
+    return [
+      START,
+      auf(TITEL.start),
+      ['frames', 30, 15],
+      ruhig,
+      ...halt,
+      modus('paused'),
+      ...BILD,
+      ...(art === 'klick' ? [['zeiger', ...PAUSE.einstellungen], ['zeiger', ...PAUSE.titel], ['zeiger', ...PAUSE.daneben]] : []),
+      auf(PAUSE.einstellungen), modus('settings'), auf(REITER(1)), auf(ZEILE(1).name), auf(ZEILE(6).name), modus('paused'),
+      auf(PAUSE.weiter), modus('playing'), ['frames', 5, 5],
+      ...halt, auf(PAUSE.daneben), modus('playing'), ['frames', 5, 5],
+      tu('g.score = 55; g.time = 7.9;'),
+      ...halt, auf(PAUSE.titel), ist("h.mode() === 'title' && h.stored('best@pilger') === '55' && h.stored('time@pilger') === '7'"),
+      ['frames', 5, 5],
+    ];
+  }),
+  {
+    // in jeder Arena schweigen Wetter, Glut, Labor und Nebel, solange man nicht spielt
+    name: 'pause: in Arenen mit eigenem Klang',
+    url: '?unlock',
+    watch,
+    store: { arena: 3 },
+    steps: [START, ...Array.from({ length: 6 }, () => [t('Enter'), ['frames', 20, 10], t('KeyP'), ['frames', 3, 1], t('KeyO'), ['frames', 3, 1], t('Escape'), t('KeyQ'), modus('title'), ['frames', 3, 3], t('KeyD')]).flat()],
+  },
+
+  // ---------------------------------------------------------------- Segenswahl
+  {
+    name: 'segen: Tasten und eingefangene Maus',
+    url: '?',
+    watch,
+    fang: true,
+    steps: [
+      START,
+      t('Enter'),
+      ['frames', 20, 10],
+      ruhig,
+      segen,
+      ['frames', 1, 1],
+      modus('choice'),
+      // die ersten Augenblicke gilt noch keine Wahl
+      t('Enter'), t('Digit1'), modus('choice'), ['frames', 40, 10],
+      ...BILD,
+      t('KeyS'), t('ArrowDown'), t('KeyW'), t('ArrowUp'), t('KeyW'),
+      t('Enter'), ist("h.mode() === 'playing' && g.perks.vamp === 1"), ['frames', 5, 5],
+      segen, ['frames', 41, 41], t('Digit3'), ist('g.perks.phoenix === 1'), ['frames', 5, 5],
+      segen, ['frames', 41, 41], t('Numpad2'), ist('g.perks.thorn === 1'), ['frames', 5, 5],
+      // die Maus schiebt die Markierung, ein Klick ohne Zeiger bestätigt sie
+      segen, ['frames', 41, 41], ist('document.pointerLockElement !== null'),
+      ['maus', 0, 20], ['maus', 3, 20], ['maus', 0, -40], ['maus', 0, 50], ['klick', 0, 120], ist("h.mode() === 'playing' && g.perkList.length === 3"), ['frames', 5, 5],
+      // die Wahl verschwindet, während sie offen steht
+      segen, ['frames', 10, 5], tu('g.choice = null;'), ['frames', 2, 1], modus('playing'),
+      // die Sperre fällt auf das Bild genau: jedes Bild eine Taste, bis eine gilt
+      segen, t('Digit1', 40), ist("h.mode() === 'playing' && g.perks.vamp === 2"),
+      // nur ein Segen übrig
+      tu("g.choice = ['vamp'];"), ['frames', 41, 41], t('KeyS'), t('Space'), modus('playing'), ['frames', 5, 5],
+    ],
+  },
+  ...beide('segen', { url: '?', fang: false }, (auf) => [
+    START,
+    auf(TITEL.start),
+    ['frames', 20, 10],
+    ruhig,
+    ...[0, 1, 2].flatMap((i) => [segen, ['frames', 10, 10], auf(SEGEN(i)), modus('choice'), ['frames', 35, 35], auf([170, 120]), modus('choice'), ...(i ? [] : BILD), auf(SEGEN(i)), ist(`h.mode() === 'playing' && g.perkList.length === ${i + 1}`), ['frames', 5, 5]]),
+  ]),
+
+  // ---------------------------------------------------------------- Tod und zurück
+  {
+    name: 'tod: Tasten',
+    url: '?',
+    watch,
+    fang: true,
+    steps: [
+      START,
+      t('Enter'),
+      ['frames', 20, 10],
+      stirb(1234, 66.6),
+      ['frames', 1, 1],
+      ist("h.mode() === 'dead' && h.stored('best@pilger') === '1234' && h.stored('time@pilger') === '66'"),
+      // gleich nach dem Tod gilt noch keine Taste
+      t('Enter'), t('KeyQ'), t('KeyD'), modus('dead'),
+      ['frames', 70, 10],
+      ...BILD,
+      t('KeyD'), liest('DIE GLUTKRYPTA'), t('Enter'), ist("h.mode() === 'dead' && h.did('ton.denied') === 1"), t('ArrowLeft'),
+      t('KeyW'), merkt('diff', '2'), t('ArrowUp'), t('KeyS'), t('ArrowDown'), t('ArrowDown'), merkt('diff', '0'), t('Digit3'), t('Numpad2'), merkt('diff', '1'),
+      ...BILD,
+      t('KeyR'), modus('playing'), ['frames', 5, 5],
+      // schlechter: kein neuer Bestwert
+      stirb(3, 5), ['frames', 75, 25], merkt('best@pilger', '1234'), t('Space'), modus('playing'), ['frames', 5, 5],
+      // auch hier: jedes Bild eine Taste, bis die erste gilt
+      stirb(4, 5), ['frames', 60, 30], modus('dead'), t('KeyR', 10), modus('playing'),
+      stirb(5000, 5), ['frames', 75, 25], merkt('best@pilger', '5000'), merkt('time@pilger', '66'), t('KeyQ'), modus('title'), liest('5000'), ['frames', 5, 5],
+    ],
+  },
+  ...beide('tod', { url: '?' }, (auf, art) => [
+    START,
+    auf(TITEL.start),
+    ['frames', 20, 10],
+    stirb(99, 9),
+    ['frames', 75, 25],
+    modus('dead'),
+    ...(art === 'klick' ? [tu('document.exitPointerLock();'), ['frames', 1, 1], ['zeiger', ...TOD.arena], ...BILD, ['zeiger', ...TOD.grad], ...BILD, ['zeiger', ...TOD.titel], ...BILD, ['zeiger', ...TOD.nochmal]] : BILD),
+    auf(TOD.arena), liest('DIE GLUTKRYPTA'), auf(TOD.nochmal), ist("h.mode() === 'dead' && h.did('ton.denied') === 1"), auf(TOD.arenaZurueck),
+    auf(TOD.grad), merkt('diff', '2'), auf(TOD.leichter), merkt('diff', '1'),
+    ist(`h.did('fang') === ${art === 'klick' ? 1 : 0}`),
+    auf(TOD.nochmal), modus('playing'), ['frames', 5, 5],
+    stirb(100, 9), ['frames', 75, 25], ...(art === 'klick' ? [tu('document.exitPointerLock();'), ['frames', 1, 1]] : []),
+    auf(TOD.titel), modus('title'), ['frames', 5, 5],
+    ...BILD,
+  ]),
+
+  // ---------------------------------------------------------------- Freischalten
+  {
+    name: 'freischalten: mitten in der Partie, dann Tod, Aufgeben, Bestand',
+    url: '?',
+    watch,
+    steps: [
+      START,
+      t('Enter'),
+      ['frames', 10, 10],
+      ruhig,
+      tu('g.time = 179.95;'),
+      merkt('open.krypta', null),
+      ['frames', 5, 1],
+      ist("h.stored('open.krypta') === '1' && h.did('ton.unlock') === 1"),
+      ...BILD,
+      // die Meldung steht sechs Sekunden da
+      ['frames', 360, 40],
+      tu('g.lives = 0; g.die();'), ['frames', 1, 1], merkt('arena', '1'), ['frames', 75, 25], liest('DIE GLUTKRYPTA'), ...BILD,
+      // ... und die nächste, diesmal aus der Pause heraus aufgegeben
+      t('Enter'), ['frames', 10, 10], ruhig, tu('g.time = 180;'), ['frames', 2, 1], merkt('open.beinhaus', '1'),
+      t('KeyP'), t('KeyQ'), ist("h.mode() === 'title' && h.stored('arena') === '2' && h.stored('time.krypta@pilger') === '180'"), liest('DAS BEINHAUS'),
+      ['frames', 380, 95],
+    ],
+  },
+  {
+    name: 'freischalten: die letzte Arena, und was schon offen ist',
+    url: '?unlock',
+    watch,
+    store: { arena: 8 },
+    steps: [START, t('Enter'), ['frames', 5, 5], ruhig, tu('g.time = 181;'), ['frames', 3, 1], ist("h.did('ton.unlock') === 0"), t('KeyP'), t('KeyQ'), t('KeyD'), t('Enter'), ruhig, tu('g.time = 181;'), ['frames', 3, 1], ist("h.did('ton.unlock') === 0")],
+  },
+  {
+    // der Bot schaltet frei, merkt aber weder das noch seine Zeit; nach dem Tod fängt er von selbst neu an
+    name: 'freischalten: der Bot merkt sich nichts',
+    url: '?bot',
+    watch,
+    steps: [
+      START,
+      tu('g.time = 179.95;'), ['frames', 5, 1], ist("h.did('ton.unlock') === 1 && h.stored('open.krypta') === null"),
+      t('KeyO'), modus('playing'), t('KeyP'), modus('paused'), t('KeyO'), modus('paused'), ['klick', ...PAUSE.einstellungen], modus('settings'), t('Escape'), t('KeyP'), modus('playing'),
+      stirb(10, 200), ['frames', 100, 50], t('KeyQ'), modus('dead'), t('Digit4'), merkt('diff', null), ['frames', 160, 40], modus('playing'), merkt('time@pilger', null),
+      tu("g.choice = ['vamp', 'thorn'];"), ['frames', 60, 20], ist('g.perkList.length > 0'),
+    ],
+  },
+
+  // ---------------------------------------------------------------- globale Tasten, Hinweise merken
+  {
+    name: 'tasten: überall (Ton, Röhre, Visier, Empfindlichkeit, Vollbild)',
+    url: '?',
+    watch,
+    steps: [
+      START,
+      ...[['title', []], ['playing', [t('Enter'), ['frames', 10, 10], ruhig]], ['paused', [t('KeyP')]], ['settings', [t('KeyO')]]].flatMap(([m, hin]) => [
+        ...hin,
+        modus(m),
+        t('KeyM'), t('KeyM'), t('KeyC'), merkt('crt', '0'), ['frames', 1, 1], t('KeyC'), merkt('crt', '1'),
+        t('KeyV'), merkt('visier', '1'), ['frames', 40, 20], t('KeyV'), ['frames', 30, 15],
+        t('Equal'), t('NumpadAdd'), t('BracketRight'), merkt('sens', '1.3'), t('Minus'), t('NumpadSubtract'), t('BracketLeft'), t('Slash', 2), t('Equal', 2), merkt('sens', '1'),
+        t('KeyF'), t('KeyF'),
+      ]),
+      ist("h.did('vollbild') === 4 && h.did('fenster') === 4"),
+      t('Slash', 12), merkt('sens', '0.2'),
+      t('Escape'), t('KeyM'), t('Enter'), ['frames', 10, 5],
+    ],
+  },
+  {
+    // die Ersthinweise zählen im Speicher mit – jede Zahl für sich
+    name: 'hinweise: gemerkt, sobald sie gezeigt wurden',
+    url: '?',
+    watch,
+    store: { brut: 5, lehren: 3, kerne: 2, waffen: 1, grauen: 4 },
+    steps: [
+      START,
+      t('Enter'),
+      ['frames', 10, 10],
+      tu("g.brood.spawn('grunt', g.x + 4, g.z); g.giveCore('saw');"), ['frames', 80, 20],
+      tu("g.arms.take('rocket');"), ['frames', 30, 10],
+      tu("const e = g.brood.spawn('alb', g.x + 3, g.z); e.state = 1; e.veil = 0; e.fuse = 30;"), ['frames', 80, 20],
+      // alle fünf in einem Bild, damit auch ihre Folge zählt
+      tu("for (const k of ['leaper', 'toad', 'ringer', 'basilisk']) g.meet(k); for (const k of ['bann', 'satz', 'gift', 'tuer', 'faehrte', 'blick', 'feuer']) g.learn(k); g.giveCore('burn'); g.arms.take('plasma');"),
+      ['frames', 3, 1],
+      ist("['brut', 'lehren', 'kerne', 'waffen', 'grauen'].every((k, i) => Number(h.stored(k)) > [5, 3, 2, 1, 4][i])"),
+      ...['brut', 'lehren', 'kerne', 'waffen', 'grauen'].map((k) => ['eval', `(g, h) => h.stored('${k}')`]),
+    ],
+  },
+
+  // ---------------------------------------------------------------- Steuerung
+  {
+    name: 'steuerung: Tasten',
+    url: '?',
+    watch,
+    steps: [
+      START,
+      t('Enter'),
+      ['frames', 20, 10],
+      ruhig,
+      ...['KeyW', 'KeyS', 'KeyA', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyQ', 'KeyE', 'KeyJ', 'Enter'].flatMap((k) => [['halte', k], ['frames', 12, 6], ['lasse', k], ['frames', 3, 3]]),
+      // schräg laufen und dabei drehen und schießen; entgegengesetzte Tasten heben sich auf
+      ['halte', 'KeyW'], ['halte', 'KeyD'], ['halte', 'KeyE'], ['halte', 'KeyJ'], ['frames', 20, 5], ['halte', 'KeyS'], ['frames', 10, 5],
+      ['lasse', 'KeyW'], ['lasse', 'KeyD'], ['lasse', 'KeyE'], ['lasse', 'KeyJ'], ['lasse', 'KeyS'],
+      // Sprung, Entladung, Waffenwechsel: je auf allen Tasten
+      ...['ShiftLeft', 'ShiftRight', 'KeyL'].flatMap((k) => [tu('g.dashCool = 0;'), t(k), ist('g.dashT > 0'), ['frames', 15, 5]]),
+      ...['Space', 'KeyK'].flatMap((k, i) => [tu('g.addHeat(1);'), tu('g.discharge.cool = 0;'), ['frames', 2, 1], t(k), ist(`g.discharge.count === ${i + 1}`), ['frames', 10, 5]]),
+      tu('g.overdrive = 0.5;'), ['frames', 40, 10],
+      tu("g.arms.take('shotgun');"), ['frames', 40, 20],
+      ...['Tab', 'KeyR', 'KeyX'].flatMap((k) => [['eval', '(g) => { window.war = g.arms.out; return window.war; }'], t(k), ist('g.arms.out !== window.war'), ['frames', 40, 20]]),
+    ],
+  },
+  {
+    name: 'steuerung: Maus',
+    url: '?',
+    watch,
+    fang: true,
+    store: { sens: 1.4 },
+    steps: [
+      START,
+      t('Enter'),
+      ['frames', 20, 10],
+      ruhig,
+      ist('document.pointerLockElement !== null'),
+      ['zeiger', 0, 120], ['maus', 60, 0], ['maus', -90, 12], ['maus', 7, -5],
+      ['klick', 0, 120], ['frames', 5, 5],
+      ['eval', "() => { document.getElementById('game').dispatchEvent(new MouseEvent('mousedown', { button: 0, bubbles: true })); return 0; }"], ['frames', 12, 4],
+      ['eval', "() => { document.getElementById('game').dispatchEvent(new MouseEvent('mouseup', { button: 0, bubbles: true })); return 0; }"], ['frames', 5, 5],
+      tu('g.dashCool = 0;'), ['klick', 0, 120, 'middle'], ist('g.dashT > 0'), ['frames', 15, 5],
+      tu('g.addHeat(1); g.discharge.cool = 0;'), ['frames', 2, 1], ['klick', 0, 120, 'right'], ist('g.discharge.count === 1'), ['frames', 10, 5],
+      tu("g.arms.take('plasma'); window.war = g.arms.out;"), ['frames', 40, 20],
+      ['eval', "() => { document.getElementById('game').dispatchEvent(new WheelEvent('wheel', { deltaY: 100, cancelable: true })); return 0; }"], ['frames', 40, 20],
+      // die Maus kommt frei: Pause; ein Klick ins Spiel fängt sie wieder
+      tu('document.exitPointerLock();'), ['frames', 2, 1], modus('paused'), ['klick', ...PAUSE.weiter], ['frames', 3, 1], modus('playing'), ist('document.pointerLockElement !== null'),
+    ],
+  },
+  {
+    // die Maus lässt sich nicht einfangen (eingebettete Vorschau): gespielt wird trotzdem, jeder Klick versucht es neu
+    name: 'steuerung: Maus ohne Einfangen',
+    url: '?',
+    watch,
+    steps: [START, ['klick', ...TITEL.start], modus('playing'), ['frames', 10, 5], ruhig, ['zeiger', 40, 120], ['zeiger', -40, 120], ['klick', 0, 120], ['frames', 5, 5], modus('playing'), ist("h.did('fang') > 1")],
+  },
+  {
+    name: 'steuerung: Finger (Stick, Zielfläche, Knöpfe)',
+    url: '?',
+    watch,
+    touch: true,
+    store: { touchLook: 1.6, touchMove: 0.7 },
+    steps: [
+      START,
+      ['tipp', ...TITEL.start],
+      ['frames', 20, 10],
+      ruhig,
+      ...BILD,
+      // laufen: halb, voll, über den Rand hinaus, zurück
+      ['finger', 1, 0.15, 0.7], ['finger', 1, 0.19, 0.62], ['frames', 8, 4], ['finger', 1, 0.33, 0.3], ['frames', 8, 4], ...BILD,
+      // dazu zielen und feuern
+      ['finger', 2, 0.7, 0.6], ['frames', 4, 2], ['finger', 2, 0.78, 0.6], ['finger', 2, 0.66, 0.62], ['frames', 8, 4], ...BILD,
+      ['finger', 1], ['frames', 5, 5], ['finger', 2], ['frames', 5, 5],
+      tu('g.dashCool = 0;'), ['knopf', '#pad .dash'], ist('g.dashT > 0'), ['frames', 15, 5],
+      tu('g.addHeat(1); g.discharge.cool = 0;'), ['frames', 2, 1], ...BILD, ['knopf', '#pad .alt'], ist('g.discharge.count === 1'), ['frames', 10, 5],
+      // die Munitionsanzeige wechselt die Waffe, sobald es eine zweite gibt; sonst ist dort der Stick
+      tu("g.arms.take('launcher'); window.war = g.arms.out;"), ['frames', 40, 20], ['finger', 3, 0.4, 0.9], ['finger', 3], ist('g.arms.out !== window.war'), ['frames', 30, 15],
+      tu('g.hurt(5, g.x + 1, g.z);'), ['frames', 3, 1],
+      ['knopf', '#pad .small.play'], modus('paused'), ['frames', 3, 3],
+      // eine Tastatur übernimmt: die Ebene verschwindet; eine Berührung holt sie zurück
+      t('KeyP'), ['frames', 3, 1], ['finger', 1, 0.7, 0.4], ['finger', 1], ['frames', 3, 1],
+    ],
+  },
+  {
+    // Gamepad: ein gestelltes, wie der Browser es meldet
+    name: 'steuerung: Gamepad',
+    url: '?',
+    watch,
+    store: { padLook: 1.5, padDead: 0.1 },
+    steps: [
+      tu("window.pad = { connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), vibrationActuator: { playEffect: (t, p) => (window.__spy.mark('rumms', t, p), Promise.resolve()) } }; navigator.getGamepads = () => [window.pad]; window.druck = (...b) => window.pad.buttons.forEach((x, i) => (x.pressed = b.includes(i)));"),
+      START,
+      // Steuerkreuz durch den Titel, Y öffnet die Einstellungen (gleich mit den Reglern des Controllers), B schließt sie
+      ...[[13], [], [15], [], [12], [], [15], [], [14], [], [3], []].map((b) => [tu(`druck(${b});`), ['frames', 1, 1]]).flat(),
+      modus('settings'), ...BILD,
+      ...[[13], [], [13], [], [15], [], [1], []].map((b) => [tu(`druck(${b});`), ['frames', 1, 1]]).flat(),
+      modus('title'), ...BILD,
+      tu('druck(0);'), ['frames', 1, 1], modus('playing'), tu('druck();'), ['frames', 20, 10], ruhig,
+      tu('pad.axes = [0.6, -0.8, 0.5, 0];'), ['frames', 10, 5], tu('pad.axes = [0.05, 0.05, -1, 0]; druck(7);'), ['frames', 10, 5], tu('pad.axes = [0, 0, 0, 0]; druck();'), ['frames', 3, 3],
+      // Rumpeln: Treffer und Entladung
+      tu(schrei(0.3)), ['frames', 6, 1], ist("h.did('rumms') === 1"),
+      tu('g.addHeat(1); g.discharge.cool = 0;'), ['frames', 2, 1], tu('druck(1);'), ['frames', 1, 1], tu('druck();'), ist("g.discharge.count === 1 && h.did('rumms') === 2"), ['frames', 10, 5],
+      tu('g.dashCool = 0; druck(4);'), ['frames', 1, 1], tu('druck();'), ['frames', 15, 5],
+      tu("g.arms.take('shotgun');"), ['frames', 40, 20], tu('druck(10);'), ['frames', 1, 1], tu('druck();'), ['frames', 20, 10],
+      tu('druck(9);'), ['frames', 1, 1], modus('paused'), ...BILD, tu('druck();'), ['frames', 1, 1], tu('druck(9);'), ['frames', 1, 1], modus('playing'), tu('druck();'), ['frames', 3, 3],
+      // nach dem Tod führt B ins Hauptmenü
+      stirb(8, 8), ['frames', 75, 25], ...BILD, tu('druck(1);'), ['frames', 1, 1], modus('title'), tu('druck();'), ['frames', 3, 3],
+    ],
+  },
+];
