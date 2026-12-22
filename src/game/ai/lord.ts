@@ -4,7 +4,8 @@
 //
 // Was die Fürsten der Arenen rufen, liegt bei deren Mechaniken: storm.lordCall/lordVolley,
 // snow.lordVolley, hell.lordCall/lordVolley, lab.lordCall/sweep, mist.lordCall, gates.lordShift, flood.start.
-// Game.draw() ruft lights und draw an ihrer Stelle; ACT_BLINK, BLINK_TIME und BOSS_RAGE liest es für den Fürsten selbst.
+// Game.draw() ruft lights und draw (Glutsäulen) an ihrer Stelle. Ihn selbst zeichnet draw/brood.ts und liest dafür
+// ACT_BLINK, BLINK_TIME und BOSS_RAGE.
 import type { Enemy, Omen, PickupKind } from '../entities';
 import type { ArenaDef } from '../arena-def';
 import type { Game } from '../game';
@@ -515,7 +516,7 @@ export class Lord {
     }
   }
 
-  /** Die Glutsäulen: erst das Mal am Boden, dann der Ausbruch. Ihn selbst zeichnet Game.draw() bei den Monstern. */
+  /** Die Glutsäulen: erst das Mal am Boden, dann der Ausbruch. */
   draw(r: Renderer, cam: Camera, time: number): void {
     const A = this.g.arena;
     for (const o of this.omens) {

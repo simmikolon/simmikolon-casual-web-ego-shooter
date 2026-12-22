@@ -1,8 +1,8 @@
 // Feuerteufel: hält Abstand, holt über dem Kopf aus und wirft einen Feuerball. Der verbrennt auch
 // die Brut, die ihm in die Bahn läuft (scorch).
 //
-// Geflogen wird der Feuerball mit den übrigen Geschossen der Brut (ai/shots.ts); dort und in draw()
-// wird FIREBALL gelesen.
+// Geflogen und gezeichnet wird der Feuerball mit den übrigen Geschossen der Brut (ai/shots.ts); dort wird
+// FIREBALL gelesen.
 import type { Enemy, Shot } from '../entities';
 import type { Game } from '../game';
 import { rand } from '../../core/util';

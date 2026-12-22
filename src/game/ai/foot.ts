@@ -2,7 +2,7 @@
 // dazu Irrlicht, Speier und Blähbauch. Zwei von ihnen geben nicht gleich auf: der Wiedergänger fällt
 // zu Gebein zusammen und steht wieder auf (S_DOWN), der Gallert zerplatzt in kleinere.
 //
-// HOP_AIR, DOWN_TIME und DOWN_STIR liest draw(), DOWN_GRACE rayHit(), IMP_PACK die Regie.
+// HOP_AIR, DOWN_TIME und DOWN_STIR liest draw/brood.ts, DOWN_GRACE rayHit(), IMP_PACK die Regie.
 import type { Enemy, Hatch } from '../entities';
 import type { Game } from '../game';
 import { rand } from '../../core/util';

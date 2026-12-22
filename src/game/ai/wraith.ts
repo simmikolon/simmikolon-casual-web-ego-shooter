@@ -7,7 +7,7 @@ import { S_CHASE, S_FADE, S_RECOVER, S_SPAWN, S_WINDUP } from '../common';
 import { WISP } from '../data/enemies';
 import { tmpDir } from './common';
 
-/** So lange löst er sich auf, bevor er näher wieder erscheint – Treffer (rayHit, solidFoe) und draw() lesen mit */
+/** So lange löst er sich auf, bevor er näher wieder erscheint – Treffer (rayHit, solidFoe) und draw/brood.ts lesen mit */
 export const FADE_TIME = 0.28;
 /** ... und so viel Rausch zehrt seine Berührung */
 const WRAITH_DRAIN = 0.18;

@@ -2,7 +2,7 @@
 // und schlägt eine Weile schneller. Fällt er, bricht der Bann, und die Aufgepeitschten taumeln.
 //
 // Wie lange einer noch rast, steht am Monster selbst (e.frenzy); die Schleife über die Brut und
-// draw() lesen es dort.
+// das Bild (draw/brood.ts) lesen es dort.
 import type { Enemy } from '../entities';
 import type { Game } from '../game';
 import { clamp, rand } from '../../core/util';

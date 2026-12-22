@@ -3,7 +3,7 @@
 //
 // Wie verborgen einer ist, steht am Monster selbst (e.veil, e.fuse = so lange noch enttarnt). Von
 // außen lesen das Auto-Feuer, der Bot und das HUD den Schleier; Treffer und Feuerball enttarnen ihn
-// mit ALB_SHOWN, und draw() zeichnet sein Flirren und seine Augen.
+// mit ALB_SHOWN. Sein Flirren und seine Augen zeichnet draw/brood.ts.
 import type { Enemy } from '../entities';
 import type { Game } from '../game';
 import { clamp, damp, rand } from '../../core/util';

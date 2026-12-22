@@ -1,9 +1,10 @@
 // Die Spielwelt: Spieler (samt Sprung), Rausch und geladener Kern, Schaden und Tod der Monster, Explosionen,
-// Segen, Pickups, die Glut mancher Arenen – und das Zeichnen. Wie hart das alles ausfällt, bestimmt der
-// Schwierigkeitsgrad (difficulty.ts).
+// Segen, Pickups und die Glut mancher Arenen. Wie hart das alles ausfällt, bestimmt der Schwierigkeitsgrad
+// (difficulty.ts).
 //
 // Womit der Spieler schießt und was die Kerne anrichten: weapons/. Was die Monster tun, wer wann antritt und
-// der Fürst: ai/. Was die Arenen mitbringen: mechanics/.
+// der Fürst: ai/. Was die Arenen mitbringen: mechanics/. Gezeichnet wird dort, wo die Dinge zu Hause sind, der
+// Rest in draw/; Game.draw() ruft alles der Reihe nach.
 import { Arena, STEP_UP } from './arena';
 import type { ArenaDef } from './arena-def';
 import { DIFFICULTIES, DIFF_DEFAULT, type Difficulty } from './difficulty';
@@ -1823,6 +1824,10 @@ export class Game {
     return themeOf(this);
   }
 
+  /**
+   * Ein Bild der Welt: erst die Lichter, dann alles, was zu sehen ist. Die Reihenfolge zählt: Lichter und
+   * Stapel des Renderers sind begrenzt, und wer zu spät kommt, fehlt im Bild.
+   */
   draw(r: Renderer, cam: Camera, time: number, th: Theme = this.theme()): void {
     const A = this.arena;
     const L = r.lights;
@@ -1858,7 +1863,6 @@ export class Game {
     this.lord.lights(L, time);
     if (A.hasEmbers) this.hell.lights(r, cam, time);
     if (this.lab.lasers.length || this.lab.tanks.length) this.lab.lights(r, cam, time);
-    // Unwetter: Male glimmen schwefelgelb; getroffene Ableiter glühen nach
     this.storm.lights(L);
     this.toad.lights(L, time);
     this.vortices.lights(L, time);
@@ -1868,10 +1872,7 @@ export class Game {
     const reach = this.lamps.reach(cam);
     this.lamps.lights(L, cam, time, dk, reach, altar, boon);
     if (A.hasScene) this.scene.lights(r, cam, time);
-    // Eissiegel: das Eis glimmt von innen – das Siegel, das gerade lädt, umso heller, je voller es ist;
-    // reißt es, flackert es
     if (A.sealed) this.seals.lights(L, cam, time, dk, reach);
-    // Fallgitter: rotes Glimmen, wo der Weg versperrt ist; was gleich wechselt, flackert
     if (!A.sealed) this.gates.lights(L, time, dk);
     this.shots.lights(L);
     lootLights(this, L);
@@ -1879,43 +1880,37 @@ export class Game {
     this.wisps.lights(L);
     this.missiles.lights(L);
 
+    // ---- Kulisse und Mechaniken der Arena
     this.lamps.draw(r, cam, time, rx, rz, dk, reach);
-
     if (A.hasScene) this.scene.draw(r, cam, time, rx, rz);
     if (this.lab.lasers.length || this.lab.tanks.length) this.lab.draw(r, cam, time, rx, rz);
     if (A.doors.length > 0) this.doors.draw(r, cam, time);
     if (A.hasMist) this.mist.draw(r, cam, time, rx, rz);
-
-    // ---- Eissiegel: ein Pfropf aus Eis füllt den Durchgang; sonst die Fallgitter
     if (A.sealed) this.seals.draw(r, time);
     else if (A.gates.length > 0) this.gates.draw(r, time);
 
-    // ---- Blutflecken
+    // ---- was am Boden liegt, darauf die Monster
     drawDecals(this, r);
-
     this.toad.drawPuddles(r, time);
-
     drawBrood(this, r, cam, time, rx, rz);
 
+    // ---- was sie werfen und rufen, und die Beute
     this.flayer.draw(r, cam, rx, rz);
-
-    // ---- Geschosse, Glutsäulen, Beute
     this.shots.draw(r, time, rx, rz);
     this.toad.drawGlobs(r, time, rx, rz);
     this.lord.draw(r, cam, time);
     drawLoot(this, r, cam, time, rx, rz);
-    // ---- was die Kerne in die Welt setzen: Sägeblätter, Geister, Schlünde
+
+    // ---- was die Kerne in die Welt setzen und die Sonderwaffen verschießen
     this.blades.draw(r, rx, rz);
-    // ---- was die Sonderwaffen verschießen
     this.missiles.draw(r, rx, rz);
     this.wisps.draw(r, rx, rz);
     this.vortices.draw(r, time, rx, rz);
     if (altar) drawAltarBeam(this, r, cam, time, altar);
 
+    // ---- Effekte und Wetter
     this.parts.draw(r.world, rx, rz, cam.x, cam.z);
-
     drawTracers(this, r, cam);
-    // ---- Unwetter: Regen, Male, Blitze
     if (A.hasStorm) this.storm.draw(r, cam, time, rx, rz);
     if (A.hasSnow) this.snow.draw(r, cam, time, rx, rz);
     if (A.hasEmbers) this.hell.draw(r, cam, time, rx, rz);

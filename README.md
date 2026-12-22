@@ -1065,8 +1065,8 @@ src/
     entities.ts    Datenformen von Monstern, Geschossen, Pickups und Effekten
     difficulty.ts  Schwierigkeitsgrade: je Stufe eine Zeile Zahlen
     game.ts        Spieler (Sprung, Segen, Lebenslichter), Rausch und geladener Kern, Schaden und
-                   Tod der Monster, Explosionen, Beute und Seelenschale, Zeichnen; ruft Waffen,
-                   Mechaniken und KI
+                   Tod der Monster, Explosionen, Beute und Seelenschale; ruft Waffen, Mechaniken
+                   und KI und führt in draw() durch das Bild
     common.ts      Werte, die Game, Waffen, Mechaniken und KI teilen (Farben, Zustände der Monster)
     weapons/       die Waffen, je eine Klasse mit Zustand, Konstanten und Verhalten (Game hält sie
                    als game.gun, game.arms …): gun.ts (MG und Uzis: Abzug, Schuss, Auto-Feuer),
@@ -1093,6 +1093,10 @@ src/
                    Was alle betrifft: brood.ts (die Schleife über die Brut: Erscheinen, Fühlung,
                    Tempo, Gedränge), shots.ts (Geschosse der Brut), squads.ts (Rotten),
                    rifts.ts (Brutpforten), director.ts (Regie: Wellen, Vorzeichen, Nachschub)
+    draw/          Zeichnen, was in keine der Klassen oben gehört: brood.ts (die Monster samt Fürst:
+                   Haltung, Schein, Mal, Schatten), loot.ts (Beute und Lichtsäulen), lamps.ts (Fackeln,
+                   Laternen, Kristalle), effects.ts (Blutflecken, Leuchtspuren, Kettenblitze, Ringe,
+                   Feuerbälle), theme.ts (Farbstimmung samt Blutmond und Finsternis)
     helm.ts        Helm-Visier: Sitz und Federung der Brille, Bewegungsunschärfe,
                    Sprünge im Glas, Blut, das daran herunterläuft und trocknet
     particles.ts   Partikel

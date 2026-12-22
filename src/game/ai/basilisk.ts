@@ -1,7 +1,7 @@
 // Basilisk: hält Abstand und starrt den Spieler an (S_WINDUP); hält der Blick, brennt er. Mauern
 // brechen ihn, und was sich dazwischenschiebt, fängt ihn ab.
 //
-// Das HUD liest gazes, update() den Ton des Blicks (stareVol, stareK); draw() zeichnet den Strahl
+// Das HUD liest gazes, update() den Ton des Blicks (stareVol, stareK); draw/brood.ts zeichnet den Strahl
 // nach dem, was am Monster steht (e.struck, e.leapX/Z/D, e.act).
 import type { Enemy } from '../entities';
 import type { Game } from '../game';
