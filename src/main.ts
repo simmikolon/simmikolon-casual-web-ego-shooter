@@ -1,6 +1,6 @@
-// Einstieg: baut die Grafiken, startet die Hauptschleife und verwaltet die
-// Spielzustände (Titel -> Spiel -> Pause/Segenswahl/Tod -> Neustart oder zurück zum Titel) samt
-// Arena-Auswahl, Schwierigkeitsgrad und Freischaltungen.
+// Einstieg: baut Grafiken, Ton und Eingabe auf und startet die Hauptschleife – je Bild erst die Eingaben, dann der
+// Spielzustand (Titel -> Spiel -> Pause/Segenswahl/Tod -> Neustart oder zurück zum Titel), dann Bild und Klang.
+// Den gemeinsamen Stand hält app/app.ts, jeder Zustand hat dort seine eigene Datei.
 import { Renderer } from './gfx/renderer';
 import { buildAtlas } from './gfx/atlas';
 import { buildTiles } from './art/tiles';
@@ -11,6 +11,7 @@ import { buildFont } from './art/font';
 // Hölle beim Laden würfeln – daran hängen die Partien des Rauchtests)
 import './game/game';
 import { Audio } from './audio';
+import { ambience } from './app/ambience';
 import { App } from './app/app';
 import { globalKeys, listen, readIntent } from './app/controls';
 import { LoreLog } from './app/lore';
@@ -131,28 +132,7 @@ function boot(): void {
     }
 
     picture.draw(dt);
-    const inTitle = app.inTitle;
-    // die Wasserfälle rauschen, je näher man ihnen steht (im Titel: wie vom Altar aus)
-    audio.setFalls(app.mode === 'paused' || app.mode === 'settings' ? 0 : inTitle ? app.game.fallVol * 0.6 : app.game.fallVol);
-    // über der Sturmfeste regnet und stürmt es: draußen hell und laut, unter Dach dumpf
-    // (über der Frostwarte und der Hölle fällt kein Regen: dort heult nur der Wind)
-    const hell = app.game.arena.hasEmbers;
-    const weather = app.game.arena.hasStorm || app.game.arena.hasSnow || hell;
-    const quiet = app.mode === 'paused' || app.mode === 'settings';
-    audio.setStorm(!weather || quiet ? 0 : inTitle ? 0.6 : hell ? 0.3 + 0.7 * app.game.hell.fury : 1, app.game.stormRoof, app.game.gust, app.game.arena.hasSnow || hell);
-    // die Hölle brennt: ein Grollen aus der Tiefe, das im Funkensturm zum Brausen anschwillt
-    audio.setInferno(!hell || quiet ? 0 : inTitle ? 0.3 : 0.24 + 0.76 * app.game.hell.fury, app.game.stormRoof);
-    // das Tech-Labor summt: Trafos und Lüftung – im Alarm legt sich ein Dröhnen darunter
-    audio.setLab(app.game.lab.lasers.length === 0 || quiet ? 0 : inTitle ? 0.5 : 0.8, inTitle ? 0 : app.game.lab.alarm);
-    // in der Nebelklamm raunt der Nebel, je dichter er um einen steht
-    audio.setMist(!app.game.arena.hasMist || quiet ? 0 : inTitle ? app.game.mist.fog * 0.5 : app.game.mist.fog);
-    // die Kettensäge läuft nur, solange gespielt wird – in Pause, Segenswahl und Menüs schweigt der Motor
-    // (und mit ihm der Ton, in dem ein Basilisk starrt)
-    if (app.mode !== 'playing') {
-      audio.saw(0);
-      audio.stare(0, 0);
-    }
-
+    ambience(app);
     input.endFrame();
     perf.end();
   };
