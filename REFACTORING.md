@@ -1,4 +1,4 @@
-# Umbau: Übergabe für Stufe 3b
+# Umbau: Übergabe für Stufe 3c
 
 Arbeitsnotiz für den laufenden Umbau. Wenn alle Stufen erledigt sind, wird diese Datei gelöscht.
 
@@ -26,6 +26,8 @@ lesen können. **Kein Verhalten ändern.** Kein Gameplay, keine Balance, keine O
 - **Stufe 3a:** die Gegner-KI und die Spawn-Regie aus `Game` gelöst, je Art bzw. Gruppe eine Klasse
   unter `game/ai/`. Rauchtest nach jedem Commit unverändert, dazu je Klasse ein Szenario gegen den
   Ausgangsstand `c96b6d5`. Was wohin gezogen ist, steht unten.
+- **Stufe 3b:** Waffen und Kerne aus `Game` gelöst, acht Klassen unter `game/weapons/`. Rauchtest nach jedem
+  Commit unverändert, dazu vier neue Szenarien (56 Fälle) gegen den Ausgangsstand `5fb22fd`.
 - **Nachgezogen:** zwei Branches, die vor Stufe 1 abgezweigt und nie in den Haupt-Branch
   gekommen waren: `claude/zealous-noether-g9h81k` (Balance: Pforten erst als Front, Zorn flacht
   ab) und `claude/pensive-meitner-y1vzg9` (neue Brut: das Grauen, die Wichte, der Schwarm).
@@ -36,9 +38,8 @@ lesen können. **Kein Verhalten ändern.** Kein Gameplay, keine Balance, keine O
   neuen Brut: beide Branches zusammen im alten Code); der umgebaute Stand trifft sie genau, dazu
   Differenzläufe gegen dieselben Stände.
 
-`game/game.ts` hat noch ca. 4 130 Zeilen (vor Stufe 2 ca. 10 100, vor Stufe 3a ca. 7 850). Davon sind
-ca. 310 Zeilen Tuning-Konstanten, der Rest ist die Klasse `Game` (ab Zeile ~360); `draw()` allein hat
-ca. 830.
+`game/game.ts` hat noch ca. 2 740 Zeilen (vor Stufe 2 ca. 10 100, vor 3a ca. 7 850, vor 3b ca. 4 130). Davon sind
+ca. 160 Zeilen Tuning-Konstanten, der Rest ist die Klasse `Game`; `draw()` allein hat ca. 830.
 
 ## Stufe 2: Arena-Mechaniken (erledigt)
 
@@ -118,27 +119,38 @@ if (A.hasWater) this.flood.spray(dt);
    - Für die Zweige der Mechanik, die dort stehen, ein Szenario schreiben und mit
      `node scripts/diff-lauf.mjs <szenario.mjs> <alter Stand>` den alten gegen den neuen Stand
      fahren (Aufbau im Kopf der Datei). Mit `--selbst` vorher prüfen, ob das Szenario stabil ist.
-   - Die Szenarien liegen in `scripts/szenarien/`: je Mechanik und je KI-Klasse eine Datei, dazu
-     `brut.mjs` für die neue Brut und die Balance; Helfer (einen Trupp aufstellen, töten, ablesen) in
+   - Die Szenarien liegen in `scripts/szenarien/`: je Mechanik und je KI-Klasse eine Datei,
+     `schuss`, `waffen`, `kerne` und `entladung` für die Waffen, dazu `brut.mjs` für die neue Brut und die
+     Balance; Helfer (einen Trupp aufstellen, töten, ablesen) in
      `lib/trupp.mjs`. Ihre Pfade haben Alternativen (`neu|alt`), sie laufen also auch gegen Stände vor
-     Stufe 2 bzw. 3a. Beim nächsten Umzug die neuen Pfade **vorn** ergänzen, die alten stehen lassen.
-   - Alle fahren (`<alter Stand>` = der Ausgangsstand der Stufe), vier zugleich:
-     `ls scripts/szenarien/*.mjs | xargs -P 4 -I{} node scripts/diff-lauf.mjs {} <alter Stand>`
-     (ca. 20 Minuten auf 4 Kernen). Derweil nichts in `src/` und `scripts/` ändern: der Arbeitsstand wird
+     Stufe 2, 3a bzw. 3b. Beim nächsten Umzug die neuen Pfade **vorn** ergänzen, die alten stehen lassen.
+   - Alle fahren (`<alter Stand>` = der Ausgangsstand der Stufe), vier zugleich, je eine Browser-Seite:
+     `ls scripts/szenarien/*.mjs | xargs -P 4 -I{} node scripts/diff-lauf.mjs {} <alter Stand> --seiten=1`
+     (ca. 26 Minuten auf 4 Kernen). Derweil nichts in `src/` und `scripts/` ändern: der Arbeitsstand wird
      live ausgeliefert.
+   - Die Messungen des alten Stands legt der Differenzlauf in `smoke-out/laeufe/` ab und nimmt sie beim nächsten
+     Mal von dort, solange Szenario, Messcode und Browser dieselben sind; `--frisch` fährt ihn neu. Ein einzelner
+     Fall: `--nur=<text>`. Mit `store: { auto: 1 }` startet ein Fall mit gespeicherten Einstellungen; so laufen auch
+     Szenarien ohne Bot (Vorbild: der letzte Fall in `schuss.mjs`, er startet mit Enter und schaltet die Musik ab,
+     weil sie nach der echten Uhr geht).
+   - Gemessen werden seit 3b auch die **Töne** (welcher, womit, in welcher Reihenfolge). `h.heard('zap')` sagt im
+     Szenario, wie oft einer kam.
    - Ein Szenario, das sich im Zoo abspielt, misst nichts: dort steht die Zeit still. Ohne `&bot` läuft
      sie nur in den `update`-Schritten, `frames` zeichnet dann bloß.
    - Eine Weiche im Szenario nie nach `g.lord ?? g`: im alten Stand heißt oft eine **Methode** so wie
      heute die Klasse (`lord`, `leaper`, `alb` …), `squads` war eine Zahl. Also
      `typeof g.lord === 'object'` oder gleich `h.call('neu|alt')` / `h.get('neu|alt')`.
    - `nur=`, `ohne=`, `waffe=`, `perk=` und `mut=` in der Adresse greifen nur mit `&bot`, `?zoo` oder `?sim`
-     (`main.ts`, `testWave`). Ohne Bot im `eval`-Schritt setzen: `director.only`, `noArms` …
+     (`main.ts`, `testWave`). Ohne Bot im `eval`-Schritt setzen: `director.only`, `arms.none` …
    - „gleich“ heißt nur, dass beide Stände dasselbe tun – auch wenn das Szenario an seinem Zweck
      vorbeiläuft (ein Monster in der Mauer springt nie). Neue Szenarien einmal mit `--zeigen` ansehen;
      `bis()` aus `lib/trupp.mjs` schlägt fehl, wenn der erwartete Augenblick nicht eintritt.
    - Bricht ein Szenario mit „Target crashed“ ab, war der Speicher voll. `brut.mjs` darum ohne `--abdeckung`
      fahren: mit ihr kann der Fall „zorn“ mehrere GB brauchen (auch auf `c96b6d5`), ohne sie rund 215 MB.
-   - Zählen, ob jeder Fall ein Ergebnis hat: ein abgebrochener Lauf meldet nur die Fälle davor.
+   - Zählen, ob jeder Fall ein Ergebnis hat: die letzte Zeile jedes Laufs lautet `n/m gleich – <szenario>`. Fehlt
+     sie, ist er abgebrochen. Ein Fehler in einem Fall hält die übrigen nicht mehr auf.
+   - Gegenprobe, wenn ein Szenario neu ist: im umgezogenen Code einen Wert ändern oder einen Ton streichen, der
+     Lauf muss ANDERS melden; danach zurücknehmen.
    - Umbenannte Felder in `watch` still prüfen: gibt es den Pfad nicht, steht `undefined` in beiden
      Ständen, und die Messung sagt nichts mehr.
    - Die Prüfsumme zählt Zahlen und Wahrheitswerte des ganzen Spiels zusammen. Ein Feld umzuziehen ist
@@ -147,8 +159,10 @@ if (A.hasWater) this.flood.spray(dt);
    vor Stufe 1 abgezweigt und nie gemergt; das fiel erst vor dem Merge von Stufe 2 auf. Vorher
    also `git fetch origin` und für jeden Branch
    `git rev-list --count origin/<Haupt-Branch>..origin/<branch>` prüfen und, was fehlt, zuerst
-   hereinholen.
-   Bewusst liegen geblieben ist in 3a `claude/pensive-gates-bop459` (Touch-Steuerung, ein Commit). Er ändert
+   hereinholen. In einer Cloud-Sitzung ist der Klon flach: erst `git fetch --unshallow origin`, sonst zählt der
+   Befehl für alte Branches Unsinn.
+   Vor 3b geprüft: alles ist im Haupt-Branch, bis auf einen. Bewusst liegen geblieben ist seit 3a
+   `claude/pensive-gates-bop459` (Touch-Steuerung, ein Commit). Er ändert
    `input.ts`, `hud.ts` und `main.ts` – vor dem Aufteilen von `boot()` entscheiden, ob er zuerst hereinkommt.
 
 ## Stufe 3a: Gegner-KI und Spawn-Regie (erledigt)
@@ -179,7 +193,7 @@ if (A.hasWater) this.flood.spray(dt);
 Dazu `ai/common.ts` (`tmpDir`, `tmpAir`: Wunschbewegung und Luftraum des Monsters, das gerade an der
 Reihe ist) und `data/lessons.ts` (Hinweise zum Zusammenspiel der Brut).
 
-**Muster** (gilt für 3b weiter):
+**Muster** (galt auch für 3b):
 
 - Zustand der Art ohne Präfix in der Klasse (`albT` → `alb.t`), je Monster weiter an `Enemy`. Rümpfe 1:1,
   `this.x` → `g.x`, `const g = this.g` am Anfang. Parameter und Reihenfolge bleiben, auch wo die Liste
@@ -195,8 +209,7 @@ Reihe ist) und `data/lessons.ts` (Hinweise zum Zusammenspiel der Brut).
 **In `Game` geblieben:** `damage`, `kill`, `markFalls`, `hurt` (Drehscheibe zwischen Waffen, Brut und
 Beute), die Hinweise (`meet`, `learn`, `LORE`), `updateBlasts`, `splash`, `volAt`, der Zorn (`wrath`,
 `wrathDmg`, `markChance` …) und der Stand der Partie (`wave`, `mutator`, `boss`, `moon`, `enemies`,
-`flowT`). Auch `wailRay`, `popWail` (die Kugeln treffen den Klageschrei) und `quell` (die Entladung löscht
-Geschosse) stehen noch dort: das sind Waffen, sie ziehen mit ihnen um.
+`flowT`).
 
 **Geprüft** am Ende von 3a gegen `c96b6d5`: Rauchtest 32 von 32 (Grundlinie unverändert), alle
 200 Fälle aus `scripts/szenarien/` gleich. Dazu ein Textvergleich: die Rümpfe aller umgezogenen und
@@ -205,79 +218,122 @@ die ausgelagerten Stücke (`startWave`, `jostle`, `foot.falls`). In `ai/` bleibe
 Absicherungen übrig: `|| 1` gegen Teilen durch null, ein doppelter Wächter in `crash()` und das letzte
 `return 'grunt'` in `pickType()`, das nicht erreichbar ist.
 
+## Stufe 3b: Waffen und Kerne (erledigt)
+
+`Game` hält je Klasse eine Instanz. Vorbild ist `src/game/weapons/discharge.ts`.
+
+| Datei | Instanz | Was | früher in `Game` |
+|---|---|---|---|
+| `weapons/gun.ts` | `gun` | MG und Uzis | `shoot`, `fireRay` → `ray`, `inSights`, `wailRay`, `popWail`, `quell`, `fireRate` → `rate`, `shotColor` → `color`, `hot`; `fireCool` → `cool`, `gunFrame` → `frame`, `muzzle`, `muzzleLat`, `flashIdx`, `kicks`, `side`, `twin`, `autoLock` |
+| `weapons/arms.ts` | `arms` | Sonderwaffen, Flinte, Kettensäge | `nextArm` → `next`, `spawnArm` → `spawn`, `takeArm` → `take`, `updateArm` → `update`, `armSpent` → `spent`, `fireShotgun` → `shotgun`, `sawCut`; `arm` → `kind`, `armAmmo` → `ammo`, `armOut` → `out`, `armUp` → `up`, `onlyArm` → `only`, `noArms` → `none`, `armLog` → `log`, `armRate` → `rate`, `armed`, `sawRev`, `sawBite` … |
+| `weapons/missiles.ts` | `missiles` | Granaten, Plasma, Raketen | `missiles` → `list`, `fireMissile` → `fire`, `updateMissiles` → `update`, `missileEnds` → `ends`, `aimAt`, `solidAt`, `M_*` |
+| `weapons/discharge.ts` | `discharge` | Entladung, Kern-Entladung, Schockwelle | `discharge` → `fire`, `canDischarge` → `ready`, `nova`, `lance`, `shock`; `dischargeCool` → `cool`, `discharges` → `count`, `novas`, `tipT`, `killMul`, `quiet` |
+| `weapons/cores.ts` | `cores` | Kettenblitz, Eissplitter, Zünder | `chain`, `updateFuses`, `updateShatters`, `fuses`, `shatters` |
+| `weapons/wisps.ts` | `wisps` | Geister | `wisps` → `list`, `haunt`, `ghostTarget` → `target`, `updateWisps` → `update`, `haunted` |
+| `weapons/blades.ts` | `blades` | Sägeblätter | `blades` → `list`, `throwBlade` → `throw`, `sawBlocked` → `blocked`, `updateBlades` → `update` |
+| `weapons/vortex.ts` | `vortices` | Schlünde | `vortices` → `list`, `openVortex` → `open`, `updateVortices` → `update` |
+
+- **Neu als Methode:** der Abzug aus `updateWeapon()` ist `gun.update`, der Waffenwechsel `arms.swap`; was am Ende
+  von `update()` abklingt, ist `gun.settle` und `arms.settle`. Sie werden an derselben Stelle gerufen.
+- **Mitgezogen nach `data/`:** `levelOf` steht neben `LEVEL_AT` in `data/arms.ts`, `LORE` (welcher Hinweis wie oft
+  gezeigt wurde) in `data/lessons.ts`. Sonst müssten die Klassen einen Wert aus `game.ts` importieren.
+- **Anders als geplant:** die Kerne sind vier Dateien statt einer, die Geschosse haben eine eigene, und `quell`
+  steht in `gun.ts` neben `popWail` (gerufen wird es von den Explosionen, nicht von der Entladung).
+- **In `Game` geblieben:** `damage`, `kill`, `hurt`, `explode` (mit `boomCool`), `solidFoe`, `rayHit`, der Rausch
+  (`heat`, `level`, `addHeat`, `overdrive`), der geladene Kern (`core`, `coreT`, `loadCore`, `giveCore`, `nextCore`,
+  `altarCore`), `rend`, die Listen `tracers`, `arcs`, `rings`, `flashes`. `updateWeapon()` lässt nur noch Rausch, Kern
+  und Pausen abklingen und ruft dann Entladung, Sonderwaffe und Schuss.
+- `game.ts` importiert `weapons/` zuletzt, nach Mechaniken und KI (Fallstrick 2). Untereinander: `arms` →
+  `missiles` → `gun` → `cores`, nie zurück; gerufen wird über `this.g.<klasse>`.
+
+**Geprüft** am Ende von 3b gegen `5fb22fd`: Rauchtest 32 von 32 (Grundlinie unverändert), alle 256 Fälle aus
+`scripts/szenarien/` gleich, auch in den Tönen. Dazu mechanisch verglichen: die Rümpfe aller umgezogenen und aller
+in `Game` gebliebenen Methoden sind dieselben bis auf Umbenennungen, Aufrufe und die frühen `return`; alle 137
+Festwerte aus `game.ts` stehen genau einmal und mit demselben Ausdruck da. In `weapons/` ist jede
+Zeile gelaufen, bis auf Absicherungen: Teilen durch null (`|| 1`, `|| 0.001`) und `arms.rate` ohne Waffe.
+
+**Aufgefallen, nicht geändert:** `gun.frame` wird bei jedem Schuss umgeschaltet, aber nirgends gelesen.
+
 ## Plan für die nächsten Sitzungen
 
-Stufe 3a liegt auf dem Haupt-Branch (`claude/admiring-heisenberg-wpxzzj`, Stand `5fb22fd`). Es bleiben drei
-Teile, **je einer pro Sitzung**: 3a allein hat eine ganze Sitzung gefüllt, und jeder Teil braucht seinen
-eigenen Ausgangsstand und eigene Szenarien.
+Es bleiben zwei Teile, **je einer pro Sitzung**, jeder mit eigenem Ausgangsstand und eigenen Szenarien.
 
 | | Was | Ausgangsstand | Danach |
 |---|---|---|---|
-| **3b** | Waffen und Kerne nach `game/weapons/` | `5fb22fd` | `game.ts` ca. 2 800 Zeilen |
-| **3c** | `draw()` zerlegen, Zeichnen in eigene Dateien | Ende von 3b | `game.ts` ca. 2 000 Zeilen |
+| **3c** | `draw()` zerlegen, Zeichnen in eigene Dateien | `fbbde5a` (Ende von 3b) | `game.ts` ca. 1 950 Zeilen |
 | **3d** | `boot()` in `main.ts` aufteilen | Ende von 3c | Umbau fertig, diese Datei löschen |
 
 Vor 3d ist der Touch-Branch dran (Fallstrick 8): entweder vorher hereinholen, als eigener Schritt außerhalb
 des Umbaus, denn er ändert Verhalten, oder aufgeben.
 
-**Ablauf je Teil** (hat sich in 3a bewährt): Plan zeigen, am kleinsten Stück das Muster vormachen und
+**Ablauf je Teil** (hat sich in 3a und 3b bewährt): Plan zeigen, am kleinsten Stück das Muster vormachen und
 bestätigen lassen; dann ein Stück pro Commit, nach jedem `tsc`, Rauchtest und das passende Szenario gegen den
 Ausgangsstand; nach jedem Umzug die alten Rümpfe aus git mit den Umbenennungen gegen die neuen vergleichen
-(kleines Skript, nicht im Repo: Methoden per Regex ausschneiden, `this.` → `g.`, `diff`) – das findet, was kein
-Lauf erreicht. Am Ende alle Szenarien, Übergabe nachziehen.
+(kleines Skript, nicht im Repo: Methoden per Regex ausschneiden, `this.` → `g.`, `diff`; ebenso die Festwerte) –
+das findet, was kein Lauf erreicht. Auch das Umziehen selbst geht am sichersten per Skript, erst an einer Kopie des
+Repos. Am Ende alle Szenarien, Übergabe nachziehen.
 
-## Stufe 3b: Waffen und Kerne (als Nächstes)
+## Stufe 3c: `draw()` (als Nächstes)
 
-Zeilen: `game.ts` in `5fb22fd`. Vorgeschlagene Reihenfolge; die Entladung ist am kleinsten und setzt das Muster:
+`game.ts` 1910–2741 (Stand `fbbde5a`), davor `camera()`, `theme()`, `moonTheme()` (ab 1831). Die Abschnitte tragen schon
+Überschriften, in dieser Reihenfolge:
 
-| | Datei | Was | Zeilen |
-|---|---|---|---|
-| 1 | `weapons/discharge.ts` | Entladung: `lance`, `nova`, `discharge`, `shock`, `quell`, `canDischarge`; `dischargeCool`, `discharges`, `novas`, `killMul`, `quiet`, `DISCHARGE_*`, `dischargeRadius`, `NOVA_CHILL` | 2247–2461, 839, 1315 |
-| 2 | `weapons/cores.ts` | was die Kerne in die Welt setzen: Splitter (`updateFuses`, `updateShatters`), Geister (`haunt`, `ghostTarget`, `updateWisps`), Sägeblätter (`sawBlocked`, `throwBlade`, `updateBlades`), Schlünde (`openVortex`, `updateVortices`), Blitz (`chain`); ihre Listen, `haunted`. Darf auch in mehrere Dateien und Commits zerfallen | 1876–2246 |
-| 3 | `weapons/arms.ts` | Sonderwaffen: `nextArm`, `spawnArm`, `takeArm`, `updateArm`, `armSpent`, `fireShotgun`, `sawCut`, `aimAt`, `solidAt`, `fireMissile`, `updateMissiles`, `missileEnds`; `arm*`, `saw*`, `missiles`, `SG_*`, `CS_*`, `NADE_*`, `PL_*`, `RK_*`, `M_*`, `ARM_*` | 1496–1875 |
-| 4 | `weapons/gun.ts` | MG und Uzis: `updateWeapon`, `shoot`, `inSights`, `wailRay`, `popWail`, `fireRay`; `fireCool`, `kicks`, `muzzle`, `twin` … | 1159–1495 |
+| Abschnitt | Zeilen | liest vor allem |
+|---|---|---|
+| Vorspann: Grundlicht, Himmelslicht, `rx`/`rz` | 1911 (23) | Arena, `theme` |
+| Lichter | 1934 (196) | fast alles; ruft `torch.light` und die `lights()` von `hell`, `lab`, `storm`, `scene`, `seals`, `gates` |
+| Dekoration: Fackeln, Laternen, Kristall | 2130 (46) | Arena; ruft `scene`, `lab`, `doors`, `mist` |
+| Eissiegel, Fallgitter | 2176 (4) | ruft `seals`, `gates` |
+| Blutflecken | 2180 (7) | `decals` |
+| Pfützen der Unken | 2187 (12) | `toad.puddles` |
+| Monster | 2199 (286) | `enemies` |
+| Haken der Schinder | 2485 (32) | `flayer.hooks` |
+| Geschosse, Pickups | 2517 (93) | `shots.list`, `toad.globs`, `lord.omens`, `pickups` |
+| Sägeblätter, Geschosse der Sonderwaffen, Geister, Schlünde, Lichtsäule am Altar, Partikel | 2610 (60) | `blades`, `missiles`, `wisps`, `vortices` |
+| Leuchtspuren | 2670 (14) | `tracers` |
+| Unwetter, Schnee, Glut | 2684 (4) | ruft `storm`, `snow`, `hell` |
+| Kettenblitze | 2688 (36) | `arcs`; **würfelt** |
+| Ringe, Feuerbälle | 2724 (17) | `rings`, `flashes` |
 
-- **In `Game` lassen**, neben `damage` und `kill`: `explode`, `solidFoe` und `rayHit`, denn alle vier Klassen und
-  `mechanics/lab.ts` brauchen sie; `heat` und `level` (Rausch: Brut, HUD und `main.ts` lesen sie); `tracers`,
-  `arcs`, `rings`, `flashes` (auch Labor und Unwetter schreiben hinein); `loadCore`, `giveCore`, `nextCore`,
-  `altarCore` (Beute).
-- Die vier Klassen rufen einander im Kreis (die Entladung setzt Geister und Schlünde frei, der Schuss ruft die
-  Entladung und die Sonderwaffe). Das ist kein Hindernis: jede geht über `this.g.<klasse>`, nicht über Importe.
-- Von außen: `openVortex` und `explode` ruft `mechanics/lab.ts`, `spawnArm` die Regie, `takeArm` ruft `main.ts`;
-  `main.ts` und vor allem `hud.ts` lesen `arm*`, `saw*`, `kicks`, `muzzle`, `twin`.
-- Wann eine Sonderwaffe kommt (`ARM_FROM`, `ARM_EVERY`, `ARM_DELAY`), steht schon in `ai/director.ts`.
-- Die Waffen würfeln viel. Die Reihenfolge in `update()` – Zünder, Splitter, Geister, Sägeblätter, Schlünde,
-  Geschosse – muss bleiben, ebenso die der Abklinguhren am Ende. Schalter wie `if (this.wisps.length)` werden
-  das frühe `return` in der Klasse.
-- `game.ts` importiert `weapons/` wie die KI **nach** den Mechaniken (Fallstrick 2).
+**Vorschlag:**
 
-**Prüfung.** Der Bot benutzt alle Waffen, darum läuft fast jede Zeile schon in Rauchtest und Szenarien. Es gibt
-aber kein Szenario, das eine Waffe gezielt fährt. Vor dem ersten Umzug anlegen: je Sonderwaffe
-(`&bot&waffe=shotgun|chainsaw|launcher|plasma|rocket`) und je Kern (`&bot&kern=…`, Schlüssel von `CORES`) einen
-Lauf, der Kern auch mit Entladung. Noch nie gelaufen sind:
+1. *Muster am kleinsten Stück:* `blades.draw(…)` und `blades.lights(L)`, wie es die Mechaniken schon tun (Vorbild
+   `mechanics/hell.ts`). Danach ebenso, was seine Klasse schon hat: `wisps`, `vortices`, `missiles`, `toad` (Pfützen,
+   Galle), `flayer` (Haken), `shots`, `lord` (Glutsäulen). Viele der Festwerte, die heute nur für `draw()` exportiert
+   sind (`GHOST_LIFE`, `PULL_R`, `PULL_CORE`, `SHOT_SPRITES`, `GLOB_R` …), werden damit wieder privat.
+2. *Der Rest in eigene Dateien*, etwa `game/draw/`: Monster (das Licht- und Bildstück je Monster), Lichter, Beute und
+   Altar, Effekte (Blutflecken, Leuchtspuren, Kettenblitze, Ringe, Feuerbälle), Stimmung (`theme`, `moonTheme`).
+   `BAT_FLAP`, `TOXIC_TINT`, `FRENZY_TINT`, `FROST_TINT` stehen nur für `draw()` noch in `game.ts` und ziehen mit.
 
-- `inSights()` ganz (Auto-Feuer der Touch-Steuerung, `Controls.auto`),
-- `discharge()` abgelehnt, weil noch nicht bereit,
-- `shock()` gegen Galle im Flug,
-- die Kettensäge am Versuchstank (`sawCut`),
-- mehr als `GHOST_MAX` Geister, `takeArm()` mit derselben Waffe in der Hand.
+**Worauf es ankommt:**
 
-## Stufe 3c: `draw()`
+- Die Reihenfolge der Lichter (Fallstrick 3), die der Zeichenaufrufe (Überlagerung) und die der
+  `Math.random`-Aufrufe (nur Kettenblitze würfeln in `game.ts`, dazu die gerufenen Klassen). Die Geschosse stehen
+  zwischen Sägeblättern und Geistern: also vier Aufrufe in dieser Folge, nicht nach Klassen umsortiert.
+- Über Abschnitte hinweg geteilte Zwischenwerte: `A`, `L`, `rx`, `rz`; `dk`, `lamp`, `far`, `reach` rechnet „Lichter“
+  aus und „Dekoration“ liest sie; `altar` (der wartende Kern) findet „Lichter“, die Lichtsäule am Altar braucht ihn.
+- **Zuerst die Messung schärfen.** Ein Bild-Hash sagt nur, dass etwas anders ist, und nur im Augenblick des Fotos.
+  Wie seit 3b bei den Tönen sollte `diff-lauf.mjs` jeden Zeichenaufruf mit seinen Werten in eine Prüfsumme nehmen
+  (`r.world`, `r.add`, `r.shadows`, `r.lights.add` …, die Methoden am Prototyp umhüllen). Dann zählt jedes Bild aus
+  `frames`, auch Reihenfolge und Lichter.
+- `update`-Schritte zeichnen nicht. Szenarien für `draw()` brauchen `frames` und `shot` im richtigen Moment.
 
-3296–4128. Die Abschnitte tragen schon Überschriften (`// ---- Lichter`, `Dekoration`, `Monster`, `Geschosse,
-Pickups` …). Erst je Abschnitt eine Methode, dann entscheiden, was in eigene Dateien gehört (`Monster` 286
-Zeilen, `Lichter` 196). Reihenfolge der Lichter (Fallstrick 3) und der `Math.random`-Aufrufe beim Zeichnen
-(Kettenblitze) zählen mit. Die Töne der Arten (`BAT_FLAP`, `TOXIC_TINT`, `FRENZY_TINT`) stehen nur deshalb noch
-in `game.ts`, weil `draw()` sie braucht.
+**Beim Zeichnen nie gelaufen** (Rauchtest und alle Szenarien, Ende von 3b): Die Zahlen stehen in
+`smoke-out/abdeckung.txt` (nach dem Lauf mit `--abdeckung`), hier nach Sache:
 
-**Hier sind die Lücken größer:** rund 75 Zeilen liefen beim Zeichnen nie, vor allem der Wiedergänger als Gebein
-und beim Aufstehen, der entwischende Langfinger, der Haken im Spieler, Lebenslicht und Segen am Boden, Plasma,
-der Blick des Basilisken im Augenblick des Brennens. Die Szenarien rechnen diese Lagen zwar durch, zeichnen sie
-aber nicht: es fehlen `frames` und `shot` im richtigen Moment.
+- Wiedergänger: das Gebein, kurz bevor es wieder aufsteht (Licht, Zucken, Schein), und das zweite Aufstehen aus dem
+  Boden (`lives === 0`)
+- Langfinger, der vom Blitz getroffen zerfällt (`struck`)
+- Funke des Sturmfürsten (Licht), der Blitz des Basilisken im Augenblick des Schlags (die ersten 0,16 s)
+- Lebenslicht als Beute und der Segen über dem Altar, samt ihrem Licht und der Lichtsäule
+- Teilweise: Feldzeichen (zweites Bild), Schildblase im Aufblitzen, Fundstück ohne Waffenangabe (`p.arm ?? …`)
+
+Diese Fälle gehören in ein eigenes Szenario (`zeichnen.mjs`), **bevor** umgezogen wird.
+
 
 ## Stufe 3d: `boot()`
 
-`main.ts` 142–1617, fast ganz aus inneren Funktionen gebaut, die sich die Variablen teilen: Arenen und Bestwerte,
+`main.ts` 143–1616, fast ganz aus inneren Funktionen gebaut, die sich die Variablen teilen: Arenen und Bestwerte,
 Einstellungen, der Bot (`bot*`, 461–836, gut abzutrennen), die Testschalter (`testPerks`, `armTest`, `testBrood`,
 `testWave`), die Auswertung von `?sim`, die Hauptschleife. Der Bot würfelt (`botNoise`): seine Aufrufe gehören
 zur Zufallsfolge des Rauchtests.

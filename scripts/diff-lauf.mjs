@@ -19,6 +19,7 @@
 // Das Szenario ist ein Modul mit `export default` (ein Szenario oder eine Liste):
 //
 //   { name: 'flut', url: '?arena=stufenstadt&bot&perk=phoenix', watch: ['flood.level|flood'],
+//     store: { auto: 1 },     // gespeicherte Einstellungen, mit denen das Spiel startet (nach Bedarf)
 //     steps: [
 //       ['eval', (g, h) => { h.call('flood.start|startFlood'); }],  // im Browser, g = window.game
 //       ['update', 600, 20],  // 600 Schritte g.update(1/60) ohne Eingabe, alle 20 eine Messung
@@ -164,6 +165,7 @@ const HELPERS = (watch) => {
 const run = async (browser, base, sc, cover = false, keep = false) => {
   const ctx = await browser.newContext({ viewport: { width: 640, height: 360 }, deviceScaleFactor: 1 });
   await ctx.addInitScript(INIT);
+  if (sc.store) await ctx.addInitScript((s) => Object.entries(s).forEach(([k, v]) => localStorage.setItem('neongruft.' + k, String(v))), sc.store);
   const page = await ctx.newPage();
   if (cover) await page.coverage.startJSCoverage({ resetOnNavigation: false });
   const errors = [];
@@ -248,7 +250,7 @@ const runOld = async (sc) => {
   const keep = args.includes('--zeigen');
   const job = () => page(() => run(browser, sOld.resolvedUrls.local[0], sc, false, keep));
   if (self || keep) return job();
-  const key = createHash('sha1').update([sha, browser.version(), sc.url, JSON.stringify([sc.watch, sc.steps.map((st) => st.map(String))]), INIT, HELPERS, run, steps].join('\n')).digest('hex').slice(0, 20);
+  const key = createHash('sha1').update([sha, browser.version(), sc.url, JSON.stringify([sc.watch, sc.steps.map((st) => st.map(String)), sc.store]), INIT, HELPERS, run, steps].join('\n')).digest('hex').slice(0, 20);
   const at = join(store, `${sha}-${key}.json`);
   if (existsSync(at) && !args.includes('--frisch')) return JSON.parse(readFileSync(at, 'utf8'));
   const res = await job();

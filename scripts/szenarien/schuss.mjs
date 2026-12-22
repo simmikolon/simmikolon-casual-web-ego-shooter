@@ -177,4 +177,25 @@ export default [
       auto(10),
     ],
   },
+  {
+    // ohne Bot, wie im Spiel: die Klammern am Fadenkreuz leuchten, solange eines im Visier steht; dazu der Helm
+    name: 'schuss: Auto-Feuer aus den Einstellungen, Anzeige und Helm',
+    url: '?arena=gruft&visier=1',
+    store: { auto: 1 },
+    watch: W,
+    steps: [
+      START,
+      // (ohne AudioContext: die Musik läuft nach der echten Uhr)
+      ['eval', "() => { window.AudioContext = undefined; dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter' })); dispatchEvent(new KeyboardEvent('keyup', { code: 'Enter' })); return 0; }"],
+      ['frames', 90, 30],
+      ['eval', ruhe],
+      ...BILD,
+      ['eval', gilt('g.time > 0 && !(g.gun?.autoLock ?? g.autoLock)')],
+      ['eval', trupp([['grunt', 5, 0, still]])],
+      ['eval', '(g) => { const e = g.enemies[0]; g.yaw = Math.atan2(e.z - g.z, e.x - g.x); return 0; }'],
+      ['frames', 30, 10],
+      ['eval', gilt('(g.gun?.autoLock ?? g.autoLock) && g.enemies[0].hp < 500')],
+      ...BILD,
+    ],
+  },
 ];

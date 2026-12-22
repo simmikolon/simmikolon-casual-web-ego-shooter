@@ -233,4 +233,10 @@ export default [
       ...BILD,
     ],
   },
+  {
+    name: 'waffe: im Zoo gleich in der Hand',
+    url: '?zoo&waffe=rocket',
+    watch: W,
+    steps: [['eval', gilt("h.get('arms.kind|arm') === 'rocket' && h.get('arms.up|armUp') === 1")], ['frames', 3, 1], ['shot']],
+  },
 ];
