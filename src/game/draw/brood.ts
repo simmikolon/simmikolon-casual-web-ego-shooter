@@ -25,7 +25,7 @@ const BAT_FLAP = ['bat0', 'bat1', 'bat2', 'bat1'] as const;
 const tmpL: [number, number, number] = [1, 1, 1];
 const tmpTint: [number, number, number] = [1, 1, 1];
 
-/** Wer ausholt, glüht auf; Dieb und Klageweib leuchten immer. (Der Fürst: lord.lights.) */
+/** Wer ausholt, glüht auf; Langfinger und Klageweib leuchten immer. (Der Fürst: lord.lights.) */
 export function broodLights(g: Game, L: LightSet, time: number): void {
   for (const e of g.enemies) {
     if (e.type === 'toad' && e.state === S_WINDUP) {
