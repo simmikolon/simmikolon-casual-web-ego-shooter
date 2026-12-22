@@ -104,7 +104,7 @@ export class Lord {
     const g = this.g;
     const n = ++this.count;
     const p = g.arena.randomTall(g.x, g.z, 5.5, 9);
-    const e = g.spawn('lord', p.x, p.z);
+    const e = g.brood.spawn('lord', p.x, p.z);
     if (this.ash) e.def = ASH_LORD;
     if (this.hell) e.def = HELL_LORD;
     if (this.tech) e.def = TECH_LORD;
@@ -237,7 +237,7 @@ export class Lord {
           const a = e.seed + (i / n) * 6.283;
           const x = e.x + Math.cos(a) * 1.3,
             z = e.z + Math.sin(a) * 1.3;
-          if (!A.isSolid(x, z)) g.spawn('skull', x, z);
+          if (!A.isSolid(x, z)) g.brood.spawn('skull', x, z);
         }
         g.flashes.push({ x: e.x, y: cy, z: e.z, radius: 7, col: ENEMIES.skull.gore, t: 0, life: 0.35, ball: 0 });
         // der Gebeinfürst gebietet über die Gitter: mit seinen Irrlichtern wechseln sie außer der Reihe

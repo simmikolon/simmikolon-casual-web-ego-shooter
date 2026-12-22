@@ -892,7 +892,7 @@ function boot(): void {
     const rotte = params.get('rotte');
     if (rotte !== null) g.squads.send(rotte in SQUADS ? rotte : undefined);
     const mark = params.get('elite');
-    if (mark !== null) for (const e of g.enemies) g.brand(e, mark in MARKS ? (mark as Mark) : undefined);
+    if (mark !== null) for (const e of g.enemies) g.brood.brand(e, mark in MARKS ? (mark as Mark) : undefined);
     // &front: die Gewitterfront der Sturmfeste zieht gleich auf (&front=N: sie tobt N Sekunden)
     if (params.has('front') && g.arena.hasStorm) g.storm.start(2.5, Number(params.get('front')) || 12);
     // &whiteout: über der Frostwarte bricht gleich das Schneetreiben los (&whiteout=N: es tobt N Sekunden)
@@ -1048,7 +1048,7 @@ function boot(): void {
       const press = blocks.join(' ');
       const tot = lv.reduce((a, b) => a + b, 0);
       out.push(
-        `run ${k}: t=${game.time.toFixed(0)}s kills=${game.kills} score=${game.score} wave=${game.wave} gedränge=[${press}] zurück=${game.recalls}${fleeLog.length ? ' flucht=' + fleeLog.join(' ') : ''}${trace ? ` takt=${beat.map((b, i) => Array.from(b, (v, j) => (v / Math.max(1, beatN[i][j])).toFixed(1)).join('/')).join(' ')}` + ' fürstkampf=' + duel.map((d) => `${(d[0] / 60).toFixed(0)}s:${((d[1] / Math.max(1, d[0])) * 3600).toFixed(0)}:${(d[2] / Math.max(1, d[0])).toFixed(1)}:${((d[3] / Math.max(1, d[0])) * 100).toFixed(0)}:${(d[4] / Math.max(1, d[0])).toFixed(1)}`).join('|') + ' halt=' + stall.join(' ') + ' verlauf=' + course.join(' ') + (game.dead ? ` ende=${Math.round(last[0] ?? 0)}/${Math.round(Math.max(0, ...lastHit))}/${game.enemies.filter((e) => e.state !== 4 && Math.hypot(e.x - game.x, e.z - game.z) < 4).length}/${game.maxHp}` : '') : ''} cores=${game.corePicks} kerne=${CORE_KINDS.map((c) => c + ':' + (game.coreLog[c] ?? 0)).join(',')} waffen=${WEAPON_KINDS.map((c) => c + ':' + (game.armLog[c] ?? 0)).join(',')} entl=${game.discharges} nova=${game.novas} sprung=${game.dashes} glut=${game.scorches} fürst=${game.lord.kills} altar=${game.boons} kraft=${game.powerPicks} licht=${game.lifePicks}/${game.revives} segen=${game.perkList.map((id) => id + (game.perks[id] > 1 ? game.perks[id] : '')).join('+') || '-'} multi=${game.bestMulti} male=${game.eliteKills} dieb=${game.thief.kills}/${game.thief.seen} galle=${game.toad.burns} eigentor=${game.ownGoals} blitz=${game.storm.kills}/${game.storm.shocks} funken=${game.hell.storms}/${game.hell.ignitions} brocken=${game.hell.meteorKills}/${game.hell.meteorHits} brand=${game.hell.fireBurns} laser=${game.lab.laserKills}/${game.lab.laserHits} tanks=${game.lab.tankBursts}/${game.lab.tankKills} alarm=${game.lab.lockdowns} strahl=${game.lab.beamKills}/${game.lab.beamHits} nebel=${game.mist.tides} lampe=${game.torch.uses} türen=${game.doors.opens} siegel=${game.seals.log.map((t) => t.toFixed(0)).join('/') || '-'} rotten=${game.squads.sent}/${game.squads.routs} grauen=${game.foot.risen}/${game.shots.wailsShot}/${game.flayer.hits}/${game.basilisk.broken} feuer=${game.pyro.thrown}/${game.pyro.hits}/${game.pyro.kills} sturz=${game.bat.dives}/${game.bat.bites}/${game.bat.shotDown} schaden=${Object.entries(game.hurtLog).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ':' + Math.round(v)).join(',') || '-'} brut=${Object.entries(game.spawnLog).map(([k, v]) => k + ':' + v).join(',') || '-'} mut=${game.mutLog.join('+') || '-'} lv%=${lv
+        `run ${k}: t=${game.time.toFixed(0)}s kills=${game.kills} score=${game.score} wave=${game.wave} gedränge=[${press}] zurück=${game.brood.recalls}${fleeLog.length ? ' flucht=' + fleeLog.join(' ') : ''}${trace ? ` takt=${beat.map((b, i) => Array.from(b, (v, j) => (v / Math.max(1, beatN[i][j])).toFixed(1)).join('/')).join(' ')}` + ' fürstkampf=' + duel.map((d) => `${(d[0] / 60).toFixed(0)}s:${((d[1] / Math.max(1, d[0])) * 3600).toFixed(0)}:${(d[2] / Math.max(1, d[0])).toFixed(1)}:${((d[3] / Math.max(1, d[0])) * 100).toFixed(0)}:${(d[4] / Math.max(1, d[0])).toFixed(1)}`).join('|') + ' halt=' + stall.join(' ') + ' verlauf=' + course.join(' ') + (game.dead ? ` ende=${Math.round(last[0] ?? 0)}/${Math.round(Math.max(0, ...lastHit))}/${game.enemies.filter((e) => e.state !== 4 && Math.hypot(e.x - game.x, e.z - game.z) < 4).length}/${game.maxHp}` : '') : ''} cores=${game.corePicks} kerne=${CORE_KINDS.map((c) => c + ':' + (game.coreLog[c] ?? 0)).join(',')} waffen=${WEAPON_KINDS.map((c) => c + ':' + (game.armLog[c] ?? 0)).join(',')} entl=${game.discharges} nova=${game.novas} sprung=${game.dashes} glut=${game.scorches} fürst=${game.lord.kills} altar=${game.boons} kraft=${game.powerPicks} licht=${game.lifePicks}/${game.revives} segen=${game.perkList.map((id) => id + (game.perks[id] > 1 ? game.perks[id] : '')).join('+') || '-'} multi=${game.bestMulti} male=${game.eliteKills} dieb=${game.thief.kills}/${game.thief.seen} galle=${game.toad.burns} eigentor=${game.brood.ownGoals} blitz=${game.storm.kills}/${game.storm.shocks} funken=${game.hell.storms}/${game.hell.ignitions} brocken=${game.hell.meteorKills}/${game.hell.meteorHits} brand=${game.hell.fireBurns} laser=${game.lab.laserKills}/${game.lab.laserHits} tanks=${game.lab.tankBursts}/${game.lab.tankKills} alarm=${game.lab.lockdowns} strahl=${game.lab.beamKills}/${game.lab.beamHits} nebel=${game.mist.tides} lampe=${game.torch.uses} türen=${game.doors.opens} siegel=${game.seals.log.map((t) => t.toFixed(0)).join('/') || '-'} rotten=${game.squads.sent}/${game.squads.routs} grauen=${game.foot.risen}/${game.shots.wailsShot}/${game.flayer.hits}/${game.basilisk.broken} feuer=${game.pyro.thrown}/${game.pyro.hits}/${game.pyro.kills} sturz=${game.bat.dives}/${game.bat.bites}/${game.bat.shotDown} schaden=${Object.entries(game.hurtLog).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ':' + Math.round(v)).join(',') || '-'} brut=${Object.entries(game.brood.spawnLog).map(([k, v]) => k + ':' + v).join(',') || '-'} mut=${game.mutLog.join('+') || '-'} lv%=${lv
           .slice(1)
           .map((v) => Math.round((v / tot) * 100))
           .join('/')} | ${marks.join(' ')}`,
@@ -1086,21 +1086,21 @@ function boot(): void {
     // ?zoo=leer: nur die Arena, ohne Monster und Beute (ebenso ?zoo=brocken, siehe unten)
     if (params.get('zoo') === 'neu') {
       // ?zoo=neu: die neue Brut – Häscher, Schemen, Unke, Glöckner, die drei Gallerte und der Langfinger
-      (['leaper', 'wraith', 'toad', 'ringer', 'slime', 'slimeM', 'slimeS', 'thief'] as const).forEach((t, i) => game.spawn(t, s.x - 3.6 + i * 1.1 - (i > 4 ? 0.12 * (i - 4) : 0), s.z - 4.2 + (i > 4 ? 0.4 : 0)));
+      (['leaper', 'wraith', 'toad', 'ringer', 'slime', 'slimeM', 'slimeS', 'thief'] as const).forEach((t, i) => game.brood.spawn(t, s.x - 3.6 + i * 1.1 - (i > 4 ? 0.12 * (i - 4) : 0), s.z - 4.2 + (i > 4 ? 0.4 : 0)));
     } else if (params.get('zoo') === 'grauen') {
       // ?zoo=grauen: das Grauen – Wiedergänger (einer davon als Haufen Gebein), Alb, Basilisk, Klageweib und Schinder
-      (['revenant', 'revenant', 'alb', 'basilisk', 'banshee', 'flayer'] as const).forEach((t, i) => game.spawn(t, s.x - 3.6 + i * 1.45, s.z - 4.2));
+      (['revenant', 'revenant', 'alb', 'basilisk', 'banshee', 'flayer'] as const).forEach((t, i) => game.brood.spawn(t, s.x - 3.6 + i * 1.45, s.z - 4.2));
     } else if (params.get('zoo') === 'wichte') {
       // ?zoo=wichte: ein Rudel Wichte und zwei Feuerteufel
-      (['imp', 'imp', 'imp', 'imp', 'imp', 'pyro', 'pyro'] as const).forEach((t, i) => game.spawn(t, s.x - 3.3 + (i > 4 ? 4.4 + (i - 5) * 1.5 : i * 0.85), s.z - (i > 4 ? 4.2 : 3.6)));
+      (['imp', 'imp', 'imp', 'imp', 'imp', 'pyro', 'pyro'] as const).forEach((t, i) => game.brood.spawn(t, s.x - 3.3 + (i > 4 ? 4.4 + (i - 5) * 1.5 : i * 0.85), s.z - (i > 4 ? 4.2 : 3.6)));
     } else if (params.get('zoo') === 'schwarm') {
       // ?zoo=schwarm: sechs Blutschwingen – drei im Flügelschlag, eine im Schrei, eine im Sturz, eine benommen
-      for (let i = 0; i < 6; i++) game.spawn('bat', s.x - 3.5 + i * 1.4, s.z - 4.4);
+      for (let i = 0; i < 6; i++) game.brood.spawn('bat', s.x - 3.5 + i * 1.4, s.z - 4.4);
     } else if (params.get('zoo') === 'waffen') {
       // ?zoo=waffen: die fünf Sonderwaffen liegen nebeneinander bereit
       WEAPON_KINDS.forEach((k, i) => game.pickups.push({ x: s.x - 3.2 + i * 1.6, y: 0.45, z: s.z - 3.6, kind: 'arm', core: 'split', arm: k, t: i * 0.7, ttl: 1e9, orbit: false, homing: false }));
     } else if (params.get('zoo') !== 'leer' && params.get('zoo') !== 'brocken') {
-      (['grunt', 'spitter', 'brute', 'bloater', 'skull'] as const).forEach((t, i) => game.spawn(t, s.x - 3.4 + i * 1.7, s.z - 3.3 - (i === 2 ? 0.6 : 0)));
+      (['grunt', 'spitter', 'brute', 'bloater', 'skull'] as const).forEach((t, i) => game.brood.spawn(t, s.x - 3.4 + i * 1.7, s.z - 3.3 - (i === 2 ? 0.6 : 0)));
       game.drop('heart', s.x - 1, s.z - 1.5);
       game.drop('over', s.x + 1, s.z - 1.5);
       game.drop('ward', s.x - 2, s.z - 1.5);
@@ -1110,7 +1110,7 @@ function boot(): void {
     }
     // ?zoo=lord: dazu der Fürst, ein Stück dahinter; ?zoo=male: jedes Monster trägt ein anderes Mal
     if (params.get('zoo') === 'lord') game.lord.appear();
-    if (params.get('zoo') === 'male') game.enemies.forEach((e, i) => game.brand(e, (['shield', 'haste', 'brood', 'hex'] as const)[i % 4]));
+    if (params.get('zoo') === 'male') game.enemies.forEach((e, i) => game.brood.brand(e, (['shield', 'haste', 'brood', 'hex'] as const)[i % 4]));
     // die neue Brut hält für das Bild still: zurück in die Reihe, nachdem sie erschienen ist
     const grauen = params.get('zoo') === 'grauen',
       schwarm = params.get('zoo') === 'schwarm';

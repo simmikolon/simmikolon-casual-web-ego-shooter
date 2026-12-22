@@ -39,7 +39,7 @@ export class Alb {
    */
   veil(e: Enemy, real: number): void {
     e.fuse = Math.max(0, e.fuse - real);
-    const shown = e.state !== S_CHASE || e.fuse > 0 || e.burn > 0 || e.daze > 0 || e.flash > 0.05 || e.sink > 0.3 || this.g.slowOf(e) < 1;
+    const shown = e.state !== S_CHASE || e.fuse > 0 || e.burn > 0 || e.daze > 0 || e.flash > 0.05 || e.sink > 0.3 || this.g.brood.slowOf(e) < 1;
     e.veil = damp(e.veil, shown ? 0 : 1, shown ? 18 : 2.4, real);
   }
 

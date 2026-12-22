@@ -541,7 +541,7 @@ export class Lab {
         g.arcs.push({ pts: [t.x, y + 0.3, t.z, e.x, cy, e.z], t: 0, life: 0.24, col });
         g.damage(e, TESLA_DMG, 0, 0, e.x, cy, e.z, true, true);
         e.flash = Math.min(e.flash, 0.6);
-        if (e.type !== 'lord' && e.state !== S_DYING) g.stun(e, TESLA_DAZE);
+        if (e.type !== 'lord' && e.state !== S_DYING) g.brood.stun(e, TESLA_DAZE);
       }
       // ein paar Blitze schlagen ins Leere, damit es auch ohne Opfer knistert
       for (let i = near.length; i < 3; i++) {
@@ -617,7 +617,7 @@ export class Lab {
     }
     const A = g.arena;
     // erstarrt der Fürst, dreht sich auch sein Strahl langsamer
-    const sdt = dt * g.slowOf(e);
+    const sdt = dt * g.brood.slowOf(e);
     const cold = c.t < c.warn;
     c.t += sdt;
     const hot = c.t >= c.warn;

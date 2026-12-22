@@ -424,10 +424,10 @@ export class Hell {
     e.burn = Math.max(e.burn, BURN_TIME);
     g.parts.burst(e.x, cy, e.z, 8, INFERNO, 3.2, 0.45, 0.05, 1.5);
     if (e.hp > 0) {
-      g.stun(e, 0.8);
+      g.brood.stun(e, 0.8);
       return;
     }
-    g.ownGoal(e);
+    g.brood.ownGoal(e);
     this.meteorKills++;
     if (Math.hypot(e.x - g.x, e.z - g.z) < 16) g.learn('brocken');
   }

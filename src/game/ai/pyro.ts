@@ -116,7 +116,7 @@ export class Pyro {
     this.hits++;
     const near = Math.hypot(o.x - g.x, o.z - g.z) < 14;
     if (o.hp <= 0) {
-      g.ownGoal(o);
+      g.brood.ownGoal(o);
       this.kills++;
     }
     if (near) g.learn('feuer');

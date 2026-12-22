@@ -156,7 +156,7 @@ export class Leaper {
       o.hp -= BUMP_DMG;
       o.flash = 1;
       if (o.hp <= 0) {
-        g.ownGoal(o);
+        g.brood.ownGoal(o);
         felled = true;
       }
     }

@@ -38,7 +38,7 @@ export class Thief {
     const path = A.def.spawnPath ?? 0;
     let p = A.randomOpen(g.x, g.z, 5, 9, path);
     for (let k = 0; k < 12 && !A.los(p.x, p.z, g.x, g.z, A.shot); k++) p = A.randomOpen(g.x, g.z, 5, 9, path);
-    const e = g.spawn('thief', p.x, p.z);
+    const e = g.brood.spawn('thief', p.x, p.z);
     if (g.mutator !== 'brittle') e.hp = Math.round(e.def.hp + g.wave * 0.5);
     e.maxHp = e.hp;
     e.spawnT = 0.7;

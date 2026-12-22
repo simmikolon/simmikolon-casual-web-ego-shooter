@@ -32,7 +32,7 @@ export default [
   },
   { name: 'brut: Hölle im Funkensturm', url: '?arena=hoelle&bot&funkensturm=4', watch: W, steps: [['frames', 60, 30], ['eval', spawn(['bat', 'bat', 'bat', 'bat', 'bat', 'imp', 'imp', 'imp', 'imp', 'basilisk', 'pyro'])], ...run(1200, 100), ['shot']] },
   { name: 'brut: Raketen gegen Klageschreie', url: '?arena=krypta&bot&waffe=rocket', watch: W, steps: [['frames', 60, 30], ['eval', spawn(['banshee', 'banshee', 'banshee', 'pyro'], 7)], ...run(900, 90), ['shot']] },
-  { name: 'zorn: spät, jenseits des Knicks', url: '?arena=gruft&bot&t=60', watch: W, steps: [['frames', 30, 30], ['eval', '(g) => ((g.lord ?? g)[g.lord ? "kills" : "bossKills"] = 8)'], ...run(1200, 100), ['shot']] },
+  { name: 'zorn: spät, jenseits des Knicks', url: '?arena=gruft&bot&t=60', watch: W, steps: [['frames', 30, 30], ['eval', "(g) => (typeof g.lord === 'object' ? (g.lord.kills = 8) : (g.bossKills = 8))"], ...run(1200, 100), ['shot']] },
   {
     name: 'pforten: Front, Übergang, Zange',
     url: '?arena=beinhaus&bot',

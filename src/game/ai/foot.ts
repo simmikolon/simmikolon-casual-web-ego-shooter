@@ -249,7 +249,7 @@ export class Foot {
           x = h.x;
           z = h.z;
         }
-        const e = g.spawn(h.type, x, z);
+        const e = g.brood.spawn(h.type, x, z);
         e.spawnT = 0.22;
         e.kx = Math.cos(a) * 4.2;
         e.kz = Math.sin(a) * 4.2;

@@ -13,11 +13,11 @@ import { angDiff, clamp, damp, lerp, rand } from '../core/util';
 import { uziMuzzle } from '../art/uzi';
 import { ARSENAL } from '../art/arsenal';
 import { CORES, CORE_KINDS, type CoreKind, HOT_LEVEL, LEVEL_AT, LEVEL_COLORS, LEVEL_NAMES, TWIN_LEVEL, WEAPONS, WEAPON_KINDS, type WeaponKind } from './data/arms';
-import { BILE, BLAZE, BRASS, DREAD_ORDER, ENEMIES, type EType, GAZE, GOLD, GORY, GRAVE, INTRO_ORDER, INTROS, KEEN, type Mark, MARK_IDS, MARKS, SOUL_OF, WINE, WISP } from './data/enemies';
+import { BILE, BLAZE, DREAD_ORDER, ENEMIES, type EType, GAZE, GOLD, GORY, GRAVE, INTRO_ORDER, INTROS, KEEN, type Mark, MARKS, SOUL_OF, WINE, WISP } from './data/enemies';
 import { MUTATORS, MUT_IDS, type MutId, PERKS, PERK_IDS, type PerkId } from './data/perks';
 import type { Arc, Blade, Blast, Controls, Decal, Enemy, FlashLight, Missile, Pickup, PickupKind, Rift, Ring, Shatter, Shot, Spatter, Tracer, V3, Vortex, Wisp } from './entities';
-import { BLOOD, BURN_TIME, DASH_STEP, EMBER_COLS, EYE, FLAME, FROST, FROST_SLOW, GRAVITY, ICE, INTRO_TIME, LIFE_COOL, mix3, PLAYER_R, S_CHASE, S_DOWN, S_DYING, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, SPARK, SPAWN_TIME, WHITE } from './common';
-import { FLOOD_SLOW, Flood, SPRAY, WATER_SLOW, WATER_SLOW_MOB } from './mechanics/flood';
+import { BLOOD, BURN_TIME, DASH_STEP, EMBER_COLS, EYE, FLAME, FROST, GRAVITY, ICE, INTRO_TIME, LIFE_COOL, mix3, PLAYER_R, S_CHASE, S_DOWN, S_DYING, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, SPARK, SPAWN_TIME, WHITE } from './common';
+import { FLOOD_SLOW, Flood, SPRAY, WATER_SLOW } from './mechanics/flood';
 import { Gates } from './mechanics/gates';
 import { Doors } from './mechanics/doors';
 import { Mist } from './mechanics/mist';
@@ -27,11 +27,11 @@ import { ALARM_LAMP, Lab, TANK_HP, TANK_R, TANK_Y0, TANK_Y1 } from './mechanics/
 import { brokenK, Scene } from './mechanics/scene';
 // Unwetter, Schnee und Hölle würfeln beim Laden Regen, Flocken und Funken – in dieser Reihenfolge (REFACTORING.md, Fallstrick 2)
 import { ROD_REACH, Storm } from './mechanics/storm';
-import { ICE_ACC, ICE_GLIDE, ICE_GRIP, ICE_KDEC, ICE_SPEED, NUMB_SLOW, Snow } from './mechanics/snow';
+import { ICE_GLIDE, ICE_GRIP, ICE_SPEED, NUMB_SLOW, Snow } from './mechanics/snow';
 import { Hell, LAVA_SEAR } from './mechanics/hell';
 // Die Gegner-KI erst danach: so bleibt es bei dieser Reihenfolge, auch wenn eine von ihnen eine Mechanik importiert
 import { Alb, ALB_EYES, ALB_FAINT, ALB_NEAR, ALB_SHOWN } from './ai/alb';
-import { tmpAir, tmpDir } from './ai/common';
+import { tmpAir } from './ai/common';
 import { Ringer } from './ai/ringer';
 import { Banshee, WAIL, WAIL_R } from './ai/banshee';
 import { FADE_TIME, Wraith } from './ai/wraith';
@@ -41,11 +41,12 @@ import { FIREBALL, Pyro } from './ai/pyro';
 import { Basilisk } from './ai/basilisk';
 import { GLOB_R, Toad } from './ai/toad';
 import { Flayer } from './ai/flayer';
-import { Bat, BAT_FALL, BAT_FIRST0, BAT_FIRST1, BAT_FROM, BAT_HEART, BAT_LIFT, BAT_PACK, BAT_STOOP, BAT_TIGHT } from './ai/bat';
+import { Bat, BAT_FROM, BAT_HEART, BAT_LIFT, BAT_PACK, BAT_STOOP } from './ai/bat';
 import { DOWN_GRACE, DOWN_STIR, DOWN_TIME, Foot, HOP_AIR, IMP_PACK } from './ai/foot';
 import { SHOT_SPRITES, Shots } from './ai/shots';
 import { ACT_BLINK, BLINK_TIME, BOSS_RAGE, Lord, OMEN_BURN } from './ai/lord';
-import { ESCORT_NEAR, ESCORT_TIME, SQUAD_FROM, SQUAD_TWO, Squads } from './ai/squads';
+import { SQUAD_FROM, SQUAD_TWO, Squads } from './ai/squads';
+import { Brood, TRACK_LOST } from './ai/brood';
 import { type Lesson, LESSON_ORDER, LESSONS } from './data/lessons';
 
 const SPEED = 5.4;
@@ -88,7 +89,6 @@ export const LORE = { seen: 0, more: 0, cores: 0, arms: 0, dread: 0 };
 const MARK_CHANCE = 0.07,
   MARK_MAX = 0.3;
 
-const DIE_TIME = 0.28;
 
 const levelOf = (heat: number): number => {
   let l = 1;
@@ -249,9 +249,8 @@ const dischargeRadius = (level: number): number => 3 + 0.9 * (level - 2);
 const POWER_CHANCE = 0.016,
   POWER_COOL = 28;
 const POWER_KINDS: PickupKind[] = ['over', 'frost', 'ward'];
-/** Raureif: so lange erstarrt die Brut, und so langsam ist sie dann (der Fürst gibt weniger nach) */
+/** Raureif: so lange erstarrt die Brut (wie langsam sie dann ist: brood.slowOf) */
 export const FROST_TIME = 5;
-const FROST_LORD = 0.6;
 /** Frosthauch (Segen): so lange erstarrt, was die Entladung trifft */
 const CHILL_TIME = 3;
 const FROST_TINT: RGB = [0.6, 0.82, 1.15];
@@ -334,8 +333,7 @@ const MUT_FLOW: Partial<Record<MutId, number>> = { brittle: 1.7, swarm: 1.2, fev
 const CORE_RAIN = 0.22,
   CORE_RAIN_COOL = 2.5;
 /** Pulverfass: Blählinge kommen zu dritt und platzen schon bei einem Streifschuss der Nachbarn */
-const POWDER_PACK = 3,
-  POWDER_HP = 3;
+const POWDER_PACK = 3;
 
 // (Nebelklamm: mechanics/torch.ts, doors.ts, mist.ts)
 
@@ -455,26 +453,6 @@ const PRESS_R = 10,
   /** sucht ein so großer Teil der Brut (in Kosten) noch nach dem Spieler, schickt die Gruft nichts nach: wer sie abhängt, hat Ruhe */
   LOST_HOLD = 0.4,
   LOST_HOLD_MAX = 10;
-/**
- * Fühlung: die Brut weiß nicht mehr von selbst, wo der Spieler steckt. Sie sieht ihn (freie Sicht
- * bis SIGHT) oder wittert ihn aus der Nähe (bis SENSE_STEPS Schritte Weg). Reißt beides länger als
- * TRACK_LOST ab, folgt sie nur noch seiner Fährte – mit TRAIL_SPEED ihres Tempos. Irrlichter und
- * Schemen sind Geister: sie verlieren niemanden.
- */
-const SIGHT = 15,
-  SENSE_STEPS = 9,
-  SENSE_EVERY = 0.25,
-  TRAIL_SPEED = 0.5,
-  /** frisch aus der Pforte weiß die Brut so lange (s), wohin sie soll – auch ohne Sicht */
-  FRESH_SCENT = 10;
-export const TRACK_LOST = 2;
-/**
- * Abgehängt: wer die Fährte so lange (s) verloren hat, so weit (Schritte Weg) zurückliegt und außer
- * Sicht ist, den holt die Gruft zurück – er verschwindet, und sein Preis fließt in den Nachschub,
- * der an den Brutpforten beim Spieler neu antritt.
- */
-const RECALL_AFTER = 6,
-  RECALL_STEPS = 24;
 /**
  * Brutpforten: der Nachschub tritt nicht mehr irgendwo ringsum aus dem Licht, sondern an wenigen
  * Stellen, die RIFT_MIN bis RIFT_MAX Schritte Weg vom Spieler entfernt liegen. So hat der Kampf
@@ -814,16 +792,13 @@ export class Game {
   readonly foot = new Foot(this);
   readonly shots = new Shots(this);
   readonly squads = new Squads(this);
+  readonly brood = new Brood(this);
   /** Säge und Schrot zerfetzen: was sie fällen, steht nicht wieder auf (nur während ihres Treffers gesetzt) */
   private rend = false;
   /** der Klageschrei, den wailRay zuletzt auf dem Strahl gefunden hat */
   private wailHit: Shot | null = null;
   /** Auswertung: woher der Schaden kam, den der Spieler eingesteckt hat (Art des Monsters oder des Geschosses) */
   hurtLog: Record<string, number> = {};
-  /** ... und wie viele von jeder Art angetreten sind */
-  spawnLog: Partial<Record<EType, number>> = {};
-  /** Eigentore: Monster, die an der eigenen Brut zugrunde gingen (Galle, Häschersprung). */
-  ownGoals = 0;
   /** Zum Testen: nur diese Art kommt als Nachschub – bzw. diese Arten kommen gar nicht */
   only: EType | null = null;
   readonly banned = new Set<EType>();
@@ -840,7 +815,7 @@ export class Game {
   private spawnT = 0.6;
   nextWave = 0;
   flowT = 0;
-  private speedMul = 1;
+  speedMul = 1;
   /** Brutpforten: von hier tritt der Nachschub in die Arena */
   rifts: Rift[] = [];
   private riftT = 0;
@@ -853,9 +828,6 @@ export class Game {
   pressCap = 0;
   /** Ebbt die Welle gerade ab? */
   ebb = false;
-  /** Wie viele gerade nur der Fährte folgen – und wie viele die Gruft zurückgeholt hat (für die Auswertung) */
-  lost = 0;
-  recalls = 0;
   /**
    * Was den Nachschub zuletzt aufgehalten hat (für die Auswertung): 0 nichts, 1 Druck, 2 Feld, 3 auf dem
    * Weg, 4 Abgehängte, 5 Köpfe, 6 Vorrat leer, 7 keine Pforte recht, 8 Atempause nach dem Fürsten
@@ -995,11 +967,6 @@ export class Game {
     return false;
   }
 
-  /** Zeitlupe eines Monsters: 1 = keine; unter Raureif oder Frosthauch deutlich weniger */
-  slowOf(e: Enemy): number {
-    return this.frost > 0 || e.chill > 0 ? (e.type === 'lord' ? FROST_LORD : FROST_SLOW) : 1;
-  }
-
   /** Die Sonderwaffe, mit der gerade gefeuert wird – null, solange MG bzw. Uzis dran sind */
   get armed(): WeaponKind | null {
     return this.arm && this.armOut && this.armAmmo > 0 ? this.arm : null;
@@ -1083,7 +1050,7 @@ export class Game {
       A.computeFlow(this.x, this.z);
     }
 
-    this.updateEnemies(dt);
+    this.brood.update(dt);
     this.shots.update(dt);
     this.flayer.update(dt);
     if (this.fuses.length) this.updateFuses(dt);
@@ -1291,7 +1258,7 @@ export class Game {
   }
 
   /** Wasser spritzt auf. */
-  private splash(x: number, z: number, n: number, vol: number): void {
+  splash(x: number, z: number, n: number, vol: number): void {
     const y = this.arena.groundAt(x, z) + 0.04;
     for (let i = 0; i < n; i++) {
       const a = Math.random() * 6.283,
@@ -1613,7 +1580,7 @@ export class Game {
         if (core === 'frost') first.chill = Math.max(first.chill, FROST_BITE);
         this.damage(first, dmg, dx * kick, dz * kick, this.x + dx * t1, hy, this.z + dz * t1, true);
         // Schrot wirft zurück und lässt taumeln
-        if (kick > 1 && first.type !== 'lord' && first.state !== S_DYING) this.stun(first, SG_DAZE);
+        if (kick > 1 && first.type !== 'lord' && first.state !== S_DYING) this.brood.stun(first, SG_DAZE);
         if (core === 'arc') this.chain(first, hy);
         if (!pierce) {
           endT = t1;
@@ -1872,7 +1839,7 @@ export class Game {
           this.hp = Math.min(this.maxHp, this.hp + CS_HEAL);
           this.healFlash = 1;
         }
-      } else if (e.type !== 'lord') this.stun(e, CS_DAZE);
+      } else if (e.type !== 'lord') this.brood.stun(e, CS_DAZE);
     }
     this.sawBite = 1;
   }
@@ -2687,7 +2654,7 @@ export class Game {
     if (e.hp > 0) return;
     // Der Wiedergänger sackt unter Kugeln nur zusammen. Druckwelle und Explosion, Feuer und Frost,
     // Säge und Schrot zerschlagen ihn gleich ganz.
-    if (e.lives > 0 && !breaker && !this.rend && e.burn <= 0 && this.slowOf(e) >= 1) this.foot.collapse(e, byPlayer);
+    if (e.lives > 0 && !breaker && !this.rend && e.burn <= 0 && this.brood.slowOf(e) >= 1) this.foot.collapse(e, byPlayer);
     else this.kill(e, byPlayer);
   }
 
@@ -2871,7 +2838,7 @@ export class Game {
         const a = e.seed + (i / n) * 6.283;
         const x = e.x + Math.cos(a) * 0.45,
           z = e.z + Math.sin(a) * 0.45;
-        const s = A.isSolid(x, z) ? this.spawn('skull', e.x, e.z) : this.spawn('skull', x, z);
+        const s = A.isSolid(x, z) ? this.brood.spawn('skull', e.x, e.z) : this.brood.spawn('skull', x, z);
         s.spawnT = 0.4;
         s.kx = Math.cos(a) * 4;
         s.kz = Math.sin(a) * 4;
@@ -3198,7 +3165,7 @@ export class Game {
   // ---------------------------------------------------------------- Monster
 
   /** Eine Art der neuen Brut taucht zum ersten Mal in dieser Partie auf: kurz vorstellen. */
-  private meet(type: EType): void {
+  meet(type: EType): void {
     if (!INTROS[type] || this.introMet.has(type)) return;
     this.introMet.add(type);
     const late = DREAD_ORDER.indexOf(type);
@@ -3229,584 +3196,9 @@ export class Game {
     return true;
   }
 
-  spawn(type: EType, x: number, z: number): Enemy {
-    const def = ENEMIES[type];
-    this.spawnLog[type] = (this.spawnLog[type] ?? 0) + 1;
-    const e: Enemy = {
-      type,
-      def,
-      x,
-      y: this.arena.groundAt(x, z),
-      z,
-      vx: 0,
-      vy: 0,
-      vz: 0,
-      kx: 0,
-      kz: 0,
-      hp: def.hp,
-      state: S_SPAWN,
-      t: 0,
-      anim: Math.random() * 3,
-      flash: 0,
-      cool:
-        type === 'spitter'
-          ? rand(0.6, 1.6)
-          : type === 'toad'
-            ? rand(1, 2.2)
-            : type === 'ringer'
-              ? rand(2, 3)
-              : type === 'leaper'
-                ? rand(0.5, 1.3)
-                : type === 'basilisk'
-                  ? rand(1.2, 2.4)
-                  : type === 'banshee'
-                    ? rand(1.5, 3)
-                    : type === 'pyro'
-                      ? rand(0.5, 1.4)
-                      : type === 'bat'
-                        ? rand(BAT_FIRST0, BAT_FIRST1)
-                        : 0,
-      burn: 0,
-      sink: 0,
-      detour: 0,
-      chill: 0,
-      seed: Math.random() * 6.283,
-      gone: false,
-      spawnT: SPAWN_TIME,
-      dieT: type === 'bat' ? BAT_FALL : DIE_TIME,
-      dashHit: 0,
-      mark: null,
-      ward: 0,
-      wardFlash: 0,
-      maxHp: def.hp,
-      act: 0,
-      actN: 0,
-      volley: 0,
-      aim: 0,
-      blind: 0,
-      near: 0,
-      frenzy: 0,
-      leapX: 0,
-      leapZ: 0,
-      leapT: 0,
-      leapD: 1,
-      struck: false,
-      fuse: type === 'wraith' ? rand(1.4, 2.8) : type === 'flayer' ? rand(1.5, 3.5) : 0,
-      acid: 0,
-      toxic: false,
-      daze: 0,
-      jolt: 0,
-      swept: null,
-      banner: null,
-      pack: null,
-      packT: 0,
-      lead: null,
-      escort: false,
-      laserT: 0,
-      track: -FRESH_SCENT,
-      senseT: Math.random() * SENSE_EVERY,
-      lives: type === 'revenant' ? 1 : 0,
-      veil: 0,
-      wheel: Math.random() < 0.5 ? 1 : -1,
-      wheelT: 0,
-    };
-    // Morsch: alles zerfällt beim ersten Treffer – nur Koloss und Schinder (und der Langfinger) halten ein paar mehr aus
-    if (this.mutator === 'brittle' && type !== 'lord') e.hp = type === 'brute' || type === 'flayer' ? Math.ceil(def.hp / 5) : type === 'thief' ? 3 : 1;
-    else if (this.mutator === 'powder' && type === 'bloater') e.hp = POWDER_HP;
-    this.meet(type);
-    this.enemies.push(e);
-    // (Blutschwingen erscheinen hoch oben und senken sich herab)
-    if (type === 'bat') this.bat.roost(e);
-    this.parts.burst(x, e.y + def.fly + def.h * 0.5, z, 8, def.gore, 1.6, 0.5, 0.05, 2.2);
-    // (ein Rudel Wichte kündigt sich nicht mit Grollen an – es keckert; ein Schwarm flattert)
-    if (type === 'imp') this.sfx.chitter(this.volAt(x, z));
-    else if (type === 'bat') this.sfx.flutter(this.volAt(x, z));
-    else this.sfx.spawn();
-    return e;
-  }
-
-  /** Zeichnet ein Monster: es trägt fortan ein Mal (zufällig, wenn keins genannt ist). */
-  brand(e: Enemy, mark: Mark = MARK_IDS[Math.floor(Math.random() * MARK_IDS.length)]): void {
-    if (e.type === 'lord' || e.type === 'thief' || e.def.minor) return;
-    e.mark = mark;
-    // der Schild wächst mit dem Zorn; ein Koloss trägt einen dickeren
-    if (mark === 'shield') e.ward = 4 + Math.min(4, this.lord.kills) + (e.type === 'brute' ? 6 : 0);
-    e.spawnT = 0.8;
-    const col = MARKS[mark].col;
-    this.parts.burst(e.x, e.y + e.def.fly + e.def.h * 0.5, e.z, 14, col, 2.5, 0.6, 0.05, 2.2);
-    this.flashes.push({ x: e.x, y: e.y + e.def.fly + e.def.h * 0.5, z: e.z, radius: 4, col, t: 0, life: 0.4, ball: 0 });
-  }
-
   // ---------------------------------------------------------------- Fürst
 
-  /**
-   * Gelände unter einem Monster: Läufer stehen auf dem Boden und fallen über Kanten hinab;
-   * Flieger gleiten über alles hinweg und steigen schon vor einer Kante auf deren Höhe.
-   */
-  private settleEnemy(e: Enemy, ground: boolean, dt: number): void {
-    const A = this.arena;
-    if (!ground) {
-      const g = A.groundBox(e.x, e.z, 0.7);
-      e.y += clamp(g - e.y, -4 * dt, 6 * dt);
-      return;
-    }
-    const g = A.groundBox(e.x, e.z, e.def.radius * 0.8);
-    if (e.vy === 0 && g >= e.y - STEP_UP) {
-      e.y = g;
-      return;
-    }
-    e.vy -= GRAVITY * dt;
-    e.y += e.vy * dt;
-    if (e.y > g) return;
-    e.y = g;
-    e.vy = 0;
-  }
-
-  /** Schiebt ein Monster beiseite: Läufer nie in die Glut, den Fürsten nie unter niedrige Decken. */
-  private shove(e: Enemy, dx: number, dz: number): void {
-    const A = this.arena;
-    const r = e.def.radius * 0.8;
-    if (e.type === 'wraith') this.drift(e, dx, dz);
-    else if (e.type === 'bat') A.moveAir(e, dx, dz, r, e.y + e.def.fly, e.y + e.def.fly + e.def.h);
-    else if (e.def.fly === 0) A.moveGround(e, dx, dz, r);
-    else A.move(e, dx, dz, r, e.type === 'lord' ? A.tall : e.type === 'skull' ? A.hard : A.solid);
-  }
-
-  /** Der Schemen kennt keine Mauern: er treibt frei durch den Raum und bleibt nur in der Arena. */
-  private drift(e: Enemy, dx: number, dz: number): void {
-    e.x = clamp(e.x + dx, 1.2, this.arena.w - 1.2);
-    e.z = clamp(e.z + dz, 1.2, this.arena.h - 1.2);
-  }
-
-  private updateEnemies(real: number): void {
-    const A = this.arena;
-    const px = this.x,
-      pz = this.z;
-    const terrain = A.hasHeights || A.hasWater;
-    this.foot.hatchOut();
-    let lost = 0;
-    this.alb.tick(real);
-    this.basilisk.tick();
-    this.bat.tick(real);
-    for (const e of this.enemies) {
-      const d = e.def;
-      if (e.type === 'alb') this.alb.veil(e, real);
-      e.flash = Math.max(0, e.flash - real * 9);
-      e.wardFlash = Math.max(0, e.wardFlash - real * 6);
-      e.chill = Math.max(0, e.chill - real);
-      // Raureif und Frosthauch: erstarrte Monster leben in Zeitlupe – sie laufen, schlagen und
-      // zaubern langsamer. Wer schon zerfällt, zerfällt im gewohnten Tempo.
-      const slowed = e.state === S_DYING ? 1 : this.slowOf(e);
-      const dt = real * slowed;
-      // auf blankem Eis kommen Läufer nur träge in Fahrt – und schlittern weit, wenn man sie trifft
-      const slick = d.fly === 0 && A.hasIce && A.onIce(e.x, e.z);
-      const acc = 1 - Math.exp(-(slick ? ICE_ACC : 8) * dt);
-      const kdec = Math.exp(-(slick ? ICE_KDEC : 7) * dt);
-      if (slowed < 1 && Math.random() < real * 7) {
-        this.parts.spawn(e.x + rand(-0.3, 0.3) * d.w, e.y + d.fly + d.h * rand(0.2, 0.95), e.z + rand(-0.3, 0.3) * d.w, 0, rand(-0.5, -0.1), 0, rand(0.3, 0.5), 0.04, FROST, 0, 1);
-      }
-      e.t += dt;
-      // Flieger schweben über die Glut hinweg; wer läuft, muss außen herum – oder brennt
-      const ground = d.fly === 0;
-      // (Blutschwingen fliegen in ihrer eigenen Höhe)
-      if (e.type === 'bat') this.bat.soar(e, dt);
-      else if (terrain) this.settleEnemy(e, ground, dt);
-      // Wasser: Läufer waten hindurch und werden langsam; was brennt, erlischt
-      const inWater = terrain && ground && e.state !== S_DYING && e.vy === 0 && A.inWater(e.x, e.z);
-      if (inWater) {
-        if (e.sink < 0.05 && Math.hypot(e.x - px, e.z - pz) < 14) this.splash(e.x, e.z, 6, Math.random() < 0.3 ? 0.35 : 0);
-        e.burn = 0;
-      }
-      const inLava = ground && A.hasLava && e.state !== S_DYING && A.inLava(e.x, e.z);
-      if (inLava) {
-        if (e.sink < 0.05) {
-          // hineingestoßen: es zischt und spritzt
-          this.sfx.sizzle(false);
-          for (let i = 0; i < 10; i++) {
-            this.parts.spawn(e.x + rand(-0.3, 0.3), A.surfaceAt(e.x, e.z) + 0.05, e.z + rand(-0.3, 0.3), rand(-1.5, 1.5), rand(1.5, 3.5), rand(-1.5, 1.5), rand(0.3, 0.6), 0.055, EMBER_COLS[i % 3], 5, 1);
-          }
-        }
-        e.burn = BURN_TIME;
-      }
-      e.sink = damp(e.sink, inLava || inWater ? 1 : 0, 12, dt);
-      if (e.burn > 0 && e.state !== S_DYING) {
-        // Brand frisst sich durch: große Monster verlieren entsprechend mehr (der Fürst nicht mehr als ein Koloss)
-        e.burn -= dt;
-        e.hp -= (0.8 + 0.08 * Math.min(d.hp, 30)) * dt;
-        if (Math.random() < dt * 26) {
-          this.parts.spawn(
-            e.x + rand(-0.3, 0.3) * d.w,
-            e.y + d.fly + d.h * rand(0.25, 0.85),
-            e.z + rand(-0.3, 0.3) * d.w,
-            rand(-0.3, 0.3),
-            rand(0.9, 1.9),
-            rand(-0.3, 0.3),
-            rand(0.25, 0.45),
-            0.07,
-            FLAME[Math.floor(Math.random() * 3)],
-            -1.5,
-            1,
-          );
-        }
-        if (e.hp <= 0) {
-          this.kill(e, true);
-          continue;
-        }
-      }
-      if (e.state === S_SPAWN) {
-        if (e.t >= e.spawnT) {
-          e.state = S_CHASE;
-          e.t = 0;
-        }
-        continue;
-      }
-      if (e.state === S_DYING) {
-        if (e.type === 'lord') this.lord.dying(e, dt);
-        if (e.t >= e.dieT) e.gone = true;
-        continue;
-      }
-      if (e.state === S_DOWN) {
-        this.foot.lie(e, dt);
-        continue;
-      }
-      e.cool -= dt;
-      e.frenzy = Math.max(0, e.frenzy - dt);
-      e.jolt = Math.max(0, e.jolt - dt);
-      // Galle ätzt auch die Brut – nur wer fliegt oder springt, kommt trocken hinüber
-      if (this.toad.puddles.length && ground && e.state !== S_LEAP && this.toad.soak(e, dt)) continue;
-
-      const dx = px - e.x,
-        dz = pz - e.z;
-      const dist = Math.hypot(dx, dz) || 0.001;
-      const ux = dx / dist,
-        uz = dz / dist;
-      // Irrlichter schlüpfen durch die Stäbe der Fallgitter, Speier spucken hindurch
-      const slip = e.type === 'skull';
-      // der Schemen schwebt durch jede Mauer
-      const ghost = e.type === 'wraith';
-      // freie Bahn zum Spieler? Für Läufer zählt Glut dabei als Hindernis
-      // (Blutschwingen brauchen freie Bahn im Raum: über Mäuerchen hinweg, unter Dächern hindurch)
-      const see =
-        ghost ||
-        (e.type === 'bat'
-          ? A.airLine(e.x, e.y + d.fly, e.z, px, this.y + d.fly, pz, d.h)
-          : ground
-            ? A.losWalk(e.x, e.z, px, pz)
-            : A.los(e.x, e.z, px, pz, slip || e.type === 'spitter' ? A.hard : A.solid));
-      // Hiebe und Bisse treffen nur, wer auf gleicher Höhe steht – nicht den, der oben an der Kante lehnt
-      const level = Math.abs(e.y - this.y) < 0.75;
-      let nx = ux,
-        nz = uz;
-      e.detour -= dt;
-      if (!see || e.detour > 0) {
-        A.flowDir(e.x, e.z, tmpDir, ground, slip);
-        nx = tmpDir.x;
-        nz = tmpDir.z;
-      }
-      // Fühlung: sehen oder aus der Nähe wittern. Reißt beides ab, bleibt nur die Fährte – und wer
-      // weit abgehängt ist, den holt die Gruft zurück (Geister, Fürst und Langfinger ausgenommen)
-      let trail = 1;
-      if (!slip && !ghost && e.type !== 'lord' && e.type !== 'thief' && !this.dead) {
-        e.senseT -= real;
-        if (e.senseT <= 0) {
-          e.senseT += SENSE_EVERY;
-          const steps = this.stepsAt(e.x, e.z, ground);
-          // (unter dem Vorzeichen Hetzjagd verliert niemand die Fährte)
-          if ((steps >= 0 && steps <= SENSE_STEPS) || e.frenzy > 0 || this.mutator === 'hunt' || (dist < SIGHT && (see || A.los(e.x, e.z, px, pz, A.shot)))) e.track = Math.min(e.track, 0);
-          else {
-            e.track += SENSE_EVERY;
-            if (e.track > RECALL_AFTER && (steps < 0 || steps > RECALL_STEPS) && this.recall(e, dist)) continue;
-          }
-        }
-        if (e.track > TRACK_LOST) {
-          trail = TRAIL_SPEED;
-          lost++;
-        }
-      }
-      // Raserei (Mal), der Glockenschlag des Glöckners und Hetzjagd (Mutator) machen Beine
-      const haste = e.mark === 'haste';
-      const fast = haste || e.frenzy > 0;
-      const slow = !ground ? 1 : this.flood.deep(e.y) ? FLOOD_SLOW : inWater ? WATER_SLOW_MOB : 1;
-      // der Langfinger rennt immer gleich schnell – er soll einzuholen bleiben
-      const spd = d.speed * (e.type === 'thief' ? 1 : this.speedMul * (haste ? 1.45 : fast ? 1.4 : 1) * (this.mutator === 'hunt' ? 1.25 : 1)) * slow * trail;
-      if (fast && Math.random() < dt * 18) {
-        this.parts.spawn(e.x + rand(-0.25, 0.25) * d.w, e.y + d.fly + d.h * rand(0.1, 0.75), e.z + rand(-0.25, 0.25) * d.w, 0, rand(0.2, 0.9), 0, 0.32, 0.05, haste ? MARKS.haste.col : BRASS, 0, 1);
-      }
-      let wx = 0,
-        wz = 0;
-
-      // benommen: steht, taumelt und holt zu nichts aus – gleich, was es ist
-      const dazed = e.daze > 0;
-      if (dazed) {
-        e.daze -= dt;
-        e.cool = Math.max(e.cool, 0.25);
-      }
-      // Rotte: der Tross hält sich beim Bannerträger, bis der das Zeichen gibt oder der Spieler zu nahe kommt
-      if (e.escort) {
-        if (!e.lead) e.escort = false;
-        else if (dist < ESCORT_NEAR) this.squads.rally(e.lead);
-      }
-      if (e.escort && !dazed) {
-        this.squads.follow(e, spd, nx, nz);
-        wx = tmpDir.x;
-        wz = tmpDir.z;
-      }
-      switch (dazed || e.escort ? null : e.type) {
-        case 'grunt':
-        case 'brute':
-        case 'revenant':
-        case 'slime':
-        case 'slimeM':
-        case 'slimeS':
-        case 'imp':
-          this.foot.step(e, dist, ux, uz, nx, nz, spd, see, level, fast);
-          wx = tmpDir.x;
-          wz = tmpDir.z;
-          break;
-
-        case 'skull':
-          this.foot.skull(e, dist, nx, nz, spd, level);
-          wx = tmpDir.x;
-          wz = tmpDir.z;
-          break;
-
-        case 'spitter':
-          this.foot.spitter(e, dist, ux, uz, nx, nz, spd, see, fast);
-          wx = tmpDir.x;
-          wz = tmpDir.z;
-          break;
-
-        case 'bloater':
-          this.foot.bloater(e, dist, nx, nz, spd, level);
-          wx = tmpDir.x;
-          wz = tmpDir.z;
-          break;
-
-        case 'leaper':
-          this.leaper.step(e, dt, dist, ux, uz, nx, nz, spd, see, level, fast);
-          wx = tmpDir.x;
-          wz = tmpDir.z;
-          break;
-
-        case 'wraith':
-          this.wraith.step(e, dt, dist, ux, uz, spd, level, fast);
-          // ist er gerade gehuscht, steht er schon woanders
-          if (e.state === S_SPAWN) continue;
-          wx = tmpDir.x;
-          wz = tmpDir.z;
-          break;
-
-        case 'toad':
-          this.toad.step(e, dist, ux, uz, nx, nz, spd, see, fast);
-          wx = tmpDir.x;
-          wz = tmpDir.z;
-          break;
-
-        case 'ringer':
-          this.ringer.step(e, dist, ux, uz, nx, nz, spd, see);
-          wx = tmpDir.x;
-          wz = tmpDir.z;
-          break;
-
-        case 'thief':
-          this.thief.step(e, dt, dist, spd);
-          // entwischt?
-          if (e.state === S_DYING) continue;
-          wx = tmpDir.x;
-          wz = tmpDir.z;
-          break;
-
-        case 'alb':
-          this.alb.step(e, dt, dist, ux, uz, nx, nz, spd, see, level, fast);
-          wx = tmpDir.x;
-          wz = tmpDir.z;
-          break;
-
-        case 'basilisk':
-          this.basilisk.step(e, dt, dist, ux, uz, nx, nz, spd, fast);
-          wx = tmpDir.x;
-          wz = tmpDir.z;
-          break;
-
-        case 'banshee':
-          this.banshee.step(e, dist, ux, uz, nx, nz, spd, see, fast);
-          wx = tmpDir.x;
-          wz = tmpDir.z;
-          break;
-
-        case 'flayer':
-          this.flayer.step(e, dt, dist, ux, uz, nx, nz, spd, see, level, fast);
-          wx = tmpDir.x;
-          wz = tmpDir.z;
-          break;
-
-        case 'pyro':
-          this.pyro.step(e, dist, ux, uz, nx, nz, spd, see, fast);
-          wx = tmpDir.x;
-          wz = tmpDir.z;
-          break;
-
-        case 'bat':
-          this.bat.step(e, dt, dist, ux, uz, nx, nz, spd, see, fast);
-          wx = tmpDir.x;
-          wz = tmpDir.z;
-          break;
-
-        case 'lord':
-          this.lord.step(e, dt, dist, ux, uz);
-          // ist er gerade durch den Raum gesprungen, steht er schon woanders
-          if (e.state === S_SPAWN) continue;
-          wx = tmpDir.x;
-          wz = tmpDir.z;
-          break;
-      }
-
-      if (e.pack && e.packT >= 0) {
-        // der Bannerträger holt zum ersten Mal aus: das ist das Zeichen
-        e.packT += dt;
-        if (e.state === S_WINDUP || e.state === S_LEAP || e.packT > ESCORT_TIME) this.squads.rally(e);
-      }
-      e.anim += dt * (0.4 + (0.6 * Math.hypot(wx, wz)) / Math.max(spd, 0.01));
-      e.vx += (wx - e.vx) * acc;
-      e.vz += (wz - e.vz) * acc;
-      e.kx *= kdec;
-      e.kz *= kdec;
-      let bumped: boolean;
-      if (ghost) {
-        this.drift(e, (e.vx + e.kx) * dt, (e.vz + e.kz) * dt);
-        bumped = false;
-      } else if (e.type === 'bat') {
-        bumped = A.moveAir(e, (e.vx + e.kx) * dt, (e.vz + e.kz) * dt, d.radius * 0.8, e.y + d.fly, e.y + d.fly + d.h);
-        // stößt sie beim Kreisen an (eine Mauer, ein Dach, zu niedrig für ihre Höhe), dreht sie um –
-        // und zieht ihren Kreis fortan enger
-        if (bumped && e.state === S_CHASE && e.wheelT <= 0) {
-          e.wheel = -e.wheel;
-          e.wheelT = 0.8;
-          e.fuse = Math.min(BAT_TIGHT, e.fuse + 0.7);
-        }
-      } else if (ground && A.hasLava) {
-        // aus eigenem Antrieb nie in die Glut – Rückstoß dagegen schleudert sie auch hinein
-        bumped = A.moveGround(e, e.vx * dt, e.vz * dt, d.radius * 0.8);
-        A.moveStep(e, e.kx * dt, e.kz * dt, d.radius * 0.8);
-      } else if (ground) {
-        // Läufer nehmen Treppen, aber keine Kanten – hinunter fallen sie einfach
-        bumped = A.moveStep(e, (e.vx + e.kx) * dt, (e.vz + e.kz) * dt, d.radius * 0.8);
-      } else {
-        bumped = A.move(e, (e.vx + e.kx) * dt, (e.vz + e.kz) * dt, d.radius * 0.8, e.type === 'lord' ? A.tall : slip ? A.hard : A.solid);
-      }
-      // Der Sichtstrahl ist dünn, der Körper nicht: wer trotz freier Sicht an einer Ecke hängt, nimmt den Weg außen herum
-      if (bumped && ground && see) e.detour = 0.5;
-    }
-
-    this.lost = lost;
-    // die ersten Male steht dabei, was eben geschehen ist
-    if (lost >= 4) this.learn('faehrte');
-
-    // Gedränge auflösen
-    const list = this.enemies;
-    for (let i = 0; i < list.length; i++) {
-      const a = list[i];
-      // (über einen Haufen Gebein steigt man hinweg)
-      if (a.state === S_DYING || a.state === S_DOWN) continue;
-      for (let j = i + 1; j < list.length; j++) {
-        const b = list[j];
-        if (b.state === S_DYING || b.state === S_DOWN) continue;
-        // (was hoch über dem anderen fliegt, drängt ihn nicht)
-        if ((a.type === 'bat' || b.type === 'bat') && Math.abs(a.y - b.y) > 0.7) continue;
-        const dx = b.x - a.x,
-          dz = b.z - a.z;
-        const min = (a.def.radius + b.def.radius) * 0.92;
-        const d2 = dx * dx + dz * dz;
-        if (d2 >= min * min) continue;
-        const d = Math.sqrt(d2);
-        let nx: number, nz: number;
-        if (d < 1e-4) {
-          const ang = Math.random() * 6.283;
-          nx = Math.cos(ang);
-          nz = Math.sin(ang);
-        } else {
-          nx = dx / d;
-          nz = dz / d;
-        }
-        // schwere Monster weichen weniger; niemand wird dabei in die Glut gedrängt
-        const wa = b.def.radius / (a.def.radius + b.def.radius);
-        const push = (min - d) * 0.6;
-        this.shove(a, -nx * push * wa, -nz * push * wa);
-        this.shove(b, nx * push * (1 - wa), nz * push * (1 - wa));
-      }
-      // nicht im Spieler stehen
-      const dx = a.x - px,
-        dz = a.z - pz;
-      const min = a.def.radius + PLAYER_R;
-      const d2 = dx * dx + dz * dz;
-      // (eine Blutschwinge über seinem Kopf oder im Sturz schiebt er nicht beiseite)
-      if (d2 < min * min && d2 > 1e-6 && a.state !== S_SPAWN && !(a.type === 'bat' && (a.state === S_LEAP || a.y - this.y > 0.9))) {
-        const d = Math.sqrt(d2);
-        this.shove(a, (dx / d) * (min - d), (dz / d) * (min - d));
-      }
-    }
-
-    if (list.some((e) => e.gone)) this.enemies = list.filter((e) => !e.gone);
-  }
-
-  /** Schritte Weg von dort bis zum Spieler (zu Fuß um Glut und Kanten herum); -1: kein Weg */
-  private stepsAt(x: number, z: number, ground: boolean): number {
-    const A = this.arena;
-    const cx = Math.floor(x),
-      cz = Math.floor(z);
-    if (cx < 0 || cz < 0 || cx >= A.w || cz >= A.h) return -1;
-    return (ground ? A.flowWalk : A.flow)[cz * A.w + cx];
-  }
-
-  /**
-   * Abgehängt und außer Sicht: die Gruft holt das Monster zurück. Es verschwindet ohne Aufhebens,
-   * sein Preis fließt in den Nachschub – der tritt an den Brutpforten beim Spieler neu an.
-   * Rotten bleiben beisammen, Gezeichnete bleiben in der Arena: die will man noch erlegen.
-   */
-  private recall(e: Enemy, dist: number): boolean {
-    if (e.state !== S_CHASE || e.mark || e.banner || e.lead || e.pack || e.daze > 0) return false;
-    if (dist < 30 && this.arena.los(e.x, e.z, this.x, this.z, this.arena.shot)) return false;
-    e.state = S_DYING;
-    e.t = 0;
-    e.dieT = 0;
-    e.gone = true;
-    this.budget += e.def.cost;
-    this.recalls++;
-    return true;
-  }
-
   // ---------------------------------------------------------------- Die neue Brut
-
-  /**
-   * Die Brut erledigt sich gegenseitig: zählt als Kill des Spielers – und doppelt, denn er hat sie
-   * dorthin gelockt.
-   */
-  ownGoal(e: Enemy): void {
-    const bonus = Math.round(e.def.score * this.level * this.greed);
-    this.kill(e, true);
-    this.score += bonus;
-    this.ownGoals++;
-    if (this.popupT < 0.5) {
-      this.popup = 'EIGENTOR!';
-      this.popupCol = BILE;
-      this.popupT = 1.1;
-    }
-  }
-
-  /** Reißt ein Monster aus dem, was es gerade vorhatte, und lässt es benommen stehen. */
-  stun(o: Enemy, secs: number): void {
-    // ein Haufen Gebein taumelt nicht
-    if (o.state === S_DOWN) return;
-    o.daze = Math.max(o.daze, secs);
-    if (o.state === S_LEAP) {
-      o.leapT = 0;
-      o.swept = null;
-    }
-    if (o.state !== S_SPAWN) {
-      o.state = S_CHASE;
-      o.t = 0;
-    }
-  }
 
   // ---- Rotten
 
@@ -4443,12 +3835,12 @@ export class Game {
           z = p.z;
         }
       }
-      const e = this.spawn(type, x, z);
+      const e = this.brood.spawn(type, x, z);
       // (Wichte purzeln einer nach dem anderen aus der Pforte, Blutschwingen fallen nacheinander ein)
       if (type === 'imp') e.spawnT = SPAWN_TIME + i * 0.1;
       else if (bat) e.spawnT = SPAWN_TIME + i * 0.09;
       // der Zorn der Gruft zeichnet einen Teil des Nachschubs
-      if (Math.random() < this.markChance) this.brand(e);
+      if (Math.random() < this.markChance) this.brood.brand(e);
     }
   }
 
@@ -4956,7 +4348,7 @@ export class Game {
         sh *= 1 - 0.04 * k * Math.sin(time * 9 + e.seed);
       }
       // erstarrt: von Raureif überzogen
-      if (e.state !== S_DYING && this.slowOf(e) < 1) tint = FROST_TINT;
+      if (e.state !== S_DYING && this.brood.slowOf(e) < 1) tint = FROST_TINT;
       // nie ganz weiß: mit Splitter, Blitz und Entladung blitzen oft viele Monster zugleich,
       // und nah an der Kamera würde es sonst blenden
       const camDist = Math.hypot(e.x - cam.x, e.z - cam.z);

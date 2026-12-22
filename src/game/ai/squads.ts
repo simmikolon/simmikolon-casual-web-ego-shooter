@@ -107,11 +107,11 @@ export class Squads {
           z = sz;
         }
       }
-      const e = g.spawn(type, x, z);
+      const e = g.brood.spawn(type, x, z);
       e.spawnT = SPAWN_TIME + i * 0.12;
       cost += def.cost;
       if (q.spread) {
-        if (Math.random() < g.markChance) g.brand(e);
+        if (Math.random() < g.markChance) g.brood.brand(e);
       } else if (!lead) {
         // der Erste trägt das Banner (und kein Mal – das eine Zeichen genügt)
         lead = e;
@@ -121,7 +121,7 @@ export class Squads {
         e.lead = lead;
         e.escort = true;
         lead.pack!.push(e);
-        if (Math.random() < g.markChance) g.brand(e);
+        if (Math.random() < g.markChance) g.brood.brand(e);
       }
     });
     g.budget = Math.max(-12, g.budget - cost);
@@ -185,7 +185,7 @@ export class Squads {
       m.escort = false;
       m.lead = null;
       m.frenzy = 0;
-      g.stun(m, first ? ROUT_DAZE : ROUT_DAZE_LATE);
+      g.brood.stun(m, first ? ROUT_DAZE : ROUT_DAZE_LATE);
       if (lead.banner) g.parts.burst(m.x, m.y + m.def.fly + m.def.h, m.z, 6, lead.banner, 1.8, 0.5, 0.045, 0.3);
     }
     if (!first || !left.length) return;

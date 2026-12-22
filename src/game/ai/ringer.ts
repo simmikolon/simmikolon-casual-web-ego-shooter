@@ -96,7 +96,7 @@ export class Ringer {
       if (!(o.frenzy > 0 || (tolling && Math.hypot(o.x - e.x, o.z - e.z) < R + o.def.radius))) continue;
       o.frenzy = 0;
       // was es gerade vorhatte, ist vergessen
-      g.stun(o, DAZE_TIME * (tolling ? 1 : 0.65));
+      g.brood.stun(o, DAZE_TIME * (tolling ? 1 : 0.65));
       g.parts.burst(o.x, o.y + o.def.fly + o.def.h, o.z, 5, BRASS, 1.6, 0.5, 0.045, 0.3);
       n++;
     }

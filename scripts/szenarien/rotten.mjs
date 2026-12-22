@@ -20,7 +20,7 @@ const ARTEN = ['meute', 'wache', 'spuk', 'gelaeut', 'sumpf', 'zug', 'grab', 'alb
 
 export default [
   { name: 'rotten: alle ziehen ein', url, watch: W, steps: [START, ...ARTEN.flatMap((k) => [['eval', kommt(k)], ['update', 50, 25]]), ['frames', 2, 1], ['shot'], ['eval', zustand]] },
-  { name: 'rotten: Einzug über Stufen, mit Malen', url: '?arena=stufenstadt&nur=grunt&waffe=aus', watch: W, steps: [START, ['eval', '(g) => ((g.lord ?? g)[g.lord ? "kills" : "bossKills"] = 6)'], ...['spuk', 'zug', 'gewimmel', 'schwarm', 'sumpf'].flatMap((k) => [['eval', kommt(k)], ['update', 120, 30]]), ['eval', zustand]] },
+  { name: 'rotten: Einzug über Stufen, mit Malen', url: '?arena=stufenstadt&nur=grunt&waffe=aus', watch: W, steps: [START, ['eval', "(g) => (typeof g.lord === 'object' ? (g.lord.kills = 6) : (g.bossKills = 6))"], ...['spuk', 'zug', 'gewimmel', 'schwarm', 'sumpf'].flatMap((k) => [['eval', kommt(k)], ['update', 120, 30]]), ['eval', zustand]] },
   { name: 'rotten: der Tross marschiert', url, watch: W, steps: [START, ['eval', kommt('zug')], ['update', 400, 20], ['eval', zustand], ['frames', 2, 1], ['shot'], ['eval', kommt('sumpf')], ['update', 600, 20], ['eval', zustand]] },
   { name: 'rotten: hinter Mauern', url: '?arena=klamm&nur=grunt&waffe=aus', watch: W, steps: [START, ['eval', kommt('gelaeut')], ['update', 1000, 25], ['eval', zustand]] },
   { name: 'rotten: Zeit um', url, watch: W, steps: [START, ['eval', kommt('zug', { wach: true })], ['eval', "(g) => { const L = g.enemies.find((e) => e.pack); L.packT = 13.5; return !!L; }"], ['update', 120, 5], ['eval', zustand]] },

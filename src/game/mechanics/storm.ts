@@ -446,10 +446,10 @@ export class Storm {
     e.flash = 1;
     g.parts.burst(e.x, cy, e.z, 8, this.markCol, 3.2, 0.45, 0.05, 1.5);
     if (e.hp > 0) {
-      g.stun(e, daze);
+      g.brood.stun(e, daze);
       return;
     }
-    g.ownGoal(e);
+    g.brood.ownGoal(e);
     this.kills++;
     if (Math.hypot(e.x - g.x, e.z - g.z) < 16) g.learn('blitz');
   }

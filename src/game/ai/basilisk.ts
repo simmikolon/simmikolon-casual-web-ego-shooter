@@ -112,7 +112,7 @@ export class Basilisk {
         } else {
           cover.hp -= GAZE_FOE;
           cover.flash = 1;
-          if (cover.hp <= 0) g.ownGoal(cover);
+          if (cover.hp <= 0) g.brood.ownGoal(cover);
         }
       } else if (clear) {
         const hp = g.hp;

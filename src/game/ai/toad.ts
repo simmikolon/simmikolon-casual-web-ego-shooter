@@ -229,7 +229,7 @@ export class Toad {
     }
     if (Math.hypot(e.x - g.x, e.z - g.z) < 12) g.sfx.sizzle(false);
     if (e.hp > 0) return false;
-    g.ownGoal(e);
+    g.brood.ownGoal(e);
     g.learn('galle');
     return true;
   }

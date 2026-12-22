@@ -227,7 +227,7 @@ export class Flayer {
       g.parts.spawn(lerp(g.x, o.x, k), g.y + rand(0.5, 1), lerp(g.z, o.z, k), rand(-2, 2), rand(0.5, 2.5), rand(-2, 2), rand(0.25, 0.45), 0.04, SPARK, 6, 1);
     }
     g.sfx.chainSnap();
-    if (o.state !== S_DYING) g.stun(o, 0.9);
+    if (o.state !== S_DYING) g.brood.stun(o, 0.9);
   }
 
   /** Am Haken des Schinders: die Kette zieht den Spieler heran. */
