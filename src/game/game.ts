@@ -2117,8 +2117,8 @@ export class Game {
         L.add(p.x, p.y + 0.25, p.z, 3.6, c[0] * 1.3, c[1] * 1.3, c[2] * 1.3);
       }
     }
-    // Sägeblätter und Geister: nur jedes zweite bzw. dritte wirft Licht, sonst sind die Lichter schnell aufgebraucht
-    for (let i = 0; i < this.blades.list.length; i += 2) L.add(this.blades.list[i].x, this.blades.list[i].y, this.blades.list[i].z, 2.6, 0.9, 0.2, 0.22);
+    this.blades.lights(L);
+    // Geister: nur jeder dritte wirft Licht, sonst sind die Lichter schnell aufgebraucht
     for (let i = 0; i < this.wisps.list.length; i += 3) L.add(this.wisps.list[i].x, this.wisps.list[i].y, this.wisps.list[i].z, 2.8, 0.28, 0.8, 0.38);
     // Raketen leuchten alle, von den Plasmabolzen nur jeder dritte
     let bolts = 0;
@@ -2608,13 +2608,7 @@ export class Game {
       if (!p.orbit) r.shadows.floorDisc(p.x, A.surfaceAt(p.x, p.z) + 0.01, p.z, 0.2, 0, 0, 0, 0.4);
     }
     // ---- was die Kerne in die Welt setzen: Sägeblätter, Geister, Schlünde
-    for (const b of this.blades.list) {
-      const c = CORES.saw.col;
-      const sz = 0.46;
-      r.world.billboard(r.rects[Math.floor(b.t * 26 + b.seed) & 1 ? 'saw1' : 'saw0'], rx, rz, b.x, b.y - sz * 0.5, b.z, sz, sz, WHITE);
-      r.add.disc(rx, rz, b.x, b.y, b.z, 0.34, c[0], c[1] * 0.6, c[2] * 0.6, 0.22);
-      r.shadows.floorDisc(b.x, A.groundAt(b.x, b.z) + 0.01, b.z, 0.17, 0, 0, 0, 0.4);
-    }
+    this.blades.draw(r, rx, rz);
     // ---- was die Sonderwaffen verschießen
     for (const m of this.missiles.list) {
       const f = Math.floor(m.t * 16 + m.seed) & 1;

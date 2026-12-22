@@ -1,9 +1,10 @@
 // Säge-Kern: statt einer Kugel fliegt ein Sägeblatt. Es durchschlägt, was ihm im Weg steht, prallt von
 // Mauern ab, folgt dem Gelände und zerspringt, wenn es stumpf ist. (Die Kettensäge: arms.ts.)
 //
-// Von außen: der Schuss und die Kern-Entladung werfen sie (throw), draw() zeichnet sie.
+// Von außen: der Schuss und die Kern-Entladung werfen sie (throw), Game.draw() ruft lights und draw an ihrer Stelle.
 import type { Blade } from '../entities';
 import type { Game } from '../game';
+import type { LightSet, Renderer } from '../../gfx/renderer';
 import { clamp, rand } from '../../core/util';
 import { SPARK, WHITE } from '../common';
 import { CORES } from '../data/arms';
@@ -113,6 +114,23 @@ export class Blades {
       }
     }
     this.list = this.list.filter((b) => b.t < b.life);
+  }
+
+  /** Rotes Glimmen: nur jedes zweite Blatt wirft Licht, sonst sind die Lichter schnell aufgebraucht. */
+  lights(L: LightSet): void {
+    for (let i = 0; i < this.list.length; i += 2) L.add(this.list[i].x, this.list[i].y, this.list[i].z, 2.6, 0.9, 0.2, 0.22);
+  }
+
+  /** Das wirbelnde Blatt, sein Schein und sein Schatten. */
+  draw(r: Renderer, rx: number, rz: number): void {
+    const A = this.g.arena;
+    for (const b of this.list) {
+      const c = CORES.saw.col;
+      const sz = 0.46;
+      r.world.billboard(r.rects[Math.floor(b.t * 26 + b.seed) & 1 ? 'saw1' : 'saw0'], rx, rz, b.x, b.y - sz * 0.5, b.z, sz, sz, WHITE);
+      r.add.disc(rx, rz, b.x, b.y, b.z, 0.34, c[0], c[1] * 0.6, c[2] * 0.6, 0.22);
+      r.shadows.floorDisc(b.x, A.groundAt(b.x, b.z) + 0.01, b.z, 0.17, 0, 0, 0, 0.4);
+    }
   }
 
   /** Hält eine Mauer – oder eine Kante, die zu hoch ist – ein Sägeblatt auf Höhe y auf? */
