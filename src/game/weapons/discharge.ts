@@ -167,7 +167,7 @@ export class Discharge {
       }
       case 'ghost':
         // Geistersturm: eine Schar Geister fährt aus – zu denen, die die Welle ohnehin freisetzt
-        for (let i = 0; i < 3 + lv; i++) g.haunt(g.x, g.y + 0.7, g.z, 4.5);
+        for (let i = 0; i < 3 + lv; i++) g.wisps.haunt(g.x, g.y + 0.7, g.z, 4.5);
         break;
       case 'saw': {
         // Sägenkranz: Blätter nach allen Seiten

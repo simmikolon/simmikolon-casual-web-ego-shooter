@@ -4,7 +4,7 @@
 // ausfällt, bestimmt der Schwierigkeitsgrad (difficulty.ts).
 //
 // Was die Monster tun, wer wann antritt und der Fürst: ai/. Was die Arenen mitbringen: mechanics/.
-// Die Entladung: weapons/.
+// Entladung und Geister: weapons/.
 import { Arena, LAVA_DEPTH, STEP_UP } from './arena';
 import type { ArenaDef } from './arena-def';
 import { DIFFICULTIES, DIFF_DEFAULT, type Difficulty } from './difficulty';
@@ -18,7 +18,7 @@ import { CORES, CORE_KINDS, type CoreKind, HOT_LEVEL, LEVEL_AT, LEVEL_COLORS, LE
 import { BILE, BLAZE, DREAD_ORDER, type EType, GAZE, GOLD, GORY, GRAVE, INTRO_ORDER, INTROS, KEEN, type Mark, MARKS, SOUL_OF, WINE, WISP } from './data/enemies';
 import { type Lesson, LESSON_ORDER, LESSONS } from './data/lessons';
 import { type MutId, PERKS, PERK_IDS, type PerkId } from './data/perks';
-import type { Arc, Blade, Blast, Controls, Decal, Enemy, FlashLight, Missile, Pickup, PickupKind, Ring, Shatter, Shot, Spatter, Tracer, V3, Vortex, Wisp } from './entities';
+import type { Arc, Blade, Blast, Controls, Decal, Enemy, FlashLight, Missile, Pickup, PickupKind, Ring, Shatter, Shot, Spatter, Tracer, V3, Vortex } from './entities';
 import { BLOOD, BURN_TIME, DASH_STEP, EMBER_COLS, EYE, FLAME, FROST, GRAVITY, ICE, INTRO_TIME, LIFE_COOL, mix3, PLAYER_R, S_DOWN, S_DYING, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, SPARK, SPEED, WHITE } from './common';
 import { FLOOD_SLOW, Flood, SPRAY, WATER_SLOW } from './mechanics/flood';
 import { Gates } from './mechanics/gates';
@@ -52,6 +52,7 @@ import { Brood } from './ai/brood';
 import { Rifts } from './ai/rifts';
 import { Director } from './ai/director';
 import { Discharge, DISCHARGE_LEVEL } from './weapons/discharge';
+import { GHOST_LIFE, Wisps } from './weapons/wisps';
 
 // ---------------------------------------------------------------- Glut
 
@@ -174,15 +175,6 @@ const BLAST_R = 1.8,
   BLAST_DMG = 2,
   BLAST_PUSH = 5;
 /**
- * Geister: was mit geladenem Kern fällt, kehrt als Geist zurück, sucht sich die nächste Brut –
- * durch Mauern hindurch – und trifft sie mit diesem Schaden. So viele sind höchstens unterwegs.
- */
-const GHOST_DMG = 1.75,
-  GHOST_SPEED = 12.5,
-  GHOST_LIFE = 3.2,
-  GHOST_RANGE = 15,
-  GHOST_MAX = 20;
-/**
  * Säge: Tempo, Flugzeit und Schaden eines Blatts; so oft prallt es ab, frühestens nach dieser
  * Pause trifft es dasselbe Monster noch einmal, und nach so vielen Schnitten ist es stumpf.
  */
@@ -210,7 +202,7 @@ const PULL_R = 3.6,
 const ALTAR_Y = 0.66;
 const ALTAR_REACH = 2.5;
 
-// (Entladung: weapons/discharge.ts)
+// (Entladung und Geister: weapons/)
 
 // ---------------------------------------------------------------- Herzen
 
@@ -461,13 +453,12 @@ export class Game {
   // was die Kerne in die Welt setzen: Eissplitter, Geister, Sägeblätter, Schlünde
   private shatters: Shatter[] = [];
   fuses: Shatter[] = [];
-  wisps: Wisp[] = [];
+  /** Geister (weapons/wisps.ts) */
+  readonly wisps = new Wisps(this);
   blades: Blade[] = [];
   vortices: Vortex[] = [];
   /** > 0: eben ist eine Sprengladung hochgegangen (dämpft Getöse und Geruckel bei Dauerfeuer) */
   private boomCool = 0;
-  /** gerade schlägt ein Geist zu (was dabei fällt, kehrt nicht wieder) */
-  private haunted = false;
 
   /** Entladung, Kern-Entladung und Schockwelle (weapons/discharge.ts) */
   readonly discharge = new Discharge(this);
@@ -875,7 +866,7 @@ export class Game {
     this.flayer.update(dt);
     if (this.fuses.length) this.updateFuses(dt);
     if (this.shatters.length) this.updateShatters(dt);
-    if (this.wisps.length) this.updateWisps(dt);
+    this.wisps.update(dt);
     if (this.blades.length) this.updateBlades(dt);
     if (this.vortices.length) this.updateVortices(dt);
     if (this.missiles.length) this.updateMissiles(dt);
@@ -1975,80 +1966,6 @@ export class Game {
     this.shatters = this.shatters.filter((s) => s.delay > 0);
   }
 
-  /** Geister-Kern: ein Gefallener kehrt als Geist zurück. kick = wie heftig er aus dem Leib fährt. */
-  haunt(x: number, y: number, z: number, kick = 2.6): void {
-    if (this.wisps.length >= GHOST_MAX) return;
-    const a = Math.random() * 6.283;
-    this.wisps.push({ x, y, z, vx: Math.cos(a) * kick, vy: rand(2.4, 3.6), vz: Math.sin(a) * kick, t: 0, target: null, seed: a });
-    this.sfx.wisp();
-  }
-
-  /** Die nächste Brut, die nicht schon genug Geister am Hals hat. */
-  private ghostTarget(w: Wisp): Enemy | null {
-    let best: Enemy | null = null;
-    let bd = GHOST_RANGE * GHOST_RANGE;
-    for (const e of this.enemies) {
-      if (!this.solidFoe(e)) continue;
-      const d2 = (e.x - w.x) * (e.x - w.x) + (e.z - w.z) * (e.z - w.z);
-      if (d2 >= bd) continue;
-      let due = 0;
-      for (const o of this.wisps) if (o.target === e) due += GHOST_DMG;
-      if (due >= e.hp + e.ward) continue;
-      bd = d2;
-      best = e;
-    }
-    return best;
-  }
-
-  private updateWisps(dt: number): void {
-    const col = CORES.ghost.col;
-    for (const w of this.wisps) {
-      w.t += dt;
-      if (w.t < 0.2) {
-        // fährt erst aus dem Gefallenen auf
-        w.vy -= 7 * dt;
-      } else {
-        let tg = w.target;
-        if (tg && !this.solidFoe(tg)) tg = null;
-        if (!tg) tg = w.target = this.ghostTarget(w);
-        if (tg) {
-          // jagt sein Ziel und wird dabei schneller – Mauern halten ihn nicht auf
-          const dx = tg.x - w.x,
-            dy = tg.y + tg.def.fly + tg.def.h * 0.55 - w.y,
-            dz = tg.z - w.z;
-          const d = Math.hypot(dx, dy, dz) || 0.001;
-          const sp = Math.min(GHOST_SPEED, 4 + w.t * 16);
-          const k = 1 - Math.exp(-10 * dt);
-          w.vx += ((dx / d) * sp - w.vx) * k;
-          w.vy += ((dy / d) * sp - w.vy) * k;
-          w.vz += ((dz / d) * sp - w.vz) * k;
-          if (d < tg.def.radius + 0.35) {
-            w.t = GHOST_LIFE;
-            this.parts.burst(w.x, w.y, w.z, 9, col, 3.2, 0.35, 0.05, 1.5);
-            this.flashes.push({ x: w.x, y: w.y, z: w.z, radius: 3.2, col, t: 0, life: 0.16, ball: 0 });
-            this.sfx.wispHit();
-            // was ein Geist erlegt, kehrt nicht selbst wieder: sonst nähme die Kette kein Ende
-            this.haunted = true;
-            this.damage(tg, GHOST_DMG, (dx / d) * 0.4, (dz / d) * 0.4, w.x, w.y, w.z, true);
-            this.haunted = false;
-            continue;
-          }
-        } else {
-          // niemand in Reichweite: er steigt auf und verweht
-          const k = 1 - Math.exp(-3 * dt);
-          w.vx -= w.vx * k;
-          w.vz -= w.vz * k;
-          w.vy += (0.9 - w.vy) * k;
-        }
-      }
-      w.x += w.vx * dt;
-      w.y += w.vy * dt;
-      w.z += w.vz * dt;
-      if (Math.random() < dt * 34) this.parts.spawn(w.x + rand(-0.06, 0.06), w.y + rand(-0.06, 0.06), w.z + rand(-0.06, 0.06), 0, rand(-0.2, 0.3), 0, rand(0.2, 0.36), 0.05, [col[0] * 0.7, col[1] * 0.7, col[2] * 0.7], 0, 1);
-    }
-    this.wisps = this.wisps.filter((w) => w.t < GHOST_LIFE);
-  }
-
   /** Hält eine Mauer – oder eine Kante, die zu hoch ist – ein Sägeblatt auf Höhe y auf? */
   private sawBlocked(x: number, z: number, y: number): boolean {
     const A = this.arena;
@@ -2311,7 +2228,7 @@ export class Game {
     // Frost-Kern: wer erstarrt fällt, zersplittert im nächsten Augenblick
     if (this.core === 'frost' && !lord && (e.chill > 0 || this.frost > 0)) this.shatters.push({ x: e.x, y: cy, z: e.z, delay: SHATTER_DELAY });
     // Geister-Kern: was der Spieler erlegt, kehrt als Geist zurück
-    if (byPlayer && this.core === 'ghost' && !lord && !this.haunted) this.haunt(e.x, cy, e.z);
+    if (byPlayer && this.core === 'ghost' && !lord && !this.wisps.haunted) this.wisps.haunt(e.x, cy, e.z);
     const thief = e.type === 'thief';
     if (thief) {
       // der Sack platzt: Gold regnet
@@ -3266,7 +3183,7 @@ export class Game {
     }
     // Sägeblätter und Geister: nur jedes zweite bzw. dritte wirft Licht, sonst sind die Lichter schnell aufgebraucht
     for (let i = 0; i < this.blades.length; i += 2) L.add(this.blades[i].x, this.blades[i].y, this.blades[i].z, 2.6, 0.9, 0.2, 0.22);
-    for (let i = 0; i < this.wisps.length; i += 3) L.add(this.wisps[i].x, this.wisps[i].y, this.wisps[i].z, 2.8, 0.28, 0.8, 0.38);
+    for (let i = 0; i < this.wisps.list.length; i += 3) L.add(this.wisps.list[i].x, this.wisps.list[i].y, this.wisps.list[i].z, 2.8, 0.28, 0.8, 0.38);
     // Raketen leuchten alle, von den Plasmabolzen nur jeder dritte
     let bolts = 0;
     for (const m of this.missiles) {
@@ -3779,7 +3696,7 @@ export class Game {
         r.shadows.floorDisc(m.x, A.groundAt(m.x, m.z) + 0.01, m.z, 0.2, 0, 0, 0, 0.4);
       }
     }
-    for (const w of this.wisps) {
+    for (const w of this.wisps.list) {
       const c = CORES.ghost.col;
       // erscheint aus dem Gefallenen und verweht am Ende
       const fade = Math.min(1, w.t * 8, (GHOST_LIFE - w.t) * 2.5);
