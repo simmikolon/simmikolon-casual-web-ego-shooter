@@ -124,13 +124,21 @@ if (A.hasWater) this.flood.spray(dt);
      Stufe 2 bzw. 3a. Beim nächsten Umzug die neuen Pfade **vorn** ergänzen, die alten stehen lassen.
    - Alle fahren (`<alter Stand>` = der Ausgangsstand der Stufe), vier zugleich:
      `ls scripts/szenarien/*.mjs | xargs -P 4 -I{} node scripts/diff-lauf.mjs {} <alter Stand>`
-     (auf 4 Kernen). Derweil nichts in `src/` und `scripts/` ändern: der Arbeitsstand wird
+     (ca. 20 Minuten auf 4 Kernen). Derweil nichts in `src/` und `scripts/` ändern: der Arbeitsstand wird
      live ausgeliefert.
    - Ein Szenario, das sich im Zoo abspielt, misst nichts: dort steht die Zeit still. Ohne `&bot` läuft
      sie nur in den `update`-Schritten, `frames` zeichnet dann bloß.
    - Eine Weiche im Szenario nie nach `g.lord ?? g`: im alten Stand heißt oft eine **Methode** so wie
      heute die Klasse (`lord`, `leaper`, `alb` …), `squads` war eine Zahl. Also
      `typeof g.lord === 'object'` oder gleich `h.call('neu|alt')` / `h.get('neu|alt')`.
+   - `nur=`, `ohne=`, `waffe=`, `perk=` und `mut=` in der Adresse greifen nur mit `&bot`, `?zoo` oder `?sim`
+     (`main.ts`, `testWave`). Ohne Bot im `eval`-Schritt setzen: `director.only`, `noArms` …
+   - „gleich“ heißt nur, dass beide Stände dasselbe tun – auch wenn das Szenario an seinem Zweck
+     vorbeiläuft (ein Monster in der Mauer springt nie). Neue Szenarien einmal mit `--zeigen` ansehen;
+     `bis()` aus `lib/trupp.mjs` schlägt fehl, wenn der erwartete Augenblick nicht eintritt.
+   - Bricht ein Szenario mit „Target crashed“ ab, war der Speicher voll. `brut.mjs` darum ohne `--abdeckung`
+     fahren: mit ihr kann der Fall „zorn“ mehrere GB brauchen (auch auf `c96b6d5`), ohne sie rund 215 MB.
+   - Zählen, ob jeder Fall ein Ergebnis hat: ein abgebrochener Lauf meldet nur die Fälle davor.
    - Umbenannte Felder in `watch` still prüfen: gibt es den Pfad nicht, steht `undefined` in beiden
      Ständen, und die Messung sagt nichts mehr.
    - Die Prüfsumme zählt Zahlen und Wahrheitswerte des ganzen Spiels zusammen. Ein Feld umzuziehen ist
@@ -140,6 +148,8 @@ if (A.hasWater) this.flood.spray(dt);
    also `git fetch origin` und für jeden Branch
    `git rev-list --count origin/<Haupt-Branch>..origin/<branch>` prüfen und, was fehlt, zuerst
    hereinholen.
+   Bewusst liegen geblieben ist in 3a `claude/pensive-gates-bop459` (Touch-Steuerung, ein Commit). Er ändert
+   `input.ts`, `hud.ts` und `main.ts` – vor dem Aufteilen von `boot()` entscheiden, ob er zuerst hereinkommt.
 
 ## Stufe 3a: Gegner-KI und Spawn-Regie (erledigt)
 
@@ -185,11 +195,15 @@ Reihe ist) und `data/lessons.ts` (Hinweise zum Zusammenspiel der Brut).
 **In `Game` geblieben:** `damage`, `kill`, `markFalls`, `hurt` (Drehscheibe zwischen Waffen, Brut und
 Beute), die Hinweise (`meet`, `learn`, `LORE`), `updateBlasts`, `splash`, `volAt`, der Zorn (`wrath`,
 `wrathDmg`, `markChance` …) und der Stand der Partie (`wave`, `mutator`, `boss`, `moon`, `enemies`,
-`flowT`). Von den Waffen gehört zur Brut gerechnet: `wailRay`, `popWail` (die Kugeln treffen den
-Klageschrei) und `quell` (die Entladung löscht Geschosse) – sie ziehen mit den Waffen um.
+`flowT`). Auch `wailRay`, `popWail` (die Kugeln treffen den Klageschrei) und `quell` (die Entladung löscht
+Geschosse) stehen noch dort: das sind Waffen, sie ziehen mit ihnen um.
 
-**Noch offen:** der Schlusslauf (Rauchtest und alle Szenarien mit Abdeckung gegen `c96b6d5`) läuft; danach
-Szenarien für die Zweige ergänzen, die dort noch als nie gelaufen stehen.
+**Geprüft** am Ende von 3a gegen `c96b6d5`: Rauchtest 32 von 32 (Grundlinie unverändert), alle
+200 Fälle aus `scripts/szenarien/` gleich. Dazu ein Textvergleich: die Rümpfe aller umgezogenen und
+aller in `Game` gebliebenen Methoden sind dieselben, bis auf Umbenennungen, Aufrufe, die frühen `return` und
+die ausgelagerten Stücke (`startWave`, `jostle`, `foot.falls`). In `ai/` bleiben als nie gelaufen nur
+Absicherungen übrig: `|| 1` gegen Teilen durch null, ein doppelter Wächter in `crash()` und das letzte
+`return 'grunt'` in `pickType()`, das nicht erreichbar ist.
 
 ## Stufe 3b (als Nächstes, eigene Sitzung)
 
