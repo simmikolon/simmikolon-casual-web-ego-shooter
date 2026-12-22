@@ -3,7 +3,7 @@
 // die Regie schickt eine und ab Welle 12 zwei, unter einem Fürsten wartet sie.
 import { lage } from './lib/trupp.mjs';
 
-const W = ['hp', 'dead', 'score', 'enemies.length', 'squads.sent|squads', 'squads.routs|routs', 'squads.due|squadIn', 'squads.left|squadLeft', 'budget', 'popup', 'introQueue.length', 'intro'];
+const W = ['hp', 'dead', 'score', 'enemies.length', 'squads.sent|squads', 'squads.routs|routs', 'squads.due|squadIn', 'squads.left|squadLeft', 'director.budget|budget', 'popup', 'introQueue.length', 'intro'];
 const START = ['frames', 30, 30];
 const url = '?arena=gruft&nur=grunt&waffe=aus';
 const SEND = "h.call('squads.send|sendSquad'";

@@ -1,0 +1,51 @@
+// Die Regie: zwanzig Wellen im Zeitraffer (Vorzeichen, Fürst, Langfinger, Rotten, Sonderwaffen, Kerne), was
+// den Nachschub aufhält, die Arten bis in späte Wellen, jedes Vorzeichen, der verschobene Fürst, der
+// Blutmond unter einem Vorzeichen; nur bzw. ohne bestimmte Arten.
+import { lage } from './lib/trupp.mjs';
+
+const D = "(typeof g.director === 'object' ? g.director : g)";
+const W = ['wave', 'mutator', 'enemies.length', 'director.budget|budget', 'director.spawnT|spawnT', 'director.press|press', 'director.pressCap|pressCap', 'director.hold|hold', 'director.ebb|ebb', 'director.speedMul|speedMul', 'director.bossIn|bossIn', 'director.heraldIn|heraldIn', 'director.calmT|calmT', 'thief.due|thiefIn', 'squads.due|squadIn', 'banner', 'bannerSub', 'pickups.length', 'score'];
+const START = ['frames', 30, 30];
+const zaeh = '(g) => ((g.hp = g.maxHp = 1e6), 1)';
+/** die nächste Welle sofort (n: vorher auf Welle n - 1 stellen) */
+const welle = (n = 0, leeren = false) => `(g) => { ${n ? `g.wave = ${n - 1};` : ''} ${leeren ? 'g.enemies.length = 0;' : ''} ${D}.nextWave = 0; return g.wave; }`;
+const zaehlung = "(g) => { const n = {}; for (const e of g.enemies) n[e.type] = (n[e.type] ?? 0) + 1; return n; }";
+const arten = (n) => `(g, h) => { const n = {}; for (let i = 0; i < ${n}; i++) { const t = h.call('director.pickType|pickType'); n[t] = (n[t] ?? 0) + 1; } return n; }`;
+
+const lauf = (arena, von) => ({
+  name: `regie: Wellen ${von} bis ${von + 9}, ${arena}`,
+  url: `?arena=${arena}`,
+  watch: W,
+  steps: [START, ['eval', zaeh], ...[...Array(10)].flatMap((_, i) => [['eval', welle(i ? 0 : von, i % 4 === 3)], ['update', 110, 55]]), ['eval', zaehlung], ['frames', 2, 1], ['shot']],
+});
+
+export default [
+  lauf('gruft', 1),
+  lauf('krypta', 11),
+  lauf('beinhaus', 5),
+  { name: 'regie: eine Welle in voller Länge', url: '?arena=gruft&waffe=aus', watch: W, steps: [START, ['eval', zaeh], ['eval', welle(8)], ['update', 1600, 40], ['eval', zaehlung]] },
+  { name: 'regie: späte Welle, gegen den Bot', url: '?arena=stufenstadt&bot', watch: W, steps: [START, ['eval', zaeh], ['eval', welle(16)], ['update', 1500, 50], ['eval', zaehlung]] },
+  {
+    name: 'regie: welche Art',
+    url: '?arena=gruft',
+    watch: W,
+    steps: [START, ...[1, 2, 4, 5, 6, 7, 8, 9, 10, 14, 18, 30].flatMap((w) => [['eval', `(g) => ((g.wave = ${w}), (g.enemies.length = 0))`], ['eval', arten(400)]]), ['eval', "(g, h) => { for (const t of ['alb', 'alb', 'alb', 'alb', 'basilisk', 'basilisk', 'banshee', 'banshee', 'flayer', 'flayer', 'ringer', 'ringer', 'toad', 'toad', 'toad', 'brute', 'brute', 'brute', 'brute', 'brute', 'brute', 'pyro', 'pyro', 'pyro', 'pyro', 'pyro']) h.call('brood.spawn|spawn', t, g.x + 5, g.z); return g.enemies.length; }"], ['eval', arten(400)]],
+  },
+  { name: 'regie: welche Art, andere Mischung', url: '?arena=klamm&ohne=grunt,imp', watch: W, steps: [START, ...[3, 9, 18].flatMap((w) => [['eval', `(g) => ((g.wave = ${w}), (g.enemies.length = 0))`], ['eval', arten(400)]])] },
+  {
+    name: 'regie: jedes Vorzeichen',
+    url: '?arena=gruft&waffe=aus',
+    watch: W,
+    steps: [START, ['eval', zaeh], ['eval', '(g) => (g.wave = 10)'], ...['brittle', 'swarm', 'fever', 'powder', 'gold', 'hunt', 'dark', 'marked', 'cores'].flatMap((m) => [['eval', `(g, h) => { h.call('director.setMutator|setMutator', '${m}'); return g.mutator; }`], ['update', 120, 40]]), ['eval', arten(50)], ['eval', "(g, h) => (h.call('director.setMutator|setMutator', null), g.mutator)"], ['update', 60, 30], ['eval', "(g, h) => [...Array(40)].map(() => h.call('director.pickMutator|pickMutator'))"]],
+  },
+  { name: 'regie: Fürst verschoben, Blutmond unter Vorzeichen', url: '?arena=gruft&waffe=aus', watch: W, steps: [START, ['eval', zaeh], ['eval', welle(5)], ['update', 300, 50], ['eval', welle(9)], ['update', 60, 30], ['eval', '(g) => ((g.boss = null), (g.enemies.length = 0))'], ['eval', welle()], ['update', 60, 30], ['eval', '(g) => ((g.boss = null), (g.enemies.length = 0))'], ['eval', welle(9)], ['update', 500, 25]] },
+  {
+    name: 'regie: Langfinger und Rotte warten, solange ein Fürst da ist',
+    url: '?arena=gruft&waffe=aus',
+    watch: W,
+    steps: [START, ['eval', zaeh], ['eval', '(g) => (g.wave = 7)'], ['eval', "(g, h) => (h.call('lord.appear|spawnBoss'), !!g.boss)"], ...[0, 1].flatMap((ohne) => [['eval', `(g) => { ${ohne ? 'g.boss = null; g.enemies.length = 0;' : ''} if (typeof g.thief === 'object') g.thief.due = 0.3; else g.thiefIn = 0.3; if (typeof g.squads === 'object') { g.squads.due = 0.3; g.squads.left = 2; } else { g.squadIn = 0.3; g.squadLeft = 2; } return !!g.boss; }`], ['update', 60, 10], ['eval', zaehlung]])],
+  },
+  { name: 'regie: abgehängt', url: '?arena=klamm&waffe=aus', watch: W, steps: [START, ['eval', zaeh], ['eval', '(g) => (g.wave = 6)'], ['update', 400, 50], ['eval', '(g) => { for (const e of g.enemies) e.track = 3; return g.enemies.length; }'], ['update', 60, 5], ['eval', "(g) => { const A = g.arena; let b = null; for (let Z = 1.5; Z < A.h; Z++) for (let X = 1.5; X < A.w; X++) { if (A.isSolid(X, Z) || !A.reachable(X, Z)) continue; const d = Math.hypot(X - g.x, Z - g.z); if (!b || d > b[2]) b = [X, Z, d]; } g.x = b[0]; g.z = b[1]; g.y = A.groundAt(g.x, g.z); g.flowT = 0; return b.map(Math.round); }"], ['update', 900, 45], ['eval', lage()]] },
+  { name: 'regie: nur Wichte, dann nur Schwärme', url: '?arena=gruft&nur=imp&waffe=aus', watch: W, steps: [START, ['eval', zaeh], ['eval', '(g) => (g.wave = 6)'], ['update', 300, 30], ['eval', `(g) => ((g.enemies.length = 0), (${D}.only = 'bat'))`], ['update', 300, 30], ['eval', zaehlung], ['eval', `(g) => ((g.enemies.length = 0), (${D}.only = 'skull'))`], ['update', 200, 40], ['eval', zaehlung]] },
+  { name: 'regie: Druck, Feld, Köpfe', url: '?arena=gruft&waffe=aus', watch: W, steps: [START, ['eval', zaeh], ['eval', '(g) => (g.wave = 4)'], ...[['grunt', 40, 3], ['brute', 12, 30], ['imp', 60, 12], ['skull', 47, 25]].flatMap(([t, n, d]) => [['eval', `(g, h) => { g.enemies.length = 0; for (let i = 0; i < ${n}; i++) { const e = h.call('brood.spawn|spawn', '${t}', g.x, g.z); e.state = 6; e.x = g.x + Math.cos(i) * ${d}; e.z = g.z + Math.sin(i) * ${d}; e.hp = 1e6; } return g.enemies.length; }`], ['update', 40, 2]])] },
+];

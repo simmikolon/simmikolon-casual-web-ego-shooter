@@ -315,7 +315,7 @@ export class Brood {
       const fast = haste || e.frenzy > 0;
       const slow = !ground ? 1 : g.flood.deep(e.y) ? FLOOD_SLOW : inWater ? WATER_SLOW_MOB : 1;
       // der Langfinger rennt immer gleich schnell – er soll einzuholen bleiben
-      const spd = d.speed * (e.type === 'thief' ? 1 : g.speedMul * (haste ? 1.45 : fast ? 1.4 : 1) * (g.mutator === 'hunt' ? 1.25 : 1)) * slow * trail;
+      const spd = d.speed * (e.type === 'thief' ? 1 : g.director.speedMul * (haste ? 1.45 : fast ? 1.4 : 1) * (g.mutator === 'hunt' ? 1.25 : 1)) * slow * trail;
       if (fast && Math.random() < dt * 18) {
         g.parts.spawn(e.x + rand(-0.25, 0.25) * d.w, e.y + d.fly + d.h * rand(0.1, 0.75), e.z + rand(-0.25, 0.25) * d.w, 0, rand(0.2, 0.9), 0, 0.32, 0.05, haste ? MARKS.haste.col : BRASS, 0, 1);
       }
@@ -578,7 +578,7 @@ export class Brood {
     e.t = 0;
     e.dieT = 0;
     e.gone = true;
-    g.budget += e.def.cost;
+    g.director.budget += e.def.cost;
     this.recalls++;
     return true;
   }

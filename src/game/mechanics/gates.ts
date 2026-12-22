@@ -85,9 +85,9 @@ export class Gates {
   direct(): void {
     const g = this.g;
     const t = g.time;
-    if (g.wave >= 1 && this.shiftIn <= 0 && this.shiftFor <= g.wave && t >= g.nextWave - GATE_WARN) {
+    if (g.wave >= 1 && this.shiftIn <= 0 && this.shiftFor <= g.wave && t >= g.director.nextWave - GATE_WARN) {
       this.shiftFor = g.wave + 1;
-      this.warn(g.nextWave - t, this.count(g.wave + 1));
+      this.warn(g.director.nextWave - t, this.count(g.wave + 1));
     }
   }
 
@@ -96,7 +96,7 @@ export class Gates {
     const g = this.g;
     this.warn(GATE_WARN_LORD, this.count(g.wave));
     // steht die nächste Welle ohnehin bevor, wechseln sie dann nicht gleich noch einmal
-    if (g.nextWave - g.time < 8) this.shiftFor = g.wave + 1;
+    if (g.director.nextWave - g.time < 8) this.shiftFor = g.wave + 1;
   }
 
   update(dt: number): void {

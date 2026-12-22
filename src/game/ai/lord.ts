@@ -113,7 +113,7 @@ export class Lord {
     e.dieT = BOSS_DIE;
     e.cool = 0.7;
     g.boss = e;
-    g.bossIn = 0;
+    g.director.bossIn = 0;
     g.flashes.push({ x: p.x, y: e.y + 1.2, z: p.z, radius: 12, col: this.col, t: 0, life: 0.9, ball: 1.2 });
     g.parts.burst(p.x, e.y + 1.2, p.z, 50, this.col, 5, 1, 0.07, 3);
     g.shake = Math.min(2.5, g.shake + 1);
@@ -433,8 +433,8 @@ export class Lord {
     // ... und die Abriegelung ist aufgehoben, sein Schneidstrahl erloschen
     g.lab.end();
     this.kills++;
-    g.calmT = BOSS_DIE + BOSS_CALM;
-    g.budget = Math.min(g.budget, 4);
+    g.director.calmT = BOSS_DIE + BOSS_CALM;
+    g.director.budget = Math.min(g.director.budget, 4);
     g.banner = 'GEFALLEN!';
     g.bannerCol = WHITE;
     g.bannerSub = 'DIE GRUFT ZÜRNT - IHRE BRUT WIRD STÄRKER';

@@ -214,7 +214,7 @@ export class Storm {
       // die Gewitterfront: sie kommt reihum – solange ein Fürst wütet, ruft nur er sie
       if (this.phase === 0) {
         this.cool = Math.max(0, this.cool - dt);
-        if (g.boss || g.calmT > 0 || g.choice) this.next = Math.max(this.next, tt + 10);
+        if (g.boss || g.director.calmT > 0 || g.choice) this.next = Math.max(this.next, tt + 10);
         else if (g.wave >= 2 && tt >= this.next) this.start(FRONT_WARN, FRONT_TIME + Math.min(5, g.wave * 0.3));
       } else {
         this.t += dt;

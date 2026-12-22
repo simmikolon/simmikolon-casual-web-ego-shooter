@@ -202,7 +202,7 @@ export class Hell {
       // der Funkensturm kommt reihum – solange ein Fürst wütet oder sich ankündigt, ruft nur er ihn
       if (this.phase === 0) {
         this.cool = Math.max(0, this.cool - dt);
-        if (g.boss || g.bossIn > 0 || g.heraldIn > 0 || g.calmT > 0 || g.choice) this.next = Math.max(this.next, tt + 10);
+        if (g.boss || g.director.bossIn > 0 || g.director.heraldIn > 0 || g.director.calmT > 0 || g.choice) this.next = Math.max(this.next, tt + 10);
         else if (g.wave >= 2 && tt >= this.next) this.start(CINDER_WARN, CINDER_TIME + Math.min(5, g.wave * 0.3));
       } else {
         this.t += dt;

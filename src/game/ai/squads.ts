@@ -43,7 +43,7 @@ export class Squads {
   send(id?: string): void {
     const g = this.g;
     const A = g.arena;
-    const pool = id ? [id] : Object.keys(SQUADS).filter((k) => SQUADS[k].from <= g.wave && k !== this.last && !SQUADS[k].who.some((t) => g.banned.has(t)));
+    const pool = id ? [id] : Object.keys(SQUADS).filter((k) => SQUADS[k].from <= g.wave && k !== this.last && !SQUADS[k].who.some((t) => g.director.banned.has(t)));
     if (!pool.length || !SQUADS[pool[0]]) return;
     const key = pool[Math.floor(Math.random() * pool.length)];
     const q = SQUADS[key];
@@ -124,7 +124,7 @@ export class Squads {
         if (Math.random() < g.markChance) g.brood.brand(e);
       }
     });
-    g.budget = Math.max(-12, g.budget - cost);
+    g.director.budget = Math.max(-12, g.director.budget - cost);
   }
 
   /**

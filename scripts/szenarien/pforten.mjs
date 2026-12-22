@@ -2,7 +2,7 @@
 // unerreichbar (dann zählt der Weg durch die Luft); keine Zelle im rechten Abstand; Antritt erzwungen,
 // obwohl keine recht liegt; im abgeriegelten Labor; der Schwarm von oben.
 const R = '(g.rifts.list ?? g.rifts)';
-const W = ['budget', 'enemies.length', 'hold', 'director.hold', 'wave', 'time'];
+const W = ['director.budget|budget', 'enemies.length', 'director.hold|hold', 'wave', 'time'];
 const START = ['frames', 30, 30];
 const url = '?arena=gruft&waffe=aus';
 const pforten = `(g) => ${R}.map((r) => [Math.round(r.x * 10), Math.round(r.z * 10), Math.round(r.life * 10), Math.round(r.age * 10), Math.round(r.far * 100), Math.round(r.glow * 100), r.loose])`;
@@ -42,16 +42,9 @@ export default [
   },
   {
     name: 'pforten: zu Fuß unerreichbar',
-    url: '?arena=stufenstadt&nur=grunt&waffe=aus',
+    url: '?arena=krypta&nur=grunt&waffe=aus',
     watch: W,
-    steps: [
-      START,
-      ['eval', welle(9)],
-      ['eval', "(g) => { const A = g.arena; g.hp = g.maxHp = 1e6; let best = null; for (let i = 0; i < A.w * A.h; i++) { const X = (i % A.w) + 0.5, Z = ((i / A.w) | 0) + 0.5; if (A.solid[i] || A.isSolid(X, Z)) continue; A.computeFlow(X, Z); let zu = 0, luft = 0; for (const c of A.openCells) { if (A.flowWalk[c] >= 0) zu++; else if (A.flow[c] >= 0 || A.flowSlip[c] >= 0) luft++; } if (zu < 40 && luft > 100) { best = [X, Z, zu, luft]; break; } } if (best) { g.x = best[0]; g.z = best[1]; g.y = A.groundAt(g.x, g.z); } A.computeFlow(g.x, g.z); return best; }"],
-      ['update', 200, 20],
-      ['eval', pforten],
-      ['eval', antritt(4, false)],
-    ],
+    steps: [START, ['eval', '(g) => { g.flowT = 1e9; g.arena.flowWalk.fill(-1); return g.arena.flow.filter((v) => v >= 0).length; }'], ['eval', welle(9)], ['update', 200, 20], ['eval', pforten], ['eval', antritt(4, false)]],
   },
   {
     name: 'pforten: hinter dem Gitter',
