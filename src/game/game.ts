@@ -4,7 +4,7 @@
 // ausfällt, bestimmt der Schwierigkeitsgrad (difficulty.ts).
 //
 // Was die Monster tun, wer wann antritt und der Fürst: ai/. Was die Arenen mitbringen: mechanics/.
-// Entladung, Geister, Sägeblätter und Schlünde: weapons/.
+// Entladung und was die Kerne anrichten: weapons/.
 import { Arena, LAVA_DEPTH, STEP_UP } from './arena';
 import type { ArenaDef } from './arena-def';
 import { DIFFICULTIES, DIFF_DEFAULT, type Difficulty } from './difficulty';
@@ -18,8 +18,8 @@ import { CORES, CORE_KINDS, type CoreKind, HOT_LEVEL, LEVEL_AT, LEVEL_COLORS, LE
 import { BILE, BLAZE, DREAD_ORDER, type EType, GAZE, GOLD, GORY, GRAVE, INTRO_ORDER, INTROS, KEEN, type Mark, MARKS, SOUL_OF, WINE, WISP } from './data/enemies';
 import { type Lesson, LESSON_ORDER, LESSONS } from './data/lessons';
 import { type MutId, PERKS, PERK_IDS, type PerkId } from './data/perks';
-import type { Arc, Blast, Controls, Decal, Enemy, FlashLight, Missile, Pickup, PickupKind, Ring, Shatter, Shot, Spatter, Tracer, V3 } from './entities';
-import { BLOOD, BURN_TIME, DASH_STEP, EMBER_COLS, EYE, FLAME, FROST, GRAVITY, ICE, INTRO_TIME, LIFE_COOL, mix3, PLAYER_R, S_DOWN, S_DYING, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, SPARK, SPEED, WHITE } from './common';
+import type { Arc, Blast, Controls, Decal, Enemy, FlashLight, Missile, Pickup, PickupKind, Ring, Shot, Spatter, Tracer, V3 } from './entities';
+import { BLOOD, BURN_TIME, DASH_STEP, EMBER_COLS, EYE, FLAME, FROST, GRAVITY, INTRO_TIME, LIFE_COOL, mix3, PLAYER_R, S_DOWN, S_DYING, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, SPARK, SPEED, WHITE } from './common';
 import { FLOOD_SLOW, Flood, SPRAY, WATER_SLOW } from './mechanics/flood';
 import { Gates } from './mechanics/gates';
 import { Doors } from './mechanics/doors';
@@ -52,6 +52,7 @@ import { Brood } from './ai/brood';
 import { Rifts } from './ai/rifts';
 import { Director } from './ai/director';
 import { Blades } from './weapons/blades';
+import { BLAST_DMG, BLAST_PUSH, BLAST_R, Cores, FROST_BITE, SHATTER_DELAY } from './weapons/cores';
 import { Discharge, DISCHARGE_LEVEL } from './weapons/discharge';
 import { PULL_CORE, PULL_R, Vortices } from './weapons/vortex';
 import { GHOST_LIFE, Wisps } from './weapons/wisps';
@@ -159,29 +160,12 @@ const SPLIT_FAN = 0.36;
 const SPLIT_RANGE = 7.5;
 /** Reichweite des Auto-Feuers – weiter weg muss man selbst abdrücken */
 export const AUTO_RANGE = 16;
-const ARC_JUMPS = 3;
-const ARC_RANGE = 3.4;
-/**
- * Frost: so lange erstarrt, was getroffen wird. Fällt ein Erstarrtes, zersplittert es einen
- * Augenblick später – Schaden und Frost für die Nächsten im Umkreis (höchstens so viele: im
- * dichten Gedränge fröre sonst alles auf einmal ein), die dann wieder zersplittern können.
- */
-const FROST_BITE = 0.3,
-  SHATTER_MAX = 4,
-  SHATTER_R = 2,
-  SHATTER_DMG = 0.75,
-  SHATTER_CHILL = 0.8,
-  SHATTER_DELAY = 0.09;
-/** Spreng: Radius, Schaden und Rückstoß der Explosion am Einschlag (den Spieler trifft sie nicht) */
-const BLAST_R = 1.8,
-  BLAST_DMG = 2,
-  BLAST_PUSH = 5;
 
 /** Höhe, in der der Kern über dem Altar kreist, und Abstand, ab dem er dem Spieler zufliegt */
 const ALTAR_Y = 0.66;
 const ALTAR_REACH = 2.5;
 
-// (Entladung, Geister, Sägeblätter und Schlünde: weapons/)
+// (Entladung und was die Kerne anrichten: weapons/)
 
 // ---------------------------------------------------------------- Herzen
 
@@ -429,9 +413,9 @@ export class Game {
   noArms = false;
   /** aufgesammelte Sonderwaffen je Art (für die Auswertung) */
   armLog: Partial<Record<WeaponKind, number>> = {};
-  // was die Kerne in die Welt setzen: Eissplitter, Geister, Sägeblätter, Schlünde
-  private shatters: Shatter[] = [];
-  fuses: Shatter[] = [];
+  // was die Kerne in die Welt setzen
+  /** Kettenblitz, Eissplitter, Zünder (weapons/cores.ts) */
+  readonly cores = new Cores(this);
   /** Geister (weapons/wisps.ts) */
   readonly wisps = new Wisps(this);
   /** Sägeblätter (weapons/blades.ts) */
@@ -845,8 +829,7 @@ export class Game {
     this.brood.update(dt);
     this.shots.update(dt);
     this.flayer.update(dt);
-    if (this.fuses.length) this.updateFuses(dt);
-    if (this.shatters.length) this.updateShatters(dt);
+    this.cores.update(dt);
     this.wisps.update(dt);
     this.blades.update(dt);
     this.vortices.update(dt);
@@ -1373,7 +1356,7 @@ export class Game {
         this.damage(first, dmg, dx * kick, dz * kick, this.x + dx * t1, hy, this.z + dz * t1, true);
         // Schrot wirft zurück und lässt taumeln
         if (kick > 1 && first.type !== 'lord' && first.state !== S_DYING) this.brood.stun(first, SG_DAZE);
-        if (core === 'arc') this.chain(first, hy);
+        if (core === 'arc') this.cores.chain(first, hy);
         if (!pierce) {
           endT = t1;
           stopped = true;
@@ -1820,40 +1803,7 @@ export class Game {
     }
   }
 
-  /** Blitz-Kern: der Treffer springt auf die nächsten Monster über. */
-  chain(from: Enemy, fromY: number): void {
-    const A = this.arena;
-    const hit: Enemy[] = [from];
-    const pts = [from.x, fromY, from.z];
-    let cur = from;
-    for (let j = 0; j < ARC_JUMPS; j++) {
-      let next: Enemy | null = null;
-      let bd = ARC_RANGE * ARC_RANGE;
-      for (const e of this.enemies) {
-        if (e.state === S_DYING || (e.state === S_SPAWN && e.t < 0.2) || hit.includes(e)) continue;
-        const d2 = (e.x - cur.x) * (e.x - cur.x) + (e.z - cur.z) * (e.z - cur.z);
-        if (d2 >= bd || !A.los(cur.x, cur.z, e.x, e.z, A.shot)) continue;
-        bd = d2;
-        next = e;
-      }
-      if (!next) break;
-      hit.push(next);
-      const ny = next.y + next.def.fly + next.def.h * 0.55;
-      const l = Math.sqrt(bd) || 1;
-      pts.push(next.x, ny, next.z);
-      this.damage(next, 1, ((next.x - cur.x) / l) * 0.5, ((next.z - cur.z) / l) * 0.5, next.x, ny, next.z, true);
-      // übergesprungene Treffer blitzen schwächer als der direkte
-      next.flash = Math.min(next.flash, 0.55);
-      cur = next;
-    }
-    if (pts.length > 3) {
-      this.arcs.push({ pts, t: 0, life: 0.13 });
-      this.flashes.push({ x: cur.x, y: pts[pts.length - 2], z: cur.z, radius: 3.4, col: CORES.arc.col, t: 0, life: 0.12, ball: 0 });
-      this.sfx.zap();
-    }
-  }
-
-  // ---------------------------------------------------------------- Frost, Spreng, Geister, Säge, Sog
+  // ---------------------------------------------------------------- Explosionen
 
   /** Lässt sich das Monster gerade treffen? Nicht im Zerfall, nicht im ersten Augenblick, kein aufgelöster Schemen. */
   solidFoe(e: Enemy): boolean {
@@ -1906,45 +1856,6 @@ export class Game {
     this.shake = Math.min(1.8 + size * 0.4, this.shake + (calm ? 0.2 : 0.45 + size * 0.4) / (1 + dp * 0.3));
     if (size > 0) this.sfx.blast(1 / (1 + dp * 0.08), size);
     else this.sfx.boom(1 / (1 + dp * 0.1));
-  }
-
-  /** Sperrfeuer: Sprengladungen, die eine nach der anderen hochgehen. */
-  private updateFuses(dt: number): void {
-    for (const f of this.fuses) {
-      f.delay -= dt;
-      if (f.delay <= 0) this.explode(f.x, f.y, f.z, BLAST_R * 1.15, BLAST_DMG + 1, BLAST_PUSH);
-    }
-    this.fuses = this.fuses.filter((f) => f.delay > 0);
-  }
-
-  /** Frost-Kern: was erstarrt gefallen ist, zersplittert – Schaden und Frost für die Umstehenden. */
-  private updateShatters(dt: number): void {
-    const A = this.arena;
-    // Splitter, die dabei jemanden erledigen, hängen sich hinten an: die Kette läuft Bild für Bild weiter
-    for (const s of this.shatters) {
-      s.delay -= dt;
-      if (s.delay > 0) continue;
-      // die Splitter treffen die Nächsten
-      const near: [Enemy, number][] = [];
-      for (const e of this.enemies) {
-        if (!this.solidFoe(e)) continue;
-        const d = Math.hypot(e.x - s.x, e.z - s.z);
-        if (d <= SHATTER_R + e.def.radius && A.los(s.x, s.z, e.x, e.z, A.shot)) near.push([e, d]);
-      }
-      near.sort((p, q) => p[1] - q[1]);
-      for (const [e, d] of near.slice(0, SHATTER_MAX)) {
-        const n = d || 1;
-        e.chill = Math.max(e.chill, SHATTER_CHILL);
-        this.damage(e, SHATTER_DMG, ((e.x - s.x) / n) * 0.5, ((e.z - s.z) / n) * 0.5, e.x, e.y + e.def.fly + e.def.h * 0.5, e.z, true);
-        e.flash = Math.min(e.flash, 0.55);
-      }
-      this.parts.burst(s.x, s.y, s.z, 16, ICE, 5.5, 0.5, 0.055, 2.2);
-      this.parts.burst(s.x, s.y, s.z, 6, WHITE, 3.5, 0.35, 0.045, 2);
-      this.flashes.push({ x: s.x, y: s.y, z: s.z, radius: 4.5, col: ICE, t: 0, life: 0.2, ball: 0 });
-      this.rings.push({ x: s.x, z: s.z, radius: SHATTER_R, col: ICE, t: 0, life: 0.3, glow: 0 });
-      this.sfx.icebreak(1 / (1 + Math.hypot(this.x - s.x, this.z - s.z) * 0.1));
-    }
-    this.shatters = this.shatters.filter((s) => s.delay > 0);
   }
 
   /** breaker = Druckwelle oder Explosion: zerschlägt einen Schild und trifft trotzdem. */
@@ -2037,7 +1948,7 @@ export class Game {
     }
     this.foot.falls(e);
     // Frost-Kern: wer erstarrt fällt, zersplittert im nächsten Augenblick
-    if (this.core === 'frost' && !lord && (e.chill > 0 || this.frost > 0)) this.shatters.push({ x: e.x, y: cy, z: e.z, delay: SHATTER_DELAY });
+    if (this.core === 'frost' && !lord && (e.chill > 0 || this.frost > 0)) this.cores.shatters.push({ x: e.x, y: cy, z: e.z, delay: SHATTER_DELAY });
     // Geister-Kern: was der Spieler erlegt, kehrt als Geist zurück
     if (byPlayer && this.core === 'ghost' && !lord && !this.wisps.haunted) this.wisps.haunt(e.x, cy, e.z);
     const thief = e.type === 'thief';

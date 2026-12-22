@@ -133,7 +133,7 @@ export class Discharge {
           const ey = e.y + e.def.fly + e.def.h * 0.55;
           g.arcs.push({ pts: [g.x, g.y + 0.9, g.z, e.x, ey, e.z], t: 0, life: 0.2 });
           g.damage(e, 2, 0, 0, e.x, ey, e.z, true);
-          g.chain(e, ey);
+          g.cores.chain(e, ey);
         }
         g.sfx.zap();
         break;
@@ -161,7 +161,7 @@ export class Discharge {
         const n = 5 + lv;
         for (let i = 0; i < n; i++) {
           const [x, z] = spot(a0 + (i / n) * 6.283, R + 1.2);
-          g.fuses.push({ x, y: A.groundAt(x, z) + 0.5, z, delay: 0.08 + i * 0.04 });
+          g.cores.fuses.push({ x, y: A.groundAt(x, z) + 0.5, z, delay: 0.08 + i * 0.04 });
         }
         break;
       }
