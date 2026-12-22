@@ -1061,13 +1061,13 @@ src/
                    Lichtfarben und Fackeln in common.ts
     data/          Tabellen: Monster, Fürsten, Male, Rotten (enemies.ts),
                    Rausch-Stufen, Sonderwaffen, Kerne (arms.ts), Segen und
-                   Mutatoren (perks.ts)
+                   Mutatoren (perks.ts), Hinweise zum Zusammenspiel der Brut (lessons.ts)
     entities.ts    Datenformen von Monstern, Geschossen, Pickups und Effekten
     difficulty.ts  Schwierigkeitsgrade: je Stufe eine Zeile Zahlen
     game.ts        Spieler (Sprung, Segen, Lebenslichter), Waffe (Formen, Kerne, Entladung),
-                   Sonderwaffen (Flinte, Kettensäge, Granaten, Plasma, Raketen), Monster, Fürst,
-                   Vorzeichen, Beute und Seelenschale, Wasser, Spawn-Regisseur; ruft die Mechaniken
-    common.ts      Werte, die Game und mehrere Mechaniken teilen (Farben, Zustände der Monster)
+                   Sonderwaffen (Flinte, Kettensäge, Granaten, Plasma, Raketen), Schaden und Tod
+                   der Monster, Beute und Seelenschale, Zeichnen; ruft Mechaniken und KI
+    common.ts      Werte, die Game, Mechaniken und KI teilen (Farben, Zustände der Monster)
     mechanics/     die Arena-Mechaniken, je eine Klasse mit Zustand, Konstanten, Update,
                    Lichtern und Zeichnen (Game hält sie als game.flood, game.storm …):
                    flood.ts (Flut und Gischt), gates.ts (Fallgitter), seals.ts (Eissiegel),
@@ -1078,7 +1078,15 @@ src/
                    doors.ts, mist.ts (Nebelklamm: Taschenlampe, Steintüren, Nebel und Nebelflut),
                    scene.ts (Kulisse: Requisiten, Pinguine, die Gestalt unter dem Eis, Fußspuren)
     ai/            die Gegner-KI, je Art eine Klasse mit Zustand, Konstanten und Verhalten
-                   (Game hält sie als game.alb …); der Umbau läuft noch, siehe REFACTORING.md
+                   (Game hält sie als game.alb, game.lord …): foot.ts (Fußvolk: Ghul, Koloss,
+                   Wiedergänger, Gallerte, Wicht, Irrlicht, Speier, Blähling), leaper.ts (Häscher),
+                   wraith.ts (Schemen), toad.ts (Unke, ihre Galle und deren Pfützen), ringer.ts
+                   (Glöckner), thief.ts (Langfinger), alb.ts, basilisk.ts, banshee.ts (Klageweib),
+                   flayer.ts (Schinder und Haken), pyro.ts (Feuerteufel), bat.ts (Blutschwingen),
+                   lord.ts (Fürst des Blutmonds)
+                   Was alle betrifft: brood.ts (die Schleife über die Brut: Erscheinen, Fühlung,
+                   Tempo, Gedränge), shots.ts (Geschosse der Brut), squads.ts (Rotten),
+                   rifts.ts (Brutpforten), director.ts (Regie: Wellen, Vorzeichen, Nachschub)
     helm.ts        Helm-Visier: Sitz und Federung der Brille, Bewegungsunschärfe,
                    Sprünge im Glas, Blut, das daran herunterläuft und trocknet
     particles.ts   Partikel
@@ -1125,7 +1133,7 @@ in der Decke stecken. Ein neuer Segen ist ein Eintrag in `PERKS`
 Male (`MARKS`, Symbole in `MARK_ICONS`) und Vorzeichen (`MUTATORS`) sind
 genauso als Tabellen angelegt.
 
-Den Nachschub führt `Game.direct()`. Der Zufluss (`FLOW_*`) füllt einen kleinen
+Den Nachschub führt die Regie (`Director.update()` in `src/game/ai/director.ts`). Der Zufluss (`FLOW_*`) füllt einen kleinen
 Vorrat, Ansturm und Ebbe (`TIDE_*`) geben ihm den Takt, der Auftakt (`OPEN_*`,
 `FLOW_FIRST`) hält die ersten Sekunden klein; ausgegeben wird er nur,
 solange der Druck unter der Grenze der Welle liegt (`PRESS_*`: die Kosten aller
@@ -1133,8 +1141,8 @@ Monster mit Fühlung im Umkreis `PRESS_R`; im Fürstenkampf tiefer, siehe
 `BOSS_PRESS*`), nicht zu viel insgesamt unterwegs
 ist (`FIELD_PER_PRESS`, `ALIVE_PER_PRESS`; `ROUTE_PER_PRESS` für das, was noch
 auf dem Weg ist) und nicht ein großer Teil der Brut noch sucht (`LOST_HOLD`,
-längstens `LOST_HOLD_MAX` Sekunden am Stück). Die Brutpforten sind `Game.rifts`
-(`placeRift()`, `updateRifts()`, `entry()`): Stellen, die `RIFT_MIN` bis
+längstens `LOST_HOLD_MAX` Sekunden am Stück). Die Brutpforten führt `Game.rifts`
+(`src/game/ai/rifts.ts`: `place()`, `update()`, `entry()`): Stellen, die `RIFT_MIN` bis
 `RIFT_MAX` Schritte im Wegfeld vom Spieler entfernt liegen, bevorzugt außer
 Sicht und abseits seiner Laufrichtung – anfangs beieinander und fern
 (`RIFT_FRONT`, `RIFT_FAR` bis Welle `RIFT_FRONT_WAVES`), dann je Welle um
@@ -1142,57 +1150,59 @@ Sicht und abseits seiner Laufrichtung – anfangs beieinander und fern
 zu Fuß nicht zu erreichen, zählt ersatzweise der Weg durch die Luft bzw. durchs
 Gitter: `Rift.loose`). Die Fühlung jedes
 Monsters steht in `Enemy.track` (Sekunden ohne Sicht und Witterung; negativ,
-solange es frisch aus der Pforte kommt): `updateEnemies()` prüft sie viermal je
+solange es frisch aus der Pforte kommt): `Brood.update()`
+(`src/game/ai/brood.ts`, die Schleife über die Brut) prüft sie viermal je
 Sekunde, bremst ab `TRACK_LOST` auf `TRAIL_SPEED` und ruft `recall()`, wenn ein
 Monster nach `RECALL_AFTER` Sekunden weiter als `RECALL_STEPS` Schritte
 zurückliegt – sein Preis fließt zurück in den Vorrat.
 
 Eine neue Monsterart ist ein Eintrag in `ENEMIES` (`src/game/data/enemies.ts`: Werte, Bilder, Preis), eine
-Zeile in `Game.pickType()` (ab welcher Welle, wie viele zugleich, wie oft) und
-– wenn sie mehr kann als heranlaufen und zuschlagen – ein eigener Zweig in
-`updateEnemies()`. Ersthinweis (`INTROS`), Seelen (`SOUL_OF`) und Rotten
+Zeile in `Director.pickType()` (ab welcher Welle, wie viele zugleich, wie oft) und
+– wenn sie mehr kann als heranlaufen und zuschlagen – eine eigene Klasse unter
+`src/game/ai/` (Vorbild: `alb.ts`) mit ihrem Fall im `switch` von
+`Brood.update()`. Ersthinweis (`INTROS`), Seelen (`SOUL_OF`) und Rotten
 (`SQUADS`) sind Tabellen, ebenfalls dort. Das Grauen kommt mit wenig Sonderbau aus: Der
 Wiedergänger ist ein Ghul mit einem Leben in Reserve (`Enemy.lives`, Zustand
-`S_DOWN`, `collapse()` und `arise()`; `damage()` entscheidet, ob ein Treffer
+`S_DOWN`, `collapse()` und `arise()` in `ai/foot.ts`; `damage()` entscheidet, ob ein Treffer
 nur fällt oder zerschlägt). Der Alb trägt einen Schleier (`Enemy.veil`), den
 der Sprite-Shader als gerasterte Deckkraft zeichnet. Der Blick des Basilisken
-ist ein Angriff ohne Geschoss (`basilisk()`, `coverOf()`; `Game.gazes` speist
+ist ein Angriff ohne Geschoss (`ai/basilisk.ts`, `coverOf()`; `Game.basilisk.gazes` speist
 die Warnpfeile im HUD); seinen Ton führt das Spiel in jedem Bild wie den Motor
 der Säge (`Audio.stare()`), damit er abreißt, sobald der Blick bricht. Der
 Klageschrei ist ein gewöhnliches Geschoss mit Besitzerin, das die Kugeln des
 Spielers über `wailRay()` treffen. Die Haken der Schinder stehen in
-`Game.hooks` (`updateHooks()`); hängt der Spieler an einem (`Game.hooked`),
+`Game.flayer.hooks` (`ai/flayer.ts`); hängt der Spieler an einem (`hooked`),
 zieht ihn `drag()`. Die Sprites dazu – samt Schrei, Haken und Kette – stehen
 in `src/art/grauen.ts`. Die Wichte brauchen noch weniger: Der Wicht ist ein
 Ghul mit einem einzigen Leben, der im Rudel kommt (`IMP_PACK` in `spawnPack()`
-und beim Preis in `direct()`) und im Lauf Haken schlägt. Der Feuerteufel
-(`pyro()`) wirft ein Geschoss der Art `FIREBALL`; für diese Art prüft
-`updateShots()` auch die Brut in der Bahn und ruft `torchBrood()`. Beide
+und beim Preis in der Regie) und im Lauf Haken schlägt. Der Feuerteufel
+(`ai/pyro.ts`) wirft ein Geschoss der Art `FIREBALL`; für diese Art prüft
+`Shots.update()` auch die Brut in der Bahn und ruft `scorch()`. Beide
 sind eine Beigabe und sollen das Spiel voller machen, nicht leichter: ein
 Rudel Wichte kostet den Regisseur so viel wie ein Ghul, ein Feuerteufel
 ebenso, und entsprechend klein ist ihr Lohn (Seelen, Rausch, Nachladung für
 den Kern). Außerdem verbraucht ihr Auftritt nur ein Viertel des Takts, in dem
-der Regisseur nachschiebt (`FODDER_BEAT` in `direct()`): sie kommen zum
+der Regisseur nachschiebt (`FODDER_BEAT`): sie kommen zum
 übrigen Nachschub hinzu, nicht an seiner Stelle. Ohne diese Regel füllt
 billiges Kanonenfutter die Reihen langsamer wieder auf, und der Bot hielt als
 Templer rund 6 % länger durch. Ihre Sprites stehen in `src/art/wichte.ts`.
 
-Die Blutschwingen sind die erste Art, die wirklich in der Höhe unterwegs ist:
+Die Blutschwingen (`ai/bat.ts`) sind die erste Art, die wirklich in der Höhe unterwegs ist:
 bei ihnen ist `Enemy.y` die Flughöhe selbst, nicht der Boden darunter.
 `soar()` führt sie – über dem Boden bzw. dem Kopf des Spielers, über
-Mäuerchen hinweg, unter Gewölben hindurch (`batAir()` schaut dafür ein Stück
-voraus) –, `bat()` lässt sie kreisen, schreien und stoßen. Die Arena kennt
+Mäuerchen hinweg, unter Gewölben hindurch (`air()` schaut dafür ein Stück
+voraus) –, `step()` lässt sie kreisen, schreien und stoßen. Die Arena kennt
 dafür ihren Luftraum: `Arena.airBox()` nennt Boden und Decke an einer Stelle,
 `airFree()` und `moveAir()` bewegen einen Leib in seiner Höhe, `airLine()`
 prüft die freie Flugbahn von Punkt zu Punkt im Raum – gespeist aus zwei
 Rastern, `top` (Oberkante niedriger Blöcke bis `FLY_OVER`) und `wall` (was
 jeden Schuss aufhält, wie hoch er auch fliegt). `rayHit()` prüft für sie die
 Schusslinie im Raum und lässt aus, was steiler über dem Spieler fliegt als der
-Bildrand (`aloft()`, `BAT_STEEP`). Damit das kein Versteck wird, hält `bat()`
+Bildrand (`aloft()`, `BAT_STEEP`). Damit das kein Versteck wird, hält `step()`
 die Bahn weiter außen, und von dort oben stößt keine gleich herab
 (`BAT_BLIND`). Wo ein Schwarm einfällt, wählt `swoopIn()` – ohne Pforte, mit
 Platz nach oben, freier Flugbahn und möglichst vor den Augen des Spielers;
-`Game.stoops` speist die Warnpfeile im HUD. Anders als die Wichte sind die
+`Game.bat.stoops` speist die Warnpfeile im HUD. Anders als die Wichte sind die
 Blutschwingen keine Beigabe: ein Schwarm kostet den Regisseur so viel wie
 zweieinhalb Ghule und verbraucht einen vollen Takt. Damit er dafür nicht auch
 deren Herzen kostet, lässt jede Blutschwinge halb so oft eines fallen wie ein
@@ -1427,7 +1437,7 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   Abschnitt eingesteckten Schaden / Kills / mittlere Rausch-Stufe / Anteil der
   Zeit ohne Kill seit über 2,5 s (Leerlauf, in %) / Heilung / Zahl der Treffer /
   schwersten Treffer; `halt`, was den Nachschub aufgehalten hat – Anteile in %
-  in der Reihenfolge von `Game.hold`, dann die mittlere Zahl Lebender, der
+  in der Reihenfolge von `Director.hold`, dann die mittlere Zahl Lebender, der
   Anteil der Zeit mit Fürst und die mittleren Kosten je Monster; `takt` das
   mittlere Gedränge je Sechstel der Welle, vor und ab Minute 8; `fürstkampf`
   Dauer, Kills je Minute, Rausch, Leerlauf und Lebende ohne | mit Fürst; `ende`
