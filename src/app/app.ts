@@ -11,6 +11,7 @@ import { Helm } from '../game/helm';
 import { MENU_START, PAUSE_RESUME, type Mode } from '../hud';
 import type { Input } from '../input';
 import { params } from '../params';
+import { SettingsMenu } from './menus/settings';
 import { Progress } from './progress';
 import { Settings } from './settings';
 import { store } from './store';
@@ -24,6 +25,7 @@ export class App {
 
   readonly progress: Progress;
   readonly settings: Settings;
+  readonly settingsMenu = new SettingsMenu(this);
   /** der Helm (sein Visier ist eine Einstellung) */
   readonly helm: Helm;
 
@@ -80,6 +82,11 @@ export class App {
     this.load(this.sel);
     this.settings = new Settings(input, audio);
     this.helm = new Helm();
+  }
+
+  /** im Titel – oder in den Einstellungen, die von dort aus geöffnet wurden */
+  get inTitle(): boolean {
+    return this.mode === 'title' || (this.mode === 'settings' && this.settingsMenu.from === 'title');
   }
 
   /** Baut eine frische Partie in Arena i und lädt deren Geometrie, falls gerade eine andere zu sehen ist. */

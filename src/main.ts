@@ -44,17 +44,7 @@ import {
   pauseHit,
   quitHit,
   selectorHit,
-  DEV_MOUSE,
-  DEV_PAD,
-  DEV_TOUCH,
-  PAGES,
-  PAGE_CONTROLS,
-  SLIDERS,
-  settingRows,
   settingsButtonHit,
-  settingsHit,
-  type SetRow,
-  type SliderId,
   type Ui,
 } from './hud';
 import { clamp } from './core/util';
@@ -99,40 +89,6 @@ function boot(): void {
   let pickSel = 0;
   let pickLock = 0;
   let pickAcc = 0;
-  // Einstellungen: markierte Zeile und der Zustand, aus dem das Menü geöffnet wurde
-  let setSel = 0;
-  let setFrom: 'title' | 'paused' = 'title';
-  /** Steuerungsart, deren Regler das Einstellungsmenü zeigt – beim Öffnen die, mit der man gerade spielt */
-  let setDev = DEV_MOUSE;
-  /** Seite des Einstellungsmenüs (Steuerung, Bild, Shader) – bleibt beim nächsten Öffnen dieselbe */
-  let setPage = PAGE_CONTROLS;
-
-  /** Öffnet das Einstellungsmenü aus dem Titel oder der Pause (aus dem Spiel heraus wird erst pausiert). */
-  const openSettings = (): void => {
-    if (app.mode === 'playing') app.pause();
-    if (app.mode !== 'title' && app.mode !== 'paused') return;
-    setFrom = app.mode;
-    app.mode = 'settings';
-    setSel = 0;
-    setDev = input.touch ? DEV_TOUCH : input.pad ? DEV_PAD : DEV_MOUSE;
-    audio.click();
-    if (document.pointerLockElement) document.exitPointerLock();
-  };
-  const closeSettings = (): void => {
-    app.mode = setFrom;
-    audio.click();
-  };
-  /** Ändert die Einstellung in Zeile row: dir = -1/1 (bei Auto-Feuer und Helm-Visier schaltet jede Richtung um). */
-  const changeSetting = (row: SetRow, dir: number): void => {
-    if (row === 'page') {
-      setPage = (setPage + dir + PAGES.length) % PAGES.length;
-      audio.click();
-    } else if (row === 'dev') {
-      setDev = (setDev + dir + 3) % 3;
-      audio.click();
-    } else settings.change(row, dir);
-  };
-
   // Audio und Vollbild dürfen nur direkt aus einer Nutzergeste heraus starten
   input.onGesture = () => audio.init();
   // Klicks auf die Arena-Auswahl (oder auf eine gesperrte Arena) fangen die Maus nicht ein
@@ -221,7 +177,7 @@ function boot(): void {
       settings.crt = !settings.crt;
       store.set('crt', settings.crt ? 1 : 0);
     }
-    if (input.pressed.has('KeyV')) changeSetting('visor', 1);
+    if (input.pressed.has('KeyV')) settings.change('visor', 1);
     for (const [codes, d] of [
       [['Equal', 'NumpadAdd', 'BracketRight'], 0.1],
       [['Minus', 'NumpadSubtract', 'BracketLeft', 'Slash'], -0.1],
@@ -277,7 +233,7 @@ function boot(): void {
           act = menuHit(r.W, r.H, input.clickX, input.clickY);
           if (act >= 0) app.menuSel = act;
         } else if (input.clicked || input.pressed.has('Enter') || input.pressed.has('Space')) act = app.menuSel;
-        if (toSettings) openSettings();
+        if (toSettings) app.settingsMenu.open();
         else if (pick) app.select(app.sel + pick);
         else if (dpick) app.setDiff(app.dsel + dpick);
         else if (act === MENU_START) {
@@ -285,7 +241,7 @@ function boot(): void {
           audio.click();
           app.start();
         } else if (act === MENU_DIFF) app.setDiff(app.dsel + 1);
-        else if (act === MENU_SETTINGS) openSettings();
+        else if (act === MENU_SETTINGS) app.settingsMenu.open();
         break;
       }
 
@@ -300,7 +256,7 @@ function boot(): void {
           break;
         }
         if (toSettings) {
-          openSettings();
+          app.settingsMenu.open();
           break;
         }
         if (app.zoo) break;
@@ -347,7 +303,7 @@ function boot(): void {
         else if (input.pressed.has('Enter') || input.pressed.has('Space')) act = app.pauseSel;
         if (input.pressed.has('KeyP')) act = PAUSE_RESUME;
         if (input.pressed.has('KeyQ')) act = PAUSE_QUIT;
-        if (toSettings || act === PAUSE_SETTINGS) openSettings();
+        if (toSettings || act === PAUSE_SETTINGS) app.settingsMenu.open();
         else if (act === PAUSE_QUIT) app.toTitle();
         else if (act === PAUSE_RESUME) {
           app.mode = 'playing';
@@ -397,54 +353,9 @@ function boot(): void {
         break;
       }
 
-      case 'settings': {
-        // die Zeilen hängen von der Seite und der gewählten Steuerungsart ab; die erste ist die Reiterleiste
-        const rows = settingRows(setPage, setDev);
-        const last = rows.length - 1;
-        setSel = Math.min(setSel, last);
-        // markieren: W/S bzw. Pfeiltasten (Steuerkreuz) oder der freie Mauszeiger
-        let step = 0;
-        if (input.pressed.has('ArrowUp') || input.pressed.has('KeyW')) step = -1;
-        if (input.pressed.has('ArrowDown') || input.pressed.has('KeyS')) step = 1;
-        if (step) {
-          setSel = (setSel + step + rows.length) % rows.length;
-          audio.click();
-        }
-        if (input.ptrMoved && input.ptrX >= 0) {
-          const h = settingsHit(r.W, r.H, input.ptrX, input.ptrY, rows);
-          if (h.row >= 0) setSel = h.row;
-        }
-        // ändern: A/D bzw. links/rechts; Bestätigen schaltet um bzw. führt zurück (bei Reglern nichts)
-        let dir = 0;
-        if (input.pressed.has('ArrowLeft') || input.pressed.has('KeyA')) dir = -1;
-        if (input.pressed.has('ArrowRight') || input.pressed.has('KeyD')) dir = 1;
-        if (dir && setSel < last) changeSetting(rows[setSel], dir);
-        const back = input.pressed.has('Escape') || input.pressed.has('KeyO') || input.pressed.has('KeyP') || input.altPressed;
-        const confirm = (row: SetRow): void => {
-          if (row === 'back') closeSettings();
-          else if (!(row in SLIDERS)) changeSetting(row, 1);
-        };
-        if (input.clicked && input.clickFree) {
-          const h = settingsHit(r.W, r.H, input.clickX, input.clickY, rows);
-          if (h.row >= 0) {
-            setSel = h.row;
-            const row = rows[h.row];
-            if (row === 'page') {
-              if (h.tab >= 0 && h.tab !== setPage) {
-                setPage = h.tab;
-                audio.click();
-              }
-            } else if (h.bar >= 0 && row in SLIDERS) {
-              const S = SLIDERS[row as SliderId];
-              settings.setSlider(row as SliderId, S.min + h.bar * (S.max - S.min));
-              audio.click();
-            } else if (h.dir) changeSetting(row, h.dir);
-            else confirm(row);
-          }
-        } else if (back) closeSettings();
-        else if (input.pressed.has('Enter') || input.pressed.has('Space')) confirm(rows[setSel]);
+      case 'settings':
+        app.settingsMenu.update();
         break;
-      }
 
       case 'dead':
         app.game.update(dt, IDLE);
@@ -463,7 +374,7 @@ function boot(): void {
     // ---- Zeichnen
     r.begin();
     let cam: Camera;
-    if (app.mode === 'title' || (app.mode === 'settings' && setFrom === 'title')) {
+    if (app.inTitle) {
       // Kamerafahrt um den Altar
       const a = app.clock * 0.12;
       const al = app.game.arena.def.altar;
@@ -472,7 +383,7 @@ function boot(): void {
       cam = app.game.camera();
     }
     // im Titel steht die Arena in ihrem eigenen Licht, im Spiel färbt der Blutmond mit
-    const inTitle = app.mode === 'title' || (app.mode === 'settings' && setFrom === 'title');
+    const inTitle = app.inTitle;
     const theme = inTitle ? app.game.arena.def.theme : app.game.theme();
     app.game.draw(r, cam, app.clock, theme);
     // Helm-Visier: im Titel (Kamerafahrt um den Altar) trägt niemand einen Helm. Rahmen und Glas werden
@@ -507,9 +418,9 @@ function boot(): void {
       crt: settings.crt,
       sliders: settings.sliders,
       flags: settings.flags(),
-      setPage,
+      setPage: app.settingsMenu.page,
       resMax: r.resMax,
-      setDev,
+      setDev: app.settingsMenu.dev,
       autoFire: settings.autoFire,
       visor: settings.visor,
       helm: helmOn,
@@ -529,8 +440,8 @@ function boot(): void {
       unlockT: progress.unlockT,
       denyT: app.denyT,
       pick: pickSel,
-      setSel,
-      setFrom,
+      setSel: app.settingsMenu.sel,
+      setFrom: app.settingsMenu.from,
       menuSel: app.menuSel,
       pauseSel: app.pauseSel,
       quitHover: app.mode === 'dead' && input.ptrX >= 0 && quitHit(r.W, r.H, input.ptrX, input.ptrY, app.mode),
