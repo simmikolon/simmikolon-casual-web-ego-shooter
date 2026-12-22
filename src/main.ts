@@ -19,8 +19,9 @@ import { Helm } from './game/helm';
 import { Audio } from './audio';
 import { Bot } from './bot';
 import { IDLE } from './app/controls';
+import { Progress } from './app/progress';
 import { Settings } from './app/settings';
-import { keyOf, store } from './app/store';
+import { store } from './app/store';
 import { showArt } from './dev/art';
 import { armTest, dropGates, skipAhead, standAt, testBrood, testCore, testPerks } from './dev/switches';
 import { fillZoo } from './dev/zoo';
@@ -97,21 +98,16 @@ function boot(): void {
   const zoo = params.has('zoo');
 
   // ---- Arenen: Bestwerte (je Arena und Schwierigkeitsgrad), Freischaltungen, Auswahl
-  const best = ARENAS.map((_, i) => DIFFICULTIES.map((_d, d) => store.get(keyOf('best', i, d), 0)));
-  /** längste überlebte Zeit je Arena und Schwierigkeitsgrad in Sekunden */
-  const bestTime = ARENAS.map((_, i) => DIFFICULTIES.map((_d, d) => store.get(keyOf('time', i, d), 0)));
-  const open = ARENAS.map((a, i) => i === 0 || a.unlockMinutes <= 0 || params.has('unlock') || store.get('open.' + a.id, 0) !== 0);
-  // wer die Zeit schon geschafft hat – gleich in welchem Schwierigkeitsgrad –, hat die Arena, auch wenn der Merker dazu fehlt
-  for (let i = 1; i < ARENAS.length; i++) if (open[i - 1] && Math.max(...bestTime[i - 1]) >= ARENAS[i].unlockMinutes * 60) open[i] = true;
+  const progress = new Progress(audio, bot);
   let sel = clamp(Math.round(store.get('arena', 0)), 0, ARENAS.length - 1);
-  if (!open[sel]) sel = 0;
+  if (!progress.open[sel]) sel = 0;
   // Zum Entwickeln: ?arena=2 (oder ?arena=krypta) lädt eine Arena direkt, auch wenn sie noch gesperrt ist
   const want = params.get('arena');
   if (want !== null) {
     const i = ARENAS.findIndex((a, k) => a.id === want || String(k + 1) === want);
     if (i >= 0) {
       sel = i;
-      open[i] = true;
+      progress.open[i] = true;
     }
   }
 
@@ -145,15 +141,10 @@ function boot(): void {
   // der Helm (sein Visier ist eine Einstellung)
   const helm = new Helm();
   const helmLight: [number, number, number] = [1, 1, 1];
-  let newBest = false;
   let hadLock = false;
   let clock = 0;
   let last = performance.now();
   let rageSmooth = 0;
-  /** in dieser Partie freigeschaltete Arena (-1 = keine) */
-  let earned = -1;
-  /** > 0, solange die Meldung dazu eingeblendet wird */
-  let unlockT = 0;
   /** > 0 nach dem Versuch, eine gesperrte Arena zu starten */
   let denyT = 0;
   // Segenswahl: markierte Zeile, Sperre gegen versehentliches Bestätigen, aufgelaufene Mausbewegung
@@ -173,7 +164,7 @@ function boot(): void {
   let pauseSel = PAUSE_RESUME;
 
   const start = (): void => {
-    if (!open[sel]) {
+    if (!progress.open[sel]) {
       denyT = 1;
       audio.denied();
       return;
@@ -182,9 +173,9 @@ function boot(): void {
     // jede Partie beginnt damit, dass man den Helm aufsetzt
     helm.reset();
     mode = 'playing';
-    newBest = false;
-    earned = -1;
-    unlockT = 0;
+    progress.newBest = false;
+    progress.earned = -1;
+    progress.unlockT = 0;
     hadLock = input.locked;
     audio.playing = true;
     audio.intensity = 0;
@@ -198,7 +189,7 @@ function boot(): void {
     sel = i;
     denyT = 0;
     audio.click();
-    if (open[sel]) store.set('arena', sel);
+    if (progress.open[sel]) store.set('arena', sel);
     // im Titel zeigt der Hintergrund sofort die gewählte Arena – eine gesperrte als Vorgeschmack
     if (mode === 'title') load(sel);
   };
@@ -212,31 +203,11 @@ function boot(): void {
     if (!bot) store.set('diff', dsel);
   };
 
-  /** Wer lange genug überlebt, schaltet noch in der laufenden Partie die nächste Arena frei. */
-  const checkUnlock = (): void => {
-    const n = shown + 1;
-    if (n >= ARENAS.length || open[n] || game.time < ARENAS[n].unlockMinutes * 60) return;
-    open[n] = true;
-    earned = n;
-    unlockT = 6;
-    audio.unlock();
-    // der Autopilot spielt nur zur Probe – er schaltet nichts dauerhaft frei
-    if (!bot) store.set('open.' + ARENAS[n].id, 1);
-  };
-
-  /** Merkt Bestwert und längste Zeit der Partie (je Arena und Schwierigkeitsgrad) und wählt eine frisch freigeschaltete Arena vor. */
+  /** Merkt, was die Partie gebracht hat, und wählt eine frisch freigeschaltete Arena vor. */
   const record = (): void => {
-    if (game.score > best[shown][played]) {
-      best[shown][played] = game.score;
-      newBest = true;
-      store.set(keyOf('best', shown, played), game.score);
-    }
-    if (game.time > bestTime[shown][played]) {
-      bestTime[shown][played] = Math.floor(game.time);
-      if (!bot) store.set(keyOf('time', shown, played), bestTime[shown][played]);
-    }
-    if (earned >= 0) {
-      sel = earned;
+    progress.record(game, shown, played);
+    if (progress.earned >= 0) {
+      sel = progress.earned;
       if (!bot) store.set('arena', sel);
     }
   };
@@ -253,8 +224,8 @@ function boot(): void {
     mode = 'title';
     menuSel = MENU_START;
     denyT = 0;
-    earned = -1;
-    unlockT = 0;
+    progress.earned = -1;
+    progress.unlockT = 0;
     // frische Arena als Hintergrund der Kamerafahrt – ohne die Reste der letzten Partie
     load(sel);
     if (document.pointerLockElement) document.exitPointerLock();
@@ -300,8 +271,8 @@ function boot(): void {
   // ... ebenso der Knopf zu den Einstellungen und alles im Einstellungsmenü; im Titel fängt nur „Spiel starten“ die Maus ein
   input.keepCursor = (x, y) => {
     if (mode === 'settings' || settingsButtonHit(r.W, r.H, x, y, mode) || quitHit(r.W, r.H, x, y, mode)) return true;
-    if (mode === 'title') return !(open[sel] && menuHit(r.W, r.H, x, y) === MENU_START);
-    if (mode === 'dead') return !open[sel] || selectorHit(r.W, r.H, x, y, mode) !== 0 || diffHit(r.W, r.H, x, y, mode) !== 0;
+    if (mode === 'title') return !(progress.open[sel] && menuHit(r.W, r.H, x, y) === MENU_START);
+    if (mode === 'dead') return !progress.open[sel] || selectorHit(r.W, r.H, x, y, mode) !== 0 || diffHit(r.W, r.H, x, y, mode) !== 0;
     return false;
   };
   window.addEventListener('keydown', (e) => {
@@ -525,7 +496,7 @@ function boot(): void {
     const dt = Math.min(0.05, Math.max(0.0001, (now - last) / 1000));
     last = now;
     clock += dt;
-    unlockT = Math.max(0, unlockT - dt);
+    progress.unlockT = Math.max(0, progress.unlockT - dt);
     denyT = Math.max(0, denyT - dt);
     if (LORE.seen !== loreSaved) {
       // die Ersthinweise auf neue Monster kommen nur die ersten paar Male (der Bot zählt nicht mit)
@@ -653,7 +624,7 @@ function boot(): void {
         // unter dem Blutmond bleibt die Musik oben, auch wenn der Rausch gerade abgekühlt ist
         audio.dread = game.boss !== null;
         audio.intensity = Math.max(game.level - 1 + (game.overdrive > 0 ? 1 : 0), game.boss ? 3 : 0);
-        checkUnlock();
+        progress.checkUnlock(game, shown);
         if (game.choice) {
           // der Fürst ist gefallen: das Spiel hält an, bis ein Segen gewählt ist
           mode = 'choice';
@@ -837,12 +808,12 @@ function boot(): void {
     }
     const helmOn = (worn || helm.seat > 0) && helm.width === r.W;
     // Ziel der laufenden Partie: die nächste Arena, solange sie noch gesperrt ist
-    const next = shown + 1 < ARENAS.length && !open[shown + 1] ? ARENAS[shown + 1] : null;
+    const next = shown + 1 < ARENAS.length && !progress.open[shown + 1] ? ARENAS[shown + 1] : null;
     const ui: Ui = {
       mode,
       clock,
-      best: best[shown][played],
-      newBest,
+      best: progress.best[shown][played],
+      newBest: progress.newBest,
       muted: audio.muted,
       crt: settings.crt,
       sliders: settings.sliders,
@@ -858,15 +829,15 @@ function boot(): void {
       arenas: ARENAS.length,
       sel,
       selName: ARENAS[sel].name,
-      selOpen: open[sel],
+      selOpen: progress.open[sel],
       selNeed: sel > 0 ? 'ÜBERLEBE ' + mmss(ARENAS[sel].unlockMinutes * 60) + ' ' + ARENAS[sel - 1].where : '',
-      selBest: best[sel][dsel],
-      selTime: bestTime[sel][dsel],
+      selBest: progress.best[sel][dsel],
+      selTime: progress.bestTime[sel][dsel],
       diff: DIFFICULTIES[dsel],
       goal: next ? next.unlockMinutes * 60 : 0,
       goalName: next ? next.name : '',
-      earned: earned >= 0 ? ARENAS[earned].name : '',
-      unlockT,
+      earned: progress.earned >= 0 ? ARENAS[progress.earned].name : '',
+      unlockT: progress.unlockT,
       denyT,
       pick: pickSel,
       setSel,
