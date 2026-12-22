@@ -13,6 +13,8 @@
 //   … --frisch                                           den alten Stand neu fahren. Sonst gelten seine abgelegten
 //                                                        Messungen (smoke-out/laeufe/), solange Szenario, Messcode und
 //                                                        Browser dieselben sind: er ändert sich ja nicht mehr
+//   … --voll                                             jedes Bild wirklich malen (Vorgabe: nur die, von denen ein Foto
+//                                                        kommt; die Prüfsumme gilt ohnehin für alle)
 //   … --abdeckung                                        dazu: welche Zeilen des Arbeitsstands in keinem Lauf
 //                                                        dran waren, Rauchtest eingerechnet (siehe abdeckung.mjs)
 //
@@ -31,6 +33,16 @@
 // dem Umbau läuft. Jede Messung: Spielstand, die Werte aus watch, eine Prüfsumme über alle Zahlen
 // im Spiel (ohne Audio) und eine über alle Töne, die es bis dahin angefordert hat (welcher, womit, in
 // welcher Reihenfolge). Am Ende zählt auch, wo die Zufallsfolge steht.
+//
+// Dazu alles, was an den Renderer geht: jeder Zeichenaufruf (welcher Stapel, welche Methode, alle Werte ungerundet),
+// jedes Licht, Grundlicht, Kamera, Farbstimmung – in einer Prüfsumme, die auch die Reihenfolge merkt. Am Ende jeder
+// Messung steht darum z. B. „L41 W80 A66 S9 D3 H120 #1a2b3c4d“: so viele Lichter und Aufrufe je Stapel (world, add,
+// shadows, decals, hud mit hands) im letzten Bild, dann die Summe über alle Bilder bisher. Sie zählt:
+//   - jedes Bild aus 'frames',
+//   - nach jedem Schritt aus 'update' und nach jedem 'eval' ein zusätzliches Bild des Augenblicks (game.draw, ohne HUD).
+//     Was darin gewürfelt wird, wird zurückgedreht: der Spielverlauf bleibt derselbe wie ohne dieses Bild.
+// Im Szenario: h.drawn('saw0') = wie oft dieses Sprite im letzten Bild steht; h.lit((x, y, z, radius, r, g, b) => …) =
+// wie viele Lichter des letzten Bildes die Bedingung erfüllen; h.paint() = jetzt ein Bild des Augenblicks.
 
 import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -46,11 +58,12 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const [file, refArg] = args.filter((a) => !a.startsWith('--'));
 if (!file) {
-  console.error('node scripts/diff-lauf.mjs <szenario.mjs> [alter Stand] [--selbst] [--zeigen] [--nur=<text>] [--seiten=<n>] [--frisch] [--abdeckung]');
+  console.error('node scripts/diff-lauf.mjs <szenario.mjs> [alter Stand] [--selbst] [--zeigen] [--nur=<text>] [--seiten=<n>] [--frisch] [--voll] [--abdeckung]');
   process.exit(2);
 }
 const self = args.includes('--selbst');
 const cover = args.includes('--abdeckung');
+const full = args.includes('--voll');
 const ref = refArg ?? 'HEAD';
 const mod = (await import(pathToFileURL(resolve(file)).href)).default;
 const only = args.find((a) => a.startsWith('--nur='))?.slice(6);
@@ -75,6 +88,7 @@ const INIT = `(() => {
   let s = ${0x5eed} >>> 0;
   Math.random = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  window.__seed = (v) => (v === undefined ? s : (s = v));
   let now = 1000; performance.now = () => now;
   let q = [];
   window.requestAnimationFrame = (cb) => (q.push(cb), q.length);
@@ -101,9 +115,115 @@ const HELPERS = (watch) => {
       return d.value.apply(this, a);
     };
   }
+  // alles, was an den Renderer geht: Aufrufe in ihrer Reihenfolge, mit allen Werten (ungerundet, Bit für Bit)
+  const R = window.__neongruft.r;
+  const batches = new Map([[R.lights, 'L'], [R.world, 'W'], [R.add, 'A'], [R.shadows, 'S'], [R.decals, 'D'], [R.hud, 'H'], [R.hands, 'H']]);
+  const f64 = new Float64Array(1);
+  const u32 = new Uint32Array(f64.buffer);
+  let drw = 0x811c9dc5 | 0;
+  const mix = (v) => {
+    drw = Math.imul(drw ^ v, 0x01000193);
+    drw = (drw << 13) | (drw >>> 19);
+  };
+  const eat = (v) => {
+    if (typeof v === 'number') {
+      f64[0] = v;
+      mix(u32[0]);
+      mix(u32[1]);
+    } else if (typeof v === 'string') for (let i = 0; i < v.length; i++) mix(v.charCodeAt(i));
+    else if (typeof v === 'boolean') mix(v ? 3 : 5);
+    else if (v === undefined) mix(7);
+    else if (v === null) mix(11);
+    else if (typeof v === 'function') mix(13);
+    else if (ArrayBuffer.isView(v) || Array.isArray(v)) {
+      mix(v.length);
+      for (let i = 0; i < v.length; i++) eat(v[i]);
+    } else for (const k of Object.keys(v)) (eat(k), eat(v[k]));
+  };
+  /** Aufrufe je Stapel und die Sprites im laufenden Bild */
+  let count = {};
+  let sprites = new Map();
+  let inside = 0;
+  const hook = (proto, skip) => {
+    for (const [k, d] of Object.entries(Object.getOwnPropertyDescriptors(proto))) {
+      if (skip.includes(k) || typeof d.value !== 'function') continue;
+      proto[k] = function (...a) {
+        // (was eine Methode intern weiterruft – text → rect2d, ring → floorDisc –, zählt als ein Aufruf)
+        if (!inside) {
+          const b = batches.get(this) ?? '?';
+          count[b] = (count[b] ?? 0) + 1;
+          eat(b + k);
+          mix(a.length);
+          for (const v of a) eat(v);
+          if (b === 'W' || b === 'D') sprites.set(a[0], (sprites.get(a[0]) ?? 0) + 1);
+        }
+        inside++;
+        try {
+          return d.value.apply(this, a);
+        } finally {
+          inside--;
+        }
+      };
+    }
+  };
+  hook(Object.getPrototypeOf(R.lights), ['constructor', 'clear', 'sample']);
+  hook(Object.getPrototypeOf(R.world), ['constructor', 'clear', 'v', 'textWidth']);
+  hook(Object.getPrototypeOf(R.add), ['constructor', 'clear', 'v']);
+  /** was nicht über Aufrufe geht: Grundlicht, Himmelslicht, Glutschein */
+  const lamps = () => {
+    const L = R.lights;
+    for (const v of [L.ambient, L.sky, L.skyAt, L.glowAt, L.glowCol, L.glow2At, L.glow2Col, L.spotPos, L.spotDir, L.spotCol]) eat(v);
+  };
+  const begin = R.begin,
+    render = R.render,
+    setMist = R.setMist;
+  R.begin = function () {
+    count = {};
+    sprites = new Map();
+    begin.call(this);
+  };
+  R.render = function (...a) {
+    lamps();
+    for (const v of a) eat(v);
+    return render.apply(this, a);
+  };
+  R.setMist = function (...a) {
+    eat('mist');
+    for (const v of a) eat(v);
+    return setMist.apply(this, a);
+  };
+  // gemalt wird nur, wovon ein Foto kommt: jedes Bild entsteht neu, das vorige wirkt nicht nach (renderer.ts, render)
+  window.__gl = true;
+  for (const k of ['drawArrays', 'drawElements', 'clear']) {
+    const fn = R.gl[k];
+    R.gl[k] = function (...a) {
+      if (window.__gl) fn.apply(this, a);
+    };
+  }
   const h = {
     /** wie oft dieser Ton schon angefordert wurde */
     heard: (k) => heard[k] ?? 0,
+    /** wie oft dieses Sprite im letzten Bild gezeichnet wurde */
+    drawn: (name) => sprites.get(R.world.rects[name]) ?? 0,
+    /** wie viele Lichter des letzten Bildes die Bedingung erfüllen */
+    lit(is) {
+      const { pos: p, col: c, n } = R.lights;
+      let k = 0;
+      for (let i = 0; i < n; i++) if (is(p[i * 4], p[i * 4 + 1], p[i * 4 + 2], p[i * 4 + 3], c[i * 3], c[i * 3 + 1], c[i * 3 + 2])) k++;
+      return k;
+    },
+    /** ein Bild des Augenblicks: gezeichnet, aber nicht gemalt; gewürfelt wird darin ohne Folgen */
+    paint() {
+      const G = g();
+      const seed = window.__seed();
+      R.begin();
+      const th = G.theme();
+      G.draw(R, G.camera(), G.time + 100, th);
+      lamps();
+      eat(th);
+      window.__seed(seed);
+    },
+    picture: () => [...'LWASDH'].map((b) => b + (count[b] ?? 0)).join(' ') + ' #' + (drw >>> 0).toString(16),
     get(paths) {
       for (const p of paths.split('|')) {
         const v = at(g(), p);
@@ -156,7 +276,7 @@ const HELPERS = (watch) => {
       return [r(G.time), r(G.hp), r(G.x), r(G.y), r(G.z), r(G.yaw), G.score, G.kills, G.wave, G.dead, G.lives, en.length, r(en.reduce((s, e) => s + e.x * 1.3 + e.z * 0.7 + e.hp * 0.1, 0)), ...watch.map((w) => {
         const v = h.get(w);
         return typeof v === 'number' ? r(v) : v;
-      }), h.sum(), snd >>> 0].join(' ');
+      }), h.sum(), snd >>> 0, h.picture()].join(' ');
     },
   };
   window.__h = h;
@@ -193,22 +313,28 @@ const steps = async (page, sc, log, keep) => {
     const tag = `${i}:${kind}`;
     if (kind === 'eval') {
       const r = await page.evaluate(`(${a})(window.game, window.__h)`);
-      log.push(`${tag} ${JSON.stringify(r ?? null)} ${await page.evaluate(() => window.__h.probe())}`);
+      log.push(`${tag} ${JSON.stringify(r ?? null)} ${await page.evaluate(() => (window.__h.paint(), window.__h.probe()))}`);
     } else if (kind === 'update' || kind === 'frames') {
       const every = b ?? 20;
+      // kommt vor den nächsten Bildern ein Foto? Dann das letzte dieser Bilder wirklich malen
+      const next = sc.steps.slice(i + 1).find((s) => s[0] === 'shot' || s[0] === 'frames');
+      const photo = next?.[0] === 'shot';
       const out = await page.evaluate(
-        ([kind, n, every]) => {
+        ([kind, n, every, photo, full]) => {
           const g = window.game;
           const idle = { mx: 0, mz: 0, turn: 0, fire: false, alt: false, dash: false };
           const out = [];
           for (let k = 0; k < n; k++) {
-            if (kind === 'update') g.update(1 / 60, idle);
-            else window.__frames(1);
+            window.__gl = full || (photo && k === n - 1);
+            if (kind === 'update') {
+              g.update(1 / 60, idle);
+              window.__h.paint();
+            } else window.__frames(1);
             if ((k + 1) % every === 0 || k === n - 1) out.push(window.__h.probe());
           }
           return out;
         },
-        [kind, a, every],
+        [kind, a, every, photo, full],
       );
       out.forEach((p, k) => log.push(`${tag}.${k} ${p}`));
     } else if (kind === 'shot') {
@@ -250,7 +376,7 @@ const runOld = async (sc) => {
   const keep = args.includes('--zeigen');
   const job = () => page(() => run(browser, sOld.resolvedUrls.local[0], sc, false, keep));
   if (self || keep) return job();
-  const key = createHash('sha1').update([sha, browser.version(), sc.url, JSON.stringify([sc.watch, sc.steps.map((st) => st.map(String)), sc.store]), INIT, HELPERS, run, steps].join('\n')).digest('hex').slice(0, 20);
+  const key = createHash('sha1').update([sha, browser.version(), sc.url, JSON.stringify([sc.watch, sc.steps.map((st) => st.map(String)), sc.store]), INIT, HELPERS, run, steps, full].join('\n')).digest('hex').slice(0, 20);
   const at = join(store, `${sha}-${key}.json`);
   if (existsSync(at) && !args.includes('--frisch')) return JSON.parse(readFileSync(at, 'utf8'));
   const res = await job();
