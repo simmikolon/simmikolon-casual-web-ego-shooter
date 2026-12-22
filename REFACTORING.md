@@ -177,9 +177,8 @@ if (A.hasWater) this.flood.spray(dt);
    `git rev-list --count origin/<Haupt-Branch>..origin/<branch>` prüfen und, was fehlt, zuerst
    hereinholen. In einer Cloud-Sitzung ist der Klon flach: erst `git fetch --unshallow origin`, sonst zählt der
    Befehl für alte Branches Unsinn.
-   Vor 3b und vor 3c geprüft: alles ist im Haupt-Branch, bis auf einen. Bewusst liegen geblieben ist seit 3a
-   `claude/pensive-gates-bop459` (Touch-Steuerung, ein Commit). Er ändert
-   `input.ts`, `hud.ts` und `main.ts` – vor dem Aufteilen von `boot()` entscheiden, ob er zuerst hereinkommt.
+   Vor 3b, 3c und 3d geprüft. Der letzte liegengebliebene, `claude/pensive-gates-bop459` (Touch-Steuerung), ist seit
+   `1e70df0` drin (siehe Stufe 3d).
 
 ## Stufe 3a: Gegner-KI und Spawn-Regie (erledigt)
 
@@ -311,32 +310,37 @@ Sterne, Banner, Mal, Schatten).
 
 ## Stufe 3d: `boot()` (als Nächstes, letzter Teil)
 
-Ausgangsstand ist das Ende von 3c: `e772c0b`, der letzte Commit am Code (danach kam nur noch diese Datei). Nach 3d ist
-der Umbau fertig, und diese Datei wird gelöscht.
+Ausgangsstand ist `1e70df0`: das Ende von 3c (`e772c0b`) mit der Touch-Steuerung (danach kam nur noch diese Datei). Nach
+3d ist der Umbau fertig, und diese Datei wird gelöscht.
 
-**Vorher entscheiden:** der Touch-Branch `claude/pensive-gates-bop459` (Fallstrick 8). Entweder vor 3d hereinholen,
-als eigener Schritt außerhalb des Umbaus, denn er ändert Verhalten (dann neuer Ausgangsstand und neue Grundlinie aus
-dem Stand vor 3d), oder aufgeben. Nach 3d ist er nur noch von Hand zu übertragen.
+**Vorab erledigt: die Touch-Steuerung** (`claude/pensive-gates-bop459`, gemergt). `src/touchpad.ts` (`TouchLayer`) legt auf
+Mobilgeräten Stick, Zielfläche und Knöpfe als HTML über das Bild; `boot()` erzeugt sie nach `input` und ruft je Bild
+`touchPad.update(…)`, gleich nach dem HUD. Dabei angepasst: der Ring des Sticks folgt dem Regler „Laufen“
+(`input.stickRadius`), der Tipp auf die Munitionsanzeige bleibt, Knöpfe und Zielfläche weichen der Kern-Anzeige aus.
+Auf dem Desktop ist alles wie an `e772c0b` (Rauchtest und alle 285 Fälle gleich). Neu in der Grundlinie sind nur die
+Bilder `bild-gruft`, `bild-hoelle` und `waffen-kerne`: das Bildchen `touchbtn` ist weg, der Atlas packt sich um, und
+einzelne Flecken am Boden werden anders gerundet. Aus demselben Grund melden Differenzläufe gegen Stände davor ANDERS.
 
-`main.ts` 143–1616 (unverändert seit `fbbde5a`), fast ganz aus inneren Funktionen gebaut, die sich die Variablen teilen:
+`main.ts` 144–1625 (seit `fbbde5a` kam nur die Touch-Steuerung dazu), fast ganz aus inneren Funktionen gebaut, die sich
+die Variablen teilen:
 
 | Abschnitt | Zeilen | was er sich mit anderen teilt |
 |---|---|---|
-| Aufbau: Renderer, Atlas, Ton, Eingabe | 143 (29) | `r`, `audio`, `input`, `perf`, `bot`, `zoo` – alle |
-| Arenen, Bestwerte, Schwierigkeitsgrad, `load` | 172 (45) | `sel`, `dsel`, `shown`, `played`, `best`, `bestTime`, `open`, `game` |
-| Einstellungen: Regler, Schalter | 217 (43) | `sl`, `autoFire`, `detail`, `crt`, `fx`, `showFps`, `visor` |
-| Stand der Menüs | 260 (27) | `mode`, `menuSel`, `pauseSel`, `pickSel`, `setSel`, `setFrom`, `setPage`, `setDev`, `unlockT`, `denyT` |
-| Partie: `start`, `select`, `setDiff`, `checkUnlock`, `record`, `toTitle`, `pause` | 287 (97) | alles davor |
-| Einstellungsmenü: `openSettings`, `closeSettings`, `changeSetting` | 384 (55) | Einstellungen, `mode`, `helm` |
-| Gesten, Fenster-Ereignisse | 439 (22) | `mode`, `pause`, Menüs |
-| **Bot**: `botPath`, `botSafe`, `botDash`, `botControls`, `botFlee`, `botPick` | 461 (376) | nur `g` und eigener Stand (`botSkill`, `botNoise`, `botField`, `botGoal`, `botDir`, `fleeGoal`) |
-| Steuerung des Menschen | 838 (25) | `input`, `sl`, `autoFire` |
-| Testschalter: `testPerks`, `armTest`, `testBrood`, `testWave` | 864 (48) | nur `params` und `g` |
-| `?sim` (Balance) | 913 (150) | Bot, Testschalter, `sel`, `dsel`; setzt `game` |
-| `?bot&t=`, `?zoo`, `?at`, `?gitter`, Hinweise laden | 1063 (140) | `game`, Testschalter, Bot |
-| Hauptschleife: Hinweise merken, globale Tasten | 1203 (79) | fast alles |
-| … Zustände (`switch (mode)`) | 1282 (202) | fast alles |
-| … Zeichnen, `Ui` für das HUD, Ton | 1484 (130) | fast alles |
+| Aufbau: Renderer, Atlas, Ton, Eingabe | 144 (31) | `r`, `audio`, `input`, `touchPad`, `perf`, `bot`, `zoo` – alle |
+| Arenen, Bestwerte, Schwierigkeitsgrad, `load` | 175 (45) | `sel`, `dsel`, `shown`, `played`, `best`, `bestTime`, `open`, `game` |
+| Einstellungen: Regler, Schalter | 220 (43) | `sl`, `autoFire`, `detail`, `crt`, `fx`, `showFps`, `visor` |
+| Stand der Menüs | 263 (27) | `mode`, `menuSel`, `pauseSel`, `pickSel`, `setSel`, `setFrom`, `setPage`, `setDev`, `unlockT`, `denyT` |
+| Partie: `start`, `select`, `setDiff`, `checkUnlock`, `record`, `toTitle`, `pause` | 290 (97) | alles davor |
+| Einstellungsmenü: `openSettings`, `closeSettings`, `changeSetting` | 387 (55) | Einstellungen, `mode`, `helm` |
+| Gesten, Fenster-Ereignisse | 442 (22) | `mode`, `pause`, Menüs |
+| **Bot**: `botPath`, `botSafe`, `botDash`, `botControls`, `botFlee`, `botPick` | 464 (376) | nur `g` und eigener Stand (`botSkill`, `botNoise`, `botField`, `botGoal`, `botDir`, `fleeGoal`) |
+| Steuerung des Menschen | 841 (25) | `input`, `sl`, `autoFire` |
+| Testschalter: `testPerks`, `armTest`, `testBrood`, `testWave` | 867 (48) | nur `params` und `g` |
+| `?sim` (Balance) | 916 (150) | Bot, Testschalter, `sel`, `dsel`; setzt `game` |
+| `?bot&t=`, `?zoo`, `?at`, `?gitter`, Hinweise laden | 1066 (140) | `game`, Testschalter, Bot |
+| Hauptschleife: Hinweise merken, globale Tasten | 1206 (79) | fast alles |
+| … Zustände (`switch (mode)`) | 1285 (202) | fast alles |
+| … Zeichnen, `Ui` für das HUD, Touch-Ebene, Ton | 1487 (136) | fast alles |
 
 **Vorschlag:**
 
@@ -357,9 +361,9 @@ dem Stand vor 3d), oder aufgeben. Nach 3d ist er nur noch von Hand zu übertrage
   (`shakeX`, `shakeY`), je Bild zweimal, nach dem Zeichnen.
 - Der Rauchtest spielt mit Bot, Zoo und `?sim`; die **Menüs** sieht er kaum. Vor dem Umzug ein Szenario dafür:
   Titel, Arena- und Stufenwahl, Einstellungen (alle Seiten und Geräte), Pause, Segenswahl, Tod, zurück in den Titel –
-  mit Tasten und mit Klicks. Vorbild ist der letzte Fall in `schuss.mjs` (startet mit Enter, ohne Bot). Der
-  Differenzlauf misst dabei schon jeden HUD-Aufruf und die Töne; **dazu nehmen** sollte er, was in `localStorage`
-  landet (Einstellungen, Bestwerte, Freischaltungen).
+  mit Tasten, mit Klicks und mit Berührungen (Playwright mit `hasTouch`). Vorbild ist der letzte Fall in `schuss.mjs`
+  (startet mit Enter, ohne Bot). Der Differenzlauf misst dabei schon jeden HUD-Aufruf und die Töne; **dazu nehmen**
+  sollte er, was in `localStorage` landet (Einstellungen, Bestwerte, Freischaltungen), und was `touchPad.update` bekommt.
 - `window.game` (`?debug`) und `__neongruft` sind die Griffe der Prüfwerkzeuge: sie müssen bleiben.
 
 **In `main.ts` nie gelaufen** (Rauchtest und alle Szenarien, Ende von 3c; die Zeilen stehen nach einem Lauf mit
