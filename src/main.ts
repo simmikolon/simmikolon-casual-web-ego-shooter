@@ -1,17 +1,15 @@
 // Einstieg: baut die Grafiken, startet die Hauptschleife und verwaltet die
 // Spielzustände (Titel -> Spiel -> Pause/Segenswahl/Tod -> Neustart oder zurück zum Titel) samt
 // Arena-Auswahl, Schwierigkeitsgrad und Freischaltungen.
-import { Renderer, type Camera, type RGB } from './gfx/renderer';
+import { Renderer } from './gfx/renderer';
 import { buildAtlas } from './gfx/atlas';
 import { buildTiles } from './art/tiles';
 import { T } from './art/tiles/ids';
 import { buildSprites } from './art/sprites';
 import { buildFont } from './art/font';
-import { buildVisor } from './art/visor';
 // (game.ts muss hier stehen, vor allem aus app/, dev/ und hud.ts: es legt fest, in welcher Folge Unwetter, Schnee und
 // Hölle beim Laden würfeln – daran hängen die Partien des Rauchtests)
 import './game/game';
-import { EYE } from './game/common';
 import { Audio } from './audio';
 import { App } from './app/app';
 import { globalKeys, listen, readIntent } from './app/controls';
@@ -19,8 +17,8 @@ import { LoreLog } from './app/lore';
 import { deadScreen } from './app/menus/dead';
 import { pauseMenu } from './app/menus/paused';
 import { titleMenu } from './app/menus/title';
+import { Picture } from './app/picture';
 import { play } from './app/play';
-import { uiState } from './app/ui';
 import { showArt } from './dev/art';
 import { simulate } from './dev/sim';
 import { dropGates, skipAhead, standAt } from './dev/switches';
@@ -28,10 +26,6 @@ import { fillZoo } from './dev/zoo';
 import { Input } from './input';
 import { Perf } from './perf';
 import { TouchLayer } from './touchpad';
-import {
-  drawHud,
-} from './hud';
-import { clamp } from './core/util';
 import { params } from './params';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
@@ -65,10 +59,9 @@ function boot(): void {
   // Touch-Steuerung (Stick links, Zielfläche und Knöpfe rechts) – nur auf Mobilgeräten bzw. bei Berührung
   const touchPad = new TouchLayer(input, canvas);
   const app = new App(r, audio, input);
+  const picture = new Picture(app, touchPad, perf);
   const { settings, progress, helm } = app;
-  const helmLight: [number, number, number] = [1, 1, 1];
   let last = performance.now();
-  let rageSmooth = 0;
   listen(app);
   if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__neongruft = { audio, game: () => app.game, mode: () => app.mode, helm, r };
 
@@ -87,7 +80,6 @@ function boot(): void {
     fillZoo(app.game);
   }
 
-  const noHud = params.has('nohud');
   // Für Tests in der Konsole: ?debug legt die laufende Partie als window.game offen
   if (params.has('debug')) Object.defineProperty(window, 'game', { get: () => app.game });
   standAt(app.game);
@@ -138,77 +130,8 @@ function boot(): void {
         break;
     }
 
-    // ---- Zeichnen
-    r.begin();
-    let cam: Camera;
-    if (app.inTitle) {
-      // Kamerafahrt um den Altar
-      const a = app.clock * 0.12;
-      const al = app.game.arena.def.altar;
-      cam = { x: al.x + Math.cos(a) * 4.2, y: app.game.arena.baseAt(al.x, al.z) + EYE + 0.1, z: al.z + Math.sin(a) * 4.2, yaw: a + Math.PI + 0.35, roll: 0 };
-    } else {
-      cam = app.game.camera();
-    }
-    // im Titel steht die Arena in ihrem eigenen Licht, im Spiel färbt der Blutmond mit
+    picture.draw(dt);
     const inTitle = app.inTitle;
-    const theme = inTitle ? app.game.arena.def.theme : app.game.theme();
-    app.game.draw(r, cam, app.clock, theme);
-    // Helm-Visier: im Titel (Kamerafahrt um den Altar) trägt niemand einen Helm. Rahmen und Glas werden
-    // für das Bildformat gebaut, sobald man ihn zum ersten Mal braucht – und neu, wenn es sich ändert.
-    const worn = settings.visor && !inTitle;
-    if (worn && helm.width !== r.W) {
-      const art = buildVisor(r.W, r.H);
-      r.setVisor(art);
-      helm.fit(art);
-    }
-    // Detail, Sichtfeld und Bewegungsunschärfe aus den Einstellungen – für die Welt, das Visier und die Unschärfe
-    r.setScale(settings.detail ? 2 : 1);
-    r.fovY = (settings.sliders.fov * Math.PI) / 180;
-    helm.tanY = Math.tan(r.fovY / 2);
-    helm.blurAmt = settings.sliders.blur;
-    const live = app.mode === 'playing' || app.mode === 'dead';
-    const seated = helm.update(dt, app.game, cam, worn, live);
-    if (seated) audio.helm(seated > 0);
-    if (helm.dirty) {
-      r.setGlass(helm.glass);
-      helm.dirty = false;
-    }
-    const helmOn = (worn || helm.seat > 0) && helm.width === r.W;
-    // &nohud: nur die Welt, für Bilder
-    if (!noHud) drawHud(r, app.game, uiState(app, helmOn));
-    touchPad.update({
-      playing: app.mode === 'playing' && !app.bot && !app.zoo && !noHud,
-      dashReady: app.game.dashCool <= 0 && app.game.dashT <= 0,
-      dashK: 1 - app.game.dashCool / app.game.dashWait,
-      altReady: app.game.discharge.ready,
-    });
-
-    // auf Rahmen und Glas fällt das Licht, in dem man steht
-    const helmTint = (): RGB => {
-      r.lights.sample(cam.x, cam.y, cam.z, helmLight, 0.3);
-      for (let i = 0; i < 3; i++) helmLight[i] = Math.min(1.25, helmLight[i]);
-      return helmLight;
-    };
-    const rage = inTitle ? 0 : clamp((app.game.heat - 0.4) / 0.6, 0, 1);
-    rageSmooth += (rage - rageSmooth) * Math.min(1, dt * 4);
-    const sh = app.mode === 'playing' || app.mode === 'dead' ? app.game.shake : 0;
-    perf.gpuBegin();
-    r.render(cam, theme, app.clock, {
-      hurt: inTitle ? 0 : app.game.hurtFlash,
-      // im Sprung reißen die Farbsäume kurz auf, wie im Rausch
-      rage: rageSmooth * (app.game.overdrive > 0 ? 0.8 + 0.2 * Math.sin(app.clock * 12) : 0.75) + (app.mode === 'playing' && app.game.dashT > 0 ? 0.7 : 0),
-      dead: app.mode === 'dead' ? Math.min(1, app.game.deadT * 1.5) : 0,
-      flash: inTitle ? 0 : app.game.screenFlash,
-      shakeX: (Math.random() - 0.5) * sh * 2.6,
-      shakeY: (Math.random() - 0.5) * sh * 2.6,
-      crt: settings.crt,
-      ...settings.fx,
-      // ohne Helm verwischt ein eigener Durchgang die Welt (mit Helm tut es der Visier-Shader)
-      blur: !helmOn && live && settings.sliders.blur > 0 ? helm.blur(r.H) : null,
-      flood: inTitle ? 0 : app.game.flood.level,
-      visor: helmOn ? helm.params(app.mode !== 'playing', helmTint(), clamp(app.game.gun.muzzle * 0.5 + app.game.screenFlash, 0, 1)) : null,
-    });
-    perf.gpuEnd();
     // die Wasserfälle rauschen, je näher man ihnen steht (im Titel: wie vom Altar aus)
     audio.setFalls(app.mode === 'paused' || app.mode === 'settings' ? 0 : inTitle ? app.game.fallVol * 0.6 : app.game.fallVol);
     // über der Sturmfeste regnet und stürmt es: draußen hell und laut, unter Dach dumpf
