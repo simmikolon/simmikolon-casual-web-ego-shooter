@@ -1,0 +1,119 @@
+// Was nur kurz aufleuchtet oder liegen bleibt, gleich wer es ausgelöst hat: Blutflecken, Leuchtspuren,
+// Kettenblitze, Schockwellen, Blitze und Feuerbälle. Ihre Listen führt Game (decals, tracers, arcs, rings,
+// flashes); hineingelegt wird überall, wo etwas einschlägt, platzt oder zündet.
+//
+// Von außen: Game.draw() ruft jede Funktion an ihrer Stelle – und nur einmal je Bild, denn drawArcs würfelt.
+import type { Game } from '../game';
+import type { Camera, LightSet, Renderer } from '../../gfx/renderer';
+import { lerp, rand } from '../../core/util';
+import { CORES } from '../data/arms';
+
+const tmpL: [number, number, number] = [1, 1, 1];
+
+/** Schockwellen, die leuchten */
+export function ringLights(g: Game, L: LightSet): void {
+  const A = g.arena;
+  for (const ring of g.rings) {
+    if (ring.glow <= 0) continue;
+    const k = (1 - ring.t / ring.life) * ring.glow;
+    L.add(ring.x, A.groundAt(ring.x, ring.z) + 0.6, ring.z, ring.radius * 1.9, ring.col[0] * k, ring.col[1] * k, ring.col[2] * k);
+  }
+}
+
+/** Blitze und Feuerbälle */
+export function flashLights(g: Game, L: LightSet): void {
+  for (const f of g.flashes) {
+    const k = (1 - f.t / f.life) * 2.2;
+    L.add(f.x, f.y, f.z, f.radius, f.col[0] * k, f.col[1] * k, f.col[2] * k);
+  }
+}
+
+/** Blutflecken */
+export function drawDecals(g: Game, r: Renderer): void {
+  const L = r.lights;
+  for (const d of g.decals) {
+    L.sample(d.x, d.y + 0.1, d.z, tmpL);
+    const fade = d.t > 26 ? 1 - (d.t - 26) / 4 : Math.min(1, d.t * 8);
+    r.decals.floorQuad(r.rects['splat' + d.spr], d.x, d.y + 0.012, d.z, d.size, d.rot, tmpL, d.col, fade, 0.3);
+  }
+}
+
+/** Leuchtspuren: ein kurzes Stück Licht, das den Strahl entlangrast */
+export function drawTracers(g: Game, r: Renderer, cam: Camera): void {
+  for (const t of g.tracers) {
+    const f = t.t / t.life;
+    const h = Math.min(1, f * 1.5 + 0.25),
+      tl = Math.max(0, h - 0.45);
+    const ax = lerp(t.ax, t.bx, tl),
+      ay = lerp(t.ay, t.by, tl),
+      az = lerp(t.az, t.bz, tl);
+    const bx = lerp(t.ax, t.bx, h),
+      by = lerp(t.ay, t.by, h),
+      bz = lerp(t.az, t.bz, h);
+    const a = 1 - f * 0.6;
+    r.add.beam(ax, ay, az, bx, by, bz, cam.x, cam.y, cam.z, t.w, t.col[0], t.col[1], t.col[2], a);
+  }
+}
+
+/** Kettenblitze: gezackt und jedes Bild neu gewürfelt, damit sie knistern */
+export function drawArcs(g: Game, r: Renderer, cam: Camera, rx: number, rz: number): void {
+  for (const a of g.arcs) {
+    const fade = 1 - (a.t / a.life) * 0.7;
+    const c = a.col ?? CORES.arc.col;
+    const pts = a.pts;
+    // ein Stück zur Kamera gezogen, sonst verschwindet der Blitz hinter den Monstern
+    const ox = -Math.cos(cam.yaw) * 0.4,
+      oz = -Math.sin(cam.yaw) * 0.4;
+    for (let i = 0; i + 5 < pts.length; i += 3) {
+      let px = pts[i] + ox,
+        py = pts[i + 1],
+        pz = pts[i + 2] + oz;
+      const ex = pts[i + 3] + ox,
+        ey = pts[i + 4],
+        ez = pts[i + 5] + oz;
+      const sx = px,
+        sy = py,
+        sz = pz;
+      for (let k = 1; k <= 3; k++) {
+        let qx = lerp(sx, ex, k / 3),
+          qy = lerp(sy, ey, k / 3),
+          qz = lerp(sz, ez, k / 3);
+        if (k < 3) {
+          qx += rand(-0.16, 0.16);
+          qy += rand(-0.16, 0.16);
+          qz += rand(-0.16, 0.16);
+        }
+        r.add.beam(px, py, pz, qx, qy, qz, cam.x, cam.y, cam.z, 0.045, c[0], c[1], c[2], fade * 0.9);
+        r.add.beam(px, py, pz, qx, qy, qz, cam.x, cam.y, cam.z, 0.016, 1, 1, 1, fade);
+        px = qx;
+        py = qy;
+        pz = qz;
+      }
+      r.add.disc(rx, rz, ex, ey, ez, 0.3, c[0], c[1], c[2], fade * 0.8);
+    }
+  }
+}
+
+/** Schockwelle der Entladung: Ring, der über den Boden rast */
+export function drawRings(g: Game, r: Renderer): void {
+  const A = g.arena;
+  for (const ring of g.rings) {
+    if (ring.t < 0) continue;
+    const k = ring.t / ring.life;
+    const rad = ring.radius * (0.25 + 0.75 * (1 - (1 - k) * (1 - k)));
+    r.add.ring(ring.x, Math.max(A.groundAt(ring.x, ring.z), g.flood.level) + 0.03, ring.z, rad, ring.col[0], ring.col[1], ring.col[2], (1 - k) * 1.3);
+  }
+}
+
+/** Explosionen und Todesblitze als Feuerball */
+export function drawFlashes(g: Game, r: Renderer, rx: number, rz: number): void {
+  for (const f of g.flashes) {
+    const k = f.t / f.life;
+    if (f.ball > 0) {
+      r.add.disc(rx, rz, f.x, f.y, f.z, f.ball * (0.5 + k * 0.9), f.col[0], f.col[1], f.col[2], (1 - k) * 1.2);
+      r.add.disc(rx, rz, f.x, f.y, f.z, f.ball * (0.25 + k * 0.5), 1, 0.95, 0.7, (1 - k) * 1.2);
+    } else {
+      r.add.disc(rx, rz, f.x, f.y, f.z, 0.3 + k * 0.5, f.col[0], f.col[1], f.col[2], (1 - k) * 0.8);
+    }
+  }
+}
