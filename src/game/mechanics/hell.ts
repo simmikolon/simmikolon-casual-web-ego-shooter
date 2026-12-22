@@ -535,7 +535,7 @@ export class Hell {
       const n = Math.min(9, Math.ceil(l / 1.9) + 2);
       for (let i = 1; i <= n; i++) this.call(e.x + (dx / l) * i * 1.9, e.z + (dz / l) * i * 1.9, 0.75 + i * 0.12);
     } else {
-      const n = Math.min(8, 4 + g.bossCount);
+      const n = Math.min(8, 4 + g.lord.count);
       for (let i = 0; i < n; i++) {
         let x = g.x + g.pvx * 0.5,
           z = g.z + g.pvz * 0.5;

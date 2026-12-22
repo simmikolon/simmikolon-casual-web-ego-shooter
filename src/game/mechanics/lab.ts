@@ -583,7 +583,7 @@ export class Lab {
     this.cutter = {
       t: 0,
       warn: CUT_WARN,
-      len: CUT_TIME + Math.min(1.5, 0.5 * (g.bossCount - 1)),
+      len: CUT_TIME + Math.min(1.5, 0.5 * (g.lord.count - 1)),
       // der Spieler steht zu Beginn genau zwischen zwei Armen
       a: Math.atan2(g.z - e.z, g.x - e.x) + Math.PI / arms,
       w: (Math.random() < 0.5 ? 1 : -1) * CUT_SPEED * (rage ? 1.2 : 1),
@@ -599,7 +599,7 @@ export class Lab {
   castSweep(hot = false): void {
     const g = this.g;
     const e = g.boss;
-    if (!g.tech || !e || e.state === S_DYING || this.cutter) return;
+    if (!g.lord.tech || !e || e.state === S_DYING || this.cutter) return;
     this.sweep(e, false);
     if (hot) this.cutter!.t = CUT_WARN + 0.4;
     // gleich vermessen, damit er auch im stehenden Bild zu sehen ist

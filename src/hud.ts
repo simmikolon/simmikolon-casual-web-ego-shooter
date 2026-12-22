@@ -624,7 +624,7 @@ function drawChoice(r: Renderer, g: Game, ui: Ui, choice: readonly PerkId[]): vo
   title(r, 'SEGEN', 14, 4, WHITE, [0.85, 0.12, 0.75], ui.clock);
   // woher der Segen kommt: vom gefallenen Fürsten oder aus der vollen Seelenschale
   if (g.choiceWhy === 'altar') tagline(r, [['DIE SEELENSCHALE IST VOLL', SOUL]], 48);
-  else tagline(r, [[g.bossName, g.bossCol], ['IST GEFALLEN', LAV]], 48);
+  else tagline(r, [[g.lord.name, g.lord.col], ['IST GEFALLEN', LAV]], 48);
   const nudge = Math.round(Math.sin(ui.clock * 6) * 1.5);
   choice.forEach((id, i) => {
     const p = PERKS[id];
@@ -923,7 +923,7 @@ function drawDead(r: Renderer, g: Game, ui: Ui): void {
       ['KERNE', '' + g.corePicks, LAV],
       ['ENTLADUNGEN', '' + g.discharges, LAV],
     ];
-    if (g.bossKills > 0) more.push(['FÜRSTEN', '' + g.bossKills, CURSE]);
+    if (g.lord.kills > 0) more.push(['FÜRSTEN', '' + g.lord.kills, CURSE]);
     keyLine(r, more, cx, (cy += 10), DIM, LAV);
     if (L.perks >= 0) perkRow(r, g, cx, y + L.perks, 16, true);
     // Freischaltung: geschafft – oder wie viel noch fehlt
@@ -1455,7 +1455,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     // Welle, ihr Mutator (in seiner Farbe) und der Zorn: so viele Fürsten sind gefallen
     const wTxt = 'WELLE ' + g.wave,
       mTxt = g.mutator ? '  ' + MUTATORS[g.mutator].name : '',
-      zTxt = g.bossKills > 0 ? '   ZORN ' + g.bossKills : '';
+      zTxt = g.lord.kills > 0 ? '   ZORN ' + g.lord.kills : '';
     const wx0 = Math.round(cx - hud.textWidth(wTxt + mTxt + zTxt) / 2);
     hud.text(wTxt, wx0, 17, 1, DIM);
     if (g.mutator) hud.text(mTxt, wx0 + hud.textWidth(wTxt), 17, 1, MUTATORS[g.mutator].col, 0, 0.4);
@@ -1468,9 +1468,9 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       const raging = boss.hp < boss.maxHp * 0.4;
       const fw = W >= 380 ? 150 : 118;
       const fx0 = Math.round(cx - fw / 2);
-      const bc = g.bossCol;
+      const bc = g.lord.col;
       const fc: RGB = raging ? (Math.floor(ui.clock * 8) & 1 ? BLOOD : [1, 0.6, 0.5]) : bc;
-      hud.text(g.bossName, cx, 27, 1, raging ? BLOOD : bc, 0.5, 0.4);
+      hud.text(g.lord.name, cx, 27, 1, raging ? BLOOD : bc, 0.5, 0.4);
       hud.fill(fx0 - 1, 37, fw + 2, 6, INK);
       hud.fill(fx0, 38, fw, 4, [0.16, 0.05, 0.14]);
       if (k > 0) hud.fill(fx0, 38, Math.max(1, Math.round(fw * k)), 4, fc, 0.5 + boss.flash * 0.5);

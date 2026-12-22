@@ -25,5 +25,5 @@ const shots = [['frames', 20, 10], ['shot'], ['frames', 12, 4], ['shot'], ['fram
 export default [
   { name: 'schnee: Whiteout, Bilder', url: '?arena=frostwarte&bot&whiteout=12', watch: W, steps: [['frames', 150, 50], ['shot'], ['frames', 300, 60], ['shot'], ['frames', 600, 100], ['shot']] },
   { name: 'schnee: Eiszapfen erzwungen', url: '?arena=frostwarte&bot', watch: W, steps: [['frames', 300, 100], ['eval', volley], ['update', 30, 6], ...shots, ['eval', volley], ['update', 50, 10], ...shots] },
-  { name: 'schnee: Frostfürst, sein Tod', url: '?arena=frostwarte&bot', watch: W, steps: [['frames', 120, 60], ['eval', '(g) => (g.spawnBoss(), !!g.boss)'], ['frames', 900, 60], ['shot'], ['eval', fall], ['frames', 60, 10], ['shot'], ['frames', 300, 60], ['shot']] },
+  { name: 'schnee: Frostfürst, sein Tod', url: '?arena=frostwarte&bot', watch: W, steps: [['frames', 120, 60], ['eval', "(g, h) => (h.call('lord.appear|spawnBoss'), !!g.boss)"], ['frames', 900, 60], ['shot'], ['eval', fall], ['frames', 60, 10], ['shot'], ['frames', 300, 60], ['shot']] },
 ];

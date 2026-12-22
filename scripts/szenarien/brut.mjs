@@ -5,7 +5,7 @@
 const L = (p) => `lab.${p}|${p}`;
 const W = ['foot.risen|risen', 'shots.wailsShot|wailsShot', 'flayer.hits|hookHits', 'basilisk.broken|gazesBroken', 'pyro.thrown|ballsThrown', 'pyro.hits|ballHits', 'pyro.kills|ballKills', 'bat.dives|stoopsMade', 'bat.bites|stoopBites', 'bat.shotDown|stoopsShot', 'ownGoals', 'wrath', 'bossKills', 'hp', L('laserHits'), L('laserKills'), L('beamHits'), L('tankBursts'), 'hell.ignitions|ignitions'];
 
-const spawn = (kinds, r = 5) => `(g) => {
+const spawn = (kinds, r = 5) => `(g, h) => {
   const A = g.arena;
   const out = [];
   ${JSON.stringify(kinds)}.forEach((t, i) => {
@@ -13,7 +13,7 @@ const spawn = (kinds, r = 5) => `(g) => {
     let x = g.x + Math.cos(a) * ${r}, z = g.z + Math.sin(a) * ${r};
     if (A.isSolid(x, z)) { x = g.x + Math.cos(a) * 2; z = g.z + Math.sin(a) * 2; }
     if (A.isSolid(x, z)) { x = g.x; z = g.z; }
-    const e = g.spawn(t, x, z);
+    const e = h.call('brood.spawn|spawn', t, x, z);
     out.push(e.type);
   });
   return out;
@@ -32,7 +32,7 @@ export default [
   },
   { name: 'brut: Hölle im Funkensturm', url: '?arena=hoelle&bot&funkensturm=4', watch: W, steps: [['frames', 60, 30], ['eval', spawn(['bat', 'bat', 'bat', 'bat', 'bat', 'imp', 'imp', 'imp', 'imp', 'basilisk', 'pyro'])], ...run(1200, 100), ['shot']] },
   { name: 'brut: Raketen gegen Klageschreie', url: '?arena=krypta&bot&waffe=rocket', watch: W, steps: [['frames', 60, 30], ['eval', spawn(['banshee', 'banshee', 'banshee', 'pyro'], 7)], ...run(900, 90), ['shot']] },
-  { name: 'zorn: spät, jenseits des Knicks', url: '?arena=gruft&bot&t=60', watch: W, steps: [['frames', 30, 30], ['eval', '(g) => ((g.bossKills = 8), g.bossKills)'], ...run(1200, 100), ['shot']] },
+  { name: 'zorn: spät, jenseits des Knicks', url: '?arena=gruft&bot&t=60', watch: W, steps: [['frames', 30, 30], ['eval', '(g) => ((g.lord ?? g)[g.lord ? "kills" : "bossKills"] = 8)'], ...run(1200, 100), ['shot']] },
   {
     name: 'pforten: Front, Übergang, Zange',
     url: '?arena=beinhaus&bot',

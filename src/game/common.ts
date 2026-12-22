@@ -27,6 +27,7 @@ export const S_SPAWN = 0,
   S_DOWN = 7;
 
 export const WHITE: RGB = [1, 1, 1];
+export const BLOOD: RGB = [1, 0.22, 0.26];
 export const SPARK: RGB = [1, 0.85, 0.4];
 /** Farbe der Eissiegel, ihres Lichts und der Zauber des Frostfürsten */
 export const RIME: RGB = [0.45, 0.92, 1];
@@ -55,3 +56,5 @@ export const DUST: RGB = [0.6, 0.62, 0.56];
 export const BLOOD_VEIL: RGB = [0.42, 0.14, 0.17];
 
 export const mix3 = (a: RGB, b: RGB, k: number): RGB => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
+/** So lange fällt nach einem Lebenslicht keines mehr (s) */
+export const LIFE_COOL = 120;

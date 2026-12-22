@@ -1,0 +1,491 @@
+// Der Fürst: wer hier herrscht (Arena.def.bossKind), sein Auftritt, seine Zauber, die Glutsäulen
+// (omens), sein Fall und die Beute. Wann er kommt, bestimmt die Regie; g.boss ist der Fürst,
+// solange einer lebt – ihn lesen auch Anzeige, Ton und Mechaniken.
+//
+// Was die Fürsten der Arenen rufen, liegt bei deren Mechaniken: storm.lordCall/lordVolley,
+// snow.lordVolley, hell.lordCall/lordVolley, lab.lordCall/sweep, mist.lordCall, gates.lordShift, flood.start.
+// ACT_BLINK, BLINK_TIME, BOSS_RAGE und OMEN_BURN liest draw().
+import type { Enemy, Omen, PickupKind } from '../entities';
+import type { ArenaDef } from '../arena-def';
+import type { Game } from '../game';
+import type { RGB } from '../../gfx/renderer';
+import { rand } from '../../core/util';
+import { BLOOD, BURN_TIME, EYE, FLAME, LIFE_COOL, PLAYER_R, RIME, S_CHASE, S_DYING, S_RECOVER, S_SPAWN, S_WINDUP, WHITE } from '../common';
+import { ASH, ASH_LORD, CURSE, ENEMIES, HELL_LORD, INFERNO, PLASM, TECH_LORD } from '../data/enemies';
+import type { CoreKind } from '../data/arms';
+import { TIDE } from '../mechanics/flood';
+import { MIST_COL } from '../mechanics/mist';
+import { LASER_COL } from '../mechanics/lab';
+import { VOLT } from '../mechanics/storm';
+import { WHITE_TIME } from '../mechanics/snow';
+import { METEOR_SEAR } from '../mechanics/hell';
+import { tmpDir } from './common';
+
+const BOSS_HP = 130;
+/** jeder weitere Fürst hält so viel mehr aus */
+const BOSS_HP_STEP = 80;
+const BOSS_SPAWN = 1.3;
+const BOSS_DIE = 1.5;
+/** Unter diesem Anteil seiner Leben gerät er in Raserei: schnellere, dichtere Zauber */
+export const BOSS_RAGE = 0.4;
+/** Nach seinem Fall kommt so lange kein Nachschub */
+const BOSS_CALM = 3.5;
+// seine Zauber: Fächer, Ring und Beschwörung reihum, der Sprung durch den Raum nach Bedarf
+export const ACT_BLINK = 3;
+const ACT_FAN = 0,
+  ACT_RING = 1,
+  ACT_SUMMON = 2,
+  // nur der Flutfürst: das Wasser steigt
+  ACT_FLOOD = 4,
+  // nur der Sturmfürst: er ruft die Gewitterfront
+  ACT_STORM = 5,
+  // nur der Frostfürst: er ruft den Whiteout
+  ACT_WHITE = 6,
+  // nur der Höllenfürst: er ruft den Funkensturm
+  ACT_CINDER = 7,
+  // nur der Maschinenfürst: er löst die Abriegelung aus
+  ACT_LOCK = 8,
+  // nur der Nebelfürst: er ruft die Nebelflut
+  ACT_MIST = 9;
+export const BLINK_TIME = 0.32;
+/** So lange steht eine Glutsäule nach dem Ausbruch (nur Schau – getroffen wird im ersten Augenblick) */
+export const OMEN_BURN = 0.45;
+
+export class Lord {
+  /** die Arena hat ihren eigenen Fürsten: den Aschefürsten mit seinen Glutsäulen */
+  readonly ash: boolean;
+  /** ... den Gebeinfürsten, der über die Fallgitter gebietet */
+  readonly bone: boolean;
+  /** ... den Flutfürsten, der das Wasser steigen lässt */
+  readonly tide: boolean;
+  /** ... den Sturmfürsten, der Blitze und die Gewitterfront ruft */
+  readonly storm: boolean;
+  /** ... den Frostfürsten: Reifkugeln, Eiszapfen und der Whiteout */
+  readonly frost: boolean;
+  /** ... den Höllenfürsten: Pechschädel, Glutbrocken und der Funkensturm */
+  readonly hell: boolean;
+  /** ... den Maschinenfürsten: Schneidstrahl und Abriegelung */
+  readonly tech: boolean;
+  /** ... oder den Nebelfürsten, der die Nebelflut ruft – ist nichts davon gesetzt, herrscht der Gruftfürst */
+  readonly mist: boolean;
+  /** Male der Glutsäulen, die der Asche- und der Höllenfürst aus dem Boden brechen lassen */
+  omens: Omen[] = [];
+  /** der wievielte Fürst zuletzt erschienen ist – und wie viele gefallen sind */
+  count = 0;
+  kills = 0;
+
+  constructor(
+    private readonly g: Game,
+    kind: ArenaDef['bossKind'],
+  ) {
+    this.ash = kind === 'ash';
+    this.bone = kind === 'bone';
+    this.tide = kind === 'tide';
+    this.storm = kind === 'storm';
+    this.frost = kind === 'frost';
+    this.hell = kind === 'hell';
+    this.tech = kind === 'tech';
+    this.mist = kind === 'mist';
+  }
+
+  /** Farbe der Zauber des Fürsten dieser Arena */
+  get col(): RGB {
+    return this.ash ? ASH : this.tide ? TIDE : this.storm ? VOLT : this.frost ? RIME : this.hell ? INFERNO : this.tech ? PLASM : CURSE;
+  }
+
+  /** Name des Fürsten dieser Arena */
+  get name(): string {
+    const g = this.g;
+    return g.arena.def.boss ?? 'DER GRUFTFÜRST';
+  }
+
+  /** Der Fürst erscheint – möglichst mit freier Sicht auf den Spieler, damit man ihn kommen sieht. */
+  appear(): void {
+    const g = this.g;
+    const n = ++this.count;
+    const p = g.arena.randomTall(g.x, g.z, 5.5, 9);
+    const e = g.spawn('lord', p.x, p.z);
+    if (this.ash) e.def = ASH_LORD;
+    if (this.hell) e.def = HELL_LORD;
+    if (this.tech) e.def = TECH_LORD;
+    e.hp = e.maxHp = Math.round((BOSS_HP + BOSS_HP_STEP * (n - 1)) * g.diff.bossHp);
+    e.spawnT = BOSS_SPAWN;
+    e.dieT = BOSS_DIE;
+    e.cool = 0.7;
+    g.boss = e;
+    g.bossIn = 0;
+    g.flashes.push({ x: p.x, y: e.y + 1.2, z: p.z, radius: 12, col: this.col, t: 0, life: 0.9, ball: 1.2 });
+    g.parts.burst(p.x, e.y + 1.2, p.z, 50, this.col, 5, 1, 0.07, 3);
+    g.shake = Math.min(2.5, g.shake + 1);
+    g.sfx.bossSpawn();
+  }
+
+  /**
+   * Der Fürst hält Abstand, umkreist den Spieler und wirkt reihum seine Zauber: Fluchfächer,
+   * Fluchring, Irrlichter beschwören. Wer ihm zu nahe kommt oder sich vor ihm versteckt, dem
+   * entzieht er sich mit einem Sprung durch den Raum. Schreibt die Wunschbewegung nach tmpDir.
+   *
+   * Der Aschefürst wirft statt Flüchen Glutgeschosse und lässt statt des Rings Glutsäulen aus
+   * dem Boden brechen (siehe erupt).
+   *
+   * Der Höllenfürst wirft Pechschädel, ruft statt des Rings den Funkensturm und lässt Glutbrocken
+   * regnen (siehe hell.lordVolley) – wer sich vor ihnen unter ein Dach rettet, unter dem bricht die Glut hervor.
+   */
+  step(e: Enemy, dt: number, dist: number, ux: number, uz: number): void {
+    const g = this.g;
+    const A = g.arena;
+    const d = e.def;
+    const rage = e.hp < e.maxHp * BOSS_RAGE;
+    // der erste Fürst lässt sich Zeit, jeder weitere zaubert etwas schneller – in Raserei erst recht
+    // (und je nach Schwierigkeitsgrad gemächlicher oder hastiger)
+    const tempo = ((rage ? 0.62 : 1) * Math.max(0.7, 1.14 - (this.count - 1) * 0.07)) / g.diff.speed;
+    e.blind = A.sight(e.x, e.y + 1.2, e.z, g.x, g.y + EYE, g.z) ? 0 : e.blind + dt;
+    e.near = dist < 3 ? e.near + dt : 0;
+    tmpDir.x = tmpDir.z = 0;
+    let cy = e.y + d.fly + d.h * 0.55;
+    const col = this.col;
+
+    if (e.state === S_CHASE) {
+      const side = Math.sin(e.anim * 0.35 + e.seed) > 0 ? 1 : -1;
+      if (dist > 9) {
+        tmpDir.x = ux * d.speed;
+        tmpDir.z = uz * d.speed;
+      } else if (dist < 5) {
+        tmpDir.x = (-ux * 0.85 - uz * side * 0.5) * d.speed;
+        tmpDir.z = (-uz * 0.85 + ux * side * 0.5) * d.speed;
+      } else {
+        tmpDir.x = -uz * side * d.speed * 0.7;
+        tmpDir.z = ux * side * d.speed * 0.7;
+      }
+      if (e.cool > 0 || g.dead) return;
+      if (e.near > 0.6 || e.blind > 1.5 || dist > 13) {
+        e.act = ACT_BLINK;
+      } else {
+        e.act = e.actN++ % 3;
+        // genug Irrlichter unterwegs? Dann lieber noch ein Fächer
+        let skulls = 0;
+        for (const o of g.enemies) if (o.type === 'skull' && o.state !== S_DYING) skulls++;
+        if (e.act === ACT_SUMMON && skulls >= 8) e.act = ACT_FAN;
+        // der Flutfürst ruft statt des Rings das Wasser – steht es noch, bleibt es beim Ring
+        if (e.act === ACT_RING && this.tide && g.flood.phase === 0 && g.flood.cool <= 0) e.act = ACT_FLOOD;
+        // der Sturmfürst ruft statt des Rings die Gewitterfront – tobt sie schon, schleudert er Blitze (siehe volley)
+        if (e.act === ACT_RING && this.storm && g.storm.phase === 0 && g.storm.cool <= 0) e.act = ACT_STORM;
+        // der Frostfürst ruft statt des Rings den Whiteout – tobt er schon, lässt er Eiszapfen fallen (siehe volley)
+        if (e.act === ACT_RING && this.frost && g.snow.force < 1 && g.snow.cool <= 0) e.act = ACT_WHITE;
+        // der Höllenfürst ruft statt des Rings den Funkensturm – tobt er schon, lässt er Glutbrocken regnen (siehe volley)
+        if (e.act === ACT_RING && this.hell && g.hell.phase === 0 && g.hell.cool <= 0) e.act = ACT_CINDER;
+        // der Maschinenfürst löst statt des Rings die Abriegelung aus – läuft sie schon, zündet er den Schneidstrahl (siehe volley)
+        if (e.act === ACT_RING && this.tech && g.lab.lockPhase === 0 && g.lab.lockCool <= 0) e.act = ACT_LOCK;
+        // der Nebelfürst ruft statt des Rings die Nebelflut – steht sie schon, bleibt es beim Ring
+        if (e.act === ACT_RING && this.mist && g.mist.phase === 0 && g.mist.cool <= 0) e.act = ACT_MIST;
+      }
+      e.state = S_WINDUP;
+      e.t = 0;
+      g.sfx.bossCast(e.act === ACT_BLINK);
+      return;
+    }
+
+    if (e.state === S_WINDUP) {
+      if (e.act === ACT_BLINK) {
+        if (e.t < BLINK_TIME) return;
+        // löst sich auf und setzt sich anderswo wieder zusammen
+        g.parts.burst(e.x, cy, e.z, 30, col, 4, 0.6, 0.06, 1);
+        g.flashes.push({ x: e.x, y: cy, z: e.z, radius: 6, col, t: 0, life: 0.3, ball: 0 });
+        const p = A.randomTall(g.x, g.z, 5.5, 9);
+        e.x = p.x;
+        e.z = p.z;
+        e.y = A.groundAt(p.x, p.z);
+        cy = e.y + d.fly + d.h * 0.55;
+        e.vx = e.vz = e.kx = e.kz = 0;
+        e.state = S_SPAWN;
+        e.t = 0;
+        e.spawnT = 0.5;
+        e.cool = 0.35;
+        e.blind = e.near = 0;
+        g.parts.burst(e.x, cy, e.z, 20, col, 3, 0.6, 0.06, 1);
+        g.sfx.bossBlink();
+        return;
+      }
+      // der Zauber sammelt sich: Funken strömen auf ihn zu
+      if (Math.random() < dt * 45) {
+        const a = Math.random() * 6.283,
+          r = rand(0.9, 1.6);
+        g.parts.spawn(e.x + Math.cos(a) * r, cy + rand(-0.7, 0.7), e.z + Math.sin(a) * r, -Math.cos(a) * r * 2.6, 0, -Math.sin(a) * r * 2.6, 0.34, 0.05, col, 0, 1);
+      }
+      if (e.t < (e.act === ACT_SUMMON ? 0.8 : d.windup) * Math.max(0.75, tempo)) return;
+      if (e.act === ACT_FLOOD) {
+        g.flood.start();
+        g.flashes.push({ x: e.x, y: cy, z: e.z, radius: 9, col: TIDE, t: 0, life: 0.4, ball: 0 });
+      } else if (e.act === ACT_STORM) {
+        g.storm.lordCall(5.5 + Math.min(3, this.count) + (rage ? 1.5 : 0));
+        g.flashes.push({ x: e.x, y: cy, z: e.z, radius: 9, col: VOLT, t: 0, life: 0.4, ball: 0 });
+      } else if (e.act === ACT_WHITE) {
+        g.snow.start(WHITE_TIME + Math.min(3, this.count) + (rage ? 1.5 : 0));
+        g.flashes.push({ x: e.x, y: cy, z: e.z, radius: 9, col: RIME, t: 0, life: 0.4, ball: 0 });
+      } else if (e.act === ACT_CINDER) {
+        g.hell.lordCall(6 + Math.min(3, this.count) + (rage ? 1.5 : 0));
+        g.flashes.push({ x: e.x, y: cy, z: e.z, radius: 9, col: INFERNO, t: 0, life: 0.4, ball: 0 });
+      } else if (e.act === ACT_LOCK) {
+        g.lab.lordCall(6 + Math.min(3, this.count) + (rage ? 1.5 : 0));
+        g.flashes.push({ x: e.x, y: cy, z: e.z, radius: 9, col: LASER_COL, t: 0, life: 0.4, ball: 0 });
+      } else if (e.act === ACT_MIST) {
+        g.mist.lordCall(9 + Math.min(3, this.count) + (rage ? 1.5 : 0));
+        g.flashes.push({ x: e.x, y: cy, z: e.z, radius: 9, col: MIST_COL, t: 0, life: 0.4, ball: 0 });
+      } else if (e.act === ACT_SUMMON) {
+        const n = (rage ? 5 : 3) + Math.min(2, this.count - 1);
+        for (let i = 0; i < n; i++) {
+          const a = e.seed + (i / n) * 6.283;
+          const x = e.x + Math.cos(a) * 1.3,
+            z = e.z + Math.sin(a) * 1.3;
+          if (!A.isSolid(x, z)) g.spawn('skull', x, z);
+        }
+        g.flashes.push({ x: e.x, y: cy, z: e.z, radius: 7, col: ENEMIES.skull.gore, t: 0, life: 0.35, ball: 0 });
+        // der Gebeinfürst gebietet über die Gitter: mit seinen Irrlichtern wechseln sie außer der Reihe
+        if (this.bone && g.gates.shiftIn <= 0) g.gates.lordShift();
+      } else {
+        // in Raserei (und ab dem dritten Fürsten) folgt jeder Salve eine zweite
+        e.volley = rage || this.count >= 3 ? 1 : 0;
+        e.aim = Math.random() * 6.283;
+        this.volley(e, rage, dist, false);
+      }
+      e.state = S_RECOVER;
+      e.t = 0;
+      return;
+    }
+
+    // S_RECOVER
+    if (e.volley > 0 && e.t >= 0.3) {
+      e.volley--;
+      this.volley(e, rage, dist, true);
+    }
+    // solange sein Schneidstrahl brennt, steht er still und hält ihn
+    if (e.t >= d.recover && e.volley <= 0 && !g.lab.cutter) {
+      e.state = S_CHASE;
+      e.t = 0;
+      e.cool = rand(1.0, 1.6) * tempo;
+    }
+  }
+
+  /** Eine Salve Flüche: Fächer auf den Spieler oder Ring nach allen Seiten. second = die Nachsalve. */
+  private volley(e: Enemy, rage: boolean, dist: number, second: boolean): void {
+    const g = this.g;
+    const dmg = e.def.damage;
+    // wer beim ersten Zauber des ersten Fürsten noch nie gesprungen ist, bekommt einen Wink
+    if (this.count === 1 && g.dashes === 0 && !second) g.dashTipT = 3.5;
+    if (e.act !== ACT_FAN && this.ash) {
+      this.erupt(e, second);
+      return;
+    }
+    // der Sturmfürst lässt es um den Spieler einschlagen – steht der unter Dach, bleibt ihm nur der Ring
+    if (e.act !== ACT_FAN && this.storm && g.arena.openSky(g.x, g.z)) {
+      g.storm.lordVolley(e, second);
+      return;
+    }
+    // der Frostfürst bricht Eiszapfen los: sie stürzen auf den Spieler herab, wo immer er steht
+    if (e.act !== ACT_FAN && this.frost) {
+      g.snow.lordVolley(e, second);
+      return;
+    }
+    // der Höllenfürst lässt Glutbrocken regnen – wer unter einem Dach steht, unter dem bricht stattdessen die Glut hervor
+    if (e.act !== ACT_FAN && this.hell) {
+      if (g.arena.openSky(g.x, g.z)) g.hell.lordVolley(e, second);
+      else this.erupt(e, second);
+      return;
+    }
+    // der Maschinenfürst zündet den Schneidstrahl – einmal je Zauber, auch wenn eine Nachsalve fällig wäre
+    if (e.act !== ACT_FAN && this.tech) {
+      if (!second) g.lab.sweep(e, rage);
+      return;
+    }
+    const kind = this.ash ? 2 : this.storm ? 3 : this.frost ? 4 : this.hell ? 5 : this.tech ? 6 : 1;
+    if (e.act === ACT_FAN) {
+      const n = 5 + (rage ? 2 : 0);
+      // leicht vorgehalten, wie beim Speier; die Nachsalve zielt neu
+      const lead = Math.min(0.4, dist / 6.8 / 2.5);
+      const base = Math.atan2(g.z + g.pvz * lead - e.z, g.x + g.pvx * lead - e.x);
+      const fan = rage ? 1.1 : 0.85;
+      const sp = second ? 5.6 : 6.8;
+      // der Fächer zielt auch in der Höhe: hinauf auf die Terrasse, hinab auf den Markt
+      const rise = ((g.y + 0.5 - (e.y + 0.66)) * sp) / Math.max(dist, 2);
+      for (let i = 0; i < n; i++) this.curse(e, base + (i / (n - 1) - 0.5) * fan, sp, dmg, kind, rise);
+    } else {
+      // Ring: langsam, mit Lücken zum Durchschlüpfen; die Nachsalve steht auf Lücke
+      const n = Math.min(20, 12 + 2 * this.count);
+      const off = e.aim + (second ? Math.PI / n : 0);
+      for (let i = 0; i < n; i++) this.curse(e, off + (i / n) * 6.283, 4.4, dmg - 2, this.storm ? 3 : 1);
+    }
+    g.flashes.push({ x: e.x, y: e.y + 1, z: e.z, radius: 7, col: this.col, t: 0, life: 0.25, ball: 0 });
+    g.sfx.spit();
+  }
+
+  curse(e: Enemy, a: number, speed: number, dmg: number, kind = 1, vy = 0): void {
+    const g = this.g;
+    const dx = Math.cos(a),
+      dz = Math.sin(a);
+    // Flüche fliegen je nach Schwierigkeitsgrad langsamer oder schneller
+    const k = g.diff.speed;
+    g.shots.list.push({ x: e.x + dx * 0.5, y: e.y + 0.66, z: e.z + dz * 0.5, vx: dx * speed * k, vy: vy * k, vz: dz * speed * k, life: 3.4, kind, dmg });
+  }
+
+  /**
+   * Glutsäulen des Aschefürsten: Male glimmen auf dem Boden, kurz darauf bricht dort die Glut
+   * hervor. Die erste Salve zielt auf den Spieler und streut um ihn herum – stehenbleiben ist
+   * keine gute Idee. Die Nachsalve läuft als Spur vom Fürsten auf ihn zu.
+   */
+  private erupt(e: Enemy, second: boolean): void {
+    const g = this.g;
+    const A = g.arena;
+    const dmg = e.def.damage + 4;
+    if (second) {
+      const dx = g.x - e.x,
+        dz = g.z - e.z;
+      const l = Math.hypot(dx, dz) || 1;
+      const n = Math.min(10, Math.ceil(l / 1.5) + 2);
+      for (let i = 1; i <= n; i++) {
+        const x = e.x + (dx / l) * i * 1.5,
+          z = e.z + (dz / l) * i * 1.5;
+        if (!A.isSolid(x, z)) this.omens.push({ x, z, r: 1, t: 0, at: 0.55 + i * 0.11, dmg });
+      }
+    } else {
+      const n = Math.min(8, 4 + this.count);
+      for (let i = 0; i < n; i++) {
+        // die erste dorthin, wo der Spieler gleich steht
+        let x = g.x + g.pvx * 0.45,
+          z = g.z + g.pvz * 0.45;
+        if (i > 0) {
+          const a = e.aim + (i / (n - 1)) * 6.283,
+            d = rand(1.7, 3.6);
+          x = g.x + Math.cos(a) * d;
+          z = g.z + Math.sin(a) * d;
+        }
+        if (!A.isSolid(x, z)) this.omens.push({ x, z, r: 1.15, t: 0, at: 0.85 + i * 0.12, dmg });
+      }
+    }
+    g.flashes.push({ x: e.x, y: e.y + 1, z: e.z, radius: 7, col: this.col, t: 0, life: 0.25, ball: 0 });
+    g.sfx.omen();
+  }
+
+  update(dt: number): void {
+    if (!this.omens.length) return;
+    const g = this.g;
+    const A = g.arena;
+    // wo es Höhenstufen gibt, liegt das Mal auf dem Boden dort – und trifft nur, wer auf dieser Höhe steht
+    const level = A.hasHeights;
+    for (const o of this.omens) {
+      const before = o.t;
+      o.t += dt;
+      if (before >= o.at) continue;
+      const oy = A.surfaceAt(o.x, o.z);
+      if (o.t < o.at) {
+        // das Mal glimmt: Funken steigen auf, immer dichter
+        if (Math.random() < dt * (6 + 22 * (o.t / o.at))) {
+          const a = Math.random() * 6.283,
+            d = Math.sqrt(Math.random()) * o.r;
+          g.parts.spawn(o.x + Math.cos(a) * d, oy + 0.05, o.z + Math.sin(a) * d, 0, rand(0.7, 1.9), 0, rand(0.25, 0.45), 0.045, FLAME[Math.floor(Math.random() * 3)], -0.5, 1);
+        }
+        continue;
+      }
+      // Ausbruch: trifft, wer jetzt darauf steht – auch die eigene Brut
+      const dp = Math.hypot(g.x - o.x, g.z - o.z);
+      if (!g.dead && dp < o.r + PLAYER_R * 0.5 && (!level || Math.abs(g.y - oy) < 1.2)) {
+        const hp = g.hp;
+        g.hurt(o.dmg, o.x, o.z);
+        if (g.hp < hp && !g.dead) g.hell.addSear(METEOR_SEAR);
+      }
+      for (const e of g.enemies) {
+        if (e.state === S_DYING || e.type === 'lord' || e.def.fly > 0) continue;
+        if (Math.hypot(e.x - o.x, e.z - o.z) > o.r + e.def.radius || (level && Math.abs(e.y - oy) > 1.2)) continue;
+        e.burn = BURN_TIME;
+        g.damage(e, 5, 0, 0, e.x, e.y + e.def.h * 0.5, e.z, false, true);
+      }
+      for (let i = 0; i < 26; i++) {
+        const a = Math.random() * 6.283,
+          d = Math.sqrt(Math.random()) * o.r * 0.8;
+        g.parts.spawn(o.x + Math.cos(a) * d, oy + 0.1, o.z + Math.sin(a) * d, Math.cos(a) * rand(0, 1.2), rand(3, 8), Math.sin(a) * rand(0, 1.2), rand(0.35, 0.75), 0.08, FLAME[i % 3], 6, 1);
+      }
+      g.addDecal(o.x, o.z, 1.7, [0.22, 0.09, 0.04]);
+      g.shake = Math.min(2.5, g.shake + 0.9 / (1 + dp * 0.4));
+      g.sfx.erupt();
+    }
+    this.omens = this.omens.filter((o) => o.t < o.at + OMEN_BURN);
+  }
+
+  /** Der Fürst fällt: seine Brut zerfällt mit ihm, seine Flüche verpuffen, die Gruft hält den Atem an. */
+  falls(): void {
+    const g = this.g;
+    for (const o of g.enemies) {
+      if (o.state === S_DYING || o.type === 'lord') continue;
+      o.state = S_DYING;
+      o.t = 0;
+      o.flash = 1;
+      g.parts.burst(o.x, o.y + o.def.fly + o.def.h * 0.5, o.z, 10, o.def.gore, 3, 0.7, 0.06, 2.4);
+    }
+    for (const s of g.shots.list) s.life = 0;
+    for (const s of g.toad.globs) s.done = true;
+    this.omens = this.omens.filter((o) => o.t >= o.at);
+    g.flood.end();
+    // mit ihm legt sich die Front; Male, die noch glimmen, verlöschen
+    g.storm.end();
+    // ... und das Schneetreiben; Zapfen, die noch hängen, bleiben oben
+    g.snow.end();
+    // ... und der Funkensturm; Glutbrocken, deren Mal erst glimmt, bleiben am Himmel
+    g.hell.end();
+    // ... und die Abriegelung ist aufgehoben, sein Schneidstrahl erloschen
+    g.lab.end();
+    this.kills++;
+    g.calmT = BOSS_DIE + BOSS_CALM;
+    g.budget = Math.min(g.budget, 4);
+    g.banner = 'GEFALLEN!';
+    g.bannerCol = WHITE;
+    g.bannerSub = 'DIE GRUFT ZÜRNT - IHRE BRUT WIRD STÄRKER';
+    g.bannerSubCol = BLOOD;
+    g.bannerT = 2.6;
+    g.shake = 2.5;
+    g.sfx.bossDie();
+  }
+
+  /** Todeskampf: er zerbirst in einer Reihe von Explosionen, dann fällt die Beute und ein Segen winkt. */
+  dying(e: Enemy, dt: number): void {
+    const g = this.g;
+    const cy = e.y + e.def.fly + e.def.h * 0.5;
+    if (e.t < e.dieT) {
+      if (Math.random() < dt * 10) {
+        const x = e.x + rand(-0.7, 0.7),
+          y = cy + rand(-0.8, 0.8),
+          z = e.z + rand(-0.7, 0.7);
+        g.flashes.push({ x, y, z, radius: 6, col: Math.random() < 0.5 ? this.col : WHITE, t: 0, life: 0.25, ball: rand(0.35, 0.75) });
+        g.parts.burst(x, y, z, 12, e.def.gore, 5, 0.7, 0.07, 2.5);
+        g.shake = Math.min(2.5, g.shake + 0.35);
+        g.sfx.kill(false);
+      }
+      return;
+    }
+    g.flashes.push({ x: e.x, y: cy, z: e.z, radius: 16, col: this.col, t: 0, life: 0.7, ball: 2.6 });
+    g.parts.burst(e.x, cy, e.z, 120, e.def.gore, 8, 1.2, 0.09, 3.5);
+    g.parts.burst(e.x, cy, e.z, 40, WHITE, 5, 0.6, 0.06, 3);
+    g.rings.push({ x: e.x, z: e.z, radius: 9, col: this.col, t: 0, life: 0.7, glow: 1.4 });
+    g.addDecal(e.x, e.z, 2.6, this.ash || this.hell ? [0.3, 0.12, 0.05] : this.tech ? [0.08, 0.3, 0.16] : [0.3, 0.1, 0.4]);
+    g.flood.end();
+    g.shake = 2.5;
+    g.screenFlash = Math.max(g.screenFlash, 0.3);
+    g.sfx.explode();
+    // Beute: fliegt dem Spieler zu, wo immer er steht
+    this.bring('heart', e.x + 0.5, e.z);
+    this.bring('heart', e.x - 0.5, e.z);
+    this.bring('core', e.x, e.z + 0.5, g.nextCore());
+    // ... und ein erloschenes Lebenslicht entzündet sich neu – solange die Gruft noch welche hergibt
+    if (g.lives < g.diff.lives && g.lifeStock > 0) {
+      this.bring('life', e.x, e.z - 0.5);
+      g.lifeStock--;
+      g.lifeCool = LIFE_COOL;
+    }
+    g.boss = null;
+    g.choiceT = 1.1;
+  }
+
+  /** Wie drop(), aber die Beute findet von selbst zum Spieler. */
+  private bring(kind: PickupKind, x: number, z: number, core: CoreKind = 'split'): void {
+    const g = this.g;
+    g.pickups.push({ x, y: g.arena.groundAt(x, z) + 1, z, kind, core, t: 0, ttl: 12, orbit: false, homing: true });
+  }
+}

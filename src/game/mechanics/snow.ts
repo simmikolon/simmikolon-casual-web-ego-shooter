@@ -154,7 +154,7 @@ export class Snow {
       const n = Math.min(10, Math.ceil(l / 1.5) + 2);
       for (let i = 1; i <= n; i++) drop(e.x + (dx / l) * i * 1.5, e.z + (dz / l) * i * 1.5, 0.95, 0.6 + i * 0.1);
     } else {
-      const n = Math.min(9, 5 + g.bossCount);
+      const n = Math.min(9, 5 + g.lord.count);
       for (let i = 0; i < n; i++) {
         // der erste dorthin, wo der Spieler gleich steht – auf dem Eis rutscht er dem Zapfen entgegen
         if (i === 0) drop(g.x + g.pvx * 0.5, g.z + g.pvz * 0.5, 1.1, 0.9);

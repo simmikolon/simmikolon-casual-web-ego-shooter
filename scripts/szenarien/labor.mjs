@@ -30,7 +30,7 @@ const thief = `(g, h) => {
   for (const [type, f] of [['thief', 0.5], ['grunt', 0.35], ['thief', 0.65]]) {
     const x = l.ax + (l.bx - l.ax) * f, z = l.az + (l.bz - l.az) * f;
     let e;
-    try { e = g.spawn(type, x, z); } catch (err) { out.push('kein ' + type); continue; }
+    try { e = h.call('brood.spawn|spawn', type, x, z); } catch (err) { out.push('kein ' + type); continue; }
     e.state = 1; e.hp = 1; e.laserT = 0; e.ward = 0;
     out.push(e.type);
   }
@@ -43,7 +43,7 @@ const tanks = `(g, h) => {
   ${LAB}
   const A = g.arena;
   const out = [];
-  if (!g.boss) g.spawnBoss();
+  if (!g.boss) h.call('lord.appear|spawnBoss');
   for (const kind of [0, 1, 2, 3]) {
     const t = lab.tanks.find((t) => t.kind === kind && t.down <= 0);
     if (!t) { out.push('kein tank ' + kind); continue; }
@@ -153,6 +153,6 @@ export default [
     name: 'labor: Schneidstrahl und Tod des Maschinenfürsten',
     url: '?arena=labor&bot',
     watch: W,
-    steps: [['frames', 120, 60], ['eval', '(g) => (g.spawnBoss(), !!g.boss)'], ['frames', 120, 60], ['eval', cutter], ['frames', 30, 10], ['shot'], ['eval', cutterDies], ['frames', 200, 50], ['eval', fall], ['frames', 60, 10], ['shot'], ['frames', 300, 60]],
+    steps: [['frames', 120, 60], ['eval', "(g, h) => (h.call('lord.appear|spawnBoss'), !!g.boss)"], ['frames', 120, 60], ['eval', cutter], ['frames', 30, 10], ['shot'], ['eval', cutterDies], ['frames', 200, 50], ['eval', fall], ['frames', 60, 10], ['shot'], ['frames', 300, 60]],
   },
 ];

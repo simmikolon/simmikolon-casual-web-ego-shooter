@@ -468,7 +468,7 @@ export class Storm {
       const n = Math.min(10, Math.ceil(l / 1.7) + 2);
       for (let i = 1; i <= n; i++) this.call(e.x + (dx / l) * i * 1.7, e.z + (dz / l) * i * 1.7, 0.6 + i * 0.12);
     } else {
-      const n = Math.min(8, 4 + g.bossCount);
+      const n = Math.min(8, 4 + g.lord.count);
       for (let i = 0; i < n; i++) {
         let x = g.x + g.pvx * 0.45,
           z = g.z + g.pvz * 0.45;

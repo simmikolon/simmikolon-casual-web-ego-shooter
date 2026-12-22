@@ -58,5 +58,5 @@ export default [
     watch: W,
     steps: [['frames', 200, 100], ['eval', outside], ['update', 600, 30], ['frames', 3, 1], ['shot'], ['eval', outside], ['eval', meteors], ['update', 40, 5], ...shots, ['update', 300, 30], ['frames', 3, 1], ['shot'], ['update', 900, 60]],
   },
-  { name: 'hölle: Salven und Tod des Höllenfürsten', url: '?arena=hoelle&bot', watch: W, steps: [['frames', 120, 60], ['eval', volley], ['update', 60, 10], ...shots, ['eval', '(g) => (g.spawnBoss(), !!g.boss)'], ['frames', 900, 90], ['shot'], ['eval', fall], ['frames', 60, 10], ['shot'], ['frames', 200, 50]] },
+  { name: 'hölle: Salven und Tod des Höllenfürsten', url: '?arena=hoelle&bot', watch: W, steps: [['frames', 120, 60], ['eval', volley], ['update', 60, 10], ...shots, ['eval', "(g, h) => (h.call('lord.appear|spawnBoss'), !!g.boss)"], ['frames', 900, 90], ['shot'], ['eval', fall], ['frames', 60, 10], ['shot'], ['frames', 200, 50]] },
 ];
