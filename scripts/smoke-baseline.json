@@ -1,5 +1,5 @@
 {
-  "rechner": "linux-x64-chromium158.0.8127.88",
+  "rechner": "linux-x64-chromium159.0.8154.112",
   "faelle": {
     "bild-beinhaus": {
       "stand": {
@@ -68,7 +68,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "755caa6ab7a8637e"
+      "bild": "b72e0fb7da3c9167"
     },
     "bild-hoelle": {
       "stand": {
@@ -91,7 +91,7 @@
         "pickups": 1,
         "boss": true
       },
-      "bild": "f58d38626e0df169"
+      "bild": "22b7d86d0ad87929"
     },
     "bild-klamm": {
       "stand": {
@@ -282,7 +282,7 @@
         "pickups": 2,
         "boss": false
       },
-      "bild": "a29ec2b5bcd59aed"
+      "bild": "83ab31913d29c0ce"
     },
     "zoo-blitz": {
       "stand": {
