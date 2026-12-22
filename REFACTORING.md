@@ -1,4 +1,4 @@
-# Umbau: Übergabe für Stufe 3
+# Umbau: Übergabe, Stufe 3a läuft
 
 Arbeitsnotiz für den laufenden Umbau. Wenn alle Stufen erledigt sind, wird diese Datei gelöscht.
 
@@ -150,10 +150,79 @@ if (A.hasWater) this.flood.spray(dt);
    `git rev-list --count origin/<Haupt-Branch>..origin/<branch>` prüfen und, was fehlt, zuerst
    hereinholen.
 
-## Stufe 3 (als Nächstes, eigene Sitzung)
+## Stufe 3a: Gegner-KI und Spawn-Regie (läuft)
 
-Gegner-KI (`updateEnemies`, `lord`, `leaper`, `wraith`, `volley`, `direct` …, dazu die neue
-Brut: `alb`, `basilisk`, `banshee`, `flayer` samt Haken, `pyro`, `bat` samt Flug, `collapse`/
-`arise`) nach `game/ai/`, Waffen und Kerne (`fireRay`, `shoot`, `nova`, `sawCut`, Missiles,
-Blades, Vortices) nach `game/weapons/`, `draw()` (ca. 830 Zeilen) in benannte Schritte
-zerlegen, `boot()` in `main.ts` (ca. 1 470 Zeilen) aufteilen. Ziel: `Game` mit ca. 3 000 bis 4 000 Zeilen.
+Ziel: je Gegner (bzw. zusammengehöriger Gruppe) eine Datei unter `src/game/ai/`, dazu die Schleife
+über die Brut und die Regie, die sie hereinschickt. Waffen, `draw()` und `boot()` bleiben liegen.
+Ausgangsstand für alle Differenzläufe: `c96b6d5`.
+
+**Muster (festgelegt mit dem Alb, Vorbild: `src/game/ai/alb.ts`):**
+
+```ts
+// src/game/ai/alb.ts – Kopfkommentar: was der Gegner tut, wer von außen liest
+export const ALB_SHOWN = 1.1, …;    // exportiert wird nur, was Treffer, Waffen oder draw() mitlesen
+export class Alb {
+  t = 0;                            // Zustand der Art ohne Präfix: albT → alb.t (je Monster: weiter an Enemy)
+  constructor(private readonly g: Game) {}
+  tick(real: number): void { … }    // nur wenn nötig: einmal je Bild, bevor die Brut an der Reihe ist
+  veil(e, real): void { … }         // nur wenn nötig: Sonderweg der Art in der Schleife, benannt nach dem, was er tut
+  step(e, dt, dist, …): void { … }  // das Verhalten; Rumpf 1:1, this.x → g.x, schreibt nach tmpDir
+}
+// game.ts, bei den Feldern der Brut:
+readonly alb = new Alb(this);
+// game.ts updateEnemies(), jeweils an der alten Stelle:
+this.alb.tick(real);
+if (e.type === 'alb') this.alb.veil(e, real);
+case 'alb': this.alb.step(e, dt, dist, ux, uz, nx, nz, spd, see, level, fast);
+```
+
+- Die Regeln der Stufe 2 gelten weiter: nur verschieben, keine Weiterleitungen auf `Game`, `private`
+  fällt weg, wo eine KI etwas aus `Game` braucht.
+- Parameter und ihre Reihenfolge bleiben, wie sie waren. So lässt sich der Rumpf mechanisch prüfen:
+  alten Rumpf aus git holen, `this.` durch `g.` ersetzen, vergleichen.
+- Was beim Tod einer Art geschieht und heute in `kill()` steht (Bann des Glöckners, Taumeln der
+  Rotte), wird `falls(e, …)` der jeweiligen Klasse; der Aufruf bleibt an seiner Stelle in `kill()`.
+- `tmpDir` (Wunschbewegung) liegt in `ai/common.ts`; `tmpAir` und was Spieler und Brut teilen
+  (`EYE`, `GRAVITY`, `DASH_STEP`, `FROST_SLOW`) ziehen nach `common.ts` um, sobald eine KI sie braucht.
+- `game.ts` importiert die KI **nach** den Mechaniken. Der Fürst importiert Unwetter, Schnee und Hölle;
+  stünde er davor, würde die Reihenfolge aus Fallstrick 2 kippen.
+
+**Reihenfolge** (Zeilennummern: `game.ts` beim Start von 3a). Erst die Einzelgänger, von klein nach
+groß; dann, was mehrere betrifft; zuletzt Schleife und Regie, die alle anderen aufrufen.
+
+| | Commit | Datei | Was |
+|---|---|---|---|
+| 1 | ~~Alb~~ (erledigt) | `ai/alb.ts` | `alb` 5305, `albT`, Schleier in `updateEnemies`, `ALB_*` |
+| 2 | Glöckner | `ai/ringer.ts` | `ringer` 5244, `chime`, `hears`, `hush` 4859, `FRENZY_TIME`, `DAZE_TIME` |
+| 3 | Klageweib | `ai/banshee.ts` | `banshee` 5481, `WAIL*` (`wailRay`, `popWail`, `quell` sind Waffen: 3b) |
+| 4 | Schemen | `ai/wraith.ts` | `wraith` 5010, `FADE_TIME`, `WRAITH_DRAIN` |
+| 5 | Langfinger | `ai/thief.ts` | `thief` 6010, `planEscape`, `vanish`, `spawnThief`, `thief*`, `THIEF_*` |
+| 6 | Häscher | `ai/leaper.ts` | `leaper` 4920, `plough` 4721, `crash` 4746, `LEAP_*`, `BUMP_*` |
+| 7 | Feuerteufel | `ai/pyro.ts` | `pyro` 5529, `torchBrood` 5578, `PYRO_*`, `BALL_*` |
+| 8 | Basilisk | `ai/basilisk.ts` | `basilisk` 5382, `coverOf` 5360, `gazes`, `stareVol`, `stareK`, `GAZE_*` |
+| 9 | Unke und Galle | `ai/toad.ts` | `toad` 5091 … `corrode` 5221, `soak` 4665, `pool` 4709, `globs`, `puddles`, `PUDDLE_*`, `ACID_*`, `TOXIC_POOL` |
+| 10 | Schinder und Haken | `ai/flayer.ts` | `hookOf` 5813 … `updateHooks` 5924, `hooks`, `hooked`, `HOOK_*` |
+| 11 | Blutschwingen | `ai/bat.ts` | `batAir` 5609 … `bat` 5672, `aloft` 1863, Takt des Schwarms in `updateEnemies`, `BAT_*` |
+| 12 | Fußvolk | `ai/foot.ts` | die Fälle im `switch` ab 4339 (Ghul, Koloss, Wiedergänger, Gallerte, Wicht, Irrlicht, Speier, Blähbauch), `collapse` 3029, `arise` 3050, `hatchOut` 4888 |
+| 13 | Geschosse der Brut | `ai/shots.ts` | `updateShots` 6105, `SHOT_*` |
+| 14 | Fürst | `ai/lord.ts` | `spawnBoss` 3721, `lord` 3751 … `lordDying` 4058, `omens`, `BOSS_*`, `ACT_*`, `BLINK_TIME` |
+| 15 | Rotten | `ai/squads.ts` | `follow` 4792, `rally`, `scatter`, `sendSquad` 6814, `ESCORT_*`, `ROUT_*` |
+| 16 | die Schleife | `ai/brood.ts` | `updateEnemies` 4139, `settleEnemy` 4104 … `drift`, `stepsAt` 4618, `recall`, `ownGoal`, `stun` 4772, `spawn` 3610, `brand` 3707, Fühlung |
+| 17 | Brutpforten | `ai/rifts.ts` | `riftCount` 6545 … `entry` 6674, `swoopIn` 6705, `rifts`, `RIFT_*` |
+| 18 | Regie | `ai/director.ts` | `direct` 6367, `pickMutator` 6730 … `pickType` 6765, `spawnPack` 6900, Vorrat, Druck, Wellen, `FLOW_*`, `PRESS_*` |
+| 19 | Abschluss | – | Lücken der Abdeckung mit Szenarien schließen, alle Szenarien gegen `c96b6d5`, Übergabe für 3b |
+
+In `Game` bleiben: `damage`, `kill`, `markFalls`, `hurt` (Drehscheibe zwischen Waffen, Brut und Beute),
+die Hinweise (`meet`, `learn`, `LESSONS`, `LORE`), `updateBlasts`, `volAt` und der Zorn (`wrath` …).
+
+**Je Commit:** `npx tsc --noEmit -p .`, `npm run smoke` und das Szenario der Art
+(`scripts/szenarien/<art>.mjs`) gegen `c96b6d5`. Welche Zweige noch fehlen, sagt die Abdeckung: erst
+`npm run smoke -- --abdeckung`, dann `node scripts/diff-lauf.mjs <szenario> c96b6d5 --abdeckung`; der
+Bericht zählt alle Läufe auf demselben Stand zusammen. Ohne `&bot` läuft die Zeit in einem Szenario
+nur in den `update`-Schritten, `frames` zeichnet dann bloß.
+
+## Stufe 3b (danach, eigene Sitzung)
+
+Waffen und Kerne (`fireRay`, `shoot`, `nova`, `sawCut`, Missiles, Blades, Vortices) nach
+`game/weapons/`, `draw()` (ca. 830 Zeilen) in benannte Schritte zerlegen, `boot()` in `main.ts`
+(ca. 1 470 Zeilen) aufteilen. Ziel: `Game` mit ca. 3 000 bis 4 000 Zeilen.

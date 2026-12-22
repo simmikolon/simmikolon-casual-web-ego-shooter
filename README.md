@@ -993,7 +993,7 @@ install chromium`). Zufall und Uhr sind dabei festgelegt; was er prüft und wie 
 Grundlinie nach einer gewollten Änderung neu schreibt, steht in `scripts/smoke.mjs`.
 Für Umbauten gibt es dazu den Differenzlauf `node scripts/diff-lauf.mjs <szenario> <alter Stand>`:
 Er spielt ein Szenario auf einem alten Git-Stand und auf dem Arbeitsstand und vergleicht jede
-Messung. Fertige Szenarien, je Arena-Mechanik eines, liegen in `scripts/szenarien/`.
+Messung. Fertige Szenarien, je Arena-Mechanik und Gegner eines, liegen in `scripts/szenarien/`.
 
 Deploy auf Vercel: Repo importieren, fertig – `vercel.json` setzt Vite als
 Framework und `dist` als Ausgabeordner.
@@ -1077,6 +1077,8 @@ src/
                    Laserschranken, Versuchstanks, Abriegelung, Schneidstrahl), torch.ts,
                    doors.ts, mist.ts (Nebelklamm: Taschenlampe, Steintüren, Nebel und Nebelflut),
                    scene.ts (Kulisse: Requisiten, Pinguine, die Gestalt unter dem Eis, Fußspuren)
+    ai/            die Gegner-KI, je Art eine Klasse mit Zustand, Konstanten und Verhalten
+                   (Game hält sie als game.alb …); der Umbau läuft noch, siehe REFACTORING.md
     helm.ts        Helm-Visier: Sitz und Federung der Brille, Bewegungsunschärfe,
                    Sprünge im Glas, Blut, das daran herunterläuft und trocknet
     particles.ts   Partikel

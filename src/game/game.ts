@@ -13,7 +13,7 @@ import { angDiff, clamp, damp, lerp, rand } from '../core/util';
 import { uziMuzzle } from '../art/uzi';
 import { ARSENAL } from '../art/arsenal';
 import { CORES, CORE_KINDS, type CoreKind, HOT_LEVEL, LEVEL_AT, LEVEL_COLORS, LEVEL_NAMES, TWIN_LEVEL, WEAPONS, WEAPON_KINDS, type WeaponKind } from './data/arms';
-import { ASH, ASH_LORD, BILE, BLAZE, BRASS, DREAD_ORDER, ENEMIES, type EType, GAZE, GOLD, GORY, GRAVE, HELL_LORD, INFERNO, INTROS, INTRO_ORDER, KEEN, MARKS, MARK_IDS, type Mark, NIGHT, PLASM, SOUL_OF, SQUADS, TECH_LORD, WINE, WISP } from './data/enemies';
+import { ASH, ASH_LORD, BILE, BLAZE, BRASS, DREAD_ORDER, ENEMIES, type EType, GAZE, GOLD, GORY, GRAVE, HELL_LORD, INFERNO, INTROS, INTRO_ORDER, KEEN, MARKS, MARK_IDS, type Mark, PLASM, SOUL_OF, SQUADS, TECH_LORD, WINE, WISP } from './data/enemies';
 import { MUTATORS, MUT_IDS, type MutId, PERKS, PERK_IDS, type PerkId } from './data/perks';
 import type { Arc, Blade, Blast, Controls, Decal, Enemy, FlashLight, Glob, Hatch, Hook, Missile, Omen, Pickup, PickupKind, Puddle, Rift, Ring, Shatter, Shot, Spatter, Tracer, V3, Vortex, Wisp } from './entities';
 import { BURN_TIME, DUST, EMBER_COLS, FLAME, FROST, ICE, INTRO_TIME, mix3, PLAYER_R, RIME, SPARK, S_CHASE, S_DYING, S_DOWN, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, WHITE } from './common';
@@ -29,6 +29,9 @@ import { brokenK, Scene } from './mechanics/scene';
 import { ROD_REACH, Storm, VOLT } from './mechanics/storm';
 import { ICE_ACC, ICE_GLIDE, ICE_GRIP, ICE_KDEC, ICE_SPEED, NUMB_SLOW, Snow, WHITE_TIME } from './mechanics/snow';
 import { Hell, LAVA_SEAR, METEOR_SEAR, PITCH_SEAR } from './mechanics/hell';
+// Die Gegner-KI erst danach: so bleibt es bei dieser Reihenfolge, auch wenn eine von ihnen eine Mechanik importiert
+import { Alb, ALB_EYES, ALB_FAINT, ALB_NEAR, ALB_SHOWN } from './ai/alb';
+import { tmpDir } from './ai/common';
 
 export const EYE = 0.6;
 const SPEED = 5.4;
@@ -490,16 +493,6 @@ const DOWN_TIME = 2.9,
   DOWN_GRACE = 0.3,
   RISE_TIME = 0.55;
 /**
- * Alb: so wenig ist von ihm zu sehen, solange er sich verbirgt (aus der Nähe etwas mehr), so lange
- * bleibt er nach einem Treffer enttarnt – und in diesem Umkreis hört man ihn atmen.
- */
-const ALB_FAINT = 0.07,
-  ALB_NEAR = 0.2,
-  ALB_SHOWN = 1.1,
-  ALB_HEAR = 7.5;
-/** Seine Augen sitzen so weit links und rechts der Mitte (Schritt) */
-const ALB_EYES = [-0.078, 0.078];
-/**
  * Basilisk: so lange darf der Spieler beim Starren außer Sicht sein, ehe der Blick bricht; so viel
  * steckt die Brut ein, die ihm in den Blick läuft – und ab diesem Leibesumfang verdeckt sie den Spieler.
  */
@@ -734,7 +727,6 @@ const RIFT_MIN = 9,
 export const RIFT: RGB = [0.72, 0.3, 1];
 
 const BLACK: RGB = [0, 0, 0];
-const tmpDir = { x: 0, z: 0 };
 const tmpAir = { lo: 0, hi: 0 };
 /** Der Flügelschlag der Blutschwinge: oben, gestreckt, unten, gestreckt */
 const BAT_FLAP = ['bat0', 'bat1', 'bat2', 'bat1'] as const;
@@ -1056,6 +1048,8 @@ export class Game {
   private learned = new Set<Lesson>();
 
   enemies: Enemy[] = [];
+  // Die Gegner-KI: je Art eine Klasse mit Zustand, Konstanten und Verhalten (ai/)
+  readonly alb = new Alb(this);
   shots: Shot[] = [];
   /** Galle der Unken in der Luft und die Pfützen, die sie hinterlässt */
   globs: Glob[] = [];
@@ -1066,8 +1060,6 @@ export class Game {
   hooked: Hook | null = null;
   /** Blicke der Basilisken, die gerade auf dem Spieler liegen: Richtung – und wie weit sie sind (0..1) */
   gazes: { a: number; k: number }[] = [];
-  /** Uhr für das Atmen der Albe (damit nicht alle zugleich schnaufen) */
-  private albT = 0;
   /** der Blick, der gerade am meisten droht: wie laut und wie weit – danach richtet sich sein Ton */
   private stareVol = 0;
   private stareK = 0;
@@ -4143,7 +4135,7 @@ export class Game {
     const terrain = A.hasHeights || A.hasWater;
     if (this.hatch.length) this.hatchOut();
     let lost = 0;
-    this.albT -= real;
+    this.alb.tick(real);
     this.gazes.length = 0;
     this.stareVol = this.stareK = 0;
     // der Schwarm: wie viele fliegen, wie viele davon schreien oder stürzen gerade
@@ -4164,13 +4156,7 @@ export class Game {
 
     for (const e of this.enemies) {
       const d = e.def;
-      if (e.type === 'alb') {
-        // der Alb verbirgt sich, solange er schleicht – wer ihn trifft, anzündet, erstarren lässt
-        // oder durchs Wasser treibt, sieht ihn
-        e.fuse = Math.max(0, e.fuse - real);
-        const shown = e.state !== S_CHASE || e.fuse > 0 || e.burn > 0 || e.daze > 0 || e.flash > 0.05 || e.sink > 0.3 || this.slowOf(e) < 1;
-        e.veil = damp(e.veil, shown ? 0 : 1, shown ? 18 : 2.4, real);
-      }
+      if (e.type === 'alb') this.alb.veil(e, real);
       e.flash = Math.max(0, e.flash - real * 9);
       e.wardFlash = Math.max(0, e.wardFlash - real * 6);
       e.chill = Math.max(0, e.chill - real);
@@ -4482,7 +4468,7 @@ export class Game {
           break;
 
         case 'alb':
-          this.alb(e, dt, dist, ux, uz, nx, nz, spd, see, level, fast);
+          this.alb.step(e, dt, dist, ux, uz, nx, nz, spd, see, level, fast);
           wx = tmpDir.x;
           wz = tmpDir.z;
           break;
@@ -5296,62 +5282,6 @@ export class Game {
   }
 
   // ---- das Grauen
-
-  /**
-   * Alb: so gut wie unsichtbar, solange er schleicht. Schaut der Spieler in seine Richtung, schlägt
-   * er einen Bogen – er will ihm in den Rücken. Zum Hieb muss er sich zeigen: dann faucht er, und
-   * man hat einen Augenblick. Schreibt die Wunschbewegung nach tmpDir.
-   */
-  private alb(e: Enemy, dt: number, dist: number, ux: number, uz: number, nx: number, nz: number, spd: number, see: boolean, level: boolean, fast: boolean): void {
-    const d = e.def;
-    tmpDir.x = tmpDir.z = 0;
-    if (e.state === S_CHASE) {
-      const fx = Math.cos(this.yaw),
-        fz = Math.sin(this.yaw);
-      const hidden = e.veil > 0.5;
-      // so sehr steht er im Blick des Spielers (1 = mitten im Fadenkreuz)
-      const facing = -(fx * ux + fz * uz);
-      if (see && hidden && facing > 0.45 && dist > 2.4 && dist < 9) {
-        // im Bogen aus dem Blickfeld heraus, auf der Seite, auf der er ohnehin steht
-        const s = fz * ux - fx * uz >= 0 ? 1 : -1;
-        tmpDir.x = (ux * 0.45 + uz * s * 0.9) * spd;
-        tmpDir.z = (uz * 0.45 - ux * s * 0.9) * spd;
-      } else {
-        tmpDir.x = nx * spd;
-        tmpDir.z = nz * spd;
-      }
-      if (hidden) {
-        // er atmet – wer hinhört, weiß, dass er da ist
-        if (dist < ALB_HEAR && this.albT <= 0 && !this.dead) {
-          this.albT = rand(1.2, 2.2);
-          this.sfx.albBreath(clamp(1.15 - dist / ALB_HEAR, 0.2, 1));
-        }
-        // ... und Nacht dampft von ihm ab: mehr verrät ihn nicht
-        if (Math.random() < dt * 7) this.parts.spawn(e.x + rand(-0.22, 0.22), e.y + rand(0.15, 1.1), e.z + rand(-0.22, 0.22), 0, rand(0.15, 0.5), 0, rand(0.4, 0.7), 0.035, NIGHT, -0.2, 0.6);
-      }
-      if (dist < d.reach * 0.92 && level && e.cool <= 0 && !this.dead) {
-        e.state = S_WINDUP;
-        e.t = 0;
-        this.sfx.albHiss(this.volAt(e.x, e.z));
-      }
-      return;
-    }
-    if (e.state === S_WINDUP) {
-      tmpDir.x = nx * spd * 0.35;
-      tmpDir.z = nz * spd * 0.35;
-      if (e.t < d.windup * (fast ? 0.7 : 1)) return;
-      if (dist < d.reach + 0.35 && level) this.hurt(d.damage, e.x, e.z, e.type);
-      e.state = S_RECOVER;
-      e.t = 0;
-      return;
-    }
-    if (e.t >= d.recover) {
-      e.state = S_CHASE;
-      e.cool = 0.6;
-      // einen Atemzug lang bleibt er noch zu sehen
-      e.fuse = Math.max(e.fuse, 0.35);
-    }
-  }
 
   /**
    * Steht etwas Dickes zwischen Basilisk und Spieler? Dann fängt es den Blick ab – wer die Brut
