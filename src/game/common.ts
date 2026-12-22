@@ -4,6 +4,8 @@ import type { RGB } from '../gfx/renderer';
 import { lerp } from '../core/util';
 
 export const PLAYER_R = 0.28;
+/** Im Sprung nimmt man auch eine halbe Etage: vom Markt auf die Arkaden – Spieler wie Häscher */
+export const DASH_STEP = 0.56;
 
 /** So lange steht ein Hinweis (Einblendung mit Titel und Tipp) da. */
 export const INTRO_TIME = 4.5;

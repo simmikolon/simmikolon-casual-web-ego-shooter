@@ -16,7 +16,7 @@ import { CORES, CORE_KINDS, type CoreKind, HOT_LEVEL, LEVEL_AT, LEVEL_COLORS, LE
 import { ASH, ASH_LORD, BILE, BLAZE, BRASS, DREAD_ORDER, ENEMIES, type EType, GAZE, GOLD, GORY, GRAVE, HELL_LORD, INFERNO, INTROS, INTRO_ORDER, KEEN, MARKS, MARK_IDS, type Mark, PLASM, SOUL_OF, SQUADS, TECH_LORD, WINE, WISP } from './data/enemies';
 import { MUTATORS, MUT_IDS, type MutId, PERKS, PERK_IDS, type PerkId } from './data/perks';
 import type { Arc, Blade, Blast, Controls, Decal, Enemy, FlashLight, Glob, Hatch, Hook, Missile, Omen, Pickup, PickupKind, Puddle, Rift, Ring, Shatter, Shot, Spatter, Tracer, V3, Vortex, Wisp } from './entities';
-import { BURN_TIME, DUST, EMBER_COLS, FLAME, FROST, ICE, INTRO_TIME, mix3, PLAYER_R, RIME, SPARK, S_CHASE, S_DYING, S_DOWN, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, WHITE } from './common';
+import { BURN_TIME, DASH_STEP, DUST, EMBER_COLS, FLAME, FROST, ICE, INTRO_TIME, mix3, PLAYER_R, RIME, S_CHASE, S_DOWN, S_DYING, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, SPARK, WHITE } from './common';
 import { FLOOD_SLOW, Flood, SPRAY, TIDE, WATER_SLOW, WATER_SLOW_MOB } from './mechanics/flood';
 import { Gates } from './mechanics/gates';
 import { Doors } from './mechanics/doors';
@@ -36,6 +36,7 @@ import { Ringer } from './ai/ringer';
 import { Banshee, WAIL, WAIL_R, WAIL_TURN } from './ai/banshee';
 import { FADE_TIME, Wraith } from './ai/wraith';
 import { Thief, THIEF_FROM } from './ai/thief';
+import { Leaper } from './ai/leaper';
 
 export const EYE = 0.6;
 const SPEED = 5.4;
@@ -59,8 +60,6 @@ const GRAVITY = 22;
 /** So schnell folgt die Kamera einer Stufe hinauf bzw. hinab (Einheiten je Sekunde) – Treppen laufen sich weich */
 const EYE_UP = 4.5,
   EYE_DOWN = 14;
-/** Im Sprung nimmt man auch eine halbe Etage: vom Markt auf die Arkaden */
-const DASH_STEP = 0.56;
 
 // (Unwetter: mechanics/storm.ts)
 
@@ -443,9 +442,6 @@ const BLOOD_MOON = {
 
 // ---------------------------------------------------------------- Die neue Brut
 
-/** Häscher: Tempo und größte Weite seines Satzes */
-const LEAP_SPEED = 13,
-  LEAP_MAX = 6.5;
 /** Unke: Radius von Einschlag und Pfütze, deren Dauer, Schaden und Takt */
 const GLOB_R = 1.15,
   PUDDLE_TIME = 5.5,
@@ -455,13 +451,10 @@ const GLOB_R = 1.15,
   PUDDLE_MAX = 14;
 /**
  * Zusammenspiel: die Brut kommt sich gegenseitig in die Quere. Galle verätzt auch Monster (so viel
- * je Schlag, in diesem Takt), ein springender Häscher reißt um, was in seiner Bahn steht (und
- * verfehlt er den Spieler, steckt es diesen Schlag ein).
+ * je Schlag, in diesem Takt).
  */
 const ACID_DMG = 1,
-  ACID_TICK = 0.4,
-  BUMP_DMG = 3,
-  BUMP_PUSH = 6.5;
+  ACID_TICK = 0.4;
 /** Giftige Gallerte: Radius und Dauer der Pfütze, die sie beim Zerplatzen hinterlassen */
 const TOXIC_POOL: Partial<Record<EType, readonly [number, number]>> = { slime: [1, 4.5], slimeM: [0.75, 3.5], slimeS: [0.5, 2.5] };
 const TOXIC_TINT: RGB = [0.55, 1.35, 0.4];
@@ -1042,6 +1035,7 @@ export class Game {
   readonly banshee = new Banshee(this);
   readonly wraith = new Wraith(this);
   readonly thief = new Thief(this);
+  readonly leaper = new Leaper(this);
   shots: Shot[] = [];
   /** Galle der Unken in der Luft und die Pfützen, die sie hinterlässt */
   globs: Glob[] = [];
@@ -4415,7 +4409,7 @@ export class Game {
           break;
 
         case 'leaper':
-          this.leaper(e, dt, dist, ux, uz, nx, nz, spd, see, level, fast);
+          this.leaper.step(e, dt, dist, ux, uz, nx, nz, spd, see, level, fast);
           wx = tmpDir.x;
           wz = tmpDir.z;
           break;
@@ -4681,60 +4675,6 @@ export class Game {
     return true;
   }
 
-  /**
-   * Der Häscher im Satz reißt um, was in seiner Bahn steht: es fliegt zur Seite. Ob es dabei auch
-   * einen Schlag einsteckt, entscheidet sich bei der Landung (siehe crash).
-   */
-  private plough(e: Enemy): void {
-    const d = e.def;
-    for (const o of this.enemies) {
-      if (o === e || o.jolt > 0 || o.state === S_DYING || o.state === S_SPAWN || o.state === S_DOWN || o.type === 'lord' || o.type === 'wraith' || o.def.fly > 0.3) continue;
-      if (Math.abs(o.y - e.y) > 0.9) continue;
-      const bx = o.x - e.x,
-        bz = o.z - e.z;
-      if (Math.hypot(bx, bz) > d.radius + o.def.radius + 0.12) continue;
-      o.jolt = 0.9;
-      // zur Seite weg – auf die Seite, auf der es ohnehin stand
-      const side = bz * e.leapX - bx * e.leapZ >= 0 ? 1 : -1;
-      const push = BUMP_PUSH * Math.min(1, o.def.knock / 3);
-      o.kx += (e.leapX * 0.45 - e.leapZ * side * 0.9) * push;
-      o.kz += (e.leapZ * 0.45 + e.leapX * side * 0.9) * push;
-      this.parts.burst(o.x, o.y + 0.08, o.z, 4, DUST, 2, 0.4, 0.05, 2, 0.2);
-      this.sfx.bump(this.volAt(o.x, o.z));
-      (e.swept ??= []).push(o);
-    }
-  }
-
-  /**
-   * Der Häscher landet. Hat er den Spieler verfehlt, war der Satz ein Eigentor: alles, was er dabei
-   * umgerissen hat, steckt einen Schlag ein (ein Schild zerspringt stattdessen). Wer ausweicht,
-   * lässt die Brut die Arbeit tun.
-   */
-  private crash(e: Enemy): void {
-    const swept = e.swept;
-    e.swept = null;
-    if (!swept || e.struck || this.dead) return;
-    let felled = false;
-    for (const o of swept) {
-      if (o.state === S_DYING || o.gone) continue;
-      const hy = o.y + o.def.fly + o.def.h * 0.5;
-      this.parts.burst(o.x, hy, o.z, 7, o.def.gore, 2.8, 0.5, 0.055, 1.4);
-      if (o.ward > 0) {
-        o.ward = 0;
-        o.wardFlash = 1;
-        this.sfx.shatter();
-        continue;
-      }
-      o.hp -= BUMP_DMG;
-      o.flash = 1;
-      if (o.hp <= 0) {
-        this.ownGoal(o);
-        felled = true;
-      }
-    }
-    if (felled) this.learn('satz');
-  }
-
   /** Reißt ein Monster aus dem, was es gerade vorhatte, und lässt es benommen stehen. */
   stun(o: Enemy, secs: number): void {
     // ein Haufen Gebein taumelt nicht
@@ -4850,96 +4790,6 @@ export class Game {
       }
     }
     this.hatch.length = 0;
-  }
-
-  /**
-   * Häscher: schleicht auf Sprungweite um den Spieler, duckt sich – und springt ihn in gerader
-   * Linie an. Wer rechtzeitig zur Seite tritt, an dem fliegt er vorbei; wer springt, durch den
-   * hindurch. Schreibt die Wunschbewegung nach tmpDir.
-   */
-  private leaper(e: Enemy, dt: number, dist: number, ux: number, uz: number, nx: number, nz: number, spd: number, see: boolean, level: boolean, fast: boolean): void {
-    const A = this.arena;
-    const d = e.def;
-    tmpDir.x = tmpDir.z = 0;
-    if (e.state === S_CHASE) {
-      // zu Fuß muss er um die Glut herum – sein Satz aber trägt darüber hinweg
-      const clear = see || (A.hasLava && dist < d.reach && A.los(e.x, e.z, this.x, this.z, A.solid));
-      if (!see || dist > 5.5) {
-        tmpDir.x = nx * spd;
-        tmpDir.z = nz * spd;
-      } else {
-        // umkreist ihn und hält dabei Abstand
-        const side = Math.sin(e.anim * 0.3 + e.seed) > 0 ? 1 : -1;
-        const pull = clamp((dist - 3.6) * 0.6, -0.8, 0.8);
-        tmpDir.x = (ux * pull - uz * side * 0.75) * spd;
-        tmpDir.z = (uz * pull + ux * side * 0.75) * spd;
-      }
-      if (clear && level && e.cool <= 0 && dist < d.reach && dist > 1 && !this.dead) {
-        e.state = S_WINDUP;
-        e.t = 0;
-        this.sfx.leapWarn(this.volAt(e.x, e.z));
-      }
-      return;
-    }
-    if (e.state === S_WINDUP) {
-      if (e.t < d.windup * (fast ? 0.7 : 1)) return;
-      // der Satz geht dorthin, wo der Spieler jetzt steht – und ein Stück darüber hinaus
-      e.leapX = ux;
-      e.leapZ = uz;
-      let far = Math.min(dist + 1.3, LEAP_MAX);
-      // über die Glut hinweg, aber nie mitten hinein: dann lieber kürzer
-      if (A.hasLava) while (far > 1 && A.inLava(e.x + ux * far, e.z + uz * far)) far -= 0.5;
-      e.leapD = e.leapT = far / LEAP_SPEED;
-      e.struck = false;
-      e.swept = null;
-      e.state = S_LEAP;
-      e.t = 0;
-      this.sfx.leap(this.volAt(e.x, e.z));
-      this.parts.burst(e.x, e.y + 0.08, e.z, 6, DUST, 2, 0.4, 0.05, 2, 0.2);
-      return;
-    }
-    if (e.state === S_LEAP) {
-      // in kleinen Schritten, damit der Satz nicht durch eine Mauer schlägt
-      let left = LEAP_SPEED * Math.min(dt, e.leapT);
-      e.leapT -= dt;
-      const r = d.radius * 0.8;
-      let bumped = false;
-      while (left > 0 && !bumped) {
-        const s = Math.min(0.2, left);
-        const x0 = e.x,
-          z0 = e.z;
-        // der Satz trägt über die Glut und eine halbe Etage hinauf
-        if (A.hasHeights) A.moveStep(e, e.leapX * s, e.leapZ * s, r, DASH_STEP);
-        else A.move(e, e.leapX * s, e.leapZ * s, r);
-        // eine Ecke streifen bremst ihn nicht – erst eine Mauer, an der es nicht weitergeht
-        bumped = Math.hypot(e.x - x0, e.z - z0) < s * 0.4;
-        left -= s;
-      }
-      if (A.hasHeights) {
-        e.y = Math.max(e.y, A.groundBox(e.x, e.z, r));
-        e.vy = 0;
-      }
-      e.vx = e.vz = 0;
-      // trifft, wen er im Flug streift – ein Mal
-      if (!e.struck && !this.dead && Math.hypot(this.x - e.x, this.z - e.z) < d.radius + PLAYER_R + 0.22 && Math.abs(e.y - this.y) < 0.9) {
-        e.struck = true;
-        this.hurt(d.damage, e.x - e.leapX * 0.5, e.z - e.leapZ * 0.5, e.type);
-      }
-      this.plough(e);
-      if (e.leapT <= 0 || bumped) {
-        // gelandet: er schlittert aus und braucht einen Moment
-        this.crash(e);
-        e.leapT = 0;
-        e.state = S_RECOVER;
-        e.t = 0;
-        e.vx = e.leapX * 2.5;
-        e.vz = e.leapZ * 2.5;
-        e.cool = rand(1.6, 2.4) * (fast ? 0.7 : 1);
-        this.parts.burst(e.x, e.y + 0.08, e.z, 8, DUST, 2.2, 0.4, 0.05, 2, 0.2);
-      }
-      return;
-    }
-    if (e.t >= d.recover) e.state = S_CHASE;
   }
 
   /**
