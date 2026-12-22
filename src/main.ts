@@ -16,11 +16,12 @@ import './game/game';
 import { EYE } from './game/common';
 import { Audio } from './audio';
 import { App } from './app/app';
-import { globalKeys, humanControls, listen, readIntent } from './app/controls';
+import { globalKeys, listen, readIntent } from './app/controls';
 import { LoreLog } from './app/lore';
 import { deadScreen } from './app/menus/dead';
 import { pauseMenu } from './app/menus/paused';
 import { titleMenu } from './app/menus/title';
+import { play } from './app/play';
 import { showArt } from './dev/art';
 import { simulate } from './dev/sim';
 import { dropGates, skipAhead, standAt } from './dev/switches';
@@ -115,7 +116,6 @@ function boot(): void {
 
     globalKeys(app);
     const want = readIntent(app);
-    const { toSettings } = want;
 
     // ---- Zustände
     switch (app.mode) {
@@ -123,44 +123,9 @@ function boot(): void {
         titleMenu(app, want);
         break;
 
-      case 'playing': {
-        if (input.locked) app.hadLock = true;
-        else if (app.hadLock && !app.bot && !app.zoo && !input.touch) {
-          app.pause();
-          break;
-        } else if (input.clicked) input.requestLock();
-        if (input.pressed.has('KeyP') || input.pressed.has('Escape')) {
-          app.pause();
-          break;
-        }
-        if (toSettings) {
-          app.settingsMenu.open();
-          break;
-        }
-        if (app.zoo) break;
-        const hpWas = app.game.hp,
-          disWas = app.game.discharge.count;
-        app.game.update(dt, app.bot ? app.pilot.controls(app.game, dt) : humanControls(app, dt));
-        // das Gamepad meldet Treffer und Entladungen in der Hand
-        if (app.game.discharge.count > disWas) input.rumble(1, 0.6, 260);
-        else if (app.game.hp < hpWas) input.rumble(0.7, 0.4, 150);
-        // unter dem Blutmond bleibt die Musik oben, auch wenn der Rausch gerade abgekühlt ist
-        audio.dread = app.game.boss !== null;
-        audio.intensity = Math.max(app.game.level - 1 + (app.game.overdrive > 0 ? 1 : 0), app.game.boss ? 3 : 0);
-        progress.checkUnlock(app.game, app.shown);
-        if (app.game.choice) {
-          // der Fürst ist gefallen: das Spiel hält an, bis ein Segen gewählt ist
-          app.choiceMenu.open(app.game.choice);
-          break;
-        }
-        if (app.game.dead) {
-          app.mode = 'dead';
-          audio.playing = false;
-          // Bestwert und längste Zeit zählen je Arena und Schwierigkeitsgrad; die frisch freigeschaltete Arena ist gleich vorgewählt
-          app.record();
-        }
+      case 'playing':
+        play(app, dt, want);
         break;
-      }
 
       case 'paused':
         pauseMenu(app, want);
