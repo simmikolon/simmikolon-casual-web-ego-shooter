@@ -1,0 +1,394 @@
+// Der Autopilot (?bot): spielt für Tests und Bildschirmfotos (main.ts), im Rauchtest und in den Balance-Läufen (?sim).
+// Er liest das Spiel und liefert dieselbe Eingabe wie ein Mensch (controls); was er kann, steht in skill.
+import { FLOOD_TOP } from './game/arena';
+import type { Controls } from './game/entities';
+import type { Game } from './game/game';
+import { METEOR_R } from './game/mechanics/hell';
+import { BOLT_R } from './game/mechanics/storm';
+import { angDiff, clamp } from './core/util';
+
+export class Bot {
+  /** wie gut er ist: Drehung (rad/s), Zittern beim Zielen, und was er überhaupt benutzt (?sim stellt es ein) */
+  skill = { turn: 6, noise: 0, cores: true, alt: true, dash: true };
+  /** Fluchtprobe: wohin er gerade rennt (siehe flee) */
+  fleeGoal: { x: number; z: number } | null = null;
+  private noise = 0;
+  private noiseT = 0;
+  private swapT = 0;
+  // Wegfeld zu seinem Ziel (um Glut und Fallgitter herum); gilt, solange Ziel, Arena und Gitter dieselben bleiben
+  private field: Int16Array | null = null;
+  private goal = '';
+  private readonly dir = { x: 0, z: 0 };
+
+  /** Richtung (Welt, normiert) zum Ziel – in Arenen mit Glut, Treppen oder Fallgittern und im verwinkelten Labor auf dem Fußweg dorthin. */
+  private path(g: Game, gx: number, gz: number): void {
+    const A = g.arena;
+    if (!A.hasLava && !A.hasHeights && A.gates.length === 0 && g.lab.lasers.length === 0) {
+      const l = Math.hypot(gx - g.x, gz - g.z) || 1;
+      this.dir.x = (gx - g.x) / l;
+      this.dir.z = (gz - g.z) / l;
+      return;
+    }
+    const key = A.def.id + ':' + Math.floor(gx) + ':' + Math.floor(gz) + ':' + A.gateRev;
+    if (!this.field || this.field.length !== A.w * A.h) {
+      this.field = new Int16Array(A.w * A.h);
+      this.goal = '';
+    }
+    if (key !== this.goal) {
+      A.fillField(this.field, gx, gz, true);
+      this.goal = key;
+    }
+    A.fieldDir(this.field, g.x, g.z, this.dir, true);
+  }
+
+  /** Der Bot läuft nicht freiwillig in die Glut: er probiert Ausweichrichtungen, sonst bleibt er stehen. */
+  private safe(g: Game, c: Controls): Controls {
+    const A = g.arena;
+    // ... und wer vor der Flut im Trockenen steht, steigt nicht wieder zu ihr hinab
+    const tide = (g.flood.dueIn > 0 || g.flood.up) && g.y >= FLOOD_TOP;
+    // ... und wer vor der Gewitterfront unter Dach steht, tritt nicht hinaus ins Freie
+    // ... und ebenso wenig in den Funkensturm der Hölle
+    const front = (g.storm.left > 0 || (g.storm.dueIn > 0 && g.storm.dueIn < 2) || g.hell.left > 0 || (g.hell.dueIn > 0 && g.hell.dueIn < 2)) && !A.openSky(g.x, g.z);
+    // ... und im Labor läuft er in keine Laserschranke, die brennt oder gleich zündet
+    const lab = g.lab.lasers.length > 0;
+    if (!A.hasLava && !tide && !front && !lab) return c;
+    const fx = Math.cos(g.yaw + c.turn),
+      fz = Math.sin(g.yaw + c.turn);
+    const bad = (x: number, z: number): boolean =>
+      A.inLava(x, z) || (tide && !A.isSolid(x, z) && A.groundAt(x, z) < FLOOD_TOP) || (front && A.openSky(x, z)) || (lab && g.lab.laserNear(x, z, 0.75));
+    if (A.inLava(g.x, g.z) || (lab && g.lab.laserNear(g.x, g.z, 0.6))) {
+      // nichts wie raus: zum nächsten festen Boden (bzw. aus dem Strahl)
+      for (let d = 0.6; d < 4; d += 0.6) {
+        for (let k = 0; k < 8; k++) {
+          const dx = Math.cos((k * Math.PI) / 4),
+            dz = Math.sin((k * Math.PI) / 4);
+          const x = g.x + dx * d,
+            z = g.z + dz * d;
+          if (A.inLava(x, z) || A.isSolid(x, z) || (lab && g.lab.laserNear(x, z, 0.75))) continue;
+          return { ...c, mx: -dx * fz + dz * fx, mz: dx * fx + dz * fz };
+        }
+      }
+      return c;
+    }
+    const into = (mx: number, mz: number): boolean => {
+      const l = Math.hypot(mx, mz) || 1;
+      const wx = (fx * mz - fz * mx) / l,
+        wz = (fz * mz + fx * mx) / l;
+      return bad(g.x + wx * 0.45, g.z + wz * 0.45) || bad(g.x + wx * 0.9, g.z + wz * 0.9);
+    };
+    if (!into(c.mx, c.mz)) return c;
+    for (const [mx, mz] of [
+      [-c.mx, c.mz],
+      [c.mx, 0],
+      [-c.mx, 0],
+      [0, c.mz],
+      [c.mx, -c.mz],
+    ]) {
+      if ((mx !== 0 || mz !== 0) && !into(mx, mz)) return { ...c, mx, mz };
+    }
+    return { ...c, mx: 0, mz: 0 };
+  }
+
+  /** Der Bot springt nur, wo er auch landen kann: nicht vor die Wand und nicht in die Glut. */
+  private dash(g: Game, c: Controls): Controls {
+    if (!c.dash) return c;
+    const A = g.arena;
+    // Richtung wie im Spiel: Laufrichtung, ohne Eingabe nach vorn
+    const fx = Math.cos(g.yaw + c.turn),
+      fz = Math.sin(g.yaw + c.turn);
+    const ml = Math.hypot(c.mx, c.mz);
+    const wx = ml > 0.3 ? (fx * c.mz - fz * c.mx) / ml : fx,
+      wz = ml > 0.3 ? (fz * c.mz + fx * c.mx) / ml : fz;
+    for (const d of [1.2, 2.3, 3.4]) if (A.isSolid(g.x + wx * d, g.z + wz * d)) return { ...c, dash: false };
+    for (const d of [2.6, 3.3, 3.8]) if (A.inLava(g.x + wx * d, g.z + wz * d)) return { ...c, dash: false };
+    // ... und nicht mitten in einer Laserschranke (hindurch schon: der Sprung trägt)
+    if (g.lab.lasers.length) for (const d of [2.9, 3.3, 3.7]) if (g.lab.laserNear(g.x + wx * d, g.z + wz * d, 0.65)) return { ...c, dash: false };
+    // ... und nicht aus dem Trockenen in die Flut
+    if ((g.flood.dueIn > 0 || g.flood.up) && g.y >= FLOOD_TOP) for (const d of [1.5, 2.6, 3.8]) if (A.groundAt(g.x + wx * d, g.z + wz * d) < FLOOD_TOP) return { ...c, dash: false };
+    // ... und nicht aus dem Schutz des Dachs hinaus in die Gewitterfront
+    if ((g.storm.left > 0 || g.hell.left > 0) && !A.openSky(g.x, g.z)) for (const d of [1.5, 2.6, 3.8]) if (A.openSky(g.x + wx * d, g.z + wz * d)) return { ...c, dash: false };
+    // ... und nicht gegen eine Kante, an der er hängen bliebe
+    if (A.hasHeights) for (const d of [0.8, 1.6, 2.4, 3.2]) if (A.groundAt(g.x + wx * d, g.z + wz * d) > g.y + 0.55) return { ...c, dash: false };
+    return c;
+  }
+
+  /** Seine Eingabe für diesen Schritt. */
+  controls(g: Game, dt: number): Controls {
+    this.noiseT -= dt;
+    if (this.noiseT <= 0) {
+      this.noiseT = 0.35;
+      this.noise = (Math.random() - 0.5) * 2 * this.skill.noise;
+    }
+    let target = null;
+    let bd = 1e9;
+    for (const e of g.enemies) {
+      if (e.state === 4 || e.state === 0) continue;
+      const d = Math.hypot(e.x - g.x, e.z - g.z);
+      // einen Alb, der sich verbirgt, sieht auch der Bot erst aus der Nähe
+      if (e.veil > 0.5 && d > 3.2) continue;
+      // eine Blutschwinge steil über dem Kopf erreicht kein Schuss – über ein Mäuerchen hinweg dagegen schon
+      const bat = e.type === 'bat';
+      if (bat && g.bat.aloft(e, d)) continue;
+      if (d < bd && g.arena.los(g.x, g.z, e.x, e.z, bat ? g.arena.wall : g.arena.shot)) {
+        bd = d;
+        target = e;
+      }
+    }
+    // der Fürst geht vor, solange einem nichts Näheres auf den Leib rückt
+    const lord = g.boss;
+    if (lord && lord !== target && lord.state !== 4 && lord.state !== 0 && bd > 4.5 && g.arena.los(g.x, g.z, lord.x, lord.z, g.arena.shot)) {
+      target = lord;
+      bd = Math.min(bd, Math.hypot(lord.x - g.x, lord.z - g.z));
+    }
+    // Kerne (und den Segen am Altar) einsammeln, solange kein Monster direkt vor der Nase steht
+    let gmx = 0,
+      gmz = 0,
+      seek = false;
+    if (this.skill.cores && bd > 2.6) {
+      for (const p of g.pickups) {
+        if (p.kind !== 'core' && p.kind !== 'boon' && p.kind !== 'arm') continue;
+        const goal = p.orbit ? g.arena.def.altar : p;
+        this.path(g, goal.x, goal.z);
+        const fx = Math.cos(g.yaw),
+          fz = Math.sin(g.yaw);
+        gmz = this.dir.x * fx + this.dir.z * fz;
+        gmx = -this.dir.x * fz + this.dir.z * fx;
+        seek = true;
+      }
+    }
+    // Entladung, wenn es eng wird
+    let near = 0,
+      close = 0;
+    for (const e of g.enemies) {
+      if (e.state === 4) continue;
+      const d = Math.hypot(e.x - g.x, e.z - g.z);
+      if (d < 3.2) near++;
+      // (eine Blutschwinge über dem Kopf steht einem nicht auf den Füßen)
+      if (d < 2 && !(e.type === 'bat' && e.y - g.y > 0.9)) close++;
+    }
+    const alt = this.skill.alt && g.discharge.ready && (near >= 5 || (g.hp < 45 && close >= 2));
+    // Sprung: aus dem Gedränge heraus – oder quer weg, wenn ein Geschoss gleich einschlägt
+    let dash = this.skill.dash && g.dashCool <= 0 && (close >= 3 || (g.hp < 50 && close >= 1));
+    let dodge = false;
+    if (this.skill.dash && g.dashCool <= 0 && !dash) {
+      for (const s of g.shots.list) {
+        const dx = g.x - s.x,
+          dz = g.z - s.z;
+        const d = Math.hypot(dx, dz);
+        if (d < 1.9 && dx * s.vx + dz * s.vz > 0) dodge = true;
+      }
+      // der Haken des Schinders: quer weg, wenn er heranfliegt – und hängt man daran, reißt der Sprung die Kette
+      for (const h of g.flayer.hooks) {
+        const dx = g.x - h.x,
+          dz = g.z - h.z;
+        if (h.state === 0 && Math.hypot(dx, dz) < 2.6 && dx * h.vx + dz * h.vz > 0 && Math.abs(dx * h.vz - dz * h.vx) < 0.8) dodge = true;
+      }
+      if (g.flayer.hooked) dodge = true;
+      // der Blick des Basilisken: im letzten Augenblick springen
+      for (const e of g.enemies) {
+        if (e.type !== 'basilisk' || e.state !== 2 || !e.struck) continue;
+        if (e.t > e.def.windup * (e.mark === 'haste' || e.frenzy > 0 ? 0.75 : 1) - 0.2) dodge = true;
+      }
+      // eine Blutschwinge im Sturz: ist sie fast heran, zur Seite springen
+      for (const e of g.enemies) {
+        if (e.type !== 'bat' || e.state !== 5 || e.struck) continue;
+        const dx = g.x - e.x,
+          dz = g.z - e.z;
+        if (Math.hypot(dx, dz) < 1.7 && dx * e.leapX + dz * e.leapZ > 0) dodge = true;
+      }
+    }
+    if (dodge) dash = true;
+    // ein Klageschrei, der heranjagt, wird abgeschossen – außer es steht einem etwas näher auf den Füßen
+    let aim: { x: number; z: number } | null = target;
+    let wd = Math.min(7, bd > 2.5 ? 1e9 : bd);
+    for (const s of g.shots.list) {
+      if (s.kind !== 7) continue;
+      const d = Math.hypot(s.x - g.x, s.z - g.z);
+      if (d < wd && g.arena.los(g.x, g.z, s.x, s.z, g.arena.shot)) {
+        wd = d;
+        aim = s;
+      }
+    }
+    // ein Basilisk, dessen Blick schon auf einem liegt, geht vor: fällt er rechtzeitig, bricht der Blick
+    if (bd > 2.5 && aim === target) {
+      for (const e of g.enemies) {
+        if (e.type !== 'basilisk' || e.state !== 2 || !e.struck) continue;
+        aim = e;
+        break;
+      }
+    }
+    // eine Blutschwinge, die schreit oder schon herabstößt, geht ebenfalls vor: wer sie abfängt, den beißt sie nicht
+    if (bd > 2.5 && aim === target) {
+      let sd = 1e9;
+      for (const e of g.enemies) {
+        if (e.type !== 'bat' || (e.state !== 2 && (e.state !== 5 || e.struck))) continue;
+        const d = Math.hypot(e.x - g.x, e.z - g.z);
+        if (d >= sd || g.bat.aloft(e, d) || !g.arena.los(g.x, g.z, e.x, e.z, g.arena.wall)) continue;
+        sd = d;
+        aim = e;
+      }
+    }
+    // Glutsäulen: runter vom Mal, bevor es ausbricht – zu Fuß, im Notfall mit einem Sprung
+    let flee = false,
+      fmx = 0,
+      fmz = 0;
+    for (const o of g.lord.omens) {
+      if (o.t >= o.at) continue;
+      const dx = g.x - o.x,
+        dz = g.z - o.z;
+      const d = Math.hypot(dx, dz) || 0.01;
+      if (d > o.r + 0.55) continue;
+      const fx = Math.cos(g.yaw),
+        fz = Math.sin(g.yaw);
+      fmz = (dx / d) * fx + (dz / d) * fz;
+      fmx = -(dx / d) * fz + (dz / d) * fx;
+      flee = true;
+      if (this.skill.dash && g.dashCool <= 0 && o.at - o.t < 0.3) dash = true;
+    }
+    // Blitze: runter vom Mal, bevor es einschlägt – und raus aus der Lache, in die einer fährt
+    for (const b of g.storm.bolts) {
+      if (b.t >= b.at || b.rod) continue;
+      const dx = g.x - b.x,
+        dz = g.z - b.z;
+      const d = Math.hypot(dx, dz) || 0.01;
+      const wet = b.pool.length > 0 && g.arena.inWater(g.x, g.z) && b.pool.includes(Math.floor(g.z) * g.arena.w + Math.floor(g.x));
+      if (d > BOLT_R + 0.6 && !wet) continue;
+      const fx = Math.cos(g.yaw),
+        fz = Math.sin(g.yaw);
+      fmz = (dx / d) * fx + (dz / d) * fz;
+      fmx = -(dx / d) * fz + (dz / d) * fx;
+      flee = true;
+      if (this.skill.dash && g.dashCool <= 0 && b.at - b.t < 0.3) dash = true;
+    }
+    // Galle der Unken: weg von dort, wo sie gleich aufschlägt, und heraus aus ihren Pfützen
+    const away = (x: number, z: number, r: number): boolean => {
+      const dx = g.x - x,
+        dz = g.z - z;
+      const d = Math.hypot(dx, dz) || 0.01;
+      if (d > r) return false;
+      const fx = Math.cos(g.yaw),
+        fz = Math.sin(g.yaw);
+      fmz = (dx / d) * fx + (dz / d) * fz;
+      fmx = -(dx / d) * fz + (dz / d) * fx;
+      flee = true;
+      return true;
+    };
+    for (const p of g.toad.puddles) away(p.x, p.z, p.r + 0.35);
+    // Glutbrocken: runter vom Mal, bevor er einschlägt – und heraus aus den Brandherden, die er hinterlässt
+    for (const b of g.hell.blazes) if (b.t < b.life - 0.6 && Math.abs(g.y - b.y) < 1) away(b.x, b.z, b.r + 0.4);
+    for (const m of g.hell.meteors) if (m.t < m.at && Math.abs(g.y - m.y) < 1.3 && away(m.x, m.z, METEOR_R + 0.6) && this.skill.dash && g.dashCool <= 0 && m.at - m.t < 0.3) dash = true;
+    for (const s of g.toad.globs) if (away(s.tx, s.tz, 1.6) && this.skill.dash && g.dashCool <= 0 && s.T - s.t < 0.25) dash = true;
+    // Schneidstrahl des Maschinenfürsten: kurz bevor ein Arm über einen hinwegstreicht, ihm entgegen hindurchspringen
+    const cut = g.lab.cutter,
+      cl = g.boss;
+    if (cut && cl && cut.t >= cut.warn - 0.1) {
+      const bx = g.x - cl.x,
+        bz = g.z - cl.z;
+      const bl = Math.hypot(bx, bz) || 0.01;
+      const turnDir = Math.sign(cut.w);
+      for (let i = 0; i < cut.arms; i++) {
+        if (bl < 0.9 || bl > cut.reach[i] + 0.5) continue;
+        // so weit (rad) muss der Arm noch drehen, bis er einen trifft; er ist so breit wie `wide`
+        const gap = angDiff(Math.atan2(bz, bx), cut.a + (i / cut.arms) * 6.283) * turnDir;
+        const wide = 0.5 / bl;
+        if (gap < -wide || gap > Math.abs(cut.w) * 0.2 + wide) continue;
+        const tx = (bz / bl) * turnDir,
+          tz = (-bx / bl) * turnDir;
+        const fx = Math.cos(g.yaw),
+          fz = Math.sin(g.yaw);
+        fmz = tx * fx + tz * fz;
+        fmx = -tx * fz + tz * fx;
+        flee = true;
+        if (this.skill.dash && g.dashCool <= 0) dash = true;
+      }
+    }
+    // die Flut: hinauf auf die nächste trockene Stelle, solange sie sich ankündigt oder steht
+    if ((g.flood.dueIn > 0 || g.flood.up) && g.y < FLOOD_TOP + 0.03) {
+      const dry = g.arena.nearestAbove(g.x, g.z, FLOOD_TOP + 0.03);
+      if (dry) {
+        this.path(g, dry.x, dry.z);
+        const fx = Math.cos(g.yaw),
+          fz = Math.sin(g.yaw);
+        fmz = this.dir.x * fx + this.dir.z * fz;
+        fmx = -this.dir.x * fz + this.dir.z * fx;
+        flee = true;
+        dash = false;
+      }
+    }
+    // die Gewitterfront: unter das nächste Dach, kurz bevor sie losbricht und solange sie tobt –
+    // und genauso vor dem Funkensturm der Hölle (dort auch, solange man noch brennt)
+    if ((g.storm.left > 0 || (g.storm.dueIn > 0 && g.storm.dueIn < 3.2) || g.hell.left > 0 || (g.hell.dueIn > 0 && g.hell.dueIn < 3.6) || g.hell.ablaze) && g.exposed) {
+      const roof = g.arena.nearestRoof(g.x, g.z);
+      if (roof) {
+        this.path(g, roof.x, roof.z);
+        const fx = Math.cos(g.yaw),
+          fz = Math.sin(g.yaw);
+        fmz = this.dir.x * fx + this.dir.z * fz;
+        fmx = -this.dir.x * fz + this.dir.z * fx;
+        flee = true;
+      }
+    }
+    if (!aim) return this.dash(g, this.safe(g, { mx: flee ? fmx : seek ? gmx : 0, mz: flee ? fmz : seek ? gmz : 0.6, turn: 1.8 * dt, fire: false, alt, dash }));
+    const diff = angDiff(Math.atan2(aim.z - g.z, aim.x - g.x) + this.noise, g.yaw);
+    const side = Math.sin(g.time * 0.6) > 0 ? 1 : -1;
+    // mit der Kettensäge geht es hinein statt auf Abstand, mit der Flinte nah heran
+    const arm = g.arms.armed;
+    // die Säge nur, wenn etwas nah ist und noch Leben da ist – sonst wieder die MG
+    this.swapT -= dt;
+    let swap = false;
+    if (g.arms.kind === 'chainsaw' && g.arms.ammo > 0 && this.swapT <= 0 && g.arms.out !== (g.arms.out ? bd < 5.5 && g.hp > 30 : bd < 3.2 && g.hp > 45)) {
+      swap = true;
+      this.swapT = 0.8;
+    }
+    if (arm === 'chainsaw' && !flee) {
+      return this.dash(g, this.safe(g, { mx: dodge ? side : 0, mz: bd > 1.2 ? 1 : 0.2, turn: clamp(diff, -this.skill.turn * dt, this.skill.turn * dt), fire: bd < 2.6 && Math.abs(diff) < 0.7, alt, dash: dodge, swap }));
+    }
+    const nearT = arm === 'shotgun' ? 3.5 : arm === 'rocket' || arm === 'launcher' ? 5 : 4,
+      farT = arm === 'shotgun' ? 7 : 9;
+    return this.dash(
+      g,
+      this.safe(g, {
+        mx: flee ? fmx : dodge ? side : seek ? gmx : side,
+        mz: flee ? fmz : dodge ? 0 : seek ? gmz : bd < nearT ? -1 : bd > farT ? 0.7 : 0,
+        turn: clamp(diff, -this.skill.turn * dt, this.skill.turn * dt),
+        fire: Math.abs(diff) < 0.1 + this.skill.noise * 1.5,
+        alt,
+        dash,
+        swap,
+      }),
+    );
+  }
+
+  /**
+   * Fluchtprobe (?sim&flucht=300): der Bot hört auf zu schießen und rennt zu einer fernen Stelle –
+   * so lässt sich messen, ob Davonlaufen Luft verschafft.
+   */
+  flee(g: Game, dt: number): Controls {
+    if (!this.fleeGoal || Math.hypot(this.fleeGoal.x - g.x, this.fleeGoal.z - g.z) < 2) {
+      // unter ein paar fernen Stellen die, um die am wenigsten Brut steht
+      let best = 1e9;
+      for (let k = 0; k < 12; k++) {
+        const c = g.arena.randomOpen(g.x, g.z, 16, 34, 60);
+        let n = 0;
+        for (const e of g.enemies) if (Math.hypot(e.x - c.x, e.z - c.z) < 9) n++;
+        for (const e of g.enemies) if (Math.hypot(e.x - (g.x + c.x) / 2, e.z - (g.z + c.z) / 2) < 6) n++;
+        if (n < best) {
+          best = n;
+          this.fleeGoal = c;
+        }
+      }
+    }
+    const A = g.arena;
+    if (!this.field || this.field.length !== A.w * A.h) this.field = new Int16Array(A.w * A.h);
+    A.fillField(this.field, this.fleeGoal!.x, this.fleeGoal!.z, true);
+    this.goal = '';
+    A.fieldDir(this.field, g.x, g.z, this.dir, true);
+    const diff = angDiff(Math.atan2(this.dir.z, this.dir.x), g.yaw);
+    return this.dash(g, this.safe(g, { mx: 0, mz: Math.abs(diff) < 1.2 ? 1 : 0.3, turn: clamp(diff, -6 * dt, 6 * dt), fire: false, alt: false, dash: g.dashCool <= 0 && Math.abs(diff) < 0.4 }));
+  }
+
+  /** Der Bot nimmt irgendeinen der angebotenen Segen. */
+  pick(g: Game): void {
+    if (g.choice) g.takePerk(g.choice[Math.floor(Math.random() * g.choice.length)]);
+  }
+}
