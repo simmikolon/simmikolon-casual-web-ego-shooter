@@ -16,7 +16,7 @@ import { CORES, CORE_KINDS, type CoreKind, HOT_LEVEL, LEVEL_AT, LEVEL_COLORS, LE
 import { ASH, ASH_LORD, BILE, BLAZE, BRASS, DREAD_ORDER, ENEMIES, type EType, GAZE, GOLD, GORY, GRAVE, HELL_LORD, INFERNO, INTROS, INTRO_ORDER, KEEN, MARKS, MARK_IDS, type Mark, PLASM, SOUL_OF, SQUADS, TECH_LORD, WINE, WISP } from './data/enemies';
 import { MUTATORS, MUT_IDS, type MutId, PERKS, PERK_IDS, type PerkId } from './data/perks';
 import type { Arc, Blade, Blast, Controls, Decal, Enemy, FlashLight, Glob, Hatch, Hook, Missile, Omen, Pickup, PickupKind, Puddle, Rift, Ring, Shatter, Shot, Spatter, Tracer, V3, Vortex, Wisp } from './entities';
-import { BURN_TIME, DASH_STEP, DUST, EMBER_COLS, FLAME, FROST, ICE, INTRO_TIME, mix3, PLAYER_R, RIME, S_CHASE, S_DOWN, S_DYING, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, SPARK, WHITE } from './common';
+import { BURN_TIME, DASH_STEP, DUST, EMBER_COLS, EYE, FLAME, FROST, ICE, INTRO_TIME, mix3, PLAYER_R, RIME, S_CHASE, S_DOWN, S_DYING, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, SPARK, WHITE } from './common';
 import { FLOOD_SLOW, Flood, SPRAY, TIDE, WATER_SLOW, WATER_SLOW_MOB } from './mechanics/flood';
 import { Gates } from './mechanics/gates';
 import { Doors } from './mechanics/doors';
@@ -38,8 +38,8 @@ import { FADE_TIME, Wraith } from './ai/wraith';
 import { Thief, THIEF_FROM } from './ai/thief';
 import { Leaper } from './ai/leaper';
 import { BALL_R, FIREBALL, Pyro } from './ai/pyro';
+import { Basilisk } from './ai/basilisk';
 
-export const EYE = 0.6;
 const SPEED = 5.4;
 
 // ---------------------------------------------------------------- Glut
@@ -478,13 +478,6 @@ const DOWN_TIME = 2.9,
   DOWN_HP = 2,
   DOWN_GRACE = 0.3,
   RISE_TIME = 0.55;
-/**
- * Basilisk: so lange darf der Spieler beim Starren außer Sicht sein, ehe der Blick bricht; so viel
- * steckt die Brut ein, die ihm in den Blick läuft – und ab diesem Leibesumfang verdeckt sie den Spieler.
- */
-const GAZE_BLIND = 0.3,
-  GAZE_FOE = 6,
-  GAZE_COVER = 0.38;
 /** Wichte kommen im Rudel: so viele auf einmal – und so weit schlagen sie im Lauf Haken (rad) */
 const IMP_PACK = 5,
   IMP_WEAVE = 0.6;
@@ -1017,6 +1010,7 @@ export class Game {
   readonly thief = new Thief(this);
   readonly leaper = new Leaper(this);
   readonly pyro = new Pyro(this);
+  readonly basilisk = new Basilisk(this);
   shots: Shot[] = [];
   /** Galle der Unken in der Luft und die Pfützen, die sie hinterlässt */
   globs: Glob[] = [];
@@ -1025,11 +1019,6 @@ export class Game {
   /** Haken der Schinder – und der, an dem der Spieler gerade hängt */
   hooks: Hook[] = [];
   hooked: Hook | null = null;
-  /** Blicke der Basilisken, die gerade auf dem Spieler liegen: Richtung – und wie weit sie sind (0..1) */
-  gazes: { a: number; k: number }[] = [];
-  /** der Blick, der gerade am meisten droht: wie laut und wie weit – danach richtet sich sein Ton */
-  private stareVol = 0;
-  private stareK = 0;
   /** Säge und Schrot zerfetzen: was sie fällen, steht nicht wieder auf (nur während ihres Treffers gesetzt) */
   private rend = false;
   /** der Klageschrei, den wailRay zuletzt auf dem Strahl gefunden hat */
@@ -1038,11 +1027,10 @@ export class Game {
   hurtLog: Record<string, number> = {};
   /** ... und wie viele von jeder Art angetreten sind */
   spawnLog: Partial<Record<EType, number>> = {};
-  /** Auswertung: aufgestandene Wiedergänger, abgeschossene Klageschreie, Hakentreffer, gebrochene Blicke */
+  /** Auswertung: aufgestandene Wiedergänger, abgeschossene Klageschreie, Hakentreffer */
   risen = 0;
   wailsShot = 0;
   hookHits = 0;
-  gazesBroken = 0;
   /**
    * Blutschwingen im Anflug: aus dieser Richtung stößt gerade eine herab (k = 0 solange sie schreit,
    * dann bis 1 kurz vor dem Biss; up = sie steht noch über dem Bildrand) – das HUD warnt vor denen,
@@ -1349,7 +1337,7 @@ export class Game {
     if (this.vortices.length) this.updateVortices(dt);
     if (this.missiles.length) this.updateMissiles(dt);
     this.sfx.saw(!this.dead && this.armed === 'chainsaw' ? this.sawRev : 0, this.sawBite > 0.3);
-    this.sfx.stare(this.stareVol, this.stareK);
+    this.sfx.stare(this.basilisk.stareVol, this.basilisk.stareK);
     if (this.globs.length || this.puddles.length || this.bileT !== 0) this.updateBile(dt);
     this.updatePickups(dt);
     this.updateBlasts(dt);
@@ -4088,8 +4076,7 @@ export class Game {
     if (this.hatch.length) this.hatchOut();
     let lost = 0;
     this.alb.tick(real);
-    this.gazes.length = 0;
-    this.stareVol = this.stareK = 0;
+    this.basilisk.tick();
     // der Schwarm: wie viele fliegen, wie viele davon schreien oder stürzen gerade
     this.stoops.length = 0;
     this.stoopT -= real;
@@ -4426,7 +4413,7 @@ export class Game {
           break;
 
         case 'basilisk':
-          this.basilisk(e, dt, dist, ux, uz, nx, nz, spd, fast);
+          this.basilisk.step(e, dt, dist, ux, uz, nx, nz, spd, fast);
           wx = tmpDir.x;
           wz = tmpDir.z;
           break;
@@ -4918,126 +4905,6 @@ export class Game {
   }
 
   // ---- das Grauen
-
-  /**
-   * Steht etwas Dickes zwischen Basilisk und Spieler? Dann fängt es den Blick ab – wer die Brut
-   * vor sich herschiebt, lässt sie den Schlag einstecken.
-   */
-  private coverOf(e: Enemy, dist: number, ux: number, uz: number): Enemy | null {
-    let best: Enemy | null = null;
-    let bt = dist - 0.35;
-    for (const o of this.enemies) {
-      if (o === e || o.type === 'lord' || o.def.radius < GAZE_COVER || o.def.fly > 0.3) continue;
-      if (o.state === S_DYING || o.state === S_DOWN || (o.state === S_SPAWN && o.t < 0.2) || Math.abs(o.y - e.y) > 1) continue;
-      const bx = o.x - e.x,
-        bz = o.z - e.z;
-      const t = bx * ux + bz * uz;
-      if (t < 0.6 || t >= bt) continue;
-      if (bx * bx + bz * bz - t * t >= o.def.radius * o.def.radius * 0.8) continue;
-      best = o;
-      bt = t;
-    }
-    return best;
-  }
-
-  /**
-   * Basilisk: hält Abstand und starrt. Der Blick braucht seine Zeit – eine Linie aus Glut zeigt,
-   * wohin er geht –, dann brennt er. Wer die Sicht bricht, im rechten Augenblick springt oder
-   * etwas Dickes zwischen sich und ihn bringt, bleibt heil. Schreibt die Wunschbewegung nach tmpDir.
-   */
-  private basilisk(e: Enemy, dt: number, dist: number, ux: number, uz: number, nx: number, nz: number, spd: number, fast: boolean): void {
-    const A = this.arena;
-    const d = e.def;
-    tmpDir.x = tmpDir.z = 0;
-    // freier Blick: keine Mauer dazwischen – und keine Kante
-    const clear = dist < d.reach && A.los(e.x, e.z, this.x, this.z, A.shot) && (!A.hasHeights || A.sight(e.x, e.y + d.h * 0.78, e.z, this.x, this.y + EYE, this.z));
-    if (e.state === S_CHASE) {
-      const side = Math.sin(e.anim * 0.4 + e.seed) > 0 ? 1 : -1;
-      if (!clear || dist > 9.5) {
-        tmpDir.x = nx * spd;
-        tmpDir.z = nz * spd;
-      } else if (dist < 4.5) {
-        tmpDir.x = (-ux * 0.85 - uz * side * 0.45) * spd;
-        tmpDir.z = (-uz * 0.85 + ux * side * 0.45) * spd;
-      } else {
-        tmpDir.x = -uz * side * spd * 0.5;
-        tmpDir.z = ux * side * spd * 0.5;
-      }
-      if (e.cool <= 0 && clear && dist > 1.5 && !this.dead) {
-        e.state = S_WINDUP;
-        e.t = 0;
-        e.fuse = 0;
-        e.act = 0;
-        e.struck = true;
-        this.sfx.gaze(this.volAt(e.x, e.z));
-      }
-      return;
-    }
-    if (e.state === S_WINDUP) {
-      const T = d.windup * (fast ? 0.75 : 1);
-      e.fuse = clear ? 0 : e.fuse + dt;
-      if (this.dead || e.fuse > GAZE_BLIND) {
-        // der Blick bricht
-        e.state = S_RECOVER;
-        e.t = 0;
-        e.cool = rand(2.2, 3.2);
-        if (!this.dead) {
-          this.gazesBroken++;
-          this.sfx.gazeBreak(this.volAt(e.x, e.z));
-        }
-        return;
-      }
-      // worauf er starrt: auf den Spieler – oder auf das, was sich dazwischenschiebt
-      const cover = this.coverOf(e, dist, ux, uz);
-      e.struck = !cover;
-      if (cover) {
-        e.leapX = cover.x;
-        e.leapZ = cover.z;
-        e.leapD = cover.y + cover.def.fly + cover.def.h * 0.55;
-      } else this.gazes.push({ a: Math.atan2(e.z - this.z, e.x - this.x), k: Math.min(1, e.t / T) });
-      // der Ton des Blicks: starren mehrere, hört man den, der am meisten droht
-      const k = Math.min(1, e.t / T);
-      const v = this.volAt(e.x, e.z) * (cover ? 0.6 : 1);
-      if (v * (0.3 + k) > this.stareVol * (0.3 + this.stareK)) {
-        this.stareVol = v;
-        this.stareK = k;
-      }
-      if (e.t < T) return;
-      // ... und jetzt brennt er
-      if (cover) {
-        const cy = e.leapD;
-        this.parts.burst(cover.x, cy, cover.z, 14, GAZE, 4, 0.5, 0.055, 1.6);
-        this.flashes.push({ x: cover.x, y: cy, z: cover.z, radius: 4, col: GAZE, t: 0, life: 0.25, ball: 0 });
-        if (Math.hypot(cover.x - this.x, cover.z - this.z) < 14) this.learn('blick');
-        if (cover.ward > 0) {
-          cover.ward = 0;
-          cover.wardFlash = 1;
-          this.sfx.shatter();
-        } else {
-          cover.hp -= GAZE_FOE;
-          cover.flash = 1;
-          if (cover.hp <= 0) this.ownGoal(cover);
-        }
-      } else if (clear) {
-        const hp = this.hp;
-        this.hurt(d.damage, e.x, e.z, e.type);
-        if (this.hp < hp && !this.dead) {
-          this.screenFlash = Math.max(this.screenFlash, 0.22);
-          this.parts.burst(this.x + ux * -0.5, this.y + EYE - 0.2, this.z + uz * -0.5, 12, GAZE, 3, 0.4, 0.045, 1.5);
-        }
-      }
-      e.act = 1;
-      e.state = S_RECOVER;
-      e.t = 0;
-      e.cool = (Math.max(3.6, 5 - this.wave * 0.05) + rand(0, 1)) * (fast ? 0.7 : 1);
-      this.sfx.gazeFire(this.volAt(e.x, e.z));
-      return;
-    }
-    if (e.t >= d.recover) {
-      e.state = S_CHASE;
-      e.act = 0;
-    }
-  }
 
   // ---- der Schwarm
 

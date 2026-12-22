@@ -3,7 +3,7 @@
 // Schranken, Tanks); Hölle im Funkensturm mit Schwarm und Wichten; Raketen gegen Klageschreie; später
 // Zorn (Schaden und Heilung jenseits des Knicks); Pforten als Front, im Übergang und als Zange.
 const L = (p) => `lab.${p}|${p}`;
-const W = ['risen', 'wailsShot', 'hookHits', 'gazesBroken', 'pyro.thrown|ballsThrown', 'pyro.hits|ballHits', 'pyro.kills|ballKills', 'stoopsMade', 'stoopBites', 'stoopsShot', 'ownGoals', 'wrath', 'bossKills', 'hp', L('laserHits'), L('laserKills'), L('beamHits'), L('tankBursts'), 'hell.ignitions|ignitions'];
+const W = ['risen', 'wailsShot', 'hookHits', 'basilisk.broken|gazesBroken', 'pyro.thrown|ballsThrown', 'pyro.hits|ballHits', 'pyro.kills|ballKills', 'stoopsMade', 'stoopBites', 'stoopsShot', 'ownGoals', 'wrath', 'bossKills', 'hp', L('laserHits'), L('laserKills'), L('beamHits'), L('tankBursts'), 'hell.ignitions|ignitions'];
 
 const spawn = (kinds, r = 5) => `(g) => {
   const A = g.arena;

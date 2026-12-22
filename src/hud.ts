@@ -1,11 +1,11 @@
 // HUD und Menüs. Alles wird in denselben Niedrig-Auflösungs-Puffer gezeichnet
 // wie die Welt und bekommt dadurch Bloom und Röhren-Look gratis dazu.
-import { AUTO_RANGE, CANDLE, DISCHARGE_LEVEL, EYE, FROST_TIME, RIFT, SOUL, TRACK_LOST, type Game } from './game/game';
+import { AUTO_RANGE, CANDLE, DISCHARGE_LEVEL, FROST_TIME, RIFT, SOUL, TRACK_LOST, type Game } from './game/game';
 import { CORES, HOT_LEVEL, LEVEL_COLORS, TWIN_LEVEL, WEAPONS } from './game/data/arms';
 import { INFERNO, MARKS, WINE } from './game/data/enemies';
 import { MUTATORS, PERKS, type PerkId } from './game/data/perks';
 import { FLOOD_TOP } from './game/arena';
-import { FROST, RIME } from './game/common';
+import { EYE, FROST, RIME } from './game/common';
 import { GATE_DUE, GATE_FREE, GATE_SHUT } from './game/mechanics/gates';
 import { SEAR_OUT } from './game/mechanics/hell';
 import { LASER_COL, TANKS } from './game/mechanics/lab';
@@ -1219,7 +1219,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
 
     // ---- Blick des Basilisken: von dort starrt er einen an – die Marke blinkt schneller, je näher der Schlag.
     // (Liegt er vor einem, sieht man die Linie selbst.)
-    for (const z of g.gazes) {
+    for (const z of g.basilisk.gazes) {
       const rel = angDiff(z.a, g.yaw);
       if (Math.abs(rel) < 0.6 || Math.floor(ui.clock * (5 + 13 * z.k)) & 1) continue;
       const ar = r.rects.arrow,

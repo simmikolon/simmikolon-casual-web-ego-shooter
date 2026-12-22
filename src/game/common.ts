@@ -4,6 +4,8 @@ import type { RGB } from '../gfx/renderer';
 import { lerp } from '../core/util';
 
 export const PLAYER_R = 0.28;
+/** Augenhöhe des Spielers über seinen Füßen */
+export const EYE = 0.6;
 /** Im Sprung nimmt man auch eine halbe Etage: vom Markt auf die Arkaden – Spieler wie Häscher */
 export const DASH_STEP = 0.56;
 
