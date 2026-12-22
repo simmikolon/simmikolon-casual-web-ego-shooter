@@ -1,10 +1,9 @@
-// Die Spielwelt: Spieler (samt Sprung), die mit dem Rausch wachsende Waffe (MG,
-// dann zwei Uzis, dann glühende Läufe) samt Munitionskernen und Entladung, Schaden und Tod der
-// Monster, Segen, Pickups, die Glut mancher Arenen – und das Zeichnen. Wie hart das alles
-// ausfällt, bestimmt der Schwierigkeitsgrad (difficulty.ts).
+// Die Spielwelt: Spieler (samt Sprung), Rausch und geladener Kern, Schaden und Tod der Monster, Explosionen,
+// Segen, Pickups, die Glut mancher Arenen – und das Zeichnen. Wie hart das alles ausfällt, bestimmt der
+// Schwierigkeitsgrad (difficulty.ts).
 //
-// Was die Monster tun, wer wann antritt und der Fürst: ai/. Was die Arenen mitbringen: mechanics/.
-// Waffen, Entladung und was die Kerne anrichten: weapons/.
+// Womit der Spieler schießt und was die Kerne anrichten: weapons/. Was die Monster tun, wer wann antritt und
+// der Fürst: ai/. Was die Arenen mitbringen: mechanics/.
 import { Arena, LAVA_DEPTH, STEP_UP } from './arena';
 import type { ArenaDef } from './arena-def';
 import { DIFFICULTIES, DIFF_DEFAULT, type Difficulty } from './difficulty';
@@ -49,6 +48,7 @@ import { Squads } from './ai/squads';
 import { Brood } from './ai/brood';
 import { Rifts } from './ai/rifts';
 import { Director } from './ai/director';
+// ... und zuletzt die Waffen: sie lesen Werte aus Mechaniken und KI
 import { Arms } from './weapons/arms';
 import { Blades } from './weapons/blades';
 import { Cores, SHATTER_DELAY } from './weapons/cores';
@@ -91,6 +91,9 @@ const INTRO_TIMES = 2;
 const MARK_CHANCE = 0.07,
   MARK_MAX = 0.3;
 
+// ---------------------------------------------------------------- Rausch und Kerne
+// (Waffen, Entladung und was die Kerne anrichten: weapons/)
+
 /** Ein Level fällt erst, wenn der Rausch so weit unter die Schwelle sinkt – sonst flackert die zweite Waffe */
 const LEVEL_HYST = 0.03;
 /** Wie oft der Hinweis zu welchem Kern schon gezeigt wurde (zwei Bit je Kern, wie LORE.seen). */
@@ -102,8 +105,6 @@ const CORE_REFILL = 0.5;
 /** Höhe, in der der Kern über dem Altar kreist, und Abstand, ab dem er dem Spieler zufliegt */
 const ALTAR_Y = 0.66;
 const ALTAR_REACH = 2.5;
-
-// (Waffen, Entladung und was die Kerne anrichten: weapons/)
 
 // ---------------------------------------------------------------- Herzen
 
@@ -291,7 +292,7 @@ export class Game {
   private lavaT = 0;
   private emberT = 0;
 
-  // Waffe / Rausch
+  // Rausch und die Waffe, die mit ihm wächst
   heat = 0;
   level = 1;
   sinceKill = 99;

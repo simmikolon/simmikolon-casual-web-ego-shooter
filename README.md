@@ -1064,10 +1064,16 @@ src/
                    Mutatoren (perks.ts), Hinweise zum Zusammenspiel der Brut (lessons.ts)
     entities.ts    Datenformen von Monstern, Geschossen, Pickups und Effekten
     difficulty.ts  Schwierigkeitsgrade: je Stufe eine Zeile Zahlen
-    game.ts        Spieler (Sprung, Segen, Lebenslichter), Waffe (Formen, Kerne, Entladung),
-                   Sonderwaffen (Flinte, Kettensäge, Granaten, Plasma, Raketen), Schaden und Tod
-                   der Monster, Beute und Seelenschale, Zeichnen; ruft Mechaniken und KI
-    common.ts      Werte, die Game, Mechaniken und KI teilen (Farben, Zustände der Monster)
+    game.ts        Spieler (Sprung, Segen, Lebenslichter), Rausch und geladener Kern, Schaden und
+                   Tod der Monster, Explosionen, Beute und Seelenschale, Zeichnen; ruft Waffen,
+                   Mechaniken und KI
+    common.ts      Werte, die Game, Waffen, Mechaniken und KI teilen (Farben, Zustände der Monster)
+    weapons/       die Waffen, je eine Klasse mit Zustand, Konstanten und Verhalten (Game hält sie
+                   als game.gun, game.arms …): gun.ts (MG und Uzis: Abzug, Schuss, Auto-Feuer),
+                   arms.ts (Sonderwaffen: Auslegen, Aufnehmen, Flinte, Kettensäge), missiles.ts
+                   (Granaten, Plasmabolzen, Raketen), discharge.ts (Entladung und Schockwelle)
+                   Was die Kerne anrichten: cores.ts (Kettenblitz, Eissplitter, Zünder),
+                   wisps.ts (Geister), blades.ts (Sägeblätter), vortex.ts (Schlünde)
     mechanics/     die Arena-Mechaniken, je eine Klasse mit Zustand, Konstanten, Update,
                    Lichtern und Zeichnen (Game hält sie als game.flood, game.storm …):
                    flood.ts (Flut und Gischt), gates.ts (Fallgitter), seals.ts (Eissiegel),
