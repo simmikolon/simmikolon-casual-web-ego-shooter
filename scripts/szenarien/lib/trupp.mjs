@@ -37,8 +37,39 @@ export const lage = (art = '') => `(g) => g.enemies${art ? `.filter((e) => e.typ
 /** Tödlicher Treffer auf das erste Monster der Art (optional: das eine Bedingung erfüllt) */
 export const faellt = (art, wenn = 'true') => `(g) => { const e = g.enemies.find((e) => e.type === '${art}' && e.state !== 4 && (${wenn})); if (!e) return null; const s = e.state; g.damage(e, 1e6, 1, 0, e.x, e.y + 0.5, e.z, false); return [s, e.state]; }`;
 
+const idle = (c) => `{ mx: 0, mz: 0, turn: 0, fire: false, alt: false, dash: false, ${c} }`;
+
 /**
  * Beliebig viele Schritte, bis die Bedingung gilt – für „mitten im Ausholen“. Gilt sie nach n Schritten noch
  * immer nicht, schlägt der Lauf fehl: sonst wäre das Szenario still an seinem Zweck vorbeigelaufen.
+ * c = was der Spieler dabei drückt, etwa 'fire: true'.
  */
-export const bis = (wenn, n = 600) => `(g) => { const idle = { mx: 0, mz: 0, turn: 0, fire: false, alt: false, dash: false }; let k = 0; while (k < ${n} && !(${wenn})) { g.update(1 / 60, idle); k++; } if (!(${wenn})) throw new Error('trat nicht ein: ' + ${JSON.stringify(wenn)}); return k; }`;
+export const bis = (wenn, n = 600, c = '') => `(g, h) => { const idle = ${idle(c)}; let k = 0; while (k < ${n} && !(${wenn})) { g.update(1 / 60, idle); k++; } if (!(${wenn})) throw new Error('trat nicht ein: ' + ${JSON.stringify(wenn)}); return k; }`;
+
+/** n Schritte, in denen der Spieler etwas drückt: 'fire: true', 'alt: true', 'swap: true', 'auto: true', 'mz: 1' … */
+export const halten = (n, c = 'fire: true') => `(g) => { for (let k = 0; k < ${n}; k++) g.update(1 / 60, ${idle(c)}); return ${n}; }`;
+
+/** Gilt die Bedingung hier nicht, schlägt der Lauf fehl. wert = was dazu in die Messung soll */
+export const gilt = (wenn, wert = '1') => `(g, h) => { if (!(${wenn})) throw new Error('gilt nicht: ' + ${JSON.stringify(wenn)}); return ${wert}; }`;
+
+/** Nichts Neues kommt nach (Atempause ohne Ende – spawnT allein genügt nicht, wenn niemand mehr steht), nichts liegt herum */
+export const ruhe = "(g) => { const D = typeof g.director === 'object' ? g.director : g; D.nextWave = D.calmT = 1e9; g.enemies.length = 0; g.pickups.length = 0; return 0; }";
+
+/** ein Klageschrei d Schritt vor dem Spieler, seitlich um s versetzt */
+export const schrei = (d, s = 0) => `(g.shots.list ?? g.shots).push({ x: g.x + Math.cos(g.yaw) * ${d} - Math.sin(g.yaw) * ${s}, y: g.y + 0.7, z: g.z + Math.sin(g.yaw) * ${d} + Math.cos(g.yaw) * ${s}, vx: 0, vy: 0.001, vz: 0, life: 4, kind: 7, dmg: 3, owner: null });`;
+export const SCHREIE = "(g.shots.list ?? g.shots).filter((s) => s.kind === 7 && s.life > 0).length";
+/** vor einen heilen Versuchstank stellen, d Schritt entfernt und mit freier Bahn */
+export const zumTank = (d) => `(g) => {
+  const A = g.arena;
+  for (const t of g.lab.tanks) for (let k = 0; k < 16; k++) {
+    const a = k * 0.3927, x = t.x + Math.cos(a) * ${d}, z = t.z + Math.sin(a) * ${d};
+    let frei = t.down <= 0 && !A.collides(x, z, 0.4);
+    for (let r = 0.7; r < ${d} && frei; r += 0.2) frei = !A.isSolid(t.x + Math.cos(a) * r, t.z + Math.sin(a) * r);
+    if (!frei) continue;
+    g.place(x, z, a + Math.PI);
+    return [Math.round(x * 10), Math.round(z * 10), t.kind];
+  }
+  throw new Error('kein Tank mit freier Bahn');
+}`;
+/** nah vor eine Mauer, Blick darauf (mit Versatz, damit es schräg abprallt) */
+export const zurMauer = (d, schief = 0.25) => `(g) => { const A = g.arena; for (let k = 0; k < 64; k++) { const a = k * 0.0982; const r = A.ray(g.x, g.z, Math.cos(a), Math.sin(a), 30, A.shot); if (r < 3 || r > 14) continue; g.place(g.x + Math.cos(a) * (r - ${d}), g.z + Math.sin(a) * (r - ${d}), a + ${schief}); return [Math.round(g.x * 10), Math.round(g.z * 10)]; } throw new Error('keine Mauer'); }`;

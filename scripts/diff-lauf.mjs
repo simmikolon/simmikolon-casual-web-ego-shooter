@@ -5,7 +5,14 @@
 //
 //   node scripts/diff-lauf.mjs <szenario.mjs> [alter Stand, Vorgabe HEAD]
 //   node scripts/diff-lauf.mjs <szenario.mjs> --selbst   alter Stand zweimal: ist das Szenario stabil?
-//   … --zeigen                                           dazu alle Messungen des alten Stands
+//   … --zeigen                                           dazu alle Messungen des alten Stands; seine Bildschirmfotos
+//                                                        landen in smoke-out/szenarien/
+//   … --nur=<text>                                       nur die Fälle, deren Name den Text enthält
+//   … --seiten=<n>                                       so viele Browser-Seiten nebeneinander (Vorgabe 4; wer mehrere
+//                                                        Szenarien zugleich startet, nimmt 1)
+//   … --frisch                                           den alten Stand neu fahren. Sonst gelten seine abgelegten
+//                                                        Messungen (smoke-out/laeufe/), solange Szenario, Messcode und
+//                                                        Browser dieselben sind: er ändert sich ja nicht mehr
 //   … --abdeckung                                        dazu: welche Zeilen des Arbeitsstands in keinem Lauf
 //                                                        dran waren, Rauchtest eingerechnet (siehe abdeckung.mjs)
 //
@@ -20,12 +27,13 @@
 //     ] }
 //
 // h.get / h.call nehmen Pfade mit Alternativen ('neu|alt'), damit dasselbe Szenario vor und nach
-// dem Umbau läuft. Jede Messung: Spielstand, die Werte aus watch und eine Prüfsumme über alle Zahlen
-// im Spiel (ohne Audio). Am Ende zählt auch, wo die Zufallsfolge steht.
+// dem Umbau läuft. Jede Messung: Spielstand, die Werte aus watch, eine Prüfsumme über alle Zahlen
+// im Spiel (ohne Audio) und eine über alle Töne, die es bis dahin angefordert hat (welcher, womit, in
+// welcher Reihenfolge). Am Ende zählt auch, wo die Zufallsfolge steht.
 
 import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, rmSync, symlinkSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -37,14 +45,21 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const [file, refArg] = args.filter((a) => !a.startsWith('--'));
 if (!file) {
-  console.error('node scripts/diff-lauf.mjs <szenario.mjs> [alter Stand] [--selbst] [--zeigen] [--abdeckung]');
+  console.error('node scripts/diff-lauf.mjs <szenario.mjs> [alter Stand] [--selbst] [--zeigen] [--nur=<text>] [--seiten=<n>] [--frisch] [--abdeckung]');
   process.exit(2);
 }
 const self = args.includes('--selbst');
 const cover = args.includes('--abdeckung');
 const ref = refArg ?? 'HEAD';
 const mod = (await import(pathToFileURL(resolve(file)).href)).default;
-const scenarios = Array.isArray(mod) ? mod : [mod];
+const only = args.find((a) => a.startsWith('--nur='))?.slice(6);
+const scenarios = (Array.isArray(mod) ? mod : [mod]).filter((sc) => !only || (sc.name ?? sc.url).includes(only));
+if (!scenarios.length) {
+  console.error('kein Fall: ' + only);
+  process.exit(2);
+}
+const shots = join(root, 'smoke-out', 'szenarien');
+if (args.includes('--zeigen')) mkdirSync(shots, { recursive: true });
 
 // alter Stand als Kopie (nur die Dateien aus git, node_modules verlinkt)
 const sha = execSync(`git rev-parse --short ${ref}`, { cwd: root }).toString().trim();
@@ -70,7 +85,24 @@ const INIT = `(() => {
 const HELPERS = (watch) => {
   const g = () => window.game;
   const at = (o, path) => path.split('.').reduce((v, k) => (v == null ? undefined : v[k]), o);
+  // jeder Ton geht in eine Prüfsumme ein: im Spielstand hinterlässt er sonst keine Spur
+  let snd = 0;
+  const heard = {};
+  const note = (s) => {
+    for (let i = 0; i < s.length; i++) snd = (Math.imul(snd, 31) + s.charCodeAt(i)) | 0;
+  };
+  const proto = Object.getPrototypeOf(g().sfx);
+  for (const [k, d] of Object.entries(Object.getOwnPropertyDescriptors(proto))) {
+    if (k === 'constructor' || typeof d.value !== 'function') continue;
+    proto[k] = function (...a) {
+      note(k + ':' + a.map((v) => (typeof v === 'number' ? Math.round(v * 1000) : String(v))).join() + ';');
+      heard[k] = (heard[k] ?? 0) + 1;
+      return d.value.apply(this, a);
+    };
+  }
   const h = {
+    /** wie oft dieser Ton schon angefordert wurde */
+    heard: (k) => heard[k] ?? 0,
     get(paths) {
       for (const p of paths.split('|')) {
         const v = at(g(), p);
@@ -123,13 +155,13 @@ const HELPERS = (watch) => {
       return [r(G.time), r(G.hp), r(G.x), r(G.y), r(G.z), r(G.yaw), G.score, G.kills, G.wave, G.dead, G.lives, en.length, r(en.reduce((s, e) => s + e.x * 1.3 + e.z * 0.7 + e.hp * 0.1, 0)), ...watch.map((w) => {
         const v = h.get(w);
         return typeof v === 'number' ? r(v) : v;
-      }), h.sum()].join(' ');
+      }), h.sum(), snd >>> 0].join(' ');
     },
   };
   window.__h = h;
 };
 
-const run = async (browser, base, sc, cover = false) => {
+const run = async (browser, base, sc, cover = false, keep = false) => {
   const ctx = await browser.newContext({ viewport: { width: 640, height: 360 }, deviceScaleFactor: 1 });
   await ctx.addInitScript(INIT);
   const page = await ctx.newPage();
@@ -142,6 +174,18 @@ const run = async (browser, base, sc, cover = false) => {
   await page.waitForFunction(() => !!window.game, null, { timeout: 60_000 });
   await page.evaluate(`(${HELPERS})(${JSON.stringify(sc.watch ?? [])})`);
   const log = [];
+  // (schlägt ein Schritt fehl, zählt das als Fehler dieses Falls – die übrigen Fälle laufen weiter)
+  try {
+    await steps(page, sc, log, keep);
+  } catch (e) {
+    errors.push(`Schritt ${log.length ? 'nach ' + log.at(-1).split(' ')[0] : '0'}: ` + String(e.message ?? e).split('\n')[0]);
+  }
+  if (cover) collect(await page.coverage.stopJSCoverage());
+  await ctx.close();
+  return { log, errors };
+};
+
+const steps = async (page, sc, log, keep) => {
   for (const [i, st] of sc.steps.entries()) {
     const [kind, a, b] = st;
     const tag = `${i}:${kind}`;
@@ -166,13 +210,12 @@ const run = async (browser, base, sc, cover = false) => {
       );
       out.forEach((p, k) => log.push(`${tag}.${k} ${p}`));
     } else if (kind === 'shot') {
-      log.push(`${tag} ${createHash('sha1').update(await page.screenshot({ timeout: 180000 })).digest('hex').slice(0, 16)}`);
+      const png = await page.screenshot({ timeout: 180000 });
+      if (keep) writeFileSync(join(shots, `${(sc.name ?? sc.url).replace(/[^\wäöüß]+/gi, '-')}-${i}.png`), png);
+      log.push(`${tag} ${createHash('sha1').update(png).digest('hex').slice(0, 16)}`);
     } else throw new Error('unbekannter Schritt: ' + kind);
   }
   log.push('zufall ' + (await page.evaluate(() => [Math.random(), Math.random(), Math.random()].join(' '))));
-  if (cover) collect(await page.coverage.stopJSCoverage());
-  await ctx.close();
-  return { log, errors };
 };
 
 const serve = async (dir, port) => {
@@ -185,19 +228,58 @@ const sOld = await serve(oldRoot, 5320);
 const sNew = self ? sOld : await serve(root, 5330);
 const browser = await chromium.launch();
 let bad = 0;
-for (const sc of scenarios) {
-  const [a, b] = await Promise.all([run(browser, sOld.resolvedUrls.local[0], sc), run(browser, sNew.resolvedUrls.local[0], sc, cover)]);
+/** höchstens so viele Seiten zugleich */
+let free = Number(args.find((a) => a.startsWith('--seiten='))?.slice(9)) || 4;
+const queue = [];
+const page = async (job) => {
+  if (free > 0) free--;
+  else await new Promise((go) => queue.push(go));
+  try {
+    return await job();
+  } finally {
+    if (queue.length) queue.shift()();
+    else free++;
+  }
+};
+const store = join(root, 'smoke-out', 'laeufe');
+mkdirSync(store, { recursive: true });
+/** der alte Stand: gefahren – oder abgelegt, wenn sich nichts geändert hat, wovon seine Messungen abhängen */
+const runOld = async (sc) => {
+  const keep = args.includes('--zeigen');
+  const job = () => page(() => run(browser, sOld.resolvedUrls.local[0], sc, false, keep));
+  if (self || keep) return job();
+  const key = createHash('sha1').update([sha, browser.version(), sc.url, JSON.stringify([sc.watch, sc.steps.map((st) => st.map(String))]), INIT, HELPERS, run, steps].join('\n')).digest('hex').slice(0, 20);
+  const at = join(store, `${sha}-${key}.json`);
+  if (existsSync(at) && !args.includes('--frisch')) return JSON.parse(readFileSync(at, 'utf8'));
+  const res = await job();
+  if (!res.errors.length) writeFileSync(at, JSON.stringify(res));
+  return res;
+};
+/** ein Fall auf beiden Ständen; liefert die Zeilen seines Berichts */
+const compare = async (sc) => {
+  const [a, b] = await Promise.all([runOld(sc), page(() => run(browser, sNew.resolvedUrls.local[0], sc, cover))]);
   const errs = [...a.errors.map((e) => 'alt: ' + e), ...b.errors.map((e) => 'neu: ' + e)];
   const diffs = [];
   for (let i = 0; i < Math.max(a.log.length, b.log.length); i++) if (a.log[i] !== b.log[i]) diffs.push(i);
   const ok = !errs.length && !diffs.length;
   if (!ok) bad++;
-  console.log(`${ok ? 'gleich ' : 'ANDERS '} ${sc.name ?? sc.url}  (${a.log.length} Messungen, ${self ? 'alt gegen alt' : sha + ' gegen Arbeitsstand'})`);
-  for (const e of errs) console.log('   Fehler ' + e);
-  for (const i of diffs.slice(0, 4)) console.log(`   alt: ${a.log[i]}\n   neu: ${b.log[i]}`);
-  if (diffs.length > 4) console.log(`   … ${diffs.length - 4} weitere Abweichungen`);
-  if (args.includes('--zeigen')) for (const l of a.log) console.log('   ' + l);
-}
+  const out = [`${ok ? 'gleich ' : 'ANDERS '} ${sc.name ?? sc.url}  (${a.log.length} Messungen, ${self ? 'alt gegen alt' : sha + ' gegen Arbeitsstand'})`];
+  for (const e of errs) out.push('   Fehler ' + e);
+  for (const i of diffs.slice(0, 4)) out.push(`   alt: ${a.log[i]}\n   neu: ${b.log[i]}`);
+  if (diffs.length > 4) out.push(`   … ${diffs.length - 4} weitere Abweichungen`);
+  if (args.includes('--zeigen')) for (const l of a.log) out.push('   ' + l);
+  return out;
+};
+// alle Fälle nebeneinander (so viele, wie Seiten frei sind), der Bericht in ihrer Reihenfolge
+const reports = [];
+let told = 0;
+await Promise.all(
+  scenarios.map(async (sc, k) => {
+    reports[k] = await compare(sc);
+    while (reports[told]) console.log(reports[told++].join('\n'));
+  }),
+);
+console.log(`${scenarios.length - bad}/${scenarios.length} gleich – ${basename(file)}`);
 await browser.close();
 await sOld.close();
 if (!self) await sNew.close();
