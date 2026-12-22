@@ -13,10 +13,10 @@ import { angDiff, clamp, damp, lerp, rand } from '../core/util';
 import { uziMuzzle } from '../art/uzi';
 import { ARSENAL } from '../art/arsenal';
 import { CORES, CORE_KINDS, type CoreKind, HOT_LEVEL, LEVEL_AT, LEVEL_COLORS, LEVEL_NAMES, TWIN_LEVEL, WEAPONS, WEAPON_KINDS, type WeaponKind } from './data/arms';
-import { BILE, BLAZE, BRASS, DREAD_ORDER, ENEMIES, type EType, GAZE, GOLD, GORY, GRAVE, INTRO_ORDER, INTROS, KEEN, type Mark, MARK_IDS, MARKS, SOUL_OF, SQUADS, WINE, WISP } from './data/enemies';
+import { BILE, BLAZE, BRASS, DREAD_ORDER, ENEMIES, type EType, GAZE, GOLD, GORY, GRAVE, INTRO_ORDER, INTROS, KEEN, type Mark, MARK_IDS, MARKS, SOUL_OF, WINE, WISP } from './data/enemies';
 import { MUTATORS, MUT_IDS, type MutId, PERKS, PERK_IDS, type PerkId } from './data/perks';
 import type { Arc, Blade, Blast, Controls, Decal, Enemy, FlashLight, Missile, Pickup, PickupKind, Rift, Ring, Shatter, Shot, Spatter, Tracer, V3, Vortex, Wisp } from './entities';
-import { BLOOD, BURN_TIME, DASH_STEP, EMBER_COLS, EYE, FLAME, FROST, FROST_SLOW, GRAVITY, ICE, INTRO_TIME, LIFE_COOL, mix3, PLAYER_R, S_CHASE, S_DOWN, S_DYING, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, SPARK, WHITE } from './common';
+import { BLOOD, BURN_TIME, DASH_STEP, EMBER_COLS, EYE, FLAME, FROST, FROST_SLOW, GRAVITY, ICE, INTRO_TIME, LIFE_COOL, mix3, PLAYER_R, S_CHASE, S_DOWN, S_DYING, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, SPARK, SPAWN_TIME, WHITE } from './common';
 import { FLOOD_SLOW, Flood, SPRAY, WATER_SLOW, WATER_SLOW_MOB } from './mechanics/flood';
 import { Gates } from './mechanics/gates';
 import { Doors } from './mechanics/doors';
@@ -45,6 +45,8 @@ import { Bat, BAT_FALL, BAT_FIRST0, BAT_FIRST1, BAT_FROM, BAT_HEART, BAT_LIFT, B
 import { DOWN_GRACE, DOWN_STIR, DOWN_TIME, Foot, HOP_AIR, IMP_PACK } from './ai/foot';
 import { SHOT_SPRITES, Shots } from './ai/shots';
 import { ACT_BLINK, BLINK_TIME, BOSS_RAGE, Lord, OMEN_BURN } from './ai/lord';
+import { ESCORT_NEAR, ESCORT_TIME, SQUAD_FROM, SQUAD_TWO, Squads } from './ai/squads';
+import { type Lesson, LESSON_ORDER, LESSONS } from './data/lessons';
 
 const SPEED = 5.4;
 
@@ -78,54 +80,14 @@ const DASH_COOL = 1.6;
 /** So oft bekommt man jeden Hinweis insgesamt zu sehen (wie lange er dasteht: INTRO_TIME). */
 const INTRO_TIMES = 2;
 /**
- * Was man über das Zusammenspiel der Brut wissen sollte – eingeblendet, wenn es zum ersten Mal vor
- * den Augen des Spielers geschieht (wie die Ersthinweise: einmal je Partie, die ersten paar Male).
- */
-const LESSONS = {
-  rotte: ['', 'FÄLLT DER BANNERTRÄGER ZUERST, TAUMELT DER REST', [1, 1, 1]],
-  galle: ['GALLE ÄTZT AUCH DIE BRUT', 'LOCK SIE HINDURCH', BILE],
-  satz: ['DER HÄSCHER REISST UM, WAS IM WEG STEHT', 'WEICH AUS - UND ER TRIFFT DIE SEINEN', [1, 0.5, 0.34]],
-  gift: ['GIFTIGER GALLERT', 'ER HAT GALLE GETRUNKEN - UND LÄSST SIE ZURÜCK', BILE],
-  bann: ['DER BANN BRICHT', 'OHNE GLÖCKNER TAUMELT, WEN ER TRIEB', BRASS],
-  blitz: ['DER BLITZ TRIFFT AUCH DIE BRUT', 'LOCK SIE INS FREIE', [1, 0.88, 0.3]],
-  ableiter: ['BLITZABLEITER', 'IN SEINEM KREIS BIST DU SICHER - DIE BRUT NICHT', [1, 0.88, 0.3]],
-  lache: ['WASSER LEITET', 'SCHLÄGT ES IN EINE LACHE EIN, TRIFFT ES ALLE DARIN', [0.5, 0.92, 1]],
-  brocken: ['DER GLUTBROCKEN TRIFFT AUCH DIE BRUT', 'LOCK SIE INS FREIE', [1, 0.34, 0.06]],
-  laser: ['LASERSCHRANKE', 'IM SPRUNG KOMMST DU UNVERSEHRT HINDURCH', [1, 0.32, 0.22]],
-  schranke: ['DER LASER SCHNEIDET AUCH DIE BRUT', 'LOCK SIE DURCH DIE SCHRANKEN', [1, 0.32, 0.22]],
-  tank: ['VERSUCHSTANK GEBORSTEN', 'FROST, BLITZ, FEUER, SOG - JE NACH FARBE', [0.45, 0.95, 1]],
-  lampe: ['TASCHENLAMPE', 'IM FINSTERN GEHT SIE VON SELBST AN', [1, 0.93, 0.7]],
-  tuer: ['STEINTÜREN', 'SIE ÖFFNEN SICH VON SELBST - AUCH DER BRUT', [1, 0.72, 0.3]],
-  nebel: ['NEBELFLUT', 'ER KRIECHT AUS DEN GRÜFTEN - NUR DIE GLUT HÄLT IHN FERN', [0.62, 0.95, 0.86]],
-  faehrte: ['ABGEHÄNGT', 'OHNE SICHT VERLIERT DIE BRUT DEINE FÄHRTE', [0.72, 0.3, 1]],
-  blick: ['DER BLICK TRIFFT, WAS IM WEG STEHT', 'BRING ETWAS DICKES ZWISCHEN DICH UND DEN BASILISKEN', GAZE],
-  feuer: ['DER FEUERBALL VERBRENNT AUCH DIE BRUT', 'LASS SIE IHM IN DIE BAHN LAUFEN', BLAZE],
-} as const satisfies Record<string, readonly [string, string, RGB]>;
-type Lesson = keyof typeof LESSONS;
-const LESSON_ORDER = Object.keys(LESSONS) as Lesson[];
-/**
  * Wie oft welcher Hinweis schon gezeigt wurde (zwei Bit je Art bzw. Lektion; was in `seen` keinen
  * Platz mehr hat, steht in `more`). main.ts merkt es sich über die Sitzung hinaus.
  */
 export const LORE = { seen: 0, more: 0, cores: 0, arms: 0, dread: 0 };
-/** Ab dieser Welle zieht je Welle eine Rotte ein, ab der zweiten Marke zwei. */
-const SQUAD_FROM = 5,
-  SQUAD_TWO = 12;
-/**
- * Der Tross hält sich beim Bannerträger, bis der das Zeichen gibt (sein erster Angriff), der Spieler
- * so nahe kommt, auf die Rotte schießt – oder so viele Sekunden um sind.
- */
-const ESCORT_NEAR = 5,
-  ESCORT_TIME = 14;
-/** Fällt der Bannerträger als Erster, taumelt der Rest so lange (sonst nur kurz) – und jeder Taumelnde ist so viele Punkte wert */
-const ROUT_DAZE = 2.6,
-  ROUT_DAZE_LATE = 1.2,
-  ROUT_SCORE = 40;
 /** Anteil Gezeichneter am Nachschub je gefallenem Fürsten (und seine Obergrenze) */
 const MARK_CHANCE = 0.07,
   MARK_MAX = 0.3;
 
-const SPAWN_TIME = 0.55;
 const DIE_TIME = 0.28;
 
 const levelOf = (heat: number): number => {
@@ -834,13 +796,6 @@ export class Game {
   introLen = 1;
   introQueue: { title: string; tip: string; col: RGB; time: number }[] = [];
   private introMet = new Set<EType>();
-  // Rotten: > 0: die nächste ist unterwegs; so viele kommen in dieser Welle noch
-  private squadIn = 0;
-  private squadLeft = 0;
-  private lastSquad = '';
-  /** eingezogene und zersprengte Rotten (für die Auswertung) */
-  squads = 0;
-  routs = 0;
   private learned = new Set<Lesson>();
 
   enemies: Enemy[] = [];
@@ -858,6 +813,7 @@ export class Game {
   readonly bat = new Bat(this);
   readonly foot = new Foot(this);
   readonly shots = new Shots(this);
+  readonly squads = new Squads(this);
   /** Säge und Schrot zerfetzen: was sie fällen, steht nicht wieder auf (nur während ihres Treffers gesetzt) */
   private rend = false;
   /** der Klageschrei, den wailRay zuletzt auf dem Strahl gefunden hat */
@@ -1009,7 +965,7 @@ export class Game {
   }
 
   /** So wahrscheinlich trägt ein neues Monster ein Mal */
-  private get markChance(): number {
+  get markChance(): number {
     return Math.min(MARK_MAX, MARK_CHANCE * this.wrath) + (this.mutator === 'marked' ? 0.34 : 0);
   }
 
@@ -2718,8 +2674,8 @@ export class Game {
     e.kz += dz * e.def.knock;
     // wer auf eine Rotte schießt, hat sie am Hals
     if (byPlayer) {
-      if (e.escort && e.lead) this.rally(e.lead);
-      else if (e.pack && e.packT >= 0) this.rally(e);
+      if (e.escort && e.lead) this.squads.rally(e.lead);
+      else if (e.pack && e.packT >= 0) this.squads.rally(e);
     }
     this.parts.burst(hx, hy, hz, 4, e.def.gore, 2.4, 0.5, 0.055, 1.2);
     if (byPlayer) {
@@ -2899,7 +2855,7 @@ export class Game {
     }
     // zuletzt, damit ihre Einblendungen stehen bleiben
     if (e.type === 'ringer') this.ringer.falls(e, tolling);
-    if (e.pack) this.scatter(e, byPlayer);
+    if (e.pack) this.squads.scatter(e, byPlayer);
   }
 
   /** Ein Gezeichneter fällt: sein Mal entlädt sich. */
@@ -3588,10 +3544,10 @@ export class Game {
       // Rotte: der Tross hält sich beim Bannerträger, bis der das Zeichen gibt oder der Spieler zu nahe kommt
       if (e.escort) {
         if (!e.lead) e.escort = false;
-        else if (dist < ESCORT_NEAR) this.rally(e.lead);
+        else if (dist < ESCORT_NEAR) this.squads.rally(e.lead);
       }
       if (e.escort && !dazed) {
-        this.follow(e, spd, nx, nz);
+        this.squads.follow(e, spd, nx, nz);
         wx = tmpDir.x;
         wz = tmpDir.z;
       }
@@ -3708,7 +3664,7 @@ export class Game {
       if (e.pack && e.packT >= 0) {
         // der Bannerträger holt zum ersten Mal aus: das ist das Zeichen
         e.packT += dt;
-        if (e.state === S_WINDUP || e.state === S_LEAP || e.packT > ESCORT_TIME) this.rally(e);
+        if (e.state === S_WINDUP || e.state === S_LEAP || e.packT > ESCORT_TIME) this.squads.rally(e);
       }
       e.anim += dt * (0.4 + (0.6 * Math.hypot(wx, wz)) / Math.max(spd, 0.01));
       e.vx += (wx - e.vx) * acc;
@@ -3853,73 +3809,6 @@ export class Game {
   }
 
   // ---- Rotten
-
-  /**
-   * Im Tross: hält sich dicht beim Bannerträger und zieht mit ihm. Ist der außer Sicht, nimmt es
-   * denselben Weg zum Spieler wie er. Schreibt die Wunschbewegung nach tmpDir.
-   */
-  private follow(e: Enemy, spd: number, nx: number, nz: number): void {
-    const L = e.lead!;
-    const dx = L.x - e.x,
-      dz = L.z - e.z;
-    const dl = Math.hypot(dx, dz) || 1;
-    const near = L.def.radius + e.def.radius + 0.45;
-    // Gallerte hüpfen auch im Tross
-    const hop = e.def.hop;
-    const pace = hop ? ((e.anim * hop) % 1 < HOP_AIR ? 1.45 : 0.2) : 1;
-    if (dl < near) {
-      // im Gleichschritt
-      tmpDir.x = L.vx;
-      tmpDir.z = L.vz;
-    } else if (dl < 7 && this.arena.losWalk(e.x, e.z, L.x, L.z)) {
-      const k = Math.min(1, 0.4 + (dl - near)) * spd * pace;
-      tmpDir.x = (dx / dl) * k;
-      tmpDir.z = (dz / dl) * k;
-    } else {
-      tmpDir.x = nx * spd * pace;
-      tmpDir.z = nz * spd * pace;
-    }
-  }
-
-  /** Der Bannerträger gibt das Zeichen: der Tross löst sich und stürmt los – nicht alle im selben Augenblick. */
-  private rally(lead: Enemy): void {
-    lead.packT = -1;
-    let n = 0;
-    for (const m of lead.pack ?? []) {
-      if (!m.escort) continue;
-      m.escort = false;
-      if (m.state === S_DYING) continue;
-      m.cool = Math.max(m.cool, rand(0.1, 0.6));
-      if (lead.banner) this.parts.burst(m.x, m.y + m.def.h * 0.8, m.z, 5, lead.banner, 2, 0.4, 0.045, 0.5);
-      n++;
-    }
-    if (n && lead.state !== S_DYING) this.sfx.rally(this.volAt(lead.x, lead.z));
-  }
-
-  /**
-   * Der Bannerträger fällt. Lebt sein ganzer Tross noch, ist die Rotte zersprengt: alle taumeln
-   * lange, und jeder Taumelnde zählt. Sonst erschrecken die Übrigen nur kurz.
-   */
-  private scatter(lead: Enemy, byPlayer: boolean): void {
-    const pack = lead.pack!;
-    lead.pack = null;
-    const left = pack.filter((m) => m.state !== S_DYING && !m.gone);
-    const first = byPlayer && left.length === pack.length;
-    for (const m of left) {
-      m.escort = false;
-      m.lead = null;
-      m.frenzy = 0;
-      this.stun(m, first ? ROUT_DAZE : ROUT_DAZE_LATE);
-      if (lead.banner) this.parts.burst(m.x, m.y + m.def.fly + m.def.h, m.z, 6, lead.banner, 1.8, 0.5, 0.045, 0.3);
-    }
-    if (!first || !left.length) return;
-    this.routs++;
-    this.score += Math.round(ROUT_SCORE * left.length * this.level * this.greed);
-    this.popup = 'ROTTE ZERSPRENGT!';
-    this.popupCol = lead.banner ?? WHITE;
-    this.popupT = 1.6;
-    this.sfx.rout();
-  }
 
   /** Lautstärke je nach Entfernung zum Spieler */
   volAt(x: number, z: number): number {
@@ -4149,8 +4038,8 @@ export class Game {
         // Rotten: je Welle zieht ein fester Trupp gemeinsam ein, später zwei – nur nicht, wenn das
         // Vorzeichen ohnehin bestimmt, was kommt
         if (this.wave >= SQUAD_FROM && mut !== 'swarm' && mut !== 'powder' && !this.only) {
-          this.squadIn = rand(6, 12);
-          this.squadLeft = this.wave >= SQUAD_TWO ? 2 : 1;
+          this.squads.due = rand(6, 12);
+          this.squads.left = this.wave >= SQUAD_TWO ? 2 : 1;
         }
       }
     }
@@ -4158,14 +4047,14 @@ export class Game {
       this.armIn -= dt;
       if (this.armIn <= 0) this.spawnArm();
     }
-    if (this.squadIn > 0) {
-      this.squadIn -= dt;
-      if (this.squadIn <= 0) {
+    if (this.squads.due > 0) {
+      this.squads.due -= dt;
+      if (this.squads.due <= 0) {
         // solange ein Fürst wütet oder die Gruft den Atem anhält, wartet die Rotte vor der Tür
-        if (this.boss || this.bossIn > 0 || this.heraldIn > 0 || this.calmT > 0) this.squadIn = 1;
+        if (this.boss || this.bossIn > 0 || this.heraldIn > 0 || this.calmT > 0) this.squads.due = 1;
         else {
-          this.sendSquad();
-          if (--this.squadLeft > 0) this.squadIn = rand(8, 11);
+          this.squads.send();
+          if (--this.squads.left > 0) this.squads.due = rand(8, 11);
         }
       }
     }
@@ -4403,7 +4292,7 @@ export class Game {
    * Sektor des Spielers). Liegt gerade keine Pforte recht, gibt es mit `force` sofort eine neue –
    * sonst null: der Nachschub wartet.
    */
-  private entry(force: boolean): { x: number; z: number } | null {
+  entry(force: boolean): { x: number; z: number } | null {
     const sec = this.lab.sectorSpawn();
     if (sec) return sec;
     const A = this.arena;
@@ -4536,97 +4425,6 @@ export class Game {
       if (r <= 0) return o[0];
     }
     return 'grunt';
-  }
-
-  /**
-   * Schickt eine Rotte herein: alle Mitglieder treten kurz nacheinander an derselben Stelle aus dem
-   * Licht (oder, beim Spuk, rings um den Spieler). Ihr Preis geht vom Budget ab – der übrige
-   * Nachschub stockt so lange. Mit id öffentlich zum Testen.
-   */
-  sendSquad(id?: string): void {
-    const A = this.arena;
-    const pool = id ? [id] : Object.keys(SQUADS).filter((k) => SQUADS[k].from <= this.wave && k !== this.lastSquad && !SQUADS[k].who.some((t) => this.banned.has(t)));
-    if (!pool.length || !SQUADS[pool[0]]) return;
-    const key = pool[Math.floor(Math.random() * pool.length)];
-    const q = SQUADS[key];
-    this.lastSquad = key;
-    this.squads++;
-    // die ersten Male steht dabei, worauf es ankommt – danach, wer kommt
-    const fresh = !q.spread && this.learn('rotte', true);
-    this.introQueue.push({ title: 'ROTTE: ' + q.name, tip: fresh ? LESSONS.rotte[1] : q.desc, col: q.col, time: fresh ? INTRO_TIME : 3 });
-    this.sfx.rotte();
-    let lead: Enemy | null = null;
-    const path = A.def.spawnPath ?? 0;
-    // die Rotte zieht durch eine der Pforten ein (im abgeriegelten Labor im Sektor des Spielers)
-    // (der Spuk kommt von allen Seiten – er braucht keine Pforte)
-    const p = q.spread ? { x: this.x, z: this.z } : this.entry(true)!;
-    const turn = Math.random() * 6.283;
-    const angles: number[] = [];
-    const last = { x: p.x, z: p.z };
-    let cost = 0;
-    q.who.forEach((type, i) => {
-      const def = ENEMIES[type];
-      let x = p.x,
-        z = p.z;
-      if (q.spread && q.clump && i % q.clump !== 0) {
-        // im Grüppchen: dicht bei dem, der eben von dieser Seite kam
-        x = last.x + rand(-1.1, 1.1);
-        z = last.z + rand(-1.1, 1.1);
-        if (A.collides(x, z, 0.3)) {
-          x = last.x;
-          z = last.z;
-        }
-      } else if (q.spread) {
-        // von mehreren Seiten: unter ein paar Plätzen den, der am weitesten von den schon gewählten Richtungen liegt
-        let best = -1;
-        const bat = type === 'bat';
-        for (let n = 0; n < (i || bat ? 8 : 1); n++) {
-          const c = A.randomOpen(this.x, this.z, 7, 12, path);
-          const a = Math.atan2(c.z - this.z, c.x - this.x);
-          let gap = 9;
-          for (const b of angles) gap = Math.min(gap, Math.abs(angDiff(a, b)));
-          if (bat) {
-            // (der Schwarm fällt am liebsten dort ein, wo Platz nach oben ist)
-            A.airBox(c.x, c.z, 0.5, tmpAir);
-            gap = Math.min(gap, 3.2) + (tmpAir.hi - tmpAir.lo >= 3.5 ? 4 : 0);
-          }
-          if (gap > best) {
-            best = gap;
-            x = c.x;
-            z = c.z;
-          }
-        }
-        angles.push(Math.atan2(z - this.z, x - this.x));
-        last.x = x;
-        last.z = z;
-      } else if (i > 0) {
-        // im Halbkreis um den Anführer – aber nicht in die Mauer und nicht in die Glut
-        const a = turn + (i / (q.who.length - 1)) * 6.283;
-        const sx = p.x + Math.cos(a) * 0.7,
-          sz = p.z + Math.sin(a) * 0.7;
-        if (!A.collides(sx, sz, def.radius * 0.8) && !A.inLava(sx, sz)) {
-          x = sx;
-          z = sz;
-        }
-      }
-      const e = this.spawn(type, x, z);
-      e.spawnT = SPAWN_TIME + i * 0.12;
-      cost += def.cost;
-      if (q.spread) {
-        if (Math.random() < this.markChance) this.brand(e);
-      } else if (!lead) {
-        // der Erste trägt das Banner (und kein Mal – das eine Zeichen genügt)
-        lead = e;
-        e.banner = q.col;
-        e.pack = [];
-      } else {
-        e.lead = lead;
-        e.escort = true;
-        lead.pack!.push(e);
-        if (Math.random() < this.markChance) this.brand(e);
-      }
-    });
-    this.budget = Math.max(-12, this.budget - cost);
   }
 
   private spawnPack(type: EType, p: { x: number; z: number } = this.entry(true)!): void {

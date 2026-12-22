@@ -58,3 +58,5 @@ export const BLOOD_VEIL: RGB = [0.42, 0.14, 0.17];
 export const mix3 = (a: RGB, b: RGB, k: number): RGB => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
 /** So lange fällt nach einem Lebenslicht keines mehr (s) */
 export const LIFE_COOL = 120;
+/** So lange steigt ein Monster aus dem Boden (s) */
+export const SPAWN_TIME = 0.55;
