@@ -76,6 +76,9 @@ export default [
   fall('?arena=gruft&zoo&at=16', 'g.x !== 16'),
   fall('?arena=gruft&zoo&at=16,quatsch', 'g.x !== 16'),
   fall('?arena=klamm&zoo=leer&at=64,54,90&nohud', 'g.z === 54 && g.time > 0.7', '[g.x, g.z, g.yaw, g.time]'),
+  // (im Titel rauscht der Wasserfall und raunt der Nebel wie im Spiel, nur leiser; am Startplatz hört man beide nicht)
+  fall('?arena=stufenstadt&at=22,1', "h.mode() === 'title' && g.fallVol > 0.5", 'g.fallVol'),
+  fall('?arena=klamm&at=14,54', "h.mode() === 'title' && g.mist.fog > 0.3", 'g.mist.fog'),
   fall('?arena=klamm&at=64,54', "h.mode() === 'title'", '[g.x, g.z, g.yaw, g.time]'),
   fall('?arena=beinhaus&zoo=leer&gitter=zu', 'g.arena.gates.length > 0 && g.arena.gates.every((t) => t.closed && t.pos === 0)', 'g.arena.gates.map((t) => t.pos).join()'),
   fall('?arena=beinhaus&zoo=leer&gitter=auf', 'g.arena.gates.length > 0', 'g.arena.gates.map((t) => t.pos).join()'),

@@ -186,7 +186,8 @@ export default [
     url: '?',
     watch,
     store: { sens: 99, padDead: 'x', touchMove: 0, arena: 77, diff: -4, res: 4, blur: -1 },
-    steps: [START, liest('DER KLOSTERHOF'), t('KeyO'), ['frames', 2, 1], t('Escape'), t('Enter'), ['frames', 10, 5]],
+    // (der Regler der Maus steht nach dem Laden am Anschlag: dort klickt er nicht mehr)
+    steps: [START, liest('DER KLOSTERHOF'), t('KeyO'), ['frames', 2, 1], t('KeyS', 2), t('KeyD', 2), merkt('sens', '3'), t('KeyA'), merkt('sens', '2.9'), t('Escape'), t('Enter'), ['frames', 10, 5]],
   },
   // wer die Zeit geschafft hat, hat die Arena – auch ohne Merker, und eine nach der anderen; ?arena und ?stufe gehen vor
   ...[
@@ -259,6 +260,24 @@ export default [
       t('KeyO'), t('Escape'), t('KeyP'), t('KeyQ'), modus('title'),
     ],
   },
+  {
+    // nach Esc lehnt der Browser eine Weile ab, die Maus wieder einzufangen: gespielt wird trotzdem weiter
+    name: 'pause: Maus nicht gleich wieder gefangen',
+    url: '?',
+    watch,
+    fang: true,
+    steps: [
+      START,
+      t('Enter'),
+      ['frames', 10, 10],
+      ruhig,
+      ist('document.pointerLockElement !== null'),
+      tu("Element.prototype.requestPointerLock = () => Promise.reject(new Error('zu früh'));"),
+      t('KeyP'), ['frames', 2, 1], modus('paused'), t('Enter'), ['frames', 10, 5], modus('playing'), ist('document.pointerLockElement === null'),
+      segen, ['frames', 41, 41], t('Enter'), ['frames', 10, 5], modus('playing'),
+      t('KeyP'), t('KeyQ'), modus('title'), t('Enter'), ['frames', 10, 5], modus('playing'),
+    ],
+  },
   ...beide('pause', { url: '?' }, (auf, art) => {
     const knopf = art === 'klick' ? t('KeyP') : ['knopf', '#pad .small.play'];
     // (die Maus ist erst ein Bild später wieder frei)
@@ -319,6 +338,22 @@ export default [
       segen, t('Digit1', 40), ist("h.mode() === 'playing' && g.perks.vamp === 2"),
       // nur ein Segen übrig
       tu("g.choice = ['vamp'];"), ['frames', 41, 41], t('KeyS'), t('Space'), modus('playing'), ['frames', 5, 5],
+    ],
+  },
+  {
+    // die Maus schiebt die Markierung erst nach einem Stück Weg, und jede Wahl fängt damit von vorn an
+    name: 'segen: Weg der Maus',
+    url: '?',
+    watch,
+    fang: true,
+    steps: [
+      START,
+      t('Enter'),
+      ['frames', 20, 10],
+      ruhig,
+      segen, ['frames', 41, 41], ['maus', 0, 34], ['maus', 0, 1], t('Enter'), ist('g.perks.phoenix === 1'), ['frames', 2, 1],
+      segen, ['frames', 41, 41], ['maus', 0, -35], ['maus', 0, 34], t('Enter'), ist('g.perks.vamp === 1'), ['frames', 2, 1],
+      segen, ['frames', 41, 41], ['maus', 0, 34], t('Enter'), ist('g.perks.thorn === 1'), ['frames', 2, 1],
     ],
   },
   ...beide('segen', { url: '?', fang: false }, (auf) => [
