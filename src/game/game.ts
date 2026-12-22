@@ -32,6 +32,7 @@ import { Hell, LAVA_SEAR, METEOR_SEAR, PITCH_SEAR } from './mechanics/hell';
 // Die Gegner-KI erst danach: so bleibt es bei dieser Reihenfolge, auch wenn eine von ihnen eine Mechanik importiert
 import { Alb, ALB_EYES, ALB_FAINT, ALB_NEAR, ALB_SHOWN } from './ai/alb';
 import { tmpDir } from './ai/common';
+import { Ringer } from './ai/ringer';
 
 export const EYE = 0.6;
 const SPEED = 5.4;
@@ -455,19 +456,16 @@ const GLOB_R = 1.15,
 /**
  * Zusammenspiel: die Brut kommt sich gegenseitig in die Quere. Galle verätzt auch Monster (so viel
  * je Schlag, in diesem Takt), ein springender Häscher reißt um, was in seiner Bahn steht (und
- * verfehlt er den Spieler, steckt es diesen Schlag ein), und fällt der Glöckner, taumelt, wen er
- * aufgepeitscht hat.
+ * verfehlt er den Spieler, steckt es diesen Schlag ein).
  */
 const ACID_DMG = 1,
   ACID_TICK = 0.4,
   BUMP_DMG = 3,
-  BUMP_PUSH = 6.5,
-  DAZE_TIME = 2.6;
+  BUMP_PUSH = 6.5;
 /** Giftige Gallerte: Radius und Dauer der Pfütze, die sie beim Zerplatzen hinterlassen */
 const TOXIC_POOL: Partial<Record<EType, readonly [number, number]>> = { slime: [1, 4.5], slimeM: [0.75, 3.5], slimeS: [0.5, 2.5] };
 const TOXIC_TINT: RGB = [0.55, 1.35, 0.4];
-/** Glöckner: so lange rast, wer seine Glocke hört */
-const FRENZY_TIME = 4.5;
+/** Glöckner: Ton dessen, wer in Raserei ist (ai/ringer.ts) */
 const FRENZY_TINT: RGB = [1.1, 0.74, 0.5];
 /** Gallerte: dieser Teil eines Hüpfers ist der Satz, der Rest das Zusammensacken */
 const HOP_AIR = 0.6;
@@ -1050,6 +1048,7 @@ export class Game {
   enemies: Enemy[] = [];
   // Die Gegner-KI: je Art eine Klasse mit Zustand, Konstanten und Verhalten (ai/)
   readonly alb = new Alb(this);
+  readonly ringer = new Ringer(this);
   shots: Shot[] = [];
   /** Galle der Unken in der Luft und die Pfützen, die sie hinterlässt */
   globs: Glob[] = [];
@@ -3224,7 +3223,7 @@ export class Game {
       }
     }
     // zuletzt, damit ihre Einblendungen stehen bleiben
-    if (e.type === 'ringer') this.hush(e, tolling);
+    if (e.type === 'ringer') this.ringer.falls(e, tolling);
     if (e.pack) this.scatter(e, byPlayer);
   }
 
@@ -4454,7 +4453,7 @@ export class Game {
           break;
 
         case 'ringer':
-          this.ringer(e, dist, ux, uz, nx, nz, spd, see);
+          this.ringer.step(e, dist, ux, uz, nx, nz, spd, see);
           wx = tmpDir.x;
           wz = tmpDir.z;
           break;
@@ -4838,33 +4837,6 @@ export class Game {
     this.sfx.rout();
   }
 
-  /**
-   * Der Glöckner fällt: sein Bann bricht. Wen er aufgepeitscht hat, der taumelt benommen – und fiel
-   * er mitten im Ausholen, erschrickt alles, was ihm gerade zuhörte.
-   */
-  private hush(e: Enemy, tolling: boolean): void {
-    const R = e.def.reach;
-    let n = 0;
-    for (const o of this.enemies) {
-      if (o === e || !this.hears(o) || o.state === S_SPAWN) continue;
-      if (!(o.frenzy > 0 || (tolling && Math.hypot(o.x - e.x, o.z - e.z) < R + o.def.radius))) continue;
-      o.frenzy = 0;
-      // was es gerade vorhatte, ist vergessen
-      this.stun(o, DAZE_TIME * (tolling ? 1 : 0.65));
-      this.parts.burst(o.x, o.y + o.def.fly + o.def.h, o.z, 5, BRASS, 1.6, 0.5, 0.045, 0.3);
-      n++;
-    }
-    if (!n) return;
-    this.sfx.hush(this.volAt(e.x, e.z));
-    this.learn('bann');
-    if (tolling) {
-      this.rings.push({ x: e.x, z: e.z, radius: R, col: [0.45, 0.45, 0.5], t: 0, life: 0.5, glow: 0.6 });
-      this.popup = 'VERSTUMMT!';
-      this.popupCol = BRASS;
-      this.popupT = 1.4;
-    }
-  }
-
   /** Lautstärke je nach Entfernung zum Spieler */
   volAt(x: number, z: number): number {
     return clamp(1.2 - Math.hypot(x - this.x, z - this.z) / 13, 0.15, 1);
@@ -5216,69 +5188,6 @@ export class Game {
     }
     this.sfx.sizzle(true);
     if (this.hp <= 0) this.die();
-  }
-
-  /** Hört dieses Monster auf die Glocke? Der Fürst nicht, andere Glöckner nicht – und der Langfinger hat anderes im Sinn. */
-  private hears(o: Enemy): boolean {
-    return o.state !== S_DYING && o.type !== 'lord' && o.type !== 'ringer' && o.type !== 'thief';
-  }
-
-  /**
-   * Glöckner: greift nie selbst an. Er hält sich im Hintergrund und läutet – und wer die Glocke
-   * hört, rennt und schlägt eine Weile schneller. Schreibt die Wunschbewegung nach tmpDir.
-   */
-  private ringer(e: Enemy, dist: number, ux: number, uz: number, nx: number, nz: number, spd: number, see: boolean): void {
-    const d = e.def;
-    tmpDir.x = tmpDir.z = 0;
-    if (e.state === S_CHASE) {
-      const side = Math.sin(e.anim * 0.35 + e.seed) > 0 ? 1 : -1;
-      if (!see || dist > 8.5) {
-        tmpDir.x = nx * spd;
-        tmpDir.z = nz * spd;
-      } else if (dist < 5) {
-        tmpDir.x = (-ux * 0.8 - uz * side * 0.5) * spd;
-        tmpDir.z = (-uz * 0.8 + ux * side * 0.5) * spd;
-      } else {
-        tmpDir.x = -uz * side * spd * 0.5;
-        tmpDir.z = ux * side * spd * 0.5;
-      }
-      if (e.cool > 0 || this.dead || dist > 14) return;
-      // er läutet nur, wenn jemand zuhört
-      let n = 0;
-      for (const o of this.enemies) if (o !== e && this.hears(o) && o.frenzy < 1 && Math.hypot(o.x - e.x, o.z - e.z) < d.reach) n++;
-      if (n >= 2) {
-        e.state = S_WINDUP;
-        e.t = 0;
-      } else e.cool = 0.4;
-      return;
-    }
-    if (e.state === S_WINDUP) {
-      if (e.t < d.windup) return;
-      this.chime(e);
-      e.state = S_RECOVER;
-      e.t = 0;
-      e.cool = rand(5.5, 7.5);
-      return;
-    }
-    if (e.t >= d.recover) e.state = S_CHASE;
-  }
-
-  /** Der Glockenschlag: ein Ring aus Bronze rollt durch den Raum und peitscht auf, wen er erreicht. */
-  private chime(e: Enemy): void {
-    const d = e.def;
-    const R = d.reach;
-    const dp = Math.hypot(e.x - this.x, e.z - this.z);
-    // gedämpft: der Ring soll zeigen, wie weit die Glocke trägt – nicht blenden
-    this.rings.push({ x: e.x, z: e.z, radius: R, col: [0.5, 0.33, 0.13], t: 0, life: 0.6, glow: 1.2 });
-    this.rings.push({ x: e.x, z: e.z, radius: R * 0.55, col: [0.3, 0.2, 0.08], t: -0.12, life: 0.5, glow: 0 });
-    this.flashes.push({ x: e.x, y: e.y + 1, z: e.z, radius: 6, col: BRASS, t: 0, life: 0.35, ball: 0 });
-    this.shake = Math.min(2.5, this.shake + 0.6 / (1 + dp * 0.25));
-    this.sfx.bell(clamp(1.25 - dp / 14, 0.25, 1));
-    for (const o of this.enemies) {
-      if (o === e || !this.hears(o) || Math.hypot(o.x - e.x, o.z - e.z) > R + o.def.radius) continue;
-      o.frenzy = FRENZY_TIME;
-      this.parts.burst(o.x, o.y + o.def.fly + o.def.h * 0.6, o.z, 5, BRASS, 2, 0.4, 0.045, 0.5);
-    }
   }
 
   // ---- das Grauen
