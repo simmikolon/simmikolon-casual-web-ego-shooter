@@ -301,7 +301,8 @@ in `scripts/szenarien/` gleich, auch in jedem Zeichenaufruf und jedem Licht. Daz
 neuen Rümpfe wieder in `draw()`, `theme()` und `moonTheme()` ein, steht Zeile für Zeile der alte Text da (ohne
 Kommentare); alle Festwerte haben denselben Ausdruck. Gegenprobe an den neuen Orten: 27 einzeln geänderte Werte melden
 alle ANDERS (der Blutmond nur dort, wo er scheint: `fuerst`, `zeichnen` „Funke des Sturmfürsten“), ebenso jedes
-vertauschte Nachbarpaar in `draw()`, das zusammen vorkommen kann.
+vertauschte Nachbarpaar in `draw()`. Ausgenommen sind nur die vier Zuweisungen an `L.glow…`, deren Folge egal ist, und
+Stücke, die nie in derselben Arena laufen (Sturm, Schnee und Glut; Laser und Türen; Siegel und Gitter).
 Von `draw/` und den neuen Methoden ist jede Zeile gelaufen, bis auf eine Absicherung (`|| 1` beim Blick des Basilisken).
 
 **Aufgefallen, nicht geändert:** nichts Neues am Spiel. Im Code: `drawBrood` ist 1:1 umgezogen und darum mit knapp 290 Zeilen
