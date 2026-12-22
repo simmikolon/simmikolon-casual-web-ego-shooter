@@ -4,13 +4,14 @@
 //
 // Von außen: Game ruft update (Abzug), settle (Abklingen) und inSights (Auto-Feuer); die Flinte (arms.ts)
 // feuert ihre Schrote durch ray; Explosionen und platzende Blählinge ersticken Klageschreie (quell). Das HUD
-// zeichnet die Waffen nach twin, kicks, muzzle, side, flashIdx und hot, draw() das Licht vor der Mündung.
+// zeichnet die Waffen nach twin, kicks, muzzle, side, flashIdx und hot, Game.draw() ruft lights für das Licht vor
+// der Mündung.
 //
 // In Game bleibt, was mehr als die Kugel braucht: rayHit (auch Entladung und Geschosse zielen damit), der
 // Rausch selbst (heat, level) und der geladene Kern.
 import type { Enemy, Shot, V3 } from '../entities';
 import type { Game } from '../game';
-import type { RGB } from '../../gfx/renderer';
+import type { LightSet, RGB } from '../../gfx/renderer';
 import { ARSENAL } from '../../art/arsenal';
 import { uziMuzzle } from '../../art/uzi';
 import { clamp, damp, rand } from '../../core/util';
@@ -366,5 +367,17 @@ export class Gun {
     this.kicks[0] = damp(this.kicks[0], 0, 18, dt);
     this.kicks[1] = damp(this.kicks[1], 0, 18, dt);
     this.twin = damp(this.twin, !g.dead && g.level >= TWIN_LEVEL ? 1 : 0, 8, dt);
+  }
+
+  /** Mündungsfeuer: das Licht vor dem Lauf. */
+  lights(L: LightSet): void {
+    if (this.muzzle <= 0) return;
+    const g = this.g;
+    const c = this.color;
+    const k = this.muzzle * 1.7;
+    // das Licht sitzt an der Waffe, die gerade gefeuert hat
+    const lx = g.x + Math.cos(g.yaw) * 0.7 - Math.sin(g.yaw) * this.muzzleLat,
+      lz = g.z + Math.sin(g.yaw) * 0.7 + Math.cos(g.yaw) * this.muzzleLat;
+    L.add(lx, g.eyeY + EYE, lz, 7 + g.heat * 2.5, c[0] * k, c[1] * k, c[2] * k);
   }
 }

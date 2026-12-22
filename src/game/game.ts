@@ -1933,14 +1933,7 @@ export class Game {
 
     // ---- Lichter (wichtigste zuerst, falls das Limit greift)
     if (A.hasDark) this.torch.light(r, cam, time);
-    if (this.gun.muzzle > 0) {
-      const c = this.gun.color;
-      const k = this.gun.muzzle * 1.7;
-      // das Licht sitzt an der Waffe, die gerade gefeuert hat
-      const lx = this.x + Math.cos(this.yaw) * 0.7 - Math.sin(this.yaw) * this.gun.muzzleLat,
-        lz = this.z + Math.sin(this.yaw) * 0.7 + Math.cos(this.yaw) * this.gun.muzzleLat;
-      L.add(lx, this.eyeY + EYE, lz, 7 + heat * 2.5, c[0] * k, c[1] * k, c[2] * k);
-    }
+    this.gun.lights(L);
     for (const g of this.rings) {
       if (g.glow <= 0) continue;
       const k = (1 - g.t / g.life) * g.glow;
