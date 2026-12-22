@@ -8,8 +8,6 @@ import { T } from './art/tiles/ids';
 import { buildSprites } from './art/sprites';
 import { buildFont } from './art/font';
 import { buildVisor } from './art/visor';
-import { ARENAS } from './game/arenas';
-import { DIFFICULTIES } from './game/difficulty';
 // (game.ts muss hier stehen, vor allem aus app/, dev/ und hud.ts: es legt fest, in welcher Folge Unwetter, Schnee und
 // Hölle beim Laden würfeln – daran hängen die Partien des Rauchtests)
 import './game/game';
@@ -22,6 +20,7 @@ import { deadScreen } from './app/menus/dead';
 import { pauseMenu } from './app/menus/paused';
 import { titleMenu } from './app/menus/title';
 import { play } from './app/play';
+import { uiState } from './app/ui';
 import { showArt } from './dev/art';
 import { simulate } from './dev/sim';
 import { dropGates, skipAhead, standAt } from './dev/switches';
@@ -30,12 +29,7 @@ import { Input } from './input';
 import { Perf } from './perf';
 import { TouchLayer } from './touchpad';
 import {
-  diffHit,
   drawHud,
-  mmss,
-  quitHit,
-  selectorHit,
-  type Ui,
 } from './hud';
 import { clamp } from './core/util';
 import { params } from './params';
@@ -180,49 +174,8 @@ function boot(): void {
       helm.dirty = false;
     }
     const helmOn = (worn || helm.seat > 0) && helm.width === r.W;
-    // Ziel der laufenden Partie: die nächste Arena, solange sie noch gesperrt ist
-    const next = app.shown + 1 < ARENAS.length && !progress.open[app.shown + 1] ? ARENAS[app.shown + 1] : null;
-    const ui: Ui = {
-      mode: app.mode,
-      clock: app.clock,
-      best: progress.best[app.shown][app.played],
-      newBest: progress.newBest,
-      muted: audio.muted,
-      crt: settings.crt,
-      sliders: settings.sliders,
-      flags: settings.flags(),
-      setPage: app.settingsMenu.page,
-      resMax: r.resMax,
-      setDev: app.settingsMenu.dev,
-      autoFire: settings.autoFire,
-      visor: settings.visor,
-      helm: helmOn,
-      touch: input.touch,
-      pad: input.pad,
-      arenas: ARENAS.length,
-      sel: app.sel,
-      selName: ARENAS[app.sel].name,
-      selOpen: progress.open[app.sel],
-      selNeed: app.sel > 0 ? 'ÜBERLEBE ' + mmss(ARENAS[app.sel].unlockMinutes * 60) + ' ' + ARENAS[app.sel - 1].where : '',
-      selBest: progress.best[app.sel][app.dsel],
-      selTime: progress.bestTime[app.sel][app.dsel],
-      diff: DIFFICULTIES[app.dsel],
-      goal: next ? next.unlockMinutes * 60 : 0,
-      goalName: next ? next.name : '',
-      earned: progress.earned >= 0 ? ARENAS[progress.earned].name : '',
-      unlockT: progress.unlockT,
-      denyT: app.denyT,
-      pick: app.choiceMenu.sel,
-      setSel: app.settingsMenu.sel,
-      setFrom: app.settingsMenu.from,
-      menuSel: app.menuSel,
-      pauseSel: app.pauseSel,
-      quitHover: app.mode === 'dead' && input.ptrX >= 0 && quitHit(r.W, r.H, input.ptrX, input.ptrY, app.mode),
-      diffHover: app.mode === 'dead' && input.ptrX >= 0 && diffHit(r.W, r.H, input.ptrX, input.ptrY, app.mode) !== 0,
-      selHover: app.mode === 'dead' && input.ptrX >= 0 && selectorHit(r.W, r.H, input.ptrX, input.ptrY, app.mode) !== 0,
-    };
     // &nohud: nur die Welt, für Bilder
-    if (!noHud) drawHud(r, app.game, ui);
+    if (!noHud) drawHud(r, app.game, uiState(app, helmOn));
     touchPad.update({
       playing: app.mode === 'playing' && !app.bot && !app.zoo && !noHud,
       dashReady: app.game.dashCool <= 0 && app.game.dashT <= 0,
