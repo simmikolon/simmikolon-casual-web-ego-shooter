@@ -28,7 +28,6 @@ import { Input } from './input';
 import { Perf } from './perf';
 import { TouchLayer } from './touchpad';
 import {
-  choiceHit,
   diffHit,
   drawHud,
   mmss,
@@ -74,10 +73,6 @@ function boot(): void {
   const helmLight: [number, number, number] = [1, 1, 1];
   let last = performance.now();
   let rageSmooth = 0;
-  // Segenswahl: markierte Zeile, Sperre gegen versehentliches Bestätigen, aufgelaufene Mausbewegung
-  let pickSel = 0;
-  let pickLock = 0;
-  let pickAcc = 0;
   listen(app);
   if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__neongruft = { audio, game: () => app.game, mode: () => app.mode, helm, r };
 
@@ -154,10 +149,7 @@ function boot(): void {
         progress.checkUnlock(app.game, app.shown);
         if (app.game.choice) {
           // der Fürst ist gefallen: das Spiel hält an, bis ein Segen gewählt ist
-          app.mode = 'choice';
-          pickSel = Math.min(1, app.game.choice.length - 1);
-          pickLock = 0.6;
-          pickAcc = 0;
+          app.choiceMenu.open(app.game.choice);
           break;
         }
         if (app.game.dead) {
@@ -173,43 +165,9 @@ function boot(): void {
         pauseMenu(app, want);
         break;
 
-      case 'choice': {
-        const opts = app.game.choice;
-        if (!opts) {
-          app.mode = 'playing';
-          break;
-        }
-        pickLock = Math.max(0, pickLock - dt);
-        // Markierung wandern lassen: W/S bzw. Pfeiltasten – oder die (eingefangene) Maus hoch und runter
-        pickAcc += input.lookDY;
-        let step = 0;
-        if (Math.abs(pickAcc) > 34) {
-          step = Math.sign(pickAcc);
-          pickAcc = 0;
-        }
-        if (input.pressed.has('ArrowUp') || input.pressed.has('KeyW')) step = -1;
-        if (input.pressed.has('ArrowDown') || input.pressed.has('KeyS')) step = 1;
-        const moved = clamp(pickSel + step, 0, opts.length - 1);
-        if (moved !== pickSel) {
-          pickSel = moved;
-          audio.click();
-        }
-        // wählen: Zifferntaste, Tap bzw. Klick auf die Zeile, oder die Markierung bestätigen
-        let take = -1;
-        if (pickLock <= 0) {
-          for (let i = 0; i < opts.length; i++) if (input.pressed.has('Digit' + (i + 1)) || input.pressed.has('Numpad' + (i + 1))) take = i;
-          if (input.clicked && input.clickFree) take = choiceHit(r.W, r.H, input.clickX, input.clickY, opts.length);
-          else if (go) take = pickSel;
-          if (app.bot && !params.has('segen')) take = Math.floor(Math.random() * opts.length);
-        }
-        if (take >= 0) {
-          app.game.takePerk(opts[take]);
-          app.mode = 'playing';
-          app.hadLock = input.locked;
-          input.requestLock();
-        }
+      case 'choice':
+        app.choiceMenu.update(dt, want);
         break;
-      }
 
       case 'settings':
         app.settingsMenu.update();
@@ -297,7 +255,7 @@ function boot(): void {
       earned: progress.earned >= 0 ? ARENAS[progress.earned].name : '',
       unlockT: progress.unlockT,
       denyT: app.denyT,
-      pick: pickSel,
+      pick: app.choiceMenu.sel,
       setSel: app.settingsMenu.sel,
       setFrom: app.settingsMenu.from,
       menuSel: app.menuSel,

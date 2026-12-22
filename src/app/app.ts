@@ -11,6 +11,7 @@ import { Helm } from '../game/helm';
 import { MENU_START, PAUSE_RESUME, type Mode } from '../hud';
 import type { Input } from '../input';
 import { params } from '../params';
+import { ChoiceMenu } from './menus/choice';
 import { SettingsMenu } from './menus/settings';
 import { Progress } from './progress';
 import { Settings } from './settings';
@@ -26,6 +27,7 @@ export class App {
   readonly progress: Progress;
   readonly settings: Settings;
   readonly settingsMenu = new SettingsMenu(this);
+  readonly choiceMenu = new ChoiceMenu(this);
   /** der Helm (sein Visier ist eine Einstellung) */
   readonly helm: Helm;
 
