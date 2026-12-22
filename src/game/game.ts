@@ -15,7 +15,7 @@ import { ARSENAL } from '../art/arsenal';
 import { CORES, CORE_KINDS, type CoreKind, HOT_LEVEL, LEVEL_AT, LEVEL_COLORS, LEVEL_NAMES, TWIN_LEVEL, WEAPONS, WEAPON_KINDS, type WeaponKind } from './data/arms';
 import { ASH, ASH_LORD, BILE, BLAZE, BRASS, DREAD_ORDER, ENEMIES, type EType, GAZE, GOLD, GORY, GRAVE, HELL_LORD, INFERNO, INTROS, INTRO_ORDER, KEEN, MARKS, MARK_IDS, type Mark, PLASM, SOUL_OF, SQUADS, TECH_LORD, WINE, WISP } from './data/enemies';
 import { MUTATORS, MUT_IDS, type MutId, PERKS, PERK_IDS, type PerkId } from './data/perks';
-import type { Arc, Blade, Blast, Controls, Decal, Enemy, FlashLight, Hatch, Hook, Missile, Omen, Pickup, PickupKind, Rift, Ring, Shatter, Shot, Spatter, Tracer, V3, Vortex, Wisp } from './entities';
+import type { Arc, Blade, Blast, Controls, Decal, Enemy, FlashLight, Hatch, Missile, Omen, Pickup, PickupKind, Rift, Ring, Shatter, Shot, Spatter, Tracer, V3, Vortex, Wisp } from './entities';
 import { BURN_TIME, DASH_STEP, DUST, EMBER_COLS, EYE, FLAME, FROST, FROST_SLOW, ICE, INTRO_TIME, mix3, PLAYER_R, RIME, S_CHASE, S_DOWN, S_DYING, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, SPARK, WHITE } from './common';
 import { FLOOD_SLOW, Flood, SPRAY, TIDE, WATER_SLOW, WATER_SLOW_MOB } from './mechanics/flood';
 import { Gates } from './mechanics/gates';
@@ -40,6 +40,7 @@ import { Leaper } from './ai/leaper';
 import { BALL_R, FIREBALL, Pyro } from './ai/pyro';
 import { Basilisk } from './ai/basilisk';
 import { GLOB_R, Toad, TOXIC_POOL } from './ai/toad';
+import { Flayer } from './ai/flayer';
 
 const SPEED = 5.4;
 
@@ -535,18 +536,6 @@ const BAT_STEEP = 0.62,
  * nichts, fehlten deren Herzen.
  */
 const BAT_HEART = 0.5;
-/**
- * Schinder: so lange schwingt er den Haken, so schnell und so weit fliegt der, so viel reißt er –
- * und so zieht die Kette: Tempo, längste Dauer und der Abstand, bei dem sie loslässt.
- */
-const HOOK_WINDUP = 0.65,
-  HOOK_SPEED = 15,
-  HOOK_RANGE = 9.5,
-  HOOK_DMG = 6,
-  HOOK_PULL = 9,
-  HOOK_HOLD = 1.3,
-  HOOK_NEAR = 1.75,
-  HOOK_BACK = 24;
 
 // ---------------------------------------------------------------- Multikills
 
@@ -998,11 +987,9 @@ export class Game {
   readonly pyro = new Pyro(this);
   readonly basilisk = new Basilisk(this);
   readonly toad = new Toad(this);
+  readonly flayer = new Flayer(this);
   shots: Shot[] = [];
   private hatch: Hatch[] = [];
-  /** Haken der Schinder – und der, an dem der Spieler gerade hängt */
-  hooks: Hook[] = [];
-  hooked: Hook | null = null;
   /** Säge und Schrot zerfetzen: was sie fällen, steht nicht wieder auf (nur während ihres Treffers gesetzt) */
   private rend = false;
   /** der Klageschrei, den wailRay zuletzt auf dem Strahl gefunden hat */
@@ -1011,10 +998,9 @@ export class Game {
   hurtLog: Record<string, number> = {};
   /** ... und wie viele von jeder Art angetreten sind */
   spawnLog: Partial<Record<EType, number>> = {};
-  /** Auswertung: aufgestandene Wiedergänger, abgeschossene Klageschreie, Hakentreffer */
+  /** Auswertung: aufgestandene Wiedergänger, abgeschossene Klageschreie */
   risen = 0;
   wailsShot = 0;
-  hookHits = 0;
   /**
    * Blutschwingen im Anflug: aus dieser Richtung stößt gerade eine herab (k = 0 solange sie schreit,
    * dann bis 1 kurz vor dem Biss; up = sie steht noch über dem Bildrand) – das HUD warnt vor denen,
@@ -1309,7 +1295,7 @@ export class Game {
 
     this.updateEnemies(dt);
     this.updateShots(dt);
-    if (this.hooks.length) this.updateHooks(dt);
+    this.flayer.update(dt);
     if (this.fuses.length) this.updateFuses(dt);
     if (this.shatters.length) this.updateShatters(dt);
     if (this.wisps.length) this.updateWisps(dt);
@@ -1437,7 +1423,7 @@ export class Game {
       this.pvz = damp(this.pvz, wz * top, grip, dt);
       const hit = A.moveStep(this, this.pvx * dt, this.pvz * dt, PLAYER_R);
       // am Haken: die Kette zieht zum Schinder – dagegen anlaufen bremst nur
-      if (this.hooked) this.drag(dt);
+      if (this.flayer.hooked) this.flayer.drag(dt);
       if (slick) this.snow.skid(dt, hit);
       if (terrain) this.settle(dt);
     }
@@ -1523,16 +1509,6 @@ export class Game {
       this.parts.spawn(x + Math.cos(a) * 0.2, y, z + Math.sin(a) * 0.2, Math.cos(a) * v, rand(1.5, 3.6), Math.sin(a) * v, rand(0.3, 0.6), 0.045, SPRAY, 9, 0.5);
     }
     if (vol > 0) this.sfx.splash(vol);
-  }
-
-  /** Am Haken des Schinders: die Kette zieht den Spieler heran. */
-  private drag(dt: number): void {
-    const o = this.hooked!.owner;
-    const dx = o.x - this.x,
-      dz = o.z - this.z;
-    const d = Math.hypot(dx, dz) || 1;
-    this.arena.moveStep(this, (dx / d) * HOOK_PULL * dt, (dz / d) * HOOK_PULL * dt, PLAYER_R);
-    this.shake = Math.max(this.shake, 0.3);
   }
 
   /** Sprung: ein kurzer Satz in gerader Linie. Trägt über die Glut und durch Geschosse und Hiebe. */
@@ -4405,7 +4381,7 @@ export class Game {
           break;
 
         case 'flayer':
-          this.flayer(e, dt, dist, ux, uz, nx, nz, spd, see, level, fast);
+          this.flayer.step(e, dt, dist, ux, uz, nx, nz, spd, see, level, fast);
           wx = tmpDir.x;
           wz = tmpDir.z;
           break;
@@ -4890,199 +4866,6 @@ export class Game {
     tmpDir.x = Math.cos(a) * spd * 0.22;
     tmpDir.z = Math.sin(a) * spd * 0.22;
     if (e.t >= d.recover) e.state = S_CHASE;
-  }
-
-  /** Der Haken dieses Schinders, solange er draußen ist */
-  private hookOf(e: Enemy): Hook | null {
-    for (const h of this.hooks) if (h.owner === e) return h;
-    return null;
-  }
-
-  /**
-   * Schinder: stapft heran und hackt zu, wenn er den Spieler erreicht. Ist der noch fern, schwingt
-   * er den Haken an der Kette und wirft ihn dorthin, wo der Spieler steht. Trifft er, zieht die
-   * Kette den Spieler heran – bis ein Sprung sie reißt. Schreibt die Wunschbewegung nach tmpDir.
-   */
-  private flayer(e: Enemy, dt: number, dist: number, ux: number, uz: number, nx: number, nz: number, spd: number, see: boolean, level: boolean, fast: boolean): void {
-    const A = this.arena;
-    const d = e.def;
-    tmpDir.x = tmpDir.z = 0;
-    e.fuse -= dt;
-    const mine = this.hookOf(e);
-    if (e.state === S_CHASE) {
-      tmpDir.x = nx * spd;
-      tmpDir.z = nz * spd;
-      if (this.dead) return;
-      if (dist < d.reach && level && e.cool <= 0) {
-        e.state = S_WINDUP;
-        e.t = 0;
-        e.act = 0;
-      } else if (e.fuse <= 0 && !mine && !this.hooked && see && dist > 3.2 && dist < HOOK_RANGE - 1 && Math.abs(e.y - this.y) < 1 && A.los(e.x, e.z, this.x, this.z, A.shot)) {
-        e.state = S_WINDUP;
-        e.t = 0;
-        e.act = 1;
-        this.sfx.chainWhirl(this.volAt(e.x, e.z));
-      }
-      return;
-    }
-    if (e.state === S_WINDUP) {
-      if (e.act === 1) {
-        // er schwingt den Haken über dem Kopf – und wirft ihn dorthin, wo der Spieler jetzt steht
-        if (e.t < HOOK_WINDUP * (fast ? 0.75 : 1)) return;
-        this.hooks.push({ owner: e, x: e.x + ux * 0.5, y: e.y + 1, z: e.z + uz * 0.5, vx: ux, vz: uz, state: 0, t: 0, blind: 0 });
-        e.state = S_RECOVER;
-        e.t = 0;
-        e.fuse = rand(6, 8) * (fast ? 0.7 : 1);
-        this.sfx.chainThrow(this.volAt(e.x, e.z));
-        return;
-      }
-      tmpDir.x = nx * spd * 0.3;
-      tmpDir.z = nz * spd * 0.3;
-      if (e.t < d.windup * (fast ? 0.7 : 1)) return;
-      if (dist < d.reach + 0.4 && level) this.hurt(d.damage, e.x, e.z, e.type);
-      // das Beil fährt in den Boden
-      this.shake = Math.min(2.5, this.shake + 0.7 / (1 + dist * 0.3));
-      this.parts.burst(e.x + ux * 0.8, e.y + 0.1, e.z + uz * 0.8, 10, SPARK, 3.4, 0.35, 0.045, 2.5, 0.6);
-      this.sfx.chop(this.volAt(e.x, e.z));
-      e.state = S_RECOVER;
-      e.t = 0;
-      return;
-    }
-    if (e.act === 1) {
-      // der Haken ist draußen: er steht und holt ein. Hängt der Spieler daran und ist heran, hackt er gleich zu.
-      if (mine) {
-        if (mine.state === 1 && dist < d.reach + 0.3 && level) {
-          e.state = S_WINDUP;
-          e.t = 0;
-          e.act = 0;
-        }
-        return;
-      }
-      if (e.t >= 0.3) {
-        e.state = S_CHASE;
-        e.act = 0;
-        e.cool = Math.max(e.cool, 0.2);
-      }
-      return;
-    }
-    if (e.t >= d.recover) {
-      e.state = S_CHASE;
-      e.cool = 0.25;
-    }
-  }
-
-  /** Der Haken sitzt: ab jetzt zieht die Kette. */
-  private snag(h: Hook): void {
-    h.state = 1;
-    h.t = 0;
-    h.blind = 0;
-    this.hooked = h;
-    this.hookHits++;
-    this.popup = 'AM HAKEN!';
-    this.popupCol = GORY;
-    this.popupT = 1.2;
-    this.shake = Math.min(2.5, this.shake + 0.8);
-    this.sfx.hookHit();
-  }
-
-  /** Die Kette lässt los – oder reißt (torn): dann taumelt der Schinder, der eben noch zog. */
-  private unhook(h: Hook, torn: boolean): void {
-    if (this.hooked === h) this.hooked = null;
-    h.state = 2;
-    h.t = 0;
-    if (!torn) return;
-    const o = h.owner;
-    this.popup = 'LOSGERISSEN!';
-    this.popupCol = WHITE;
-    this.popupT = 1.1;
-    for (let i = 0; i < 10; i++) {
-      const k = rand(0.1, 0.6);
-      this.parts.spawn(lerp(this.x, o.x, k), this.y + rand(0.5, 1), lerp(this.z, o.z, k), rand(-2, 2), rand(0.5, 2.5), rand(-2, 2), rand(0.25, 0.45), 0.04, SPARK, 6, 1);
-    }
-    this.sfx.chainSnap();
-    if (o.state !== S_DYING) this.stun(o, 0.9);
-  }
-
-  /** Haken der Schinder: fliegen, sitzen und ziehen – und werden wieder eingeholt. */
-  private updateHooks(real: number): void {
-    const A = this.arena;
-    // unter Raureif hängt auch der Haken fast still in der Luft
-    const dt = this.frost > 0 ? real * FROST_SLOW : real;
-    let done = false;
-    for (const h of this.hooks) {
-      const o = h.owner;
-      h.t += real;
-      // wer fällt oder taumelt, dem gleitet die Kette aus der Hand
-      const lost = o.state === S_DYING || o.gone || o.daze > 0;
-      if (h.state === 0) {
-        if (lost) {
-          h.state = 2;
-          h.t = 0;
-          continue;
-        }
-        // in kleinen Schritten, damit er nicht durch eine Mauer – oder den Spieler – schlägt
-        let left = HOOK_SPEED * dt;
-        while (left > 0 && h.state === 0) {
-          const s = Math.min(0.25, left);
-          left -= s;
-          h.x += h.vx * s;
-          h.z += h.vz * s;
-          const cx = Math.floor(h.x),
-            cz = Math.floor(h.z);
-          const wall =
-            cx < 0 ||
-            cz < 0 ||
-            cx >= A.w ||
-            cz >= A.h ||
-            A.shot[cz * A.w + cx] === 1 ||
-            (A.hasHeights && A.groundAt(h.x, h.z) > h.y - 0.15) ||
-            (this.lab.tanks.length > 0 && h.y < TANK_Y1 && this.lab.tankAt(h.x, h.z, 0.08) !== null);
-          if (wall) {
-            this.parts.burst(h.x - h.vx * s, h.y, h.z - h.vz * s, 7, SPARK, 3, 0.3, 0.04, 1.5);
-            this.sfx.chainClank(this.volAt(h.x, h.z));
-            h.state = 2;
-            h.t = 0;
-          } else if (Math.hypot(h.x - o.x, h.z - o.z) > HOOK_RANGE) {
-            h.state = 2;
-            h.t = 0;
-          } else if (!this.dead && this.iframes <= 0 && Math.hypot(h.x - this.x, h.z - this.z) < 0.5 && Math.abs(h.y - (this.y + 0.8)) < 1.1) {
-            // (im Sprung fliegt er durch einen hindurch)
-            const hp = this.hp;
-            this.hurt(HOOK_DMG, o.x, o.z, 'haken');
-            // er greift nur, wenn er wirklich Fleisch findet – ein Schutzsiegel lässt ihn abgleiten
-            if (this.hp < hp && !this.dead && !this.hooked) this.snag(h);
-            else {
-              h.state = 2;
-              h.t = 0;
-            }
-          }
-        }
-      } else if (h.state === 1) {
-        h.x = this.x;
-        h.z = this.z;
-        h.y = this.y + 0.75;
-        const d = Math.hypot(o.x - this.x, o.z - this.z);
-        h.blind = A.los(o.x, o.z, this.x, this.z, A.shot) ? 0 : h.blind + real;
-        // ein Sprung reißt die Kette – und um eine Mauerecke hält sie auch nicht
-        if (!this.dead && !lost && (this.dashT > 0 || h.blind > 0.25)) this.unhook(h, true);
-        else if (this.dead || lost || d < HOOK_NEAR || h.t > HOOK_HOLD) this.unhook(h, false);
-      } else {
-        // eingeholt: zurück in seine Hand
-        const dx = o.x - h.x,
-          dz = o.z - h.z;
-        const d = Math.hypot(dx, dz);
-        const step = HOOK_BACK * real;
-        if (lost || d <= step + 0.45 || h.t > 1.2) {
-          h.state = 3;
-          done = true;
-        } else {
-          h.x += (dx / d) * step;
-          h.z += (dz / d) * step;
-          h.y = damp(h.y, o.y + 1, 8, real);
-        }
-      }
-    }
-    if (done) this.hooks = this.hooks.filter((h) => h.state !== 3);
   }
 
   private updateShots(real: number): void {
@@ -6562,7 +6345,7 @@ export class Game {
     }
 
     // ---- Haken der Schinder: die Kette hängt Glied für Glied zwischen seiner Hand und dem Haken
-    for (const h of this.hooks) {
+    for (const h of this.flayer.hooks) {
       const o = h.owner;
       // (seine Hand: im Bild links oben, solange er den Arm vorreckt)
       const ax = o.x - rx * 0.6,
