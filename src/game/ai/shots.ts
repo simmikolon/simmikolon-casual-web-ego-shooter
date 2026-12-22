@@ -1,14 +1,14 @@
 // Die Geschosse der Brut: Speichel, die Flüche der Fürsten, der Klageschrei, der Feuerball. Flug,
 // Mauern und Gelände, was ihnen in die Bahn läuft, und wo sie den Spieler treffen. Abgefeuert werden
-// sie dort, wo die Monster zu Hause sind (g.shots.list.push).
+// sie dort, wo die Monster zu Hause sind (g.shots.list.push); Game.draw() ruft lights und draw an ihrer Stelle.
 //
 // (Die Galle der Unken fliegt eigene Bögen: ai/toad.ts. Dass der Klageschrei sich abschießen lässt,
-// steht bei den Waffen: wailRay, popWail und quell in weapons/gun.ts. SHOT_SPRITES liest draw().)
+// steht bei den Waffen: wailRay, popWail und quell in weapons/gun.ts.)
 import type { Shot } from '../entities';
 import type { Game } from '../game';
-import type { RGB } from '../../gfx/renderer';
+import type { LightSet, Renderer, RGB } from '../../gfx/renderer';
 import { angDiff, clamp, rand } from '../../core/util';
-import { FLAME, FROST_SLOW, RIME, S_DOWN, S_DYING, S_FADE, S_SPAWN } from '../common';
+import { FLAME, FROST_SLOW, RIME, S_DOWN, S_DYING, S_FADE, S_SPAWN, WHITE } from '../common';
 import { ASH, BLAZE, CURSE, ENEMIES, INFERNO, KEEN, PLASM } from '../data/enemies';
 import { TANK_Y1 } from '../mechanics/lab';
 import { VOLT } from '../mechanics/storm';
@@ -18,7 +18,7 @@ import { BALL_R, FIREBALL } from './pyro';
 
 /** Farben der Geschosse je Art (Shot.kind) */
 const SHOT_COLS: RGB[] = [ENEMIES.spitter.gore, CURSE, ASH, VOLT, RIME, INFERNO, PLASM, KEEN, BLAZE];
-export const SHOT_SPRITES = ['spit', 'curse', 'glut', 'volt', 'rime', 'pech', 'techb', 'wail', 'fire'];
+const SHOT_SPRITES = ['spit', 'curse', 'glut', 'volt', 'rime', 'pech', 'techb', 'wail', 'fire'];
 
 export class Shots {
   /** was gerade fliegt */
@@ -119,5 +119,37 @@ export class Shots {
       }
     }
     this.list = this.list.filter((s) => s.life > 0);
+  }
+
+  /** Viele Flüche auf einmal: nur jeder dritte wirft Licht, sonst sind die Lichter schnell aufgebraucht. */
+  lights(L: LightSet): void {
+    let curses = 0;
+    for (const s of this.list) {
+      if (s.kind === 0) L.add(s.x, s.y, s.z, 3.2, 0.5, 1.1, 0.2);
+      else if (s.kind === WAIL) L.add(s.x, s.y, s.z, 3.4, 0.4, 0.55, 1);
+      else if (s.kind === FIREBALL) L.add(s.x, s.y, s.z, 3.8, 1.1, 0.5, 0.1);
+      else if (curses++ % 3 === 0) {
+        if (s.kind === 2) L.add(s.x, s.y, s.z, 3.2, 0.9, 0.42, 0.1);
+        else if (s.kind === 3) L.add(s.x, s.y, s.z, 3.2, 0.9, 0.78, 0.2);
+        else if (s.kind === 4) L.add(s.x, s.y, s.z, 3.2, 0.3, 0.8, 0.95);
+        else if (s.kind === 5) L.add(s.x, s.y, s.z, 3.2, 1.0, 0.36, 0.06);
+        else if (s.kind === 6) L.add(s.x, s.y, s.z, 3.2, 0.3, 1.0, 0.5);
+        else L.add(s.x, s.y, s.z, 3.2, 0.8, 0.22, 0.75);
+      }
+    }
+  }
+
+  /** Jedes nach seiner Art; Klageschrei und Feuerball mit einem Schein. */
+  draw(r: Renderer, time: number, rx: number, rz: number): void {
+    for (const s of this.list) {
+      // (Pechschädel und Plasmabolzen sind eine Spur größer, der Klageschrei erst recht – und er heult langsamer)
+      const wail = s.kind === WAIL,
+        ball = s.kind === FIREBALL;
+      const sz = wail || ball ? 0.5 : s.kind >= 5 ? 0.4375 : 0.375;
+      r.world.billboard(r.rects[SHOT_SPRITES[s.kind] + (Math.floor(time * (wail ? 9 : 14)) & 1)], rx, rz, s.x, s.y - (wail || ball ? 0.25 : s.kind >= 5 ? 0.22 : 0.19), s.z, sz, sz, WHITE);
+      if (wail) r.add.disc(rx, rz, s.x, s.y, s.z, 0.42, KEEN[0], KEEN[1], KEEN[2], 0.2);
+      // (der Feuerball lodert: sein Schein flackert)
+      else if (ball) r.add.disc(rx, rz, s.x, s.y, s.z, 0.5, BLAZE[0], BLAZE[1], BLAZE[2], 0.2 + 0.08 * Math.sin(time * 37 + s.life * 9));
+    }
   }
 }

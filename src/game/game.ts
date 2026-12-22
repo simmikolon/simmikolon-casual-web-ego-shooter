@@ -32,17 +32,17 @@ import { Hell, LAVA_SEAR } from './mechanics/hell';
 // Die Gegner-KI erst danach: so bleibt es bei dieser Reihenfolge, auch wenn eine von ihnen eine Mechanik importiert
 import { Alb, ALB_EYES, ALB_FAINT, ALB_NEAR, ALB_SHOWN } from './ai/alb';
 import { Ringer } from './ai/ringer';
-import { Banshee, WAIL } from './ai/banshee';
+import { Banshee } from './ai/banshee';
 import { FADE_TIME, Wraith } from './ai/wraith';
 import { Thief } from './ai/thief';
 import { Leaper } from './ai/leaper';
-import { FIREBALL, Pyro } from './ai/pyro';
+import { Pyro } from './ai/pyro';
 import { Basilisk } from './ai/basilisk';
 import { Toad } from './ai/toad';
 import { Flayer } from './ai/flayer';
 import { Bat, BAT_HEART, BAT_STOOP } from './ai/bat';
 import { DOWN_GRACE, DOWN_STIR, DOWN_TIME, Foot, HOP_AIR } from './ai/foot';
-import { SHOT_SPRITES, Shots } from './ai/shots';
+import { Shots } from './ai/shots';
 import { ACT_BLINK, BLINK_TIME, BOSS_RAGE, Lord, OMEN_BURN } from './ai/lord';
 import { Squads } from './ai/squads';
 import { Brood } from './ai/brood';
@@ -2072,21 +2072,7 @@ export class Game {
     if (A.sealed) this.seals.lights(L, cam, time, dk, reach);
     // Fallgitter: rotes Glimmen, wo der Weg versperrt ist; was gleich wechselt, flackert
     if (!A.sealed) this.gates.lights(L, time, dk);
-    // viele Flüche auf einmal: nur jeder dritte wirft Licht, sonst sind die Lichter schnell aufgebraucht
-    let curses = 0;
-    for (const s of this.shots.list) {
-      if (s.kind === 0) L.add(s.x, s.y, s.z, 3.2, 0.5, 1.1, 0.2);
-      else if (s.kind === WAIL) L.add(s.x, s.y, s.z, 3.4, 0.4, 0.55, 1);
-      else if (s.kind === FIREBALL) L.add(s.x, s.y, s.z, 3.8, 1.1, 0.5, 0.1);
-      else if (curses++ % 3 === 0) {
-        if (s.kind === 2) L.add(s.x, s.y, s.z, 3.2, 0.9, 0.42, 0.1);
-        else if (s.kind === 3) L.add(s.x, s.y, s.z, 3.2, 0.9, 0.78, 0.2);
-        else if (s.kind === 4) L.add(s.x, s.y, s.z, 3.2, 0.3, 0.8, 0.95);
-        else if (s.kind === 5) L.add(s.x, s.y, s.z, 3.2, 1.0, 0.36, 0.06);
-        else if (s.kind === 6) L.add(s.x, s.y, s.z, 3.2, 0.3, 1.0, 0.5);
-        else L.add(s.x, s.y, s.z, 3.2, 0.8, 0.22, 0.75);
-      }
-    }
+    this.shots.lights(L);
     for (const p of this.pickups) {
       if (p.kind === 'heart') L.add(p.x, p.y + 0.22, p.z, 2.2, 0.9, 0.15, 0.3);
       else if (p.kind === 'over') L.add(p.x, p.y + 0.22, p.z, 3, 1.0, 0.8, 0.2);
@@ -2453,17 +2439,8 @@ export class Game {
 
     this.flayer.draw(r, cam, rx, rz);
 
-    // ---- Geschosse, Pickups
-    for (const s of this.shots.list) {
-      // (Pechschädel und Plasmabolzen sind eine Spur größer, der Klageschrei erst recht – und er heult langsamer)
-      const wail = s.kind === WAIL,
-        ball = s.kind === FIREBALL;
-      const sz = wail || ball ? 0.5 : s.kind >= 5 ? 0.4375 : 0.375;
-      r.world.billboard(r.rects[SHOT_SPRITES[s.kind] + (Math.floor(time * (wail ? 9 : 14)) & 1)], rx, rz, s.x, s.y - (wail || ball ? 0.25 : s.kind >= 5 ? 0.22 : 0.19), s.z, sz, sz, WHITE);
-      if (wail) r.add.disc(rx, rz, s.x, s.y, s.z, 0.42, KEEN[0], KEEN[1], KEEN[2], 0.2);
-      // (der Feuerball lodert: sein Schein flackert)
-      else if (ball) r.add.disc(rx, rz, s.x, s.y, s.z, 0.5, BLAZE[0], BLAZE[1], BLAZE[2], 0.2 + 0.08 * Math.sin(time * 37 + s.life * 9));
-    }
+    // ---- Geschosse, Glutsäulen, Beute
+    this.shots.draw(r, time, rx, rz);
     this.toad.drawGlobs(r, time, rx, rz);
     for (const o of this.lord.omens) {
       const fy = A.surfaceAt(o.x, o.z) + 0.03;
