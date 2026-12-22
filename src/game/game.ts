@@ -4,7 +4,7 @@
 // ausfällt, bestimmt der Schwierigkeitsgrad (difficulty.ts).
 //
 // Was die Monster tun, wer wann antritt und der Fürst: ai/. Was die Arenen mitbringen: mechanics/.
-// Entladung und Geister: weapons/.
+// Entladung, Geister und Sägeblätter: weapons/.
 import { Arena, LAVA_DEPTH, STEP_UP } from './arena';
 import type { ArenaDef } from './arena-def';
 import { DIFFICULTIES, DIFF_DEFAULT, type Difficulty } from './difficulty';
@@ -18,7 +18,7 @@ import { CORES, CORE_KINDS, type CoreKind, HOT_LEVEL, LEVEL_AT, LEVEL_COLORS, LE
 import { BILE, BLAZE, DREAD_ORDER, type EType, GAZE, GOLD, GORY, GRAVE, INTRO_ORDER, INTROS, KEEN, type Mark, MARKS, SOUL_OF, WINE, WISP } from './data/enemies';
 import { type Lesson, LESSON_ORDER, LESSONS } from './data/lessons';
 import { type MutId, PERKS, PERK_IDS, type PerkId } from './data/perks';
-import type { Arc, Blade, Blast, Controls, Decal, Enemy, FlashLight, Missile, Pickup, PickupKind, Ring, Shatter, Shot, Spatter, Tracer, V3, Vortex } from './entities';
+import type { Arc, Blast, Controls, Decal, Enemy, FlashLight, Missile, Pickup, PickupKind, Ring, Shatter, Shot, Spatter, Tracer, V3, Vortex } from './entities';
 import { BLOOD, BURN_TIME, DASH_STEP, EMBER_COLS, EYE, FLAME, FROST, GRAVITY, ICE, INTRO_TIME, LIFE_COOL, mix3, PLAYER_R, S_DOWN, S_DYING, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, SPARK, SPEED, WHITE } from './common';
 import { FLOOD_SLOW, Flood, SPRAY, WATER_SLOW } from './mechanics/flood';
 import { Gates } from './mechanics/gates';
@@ -26,7 +26,7 @@ import { Doors } from './mechanics/doors';
 import { Mist } from './mechanics/mist';
 import { Seals } from './mechanics/seals';
 import { Torch } from './mechanics/torch';
-import { ALARM_LAMP, Lab, TANK_HP, TANK_R, TANK_Y0, TANK_Y1 } from './mechanics/lab';
+import { ALARM_LAMP, Lab, TANK_R, TANK_Y0, TANK_Y1 } from './mechanics/lab';
 import { brokenK, Scene } from './mechanics/scene';
 // Unwetter, Schnee und Hölle würfeln beim Laden Regen, Flocken und Funken – in dieser Reihenfolge (REFACTORING.md, Fallstrick 2)
 import { ROD_REACH, Storm } from './mechanics/storm';
@@ -51,6 +51,7 @@ import { Squads } from './ai/squads';
 import { Brood } from './ai/brood';
 import { Rifts } from './ai/rifts';
 import { Director } from './ai/director';
+import { Blades } from './weapons/blades';
 import { Discharge, DISCHARGE_LEVEL } from './weapons/discharge';
 import { GHOST_LIFE, Wisps } from './weapons/wisps';
 
@@ -175,17 +176,6 @@ const BLAST_R = 1.8,
   BLAST_DMG = 2,
   BLAST_PUSH = 5;
 /**
- * Säge: Tempo, Flugzeit und Schaden eines Blatts; so oft prallt es ab, frühestens nach dieser
- * Pause trifft es dasselbe Monster noch einmal, und nach so vielen Schnitten ist es stumpf.
- */
-const SAW_SPEED = 13,
-  SAW_LIFE = 2.2,
-  SAW_DMG = 1.75,
-  SAW_BOUNCES = 3,
-  SAW_REHIT = 0.6,
-  SAW_CUTS = 6,
-  SAW_Y = 0.45;
-/**
  * Sog: der Schlund zieht in diesem Umkreis, zermalmt in seinem Inneren im Takt und fällt nach
  * seiner Dauer in sich zusammen. Ein Schuss in einen offenen Schlund füttert ihn, statt einen
  * zweiten aufzureißen.
@@ -202,7 +192,7 @@ const PULL_R = 3.6,
 const ALTAR_Y = 0.66;
 const ALTAR_REACH = 2.5;
 
-// (Entladung und Geister: weapons/)
+// (Entladung, Geister und Sägeblätter: weapons/)
 
 // ---------------------------------------------------------------- Herzen
 
@@ -455,7 +445,8 @@ export class Game {
   fuses: Shatter[] = [];
   /** Geister (weapons/wisps.ts) */
   readonly wisps = new Wisps(this);
-  blades: Blade[] = [];
+  /** Sägeblätter (weapons/blades.ts) */
+  readonly blades = new Blades(this);
   vortices: Vortex[] = [];
   /** > 0: eben ist eine Sprengladung hochgegangen (dämpft Getöse und Geruckel bei Dauerfeuer) */
   private boomCool = 0;
@@ -867,7 +858,7 @@ export class Game {
     if (this.fuses.length) this.updateFuses(dt);
     if (this.shatters.length) this.updateShatters(dt);
     this.wisps.update(dt);
-    if (this.blades.length) this.updateBlades(dt);
+    this.blades.update(dt);
     if (this.vortices.length) this.updateVortices(dt);
     if (this.missiles.length) this.updateMissiles(dt);
     this.sfx.saw(!this.dead && this.armed === 'chainsaw' ? this.sawRev : 0, this.sawBite > 0.3);
@@ -1188,7 +1179,7 @@ export class Game {
       }
     } else if (core === 'saw') {
       // Säge: kein Schuss, ein Blatt – es fliegt, durchschlägt und prallt ab
-      this.throwBlade(this.yaw + spread * 0.5, muzzle[0]);
+      this.blades.throw(this.yaw + spread * 0.5, muzzle[0]);
     } else {
       this.fireRay(this.yaw + spread, col, core, muzzle, hot);
     }
@@ -1964,99 +1955,6 @@ export class Game {
       this.sfx.icebreak(1 / (1 + Math.hypot(this.x - s.x, this.z - s.z) * 0.1));
     }
     this.shatters = this.shatters.filter((s) => s.delay > 0);
-  }
-
-  /** Hält eine Mauer – oder eine Kante, die zu hoch ist – ein Sägeblatt auf Höhe y auf? */
-  private sawBlocked(x: number, z: number, y: number): boolean {
-    const A = this.arena;
-    const cx = Math.floor(x),
-      cz = Math.floor(z);
-    if (cx < 0 || cz < 0 || cx >= A.w || cz >= A.h || A.shot[cz * A.w + cx] === 1) return true;
-    return A.hasHeights && A.groundAt(x, z) > y - SAW_Y + 0.4;
-  }
-
-  /** Säge-Kern: wirft ein Sägeblatt in Richtung a. lat = seitlicher Versatz der feuernden Waffe. */
-  throwBlade(a: number, lat = 0): void {
-    const dx = Math.cos(a),
-      dz = Math.sin(a);
-    const y = this.y + SAW_Y;
-    let x = this.x + dx * 0.45 - dz * lat * 0.6,
-      z = this.z + dz * 0.45 + dx * lat * 0.6;
-    // wer mit der Nase an der Mauer steht, wirft es von dort, wo er steht
-    if (this.sawBlocked(x, z, y)) {
-      x = this.x;
-      z = this.z;
-    }
-    this.blades.push({ x, y, z, vx: dx * SAW_SPEED, vz: dz * SAW_SPEED, t: 0, life: SAW_LIFE, bounces: SAW_BOUNCES, cuts: SAW_CUTS, dmg: SAW_DMG + this.perks.heavy, hits: new Map(), seed: Math.random() * 6.283 });
-  }
-
-  private updateBlades(dt: number): void {
-    const A = this.arena;
-    const col = CORES.saw.col;
-    // in kleinen Schritten, damit kein Blatt durch eine Mauer oder ein Irrlicht hindurchspringt
-    const step = 0.2 / SAW_SPEED;
-    for (const b of this.blades) {
-      let left = dt;
-      while (left > 0 && b.t < b.life) {
-        const h = Math.min(left, step);
-        left -= h;
-        b.t += h;
-        const nx = b.x + b.vx * h,
-          nz = b.z + b.vz * h;
-        let hit = false;
-        if (this.sawBlocked(nx, b.z, b.y)) {
-          b.vx = -b.vx;
-          hit = true;
-        } else b.x = nx;
-        if (this.sawBlocked(b.x, nz, b.y)) {
-          b.vz = -b.vz;
-          hit = true;
-        } else b.z = nz;
-        if (hit) {
-          // prallt ab – nach dem letzten Mal zerspringt es
-          if (--b.bounces < 0) b.life = b.t;
-          this.parts.burst(b.x, b.y, b.z, 6, SPARK, 3.2, 0.3, 0.04, 1.5);
-          this.sfx.sawBounce(1 / (1 + Math.hypot(this.x - b.x, this.z - b.z) * 0.12));
-        }
-        // folgt dem Gelände: Treppen hinauf, über Kanten hinab
-        if (A.hasHeights) b.y += clamp(A.groundAt(b.x, b.z) + SAW_Y - b.y, -8 * h, 8 * h);
-        const l = Math.hypot(b.vx, b.vz) || 1;
-        for (const e of this.enemies) {
-          if (!this.solidFoe(e)) continue;
-          const ex = e.x - b.x,
-            ez = e.z - b.z;
-          const rr = e.def.hitR + 0.24;
-          if (ex * ex + ez * ez > rr * rr) continue;
-          const cy = e.y + e.def.fly + e.def.h * 0.5;
-          if (Math.abs(cy - b.y) > e.def.h * 0.5 + 0.45) continue;
-          const last = b.hits.get(e);
-          if (last !== undefined && b.t - last < SAW_REHIT) continue;
-          b.hits.set(e, b.t);
-          this.damage(e, b.dmg, (b.vx / l) * 0.45, (b.vz / l) * 0.45, b.x, b.y, b.z, true);
-          // nach dem letzten Schnitt zerspringt es
-          if (--b.cuts <= 0) {
-            b.life = b.t;
-            break;
-          }
-        }
-        // am Glas eines Versuchstanks zerspringt es – und der Tank gleich mit
-        if (b.t < b.life && this.lab.tanks.length) {
-          const tk = this.lab.tankAt(b.x, b.z, 0.2);
-          if (tk) {
-            this.lab.hitTank(tk, TANK_HP);
-            b.life = b.t;
-          }
-        }
-      }
-      if (b.t >= b.life) {
-        this.parts.burst(b.x, b.y, b.z, 8, col, 3, 0.35, 0.045, 1.5);
-        this.parts.burst(b.x, b.y, b.z, 4, WHITE, 2, 0.25, 0.04, 1.5);
-      } else if (Math.random() < dt * 46) {
-        // Funkenspur
-        this.parts.spawn(b.x, b.y - 0.12, b.z, -b.vx * 0.12 + rand(-0.8, 0.8), rand(0.4, 1.8), -b.vz * 0.12 + rand(-0.8, 0.8), rand(0.18, 0.32), 0.035, Math.random() < 0.5 ? SPARK : col, 7, 1);
-      }
-    }
-    this.blades = this.blades.filter((b) => b.t < b.life);
   }
 
   /** Sog-Kern: reißt am Einschlag einen Schlund auf – oder füttert den, der dort schon offen ist. */
@@ -3182,7 +3080,7 @@ export class Game {
       }
     }
     // Sägeblätter und Geister: nur jedes zweite bzw. dritte wirft Licht, sonst sind die Lichter schnell aufgebraucht
-    for (let i = 0; i < this.blades.length; i += 2) L.add(this.blades[i].x, this.blades[i].y, this.blades[i].z, 2.6, 0.9, 0.2, 0.22);
+    for (let i = 0; i < this.blades.list.length; i += 2) L.add(this.blades.list[i].x, this.blades.list[i].y, this.blades.list[i].z, 2.6, 0.9, 0.2, 0.22);
     for (let i = 0; i < this.wisps.list.length; i += 3) L.add(this.wisps.list[i].x, this.wisps.list[i].y, this.wisps.list[i].z, 2.8, 0.28, 0.8, 0.38);
     // Raketen leuchten alle, von den Plasmabolzen nur jeder dritte
     let bolts = 0;
@@ -3672,7 +3570,7 @@ export class Game {
       if (!p.orbit) r.shadows.floorDisc(p.x, A.surfaceAt(p.x, p.z) + 0.01, p.z, 0.2, 0, 0, 0, 0.4);
     }
     // ---- was die Kerne in die Welt setzen: Sägeblätter, Geister, Schlünde
-    for (const b of this.blades) {
+    for (const b of this.blades.list) {
       const c = CORES.saw.col;
       const sz = 0.46;
       r.world.billboard(r.rects[Math.floor(b.t * 26 + b.seed) & 1 ? 'saw1' : 'saw0'], rx, rz, b.x, b.y - sz * 0.5, b.z, sz, sz, WHITE);

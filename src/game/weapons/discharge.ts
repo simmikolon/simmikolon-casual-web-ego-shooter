@@ -172,7 +172,7 @@ export class Discharge {
       case 'saw': {
         // Sägenkranz: Blätter nach allen Seiten
         const n = 6 + lv;
-        for (let i = 0; i < n; i++) g.throwBlade(a0 + (i / n) * 6.283);
+        for (let i = 0; i < n; i++) g.blades.throw(a0 + (i / n) * 6.283);
         break;
       }
       case 'pull':
