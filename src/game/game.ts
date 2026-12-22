@@ -16,15 +16,15 @@ import { BILE, BLAZE, DREAD_ORDER, type EType, GAZE, GOLD, GORY, GRAVE, INTRO_OR
 import { type Lesson, LESSON_ORDER, LESSONS, LORE } from './data/lessons';
 import { type MutId, PERKS, PERK_IDS, type PerkId } from './data/perks';
 import type { Arc, Blast, Controls, Decal, Enemy, FlashLight, Pickup, PickupKind, Ring, Spatter, Tracer } from './entities';
-import { BLOOD, BURN_TIME, CANDLE, DASH_STEP, EMBER_COLS, EYE, FLAME, FROST, GRAVITY, INTRO_TIME, LIFE_COOL, mix3, PLAYER_R, S_DOWN, S_DYING, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, SOUL, SPEED, WHITE } from './common';
+import { BLOOD, BURN_TIME, CANDLE, DASH_STEP, EMBER_COLS, EYE, FLAME, FROST, GRAVITY, INTRO_TIME, LIFE_COOL, PLAYER_R, S_DOWN, S_DYING, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, SOUL, SPEED, WHITE } from './common';
 import { FLOOD_SLOW, Flood, SPRAY, WATER_SLOW } from './mechanics/flood';
 import { Gates } from './mechanics/gates';
 import { Doors } from './mechanics/doors';
 import { Mist } from './mechanics/mist';
 import { Seals } from './mechanics/seals';
 import { Torch } from './mechanics/torch';
-import { ALARM_LAMP, Lab } from './mechanics/lab';
-import { brokenK, Scene } from './mechanics/scene';
+import { Lab } from './mechanics/lab';
+import { Scene } from './mechanics/scene';
 // Unwetter, Schnee und Hölle würfeln beim Laden Regen, Flocken und Funken – in dieser Reihenfolge (REFACTORING.md, Fallstrick 2)
 import { ROD_REACH, Storm } from './mechanics/storm';
 import { ICE_GLIDE, ICE_GRIP, ICE_SPEED, NUMB_SLOW, Snow } from './mechanics/snow';
@@ -59,6 +59,7 @@ import { Vortices } from './weapons/vortex';
 import { Wisps } from './weapons/wisps';
 // Was draw() zeichnet, ohne dass es zu einer Mechanik, einem Monster oder einer Waffe gehört
 import { drawArcs, drawDecals, drawFlashes, drawRings, drawTracers, flashLights, ringLights } from './draw/effects';
+import { Lamps } from './draw/lamps';
 import { altarLoot, drawAltarBeam, drawLoot, lootLights } from './draw/loot';
 import { themeOf } from './draw/theme';
 
@@ -542,8 +543,8 @@ export class Game {
   private readonly skyAt = (x: number, z: number): number => this.arena.shadeAt(x, z);
   private readonly glowAt = (x: number, z: number): number => this.arena.glowAt(x, z);
   private readonly glow2At = (x: number, z: number): number => this.arena.glow2At(x, z);
-  /** Abstand jedes Arenalichts zur Kamera, sortiert (siehe ArenaDef.lightBudget) */
-  private lightRank = new Float32Array(0);
+  /** Fackeln, Laternen, Kristalle der Arena: wie weit sie leuchten, ihr Licht und ihr Bild */
+  readonly lamps = new Lamps(this);
 
   /** 0..1: wie laut der nächste Wasserfall rauscht */
   get fallVol(): number {
@@ -1855,7 +1856,6 @@ export class Game {
     L.glow2Col = th.glow2 ?? BLACK;
     const rx = -Math.sin(cam.yaw),
       rz = Math.cos(cam.yaw);
-    const heat = this.heat;
 
     // ---- Lichter (wichtigste zuerst, falls das Limit greift)
     if (A.hasDark) this.torch.light(r, cam, time);
@@ -1906,60 +1906,8 @@ export class Game {
     }
     // wartet ein Kern am Altar, nimmt der Kristall dessen Farbe an – sonst die eines wartenden Segens
     const { altar, boon } = altarLoot(this);
-    // in weitläufigen Arenen brennen ferne Lichter nicht mit: sie blenden mit dem Abstand aus
-    const far = A.lights.length > 32;
-    let reach = A.def.lightReach ?? 25;
-    const budget = A.def.lightBudget ?? 0;
-    if (budget > 0 && A.lights.length > budget) {
-      // sehr viele Lichter: nur die nächsten brennen – die Reichweite schrumpft so weit, dass das Limit hält,
-      // und weil sie das stetig tut, blendet dabei nichts schlagartig weg
-      let rank = this.lightRank;
-      if (rank.length !== A.lights.length) rank = this.lightRank = new Float32Array(A.lights.length);
-      for (let i = 0; i < rank.length; i++) {
-        const l = A.lights[i];
-        rank[i] = Math.hypot(l.x - cam.x, l.z - cam.z) - l.radius;
-      }
-      rank.sort();
-      reach = Math.min(reach, rank[budget]);
-    }
-    const alarm = this.lab.alarm;
-    for (const l of A.lights) {
-      let k: number;
-      let c = l.col;
-      let near = 1;
-      if (far) {
-        near = clamp((reach + l.radius - Math.hypot(l.x - cam.x, l.z - cam.z)) / 6, 0, 1);
-        if (near <= 0) continue;
-      }
-      if (l.sprite === 'crystal') {
-        if (altar || boon) {
-          k = 1.7 + 0.5 * Math.sin(time * 6);
-          c = altar ? CORES[altar.core].col : SOUL;
-        } else {
-          // der Kristall pulsiert und glüht mit dem Rausch auf
-          k = 1.15 + 0.2 * Math.sin(time * 1.7) + heat * 0.9;
-          c = [lerp(l.col[0], 1.0, heat), lerp(l.col[1], 0.25, heat), lerp(l.col[2], 0.7, heat)];
-        }
-        k *= 1 - 0.45 * dk;
-      } else if (l.mode === 'blink') {
-        // Warnlicht: schwillt träge an und ab
-        const s = 0.5 + 0.5 * Math.sin(time * 2.1 + l.phase);
-        k = (0.1 + 0.9 * s * s * s) * (1 - 0.6 * dk);
-      } else if (l.mode === 'broken') k = brokenK(time, l.phase) * (1 - 0.92 * dk);
-      else if (l.mode === 'steady') {
-        k = 1 - 0.92 * dk;
-        if (alarm > 0.004) {
-          // Alarm: das Arbeitslicht kippt ins Rot und pulsiert mit der Sirene
-          c = mix3(l.col, ALARM_LAMP, 0.86 * alarm);
-          k *= 1 - 0.5 * alarm * (0.5 - 0.5 * Math.sin(this.time * 5.2));
-        }
-      } else {
-        // Fackeln und Laternen flackern – in der Finsternis sind sie so gut wie aus
-        k = (0.88 + 0.12 * Math.sin(time * 11 + l.phase) * Math.sin(time * 7.3 + l.phase * 2.1)) * (1 - 0.92 * dk);
-      }
-      k *= near;
-      L.add(l.x, l.y, l.z, l.radius, c[0] * k, c[1] * k, c[2] * k);
-    }
+    const reach = this.lamps.reach(cam);
+    this.lamps.lights(L, cam, time, dk, reach, altar, boon);
     if (A.hasScene) this.scene.lights(r, cam, time);
     // Eissiegel: das Eis glimmt von innen – das Siegel, das gerade lädt, umso heller, je voller es ist;
     // reißt es, flackert es
@@ -1972,46 +1920,7 @@ export class Game {
     this.wisps.lights(L);
     this.missiles.lights(L);
 
-    // ---- Dekoration: Fackeln, Laternen, Kristall
-    for (const l of A.lights) {
-      if (l.sprite === 'crystal') {
-        const rect = r.rects['crystal' + (Math.floor(time * 3) & 1)];
-        r.world.billboard(rect, rx, rz, l.sx, l.sy + Math.sin(time * 1.4) * 0.07, l.sz, 0.5, 1.125, WHITE);
-      } else if (l.sprite === 'lamp' || l.sprite === 'lantern') {
-        // erloschene Lichter zerfallen ins Raster, bis nur noch ein Glimmen bleibt
-        const rect = r.rects[l.sprite + (Math.floor(time * 4 + l.phase) & 1)];
-        const on = l.mode === 'broken' ? 0.3 + 0.7 * brokenK(time, l.phase) : 1;
-        r.world.billboard(rect, rx, rz, l.sx, l.sy, l.sz, 10 / 32, 14 / 32, WHITE, on < 1 ? [on, on, on] : WHITE, 1 - 0.8 * dk);
-      } else if (l.sprite === 'shard') {
-        // Eiskristalle leuchten von innen und pulsieren träge
-        if (far && Math.hypot(l.sx - cam.x, l.sz - cam.z) > reach + 14) continue;
-        const rect = r.rects['shard' + (Math.floor(time * 2.4 + l.phase) & 1)];
-        const k = (0.8 + 0.12 * Math.sin(time * 1.9 + l.phase)) * (1 - 0.7 * dk);
-        r.world.billboard(rect, rx, rz, l.sx, l.sy, l.sz, 20 / 32, 28 / 32, [k, k, k]);
-      } else if (l.sprite === 'rod') {
-        // Fangstange auf dem Blitzableiter: an ihrer Spitze zuckt das Elmsfeuer
-        const rect = r.rects['rod' + (Math.floor(time * 7 + l.phase) & 1)];
-        L.sample(l.sx, l.sy + 0.4, l.sz, tmpL, 0.3);
-        r.world.billboard(rect, rx, rz, l.sx, l.sy, l.sz, 12 / 32, 30 / 32, tmpL, WHITE, 1);
-      } else if (l.sprite === 'hfire') {
-        // Höllenfeuer in den Feuerschalen: es leuchtet aus sich heraus und ist von weitem zu sehen;
-        // im Funkensturm lodert es höher
-        const rect = r.rects['hfire' + (Math.floor(time * 9 + l.phase) % 3)];
-        const k = 1 - 0.75 * dk;
-        const up = 1 + 0.4 * this.hell.fury + 0.06 * Math.sin(time * 7 + l.phase);
-        r.world.billboard(rect, rx, rz, l.sx, l.sy, l.sz, 22 / 32, (30 / 32) * up, WHITE, k < 1 ? [k, k, k] : WHITE, 1, 0, 1);
-        if (Math.hypot(l.sx - cam.x, l.sz - cam.z) < 40) r.add.disc(rx, rz, l.sx, l.sy + 0.45, l.sz, 0.85, 1, 0.36, 0.07, 0.15 * k);
-      } else if (l.sprite === 'hseele') {
-        // Seelenlaternen: fahles Licht, das leise atmet
-        const rect = r.rects['hseele' + (Math.floor(time * 5 + l.phase) % 3)];
-        const k = (0.86 + 0.14 * Math.sin(time * 2.3 + l.phase)) * (1 - 0.7 * dk);
-        r.world.billboard(rect, rx, rz, l.sx, l.sy, l.sz, 12 / 32, 18 / 32, WHITE, [k, k, k], 1, 0, 1);
-      } else if (l.sprite) {
-        const rect = r.rects[l.sprite + (Math.floor(time * 9 + l.phase) % 3)];
-        L.sample(l.sx, l.sy, l.sz, tmpL, 0.3);
-        r.world.billboard(rect, rx, rz, l.sx, l.sy, l.sz, 12 / 32, 18 / 32, tmpL, WHITE, 1 - 0.8 * dk);
-      }
-    }
+    this.lamps.draw(r, cam, time, rx, rz, dk, reach);
 
     if (A.hasScene) this.scene.draw(r, cam, time, rx, rz);
     if (this.lab.lasers.length || this.lab.tanks.length) this.lab.draw(r, cam, time, rx, rz);
