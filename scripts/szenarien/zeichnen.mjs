@@ -5,8 +5,9 @@
 //
 // Dazu Schaukästen: jede Art in jedem Zustand mit allen Beigaben, jede Beute, jedes Geschoss, jede Lampe – von Hand
 // hingestellt und ohne Spielschritt gezeichnet. Was sie zeigen, muss im Spiel nicht vorkommen; es geht nur darum,
-// dass jeder Zweig von draw() mit jedem Wert dasselbe an den Renderer gibt.
-import { bis, licht, ruhe, trupp, zeigt } from './lib/trupp.mjs';
+// dass jeder Zweig von draw() mit jedem Wert dasselbe an den Renderer gibt – und dass, wenn alles zugleich da ist, die
+// Gruppen in derselben Reihenfolge drankommen.
+import { bis, licht, ruhe, trupp, zeigt, zumTank } from './lib/trupp.mjs';
 
 const W = ['hp', 'dark', 'moon', 'enemies.length', 'pickups.length', 'shots.list.length|shots.length'];
 const START = ['frames', 20, 20];
@@ -68,7 +69,9 @@ const dinge = `(g, h) => {
   const omens = g.lord.omens ?? g.omens, globs = g.toad.globs ?? g.globs, puddles = g.toad.puddles ?? g.puddles, hooks = g.flayer.hooks ?? g.hooks;
   let n = 0;
   const summen = [];
+  const alle = [];
   const zeig = (liste, dinge) => {
+    alle.push([liste, dinge]);
     const da = liste.splice(0);
     for (const d of dinge) { liste.length = 0; liste.push(...[d].flat()); h.paint(); n++; }
     liste.splice(0, liste.length, ...da);
@@ -79,8 +82,23 @@ const dinge = `(g, h) => {
   const s = (kind, life = 2, d = 0) => ({ x: x + d, y, z, vx: 0, vy: 0, vz: 0, life, kind, dmg: 1 });
   zeig(list('shots'), [0, 1, 2, 3, 4, 5, 6, 7, 8].flatMap((k) => [s(k), s(k, 0.7), [s(k), s(1, 1, 0.3), s(2, 1, 0.6), s(k, 1, 0.9)]]));
   zeig(globs, ALTER.map((t) => ({ x, y: y + 1, z, vx: 0, vy: 0, vz: 0, g: 9, tx: x + 1, tz: z, T: 1.5, t, dmg: 1, done: false })));
+  // (... und auf die nächste Glut gezielt, wo es welche gibt)
+  const A = g.arena;
+  let glut = null;
+  for (let i = 0; i < A.w * A.h && !glut; i++) if (A.inLava((i % A.w) + 0.5, Math.floor(i / A.w) + 0.5)) glut = { tx: (i % A.w) + 0.5, tz: Math.floor(i / A.w) + 0.5 };
+  if (glut) zeig(globs, [0.1, 1.4].map((t) => ({ x, y: y + 1, z, vx: 0, vy: 0, vz: 0, g: 9, ...glut, T: 1.5, t, dmg: 1, done: false })));
   zeig(puddles, ALTER.map((t) => [{ x, y: g.y, z, r: 1.1, t, life: 3.2, rot: t * 2 }, { x: x + 1, y: g.y, z, r: 0.8, t: t / 2, life: 3, rot: 1 }, { x: x - 1, y: g.y, z, r: 0.6, t: 0, life: 3, rot: 2 }]));
   zeig(omens, ALTER.map((t) => [{ x, z, r: 1, t, at: 0.85, dmg: 1 }, { x: x + 1, z, r: 1.15, t, at: 3, dmg: 1 }]));
+  // was der Himmel schickt, wo es ihn gibt: Glutbrocken und Brandherde, Blitze – und die Lampe in der Klamm
+  if (A.hasEmbers) {
+    zeig(g.hell.meteors, ALTER.map((t) => ({ x, z, y: g.y, r: 1.35, t, at: 1.5, dmg: 1, ox: 3, oz: 2, seed: t })));
+    zeig(g.hell.blazes, ALTER.map((t) => ({ x: x + 1, y: g.y, z, r: 1, t, life: 3.2, seed: t })));
+  }
+  const cell = Math.floor(z) * A.w + Math.floor(x);
+  if (A.hasStorm) zeig(g.storm.bolts, [0.1, 0.8, 1.05, 1.2].map((t) => ({ x, z, y: g.y, t, at: 1, rod: null, pool: t > 1.1 ? [cell, cell + 1] : [], pts: t < 1 ? null : [[x, g.y, z, x + 0.3, g.y + 3, z, x, g.y + 6, z]], seed: 1 })));
+  if (A.hasDark) g.torch.glow = 1;
+  const dieb = h.call('brood.spawn|spawn', 'thief', x, z + 1);
+  dieb.state = 1;
   const o = h.call('brood.spawn|spawn', 'flayer', x, z);
   g.enemies.length = 0;
   zeig(hooks, [0, 1, 2].flatMap((state) => [0.5, 2, 6].map((d) => ({ owner: o, x: x - vx * d, y, z: z - vz * d, vx: 0, vz: 0, state, t: 0.2, blind: 0 }))));
@@ -106,6 +124,29 @@ const dinge = `(g, h) => {
   const heat = g.heat;
   for (const muzzle of [1, 0.4, 0]) for (const lat of [-0.2, 0, 0.2]) for (const hz of [0, 0.7]) { w.muzzle = muzzle; w.muzzleLat = lat; g.heat = hz; h.paint(); n++; }
   g.heat = heat;
+  // alles zugleich: nur so zählt auch, in welcher Reihenfolge die Gruppen drankommen (Lichter wie Bilder)
+  const b = h.call('brood.spawn|spawn', 'lord', x + 1, z);
+  g.enemies.length = 0;
+  const boss = g.boss;
+  g.boss = b;
+  Object.assign(b, { state: 1, t: 1 });
+  const da = [...new Set(alle.map(([l]) => l))].map((l) => [l, l.splice(0)]);
+  const dk = g.dark;
+  for (let i = 0; i < 24; i++) {
+    for (const [l] of da) l.length = 0;
+    for (const [l, d] of alle) l.push(...[d[(i * 5) % d.length], d[(i * 5 + 2) % d.length]].flat());
+    g.enemies.push(o, dieb, b);
+    w.muzzle = i % 3 ? 0.8 : 0;
+    g.dark = i % 4 === 3 ? 0.6 : 0;
+    h.paint();
+    g.enemies.length = 0;
+    n++;
+  }
+  w.muzzle = 0;
+  g.dark = dk;
+  g.boss = boss;
+  for (const [l, d] of da) l.splice(0, l.length, ...d);
+  summen.push(h.picture());
   return [n, summen];
 }`;
 
@@ -276,6 +317,6 @@ export default [
   },
   ...['gruft', 'krypta', 'stufenstadt', 'hoelle'].map((a) => ({ name: 'zeichnen: Schaukasten Brut, ' + a, url: `?arena=${a}&bot`, watch: W, steps: [START, ['eval', ruhe], ['eval', brut]] })),
   { name: 'zeichnen: Schaukasten Fürsten', url, watch: W, steps: [START, ['eval', ruhe], ...['ash', 'hell', 'tech', 'storm'].map((k) => ['eval', `(g, h) => { const L = typeof g.lord === 'object' ? g.lord : g; const von = L.${k}; L.${k} = true; const r = (${brut.replace(JSON.stringify(ARTEN), "['lord']")})(g, h); L.${k} = von; return r; }`])] },
-  ...['gruft', 'krypta', 'stufenstadt'].map((a) => ({ name: 'zeichnen: Schaukasten Dinge, ' + a, url: `?arena=${a}&bot`, watch: W, steps: [START, ['eval', ruhe], ['eval', dinge], ['eval', '(g) => ((g.flood.level = 0.4), 0)'], ['eval', dinge]] })),
+  ...ARENEN.map((a) => ({ name: 'zeichnen: Schaukasten Dinge, ' + a, url: `?arena=${a}&bot`, watch: W, steps: [START, ['eval', ruhe], ...(a === 'labor' ? [['eval', zumTank(3)]] : []), ['eval', dinge], ['eval', '(g) => ((g.flood.level = 0.4), 0)'], ['eval', dinge]] })),
   ...ARENEN.map((a) => ({ name: 'zeichnen: Rundgang ' + a, url: `?arena=${a}&bot`, watch: W, steps: [START, ['eval', ruhe], ['eval', rundgang]] })),
 ];
