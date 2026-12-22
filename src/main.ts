@@ -2,10 +2,9 @@
 // Spielzustände (Titel -> Spiel -> Pause/Segenswahl/Tod -> Neustart oder zurück zum Titel) samt
 // Arena-Auswahl, Schwierigkeitsgrad und Freischaltungen.
 import { Renderer, type Camera, type RGB } from './gfx/renderer';
-import { buildAtlas, type Atlas } from './gfx/atlas';
-import type { Pix } from './gfx/pix';
+import { buildAtlas } from './gfx/atlas';
 import { buildTiles } from './art/tiles';
-import { T, TILE } from './art/tiles/ids';
+import { T } from './art/tiles/ids';
 import { buildSprites } from './art/sprites';
 import { buildFont } from './art/font';
 import { buildVisor } from './art/visor';
@@ -22,6 +21,7 @@ import type { Controls } from './game/entities';
 import { Helm } from './game/helm';
 import { Audio } from './audio';
 import { Bot } from './bot';
+import { showArt } from './dev/art';
 import { Input } from './input';
 import { Perf } from './perf';
 import { TouchLayer } from './touchpad';
@@ -58,8 +58,8 @@ import {
   type Ui,
 } from './hud';
 import { clamp } from './core/util';
+import { params } from './params';
 
-const params = new URLSearchParams(location.search);
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 
 const store = {
@@ -87,59 +87,6 @@ const store = {
  */
 const keyOf = (what: string, i: number, d: number): string => (i === 0 ? what : what + '.' + ARENAS[i].id) + (d === DIFF_LEGACY ? '' : '@' + DIFFICULTIES[d].id);
 
-/** Zeigt alle erzeugten Grafiken vergrößert an (?debug=art) – nur zum Entwickeln. */
-function showArt(tiles: Pix[], atlas: Atlas): void {
-  canvas.style.display = 'none';
-  document.body.style.overflow = 'auto';
-  document.documentElement.style.overflow = 'auto';
-  document.body.style.background = '#241b33';
-  const put = (data: Uint8Array, w: number, h: number, scale: number): void => {
-    const c = document.createElement('canvas');
-    c.width = w;
-    c.height = h;
-    const ctx = c.getContext('2d')!;
-    const img = ctx.createImageData(w, h);
-    for (let i = 0; i < w * h; i++) {
-      const a = data[i * 4 + 3];
-      img.data[i * 4] = data[i * 4];
-      img.data[i * 4 + 1] = data[i * 4 + 1];
-      img.data[i * 4 + 2] = data[i * 4 + 2];
-      img.data[i * 4 + 3] = a === 0 ? 0 : 255;
-    }
-    ctx.putImageData(img, 0, 0);
-    c.style.cssText = `width:${w * scale}px;height:${h * scale}px;image-rendering:pixelated;margin:${params.has('je') ? 0 : 6}px;vertical-align:top`;
-    document.body.appendChild(c);
-  };
-  const zoom = Number(params.get('zoom') ?? 4);
-  // Kacheln in Zeilen zu je 13, damit auch viele auf den Schirm passen (&je=4: zu je vier, für Bilder aus mehreren Kacheln)
-  const PER_ROW = Number(params.get('je') ?? 13);
-  // &ab=163 zeigt die Kacheln erst ab dieser Nummer
-  for (let k0 = Number(params.get('ab') ?? 0); k0 < tiles.length; k0 += PER_ROW) {
-    const row = tiles.slice(k0, k0 + PER_ROW);
-    const strip = new Uint8Array(TILE * row.length * TILE * 4);
-    row.forEach((t, k) => {
-      for (let y = 0; y < TILE; y++) strip.set(t.d.subarray(y * TILE * 4, (y + 1) * TILE * 4), (y * TILE * row.length + k * TILE) * 4);
-    });
-    put(strip, TILE * row.length, TILE, zoom);
-    document.body.appendChild(document.createElement('br'));
-  }
-  // &spr=ping zeigt nur die Sprites, deren Name so beginnt – jedes für sich, auf Nachtblau
-  const only = params.get('spr');
-  if (only !== null) {
-    document.body.replaceChildren();
-    document.body.style.background = '#16263a';
-    for (const name of Object.keys(atlas.rects).sort()) {
-      if (!name.startsWith(only)) continue;
-      const r = atlas.rects[name];
-      const d = new Uint8Array(r.w * r.h * 4);
-      for (let y = 0; y < r.h; y++) d.set(atlas.data.subarray(((r.y + y) * atlas.size + r.x) * 4, ((r.y + y) * atlas.size + r.x + r.w) * 4), y * r.w * 4);
-      put(d, r.w, r.h, zoom);
-    }
-    return;
-  }
-  put(atlas.data, atlas.size, atlas.size, zoom);
-}
-
 function boot(): void {
   let r: Renderer;
   try {
@@ -158,7 +105,7 @@ function boot(): void {
   const tiles = buildTiles();
   const atlas = buildAtlas({ ...buildSprites(), ...buildFont() });
   if (params.get('debug') === 'art') {
-    showArt(tiles.list, atlas);
+    showArt(canvas, tiles.list, atlas);
     return;
   }
   r.setTiles(tiles.data, T.COUNT);
