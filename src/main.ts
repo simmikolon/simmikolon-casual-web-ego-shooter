@@ -16,8 +16,9 @@ import './game/game';
 import { EYE } from './game/common';
 import { Audio } from './audio';
 import { App } from './app/app';
-import { globalKeys, humanControls, IDLE, listen, readIntent } from './app/controls';
+import { globalKeys, humanControls, listen, readIntent } from './app/controls';
 import { LoreLog } from './app/lore';
+import { deadScreen } from './app/menus/dead';
 import { pauseMenu } from './app/menus/paused';
 import { titleMenu } from './app/menus/title';
 import { showArt } from './dev/art';
@@ -114,7 +115,7 @@ function boot(): void {
 
     globalKeys(app);
     const want = readIntent(app);
-    const { toSettings, go, pick, dpick } = want;
+    const { toSettings } = want;
 
     // ---- Zustände
     switch (app.mode) {
@@ -174,16 +175,7 @@ function boot(): void {
         break;
 
       case 'dead':
-        app.game.update(dt, IDLE);
-        if (app.game.deadT > 1.1) {
-          // zurück ins Hauptmenü: Q, B am Gamepad oder Klick auf die Zeile (Esc bleibt frei, um die Maus loszulassen)
-          const quit =
-            !app.bot && (input.pressed.has('KeyQ') || (input.pad && input.altPressed) || (input.clicked && input.clickFree && quitHit(r.W, r.H, input.clickX, input.clickY, app.mode)));
-          if (quit) app.toTitle();
-          else if (pick) app.select(app.sel + pick);
-          else if (dpick) app.setDiff(app.dsel + dpick);
-          else if (go || input.pressed.has('KeyR') || (app.bot && app.game.deadT > 4)) app.start();
-        }
+        deadScreen(app, dt, want);
         break;
     }
 
