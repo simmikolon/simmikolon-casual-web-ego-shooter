@@ -11,7 +11,6 @@ import { buildVisor } from './art/visor';
 import { ARENAS } from './game/arenas';
 import { DIFFICULTIES, DIFF_DEFAULT } from './game/difficulty';
 import { Game } from './game/game';
-import { LORE } from './game/data/lessons';
 import { EYE } from './game/common';
 import { CORE_KINDS, WEAPON_KINDS } from './game/data/arms';
 import type { Controls } from './game/entities';
@@ -19,6 +18,7 @@ import { Helm } from './game/helm';
 import { Audio } from './audio';
 import { Bot } from './bot';
 import { IDLE } from './app/controls';
+import { LoreLog } from './app/lore';
 import { Progress } from './app/progress';
 import { Settings } from './app/settings';
 import { store } from './app/store';
@@ -479,16 +479,7 @@ function boot(): void {
   standAt(game);
   dropGates(game);
 
-  LORE.seen = bot ? 0 : store.get('brut', 0);
-  LORE.more = bot ? 0 : store.get('lehren', 0);
-  LORE.cores = bot ? 0 : store.get('kerne', 0);
-  LORE.arms = bot ? 0 : store.get('waffen', 0);
-  LORE.dread = bot ? 0 : store.get('grauen', 0);
-  let loreSaved = LORE.seen,
-    moreSaved = LORE.more,
-    coresSaved = LORE.cores,
-    armsSaved = LORE.arms,
-    dreadSaved = LORE.dread;
+  const lore = new LoreLog(bot);
   const frame = (now: number): void => {
     requestAnimationFrame(frame);
     perf.on = settings.showFps;
@@ -498,30 +489,7 @@ function boot(): void {
     clock += dt;
     progress.unlockT = Math.max(0, progress.unlockT - dt);
     denyT = Math.max(0, denyT - dt);
-    if (LORE.seen !== loreSaved) {
-      // die Ersthinweise auf neue Monster kommen nur die ersten paar Male (der Bot zählt nicht mit)
-      loreSaved = LORE.seen;
-      if (!bot) store.set('brut', loreSaved);
-    }
-    if (LORE.more !== moreSaved) {
-      // ... sie füllen inzwischen zwei Zahlen
-      moreSaved = LORE.more;
-      if (!bot) store.set('lehren', moreSaved);
-    }
-    if (LORE.cores !== coresSaved) {
-      // ebenso die Ersthinweise auf neue Kerne
-      coresSaved = LORE.cores;
-      if (!bot) store.set('kerne', coresSaved);
-    }
-    if (LORE.arms !== armsSaved) {
-      armsSaved = LORE.arms;
-      if (!bot) store.set('waffen', armsSaved);
-    }
-    if (LORE.dread !== dreadSaved) {
-      // ... und die auf das Grauen
-      dreadSaved = LORE.dread;
-      if (!bot) store.set('grauen', dreadSaved);
-    }
+    lore.save();
     input.swapZone = game.arms.kind !== null && game.arms.ammo > 0;
     r.resize();
     input.pollPad();
