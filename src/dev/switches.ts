@@ -1,0 +1,96 @@
+// Testschalter in der Adresse (README, „Hilfen zum Testen“): was ?bot, ?zoo und ?sim einer Partie mitgeben.
+import type { Bot } from '../bot';
+import { IDLE } from '../app/controls';
+import { CORES, WEAPONS, type CoreKind, type WeaponKind } from '../game/data/arms';
+import { ENEMIES, MARKS, SQUADS, type EType, type Mark } from '../game/data/enemies';
+import { MUTATORS, PERKS, type MutId, type PerkId } from '../game/data/perks';
+import type { Game } from '../game/game';
+import { params } from '../params';
+
+/** Zum Testen: ?perk=vamp,ward gibt der Partie diese Segen gleich mit. */
+export const testPerks = (g: Game): void => {
+  for (const id of (params.get('perk') ?? '').split(',')) if (id in PERKS) g.takePerk(id as PerkId);
+};
+/** Zum Testen: ?kern=saw – es gibt nur noch diesen Kern (null: alle im Wechsel). */
+export const testCore = ((k) => (k in CORES ? (k as CoreKind) : null))(params.get('kern') ?? '');
+// ?waffe=rocket: diese Sonderwaffe liegt gleich in der Hand, und es kommt keine andere; ?waffe=aus: gar keine
+const testArm = ((k) => (k in WEAPONS ? (k as WeaponKind) : null))(params.get('waffe') ?? '');
+const noArms = params.get('waffe') === 'aus';
+export const armTest = (g: Game, give: boolean): void => {
+  g.arms.none = noArms;
+  g.arms.only = testArm;
+  if (testArm && give) g.arms.take(testArm);
+};
+/** Zum Testen: ?nur=toad lässt nur diese Art nachkommen, ?ohne=wraith,slime lässt diese Arten weg. */
+export const testBrood = (g: Game): void => {
+  const only = params.get('nur') ?? '';
+  if (only in ENEMIES && only !== 'lord') g.director.only = only as EType;
+  for (const id of (params.get('ohne') ?? '').split(',')) if (id in ENEMIES) g.director.banned.add(id as EType);
+};
+/**
+ * Zum Testen: ?mut=dark stellt die laufende Welle unter diesen Mutator, ?elite zeichnet alle Monster,
+ * ?dieb schickt sofort einen Langfinger, ?rotte=wache eine Rotte (ohne Namen: irgendeine).
+ */
+export const testWave = (g: Game): void => {
+  const mut = params.get('mut') ?? '';
+  if (mut in MUTATORS) g.director.setMutator(mut as MutId);
+  testBrood(g);
+  if (params.has('dieb')) g.thief.appear();
+  const rotte = params.get('rotte');
+  if (rotte !== null) g.squads.send(rotte in SQUADS ? rotte : undefined);
+  const mark = params.get('elite');
+  if (mark !== null) for (const e of g.enemies) g.brood.brand(e, mark in MARKS ? (mark as Mark) : undefined);
+  // &front: die Gewitterfront der Sturmfeste zieht gleich auf (&front=N: sie tobt N Sekunden)
+  if (params.has('front') && g.arena.hasStorm) g.storm.start(2.5, Number(params.get('front')) || 12);
+  // &whiteout: über der Frostwarte bricht gleich das Schneetreiben los (&whiteout=N: es tobt N Sekunden)
+  if (params.has('whiteout') && g.arena.hasSnow) g.snow.start(Number(params.get('whiteout')) || 12);
+  // &funkensturm: über der Hölle bricht gleich der Funkensturm los (&funkensturm=N: er tobt N Sekunden)
+  if (params.has('funkensturm') && g.arena.hasEmbers) g.hell.start(2.5, Number(params.get('funkensturm')) || 12);
+  // &siegel=auf: alle Eissiegel der Frostwarte sind schon gebrochen
+  if (params.get('siegel') === 'auf') g.seals.openAll();
+  // &alarm: im Tech-Labor heult gleich der Alarm, dann ist abgeriegelt (&alarm=N: N Sekunden lang)
+  if (params.has('alarm')) g.lab.startLockdown(2.5, Number(params.get('alarm')) || 12);
+  // &strahl: der Maschinenfürst (so einer da ist) zündet den Schneidstrahl – &strahl=heiss: er brennt schon
+  if (params.has('strahl')) g.lab.castSweep(params.get('strahl') === 'heiss');
+  // &nebel: in der Nebelklamm kündigt sich gleich die Nebelflut an (&nebel=N: sie steht N Sekunden)
+  if (params.has('nebel')) g.mist.start(2.5, Number(params.get('nebel')) || 15);
+};
+
+/** Für Tests: ?bot&t=45 spult 45 Spielsekunden vor – samt allem, was die Adresse der Partie mitgibt. */
+export const skipAhead = (g: Game, pilot: Bot): void => {
+  testPerks(g);
+  // ?boss: der Fürst erwacht sofort (danach lässt sich mit t=... in den Kampf vorspulen)
+  if (params.has('boss')) g.director.heraldBoss();
+  const ff = Number(params.get('t') ?? 0);
+  for (let i = 0; i < ff * 60 && !g.dead; i++) {
+    g.update(1 / 60, pilot.controls(g, 1 / 60));
+    pilot.pick(g);
+  }
+  if (params.has('hurt')) g.hurt(20, g.x + 1, g.z);
+  testWave(g);
+  // ?kern=pull: dieser Kern ist geladen, und es kommt kein anderer mehr
+  if (testCore) g.giveCore(testCore);
+  armTest(g, true);
+  // ?segen: zeigt die Segenswahl, ohne dass der Bot sie gleich trifft
+  if (params.has('segen')) g.choice = ['vamp', 'thorn', 'phoenix'];
+};
+
+/** Für Sichtprüfungen: &at=16,27,-90 stellt den Spieler an diese Stelle (x, z, Blickrichtung in Grad) */
+export const standAt = (g: Game): void => {
+  const at = (params.get('at') ?? '').split(',').map(Number);
+  if (at.length >= 2 && at.every(Number.isFinite)) {
+    g.place(at[0], at[1], at.length > 2 ? (at[2] * Math.PI) / 180 : g.yaw);
+    // ... und was dem Spieler folgt, kommt nach: die Lampe geht an, Türen fahren auf
+    if (g.arena.hasDark || g.arena.doors.length > 0) for (let i = 0; i < 45; i++) g.update(1 / 60, IDLE);
+  }
+};
+
+/** ... und &gitter=zu lässt alle Fallgitter herab (bis zum nächsten Wechsel) */
+export const dropGates = (g: Game): void => {
+  if (params.get('gitter') === 'zu') {
+    for (const gate of g.arena.gates) {
+      g.arena.setGate(gate, true);
+      gate.pos = 0;
+    }
+  }
+};

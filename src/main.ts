@@ -13,16 +13,16 @@ import { DIFFICULTIES, DIFF_DEFAULT } from './game/difficulty';
 import { Game } from './game/game';
 import { LORE } from './game/data/lessons';
 import { EYE } from './game/common';
-import { METEOR_R } from './game/mechanics/hell';
-import { CORES, CORE_KINDS, WEAPONS, WEAPON_KINDS, type CoreKind, type WeaponKind } from './game/data/arms';
-import { ENEMIES, MARKS, SQUADS, type EType, type Mark } from './game/data/enemies';
-import { MUTATORS, PERKS, type MutId, type PerkId } from './game/data/perks';
+import { CORE_KINDS, WEAPON_KINDS } from './game/data/arms';
 import type { Controls } from './game/entities';
 import { Helm } from './game/helm';
 import { Audio } from './audio';
 import { Bot } from './bot';
+import { IDLE } from './app/controls';
 import { keyOf, store } from './app/store';
 import { showArt } from './dev/art';
+import { armTest, dropGates, skipAhead, standAt, testBrood, testCore, testPerks } from './dev/switches';
+import { fillZoo } from './dev/zoo';
 import { Input } from './input';
 import { Perf } from './perf';
 import { TouchLayer } from './touchpad';
@@ -409,57 +409,6 @@ function boot(): void {
     };
   };
 
-  const IDLE: Controls = { mx: 0, mz: 0, turn: 0, fire: false, alt: false, dash: false };
-
-  /** Zum Testen: ?perk=vamp,ward gibt der Partie diese Segen gleich mit. */
-  const testPerks = (g: Game): void => {
-    for (const id of (params.get('perk') ?? '').split(',')) if (id in PERKS) g.takePerk(id as PerkId);
-  };
-  /** Zum Testen: ?kern=saw – es gibt nur noch diesen Kern (null: alle im Wechsel). */
-  const testCore = ((k) => (k in CORES ? (k as CoreKind) : null))(params.get('kern') ?? '');
-  // ?waffe=rocket: diese Sonderwaffe liegt gleich in der Hand, und es kommt keine andere; ?waffe=aus: gar keine
-  const testArm = ((k) => (k in WEAPONS ? (k as WeaponKind) : null))(params.get('waffe') ?? '');
-  const noArms = params.get('waffe') === 'aus';
-  const armTest = (g: Game, give: boolean): void => {
-    g.arms.none = noArms;
-    g.arms.only = testArm;
-    if (testArm && give) g.arms.take(testArm);
-  };
-  /** Zum Testen: ?nur=toad lässt nur diese Art nachkommen, ?ohne=wraith,slime lässt diese Arten weg. */
-  const testBrood = (g: Game): void => {
-    const only = params.get('nur') ?? '';
-    if (only in ENEMIES && only !== 'lord') g.director.only = only as EType;
-    for (const id of (params.get('ohne') ?? '').split(',')) if (id in ENEMIES) g.director.banned.add(id as EType);
-  };
-  /**
-   * Zum Testen: ?mut=dark stellt die laufende Welle unter diesen Mutator, ?elite zeichnet alle Monster,
-   * ?dieb schickt sofort einen Langfinger, ?rotte=wache eine Rotte (ohne Namen: irgendeine).
-   */
-  const testWave = (g: Game): void => {
-    const mut = params.get('mut') ?? '';
-    if (mut in MUTATORS) g.director.setMutator(mut as MutId);
-    testBrood(g);
-    if (params.has('dieb')) g.thief.appear();
-    const rotte = params.get('rotte');
-    if (rotte !== null) g.squads.send(rotte in SQUADS ? rotte : undefined);
-    const mark = params.get('elite');
-    if (mark !== null) for (const e of g.enemies) g.brood.brand(e, mark in MARKS ? (mark as Mark) : undefined);
-    // &front: die Gewitterfront der Sturmfeste zieht gleich auf (&front=N: sie tobt N Sekunden)
-    if (params.has('front') && g.arena.hasStorm) g.storm.start(2.5, Number(params.get('front')) || 12);
-    // &whiteout: über der Frostwarte bricht gleich das Schneetreiben los (&whiteout=N: es tobt N Sekunden)
-    if (params.has('whiteout') && g.arena.hasSnow) g.snow.start(Number(params.get('whiteout')) || 12);
-    // &funkensturm: über der Hölle bricht gleich der Funkensturm los (&funkensturm=N: er tobt N Sekunden)
-    if (params.has('funkensturm') && g.arena.hasEmbers) g.hell.start(2.5, Number(params.get('funkensturm')) || 12);
-    // &siegel=auf: alle Eissiegel der Frostwarte sind schon gebrochen
-    if (params.get('siegel') === 'auf') g.seals.openAll();
-    // &alarm: im Tech-Labor heult gleich der Alarm, dann ist abgeriegelt (&alarm=N: N Sekunden lang)
-    if (params.has('alarm')) g.lab.startLockdown(2.5, Number(params.get('alarm')) || 12);
-    // &strahl: der Maschinenfürst (so einer da ist) zündet den Schneidstrahl – &strahl=heiss: er brennt schon
-    if (params.has('strahl')) g.lab.castSweep(params.get('strahl') === 'heiss');
-    // &nebel: in der Nebelklamm kündigt sich gleich die Nebelflut an (&nebel=N: sie steht N Sekunden)
-    if (params.has('nebel')) g.mist.start(2.5, Number(params.get('nebel')) || 15);
-  };
-
   // Für die Balance: ?sim=N spielt N Partien im Zeitraffer und meldet die Ergebnisse
   if (params.has('sim')) {
     pilot.skill.turn = Number(params.get('turn') ?? 3.5);
@@ -613,132 +562,20 @@ function boot(): void {
   // Für Tests: ?bot&t=45 spult 45 Spielsekunden vor
   if (bot) {
     start();
-    testPerks(game);
-    // ?boss: der Fürst erwacht sofort (danach lässt sich mit t=... in den Kampf vorspulen)
-    if (params.has('boss')) game.director.heraldBoss();
-    const ff = Number(params.get('t') ?? 0);
-    for (let i = 0; i < ff * 60 && !game.dead; i++) {
-      game.update(1 / 60, pilot.controls(game, 1 / 60));
-      pilot.pick(game);
-    }
-    if (params.has('hurt')) game.hurt(20, game.x + 1, game.z);
-    testWave(game);
-    // ?kern=pull: dieser Kern ist geladen, und es kommt kein anderer mehr
-    if (testCore) game.giveCore(testCore);
-    armTest(game, true);
-    // ?segen: zeigt die Segenswahl, ohne dass der Bot sie gleich trifft
-    if (params.has('segen')) game.choice = ['vamp', 'thorn', 'phoenix'];
+    skipAhead(game, pilot);
   }
 
   // Für Sichtprüfungen: ?zoo stellt je ein Monster vor den Spieler
   if (zoo) {
     start();
-    const s = game.arena.def.start;
-    // ?zoo=leer: nur die Arena, ohne Monster und Beute (ebenso ?zoo=brocken, siehe unten)
-    if (params.get('zoo') === 'neu') {
-      // ?zoo=neu: die neue Brut – Häscher, Schemen, Unke, Glöckner, die drei Gallerte und der Langfinger
-      (['leaper', 'wraith', 'toad', 'ringer', 'slime', 'slimeM', 'slimeS', 'thief'] as const).forEach((t, i) => game.brood.spawn(t, s.x - 3.6 + i * 1.1 - (i > 4 ? 0.12 * (i - 4) : 0), s.z - 4.2 + (i > 4 ? 0.4 : 0)));
-    } else if (params.get('zoo') === 'grauen') {
-      // ?zoo=grauen: das Grauen – Wiedergänger (einer davon als Haufen Gebein), Alb, Basilisk, Klageweib und Schinder
-      (['revenant', 'revenant', 'alb', 'basilisk', 'banshee', 'flayer'] as const).forEach((t, i) => game.brood.spawn(t, s.x - 3.6 + i * 1.45, s.z - 4.2));
-    } else if (params.get('zoo') === 'wichte') {
-      // ?zoo=wichte: ein Rudel Wichte und zwei Feuerteufel
-      (['imp', 'imp', 'imp', 'imp', 'imp', 'pyro', 'pyro'] as const).forEach((t, i) => game.brood.spawn(t, s.x - 3.3 + (i > 4 ? 4.4 + (i - 5) * 1.5 : i * 0.85), s.z - (i > 4 ? 4.2 : 3.6)));
-    } else if (params.get('zoo') === 'schwarm') {
-      // ?zoo=schwarm: sechs Blutschwingen – drei im Flügelschlag, eine im Schrei, eine im Sturz, eine benommen
-      for (let i = 0; i < 6; i++) game.brood.spawn('bat', s.x - 3.5 + i * 1.4, s.z - 4.4);
-    } else if (params.get('zoo') === 'waffen') {
-      // ?zoo=waffen: die fünf Sonderwaffen liegen nebeneinander bereit
-      WEAPON_KINDS.forEach((k, i) => game.pickups.push({ x: s.x - 3.2 + i * 1.6, y: 0.45, z: s.z - 3.6, kind: 'arm', core: 'split', arm: k, t: i * 0.7, ttl: 1e9, orbit: false, homing: false }));
-    } else if (params.get('zoo') !== 'leer' && params.get('zoo') !== 'brocken') {
-      (['grunt', 'spitter', 'brute', 'bloater', 'skull'] as const).forEach((t, i) => game.brood.spawn(t, s.x - 3.4 + i * 1.7, s.z - 3.3 - (i === 2 ? 0.6 : 0)));
-      game.drop('heart', s.x - 1, s.z - 1.5);
-      game.drop('over', s.x + 1, s.z - 1.5);
-      game.drop('ward', s.x - 2, s.z - 1.5);
-      game.drop('life', s.x, s.z - 1.5);
-      game.drop('frost', s.x + 2, s.z - 1.5);
-      CORE_KINDS.forEach((k, i) => game.drop('core', s.x - 2.8 + i * 0.8, s.z - 2.4, k));
-    }
-    // ?zoo=lord: dazu der Fürst, ein Stück dahinter; ?zoo=male: jedes Monster trägt ein anderes Mal
-    if (params.get('zoo') === 'lord') game.lord.appear();
-    if (params.get('zoo') === 'male') game.enemies.forEach((e, i) => game.brood.brand(e, (['shield', 'haste', 'brood', 'hex'] as const)[i % 4]));
-    // die neue Brut hält für das Bild still: zurück in die Reihe, nachdem sie erschienen ist
-    const grauen = params.get('zoo') === 'grauen',
-      schwarm = params.get('zoo') === 'schwarm';
-    const row = params.get('zoo') === 'neu' || params.get('zoo') === 'wichte' || grauen || schwarm ? game.enemies.map((e) => ({ e, x: e.x, z: e.z })) : [];
-    for (let i = 0; i < 60; i++) game.update(1 / 60, IDLE);
-    for (const o of row) {
-      o.e.x = o.x;
-      o.e.z = o.z;
-      o.e.state = 1;
-      o.e.act = 0;
-    }
-    if (schwarm) {
-      // fürs Bild: jede in ihrer Pose und in einer Höhe, in der man sie sieht
-      row.forEach((o, i) => {
-        const e = o.e;
-        e.y = [1.5, 1.7, 1.5, 1.75, 0.95, 0.1][i] ?? 1.5;
-        e.anim = (i % 3) / e.def.animRate + 0.01;
-        e.vx = e.vz = e.vy = 0;
-        e.t = 0.5;
-        if (i === 3) e.state = 2;
-        else if (i === 4) e.state = 5;
-        else if (i === 5) {
-          e.state = 3;
-          e.struck = false;
-        }
-      });
-    }
-    if (grauen && row.length > 2) {
-      // der zweite Wiedergänger liegt schon als Gebein da, und der Alb zeigt sich fürs Bild
-      const heap = row[1].e;
-      heap.state = 7;
-      heap.t = 0.6;
-      heap.lives = 0;
-      heap.hp = 2;
-      row[2].e.fuse = 30;
-      row[2].e.veil = 0;
-    }
-    game.time = 0;
-    // ?zoo=glut: Glutsäulen in vier Stadien, vom frischen Mal bis zur zusammenfallenden Säule
-    if (params.get('zoo') === 'glut') [0.25, 0.9, 1.06, 1.3].forEach((k, i) => game.lord.omens.push({ x: s.x - 2.4 + i * 1.6, z: s.z - 2.2, r: 1.15, t: k, at: 1, dmg: 0 }));
-    // ?zoo=blitz: die Male der Blitze in vier Stadien, vom ersten Knistern bis kurz vor dem Einschlag
-    if (params.get('zoo') === 'blitz') [0.2, 0.5, 0.8, 0.97].forEach((k, i) => game.storm.bolts.push({ x: s.x - 4.2 + i * 2.8, z: s.z - 4.2, y: 0, t: k, at: 1, rod: null, pool: [], pts: null, seed: i * 7 }));
-    // ?zoo=brocken: Glutbrocken der Hölle in vier Stadien – frisches Mal, glühendes Mal, im Sturz, Brandherd
-    if (params.get('zoo') === 'brocken') {
-      const A = game.arena;
-      [0.2, 0.55, 0.8, 0.93].forEach((k, i) => {
-        const x = s.x - 4.2 + i * 2.8,
-          z = s.z - 6;
-        game.hell.meteors.push({ x, z, y: A.surfaceAt(x, z), r: METEOR_R, t: k * 1.5, at: 1.5, dmg: 0, ox: -2.4, oz: -1.2, seed: i * 7 });
-      });
-      game.hell.blazes.push({ x: s.x - 2.6, y: A.surfaceAt(s.x - 2.6, s.z - 9.5), z: s.z - 9.5, r: 1, t: 0.6, life: 1e9, seed: 3 });
-      game.hell.blazes.push({ x: s.x + 2.6, y: A.surfaceAt(s.x + 2.6, s.z - 9.5), z: s.z - 9.5, r: 1, t: 0.6, life: 1e9, seed: 11 });
-    }
-    testWave(game);
-    if (testCore) game.giveCore(testCore);
-    armTest(game, true);
-    // der Zoo steht still: die Waffe ist gleich oben
-    if (game.arms.kind) game.arms.up = 1;
+    fillZoo(game);
   }
 
   const noHud = params.has('nohud');
   // Für Tests in der Konsole: ?debug legt die laufende Partie als window.game offen
   if (params.has('debug')) Object.defineProperty(window, 'game', { get: () => game });
-  // Für Sichtprüfungen: &at=16,27,-90 stellt den Spieler an diese Stelle (x, z, Blickrichtung in Grad)
-  const at = (params.get('at') ?? '').split(',').map(Number);
-  if (at.length >= 2 && at.every(Number.isFinite)) {
-    game.place(at[0], at[1], at.length > 2 ? (at[2] * Math.PI) / 180 : game.yaw);
-    // ... und was dem Spieler folgt, kommt nach: die Lampe geht an, Türen fahren auf
-    if (game.arena.hasDark || game.arena.doors.length > 0) for (let i = 0; i < 45; i++) game.update(1 / 60, IDLE);
-  }
-  // ... und &gitter=zu lässt alle Fallgitter herab (bis zum nächsten Wechsel)
-  if (params.get('gitter') === 'zu') {
-    for (const g of game.arena.gates) {
-      game.arena.setGate(g, true);
-      g.pos = 0;
-    }
-  }
+  standAt(game);
+  dropGates(game);
 
   LORE.seen = bot ? 0 : store.get('brut', 0);
   LORE.more = bot ? 0 : store.get('lehren', 0);
