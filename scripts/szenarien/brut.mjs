@@ -3,7 +3,7 @@
 // Schranken, Tanks); Hölle im Funkensturm mit Schwarm und Wichten; Raketen gegen Klageschreie; später
 // Zorn (Schaden und Heilung jenseits des Knicks); Pforten als Front, im Übergang und als Zange.
 const L = (p) => `lab.${p}|${p}`;
-const W = ['foot.risen|risen', 'shots.wailsShot|wailsShot', 'flayer.hits|hookHits', 'basilisk.broken|gazesBroken', 'pyro.thrown|ballsThrown', 'pyro.hits|ballHits', 'pyro.kills|ballKills', 'bat.dives|stoopsMade', 'bat.bites|stoopBites', 'bat.shotDown|stoopsShot', 'ownGoals', 'wrath', 'bossKills', 'hp', L('laserHits'), L('laserKills'), L('beamHits'), L('tankBursts'), 'hell.ignitions|ignitions'];
+const W = ['foot.risen|risen', 'shots.wailsShot|wailsShot', 'flayer.hits|hookHits', 'basilisk.broken|gazesBroken', 'pyro.thrown|ballsThrown', 'pyro.hits|ballHits', 'pyro.kills|ballKills', 'bat.dives|stoopsMade', 'bat.bites|stoopBites', 'bat.shotDown|stoopsShot', 'brood.ownGoals|ownGoals', 'wrath', 'lord.kills|bossKills', 'hp', L('laserHits'), L('laserKills'), L('beamHits'), L('tankBursts'), 'hell.ignitions|ignitions'];
 
 const spawn = (kinds, r = 5) => `(g, h) => {
   const A = g.arena;

@@ -1,8 +1,9 @@
 // Die Spielwelt: Spieler (samt Sprung), die mit dem Rausch wachsende Waffe (MG,
-// dann zwei Uzis, dann glühende Läufe) samt Munitionskernen und Entladung,
-// Monster, der Fürst des Blutmonds und seine Segen, Geschosse, Pickups, die
-// Glut mancher Arenen und der Spawn-Regisseur. Wie hart das alles ausfällt, bestimmt der
-// Schwierigkeitsgrad (difficulty.ts).
+// dann zwei Uzis, dann glühende Läufe) samt Munitionskernen und Entladung, Schaden und Tod der
+// Monster, Segen, Pickups, die Glut mancher Arenen – und das Zeichnen. Wie hart das alles
+// ausfällt, bestimmt der Schwierigkeitsgrad (difficulty.ts).
+//
+// Was die Monster tun, wer wann antritt und der Fürst: ai/. Was die Arenen mitbringen: mechanics/.
 import { Arena, LAVA_DEPTH, STEP_UP } from './arena';
 import type { ArenaDef } from './arena-def';
 import { DIFFICULTIES, DIFF_DEFAULT, type Difficulty } from './difficulty';
@@ -14,6 +15,7 @@ import { uziMuzzle } from '../art/uzi';
 import { ARSENAL } from '../art/arsenal';
 import { CORES, CORE_KINDS, type CoreKind, HOT_LEVEL, LEVEL_AT, LEVEL_COLORS, LEVEL_NAMES, TWIN_LEVEL, WEAPONS, WEAPON_KINDS, type WeaponKind } from './data/arms';
 import { BILE, BLAZE, DREAD_ORDER, type EType, GAZE, GOLD, GORY, GRAVE, INTRO_ORDER, INTROS, KEEN, type Mark, MARKS, SOUL_OF, WINE, WISP } from './data/enemies';
+import { type Lesson, LESSON_ORDER, LESSONS } from './data/lessons';
 import { type MutId, PERKS, PERK_IDS, type PerkId } from './data/perks';
 import type { Arc, Blade, Blast, Controls, Decal, Enemy, FlashLight, Missile, Pickup, PickupKind, Ring, Shatter, Shot, Spatter, Tracer, V3, Vortex, Wisp } from './entities';
 import { BLOOD, BURN_TIME, DASH_STEP, EMBER_COLS, EYE, FLAME, FROST, GRAVITY, ICE, INTRO_TIME, LIFE_COOL, mix3, PLAYER_R, S_CHASE, S_DOWN, S_DYING, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, SPARK, SPEED, WHITE } from './common';
@@ -48,7 +50,6 @@ import { Squads } from './ai/squads';
 import { Brood } from './ai/brood';
 import { Rifts } from './ai/rifts';
 import { Director } from './ai/director';
-import { type Lesson, LESSON_ORDER, LESSONS } from './data/lessons';
 
 // ---------------------------------------------------------------- Glut
 
@@ -317,7 +318,7 @@ const CORE_RAIN = 0.22,
 
 // (Das Tech-Labor – Laserschranken, Abriegelung, Versuchstanks, Schneidstrahl: mechanics/lab.ts)
 
-// ---------------------------------------------------------------- Fürst und Blutmond
+// ---------------------------------------------------------------- Blutmond
 
 /** Blutmond: dorthin wandern Himmel, Nebel und Mondlicht, solange ein Fürst wütet */
 const BLOOD_MOON = {
@@ -334,12 +335,13 @@ const BLOOD_MOON = {
   ridge: [0.03, 0.004, 0.01],
 } satisfies Record<string, RGB>;
 
-// ---------------------------------------------------------------- Die neue Brut
+// ---------------------------------------------------------------- Farben der Brut
 
-/** ... und ihr Ton, wenn sie Galle getrunken haben (ai/toad.ts) */
+/** Ton der Gallerte, die Galle getrunken haben (ai/toad.ts) */
 const TOXIC_TINT: RGB = [0.55, 1.35, 0.4];
 /** Glöckner: Ton dessen, wer in Raserei ist (ai/ringer.ts) */
 const FRENZY_TINT: RGB = [1.1, 0.74, 0.5];
+
 // ---------------------------------------------------------------- Multikills
 
 /** Kills innerhalb dieses Fensters zählen als ein Multikill (ab drei gibt es Bonuspunkte) */
@@ -352,10 +354,9 @@ const MULTI_NAMES: [number, string][] = [
   [3, 'DREIFACH'],
 ];
 
-// ---------------------------------------------------------------- Regisseur
-
 /** Um so viel sind alle Punkte je Welle mehr wert (Welle 34: das Doppelte) */
 const WAVE_WORTH = 0.03;
+
 const BLACK: RGB = [0, 0, 0];
 /** Der Flügelschlag der Blutschwinge: oben, gestreckt, unten, gestreckt */
 const BAT_FLAP = ['bat0', 'bat1', 'bat2', 'bat1'] as const;
@@ -3039,12 +3040,6 @@ export class Game {
     return true;
   }
 
-  // ---------------------------------------------------------------- Fürst
-
-  // ---------------------------------------------------------------- Die neue Brut
-
-  // ---- Rotten
-
   /** Lautstärke je nach Entfernung zum Spieler */
   volAt(x: number, z: number): number {
     return clamp(1.2 - Math.hypot(x - this.x, z - this.z) / 13, 0.15, 1);
@@ -3216,8 +3211,6 @@ export class Game {
     }
     this.blasts = this.blasts.filter((b) => b.delay > 0);
   }
-
-  // ---------------------------------------------------------------- Regisseur
 
   // ================================================================ Zeichnen
 
@@ -4132,10 +4125,4 @@ export class Game {
       }
     }
   }
-  /** Regen unter freiem Himmel, die Male der Blitze, die Blitze selbst, knisternde Lachen, die Kreise der Ableiter. */
-  /**
-   * Schneefall: Flocken in einem Kasten um die Kamera. Sie hängen an der Welt, nicht am Blick; der
-   * Wind trägt sie, im Schneetreiben fegen sie fast waagerecht – und wo ein Dach ist, fällt keine.
-   * Dazu die Eiszapfen des Frostfürsten.
-   */
 }
