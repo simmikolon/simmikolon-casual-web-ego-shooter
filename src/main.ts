@@ -9,18 +9,15 @@ import { buildSprites } from './art/sprites';
 import { buildFont } from './art/font';
 import { buildVisor } from './art/visor';
 import { ARENAS } from './game/arenas';
-import { DIFFICULTIES, DIFF_DEFAULT } from './game/difficulty';
+import { DIFFICULTIES } from './game/difficulty';
 import { Game } from './game/game';
 import { EYE } from './game/common';
 import { CORE_KINDS, WEAPON_KINDS } from './game/data/arms';
 import type { Controls } from './game/entities';
-import { Helm } from './game/helm';
 import { Audio } from './audio';
-import { Bot } from './bot';
+import { App } from './app/app';
 import { IDLE } from './app/controls';
 import { LoreLog } from './app/lore';
-import { Progress } from './app/progress';
-import { Settings } from './app/settings';
 import { store } from './app/store';
 import { showArt } from './dev/art';
 import { armTest, dropGates, skipAhead, standAt, testBrood, testCore, testPerks } from './dev/switches';
@@ -54,7 +51,6 @@ import {
   settingRows,
   settingsButtonHit,
   settingsHit,
-  type Mode,
   type SetRow,
   type SliderId,
   type Ui,
@@ -92,61 +88,11 @@ function boot(): void {
   const input = new Input(canvas);
   // Touch-Steuerung (Stick links, Zielfläche und Knöpfe rechts) – nur auf Mobilgeräten bzw. bei Berührung
   const touchPad = new TouchLayer(input, canvas);
-  const bot = params.has('bot');
-  /** der Autopilot (?bot, ?sim) */
-  const pilot = new Bot();
-  const zoo = params.has('zoo');
-
-  // ---- Arenen: Bestwerte (je Arena und Schwierigkeitsgrad), Freischaltungen, Auswahl
-  const progress = new Progress(audio, bot);
-  let sel = clamp(Math.round(store.get('arena', 0)), 0, ARENAS.length - 1);
-  if (!progress.open[sel]) sel = 0;
-  // Zum Entwickeln: ?arena=2 (oder ?arena=krypta) lädt eine Arena direkt, auch wenn sie noch gesperrt ist
-  const want = params.get('arena');
-  if (want !== null) {
-    const i = ARENAS.findIndex((a, k) => a.id === want || String(k + 1) === want);
-    if (i >= 0) {
-      sel = i;
-      progress.open[i] = true;
-    }
-  }
-
-  // ---- Schwierigkeitsgrad: gemerkt wie die Arena; ?stufe=1 (oder ?stufe=novize) wählt ihn für diesen Besuch
-  let dsel = clamp(Math.round(store.get('diff', DIFF_DEFAULT)), 0, DIFFICULTIES.length - 1);
-  const wantDiff = params.get('stufe');
-  if (wantDiff !== null) {
-    const d = DIFFICULTIES.findIndex((x, k) => x.id === wantDiff || String(k + 1) === wantDiff);
-    if (d >= 0) dsel = d;
-  }
-
-  let mode: Mode = 'title';
-  let game = new Game(ARENAS[sel], audio, DIFFICULTIES[dsel]);
-  /** Arena, deren Geometrie gerade geladen ist (= die der laufenden bzw. letzten Partie) */
-  let shown = -1;
-  /** Schwierigkeitsgrad der laufenden bzw. letzten Partie – für ihn zählen ihre Punkte */
-  let played = dsel;
-  /** Baut eine frische Partie in Arena i und lädt deren Geometrie, falls gerade eine andere zu sehen ist. */
-  const load = (i: number): void => {
-    game = new Game(ARENAS[i], audio, DIFFICULTIES[dsel]);
-    played = dsel;
-    if (shown !== i) {
-      r.setLevel(game.arena.mesh, game.arena.lightMap, game.arena.w, game.arena.h);
-      shown = i;
-    }
-    audio.setKey(ARENAS[i].musicKey ?? 0);
-  };
-  load(sel);
-
-  const settings = new Settings(input, audio);
-  // der Helm (sein Visier ist eine Einstellung)
-  const helm = new Helm();
+  const app = new App(r, audio, input);
+  const { settings, progress, helm } = app;
   const helmLight: [number, number, number] = [1, 1, 1];
-  let hadLock = false;
-  let clock = 0;
   let last = performance.now();
   let rageSmooth = 0;
-  /** > 0 nach dem Versuch, eine gesperrte Arena zu starten */
-  let denyT = 0;
   // Segenswahl: markierte Zeile, Sperre gegen versehentliches Bestätigen, aufgelaufene Mausbewegung
   let pickSel = 0;
   let pickLock = 0;
@@ -158,100 +104,20 @@ function boot(): void {
   let setDev = DEV_MOUSE;
   /** Seite des Einstellungsmenüs (Steuerung, Bild, Shader) – bleibt beim nächsten Öffnen dieselbe */
   let setPage = PAGE_CONTROLS;
-  /** markierter Eintrag im Hauptmenü des Titels: 0 = Spiel starten, 1 = Einstellungen */
-  let menuSel = 0;
-  /** markierte Zeile der Pause: Weiterspielen, Einstellungen, Hauptmenü */
-  let pauseSel = PAUSE_RESUME;
-
-  const start = (): void => {
-    if (!progress.open[sel]) {
-      denyT = 1;
-      audio.denied();
-      return;
-    }
-    load(sel);
-    // jede Partie beginnt damit, dass man den Helm aufsetzt
-    helm.reset();
-    mode = 'playing';
-    progress.newBest = false;
-    progress.earned = -1;
-    progress.unlockT = 0;
-    hadLock = input.locked;
-    audio.playing = true;
-    audio.intensity = 0;
-    input.requestLock();
-  };
-
-  /** Wählt eine Arena (im Titel und nach dem Tod). */
-  const select = (i: number): void => {
-    i = (i + ARENAS.length) % ARENAS.length;
-    if (i === sel) return;
-    sel = i;
-    denyT = 0;
-    audio.click();
-    if (progress.open[sel]) store.set('arena', sel);
-    // im Titel zeigt der Hintergrund sofort die gewählte Arena – eine gesperrte als Vorgeschmack
-    if (mode === 'title') load(sel);
-  };
-
-  /** Wählt den Schwierigkeitsgrad (im Titel und nach dem Tod); er gilt ab der nächsten Partie. */
-  const setDiff = (d: number): void => {
-    d = (d + DIFFICULTIES.length) % DIFFICULTIES.length;
-    if (d === dsel) return;
-    dsel = d;
-    audio.click();
-    if (!bot) store.set('diff', dsel);
-  };
-
-  /** Merkt, was die Partie gebracht hat, und wählt eine frisch freigeschaltete Arena vor. */
-  const record = (): void => {
-    progress.record(game, shown, played);
-    if (progress.earned >= 0) {
-      sel = progress.earned;
-      if (!bot) store.set('arena', sel);
-    }
-  };
-
-  /** Bricht die Partie ab (aus der Pause) bzw. verlässt das Ergebnis (nach dem Tod) und kehrt ins Hauptmenü zurück. */
-  const toTitle = (): void => {
-    // wer aus der Pause aufgibt, behält, was er bis dahin geschafft hat
-    if (mode === 'paused') record();
-    audio.click();
-    audio.playing = false;
-    audio.intensity = 0;
-    audio.dread = false;
-    audio.resume();
-    mode = 'title';
-    menuSel = MENU_START;
-    denyT = 0;
-    progress.earned = -1;
-    progress.unlockT = 0;
-    // frische Arena als Hintergrund der Kamerafahrt – ohne die Reste der letzten Partie
-    load(sel);
-    if (document.pointerLockElement) document.exitPointerLock();
-  };
-
-  const pause = (): void => {
-    if (mode !== 'playing') return;
-    mode = 'paused';
-    pauseSel = PAUSE_RESUME;
-    audio.suspend();
-    if (document.pointerLockElement) document.exitPointerLock();
-  };
 
   /** Öffnet das Einstellungsmenü aus dem Titel oder der Pause (aus dem Spiel heraus wird erst pausiert). */
   const openSettings = (): void => {
-    if (mode === 'playing') pause();
-    if (mode !== 'title' && mode !== 'paused') return;
-    setFrom = mode;
-    mode = 'settings';
+    if (app.mode === 'playing') app.pause();
+    if (app.mode !== 'title' && app.mode !== 'paused') return;
+    setFrom = app.mode;
+    app.mode = 'settings';
     setSel = 0;
     setDev = input.touch ? DEV_TOUCH : input.pad ? DEV_PAD : DEV_MOUSE;
     audio.click();
     if (document.pointerLockElement) document.exitPointerLock();
   };
   const closeSettings = (): void => {
-    mode = setFrom;
+    app.mode = setFrom;
     audio.click();
   };
   /** Ändert die Einstellung in Zeile row: dir = -1/1 (bei Auto-Feuer und Helm-Visier schaltet jede Richtung um). */
@@ -270,9 +136,9 @@ function boot(): void {
   // Klicks auf die Arena-Auswahl (oder auf eine gesperrte Arena) fangen die Maus nicht ein
   // ... ebenso der Knopf zu den Einstellungen und alles im Einstellungsmenü; im Titel fängt nur „Spiel starten“ die Maus ein
   input.keepCursor = (x, y) => {
-    if (mode === 'settings' || settingsButtonHit(r.W, r.H, x, y, mode) || quitHit(r.W, r.H, x, y, mode)) return true;
-    if (mode === 'title') return !(progress.open[sel] && menuHit(r.W, r.H, x, y) === MENU_START);
-    if (mode === 'dead') return !progress.open[sel] || selectorHit(r.W, r.H, x, y, mode) !== 0 || diffHit(r.W, r.H, x, y, mode) !== 0;
+    if (app.mode === 'settings' || settingsButtonHit(r.W, r.H, x, y, app.mode) || quitHit(r.W, r.H, x, y, app.mode)) return true;
+    if (app.mode === 'title') return !(progress.open[app.sel] && menuHit(r.W, r.H, x, y) === MENU_START);
+    if (app.mode === 'dead') return !progress.open[app.sel] || selectorHit(r.W, r.H, x, y, app.mode) !== 0 || diffHit(r.W, r.H, x, y, app.mode) !== 0;
     return false;
   };
   window.addEventListener('keydown', (e) => {
@@ -280,12 +146,12 @@ function boot(): void {
     if (document.fullscreenElement) void document.exitFullscreen();
     else void document.documentElement.requestFullscreen?.().catch(() => undefined);
   });
-  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__neongruft = { audio, game: () => game, mode: () => mode, helm, r };
+  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__neongruft = { audio, game: () => app.game, mode: () => app.mode, helm, r };
 
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) pause();
+    if (document.hidden) app.pause();
   });
-  window.addEventListener('blur', pause);
+  window.addEventListener('blur', () => app.pause());
 
   const humanControls = (dt: number): Controls => {
     let mx = 0,
@@ -313,21 +179,21 @@ function boot(): void {
 
   // Für die Balance: ?sim=N spielt N Partien im Zeitraffer und meldet die Ergebnisse
   if (params.has('sim')) {
-    pilot.skill.turn = Number(params.get('turn') ?? 3.5);
-    pilot.skill.noise = Number(params.get('noise') ?? 0.07);
-    pilot.skill.cores = params.get('cores') !== '0';
-    pilot.skill.alt = params.get('alt') !== '0';
-    pilot.skill.dash = params.get('dash') !== '0';
+    app.pilot.skill.turn = Number(params.get('turn') ?? 3.5);
+    app.pilot.skill.noise = Number(params.get('noise') ?? 0.07);
+    app.pilot.skill.cores = params.get('cores') !== '0';
+    app.pilot.skill.alt = params.get('alt') !== '0';
+    app.pilot.skill.dash = params.get('dash') !== '0';
     const runs = Number(params.get('sim') || 5);
     // so lange (s) darf eine Partie höchstens dauern
     const simMax = Number(params.get('simmax') || 900);
     const out: string[] = [];
     for (let k = 0; k < runs; k++) {
-      game = new Game(ARENAS[sel], audio, DIFFICULTIES[dsel]);
-      testPerks(game);
-      testBrood(game);
-      game.onlyCore = testCore;
-      armTest(game, false);
+      app.game = new Game(ARENAS[app.sel], audio, DIFFICULTIES[app.dsel]);
+      testPerks(app.game);
+      testBrood(app.game);
+      app.game.onlyCore = testCore;
+      armTest(app.game, false);
       const lv = [0, 0, 0, 0, 0, 0, 0];
       const marks: string[] = [];
       // Gedränge: wie viele Monster stehen im Umkreis von 7 Schritt (zweimal je Sekunde gemessen)
@@ -337,7 +203,7 @@ function boot(): void {
       // was ihm noch im Umkreis von 7 und 12 Schritt folgt
       const fleeAt = Number(params.get('flucht') || 0);
       const fleeLog: string[] = [];
-      pilot.fleeGoal = null;
+      app.pilot.fleeGoal = null;
       // Verlauf (&verlauf): je Minute eingesteckter Schaden, Kills, mittlere Rausch-Stufe, der Anteil
       // der Zeit ohne Kill seit über 2,5 s (Leerlauf), Heilung, Zahl der Treffer und der schwerste Treffer –
       // daran sieht man, ob es schwerer wird und ob der Fluss hält. Dazu das Ende: Leben drei Sekunden
@@ -348,7 +214,7 @@ function boot(): void {
       let bossSum = 0,
         costSum = 0;
       const course: string[] = [];
-      let hpWas = game.hp,
+      let hpWas = app.game.hp,
         hurtSum = 0,
         killsWas = 0,
         lvSum = 0,
@@ -371,24 +237,24 @@ function boot(): void {
       const beat = [new Float64Array(6), new Float64Array(6)];
       const beatN = [new Float64Array(6), new Float64Array(6)];
       let steps = 0;
-      while (!game.dead && game.time < simMax) {
-        const fleeing = fleeAt > 0 && game.time >= fleeAt && game.time < fleeAt + 12;
-        game.update(1 / 60, fleeing ? pilot.flee(game, 1 / 60) : pilot.controls(game, 1 / 60));
-        if (fleeAt > 0 && game.time >= fleeAt - 1 && game.time < fleeAt + 22 && steps % 60 === 0) {
+      while (!app.game.dead && app.game.time < simMax) {
+        const fleeing = fleeAt > 0 && app.game.time >= fleeAt && app.game.time < fleeAt + 12;
+        app.game.update(1 / 60, fleeing ? app.pilot.flee(app.game, 1 / 60) : app.pilot.controls(app.game, 1 / 60));
+        if (fleeAt > 0 && app.game.time >= fleeAt - 1 && app.game.time < fleeAt + 22 && steps % 60 === 0) {
           let n7 = 0,
             n12 = 0;
-          for (const e of game.enemies) {
+          for (const e of app.game.enemies) {
             if (e.state === 4) continue;
-            const d = Math.hypot(e.x - game.x, e.z - game.z);
+            const d = Math.hypot(e.x - app.game.x, e.z - app.game.z);
             if (d < 7) n7++;
             if (d < 12) n12++;
           }
-          fleeLog.push(`${n7}/${n12}/${game.alive}`);
+          fleeLog.push(`${n7}/${n12}/${app.game.alive}`);
         }
-        pilot.pick(game);
-        lv[game.level]++;
+        app.pilot.pick(app.game);
+        lv[app.game.level]++;
         if (trace) {
-          const d = hpWas - game.hp;
+          const d = hpWas - app.game.hp;
           if (d > 0.5) {
             hurtSum += d;
             hits++;
@@ -400,44 +266,44 @@ function boot(): void {
             last.shift();
             lastHit.shift();
           }
-          hpWas = game.hp;
-          lvSum += game.level;
-          why[game.director.hold]++;
-          if (game.boss) bossSum++;
-          for (const e of game.enemies) if (e.state !== 4) costSum += e.def.cost;
-          if (game.time > 90) {
-            const dd = duel[game.boss ? 1 : 0];
+          hpWas = app.game.hp;
+          lvSum += app.game.level;
+          why[app.game.director.hold]++;
+          if (app.game.boss) bossSum++;
+          for (const e of app.game.enemies) if (e.state !== 4) costSum += e.def.cost;
+          if (app.game.time > 90) {
+            const dd = duel[app.game.boss ? 1 : 0];
             dd[0]++;
-            dd[1] += game.kills - duelKills;
-            dd[2] += game.level;
-            if (game.sinceKill > 2.5) dd[3]++;
-            dd[4] += game.alive;
+            dd[1] += app.game.kills - duelKills;
+            dd[2] += app.game.level;
+            if (app.game.sinceKill > 2.5) dd[3]++;
+            dd[4] += app.game.alive;
           }
-          duelKills = game.kills;
-          heads += game.alive;
-          if (game.sinceKill > 2.5) idle++;
+          duelKills = app.game.kills;
+          heads += app.game.alive;
+          if (app.game.sinceKill > 2.5) idle++;
           if ((steps + 1) % span === 0) {
-            course.push(`${Math.round(hurtSum)}/${game.kills - killsWas}/${(lvSum / span).toFixed(1)}/${Math.round((idle / span) * 100)}/${Math.round(healSum)}/${hits}/${Math.round(worst)}`);
+            course.push(`${Math.round(hurtSum)}/${app.game.kills - killsWas}/${(lvSum / span).toFixed(1)}/${Math.round((idle / span) * 100)}/${Math.round(healSum)}/${hits}/${Math.round(worst)}`);
             stall.push(Array.from(why, (v) => Math.round((v / span) * 100)).join('.') + '.' + (heads / span).toFixed(1) + ':' + Math.round((bossSum / span) * 100) + ':' + (costSum / Math.max(1, heads)).toFixed(2));
             bossSum = costSum = 0;
             why.fill(0);
             hurtSum = lvSum = idle = healSum = hits = worst = heads = 0;
-            killsWas = game.kills;
+            killsWas = app.game.kills;
           }
         }
         if (++steps % 30 === 0) {
           let n = 0;
-          for (const e of game.enemies) if (e.state !== 4 && Math.hypot(e.x - game.x, e.z - game.z) < 7) n++;
+          for (const e of app.game.enemies) if (e.state !== 4 && Math.hypot(e.x - app.game.x, e.z - app.game.z) < 7) n++;
           crowd.push(n);
-          aliveLog.push(game.alive);
+          aliveLog.push(app.game.alive);
           if (trace) {
-            const part = game.time < 480 ? 0 : 1;
-            const bin = Math.min(5, Math.floor(((game.time % 24) / 24) * 6));
+            const part = app.game.time < 480 ? 0 : 1;
+            const bin = Math.min(5, Math.floor(((app.game.time % 24) / 24) * 6));
             beat[part][bin] += n;
             beatN[part][bin]++;
           }
         }
-        if (steps % 1800 === 0) marks.push(`${Math.round(game.time)}s:hp${Math.round(game.hp)}/n${game.alive}/x${game.level}`);
+        if (steps % 1800 === 0) marks.push(`${Math.round(app.game.time)}s:hp${Math.round(app.game.hp)}/n${app.game.alive}/x${app.game.level}`);
       }
       // je Fünf-Minuten-Abschnitt: Mittel^95-Perzentil des Gedränges und die mittlere Zahl Lebender
       const mean = (v: number[]): number => v.reduce((x, y) => x + y, 0) / Math.max(1, v.length);
@@ -450,47 +316,47 @@ function boot(): void {
       const press = blocks.join(' ');
       const tot = lv.reduce((a, b) => a + b, 0);
       out.push(
-        `run ${k}: t=${game.time.toFixed(0)}s kills=${game.kills} score=${game.score} wave=${game.wave} gedränge=[${press}] zurück=${game.brood.recalls}${fleeLog.length ? ' flucht=' + fleeLog.join(' ') : ''}${trace ? ` takt=${beat.map((b, i) => Array.from(b, (v, j) => (v / Math.max(1, beatN[i][j])).toFixed(1)).join('/')).join(' ')}` + ' fürstkampf=' + duel.map((d) => `${(d[0] / 60).toFixed(0)}s:${((d[1] / Math.max(1, d[0])) * 3600).toFixed(0)}:${(d[2] / Math.max(1, d[0])).toFixed(1)}:${((d[3] / Math.max(1, d[0])) * 100).toFixed(0)}:${(d[4] / Math.max(1, d[0])).toFixed(1)}`).join('|') + ' halt=' + stall.join(' ') + ' verlauf=' + course.join(' ') + (game.dead ? ` ende=${Math.round(last[0] ?? 0)}/${Math.round(Math.max(0, ...lastHit))}/${game.enemies.filter((e) => e.state !== 4 && Math.hypot(e.x - game.x, e.z - game.z) < 4).length}/${game.maxHp}` : '') : ''} cores=${game.corePicks} kerne=${CORE_KINDS.map((c) => c + ':' + (game.coreLog[c] ?? 0)).join(',')} waffen=${WEAPON_KINDS.map((c) => c + ':' + (game.arms.log[c] ?? 0)).join(',')} entl=${game.discharge.count} nova=${game.discharge.novas} sprung=${game.dashes} glut=${game.scorches} fürst=${game.lord.kills} altar=${game.boons} kraft=${game.powerPicks} licht=${game.lifePicks}/${game.revives} segen=${game.perkList.map((id) => id + (game.perks[id] > 1 ? game.perks[id] : '')).join('+') || '-'} multi=${game.bestMulti} male=${game.eliteKills} dieb=${game.thief.kills}/${game.thief.seen} galle=${game.toad.burns} eigentor=${game.brood.ownGoals} blitz=${game.storm.kills}/${game.storm.shocks} funken=${game.hell.storms}/${game.hell.ignitions} brocken=${game.hell.meteorKills}/${game.hell.meteorHits} brand=${game.hell.fireBurns} laser=${game.lab.laserKills}/${game.lab.laserHits} tanks=${game.lab.tankBursts}/${game.lab.tankKills} alarm=${game.lab.lockdowns} strahl=${game.lab.beamKills}/${game.lab.beamHits} nebel=${game.mist.tides} lampe=${game.torch.uses} türen=${game.doors.opens} siegel=${game.seals.log.map((t) => t.toFixed(0)).join('/') || '-'} rotten=${game.squads.sent}/${game.squads.routs} grauen=${game.foot.risen}/${game.shots.wailsShot}/${game.flayer.hits}/${game.basilisk.broken} feuer=${game.pyro.thrown}/${game.pyro.hits}/${game.pyro.kills} sturz=${game.bat.dives}/${game.bat.bites}/${game.bat.shotDown} schaden=${Object.entries(game.hurtLog).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ':' + Math.round(v)).join(',') || '-'} brut=${Object.entries(game.brood.spawnLog).map(([k, v]) => k + ':' + v).join(',') || '-'} mut=${game.director.mutLog.join('+') || '-'} lv%=${lv
+        `run ${k}: t=${app.game.time.toFixed(0)}s kills=${app.game.kills} score=${app.game.score} wave=${app.game.wave} gedränge=[${press}] zurück=${app.game.brood.recalls}${fleeLog.length ? ' flucht=' + fleeLog.join(' ') : ''}${trace ? ` takt=${beat.map((b, i) => Array.from(b, (v, j) => (v / Math.max(1, beatN[i][j])).toFixed(1)).join('/')).join(' ')}` + ' fürstkampf=' + duel.map((d) => `${(d[0] / 60).toFixed(0)}s:${((d[1] / Math.max(1, d[0])) * 3600).toFixed(0)}:${(d[2] / Math.max(1, d[0])).toFixed(1)}:${((d[3] / Math.max(1, d[0])) * 100).toFixed(0)}:${(d[4] / Math.max(1, d[0])).toFixed(1)}`).join('|') + ' halt=' + stall.join(' ') + ' verlauf=' + course.join(' ') + (app.game.dead ? ` ende=${Math.round(last[0] ?? 0)}/${Math.round(Math.max(0, ...lastHit))}/${app.game.enemies.filter((e) => e.state !== 4 && Math.hypot(e.x - app.game.x, e.z - app.game.z) < 4).length}/${app.game.maxHp}` : '') : ''} cores=${app.game.corePicks} kerne=${CORE_KINDS.map((c) => c + ':' + (app.game.coreLog[c] ?? 0)).join(',')} waffen=${WEAPON_KINDS.map((c) => c + ':' + (app.game.arms.log[c] ?? 0)).join(',')} entl=${app.game.discharge.count} nova=${app.game.discharge.novas} sprung=${app.game.dashes} glut=${app.game.scorches} fürst=${app.game.lord.kills} altar=${app.game.boons} kraft=${app.game.powerPicks} licht=${app.game.lifePicks}/${app.game.revives} segen=${app.game.perkList.map((id) => id + (app.game.perks[id] > 1 ? app.game.perks[id] : '')).join('+') || '-'} multi=${app.game.bestMulti} male=${app.game.eliteKills} dieb=${app.game.thief.kills}/${app.game.thief.seen} galle=${app.game.toad.burns} eigentor=${app.game.brood.ownGoals} blitz=${app.game.storm.kills}/${app.game.storm.shocks} funken=${app.game.hell.storms}/${app.game.hell.ignitions} brocken=${app.game.hell.meteorKills}/${app.game.hell.meteorHits} brand=${app.game.hell.fireBurns} laser=${app.game.lab.laserKills}/${app.game.lab.laserHits} tanks=${app.game.lab.tankBursts}/${app.game.lab.tankKills} alarm=${app.game.lab.lockdowns} strahl=${app.game.lab.beamKills}/${app.game.lab.beamHits} nebel=${app.game.mist.tides} lampe=${app.game.torch.uses} türen=${app.game.doors.opens} siegel=${app.game.seals.log.map((t) => t.toFixed(0)).join('/') || '-'} rotten=${app.game.squads.sent}/${app.game.squads.routs} grauen=${app.game.foot.risen}/${app.game.shots.wailsShot}/${app.game.flayer.hits}/${app.game.basilisk.broken} feuer=${app.game.pyro.thrown}/${app.game.pyro.hits}/${app.game.pyro.kills} sturz=${app.game.bat.dives}/${app.game.bat.bites}/${app.game.bat.shotDown} schaden=${Object.entries(app.game.hurtLog).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ':' + Math.round(v)).join(',') || '-'} brut=${Object.entries(app.game.brood.spawnLog).map(([k, v]) => k + ':' + v).join(',') || '-'} mut=${app.game.director.mutLog.join('+') || '-'} lv%=${lv
           .slice(1)
           .map((v) => Math.round((v / tot) * 100))
           .join('/')} | ${marks.join(' ')}`,
       );
     }
-    console.log('SIM ' + ARENAS[sel].id + ' ' + DIFFICULTIES[dsel].id + '\n' + out.join('\n'));
+    console.log('SIM ' + ARENAS[app.sel].id + ' ' + DIFFICULTIES[app.dsel].id + '\n' + out.join('\n'));
     document.title = 'SIMDONE';
-    game = new Game(ARENAS[sel], audio, DIFFICULTIES[dsel]);
+    app.game = new Game(ARENAS[app.sel], audio, DIFFICULTIES[app.dsel]);
   }
 
   // Für Tests: ?bot&t=45 spult 45 Spielsekunden vor
-  if (bot) {
-    start();
-    skipAhead(game, pilot);
+  if (app.bot) {
+    app.start();
+    skipAhead(app.game, app.pilot);
   }
 
   // Für Sichtprüfungen: ?zoo stellt je ein Monster vor den Spieler
-  if (zoo) {
-    start();
-    fillZoo(game);
+  if (app.zoo) {
+    app.start();
+    fillZoo(app.game);
   }
 
   const noHud = params.has('nohud');
   // Für Tests in der Konsole: ?debug legt die laufende Partie als window.game offen
-  if (params.has('debug')) Object.defineProperty(window, 'game', { get: () => game });
-  standAt(game);
-  dropGates(game);
+  if (params.has('debug')) Object.defineProperty(window, 'game', { get: () => app.game });
+  standAt(app.game);
+  dropGates(app.game);
 
-  const lore = new LoreLog(bot);
+  const lore = new LoreLog(app.bot);
   const frame = (now: number): void => {
     requestAnimationFrame(frame);
     perf.on = settings.showFps;
     perf.begin(now);
     const dt = Math.min(0.05, Math.max(0.0001, (now - last) / 1000));
     last = now;
-    clock += dt;
+    app.clock += dt;
     progress.unlockT = Math.max(0, progress.unlockT - dt);
-    denyT = Math.max(0, denyT - dt);
+    app.denyT = Math.max(0, app.denyT - dt);
     lore.save();
-    input.swapZone = game.arms.kind !== null && game.arms.ammo > 0;
+    input.swapZone = app.game.arms.kind !== null && app.game.arms.ammo > 0;
     r.resize();
     input.pollPad();
 
@@ -509,9 +375,9 @@ function boot(): void {
     }
     // Einstellungen: O (Gamepad: Y/Select) oder Klick auf den Knopf im Titel bzw. in der Pause
     const toSettings =
-      !bot &&
-      (((mode === 'title' || mode === 'paused' || mode === 'playing') && input.pressed.has('KeyO')) ||
-        (input.clicked && input.clickFree && settingsButtonHit(r.W, r.H, input.clickX, input.clickY, mode)));
+      !app.bot &&
+      (((app.mode === 'title' || app.mode === 'paused' || app.mode === 'playing') && input.pressed.has('KeyO')) ||
+        (input.clicked && input.clickFree && settingsButtonHit(r.W, r.H, input.clickX, input.clickY, app.mode)));
 
     const go = input.clicked || input.pressed.has('Enter') || input.pressed.has('Space');
     // Arena-Auswahl: Tasten oder Klick/Tap auf die Pfeile neben dem Namen.
@@ -519,93 +385,93 @@ function boot(): void {
     // Tod hoch/runter; überall ein Klick/Tap auf seine Pfeile oder gleich die Ziffer der Stufe.
     let pick = 0,
       dpick = 0;
-    if (mode === 'title' || mode === 'dead') {
+    if (app.mode === 'title' || app.mode === 'dead') {
       const side = input.pressed.has('ArrowLeft') || input.pressed.has('KeyA') ? -1 : input.pressed.has('ArrowRight') || input.pressed.has('KeyD') ? 1 : 0;
-      if (mode === 'title' && menuSel === MENU_DIFF) dpick = side;
+      if (app.mode === 'title' && app.menuSel === MENU_DIFF) dpick = side;
       else if (ARENAS.length > 1) pick = side;
       if (!pick && !dpick && input.clicked && input.clickFree) {
-        if (ARENAS.length > 1) pick = selectorHit(r.W, r.H, input.clickX, input.clickY, mode);
-        if (!pick) dpick = diffHit(r.W, r.H, input.clickX, input.clickY, mode);
+        if (ARENAS.length > 1) pick = selectorHit(r.W, r.H, input.clickX, input.clickY, app.mode);
+        if (!pick) dpick = diffHit(r.W, r.H, input.clickX, input.clickY, app.mode);
       }
-      if (mode === 'dead' && !pick && !dpick) {
+      if (app.mode === 'dead' && !pick && !dpick) {
         if (input.pressed.has('ArrowUp') || input.pressed.has('KeyW')) dpick = 1;
         else if (input.pressed.has('ArrowDown') || input.pressed.has('KeyS')) dpick = -1;
       }
       if (!pick && !dpick) {
-        for (let d = 0; d < DIFFICULTIES.length; d++) if (input.pressed.has('Digit' + (d + 1)) || input.pressed.has('Numpad' + (d + 1))) dpick = d - dsel;
+        for (let d = 0; d < DIFFICULTIES.length; d++) if (input.pressed.has('Digit' + (d + 1)) || input.pressed.has('Numpad' + (d + 1))) dpick = d - app.dsel;
       }
     }
 
     // ---- Zustände
-    switch (mode) {
+    switch (app.mode) {
       case 'title': {
         // Hauptmenü: hoch/runter (W/S, Steuerkreuz) oder der Mauszeiger markiert, Enter/Klick führt aus
         let step = 0;
         if (input.pressed.has('ArrowUp') || input.pressed.has('KeyW')) step = -1;
         if (input.pressed.has('ArrowDown') || input.pressed.has('KeyS')) step = 1;
         if (step) {
-          menuSel = (menuSel + step + MENU_ITEMS) % MENU_ITEMS;
+          app.menuSel = (app.menuSel + step + MENU_ITEMS) % MENU_ITEMS;
           audio.click();
         }
         if (input.ptrMoved && input.ptrX >= 0) {
           const h = menuHit(r.W, r.H, input.ptrX, input.ptrY);
-          if (h >= 0) menuSel = h;
+          if (h >= 0) app.menuSel = h;
         }
         let act = -1;
         if (input.clicked && input.clickFree) {
           act = menuHit(r.W, r.H, input.clickX, input.clickY);
-          if (act >= 0) menuSel = act;
-        } else if (input.clicked || input.pressed.has('Enter') || input.pressed.has('Space')) act = menuSel;
+          if (act >= 0) app.menuSel = act;
+        } else if (input.clicked || input.pressed.has('Enter') || input.pressed.has('Space')) act = app.menuSel;
         if (toSettings) openSettings();
-        else if (pick) select(sel + pick);
-        else if (dpick) setDiff(dsel + dpick);
+        else if (pick) app.select(app.sel + pick);
+        else if (dpick) app.setDiff(app.dsel + dpick);
         else if (act === MENU_START) {
           audio.init();
           audio.click();
-          start();
-        } else if (act === MENU_DIFF) setDiff(dsel + 1);
+          app.start();
+        } else if (act === MENU_DIFF) app.setDiff(app.dsel + 1);
         else if (act === MENU_SETTINGS) openSettings();
         break;
       }
 
       case 'playing': {
-        if (input.locked) hadLock = true;
-        else if (hadLock && !bot && !zoo && !input.touch) {
-          pause();
+        if (input.locked) app.hadLock = true;
+        else if (app.hadLock && !app.bot && !app.zoo && !input.touch) {
+          app.pause();
           break;
         } else if (input.clicked) input.requestLock();
         if (input.pressed.has('KeyP') || input.pressed.has('Escape')) {
-          pause();
+          app.pause();
           break;
         }
         if (toSettings) {
           openSettings();
           break;
         }
-        if (zoo) break;
-        const hpWas = game.hp,
-          disWas = game.discharge.count;
-        game.update(dt, bot ? pilot.controls(game, dt) : humanControls(dt));
+        if (app.zoo) break;
+        const hpWas = app.game.hp,
+          disWas = app.game.discharge.count;
+        app.game.update(dt, app.bot ? app.pilot.controls(app.game, dt) : humanControls(dt));
         // das Gamepad meldet Treffer und Entladungen in der Hand
-        if (game.discharge.count > disWas) input.rumble(1, 0.6, 260);
-        else if (game.hp < hpWas) input.rumble(0.7, 0.4, 150);
+        if (app.game.discharge.count > disWas) input.rumble(1, 0.6, 260);
+        else if (app.game.hp < hpWas) input.rumble(0.7, 0.4, 150);
         // unter dem Blutmond bleibt die Musik oben, auch wenn der Rausch gerade abgekühlt ist
-        audio.dread = game.boss !== null;
-        audio.intensity = Math.max(game.level - 1 + (game.overdrive > 0 ? 1 : 0), game.boss ? 3 : 0);
-        progress.checkUnlock(game, shown);
-        if (game.choice) {
+        audio.dread = app.game.boss !== null;
+        audio.intensity = Math.max(app.game.level - 1 + (app.game.overdrive > 0 ? 1 : 0), app.game.boss ? 3 : 0);
+        progress.checkUnlock(app.game, app.shown);
+        if (app.game.choice) {
           // der Fürst ist gefallen: das Spiel hält an, bis ein Segen gewählt ist
-          mode = 'choice';
-          pickSel = Math.min(1, game.choice.length - 1);
+          app.mode = 'choice';
+          pickSel = Math.min(1, app.game.choice.length - 1);
           pickLock = 0.6;
           pickAcc = 0;
           break;
         }
-        if (game.dead) {
-          mode = 'dead';
+        if (app.game.dead) {
+          app.mode = 'dead';
           audio.playing = false;
           // Bestwert und längste Zeit zählen je Arena und Schwierigkeitsgrad; die frisch freigeschaltete Arena ist gleich vorgewählt
-          record();
+          app.record();
         }
         break;
       }
@@ -616,21 +482,21 @@ function boot(): void {
         if (input.pressed.has('ArrowUp') || input.pressed.has('KeyW')) step = -1;
         if (input.pressed.has('ArrowDown') || input.pressed.has('KeyS')) step = 1;
         if (step) {
-          pauseSel = (pauseSel + step + PAUSE_ROWS) % PAUSE_ROWS;
+          app.pauseSel = (app.pauseSel + step + PAUSE_ROWS) % PAUSE_ROWS;
           audio.click();
         }
-        if (input.ptrMoved && input.ptrX >= 0) pauseSel = Math.max(PAUSE_RESUME, pauseHit(r.W, r.H, input.ptrX, input.ptrY));
+        if (input.ptrMoved && input.ptrX >= 0) app.pauseSel = Math.max(PAUSE_RESUME, pauseHit(r.W, r.H, input.ptrX, input.ptrY));
         // ausführen: Klick auf eine Zeile (ein Klick daneben spielt weiter), Enter/Leertaste/A auf der markierten, P/Start, Q
         let act = -1;
         if (input.clicked) act = input.clickFree ? Math.max(PAUSE_RESUME, pauseHit(r.W, r.H, input.clickX, input.clickY)) : PAUSE_RESUME;
-        else if (input.pressed.has('Enter') || input.pressed.has('Space')) act = pauseSel;
+        else if (input.pressed.has('Enter') || input.pressed.has('Space')) act = app.pauseSel;
         if (input.pressed.has('KeyP')) act = PAUSE_RESUME;
         if (input.pressed.has('KeyQ')) act = PAUSE_QUIT;
         if (toSettings || act === PAUSE_SETTINGS) openSettings();
-        else if (act === PAUSE_QUIT) toTitle();
+        else if (act === PAUSE_QUIT) app.toTitle();
         else if (act === PAUSE_RESUME) {
-          mode = 'playing';
-          hadLock = false;
+          app.mode = 'playing';
+          app.hadLock = false;
           audio.init();
           audio.resume();
           input.requestLock();
@@ -639,9 +505,9 @@ function boot(): void {
       }
 
       case 'choice': {
-        const opts = game.choice;
+        const opts = app.game.choice;
         if (!opts) {
-          mode = 'playing';
+          app.mode = 'playing';
           break;
         }
         pickLock = Math.max(0, pickLock - dt);
@@ -665,12 +531,12 @@ function boot(): void {
           for (let i = 0; i < opts.length; i++) if (input.pressed.has('Digit' + (i + 1)) || input.pressed.has('Numpad' + (i + 1))) take = i;
           if (input.clicked && input.clickFree) take = choiceHit(r.W, r.H, input.clickX, input.clickY, opts.length);
           else if (go) take = pickSel;
-          if (bot && !params.has('segen')) take = Math.floor(Math.random() * opts.length);
+          if (app.bot && !params.has('segen')) take = Math.floor(Math.random() * opts.length);
         }
         if (take >= 0) {
-          game.takePerk(opts[take]);
-          mode = 'playing';
-          hadLock = input.locked;
+          app.game.takePerk(opts[take]);
+          app.mode = 'playing';
+          app.hadLock = input.locked;
           input.requestLock();
         }
         break;
@@ -726,15 +592,15 @@ function boot(): void {
       }
 
       case 'dead':
-        game.update(dt, IDLE);
-        if (game.deadT > 1.1) {
+        app.game.update(dt, IDLE);
+        if (app.game.deadT > 1.1) {
           // zurück ins Hauptmenü: Q, B am Gamepad oder Klick auf die Zeile (Esc bleibt frei, um die Maus loszulassen)
           const quit =
-            !bot && (input.pressed.has('KeyQ') || (input.pad && input.altPressed) || (input.clicked && input.clickFree && quitHit(r.W, r.H, input.clickX, input.clickY, mode)));
-          if (quit) toTitle();
-          else if (pick) select(sel + pick);
-          else if (dpick) setDiff(dsel + dpick);
-          else if (go || input.pressed.has('KeyR') || (bot && game.deadT > 4)) start();
+            !app.bot && (input.pressed.has('KeyQ') || (input.pad && input.altPressed) || (input.clicked && input.clickFree && quitHit(r.W, r.H, input.clickX, input.clickY, app.mode)));
+          if (quit) app.toTitle();
+          else if (pick) app.select(app.sel + pick);
+          else if (dpick) app.setDiff(app.dsel + dpick);
+          else if (go || input.pressed.has('KeyR') || (app.bot && app.game.deadT > 4)) app.start();
         }
         break;
     }
@@ -742,18 +608,18 @@ function boot(): void {
     // ---- Zeichnen
     r.begin();
     let cam: Camera;
-    if (mode === 'title' || (mode === 'settings' && setFrom === 'title')) {
+    if (app.mode === 'title' || (app.mode === 'settings' && setFrom === 'title')) {
       // Kamerafahrt um den Altar
-      const a = clock * 0.12;
-      const al = game.arena.def.altar;
-      cam = { x: al.x + Math.cos(a) * 4.2, y: game.arena.baseAt(al.x, al.z) + EYE + 0.1, z: al.z + Math.sin(a) * 4.2, yaw: a + Math.PI + 0.35, roll: 0 };
+      const a = app.clock * 0.12;
+      const al = app.game.arena.def.altar;
+      cam = { x: al.x + Math.cos(a) * 4.2, y: app.game.arena.baseAt(al.x, al.z) + EYE + 0.1, z: al.z + Math.sin(a) * 4.2, yaw: a + Math.PI + 0.35, roll: 0 };
     } else {
-      cam = game.camera();
+      cam = app.game.camera();
     }
     // im Titel steht die Arena in ihrem eigenen Licht, im Spiel färbt der Blutmond mit
-    const inTitle = mode === 'title' || (mode === 'settings' && setFrom === 'title');
-    const theme = inTitle ? game.arena.def.theme : game.theme();
-    game.draw(r, cam, clock, theme);
+    const inTitle = app.mode === 'title' || (app.mode === 'settings' && setFrom === 'title');
+    const theme = inTitle ? app.game.arena.def.theme : app.game.theme();
+    app.game.draw(r, cam, app.clock, theme);
     // Helm-Visier: im Titel (Kamerafahrt um den Altar) trägt niemand einen Helm. Rahmen und Glas werden
     // für das Bildformat gebaut, sobald man ihn zum ersten Mal braucht – und neu, wenn es sich ändert.
     const worn = settings.visor && !inTitle;
@@ -767,8 +633,8 @@ function boot(): void {
     r.fovY = (settings.sliders.fov * Math.PI) / 180;
     helm.tanY = Math.tan(r.fovY / 2);
     helm.blurAmt = settings.sliders.blur;
-    const live = mode === 'playing' || mode === 'dead';
-    const seated = helm.update(dt, game, cam, worn, live);
+    const live = app.mode === 'playing' || app.mode === 'dead';
+    const seated = helm.update(dt, app.game, cam, worn, live);
     if (seated) audio.helm(seated > 0);
     if (helm.dirty) {
       r.setGlass(helm.glass);
@@ -776,11 +642,11 @@ function boot(): void {
     }
     const helmOn = (worn || helm.seat > 0) && helm.width === r.W;
     // Ziel der laufenden Partie: die nächste Arena, solange sie noch gesperrt ist
-    const next = shown + 1 < ARENAS.length && !progress.open[shown + 1] ? ARENAS[shown + 1] : null;
+    const next = app.shown + 1 < ARENAS.length && !progress.open[app.shown + 1] ? ARENAS[app.shown + 1] : null;
     const ui: Ui = {
-      mode,
-      clock,
-      best: progress.best[shown][played],
+      mode: app.mode,
+      clock: app.clock,
+      best: progress.best[app.shown][app.played],
       newBest: progress.newBest,
       muted: audio.muted,
       crt: settings.crt,
@@ -795,34 +661,34 @@ function boot(): void {
       touch: input.touch,
       pad: input.pad,
       arenas: ARENAS.length,
-      sel,
-      selName: ARENAS[sel].name,
-      selOpen: progress.open[sel],
-      selNeed: sel > 0 ? 'ÜBERLEBE ' + mmss(ARENAS[sel].unlockMinutes * 60) + ' ' + ARENAS[sel - 1].where : '',
-      selBest: progress.best[sel][dsel],
-      selTime: progress.bestTime[sel][dsel],
-      diff: DIFFICULTIES[dsel],
+      sel: app.sel,
+      selName: ARENAS[app.sel].name,
+      selOpen: progress.open[app.sel],
+      selNeed: app.sel > 0 ? 'ÜBERLEBE ' + mmss(ARENAS[app.sel].unlockMinutes * 60) + ' ' + ARENAS[app.sel - 1].where : '',
+      selBest: progress.best[app.sel][app.dsel],
+      selTime: progress.bestTime[app.sel][app.dsel],
+      diff: DIFFICULTIES[app.dsel],
       goal: next ? next.unlockMinutes * 60 : 0,
       goalName: next ? next.name : '',
       earned: progress.earned >= 0 ? ARENAS[progress.earned].name : '',
       unlockT: progress.unlockT,
-      denyT,
+      denyT: app.denyT,
       pick: pickSel,
       setSel,
       setFrom,
-      menuSel,
-      pauseSel,
-      quitHover: mode === 'dead' && input.ptrX >= 0 && quitHit(r.W, r.H, input.ptrX, input.ptrY, mode),
-      diffHover: mode === 'dead' && input.ptrX >= 0 && diffHit(r.W, r.H, input.ptrX, input.ptrY, mode) !== 0,
-      selHover: mode === 'dead' && input.ptrX >= 0 && selectorHit(r.W, r.H, input.ptrX, input.ptrY, mode) !== 0,
+      menuSel: app.menuSel,
+      pauseSel: app.pauseSel,
+      quitHover: app.mode === 'dead' && input.ptrX >= 0 && quitHit(r.W, r.H, input.ptrX, input.ptrY, app.mode),
+      diffHover: app.mode === 'dead' && input.ptrX >= 0 && diffHit(r.W, r.H, input.ptrX, input.ptrY, app.mode) !== 0,
+      selHover: app.mode === 'dead' && input.ptrX >= 0 && selectorHit(r.W, r.H, input.ptrX, input.ptrY, app.mode) !== 0,
     };
     // &nohud: nur die Welt, für Bilder
-    if (!noHud) drawHud(r, game, ui);
+    if (!noHud) drawHud(r, app.game, ui);
     touchPad.update({
-      playing: mode === 'playing' && !bot && !zoo && !noHud,
-      dashReady: game.dashCool <= 0 && game.dashT <= 0,
-      dashK: 1 - game.dashCool / game.dashWait,
-      altReady: game.discharge.ready,
+      playing: app.mode === 'playing' && !app.bot && !app.zoo && !noHud,
+      dashReady: app.game.dashCool <= 0 && app.game.dashT <= 0,
+      dashK: 1 - app.game.dashCool / app.game.dashWait,
+      altReady: app.game.discharge.ready,
     });
 
     // auf Rahmen und Glas fällt das Licht, in dem man steht
@@ -831,43 +697,43 @@ function boot(): void {
       for (let i = 0; i < 3; i++) helmLight[i] = Math.min(1.25, helmLight[i]);
       return helmLight;
     };
-    const rage = inTitle ? 0 : clamp((game.heat - 0.4) / 0.6, 0, 1);
+    const rage = inTitle ? 0 : clamp((app.game.heat - 0.4) / 0.6, 0, 1);
     rageSmooth += (rage - rageSmooth) * Math.min(1, dt * 4);
-    const sh = mode === 'playing' || mode === 'dead' ? game.shake : 0;
+    const sh = app.mode === 'playing' || app.mode === 'dead' ? app.game.shake : 0;
     perf.gpuBegin();
-    r.render(cam, theme, clock, {
-      hurt: inTitle ? 0 : game.hurtFlash,
+    r.render(cam, theme, app.clock, {
+      hurt: inTitle ? 0 : app.game.hurtFlash,
       // im Sprung reißen die Farbsäume kurz auf, wie im Rausch
-      rage: rageSmooth * (game.overdrive > 0 ? 0.8 + 0.2 * Math.sin(clock * 12) : 0.75) + (mode === 'playing' && game.dashT > 0 ? 0.7 : 0),
-      dead: mode === 'dead' ? Math.min(1, game.deadT * 1.5) : 0,
-      flash: inTitle ? 0 : game.screenFlash,
+      rage: rageSmooth * (app.game.overdrive > 0 ? 0.8 + 0.2 * Math.sin(app.clock * 12) : 0.75) + (app.mode === 'playing' && app.game.dashT > 0 ? 0.7 : 0),
+      dead: app.mode === 'dead' ? Math.min(1, app.game.deadT * 1.5) : 0,
+      flash: inTitle ? 0 : app.game.screenFlash,
       shakeX: (Math.random() - 0.5) * sh * 2.6,
       shakeY: (Math.random() - 0.5) * sh * 2.6,
       crt: settings.crt,
       ...settings.fx,
       // ohne Helm verwischt ein eigener Durchgang die Welt (mit Helm tut es der Visier-Shader)
       blur: !helmOn && live && settings.sliders.blur > 0 ? helm.blur(r.H) : null,
-      flood: inTitle ? 0 : game.flood.level,
-      visor: helmOn ? helm.params(mode !== 'playing', helmTint(), clamp(game.gun.muzzle * 0.5 + game.screenFlash, 0, 1)) : null,
+      flood: inTitle ? 0 : app.game.flood.level,
+      visor: helmOn ? helm.params(app.mode !== 'playing', helmTint(), clamp(app.game.gun.muzzle * 0.5 + app.game.screenFlash, 0, 1)) : null,
     });
     perf.gpuEnd();
     // die Wasserfälle rauschen, je näher man ihnen steht (im Titel: wie vom Altar aus)
-    audio.setFalls(mode === 'paused' || mode === 'settings' ? 0 : inTitle ? game.fallVol * 0.6 : game.fallVol);
+    audio.setFalls(app.mode === 'paused' || app.mode === 'settings' ? 0 : inTitle ? app.game.fallVol * 0.6 : app.game.fallVol);
     // über der Sturmfeste regnet und stürmt es: draußen hell und laut, unter Dach dumpf
     // (über der Frostwarte und der Hölle fällt kein Regen: dort heult nur der Wind)
-    const hell = game.arena.hasEmbers;
-    const weather = game.arena.hasStorm || game.arena.hasSnow || hell;
-    const quiet = mode === 'paused' || mode === 'settings';
-    audio.setStorm(!weather || quiet ? 0 : inTitle ? 0.6 : hell ? 0.3 + 0.7 * game.hell.fury : 1, game.stormRoof, game.gust, game.arena.hasSnow || hell);
+    const hell = app.game.arena.hasEmbers;
+    const weather = app.game.arena.hasStorm || app.game.arena.hasSnow || hell;
+    const quiet = app.mode === 'paused' || app.mode === 'settings';
+    audio.setStorm(!weather || quiet ? 0 : inTitle ? 0.6 : hell ? 0.3 + 0.7 * app.game.hell.fury : 1, app.game.stormRoof, app.game.gust, app.game.arena.hasSnow || hell);
     // die Hölle brennt: ein Grollen aus der Tiefe, das im Funkensturm zum Brausen anschwillt
-    audio.setInferno(!hell || quiet ? 0 : inTitle ? 0.3 : 0.24 + 0.76 * game.hell.fury, game.stormRoof);
+    audio.setInferno(!hell || quiet ? 0 : inTitle ? 0.3 : 0.24 + 0.76 * app.game.hell.fury, app.game.stormRoof);
     // das Tech-Labor summt: Trafos und Lüftung – im Alarm legt sich ein Dröhnen darunter
-    audio.setLab(game.lab.lasers.length === 0 || quiet ? 0 : inTitle ? 0.5 : 0.8, inTitle ? 0 : game.lab.alarm);
+    audio.setLab(app.game.lab.lasers.length === 0 || quiet ? 0 : inTitle ? 0.5 : 0.8, inTitle ? 0 : app.game.lab.alarm);
     // in der Nebelklamm raunt der Nebel, je dichter er um einen steht
-    audio.setMist(!game.arena.hasMist || quiet ? 0 : inTitle ? game.mist.fog * 0.5 : game.mist.fog);
+    audio.setMist(!app.game.arena.hasMist || quiet ? 0 : inTitle ? app.game.mist.fog * 0.5 : app.game.mist.fog);
     // die Kettensäge läuft nur, solange gespielt wird – in Pause, Segenswahl und Menüs schweigt der Motor
     // (und mit ihm der Ton, in dem ein Basilisk starrt)
-    if (mode !== 'playing') {
+    if (app.mode !== 'playing') {
       audio.saw(0);
       audio.stare(0, 0);
     }
