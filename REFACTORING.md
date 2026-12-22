@@ -205,37 +205,79 @@ die ausgelagerten Stücke (`startWave`, `jostle`, `foot.falls`). In `ai/` bleibe
 Absicherungen übrig: `|| 1` gegen Teilen durch null, ein doppelter Wächter in `crash()` und das letzte
 `return 'grunt'` in `pickType()`, das nicht erreichbar ist.
 
-## Stufe 3b (als Nächstes, eigene Sitzung)
+## Plan für die nächsten Sitzungen
 
-Waffen und Kerne nach `game/weapons/`, `draw()` in benannte Schritte zerlegen, `boot()` in `main.ts`
-(ca. 1 470 Zeilen) aufteilen. Das Ziel „`Game` mit 3 000 bis 4 000 Zeilen“ ist nach 3a fast erreicht; mit
-den Waffen und dem Zeichnen bleiben ca. 2 000. Ausgangsstand für die Differenzläufe: der letzte Commit
-von 3a.
+Stufe 3a liegt auf dem Haupt-Branch (`claude/admiring-heisenberg-wpxzzj`, Stand `5fb22fd`). Es bleiben drei
+Teile, **je einer pro Sitzung**: 3a allein hat eine ganze Sitzung gefüllt, und jeder Teil braucht seinen
+eigenen Ausgangsstand und eigene Szenarien.
 
-**Waffen** (Zeilen: `game.ts` am Ende von 3a). Vorschlag für die Aufteilung, von klein nach groß:
+| | Was | Ausgangsstand | Danach |
+|---|---|---|---|
+| **3b** | Waffen und Kerne nach `game/weapons/` | `5fb22fd` | `game.ts` ca. 2 800 Zeilen |
+| **3c** | `draw()` zerlegen, Zeichnen in eigene Dateien | Ende von 3b | `game.ts` ca. 2 000 Zeilen |
+| **3d** | `boot()` in `main.ts` aufteilen | Ende von 3c | Umbau fertig, diese Datei löschen |
 
-| Datei | Was | Zeilen |
-|---|---|---|
-| `weapons/cores.ts` | was die Kerne in die Welt setzen: `updateFuses`, `updateShatters`, `haunt`, `ghostTarget`, `updateWisps`, `sawBlocked`, `throwBlade`, `updateBlades`, `openVortex`, `updateVortices`, `chain`; `shatters`, `fuses`, `wisps`, `blades`, `vortices`, `haunted`, `boomCool` | 1876–2246 |
-| `weapons/arms.ts` | Sonderwaffen: `nextArm`, `spawnArm`, `takeArm`, `updateArm`, `fireShotgun`, `sawCut`, `aimAt`, `solidAt`, `fireMissile`, `updateMissiles`, `missileEnds`; `arm*`, `saw*`, `missiles`, `SG_*`, `CS_*`, `NADE_*`, `PL_*`, `RK_*` | 1496–1875 |
-| `weapons/discharge.ts` | Entladung: `lance`, `nova`, `discharge`, `shock`, `quell`; `DISCHARGE_*`, `NOVA_CHILL` | 2247–2461, 1315 |
-| `weapons/gun.ts` | MG und Uzis: `updateWeapon`, `shoot`, `inSights`, `wailRay`, `popWail`, `rayHit`, `fireRay`; `heat`, `level`, `kicks`, `muzzle` … | 1159–1495 |
+Vor 3d ist der Touch-Branch dran (Fallstrick 8): entweder vorher hereinholen, als eigener Schritt außerhalb
+des Umbaus, denn er ändert Verhalten, oder aufgeben.
 
-- `explode` und `solidFoe` rufen auch `mechanics/lab.ts`, `openVortex` ebenso; `spawnArm` ruft die Regie,
-  `takeArm` und `giveCore` ruft `main.ts`. `damage` und `kill` bleiben in `Game`.
-- Wann eine Sonderwaffe kommt (`ARM_FROM`, `ARM_EVERY`, `ARM_DELAY`), steht schon in `ai/director.ts`;
-  `ARM_TTL` und der Rest noch in `game.ts`.
-- Die Waffen würfeln viel (Streuung, Funken, Kettenblitze). Die Reihenfolge in `update()` – Zünder,
-  Splitter, Geister, Sägeblätter, Schlünde, Geschosse – muss bleiben, ebenso die der Abklinguhren am Ende.
-- Szenarien fehlen für die Waffen noch ganz. Der Rauchtest streift sie nur (Fälle `waffen-*`,
-  `zoo-waffen`), der Bot benutzt sie wenig: vor dem ersten Umzug mit `--abdeckung` nachsehen.
+**Ablauf je Teil** (hat sich in 3a bewährt): Plan zeigen, am kleinsten Stück das Muster vormachen und
+bestätigen lassen; dann ein Stück pro Commit, nach jedem `tsc`, Rauchtest und das passende Szenario gegen den
+Ausgangsstand; nach jedem Umzug die alten Rümpfe aus git mit den Umbenennungen gegen die neuen vergleichen
+(kleines Skript, nicht im Repo: Methoden per Regex ausschneiden, `this.` → `g.`, `diff`) – das findet, was kein
+Lauf erreicht. Am Ende alle Szenarien, Übergabe nachziehen.
 
-**`draw()`** (3296–4128): die Abschnitte tragen schon Überschriften (`// ---- Lichter`, `Dekoration`,
-`Monster`, `Geschosse, Pickups` …). Erst je Abschnitt eine Methode, dann entscheiden, was in eigene
-Dateien gehört (`Monster` 286 Zeilen, `Lichter` 196). Reihenfolge und Zahl der `Math.random`-Aufrufe
-beim Zeichnen (Kettenblitze) zählen mit. Die Farben und Töne der Arten (`BAT_FLAP`, `TOXIC_TINT`,
-`FRENZY_TINT`) stehen nur deshalb noch in `game.ts`, weil `draw()` sie braucht.
+## Stufe 3b: Waffen und Kerne (als Nächstes)
 
-**`boot()`** ist fast ganz aus inneren Funktionen gebaut, die sich die Variablen teilen: Arenen und
-Bestwerte, Einstellungen, der Bot (`bot*`, ca. 370 Zeilen, gut abzutrennen), die Testschalter
-(`testPerks`, `armTest`, `testBrood`, `testWave`), die Auswertung von `?sim`, die Hauptschleife.
+Zeilen: `game.ts` in `5fb22fd`. Vorgeschlagene Reihenfolge; die Entladung ist am kleinsten und setzt das Muster:
+
+| | Datei | Was | Zeilen |
+|---|---|---|---|
+| 1 | `weapons/discharge.ts` | Entladung: `lance`, `nova`, `discharge`, `shock`, `quell`, `canDischarge`; `dischargeCool`, `discharges`, `novas`, `killMul`, `quiet`, `DISCHARGE_*`, `dischargeRadius`, `NOVA_CHILL` | 2247–2461, 839, 1315 |
+| 2 | `weapons/cores.ts` | was die Kerne in die Welt setzen: Splitter (`updateFuses`, `updateShatters`), Geister (`haunt`, `ghostTarget`, `updateWisps`), Sägeblätter (`sawBlocked`, `throwBlade`, `updateBlades`), Schlünde (`openVortex`, `updateVortices`), Blitz (`chain`); ihre Listen, `haunted`. Darf auch in mehrere Dateien und Commits zerfallen | 1876–2246 |
+| 3 | `weapons/arms.ts` | Sonderwaffen: `nextArm`, `spawnArm`, `takeArm`, `updateArm`, `armSpent`, `fireShotgun`, `sawCut`, `aimAt`, `solidAt`, `fireMissile`, `updateMissiles`, `missileEnds`; `arm*`, `saw*`, `missiles`, `SG_*`, `CS_*`, `NADE_*`, `PL_*`, `RK_*`, `M_*`, `ARM_*` | 1496–1875 |
+| 4 | `weapons/gun.ts` | MG und Uzis: `updateWeapon`, `shoot`, `inSights`, `wailRay`, `popWail`, `fireRay`; `fireCool`, `kicks`, `muzzle`, `twin` … | 1159–1495 |
+
+- **In `Game` lassen**, neben `damage` und `kill`: `explode`, `solidFoe` und `rayHit`, denn alle vier Klassen und
+  `mechanics/lab.ts` brauchen sie; `heat` und `level` (Rausch: Brut, HUD und `main.ts` lesen sie); `tracers`,
+  `arcs`, `rings`, `flashes` (auch Labor und Unwetter schreiben hinein); `loadCore`, `giveCore`, `nextCore`,
+  `altarCore` (Beute).
+- Die vier Klassen rufen einander im Kreis (die Entladung setzt Geister und Schlünde frei, der Schuss ruft die
+  Entladung und die Sonderwaffe). Das ist kein Hindernis: jede geht über `this.g.<klasse>`, nicht über Importe.
+- Von außen: `openVortex` und `explode` ruft `mechanics/lab.ts`, `spawnArm` die Regie, `takeArm` ruft `main.ts`;
+  `main.ts` und vor allem `hud.ts` lesen `arm*`, `saw*`, `kicks`, `muzzle`, `twin`.
+- Wann eine Sonderwaffe kommt (`ARM_FROM`, `ARM_EVERY`, `ARM_DELAY`), steht schon in `ai/director.ts`.
+- Die Waffen würfeln viel. Die Reihenfolge in `update()` – Zünder, Splitter, Geister, Sägeblätter, Schlünde,
+  Geschosse – muss bleiben, ebenso die der Abklinguhren am Ende. Schalter wie `if (this.wisps.length)` werden
+  das frühe `return` in der Klasse.
+- `game.ts` importiert `weapons/` wie die KI **nach** den Mechaniken (Fallstrick 2).
+
+**Prüfung.** Der Bot benutzt alle Waffen, darum läuft fast jede Zeile schon in Rauchtest und Szenarien. Es gibt
+aber kein Szenario, das eine Waffe gezielt fährt. Vor dem ersten Umzug anlegen: je Sonderwaffe
+(`&bot&waffe=shotgun|chainsaw|launcher|plasma|rocket`) und je Kern (`&bot&kern=…`, Schlüssel von `CORES`) einen
+Lauf, der Kern auch mit Entladung. Noch nie gelaufen sind:
+
+- `inSights()` ganz (Auto-Feuer der Touch-Steuerung, `Controls.auto`),
+- `discharge()` abgelehnt, weil noch nicht bereit,
+- `shock()` gegen Galle im Flug,
+- die Kettensäge am Versuchstank (`sawCut`),
+- mehr als `GHOST_MAX` Geister, `takeArm()` mit derselben Waffe in der Hand.
+
+## Stufe 3c: `draw()`
+
+3296–4128. Die Abschnitte tragen schon Überschriften (`// ---- Lichter`, `Dekoration`, `Monster`, `Geschosse,
+Pickups` …). Erst je Abschnitt eine Methode, dann entscheiden, was in eigene Dateien gehört (`Monster` 286
+Zeilen, `Lichter` 196). Reihenfolge der Lichter (Fallstrick 3) und der `Math.random`-Aufrufe beim Zeichnen
+(Kettenblitze) zählen mit. Die Töne der Arten (`BAT_FLAP`, `TOXIC_TINT`, `FRENZY_TINT`) stehen nur deshalb noch
+in `game.ts`, weil `draw()` sie braucht.
+
+**Hier sind die Lücken größer:** rund 75 Zeilen liefen beim Zeichnen nie, vor allem der Wiedergänger als Gebein
+und beim Aufstehen, der entwischende Langfinger, der Haken im Spieler, Lebenslicht und Segen am Boden, Plasma,
+der Blick des Basilisken im Augenblick des Brennens. Die Szenarien rechnen diese Lagen zwar durch, zeichnen sie
+aber nicht: es fehlen `frames` und `shot` im richtigen Moment.
+
+## Stufe 3d: `boot()`
+
+`main.ts` 142–1617, fast ganz aus inneren Funktionen gebaut, die sich die Variablen teilen: Arenen und Bestwerte,
+Einstellungen, der Bot (`bot*`, 461–836, gut abzutrennen), die Testschalter (`testPerks`, `armTest`, `testBrood`,
+`testWave`), die Auswertung von `?sim`, die Hauptschleife. Der Bot würfelt (`botNoise`): seine Aufrufe gehören
+zur Zufallsfolge des Rauchtests.
