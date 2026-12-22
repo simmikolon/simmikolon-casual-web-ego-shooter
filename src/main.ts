@@ -18,6 +18,7 @@ import { Audio } from './audio';
 import { App } from './app/app';
 import { globalKeys, humanControls, IDLE, listen, readIntent } from './app/controls';
 import { LoreLog } from './app/lore';
+import { titleMenu } from './app/menus/title';
 import { showArt } from './dev/art';
 import { simulate } from './dev/sim';
 import { dropGates, skipAhead, standAt } from './dev/switches';
@@ -29,11 +30,6 @@ import {
   choiceHit,
   diffHit,
   drawHud,
-  MENU_DIFF,
-  MENU_ITEMS,
-  MENU_SETTINGS,
-  MENU_START,
-  menuHit,
   mmss,
   PAUSE_QUIT,
   PAUSE_RESUME,
@@ -126,39 +122,14 @@ function boot(): void {
     input.pollPad();
 
     globalKeys(app);
-    const { toSettings, go, pick, dpick } = readIntent(app);
+    const want = readIntent(app);
+    const { toSettings, go, pick, dpick } = want;
 
     // ---- Zustände
     switch (app.mode) {
-      case 'title': {
-        // Hauptmenü: hoch/runter (W/S, Steuerkreuz) oder der Mauszeiger markiert, Enter/Klick führt aus
-        let step = 0;
-        if (input.pressed.has('ArrowUp') || input.pressed.has('KeyW')) step = -1;
-        if (input.pressed.has('ArrowDown') || input.pressed.has('KeyS')) step = 1;
-        if (step) {
-          app.menuSel = (app.menuSel + step + MENU_ITEMS) % MENU_ITEMS;
-          audio.click();
-        }
-        if (input.ptrMoved && input.ptrX >= 0) {
-          const h = menuHit(r.W, r.H, input.ptrX, input.ptrY);
-          if (h >= 0) app.menuSel = h;
-        }
-        let act = -1;
-        if (input.clicked && input.clickFree) {
-          act = menuHit(r.W, r.H, input.clickX, input.clickY);
-          if (act >= 0) app.menuSel = act;
-        } else if (input.clicked || input.pressed.has('Enter') || input.pressed.has('Space')) act = app.menuSel;
-        if (toSettings) app.settingsMenu.open();
-        else if (pick) app.select(app.sel + pick);
-        else if (dpick) app.setDiff(app.dsel + dpick);
-        else if (act === MENU_START) {
-          audio.init();
-          audio.click();
-          app.start();
-        } else if (act === MENU_DIFF) app.setDiff(app.dsel + 1);
-        else if (act === MENU_SETTINGS) app.settingsMenu.open();
+      case 'title':
+        titleMenu(app, want);
         break;
-      }
 
       case 'playing': {
         if (input.locked) app.hadLock = true;
