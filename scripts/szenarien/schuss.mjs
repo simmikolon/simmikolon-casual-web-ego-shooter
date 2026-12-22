@@ -4,12 +4,12 @@
 // Sonderwaffe, verborgener Alb, Schrei, Blutschwinge, tot.
 import { bis, gilt, halten, lage, ruhe, schrei, SCHREIE, trupp, zumTank, zurMauer } from './lib/trupp.mjs';
 
-const W = ['gun.fireCool|fireCool', 'gun.muzzle|muzzle', 'gun.flashIdx|flashIdx', 'gun.gunFrame|gunFrame', 'gun.kicks.0|kicks.0', 'gun.kicks.1|kicks.1', 'gun.side|side', 'gun.twin|twin', 'gun.autoLock|autoLock', 'heat', 'level', 'hp', 'shake', 'tracers.length', 'shots.wailsShot|wailsShot', 'fireRate'];
+const W = ['gun.cool|fireCool', 'gun.muzzle|muzzle', 'gun.flashIdx|flashIdx', 'gun.frame|gunFrame', 'gun.kicks.0|kicks.0', 'gun.kicks.1|kicks.1', 'gun.side|side', 'gun.twin|twin', 'gun.autoLock|autoLock', 'heat', 'level', 'hp', 'shake', 'tracers.length', 'shots.wailsShot|wailsShot', 'gun.rate|fireRate'];
 const START = ['frames', 20, 20];
 const BILD = [['frames', 1, 1], ['shot']];
 const still = "e.def = { ...e.def, speed: 0 };";
 const url = '?arena=gruft&bot';
-const rausch = (lv) => ['eval', `(g) => { g.heat = ${[0, 0, 0.13, 0.3, 0.5, 0.7, 1][lv]}; g.level = ${lv}; return g.fireRate; }`];
+const rausch = (lv) => ['eval', `(g, h) => { g.heat = ${[0, 0, 0.13, 0.3, 0.5, 0.7, 1][lv]}; g.level = ${lv}; return h.get('gun.rate|fireRate'); }`];
 const SICHT = "h.call('gun.inSights|inSights')";
 const WAILS = "h.get('shots.wailsShot|wailsShot')";
 const auto = (n) => ['eval', halten(n, 'auto: true')];
@@ -26,7 +26,7 @@ export default [
       ['eval', trupp([['grunt', 4], ['grunt', 5.5], ['brute', 7], ['grunt', 5, 0.4]].map(([t, d, a = 0]) => [t, d, a, still]))],
       ...[1, 2, 3, 4, 5, 6].flatMap((lv) => [rausch(lv), ...Array.from({ length: 5 }, () => ['eval', halten(5)]), ...BILD, ['update', 10, 5]]),
       // glühende Läufe durchschlagen das vorderste: zwei genau hintereinander (der Bot hat sich für die Bilder gedreht)
-      ['eval', '(g) => { [4, 5.5].forEach((d, i) => { const e = g.enemies[i]; e.hp = 500; e.kx = e.kz = 0; e.x = g.x + Math.cos(g.yaw) * d; e.z = g.z + Math.sin(g.yaw) * d; }); return g.hot; }'],
+      ['eval', "(g, h) => { [4, 5.5].forEach((d, i) => { const e = g.enemies[i]; e.hp = 500; e.kx = e.kz = 0; e.x = g.x + Math.cos(g.yaw) * d; e.z = g.z + Math.sin(g.yaw) * d; }); return h.get('gun.hot|hot'); }"],
       ['eval', halten(12)],
       ['eval', gilt('g.enemies[0].hp < 500 && g.enemies[1].hp < 500', 'g.enemies.map((e) => e.hp)')],
       ['eval', "(g) => (g.takePerk('heavy'), 0)"],

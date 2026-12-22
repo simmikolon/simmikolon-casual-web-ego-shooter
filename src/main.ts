@@ -1584,7 +1584,7 @@ function boot(): void {
       // ohne Helm verwischt ein eigener Durchgang die Welt (mit Helm tut es der Visier-Shader)
       blur: !helmOn && live && sl.blur > 0 ? helm.blur(r.H) : null,
       flood: inTitle ? 0 : game.flood.level,
-      visor: helmOn ? helm.params(mode !== 'playing', helmTint(), clamp(game.muzzle * 0.5 + game.screenFlash, 0, 1)) : null,
+      visor: helmOn ? helm.params(mode !== 'playing', helmTint(), clamp(game.gun.muzzle * 0.5 + game.screenFlash, 0, 1)) : null,
     });
     perf.gpuEnd();
     // die Wasserfälle rauschen, je näher man ihnen steht (im Titel: wie vom Altar aus)

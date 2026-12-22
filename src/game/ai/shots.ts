@@ -3,7 +3,7 @@
 // sie dort, wo die Monster zu Hause sind (g.shots.list.push).
 //
 // (Die Galle der Unken fliegt eigene Bögen: ai/toad.ts. Dass der Klageschrei sich abschießen lässt,
-// steht bei den Waffen: wailRay, popWail und quell in Game. SHOT_SPRITES liest draw().)
+// steht bei den Waffen: wailRay, popWail und quell in weapons/gun.ts. SHOT_SPRITES liest draw().)
 import type { Shot } from '../entities';
 import type { Game } from '../game';
 import type { RGB } from '../../gfx/renderer';

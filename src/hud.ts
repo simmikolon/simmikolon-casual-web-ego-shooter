@@ -1,12 +1,13 @@
 // HUD und Menüs. Alles wird in denselben Niedrig-Auflösungs-Puffer gezeichnet
 // wie die Welt und bekommt dadurch Bloom und Röhren-Look gratis dazu.
-import { AUTO_RANGE, CANDLE, FROST_TIME, SOUL, type Game } from './game/game';
+import { CANDLE, FROST_TIME, SOUL, type Game } from './game/game';
 import { CORES, HOT_LEVEL, LEVEL_COLORS, TWIN_LEVEL, WEAPONS } from './game/data/arms';
 import { INFERNO, MARKS, WINE } from './game/data/enemies';
 import { MUTATORS, PERKS, type PerkId } from './game/data/perks';
 import { FLOOD_TOP } from './game/arena';
 import { EYE, FROST, RIME } from './game/common';
 import { DISCHARGE_LEVEL } from './game/weapons/discharge';
+import { AUTO_RANGE } from './game/weapons/gun';
 import { TRACK_LOST } from './game/ai/brood';
 import { RIFT } from './game/ai/rifts';
 import { GATE_DUE, GATE_FREE, GATE_SHUT } from './game/mechanics/gates';
@@ -1072,20 +1073,20 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     const sway = bobX + g.sway;
 
     // ---- MG (x1-x2): sinkt weg, sobald die Uzis kommen
-    if (g.twin < 0.98 && g.armUp < 0.98) {
+    if (g.gun.twin < 0.98 && g.armUp < 0.98) {
       const gx = Math.round(cx - 64 + sway);
-      const gy = Math.round(H - 91 + bobY + g.kicks[0] * 7 * (1 - g.twin) + drop + g.twin * 120 + g.armUp * 130);
-      const fired = g.twin < 0.5 && g.muzzle > 0.3;
+      const gy = Math.round(H - 91 + bobY + g.gun.kicks[0] * 7 * (1 - g.gun.twin) + drop + g.gun.twin * 120 + g.armUp * 130);
+      const fired = g.gun.twin < 0.5 && g.gun.muzzle > 0.3;
       if (fired) {
         if (core) {
           // jeder Kern hat sein eigenes Mündungsfeuer; die schweren (langsamen) ein besonders breites
           const sc = CORES[core].rate < 1 ? 1.3 : 1;
-          gun.sprite2d('flash_' + core + (g.flashIdx & 1), gx + 64 - 38 * sc, gy + 9 - 38 * sc, sc, WHITE, 1);
+          gun.sprite2d('flash_' + core + (g.gun.flashIdx & 1), gx + 64 - 38 * sc, gy + 9 - 38 * sc, sc, WHITE, 1);
         } else {
-          gun.sprite2d('flash' + g.flashIdx, gx + 64 - 38, gy + 9 - 38, 1, lvCol, 1);
+          gun.sprite2d('flash' + g.gun.flashIdx, gx + 64 - 38, gy + 9 - 38, 1, lvCol, 1);
         }
       }
-      gun.sprite2d(fired && g.muzzle > 0.45 ? 'gun1' : 'gun0', gx, gy, 1, WHITE, 0, 1, tmpL);
+      gun.sprite2d(fired && g.gun.muzzle > 0.45 ? 'gun1' : 'gun0', gx, gy, 1, WHITE, 0, 1, tmpL);
       if (coreOn) {
         // geladener Kern glüht in der Kammer und färbt das Korn
         const cc = CORES[core].col;
@@ -1096,23 +1097,23 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     }
 
     // ---- Zwei Uzis (ab x3): kommen aus den unteren Ecken und zielen auf das Fadenkreuz
-    if (g.twin > 0.02 && g.armUp < 0.98) {
-      const hot = !g.dead && g.hot;
+    if (g.gun.twin > 0.02 && g.armUp < 0.98) {
+      const hot = !g.dead && g.gun.hot;
       for (let i = 0; i < 2; i++) {
         const u = UZIS[i];
         const out = i ? 1 : -1;
         // Rückstoß schiebt die Waffe entlang ihres Laufs zurück: nach unten außen
-        const ox = Math.round(sway * 0.6 + out * (g.kicks[i] * 3 + (1 - g.twin) * 40));
-        const oy = Math.round(bobY + g.kicks[i] * 5 + drop + (1 - g.twin) * 110 + g.armUp * 130);
-        const fired = g.side === i && g.twin > 0.5 && g.muzzle > 0.3;
+        const ox = Math.round(sway * 0.6 + out * (g.gun.kicks[i] * 3 + (1 - g.gun.twin) * 40));
+        const oy = Math.round(bobY + g.gun.kicks[i] * 5 + drop + (1 - g.gun.twin) * 110 + g.armUp * 130);
+        const fired = g.gun.side === i && g.gun.twin > 0.5 && g.gun.muzzle > 0.3;
         if (fired) {
           const mx = cx + u.mx + ox,
             my = H / 2 + u.my + oy;
           if (core) {
             const sc = CORES[core].rate < 1 ? 1 : 0.8;
-            gun.sprite2d('flash_' + core + (g.flashIdx & 1), mx - 38 * sc, my - 38 * sc, sc, WHITE, 1);
+            gun.sprite2d('flash_' + core + (g.gun.flashIdx & 1), mx - 38 * sc, my - 38 * sc, sc, WHITE, 1);
           } else {
-            gun.sprite2d('flash' + g.flashIdx, mx - 38 * 0.8, my - 38 * 0.8, 0.8, lvCol, 1);
+            gun.sprite2d('flash' + g.gun.flashIdx, mx - 38 * 0.8, my - 38 * 0.8, 0.8, lvCol, 1);
           }
         }
         const gx = Math.round(cx + u.ax) + ox,
@@ -1120,7 +1121,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
         gun.sprite2d('uzi' + i, gx, gy, 1, WHITE, 0, 1, tmpL);
         if (hot) {
           // Rotglut: der Lauf glüht und flammt mit jedem Schuss auf
-          const k = 0.75 + 0.15 * Math.sin(ui.clock * 9 + i * 2.4) + (fired ? g.muzzle * 0.4 : 0);
+          const k = 0.75 + 0.15 * Math.sin(ui.clock * 9 + i * 2.4) + (fired ? g.gun.muzzle * 0.4 : 0);
           gun.sprite2d(`uzi${i}_hot`, gx, gy, 1, [k, 0.36 * k, 0.1 * k], 1);
         }
         if (coreOn) gun.sprite2d(`uzi${i}_core`, gx, gy, 1, CORES[core].col, 1);
@@ -1171,10 +1172,10 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       const rise = 1 - g.armUp;
       const ox = Math.round(sway * 0.7 + kick * 0.8 + rise * 50 + jx);
       const oy = Math.round(bobY + kick * 0.6 + drop + rise * 135 + dip + jy);
-      if (flash > 0 && g.muzzle > 0.3 && t < 0.12) {
+      if (flash > 0 && g.gun.muzzle > 0.3 && t < 0.12) {
         const mx = cx + art.mx + ox,
           my = H / 2 + art.my + oy;
-        gun.sprite2d('flash' + g.flashIdx, mx - 38 * flash, my - 38 * flash, flash, w.col, 1);
+        gun.sprite2d('flash' + g.gun.flashIdx, mx - 38 * flash, my - 38 * flash, flash, w.col, 1);
       }
       const gx = Math.round(cx + f.ax) + ox,
         gy = Math.round(H / 2 + f.ay) + oy;
@@ -1197,7 +1198,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     hud.sprite2d('crosshair', cx - 4.5, H / 2 - 4.5, 1, g.hitMarker > 0.2 ? YELLOW : WHITE, 0.3);
     if (ui.autoFire && ui.mode === 'playing') {
       // Auto-Feuer: zwei Klammern neben dem Fadenkreuz, die aufleuchten, solange es ein Monster erfasst
-      const lk = g.autoLock;
+      const lk = g.gun.autoLock;
       const ac: RGB = lk ? CYAN : OFF;
       for (const sx of [-9, 8]) {
         hud.fill(cx + sx, H / 2 - 3, 1, 7, ac, lk ? 0.6 : 0);

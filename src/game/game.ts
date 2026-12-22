@@ -4,7 +4,7 @@
 // ausfällt, bestimmt der Schwierigkeitsgrad (difficulty.ts).
 //
 // Was die Monster tun, wer wann antritt und der Fürst: ai/. Was die Arenen mitbringen: mechanics/.
-// Entladung und was die Kerne anrichten: weapons/.
+// Schuss, Entladung und was die Kerne anrichten: weapons/.
 import { Arena, LAVA_DEPTH, STEP_UP } from './arena';
 import type { ArenaDef } from './arena-def';
 import { DIFFICULTIES, DIFF_DEFAULT, type Difficulty } from './difficulty';
@@ -12,13 +12,11 @@ import { Particles } from './particles';
 import type { Audio } from '../audio';
 import type { Camera, Renderer, RGB, Theme } from '../gfx/renderer';
 import { angDiff, clamp, damp, lerp, rand } from '../core/util';
-import { uziMuzzle } from '../art/uzi';
-import { ARSENAL } from '../art/arsenal';
-import { CORES, CORE_KINDS, type CoreKind, HOT_LEVEL, LEVEL_AT, LEVEL_COLORS, LEVEL_NAMES, levelOf, TWIN_LEVEL, WEAPONS, WEAPON_KINDS, type WeaponKind } from './data/arms';
+import { CORES, CORE_KINDS, type CoreKind, LEVEL_AT, LEVEL_COLORS, LEVEL_NAMES, levelOf, WEAPONS, WEAPON_KINDS, type WeaponKind } from './data/arms';
 import { BILE, BLAZE, DREAD_ORDER, type EType, GAZE, GOLD, GORY, GRAVE, INTRO_ORDER, INTROS, KEEN, type Mark, MARKS, SOUL_OF, WINE, WISP } from './data/enemies';
 import { type Lesson, LESSON_ORDER, LESSONS } from './data/lessons';
 import { type MutId, PERKS, PERK_IDS, type PerkId } from './data/perks';
-import type { Arc, Blast, Controls, Decal, Enemy, FlashLight, Missile, Pickup, PickupKind, Ring, Shot, Spatter, Tracer, V3 } from './entities';
+import type { Arc, Blast, Controls, Decal, Enemy, FlashLight, Missile, Pickup, PickupKind, Ring, Spatter, Tracer } from './entities';
 import { BLOOD, BURN_TIME, DASH_STEP, EMBER_COLS, EYE, FLAME, FROST, GRAVITY, INTRO_TIME, LIFE_COOL, mix3, PLAYER_R, S_DOWN, S_DYING, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, SPARK, SPEED, WHITE } from './common';
 import { FLOOD_SLOW, Flood, SPRAY, WATER_SLOW } from './mechanics/flood';
 import { Gates } from './mechanics/gates';
@@ -26,7 +24,7 @@ import { Doors } from './mechanics/doors';
 import { Mist } from './mechanics/mist';
 import { Seals } from './mechanics/seals';
 import { Torch } from './mechanics/torch';
-import { ALARM_LAMP, Lab, TANK_R, TANK_Y0, TANK_Y1 } from './mechanics/lab';
+import { ALARM_LAMP, Lab, TANK_R, TANK_Y1 } from './mechanics/lab';
 import { brokenK, Scene } from './mechanics/scene';
 // Unwetter, Schnee und Hölle würfeln beim Laden Regen, Flocken und Funken – in dieser Reihenfolge (REFACTORING.md, Fallstrick 2)
 import { ROD_REACH, Storm } from './mechanics/storm';
@@ -35,7 +33,7 @@ import { Hell, LAVA_SEAR } from './mechanics/hell';
 // Die Gegner-KI erst danach: so bleibt es bei dieser Reihenfolge, auch wenn eine von ihnen eine Mechanik importiert
 import { Alb, ALB_EYES, ALB_FAINT, ALB_NEAR, ALB_SHOWN } from './ai/alb';
 import { Ringer } from './ai/ringer';
-import { Banshee, WAIL, WAIL_R } from './ai/banshee';
+import { Banshee, WAIL } from './ai/banshee';
 import { FADE_TIME, Wraith } from './ai/wraith';
 import { Thief } from './ai/thief';
 import { Leaper } from './ai/leaper';
@@ -52,8 +50,9 @@ import { Brood } from './ai/brood';
 import { Rifts } from './ai/rifts';
 import { Director } from './ai/director';
 import { Blades } from './weapons/blades';
-import { BLAST_DMG, BLAST_PUSH, BLAST_R, Cores, FROST_BITE, SHATTER_DELAY } from './weapons/cores';
+import { Cores, SHATTER_DELAY } from './weapons/cores';
 import { Discharge, DISCHARGE_LEVEL } from './weapons/discharge';
+import { ARM_MUZZLE, Gun } from './weapons/gun';
 import { PULL_CORE, PULL_R, Vortices } from './weapons/vortex';
 import { GHOST_LIFE, Wisps } from './weapons/wisps';
 
@@ -97,12 +96,6 @@ const MARK_CHANCE = 0.07,
 
 /** Ein Level fällt erst, wenn der Rausch so weit unter die Schwelle sinkt – sonst flackert die zweite Waffe */
 const LEVEL_HYST = 0.03;
-/** zusätzliche Schüsse pro Sekunde durch die zweite Waffe */
-const TWIN_BONUS = 2;
-const MG_MUZZLE: V3 = [0, -0.095, 0.45];
-const UZI_MUZZLE: [V3, V3] = [uziMuzzle(-1), uziMuzzle(1)];
-/** Mündungen im Kameraraum – aus denselben Modellen, die im Sichtfeld zu sehen sind */
-const ARM_MUZZLE = Object.fromEntries(WEAPON_KINDS.map((k) => [k, ARSENAL[k].muzzle])) as Record<WeaponKind, V3>;
 /** so lange liegt eine Sonderwaffe bereit (s) – wann die nächste kommt: ai/director.ts */
 const ARM_TTL = 45;
 /** so oft erklärt ein Hinweis eine neue Sonderwaffe */
@@ -114,8 +107,7 @@ const SG_PELLETS = 10,
   SG_SPREAD = 0.27,
   SG_RANGE = 11,
   SG_DMG = 1.8,
-  SG_KICK = 1.7,
-  SG_DAZE = 0.25;
+  SG_KICK = 1.7;
 // Kettensäge: schneidet alles im Bogen vor dem Spieler, solange Sprit da ist
 const CS_RANGE = 1.9,
   CS_ARC = 0.95,
@@ -155,17 +147,11 @@ export const CORE_TIME = 10;
 /** So viele Sekunden gibt ein Kill dem geladenen Kern zurück (Schädel die Hälfte, Koloss das Vierfache) */
 const CORE_REFILL = 0.5;
 
-const SPLIT_PELLETS = 5;
-const SPLIT_FAN = 0.36;
-const SPLIT_RANGE = 7.5;
-/** Reichweite des Auto-Feuers – weiter weg muss man selbst abdrücken */
-export const AUTO_RANGE = 16;
-
 /** Höhe, in der der Kern über dem Altar kreist, und Abstand, ab dem er dem Spieler zufliegt */
 const ALTAR_Y = 0.66;
 const ALTAR_REACH = 2.5;
 
-// (Entladung und was die Kerne anrichten: weapons/)
+// (Schuss, Entladung und was die Kerne anrichten: weapons/)
 
 // ---------------------------------------------------------------- Herzen
 
@@ -317,7 +303,7 @@ export class Game {
   z = 0;
   vy = 0;
   /** die Höhe, der die Kamera folgt: geglättet, damit Stufen nicht ruckeln */
-  private eyeY = 0;
+  eyeY = 0;
   /** Nachfedern nach einem Sturz von der Kante */
   private dip = 0;
   /** steht im Wasser (bremst) */
@@ -358,18 +344,8 @@ export class Game {
   level = 1;
   sinceKill = 99;
   overdrive = 0;
-  fireCool = 0;
-  muzzle = 0;
-  flashIdx = 0;
-  gunFrame = 0;
-  /** Rückstoß je Waffe (0 = MG bzw. linke Uzi, 1 = rechte Uzi) */
-  kicks: [number, number] = [0, 0];
-  /** die Waffe, die zuletzt gefeuert hat */
-  side = 0;
-  /** 0..1: Wechsel von der MG (0) zu den beiden Uzis (1) */
-  twin = 0;
-  /** seitlicher Versatz des letzten Mündungsfeuers (für sein Licht) */
-  private muzzleLat = 0;
+  /** MG und Uzis (weapons/gun.ts) */
+  readonly gun = new Gun(this);
 
   // Munitionskern
   core: CoreKind | null = null;
@@ -547,8 +523,6 @@ export class Game {
   hurtFlash = 0;
   hitMarker = 0;
   killMarker = 0;
-  /** Auto-Feuer hat in diesem Frame ein Monster im Fadenkreuz */
-  autoLock = false;
   screenFlash = 0;
   /** was seit dem letzten Bild gespritzt hat – die Hauptschleife reicht es ans Helm-Visier weiter */
   spatter: Spatter[] = [];
@@ -598,9 +572,7 @@ export class Game {
   readonly rifts = new Rifts(this);
   readonly director = new Director(this);
   /** Säge und Schrot zerfetzen: was sie fällen, steht nicht wieder auf (nur während ihres Treffers gesetzt) */
-  private rend = false;
-  /** der Klageschrei, den wailRay zuletzt auf dem Strahl gefunden hat */
-  private wailHit: Shot | null = null;
+  rend = false;
   /** Auswertung: woher der Schaden kam, den der Spieler eingesteckt hat (Art des Monsters oder des Geschosses) */
   hurtLog: Record<string, number> = {};
   pickups: Pickup[] = [];
@@ -682,11 +654,6 @@ export class Game {
     return A.hasStorm && A.openSky(this.x, this.z) && !A.rodNear(this.x, this.z, ROD_REACH);
   }
 
-  get fireRate(): number {
-    const twin = this.level >= TWIN_LEVEL ? TWIN_BONUS : 0;
-    return (3.6 + 11.4 * this.heat + twin) * (this.core ? CORES[this.core].rate : 1) * (this.perks.heavy ? 0.8 : 1);
-  }
-
   /** So lange hält ein frisch geladener Kern (Kernschmied verlängert) */
   get coreMax(): number {
     return CORE_TIME * (1 + 0.5 * this.perks.core);
@@ -762,16 +729,6 @@ export class Game {
     return 1 + 0.25 * this.perks.heavy;
   }
 
-  /** Ab x5 glühen die Läufe: Schüsse durchschlagen ein Monster */
-  get hot(): boolean {
-    return this.level >= HOT_LEVEL;
-  }
-
-  /** Farbe von Mündungsfeuer und Leuchtspur: der Kern übersteuert den Rausch */
-  get shotColor(): RGB {
-    return this.core ? CORES[this.core].col : LEVEL_COLORS[this.level];
-  }
-
   /** Unter diesen Wert kühlt der Rausch nicht von selbst ab – er steigt mit den Wellen leicht an */
   private get heatFloor(): number {
     return Math.min(0.3, Math.max(0, this.wave - 1) * 0.03);
@@ -792,8 +749,8 @@ export class Game {
       this.time += dt;
       this.updatePlayer(dt, c);
       // Auto-Feuer prüft nach der Drehung dieses Frames, damit es genau dorthin schießt, wo das Fadenkreuz jetzt liegt
-      this.autoLock = !!c.auto && this.inSights();
-      this.updateWeapon(dt, c.fire || this.autoLock, c.alt, !!c.swap);
+      this.gun.autoLock = !!c.auto && this.gun.inSights();
+      this.updateWeapon(dt, c.fire || this.gun.autoLock, c.alt, !!c.swap);
       this.director.update(dt);
       if (this.multiT > 0) {
         this.multiT -= dt;
@@ -863,10 +820,7 @@ export class Game {
     this.dmgDirs = this.dmgDirs.filter((d) => d.t > 0);
 
     // Abklingende Effekte
-    this.muzzle = Math.max(0, this.muzzle - dt * 16);
-    this.kicks[0] = damp(this.kicks[0], 0, 18, dt);
-    this.kicks[1] = damp(this.kicks[1], 0, 18, dt);
-    this.twin = damp(this.twin, !this.dead && this.level >= TWIN_LEVEL ? 1 : 0, 8, dt);
+    this.gun.settle(dt);
     // die leere Waffe bleibt noch einen Augenblick oben, damit man den letzten Schuss sieht
     this.armUp = damp(this.armUp, !this.dead && this.arm && this.armOut && (this.armAmmo > 0 || this.armT < 0.45) ? 1 : 0, 11, dt);
     this.armKick = damp(this.armKick, 0, 13, dt);
@@ -1055,8 +1009,8 @@ export class Game {
     this.dashes++;
     this.dashId++;
     this.iframes = Math.max(this.iframes, DASH_TIME + 0.12);
-    this.kicks[0] = Math.max(this.kicks[0], 1.4);
-    this.kicks[1] = Math.max(this.kicks[1], 1.4);
+    this.gun.kicks[0] = Math.max(this.gun.kicks[0], 1.4);
+    this.gun.kicks[1] = Math.max(this.gun.kicks[1], 1.4);
     this.sfx.dash();
   }
 
@@ -1122,129 +1076,7 @@ export class Game {
       this.sfx.swap();
     }
     this.updateArm(dt, fire);
-
-    this.fireCool -= dt;
-    if (fire && !this.armed && this.armUp < 0.3) {
-      const interval = 1 / this.fireRate;
-      if (this.fireCool < -interval) this.fireCool = 0;
-      let n = 0;
-      while (this.fireCool <= 0 && n++ < 3) {
-        this.fireCool += interval;
-        this.shoot();
-      }
-    } else if (this.fireCool < 0) this.fireCool = 0;
-  }
-
-  private shoot(): void {
-    const core = this.core;
-    const col = this.shotColor;
-    const hot = this.hot;
-    // mit den Uzis feuern linke und rechte Hand abwechselnd
-    const two = this.level >= TWIN_LEVEL;
-    this.side = two ? this.side ^ 1 : 0;
-    const muzzle = two ? UZI_MUZZLE[this.side] : MG_MUZZLE;
-    const spread = (Math.random() - 0.5) * (0.018 + this.heat * 0.035);
-    if (core === 'split') {
-      // Fächer: das mittlere Projektil geht genau dorthin, wohin man zielt
-      for (let i = 0; i < SPLIT_PELLETS; i++) {
-        const a = this.yaw + (i / (SPLIT_PELLETS - 1) - 0.5) * SPLIT_FAN + (Math.random() - 0.5) * 0.05;
-        this.fireRay(a, col, core, muzzle, hot);
-      }
-    } else if (core === 'saw') {
-      // Säge: kein Schuss, ein Blatt – es fliegt, durchschlägt und prallt ab
-      this.blades.throw(this.yaw + spread * 0.5, muzzle[0]);
-    } else {
-      this.fireRay(this.yaw + spread, col, core, muzzle, hot);
-    }
-
-    // Hülse: die MG wirft nach rechts aus, die Uzis jeweils nach außen
-    const fx = Math.cos(this.yaw),
-      fz = Math.sin(this.yaw);
-    const rx = -fz,
-      rz = fx;
-    const out = two && !this.side ? -1 : 1;
-    const lat = two ? muzzle[0] * 0.9 : 0.2;
-    this.parts.spawn(
-      this.x + fx * (two ? 0.55 : 0.75) + rx * lat,
-      this.eyeY + EYE - (two ? 0.15 : 0.2),
-      this.z + fz * (two ? 0.55 : 0.75) + rz * lat,
-      rx * out * rand(1.6, 2.8) + fx * 0.6 + this.pvx,
-      rand(1.4, 2.4),
-      rz * out * rand(1.6, 2.8) + fz * 0.6 + this.pvz,
-      0.7,
-      0.03,
-      [1, 0.8, 0.3],
-      11,
-      0.35,
-    );
-
-    // Splitter, Spreng, Säge und Sog feuern schwere Ladungen: mehr Rückstoß
-    const heavy = core !== null && CORES[core].rate < 1;
-    this.muzzle = 1;
-    this.muzzleLat = muzzle[0];
-    this.flashIdx = (this.flashIdx + 1 + Math.floor(Math.random() * 2)) % 3;
-    this.gunFrame ^= 1;
-    this.kicks[this.side] = heavy ? 1.5 : 1;
-    this.shake = Math.min(1.6, this.shake + (heavy ? 0.3 : 0.16) + this.heat * 0.14);
-    this.sfx.shot(this.heat, core, two, two ? (this.side ? 1 : -1) : 0);
-  }
-
-  /**
-   * Liegt das Fadenkreuz auf einem Monster in Reichweite, ohne Wand dazwischen? Dieselbe Prüfung wie ein
-   * echter Schuss (ohne Streuung); mit dem Splitter-Kern zählt dessen kürzere Reichweite.
-   */
-  inSights(range = AUTO_RANGE): boolean {
-    if (this.dead) return false;
-    const A = this.arena;
-    const dx = Math.cos(this.yaw),
-      dz = Math.sin(this.yaw);
-    const arm = this.armed;
-    const reach = arm ? WEAPONS[arm].reach : this.core === 'split' ? SPLIT_RANGE : range;
-    const maxT = Math.min(A.ray(this.x, this.z, dx, dz, range, A.shot), reach);
-    // (Blutschwingen fliegen über Mäuerchen hinweg: sie erfasst es noch dahinter)
-    const skyT = this.bat.flock > 0 ? Math.min(A.ray(this.x, this.z, dx, dz, range, A.wall), reach) : maxT;
-    for (const e of this.enemies) {
-      // einen Alb, der sich verbirgt, erfasst es erst aus der Nähe – sonst wäre das Fadenkreuz ein Spürhund
-      if (e.veil > 0.5 && Math.hypot(e.x - this.x, e.z - this.z) > 3) continue;
-      if (this.rayHit(e, dx, dz, e.type === 'bat' ? skyT : maxT) >= 0) return true;
-    }
-    return this.shots.list.length > 0 && this.wailRay(dx, dz, maxT) >= 0;
-  }
-
-  /**
-   * Abstand entlang des Strahls zum vordersten Klageschrei, den er trifft, sonst -1 (der Schrei
-   * steht danach in wailHit). Wie bei den Monstern zählt nur die Richtung, nicht die Höhe.
-   */
-  private wailRay(dx: number, dz: number, maxT: number): number {
-    let best = -1;
-    this.wailHit = null;
-    for (const s of this.shots.list) {
-      if (s.kind !== WAIL || s.life <= 0) continue;
-      const ex = s.x - this.x,
-        ez = s.z - this.z;
-      const t = ex * dx + ez * dz;
-      if (t < 0.05 || t > maxT || (best >= 0 && t > best)) continue;
-      if (ex * ex + ez * ez - t * t >= WAIL_R * WAIL_R) continue;
-      best = t;
-      this.wailHit = s;
-    }
-    return best;
-  }
-
-  /** Ein Klageschrei zerplatzt unter dem Feuer des Spielers. */
-  private popWail(s: Shot): void {
-    if (s.life <= 0) return;
-    // (Funken und Lichtblitz kommen von shots.update, wenn er erlischt)
-    s.life = 0;
-    this.shots.wailsShot++;
-    this.hitMarker = 1;
-    this.parts.burst(s.x, s.y, s.z, 12, KEEN, 3.2, 0.45, 0.05, 1);
-    this.sfx.wailPop(this.volAt(s.x, s.z));
-  }
-
-  /** Explosionen bringen Klageschreie im Umkreis zum Schweigen. */
-  private quell(x: number, z: number, R: number): void {
-    for (const s of this.shots.list) if (s.kind === WAIL && Math.hypot(s.x - x, s.z - z) < R) this.popWail(s);
+    this.gun.update(dt, fire);
   }
 
   /**
@@ -1274,155 +1106,6 @@ export class Game {
     // es genügt, wenn der Kopf über die Kante schaut
     if (A.hasHeights && !A.sight(this.x, this.y + EYE, this.z, this.x + dx * t, e.y + e.def.fly + e.def.h * 0.85, this.z + dz * t)) return -1;
     return t;
-  }
-
-  /**
-   * Ein Projektil: Trefferprüfung, Schaden, Leuchtspur.
-   * muzzle = Mündung der feuernden Waffe im Kameraraum; pierce = durchschlägt ein Monster.
-   */
-  private fireRay(a: number, col: RGB, core: CoreKind | null, muzzle: V3, pierce: boolean, dmg = 1 + this.perks.heavy, range = 40, kick = 1): void {
-    const A = this.arena;
-    const dx = Math.cos(a),
-      dz = Math.sin(a);
-    let hy = this.y + 0.42 + Math.random() * 0.3;
-    // ohne Ziel fliegt der Schuss waagerecht – bis zur Mauer oder zur nächsten Kante
-    const wallT = A.rayLevel(this.x, this.z, hy, dx, dz, 40);
-    const reach = core === 'split' ? SPLIT_RANGE : range;
-    let endT = Math.min(wallT, reach);
-    // Monster auf anderer Höhe trifft er bis zur Mauer dahinter (siehe rayHit)
-    const farT = A.hasHeights ? Math.min(A.ray(this.x, this.z, dx, dz, 40, A.shot), reach) : endT;
-    // Blutschwingen fliegen über Mäuerchen hinweg: sie trifft er noch dahinter, bis zur nächsten Mauer
-    const skyT = this.bat.flock > 0 ? Math.min(A.ray(this.x, this.z, dx, dz, 40, A.wall), reach) : farT;
-    // bleibt das Projektil in einem Monster stecken, gibt es keine Funken an der Wand
-    let stopped = false;
-    // Spreng und Sog wirken am Einschlag: sie bleiben im ersten Monster stecken, auch wenn die Läufe glühen
-    const impact = core === 'blast' || core === 'pull';
-    if (impact) pierce = false;
-
-    if (core === 'burn') {
-      // durchschlägt alles bis zur Wand und setzt in Brand
-      for (const e of this.enemies) {
-        const t = this.rayHit(e, dx, dz, e.type === 'bat' ? skyT : farT);
-        if (t < 0) continue;
-        const ey = e.y + e.def.fly + e.def.h * (0.4 + Math.random() * 0.25);
-        e.burn = BURN_TIME;
-        this.damage(e, dmg, dx, dz, this.x + dx * t, ey, this.z + dz * t, true);
-      }
-      // ... auch durch jeden Versuchstank auf seinem Weg
-      for (const tk of this.lab.tanks) if (this.lab.tankOnRay(tk, dx, dz, endT) >= 0) this.lab.hitTank(tk, dmg);
-      // ... und jeden Klageschrei
-      if (this.shots.list.length) while (this.wailRay(dx, dz, farT) >= 0) this.popWail(this.wailHit!);
-    } else {
-      // ein Versuchstank in der Schusslinie fängt ab, was hinter ihm steht
-      const tank = this.lab.tanks.length ? this.lab.tankRay(dx, dz, endT) : null;
-      const lim = tank ? Math.min(farT, this.lab.tankT) : farT;
-      const skyLim = tank ? Math.min(skyT, this.lab.tankT) : skyT;
-      // das vorderste Monster – und bei glühenden Läufen noch das dahinter
-      let first: Enemy | null = null,
-        second: Enemy | null = null;
-      let t1 = Infinity,
-        t2 = Infinity;
-      for (const e of this.enemies) {
-        const t = this.rayHit(e, dx, dz, Math.min(e.type === 'bat' ? skyLim : lim, pierce ? t2 : t1));
-        if (t < 0) continue;
-        if (t < t1) {
-          second = first;
-          t2 = t1;
-          first = e;
-          t1 = t;
-        } else if (pierce) {
-          second = e;
-          t2 = t;
-        }
-      }
-      // ein Klageschrei in der Schusslinie zerplatzt – und fängt die Kugel ab, solange die Läufe nicht glühen
-      const wail = this.shots.list.length && this.wailRay(dx, dz, first ? t1 : lim) >= 0 ? this.wailHit : null;
-      if (wail) {
-        const wt = (wail.x - this.x) * dx + (wail.z - this.z) * dz;
-        this.popWail(wail);
-        if (!pierce) {
-          first = null;
-          endT = wt;
-          hy = wail.y;
-          stopped = true;
-        }
-      }
-      // Schrot zerfetzt: was es fällt, steht nicht wieder auf
-      this.rend = kick > 1;
-      if (first) {
-        hy = first.y + first.def.fly + first.def.h * (0.4 + Math.random() * 0.25);
-        // Frost: erst erstarrt es, dann der Treffer – fällt es dabei, zersplittert es schon
-        if (core === 'frost') first.chill = Math.max(first.chill, FROST_BITE);
-        this.damage(first, dmg, dx * kick, dz * kick, this.x + dx * t1, hy, this.z + dz * t1, true);
-        // Schrot wirft zurück und lässt taumeln
-        if (kick > 1 && first.type !== 'lord' && first.state !== S_DYING) this.brood.stun(first, SG_DAZE);
-        if (core === 'arc') this.cores.chain(first, hy);
-        if (!pierce) {
-          endT = t1;
-          stopped = true;
-        } else if (second) {
-          const sy = second.y + second.def.fly + second.def.h * (0.4 + Math.random() * 0.25);
-          if (core === 'frost') second.chill = Math.max(second.chill, FROST_BITE);
-          this.damage(second, dmg, dx, dz, this.x + dx * t2, sy, this.z + dz * t2, true);
-          endT = t2;
-          stopped = true;
-        }
-      }
-      this.rend = false;
-      if (tank && !stopped) {
-        // der Schuss schlägt ins Glas
-        endT = this.lab.tankT;
-        stopped = true;
-        hy = TANK_Y0 + rand(0.35, 1.1);
-        this.lab.hitTank(tank, dmg);
-      }
-    }
-
-    const hx = this.x + dx * endT,
-      hz = this.z + dz * endT;
-    const fx = Math.cos(this.yaw),
-      fz = Math.sin(this.yaw);
-    // Steht etwas direkt vor der Mündung, rückt der Startpunkt auf demselben Sehstrahl näher heran
-    const k = Math.min(1, (endT * 0.8) / muzzle[2]);
-    this.tracers.push({
-      ax: this.x + (fx * muzzle[2] - fz * muzzle[0]) * k,
-      ay: this.eyeY + EYE + muzzle[1] * k,
-      az: this.z + (fz * muzzle[2] + fx * muzzle[0]) * k,
-      bx: hx,
-      by: hy,
-      bz: hz,
-      t: 0,
-      life: clamp(endT / 70, 0.05, 0.14) * (core === 'burn' || impact ? 1.6 : 1),
-      col,
-      w: core === 'burn' || impact ? 0.032 : core === 'split' || pierce ? 0.02 : 0.016,
-    });
-    if (impact) {
-      // ein Stück vor der Mauer, damit die Wirkung nicht in ihr steckt
-      const back = stopped ? 0 : Math.min(endT, 0.2);
-      if (core === 'blast') this.explode(hx - dx * back, hy, hz - dz * back, BLAST_R, BLAST_DMG, BLAST_PUSH);
-      else this.vortices.open(hx - dx * back, hz - dz * back);
-      return;
-    }
-
-    // Funken an der Wand (Splitter verpuffen vorher in der Luft)
-    if (!stopped && endT >= wallT - 0.001) {
-      const sc = core ? col : SPARK;
-      for (let i = 0; i < (core === 'split' || range < 40 ? 3 : 5); i++) {
-        this.parts.spawn(
-          hx - dx * 0.06,
-          hy,
-          hz - dz * 0.06,
-          -dx * rand(0.5, 3) + rand(-1.5, 1.5),
-          rand(0, 3),
-          -dz * rand(0.5, 3) + rand(-1.5, 1.5),
-          rand(0.15, 0.4),
-          0.04,
-          sc,
-          9,
-          1,
-        );
-      }
-    }
   }
 
   // ---------------------------------------------------------------- Sonderwaffen
@@ -1554,12 +1237,12 @@ export class Game {
     const dmg = SG_DMG * this.armDmg;
     for (let i = 0; i < SG_PELLETS; i++) {
       const a = this.yaw + (Math.random() + Math.random() - 1) * SG_SPREAD * 0.5;
-      this.fireRay(a, WEAPONS.shotgun.col, null, mz, true, dmg, SG_RANGE, SG_KICK);
+      this.gun.ray(a, WEAPONS.shotgun.col, null, mz, true, dmg, SG_RANGE, SG_KICK);
     }
     this.armPumped = false;
-    this.muzzle = 1;
-    this.muzzleLat = mz[0];
-    this.flashIdx = (this.flashIdx + 1 + Math.floor(Math.random() * 2)) % 3;
+    this.gun.muzzle = 1;
+    this.gun.muzzleLat = mz[0];
+    this.gun.flashIdx = (this.gun.flashIdx + 1 + Math.floor(Math.random() * 2)) % 3;
     this.shake = Math.min(1.8, this.shake + 0.55);
     this.sfx.shotgun();
   }
@@ -1681,9 +1364,9 @@ export class Game {
       hit: null,
       seed: Math.random() * 6.283,
     });
-    this.muzzle = kind === M_PLASMA ? 0.7 : 1;
-    this.muzzleLat = mz[0];
-    this.flashIdx = (this.flashIdx + 1 + Math.floor(Math.random() * 2)) % 3;
+    this.gun.muzzle = kind === M_PLASMA ? 0.7 : 1;
+    this.gun.muzzleLat = mz[0];
+    this.gun.flashIdx = (this.gun.flashIdx + 1 + Math.floor(Math.random() * 2)) % 3;
     if (kind === M_NADE) {
       this.shake = Math.min(1.6, this.shake + 0.3);
       this.sfx.grenade();
@@ -1835,7 +1518,7 @@ export class Game {
     }
     // Versuchstanks in Reichweite reißt sie mit: so pflanzt sich eine Explosion von Tank zu Tank fort
     if (this.lab.tanks.length) this.lab.burstTanks(x, z, R);
-    if (this.shots.list.length) this.quell(x, z, R);
+    if (this.shots.list.length) this.gun.quell(x, z, R);
     const dp = Math.hypot(this.x - x, this.z - z);
     // bei Dauerfeuer überlagern sich die Ladungen: jede weitere fällt leiser und sparsamer aus
     const calm = size === 0 && this.boomCool > 0;
@@ -2598,7 +2281,7 @@ export class Game {
       }
       // platzt ein Blähbauch neben einem Versuchstank, birst der mit
       if (this.lab.tanks.length) this.lab.burstTanks(b.x, b.z, R * 0.8);
-      if (this.shots.list.length) this.quell(b.x, b.z, R);
+      if (this.shots.list.length) this.gun.quell(b.x, b.z, R);
       const dp = Math.hypot(this.x - b.x, this.z - b.z);
       if (dp < R) this.hurt(8 + 24 * (1 - dp / R), b.x, b.z, 'knall');
       this.parts.burst(b.x, b.y + 0.6, b.z, 46, [1, 0.6, 0.15], 7, 0.8, 0.08, 3);
@@ -2719,12 +2402,12 @@ export class Game {
 
     // ---- Lichter (wichtigste zuerst, falls das Limit greift)
     if (A.hasDark) this.torch.light(r, cam, time);
-    if (this.muzzle > 0) {
-      const c = this.shotColor;
-      const k = this.muzzle * 1.7;
+    if (this.gun.muzzle > 0) {
+      const c = this.gun.color;
+      const k = this.gun.muzzle * 1.7;
       // das Licht sitzt an der Waffe, die gerade gefeuert hat
-      const lx = this.x + Math.cos(this.yaw) * 0.7 - Math.sin(this.yaw) * this.muzzleLat,
-        lz = this.z + Math.sin(this.yaw) * 0.7 + Math.cos(this.yaw) * this.muzzleLat;
+      const lx = this.x + Math.cos(this.yaw) * 0.7 - Math.sin(this.yaw) * this.gun.muzzleLat,
+        lz = this.z + Math.sin(this.yaw) * 0.7 + Math.cos(this.yaw) * this.gun.muzzleLat;
       L.add(lx, this.eyeY + EYE, lz, 7 + heat * 2.5, c[0] * k, c[1] * k, c[2] * k);
     }
     for (const g of this.rings) {

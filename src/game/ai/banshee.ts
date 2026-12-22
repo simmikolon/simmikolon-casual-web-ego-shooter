@@ -2,7 +2,7 @@
 // WAIL), das dem Spieler folgt.
 //
 // Geflogen wird er mit den übrigen Geschossen der Brut (ai/shots.ts), abgeschossen von den Waffen
-// (wailRay, popWail, quell); beide lesen WAIL, WAIL_TURN und WAIL_R, draw() zeichnet ihn.
+// (wailRay, popWail und quell in weapons/gun.ts); beide lesen WAIL, WAIL_TURN und WAIL_R, draw() zeichnet ihn.
 import type { Enemy } from '../entities';
 import type { Game } from '../game';
 import { rand } from '../../core/util';
