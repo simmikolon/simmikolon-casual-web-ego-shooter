@@ -2,10 +2,12 @@
 // und vergeht an ihr.
 //
 // Von außen: kill() in Game ruft sie herbei (haunt) – außer ein Geist selbst hat getötet (haunted) –, die
-// Kern-Entladung eine ganze Schar. draw() zeichnet sie und braucht dafür GHOST_LIFE.
+// Kern-Entladung eine ganze Schar. Game.draw() ruft lights und draw an ihrer Stelle.
 import type { Enemy, Wisp } from '../entities';
 import type { Game } from '../game';
+import type { LightSet, Renderer } from '../../gfx/renderer';
 import { rand } from '../../core/util';
+import { WHITE } from '../common';
 import { CORES } from '../data/arms';
 
 /**
@@ -17,7 +19,7 @@ const GHOST_DMG = 1.75,
   GHOST_RANGE = 15,
   GHOST_MAX = 20;
 /** ... und so lange */
-export const GHOST_LIFE = 3.2;
+const GHOST_LIFE = 3.2;
 
 export class Wisps {
   list: Wisp[] = [];
@@ -103,5 +105,21 @@ export class Wisps {
       if (Math.random() < dt * 34) g.parts.spawn(w.x + rand(-0.06, 0.06), w.y + rand(-0.06, 0.06), w.z + rand(-0.06, 0.06), 0, rand(-0.2, 0.3), 0, rand(0.2, 0.36), 0.05, [col[0] * 0.7, col[1] * 0.7, col[2] * 0.7], 0, 1);
     }
     this.list = this.list.filter((w) => w.t < GHOST_LIFE);
+  }
+
+  /** Fahles Leuchten: nur jeder dritte Geist wirft Licht, sonst sind die Lichter schnell aufgebraucht. */
+  lights(L: LightSet): void {
+    for (let i = 0; i < this.list.length; i += 3) L.add(this.list[i].x, this.list[i].y, this.list[i].z, 2.8, 0.28, 0.8, 0.38);
+  }
+
+  /** Der Geist und sein Schein. */
+  draw(r: Renderer, rx: number, rz: number): void {
+    for (const w of this.list) {
+      const c = CORES.ghost.col;
+      // erscheint aus dem Gefallenen und verweht am Ende
+      const fade = Math.min(1, w.t * 8, (GHOST_LIFE - w.t) * 2.5);
+      r.world.billboard(r.rects[Math.floor(w.t * 9 + w.seed) & 1 ? 'wisp1' : 'wisp0'], rx, rz, w.x, w.y - 0.22, w.z, 0.33, 0.42, WHITE, WHITE, fade, 0, 1);
+      r.add.disc(rx, rz, w.x, w.y, w.z, 0.38, c[0], c[1], c[2], 0.26 * fade);
+    }
   }
 }

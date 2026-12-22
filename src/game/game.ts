@@ -56,7 +56,7 @@ import { Discharge, DISCHARGE_LEVEL } from './weapons/discharge';
 import { Gun } from './weapons/gun';
 import { M_NADE, M_PLASMA, M_ROCKET, Missiles } from './weapons/missiles';
 import { PULL_CORE, PULL_R, Vortices } from './weapons/vortex';
-import { GHOST_LIFE, Wisps } from './weapons/wisps';
+import { Wisps } from './weapons/wisps';
 
 // ---------------------------------------------------------------- Glut
 
@@ -2118,8 +2118,7 @@ export class Game {
       }
     }
     this.blades.lights(L);
-    // Geister: nur jeder dritte wirft Licht, sonst sind die Lichter schnell aufgebraucht
-    for (let i = 0; i < this.wisps.list.length; i += 3) L.add(this.wisps.list[i].x, this.wisps.list[i].y, this.wisps.list[i].z, 2.8, 0.28, 0.8, 0.38);
+    this.wisps.lights(L);
     // Raketen leuchten alle, von den Plasmabolzen nur jeder dritte
     let bolts = 0;
     for (const m of this.missiles.list) {
@@ -2626,13 +2625,7 @@ export class Game {
         r.shadows.floorDisc(m.x, A.groundAt(m.x, m.z) + 0.01, m.z, 0.2, 0, 0, 0, 0.4);
       }
     }
-    for (const w of this.wisps.list) {
-      const c = CORES.ghost.col;
-      // erscheint aus dem Gefallenen und verweht am Ende
-      const fade = Math.min(1, w.t * 8, (GHOST_LIFE - w.t) * 2.5);
-      r.world.billboard(r.rects[Math.floor(w.t * 9 + w.seed) & 1 ? 'wisp1' : 'wisp0'], rx, rz, w.x, w.y - 0.22, w.z, 0.33, 0.42, WHITE, WHITE, fade, 0, 1);
-      r.add.disc(rx, rz, w.x, w.y, w.z, 0.38, c[0], c[1], c[2], 0.26 * fade);
-    }
+    this.wisps.draw(r, rx, rz);
     for (const v of this.vortices.list) {
       const c = CORES.pull.col;
       const k = Math.min(1, v.t * 6, (v.life - v.t) * 5);
