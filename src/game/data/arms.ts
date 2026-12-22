@@ -2,6 +2,12 @@
 import type { RGB } from '../../gfx/renderer';
 
 export const LEVEL_AT = [0, 0.12, 0.28, 0.46, 0.66, 0.86];
+/** Das Rausch-Level zu dieser Hitze (0..1) */
+export const levelOf = (heat: number): number => {
+  let l = 1;
+  for (let i = 1; i < LEVEL_AT.length; i++) if (heat >= LEVEL_AT[i]) l = i + 1;
+  return l;
+};
 export const LEVEL_NAMES = ['', '', 'WARMGELAUFEN', 'DOPPEL-UZIS!', 'RASEND!', 'ROTGLUT!', 'BLUTRAUSCH!!'];
 /** Farbe von Mündungsfeuer und Leuchtspur je Rausch-Level */
 export const LEVEL_COLORS: RGB[] = [
@@ -46,7 +52,7 @@ export type CoreKind = 'split' | 'arc' | 'burn' | 'frost' | 'blast' | 'ghost' | 
  * Laden die Waffe für kurze Zeit mit anderer Munition – jeder Kern macht aus ihr eine andere Waffe.
  * `desc`: der Rat, der beim ersten Aufsammeln eingeblendet wird. `from`: ab dieser Welle kommt er vor.
  * `rate`: Faktor auf die Feuerrate (die schweren Kerne feuern langsamer). `nova`: so heißt die
- * Entladung, solange er geladen ist (siehe Game.nova).
+ * Entladung, solange er geladen ist (siehe Discharge.nova).
  */
 export const CORES: Record<CoreKind, { name: string; desc: string; col: RGB; from: number; rate: number; nova: string }> = {
   // Fächer aus Projektilen, kurze Reichweite

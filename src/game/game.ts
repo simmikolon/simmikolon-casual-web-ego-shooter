@@ -4,6 +4,7 @@
 // ausfällt, bestimmt der Schwierigkeitsgrad (difficulty.ts).
 //
 // Was die Monster tun, wer wann antritt und der Fürst: ai/. Was die Arenen mitbringen: mechanics/.
+// Die Entladung: weapons/.
 import { Arena, LAVA_DEPTH, STEP_UP } from './arena';
 import type { ArenaDef } from './arena-def';
 import { DIFFICULTIES, DIFF_DEFAULT, type Difficulty } from './difficulty';
@@ -13,12 +14,12 @@ import type { Camera, Renderer, RGB, Theme } from '../gfx/renderer';
 import { angDiff, clamp, damp, lerp, rand } from '../core/util';
 import { uziMuzzle } from '../art/uzi';
 import { ARSENAL } from '../art/arsenal';
-import { CORES, CORE_KINDS, type CoreKind, HOT_LEVEL, LEVEL_AT, LEVEL_COLORS, LEVEL_NAMES, TWIN_LEVEL, WEAPONS, WEAPON_KINDS, type WeaponKind } from './data/arms';
+import { CORES, CORE_KINDS, type CoreKind, HOT_LEVEL, LEVEL_AT, LEVEL_COLORS, LEVEL_NAMES, levelOf, TWIN_LEVEL, WEAPONS, WEAPON_KINDS, type WeaponKind } from './data/arms';
 import { BILE, BLAZE, DREAD_ORDER, type EType, GAZE, GOLD, GORY, GRAVE, INTRO_ORDER, INTROS, KEEN, type Mark, MARKS, SOUL_OF, WINE, WISP } from './data/enemies';
 import { type Lesson, LESSON_ORDER, LESSONS } from './data/lessons';
 import { type MutId, PERKS, PERK_IDS, type PerkId } from './data/perks';
 import type { Arc, Blade, Blast, Controls, Decal, Enemy, FlashLight, Missile, Pickup, PickupKind, Ring, Shatter, Shot, Spatter, Tracer, V3, Vortex, Wisp } from './entities';
-import { BLOOD, BURN_TIME, DASH_STEP, EMBER_COLS, EYE, FLAME, FROST, GRAVITY, ICE, INTRO_TIME, LIFE_COOL, mix3, PLAYER_R, S_CHASE, S_DOWN, S_DYING, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, SPARK, SPEED, WHITE } from './common';
+import { BLOOD, BURN_TIME, DASH_STEP, EMBER_COLS, EYE, FLAME, FROST, GRAVITY, ICE, INTRO_TIME, LIFE_COOL, mix3, PLAYER_R, S_DOWN, S_DYING, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, SPARK, SPEED, WHITE } from './common';
 import { FLOOD_SLOW, Flood, SPRAY, WATER_SLOW } from './mechanics/flood';
 import { Gates } from './mechanics/gates';
 import { Doors } from './mechanics/doors';
@@ -50,6 +51,7 @@ import { Squads } from './ai/squads';
 import { Brood } from './ai/brood';
 import { Rifts } from './ai/rifts';
 import { Director } from './ai/director';
+import { Discharge, DISCHARGE_LEVEL } from './weapons/discharge';
 
 // ---------------------------------------------------------------- Glut
 
@@ -89,12 +91,6 @@ export const LORE = { seen: 0, more: 0, cores: 0, arms: 0, dread: 0 };
 const MARK_CHANCE = 0.07,
   MARK_MAX = 0.3;
 
-
-const levelOf = (heat: number): number => {
-  let l = 1;
-  for (let i = 1; i < LEVEL_AT.length; i++) if (heat >= LEVEL_AT[i]) l = i + 1;
-  return l;
-};
 /** Ein Level fällt erst, wenn der Rausch so weit unter die Schwelle sinkt – sonst flackert die zweite Waffe */
 const LEVEL_HYST = 0.03;
 /** zusätzliche Schüsse pro Sekunde durch die zweite Waffe */
@@ -209,20 +205,15 @@ const PULL_R = 3.6,
   PULL_TICK = 0.4,
   PULL_END = 1,
   PULL_MERGE = 1.3;
-/** Frostnova: so lange erstarrt, was die Entladung mit geladenem Frost-Kern erfasst */
-const NOVA_CHILL = 2.5;
 
 /** Höhe, in der der Kern über dem Altar kreist, und Abstand, ab dem er dem Spieler zufliegt */
 const ALTAR_Y = 0.66;
 const ALTAR_REACH = 2.5;
 
-// ---------------------------------------------------------------- Entladung
+// (Entladung: weapons/discharge.ts)
 
-/** Ab diesem Rausch-Level lässt sich die Entladung zünden */
-export const DISCHARGE_LEVEL = 3;
-const DISCHARGE_DMG = [0, 0, 0, 4, 6, 9, 14];
-/** Pause zwischen zwei Entladungen – im dichten Gedränge wäre der Rausch sonst sofort wieder da */
-const DISCHARGE_COOL = 4;
+// ---------------------------------------------------------------- Herzen
+
 /**
  * Mindestabstand zwischen zwei Herzen bzw. Overdrives: viele Kills sollen nicht unbegrenzt
  * heilen. Die Gruft wird mit jeder Welle geiziger (HEART_COOL + Welle * HEART_COOL_WAVE).
@@ -235,7 +226,6 @@ const HEART_COOL_WAVE = 0.2;
  * Heilquelle, die nie versiegt.
  */
 const VAMP_COOL_WAVE = 0.05;
-const dischargeRadius = (level: number): number => 3 + 0.9 * (level - 2);
 
 // ---------------------------------------------------------------- Kraftgaben, Lebenslichter, Seelen
 
@@ -248,8 +238,6 @@ const POWER_CHANCE = 0.016,
 const POWER_KINDS: PickupKind[] = ['over', 'frost', 'ward'];
 /** Raureif: so lange erstarrt die Brut (wie langsam sie dann ist: brood.slowOf) */
 export const FROST_TIME = 5;
-/** Frosthauch (Segen): so lange erstarrt, was die Entladung trifft */
-const CHILL_TIME = 3;
 const FROST_TINT: RGB = [0.6, 0.82, 1.15];
 /** So viele Schutzsiegel trägt man höchstens */
 const WARD_MAX = 3;
@@ -472,7 +460,7 @@ export class Game {
   armLog: Partial<Record<WeaponKind, number>> = {};
   // was die Kerne in die Welt setzen: Eissplitter, Geister, Sägeblätter, Schlünde
   private shatters: Shatter[] = [];
-  private fuses: Shatter[] = [];
+  fuses: Shatter[] = [];
   wisps: Wisp[] = [];
   blades: Blade[] = [];
   vortices: Vortex[] = [];
@@ -481,19 +469,11 @@ export class Game {
   /** gerade schlägt ein Geist zu (was dabei fällt, kehrt nicht wieder) */
   private haunted = false;
 
-  // Entladung
-  dischargeCool = 0;
-  discharges = 0;
-  /** ... und wie viele davon ein geladener Kern gefärbt hat */
-  novas = 0;
+  /** Entladung, Kern-Entladung und Schockwelle (weapons/discharge.ts) */
+  readonly discharge = new Discharge(this);
   corePicks = 0;
   /** Wie oft die Glut den Spieler verbrannt hat. */
   scorches = 0;
-  /** > 0, solange der Hinweis auf die Entladung eingeblendet wird */
-  tipT = 0;
-  private tipShown = false;
-  private quiet = false;
-  private killMul = 0;
   private heartCool = 0;
 
   // Kraftgaben und Seelen
@@ -836,10 +816,6 @@ export class Game {
     return this.core ? CORES[this.core].col : LEVEL_COLORS[this.level];
   }
 
-  get canDischarge(): boolean {
-    return !this.dead && this.level >= DISCHARGE_LEVEL && this.dischargeCool <= 0;
-  }
-
   /** Unter diesen Wert kühlt der Rausch nicht von selbst ab – er steigt mit den Wellen leicht an */
   private get heatFloor(): number {
     return Math.min(0.3, Math.max(0, this.wave - 1) * 0.03);
@@ -949,7 +925,7 @@ export class Game {
     this.screenFlash = Math.max(0, this.screenFlash - dt * 5);
     this.bannerT = Math.max(0, this.bannerT - dt);
     this.popupT = Math.max(0, this.popupT - dt);
-    this.tipT = Math.max(0, this.tipT - dt);
+    this.discharge.tipT = Math.max(0, this.discharge.tipT - dt);
     this.iframes = Math.max(0, this.iframes - dt);
     this.multiT2 = Math.max(0, this.multiT2 - dt);
     this.wardFlash = Math.max(0, this.wardFlash - dt * 3);
@@ -1178,13 +1154,13 @@ export class Game {
         this.sfx.coreEnd();
       }
     }
-    this.dischargeCool = Math.max(0, this.dischargeCool - dt);
+    this.discharge.cool = Math.max(0, this.discharge.cool - dt);
     this.heartCool = Math.max(0, this.heartCool - dt);
     this.powerCool = Math.max(0, this.powerCool - dt);
     this.lifeCool = Math.max(0, this.lifeCool - dt);
     this.frost = Math.max(0, this.frost - dt);
     this.coreRain = Math.max(0, this.coreRain - dt);
-    if (alt) this.discharge();
+    if (alt) this.discharge.fire();
     if (swap && this.arm && this.armAmmo > 0) {
       this.armOut = !this.armOut;
       this.armCool = Math.max(this.armCool, 0.25);
@@ -1321,7 +1297,7 @@ export class Game {
    * die Höhe findet der Schuss von selbst – solange kein Gelände dazwischenliegt, etwa die Kante
    * einer Terrasse, hinter der das Monster steht.
    */
-  private rayHit(e: Enemy, dx: number, dz: number, maxT: number): number {
+  rayHit(e: Enemy, dx: number, dz: number, maxT: number): number {
     if (e.state === S_DYING || (e.state === S_SPAWN && e.t < 0.2)) return -1;
     // ein Schemen, der sich gerade auflöst, ist nicht zu fassen
     if (e.state === S_FADE && e.t > FADE_TIME * 0.4) return -1;
@@ -1873,7 +1849,7 @@ export class Game {
   }
 
   /** Blitz-Kern: der Treffer springt auf die nächsten Monster über. */
-  private chain(from: Enemy, fromY: number): void {
+  chain(from: Enemy, fromY: number): void {
     const A = this.arena;
     const hit: Enemy[] = [from];
     const pts = [from.x, fromY, from.z];
@@ -2000,7 +1976,7 @@ export class Game {
   }
 
   /** Geister-Kern: ein Gefallener kehrt als Geist zurück. kick = wie heftig er aus dem Leib fährt. */
-  private haunt(x: number, y: number, z: number, kick = 2.6): void {
+  haunt(x: number, y: number, z: number, kick = 2.6): void {
     if (this.wisps.length >= GHOST_MAX) return;
     const a = Math.random() * 6.283;
     this.wisps.push({ x, y, z, vx: Math.cos(a) * kick, vy: rand(2.4, 3.6), vz: Math.sin(a) * kick, t: 0, target: null, seed: a });
@@ -2083,7 +2059,7 @@ export class Game {
   }
 
   /** Säge-Kern: wirft ein Sägeblatt in Richtung a. lat = seitlicher Versatz der feuernden Waffe. */
-  private throwBlade(a: number, lat = 0): void {
+  throwBlade(a: number, lat = 0): void {
     const dx = Math.cos(a),
       dz = Math.sin(a);
     const y = this.y + SAW_Y;
@@ -2243,221 +2219,6 @@ export class Game {
     this.vortices = this.vortices.filter((v) => v.t < v.life);
   }
 
-  /** Ein Strahl vom Spieler aus, der alles auf seiner Bahn trifft (für den Splitterkranz). */
-  private lance(a: number, range: number, dmg: number, col: RGB): void {
-    const A = this.arena;
-    const dx = Math.cos(a),
-      dz = Math.sin(a);
-    const y = this.y + 0.5;
-    const wallT = A.rayLevel(this.x, this.z, y, dx, dz, range);
-    const farT = A.hasHeights ? A.ray(this.x, this.z, dx, dz, range, A.shot) : wallT;
-    for (const e of this.enemies) {
-      const t = this.rayHit(e, dx, dz, farT);
-      if (t >= 0) this.damage(e, dmg, dx, dz, this.x + dx * t, e.y + e.def.fly + e.def.h * 0.5, this.z + dz * t, true);
-    }
-    this.tracers.push({ ax: this.x + dx * 0.3, ay: y, az: this.z + dz * 0.3, bx: this.x + dx * wallT, by: y, bz: this.z + dz * wallT, t: 0, life: 0.16, col, w: 0.024 });
-  }
-
-  /**
-   * Kern-Entladung: mit geladenem Kern nimmt die Entladung dessen Wesen an. Das kommt zur
-   * Schockwelle hinzu – die bleibt, was sie ist: der Notausgang.
-   */
-  private nova(core: CoreKind, lv: number, R: number): void {
-    const A = this.arena;
-    const col = CORES[core].col;
-    const a0 = Math.random() * 6.283;
-    /** freie Stelle in Richtung a, höchstens d entfernt und vom Spieler aus zu sehen */
-    const spot = (a: number, d: number): [number, number] => {
-      const dx = Math.cos(a),
-        dz = Math.sin(a);
-      const t = Math.max(0.3, Math.min(d, A.ray(this.x, this.z, dx, dz, d, A.shot) - 0.4));
-      return [this.x + dx * t, this.z + dz * t];
-    };
-    const reach = (e: Enemy, d: number): boolean => this.solidFoe(e) && Math.hypot(e.x - this.x, e.z - this.z) < d && A.los(this.x, this.z, e.x, e.z, A.shot);
-    switch (core) {
-      case 'split': {
-        // Splitterkranz: Splitter nach allen Seiten, weit über die Welle hinaus
-        const n = 14 + lv * 2;
-        for (let i = 0; i < n; i++) this.lance(a0 + (i / n) * 6.283, R + 5, 2 + this.perks.heavy, col);
-        break;
-      }
-      case 'arc': {
-        // Gewitter: Blitze schlagen in die Nächsten ein, die die Welle überlebt haben, und springen weiter
-        const hit = this.enemies.filter((e) => reach(e, R + 6)).sort((p, q) => Math.hypot(p.x - this.x, p.z - this.z) - Math.hypot(q.x - this.x, q.z - this.z));
-        for (const e of hit.slice(0, 1 + lv)) {
-          if (e.state === S_DYING) continue;
-          const ey = e.y + e.def.fly + e.def.h * 0.55;
-          this.arcs.push({ pts: [this.x, this.y + 0.9, this.z, e.x, ey, e.z], t: 0, life: 0.2 });
-          this.damage(e, 2, 0, 0, e.x, ey, e.z, true);
-          this.chain(e, ey);
-        }
-        this.sfx.zap();
-        break;
-      }
-      case 'burn': {
-        // Feuersturm: alles ringsum fängt Feuer, weit über die Welle hinaus
-        for (const e of this.enemies) if (reach(e, R + 3.5)) e.burn = Math.max(e.burn, BURN_TIME * 1.3);
-        for (let i = 0; i < 46; i++) {
-          const a = Math.random() * 6.283,
-            d = rand(0.8, R + 3.5);
-          const [x, z] = spot(a, d);
-          this.parts.spawn(x, A.groundAt(x, z) + 0.05, z, rand(-0.4, 0.4), rand(1.2, 3.2), rand(-0.4, 0.4), rand(0.45, 0.9), 0.08, FLAME[i % 3], -1.4, 1);
-        }
-        break;
-      }
-      case 'frost': {
-        // Frostnova: auch wer jenseits der Welle steht, erstarrt – und zersplittert, wenn er so fällt
-        for (const e of this.enemies) if (reach(e, R + 3.5)) e.chill = Math.max(e.chill, NOVA_CHILL);
-        this.rings.push({ x: this.x, z: this.z, radius: R + 3.5, col: ICE, t: -0.05, life: 0.5, glow: 0.6 });
-        this.sfx.frost();
-        break;
-      }
-      case 'blast': {
-        // Sperrfeuer: ein Kranz aus Sprengladungen knapp jenseits der Welle, reihum gezündet
-        const n = 5 + lv;
-        for (let i = 0; i < n; i++) {
-          const [x, z] = spot(a0 + (i / n) * 6.283, R + 1.2);
-          this.fuses.push({ x, y: A.groundAt(x, z) + 0.5, z, delay: 0.08 + i * 0.04 });
-        }
-        break;
-      }
-      case 'ghost':
-        // Geistersturm: eine Schar Geister fährt aus – zu denen, die die Welle ohnehin freisetzt
-        for (let i = 0; i < 3 + lv; i++) this.haunt(this.x, this.y + 0.7, this.z, 4.5);
-        break;
-      case 'saw': {
-        // Sägenkranz: Blätter nach allen Seiten
-        const n = 6 + lv;
-        for (let i = 0; i < n; i++) this.throwBlade(a0 + (i / n) * 6.283);
-        break;
-      }
-      case 'pull':
-        // Mahlstrom: drei große Schlünde ringsum reißen fort, was nachrückt
-        for (let i = 0; i < 3; i++) {
-          const [x, z] = spot(a0 + i * 2.094, R + 0.8);
-          this.openVortex(x, z, 1.3);
-        }
-        break;
-    }
-  }
-
-  /**
-   * Entladung: zündet den Rausch als Schockwelle. Je höher das Level, desto
-   * größer und stärker – danach beginnt der Rausch von vorn. Kills durch die
-   * Welle heizen sofort wieder auf.
-   */
-  private discharge(): void {
-    if (this.dead) return;
-    if (!this.canDischarge) {
-      this.sfx.denied();
-      return;
-    }
-    const lv = this.level;
-    // mit geladenem Kern nimmt die Entladung dessen Farbe und Wesen an
-    const core = this.core;
-    const col = core ? CORES[core].col : LEVEL_COLORS[lv];
-
-    this.overdrive = 0;
-    // Nachhall: der halbe Rausch bleibt stehen
-    this.heat = this.perks.echo ? this.heat * 0.5 : 0;
-    this.level = levelOf(this.heat);
-    this.sinceKill = 0;
-    this.dischargeCool = DISCHARGE_COOL;
-    this.discharges++;
-    this.tipT = 0;
-    // kurz unverwundbar: die Welle ist auch der Notausgang
-    this.iframes = Math.max(this.iframes, 0.5);
-
-    // Punkte zählen noch mit dem alten Level; Level-Einblendungen bleiben stumm
-    this.quiet = true;
-    this.killMul = lv;
-    // Frosthauch: was die Welle erfasst, erstarrt – mit dem Frost-Kern erst recht
-    const R = dischargeRadius(lv);
-    this.shock(R, DISCHARGE_DMG[lv], 8 + lv * 1.6, col, 70, Math.max(this.perks.chill ? CHILL_TIME : 0, core === 'frost' ? NOVA_CHILL : 0));
-    if (core) {
-      this.nova(core, lv, R);
-      this.novas++;
-    }
-    this.quiet = false;
-    this.killMul = 0;
-
-    this.shake = Math.min(2.5, this.shake + 1.2 + lv * 0.2);
-    this.screenFlash = Math.max(this.screenFlash, 0.08 + lv * 0.015);
-    this.kicks[0] = this.kicks[1] = 2.4;
-    this.muzzle = 0;
-    this.popup = core ? CORES[core].nova + '!' : 'ENTLADUNG!';
-    this.popupCol = col;
-    this.popupT = core ? 1.4 : 1.1;
-    this.sfx.discharge(lv);
-  }
-
-  /**
-   * Schockwelle um den Spieler: Schaden und Rückstoß für alles in Sicht, Geschosse verpuffen.
-   * Kern der Entladung – und von Vergeltung, Phönix und Lebenslicht. sparks = Zahl der Funken,
-   * chill = so lange erstarrt, was getroffen wird (Frosthauch).
-   */
-  private shock(R: number, dmg: number, push: number, col: RGB, sparks: number, chill = 0): void {
-    const A = this.arena;
-    for (const e of this.enemies) {
-      if (e.state === S_DYING) continue;
-      const dx = e.x - this.x,
-        dz = e.z - this.z;
-      const d = Math.hypot(dx, dz) || 0.001;
-      if (d > R + e.def.radius || !A.los(this.x, this.z, e.x, e.z, A.shot)) continue;
-      // wer überlebt, wird weggeschleudert und aus dem Angriff gerissen – nur der Fürst steht wie ein Fels
-      if (e.type !== 'lord') {
-        const p = push * (0.3 + 0.7 * Math.min(1, e.def.knock / 3.2));
-        e.kx += (dx / d) * p;
-        e.kz += (dz / d) * p;
-        if (e.state === S_WINDUP || e.state === S_LEAP) {
-          // auch den Häscher holt die Welle aus dem Satz
-          e.state = S_CHASE;
-          e.t = 0;
-          e.leapT = 0;
-          e.cool = e.type === 'leaper' ? 1.2 : 0.5;
-        }
-      }
-      // erst erstarrt es, dann trifft die Welle: so zersplittert mit dem Frost-Kern auch, was sie erschlägt
-      if (chill > 0) e.chill = Math.max(e.chill, chill);
-      this.damage(e, dmg, 0, 0, e.x, e.y + e.def.fly + e.def.h * 0.5, e.z, true, true);
-      // alle Getroffenen blitzen gleichzeitig – gedämpft, sonst wird das Bild weiß
-      e.flash = Math.min(e.flash, 0.5);
-      if (chill > 0 && e.state !== S_DYING) {
-        this.parts.burst(e.x, e.y + e.def.fly + e.def.h * 0.5, e.z, 6, FROST, 1.6, 0.5, 0.045, 0.5);
-      }
-    }
-    for (const s of this.shots.list) if (Math.hypot(s.x - this.x, s.z - this.z) < R) s.life = 0;
-    for (const s of this.toad.globs) {
-      if (s.done || Math.hypot(s.x - this.x, s.z - this.z) >= R) continue;
-      s.done = true;
-      this.parts.burst(s.x, s.y, s.z, 10, BILE, 3, 0.4, 0.05, 1);
-    }
-    // ... und die Versuchstanks ringsum bersten
-    if (this.lab.tanks.length) this.lab.burstTanks(this.x, this.z, R);
-
-    // Wucht
-    this.rings.push({ x: this.x, z: this.z, radius: R, col, t: 0, life: 0.45, glow: 1.25 });
-    this.rings.push({ x: this.x, z: this.z, radius: R * 0.7, col: WHITE, t: -0.07, life: 0.38, glow: 0 });
-    for (let i = 0; i < sparks; i++) {
-      const a = (i / sparks) * 6.283 + rand(-0.05, 0.05);
-      const sp = R * rand(2.2, 3.1);
-      const k = rand(0.6, 1.2);
-      this.parts.spawn(
-        this.x + Math.cos(a) * 0.5,
-        this.y + rand(0.08, 0.5),
-        this.z + Math.sin(a) * 0.5,
-        Math.cos(a) * sp,
-        rand(0, 1.6),
-        Math.sin(a) * sp,
-        rand(0.22, 0.4),
-        0.055,
-        i & 3 ? [col[0] * k, col[1] * k, col[2] * k] : WHITE,
-        3,
-        1,
-      );
-    }
-  }
-
   /** breaker = Druckwelle oder Explosion: zerschlägt einen Schild und trifft trotzdem. */
   damage(e: Enemy, dmg: number, dx: number, dz: number, hx: number, hy: number, hz: number, byPlayer: boolean, breaker = false): void {
     if (e.state === S_DYING) return;
@@ -2572,7 +2333,7 @@ export class Game {
     if (byPlayer) {
       this.kills++;
       if (this.seals.now > 0) this.seals.charge();
-      const mul = this.killMul || this.level;
+      const mul = this.discharge.killMul || this.level;
       // Gezeichnete sind das Dreifache wert
       this.score += Math.round(d.score * mul * this.greed * (elite ? 3 : 1));
       if (elite) this.eliteKills++;
@@ -2602,7 +2363,7 @@ export class Game {
         this.healFlash = 1;
       }
       // Kills durch die Entladung heizen nur halb so stark auf – sie soll etwas kosten
-      this.addHeat((this.killMul ? d.heat * 0.5 : d.heat) * (elite ? 2 : 1) * (this.mutator === 'hunt' ? 2 : 1));
+      this.addHeat((this.discharge.killMul ? d.heat * 0.5 : d.heat) * (elite ? 2 : 1) * (this.mutator === 'hunt' ? 2 : 1));
       // wer tötet, behält seinen Kern
       if (this.core && this.coreRefill) {
         // (Wichte und Blutschwingen kommen zu fünft und sind billig: jede lädt nur ein Viertel nach)
@@ -2761,11 +2522,11 @@ export class Game {
     if (lv > this.level) {
       this.level = lv;
       this.bestLevel = Math.max(this.bestLevel, lv);
-      if (lv >= DISCHARGE_LEVEL && !this.tipShown) {
-        this.tipShown = true;
-        this.tipT = 5;
+      if (lv >= DISCHARGE_LEVEL && !this.discharge.tipShown) {
+        this.discharge.tipShown = true;
+        this.discharge.tipT = 5;
       }
-      if (this.quiet) return;
+      if (this.discharge.quiet) return;
       this.popup = LEVEL_NAMES[lv];
       this.popupCol = LEVEL_COLORS[lv];
       this.popupT = 1.5;
@@ -2930,7 +2691,7 @@ export class Game {
       // Vergeltung: jeder Treffer schlägt als kleine Druckwelle zurück
       this.thornCool = THORN_COOL;
       const n = this.perks.thorn;
-      this.shock(2.4 + 0.6 * n, 1 + 2 * n, 9, PERKS.thorn.col, 30);
+      this.discharge.shock(2.4 + 0.6 * n, 1 + 2 * n, 9, PERKS.thorn.col, 30);
     }
   }
 
@@ -2991,7 +2752,7 @@ export class Game {
     this.revives++;
     this.hp = Math.ceil(this.maxHp * 0.5);
     this.iframes = 2.2;
-    this.shock(6.5, 10, 14, col, 90);
+    this.discharge.shock(6.5, 10, 14, col, 90);
     this.popup = text;
     this.popupCol = col;
     this.popupT = 2.2;
@@ -3128,9 +2889,9 @@ export class Game {
             this.level = 6;
             this.bestLevel = 6;
           }
-          if (!this.tipShown) {
-            this.tipShown = true;
-            this.tipT = 5;
+          if (!this.discharge.tipShown) {
+            this.discharge.tipShown = true;
+            this.discharge.tipT = 5;
           }
           this.popup = 'OVERDRIVE!';
           this.popupCol = [1, 0.9, 0.3];

@@ -1,11 +1,12 @@
 // HUD und Menüs. Alles wird in denselben Niedrig-Auflösungs-Puffer gezeichnet
 // wie die Welt und bekommt dadurch Bloom und Röhren-Look gratis dazu.
-import { AUTO_RANGE, CANDLE, DISCHARGE_LEVEL, FROST_TIME, SOUL, type Game } from './game/game';
+import { AUTO_RANGE, CANDLE, FROST_TIME, SOUL, type Game } from './game/game';
 import { CORES, HOT_LEVEL, LEVEL_COLORS, TWIN_LEVEL, WEAPONS } from './game/data/arms';
 import { INFERNO, MARKS, WINE } from './game/data/enemies';
 import { MUTATORS, PERKS, type PerkId } from './game/data/perks';
 import { FLOOD_TOP } from './game/arena';
 import { EYE, FROST, RIME } from './game/common';
+import { DISCHARGE_LEVEL } from './game/weapons/discharge';
 import { TRACK_LOST } from './game/ai/brood';
 import { RIFT } from './game/ai/rifts';
 import { GATE_DUE, GATE_FREE, GATE_SHUT } from './game/mechanics/gates';
@@ -923,7 +924,7 @@ function drawDead(r: Renderer, g: Game, ui: Ui): void {
     keyLine(r, rausch, cx, (cy += 10), DIM, LAV);
     const more: [string, string, RGB][] = [
       ['KERNE', '' + g.corePicks, LAV],
-      ['ENTLADUNGEN', '' + g.discharges, LAV],
+      ['ENTLADUNGEN', '' + g.discharge.count, LAV],
     ];
     if (g.lord.kills > 0) more.push(['FÜRSTEN', '' + g.lord.kills, CURSE]);
     keyLine(r, more, cx, (cy += 10), DIM, LAV);
@@ -1369,7 +1370,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     hud.text('x' + g.level, W - 8, H - 24, 2, lvCol, 1, 0.2 + g.heat * 0.5);
 
     // ---- Entladung: ab x3 bereit (Marke über der Leiste, Symbol daneben bzw. Touch-Knopf)
-    const ready = g.canDischarge;
+    const ready = g.discharge.ready;
     const beat = 0.85 + 0.15 * Math.sin(ui.clock * 9);
     // mit geladenem Kern trägt die Entladung dessen Farbe: sie wird zur Kern-Entladung
     const dBase = g.core ? CORES[g.core].col : lvCol;
@@ -1393,7 +1394,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     if (g.dashTipT > 0 && g.dashes === 0) {
       // der erste Fürst zaubert, und gesprungen wurde noch nie: jetzt wäre der Moment
       if (Math.floor(ui.clock * 5) & 1) hud.text(ui.touch ? 'KNOPF RECHTS UNTEN: SPRUNG!' : ui.pad ? 'A: SPRUNG!' : 'SHIFT: SPRUNG!', cx, H / 2 - 30, 1, CYAN, 0.5, 0.8);
-    } else if (g.tipT > 0 && ready && Math.floor(ui.clock * 3) % 3 !== 0) {
+    } else if (g.discharge.tipT > 0 && ready && Math.floor(ui.clock * 3) % 3 !== 0) {
       hud.text(ui.touch ? 'KNOPF RECHTS: ENTLADUNG' : ui.pad ? 'B: ENTLADUNG' : 'RECHTSKLICK: ENTLADUNG', cx, H / 2 - 30, 1, lvCol, 0.5, 0.6);
     }
 
