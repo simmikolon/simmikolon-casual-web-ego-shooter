@@ -2,16 +2,18 @@
 // eine Pfütze (puddles), die den Spieler verätzt – und die Brut. Gallerte trinken sie und hinterlassen
 // beim Zerplatzen ihre eigene (TOXIC_POOL, kill()).
 //
-// Der Bot weicht globs und puddles aus, draw() zeichnet beide.
+// Der Bot weicht globs und puddles aus; Game.draw() ruft lights, drawPuddles (unter den Monstern) und drawGlobs
+// an ihrer Stelle.
 import type { Enemy, Glob, Puddle } from '../entities';
 import type { Game } from '../game';
+import type { LightSet, Renderer } from '../../gfx/renderer';
 import { clamp, lerp, rand } from '../../core/util';
-import { FROST_SLOW, PLAYER_R, S_CHASE, S_RECOVER, S_WINDUP } from '../common';
+import { FROST_SLOW, PLAYER_R, S_CHASE, S_RECOVER, S_WINDUP, WHITE } from '../common';
 import { BILE, type EType } from '../data/enemies';
 import { tmpDir } from './common';
 
-/** Radius von Einschlag und Pfütze – draw() zeigt damit, wo die Galle landet */
-export const GLOB_R = 1.15;
+/** Radius von Einschlag und Pfütze – das Mal am Boden zeigt damit, wo die Galle landet */
+const GLOB_R = 1.15;
 /** ... Dauer der Pfütze, ihr Schaden und Takt – und so viele liegen höchstens da */
 const PUDDLE_TIME = 5.5,
   PUDDLE_DMG = 4,
@@ -248,5 +250,44 @@ export class Toad {
     }
     g.sfx.sizzle(true);
     if (g.hp <= 0) g.die();
+  }
+
+  /** Galle leuchtet in der Luft und am Boden. */
+  lights(L: LightSet, time: number): void {
+    for (const s of this.globs) L.add(s.x, s.y, s.z, 3.4, 0.12, 0.95, 0.7);
+    for (const p of this.puddles) {
+      const k = Math.min(1, p.t * 6, (p.life - p.t) / 1.2) * (0.55 + 0.08 * Math.sin(time * 9 + p.rot));
+      L.add(p.x, p.y + 0.35, p.z, 2.4, 0.07 * k, 0.6 * k, 0.45 * k);
+    }
+  }
+
+  /** Pfützen: ein leuchtender Fleck mit hellem Rand – wo der endet, ist man sicher. */
+  drawPuddles(r: Renderer, time: number): void {
+    for (let i = 0; i < this.puddles.length; i++) {
+      const p = this.puddles[i];
+      const k = Math.min(1, (p.life - p.t) / 1.2);
+      const fade = Math.min(1, p.t * 6) * k;
+      const rad = p.r * (0.6 + 0.4 * k);
+      const pulse = 0.85 + 0.15 * Math.sin(time * 7 + p.rot * 3);
+      r.decals.floorQuad(r.rects['splat' + (i % 3)], p.x, p.y + 0.014, p.z, rad * 2.4, p.rot, WHITE, BILE, fade * 0.7, 1);
+      r.add.floorDisc(p.x, p.y + 0.02, p.z, rad, 0.04, 0.5, 0.36, 0.2 * fade * pulse);
+      r.add.ring(p.x, p.y + 0.022, p.z, rad, BILE[0], BILE[1], BILE[2], 0.3 * fade * pulse);
+    }
+  }
+
+  /** Galle im Flug – und am Boden das Mal, wo sie gleich aufschlägt. */
+  drawGlobs(r: Renderer, time: number, rx: number, rz: number): void {
+    const g = this.g;
+    const A = g.arena;
+    for (const s of this.globs) {
+      const sz = 0.44 + 0.04 * Math.sin(time * 20 + s.tx);
+      r.world.billboard(r.rects['bile' + (Math.floor(time * 12) & 1)], rx, rz, s.x, s.y - sz * 0.5, s.z, sz, sz, WHITE);
+      const fy = (A.inLava(s.tx, s.tz) ? A.surfaceAt(s.tx, s.tz) : Math.max(A.groundAt(s.tx, s.tz), g.flood.level)) + 0.03;
+      const k = clamp(s.t / s.T, 0, 1);
+      const pulse = 0.65 + 0.35 * Math.sin(time * 26);
+      r.add.ring(s.tx, fy, s.tz, GLOB_R * (1.8 - 0.8 * k), BILE[0], BILE[1], BILE[2], 0.3 + 0.5 * k);
+      r.add.floorDisc(s.tx, fy - 0.005, s.tz, GLOB_R, 0.05, 0.7, 0.5, (0.08 + 0.3 * k) * pulse);
+      r.shadows.floorDisc(s.x, A.groundAt(s.x, s.z) + 0.01, s.z, 0.16, 0, 0, 0, 0.4);
+    }
   }
 }

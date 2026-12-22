@@ -38,7 +38,7 @@ import { Thief } from './ai/thief';
 import { Leaper } from './ai/leaper';
 import { FIREBALL, Pyro } from './ai/pyro';
 import { Basilisk } from './ai/basilisk';
-import { GLOB_R, Toad } from './ai/toad';
+import { Toad } from './ai/toad';
 import { Flayer } from './ai/flayer';
 import { Bat, BAT_HEART, BAT_STOOP } from './ai/bat';
 import { DOWN_GRACE, DOWN_STIR, DOWN_TIME, Foot, HOP_AIR } from './ai/foot';
@@ -1971,13 +1971,9 @@ export class Game {
     if (this.lab.lasers.length || this.lab.tanks.length) this.lab.lights(r, cam, time);
     // Unwetter: Male glimmen schwefelgelb; getroffene Ableiter glühen nach
     this.storm.lights(L);
-    // die neue Brut: Galle leuchtet in der Luft und am Boden; Unke und Glöckner glühen auf, wenn sie ausholen
-    for (const s of this.toad.globs) L.add(s.x, s.y, s.z, 3.4, 0.12, 0.95, 0.7);
-    for (const p of this.toad.puddles) {
-      const k = Math.min(1, p.t * 6, (p.life - p.t) / 1.2) * (0.55 + 0.08 * Math.sin(time * 9 + p.rot));
-      L.add(p.x, p.y + 0.35, p.z, 2.4, 0.07 * k, 0.6 * k, 0.45 * k);
-    }
+    this.toad.lights(L, time);
     this.vortices.lights(L, time);
+    // Unke und Glöckner glühen auf, wenn sie ausholen
     for (const e of this.enemies) {
       if (e.type === 'toad' && e.state === S_WINDUP) {
         const k = Math.min(1, e.t / e.def.windup);
@@ -2167,17 +2163,7 @@ export class Game {
       r.decals.floorQuad(r.rects['splat' + d.spr], d.x, d.y + 0.012, d.z, d.size, d.rot, tmpL, d.col, fade, 0.3);
     }
 
-    // ---- Pfützen der Unken: ein leuchtender Fleck mit hellem Rand – wo der endet, ist man sicher
-    for (let i = 0; i < this.toad.puddles.length; i++) {
-      const p = this.toad.puddles[i];
-      const k = Math.min(1, (p.life - p.t) / 1.2);
-      const fade = Math.min(1, p.t * 6) * k;
-      const rad = p.r * (0.6 + 0.4 * k);
-      const pulse = 0.85 + 0.15 * Math.sin(time * 7 + p.rot * 3);
-      r.decals.floorQuad(r.rects['splat' + (i % 3)], p.x, p.y + 0.014, p.z, rad * 2.4, p.rot, WHITE, BILE, fade * 0.7, 1);
-      r.add.floorDisc(p.x, p.y + 0.02, p.z, rad, 0.04, 0.5, 0.36, 0.2 * fade * pulse);
-      r.add.ring(p.x, p.y + 0.022, p.z, rad, BILE[0], BILE[1], BILE[2], 0.3 * fade * pulse);
-    }
+    this.toad.drawPuddles(r, time);
 
     // ---- Monster
     for (const e of this.enemies) {
@@ -2508,17 +2494,7 @@ export class Game {
       // (der Feuerball lodert: sein Schein flackert)
       else if (ball) r.add.disc(rx, rz, s.x, s.y, s.z, 0.5, BLAZE[0], BLAZE[1], BLAZE[2], 0.2 + 0.08 * Math.sin(time * 37 + s.life * 9));
     }
-    // Galle im Flug – und am Boden das Mal, wo sie gleich aufschlägt
-    for (const s of this.toad.globs) {
-      const sz = 0.44 + 0.04 * Math.sin(time * 20 + s.tx);
-      r.world.billboard(r.rects['bile' + (Math.floor(time * 12) & 1)], rx, rz, s.x, s.y - sz * 0.5, s.z, sz, sz, WHITE);
-      const fy = (A.inLava(s.tx, s.tz) ? A.surfaceAt(s.tx, s.tz) : Math.max(A.groundAt(s.tx, s.tz), this.flood.level)) + 0.03;
-      const k = clamp(s.t / s.T, 0, 1);
-      const pulse = 0.65 + 0.35 * Math.sin(time * 26);
-      r.add.ring(s.tx, fy, s.tz, GLOB_R * (1.8 - 0.8 * k), BILE[0], BILE[1], BILE[2], 0.3 + 0.5 * k);
-      r.add.floorDisc(s.tx, fy - 0.005, s.tz, GLOB_R, 0.05, 0.7, 0.5, (0.08 + 0.3 * k) * pulse);
-      r.shadows.floorDisc(s.x, A.groundAt(s.x, s.z) + 0.01, s.z, 0.16, 0, 0, 0, 0.4);
-    }
+    this.toad.drawGlobs(r, time, rx, rz);
     for (const o of this.lord.omens) {
       const fy = A.surfaceAt(o.x, o.z) + 0.03;
       if (o.t < o.at) {
