@@ -15,8 +15,8 @@ import { ARSENAL } from '../art/arsenal';
 import { CORES, CORE_KINDS, type CoreKind, HOT_LEVEL, LEVEL_AT, LEVEL_COLORS, LEVEL_NAMES, TWIN_LEVEL, WEAPONS, WEAPON_KINDS, type WeaponKind } from './data/arms';
 import { ASH, ASH_LORD, BILE, BLAZE, BRASS, DREAD_ORDER, ENEMIES, type EType, GAZE, GOLD, GORY, GRAVE, HELL_LORD, INFERNO, INTROS, INTRO_ORDER, KEEN, MARKS, MARK_IDS, type Mark, PLASM, SOUL_OF, SQUADS, TECH_LORD, WINE, WISP } from './data/enemies';
 import { MUTATORS, MUT_IDS, type MutId, PERKS, PERK_IDS, type PerkId } from './data/perks';
-import type { Arc, Blade, Blast, Controls, Decal, Enemy, FlashLight, Hatch, Missile, Omen, Pickup, PickupKind, Rift, Ring, Shatter, Shot, Spatter, Tracer, V3, Vortex, Wisp } from './entities';
-import { BURN_TIME, DASH_STEP, DUST, EMBER_COLS, EYE, FLAME, FROST, FROST_SLOW, GRAVITY, ICE, INTRO_TIME, mix3, PLAYER_R, RIME, S_CHASE, S_DOWN, S_DYING, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, SPARK, WHITE } from './common';
+import type { Arc, Blade, Blast, Controls, Decal, Enemy, FlashLight, Missile, Omen, Pickup, PickupKind, Rift, Ring, Shatter, Shot, Spatter, Tracer, V3, Vortex, Wisp } from './entities';
+import { BURN_TIME, DASH_STEP, EMBER_COLS, EYE, FLAME, FROST, FROST_SLOW, GRAVITY, ICE, INTRO_TIME, mix3, PLAYER_R, RIME, S_CHASE, S_DOWN, S_DYING, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, SPARK, WHITE } from './common';
 import { FLOOD_SLOW, Flood, SPRAY, TIDE, WATER_SLOW, WATER_SLOW_MOB } from './mechanics/flood';
 import { Gates } from './mechanics/gates';
 import { Doors } from './mechanics/doors';
@@ -39,9 +39,10 @@ import { Thief, THIEF_FROM } from './ai/thief';
 import { Leaper } from './ai/leaper';
 import { BALL_R, FIREBALL, Pyro } from './ai/pyro';
 import { Basilisk } from './ai/basilisk';
-import { GLOB_R, Toad, TOXIC_POOL } from './ai/toad';
+import { GLOB_R, Toad } from './ai/toad';
 import { Flayer } from './ai/flayer';
 import { Bat, BAT_FALL, BAT_FIRST0, BAT_FIRST1, BAT_FROM, BAT_HEART, BAT_LIFT, BAT_PACK, BAT_STOOP, BAT_TIGHT } from './ai/bat';
+import { DOWN_GRACE, DOWN_STIR, DOWN_TIME, Foot, HOP_AIR, IMP_PACK } from './ai/foot';
 
 const SPEED = 5.4;
 
@@ -447,26 +448,6 @@ const BLOOD_MOON = {
 const TOXIC_TINT: RGB = [0.55, 1.35, 0.4];
 /** Glöckner: Ton dessen, wer in Raserei ist (ai/ringer.ts) */
 const FRENZY_TINT: RGB = [1.1, 0.74, 0.5];
-/** Gallerte: dieser Teil eines Hüpfers ist der Satz, der Rest das Zusammensacken */
-const HOP_AIR = 0.6;
-/** Ein Gallert zerplatzt in zwei der nächstkleineren Art */
-const SPLIT: Partial<Record<EType, EType>> = { slime: 'slimeM', slimeM: 'slimeS' };
-
-// ---------------------------------------------------------------- Das Grauen
-
-/**
- * Wiedergänger: so lange liegt sein Gebein, bevor er wieder aufsteht (davon zuletzt so lange zuckend),
- * so viel hält der Haufen aus, im ersten Augenblick ist er nicht zu treffen – und so lange braucht
- * er zum Aufstehen.
- */
-const DOWN_TIME = 2.9,
-  DOWN_STIR = 0.9,
-  DOWN_HP = 2,
-  DOWN_GRACE = 0.3,
-  RISE_TIME = 0.55;
-/** Wichte kommen im Rudel: so viele auf einmal – und so weit schlagen sie im Lauf Haken (rad) */
-const IMP_PACK = 5,
-  IMP_WEAVE = 0.6;
 /**
  * Wichte und Feuerteufel sind Beigabe: sie kommen zum übrigen Nachschub hinzu, nicht an seiner
  * Stelle. Ihr Auftritt verbraucht deshalb nur diesen Bruchteil des Takts, in dem der Regisseur
@@ -925,8 +906,8 @@ export class Game {
   readonly toad = new Toad(this);
   readonly flayer = new Flayer(this);
   readonly bat = new Bat(this);
+  readonly foot = new Foot(this);
   shots: Shot[] = [];
-  private hatch: Hatch[] = [];
   /** Säge und Schrot zerfetzen: was sie fällen, steht nicht wieder auf (nur während ihres Treffers gesetzt) */
   private rend = false;
   /** der Klageschrei, den wailRay zuletzt auf dem Strahl gefunden hat */
@@ -935,8 +916,7 @@ export class Game {
   hurtLog: Record<string, number> = {};
   /** ... und wie viele von jeder Art angetreten sind */
   spawnLog: Partial<Record<EType, number>> = {};
-  /** Auswertung: aufgestandene Wiedergänger, abgeschossene Klageschreie */
-  risen = 0;
+  /** Auswertung: abgeschossene Klageschreie */
   wailsShot = 0;
   /** Eigentore: Monster, die an der eigenen Brut zugrunde gingen (Galle, Häschersprung). */
   ownGoals = 0;
@@ -2820,47 +2800,8 @@ export class Game {
     if (e.hp > 0) return;
     // Der Wiedergänger sackt unter Kugeln nur zusammen. Druckwelle und Explosion, Feuer und Frost,
     // Säge und Schrot zerschlagen ihn gleich ganz.
-    if (e.lives > 0 && !breaker && !this.rend && e.burn <= 0 && this.slowOf(e) >= 1) this.collapse(e, byPlayer);
+    if (e.lives > 0 && !breaker && !this.rend && e.burn <= 0 && this.slowOf(e) >= 1) this.foot.collapse(e, byPlayer);
     else this.kill(e, byPlayer);
-  }
-
-  /**
-   * Der Wiedergänger fällt unter Kugeln: er sackt zu einem Haufen Gebein zusammen. Wer den nicht
-   * zerschlägt, hat ihn gleich wieder vor sich. Noch kein Kill – nur der Rausch bekommt seinen
-   * Teil, damit die Kette nicht reißt.
-   */
-  private collapse(e: Enemy, byPlayer: boolean): void {
-    const d = e.def;
-    e.lives--;
-    e.state = S_DOWN;
-    e.t = 0;
-    // (unter Morsch genügt auch beim Gebein ein Treffer)
-    e.hp = this.mutator === 'brittle' ? 1 : DOWN_HP;
-    e.flash = 1;
-    e.vx = e.vz = 0;
-    e.kx *= 0.3;
-    e.kz *= 0.3;
-    e.ward = 0;
-    e.daze = 0;
-    e.frenzy = 0;
-    this.parts.burst(e.x, e.y + d.h * 0.45, e.z, 14, d.gore, 3.2, 0.7, 0.06, 2.6, 0.3);
-    this.parts.burst(e.x, e.y + 0.1, e.z, 6, DUST, 2, 0.5, 0.05, 2, 0.2);
-    this.sfx.bones(this.volAt(e.x, e.z));
-    if (byPlayer) this.addHeat(d.heat * 0.5);
-  }
-
-  /** Das Gebein fügt sich wieder zusammen: der Wiedergänger steht auf – ein Mal. */
-  private arise(e: Enemy): void {
-    e.state = S_SPAWN;
-    e.t = 0;
-    e.spawnT = RISE_TIME;
-    e.hp = this.mutator === 'brittle' ? 1 : e.def.hp;
-    e.cool = 0.4;
-    e.track = Math.min(e.track, 0);
-    this.risen++;
-    this.parts.burst(e.x, e.y + 0.3, e.z, 12, GRAVE, 2.4, 0.6, 0.05, 2.5);
-    this.flashes.push({ x: e.x, y: e.y + 0.5, z: e.z, radius: 3.5, col: GRAVE, t: 0, life: 0.3, ball: 0 });
-    this.sfx.arise(this.volAt(e.x, e.z));
   }
 
   kill(e: Enemy, byPlayer: boolean): void {
@@ -2907,16 +2848,7 @@ export class Game {
       this.addDecal(e.x, e.z, 1.5, d.gore);
       this.shake = Math.min(2.5, this.shake + 0.5);
     }
-    // Gallerte zerplatzen in kleinere – die schlüpfen erst im nächsten Augenblick, damit dieselbe
-    // Explosion oder Druckwelle sie nicht gleich mit erwischt
-    const child = SPLIT[e.type];
-    if (child) {
-      this.hatch.push({ type: child, x: e.x, z: e.z, burn: e.burn, chill: e.chill, frenzy: e.frenzy, toxic: e.toxic, seed: Math.random() * 6.283 });
-      this.sfx.squelch(child === 'slimeS');
-    }
-    // ein giftiger Gallert hinterlässt, was er aufgesogen hat
-    const pool = e.toxic ? TOXIC_POOL[e.type] : undefined;
-    if (pool && this.toad.pool(e.x, e.z, e.y, pool[0], pool[1])) this.parts.burst(e.x, e.y + 0.15, e.z, 14, BILE, 3, 0.5, 0.05, 3, 0.4);
+    this.foot.falls(e);
     // Frost-Kern: wer erstarrt fällt, zersplittert im nächsten Augenblick
     if (this.core === 'frost' && !lord && (e.chill > 0 || this.frost > 0)) this.shatters.push({ x: e.x, y: cy, z: e.z, delay: SHATTER_DELAY });
     // Geister-Kern: was der Spieler erlegt, kehrt als Geist zurück
@@ -3124,7 +3056,7 @@ export class Game {
     this.sfx.perk();
   }
 
-  private addHeat(v: number): void {
+  addHeat(v: number): void {
     this.heat = Math.min(1, this.heat + v);
     this.sinceKill = 0;
     const lv = levelOf(this.heat);
@@ -3944,7 +3876,7 @@ export class Game {
     const px = this.x,
       pz = this.z;
     const terrain = A.hasHeights || A.hasWater;
-    if (this.hatch.length) this.hatchOut();
+    this.foot.hatchOut();
     let lost = 0;
     this.alb.tick(real);
     this.basilisk.tick();
@@ -4027,11 +3959,7 @@ export class Game {
         continue;
       }
       if (e.state === S_DOWN) {
-        // das Gebein des Wiedergängers: liegt still, beginnt zu zucken – und fügt sich wieder zusammen
-        if (e.t > DOWN_TIME - DOWN_STIR && Math.random() < dt * 16) {
-          this.parts.spawn(e.x + rand(-0.3, 0.3), e.y + rand(0.05, 0.35), e.z + rand(-0.3, 0.3), 0, rand(0.6, 1.7), 0, rand(0.3, 0.6), 0.045, GRAVE, -0.4, 1);
-        }
-        if (e.t >= DOWN_TIME) this.arise(e);
+        this.foot.lie(e, dt);
         continue;
       }
       e.cool -= dt;
@@ -4124,108 +4052,27 @@ export class Game {
         case 'slimeM':
         case 'slimeS':
         case 'imp':
-          if (e.state === S_CHASE) {
-            // Gallerte schnellen vor und sacken zusammen
-            const pace = d.hop ? ((e.anim * d.hop) % 1 < HOP_AIR ? 1.45 : 0.2) : 1;
-            wx = nx * spd * pace;
-            wz = nz * spd * pace;
-            if (e.type === 'imp' && see && dist > 1.6) {
-              // Wichte huschen im Zickzack heran, jeder in seinem Takt – erst kurz vor dem Ziel geradeaus
-              const weave = Math.sin(e.anim * 2.6 + e.seed) * IMP_WEAVE;
-              const cs = Math.cos(weave),
-                sn = Math.sin(weave);
-              wx = (nx * cs - nz * sn) * spd;
-              wz = (nx * sn + nz * cs) * spd;
-            }
-            if (dist < d.reach && level && e.cool <= 0 && !this.dead) {
-              e.state = S_WINDUP;
-              e.t = 0;
-            }
-          } else if (e.state === S_WINDUP) {
-            wx = nx * spd * 0.3;
-            wz = nz * spd * 0.3;
-            if (e.t >= d.windup * (fast ? 0.7 : 1)) {
-              if (dist < d.reach + 0.4 && level) this.hurt(d.damage, e.x, e.z, e.type);
-              if (e.type === 'brute') {
-                // Faustschlag in den Boden
-                this.shake = Math.min(2.5, this.shake + 0.9 / (1 + dist * 0.3));
-                this.parts.burst(e.x + ux * 0.8, e.y + 0.1, e.z + uz * 0.8, 14, [0.6, 0.55, 0.7], 3, 0.5, 0.06, 2.5, 0.2);
-              }
-              e.state = S_RECOVER;
-              e.t = 0;
-            }
-          } else if (e.t >= d.recover) {
-            e.state = S_CHASE;
-            e.cool = 0.15;
-          }
+          this.foot.step(e, dist, ux, uz, nx, nz, spd, see, level, fast);
+          wx = tmpDir.x;
+          wz = tmpDir.z;
           break;
 
-        case 'skull': {
-          // Schlangenlinien, kurz vor dem Ziel dann geradeaus
-          const weave = dist > 2 ? Math.sin(e.anim * 4 + e.seed) * 0.75 : 0;
-          const cs = Math.cos(weave),
-            sn = Math.sin(weave);
-          wx = (nx * cs - nz * sn) * spd;
-          wz = (nx * sn + nz * cs) * spd;
-          if (dist < d.reach && level && !this.dead) {
-            this.hurt(d.damage, e.x, e.z, e.type);
-            this.kill(e, false);
-          }
+        case 'skull':
+          this.foot.skull(e, dist, nx, nz, spd, level);
+          wx = tmpDir.x;
+          wz = tmpDir.z;
           break;
-        }
 
         case 'spitter':
-          if (e.state === S_CHASE) {
-            const side = Math.sin(e.anim * 0.45 + e.seed) > 0 ? 1 : -1;
-            if (!see || dist > 9) {
-              wx = nx * spd;
-              wz = nz * spd;
-            } else if (dist < 4.5) {
-              wx = (-ux * 0.8 - uz * side * 0.5) * spd;
-              wz = (-uz * 0.8 + ux * side * 0.5) * spd;
-            } else {
-              wx = -uz * side * spd * 0.6;
-              wz = ux * side * spd * 0.6;
-            }
-            if (see && dist < d.reach && e.cool <= 0 && !this.dead && A.sight(e.x, e.y + 0.62, e.z, px, this.y + 0.5, pz)) {
-              e.state = S_WINDUP;
-              e.t = 0;
-            }
-          } else if (e.state === S_WINDUP) {
-            if (e.t >= d.windup) {
-              // leicht vorhalten
-              const lead = Math.min(0.35, dist / 7 / 3);
-              const tx = px + this.pvx * lead - e.x,
-                tz = pz + this.pvz * lead - e.z;
-              const tl = Math.hypot(tx, tz) || 1;
-              const sv = 6.2 * this.diff.speed;
-              // zielt auch in der Höhe: hinauf auf die Terrasse, hinab auf den Markt
-              const vy = ((this.y + 0.5 - (e.y + 0.62)) * sv) / Math.max(tl, 1);
-              this.shots.push({ x: e.x + (tx / tl) * 0.3, y: e.y + 0.62, z: e.z + (tz / tl) * 0.3, vx: (tx / tl) * sv, vy, vz: (tz / tl) * sv, life: 4, kind: 0, dmg: d.damage });
-              this.sfx.spit();
-              e.state = S_RECOVER;
-              e.t = 0;
-              e.cool = (Math.max(1.4, 2.6 - this.wave * 0.07) + rand(0, 0.6)) * (fast ? 0.6 : 1);
-            }
-          } else if (e.t >= d.recover) {
-            e.state = S_CHASE;
-          }
+          this.foot.spitter(e, dist, ux, uz, nx, nz, spd, see, fast);
+          wx = tmpDir.x;
+          wz = tmpDir.z;
           break;
 
         case 'bloater':
-          wx = nx * spd;
-          wz = nz * spd;
-          if (e.state === S_CHASE) {
-            if (dist < d.reach && level && !this.dead) {
-              e.state = S_WINDUP;
-              e.t = 0;
-            }
-          } else if (e.state === S_WINDUP) {
-            wx *= 0.5;
-            wz *= 0.5;
-            e.flash = 0.35 + 0.35 * Math.sin(e.t * 40);
-            if (e.t >= d.windup) this.kill(e, false);
-          }
+          this.foot.bloater(e, dist, nx, nz, spd, level);
+          wx = tmpDir.x;
+          wz = tmpDir.z;
           break;
 
         case 'leaper':
@@ -4526,34 +4373,6 @@ export class Game {
   /** Lautstärke je nach Entfernung zum Spieler */
   volAt(x: number, z: number): number {
     return clamp(1.2 - Math.hypot(x - this.x, z - this.z) / 13, 0.15, 1);
-  }
-
-  /** Gallerte zerfallen: wo eben eines zerplatzt ist, schlüpfen zwei der nächstkleineren Art. */
-  private hatchOut(): void {
-    const A = this.arena;
-    for (const h of this.hatch) {
-      const r = ENEMIES[h.type].radius * 0.8;
-      for (let i = 0; i < 2; i++) {
-        const a = h.seed + i * Math.PI;
-        let x = h.x + Math.cos(a) * 0.3,
-          z = h.z + Math.sin(a) * 0.3;
-        // nicht in die Mauer und nicht vom festen Boden in die Glut
-        if (A.collides(x, z, r) || (A.inLava(x, z) && !A.inLava(h.x, h.z))) {
-          x = h.x;
-          z = h.z;
-        }
-        const e = this.spawn(h.type, x, z);
-        e.spawnT = 0.22;
-        e.kx = Math.cos(a) * 4.2;
-        e.kz = Math.sin(a) * 4.2;
-        // was die Mutter plagte, plagt auch die Kinder
-        e.burn = h.burn;
-        e.chill = h.chill;
-        e.frenzy = h.frenzy;
-        e.toxic = h.toxic;
-      }
-    }
-    this.hatch.length = 0;
   }
 
   private updateShots(real: number): void {
