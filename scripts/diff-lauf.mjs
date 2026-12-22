@@ -22,11 +22,24 @@
 //
 //   { name: 'flut', url: '?arena=stufenstadt&bot&perk=phoenix', watch: ['flood.level|flood'],
 //     store: { auto: 1 },     // gespeicherte Einstellungen, mit denen das Spiel startet (nach Bedarf)
+//     touch: true,            // ein Handy: Touchscreen, grober Zeiger (nach Bedarf)
+//     fang: true,             // das Spiel darf die Maus einfangen (Vorgabe: der Browser lehnt ab wie ohne echte Geste)
+//     vorher: 'JS',           // läuft vor jedem Skript der Seite, z. B. ein Browser ohne WebGL2 (nach Bedarf)
+//     bereit: 'document…',    // worauf zu warten ist, wenn gar kein Spiel entsteht (?debug=art); dann nur 'shot' und 'eval'
+//     fehler: true,           // Fehler in der Konsole gehören zu diesem Fall: sie werden verglichen statt gemeldet
 //     steps: [
 //       ['eval', (g, h) => { h.call('flood.start|startFlood'); }],  // im Browser, g = window.game
 //       ['update', 600, 20],  // 600 Schritte g.update(1/60) ohne Eingabe, alle 20 eine Messung
 //       ['frames', 90, 30],   // 90 Bilder der echten Schleife (mit &bot steuert der Bot), alle 30 eine Messung
 //       ['shot'],             // Bildschirmfoto (Hash)
+//       // echte Eingaben, je mit einem Bild der Schleife und einer Messung danach:
+//       ['taste', 'KeyW', 3],     // dreimal drücken (je Druck ein Bild); ['halte', 'KeyW'] und ['lasse', 'KeyW'] einzeln
+//       ['zeiger', 80, 149],      // Mauszeiger auf diese Stelle des HUD: Abstand von der Bildmitte, Zeile (0–240)
+//       ['klick', 80, 149],       // ... und klicken; ['klick', 0, 120, 'right'] mit der rechten Taste
+//       ['maus', 40, 0],          // die Maus um so viele Pixel bewegen (eingefangen zählt nur das)
+//       ['tipp', 80, 149],        // ... oder mit dem Finger antippen
+//       ['finger', 1, 0.2, 0.7],  // Finger 1 aufsetzen bzw. hierher ziehen (Anteile des Fensters); ['finger', 1] hebt ihn
+//       ['knopf', '#pad .alt'],   // ein Element der Touch-Steuerung antippen
 //     ] }
 //
 // h.get / h.call nehmen Pfade mit Alternativen ('neu|alt'), damit dasselbe Szenario vor und nach
@@ -43,6 +56,16 @@
 //     Was darin gewürfelt wird, wird zurückgedreht: der Spielverlauf bleibt derselbe wie ohne dieses Bild.
 // Im Szenario: h.drawn('saw0') = wie oft dieses Sprite im letzten Bild steht; h.lit((x, y, z, radius, r, g, b) => …) =
 // wie viele Lichter des letzten Bildes die Bedingung erfüllen; h.paint() = jetzt ein Bild des Augenblicks.
+//
+// Und der Ablauf der Hauptschleife („title ~1a2b3c4d T60 S42/3 [arena=2]“): der Spielzustand, eine Prüfsumme, die alles
+// in seiner Reihenfolge zusammenfasst – jeder Zugriff auf localStorage, jeder Ton und jeder Schalter am Ton, jeder
+// Schritt des Spiels mit seiner Eingabe, Helm, Renderer, Bildzeit, was die Touch-Ebene bekommt (touchPad.update),
+// Maus einfangen und Vollbild, je mit dem Stand der Zufallsfolge, des Bildes, des Zustands (mode) und der Partie in diesem Augenblick –, dann wie oft die
+// Touch-Ebene dran war, wie oft gelesen/geschrieben wurde und was seit der letzten Messung im Speicher landete.
+// Am Ende jedes Laufs der ganze Inhalt des Speichers und was in der Konsole stand (?sim). Er zählt vom ersten Zugriff an,
+// Töne und Schritte ab dem Augenblick, in dem boot() __neongruft anlegt (also vor ?sim, ?bot und ?zoo).
+// Im Szenario: h.mode(), h.did('touch') = wie oft kam dieser Schritt (Namen: siehe SPY), h.stored('arena'),
+// h.reads('PAUSE') = steht das im HUD, h.texts() = alles, was dort steht.
 
 import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -93,11 +116,137 @@ const INIT = `(() => {
   let q = [];
   window.requestAnimationFrame = (cb) => (q.push(cb), q.length);
   window.cancelAnimationFrame = () => {};
-  window.__frames = (n) => { for (let i = 0; i < n; i++) { now += 1000 / 60; const run = q; q = []; for (const cb of run) cb(now); } };
+  window.__later = [];
+  window.__frames = (n) => { for (let i = 0; i < n; i++) { now += 1000 / 60; for (const f of window.__later.splice(0)) f(); const run = q; q = []; for (const cb of run) cb(now); } };
 })();`;
 
+/** Späher im Browser, vor jedem Skript der Seite: hält fest, was boot() wann tut (Ablauf, siehe oben) */
+const SPY = (fang) => {
+  /** Prüfsumme, die die Reihenfolge merkt; Zahlen ungerundet, Bit für Bit */
+  window.__hash = () => {
+    const f64 = new Float64Array(1);
+    const u32 = new Uint32Array(f64.buffer);
+    let sum = 0x811c9dc5 | 0;
+    const mix = (v) => {
+      sum = Math.imul(sum ^ v, 0x01000193);
+      sum = (sum << 13) | (sum >>> 19);
+    };
+    const eat = (v) => {
+      if (typeof v === 'number') {
+        f64[0] = v;
+        mix(u32[0]);
+        mix(u32[1]);
+      } else if (typeof v === 'string') for (let i = 0; i < v.length; i++) mix(v.charCodeAt(i));
+      else if (typeof v === 'boolean') mix(v ? 3 : 5);
+      else if (v === undefined) mix(7);
+      else if (v === null) mix(11);
+      else if (typeof v === 'function') mix(13);
+      else if (ArrayBuffer.isView(v) || Array.isArray(v)) {
+        mix(v.length);
+        for (let i = 0; i < v.length; i++) eat(v[i]);
+      } else for (const k of Object.keys(v)) (eat(k), eat(v[k]));
+    };
+    return { mix, eat, val: () => sum >>> 0 };
+  };
+  const flow = window.__hash();
+  const n = {};
+  let wrote = [];
+  /** Stand der Prüfsumme über das Bild (setzt HELPERS) – so zählt auch, was zwischen zwei Schritten gezeichnet wurde */
+  let picture = () => 0;
+  let N;
+  const mark = (what, ...vals) => {
+    n[what] = (n[what] ?? 0) + 1;
+    flow.eat(what);
+    flow.mix(window.__seed());
+    flow.mix(picture());
+    // ... und in welchem Zustand und in welcher Partie das Spiel gerade steckt: so zählt, wann sie wechseln
+    if (N) (flow.eat(N.mode()), flow.eat(N.game().time), flow.eat(N.game().score));
+    // (Spiel, Renderer und dergleichen sind keine Werte: nur dass sie kamen)
+    for (const v of vals) if (v !== null && typeof v === 'object' && !Array.isArray(v) && !ArrayBuffer.isView(v) && Object.getPrototypeOf(v) !== Object.prototype) flow.mix(17);
+    else flow.eat(v);
+  };
+  /** Methoden eines Prototyps: jeder Aufruf mit seinen Werten (names fehlt: alle) */
+  const calls = (name, proto, names = Object.getOwnPropertyNames(proto)) => {
+    for (const k of names) {
+      const fn = k === 'constructor' ? null : Object.getOwnPropertyDescriptor(proto, k)?.value;
+      if (typeof fn !== 'function') continue;
+      proto[k] = function (...a) {
+        mark(name + '.' + k, ...a);
+        return fn.apply(this, a);
+      };
+    }
+  };
+  /** Felder, die von außen gesetzt werden: jede Zuweisung */
+  const fields = (name, o, names) => {
+    for (const k of names) {
+      let v = o[k];
+      mark(name + '.' + k, v);
+      Object.defineProperty(o, k, { configurable: true, enumerable: true, get: () => v, set: (x) => (mark(name + '.' + k, x), (v = x)) });
+    }
+  };
+  const read = Storage.prototype.getItem;
+  for (const k of ['getItem', 'setItem', 'removeItem', 'clear']) {
+    const fn = Storage.prototype[k];
+    Storage.prototype[k] = function (...a) {
+      const v = fn.apply(this, a);
+      mark(k === 'getItem' ? 'lies' : 'schreib', k, ...a, v);
+      if (k !== 'getItem') wrote.push(a.map((x) => String(x).replace('neongruft.', '')).join('=') || k);
+      return v;
+    };
+  }
+  // Maus einfangen und Vollbild: im echten Browser hinge es an Geste und Fenster. Die Maus ist zu Beginn des nächsten
+  // Bildes gefangen bzw. wieder frei – wie dort kommt das Ereignis nicht sofort
+  let held = null,
+    wide = null;
+  const lock = (el) => window.__later.push(() => ((held = el), document.dispatchEvent(new Event('pointerlockchange'))));
+  Object.defineProperty(Document.prototype, 'pointerLockElement', { configurable: true, get: () => held });
+  Element.prototype.requestPointerLock = function () {
+    mark('fang');
+    if (!fang) return Promise.reject(new Error('ohne Geste'));
+    lock(this);
+    return Promise.resolve();
+  };
+  Document.prototype.exitPointerLock = () => (mark('lass'), lock(null));
+  Object.defineProperty(Document.prototype, 'fullscreenElement', { configurable: true, get: () => wide });
+  Element.prototype.requestFullscreen = function () {
+    mark('vollbild');
+    wide = this;
+    return Promise.resolve();
+  };
+  Document.prototype.exitFullscreen = () => (mark('fenster'), (wide = null), Promise.resolve());
+  // die Musik ginge nach der echten Uhr und würfelte mit
+  window.AudioContext = window.webkitAudioContext = undefined;
+
+  Object.defineProperty(window, '__neongruft', {
+    configurable: true,
+    get: () => N,
+    set(v) {
+      N = v;
+      calls('ton', Object.getPrototypeOf(N.audio));
+      fields('ton', N.audio, ['playing', 'intensity', 'dread', 'muted']);
+      calls('spiel', Object.getPrototypeOf(N.game()), ['update', 'draw', 'camera', 'theme', 'takePerk', 'giveCore', 'place', 'drop', 'hurt']);
+      calls('helm', Object.getPrototypeOf(N.helm), ['fit', 'reset', 'update', 'params', 'blur']);
+      fields('helm', N.helm, ['tanY', 'blurAmt', 'dirty']);
+      calls('bild', Object.getPrototypeOf(N.r), ['setLevel', 'setVisor', 'setScale', 'setGlass', 'resize', 'begin', 'render']);
+      fields('bild', N.r, ['fovY', 'depthPrepass', 'cullLights']);
+    },
+  });
+  window.__spy = {
+    mark,
+    calls,
+    did: (k) => n[k] ?? 0,
+    stored: (k) => read.call(localStorage, 'neongruft.' + k),
+    watchPicture: (f) => (picture = f),
+    line() {
+      const w = wrote;
+      wrote = [];
+      return `${N?.mode() ?? '-'} ~${flow.val().toString(16)} T${n.touch ?? 0} S${n.lies ?? 0}/${n.schreib ?? 0} [${w.join(' ')}]`;
+    },
+  };
+};
+
 /** Helfer im Browser: Pfade mit Alternativen, Messung, Prüfsumme */
-const HELPERS = (watch) => {
+const HELPERS = async (watch) => {
   const g = () => window.game;
   const at = (o, path) => path.split('.').reduce((v, k) => (v == null ? undefined : v[k]), o);
   // jeder Ton geht in eine Prüfsumme ein: im Spielstand hinterlässt er sonst keine Spur
@@ -118,31 +267,14 @@ const HELPERS = (watch) => {
   // alles, was an den Renderer geht: Aufrufe in ihrer Reihenfolge, mit allen Werten (ungerundet, Bit für Bit)
   const R = window.__neongruft.r;
   const batches = new Map([[R.lights, 'L'], [R.world, 'W'], [R.add, 'A'], [R.shadows, 'S'], [R.decals, 'D'], [R.hud, 'H'], [R.hands, 'H']]);
-  const f64 = new Float64Array(1);
-  const u32 = new Uint32Array(f64.buffer);
-  let drw = 0x811c9dc5 | 0;
-  const mix = (v) => {
-    drw = Math.imul(drw ^ v, 0x01000193);
-    drw = (drw << 13) | (drw >>> 19);
-  };
-  const eat = (v) => {
-    if (typeof v === 'number') {
-      f64[0] = v;
-      mix(u32[0]);
-      mix(u32[1]);
-    } else if (typeof v === 'string') for (let i = 0; i < v.length; i++) mix(v.charCodeAt(i));
-    else if (typeof v === 'boolean') mix(v ? 3 : 5);
-    else if (v === undefined) mix(7);
-    else if (v === null) mix(11);
-    else if (typeof v === 'function') mix(13);
-    else if (ArrayBuffer.isView(v) || Array.isArray(v)) {
-      mix(v.length);
-      for (let i = 0; i < v.length; i++) eat(v[i]);
-    } else for (const k of Object.keys(v)) (eat(k), eat(v[k]));
-  };
+  const pic = window.__hash();
+  const { mix, eat } = pic;
+  const spy = window.__spy;
+  spy.watchPicture(pic.val);
   /** Aufrufe je Stapel und die Sprites im laufenden Bild */
   let count = {};
   let sprites = new Map();
+  let texts = [];
   let inside = 0;
   const hook = (proto, skip) => {
     for (const [k, d] of Object.entries(Object.getOwnPropertyDescriptors(proto))) {
@@ -155,6 +287,7 @@ const HELPERS = (watch) => {
           eat(b + k);
           mix(a.length);
           for (const v of a) eat(v);
+          if (k === 'text') texts.push(String(a[0]));
           if (b === 'W' || b === 'D') sprites.set(a[0], (sprites.get(a[0]) ?? 0) + 1);
         }
         inside++;
@@ -180,6 +313,7 @@ const HELPERS = (watch) => {
   R.begin = function () {
     count = {};
     sprites = new Map();
+    texts = [];
     begin.call(this);
   };
   R.render = function (...a) {
@@ -192,6 +326,30 @@ const HELPERS = (watch) => {
     for (const v of a) eat(v);
     return setMist.apply(this, a);
   };
+  // Eingabe, Bildzeit und Touch-Ebene legt boot() nirgends offen: über ihre Module (dieselben, die main.ts geladen hat)
+  const loaded = performance.getEntriesByType('resource').map((e) => new URL(e.name).pathname);
+  const module = async (path) => (loaded.includes(path) ? import(path) : {});
+  const { Input } = await module('/src/input.ts');
+  if (Input) spy.calls('eingabe', Input.prototype, ['pollPad', 'endFrame', 'requestLock', 'rumble', 'press']);
+  const { Perf } = await module('/src/perf.ts');
+  if (Perf) {
+    spy.calls('zeit', Perf.prototype, ['gpuBegin', 'gpuEnd', 'end']);
+    const start = Perf.prototype.begin;
+    Perf.prototype.begin = function (now) {
+      spy.mark('zeit.begin', now, this.on);
+      start.call(this, now);
+    };
+  }
+  const { TouchLayer } = await module('/src/touchpad.ts');
+  if (TouchLayer) {
+    const layer = TouchLayer.prototype.update;
+    TouchLayer.prototype.update = function (s) {
+      // dazu, was boot() an der Eingabe einstellt, und ob sie Finger oder Gamepad sieht
+      const p = this.input;
+      spy.mark('touch', s, p.touch, p.pad, p.locked, p.deadZone, p.stickRadius, p.swapZone);
+      return layer.call(this, s);
+    };
+  }
   // gemalt wird nur, wovon ein Foto kommt: jedes Bild entsteht neu, das vorige wirkt nicht nach (renderer.ts, render)
   window.__gl = true;
   for (const k of ['drawArrays', 'drawElements', 'clear']) {
@@ -201,6 +359,11 @@ const HELPERS = (watch) => {
     };
   }
   const h = {
+    mode: () => window.__neongruft.mode(),
+    /** wie oft dieser Schritt des Ablaufs schon kam: 'touch', 'fang', 'schreib', 'ton.click', 'spiel.update' … */
+    did: spy.did,
+    /** was unter diesem Namen gespeichert ist (Text oder null) */
+    stored: spy.stored,
     /** wie oft dieser Ton schon angefordert wurde */
     heard: (k) => heard[k] ?? 0,
     /** wie oft dieses Sprite im letzten Bild gezeichnet wurde */
@@ -216,14 +379,19 @@ const HELPERS = (watch) => {
     paint() {
       const G = g();
       const seed = window.__seed();
+      const read = texts;
       R.begin();
       const th = G.theme();
       G.draw(R, G.camera(), G.time + 100, th);
       lamps();
       eat(th);
       window.__seed(seed);
+      texts = read;
     },
-    picture: () => [...'LWASDH'].map((b) => b + (count[b] ?? 0)).join(' ') + ' #' + (drw >>> 0).toString(16),
+    /** alle Schriftzüge des HUD im letzten Bild der Schleife bzw. ob einer davon den Text enthält */
+    texts: () => texts,
+    reads: (t) => texts.some((s) => s.includes(t)),
+    picture: () => [...'LWASDH'].map((b) => b + (count[b] ?? 0)).join(' ') + ' #' + pic.val().toString(16),
     get(paths) {
       for (const p of paths.split('|')) {
         const v = at(g(), p);
@@ -276,29 +444,37 @@ const HELPERS = (watch) => {
       return [r(G.time), r(G.hp), r(G.x), r(G.y), r(G.z), r(G.yaw), G.score, G.kills, G.wave, G.dead, G.lives, en.length, r(en.reduce((s, e) => s + e.x * 1.3 + e.z * 0.7 + e.hp * 0.1, 0)), ...watch.map((w) => {
         const v = h.get(w);
         return typeof v === 'number' ? r(v) : v;
-      }), h.sum(), snd >>> 0, h.picture()].join(' ');
+      }), h.sum(), snd >>> 0, h.picture(), spy.line()].join(' ');
     },
   };
   window.__h = h;
 };
 
 const run = async (browser, base, sc, cover = false, keep = false) => {
-  const ctx = await browser.newContext({ viewport: { width: 640, height: 360 }, deviceScaleFactor: 1 });
-  await ctx.addInitScript(INIT);
-  if (sc.store) await ctx.addInitScript((s) => Object.entries(s).forEach(([k, v]) => localStorage.setItem('neongruft.' + k, String(v))), sc.store);
+  const ctx = await browser.newContext({ viewport: { width: 640, height: 360 }, deviceScaleFactor: 1, hasTouch: !!sc.touch, isMobile: !!sc.touch });
+  // (in einem Stück: für mehrere Skripte ist die Reihenfolge nicht zugesichert)
+  const seed = `for (const [k, v] of Object.entries(${JSON.stringify(sc.store ?? {})})) localStorage.setItem('neongruft.' + k, String(v));`;
+  await ctx.addInitScript(`${INIT}\n${seed}\n(${SPY})(${!!sc.fang});\n${sc.vorher ?? ''}`);
   const page = await ctx.newPage();
   if (cover) await page.coverage.startJSCoverage({ resetOnNavigation: false });
   const errors = [];
+  const said = [];
   page.on('pageerror', (e) => errors.push(String(e.stack || e).split('\n').slice(0, 3).join(' | ')));
-  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  page.on('console', (m) => {
+    // (von einem Fehler, der dazugehört, nur die erste Zeile: darunter stehen Adressen und Zeilennummern)
+    if (m.type() === 'log') said.push(...m.text().split('\n'));
+    else if (m.type() === 'error') (sc.fehler ? said : errors).push(sc.fehler ? 'Fehler: ' + m.text().split('\n')[0] : m.text());
+  });
   const url = sc.url.startsWith('?') ? sc.url : '?' + sc.url;
   await page.goto(base + url + '&debug', { waitUntil: 'load', timeout: 120_000 });
-  await page.waitForFunction(() => !!window.game, null, { timeout: 60_000 });
-  await page.evaluate(`(${HELPERS})(${JSON.stringify(sc.watch ?? [])})`);
+  await page.waitForFunction(sc.bereit ?? '!!window.game', null, { timeout: 60_000 });
+  if (!sc.bereit) await page.evaluate(`(${HELPERS})(${JSON.stringify(sc.watch ?? [])})`);
   const log = [];
   // (schlägt ein Schritt fehl, zählt das als Fehler dieses Falls – die übrigen Fälle laufen weiter)
   try {
     await steps(page, sc, log, keep);
+    log.push('speicher ' + (await page.evaluate(() => Object.keys(localStorage).sort().map((k) => k.replace('neongruft.', '') + '=' + window.__spy.stored(k.replace('neongruft.', ''))).join(' '))));
+    log.push('titel ' + (await page.title()), ...said.map((l) => 'konsole ' + l));
   } catch (e) {
     errors.push(`Schritt ${log.length ? 'nach ' + log.at(-1).split(' ')[0] : '0'}: ` + String(e.message ?? e).split('\n')[0]);
   }
@@ -307,38 +483,102 @@ const run = async (browser, base, sc, cover = false, keep = false) => {
   return { log, errors };
 };
 
+/** n Bilder der Schleife bzw. Schritte ohne Eingabe, alle `every` eine Messung */
+const advance = (page, kind, n, every, photo) =>
+  page.evaluate(
+    ([kind, n, every, photo, full]) => {
+      const g = window.game;
+      const idle = { mx: 0, mz: 0, turn: 0, fire: false, alt: false, dash: false };
+      const out = [];
+      for (let k = 0; k < n; k++) {
+        window.__gl = full || (photo && k === n - 1);
+        if (kind === 'update') {
+          g.update(1 / 60, idle);
+          window.__h.paint();
+        } else window.__frames(1);
+        if ((k + 1) % every === 0 || k === n - 1) out.push(window.__h.probe());
+      }
+      return out;
+    },
+    [kind, n, every, photo, full],
+  );
+
+/** Stelle des HUD (dx von der Bildmitte, Zeile y von 240) → Fensterpixel */
+const spot = (page, dx, y) =>
+  page.evaluate(
+    ([dx, y]) => {
+      const { W, H } = window.__neongruft.r;
+      const b = document.getElementById('game').getBoundingClientRect();
+      return { x: b.left + ((W / 2 + dx) / W) * b.width, y: b.top + (y / H) * b.height };
+    },
+    [dx, y],
+  );
+
+/** Hände am Gerät: Tastatur, Maus und Finger, als echte Ereignisse des Browsers */
+const hands = async (page) => {
+  const cdp = await page.context().newCDPSession(page);
+  const fingers = new Map();
+  let mouse = { x: 0, y: 0 };
+  const touch = (type) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [...fingers].map(([id, p]) => ({ id, ...p })) });
+  const lift = async (id) => {
+    fingers.delete(id);
+    await touch(fingers.size ? 'touchMove' : 'touchEnd');
+  };
+  const put = async (id, p) => {
+    const type = fingers.has(id) ? 'touchMove' : 'touchStart';
+    fingers.set(id, p);
+    await touch(type);
+  };
+  const move = async (p) => {
+    mouse = p;
+    await page.mouse.move(p.x, p.y);
+  };
+  const tap = async (p) => {
+    await put(9, p);
+    await lift(9);
+  };
+  return {
+    taste: (code) => page.keyboard.press(code),
+    halte: (code) => page.keyboard.down(code),
+    lasse: (code) => page.keyboard.up(code),
+    zeiger: async (dx, y) => move(await spot(page, dx, y)),
+    maus: (dx, dy) => move({ x: mouse.x + dx, y: mouse.y + dy }),
+    klick: async (dx, y, button = 'left') => {
+      await move(await spot(page, dx, y));
+      await page.mouse.down({ button });
+      await page.mouse.up({ button });
+    },
+    tipp: async (dx, y) => tap(await spot(page, dx, y)),
+    finger: (id, u, v) => (u === undefined ? lift(id) : put(id, { x: u * 640, y: v * 360 })),
+    knopf: async (css) => {
+      const b = await page.locator(css).boundingBox();
+      if (!b) throw new Error('nicht zu sehen: ' + css);
+      await tap({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
+    },
+  };
+};
+
 const steps = async (page, sc, log, keep) => {
+  const hand = await hands(page);
   for (const [i, st] of sc.steps.entries()) {
     const [kind, a, b] = st;
     const tag = `${i}:${kind}`;
+    // kommt vor den nächsten Bildern ein Foto? Dann das letzte dieser Bilder wirklich malen
+    const next = sc.steps.slice(i + 1).find((s) => s[0] === 'shot' || s[0] === 'frames' || s[0] in hand);
+    const photo = next?.[0] === 'shot';
     if (kind === 'eval') {
       const r = await page.evaluate(`(${a})(window.game, window.__h)`);
-      log.push(`${tag} ${JSON.stringify(r ?? null)} ${await page.evaluate(() => (window.__h.paint(), window.__h.probe()))}`);
+      log.push(`${tag} ${JSON.stringify(r ?? null)} ${await page.evaluate(() => (window.__h ? (window.__h.paint(), window.__h.probe()) : ''))}`);
     } else if (kind === 'update' || kind === 'frames') {
-      const every = b ?? 20;
-      // kommt vor den nächsten Bildern ein Foto? Dann das letzte dieser Bilder wirklich malen
-      const next = sc.steps.slice(i + 1).find((s) => s[0] === 'shot' || s[0] === 'frames');
-      const photo = next?.[0] === 'shot';
-      const out = await page.evaluate(
-        ([kind, n, every, photo, full]) => {
-          const g = window.game;
-          const idle = { mx: 0, mz: 0, turn: 0, fire: false, alt: false, dash: false };
-          const out = [];
-          for (let k = 0; k < n; k++) {
-            window.__gl = full || (photo && k === n - 1);
-            if (kind === 'update') {
-              g.update(1 / 60, idle);
-              window.__h.paint();
-            } else window.__frames(1);
-            if ((k + 1) % every === 0 || k === n - 1) out.push(window.__h.probe());
-          }
-          return out;
-        },
-        [kind, a, every, photo, full],
-      );
-      out.forEach((p, k) => log.push(`${tag}.${k} ${p}`));
+      (await advance(page, kind, a, b ?? 20, photo)).forEach((p, k) => log.push(`${tag}.${k} ${p}`));
+    } else if (kind in hand) {
+      const times = kind === 'taste' ? (b ?? 1) : 1;
+      for (let k = 0; k < times; k++) {
+        await hand[kind](...(kind === 'taste' ? [a] : st.slice(1)));
+        log.push(`${tag}=${st.slice(1)}${times > 1 ? '.' + k : ''} ${await advance(page, 'frames', 1, 1, photo && k === times - 1)}`);
+      }
     } else if (kind === 'shot') {
-      const png = await page.screenshot({ timeout: 180000 });
+      const png = await page.screenshot({ timeout: 180000, animations: 'disabled' });
       if (keep) writeFileSync(join(shots, `${(sc.name ?? sc.url).replace(/[^\wäöüß]+/gi, '-')}-${i}.png`), png);
       log.push(`${tag} ${createHash('sha1').update(png).digest('hex').slice(0, 16)}`);
     } else throw new Error('unbekannter Schritt: ' + kind);
@@ -376,7 +616,7 @@ const runOld = async (sc) => {
   const keep = args.includes('--zeigen');
   const job = () => page(() => run(browser, sOld.resolvedUrls.local[0], sc, false, keep));
   if (self || keep) return job();
-  const key = createHash('sha1').update([sha, browser.version(), sc.url, JSON.stringify([sc.watch, sc.steps.map((st) => st.map(String)), sc.store]), INIT, HELPERS, run, steps, full].join('\n')).digest('hex').slice(0, 20);
+  const key = createHash('sha1').update([sha, browser.version(), sc.url, JSON.stringify([sc.watch, sc.steps.map((st) => st.map(String)), sc.store, sc.touch, sc.fang, sc.bereit, sc.vorher, sc.fehler]), INIT, SPY, HELPERS, run, steps, advance, spot, hands, full].join('\n')).digest('hex').slice(0, 20);
   const at = join(store, `${sha}-${key}.json`);
   if (existsSync(at) && !args.includes('--frisch')) return JSON.parse(readFileSync(at, 'utf8'));
   const res = await job();
