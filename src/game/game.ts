@@ -2451,37 +2451,7 @@ export class Game {
       } else r.shadows.floorDisc(e.x, fy, e.z, d.radius * (d.fly > 0 ? 1.0 : 1.35), 0, 0, 0, (d.fly > 0 ? 0.4 : 0.6) * alpha * (1 - 0.4 * e.veil));
     }
 
-    // ---- Haken der Schinder: die Kette hängt Glied für Glied zwischen seiner Hand und dem Haken
-    for (const h of this.flayer.hooks) {
-      const o = h.owner;
-      // (seine Hand: im Bild links oben, solange er den Arm vorreckt)
-      const ax = o.x - rx * 0.6,
-        ay = o.y + 1.08,
-        az = o.z - rz * 0.6;
-      let bx = h.x,
-        by = h.y,
-        bz = h.z;
-      if (h.state === 1) {
-        // sitzt er im Spieler, läuft die Kette von unten ins Bild
-        bx = cam.x + Math.cos(cam.yaw) * 0.45;
-        by = cam.y - 0.46;
-        bz = cam.z + Math.sin(cam.yaw) * 0.45;
-      }
-      const len = Math.hypot(bx - ax, by - ay, bz - az);
-      const n = Math.max(2, Math.ceil(len / 0.2));
-      // straff, wenn sie zieht – sonst hängt sie durch
-      const sag = h.state === 1 ? 0.04 : Math.min(0.5, len * 0.06);
-      L.sample((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2, tmpL, 0.2);
-      // (blankes Eisen: die Kette soll man auch im Dunkeln sehen – an ihr hängt, ob man springen muss)
-      tmpL[0] += 0.2;
-      tmpL[1] += 0.2;
-      tmpL[2] += 0.25;
-      for (let i = 1; i < n; i++) {
-        const k = i / n;
-        r.world.billboard(r.rects[i & 1 ? 'link1' : 'link0'], rx, rz, lerp(ax, bx, k), lerp(ay, by, k) - Math.sin(k * Math.PI) * sag - 0.09, lerp(az, bz, k), 0.1875, 0.1875, tmpL, WHITE);
-      }
-      if (h.state !== 1) r.world.billboard(r.rects.hook0, rx, rz, h.x, h.y - 0.19, h.z, 0.375, 0.375, tmpL, WHITE);
-    }
+    this.flayer.draw(r, cam, rx, rz);
 
     // ---- Geschosse, Pickups
     for (const s of this.shots.list) {

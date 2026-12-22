@@ -1,9 +1,10 @@
 // Schinder: hackt aus der Nähe mit dem Beil, von weitem wirft er den Haken (hooks) und zieht den
 // Spieler zu sich heran (hooked, drag). Ein Sprung oder eine Mauerecke reißt die Kette.
 //
-// Der Bot weicht den Haken aus, draw() zeichnet Haken und Kette.
+// Der Bot weicht den Haken aus; Game.draw() ruft draw für Haken und Kette an ihrer Stelle.
 import type { Enemy, Hook } from '../entities';
 import type { Game } from '../game';
+import type { Camera, Renderer } from '../../gfx/renderer';
 import { damp, lerp, rand } from '../../core/util';
 import { FROST_SLOW, PLAYER_R, S_CHASE, S_DYING, S_RECOVER, S_WINDUP, SPARK, WHITE } from '../common';
 import { GORY } from '../data/enemies';
@@ -22,6 +23,8 @@ const HOOK_WINDUP = 0.65,
   HOOK_HOLD = 1.3,
   HOOK_NEAR = 1.75,
   HOOK_BACK = 24;
+
+const tmpL: [number, number, number] = [1, 1, 1];
 
 export class Flayer {
   /** die fliegenden Haken – und der, an dem der Spieler gerade hängt */
@@ -239,5 +242,40 @@ export class Flayer {
     const d = Math.hypot(dx, dz) || 1;
     g.arena.moveStep(g, (dx / d) * HOOK_PULL * dt, (dz / d) * HOOK_PULL * dt, PLAYER_R);
     g.shake = Math.max(g.shake, 0.3);
+  }
+
+  /** Haken: die Kette hängt Glied für Glied zwischen seiner Hand und dem Haken. */
+  draw(r: Renderer, cam: Camera, rx: number, rz: number): void {
+    const L = r.lights;
+    for (const h of this.hooks) {
+      const o = h.owner;
+      // (seine Hand: im Bild links oben, solange er den Arm vorreckt)
+      const ax = o.x - rx * 0.6,
+        ay = o.y + 1.08,
+        az = o.z - rz * 0.6;
+      let bx = h.x,
+        by = h.y,
+        bz = h.z;
+      if (h.state === 1) {
+        // sitzt er im Spieler, läuft die Kette von unten ins Bild
+        bx = cam.x + Math.cos(cam.yaw) * 0.45;
+        by = cam.y - 0.46;
+        bz = cam.z + Math.sin(cam.yaw) * 0.45;
+      }
+      const len = Math.hypot(bx - ax, by - ay, bz - az);
+      const n = Math.max(2, Math.ceil(len / 0.2));
+      // straff, wenn sie zieht – sonst hängt sie durch
+      const sag = h.state === 1 ? 0.04 : Math.min(0.5, len * 0.06);
+      L.sample((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2, tmpL, 0.2);
+      // (blankes Eisen: die Kette soll man auch im Dunkeln sehen – an ihr hängt, ob man springen muss)
+      tmpL[0] += 0.2;
+      tmpL[1] += 0.2;
+      tmpL[2] += 0.25;
+      for (let i = 1; i < n; i++) {
+        const k = i / n;
+        r.world.billboard(r.rects[i & 1 ? 'link1' : 'link0'], rx, rz, lerp(ax, bx, k), lerp(ay, by, k) - Math.sin(k * Math.PI) * sag - 0.09, lerp(az, bz, k), 0.1875, 0.1875, tmpL, WHITE);
+      }
+      if (h.state !== 1) r.world.billboard(r.rects.hook0, rx, rz, h.x, h.y - 0.19, h.z, 0.375, 0.375, tmpL, WHITE);
+    }
   }
 }
