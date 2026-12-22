@@ -55,7 +55,7 @@ import { Cores, SHATTER_DELAY } from './weapons/cores';
 import { Discharge, DISCHARGE_LEVEL } from './weapons/discharge';
 import { Gun } from './weapons/gun';
 import { M_NADE, M_PLASMA, M_ROCKET, Missiles } from './weapons/missiles';
-import { PULL_CORE, PULL_R, Vortices } from './weapons/vortex';
+import { Vortices } from './weapons/vortex';
 import { Wisps } from './weapons/wisps';
 
 // ---------------------------------------------------------------- Glut
@@ -1984,11 +1984,7 @@ export class Game {
       const k = Math.min(1, p.t * 6, (p.life - p.t) / 1.2) * (0.55 + 0.08 * Math.sin(time * 9 + p.rot));
       L.add(p.x, p.y + 0.35, p.z, 2.4, 0.07 * k, 0.6 * k, 0.45 * k);
     }
-    // Schlünde des Sog-Kerns glimmen violett
-    for (const v of this.vortices.list) {
-      const k = Math.min(1, v.t * 6, (v.life - v.t) * 5) * (0.8 + 0.2 * Math.sin(time * 23 + v.seed));
-      L.add(v.x, v.y + 0.6, v.z, 4.6 * v.size, 0.55 * k, 0.32 * k, 0.95 * k);
-    }
+    this.vortices.lights(L, time);
     for (const e of this.enemies) {
       if (e.type === 'toad' && e.state === S_WINDUP) {
         const k = Math.min(1, e.t / e.def.windup);
@@ -2626,22 +2622,7 @@ export class Game {
       }
     }
     this.wisps.draw(r, rx, rz);
-    for (const v of this.vortices.list) {
-      const c = CORES.pull.col;
-      const k = Math.min(1, v.t * 6, (v.life - v.t) * 5);
-      const R = PULL_R * v.size;
-      const fy = Math.max(A.groundAt(v.x, v.z), this.flood.level) + 0.03;
-      // ein dunkler Grund, in den Ring um Ring hineinstürzt
-      r.shadows.floorDisc(v.x, fy - 0.01, v.z, PULL_CORE * v.size * 1.5, 0, 0, 0, 0.75 * k);
-      for (let i = 0; i < 3; i++) {
-        const ph = (time * 1.9 + i / 3 + v.seed) % 1;
-        r.add.ring(v.x, fy, v.z, 0.25 + R * 0.8 * (1 - ph), c[0], c[1], c[2], 0.65 * k * ph);
-      }
-      // das Auge: ein greller Punkt, der pulsiert
-      const pulse = v.size * (0.8 + 0.2 * Math.sin(time * 23 + v.seed));
-      r.add.disc(rx, rz, v.x, v.y + 0.55, v.z, 0.36 * pulse, c[0], c[1], c[2], 0.8 * k);
-      r.add.disc(rx, rz, v.x, v.y + 0.55, v.z, 0.15 * pulse, 1, 1, 1, 0.9 * k);
-    }
+    this.vortices.draw(r, time, rx, rz);
     if (altar) {
       // Lichtsäule über dem Altar: von überall im Hof zu sehen
       const c = CORES[altar.core].col;

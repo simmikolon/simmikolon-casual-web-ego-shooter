@@ -2,9 +2,10 @@
 // zusammenfällt.
 //
 // Von außen: der Schuss, die Kern-Entladung und ein berstender Versuchstank (mechanics/lab.ts) reißen ihn
-// auf (open); draw() zeichnet ihn und braucht dafür PULL_R und PULL_CORE.
+// auf (open); Game.draw() ruft lights und draw an ihrer Stelle.
 import type { Vortex } from '../entities';
 import type { Game } from '../game';
+import type { LightSet, Renderer } from '../../gfx/renderer';
 import { rand } from '../../core/util';
 import { S_DYING, S_SPAWN, WHITE } from '../common';
 import { CORES } from '../data/arms';
@@ -14,9 +15,9 @@ import { CORES } from '../data/arms';
  * seiner Dauer in sich zusammen. Ein Schuss in einen offenen Schlund füttert ihn, statt einen
  * zweiten aufzureißen.
  */
-export const PULL_R = 3.6,
-  PULL_CORE = 1.35;
-const PULL_LIFE = 1.5,
+const PULL_R = 3.6,
+  PULL_CORE = 1.35,
+  PULL_LIFE = 1.5,
   PULL_FORCE = 32,
   PULL_TICK = 0.4,
   PULL_END = 1,
@@ -106,5 +107,35 @@ export class Vortices {
       }
     }
     this.list = this.list.filter((v) => v.t < v.life);
+  }
+
+  /** Violettes Glimmen. */
+  lights(L: LightSet, time: number): void {
+    for (const v of this.list) {
+      const k = Math.min(1, v.t * 6, (v.life - v.t) * 5) * (0.8 + 0.2 * Math.sin(time * 23 + v.seed));
+      L.add(v.x, v.y + 0.6, v.z, 4.6 * v.size, 0.55 * k, 0.32 * k, 0.95 * k);
+    }
+  }
+
+  /** Der dunkle Grund, die Ringe, die hineinstürzen, und das grelle Auge. */
+  draw(r: Renderer, time: number, rx: number, rz: number): void {
+    const g = this.g;
+    const A = g.arena;
+    for (const v of this.list) {
+      const c = CORES.pull.col;
+      const k = Math.min(1, v.t * 6, (v.life - v.t) * 5);
+      const R = PULL_R * v.size;
+      const fy = Math.max(A.groundAt(v.x, v.z), g.flood.level) + 0.03;
+      // ein dunkler Grund, in den Ring um Ring hineinstürzt
+      r.shadows.floorDisc(v.x, fy - 0.01, v.z, PULL_CORE * v.size * 1.5, 0, 0, 0, 0.75 * k);
+      for (let i = 0; i < 3; i++) {
+        const ph = (time * 1.9 + i / 3 + v.seed) % 1;
+        r.add.ring(v.x, fy, v.z, 0.25 + R * 0.8 * (1 - ph), c[0], c[1], c[2], 0.65 * k * ph);
+      }
+      // das Auge: ein greller Punkt, der pulsiert
+      const pulse = v.size * (0.8 + 0.2 * Math.sin(time * 23 + v.seed));
+      r.add.disc(rx, rz, v.x, v.y + 0.55, v.z, 0.36 * pulse, c[0], c[1], c[2], 0.8 * k);
+      r.add.disc(rx, rz, v.x, v.y + 0.55, v.z, 0.15 * pulse, 1, 1, 1, 0.9 * k);
+    }
   }
 }
