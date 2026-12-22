@@ -4,8 +4,13 @@
 //
 // Chromium zählt Blöcke im übersetzten Modul, das Vite ausliefert; die eingebettete Source-Map
 // führt sie auf die Zeilen der .ts-Datei zurück. Bericht: smoke-out/abdeckung.txt
+//
+// Jeder Lauf legt ab, was bei ihm lief (smoke-out/abdeckung/<lauf>.json); der Bericht zählt alle Läufe
+// auf demselben Stand des Codes zusammen. Erst der Rauchtest, dann die Szenarien (diff-lauf.mjs, auch
+// mehrere gleichzeitig) – was dann noch im Bericht steht, hat keiner von ihnen erreicht.
 
-import { readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
@@ -61,8 +66,32 @@ export const collect = (entries) => {
   }
 };
 
-/** Bericht schreiben; liefert die Zahl nie gelaufener Zeilen */
-export const report = (root, outDir) => {
+const hash = (source) => createHash('sha1').update(source).digest('hex');
+
+/** diesen Lauf ablegen und die abgelegten Läufe auf demselben Stand des Codes dazuzählen */
+const merge = (dir, run) => {
+  mkdirSync(dir, { recursive: true });
+  const mine = {};
+  for (const [file, { source, ran }] of seen) mine[file] = { hash: hash(source), ran: Buffer.from(ran).toString('latin1').replace(/\0/g, '0').replace(/\x01/g, '1').replace(/0+|1+/g, (m) => m[0] + m.length + ',') };
+  writeFileSync(join(dir, run + '.json'), JSON.stringify(mine));
+  for (const f of readdirSync(dir)) {
+    if (!f.endsWith('.json') || f === run + '.json') continue;
+    for (const [file, o] of Object.entries(JSON.parse(readFileSync(join(dir, f), 'utf8')))) {
+      const s = seen.get(file);
+      if (!s || mine[file].hash !== o.hash) continue;
+      let i = 0;
+      for (const m of o.ran.split(',')) {
+        const n = Number(m.slice(1));
+        if (m[0] === '1') s.ran.fill(1, i, i + n);
+        i += n;
+      }
+    }
+  }
+};
+
+/** Bericht schreiben (run = Name dieses Laufs); liefert die Zahl nie gelaufener Zeilen */
+export const report = (root, outDir, run) => {
+  merge(join(outDir, 'abdeckung'), run);
   const lines = [];
   let total = 0;
   for (const [file, { source, ran }] of [...seen].sort()) {

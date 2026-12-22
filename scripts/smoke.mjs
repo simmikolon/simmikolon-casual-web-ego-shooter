@@ -218,7 +218,7 @@ await browser.close();
 await server.close();
 
 for (const n of notes) console.log('hinweis: ' + n);
-if (cover) console.log(`abdeckung: ${report(root, OUT)} Zeilen ganz oder teilweise nie gelaufen – smoke-out/abdeckung.txt`);
+if (cover) console.log(`abdeckung: ${report(root, OUT, ['rauchtest', ...filter].join('-'))} Zeilen ganz oder teilweise nie gelaufen – smoke-out/abdeckung.txt`);
 if (update) {
   // nur die gelaufenen Fälle ersetzen, die übrigen bleiben stehen
   // (Bilder von einem anderen Rechner taugen hier nicht zum Vergleich: die fallen weg)

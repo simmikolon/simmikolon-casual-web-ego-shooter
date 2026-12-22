@@ -6,6 +6,8 @@
 //   node scripts/diff-lauf.mjs <szenario.mjs> [alter Stand, Vorgabe HEAD]
 //   node scripts/diff-lauf.mjs <szenario.mjs> --selbst   alter Stand zweimal: ist das Szenario stabil?
 //   … --zeigen                                           dazu alle Messungen des alten Stands
+//   … --abdeckung                                        dazu: welche Zeilen des Arbeitsstands in keinem Lauf
+//                                                        dran waren, Rauchtest eingerechnet (siehe abdeckung.mjs)
 //
 // Das Szenario ist ein Modul mit `export default` (ein Szenario oder eine Liste):
 //
@@ -25,19 +27,21 @@ import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, rmSync, symlinkSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createServer } from 'vite';
+import { collect, report } from './abdeckung.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const [file, refArg] = args.filter((a) => !a.startsWith('--'));
 if (!file) {
-  console.error('node scripts/diff-lauf.mjs <szenario.mjs> [alter Stand] [--selbst] [--zeigen]');
+  console.error('node scripts/diff-lauf.mjs <szenario.mjs> [alter Stand] [--selbst] [--zeigen] [--abdeckung]');
   process.exit(2);
 }
 const self = args.includes('--selbst');
+const cover = args.includes('--abdeckung');
 const ref = refArg ?? 'HEAD';
 const mod = (await import(pathToFileURL(resolve(file)).href)).default;
 const scenarios = Array.isArray(mod) ? mod : [mod];
@@ -125,10 +129,11 @@ const HELPERS = (watch) => {
   window.__h = h;
 };
 
-const run = async (browser, base, sc) => {
+const run = async (browser, base, sc, cover = false) => {
   const ctx = await browser.newContext({ viewport: { width: 640, height: 360 }, deviceScaleFactor: 1 });
   await ctx.addInitScript(INIT);
   const page = await ctx.newPage();
+  if (cover) await page.coverage.startJSCoverage({ resetOnNavigation: false });
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e.stack || e).split('\n').slice(0, 3).join(' | ')));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
@@ -165,6 +170,7 @@ const run = async (browser, base, sc) => {
     } else throw new Error('unbekannter Schritt: ' + kind);
   }
   log.push('zufall ' + (await page.evaluate(() => [Math.random(), Math.random(), Math.random()].join(' '))));
+  if (cover) collect(await page.coverage.stopJSCoverage());
   await ctx.close();
   return { log, errors };
 };
@@ -180,7 +186,7 @@ const sNew = self ? sOld : await serve(root, 5330);
 const browser = await chromium.launch();
 let bad = 0;
 for (const sc of scenarios) {
-  const [a, b] = await Promise.all([run(browser, sOld.resolvedUrls.local[0], sc), run(browser, sNew.resolvedUrls.local[0], sc)]);
+  const [a, b] = await Promise.all([run(browser, sOld.resolvedUrls.local[0], sc), run(browser, sNew.resolvedUrls.local[0], sc, cover)]);
   const errs = [...a.errors.map((e) => 'alt: ' + e), ...b.errors.map((e) => 'neu: ' + e)];
   const diffs = [];
   for (let i = 0; i < Math.max(a.log.length, b.log.length); i++) if (a.log[i] !== b.log[i]) diffs.push(i);
@@ -195,4 +201,5 @@ for (const sc of scenarios) {
 await browser.close();
 await sOld.close();
 if (!self) await sNew.close();
+if (cover) console.log(`abdeckung: ${report(root, join(root, 'smoke-out'), basename(file, '.mjs'))} Zeilen ganz oder teilweise nie gelaufen – smoke-out/abdeckung.txt`);
 process.exit(bad ? 1 : 0);
