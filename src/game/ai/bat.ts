@@ -333,4 +333,34 @@ export class Bat {
     const g = this.g;
     return e.y + e.def.fly + e.def.h * 0.5 - (g.y + EYE) > Math.max(dist, 0.3) * BAT_STEEP;
   }
+
+  /**
+   * Wo ein Schwarm Blutschwingen erscheint: an keiner Pforte, sondern hoch über einer freien Stelle
+   * in der Nähe des Spielers – am liebsten dort, wo Platz nach oben ist, mit freier Flugbahn zu ihm
+   * und vor seinen Augen: man soll sie kommen sehen.
+   */
+  swoopIn(): { x: number; z: number } {
+    const g = this.g;
+    const sec = g.lab.sectorSpawn();
+    if (sec) return sec;
+    const A = g.arena;
+    const path = A.def.spawnPath ?? 0;
+    const fx = Math.cos(g.yaw),
+      fz = Math.sin(g.yaw);
+    let best = { x: g.x, z: g.z },
+      top = -1e9;
+    for (let n = 0; n < 10; n++) {
+      const c = A.randomOpen(g.x, g.z, 5.5, 10, path);
+      A.airBox(c.x, c.z, 0.5, tmpAir);
+      const y = Math.max(tmpAir.lo, Math.min(tmpAir.hi - 1.2, Math.max(tmpAir.lo, g.y) + BAT_LIFT));
+      const dx = c.x - g.x,
+        dz = c.z - g.z;
+      const score =
+        Math.min(tmpAir.hi - tmpAir.lo, 6) * 0.5 + (A.airLine(c.x, y, c.z, g.x, g.y + 0.3, g.z, 0.75) ? 3 : 0) + ((dx * fx + dz * fz) / (Math.hypot(dx, dz) || 1)) * 1.2 + Math.random();
+      if (score <= top) continue;
+      top = score;
+      best = c;
+    }
+    return best;
+  }
 }

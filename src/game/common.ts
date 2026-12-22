@@ -60,3 +60,5 @@ export const mix3 = (a: RGB, b: RGB, k: number): RGB => [lerp(a[0], b[0], k), le
 export const LIFE_COOL = 120;
 /** So lange steigt ein Monster aus dem Boden (s) */
 export const SPAWN_TIME = 0.55;
+/** Lauftempo des Spielers (Einheiten je Sekunde) */
+export const SPEED = 5.4;
