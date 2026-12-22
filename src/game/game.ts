@@ -13,7 +13,7 @@ import { angDiff, clamp, damp, lerp, rand } from '../core/util';
 import { uziMuzzle } from '../art/uzi';
 import { ARSENAL } from '../art/arsenal';
 import { CORES, CORE_KINDS, type CoreKind, HOT_LEVEL, LEVEL_AT, LEVEL_COLORS, LEVEL_NAMES, TWIN_LEVEL, WEAPONS, WEAPON_KINDS, type WeaponKind } from './data/arms';
-import { ASH, ASH_LORD, BILE, BLAZE, BRASS, DREAD_ORDER, ENEMIES, type EType, GAZE, GOLD, GORY, GRAVE, HELL_LORD, INFERNO, INTROS, INTRO_ORDER, KEEN, MARKS, MARK_IDS, type Mark, PLASM, SOUL_OF, SQUADS, TECH_LORD, WINE, WISP } from './data/enemies';
+import { ASH, ASH_LORD, BILE, BLAZE, BRASS, CURSE, DREAD_ORDER, ENEMIES, type EType, GAZE, GOLD, GORY, GRAVE, HELL_LORD, INFERNO, INTRO_ORDER, INTROS, KEEN, type Mark, MARK_IDS, MARKS, PLASM, SOUL_OF, SQUADS, TECH_LORD, WINE, WISP } from './data/enemies';
 import { MUTATORS, MUT_IDS, type MutId, PERKS, PERK_IDS, type PerkId } from './data/perks';
 import type { Arc, Blade, Blast, Controls, Decal, Enemy, FlashLight, Missile, Omen, Pickup, PickupKind, Rift, Ring, Shatter, Shot, Spatter, Tracer, V3, Vortex, Wisp } from './entities';
 import { BURN_TIME, DASH_STEP, EMBER_COLS, EYE, FLAME, FROST, FROST_SLOW, GRAVITY, ICE, INTRO_TIME, mix3, PLAYER_R, RIME, S_CHASE, S_DOWN, S_DYING, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, SPARK, WHITE } from './common';
@@ -28,21 +28,22 @@ import { brokenK, Scene } from './mechanics/scene';
 // Unwetter, Schnee und Hölle würfeln beim Laden Regen, Flocken und Funken – in dieser Reihenfolge (REFACTORING.md, Fallstrick 2)
 import { ROD_REACH, Storm, VOLT } from './mechanics/storm';
 import { ICE_ACC, ICE_GLIDE, ICE_GRIP, ICE_KDEC, ICE_SPEED, NUMB_SLOW, Snow, WHITE_TIME } from './mechanics/snow';
-import { Hell, LAVA_SEAR, METEOR_SEAR, PITCH_SEAR } from './mechanics/hell';
+import { Hell, LAVA_SEAR, METEOR_SEAR } from './mechanics/hell';
 // Die Gegner-KI erst danach: so bleibt es bei dieser Reihenfolge, auch wenn eine von ihnen eine Mechanik importiert
 import { Alb, ALB_EYES, ALB_FAINT, ALB_NEAR, ALB_SHOWN } from './ai/alb';
 import { tmpAir, tmpDir } from './ai/common';
 import { Ringer } from './ai/ringer';
-import { Banshee, WAIL, WAIL_R, WAIL_TURN } from './ai/banshee';
+import { Banshee, WAIL, WAIL_R } from './ai/banshee';
 import { FADE_TIME, Wraith } from './ai/wraith';
 import { Thief, THIEF_FROM } from './ai/thief';
 import { Leaper } from './ai/leaper';
-import { BALL_R, FIREBALL, Pyro } from './ai/pyro';
+import { FIREBALL, Pyro } from './ai/pyro';
 import { Basilisk } from './ai/basilisk';
 import { GLOB_R, Toad } from './ai/toad';
 import { Flayer } from './ai/flayer';
 import { Bat, BAT_FALL, BAT_FIRST0, BAT_FIRST1, BAT_FROM, BAT_HEART, BAT_LIFT, BAT_PACK, BAT_STOOP, BAT_TIGHT } from './ai/bat';
 import { DOWN_GRACE, DOWN_STIR, DOWN_TIME, Foot, HOP_AIR, IMP_PACK } from './ai/foot';
+import { SHOT_SPRITES, Shots } from './ai/shots';
 
 const SPEED = 5.4;
 
@@ -420,11 +421,7 @@ const ACT_FAN = 0,
   // nur der Nebelfürst: er ruft die Nebelflut
   ACT_MIST = 9;
 const BLINK_TIME = 0.32;
-const CURSE: RGB = [1, 0.3, 0.92];
 const BLOOD: RGB = [1, 0.22, 0.26];
-/** Farben der Geschosse je Art (Shot.kind) */
-const SHOT_COLS: RGB[] = [ENEMIES.spitter.gore, CURSE, ASH, VOLT, RIME, INFERNO, PLASM, KEEN, BLAZE];
-const SHOT_SPRITES = ['spit', 'curse', 'glut', 'volt', 'rime', 'pech', 'techb', 'wail', 'fire'];
 /** So lange steht eine Glutsäule nach dem Ausbruch (nur Schau – getroffen wird im ersten Augenblick) */
 const OMEN_BURN = 0.45;
 /** Blutmond: dorthin wandern Himmel, Nebel und Mondlicht, solange ein Fürst wütet */
@@ -907,7 +904,7 @@ export class Game {
   readonly flayer = new Flayer(this);
   readonly bat = new Bat(this);
   readonly foot = new Foot(this);
-  shots: Shot[] = [];
+  readonly shots = new Shots(this);
   /** Säge und Schrot zerfetzen: was sie fällen, steht nicht wieder auf (nur während ihres Treffers gesetzt) */
   private rend = false;
   /** der Klageschrei, den wailRay zuletzt auf dem Strahl gefunden hat */
@@ -916,8 +913,6 @@ export class Game {
   hurtLog: Record<string, number> = {};
   /** ... und wie viele von jeder Art angetreten sind */
   spawnLog: Partial<Record<EType, number>> = {};
-  /** Auswertung: abgeschossene Klageschreie */
-  wailsShot = 0;
   /** Eigentore: Monster, die an der eigenen Brut zugrunde gingen (Galle, Häschersprung). */
   ownGoals = 0;
   /** Zum Testen: nur diese Art kommt als Nachschub – bzw. diese Arten kommen gar nicht */
@@ -1197,7 +1192,7 @@ export class Game {
     }
 
     this.updateEnemies(dt);
-    this.updateShots(dt);
+    this.shots.update(dt);
     this.flayer.update(dt);
     if (this.fuses.length) this.updateFuses(dt);
     if (this.shatters.length) this.updateShatters(dt);
@@ -1579,7 +1574,7 @@ export class Game {
       if (e.veil > 0.5 && Math.hypot(e.x - this.x, e.z - this.z) > 3) continue;
       if (this.rayHit(e, dx, dz, e.type === 'bat' ? skyT : maxT) >= 0) return true;
     }
-    return this.shots.length > 0 && this.wailRay(dx, dz, maxT) >= 0;
+    return this.shots.list.length > 0 && this.wailRay(dx, dz, maxT) >= 0;
   }
 
   /**
@@ -1589,7 +1584,7 @@ export class Game {
   private wailRay(dx: number, dz: number, maxT: number): number {
     let best = -1;
     this.wailHit = null;
-    for (const s of this.shots) {
+    for (const s of this.shots.list) {
       if (s.kind !== WAIL || s.life <= 0) continue;
       const ex = s.x - this.x,
         ez = s.z - this.z;
@@ -1605,9 +1600,9 @@ export class Game {
   /** Ein Klageschrei zerplatzt unter dem Feuer des Spielers. */
   private popWail(s: Shot): void {
     if (s.life <= 0) return;
-    // (Funken und Lichtblitz kommen von updateShots, wenn er erlischt)
+    // (Funken und Lichtblitz kommen von shots.update, wenn er erlischt)
     s.life = 0;
-    this.wailsShot++;
+    this.shots.wailsShot++;
     this.hitMarker = 1;
     this.parts.burst(s.x, s.y, s.z, 12, KEEN, 3.2, 0.45, 0.05, 1);
     this.sfx.wailPop(this.volAt(s.x, s.z));
@@ -1615,7 +1610,7 @@ export class Game {
 
   /** Explosionen bringen Klageschreie im Umkreis zum Schweigen. */
   private quell(x: number, z: number, R: number): void {
-    for (const s of this.shots) if (s.kind === WAIL && Math.hypot(s.x - x, s.z - z) < R) this.popWail(s);
+    for (const s of this.shots.list) if (s.kind === WAIL && Math.hypot(s.x - x, s.z - z) < R) this.popWail(s);
   }
 
   /**
@@ -1682,7 +1677,7 @@ export class Game {
       // ... auch durch jeden Versuchstank auf seinem Weg
       for (const tk of this.lab.tanks) if (this.lab.tankOnRay(tk, dx, dz, endT) >= 0) this.lab.hitTank(tk, dmg);
       // ... und jeden Klageschrei
-      if (this.shots.length) while (this.wailRay(dx, dz, farT) >= 0) this.popWail(this.wailHit!);
+      if (this.shots.list.length) while (this.wailRay(dx, dz, farT) >= 0) this.popWail(this.wailHit!);
     } else {
       // ein Versuchstank in der Schusslinie fängt ab, was hinter ihm steht
       const tank = this.lab.tanks.length ? this.lab.tankRay(dx, dz, endT) : null;
@@ -1707,7 +1702,7 @@ export class Game {
         }
       }
       // ein Klageschrei in der Schusslinie zerplatzt – und fängt die Kugel ab, solange die Läufe nicht glühen
-      const wail = this.shots.length && this.wailRay(dx, dz, first ? t1 : lim) >= 0 ? this.wailHit : null;
+      const wail = this.shots.list.length && this.wailRay(dx, dz, first ? t1 : lim) >= 0 ? this.wailHit : null;
       if (wail) {
         const wt = (wail.x - this.x) * dx + (wail.z - this.z) * dz;
         this.popWail(wail);
@@ -2239,7 +2234,7 @@ export class Game {
     }
     // Versuchstanks in Reichweite reißt sie mit: so pflanzt sich eine Explosion von Tank zu Tank fort
     if (this.lab.tanks.length) this.lab.burstTanks(x, z, R);
-    if (this.shots.length) this.quell(x, z, R);
+    if (this.shots.list.length) this.quell(x, z, R);
     const dp = Math.hypot(this.x - x, this.z - z);
     // bei Dauerfeuer überlagern sich die Ladungen: jede weitere fällt leiser und sparsamer aus
     const calm = size === 0 && this.boomCool > 0;
@@ -2728,7 +2723,7 @@ export class Game {
         this.parts.burst(e.x, e.y + e.def.fly + e.def.h * 0.5, e.z, 6, FROST, 1.6, 0.5, 0.045, 0.5);
       }
     }
-    for (const s of this.shots) if (Math.hypot(s.x - this.x, s.z - this.z) < R) s.life = 0;
+    for (const s of this.shots.list) if (Math.hypot(s.x - this.x, s.z - this.z) < R) s.life = 0;
     for (const s of this.toad.globs) {
       if (s.done || Math.hypot(s.x - this.x, s.z - this.z) >= R) continue;
       s.done = true;
@@ -2840,7 +2835,7 @@ export class Game {
 
     if (e.type === 'bloater') this.blasts.push({ x: e.x, y: e.y, z: e.z, delay: 0.1, byPlayer });
     // fällt das Klageweib, verstummen ihre Schreie
-    if (e.type === 'banshee') for (const s of this.shots) if (s.owner === e) s.life = 0;
+    if (e.type === 'banshee') for (const s of this.shots.list) if (s.owner === e) s.life = 0;
     const flayer = e.type === 'flayer';
     if (flayer) {
       // der Schinder platzt wie ein nasser Sack
@@ -3673,7 +3668,7 @@ export class Game {
       dz = Math.sin(a);
     // Flüche fliegen je nach Schwierigkeitsgrad langsamer oder schneller
     const k = this.diff.speed;
-    this.shots.push({ x: e.x + dx * 0.5, y: e.y + 0.66, z: e.z + dz * 0.5, vx: dx * speed * k, vy: vy * k, vz: dz * speed * k, life: 3.4, kind, dmg });
+    this.shots.list.push({ x: e.x + dx * 0.5, y: e.y + 0.66, z: e.z + dz * 0.5, vx: dx * speed * k, vy: vy * k, vz: dz * speed * k, life: 3.4, kind, dmg });
   }
 
   /**
@@ -3765,7 +3760,7 @@ export class Game {
       o.flash = 1;
       this.parts.burst(o.x, o.y + o.def.fly + o.def.h * 0.5, o.z, 10, o.def.gore, 3, 0.7, 0.06, 2.4);
     }
-    for (const s of this.shots) s.life = 0;
+    for (const s of this.shots.list) s.life = 0;
     for (const s of this.toad.globs) s.done = true;
     this.omens = this.omens.filter((o) => o.t >= o.at);
     this.flood.end();
@@ -4375,98 +4370,6 @@ export class Game {
     return clamp(1.2 - Math.hypot(x - this.x, z - this.z) / 13, 0.15, 1);
   }
 
-  private updateShots(real: number): void {
-    const A = this.arena;
-    // unter Raureif hängen auch Speichel und Flüche fast still in der Luft
-    const dt = this.frost > 0 ? real * FROST_SLOW : real;
-    for (const s of this.shots) {
-      s.life -= dt;
-      if (s.kind === WAIL && !this.dead && s.life > 0) {
-        // der Klageschrei folgt dem Spieler – aber er wendet träge: wer Haken schlägt, lässt ihn ins Leere laufen
-        const sp = Math.hypot(s.vx, s.vz);
-        const cur = Math.atan2(s.vz, s.vx);
-        const a = cur + clamp(angDiff(Math.atan2(this.z - s.z, this.x - s.x), cur), -WAIL_TURN * dt, WAIL_TURN * dt);
-        s.vx = Math.cos(a) * sp;
-        s.vz = Math.sin(a) * sp;
-        // (nie genau 0: sonst gälte er als ungezielt und folgte dem Gelände)
-        s.vy = clamp((this.y + 0.7 - s.y) * 3, -2.5, 2.5) || 0.001;
-      }
-      s.x += s.vx * dt;
-      s.y += s.vy * dt;
-      s.z += s.vz * dt;
-      const cx = Math.floor(s.x),
-        cz = Math.floor(s.z);
-      let wall = cx < 0 || cz < 0 || cx >= A.w || cz >= A.h || A.shot[cz * A.w + cx] === 1;
-      if (A.hasHeights && !wall) {
-        const g = A.groundAt(s.x, s.z);
-        // was nicht gezielt ist, folgt dem Gelände hinab – eine Kante hinauf hält es auf
-        if (s.vy === 0 && s.y > g + 0.66) s.y = Math.max(g + 0.66, s.y - 2.6 * dt);
-        if (s.y < g + 0.1) wall = true;
-      }
-      // ein heiler Versuchstank fängt Geschosse ab: Deckung, solange das Glas hält
-      if (!wall && this.lab.tanks.length && s.y < TANK_Y1) {
-        const tk = this.lab.tankAt(s.x, s.z, 0.08);
-        if (tk) {
-          wall = true;
-          tk.flash = Math.max(tk.flash, 0.6);
-        }
-      }
-      const ball = s.kind === FIREBALL;
-      // der Feuerball ist geworfen, nicht geschossen: hinter seinem Ziel schlägt er auf dem Boden auf
-      if (ball && !wall && s.y < A.groundAt(s.x, s.z) + 0.14) wall = true;
-      const dp = Math.hypot(s.x - this.x, s.z - this.z);
-      const col = SHOT_COLS[s.kind];
-      if (ball && !wall && s.life > 0) {
-        // ... und er verbrennt auch die Brut, die ihm in die Bahn läuft – nur über die Wichte fliegt
-        // er hinweg, und die eigene Sippe wirft sich nichts an den Kopf
-        for (const o of this.enemies) {
-          if (o === s.owner || o.type === 'imp' || o.type === 'pyro' || o.type === 'lord') continue;
-          if (o.state === S_DYING || o.state === S_SPAWN || o.state === S_DOWN || o.state === S_FADE) continue;
-          const oy = o.y + o.def.fly;
-          if (s.y < oy - 0.1 || s.y > oy + o.def.h + 0.1) continue;
-          const reach = o.def.radius + 0.2;
-          const ex = o.x - s.x,
-            ez = o.z - s.z;
-          if (ex * ex + ez * ez >= reach * reach) continue;
-          this.pyro.scorch(o, s);
-          s.life = 0;
-          break;
-        }
-      }
-      if (!this.dead && dp < (ball ? BALL_R : 0.42) && s.life > 0 && s.y > this.y - 0.2 && s.y < this.y + 1.3) {
-        const hp = this.hp;
-        this.hurt(s.dmg, s.x - s.vx, s.z - s.vz, SHOT_SPRITES[s.kind]);
-        // Reifkugeln des Frostfürsten: wen sie verwunden, dem werden die Beine taub
-        if (s.kind === 4 && this.hp < hp && !this.dead) this.snow.frostbite();
-        // Pechschädel des Höllenfürsten: wen sie verwunden, an dem bleibt die Glut kleben
-        if (s.kind === 5 && this.hp < hp && !this.dead) this.hell.addSear(PITCH_SEAR);
-        s.life = 0;
-      }
-      if (wall || s.life <= 0) {
-        // (ein Klageschrei, der gegen eine Mauer läuft, verhallt hörbar: man soll wissen, dass er fort ist)
-        if (wall && s.kind === WAIL && s.life > 0) this.sfx.wailPop(this.volAt(s.x, s.z) * 0.7);
-        s.life = 0;
-        if (ball) {
-          // der Feuerball zerplatzt in einer Stichflamme
-          for (let i = 0; i < 12; i++) {
-            this.parts.spawn(s.x - s.vx * dt, s.y, s.z - s.vz * dt, rand(-1.6, 1.6), rand(0.2, 2.4), rand(-1.6, 1.6), rand(0.25, 0.5), 0.07, FLAME[i % 3], -1.5, 1);
-          }
-          this.flashes.push({ x: s.x, y: s.y, z: s.z, radius: 4, col, t: 0, life: 0.22, ball: 0.4 });
-          this.sfx.fireHit(this.volAt(s.x, s.z));
-          continue;
-        }
-        this.parts.burst(s.x - s.vx * dt, s.y, s.z - s.vz * dt, s.kind ? 6 : 10, col, 2.5, 0.4, 0.05, 1);
-        this.flashes.push({ x: s.x, y: s.y, z: s.z, radius: 2.5, col, t: 0, life: 0.15, ball: 0 });
-      } else if (ball) {
-        // er zieht eine Fahne aus Flammen hinter sich her
-        if (Math.random() < dt * 34) this.parts.spawn(s.x + rand(-0.1, 0.1), s.y + rand(-0.1, 0.1), s.z + rand(-0.1, 0.1), rand(-0.3, 0.3), rand(0.3, 1.1), rand(-0.3, 0.3), rand(0.2, 0.4), 0.06, FLAME[Math.floor(Math.random() * 3)], -1.2, 1);
-      } else if (Math.random() < dt * (s.kind ? 10 : 24)) {
-        this.parts.spawn(s.x, s.y, s.z, rand(-0.4, 0.4), rand(-0.2, 0.5), rand(-0.4, 0.4), 0.3, 0.04, col, 0, 1);
-      }
-    }
-    this.shots = this.shots.filter((s) => s.life > 0);
-  }
-
   private updatePickups(dt: number): void {
     const al = this.arena.def.altar;
     const alY = this.arena.baseAt(al.x, al.z);
@@ -4620,7 +4523,7 @@ export class Game {
       }
       // platzt ein Blähbauch neben einem Versuchstank, birst der mit
       if (this.lab.tanks.length) this.lab.burstTanks(b.x, b.z, R * 0.8);
-      if (this.shots.length) this.quell(b.x, b.z, R);
+      if (this.shots.list.length) this.quell(b.x, b.z, R);
       const dp = Math.hypot(this.x - b.x, this.z - b.z);
       if (dp < R) this.hurt(8 + 24 * (1 - dp / R), b.x, b.z, 'knall');
       this.parts.burst(b.x, b.y + 0.6, b.z, 46, [1, 0.6, 0.15], 7, 0.8, 0.08, 3);
@@ -5458,7 +5361,7 @@ export class Game {
     if (!A.sealed) this.gates.lights(L, time, dk);
     // viele Flüche auf einmal: nur jeder dritte wirft Licht, sonst sind die Lichter schnell aufgebraucht
     let curses = 0;
-    for (const s of this.shots) {
+    for (const s of this.shots.list) {
       if (s.kind === 0) L.add(s.x, s.y, s.z, 3.2, 0.5, 1.1, 0.2);
       else if (s.kind === WAIL) L.add(s.x, s.y, s.z, 3.4, 0.4, 0.55, 1);
       else if (s.kind === FIREBALL) L.add(s.x, s.y, s.z, 3.8, 1.1, 0.5, 0.1);
@@ -5884,7 +5787,7 @@ export class Game {
     }
 
     // ---- Geschosse, Pickups
-    for (const s of this.shots) {
+    for (const s of this.shots.list) {
       // (Pechschädel und Plasmabolzen sind eine Spur größer, der Klageschrei erst recht – und er heult langsamer)
       const wail = s.kind === WAIL,
         ball = s.kind === FIREBALL;

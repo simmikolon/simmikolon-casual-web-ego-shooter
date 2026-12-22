@@ -1,7 +1,7 @@
 // Klageweib: schwebt auf Abstand, holt Luft und schreit. Der Schrei ist ein Geschoss (Shot.kind ===
 // WAIL), das dem Spieler folgt.
 //
-// Geflogen wird er mit den übrigen Geschossen der Brut (updateShots), abgeschossen von den Waffen
+// Geflogen wird er mit den übrigen Geschossen der Brut (ai/shots.ts), abgeschossen von den Waffen
 // (wailRay, popWail, quell); beide lesen WAIL, WAIL_TURN und WAIL_R, draw() zeichnet ihn.
 import type { Enemy } from '../entities';
 import type { Game } from '../game';
@@ -45,7 +45,7 @@ export class Banshee {
       }
       if (e.cool > 0 || g.dead || !see || dist > d.reach || dist < 2) return;
       // solange ihr letzter Schrei noch jagt, schweigt sie
-      for (const s of g.shots) {
+      for (const s of g.shots.list) {
         if (s.owner !== e) continue;
         e.cool = 0.4;
         return;
@@ -59,7 +59,7 @@ export class Banshee {
       if (e.t < d.windup * (fast ? 0.7 : 1)) return;
       const sv = WAIL_SPEED * g.diff.speed;
       const y0 = e.y + d.fly + d.h * 0.66;
-      g.shots.push({ x: e.x + ux * 0.35, y: y0, z: e.z + uz * 0.35, vx: ux * sv, vy: 0.001, vz: uz * sv, life: WAIL_LIFE, kind: WAIL, dmg: d.damage, owner: e });
+      g.shots.list.push({ x: e.x + ux * 0.35, y: y0, z: e.z + uz * 0.35, vx: ux * sv, vy: 0.001, vz: uz * sv, life: WAIL_LIFE, kind: WAIL, dmg: d.damage, owner: e });
       g.rings.push({ x: e.x, z: e.z, radius: 2.4, col: [0.3, 0.4, 0.62], t: 0, life: 0.4, glow: 0.7 });
       g.flashes.push({ x: e.x, y: y0, z: e.z, radius: 4.5, col: KEEN, t: 0, life: 0.25, ball: 0 });
       g.sfx.wail(g.volAt(e.x, e.z));

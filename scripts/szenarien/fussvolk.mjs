@@ -3,7 +3,7 @@
 // Stufen und im Wasser; der Spieler tot; Vergeltung (Segen) trifft, wer zuschlägt.
 import { faellt, lage, trupp } from './lib/trupp.mjs';
 
-const W = ['hp', 'dead', 'kills', 'foot.risen|risen', 'enemies.length', 'blasts.length', 'shots.length'];
+const W = ['hp', 'dead', 'kills', 'foot.risen|risen', 'enemies.length', 'blasts.length', 'shots.list.length|shots.length'];
 const START = ['frames', 30, 30];
 const ALLE = [['grunt', 5], ['brute', 5, 0.8], ['revenant', 5, 1.6], ['slime', 5, 2.4], ['imp', 5, 3.2], ['imp', 6, 3.4], ['skull', 5, 4], ['spitter', 7, 4.8], ['bloater', 5, 5.6]];
 const url = '?arena=gruft&nur=grunt&waffe=aus';

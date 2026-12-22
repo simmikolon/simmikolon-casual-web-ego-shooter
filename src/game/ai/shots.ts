@@ -1,0 +1,123 @@
+// Die Geschosse der Brut: Speichel, die Flüche der Fürsten, der Klageschrei, der Feuerball. Flug,
+// Mauern und Gelände, was ihnen in die Bahn läuft, und wo sie den Spieler treffen. Abgefeuert werden
+// sie dort, wo die Monster zu Hause sind (g.shots.list.push).
+//
+// (Die Galle der Unken fliegt eigene Bögen: ai/toad.ts. Dass der Klageschrei sich abschießen lässt,
+// steht bei den Waffen: wailRay, popWail und quell in Game. SHOT_SPRITES liest draw().)
+import type { Shot } from '../entities';
+import type { Game } from '../game';
+import type { RGB } from '../../gfx/renderer';
+import { angDiff, clamp, rand } from '../../core/util';
+import { FLAME, FROST_SLOW, RIME, S_DOWN, S_DYING, S_FADE, S_SPAWN } from '../common';
+import { ASH, BLAZE, CURSE, ENEMIES, INFERNO, KEEN, PLASM } from '../data/enemies';
+import { TANK_Y1 } from '../mechanics/lab';
+import { VOLT } from '../mechanics/storm';
+import { PITCH_SEAR } from '../mechanics/hell';
+import { WAIL, WAIL_TURN } from './banshee';
+import { BALL_R, FIREBALL } from './pyro';
+
+/** Farben der Geschosse je Art (Shot.kind) */
+const SHOT_COLS: RGB[] = [ENEMIES.spitter.gore, CURSE, ASH, VOLT, RIME, INFERNO, PLASM, KEEN, BLAZE];
+export const SHOT_SPRITES = ['spit', 'curse', 'glut', 'volt', 'rime', 'pech', 'techb', 'wail', 'fire'];
+
+export class Shots {
+  /** was gerade fliegt */
+  list: Shot[] = [];
+  /** Auswertung: abgeschossene Klageschreie */
+  wailsShot = 0;
+
+  constructor(private readonly g: Game) {}
+
+  update(real: number): void {
+    const g = this.g;
+    const A = g.arena;
+    // unter Raureif hängen auch Speichel und Flüche fast still in der Luft
+    const dt = g.frost > 0 ? real * FROST_SLOW : real;
+    for (const s of this.list) {
+      s.life -= dt;
+      if (s.kind === WAIL && !g.dead && s.life > 0) {
+        // der Klageschrei folgt dem Spieler – aber er wendet träge: wer Haken schlägt, lässt ihn ins Leere laufen
+        const sp = Math.hypot(s.vx, s.vz);
+        const cur = Math.atan2(s.vz, s.vx);
+        const a = cur + clamp(angDiff(Math.atan2(g.z - s.z, g.x - s.x), cur), -WAIL_TURN * dt, WAIL_TURN * dt);
+        s.vx = Math.cos(a) * sp;
+        s.vz = Math.sin(a) * sp;
+        // (nie genau 0: sonst gälte er als ungezielt und folgte dem Gelände)
+        s.vy = clamp((g.y + 0.7 - s.y) * 3, -2.5, 2.5) || 0.001;
+      }
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.z += s.vz * dt;
+      const cx = Math.floor(s.x),
+        cz = Math.floor(s.z);
+      let wall = cx < 0 || cz < 0 || cx >= A.w || cz >= A.h || A.shot[cz * A.w + cx] === 1;
+      if (A.hasHeights && !wall) {
+        const g = A.groundAt(s.x, s.z);
+        // was nicht gezielt ist, folgt dem Gelände hinab – eine Kante hinauf hält es auf
+        if (s.vy === 0 && s.y > g + 0.66) s.y = Math.max(g + 0.66, s.y - 2.6 * dt);
+        if (s.y < g + 0.1) wall = true;
+      }
+      // ein heiler Versuchstank fängt Geschosse ab: Deckung, solange das Glas hält
+      if (!wall && g.lab.tanks.length && s.y < TANK_Y1) {
+        const tk = g.lab.tankAt(s.x, s.z, 0.08);
+        if (tk) {
+          wall = true;
+          tk.flash = Math.max(tk.flash, 0.6);
+        }
+      }
+      const ball = s.kind === FIREBALL;
+      // der Feuerball ist geworfen, nicht geschossen: hinter seinem Ziel schlägt er auf dem Boden auf
+      if (ball && !wall && s.y < A.groundAt(s.x, s.z) + 0.14) wall = true;
+      const dp = Math.hypot(s.x - g.x, s.z - g.z);
+      const col = SHOT_COLS[s.kind];
+      if (ball && !wall && s.life > 0) {
+        // ... und er verbrennt auch die Brut, die ihm in die Bahn läuft – nur über die Wichte fliegt
+        // er hinweg, und die eigene Sippe wirft sich nichts an den Kopf
+        for (const o of g.enemies) {
+          if (o === s.owner || o.type === 'imp' || o.type === 'pyro' || o.type === 'lord') continue;
+          if (o.state === S_DYING || o.state === S_SPAWN || o.state === S_DOWN || o.state === S_FADE) continue;
+          const oy = o.y + o.def.fly;
+          if (s.y < oy - 0.1 || s.y > oy + o.def.h + 0.1) continue;
+          const reach = o.def.radius + 0.2;
+          const ex = o.x - s.x,
+            ez = o.z - s.z;
+          if (ex * ex + ez * ez >= reach * reach) continue;
+          g.pyro.scorch(o, s);
+          s.life = 0;
+          break;
+        }
+      }
+      if (!g.dead && dp < (ball ? BALL_R : 0.42) && s.life > 0 && s.y > g.y - 0.2 && s.y < g.y + 1.3) {
+        const hp = g.hp;
+        g.hurt(s.dmg, s.x - s.vx, s.z - s.vz, SHOT_SPRITES[s.kind]);
+        // Reifkugeln des Frostfürsten: wen sie verwunden, dem werden die Beine taub
+        if (s.kind === 4 && g.hp < hp && !g.dead) g.snow.frostbite();
+        // Pechschädel des Höllenfürsten: wen sie verwunden, an dem bleibt die Glut kleben
+        if (s.kind === 5 && g.hp < hp && !g.dead) g.hell.addSear(PITCH_SEAR);
+        s.life = 0;
+      }
+      if (wall || s.life <= 0) {
+        // (ein Klageschrei, der gegen eine Mauer läuft, verhallt hörbar: man soll wissen, dass er fort ist)
+        if (wall && s.kind === WAIL && s.life > 0) g.sfx.wailPop(g.volAt(s.x, s.z) * 0.7);
+        s.life = 0;
+        if (ball) {
+          // der Feuerball zerplatzt in einer Stichflamme
+          for (let i = 0; i < 12; i++) {
+            g.parts.spawn(s.x - s.vx * dt, s.y, s.z - s.vz * dt, rand(-1.6, 1.6), rand(0.2, 2.4), rand(-1.6, 1.6), rand(0.25, 0.5), 0.07, FLAME[i % 3], -1.5, 1);
+          }
+          g.flashes.push({ x: s.x, y: s.y, z: s.z, radius: 4, col, t: 0, life: 0.22, ball: 0.4 });
+          g.sfx.fireHit(g.volAt(s.x, s.z));
+          continue;
+        }
+        g.parts.burst(s.x - s.vx * dt, s.y, s.z - s.vz * dt, s.kind ? 6 : 10, col, 2.5, 0.4, 0.05, 1);
+        g.flashes.push({ x: s.x, y: s.y, z: s.z, radius: 2.5, col, t: 0, life: 0.15, ball: 0 });
+      } else if (ball) {
+        // er zieht eine Fahne aus Flammen hinter sich her
+        if (Math.random() < dt * 34) g.parts.spawn(s.x + rand(-0.1, 0.1), s.y + rand(-0.1, 0.1), s.z + rand(-0.1, 0.1), rand(-0.3, 0.3), rand(0.3, 1.1), rand(-0.3, 0.3), rand(0.2, 0.4), 0.06, FLAME[Math.floor(Math.random() * 3)], -1.2, 1);
+      } else if (Math.random() < dt * (s.kind ? 10 : 24)) {
+        g.parts.spawn(s.x, s.y, s.z, rand(-0.4, 0.4), rand(-0.2, 0.5), rand(-0.4, 0.4), 0.3, 0.04, col, 0, 1);
+      }
+    }
+    this.list = this.list.filter((s) => s.life > 0);
+  }
+}

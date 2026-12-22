@@ -2,7 +2,7 @@
 // jagt; schneller in Raserei; der Spieler außer Sicht oder tot; der Bot schießt die Schreie ab.
 import { bis, lage, trupp } from './lib/trupp.mjs';
 
-const W = ['hp', 'dead', 'shots.length', 'hurtLog.banshee', 'shots.wailsShot|wailsShot'];
+const W = ['hp', 'dead', 'shots.list.length|shots.length', 'hurtLog.banshee', 'shots.wailsShot|wailsShot'];
 const START = ['frames', 30, 30];
 const SCHREI = "(g.shots.list ?? g.shots).some((s) => s.kind === 7)";
 

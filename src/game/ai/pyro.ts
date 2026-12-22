@@ -1,7 +1,7 @@
 // Feuerteufel: hält Abstand, holt über dem Kopf aus und wirft einen Feuerball. Der verbrennt auch
 // die Brut, die ihm in die Bahn läuft (scorch).
 //
-// Geflogen wird der Feuerball mit den übrigen Geschossen der Brut (updateShots); dort und in draw()
+// Geflogen wird der Feuerball mit den übrigen Geschossen der Brut (ai/shots.ts); dort und in draw()
 // wird FIREBALL gelesen.
 import type { Enemy, Shot } from '../entities';
 import type { Game } from '../game';
@@ -81,7 +81,7 @@ export class Pyro {
       const y0 = e.y + PYRO_HAND;
       // zielt auch in der Höhe; hinter dem Ziel schlägt er irgendwann auf dem Boden auf
       const vy = ((g.y + 0.5 - y0) * sv) / Math.max(tl, 1);
-      g.shots.push({ x: e.x + (tx / tl) * 0.35, y: y0, z: e.z + (tz / tl) * 0.35, vx: (tx / tl) * sv, vy: vy || 0.001, vz: (tz / tl) * sv, life: BALL_LIFE, kind: FIREBALL, dmg: d.damage, owner: e });
+      g.shots.list.push({ x: e.x + (tx / tl) * 0.35, y: y0, z: e.z + (tz / tl) * 0.35, vx: (tx / tl) * sv, vy: vy || 0.001, vz: (tz / tl) * sv, life: BALL_LIFE, kind: FIREBALL, dmg: d.damage, owner: e });
       this.thrown++;
       g.flashes.push({ x: e.x, y: y0, z: e.z, radius: 4, col: BLAZE, t: 0, life: 0.2, ball: 0 });
       g.sfx.fireball(g.volAt(e.x, e.z));

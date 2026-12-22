@@ -67,6 +67,8 @@ export const GRAVE: RGB = [0.45, 1, 0.6];
 export const NIGHT: RGB = [0.62, 0.36, 1];
 export const GAZE: RGB = [1, 0.2, 0.12];
 export const KEEN: RGB = [0.62, 0.78, 1];
+/** Die Flüche des Fürsten */
+export const CURSE: RGB = [1, 0.3, 0.92];
 export const GORY: RGB = [0.85, 0.1, 0.12];
 /** Farben der Wichte: Lehm des Wichts, Lohe des Feuerteufels */
 const CLAY: RGB = [0.95, 0.6, 0.3];

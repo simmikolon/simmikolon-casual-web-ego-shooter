@@ -134,7 +134,7 @@ export class Foot {
         const sv = 6.2 * g.diff.speed;
         // zielt auch in der Höhe: hinauf auf die Terrasse, hinab auf den Markt
         const vy = ((g.y + 0.5 - (e.y + 0.62)) * sv) / Math.max(tl, 1);
-        g.shots.push({ x: e.x + (tx / tl) * 0.3, y: e.y + 0.62, z: e.z + (tz / tl) * 0.3, vx: (tx / tl) * sv, vy, vz: (tz / tl) * sv, life: 4, kind: 0, dmg: d.damage });
+        g.shots.list.push({ x: e.x + (tx / tl) * 0.3, y: e.y + 0.62, z: e.z + (tz / tl) * 0.3, vx: (tx / tl) * sv, vy, vz: (tz / tl) * sv, life: 4, kind: 0, dmg: d.damage });
         g.sfx.spit();
         e.state = S_RECOVER;
         e.t = 0;
