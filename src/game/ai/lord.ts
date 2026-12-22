@@ -4,12 +4,12 @@
 //
 // Was die Fürsten der Arenen rufen, liegt bei deren Mechaniken: storm.lordCall/lordVolley,
 // snow.lordVolley, hell.lordCall/lordVolley, lab.lordCall/sweep, mist.lordCall, gates.lordShift, flood.start.
-// ACT_BLINK, BLINK_TIME, BOSS_RAGE und OMEN_BURN liest draw().
+// Game.draw() ruft lights und draw an ihrer Stelle; ACT_BLINK, BLINK_TIME und BOSS_RAGE liest es für den Fürsten selbst.
 import type { Enemy, Omen, PickupKind } from '../entities';
 import type { ArenaDef } from '../arena-def';
 import type { Game } from '../game';
-import type { RGB } from '../../gfx/renderer';
-import { rand } from '../../core/util';
+import type { Camera, LightSet, Renderer, RGB } from '../../gfx/renderer';
+import { clamp, rand } from '../../core/util';
 import { BLOOD, BURN_TIME, EYE, FLAME, LIFE_COOL, PLAYER_R, RIME, S_CHASE, S_DYING, S_RECOVER, S_SPAWN, S_WINDUP, WHITE } from '../common';
 import { ASH, ASH_LORD, CURSE, ENEMIES, HELL_LORD, INFERNO, PLASM, TECH_LORD } from '../data/enemies';
 import type { CoreKind } from '../data/arms';
@@ -49,7 +49,7 @@ const ACT_FAN = 0,
   ACT_MIST = 9;
 export const BLINK_TIME = 0.32;
 /** So lange steht eine Glutsäule nach dem Ausbruch (nur Schau – getroffen wird im ersten Augenblick) */
-export const OMEN_BURN = 0.45;
+const OMEN_BURN = 0.45;
 
 export class Lord {
   /** die Arena hat ihren eigenen Fürsten: den Aschefürsten mit seinen Glutsäulen */
@@ -487,5 +487,59 @@ export class Lord {
   private bring(kind: PickupKind, x: number, z: number, core: CoreKind = 'split'): void {
     const g = this.g;
     g.pickups.push({ x, y: g.arena.groundAt(x, z) + 1, z, kind, core, t: 0, ttl: 12, orbit: false, homing: true });
+  }
+
+  /** Sein eigenes Leuchten und das seiner Glutsäulen. */
+  lights(L: LightSet, time: number): void {
+    const g = this.g;
+    const A = g.arena;
+    // der Fürst leuchtet aus sich heraus – beim Zaubern heller
+    const lordE = g.boss;
+    if (lordE && lordE.state !== S_DYING) {
+      const k = (lordE.state === S_WINDUP ? 1.05 + 0.3 * Math.sin(time * 30) : 0.6) * (lordE.state === S_SPAWN ? Math.min(1, lordE.t / lordE.spawnT) : 1);
+      if (this.ash) L.add(lordE.x, 1.3, lordE.z, 5.5, 0.95 * k, 0.45 * k, 0.12 * k);
+      else if (this.hell) L.add(lordE.x, lordE.y + 1.5, lordE.z, 7, 1.0 * k, 0.34 * k, 0.08 * k);
+      else if (this.tech) L.add(lordE.x, lordE.y + 1.5, lordE.z, 7, 0.32 * k, 1.0 * k, 0.5 * k);
+      else L.add(lordE.x, lordE.y + 1.3, lordE.z, 5.5, 0.75 * k, 0.25 * k, 0.95 * k);
+    }
+    // Glutsäulen: das Mal glimmt, der Ausbruch leuchtet den Raum aus
+    for (const o of this.omens) {
+      const oy = A.hasHeights ? A.surfaceAt(o.x, o.z) : 0;
+      if (o.t < o.at) {
+        const k = 0.12 + 0.3 * (o.t / o.at);
+        L.add(o.x, oy + 0.4, o.z, 2.2, k, 0.4 * k, 0.08 * k);
+      } else {
+        const k = (1 - (o.t - o.at) / OMEN_BURN) * 0.7;
+        L.add(o.x, oy + 1, o.z, 4.5, k, 0.45 * k, 0.1 * k);
+      }
+    }
+  }
+
+  /** Die Glutsäulen: erst das Mal am Boden, dann der Ausbruch. Ihn selbst zeichnet Game.draw() bei den Monstern. */
+  draw(r: Renderer, cam: Camera, time: number): void {
+    const A = this.g.arena;
+    for (const o of this.omens) {
+      const fy = A.surfaceAt(o.x, o.z) + 0.03;
+      if (o.t < o.at) {
+        // das Mal: ein Ring zieht sich zusammen, die Fläche darin glimmt immer heller
+        const k = o.t / o.at;
+        const pulse = 0.65 + 0.35 * Math.sin(time * 28);
+        r.add.ring(o.x, fy, o.z, o.r * (1.9 - 0.9 * k), 1, 0.45, 0.1, 0.35 + 0.45 * k);
+        r.add.floorDisc(o.x, fy - 0.005, o.z, o.r, 1, 0.3, 0.05, (0.1 + 0.4 * k) * pulse);
+      } else {
+        // die Säule: außen rot glühend, innen fast weiß, sie fällt in sich zusammen
+        // die Säule: drei gestufte Flammenzungen, unten breit und rot, oben schmal und hell; sie
+        // flackert und fällt in sich zusammen. Direkt vor der Kamera gedämpft, sonst blendet sie.
+        const k = (o.t - o.at) / OMEN_BURN;
+        const a = (1 - k) * clamp(0.35 + 0.11 * Math.hypot(o.x - cam.x, o.z - cam.z), 0.35, 1);
+        const h = 3.3 * (1 - k * k * 0.5) * (1 + 0.1 * Math.sin(time * 41 + o.x * 7 + o.z * 3));
+        const w = o.r * (1 - 0.4 * k);
+        const y0 = A.hasHeights ? fy : 0;
+        r.add.beam(o.x, fy, o.z, o.x, y0 + h * 0.4, o.z, cam.x, cam.y, cam.z, w * 0.62, 1, 0.22, 0.04, a * 0.3);
+        r.add.beam(o.x, fy, o.z, o.x, y0 + h * 0.72, o.z, cam.x, cam.y, cam.z, w * 0.38, 1, 0.38, 0.07, a * 0.32);
+        r.add.beam(o.x, fy, o.z, o.x, y0 + h, o.z, cam.x, cam.y, cam.z, w * 0.16, 1, 0.66, 0.26, a * 0.45);
+        r.add.floorDisc(o.x, fy, o.z, o.r * 1.1, 1, 0.42, 0.07, a * 0.4);
+      }
+    }
   }
 }
