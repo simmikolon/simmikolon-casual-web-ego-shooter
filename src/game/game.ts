@@ -4,7 +4,7 @@
 //
 // Womit der Spieler schießt und was die Kerne anrichten: weapons/. Was die Monster tun, wer wann antritt und
 // der Fürst: ai/. Was die Arenen mitbringen: mechanics/.
-import { Arena, LAVA_DEPTH, STEP_UP } from './arena';
+import { Arena, STEP_UP } from './arena';
 import type { ArenaDef } from './arena-def';
 import { DIFFICULTIES, DIFF_DEFAULT, type Difficulty } from './difficulty';
 import { Particles } from './particles';
@@ -12,11 +12,11 @@ import type { Audio } from '../audio';
 import type { Camera, Renderer, RGB, Theme } from '../gfx/renderer';
 import { clamp, damp, lerp, rand } from '../core/util';
 import { CORES, CORE_KINDS, type CoreKind, LEVEL_AT, LEVEL_COLORS, LEVEL_NAMES, levelOf } from './data/arms';
-import { BILE, BLAZE, DREAD_ORDER, type EType, GAZE, GOLD, GORY, GRAVE, INTRO_ORDER, INTROS, KEEN, type Mark, MARKS, SOUL_OF, WINE, WISP } from './data/enemies';
+import { DREAD_ORDER, type EType, GOLD, GORY, INTRO_ORDER, INTROS, type Mark, MARKS, SOUL_OF, WINE } from './data/enemies';
 import { type Lesson, LESSON_ORDER, LESSONS, LORE } from './data/lessons';
 import { type MutId, PERKS, PERK_IDS, type PerkId } from './data/perks';
 import type { Arc, Blast, Controls, Decal, Enemy, FlashLight, Pickup, PickupKind, Ring, Spatter, Tracer } from './entities';
-import { BLOOD, BURN_TIME, CANDLE, DASH_STEP, EMBER_COLS, EYE, FLAME, FROST, GRAVITY, INTRO_TIME, LIFE_COOL, PLAYER_R, S_DOWN, S_DYING, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, SOUL, SPEED, WHITE } from './common';
+import { BLOOD, BURN_TIME, CANDLE, DASH_STEP, EMBER_COLS, EYE, FLAME, FROST, GRAVITY, INTRO_TIME, LIFE_COOL, PLAYER_R, S_DOWN, S_DYING, S_FADE, S_LEAP, S_SPAWN, S_WINDUP, SOUL, SPEED, WHITE } from './common';
 import { FLOOD_SLOW, Flood, SPRAY, WATER_SLOW } from './mechanics/flood';
 import { Gates } from './mechanics/gates';
 import { Doors } from './mechanics/doors';
@@ -30,7 +30,7 @@ import { ROD_REACH, Storm } from './mechanics/storm';
 import { ICE_GLIDE, ICE_GRIP, ICE_SPEED, NUMB_SLOW, Snow } from './mechanics/snow';
 import { Hell, LAVA_SEAR } from './mechanics/hell';
 // Die Gegner-KI erst danach: so bleibt es bei dieser Reihenfolge, auch wenn eine von ihnen eine Mechanik importiert
-import { Alb, ALB_EYES, ALB_FAINT, ALB_NEAR, ALB_SHOWN } from './ai/alb';
+import { Alb, ALB_SHOWN } from './ai/alb';
 import { Ringer } from './ai/ringer';
 import { Banshee } from './ai/banshee';
 import { FADE_TIME, Wraith } from './ai/wraith';
@@ -41,9 +41,9 @@ import { Basilisk } from './ai/basilisk';
 import { Toad } from './ai/toad';
 import { Flayer } from './ai/flayer';
 import { Bat, BAT_HEART, BAT_STOOP } from './ai/bat';
-import { DOWN_GRACE, DOWN_STIR, DOWN_TIME, Foot, HOP_AIR } from './ai/foot';
+import { DOWN_GRACE, Foot } from './ai/foot';
 import { Shots } from './ai/shots';
-import { ACT_BLINK, BLINK_TIME, BOSS_RAGE, Lord } from './ai/lord';
+import { Lord } from './ai/lord';
 import { Squads } from './ai/squads';
 import { Brood } from './ai/brood';
 import { Rifts } from './ai/rifts';
@@ -58,6 +58,7 @@ import { Missiles } from './weapons/missiles';
 import { Vortices } from './weapons/vortex';
 import { Wisps } from './weapons/wisps';
 // Was draw() zeichnet, ohne dass es zu einer Mechanik, einem Monster oder einer Waffe gehört
+import { broodLights, drawBrood } from './draw/brood';
 import { drawArcs, drawDecals, drawFlashes, drawRings, drawTracers, flashLights, ringLights } from './draw/effects';
 import { Lamps } from './draw/lamps';
 import { altarLoot, drawAltarBeam, drawLoot, lootLights } from './draw/loot';
@@ -137,7 +138,6 @@ const POWER_CHANCE = 0.016,
 const POWER_KINDS: PickupKind[] = ['over', 'frost', 'ward'];
 /** Raureif: so lange erstarrt die Brut (wie langsam sie dann ist: brood.slowOf) */
 export const FROST_TIME = 5;
-const FROST_TINT: RGB = [0.6, 0.82, 1.15];
 /** So viele Schutzsiegel trägt man höchstens */
 const WARD_MAX = 3;
 /**
@@ -203,13 +203,6 @@ const CORE_RAIN = 0.22,
 
 // (Das Tech-Labor – Laserschranken, Abriegelung, Versuchstanks, Schneidstrahl: mechanics/lab.ts)
 
-// ---------------------------------------------------------------- Farben der Brut
-
-/** Ton der Gallerte, die Galle getrunken haben (ai/toad.ts) */
-const TOXIC_TINT: RGB = [0.55, 1.35, 0.4];
-/** Glöckner: Ton dessen, wer in Raserei ist (ai/ringer.ts) */
-const FRENZY_TINT: RGB = [1.1, 0.74, 0.5];
-
 // ---------------------------------------------------------------- Multikills
 
 /** Kills innerhalb dieses Fensters zählen als ein Multikill (ab drei gibt es Bonuspunkte) */
@@ -226,10 +219,6 @@ const MULTI_NAMES: [number, string][] = [
 const WAVE_WORTH = 0.03;
 
 const BLACK: RGB = [0, 0, 0];
-/** Der Flügelschlag der Blutschwinge: oben, gestreckt, unten, gestreckt */
-const BAT_FLAP = ['bat0', 'bat1', 'bat2', 'bat1'] as const;
-const tmpL: [number, number, number] = [1, 1, 1];
-const tmpTint: [number, number, number] = [1, 1, 1];
 
 export class Game {
   arena: Arena;
@@ -1873,37 +1862,7 @@ export class Game {
     this.storm.lights(L);
     this.toad.lights(L, time);
     this.vortices.lights(L, time);
-    // Unke und Glöckner glühen auf, wenn sie ausholen
-    for (const e of this.enemies) {
-      if (e.type === 'toad' && e.state === S_WINDUP) {
-        const k = Math.min(1, e.t / e.def.windup);
-        L.add(e.x, e.y + 0.5, e.z, 3, 0.1 * k, 0.8 * k, 0.6 * k);
-      } else if (e.type === 'ringer' && (e.state === S_WINDUP || e.state === S_RECOVER)) {
-        const k = e.state === S_WINDUP ? Math.min(1, e.t / e.def.windup) * 0.8 : 1.3 * (1 - e.t / e.def.recover);
-        L.add(e.x, e.y + 1, e.z, 4.5, k, 0.62 * k, 0.2 * k);
-      } else if (e.type === 'thief' && e.state !== S_DYING) {
-        const k = 0.5 + 0.15 * Math.sin(time * 12 + e.seed);
-        L.add(e.x, e.y + 0.5, e.z, 2.6, k, 0.8 * k, 0.25 * k);
-      } else if (e.type === 'basilisk' && e.state === S_WINDUP) {
-        // das Grauen: der Blick des Basilisken glüht auf, das Klageweib leuchtet fahl, im Gebein glimmt es
-        const k = Math.min(1, e.t / e.def.windup);
-        L.add(e.x, e.y + 1, e.z, 3.5, 1.1 * k, 0.2 * k, 0.12 * k);
-      } else if (e.type === 'banshee' && e.state !== S_DYING) {
-        const k = e.state === S_WINDUP ? 0.35 + 0.6 * Math.min(1, e.t / e.def.windup) : 0.3;
-        L.add(e.x, e.y + 0.9, e.z, 2.8, 0.5 * k, 0.62 * k, 0.95 * k);
-      } else if (e.type === 'revenant' && e.state === S_DOWN && e.t > DOWN_TIME - DOWN_STIR) {
-        const k = (e.t - (DOWN_TIME - DOWN_STIR)) / DOWN_STIR;
-        L.add(e.x, e.y + 0.3, e.z, 2.4, 0.3 * k, 0.8 * k, 0.45 * k);
-      } else if (e.type === 'pyro' && e.state === S_WINDUP) {
-        // der Feuerball wächst über seinem Kopf
-        const k = Math.min(1, e.t / e.def.windup);
-        L.add(e.x, e.y + 1.1, e.z, 3.4, k, 0.5 * k, 0.1 * k);
-      } else if (e.type === 'bat' && (e.state === S_WINDUP || e.state === S_LEAP)) {
-        // die Blutschwinge schreit: ihr Rachen glüht auf – und bleibt im Sturz offen
-        const k = (e.state === S_WINDUP ? Math.min(1, e.t / e.def.windup) : 1) * 0.55;
-        L.add(e.x, e.y + e.def.fly - 0.5, e.z, 3.2, WINE[0] * k, WINE[1] * k, WINE[2] * k);
-      }
-    }
+    broodLights(this, L, time);
     // wartet ein Kern am Altar, nimmt der Kristall dessen Farbe an – sonst die eines wartenden Segens
     const { altar, boon } = altarLoot(this);
     const reach = this.lamps.reach(cam);
@@ -1936,291 +1895,7 @@ export class Game {
 
     this.toad.drawPuddles(r, time);
 
-    // ---- Monster
-    for (const e of this.enemies) {
-      const d = e.def;
-      const lord = e.type === 'lord';
-      let name = e.state === S_WINDUP ? d.attack : d.frames[Math.floor(e.anim * d.animRate) & 1];
-      if ((e.type === 'spitter' || e.type === 'ringer' || lord) && e.state === S_RECOVER) name = d.attack;
-      let alpha = 1,
-        glow = 0,
-        flash = e.flash;
-      let tint: RGB = WHITE;
-      // Höhe über dem Boden und Verzerrung: der Häscher im Satz, hüpfende Gallerte
-      let lift = 0,
-        sw = 1,
-        sh = 1,
-        flip = false;
-      if (e.type === 'leaper') {
-        if (e.state === S_LEAP) {
-          name = 'leaperL';
-          lift = Math.sin(clamp(1 - e.leapT / e.leapD, 0, 1) * Math.PI) * 0.34;
-        } else if (e.state === S_RECOVER && e.t < 0.3) name = d.attack;
-      } else if (d.hop) {
-        if (e.state === S_WINDUP) {
-          // reckt sich zum Biss
-          sh = 1 + 0.12 * Math.min(1, e.t / d.windup);
-        } else if (e.state === S_RECOVER) name = d.frames[1];
-        else {
-          const ph = (e.anim * d.hop) % 1;
-          if (ph < HOP_AIR) {
-            const k = Math.sin((ph / HOP_AIR) * Math.PI);
-            name = d.frames[0];
-            lift = k * 0.2 * d.h;
-            sh = 1 + 0.1 * k;
-            sw = 1 - 0.07 * k;
-          } else {
-            name = d.frames[1];
-            // schwappt nach
-            const k = Math.sin(((ph - HOP_AIR) / (1 - HOP_AIR)) * Math.PI);
-            sh = 1 - 0.06 * k;
-            sw = 1 + 0.05 * k;
-          }
-        }
-      } else if (e.type === 'thief') {
-        // er schaut dorthin, wohin er rennt
-        flip = e.vx * rx + e.vz * rz > 0.3;
-        if (e.act === 0 && e.state !== S_DYING) name = d.frames[Math.floor(time * 2.5 + e.seed) & 1];
-      } else if (e.type === 'revenant') {
-        // ein Haufen Gebein – zuletzt zuckt es darin
-        if (e.state === S_DOWN) name = e.t > DOWN_TIME - DOWN_STIR && Math.floor(time * 13) & 1 ? 'revenantD1' : 'revenantD0';
-      } else if (e.type === 'flayer') {
-        // er schwingt den Haken über dem Kopf – und holt ihn mit vorgerecktem Arm wieder ein
-        if (e.act === 1 && e.state === S_WINDUP) name = 'flayerH';
-        else if (e.act === 1 && e.state === S_RECOVER) name = 'flayerC';
-      } else if (e.type === 'basilisk' || e.type === 'banshee') {
-        if (e.state === S_RECOVER && e.t < 0.3) name = d.attack;
-      } else if (e.type === 'pyro') {
-        // nach dem Wurf steht er mit vorgerecktem Arm da
-        if (e.state === S_RECOVER) name = 'pyroT';
-      } else if (e.type === 'bat') {
-        if (e.state === S_LEAP) name = 'batD';
-        else if (e.state === S_DYING) {
-          // getroffen: sie überschlägt sich im Fallen
-          name = 'bat2';
-          flip = (Math.floor(e.t * 16) & 1) === 1;
-          sw = 0.82;
-        } else if (e.state === S_WINDUP) {
-          // sie bäumt sich auf und zittert vor dem Stoß
-          const k = Math.min(1, e.t / d.windup);
-          sw = 1 + 0.05 * k * Math.sin(time * 70 + e.seed);
-          sh = 1 + 0.08 * k;
-        } else if (e.state === S_RECOVER && !e.struck) {
-          // verfehlt: sie flattert hektisch auf der Stelle
-          name = Math.floor(time * 17 + e.seed) & 1 ? 'bat0' : 'bat2';
-        } else name = BAT_FLAP[Math.floor(e.anim * d.animRate) & 3];
-      }
-      if (e.state === S_SPAWN && e.type === 'revenant' && e.lives === 0) {
-        // das Gebein fügt sich zusammen: er richtet sich aus dem Haufen auf
-        const k = Math.min(1, e.t / e.spawnT);
-        if (k < 0.4) name = 'revenantD1';
-        else sh = 0.5 + 0.5 * ((k - 0.4) / 0.6);
-        glow = 0.6 * (1 - k);
-        r.add.disc(rx, rz, e.x, e.y + d.h * 0.35, e.z, d.w * (0.9 - k * 0.3), GRAVE[0], GRAVE[1], GRAVE[2], (1 - k) * 0.5);
-      } else if (e.state === S_SPAWN) {
-        alpha = Math.min(1, e.t / e.spawnT);
-        glow = 1 - alpha;
-        // Lichtsäule beim Erscheinen
-        r.add.disc(rx, rz, e.x, e.y + d.fly + d.h * 0.5, e.z, d.w * (1.1 - alpha * 0.6), d.gore[0], d.gore[1], d.gore[2], (1 - alpha) * 0.7);
-        if (lord) r.add.beam(e.x, e.y, e.z, e.x, e.y + 9, e.z, cam.x, cam.y, cam.z, 0.5 * (1 - alpha) + 0.05, d.gore[0], d.gore[1], d.gore[2], (1 - alpha) * 0.5);
-      } else if (e.state === S_DYING) {
-        if (lord) {
-          // der Fürst flackert, solange er zerbirst, und löst sich erst ganz am Ende auf
-          const end = e.dieT - 0.3;
-          alpha = e.t < end ? 1 : Math.max(0, 1 - (e.t - end) / 0.3);
-          flash = 0.4 + 0.4 * Math.sin(e.t * 55);
-        } else {
-          // zerfällt in Pixel; nah an der Kamera gedämpft, sonst blendet es
-          alpha = 1 - e.t / e.dieT;
-          flash = 0.75 * alpha;
-        }
-      } else if (lord && e.state === S_WINDUP && e.act === ACT_BLINK) {
-        // löst sich auf, bevor er durch den Raum springt
-        alpha = Math.max(0, 1 - e.t / BLINK_TIME);
-        glow = 1 - alpha;
-      } else if (e.state === S_FADE) {
-        // der Schemen zerfällt ins Raster, bevor er näher wieder erscheint
-        alpha = Math.max(0, 1 - e.t / FADE_TIME);
-        glow = 1 - alpha;
-      }
-      if (e.type === 'thief' && e.state === S_DYING && e.struck) {
-        // entwischt: er versinkt im Boden, statt zu zerfallen
-        alpha = 1;
-        flash = 0;
-        sh = Math.max(0.05, 1 - e.t / e.dieT);
-        sw = 1 + 0.2 * (e.t / e.dieT);
-      }
-      if (lord) {
-        // jede Arena darf ihren Fürsten färben; in Raserei glüht er rot
-        const bt = A.def.bossTint ?? WHITE;
-        const rage = e.hp < e.maxHp * BOSS_RAGE && e.state !== S_DYING ? 0.75 + 0.25 * Math.sin(time * 14) : 0;
-        tmpTint[0] = bt[0];
-        tmpTint[1] = bt[1] * (1 - 0.4 * rage);
-        tmpTint[2] = bt[2] * (1 - 0.45 * rage);
-        tint = tmpTint;
-      } else if (e.frenzy > 0 && Math.sin(time * 16 + e.seed) > -0.4) {
-        // vom Glockenschlag aufgepeitscht: flackert in Bronze
-        tint = FRENZY_TINT;
-      } else if (e.toxic) tint = TOXIC_TINT;
-      else if (e.mark) tint = MARKS[e.mark].tint;
-      if (e.daze > 0 && e.state !== S_DYING) {
-        // benommen: schwankt auf der Stelle
-        const k = Math.min(1, e.daze * 2);
-        sw *= 1 + 0.05 * k * Math.sin(time * 9 + e.seed);
-        sh *= 1 - 0.04 * k * Math.sin(time * 9 + e.seed);
-      }
-      // erstarrt: von Raureif überzogen
-      if (e.state !== S_DYING && this.brood.slowOf(e) < 1) tint = FROST_TINT;
-      // nie ganz weiß: mit Splitter, Blitz und Entladung blitzen oft viele Monster zugleich,
-      // und nah an der Kamera würde es sonst blenden
-      const camDist = Math.hypot(e.x - cam.x, e.z - cam.z);
-      flash *= clamp(0.22 + 0.07 * camDist, 0.22, 0.5);
-      // der Alb: von seinem Leib bleibt nur ein Flirren im Raster, aus der Nähe etwas mehr – Schatten,
-      // Mal und Banner verraten ihn trotzdem
-      let body = alpha;
-      if (e.veil > 0.01) body *= lerp(1, ALB_FAINT + ALB_NEAR * clamp(1 - (camDist - 1.2) / 2.6, 0, 1), e.veil);
-      // (eine Blutschwinge, die einem ins Gesicht fährt, verdeckt nicht das ganze Bild)
-      if (e.type === 'bat') body *= clamp(0.2 + (camDist - 0.3) / 0.9, 0.2, 1);
-      // wer in der Glut steht, versinkt ein Stück darin
-      // ... und wer durchs Wasser watet, steht bis zu den Knöcheln darin
-      const y = e.y + d.fly + (d.fly > 0 ? Math.sin(e.anim * 3 + e.seed) * 0.06 : -e.sink * (A.hasLava && !A.hasHeights ? LAVA_DEPTH + 0.1 : 0.1));
-      L.sample(e.x, y + d.h * 0.5, e.z, tmpL, 0.2);
-      if (e.burn > 0 && e.state !== S_DYING) {
-        // brennende Monster glühen flackernd
-        const f = Math.min(1, e.burn * 2) * (0.7 + 0.3 * Math.sin(time * 31 + e.seed * 7));
-        tmpL[0] += 0.75 * f;
-        tmpL[1] += 0.28 * f;
-        tmpL[2] += 0.03 * f;
-      }
-      if (e.toxic && e.state !== S_DYING) {
-        // voll Galle: leuchtet giftgrün aus sich heraus, auch im violetten Licht der Gruft
-        tmpL[1] += 0.32;
-        tmpL[2] -= 0.12;
-      }
-      if (e.type === 'wraith') {
-        // der Schemen leuchtet fahl aus sich heraus und ist nie ganz da
-        tmpL[0] += 0.16;
-        tmpL[1] += 0.18;
-        tmpL[2] += 0.3;
-        alpha *= 0.86 + 0.08 * Math.sin(time * 5 + e.seed);
-        if (e.state === S_WINDUP) r.add.disc(rx, rz, e.x, y + d.h * 0.55, e.z, 0.6, WISP[0], WISP[1], WISP[2], 0.25 * Math.min(1, e.t / d.windup));
-      } else if (e.type === 'thief' && e.state !== S_DYING) {
-        r.add.disc(rx, rz, e.x, y + d.h * 0.55, e.z, 0.42, GOLD[0], GOLD[1], GOLD[2], 0.16 + 0.07 * Math.sin(time * 12 + e.seed));
-      } else if (e.type === 'leaper' && e.state === S_WINDUP) {
-        // geduckt zum Satz: die Augen glühen auf – jetzt zur Seite!
-        r.add.disc(rx, rz, e.x, y + d.h * 0.55, e.z, 0.5, 1, 0.15, 0.12, 0.3 * Math.min(1, e.t / d.windup));
-      } else if (e.type === 'revenant' && e.state === S_DOWN && e.t > DOWN_TIME - DOWN_STIR) {
-        // es zuckt im Gebein: gleich steht er wieder
-        const k = (e.t - (DOWN_TIME - DOWN_STIR)) / DOWN_STIR;
-        r.add.disc(rx, rz, e.x, y + 0.22, e.z, 0.3 + 0.3 * k, GRAVE[0], GRAVE[1], GRAVE[2], (0.12 + 0.3 * k) * (0.7 + 0.3 * Math.sin(time * 30)));
-      } else if (e.type === 'alb' && e.state === S_WINDUP) {
-        // er zeigt sich zum Hieb: die Augen glühen auf
-        r.add.disc(rx, rz, e.x, y + d.h * 0.72, e.z, 0.4, 1, 0.12, 0.2, 0.28 * Math.min(1, e.t / d.windup));
-      } else if (e.type === 'pyro' && e.state !== S_DYING) {
-        // seine Flammenkrone leuchtet ihn selbst an; holt er aus, wächst der Feuerball über seinem Kopf
-        tmpL[0] += 0.16;
-        tmpL[1] += 0.07;
-        if (e.state === S_WINDUP) {
-          const k = Math.min(1, e.t / d.windup);
-          r.add.disc(rx, rz, e.x, y + d.h * 0.86, e.z, 0.2 + 0.26 * k, BLAZE[0], BLAZE[1], BLAZE[2], (0.2 + 0.3 * k) * (0.8 + 0.2 * Math.sin(time * 40 + e.seed)));
-        }
-      } else if (e.type === 'bat' && e.state !== S_DYING) {
-        // im Dunkel unter der Decke soll man sie kreisen sehen: sie glimmt blutrot aus sich heraus
-        tmpL[0] += 0.26;
-        tmpL[1] += 0.1;
-        tmpL[2] += 0.15;
-        if (e.state === S_WINDUP) {
-          // der Schrei: ihr Rachen glüht auf – jetzt zur Seite, oder schieß sie ab!
-          const k = Math.min(1, e.t / d.windup);
-          r.add.disc(rx, rz, e.x, y + d.h * 0.42, e.z, 0.16 + 0.16 * k, WINE[0], WINE[1], WINE[2], (0.12 + 0.2 * k) * (0.75 + 0.25 * Math.sin(time * 50 + e.seed)));
-        } else if (e.state === S_LEAP) r.add.disc(rx, rz, e.x, y + d.h * 0.42, e.z, 0.26, WINE[0], WINE[1], WINE[2], 0.2);
-      } else if (e.type === 'banshee' && e.state !== S_DYING) {
-        // bleich leuchtet sie aus sich heraus; holt sie Luft, schwillt der Schein an
-        tmpL[0] += 0.1;
-        tmpL[1] += 0.12;
-        tmpL[2] += 0.2;
-        if (e.state === S_WINDUP) r.add.disc(rx, rz, e.x, y + d.h * 0.7, e.z, 0.6, KEEN[0], KEEN[1], KEEN[2], 0.3 * Math.min(1, e.t / d.windup));
-      } else if (e.type === 'basilisk' && (e.state === S_WINDUP || (e.state === S_RECOVER && e.act === 1 && e.t < 0.16))) {
-        // sein Blick: eine Linie aus Glut vom Auge zum Ziel – sie schwillt an, flackert und gleißt im Schlag
-        const ey = y + d.h * 0.8;
-        let bx = e.leapX,
-          by = e.leapD,
-          bz = e.leapZ;
-        if (e.struck) {
-          // auf den Spieler: die Linie endet kurz vor der Brust, nicht im Auge der Kamera
-          const gx = cam.x - e.x,
-            gz = cam.z - e.z;
-          const gl = Math.hypot(gx, gz) || 1;
-          bx = cam.x - (gx / gl) * 0.5;
-          bz = cam.z - (gz / gl) * 0.5;
-          by = cam.y - 0.22;
-        }
-        if (e.state === S_WINDUP) {
-          const k = Math.min(1, e.t / (d.windup * (e.mark === 'haste' || e.frenzy > 0 ? 0.75 : 1)));
-          // (es flackert erst im letzten Fünftel: wer dann springt, ist im Schlag noch unverwundbar)
-          const fl = k > 0.8 ? 0.7 + 0.3 * Math.sin(time * 60) : 1;
-          // (auf den Spieler zu läuft sie auf die Kamera zu und wird von selbst breit: dort schmaler)
-          r.add.beam(e.x, ey, e.z, bx, by, bz, cam.x, cam.y, cam.z, (e.struck ? 0.01 : 0.015) + (e.struck ? 0.02 : 0.035) * k, GAZE[0], GAZE[1], GAZE[2], (0.18 + 0.6 * k) * fl);
-          r.add.disc(rx, rz, e.x, ey, e.z, 0.14 + 0.2 * k, GAZE[0], GAZE[1], GAZE[2], (0.25 + 0.4 * k) * fl);
-        } else {
-          const k = 1 - e.t / 0.16;
-          r.add.beam(e.x, ey, e.z, bx, by, bz, cam.x, cam.y, cam.z, 0.02 + 0.1 * k, 1, 0.75, 0.5, k);
-          r.add.disc(rx, rz, e.x, ey, e.z, 0.6 * k, 1, 0.6, 0.35, 0.8 * k);
-        }
-      }
-      r.world.billboard(r.rects[name], rx, rz, e.x, y + lift, e.z, d.w * sw, d.h * sh, tmpL, tint, body, flash, glow, flip);
-      if (e.veil > 0.01 && e.state !== S_DYING) {
-        // im Dunkel glimmen nur seine Augen – und heller, sooft er blinzelt
-        const p = Math.max(0, Math.sin(time * 2.3 + e.seed * 3));
-        const a = e.veil * alpha * (0.18 + 0.6 * p * p * p * p);
-        for (const s of ALB_EYES) r.add.disc(rx, rz, e.x + rx * s, y + lift + d.h * 0.8, e.z + rz * s, 0.034, 1, 0.14, 0.1, a);
-      }
-      if (e.daze > 0 && e.state !== S_DYING) {
-        // ... und sieht Sterne
-        const k = Math.min(1, e.daze * 2);
-        for (let i = 0; i < 3; i++) {
-          const a = time * 6 + e.seed + i * 2.094;
-          const sx = e.x + (rx * Math.cos(a) - rz * Math.sin(a) * 0.35) * 0.3 * d.w,
-            sz = e.z + (rz * Math.cos(a) + rx * Math.sin(a) * 0.35) * 0.3 * d.w;
-          // Gallerte füllen ihr Bild nicht bis oben aus
-          r.add.disc(rx, rz, sx, y + lift + d.h * (d.hop ? 0.78 : 1.06) + Math.sin(a) * 0.03, sz, 0.07, 1, i === 1 ? 1 : 0.8, i === 1 ? 0.9 : 0.35, k);
-        }
-      } else if (e.toxic && e.state !== S_DYING) {
-        r.add.disc(rx, rz, e.x, y + d.h * 0.45, e.z, d.w * 0.55, BILE[0], BILE[1], BILE[2], 0.16 + 0.05 * Math.sin(time * 7 + e.seed));
-      }
-      // (über einem Haufen Gebein hängen Wimpel und Mal tiefer)
-      const top = e.state === S_DOWN ? d.h * 0.42 : d.h;
-      if (e.banner && e.state !== S_DYING) {
-        // Bannerträger einer Rotte: der Wimpel weht über seinem Kopf
-        const bc = e.banner;
-        const bh = 0.46,
-          bw = (bh * 9) / 11;
-        r.world.billboard(r.rects[Math.floor(time * 5 + e.seed) & 1 ? 'banner1' : 'banner0'], rx, rz, e.x + rx * bw * 0.4, y + lift + top * (d.hop ? 0.8 : 1) + 0.04, e.z + rz * bw * 0.4, bw, bh, WHITE, bc, alpha, 0, 1);
-        r.add.disc(rx, rz, e.x, y + d.h * 0.5, e.z, d.w * 0.7, bc[0], bc[1], bc[2], 0.1 * alpha);
-      }
-      if (e.mark && e.state !== S_DYING) {
-        // Gezeichnete: Lichthof in der Farbe des Mals, das Mal selbst schwebt über dem Kopf
-        const mc = MARKS[e.mark].col;
-        const pulse = 0.75 + 0.25 * Math.sin(time * 7 + e.seed);
-        r.add.disc(rx, rz, e.x, y + d.h * 0.5, e.z, d.w * 0.8, mc[0], mc[1], mc[2], 0.2 * pulse * alpha);
-        const ms = 0.26 + 0.05 * d.w;
-        r.world.billboard(r.rects['mark_' + e.mark], rx, rz, e.x, y + top + 0.1 + Math.sin(time * 4 + e.seed) * 0.04, e.z, ms, ms, WHITE, mc, alpha, 0, 1);
-        if (e.ward > 0) {
-          // der Schild: eine gerasterte Blase vor dem Monster, die bei jedem Treffer aufblitzt
-          const bx = e.x - Math.cos(cam.yaw) * 0.06,
-            bz = e.z - Math.sin(cam.yaw) * 0.06;
-          const ba = (0.42 + 0.5 * e.wardFlash) * alpha;
-          r.world.billboard(r.rects.bubble, rx, rz, bx, y - d.h * 0.08, bz, d.w * 1.3, d.h * 1.2, WHITE, e.wardFlash > 0.5 ? WHITE : mc, ba, 0, 1);
-        }
-      }
-      // der Schatten liegt auf dem Boden darunter – wer gerade von einer Kante fällt, hat ihn unter sich
-      const fy = A.inLava(e.x, e.z) ? A.surfaceAt(e.x, e.z) + 0.01 : (e.vy !== 0 || d.fly > 0 ? A.groundAt(e.x, e.z) : e.y) + 0.01;
-      if (e.type === 'bat') {
-        // je höher sie fliegt, desto größer und blasser ihr Schatten – er verrät, wo sie über einem kreist
-        const up = Math.max(0, y - fy);
-        r.shadows.floorDisc(e.x, fy, e.z, 0.26 + 0.07 * up, 0, 0, 0, 0.5 * clamp(1.1 - up * 0.17, 0.3, 1) * alpha);
-      } else r.shadows.floorDisc(e.x, fy, e.z, d.radius * (d.fly > 0 ? 1.0 : 1.35), 0, 0, 0, (d.fly > 0 ? 0.4 : 0.6) * alpha * (1 - 0.4 * e.veil));
-    }
+    drawBrood(this, r, cam, time, rx, rz);
 
     this.flayer.draw(r, cam, rx, rz);
 
