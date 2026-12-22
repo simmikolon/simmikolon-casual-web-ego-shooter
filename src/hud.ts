@@ -1232,7 +1232,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
 
     // ---- Blutschwingen: von dort stößt eine herab. Die Marke steht, solange sie schreit, und blinkt
     // im Sturz – schneller, je näher sie ist. (Hat man sie vor sich im Bild, sieht man sie selbst.)
-    for (const z of g.stoops) {
+    for (const z of g.bat.stoops) {
       const rel = angDiff(z.a, g.yaw);
       if ((Math.abs(rel) < 0.6 && !z.up) || (z.k > 0 && Math.floor(ui.clock * (7 + 14 * z.k)) & 1)) continue;
       const ar = r.rects.arrow,

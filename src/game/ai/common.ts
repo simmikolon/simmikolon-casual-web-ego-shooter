@@ -3,3 +3,5 @@
 
 /** Die Wunschbewegung (Einheiten je Sekunde), die eine KI für ihr Monster zuletzt gewählt hat */
 export const tmpDir = { x: 0, z: 0 };
+/** Der Luftraum an einer Stelle: so tief (lo) und so hoch (hi) darf ein Flieger dort sein */
+export const tmpAir = { lo: 0, hi: 0 };

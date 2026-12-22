@@ -8,6 +8,8 @@ export const PLAYER_R = 0.28;
 export const EYE = 0.6;
 /** Im Sprung nimmt man auch eine halbe Etage: vom Markt auf die Arkaden – Spieler wie Häscher */
 export const DASH_STEP = 0.56;
+/** Wer über eine Kante tritt, fällt */
+export const GRAVITY = 22;
 
 /** So lange steht ein Hinweis (Einblendung mit Titel und Tipp) da. */
 export const INTRO_TIME = 4.5;

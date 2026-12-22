@@ -16,7 +16,7 @@ import { CORES, CORE_KINDS, type CoreKind, HOT_LEVEL, LEVEL_AT, LEVEL_COLORS, LE
 import { ASH, ASH_LORD, BILE, BLAZE, BRASS, DREAD_ORDER, ENEMIES, type EType, GAZE, GOLD, GORY, GRAVE, HELL_LORD, INFERNO, INTROS, INTRO_ORDER, KEEN, MARKS, MARK_IDS, type Mark, PLASM, SOUL_OF, SQUADS, TECH_LORD, WINE, WISP } from './data/enemies';
 import { MUTATORS, MUT_IDS, type MutId, PERKS, PERK_IDS, type PerkId } from './data/perks';
 import type { Arc, Blade, Blast, Controls, Decal, Enemy, FlashLight, Hatch, Missile, Omen, Pickup, PickupKind, Rift, Ring, Shatter, Shot, Spatter, Tracer, V3, Vortex, Wisp } from './entities';
-import { BURN_TIME, DASH_STEP, DUST, EMBER_COLS, EYE, FLAME, FROST, FROST_SLOW, ICE, INTRO_TIME, mix3, PLAYER_R, RIME, S_CHASE, S_DOWN, S_DYING, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, SPARK, WHITE } from './common';
+import { BURN_TIME, DASH_STEP, DUST, EMBER_COLS, EYE, FLAME, FROST, FROST_SLOW, GRAVITY, ICE, INTRO_TIME, mix3, PLAYER_R, RIME, S_CHASE, S_DOWN, S_DYING, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, SPARK, WHITE } from './common';
 import { FLOOD_SLOW, Flood, SPRAY, TIDE, WATER_SLOW, WATER_SLOW_MOB } from './mechanics/flood';
 import { Gates } from './mechanics/gates';
 import { Doors } from './mechanics/doors';
@@ -31,7 +31,7 @@ import { ICE_ACC, ICE_GLIDE, ICE_GRIP, ICE_KDEC, ICE_SPEED, NUMB_SLOW, Snow, WHI
 import { Hell, LAVA_SEAR, METEOR_SEAR, PITCH_SEAR } from './mechanics/hell';
 // Die Gegner-KI erst danach: so bleibt es bei dieser Reihenfolge, auch wenn eine von ihnen eine Mechanik importiert
 import { Alb, ALB_EYES, ALB_FAINT, ALB_NEAR, ALB_SHOWN } from './ai/alb';
-import { tmpDir } from './ai/common';
+import { tmpAir, tmpDir } from './ai/common';
 import { Ringer } from './ai/ringer';
 import { Banshee, WAIL, WAIL_R, WAIL_TURN } from './ai/banshee';
 import { FADE_TIME, Wraith } from './ai/wraith';
@@ -41,6 +41,7 @@ import { BALL_R, FIREBALL, Pyro } from './ai/pyro';
 import { Basilisk } from './ai/basilisk';
 import { GLOB_R, Toad, TOXIC_POOL } from './ai/toad';
 import { Flayer } from './ai/flayer';
+import { Bat, BAT_FALL, BAT_FIRST0, BAT_FIRST1, BAT_FROM, BAT_HEART, BAT_LIFT, BAT_PACK, BAT_STOOP, BAT_TIGHT } from './ai/bat';
 
 const SPEED = 5.4;
 
@@ -58,8 +59,6 @@ const WADE_DIP = 0.2;
 // ---------------------------------------------------------------- Gelände
 // (Wasser und Flut: mechanics/flood.ts)
 
-/** Wer über eine Kante tritt, fällt */
-const GRAVITY = 22;
 /** So schnell folgt die Kamera einer Stufe hinauf bzw. hinab (Einheiten je Sekunde) – Treppen laufen sich weich */
 const EYE_UP = 4.5,
   EYE_DOWN = 14;
@@ -475,68 +474,6 @@ const IMP_PACK = 5,
  * Auftritt, der mehr kostet, und das Spiel wird leichter (der Bot hielt als Templer 6 % länger durch).
  */
 const FODDER_BEAT = 0.25;
-/**
- * Blutschwingen kommen im Schwarm: so viele auf einmal. Jede kreist in dieser Höhe über dem Boden
- * (bzw. dem Kopf des Spielers) und in diesem Abstand um ihn – auf ihrer eigenen Bahn (die *_VAR
- * obendrauf). Erscheinen sie, senken sie sich aus BAT_ENTRY herab.
- */
-const BAT_PACK = 5,
-  BAT_LIFT = 1.75,
-  BAT_LIFT_VAR = 0.45,
-  BAT_RING = 5,
-  BAT_RING_VAR = 1.6,
-  /** stößt sie beim Kreisen an, zieht sie die Bahn enger: höchstens um so viel – und so schnell weitet sie sich wieder */
-  BAT_TIGHT = 2.2,
-  BAT_WIDEN = 0.12,
-  BAT_ENTRY = 4.4,
-  /** so schnell steigen und sinken sie */
-  BAT_CLIMB = 3.4,
-  BAT_SINK = 3;
-/**
- * Ihr Sturzflug: Tempo, wie weit sie über das Ziel hinausschießt – und wie viel vom Lauf des
- * Spielers sie mindestens und höchstens vorhält (bei jedem Stoß neu gewürfelt: wer beim Schrei
- * die Richtung wechselt, entgeht ihr; wer stur weiterläuft, nicht immer). Näher als BAT_NEAR stößt
- * keine: von dort kreist sie erst wieder hinaus.
- */
-const BAT_STOOP = 9.5,
-  BAT_PAST = 1.5,
-  BAT_LEAD0 = 0.55,
-  BAT_LEAD1 = 1.05,
-  BAT_NEAR = 2.4;
-/**
- * So lange braucht eine, bis sie wieder stößt – und so lange lässt der Schwarm zwischen zwei Stößen
- * vergehen: sie kommen nacheinander, nicht im Pulk (ab den Wellen BAT_TWO und BAT_THREE dürfen
- * zwei bzw. drei zugleich unterwegs sein). In den ersten Wellen (ab BAT_FROM) gönnt er dem Spieler
- * nach jedem Stoß außerdem einen Atemzug: anfangs BAT_REST*, bis Welle BAT_TWO schwindet er.
- */
-const BAT_COOL0 = 2.6,
-  BAT_COOL1 = 4.2,
-  BAT_GAP0 = 0.55,
-  BAT_GAP1 = 0.95,
-  BAT_FROM = 3,
-  BAT_TWO = 9,
-  BAT_THREE = 17,
-  BAT_REST0 = 0.9,
-  BAT_REST1 = 1.5,
-  /** ... und so lange nach dem Erscheinen wartet eine mit dem ersten Stoß */
-  BAT_FIRST0 = 0.6,
-  BAT_FIRST1 = 2.2;
-/**
- * So steil über dem Spieler (Tangens des Winkels) reicht kein Schuss hinauf: dort fliegt sie über
- * dem Bildrand. Von dort stößt sie auch nicht gleich: wäre sie an der Reihe, wartet sie erst – bis
- * zu BAT_BLIND Sekunden –, ob sie wieder ins Bild kommt; solange stößt eine andere. Man soll jeden
- * Stoß kommen sehen und abfangen können. Und so lange trudelt eine Getroffene zu Boden.
- */
-const BAT_STEEP = 0.62,
-  BAT_BLIND = 2,
-  BAT_FALL = 0.5;
-/**
- * Anders als das übrige Kleinvieh lässt eine Blutschwinge ab und zu ein Herz fallen – so oft wie ein
- * halber Ghul: ein Schwarm kostet den Regisseur zweieinhalb Ghule und verdrängt sie auch. Trüge er
- * nichts, fehlten deren Herzen.
- */
-const BAT_HEART = 0.5;
-
 // ---------------------------------------------------------------- Multikills
 
 /** Kills innerhalb dieses Fensters zählen als ein Multikill (ab drei gibt es Bonuspunkte) */
@@ -656,7 +593,6 @@ const RIFT_MIN = 9,
 export const RIFT: RGB = [0.72, 0.3, 1];
 
 const BLACK: RGB = [0, 0, 0];
-const tmpAir = { lo: 0, hi: 0 };
 /** Der Flügelschlag der Blutschwinge: oben, gestreckt, unten, gestreckt */
 const BAT_FLAP = ['bat0', 'bat1', 'bat2', 'bat1'] as const;
 const tmpL: [number, number, number] = [1, 1, 1];
@@ -988,6 +924,7 @@ export class Game {
   readonly basilisk = new Basilisk(this);
   readonly toad = new Toad(this);
   readonly flayer = new Flayer(this);
+  readonly bat = new Bat(this);
   shots: Shot[] = [];
   private hatch: Hatch[] = [];
   /** Säge und Schrot zerfetzen: was sie fällen, steht nicht wieder auf (nur während ihres Treffers gesetzt) */
@@ -1001,20 +938,6 @@ export class Game {
   /** Auswertung: aufgestandene Wiedergänger, abgeschossene Klageschreie */
   risen = 0;
   wailsShot = 0;
-  /**
-   * Blutschwingen im Anflug: aus dieser Richtung stößt gerade eine herab (k = 0 solange sie schreit,
-   * dann bis 1 kurz vor dem Biss; up = sie steht noch über dem Bildrand) – das HUD warnt vor denen,
-   * die man nicht im Blick hat.
-   */
-  stoops: { a: number; k: number; up: boolean }[] = [];
-  /** so viele fliegen gerade, so viele davon schreien oder stürzen – und die Zeit, bis die nächste stoßen darf */
-  private flock = 0;
-  private stooping = 0;
-  private stoopT = 0;
-  /** Auswertung: ihre Sturzflüge, ihre Bisse – und wie viele der Spieler im Sturz abgefangen hat */
-  stoopsMade = 0;
-  stoopBites = 0;
-  stoopsShot = 0;
   /** Eigentore: Monster, die an der eigenen Brut zugrunde gingen (Galle, Häschersprung). */
   ownGoals = 0;
   /** Zum Testen: nur diese Art kommt als Nachschub – bzw. diese Arten kommen gar nicht */
@@ -1670,7 +1593,7 @@ export class Game {
     const reach = arm ? WEAPONS[arm].reach : this.core === 'split' ? SPLIT_RANGE : range;
     const maxT = Math.min(A.ray(this.x, this.z, dx, dz, range, A.shot), reach);
     // (Blutschwingen fliegen über Mäuerchen hinweg: sie erfasst es noch dahinter)
-    const skyT = this.flock > 0 ? Math.min(A.ray(this.x, this.z, dx, dz, range, A.wall), reach) : maxT;
+    const skyT = this.bat.flock > 0 ? Math.min(A.ray(this.x, this.z, dx, dz, range, A.wall), reach) : maxT;
     for (const e of this.enemies) {
       // einen Alb, der sich verbirgt, erfasst es erst aus der Nähe – sonst wäre das Fadenkreuz ein Spürhund
       if (e.veil > 0.5 && Math.hypot(e.x - this.x, e.z - this.z) > 3) continue;
@@ -1736,20 +1659,12 @@ export class Game {
     if (e.type === 'bat') {
       // Hoch über dem Kopf fliegt sie über dem Bildrand: dort hinauf reicht kein Schuss. Sonst zählt
       // die Schusslinie im Raum – über Mäuerchen hinweg, aber nicht durch ein Dach.
-      if (this.aloft(e, t) || !A.airLine(this.x, this.y + EYE, this.z, this.x + dx * t, e.y + e.def.fly + e.def.h * 0.5, this.z + dz * t, 0)) return -1;
+      if (this.bat.aloft(e, t) || !A.airLine(this.x, this.y + EYE, this.z, this.x + dx * t, e.y + e.def.fly + e.def.h * 0.5, this.z + dz * t, 0)) return -1;
       return t;
     }
     // es genügt, wenn der Kopf über die Kante schaut
     if (A.hasHeights && !A.sight(this.x, this.y + EYE, this.z, this.x + dx * t, e.y + e.def.fly + e.def.h * 0.85, this.z + dz * t)) return -1;
     return t;
-  }
-
-  /**
-   * Fliegt die Blutschwinge so steil über dem Spieler, dass kein Schuss hinaufreicht? Dann ist sie
-   * auch nicht im Bild: hinaufschauen kann man nicht.
-   */
-  aloft(e: Enemy, dist = Math.hypot(e.x - this.x, e.z - this.z)): boolean {
-    return e.y + e.def.fly + e.def.h * 0.5 - (this.y + EYE) > Math.max(dist, 0.3) * BAT_STEEP;
   }
 
   /**
@@ -1768,7 +1683,7 @@ export class Game {
     // Monster auf anderer Höhe trifft er bis zur Mauer dahinter (siehe rayHit)
     const farT = A.hasHeights ? Math.min(A.ray(this.x, this.z, dx, dz, 40, A.shot), reach) : endT;
     // Blutschwingen fliegen über Mäuerchen hinweg: sie trifft er noch dahinter, bis zur nächsten Mauer
-    const skyT = this.flock > 0 ? Math.min(A.ray(this.x, this.z, dx, dz, 40, A.wall), reach) : farT;
+    const skyT = this.bat.flock > 0 ? Math.min(A.ray(this.x, this.z, dx, dz, 40, A.wall), reach) : farT;
     // bleibt das Projektil in einem Monster stecken, gibt es keine Funken an der Wand
     let stopped = false;
     // Spreng und Sog wirken am Einschlag: sie bleiben im ersten Monster stecken, auch wenn die Läufe glühen
@@ -3034,7 +2949,7 @@ export class Game {
       if (stooped) {
         // im Sturz abgefangen: das zählt doppelt – und steht kurz im Bild
         this.score += Math.round(d.score * mul * this.greed);
-        this.stoopsShot++;
+        this.bat.shotDown++;
         if (this.popupT < 0.5 || this.popup === 'ABGEFANGEN!') {
           this.popup = 'ABGEFANGEN!';
           this.popupCol = WINE;
@@ -3582,7 +3497,7 @@ export class Game {
     this.meet(type);
     this.enemies.push(e);
     // (Blutschwingen erscheinen hoch oben und senken sich herab)
-    if (type === 'bat') this.roost(e);
+    if (type === 'bat') this.bat.roost(e);
     this.parts.burst(x, e.y + def.fly + def.h * 0.5, z, 8, def.gore, 1.6, 0.5, 0.05, 2.2);
     // (ein Rudel Wichte kündigt sich nicht mit Grollen an – es keckert; ein Schwarm flattert)
     if (type === 'imp') this.sfx.chitter(this.volAt(x, z));
@@ -4033,22 +3948,7 @@ export class Game {
     let lost = 0;
     this.alb.tick(real);
     this.basilisk.tick();
-    // der Schwarm: wie viele fliegen, wie viele davon schreien oder stürzen gerade
-    this.stoops.length = 0;
-    this.stoopT -= real;
-    const before = this.stooping;
-    this.flock = this.stooping = 0;
-    for (const e of this.enemies) {
-      if (e.type !== 'bat' || e.state === S_DYING) continue;
-      this.flock++;
-      if (e.state === S_WINDUP || e.state === S_LEAP) this.stooping++;
-    }
-    // ein Stoß ist vorbei (vorbeigeschossen, zugebissen oder abgefangen): in den ersten Wellen
-    // lässt der Schwarm danach einen Atemzug vergehen, bevor die nächste schreit
-    if (this.stooping < before && this.wave < BAT_TWO) {
-      this.stoopT = Math.max(this.stoopT, (rand(BAT_REST0, BAT_REST1) * (BAT_TWO - this.wave)) / (BAT_TWO - BAT_FROM));
-    }
-
+    this.bat.tick(real);
     for (const e of this.enemies) {
       const d = e.def;
       if (e.type === 'alb') this.alb.veil(e, real);
@@ -4070,7 +3970,7 @@ export class Game {
       // Flieger schweben über die Glut hinweg; wer läuft, muss außen herum – oder brennt
       const ground = d.fly === 0;
       // (Blutschwingen fliegen in ihrer eigenen Höhe)
-      if (e.type === 'bat') this.soar(e, dt);
+      if (e.type === 'bat') this.bat.soar(e, dt);
       else if (terrain) this.settleEnemy(e, ground, dt);
       // Wasser: Läufer waten hindurch und werden langsam; was brennt, erlischt
       const inWater = terrain && ground && e.state !== S_DYING && e.vy === 0 && A.inWater(e.x, e.z);
@@ -4393,7 +4293,7 @@ export class Game {
           break;
 
         case 'bat':
-          this.bat(e, dt, dist, ux, uz, nx, nz, spd, see, fast);
+          this.bat.step(e, dt, dist, ux, uz, nx, nz, spd, see, fast);
           wx = tmpDir.x;
           wz = tmpDir.z;
           break;
@@ -4654,218 +4554,6 @@ export class Game {
       }
     }
     this.hatch.length = 0;
-  }
-
-  // ---- das Grauen
-
-  // ---- der Schwarm
-
-  /**
-   * Der Luftraum einer Blutschwinge, in tmpAir: so tief (lo) und so hoch (hi) darf ihr `y` liegen.
-   * Mit `ahead` schaut sie so viele Schritte in Flugrichtung voraus: vor einem Mäuerchen steigt sie
-   * rechtzeitig, vor einem Gewölbe duckt sie sich.
-   */
-  private batAir(e: Enemy, ahead = 0): void {
-    const A = this.arena;
-    const d = e.def;
-    A.airBox(e.x, e.z, 0.35, tmpAir);
-    let lo = tmpAir.lo,
-      hi = tmpAir.hi;
-    for (let k = 1; k <= ahead; k++) {
-      A.airBox(e.x + e.vx * 0.3 * k, e.z + e.vz * 0.3 * k, 0.35, tmpAir);
-      lo = Math.max(lo, tmpAir.lo);
-      hi = Math.min(hi, tmpAir.hi);
-    }
-    tmpAir.lo = lo;
-    tmpAir.hi = Math.max(lo, hi - d.fly - d.h - 0.06);
-  }
-
-  /** Eine Blutschwinge erscheint: hoch über der Stelle – unter einem Gewölbe dicht unter der Decke. */
-  private roost(e: Enemy): void {
-    this.batAir(e);
-    e.y = Math.min(tmpAir.hi, Math.max(tmpAir.lo, this.y) + BAT_ENTRY);
-  }
-
-  /**
-   * Die Flughöhe einer Blutschwinge: sie hält sich über dem Boden bzw. über dem Kopf des Spielers,
-   * steigt über Mäuerchen und duckt sich unter Gewölbe. Im Sturz bestimmt die Bahn die Höhe; wer
-   * verfehlt hat oder benommen ist, flattert tief – und eine Getroffene trudelt zu Boden.
-   */
-  private soar(e: Enemy, dt: number): void {
-    const d = e.def;
-    if (e.state === S_DYING) {
-      this.batAir(e);
-      e.vy -= GRAVITY * 0.6 * dt;
-      e.y = Math.max(tmpAir.lo - d.fly + 0.04, e.y + e.vy * dt);
-      const k = Math.exp(-3 * dt);
-      e.vx *= k;
-      e.vz *= k;
-      e.kx *= k;
-      e.kz *= k;
-      this.arena.moveAir(e, (e.vx + e.kx) * dt, (e.vz + e.kz) * dt, d.radius * 0.8, e.y + d.fly, e.y + d.fly + d.h);
-      return;
-    }
-    if (e.state === S_LEAP) return;
-    e.vy = 0;
-    this.batAir(e, 2);
-    const lo = tmpAir.lo;
-    const base = Math.max(lo, this.y);
-    const own = BAT_LIFT + BAT_LIFT_VAR * (0.5 + 0.5 * Math.sin(e.seed * 7.3));
-    let lift = own,
-      sink = BAT_SINK;
-    if (e.daze > 0) {
-      lift = 0.15;
-      sink = 5;
-    } else if (e.state === S_WINDUP) lift = own + 0.25;
-    else if (e.state === S_RECOVER && !e.struck) lift = 0.1;
-    const want = clamp(base + lift, lo, tmpAir.hi);
-    e.y += clamp(want - e.y, -sink * dt, BAT_CLIMB * dt);
-  }
-
-  /**
-   * Blutschwinge: kreist hoch über dem Spieler, jede auf ihrer eigenen Bahn. Ist sie an der Reihe,
-   * steht sie in der Luft und schreit – dann stößt sie in gerader Linie dorthin herab, wo er gleich
-   * steht. Trifft sie, zieht sie davon und steigt wieder auf. Verfehlt sie ihn, flattert sie einen
-   * Moment benommen in Kopfhöhe: leichte Beute. Schreibt die Wunschbewegung nach tmpDir.
-   */
-  private bat(e: Enemy, dt: number, dist: number, ux: number, uz: number, nx: number, nz: number, spd: number, see: boolean, fast: boolean): void {
-    const A = this.arena;
-    const d = e.def;
-    tmpDir.x = tmpDir.z = 0;
-    e.wheelT -= dt;
-    e.fuse = Math.max(0, e.fuse - dt * BAT_WIDEN);
-    if (e.state === S_CHASE) {
-      // (wer ihn aus den Augen verliert, fliegt ihm ein Stück nach – auch wenn die Sicht gleich wieder frei ist)
-      if (!see) e.detour = 0.3;
-      if (!see || e.detour > 0 || dist > d.reach + 1.5) {
-        tmpDir.x = nx * spd;
-        tmpDir.z = nz * spd;
-      } else {
-        // jede zieht ihren eigenen Kreis um ihn – enger, wo der Raum nicht mehr hergibt, aber nie so
-        // eng, dass sie über dem Bildrand stünde: dort käme kein Schuss mehr an sie heran
-        const high = (e.y + d.fly + d.h * 0.5 - (this.y + EYE)) / BAT_STEEP;
-        const ring = Math.max(BAT_RING + BAT_RING_VAR * (0.5 + 0.5 * Math.sin(e.seed * 3.1)) - e.fuse, high + 0.8, BAT_NEAR + 0.4);
-        const pull = clamp((dist - ring) * 0.7, -0.9, 0.9);
-        tmpDir.x = (ux * pull - uz * e.wheel * 0.85) * spd;
-        tmpDir.z = (uz * pull + ux * e.wheel * 0.85) * spd;
-      }
-      // sie stoßen nacheinander, nicht im Pulk – erst spät sind zwei oder drei zugleich unterwegs
-      const most = this.wave >= BAT_THREE ? 3 : this.wave >= BAT_TWO ? 2 : 1;
-      if (!see || e.cool > 0 || this.stoopT > 0 || this.stooping >= most || dist < BAT_NEAR || dist > d.reach || this.dead) return;
-      // (über dem Bildrand wartet sie erst, ob er sie wieder sehen kann – aber nicht ewig)
-      if (this.aloft(e, dist) && (e.blind += dt) < BAT_BLIND) return;
-      e.blind = 0;
-      e.state = S_WINDUP;
-      e.t = 0;
-      this.stooping++;
-      this.stoopT = rand(BAT_GAP0, BAT_GAP1);
-      this.sfx.screech(this.volAt(e.x, e.z));
-      return;
-    }
-    if (e.state === S_WINDUP) {
-      this.stoops.push({ a: Math.atan2(e.z - this.z, e.x - this.x), k: 0, up: this.aloft(e, dist) });
-      if (e.t < d.windup * (fast ? 0.7 : 1)) return;
-      // sie nimmt Maß: dorthin, wo er gleich steht – mal knapper, mal ganz vorgehalten
-      const sv = BAT_STOOP * this.diff.speed;
-      const lead = (dist / sv) * rand(BAT_LEAD0, BAT_LEAD1);
-      const y0 = e.y + d.fly;
-      let tx = this.x + this.pvx * lead,
-        tz = this.z + this.pvz * lead;
-      let ty = Math.max(A.groundAt(tx, tz), this.y);
-      if (A.collides(tx, tz, 0.2) || !A.airLine(e.x, y0, e.z, tx, ty + d.fly, tz, d.h)) {
-        tx = this.x;
-        tz = this.z;
-        ty = this.y;
-        if (!A.airLine(e.x, y0, e.z, tx, ty + d.fly, tz, d.h)) {
-          // die Bahn ist verstellt: sie kreist weiter und versucht es gleich wieder
-          e.state = S_CHASE;
-          e.cool = rand(0.6, 1.2);
-          return;
-        }
-      }
-      const hx = tx - e.x,
-        hz = tz - e.z;
-      const far = Math.hypot(hx, hz) || 0.001;
-      const drop = ty - e.y;
-      const len = Math.hypot(far, drop);
-      e.leapX = hx / far;
-      e.leapZ = hz / far;
-      // (das Gefälle der Bahn; in Höhe leapD fängt sie den Sturz ab und schießt flach weiter)
-      e.vy = (drop / len) * sv;
-      e.leapD = ty;
-      e.leapT = (len + BAT_PAST) / sv;
-      e.struck = false;
-      e.state = S_LEAP;
-      e.t = 0;
-      this.stoopsMade++;
-      this.sfx.stoop(this.volAt(e.x, e.z));
-      return;
-    }
-    if (e.state === S_LEAP) {
-      const sv = BAT_STOOP * this.diff.speed;
-      const vh = Math.sqrt(Math.max(sv * sv - e.vy * e.vy, 1));
-      // in kleinen Schritten, damit der Sturz nicht durch eine Mauer schlägt
-      let left = vh * Math.min(dt, Math.max(e.leapT, 0));
-      e.leapT -= dt;
-      const r = d.radius * 0.8;
-      let bumped = false;
-      while (left > 0 && !bumped) {
-        const s = Math.min(0.2, left);
-        const x0 = e.x,
-          z0 = e.z;
-        if (e.vy !== 0) {
-          e.y += (e.vy * s) / vh;
-          if (e.vy < 0 ? e.y <= e.leapD : e.y >= e.leapD) {
-            e.y = e.leapD;
-            e.vy = 0;
-          }
-        }
-        A.moveAir(e, e.leapX * s, e.leapZ * s, r, e.y + d.fly, e.y + d.fly + d.h);
-        bumped = Math.hypot(e.x - x0, e.z - z0) < s * 0.4;
-        left -= s;
-      }
-      e.vx = e.vz = 0;
-      const cy = e.y + d.fly + d.h * 0.5;
-      // sie zieht einen roten Strich durch die Luft
-      if (Math.random() < dt * 70) this.parts.spawn(e.x + rand(-0.12, 0.12), cy + rand(-0.1, 0.1), e.z + rand(-0.12, 0.12), 0, 0, 0, rand(0.2, 0.34), 0.05, WINE, 0, 1);
-      const gap = Math.hypot(this.x - e.x, this.z - e.z);
-      if (!e.struck) this.stoops.push({ a: Math.atan2(e.z - this.z, e.x - this.x), k: clamp(1 - gap / 6, 0.25, 1), up: this.aloft(e, gap) });
-      // sie beißt, wen sie im Sturz erwischt – ein Mal. Wer gerade springt, durch den fährt sie hindurch
-      if (!e.struck && !this.dead && this.iframes <= 0 && gap < d.radius + PLAYER_R + 0.2 && Math.abs(e.y - this.y) < 0.8) {
-        e.struck = true;
-        this.stoopBites++;
-        this.hurt(d.damage, e.x - e.leapX * 0.5, e.z - e.leapZ * 0.5, e.type);
-        e.leapT = Math.min(e.leapT, 0.12);
-      }
-      if (e.leapT <= 0 || bumped) {
-        e.leapT = 0;
-        e.vy = 0;
-        e.state = S_RECOVER;
-        e.t = 0;
-        e.vx = e.leapX * 3;
-        e.vz = e.leapZ * 3;
-        e.cool = rand(BAT_COOL0, BAT_COOL1) * (fast ? 0.7 : 1);
-        if (bumped) {
-          // gegen die Mauer geprallt
-          e.struck = false;
-          this.parts.burst(e.x, cy, e.z, 6, DUST, 2, 0.4, 0.05, 1.5, 0.2);
-        }
-      }
-      return;
-    }
-    // S_RECOVER
-    if (e.struck) {
-      // zugebissen: sie zieht in ihrer Richtung davon und steigt wieder auf
-      tmpDir.x = e.leapX * spd;
-      tmpDir.z = e.leapZ * spd;
-      if (e.t >= 0.45) e.state = S_CHASE;
-      return;
-    }
-    // verfehlt: sie flattert benommen in Kopfhöhe, bis sie sich gefangen hat
-    const a = e.seed + e.anim * 1.7;
-    tmpDir.x = Math.cos(a) * spd * 0.22;
-    tmpDir.z = Math.sin(a) * spd * 0.22;
-    if (e.t >= d.recover) e.state = S_CHASE;
   }
 
   private updateShots(real: number): void {
