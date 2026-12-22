@@ -4,7 +4,7 @@
 // ausfällt, bestimmt der Schwierigkeitsgrad (difficulty.ts).
 //
 // Was die Monster tun, wer wann antritt und der Fürst: ai/. Was die Arenen mitbringen: mechanics/.
-// Entladung, Geister und Sägeblätter: weapons/.
+// Entladung, Geister, Sägeblätter und Schlünde: weapons/.
 import { Arena, LAVA_DEPTH, STEP_UP } from './arena';
 import type { ArenaDef } from './arena-def';
 import { DIFFICULTIES, DIFF_DEFAULT, type Difficulty } from './difficulty';
@@ -18,7 +18,7 @@ import { CORES, CORE_KINDS, type CoreKind, HOT_LEVEL, LEVEL_AT, LEVEL_COLORS, LE
 import { BILE, BLAZE, DREAD_ORDER, type EType, GAZE, GOLD, GORY, GRAVE, INTRO_ORDER, INTROS, KEEN, type Mark, MARKS, SOUL_OF, WINE, WISP } from './data/enemies';
 import { type Lesson, LESSON_ORDER, LESSONS } from './data/lessons';
 import { type MutId, PERKS, PERK_IDS, type PerkId } from './data/perks';
-import type { Arc, Blast, Controls, Decal, Enemy, FlashLight, Missile, Pickup, PickupKind, Ring, Shatter, Shot, Spatter, Tracer, V3, Vortex } from './entities';
+import type { Arc, Blast, Controls, Decal, Enemy, FlashLight, Missile, Pickup, PickupKind, Ring, Shatter, Shot, Spatter, Tracer, V3 } from './entities';
 import { BLOOD, BURN_TIME, DASH_STEP, EMBER_COLS, EYE, FLAME, FROST, GRAVITY, ICE, INTRO_TIME, LIFE_COOL, mix3, PLAYER_R, S_DOWN, S_DYING, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, SPARK, SPEED, WHITE } from './common';
 import { FLOOD_SLOW, Flood, SPRAY, WATER_SLOW } from './mechanics/flood';
 import { Gates } from './mechanics/gates';
@@ -53,6 +53,7 @@ import { Rifts } from './ai/rifts';
 import { Director } from './ai/director';
 import { Blades } from './weapons/blades';
 import { Discharge, DISCHARGE_LEVEL } from './weapons/discharge';
+import { PULL_CORE, PULL_R, Vortices } from './weapons/vortex';
 import { GHOST_LIFE, Wisps } from './weapons/wisps';
 
 // ---------------------------------------------------------------- Glut
@@ -175,24 +176,12 @@ const FROST_BITE = 0.3,
 const BLAST_R = 1.8,
   BLAST_DMG = 2,
   BLAST_PUSH = 5;
-/**
- * Sog: der Schlund zieht in diesem Umkreis, zermalmt in seinem Inneren im Takt und fällt nach
- * seiner Dauer in sich zusammen. Ein Schuss in einen offenen Schlund füttert ihn, statt einen
- * zweiten aufzureißen.
- */
-const PULL_R = 3.6,
-  PULL_CORE = 1.35,
-  PULL_LIFE = 1.5,
-  PULL_FORCE = 32,
-  PULL_TICK = 0.4,
-  PULL_END = 1,
-  PULL_MERGE = 1.3;
 
 /** Höhe, in der der Kern über dem Altar kreist, und Abstand, ab dem er dem Spieler zufliegt */
 const ALTAR_Y = 0.66;
 const ALTAR_REACH = 2.5;
 
-// (Entladung, Geister und Sägeblätter: weapons/)
+// (Entladung, Geister, Sägeblätter und Schlünde: weapons/)
 
 // ---------------------------------------------------------------- Herzen
 
@@ -447,7 +436,8 @@ export class Game {
   readonly wisps = new Wisps(this);
   /** Sägeblätter (weapons/blades.ts) */
   readonly blades = new Blades(this);
-  vortices: Vortex[] = [];
+  /** Schlünde (weapons/vortex.ts) */
+  readonly vortices = new Vortices(this);
   /** > 0: eben ist eine Sprengladung hochgegangen (dämpft Getöse und Geruckel bei Dauerfeuer) */
   private boomCool = 0;
 
@@ -859,7 +849,7 @@ export class Game {
     if (this.shatters.length) this.updateShatters(dt);
     this.wisps.update(dt);
     this.blades.update(dt);
-    if (this.vortices.length) this.updateVortices(dt);
+    this.vortices.update(dt);
     if (this.missiles.length) this.updateMissiles(dt);
     this.sfx.saw(!this.dead && this.armed === 'chainsaw' ? this.sawRev : 0, this.sawBite > 0.3);
     this.sfx.stare(this.basilisk.stareVol, this.basilisk.stareK);
@@ -1427,7 +1417,7 @@ export class Game {
       // ein Stück vor der Mauer, damit die Wirkung nicht in ihr steckt
       const back = stopped ? 0 : Math.min(endT, 0.2);
       if (core === 'blast') this.explode(hx - dx * back, hy, hz - dz * back, BLAST_R, BLAST_DMG, BLAST_PUSH);
-      else this.openVortex(hx - dx * back, hz - dz * back);
+      else this.vortices.open(hx - dx * back, hz - dz * back);
       return;
     }
 
@@ -1955,83 +1945,6 @@ export class Game {
       this.sfx.icebreak(1 / (1 + Math.hypot(this.x - s.x, this.z - s.z) * 0.1));
     }
     this.shatters = this.shatters.filter((s) => s.delay > 0);
-  }
-
-  /** Sog-Kern: reißt am Einschlag einen Schlund auf – oder füttert den, der dort schon offen ist. */
-  openVortex(x: number, z: number, size = 1): void {
-    for (const v of this.vortices) {
-      if (Math.hypot(v.x - x, v.z - z) > PULL_MERGE * v.size) continue;
-      v.life = Math.max(v.life, Math.min(v.life + 0.45, v.t + PULL_LIFE));
-      v.size = Math.min(1.45, Math.max(v.size, size) + 0.1);
-      return;
-    }
-    const y = this.arena.groundAt(x, z);
-    this.vortices.push({ x, y, z, t: 0, life: PULL_LIFE, tick: PULL_TICK * 0.5, size, seed: Math.random() * 6.283 });
-    this.flashes.push({ x, y: y + 0.5, z, radius: 5, col: CORES.pull.col, t: 0, life: 0.3, ball: 0 });
-    this.sfx.vortex(1 / (1 + Math.hypot(this.x - x, this.z - z) * 0.08));
-  }
-
-  private updateVortices(dt: number): void {
-    const A = this.arena;
-    const col = CORES.pull.col;
-    for (const v of this.vortices) {
-      v.t += dt;
-      const end = v.t >= v.life;
-      const R = PULL_R * v.size,
-        inner = PULL_CORE * v.size;
-      v.tick -= dt;
-      const bite = v.tick <= 0;
-      if (bite) v.tick += PULL_TICK;
-      for (const e of this.enemies) {
-        if (e.state === S_DYING || e.state === S_SPAWN) continue;
-        const dx = v.x - e.x,
-          dz = v.z - e.z;
-        const d = Math.hypot(dx, dz);
-        if (d > R + e.def.radius || Math.abs(e.y - v.y) > 1.6 || !A.los(v.x, v.z, e.x, e.z, A.shot)) continue;
-        const n = d || 1;
-        const lord = e.type === 'lord';
-        if (!lord && !end && d > 0.2) {
-          // schwere Brocken zieht er langsamer; am Rand zerrt er schwächer als in der Mitte
-          const f = PULL_FORCE * (0.35 + 0.65 * Math.min(1, e.def.knock / 3.2)) * (0.4 + 0.6 * (1 - d / (R + e.def.radius)));
-          e.kx += (dx / n) * f * dt;
-          e.kz += (dz / n) * f * dt;
-        }
-        if (d > inner + e.def.radius || !this.solidFoe(e)) continue;
-        const cy = e.y + e.def.fly + e.def.h * 0.5;
-        if (end) {
-          // er fällt in sich zusammen: ein letzter Schlag, der alles wieder auseinanderwirft
-          if (!lord) {
-            e.kx -= (dx / n) * 3.5;
-            e.kz -= (dz / n) * 3.5;
-          }
-          this.damage(e, PULL_END, 0, 0, e.x, cy, e.z, true);
-          e.flash = Math.min(e.flash, 0.6);
-        } else if (bite) {
-          this.damage(e, 1, 0, 0, e.x, cy, e.z, true);
-          e.flash = Math.min(e.flash, 0.4);
-        }
-      }
-      const near = Math.hypot(v.x - this.x, v.z - this.z) < 20;
-      if (end) {
-        this.parts.burst(v.x, v.y + 0.5, v.z, 22, col, 5.5, 0.5, 0.055, 2);
-        this.parts.burst(v.x, v.y + 0.5, v.z, 7, WHITE, 3, 0.35, 0.045, 2);
-        this.flashes.push({ x: v.x, y: v.y + 0.5, z: v.z, radius: 6, col, t: 0, life: 0.28, ball: 0.45 });
-        this.rings.push({ x: v.x, z: v.z, radius: inner * 1.7, col, t: 0, life: 0.3, glow: 0 });
-        this.sfx.vortexEnd(1 / (1 + Math.hypot(this.x - v.x, this.z - v.z) * 0.08));
-      } else if (near) {
-        // Staub, der mit Drall hineinstürzt
-        for (let k = dt * 80; k > Math.random(); k--) {
-          const a = Math.random() * 6.283,
-            rr = R * rand(0.4, 1);
-          const sp = rr / 0.42;
-          const c = Math.cos(a),
-            s = Math.sin(a);
-          const j = rand(0.6, 1.2);
-          this.parts.spawn(v.x + c * rr, v.y + rand(0.05, 1.1), v.z + s * rr, (-c - s * 0.55) * sp, 0, (-s + c * 0.55) * sp, 0.4, 0.045, [col[0] * j, col[1] * j, col[2] * j], 0, 1);
-        }
-      }
-    }
-    this.vortices = this.vortices.filter((v) => v.t < v.life);
   }
 
   /** breaker = Druckwelle oder Explosion: zerschlägt einen Schild und trifft trotzdem. */
@@ -2947,7 +2860,7 @@ export class Game {
       L.add(p.x, p.y + 0.35, p.z, 2.4, 0.07 * k, 0.6 * k, 0.45 * k);
     }
     // Schlünde des Sog-Kerns glimmen violett
-    for (const v of this.vortices) {
+    for (const v of this.vortices.list) {
       const k = Math.min(1, v.t * 6, (v.life - v.t) * 5) * (0.8 + 0.2 * Math.sin(time * 23 + v.seed));
       L.add(v.x, v.y + 0.6, v.z, 4.6 * v.size, 0.55 * k, 0.32 * k, 0.95 * k);
     }
@@ -3601,7 +3514,7 @@ export class Game {
       r.world.billboard(r.rects[Math.floor(w.t * 9 + w.seed) & 1 ? 'wisp1' : 'wisp0'], rx, rz, w.x, w.y - 0.22, w.z, 0.33, 0.42, WHITE, WHITE, fade, 0, 1);
       r.add.disc(rx, rz, w.x, w.y, w.z, 0.38, c[0], c[1], c[2], 0.26 * fade);
     }
-    for (const v of this.vortices) {
+    for (const v of this.vortices.list) {
       const c = CORES.pull.col;
       const k = Math.min(1, v.t * 6, (v.life - v.t) * 5);
       const R = PULL_R * v.size;

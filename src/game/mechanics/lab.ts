@@ -559,7 +559,7 @@ export class Lab {
       g.explode(t.x, 1, t.z, PLASMA_R, PLASMA_DMG, PLASMA_PUSH, col, 1);
     } else {
       // Sog: ein Schlund tut sich auf, wo der Tank stand
-      g.openVortex(t.x, t.z, SOG_SIZE);
+      g.vortices.open(t.x, t.z, SOG_SIZE);
     }
 
     const fell = g.kills - kills;

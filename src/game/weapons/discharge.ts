@@ -179,7 +179,7 @@ export class Discharge {
         // Mahlstrom: drei große Schlünde ringsum reißen fort, was nachrückt
         for (let i = 0; i < 3; i++) {
           const [x, z] = spot(a0 + i * 2.094, R + 0.8);
-          g.openVortex(x, z, 1.3);
+          g.vortices.open(x, z, 1.3);
         }
         break;
     }
