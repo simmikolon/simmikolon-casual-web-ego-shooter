@@ -472,6 +472,9 @@ export default [
       ist("h.did('vollbild') === 4 && h.did('fenster') === 4"),
       t('Slash', 12), merkt('sens', '0.2'),
       t('Escape'), t('KeyM'), t('Enter'), ['frames', 10, 5],
+      // der Browser lehnt das Vollbild ab bzw. kennt es gar nicht (iPhone): nichts geschieht
+      tu("Element.prototype.requestFullscreen = () => { window.abgelehnt = 1; return Promise.reject(new Error('nein')); };"), t('KeyF'), ist('window.abgelehnt === 1 && !document.fullscreenElement'),
+      tu('delete Element.prototype.requestFullscreen; delete Element.prototype.webkitRequestFullscreen;'), t('KeyF'), ist("!('requestFullscreen' in document.documentElement)"), ['frames', 3, 3],
     ],
   },
   {

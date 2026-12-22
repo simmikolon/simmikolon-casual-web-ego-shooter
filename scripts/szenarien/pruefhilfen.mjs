@@ -90,5 +90,8 @@ export default [
   sim('?arena=beinhaus&stufe=maertyrer&sim=1&turn=0.2&noise=2&cores=0&alt=0&dash=0'),
   sim('?arena=gruft&sim=1&simmax=125&verlauf&perk=thorn&kern=arc&nur=grunt'),
   sim('?arena=krypta&sim=2&simmax=20&verlauf=0&ohne=grunt&waffe=aus'),
+  // ... bis zum Tod, und eine Partie, die über die achte Minute hinausgeht (Siegel, Segen, Vorzeichen)
+  sim('?arena=gruft&stufe=maertyrer&sim=1&simmax=300&verlauf&turn=0.6&noise=0.8'),
+  sim('?arena=frostwarte&stufe=novize&sim=1&simmax=500&verlauf&perk=vamp,vamp'),
   sim('?arena=gruft&sim=1&simmax=5&bot&zoo=leer&at=12,12,45&waffe=rocket'),
 ];

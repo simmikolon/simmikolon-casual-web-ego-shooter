@@ -1,5 +1,6 @@
 // Der gemeinsame Stand des Programms: der Spielzustand (mode), die laufende Partie, die gewählte Arena und Stufe – und
-// die Schritte, die ihn wechseln: starten, pausieren, zurück in den Titel. Jede Datei in app/ bekommt die App übergeben.
+// die Schritte, die ihn wechseln: starten, pausieren, zurück in den Titel. Eingaben, Menüs, Bild und Klang bekommen
+// die App übergeben.
 import type { Audio } from '../audio';
 import { Bot } from '../bot';
 import { clamp } from '../core/util';

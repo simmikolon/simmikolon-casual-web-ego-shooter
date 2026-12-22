@@ -1108,7 +1108,7 @@ src/
   main.ts          Einstieg: Aufbau und Hauptschleife
   app/             das Programm um das Spiel herum; app.ts hält den gemeinsamen Stand (Spielzustand,
                    laufende Partie, gewählte Arena und Stufe) und wechselt ihn (starten, pausieren,
-                   zurück in den Titel), alle anderen bekommen die App übergeben
+                   zurück in den Titel); Eingaben, Menüs, Bild und Klang bekommen die App übergeben
     controls.ts    Eingaben: der Mensch am Steuer, globale Tasten, was sie in den Menüs bedeuten
     play.ts        ein Bild lang spielen
     menus/         die übrigen Zustände, je eine Datei: title.ts, paused.ts, choice.ts (Segenswahl),
