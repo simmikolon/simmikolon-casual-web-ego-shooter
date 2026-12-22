@@ -19,6 +19,7 @@ import { Helm } from './game/helm';
 import { Audio } from './audio';
 import { Bot } from './bot';
 import { IDLE } from './app/controls';
+import { Settings } from './app/settings';
 import { keyOf, store } from './app/store';
 import { showArt } from './dev/art';
 import { armTest, dropGates, skipAhead, standAt, testBrood, testCore, testPerks } from './dev/switches';
@@ -52,7 +53,6 @@ import {
   settingRows,
   settingsButtonHit,
   settingsHit,
-  type FlagId,
   type Mode,
   type SetRow,
   type SliderId,
@@ -141,47 +141,8 @@ function boot(): void {
   };
   load(sel);
 
-  // Schieberegler je Steuerungsart. Früher galt die Maus-Empfindlichkeit auch für Stick und Touch –
-  // wer sie verstellt hatte, behält sie dort als Ausgangswert.
-  const oldSens = store.get('sens', 1);
-  const sl: Record<SliderId, number> = {
-    sens: oldSens,
-    padLook: store.get('padLook', oldSens),
-    padDead: store.get('padDead', SLIDERS.padDead.def),
-    touchMove: store.get('touchMove', SLIDERS.touchMove.def),
-    touchLook: store.get('touchLook', oldSens),
-    fov: store.get('fov', SLIDERS.fov.def),
-    blur: store.get('blur', SLIDERS.blur.def),
-  };
-  /** Setzt einen Schieberegler (gerundet auf seine Schrittweite, in seinen Grenzen), merkt ihn und gibt ihn an die Eingabe weiter. */
-  const setSlider = (id: SliderId, v: number): void => {
-    const S = SLIDERS[id];
-    sl[id] = Number(clamp(Math.round((v - S.min) / S.step) * S.step + S.min, S.min, S.max).toFixed(2));
-    store.set(id, sl[id]);
-    input.deadZone = sl.padDead;
-    input.stickRadius = 48 / sl.touchMove;
-  };
-  for (const id of Object.keys(sl) as SliderId[]) sl[id] = clamp(sl[id], SLIDERS[id].min, SLIDERS[id].max);
-  input.deadZone = sl.padDead;
-  input.stickRadius = 48 / sl.touchMove;
-  let autoFire = store.get('auto', 0) !== 0;
-  // Detail: HIGH = Welt in 480p (Standard), LOW = 240p. Gemerkt unter 'res' als Vielfaches von 240 Zeilen –
-  // wer früher noch feiner gestellt hatte (3, 4), bekommt HIGH: mehr sieht man nicht
-  let detail = store.get('res', 2) >= 2;
-  let crt = store.get('crt', 1) !== 0;
-  // die übrigen Shader: Leuchten, Farbsäume, Körnung, Vignette (alle an wie bisher)
-  const fx = {
-    bloom: store.get('bloom', 1) !== 0,
-    fringe: store.get('fringe', 1) !== 0,
-    grain: store.get('grain', 1) !== 0,
-    vignette: store.get('vignette', 1) !== 0,
-  };
-  /** Stand aller Schalter des Einstellungsmenüs */
-  // Bildzeit-Anzeige links am Rand (Einstellung; ?fps bzw. ?fps=0 erzwingt sie)
-  let showFps = params.has('fps') ? params.get('fps') !== '0' : store.get('fps', 0) !== 0;
-  const flags = (): Record<FlagId, boolean> => ({ auto: autoFire, detail, visor, fps: showFps, crt, ...fx });
-  // Helm-Visier (Einstellung; ?visier bzw. ?visier=0 erzwingt es für Bilder) – und der Helm selbst
-  let visor = params.has('visier') ? params.get('visier') !== '0' : store.get('visier', 0) !== 0;
+  const settings = new Settings(input, audio);
+  // der Helm (sein Visier ist eine Einstellung)
   const helm = new Helm();
   const helmLight: [number, number, number] = [1, 1, 1];
   let newBest = false;
@@ -330,37 +291,7 @@ function boot(): void {
     } else if (row === 'dev') {
       setDev = (setDev + dir + 3) % 3;
       audio.click();
-    } else if (row in SLIDERS) {
-      const id = row as SliderId;
-      const was = sl[id];
-      setSlider(id, sl[id] + dir * SLIDERS[id].step);
-      if (sl[id] !== was) audio.click();
-    } else if (row === 'auto') {
-      autoFire = !autoFire;
-      store.set('auto', autoFire ? 1 : 0);
-      audio.click();
-    } else if (row === 'visor') {
-      visor = !visor;
-      store.set('visier', visor ? 1 : 0);
-      audio.click();
-    } else if (row === 'detail') {
-      detail = !detail;
-      store.set('res', detail ? 2 : 1);
-      audio.click();
-    } else if (row === 'fps') {
-      showFps = !showFps;
-      store.set('fps', showFps ? 1 : 0);
-      audio.click();
-    } else if (row === 'crt') {
-      crt = !crt;
-      store.set('crt', crt ? 1 : 0);
-      audio.click();
-    } else if (row in fx) {
-      const id = row as keyof typeof fx;
-      fx[id] = !fx[id];
-      store.set(id, fx[id] ? 1 : 0);
-      audio.click();
-    }
+    } else settings.change(row, dir);
   };
 
   // Audio und Vollbild dürfen nur direkt aus einer Nutzergeste heraus starten
@@ -394,7 +325,7 @@ function boot(): void {
     if (input.down('KeyA')) mx -= 1;
     mx += input.stickX + input.padX;
     mz -= input.stickY + input.padY;
-    let turn = input.lookDX * 0.0022 * sl.sens + input.touchDX * 0.00528 * sl.touchLook + input.padLook * 3.6 * sl.padLook * dt;
+    let turn = input.lookDX * 0.0022 * settings.sliders.sens + input.touchDX * 0.00528 * settings.sliders.touchLook + input.padLook * 3.6 * settings.sliders.padLook * dt;
     if (input.down('ArrowRight', 'KeyE')) turn += 2.8 * dt;
     if (input.down('ArrowLeft', 'KeyQ')) turn -= 2.8 * dt;
     return {
@@ -402,7 +333,7 @@ function boot(): void {
       mz: clamp(mz, -1, 1),
       turn,
       fire: input.mouseFire || input.touchFire || input.padFire || input.down('KeyJ', 'Enter'),
-      auto: autoFire,
+      auto: settings.autoFire,
       alt: input.altPressed || input.pressed.has('Space') || input.pressed.has('KeyK'),
       dash: input.dashPressed || input.pressed.has('ShiftLeft') || input.pressed.has('ShiftRight') || input.pressed.has('KeyL'),
       swap: input.swapPressed || input.pressed.has('Tab') || input.pressed.has('KeyR') || input.pressed.has('KeyX'),
@@ -589,7 +520,7 @@ function boot(): void {
     dreadSaved = LORE.dread;
   const frame = (now: number): void => {
     requestAnimationFrame(frame);
-    perf.on = showFps;
+    perf.on = settings.showFps;
     perf.begin(now);
     const dt = Math.min(0.05, Math.max(0.0001, (now - last) / 1000));
     last = now;
@@ -627,15 +558,15 @@ function boot(): void {
     // ---- globale Tasten
     if (input.pressed.has('KeyM')) audio.toggleMute();
     if (input.pressed.has('KeyC')) {
-      crt = !crt;
-      store.set('crt', crt ? 1 : 0);
+      settings.crt = !settings.crt;
+      store.set('crt', settings.crt ? 1 : 0);
     }
     if (input.pressed.has('KeyV')) changeSetting('visor', 1);
     for (const [codes, d] of [
       [['Equal', 'NumpadAdd', 'BracketRight'], 0.1],
       [['Minus', 'NumpadSubtract', 'BracketLeft', 'Slash'], -0.1],
     ] as [string[], number][]) {
-      if (codes.some((c) => input.pressed.has(c))) setSlider('sens', sl.sens + d);
+      if (codes.some((c) => input.pressed.has(c))) settings.setSlider('sens', settings.sliders.sens + d);
     }
     // Einstellungen: O (Gamepad: Y/Select) oder Klick auf den Knopf im Titel bzw. in der Pause
     const toSettings =
@@ -845,7 +776,7 @@ function boot(): void {
               }
             } else if (h.bar >= 0 && row in SLIDERS) {
               const S = SLIDERS[row as SliderId];
-              setSlider(row as SliderId, S.min + h.bar * (S.max - S.min));
+              settings.setSlider(row as SliderId, S.min + h.bar * (S.max - S.min));
               audio.click();
             } else if (h.dir) changeSetting(row, h.dir);
             else confirm(row);
@@ -886,17 +817,17 @@ function boot(): void {
     game.draw(r, cam, clock, theme);
     // Helm-Visier: im Titel (Kamerafahrt um den Altar) trägt niemand einen Helm. Rahmen und Glas werden
     // für das Bildformat gebaut, sobald man ihn zum ersten Mal braucht – und neu, wenn es sich ändert.
-    const worn = visor && !inTitle;
+    const worn = settings.visor && !inTitle;
     if (worn && helm.width !== r.W) {
       const art = buildVisor(r.W, r.H);
       r.setVisor(art);
       helm.fit(art);
     }
     // Detail, Sichtfeld und Bewegungsunschärfe aus den Einstellungen – für die Welt, das Visier und die Unschärfe
-    r.setScale(detail ? 2 : 1);
-    r.fovY = (sl.fov * Math.PI) / 180;
+    r.setScale(settings.detail ? 2 : 1);
+    r.fovY = (settings.sliders.fov * Math.PI) / 180;
     helm.tanY = Math.tan(r.fovY / 2);
-    helm.blurAmt = sl.blur;
+    helm.blurAmt = settings.sliders.blur;
     const live = mode === 'playing' || mode === 'dead';
     const seated = helm.update(dt, game, cam, worn, live);
     if (seated) audio.helm(seated > 0);
@@ -913,14 +844,14 @@ function boot(): void {
       best: best[shown][played],
       newBest,
       muted: audio.muted,
-      crt,
-      sliders: sl,
-      flags: flags(),
+      crt: settings.crt,
+      sliders: settings.sliders,
+      flags: settings.flags(),
       setPage,
       resMax: r.resMax,
       setDev,
-      autoFire,
-      visor,
+      autoFire: settings.autoFire,
+      visor: settings.visor,
       helm: helmOn,
       touch: input.touch,
       pad: input.pad,
@@ -973,10 +904,10 @@ function boot(): void {
       flash: inTitle ? 0 : game.screenFlash,
       shakeX: (Math.random() - 0.5) * sh * 2.6,
       shakeY: (Math.random() - 0.5) * sh * 2.6,
-      crt,
-      ...fx,
+      crt: settings.crt,
+      ...settings.fx,
       // ohne Helm verwischt ein eigener Durchgang die Welt (mit Helm tut es der Visier-Shader)
-      blur: !helmOn && live && sl.blur > 0 ? helm.blur(r.H) : null,
+      blur: !helmOn && live && settings.sliders.blur > 0 ? helm.blur(r.H) : null,
       flood: inTitle ? 0 : game.flood.level,
       visor: helmOn ? helm.params(mode !== 'playing', helmTint(), clamp(game.gun.muzzle * 0.5 + game.screenFlash, 0, 1)) : null,
     });

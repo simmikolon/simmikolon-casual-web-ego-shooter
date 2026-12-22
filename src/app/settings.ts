@@ -1,0 +1,109 @@
+// Einstellungen: Schieberegler und Schalter. Jede Änderung landet gleich im Speicher; was Stick und Finger brauchen
+// (Totzone, Daumenweg), geht dazu an die Eingabe. Das Menü dazu zeichnet hud.ts.
+import type { Audio } from '../audio';
+import { clamp } from '../core/util';
+import { SLIDERS, type FlagId, type SetRow, type SliderId } from '../hud';
+import type { Input } from '../input';
+import { params } from '../params';
+import { store } from './store';
+
+export class Settings {
+  /** Werte der Schieberegler */
+  readonly sliders: Record<SliderId, number>;
+  autoFire: boolean;
+  /** Auflösung der Welt: true = HIGH (480p), false = LOW (240p) */
+  detail: boolean;
+  crt: boolean;
+  /** die übrigen Shader */
+  readonly fx: { bloom: boolean; fringe: boolean; grain: boolean; vignette: boolean };
+  /** Bildzeit-Anzeige */
+  showFps: boolean;
+  /** Helm-Visier */
+  visor: boolean;
+
+  constructor(
+    private readonly input: Input,
+    private readonly audio: Audio,
+  ) {
+    // Schieberegler je Steuerungsart. Früher galt die Maus-Empfindlichkeit auch für Stick und Touch –
+    // wer sie verstellt hatte, behält sie dort als Ausgangswert.
+    const oldSens = store.get('sens', 1);
+    this.sliders = {
+      sens: oldSens,
+      padLook: store.get('padLook', oldSens),
+      padDead: store.get('padDead', SLIDERS.padDead.def),
+      touchMove: store.get('touchMove', SLIDERS.touchMove.def),
+      touchLook: store.get('touchLook', oldSens),
+      fov: store.get('fov', SLIDERS.fov.def),
+      blur: store.get('blur', SLIDERS.blur.def),
+    };
+    for (const id of Object.keys(this.sliders) as SliderId[]) this.sliders[id] = clamp(this.sliders[id], SLIDERS[id].min, SLIDERS[id].max);
+    input.deadZone = this.sliders.padDead;
+    input.stickRadius = 48 / this.sliders.touchMove;
+    this.autoFire = store.get('auto', 0) !== 0;
+    // Detail: HIGH = Welt in 480p (Standard), LOW = 240p. Gemerkt unter 'res' als Vielfaches von 240 Zeilen –
+    // wer früher noch feiner gestellt hatte (3, 4), bekommt HIGH: mehr sieht man nicht
+    this.detail = store.get('res', 2) >= 2;
+    this.crt = store.get('crt', 1) !== 0;
+    // die übrigen Shader: Leuchten, Farbsäume, Körnung, Vignette (alle an wie bisher)
+    this.fx = {
+      bloom: store.get('bloom', 1) !== 0,
+      fringe: store.get('fringe', 1) !== 0,
+      grain: store.get('grain', 1) !== 0,
+      vignette: store.get('vignette', 1) !== 0,
+    };
+    // Bildzeit-Anzeige links am Rand (Einstellung; ?fps bzw. ?fps=0 erzwingt sie)
+    this.showFps = params.has('fps') ? params.get('fps') !== '0' : store.get('fps', 0) !== 0;
+    // Helm-Visier (Einstellung; ?visier bzw. ?visier=0 erzwingt es für Bilder)
+    this.visor = params.has('visier') ? params.get('visier') !== '0' : store.get('visier', 0) !== 0;
+  }
+
+  /** Stand aller Schalter des Einstellungsmenüs */
+  flags(): Record<FlagId, boolean> {
+    return { auto: this.autoFire, detail: this.detail, visor: this.visor, fps: this.showFps, crt: this.crt, ...this.fx };
+  }
+
+  /** Setzt einen Schieberegler (gerundet auf seine Schrittweite, in seinen Grenzen), merkt ihn und gibt ihn an die Eingabe weiter. */
+  setSlider(id: SliderId, v: number): void {
+    const S = SLIDERS[id];
+    this.sliders[id] = Number(clamp(Math.round((v - S.min) / S.step) * S.step + S.min, S.min, S.max).toFixed(2));
+    store.set(id, this.sliders[id]);
+    this.input.deadZone = this.sliders.padDead;
+    this.input.stickRadius = 48 / this.sliders.touchMove;
+  }
+
+  /** Ändert die Einstellung in Zeile row: dir = -1/1 (bei Auto-Feuer und Helm-Visier schaltet jede Richtung um). */
+  change(row: SetRow, dir: number): void {
+    if (row in SLIDERS) {
+      const id = row as SliderId;
+      const was = this.sliders[id];
+      this.setSlider(id, this.sliders[id] + dir * SLIDERS[id].step);
+      if (this.sliders[id] !== was) this.audio.click();
+    } else if (row === 'auto') {
+      this.autoFire = !this.autoFire;
+      store.set('auto', this.autoFire ? 1 : 0);
+      this.audio.click();
+    } else if (row === 'visor') {
+      this.visor = !this.visor;
+      store.set('visier', this.visor ? 1 : 0);
+      this.audio.click();
+    } else if (row === 'detail') {
+      this.detail = !this.detail;
+      store.set('res', this.detail ? 2 : 1);
+      this.audio.click();
+    } else if (row === 'fps') {
+      this.showFps = !this.showFps;
+      store.set('fps', this.showFps ? 1 : 0);
+      this.audio.click();
+    } else if (row === 'crt') {
+      this.crt = !this.crt;
+      store.set('crt', this.crt ? 1 : 0);
+      this.audio.click();
+    } else if (row in this.fx) {
+      const id = row as keyof typeof this.fx;
+      this.fx[id] = !this.fx[id];
+      store.set(id, this.fx[id] ? 1 : 0);
+      this.audio.click();
+    }
+  }
+}
