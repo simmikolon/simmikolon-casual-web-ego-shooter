@@ -33,6 +33,7 @@ import { Hell, LAVA_SEAR, METEOR_SEAR, PITCH_SEAR } from './mechanics/hell';
 import { Alb, ALB_EYES, ALB_FAINT, ALB_NEAR, ALB_SHOWN } from './ai/alb';
 import { tmpDir } from './ai/common';
 import { Ringer } from './ai/ringer';
+import { Banshee, WAIL, WAIL_R, WAIL_TURN } from './ai/banshee';
 
 export const EYE = 0.6;
 const SPEED = 5.4;
@@ -477,9 +478,8 @@ const THIEF_FROM = 4,
 
 // ---------------------------------------------------------------- Das Grauen
 
-/** Klageschrei und Feuerball: die Art des Geschosses (Shot.kind) */
-const WAIL = 7,
-  FIREBALL = 8;
+/** Feuerball: die Art des Geschosses (Shot.kind) */
+const FIREBALL = 8;
 /**
  * Wiedergänger: so lange liegt sein Gebein, bevor er wieder aufsteht (davon zuletzt so lange zuckend),
  * so viel hält der Haufen aus, im ersten Augenblick ist er nicht zu treffen – und so lange braucht
@@ -497,11 +497,6 @@ const DOWN_TIME = 2.9,
 const GAZE_BLIND = 0.3,
   GAZE_FOE = 6,
   GAZE_COVER = 0.38;
-/** Klageschrei: Tempo, Wendigkeit (rad/s), Lebensdauer und Trefferradius für die Kugeln des Spielers */
-const WAIL_SPEED = 4.5,
-  WAIL_TURN = 2.1,
-  WAIL_LIFE = 5.5,
-  WAIL_R = 0.36;
 /** Wichte kommen im Rudel: so viele auf einmal – und so weit schlagen sie im Lauf Haken (rad) */
 const IMP_PACK = 5,
   IMP_WEAVE = 0.6;
@@ -1049,6 +1044,7 @@ export class Game {
   // Die Gegner-KI: je Art eine Klasse mit Zustand, Konstanten und Verhalten (ai/)
   readonly alb = new Alb(this);
   readonly ringer = new Ringer(this);
+  readonly banshee = new Banshee(this);
   shots: Shot[] = [];
   /** Galle der Unken in der Luft und die Pfützen, die sie hinterlässt */
   globs: Glob[] = [];
@@ -4479,7 +4475,7 @@ export class Game {
           break;
 
         case 'banshee':
-          this.banshee(e, dist, ux, uz, nx, nz, spd, see, fast);
+          this.banshee.step(e, dist, ux, uz, nx, nz, spd, see, fast);
           wx = tmpDir.x;
           wz = tmpDir.z;
           break;
@@ -5310,54 +5306,6 @@ export class Game {
       e.state = S_CHASE;
       e.act = 0;
     }
-  }
-
-  /**
-   * Klageweib: schwebt auf Abstand, holt Luft – und schreit. Der Schrei folgt dem Spieler: man
-   * schießt ihn ab, lässt ihn gegen eine Mauer laufen oder hängt ihn ab, bis er verhallt.
-   * Schreibt die Wunschbewegung nach tmpDir.
-   */
-  private banshee(e: Enemy, dist: number, ux: number, uz: number, nx: number, nz: number, spd: number, see: boolean, fast: boolean): void {
-    const d = e.def;
-    tmpDir.x = tmpDir.z = 0;
-    if (e.state === S_CHASE) {
-      const side = Math.sin(e.anim * 0.35 + e.seed) > 0 ? 1 : -1;
-      if (!see || dist > 9) {
-        tmpDir.x = nx * spd;
-        tmpDir.z = nz * spd;
-      } else if (dist < 5) {
-        tmpDir.x = (-ux * 0.8 - uz * side * 0.5) * spd;
-        tmpDir.z = (-uz * 0.8 + ux * side * 0.5) * spd;
-      } else {
-        tmpDir.x = -uz * side * spd * 0.55;
-        tmpDir.z = ux * side * spd * 0.55;
-      }
-      if (e.cool > 0 || this.dead || !see || dist > d.reach || dist < 2) return;
-      // solange ihr letzter Schrei noch jagt, schweigt sie
-      for (const s of this.shots) {
-        if (s.owner !== e) continue;
-        e.cool = 0.4;
-        return;
-      }
-      e.state = S_WINDUP;
-      e.t = 0;
-      this.sfx.inhale(this.volAt(e.x, e.z));
-      return;
-    }
-    if (e.state === S_WINDUP) {
-      if (e.t < d.windup * (fast ? 0.7 : 1)) return;
-      const sv = WAIL_SPEED * this.diff.speed;
-      const y0 = e.y + d.fly + d.h * 0.66;
-      this.shots.push({ x: e.x + ux * 0.35, y: y0, z: e.z + uz * 0.35, vx: ux * sv, vy: 0.001, vz: uz * sv, life: WAIL_LIFE, kind: WAIL, dmg: d.damage, owner: e });
-      this.rings.push({ x: e.x, z: e.z, radius: 2.4, col: [0.3, 0.4, 0.62], t: 0, life: 0.4, glow: 0.7 });
-      this.flashes.push({ x: e.x, y: y0, z: e.z, radius: 4.5, col: KEEN, t: 0, life: 0.25, ball: 0 });
-      this.sfx.wail(this.volAt(e.x, e.z));
-      e.state = S_RECOVER;
-      e.t = 0;
-      e.cool = (Math.max(4.4, 6 - this.wave * 0.06) + rand(0, 1)) * (fast ? 0.7 : 1);
-      return;
-    }
-    if (e.t >= d.recover) e.state = S_CHASE;
   }
 
   /**
