@@ -308,7 +308,29 @@ Von `draw/` und den neuen Methoden ist jede Zeile gelaufen, bis auf eine Absiche
 ein großer Brocken geblieben; wer es teilen will, findet die Nahtstellen an den Kommentaren (Haltung, Ton, Schein je Art, Bild,
 Sterne, Banner, Mal, Schatten).
 
-## Stufe 3d: `boot()` (als Nächstes, letzter Teil)
+## Stufe 3d: `boot()` (läuft, letzter Teil)
+
+**Stand:** Schritt 1 bis 3 sind erledigt, das Muster (`src/bot.ts`) ist zur Bestätigung vorgelegt.
+
+Leitidee: `App` hält den gemeinsamen Stand (`mode`, `game`, `sel` …), je Sache eine kleine Datei; `main.ts` behält den
+Aufbau und die Hauptschleife. Was eigenen Stand hat, wird eine Klasse, der Rest `f(app, …)`.
+
+| Schritt | was | wohin |
+|---|---|---|
+| 1 ✔ | Messung: Speicher, Touch-Ebene, Ablauf (Töne, Aufrufe, `mode`), echte Eingaben | `scripts/diff-lauf.mjs` |
+| 2 ✔ | Szenarien für Menüs, Steuerung und Bot | `scripts/szenarien/menues.mjs`, `bot.mjs` |
+| 3 ✔ | Bot | `src/bot.ts` |
+| 4 | Prüfhilfen (`?debug=art`, Testschalter, `?sim`, `?zoo`, `?at`, `?gitter`), davor das Szenario `pruefhilfen.mjs` | `src/dev/art.ts`, `switches.ts`, `sim.ts`, `zoo.ts` |
+| 5 | Speicher und Einstellungen (Regler, Schalter; Lesereihenfolge beibehalten) | `src/app/store.ts`, `settings.ts` |
+| 6 | Bestwerte, Freischaltungen, Hinweise | `src/app/progress.ts`, `lore.ts` |
+| 7 | gemeinsamer Stand, `load`, `start`, `select`, `setDiff`, `toTitle`, `pause` | `src/app/app.ts` |
+| 8 | Zustände der Hauptschleife (je ein Commit), Steuerung des Menschen, globale Tasten | `src/app/menus/`, `play.ts`, `controls.ts` |
+| 9 | Bild (Kamera, Helm, `Ui`, Touch-Ebene) und Klang der Arena | `src/app/picture.ts`, `ambience.ts` |
+| 10 | alle Szenarien, Lücken, README, diese Datei löschen | |
+
+**Aufgefallen, nicht geändert:** `record()` speichert den Bestwert auch für den Bot (`?bot`), während Zeit, Freischaltung
+und Arena mit `!bot` geschützt sind. Beim Start entstehen zwei `Game`: die erste wird sofort durch `load(sel)` ersetzt (das
+muss wegen der Zufallsfolge so bleiben). Mit Gamepad steht „START“ im Pausemenü leicht über „WEITERSPIELEN“.
 
 Ausgangsstand ist `1e70df0`: das Ende von 3c (`e772c0b`) mit der Touch-Steuerung (danach kam nur noch diese Datei). Nach
 3d ist der Umbau fertig, und diese Datei wird gelöscht.
