@@ -1,4 +1,4 @@
-// Eingabe: Tastatur + Maus (Pointer Lock), einfache Touch-Steuerung und Gamepad.
+// Eingabe: Tastatur + Maus (Pointer Lock), Berührungen (Anzeige und Knöpfe dazu: touchpad.ts) und Gamepad.
 import { clamp } from './core/util';
 
 export class Input {
@@ -30,14 +30,10 @@ export class Input {
    * Schaltflächen im Menü, die man danach noch einmal treffen können muss.
    */
   keepCursor: ((x: number, y: number) => boolean) | null = null;
-  /** Rechtsklick bzw. Tap auf den Entladungs-Knopf seit dem letzten Frame */
+  /** Rechtsklick bzw. Tap auf den Entladungs-Knopf der Touch-Steuerung seit dem letzten Frame */
   altPressed = false;
-  /** Fläche des Entladungs-Knopfs auf Touch-Geräten, in Anteilen des Fensters: x0, y0, x1, y1 */
-  static readonly ALT_ZONE = [0.82, 0.26, 1, 0.6] as const;
   /** mittlere Maustaste bzw. Tap auf den Sprung-Knopf seit dem letzten Frame (Shift läuft über `pressed`) */
   dashPressed = false;
-  /** Fläche des Sprung-Knopfs, direkt unter dem der Entladung */
-  static readonly DASH_ZONE = [0.82, 0.6, 1, 0.82] as const;
   /** Mausrad, Stick-Klick bzw. Tap auf das Waffenbild seit dem letzten Frame: Waffenwechsel */
   swapPressed = false;
   /** Fläche um Bild und Vorrat der Sonderwaffe (unten, links der Mitte) – zählt nur, solange es dort etwas zu wechseln gibt (`swapZone`) */
@@ -47,7 +43,11 @@ export class Input {
   /** wird bei jeder echten Nutzergeste aufgerufen (z. B. um Audio freizuschalten) */
   onGesture: (() => void) | null = null;
 
-  touch = false;
+  /**
+   * true auf Mobilgeräten (von Anfang an) und sobald jemand den Bildschirm berührt; dann blendet
+   * die Touch-Steuerung (src/touchpad.ts) ihre beiden Flächen ein und das HUD nennt Knöpfe statt Tasten.
+   */
+  touch = Input.isMobile();
   /** so weit (in CSS-Pixeln) muss der Daumen links wandern, bis der virtuelle Stick am Anschlag ist */
   stickRadius = 48;
   /** Totzone beider Gamepad-Sticks (Anteil des Ausschlags) */
@@ -65,9 +65,37 @@ export class Input {
   private padPrev: boolean[] = [];
   private moveId = -1;
   private lookId = -1;
-  private moveOX = 0;
-  private moveOY = 0;
-  private lookX = 0;
+  /** Stick: wo der Daumen aufgesetzt hat und wo er gerade ist (Fensterpixel) – für die Anzeige */
+  moveOX = 0;
+  moveOY = 0;
+  moveX = 0;
+  moveY = 0;
+  /** Zielfläche: wo der Finger aufgesetzt hat und wo er gerade ist */
+  lookOX = 0;
+  lookOY = 0;
+  lookX = 0;
+  lookY = 0;
+
+  get moving(): boolean {
+    return this.moveId >= 0;
+  }
+  get looking(): boolean {
+    return this.lookId >= 0;
+  }
+
+  /**
+   * Läuft das Spiel auf einem Handy oder Tablet? Grober Zeiger (Finger) plus Touchscreen, oder ein
+   * mobiler User-Agent mit Touchscreen. `?touch` und `?touch=0` überstimmen die Erkennung; danach
+   * zählt wie immer, was zuletzt benutzt wurde.
+   */
+  static isMobile(): boolean {
+    const q = new URLSearchParams(location.search).get('touch');
+    if (q !== null) return q !== '0';
+    const touchScreen = navigator.maxTouchPoints > 0 || 'ontouchstart' in window;
+    const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+    const ua = /Android|iPhone|iPad|iPod|Mobile|Silk|Kindle/i.test(navigator.userAgent);
+    return touchScreen && (coarse || ua);
+  }
 
   private wheelHeld = false;
   private wheelTimer = 0;
@@ -78,6 +106,8 @@ export class Input {
       if (!e.repeat) this.pressed.add(e.code);
       this.keys.add(e.code);
       this.pad = false;
+      // wer eine Tastatur benutzt, braucht keine Knöpfe auf dem Bildschirm (bis zur nächsten Berührung)
+      this.touch = false;
       this.onGesture?.();
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
@@ -88,6 +118,7 @@ export class Input {
 
     canvas.addEventListener('mousedown', (e) => {
       this.pad = false;
+      this.touch = false;
       if (e.button === 0) {
         this.mouseFire = true;
         this.clicked = true;
@@ -139,7 +170,9 @@ export class Input {
       else this.ptrX = this.ptrY = -1;
     });
 
-    // Touch: linke Bildschirmhälfte = Stick, rechte = Zielen + Dauerfeuer, Knöpfe am rechten Rand = Entladung und Sprung
+    // Touch: linke Bildschirmhälfte = Stick, rechte = Zielen + Dauerfeuer, Tipp auf die Munitionsanzeige
+    // = Waffenwechsel. Die Knöpfe (Entladung, Sprung, Pause) sind eigene Elemente der Touch-Steuerung und melden
+    // sich über press().
     canvas.addEventListener(
       'touchstart',
       (e) => {
@@ -147,8 +180,6 @@ export class Input {
         this.touch = true;
         this.clicked = true;
         this.onGesture?.();
-        const [zx0, zy0, zx1, zy1] = Input.ALT_ZONE;
-        const [dx0, dy0, dx1, dy1] = Input.DASH_ZONE;
         const [sx0, sy0, sx1, sy1] = Input.SWAP_ZONE;
         if (e.changedTouches.length > 0) {
           this.clickFree = true;
@@ -157,19 +188,16 @@ export class Input {
         for (const t of Array.from(e.changedTouches)) {
           const u = t.clientX / window.innerWidth,
             v = t.clientY / window.innerHeight;
-          if (u >= zx0 && u <= zx1 && v >= zy0 && v <= zy1) {
-            this.altPressed = true;
-          } else if (u >= dx0 && u <= dx1 && v > dy0 && v <= dy1) {
-            this.dashPressed = true;
-          } else if (this.swapZone && u >= sx0 && u <= sx1 && v >= sy0 && v <= sy1) {
+          if (this.swapZone && u >= sx0 && u <= sx1 && v >= sy0 && v <= sy1) {
             this.swapPressed = true;
           } else if (t.clientX < window.innerWidth * 0.45 && this.moveId < 0) {
             this.moveId = t.identifier;
-            this.moveOX = t.clientX;
-            this.moveOY = t.clientY;
+            this.moveOX = this.moveX = t.clientX;
+            this.moveOY = this.moveY = t.clientY;
           } else if (this.lookId < 0) {
             this.lookId = t.identifier;
-            this.lookX = t.clientX;
+            this.lookOX = this.lookX = t.clientX;
+            this.lookOY = this.lookY = t.clientY;
             this.touchFire = true;
           }
         }
@@ -182,11 +210,14 @@ export class Input {
         e.preventDefault();
         for (const t of Array.from(e.changedTouches)) {
           if (t.identifier === this.moveId) {
+            this.moveX = t.clientX;
+            this.moveY = t.clientY;
             this.stickX = clamp((t.clientX - this.moveOX) / this.stickRadius, -1, 1);
             this.stickY = clamp((t.clientY - this.moveOY) / this.stickRadius, -1, 1);
           } else if (t.identifier === this.lookId) {
             this.touchDX += t.clientX - this.lookX;
             this.lookX = t.clientX;
+            this.lookY = t.clientY;
           }
         }
       },
@@ -208,6 +239,15 @@ export class Input {
       this.onGesture?.();
     });
     canvas.addEventListener('touchcancel', end);
+  }
+
+  /** Ein Knopf der Touch-Steuerung wurde angetippt. */
+  press(what: 'alt' | 'dash' | 'pause'): void {
+    this.touch = true;
+    this.onGesture?.();
+    if (what === 'alt') this.altPressed = true;
+    else if (what === 'dash') this.dashPressed = true;
+    else this.pressed.add('KeyP');
   }
 
   private setClick(clientX: number, clientY: number): void {

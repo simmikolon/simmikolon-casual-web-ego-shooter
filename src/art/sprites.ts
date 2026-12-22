@@ -2041,21 +2041,6 @@ function mouseIcon(): Pix {
   return p;
 }
 
-/** Runder Touch-Knopf: Ring mit gerasterter Füllung. */
-function touchButton(): Pix {
-  const S = 31;
-  const p = new Pix(S, S);
-  for (let y = 0; y < S; y++) {
-    for (let x = 0; x < S; x++) {
-      const d = Math.hypot(x + 0.5 - S / 2, y + 0.5 - S / 2);
-      if (d > 15) continue;
-      if (d > 13.2) p.set(x, y, WHITE);
-      else if ((x + y) & 1) p.set(x, y, hex('#000000'));
-    }
-  }
-  return p;
-}
-
 /** Vorhängeschloss: markiert gesperrte Arenen (wird eingefärbt). */
 function lockIcon(): Pix {
   const p = new Pix(9, 11);
@@ -2242,7 +2227,6 @@ export function buildSprites(): Record<string, Pix> {
   s.socket = socket();
   s.waveicon = waveIcon();
   s.mouse = mouseIcon();
-  s.touchbtn = touchButton();
   s.lock = lockIcon();
   for (const k of Object.keys(PERK_ICONS)) s['perk_' + k] = icon(PERK_ICONS[k]);
   // Symbol des Sprungs

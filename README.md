@@ -51,10 +51,24 @@ einem Klick ändern, `Esc` führt zurück. Alles wird im Browser gemerkt.
 | Auto-Feuer | die Waffe feuert von selbst, solange das Fadenkreuz auf einem Monster in Reichweite (16 Schritt; mit dem Splitter-Kern oder einer Sonderwaffe deren eigene) liegt und keine Wand dazwischen ist – zwei Klammern neben dem Fadenkreuz leuchten dann auf. Selbst feuern geht weiterhin. |
 | Helm-Visier | (auch mit `V`; zunächst aus) man schaut durch eine Schutzbrille mit durchgehendem Glas: ihr Rahmen steht im Bild (Bogen über der Stirn, Ausschnitt für die Nase), das Glas wölbt sich nach außen ums Gesicht, verzerrt die Welt zum Rand hin und lässt sie dort verschwimmen, und die Anzeigen sind ins Glas projiziert und folgen seiner Wölbung. Die Brille sitzt nicht bombenfest: Sie hinkt jeder Drehung nach, neigt sich hinein und federt aus – und wer sich schnell dreht oder läuft, sieht die Welt dahinter verwischen. Wer aus der Nähe tötet, bekommt Spritzer ab, die am Glas herunterlaufen und trocknen; eigene Treffer stören kurz die Anzeigen, und unter halbem Leben reißt das Glas. Zu Beginn jeder Partie setzt man sie auf. Vorerst nur fürs Auge – am Spiel selbst ändert es nichts. |
 
-Touch: linke Bildschirmhälfte = laufen, rechte = zielen und Dauerfeuer,
-zwei runde Knöpfe am rechten Rand = Entladung (oben) und Sprung (unten).
-Wer eine Sonderwaffe trägt, tippt auf ihre Munitionsanzeige unten, um sie zu
-schultern oder wieder zu ziehen.
+**Handy und Tablet:** Erkennt das Spiel ein Mobilgerät (Touchscreen mit
+Finger als Zeiger), blendet es im laufenden Spiel eine Touch-Steuerung ein –
+auf dem Desktop bleibt sie unsichtbar:
+
+| Fläche | Aktion |
+| --- | --- |
+| links: Stick | laufen – der Stick springt dorthin, wo der Daumen in der linken Hälfte aufsetzt |
+| rechts: Zielfläche | waagerecht wischen zielt, solange der Finger liegt, wird gefeuert – auch sie springt unter den Finger |
+| unten, links der Mitte: Munitionsanzeige | antippen schultert die Sonderwaffe bzw. zieht sie wieder |
+| rechter Rand, oben | Entladung (leuchtet ab x3) |
+| rechter Rand, unten | Sprung (ein Ring zeigt, wie weit er wieder bereit ist) |
+| oben rechts | Pause und Vollbild (Vollbild hält das Bild, wo der Browser es kann, quer fest) |
+
+In den Menüs tippt man einfach auf die Einträge. Hochkant erinnert ein Hinweis
+daran, das Gerät quer zu halten. Wird eine Tastatur, Maus oder ein Gamepad
+benutzt, verschwindet die Steuerung bis zur nächsten Berührung. Zum Testen am
+Desktop: `?touch` zeigt sie von Anfang an (bis zum ersten Klick oder Tastendruck),
+`?touch=0` lässt sie auch auf dem Handy weg, bis man den Bildschirm berührt.
 
 **Schwierigkeitsgrade:** Vier Stufen, vorgewählt ist der Pilger. Die Wahl
 wird gemerkt; Bestwert und längste Zeit führt das Spiel je Arena **und** Stufe
@@ -1045,6 +1059,7 @@ src/
   main.ts          Hauptschleife, Spielzustände
   hud.ts           HUD und Menüs
   input.ts         Tastatur, Maus, Touch, Gamepad
+  touchpad.ts      Touch-Steuerung für Mobilgeräte (Stick, Zielfläche, Knöpfe)
   audio.ts         Effekte + adaptive Musik
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu die Modelle
                    der Uzis und der Sonderwaffen und Rahmen und Glas des Helm-Visiers

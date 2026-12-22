@@ -183,10 +183,6 @@ const COL_W = 232;
 const CARD_Y = 68,
   CARD_H = 40,
   CARD_ARROW_W = 44;
-/** Mitte des Entladungs-Knopfs auf Touch-Geräten, in Anteilen des Bildes (passt zu Input.ALT_ZONE) */
-const TOUCH_BTN = [0.91, 0.43] as const;
-/** ... und die des Sprung-Knopfs darunter (passt zu Input.DASH_ZONE) */
-const TOUCH_DASH = [0.91, 0.71] as const;
 /** Segenswahl: Oberkante der ersten Zeile, Zeilenhöhe, Abstand, Breite */
 const PICK_Y = 62,
   PICK_H = 33,
@@ -1298,14 +1294,8 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     const dashReady = g.dashCool <= 0 && g.dashT <= 0;
     const dashK = dashReady ? 1 : 1 - g.dashCool / g.dashWait;
     const dashCol: RGB = dashReady ? CYAN : OFF;
-    if (ui.touch) {
-      // (die Knöpfe bleiben, wo der Finger sie sucht – auch wenn das Visier alles andere einrückt)
-      const tx = Math.round(r.W * TOUCH_DASH[0]) - hud.ox,
-        ty = Math.round(r.H * TOUCH_DASH[1]) - hud.oy;
-      hud.sprite2d('touchbtn', tx - 15, ty - 15, 1, dashCol, dashReady ? 0.6 : 0);
-      hud.sprite2d('dashicon', tx - 3, ty - 3, 1, dashReady ? WHITE : OFF, dashReady ? 0.8 : 0);
-      if (!dashReady) hud.fill(tx - 10, ty + 19, Math.round(20 * dashK), 2, CYAN, 0.2);
-    } else if (ui.mode !== 'choice') {
+    // mit Touch-Steuerung zeigt deren Sprung-Knopf, wie weit er wieder bereit ist
+    if (!ui.touch && ui.mode !== 'choice') {
       hud.sprite2d('dashicon', 10, H - 39, 1, INK);
       hud.sprite2d('dashicon', 9, H - 40, 1, dashCol, dashReady ? 0.7 : 0);
       hud.fill(20, H - 38, 32, 4, INK);
@@ -1370,19 +1360,15 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     for (const at of [0.12, 0.28, 0.46, 0.66, 0.86]) hud.fill(bx + Math.round(bw * at), by, 1, bh, at === 0.28 || at === 0.66 ? LAV : INK);
     hud.text('x' + g.level, W - 8, H - 24, 2, lvCol, 1, 0.2 + g.heat * 0.5);
 
-    // ---- Entladung: ab x3 bereit (Marke über der Leiste, Symbol daneben bzw. Touch-Knopf)
+    // ---- Entladung: ab x3 bereit (Marke über der Leiste, Symbol daneben)
     const ready = g.discharge.ready;
     const beat = 0.85 + 0.15 * Math.sin(ui.clock * 9);
     // mit geladenem Kern trägt die Entladung dessen Farbe: sie wird zur Kern-Entladung
     const dBase = g.core ? CORES[g.core].col : lvCol;
     const dCol: RGB = ready ? [(dBase[0] * 0.7 + 0.3) * beat, (dBase[1] * 0.7 + 0.3) * beat, (dBase[2] * 0.7 + 0.3) * beat] : OFF;
     hud.fill(bx + Math.round(bw * 0.28) - 1, by - 3, 3, 2, ready ? WHITE : OFF, ready ? 0.6 : 0);
-    if (ui.touch) {
-      const tx = Math.round(r.W * TOUCH_BTN[0]) - hud.ox,
-        ty = Math.round(r.H * TOUCH_BTN[1]) - hud.oy;
-      hud.sprite2d('touchbtn', tx - 15, ty - 15, 1, dCol, ready ? 0.7 : 0);
-      hud.sprite2d('waveicon', tx - 5, ty - 5, 1, ready ? WHITE : OFF, ready ? 0.8 : 0);
-    } else {
+    // mit Touch-Steuerung leuchtet stattdessen deren Entladungs-Knopf auf
+    if (!ui.touch) {
       // auf schmalen Bildern steht links der Leiste die zweite Waffe: dann sitzt das Symbol über dem Level
       const wide = W >= 380;
       if (wide) {
