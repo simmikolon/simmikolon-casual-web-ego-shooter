@@ -49,6 +49,7 @@ import { Squads } from './ai/squads';
 import { Brood } from './ai/brood';
 import { Rifts } from './ai/rifts';
 import { Director } from './ai/director';
+import { HEART_PER, HEARTS_MAX, WRATH_PER_LORD } from './data/waves';
 // ... und zuletzt die Waffen: sie lesen Werte aus Mechaniken und KI
 import { Arms } from './weapons/arms';
 import { Blades } from './weapons/blades';
@@ -279,7 +280,7 @@ export class Game {
   // Munitionskern
   core: CoreKind | null = null;
   coreT = 0;
-  /** Kills laden den Kern nach – bis die nächste Welle einen neuen an den Altar bringt */
+  /** Kills laden den Kern nach – bis am Altar ein neuer erscheint */
   coreRefill = false;
   /** blitzt kurz auf, wenn ein Kill den Kern nachgeladen hat */
   coreFlash = 0;
@@ -440,6 +441,8 @@ export class Game {
   score = 0;
   kills = 0;
   wave = 0;
+  /** so viele Wellen sind geschafft */
+  cleared = 0;
   bestLevel = 1;
   banner = '';
   bannerCol: RGB = WHITE;
@@ -576,7 +579,7 @@ export class Game {
 
   /** Zorn der Gruft: gefallene Fürsten – jeder wiegt schwerer als der davor –, gewichtet mit dem Schwierigkeitsgrad */
   get wrath(): number {
-    const n = this.lord.kills;
+    const n = this.lord.kills * WRATH_PER_LORD;
     return (n + (WRATH_GROW * n * (n - 1)) / 2) * this.diff.wrath;
   }
 
@@ -745,7 +748,7 @@ export class Game {
     this.lifeLost = Math.max(0, this.lifeLost - dt * 0.8);
     this.dark = damp(this.dark, this.mutator === 'dark' ? 1 : 0, 1.3, dt);
     // Blutmond: zieht auf, sobald der Fürst angekündigt ist, und verblasst mit seinem Fall
-    const bloody = this.director.heraldIn > 0 || this.director.bossIn > 0 || (this.boss !== null && this.boss.state !== S_DYING);
+    const bloody = this.director.bossIn > 0 || (this.boss !== null && this.boss.state !== S_DYING);
     this.moon = damp(this.moon, bloody ? 1 : 0, bloody ? 1.1 : 0.7, dt);
   }
 
@@ -933,10 +936,12 @@ export class Game {
   private updateWeapon(dt: number, fire: boolean, alt: boolean, swap = false): void {
     // Der Rausch will gefüttert werden: er klingt ständig ab, ohne Kills schneller.
     this.sinceKill += dt;
-    this.overdrive = Math.max(0, this.overdrive - dt);
+    // (gibt es gerade nichts zu töten – Pause zwischen zwei Wellen –, hält er sich, ebenso Kern und Kraftgaben)
+    const idle = this.director.idle;
+    if (!idle) this.overdrive = Math.max(0, this.overdrive - dt);
     if (this.overdrive > 0) {
       this.heat = 1;
-    } else if (this.heat > this.heatFloor && this.mutator !== 'fever') {
+    } else if (this.heat > this.heatFloor && this.mutator !== 'fever' && !idle) {
       // der Boden bremst nur das Abkühlen – nach einer Entladung muss man sich wieder hochschießen
       const rate = this.sinceKill < 0.9 ? 0.015 + 0.055 * this.heat : 0.035 + 0.12 * this.heat;
       this.heat = Math.max(this.heatFloor, this.heat - dt * rate * Math.pow(0.5, this.perks.calm) * this.diff.cool);
@@ -944,7 +949,7 @@ export class Game {
     while (this.level > 1 && this.heat < LEVEL_AT[this.level - 1] - LEVEL_HYST) this.level--;
 
     // der Kern ruht, solange eine Sonderwaffe in der Hand liegt
-    if (this.core && !this.arms.armed) {
+    if (this.core && !this.arms.armed && !idle) {
       this.coreT -= dt;
       if (this.coreT <= 0) {
         this.core = null;
@@ -956,7 +961,7 @@ export class Game {
     this.heartCool = Math.max(0, this.heartCool - dt);
     this.powerCool = Math.max(0, this.powerCool - dt);
     this.lifeCool = Math.max(0, this.lifeCool - dt);
-    this.frost = Math.max(0, this.frost - dt);
+    if (!idle) this.frost = Math.max(0, this.frost - dt);
     this.coreRain = Math.max(0, this.coreRain - dt);
     if (alt) this.discharge.fire();
     if (swap) this.arms.swap();
@@ -1267,7 +1272,7 @@ export class Game {
     this.rings.push({ x: e.x, z: e.z, radius: 2.2, col, t: 0, life: 0.35, glow: 0.7 });
     if (mark === 'brood') {
       // die Brut schlüpft: Irrlichter, die sofort ausschwärmen
-      const n = big ? 6 : 3;
+      const n = this.director.fit('skull', big ? 6 : 3);
       for (let i = 0; i < n; i++) {
         const a = e.seed + (i / n) * 6.283;
         const x = e.x + Math.cos(a) * 0.45,
@@ -1432,19 +1437,47 @@ export class Game {
     this.sfx.boon();
   }
 
-  /** Zu jeder Welle erscheint ein Kern über dem Altar; ein liegengebliebener wird ersetzt. */
-  altarCore(): void {
+  /** Wartet über dem Altar noch ein Kern? */
+  get coreWaiting(): boolean {
+    return this.pickups.some((p) => p.orbit && p.kind === 'core');
+  }
+
+  /** Mit jeder geschafften Welle und jedem Schub erscheint ein Kern über dem Altar; ein liegengebliebener wird ersetzt. */
+  altarCore(): { name: string; col: RGB } {
+    // der alte Kern lädt ab jetzt nicht mehr nach und läuft aus – der neue wartet
+    this.coreRefill = false;
     const al = this.arena.def.altar;
     this.pickups = this.pickups.filter((p) => !(p.orbit && p.kind === 'core'));
     const kind = this.nextCore();
     const c = CORES[kind];
     const ay = this.arena.baseAt(al.x, al.z);
     this.pickups.push({ x: al.x, y: ay + ALTAR_Y, z: al.z, kind: 'core', core: kind, t: 0, ttl: 1e9, orbit: true, homing: false });
-    this.bannerSub = 'KERN AM ALTAR: ' + c.name;
-    this.bannerSubCol = c.col;
     this.flashes.push({ x: al.x, y: ay + 1.1, z: al.z, radius: 9, col: c.col, t: 0, life: 0.7, ball: 0.8 });
     this.parts.burst(al.x, ay + 1.1, al.z, 26, c.col, 3.5, 0.8, 0.05, 2.5);
     this.sfx.coreSpawn();
+    return c;
+  }
+
+  /** Die Welle ist geschafft: vom Altar kommen Herzen geflogen, je nachdem, wie viel Leben fehlt – und mit `power` eine Kraftgabe. */
+  waveReward(power: boolean, most = HEARTS_MAX): void {
+    const al = this.arena.def.altar;
+    const y = this.arena.baseAt(al.x, al.z) + 1;
+    const bring = (kind: PickupKind, dx: number): void => {
+      this.pickups.push({ x: al.x + dx, y, z: al.z, kind, core: 'split', t: 0, ttl: 12, orbit: false, homing: true });
+    };
+    const hearts = Math.min(Math.ceil(most * this.diff.loot), Math.ceil((this.maxHp - this.hp) / HEART_PER));
+    for (let i = 0; i < hearts; i++) bring('heart', -0.4 - 0.35 * i);
+    if (power) bring(this.nextPower(), 0.4);
+  }
+
+  /** Was in der Arena tobt, legt sich: der Fürst ist gefallen, die Welle geschafft. Male am Boden verlöschen. */
+  settleArena(): void {
+    this.flood.end();
+    this.storm.end();
+    this.snow.end();
+    this.hell.end();
+    this.lab.end();
+    this.mist.end();
   }
 
   /** Zum Testen: lädt diesen Kern sofort – und lässt fortan nur noch ihn vorkommen. */
@@ -1654,7 +1687,8 @@ export class Game {
         }
         continue;
       }
-      p.ttl -= dt;
+      // in der Pause zwischen zwei Wellen verfällt nichts: Zeit, alles einzusammeln
+      if (!this.director.resting) p.ttl -= dt;
       if (this.dead) continue;
       const dx = this.x - p.x,
         dz = this.z - p.z;

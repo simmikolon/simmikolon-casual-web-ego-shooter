@@ -1,5 +1,6 @@
 // HUD und Menüs. Alles wird in denselben Niedrig-Auflösungs-Puffer gezeichnet
 // wie die Welt und bekommt dadurch Bloom und Röhren-Look gratis dazu.
+import { CALL_HOLD, CALL_LEAD } from './game/data/waves';
 import { FROST_TIME, type Game } from './game/game';
 import { CORES, HOT_LEVEL, LEVEL_COLORS, TWIN_LEVEL, WEAPONS } from './game/data/arms';
 import { INFERNO, MARKS, WINE } from './game/data/enemies';
@@ -108,7 +109,7 @@ export interface Ui {
   sel: number;
   selName: string;
   selOpen: boolean;
-  /** Bedingung, falls sie noch gesperrt ist, z. B. „ÜBERLEBE 03:00 IM KLOSTERHOF“ */
+  /** Bedingung, falls sie noch gesperrt ist, z. B. „SCHAFFE WELLE 4 IM KLOSTERHOF“ */
   selNeed: string;
   selBest: number;
   /** längste überlebte Zeit in der gewählten Arena (s) */
@@ -116,7 +117,7 @@ export interface Ui {
   /** gewählter Schwierigkeitsgrad – Bestwert und Zeit oben gelten für ihn */
   diff: Difficulty;
   // ---- Freischaltung in der laufenden Partie
-  /** so viele Sekunden muss man überleben, um die nächste Arena freizuschalten (0 = nichts mehr offen) */
+  /** diese Welle muss man schaffen, um die nächste Arena freizuschalten (0 = nichts mehr offen) */
   goal: number;
   goalName: string;
   /** in dieser Partie freigeschaltete Arena ('' = keine) */
@@ -932,7 +933,8 @@ function drawDead(r: Renderer, g: Game, ui: Ui): void {
     if (ui.earned) {
       if (Math.floor(ui.clock * 5) & 1) hud.text('FREIGESCHALTET: ' + ui.earned, cx, y + L.unlock, 1, YELLOW, 0.5, 0.8);
     } else if (ui.goal > 0) {
-      hud.text('NOCH ' + mmss(Math.max(1, Math.ceil(ui.goal - g.time))) + ' FÜR ' + ui.goalName, cx, y + L.unlock, 1, EMBER, 0.5, 0.3);
+      const n = Math.max(1, ui.goal - g.cleared);
+      hud.text('NOCH ' + (n === 1 ? 'EINE WELLE' : n + ' WELLEN') + ' FÜR ' + ui.goalName, cx, y + L.unlock, 1, EMBER, 0.5, 0.3);
     }
   }
   if (t <= 1.1) return;
@@ -1452,8 +1454,19 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     hud.text(wTxt, wx0, 17, 1, DIM);
     if (g.mutator) hud.text(mTxt, wx0 + hud.textWidth(wTxt), 17, 1, MUTATORS[g.mutator].col, 0, 0.4);
     if (zTxt) hud.text(zTxt, wx0 + hud.textWidth(wTxt + mTxt), 17, 1, DIM);
-    // Ziel der Partie: so lange überleben, dann öffnet sich die nächste Arena
     const boss = g.boss;
+    const D = g.director;
+    // so viel der Welle ist gefallen; die Kerben zeigen, wo der nächste Schub beginnt
+    if (!boss && D.phase !== 'rest') {
+      const bw = 64,
+        bx0 = Math.round(cx - bw / 2);
+      hud.fill(bx0 - 1, 24, bw + 2, 3, INK);
+      hud.fill(bx0, 25, bw, 1, [0.2, 0.14, 0.3]);
+      hud.fill(bx0, 25, Math.round(bw * D.progress), 1, CYAN, 0.5);
+      for (const m of D.marks) hud.fill(bx0 + Math.round(bw * m), 24, 1, 3, D.progress >= m ? CYAN : DIM);
+    }
+    // die Zeile für das, was in der Arena ansteht, rückt unter das, was hier schon steht
+    const infoY = boss && ui.unlockT <= 0 ? 46 : ui.goal > 0 || D.resting || D.lastFew > 0 ? 38 : 28;
     if (boss && ui.unlockT <= 0) {
       // der Fürst: Name und Lebensleiste; unter der Marke gerät er in Raserei
       const k = Math.max(0, boss.hp / boss.maxHp) * (boss.state === 0 ? Math.min(1, boss.t / Math.max(0.01, boss.spawnT)) : 1);
@@ -1467,20 +1480,36 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       hud.fill(fx0, 38, fw, 4, [0.16, 0.05, 0.14]);
       if (k > 0) hud.fill(fx0, 38, Math.max(1, Math.round(fw * k)), 4, fc, 0.5 + boss.flash * 0.5);
       hud.fill(fx0 + Math.round(fw * 0.4), 38, 1, 4, raging ? INK : LAV);
+    } else if (D.resting && g.wave > 0) {
+      // Pause: wann es weitergeht – und wie man nicht so lange wartet
+      const soon = D.restT <= 5;
+      if (!soon || Math.floor(ui.clock * 4) & 1) hud.text('NÄCHSTE WELLE IN ' + Math.ceil(D.restT), cx, 28, 1, soon ? YELLOW : LAV, 0.5, soon ? 0.5 : 0.2);
+      if (D.restT > CALL_LEAD) {
+        const y = g.arena.sealed && g.seals.now > 0 ? 48 : 38;
+        if (D.callT > 0) {
+          const w = 60,
+            x = Math.round(cx - w / 2);
+          hud.text('DIE WELLE KOMMT - BLEIB STEHEN', cx, y, 1, CYAN, 0.5, 0.5);
+          hud.fill(x - 1, y + 9, w + 2, 4, INK);
+          hud.fill(x, y + 10, Math.round((w * D.callT) / CALL_HOLD), 2, CYAN, 0.7);
+        } else hud.text('AM ALTAR RUFST DU SIE SOFORT', cx, y, 1, DIM, 0.5);
+      }
+    } else if (D.lastFew > 0) {
+      hud.text(D.lastFew === 1 ? 'NOCH EIN GEGNER' : 'NOCH ' + D.lastFew + ' GEGNER', cx, 28, 1, YELLOW, 0.5, 0.4);
     } else if (ui.goal > 0) {
-      const left = ui.goal - g.time;
-      const soon = left < 15;
-      if (!soon || Math.floor(ui.clock * 4) & 1) hud.text('NEUE ARENA AB ' + mmss(ui.goal), cx, 27, 1, soon ? YELLOW : OFF, 0.5, soon ? 0.5 : 0);
+      // Ziel der Partie: diese Welle schaffen, dann öffnet sich die nächste Arena
+      const soon = g.wave >= ui.goal;
+      hud.text('NEUE ARENA NACH WELLE ' + ui.goal, cx, 28, 1, soon ? YELLOW : OFF, 0.5, soon ? 0.3 : 0);
     }
     // Fallgitter: gleich wechseln sie – unter dem, was oben in der Mitte schon steht
     const gates = g.arena.gates;
     if (g.gates.shiftIn > 0 && gates.some((gt) => g.gates.due(gt)) && Math.floor(ui.clock * 5) & 1) {
-      hud.text('GITTERWECHSEL IN ' + Math.ceil(g.gates.shiftIn), cx, boss && ui.unlockT <= 0 ? 46 : ui.goal > 0 ? 37 : 27, 1, GATE_DUE, 0.5, 0.5);
+      hud.text('GITTERWECHSEL IN ' + Math.ceil(g.gates.shiftIn), cx, infoY, 1, GATE_DUE, 0.5, 0.5);
     }
 
     // Eissiegel: wie weit das nächste geladen ist – und, wenn es reißt, was gleich offen steht
     if (g.arena.sealed && g.seals.now > 0) {
-      const y = boss && ui.unlockT <= 0 ? 46 : ui.goal > 0 ? 37 : 27;
+      const y = infoY;
       if (g.seals.breakIn > 0) {
         if (Math.floor(ui.clock * 6) & 1) hud.text('DAS EIS BRICHT: ' + g.seals.name, cx, y, 1, RIME, 0.5, 0.7);
       } else hud.text('EISSIEGEL ' + Math.min(g.seals.kills, g.seals.need) + '/' + g.seals.need + ' - ' + g.seals.name, cx, y, 1, SEAL_DIM, 0.5, 0.2);
@@ -1594,7 +1623,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     }
     for (const e of g.enemies) {
       // ein Alb, der sich verbirgt, steht auch nicht auf dem Radar – nur sein Mal verriete ihn
-      if (e.veil > 0.5 && !e.mark) continue;
+      if (e.veil > 0.5 && !e.mark && !g.director.lastFew) continue;
       const dx = e.x - g.x,
         dz = e.z - g.z;
       let px = (-fz * dx + fx * dz) * sc,
@@ -1606,12 +1635,14 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       }
       const lord = e.type === 'lord';
       // Gezeichnete tragen die Farbe ihres Mals und fallen etwas größer aus
-      const big = lord ? 4 : e.type === 'brute' || e.type === 'flayer' || e.type === 'thief' || e.mark || e.banner ? 3 : 2;
+      const big = lord ? 4 : g.director.lastFew > 0 || e.type === 'brute' || e.type === 'flayer' || e.type === 'thief' || e.mark || e.banner ? 3 : 2;
       // ... und der Langfinger blinkt golden: eine Gelegenheit, kein Gegner
       const thief = e.type === 'thief';
-      const dot: RGB = (lord || thief) && Math.floor(ui.clock * 6) & 1 ? WHITE : e.mark ? MARKS[e.mark].col : e.def.gore;
+      // ... und die Letzten einer Welle blinken: sie sind gesucht
+      const wanted = g.director.lastFew > 0;
+      const dot: RGB = (lord || thief || wanted) && Math.floor(ui.clock * 6) & 1 ? WHITE : e.mark ? MARKS[e.mark].col : e.def.gore;
       // wer die Fährte verloren hat, verblasst – und ein Haufen Gebein glimmt nur
-      hud.fill(Math.round(rcx + px - big / 2), Math.round(rcy + py - big / 2), big, big, dot, e.state === 7 ? 0.25 : lord || thief || e.mark ? 1 : e.track > TRACK_LOST ? 0.22 : 0.5);
+      hud.fill(Math.round(rcx + px - big / 2), Math.round(rcy + py - big / 2), big, big, dot, e.state === 7 && !wanted ? 0.25 : lord || thief || wanted || e.mark ? 1 : e.track > TRACK_LOST ? 0.22 : 0.5);
     }
     for (const p of g.pickups) {
       const dx = p.x - g.x,

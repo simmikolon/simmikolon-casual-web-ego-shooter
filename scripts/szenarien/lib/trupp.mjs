@@ -53,7 +53,7 @@ export const halten = (n, c = 'fire: true') => `(g) => { for (let k = 0; k < ${n
 export const gilt = (wenn, wert = '1') => `(g, h) => { if (!(${wenn})) throw new Error('gilt nicht: ' + ${JSON.stringify(wenn)}); return ${wert}; }`;
 
 /** Nichts Neues kommt nach (Atempause ohne Ende – spawnT allein genügt nicht, wenn niemand mehr steht), nichts liegt herum */
-export const ruhe = "(g) => { const D = typeof g.director === 'object' ? g.director : g; D.nextWave = D.calmT = 1e9; g.enemies.length = 0; g.pickups.length = 0; return 0; }";
+export const ruhe = "(g) => { const D = typeof g.director === 'object' ? g.director : g; D.nextWave = D.calmT = 1e9; D.off = true; g.enemies.length = 0; g.pickups.length = 0; return 0; }";
 
 /** ein Klageschrei d Schritt vor dem Spieler, seitlich um s versetzt */
 export const schrei = (d, s = 0) => `(g.shots.list ?? g.shots).push({ x: g.x + Math.cos(g.yaw) * ${d} - Math.sin(g.yaw) * ${s}, y: g.y + 0.7, z: g.z + Math.sin(g.yaw) * ${d} + Math.cos(g.yaw) * ${s}, vx: 0, vy: 0.001, vz: 0, life: 4, kind: 7, dmg: 3, owner: null });`;

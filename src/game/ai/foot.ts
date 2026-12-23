@@ -32,6 +32,10 @@ const IMP_WEAVE = 0.6;
 export class Foot {
   /** was im nächsten Augenblick aus zerplatzten Gallerten schlüpft */
   private hatch: Hatch[] = [];
+  /** So viel schlüpft gleich noch aus dem, was eben zerplatzt ist (je Eintrag zwei) */
+  get hatching(): EType[] {
+    return this.hatch.map((h) => h.type);
+  }
   /** Auswertung: aufgestandene Wiedergänger */
   risen = 0;
 

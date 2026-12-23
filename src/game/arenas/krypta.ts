@@ -1,4 +1,5 @@
 // Arena 2: die Glutkrypta.
+import { UNLOCK_WAVE } from '../data/waves';
 import { T } from '../../art/tiles/ids';
 import type { RGB } from '../../gfx/renderer';
 import type { ArenaDef, LightDef } from '../arena-def';
@@ -88,7 +89,7 @@ export const KRYPTA: ArenaDef = {
   id: 'krypta',
   name: 'DIE GLUTKRYPTA',
   where: 'IN DER GLUTKRYPTA',
-  unlockMinutes: 3,
+  unlockWave: UNLOCK_WAVE,
   cells: KRYPTA_CELLS,
   lintelTex: T.EMBER_TRIM,
   map: [

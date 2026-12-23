@@ -15,6 +15,7 @@ import { BLOOD, BURN_TIME, EYE, FLAME, LIFE_COOL, PLAYER_R, RIME, S_CHASE, S_DYI
 import { ASH, ASH_LORD, CURSE, ENEMIES, HELL_LORD, INFERNO, PLASM, TECH_LORD } from '../data/enemies';
 import type { CoreKind } from '../data/arms';
 import { TIDE } from '../mechanics/flood';
+import { LORD_HP, LORD_HP_STEP } from '../data/waves';
 import { MIST_COL } from '../mechanics/mist';
 import { LASER_COL } from '../mechanics/lab';
 import { VOLT } from '../mechanics/storm';
@@ -22,15 +23,10 @@ import { WHITE_TIME } from '../mechanics/snow';
 import { METEOR_SEAR } from '../mechanics/hell';
 import { tmpDir } from './common';
 
-const BOSS_HP = 130;
-/** jeder weitere Fürst hält so viel mehr aus */
-const BOSS_HP_STEP = 80;
 const BOSS_SPAWN = 1.3;
 const BOSS_DIE = 1.5;
 /** Unter diesem Anteil seiner Leben gerät er in Raserei: schnellere, dichtere Zauber */
 export const BOSS_RAGE = 0.4;
-/** Nach seinem Fall kommt so lange kein Nachschub */
-const BOSS_CALM = 3.5;
 // seine Zauber: Fächer, Ring und Beschwörung reihum, der Sprung durch den Raum nach Bedarf
 export const ACT_BLINK = 3;
 const ACT_FAN = 0,
@@ -109,7 +105,7 @@ export class Lord {
     if (this.ash) e.def = ASH_LORD;
     if (this.hell) e.def = HELL_LORD;
     if (this.tech) e.def = TECH_LORD;
-    e.hp = e.maxHp = Math.round((BOSS_HP + BOSS_HP_STEP * (n - 1)) * g.diff.bossHp);
+    e.hp = e.maxHp = Math.round((LORD_HP + LORD_HP_STEP * (n - 1)) * g.diff.bossHp);
     e.spawnT = BOSS_SPAWN;
     e.dieT = BOSS_DIE;
     e.cool = 0.7;
@@ -233,7 +229,7 @@ export class Lord {
         g.mist.lordCall(9 + Math.min(3, this.count) + (rage ? 1.5 : 0));
         g.flashes.push({ x: e.x, y: cy, z: e.z, radius: 9, col: MIST_COL, t: 0, life: 0.4, ball: 0 });
       } else if (e.act === ACT_SUMMON) {
-        const n = (rage ? 5 : 3) + Math.min(2, this.count - 1);
+        const n = g.director.fit('skull', (rage ? 5 : 3) + Math.min(2, this.count - 1));
         for (let i = 0; i < n; i++) {
           const a = e.seed + (i / n) * 6.283;
           const x = e.x + Math.cos(a) * 1.3,
@@ -424,18 +420,9 @@ export class Lord {
     for (const s of g.shots.list) s.life = 0;
     for (const s of g.toad.globs) s.done = true;
     this.omens = this.omens.filter((o) => o.t >= o.at);
-    g.flood.end();
-    // mit ihm legt sich die Front; Male, die noch glimmen, verlöschen
-    g.storm.end();
-    // ... und das Schneetreiben; Zapfen, die noch hängen, bleiben oben
-    g.snow.end();
-    // ... und der Funkensturm; Glutbrocken, deren Mal erst glimmt, bleiben am Himmel
-    g.hell.end();
-    // ... und die Abriegelung ist aufgehoben, sein Schneidstrahl erloschen
-    g.lab.end();
+    g.settleArena();
     this.kills++;
-    g.director.calmT = BOSS_DIE + BOSS_CALM;
-    g.director.budget = Math.min(g.director.budget, 4);
+    g.director.lordFell();
     g.banner = 'GEFALLEN!';
     g.bannerCol = WHITE;
     g.bannerSub = 'DIE GRUFT ZÜRNT - IHRE BRUT WIRD STÄRKER';

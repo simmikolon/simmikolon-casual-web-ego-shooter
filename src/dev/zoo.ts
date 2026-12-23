@@ -41,7 +41,7 @@ export function fillZoo(g: Game): void {
     schwarm = params.get('zoo') === 'schwarm';
   const row = params.get('zoo') === 'neu' || params.get('zoo') === 'wichte' || grauen || schwarm ? g.enemies.map((e) => ({ e, x: e.x, z: e.z })) : [];
   // ... und wo keine Monster stehen sollen, schickt die Regie auch im Vorlauf keine
-  if (params.get('zoo') === 'leer' || params.get('zoo') === 'brocken') g.director.calmT = 1e9;
+  if (params.get('zoo') === 'leer' || params.get('zoo') === 'brocken') g.director.off = true;
   for (let i = 0; i < 60; i++) g.update(1 / 60, IDLE);
   for (const o of row) {
     o.e.x = o.x;

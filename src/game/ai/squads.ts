@@ -1,18 +1,16 @@
 // Rotten: der Einzug (send), der Tross am Bannerträger (follow), sein Zeichen zum Angriff (rally)
 // und was geschieht, wenn er fällt (scatter). Aus welchen Arten sie bestehen, steht in
-// data/enemies.ts (SQUADS); wann die nächste kommt (due, left), zählt die Regie.
+// data/enemies.ts (SQUADS); wann die nächste kommt (due, left), zählt die Regie (SQUADS_AT in data/waves.ts).
 import type { Enemy } from '../entities';
 import type { Game } from '../game';
 import { angDiff, rand } from '../../core/util';
 import { INTRO_TIME, S_DYING, SPAWN_TIME, WHITE } from '../common';
+import { HEAD_OF } from '../data/waves';
 import { ENEMIES, SQUADS } from '../data/enemies';
 import { LESSONS } from '../data/lessons';
 import { tmpAir, tmpDir } from './common';
 import { HOP_AIR } from './foot';
 
-/** Ab dieser Welle zieht je Welle eine Rotte ein, ab der zweiten Marke zwei. */
-export const SQUAD_FROM = 5,
-  SQUAD_TWO = 12;
 /**
  * Der Tross hält sich beim Bannerträger, bis der das Zeichen gibt (sein erster Angriff), der Spieler
  * so nahe kommt, auf die Rotte schießt – oder so viele Sekunden um sind.
@@ -38,13 +36,16 @@ export class Squads {
   /**
    * Schickt eine Rotte herein: alle Mitglieder treten kurz nacheinander an derselben Stelle aus dem
    * Licht (oder, beim Spuk, rings um den Spieler). Ihr Preis geht vom Budget ab – der übrige
-   * Nachschub stockt so lange. Mit id öffentlich zum Testen.
+   * Nachschub stockt so lange. Es kommt nur eine, die noch ganz hineinpasst – sonst keine (false).
+   * Mit id öffentlich zum Testen.
    */
-  send(id?: string): void {
+  send(id?: string): boolean {
     const g = this.g;
     const A = g.arena;
-    const pool = id ? [id] : Object.keys(SQUADS).filter((k) => SQUADS[k].from <= g.wave && k !== this.last && !SQUADS[k].who.some((t) => g.director.banned.has(t)));
-    if (!pool.length || !SQUADS[pool[0]]) return;
+    const free = g.director.free;
+    const fits = (k: string): boolean => SQUADS[k].who.reduce((n, t) => n + (HEAD_OF[t] ?? 1), 0) <= free;
+    const pool = id ? [id] : Object.keys(SQUADS).filter((k) => SQUADS[k].from <= g.wave && k !== this.last && !SQUADS[k].who.some((t) => g.director.banned.has(t)) && fits(k));
+    if (!pool.length || !SQUADS[pool[0]]) return false;
     const key = pool[Math.floor(Math.random() * pool.length)];
     const q = SQUADS[key];
     this.last = key;
@@ -124,7 +125,8 @@ export class Squads {
         if (Math.random() < g.markChance) g.brood.brand(e);
       }
     });
-    g.director.budget = Math.max(-12, g.director.budget - cost);
+    g.director.spend(cost);
+    return true;
   }
 
   /**

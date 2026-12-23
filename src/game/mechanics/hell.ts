@@ -203,7 +203,7 @@ export class Hell {
       // der Funkensturm kommt reihum – solange ein Fürst wütet oder sich ankündigt, ruft nur er ihn
       if (this.phase === 0) {
         this.cool = Math.max(0, this.cool - dt);
-        if (g.boss || g.director.bossIn > 0 || g.director.heraldIn > 0 || g.director.calmT > 0 || g.choice) this.next = Math.max(this.next, tt + 10);
+        if (g.director.hush || g.choice) this.next = Math.max(this.next, tt + 10);
         else if (g.wave >= 2 && tt >= this.next) this.start(CINDER_WARN, CINDER_TIME + Math.min(5, g.wave * 0.3));
       } else {
         this.t += dt;
@@ -226,7 +226,8 @@ export class Hell {
         }
       }
       // dazwischen: einzelne Glutbrocken, mit den Wellen häufiger. Im Freien gilt ein guter Teil dem Spieler.
-      this.meteorT -= dt;
+      // (in der Pause zwischen zwei Wellen fällt keiner)
+      if (!g.director.resting) this.meteorT -= dt;
       if (this.meteorT <= 0 && g.wave >= 1) {
         this.meteorT = rand(0.7, 1.3) * Math.max(3.4, 7.4 - g.wave * 0.2);
         if (this.phase !== 2) {

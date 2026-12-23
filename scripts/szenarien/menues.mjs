@@ -28,7 +28,7 @@ const ZEILE = (i) => ({ links: [15, 68 + (i - 1) * 16], rechts: [107, 68 + (i - 
 const SEITEN = [5, 7, 7];
 
 /** die Brut bleibt weg, und der Spieler hält alles aus – hier geht es um die Menüs */
-const ruhig = tu('const D = g.director; D.nextWave = D.calmT = 1e9; g.enemies.length = 0; g.pickups.length = 0; g.hp = g.maxHp;');
+const ruhig = tu('const D = g.director; D.off = true; g.enemies.length = 0; g.pickups.length = 0; g.hp = g.maxHp;');
 /** ein Leben, dann der Tod (mit Punkten und Zeit) */
 const stirb = (punkte, zeit) => tu(`g.score = ${punkte}; g.time = ${zeit}; g.lives = 0; g.die();`);
 const segen = tu("g.choice = ['vamp', 'thorn', 'phoenix'];");
@@ -177,7 +177,7 @@ export default [
     name: 'einstellungen: gespeicherte Werte',
     url: '?',
     watch,
-    store: { sens: 1.7, padDead: 0.9, touchMove: 1.5, fov: 75, blur: 0.5, auto: 1, res: 1, crt: 0, bloom: 0, fringe: 0, grain: 0, vignette: 0, visier: 1, fps: 1, diff: 3, arena: 1, 'open.krypta': 1, 'best.krypta@maertyrer': 4711, 'time.krypta@maertyrer': 95 },
+    store: { sens: 1.7, padDead: 0.9, touchMove: 1.5, fov: 75, blur: 0.5, auto: 1, res: 1, crt: 0, bloom: 0, fringe: 0, grain: 0, vignette: 0, visier: 1, fps: 1, diff: 3, arena: 1, 'open.krypta': 1, 'wbest.krypta@maertyrer': 4711, 'wtime.krypta@maertyrer': 95 },
     steps: [START, liest('DIE GLUTKRYPTA', '4711'), t('KeyO'), ['frames', 2, 1], t('KeyD'), t('KeyD'), t('KeyO'), t('Enter'), modus('playing'), ['frames', 60, 15], t('KeyP'), ['frames', 10, 5], t('KeyO'), ['frames', 5, 5], t('Escape'), t('Enter'), ['frames', 10, 5]],
   },
   {
@@ -251,12 +251,12 @@ export default [
       t('Enter'), ['frames', 10, 5],
       // aufgeben: Punkte und Zeit bleiben gemerkt
       tu('g.score = 777; g.time = 42.5;'), t('KeyP'), t('KeyQ'),
-      ist("h.mode() === 'title' && h.stored('best@pilger') === '777' && h.stored('time@pilger') === '42'"),
+      ist("h.mode() === 'title' && h.stored('wbest@pilger') === '777' && h.stored('wtime@pilger') === '42'"),
       liest('777'),
       ['frames', 10, 5],
       ...BILD,
       // schlechter als beim letzten Mal: nichts Neues im Speicher
-      t('Enter'), ['frames', 5, 5], t('KeyP'), t('KeyS', 2), t('Enter'), modus('title'), merkt('best@pilger', '777'),
+      t('Enter'), ['frames', 5, 5], t('KeyP'), t('KeyS', 2), t('Enter'), modus('title'), merkt('wbest@pilger', '777'),
       t('KeyO'), t('Escape'), t('KeyP'), t('KeyQ'), modus('title'),
     ],
   },
@@ -295,7 +295,7 @@ export default [
       auf(PAUSE.weiter), modus('playing'), ['frames', 5, 5],
       ...halt, auf(PAUSE.daneben), modus('playing'), ['frames', 5, 5],
       tu('g.score = 55; g.time = 7.9;'),
-      ...halt, auf(PAUSE.titel), ist("h.mode() === 'title' && h.stored('best@pilger') === '55' && h.stored('time@pilger') === '7'"),
+      ...halt, auf(PAUSE.titel), ist("h.mode() === 'title' && h.stored('wbest@pilger') === '55' && h.stored('wtime@pilger') === '7'"),
       ['frames', 5, 5],
     ];
   }),
@@ -376,7 +376,7 @@ export default [
       ['frames', 20, 10],
       stirb(1234, 66.6),
       ['frames', 1, 1],
-      ist("h.mode() === 'dead' && h.stored('best@pilger') === '1234' && h.stored('time@pilger') === '66'"),
+      ist("h.mode() === 'dead' && h.stored('wbest@pilger') === '1234' && h.stored('wtime@pilger') === '66'"),
       // gleich nach dem Tod gilt noch keine Taste
       t('Enter'), t('KeyQ'), t('KeyD'), modus('dead'),
       ['frames', 70, 10],
@@ -386,10 +386,10 @@ export default [
       ...BILD,
       t('KeyR'), modus('playing'), ['frames', 5, 5],
       // schlechter: kein neuer Bestwert
-      stirb(3, 5), ['frames', 75, 25], merkt('best@pilger', '1234'), t('Space'), modus('playing'), ['frames', 5, 5],
+      stirb(3, 5), ['frames', 75, 25], merkt('wbest@pilger', '1234'), t('Space'), modus('playing'), ['frames', 5, 5],
       // auch hier: jedes Bild eine Taste, bis die erste gilt
       stirb(4, 5), ['frames', 60, 30], modus('dead'), t('KeyR', 10), modus('playing'),
-      stirb(5000, 5), ['frames', 75, 25], merkt('best@pilger', '5000'), merkt('time@pilger', '66'), t('KeyQ'), modus('title'), liest('5000'), ['frames', 5, 5],
+      stirb(5000, 5), ['frames', 75, 25], merkt('wbest@pilger', '5000'), merkt('wtime@pilger', '66'), t('KeyQ'), modus('title'), liest('5000'), ['frames', 5, 5],
     ],
   },
   ...beide('tod', { url: '?' }, (auf, art) => [
@@ -419,8 +419,10 @@ export default [
       t('Enter'),
       ['frames', 10, 10],
       ruhig,
-      tu('g.time = 179.95;'),
+      tu('g.time = 300; g.cleared = 3;'),
+      ['frames', 2, 1],
       merkt('open.krypta', null),
+      tu('g.cleared = 4;'),
       ['frames', 5, 1],
       ist("h.stored('open.krypta') === '1' && h.did('ton.unlock') === 1"),
       ...BILD,
@@ -428,8 +430,8 @@ export default [
       ['frames', 360, 40],
       tu('g.lives = 0; g.die();'), ['frames', 1, 1], merkt('arena', '1'), ['frames', 75, 25], liest('DIE GLUTKRYPTA'), ...BILD,
       // ... und die nächste, diesmal aus der Pause heraus aufgegeben
-      t('Enter'), ['frames', 10, 10], ruhig, tu('g.time = 180;'), ['frames', 2, 1], merkt('open.beinhaus', '1'),
-      t('KeyP'), t('KeyQ'), ist("h.mode() === 'title' && h.stored('arena') === '2' && h.stored('time.krypta@pilger') === '180'"), liest('DAS BEINHAUS'),
+      t('Enter'), ['frames', 10, 10], ruhig, tu('g.time = 180; g.cleared = 4;'), ['frames', 2, 1], merkt('open.beinhaus', '1'),
+      t('KeyP'), t('KeyQ'), ist("h.mode() === 'title' && h.stored('arena') === '2' && h.stored('wtime.krypta@pilger') === '180'"), liest('DAS BEINHAUS'),
       ['frames', 380, 95],
     ],
   },
@@ -438,7 +440,7 @@ export default [
     url: '?unlock',
     watch,
     store: { arena: 8 },
-    steps: [START, t('Enter'), ['frames', 5, 5], ruhig, tu('g.time = 181;'), ['frames', 3, 1], ist("h.did('ton.unlock') === 0"), t('KeyP'), t('KeyQ'), t('KeyD'), t('Enter'), ruhig, tu('g.time = 181;'), ['frames', 3, 1], ist("h.did('ton.unlock') === 0")],
+    steps: [START, t('Enter'), ['frames', 5, 5], ruhig, tu('g.time = 181; g.cleared = 4;'), ['frames', 3, 1], ist("h.did('ton.unlock') === 0"), t('KeyP'), t('KeyQ'), t('KeyD'), t('Enter'), ruhig, tu('g.time = 181; g.cleared = 4;'), ['frames', 3, 1], ist("h.did('ton.unlock') === 0")],
   },
   {
     // der Bot schaltet frei, merkt aber weder das noch seine Zeit; nach dem Tod fängt er von selbst neu an
@@ -447,9 +449,9 @@ export default [
     watch,
     steps: [
       START,
-      tu('g.time = 179.95;'), ['frames', 5, 1], ist("h.did('ton.unlock') === 1 && h.stored('open.krypta') === null"),
+      tu('g.time = 300; g.cleared = 4;'), ['frames', 5, 1], ist("h.did('ton.unlock') === 1 && h.stored('open.krypta') === null"),
       t('KeyO'), modus('playing'), t('KeyP'), modus('paused'), t('KeyO'), modus('paused'), ['klick', ...PAUSE.einstellungen], modus('settings'), t('Escape'), t('KeyP'), modus('playing'),
-      stirb(10, 200), ['frames', 100, 50], t('KeyQ'), modus('dead'), t('Digit4'), merkt('diff', null), ['frames', 160, 40], modus('playing'), merkt('time@pilger', null), merkt('best@pilger', null),
+      stirb(10, 200), ['frames', 100, 50], t('KeyQ'), modus('dead'), t('Digit4'), merkt('diff', null), ['frames', 160, 40], modus('playing'), merkt('wtime@pilger', null), merkt('wbest@pilger', null),
       tu("g.choice = ['vamp', 'thorn'];"), ['frames', 60, 20], ist('g.perkList.length > 0'),
     ],
   },

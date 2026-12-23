@@ -27,7 +27,8 @@ export function play(app: App, dt: number, want: Intent): void {
   else if (app.game.hp < hpWas) input.rumble(0.7, 0.4, 150);
   // unter dem Blutmond bleibt die Musik oben, auch wenn der Rausch gerade abgekühlt ist
   audio.dread = app.game.boss !== null;
-  audio.intensity = Math.max(app.game.level - 1 + (app.game.overdrive > 0 ? 1 : 0), app.game.boss ? 3 : 0);
+  // ... und in der Pause zwischen zwei Wellen kommt auch sie zur Ruhe
+  audio.intensity = app.game.director.resting ? 0 : Math.max(app.game.level - 1 + (app.game.overdrive > 0 ? 1 : 0), app.game.boss ? 3 : 0);
   progress.checkUnlock(app.game, app.shown);
   if (app.game.choice) {
     // der Fürst ist gefallen: das Spiel hält an, bis ein Segen gewählt ist

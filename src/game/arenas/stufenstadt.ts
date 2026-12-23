@@ -1,4 +1,5 @@
 // Arena 4: die Stufenstadt.
+import { UNLOCK_WAVE } from '../data/waves';
 import { T } from '../../art/tiles/ids';
 import type { ArenaDef, LightDef } from '../arena-def';
 import { type CellType, LINTEL, type Seg, WATER_DEPTH, h2 } from '../arena';
@@ -257,7 +258,7 @@ export const STUFENSTADT: ArenaDef = {
   id: 'stufenstadt',
   name: 'DIE STUFENSTADT',
   where: 'IN DER STUFENSTADT',
-  unlockMinutes: 3,
+  unlockWave: UNLOCK_WAVE,
   cells: STADT_CELLS,
   map: STADT_MAP,
   heights: STADT_HEIGHTS,

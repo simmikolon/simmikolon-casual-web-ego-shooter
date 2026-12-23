@@ -214,7 +214,7 @@ export class Storm {
       // die Gewitterfront: sie kommt reihum – solange ein Fürst wütet, ruft nur er sie
       if (this.phase === 0) {
         this.cool = Math.max(0, this.cool - dt);
-        if (g.boss || g.director.calmT > 0 || g.choice) this.next = Math.max(this.next, tt + 10);
+        if (g.director.hush || g.choice) this.next = Math.max(this.next, tt + 10);
         else if (g.wave >= 2 && tt >= this.next) this.start(FRONT_WARN, FRONT_TIME + Math.min(5, g.wave * 0.3));
       } else {
         this.t += dt;
@@ -236,7 +236,8 @@ export class Storm {
         }
       }
       // dazwischen: einzelne Blitze, mit den Wellen häufiger. Im Freien gilt ein guter Teil dem Spieler.
-      this.strikeT -= dt;
+      // (in der Pause zwischen zwei Wellen schweigt auch das Gewitter)
+      if (!g.director.resting) this.strikeT -= dt;
       if (this.strikeT <= 0 && g.wave >= 1) {
         this.strikeT = rand(0.7, 1.3) * Math.max(3, 6.6 - g.wave * 0.2);
         if (this.phase !== 2) {

@@ -1,4 +1,5 @@
 // Arena 7: die Hölle.
+import { UNLOCK_WAVE } from '../data/waves';
 import { T } from '../../art/tiles/ids';
 import type { RGB } from '../../gfx/renderer';
 import type { ArenaDef, LightDef, PropDef, StringDef } from '../arena-def';
@@ -405,7 +406,7 @@ export const HOELLE: ArenaDef = {
   id: 'hoelle',
   name: 'DIE HÖLLE',
   where: 'IN DER HÖLLE',
-  unlockMinutes: 3,
+  unlockWave: UNLOCK_WAVE,
   cells: HELL_CELLS,
   map: HELL_MAP,
   heights: HELL_HEIGHTS,

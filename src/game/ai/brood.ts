@@ -9,6 +9,7 @@ import type { Game } from '../game';
 import { clamp, damp, rand } from '../../core/util';
 import { BURN_TIME, EMBER_COLS, FLAME, FROST, FROST_SLOW, GRAVITY, PLAYER_R, S_CHASE, S_DOWN, S_DYING, S_LEAP, S_SPAWN, S_WINDUP, SPAWN_TIME } from '../common';
 import { STEP_UP } from '../arena';
+import { LAST_SPEED } from '../data/waves';
 import { BILE, BRASS, ENEMIES, type EType, type Mark, MARK_IDS, MARKS } from '../data/enemies';
 import { FLOOD_SLOW, WATER_SLOW_MOB } from '../mechanics/flood';
 import { ICE_ACC, ICE_KDEC } from '../mechanics/snow';
@@ -315,7 +316,7 @@ export class Brood {
       const fast = haste || e.frenzy > 0;
       const slow = !ground ? 1 : g.flood.deep(e.y) ? FLOOD_SLOW : inWater ? WATER_SLOW_MOB : 1;
       // der Langfinger rennt immer gleich schnell – er soll einzuholen bleiben
-      const spd = d.speed * (e.type === 'thief' ? 1 : g.director.speedMul * (haste ? 1.45 : fast ? 1.4 : 1) * (g.mutator === 'hunt' ? 1.25 : 1)) * slow * trail;
+      const spd = d.speed * (e.type === 'thief' ? 1 : g.director.speedMul * (g.director.lastFew ? LAST_SPEED : 1) * (haste ? 1.45 : fast ? 1.4 : 1) * (g.mutator === 'hunt' ? 1.25 : 1)) * slow * trail;
       if (fast && Math.random() < dt * 18) {
         g.parts.spawn(e.x + rand(-0.25, 0.25) * d.w, e.y + d.fly + d.h * rand(0.1, 0.75), e.z + rand(-0.25, 0.25) * d.w, 0, rand(0.2, 0.9), 0, 0.32, 0.05, haste ? MARKS.haste.col : BRASS, 0, 1);
       }
@@ -578,7 +579,7 @@ export class Brood {
     e.t = 0;
     e.dieT = 0;
     e.gone = true;
-    g.director.budget += e.def.cost;
+    g.director.refund(e.def.cost);
     this.recalls++;
     return true;
   }

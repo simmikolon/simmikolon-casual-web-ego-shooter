@@ -7,7 +7,7 @@ export const GRUFT: ArenaDef = {
   id: 'gruft',
   name: 'DER KLOSTERHOF',
   where: 'IM KLOSTERHOF',
-  unlockMinutes: 0,
+  unlockWave: 0,
   map: [
     '############################',
     '#,,,,,,,,,,,,,,,,,,,,,,,,,,#',

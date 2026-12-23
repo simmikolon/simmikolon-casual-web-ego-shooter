@@ -1,7 +1,7 @@
 // Rotten: alle Arten ziehen ein, der Tross marschiert am Bannerträger (auch um Ecken, über Stufen, hüpfend),
 // das Zeichen (Angriff, Nähe, Treffer, Zeit), der Bannerträger fällt zuerst oder zuletzt; Male am Tross;
 // die Regie schickt eine und ab Welle 12 zwei, unter einem Fürsten wartet sie.
-import { lage } from './lib/trupp.mjs';
+import { lage, gilt } from './lib/trupp.mjs';
 
 const W = ['hp', 'dead', 'score', 'enemies.length', 'squads.sent|squads', 'squads.routs|routs', 'squads.due|squadIn', 'squads.left|squadLeft', 'director.budget|budget', 'popup', 'introQueue.length', 'intro'];
 const START = ['frames', 30, 30];
@@ -27,7 +27,7 @@ export default [
   { name: 'rotten: Zeichen durch Nähe und Treffer', url, watch: W, steps: [START, ['eval', kommt('tanz', { wach: true })], ['eval', "(g) => { const e = g.enemies.find((e) => e.escort); e.x = g.x + 3; e.z = g.z; return e.type; }"], ['update', 60, 5], ['eval', kommt('zug', { wach: true })], ['eval', "(g) => { const e = g.enemies.find((e) => e.escort); g.damage(e, 1, 1, 0, e.x, e.y + 0.5, e.z, true); return e.escort; }"], ['update', 60, 5], ['eval', kommt('gericht', { wach: true })], ['eval', "(g) => { const e = g.enemies.find((e) => e.pack); g.damage(e, 1, 1, 0, e.x, e.y + 0.5, e.z, true); return e.packT; }"], ['update', 200, 10], ['eval', zustand]] },
   { name: 'rotten: zersprengt', url, watch: W, steps: [START, ['eval', kommt('zug', { wach: true })], ['update', 20, 5], ['eval', faellt('e.pack')], ['update', 40, 5], ['frames', 2, 1], ['shot'], ['eval', zustand], ['update', 200, 10], ['eval', kommt('zug', { wach: true })], ['eval', faellt('e.escort')], ['update', 60, 10], ['eval', faellt('e.pack')], ['eval', zustand], ['update', 200, 10], ['eval', kommt('meute', { wach: true })], ['eval', faellt('e.escort')], ['eval', faellt('e.escort')], ['update', 60, 10], ['eval', faellt('e.pack')], ['update', 60, 10], ['eval', zustand]] },
   { name: 'rotten: irgendeine, der Reihe nach', url: '?arena=gruft&waffe=aus&bot', watch: W, steps: [START, ['eval', '(g) => (g.wave = 14)'], ...Array(6).fill(0).flatMap(() => [['eval', kommt('')], ['update', 10, 10]])] },
-  { name: 'rotten: die Regie schickt sie', url: '?arena=gruft&bot', watch: W, steps: [START, ['eval', '(g) => { g.hp = g.maxHp = 1e6; return (g.wave = 11); }'], ['update', 2900, 50], ['eval', lage()]] },
+  { name: 'rotten: die Regie schickt sie', url: '?arena=gruft&bot&welle=11', watch: W, steps: [START, ['eval', '(g) => { g.hp = g.maxHp = 1e6; return g.wave; }'], ['update', 3000, 50], ['eval', gilt('g.squads.sent > 0')], ['eval', lage()]] },
   { name: 'rotten: unter dem Fürsten', url: '?arena=gruft&bot&boss', watch: W, steps: [START, ['eval', '(g) => { g.hp = g.maxHp = 1e6; if (typeof g.squads === "object") g.squads.due = 0.5; else g.squadIn = 0.5; return g.wave; }'], ['update', 500, 20]] },
   { name: 'rotten: gegen den Bot', url: '?arena=krypta&bot', watch: W, steps: [['frames', 60, 30], ['eval', kommt('zug', { hp: 0 })], ['frames', 400, 25], ['eval', kommt('brand', { hp: 0 })], ['frames', 300, 25], ['shot']] },
 ];

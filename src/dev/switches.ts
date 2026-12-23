@@ -57,6 +57,8 @@ export const testWave = (g: Game): void => {
 
 /** Was kommen darf (?kern, ?waffe, ?nur, ?ohne), gilt von der ersten Sekunde an – in die Hand gibt das noch nichts. */
 export const testLimits = (g: Game): void => {
+  // ?welle=8: die Partie beginnt mit der achten Welle
+  g.wave = Math.max(0, Math.floor(Number(params.get('welle') ?? 1) || 1) - 1);
   testBrood(g);
   g.onlyCore = testCore;
   armTest(g, false);

@@ -1,7 +1,7 @@
 // Was HUD und Menüs zum Zeichnen brauchen – aus dem Stand der App zusammengetragen (gezeichnet wird in hud.ts).
 import { ARENAS } from '../game/arenas';
 import { DIFFICULTIES } from '../game/difficulty';
-import { diffHit, mmss, quitHit, selectorHit, type Ui } from '../hud';
+import { diffHit, quitHit, selectorHit, type Ui } from '../hud';
 import type { App } from './app';
 
 /** helmOn: der Helm sitzt gerade auf (oder wird auf- bzw. abgesetzt) */
@@ -30,11 +30,11 @@ export function uiState(app: App, helmOn: boolean): Ui {
     sel: app.sel,
     selName: ARENAS[app.sel].name,
     selOpen: progress.open[app.sel],
-    selNeed: app.sel > 0 ? 'ÜBERLEBE ' + mmss(ARENAS[app.sel].unlockMinutes * 60) + ' ' + ARENAS[app.sel - 1].where : '',
+    selNeed: app.sel > 0 ? 'SCHAFFE WELLE ' + ARENAS[app.sel].unlockWave + ' ' + ARENAS[app.sel - 1].where : '',
     selBest: progress.best[app.sel][app.dsel],
     selTime: progress.bestTime[app.sel][app.dsel],
     diff: DIFFICULTIES[app.dsel],
-    goal: next ? next.unlockMinutes * 60 : 0,
+    goal: next ? next.unlockWave : 0,
     goalName: next ? next.name : '',
     earned: progress.earned >= 0 ? ARENAS[progress.earned].name : '',
     unlockT: progress.unlockT,

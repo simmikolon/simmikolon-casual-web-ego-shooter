@@ -1,149 +1,98 @@
-// Die Regie: Wellen und ihre Vorzeichen, Nachschub nach Vorrat, Druck und Gezeiten, wer als Nächstes
-// antritt (pickType) und in welcher Zahl (spawnPack) – und wann Fürst, Langfinger, Rotten und
-// Sonderwaffen an der Reihe sind. Wo es geschieht, wissen die Brutpforten (ai/rifts.ts).
+// Die Regie: eine Partie ist eine Folge von Wellen, und jede ist ein Level mit Anfang und Ende.
 //
-// Welle und Vorzeichen selbst (g.wave, g.mutator) sind Stand der Partie und bleiben in Game, ebenso der
+//   Auftakt (Banner) → Schübe mit Tälern dazwischen → Ausklang: nichts kommt mehr nach → (jede vierte: der Fürst)
+//   → der Letzte fällt: GESCHAFFT, Belohnung → Pause → nächste Welle
+//
+// Hier steht, wann was geschieht: wann Nachschub antritt und wer (pickType, spawnPack), wann Rotten, Langfinger,
+// Sonderwaffen und Fürst an der Reihe sind, wann die Welle geschafft ist. Wie viel, wie schnell und wie lange steht
+// in data/waves.ts; wo die Brut antritt, wissen die Brutpforten (ai/rifts.ts).
+//
+// Welle und Vorzeichen selbst (g.wave, g.cleared, g.mutator) sind Stand der Partie und bleiben in Game, ebenso der
 // Zorn (g.wrath, g.markChance): den braucht auch der Schaden.
 import type { Game } from '../game';
 import { rand } from '../../core/util';
-import { BLOOD, S_DYING, SPAWN_TIME, WHITE } from '../common';
+import { BLOOD, S_CHASE, S_DOWN, S_DYING, S_SPAWN, SPAWN_TIME, WHITE } from '../common';
 import { ENEMIES, type EType } from '../data/enemies';
 import { MUT_IDS, MUTATORS, type MutId } from '../data/perks';
+import * as W from '../data/waves';
 import { BAT_FROM, BAT_PACK } from './bat';
 import { TRACK_LOST } from './brood';
 import { IMP_PACK } from './foot';
-import { SQUAD_FROM, SQUAD_TWO } from './squads';
 import { THIEF_FROM } from './thief';
 
-/** So lange dauert eine Welle (s) */
-const WAVE_TIME = 24;
 /**
- * Nachschub je Sekunde (in Kosten der Brut): die ersten Wellen zieht er zügig an, ab FLOW_KNEE nur
- * noch sacht. Die Gruft wird mit der Zeit gefährlicher – Arten, Rotten, Male, Zorn –, aber nicht
- * mehr voller.
- */
-const FLOW_BASE = 0.5,
-  FLOW_WAVE = 0.34,
-  FLOW_KNEE = 8,
-  FLOW_LATE = 0.11;
-/**
- * Gezeiten: jede Welle rollt an und ebbt ab. Bis TIDE_TURN (Anteil der Welle) kommt der Ansturm,
- * danach nur noch ein Rinnsal – Zeit, aufzuräumen und Luft zu holen, ehe die nächste anrollt.
- */
-const TIDE_TURN = 0.58,
-  TIDE_SURGE = 1.5,
-  TIDE_EBB = 0.3;
-/**
- * Auftakt: die Partie beginnt mit einer Handvoll, nicht mit einem Schwall. Die Zahl der Monster,
- * die zugleich da sein dürfen, wächst von OPEN_HEADS um OPEN_RATE je Sekunde (drei sind es immer;
- * später greifen die Grenzen der Welle); und die erste Welle bekommt nur FLOW_FIRST des Nachschubs.
- */
-const OPEN_HEADS = 2,
-  OPEN_RATE = 0.25,
-  FLOW_FIRST = 0.75;
-/**
- * Druck: die Kosten aller Monster, die dem Spieler im Umkreis PRESS_R auf den Fersen sind. Liegt
- * er über der Grenze der Welle, hält der Regisseur den Nachschub zurück – wer bedrängt ist,
- * bekommt nicht noch mehr auf den Hals. Die Grenze wächst wie der Nachschub: erst zügig, dann sacht.
- */
-const PRESS_R = 10,
-  PRESS_BASE = 6,
-  PRESS_WAVE = 1.3,
-  PRESS_KNEE = 11,
-  PRESS_LATE = 0.2,
-  PRESS_MAX = 30,
-  /** in der Ebbe liegt die Grenze so viel tiefer */
-  PRESS_EBB = 0.55,
-  /**
-   * Solange ein Fürst wütet, liegt sie ebenfalls tiefer (der Kampf soll lesbar bleiben) – aber ab der
-   * Welle BOSS_PRESS_FROM mit jeder Welle etwas weniger: sein Gefolge wächst. So steigt der Druck auch
-   * nach den ersten Minuten weiter, ohne dass die Grenze selbst höher läge als ohne Fürst.
-   */
-  BOSS_PRESS = 0.7,
-  BOSS_PRESS_FROM = 12,
-  BOSS_PRESS_STEP = 0.011,
-  /** so viel darf in der ganzen Arena unterwegs sein (in Kosten: Vielfaches der Druckgrenze; in Köpfen dazu) */
-  FIELD_PER_PRESS = 1.9,
-  ALIVE_PER_PRESS = 1.25,
-  /** ... und so viel davon darf noch auf dem Weg zu ihm sein: wer davonläuft, zieht kein Heer hinter sich her */
-  ROUTE_PER_PRESS = 1.2,
-  /** sucht ein so großer Teil der Brut (in Kosten) noch nach dem Spieler, schickt die Gruft nichts nach: wer sie abhängt, hat Ruhe */
-  LOST_HOLD = 0.4,
-  LOST_HOLD_MAX = 10;
-/**
- * Wichte und Feuerteufel sind Beigabe: sie kommen zum übrigen Nachschub hinzu, nicht an seiner
- * Stelle. Ihr Auftritt verbraucht deshalb nur diesen Bruchteil des Takts, in dem der Regisseur
- * nachschiebt – sonst füllt das billige Kanonenfutter die Reihen langsamer wieder auf als ein
- * Auftritt, der mehr kostet, und das Spiel wird leichter (der Bot hielt als Templer 6 % länger durch).
+ * Wichte und Feuerteufel sind Beigabe: ihr Auftritt verbraucht nur diesen Bruchteil des Takts, in dem der Regisseur
+ * nachschiebt – sonst füllt das billige Kanonenfutter die Reihen langsamer wieder auf als ein Auftritt, der mehr kostet.
  */
 const FODDER_BEAT = 0.25;
-/**
- * Mit den Wellen wird die Brut schneller – aber nur bis hierhin: das Fußvolk bleibt deutlich
- * langsamer als der Spieler (davonlaufen muss sich lohnen). Schnell sind die, deren Art es ist:
- * Irrlichter, Häscher im Satz, Raserei, Glockenschlag, Hetzjagd.
- */
-const SPEED_WAVE = 0.0125,
-  SPEED_WAVE_MAX = 0.2;
-const MUT_EVERY = 3;
-/** Fällt das Vorzeichen auf einen Blutmond, hat erst sein Banner Zeit – dann geht der Mond auf */
-const MUT_HERALD = 3.2;
-/**
- * So viel dichter kommt der Nachschub unter einem Vorzeichen: was beim ersten Treffer zerfällt
- * oder den Rausch füttert, darf zahlreicher sein.
- */
-const MUT_FLOW: Partial<Record<MutId, number>> = { brittle: 1.7, swarm: 1.2, fever: 1.25, powder: 1.3 };
 /** Pulverfass: Blählinge kommen zu dritt und platzen schon bei einem Streifschuss der Nachbarn */
 const POWDER_PACK = 3;
-/** Der erste Fürst erwacht mit dieser Welle, danach alle BOSS_EVERY Wellen */
-const BOSS_WAVE = 5;
-const BOSS_EVERY = 4;
-/** so lange nach dem Banner erscheint er – Zeit, sich umzusehen */
-const BOSS_DELAY = 2.6;
-/**
- * Der Zorn (g.wrath) macht die Brut schneller, ihren Nachschub dichter und hebt die Druckgrenze – aber
- * nur bis hierhin, und mehr als ALIVE_MAX stehen nie zugleich im Raum.
- */
+/** Der Zorn (g.wrath) macht die Brut schneller, ihren Nachschub dichter und hebt die Druckgrenze – aber nur bis hierhin. */
 const WRATH_SPEED = 0.01,
   WRATH_SPEED_MAX = 0.1,
   WRATH_FLOW = 0.1,
   WRATH_FLOW_MAX = 0.5,
   WRATH_PRESS = 0.5,
-  WRATH_PRESS_MAX = 5,
-  ALIVE_MAX = 48;
-/** ab dieser Welle liegt alle ARM_EVERY Wellen eine Sonderwaffe bereit – kurz nach dem Wellenbanner */
-const ARM_FROM = 2,
-  ARM_EVERY = 2,
-  ARM_DELAY = 3.5;
+  WRATH_PRESS_MAX = 5;
+
+/** Wo die Partie gerade steht: im Auftakt, im Kampf (Schübe, Ausklang, Fürst) oder in der Pause zwischen zwei Wellen */
+export type Phase = 'herald' | 'fight' | 'rest';
 
 export class Director {
+  /** (die Partie beginnt mit einer Pause, die schon um ist) */
+  phase: Phase = 'rest';
+  /** Pause: so lange noch – und wie lange sie schon dauert */
+  restT = 0;
+  private restAge = 0;
+  /** So lange steht der Spieler schon am Altar, um die nächste Welle zu rufen (s, bis CALL_HOLD) */
+  callT = 0;
+  /** gerufene Wellen (für die Auswertung) */
+  calls = 0;
+
+  /** Sekunden seit Beginn der Welle */
+  private waveT = 0;
+  private plan = W.wavePlan(1);
+  /** Kontingent der Welle und was davon noch kommt (in Kosten der Brut) */
+  private total = 0;
+  left = 0;
+  /** ... und so viel Gefolge bringt der Fürst noch mit */
+  private escortLeft = 0;
+  /** 0..1: so viel der Welle ist gefallen (läuft nie zurück) */
+  progress = 0;
+  /** der wievielte Schub läuft – und > 0: das Tal danach */
+  surge = 0;
+  gapT = 0;
+  /** Sekunden, seit der Nachschub versiegt ist, und seit zuletzt etwas gefallen ist */
+  private dryT = 0;
+  private stallT = 0;
+  private killsWas = 0;
+  /** Sekunden, die schon niemand mehr steht */
+  private emptyT = 0;
+
   /** Nachschub: der Vorrat (in Kosten der Brut) und > 0: Pause bis zum nächsten Auftritt */
   budget = 0;
-  private spawnT = 0.6;
-  /** Spielzeit, zu der die nächste Welle beginnt */
-  nextWave = 0;
+  private spawnT = 0;
   /** Tempo der Brut: wächst mit Welle und Zorn */
   speedMul = 1;
   /** s, die der Nachschub schon auf Abgehängte wartet */
   private astrayT = 0;
+  /** Was gerade lebt: Köpfe, belegter Platz (siehe HEADS_MAX) und Kosten – ohne den Langfinger */
+  alive = 0;
+  heads = 0;
+  private field = 0;
   /** Druck auf den Spieler und seine Grenze, wie der Regisseur sie zuletzt gemessen hat (für die Auswertung) */
   press = 0;
   pressCap = 0;
-  /** Ebbt die Welle gerade ab? */
-  ebb = false;
   /**
    * Was den Nachschub zuletzt aufgehalten hat (für die Auswertung): 0 nichts, 1 Druck, 2 Feld, 3 auf dem
-   * Weg, 4 Abgehängte, 5 Köpfe, 6 Vorrat leer, 7 keine Pforte recht, 8 Atempause nach dem Fürsten
+   * Weg, 4 Abgehängte, 5 kein Platz, 6 Vorrat leer, 7 keine Pforte recht, 8 Ruhe (Pause, Auftakt, Tal, Ausklang)
    */
   hold = 0;
 
   /** > 0: der Fürst ist angekündigt und erscheint gleich */
   bossIn = 0;
-  /** ein Fürst war fällig, während der letzte noch lebte */
-  private bossDue = false;
-  /** > 0: der Blutmond wartet noch, bis das Vorzeichen der Welle sein Banner hatte */
-  heraldIn = 0;
-  /** > 0: Atempause, nachdem ein Fürst gefallen ist */
-  calmT = 0;
+  /** In dieser Welle war der Fürst schon an der Reihe (oder sie hat keinen) */
+  private lordDone = true;
   private lastMut: MutId | null = null;
   /** alle Vorzeichen der Partie, in der Reihenfolge ihres Auftretens (für die Auswertung) */
   mutLog: MutId[] = [];
@@ -153,146 +102,317 @@ export class Director {
   /** Zum Testen: nur diese Art kommt als Nachschub – bzw. diese Arten kommen gar nicht */
   only: EType | null = null;
   readonly banned = new Set<EType>();
+  /** Zum Testen: die Regie rührt sich nicht – keine Wellen, kein Nachschub */
+  off = false;
 
   constructor(private readonly g: Game) {}
 
-  /** Füttert die Arena laufend mit Nachschub; der Druck wächst mit der Zeit. */
+  /** Pause zwischen zwei Wellen? */
+  get resting(): boolean {
+    return this.phase === 'rest' && !this.off;
+  }
+
+  /**
+   * Hier gibt es gerade nichts zu töten: Pause, Auftakt, oder es steht niemand mehr. So lange hält sich, was sonst
+   * abläuft – Rausch, Kern, Kraftgaben.
+   */
+  get idle(): boolean {
+    return !this.off && (this.phase !== 'fight' || this.alive === 0);
+  }
+
+  /** Die Ereignisse der Arena (Front, Funkensturm, Abriegelung …) ruhen: Pause, oder ein Fürst kommt bzw. wütet */
+  get hush(): boolean {
+    return this.resting || this.bossIn > 0 || this.g.boss !== null;
+  }
+
+  /** Der Nachschub ist versiegt und nur noch eine Handvoll übrig: so viele – sonst 0 */
+  get lastFew(): number {
+    return this.phase === 'fight' && !this.off && this.left <= 0 && this.lordDone && !this.g.boss && this.bossIn <= 0 && this.alive <= W.LAST_FEW ? this.alive : 0;
+  }
+
+  /** So viele Schübe hat die Welle, und wo (0..1) der nächste beginnt – für die Leiste im HUD */
+  get marks(): number[] {
+    let at = 0;
+    return W.SHAPES[this.plan.shape].slice(0, -1).map((s) => (at += s.share));
+  }
+
+  /** Endet diese Welle mit einem Fürsten? */
+  static lordWave(wave: number): boolean {
+    return wave > 0 && wave % W.LORD_EVERY === 0;
+  }
+
+  /** So viel Platz ist noch, bis die Arena voll ist (siehe HEADS_MAX) */
+  get free(): number {
+    let used = 0;
+    for (const e of this.g.enemies) if (e.state !== S_DYING) used += W.HEAD_OF[e.type] ?? 1;
+    // (für das, was gleich aus einem Gallert schlüpft, bleibt Platz)
+    for (const t of this.g.foot.hatching) used += 2 * (W.HEAD_OF[t] ?? 1);
+    return W.HEADS_MAX * this.g.diff.flow - used;
+  }
+
+  /** So viele von `n` dieser Art passen noch hinein – für alles, was ohne die Regie entsteht (Beschworene, Brut aus Malen) */
+  fit(type: EType, n: number): number {
+    return this.off ? n : Math.max(0, Math.min(n, Math.floor(this.free / (W.HEAD_OF[type] ?? 1))));
+  }
+
+  /** Brut ist angetreten: ihr Preis geht vom Vorrat ab und vom Kontingent der Welle – oder, steht der Fürst, von seinem Gefolge. */
+  spend(cost: number): void {
+    this.budget = Math.max(-12, this.budget - cost);
+    if (this.g.boss || this.bossIn > 0) this.escortLeft -= cost;
+    else this.left = Math.max(0, this.left - cost);
+  }
+
+  /** Die Gruft hat ein abgehängtes Monster zurückgeholt: es tritt noch einmal an. */
+  refund(cost: number): void {
+    this.budget += cost;
+    if (this.g.boss) this.escortLeft += cost;
+    else if (this.phase === 'fight' && this.bossIn <= 0) this.left += cost;
+  }
+
   update(dt: number): void {
     const g = this.g;
-    const t = g.time;
-    // Fallgitter wechseln im Takt der Wellen: kurz vorher rasseln die, die sich gleich bewegen
+    if (this.off) {
+      this.hold = 8;
+      return;
+    }
+    this.count();
     if (g.arena.gates.length > 0 && !g.arena.sealed) g.gates.direct();
-    if (t >= this.nextWave) this.startWave(t);
+    if (this.phase === 'rest') {
+      this.hold = 8;
+      this.rest(dt);
+      return;
+    }
+    this.waveT += dt;
+    if (this.phase === 'herald' && (this.waveT >= W.HERALD_TIME || this.alive > 0)) this.phase = 'fight';
+    this.extras(dt);
+    g.rifts.update(dt);
+    if (this.phase === 'herald') {
+      this.hold = 8;
+      return;
+    }
+    this.progress = Math.max(this.progress, Math.min(1, 1 - (this.left + this.field) / Math.max(1, this.total)));
+    if (this.left <= 0) {
+      this.dryT += dt;
+      this.finale(dt);
+      if (this.phase !== 'fight') return;
+    } else this.dryT = 0;
+    this.supply(dt);
+  }
+
+  /** Zählt, was lebt: Köpfe, Platz, Kosten – und was davon dem Spieler auf den Fersen ist. */
+  private count(): void {
+    const g = this.g;
+    this.alive = this.heads = this.field = this.press = 0;
+    for (const e of g.enemies) {
+      if (e.state === S_DYING || e.type === 'thief') continue;
+      this.alive++;
+      this.heads += W.HEAD_OF[e.type] ?? 1;
+      this.field += e.def.cost;
+      if (e.track <= TRACK_LOST && Math.hypot(e.x - g.x, e.z - g.z) < W.PRESS_R) this.press += e.def.cost;
+    }
+  }
+
+  /** Was neben dem Nachschub an der Reihe ist: Sonderwaffe, Rotten, Langfinger, der angekündigte Fürst. */
+  private extras(dt: number): void {
+    const g = this.g;
     if (this.armIn > 0) {
       this.armIn -= dt;
       if (this.armIn <= 0) g.arms.spawn();
     }
+    const lord = g.boss !== null || this.bossIn > 0;
     if (g.squads.due > 0) {
       g.squads.due -= dt;
+      // im Tal und solange ein Fürst wütet, wartet die Rotte vor der Tür; ist kein Platz, stockt so lange der übrige Nachschub
       if (g.squads.due <= 0) {
-        // solange ein Fürst wütet oder die Gruft den Atem anhält, wartet die Rotte vor der Tür
-        if (g.boss || this.bossIn > 0 || this.heraldIn > 0 || this.calmT > 0) g.squads.due = 1;
-        else {
-          g.squads.send();
-          if (--g.squads.left > 0) g.squads.due = rand(8, 11);
-        }
+        if (lord || this.gapT > 0 || this.free < W.SQUAD_ROOM || !g.squads.send()) g.squads.due = 0.25;
+        else g.squads.due = --g.squads.left > 0 ? rand(...W.SQUAD_PAUSE.next) : 0;
       }
+      // ist das Kontingent verbraucht, kommt keine mehr
+      if (this.left <= 0) g.squads.due = g.squads.left = 0;
     }
     if (g.thief.due > 0) {
       g.thief.due -= dt;
-      if (g.thief.due <= 0 && !g.boss && this.bossIn <= 0 && this.heraldIn <= 0 && !this.banned.has('thief')) g.thief.appear();
-    }
-    if (this.heraldIn > 0) {
-      this.heraldIn -= dt;
-      if (this.heraldIn <= 0) this.heraldBoss();
+      if (g.thief.due <= 0 && !lord && !this.banned.has('thief')) g.thief.appear();
     }
     if (this.bossIn > 0) {
       this.bossIn -= dt;
       if (this.bossIn <= 0) g.lord.appear();
     }
-    // nach dem Fall des Fürsten hält die Gruft kurz den Atem an
-    g.rifts.update(dt);
-    if (this.calmT > 0) {
-      this.calmT -= dt;
+  }
+
+  /** Ausklang: der Nachschub ist versiegt. Der Fürst erwacht – oder, wenn auch der Letzte gefallen ist, ist die Welle geschafft. */
+  private finale(dt: number): void {
+    const g = this.g;
+    if (!this.lordDone) {
+      if (this.heads <= W.LORD_HEADS || (this.dryT > W.LORD_WAIT && this.free >= 1)) {
+        this.heraldBoss();
+        // eine Stärkung vor dem Kampf
+        g.waveReward(false, W.LORD_HEARTS);
+      }
+      return;
+    }
+    if (g.boss || this.bossIn > 0) return;
+    if (this.alive === 0) {
+      // (was eben zerplatzt ist, kann noch schlüpfen)
+      if (!g.foot.hatching.length) this.clear();
+      return;
+    }
+    if (g.kills !== this.killsWas || this.alive > W.LAST_FEW) this.stallT = 0;
+    else this.stallT += dt;
+    this.killsWas = g.kills;
+    if (this.lastFew) for (const e of g.enemies) e.track = Math.min(e.track, 0);
+    if (this.stallT > W.LAST_FETCH) this.fetch();
+  }
+
+  /** Die Letzten lassen sich nicht blicken: wer außer Sicht ist, tritt an einer Pforte beim Spieler neu an. */
+  private fetch(): void {
+    const g = this.g;
+    this.stallT = 0;
+    for (const e of g.enemies) {
+      if ((e.state !== S_CHASE && e.state !== S_DOWN) || e.type === 'thief') continue;
+      if (Math.hypot(e.x - g.x, e.z - g.z) < 12 && g.arena.los(e.x, e.z, g.x, g.z, g.arena.shot)) continue;
+      const p = e.type === 'bat' ? g.bat.swoopIn() : g.rifts.entry(true)!;
+      e.x = p.x;
+      e.z = p.z;
+      e.y = g.arena.groundAt(p.x, p.z);
+      e.vx = e.vy = e.vz = e.kx = e.kz = 0;
+      e.state = S_SPAWN;
+      e.t = 0;
+      e.spawnT = SPAWN_TIME;
+    }
+  }
+
+  /** Der laufende Schub ist verbraucht: der nächste beginnt – mit einem Tal davor, neuer Beute und frischen Siegeln. */
+  private nextSurge(): void {
+    const g = this.g;
+    const surges = W.SHAPES[this.plan.shape];
+    this.gapT = surges[this.surge].gap;
+    this.surge++;
+    this.budget = Math.min(this.budget, 0);
+    // aus neuer Richtung: eine der Pforten zieht um
+    if (g.rifts.list.length) g.rifts.list[this.surge % g.rifts.list.length].life = 0;
+    if (!g.coreWaiting) {
+      const core = g.altarCore();
+      g.popup = 'KERN AM ALTAR!';
+      g.popupCol = core.col;
+      g.popupT = 1.8;
+    }
+    g.wards = Math.max(g.wards, g.perks.ward);
+    if (this.surge === 1 && !g.arms.none && g.wave >= W.ARM_MID_FROM) this.armIn = W.ARM_DELAY;
+    if (g.arena.gates.length > 0 && !g.arena.sealed) g.gates.shift();
+  }
+
+  /** Füttert die Arena mit Nachschub, solange das Kontingent reicht, Platz ist und der Spieler Luft hat. */
+  private supply(dt: number): void {
+    const g = this.g;
+    const D = g.diff;
+    const w = g.wave;
+    const lord = g.boss !== null || this.bossIn > 0;
+    // (steht ein Fürst, zieht sein Gefolge ein – es zählt nicht zum Kontingent; nach seinem Banner erst mit ihm)
+    if (g.boss ? g.boss.state === S_DYING || this.escortLeft <= 0 : this.left <= 0) {
       this.hold = 8;
       return;
     }
-    // solange er wütet, kommt weniger Fußvolk nach – der Kampf soll lesbar bleiben
-    const bossK = g.boss ? 0.55 : 1;
-    const D = g.diff;
-    const w = g.wave;
-    const wrath = g.wrath;
-    const mutK = (g.mutator && MUT_FLOW[g.mutator]) || 1;
-    // Gezeiten: erst der Ansturm, dann die Ebbe (die erste Welle ist ohnehin ein Rinnsal)
-    const ebb = (this.ebb = w > 1 && 1 - (this.nextWave - t) / WAVE_TIME > TIDE_TURN);
-    // Der Nachschub wächst die ersten Wellen zügig, danach nur noch sacht – und er staut sich nicht
-    // mehr zu einem Schwall auf: was der Regisseur zurückhält, verfällt bis auf einen kleinen Vorrat.
-    // (Zurückgeholte zählen obendrauf: sie kommen wieder.)
-    const flow = (FLOW_BASE + FLOW_WAVE * Math.min(w, FLOW_KNEE) + FLOW_LATE * D.ramp * Math.max(0, w - FLOW_KNEE)) * (ebb ? TIDE_EBB : w > 1 ? TIDE_SURGE : FLOW_FIRST) * bossK * mutK * (1 + Math.min(WRATH_FLOW_MAX, WRATH_FLOW * wrath)) * D.flow;
-    const stock = Math.min(30, 10 + 1.5 * w);
+    const surges = W.SHAPES[this.plan.shape];
+    if (!lord) {
+      let at = 0;
+      for (let i = 0; i <= this.surge; i++) at += surges[i].share;
+      if (this.surge < surges.length - 1 && this.total - this.left >= at * this.total) this.nextSurge();
+    }
+    if (this.gapT > 0) {
+      // das Tal: Zeit, aufzuräumen – ist alles gefallen, geht es früher weiter
+      this.gapT -= dt * (this.alive === 0 ? 1.5 : 1);
+      this.hold = 8;
+      return;
+    }
+    const escort = Math.min(W.ESCORT.max, W.ESCORT.share + W.ESCORT.step * Math.max(0, g.lord.count - 1));
+    const room = W.HEADS_MAX * D.flow * (g.boss ? escort : this.plan.room);
+    const mutK = (g.mutator && W.MUT_FLOW[g.mutator]) || 1;
+    const flow =
+      this.plan.rate * (g.boss ? escort : surges[this.surge].pace) * mutK * (1 + Math.min(WRATH_FLOW_MAX, WRATH_FLOW * g.wrath)) * D.flow * (!g.boss && this.heads < room * W.EAGER_BELOW ? W.EAGER : 1);
+    const stock = Math.min(W.STOCK.max, W.STOCK.base + W.STOCK.wave * w);
     if (this.budget < stock) this.budget = Math.min(stock, this.budget + flow * dt);
     this.spawnT -= dt;
-    // Druck: was dem Spieler im Umkreis auf den Fersen ist – und was insgesamt unterwegs ist
-    let alive = 0,
-      press = 0,
-      field = 0,
-      astray = 0;
-    for (const e of g.enemies) {
-      if (e.state === S_DYING) continue;
-      alive++;
-      field += e.def.cost;
-      if (e.track > TRACK_LOST) astray += e.def.cost;
-      else if (Math.hypot(e.x - g.x, e.z - g.z) < PRESS_R) press += e.def.cost;
-    }
-    // Die Grenze des Drucks steigt mit den Wellen (und dem Zorn) – aber sie hat ein Ende: mehr, als
-    // sich lesen und bekämpfen lässt, stürzt sich nie zugleich auf den Spieler.
+    this.emptyT = this.alive === 0 ? this.emptyT + dt : 0;
+    const P = W.PRESS;
     const cap =
-      Math.min(PRESS_MAX, PRESS_BASE + PRESS_WAVE * Math.min(w, PRESS_KNEE) + PRESS_LATE * D.ramp * Math.max(0, w - PRESS_KNEE) + Math.min(WRATH_PRESS_MAX, WRATH_PRESS * wrath)) *
-      (ebb ? PRESS_EBB : 1) *
-      (g.boss ? Math.min(1, BOSS_PRESS + BOSS_PRESS_STEP * Math.max(0, w - BOSS_PRESS_FROM)) : 1) *
+      Math.min(P.max, P.base + P.wave * Math.min(w, P.knee) + P.late * D.ramp * Math.max(0, w - P.knee) + Math.min(WRATH_PRESS_MAX, WRATH_PRESS * g.wrath)) *
+      (g.boss ? Math.min(1, W.ESCORT.press + W.ESCORT.pressStep * Math.max(0, w - W.ESCORT.pressFrom)) : 1) *
       (mutK > 1 ? 1.3 : 1) *
       D.flow;
-    this.press = press;
     this.pressCap = cap;
     // Abgehängte halten den Nachschub auf – aber nur eine Weile: wer sich bloß versteckt und die
     // Verirrten im Kreis führt, bekommt nach ein paar Sekunden trotzdem wieder Besuch.
-    const strayed = astray > field * LOST_HOLD;
+    let astray = 0;
+    for (const e of g.enemies) if (e.state !== S_DYING && e.track > TRACK_LOST) astray += e.def.cost;
+    const strayed = astray > this.field * W.LOST_HOLD;
     this.astrayT = strayed ? this.astrayT + dt : Math.max(0, this.astrayT - dt * 0.5);
-    if (alive === 0 && t > 0.5) this.spawnT = Math.min(this.spawnT, 0);
-    if (this.spawnT > 0) return;
-    // ein paar sind immer da; darüber hinaus nur, solange der Spieler Luft hat
+    // steht niemand mehr, wartet niemand auf den Vorrat
+    const empty = this.emptyT > W.EMPTY_WAIT;
+    if (this.spawnT > 0 && !empty) return;
+    // (frisch gezählt: eben kann eine Rotte eingezogen sein)
+    const space = this.free - Math.max(0, W.HEADS_MAX * D.flow - room);
+    const squad = g.squads.left > 0 && g.squads.due > 0 && g.squads.due <= 0.25;
     this.hold =
-      alive < 3
-        ? 0
-        : press >= cap
-          ? 1
-          : field >= cap * FIELD_PER_PRESS
-            ? 2
-            : field - press >= cap * ROUTE_PER_PRESS
-              ? 3
-              : strayed && this.astrayT < LOST_HOLD_MAX
-                ? 4
-                : alive >= Math.min(ALIVE_MAX, 6 + cap * ALIVE_PER_PRESS, OPEN_HEADS + t * OPEN_RATE * D.flow)
-                  ? 5
-                  : 0;
+      this.press >= cap
+        ? 1
+        : this.field >= cap * W.FIELD_PER_PRESS
+          ? 2
+          : this.field - this.press >= cap * W.ROUTE_PER_PRESS
+            ? 3
+            : strayed && this.astrayT < W.LOST_HOLD_MAX
+              ? 4
+              : space < 1 || squad
+                ? 5
+                : 0;
     if (this.hold) {
       this.spawnT = 0.15;
       return;
     }
 
     const type = this.pickType();
-    // Irrlichter, Wichte und Blutschwingen kommen im Rudel; die Dreierrotte des Pulverfasses gibt es zum Preis von zweien
-    const cost = ENEMIES[type].cost * (type === 'skull' ? 4 : type === 'imp' ? IMP_PACK : type === 'bat' ? BAT_PACK : type === 'bloater' && g.mutator === 'powder' ? 2 : 1);
+    // (ein großer Gallert braucht mehr als einen Platz: passt er nicht, ist gleich ein anderer an der Reihe)
+    if ((W.HEAD_OF[type] ?? 1) > space && !empty) {
+      this.hold = 5;
+      this.spawnT = 0.15;
+      return;
+    }
+    // Irrlichter, Wichte und Blutschwingen kommen im Rudel – so viele, wie noch hineinpassen
+    const n = Math.min(this.packOf(type), Math.max(1, Math.floor(space / (W.HEAD_OF[type] ?? 1))));
+    // (die Dreierrotte des Pulverfasses gibt es zum Preis von zweien)
+    const cost = ENEMIES[type].cost * (type === 'bloater' && n > 2 ? 2 : n);
     // (liegen gerade alle Pforten zu fern, wartet der Nachschub, bis eine nachgerückt ist – der
     // Schwarm braucht keine Pforte: er kommt von oben)
-    const p = this.budget >= cost || alive < 3 ? (type === 'bat' ? g.bat.swoopIn() : g.rifts.entry(false)) : null;
+    const p = this.budget >= cost || empty ? (type === 'bat' ? g.bat.swoopIn() : g.rifts.entry(false)) : null;
     if (p) {
-      this.spawnPack(type, p);
-      this.budget = Math.max(-3, this.budget - cost);
+      this.spawnPack(type, n, p);
+      this.spend(cost);
+      this.emptyT = 0;
       // im Takt, nicht im Schwall: auch ein voller Vorrat kommt Stück für Stück
       this.spawnT = rand(0.2, 0.7) / (1 + Math.min(1, 0.05 * w));
       // (Wichte und Feuerteufel sind Beigabe: nach ihnen geht es fast ohne Pause weiter – außer es
       // kommt zum Testen ohnehin nichts anderes)
       if (!this.only && (type === 'imp' || type === 'pyro')) this.spawnT *= FODDER_BEAT;
     } else {
-      this.hold = this.budget >= cost || alive < 3 ? 7 : 6;
+      this.hold = this.budget >= cost || empty ? 7 : 6;
       this.spawnT = 0.15;
     }
   }
 
-  /** Die nächste Welle rollt an: Banner, Vorzeichen, Fürst, Langfinger, Rotten. */
-  private startWave(t: number): void {
+  /** Die nächste Welle beginnt: Kontingent, Banner, Vorzeichen; dazu stellt sie Sonderwaffe, Langfinger und Rotten. */
+  private startWave(): void {
     const g = this.g;
     g.wave++;
-    this.nextWave = t + WAVE_TIME;
-    // die Welle rollt an: ein Schwung gleich zu Beginn
-    this.budget += Math.min(12, 1 + g.wave) * g.diff.flow;
-    this.speedMul = (1 + Math.min(SPEED_WAVE_MAX, (g.wave - 1) * SPEED_WAVE) + Math.min(WRATH_SPEED_MAX, WRATH_SPEED * g.wrath)) * g.diff.speed;
-    // ... und aus neuer Richtung: eine der Pforten zieht um
-    if (g.rifts.list.length) g.rifts.list[g.wave % g.rifts.list.length].life = 0;
+    this.plan = W.wavePlan(g.wave, g.diff.ramp);
+    this.phase = 'herald';
+    this.waveT = this.dryT = this.stallT = this.emptyT = this.astrayT = this.gapT = this.callT = this.restT = 0;
+    this.surge = this.progress = this.spawnT = 0;
+    this.lordDone = !Director.lordWave(g.wave);
+    this.speedMul = (1 + Math.min(W.SPEED_MAX, (Math.min(g.wave, W.SPEED_KNEE) - 1) * W.SPEED + Math.max(0, g.wave - W.SPEED_KNEE) * W.SPEED_LATE) + Math.min(WRATH_SPEED_MAX, WRATH_SPEED * g.wrath)) * g.diff.speed;
     g.banner = 'WELLE ' + g.wave;
     g.bannerCol = WHITE;
-    g.bannerSub = '';
+    g.bannerSub = this.lordDone ? '' : 'AN IHREM ENDE WARTET ' + g.lord.name;
+    g.bannerSubCol = BLOOD;
     g.bannerT = 2.6;
     const def = g.arena.def;
     if (g.wave === 1 && def.tip) {
@@ -301,46 +421,105 @@ export class Director {
       g.bannerSubCol = def.tipCol ?? WHITE;
       g.bannerT = 4.5;
     }
-    if (g.wave > 1) {
-      g.sfx.wave();
-      // der alte Kern lädt ab jetzt nicht mehr nach und läuft aus – der neue wartet am Altar
-      g.coreRefill = false;
-      g.altarCore();
-    }
-    if (!g.arms.none && g.wave >= ARM_FROM && (g.wave - ARM_FROM) % ARM_EVERY === 0) this.armIn = ARM_DELAY;
-    // Schutzsiegel laden sich mit jeder Welle neu – aufgesammelte bleiben
+    if (g.wave > 1) g.sfx.wave();
+    // Schutzsiegel laden sich mit jedem Schub neu – aufgesammelte bleiben
     g.wards = Math.max(g.wards, g.perks.ward);
+    this.armIn = !g.arms.none && g.wave >= W.ARM_FROM ? W.ARM_DELAY : 0;
     // jede dritte Welle steht unter einem Vorzeichen
-    const mut = g.wave % MUT_EVERY === 0 ? this.pickMutator() : null;
+    const mut = g.wave % W.MUT_EVERY === 0 ? this.pickMutator() : null;
     this.setMutator(mut);
-    if ((g.wave >= BOSS_WAVE && (g.wave - BOSS_WAVE) % BOSS_EVERY === 0) || this.bossDue) {
-      // Blutmond: ein Fürst erwacht – lebt der letzte noch, kommt der nächste eine Welle später
-      this.bossDue = g.boss !== null;
-      if (!this.bossDue) {
-        // unter einem Vorzeichen hat erst dessen Banner Zeit, dann geht der Mond auf
-        if (mut) this.heraldIn = MUT_HERALD;
-        else this.heraldBoss();
-      }
-    } else {
-      if (g.wave >= 7 && g.wave % 3 === 1) this.spawnPack('brute');
-      // ab und zu schleicht ein Langfinger herein (zum Goldrausch immer) – nie zum Blutmond
-      if ((g.wave >= g.thief.wave || mut === 'gold') && g.wave >= THIEF_FROM && !g.boss) {
-        g.thief.due = rand(5, 14);
-        g.thief.wave = g.wave + 3 + Math.floor(Math.random() * 2);
-      }
-      // Rotten: je Welle zieht ein fester Trupp gemeinsam ein, später zwei – nur nicht, wenn das
-      // Vorzeichen ohnehin bestimmt, was kommt
-      if (g.wave >= SQUAD_FROM && mut !== 'swarm' && mut !== 'powder' && !this.only) {
-        g.squads.due = rand(6, 12);
-        g.squads.left = g.wave >= SQUAD_TWO ? 2 : 1;
-      }
+    this.total = this.left = this.plan.cost * g.diff.flow * ((mut && W.MUT_FLOW[mut]) || 1);
+    this.escortLeft = this.total * W.ESCORT.cost;
+    this.budget = 1 + 0.25 * g.wave;
+    if (g.wave >= 7 && g.wave % 3 === 1) {
+      this.spawnPack('brute', 1, g.rifts.entry(true)!);
+      this.spend(ENEMIES.brute.cost);
     }
+    // ab und zu schleicht ein Langfinger herein (zum Goldrausch immer)
+    g.thief.due = 0;
+    if ((g.wave >= g.thief.wave || mut === 'gold') && g.wave >= THIEF_FROM) {
+      g.thief.due = rand(...W.THIEF_DUE);
+      g.thief.wave = g.wave + Math.round(rand(...W.THIEF_EVERY));
+    }
+    // Rotten: ein fester Trupp zieht gemeinsam ein – nur nicht, wenn das Vorzeichen ohnehin bestimmt, was kommt
+    g.squads.due = g.squads.left = 0;
+    if (mut !== 'swarm' && mut !== 'powder' && !this.only) g.squads.left = W.SQUADS_AT.filter((w) => g.wave >= w).length;
+    if (g.squads.left > 0) g.squads.due = rand(...W.SQUAD_PAUSE.first);
   }
 
-  private spawnPack(type: EType, p: { x: number; z: number } = this.g.rifts.entry(true)!): void {
+  /** Der Fürst ist gefallen und mit ihm seine Brut: von dieser Welle kommt nichts mehr. */
+  lordFell(): void {
+    this.left = 0;
+    this.lordDone = true;
+    this.budget = Math.min(this.budget, 0);
+  }
+
+  /** Geschafft: das Unwetter legt sich, die Belohnung kommt, die Pause beginnt. */
+  private clear(): void {
+    const g = this.g;
+    const lord = Director.lordWave(g.wave);
+    this.phase = 'rest';
+    this.restT = lord ? W.REST_TIME_LORD : W.REST_TIME;
+    this.restAge = this.callT = 0;
+    this.progress = 1;
+    this.armIn = this.budget = 0;
+    g.cleared = Math.max(g.cleared, g.wave);
+    g.squads.due = g.squads.left = g.thief.due = 0;
+    // (Goldrausch, Finsternis und die übrigen enden mit ihrer Welle)
+    this.setMutator(null);
+    g.rifts.list.length = 0;
+    g.settleArena();
+    g.banner = 'GESCHAFFT!';
+    g.bannerCol = WHITE;
+    g.bannerT = 3.6;
+    g.sfx.waveDone();
+    g.waveReward(g.wave % W.POWER_EVERY === 0);
+    // (was am Altar wartet, färbt die Zeile)
+    const core = g.altarCore();
+    g.bannerSub = 'WELLE ' + g.wave + ' ÜBERSTANDEN - KERN AM ALTAR: ' + core.name;
+    g.bannerSubCol = core.col;
+  }
+
+  /** Pause: die Uhr läuft ab – oder der Spieler bleibt am Altar stehen und ruft die nächste Welle selbst. */
+  private rest(dt: number): void {
+    const g = this.g;
+    this.restAge += dt;
+    // (solange die Wahl eines Segens aussteht, wartet die nächste Welle)
+    if (g.choiceT > 0) return;
+    if (this.restT > W.CALL_LEAD && g.wave > 0) {
+      const al = g.arena.def.altar;
+      if (this.restAge > W.CALL_AFTER && Math.hypot(g.x - al.x, g.z - al.z) < W.CALL_REACH) {
+        this.callT += dt;
+        if (this.callT >= W.CALL_HOLD) this.call();
+      } else this.callT = Math.max(0, this.callT - dt * 2);
+    } else this.callT = 0;
+    this.restT -= dt;
+    if (this.restT <= 0) this.startWave();
+  }
+
+  /** Der Spieler wartet nicht: die nächste Welle kommt gleich – und was an Pause übrig war, gibt Punkte. */
+  private call(): void {
+    const g = this.g;
+    const bonus = Math.round((this.restT - W.CALL_LEAD) * W.CALL_SCORE * g.greed);
+    this.restT = W.CALL_LEAD;
+    this.callT = 0;
+    this.calls++;
+    g.score += bonus;
+    g.popup = 'WELLE GERUFEN! +' + bonus;
+    g.popupCol = WHITE;
+    g.popupT = 1.8;
+    g.sfx.wave();
+  }
+
+  /** So viele dieser Art treten auf einmal an */
+  private packOf(type: EType): number {
+    const mut = this.g.mutator;
+    return type === 'skull' ? (mut === 'swarm' ? 6 : 4) : type === 'imp' ? IMP_PACK : type === 'bat' ? BAT_PACK : type === 'bloater' && mut === 'powder' ? POWDER_PACK : 1;
+  }
+
+  private spawnPack(type: EType, n: number, p: { x: number; z: number }): void {
     const g = this.g;
     const bat = type === 'bat';
-    const n = type === 'skull' ? (g.mutator === 'swarm' ? 6 : 4) : type === 'imp' ? IMP_PACK : bat ? BAT_PACK : type === 'bloater' && g.mutator === 'powder' ? POWDER_PACK : 1;
     for (let i = 0; i < n; i++) {
       let x = p.x,
         z = p.z;
@@ -438,7 +617,8 @@ export class Director {
   /** Kündigt den Fürsten an: Banner, Glocke, der Mond färbt sich rot. Kurz darauf erscheint er. */
   heraldBoss(): void {
     const g = this.g;
-    this.bossIn = BOSS_DELAY;
+    this.lordDone = true;
+    this.bossIn = W.LORD_DELAY;
     g.banner = 'BLUTMOND';
     g.bannerCol = BLOOD;
     g.bannerSub = g.lord.name + ' ERWACHT';

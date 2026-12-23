@@ -154,13 +154,13 @@ export interface FallDef {
 export interface ArenaDef {
   id: string;
   name: string;
-  /** Ortsangabe für Sätze wie „Überlebe 3:00 im Klosterhof“ */
+  /** Ortsangabe für Sätze wie „Schaffe Welle 4 im Klosterhof“ */
   where: string;
   /**
-   * So viele Minuten muss man in der vorherigen Arena überlebt haben, damit diese
+   * Diese Welle muss man in der vorherigen Arena geschafft haben, damit diese
    * freigeschaltet wird (0 = von Anfang an offen).
    */
-  unlockMinutes: number;
+  unlockWave: number;
   /** Zeilen von Nord nach Süd. Legende siehe CELLS (und `cells`). */
   map: string[];
   /**

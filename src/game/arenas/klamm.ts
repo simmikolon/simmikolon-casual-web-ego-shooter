@@ -1,4 +1,5 @@
 // Arena 9: die Nebelklamm.
+import { UNLOCK_WAVE } from '../data/waves';
 import { T } from '../../art/tiles/ids';
 import type { RGB } from '../../gfx/renderer';
 import type { ArenaDef, LightDef, PropDef } from '../arena-def';
@@ -1570,7 +1571,7 @@ export const NEBELKLAMM: ArenaDef = {
   id: 'klamm',
   name: 'DIE NEBELKLAMM',
   where: 'IN DER NEBELKLAMM',
-  unlockMinutes: 3,
+  unlockWave: UNLOCK_WAVE,
   cells: KLAMM.cells,
   map: KLAMM.map,
   rimTex: T.BLOCKS,

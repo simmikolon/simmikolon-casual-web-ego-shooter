@@ -291,7 +291,7 @@ export class Lab {
       // die Abriegelung kommt reihum – solange ein Fürst wütet oder sich ankündigt, löst nur er sie aus
       if (this.lockPhase === 0) {
         this.lockCool = Math.max(0, this.lockCool - dt);
-        if (g.boss || g.director.bossIn > 0 || g.director.heraldIn > 0 || g.director.calmT > 0 || g.choice) this.lockNext = Math.max(this.lockNext, tt + 10);
+        if (g.director.hush || g.choice) this.lockNext = Math.max(this.lockNext, tt + 10);
         else if (g.wave >= 2 && tt >= this.lockNext) this.startLockdown(LOCK_WARN, LOCK_TIME + Math.min(4, g.wave * 0.25));
       } else {
         this.lockT += dt;

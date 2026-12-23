@@ -117,13 +117,21 @@ export class Mist {
     this.cool = MIST_COOL;
   }
 
+  /** Die Flut zieht sich zurück (die Welle ist geschafft); hat sie sich erst angekündigt, bleibt sie aus. */
+  end(): void {
+    if (this.phase === 1) {
+      this.phase = 0;
+      this.next = MIST_FIRST;
+    } else if (this.phase === 2) this.phase = 3;
+  }
+
   update(dt: number): void {
     const g = this.g;
     const A = g.arena;
     this.cool = Math.max(0, this.cool - dt);
     const full = A.mistReach + MIST_BAND;
     if (this.phase === 0) {
-      if (A.def.mistTide && !g.dead && g.wave >= 1) {
+      if (A.def.mistTide && !g.dead && g.wave >= 1 && !g.director.resting) {
         this.next -= dt;
         if (this.next <= 0) this.start(MIST_WARN, MIST_TIME);
       }

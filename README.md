@@ -2,9 +2,9 @@
 
 Schneller Arena-Shooter für zwischendurch – läuft komplett im Browser.
 Düsterer Klosterhof, bunte Neonlichter, Monster als Pixel-Sprites, eine MG,
-die mit jedem Kill wächst – und alle zwei Wellen liegt irgendwo eine Flinte,
-eine Kettensäge oder ein Raketenwerfer bereit. Du spielst, so lange du überlebst – wer lange
-genug durchhält, schaltet die nächste Arena frei, und wer unter dem Blutmond
+die mit jedem Kill wächst – und in jeder Welle liegt irgendwo eine Flinte,
+eine Kettensäge oder ein Raketenwerfer bereit. Jede Welle ist ein Level mit Anfang,
+Ende und Pause danach. Wer vier schafft, schaltet die nächste Arena frei, und wer unter dem Blutmond
 den Fürsten stürzt, nimmt einen Segen mit. Vier Schwierigkeitsgrade vom
 gnädigen Novizen bis zum Märtyrer, jeder mit eigener Bestenliste.
 
@@ -126,13 +126,14 @@ härteren Stufen ist die Schale von vornherein tiefer.
 
 Fällt der Rausch unter x3, kommt die MG zurück.
 
-**Munitionskerne:** Zu jeder Welle (ab Welle 2) erscheint über dem Altar in der
-Hofmitte ein Kern; wer an den Altar tritt, lädt ihn für 10 Sekunden in die
-Waffe. Jeder Kill lädt den Kern um eine halbe Sekunde nach (im HUD steht dann
-ein `+` hinter dem Namen) – solange du tötest, bleibt er. Mit der nächsten
-Welle lädt der alte Kern nicht mehr nach und läuft aus; am Altar wartet dann
-schon der neue. Kolosse lassen ebenfalls einen Kern fallen. Ein neuer Kern
-ersetzt den alten, und Kerne wirken in jeder Waffenform.
+**Munitionskerne:** Nach jeder geschafften Welle und mit jedem neuen Schub
+erscheint über dem Altar in der Hofmitte ein Kern; wer an den Altar tritt, lädt
+ihn für 10 Sekunden in die Waffe. Jeder Kill lädt den Kern um eine halbe Sekunde
+nach (im HUD steht dann ein `+` hinter dem Namen) – solange du tötest, bleibt er.
+Sobald am Altar der nächste wartet, lädt der alte nicht mehr nach und läuft aus.
+In der Pause zwischen zwei Wellen steht seine Uhr. Kolosse lassen ebenfalls einen
+Kern fallen. Ein neuer Kern ersetzt den alten, und Kerne wirken in jeder
+Waffenform.
 
 Acht Kerne gibt es, und jeder macht aus der Waffe eine andere. Sie kommen
 reihum, nie zweimal derselbe hintereinander: Der erste Kern einer Partie ist
@@ -166,8 +167,9 @@ Farbe des Kerns). Das kommt zur Schockwelle hinzu – der Kern bleibt geladen,
 und die Welle bleibt, was sie ist: der Notausgang.
 
 **Sonderwaffen:** Ganz andere Kaliber als die MG – eigene Waffen mit eigenem
-Vorrat, unabhängig von den Kernen. Zu jeder zweiten Welle (2, 4, 6 …)
-erscheint ein paar Sekunden nach Wellenbeginn irgendwo in der Arena eine
+Vorrat, unabhängig von den Kernen. Ab Welle 2
+erscheint ein paar Sekunden nach Wellenbeginn irgendwo in der Arena eine, ab
+Welle 6 nach dem ersten Schub noch eine zweite
 (`FLINTE LIEGT BEREIT!`): eine Lichtsäule in ihrer Farbe zeigt, wo, das Radar
 ebenfalls. Sie liegt 45 Sekunden, dann ist sie weg; kommt die nächste, bevor
 die alte geholt wurde, ersetzt sie sie. Die erste einer Partie ist immer die
@@ -207,13 +209,16 @@ in der Krypta quer über einen Glutgraben.
 Bonuspunkte – je mehr, desto steiler (Dreifach, Vierfach, Massaker, Gemetzel,
 Apokalypse). Der Rausch multipliziert mit. Irrlichter, Wichte und Blutschwingen zählen halb.
 
-**Blutmond:** Zur 5. Welle – und danach alle vier Wellen – färbt sich der
-Himmel rot und der Fürst der Arena erwacht. Er schwebt auf Abstand, schleudert
+**Blutmond:** Jede vierte Welle (4, 8, 12, …) endet mit dem Fürsten der Arena:
+Ist das Kontingent der Welle fast gefallen, färbt sich der Himmel rot, und er
+erwacht. Er schwebt auf Abstand, schleudert
 Fluchfächer und Fluchringe, beschwört Irrlichter und springt durch den Raum,
 wenn man ihm zu nahe kommt oder sich vor ihm versteckt. Unter 40 % Leben gerät
-er in Raserei und lässt jeder Salve eine zweite folgen. Solange er lebt, kommt
-weniger Fußvolk nach. Fällt er, zerfällt seine Brut mit ihm, es regnet Herzen
-und einen Kern – und man wählt einen von drei Segen. Jeder weitere Fürst hat
+er in Raserei und lässt jeder Salve eine zweite folgen. Er bringt ein
+Gefolge mit, beim ersten Mal ein kleines, und auch das ist abgezählt: ist es
+gefallen, steht er allein da und ruft nur noch Irrlichter. Fällt er, zerfällt
+seine Brut mit ihm, die Welle ist geschafft, es regnet Herzen und einen Kern –
+und man wählt einen von drei Segen. Jeder weitere Fürst hat
 mehr Leben und zaubert schneller.
 
 **Der Aschefürst:** In der Glutkrypta kämpft der Fürst anders. Statt Flüchen
@@ -235,7 +240,7 @@ Bodenmonster, die in einem Glutkreis stehen, fangen Feuer.
 | Nachhall | nach der Entladung bleibt der halbe Rausch stehen |
 | Vergeltung (2) | jeder Treffer, den man einsteckt, schlägt als Druckwelle zurück |
 | Schweres Kaliber | +1 Schaden je Schuss, etwas langsamere Salven |
-| Schutzsiegel (2) | fängt in jeder Welle einen Treffer ab |
+| Schutzsiegel (2) | fängt in jedem Schub einer Welle einen Treffer ab |
 | Gier (2) | Punkte x1,5 – dafür 20 maximales Leben weniger |
 | Phönix | einmal dem Tod entkommen, mit halbem Leben und einer Schockwelle |
 | Seelensog | Beute fliegt aus der Ferne zu, Herzen heilen 10 mehr |
@@ -271,9 +276,8 @@ Fürsten tragen nie ein Mal.
 
 **Vorzeichen:** Jede dritte Welle (3, 6, 9, …) steht unter einem Vorzeichen,
 das ihr eine Eigenheit gibt – nie dasselbe zweimal hintereinander. Es gilt für
-diese eine Welle und steht so lange neben der Wellenanzeige. Auf Welle 9,
-21, … trifft es mit dem Blutmond zusammen: erst das Vorzeichen, drei Sekunden
-später geht der Mond auf.
+diese eine Welle und steht so lange neben der Wellenanzeige. Auf Welle 12,
+24, … gilt es auch für den Fürsten an ihrem Ende. Die Pause danach ist frei davon.
 
 | Vorzeichen | Wirkung |
 | --- | --- |
@@ -287,39 +291,62 @@ später geht der Mond auf.
 | Kernregen (ab Welle 6) | die Brut lässt Munitionskerne fallen |
 | Gezeichnete (ab Welle 6) | jedes dritte Monster trägt ein Mal |
 
-### Wellen, Gezeiten und Fährte
+### Wellen, Druck und Fährte
 
-Die Gruft wird mit der Zeit gefährlicher, aber nicht mehr voller: eine Arena
-soll sich auch zwanzig Minuten lang spielen lassen, ohne in Monstern zu
-ertrinken. Dafür sorgen vier Dinge.
+Eine Welle ist ein Level. Sie hat ein festes **Kontingent** an Brut und ist
+geschafft, wenn es gefallen ist – nicht, wenn eine Uhr abläuft. Kein Monster kommt
+in die nächste Welle mit.
 
-- **Gezeiten:** Jede Welle (24 Sekunden) rollt an und ebbt ab. Gut die erste
-  Hälfte ist Ansturm, danach kommt nur noch ein Rinnsal – Zeit, aufzuräumen,
-  den Kern zu holen und Luft zu schöpfen, ehe die nächste anrollt. Die erste
-  Welle ist der **Auftakt**: sie beginnt mit drei Monstern, und nur alle paar
-  Sekunden darf eines mehr zugleich da sein (fünf nach zehn Sekunden, sieben
-  nach knapp zwanzig) – kein Schwall, ehe man die Waffe kennt.
+| Abschnitt | was geschieht |
+| --- | --- |
+| Auftakt | das Banner (`WELLE 3`), zweieinhalb Sekunden Zeit, dann treten die Ersten an |
+| Schübe | das Kontingent kommt in zwei oder drei Schüben, dazwischen ein Tal von ein paar Sekunden, in dem nichts nachkommt. Jeder neue Schub bringt einen Kern an den Altar und frische Schutzsiegel |
+| Ausklang | der Nachschub ist versiegt. Die letzten drei stehen hell auf dem Radar (`NOCH 2 GEGNER`), verlieren die Fährte nicht und laufen schneller; wer sich trotzdem nicht blicken lässt, tritt nach 14 Sekunden an einer Pforte in der Nähe neu an |
+| Fürst | nur in jeder vierten Welle: sein Fall beendet sie |
+| Geschafft | `GESCHAFFT!` – vom Altar kommen Herzen geflogen, wenn Leben fehlt, nach jeder zweiten Welle eine Kraftgabe, und am Altar wartet ein Kern |
+| Pause | 30 Sekunden, nach einem Fürsten 45. Der Countdown steht oben |
+
+**In der Pause** ist Ruhe: kein Unwetter, keine Abriegelung, keine Flut. Rausch,
+Kern und Kraftgaben halten sich, und Beute verfällt nicht. Wer nicht warten mag,
+bleibt drei Sekunden am Altar stehen und ruft die nächste Welle – für jede
+Sekunde, auf die man verzichtet, gibt es Punkte.
+
+Die Leiste unter `WELLE 3` zeigt, wie viel schon gefallen ist; die Kerben sind die
+Schübe. Wellen beginnen kurz und werden länger, und sie sind **verschieden gebaut**:
+
+| Verlauf | Wellen | |
+| --- | --- | --- |
+| stetig | 1, 2, 4, 9, 13 … | zwei gleiche Schübe |
+| anschwellend | 3, 7, 11, 15 … | beginnt sacht, endet im Gedränge |
+| in Schüben | 5, 8, 12, 16 … | drei kräftige Schübe mit längeren Tälern |
+| kurz und heftig | 6, 10, 14, 18 … | zwei dichte Schübe |
+
+Wie voll es wird, begrenzen zwei Dinge:
+
+- **Höchstzahl:** In der Arena ist Platz für 18 Monster zugleich (Novize 15,
+  Pilger 17, Märtyrer 21) – in jeder Welle, gleich wie groß ihr Kontingent ist.
+  Kleinvieh (Irrlichter, Wichte, Blutschwingen, kleine Gallerte) braucht nur einen
+  halben Platz. Das gilt für alles, auch für Rotten und Beschworenes. Die ersten
+  Wellen nutzen davon nur einen Teil: Welle 1 gut ein Viertel, Welle 4 gut die
+  Hälfte, erst Welle 8 alles.
 - **Druckgrenze:** Der Regisseur zählt, was dem Spieler im Umkreis von zehn
   Schritt auf den Fersen ist (jede Art wiegt, was sie kostet: ein Ghul 1, ein
   Koloss 7). Liegt das über der Grenze der Welle, hält er den Nachschub
   zurück – wer bedrängt ist, bekommt nicht noch mehr auf den Hals. Die Grenze
-  wächst die ersten elf Wellen zügig, danach nur noch sacht, und sie hat ein
-  Ende; in der Ebbe liegt sie bei gut der Hälfte. Dasselbe gilt für das, was
-  noch auf dem Weg ist: wer davonläuft, zieht kein Heer hinter sich her. Auch
-  der Nachschub selbst zieht nur die ersten acht Wellen kräftig an. Schwerer wird es danach durch
-  das, *was* kommt: mehr Besondere, Rotten, Gezeichnete, der Zorn – und durch
-  das **Gefolge des Fürsten**: solange einer wütet, liegt die Grenze tiefer
-  (bei 70 %), damit der Kampf lesbar bleibt; ab Welle 12 schrumpft diese
-  Schonung mit jeder Welle, ab etwa Welle 40 gibt es sie nicht mehr. So wird
-  es bis in die zwanzigste Minute hinein spürbar dichter, ohne dass je mehr
-  auf den Spieler einstürmt, als die Grenze ohne Fürst ohnehin erlaubt.
+  wächst mit den Wellen und hat ein Ende. Dasselbe gilt für das, was noch auf dem
+  Weg ist: wer davonläuft, zieht kein Heer hinter sich her. Solange ein Fürst
+  wütet, liegt die Grenze tiefer (bei 70 %), damit der Kampf lesbar bleibt; ab
+  Welle 12 schrumpft diese Schonung.
+
+Wo die Brut herkommt und wie sie einen findet:
+
 - **Brutpforten:** Der Nachschub tritt nicht mehr irgendwo ringsum aus dem
   Licht, sondern an wenigen Stellen ein Stück Weg entfernt – erst an einer, ab
   Welle 3 an zweien, ab Welle 9 an dreien. Violetter Dunst steigt dort auf,
   und das Radar zeigt jede Pforte als kleines violettes Kreuz (am Rand, wenn
   sie weiter weg liegt). So hat der Kampf eine Front – und einen Rücken, in
   den man ausweichen kann. Kommt man einer Pforte zu nahe, weicht sie sofort;
-  läuft man ihr davon, rückt sie erst nach vier Sekunden nach. Mit jeder Welle
+  läuft man ihr davon, rückt sie erst nach vier Sekunden nach. Mit jedem Schub
   zieht eine um. In den ersten Wellen halten sich die Pforten beieinander und
   möglichst fern: die Brut kommt als Front von einer Seite, und es bleibt Zeit
   zu zielen – gerade in den offenen Höfen (Klosterhof, Beinhaus), wo sonst
@@ -345,13 +372,13 @@ ertrinken. Dafür sorgen vier Dinge.
   Hetzjagd verliert keiner die Fährte.
 
 Dazu passt das **Tempo**: Mit den Wellen wird die Brut schneller, aber nur um
-ein Fünftel (ab Welle 17). Das gewöhnliche Fußvolk – Ghul, Speier, Blähling,
+gut ein Viertel (ab Welle 17). Das gewöhnliche Fußvolk – Ghul, Speier, Blähling,
 Koloss – bleibt damit bei rund zwei Dritteln des eigenen Tempos oder darunter:
 Davonlaufen lohnt sich. Schneller sind nur die, deren Art es ist: Irrlichter,
 Häscher, Wichte, Blutschwingen, die kleinen Gallerte – und alles unter Hast,
 Glockenschlag oder Hetzjagd.
 
-Weil weniger Monster zugleich da sind, zählt jede Welle mehr als die davor:
+Weil die Zahl der Monster begrenzt ist, zählt jede Welle mehr als die davor:
 alle Punkte sind je Welle 3 % mehr wert (in Welle 34 das Doppelte). Herzen
 fallen mit den Wellen seltener (im späten Zorn noch seltener), und der Zorn
 wächst mit jedem Fürsten:
@@ -490,9 +517,10 @@ Laserschranke läuft, ist dagegen kein Eigentor, sondern ein schlichter Kill
 
 Ab Welle 5 zieht in jeder Welle eine Rotte ein: ein fester Trupp, der gemeinsam
 an einer Stelle aus dem Licht tritt, angekündigt von zwei Hornstößen und einer
-Zeile (`ROTTE: LEIBWACHE`). Ab Welle 12 sind es zwei je Welle. Zum Blutmond und
-unter den Vorzeichen Schwarm und Pulverfass bleiben sie aus. Der Preis einer
-Rotte geht vom Budget des Nachschubs ab – es kommen nicht mehr Monster, sie
+Zeile (`ROTTE: LEIBWACHE`). Ab Welle 9 sind es zwei je Welle, ab Welle 14 drei.
+Solange ein Fürst wütet und unter den Vorzeichen Schwarm und Pulverfass bleiben
+sie aus. Eine Rotte zieht nur ein, wenn sie ganz in die Arena passt, und ihr Preis
+geht vom Kontingent der Welle ab – es kommen nicht mehr Monster, sie
 kommen nur gebündelt, und nie dieselbe Rotte zweimal hintereinander.
 
 | Rotte | ab Welle | Bannerträger | Tross |
@@ -533,20 +561,24 @@ zersprengt ist die Rotte erst, wenn auch der Haufen zerschlagen ist.
 | Arena | Freischaltung |
 | --- | --- |
 | Der Klosterhof | von Anfang an offen |
-| Die Glutkrypta | 3 Minuten im Klosterhof überleben |
-| Das Beinhaus | 3 Minuten in der Glutkrypta überleben |
-| Die Stufenstadt | 3 Minuten im Beinhaus überleben |
-| Die Sturmfeste | 3 Minuten in der Stufenstadt überleben |
-| Die Frostwarte | 3 Minuten in der Sturmfeste überleben |
-| Die Hölle | 3 Minuten in der Frostwarte überleben |
-| Das Tech-Labor | 3 Minuten in der Hölle überleben |
-| Die Nebelklamm | 3 Minuten im Tech-Labor überleben |
+| Die Glutkrypta | Welle 4 im Klosterhof schaffen |
+| Das Beinhaus | Welle 4 in der Glutkrypta schaffen |
+| Die Stufenstadt | Welle 4 im Beinhaus schaffen |
+| Die Sturmfeste | Welle 4 in der Stufenstadt schaffen |
+| Die Frostwarte | Welle 4 in der Sturmfeste schaffen |
+| Die Hölle | Welle 4 in der Frostwarte schaffen |
+| Das Tech-Labor | Welle 4 in der Hölle schaffen |
+| Die Nebelklamm | Welle 4 im Tech-Labor schaffen |
 
-Die nächste Arena öffnet sich noch während der Partie, sobald die Zeit
-erreicht ist (Einblendung und Fanfare); bis dahin steht das Ziel unter der
-Wellenanzeige. Nach dem Tod ist die neue Arena gleich vorgewählt. Bestwert und
-längste Zeit werden je Arena und Schwierigkeitsgrad gemerkt, Freischaltungen
-bleiben im Browser gespeichert (`localStorage`).
+Die nächste Arena öffnet sich noch während der Partie, sobald der erste Fürst
+gefallen und Welle 4 damit geschafft ist (Einblendung und Fanfare); bis dahin steht
+das Ziel unter der Wellenanzeige. Nach dem Tod ist die neue Arena gleich
+vorgewählt. Bestwert und längste Zeit werden je Arena und Schwierigkeitsgrad
+gemerkt, Freischaltungen bleiben im Browser gespeichert (`localStorage`).
+
+Seit Wellen Level mit Pausen sind, zählen Bestwert und Zeit neu (Schlüssel `wbest`
+und `wtime`): mit denen von davor sind sie nicht zu vergleichen. Die alten bleiben
+unter `best` und `time` liegen, und was damit freigeschaltet war, bleibt offen.
 
 **Die Glutkrypta:** Der Altar steht auf einer Insel unter offenem Himmel,
 ringsum ein Graben voller Glut. Vier Glutfälle speisen Rinnen, die den
@@ -569,8 +601,8 @@ Stege zu beiden Nachbarräumen.
 **Das Beinhaus:** Neun Kammern im Quadrat – in der Mitte der Altarhof, in den
 Ecken vier Höfe mit Beintürmen, dazwischen vier Grüfte unter dem Gewölbe.
 Zwölf Durchgänge verbinden die Nachbarn, und in jedem hängt ein Fallgitter.
-Im Takt der Wellen wechseln sie: was unten war, wird hochgezogen, dafür
-fallen andere – die Wege sind in jeder Welle neu.
+Vor jeder Welle und mit jedem Schub wechseln sie: was unten war, wird
+hochgezogen, dafür fallen andere – die Wege sind immer wieder neu.
 
 - Erst sind zwei Gitter unten, ab der zweiten Welle drei, ab der vierten vier.
   Eingesperrt ist man nie: von jeder Kammer führt immer ein Weg in jede andere
@@ -1009,10 +1041,10 @@ Grundlinie nach einer gewollten Änderung neu schreibt, steht in `scripts/smoke.
 Für Umbauten gibt es dazu den Differenzlauf (siehe unten).
 
 Ob eine Änderung am Spiel gut ist, sagt der Rauchtest nicht – nach fast jeder weicht er ab. Dafür ist die
-**Balance-Messung** da: sie nennt je Arena, wie lange der Bot lebt, wie oft er vor der dritten Minute stirbt und
+**Balance-Messung** da: sie nennt je Arena, wie lange der Bot lebt, wie viele Wellen er schafft, wie oft er vor dem Ende der vierten stirbt und
 woran er Leben verliert. `npm run balance -- beinhaus --n=100 --gegen=<commit>` spielt 100 Partien auf dem
 Arbeitsstand und auf dem alten und nennt den Unterschied samt Unsicherheit. Weitere Schalter (starker Schütze,
-nur ein Kern …) stehen im Kopf von `scripts/balance.mjs`. Rund 200 Partien dauern auf vier Kernen gut eine Minute.
+nur ein Kern …) stehen im Kopf von `scripts/balance.mjs`. Rund 100 Partien dauern auf vier Kernen knapp zwei Minuten.
 
 Deploy auf Vercel: Repo importieren, fertig – `vercel.json` setzt Vite als
 Framework und `dist` als Ausgabeordner.
@@ -1192,8 +1224,8 @@ src/
 Eine neue Arena ist eine weitere Datei in `src/game/arenas/` und ein Eintrag in
 `ARENAS` (`src/game/arenas/index.ts`):
 ASCII-Karte, Startpunkt, Altar (dort erscheinen die Munitionskerne),
-Farbstimmung (Nebel, Himmel, Glutschein) und Lichter. `unlockMinutes` legt
-fest, wie lange man in der Arena davor überleben muss. Eigene Zellentypen
+Farbstimmung (Nebel, Himmel, Glutschein) und Lichter. `unlockWave` legt
+fest, welche Welle man in der Arena davor schaffen muss. Eigene Zellentypen
 (`cells`) dürfen die Karte umdeuten – so kommt die Krypta zu Glut (`lava`),
 Brücken, Gewölbedecke und Sarkophagen, das Beinhaus zu seinen Durchgängen
 (`gate`), die Stufenstadt zu Treppen (`stair`), Wasser (`water`) und
@@ -1230,15 +1262,19 @@ in der Decke stecken. Ein neuer Segen ist ein Eintrag in `PERKS`
 Male (`MARKS`, Symbole in `MARK_ICONS`) und Vorzeichen (`MUTATORS`) sind
 genauso als Tabellen angelegt.
 
-Den Nachschub führt die Regie (`Director.update()` in `src/game/ai/director.ts`). Der Zufluss (`FLOW_*`) füllt einen kleinen
-Vorrat, Ansturm und Ebbe (`TIDE_*`) geben ihm den Takt, der Auftakt (`OPEN_*`,
-`FLOW_FIRST`) hält die ersten Sekunden klein; ausgegeben wird er nur,
-solange der Druck unter der Grenze der Welle liegt (`PRESS_*`: die Kosten aller
-Monster mit Fühlung im Umkreis `PRESS_R`; im Fürstenkampf tiefer, siehe
-`BOSS_PRESS*`), nicht zu viel insgesamt unterwegs
-ist (`FIELD_PER_PRESS`, `ALIVE_PER_PRESS`; `ROUTE_PER_PRESS` für das, was noch
-auf dem Weg ist) und nicht ein großer Teil der Brut noch sucht (`LOST_HOLD`,
-längstens `LOST_HOLD_MAX` Sekunden am Stück). Die Brutpforten führt `Game.rifts`
+**Alle Werte der Wellen stehen in `src/game/data/waves.ts`**: Umfang und Tempo der ersten acht (`OPENING`) und das
+Wachstum danach (`LATE`), die Verläufe (`SHAPES`), die Höchstzahl (`HEADS_MAX`, `HEAD_OF`), die Druckgrenze
+(`PRESS`), Pausen (`REST_TIME`, `REST_TIME_LORD`), Ruf am Altar (`CALL_*`), der Fürst und sein Gefolge
+(`LORD_*`, `ESCORT`), sein Zorn (`WRATH_PER_LORD`), Belohnung, Sonderwaffen, Rotten und die Freischaltung (`UNLOCK_WAVE`).
+
+Den Ablauf führt die Regie (`Director` in `src/game/ai/director.ts`) in drei Phasen: `herald`, `fight`, `rest`.
+`supply()` füttert die Arena: der Zufluss (`rate` der Welle mal `pace` des Schubs) füllt einen kleinen Vorrat
+(`STOCK`); ausgegeben wird er nur, solange das Kontingent (`left`) reicht, Platz ist, der Druck unter der Grenze
+liegt (`PRESS`: die Kosten aller Monster mit Fühlung im Umkreis `PRESS_R`), nicht zu viel insgesamt unterwegs ist
+(`FIELD_PER_PRESS`; `ROUTE_PER_PRESS` für das, was noch auf dem Weg ist) und nicht ein großer Teil der Brut noch
+sucht (`LOST_HOLD`, längstens `LOST_HOLD_MAX` Sekunden am Stück). `finale()` führt vom Ausklang über den Fürsten zu
+`clear()`. Wer außerhalb der Regie Brut in die Arena setzt (Beschwörung, Mal), fragt vorher `Director.fit()`.
+Die Brutpforten führt `Game.rifts`
 (`src/game/ai/rifts.ts`: `place()`, `update()`, `entry()`): Stellen, die `RIFT_MIN` bis
 `RIFT_MAX` Schritte im Wegfeld vom Spieler entfernt liegen, bevorzugt außer
 Sicht und abseits seiner Laufrichtung – anfangs beieinander und fern
@@ -1251,7 +1287,7 @@ solange es frisch aus der Pforte kommt): `Brood.update()`
 (`src/game/ai/brood.ts`, die Schleife über die Brut) prüft sie viermal je
 Sekunde, bremst ab `TRACK_LOST` auf `TRAIL_SPEED` und ruft `recall()`, wenn ein
 Monster nach `RECALL_AFTER` Sekunden weiter als `RECALL_STEPS` Schritte
-zurückliegt – sein Preis fließt zurück in den Vorrat.
+zurückliegt – sein Preis fließt zurück ins Kontingent der Welle.
 
 Eine neue Monsterart ist ein Eintrag in `ENEMIES` (`src/game/data/enemies.ts`: Werte, Bilder, Preis), eine
 Zeile in `Director.pickType()` (ab welcher Welle, wie viele zugleich, wie oft) und
@@ -1475,6 +1511,7 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
 - `?bot` – Autopilot spielt; `?bot&t=60` spult 60 Sekunden vor (was kommen darf –
   `&nur`, `&ohne`, `&kern`, `&waffe` – gilt dabei von Anfang an; Vorzeichen, Male,
   Rotte und Wetter kommen danach)
+- `&welle=8` – die Partie beginnt mit dieser Welle
 - `?bot&boss` – der Fürst erwacht sofort; `?bot&segen` zeigt die Segenswahl;
   `&perk=vamp,ward` gibt der Partie diese Segen gleich mit
 - `&mut=dark` – die laufende Welle bekommt dieses Vorzeichen (`gold`, `swarm`,
@@ -1538,11 +1575,14 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   schwersten Treffer; `halt`, was den Nachschub aufgehalten hat – Anteile in %
   in der Reihenfolge von `Director.hold`, dann die mittlere Zahl Lebender, der
   Anteil der Zeit mit Fürst und die mittleren Kosten je Monster; `takt` das
-  mittlere Gedränge je Sechstel der Welle, vor und ab Minute 8; `fürstkampf`
+  mittlere Gedränge je Sechstel der Welle (nach ihrem Fortschritt, ohne Pausen), vor und
+  ab Minute 8; `fürstkampf`
   Dauer, Kills je Minute, Rausch, Leerlauf und Lebende ohne | mit Fürst; `ende`
   das Leben drei Sekunden vor dem Tod, den schwersten Treffer in dieser Zeit,
   die Monster im Umkreis von vier Schritt und das höchste Leben). In der
   Ausgabe stehen u. a.
+  `geschafft` (Wellen) und `wellen` (je Welle Dauer in Sekunden ohne die Pause : längste Zeit ohne Monster : meiste
+  zugleich : wie viele die nächste noch erlebten – das muss 0 sein),
   `gedränge` (je fünf Minuten: Monster im Umkreis von 7 Schritt im Mittel, nach
   dem `^` das 95. Perzentil, nach dem `/` die mittlere Zahl Lebender), `zurück`
   (abgehängte Monster, die die Gruft zurückgeholt hat),
@@ -1569,8 +1609,10 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   der Feuerball) und
   `brut` (wie viele von jeder Art angetreten sind). Schaden geteilt durch Köpfe
   zeigt, ob eine Art ihren Preis wert ist. Richtwert für die Abstimmung im
-  Klosterhof (mit `&simmax=3600`): der Bot hält als Märtyrer gut 4 Minuten
-  durch, als Templer rund 9, als Pilger über 20, als Novize über 30. Die
+  Klosterhof (mit `&simmax=3600`): der Bot hält als Märtyrer rund 19 Minuten
+  durch (9 bis 10 Wellen), als Templer rund 30 (13 bis 15), als Pilger über 50, als Novize
+  über 60. Er zielt besser als ein Mensch: mit `&turn=1.6&noise=0.3` schafft er als Templer
+  knapp 4 Wellen in 9 Minuten, als Pilger rund 12 in gut 30. Die
   Partien streuen stark – erst ab rund hundert je Stufe ist das Mittel auf
   wenige Prozent genau.
 - `&debug` – legt die laufende Partie in der Konsole als `game` offen

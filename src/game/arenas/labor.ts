@@ -1,4 +1,5 @@
 // Arena 8: das Tech-Labor.
+import { UNLOCK_WAVE } from '../data/waves';
 import { T } from '../../art/tiles/ids';
 import type { RGB } from '../../gfx/renderer';
 import type { ArenaDef, LaserDef, LightDef, PropDef, TankDef } from '../arena-def';
@@ -348,7 +349,7 @@ export const LABOR: ArenaDef = {
   id: 'labor',
   name: 'DAS TECH-LABOR',
   where: 'IM TECH-LABOR',
-  unlockMinutes: 3,
+  unlockWave: UNLOCK_WAVE,
   cells: LAB_CELLS,
   map: LAB.map,
   tanks: LAB.tanks,

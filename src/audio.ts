@@ -778,6 +778,16 @@ export class Audio {
     this.tone('triangle', midi(62), midi(62), t + 0.1, 0.7, 0.14, this.delay, 0.02);
   }
 
+  /** Die Welle ist geschafft: vier Töne aufwärts, der letzte hallt nach */
+  waveDone(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    [62, 66, 69, 74].forEach((n, i) => {
+      this.tone('triangle', midi(n), midi(n), t + i * 0.11, i === 3 ? 0.9 : 0.3, 0.2, this.sfxBus, 0.01);
+      if (i === 3) this.tone('triangle', midi(n + 12), midi(n + 12), t + i * 0.11, 0.8, 0.1, this.delay, 0.02);
+    });
+  }
+
   death(): void {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;

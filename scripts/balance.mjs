@@ -1,6 +1,6 @@
 // Balance-Messung: der Autopilot spielt in jeder Arena viele Partien im Zeitraffer (?sim, mit echtem Zufall). Heraus
-// kommt je Arena, wie lange er lebt, wie oft er vor der dritten Minute stirbt (so lange muss man durchhalten, um die
-// nächste Arena zu öffnen) und woran er Leben verliert.
+// kommt je Arena, wie viele Wellen er schafft, wie oft er vor dem Ende der vierten stirbt (die muss man schaffen, um
+// die nächste Arena zu öffnen), wie lange er lebt und woran er Leben verliert.
 //
 //   npm run balance                       alle Arenen, schwacher Schütze
 //   npm run balance -- beinhaus labor     nur diese Arenen
@@ -9,8 +9,8 @@
 //   npm run balance -- --gegen=<commit>   dazu dasselbe auf einem alten Git-Stand, mit dem Unterschied
 //   npm run balance -- --mit='kern=frost&perk=vamp'   weitere Schalter der Adresse; sie gehen dem Schützen vor
 //
-// Die beiden Schützen sind geeicht. Der schwache (Pilger, höchstens fünf Minuten) stirbt oft genug, dass man
-// Unterschiede sieht – mit turn=1.6&noise=0.3 kommt er fast überall durch. Der starke (Templer, höchstens 15 Minuten)
+// Die beiden Schützen sind geeicht. Der schwache (Pilger, höchstens 15 Minuten) stirbt oft genug, dass man
+// Unterschiede sieht – mit turn=1.6&noise=0.3 kommt er fast überall durch. Der starke (Templer, höchstens 25 Minuten)
 // zeigt, was spät im Spiel geschieht.
 //
 // Hinter ± steht der Standardfehler. Ein Unterschied unter dem Doppelten davon kann Zufall sein: dann mehr Partien
@@ -26,8 +26,10 @@ import { oldStand } from './alter-stand.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ALL = ['gruft', 'krypta', 'beinhaus', 'stufenstadt', 'sturmfeste', 'frostwarte', 'hoelle', 'labor', 'klamm'];
-/** so lange (s) muss man für die nächste Arena durchhalten */
-const GOAL = 180;
+/** diese Welle muss man für die nächste Arena schaffen (UNLOCK_WAVE in src/game/data/waves.ts) */
+const GOAL = 4;
+/** ... auf alten Ständen, die keine geschafften Wellen kennen, waren es so viele Sekunden */
+const GOAL_OLD = 180;
 /** Partien je Seitenaufruf */
 const BATCH = 4;
 
@@ -41,7 +43,7 @@ if (odd.length) {
 }
 const arenas = wanted.length ? wanted : ALL;
 const n = Math.max(2, Number(opt('n') ?? 24));
-const shooter = args.includes('--stark') ? 'stufe=templer&simmax=900' : 'stufe=pilger&turn=1.2&noise=0.45&simmax=300';
+const shooter = args.includes('--stark') ? 'stufe=templer&simmax=1500' : 'stufe=pilger&turn=1.2&noise=0.45&simmax=900';
 // (bei doppelten Schaltern gilt der erste)
 const query = [opt('mit'), shooter].filter(Boolean).join('&');
 
@@ -79,7 +81,8 @@ const play = async (stand, arena, k) => {
       const t = line.match(/ t=(\d+)s/);
       if (!t) continue;
       const hurt = (line.match(/ schaden=(\S+)/)?.[1] ?? '').split(',').map((p) => p.split(':'));
-      stand.runs[arena].push({ t: Number(t[1]), kills: Number(line.match(/ kills=(\d+)/)?.[1] ?? 0), hurt: hurt.filter((p) => p.length === 2) });
+      const waves = line.match(/ geschafft=(\d+)/);
+      stand.runs[arena].push({ t: Number(t[1]), waves: waves ? Number(waves[1]) : null, miss: waves ? Number(waves[1]) < GOAL : Number(t[1]) < GOAL_OLD, kills: Number(line.match(/ kills=(\d+)/)?.[1] ?? 0), hurt: hurt.filter((p) => p.length === 2) });
     }
   } catch (e) {
     fails.push(`${stand.name}, ${arena}: ${e.message.split('\n')[0]}`);
@@ -91,7 +94,7 @@ const play = async (stand, arena, k) => {
 const mean = (v) => v.reduce((a, b) => a + b, 0) / v.length;
 const err = (v) => Math.sqrt(mean(v.map((x) => (x - mean(v)) ** 2)) / Math.max(1, v.length - 1));
 const clock = (s) => `${Math.floor(Math.round(s) / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}`;
-const early = (r) => r.map((x) => (x.t < GOAL ? 100 : 0));
+const early = (r) => r.map((x) => (x.miss ? 100 : 0));
 const lives = (r) => r.map((x) => x.t);
 /** Unterschied zweier Messreihen mit seinem Standardfehler */
 const delta = (a, b, unit) => {
@@ -115,12 +118,12 @@ const show = (a) => {
     const top = Object.entries(sums).sort((x, y) => y[1] - x[1]).slice(0, 5).map(([k, v]) => `${k} ${Math.round((100 * v) / all)} %`);
     const sorted = lives(r).sort((x, y) => x - y);
     console.log(
-      `${head}lebt ${clock(mean(lives(r)))} ±${err(lives(r)).toFixed(0)} s (${clock(sorted[0])} bis ${clock(sorted.at(-1))}), vor ${clock(GOAL)} tot: ${mean(early(r)).toFixed(0).padStart(2)} ±${err(early(r)).toFixed(0)} %, ` +
+      `${head}lebt ${clock(mean(lives(r)))} ±${err(lives(r)).toFixed(0)} s (${clock(sorted[0])} bis ${clock(sorted.at(-1))}), ${r[0].waves === null ? '' : `schafft ${mean(r.map((x) => x.waves)).toFixed(1)} Wellen, `}Ziel verfehlt: ${mean(early(r)).toFixed(0).padStart(2)} ±${err(early(r)).toFixed(0)} %, ` +
         `${(r.reduce((x, y) => x + y.kills, 0) / (sorted.reduce((x, y) => x + y, 0) / 60)).toFixed(0)} Kills/min | Schaden: ${top.join(', ')}`,
     );
   }
   const [x, y] = stands.map((s) => s.runs[a]);
-  if (y && x.length > 1 && y.length > 1) console.log(`${''.padEnd(12)}${'Unterschied'.padEnd(wide + 2)} lebt ${delta(lives(x), lives(y), ' s')}, vor ${clock(GOAL)} tot: ${delta(early(x), early(y), ' %')}`);
+  if (y && x.length > 1 && y.length > 1) console.log(`${''.padEnd(12)}${'Unterschied'.padEnd(wide + 2)} lebt ${delta(lives(x), lives(y), ' s')}, Ziel verfehlt: ${delta(early(x), early(y), ' %')}`);
 };
 
 // ---- Lauf: jede Arena erscheint, sobald sie (und jede vor ihr) fertig ist

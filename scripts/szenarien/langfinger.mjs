@@ -1,7 +1,7 @@
 // Langfinger: schleicht herein, zählt seine Beute, schreckt auf (Nähe, Treffer, Zeit), flieht auf
 // wechselnden Wegen, wird hektisch und entwischt; erlegt lässt er den Sack; morsch (brittle) hält er
 // weniger aus; dazu der Takt der Regie (kommt mit der Welle) und ein Lauf gegen den Bot.
-import { faellt, lage, trupp } from './lib/trupp.mjs';
+import { faellt, lage, trupp, gilt } from './lib/trupp.mjs';
 
 const W = ['hp', 'thief.seen|thiefSeen', 'thief.kills|thiefKills', 'thief.wave|thiefWave', 'thief.due|thiefIn', 'thief.plan|thiefPlan', 'thief.jingle|thiefStep', 'popup', 'pickups.length'];
 const START = ['frames', 30, 30];
@@ -16,6 +16,6 @@ export default [
     watch: W,
     steps: [START, ['eval', "(g, h) => { h.call('director.setMutator|setMutator', 'brittle'); g.hp = g.maxHp = 1e6; g.enemies.length = 0; return 1; }"], ['eval', komm], ['update', 60, 20], ['eval', "(g) => { const o = g.thief && typeof g.thief === 'object' ? [g.thief, 'due'] : [g, 'thiefIn']; o[0][o[1]] = 0.5; return 1; }"], ['update', 200, 20], ['eval', lage('thief')]],
   },
-  { name: 'langfinger: mit der Welle', url: '?arena=gruft&bot&t=150', watch: W, steps: [['frames', 900, 60], ['eval', lage('thief')]] },
+  { name: 'langfinger: mit der Welle', url: '?arena=gruft&bot&welle=9&t=18', watch: W, steps: [['frames', 900, 60], ['eval', gilt('g.thief.seen > 0')], ['eval', lage('thief')]] },
   { name: 'langfinger: gegen den Bot', url: '?arena=beinhaus&bot&dieb', watch: W, steps: [['frames', 500, 25], ['shot']] },
 ];

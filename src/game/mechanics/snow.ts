@@ -116,7 +116,7 @@ export class Snow {
       if (this.left <= 0) this.force = 0;
     } else if (!g.dead) {
       // Schneeböen ziehen von selbst durch – dichter, aber harmlos
-      this.squallIn -= dt;
+      if (!g.director.resting) this.squallIn -= dt;
       if (this.squallIn <= 0) {
         this.squallIn = rand(34, 62);
         this.left = SQUALL_TIME;

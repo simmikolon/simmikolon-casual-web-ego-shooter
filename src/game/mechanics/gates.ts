@@ -1,4 +1,4 @@
-// Fallgitter: im Takt der Wellen fallen einige Gitter, andere gehen hoch – der Weg durch die Arena
+// Fallgitter: vor jeder Welle und zu jedem Schub fallen einige Gitter, andere gehen hoch – der Weg durch die Arena
 // wechselt. Kurz vorher rasseln die, die sich gleich bewegen; der Gebeinfürst lässt sie außer der
 // Reihe wechseln. Wer unter einem fallenden Gitter steht, wird hinausgedrückt und verletzt.
 //
@@ -38,8 +38,6 @@ const tmpL: [number, number, number] = [1, 1, 1];
 export class Gates {
   /** > 0: so viele Sekunden, bis die rasselnden Gitter wechseln */
   shiftIn = 0;
-  /** bis zu dieser Welle ist der Wechsel schon angekündigt */
-  private shiftFor = 0;
   private tick = 0;
 
   constructor(private readonly g: Game) {}
@@ -81,22 +79,21 @@ export class Gates {
     this.tick = 0;
   }
 
-  /** Im Takt der Wellen: kurz vor der nächsten rasseln die Gitter, die sich gleich bewegen. */
+  /** In der Pause: kurz vor der nächsten Welle rasseln die Gitter, die sich gleich bewegen. */
   direct(): void {
     const g = this.g;
-    const t = g.time;
-    if (g.wave >= 1 && this.shiftIn <= 0 && this.shiftFor <= g.wave && t >= g.director.nextWave - GATE_WARN) {
-      this.shiftFor = g.wave + 1;
-      this.warn(g.director.nextWave - t, this.count(g.wave + 1));
-    }
+    const D = g.director;
+    if (g.wave >= 1 && this.shiftIn <= 0 && D.resting && D.restT > 0 && D.restT <= GATE_WARN) this.warn(D.restT, this.count(g.wave + 1));
+  }
+
+  /** Mitten in der Welle: mit dem nächsten Schub wechseln sie ebenfalls. */
+  shift(): void {
+    if (this.shiftIn <= 0) this.warn(GATE_WARN, this.count(this.g.wave));
   }
 
   /** Der Gebeinfürst gebietet über die Gitter: mit seinen Irrlichtern wechseln sie außer der Reihe. */
   lordShift(): void {
-    const g = this.g;
-    this.warn(GATE_WARN_LORD, this.count(g.wave));
-    // steht die nächste Welle ohnehin bevor, wechseln sie dann nicht gleich noch einmal
-    if (g.director.nextWave - g.time < 8) this.shiftFor = g.wave + 1;
+    this.warn(GATE_WARN_LORD, this.count(this.g.wave));
   }
 
   update(dt: number): void {

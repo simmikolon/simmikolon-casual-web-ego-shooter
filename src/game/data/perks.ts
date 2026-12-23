@@ -18,7 +18,7 @@ export const PERKS: Record<PerkId, { name: string; desc: string; col: RGB; max: 
   echo: { name: 'NACHHALL', desc: 'ENTLADUNG LÄSST DEN HALBEN RAUSCH', col: [0.75, 0.5, 1], max: 1 },
   thorn: { name: 'VERGELTUNG', desc: 'TREFFER LÖSEN EINE DRUCKWELLE AUS', col: [1, 0.4, 0.2], max: 2 },
   heavy: { name: 'SCHWERES KALIBER', desc: '+1 SCHADEN, ETWAS LANGSAMER', col: [1, 0.85, 0.4], max: 1 },
-  ward: { name: 'SCHUTZSIEGEL', desc: 'JEDE WELLE BLOCKT 1 TREFFER', col: [0.5, 0.75, 1], max: 2 },
+  ward: { name: 'SCHUTZSIEGEL', desc: 'JEDER SCHUB BLOCKT 1 TREFFER', col: [0.5, 0.75, 1], max: 2 },
   greed: { name: 'GIER', desc: 'PUNKTE x1.5, DAFÜR -20 MAX. LEBEN', col: [1, 0.92, 0.35], max: 2 },
   phoenix: { name: 'PHÖNIX', desc: 'EINMAL DEM TOD ENTKOMMEN', col: [1, 0.6, 0.15], max: 1 },
   magnet: { name: 'SEELENSOG', desc: 'BEUTE FLIEGT DIR ZU, HERZEN +10', col: [1, 0.3, 0.92], max: 1 },
@@ -33,7 +33,7 @@ export const PERK_IDS = Object.keys(PERKS) as PerkId[];
 
 /**
  * Jede dritte Welle steht unter einem Vorzeichen (3, 6, 9, ...), das ihr eine Eigenheit gibt.
- * Auf Welle 9, 21, ... trifft es mit dem Blutmond zusammen. `from` = früheste Welle, in der
+ * Auf Welle 12, 24, ... trifft es mit einem Fürsten zusammen. `from` = früheste Welle, in der
  * es vorkommt.
  */
 export type MutId = 'gold' | 'swarm' | 'dark' | 'brittle' | 'fever' | 'hunt' | 'powder' | 'cores' | 'marked';

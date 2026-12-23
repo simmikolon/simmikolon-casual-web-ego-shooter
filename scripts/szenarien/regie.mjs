@@ -1,14 +1,18 @@
-// Die Regie: zwanzig Wellen im Zeitraffer (Vorzeichen, Fürst, Langfinger, Rotten, Sonderwaffen, Kerne), was
-// den Nachschub aufhält, die Arten bis in späte Wellen, jedes Vorzeichen, der verschobene Fürst, der
-// Blutmond unter einem Vorzeichen; nur bzw. ohne bestimmte Arten.
-import { lage } from './lib/trupp.mjs';
+// Die Regie: eine Welle von Anfang bis Ende, die Pause und der Ruf am Altar, zwanzig Wellen im Zeitraffer (Vorzeichen, Fürst, Langfinger, Rotten, Sonderwaffen, Kerne), was
+// den Nachschub aufhält, die Arten bis in späte Wellen, jedes Vorzeichen, der Fürst am Ende der Welle (auch
+// unter einem Vorzeichen); nur bzw. ohne bestimmte Arten.
+import { bis, gilt, lage } from './lib/trupp.mjs';
 
 const D = "(typeof g.director === 'object' ? g.director : g)";
-const W = ['wave', 'mutator', 'enemies.length', 'director.budget|budget', 'director.spawnT|spawnT', 'director.press|press', 'director.pressCap|pressCap', 'director.hold|hold', 'director.ebb|ebb', 'director.speedMul|speedMul', 'director.bossIn|bossIn', 'director.heraldIn|heraldIn', 'director.calmT|calmT', 'thief.due|thiefIn', 'squads.due|squadIn', 'banner', 'bannerSub', 'pickups.length', 'score'];
+const W = ['wave', 'mutator', 'enemies.length', 'director.budget|budget', 'director.spawnT|spawnT', 'director.press|press', 'director.pressCap|pressCap', 'director.hold|hold', 'director.phase', 'director.left', 'director.surge', 'director.gapT', 'director.restT', 'director.heads', 'cleared', 'director.speedMul|speedMul', 'director.bossIn|bossIn', 'thief.due|thiefIn', 'squads.due|squadIn', 'banner', 'bannerSub', 'pickups.length', 'score'];
 const START = ['frames', 30, 30];
 const zaeh = '(g) => ((g.hp = g.maxHp = 1e6), 1)';
 /** die nächste Welle sofort (n: vorher auf Welle n - 1 stellen) */
-const welle = (n = 0, leeren = false) => `(g) => { ${n ? `g.wave = ${n - 1};` : ''} ${leeren ? 'g.enemies.length = 0;' : ''} ${D}.nextWave = 0; return g.wave; }`;
+const welle = (n = 0, leeren = false) => `(g) => { ${n ? `g.wave = ${n - 1};` : ''} ${leeren ? 'g.enemies.length = 0;' : ''} ${D}.phase = 'rest'; ${D}.restT = 0; ${D}.bossIn = 0; g.choiceT = 0; return g.wave; }`;
+/** Alles, was erscheint, fällt gleich wieder – bis die Bedingung gilt (höchstens drei Minuten) */
+const raeume = (wenn) => `(g) => { const idle = { mx: 0, mz: 0, turn: 0, fire: false, alt: false, dash: false }; let k = 0; while (k < 10800 && !(${wenn})) { g.update(1 / 60, idle); k++; if (k % 90 === 0) for (const e of [...g.enemies]) if (e.state !== 0 && e.state !== 4 && e.type !== 'lord') g.damage(e, 1e6, 1, 0, e.x, e.y + 0.5, e.z, false); } if (!(${wenn})) throw new Error('trat nicht ein: ' + ${JSON.stringify(wenn)}); return k; }`;
+/** weg vom Altar: wer dort steht, ruft die nächste Welle */
+const weg = '(g) => { const p = g.arena.randomOpen(g.arena.def.altar.x, g.arena.def.altar.z, 5, 12, 20); g.x = p.x; g.z = p.z; g.y = g.arena.groundAt(p.x, p.z); return 1; }';
 const zaehlung = "(g) => { const n = {}; for (const e of g.enemies) n[e.type] = (n[e.type] ?? 0) + 1; return n; }";
 const arten = (n) => `(g, h) => { const n = {}; for (let i = 0; i < ${n}; i++) { const t = h.call('director.pickType|pickType'); n[t] = (n[t] ?? 0) + 1; } return n; }`;
 
@@ -38,7 +42,55 @@ export default [
     watch: W,
     steps: [START, ['eval', zaeh], ['eval', '(g) => (g.wave = 10)'], ...['brittle', 'swarm', 'fever', 'powder', 'gold', 'hunt', 'dark', 'marked', 'cores'].flatMap((m) => [['eval', `(g, h) => { h.call('director.setMutator|setMutator', '${m}'); return g.mutator; }`], ['update', 120, 40]]), ['eval', arten(50)], ['eval', "(g, h) => (h.call('director.setMutator|setMutator', null), g.mutator)"], ['update', 60, 30], ['eval', "(g, h) => [...Array(40)].map(() => h.call('director.pickMutator|pickMutator'))"]],
   },
-  { name: 'regie: Fürst verschoben, Blutmond unter Vorzeichen', url: '?arena=gruft', watch: W, steps: [START, ['eval', zaeh], ['eval', welle(5)], ['update', 300, 50], ['eval', welle(9)], ['update', 60, 30], ['eval', '(g) => ((g.boss = null), (g.enemies.length = 0))'], ['eval', welle()], ['update', 60, 30], ['eval', '(g) => ((g.boss = null), (g.enemies.length = 0))'], ['eval', welle(9)], ['update', 500, 25]] },
+{
+    // die Welle hält ihre Zusagen: fester Umfang, leere Arena am Ende, eine halbe Minute Pause, keine Altlast
+    name: 'regie: eine Welle ist ein Level',
+    url: '?arena=gruft',
+    watch: W,
+    steps: [
+      START, ['eval', zaeh], ['eval', welle(5)], ['update', 5, 1],
+      ['eval', raeume("g.director.phase === 'rest'")],
+      ['eval', gilt("g.cleared === 5 && g.wave === 5 && g.director.alive === 0 && g.director.left === 0 && g.banner === 'GESCHAFFT!' && g.director.restT === 30")],
+      ['eval', gilt("g.pickups.some((p) => p.orbit && p.kind === 'core')")],
+      ['eval', weg], ['update', 1740, 60],
+      ['eval', gilt("g.wave === 5 && g.director.restT > 0 && !g.enemies.length")],
+      ['update', 90, 10],
+      ['eval', gilt("g.wave === 6 && g.director.phase === 'herald'")],
+    ],
+  },
+  {
+    name: 'regie: am Altar gerufen',
+    url: '?arena=gruft',
+    watch: W,
+    steps: [
+      START, ['eval', zaeh], ['eval', welle(2)], ['update', 5, 1], ['eval', raeume("g.director.phase === 'rest'")], ['eval', weg], ['update', 330, 30],
+      ['eval', "(g) => { const a = g.arena.def.altar; g.x = a.x + 1.6; g.z = a.z; g.y = g.arena.groundAt(g.x, g.z); g.merk = g.score; return 0; }"],
+      // erst nach drei Sekunden – und wer vorher geht, ruft nicht
+      ['update', 120, 20], ['eval', gilt("g.director.callT > 1.5 && g.director.calls === 0 && g.director.restT > 20")],
+      ['eval', bis('g.director.calls === 1', 120)], ['eval', gilt("g.score > g.merk && g.director.restT <= 3")],
+      ['eval', bis('g.wave === 3', 200)],
+    ],
+  },
+  {
+    name: 'regie: der Fürst beendet seine Welle',
+    url: '?arena=gruft',
+    watch: W,
+    steps: [
+      START, ['eval', zaeh], ['eval', welle(4)], ['update', 5, 1], ['eval', gilt("!g.boss && g.director.bossIn === 0")],
+      ['eval', raeume('g.boss')], ['eval', gilt("g.wave === 4 && g.cleared < 4 && g.director.left === 0")],
+      ['update', 300, 30], ['eval', "(g) => { g.damage(g.boss, 1e6, 1, 0, g.boss.x, g.boss.y + 1, g.boss.z, false); return 1; }"],
+      ['eval', bis("g.director.phase === 'rest'", 300)], ['eval', gilt("g.cleared === 4 && g.director.restT === 45")],
+      // solange die Wahl eines Segens aussteht, läuft die Pause nicht
+      ['update', 90, 10], ['eval', "(g) => (g.choice ? (g.takePerk(g.choice[0]), 1) : 0)"], ['eval', weg], ['update', 600, 60], ['eval', gilt('g.wave === 4')],
+    ],
+  },
+  {
+    // so viele, wie die Welle hergibt – aber nie mehr zugleich, als die Arena fasst; Rotten eingerechnet
+    name: 'regie: die Höchstzahl hält',
+    url: '?arena=gruft&stufe=templer',
+    watch: W,
+    steps: [START, ['eval', zaeh], ...[9, 14, 22].flatMap((w) => [['eval', welle(w, true)], ['eval', "(g) => { const idle = { mx: 0, mz: 0, turn: 0, fire: false, alt: false, dash: false }; let m = 0; for (let k = 0; k < 3600; k++) { g.update(1 / 60, idle); m = Math.max(m, g.director.heads); if (g.wave !== " + w + ") break; } if (m > 18) throw new Error('zu viele: ' + m); if (m < 8) throw new Error('zu wenige: ' + m); return m; }"]])],
+  },
   {
     name: 'regie: Langfinger und Rotte warten, solange ein Fürst da ist',
     url: '?arena=gruft',

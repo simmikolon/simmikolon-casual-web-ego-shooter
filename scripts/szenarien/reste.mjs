@@ -9,7 +9,7 @@ const START = ['frames', 30, 30];
 const url = '?arena=gruft';
 const D = "(typeof g.director === 'object' ? g.director : g)";
 /** nichts Neues kommt nach: der Trupp bleibt unter sich */
-const ruhe = `(g) => { ${D}.spawnT = 1e9; ${D}.nextWave = 1e9; return 0; }`;
+const ruhe = `(g) => { ${D}.spawnT = 1e9; ${D}.nextWave = 1e9; ${D}.off = true; return 0; }`;
 
 export default [
   { name: 'reste: der Blick fällt einen Koloss', url, watch: W, steps: [START, ['eval', ruhe], ['eval', trupp([['basilisk', 8], ['brute', 4, 0, 'e.def = { ...e.def, speed: 0 }; e.hp = 0.5;']])], ['update', 240, 6], ['eval', lage()]] },
@@ -118,7 +118,7 @@ export default [
     url: '?arena=krypta',
     watch: W,
     steps: [
-      ['eval', `(g) => { g.arena.def = { ...g.arena.def, tipCol: undefined }; g.wave = 0; ${D}.nextWave = 0; return 0; }`],
+      ['eval', `(g) => { g.arena.def = { ...g.arena.def, tipCol: undefined }; g.wave = 0; ${D}.nextWave = 0; ${D}.phase = 'rest'; ${D}.restT = 0; return 0; }`],
       ['update', 5, 1],
       ['eval', '(g) => [g.banner, g.bannerSub, ...g.bannerSubCol]'],
       ['eval', `(g) => { g.wave = 9; for (const t of ['grunt', 'imp', 'bat', 'spitter']) ${D}.banned.add(t); return ${D}.banned.size; }`],

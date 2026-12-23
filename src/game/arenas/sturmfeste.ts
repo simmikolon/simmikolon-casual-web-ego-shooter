@@ -1,4 +1,5 @@
 // Arena 5: die Sturmfeste.
+import { UNLOCK_WAVE } from '../data/waves';
 import { T } from '../../art/tiles/ids';
 import type { RGB } from '../../gfx/renderer';
 import type { ArenaDef, LightDef } from '../arena-def';
@@ -217,7 +218,7 @@ export const STURMFESTE: ArenaDef = {
   id: 'sturmfeste',
   name: 'DIE STURMFESTE',
   where: 'IN DER STURMFESTE',
-  unlockMinutes: 3,
+  unlockWave: UNLOCK_WAVE,
   cells: STURM_CELLS,
   map: STURM_MAP,
   heights: STURM_HEIGHTS,

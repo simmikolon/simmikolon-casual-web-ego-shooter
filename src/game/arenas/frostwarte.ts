@@ -1,4 +1,5 @@
 // Arena 6: die Frostwarte.
+import { UNLOCK_WAVE } from '../data/waves';
 import { T } from '../../art/tiles/ids';
 import type { RGB } from '../../gfx/renderer';
 import type { ArenaDef, LightDef, PropDef } from '../arena-def';
@@ -469,7 +470,7 @@ export const FROSTWARTE: ArenaDef = {
   id: 'frostwarte',
   name: 'DIE FROSTWARTE',
   where: 'IN DER FROSTWARTE',
-  unlockMinutes: 3,
+  unlockWave: UNLOCK_WAVE,
   cells: FROST_CELLS,
   map: FROST_MAP,
   heights: FROST_HEIGHTS,

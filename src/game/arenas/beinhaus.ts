@@ -1,4 +1,5 @@
 // Arena 3: das Beinhaus.
+import { UNLOCK_WAVE } from '../data/waves';
 import { T } from '../../art/tiles/ids';
 import type { ArenaDef, LightDef } from '../arena-def';
 import { type CellType, h2 } from '../arena';
@@ -125,7 +126,7 @@ export const BEINHAUS: ArenaDef = {
   id: 'beinhaus',
   name: 'DAS BEINHAUS',
   where: 'IM BEINHAUS',
-  unlockMinutes: 3,
+  unlockWave: UNLOCK_WAVE,
   cells: BEIN_CELLS,
   map: BEIN_MAP,
   // in der Südgruft, mit Blick durch den Durchgang auf den Altar
