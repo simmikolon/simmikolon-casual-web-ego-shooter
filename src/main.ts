@@ -6,6 +6,7 @@ import { buildAtlas } from './gfx/atlas';
 import { buildTiles } from './art/tiles';
 import { T } from './art/tiles/ids';
 import { buildSprites } from './art/sprites';
+import { turmSprites } from './art/turm';
 import { buildFont } from './art/font';
 // (game.ts muss hier stehen, vor allem aus app/, dev/ und hud.ts: es legt fest, in welcher Folge Unwetter, Schnee und
 // Hölle beim Laden würfeln – daran hängen die Partien des Rauchtests)
@@ -47,7 +48,8 @@ function boot(): void {
   const perf = new Perf(r);
 
   const tiles = buildTiles();
-  const atlas = buildAtlas({ ...buildSprites(), ...buildFont() });
+  // (die Bilder des Turms kommen hinter alle anderen: so behalten die bisherigen ihren Platz in der Textur)
+  const atlas = buildAtlas({ ...buildSprites(), ...buildFont() }, turmSprites());
   if (params.get('debug') === 'art') {
     showArt(canvas, tiles.list, atlas);
     return;

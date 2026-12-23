@@ -10,6 +10,7 @@
 // Welle und Vorzeichen selbst (g.wave, g.cleared, g.mutator) sind Stand der Partie und bleiben in Game, ebenso der
 // Zorn (g.wrath, g.markChance): den braucht auch der Schaden.
 import type { Game } from '../game';
+import type { FloorDef } from '../arena-def';
 import { rand } from '../../core/util';
 import { BLOOD, S_CHASE, S_DOWN, S_DYING, S_SPAWN, SPAWN_TIME, WHITE } from '../common';
 import { ENEMIES, GOLD, type EType } from '../data/enemies';
@@ -28,6 +29,8 @@ import { THIEF_FROM } from './thief';
 const FODDER_BEAT = 0.25;
 /** Pulverfass: Blählinge kommen zu dritt und platzen schon bei einem Streifschuss der Nachbarn */
 const POWDER_PACK = 3;
+/** Turm: sind nur noch ahnungslose Posten übrig, machen sie sich nach so vielen Sekunden selbst auf die Suche */
+const POSTS_SEEK = 9;
 /** Der Zorn (g.wrath) macht die Brut schneller, ihren Nachschub dichter und hebt die Druckgrenze – aber nur bis hierhin. */
 const WRATH_SPEED = 0.01,
   WRATH_SPEED_MAX = 0.1,
@@ -86,6 +89,11 @@ export class Director {
   alive = 0;
   heads = 0;
   private field = 0;
+  /** Turm: so viele Posten ahnen noch nichts – und was sie kosten; sie stehen nicht im Gedränge */
+  posted = 0;
+  private postedCost = 0;
+  /** Turm: so lange (s) ist außer ahnungslosen Posten niemand mehr übrig */
+  private quietT = 0;
   /** Druck auf den Spieler und seine Grenze, wie der Regisseur sie zuletzt gemessen hat (für die Auswertung) */
   press = 0;
   pressCap = 0;
@@ -163,7 +171,7 @@ export class Director {
   /** So viel Platz ist noch, bis die Arena voll ist */
   get free(): number {
     let used = 0;
-    for (const e of this.g.enemies) if (e.state !== S_DYING) used += W.HEAD_OF[e.type] ?? 1;
+    for (const e of this.g.enemies) if (e.state !== S_DYING && !e.post) used += W.HEAD_OF[e.type] ?? 1;
     // (für das, was gleich aus einem Gallert schlüpft, bleibt Platz)
     for (const t of this.g.foot.hatching) used += 2 * (W.HEAD_OF[t] ?? 1);
     return this.crowd - used;
@@ -209,7 +217,7 @@ export class Director {
       this.hold = 8;
       return;
     }
-    this.progress = Math.max(this.progress, Math.min(1, 1 - (this.left + this.field) / Math.max(1, this.total)));
+    this.progress = Math.max(this.progress, Math.min(1, 1 - (this.left + this.field + this.postedCost) / Math.max(1, this.total)));
     if (this.left <= 0) {
       this.dryT += dt;
       this.finale(dt);
@@ -221,10 +229,16 @@ export class Director {
   /** Zählt, was lebt: Köpfe, Platz, Kosten – und was davon dem Spieler auf den Fersen ist. */
   private count(): void {
     const g = this.g;
-    this.alive = this.heads = this.field = this.press = 0;
+    this.alive = this.heads = this.field = this.press = this.posted = this.postedCost = 0;
     for (const e of g.enemies) {
       if (e.state === S_DYING || e.type === 'thief') continue;
       this.alive++;
+      if (e.post) {
+        // (wer noch auf Posten steht, kämpft nicht mit: er zählt weder zum Gedränge noch zum Druck)
+        this.posted++;
+        this.postedCost += e.def.cost;
+        continue;
+      }
       this.heads += W.HEAD_OF[e.type] ?? 1;
       this.field += e.def.cost;
       if (e.track <= TRACK_LOST && Math.hypot(e.x - g.x, e.z - g.z) < W.PRESS_R) this.press += e.def.cost;
@@ -276,6 +290,18 @@ export class Director {
       if (!g.foot.hatching.length) this.clear();
       return;
     }
+    if (this.posted > 0) {
+      // Turm: nur noch Posten übrig, die nichts ahnen – nach einer Weile machen sie sich selbst auf die Suche
+      this.quietT = this.alive === this.posted ? this.quietT + dt : 0;
+      if (this.quietT > POSTS_SEEK) {
+        this.quietT = 0;
+        g.gang.rouse();
+        g.popup = 'SIE SUCHEN DICH!';
+        g.popupCol = BLOOD;
+        g.popupT = 2;
+      }
+      return;
+    }
     if (g.kills !== this.killsWas || this.alive > W.LAST_FEW) this.stallT = 0;
     else this.stallT += dt;
     this.killsWas = g.kills;
@@ -288,7 +314,7 @@ export class Director {
     const g = this.g;
     this.stallT = 0;
     for (const e of g.enemies) {
-      if ((e.state !== S_CHASE && e.state !== S_DOWN) || e.type === 'thief') continue;
+      if ((e.state !== S_CHASE && e.state !== S_DOWN) || e.type === 'thief' || e.post) continue;
       if (Math.hypot(e.x - g.x, e.z - g.z) < 12 && g.arena.los(e.x, e.z, g.x, g.z, g.arena.shot)) continue;
       const p = e.type === 'bat' ? g.bat.swoopIn() : g.rifts.entry(true)!;
       e.x = p.x;
@@ -313,7 +339,7 @@ export class Director {
     if (g.rifts.list.length) g.rifts.list[this.surge % g.rifts.list.length].life = 0;
     if (!g.coreWaiting) {
       const core = g.altarCore();
-      g.popup = 'KERN AM ALTAR!';
+      g.popup = g.tower.on ? 'KERN AM DEPOT!' : 'KERN AM ALTAR!';
       g.popupCol = core.col;
       g.popupT = 1.8;
     }
@@ -328,6 +354,11 @@ export class Director {
     const D = g.diff;
     const w = g.wave;
     const lord = g.boss !== null || this.bossIn > 0;
+    // Turm: solange kein Posten Alarm geschlagen hat, rückt niemand nach
+    if (g.tower.on && !g.tower.alarm) {
+      this.hold = 8;
+      return;
+    }
     // (steht ein Fürst, zieht sein Gefolge ein – es zählt nicht zum Kontingent; nach seinem Banner erst mit ihm)
     if (g.boss ? g.boss.state === S_DYING || this.escortLeft <= 0 : this.left <= 0) {
       this.hold = 8;
@@ -341,7 +372,7 @@ export class Director {
     }
     if (this.gapT > 0) {
       // das Tal: Zeit, aufzuräumen – ist alles gefallen, geht es früher weiter
-      this.gapT -= dt * (this.alive === 0 ? 1.5 : 1);
+      this.gapT -= dt * (this.alive - this.posted === 0 ? 1.5 : 1);
       this.hold = 8;
       return;
     }
@@ -365,7 +396,7 @@ export class Director {
       this.total += more;
     }
     this.spawnT -= dt;
-    this.emptyT = this.alive === 0 ? this.emptyT + dt : 0;
+    this.emptyT = this.alive - this.posted === 0 ? this.emptyT + dt : 0;
     const P = W.PRESS;
     const cap =
       Math.min(P.max, P.base + P.wave * Math.min(w, P.knee) + P.late * D.ramp * Math.max(0, w - P.knee) + Math.min(WRATH_PRESS_MAX, WRATH_PRESS * g.wrath)) *
@@ -436,6 +467,10 @@ export class Director {
   /** Die nächste Welle beginnt: Kontingent, Banner, Vorzeichen; dazu stellt sie Sonderwaffe, Langfinger und Rotten. */
   private startWave(): void {
     const g = this.g;
+    if (g.tower.floor) {
+      this.startFloor(g.tower.floor);
+      return;
+    }
     g.wave++;
     if (!this.called) {
       if (this.streak > 1) {
@@ -494,6 +529,40 @@ export class Director {
     if (g.squads.left > 0) g.squads.due = rand(...W.SQUAD_PAUSE.first);
   }
 
+  /**
+   * Turm: eine Etage ist eine einzige Welle. Ihr Kontingent ist die Verstärkung, die nachrückt; die Posten
+   * stehen schon da (mechanics/tower.ts) und zählen für die Leiste mit. Kein Fürst, kein Vorzeichen, keine
+   * Rotten, kein Pakt – aber so schnell und so dicht wie die Welle, die `grade` nennt.
+   */
+  private startFloor(f: FloorDef): void {
+    const g = this.g;
+    g.wave = f.grade;
+    this.called = false;
+    this.wide = W.wideOf(g.arena.openCells.length);
+    this.plan = f.plan;
+    this.phase = 'herald';
+    this.waveT = this.dryT = this.stallT = this.emptyT = this.astrayT = this.gapT = this.callT = this.restT = this.quietT = 0;
+    this.surge = this.progress = this.spawnT = 0;
+    this.lordDone = true;
+    this.speedMul = (1 + Math.min(W.SPEED_MAX, (Math.min(g.wave, W.SPEED_KNEE) - 1) * W.SPEED + Math.max(0, g.wave - W.SPEED_KNEE) * W.SPEED_LATE)) * g.diff.speed;
+    const def = g.arena.def;
+    g.banner = 'ETAGE ' + f.no + ': ' + def.name;
+    g.bannerCol = WHITE;
+    g.bannerSub = def.tip ?? '';
+    g.bannerSubCol = def.tipCol ?? WHITE;
+    g.bannerT = 4.5;
+    g.wards = Math.max(g.wards, g.perks.ward);
+    this.armIn = g.arms.none ? 0 : W.ARM_DELAY;
+    this.setMutator(null);
+    this.left = f.plan.cost * g.diff.flow;
+    this.total = this.left + g.tower.garrison;
+    this.growth = this.escortLeft = 0;
+    this.budget = 1 + 0.25 * g.wave;
+    g.thief.due = g.squads.due = g.squads.left = 0;
+    // am Depot liegt von Anfang an ein Kern bereit
+    if (!g.coreWaiting) g.altarCore();
+  }
+
   /** Der Pakt der Kolosse: sie kommen zu jedem Schub obendrauf (nicht aus dem Kontingent), so viele hineinpassen. */
   private pactBrutes(): void {
     const n = this.fit('brute', this.g.pact.load.brutes ?? 0);
@@ -510,6 +579,16 @@ export class Director {
   /** Geschafft: das Unwetter legt sich, die Belohnung kommt, die Pause beginnt. */
   private clear(): void {
     const g = this.g;
+    if (g.tower.on) {
+      // Turm: die Etage ist gesichert – es kommt keine nächste Welle, der Aufzug gibt die Fahrt frei
+      this.phase = 'rest';
+      this.progress = 1;
+      this.armIn = this.budget = 0;
+      g.cleared = Math.max(g.cleared, g.wave);
+      g.settleArena();
+      g.tower.secure();
+      return;
+    }
     const lord = Director.lordWave(g.wave);
     this.phase = 'rest';
     this.restT = lord ? W.REST_TIME_LORD : W.REST_TIME;
@@ -541,6 +620,11 @@ export class Director {
   /** Pause: die Uhr läuft ab – oder der Spieler bleibt am Altar stehen und ruft die nächste Welle selbst. */
   private rest(dt: number): void {
     const g = this.g;
+    if (g.tower.on) {
+      // Turm: keine Pausen – die Etage beginnt sofort, und nach ihr kommt nur noch der Aufzug
+      if (!g.tower.secured) this.startWave();
+      return;
+    }
     this.restAge += dt;
     // (solange die Wahl eines Segens oder Pakts aussteht, wartet die nächste Welle)
     if (g.choiceT > 0 || g.pact.offer) return;
@@ -608,6 +692,19 @@ export class Director {
     // (in härteren Arenen kommen die gefährlichen Arten früher)
     const w = g.wave + g.diff.early;
     if (this.only) return this.only;
+    const cast = g.tower.floor?.cast;
+    if (cast) {
+      // Turm: die Besetzung der Etage – von jeder Art nie mehr als ihr Höchstmaß zugleich
+      let sum = 0;
+      const fits = cast.filter((c) => g.enemies.reduce((n, e) => n + (e.type === c.type && e.state !== S_DYING ? 1 : 0), 0) < c.max && !this.banned.has(c.type));
+      for (const c of fits) sum += c.weight;
+      let r = Math.random() * sum;
+      for (const c of fits) {
+        r -= c.weight;
+        if (r <= 0) return c.type;
+      }
+      return cast[0].type;
+    }
     if (g.mutator === 'swarm') return 'skull';
     if (g.mutator === 'powder') return Math.random() < 0.7 ? 'bloater' : 'grunt';
     // von den Besonderen sind nie zu viele zugleich unterwegs

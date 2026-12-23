@@ -23,7 +23,7 @@ export class Bot {
   /** Richtung (Welt, normiert) zum Ziel – in Arenen mit Glut, Treppen oder Fallgittern und im verwinkelten Labor auf dem Fußweg dorthin. */
   private path(g: Game, gx: number, gz: number): void {
     const A = g.arena;
-    if (!A.hasLava && !A.hasHeights && A.gates.length === 0 && g.lab.lasers.length === 0) {
+    if (!A.hasLava && !A.hasHeights && A.gates.length === 0 && g.lab.lasers.length === 0 && !g.tower.on) {
       const l = Math.hypot(gx - g.x, gz - g.z) || 1;
       this.dir.x = (gx - g.x) / l;
       this.dir.z = (gz - g.z) / l;
@@ -154,6 +154,32 @@ export class Bot {
         gmz = this.dir.x * fx + this.dir.z * fz;
         gmx = -this.dir.x * fz + this.dir.z * fx;
         seek = true;
+      }
+    }
+    // Turm: ist niemand in Sicht, sucht er den Nächsten auf (durch Türen und Flure) – und ist die Etage
+    // gesichert, steigt er in den Aufzug
+    let hunt = false;
+    if (g.tower.floor && !seek && !target) {
+      let goal: { x: number; z: number } | null = null;
+      if (g.tower.secured) goal = g.tower.stage === 0 ? g.tower.floor.exit : null;
+      else {
+        let best = 1e9;
+        for (const e of g.enemies) {
+          if (e.state === 4) continue;
+          const f = g.arena.flowWalk[Math.floor(e.z) * g.arena.w + Math.floor(e.x)];
+          if (f >= 0 && f < best) {
+            best = f;
+            goal = e;
+          }
+        }
+      }
+      if (goal) {
+        this.path(g, goal.x, goal.z);
+        const fx = Math.cos(g.yaw),
+          fz = Math.sin(g.yaw);
+        gmz = this.dir.x * fx + this.dir.z * fz;
+        gmx = -this.dir.x * fz + this.dir.z * fx;
+        seek = hunt = true;
       }
     }
     // Entladung, wenn es eng wird
@@ -330,6 +356,14 @@ export class Bot {
     }
     // Pause: er wartet abseits des Altars – wer dort stehen bleibt, ruft die nächste Welle
     if (g.director.resting && !seek) away(g.arena.def.altar.x, g.arena.def.altar.z, 3.6);
+    // (auf der Suche im Turm blickt er dorthin, wohin er geht)
+    if (!aim && hunt) {
+      const d = angDiff(Math.atan2(this.dir.z, this.dir.x), g.yaw);
+      const turn = clamp(d, -this.skill.turn * dt, this.skill.turn * dt);
+      const fx = Math.cos(g.yaw + turn),
+        fz = Math.sin(g.yaw + turn);
+      return this.dash(g, this.safe(g, { mx: flee ? fmx : -this.dir.x * fz + this.dir.z * fx, mz: flee ? fmz : this.dir.x * fx + this.dir.z * fz, turn, fire: false, alt, dash }));
+    }
     if (!aim) return this.dash(g, this.safe(g, { mx: flee ? fmx : seek ? gmx : 0, mz: flee ? fmz : seek ? gmz : 0.6, turn: 1.8 * dt, fire: false, alt, dash }));
     const diff = angDiff(Math.atan2(aim.z - g.z, aim.x - g.x) + this.noise, g.yaw);
     const side = Math.sin(g.time * 0.6) > 0 ? 1 : -1;

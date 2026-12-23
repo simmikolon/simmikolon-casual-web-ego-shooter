@@ -20,6 +20,9 @@ export class Progress {
   readonly bestTime = ARENAS.map((_, i) => DIFFICULTIES.map((_d, d) => store.get(keyOf('wtime', i, d), 0)));
   /** welche Arenen offen sind */
   readonly open = ARENAS.map((a, i) => i === 0 || a.unlockWave <= 0 || params.has('unlock') || store.get('open.' + a.id, 0) !== 0);
+  /** Turmsturm: Bestwert je Schwierigkeitsgrad – und ob der Turm darin schon bezwungen ist */
+  readonly towerBest = DIFFICULTIES.map((d) => store.get('turm.best@' + d.id, 0));
+  readonly towerWon = DIFFICULTIES.map((d) => store.get('turm.sieg@' + d.id, 0) !== 0);
   /** die laufende bzw. letzte Partie hat einen neuen Bestwert gebracht */
   newBest = false;
   /** in dieser Partie freigeschaltete Arena (-1 = keine) */
@@ -47,6 +50,19 @@ export class Progress {
     this.audio.unlock();
     // der Autopilot spielt nur zur Probe – er schaltet nichts dauerhaft frei
     if (!this.bot) store.set('open.' + ARENAS[n].id, 1);
+  }
+
+  /** Turmsturm: merkt den Bestwert der Partie (je Schwierigkeitsgrad) und ob der Turm bezwungen wurde. */
+  recordTower(g: Game, played: number, won: boolean): void {
+    if (g.score > this.towerBest[played]) {
+      this.towerBest[played] = g.score;
+      this.newBest = true;
+      if (!this.bot) store.set('turm.best@' + DIFFICULTIES[played].id, g.score);
+    }
+    if (won && !this.towerWon[played]) {
+      this.towerWon[played] = true;
+      if (!this.bot) store.set('turm.sieg@' + DIFFICULTIES[played].id, 1);
+    }
   }
 
   /** Merkt Bestwert und längste Zeit der Partie (je Arena und Schwierigkeitsgrad). */

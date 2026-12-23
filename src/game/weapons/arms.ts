@@ -100,12 +100,26 @@ export class Arms {
     return this.last;
   }
 
+  /** Turmsturm: die Sonderwaffe fährt mit in die nächste Etage (Game.inherit). */
+  inherit(prev: Arms): void {
+    this.kind = prev.kind;
+    this.ammo = prev.ammo;
+    this.out = prev.out;
+    this.up = prev.up;
+    this.bag = [...prev.bag];
+    this.last = prev.last;
+    this.told = new Set(prev.told);
+    this.log = { ...prev.log };
+  }
+
   /** Legt eine Sonderwaffe in die Arena: ein Stück weg vom Spieler, aber zu Fuß erreichbar. Eine liegengebliebene verschwindet. */
   spawn(kind: WeaponKind = this.next()): void {
     const g = this.g;
     if (g.dead) return;
     const w = WEAPONS[kind];
-    const at = g.arena.randomOpen(g.x, g.z, 5, 13, 26);
+    let at = g.arena.randomOpen(g.x, g.z, 5, 13, 26);
+    // (im Turm nicht in den Aufzug nach oben: der ist verriegelt, bis die Etage gesichert ist)
+    for (let tries = 0; tries < 8 && g.tower.inExit(at.x, at.z); tries++) at = g.arena.randomOpen(g.x, g.z, 5, 13, 26);
     g.pickups = g.pickups.filter((p) => p.kind !== 'arm');
     const y = g.arena.groundAt(at.x, at.z);
     g.pickups.push({ x: at.x, y: y + 0.45, z: at.z, kind: 'arm', core: 'split', arm: kind, t: 0, ttl: ARM_TTL, orbit: false, homing: false });

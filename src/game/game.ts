@@ -22,6 +22,7 @@ import { BLOOD, BURN_TIME, CANDLE, DASH_STEP, EMBER_COLS, EYE, FLAME, FROST, GRA
 import { FLOOD_SLOW, Flood, SPRAY, WATER_SLOW } from './mechanics/flood';
 import { Gates } from './mechanics/gates';
 import { Doors } from './mechanics/doors';
+import { Tower } from './mechanics/tower';
 import { Mist } from './mechanics/mist';
 import { Seals } from './mechanics/seals';
 import { Torch } from './mechanics/torch';
@@ -44,6 +45,7 @@ import { Toad } from './ai/toad';
 import { Flayer } from './ai/flayer';
 import { Bat, BAT_HEART, BAT_STOOP } from './ai/bat';
 import { DOWN_GRACE, Foot } from './ai/foot';
+import { Gang } from './ai/gang';
 import { Shots } from './ai/shots';
 import { Lord } from './ai/lord';
 import { Pact } from './ai/pact';
@@ -349,7 +351,7 @@ export class Game {
   /** drei Segen zur Wahl – solange das gesetzt ist, hält die Hauptschleife das Spiel an */
   choice: PerkId[] | null = null;
   /** woher die Wahl kommt: vom gefallenen Fürsten, von der vollen Seelenschale oder aus einem erfüllten Pakt */
-  choiceWhy: 'lord' | 'altar' | 'pact' = 'lord';
+  choiceWhy: 'lord' | 'altar' | 'pact' | 'lift' = 'lord';
   /** > 0: gleich darf gewählt werden */
   choiceT = 0;
   /** so viele Segen aus Pakten stehen noch aus: sie kommen, sobald keine andere Wahl ansteht */
@@ -407,6 +409,8 @@ export class Game {
   readonly torch = new Torch(this);
   /** Steintüren (mechanics/doors.ts) */
   readonly doors = new Doors(this);
+  /** Modus Turmsturm: Posten, Alarm, Aufzug (mechanics/tower.ts) – in den Arenen aus */
+  readonly tower = new Tower(this);
   /** Nebel und Nebelflut (mechanics/mist.ts) */
   readonly mist = new Mist(this);
 
@@ -485,6 +489,8 @@ export class Game {
   readonly flayer = new Flayer(this);
   readonly bat = new Bat(this);
   readonly foot = new Foot(this);
+  /** die Bande im Turm: Schütze, Brecher, Posten */
+  readonly gang = new Gang(this);
   readonly shots = new Shots(this);
   readonly squads = new Squads(this);
   readonly brood = new Brood(this);
@@ -534,8 +540,63 @@ export class Game {
     }
     this.lab.init();
     this.mist.init();
+    this.tower.init();
     this.torch.yaw = this.yaw;
     this.arena.computeFlow(this.x, this.z);
+  }
+
+  /**
+   * Turmsturm: der Spieler kommt mit dem Aufzug aus der Etage darunter – Leben, Verstärkungen, Waffen, Kern,
+   * Punkte und Zähler fahren mit. Für eine frisch geladene Partie, bevor sie zum ersten Mal läuft.
+   */
+  inherit(prev: Game): void {
+    this.hp = prev.hp;
+    this.maxHp = prev.maxHp;
+    this.lives = prev.lives;
+    this.lifeStock = prev.lifeStock;
+    this.lifeLost = prev.lifeLost;
+    this.lifeCool = prev.lifeCool;
+    this.score = prev.score;
+    this.kills = prev.kills;
+    this.time = prev.time;
+    this.perks = { ...prev.perks };
+    this.perkList = [...prev.perkList];
+    this.wards = Math.max(prev.wards, prev.perks.ward);
+    this.heat = prev.heat;
+    this.level = prev.level;
+    this.bestLevel = prev.bestLevel;
+    this.bestMulti = prev.bestMulti;
+    this.eliteKills = prev.eliteKills;
+    this.core = prev.core;
+    this.coreT = prev.coreT;
+    this.coreRefill = prev.coreRefill;
+    this.coreBag = [...prev.coreBag];
+    this.lastCore = prev.lastCore;
+    this.coreKnown = new Set(prev.coreKnown);
+    this.coreTold = new Set(prev.coreTold);
+    this.coreLog = { ...prev.coreLog };
+    this.corePicks = prev.corePicks;
+    this.powerPicks = prev.powerPicks;
+    this.lifePicks = prev.lifePicks;
+    this.revives = prev.revives;
+    this.dashes = prev.dashes;
+    this.introMet = new Set(prev.introMet);
+    this.learned = new Set(prev.learned);
+    this.arms.inherit(prev.arms);
+    // (was eben im Aufzug gewählt wurde, steht noch kurz im Bild)
+    this.popup = prev.popup;
+    this.popupCol = prev.popupCol;
+    this.popupT = prev.popupT;
+    this.iframes = prev.iframes;
+    // hält die Kabine dort, wo sie unten stand, steht man in ihr, wie man eingestiegen ist
+    const f = prev.tower.floor,
+      s = this.arena.def.start;
+    if (f && Math.abs(s.x - f.exit.x) < f.exit.r && Math.abs(s.z - f.exit.z) < f.exit.r && !this.arena.collides(prev.x, prev.z, PLAYER_R)) {
+      this.x = prev.x;
+      this.z = prev.z;
+      this.yaw = prev.yaw;
+      this.arena.computeFlow(this.x, this.z);
+    }
   }
 
   /** Stellt den Spieler an eine Stelle (für Sichtprüfungen). */
@@ -689,6 +750,7 @@ export class Game {
       else this.gates.update(dt);
     }
     if (A.doors.length > 0) this.doors.update(dt);
+    if (this.tower.on) this.tower.update(dt);
     if (A.hasDark) this.torch.update(dt);
     if (A.hasMist) this.mist.update(dt);
     this.flood.update(dt);
@@ -1144,6 +1206,11 @@ export class Game {
     e.state = S_DYING;
     e.t = 0;
     e.flash = 1;
+    // (im Turm hören es die Posten nebenan, wenn einer fällt – und spätestens jetzt ist Alarm)
+    if (d.human) {
+      this.gang.cry(e.x, e.z);
+      this.tower.raise();
+    }
     const cy = e.y + d.fly + d.h * 0.5;
     const lord = e.type === 'lord';
     const big = e.type === 'brute' || lord;
@@ -1339,7 +1406,12 @@ export class Game {
   // ---------------------------------------------------------------- Segen
 
   /** Stellt bis zu drei Segen zur Wahl, die noch nicht ausgereizt sind. */
-  private offer(why: 'lord' | 'altar' | 'pact'): void {
+  /** Turmsturm: im Aufzug nach oben gibt es eine Verstärkung zur Wahl. */
+  liftChoice(): void {
+    this.offer('lift');
+  }
+
+  private offer(why: 'lord' | 'altar' | 'pact' | 'lift'): void {
     if (this.dead) return;
     this.choiceWhy = why;
     const pool = PERK_IDS.filter((id) => this.perks[id] < PERKS[id].max);
@@ -1451,6 +1523,8 @@ export class Game {
    * geholt ist – die Seelen dafür sammeln sich derweil weiter.
    */
   private checkBoon(): void {
+    // (im Turm gibt es keine Seelenschale: die Verstärkung wählt man im Aufzug)
+    if (this.tower.on) return;
     if (this.souls < this.soulGoal || this.dead || this.boonWaiting || !this.perkLeft) return;
     this.souls -= this.soulGoal;
     this.boonsDue++;
@@ -1950,6 +2024,7 @@ export class Game {
     if (A.hasScene) this.scene.lights(r, cam, time);
     if (A.sealed) this.seals.lights(L, cam, time, dk, reach);
     if (!A.sealed) this.gates.lights(L, time, dk);
+    if (this.tower.on) this.tower.lights(L, time);
     this.shots.lights(L);
     lootLights(this, L);
     this.blades.lights(L);
@@ -1961,6 +2036,7 @@ export class Game {
     if (A.hasScene) this.scene.draw(r, cam, time, rx, rz);
     if (this.lab.lasers.length || this.lab.tanks.length) this.lab.draw(r, cam, time, rx, rz);
     if (A.doors.length > 0) this.doors.draw(r, cam, time);
+    if (this.tower.on) this.tower.draw(r, time, rx, rz);
     if (A.hasMist) this.mist.draw(r, cam, time, rx, rz);
     if (A.sealed) this.seals.draw(r, time);
     else if (A.gates.length > 0) this.gates.draw(r, time);
@@ -1972,7 +2048,7 @@ export class Game {
 
     // ---- was sie werfen und rufen, und die Beute
     this.flayer.draw(r, cam, rx, rz);
-    this.shots.draw(r, time, rx, rz);
+    this.shots.draw(r, cam, time, rx, rz);
     this.toad.drawGlobs(r, time, rx, rz);
     this.lord.draw(r, cam, time);
     drawLoot(this, r, cam, time, rx, rz);

@@ -11,6 +11,7 @@ import { S_DOWN, S_DYING, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, WHITE } 
 import { BILE, BLAZE, GAZE, GOLD, GRAVE, KEEN, MARKS, WINE, WISP } from '../data/enemies';
 import { ALB_EYES, ALB_FAINT, ALB_NEAR } from '../ai/alb';
 import { DOWN_STIR, DOWN_TIME, HOP_AIR } from '../ai/foot';
+import { AIM_LOCK, GUN_Y, HEAVY_AIM } from '../ai/gang';
 import { ACT_BLINK, BLINK_TIME, BOSS_RAGE } from '../ai/lord';
 import { FADE_TIME } from '../ai/wraith';
 
@@ -22,6 +23,9 @@ const FRENZY_TINT: RGB = [1.1, 0.74, 0.5];
 const FROST_TINT: RGB = [0.6, 0.82, 1.15];
 /** Der Flügelschlag der Blutschwinge: oben, gestreckt, unten, gestreckt */
 const BAT_FLAP = ['bat0', 'bat1', 'bat2', 'bat1'] as const;
+/** Laservisier der Schützen im Turm, Mündungsfeuer */
+const LASER: RGB = [1, 0.1, 0.08];
+const MUZZLE: RGB = [1, 0.74, 0.3];
 const tmpL: [number, number, number] = [1, 1, 1];
 const tmpTint: [number, number, number] = [1, 1, 1];
 
@@ -55,6 +59,10 @@ export function broodLights(g: Game, L: LightSet, time: number): void {
       // die Blutschwinge schreit: ihr Rachen glüht auf – und bleibt im Sturz offen
       const k = (e.state === S_WINDUP ? Math.min(1, e.t / e.def.windup) : 1) * 0.55;
       L.add(e.x, e.y + e.def.fly - 0.5, e.z, 3.2, WINE[0] * k, WINE[1] * k, WINE[2] * k);
+    } else if (e.def.human && e.fuse > 0 && e.state !== S_DYING) {
+      // die Bande im Turm: Mündungsfeuer erhellt den Raum
+      const k = e.type === 'heavy' ? 1.5 : 1;
+      L.add(e.x, e.y + GUN_Y, e.z, 4.2 * k, MUZZLE[0] * k, MUZZLE[1] * k, MUZZLE[2] * k);
     }
   }
 }
@@ -136,6 +144,19 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
         name = Math.floor(time * 17 + e.seed) & 1 ? 'bat0' : 'bat2';
       } else name = BAT_FLAP[Math.floor(e.anim * d.animRate) & 3];
     }
+    if (d.human) {
+      // die Bande im Turm: Posten stehen still; wer feuert, zeigt sein Mündungsfeuer
+      if (e.post && e.state !== S_WINDUP) name = d.frames[0];
+      if (e.type === 'gunner') {
+        if (e.fuse > 0) name = 'gunnerF';
+        else if (e.state === S_RECOVER && e.volley > 0) name = d.attack;
+      } else if (e.type === 'heavy') {
+        if (e.fuse > 0) name = 'heavyF';
+        else if (e.state === S_RECOVER && e.act === 1 && e.t < 0.3) name = d.attack;
+        // der Kolbenhieb: er reckt sich
+        else if (e.state === S_WINDUP && e.act === 0) sh = 1 + 0.07 * Math.min(1, e.t / d.windup);
+      }
+    }
     if (e.state === S_SPAWN && e.type === 'revenant' && e.lives === 0) {
       // das Gebein fügt sich zusammen: er richtet sich aus dem Haufen auf
       const k = Math.min(1, e.t / e.spawnT);
@@ -143,6 +164,9 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       else sh = 0.5 + 0.5 * ((k - 0.4) / 0.6);
       glow = 0.6 * (1 - k);
       r.add.disc(rx, rz, e.x, e.y + d.h * 0.35, e.z, d.w * (0.9 - k * 0.3), GRAVE[0], GRAVE[1], GRAVE[2], (1 - k) * 0.5);
+    } else if (e.state === S_SPAWN && d.human) {
+      // ein Mensch tritt nicht aus dem Licht: er steht einfach in der Tür
+      alpha = Math.min(1, e.t / e.spawnT);
     } else if (e.state === S_SPAWN) {
       alpha = Math.min(1, e.t / e.spawnT);
       glow = 1 - alpha;
@@ -155,6 +179,14 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
         const end = e.dieT - 0.3;
         alpha = e.t < end ? 1 : Math.max(0, 1 - (e.t - end) / 0.3);
         flash = 0.4 + 0.4 * Math.sin(e.t * 55);
+      } else if (d.human) {
+        // ein Mensch zerfällt nicht: er sackt zusammen und bleibt einen Augenblick liegen
+        const k = e.t / e.dieT;
+        const down = Math.min(1, k * 2.2);
+        sh = 1 - 0.8 * down * down;
+        sw = 1 + 0.25 * down;
+        alpha = k < 0.65 ? 1 : 1 - (k - 0.65) / 0.35;
+        flash = 0.6 * Math.max(0, 1 - k * 5);
       } else {
         // zerfällt in Pixel; nah an der Kamera gedämpft, sonst blendet es
         alpha = 1 - e.t / e.dieT;
@@ -293,6 +325,28 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
         r.add.beam(e.x, ey, e.z, bx, by, bz, cam.x, cam.y, cam.z, 0.02 + 0.1 * k, 1, 0.75, 0.5, k);
         r.add.disc(rx, rz, e.x, ey, e.z, 0.6 * k, 1, 0.6, 0.35, 0.8 * k);
       }
+    }
+    if (d.human && e.state === S_WINDUP && (e.type === 'gunner' || (e.type === 'heavy' && e.act === 1))) {
+      // er legt an: beim Schützen ein Laservisier, das dem Spieler folgt und dann einrastet – der
+      // Brecher hebt die Flinte, an ihrer Mündung glimmt es auf
+      const k = Math.min(1, e.t / (e.type === 'gunner' ? d.windup : HEAVY_AIM));
+      const locked = k >= AIM_LOCK;
+      const my = y + GUN_Y * d.h;
+      const mx = e.x + e.leapX * 0.36 * d.w,
+        mz = e.z + e.leapZ * 0.36 * d.w;
+      if (e.type === 'gunner') {
+        let len = A.ray(mx, mz, e.leapX, e.leapZ, 24, A.shot);
+        // läuft der Strich auf die Kamera zu, endet er kurz davor (sonst füllte er das Bild)
+        const along = (cam.x - mx) * e.leapX + (cam.z - mz) * e.leapZ;
+        const off = Math.abs((cam.x - mx) * e.leapZ - (cam.z - mz) * e.leapX);
+        if (along > 0 && along < len && off < 0.45) len = Math.max(0.1, along - 0.55);
+        const fl = locked ? 0.75 + 0.25 * Math.sin(time * 70) : 1;
+        r.add.beam(mx, my, mz, mx + e.leapX * len, my, mz + e.leapZ * len, cam.x, cam.y, cam.z, locked ? 0.016 : 0.008, LASER[0], LASER[1], LASER[2], (locked ? 0.85 : 0.3 + 0.3 * k) * fl);
+        r.add.disc(rx, rz, mx, my, mz, locked ? 0.09 : 0.05, LASER[0], LASER[1], LASER[2], (locked ? 0.9 : 0.5) * fl);
+      } else r.add.disc(rx, rz, mx, my, mz, 0.06 + 0.1 * k, MUZZLE[0], MUZZLE[1], MUZZLE[2], (0.25 + 0.5 * k) * (locked ? 0.7 + 0.3 * Math.sin(time * 60) : 1));
+    } else if (d.human && e.fuse > 0 && e.state !== S_DYING) {
+      // Mündungsfeuer: ein Lichtfleck vor dem Lauf
+      r.add.disc(rx, rz, e.x + e.leapX * 0.4 * d.w, y + GUN_Y * d.h, e.z + e.leapZ * 0.4 * d.w, e.type === 'heavy' ? 0.3 : 0.17, MUZZLE[0], MUZZLE[1], MUZZLE[2], 0.6);
     }
     r.world.billboard(r.rects[name], rx, rz, e.x, y + lift, e.z, d.w * sw, d.h * sh, tmpL, tint, body, flash, glow, flip);
     if (e.veil > 0.01 && e.state !== S_DYING) {

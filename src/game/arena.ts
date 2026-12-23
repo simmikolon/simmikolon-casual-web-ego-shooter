@@ -62,6 +62,11 @@ export interface CellType {
    */
   roofTex?: Tex;
   /**
+   * ... und ihre Höhe, wo die Nachbarn sie nicht verraten: mitten in einer breiten Tafel hat ein Block keine
+   * offene Zelle neben sich. Ohne Angabe gilt die höchste Decke der offenen Nachbarn.
+   */
+  roofY?: number | ((x: number, z: number) => number);
+  /**
    * Finsternis: hierher dringt kein Himmelslicht (`shade` -1, wenn nicht anders angegeben), und wer
    * hier steht, schaltet von selbst die Taschenlampe ein.
    */
@@ -105,6 +110,8 @@ export interface Door {
   moving: number;
   /** so lange bleibt sie noch offen, nachdem der Letzte gegangen ist */
   hold: number;
+  /** verriegelt: sie öffnet sich für niemanden (der Aufzug im Turm, solange die Etage nicht gesichert ist) */
+  locked?: boolean;
 }
 
 /** Ein Fallgitter: sperrt einen Durchgang zwischen zwei Räumen, solange es unten ist. */
@@ -1091,11 +1098,13 @@ export class Arena {
           else if (this.hasHeights && c.height <= 2) flat(x, z, base[i] + c.height, this.def.capTex ?? T.TRIM, 1, 1);
           if (c.roofTex !== undefined) {
             // unter einem Dach: die Decke der Halle zieht sich über den Block hinweg
-            let lim = 0;
-            for (const [ex, ez] of DIRS) {
-              const j = (z + ez) * w + x + ex;
-              if (x + ex < 0 || z + ez < 0 || x + ex >= w || z + ez >= h || this.solid[j]) continue;
-              lim = Math.max(lim, ceilY[j]);
+            let lim = c.roofY === undefined ? 0 : typeof c.roofY === 'number' ? c.roofY : c.roofY(x, z);
+            if (c.roofY === undefined) {
+              for (const [ex, ez] of DIRS) {
+                const j = (z + ez) * w + x + ex;
+                if (x + ex < 0 || z + ez < 0 || x + ex >= w || z + ez >= h || this.solid[j]) continue;
+                lim = Math.max(lim, ceilY[j]);
+              }
             }
             if (lim > base[i] + c.height) flat(x, z, lim, texOf(c.roofTex, x, z), -1, 0);
           }

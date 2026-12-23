@@ -5,10 +5,12 @@ import type { Audio } from '../audio';
 import { Bot } from '../bot';
 import { clamp } from '../core/util';
 import type { Renderer } from '../gfx/renderer';
+import type { ArenaDef } from '../game/arena-def';
 import { ARENAS } from '../game/arenas';
 import { DIFFICULTIES, DIFF_DEFAULT } from '../game/difficulty';
 import { Game } from '../game/game';
 import { Helm } from '../game/helm';
+import { FLOORS } from '../game/tower';
 import { MENU_START, PAUSE_RESUME, type Mode } from '../hud';
 import type { Input } from '../input';
 import { params } from '../params';
@@ -38,8 +40,20 @@ export class App {
   sel: number;
   /** gewählter Schwierigkeitsgrad */
   dsel: number;
-  /** Arena, deren Geometrie gerade geladen ist (= die der laufenden bzw. letzten Partie) */
+  /** Arena der laufenden bzw. letzten Partie in den Arenen */
   shown = -1;
+  /** das Level (Arena oder Etage), dessen Geometrie gerade geladen ist */
+  private level = '';
+  /** Modus Turmsturm statt der Arenen: im Titel gewählt, gilt für die laufende Partie */
+  tower = false;
+  /** Etage (ab 0), auf der der Turm beginnt – im Titel und nach dem Ende gewählt ... */
+  floorSel = 0;
+  /** ... die, auf der die laufende Partie steht, und die, auf der sie begonnen hat */
+  floor = 0;
+  private floorFrom = 0;
+  /** der Turm ist bezwungen: das Ergebnis nach der obersten Etage – und seit wann es steht (s) */
+  won = false;
+  wonT = 0;
   /** Schwierigkeitsgrad der laufenden bzw. letzten Partie – für ihn zählen ihre Punkte */
   played: number;
   /** die Maus war in dieser Partie schon eingefangen – lässt sie los, wird pausiert */
@@ -79,10 +93,17 @@ export class App {
       if (d >= 0) this.dsel = d;
     }
 
-    // (load baut sie gleich noch einmal; aber schon die erste zieht Zufallszahlen, und an deren Folge hängt der Rauchtest)
-    this.game = new Game(ARENAS[this.sel], audio, DIFFICULTIES[this.dsel]);
+    // ---- Modus: gemerkt wie die Arena – aber nicht, wenn die Adresse etwas testet. ?modus=turm (oder ?etage=2)
+    // wählt für diesen Besuch den Turm, ?arena=… die Arenen
+    this.tower = store.get('modus', 0) === 1 && want === null && !this.bot && !this.zoo && !params.has('sim');
+    const wantFloor = params.get('etage');
+    if (params.get('modus') === 'turm' || wantFloor !== null) this.tower = true;
+    if (wantFloor !== null) this.floorSel = clamp(Math.round(Number(wantFloor) || 1) - 1, 0, FLOORS.length - 1);
+
+    // (fresh baut sie gleich noch einmal; aber schon die erste zieht Zufallszahlen, und an deren Folge hängt der Rauchtest)
+    this.game = new Game(this.def, audio, DIFFICULTIES[this.dsel]);
     this.played = this.dsel;
-    this.load(this.sel);
+    this.fresh();
     this.settings = new Settings(input, audio);
     this.helm = new Helm();
   }
@@ -92,25 +113,85 @@ export class App {
     return this.mode === 'title' || (this.mode === 'settings' && this.settingsMenu.from === 'title');
   }
 
-  /** Baut eine frische Partie in Arena i und lädt deren Geometrie, falls gerade eine andere zu sehen ist. */
-  load(i: number): void {
-    this.game = new Game(ARENAS[i], this.audio, DIFFICULTIES[this.dsel]);
-    this.played = this.dsel;
-    if (this.shown !== i) {
-      this.r.setLevel(this.game.arena.mesh, this.game.arena.lightMap, this.game.arena.w, this.game.arena.h);
-      this.shown = i;
-    }
-    this.audio.setKey(ARENAS[i].musicKey ?? 0);
+  /** Wo die nächste Partie beginnt: in der gewählten Arena – im Turm auf der gewählten Etage */
+  get def(): ArenaDef {
+    return this.tower ? FLOORS[this.floorSel] : ARENAS[this.sel];
   }
 
-  /** Beginnt eine Partie in der gewählten Arena. */
+  /** Darf die Partie beginnen? Eine Arena kann noch gesperrt sein; der Turm steht immer offen. */
+  get canStart(): boolean {
+    return this.tower || this.progress.open[this.sel];
+  }
+
+  /** So viele stehen zur Wahl: Arenen – im Turm Etagen, auf denen man beginnen kann */
+  get choices(): number {
+    return this.tower ? FLOORS.length : ARENAS.length;
+  }
+
+  /** Baut eine frische Partie in diesem Level und lädt dessen Geometrie, falls gerade ein anderes zu sehen ist. */
+  private enter(def: ArenaDef): void {
+    this.game = new Game(def, this.audio, DIFFICULTIES[this.dsel]);
+    if (this.level !== def.id) {
+      this.r.setLevel(this.game.arena.mesh, this.game.arena.lightMap, this.game.arena.w, this.game.arena.h);
+      this.level = def.id;
+    }
+    this.audio.setKey(def.musicKey ?? 0);
+  }
+
+  /** Baut eine frische Partie in Arena i. */
+  load(i: number): void {
+    this.enter(ARENAS[i]);
+    this.played = this.dsel;
+    this.shown = i;
+  }
+
+  /** Turmsturm: baut eine frische Partie auf Etage n (ab 0). Mit `from` fährt mit, was der Spieler von unten mitbringt. */
+  loadFloor(n: number, from?: Game): void {
+    this.enter(FLOORS[n]);
+    this.floor = n;
+    if (from) this.game.inherit(from);
+    else {
+      this.played = this.dsel;
+      this.floorFrom = n;
+    }
+  }
+
+  /** Eine frische Partie dort, wo die nächste beginnt: als Bild hinter dem Titel und zum Start. */
+  fresh(): void {
+    this.won = false;
+    this.wonT = 0;
+    if (this.tower) this.loadFloor(this.floorSel);
+    else this.load(this.sel);
+  }
+
+  /**
+   * Turmsturm: die Etage ist geschafft – der Aufzug hält auf der nächsten. Nach der obersten ist der Turm
+   * bezwungen: das Ergebnis steht da wie nach dem Tod, nur mit besserem Ausgang.
+   */
+  climb(): void {
+    if (this.floor + 1 < FLOORS.length) {
+      this.loadFloor(this.floor + 1, this.game);
+      return;
+    }
+    this.won = true;
+    this.wonT = 0;
+    // (was eben noch im Bild stand, weicht dem Ergebnis)
+    this.game.bannerT = this.game.popupT = 0;
+    this.mode = 'dead';
+    this.audio.playing = false;
+    this.audio.intensity = 0;
+    this.audio.unlock();
+    this.record();
+  }
+
+  /** Beginnt eine Partie in der gewählten Arena – im Turm auf der gewählten Etage. */
   start(): void {
-    if (!this.progress.open[this.sel]) {
+    if (!this.canStart) {
       this.denyT = 1;
       this.audio.denied();
       return;
     }
-    this.load(this.sel);
+    this.fresh();
     // jede Partie beginnt damit, dass man den Helm aufsetzt
     this.helm.reset();
     this.mode = 'playing';
@@ -121,6 +202,29 @@ export class App {
     this.audio.playing = true;
     this.audio.intensity = 0;
     this.input.requestLock();
+  }
+
+  /** Wählt den Modus (im Titel): die Arenen oder den Turm. Der Hintergrund zeigt sofort, was gewählt ist. */
+  setTower(on: boolean): void {
+    if (on === this.tower) return;
+    this.tower = on;
+    this.denyT = 0;
+    this.audio.click();
+    if (!this.bot) store.set('modus', on ? 1 : 0);
+    this.fresh();
+  }
+
+  /** Ein Schritt in der Auswahl (im Titel und nach dem Ende): die nächste bzw. vorige Arena – im Turm die Etage, auf der es losgeht. */
+  step(dir: number): void {
+    if (!this.tower) {
+      this.select(this.sel + dir);
+      return;
+    }
+    const n = (this.floorSel + dir + FLOORS.length) % FLOORS.length;
+    if (n === this.floorSel) return;
+    this.floorSel = n;
+    this.audio.click();
+    if (this.mode === 'title') this.loadFloor(n);
   }
 
   /** Wählt eine Arena (im Titel und nach dem Tod). */
@@ -146,6 +250,11 @@ export class App {
 
   /** Merkt, was die Partie gebracht hat, und wählt eine frisch freigeschaltete Arena vor. */
   record(): void {
+    if (this.tower) {
+      // (bezwungen ist der Turm nur, wenn es ganz unten losging)
+      this.progress.recordTower(this.game, this.played, this.won && this.floorFrom === 0);
+      return;
+    }
     this.progress.record(this.game, this.shown, this.played);
     if (this.progress.earned >= 0) {
       this.sel = this.progress.earned;
@@ -168,7 +277,7 @@ export class App {
     this.progress.earned = -1;
     this.progress.unlockT = 0;
     // frische Arena als Hintergrund der Kamerafahrt – ohne die Reste der letzten Partie
-    this.load(this.sel);
+    this.fresh();
     if (document.pointerLockElement) document.exitPointerLock();
   }
 

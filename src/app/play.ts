@@ -29,7 +29,8 @@ export function play(app: App, dt: number, want: Intent): void {
   audio.dread = app.game.boss !== null;
   // ... und in der Pause zwischen zwei Wellen kommt auch sie zur Ruhe
   audio.intensity = app.game.director.resting ? 0 : Math.max(app.game.level - 1 + (app.game.overdrive > 0 ? 1 : 0), app.game.boss ? 3 : 0);
-  progress.checkUnlock(app.game, app.shown);
+  // (der Turm schaltet keine Arena frei)
+  if (!app.tower) progress.checkUnlock(app.game, app.shown);
   if (app.game.choice) {
     // der Fürst ist gefallen: das Spiel hält an, bis ein Segen gewählt ist
     app.choiceMenu.open(app.game.choice.length, 1);
@@ -38,6 +39,11 @@ export function play(app: App, dt: number, want: Intent): void {
   if (app.game.pact.offer) {
     // am Altar gerufen: erst ist zu entscheiden, unter welchem Pakt die Welle kommt (vorgewählt: unter keinem)
     app.choiceMenu.open(app.game.pact.offer.length + 1, 0);
+    return;
+  }
+  if (app.game.tower.done) {
+    // Turmsturm: der Aufzug ist oben – weiter auf der nächsten Etage, oder der Turm ist bezwungen
+    app.climb();
     return;
   }
   if (app.game.dead) {

@@ -117,6 +117,9 @@ export interface Enemy {
    */
   wheel: number;
   wheelT: number;
+  // ---- Turmsturm
+  /** Posten: steht auf seinem Platz, bis er den Spieler bemerkt (mechanics/tower.ts) */
+  post: boolean;
 }
 
 /** Galle der Unke: fliegt im hohen Bogen und lässt eine Pfütze zurück, wo sie aufschlägt */

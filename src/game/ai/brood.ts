@@ -40,6 +40,9 @@ const RECALL_AFTER = 6,
 /** Raureif: so langsam ist der Fürst dann – er gibt weniger nach als die übrigen (FROST_SLOW) */
 const FROST_LORD = 0.6;
 const DIE_TIME = 0.28;
+/** Menschen (die Bande im Turm): so schnell stehen sie in der Tür, so lange sacken sie zusammen */
+const MAN_ENTER = 0.3;
+export const MAN_FALL = 0.5;
 /** Pulverfass: Blählinge platzen schon bei einem Streifschuss der Nachbarn */
 const POWDER_HP = 3;
 
@@ -92,15 +95,19 @@ export class Brood {
                       ? rand(0.5, 1.4)
                       : type === 'bat'
                         ? rand(BAT_FIRST0, BAT_FIRST1)
-                        : 0,
+                        : type === 'gunner'
+                          ? rand(0.5, 1.3)
+                          : type === 'heavy'
+                            ? rand(0.8, 1.6)
+                            : 0,
       burn: 0,
       sink: 0,
       detour: 0,
       chill: 0,
       seed: Math.random() * 6.283,
       gone: false,
-      spawnT: SPAWN_TIME,
-      dieT: type === 'bat' ? BAT_FALL : DIE_TIME,
+      spawnT: def.human ? MAN_ENTER : SPAWN_TIME,
+      dieT: type === 'bat' ? BAT_FALL : def.human ? MAN_FALL : DIE_TIME,
       dashHit: 0,
       mark: null,
       ward: 0,
@@ -136,6 +143,7 @@ export class Brood {
       veil: 0,
       wheel: Math.random() < 0.5 ? 1 : -1,
       wheelT: 0,
+      post: false,
     };
     // Morsch: alles zerfällt beim ersten Treffer – nur Koloss und Schinder (und der Langfinger) halten ein paar mehr aus
     if (g.mutator === 'brittle' && type !== 'lord') e.hp = type === 'brute' || type === 'flayer' ? Math.ceil(def.hp / 5) : type === 'thief' ? 3 : 1;
@@ -144,6 +152,8 @@ export class Brood {
     g.enemies.push(e);
     // (Blutschwingen erscheinen hoch oben und senken sich herab)
     if (type === 'bat') g.bat.roost(e);
+    // (die Bande im Turm tritt nicht aus dem Licht: sie kommt durch die Tür)
+    if (def.human) return e;
     g.parts.burst(x, e.y + def.fly + def.h * 0.5, z, 8, def.gore, 1.6, 0.5, 0.05, 2.2);
     // (ein Rudel Wichte kündigt sich nicht mit Grollen an – es keckert; ein Schwarm flattert)
     if (type === 'imp') g.sfx.chitter(g.volAt(x, z));
@@ -155,7 +165,7 @@ export class Brood {
   /** Zeichnet ein Monster: es trägt fortan ein Mal (zufällig, wenn keins genannt ist). */
   brand(e: Enemy, mark: Mark = MARK_IDS[Math.floor(Math.random() * MARK_IDS.length)]): void {
     const g = this.g;
-    if (e.type === 'lord' || e.type === 'thief' || e.def.minor) return;
+    if (e.type === 'lord' || e.type === 'thief' || e.def.minor || e.def.human) return;
     e.mark = mark;
     // der Schild wächst mit dem Zorn; ein Koloss trägt einen dickeren
     if (mark === 'shield') e.ward = 4 + Math.min(4, g.lord.kills) + (e.type === 'brute' ? 6 : 0);
@@ -176,6 +186,7 @@ export class Brood {
     g.alb.tick(real);
     g.basilisk.tick();
     g.bat.tick(real);
+    g.gang.tick(real);
     for (const e of g.enemies) {
       const d = e.def;
       if (e.type === 'alb') g.alb.veil(e, real);
@@ -257,6 +268,11 @@ export class Brood {
         g.foot.lie(e, dt);
         continue;
       }
+      // Posten (Turm): rührt sich nicht, bis er den Spieler bemerkt
+      if (e.post && g.gang.waits(e, Math.hypot(px - e.x, pz - e.z), dt)) {
+        e.vx = e.vz = 0;
+        continue;
+      }
       e.cool -= dt;
       e.frenzy = Math.max(0, e.frenzy - dt);
       e.jolt = Math.max(0, e.jolt - dt);
@@ -299,8 +315,8 @@ export class Brood {
         if (e.senseT <= 0) {
           e.senseT += SENSE_EVERY;
           const steps = this.stepsAt(e.x, e.z, ground);
-          // (unter dem Vorzeichen Hetzjagd verliert niemand die Fährte)
-          if ((steps >= 0 && steps <= SENSE_STEPS) || e.frenzy > 0 || g.mutator === 'hunt' || (dist < SIGHT && (see || A.los(e.x, e.z, px, pz, A.shot)))) e.track = Math.min(e.track, 0);
+          // (unter dem Vorzeichen Hetzjagd verliert niemand die Fährte – und die Bande im Turm hat Funk)
+          if ((steps >= 0 && steps <= SENSE_STEPS) || e.frenzy > 0 || d.human || g.mutator === 'hunt' || (dist < SIGHT && (see || A.los(e.x, e.z, px, pz, A.shot)))) e.track = Math.min(e.track, 0);
           else {
             e.track += SENSE_EVERY;
             if (e.track > RECALL_AFTER && (steps < 0 || steps > RECALL_STEPS) && this.recall(e, dist)) continue;
@@ -341,7 +357,16 @@ export class Brood {
         case 'slimeM':
         case 'slimeS':
         case 'imp':
+        case 'thug':
           g.foot.step(e, dist, ux, uz, nx, nz, spd, see, level, fast);
+          break;
+
+        case 'gunner':
+          g.gang.gunner(e, dt, dist, ux, uz, nx, nz, spd, fast);
+          break;
+
+        case 'heavy':
+          g.gang.heavy(e, dt, dist, ux, uz, nx, nz, spd, level, fast);
           break;
 
         case 'skull':

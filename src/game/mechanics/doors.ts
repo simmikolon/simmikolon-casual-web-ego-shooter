@@ -1,6 +1,9 @@
 // Steintüren (Nebelklamm): sie fahren in den Sturz, sobald sich der Spieler oder die Brut nähert,
 // und fallen wieder zu, wenn eine Weile niemand mehr davorsteht. Zu versperren sie Weg, Schuss und
 // Blick. Die Türen selbst (Lage, offen/zu, Stand) hält die Arena (A.doors).
+//
+// Im Turm (ArenaDef.doorSlide) sind es Schiebetüren aus Stahl: ihre Flügel fahren zur Seite in die Wand,
+// über ihnen sitzt ein Statuslicht – und eine verriegelte (Door.locked) öffnet sich für niemanden.
 import type { Door } from '../arena';
 import type { Game } from '../game';
 import type { Camera, Renderer, RGB } from '../../gfx/renderer';
@@ -22,6 +25,8 @@ const DOOR_RISE = 0.34,
   DOOR_HOLD = 0.9,
   DOOR_REST = 0.1;
 const DOOR_RUNE: RGB = [1, 0.66, 0.24];
+/** Statuslicht einer verriegelten Schiebetür */
+const DOOR_LOCKED: RGB = [1, 0.14, 0.1];
 
 const tmpL: [number, number, number] = [1, 1, 1];
 
@@ -47,9 +52,10 @@ export class Doors {
   update(dt: number): void {
     const g = this.g;
     const A = g.arena;
+    const slide = A.def.doorSlide === true;
     for (const d of A.doors) {
-      let near = !g.dead && this.at(d, g.x, g.z, DOOR_NEAR);
-      if (!near) {
+      let near = !d.locked && !g.dead && this.at(d, g.x, g.z, DOOR_NEAR);
+      if (!near && !d.locked) {
         for (const e of g.enemies) {
           // Schemen gehen durch die Mauer, der Fürst passt nicht hindurch
           if (e.state === S_DYING || e.type === 'wraith' || e.type === 'lord') continue;
@@ -66,8 +72,11 @@ export class Doors {
           if (d.moving === 0 && d.pos <= 0) {
             this.opens++;
             const dist = Math.hypot(d.x - g.x, d.z - g.z);
-            if (dist < 20) g.sfx.doorOpen(gateVol(dist));
-            if (dist < 6) g.learn('tuer');
+            if (dist < 20) {
+              if (slide) g.sfx.slide(gateVol(dist), true);
+              else g.sfx.doorOpen(gateVol(dist));
+            }
+            if (dist < 6 && !slide) g.learn('tuer');
           }
           d.moving = 1;
         }
@@ -88,7 +97,8 @@ export class Doors {
         if (d.pos <= 0) {
           d.moving = 0;
           const dist = Math.hypot(d.x - g.x, d.z - g.z);
-          if (dist < 20) {
+          if (dist < 20 && slide) g.sfx.slide(gateVol(dist), false);
+          else if (dist < 20) {
             g.sfx.doorShut(gateVol(dist));
             // Staub rieselt von der Schwelle
             for (let i = 0; i < 6; i++) {
@@ -105,13 +115,18 @@ export class Doors {
   draw(r: Renderer, cam: Camera, time: number): void {
     const A = this.g.arena;
     const L = r.lights;
-    const rect = r.rects.door,
-      rune = r.rects.doorrune;
+    const slide = A.def.doorSlide === true;
+    const rect = slide ? r.rects.twdoor : r.rects.door,
+      rune = slide ? r.rects.twdoorlamp : r.rects.doorrune;
     const tintOf = A.def.doorCol;
     const dk = this.g.dark;
     for (const d of A.doors) {
       const dist = Math.hypot(d.x - cam.x, d.z - cam.z);
       if (dist > 48) continue;
+      if (slide) {
+        this.drawSlide(r, d, rect, rune, (d.axis === 0 ? cam.x - d.x : cam.z - d.z) >= 0 ? 1 : -1, d.locked ? DOOR_LOCKED : tintOf ? tintOf(d.x, d.z) : DOOR_RUNE, time);
+        continue;
+      }
       const top = d.height;
       const base = A.groundAt(d.x, d.z);
       const raise = d.pos * (top - DOOR_REST);
@@ -150,6 +165,48 @@ export class Doors {
           else r.world.wallQuad(rune, d.x - 0.25, d.z + off, d.x + 0.25, d.z + off, ry0, ry1, 0, cut, 16, 16, WHITE, rc, 1);
         }
       }
+    }
+  }
+
+  /**
+   * Eine Schiebetür im Turm: zwei Flügel aus Stahl, die zur Seite in die Wand fahren (ein einzelner Flügel
+   * fährt nach links). Über ihr, auf beiden Seiten des Sturzes, ihr Statuslicht.
+   */
+  private drawSlide(r: Renderer, d: Door, rect: Renderer['rects'][string], lamp: Renderer['rects'][string], side: number, col: RGB, time: number): void {
+    const A = this.g.arena;
+    const L = r.lights;
+    const top = d.height;
+    const base = A.groundAt(d.x, d.z);
+    const n = d.cells.length;
+    // so viel vom Flügel steht noch im Durchgang
+    const show = 1 - d.pos * (1 - DOOR_REST);
+    for (let k = 0; k < n; k++) {
+      const i = d.cells[k];
+      const cx = i % A.w,
+        cz = (i / A.w) | 0;
+      // die linke Hälfte fährt nach links, die rechte (ihr Spiegelbild) nach rechts
+      const right = n > 1 && k >= n / 2;
+      const u0 = (1 - show) * 32;
+      if (d.axis === 0) {
+        L.sample(cx + 0.5 + side * 0.45, base + 0.9, cz + 0.5, tmpL, 0.07);
+        const a = right ? cz + 1 : cz,
+          b = right ? cz + 1 - show : cz + show;
+        r.world.wallQuad(rect, cx + 0.5, a, cx + 0.5, b, base, base + top, u0, 0, 32, top * 32, tmpL);
+      } else {
+        L.sample(cx + 0.5, base + 0.9, cz + 0.5 + side * 0.45, tmpL, 0.07);
+        const a = right ? cx + 1 : cx,
+          b = right ? cx + 1 - show : cx + show;
+        r.world.wallQuad(rect, a, cz + 0.5, b, cz + 0.5, base, base + top, u0, 0, 32, top * 32, tmpL);
+      }
+    }
+    // das Statuslicht: ein schmales Feld mitten über der Tür; fährt sie, blinkt es
+    const k = d.moving !== 0 ? 0.7 + 0.3 * Math.sin(time * 30) : 0.85 + 0.08 * Math.sin(time * 2.1 + d.x);
+    const rc: RGB = [col[0] * k, col[1] * k, col[2] * k];
+    const y0 = base + top + 0.03,
+      y1 = y0 + 0.19;
+    for (const off of [-0.52, 0.52]) {
+      if (d.axis === 0) r.world.wallQuad(lamp, d.x + off, d.z - 0.14, d.x + off, d.z + 0.14, y0, y1, 2, 4, 14, 12, WHITE, rc, 1);
+      else r.world.wallQuad(lamp, d.x - 0.14, d.z + off, d.x + 0.14, d.z + off, y0, y1, 2, 4, 14, 12, WHITE, rc, 1);
     }
   }
 }

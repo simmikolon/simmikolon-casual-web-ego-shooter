@@ -14,6 +14,7 @@ import { TRACK_LOST } from './game/ai/brood';
 import { Director } from './game/ai/director';
 import { type Deal, Pact } from './game/ai/pact';
 import { RIFT } from './game/ai/rifts';
+import { TOWER_HOUSE, TOWER_NAME } from './game/tower';
 import { GATE_DUE, GATE_FREE, GATE_SHUT } from './game/mechanics/gates';
 import { SEAR_OUT } from './game/mechanics/hell';
 import { LASER_COL, TANKS } from './game/mechanics/lab';
@@ -105,7 +106,16 @@ export interface Ui {
   touch: boolean;
   /** zuletzt wurde ein Gamepad benutzt: Hinweise nennen dessen Knöpfe */
   pad: boolean;
-  // ---- Arena-Auswahl (Titel und nach dem Tod)
+  // ---- Modus Turmsturm
+  /** der Turm statt der Arenen: im Titel gewählt, gilt für die laufende Partie */
+  tower: boolean;
+  /** im gewählten Schwierigkeitsgrad ist der Turm schon bezwungen */
+  towerWon: boolean;
+  /** der Turm ist bezwungen: das Ergebnis nach der obersten Etage (im Bild des Todes) */
+  won: boolean;
+  /** so lange steht das Ergebnis schon da (s) */
+  overT: number;
+  // ---- Arena-Auswahl (Titel und nach dem Tod) – im Turm: die Etage, auf der es losgeht
   /** Anzahl der Arenen */
   arenas: number;
   /** gewählte Arena */
@@ -181,10 +191,13 @@ const SHELTER: RGB = [0.46, 0.9, 1];
 const SEAL_DIM: RGB = [0.36, 0.7, 0.82];
 const CURSE: RGB = [1, 0.3, 0.92];
 const PANEL: RGB = [0.07, 0.04, 0.13];
+/** Turmsturm: das Bernstein seines Schriftzugs – und das Grün des freien Aufzugs */
+const TOWER: RGB = [1, 0.72, 0.3];
+const LIFT: RGB = [0.4, 1, 0.55];
 /** Titelbild: alles steht in einer Spalte dieser Breite */
 const COL_W = 232;
 /** Karte der Arena im Titel: Oberkante und Höhe; so breit ist links und rechts die Zone der Pfeile */
-const CARD_Y = 68,
+const CARD_Y = 60,
   CARD_H = 40,
   CARD_ARROW_W = 44;
 /** Segenswahl: Oberkante der ersten Zeile, Zeilenhöhe, Abstand, Breite */
@@ -205,19 +218,23 @@ const SET_LEFT = 104,
   SET_BAR0 = 91,
   SET_BAR_W = 45;
 /** Hauptmenü im Titel: Oberkante der ersten Zeile, Höhe der Zeilen (der Start ist größer), Abstand */
-const MENU_Y = 118,
-  MENU_GAP = 4;
-const MENU_ROW_H = [20, 14, 14] as const;
+const MENU_Y = 108,
+  MENU_GAP = 3;
+const MENU_ROW_H = [20, 13, 13, 13] as const;
 const menuTop = (i: number): number => {
   let y = MENU_Y;
   for (let k = 0; k < i; k++) y += MENU_ROW_H[k] + MENU_GAP;
   return y;
 };
-/** Einträge des Hauptmenüs: Spiel starten, Schwierigkeitsgrad, Einstellungen */
-export const MENU_ITEMS = 3;
+/** Einträge des Hauptmenüs: Spiel starten, Modus (Arenen oder Turm), Schwierigkeitsgrad, Einstellungen */
+export const MENU_ITEMS = 4;
 export const MENU_START = 0,
-  MENU_DIFF = 1,
-  MENU_SETTINGS = 2;
+  MENU_MODE = 1,
+  MENU_DIFF = 2,
+  MENU_SETTINGS = 3;
+/** Schriftzug und Unterzeile des Titels: Oberkanten */
+const TITLE_Y = 10,
+  TITLE_SUB_Y = 43;
 /** Zeile des Schwierigkeitsgrads: so breit ist rechts der Bereich mit Pfeilen und Name */
 const MENU_VALUE_W = 82;
 /** Nach dem Tod: Zeilen Nochmal, Arena, Schwierigkeit, Hauptmenü – wie die des Hauptmenüs, nur etwas enger gesetzt */
@@ -239,17 +256,19 @@ export const PAUSE_ROWS = 3;
 export const PAUSE_RESUME = 0,
   PAUSE_SETTINGS = 1,
   PAUSE_QUIT = 2;
-const PAUSE_ROW_H = [MENU_ROW_H[0], MENU_ROW_H[1], MENU_ROW_H[1]] as const;
+const PAUSE_GAP = 4;
+const PAUSE_ROW_H = [20, 14, 14] as const;
 const pauseTop = (i: number): number => {
   let y = PAUSE_Y;
-  for (let k = 0; k < i; k++) y += PAUSE_ROW_H[k] + MENU_GAP;
+  for (let k = 0; k < i; k++) y += PAUSE_ROW_H[k] + PAUSE_GAP;
   return y;
 };
-const PAUSE_CARD_Y = pauseTop(PAUSE_ROWS) - MENU_GAP + 14;
+const PAUSE_CARD_Y = pauseTop(PAUSE_ROWS) - PAUSE_GAP + 14;
 /** so viele Segen stehen auf der Karte der Pause mit Namen, mehr nur als Symbole */
 const PAUSE_NAMED = 8;
 /** Oberkante der ersten Zeile der Fußzeile (Pause, Einstellungen, Titel) */
 const FOOT_Y = 197;
+const FOOT_W = 344;
 const tmpL: [number, number, number] = [1, 1, 1];
 
 export const mmss = (t: number): string => {
@@ -335,7 +354,7 @@ export function pauseHit(W: number, H: number, fx: number, fy: number): number {
   if (Math.abs(x - W / 2) > COL_W / 2 + 2) return -1;
   for (let i = 0; i < PAUSE_ROWS; i++) {
     const y0 = pauseTop(i);
-    if (y >= y0 - MENU_GAP / 2 && y < y0 + PAUSE_ROW_H[i] + MENU_GAP / 2) return i;
+    if (y >= y0 - PAUSE_GAP / 2 && y < y0 + PAUSE_ROW_H[i] + PAUSE_GAP / 2) return i;
   }
   return -1;
 }
@@ -428,7 +447,7 @@ function arenaCard(r: Renderer, ui: Ui): void {
   const edge: RGB = ui.selOpen ? OFF : warn ? RED : [0.45, 0.1, 0.2];
   box(r, x0, y, COL_W, CARD_H, edge, PANEL);
   // Reiter: sitzt mittig auf der Oberkante
-  cardTab(r, cx, y, [['ARENA ' + (ui.sel + 1) + ' VON ' + ui.arenas, DIM]], edge);
+  cardTab(r, cx, y, [[(ui.tower ? 'START AUF ETAGE ' : 'ARENA ') + (ui.sel + 1) + ' VON ' + ui.arenas, DIM]], edge);
   // Name samt Pfeilen
   const ny = y + 10;
   hud.text(ui.selName, cx, ny, 2, ui.selOpen ? YELLOW : LAV, 0.5, ui.selOpen ? 0.4 : 0);
@@ -444,6 +463,9 @@ function arenaCard(r: Renderer, ui: Ui): void {
     const w = hud.textWidth(ui.selNeed) + 13;
     hud.sprite2d('lock', cx - w / 2, sy - 1, 1, col, 0.4);
     hud.text(ui.selNeed, cx - w / 2 + 13, sy, 1, col, 0, 0.3);
+  } else if (ui.tower && (ui.selBest > 0 || ui.towerWon)) {
+    // Turmsturm: der Bestwert gilt dem ganzen Turm – und ob er in dieser Stufe schon bezwungen ist
+    keyLine(r, [['BESTWERT', '' + ui.selBest], ['TURM', ui.towerWon ? 'BEZWUNGEN' : 'NOCH BESETZT', ui.towerWon ? LIFT : LAV]], cx, sy, DIM, LAV);
   } else if (ui.selBest > 0 || ui.selTime > 0) {
     keyLine(r, [['BESTWERT', '' + ui.selBest], ['ZEIT', mmss(ui.selTime)]], cx, sy, DIM, LAV);
   } else {
@@ -487,6 +509,14 @@ function mainMenu(r: Renderer, ui: Ui): void {
         hud.sprite2d('lock', cx - w / 2 - 14, y + 5, 1, col, 0.4);
         hud.sprite2d('lock', cx + w / 2 + 6, y + 5, 1, col, 0.4);
       }
+    } else if (i === MENU_MODE) {
+      // links die Beschriftung, rechts der Modus zwischen seinen Pfeilen
+      hud.text('MODUS', x0 + 10, ty, 1, label, 0, on ? 0.3 : 0);
+      const vx = x1 - MENU_VALUE_W;
+      const n = on ? nudge : 0;
+      hud.text('<', vx - n, ty, 1, on ? WHITE : DIM, 0, on ? 0.5 : 0);
+      hud.text('>', x1 - 15 + n, ty, 1, on ? WHITE : DIM, 0, on ? 0.5 : 0);
+      hud.text(ui.tower ? TOWER_NAME : 'ARENEN', (vx + 5 + x1 - 15) / 2, ty, 1, ui.tower ? TOWER : CYAN, 0.5, on ? 0.6 : 0.3);
     } else if (i === MENU_DIFF) {
       // links die Beschriftung, rechts der Name in der Farbe der Stufe zwischen seinen Pfeilen
       const d = ui.diff;
@@ -504,8 +534,9 @@ function mainMenu(r: Renderer, ui: Ui): void {
   }
   const hy = menuTop(MENU_ITEMS) + 2;
   if (ui.menuSel === MENU_DIFF) hud.text(ui.diff.desc, cx, hy, 1, ui.diff.col, 0.5, 0.3);
+  else if (ui.menuSel === MENU_MODE) hud.text(ui.tower ? 'TESTMODUS: ETAGE FÜR ETAGE DURCH DEN ' + TOWER_HOUSE : 'WELLE UM WELLE IN DEN ARENEN DER GRUFT', cx, hy, 1, ui.tower ? TOWER : CYAN, 0.5, 0.3);
   else if (ui.touch) hud.text('ANTIPPEN ZUM AUSWÄHLEN', cx, hy, 1, DIM, 0.5);
-  else keyLine(r, [[ui.pad ? 'STEUERKREUZ' : 'PFEILE', 'WÄHLEN UND ARENA'], [ui.pad ? 'A' : 'ENTER', 'OK']], cx, hy);
+  else keyLine(r, [[ui.pad ? 'STEUERKREUZ' : 'PFEILE', ui.tower ? 'WÄHLEN UND ETAGE' : 'WÄHLEN UND ARENA'], [ui.pad ? 'A' : 'ENTER', 'OK']], cx, hy);
 }
 
 /** Unterzeile unter einem Schriftzug: Textstücke in eigenen Farben zwischen zwei feinen Linien, so breit wie die Spalte. */
@@ -592,8 +623,10 @@ function drawPause(r: Renderer, g: Game, ui: Ui): void {
   const rows = Math.ceil(n / 2);
   const ch = n === 0 ? 22 : n <= PAUSE_NAMED ? 9 + rows * 11 + 1 : 26;
   box(r, x0, cy, COL_W, ch, OFF, PANEL);
-  cardTab(r, cx, cy, n > 0 ? [['SEGEN', DIM], ['' + n, LAV]] : [['SEGEN', DIM]], OFF);
-  if (n === 0) hud.text('KILLS FÜLLEN DIE SEELENSCHALE', cx, cy + 9, 1, DIM, 0.5);
+  // (im Turm gibt es keine Seelenschale: dort wählt man im Aufzug)
+  const what = ui.tower ? 'VERSTÄRKUNG' : 'SEGEN';
+  cardTab(r, cx, cy, n > 0 ? [[what, DIM], ['' + n, LAV]] : [[what, DIM]], OFF);
+  if (n === 0) hud.text(ui.tower ? 'IM AUFZUG WÄHLST DU EINE VERSTÄRKUNG' : 'KILLS FÜLLEN DIE SEELENSCHALE', cx, cy + 9, 1, DIM, 0.5);
   else if (n > PAUSE_NAMED) perkRow(r, g, cx, cy + 9, 16, true);
   else {
     g.perkList.forEach((id, i) => {
@@ -686,9 +719,11 @@ function drawChoice(r: Renderer, g: Game, ui: Ui, choice: readonly PerkId[]): vo
   const x0 = Math.round(cx - PICK_W / 2);
   dim(r);
   dim(r);
-  title(r, 'SEGEN', 14, 4, WHITE, [0.85, 0.12, 0.75], ui.clock);
-  // woher der Segen kommt: vom gefallenen Fürsten, aus der vollen Seelenschale oder aus einem Pakt
-  if (g.choiceWhy === 'altar') tagline(r, [['DIE SEELENSCHALE IST VOLL', SOUL]], 48);
+  if (g.choiceWhy === 'lift') title(r, 'VERSTÄRKUNG', 17, 3, WHITE, [0.9, 0.34, 0.08], ui.clock);
+  else title(r, 'SEGEN', 14, 4, WHITE, [0.85, 0.12, 0.75], ui.clock);
+  // woher der Segen kommt: vom gefallenen Fürsten, aus der vollen Seelenschale oder aus einem Pakt – im Turm: aus dem Aufzug
+  if (g.choiceWhy === 'lift') tagline(r, [['DER AUFZUG FÄHRT - NÄCHSTER HALT:', LAV], ['ETAGE ' + ((g.tower.floor?.no ?? 0) + 1), TOWER]], 48);
+  else if (g.choiceWhy === 'altar') tagline(r, [['DIE SEELENSCHALE IST VOLL', SOUL]], 48);
   else if (g.choiceWhy === 'pact') tagline(r, [['DER PAKT IST ERFÜLLT', YELLOW]], 48);
   else tagline(r, [[g.lord.name, g.lord.col], ['IST GEFALLEN', LAV]], 48);
   const cards = choice.map((id): Pick => {
@@ -927,7 +962,7 @@ function resultLayout(g: Game, ui: Ui): { best: number; rule: number; stats: num
   y += 30;
   const perks = g.perkList.length > 0 ? y + 1 : -1;
   if (perks >= 0) y += 15;
-  const unlock = ui.earned || ui.goal > 0 ? y + 2 : -1;
+  const unlock = ui.earned || ui.goal > 0 || ui.won ? y + 2 : -1;
   if (unlock >= 0) y += 12;
   return { best, rule, stats, perks, unlock, h: y + 4 };
 }
@@ -941,7 +976,7 @@ function drawDead(r: Renderer, g: Game, ui: Ui): void {
   const cx = r.W / 2;
   const x0 = Math.round(cx - COL_W / 2),
     x1 = x0 + COL_W;
-  const t = g.deadT;
+  const t = ui.overT;
   const L = resultLayout(g, ui);
   const ch = L.h;
   // Schriftzug + Abstand mit Reiter (14) + Karte, mittig zwischen 6 und der ersten Zeile unten;
@@ -951,7 +986,8 @@ function drawDead(r: Renderer, g: Game, ui: Ui): void {
   const top = Math.max(6, Math.round(6 + (room - (ts * 7 + 14 + ch)) / 2));
   if (t > 0.5) {
     dim(r);
-    title(r, 'ERWISCHT!', top, ts, PINK, [0.5, 0.05, 0.3], ui.clock);
+    if (ui.won) title(r, 'GESCHAFFT!', top, ts, LIFT, [0.05, 0.4, 0.3], ui.clock);
+    else title(r, 'ERWISCHT!', top, ts, PINK, [0.5, 0.05, 0.3], ui.clock);
   }
   if (t > 0.8) {
     const y = top + ts * 7 + 14;
@@ -963,7 +999,7 @@ function drawDead(r: Renderer, g: Game, ui: Ui): void {
     } else if (L.best >= 0) keyLine(r, [['BESTWERT', '' + ui.best]], cx, y + L.best, DIM, LAV);
     hud.fill(x0 + 16, y + L.rule, COL_W - 32, 1, OFF);
     let cy = y + L.stats;
-    keyLine(r, [['ZEIT', mmss(g.time)], ['KILLS', '' + g.kills], ['WELLE', '' + g.wave]], cx, cy, DIM, LAV);
+    keyLine(r, [['ZEIT', mmss(g.time)], ['KILLS', '' + g.kills], g.tower.floor ? ['ETAGE', '' + g.tower.floor.no] : ['WELLE', '' + g.wave]], cx, cy, DIM, LAV);
     // der größte Multikill und die gestürzten Fürsten stehen dabei, sobald es sie gab
     const rausch: [string, string, RGB][] = [['RAUSCH', 'x' + g.bestLevel, LEVEL_COLORS[g.bestLevel]]];
     if (g.bestMulti >= 3) rausch.push(['MULTIKILL', 'x' + g.bestMulti, LAV]);
@@ -976,7 +1012,8 @@ function drawDead(r: Renderer, g: Game, ui: Ui): void {
     keyLine(r, more, cx, (cy += 10), DIM, LAV);
     if (L.perks >= 0) perkRow(r, g, cx, y + L.perks, 16, true);
     // Freischaltung: geschafft – oder wie viel noch fehlt
-    if (ui.earned) {
+    if (ui.won) hud.text('DER ' + TOWER_HOUSE + ' IST WIEDER FREI', cx, y + L.unlock, 1, LIFT, 0.5, 0.4);
+    else if (ui.earned) {
       if (Math.floor(ui.clock * 5) & 1) hud.text('FREIGESCHALTET: ' + ui.earned, cx, y + L.unlock, 1, YELLOW, 0.5, 0.8);
     } else if (ui.goal > 0) {
       const n = Math.max(1, ui.goal - g.cleared);
@@ -1022,8 +1059,8 @@ function drawDead(r: Renderer, g: Game, ui: Ui): void {
     // Arena bzw. Schwierigkeit: links die Beschriftung, rechts der Name zwischen seinen Pfeilen
     const on = i === 1 ? ui.selHover : ui.diffHover;
     box(r, x0, y, COL_W, h, on ? CYAN : OFF, on ? [0.06, 0.1, 0.16] : PANEL, on ? 0.5 : 0);
-    hud.text(i === 1 ? 'ARENA' : 'SCHWIERIGKEIT', x0 + 10, ty, 1, on ? WHITE : LAV, 0, on ? 0.3 : 0);
-    const name = i === 1 ? ui.selName : ui.diff.name;
+    hud.text(i === 1 ? (ui.tower ? 'START AUF' : 'ARENA') : 'SCHWIERIGKEIT', x0 + 10, ty, 1, on ? WHITE : LAV, 0, on ? 0.3 : 0);
+    const name = i === 1 ? (ui.tower ? 'ETAGE ' + (ui.sel + 1) : ui.selName) : ui.diff.name;
     const col: RGB = i === 1 ? (ui.selOpen ? YELLOW : PINK) : ui.diff.col;
     const vx = x1 - DEAD_VALUE_W;
     const n = Math.round(Math.sin(ui.clock * 5 + i * 1.5) * 1.5);
@@ -1040,8 +1077,8 @@ function drawDead(r: Renderer, g: Game, ui: Ui): void {
     hud.sprite2d('lock', cx - w / 2, hy - 1, 1, col, 0.4);
     hud.text(ui.selNeed, cx - w / 2 + 13, hy, 1, col, 0, 0.3);
   } else if (ui.touch) hud.text('PFEILE ANTIPPEN ZUM WECHSELN', cx, hy, 1, DIM, 0.5);
-  else if (ui.pad) keyLine(r, [['STEUERKREUZ', 'ARENA UND SCHWIERIGKEIT']], cx, hy);
-  else keyLine(r, [['A/D', 'ARENA'], ['W/S', 'SCHWIERIGKEIT']], cx, hy);
+  else if (ui.pad) keyLine(r, [['STEUERKREUZ', (ui.tower ? 'ETAGE' : 'ARENA') + ' UND SCHWIERIGKEIT']], cx, hy);
+  else keyLine(r, [['A/D', ui.tower ? 'ETAGE' : 'ARENA'], ['W/S', 'SCHWIERIGKEIT']], cx, hy);
 }
 
 export function drawHud(r: Renderer, g: Game, ui: Ui): void {
@@ -1059,8 +1096,16 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     // die Welt tritt zurück; eine gesperrte Arena sieht man noch dunkler, wie durch ein Gitter
     dim(r);
     if (!ui.selOpen) dim(r);
-    title(r, 'NEONGRUFT', 14, 4, [0.75, 1, 1], [0.85, 0.12, 0.75], ui.clock);
-    tagline(r, [['ÜBERLEBE. SO LANGE DU KANNST.', LAV]], 48);
+    if (ui.tower) {
+      title(r, TOWER_NAME, TITLE_Y, 4, [1, 0.92, 0.66], [0.9, 0.34, 0.08], ui.clock);
+      tagline(r, [['EIN TURM. EINE NACHT. ETAGE FÜR ETAGE.', LAV]], TITLE_SUB_Y);
+    } else {
+      title(r, 'NEONGRUFT', TITLE_Y, 4, [0.75, 1, 1], [0.85, 0.12, 0.75], ui.clock);
+      tagline(r, [['ÜBERLEBE. SO LANGE DU KANNST.', LAV]], TITLE_SUB_Y);
+    }
+    // (der helle Marmor der Empfangshalle schluckt die Fußzeile: im Turm steht sie auf einer eigenen Tafel,
+    // so breit wie der längste Kniff)
+    if (ui.tower) box(r, Math.round(cx - FOOT_W / 2), menuTop(MENU_ITEMS) - 1, FOOT_W, FOOT_Y + 35 - menuTop(MENU_ITEMS), OFF, PANEL);
     arenaCard(r, ui);
     mainMenu(r, ui);
     // Fußzeile: die Steuerung, darunter abwechselnd ein Kniff des Spiels
@@ -1075,15 +1120,25 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
         [['WASD', 'LAUFEN'], ['MAUS', 'ZIELEN'], ['SHIFT', 'SPRUNG']],
         [['LINKSKLICK', 'FEUERN'], ['RECHTSKLICK', 'ENTLADUNG']],
       ]);
-    const tips: [string, RGB][] = [
-      ['KILLS HEIZEN AUF: x' + TWIN_LEVEL + ' DOPPEL-UZIS - x' + HOT_LEVEL + ' ROTGLUT', PINK],
-      ['KERN VOM ALTAR HOLEN - KILLS LADEN IHN NACH', CORES.arc.col],
-      ['ACHT KERNE - JEDER FÄRBT AUCH DIE ENTLADUNG', CORES.pull.col],
-      [ui.touch ? 'FLINTE, SÄGE, RAKETEN: SONDERWAFFEN LIEGEN BEREIT' : 'SONDERWAFFEN LIEGEN BEREIT - ' + (ui.pad ? 'STICK-KLICK' : 'TAB') + ' WECHSELT', WEAPONS.shotgun.col],
-      ['KILLS FÜLLEN DIE SEELENSCHALE: SEGEN AM ALTAR', SOUL],
-      ['BLUTMOND: FÜRST STÜRZEN, SEGEN WÄHLEN', [1, 0.5, 0.45]],
-      ['LEBENSLICHTER: ERST ERLISCHT DIE KERZE, DANN DU', CANDLE],
-    ];
+    const tips: [string, RGB][] = ui.tower
+      ? [
+          ['POSTEN AHNEN NICHTS - BIS EINER DICH SIEHT ODER HÖRT', TOWER],
+          ['ROTER LASER: DER SCHÜTZE ZIELT - RAUS AUS DER LINIE', BLOOD],
+          ['SCHREIBTISCHE HALTEN KEINE KUGEL AUF - STELLWÄNDE SCHON', CYAN],
+          ['NACH DEM ALARM KOMMT VERSTÄRKUNG DURCHS TREPPENHAUS', EMBER],
+          ['ETAGE GESICHERT: DER AUFZUG FÄHRT NACH OBEN', LIFT],
+          ['IM AUFZUG WÄHLST DU EINE VERSTÄRKUNG', CORES.arc.col],
+          ['KERNE UND HERZEN LIEGEN AM DEPOT BEREIT', CORES.pull.col],
+        ]
+      : [
+          ['KILLS HEIZEN AUF: x' + TWIN_LEVEL + ' DOPPEL-UZIS - x' + HOT_LEVEL + ' ROTGLUT', PINK],
+          ['KERN VOM ALTAR HOLEN - KILLS LADEN IHN NACH', CORES.arc.col],
+          ['ACHT KERNE - JEDER FÄRBT AUCH DIE ENTLADUNG', CORES.pull.col],
+          [ui.touch ? 'FLINTE, SÄGE, RAKETEN: SONDERWAFFEN LIEGEN BEREIT' : 'SONDERWAFFEN LIEGEN BEREIT - ' + (ui.pad ? 'STICK-KLICK' : 'TAB') + ' WECHSELT', WEAPONS.shotgun.col],
+          ['KILLS FÜLLEN DIE SEELENSCHALE: SEGEN AM ALTAR', SOUL],
+          ['BLUTMOND: FÜRST STÜRZEN, SEGEN WÄHLEN', [1, 0.5, 0.45]],
+          ['LEBENSLICHTER: ERST ERLISCHT DIE KERZE, DANN DU', CANDLE],
+        ];
     const tp = (ui.clock / 4) % tips.length;
     const [tipText, tipCol] = tips[Math.floor(tp)];
     // kurzes Ein- und Ausblenden über das Flackern der Zeile
@@ -1482,7 +1537,8 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     hud.text(ui.best > 0 ? 'BEST ' + Math.max(ui.best, g.score) : 'KILLS ' + g.kills, 8, 25, 1, DIM);
     // ---- Seelenschale: Kills füllen sie; ist sie voll, wartet am Altar ein Segen
     let py = 37;
-    if (g.perkLeft || g.boonWaiting) {
+    // (im Turm gibt es keine Schale: dort wählt man im Aufzug)
+    if ((g.perkLeft || g.boonWaiting) && !g.tower.on) {
       const waiting = g.boonWaiting;
       const k = waiting ? 1 : Math.min(1, g.souls / g.soulGoal);
       const beat = waiting ? 0.6 + 0.4 * Math.sin(ui.clock * 9) : 1;
@@ -1500,7 +1556,8 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     // ---- Zeit + Welle (oben Mitte)
     hud.text(mmss(g.time), cx, 7, 1, LAV, 0.5);
     // Welle, ihr Mutator (in seiner Farbe) und der Zorn: so viele Fürsten sind gefallen
-    const wTxt = 'WELLE ' + g.wave,
+    const floor = g.tower.floor;
+    const wTxt = floor ? 'ETAGE ' + floor.no : 'WELLE ' + g.wave,
       mTxt = g.mutator ? '  ' + MUTATORS[g.mutator].name : '',
       zTxt = g.lord.kills > 0 ? '   ZORN ' + g.lord.kills : '';
     const wx0 = Math.round(cx - hud.textWidth(wTxt + mTxt + zTxt) / 2);
@@ -1518,8 +1575,18 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       for (const m of D.marks) hud.fill(bx0 + Math.round(bw * m), 24, 1, 3, D.progress >= m ? CYAN : DIM);
     }
     // die Zeile für das, was in der Arena ansteht, rückt unter das, was hier schon steht
-    const infoY = boss && ui.unlockT <= 0 ? 46 : ui.goal > 0 || g.pact.deal || D.resting || D.lastFew > 0 ? 38 : 28;
-    if (boss && ui.unlockT <= 0) {
+    const infoY = boss && ui.unlockT <= 0 ? 46 : ui.goal > 0 || g.pact.deal || D.resting || D.lastFew > 0 || floor ? 38 : 28;
+    if (floor) {
+      // Turmsturm: was auf der Etage ansteht – unentdeckt, die Letzten, der Weg zum Aufzug, die Fahrt
+      const T = g.tower;
+      if (T.stage >= 2) {
+        if (Math.floor(ui.clock * 4) & 1) hud.text(T.last ? 'AUFZUG FÄHRT ...' : 'AUFZUG FÄHRT ZU ETAGE ' + (floor.no + 1), cx, 28, 1, LIFT, 0.5, 0.5);
+      } else if (T.secured) {
+        if (Math.floor(ui.clock * 3) % 3 !== 0) hud.text('GESICHERT - ZUM AUFZUG', cx, 28, 1, LIFT, 0.5, 0.5);
+      } else if (D.lastFew > 0) hud.text(D.lastFew === 1 ? 'NOCH EIN GEGNER' : 'NOCH ' + D.lastFew + ' GEGNER', cx, 28, 1, YELLOW, 0.5, 0.4);
+      else if (!T.alarm) hud.text('UNENTDECKT', cx, 28, 1, DIM, 0.5);
+      else if (D.posted > 0) hud.text(D.posted === 1 ? 'EIN POSTEN AHNT NOCH NICHTS' : D.posted + ' POSTEN AHNEN NOCH NICHTS', cx, 28, 1, OFF, 0.5);
+    } else if (boss && ui.unlockT <= 0) {
       // der Fürst: Name und Lebensleiste; unter der Marke gerät er in Raserei
       const k = Math.max(0, boss.hp / boss.maxHp) * (boss.state === 0 ? Math.min(1, boss.t / Math.max(0.01, boss.spawnT)) : 1);
       const raging = boss.hp < boss.maxHp * 0.4;
@@ -1677,6 +1744,32 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       const a = 0.4 + 0.6 * r.glow;
       hud.fill(Math.round(rcx + px - 1.5), Math.round(rcy + py - 0.5), 3, 1, RIFT, a);
       hud.fill(Math.round(rcx + px - 0.5), Math.round(rcy + py - 1.5), 1, 3, RIFT, a);
+    }
+    // Turmsturm: die Treppenhäuser, aus denen nach dem Alarm Verstärkung kommt (ein Kreuz wie die Pforten) –
+    // und, sobald die Etage gesichert ist, der Aufzug nach oben (blinkt, am Rand, wenn er weiter weg liegt)
+    const tw = g.tower.floor;
+    if (tw) {
+      const spots: { x: number; z: number; lift: boolean }[] = [];
+      if (g.tower.secured) spots.push({ x: tw.exit.x, z: tw.exit.z, lift: true });
+      else if (g.tower.alarm) for (const p of tw.entries) spots.push({ x: p.x, z: p.z, lift: false });
+      for (const p of spots) {
+        const dx = p.x - g.x,
+          dz = p.z - g.z;
+        let px = (-fz * dx + fx * dz) * sc,
+          py = -(fx * dx + fz * dz) * sc;
+        const l = Math.hypot(px, py);
+        if (l > 19) {
+          px *= 19 / l;
+          py *= 19 / l;
+        }
+        if (p.lift) {
+          if (Math.floor(ui.clock * 5) & 1) hud.fill(Math.round(rcx + px - 2), Math.round(rcy + py - 2), 4, 4, LIFT, 1);
+          else hud.fill(Math.round(rcx + px - 1), Math.round(rcy + py - 1), 2, 2, LIFT, 0.6);
+        } else {
+          hud.fill(Math.round(rcx + px - 1.5), Math.round(rcy + py - 0.5), 3, 1, EMBER, 0.5);
+          hud.fill(Math.round(rcx + px - 0.5), Math.round(rcy + py - 1.5), 1, 3, EMBER, 0.5);
+        }
+      }
     }
     for (const e of g.enemies) {
       // ein Alb, der sich verbirgt, steht auch nicht auf dem Radar – nur sein Mal verriete ihn

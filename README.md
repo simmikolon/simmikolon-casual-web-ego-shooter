@@ -8,12 +8,16 @@ Ende und Pause danach. Wer acht schafft, schaltet die nächste Arena frei, und w
 den Fürsten stürzt, nimmt einen Segen mit. Vier Schwierigkeitsgrade vom
 gnädigen Novizen bis zum Märtyrer, jeder mit eigener Bestenliste.
 
+Dazu ein zweiter Modus als Probe, was die Engine sonst noch trägt: **Turmsturm** – ein Hochhaus bei
+Nacht, Etage für Etage nach oben, jede Etage eine Arena (siehe [Turmsturm](#turmsturm-testmodus)).
+
 ## Spielen
 
 Der Titel ist ein kleines Menü: oben die Arena-Auswahl, darunter
-`SPIEL STARTEN`, `SCHWIERIGKEIT` und `EINSTELLUNGEN`. `↑` `↓` (oder `W` `S`,
+`SPIEL STARTEN`, `MODUS`, `SCHWIERIGKEIT` und `EINSTELLUNGEN`. `↑` `↓` (oder `W` `S`,
 Steuerkreuz, Mauszeiger) wählen den Eintrag, `←` `→` (oder `A` `D`) die Arena –
-auf der Zeile `SCHWIERIGKEIT` stattdessen den Schwierigkeitsgrad –, `Enter`,
+auf der Zeile `MODUS` stattdessen den Modus (`ARENEN` oder `TURMSTURM`), auf der Zeile
+`SCHWIERIGKEIT` den Schwierigkeitsgrad –, `Enter`,
 Leertaste, `A` am Gamepad oder ein Klick führen aus. Ist die Arena noch
 gesperrt, steht statt „Spiel starten“ das Schloss.
 
@@ -27,7 +31,8 @@ gesperrt, steht statt „Spiel starten“ das Schloss.
 | `Tab` (oder `R`, `X`, Mausrad) | Sonderwaffe schultern bzw. wieder ziehen |
 | `1` `2` `3` / Maus + Klick | Segen wählen |
 | `P` / `Esc` | Pause |
-| `A` `D` / `←` `→` / Klick auf `<` `>` | Arena wählen (im Titel und nach dem Tod) |
+| `A` `D` / `←` `→` / Klick auf `<` `>` | Arena wählen (im Titel und nach dem Tod); im Turmsturm die Etage, auf der man beginnt |
+| `←` `→` / `Enter` / Klick auf der Zeile `MODUS` | zwischen den Arenen und dem Turmsturm wechseln (im Titel) |
 | `1` – `4` / Klick auf `<` `>` der Zeile | Schwierigkeitsgrad wählen (im Titel und nach dem Tod; nach dem Tod auch `W` `S` / `↑` `↓`) |
 | `M` · `C` · `V` · `F` · `+` `-` | Ton · CRT-Effekt · Helm-Visier · Vollbild · Maus-Empfindlichkeit |
 | `O` / Menü im Titel, Knopf in der Pause | Einstellungen |
@@ -1059,6 +1064,102 @@ Gerippe und Ketten in den Finstergängen, Käfige und Ambosse in der Esse,
 Schwefeldampf über der Glut – und durch den Schlot der Esse sieht man den
 Himmel.
 
+## Turmsturm (Testmodus)
+
+Ein zweiter Modus neben den Arenen – eine Probe, ob die Engine auch ein anderes Spiel trägt als Wellen in einer
+Gruft. Der Zenit-Turm, ein Bürohochhaus bei Nacht, ist von einer bewaffneten Bande besetzt; man kommt mit dem
+Aufzug an und kämpft sich Etage für Etage nach oben. **Jede Etage ist eine Arena mit Anfang und Ende**: wer sie
+gesichert hat, fährt weiter. Bisher gibt es zwei Etagen, das Großraumbüro und die Chefetage.
+
+Im Titel wählt die Zeile `MODUS` zwischen `ARENEN` und `TURMSTURM` (wird gemerkt); die Karte darüber wählt dann
+die Etage, auf der man beginnt. `?modus=turm` startet gleich im Turm, `&etage=2` auf der zweiten Etage.
+
+So läuft eine Etage:
+
+- **Ankunft.** Die Aufzugtür fährt auf. Auf der Etage stehen **Posten** (elf auf der ersten, fünfzehn auf der
+  zweiten). Sie ahnen nichts, bis einer den Spieler sieht (bis 13 Schritt, auch über Möbel hinweg), ihn schießen
+  hört (bis 15 Schritt), getroffen wird oder ihn auf gut 4 Schritt bei sich hat. Wer aufschreckt, ruft die
+  Kameraden im Umkreis von 8,5 Schritt. Unter der Etagennummer steht `UNENTDECKT` bzw. wie viele Posten noch
+  nichts ahnen – man kann sich also aussuchen, wo der Kampf beginnt.
+- **Alarm.** Mit dem ersten Posten, der etwas merkt, heißt es `ALARM!`. Von da an rückt **Verstärkung** nach, in
+  Schüben, bis das Kontingent der Etage erschöpft ist (die Leiste unter der Etagennummer zeigt, wie viel noch
+  aussteht). Sie kommt durch die beiden Treppenhäuser (rotes Warnlicht, nach dem Alarm ein Kreuz auf dem Radar) –
+  möglichst nicht durch eines, vor dem man gerade steht (näher als 6,5 Schritt oder mit freier Sicht darauf).
+- **Gesichert.** Ist niemand mehr übrig, heißt es `ETAGE GESICHERT`, und vom Depot fliegen Herzen heran. Der
+  Aufzug nach oben, bis dahin verriegelt (rotes Licht über der Tür), ist jetzt frei: grünes Licht, ein Pfeil vor
+  der Tür, ein blinkender Punkt auf dem Radar. Posten, die bis zuletzt nichts gemerkt haben, kommen nach neun
+  Sekunden von selbst (`SIE SUCHEN DICH!`) – suchen muss man niemanden.
+- **Aufzug.** Wer einsteigt, hinter dem schließt die Tür; die Kabine fährt, und unterwegs wählt man eine von drei
+  **Verstärkungen** (die Segen des Grundspiels). Oben geht die Tür zur nächsten Etage auf: Leben, Lebenslichter,
+  Punkte, Rausch, Kern, Sonderwaffe und Verstärkungen fahren mit. Nach der obersten Etage: `GESCHAFFT!`.
+
+Die Bande – Menschen statt Brut, mit Schusswaffen statt Zaubern:
+
+| Gegner | Leben | Verhalten |
+| --- | --- | --- |
+| Schläger | 4 | rennt heran und schlägt mit dem Knüppel zu (9 Schaden) |
+| Schütze | 5 | hält Abstand: rückt ab 9,5 Schritt auf, weicht unter 3,6 zurück, geht dazwischen seitwärts. Er legt an – ein roter Laser zeigt, wohin; den ersten Teil des Zielens folgt er dem Spieler, dann rastet er ein – und gibt einen Feuerstoß von drei Kugeln ab (je 8 Schaden), der nur träge nachwandert. Wer in Bewegung bleibt oder aus der Linie tritt, wird verfehlt |
+| Brecher | 30 | gepanzert und langsam. Bis 7,5 Schritt feuert er die Schrotflinte ab (fünf Schrote zu je 12 im Fächer, danach lädt er durch); wer ihm zu nahe kommt, bekommt den Kolben (16) |
+
+Ihre Kugeln sind Geschosse wie alle anderen: man sieht die Leuchtspur kommen und kann ausweichen. **Niedrige
+Möbel halten keine Kugel auf** – Schreibtische, Tresen, Sofas, Kisten, weder die eigenen noch die der Bande;
+**hohe sind Deckung**: Stellwände, Schränke, Kopierer, Automaten und die Säulen. Wer fällt, sackt zusammen, statt
+in Pixel zu zerfallen.
+
+Statt des Altars hat jede Etage ein **Depot** (ein Stapel Kisten): dort liegt von Anfang an ein Kern, nach jedem
+Schub der Verstärkung ein neuer (`KERN AM DEPOT!`). Sonderwaffen liegen aus wie in den Arenen. Was es im Turm
+nicht gibt: Seelenschale und Altarsegen, Pakte, Vorzeichen, Male, Rotten, Langfinger, Brutpforten und den Fürsten.
+Bestwert und Sieg merkt sich das Spiel je Schwierigkeitsgrad, getrennt von den Arenen; freigeschaltet wird im
+Turm nichts.
+
+Die beiden Etagen:
+
+- **Etage 1, Großraumbüro** (kühles Licht, Teppich): im Norden die Halle mit Schreibtischreihen und Stellwänden,
+  im Süden die Empfangshalle aus Marmor mit dem Depot, dazwischen der Kern mit Aufzügen und Treppenhäusern, links
+  und rechts davon Einzelbüros, Teeküche und Kopierraum. Man kommt an der Südseite des Kerns an, der Aufzug nach
+  oben liegt an seiner Nordseite – der Weg führt einmal um den Kern herum.
+- **Etage 2, Chefetage** (warmes Licht, Holz, Marmor, Parkett): im Norden die Galerie zwischen zwei Eckbüros, rund
+  um den Kern ein Marmorgang, im Westen zwei Büros, im Osten Besprechungszimmer und Archiv, im Süden der
+  Sitzungssaal mit dem langen Tisch und dem Depot, flankiert von Bibliothek und Bar. Mehr Posten, mehr
+  Verstärkung, mehr Brecher. Man kommt dort an, wo der Aufzug der ersten Etage abgefahren ist; weiter nach oben
+  geht es im Sitzungssaal.
+
+Abstimmung (Zeitraffer, nur grob gemessen): Der Bot schafft beide Etagen als Templer in jeder von 18 Partien, in
+gut anderthalb Minuten. Als mäßiger Schütze (`&turn=1.2&noise=0.45`) schafft er sie als Pilger in 34 von 36
+Partien (gut drei Minuten, im Mittel 140 Schaden eingesteckt – das Lebenslicht wird gebraucht).
+
+**Was die Probe gezeigt hat.** Die Engine trägt das andere Spiel: Renderer, Licht, Kacheln und Sprites,
+Kollision und Wegfindung, Geschosse, Waffen, Kerne, Segen und der Zeitraffer laufen, wie sie sind. Anzufassen
+waren nur die Stellen, an denen „endlose Wellen in einer Arena“ fest verdrahtet war:
+
+- **Regie.** Eine Etage ist für den `Director` eine einzige Welle mit festem Umfang (`FloorDef.plan`), eigener
+  Besetzung (`cast`) und Posten, die nicht zum Nachschub zählen; nach ihr kommt keine Pause mit nächster Welle,
+  sondern `Tower.secure()`.
+- **Mehrere Karten in einer Partie.** Bisher war eine Partie eine Arena. Der Wechsel der Etage baut eine neue
+  `Game` und übernimmt, was der Spieler mitnimmt (`Game.inherit()`); die App lädt dazu Kacheln und Klang der
+  neuen Karte (`App.climb()`).
+- **Gegner mit Schusswaffen und Wachposten** (`ai/gang.ts`): ein Zustand „Posten“ vor der Jagd, Zielen mit
+  Vorwarnung, Kugeln als neue Geschossart.
+- **Türen**: verriegelbar (`Door.locked`) und als Schiebetür gezeichnet (`ArenaDef.doorSlide`).
+- **Innenräume**: Möbel unter einer Decke brauchten eine Angabe, wie hoch die Decke über ihnen hängt
+  (`CellType.roofY`), sobald ein Möbel keinen freien Nachbarn hat (der lange Tisch im Sitzungssaal).
+- **Bot**: In den Arenen kommt jeder Gegner von selbst zu ihm. Im Turm muss er Posten suchen und am Ende zum
+  Aufzug gehen – dafür folgt er dem Wegfeld der Karte (`bot.ts`), und der Zeitraffer hängt die Etagen aneinander
+  (`dev/sim.ts`).
+
+Was noch nach Gruft klingt, weil es unverändert übernommen ist: die Namen der Segen und Kerne, die Titel der
+Schwierigkeitsgrade, die Musik.
+
+Eine neue Etage ist eine Datei in `src/game/tower/` (Vorbild: `etage1.ts`) und ein Eintrag in `FLOORS`
+(`tower/index.ts`). Den Grundriss setzt man aus Rechtecken zusammen (`FloorPlan` in `tower/kit.ts`: `box()` für
+Räume und Wände, `put()`, `desk()`, `plant()` für Möbel, `door()`, `lamp()` und `grid()` für Leuchten); dazu kommt
+`tower` (`FloorDef`): Nummer, Umfang und Besetzung der Verstärkung, die Posten, die Treppenhäuser und die Kabine
+des Aufzugs nach oben. `checkFloor()` meldet beim Laden, wenn Start, Posten, Treppenhaus, Aufzug oder Depot nicht
+dort liegen, wo sie sollen. Der Start der nächsten Etage liegt am besten dort, wo unten die Kabine stand – dann
+steht man nach der Fahrt, wie man eingestiegen ist. Die Kacheln stehen in `src/art/tiles/turm.ts`, die Sprites
+(Bande, Schiebetür, Requisiten) in `src/art/turm.ts`. Sie werden im Sprite-Atlas hinter alle übrigen gepackt
+(`buildAtlas(…, late)`), damit kein Sprite des Grundspiels seinen Platz wechselt.
+
 ## Entwickeln
 
 ```bash
@@ -1088,7 +1189,7 @@ Framework und `dist` als Ausgabeordner.
 
 Wer Code umzieht, ohne das Spiel zu ändern, hat zwei Netze:
 
-- **Rauchtest** (`npm run smoke`): 32 Fälle, die Partien als Zahlen, dazu Bilder. Weicht er nach einem
+- **Rauchtest** (`npm run smoke`): 37 Fälle (fünf davon für den Turmsturm), die Partien als Zahlen, dazu Bilder. Weicht er nach einem
   reinen Umbau ab, ist der Umbau falsch – die Grundlinie schreibt man nur nach einer gewollten Änderung
   am Spiel neu. Bilder vergleicht er nur auf dem Rechner, von dem die Grundlinie stammt („anderer Rechner“:
   dann zählen die Spielstände). Er nimmt auch Namen von Fällen (`npm run smoke -- sim-gruft bild-gruft`).
@@ -1201,8 +1302,9 @@ src/
   touchpad.ts      Touch-Steuerung für Mobilgeräte (Stick, Zielfläche, Knöpfe)
   audio.ts         Effekte + adaptive Musik
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu die Modelle
-                   der Uzis und der Sonderwaffen und Rahmen und Glas des Helm-Visiers
-    tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei,
+                   der Uzis und der Sonderwaffen und Rahmen und Glas des Helm-Visiers;
+                   turm.ts: die Sprites des Turmsturms (Bande, Schiebetür, Requisiten)
+    tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (turm.ts: der Büroturm),
                    Geteiltes in common.ts, die Kachelnummern in ids.ts
   gfx/             Renderer, Shader, Atlas
   game/
@@ -1213,6 +1315,8 @@ src/
     arena-def.ts   wie eine Arena beschrieben wird (ArenaDef und ihre Teile)
     arenas/        die Karten: je Arena eine Datei, ARENAS in index.ts,
                    Lichtfarben und Fackeln in common.ts
+    tower/         Turmsturm: die Etagen (etage1.ts, etage2.ts; FLOORS in index.ts), der Baukasten
+                   für Grundrisse (kit.ts) und was die Etagen teilen (common.ts)
     data/          Tabellen: Monster, Fürsten, Male, Rotten (enemies.ts),
                    Rausch-Stufen, Sonderwaffen, Kerne (arms.ts), Segen und
                    Mutatoren (perks.ts), Pakte (pacts.ts), Wellen (waves.ts), Hinweise zum Zusammenspiel der Brut (lessons.ts)
@@ -1236,14 +1340,15 @@ src/
                    Glutbrocken, Brandherde, Glut auf der Haut), lab.ts (Tech-Labor:
                    Laserschranken, Versuchstanks, Abriegelung, Schneidstrahl), torch.ts,
                    doors.ts, mist.ts (Nebelklamm: Taschenlampe, Steintüren, Nebel und Nebelflut),
-                   scene.ts (Kulisse: Requisiten, Pinguine, die Gestalt unter dem Eis, Fußspuren)
+                   scene.ts (Kulisse: Requisiten, Pinguine, die Gestalt unter dem Eis, Fußspuren),
+                   tower.ts (Turmsturm: Posten, Alarm, Treppenhäuser, Aufzug und Fahrt)
     ai/            die Gegner-KI, je Art eine Klasse mit Zustand, Konstanten und Verhalten
                    (Game hält sie als game.alb, game.lord …): foot.ts (Fußvolk: Ghul, Koloss,
                    Wiedergänger, Gallerte, Wicht, Irrlicht, Speier, Blähling), leaper.ts (Häscher),
                    wraith.ts (Schemen), toad.ts (Unke, ihre Galle und deren Pfützen), ringer.ts
                    (Glöckner), thief.ts (Langfinger), alb.ts, basilisk.ts, banshee.ts (Klageweib),
                    flayer.ts (Schinder und Haken), pyro.ts (Feuerteufel), bat.ts (Blutschwingen),
-                   lord.ts (Fürst des Blutmonds)
+                   lord.ts (Fürst des Blutmonds), gang.ts (die Bande im Turm: Posten, Schütze, Brecher)
                    Was alle betrifft: brood.ts (die Schleife über die Brut: Erscheinen, Fühlung,
                    Tempo, Gedränge), shots.ts (Geschosse der Brut), squads.ts (Rotten),
                    rifts.ts (Brutpforten), director.ts (Regie: Wellen, Vorzeichen, Nachschub)
@@ -1551,6 +1656,10 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   alle Arenen
 - `?stufe=1` (oder `?stufe=novize`, `pilger`, `templer`, `maertyrer`) – wählt
   für diesen Besuch den Schwierigkeitsgrad
+- `?modus=turm` – startet im Turmsturm (ohne etwas zu merken); `&etage=2` beginnt auf dieser Etage (und wählt
+  den Modus gleich mit). `?bot`, `&t=`, `?sim`, `&at=`, `?zoo=leer`, `&nohud` und `&debug` gelten dort wie in den
+  Arenen (`game.tower.raise()` löst den Alarm aus); die Schalter für Wellen, Fürst, Vorzeichen, Rotten und Wetter
+  sind für die Arenen gedacht
 - `?bot` – Autopilot spielt; `?bot&t=60` spult 60 Sekunden vor (was kommen darf –
   `&nur`, `&ohne`, `&kern`, `&waffe` – gilt dabei von Anfang an; Vorzeichen, Male,
   Rotte und Wetter kommen danach)
@@ -1595,14 +1704,17 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   `?zoo=male`: jedes mit einem Mal, `?zoo=glut`: Glutsäulen in vier Stadien,
   `?zoo=blitz`: die Male der Blitze in vier Stadien,
   `?zoo=brocken`: Glutbrocken der Hölle in vier Stadien samt zwei Brandherden (ohne Monster),
-  `?zoo=waffen`: die fünf Sonderwaffen am Boden, `?zoo=leer`: nur die Arena)
+  `?zoo=waffen`: die fünf Sonderwaffen am Boden, `?zoo=bande`: Schläger, Schütze und Brecher des Turmsturms
+  im Gang und im Angriff, `?zoo=leer`: nur die Arena)
 - `&at=16,27,-90` – stellt den Spieler an diese Stelle (x, z, Blickrichtung in
   Grad); `&gitter=zu` lässt alle Fallgitter herab; `&nohud` blendet das HUD
   aus (für Bilder). In der Nebelklamm laufen nach `&at` noch ein paar
   Schritte Spielzeit, damit die Lampe brennt und Türen offen stehen
 - `&visier` – schaltet für diesen Besuch das Helm-Visier ein (`&visier=0`:
   aus), gleich was eingestellt ist
-- `?sim=5` – spielt 5 Partien im Zeitraffer, Ergebnis in der Konsole
+- `?sim=5` – spielt 5 Partien im Zeitraffer, Ergebnis in der Konsole (mit `?modus=turm` den Turm von der
+  gewählten Etage an bis oben; dort steht am Ende jeder Zeile `etage=2/oben`: bis hierhin kam der Bot, und der
+  Turm ist bezwungen – sonst `gesichert`, wenn nur der Aufzug noch fehlte, oder `besetzt`)
   (`&cores=0` / `&alt=0` / `&dash=0`: der Bot ignoriert Kerne, die Entladung
   bzw. den Sprung; `&arena=2` für die Glutkrypta, `&arena=3` fürs Beinhaus,
   `&arena=4` für die Stufenstadt, `&arena=5` für die Sturmfeste, `&arena=6` für die Frostwarte, `&arena=7` für die Hölle, `&arena=8` für das Tech-Labor, `&arena=9` für die Nebelklamm; `&stufe=...` und `&perk=...` wie oben;

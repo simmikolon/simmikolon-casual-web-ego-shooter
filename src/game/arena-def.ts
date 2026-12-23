@@ -1,6 +1,7 @@
 // Wie eine Arena beschrieben wird: Karte, Lichter, Requisiten und was sie sonst mitbringt.
 import type { RGB, Theme } from '../gfx/renderer';
 import type { Arena, CellType } from './arena';
+import type { EType } from './data/enemies';
 
 export interface LightDef {
   x: number;
@@ -151,6 +152,28 @@ export interface FallDef {
   w: number;
 }
 
+/**
+ * Eine Etage des Turms (Modus Turmsturm). Statt endloser Wellen gibt es je Etage eine Besatzung: Posten,
+ * die schon dort stehen, und Verstärkung, die über die Treppenhäuser nachrückt. Ist niemand mehr übrig,
+ * gibt der Aufzug die Fahrt nach oben frei.
+ */
+export interface FloorDef {
+  /** Nummer der Etage, wie sie im Bild steht (ab 1) */
+  no: number;
+  /** so schwer wie diese Welle der Arenen: Tempo der Bande, Druck, Vorrat */
+  grade: number;
+  /** Verstärkung: Kontingent (Kosten), Nachschub je Sekunde, Platz, Verlauf – wie der Plan einer Welle */
+  plan: { cost: number; rate: number; room: number; shape: 'steady' | 'surges' | 'swell' | 'rush' };
+  /** wer nachrückt: Art, Gewicht und wie viele davon höchstens zugleich */
+  cast: { type: EType; weight: number; max: number }[];
+  /** Posten: wer schon auf der Etage steht, und wo */
+  posts: { type: EType; x: number; z: number }[];
+  /** Treppenhäuser: dort tritt die Verstärkung an */
+  entries: { x: number; z: number }[];
+  /** Kabine des Aufzugs nach oben: Mitte und halbe Kantenlänge */
+  exit: { x: number; z: number; r: number };
+}
+
 export interface ArenaDef {
   id: string;
   name: string;
@@ -272,6 +295,13 @@ export interface ArenaDef {
   gatesDown?: [number, number, number];
   /** Farbe der Rune auf einer Tür, je nachdem, wo sie steht (Standard: Bernstein) */
   doorCol?: (x: number, z: number) => RGB;
+  /**
+   * Türen als Schiebetüren aus Stahl (Turm): die Flügel fahren zur Seite in die Wand statt nach oben in
+   * den Sturz, ihr Bild ist `twdoor`, und über ihnen sitzt statt der Rune ein Statuslicht.
+   */
+  doorSlide?: boolean;
+  /** Modus Turmsturm: diese Karte ist eine Etage des Turms – was dort steht, nachrückt und wo es weitergeht */
+  tower?: FloorDef;
 }
 
 /** Ein Eissiegel: versperrt einen oder mehrere Durchgänge, bis es bricht. */

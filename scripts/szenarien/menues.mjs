@@ -17,7 +17,7 @@ const merkt = (k, v) => ist(`h.stored('${k}') === ${v === null ? 'null' : `'${v}
 const tu = (js) => ['eval', `(g, h) => { ${js} return 0; }`];
 
 // ---- Stellen
-const TITEL = { zurueck: [-105, 88], vor: [105, 88], start: [0, 128], grad: [80, 149], leichter: [38, 149], einstellungen: [0, 167], daneben: [170, 150] };
+const TITEL = { zurueck: [-105, 80], vor: [105, 80], start: [0, 118], modus: [80, 137], grad: [80, 153], leichter: [38, 153], einstellungen: [0, 169], daneben: [170, 150] };
 const PAUSE = { weiter: [0, 72], einstellungen: [0, 93], titel: [0, 111], daneben: [170, 72] };
 const TOD = { nochmal: [0, 166], arena: [80, 185], arenaZurueck: [0, 185], grad: [80, 201], leichter: [0, 201], titel: [0, 217] };
 const SEGEN = (i) => [0, 78 + 37 * i];
@@ -57,7 +57,7 @@ export default [
       modus('title'),
       ...BILD,
       // Menü hinauf und hinab, über beide Enden
-      t('KeyS'), t('ArrowDown'), t('KeyS'), t('KeyW'), t('ArrowUp'), t('ArrowUp'),
+      t('KeyS'), t('ArrowDown'), t('KeyS'), t('ArrowDown'), t('KeyW'), t('ArrowUp'), t('KeyW'), t('ArrowUp'),
       // die nächste Arena ist gesperrt: Vorgeschmack, kein Start, nichts gemerkt
       t('ArrowRight'),
       liest('DIE GLUTKRYPTA', 'ÜBERLEBE'),
@@ -74,14 +74,16 @@ export default [
       liest('DIE NEBELKLAMM'),
       t('KeyD'),
       liest('DER KLOSTERHOF'),
-      // Schwierigkeitsgrad: seine Zeile markiert, dann dieselben Tasten; Ziffern gelten immer
+      // Modus: seine Zeile markiert, dann dieselben Tasten – in den Turm und zurück in die Arenen
+      t('KeyS'), t('KeyD'), liest('TURMSTURM', 'GROSSRAUMBÜRO'), merkt('modus', '1'), ...BILD, t('ArrowLeft'), liest('NEONGRUFT', 'DER KLOSTERHOF'), merkt('modus', '0'),
+      // Schwierigkeitsgrad: ebenso; Ziffern gelten immer
       t('KeyS'), t('KeyD'), merkt('diff', '2'), t('ArrowRight'), t('ArrowRight'), merkt('diff', '0'), t('KeyA'), merkt('diff', '3'), t('Enter'), t('Space'), merkt('diff', '1'),
       t('Digit4'), merkt('diff', '3'), t('Numpad1'), merkt('diff', '0'), t('Digit1'), t('Digit2'), t('Digit3'),
       ...BILD,
       // Einstellungen und zurück, dann das Spiel
       t('KeyS'), t('Enter'), modus('settings'), t('Escape'), modus('title'),
       t('KeyO'), modus('settings'), t('KeyO'), modus('title'),
-      t('KeyW', 2), t('Enter'), modus('playing'),
+      t('KeyW', 3), t('Enter'), modus('playing'),
       ist("h.did('fang') === 1 && h.did('helm.reset') === 1"),
       ['frames', 20, 10],
     ],
@@ -92,11 +94,12 @@ export default [
     auf(TITEL.start), ist("h.mode() === 'title' && h.did('ton.denied') === 1"), ['frames', 5, 5],
     auf(TITEL.zurueck), merkt('arena', '0'),
     auf(TITEL.zurueck), liest('DIE NEBELKLAMM'), auf(TITEL.vor), liest('DER KLOSTERHOF'),
+    auf(TITEL.modus), liest('TURMSTURM'), merkt('modus', '1'), auf(TITEL.modus), liest('NEONGRUFT'), merkt('modus', '0'),
     auf(TITEL.grad), merkt('diff', '2'), auf(TITEL.leichter), auf(TITEL.leichter), merkt('diff', '0'),
     auf(TITEL.daneben), modus('title'),
     auf(TITEL.einstellungen), modus('settings'), auf(ZEILE(SEITEN[0] - 1 + (art === 'tipp' ? 1 : 0)).name), modus('title'),
     ...BILD,
-    ...(art === 'klick' ? [['zeiger', ...TITEL.start], ['zeiger', ...TITEL.grad], ['zeiger', ...TITEL.einstellungen], ...BILD, ['zeiger', ...TITEL.daneben], ['zeiger', ...TITEL.start]] : []),
+    ...(art === 'klick' ? [['zeiger', ...TITEL.start], ['zeiger', ...TITEL.modus], ['zeiger', ...TITEL.grad], ['zeiger', ...TITEL.einstellungen], ...BILD, ['zeiger', ...TITEL.daneben], ['zeiger', ...TITEL.start]] : []),
     auf(TITEL.start), modus('playing'),
     ist(`h.did('fang') === ${art === 'klick' ? 1 : 0}`),
     ['frames', 20, 10],
@@ -115,7 +118,7 @@ export default [
     url: '?',
     watch,
     fang: true,
-    steps: [START, t('KeyS'), tu("document.getElementById('game').requestPointerLock();"), ['frames', 2, 1], ['klick', 0, 20], merkt('diff', '2'), t('KeyW'), ['maus', 5, 3], ['klick', 0, 20], modus('playing'), ['frames', 5, 5]],
+    steps: [START, t('KeyS', 2), tu("document.getElementById('game').requestPointerLock();"), ['frames', 2, 1], ['klick', 0, 20], merkt('diff', '2'), t('KeyW', 2), ['maus', 5, 3], ['klick', 0, 20], modus('playing'), ['frames', 5, 5]],
   },
 
   // ---------------------------------------------------------------- Einstellungen
@@ -615,8 +618,9 @@ export default [
     steps: [
       tu("window.pad = { connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), vibrationActuator: { playEffect: (t, p) => (window.__spy.mark('rumms', t, p), Promise.resolve()) } }; navigator.getGamepads = () => [window.pad]; window.druck = (...b) => window.pad.buttons.forEach((x, i) => (x.pressed = b.includes(i)));"),
       START,
-      // Steuerkreuz durch den Titel, Y öffnet die Einstellungen (gleich mit den Reglern des Controllers), B schließt sie
-      ...[[13], [], [15], [], [12], [], [15], [], [14], [], [3], []].map((b) => [tu(`druck(${b});`), ['frames', 1, 1]]).flat(),
+      // Steuerkreuz durch den Titel (zwei Zeilen hinab zur Stufe, über die Zeile MODUS hinweg), Y öffnet die Einstellungen
+      // (gleich mit den Reglern des Controllers), B schließt sie
+      ...[[13], [], [13], [], [15], [], [12], [], [12], [], [15], [], [14], [], [3], []].map((b) => [tu(`druck(${b});`), ['frames', 1, 1]]).flat(),
       modus('settings'), ...BILD,
       ...[[13], [], [13], [], [15], [], [1], []].map((b) => [tu(`druck(${b});`), ['frames', 1, 1]]).flat(),
       modus('title'), ...BILD,

@@ -1,10 +1,10 @@
 // Für die Balance: ?sim=N lässt den Autopiloten N Partien im Zeitraffer spielen und meldet die Ergebnisse in der
 // Konsole. Die Schalter dazu (?simmax, ?turn, ?noise, ?verlauf, ?flucht …) stehen in der README.
 import type { App } from '../app/app';
-import { ARENAS } from '../game/arenas';
 import { CORE_KINDS, WEAPON_KINDS } from '../game/data/arms';
 import { DIFFICULTIES } from '../game/difficulty';
 import { Game } from '../game/game';
+import { FLOORS } from '../game/tower';
 import { params } from '../params';
 import { testLimits, testPerks } from './switches';
 
@@ -20,9 +20,11 @@ export function simulate(app: App): void {
   const simMax = Number(params.get('simmax') || 900);
   const out: string[] = [];
   for (let k = 0; k < runs; k++) {
-    app.game = new Game(ARENAS[app.sel], app.audio, DIFFICULTIES[app.dsel]);
+    app.game = new Game(app.def, app.audio, DIFFICULTIES[app.dsel]);
     testPerks(app.game);
     testLimits(app.game);
+    // Turmsturm (?modus=turm): die Partie zieht sich über die Etagen – auf dieser steht sie gerade
+    let floor = app.floorSel;
     const lv = [0, 0, 0, 0, 0, 0, 0];
     const marks: string[] = [];
     // Gedränge: wie viele Monster stehen im Umkreis von 7 Schritt (zweimal je Sekunde gemessen)
@@ -154,6 +156,14 @@ export function simulate(app: App): void {
         }
       }
       if (steps % 1800 === 0) marks.push(`${Math.round(app.game.time)}s:hp${Math.round(app.game.hp)}/n${app.game.alive}/x${app.game.level}`);
+      if (app.game.tower.done) {
+        // der Aufzug ist oben: weiter auf der nächsten Etage, mit allem, was der Spieler mitbringt – oder der Turm ist bezwungen
+        if (floor + 1 >= FLOORS.length) break;
+        const below = app.game;
+        app.game = new Game(FLOORS[++floor], app.audio, DIFFICULTIES[app.dsel]);
+        app.game.inherit(below);
+        testLimits(app.game);
+      }
     }
     // je Fünf-Minuten-Abschnitt: Mittel^95-Perzentil des Gedränges und die mittlere Zahl Lebender
     const mean = (v: number[]): number => v.reduce((x, y) => x + y, 0) / Math.max(1, v.length);
@@ -166,13 +176,13 @@ export function simulate(app: App): void {
     const press = blocks.join(' ');
     const tot = lv.reduce((a, b) => a + b, 0);
     out.push(
-      `run ${k}: t=${app.game.time.toFixed(0)}s kills=${app.game.kills} score=${app.game.score} wave=${app.game.wave} geschafft=${app.game.cleared} wellen=${waves.map((w) => w.join(':')).join(',')} gedränge=[${press}] zurück=${app.game.brood.recalls}${fleeLog.length ? ' flucht=' + fleeLog.join(' ') : ''}${trace ? ` takt=${beat.map((b, i) => Array.from(b, (v, j) => (v / Math.max(1, beatN[i][j])).toFixed(1)).join('/')).join(' ')}` + ' fürstkampf=' + duel.map((d) => `${(d[0] / 60).toFixed(0)}s:${((d[1] / Math.max(1, d[0])) * 3600).toFixed(0)}:${(d[2] / Math.max(1, d[0])).toFixed(1)}:${((d[3] / Math.max(1, d[0])) * 100).toFixed(0)}:${(d[4] / Math.max(1, d[0])).toFixed(1)}`).join('|') + ' halt=' + stall.join(' ') + ' verlauf=' + course.join(' ') + (app.game.dead ? ` ende=${Math.round(last[0] ?? 0)}/${Math.round(Math.max(0, ...lastHit))}/${app.game.enemies.filter((e) => e.state !== 4 && Math.hypot(e.x - app.game.x, e.z - app.game.z) < 4).length}/${app.game.maxHp}` : '') : ''} cores=${app.game.corePicks} kerne=${CORE_KINDS.map((c) => c + ':' + (app.game.coreLog[c] ?? 0)).join(',')} waffen=${WEAPON_KINDS.map((c) => c + ':' + (app.game.arms.log[c] ?? 0)).join(',')} entl=${app.game.discharge.count} nova=${app.game.discharge.novas} sprung=${app.game.dashes} glut=${app.game.scorches} fürst=${app.game.lord.kills} altar=${app.game.boons} kraft=${app.game.powerPicks} licht=${app.game.lifePicks}/${app.game.revives} segen=${app.game.perkList.map((id) => id + (app.game.perks[id] > 1 ? app.game.perks[id] : '')).join('+') || '-'} multi=${app.game.bestMulti} male=${app.game.eliteKills} dieb=${app.game.thief.kills}/${app.game.thief.seen} galle=${app.game.toad.burns} eigentor=${app.game.brood.ownGoals} blitz=${app.game.storm.kills}/${app.game.storm.shocks} funken=${app.game.hell.storms}/${app.game.hell.ignitions} brocken=${app.game.hell.meteorKills}/${app.game.hell.meteorHits} brand=${app.game.hell.fireBurns} laser=${app.game.lab.laserKills}/${app.game.lab.laserHits} tanks=${app.game.lab.tankBursts}/${app.game.lab.tankKills} alarm=${app.game.lab.lockdowns} strahl=${app.game.lab.beamKills}/${app.game.lab.beamHits} nebel=${app.game.mist.tides} lampe=${app.game.torch.uses} türen=${app.game.doors.opens} siegel=${app.game.seals.log.map((t) => t.toFixed(0)).join('/') || '-'} rotten=${app.game.squads.sent}/${app.game.squads.routs} grauen=${app.game.foot.risen}/${app.game.shots.wailsShot}/${app.game.flayer.hits}/${app.game.basilisk.broken} feuer=${app.game.pyro.thrown}/${app.game.pyro.hits}/${app.game.pyro.kills} sturz=${app.game.bat.dives}/${app.game.bat.bites}/${app.game.bat.shotDown} schaden=${Object.entries(app.game.hurtLog).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ':' + Math.round(v)).join(',') || '-'} brut=${Object.entries(app.game.brood.spawnLog).map(([k, v]) => k + ':' + v).join(',') || '-'} mut=${app.game.director.mutLog.join('+') || '-'} lv%=${lv
+      `run ${k}: t=${app.game.time.toFixed(0)}s kills=${app.game.kills} score=${app.game.score} wave=${app.game.wave} geschafft=${app.game.cleared}${app.tower ? ` etage=${floor + 1}/${app.game.tower.done ? 'oben' : app.game.tower.secured ? 'gesichert' : 'besetzt'}` : ''} wellen=${waves.map((w) => w.join(':')).join(',')} gedränge=[${press}] zurück=${app.game.brood.recalls}${fleeLog.length ? ' flucht=' + fleeLog.join(' ') : ''}${trace ? ` takt=${beat.map((b, i) => Array.from(b, (v, j) => (v / Math.max(1, beatN[i][j])).toFixed(1)).join('/')).join(' ')}` + ' fürstkampf=' + duel.map((d) => `${(d[0] / 60).toFixed(0)}s:${((d[1] / Math.max(1, d[0])) * 3600).toFixed(0)}:${(d[2] / Math.max(1, d[0])).toFixed(1)}:${((d[3] / Math.max(1, d[0])) * 100).toFixed(0)}:${(d[4] / Math.max(1, d[0])).toFixed(1)}`).join('|') + ' halt=' + stall.join(' ') + ' verlauf=' + course.join(' ') + (app.game.dead ? ` ende=${Math.round(last[0] ?? 0)}/${Math.round(Math.max(0, ...lastHit))}/${app.game.enemies.filter((e) => e.state !== 4 && Math.hypot(e.x - app.game.x, e.z - app.game.z) < 4).length}/${app.game.maxHp}` : '') : ''} cores=${app.game.corePicks} kerne=${CORE_KINDS.map((c) => c + ':' + (app.game.coreLog[c] ?? 0)).join(',')} waffen=${WEAPON_KINDS.map((c) => c + ':' + (app.game.arms.log[c] ?? 0)).join(',')} entl=${app.game.discharge.count} nova=${app.game.discharge.novas} sprung=${app.game.dashes} glut=${app.game.scorches} fürst=${app.game.lord.kills} altar=${app.game.boons} kraft=${app.game.powerPicks} licht=${app.game.lifePicks}/${app.game.revives} segen=${app.game.perkList.map((id) => id + (app.game.perks[id] > 1 ? app.game.perks[id] : '')).join('+') || '-'} multi=${app.game.bestMulti} male=${app.game.eliteKills} dieb=${app.game.thief.kills}/${app.game.thief.seen} galle=${app.game.toad.burns} eigentor=${app.game.brood.ownGoals} blitz=${app.game.storm.kills}/${app.game.storm.shocks} funken=${app.game.hell.storms}/${app.game.hell.ignitions} brocken=${app.game.hell.meteorKills}/${app.game.hell.meteorHits} brand=${app.game.hell.fireBurns} laser=${app.game.lab.laserKills}/${app.game.lab.laserHits} tanks=${app.game.lab.tankBursts}/${app.game.lab.tankKills} alarm=${app.game.lab.lockdowns} strahl=${app.game.lab.beamKills}/${app.game.lab.beamHits} nebel=${app.game.mist.tides} lampe=${app.game.torch.uses} türen=${app.game.doors.opens} siegel=${app.game.seals.log.map((t) => t.toFixed(0)).join('/') || '-'} rotten=${app.game.squads.sent}/${app.game.squads.routs} grauen=${app.game.foot.risen}/${app.game.shots.wailsShot}/${app.game.flayer.hits}/${app.game.basilisk.broken} feuer=${app.game.pyro.thrown}/${app.game.pyro.hits}/${app.game.pyro.kills} sturz=${app.game.bat.dives}/${app.game.bat.bites}/${app.game.bat.shotDown} schaden=${Object.entries(app.game.hurtLog).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ':' + Math.round(v)).join(',') || '-'} brut=${Object.entries(app.game.brood.spawnLog).map(([k, v]) => k + ':' + v).join(',') || '-'} mut=${app.game.director.mutLog.join('+') || '-'} lv%=${lv
         .slice(1)
         .map((v) => Math.round((v / tot) * 100))
         .join('/')} | ${marks.join(' ')}`,
     );
   }
-  console.log('SIM ' + ARENAS[app.sel].id + ' ' + DIFFICULTIES[app.dsel].id + '\n' + out.join('\n'));
+  console.log('SIM ' + app.def.id + ' ' + DIFFICULTIES[app.dsel].id + '\n' + out.join('\n'));
   document.title = 'SIMDONE';
-  app.game = new Game(ARENAS[app.sel], app.audio, DIFFICULTIES[app.dsel]);
+  app.game = new Game(app.def, app.audio, DIFFICULTIES[app.dsel]);
 }

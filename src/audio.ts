@@ -1654,6 +1654,68 @@ export class Audio {
     if (on) this.tone('sine', 2640, 2640, t + 0.03, 0.22, 0.018, this.delay, 0.005);
   }
 
+  // ---- Turmsturm
+
+  /** Die Bande feuert: ein Schuss aus der Maschinenpistole – oder (heavy) die Flinte des Brechers. */
+  gunfire(vol: number, heavy = false): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (heavy) {
+      this.burst('lowpass', 3200, 0.6, t, 0.24, 0.6 * vol, this.sfxBus, 240);
+      this.burst('bandpass', 1300, 0.8, t, 0.09, 0.32 * vol, this.sfxBus, 520);
+      this.tone('sine', 150, 40, t, 0.22, 0.5 * vol, this.sfxBus);
+      return;
+    }
+    this.burst('bandpass', 2100, 0.9, t, 0.06, 0.34 * vol, this.sfxBus, 900);
+    this.burst('highpass', 5200, 0.6, t, 0.03, 0.12 * vol, this.sfxBus);
+    this.tone('square', 210, 70, t, 0.05, 0.16 * vol, this.sfxBus);
+  }
+
+  /** Ein Posten hat den Spieler bemerkt: ein kurzer, scharfer Ruf. */
+  shout(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone('sawtooth', 330, 250, t, 0.12, 0.14 * vol, this.sfxBus, 0.01);
+    this.tone('square', 660, 470, t, 0.09, 0.05 * vol, this.sfxBus, 0.01);
+    this.burst('bandpass', 1400, 1.4, t, 0.1, 0.1 * vol, this.sfxBus, 900);
+  }
+
+  /** Der Aufzug ist frei: ein Gong aus zwei Tönen. */
+  liftBell(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    for (const [dt, n] of [[0, 76], [0.26, 72]]) {
+      this.tone('sine', midi(n + this.key), midi(n + this.key), t + dt, 0.9, 0.16, this.delay, 0.004);
+      this.tone('triangle', midi(n + 12 + this.key), midi(n + 12 + this.key), t + dt, 0.4, 0.06, this.sfxBus, 0.002);
+    }
+  }
+
+  /** Die Kabine fährt an: ein Summen, das ansteigt. */
+  liftRide(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone('sawtooth', 46, 88, t, 1.3, 0.14, this.sfxBus, 0.08);
+    this.tone('sine', 92, 176, t, 1.3, 0.1, this.sfxBus, 0.08);
+    this.burst('lowpass', 300, 0.8, t, 1.3, 0.12, this.sfxBus, 700);
+  }
+
+  /** Eine Kugel schlägt in die Wand: ein kurzes Sirren. */
+  ricochet(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.burst('bandpass', 3400, 3, t, 0.05, 0.12 * vol, this.sfxBus, 5200);
+    this.tone('sine', 2300, 3400, t, 0.07, 0.03 * vol, this.sfxBus, 0.002);
+  }
+
+  /** Eine Schiebetür im Turm fährt auf oder zu: Druckluft zischt, die Flügel rasten ein. */
+  slide(vol: number, open: boolean): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.burst('highpass', open ? 2600 : 3400, 0.8, t, 0.22, 0.16 * vol, this.sfxBus, open ? 5200 : 1800);
+    this.tone('sine', open ? 120 : 190, open ? 190 : 110, t, 0.2, 0.09 * vol, this.sfxBus, 0.02);
+    if (!open) this.burst('lowpass', 420, 1.2, t + 0.2, 0.06, 0.2 * vol, this.sfxBus, 160);
+  }
+
   /** Eine Steintür fährt in den Sturz: Stein mahlt auf Stein, darunter zischt es. vol: 0..1 je nach Nähe */
   doorOpen(vol: number): void {
     if (!this.ctx) return;

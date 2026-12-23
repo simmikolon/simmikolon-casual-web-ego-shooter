@@ -6,7 +6,7 @@
 // steht bei den Waffen: wailRay, popWail und quell in weapons/gun.ts.)
 import type { Shot } from '../entities';
 import type { Game } from '../game';
-import type { LightSet, Renderer, RGB } from '../../gfx/renderer';
+import type { Camera, LightSet, Renderer, RGB } from '../../gfx/renderer';
 import { angDiff, clamp, rand } from '../../core/util';
 import { FLAME, FROST_SLOW, RIME, S_DOWN, S_DYING, S_FADE, S_SPAWN, WHITE } from '../common';
 import { ASH, BLAZE, CURSE, ENEMIES, INFERNO, KEEN, PLASM } from '../data/enemies';
@@ -14,11 +14,14 @@ import { TANK_Y1 } from '../mechanics/lab';
 import { VOLT } from '../mechanics/storm';
 import { PITCH_SEAR } from '../mechanics/hell';
 import { WAIL, WAIL_TURN } from './banshee';
+import { BULLET } from './gang';
 import { BALL_R, FIREBALL } from './pyro';
 
+/** Leuchtspur der Kugeln (die Bande im Turm) */
+const TRACER: RGB = [1, 0.8, 0.38];
 /** Farben der Geschosse je Art (Shot.kind) */
-const SHOT_COLS: RGB[] = [ENEMIES.spitter.gore, CURSE, ASH, VOLT, RIME, INFERNO, PLASM, KEEN, BLAZE];
-const SHOT_SPRITES = ['spit', 'curse', 'glut', 'volt', 'rime', 'pech', 'techb', 'wail', 'fire'];
+const SHOT_COLS: RGB[] = [ENEMIES.spitter.gore, CURSE, ASH, VOLT, RIME, INFERNO, PLASM, KEEN, BLAZE, TRACER];
+const SHOT_SPRITES = ['spit', 'curse', 'glut', 'volt', 'rime', 'pech', 'techb', 'wail', 'fire', 'kugel'];
 
 export class Shots {
   /** was gerade fliegt */
@@ -109,12 +112,18 @@ export class Shots {
           g.sfx.fireHit(g.volAt(s.x, s.z));
           continue;
         }
+        if (s.kind === BULLET) {
+          // Kugeln schlagen ein: ein paar Funken, mehr nicht
+          g.parts.burst(s.x - s.vx * dt, s.y, s.z - s.vz * dt, 3, col, 2.2, 0.25, 0.035, 2);
+          if (wall && Math.random() < 0.5) g.sfx.ricochet(g.volAt(s.x, s.z));
+          continue;
+        }
         g.parts.burst(s.x - s.vx * dt, s.y, s.z - s.vz * dt, s.kind ? 6 : 10, col, 2.5, 0.4, 0.05, 1);
         g.flashes.push({ x: s.x, y: s.y, z: s.z, radius: 2.5, col, t: 0, life: 0.15, ball: 0 });
       } else if (ball) {
         // er zieht eine Fahne aus Flammen hinter sich her
         if (Math.random() < dt * 34) g.parts.spawn(s.x + rand(-0.1, 0.1), s.y + rand(-0.1, 0.1), s.z + rand(-0.1, 0.1), rand(-0.3, 0.3), rand(0.3, 1.1), rand(-0.3, 0.3), rand(0.2, 0.4), 0.06, FLAME[Math.floor(Math.random() * 3)], -1.2, 1);
-      } else if (Math.random() < dt * (s.kind ? 10 : 24)) {
+      } else if (s.kind !== BULLET && Math.random() < dt * (s.kind ? 10 : 24)) {
         g.parts.spawn(s.x, s.y, s.z, rand(-0.4, 0.4), rand(-0.2, 0.5), rand(-0.4, 0.4), 0.3, 0.04, col, 0, 1);
       }
     }
@@ -123,9 +132,13 @@ export class Shots {
 
   /** Viele Flüche auf einmal: nur jeder dritte wirft Licht, sonst sind die Lichter schnell aufgebraucht. */
   lights(L: LightSet): void {
-    let curses = 0;
+    let curses = 0,
+      bullets = 0;
     for (const s of this.list) {
-      if (s.kind === 0) L.add(s.x, s.y, s.z, 3.2, 0.5, 1.1, 0.2);
+      if (s.kind === BULLET) {
+        // (Kugeln kommen im Dutzend: nur jede dritte wirft einen Schein)
+        if (bullets++ % 3 === 0) L.add(s.x, s.y, s.z, 2.2, 0.7, 0.5, 0.18);
+      } else if (s.kind === 0) L.add(s.x, s.y, s.z, 3.2, 0.5, 1.1, 0.2);
       else if (s.kind === WAIL) L.add(s.x, s.y, s.z, 3.4, 0.4, 0.55, 1);
       else if (s.kind === FIREBALL) L.add(s.x, s.y, s.z, 3.8, 1.1, 0.5, 0.1);
       else if (curses++ % 3 === 0) {
@@ -140,8 +153,15 @@ export class Shots {
   }
 
   /** Jedes nach seiner Art; Klageschrei und Feuerball mit einem Schein. */
-  draw(r: Renderer, time: number, rx: number, rz: number): void {
+  draw(r: Renderer, cam: Camera, time: number, rx: number, rz: number): void {
     for (const s of this.list) {
+      if (s.kind === BULLET) {
+        // Kugeln: ein heller Kern mit kurzer Leuchtspur
+        const k = 0.045;
+        r.add.beam(s.x - s.vx * k, s.y, s.z - s.vz * k, s.x, s.y, s.z, cam.x, cam.y, cam.z, 0.035, TRACER[0], TRACER[1], TRACER[2], 0.75);
+        r.world.billboard(r.rects['kugel' + (Math.floor(time * 20) & 1)], rx, rz, s.x, s.y - 0.09, s.z, 0.18, 0.18, WHITE);
+        continue;
+      }
       // (Pechschädel und Plasmabolzen sind eine Spur größer, der Klageschrei erst recht – und er heult langsamer)
       const wail = s.kind === WAIL,
         ball = s.kind === FIREBALL;

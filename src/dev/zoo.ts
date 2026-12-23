@@ -21,6 +21,9 @@ export function fillZoo(g: Game): void {
   } else if (params.get('zoo') === 'schwarm') {
     // ?zoo=schwarm: sechs Blutschwingen – drei im Flügelschlag, eine im Schrei, eine im Sturz, eine benommen
     for (let i = 0; i < 6; i++) g.brood.spawn('bat', s.x - 3.5 + i * 1.4, s.z - 4.4);
+  } else if (params.get('zoo') === 'bande') {
+    // ?zoo=bande: die Besatzung des Turms – Schläger, Schütze und Brecher im Lauf, daneben dieselben im Anschlag
+    (['thug', 'gunner', 'heavy', 'thug', 'gunner', 'heavy'] as const).forEach((t, i) => g.brood.spawn(t, s.x - 3.9 + i * 1.5 + (i > 2 ? 0.5 : 0), s.z - 4.2));
   } else if (params.get('zoo') === 'waffen') {
     // ?zoo=waffen: die fünf Sonderwaffen liegen nebeneinander bereit
     WEAPON_KINDS.forEach((k, i) => g.pickups.push({ x: s.x - 3.2 + i * 1.6, y: 0.45, z: s.z - 3.6, kind: 'arm', core: 'split', arm: k, t: i * 0.7, ttl: 1e9, orbit: false, homing: false }));
@@ -38,8 +41,9 @@ export function fillZoo(g: Game): void {
   if (params.get('zoo') === 'male') g.enemies.forEach((e, i) => g.brood.brand(e, (['shield', 'haste', 'brood', 'hex'] as const)[i % 4]));
   // die neue Brut hält für das Bild still: zurück in die Reihe, nachdem sie erschienen ist
   const grauen = params.get('zoo') === 'grauen',
-    schwarm = params.get('zoo') === 'schwarm';
-  const row = params.get('zoo') === 'neu' || params.get('zoo') === 'wichte' || grauen || schwarm ? g.enemies.map((e) => ({ e, x: e.x, z: e.z })) : [];
+    schwarm = params.get('zoo') === 'schwarm',
+    bande = params.get('zoo') === 'bande';
+  const row = params.get('zoo') === 'neu' || params.get('zoo') === 'wichte' || grauen || schwarm || bande ? g.enemies.map((e) => ({ e, x: e.x, z: e.z })) : [];
   // ... und wo keine Monster stehen sollen, schickt die Regie auch im Vorlauf keine
   if (params.get('zoo') === 'leer' || params.get('zoo') === 'brocken') g.director.off = true;
   for (let i = 0; i < 60; i++) g.update(1 / 60, IDLE);
@@ -63,6 +67,23 @@ export function fillZoo(g: Game): void {
         e.state = 3;
         e.struck = false;
       }
+    });
+  }
+  if (bande) {
+    // fürs Bild: die zweite Reihe holt aus bzw. zielt – der Schütze hat den Laser schon fest, der Brecher legt die Flinte an
+    row.forEach((o, i) => {
+      const e = o.e;
+      e.vx = e.vz = 0;
+      e.anim = 0.01;
+      e.cool = 99;
+      if (i < 3) return;
+      e.state = 2;
+      e.t = i === 4 ? 0.5 : 0.2;
+      e.act = i === 5 ? 1 : 0;
+      const l = Math.hypot(g.x - e.x, g.z - e.z) || 1;
+      e.leapX = (g.x - e.x) / l + 0.12;
+      e.leapZ = (g.z - e.z) / l;
+      e.aim = Math.atan2(e.leapZ, e.leapX);
     });
   }
   if (grauen && row.length > 2) {

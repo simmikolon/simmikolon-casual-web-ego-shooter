@@ -56,7 +56,7 @@ export class Lamps {
         near = clamp((reach + l.radius - Math.hypot(l.x - cam.x, l.z - cam.z)) / 6, 0, 1);
         if (near <= 0) continue;
       }
-      if (l.sprite === 'crystal') {
+      if (l.sprite === 'crystal' || l.sprite === 'depot') {
         if (altar || boon) {
           k = 1.7 + 0.5 * Math.sin(time * 6);
           c = altar ? CORES[altar.core].col : SOUL;
@@ -97,6 +97,8 @@ export class Lamps {
       if (l.sprite === 'crystal') {
         const rect = r.rects['crystal' + (Math.floor(time * 3) & 1)];
         r.world.billboard(rect, rx, rz, l.sx, l.sy + Math.sin(time * 1.4) * 0.07, l.sz, 0.5, 1.125, WHITE);
+      } else if (l.sprite === 'depot') {
+        // das Depot im Turm: kein Kristall – nur der Schein über den Kisten
       } else if (l.sprite === 'lamp' || l.sprite === 'lantern') {
         // erloschene Lichter zerfallen ins Raster, bis nur noch ein Glimmen bleibt
         const rect = r.rects[l.sprite + (Math.floor(time * 4 + l.phase) & 1)];

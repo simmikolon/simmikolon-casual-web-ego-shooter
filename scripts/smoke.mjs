@@ -73,6 +73,13 @@ CASES.push({ name: 'zoo-grauen', kind: 'render', frames: 30, url: '?arena=beinha
 CASES.push({ name: 'zoo-wichte', kind: 'render', frames: 30, url: '?arena=krypta&zoo=wichte' });
 CASES.push({ name: 'zoo-schwarm', kind: 'render', frames: 30, url: '?arena=hoelle&zoo=schwarm' });
 CASES.push({ name: 'waffen-kerne', kind: 'render', frames: 90, url: '?arena=frostwarte&bot&t=20&waffe=rocket&kern=pull&perk=vamp,thorn&mut=swarm&elite&rotte' });
+// Turmsturm, der zweite Modus: beide Etagen im Zeitraffer (samt Aufzug und Verstärkung), je ein Bild aus dem Kampf,
+// sein Titel und die Bande im Zoo
+CASES.push({ name: 'sim-turm', kind: 'sim', url: '?modus=turm&sim=1&simmax=360&verlauf=30' });
+CASES.push({ name: 'bild-turm1', kind: 'render', frames: 90, url: '?modus=turm&bot&t=14' });
+CASES.push({ name: 'bild-turm2', kind: 'render', frames: 90, url: '?modus=turm&etage=2&bot&t=16' });
+CASES.push({ name: 'titel-turm', kind: 'render', frames: 60, url: '?modus=turm' });
+CASES.push({ name: 'zoo-bande', kind: 'render', frames: 30, url: '?arena=gruft&zoo=bande' });
 
 const SEED = 0x5eed;
 

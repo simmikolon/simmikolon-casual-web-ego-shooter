@@ -26,6 +26,9 @@ export type EType =
   | 'imp'
   | 'pyro'
   | 'bat'
+  | 'thug'
+  | 'gunner'
+  | 'heavy'
   | 'lord';
 
 export interface EnemyDef {
@@ -54,6 +57,11 @@ export interface EnemyDef {
   minor?: boolean;
   /** Gallerte hüpfen: so viele Sätze je Einheit ihrer Animation */
   hop?: number;
+  /**
+   * Turmsturm: ein Mensch, kein Monster – er tritt nicht aus dem Licht, er kommt zur Tür herein; er trägt kein Mal,
+   * und fällt er, sackt er zusammen, statt zu zerfallen
+   */
+  human?: boolean;
 }
 
 /** Farben der neuen Brut: Schemen, Galle der Unke, Bronze des Glöckners, Gold des Langfingers */
@@ -606,6 +614,78 @@ export const ENEMIES: Record<EType, EnemyDef> = {
     recover: 1.1,
     minor: true,
   },
+  // ---- Turmsturm: die Bande, die den Turm besetzt hält (ai/gang.ts)
+  // Schläger: rennt heran und schlägt mit dem Brecheisen zu
+  thug: {
+    hp: 4,
+    speed: 3.0,
+    radius: 0.3,
+    hitR: 0.4,
+    w: 1,
+    h: 1,
+    fly: 0,
+    frames: ['thug0', 'thug1'],
+    attack: 'thugA',
+    animRate: 7,
+    gore: [0.95, 0.16, 0.14],
+    score: 12,
+    heat: 0.05,
+    cost: 1,
+    knock: 3,
+    damage: 9,
+    reach: 0.95,
+    windup: 0.3,
+    recover: 0.42,
+    human: true,
+  },
+  // Schütze: hält Abstand, legt an (windup) und feuert dann eine kurze Salve (reach = so weit schießt er,
+  // damage = je Kugel, recover = so lange steht er nach der Salve)
+  gunner: {
+    hp: 5,
+    speed: 2.3,
+    radius: 0.3,
+    hitR: 0.4,
+    w: 1,
+    h: 1,
+    fly: 0,
+    frames: ['gunner0', 'gunner1'],
+    attack: 'gunnerA',
+    animRate: 6,
+    gore: [1, 0.3, 0.16],
+    score: 22,
+    heat: 0.07,
+    cost: 2.2,
+    knock: 2.6,
+    damage: 8,
+    reach: 11,
+    windup: 0.6,
+    recover: 0.45,
+    human: true,
+  },
+  // Brecher: gepanzert und langsam. Aus kurzer Entfernung feuert er die Flinte ab; wer ihm zu nahe kommt, bekommt
+  // den Kolben (reach, windup, damage = der Kolben; die Flinte: ai/gang.ts)
+  heavy: {
+    hp: 30,
+    speed: 1.5,
+    radius: 0.42,
+    hitR: 0.52,
+    w: 1.3,
+    h: 1.3,
+    fly: 0,
+    frames: ['heavy0', 'heavy1'],
+    attack: 'heavyA',
+    animRate: 4,
+    gore: [0.7, 0.85, 1],
+    score: 90,
+    heat: 0.2,
+    cost: 6,
+    knock: 0.6,
+    damage: 16,
+    reach: 1.25,
+    windup: 0.5,
+    recover: 0.6,
+    human: true,
+  },
   // Der Fürst erscheint nur zum Blutmond (siehe lord()); Leben und Zauber wachsen mit jedem Auftritt
   lord: {
     hp: 130,
@@ -680,5 +760,8 @@ export const SOUL_OF: Record<EType, number> = {
   imp: 0.2,
   pyro: 1,
   bat: 0.3,
+  thug: 1,
+  gunner: 2,
+  heavy: 6,
   lord: 0,
 };

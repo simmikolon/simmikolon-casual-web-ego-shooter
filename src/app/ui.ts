@@ -7,12 +7,14 @@ import type { App } from './app';
 /** helmOn: der Helm sitzt gerade auf (oder wird auf- bzw. abgesetzt) */
 export function uiState(app: App, helmOn: boolean): Ui {
   const { audio, input, progress, r, settings } = app;
+  // Turmsturm: Auswahl und Bestwert gelten dem Turm – gewählt wird die Etage, auf der es losgeht
+  const tw = app.tower;
   // Ziel der laufenden Partie: die nächste Arena, solange sie noch gesperrt ist
-  const next = app.shown + 1 < ARENAS.length && !progress.open[app.shown + 1] ? ARENAS[app.shown + 1] : null;
+  const next = !tw && app.shown + 1 < ARENAS.length && !progress.open[app.shown + 1] ? ARENAS[app.shown + 1] : null;
   return {
     mode: app.mode,
     clock: app.clock,
-    best: progress.best[app.shown][app.played],
+    best: tw ? progress.towerBest[app.played] : progress.best[app.shown][app.played],
     newBest: progress.newBest,
     muted: audio.muted,
     crt: settings.crt,
@@ -26,13 +28,17 @@ export function uiState(app: App, helmOn: boolean): Ui {
     helm: helmOn,
     touch: input.touch,
     pad: input.pad,
-    arenas: ARENAS.length,
-    sel: app.sel,
-    selName: ARENAS[app.sel].name,
-    selOpen: progress.open[app.sel],
-    selNeed: app.sel > 0 ? 'SCHAFFE WELLE ' + ARENAS[app.sel].unlockWave + ' ' + ARENAS[app.sel - 1].where : '',
-    selBest: progress.best[app.sel][app.dsel],
-    selTime: progress.bestTime[app.sel][app.dsel],
+    tower: tw,
+    towerWon: tw && progress.towerWon[app.dsel],
+    won: app.won,
+    overT: app.won ? app.wonT : app.game.deadT,
+    arenas: app.choices,
+    sel: tw ? app.floorSel : app.sel,
+    selName: app.def.name,
+    selOpen: app.canStart,
+    selNeed: !tw && app.sel > 0 ? 'SCHAFFE WELLE ' + ARENAS[app.sel].unlockWave + ' ' + ARENAS[app.sel - 1].where : '',
+    selBest: tw ? progress.towerBest[app.dsel] : progress.best[app.sel][app.dsel],
+    selTime: tw ? 0 : progress.bestTime[app.sel][app.dsel],
     diff: DIFFICULTIES[app.dsel],
     goal: next ? next.unlockWave : 0,
     goalName: next ? next.name : '',

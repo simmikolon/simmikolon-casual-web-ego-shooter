@@ -1,10 +1,9 @@
 // Eingaben: was das Fenster meldet (listen), was der Spieler im Spiel tut (humanControls), die Tasten, die überall
 // gelten (globalKeys), und was Tasten, Klicks und Berührungen in den Menüs bedeuten (readIntent).
 import { clamp } from '../core/util';
-import { ARENAS } from '../game/arenas';
 import { DIFFICULTIES } from '../game/difficulty';
 import type { Controls } from '../game/entities';
-import { MENU_DIFF, MENU_START, diffHit, menuHit, quitHit, selectorHit, settingsButtonHit } from '../hud';
+import { MENU_DIFF, MENU_MODE, MENU_START, diffHit, menuHit, quitHit, selectorHit, settingsButtonHit } from '../hud';
 import type { App } from './app';
 import { store } from './store';
 
@@ -20,8 +19,8 @@ export function listen(app: App): void {
   // ... ebenso der Knopf zu den Einstellungen und alles im Einstellungsmenü; im Titel fängt nur „Spiel starten“ die Maus ein
   input.keepCursor = (x, y) => {
     if (app.mode === 'settings' || settingsButtonHit(r.W, r.H, x, y, app.mode) || quitHit(r.W, r.H, x, y, app.mode)) return true;
-    if (app.mode === 'title') return !(app.progress.open[app.sel] && menuHit(r.W, r.H, x, y) === MENU_START);
-    if (app.mode === 'dead') return !app.progress.open[app.sel] || selectorHit(r.W, r.H, x, y, app.mode) !== 0 || diffHit(r.W, r.H, x, y, app.mode) !== 0;
+    if (app.mode === 'title') return !(app.canStart && menuHit(r.W, r.H, x, y) === MENU_START);
+    if (app.mode === 'dead') return !app.canStart || selectorHit(r.W, r.H, x, y, app.mode) !== 0 || diffHit(r.W, r.H, x, y, app.mode) !== 0;
     return false;
   };
   window.addEventListener('keydown', (e) => {
@@ -89,6 +88,8 @@ export interface Intent {
   pick: number;
   /** Schritt des Schwierigkeitsgrades */
   dpick: number;
+  /** Wechsel des Modus (Arenen oder Turm) – nur im Titel */
+  mpick: number;
 }
 
 export function readIntent(app: App): Intent {
@@ -104,22 +105,25 @@ export function readIntent(app: App): Intent {
   // Schwierigkeitsgrad: im Titel dieselben Tasten, solange seine Menüzeile markiert ist; nach dem
   // Tod hoch/runter; überall ein Klick/Tap auf seine Pfeile oder gleich die Ziffer der Stufe.
   let pick = 0,
-    dpick = 0;
+    dpick = 0,
+    mpick = 0;
   if (app.mode === 'title' || app.mode === 'dead') {
     const side = input.pressed.has('ArrowLeft') || input.pressed.has('KeyA') ? -1 : input.pressed.has('ArrowRight') || input.pressed.has('KeyD') ? 1 : 0;
     if (app.mode === 'title' && app.menuSel === MENU_DIFF) dpick = side;
-    else if (ARENAS.length > 1) pick = side;
-    if (!pick && !dpick && input.clicked && input.clickFree) {
-      if (ARENAS.length > 1) pick = selectorHit(r.W, r.H, input.clickX, input.clickY, app.mode);
+    else if (app.mode === 'title' && app.menuSel === MENU_MODE) mpick = side;
+    else if (app.choices > 1) pick = side;
+    if (!pick && !dpick && !mpick && input.clicked && input.clickFree) {
+      if (app.choices > 1) pick = selectorHit(r.W, r.H, input.clickX, input.clickY, app.mode);
       if (!pick) dpick = diffHit(r.W, r.H, input.clickX, input.clickY, app.mode);
+      // (ein Klick auf die Zeile des Modus wechselt ihn: das erledigt das Hauptmenü selbst)
     }
     if (app.mode === 'dead' && !pick && !dpick) {
       if (input.pressed.has('ArrowUp') || input.pressed.has('KeyW')) dpick = 1;
       else if (input.pressed.has('ArrowDown') || input.pressed.has('KeyS')) dpick = -1;
     }
-    if (!pick && !dpick) {
+    if (!pick && !dpick && !mpick) {
       for (let d = 0; d < DIFFICULTIES.length; d++) if (input.pressed.has('Digit' + (d + 1)) || input.pressed.has('Numpad' + (d + 1))) dpick = d - app.dsel;
     }
   }
-  return { toSettings, go, pick, dpick };
+  return { toSettings, go, pick, dpick, mpick };
 }
