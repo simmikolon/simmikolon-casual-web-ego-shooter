@@ -75,6 +75,11 @@ export default [
   fall('?arena=gruft&bot&segen', "h.mode() === 'choice' && g.choice.length === 3", 'g.choice.join()', [['frames', 60, 20], ist("h.mode() === 'choice'")]),
   fall('?arena=krypta&bot&boss&t=9&hurt&segen', "h.mode() === 'choice' && g.boss !== null"),
 
+  // ---- Zoo ohne Monster (auch wenn nach &at die Zeit noch weiterläuft)
+  fall('?arena=gruft&zoo=leer', 'g.enemies.length === 0 && g.pickups.length === 0', 'JSON.stringify(g.brood.spawnLog)'),
+  fall('?arena=klamm&zoo=leer&at=14,54', 'g.enemies.length === 0 && g.time > 0.7', 'JSON.stringify(g.brood.spawnLog)'),
+  fall('?arena=hoelle&zoo=brocken', 'g.enemies.length === 0 && g.hell.meteors.length === 4', 'JSON.stringify(g.brood.spawnLog)'),
+
   // ---- Platz, Gitter, ohne HUD
   fall('?arena=gruft&zoo=leer&at=10,12', 'g.x === 10 && g.z === 12', '[g.x, g.z, g.yaw]'),
   fall('?arena=gruft&zoo&at=16,27,-90', 'g.x === 16 && g.z === 27 && Math.abs(g.yaw + Math.PI / 2) < 1e-9'),

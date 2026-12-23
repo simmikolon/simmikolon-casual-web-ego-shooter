@@ -321,14 +321,14 @@
           -1.5708
         ],
         "level": 1,
-        "alive": 2,
+        "alive": 0,
         "dead": false,
-        "gegner": 2,
-        "gegnerSumme": 264.878,
+        "gegner": 0,
+        "gegnerSumme": 0,
         "pickups": 0,
         "boss": false
       },
-      "bild": "7c9c732b647adf5d"
+      "bild": "ca58940bcb3fbac3"
     },
     "zoo-glut": {
       "stand": {
