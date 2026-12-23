@@ -4,7 +4,7 @@
 // Sonderwaffe, verborgener Alb, Schrei, Blutschwinge, tot.
 import { bis, gilt, halten, lage, ruhe, schrei, SCHREIE, trupp, zumTank, zurMauer } from './lib/trupp.mjs';
 
-const W = ['gun.cool|fireCool', 'gun.muzzle|muzzle', 'gun.flashIdx|flashIdx', 'gun.frame|gunFrame', 'gun.kicks.0|kicks.0', 'gun.kicks.1|kicks.1', 'gun.side|side', 'gun.twin|twin', 'gun.autoLock|autoLock', 'heat', 'level', 'hp', 'shake', 'tracers.length', 'shots.wailsShot|wailsShot', 'gun.rate|fireRate'];
+const W = ['gun.cool|fireCool', 'gun.muzzle|muzzle', 'gun.flashIdx|flashIdx', 'gun.kicks.0|kicks.0', 'gun.kicks.1|kicks.1', 'gun.side|side', 'gun.twin|twin', 'gun.autoLock|autoLock', 'heat', 'level', 'hp', 'shake', 'tracers.length', 'shots.wailsShot|wailsShot', 'gun.rate|fireRate'];
 const START = ['frames', 20, 20];
 const BILD = [['frames', 1, 1], ['shot']];
 const still = "e.def = { ...e.def, speed: 0 };";

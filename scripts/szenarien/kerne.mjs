@@ -10,7 +10,7 @@ const G = "h.get('wisps.list.length|wisps.length')";
 const B = "h.get('blades.list.length|blades.length')";
 const V = "h.get('vortices.list.length|vortices.length')";
 const S = "h.get('cores.shatters.length|shatters.length')";
-const W = ['core', 'coreT', 'heat', 'level', 'hp', 'popup', 'gun.cool|fireCool', 'gun.side|side', 'gun.frame|gunFrame', 'tracers.length', 'arcs.length', 'wisps.list.length|wisps.length', 'blades.list.length|blades.length', 'vortices.list.length|vortices.length', 'cores.shatters.length|shatters.length', 'boomCool'];
+const W = ['core', 'coreT', 'heat', 'level', 'hp', 'popup', 'gun.cool|fireCool', 'gun.side|side', 'tracers.length', 'arcs.length', 'wisps.list.length|wisps.length', 'blades.list.length|blades.length', 'vortices.list.length|vortices.length', 'cores.shatters.length|shatters.length', 'boomCool'];
 const START = ['frames', 20, 20];
 const BILD = [['frames', 1, 1], ['shot']];
 const still = "e.def = { ...e.def, speed: 0 };";

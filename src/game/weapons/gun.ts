@@ -45,7 +45,6 @@ export class Gun {
   /** ... sein seitlicher Versatz (für sein Licht) und welches seiner Bilder */
   muzzleLat = 0;
   flashIdx = 0;
-  frame = 0;
   /** Rückstoß je Waffe (0 = MG bzw. linke Uzi, 1 = rechte Uzi) */
   kicks: [number, number] = [0, 0];
   /** die Waffe, die zuletzt gefeuert hat */
@@ -142,7 +141,6 @@ export class Gun {
     this.muzzle = 1;
     this.muzzleLat = muzzle[0];
     this.flashIdx = (this.flashIdx + 1 + Math.floor(Math.random() * 2)) % 3;
-    this.frame ^= 1;
     this.kicks[this.side] = heavy ? 1.5 : 1;
     g.shake = Math.min(1.6, g.shake + (heavy ? 0.3 : 0.16) + g.heat * 0.14);
     g.sfx.shot(g.heat, core, two, two ? (this.side ? 1 : -1) : 0);
