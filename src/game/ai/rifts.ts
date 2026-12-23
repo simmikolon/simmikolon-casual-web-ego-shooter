@@ -7,6 +7,7 @@ import type { Game } from '../game';
 import type { RGB } from '../../gfx/renderer';
 import { angDiff, rand } from '../../core/util';
 import { SPEED } from '../common';
+import { WIDE } from '../data/waves';
 
 /**
  * Brutpforten: der Nachschub tritt nicht mehr irgendwo ringsum aus dem Licht, sondern an wenigen
@@ -104,6 +105,7 @@ export class Rifts {
     // erst Front, später Zange: unter null zieht es die Pforten zueinander, darüber auseinander
     const spread = Math.min(RIFT_SPREAD, -RIFT_FRONT + RIFT_TURN * Math.max(0, g.wave - RIFT_FRONT_WAVES));
     const far = (RIFT_FAR * Math.max(0, -spread)) / RIFT_FRONT;
+    const look = WIDE.look * g.director.wide;
     let best = -1e9,
       found = false;
     for (let tries = 0; tries < Math.min(n, 48); tries++) {
@@ -118,6 +120,8 @@ export class Rifts {
       score -= (2.5 * Math.max(0, g.pvx * dx + g.pvz * dz)) / (d * SPEED);
       if (far > 0) score += far * Math.min(1, (this.steps(i, r.loose) - min) / 8);
       const a = Math.atan2(dz, dx);
+      // in weiten Arenen eher vor ihm als hinter ihm: sonst sucht man, statt zu kämpfen
+      score += look * Math.cos(angDiff(a, g.yaw));
       for (const o of this.list) if (o !== r) score += spread * Math.min(RIFT_ANGLE, Math.abs(angDiff(a, Math.atan2(o.z - pz, o.x - px)))) - (Math.hypot(o.x - x, o.z - z) < 5 ? 2 : 0);
       if (score > best) {
         best = score;
@@ -188,7 +192,10 @@ export class Rifts {
     const A = g.arena;
     if (!this.list.length) this.update(0);
     const ready = this.list.filter((r) => this.ready(r));
-    let r = ready[Math.floor(Math.random() * ready.length)];
+    // (in weiten Arenen kommt mehr aus der, die er gerade vor sich hat)
+    const ahead = (o: Rift): number => 1 + 0.8 * g.director.wide * Math.cos(angDiff(Math.atan2(o.z - g.z, o.x - g.x), g.yaw));
+    let roll = Math.random() * ready.reduce((sum, o) => sum + ahead(o), 0);
+    let r = ready.find((o) => (roll -= ahead(o)) <= 0) ?? ready[ready.length - 1];
     if (!r) {
       if (!force) return null;
       r = this.list[Math.floor(Math.random() * this.list.length)];

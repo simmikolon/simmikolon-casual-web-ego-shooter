@@ -8,6 +8,10 @@ export const levelOf = (heat: number): number => {
   for (let i = 1; i < LEVEL_AT.length; i++) if (heat >= LEVEL_AT[i]) l = i + 1;
   return l;
 };
+/** So weit (in Zellen) muss ein Gegner in Sicht sein, damit der Rausch abkühlt: gibt es nichts zu schießen, hält er sich */
+export const HEAT_SIGHT = 20;
+/** So viel heizt ein Punkt Schaden am Fürsten: er fällt nicht so schnell, und bis dahin soll die Waffe nicht erkalten */
+export const HEAT_LORD = 0.008;
 export const LEVEL_NAMES = ['', '', 'WARMGELAUFEN', 'DOPPEL-UZIS!', 'RASEND!', 'ROTGLUT!', 'BLUTRAUSCH!!'];
 /** Farbe von Mündungsfeuer und Leuchtspur je Rausch-Level */
 export const LEVEL_COLORS: RGB[] = [

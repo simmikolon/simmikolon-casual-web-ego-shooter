@@ -1,7 +1,7 @@
 // Die Regie: eine Welle von Anfang bis Ende, die Pause und der Ruf am Altar, zwanzig Wellen im Zeitraffer (Vorzeichen, Fürst, Langfinger, Rotten, Sonderwaffen, Kerne), was
 // den Nachschub aufhält, die Arten bis in späte Wellen, jedes Vorzeichen, der Fürst am Ende der Welle (auch
 // unter einem Vorzeichen); nur bzw. ohne bestimmte Arten.
-import { bis, gilt, lage } from './lib/trupp.mjs';
+import { bis, gilt, lage, ruhe, trupp } from './lib/trupp.mjs';
 
 const D = "(typeof g.director === 'object' ? g.director : g)";
 const W = ['wave', 'mutator', 'enemies.length', 'director.budget|budget', 'director.spawnT|spawnT', 'director.press|press', 'director.pressCap|pressCap', 'director.hold|hold', 'director.phase', 'director.left', 'director.surge', 'director.gapT', 'director.restT', 'director.heads', 'cleared', 'director.speedMul|speedMul', 'director.bossIn|bossIn', 'thief.due|thiefIn', 'squads.due|squadIn', 'banner', 'bannerSub', 'pickups.length', 'score'];
@@ -140,6 +140,41 @@ export default [
     url: '?arena=gruft&stufe=templer',
     watch: W,
     steps: [START, ['eval', zaeh], ...[9, 14, 22].flatMap((w) => [['eval', welle(w, true)], ['eval', "(g) => { const idle = { mx: 0, mz: 0, turn: 0, fire: false, alt: false, dash: false }; let m = 0; for (let k = 0; k < 3600; k++) { g.update(1 / 60, idle); m = Math.max(m, g.director.heads); if (g.wave !== " + w + ") break; } if (m > 18) throw new Error('zu viele: ' + m); if (m < 8) throw new Error('zu wenige: ' + m); return m; }"]])],
+  },
+  {
+    // wer schnell räumt, bekommt mehr: die Welle wächst – aber höchstens um 60 %, und nicht mit wenig Leben
+    name: 'regie: der Nachschub hält mit',
+    url: '?arena=gruft&stufe=templer',
+    watch: [...W, 'director.total', 'director.growth'],
+    steps: [
+      START, ['eval', zaeh], ['eval', welle(5, true)], ['update', 2, 1], ['eval', '(g) => (g.merk = g.director.total)'],
+      ['eval', raeume("g.director.phase === 'rest'")], ['eval', gilt('g.director.total > g.merk * 1.2 && g.director.total <= g.merk * 1.6 + 1e-6')],
+      ['eval', '(g) => { g.choiceT = 0; g.hp = g.maxHp * 0.2; return 0; }'], ['eval', welle(5, true)], ['update', 2, 1], ['eval', '(g) => (g.merk = g.director.total)'],
+      ['eval', '(g) => { const idle = { mx: 0, mz: 0, turn: 0, fire: false, alt: false, dash: false }; for (let k = 0; k < 900; k++) { g.hp = g.maxHp * 0.2; g.update(1 / 60, idle); g.enemies.length = 0; } return g.director.left; }'],
+      ['eval', gilt('g.director.total === g.merk && g.director.left < g.merk')],
+    ],
+  },
+  {
+    // je weitläufiger die Arena, desto mehr zugleich
+    name: 'regie: weite Arena',
+    url: '?arena=hoelle&stufe=templer',
+    watch: [...W, 'director.wide', 'director.crowd'],
+    steps: [START, ['eval', zaeh], ['eval', welle(9, true)], ['update', 2, 1], ['eval', gilt('g.director.wide > 0.8 && g.director.crowd > 23 && g.director.crowd <= 25.2 + 1e-6')], ['update', 1200, 60], ['eval', zaehlung]],
+  },
+  {
+    name: 'regie: Rausch hält sich ohne Gegner in Sicht',
+    url: '?arena=gruft&stufe=templer',
+    watch: [...W, 'heat', 'level'],
+    steps: [
+      START, ['eval', ruhe], ['eval', trupp([['brute', 6, 0]])], ['eval', '(g) => ((g.heat = 0.8), (g.merk = g.heat))'], ['update', 120, 20],
+      ['eval', gilt('g.heat < g.merk - 0.1')],
+      // derselbe Koloss, aber außer Reichweite des Blicks: nichts zu schießen, nichts verloren
+      ['eval', "(g) => { const A = g.arena, e = g.enemies[0]; for (let Z = 1.5; Z < A.h; Z++) for (let X = 1.5; X < A.w; X++) if (!A.isSolid(X, Z) && A.reachable(X, Z) && Math.hypot(X - g.x, Z - g.z) > 8 && !A.los(X, Z, g.x, g.z, A.shot)) { e.x = X; e.z = Z; e.y = A.groundAt(X, Z); g.lookT = 0; g.merk = g.heat; return 1; } throw new Error('keine Deckung'); }"],
+      ['update', 30, 5], ['eval', gilt('g.enemies.length === 1 && g.heat === g.merk')],
+      // Treffer auf den Fürsten heizen, ohne dass er fällt
+      ['eval', "(g, h) => { g.heat = 0.5; const e = h.call('brood.spawn|spawn', 'lord', g.x + 3, g.z); e.state = 1; e.hp = e.maxHp = 500; e.ward = 0; g.damage(e, 5, 1, 0, e.x, e.y + 1, e.z, true); return 0; }"],
+      ['eval', gilt('Math.abs(g.heat - 0.54) < 1e-9')],
+    ],
   },
   {
     name: 'regie: Langfinger und Rotte warten, solange ein Fürst da ist',

@@ -88,7 +88,9 @@ Leben und der Rausch kühlt langsamer ab, beim Märtyrer ist es umgekehrt.
 
 **Der Kniff:** Die MG schießt anfangs langsam. Jeder Kill füllt die
 Feuerraten-Leiste (x1 bis x6) – wer am Stück tötet, feuert immer schneller.
-Ohne Kills kühlt sie wieder ab.
+Ohne Kills kühlt sie wieder ab – aber nur, solange ein Gegner in Sicht ist
+(freie Sicht, bis 20 Schritt): Gibt es nichts zu schießen, hält sich der Rausch.
+Auch jeder Treffer auf den Fürsten heizt ein wenig.
 
 **Beute:** Die Brut lässt Herzen fallen (öfter, wenn es eng wird) und
 gelegentlich eine Kraftgabe – reihum eine der drei:
@@ -346,6 +348,8 @@ Wie voll es wird, begrenzen zwei Dinge:
 
 - **Höchstzahl:** In der Arena ist Platz für 18 Monster zugleich (Novize 15,
   Pilger 17, Märtyrer 21) – in jeder Welle, gleich wie groß ihr Kontingent ist.
+  Je weitläufiger die Arena, desto mehr: in der Hölle sind es 40 % mehr als im
+  Klosterhof. Dort öffnen sich die Pforten auch eher vor einem als im Rücken.
   Kleinvieh (Irrlichter, Wichte, Blutschwingen, kleine Gallerte) braucht nur einen
   halben Platz. Das gilt für alles, auch für Rotten und Beschworenes. Die ersten
   Wellen nutzen davon nur einen Teil: Welle 1 gut ein Viertel, Welle 4 gut die
@@ -358,6 +362,11 @@ Wie voll es wird, begrenzen zwei Dinge:
   Weg ist: wer davonläuft, zieht kein Heer hinter sich her. Solange ein Fürst
   wütet, liegt die Grenze tiefer (bei 70 %), damit der Kampf lesbar bleibt; ab
   Welle 12 schrumpft diese Schonung.
+
+**Der Nachschub hält mit:** Wer schnell räumt, wartet nicht. Je leerer die Arena
+ist, desto rascher kommt die Brut nach (bis zum Fünffachen), und die Welle wächst
+dabei um bis zu 60 %, statt nur schneller vorbei zu sein. Wer weniger als ein
+Drittel seines Lebens hat, bekommt das gewöhnliche Tempo.
 
 Wo die Brut herkommt und wie sie einen findet:
 
@@ -1292,13 +1301,13 @@ Ein neuer Pakt ist ein Eintrag in `PACTS` (`src/game/data/pacts.ts`): Name, Farb
 Zahlen. `Pact` (`src/game/ai/pact.ts`) bietet an, schließt ab und zahlt aus; was gerade gilt, steht in `g.pact.load`.
 
 **Alle Werte der Wellen stehen in `src/game/data/waves.ts`**: Umfang und Tempo der ersten acht (`OPENING`) und das
-Wachstum danach (`LATE`), die Verläufe (`SHAPES`), die Höchstzahl (`HEADS_MAX`, `HEAD_OF`), die Druckgrenze
-(`PRESS`), Pausen (`REST_TIME`, `REST_TIME_LORD`), Ruf am Altar (`CALL_*`) und Rufserie (`STREAK_*`), der Fürst und sein Gefolge
+Wachstum danach (`LATE`), die Verläufe (`SHAPES`), die Höchstzahl (`HEADS_MAX`, `HEAD_OF`), der Zuschlag
+nach Größe der Arena (`WIDE`), der Nachschub für schnelle Spieler (`EAGER`), die Druckgrenze (`PRESS`), Pausen (`REST_TIME`, `REST_TIME_LORD`), Ruf am Altar (`CALL_*`) und Rufserie (`STREAK_*`), der Fürst und sein Gefolge
 (`LORD_*`, `ESCORT`), sein Zorn (`WRATH_PER_LORD`), Belohnung, Sonderwaffen, Rotten und die Freischaltung (`UNLOCK_WAVE`).
 
 Den Ablauf führt die Regie (`Director` in `src/game/ai/director.ts`) in drei Phasen: `herald`, `fight`, `rest`.
-`supply()` füttert die Arena: der Zufluss (`rate` der Welle mal `pace` des Schubs) füllt einen kleinen Vorrat
-(`STOCK`); ausgegeben wird er nur, solange das Kontingent (`left`) reicht, Platz ist, der Druck unter der Grenze
+`supply()` füttert die Arena: der Zufluss (`rate` der Welle mal `pace` des Schubs, mehr bei leerer Arena: `EAGER`)
+füllt einen kleinen Vorrat (`STOCK`); ausgegeben wird er nur, solange das Kontingent (`left`) reicht, Platz ist, der Druck unter der Grenze
 liegt (`PRESS`: die Kosten aller Monster mit Fühlung im Umkreis `PRESS_R`), nicht zu viel insgesamt unterwegs ist
 (`FIELD_PER_PRESS`; `ROUTE_PER_PRESS` für das, was noch auf dem Weg ist) und nicht ein großer Teil der Brut noch
 sucht (`LOST_HOLD`, längstens `LOST_HOLD_MAX` Sekunden am Stück). `finale()` führt vom Ausklang über den Fürsten zu

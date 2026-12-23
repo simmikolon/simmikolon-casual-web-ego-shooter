@@ -12,7 +12,7 @@ import { Particles } from './particles';
 import type { Audio } from '../audio';
 import type { Camera, Renderer, RGB, Theme } from '../gfx/renderer';
 import { clamp, damp, lerp, rand } from '../core/util';
-import { CORES, CORE_KINDS, type CoreKind, LEVEL_AT, LEVEL_COLORS, LEVEL_NAMES, levelOf } from './data/arms';
+import { CORES, CORE_KINDS, type CoreKind, HEAT_LORD, HEAT_SIGHT, LEVEL_AT, LEVEL_COLORS, LEVEL_NAMES, levelOf } from './data/arms';
 import { DREAD_ORDER, type EType, GOLD, GORY, INTRO_ORDER, INTROS, type Mark, MARKS, SOUL_OF, WINE } from './data/enemies';
 import { type Lesson, LESSON_ORDER, LESSONS, LORE } from './data/lessons';
 import { WAGE_SOULS, type WageId } from './data/pacts';
@@ -275,6 +275,9 @@ export class Game {
   heat = 0;
   level = 1;
   sinceKill = 99;
+  /** Ist ein Gegner in Sicht (alle paar Bilder nachgesehen)? Solange nicht, hält sich der Rausch. */
+  private sighted = false;
+  private lookT = 0;
   overdrive = 0;
   /** MG und Uzis (weapons/gun.ts) */
   readonly gun = new Gun(this);
@@ -956,10 +959,15 @@ export class Game {
     this.sinceKill += dt;
     // (gibt es gerade nichts zu töten – Pause zwischen zwei Wellen –, hält er sich, ebenso Kern und Kraftgaben)
     const idle = this.director.idle;
+    this.lookT -= dt;
+    if (this.lookT <= 0) {
+      this.lookT = 0.2;
+      this.sighted = this.enemies.some((e) => e.state !== S_DYING && Math.hypot(e.x - this.x, e.z - this.z) < HEAT_SIGHT && this.arena.los(this.x, this.z, e.x, e.z, this.arena.shot));
+    }
     if (!idle) this.overdrive = Math.max(0, this.overdrive - dt);
     if (this.overdrive > 0) {
       this.heat = 1;
-    } else if (this.heat > this.heatFloor && this.mutator !== 'fever' && !idle) {
+    } else if (this.heat > this.heatFloor && this.mutator !== 'fever' && !idle && this.sighted) {
       // der Boden bremst nur das Abkühlen – nach einer Entladung muss man sich wieder hochschießen
       const rate = this.sinceKill < 0.9 ? 0.015 + 0.055 * this.heat : 0.035 + 0.12 * this.heat;
       this.heat = Math.max(this.heatFloor, this.heat - dt * rate * Math.pow(0.5, this.perks.calm) * this.diff.cool);
@@ -1092,6 +1100,8 @@ export class Game {
     }
     // wer getroffen wird, weiß wieder, woher es kam
     if (byPlayer) e.track = Math.min(e.track, 0);
+    // der Fürst heizt mit jedem Treffer, nicht erst, wenn er fällt (Schaden der Entladung nicht: sie kostet den Rausch)
+    if (byPlayer && e.type === 'lord' && !this.discharge.killMul) this.addHeat(HEAT_LORD * Math.min(dmg, e.hp));
     e.hp -= dmg;
     e.flash = 1;
     e.kx += dx * e.def.knock;

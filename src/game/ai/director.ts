@@ -59,6 +59,8 @@ export class Director {
   /** Kontingent der Welle und was davon noch kommt (in Kosten der Brut) */
   private total = 0;
   left = 0;
+  /** ... und so viel darf es noch wachsen, weil der Spieler schnell räumt (siehe EAGER) */
+  private growth = 0;
   /** ... und so viel Gefolge bringt der Fürst noch mit */
   private escortLeft = 0;
   /** 0..1: so viel der Welle ist gefallen (läuft nie zurück) */
@@ -150,13 +152,21 @@ export class Director {
     return wave > 0 && wave % W.LORD_EVERY === 0;
   }
 
-  /** So viel Platz ist noch, bis die Arena voll ist (siehe HEADS_MAX) */
+  /** 0..1: wie weitläufig die Arena ist (siehe WIDE) – je Welle neu, denn Siegel geben Teile erst nach und nach frei */
+  wide = 0;
+
+  /** So viel Platz hat die Brut in dieser Arena (siehe HEADS_MAX) */
+  get crowd(): number {
+    return W.HEADS_MAX * this.g.diff.flow * (1 + W.WIDE.heads * this.wide);
+  }
+
+  /** So viel Platz ist noch, bis die Arena voll ist */
   get free(): number {
     let used = 0;
     for (const e of this.g.enemies) if (e.state !== S_DYING) used += W.HEAD_OF[e.type] ?? 1;
     // (für das, was gleich aus einem Gallert schlüpft, bleibt Platz)
     for (const t of this.g.foot.hatching) used += 2 * (W.HEAD_OF[t] ?? 1);
-    return W.HEADS_MAX * this.g.diff.flow - used;
+    return this.crowd - used;
   }
 
   /** So viele von `n` dieser Art passen noch hinein – für alles, was ohne die Regie entsteht (Beschworene, Brut aus Malen) */
@@ -336,12 +346,24 @@ export class Director {
       return;
     }
     const escort = Math.min(W.ESCORT.max, W.ESCORT.share + W.ESCORT.step * Math.max(0, g.lord.count - 1));
-    const room = W.HEADS_MAX * D.flow * (g.boss ? escort : this.plan.room);
+    const room = this.crowd * (g.boss ? escort : this.plan.room);
     const mutK = (g.mutator && W.MUT_FLOW[g.mutator]) || 1;
     const flow =
-      this.plan.rate * (g.pact.load.pace ?? 1) * (g.boss ? escort : surges[this.surge].pace) * mutK * (1 + Math.min(WRATH_FLOW_MAX, WRATH_FLOW * g.wrath)) * D.flow * (!g.boss && this.heads < room * W.EAGER_BELOW ? W.EAGER : 1);
+      this.plan.rate * (g.pact.load.pace ?? 1) * (g.boss ? escort : surges[this.surge].pace) * mutK * (1 + Math.min(WRATH_FLOW_MAX, WRATH_FLOW * g.wrath)) * D.flow;
+    // wer schnell räumt, bekommt mehr und schneller – und die Welle wächst um das, was so dazukommt
+    // (kurz vor einer Rotte nicht: sie braucht Platz)
+    const soon = g.squads.left > 0 && g.squads.due > 0 && g.squads.due < W.EAGER.squad;
+    const lack = lord || soon || g.hp < g.maxHp * W.EAGER.hp ? 0 : Math.max(0, 1 - this.heads / (room * W.EAGER.below));
+    const extra = flow * (W.EAGER.max - 1) * lack * dt;
     const stock = Math.min(W.STOCK.max, W.STOCK.base + W.STOCK.wave * w);
-    if (this.budget < stock) this.budget = Math.min(stock, this.budget + flow * dt);
+    if (this.budget < stock) {
+      const usual = Math.min(stock, this.budget + flow * dt);
+      this.budget = Math.min(stock, usual + extra);
+      const more = Math.min(this.growth, this.budget - usual);
+      this.growth -= more;
+      this.left += more;
+      this.total += more;
+    }
     this.spawnT -= dt;
     this.emptyT = this.alive === 0 ? this.emptyT + dt : 0;
     const P = W.PRESS;
@@ -351,6 +373,8 @@ export class Director {
       (mutK > 1 ? 1.3 : 1) *
       D.flow;
     this.pressCap = cap;
+    // (in weiten Arenen darf insgesamt mehr unterwegs sein – aber nicht mehr zugleich am Spieler)
+    const roomy = 1 + W.WIDE.heads * this.wide;
     // Abgehängte halten den Nachschub auf – aber nur eine Weile: wer sich bloß versteckt und die
     // Verirrten im Kreis führt, bekommt nach ein paar Sekunden trotzdem wieder Besuch.
     let astray = 0;
@@ -361,14 +385,14 @@ export class Director {
     const empty = this.emptyT > W.EMPTY_WAIT;
     if (this.spawnT > 0 && !empty) return;
     // (frisch gezählt: eben kann eine Rotte eingezogen sein)
-    const space = this.free - Math.max(0, W.HEADS_MAX * D.flow - room);
+    const space = this.free - Math.max(0, this.crowd - room);
     const squad = g.squads.left > 0 && g.squads.due > 0 && g.squads.due <= 0.25;
     this.hold =
       this.press >= cap
         ? 1
-        : this.field >= cap * W.FIELD_PER_PRESS
+        : this.field >= cap * W.FIELD_PER_PRESS * roomy
           ? 2
-          : this.field - this.press >= cap * W.ROUTE_PER_PRESS
+          : this.field - this.press >= cap * W.ROUTE_PER_PRESS * roomy
             ? 3
             : strayed && this.astrayT < W.LOST_HOLD_MAX
               ? 4
@@ -423,6 +447,7 @@ export class Director {
     }
     this.called = false;
     g.pact.begin();
+    this.wide = W.wideOf(g.arena.openCells.length);
     this.plan = W.wavePlan(g.wave, g.diff.ramp);
     this.phase = 'herald';
     this.waveT = this.dryT = this.stallT = this.emptyT = this.astrayT = this.gapT = this.callT = this.restT = 0;
@@ -449,6 +474,7 @@ export class Director {
     const mut = g.wave % W.MUT_EVERY === 0 ? this.pickMutator() : null;
     this.setMutator(mut);
     this.total = this.left = this.plan.cost * g.diff.flow * ((mut && W.MUT_FLOW[mut]) || 1) * (g.pact.load.flow ?? 1);
+    this.growth = this.total * W.EAGER.grow;
     this.escortLeft = this.total * W.ESCORT.cost;
     this.budget = 1 + 0.25 * g.wave;
     if (g.wave >= 7 && g.wave % 3 === 1) {

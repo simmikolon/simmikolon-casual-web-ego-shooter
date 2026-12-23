@@ -80,6 +80,13 @@ export function wavePlan(wave: number, ramp = 1): WavePlan {
  * dieselbe, gleich wie groß ihr Kontingent ist. Sie gilt für alles: Nachschub, Rotten, Beschworene, Brut aus Malen.
  */
 export const HEADS_MAX = 18;
+/**
+ * Weite der Arena: 0 bis `from` begehbare Zellen (Klosterhof), 1 ab `to` (Hölle), dazwischen nach Verdopplungen. In
+ * der weitesten sind um `heads` mehr zugleich unterwegs, und die Brut tritt umso eher vor den Augen des Spielers an
+ * (`look`: Gewicht der Blickrichtung) statt irgendwo in seinem Rücken.
+ */
+export const WIDE = { from: 650, to: 6000, heads: 0.4, look: 1.5 };
+export const wideOf = (cells: number): number => Math.max(0, Math.min(1, Math.log(cells / WIDE.from) / Math.log(WIDE.to / WIDE.from)));
 /** So viel Platz braucht eines (sonst 1): Kleinvieh die Hälfte, ein Gallert so viel wie das, worin er zerplatzt */
 export const HEAD_OF: Partial<Record<EType, number>> = { skull: 0.5, imp: 0.5, bat: 0.5, slime: 2, slimeM: 1, slimeS: 0.5, thief: 0 };
 /** Eine Rotte zieht erst ein, wenn so viel Platz ist – so lange stockt der übrige Nachschub */
@@ -119,9 +126,14 @@ export const STREAK_SCORE = 0.05,
   STREAK_MAX = 0.5;
 /** Steht niemand mehr und die Welle ist nicht im Tal, kommt nach so vielen Sekunden jemand nach – auch ohne Vorrat */
 export const EMPTY_WAIT = 1.2;
-/** Wer schnell räumt, bekommt schneller Nachschub: ist weniger als dieser Teil des Platzes belegt, fließt er so viel rascher */
-export const EAGER_BELOW = 0.35,
-  EAGER = 1.4;
+/**
+ * Der Nachschub folgt dem Spieler: ist weniger als `below` des Platzes belegt, fließt er rascher – je leerer, desto
+ * mehr, bis zum `max`-Fachen. Wer schnell räumt, wartet nicht. Mit wenig Leben (unter dem Anteil `hp`) bleibt es beim
+ * gewöhnlichen Tempo. Was so zusätzlich kommt, geht bis zum Anteil `grow` nicht vom Kontingent ab, sondern kommt
+ * obendrauf: die Welle wächst mit, statt nur schneller vorbei zu sein. In den letzten `squad` Sekunden vor einer
+ * Rotte ruht das: sie soll Platz finden.
+ */
+export const EAGER = { below: 0.8, max: 5, hp: 0.35, grow: 0.6, squad: 5 };
 /** Vorrat, der sich höchstens anspart (Kosten): Grundwert + je Welle */
 export const STOCK = { base: 5, wave: 0.5, max: 14 };
 
