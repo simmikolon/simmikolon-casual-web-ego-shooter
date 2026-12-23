@@ -311,6 +311,27 @@ Kern und Kraftgaben halten sich, und Beute verfällt nicht. Wer nicht warten mag
 bleibt drei Sekunden am Altar stehen und ruft die nächste Welle – für jede
 Sekunde, auf die man verzichtet, gibt es Punkte.
 
+**Die Rufserie:** Wer Welle um Welle selbst ruft, sammelt eine Serie. Jede gerufene
+Welle macht alle Punkte 5 % mehr wert, bis zu 50 % (gelb neben dem Punktestand). Lässt
+man eine Pause ablaufen, ist sie vorbei.
+
+**Der Pakt:** Ab der zweiten Welle fragt der Altar beim Rufen, unter welchem Pakt die
+Welle kommen soll. Das Spiel hält dafür an. Zur Wahl stehen: keiner (vorgewählt) und zwei
+Lasten, die nur diese eine Welle gelten. Wer sie schafft, bekommt den Lohn, der auf der
+Karte steht. Wer die Pause ablaufen lässt, bekommt keinen angeboten.
+
+| Pakt | ab Welle | Last | Lohn |
+| --- | --- | --- | --- |
+| Eile | 2 | die Brut ist 20 % schneller | volles Leben, zwei Kraftgaben oder viele Seelen |
+| Blöße | 2 | Treffer schmerzen 30 % mehr | ebenso |
+| Dürre | 2 | die Brut lässt keine Herzen fallen | ebenso |
+| Übermacht | 3 | das Kontingent ist doppelt so groß und kommt dichter | ein Segen |
+| Kolosse | 5 | jeder Schub bringt drei Kolosse zusätzlich | ein Segen |
+| Male | 5 | mindestens jedes zweite Monster ist gezeichnet | ein Segen |
+
+Nach einem erfüllten schweren Pakt (Lohn: ein Segen) stehen drei Wellen lang nur leichte
+zur Wahl. Die Höchstzahl an Gegnern gilt auch unter einem Pakt.
+
 Die Leiste unter `WELLE 3` zeigt, wie viel schon gefallen ist; die Kerben sind die
 Schübe. Wellen beginnen kurz und werden länger, und sie sind **verschieden gebaut**:
 
@@ -569,6 +590,11 @@ zersprengt ist die Rotte erst, wenn auch der Haufen zerschlagen ist.
 | Die Hölle | Welle 8 in der Frostwarte schaffen |
 | Das Tech-Labor | Welle 8 in der Hölle schaffen |
 | Die Nebelklamm | Welle 8 im Tech-Labor schaffen |
+
+**Grundschwierigkeit:** Spätere Arenen sind von sich aus härter: Treffer schmerzen mehr, die
+Brut ist etwas schneller, und gefährliche Arten kommen ein bis vier Wellen früher. Das gilt
+zusätzlich zum Schwierigkeitsgrad. An den Wellen ändert es nichts: Länge, Zahl der Gegner
+und Pausen sind überall gleich.
 
 Die nächste Arena öffnet sich noch während der Partie, sobald der zweite Fürst
 gefallen und Welle 8 damit geschafft ist (Einblendung und Fanfare); bis dahin steht
@@ -1180,7 +1206,7 @@ src/
                    Lichtfarben und Fackeln in common.ts
     data/          Tabellen: Monster, Fürsten, Male, Rotten (enemies.ts),
                    Rausch-Stufen, Sonderwaffen, Kerne (arms.ts), Segen und
-                   Mutatoren (perks.ts), Hinweise zum Zusammenspiel der Brut (lessons.ts)
+                   Mutatoren (perks.ts), Pakte (pacts.ts), Wellen (waves.ts), Hinweise zum Zusammenspiel der Brut (lessons.ts)
     entities.ts    Datenformen von Monstern, Geschossen, Pickups und Effekten
     difficulty.ts  Schwierigkeitsgrade: je Stufe eine Zeile Zahlen
     game.ts        Spieler (Sprung, Segen, Lebenslichter), Rausch und geladener Kern, Schaden und
@@ -1262,9 +1288,12 @@ in der Decke stecken. Ein neuer Segen ist ein Eintrag in `PERKS`
 Male (`MARKS`, Symbole in `MARK_ICONS`) und Vorzeichen (`MUTATORS`) sind
 genauso als Tabellen angelegt.
 
+Ein neuer Pakt ist ein Eintrag in `PACTS` (`src/game/data/pacts.ts`): Name, Farbe, ab welcher Welle, und die Last als
+Zahlen. `Pact` (`src/game/ai/pact.ts`) bietet an, schließt ab und zahlt aus; was gerade gilt, steht in `g.pact.load`.
+
 **Alle Werte der Wellen stehen in `src/game/data/waves.ts`**: Umfang und Tempo der ersten acht (`OPENING`) und das
 Wachstum danach (`LATE`), die Verläufe (`SHAPES`), die Höchstzahl (`HEADS_MAX`, `HEAD_OF`), die Druckgrenze
-(`PRESS`), Pausen (`REST_TIME`, `REST_TIME_LORD`), Ruf am Altar (`CALL_*`), der Fürst und sein Gefolge
+(`PRESS`), Pausen (`REST_TIME`, `REST_TIME_LORD`), Ruf am Altar (`CALL_*`) und Rufserie (`STREAK_*`), der Fürst und sein Gefolge
 (`LORD_*`, `ESCORT`), sein Zorn (`WRATH_PER_LORD`), Belohnung, Sonderwaffen, Rotten und die Freischaltung (`UNLOCK_WAVE`).
 
 Den Ablauf führt die Regie (`Director` in `src/game/ai/director.ts`) in drei Phasen: `herald`, `fight`, `rest`.
@@ -1362,6 +1391,11 @@ Fürsten, Beute, Preis der Seelenschale und Abkühlen des Rauschs. Das Spiel
 kennt keine Sonderfälle je Stufe, es rechnet nur mit diesen Zahlen. Bestwerte
 liegen je Arena und Stufe im `localStorage`; der Templer (`DIFF_LEGACY`) behält
 die Schlüssel aus der Zeit vor den Stufen.
+
+Dazu kommt die Grundschwierigkeit der Arena, eine Zahl je Arena in `ARENA_GRADE` (dieselbe Datei; `GRADE` sagt, was ein
+Punkt ausmacht). `inArena()` verrechnet sie beim Start der Partie mit der Stufe, danach kennt das Spiel nur noch
+`g.diff`. Die Zahlen sind nach Bot-Messungen gesetzt und steigen nicht der Reihe nach, weil die Arenen verschieden viel
+Auslauf bieten. `&grund=N` probiert eine andere aus, auch mit `npm run balance -- labor --mit='grund=4'`.
 
 Glut ist Teil des Gitters: Läufer bekommen ein eigenes Wegfeld, das sie nie
 betritt (`flowWalk`), Flieger nehmen das direkte (`flow`). Den Glutschein
@@ -1511,7 +1545,9 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
 - `?bot` – Autopilot spielt; `?bot&t=60` spult 60 Sekunden vor (was kommen darf –
   `&nur`, `&ohne`, `&kern`, `&waffe` – gilt dabei von Anfang an; Vorzeichen, Male,
   Rotte und Wetter kommen danach)
-- `&welle=8` – die Partie beginnt mit dieser Welle
+- `&welle=8` – die Partie beginnt mit dieser Welle; `&pakt=glass` stellt jede Welle, für die der
+  Altar ihn anbieten dürfte, unter diesen Pakt, samt Lohn (`haste`, `glass`, `dearth`, `host`, `brutes`, `marks`); `&grund=3` setzt die Grundschwierigkeit der Arena (alle drei nur mit
+  `?bot` oder `?sim`)
 - `?bot&boss` – der Fürst erwacht sofort; `?bot&segen` zeigt die Segenswahl;
   `&perk=vamp,ward` gibt der Partie diese Segen gleich mit
 - `&mut=dark` – die laufende Welle bekommt dieses Vorzeichen (`gold`, `swarm`,

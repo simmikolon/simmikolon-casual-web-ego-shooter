@@ -4,6 +4,8 @@ import { IDLE } from '../app/controls';
 import { CORES, WEAPONS, type CoreKind, type WeaponKind } from '../game/data/arms';
 import { ENEMIES, MARKS, SQUADS, type EType, type Mark } from '../game/data/enemies';
 import { MUTATORS, PERKS, type MutId, type PerkId } from '../game/data/perks';
+import { PACTS, type PactId } from '../game/data/pacts';
+import { DIFFICULTIES, inArena } from '../game/difficulty';
 import type { Game } from '../game/game';
 import { params } from '../params';
 
@@ -59,6 +61,11 @@ export const testWave = (g: Game): void => {
 export const testLimits = (g: Game): void => {
   // ?welle=8: die Partie beginnt mit der achten Welle
   g.wave = Math.max(0, Math.floor(Number(params.get('welle') ?? 1) || 1) - 1);
+  // ?pakt=glass: so oft der Altar ihn anbieten dürfte, steht die Welle unter diesem Pakt, samt Lohn
+  const pakt = params.get('pakt') ?? '';
+  if (pakt in PACTS) g.pact.always = pakt as PactId;
+  // ?grund=3: Grundschwierigkeit der Arena, statt der aus ARENA_GRADE
+  if (params.has('grund')) g.diff = inArena(DIFFICULTIES.find((d) => d.id === g.diff.id)!, Number(params.get('grund')) || 0);
   testBrood(g);
   g.onlyCore = testCore;
   armTest(g, false);

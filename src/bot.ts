@@ -392,6 +392,7 @@ export class Bot {
 
   /** Der Bot nimmt irgendeinen der angebotenen Segen. */
   pick(g: Game): void {
+    if (g.pact.offer) g.pact.sign(g.pact.offer[Math.floor(Math.random() * g.pact.offer.length)]);
     if (g.choice) g.takePerk(g.choice[Math.floor(Math.random() * g.choice.length)]);
   }
 }

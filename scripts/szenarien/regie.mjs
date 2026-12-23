@@ -67,9 +67,59 @@ export default [
       ['eval', "(g) => { const a = g.arena.def.altar; g.x = a.x + 1.6; g.z = a.z; g.y = g.arena.groundAt(g.x, g.z); g.merk = g.score; return 0; }"],
       // erst nach drei Sekunden – und wer vorher geht, ruft nicht
       ['update', 120, 20], ['eval', gilt("g.director.callT > 1.5 && g.director.calls === 0 && g.director.restT > 20")],
-      ['eval', bis('g.director.calls === 1', 120)], ['eval', gilt("g.score > g.merk && g.director.restT <= 3")],
+      // der Altar bietet einen Pakt an, und so lange steht die Uhr
+      ['eval', bis('g.pact.offer', 120)], ['update', 60, 20],
+      ['eval', gilt("g.pact.offer.length === 2 && g.director.calls === 0 && g.score === g.merk && g.director.restT > 20")],
+      ['eval', '(g) => (g.pact.sign(null), 0)'], ['eval', gilt("g.score > g.merk && g.director.calls === 1 && g.director.restT <= 3 && !g.pact.deal")],
       ['eval', bis('g.wave === 3', 200)],
     ],
+  },
+  {
+    // je Pakt: die Last wirkt in seiner Welle und nur dort, der Lohn kommt danach
+    name: 'regie: Pakte, Last und Lohn',
+    url: '?arena=gruft&stufe=templer',
+    watch: [...W, 'toll', 'souls', 'pact.kept', 'markChance'],
+    steps: [
+      START, ['eval', zaeh],
+      ...[
+        ['haste', 'life', 'g.director.speedMul > 1.2', 'g.hp === g.maxHp'],
+        ['glass', 'souls', 'g.toll === 1.3', 'g.souls > 0 || g.boonWaiting'],
+        ['dearth', 'powers', "(g.drop('heart', 3, 3), !g.pickups.some((p) => p.kind === 'heart' && !p.homing))", "g.pickups.filter((p) => p.homing && p.kind !== 'heart').length >= 2"],
+        ['host', 'boon', 'g.director.left > 120', 'g.pact.kept === 4'],
+        ['brutes', 'boon', "g.enemies.filter((e) => e.type === 'brute').length === 3", 'g.pact.kept === 5'],
+        ['marks', 'boon', 'g.markChance >= 0.5', 'g.pact.kept === 6'],
+      ].flatMap(([id, wage, last, lohn]) => [
+        ['eval', welle(5, true)], ['eval', `(g) => { g.perks.vamp = 0; g.hp = 5e5; g.souls = 0; g.boss = null; g.cleared = 0; g.pickups.length = 0; g.pact.deal = { id: '${id}', wage: '${wage}' }; return 0; }`],
+        ['update', 1, 1], ['eval', gilt(`g.wave === 5 && (${last})`)],
+        ['eval', raeume("g.director.phase === 'rest'")], ['eval', gilt(`g.pact.deal === null && g.toll === 1 && g.markChance === 0 && (${lohn})`)],
+        ['eval', weg], ['update', 120, 30],
+        ['eval', gilt(wage === 'boon' ? "g.choice && g.choiceWhy === 'pact'" : '!g.choice')], ['eval', '(g) => { if (g.choice) g.takePerk(g.choice[0]); return 0; }'],
+      ]),
+      // nach einem schweren Pakt gibt es drei Wellen lang nur leichte
+      ['eval', gilt("(() => { const hart = (w) => { g.wave = w - 1; g.pact.propose(); const o = g.pact.offer; g.pact.offer = null; return o.some((d) => d.wage === 'boon'); }; return !hart(6) && !hart(8) && hart(9); })()")],
+    ],
+  },
+  {
+    name: 'regie: Rufserie',
+    url: '?arena=gruft',
+    watch: [...W, 'director.streak', 'greed'],
+    steps: [
+      START, ['eval', zaeh],
+      ...[1, 2, 3].flatMap((n) => [
+        ['eval', `(g) => { g.enemies.length = 0; g.wave = 1; g.director.phase = 'rest'; g.director.restT = 20; g.pact.sign(null); return 0; }`],
+        ['eval', gilt(`g.director.streak === ${n} && Math.abs(g.director.streakBonus - ${n} * 0.05) < 1e-9`)], ['eval', bis('g.wave === 2', 200)], ['eval', gilt(`g.director.streak === ${n}`)],
+      ]),
+      // die Pause läuft ab: die Serie ist vorbei
+      ['eval', welle(2, true)], ['update', 2, 1], ['eval', gilt("g.director.streak === 0 && g.popup === 'RUFSERIE VORBEI'")],
+      ['eval', "(g) => { g.director.streak = 40; return 0; }"], ['eval', gilt('g.director.streakBonus === 0.5')],
+    ],
+  },
+  {
+    // härtere Arenen: Schaden, Tempo und Arten – die Wellen selbst sind überall gleich
+    name: 'regie: Grundschwierigkeit',
+    url: '?arena=labor&stufe=templer',
+    watch: W,
+    steps: [START, ['eval', zaeh], ['eval', gilt("g.diff.hurt > 1.05 && g.diff.speed > 1 && g.diff.early > 0 && g.diff.flow === 1 && g.diff.ramp === 1 && g.diff.name === 'TEMPLER'")], ['eval', welle(5)], ['update', 2, 1], ['eval', gilt('g.director.total === 72')], ['eval', arten(400)]],
   },
   {
     name: 'regie: der Fürst beendet seine Welle',

@@ -1,6 +1,6 @@
-// Segenswahl: ist ein Fürst gefallen, hält das Spiel an, bis einer der angebotenen Segen gewählt ist.
+// Die Wahl: ist ein Fürst gefallen, hält das Spiel an, bis einer der angebotenen Segen gewählt ist – und wer am Altar
+// die nächste Welle ruft, wählt ebenso, ob sie unter einem Pakt steht (Zeile 1: ohne).
 import { clamp } from '../../core/util';
-import type { PerkId } from '../../game/data/perks';
 import { choiceHit } from '../../hud';
 import { params } from '../../params';
 import type { App } from '../app';
@@ -16,10 +16,10 @@ export class ChoiceMenu {
 
   constructor(private readonly app: App) {}
 
-  /** Hält das Spiel an und legt die Segen vor. */
-  open(opts: readonly PerkId[]): void {
+  /** Hält das Spiel an und legt n Karten vor; markiert ist zunächst Karte `sel`. */
+  open(n: number, sel: number): void {
     this.app.mode = 'choice';
-    this.sel = Math.min(1, opts.length - 1);
+    this.sel = Math.min(sel, n - 1);
     this.lock = 0.6;
     this.acc = 0;
   }
@@ -28,8 +28,9 @@ export class ChoiceMenu {
   update(dt: number, want: Intent): void {
     const { app } = this;
     const { audio, input, r } = app;
-    const opts = app.game.choice;
-    if (!opts) {
+    const { choice, pact } = app.game;
+    const n = choice ? choice.length : pact.offer ? pact.offer.length + 1 : 0;
+    if (n === 0) {
       app.mode = 'playing';
       return;
     }
@@ -43,7 +44,7 @@ export class ChoiceMenu {
     }
     if (input.pressed.has('ArrowUp') || input.pressed.has('KeyW')) step = -1;
     if (input.pressed.has('ArrowDown') || input.pressed.has('KeyS')) step = 1;
-    const moved = clamp(this.sel + step, 0, opts.length - 1);
+    const moved = clamp(this.sel + step, 0, n - 1);
     if (moved !== this.sel) {
       this.sel = moved;
       audio.click();
@@ -51,13 +52,14 @@ export class ChoiceMenu {
     // wählen: Zifferntaste, Tap bzw. Klick auf die Zeile, oder die Markierung bestätigen
     let take = -1;
     if (this.lock <= 0) {
-      for (let i = 0; i < opts.length; i++) if (input.pressed.has('Digit' + (i + 1)) || input.pressed.has('Numpad' + (i + 1))) take = i;
-      if (input.clicked && input.clickFree) take = choiceHit(r.W, r.H, input.clickX, input.clickY, opts.length);
+      for (let i = 0; i < n; i++) if (input.pressed.has('Digit' + (i + 1)) || input.pressed.has('Numpad' + (i + 1))) take = i;
+      if (input.clicked && input.clickFree) take = choiceHit(r.W, r.H, input.clickX, input.clickY, n);
       else if (want.go) take = this.sel;
-      if (app.bot && !params.has('segen')) take = Math.floor(Math.random() * opts.length);
+      if (app.bot && !params.has('segen')) take = Math.floor(Math.random() * n);
     }
     if (take >= 0) {
-      app.game.takePerk(opts[take]);
+      if (choice) app.game.takePerk(choice[take]);
+      else pact.sign(take > 0 ? pact.offer![take - 1] : null);
       app.mode = 'playing';
       app.hadLock = input.locked;
       input.requestLock();

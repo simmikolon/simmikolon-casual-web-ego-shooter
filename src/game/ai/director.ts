@@ -12,12 +12,13 @@
 import type { Game } from '../game';
 import { rand } from '../../core/util';
 import { BLOOD, S_CHASE, S_DOWN, S_DYING, S_SPAWN, SPAWN_TIME, WHITE } from '../common';
-import { ENEMIES, type EType } from '../data/enemies';
+import { ENEMIES, GOLD, type EType } from '../data/enemies';
 import { MUT_IDS, MUTATORS, type MutId } from '../data/perks';
 import * as W from '../data/waves';
 import { BAT_FROM, BAT_PACK } from './bat';
 import { TRACK_LOST } from './brood';
 import { IMP_PACK } from './foot';
+import { Pact } from './pact';
 import { THIEF_FROM } from './thief';
 
 /**
@@ -48,6 +49,9 @@ export class Director {
   callT = 0;
   /** gerufene Wellen (für die Auswertung) */
   calls = 0;
+  /** Rufserie: so viele Wellen in Folge hat der Spieler gerufen – und: auch die, die gleich kommt? */
+  streak = 0;
+  private called = false;
 
   /** Sekunden seit Beginn der Welle */
   private waveT = 0;
@@ -118,6 +122,11 @@ export class Director {
    */
   get idle(): boolean {
     return !this.off && (this.phase !== 'fight' || this.alive === 0);
+  }
+
+  /** So viel mehr sind alle Punkte durch die Rufserie wert (0 … STREAK_MAX) */
+  get streakBonus(): number {
+    return Math.min(W.STREAK_MAX, W.STREAK_SCORE * this.streak);
   }
 
   /** Die Ereignisse der Arena (Front, Funkensturm, Abriegelung …) ruhen: Pause, oder ein Fürst kommt bzw. wütet */
@@ -288,6 +297,7 @@ export class Director {
     const surges = W.SHAPES[this.plan.shape];
     this.gapT = surges[this.surge].gap;
     this.surge++;
+    this.pactBrutes();
     this.budget = Math.min(this.budget, 0);
     // aus neuer Richtung: eine der Pforten zieht um
     if (g.rifts.list.length) g.rifts.list[this.surge % g.rifts.list.length].life = 0;
@@ -329,7 +339,7 @@ export class Director {
     const room = W.HEADS_MAX * D.flow * (g.boss ? escort : this.plan.room);
     const mutK = (g.mutator && W.MUT_FLOW[g.mutator]) || 1;
     const flow =
-      this.plan.rate * (g.boss ? escort : surges[this.surge].pace) * mutK * (1 + Math.min(WRATH_FLOW_MAX, WRATH_FLOW * g.wrath)) * D.flow * (!g.boss && this.heads < room * W.EAGER_BELOW ? W.EAGER : 1);
+      this.plan.rate * (g.pact.load.pace ?? 1) * (g.boss ? escort : surges[this.surge].pace) * mutK * (1 + Math.min(WRATH_FLOW_MAX, WRATH_FLOW * g.wrath)) * D.flow * (!g.boss && this.heads < room * W.EAGER_BELOW ? W.EAGER : 1);
     const stock = Math.min(W.STOCK.max, W.STOCK.base + W.STOCK.wave * w);
     if (this.budget < stock) this.budget = Math.min(stock, this.budget + flow * dt);
     this.spawnT -= dt;
@@ -403,12 +413,22 @@ export class Director {
   private startWave(): void {
     const g = this.g;
     g.wave++;
+    if (!this.called) {
+      if (this.streak > 1) {
+        g.popup = 'RUFSERIE VORBEI';
+        g.popupCol = [0.78, 0.72, 0.95];
+        g.popupT = 1.8;
+      }
+      this.streak = 0;
+    }
+    this.called = false;
+    g.pact.begin();
     this.plan = W.wavePlan(g.wave, g.diff.ramp);
     this.phase = 'herald';
     this.waveT = this.dryT = this.stallT = this.emptyT = this.astrayT = this.gapT = this.callT = this.restT = 0;
     this.surge = this.progress = this.spawnT = 0;
     this.lordDone = !Director.lordWave(g.wave);
-    this.speedMul = (1 + Math.min(W.SPEED_MAX, (Math.min(g.wave, W.SPEED_KNEE) - 1) * W.SPEED + Math.max(0, g.wave - W.SPEED_KNEE) * W.SPEED_LATE) + Math.min(WRATH_SPEED_MAX, WRATH_SPEED * g.wrath)) * g.diff.speed;
+    this.speedMul = (1 + Math.min(W.SPEED_MAX, (Math.min(g.wave, W.SPEED_KNEE) - 1) * W.SPEED + Math.max(0, g.wave - W.SPEED_KNEE) * W.SPEED_LATE) + Math.min(WRATH_SPEED_MAX, WRATH_SPEED * g.wrath)) * g.diff.speed * (g.pact.load.speed ?? 1);
     g.banner = 'WELLE ' + g.wave;
     g.bannerCol = WHITE;
     g.bannerSub = this.lordDone ? '' : 'AN IHREM ENDE WARTET ' + g.lord.name;
@@ -428,13 +448,14 @@ export class Director {
     // jede dritte Welle steht unter einem Vorzeichen
     const mut = g.wave % W.MUT_EVERY === 0 ? this.pickMutator() : null;
     this.setMutator(mut);
-    this.total = this.left = this.plan.cost * g.diff.flow * ((mut && W.MUT_FLOW[mut]) || 1);
+    this.total = this.left = this.plan.cost * g.diff.flow * ((mut && W.MUT_FLOW[mut]) || 1) * (g.pact.load.flow ?? 1);
     this.escortLeft = this.total * W.ESCORT.cost;
     this.budget = 1 + 0.25 * g.wave;
     if (g.wave >= 7 && g.wave % 3 === 1) {
       this.spawnPack('brute', 1, g.rifts.entry(true)!);
       this.spend(ENEMIES.brute.cost);
     }
+    this.pactBrutes();
     // ab und zu schleicht ein Langfinger herein (zum Goldrausch immer)
     g.thief.due = 0;
     if ((g.wave >= g.thief.wave || mut === 'gold') && g.wave >= THIEF_FROM) {
@@ -445,6 +466,12 @@ export class Director {
     g.squads.due = g.squads.left = 0;
     if (mut !== 'swarm' && mut !== 'powder' && !this.only) g.squads.left = W.SQUADS_AT.filter((w) => g.wave >= w).length;
     if (g.squads.left > 0) g.squads.due = rand(...W.SQUAD_PAUSE.first);
+  }
+
+  /** Der Pakt der Kolosse: sie kommen zu jedem Schub obendrauf (nicht aus dem Kontingent), so viele hineinpassen. */
+  private pactBrutes(): void {
+    const n = this.fit('brute', this.g.pact.load.brutes ?? 0);
+    for (let i = 0; i < n; i++) this.spawnPack('brute', 1, this.g.rifts.entry(true)!);
   }
 
   /** Der Fürst ist gefallen und mit ihm seine Brut: von dieser Welle kommt nichts mehr. */
@@ -478,19 +505,25 @@ export class Director {
     const core = g.altarCore();
     g.bannerSub = 'WELLE ' + g.wave + ' ÜBERSTANDEN - KERN AM ALTAR: ' + core.name;
     g.bannerSubCol = core.col;
+    const deal = g.pact.settle();
+    if (deal) {
+      g.bannerSub = 'PAKT ERFÜLLT - DEIN LOHN: ' + Pact.wage(deal);
+      g.bannerSubCol = GOLD;
+    }
   }
 
   /** Pause: die Uhr läuft ab – oder der Spieler bleibt am Altar stehen und ruft die nächste Welle selbst. */
   private rest(dt: number): void {
     const g = this.g;
     this.restAge += dt;
-    // (solange die Wahl eines Segens aussteht, wartet die nächste Welle)
-    if (g.choiceT > 0) return;
+    // (solange die Wahl eines Segens oder Pakts aussteht, wartet die nächste Welle)
+    if (g.choiceT > 0 || g.pact.offer) return;
     if (this.restT > W.CALL_LEAD && g.wave > 0) {
       const al = g.arena.def.altar;
       if (this.restAge > W.CALL_AFTER && Math.hypot(g.x - al.x, g.z - al.z) < W.CALL_REACH) {
         this.callT += dt;
-        if (this.callT >= W.CALL_HOLD) this.call();
+        // der Altar bietet erst einen Pakt an; mit der Wahl ist die Welle gerufen
+        if (this.callT >= W.CALL_HOLD && !g.pact.propose()) this.call();
       } else this.callT = Math.max(0, this.callT - dt * 2);
     } else this.callT = 0;
     this.restT -= dt;
@@ -498,14 +531,16 @@ export class Director {
   }
 
   /** Der Spieler wartet nicht: die nächste Welle kommt gleich – und was an Pause übrig war, gibt Punkte. */
-  private call(): void {
+  call(): void {
     const g = this.g;
+    this.called = true;
+    this.streak++;
     const bonus = Math.round((this.restT - W.CALL_LEAD) * W.CALL_SCORE * g.greed);
     this.restT = W.CALL_LEAD;
     this.callT = 0;
     this.calls++;
     g.score += bonus;
-    g.popup = 'WELLE GERUFEN! +' + bonus;
+    g.popup = (this.streak > 1 ? 'RUFSERIE X' + this.streak : 'WELLE GERUFEN') + '! +' + bonus;
     g.popupCol = WHITE;
     g.popupT = 1.8;
     g.sfx.wave();
@@ -544,7 +579,8 @@ export class Director {
 
   private pickType(): EType {
     const g = this.g;
-    const w = g.wave;
+    // (in härteren Arenen kommen die gefährlichen Arten früher)
+    const w = g.wave + g.diff.early;
     if (this.only) return this.only;
     if (g.mutator === 'swarm') return 'skull';
     if (g.mutator === 'powder') return Math.random() < 0.7 ? 'bloater' : 'grunt';

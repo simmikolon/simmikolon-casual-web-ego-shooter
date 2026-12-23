@@ -32,6 +32,8 @@ const ruhig = tu('const D = g.director; D.off = true; g.enemies.length = 0; g.pi
 /** ein Leben, dann der Tod (mit Punkten und Zeit) */
 const stirb = (punkte, zeit) => tu(`g.score = ${punkte}; g.time = ${zeit}; g.lives = 0; g.die();`);
 const segen = tu("g.choice = ['vamp', 'thorn', 'phoenix'];");
+/** der Altar bietet Pakte an: Eile und Übermacht */
+const pakt = tu("g.pact.offer = [{ id: 'haste', wage: 'life' }, { id: 'host', wage: 'boon' }];");
 
 /** dasselbe Menü mit der Maus und mit dem Finger: je ein Fall */
 const beide = (name, rest, bau) =>
@@ -362,6 +364,30 @@ export default [
     ['frames', 20, 10],
     ruhig,
     ...[0, 1, 2].flatMap((i) => [segen, ['frames', 10, 10], auf(SEGEN(i)), modus('choice'), ['frames', 35, 35], auf([170, 120]), modus('choice'), ...(i ? [] : BILD), auf(SEGEN(i)), ist(`h.mode() === 'playing' && g.perkList.length === ${i + 1}`), ['frames', 5, 5]]),
+  ]),
+
+  // ---------------------------------------------------------------- Pakt am Altar
+  {
+    name: 'pakt: Tasten',
+    url: '?',
+    watch: [...watch, 'pact.deal.id', 'director.calls'],
+    fang: true,
+    steps: [
+      START, t('Enter'), ['frames', 20, 10], ruhig, tu('g.wave = 4;'),
+      pakt, ['frames', 1, 1], modus('choice'), t('Enter'), t('Digit2'), modus('choice'), ['frames', 40, 10],
+      liest('OHNE PAKT', 'EILE', 'ÜBERMACHT', '+ EIN SEGEN', 'WELLE 5 IST GERUFEN'), ...BILD,
+      // vorgewählt ist: ohne
+      t('Enter'), ist("h.mode() === 'playing' && !g.pact.offer && !g.pact.deal && g.director.calls === 1"), ['frames', 5, 5],
+      pakt, ['frames', 41, 41], t('Digit3'), ist("h.mode() === 'playing' && g.pact.deal.id === 'host'"), ['frames', 5, 5],
+      pakt, ['frames', 41, 41], t('KeyW'), t('KeyS'), t('Enter'), ist("g.pact.deal.id === 'haste' && g.director.calls === 3"), ['frames', 5, 5],
+      // vor einem Fürsten steht es dabei
+      tu('g.wave = 7;'), pakt, ['frames', 10, 5], liest('MIT FÜRST'),
+    ],
+  },
+  // (ohne eingefangene Maus: mit ihr bestätigt ein Klick die markierte Karte, siehe oben)
+  ...beide('pakt', { url: '?', fang: false }, (auf) => [
+    START, auf(TITEL.start), ['frames', 20, 10], ruhig, tu('g.wave = 4;'),
+    ...[0, 1, 2].flatMap((i) => [pakt, ['frames', 41, 41], auf(SEGEN(i)), ist(`h.mode() === 'playing' && (g.pact.deal ? g.pact.deal.id : null) === ${['null', "'haste'", "'host'"][i]}`), ['frames', 5, 5]]),
   ]),
 
   // ---------------------------------------------------------------- Tod und zurück

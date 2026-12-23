@@ -114,6 +114,9 @@ export const CALL_REACH = 2.5,
   CALL_AFTER = 5;
 /** Punkte je Sekunde Pause, auf die er damit verzichtet (mal Gier und Wellenwert) */
 export const CALL_SCORE = 10;
+/** Rufserie: je Welle, die man in Folge ruft, sind alle Punkte so viel mehr wert – bis zur Grenze. Wer die Pause ablaufen lässt, fängt von vorn an */
+export const STREAK_SCORE = 0.05,
+  STREAK_MAX = 0.5;
 /** Steht niemand mehr und die Welle ist nicht im Tal, kommt nach so vielen Sekunden jemand nach – auch ohne Vorrat */
 export const EMPTY_WAIT = 1.2;
 /** Wer schnell räumt, bekommt schneller Nachschub: ist weniger als dieser Teil des Platzes belegt, fließt er so viel rascher */

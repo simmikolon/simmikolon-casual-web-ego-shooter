@@ -32,7 +32,12 @@ export function play(app: App, dt: number, want: Intent): void {
   progress.checkUnlock(app.game, app.shown);
   if (app.game.choice) {
     // der Fürst ist gefallen: das Spiel hält an, bis ein Segen gewählt ist
-    app.choiceMenu.open(app.game.choice);
+    app.choiceMenu.open(app.game.choice.length, 1);
+    return;
+  }
+  if (app.game.pact.offer) {
+    // am Altar gerufen: erst ist zu entscheiden, unter welchem Pakt die Welle kommt (vorgewählt: unter keinem)
+    app.choiceMenu.open(app.game.pact.offer.length + 1, 0);
     return;
   }
   if (app.game.dead) {

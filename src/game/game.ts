@@ -7,7 +7,7 @@
 // Rest in draw/; Game.draw() ruft alles der Reihe nach.
 import { Arena, STEP_UP } from './arena';
 import type { ArenaDef } from './arena-def';
-import { DIFFICULTIES, DIFF_DEFAULT, type Difficulty } from './difficulty';
+import { ARENA_GRADE, type ArenaDifficulty, DIFFICULTIES, DIFF_DEFAULT, type Difficulty, inArena } from './difficulty';
 import { Particles } from './particles';
 import type { Audio } from '../audio';
 import type { Camera, Renderer, RGB, Theme } from '../gfx/renderer';
@@ -15,6 +15,7 @@ import { clamp, damp, lerp, rand } from '../core/util';
 import { CORES, CORE_KINDS, type CoreKind, LEVEL_AT, LEVEL_COLORS, LEVEL_NAMES, levelOf } from './data/arms';
 import { DREAD_ORDER, type EType, GOLD, GORY, INTRO_ORDER, INTROS, type Mark, MARKS, SOUL_OF, WINE } from './data/enemies';
 import { type Lesson, LESSON_ORDER, LESSONS, LORE } from './data/lessons';
+import { WAGE_SOULS, type WageId } from './data/pacts';
 import { type MutId, PERKS, PERK_IDS, type PerkId } from './data/perks';
 import type { Arc, Blast, Controls, Decal, Enemy, FlashLight, Pickup, PickupKind, Ring, Spatter, Tracer } from './entities';
 import { BLOOD, BURN_TIME, CANDLE, DASH_STEP, EMBER_COLS, EYE, FLAME, FROST, GRAVITY, INTRO_TIME, LIFE_COOL, PLAYER_R, S_DOWN, S_DYING, S_FADE, S_LEAP, S_SPAWN, S_WINDUP, SOUL, SPEED, WHITE } from './common';
@@ -45,6 +46,7 @@ import { Bat, BAT_HEART, BAT_STOOP } from './ai/bat';
 import { DOWN_GRACE, Foot } from './ai/foot';
 import { Shots } from './ai/shots';
 import { Lord } from './ai/lord';
+import { Pact } from './ai/pact';
 import { Squads } from './ai/squads';
 import { Brood } from './ai/brood';
 import { Rifts } from './ai/rifts';
@@ -343,9 +345,13 @@ export class Game {
   perkList: PerkId[] = [];
   /** drei Segen zur Wahl – solange das gesetzt ist, hält die Hauptschleife das Spiel an */
   choice: PerkId[] | null = null;
-  /** woher die Wahl kommt: vom gefallenen Fürsten oder von der vollen Seelenschale */
-  choiceWhy: 'lord' | 'altar' = 'lord';
+  /** woher die Wahl kommt: vom gefallenen Fürsten, von der vollen Seelenschale oder aus einem erfüllten Pakt */
+  choiceWhy: 'lord' | 'altar' | 'pact' = 'lord';
+  /** > 0: gleich darf gewählt werden */
   choiceT = 0;
+  /** so viele Segen aus Pakten stehen noch aus: sie kommen, sobald keine andere Wahl ansteht */
+  private owed = 0;
+  private choiceNext: 'lord' | 'pact' = 'lord';
   /** Schutzsiegel, die in dieser Welle noch einen Treffer abfangen */
   wards = 0;
   /** blitzt auf, wenn ein Siegel bricht bzw. Blutdurst heilt */
@@ -481,6 +487,8 @@ export class Game {
   readonly brood = new Brood(this);
   readonly rifts = new Rifts(this);
   readonly director = new Director(this);
+  /** Pakte am Altar: eine Last für die nächste Welle, dafür Lohn */
+  readonly pact = new Pact(this);
   /** Säge und Schrot zerfetzen: was sie fällen, steht nicht wieder auf (nur während ihres Treffers gesetzt) */
   rend = false;
   /** Auswertung: woher der Schaden kam, den der Spieler eingesteckt hat (Art des Monsters oder des Geschosses) */
@@ -493,15 +501,18 @@ export class Game {
   arcs: Arc[] = [];
   rings: Ring[] = [];
 
+  /** der Schwierigkeitsgrad dieser Partie, samt Grundschwierigkeit der Arena */
+  diff: ArenaDifficulty;
+
   /** > 0: Pause, bis der Weg zum Spieler für die Brut neu berechnet wird */
   flowT = 0;
 
   constructor(
     def: ArenaDef,
     readonly sfx: Audio,
-    /** der Schwierigkeitsgrad dieser Partie */
-    readonly diff: Difficulty = DIFFICULTIES[DIFF_DEFAULT],
+    diff: Difficulty = DIFFICULTIES[DIFF_DEFAULT],
   ) {
+    this.diff = inArena(diff, ARENA_GRADE[def.id] ?? 0);
     this.arena = new Arena(def);
     this.hp = this.maxHp = diff.hp;
     this.lives = diff.lives;
@@ -571,10 +582,10 @@ export class Game {
 
   /**
    * Gier vervielfacht alle Punkte, der Goldrausch verdoppelt sie – und jede Welle ist mehr wert
-   * als die davor: die Gruft wird nicht mehr voller, dafür zählt, wer lange durchhält.
+   * als die davor: die Gruft wird nicht mehr voller, dafür zählt, wer lange durchhält. Dazu die Rufserie.
    */
   get greed(): number {
-    return Math.pow(1.5, this.perks.greed) * (this.mutator === 'gold' ? 2 : 1) * (1 + WAVE_WORTH * Math.max(0, this.wave - 1));
+    return Math.pow(1.5, this.perks.greed) * (this.mutator === 'gold' ? 2 : 1) * (1 + WAVE_WORTH * Math.max(0, this.wave - 1)) * (1 + this.director.streakBonus);
   }
 
   /** Zorn der Gruft: gefallene Fürsten – jeder wiegt schwerer als der davor –, gewichtet mit dem Schwierigkeitsgrad */
@@ -595,7 +606,7 @@ export class Game {
 
   /** So wahrscheinlich trägt ein neues Monster ein Mal */
   get markChance(): number {
-    return Math.min(MARK_MAX, MARK_CHANCE * this.wrath) + (this.mutator === 'marked' ? 0.34 : 0);
+    return Math.min(MARK_MAX, MARK_CHANCE * this.wrath) + (this.mutator === 'marked' ? 0.34 : 0) + (this.pact.load.marks ?? 0);
   }
 
   /** So viele Lebenslichter trägt man höchstens: eins mehr als zu Beginn – ohne Lebenslicht keins */
@@ -608,9 +619,9 @@ export class Game {
     return this.diff.loot * (1 + 0.4 * this.perks.rob);
   }
 
-  /** So viel von jedem Schaden kommt an: Schwierigkeitsgrad mal Steinhaut */
+  /** So viel von jedem Schaden kommt an: Schwierigkeitsgrad mal Steinhaut mal Pakt */
   get toll(): number {
-    return this.diff.hurt * Math.pow(0.85, this.perks.skin);
+    return this.diff.hurt * Math.pow(0.85, this.perks.skin) * (this.pact.load.hurt ?? 1);
   }
 
   /** Gibt es noch einen Segen, der sich wählen ließe? */
@@ -654,7 +665,14 @@ export class Game {
       // der Fürst ist zerborsten: jetzt darf gewählt werden
       if (this.choiceT > 0) {
         this.choiceT -= dt;
-        if (this.choiceT <= 0) this.offer();
+        if (this.choiceT <= 0) {
+          this.offer(this.choiceNext);
+          this.choiceNext = 'lord';
+        }
+      } else if (this.owed > 0 && !this.choice) {
+        this.owed--;
+        this.choiceNext = 'pact';
+        this.choiceT = 1.1;
       }
     } else {
       this.deadT += dt;
@@ -1311,7 +1329,7 @@ export class Game {
   // ---------------------------------------------------------------- Segen
 
   /** Stellt bis zu drei Segen zur Wahl, die noch nicht ausgereizt sind. */
-  private offer(why: 'lord' | 'altar' = 'lord'): void {
+  private offer(why: 'lord' | 'altar' | 'pact'): void {
     if (this.dead) return;
     this.choiceWhy = why;
     const pool = PERK_IDS.filter((id) => this.perks[id] < PERKS[id].max);
@@ -1373,6 +1391,7 @@ export class Game {
 
   /** Legt ein Pickup auf den Boden. */
   drop(kind: PickupKind, x: number, z: number, core: CoreKind = 'split'): void {
+    if (kind === 'heart' && this.pact.load.dearth) return;
     this.pickups.push({ x, y: this.arena.groundAt(x, z) + 0.28, z, kind, core, t: 0, ttl: 16, orbit: false, homing: false });
   }
 
@@ -1468,6 +1487,17 @@ export class Game {
     const hearts = Math.min(Math.ceil(most * this.diff.loot), Math.ceil((this.maxHp - this.hp) / HEART_PER));
     for (let i = 0; i < hearts; i++) bring('heart', -0.4 - 0.35 * i);
     if (power) bring(this.nextPower(), 0.4);
+  }
+
+  /** Ein Pakt ist erfüllt: der Lohn kommt – ein Segen, sobald keine andere Wahl ansteht, alles übrige sofort. */
+  payWage(wage: WageId): void {
+    const al = this.arena.def.altar;
+    if (wage === 'boon') this.owed++;
+    else if (wage === 'life') this.hp = this.maxHp;
+    else if (wage === 'souls') {
+      this.souls += this.soulGoal * WAGE_SOULS;
+      this.checkBoon();
+    } else for (const dx of [-0.5, 0.5]) this.pickups.push({ x: al.x + dx, y: this.arena.baseAt(al.x, al.z) + 1.4, z: al.z, kind: this.nextPower(), core: 'split', t: 0, ttl: 12, orbit: false, homing: true });
   }
 
   /** Was in der Arena tobt, legt sich: der Fürst ist gefallen, die Welle geschafft. Male am Boden verlöschen. */
@@ -1604,6 +1634,8 @@ export class Game {
     this.hp = 0;
     this.dead = true;
     this.deadT = 0;
+    this.pact.offer = null;
+    this.owed = 0;
     this.choice = null;
     this.choiceT = 0;
     this.sfx.death();

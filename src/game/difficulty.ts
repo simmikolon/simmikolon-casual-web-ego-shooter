@@ -112,3 +112,26 @@ export const DIFF_DEFAULT = 1;
  * (er behält deshalb die alten Speicher-Schlüssel).
  */
 export const DIFF_LEGACY = 2;
+
+// ---------------------------------------------------------------- Grundschwierigkeit der Arenen
+
+/**
+ * So viel härter ist die Brut einer Arena von sich aus (0 = wie im Klosterhof). Das rührt nicht an den Wellen: Länge,
+ * Kontingent, Höchstzahl und Pausen sind überall gleich. Die Zahlen steigen nicht der Reihe nach, weil die Arenen
+ * verschieden viel Deckung und Auslauf bieten – was steigt, ist, wie schwer es sich am Ende spielt (npm run balance).
+ */
+export const ARENA_GRADE: Record<string, number> = { gruft: 0, krypta: 5, beinhaus: 2, stufenstadt: 3, sturmfeste: 3, frostwarte: 3, hoelle: 4.5, labor: 7, klamm: 6 };
+/** Je Punkt: Treffer schmerzen so viel mehr, die Brut ist so viel schneller, und gefährliche Arten kommen so viele Wellen früher */
+export const GRADE = { hurt: 0.1, speed: 0.015, early: 0.5 };
+
+/** Der Schwierigkeitsgrad, wie er in einer bestimmten Arena gilt */
+export interface ArenaDifficulty extends Difficulty {
+  /** um so viele Wellen früher kommen die gefährlichen Arten */
+  early: number;
+}
+export const inArena = (diff: Difficulty, grade: number): ArenaDifficulty => ({
+  ...diff,
+  hurt: diff.hurt * (1 + GRADE.hurt * grade),
+  speed: diff.speed * (1 + GRADE.speed * grade),
+  early: Math.round(GRADE.early * grade),
+});

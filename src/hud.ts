@@ -4,12 +4,15 @@ import { CALL_HOLD, CALL_LEAD } from './game/data/waves';
 import { FROST_TIME, type Game } from './game/game';
 import { CORES, HOT_LEVEL, LEVEL_COLORS, TWIN_LEVEL, WEAPONS } from './game/data/arms';
 import { INFERNO, MARKS, WINE } from './game/data/enemies';
+import { PACTS } from './game/data/pacts';
 import { MUTATORS, PERKS, type PerkId } from './game/data/perks';
 import { FLOOD_TOP } from './game/arena';
 import { CANDLE, EYE, FROST, RIME, SOUL } from './game/common';
 import { DISCHARGE_LEVEL } from './game/weapons/discharge';
 import { AUTO_RANGE } from './game/weapons/gun';
 import { TRACK_LOST } from './game/ai/brood';
+import { Director } from './game/ai/director';
+import { type Deal, Pact } from './game/ai/pact';
 import { RIFT } from './game/ai/rifts';
 import { GATE_DUE, GATE_FREE, GATE_SHUT } from './game/mechanics/gates';
 import { SEAR_OUT } from './game/mechanics/hell';
@@ -612,45 +615,88 @@ function drawPause(r: Renderer, g: Game, ui: Ui): void {
   else footer(r, [[['RECHTSKLICK / LEERTASTE', dl]], [['SHIFT / MITTLERE MAUSTASTE', 'SPRUNG'], ['TAB', 'WAFFE']], null, toggles(ui)]);
 }
 
+/** Eine Karte zur Wahl: Symbol (falls es eins gibt), Name, Wirkung und rechts oben ein kurzer Zusatz */
+interface Pick {
+  name: string;
+  desc: string;
+  col: RGB;
+  icon?: string;
+  note?: string;
+  /** Farbe des Zusatzes (sonst: matt, auf der markierten Karte deren Farbe) */
+  noteCol?: RGB;
+}
+
 /**
- * Segenswahl: Schriftzug, darunter woher der Segen kommt; bis zu drei Karten in Spaltenbreite (Symbol,
- * Name, Wirkung, bei mehrstufigen Segen die Stufe), die markierte leuchtet in der Farbe des Segens.
- * Darunter, wie man wählt, und eine Karte mit den Segen, die man schon hat.
+ * Die Karten einer Wahl untereinander in Spaltenbreite, die markierte leuchtet in ihrer Farbe. Darunter, wie man wählt.
+ * Liefert die Zeile, in der das steht.
  */
-function drawChoice(r: Renderer, g: Game, ui: Ui, choice: readonly PerkId[]): void {
+function pickCards(r: Renderer, ui: Ui, cards: readonly Pick[], touchHint: string): number {
   const hud = r.hud;
   const cx = r.W / 2;
   const x0 = Math.round(cx - PICK_W / 2),
     x1 = x0 + PICK_W;
-  dim(r);
-  dim(r);
-  title(r, 'SEGEN', 14, 4, WHITE, [0.85, 0.12, 0.75], ui.clock);
-  // woher der Segen kommt: vom gefallenen Fürsten oder aus der vollen Seelenschale
-  if (g.choiceWhy === 'altar') tagline(r, [['DIE SEELENSCHALE IST VOLL', SOUL]], 48);
-  else tagline(r, [[g.lord.name, g.lord.col], ['IST GEFALLEN', LAV]], 48);
   const nudge = Math.round(Math.sin(ui.clock * 6) * 1.5);
-  choice.forEach((id, i) => {
-    const p = PERKS[id];
+  cards.forEach((p, i) => {
     const y = PICK_Y + i * (PICK_H + PICK_GAP);
     const on = i === ui.pick;
     const glow = on ? 0.55 + 0.25 * Math.sin(ui.clock * 7) : 0;
-    // Rahmen in der Farbe des Segens, die markierte Karte leuchtet und trägt außen die Zeiger
+    // Rahmen in der Farbe der Karte, die markierte leuchtet und trägt außen die Zeiger
     box(r, x0, y, PICK_W, PICK_H, on ? p.col : OFF, on ? [p.col[0] * 0.16 + 0.03, p.col[1] * 0.16 + 0.02, p.col[2] * 0.16 + 0.05] : PANEL, glow);
     if (on) {
       hud.text('>', x0 - 10 + nudge, y + 13, 1, p.col, 0, 0.5);
       hud.text('<', x1 + 5 - nudge, y + 13, 1, p.col, 0, 0.5);
     }
-    hud.sprite2d('perk_' + id, x0 + 7, y + 8, 2, INK);
-    hud.sprite2d('perk_' + id, x0 + 6, y + 7, 2, p.col, on ? 0.7 : 0.25);
-    hud.text(p.name, x0 + 30, y + 5, 2, on ? WHITE : p.col, 0, on ? 0.4 : 0.15);
-    hud.text(p.desc, x0 + 30, y + 22, 1, on ? LAV : DIM);
-    // mehrstufige Segen zeigen, die wievielte Stufe das wäre
-    if (p.max > 1) hud.text(g.perks[id] + 1 + '/' + p.max, x1 - 6, y + 5, 1, on ? p.col : DIM, 1);
+    const tx = x0 + (p.icon ? 30 : 8);
+    if (p.icon) {
+      hud.sprite2d(p.icon, x0 + 7, y + 8, 2, INK);
+      hud.sprite2d(p.icon, x0 + 6, y + 7, 2, p.col, on ? 0.7 : 0.25);
+    }
+    hud.text(p.name, tx, y + 5, 2, on ? WHITE : p.col, 0, on ? 0.4 : 0.15);
+    hud.text(p.desc, tx, y + 22, 1, on ? LAV : DIM);
+    if (p.note) hud.text(p.note, x1 - 6, y + 5, 1, p.noteCol ?? (on ? p.col : DIM), 1);
   });
-  const yh = PICK_Y + choice.length * (PICK_H + PICK_GAP) + 2;
-  if (ui.touch) hud.text('SEGEN ANTIPPEN ZUM NEHMEN', cx, yh, 1, DIM, 0.5);
+  const yh = PICK_Y + cards.length * (PICK_H + PICK_GAP) + 2;
+  if (ui.touch) hud.text(touchHint, cx, yh, 1, DIM, 0.5);
   else if (ui.pad) keyLine(r, [['STICK', 'WÄHLEN'], ['A', 'NEHMEN']], cx, yh);
   else keyLine(r, [['MAUS', 'WÄHLEN'], ['KLICK', 'NEHMEN'], ['1 2 3', 'DIREKT']], cx, yh);
+  return yh;
+}
+
+/** Am Altar gerufen: unter welchem Pakt soll die Welle kommen? Zuerst: unter keinem. Rechts oben steht der Lohn. */
+function drawPact(r: Renderer, g: Game, ui: Ui, offer: readonly Deal[]): void {
+  dim(r);
+  dim(r);
+  title(r, 'PAKT', 14, 4, WHITE, [0.95, 0.55, 0.1], ui.clock);
+  const wave = g.wave + 1;
+  tagline(r, Director.lordWave(wave) ? [['WELLE ' + wave, LAV], ['MIT FÜRST', BLOOD]] : [['WELLE ' + wave + ' IST GERUFEN', LAV]], 48);
+  const cards: Pick[] = [{ name: 'OHNE PAKT', desc: 'DIE WELLE KOMMT, WIE SIE IST', col: CYAN }];
+  for (const d of offer) {
+    const p = PACTS[d.id];
+    cards.push({ name: p.name, desc: p.desc, col: p.col, note: '+ ' + Pact.wage(d), noteCol: YELLOW });
+  }
+  pickCards(r, ui, cards, 'ANTIPPEN ZUM WÄHLEN');
+}
+
+/**
+ * Segenswahl: Schriftzug, darunter woher der Segen kommt; bis zu drei Karten (bei mehrstufigen Segen mit der Stufe).
+ * Darunter eine Karte mit den Segen, die man schon hat.
+ */
+function drawChoice(r: Renderer, g: Game, ui: Ui, choice: readonly PerkId[]): void {
+  const cx = r.W / 2;
+  const x0 = Math.round(cx - PICK_W / 2);
+  dim(r);
+  dim(r);
+  title(r, 'SEGEN', 14, 4, WHITE, [0.85, 0.12, 0.75], ui.clock);
+  // woher der Segen kommt: vom gefallenen Fürsten, aus der vollen Seelenschale oder aus einem Pakt
+  if (g.choiceWhy === 'altar') tagline(r, [['DIE SEELENSCHALE IST VOLL', SOUL]], 48);
+  else if (g.choiceWhy === 'pact') tagline(r, [['DER PAKT IST ERFÜLLT', YELLOW]], 48);
+  else tagline(r, [[g.lord.name, g.lord.col], ['IST GEFALLEN', LAV]], 48);
+  const cards = choice.map((id): Pick => {
+    const p = PERKS[id];
+    // mehrstufige Segen zeigen, die wievielte Stufe das wäre
+    return { name: p.name, desc: p.desc, col: p.col, icon: 'perk_' + id, note: p.max > 1 ? g.perks[id] + 1 + '/' + p.max : undefined };
+  });
+  const yh = pickCards(r, ui, cards, 'SEGEN ANTIPPEN ZUM NEHMEN');
   // die Segen, die man schon hat
   if (g.perkList.length > 0) {
     const cy = yh + 16;
@@ -1055,6 +1101,10 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     drawChoice(r, g, ui, g.choice);
     return;
   }
+  if (ui.mode === 'choice' && g.pact.offer) {
+    drawPact(r, g, ui, g.pact.offer);
+    return;
+  }
 
   // ---------------------------------------------------------------- Waffe
   // (eine eigene Schicht: Waffen und Hände gehören zur Welt – durch das Helm-Visier sieht man sie hinter dem Glas)
@@ -1424,8 +1474,11 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       if (!hide) hud.sprite2d('core_' + g.core + (Math.floor(ui.clock * 6) & 1), W - 30, by - 36, 1, WHITE);
     }
 
+    const D = g.director;
     // ---- Punkte (oben links)
     hud.text(String(g.score), 8, 7, 2, WHITE, 0, 0.1);
+    // (Rufserie: so viel mehr ist alles wert)
+    if (D.streakBonus > 0) hud.text('+' + Math.round(100 * D.streakBonus) + '%', 14 + hud.textWidth(String(g.score)) * 2, 7, 1, YELLOW, 0, 0.3);
     hud.text(ui.best > 0 ? 'BEST ' + Math.max(ui.best, g.score) : 'KILLS ' + g.kills, 8, 25, 1, DIM);
     // ---- Seelenschale: Kills füllen sie; ist sie voll, wartet am Altar ein Segen
     let py = 37;
@@ -1455,7 +1508,6 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     if (g.mutator) hud.text(mTxt, wx0 + hud.textWidth(wTxt), 17, 1, MUTATORS[g.mutator].col, 0, 0.4);
     if (zTxt) hud.text(zTxt, wx0 + hud.textWidth(wTxt + mTxt), 17, 1, DIM);
     const boss = g.boss;
-    const D = g.director;
     // so viel der Welle ist gefallen; die Kerben zeigen, wo der nächste Schub beginnt
     if (!boss && D.phase !== 'rest') {
       const bw = 64,
@@ -1466,7 +1518,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       for (const m of D.marks) hud.fill(bx0 + Math.round(bw * m), 24, 1, 3, D.progress >= m ? CYAN : DIM);
     }
     // die Zeile für das, was in der Arena ansteht, rückt unter das, was hier schon steht
-    const infoY = boss && ui.unlockT <= 0 ? 46 : ui.goal > 0 || D.resting || D.lastFew > 0 ? 38 : 28;
+    const infoY = boss && ui.unlockT <= 0 ? 46 : ui.goal > 0 || g.pact.deal || D.resting || D.lastFew > 0 ? 38 : 28;
     if (boss && ui.unlockT <= 0) {
       // der Fürst: Name und Lebensleiste; unter der Marke gerät er in Raserei
       const k = Math.max(0, boss.hp / boss.maxHp) * (boss.state === 0 ? Math.min(1, boss.t / Math.max(0.01, boss.spawnT)) : 1);
@@ -1492,10 +1544,15 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
           hud.text('DIE WELLE KOMMT - BLEIB STEHEN', cx, y, 1, CYAN, 0.5, 0.5);
           hud.fill(x - 1, y + 9, w + 2, 4, INK);
           hud.fill(x, y + 10, Math.round((w * D.callT) / CALL_HOLD), 2, CYAN, 0.7);
-        } else hud.text('AM ALTAR RUFST DU SIE SOFORT', cx, y, 1, DIM, 0.5);
+        } else if (D.streak > 0) hud.text('RUFSERIE X' + D.streak + ' - RUF SIE AM ALTAR', cx, y, 1, YELLOW, 0.5, 0.2);
+        else hud.text('AM ALTAR RUFST DU SIE SOFORT', cx, y, 1, DIM, 0.5);
       }
     } else if (D.lastFew > 0) {
       hud.text(D.lastFew === 1 ? 'NOCH EIN GEGNER' : 'NOCH ' + D.lastFew + ' GEGNER', cx, 28, 1, YELLOW, 0.5, 0.4);
+    } else if (g.pact.deal) {
+      // der Pakt, unter dem die Welle steht
+      const p = PACTS[g.pact.deal.id];
+      hud.text('PAKT: ' + p.name, cx, 28, 1, p.col, 0.5, 0.3);
     } else if (ui.goal > 0) {
       // Ziel der Partie: diese Welle schaffen, dann öffnet sich die nächste Arena
       const soon = g.wave >= ui.goal;
