@@ -39,6 +39,11 @@ export default [
   fall('?arena=gruft&zoo=leer&waffe=chainsaw', "g.arms.kind === 'chainsaw' && g.arms.up === 1"),
   fall('?arena=gruft&bot&waffe=aus&t=3', 'g.arms.none && g.arms.kind === null'),
 
+  // ... und was kommen darf, gilt schon beim Vorspulen
+  fall('?arena=gruft&bot&t=60&kern=arc&waffe=rocket&nur=imp', "Object.keys(g.coreLog).join() === 'arc' && Object.keys(g.arms.log).join() === 'rocket' && Object.keys(g.brood.spawnLog).join() === 'imp'", '[JSON.stringify(g.coreLog), JSON.stringify(g.arms.log), JSON.stringify(g.brood.spawnLog)]'),
+  // (in einer Schwarm-Welle kommen immer Schädel, darum andere Arten)
+  fall('?arena=gruft&bot&t=60&ohne=imp,leaper&waffe=aus', 'g.kills > 0 && !g.brood.spawnLog.imp && !g.brood.spawnLog.leaper && Object.keys(g.arms.log).length === 0', 'JSON.stringify(g.brood.spawnLog)'),
+
   // ---- Brut und Welle
   fall('?arena=gruft&bot&nur=toad&t=2', "g.director.only === 'toad'", ARTEN, [['update', 600, 200], ist("g.enemies.some((e) => e.type === 'toad')", ARTEN)]),
   fall('?arena=gruft&bot&nur=lord', '!g.director.only'),

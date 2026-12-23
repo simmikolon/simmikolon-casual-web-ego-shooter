@@ -6,7 +6,7 @@ import { CORE_KINDS, WEAPON_KINDS } from '../game/data/arms';
 import { DIFFICULTIES } from '../game/difficulty';
 import { Game } from '../game/game';
 import { params } from '../params';
-import { armTest, testBrood, testCore, testPerks } from './switches';
+import { testLimits, testPerks } from './switches';
 
 /** Spielt die Partien durch. Danach steht eine frische Partie bereit. */
 export function simulate(app: App): void {
@@ -22,9 +22,7 @@ export function simulate(app: App): void {
   for (let k = 0; k < runs; k++) {
     app.game = new Game(ARENAS[app.sel], app.audio, DIFFICULTIES[app.dsel]);
     testPerks(app.game);
-    testBrood(app.game);
-    app.game.onlyCore = testCore;
-    armTest(app.game, false);
+    testLimits(app.game);
     const lv = [0, 0, 0, 0, 0, 0, 0];
     const marks: string[] = [];
     // Gedränge: wie viele Monster stehen im Umkreis von 7 Schritt (zweimal je Sekunde gemessen)

@@ -4,7 +4,7 @@ import { CORE_KINDS, WEAPON_KINDS } from '../game/data/arms';
 import type { Game } from '../game/game';
 import { METEOR_R } from '../game/mechanics/hell';
 import { params } from '../params';
-import { armTest, testCore, testWave } from './switches';
+import { armTest, testBrood, testCore, testWave } from './switches';
 
 export function fillZoo(g: Game): void {
   const s = g.arena.def.start;
@@ -89,6 +89,7 @@ export function fillZoo(g: Game): void {
     g.hell.blazes.push({ x: s.x - 2.6, y: A.surfaceAt(s.x - 2.6, s.z - 9.5), z: s.z - 9.5, r: 1, t: 0.6, life: 1e9, seed: 3 });
     g.hell.blazes.push({ x: s.x + 2.6, y: A.surfaceAt(s.x + 2.6, s.z - 9.5), z: s.z - 9.5, r: 1, t: 0.6, life: 1e9, seed: 11 });
   }
+  testBrood(g);
   testWave(g);
   if (testCore) g.giveCore(testCore);
   armTest(g, true);

@@ -34,7 +34,6 @@ export const testBrood = (g: Game): void => {
 export const testWave = (g: Game): void => {
   const mut = params.get('mut') ?? '';
   if (mut in MUTATORS) g.director.setMutator(mut as MutId);
-  testBrood(g);
   if (params.has('dieb')) g.thief.appear();
   const rotte = params.get('rotte');
   if (rotte !== null) g.squads.send(rotte in SQUADS ? rotte : undefined);
@@ -56,9 +55,17 @@ export const testWave = (g: Game): void => {
   if (params.has('nebel')) g.mist.start(2.5, Number(params.get('nebel')) || 15);
 };
 
+/** Was kommen darf (?kern, ?waffe, ?nur, ?ohne), gilt von der ersten Sekunde an – in die Hand gibt das noch nichts. */
+export const testLimits = (g: Game): void => {
+  testBrood(g);
+  g.onlyCore = testCore;
+  armTest(g, false);
+};
+
 /** Für Tests: ?bot&t=45 spult 45 Spielsekunden vor – samt allem, was die Adresse der Partie mitgibt. */
 export const skipAhead = (g: Game, pilot: Bot): void => {
   testPerks(g);
+  testLimits(g);
   // ?boss: der Fürst erwacht sofort (danach lässt sich mit t=... in den Kampf vorspulen)
   if (params.has('boss')) g.director.heraldBoss();
   const ff = Number(params.get('t') ?? 0);
