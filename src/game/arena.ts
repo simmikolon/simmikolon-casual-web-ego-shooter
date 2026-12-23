@@ -339,16 +339,18 @@ export class Arena {
   readonly doors: Door[];
   /** je Zelle: 1 + Index der Tür, zu der sie gehört (0 = keine) */
   readonly doorAt: Uint8Array;
+  /** ... und 1, wo eine Tür steht, die sich öffnet (0 auch bei einer verriegelten: für den Weg ist sie eine Wand) */
+  private readonly doorFree: Uint8Array;
   /** Fallgitter der Arena (leer, wenn sie keine hat) */
   readonly gates: Gate[];
-  /** zählt jede Änderung an den Gittern – wer Wege zwischenspeichert, erkennt daran, dass sie veraltet sind */
+  /** zählt jede Änderung an Gittern und Schlössern – wer Wege zwischenspeichert, erkennt daran, dass sie veraltet sind */
   gateRev = 0;
   private rooms = 0;
   private cells: Record<string, CellType>;
   private open: number[] = [];
   /** freie Zellen unter hoher Decke oder offenem Himmel, nie über der Glut */
   private tallOpen: number[] = [];
-  /** Mit Eissiegeln: alle freien Zellen der Karte – `open` und `tallOpen` nennen dann nur, was schon zugänglich ist */
+  /** Mit Eissiegeln oder Schlössern: alle freien Zellen der Karte – `open` und `tallOpen` nennen dann nur, was schon zugänglich ist */
   private allOpen: number[] = [];
   private allTall: number[] = [];
   /** ... und was vom Start aus zu erreichen ist */
@@ -398,6 +400,7 @@ export class Arena {
     this.mistDist = new Int16Array(n).fill(-1);
     this.mistDry = new Float32Array(n);
     this.doorAt = new Uint8Array(n);
+    this.doorFree = new Uint8Array(n);
     this.falls = def.falls ?? [];
 
     const hm = def.heights;
@@ -614,11 +617,12 @@ export class Arena {
   }
 
   /**
-   * Mit Eissiegeln: bestimmt neu, was vom Start aus zugänglich ist. Nur dort erscheinen Brut,
-   * Beute und der Fürst – hinter einem Siegel bleibt es still, bis es bricht.
+   * Mit Eissiegeln und Schlössern: bestimmt neu, was vom Start aus zugänglich ist. Nur dort erscheinen
+   * Brut, Beute und der Fürst – hinter einem Siegel (oder einer verriegelten Tür) bleibt es still, bis
+   * es bricht.
    */
   private findReach(): void {
-    const { w, h, solid, queue } = this;
+    const { w, h, solid, queue, doorFree } = this;
     const reach = this.reach!;
     reach.fill(0);
     const s = Math.floor(this.def.start.z) * w + Math.floor(this.def.start.x);
@@ -635,7 +639,7 @@ export class Arena {
           nz = z + dz;
         if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue;
         const ni = nz * w + nx;
-        if (solid[ni] || reach[ni]) continue;
+        if ((solid[ni] && !doorFree[ni]) || reach[ni]) continue;
         reach[ni] = 1;
         queue[tail++] = ni;
       }
@@ -644,7 +648,7 @@ export class Arena {
     this.tallOpen = this.allTall.filter((i) => reach[i] === 1);
   }
 
-  /** Ist diese Stelle schon zugänglich? (Ohne Eissiegel: immer.) */
+  /** Ist diese Stelle schon zugänglich? (Ohne Eissiegel und Schlösser: immer.) */
   reachable(x: number, z: number): boolean {
     if (!this.reach) return true;
     const cx = Math.floor(x),
@@ -671,6 +675,7 @@ export class Arena {
           const i = (axis === 0 ? z + k : z) * w + (axis === 0 ? x : x + k);
           cells.push(i);
           this.doorAt[i] = out.length + 1;
+          this.doorFree[i] = 1;
         }
         const n = cells.length;
         if (!(axis === 0 ? free(x - 1, z) && free(x + 1, z) : free(x, z - 1) && free(x, z + 1))) throw new Error(`Arena ${this.def.id}: Tür bei ${x},${z} führt nirgendwohin`);
@@ -700,6 +705,22 @@ export class Arena {
       this.walkBlock[i] = this.solid[i] | this.lava[i];
       this.tall[i] = shut || (this.ceil[i] > 0 && this.ceil[i] < TALL_CEIL) ? 1 : 0;
     }
+  }
+
+  /**
+   * Verriegelt eine Tür bzw. schließt sie auf (Turm). Verriegelt ist sie für den Weg eine Wand: niemand
+   * sucht ihn hindurch, und was nur hinter ihr liegt, gilt als unzugänglich.
+   */
+  lockDoor(d: Door, locked: boolean): void {
+    d.locked = locked;
+    for (const i of d.cells) this.doorFree[i] = locked ? 0 : 1;
+    if (!this.reach) {
+      this.allOpen = this.open;
+      this.allTall = this.tallOpen;
+      this.reach = new Uint8Array(this.w * this.h);
+    }
+    this.findReach();
+    this.gateRev++;
   }
 
   // ---- Finsternis und Nebel
@@ -1088,6 +1109,21 @@ export class Arena {
         }
       }
     };
+    /** Decke über einem niedrigen Block, die er selbst nennt (CellType.roofY) – sonst 0 */
+    const roofOf = (x: number, z: number): number => {
+      if (x < 0 || z < 0 || x >= w || z >= h) return 0;
+      const c = this.cell(x, z);
+      if (!c.solid || c.roofTex === undefined || c.roofY === undefined) return 0;
+      return typeof c.roofY === 'number' ? c.roofY : c.roofY(x, z);
+    };
+    /** Der Sturz über dem Nachbarn (x+dx, z+dz), dessen Decke auf `low` hängt – von der Zelle (x,z) aus, deren Decke `top` höher ist. */
+    const soffit = (x: number, z: number, dx: number, dz: number, low: number, top: number, sky: number, foot: number): void => {
+      for (const s of this.cell(x + dx, z + dz).lintel ?? [{ y0: low, y1: low + LINTEL, tex: lintelTex }]) {
+        const y0 = Math.max(s.y0, low),
+          y1 = Math.min(s.y1, top);
+        if (y0 < y1) wall(x, z, dx, dz, y0, y1, texOf(s.tex, x + dx, z + dz, dx, dz), sky, foot, 0);
+      }
+    };
     for (let z = 0; z < h; z++) {
       for (let x = 0; x < w; x++) {
         const c = this.cell(x, z);
@@ -1107,6 +1143,17 @@ export class Arena {
               }
             }
             if (lim > base[i] + c.height) flat(x, z, lim, texOf(c.roofTex, x, z), -1, 0);
+            // ... und wo daneben eine niedrigere Decke hängt, zeigt sich über ihr der Sturz
+            const own = roofOf(x, z);
+            if (own > 0) {
+              for (const [dx, dz] of DIRS) {
+                const nx = x + dx,
+                  nz = z + dz;
+                if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue;
+                const low = this.cell(nx, nz).solid ? roofOf(nx, nz) : ceilY[nz * w + nx];
+                if (low > 0 && low < own - 1e-4) soffit(x, z, dx, dz, low, own, 0, base[i] + c.height);
+              }
+            }
           }
           if (this.def.flanks && c.height > 2) {
             // Flanke zur niedrigeren Mauer daneben: was über deren Krone hinausragt, sieht man aus der Ferne
@@ -1145,6 +1192,9 @@ export class Arena {
               sky = this.shade[j];
               if (ceilY[j] > 0) lim = Math.min(lim, ceilY[j]);
             }
+            // (nennt der Block die Decke über sich selbst, gilt die)
+            const roof = roofOf(nx, nz);
+            if (roof > 0) lim = roof;
             for (const s of c.segs ?? []) {
               const y0 = Math.max(base[i] + s.y0, low),
                 y1 = Math.min(base[i] + s.y1, lim);
@@ -1234,6 +1284,9 @@ export class Arena {
               if (y0 >= y1) continue;
               wall(x, z, dx, dz, y0, y1, texOf(s.tex, x + dx, z + dz, dx, dz), sky, foot, nbBase);
             }
+            // über einem Möbel, dessen Decke tiefer hängt als die eigene: der Sturz zwischen beiden
+            const roof = cy > 0 ? roofOf(x + dx, z + dz) : 0;
+            if (roof > 0 && roof < cy - 1e-4) soffit(x, z, dx, dz, roof, cy, sky, foot);
             // Sockel: der Wandfuß unter der Mauer, wo sie in Glut oder Wasser steht oder der Boden davor tiefer liegt
             if (fy < nbBase) {
               const st = Math.min(nbBase, top);
@@ -1781,8 +1834,8 @@ export class Arena {
   fillField(field: Int16Array, px: number, pz: number, ground: boolean, solid: Uint8Array = this.solid): void {
     const { w, h, queue, lava, walkMask } = this;
     const climb = ground && this.hasHeights;
-    // Türen gehen von selbst auf: für den Weg zählen sie als offen
-    const door = this.doors.length > 0 ? this.doorAt : null;
+    // Türen gehen von selbst auf: für den Weg zählen sie als offen – solange sie nicht verriegelt sind
+    const door = this.doors.length > 0 ? this.doorFree : null;
     field.fill(-1);
     const sx = Math.floor(px),
       sz = Math.floor(pz);

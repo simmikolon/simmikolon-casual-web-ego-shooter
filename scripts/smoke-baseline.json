@@ -211,48 +211,71 @@
     "bild-turm1": {
       "stand": {
         "t": 15.5,
-        "score": 558,
-        "kills": 15,
+        "score": 466,
+        "kills": 13,
         "wave": 3,
         "hp": 120,
         "pos": [
-          16.30708,
+          15.33337,
           0,
-          30.55324,
-          -6.77822
+          13.21876,
+          -5.50534
         ],
         "level": 4,
-        "alive": 6,
+        "alive": 8,
         "dead": false,
-        "gegner": 6,
-        "gegnerSumme": 344.9149,
+        "gegner": 8,
+        "gegnerSumme": 393.20229,
         "pickups": 1,
         "boss": false
       },
-      "bild": "5f56d0d6eefce98d"
+      "bild": "25a3d5d4c2aa60a1"
     },
     "bild-turm2": {
       "stand": {
         "t": 17.5,
-        "score": 1370,
-        "kills": 18,
+        "score": 1029,
+        "kills": 16,
         "wave": 5,
-        "hp": 111.95,
+        "hp": 85.15,
         "pos": [
-          16.7438,
+          21.31255,
           0,
-          13.47881,
-          -0.14286
+          8.5761,
+          0.38955
         ],
-        "level": 6,
-        "alive": 8,
+        "level": 5,
+        "alive": 9,
         "dead": false,
-        "gegner": 8,
-        "gegnerSumme": 429.18848,
+        "gegner": 9,
+        "gegnerSumme": 387.08189,
         "pickups": 1,
         "boss": false
       },
-      "bild": "4bd88d3713778a48"
+      "bild": "f70deaa9683d192e"
+    },
+    "bild-turm3": {
+      "stand": {
+        "t": 17.5,
+        "score": 611,
+        "kills": 15,
+        "wave": 5,
+        "hp": 113.2,
+        "pos": [
+          6.15821,
+          0,
+          30.50407,
+          6.16255
+        ],
+        "level": 3,
+        "alive": 6,
+        "dead": false,
+        "gegner": 6,
+        "gegnerSumme": 308.49841,
+        "pickups": 3,
+        "boss": false
+      },
+      "bild": "47152e4d905114a5"
     },
     "sim-beinhaus": {
       "sim": "SIM beinhaus pilger\nrun 0: t=360s kills=502 score=78808 wave=7 geschafft=6 wellen=117:2:18:0,66:3:21:0,61:3:22:0 gedränge=[2.1^9/6 1.4^9/4] zurück=2 takt=2.5/2.6/2.4/3.2/3.9/2.5 0.0/0.0/0.0/0.0/0.0/0.0 fürstkampf=243s:91:4.8:51:5.2|27s:51:2.1:2:4.7 halt=26.0.0.0.0.9.40.2.23.9.0:0:0.43 23.0.0.0.0.28.34.0.16.9.0:7:0.71 4.0.0.0.12.42.35.7.0.2.9:100:0.57 5.0.0.0.0.68.8.3.15.4.3:90:0.43 0.0.0.0.0.0.0.0.100.0.0:0:0.00 9.1.0.0.0.11.9.7.63.5.1:0:0.74 43.0.0.0.0.0.24.0.33.6.7:0:0.97 18.0.0.0.0.18.12.0.52.8.6:0:0.59 10.0.0.0.0.1.11.6.72.2.4:0:0.63 47.8.0.0.0.2.19.6.18.11.0:0:0.79 21.7.0.0.0.0.18.0.54.6.4:0:1.33 7.0.0.0.0.0.17.8.68.1.9:0:1.71 verlauf=50/59/2.0/14/20/6/14 0/47/4.3/31/30/0/0 17/6/2.0/20/0/2/10 34/23/2.4/2/51/4/10 0/0/6.0/99/0/0/0 9/31/5.4/68/9/1/9 30/68/4.3/16/13/2/18 44/59/3.3/28/62/4/18 0/23/4.2/83/0/0/0 0/120/4.7/8/0/0/0 0/48/4.9/27/0/0/0 0/18/6.0/88/0/0/0 cores=10 kerne=split:1,arc:1,burn:1,frost:2,blast:1,ghost:1,saw:2,pull:1 waffen=shotgun:1,chainsaw:1,launcher:1,plasma:1,rocket:1 entl=10 nova=8 sprung=25 glut=0 fürst=1 altar=2 kraft=5 licht=0/0 segen=calm+ward+core multi=10 male=17 dieb=2/2 galle=0 eigentor=2 blitz=0/0 funken=0/0 brocken=0/0 brand=0 laser=0/0 tanks=0/0 alarm=0 strahl=0/0 nebel=0 lampe=0 türen=0 siegel=- rotten=2/1 grauen=0/0/0/0 feuer=15/3/2 sturz=7/3/2 schaden=leaper:50,skull:48,curse:46,bat:24,grunt:13,imp:12 brut=grunt:70,skull:154,imp:181,bat:48,thief:2,pyro:18,leaper:8,revenant:8,spitter:15,lord:1,bloater:6,wraith:7,toad:3,alb:2,slime:1,slimeM:2,slimeS:4,brute:1 mut=gold lv%=5/25/5/19/7/38 | 30s:hp90/n6/x4 60s:hp120/n1/x2 90s:hp103/n5/x2 120s:hp120/n0/x6 150s:hp120/n0/x6 180s:hp120/n0/x4 210s:hp102/n18/x2 240s:hp120/n0/x4 270s:hp120/n18/x5 300s:hp120/n10/x5 330s:hp120/n0/x6 360s:hp120/n7/x6"
@@ -285,7 +308,7 @@
       "sim": "SIM sturmfeste pilger\nrun 0: t=360s kills=616 score=95764 wave=8 geschafft=7 wellen=54:2:15:0,53:3:22:0,43:0:19:0,62:0:26:0 gedränge=[1.1^6/5 2.0^9/5] zurück=0 takt=1.7/2.4/2.4/0.8/4.4/1.9 0.0/0.0/0.0/0.0/0.0/0.0 fürstkampf=270s:118:5.8:44:5.9|0s:0:0.0:0:0.0 halt=33.0.0.0.0.0.44.0.23.6.2:0:0.78 13.0.0.0.0.1.51.0.35.3.1:44:0.60 0.0.0.0.0.0.0.0.100.0.0:0:0.00 16.0.0.0.0.10.9.4.60.6.5:0:0.92 57.1.0.0.0.0.17.0.26.7.6:0:0.84 0.0.0.0.0.0.0.0.100.0.2:0:0.78 41.0.0.0.0.1.19.0.39.7.7:0:0.99 33.0.0.0.0.0.9.0.59.5.8:0:1.02 15.7.0.0.0.1.24.0.54.3.6:0:1.60 51.0.0.0.0.0.34.0.15.11.7:0:0.95 29.8.0.0.0.0.11.0.53.6.7:0:1.26 15.0.0.0.0.1.13.0.72.3.5:0:0.93 verlauf=23/50/2.9/19/0/2/12 11/37/5.6/34/34/1/11 0/0/6.0/100/0/0/0 8/31/5.9/58/0/1/8 0/116/5.9/18/8/0/0 0/5/6.0/82/0/0/0 58/76/5.8/24/30/3/28 30/78/5.9/40/58/3/11 0/21/5.7/69/0/0/0 0/106/5.5/0/0/0/0 0/64/5.8/32/0/0/0 0/32/5.8/73/0/0/0 cores=11 kerne=split:1,arc:2,burn:1,frost:2,blast:1,ghost:2,saw:1,pull:1 waffen=shotgun:2,chainsaw:2,launcher:1,plasma:1,rocket:1 entl=6 nova=6 sprung=18 glut=0 fürst=1 altar=2 kraft=4 licht=0/0 segen=echo+ward+thorn multi=9 male=39 dieb=0/2 galle=0 eigentor=60 blitz=59/0 funken=0/0 brocken=0/0 brand=0 laser=0/0 tanks=0/0 alarm=0 strahl=0/0 nebel=0 lampe=0 türen=0 siegel=- rotten=4/0 grauen=0/1/0/0 feuer=21/2/0 sturz=5/1/2 schaden=knall:28,fire:22,revenant:16,grunt:14,wraith:12,bat:11,curse:10,skull:10,imp:8 brut=pyro:34,grunt:129,revenant:15,skull:143,imp:168,spitter:21,thief:2,wraith:10,lord:1,bloater:14,alb:5,bat:49,toad:6,leaper:16,slime:2,slimeM:4,slimeS:8,brute:1,banshee:1 mut=hunt lv%=2/1/3/7/10/79 | 30s:hp97/n11/x6 60s:hp120/n0/x6 90s:hp120/n0/x6 120s:hp112/n0/x6 150s:hp120/n2/x6 180s:hp120/n0/x6 210s:hp92/n17/x6 240s:hp120/n0/x6 270s:hp120/n14/x6 300s:hp120/n10/x6 330s:hp120/n0/x6 360s:hp120/n6/x6"
     },
     "sim-turm": {
-      "sim": "SIM turm1 pilger\nrun 0: t=97s kills=92 score=7556 wave=5 geschafft=5 etage=2/oben wellen=44:0:11:0,44:0:11:0,44:0:11:15,43:0:15:0,43:0:15:0 gedränge=[0.8^3/6] zurück=0 takt=1.2/1.9/0.5/0.7/0.5/0.6 0.0/0.0/0.0/0.0/0.0/0.0 fürstkampf=7s:34:6.0:27:0.8|0s:0:0.0:0:0.0 halt=22.0.0.0.0.0.27.0.51.7.6:0:1.37 12.3.0.0.0.0.14.0.72.5.9:0:1.65 47.0.0.0.0.0.27.0.26.6.3:0:1.25 verlauf=7/23/2.8/20/7/1/7 0/22/4.7/18/0/0/0 28/43/5.6/7/22/4/8 cores=4 kerne=split:0,arc:0,burn:1,frost:0,blast:1,ghost:1,saw:0,pull:1 waffen=shotgun:1,chainsaw:1,launcher:0,plasma:0,rocket:0 entl=0 nova=0 sprung=8 glut=0 fürst=0 altar=0 kraft=0 licht=0/0 segen=heavy multi=3 male=0 dieb=0/0 galle=0 eigentor=0 blitz=0/0 funken=0/0 brocken=0/0 brand=0 laser=0/0 tanks=0/0 alarm=0 strahl=0/0 nebel=0 lampe=0 türen=11 siegel=- rotten=0/0 grauen=0/0/0/0 feuer=0/0/0 sturz=0/0/0 schaden=kugel:20,thug:8 brut=gunner:12,thug:41,heavy:1 mut=- lv%=8/3/9/22/30/28 | 30s:hp120/n7/x4 60s:hp120/n10/x4 90s:hp114/n4/x6"
+      "sim": "SIM turm1 pilger\nrun 0: t=222s kills=176 score=22291 wave=7 geschafft=7 etage=3/oben wellen=41:0:12:0,41:0:12:0,41:0:12:15,30:0:15:0,30:0:15:0,25:3:6:8,40:0:12:0 gedränge=[0.7^3/6] zurück=0 takt=0.8/0.8/1.1/0.8/0.5/0.6 0.0/0.0/0.0/0.0/0.0/0.0 fürstkampf=132s:47:5.7:23:5.0|0s:0:0.0:0:0.0 halt=29.0.0.0.0.5.16.0.50.8.5:0:1.43 16.0.0.0.0.0.27.0.57.8.1:0:1.64 16.0.0.0.0.0.12.0.72.3.8:0:1.39 14.0.0.0.0.5.20.0.61.3.9:0:1.51 11.0.0.0.0.5.18.0.66.6.0:0:1.71 24.0.0.0.0.0.21.0.55.4.6:0:1.94 23.0.0.0.0.0.29.0.48.7.3:0:1.96 verlauf=0/23/3.1/24/0/0/0 14/25/5.5/13/0/2/7 0/26/6.0/37/14/0/0 0/22/5.8/24/0/0/0 0/23/5.9/26/0/0/0 0/25/5.8/14/0/0/0 0/31/5.5/7/0/0/0 cores=10 kerne=split:1,arc:1,burn:2,frost:1,blast:2,ghost:1,saw:1,pull:1 waffen=shotgun:2,chainsaw:1,launcher:3,plasma:2,rocket:0 entl=0 nova=0 sprung=14 glut=0 fürst=0 altar=0 kraft=1 licht=0/0 segen=ward+echo multi=6 male=0 dieb=0/0 galle=0 eigentor=0 blitz=0/0 funken=0/0 brocken=0/0 brand=0 laser=0/0 tanks=0/0 alarm=0 strahl=0/0 nebel=0 lampe=0 türen=116 siegel=- rotten=0/0 grauen=0/0/0/0 feuer=0/0/0 sturz=0/0/0 schaden=- brut=thug:68,gunner:18,heavy:3 mut=- lv%=4/3/2/2/29/62 | 30s:hp120/n9/x5 60s:hp106/n12/x5 90s:hp120/n1/x6 120s:hp120/n5/x5 150s:hp120/n2/x6 180s:hp120/n10/x5 210s:hp120/n1/x6"
     },
     "titel": {
       "stand": {
@@ -331,7 +354,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "913157ffd77584c9"
+      "bild": "7c62ff85a16c5f4b"
     },
     "waffen-kerne": {
       "stand": {

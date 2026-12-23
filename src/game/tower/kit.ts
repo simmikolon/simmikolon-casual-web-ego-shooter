@@ -1,26 +1,43 @@
 // Baukasten der Turm-Etagen (Modus Turmsturm): ein Grundriss aus Rechtecken, die Zellen eines Bürohochhauses
 // (Wände, Fenster zur Stadt, Teppich, Parkett, Marmor, Aufzugskabine, Treppenhaus, Schiebetüren) und seine
-// Möbel. Die Etagen selbst (etage1.ts, etage2.ts) zeichnen damit nur noch ihren Plan.
+// Möbel. Die Etagen selbst (etage1.ts ff.) zeichnen damit nur noch ihren Plan.
+//
+// Jede Zelle hat ihre eigene Deckenhöhe: der Boden gibt sie vor, roof() ändert sie – abgehängte Flure, Kassetten,
+// Unterzüge, Lichthöfe. Wo eine hohe Decke an eine niedrige stößt, zeichnet die Arena den Sturz dazwischen.
 //
 //   Wände      # Bürowand     W Fenster     G Glaswand     K Kern      O Holztäfelung   S Bücherwand
 //              M Marmor       P Stütze
 //   Böden      . Büro         : Halle (hoch)               c Gang      t Fliesen (Küche)
 //              m Marmor (hoch)              n Marmor       p Parkett   h Parkett (hoch)
-//              l Aufzugskabine              s Treppenhaus  D Schiebetür
+//              l Aufzugskabine              s Treppenhaus  D Tür
 //   Möbel      d Schreibtisch q Stellwand   k Schrank      g Pflanzkübel                T Tisch
 //              o Sofa         x Kopierer    r Tresen       v Automat   B Kiste des Depots
+//
+// Die Verwaltung (Etage 3) ist ein Büro der Achtziger. Dort bestimmt der Boden vor einer Bürowand auch deren
+// Verkleidung – so sieht dieselbe Wand im Flur anders aus als im Zimmer dahinter:
+//
+//   Böden      a Teppich in Altrosa (Büro)      A Velours in Dunkelgrün, Eiche (Direktion)   b Tweed (Großraum)
+//              e Terrazzo, Travertin            f Schachbrett (Pausenraum)                   i Flur mit Läufer
+//              w Doppelboden (Rechenzentrum)    z Linoleum, gestrichener Stein (Archiv)
+//   Wände      L Glasbausteine   Q Stütze aus Travertin   U Innenfenster (Brüstung, darüber Glas: hier geht der Schuss durch)
+//   Möbel      j Stellwand    Y Schreibtisch    y Hängeregister   X Archivregal   E Bandlaufwerk   N Großrechner
+//              u Baumbeet     R Tresen (Eiche)  F Sitzgruppe      J Küchenzeile
 //
 // Niedrige Möbel (ein halber Schritt) versperren den Weg, aber weder Blick noch Schuss; Stellwände, Schränke,
 // Kopierer und Automaten (ein ganzer Schritt) sind Deckung – für den Spieler wie für die Bande.
 import { T } from '../../art/tiles/ids';
 import type { RGB } from '../../gfx/renderer';
-import type { LightDef, PropDef } from '../arena-def';
+import type { DoorLook, LightDef, PropDef } from '../arena-def';
 import { type CellType, type Seg, type Tex, h2 } from '../arena';
 
 /** Deckenhöhen: Büros und Gänge, Hallen – und die Türen */
 export const TW_LOW = 1.5;
 export const TW_HIGH = 2;
 export const TW_DOOR = 1.25;
+/** ... in der Verwaltung: abgehängte Flure, der Lichthof, die Bürotüren aus Holz */
+export const TW_DROP = 1.25;
+export const TW_ATRIUM = 3;
+const WOOD_DOOR = 1.125;
 
 /** Deckenlicht: Büro (kühl), Chefetage (warm), Treppenhaus, Kabine, Notausgang, Warnlicht */
 export const TW_COOL: RGB = [0.74, 0.86, 1.0];
@@ -29,6 +46,9 @@ export const TW_PALE: RGB = [0.82, 0.86, 0.8];
 export const TW_EXIT: RGB = [0.3, 1.0, 0.55];
 export const TW_ALERT: RGB = [1.0, 0.22, 0.14];
 export const TW_AMBER: RGB = [1.0, 0.66, 0.24];
+/** ... Leuchtstoffröhren hinter vergilbten Prismenscheiben, Tageslichtdecke über den Bäumen */
+export const TW_TUBE: RGB = [1.0, 0.93, 0.74];
+export const TW_DAY: RGB = [0.92, 1.0, 0.9];
 
 export interface TwLamp {
   x: number;
@@ -40,9 +60,33 @@ export interface TwLamp {
 }
 
 /** Was unter einem Möbel liegt bzw. vor einer Wand: die Zeichen der Böden */
-const OPEN = '.:ctmnphlsD';
-const HIGH = ':mh';
+const OPEN = '.:ctmnphlsDaAbefiwz';
+/** Böden der Verwaltung (Achtziger) */
+const RETRO = 'aAbefiwz';
 const WOODEN = 'ph';
+/** Deckenhöhe über den Böden, die nicht unter der niedrigen Bürodecke liegen */
+const CEIL_OF: Record<string, number> = { ':': TW_HIGH, m: TW_HIGH, h: TW_HIGH, s: TW_HIGH, D: TW_DOOR, b: TW_HIGH, i: TW_DROP, w: TW_DROP, z: TW_DROP };
+/** Verkleidung der Wände je nach Boden davor: unteres, mittleres, oberes Feld */
+const FINISH: Record<string, [number, number, number]> = {
+  a: [T.W8_WALL, T.W8_WALL_UP, T.W8_WALL_TOP],
+  A: [T.W8_OAK, T.W8_OAK_UP, T.W8_OAK_UP],
+  b: [T.W8_WALL, T.W8_WALL_UP, T.W8_WALL_TOP],
+  e: [T.W8_TRAV, T.W8_TRAV_UP, T.W8_TRAV_UP],
+  f: [T.W8_KITCHEN, T.W8_KITCHEN_UP, T.W8_WALL_TOP],
+  i: [T.W8_HALL, T.W8_WALL_UP, T.W8_WALL_TOP],
+  w: [T.W8_EDV, T.W8_EDV_UP, T.W8_EDV_UP],
+  z: [T.W8_BRICK, T.W8_BRICK_UP, T.W8_BRICK_UP],
+  U: [T.W8_JAMB, T.W8_JAMB, T.W8_JAMB],
+};
+
+/** Türen, die nicht aus Stahl sind: Büro (Eiche), Glas im Eichenrahmen, Sicherheitstür mit Kartenleser */
+export type DoorKind = 'holz' | 'glas' | 'sperr';
+const LOOKS: Record<DoorKind, DoorLook> = {
+  holz: { sprite: 'twholz', swing: true, lamp: false },
+  glas: { sprite: 'twglas', swing: true, lamp: false },
+  sperr: { sprite: 'twsperr', swing: false, lamp: true },
+};
+const STEEL_LOOK: DoorLook = { sprite: 'twdoor', swing: false, lamp: true };
 
 export class FloorPlan {
   readonly w: number;
@@ -55,15 +99,25 @@ export class FloorPlan {
   readonly lampCells = new Set<number>();
   /** Wandzelle -> Textur ihres unteren Felds (Schild, Bildschirm, Bild) */
   readonly marks = new Map<number, number>();
-  /** Türzelle -> Textur ihres Sturzes (Aufzugsanzeige, Notausgang) */
+  /** Türzelle -> Textur ihres Sturzes (Aufzugsanzeige, Notausgang) – und wie die Tür aussieht, wenn nicht aus Stahl */
   readonly lintels = new Map<number, number>();
+  private readonly looks = new Map<number, DoorKind>();
+  /** Zelle -> eigene Deckenhöhe, eigene Deckentextur (siehe roof) */
+  private readonly roofs = new Map<number, number>();
+  private readonly roofTex = new Map<number, number>();
+  /** Zeichen für Zellen, deren Decke anders hängt als die ihres Bodens */
+  private readonly variants = new Map<string, string>();
   /** Requisiten, die der Plan nebenbei setzt (Pflanzen auf den Kübeln, Bildschirme auf den Tischen) */
   readonly props: PropDef[] = [];
 
+  /** so hoch stehen die Wände: bis unter die höchste Decke der Etage */
+  readonly tall: number;
+
   /** Ringsum Fenster zur Stadt, alle vier Zellen ein Pfeiler; innen zunächst alles Wand. */
-  constructor(w: number, d: number) {
+  constructor(w: number, d: number, tall = TW_HIGH) {
     this.w = w;
     this.d = d;
+    this.tall = tall;
     for (let z = 0; z < d; z++) {
       this.top.push(new Array<string>(w).fill('#'));
       this.base.push(new Array<string>(w).fill('#'));
@@ -84,6 +138,35 @@ export class FloorPlan {
   /** Raum oder Wand: das Rechteck (x0..x1, z0..z1) samt Rand */
   box(x0: number, z0: number, x1: number, z1: number, ch: string): void {
     for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) this.top[z][x] = this.base[z][x] = ch;
+  }
+
+  /** Hängt die Decke über dem Rechteck auf diese Höhe (und gibt ihr, wenn genannt, eine eigene Textur) */
+  roof(x0: number, z0: number, x1: number, z1: number, y: number, tex?: number): void {
+    for (let z = z0; z <= z1; z++) {
+      for (let x = x0; x <= x1; x++) {
+        this.roofs.set(z * this.w + x, y);
+        if (tex !== undefined) this.roofTex.set(z * this.w + x, tex);
+      }
+    }
+  }
+
+  /** So hoch hängt hier die Decke */
+  ceilAt(x: number, z: number): number {
+    return this.roofs.get(z * this.w + x) ?? CEIL_OF[this.floor(x, z)] ?? TW_LOW;
+  }
+
+  /** Möbel nach Zeichnung ab (x0, z0): eine Zeile je Reihe; '.' und ' ' bleiben frei, Q setzt eine Stütze */
+  stamp(x0: number, z0: number, rows: string[]): void {
+    rows.forEach((row, j) => {
+      for (let i = 0; i < row.length; i++) {
+        const ch = row[i],
+          x = x0 + i,
+          z = z0 + j;
+        if (ch === '.' || ch === ' ') continue;
+        if (ch === 'Q') this.box(x, z, x, z, 'Q');
+        else this.put(x, z, x, z, ch);
+      }
+    });
   }
 
   /** Möbel: stehen auf dem Boden, der schon da ist */
@@ -114,10 +197,24 @@ export class FloorPlan {
     }
   }
 
+  /** Beet mit Bodendeckern: darin stehen Bäume (Sprite, Ort, Breite) */
+  bed(x0: number, z0: number, x1: number, z1: number, trees: [string, number, number, number][]): void {
+    this.put(x0, z0, x1, z1, 'u');
+    for (const [sprite, x, z, w] of trees) this.props.push({ sprite, x, y: 0.46, z, w });
+  }
+
+  /** Innenfenster in einer Wand: eine Brüstung, darüber Glas bis zum Sturz – man sieht hindurch, und Kugeln gehen durch */
+  pane(x0: number, z0: number, x1: number, z1: number): void {
+    this.box(x0, z0, x1, z1, 'U');
+    this.roof(x0, z0, x1, z1, TW_DROP);
+    const along = x1 > x0 || (OPEN.includes(this.base[z0 - 1]?.[x0] ?? '#') && x1 === x0 && z1 === z0);
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) this.props.push({ sprite: 'twscheibe', x: x + 0.5, y: 0.5, z: z + 0.5, w: 1, h: 0.75, face: along ? [1, 0] : [0, 1] });
+  }
+
   /** Leuchte in der Decke über der Zelle (x, z) */
   lamp(x: number, z: number, col: RGB, radius: number, broken = false): void {
     this.lampCells.add(z * this.w + x);
-    this.lamps.push({ x: x + 0.5, z: z + 0.5, ceil: HIGH.includes(this.base[z][x]) ? TW_HIGH : TW_LOW, col, radius, broken });
+    this.lamps.push({ x: x + 0.5, z: z + 0.5, ceil: this.ceilAt(x, z), col, radius, broken });
   }
 
   /** Leuchten im Raster über einem Rechteck: alle `step` Zellen, ab (x0, z0) */
@@ -135,6 +232,19 @@ export class FloorPlan {
   door(x0: number, z0: number, x1: number, z1: number, sign: number = T.TW_LINTEL): void {
     this.box(x0, z0, x1, z1, 'D');
     for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) this.lintels.set(z * this.w + x, sign);
+  }
+
+  /** Tür der Verwaltung: aus Holz oder Glas (sie schwingt auf) oder eine Sicherheitstür */
+  leaf(x0: number, z0: number, x1: number, z1: number, kind: DoorKind): void {
+    this.box(x0, z0, x1, z1, 'D');
+    if (LOOKS[kind].swing) this.roof(x0, z0, x1, z1, WOOD_DOOR);
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) this.looks.set(z * this.w + x, kind);
+  }
+
+  /** Das Aussehen der Tür, deren Mitte bei (x, z) liegt */
+  doorLook(x: number, z: number): DoorLook {
+    const kind = this.looks.get(Math.floor(z) * this.w + Math.floor(x));
+    return kind ? LOOKS[kind] : STEEL_LOOK;
   }
 
   /** Das Statuslicht über einer Tür: grün am Aufzug, bernstein am Treppenhaus, sonst kühles Weiß */
@@ -156,7 +266,18 @@ export class FloorPlan {
   }
 
   get map(): string[] {
-    return this.top.map((row) => row.join(''));
+    return this.top.map((row, z) => row.map((ch, x) => this.key(ch, x, z)).join(''));
+  }
+
+  /** Kartenzeichen einer Zelle: das ihres Bodens – oder ein eigenes, wenn die Decke darüber anders hängt */
+  private key(ch: string, x: number, z: number): string {
+    if (!OPEN.includes(ch)) return ch;
+    const y = this.ceilAt(x, z);
+    if (y === (CEIL_OF[ch] ?? TW_LOW)) return ch;
+    const id = ch + y;
+    let k = this.variants.get(id);
+    if (!k) this.variants.set(id, (k = String.fromCharCode(0xe000 + this.variants.size)));
+    return k;
   }
 
   /** Mitten in einer freien Zelle? (für Posten und Eingänge: ein Tippfehler soll auffallen) */
@@ -170,19 +291,36 @@ export class FloorPlan {
   cells(): Record<string, CellType> {
     const W = this.w;
     const floorAt = (x: number, z: number): string => this.floor(x, z);
+    /** eine Bürotür aus Holz oder Glas? */
+    const wooden = (x: number, z: number): boolean => {
+      const kind = this.looks.get(z * W + x);
+      return kind !== undefined && LOOKS[kind].swing;
+    };
+    /** Verkleidung (Verwaltung) der Wand, die man von der Zelle (x, z) aus sieht – null: die Wand sieht aus wie immer */
+    const finish = (x: number, z: number): [number, number, number] | null => {
+      const f = floorAt(x, z);
+      return FINISH[f] ?? (f === 'D' && this.looks.has(z * W + x) ? (wooden(x, z) ? FINISH.U : [T.TW_CORE, T.TW_CORE_UP, T.TW_CORE_UP]) : null);
+    };
     const ceilTex = (x: number, z: number): number => {
       const f = floorAt(x, z);
       const lamp = this.lampCells.has(z * W + x);
       if (f === 'l') return T.TW_CABIN_CEIL;
       if (f === 's') return T.TW_CONCRETE_CEIL;
-      if (f === 'D') return T.TW_LINTEL;
+      if (f === 'D') return wooden(x, z) ? T.W8_JAMB : T.TW_LINTEL;
+      if (f === 'U') return T.W8_JAMB;
+      const own = this.roofTex.get(z * W + x);
+      if (own !== undefined) return own;
+      if (f === 'e') return lamp ? T.W8_SLAT_SPOT : T.W8_SLAT;
+      if (f === 'A') return lamp ? T.TW_CEIL_SPOT : T.TW_CEIL_WOOD;
+      if (RETRO.includes(f)) return lamp ? T.W8_CEIL_LAMP : h2(x + 13, z + 41) < 0.05 ? T.W8_CEIL_STAIN : h2(x + 31, z + 7) < 0.05 ? T.W8_CEIL_VENT : T.W8_CEIL;
       if (WOODEN.includes(f)) return lamp ? T.TW_CEIL_SPOT : T.TW_CEIL_WOOD;
       return lamp ? T.TW_CEIL_LAMP : h2(x + 31, z + 7) < 0.05 ? T.TW_CEIL_VENT : T.TW_CEIL;
     };
     /** unteres und oberes Feld einer Wand: innen in Kabine und Treppenhaus sieht sie anders aus als außen */
-    const wall = (low: Tex, up: Tex): CellType => ({
+    // (mit `own` behält eine Wand ihr Gesicht, gleich welcher Boden davor liegt)
+    const wall = (low: Tex, up: Tex, own = false): CellType => ({
       solid: true,
-      height: TW_HIGH,
+      height: this.tall,
       ceil: 0,
       segs: [
         {
@@ -192,7 +330,11 @@ export class FloorPlan {
             const f = floorAt(x - dx, z - dz);
             if (f === 'l') return T.TW_CABIN;
             if (f === 's') return T.TW_CONCRETE;
-            return this.marks.get(z * W + x) ?? (typeof low === 'number' ? low : low(x, z, dx, dz));
+            const mark = f === 'D' ? undefined : this.marks.get(z * W + x);
+            if (mark !== undefined) return mark;
+            const F = own ? null : finish(x - dx, z - dz);
+            if (F) return F[0] === T.W8_WALL && h2(x * 3 + 1, z * 5 + 2) < 0.24 ? T.W8_WALL2 : F[0];
+            return typeof low === 'number' ? low : low(x, z, dx, dz);
           },
         },
         {
@@ -202,12 +344,45 @@ export class FloorPlan {
             const f = floorAt(x - dx, z - dz);
             if (f === 'l') return T.TW_CABIN_UP;
             if (f === 's') return T.TW_CONCRETE_UP;
+            const F = own ? null : finish(x - dx, z - dz);
+            if (F) return F[1];
             return typeof up === 'number' ? up : up(x, z, dx, dz);
           },
         },
+        // (nur unter hohen Decken: das dritte Feld)
+        ...(this.tall > TW_HIGH
+          ? [
+              {
+                y0: TW_HIGH,
+                y1: this.tall,
+                tex: (x: number, z: number, dx: number, dz: number): number => {
+                  const F = own ? null : finish(x - dx, z - dz);
+                  return F ? F[2] : typeof up === 'number' ? up : up(x, z, dx, dz);
+                },
+              },
+            ]
+          : []),
       ],
     });
+    /** Fenster zur Stadt: in der Verwaltung mit Lamellen, in hohen Räumen Glas bis unter die Decke */
+    const window = (x: number, z: number): number => [T.TW_WIN_A, T.TW_WIN_B, T.TW_WIN_C][Math.floor(h2(x * 7 + 3, z * 3 + 5) * 3)];
+    const outer = wall(
+      (x, z, dx, dz) => (RETRO.includes(floorAt(x - dx, z - dz)) ? [T.W8_WIN_A, T.W8_WIN_B, window(x, z)][Math.floor(h2(x * 5 + 1, z * 9 + 4) * 3)] : window(x, z)),
+      (x, z, dx, dz) => (!RETRO.includes(floorAt(x - dx, z - dz)) ? T.TW_WIN_UP : this.ceilAt(x - dx, z - dz) > TW_LOW ? T.W8_WIN_TALL : T.W8_WIN_UP),
+      true,
+    );
+    /** Sturz in der Verwaltung: eine Leiste an der Kante, darüber glatter Putz bis unter die höchste Decke */
+    const soffit = (y: number): Seg[] => [
+      { y0: y, y1: y + 0.09375, tex: T.W8_TRIM },
+      { y0: y + 0.09375, y1: this.tall, tex: T.W8_SOFFIT },
+    ];
+    /** ... und über Türen und Innenfenstern: die Verkleidung der Wand daneben */
+    const over = (y: number): Seg[] => [
+      { y0: y, y1: TW_HIGH, tex: (x, z, dx, dz) => (finish(x - dx, z - dz) ?? FINISH.a)[1] },
+      { y0: TW_HIGH, y1: this.tall, tex: (x, z, dx, dz) => (finish(x - dx, z - dz) ?? FINISH.a)[2] },
+    ];
     const open = (ceil: number, floorTex: Tex, shade = 0): CellType => ({ solid: false, height: 0, ceil, floorTex, ceilTex, shade });
+    const retro = (ch: string, floorTex: Tex): CellType => ({ ...open(CEIL_OF[ch] ?? TW_LOW, floorTex), lintel: soffit(CEIL_OF[ch] ?? TW_LOW) });
     /** Möbel unter der Decke: die Seiten, die Oberseite – und darüber die Decke des Raums */
     const block = (height: number, side: Tex, topTex: Tex): CellType => ({
       solid: true,
@@ -217,7 +392,8 @@ export class FloorPlan {
       topTex,
       roofTex: ceilTex,
       // (so hoch wie der Raum, in dem sie stehen – auch mitten in der langen Tafel, wo kein Nachbar frei ist)
-      roofY: (x, z) => (HIGH.includes(floorAt(x, z)) ? TW_HIGH : TW_LOW),
+      roofY: (x, z) => this.ceilAt(x, z),
+      lintel: this.tall > TW_HIGH ? [{ y0: 0, y1: this.tall, tex: T.W8_SOFFIT }] : undefined,
       shade: 0,
     });
     const carpet = (x: number, z: number): number => (h2(x + 2, z + 19) < 0.24 ? T.TW_CARPET2 : T.TW_CARPET);
@@ -231,9 +407,9 @@ export class FloorPlan {
         },
       },
     ];
-    return {
+    const out: Record<string, CellType> = {
       '#': wall((x, z) => (h2(x * 3 + 1, z * 5 + 2) < 0.3 ? T.TW_WALL2 : T.TW_WALL), T.TW_WALL_UP),
-      W: wall((x, z) => [T.TW_WIN_A, T.TW_WIN_B, T.TW_WIN_C][Math.floor(h2(x * 7 + 3, z * 3 + 5) * 3)], T.TW_WIN_UP),
+      W: outer,
       G: wall(T.TW_GLASS, T.TW_GLASS_UP),
       K: wall(T.TW_CORE, T.TW_CORE_UP),
       O: wall(T.TW_WOOD, T.TW_WOOD_UP),
@@ -250,7 +426,7 @@ export class FloorPlan {
       h: open(TW_HIGH, T.TW_PARQUET),
       l: open(TW_LOW, T.TW_CABIN_FLOOR),
       s: open(TW_HIGH, T.TW_STAIR_FLOOR),
-      D: { solid: false, height: 0, ceil: TW_DOOR, door: true, floorTex: T.TW_CABIN_FLOOR, ceilTex: T.TW_LINTEL, lintel },
+      D: { solid: false, height: 0, ceil: TW_DOOR, door: true, floorTex: (x, z) => (wooden(x, z) ? T.W8_TRIM : T.TW_CABIN_FLOOR), ceilTex, lintel },
       d: block(0.5, T.TW_DESK, (x, z) => (h2(x * 11 + 5, z * 13 + 3) < 0.5 ? T.TW_DESK_TOP : T.TW_DESK_TOP2)),
       q: block(1, T.TW_PARTITION, T.TW_PARTITION_TOP),
       k: block(1, T.TW_CABINET, T.TW_CABINET_TOP),
@@ -261,7 +437,37 @@ export class FloorPlan {
       r: block(0.5, T.TW_COUNTER, T.TW_COUNTER_TOP),
       v: block(1, T.TW_VENDING, T.TW_CABINET_TOP),
       B: block(0.5, T.TW_CRATE, T.TW_CRATE_TOP),
+      // ---- die Verwaltung
+      L: wall(T.W8_GLASS, T.W8_GLASS, true),
+      Q: wall(T.W8_PILLAR, T.W8_PILLAR_UP, true),
+      a: retro('a', (x, z) => (h2(x + 5, z + 3) < 0.3 ? T.W8_MAUVE2 : T.W8_MAUVE)),
+      A: retro('A', T.W8_PLUSH),
+      b: retro('b', T.W8_TWEED),
+      e: retro('e', (x, z) => ((x + z) % 4 === 0 && x % 2 === 0 ? T.W8_TERRAZZO2 : T.W8_TERRAZZO)),
+      f: retro('f', T.W8_CHECK),
+      i: retro('i', T.W8_RUNNER),
+      w: retro('w', (x, z) => (h2(x + 9, z + 2) < 0.22 ? T.W8_RAISED2 : T.W8_RAISED)),
+      z: retro('z', T.W8_LINO),
+      U: { ...block(0.5, (x, z, dx, dz) => (finish(x - dx, z - dz) ?? FINISH.a)[0], T.W8_SILL), lintel: over(TW_DROP) },
+      j: block(1, (x, z) => (h2(x * 5 + 2, z * 3 + 8) < 0.4 ? T.W8_PART2 : T.W8_PART), T.W8_PART_TOP),
+      Y: block(0.5, T.W8_DESK, (x, z) => (h2(x * 11 + 5, z * 13 + 3) < 0.5 ? T.W8_DESK_TOP : T.W8_DESK_TOP2)),
+      y: block(1, T.W8_FILE, T.W8_FILE_TOP),
+      X: block(1, T.W8_STORE, T.W8_STORE_TOP),
+      E: block(1, (x, z) => (h2(x * 3 + 7, z * 5 + 1) < 0.5 ? T.W8_TAPE : T.W8_TAPE2), T.W8_TAPE_TOP),
+      N: block(1, T.W8_FRAME, T.W8_TAPE_TOP),
+      u: block(0.5, T.W8_BED, T.W8_BED_TOP),
+      R: block(0.5, T.W8_COUNTER, T.W8_COUNTER_TOP),
+      F: block(0.5, T.W8_SEAT, T.W8_SEAT_TOP),
+      J: block(0.5, T.W8_SINK, T.W8_SINK_TOP),
     };
+    // Zellen, deren Decke anders hängt als die ihres Bodens
+    void this.map;
+    for (const [id, k] of this.variants) {
+      const ch = id[0],
+        ceil = Number(id.slice(1));
+      out[k] = { ...out[ch], ceil, lintel: ch === 'D' ? over(ceil) : RETRO.includes(ch) ? soffit(ceil) : out[ch].lintel };
+    }
+    return out;
   }
 
   // ---- Licht

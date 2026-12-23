@@ -11,6 +11,7 @@ import { laborTiles } from './labor';
 import { stadtTiles } from './stadt';
 import { sturmTiles } from './sturm';
 import { turmTiles } from './turm';
+import { verwaltungTiles } from './verwaltung';
 
 export function buildTiles(): { data: Uint8Array; list: Pix[] } {
   const list: Pix[] = new Array(T.COUNT);
@@ -24,6 +25,7 @@ export function buildTiles(): { data: Uint8Array; list: Pix[] } {
   laborTiles(list);
   klammTiles(list);
   turmTiles(list);
+  verwaltungTiles(list);
 
   for (let i = 0; i < T.COUNT; i++) if (!list[i]) throw new Error('Kachel ' + i + ' fehlt');
   const data = new Uint8Array(T.COUNT * TILE * TILE * 4);

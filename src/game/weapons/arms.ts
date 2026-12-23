@@ -112,17 +112,18 @@ export class Arms {
     this.log = { ...prev.log };
   }
 
-  /** Legt eine Sonderwaffe in die Arena: ein Stück weg vom Spieler, aber zu Fuß erreichbar. Eine liegengebliebene verschwindet. */
-  spawn(kind: WeaponKind = this.next()): void {
+  /**
+   * Legt eine Sonderwaffe in die Arena: ein Stück weg vom Spieler, aber zu Fuß erreichbar (mit `spot` genau
+   * dorthin – und dann für länger). Eine liegengebliebene verschwindet.
+   */
+  spawn(kind: WeaponKind = this.next(), spot?: { x: number; z: number }): void {
     const g = this.g;
     if (g.dead) return;
     const w = WEAPONS[kind];
-    let at = g.arena.randomOpen(g.x, g.z, 5, 13, 26);
-    // (im Turm nicht in den Aufzug nach oben: der ist verriegelt, bis die Etage gesichert ist)
-    for (let tries = 0; tries < 8 && g.tower.inExit(at.x, at.z); tries++) at = g.arena.randomOpen(g.x, g.z, 5, 13, 26);
+    const at = spot ?? g.arena.randomOpen(g.x, g.z, 5, 13, 26);
     g.pickups = g.pickups.filter((p) => p.kind !== 'arm');
     const y = g.arena.groundAt(at.x, at.z);
-    g.pickups.push({ x: at.x, y: y + 0.45, z: at.z, kind: 'arm', core: 'split', arm: kind, t: 0, ttl: ARM_TTL, orbit: false, homing: false });
+    g.pickups.push({ x: at.x, y: y + 0.45, z: at.z, kind: 'arm', core: 'split', arm: kind, t: 0, ttl: spot ? 2 * ARM_TTL : ARM_TTL, orbit: false, homing: false });
     g.popup = w.name + ' LIEGT BEREIT!';
     g.popupCol = w.col;
     g.popupT = 2.4;

@@ -530,32 +530,36 @@ export class Director {
   }
 
   /**
-   * Turm: eine Etage ist eine einzige Welle. Ihr Kontingent ist die Verstärkung, die nachrückt; die Posten
+   * Turm: die nächste Welle der Etage. Ihr Kontingent ist die Verstärkung, die nachrückt; die Posten
    * stehen schon da (mechanics/tower.ts) und zählen für die Leiste mit. Kein Fürst, kein Vorzeichen, keine
    * Rotten, kein Pakt – aber so schnell und so dicht wie die Welle, die `grade` nennt.
    */
   private startFloor(f: FloorDef): void {
     const g = this.g;
-    g.wave = f.grade;
+    const n = g.tower.nextWave();
+    const w = f.waves[n];
+    g.wave = w.grade;
     this.called = false;
     this.wide = W.wideOf(g.arena.openCells.length);
-    this.plan = f.plan;
+    this.plan = w.plan;
     this.phase = 'herald';
     this.waveT = this.dryT = this.stallT = this.emptyT = this.astrayT = this.gapT = this.callT = this.restT = this.quietT = 0;
     this.surge = this.progress = this.spawnT = 0;
     this.lordDone = true;
     this.speedMul = (1 + Math.min(W.SPEED_MAX, (Math.min(g.wave, W.SPEED_KNEE) - 1) * W.SPEED + Math.max(0, g.wave - W.SPEED_KNEE) * W.SPEED_LATE)) * g.diff.speed;
     const def = g.arena.def;
-    g.banner = 'ETAGE ' + f.no + ': ' + def.name;
+    g.banner = n === 0 ? 'ETAGE ' + f.no + ': ' + def.name : 'WELLE ' + (n + 1) + ' VON ' + f.waves.length;
     g.bannerCol = WHITE;
-    g.bannerSub = def.tip ?? '';
+    g.bannerSub = (n === 0 ? def.tip : w.tip) ?? '';
     g.bannerSubCol = def.tipCol ?? WHITE;
-    g.bannerT = 4.5;
+    g.bannerT = n === 0 ? 4.5 : 3.4;
+    if (n > 0) g.sfx.wave();
     g.wards = Math.max(g.wards, g.perks.ward);
     this.armIn = g.arms.none ? 0 : W.ARM_DELAY;
     this.setMutator(null);
-    this.left = f.plan.cost * g.diff.flow;
-    this.total = this.left + g.tower.garrison;
+    this.left = w.plan.cost * g.diff.flow;
+    this.total = this.left;
+    for (const e of g.enemies) if (e.post && e.state !== S_DYING) this.total += e.def.cost;
     this.growth = this.escortLeft = 0;
     this.budget = 1 + 0.25 * g.wave;
     g.thief.due = g.squads.due = g.squads.left = 0;
@@ -580,13 +584,14 @@ export class Director {
   private clear(): void {
     const g = this.g;
     if (g.tower.on) {
-      // Turm: die Etage ist gesichert – es kommt keine nächste Welle, der Aufzug gibt die Fahrt frei
+      // Turm: eine kurze Atempause bis zur nächsten Welle – nach der letzten ist die Etage gesichert, und der
+      // Aufzug gibt die Fahrt frei
       this.phase = 'rest';
       this.progress = 1;
       this.armIn = this.budget = 0;
       g.cleared = Math.max(g.cleared, g.wave);
       g.settleArena();
-      g.tower.secure();
+      this.restT = g.tower.waveDone();
       return;
     }
     const lord = Director.lordWave(g.wave);
@@ -621,8 +626,11 @@ export class Director {
   private rest(dt: number): void {
     const g = this.g;
     if (g.tower.on) {
-      // Turm: keine Pausen – die Etage beginnt sofort, und nach ihr kommt nur noch der Aufzug
-      if (!g.tower.secured) this.startWave();
+      // Turm: die Etage beginnt sofort; zwischen ihren Wellen läuft eine kurze Pause – sie steht, solange der
+      // Weg zur nächsten noch verriegelt ist (Schlüsselkarte)
+      if (g.tower.secured || g.tower.goal) return;
+      this.restT -= dt;
+      if (this.restT <= 0) this.startWave();
       return;
     }
     this.restAge += dt;
@@ -692,7 +700,7 @@ export class Director {
     // (in härteren Arenen kommen die gefährlichen Arten früher)
     const w = g.wave + g.diff.early;
     if (this.only) return this.only;
-    const cast = g.tower.floor?.cast;
+    const cast = g.tower.cast;
     if (cast) {
       // Turm: die Besetzung der Etage – von jeder Art nie mehr als ihr Höchstmaß zugleich
       let sum = 0;

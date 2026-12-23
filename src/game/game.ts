@@ -588,12 +588,14 @@ export class Game {
     this.popupCol = prev.popupCol;
     this.popupT = prev.popupT;
     this.iframes = prev.iframes;
-    // hält die Kabine dort, wo sie unten stand, steht man in ihr, wie man eingestiegen ist
-    const f = prev.tower.floor,
-      s = this.arena.def.start;
-    if (f && Math.abs(s.x - f.exit.x) < f.exit.r && Math.abs(s.z - f.exit.z) < f.exit.r && !this.arena.collides(prev.x, prev.z, PLAYER_R)) {
-      this.x = prev.x;
-      this.z = prev.z;
+    // man steht in der Kabine, wie man unten eingestiegen ist (sie ist überall gleich groß, liegt aber nicht überall gleich)
+    const out = prev.tower.floor?.exit,
+      at = this.tower.floor?.arrive;
+    const x = out && at ? prev.x - out.x + at.x : 0,
+      z = out && at ? prev.z - out.z + at.z : 0;
+    if (out && at && prev.tower.inExit(prev.x, prev.z) && !this.arena.collides(x, z, PLAYER_R)) {
+      this.x = x;
+      this.z = z;
       this.yaw = prev.yaw;
       this.arena.computeFlow(this.x, this.z);
     }
@@ -1209,7 +1211,7 @@ export class Game {
     // (im Turm hören es die Posten nebenan, wenn einer fällt – und spätestens jetzt ist Alarm)
     if (d.human) {
       this.gang.cry(e.x, e.z);
-      this.tower.raise();
+      this.tower.fell(e.x, e.z);
     }
     const cy = e.y + d.fly + d.h * 0.5;
     const lord = e.type === 'lord';
@@ -1529,7 +1531,7 @@ export class Game {
     this.souls -= this.soulGoal;
     this.boonsDue++;
     this.soulGoal = soulCost(this.boonsDue, this.diff);
-    const al = this.arena.def.altar;
+    const al = this.altar;
     const ay = this.arena.baseAt(al.x, al.z);
     this.pickups.push({ x: al.x, y: ay + ALTAR_Y + 0.3, z: al.z, kind: 'boon', core: 'split', t: 0, ttl: 1e9, orbit: true, homing: false });
     this.popup = 'SEGEN AM ALTAR!';
@@ -1538,6 +1540,11 @@ export class Game {
     this.flashes.push({ x: al.x, y: ay + 1.4, z: al.z, radius: 9, col: SOUL, t: 0, life: 0.7, ball: 0.8 });
     this.parts.burst(al.x, ay + 1.4, al.z, 30, SOUL, 3.5, 0.9, 0.05, 2.5);
     this.sfx.boon();
+  }
+
+  /** Mitte des Altars – im Turm das Depot, an dem gerade die Kerne liegen */
+  get altar(): { x: number; z: number } {
+    return this.tower.depot ?? this.arena.def.altar;
   }
 
   /** Wartet über dem Altar noch ein Kern? */
@@ -1549,7 +1556,7 @@ export class Game {
   altarCore(): { name: string; col: RGB } {
     // der alte Kern lädt ab jetzt nicht mehr nach und läuft aus – der neue wartet
     this.coreRefill = false;
-    const al = this.arena.def.altar;
+    const al = this.altar;
     this.pickups = this.pickups.filter((p) => !(p.orbit && p.kind === 'core'));
     const kind = this.nextCore();
     const c = CORES[kind];
@@ -1563,7 +1570,7 @@ export class Game {
 
   /** Die Welle ist geschafft: vom Altar kommen Herzen geflogen, je nachdem, wie viel Leben fehlt – und mit `power` eine Kraftgabe. */
   waveReward(power: boolean, most = HEARTS_MAX): void {
-    const al = this.arena.def.altar;
+    const al = this.altar;
     const y = this.arena.baseAt(al.x, al.z) + 1;
     const bring = (kind: PickupKind, dx: number): void => {
       this.pickups.push({ x: al.x + dx, y, z: al.z, kind, core: 'split', t: 0, ttl: 12, orbit: false, homing: true });
@@ -1575,7 +1582,7 @@ export class Game {
 
   /** Ein Pakt ist erfüllt: der Lohn kommt – ein Segen, sobald keine andere Wahl ansteht, alles übrige sofort. */
   payWage(wage: WageId): void {
-    const al = this.arena.def.altar;
+    const al = this.altar;
     if (wage === 'boon') this.owed++;
     else if (wage === 'life') this.hp = this.maxHp;
     else if (wage === 'souls') {
@@ -1785,7 +1792,7 @@ export class Game {
   }
 
   private updatePickups(dt: number): void {
-    const al = this.arena.def.altar;
+    const al = this.altar;
     const alY = this.arena.baseAt(al.x, al.z);
     for (const p of this.pickups) {
       p.t += dt;

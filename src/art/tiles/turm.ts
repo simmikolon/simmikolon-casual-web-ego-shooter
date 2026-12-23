@@ -12,35 +12,35 @@ import { T, TILE } from './ids';
 
 /** Helle Wandpaneele, Stahl von Kern und Aufzug, Sichtbeton des Treppenhauses */
 const WALLP = ramp('#39404e', '#525b6c', '#6d7789', '#8a94a6', '#a9b2c1', '#c9d0db');
-const STEEL = ramp('#10131a', '#1f242e', '#343b48', '#4e5868', '#717d8d', '#9da8b6');
-const CONC = ramp('#17181c', '#27292e', '#3a3d43', '#52565d', '#6d727a', '#8b9098');
+export const STEEL = ramp('#10131a', '#1f242e', '#343b48', '#4e5868', '#717d8d', '#9da8b6');
+export const CONC = ramp('#17181c', '#27292e', '#3a3d43', '#52565d', '#6d727a', '#8b9098');
 /** Holz der Chefetage, Marmor der Halle, Messing */
 const WOODP = ramp('#1a0e09', '#2e170d', '#472313', '#63351c', '#82492a', '#a2643b');
 const MARB = ramp('#2c2e36', '#494c56', '#686b76', '#868995', '#a3a6b0', '#bfc1c9');
-const BRASSP = ramp('#3a2408', '#6b4512', '#9c6c1f', '#c99a3a', '#ecc86a');
+export const BRASSP = ramp('#3a2408', '#6b4512', '#9c6c1f', '#c99a3a', '#ecc86a');
 /** Teppich: Nachtblau, in den Laufzonen Petrol; Leder der Sofas, Grün der Pflanzen, Oliv der Kisten */
 const CARP = ramp('#10162a', '#18213c', '#212d50', '#2b3a66', '#37497d');
 const TEALC = ramp('#0c2a30', '#123f47', '#1a5863', '#247380');
 const LEATHER = ramp('#120b0a', '#24130f', '#3a1f17', '#55301f', '#70432b');
-const LEAF = ramp('#0b2414', '#14401f', '#1f602c', '#2f8a3c', '#52b356');
+export const LEAF = ramp('#0b2414', '#14401f', '#1f602c', '#2f8a3c', '#52b356');
 const OLIVE = ramp('#14180c', '#252c14', '#39431f', '#50602c', '#6c8040');
 /** Die Stadt hinter dem Glas leuchtet aus sich heraus: Himmel, Türme, erleuchtete Fenster */
-const SKY = ['#03061a', '#070c26', '#0c1434', '#131e46', '#1c2b5a', '#2a3a6e'].map((c) => emi(c));
+export const SKY = ['#03061a', '#070c26', '#0c1434', '#131e46', '#1c2b5a', '#2a3a6e'].map((c) => emi(c));
 const TOWERS = [emi('#02030a'), emi('#05070f'), emi('#080b16')];
-const LIT = [emi('#ffd27a'), emi('#ffe9b0'), emi('#9fd8ff'), emi('#ff9a4a')];
-const STAR = emi('#8fa4d8');
+export const LIT = [emi('#ffd27a'), emi('#ffe9b0'), emi('#9fd8ff'), emi('#ff9a4a')];
+export const STAR = emi('#8fa4d8');
 /** Leuchtstoffröhren, Notausgang, Anzeigen */
-const LAMP = [emi('#9fc6e6'), emi('#cfe6f7'), emi('#f2fbff')];
-const EXIT = [emi('#0f7a40'), emi('#22c06a'), emi('#7dffb0')];
-const AMBER = [emi('#7a4a08'), emi('#d98a14'), emi('#ffc24a')];
-const RED = emi('#ff3b30');
+export const LAMP = [emi('#9fc6e6'), emi('#cfe6f7'), emi('#f2fbff')];
+export const EXIT = [emi('#0f7a40'), emi('#22c06a'), emi('#7dffb0')];
+export const AMBER = [emi('#7a4a08'), emi('#d98a14'), emi('#ffc24a')];
+export const RED = emi('#ff3b30');
 const CYANL = emi('#4df3ff');
-const INK = 0x05070c;
+export const INK = 0x05070c;
 
 // ---------------------------------------------------------------- Bausteine
 
 /** Fläche mit leichtem Rauschen: meist der Ton `base`, hier und da einer dunkler oder heller */
-function grain(p: Pix, R: Col[], base: number, seed: number, amount = 0.08): void {
+export function grain(p: Pix, R: Col[], base: number, seed: number, amount = 0.08): void {
   const rng = mulberry32(seed);
   for (let y = 0; y < TILE; y++) {
     for (let x = 0; x < TILE; x++) {
@@ -51,7 +51,7 @@ function grain(p: Pix, R: Col[], base: number, seed: number, amount = 0.08): voi
 }
 
 /** Schrift aus dem Zeichensatz des Spiels, linksbündig ab (x, y) */
-function write(p: Pix, text: string, x: number, y: number, c: Col): void {
+export function write(p: Pix, text: string, x: number, y: number, c: Col): void {
   for (const ch of text) {
     const g = FONT['f_' + ch];
     if (g) for (let j = 0; j < g.h; j++) for (let i = 0; i < g.w; i++) if (g.has(i, j)) p.set(x + i, y + j, c);
@@ -60,7 +60,7 @@ function write(p: Pix, text: string, x: number, y: number, c: Col): void {
 }
 
 /** Erhabenes Feld: oben und links im Licht, unten und rechts im Schatten */
-function bevel(p: Pix, x: number, y: number, w: number, h: number, hi: Col, lo: Col): void {
+export function bevel(p: Pix, x: number, y: number, w: number, h: number, hi: Col, lo: Col): void {
   p.rect(x, y, w, 1, hi);
   p.rect(x, y, 1, h, hi);
   p.rect(x, y + h - 1, w, 1, lo);
@@ -132,10 +132,10 @@ function glassWall(upper: boolean): Pix {
 }
 
 /** Zeile des Nachthimmels hinter dem Glas (0 = oben am Sturz, 34 = an der Brüstung): zum Horizont hin heller */
-const skyAt = (gy: number, x: number): Col => SKY[Math.min(5, Math.floor((gy + ((x ^ gy) & 1 ? 3 : 0)) / 7))];
+export const skyAt = (gy: number, x: number): Col => SKY[Math.min(5, Math.floor((gy + ((x ^ gy) & 1 ? 3 : 0)) / 7))];
 
 /** Pfosten der Fensterfront links und rechts */
-function mullions(p: Pix, y0: number, y1: number): void {
+export function mullions(p: Pix, y0: number, y1: number): void {
   p.rect(0, y0, 2, y1 - y0, STEEL[2]);
   p.rect(1, y0, 1, y1 - y0, STEEL[4]);
   p.rect(30, y0, 2, y1 - y0, STEEL[2]);

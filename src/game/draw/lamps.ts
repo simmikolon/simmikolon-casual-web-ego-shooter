@@ -57,7 +57,10 @@ export class Lamps {
         if (near <= 0) continue;
       }
       if (l.sprite === 'crystal' || l.sprite === 'depot') {
-        if (altar || boon) {
+        if (l.sprite === 'depot' && (l.x !== g.altar.x || l.z !== g.altar.z)) {
+          // (im Turm: ein Depot, an dem in dieser Welle nichts liegt)
+          k = 0.4;
+        } else if (altar || boon) {
           k = 1.7 + 0.5 * Math.sin(time * 6);
           c = altar ? CORES[altar.core].col : SOUL;
         } else {

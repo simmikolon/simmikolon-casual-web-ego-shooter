@@ -1716,6 +1716,44 @@ export class Audio {
     if (!open) this.burst('lowpass', 420, 1.2, t + 0.2, 0.06, 0.2 * vol, this.sfxBus, 160);
   }
 
+  /** Eine Bürotür: die Klinke, das Blatt schwingt auf – und fällt ins Schloss. */
+  latch(vol: number, open: boolean): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (open) {
+      this.burst('bandpass', 1900, 4, t, 0.03, 0.22 * vol, this.sfxBus, 1200);
+      this.burst('bandpass', 1300, 3, t + 0.05, 0.04, 0.16 * vol, this.sfxBus, 900);
+      this.tone('triangle', 250, 330, t + 0.06, 0.18, 0.025 * vol, this.sfxBus, 0.05);
+    } else {
+      this.burst('lowpass', 620, 1, t, 0.08, 0.34 * vol, this.sfxBus, 180);
+      this.burst('bandpass', 2100, 4, t + 0.03, 0.025, 0.14 * vol, this.sfxBus, 1500);
+    }
+  }
+
+  /** Ein Schloss im Turm geht auf: der Summer der Türanlage, dann zwei helle Töne. */
+  unbolt(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone('square', 118, 118, t, 0.34, 0.07, this.sfxBus, 0.004);
+    this.tone('square', 121, 121, t, 0.34, 0.06, this.sfxBus, 0.004);
+    this.burst('lowpass', 900, 1.4, t + 0.34, 0.07, 0.4, this.sfxBus, 200);
+    for (const [dt, n] of [[0.4, 79], [0.52, 86]]) this.tone('triangle', midi(n + this.key), midi(n + this.key), t + dt, 0.4, 0.12, this.delay, 0.003);
+  }
+
+  /** Verriegelt: zwei kurze, tiefe Pieptöne. */
+  deny(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    for (const dt of [0, 0.13]) this.tone('square', 196, 185, t + dt, 0.09, 0.08, this.sfxBus, 0.003);
+  }
+
+  /** Die Schlüsselkarte ist aufgelesen: drei Töne aufwärts. */
+  keycard(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    for (const [dt, n] of [[0, 74], [0.08, 79], [0.16, 86]]) this.tone('square', midi(n + this.key), midi(n + this.key), t + dt, 0.16, 0.07, this.delay, 0.003);
+  }
+
   /** Eine Steintür fährt in den Sturz: Stein mahlt auf Stein, darunter zischt es. vol: 0..1 je nach Nähe */
   doorOpen(vol: number): void {
     if (!this.ctx) return;

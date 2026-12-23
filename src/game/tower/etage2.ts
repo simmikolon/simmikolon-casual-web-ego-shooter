@@ -199,12 +199,26 @@ export const ETAGE2: ArenaDef = checkFloor(P2, {
   theme: { ...TOWER_THEME, ambient: [0.23, 0.21, 0.2], moonCol: [0.3, 0.27, 0.24] },
   tower: {
     no: 2,
-    grade: 5,
-    plan: { cost: 48, rate: 0.7, room: 0.62, shape: 'surges' },
-    cast: [
-      { type: 'thug', weight: 4, max: 8 },
-      { type: 'gunner', weight: 3.5, max: 5 },
-      { type: 'heavy', weight: 1.2, max: 2 },
+    waves: [
+      {
+        grade: 5,
+        plan: { cost: 24, rate: 0.7, room: 0.6, shape: 'steady' },
+        cast: [
+          { type: 'thug', weight: 4, max: 8 },
+          { type: 'gunner', weight: 3.5, max: 4 },
+          { type: 'heavy', weight: 0.8, max: 1 },
+        ],
+      },
+      {
+        grade: 6,
+        plan: { cost: 28, rate: 0.75, room: 0.62, shape: 'surges' },
+        cast: [
+          { type: 'thug', weight: 4, max: 8 },
+          { type: 'gunner', weight: 3.5, max: 5 },
+          { type: 'heavy', weight: 1.6, max: 2 },
+        ],
+        tip: 'SIE KOMMEN AUS BEIDEN TREPPENHÄUSERN',
+      },
     ],
     posts: [
       { type: 'gunner', x: 23.5, z: 3.6 },
@@ -227,6 +241,7 @@ export const ETAGE2: ArenaDef = checkFloor(P2, {
       { x: 20.5, z: 16 },
       { x: 27.5, z: 19.5 },
     ],
+    arrive: { x: 28, z: 15 },
     exit: { x: 20, z: 21, r: 1 },
   },
   lights: () => {

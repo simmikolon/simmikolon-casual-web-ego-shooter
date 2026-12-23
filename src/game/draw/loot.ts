@@ -97,7 +97,7 @@ export function drawLoot(g: Game, r: Renderer, cam: Camera, time: number, rx: nu
 export function drawAltarBeam(g: Game, r: Renderer, cam: Camera, time: number, altar: Pickup): void {
   const A = g.arena;
   const c = CORES[altar.core].col;
-  const al = A.def.altar;
+  const al = g.altar;
   const k = 0.75 + 0.25 * Math.sin(time * 6);
   const ay = A.baseAt(al.x, al.z);
   r.add.beam(al.x, ay + 0.5, al.z, al.x, ay + 9, al.z, cam.x, cam.y, cam.z, 0.2, c[0], c[1], c[2], 0.1 * k);

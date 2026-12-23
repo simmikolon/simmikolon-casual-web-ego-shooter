@@ -91,6 +91,9 @@ export const skipAhead = (g: Game, pilot: Bot): void => {
   if (params.has('segen')) g.choice = ['vamp', 'thorn', 'phoenix'];
 };
 
+/** Für Sichtprüfungen: &tueren=auf öffnet im Turm alle verriegelten Flügel (ohne ihre Posten) */
+export const openWings = (): boolean => params.get('tueren') === 'auf';
+
 /** Für Sichtprüfungen: &at=16,27,-90 stellt den Spieler an diese Stelle (x, z, Blickrichtung in Grad) */
 export const standAt = (g: Game): void => {
   const at = (params.get('at') ?? '').split(',').map(Number);

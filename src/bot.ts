@@ -147,7 +147,7 @@ export class Bot {
     if (this.skill.cores && bd > 2.6) {
       for (const p of g.pickups) {
         if (p.kind !== 'core' && p.kind !== 'boon' && p.kind !== 'arm') continue;
-        const goal = p.orbit ? g.arena.def.altar : p;
+        const goal = p.orbit ? g.altar : p;
         this.path(g, goal.x, goal.z);
         const fx = Math.cos(g.yaw),
           fz = Math.sin(g.yaw);
@@ -156,12 +156,13 @@ export class Bot {
         seek = true;
       }
     }
-    // Turm: ist niemand in Sicht, sucht er den Nächsten auf (durch Türen und Flure) – und ist die Etage
-    // gesichert, steigt er in den Aufzug
+    // Turm: ist niemand in Sicht, sucht er den Nächsten auf (durch Türen und Flure) oder bringt die Schlüsselkarte
+    // zu ihrer Tür – und ist die Etage gesichert, steigt er in den Aufzug
     let hunt = false;
     if (g.tower.floor && !seek && !target) {
       let goal: { x: number; z: number } | null = null;
       if (g.tower.secured) goal = g.tower.stage === 0 ? g.tower.floor.exit : null;
+      else if (g.tower.goal) goal = g.tower.goal;
       else {
         let best = 1e9;
         for (const e of g.enemies) {
@@ -355,7 +356,7 @@ export class Bot {
       }
     }
     // Pause: er wartet abseits des Altars – wer dort stehen bleibt, ruft die nächste Welle
-    if (g.director.resting && !seek) away(g.arena.def.altar.x, g.arena.def.altar.z, 3.6);
+    if (g.director.resting && !seek) away(g.altar.x, g.altar.z, 3.6);
     // (auf der Suche im Turm blickt er dorthin, wohin er geht)
     if (!aim && hunt) {
       const d = angDiff(Math.atan2(this.dir.z, this.dir.x), g.yaw);

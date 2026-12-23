@@ -194,12 +194,16 @@ export const ETAGE1: ArenaDef = checkFloor(P1, {
   theme: TOWER_THEME,
   tower: {
     no: 1,
-    grade: 3,
-    plan: { cost: 30, rate: 0.55, room: 0.5, shape: 'surges' },
-    cast: [
-      { type: 'thug', weight: 5, max: 8 },
-      { type: 'gunner', weight: 3, max: 4 },
-      { type: 'heavy', weight: 0.35, max: 1 },
+    waves: [
+      {
+        grade: 3,
+        plan: { cost: 30, rate: 0.55, room: 0.5, shape: 'surges' },
+        cast: [
+          { type: 'thug', weight: 5, max: 8 },
+          { type: 'gunner', weight: 3, max: 4 },
+          { type: 'heavy', weight: 0.35, max: 1 },
+        ],
+      },
     ],
     posts: [
       { type: 'thug', x: 24.5, z: 33 },
@@ -218,6 +222,7 @@ export const ETAGE1: ArenaDef = checkFloor(P1, {
       { x: 20.5, z: 16 },
       { x: 27.5, z: 19.5 },
     ],
+    arrive: { x: 20, z: 21 },
     exit: { x: 28, z: 15, r: 1 },
   },
   lights: () => {

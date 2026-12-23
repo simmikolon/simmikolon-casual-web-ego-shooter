@@ -152,26 +152,76 @@ export interface FallDef {
   w: number;
 }
 
-/**
- * Eine Etage des Turms (Modus Turmsturm). Statt endloser Wellen gibt es je Etage eine Besatzung: Posten,
- * die schon dort stehen, und Verstärkung, die über die Treppenhäuser nachrückt. Ist niemand mehr übrig,
- * gibt der Aufzug die Fahrt nach oben frei.
- */
-export interface FloorDef {
-  /** Nummer der Etage, wie sie im Bild steht (ab 1) */
-  no: number;
+/** Ein Posten im Turm: wer dort steht, und wo */
+export interface PostDef {
+  type: EType;
+  x: number;
+  z: number;
+}
+
+/** Eine Welle auf einer Etage des Turms: die Verstärkung, die nach dem Alarm nachrückt. */
+export interface FloorWave {
   /** so schwer wie diese Welle der Arenen: Tempo der Bande, Druck, Vorrat */
   grade: number;
   /** Verstärkung: Kontingent (Kosten), Nachschub je Sekunde, Platz, Verlauf – wie der Plan einer Welle */
   plan: { cost: number; rate: number; room: number; shape: 'steady' | 'surges' | 'swell' | 'rush' };
   /** wer nachrückt: Art, Gewicht und wie viele davon höchstens zugleich */
   cast: { type: EType; weight: number; max: number }[];
+  /** Hinweis unter dem Banner dieser Welle (unter dem der ersten steht der Hinweis der Etage) */
+  tip?: string;
+  /** Mitte des Depots, an dem in dieser Welle die Kerne liegen (Standard: der Altar der Karte) */
+  depot?: { x: number; z: number };
+}
+
+/**
+ * Ein Schloss im Turm: es versperrt eine oder mehrere Türen – und mit ihnen einen Flügel der Etage –, bis
+ * seine Bedingung erfüllt ist. Genau eine davon gilt: `wave` = diese Welle der Etage ist überstanden,
+ * `kills` = so viele Gegner sind auf der Etage gefallen, `card` = nach dieser Welle liegt dort, wo der Letzte
+ * gefallen ist, eine Schlüsselkarte – sie öffnet die Türen, sobald man damit vor einer steht.
+ */
+export interface LockDef {
+  /** Name des Flügels, wie er im Bild steht */
+  name: string;
+  /** die Türen: eine Stelle in jeder von ihnen */
+  doors: { x: number; z: number }[];
+  wave?: number;
+  kills?: number;
+  card?: number;
+  /** wer dahinter Posten steht – sie sind erst da, wenn das Schloss aufgeht */
+  posts?: PostDef[];
+  /** dort liegt eine Sonderwaffe (mit ein paar Herzen), sobald das Schloss aufgeht */
+  gift?: { x: number; z: number };
+}
+
+/**
+ * Eine Etage des Turms (Modus Turmsturm). Statt endloser Wellen gibt es je Etage eine Besatzung: Posten,
+ * die schon dort stehen, und Verstärkung, die in einer oder mehreren Wellen über die Treppenhäuser
+ * nachrückt. Ist die letzte überstanden, gibt der Aufzug die Fahrt nach oben frei.
+ */
+export interface FloorDef {
+  /** Nummer der Etage, wie sie im Bild steht (ab 1) */
+  no: number;
+  /** die Wellen, die man hier überstehen muss */
+  waves: FloorWave[];
   /** Posten: wer schon auf der Etage steht, und wo */
-  posts: { type: EType; x: number; z: number }[];
-  /** Treppenhäuser: dort tritt die Verstärkung an */
+  posts: PostDef[];
+  /** Treppenhäuser: dort tritt die Verstärkung an (nur aus denen, die schon zugänglich sind) */
   entries: { x: number; z: number }[];
+  /** verriegelte Flügel */
+  locks?: LockDef[];
+  /** Mitte der Kabine, in der man ankommt */
+  arrive: { x: number; z: number };
   /** Kabine des Aufzugs nach oben: Mitte und halbe Kantenlänge */
   exit: { x: number; z: number; r: number };
+  /** Titelbild: um diese Stelle kreist die Kamera (Standard: um das Depot) */
+  view?: { x: number; z: number };
+}
+
+/** So sieht eine Tür im Turm aus: ihr Bild, ob sie aufschwingt (statt zur Seite zu fahren) und ob über ihr ein Statuslicht sitzt */
+export interface DoorLook {
+  sprite: string;
+  swing: boolean;
+  lamp: boolean;
 }
 
 export interface ArenaDef {
@@ -300,6 +350,8 @@ export interface ArenaDef {
    * den Sturz, ihr Bild ist `twdoor`, und über ihnen sitzt statt der Rune ein Statuslicht.
    */
   doorSlide?: boolean;
+  /** ... und je Tür ein eigenes Bild: Bürotüren schwingen auf (Standard: Stahlflügel, die zur Seite fahren) */
+  doorLook?: (x: number, z: number) => DoorLook;
   /** Modus Turmsturm: diese Karte ist eine Etage des Turms – was dort steht, nachrückt und wo es weitergeht */
   tower?: FloorDef;
 }

@@ -3,8 +3,11 @@
 // Blick. Die Türen selbst (Lage, offen/zu, Stand) hält die Arena (A.doors).
 //
 // Im Turm (ArenaDef.doorSlide) sind es Schiebetüren aus Stahl: ihre Flügel fahren zur Seite in die Wand,
-// über ihnen sitzt ein Statuslicht – und eine verriegelte (Door.locked) öffnet sich für niemanden.
+// über ihnen sitzt ein Statuslicht – und eine verriegelte (Door.locked) öffnet sich für niemanden. Bürotüren
+// (ArenaDef.doorLook) sind aus Holz und schwingen auf: jeder Flügel dreht sich um sein Band und legt sich in die
+// Laibung – die Wand ist eine Zelle dick, da ragt er nirgends in den Raum.
 import type { Door } from '../arena';
+import type { DoorLook } from '../arena-def';
 import type { Game } from '../game';
 import type { Camera, Renderer, RGB } from '../../gfx/renderer';
 import { rand } from '../../core/util';
@@ -27,6 +30,11 @@ const DOOR_RISE = 0.34,
 const DOOR_RUNE: RGB = [1, 0.66, 0.24];
 /** Statuslicht einer verriegelten Schiebetür */
 const DOOR_LOCKED: RGB = [1, 0.14, 0.1];
+/** Türen im Turm, wenn die Etage nichts anderes sagt: Schiebetüren aus Stahl */
+const STEEL_LOOK: DoorLook = { sprite: 'twdoor', swing: false, lamp: true };
+/** Dicke eines Türblatts, und so weit bleibt es offen von der Laibung weg */
+const LEAF = 0.07,
+  LEAF_REST = 0.05;
 
 const tmpL: [number, number, number] = [1, 1, 1];
 
@@ -37,7 +45,7 @@ export class Doors {
   constructor(private readonly g: Game) {}
 
   /** Steht jemand an (x,z) vor dieser Tür – höchstens `reach` davor oder dahinter, und nicht hinter der Mauer daneben? */
-  private at(d: Door, x: number, z: number, reach: number): boolean {
+  at(d: Door, x: number, z: number, reach: number): boolean {
     const along = d.axis === 0 ? x - d.x : z - d.z,
       across = d.axis === 0 ? z - d.z : x - d.x;
     if (Math.abs(along) >= reach || Math.abs(across) >= d.half + DOOR_SIDE) return false;
@@ -73,7 +81,8 @@ export class Doors {
             this.opens++;
             const dist = Math.hypot(d.x - g.x, d.z - g.z);
             if (dist < 20) {
-              if (slide) g.sfx.slide(gateVol(dist), true);
+              if (this.look(d).swing) g.sfx.latch(gateVol(dist), true);
+              else if (slide) g.sfx.slide(gateVol(dist), true);
               else g.sfx.doorOpen(gateVol(dist));
             }
             if (dist < 6 && !slide) g.learn('tuer');
@@ -97,7 +106,8 @@ export class Doors {
         if (d.pos <= 0) {
           d.moving = 0;
           const dist = Math.hypot(d.x - g.x, d.z - g.z);
-          if (dist < 20 && slide) g.sfx.slide(gateVol(dist), false);
+          if (dist < 20 && this.look(d).swing) g.sfx.latch(gateVol(dist), false);
+          else if (dist < 20 && slide) g.sfx.slide(gateVol(dist), false);
           else if (dist < 20) {
             g.sfx.doorShut(gateVol(dist));
             // Staub rieselt von der Schwelle
@@ -111,12 +121,17 @@ export class Doors {
     }
   }
 
+  /** So sieht diese Tür aus (nur im Turm von Belang) */
+  private look(d: Door): DoorLook {
+    return this.g.arena.def.doorLook?.(d.x, d.z) ?? STEEL_LOOK;
+  }
+
   /** Zeichnet die Türen: eine Steinplatte quer im Durchgang, die nach oben in den Sturz fährt; ihre Rune glüht. */
   draw(r: Renderer, cam: Camera, time: number): void {
     const A = this.g.arena;
     const L = r.lights;
     const slide = A.def.doorSlide === true;
-    const rect = slide ? r.rects.twdoor : r.rects.door,
+    const rect = r.rects.door,
       rune = slide ? r.rects.twdoorlamp : r.rects.doorrune;
     const tintOf = A.def.doorCol;
     const dk = this.g.dark;
@@ -124,7 +139,11 @@ export class Doors {
       const dist = Math.hypot(d.x - cam.x, d.z - cam.z);
       if (dist > 48) continue;
       if (slide) {
-        this.drawSlide(r, d, rect, rune, (d.axis === 0 ? cam.x - d.x : cam.z - d.z) >= 0 ? 1 : -1, d.locked ? DOOR_LOCKED : tintOf ? tintOf(d.x, d.z) : DOOR_RUNE, time);
+        const look = this.look(d);
+        const side = (d.axis === 0 ? cam.x - d.x : cam.z - d.z) >= 0 ? 1 : -1;
+        if (look.swing) this.drawSwing(r, d, r.rects[look.sprite], side);
+        else this.drawSlide(r, d, r.rects[look.sprite], side);
+        if (look.lamp) this.drawLamp(r, d, rune, d.locked ? DOOR_LOCKED : tintOf ? tintOf(d.x, d.z) : DOOR_RUNE, time);
         continue;
       }
       const top = d.height;
@@ -169,10 +188,49 @@ export class Doors {
   }
 
   /**
-   * Eine Schiebetür im Turm: zwei Flügel aus Stahl, die zur Seite in die Wand fahren (ein einzelner Flügel
-   * fährt nach links). Über ihr, auf beiden Seiten des Sturzes, ihr Statuslicht.
+   * Eine Bürotür: jeder Flügel hängt an der Laibung (bei zweien die äußeren Kanten) und schwingt mit d.pos um
+   * einen rechten Winkel auf, bis er an ihr anliegt. Er sitzt bündig auf der Westseite bzw. Nordseite der Wand.
    */
-  private drawSlide(r: Renderer, d: Door, rect: Renderer['rects'][string], lamp: Renderer['rects'][string], side: number, col: RGB, time: number): void {
+  private drawSwing(r: Renderer, d: Door, rect: Renderer['rects'][string], side: number): void {
+    const A = this.g.arena;
+    const L = r.lights;
+    const top = d.height;
+    const n = d.cells.length;
+    // sanft anlaufen und ausschwingen
+    const e = d.pos * d.pos * (3 - 2 * d.pos);
+    const ang = e * Math.PI * 0.5;
+    const cs = Math.cos(ang),
+      sn = Math.sin(ang);
+    for (let k = 0; k < n; k++) {
+      const i = d.cells[k];
+      const cx = i % A.w,
+        cz = (i / A.w) | 0;
+      // die linke Hälfte hängt links, die rechte (ihr Spiegelbild) rechts
+      const right = n > 1 && k >= n / 2;
+      const s = right ? -1 : 1;
+      if (d.axis === 0) L.sample(cx + 0.5 + side * 0.5, 0.9, cz + 0.5, tmpL, 0.07);
+      else L.sample(cx + 0.5, 0.9, cz + 0.5 + side * 0.5, tmpL, 0.07);
+      // Band (h) und freie Kante (f), längs (a: durch die Tür) und quer (b) zum Durchgang
+      const hb = right ? 1 - LEAF_REST * e : LEAF_REST * e,
+        ha = 0.03;
+      const len = 1 - 0.02;
+      const fa = ha + sn * len,
+        fb = hb + s * cs * len;
+      // das Blatt hat zwei Seiten und an der freien Kante eine Stirn
+      const oa = cs * LEAF,
+        ob = -s * sn * LEAF;
+      const quad = (a0: number, b0: number, a1: number, b1: number, u0: number, u1: number): void => {
+        if (d.axis === 0) r.world.wallQuad(rect, cx + a0, cz + b0, cx + a1, cz + b1, 0, top, u0, 0, u1, rect.h, tmpL);
+        else r.world.wallQuad(rect, cx + b0, cz + a0, cx + b1, cz + a1, 0, top, u0, 0, u1, rect.h, tmpL);
+      };
+      quad(ha, hb, fa, fb, 0, rect.w);
+      quad(ha + oa, hb - ob, fa + oa, fb - ob, 0, rect.w);
+      quad(fa, fb, fa + oa, fb - ob, rect.w - 2, rect.w - 1);
+    }
+  }
+
+  /** Eine Schiebetür im Turm: zwei Flügel aus Stahl, die zur Seite in die Wand fahren (ein einzelner Flügel fährt nach links). */
+  private drawSlide(r: Renderer, d: Door, rect: Renderer['rects'][string], side: number): void {
     const A = this.g.arena;
     const L = r.lights;
     const top = d.height;
@@ -199,7 +257,12 @@ export class Doors {
         r.world.wallQuad(rect, a, cz + 0.5, b, cz + 0.5, base, base + top, u0, 0, 32, top * 32, tmpL);
       }
     }
-    // das Statuslicht: ein schmales Feld mitten über der Tür; fährt sie, blinkt es
+  }
+
+  /** Das Statuslicht: ein schmales Feld mitten über der Tür, auf beiden Seiten des Sturzes; fährt sie, blinkt es. */
+  private drawLamp(r: Renderer, d: Door, lamp: Renderer['rects'][string], col: RGB, time: number): void {
+    const top = d.height;
+    const base = this.g.arena.groundAt(d.x, d.z);
     const k = d.moving !== 0 ? 0.7 + 0.3 * Math.sin(time * 30) : 0.85 + 0.08 * Math.sin(time * 2.1 + d.x);
     const rc: RGB = [col[0] * k, col[1] * k, col[2] * k];
     const y0 = base + top + 0.03,

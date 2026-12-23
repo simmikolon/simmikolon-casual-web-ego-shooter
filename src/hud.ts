@@ -194,6 +194,8 @@ const PANEL: RGB = [0.07, 0.04, 0.13];
 /** Turmsturm: das Bernstein seines Schriftzugs – und das Grün des freien Aufzugs */
 const TOWER: RGB = [1, 0.72, 0.3];
 const LIFT: RGB = [0.4, 1, 0.55];
+/** ... und die Schlüsselkarte */
+const CARD: RGB = [1, 0.82, 0.35];
 /** Titelbild: alles steht in einer Spalte dieser Breite */
 const COL_W = 232;
 /** Karte der Arena im Titel: Oberkante und Höhe; so breit ist links und rechts die Zone der Pfeile */
@@ -1557,7 +1559,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     hud.text(mmss(g.time), cx, 7, 1, LAV, 0.5);
     // Welle, ihr Mutator (in seiner Farbe) und der Zorn: so viele Fürsten sind gefallen
     const floor = g.tower.floor;
-    const wTxt = floor ? 'ETAGE ' + floor.no : 'WELLE ' + g.wave,
+    const wTxt = floor ? 'ETAGE ' + floor.no + (floor.waves.length > 1 ? ' - WELLE ' + Math.max(1, g.tower.wave + 1) + '/' + floor.waves.length : '') : 'WELLE ' + g.wave,
       mTxt = g.mutator ? '  ' + MUTATORS[g.mutator].name : '',
       zTxt = g.lord.kills > 0 ? '   ZORN ' + g.lord.kills : '';
     const wx0 = Math.round(cx - hud.textWidth(wTxt + mTxt + zTxt) / 2);
@@ -1583,9 +1585,27 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
         if (Math.floor(ui.clock * 4) & 1) hud.text(T.last ? 'AUFZUG FÄHRT ...' : 'AUFZUG FÄHRT ZU ETAGE ' + (floor.no + 1), cx, 28, 1, LIFT, 0.5, 0.5);
       } else if (T.secured) {
         if (Math.floor(ui.clock * 3) % 3 !== 0) hud.text('GESICHERT - ZUM AUFZUG', cx, 28, 1, LIFT, 0.5, 0.5);
+      } else if (T.card) {
+        if (Math.floor(ui.clock * 3) % 3 !== 0) hud.text('HOL DIE SCHLÜSSELKARTE', cx, 28, 1, CARD, 0.5, 0.5);
+      } else if (T.keyed) {
+        if (Math.floor(ui.clock * 3) % 3 !== 0) hud.text('MIT DER KARTE ZUR TÜR: ' + T.keyed.def.name, cx, 28, 1, CARD, 0.5, 0.5);
+      } else if (D.resting) {
+        if (T.wave >= 0) hud.text('NÄCHSTE WELLE IN ' + Math.max(1, Math.ceil(D.restT)), cx, 28, 1, LAV, 0.5, 0.2);
       } else if (D.lastFew > 0) hud.text(D.lastFew === 1 ? 'NOCH EIN GEGNER' : 'NOCH ' + D.lastFew + ' GEGNER', cx, 28, 1, YELLOW, 0.5, 0.4);
       else if (!T.alarm) hud.text('UNENTDECKT', cx, 28, 1, DIM, 0.5);
       else if (D.posted > 0) hud.text(D.posted === 1 ? 'EIN POSTEN AHNT NOCH NICHTS' : D.posted + ' POSTEN AHNEN NOCH NICHTS', cx, 28, 1, OFF, 0.5);
+      // ein Schloss, das nach genug Abschüssen aufgeht: wie weit es ist (nur, solange darüber nichts Dringenderes steht)
+      const due = T.due;
+      if (due && T.alarm && !D.resting && T.stage === 0) {
+        const need = due.def.kills!;
+        const txt = due.def.name + ' ' + Math.min(T.kills, need) + '/' + need;
+        const y = D.lastFew > 0 || D.posted > 0 ? 38 : 28;
+        const w = hud.textWidth(txt);
+        hud.text(txt, cx, y, 1, DIM, 0.5);
+        const x0 = Math.round(cx - w / 2);
+        hud.fill(x0, y + 9, w, 1, [0.2, 0.14, 0.3]);
+        hud.fill(x0, y + 9, Math.round(w * Math.min(1, T.kills / need)), 1, CARD, 0.4);
+      }
     } else if (boss && ui.unlockT <= 0) {
       // der Fürst: Name und Lebensleiste; unter der Marke gerät er in Raserei
       const k = Math.max(0, boss.hp / boss.maxHp) * (boss.state === 0 ? Math.min(1, boss.t / Math.max(0.01, boss.spawnT)) : 1);
@@ -1749,9 +1769,13 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     // und, sobald die Etage gesichert ist, der Aufzug nach oben (blinkt, am Rand, wenn er weiter weg liegt)
     const tw = g.tower.floor;
     if (tw) {
-      const spots: { x: number; z: number; lift: boolean }[] = [];
-      if (g.tower.secured) spots.push({ x: tw.exit.x, z: tw.exit.z, lift: true });
-      else if (g.tower.alarm) for (const p of tw.entries) spots.push({ x: p.x, z: p.z, lift: false });
+      // (ebenso die Schlüsselkarte, die Tür, zu der sie passt, und eine Tür, die eben aufgegangen ist)
+      const spots: { x: number; z: number; col: RGB | null }[] = [];
+      const aim = g.tower.target;
+      if (g.tower.secured) spots.push({ x: tw.exit.x, z: tw.exit.z, col: LIFT });
+      else if (g.tower.alarm) for (const p of tw.entries) if (g.arena.reachable(p.x, p.z)) spots.push({ x: p.x, z: p.z, col: null });
+      if (g.tower.card) spots.push({ x: g.tower.card.x, z: g.tower.card.z, col: CARD });
+      else if (aim && !g.tower.secured) spots.push({ x: aim.door.x, z: aim.door.z, col: aim.col });
       for (const p of spots) {
         const dx = p.x - g.x,
           dz = p.z - g.z;
@@ -1762,9 +1786,9 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
           px *= 19 / l;
           py *= 19 / l;
         }
-        if (p.lift) {
-          if (Math.floor(ui.clock * 5) & 1) hud.fill(Math.round(rcx + px - 2), Math.round(rcy + py - 2), 4, 4, LIFT, 1);
-          else hud.fill(Math.round(rcx + px - 1), Math.round(rcy + py - 1), 2, 2, LIFT, 0.6);
+        if (p.col) {
+          if (Math.floor(ui.clock * 5) & 1) hud.fill(Math.round(rcx + px - 2), Math.round(rcy + py - 2), 4, 4, p.col, 1);
+          else hud.fill(Math.round(rcx + px - 1), Math.round(rcy + py - 1), 2, 2, p.col, 0.6);
         } else {
           hud.fill(Math.round(rcx + px - 1.5), Math.round(rcy + py - 0.5), 3, 1, EMBER, 0.5);
           hud.fill(Math.round(rcx + px - 0.5), Math.round(rcy + py - 1.5), 1, 3, EMBER, 0.5);

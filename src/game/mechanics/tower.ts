@@ -1,18 +1,23 @@
 // Modus Turmsturm: der Weg durch eine Etage des Turms. Statt endloser Wellen gibt es eine Besatzung – Posten,
-// die von Anfang an auf der Etage stehen (init), und Verstärkung, die über die Treppenhäuser nachrückt
-// (entry), sobald Alarm ist (raise). Ist niemand mehr übrig, ist die Etage gesichert (secure): der Aufzug
-// nach oben, bis dahin verriegelt, gibt die Fahrt frei. Wer einsteigt, fährt (update): die Tür schließt, in
-// der Kabine wählt man eine Verstärkung – und die Hauptschleife lädt die nächste Etage (done).
+// die von Anfang an auf der Etage stehen (init), und Verstärkung, die in einer oder mehreren Wellen über die
+// Treppenhäuser nachrückt (entry), sobald Alarm ist (raise). Ist die letzte Welle überstanden (waveDone), ist die
+// Etage gesichert (secure): der Aufzug nach oben, bis dahin verriegelt, gibt die Fahrt frei. Wer einsteigt, fährt
+// (update): die Tür schließt, in der Kabine wählt man eine Verstärkung – und die Hauptschleife lädt die nächste
+// Etage (done).
 //
-// In den Arenen ist das alles aus (floor === null). Die Regie behandelt eine Etage wie eine einzige Welle
-// (ai/director.ts); wie sich die Bande verhält, steht in ai/gang.ts; die Etagen selbst in game/tower/.
-import type { FloorDef } from '../arena-def';
+// Flügel einer Etage können verriegelt sein (FloorDef.locks). Ihr Schloss geht auf (unlock), wenn eine Welle
+// überstanden ist, wenn genug Gegner gefallen sind (fell) – oder wenn man die Schlüsselkarte, die der Letzte einer
+// Welle fallen lässt, zur Tür bringt. Erst dann stehen dort Posten, und erst dann zählt der Flügel für Wege,
+// Beute und Verstärkung (Arena.lockDoor).
+//
+// In den Arenen ist das alles aus (floor === null). Wann welche Welle läuft, führt die Regie (ai/director.ts); wie
+// sich die Bande verhält, steht in ai/gang.ts; die Etagen selbst in game/tower/.
+import type { FloorDef, FloorWave, LockDef } from '../arena-def';
 import type { Door } from '../arena';
 import type { Game } from '../game';
 import type { LightSet, Renderer, RGB } from '../../gfx/renderer';
 import { rand } from '../../core/util';
-import { S_CHASE, WHITE } from '../common';
-import { ENEMIES } from '../data/enemies';
+import { INTRO_TIME, S_CHASE, S_DYING, WHITE } from '../common';
 import { FLOORS } from '../tower';
 
 /** so lange dauert die Fahrt nach oben (s) */
@@ -20,8 +25,26 @@ export const RIDE_TIME = 1.7;
 /** der Schein am Aufzug: verriegelt, frei */
 const LOCKED: RGB = [1, 0.16, 0.1];
 export const OPEN: RGB = [0.3, 1, 0.5];
+/** ... und die Schlüsselkarte, samt der Tür, zu der sie passt */
+export const CARD: RGB = [1, 0.78, 0.25];
 /** so nah an einem Treppenhaus (oder mit freier Sicht darauf) kommt dort gerade keine Verstärkung */
 const ENTRY_NEAR = 6.5;
+/** Atempause zwischen zwei Wellen einer Etage – und die kurze, nachdem die Schlüsselkarte ein Schloss geöffnet hat (s) */
+const PAUSE = 6,
+  PAUSE_CARD = 1.6;
+/** so nah nimmt man die Karte auf, so nah an der Tür öffnet sie, und so nah an einer Tür sagt sie, was ihr fehlt */
+const CARD_NEAR = 1.05,
+  CARD_DOOR = 2.3,
+  HINT_NEAR = 1.75;
+/** so lange weist der Weg noch zu einer Tür, die eben aufgegangen ist (s) */
+const LEAD_TIME = 14;
+
+/** Ein Schloss dieser Partie: seine Türen, und ob es schon offen ist */
+export interface Lock {
+  def: LockDef;
+  doors: Door[];
+  open: boolean;
+}
 
 export class Tower {
   /** die Etage dieser Partie – null in den Arenen */
@@ -38,8 +61,23 @@ export class Tower {
   done = false;
   /** die Tür des Aufzugs nach oben */
   private exitDoor: Door | null = null;
-  /** Kosten der Posten, wie sie zu Beginn dastanden (für die Leiste im HUD) */
-  garrison = 0;
+  /** die laufende Welle der Etage, ab 0 (-1 = noch keine) */
+  wave = -1;
+  /** so viele Gegner sind auf dieser Etage gefallen */
+  kills = 0;
+  /** verriegelte Flügel, in der Reihenfolge der Etage */
+  locks: Lock[] = [];
+  /** die Schlüsselkarte liegt auf der Etage – oder der Spieler trägt sie (keyed); beides gehört zu einem Schloss */
+  card: { x: number; z: number; t: number; lock: Lock } | null = null;
+  keyed: Lock | null = null;
+  /** Mitte des Depots, an dem gerade die Kerne liegen (null: der Altar der Karte) */
+  depot: { x: number; z: number } | null = null;
+  /** eine eben geöffnete Tür: dorthin weist noch eine Weile der Weg */
+  private lead: { lock: Lock; t: number } | null = null;
+  /** dort ist zuletzt einer gefallen */
+  private readonly fallen = { x: 0, z: 0 };
+  /** Atempause, bis eine verriegelte Tür wieder sagt, was ihr fehlt */
+  private hintT = 0;
 
   constructor(private readonly g: Game) {}
 
@@ -52,30 +90,239 @@ export class Tower {
     return this.floor !== null && this.floor.no >= FLOORS.length;
   }
 
-  /** Zu Beginn der Partie: der Aufzug nach oben wird verriegelt, die Posten beziehen ihre Plätze. */
+  /** die Welle, die gerade läuft (oder zuletzt lief) */
+  private get now(): FloorWave | null {
+    return this.floor?.waves[Math.max(0, this.wave)] ?? null;
+  }
+
+  /** wer in dieser Welle nachrückt – null in den Arenen */
+  get cast(): FloorWave['cast'] | null {
+    return this.now?.cast ?? null;
+  }
+
+  /** Das Schloss, an dem man gerade mit jedem Abschuss arbeitet */
+  get due(): Lock | null {
+    return this.locks.find((l) => !l.open && l.def.kills !== undefined) ?? null;
+  }
+
+  /** Dorthin muss man, damit es weitergeht: zur Karte – oder mit ihr zur nächsten Tür, zu der sie passt */
+  get goal(): { x: number; z: number } | null {
+    if (this.card || !this.keyed) return this.card;
+    // (vor die Tür: solange sie zu ist, führt kein Weg in sie hinein)
+    const A = this.g.arena;
+    const d = this.nearest(this.keyed);
+    for (const s of [1, -1]) {
+      const x = d.x + (d.axis === 0 ? s : 0),
+        z = d.z + (d.axis === 0 ? 0 : s);
+      if (A.reachable(x, z)) return { x, z };
+    }
+    return d;
+  }
+
+  /** Die Tür, auf die der Weg gerade weist: die zur Karte passende – oder eine, die eben aufgegangen ist */
+  get target(): { door: Door; col: RGB } | null {
+    if (this.keyed) return { door: this.nearest(this.keyed), col: CARD };
+    return this.lead ? { door: this.nearest(this.lead.lock), col: OPEN } : null;
+  }
+
+  /** Die Tür eines Schlosses, die dem Spieler am nächsten ist – zu Fuß, soweit dorthin schon ein Weg führt. */
+  private nearest(l: Lock): Door {
+    const g = this.g;
+    const A = g.arena;
+    let best = l.doors[0],
+      bd = 1e9;
+    for (const d of l.doors) {
+      let dist = Math.hypot(d.x - g.x, d.z - g.z) + 200;
+      const i = d.cells[0];
+      for (const s of d.axis === 0 ? [1, -1] : [A.w, -A.w]) if (A.flowWalk[i + s] >= 0) dist = Math.min(dist, A.flowWalk[i + s]);
+      if (dist < bd) {
+        bd = dist;
+        best = d;
+      }
+    }
+    return best;
+  }
+
+  private doorNear(x: number, z: number): Door | null {
+    let best: Door | null = null,
+      bd = 1e9;
+    for (const d of this.g.arena.doors) {
+      const dist = Math.hypot(d.x - x, d.z - z);
+      if (dist < bd) {
+        bd = dist;
+        best = d;
+      }
+    }
+    return best;
+  }
+
+  /** Zu Beginn der Partie: der Aufzug nach oben und die verriegelten Flügel gehen zu, die Posten beziehen ihre Plätze. */
   init(): void {
     const g = this.g;
     const A = g.arena;
     const f = A.def.tower;
     if (!f) return;
     this.floor = f;
-    let best = 1e9;
-    for (const d of A.doors) {
-      const dist = Math.hypot(d.x - f.exit.x, d.z - f.exit.z);
-      if (dist < best) {
-        best = dist;
-        this.exitDoor = d;
-      }
+    this.exitDoor = this.doorNear(f.exit.x, f.exit.z);
+    if (this.exitDoor) A.lockDoor(this.exitDoor, true);
+    for (const def of f.locks ?? []) {
+      const l: Lock = { def, doors: def.doors.map((p) => this.doorNear(p.x, p.z)!), open: false };
+      for (const d of l.doors) A.lockDoor(d, true);
+      this.locks.push(l);
     }
-    if (this.exitDoor) this.exitDoor.locked = true;
-    for (const p of f.posts) {
-      const e = g.brood.spawn(p.type, p.x, p.z);
+    this.post(f.posts);
+  }
+
+  /** Posten beziehen ihre Plätze. */
+  private post(posts: LockDef['posts'] = []): void {
+    for (const p of posts) {
+      const e = this.g.brood.spawn(p.type, p.x, p.z);
       e.post = true;
       // (sie stehen schon da: niemand tritt erst aus der Tür)
       e.state = S_CHASE;
       e.t = 0;
-      this.garrison += ENEMIES[p.type].cost;
     }
+  }
+
+  // ---- Wellen
+
+  /** Die nächste Welle der Etage beginnt; nennt ihre Nummer (ab 0). Steht nirgends mehr ein Posten, rückt sie sofort an. */
+  nextWave(): number {
+    const g = this.g;
+    this.wave++;
+    const w = this.floor!.waves[this.wave];
+    this.depot = w.depot ?? null;
+    if (this.wave > 0 && !g.enemies.some((e) => e.post && e.state !== S_DYING)) this.raise('VERSTÄRKUNG!');
+    return this.wave;
+  }
+
+  /**
+   * Die Welle ist überstanden. War es die letzte, ist die Etage gesichert (0) – sonst geht auf, was auf diese
+   * Welle gewartet hat, und nach einer Atempause (so viele Sekunden) kommt die nächste.
+   */
+  waveDone(): number {
+    const g = this.g;
+    const n = this.wave + 1,
+      of = this.floor!.waves.length;
+    if (n >= of) {
+      this.secure();
+      return 0;
+    }
+    this.alarm = false;
+    g.banner = 'WELLE ' + n + ' ÜBERSTANDEN';
+    g.bannerCol = OPEN;
+    g.bannerSub = of - n === 1 ? 'NOCH EINE - DANN IST DER AUFZUG FREI' : 'NOCH ' + (of - n) + ' BIS ZUM AUFZUG';
+    g.bannerSubCol = WHITE;
+    g.bannerT = 4;
+    g.sfx.waveDone();
+    g.waveReward(false);
+    const byWave = this.locks.find((l) => !l.open && l.def.wave === n),
+      byCard = this.locks.find((l) => !l.open && l.def.card === n);
+    if (byWave) {
+      this.unlock(byWave);
+      g.bannerSub = byWave.def.name + ' IST OFFEN';
+      g.bannerSubCol = OPEN;
+    }
+    if (byCard) {
+      // der Letzte hatte sie bei sich: sie liegt, wo er gefallen ist
+      this.card = { x: this.fallen.x, z: this.fallen.z, t: 0, lock: byCard };
+      g.flashes.push({ x: this.fallen.x, y: 0.6, z: this.fallen.z, radius: 7, col: CARD, t: 0, life: 0.7, ball: 0.6 });
+      g.bannerSub = 'DER LETZTE HATTE EINE SCHLÜSSELKARTE BEI SICH';
+      g.bannerSubCol = CARD;
+    }
+    return PAUSE;
+  }
+
+  // ---- Schlösser
+
+  /** Einer der Bande ist gefallen: spätestens jetzt ist Alarm – und manches Schloss geht nach genug Abschüssen auf. */
+  fell(x: number, z: number): void {
+    if (!this.floor) return;
+    this.raise();
+    this.kills++;
+    this.fallen.x = x;
+    this.fallen.z = z;
+    for (const l of this.locks) {
+      if (l.open || l.def.kills === undefined || this.kills < l.def.kills) continue;
+      this.unlock(l);
+      this.g.introQueue.push({ title: l.def.name + ' IST OFFEN', tip: 'DORT LIEGT EINE SONDERWAFFE', col: OPEN, time: INTRO_TIME });
+    }
+  }
+
+  /** Ein Schloss geht auf: seine Türen sind frei, dahinter stehen die Posten des Flügels – und was dort bereitliegt. */
+  private unlock(l: Lock): void {
+    const g = this.g;
+    l.open = true;
+    for (const d of l.doors) {
+      g.arena.lockDoor(d, false);
+      g.flashes.push({ x: d.x, y: 1, z: d.z, radius: 6, col: OPEN, t: 0, life: 0.6, ball: 0 });
+    }
+    // (die Wege neu berechnen: eben war dort noch eine Wand)
+    g.flowT = 0;
+    this.lead = { lock: l, t: LEAD_TIME };
+    this.post(l.def.posts);
+    if (l.def.gift) {
+      const { x, z } = l.def.gift;
+      if (!g.arms.none) g.arms.spawn(undefined, l.def.gift);
+      for (const dx of [-0.7, 0.7]) g.pickups.push({ x: x + dx, y: 0.28, z: z + 0.6, kind: 'heart', core: 'split', t: 0, ttl: 90, orbit: false, homing: false });
+    }
+    g.sfx.unbolt();
+  }
+
+  /** Für Sichtprüfungen (?tueren=auf): alle Flügel stehen offen – ohne die Posten dahinter. */
+  openAll(): void {
+    for (const l of this.locks) {
+      l.open = true;
+      for (const d of l.doors) this.g.arena.lockDoor(d, false);
+    }
+    this.g.flowT = 0;
+  }
+
+  /** Karte und Türen: aufnehmen, was am Boden liegt, aufschließen, wozu sie passt – und wer vor einer verriegelten Tür steht, erfährt, was ihr fehlt. */
+  private keys(dt: number): void {
+    const g = this.g;
+    if (this.lead && ((this.lead.t -= dt) <= 0 || this.lead.lock.doors.some((d) => Math.hypot(d.x - g.x, d.z - g.z) < 1.2))) this.lead = null;
+    if (this.card) {
+      this.card.t += dt;
+      if (Math.hypot(this.card.x - g.x, this.card.z - g.z) < CARD_NEAR) {
+        this.keyed = this.card.lock;
+        this.card = null;
+        g.popup = 'SCHLÜSSELKARTE!';
+        g.popupCol = CARD;
+        g.popupT = 2;
+        g.screenFlash = Math.max(g.screenFlash, 0.12);
+        g.sfx.keycard();
+        // (neben einer der Türen aufgelesen, geht sie im selben Augenblick auf: der Hinweis lohnt dann nicht)
+        g.introQueue.push({ title: 'SCHLÜSSELKARTE', tip: 'SIE ÖFFNET: ' + this.keyed.def.name, col: CARD, time: INTRO_TIME });
+      }
+    }
+    if (this.keyed?.doors.some((d) => g.doors.at(d, g.x, g.z, CARD_DOOR))) {
+      const l = this.keyed;
+      this.keyed = null;
+      this.unlock(l);
+      g.popup = l.def.name + ' IST OFFEN';
+      g.popupCol = OPEN;
+      g.popupT = 2;
+      g.director.restT = PAUSE_CARD;
+    }
+    this.hintT -= dt;
+    if (this.hintT > 0 || this.stage > 0) return;
+    const wait = (text: string): void => {
+      this.hintT = 3.5;
+      if (g.popupT < 0.3) {
+        g.popup = text;
+        g.popupCol = LOCKED;
+        g.popupT = 1.8;
+      }
+      g.sfx.deny();
+    };
+    for (const l of this.locks) {
+      if (l.open || !l.doors.some((d) => g.doors.at(d, g.x, g.z, HINT_NEAR))) continue;
+      const left = (l.def.kills ?? 0) - this.kills;
+      wait(l.def.kills !== undefined ? (left === 1 ? 'VERRIEGELT - NOCH EIN ABSCHUSS' : 'VERRIEGELT - NOCH ' + left + ' ABSCHÜSSE') : l.def.card !== undefined ? 'VERRIEGELT - SCHLÜSSELKARTE FEHLT' : 'VERRIEGELT - ERST WELLE ' + l.def.wave + ' ÜBERSTEHEN');
+      return;
+    }
+    if (this.exitDoor?.locked && !this.secured && g.doors.at(this.exitDoor, g.x, g.z, HINT_NEAR)) wait('AUFZUG VERRIEGELT - ERST DIE ETAGE SICHERN');
   }
 
   /** Steht dieser Punkt in der Kabine des Aufzugs nach oben? */
@@ -84,12 +331,15 @@ export class Tower {
     return f !== null && Math.abs(x - f.exit.x) < f.exit.r - margin && Math.abs(z - f.exit.z) < f.exit.r - margin;
   }
 
-  /** Alarm: ein Posten hat den Spieler bemerkt. */
-  raise(): void {
+  // ---- Alarm und Verstärkung
+
+  /** Alarm: ein Posten hat den Spieler bemerkt (oder eine neue Welle rückt an). */
+  raise(text = 'ALARM!'): void {
     const g = this.g;
-    if (this.alarm || !this.floor) return;
+    // (zwischen zwei Wellen schreckt niemand mehr auf)
+    if (this.alarm || !this.floor || this.wave < 0) return;
     this.alarm = true;
-    g.popup = 'ALARM!';
+    g.popup = text;
     g.popupCol = LOCKED;
     g.popupT = 1.8;
   }
@@ -107,6 +357,8 @@ export class Tower {
     let farD = -1,
       n = 0;
     for (const p of f.entries) {
+      // (aus einem Flügel, der noch verriegelt ist, kommt niemand)
+      if (!A.reachable(p.x, p.z)) continue;
       const d = Math.hypot(p.x - g.x, p.z - g.z);
       if (d > farD) {
         farD = d;
@@ -133,7 +385,7 @@ export class Tower {
     const g = this.g;
     if (this.secured) return;
     this.secured = true;
-    if (this.exitDoor) this.exitDoor.locked = false;
+    if (this.exitDoor) g.arena.lockDoor(this.exitDoor, false);
     g.banner = 'ETAGE GESICHERT';
     g.bannerCol = OPEN;
     g.bannerSub = this.last ? 'ZUM AUFZUG - HOL DIR DAS DACH' : 'ZUM AUFZUG - ES GEHT NACH OBEN';
@@ -150,6 +402,7 @@ export class Tower {
     const f = this.floor;
     const d = this.exitDoor;
     if (!f || !d || g.dead) return;
+    this.keys(dt);
     if (this.stage === 0) {
       // eingestiegen ist, wer ganz in der Kabine steht – nicht mehr in der Tür
       if (this.secured && this.inExit(g.x, g.z, 0.3) && Math.abs(d.axis === 0 ? g.x - d.x : g.z - d.z) > 0.82) {
@@ -183,11 +436,27 @@ export class Tower {
     if (this.stage === 4) this.done = true;
   }
 
-  /** Der Schein am Aufzug nach oben: rot, solange er verriegelt ist – grün, sobald die Etage gesichert ist. */
+  /** Der Schein am Aufzug nach oben: rot, solange er verriegelt ist – grün, sobald die Etage gesichert ist. Ebenso an den Schlössern. */
   lights(L: LightSet, time: number): void {
     const f = this.floor;
     const d = this.exitDoor;
     if (!f || !d) return;
+    const g = this.g;
+    const aim = this.target;
+    for (const l of this.locks) {
+      for (const k of l.doors) {
+        const goal = aim?.door === k;
+        if (l.open && !goal) continue;
+        const dist = Math.hypot(k.x - g.x, k.z - g.z);
+        if (dist > 15) continue;
+        // auf der Seite, auf der der Spieler steht
+        const s = k.axis === 0 ? Math.sign(g.x - k.x) || 1 : Math.sign(g.z - k.z) || 1;
+        const col = goal ? aim.col : LOCKED;
+        const w = (goal ? 0.6 + 0.2 * Math.sin(time * 5) : 0.3) * Math.min(1, (15 - dist) / 4);
+        L.add(k.axis === 0 ? k.x + s : k.x, 1.05, k.axis === 0 ? k.z : k.z + s, goal ? 4.6 : 2.8, col[0] * w, col[1] * w, col[2] * w);
+      }
+    }
+    if (this.card) L.add(this.card.x, 0.7, this.card.z, 4.4, CARD[0] * 0.55, CARD[1] * 0.55, CARD[2] * 0.55);
     const c = this.secured ? OPEN : LOCKED;
     // (sitzt man schon in der Kabine, tritt er zurück: sonst überstrahlt er die Tür von innen)
     const k = this.stage > 0 ? 0.18 : this.secured ? 0.5 + 0.14 * Math.sin(time * 4) : 0.34;
@@ -196,10 +465,26 @@ export class Tower {
     L.add(d.axis === 0 ? d.x + out * 1.1 : d.x, 1.3, d.axis === 0 ? d.z : d.z + out * 1.1, this.secured ? 5.5 : 3.4, c[0] * k, c[1] * k, c[2] * k);
   }
 
-  /** Ist die Etage gesichert, weist ein Pfeil über der Aufzugtür nach oben. */
+  /** Die Schlüsselkarte, der Pfeil auf die Tür, zu der man muss – und, ist die Etage gesichert, der Pfeil am Aufzug nach oben. */
   draw(r: Renderer, time: number, rx: number, rz: number): void {
     const f = this.floor;
     const d = this.exitDoor;
+    const g = this.g;
+    if (this.card) {
+      const { x, z, t } = this.card;
+      const y = 0.42 + 0.06 * Math.sin(t * 3);
+      r.world.billboard(r.rects['twkarte' + (Math.floor(t * 3) & 1)], rx, rz, x, y, z, 0.38, 0.285, [0.62, 0.62, 0.62]);
+      r.add.disc(rx, rz, x, y + 0.18, z, 0.6, CARD[0], CARD[1], CARD[2], 0.1 + 0.05 * Math.sin(t * 5));
+      r.add.floorDisc(x, 0.03, z, 0.7, CARD[0], CARD[1], CARD[2], 0.24);
+      r.world.billboard(r.rects['twziel' + (Math.floor(time * 3) & 1)], rx, rz, x, y + 0.5, z, 0.3, 0.3, WHITE, CARD, 1, 0, 1);
+    }
+    const aim = this.target;
+    if (aim && Math.hypot(aim.door.x - g.x, aim.door.z - g.z) < 24) {
+      const k = aim.door;
+      const s = k.axis === 0 ? Math.sign(g.x - k.x) || 1 : Math.sign(g.z - k.z) || 1;
+      const y = 0.86 + 0.05 * Math.sin(time * 3.2);
+      r.world.billboard(r.rects['twziel' + (Math.floor(time * 3) & 1)], rx, rz, k.axis === 0 ? k.x + s * 0.8 : k.x, y, k.axis === 0 ? k.z : k.z + s * 0.8, 0.36, 0.36, WHITE, aim.col, 1, 0, 1);
+    }
     if (!f || !d || !this.secured || this.stage > 0) return;
     // (vor der Tür, auf der Seite, die nicht die Kabine ist)
     const out = d.axis === 0 ? Math.sign(d.x - f.exit.x) : Math.sign(d.z - f.exit.z);
