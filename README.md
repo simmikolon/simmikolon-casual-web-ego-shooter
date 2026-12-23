@@ -4,7 +4,7 @@ Schneller Arena-Shooter für zwischendurch – läuft komplett im Browser.
 Düsterer Klosterhof, bunte Neonlichter, Monster als Pixel-Sprites, eine MG,
 die mit jedem Kill wächst – und in jeder Welle liegt irgendwo eine Flinte,
 eine Kettensäge oder ein Raketenwerfer bereit. Jede Welle ist ein Level mit Anfang,
-Ende und Pause danach. Wer vier schafft, schaltet die nächste Arena frei, und wer unter dem Blutmond
+Ende und Pause danach. Wer acht schafft, schaltet die nächste Arena frei, und wer unter dem Blutmond
 den Fürsten stürzt, nimmt einen Segen mit. Vier Schwierigkeitsgrade vom
 gnädigen Novizen bis zum Märtyrer, jeder mit eigener Bestenliste.
 
@@ -561,17 +561,17 @@ zersprengt ist die Rotte erst, wenn auch der Haufen zerschlagen ist.
 | Arena | Freischaltung |
 | --- | --- |
 | Der Klosterhof | von Anfang an offen |
-| Die Glutkrypta | Welle 4 im Klosterhof schaffen |
-| Das Beinhaus | Welle 4 in der Glutkrypta schaffen |
-| Die Stufenstadt | Welle 4 im Beinhaus schaffen |
-| Die Sturmfeste | Welle 4 in der Stufenstadt schaffen |
-| Die Frostwarte | Welle 4 in der Sturmfeste schaffen |
-| Die Hölle | Welle 4 in der Frostwarte schaffen |
-| Das Tech-Labor | Welle 4 in der Hölle schaffen |
-| Die Nebelklamm | Welle 4 im Tech-Labor schaffen |
+| Die Glutkrypta | Welle 8 im Klosterhof schaffen |
+| Das Beinhaus | Welle 8 in der Glutkrypta schaffen |
+| Die Stufenstadt | Welle 8 im Beinhaus schaffen |
+| Die Sturmfeste | Welle 8 in der Stufenstadt schaffen |
+| Die Frostwarte | Welle 8 in der Sturmfeste schaffen |
+| Die Hölle | Welle 8 in der Frostwarte schaffen |
+| Das Tech-Labor | Welle 8 in der Hölle schaffen |
+| Die Nebelklamm | Welle 8 im Tech-Labor schaffen |
 
-Die nächste Arena öffnet sich noch während der Partie, sobald der erste Fürst
-gefallen und Welle 4 damit geschafft ist (Einblendung und Fanfare); bis dahin steht
+Die nächste Arena öffnet sich noch während der Partie, sobald der zweite Fürst
+gefallen und Welle 8 damit geschafft ist (Einblendung und Fanfare); bis dahin steht
 das Ziel unter der Wellenanzeige. Nach dem Tod ist die neue Arena gleich
 vorgewählt. Bestwert und längste Zeit werden je Arena und Schwierigkeitsgrad
 gemerkt, Freischaltungen bleiben im Browser gespeichert (`localStorage`).
@@ -1041,7 +1041,7 @@ Grundlinie nach einer gewollten Änderung neu schreibt, steht in `scripts/smoke.
 Für Umbauten gibt es dazu den Differenzlauf (siehe unten).
 
 Ob eine Änderung am Spiel gut ist, sagt der Rauchtest nicht – nach fast jeder weicht er ab. Dafür ist die
-**Balance-Messung** da: sie nennt je Arena, wie lange der Bot lebt, wie viele Wellen er schafft, wie oft er vor dem Ende der vierten stirbt und
+**Balance-Messung** da: sie nennt je Arena, wie lange der Bot lebt, wie viele Wellen er schafft, wie oft er vor dem Ende der achten stirbt und
 woran er Leben verliert. `npm run balance -- beinhaus --n=100 --gegen=<commit>` spielt 100 Partien auf dem
 Arbeitsstand und auf dem alten und nennt den Unterschied samt Unsicherheit. Weitere Schalter (starker Schütze,
 nur ein Kern …) stehen im Kopf von `scripts/balance.mjs`. Rund 100 Partien dauern auf vier Kernen knapp zwei Minuten.

@@ -109,7 +109,7 @@ export interface Ui {
   sel: number;
   selName: string;
   selOpen: boolean;
-  /** Bedingung, falls sie noch gesperrt ist, z. B. „SCHAFFE WELLE 4 IM KLOSTERHOF“ */
+  /** Bedingung, falls sie noch gesperrt ist, z. B. „SCHAFFE WELLE 8 IM KLOSTERHOF“ */
   selNeed: string;
   selBest: number;
   /** längste überlebte Zeit in der gewählten Arena (s) */

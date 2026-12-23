@@ -1,5 +1,5 @@
 // Balance-Messung: der Autopilot spielt in jeder Arena viele Partien im Zeitraffer (?sim, mit echtem Zufall). Heraus
-// kommt je Arena, wie viele Wellen er schafft, wie oft er vor dem Ende der vierten stirbt (die muss man schaffen, um
+// kommt je Arena, wie viele Wellen er schafft, wie oft er vor dem Ende der achten stirbt (die muss man schaffen, um
 // die nächste Arena zu öffnen), wie lange er lebt und woran er Leben verliert.
 //
 //   npm run balance                       alle Arenen, schwacher Schütze
@@ -9,7 +9,7 @@
 //   npm run balance -- --gegen=<commit>   dazu dasselbe auf einem alten Git-Stand, mit dem Unterschied
 //   npm run balance -- --mit='kern=frost&perk=vamp'   weitere Schalter der Adresse; sie gehen dem Schützen vor
 //
-// Die beiden Schützen sind geeicht. Der schwache (Pilger, höchstens 15 Minuten) stirbt oft genug, dass man
+// Die beiden Schützen sind geeicht. Der schwache (Pilger, höchstens 25 Minuten) stirbt oft genug, dass man
 // Unterschiede sieht – mit turn=1.6&noise=0.3 kommt er fast überall durch. Der starke (Templer, höchstens 25 Minuten)
 // zeigt, was spät im Spiel geschieht.
 //
@@ -27,7 +27,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ALL = ['gruft', 'krypta', 'beinhaus', 'stufenstadt', 'sturmfeste', 'frostwarte', 'hoelle', 'labor', 'klamm'];
 /** diese Welle muss man für die nächste Arena schaffen (UNLOCK_WAVE in src/game/data/waves.ts) */
-const GOAL = 4;
+const GOAL = 8;
 /** ... auf alten Ständen, die keine geschafften Wellen kennen, waren es so viele Sekunden */
 const GOAL_OLD = 180;
 /** Partien je Seitenaufruf */
@@ -43,7 +43,7 @@ if (odd.length) {
 }
 const arenas = wanted.length ? wanted : ALL;
 const n = Math.max(2, Number(opt('n') ?? 24));
-const shooter = args.includes('--stark') ? 'stufe=templer&simmax=1500' : 'stufe=pilger&turn=1.2&noise=0.45&simmax=900';
+const shooter = args.includes('--stark') ? 'stufe=templer&simmax=1500' : 'stufe=pilger&turn=1.2&noise=0.45&simmax=1500';
 // (bei doppelten Schaltern gilt der erste)
 const query = [opt('mit'), shooter].filter(Boolean).join('&');
 

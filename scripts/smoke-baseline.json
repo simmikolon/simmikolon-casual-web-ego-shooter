@@ -282,7 +282,7 @@
         "pickups": 1,
         "boss": false
       },
-      "bild": "5e437cd30604e339"
+      "bild": "66d14e0d3f107330"
     },
     "zoo-blitz": {
       "stand": {
@@ -305,7 +305,7 @@
         "pickups": 10,
         "boss": false
       },
-      "bild": "097685cbfe6a012d"
+      "bild": "82be53ecae30a73e"
     },
     "zoo-brocken": {
       "stand": {
@@ -328,7 +328,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "32aa1625e26c2a5b"
+      "bild": "3290dbf80b11c1eb"
     },
     "zoo-glut": {
       "stand": {
@@ -351,7 +351,7 @@
         "pickups": 10,
         "boss": false
       },
-      "bild": "2ba2de4bcfa78a30"
+      "bild": "7db541bd26116c78"
     },
     "zoo-grauen": {
       "stand": {
@@ -374,7 +374,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "8b663349ddf69613"
+      "bild": "84cc5d8c98ed3df5"
     },
     "zoo-gruft": {
       "stand": {
@@ -397,7 +397,7 @@
         "pickups": 10,
         "boss": false
       },
-      "bild": "75729aaa76391ced"
+      "bild": "8c31f9c3f20229ce"
     },
     "zoo-lord": {
       "stand": {
@@ -443,7 +443,7 @@
         "pickups": 10,
         "boss": false
       },
-      "bild": "d1307c824d12e0aa"
+      "bild": "e4f5e4a868224595"
     },
     "zoo-neu": {
       "stand": {
@@ -466,7 +466,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "d6bdf2ebb6071593"
+      "bild": "251ed5b07084d099"
     },
     "zoo-schwarm": {
       "stand": {
@@ -489,7 +489,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "4ca2b5d8f7b3e49e"
+      "bild": "b8bac49adfa333d2"
     },
     "zoo-waffen": {
       "stand": {
@@ -512,7 +512,7 @@
         "pickups": 5,
         "boss": false
       },
-      "bild": "fac9d189761510fa"
+      "bild": "a77f8d57feb75d2f"
     },
     "zoo-wichte": {
       "stand": {
@@ -535,7 +535,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "0df84b8569c6b7a8"
+      "bild": "6595ca91425c22aa"
     }
   }
 }

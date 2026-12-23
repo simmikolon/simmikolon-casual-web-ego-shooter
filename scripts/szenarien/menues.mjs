@@ -419,10 +419,10 @@ export default [
       t('Enter'),
       ['frames', 10, 10],
       ruhig,
-      tu('g.time = 300; g.cleared = 3;'),
+      tu('g.time = 300; g.cleared = 7;'),
       ['frames', 2, 1],
       merkt('open.krypta', null),
-      tu('g.cleared = 4;'),
+      tu('g.cleared = 8;'),
       ['frames', 5, 1],
       ist("h.stored('open.krypta') === '1' && h.did('ton.unlock') === 1"),
       ...BILD,
@@ -430,7 +430,7 @@ export default [
       ['frames', 360, 40],
       tu('g.lives = 0; g.die();'), ['frames', 1, 1], merkt('arena', '1'), ['frames', 75, 25], liest('DIE GLUTKRYPTA'), ...BILD,
       // ... und die nächste, diesmal aus der Pause heraus aufgegeben
-      t('Enter'), ['frames', 10, 10], ruhig, tu('g.time = 180; g.cleared = 4;'), ['frames', 2, 1], merkt('open.beinhaus', '1'),
+      t('Enter'), ['frames', 10, 10], ruhig, tu('g.time = 180; g.cleared = 8;'), ['frames', 2, 1], merkt('open.beinhaus', '1'),
       t('KeyP'), t('KeyQ'), ist("h.mode() === 'title' && h.stored('arena') === '2' && h.stored('wtime.krypta@pilger') === '180'"), liest('DAS BEINHAUS'),
       ['frames', 380, 95],
     ],
@@ -440,7 +440,7 @@ export default [
     url: '?unlock',
     watch,
     store: { arena: 8 },
-    steps: [START, t('Enter'), ['frames', 5, 5], ruhig, tu('g.time = 181; g.cleared = 4;'), ['frames', 3, 1], ist("h.did('ton.unlock') === 0"), t('KeyP'), t('KeyQ'), t('KeyD'), t('Enter'), ruhig, tu('g.time = 181; g.cleared = 4;'), ['frames', 3, 1], ist("h.did('ton.unlock') === 0")],
+    steps: [START, t('Enter'), ['frames', 5, 5], ruhig, tu('g.time = 181; g.cleared = 8;'), ['frames', 3, 1], ist("h.did('ton.unlock') === 0"), t('KeyP'), t('KeyQ'), t('KeyD'), t('Enter'), ruhig, tu('g.time = 181; g.cleared = 8;'), ['frames', 3, 1], ist("h.did('ton.unlock') === 0")],
   },
   {
     // der Bot schaltet frei, merkt aber weder das noch seine Zeit; nach dem Tod fängt er von selbst neu an
@@ -449,7 +449,7 @@ export default [
     watch,
     steps: [
       START,
-      tu('g.time = 300; g.cleared = 4;'), ['frames', 5, 1], ist("h.did('ton.unlock') === 1 && h.stored('open.krypta') === null"),
+      tu('g.time = 300; g.cleared = 8;'), ['frames', 5, 1], ist("h.did('ton.unlock') === 1 && h.stored('open.krypta') === null"),
       t('KeyO'), modus('playing'), t('KeyP'), modus('paused'), t('KeyO'), modus('paused'), ['klick', ...PAUSE.einstellungen], modus('settings'), t('Escape'), t('KeyP'), modus('playing'),
       stirb(10, 200), ['frames', 100, 50], t('KeyQ'), modus('dead'), t('Digit4'), merkt('diff', null), ['frames', 160, 40], modus('playing'), merkt('wtime@pilger', null), merkt('wbest@pilger', null),
       tu("g.choice = ['vamp', 'thorn'];"), ['frames', 60, 20], ist('g.perkList.length > 0'),

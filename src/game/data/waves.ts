@@ -182,5 +182,5 @@ export const HEART_PER = 20,
 
 // ---------------------------------------------------------------- Freischaltung
 
-/** Mit dieser Welle ist der erste Fürst besiegt: wer sie schafft, öffnet die nächste Arena (ArenaDef.unlockWave) */
-export const UNLOCK_WAVE = LORD_EVERY;
+/** Mit dieser Welle ist der zweite Fürst besiegt: wer sie schafft, öffnet die nächste Arena (ArenaDef.unlockWave) */
+export const UNLOCK_WAVE = 2 * LORD_EVERY;

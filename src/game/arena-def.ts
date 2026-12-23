@@ -154,7 +154,7 @@ export interface FallDef {
 export interface ArenaDef {
   id: string;
   name: string;
-  /** Ortsangabe für Sätze wie „Schaffe Welle 4 im Klosterhof“ */
+  /** Ortsangabe für Sätze wie „Schaffe Welle 8 im Klosterhof“ */
   where: string;
   /**
    * Diese Welle muss man in der vorherigen Arena geschafft haben, damit diese
