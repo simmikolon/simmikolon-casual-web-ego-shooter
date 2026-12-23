@@ -571,8 +571,10 @@ function drawPause(r: Renderer, g: Game, ui: Ui): void {
       hud.text('<', x1 + 5 - nudge, ty, 1, CYAN, 0, 0.5);
     }
     if (i === PAUSE_RESUME) {
-      hud.text('WEITERSPIELEN', cx, y + 3, 2, on ? YELLOW : LAV, 0.5, on ? 0.5 : 0);
       const key = ui.touch ? '' : ui.pad ? 'START' : '[P]';
+      // die Schrift steht in der Mitte – und rückt nach links, wenn die Taste daneben ihr zu nahe käme
+      const room = x1 - 18 - hud.textWidth(key) - hud.textWidth('WEITERSPIELEN', 2) / 2;
+      hud.text('WEITERSPIELEN', Math.min(cx, room), y + 3, 2, on ? YELLOW : LAV, 0.5, on ? 0.5 : 0);
       if (key) hud.text(key, x1 - 10, ty, 1, on ? LAV : OFF, 1);
       continue;
     }
