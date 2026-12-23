@@ -449,7 +449,7 @@ export default [
       START,
       tu('g.time = 179.95;'), ['frames', 5, 1], ist("h.did('ton.unlock') === 1 && h.stored('open.krypta') === null"),
       t('KeyO'), modus('playing'), t('KeyP'), modus('paused'), t('KeyO'), modus('paused'), ['klick', ...PAUSE.einstellungen], modus('settings'), t('Escape'), t('KeyP'), modus('playing'),
-      stirb(10, 200), ['frames', 100, 50], t('KeyQ'), modus('dead'), t('Digit4'), merkt('diff', null), ['frames', 160, 40], modus('playing'), merkt('time@pilger', null),
+      stirb(10, 200), ['frames', 100, 50], t('KeyQ'), modus('dead'), t('Digit4'), merkt('diff', null), ['frames', 160, 40], modus('playing'), merkt('time@pilger', null), merkt('best@pilger', null),
       tu("g.choice = ['vamp', 'thorn'];"), ['frames', 60, 20], ist('g.perkList.length > 0'),
     ],
   },

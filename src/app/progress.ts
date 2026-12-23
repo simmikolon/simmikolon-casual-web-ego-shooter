@@ -46,7 +46,8 @@ export class Progress {
     if (g.score > this.best[shown][played]) {
       this.best[shown][played] = g.score;
       this.newBest = true;
-      store.set(keyOf('best', shown, played), g.score);
+      // (was der Autopilot erspielt, steht nur da, bis die Seite neu lädt)
+      if (!this.bot) store.set(keyOf('best', shown, played), g.score);
     }
     if (g.time > this.bestTime[shown][played]) {
       this.bestTime[shown][played] = Math.floor(g.time);
