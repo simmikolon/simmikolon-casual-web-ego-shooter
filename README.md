@@ -1000,12 +1000,19 @@ npm run dev      # Dev-Server
 npm run build    # Typprüfung + Produktions-Build nach dist/
 npm run preview  # Build lokal ansehen
 npm run smoke    # Rauchtest: alle Arenen im Zeitraffer und im Bild, gegen eine Grundlinie
+npm run balance  # Balance: der Autopilot spielt in jeder Arena viele Partien im Zeitraffer
 ```
 
 Der Rauchtest braucht Playwright mit Chromium (`npm i -D playwright && npx playwright
 install chromium`). Zufall und Uhr sind dabei festgelegt; was er prüft und wie man die
 Grundlinie nach einer gewollten Änderung neu schreibt, steht in `scripts/smoke.mjs`.
 Für Umbauten gibt es dazu den Differenzlauf (siehe unten).
+
+Ob eine Änderung am Spiel gut ist, sagt der Rauchtest nicht – nach fast jeder weicht er ab. Dafür ist die
+**Balance-Messung** da: sie nennt je Arena, wie lange der Bot lebt, wie oft er vor der dritten Minute stirbt und
+woran er Leben verliert. `npm run balance -- beinhaus --n=100 --gegen=<commit>` spielt 100 Partien auf dem
+Arbeitsstand und auf dem alten und nennt den Unterschied samt Unsicherheit. Weitere Schalter (starker Schütze,
+nur ein Kern …) stehen im Kopf von `scripts/balance.mjs`. Rund 200 Partien dauern auf vier Kernen gut eine Minute.
 
 Deploy auf Vercel: Repo importieren, fertig – `vercel.json` setzt Vite als
 Framework und `dist` als Ausgabeordner.

@@ -67,14 +67,14 @@
 // Im Szenario: h.mode(), h.did('touch') = wie oft kam dieser Schritt (Namen: siehe SPY), h.stored('arena'),
 // h.reads('PAUSE') = steht das im HUD, h.texts() = alles, was dort steht.
 
-import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createServer } from 'vite';
 import { collect, report } from './abdeckung.mjs';
+import { oldStand } from './alter-stand.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -98,14 +98,7 @@ if (!scenarios.length) {
 const shots = join(root, 'smoke-out', 'szenarien');
 if (args.includes('--zeigen')) mkdirSync(shots, { recursive: true });
 
-// alter Stand als Kopie (nur die Dateien aus git, node_modules verlinkt)
-const sha = execSync(`git rev-parse --short ${ref}`, { cwd: root }).toString().trim();
-const oldRoot = join(root, 'smoke-out', 'alt-' + sha);
-if (!existsSync(oldRoot)) {
-  mkdirSync(oldRoot, { recursive: true });
-  execSync(`git archive ${sha} | tar -x -C "${oldRoot}"`, { cwd: root, shell: '/bin/bash' });
-  symlinkSync(join(root, 'node_modules'), join(oldRoot, 'node_modules'));
-}
+const { sha, dir: oldRoot } = oldStand(root, ref);
 
 const INIT = `(() => {
   let s = ${0x5eed} >>> 0;
