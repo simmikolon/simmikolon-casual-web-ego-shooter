@@ -3,6 +3,7 @@
 // ai/ und mechanics/.
 import type { Rod } from './arena-def';
 import type { RGB } from '../gfx/renderer';
+import type { Figure } from './draw/schuetze';
 import type { CoreKind, WeaponKind } from './data/arms';
 import type { EType, EnemyDef, Mark } from './data/enemies';
 
@@ -120,6 +121,8 @@ export interface Enemy {
   // ---- Turmsturm
   /** Posten: steht auf seinem Platz, bis er den Spieler bemerkt (mechanics/tower.ts) */
   post: boolean;
+  /** Schütze: wie er gerade dasteht (draw/schuetze.ts) */
+  fig?: Figure;
 }
 
 /** Galle der Unke: fliegt im hohen Bogen und lässt eine Pfütze zurück, wo sie aufschlägt */
@@ -181,6 +184,8 @@ export interface Shot {
   dmg: number;
   /** Klageschrei: wer ihn ausgestoßen hat – fällt sie, verstummt er. Feuerball: wer ihn geworfen hat (den trifft er nicht) */
   owner?: Enemy;
+  /** Kugeln: sie fliegen aus der Mitte des Mannes los, zu sehen sind sie aus der Mündung. So weit daneben, bald 0 */
+  side?: number;
 }
 /** Der Haken des Schinders an seiner Kette: fliegt, sitzt – oder wird wieder eingeholt */
 export interface Hook {

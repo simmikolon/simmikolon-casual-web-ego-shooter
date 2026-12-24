@@ -48,6 +48,7 @@ export class Shots {
         // (nie genau 0: sonst gälte er als ungezielt und folgte dem Gelände)
         s.vy = clamp((g.y + 0.7 - s.y) * 3, -2.5, 2.5) || 0.001;
       }
+      if (s.side) s.side *= Math.exp(-dt * 13);
       s.x += s.vx * dt;
       s.y += s.vy * dt;
       s.z += s.vz * dt;
@@ -156,10 +157,17 @@ export class Shots {
   draw(r: Renderer, cam: Camera, time: number, rx: number, rz: number): void {
     for (const s of this.list) {
       if (s.kind === BULLET) {
-        // Kugeln: ein heller Kern mit kurzer Leuchtspur
-        const k = 0.045;
-        r.add.beam(s.x - s.vx * k, s.y, s.z - s.vz * k, s.x, s.y, s.z, cam.x, cam.y, cam.z, 0.035, TRACER[0], TRACER[1], TRACER[2], 0.75);
-        r.world.billboard(r.rects['kugel' + (Math.floor(time * 20) & 1)], rx, rz, s.x, s.y - 0.09, s.z, 0.18, 0.18, WHITE);
+        // Kugeln: ein heller Kern mit kurzer Leuchtspur, die sich nach hinten verjüngt. Vor dem Gesicht wird der Kern
+        // nicht mehr größer – sonst verdeckte er den, der schießt
+        const v = Math.hypot(s.vx, s.vz) || 1,
+          side = s.side ?? 0;
+        const x = s.x - (s.vz / v) * side,
+          z = s.z + (s.vx / v) * side;
+        const size = Math.min(0.15, 0.05 * Math.hypot(cam.x - x, cam.z - z));
+        // (eben erst aus dem Lauf: die Spur ist noch kurz)
+        const k = (0.55 - 3.5 * side) / v;
+        r.add.beam(x - s.vx * k, s.y - s.vy * k, z - s.vz * k, x, s.y, z, cam.x, cam.y, cam.z, 0.004, TRACER[0], TRACER[1], TRACER[2], 0.75, size * 0.22);
+        r.world.billboard(r.rects['kugel' + (Math.floor(time * 20) & 1)], rx, rz, x, s.y - size / 2, z, size, size, WHITE);
         continue;
       }
       // (Pechschädel und Plasmabolzen sind eine Spur größer, der Klageschrei erst recht – und er heult langsamer)

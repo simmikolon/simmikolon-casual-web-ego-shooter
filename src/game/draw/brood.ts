@@ -12,6 +12,7 @@ import { BILE, BLAZE, GAZE, GOLD, GRAVE, KEEN, MARKS, WINE, WISP } from '../data
 import { ALB_EYES, ALB_FAINT, ALB_NEAR } from '../ai/alb';
 import { DOWN_STIR, DOWN_TIME, HOP_AIR } from '../ai/foot';
 import { AIM_LOCK, GUN_Y, HEAVY_AIM } from '../ai/gang';
+import { calm, look, muzzleOf, put, type Look } from './schuetze';
 import { ACT_BLINK, BLINK_TIME, BOSS_RAGE } from '../ai/lord';
 import { FADE_TIME } from '../ai/wraith';
 
@@ -74,6 +75,8 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
   for (const e of g.enemies) {
     const d = e.def;
     const lord = e.type === 'lord';
+    // (ein gefallener Schütze liegt schon da: drawBodies)
+    if (e.type === 'gunner' && e.state === S_DYING) continue;
     let name = e.state === S_WINDUP ? d.attack : d.frames[Math.floor(e.anim * d.animRate) & 1];
     if ((e.type === 'spitter' || e.type === 'ringer' || lord) && e.state === S_RECOVER) name = d.attack;
     let alpha = 1,
@@ -147,10 +150,7 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
     if (d.human) {
       // die Bande im Turm: Posten stehen still; wer feuert, zeigt sein Mündungsfeuer
       if (e.post && e.state !== S_WINDUP) name = d.frames[0];
-      if (e.type === 'gunner') {
-        if (e.fuse > 0) name = 'gunnerF';
-        else if (e.state === S_RECOVER && e.volley > 0) name = d.attack;
-      } else if (e.type === 'heavy') {
+      if (e.type === 'heavy') {
         if (e.fuse > 0) name = 'heavyF';
         else if (e.state === S_RECOVER && e.act === 1 && e.t < 0.3) name = d.attack;
         // der Kolbenhieb: er reckt sich
@@ -326,29 +326,51 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
         r.add.disc(rx, rz, e.x, ey, e.z, 0.6 * k, 1, 0.6, 0.35, 0.8 * k);
       }
     }
+    // der Schütze ist eine gezeichnete Figur mit eigenen Bildern (draw/schuetze.ts)
+    const man: Look | null = e.type === 'gunner' ? look(r, cam, e, time, rx, rz) : null;
     if (d.human && e.state === S_WINDUP && (e.type === 'gunner' || (e.type === 'heavy' && e.act === 1))) {
       // er legt an: beim Schützen ein Laservisier, das dem Spieler folgt und dann einrastet – der
       // Brecher hebt die Flinte, an ihrer Mündung glimmt es auf
       const k = Math.min(1, e.t / (e.type === 'gunner' ? d.windup : HEAVY_AIM));
       const locked = k >= AIM_LOCK;
-      const my = y + GUN_Y * d.h;
-      const mx = e.x + e.leapX * 0.36 * d.w,
+      let my = y + GUN_Y * d.h,
+        mx = e.x + e.leapX * 0.36 * d.w,
         mz = e.z + e.leapZ * 0.36 * d.w;
-      if (e.type === 'gunner') {
-        let len = A.ray(mx, mz, e.leapX, e.leapZ, 24, A.shot);
-        // läuft der Strich auf die Kamera zu, endet er kurz davor (sonst füllte er das Bild)
-        const along = (cam.x - mx) * e.leapX + (cam.z - mz) * e.leapZ;
-        const off = Math.abs((cam.x - mx) * e.leapZ - (cam.z - mz) * e.leapX);
-        if (along > 0 && along < len && off < 0.45) len = Math.max(0.1, along - 0.55);
+      if (man) {
+        ({ x: mx, y: my, z: mz } = muzzleOf(cam, man, rx, rz, e.x, y, e.z));
+        let len = A.ray(e.x, e.z, e.leapX, e.leapZ, 24, A.shot),
+          ty = y + GUN_Y * d.h;
+        // läuft der Strich auf die Kamera zu, endet er kurz davor auf der Brust (sonst füllte er das Bild)
+        const along = (cam.x - e.x) * e.leapX + (cam.z - e.z) * e.leapZ;
+        const off = Math.abs((cam.x - e.x) * e.leapZ - (cam.z - e.z) * e.leapX);
+        const onMe = along > 0 && along < len && off < 0.45;
+        if (onMe) {
+          len = Math.max(0.5, along - 0.5);
+          ty = cam.y - 0.3;
+        }
         const fl = locked ? 0.75 + 0.25 * Math.sin(time * 70) : 1;
-        r.add.beam(mx, my, mz, mx + e.leapX * len, my, mz + e.leapZ * len, cam.x, cam.y, cam.z, locked ? 0.016 : 0.008, LASER[0], LASER[1], LASER[2], (locked ? 0.85 : 0.3 + 0.3 * k) * fl);
+        const bx = e.x + e.leapX * len,
+          bz = e.z + e.leapZ * len;
+        // auf dem Schirm überall gleich dünn: am Ende so viel schmaler, wie es näher ist
+        const wide = (locked ? 0.0042 : 0.0024) * (r.resScale > 1 ? 1 : 1.6);
+        r.add.beam(mx, my, mz, bx, ty, bz, cam.x, cam.y, cam.z, wide * Math.hypot(cam.x - mx, cam.z - mz), LASER[0], LASER[1], LASER[2], (locked ? 0.8 : 0.25 + 0.35 * k) * fl, wide * Math.max(0.4, Math.hypot(cam.x - bx, cam.z - bz)));
+        // (wer hineinsieht, den blendet er)
+        if (onMe) r.add.disc(rx, rz, mx, my, mz, locked ? 0.2 : 0.11, LASER[0], LASER[1], LASER[2], (locked ? 0.45 : 0.25) * fl);
         r.add.disc(rx, rz, mx, my, mz, locked ? 0.09 : 0.05, LASER[0], LASER[1], LASER[2], (locked ? 0.9 : 0.5) * fl);
       } else r.add.disc(rx, rz, mx, my, mz, 0.06 + 0.1 * k, MUZZLE[0], MUZZLE[1], MUZZLE[2], (0.25 + 0.5 * k) * (locked ? 0.7 + 0.3 * Math.sin(time * 60) : 1));
+    } else if (man && e.fuse > 0) {
+      // Mündungsfeuer des Schützen: das Feuer steht im Bild, hier nur sein Hof
+      const m = muzzleOf(cam, man, rx, rz, e.x, y, e.z);
+      r.add.disc(rx, rz, m.x, m.y, m.z, 0.34, MUZZLE[0], MUZZLE[1], MUZZLE[2], 0.34);
     } else if (d.human && e.fuse > 0 && e.state !== S_DYING) {
       // Mündungsfeuer: ein Lichtfleck vor dem Lauf
       r.add.disc(rx, rz, e.x + e.leapX * 0.4 * d.w, y + GUN_Y * d.h, e.z + e.leapZ * 0.4 * d.w, e.type === 'heavy' ? 0.3 : 0.17, MUZZLE[0], MUZZLE[1], MUZZLE[2], 0.6);
     }
-    r.world.billboard(r.rects[name], rx, rz, e.x, y + lift, e.z, d.w * sw, d.h * sh, tmpL, tint, body, flash, glow, flip);
+    // (er blitzt nur halb so hell auf wie die Brut: man soll sehen, wie es ihn reißt)
+    if (man) {
+      calm(tmpL);
+      put(r, cam, man, rx, rz, e.x, y, e.z, tmpL, tint, body, flash * 0.45, glow);
+    } else r.world.billboard(r.rects[name], rx, rz, e.x, y + lift, e.z, d.w * sw, d.h * sh, tmpL, tint, body, flash, glow, flip);
     if (e.veil > 0.01 && e.state !== S_DYING) {
       // im Dunkel glimmen nur seine Augen – und heller, sooft er blinzelt
       const p = Math.max(0, Math.sin(time * 2.3 + e.seed * 3));

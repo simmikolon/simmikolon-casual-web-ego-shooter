@@ -2,7 +2,8 @@
 // (Pixel-Look) und schickt sie dann durch Bloom und CRT-Shader auf den Schirm.
 import * as S from './shaders';
 import { MAX_LIGHTS, VISOR_K } from './shaders';
-import type { Atlas, Rect } from './atlas';
+import { Annex, type Atlas, type Rect } from './atlas';
+import type { Pix } from './pix';
 import { HELM_SHELL, VISOR_BEND, type VisorArt } from '../art/visor';
 import { GLYPH_W } from '../art/font';
 import { T, TILE } from '../art/tiles/ids';
@@ -415,6 +416,8 @@ export class FxBatch {
     g: number,
     b: number,
     a: number,
+    /** Breite am Ende (sonst überall gleich) */
+    widthB = width,
   ): void {
     if (this.n >= this.cap) return;
     const dx = bx - ax,
@@ -428,14 +431,18 @@ export class FxBatch {
       sy = dz * mx - dx * mz,
       sz = dx * my - dy * mx;
     const sl = Math.hypot(sx, sy, sz) || 1;
+    const k = widthB / sl;
+    const tx = sx * k,
+      ty = sy * k,
+      tz = sz * k;
     sx = (sx / sl) * width;
     sy = (sy / sl) * width;
     sz = (sz / sl) * width;
     const i = this.n++ * 4 * FX_STRIDE;
     this.v(i, ax - sx, ay - sy, az - sz, 0, 0, r, g, b, a, 0);
     this.v(i + FX_STRIDE, ax + sx, ay + sy, az + sz, 0, 0, r, g, b, a, 0);
-    this.v(i + FX_STRIDE * 2, bx + sx, by + sy, bz + sz, 0, 0, r, g, b, a, 0);
-    this.v(i + FX_STRIDE * 3, bx - sx, by - sy, bz - sz, 0, 0, r, g, b, a, 0);
+    this.v(i + FX_STRIDE * 2, bx + tx, by + ty, bz + tz, 0, 0, r, g, b, a, 0);
+    this.v(i + FX_STRIDE * 3, bx - tx, by - ty, bz - tz, 0, 0, r, g, b, a, 0);
   }
 }
 
@@ -669,6 +676,7 @@ export class Renderer {
   private bloom: Target[] = [];
 
   private atlasTex!: WebGLTexture;
+  private annex!: Annex;
   private atlasSize = 512;
   private tilesTex: WebGLTexture | null = null;
   /** alle Kacheln – und welche Lage der Textur jede von ihnen in der geladenen Karte hat (fehlt sie: -9) */
@@ -780,10 +788,24 @@ export class Renderer {
 
   // ---- Ressourcen
 
+  /** Nimmt im laufenden Spiel ein Bild in den Atlas auf; false = kein Platz mehr. */
+  addSprite(name: string, pix: Pix): boolean {
+    const at = this.annex.place(pix.w, pix.h);
+    if (!at) return false;
+    const gl = this.gl;
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.atlasTex);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, at.x, at.y, pix.w, pix.h, gl.RGBA, gl.UNSIGNED_BYTE, pix.d);
+    this.rects[name] = { x: at.x, y: at.y, w: pix.w, h: pix.h };
+    return true;
+  }
+
   setAtlas(atlas: Atlas): void {
     const gl = this.gl;
     this.atlasTex = gl.createTexture()!;
     this.atlasSize = atlas.size;
+    this.annex = new Annex(atlas.size, atlas.foot);
     gl.bindTexture(gl.TEXTURE_2D, this.atlasTex);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, atlas.size, atlas.size, 0, gl.RGBA, gl.UNSIGNED_BYTE, atlas.data);

@@ -12,23 +12,20 @@ const BLACK = ramp('#07080b', '#12141a', '#1e222b', '#2d323e', '#414857');
 const STEEL = ramp('#10131a', '#1f242e', '#343b48', '#4e5868', '#717d8d', '#9da8b6');
 const BAR = ramp('#2a3038', '#56606c', '#8d99a6', '#c9d2da');
 const WOOD = ramp('#2e170d', '#472313', '#63351c', '#82492a');
-/** Kapuzenpulli des Schlägers, Jacke des Schützen, Panzerung des Brechers */
+/** Kapuzenpulli des Schlägers, Panzerung des Brechers */
 const MAROON = ramp('#1c080b', '#340e12', '#52171c', '#742428', '#963a38');
-const OLIVE = ramp('#14180c', '#252c14', '#39431f', '#50602c', '#6c8040');
 const ARMOR = ramp('#0e141d', '#1a2634', '#2a3b50', '#3f566f', '#5b7791', '#84a0b8');
 const DENIM = ramp('#0b101c', '#141d30', '#1f2c47', '#2c3d60');
-const KHAKI = ramp('#17140e', '#2b261a', '#433b28', '#5d5338');
 const GREY = ramp('#0e1014', '#1b1e25', '#2b2f39', '#3e4350');
-/** Was leuchtet: Augen im Sehschlitz, Nachtsichtbrille, Visier, Mündungsfeuer */
+/** Was leuchtet: Augen im Sehschlitz, Visier, Mündungsfeuer */
 const EYE = emi('#f0f0e8');
-const NVG = [emi('#1f8a3c'), emi('#5dff8a'), emi('#d6ffe0')];
 const VISOR = [emi('#8a1410'), emi('#ff3b30'), emi('#ffb0a0')];
 const FLASH = [emi('#ff7a18'), emi('#ffc24a'), emi('#fff4c0')];
 const HAZ = hex('#e0a020');
 const LEAF = ramp('#0b2414', '#14401f', '#1f602c', '#2f8a3c', '#52b356');
 
-type Arm = 'bar' | 'smg' | 'shotgun';
-type Head = 'mask' | 'cap' | 'helm';
+type Arm = 'bar' | 'shotgun';
+type Head = 'mask' | 'helm';
 
 interface Kit {
   /** Kantenlänge der Tafel und Maßstab gegenüber dem Entwurf auf 32 Pixeln */
@@ -155,23 +152,6 @@ function man(kit: Kit, pose: number): Pix {
     // Kimme und Korn darüber
     p.rect(X(15.6), Y(gy - r - 1), 1, Math.max(1, Math.round(k)), STEEL[5]);
     if (pose === 3) muzzle(p, X(16), Y(gy), (kit.arm === 'shotgun' ? 3.6 : 2.6) * k);
-  } else if (kit.arm === 'smg') {
-    // im Gehen: die Maschinenpistole schräg vor der Brust, Mündung nach unten
-    cap(20.9, sh, 22.3, 17.2 + bob, 1.7, 1.5, sleeve);
-    cap(22.3, 17.2 + bob, 19.4, 17.4 + bob, 1.5, 1.3, sleeve);
-    cap(11.1, sh, 9.9, 17.4 + bob, 1.7, 1.5, sleeve);
-    cap(9.9, 17.4 + bob, 12.6, 19.2 + bob, 1.5, 1.3, sleeve);
-    const g0x = 10.4,
-      g0y = 20.6 + bob,
-      g1x = 21,
-      g1y = 15.8 + bob;
-    for (let o = 0; o < 2; o++) p.line(X(g0x), Y(g0y + o), X(g1x), Y(g1y + o), o ? STEEL[1] : STEEL[3]);
-    p.line(X(g0x), Y(g0y + 2), X(g1x - 3), Y(g1y + 3.4), STEEL[1]);
-    // Magazin
-    p.line(X(15), Y(18.6 + bob), X(15.8), Y(22 + bob), STEEL[2]);
-    p.line(X(16), Y(18.6 + bob), X(16.8), Y(22 + bob), STEEL[0]);
-    p.ball(X(19.2), Y(17.6 + bob), 1.4 * k, 1.4 * k, glove);
-    p.ball(X(12.8), Y(19.6 + bob), 1.4 * k, 1.4 * k, glove);
   } else {
     // im Gehen: die Flinte quer vor dem Bauch, Mündung nach unten links
     cap(20.9, sh, 22.6, 17.6 + bob, 1.8, 1.6, sleeve);
@@ -192,7 +172,7 @@ function man(kit: Kit, pose: number): Pix {
 
   // ---- Kopf
   const hy = 7.6 + bob + (pose >= 2 && kit.arm !== 'bar' ? 0.8 : 0);
-  p.rect(X(15), Y(10.4 + bob), Math.round(2.2 * k), Math.round(2 * k), kit.head === 'cap' ? SKIN[1] : BLACK[1]);
+  p.rect(X(15), Y(10.4 + bob), Math.round(2.2 * k), Math.round(2 * k), BLACK[1]);
   if (kit.head === 'mask') {
     // Kapuze, darunter die Sturmhaube: nur der Sehschlitz ist frei
     p.ball(X(16), Y(hy + 0.2), 4.5 * k, 4.7 * k, coat);
@@ -204,18 +184,6 @@ function man(kit: Kit, pose: number): Pix {
       // er brüllt beim Ausholen
       p.rect(X(15), Y(hy + 2.2), Math.round(2.4 * k), 1, SKIN[0]);
     }
-  } else if (kit.head === 'cap') {
-    // Wollmütze, Nachtsichtbrille, Tuch vor dem Mund
-    p.ball(X(16), Y(hy + 0.6), 3.3 * k, 3.6 * k, SKIN);
-    p.ball(X(16), Y(hy - 1.6), 3.7 * k, 2.7 * k, GREY);
-    p.rect(X(12.6), Y(hy - 0.2), Math.round(6.9 * k), 1, GREY[0]);
-    p.rect(X(13), Y(hy + 0.2), Math.round(6.2 * k), Math.max(1, Math.round(1.8 * k)), BLACK[1]);
-    for (const x of [13.6, 16.8]) {
-      p.rect(X(x), Y(hy + 0.4), Math.round(2 * k), Math.max(1, Math.round(1.4 * k)), NVG[1]);
-      p.set(X(x + 0.6), Y(hy + 0.6), NVG[2]);
-    }
-    p.rect(X(13.4), Y(hy + 2.4), Math.round(5.4 * k), Math.round(1.8 * k), MAROON[2]);
-    p.rect(X(13.4), Y(hy + 2.4), Math.round(5.4 * k), 1, MAROON[3]);
   } else {
     // Helm mit Visier: dahinter glimmt es rot
     p.ball(X(16), Y(hy), 4.3 * k, 4.4 * k, ARMOR);
@@ -233,7 +201,6 @@ function man(kit: Kit, pose: number): Pix {
 }
 
 const THUG: Kit = { size: 32, k: 1, bulk: 1, coat: MAROON, vest: null, pants: DENIM, head: 'mask', arm: 'bar' };
-const GUNNER: Kit = { size: 32, k: 1, bulk: 1, coat: OLIVE, vest: BLACK, pants: KHAKI, head: 'cap', arm: 'smg' };
 const HEAVY: Kit = { size: 40, k: 1.25, bulk: 1.16, coat: ARMOR, vest: BLACK, pants: GREY, head: 'helm', arm: 'shotgun' };
 
 /** Eine Kugel im Flug: ein Funke mit hellem Kern. */
@@ -397,14 +364,10 @@ function upArrow(frame: number): Pix {
 
 export function turmSprites(): Record<string, Pix> {
   const s: Record<string, Pix> = {};
-  // die Bande: zwei Bilder im Gang, „A“ = ausgeholt bzw. angelegt, „F“ = im Feuer
+  // die Bande (der Schütze steht in schuetze.ts): zwei Bilder im Gang, „A“ = ausgeholt bzw. angelegt, „F“ = im Feuer
   s.thug0 = man(THUG, 0);
   s.thug1 = man(THUG, 1);
   s.thugA = man(THUG, 2);
-  s.gunner0 = man(GUNNER, 0);
-  s.gunner1 = man(GUNNER, 1);
-  s.gunnerA = man(GUNNER, 2);
-  s.gunnerF = man(GUNNER, 3);
   s.heavy0 = man(HEAVY, 0);
   s.heavy1 = man(HEAVY, 1);
   s.heavyA = man(HEAVY, 2);

@@ -1126,6 +1126,19 @@ Möbel halten keine Kugel auf** – Schreibtische, Tresen, Sofas, Kisten, weder 
 **hohe sind Deckung**: Stellwände, Schränke, Kopierer, Automaten und die Säulen. Wer fällt, sackt zusammen, statt
 in Pixel zu zerfallen.
 
+Der **Schütze** ist als einziger Gegner voll durchanimiert (als Probe, wie weit das trägt): Mütze, Nachtsichtgerät,
+rotes Halstuch, Weste mit Magazinen, Funkgerät, Rucksack, Knieschoner, Maschinenpistole. Man sieht ihn aus acht
+Richtungen – also auch von hinten. Er geht Streife und sieht sich um, rennt, weicht seitwärts und rückwärts aus, ohne
+den Blick vom Spieler zu nehmen, legt in vier Bildern an, feuert mit Rückstoß, Hülsen und Mündungslicht auf der eigenen
+Kleidung, zuckt bei Treffern an Schultern und Bauch und stirbt auf vier Arten: rückwärts, auf die Knie und vornüber,
+herumgerissen oder (Explosion) im Überschlag. Welche, hängt davon ab, was ihn traf und von wo. Tote bleiben 22 Sekunden
+liegen, höchstens 18. Der Schritt folgt dem Weg, den er zurücklegt: kein Fuß rutscht. `?zoo=schuetze` führt alles vor.
+
+Gezeichnet wird er nicht von Hand, sondern als Gliederpuppe (`src/art/puppe.ts`): Posen aus Gelenken, in groben
+Pixeln schattiert, mit Umriss und Schlagschatten. Das ergibt gut 500 Bilder in zwei Größen. Jedes entsteht erst, wenn
+man es zum ersten Mal sieht (etwa 0,6 ms), und kommt in den freien Teil des Atlas (`Renderer.addSprite`) – der Start
+wird nicht langsamer, und das Grundspiel merkt davon nichts.
+
 Statt des Altars hat jede Etage ein **Depot** (ein Stapel Kisten; ab Etage 3 zieht es mit jeder Welle in den
 Flügel um, der gerade aufgegangen ist): dort liegt von Anfang an ein Kern, nach jedem
 Schub der Verstärkung ein neuer (`KERN AM DEPOT!`). Sonderwaffen liegen aus wie in den Arenen. Was es im Turm
@@ -1384,6 +1397,7 @@ src/
                    verwaltung.ts: ... die des Achtzigerjahre-Büros (Türen, Bäume, Terminals)
                    forum.ts: ... und die des Forums (Waschräume, Küche, Aufenthaltsraum, Bühne)
                    erdgeschoss.ts: ... und die der Großen Halle (Art déco, Leuchtschriften, Pflanzen, Straße)
+                   puppe.ts: Gliederpuppen, aus denen Pixelbilder werden; schuetze.ts: der Schütze und seine Posen
     tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (turm.ts, verwaltung.ts, forum.ts, erdgeschoss.ts: der Büroturm),
                    Geteiltes in common.ts, die Kachelnummern in ids.ts
   gfx/             Renderer, Shader, Atlas
@@ -1438,7 +1452,8 @@ src/
     draw/          Zeichnen, was in keine der Klassen oben gehört: brood.ts (die Monster samt Fürst:
                    Haltung, Schein, Mal, Schatten), loot.ts (Beute und Lichtsäulen), lamps.ts (Fackeln,
                    Laternen, Kristalle), effects.ts (Blutflecken, Leuchtspuren, Kettenblitze, Ringe,
-                   Feuerbälle), theme.ts (Farbstimmung samt Blutmond und Finsternis)
+                   Feuerbälle), theme.ts (Farbstimmung samt Blutmond und Finsternis),
+                   schuetze.ts (Schütze: welches Bild er zeigt, Schritt, Streife, die Toten)
     helm.ts        Helm-Visier: Sitz und Federung der Brille, Bewegungsunschärfe,
                    Sprünge im Glas, Blut, das daran herunterläuft und trocknet
     particles.ts   Partikel
@@ -1787,7 +1802,7 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   `?zoo=blitz`: die Male der Blitze in vier Stadien,
   `?zoo=brocken`: Glutbrocken der Hölle in vier Stadien samt zwei Brandherden (ohne Monster),
   `?zoo=waffen`: die fünf Sonderwaffen am Boden, `?zoo=bande`: Schläger, Schütze und Brecher des Turmsturms
-  im Gang und im Angriff, `?zoo=leer`: nur die Arena)
+  im Gang und im Angriff, `?zoo=schuetze`: der Schütze in allen Bewegungen (am besten mit `&modus=turm&etage=0`), `?zoo=leer`: nur die Arena)
 - `&at=16,27,-90` – stellt den Spieler an diese Stelle (x, z, Blickrichtung in
   Grad); `&gitter=zu` lässt alle Fallgitter herab; `&nohud` blendet das HUD
   aus (für Bilder). In der Nebelklamm laufen nach `&at` noch ein paar

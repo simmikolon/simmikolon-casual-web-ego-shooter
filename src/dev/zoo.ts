@@ -1,6 +1,7 @@
 // Der Zoo (?zoo, ?zoo=neu, …): stellt Monster und Beute für Sichtprüfungen vor den Spieler.
 import { IDLE } from '../app/controls';
 import { CORE_KINDS, WEAPON_KINDS } from '../game/data/arms';
+import { figureOf } from '../game/draw/schuetze';
 import type { Game } from '../game/game';
 import { METEOR_R } from '../game/mechanics/hell';
 import { params } from '../params';
@@ -24,6 +25,14 @@ export function fillZoo(g: Game): void {
   } else if (params.get('zoo') === 'bande') {
     // ?zoo=bande: die Besatzung des Turms – Schläger, Schütze und Brecher im Lauf, daneben dieselben im Anschlag
     (['thug', 'gunner', 'heavy', 'thug', 'gunner', 'heavy'] as const).forEach((t, i) => g.brood.spawn(t, s.x - 3.9 + i * 1.5 + (i > 2 ? 0.5 : 0), s.z - 4.2));
+  } else if (params.get('zoo') === 'schuetze') {
+    // ?zoo=schuetze: der Schütze führt alles vor, was er kann – hinten Wache, Gang, Lauf und Seitschritt, vorn Feuer, Treffer und seine Tode
+    (['wache', 'gehen', 'rennen', 'seit', 'vor', 'feuer', 'treffer', 'todR', 'todK', 'todD', 'todX'] as const).forEach((m, i) => {
+      const back = i < 5;
+      const e = g.brood.spawn('gunner', s.x + (back ? (i - 2) * 1.5 : (i - 7.5) * 1.3), s.z - (back ? 5.4 : 3.8));
+      figureOf(e).demo = m;
+      e.seed = i * 0.4;
+    });
   } else if (params.get('zoo') === 'waffen') {
     // ?zoo=waffen: die fünf Sonderwaffen liegen nebeneinander bereit
     WEAPON_KINDS.forEach((k, i) => g.pickups.push({ x: s.x - 3.2 + i * 1.6, y: 0.45, z: s.z - 3.6, kind: 'arm', core: 'split', arm: k, t: i * 0.7, ttl: 1e9, orbit: false, homing: false }));
@@ -42,7 +51,7 @@ export function fillZoo(g: Game): void {
   // die neue Brut hält für das Bild still: zurück in die Reihe, nachdem sie erschienen ist
   const grauen = params.get('zoo') === 'grauen',
     schwarm = params.get('zoo') === 'schwarm',
-    bande = params.get('zoo') === 'bande';
+    bande = params.get('zoo') === 'bande' || params.get('zoo') === 'schuetze';
   const row = params.get('zoo') === 'neu' || params.get('zoo') === 'wichte' || grauen || schwarm || bande ? g.enemies.map((e) => ({ e, x: e.x, z: e.z })) : [];
   // ... und wo keine Monster stehen sollen, schickt die Regie auch im Vorlauf keine
   if (params.get('zoo') === 'leer' || params.get('zoo') === 'brocken') g.director.off = true;
@@ -69,7 +78,7 @@ export function fillZoo(g: Game): void {
       }
     });
   }
-  if (bande) {
+  if (params.get('zoo') === 'bande') {
     // fürs Bild: die zweite Reihe holt aus bzw. zielt – der Schütze hat den Laser schon fest, der Brecher legt die Flinte an
     row.forEach((o, i) => {
       const e = o.e;

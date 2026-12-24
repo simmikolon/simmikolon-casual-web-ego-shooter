@@ -10,6 +10,7 @@ import type { Enemy } from '../entities';
 import type { Game } from '../game';
 import { angDiff, clamp, rand } from '../../core/util';
 import { S_CHASE, S_DYING, S_RECOVER, S_WINDUP } from '../common';
+import { animate, fall, fired, stir, stroll, type Body } from '../draw/schuetze';
 import { tmpDir } from './common';
 
 /** Shot.kind der Kugeln */
@@ -59,12 +60,16 @@ export class Gang {
   private shoutT = 0;
   /** wie viele Posten noch nichts ahnen (für Anzeige und Auswertung) */
   idle = 0;
+  /** gefallene Schützen: sie bleiben eine Weile liegen */
+  readonly bodies: Body[] = [];
 
   constructor(private readonly g: Game) {}
 
   /** Einmal je Bild, vor der Schleife über alle. */
   tick(dt: number): void {
     const g = this.g;
+    for (const e of g.enemies) if (e.type === 'gunner' && e.state !== S_DYING) animate(g, e, dt);
+    if (this.bodies.length) stir(g, this.bodies, dt);
     // (Posten gibt es nur im Turm: in den Arenen bleibt hier alles, wie es ist)
     if (!g.tower.on) return;
     this.noise = g.gun.muzzle > 0.6;
@@ -102,7 +107,10 @@ export class Gang {
         wake = g.arena.los(e.x, e.z, g.x, g.z, g.arena.shot);
       }
     }
-    if (!wake) return true;
+    if (!wake) {
+      if (e.type === 'gunner') stroll(g, e, dt);
+      return true;
+    }
     this.wake(e);
     return false;
   }
@@ -138,6 +146,11 @@ export class Gang {
     for (const o of this.g.enemies) if (o.post && o.aim <= 0 && o.state !== S_DYING) o.aim = rand(0.2, 1.6);
   }
 
+  /** Einer ist gefallen: der Schütze hinterlässt einen Toten (die anderen sacken noch einfach zusammen). */
+  falls(e: Enemy): void {
+    if (e.type === 'gunner') this.bodies.push(fall(this.g, e));
+  }
+
   // ---- Schütze
 
   /** Eine Kugel aus dem Lauf von e, in Richtung a. */
@@ -149,7 +162,7 @@ export class Gang {
     // steht der Spieler deutlich höher oder tiefer (Freitreppe, Empore), zielt er hinauf bzw. hinab
     const dy = g.y - e.y;
     const vy = Math.abs(dy) > 0.3 ? (clamp(dy + 0.5 - GUN_Y, -4, 4) / Math.max(1.5, Math.hypot(g.x - e.x, g.z - e.z))) * sv : 0;
-    g.shots.list.push({ x: e.x + cx * 0.42, y: e.y + GUN_Y, z: e.z + cz * 0.42, vx: cx * sv, vy, vz: cz * sv, life, kind: BULLET, dmg });
+    g.shots.list.push({ x: e.x + cx * 0.42, y: e.y + GUN_Y, z: e.z + cz * 0.42, vx: cx * sv, vy, vz: cz * sv, life, kind: BULLET, dmg, side: e.type === 'gunner' ? 0.13 : 0 });
   }
 
   gunner(e: Enemy, dt: number, dist: number, ux: number, uz: number, nx: number, nz: number, spd: number, fast: boolean): void {
@@ -167,7 +180,9 @@ export class Gang {
         e.wheelT = rand(0.9, 2.4);
         e.wheel = Math.random() < 0.5 ? 1 : -1;
       }
-      if (!clear || dist > GUN_FAR) {
+      // (act: 0 = er läuft, 1 = er weicht aus und behält den Spieler im Auge)
+      e.act = !clear || dist > GUN_FAR ? 0 : 1;
+      if (e.act === 0) {
         wx = nx * spd;
         wz = nz * spd;
       } else if (dist < GUN_NEAR) {
@@ -205,6 +220,7 @@ export class Gang {
         e.aim += clamp(angDiff(Math.atan2(uz, ux), e.aim), -GUN_TURN, GUN_TURN);
         this.bullet(e, e.aim + rand(-GUN_SPREAD, GUN_SPREAD), GUN_SPEED, 1.7, d.damage);
         e.fuse = 0.07;
+        fired(g, e);
         g.sfx.gunfire(g.volAt(e.x, e.z));
       }
     } else if (e.t >= GUN_BURST * GUN_GAP + d.recover) {

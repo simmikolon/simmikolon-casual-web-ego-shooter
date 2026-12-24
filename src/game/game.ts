@@ -68,6 +68,7 @@ import { Vortices } from './weapons/vortex';
 import { Wisps } from './weapons/wisps';
 // Was draw() zeichnet, ohne dass es zu einer Mechanik, einem Monster oder einer Waffe gehört
 import { broodLights, drawBrood } from './draw/brood';
+import { drawBodies, STAIN } from './draw/schuetze';
 import { drawArcs, drawDecals, drawFlashes, drawRings, drawTracers, flashLights, ringLights } from './draw/effects';
 import { Lamps } from './draw/lamps';
 import { altarLoot, drawAltarBeam, drawLoot, lootLights } from './draw/loot';
@@ -1181,6 +1182,8 @@ export class Game {
     if (byPlayer && e.type === 'lord' && !this.discharge.killMul) this.addHeat(HEAT_LORD * Math.min(dmg, e.hp));
     e.hp -= dmg;
     e.flash = 1;
+    // (die Bande: wen eine Explosion erfasst, der fällt anders als unter Kugeln)
+    if (e.def.human) e.struck = breaker;
     e.kx += dx * e.def.knock;
     e.kz += dz * e.def.knock;
     // wer auf eine Rotte schießt, hat sie am Hals
@@ -1224,6 +1227,7 @@ export class Game {
     // (im Turm hören es die Posten nebenan, wenn einer fällt – und spätestens jetzt ist Alarm)
     if (d.human) {
       this.gang.cry(e.x, e.z);
+      this.gang.falls(e);
       this.tower.fell(e.x, e.z);
     }
     const cy = e.y + d.fly + d.h * 0.5;
@@ -1233,7 +1237,7 @@ export class Game {
     this.parts.burst(e.x, cy, e.z, big ? 14 : 5, WHITE, 3, 0.35, 0.05, 2);
     const splats = big ? 5 : d.minor ? 1 : 2;
     for (let i = 0; i < splats; i++) {
-      this.addDecal(e.x + rand(-0.5, 0.5) * d.w, e.z + rand(-0.5, 0.5) * d.w, rand(0.45, 0.95) * (big ? 1.5 : 1), d.gore);
+      this.addDecal(e.x + rand(-0.5, 0.5) * d.w, e.z + rand(-0.5, 0.5) * d.w, rand(0.45, 0.95) * (big ? 1.5 : 1), e.type === 'gunner' ? STAIN : d.gore);
     }
     this.flashes.push({ x: e.x, y: cy, z: e.z, radius: big ? 7 : 3.6, col: d.gore, t: 0, life: big ? 0.45 : 0.22, ball: 0 });
     this.spurt(e.x, cy, e.z, big ? 2.2 : d.minor ? 0.45 : 1, d.gore);
@@ -2067,6 +2071,7 @@ export class Game {
     // ---- was am Boden liegt, darauf die Monster
     drawDecals(this, r);
     this.toad.drawPuddles(r, time);
+    if (this.gang.bodies.length) drawBodies(r, cam, this.gang.bodies, rx, rz);
     drawBrood(this, r, cam, time, rx, rz);
 
     // ---- was sie werfen und rufen, und die Beute

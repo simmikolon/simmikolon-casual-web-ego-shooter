@@ -1671,6 +1671,18 @@ export class Audio {
     this.tone('square', 210, 70, t, 0.05, 0.16 * vol, this.sfxBus);
   }
 
+  /** Einer schlägt hin: ein dumpfer Aufprall, darauf klappert die Waffe über den Boden. */
+  sack(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone('sine', 105, 44, t, 0.13, 0.34 * vol, this.sfxBus);
+    this.burst('lowpass', 700, 0.7, t, 0.12, 0.3 * vol, this.sfxBus, 180);
+    [0.05, 0.13, 0.18].forEach((d, i) => {
+      this.burst('bandpass', 2700 - i * 420, 3.2, t + d, 0.045, (0.13 - i * 0.03) * vol, this.sfxBus);
+      this.tone('triangle', 1250 - i * 190, 880 - i * 120, t + d, 0.05, (0.05 - i * 0.012) * vol, this.sfxBus);
+    });
+  }
+
   /** Ein Posten hat den Spieler bemerkt: ein kurzer, scharfer Ruf. */
   shout(vol: number): void {
     if (!this.ctx) return;
