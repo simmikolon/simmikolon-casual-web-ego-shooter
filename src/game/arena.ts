@@ -1,6 +1,7 @@
 // Arenen: Geometrie-Aufbau, Kollision, Sichtlinien und Wegfindung. Die Karten selbst stehen in arenas/.
 import { T } from '../art/tiles/ids';
 import type { ArenaDef, FallDef, LightDef, PropDef, Rod, StringDef } from './arena-def';
+import { type Bake, bakeLights } from './bake';
 
 /** Textur – fest oder je Zelle gewählt; bei Wänden nennt (dx, dz) die Richtung, in der man auf sie blickt */
 export type Tex = number | ((x: number, z: number, dx: number, dz: number) => number);
@@ -307,6 +308,8 @@ export class Arena {
   readonly lightMap: Uint8Array;
   readonly mesh: Float32Array;
   readonly lights: LightDef[];
+  /** Festes Licht der Karte (ArenaDef.fixed) – null, wenn sie keines hat */
+  readonly bake: Bake | null;
   readonly props: PropDef[];
   readonly strings: StringDef[];
   /** Hat die Arena Kulisse – Requisiten, Lichterketten, Getier, Lichter mit eigener Betriebsart? */
@@ -490,7 +493,8 @@ export class Arena {
       this.lightMap[i * 4] = this.occ[i];
       this.lightMap[i * 4 + 1] = Math.round(this.glow[i] * 255);
       this.lightMap[i * 4 + 2] = Math.round(this.glow2[i] * 255);
-      this.lightMap[i * 4 + 3] = 255;
+      // (die Bodenhöhe: über tieferem Boden zeigt der Spiegel nichts, siehe SPRITE_VS)
+      this.lightMap[i * 4 + 3] = def.mirrors ? Math.round(this.base[i] * 20) : 255;
     }
     this.mesh = this.buildMesh();
     if (this.hasMist) this.buildMist();
@@ -498,6 +502,7 @@ export class Arena {
     this.doors = this.findDoors();
     for (const d of this.doors) this.setDoor(d, true);
     this.lights = def.lights(this);
+    this.bake = def.fixed ? bakeLights(this, def.fixed(this)) : null;
     this.props = def.props ? def.props(this) : [];
     this.strings = def.strings ? def.strings(this) : [];
     this.hasScene = this.props.length > 0 || this.strings.length > 0 || !!def.beacon || !!def.critters || !!def.deep || this.lights.some((l) => l.mode !== undefined);
@@ -508,6 +513,37 @@ export class Arena {
     const c = this.cells[this.def.map[z][x]];
     if (!c) throw new Error(`Unbekanntes Kartenzeichen "${this.def.map[z][x]}"`);
     return c;
+  }
+
+  // ---- Festes Licht, polierter Boden
+
+  /** Welcher Boden sich spiegelt, wenn die Kamera hier steht, und wie stark – zum Rand seines Rechtecks hin verliert es sich */
+  mirrorAt(x: number, z: number): { y: number; k: number } | null {
+    for (const m of this.def.mirrors ?? []) {
+      const d = Math.min(x - m.x0, m.x1 - x, z - m.z0, m.z1 - z);
+      if (d > 0) return { y: m.y, k: m.k * Math.min(1, d / 1.2) };
+    }
+    return null;
+  }
+
+  /** Die Deckenhöhen, die auf der Karte vorkommen */
+  roofs(): Set<number> {
+    return new Set(this.ceilY);
+  }
+
+  /** Steckt der Punkt in einer Wand, einem Möbel, über einer Decke oder in einer (geschlossenen) Tür? */
+  blocked(x: number, y: number, z: number): boolean {
+    const cx = Math.floor(x),
+      cz = Math.floor(z);
+    if (cx < 0 || cz < 0 || cx >= this.w || cz >= this.h) return true;
+    const i = cz * this.w + cx;
+    const c = this.cell(cx, cz);
+    if (c.solid) {
+      if (y < this.base[i] + c.height) return true;
+      const roof = typeof c.roofY === 'number' ? c.roofY : c.roofY ? c.roofY(cx, cz) : 0;
+      return roof > 0 && y > roof;
+    }
+    return c.door === true || y < this.floor[i] || (this.ceilY[i] > 0 && y > this.ceilY[i]);
   }
 
   // ---- Fallgitter

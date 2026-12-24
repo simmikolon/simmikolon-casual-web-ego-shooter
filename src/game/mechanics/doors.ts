@@ -141,7 +141,8 @@ export class Doors {
       if (slide) {
         const look = this.look(d);
         const side = (d.axis === 0 ? cam.x - d.x : cam.z - d.z) >= 0 ? 1 : -1;
-        if (look.swing) this.drawSwing(r, d, r.rects[look.sprite], side);
+        if (look.whole) this.drawWhole(r, d, r.rects[look.sprite], side);
+        else if (look.swing) this.drawSwing(r, d, r.rects[look.sprite], side);
         else this.drawSlide(r, d, r.rects[look.sprite], side);
         if (look.lamp) this.drawLamp(r, d, rune, d.locked ? DOOR_LOCKED : tintOf ? tintOf(d.x, d.z) : DOOR_RUNE, time);
         continue;
@@ -194,7 +195,8 @@ export class Doors {
   private drawSwing(r: Renderer, d: Door, rect: Renderer['rects'][string], side: number): void {
     const A = this.g.arena;
     const L = r.lights;
-    const top = d.height;
+    const base = A.groundAt(d.x, d.z);
+    const top = base + d.height;
     const n = d.cells.length;
     // sanft anlaufen und ausschwingen
     const e = d.pos * d.pos * (3 - 2 * d.pos);
@@ -208,8 +210,8 @@ export class Doors {
       // die linke Hälfte hängt links, die rechte (ihr Spiegelbild) rechts
       const right = n > 1 && k >= n / 2;
       const s = right ? -1 : 1;
-      if (d.axis === 0) L.sample(cx + 0.5 + side * 0.5, 0.9, cz + 0.5, tmpL, 0.07);
-      else L.sample(cx + 0.5, 0.9, cz + 0.5 + side * 0.5, tmpL, 0.07);
+      if (d.axis === 0) L.sample(cx + 0.5 + side * 0.5, base + 0.9, cz + 0.5, tmpL, 0.07);
+      else L.sample(cx + 0.5, base + 0.9, cz + 0.5 + side * 0.5, tmpL, 0.07);
       // Band (h) und freie Kante (f), längs (a: durch die Tür) und quer (b) zum Durchgang
       const hb = right ? 1 - LEAF_REST * e : LEAF_REST * e,
         ha = 0.03;
@@ -220,12 +222,41 @@ export class Doors {
       const oa = cs * LEAF,
         ob = -s * sn * LEAF;
       const quad = (a0: number, b0: number, a1: number, b1: number, u0: number, u1: number): void => {
-        if (d.axis === 0) r.world.wallQuad(rect, cx + a0, cz + b0, cx + a1, cz + b1, 0, top, u0, 0, u1, rect.h, tmpL);
-        else r.world.wallQuad(rect, cx + b0, cz + a0, cx + b1, cz + a1, 0, top, u0, 0, u1, rect.h, tmpL);
+        if (d.axis === 0) r.world.wallQuad(rect, cx + a0, cz + b0, cx + a1, cz + b1, base, top, u0, 0, u1, rect.h, tmpL);
+        else r.world.wallQuad(rect, cx + b0, cz + a0, cx + b1, cz + a1, base, top, u0, 0, u1, rect.h, tmpL);
       };
       quad(ha, hb, fa, fb, 0, rect.w);
       quad(ha + oa, hb - ob, fa + oa, fb - ob, 0, rect.w);
       quad(fa, fb, fa + oa, fb - ob, rect.w - 2, rect.w - 1);
+    }
+  }
+
+  /** Ein Tor aus zwei Hälften, die zusammen ein Bild zeigen: sie fahren auseinander, jede in ihre Seite der Wand. */
+  private drawWhole(r: Renderer, d: Door, rect: Renderer['rects'][string], side: number): void {
+    const base = this.g.arena.groundAt(d.x, d.z);
+    const n = d.cells.length;
+    const half = rect.w / 2;
+    // schwer: es läuft langsam an und bremst ab
+    const go = d.pos * d.pos * (3 - 2 * d.pos) * (1 - DOOR_REST * 0.6) * half;
+    const px = rect.w / n;
+    for (const right of [false, true]) {
+      // (Zelle für Zelle, damit das Licht über die Fläche wandert)
+      for (let k = 0; k < n / 2; k++) {
+        const u0 = right ? half + k * px : Math.max(go, k * px),
+          u1 = right ? Math.min(rect.w - go, half + (k + 1) * px) : (k + 1) * px;
+        if (u1 <= u0) continue;
+        const o = right ? go : -go;
+        const a = ((u0 + o) / rect.w - 0.5) * 2 * d.half,
+          b = ((u1 + o) / rect.w - 0.5) * 2 * d.half;
+        const off = side * 0.3;
+        if (d.axis === 0) {
+          r.lights.sample(d.x + side * 0.9, base + 1, d.z + (a + b) / 2, tmpL, 0.07);
+          r.world.wallQuad(rect, d.x + off, d.z + a, d.x + off, d.z + b, base, base + d.height, u0, 0, u1, rect.h, tmpL);
+        } else {
+          r.lights.sample(d.x + (a + b) / 2, base + 1, d.z + side * 0.9, tmpL, 0.07);
+          r.world.wallQuad(rect, d.x + a, d.z + off, d.x + b, d.z + off, base, base + d.height, u0, 0, u1, rect.h, tmpL);
+        }
+      }
     }
   }
 

@@ -8,12 +8,13 @@
 // Flügel einer Etage können verriegelt sein (FloorDef.locks). Ihr Schloss geht auf (unlock), wenn eine Welle
 // überstanden ist, wenn genug Gegner gefallen sind (fell) – oder wenn man die Schlüsselkarte, die der Letzte einer
 // Welle fallen lässt, zur Tür bringt. Oder der Strom fällt aus (powerCut): dann liegt die Etage im Dunkeln, bis man
-// am Sicherungskasten lange genug die Stellung gehalten hat (powerUp). Erst wenn ein Schloss offen ist, stehen dort
+// am Sicherungskasten lange genug die Stellung gehalten hat (powerUp). Im Erdgeschoss versperrt das Sonnentor den Weg
+// zu den Aufzügen: mehrere Lichtschalter sind umzulegen (leverStart, pull), jeder lässt einen Teil seiner Sonne leuchten. Erst wenn ein Schloss offen ist, stehen dort
 // Posten, und erst dann zählt der Flügel für Wege, Beute und Verstärkung (Arena.lockDoor).
 //
 // In den Arenen ist das alles aus (floor === null). Wann welche Welle läuft, führt die Regie (ai/director.ts); wie
 // sich die Bande verhält, steht in ai/gang.ts; die Etagen selbst in game/tower/.
-import type { FloorDef, FloorWave, FuseDef, LockDef } from '../arena-def';
+import type { FloorDef, FloorWave, FuseDef, LeverDef, LeversDef, LockDef } from '../arena-def';
 import type { Door } from '../arena';
 import type { Game } from '../game';
 import type { LightSet, Renderer, RGB } from '../../gfx/renderer';
@@ -44,10 +45,14 @@ const LEAD_TIME = 14;
 const FUSE_NEAR = 1.35,
   FUSE_FADE = 0.22,
   FUSE_RAID = 1.5;
+/** Lichtschalter: so nah muss man stehen, und so viel langsamer verfällt die Arbeit */
+const LEVER_NEAR = 1.25,
+  LEVER_FADE = 0.35;
 /** so lange flackern die Leuchten, wenn der Strom ausfällt oder zurückkommt (s) */
 const FLICKER = 0.9;
 const VOLT: RGB = [0.55, 0.85, 1];
 const SPARK: RGB = [1, 0.85, 0.45];
+const tmpL: [number, number, number] = [1, 1, 1];
 
 /** Ein Schloss dieser Partie: seine Türen, und ob es schon offen ist */
 export interface Lock {
@@ -63,6 +68,15 @@ export interface Fuse {
   k: number;
   /** gerade steht jemand davor */
   busy: boolean;
+  raid: EType[];
+  raidT: number;
+}
+
+/** Die Lichtschalter des Sonnentors: wie weit jeder ist (0..1), welcher zuletzt aufging, und wer noch anrückt */
+export interface Levers {
+  lock: Lock;
+  def: LeversDef;
+  at: { def: LeverDef; k: number; done: boolean; busy: boolean; begun: boolean }[];
   raid: EType[];
   raidT: number;
 }
@@ -93,6 +107,10 @@ export class Tower {
   keyed: Lock | null = null;
   /** der Strom ist aus: am Sicherungskasten bringt man ihn zurück – null, solange er fließt */
   fuse: Fuse | null = null;
+  /** die Lichtschalter sind in Betrieb: alle müssen umgelegt werden – null davor und danach */
+  levers: Levers | null = null;
+  /** so lange brennt jeder Strahl der Sonne über dem Tor schon (s; 0 = noch nicht) */
+  private rays: number[] = [];
   /** 0..1: so weit sind die Leuchten der Etage erloschen */
   outage = 0;
   /** Restzeit des Flackerns nach dem Ausfall und bei der Rückkehr */
@@ -114,7 +132,7 @@ export class Tower {
 
   /** Ist dies die oberste Etage? */
   get last(): boolean {
-    return this.floor !== null && this.floor.no >= FLOORS.length;
+    return this.floor !== null && this.floor.no >= FLOORS[FLOORS.length - 1].tower!.no;
   }
 
   /** die Welle, die gerade läuft (oder zuletzt lief) */
@@ -140,6 +158,7 @@ export class Tower {
   /** Dorthin muss man, damit es weitergeht: zum Sicherungskasten, zur Karte – oder mit ihr zur nächsten Tür, zu der sie passt */
   get goal(): { x: number; z: number } | null {
     if (this.fuse) return this.fuse.def;
+    if (this.levers) return this.lever;
     if (this.card || !this.keyed) return this.card;
     // (vor die Tür: solange sie zu ist, führt kein Weg in sie hinein)
     const A = this.g.arena;
@@ -150,6 +169,24 @@ export class Tower {
       if (A.reachable(x, z)) return { x, z };
     }
     return d;
+  }
+
+  /** Der nächste Lichtschalter, der noch umzulegen ist – zu Fuß gerechnet */
+  get lever(): LeverDef | null {
+    const g = this.g;
+    const A = g.arena;
+    let best: LeverDef | null = null,
+      bd = 1e9;
+    for (const s of this.levers?.at ?? []) {
+      if (s.done) continue;
+      const f = A.flowWalk[Math.floor(s.def.z) * A.w + Math.floor(s.def.x)];
+      const dist = f >= 0 ? f : 500 + Math.hypot(s.def.x - g.x, s.def.z - g.z);
+      if (dist < bd) {
+        bd = dist;
+        best = s.def;
+      }
+    }
+    return best;
   }
 
   /** Die Tür, auf die der Weg gerade weist: die zur Karte passende – oder eine, die eben aufgegangen ist */
@@ -202,6 +239,7 @@ export class Tower {
       const l: Lock = { def, doors: def.doors.map((p) => this.doorNear(p.x, p.z)!), open: false };
       for (const d of l.doors) A.lockDoor(d, true);
       this.locks.push(l);
+      if (def.levers) this.rays = def.levers.at.map(() => 0);
     }
     this.post(f.posts);
   }
@@ -251,8 +289,10 @@ export class Tower {
     g.waveReward(false);
     const byWave = this.locks.find((l) => !l.open && l.def.wave === n),
       byCard = this.locks.find((l) => !l.open && l.def.card === n),
-      byFuse = this.locks.find((l) => !l.open && l.def.fuse?.after === n);
+      byFuse = this.locks.find((l) => !l.open && l.def.fuse?.after === n),
+      byLever = this.locks.find((l) => !l.open && l.def.levers?.after === n);
     if (byFuse) this.powerCut(byFuse);
+    if (byLever) this.leverStart(byLever);
     if (byWave) {
       this.unlock(byWave);
       g.bannerSub = byWave.def.name + ' IST OFFEN';
@@ -334,6 +374,79 @@ export class Tower {
     g.popupT = 2.4;
     g.screenFlash = Math.max(g.screenFlash, 0.18);
     g.director.restT = PAUSE_CARD;
+  }
+
+  // ---- Lichtschalter
+
+  /** Die Lichtschalter gehen in Betrieb: über die Etage verteilt, jeder in seiner Farbe. */
+  private leverStart(l: Lock): void {
+    const g = this.g;
+    const def = l.def.levers!;
+    this.levers = { lock: l, def, at: def.at.map((d) => ({ def: d, k: 0, done: false, busy: false, begun: false })), raid: [], raidT: 0 };
+    g.bannerSub = 'DREI LICHTER ÖFFNEN DAS ' + l.def.name;
+    g.bannerSubCol = CARD;
+    g.introQueue.push({ title: l.def.name, tip: 'LEGE DIE ' + def.at.length + ' LICHTSCHALTER UM: ' + def.at.map((d) => d.name).join(', '), col: CARD, time: INTRO_TIME * 1.4 });
+    for (const d of def.at) g.flashes.push({ x: d.x, y: g.arena.groundAt(d.x, d.z) + 1, z: d.z, radius: 6, col: d.col, t: 0, life: 0.8, ball: 0 });
+  }
+
+  /** Jedes Bild: wer vor einem Schalter steht, legt ihn um – und wer dort beginnt, bekommt Besuch. */
+  private pull(dt: number): void {
+    const g = this.g;
+    for (let i = 0; i < this.rays.length; i++) if (this.rays[i] > 0) this.rays[i] += dt;
+    const u = this.levers;
+    if (!u) return;
+    for (let i = 0; i < u.at.length; i++) {
+      const s = u.at[i];
+      if (s.done) continue;
+      const near = Math.hypot(s.def.x - g.x, s.def.z - g.z) < LEVER_NEAR;
+      if (near !== s.busy) {
+        s.busy = near;
+        if (near) g.sfx.spark(0.7);
+      }
+      if (!near) {
+        s.k = Math.max(0, s.k - (dt / u.def.time) * LEVER_FADE);
+        continue;
+      }
+      if (!s.begun) {
+        s.begun = true;
+        u.raid.push(...u.def.raid);
+        u.raidT = 0.5;
+      }
+      s.k += dt / u.def.time;
+      const y = g.arena.groundAt(s.def.x, s.def.z);
+      if (Math.random() < dt * 16) g.parts.spawn(s.def.x + rand(-0.5, 0.5), y + rand(0.1, 1.1), s.def.z + rand(-0.5, 0.5), rand(-0.5, 0.5), rand(0.5, 1.8), rand(-0.5, 0.5), rand(0.3, 0.6), 0.03, s.def.col, 0, 1);
+      if (s.k < 1) continue;
+      s.done = true;
+      s.busy = false;
+      this.rays[i] = 0.001;
+      const left = u.at.filter((q) => !q.done).length;
+      g.flashes.push({ x: s.def.x, y: y + 1, z: s.def.z, radius: 9, col: s.def.col, t: 0, life: 0.8, ball: 0.8 });
+      g.flashes.push({ x: u.def.sun.x, y: u.def.sun.y, z: u.def.sun.z + 1.5, radius: 12, col: s.def.col, t: 0, life: 1.1, ball: 1.2 });
+      g.screenFlash = Math.max(g.screenFlash, 0.14);
+      g.sfx.breaker(u.at.length - left);
+      g.popup = 'LICHT ' + (u.at.length - left) + ' VON ' + u.at.length;
+      g.popupCol = s.def.col;
+      g.popupT = 1.8;
+    }
+    // der Lärm lockt sie an
+    if (u.raid.length) {
+      u.raidT -= dt;
+      if (u.raidT <= 0) {
+        const at = this.entry(true);
+        if (at) g.brood.spawn(u.raid.shift()!, at.x, at.z);
+        u.raidT = FUSE_RAID;
+      }
+    }
+    if (u.at.every((s) => s.done)) {
+      this.levers = null;
+      this.unlock(u.lock);
+      g.sfx.powerUp();
+      g.popup = u.lock.def.name + ' IST OFFEN';
+      g.popupCol = OPEN;
+      g.popupT = 2.6;
+      g.shake = Math.min(2, g.shake + 0.8);
+      g.director.restT = PAUSE_CARD * 2;
+    }
   }
 
   // ---- Schlösser
@@ -422,7 +535,7 @@ export class Tower {
     for (const l of this.locks) {
       if (l.open || !l.doors.some((d) => g.doors.at(d, g.x, g.z, HINT_NEAR))) continue;
       const left = (l.def.kills ?? 0) - this.kills;
-      wait(l.def.kills !== undefined ? (left === 1 ? 'VERRIEGELT - NOCH EIN ABSCHUSS' : 'VERRIEGELT - NOCH ' + left + ' ABSCHÜSSE') : l.def.card !== undefined ? 'VERRIEGELT - SCHLÜSSELKARTE FEHLT' : l.def.fuse ? (this.fuse ? 'KEIN STROM - ERST DIE SICHERUNGEN' : 'VERRIEGELT - ERST WELLE ' + l.def.fuse.after + ' ÜBERSTEHEN') : 'VERRIEGELT - ERST WELLE ' + l.def.wave + ' ÜBERSTEHEN');
+      wait(l.def.kills !== undefined ? (left === 1 ? 'VERRIEGELT - NOCH EIN ABSCHUSS' : 'VERRIEGELT - NOCH ' + left + ' ABSCHÜSSE') : l.def.card !== undefined ? 'VERRIEGELT - SCHLÜSSELKARTE FEHLT' : l.def.fuse ? (this.fuse ? 'KEIN STROM - ERST DIE SICHERUNGEN' : 'VERRIEGELT - ERST WELLE ' + l.def.fuse.after + ' ÜBERSTEHEN') : l.def.levers ? (this.levers ? 'DAS TOR BRAUCHT ALLE DREI LICHTER' : 'VERRIEGELT - ERST WELLE ' + l.def.levers.after + ' ÜBERSTEHEN') : 'VERRIEGELT - ERST WELLE ' + l.def.wave + ' ÜBERSTEHEN');
       return;
     }
     if (this.exitDoor?.locked && !this.secured && g.doors.at(this.exitDoor, g.x, g.z, HINT_NEAR)) wait('AUFZUG VERRIEGELT - ERST DIE ETAGE SICHERN');
@@ -506,6 +619,7 @@ export class Tower {
     const d = this.exitDoor;
     if (!f || !d || g.dead) return;
     this.work(dt);
+    this.pull(dt);
     this.keys(dt);
     if (this.stage === 0) {
       // eingestiegen ist, wer ganz in der Kabine steht – nicht mehr in der Tür
@@ -557,21 +671,39 @@ export class Tower {
         const s = k.axis === 0 ? Math.sign(g.x - k.x) || 1 : Math.sign(g.z - k.z) || 1;
         const col = goal ? aim.col : LOCKED;
         const w = (goal ? 0.6 + 0.2 * Math.sin(time * 5) : 0.3) * Math.min(1, (15 - dist) / 4);
-        L.add(k.axis === 0 ? k.x + s : k.x, 1.05, k.axis === 0 ? k.z : k.z + s, goal ? 4.6 : 2.8, col[0] * w, col[1] * w, col[2] * w);
+        L.add(k.axis === 0 ? k.x + s : k.x, g.arena.groundAt(k.x, k.z) + 1.05, k.axis === 0 ? k.z : k.z + s, goal ? 4.6 : 2.8, col[0] * w, col[1] * w, col[2] * w);
       }
     }
-    if (this.card) L.add(this.card.x, 0.7, this.card.z, 4.4, CARD[0] * 0.55, CARD[1] * 0.55, CARD[2] * 0.55);
+    if (this.card) L.add(this.card.x, g.arena.groundAt(this.card.x, this.card.z) + 0.7, this.card.z, 4.4, CARD[0] * 0.55, CARD[1] * 0.55, CARD[2] * 0.55);
     if (this.fuse) {
       const u = this.fuse;
       const w = u.busy ? 0.2 + 0.3 * Math.random() : 0.45 + 0.2 * Math.sin(time * 5);
       L.add(u.def.x, 0.9, u.def.z, 5, VOLT[0] * w, VOLT[1] * w, VOLT[2] * w);
+    }
+    for (const s of this.levers?.at ?? []) {
+      if (Math.hypot(s.def.x - g.x, s.def.z - g.z) > 26) continue;
+      const w = s.done ? 0.7 : s.busy ? 0.5 + 0.4 * Math.random() : 0.42 + 0.2 * Math.sin(time * 4 + s.def.x);
+      L.add(s.def.x, g.arena.groundAt(s.def.x, s.def.z) + 1, s.def.z, 5.4, s.def.col[0] * w, s.def.col[1] * w, s.def.col[2] * w);
+    }
+    const sun = this.locks.find((l) => l.def.levers)?.def.levers;
+    if (sun && Math.hypot(sun.sun.x - g.x, sun.sun.z - g.z) < 44) {
+      let r = 0.14,
+        gr = 0.09,
+        b = 0.04;
+      sun.at.forEach((s, i) => {
+        const w = Math.min(1, this.rays[i] / 1.2) * 0.42;
+        r += s.col[0] * w;
+        gr += s.col[1] * w;
+        b += s.col[2] * w;
+      });
+      L.add(sun.sun.x, sun.sun.y, sun.sun.z + 1.6, 11, r, gr, b);
     }
     const c = this.secured ? OPEN : LOCKED;
     // (sitzt man schon in der Kabine, tritt er zurück: sonst überstrahlt er die Tür von innen)
     const k = this.stage > 0 ? 0.18 : this.secured ? 0.5 + 0.14 * Math.sin(time * 4) : 0.34;
     // vor der Tür, auf der Seite des Flurs
     const out = d.axis === 0 ? Math.sign(d.x - f.exit.x) : Math.sign(d.z - f.exit.z);
-    L.add(d.axis === 0 ? d.x + out * 1.1 : d.x, 1.3, d.axis === 0 ? d.z : d.z + out * 1.1, this.secured ? 5.5 : 3.4, c[0] * k, c[1] * k, c[2] * k);
+    L.add(d.axis === 0 ? d.x + out * 1.1 : d.x, g.arena.groundAt(d.x, d.z) + 1.3, d.axis === 0 ? d.z : d.z + out * 1.1, this.secured ? 5.5 : 3.4, c[0] * k, c[1] * k, c[2] * k);
   }
 
   /** Die Schlüsselkarte, der Pfeil auf die Tür, zu der man muss – und, ist die Etage gesichert, der Pfeil am Aufzug nach oben. */
@@ -596,11 +728,12 @@ export class Tower {
       if (k > 0) r.add.floorDisc(def.x, 0.035, def.z, FUSE_NEAR * Math.sqrt(k), OPEN[0], OPEN[1], OPEN[2], 0.3);
       r.world.billboard(r.rects['twziel' + (Math.floor(time * 3) & 1)], rx, rz, def.x, y, def.z, 0.36, 0.36, WHITE, VOLT, 1, 0, 1);
     }
+    this.drawLevers(r, time, rx, rz);
     const aim = this.target;
     if (aim && Math.hypot(aim.door.x - g.x, aim.door.z - g.z) < 24) {
       const k = aim.door;
       const s = k.axis === 0 ? Math.sign(g.x - k.x) || 1 : Math.sign(g.z - k.z) || 1;
-      const y = 0.86 + 0.05 * Math.sin(time * 3.2);
+      const y = g.arena.groundAt(k.x, k.z) + 0.86 + 0.05 * Math.sin(time * 3.2);
       r.world.billboard(r.rects['twziel' + (Math.floor(time * 3) & 1)], rx, rz, k.axis === 0 ? k.x + s * 0.8 : k.x, y, k.axis === 0 ? k.z : k.z + s * 0.8, 0.36, 0.36, WHITE, aim.col, 1, 0, 1);
     }
     if (!f || !d || !this.secured || this.stage > 0) return;
@@ -610,6 +743,43 @@ export class Tower {
       z = d.axis === 0 ? d.z : d.z + out * 0.75;
     const bob = Math.sin(time * 3.2) * 0.05;
     const k = 0.8 + 0.2 * Math.sin(time * 6);
-    r.world.billboard(r.rects['twpfeil' + (Math.floor(time * 3) & 1)], rx, rz, x, 0.72 + bob, z, 0.36, 0.36, WHITE, [OPEN[0] * k, OPEN[1] * k, OPEN[2] * k], 1, 0, 1);
+    r.world.billboard(r.rects['twpfeil' + (Math.floor(time * 3) & 1)], rx, rz, x, g.arena.groundAt(d.x, d.z) + 0.72 + bob, z, 0.36, 0.36, WHITE, [OPEN[0] * k, OPEN[1] * k, OPEN[2] * k], 1, 0, 1);
+  }
+
+  /** Die Lichtschalter mit ihren Kreisen – und die Sonne über dem Tor: jeder Schalter lässt ein Drittel ihrer Strahlen leuchten. */
+  private drawLevers(r: Renderer, time: number, rx: number, rz: number): void {
+    const def = this.locks.find((l) => l.def.levers)?.def.levers;
+    if (!def) return;
+    const g = this.g;
+    const { x, y, z, w } = def.sun;
+    const h = w / 2;
+    def.at.forEach((s, i) => {
+      // Schalter: der Hebel liegt oben oder unten, darüber seine Lampe
+      const st = this.levers?.at[i];
+      const y0 = g.arena.groundAt(s.x, s.z);
+      const on = this.rays[i] > 0;
+      const live = st && !st.done;
+      const sw = r.rects['e0hebel' + (on ? 1 : 0)];
+      r.lights.sample(s.box[0], s.box[1] + 0.5, s.box[2], tmpL, 0.3);
+      r.world.billboard(sw, rx, rz, s.box[0], s.box[1], s.box[2], 0.66, (0.66 * sw.h) / sw.w, tmpL, WHITE, 1, 0, 0);
+      r.add.disc(rx, rz, s.box[0], s.box[1] + 0.82, s.box[2], on || live ? 0.34 : 0.16, s.col[0], s.col[1], s.col[2], on ? 0.5 : live ? 0.3 + 0.2 * Math.sin(time * 5) : 0.12);
+      if (live) {
+        r.add.floorDisc(s.x, y0 + 0.03, s.z, LEVER_NEAR, s.col[0], s.col[1], s.col[2], st.busy ? 0.24 : 0.14 + 0.06 * Math.sin(time * 5));
+        r.add.ring(s.x, y0 + 0.035, s.z, LEVER_NEAR * (0.7 + 0.3 * ((time * 0.7) % 1)), s.col[0], s.col[1], s.col[2], 0.5 * (1 - ((time * 0.7) % 1)));
+        if (st.k > 0) r.add.floorDisc(s.x, y0 + 0.04, s.z, LEVER_NEAR * Math.sqrt(st.k), 1, 1, 0.9, 0.3);
+        r.world.billboard(r.rects['twziel' + (Math.floor(time * 3) & 1)], rx, rz, s.x, y0 + 1.16 + 0.05 * Math.sin(time * 3.2), s.z, 0.36, 0.36, WHITE, s.col, 1, 0, 1);
+      }
+      // sein Teil der Sonne: er glüht auf, dann steht er
+      const t = this.rays[i];
+      const rect = r.rects['e0strahl' + i];
+      const flare = on ? Math.min(1, t / 0.5) * (1 + 0.7 * Math.max(0, 1 - t / 1.4)) : 0;
+      const k = on ? Math.min(1, flare) * (0.92 + 0.08 * Math.sin(time * 1.7 + i * 2)) : 0;
+      r.world.wallQuad(rect, x - h, z, x + h, z, y, y + h, 0, 0, rect.w, rect.h, WHITE, on ? [s.col[0] * k + 0.1, s.col[1] * k + 0.1, s.col[2] * k + 0.1] : [0.2, 0.15, 0.08], on ? 1 : 0.3);
+      if (flare > 1) r.add.disc(rx, rz, x, y + h * 0.5, z + 0.2, h * 1.4, s.col[0], s.col[1], s.col[2], 0.3 * (flare - 1));
+    });
+    const all = this.rays.every((t) => t > 0);
+    const disc = r.rects.e0scheibe;
+    const d = w * 0.22;
+    r.world.wallQuad(disc, x - d, z + 0.02, x + d, z + 0.02, y, y + d, 0, 0, disc.w, disc.h, WHITE, all ? WHITE : [0.5, 0.38, 0.2], all ? 1 : 0.35);
   }
 }

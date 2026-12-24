@@ -146,7 +146,10 @@ export class Gang {
     const cx = Math.cos(a),
       cz = Math.sin(a);
     const sv = speed * g.diff.speed;
-    g.shots.list.push({ x: e.x + cx * 0.42, y: e.y + GUN_Y, z: e.z + cz * 0.42, vx: cx * sv, vy: 0, vz: cz * sv, life, kind: BULLET, dmg });
+    // steht der Spieler deutlich höher oder tiefer (Freitreppe, Empore), zielt er hinauf bzw. hinab
+    const dy = g.y - e.y;
+    const vy = Math.abs(dy) > 0.3 ? (clamp(dy + 0.5 - GUN_Y, -4, 4) / Math.max(1.5, Math.hypot(g.x - e.x, g.z - e.z))) * sv : 0;
+    g.shots.list.push({ x: e.x + cx * 0.42, y: e.y + GUN_Y, z: e.z + cz * 0.42, vx: cx * sv, vy, vz: cz * sv, life, kind: BULLET, dmg });
   }
 
   gunner(e: Enemy, dt: number, dist: number, ux: number, uz: number, nx: number, nz: number, spd: number, fast: boolean): void {

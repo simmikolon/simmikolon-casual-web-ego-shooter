@@ -5,6 +5,7 @@
 // Womit der Spieler schießt und was die Kerne anrichten: weapons/. Was die Monster tun, wer wann antritt und
 // der Fürst: ai/. Was die Arenen mitbringen: mechanics/. Gezeichnet wird dort, wo die Dinge zu Hause sind, der
 // Rest in draw/; Game.draw() ruft alles der Reihe nach.
+import { bakeAt } from './bake';
 import { Arena, STEP_UP } from './arena';
 import type { ArenaDef } from './arena-def';
 import { ARENA_GRADE, type ArenaDifficulty, DIFFICULTIES, DIFF_DEFAULT, type Difficulty, inArena } from './difficulty';
@@ -24,6 +25,8 @@ import { Gates } from './mechanics/gates';
 import { Doors } from './mechanics/doors';
 import { Tower } from './mechanics/tower';
 import { Mist } from './mechanics/mist';
+import { Foyer } from './mechanics/foyer';
+import { Rain } from './mechanics/rain';
 import { Seals } from './mechanics/seals';
 import { Torch } from './mechanics/torch';
 import { Lab } from './mechanics/lab';
@@ -395,6 +398,10 @@ export class Game {
   readonly snow = new Snow(this);
   /** Kulisse: was in der Arena lebt und sich regt, ohne mitzukämpfen (mechanics/scene.ts) */
   readonly scene = new Scene(this);
+  /** ... und was sich im Erdgeschoss des Turms dreht, fährt und strahlt (mechanics/foyer.ts) */
+  readonly foyer = new Foyer(this);
+  /** Landregen vor dem Turm (mechanics/rain.ts) */
+  readonly rain = new Rain(this);
   /** Wind: Richtung und der Weg, den er die Flocken schon getragen hat – Schnee, Funkenflug und Kulisse teilen ihn */
   windA = 0.6;
   driftX = 0;
@@ -534,6 +541,7 @@ export class Game {
     if (this.arena.hasHeights || this.arena.hasWater) this.parts.ground = (x, z) => this.arena.groundAt(x, z);
     this.yaw = def.start.yaw;
     this.scene.init();
+    this.foyer.init();
     if (this.arena.gates.length > 0) {
       if (this.arena.sealed) this.seals.init();
       else this.gates.init();
@@ -611,6 +619,7 @@ export class Game {
   }
 
   private readonly skyAt = (x: number, z: number): number => this.arena.shadeAt(x, z);
+  private readonly bakeLight = (x: number, y: number, z: number, out: [number, number, number]): void => bakeAt(this.arena.bake!, x, y, z, out, 1 - 0.85 * this.dark);
   private readonly glowAt = (x: number, z: number): number => this.arena.glowAt(x, z);
   private readonly glow2At = (x: number, z: number): number => this.arena.glow2At(x, z);
   /** Fackeln, Laternen, Kristalle der Arena: wie weit sie leuchten, ihr Licht und ihr Bild */
@@ -628,7 +637,7 @@ export class Game {
 
   /** Unwetter: wie tief man unter Dach steht (0 = im Freien, 1 = im Gemäuer) – dämpft den Regen */
   get stormRoof(): number {
-    return this.arena.hasStorm || this.arena.hasSnow || this.arena.hasEmbers ? 1 - clamp(this.arena.shadeAt(this.x, this.z), 0, 1) : 0;
+    return this.arena.hasStorm || this.arena.hasSnow || this.arena.hasEmbers || this.arena.def.rain ? 1 - clamp(this.arena.shadeAt(this.x, this.z), 0, 1) : 0;
   }
 
   /**
@@ -783,6 +792,8 @@ export class Game {
     if (this.lab.lasers.length || this.lab.tanks.length) this.lab.update(dt);
     this.snow.updateIcicles(dt);
     if (A.hasScene) this.scene.update(dt);
+    if (this.foyer.on) this.foyer.update(dt);
+    if (A.def.rain) this.rain.update(dt);
     if (A.hasLava) this.updateEmbers(dt);
     this.parts.update(dt);
 
@@ -2003,6 +2014,7 @@ export class Game {
       L.ambient[2] = th.ambient[2] + th.moonCol[2] * 0.5;
       L.skyAt = null;
     }
+    L.bakeAt = A.bake ? this.bakeLight : null;
     L.glowAt = A.hasGlow ? this.glowAt : null;
     L.glowCol = th.glow;
     L.glow2At = A.hasGlow2 ? this.glow2At : null;
@@ -2031,6 +2043,7 @@ export class Game {
     const reach = this.lamps.reach(cam);
     this.lamps.lights(L, cam, time, dk, reach, altar, boon);
     if (A.hasScene) this.scene.lights(r, cam, time);
+    if (this.foyer.on) this.foyer.lights(r, cam, time);
     if (A.sealed) this.seals.lights(L, cam, time, dk, reach);
     if (!A.sealed) this.gates.lights(L, time, dk);
     if (this.tower.on) this.tower.lights(L, time);
@@ -2043,6 +2056,7 @@ export class Game {
     // ---- Kulisse und Mechaniken der Arena
     this.lamps.draw(r, cam, time, rx, rz, dk, reach);
     if (A.hasScene) this.scene.draw(r, cam, time, rx, rz);
+    if (this.foyer.on) this.foyer.draw(r, cam, time, rx, rz);
     if (this.lab.lasers.length || this.lab.tanks.length) this.lab.draw(r, cam, time, rx, rz);
     if (A.doors.length > 0) this.doors.draw(r, cam, time);
     if (this.tower.on) this.tower.draw(r, time, rx, rz);
@@ -2073,6 +2087,7 @@ export class Game {
     this.parts.draw(r.world, rx, rz, cam.x, cam.z);
     drawTracers(this, r, cam);
     if (A.hasStorm) this.storm.draw(r, cam, time, rx, rz);
+    if (A.def.rain) this.rain.draw(r, cam, time);
     if (A.hasSnow) this.snow.draw(r, cam, time, rx, rz);
     if (A.hasEmbers) this.hell.draw(r, cam, time, rx, rz);
     drawArcs(this, r, cam, rx, rz);

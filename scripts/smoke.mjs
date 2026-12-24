@@ -76,7 +76,8 @@ CASES.push({ name: 'waffen-kerne', kind: 'render', frames: 90, url: '?arena=fros
 // Turmsturm, der zweite Modus: alle Etagen im Zeitraffer (samt Aufzug, Verstärkung und Schlössern), je ein Bild aus dem Kampf,
 // sein Titel und die Bande im Zoo
 CASES.push({ name: 'sim-turm', kind: 'sim', url: '?modus=turm&sim=1&simmax=540&verlauf=30' });
-CASES.push({ name: 'bild-turm1', kind: 'render', frames: 90, url: '?modus=turm&bot&t=14' });
+CASES.push({ name: 'bild-turm0', kind: 'render', frames: 90, url: '?modus=turm&etage=0&bot&t=16' });
+CASES.push({ name: 'bild-turm1', kind: 'render', frames: 90, url: '?modus=turm&etage=1&bot&t=14' });
 CASES.push({ name: 'bild-turm2', kind: 'render', frames: 90, url: '?modus=turm&etage=2&bot&t=16' });
 CASES.push({ name: 'bild-turm3', kind: 'render', frames: 90, url: '?modus=turm&etage=3&bot&t=16' });
 CASES.push({ name: 'bild-turm4', kind: 'render', frames: 90, url: '?modus=turm&etage=4&bot&t=16' });

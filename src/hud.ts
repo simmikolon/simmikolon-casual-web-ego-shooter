@@ -14,7 +14,7 @@ import { TRACK_LOST } from './game/ai/brood';
 import { Director } from './game/ai/director';
 import { type Deal, Pact } from './game/ai/pact';
 import { RIFT } from './game/ai/rifts';
-import { TOWER_HOUSE, TOWER_NAME } from './game/tower';
+import { FLOORS, floorName, TOWER_HOUSE, TOWER_NAME } from './game/tower';
 import { GATE_DUE, GATE_FREE, GATE_SHUT } from './game/mechanics/gates';
 import { SEAR_OUT } from './game/mechanics/hell';
 import { LASER_COL, TANKS } from './game/mechanics/lab';
@@ -449,7 +449,7 @@ function arenaCard(r: Renderer, ui: Ui): void {
   const edge: RGB = ui.selOpen ? OFF : warn ? RED : [0.45, 0.1, 0.2];
   box(r, x0, y, COL_W, CARD_H, edge, PANEL);
   // Reiter: sitzt mittig auf der Oberkante
-  cardTab(r, cx, y, [[(ui.tower ? 'START AUF ETAGE ' : 'ARENA ') + (ui.sel + 1) + ' VON ' + ui.arenas, DIM]], edge);
+  cardTab(r, cx, y, [[ui.tower ? 'START: ' + floorName(FLOORS[ui.sel].tower!.no) : 'ARENA ' + (ui.sel + 1) + ' VON ' + ui.arenas, DIM]], edge);
   // Name samt Pfeilen
   const ny = y + 10;
   hud.text(ui.selName, cx, ny, 2, ui.selOpen ? YELLOW : LAV, 0.5, ui.selOpen ? 0.4 : 0);
@@ -724,7 +724,7 @@ function drawChoice(r: Renderer, g: Game, ui: Ui, choice: readonly PerkId[]): vo
   if (g.choiceWhy === 'lift') title(r, 'VERSTÄRKUNG', 17, 3, WHITE, [0.9, 0.34, 0.08], ui.clock);
   else title(r, 'SEGEN', 14, 4, WHITE, [0.85, 0.12, 0.75], ui.clock);
   // woher der Segen kommt: vom gefallenen Fürsten, aus der vollen Seelenschale oder aus einem Pakt – im Turm: aus dem Aufzug
-  if (g.choiceWhy === 'lift') tagline(r, [['DER AUFZUG FÄHRT - NÄCHSTER HALT:', LAV], ['ETAGE ' + ((g.tower.floor?.no ?? 0) + 1), TOWER]], 48);
+  if (g.choiceWhy === 'lift') tagline(r, [['DER AUFZUG FÄHRT - NÄCHSTER HALT:', LAV], [floorName((g.tower.floor?.no ?? 0) + 1), TOWER]], 48);
   else if (g.choiceWhy === 'altar') tagline(r, [['DIE SEELENSCHALE IST VOLL', SOUL]], 48);
   else if (g.choiceWhy === 'pact') tagline(r, [['DER PAKT IST ERFÜLLT', YELLOW]], 48);
   else tagline(r, [[g.lord.name, g.lord.col], ['IST GEFALLEN', LAV]], 48);
@@ -1001,7 +1001,7 @@ function drawDead(r: Renderer, g: Game, ui: Ui): void {
     } else if (L.best >= 0) keyLine(r, [['BESTWERT', '' + ui.best]], cx, y + L.best, DIM, LAV);
     hud.fill(x0 + 16, y + L.rule, COL_W - 32, 1, OFF);
     let cy = y + L.stats;
-    keyLine(r, [['ZEIT', mmss(g.time)], ['KILLS', '' + g.kills], g.tower.floor ? ['ETAGE', '' + g.tower.floor.no] : ['WELLE', '' + g.wave]], cx, cy, DIM, LAV);
+    keyLine(r, [['ZEIT', mmss(g.time)], ['KILLS', '' + g.kills], g.tower.floor ? ['ETAGE', g.tower.floor.no === 0 ? 'EG' : '' + g.tower.floor.no] : ['WELLE', '' + g.wave]], cx, cy, DIM, LAV);
     // der größte Multikill und die gestürzten Fürsten stehen dabei, sobald es sie gab
     const rausch: [string, string, RGB][] = [['RAUSCH', 'x' + g.bestLevel, LEVEL_COLORS[g.bestLevel]]];
     if (g.bestMulti >= 3) rausch.push(['MULTIKILL', 'x' + g.bestMulti, LAV]);
@@ -1062,7 +1062,7 @@ function drawDead(r: Renderer, g: Game, ui: Ui): void {
     const on = i === 1 ? ui.selHover : ui.diffHover;
     box(r, x0, y, COL_W, h, on ? CYAN : OFF, on ? [0.06, 0.1, 0.16] : PANEL, on ? 0.5 : 0);
     hud.text(i === 1 ? (ui.tower ? 'START AUF' : 'ARENA') : 'SCHWIERIGKEIT', x0 + 10, ty, 1, on ? WHITE : LAV, 0, on ? 0.3 : 0);
-    const name = i === 1 ? (ui.tower ? 'ETAGE ' + (ui.sel + 1) : ui.selName) : ui.diff.name;
+    const name = i === 1 ? (ui.tower ? floorName(FLOORS[ui.sel].tower!.no) : ui.selName) : ui.diff.name;
     const col: RGB = i === 1 ? (ui.selOpen ? YELLOW : PINK) : ui.diff.col;
     const vx = x1 - DEAD_VALUE_W;
     const n = Math.round(Math.sin(ui.clock * 5 + i * 1.5) * 1.5);
@@ -1559,7 +1559,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     hud.text(mmss(g.time), cx, 7, 1, LAV, 0.5);
     // Welle, ihr Mutator (in seiner Farbe) und der Zorn: so viele Fürsten sind gefallen
     const floor = g.tower.floor;
-    const wTxt = floor ? 'ETAGE ' + floor.no + (floor.waves.length > 1 ? ' - WELLE ' + Math.max(1, g.tower.wave + 1) + '/' + floor.waves.length : '') : 'WELLE ' + g.wave,
+    const wTxt = floor ? floorName(floor.no) + (floor.waves.length > 1 ? ' - WELLE ' + Math.max(1, g.tower.wave + 1) + '/' + floor.waves.length : '') : 'WELLE ' + g.wave,
       mTxt = g.mutator ? '  ' + MUTATORS[g.mutator].name : '',
       zTxt = g.lord.kills > 0 ? '   ZORN ' + g.lord.kills : '';
     const wx0 = Math.round(cx - hud.textWidth(wTxt + mTxt + zTxt) / 2);
@@ -1593,6 +1593,16 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
         if (k > 0) {
           hud.fill(Math.round(cx - 41), 37, 82, 3, INK);
           hud.fill(Math.round(cx - 40), 38, Math.round(80 * k), 1, LIFT, 0.6);
+        }
+      } else if (T.levers) {
+        // die Lichtschalter: welcher als nächster dran ist, und wie viele schon brennen
+        const all = T.levers.at;
+        const at = all.find((s) => s.busy) ?? all.find((s) => s.def === T.lever)!;
+        const txt = 'LICHTSCHALTER ' + all.filter((s) => s.done).length + '/' + all.length + ' - ' + (at.busy ? 'BLEIB STEHEN' : at.def.name);
+        if (at.busy || Math.floor(ui.clock * 3) % 3 !== 0) hud.text(txt, cx, 28, 1, at.def.col, 0.5, 0.5);
+        if (at.k > 0) {
+          hud.fill(Math.round(cx - 41), 37, 82, 3, INK);
+          hud.fill(Math.round(cx - 40), 38, Math.round(80 * Math.min(1, at.k)), 1, at.def.col, 0.6);
         }
       } else if (T.card) {
         if (Math.floor(ui.clock * 3) % 3 !== 0) hud.text('HOL DIE SCHLÜSSELKARTE', cx, 28, 1, CARD, 0.5, 0.5);
@@ -1784,6 +1794,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       if (g.tower.secured) spots.push({ x: tw.exit.x, z: tw.exit.z, col: LIFT });
       else if (g.tower.alarm) for (const p of tw.entries) if (g.arena.reachable(p.x, p.z)) spots.push({ x: p.x, z: p.z, col: null });
       if (g.tower.fuse) spots.push({ x: g.tower.fuse.def.x, z: g.tower.fuse.def.z, col: CYAN });
+      else if (g.tower.levers) for (const s of g.tower.levers.at) s.done || spots.push({ x: s.def.x, z: s.def.z, col: s.def.col });
       else if (g.tower.card) spots.push({ x: g.tower.card.x, z: g.tower.card.z, col: CARD });
       else if (aim && !g.tower.secured) spots.push({ x: aim.door.x, z: aim.door.z, col: aim.col });
       for (const p of spots) {

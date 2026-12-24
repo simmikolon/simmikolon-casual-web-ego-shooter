@@ -9,6 +9,7 @@
 // auch Game.draw für das Licht und das Bild der Lampen.
 import type { Critter, Footstep } from '../entities';
 import type { PropDef } from '../arena-def';
+import { FOYER } from './foyer';
 import type { Game } from '../game';
 import type { Camera, Renderer, RGB } from '../../gfx/renderer';
 import { clamp, damp, lerp, rand } from '../../core/util';
@@ -379,7 +380,7 @@ export class Scene {
       const dx = p.x - cam.x,
         dz = p.z - cam.z;
       const d2 = dx * dx + dz * dz;
-      if (!p.far && d2 > PROP_FAR * PROP_FAR) continue;
+      if ((!p.far && d2 > PROP_FAR * PROP_FAR) || (p.role && FOYER.has(p.role))) continue;
       const near = d2 < STRING_FAR * STRING_FAR ? clamp((STRING_FAR - Math.sqrt(d2)) / 6, 0, 1) : 0;
       if (p.role === 'shaft') {
         // Lichtschacht: das Polarlicht fällt durch das Loch in der Decke

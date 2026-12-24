@@ -34,6 +34,9 @@ export class LightSet {
    */
   skyAt: ((x: number, z: number) => number) | null = null;
   sky: [number, number, number] = [0, 0, 0];
+  /** Festes Licht der Karte (siehe game/bake.ts): legt zu `out` dazu, was an diesem Ort ankommt – null = keines */
+  bakeAt: ((x: number, y: number, z: number, out: [number, number, number]) => void) | null = null;
+  private readonly fixed: [number, number, number] = [0, 0, 0];
   /**
    * Taschenlampe: ein Lichtkegel vom Betrachter aus. spotPos = Ort und Reichweite (0 = aus),
    * spotDir = Richtung und Kosinus des äußeren Kegels, spotCol = Farbe und Kosinus des inneren.
@@ -78,6 +81,14 @@ export class LightSet {
       r = r * k + this.sky[0] * m;
       g = g * k + this.sky[1] * m;
       b = b * k + this.sky[2] * m;
+    }
+    if (this.bakeAt) {
+      const f = this.fixed;
+      f[0] = f[1] = f[2] = 0;
+      this.bakeAt(x, y, z, f);
+      r += f[0];
+      g += f[1];
+      b += f[2];
     }
     const p = this.pos,
       c = this.col;
@@ -593,11 +604,17 @@ export interface PostParams {
   flood?: number;
   /** 0..1: Stromausfall – so weit sind die Kacheln, die am Netz hängen (Leuchten, Röhren, Automaten), erloschen */
   outage?: number;
+  /** polierter Boden: auf dieser Höhe spiegelt sich die Welt – so stark (0 = gar nicht) */
+  mirror?: { y: number; k: number } | null;
+  /** festes Licht der Karte: so hell (0 = aus) */
+  bake?: number;
   /** Helm-Visier: gesetzt, solange der Helm im Bild ist (und `setVisor` das Bildformat kennt) */
   visor?: VisorParams | null;
 }
 
 const INTERNAL_H = 240;
+/** größter Wert im festen Licht (wie BAKE_MAX in game/bake.ts) */
+const BAKE_MAX = 3;
 /** Grundeinstellung des senkrechten Blickwinkels */
 export const FOV_DEFAULT = 60;
 
@@ -658,6 +675,9 @@ export class Renderer {
   private tileData: Uint8Array = new Uint8Array(0);
   private tileLayer = new Map<number, number>();
   private occTex!: WebGLTexture;
+  /** festes Licht der Karte – oder ein leerer Punkt (der Shader braucht immer eine Textur) */
+  private bakeTex: WebGLTexture | null = null;
+  private bakeSize: { top: number; layers: number } | null = null;
   private mapW = 1;
   private mapH = 1;
   /** Nebelkarte der Arena (vier Bytes je Zelle) – bzw. ein leerer Fleck, solange keine geladen ist */
@@ -725,6 +745,7 @@ export class Renderer {
     this.emptyVao = gl.createVertexArray()!;
     this.mistTex = gl.createTexture()!;
     this.setMist(null, 1, 1);
+    this.setBake(null);
 
     // gemeinsamer Index-Puffer für alle Vierecke
     const maxQuads = 4096;
@@ -850,6 +871,20 @@ export class Renderer {
     this.mapH = mapH;
     // der Nebel der vorigen Arena gilt hier nicht mehr
     this.setMist(null, 1, 1);
+  }
+
+  /** Lädt das feste Licht der Karte (siehe game/bake.ts) – null: sie hat keines. */
+  setBake(b: { w: number; layers: number; d: number; top: number; data: Uint8Array } | null): void {
+    const gl = this.gl;
+    gl.activeTexture(gl.TEXTURE3);
+    if (this.bakeTex) gl.deleteTexture(this.bakeTex);
+    this.bakeTex = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_3D, this.bakeTex);
+    gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA8, b ? b.w : 1, b ? b.layers * 6 : 1, b ? b.d : 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, b ? b.data : new Uint8Array(4));
+    for (const f of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_3D, f, gl.LINEAR);
+    for (const s of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(gl.TEXTURE_3D, s, gl.CLAMP_TO_EDGE);
+    this.bakeSize = b ? { top: b.top, layers: b.layers } : null;
+    gl.activeTexture(gl.TEXTURE0);
   }
 
   /**
@@ -1171,7 +1206,9 @@ export class Renderer {
     gl.activeTexture(gl.TEXTURE0);
 
     // 1) Himmel – mit Vordurchgang erst nach dem Level, dann nur dort, wo kein Level davor steht
-    const pre = this.depthPrepass && this.levelVao !== null;
+    // (ein spiegelnder Boden hat Löcher, von denen der Vordurchgang nichts weiß)
+    const mir = post.mirror && post.mirror.k > 0.01 && this.levelVao ? post.mirror : null;
+    const pre = this.depthPrepass && this.levelVao !== null && !mir;
     const drawSky = (): void => {
       const sky = this.pSky.use();
       // der Himmel bleibt im Raster der Spielpixel
@@ -1250,9 +1287,24 @@ export class Renderer {
       gl.uniform2f(lv.u('uFlood'), this.layerOf(T.FLOOD), post.flood ?? 0);
       gl.uniform1f(lv.u('uStream'), theme.stream ?? 1);
       gl.uniform1f(lv.u('uOutage'), post.outage ?? 0);
+      const bk = this.bakeSize;
+      gl.activeTexture(gl.TEXTURE3);
+      gl.bindTexture(gl.TEXTURE_3D, this.bakeTex);
+      gl.uniform1i(lv.u('uBake'), 3);
+      gl.uniform4f(lv.u('uBakeK'), bk ? (post.bake ?? 1) : 0, bk ? bk.top : 1, bk ? 0.5 / bk.layers : 0, BAKE_MAX);
+      gl.uniform2f(lv.u('uFlip'), 0, 0);
+      gl.uniform2f(lv.u('uGloss'), mir ? mir.y : 0, mir ? mir.k : 0);
       this.mistUniforms(lv, theme, time);
       // ... c) die Farbe: nur, was im Vordurchgang vorn lag (Tiefe ist schon geschrieben)
       gl.drawArrays(gl.TRIANGLES, 0, this.levelVerts);
+      if (mir) {
+        // ... d) dieselbe Welt noch einmal, auf den Kopf gestellt: sie liegt unter dem Boden und zeigt sich nur, wo
+        // dessen Raster sie durchlässt
+        gl.uniform2f(lv.u('uFlip'), mir.y, 1);
+        gl.uniform2f(lv.u('uGloss'), 0, 0);
+        gl.uniform3f(lv.u('uCamPos'), cam.x, 2 * mir.y - cam.y, cam.z);
+        gl.drawArrays(gl.TRIANGLES, 0, this.levelVerts);
+      }
       gl.activeTexture(gl.TEXTURE0);
       gl.depthMask(true);
     }
@@ -1267,6 +1319,25 @@ export class Renderer {
     gl.uniform3f(sp.u('uCamPos'), cam.x, cam.y, cam.z);
     gl.uniform1f(sp.u('uFogDensity'), theme.fogDensity);
     this.mistUniforms(sp, theme, time);
+    gl.uniform1i(sp.u('uOcc'), 1);
+    if (mir) {
+      // das Spiegelbild von allem, was in der Welt steht und leuchtet
+      gl.uniform2f(sp.u('uFlip'), mir.y, 1);
+      gl.uniform3f(sp.u('uCamPos'), cam.x, 2 * mir.y - cam.y, cam.z);
+      this.drawSprites(this.world);
+      const mfx = this.pFx.use();
+      gl.uniformMatrix4fv(mfx.u('uViewProj'), false, this.mVP);
+      gl.uniform2f(mfx.u('uFlip'), mir.y, 1);
+      gl.depthMask(false);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE);
+      this.drawFx(this.add);
+      gl.disable(gl.BLEND);
+      gl.uniform2f(mfx.u('uFlip'), 0, 0);
+      this.pSprite.use();
+      gl.uniform3f(sp.u('uCamPos'), cam.x, cam.y, cam.z);
+    }
+    gl.uniform2f(sp.u('uFlip'), 0, 0);
     gl.depthMask(false);
     gl.enable(gl.POLYGON_OFFSET_FILL);
     gl.polygonOffset(-1, -2);

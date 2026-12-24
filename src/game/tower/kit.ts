@@ -34,6 +34,8 @@
 //              λ Konferenztisch                 μ Klappsitze  ν Mischpult     φ Kiste auf Rollen ψ Lautsprecher
 //              Π Durchreiche (Brüstung, darüber offen)
 //
+// Das Erdgeschoss (Etage 0) hat einen eigenen Baukasten, der auf diesem hier steht: halle.ts. Seine Zeichen sind kyrillisch.
+//
 // Böden können höher liegen (raise(), in Vierteln): eine Stufe von einem Viertel geht man hinauf – so steigen die Reihen
 // im Saal an. Deckenhöhen zählen immer ab dem Boden der Etage.
 //
@@ -43,6 +45,7 @@ import { T } from '../../art/tiles/ids';
 import type { RGB } from '../../gfx/renderer';
 import type { DoorLook, LightDef, PropDef } from '../arena-def';
 import { type CellType, type Seg, type Tex, h2 } from '../arena';
+import { HALL_CEIL } from './zeichen';
 
 /** Deckenhöhen: Büros und Gänge, Hallen – und die Türen */
 export const TW_LOW = 1.5;
@@ -79,7 +82,7 @@ export interface TwLamp {
 }
 
 /** Was unter einem Möbel liegt bzw. vor einer Wand: die Zeichen der Böden */
-const OPEN = '.:ctmnphlsDaAbefiwz0123456789~';
+const OPEN = '.:ctmnphlsDaAbefiwz0123456789~' + Object.keys(HALL_CEIL).join('');
 /** Böden der Verwaltung (Achtziger) – und die des Forums */
 const RETRO = 'aAbefiwz';
 const FORUM = '0123456789~';
@@ -87,7 +90,7 @@ const FORUM = '0123456789~';
 const BLINDS = RETRO + '45';
 const WOODEN = 'ph';
 /** Deckenhöhe über den Böden, die nicht unter der niedrigen Bürodecke liegen */
-const CEIL_OF: Record<string, number> = { ':': TW_HIGH, m: TW_HIGH, h: TW_HIGH, s: TW_HIGH, D: TW_DOOR, b: TW_HIGH, i: TW_DROP, w: TW_DROP, z: TW_DROP, '1': TW_HIGH, '2': TW_HIGH, '6': TW_HALL, '7': TW_HALL, '~': TW_LOBBY };
+const CEIL_OF: Record<string, number> = { ':': TW_HIGH, m: TW_HIGH, h: TW_HIGH, s: TW_HIGH, D: TW_DOOR, b: TW_HIGH, i: TW_DROP, w: TW_DROP, z: TW_DROP, '1': TW_HIGH, '2': TW_HIGH, '6': TW_HALL, '7': TW_HALL, '~': TW_LOBBY, ...HALL_CEIL };
 /** Verkleidung der Wände je nach Boden davor: unteres, mittleres, oberes Feld */
 const FINISH: Record<string, [number, number, number]> = {
   a: [T.W8_WALL, T.W8_WALL_UP, T.W8_WALL_TOP],
@@ -129,7 +132,7 @@ const SOFFITS: Record<string, [number, number]> = {
 };
 
 /** Türen, die nicht aus Stahl sind: Büro (Eiche), Glas im Eichenrahmen, Sicherheitstür mit Kartenleser */
-export type DoorKind = 'holz' | 'glas' | 'sperr' | 'weiss' | 'dienst' | 'schwing' | 'alu' | 'pforte' | 'saal';
+export type DoorKind = 'holz' | 'glas' | 'sperr' | 'weiss' | 'dienst' | 'schwing' | 'alu' | 'pforte' | 'saal' | 'messing' | 'fluegel' | 'sonnentor' | 'gold';
 /** Türen des Forums: weiß lackiert (als `dienst` mit Statuslicht), Schwingtür der Küche, Glas in Aluminium (als `pforte` mit Statuslicht), gepolstert */
 const LOOKS: Record<DoorKind, DoorLook> = {
   weiss: { sprite: 'tw4weiss', swing: true, lamp: false },
@@ -141,6 +144,11 @@ const LOOKS: Record<DoorKind, DoorLook> = {
   holz: { sprite: 'twholz', swing: true, lamp: false },
   glas: { sprite: 'twglas', swing: true, lamp: false },
   sperr: { sprite: 'twsperr', swing: false, lamp: true },
+  // (im Erdgeschoss: Glas in Messing – als `fluegel` mit Statuslicht –, und das Tor zu den Aufzügen)
+  messing: { sprite: 'e0tuer', swing: true, lamp: false },
+  fluegel: { sprite: 'e0tuer', swing: true, lamp: true },
+  sonnentor: { sprite: 'e0tor', swing: false, lamp: false, whole: true },
+  gold: { sprite: 'e0lift', swing: false, lamp: true },
 };
 const STEEL_LOOK: DoorLook = { sprite: 'twdoor', swing: false, lamp: true };
 /** Laibung und Schwelle der Türen, die nicht aus Eiche sind */
@@ -162,9 +170,9 @@ export class FloorPlan {
   private readonly looks = new Map<number, DoorKind>();
   /** Zelle -> eigene Deckenhöhe, eigene Deckentextur (siehe roof) */
   private readonly roofs = new Map<number, number>();
-  private readonly roofTex = new Map<number, number>();
+  protected readonly roofTex = new Map<number, number>();
   /** Zelle -> so hoch liegt ihr Boden, in Vierteln (siehe raise) */
-  private readonly steps = new Map<number, number>();
+  protected readonly steps = new Map<number, number>();
   /** Zeichen für Zellen, deren Decke anders hängt als die ihres Bodens – oder deren Boden höher liegt */
   private readonly variants = new Map<string, { ch: string; ceil: number; base: number; key: string }>();
   /** offene Toilettenkabinen: ihre Rückwand ist die der Reihe */
@@ -323,9 +331,9 @@ export class FloorPlan {
   }
 
   /** Tür der Verwaltung: aus Holz oder Glas (sie schwingt auf) oder eine Sicherheitstür */
-  leaf(x0: number, z0: number, x1: number, z1: number, kind: DoorKind): void {
+  leaf(x0: number, z0: number, x1: number, z1: number, kind: DoorKind, top = WOOD_DOOR): void {
     this.box(x0, z0, x1, z1, 'D');
-    if (LOOKS[kind].swing) this.roof(x0, z0, x1, z1, WOOD_DOOR);
+    if (LOOKS[kind].swing || top !== WOOD_DOOR) this.roof(x0, z0, x1, z1, top);
     for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) this.looks.set(z * this.w + x, kind);
   }
 
@@ -372,6 +380,12 @@ export class FloorPlan {
   /** Mitten in einer freien Zelle? (für Posten und Eingänge: ein Tippfehler soll auffallen) */
   free(x: number, z: number): boolean {
     return OPEN.includes(this.at(Math.floor(x), Math.floor(z)));
+  }
+
+  /** Zellen, die ein Baukasten für eine einzelne Etage mitbringt (siehe halle.ts) – und wie bei ihnen Decke und Sturz sitzen */
+  protected extra(_out: Record<string, CellType>): void {}
+  protected refit(_ch: string, _ceil: number, _base: number): Partial<CellType> | null {
+    return null;
   }
 
   // ---- Zellen
@@ -605,10 +619,16 @@ export class FloorPlan {
       φ: block(0.5, T.F4_CASE, T.F4_CASE_TOP),
       ψ: block(1, T.F4_SPEAKER, T.F4_CASE_TOP),
     };
+    this.extra(out);
     // Zellen, deren Decke anders hängt als die ihres Bodens
     void this.map;
     for (const { ch, ceil, base, key } of this.variants.values()) {
       // (die Arena zählt Decke und Sturz ab dem Boden der Zelle)
+      const own = this.refit(ch, ceil, base);
+      if (own) {
+        out[key] = { ...out[ch], ...own };
+        continue;
+      }
       const y = ceil - base;
       out[key] = { ...out[ch], ceil: y, lintel: ch === 'D' ? over(ceil) : (RETRO + FORUM).includes(ch) ? soffit(y, ch) : out[ch].lintel };
     }

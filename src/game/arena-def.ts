@@ -23,6 +23,32 @@ export interface LightDef {
   mode?: 'blink' | 'broken' | 'steady';
 }
 
+/** Ein Licht, das immer gleich brennt: es wird beim Laden einmal ausgerechnet, mit Schatten (siehe bake.ts) */
+export interface FixedLight {
+  x: number;
+  y: number;
+  z: number;
+  radius: number;
+  col: RGB;
+  /** Strahler: leuchtet nur in diese Richtung (Einheitsvektor), mit diesem halben Öffnungswinkel */
+  dir?: [number, number, number];
+  cone?: number;
+}
+
+/**
+ * Polierter Boden: steht die Kamera in diesem Rechteck, spiegeln sich in glänzenden Kacheln (GLOSS in art/tiles/index.ts),
+ * die auf Höhe `y` liegen, Wände, Lichter und alles, was darüber steht. Zum Rand hin verliert sich der Glanz.
+ */
+export interface MirrorDef {
+  y: number;
+  x0: number;
+  z0: number;
+  x1: number;
+  z1: number;
+  /** wie blank er ist (0..1) */
+  k: number;
+}
+
 /**
  * Requisite: ein Sprite, das fest in der Arena steht – Wimpel, Wegweiser, Eiszapfen, Schilder.
  * Requisiten sind Kulisse: man läuft und schießt durch sie hindurch. Was im Weg stehen soll,
@@ -69,8 +95,13 @@ export interface PropDef {
    * Sonderrolle, die das Spiel kennt: 'eye' = das Auge im Eis (öffnet sich, wenn man näher kommt),
    * 'shaft' = Lichtschacht (kein Sprite: `w` ist sein Radius, `h` seine Höhe),
    * 'beam' = Lichtkegel eines Projektors (kein Sprite: von hier nach `to`, dort so breit wie `w`).
+   * Im Erdgeschoss des Turms: 'glanz' = derselbe Kegel, aber ruhig (Strahler an einer Säule),
+   * 'dreh' = Drehtür (`w` = Breite eines Flügels, `h` = Höhe),
+   * 'kabine' = Aufzug im gläsernen Schacht (fährt von `y` aus `h` Einheiten hinauf und wieder herab),
+   * 'planeten' = die Planetenuhr (`w` = äußerste Bahn), 'brunnen' = Lichtbrunnen (`h` = Höhe des Strahls),
+   * 'lauf' = Lauflicht von hier nach `to` mit `frames` Birnen, 'sucher' = Suchscheinwerfer, `h` lang.
    */
-  role?: 'eye' | 'shaft' | 'beam';
+  role?: 'eye' | 'shaft' | 'beam' | 'glanz' | 'dreh' | 'kabine' | 'planeten' | 'brunnen' | 'lauf' | 'sucher';
   to?: [number, number, number];
 }
 
@@ -187,12 +218,37 @@ export interface FuseDef {
   raid: EType[];
 }
 
+/** Ein Lichtschalter: davor muss man stehen, bis er umgelegt ist */
+export interface LeverDef {
+  /** wo er ist, wie es im Bild steht */
+  name: string;
+  x: number;
+  z: number;
+  /** in dieser Farbe strahlt danach sein Teil der Sonne */
+  col: RGB;
+  /** der Schaltkasten selbst: untere Mitte seines Bilds */
+  box: [number, number, number];
+}
+
+/** Das Sonnentor: nach Welle `after` gehen mehrere Lichtschalter in Betrieb. Sind alle umgelegt, geht das Tor auf. */
+export interface LeversDef {
+  after: number;
+  /** so lange steht man vor jedem (s) */
+  time: number;
+  at: LeverDef[];
+  /** wer kommt, sobald man an einem beginnt */
+  raid: EType[];
+  /** die Sonne über dem Tor: Mitte, und so breit ist sie; jeder Schalter lässt einen Teil von ihr leuchten */
+  sun: { x: number; y: number; z: number; w: number };
+}
+
 /**
  * Ein Schloss im Turm: es versperrt eine oder mehrere Türen – und mit ihnen einen Flügel der Etage –, bis
  * seine Bedingung erfüllt ist. Genau eine davon gilt: `wave` = diese Welle der Etage ist überstanden,
  * `fuse` = nach einer Welle fällt der Strom aus, und erst wer am Sicherungskasten ausharrt, bringt ihn zurück,
  * `kills` = so viele Gegner sind auf der Etage gefallen, `card` = nach dieser Welle liegt dort, wo der Letzte
- * gefallen ist, eine Schlüsselkarte – sie öffnet die Türen, sobald man damit vor einer steht.
+ * gefallen ist, eine Schlüsselkarte – sie öffnet die Türen, sobald man damit vor einer steht –, `levers` = nach einer
+ * Welle sind an mehreren Stellen der Etage Lichtschalter umzulegen.
  */
 export interface LockDef {
   /** Name des Flügels, wie er im Bild steht */
@@ -203,6 +259,7 @@ export interface LockDef {
   kills?: number;
   card?: number;
   fuse?: FuseDef;
+  levers?: LeversDef;
   /** wer dahinter Posten steht – sie sind erst da, wenn das Schloss aufgeht */
   posts?: PostDef[];
   /** dort liegt eine Sonderwaffe (mit ein paar Herzen), sobald das Schloss aufgeht */
@@ -215,7 +272,7 @@ export interface LockDef {
  * nachrückt. Ist die letzte überstanden, gibt der Aufzug die Fahrt nach oben frei.
  */
 export interface FloorDef {
-  /** Nummer der Etage, wie sie im Bild steht (ab 1) */
+  /** Nummer der Etage, wie sie im Bild steht (0 = Erdgeschoss) */
   no: number;
   /** die Wellen, die man hier überstehen muss */
   waves: FloorWave[];
@@ -225,8 +282,8 @@ export interface FloorDef {
   entries: { x: number; z: number }[];
   /** verriegelte Flügel */
   locks?: LockDef[];
-  /** Mitte der Kabine, in der man ankommt */
-  arrive: { x: number; z: number };
+  /** Mitte der Kabine, in der man ankommt (fehlt im Erdgeschoss: dort kommt man von der Straße) */
+  arrive?: { x: number; z: number };
   /** Kabine des Aufzugs nach oben: Mitte und halbe Kantenlänge */
   exit: { x: number; z: number; r: number };
   /** Titelbild: um diese Stelle kreist die Kamera (Standard: um das Depot) */
@@ -238,6 +295,8 @@ export interface DoorLook {
   sprite: string;
   swing: boolean;
   lamp: boolean;
+  /** ein Bild über die ganze Breite des Tors: seine Hälften fahren auseinander */
+  whole?: boolean;
 }
 
 export interface ArenaDef {
@@ -327,6 +386,12 @@ export interface ArenaDef {
    * Lichtern, dass sonst die 64 des Shaders nicht reichten (der Rest bleibt für Schüsse, Brut und Beute).
    */
   lightBudget?: number;
+  /** Festes Licht: beliebig viele Leuchten, die immer gleich brennen (siehe bake.ts) */
+  fixed?: (a: Arena) => FixedLight[];
+  /** Polierte Böden, in denen sich der Raum spiegelt */
+  mirrors?: MirrorDef[];
+  /** Es regnet, wo kein Dach ist – ohne Gewitter */
+  rain?: boolean;
   /** Kulisse: Requisiten, Lichterketten, ein Leuchtfeuer */
   props?: (a: Arena) => PropDef[];
   strings?: (a: Arena) => StringDef[];

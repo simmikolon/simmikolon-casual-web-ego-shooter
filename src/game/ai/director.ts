@@ -9,6 +9,7 @@
 //
 // Welle und Vorzeichen selbst (g.wave, g.cleared, g.mutator) sind Stand der Partie und bleiben in Game, ebenso der
 // Zorn (g.wrath, g.markChance): den braucht auch der Schaden.
+import { floorName } from '../tower';
 import type { Game } from '../game';
 import type { FloorDef } from '../arena-def';
 import { rand } from '../../core/util';
@@ -548,7 +549,7 @@ export class Director {
     this.lordDone = true;
     this.speedMul = (1 + Math.min(W.SPEED_MAX, (Math.min(g.wave, W.SPEED_KNEE) - 1) * W.SPEED + Math.max(0, g.wave - W.SPEED_KNEE) * W.SPEED_LATE)) * g.diff.speed;
     const def = g.arena.def;
-    g.banner = n === 0 ? 'ETAGE ' + f.no + ': ' + def.name : 'WELLE ' + (n + 1) + ' VON ' + f.waves.length;
+    g.banner = n === 0 ? floorName(f.no) + ': ' + def.name : 'WELLE ' + (n + 1) + ' VON ' + f.waves.length;
     g.bannerCol = WHITE;
     g.bannerSub = (n === 0 ? def.tip : w.tip) ?? '';
     g.bannerSubCol = def.tipCol ?? WHITE;

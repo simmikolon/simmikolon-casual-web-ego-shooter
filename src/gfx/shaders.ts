@@ -346,6 +346,7 @@ layout(location=3) in vec3 aNormal;
 layout(location=4) in float aSky;
 layout(location=5) in float aFoot;
 uniform mat4 uViewProj;
+uniform vec2 uFlip; // Spiegelbild im polierten Boden: x = seine Höhe, y = 1: die Welt steht kopf
 uniform vec2 uFlood; // x = Textur-Layer der Flut, y = ihr Pegel
 // Tiefen-Vordurchgang und Farbdurchgang teilen sich diesen Shader: beide müssen bitgleiche Tiefen liefern
 invariant gl_Position;
@@ -374,6 +375,7 @@ void main(){
     pos.y = uFlood.y;
   }
   vWorld = pos;
+  if (uFlip.y > 0.5) pos.y = 2.0 * uFlip.x - pos.y;
   gl_Position = uViewProj * vec4(pos, 1.0);
 }`;
 
@@ -400,6 +402,7 @@ void main(){
 
 export const LEVEL_FS = `${HEAD}
 precision highp sampler2DArray;
+precision highp sampler3D;
 #define MAX_LIGHTS ${MAX_LIGHTS}
 in vec3 vWorld;
 in vec2 vUV;
@@ -427,9 +430,20 @@ uniform vec2 uWater; // ... x = Wasser (Boden), y = Wasserfall (Wand)
 uniform float uStream; // so schnell fließt das Wasser nach Süden
 uniform float uOutage; // Stromausfall: 1 = alles, was am Netz hängt, ist aus
 uniform vec2 uFlood; // x = Textur-Layer der Flut, y = ihr Pegel
+uniform vec2 uFlip; // Spiegelbild: siehe LEVEL_VS
+uniform vec2 uGloss; // polierter Boden: x = seine Höhe, y = wie blank er ist (0 = nirgends)
+uniform sampler3D uBake; // festes Licht (siehe game/bake.ts)
+uniform vec4 uBakeK; // x = Stärke (0 = keins), y = Höhe des Gitters, z = halbe Schicht, w = größter Wert
 out vec4 o;
 ${BAYER}
 ${MIST}
+// Festes Licht: sechs Blickrichtungen liegen in der Höhe übereinander
+vec3 baked(vec3 p, vec3 n){
+  float slab = n.x > 0.5 ? 0.0 : n.x < -0.5 ? 1.0 : n.y > 0.5 ? 2.0 : n.y < -0.5 ? 3.0 : n.z > 0.5 ? 4.0 : 5.0;
+  vec3 q = p + n * 0.25;
+  vec3 s = texture(uBake, vec3(q.x / uMapSize.x, (slab + clamp(q.y / uBakeK.y, uBakeK.z, 1.0 - uBakeK.z)) / 6.0, q.z / uMapSize.y)).rgb;
+  return s * s * uBakeK.w;
+}
 void main(){
   // Glut wandert in ganzen Texeln (Pixel-Look): der Fall stürzt, die Fläche kriecht
   vec2 uv = vUV;
@@ -452,6 +466,17 @@ void main(){
   ivec2 dc = abs(n.y) > 0.5 ? ivec2(tp.xz) : ivec2(int(tp.x + tp.z), int(tp.y));
   float dth = bayer(dc);
   float fog = exp(-distance(p, uCamPos) * uFogDensity);
+  // im Spiegel steht nur, was über dem Boden ist; der Boden selbst lässt es durch ein Raster hindurch, je flacher der
+  // Blick, desto mehr
+  if (uFlip.y > 0.5) {
+    if (vWorld.y < uFlip.x + 0.002) discard;
+    // (über tieferem Boden ist unter der Höhe des Spiegels Luft: dort hat er nichts zu suchen)
+    if (texelFetch(uOcc, ivec2(clamp(vWorld.xz + n.xz * 0.5, vec2(0.0), uMapSize - 1.0)), 0).a * 12.75 < uFlip.x - 0.1) discard;
+  } else if (uGloss.y > 0.0 && n.y > 0.5 && tex.a > 0.76 && tex.a < 0.95 && abs(vWorld.y - uGloss.x) < 0.01) {
+    float f = 1.0 - normalize(uCamPos - vWorld).y;
+    if (bayer(ivec2(gl_FragCoord.xy)) < uGloss.y * (0.12 + 0.6 * f * f * f)) discard;
+  }
+  float back = uFlip.y > 0.5 ? 0.8 : 1.0;
   // die Flut ist am Saum durchbrochen: sie kriecht gerastert über den Boden, bevor sie ihn bedeckt
   if (flood && (uFlood.y - vFoot) * 9.0 < dth + 0.1) discard;
   // Nebelschwaden zwischen Auge und Fläche (gerastert wie alles andere)
@@ -470,11 +495,12 @@ void main(){
       tex.rgb *= on;
       bloom *= on;
     }
-    o = vec4(mix(uFogColor, tex.rgb * pulse, max(fog, 0.4)) * thru + mi.rgb, bloom * thru);
+    o = vec4((mix(uFogColor, tex.rgb * pulse, max(fog, 0.4)) * thru + mi.rgb) * back, bloom * thru * back * back);
     return;
   }
 
   vec3 light = uAmbient * (0.5 + 0.5 * vSky) + uMoonCol * max(vSky, 0.0) * max(dot(n, uMoonDir), 0.0);
+  if (uBakeK.x > 0.0) light += baked(p, n) * uBakeK.x;
   // Glutschein: aus der Lichtkarte, von unten – Wände sind am Fuß am hellsten, Decken bekommen wenig ab
   vec2 gl = texture(uOcc, (p.xz + n.xz * 0.5) / uMapSize).gb;
   if (gl.x + gl.y > 0.004) {
@@ -519,7 +545,7 @@ void main(){
 
   vec3 c = tex.rgb * light;
   c = mix(uFogColor, c, fog);
-  o = vec4(c * mi.a + mi.rgb, 0.0);
+  o = vec4((c * mi.a + mi.rgb) * back, 0.0);
 }`;
 
 // ---------------------------------------------------------------- Sprites
@@ -533,6 +559,8 @@ uniform mat4 uViewProj;
 // > 0: Waffen und HUD (in Spielpixeln) – die Ecken rasten auf ganze Spielpixel ein, so sehen sie in
 // jeder Auflösung aus wie in der ursprünglichen (dieselben Pixel wären dort gesetzt worden)
 uniform float uSnap;
+uniform vec2 uFlip; // Spiegelbild: siehe LEVEL_VS
+uniform sampler2D uOcc; // (in Alpha steht die Bodenhöhe)
 out vec3 vWorld;
 out vec2 vUV;
 out vec3 vLight;
@@ -545,6 +573,11 @@ void main(){
   vTint = aTint;
   vFx = aFx;
   vec3 p = uSnap > 0.5 ? vec3(ceil(aPos.xy - 0.5), aPos.z) : aPos;
+  if (uFlip.y > 0.5) {
+    p.y = 2.0 * uFlip.x - p.y;
+    // wo der Boden tiefer liegt als der Spiegel, ist unter dessen Höhe Luft: dort zeigte sich das Spiegelbild im Raum
+    if (texelFetch(uOcc, ivec2(clamp(aPos.xz, vec2(0.0), vec2(textureSize(uOcc, 0)) - 1.0)), 0).a * 12.75 < uFlip.x - 0.1) p = vec3(0.0, -99.0, 0.0);
+  }
   gl_Position = uViewProj * vec4(p, 1.0);
 }`;
 
@@ -562,13 +595,14 @@ uniform float uFogDensity;
 // > 0: es wird in eine eigene Schicht gezeichnet (Helm-Visier) – dann trägt Alpha auch die Deckung:
 // 0 = nichts, ab 0.5 gezeichnet, der Rest darüber ist das Leuchten
 uniform float uLayer;
+uniform vec2 uFlip;
 out vec4 o;
 ${BAYER}
 ${MIST}
 float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main(){
   vec4 t = texture(uAtlas, vUV * uAtlasInv);
-  if (t.a < 0.25) discard;
+  if (t.a < 0.25 || (uFlip.y > 0.5 && vWorld.y < uFlip.x)) discard;
   if (vFx.x < 0.999 && hash(floor(vUV)) > vFx.x) discard;
   float glow = max(t.a < 0.75 ? 1.0 : 0.0, vFx.z);
   vec3 c = t.rgb * vTint * mix(vLight, vec3(1.0), glow);
@@ -576,6 +610,10 @@ void main(){
   float fog = exp(-distance(vWorld, uCamPos) * uFogDensity);
   c = mix(uFogColor, c, mix(fog, max(fog, 0.45), glow));
   float bloom = max(glow * 0.9, vFx.y * 0.3);
+  if (uFlip.y > 0.5) {
+    c *= 0.8;
+    bloom *= 0.6;
+  }
   if (uMistA.a > 0.0) {
     // Nebelschwaden: was glüht (Augen, Flammen), schimmert hindurch
     vec4 mi = mistTo(uCamPos, vWorld, bayer(ivec2(gl_FragCoord.xy)));
@@ -594,6 +632,7 @@ layout(location=1) in vec2 aUV;
 layout(location=2) in vec4 aColor;
 layout(location=3) in float aSoft;
 uniform mat4 uViewProj;
+uniform vec2 uFlip; // Spiegelbild: siehe LEVEL_VS
 out vec2 vUV;
 out vec4 vColor;
 out float vSoft;
@@ -601,7 +640,12 @@ void main(){
   vUV = aUV;
   vColor = aColor;
   vSoft = aSoft;
-  gl_Position = uViewProj * vec4(aPos, 1.0);
+  vec3 p = aPos;
+  if (uFlip.y > 0.5) {
+    p.y = 2.0 * uFlip.x - p.y;
+    vColor.a *= 0.7;
+  }
+  gl_Position = uViewProj * vec4(p, 1.0);
 }`;
 
 export const FX_FS = `${HEAD}

@@ -1067,18 +1067,19 @@ Himmel.
 ## Turmsturm (Testmodus)
 
 Ein zweiter Modus neben den Arenen – eine Probe, ob die Engine auch ein anderes Spiel trägt als Wellen in einer
-Gruft. Der Zenit-Turm, ein Bürohochhaus bei Nacht, ist von einer bewaffneten Bande besetzt; man kommt mit dem
-Aufzug an und kämpft sich Etage für Etage nach oben. **Jede Etage ist eine Arena mit Anfang und Ende**: wer sie
-gesichert hat, fährt weiter. Bisher gibt es vier Etagen: das Großraumbüro, die Chefetage, die Verwaltung und
-das Forum.
+Gruft. Der Zenit-Turm, ein Bürohochhaus bei Nacht, ist von einer bewaffneten Bande besetzt; man kommt im Regen
+von der Straße, durch die Drehtüren, und kämpft sich Etage für Etage nach oben. **Jede Etage ist eine Arena mit Anfang und Ende**: wer sie
+gesichert hat, fährt weiter. Bisher gibt es das Erdgeschoss mit der Großen Halle und vier Etagen: das
+Großraumbüro, die Chefetage, die Verwaltung und das Forum.
 
 Im Titel wählt die Zeile `MODUS` zwischen `ARENEN` und `TURMSTURM` (wird gemerkt); die Karte darüber wählt dann
-die Etage, auf der man beginnt. `?modus=turm` startet gleich im Turm, `&etage=4` auf der vierten Etage.
+die Etage, auf der man beginnt. `?modus=turm` startet gleich im Turm (im Erdgeschoss, `&etage=0`), `&etage=4` auf der vierten Etage.
 
 So läuft eine Etage:
 
-- **Ankunft.** Die Aufzugtür fährt auf. Auf der Etage stehen **Posten** (elf auf der ersten, fünfzehn auf der
-  zweiten, je zehn im offenen Teil der dritten und vierten). Sie ahnen nichts, bis einer den Spieler sieht (bis 13 Schritt, auch über Möbel hinweg), ihn schießen
+- **Ankunft.** Die Aufzugtür fährt auf (im Erdgeschoss steht man auf der Straße vor dem Haus). Auf der Etage stehen
+  **Posten** (zwölf im Erdgeschoss, elf auf der ersten Etage, fünfzehn auf der zweiten, je zehn im offenen Teil der
+  dritten und vierten). Sie ahnen nichts, bis einer den Spieler sieht (bis 13 Schritt, auch über Möbel hinweg), ihn schießen
   hört (bis 15 Schritt), getroffen wird oder ihn auf gut 4 Schritt bei sich hat. Wer aufschreckt, ruft die
   Kameraden im Umkreis von 8,5 Schritt. Unter der Etagennummer steht `UNENTDECKT` bzw. wie viele Posten noch
   nichts ahnen – man kann sich also aussuchen, wo der Kampf beginnt.
@@ -1087,14 +1088,18 @@ So läuft eine Etage:
   aussteht). Sie kommt durch die Treppenhäuser (rotes Warnlicht, nach dem Alarm ein Kreuz auf dem Radar) –
   möglichst nicht durch eines, vor dem man gerade steht (näher als 6,5 Schritt oder mit freier Sicht darauf).
 - **Wellen.** Eine Etage hat so viele Wellen, wie ihre Nummer sagt: die erste eine, die vierte
-  vier (`ETAGE 4 - WELLE 2/4` oben im Bild). Ist eine überstanden, fliegen Herzen heran, und nach sechs Sekunden
+  vier (`ETAGE 4 - WELLE 2/4` oben im Bild); das Erdgeschoss hat drei. Ist eine überstanden, fliegen Herzen heran, und nach sechs Sekunden
   rückt die nächste an – sofort mit Alarm (`VERSTÄRKUNG!`), wenn kein neuer Posten mehr auf der Etage steht.
-- **Verriegelte Flügel** (ab Etage 3). Manche Türen sind Sicherheitstüren mit rotem Licht. Wer davor steht,
-  erfährt, was ihnen fehlt. Es gibt vier Arten: sie öffnen **nach einer Welle**, **nach einer Zahl von
+- **Verriegelte Flügel** (im Erdgeschoss und ab Etage 3). Manche Türen sind Sicherheitstüren mit rotem Licht. Wer davor steht,
+  erfährt, was ihnen fehlt. Es gibt fünf Arten: sie öffnen **nach einer Welle**, **nach einer Zahl von
   Abschüssen** (der Zähler steht unter der Etagennummer), **mit einer Schlüsselkarte**, die der Letzte einer
-  Welle fallen lässt, oder **wenn der Strom zurück ist** (siehe unten). Karte und passende Tür tragen einen Pfeil und blinken auf dem Radar; die nächste Welle
+  Welle fallen lässt, **wenn der Strom zurück ist** oder **wenn alle Lichtschalter umgelegt sind** (siehe unten). Karte und passende Tür tragen einen Pfeil und blinken auf dem Radar; die nächste Welle
   beginnt erst, wenn die Karte benutzt ist. Hinter einer Tür, die aufgeht, stehen frische Posten – und aus einem
   Flügel, der noch zu ist, kommt weder Verstärkung noch liegt dort Beute.
+- **Lichtschalter** (Erdgeschoss). Nach der zweiten Welle blinken drei Schaltkästen auf dem Radar: grün im
+  Wintergarten, rosa im Automatenrestaurant, blau in der Wache. Man steht zweieinhalb Sekunden davor, dann leuchtet
+  ein Drittel der Strahlen über dem Sonnentor auf – und drei Mann kommen nachsehen. Brennen alle drei, fährt das Tor
+  zur Aufzughalle auf.
 - **Stromausfall** (Etage 4). Nach der zweiten Welle erlöschen die Leuchten der ganzen Etage: es bleiben die
   Taschenlampe (sie geht von selbst an), das Licht der Stadt und die Notschilder. Im Technikraum hinter der Küche
   hängt der **Sicherungskasten**. Neun Sekunden muss man davor stehen (`SICHERUNGEN 40% - HALTE DIE STELLUNG`);
@@ -1129,6 +1134,19 @@ Bestwert und Sieg merkt sich das Spiel je Schwierigkeitsgrad, getrennt von den A
 Turm nichts.
 
 Die Etagen:
+
+- **Erdgeschoss, Große Halle** (Art déco: schwarzer Marmor, Messing, Glas; das größte Geschoss, 64 × 79): Man steht im
+  Regen auf der Straße, zwischen Taxi, Lieferwagen und Leuchtreklamen, vor sich das Vordach des Zenit-Turms. Durch die
+  Drehtüren kommt man in die Vorhalle und auf eine Empore; von dort führt die Freitreppe zwei Einheiten hinab in die
+  Halle, sechseinhalb Einheiten hoch. **Welle 1:** Säulen mit Strahlern, Lichtbrunnen in wandernden Farben, zwei Kioske
+  (Presse, Tabak), Warteinseln, in der Mitte die Auskunft mit der Uhr und darüber eine Planetenuhr, die sich dreht;
+  im Westen Garderobe und Fernsprecher, dahinter der Wintergarten mit Becken, Kois und Palmen. **Welle 2:** der
+  Ostflügel mit Automatenrestaurant, Wartesaal und Wache. **Welle 3** (Lichtschalter): die Aufzughalle hinter dem
+  Sonnentor, mit ziselierten Aufzugtüren und einem Schacht, der offen steht. Links und rechts des Tors fahren zwei
+  gläserne Aufzüge auf und ab. Nach vierzehn Abschüssen öffnet der Blumenladen an der Empore (Sonderwaffe und zwei
+  Herzen).
+
+  Die Höhen: Straße, Empore und Wache liegen auf 2, die Aufzughalle auf 1, alles andere auf 0.
 
 - **Etage 1, Großraumbüro** (kühles Licht, Teppich): im Norden die Halle mit Schreibtischreihen und Stellwänden,
   im Süden die Empfangshalle aus Marmor mit dem Depot, dazwischen der Kern mit Aufzügen und Treppenhäusern, links
@@ -1166,7 +1184,8 @@ Die Etagen:
   Hier ist der Boden nicht überall eben: Die Bühne liegt einen halben Schritt hoch, die Ränge steigen in Vierteln
   auf 1,25 an. Hinauf kommt man vorn und über die Treppe in der Mitte, hinunter überall.
 
-Abstimmung (Zeitraffer, nur grob gemessen): Der Bot schafft die ersten drei Etagen als Templer in jeder von 12 Partien,
+Abstimmung (Zeitraffer, nur grob gemessen; das Erdgeschoss kam später dazu und ist nur mit einzelnen Läufen geprüft):
+Der Bot schafft die ersten drei Etagen als Templer in jeder von 12 Partien,
 in knapp vier Minuten. Als mäßiger Schütze (`&turn=1.2&noise=0.45`) schafft er sie als Pilger in 17 von 18 Partien
 (knapp sechs Minuten, im Mittel 238 Schaden eingesteckt); beginnt er gleich auf Etage 3, sind es 10 von 12.
 Etage 4 für sich allein: 8 von 8, als Templer in knapp drei Minuten, als mäßiger Pilger in gut vier (dabei rund 420
@@ -1186,12 +1205,18 @@ waren nur die Stellen, an denen „endlose Wellen in einer Arena“ fest verdrah
   Vorwarnung, Kugeln als neue Geschossart.
 - **Türen**: verriegelbar (`Arena.lockDoor()` – eine verriegelte Tür zählt für Wege, Beute und Verstärkung als
   Wand) und als Schiebetür (`ArenaDef.doorSlide`) oder Flügeltür (`ArenaDef.doorLook`) gezeichnet.
-- **Kacheln**: Alle Arenen und Etagen zusammen brauchen über 600; in die Textur der Grafikkarte kommen mit jeder
+- **Kacheln**: Alle Arenen und Etagen zusammen brauchen knapp 800; in die Textur der Grafikkarte kommen mit jeder
   Karte nur noch die, die sie benutzt (`Renderer.setLevel()`). Kacheln, die am Stromnetz hängen (`MAINS` in
   `tiles/index.ts`), tragen ein eigenes Leuchten und gehen mit ihm aus.
 - **Innenräume**: Möbel unter einer Decke brauchten eine Angabe, wie hoch die Decke über ihnen hängt
   (`CellType.roofY`), sobald ein Möbel keinen freien Nachbarn hat (der lange Tisch im Sitzungssaal). Dieselbe
   Angabe setzt die Stürze, wo eine hohe Decke über einem Möbel an eine niedrige stößt.
+- **Festes Licht** (`bake.ts`): Das Erdgeschoss hat weit über hundert Lampen, die immer gleich brennen. Sie werden beim
+  Laden einmal mit Schatten in ein grobes 3D-Raster gerechnet (`ArenaDef.fixed`), das der Shader als Textur liest; in
+  die Liste der bewegten Lichter kommt nur, was sich regt (Brunnen, Aufzüge, Planeten, Blinklichter).
+- **Spiegelnde Böden** (`ArenaDef.mirrors`): Wo der Boden poliert oder nass ist, zeichnet der Renderer die Karte ein
+  zweites Mal, an der Bodenhöhe gespiegelt; welche Kachel wie stark spiegelt, steht in `GLOSS` (`tiles/index.ts`).
+  Karten ohne Spiegel zeichnen wie zuvor.
 - **Bot**: In den Arenen kommt jeder Gegner von selbst zu ihm. Im Turm muss er Posten suchen und am Ende zum
   Aufzug gehen – dafür folgt er dem Wegfeld der Karte (`bot.ts`), und der Zeitraffer hängt die Etagen aneinander
   (`dev/sim.ts`).
@@ -1200,15 +1225,16 @@ Was noch nach Gruft klingt, weil es unverändert übernommen ist: die Namen der 
 Schwierigkeitsgrade, die Musik.
 
 Eine neue Etage ist eine Datei in `src/game/tower/` (Vorbild: `etage1.ts`) und ein Eintrag in `FLOORS`
-(`tower/index.ts`). Den Grundriss setzt man aus Rechtecken zusammen (`FloorPlan` in `tower/kit.ts`: `box()` für
+(`tower/index.ts`). Den Grundriss setzt man aus Rechtecken zusammen (`FloorPlan` in `tower/kit.ts`, für die
+Große Halle erweitert als `HallPlan` in `tower/halle.ts`: `box()` für
 Räume und Wände, `roof()` für Deckenhöhen, `raise()` für höher liegende Böden, `put()`, `stamp()`, `desk()`, `plant()`, `bed()` für Möbel und Beete,
 `door()`, `leaf()` und `pane()` für Türen und Innenfenster, `lamp()` und `grid()` für Leuchten); dazu kommt
 `tower` (`FloorDef`): Nummer, die Wellen mit Umfang und Besetzung, die Posten, die Treppenhäuser, die Kabinen der
-beiden Aufzüge und, wenn es welche gibt, die verriegelten Flügel (`locks`: Türen, Bedingung `wave`, `kills`, `card`
-oder `fuse`, die Posten dahinter). `checkFloor()` meldet beim Laden, wenn Start, Posten, Treppenhaus, Aufzug, Schloss
+beiden Aufzüge und, wenn es welche gibt, die verriegelten Flügel (`locks`: Türen, Bedingung `wave`, `kills`, `card`,
+`fuse` oder `levers`, die Posten dahinter). `checkFloor()` meldet beim Laden, wenn Start, Posten, Treppenhaus, Aufzug, Schloss
 oder Depot nicht dort liegen, wo sie sollen. Zum Ansehen eines Raums: `&zoo=leer&at=x,z,Grad`, dazu
-`&tueren=auf` für die verriegelten Flügel. Die Kacheln stehen in `src/art/tiles/turm.ts`, `verwaltung.ts` und
-`forum.ts`, die Sprites (Bande, Türen, Requisiten) in den gleichnamigen Dateien unter `src/art/`. Sie werden im Sprite-Atlas hinter alle übrigen gepackt
+`&tueren=auf` für die verriegelten Flügel. Die Kacheln stehen in `src/art/tiles/turm.ts`, `verwaltung.ts`,
+`forum.ts` und `erdgeschoss.ts`, die Sprites (Bande, Türen, Requisiten) in den gleichnamigen Dateien unter `src/art/`. Sie werden im Sprite-Atlas hinter alle übrigen gepackt
 (`buildAtlas(…, late)`), damit kein Sprite des Grundspiels seinen Platz wechselt.
 
 ## Entwickeln
@@ -1240,7 +1266,7 @@ Framework und `dist` als Ausgabeordner.
 
 Wer Code umzieht, ohne das Spiel zu ändern, hat zwei Netze:
 
-- **Rauchtest** (`npm run smoke`): 39 Fälle (sieben davon für den Turmsturm), die Partien als Zahlen, dazu Bilder. Weicht er nach einem
+- **Rauchtest** (`npm run smoke`): 40 Fälle (acht davon für den Turmsturm), die Partien als Zahlen, dazu Bilder. Weicht er nach einem
   reinen Umbau ab, ist der Umbau falsch – die Grundlinie schreibt man nur nach einer gewollten Änderung
   am Spiel neu. Bilder vergleicht er nur auf dem Rechner, von dem die Grundlinie stammt („anderer Rechner“:
   dann zählen die Spielstände). Er nimmt auch Namen von Fällen (`npm run smoke -- sim-gruft bild-gruft`).
@@ -1357,7 +1383,8 @@ src/
                    turm.ts: die Sprites des Turmsturms (Bande, Schiebetür, Requisiten)
                    verwaltung.ts: ... die des Achtzigerjahre-Büros (Türen, Bäume, Terminals)
                    forum.ts: ... und die des Forums (Waschräume, Küche, Aufenthaltsraum, Bühne)
-    tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (turm.ts, verwaltung.ts, forum.ts: der Büroturm),
+                   erdgeschoss.ts: ... und die der Großen Halle (Art déco, Leuchtschriften, Pflanzen, Straße)
+    tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (turm.ts, verwaltung.ts, forum.ts, erdgeschoss.ts: der Büroturm),
                    Geteiltes in common.ts, die Kachelnummern in ids.ts
   gfx/             Renderer, Shader, Atlas
   game/
@@ -1365,11 +1392,12 @@ src/
                    Wegfindung, Fallgitter und Eissiegel, Türen, freier Himmel,
                    Blitzableiter, blankes Eis, Finsternis und Nebel, Kulisse
                    (Requisiten, Lichterketten, Leuchtfeuer)
+    bake.ts        festes Licht: einmal beim Laden mit Schatten in ein 3D-Raster gerechnet
     arena-def.ts   wie eine Arena beschrieben wird (ArenaDef und ihre Teile)
     arenas/        die Karten: je Arena eine Datei, ARENAS in index.ts,
                    Lichtfarben und Fackeln in common.ts
-    tower/         Turmsturm: die Etagen (etage1.ts bis etage4.ts; FLOORS in index.ts), der Baukasten
-                   für Grundrisse (kit.ts) und was die Etagen teilen (common.ts)
+    tower/         Turmsturm: die Etagen (etage0.ts bis etage4.ts; FLOORS in index.ts), der Baukasten
+                   für Grundrisse (kit.ts; für die Große Halle halle.ts und zeichen.ts) und was die Etagen teilen (common.ts)
     data/          Tabellen: Monster, Fürsten, Male, Rotten (enemies.ts),
                    Rausch-Stufen, Sonderwaffen, Kerne (arms.ts), Segen und
                    Mutatoren (perks.ts), Pakte (pacts.ts), Wellen (waves.ts), Hinweise zum Zusammenspiel der Brut (lessons.ts)
@@ -1394,7 +1422,9 @@ src/
                    Laserschranken, Versuchstanks, Abriegelung, Schneidstrahl), torch.ts,
                    doors.ts, mist.ts (Nebelklamm: Taschenlampe, Steintüren, Nebel und Nebelflut),
                    scene.ts (Kulisse: Requisiten, Pinguine, die Gestalt unter dem Eis, Fußspuren),
-                   tower.ts (Turmsturm: Posten, Alarm, Schlösser, Stromausfall, Treppenhäuser, Aufzug und Fahrt)
+                   tower.ts (Turmsturm: Posten, Alarm, Schlösser, Lichtschalter, Stromausfall, Treppenhäuser, Aufzug und Fahrt),
+                   foyer.ts (Große Halle: Drehtüren, gläserne Aufzüge, Planetenuhr, Lichtbrunnen, Lauflichter,
+                   Suchscheinwerfer), rain.ts (Regen über freiem Himmel)
     ai/            die Gegner-KI, je Art eine Klasse mit Zustand, Konstanten und Verhalten
                    (Game hält sie als game.alb, game.lord …): foot.ts (Fußvolk: Ghul, Koloss,
                    Wiedergänger, Gallerte, Wicht, Irrlicht, Speier, Blähling), leaper.ts (Häscher),

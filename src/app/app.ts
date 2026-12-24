@@ -98,7 +98,7 @@ export class App {
     this.tower = store.get('modus', 0) === 1 && want === null && !this.bot && !this.zoo && !params.has('sim');
     const wantFloor = params.get('etage');
     if (params.get('modus') === 'turm' || wantFloor !== null) this.tower = true;
-    if (wantFloor !== null) this.floorSel = clamp(Math.round(Number(wantFloor) || 1) - 1, 0, FLOORS.length - 1);
+    if (wantFloor !== null) this.floorSel = Math.max(0, FLOORS.findIndex((f) => f.tower!.no === Math.min(FLOORS.length - 1, Math.round(Number(wantFloor) || 0))));
 
     // (fresh baut sie gleich noch einmal; aber schon die erste zieht Zufallszahlen, und an deren Folge hängt der Rauchtest)
     this.game = new Game(this.def, audio, DIFFICULTIES[this.dsel]);
@@ -133,6 +133,7 @@ export class App {
     this.game = new Game(def, this.audio, DIFFICULTIES[this.dsel]);
     if (this.level !== def.id) {
       this.r.setLevel(this.game.arena.mesh, this.game.arena.lightMap, this.game.arena.w, this.game.arena.h);
+      this.r.setBake(this.game.arena.bake);
       this.level = def.id;
     }
     this.audio.setKey(def.musicKey ?? 0);

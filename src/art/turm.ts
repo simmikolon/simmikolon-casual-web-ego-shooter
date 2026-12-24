@@ -2,6 +2,7 @@
 // Aufzug und Treppenhaus und die Kulisse der Etagen. Wie alle Grafiken entsteht auch das hier aus Code.
 import { Pix, ramp, emi, hex, type Col } from '../gfx/pix';
 import { mulberry32 } from '../core/util';
+import { erdgeschossSprites } from './erdgeschoss';
 import { forumSprites } from './forum';
 import { verwaltungSprites } from './verwaltung';
 
@@ -422,6 +423,6 @@ export function turmSprites(): Record<string, Pix> {
   s.twpapier1 = papers(4412);
   s.twpfeil0 = upArrow(0);
   s.twpfeil1 = upArrow(1);
-  Object.assign(s, verwaltungSprites(), forumSprites());
+  Object.assign(s, verwaltungSprites(), forumSprites(), erdgeschossSprites());
   return s;
 }
