@@ -1671,16 +1671,51 @@ export class Audio {
     this.tone('square', 210, 70, t, 0.05, 0.16 * vol, this.sfxBus);
   }
 
-  /** Einer schlägt hin: ein dumpfer Aufprall, darauf klappert die Waffe über den Boden. */
-  sack(vol: number): void {
+  /** Einer schlägt hin: ein dumpfer Aufprall, darauf klappert die Waffe über den Boden. (heavy: ein Zentner Stahl) */
+  sack(vol: number, heavy = false): void {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
+    if (heavy) {
+      this.tone('sine', 82, 30, t, 0.34, 0.6 * vol, this.sfxBus);
+      this.burst('lowpass', 520, 0.7, t, 0.26, 0.5 * vol, this.sfxBus, 110);
+      [0.02, 0.09, 0.2, 0.27].forEach((d, i) => {
+        this.burst('bandpass', 1900 - i * 260, 4, t + d, 0.09, (0.2 - i * 0.035) * vol, this.sfxBus);
+        this.tone('triangle', 620 - i * 90, 410 - i * 50, t + d, 0.11, (0.09 - i * 0.016) * vol, this.sfxBus);
+      });
+      return;
+    }
     this.tone('sine', 105, 44, t, 0.13, 0.34 * vol, this.sfxBus);
     this.burst('lowpass', 700, 0.7, t, 0.12, 0.3 * vol, this.sfxBus, 180);
     [0.05, 0.13, 0.18].forEach((d, i) => {
       this.burst('bandpass', 2700 - i * 420, 3.2, t + d, 0.045, (0.13 - i * 0.03) * vol, this.sfxBus);
       this.tone('triangle', 1250 - i * 190, 880 - i * 120, t + d, 0.05, (0.05 - i * 0.012) * vol, this.sfxBus);
     });
+  }
+
+  /** Der Baseballschläger pfeift durch die Luft; der Kolben des Brechers kommt tiefer und dumpfer. */
+  swing(vol: number, heavy = false): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.burst('bandpass', heavy ? 700 : 1500, 1.6, t, heavy ? 0.2 : 0.15, (heavy ? 0.32 : 0.24) * vol, this.sfxBus, heavy ? 240 : 480);
+    if (heavy) this.tone('sine', 130, 60, t, 0.14, 0.2 * vol, this.sfxBus);
+  }
+
+  /** Durchladen: der Vorderschaft kracht zurück und wieder vor. */
+  rack(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    [0, 0.15].forEach((d, i) => {
+      this.burst('bandpass', i ? 2300 : 1500, 2.4, t + d, 0.05, 0.3 * vol, this.sfxBus, i ? 1500 : 800);
+      this.tone('square', i ? 260 : 190, i ? 170 : 120, t + d, 0.035, 0.1 * vol, this.sfxBus);
+    });
+  }
+
+  /** Ein Schritt des Brechers: Stahl auf Stein. */
+  stomp(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone('sine', 88, 40, t, 0.11, 0.24 * vol, this.sfxBus);
+    this.burst('bandpass', 1100, 3, t + 0.01, 0.04, 0.05 * vol, this.sfxBus, 600);
   }
 
   /** Ein Posten hat den Spieler bemerkt: ein kurzer, scharfer Ruf. */

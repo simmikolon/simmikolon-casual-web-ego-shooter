@@ -1,11 +1,19 @@
 // Der Zoo (?zoo, ?zoo=neu, …): stellt Monster und Beute für Sichtprüfungen vor den Spieler.
 import { IDLE } from '../app/controls';
 import { CORE_KINDS, WEAPON_KINDS } from '../game/data/arms';
-import { figureOf } from '../game/draw/schuetze';
+import { figureOf } from '../game/draw/bande';
+import type { MoveName } from '../art/figur';
 import type { Game } from '../game/game';
 import { METEOR_R } from '../game/mechanics/hell';
 import { params } from '../params';
 import { armTest, testBrood, testCore, testWave } from './switches';
+
+/** Wer im Zoo was vorführt */
+const STAGE: Record<string, { type: 'thug' | 'gunner' | 'heavy'; back: MoveName[]; front: MoveName[] }> = {
+  schuetze: { type: 'gunner', back: ['wache', 'gehen', 'rennen', 'seit', 'vor'], front: ['feuer', 'treffer', 'todR', 'todK', 'todD', 'todX'] },
+  schlaeger: { type: 'thug', back: ['wache', 'gehen', 'rennen'], front: ['hoch', 'quer', 'treffer', 'todR', 'todS', 'todD', 'todX'] },
+  brecher: { type: 'heavy', back: ['wache', 'gehen', 'rennen'], front: ['feuer', 'hoch', 'treffer', 'todK', 'todR', 'todX'] },
+};
 
 export function fillZoo(g: Game): void {
   const s = g.arena.def.start;
@@ -25,11 +33,14 @@ export function fillZoo(g: Game): void {
   } else if (params.get('zoo') === 'bande') {
     // ?zoo=bande: die Besatzung des Turms – Schläger, Schütze und Brecher im Lauf, daneben dieselben im Anschlag
     (['thug', 'gunner', 'heavy', 'thug', 'gunner', 'heavy'] as const).forEach((t, i) => g.brood.spawn(t, s.x - 3.9 + i * 1.5 + (i > 2 ? 0.5 : 0), s.z - 4.2));
-  } else if (params.get('zoo') === 'schuetze') {
-    // ?zoo=schuetze: der Schütze führt alles vor, was er kann – hinten Wache, Gang, Lauf und Seitschritt, vorn Feuer, Treffer und seine Tode
-    (['wache', 'gehen', 'rennen', 'seit', 'vor', 'feuer', 'treffer', 'todR', 'todK', 'todD', 'todX'] as const).forEach((m, i) => {
-      const back = i < 5;
-      const e = g.brood.spawn('gunner', s.x + (back ? (i - 2) * 1.5 : (i - 7.5) * 1.3), s.z - (back ? 5.4 : 3.8));
+  } else if (params.get('zoo')! in STAGE) {
+    // ?zoo=schuetze, schlaeger, brecher: einer von ihnen führt alles vor, was er kann – hinten Wache und Gang, vorn Schlag oder Feuer, Treffer und seine Tode
+    const { type, back, front } = STAGE[params.get('zoo')!];
+    const wide = 6.5 / (front.length - 1);
+    [...back, ...front].forEach((m, i) => {
+      const hind = i < back.length;
+      const n = hind ? i - (back.length - 1) / 2 : i - back.length - (front.length - 1) / 2;
+      const e = g.brood.spawn(type, s.x + n * (hind ? wide * 1.7 : wide), s.z - (hind ? 5.6 : 3.9) - (type === 'heavy' ? 0.5 : 0));
       figureOf(e).demo = m;
       e.seed = i * 0.4;
     });
@@ -51,7 +62,7 @@ export function fillZoo(g: Game): void {
   // die neue Brut hält für das Bild still: zurück in die Reihe, nachdem sie erschienen ist
   const grauen = params.get('zoo') === 'grauen',
     schwarm = params.get('zoo') === 'schwarm',
-    bande = params.get('zoo') === 'bande' || params.get('zoo') === 'schuetze';
+    bande = params.get('zoo') === 'bande' || params.get('zoo')! in STAGE;
   const row = params.get('zoo') === 'neu' || params.get('zoo') === 'wichte' || grauen || schwarm || bande ? g.enemies.map((e) => ({ e, x: e.x, z: e.z })) : [];
   // ... und wo keine Monster stehen sollen, schickt die Regie auch im Vorlauf keine
   if (params.get('zoo') === 'leer' || params.get('zoo') === 'brocken') g.director.off = true;

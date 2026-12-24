@@ -676,8 +676,13 @@ export class Renderer {
   private bloom: Target[] = [];
 
   private atlasTex!: WebGLTexture;
-  private annex!: Annex;
   private atlasSize = 512;
+  private atlasH = 512;
+  /** der Platz für Bilder, die erst im Spiel dazukommen; ab welcher Zeile, welche schon da sind – und ob es zu viele wurden */
+  private annex: Annex | null = null;
+  private atlasFoot = 0;
+  private guests: string[] = [];
+  private crowded = false;
   private tilesTex: WebGLTexture | null = null;
   /** alle Kacheln – und welche Lage der Textur jede von ihnen in der geladenen Karte hat (fehlt sie: -9) */
   private tileData: Uint8Array = new Uint8Array(0);
@@ -788,31 +793,66 @@ export class Renderer {
 
   // ---- Ressourcen
 
-  /** Nimmt im laufenden Spiel ein Bild in den Atlas auf; false = kein Platz mehr. */
+  /**
+   * Nimmt im laufenden Spiel ein Bild in den Atlas auf. Ist kein Platz mehr, geht dieses Bild leer aus (false), und vor
+   * dem nächsten fliegen alle hinaus, die so dazukamen: was noch zu sehen ist, wird einfach neu gezeichnet.
+   */
   addSprite(name: string, pix: Pix): boolean {
+    this.annex ??= this.enlarge();
     const at = this.annex.place(pix.w, pix.h);
-    if (!at) return false;
+    if (!at) {
+      this.crowded = true;
+      return false;
+    }
     const gl = this.gl;
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.atlasTex);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, at.x, at.y, pix.w, pix.h, gl.RGBA, gl.UNSIGNED_BYTE, pix.d);
     this.rects[name] = { x: at.x, y: at.y, w: pix.w, h: pix.h };
+    this.guests.push(name);
     return true;
   }
 
-  setAtlas(atlas: Atlas): void {
+  /** Das erste Bild, das dazukommt: der Atlas wird doppelt so hoch (wenn die Karte das kann) und behält, was darin ist. */
+  private enlarge(): Annex {
     const gl = this.gl;
-    this.atlasTex = gl.createTexture()!;
-    this.atlasSize = atlas.size;
-    this.annex = new Annex(atlas.size, atlas.foot);
-    gl.bindTexture(gl.TEXTURE_2D, this.atlasTex);
+    const w = this.atlasSize,
+      h = w * 2;
+    if (h <= gl.getParameter(gl.MAX_TEXTURE_SIZE)) {
+      const old = this.atlasTex;
+      const bound = gl.getParameter(gl.FRAMEBUFFER_BINDING) as WebGLFramebuffer | null;
+      const fbo = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, old, 0);
+      gl.activeTexture(gl.TEXTURE0);
+      this.atlasTex = this.atlasTexture(w, h, null);
+      gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, w, w);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, bound);
+      gl.deleteFramebuffer(fbo);
+      gl.deleteTexture(old);
+      this.atlasH = h;
+    }
+    return new Annex(w, this.atlasH, this.atlasFoot);
+  }
+
+  private atlasTexture(w: number, h: number, data: Uint8Array | null): WebGLTexture {
+    const gl = this.gl;
+    const tex = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, atlas.size, atlas.size, 0, gl.RGBA, gl.UNSIGNED_BYTE, atlas.data);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return tex;
+  }
+
+  setAtlas(atlas: Atlas): void {
+    this.atlasTex = this.atlasTexture(atlas.size, atlas.size, atlas.data);
+    this.atlasSize = this.atlasH = atlas.size;
+    this.atlasFoot = atlas.foot;
     this.rects = atlas.rects;
     for (const b of [this.decals, this.world, this.hands, this.hud]) b.rects = atlas.rects;
   }
@@ -1141,6 +1181,12 @@ export class Renderer {
 
   /** Leert alle Sammelpuffer – am Anfang jedes Frames aufrufen. */
   begin(): void {
+    if (this.crowded) {
+      for (const name of this.guests) delete this.rects[name];
+      this.guests.length = 0;
+      this.annex = new Annex(this.atlasSize, this.atlasH, this.atlasFoot);
+      this.crowded = false;
+    }
     this.lights.clear();
     this.decals.clear();
     this.world.clear();
@@ -1336,7 +1382,7 @@ export class Renderer {
     gl.uniformMatrix4fv(sp.u('uViewProj'), false, this.mVP);
     gl.bindTexture(gl.TEXTURE_2D, this.atlasTex);
     gl.uniform1i(sp.u('uAtlas'), 0);
-    gl.uniform2f(sp.u('uAtlasInv'), 1 / this.atlasSize, 1 / this.atlasSize);
+    gl.uniform2f(sp.u('uAtlasInv'), 1 / this.atlasSize, 1 / this.atlasH);
     gl.uniform3fv(sp.u('uFogColor'), theme.fog);
     gl.uniform3f(sp.u('uCamPos'), cam.x, cam.y, cam.z);
     gl.uniform1f(sp.u('uFogDensity'), theme.fogDensity);

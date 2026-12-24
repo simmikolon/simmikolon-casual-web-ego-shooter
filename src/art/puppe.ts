@@ -134,10 +134,10 @@ const CT = Math.cos(TILT),
   ST = Math.sin(TILT);
 const LIGHT = norm([-0.48, 0.74, 0.5]);
 /** Leinwand: so weit reicht sie um den Fußpunkt (volle Größe) */
-const LEFT = 62,
-  UP = 88,
-  W = 124,
-  H = 116;
+const LEFT = 112,
+  UP = 124,
+  W = 224,
+  H = 168;
 
 const FIRE: Col[] = [0xb8380c, 0xff7a18, 0xffc24a, 0xfff4c0];
 
@@ -151,6 +151,7 @@ const sx = new Float32Array(W * H),
   vy = new Float32Array(W * H),
   vz = new Float32Array(W * H);
 const out = new Int32Array(W * H);
+const swipe = new Int8Array(W * H);
 
 /** belegter Bereich des laufenden Bilds */
 let bx0 = 0,
@@ -190,6 +191,11 @@ export class Puppet {
   /** Spritzer in der Luft (Raum der Figur) */
   drops: { at: V3; size: number }[] = [];
   blood: Col[] = [];
+  /** Farbe der Spritzer, wenn es kein Blut ist (Funken, hell nach dunkel) */
+  sparks: Col[] | null = null;
+  /** Schweif eines Schlags: innen und außen die Kante der Waffe, Augenblick für Augenblick, der jüngste zuletzt – und seine Farben (alt nach jung) */
+  smear: [V3, V3][] = [];
+  smearCols: Col[] = [];
 
   ball(m: M3, o: V3, c: V3, h: V3, ramp: Col[], opt: PartOpt = {}): void {
     this.parts.push({ kind: 0, c: add(o, turn(m, c)), m, h, ramp, r0: 0, r1: 0, group: opt.group ?? this.parts.length + 100, tex: opt.tex, clip: opt.clip });
@@ -310,17 +316,18 @@ export class Puppet {
 
     this.tidy(w, h);
     // (rundum Platz für Kontur, Feuer und Spritzer)
-    const m = Math.ceil((fl ? 26 : this.drops.length ? 14 : 2) * s) + 1;
+    const m = Math.ceil((this.smear.length ? 64 : fl ? Math.max(26, fl.size * 2.6) : this.drops.length ? 14 : 2) * s) + 1;
     const pix = new Pix(bx1 - bx0 + 1 + 2 * m, by1 - by0 + 1 + 2 * m);
     const X0 = m - bx0,
       Y0 = m - by0;
     for (let y = by0; y <= by1; y++) for (let x = bx0; x <= bx1; x++) if (part[y * w + x] >= 0) pix.set(x + X0, y + Y0, out[y * w + x]);
     this.contour(pix, w, h, X0, Y0);
+    if (this.smear.length > 1) this.streak(pix, view, s, w, h, ox, oy, X0, Y0);
     for (const q of this.drops) {
       const v = view(q.at);
       const x = Math.round(ox + v[0]) + X0,
         y = Math.round(oy - v[1]) + Y0;
-      pix.rect(x, y, Math.max(1, Math.round(q.size * s)), Math.max(1, Math.round(q.size * s)), this.blood[q.size > 1.4 ? 3 : 4]);
+      pix.rect(x, y, Math.max(1, Math.round(q.size * s)), Math.max(1, Math.round(q.size * s)), this.sparks ? this.sparks[q.size > 1.4 ? 0 : 1] : this.blood[q.size > 1.4 ? 3 : 4]);
     }
     if (fl && fp) blaze(pix, ox + fp[0] + X0, oy - fp[1] + Y0, [dot(fl.dir, R), -dot(fl.dir, U), dot(fl.dir, D)], fl.size * s, fl.shape);
     return trim(pix, ox + X0, oy + Y0);
@@ -501,6 +508,44 @@ export class Puppet {
           sz[i] = p.m[2][0] * fx + p.m[2][1] * fy + p.m[2][2] * fz;
         }
       }
+    }
+  }
+
+  /** Der Schweif: eine Fläche zwischen den Augenblicken des Schlags – alt und innen löst sie sich im Raster auf, vorn an der Kante ist sie hell. */
+  private streak(pix: Pix, view: (p: V3) => V3, s: number, w: number, h: number, ox: number, oy: number, X0: number, Y0: number): void {
+    const E = this.smear.map((q) => [view(q[0]), view(q[1])]);
+    const C = this.smearCols;
+    swipe.fill(-1, 0, w * h);
+    const n = E.length - 1;
+    for (let i = 0; i < n; i++) {
+      const [a0, b0] = E[i],
+        [a1, b1] = E[i + 1];
+      const T = Math.max(2, Math.ceil(len(sub(b1, b0)) * 1.8)),
+        U = Math.max(2, Math.ceil(len(sub(b0, a0)) * 1.8));
+      for (let t = 0; t <= T; t++) for (let u = 0; u <= U; u++) {
+        const p = mix(mix(a0, a1, t / T), mix(b0, b1, t / T), u / U);
+        const x = Math.floor(ox + p[0]),
+          y = Math.floor(oy - p[1]);
+        if (x < 0 || y < 0 || x >= w || y >= h) continue;
+        const k = y * w + x;
+        // (was hinter ihm vorbeizieht, sieht man nicht)
+        if (part[k] >= 0 && depth[k] > p[2] - s) continue;
+        const age = (i + t / T) / n,
+          edge = u / U;
+        // Dichte: jünger und weiter außen = dichter
+        const d = age * 0.75 + edge * 0.6 - 0.25;
+        const on = d > 0.72 || (d > 0.42 && (x + y) & 1) || (d > 0.2 && x & 1 && y & 1);
+        if (!on) continue;
+        const lv = Math.max(0, Math.min(C.length - 1, Math.floor((age * 0.55 + edge * 0.5) * C.length)));
+        if (lv > swipe[k]) swipe[k] = lv;
+      }
+    }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const v = swipe[y * w + x];
+      if (v < 0) continue;
+      const X = x + X0,
+        Y = y + Y0;
+      if (X >= 0 && Y >= 0 && X < pix.w && Y < pix.h && (part[y * w + x] >= 0 || !pix.has(X, Y))) pix.set(X, Y, C[v]);
     }
   }
 

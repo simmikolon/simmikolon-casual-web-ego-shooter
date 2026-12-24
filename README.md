@@ -1117,27 +1117,40 @@ Die Bande – Menschen statt Brut, mit Schusswaffen statt Zaubern:
 
 | Gegner | Leben | Verhalten |
 | --- | --- | --- |
-| Schläger | 4 | rennt heran und schlägt mit dem Knüppel zu (9 Schaden) |
+| Schläger | 4 | rennt heran und schlägt mit dem Baseballschläger zu, mal von oben, mal von der Seite (9 Schaden) |
 | Schütze | 5 | hält Abstand: rückt ab 9,5 Schritt auf, weicht unter 3,6 zurück, geht dazwischen seitwärts. Er legt an – ein roter Laser zeigt, wohin; den ersten Teil des Zielens folgt er dem Spieler, dann rastet er ein – und gibt einen Feuerstoß von drei Kugeln ab (je 8 Schaden), der nur träge nachwandert. Wer in Bewegung bleibt oder aus der Linie tritt, wird verfehlt |
 | Brecher | 30 | gepanzert und langsam. Bis 7,5 Schritt feuert er die Schrotflinte ab (fünf Schrote zu je 12 im Fächer, danach lädt er durch); wer ihm zu nahe kommt, bekommt den Kolben (16) |
 
 Ihre Kugeln sind Geschosse wie alle anderen: man sieht die Leuchtspur kommen und kann ausweichen. **Niedrige
 Möbel halten keine Kugel auf** – Schreibtische, Tresen, Sofas, Kisten, weder die eigenen noch die der Bande;
-**hohe sind Deckung**: Stellwände, Schränke, Kopierer, Automaten und die Säulen. Wer fällt, sackt zusammen, statt
-in Pixel zu zerfallen.
+**hohe sind Deckung**: Stellwände, Schränke, Kopierer, Automaten und die Säulen.
 
-Der **Schütze** ist als einziger Gegner voll durchanimiert (als Probe, wie weit das trägt): Mütze, Nachtsichtgerät,
-rotes Halstuch, Weste mit Magazinen, Funkgerät, Rucksack, Knieschoner, Maschinenpistole. Man sieht ihn aus acht
-Richtungen – also auch von hinten. Er geht Streife und sieht sich um, rennt, weicht seitwärts und rückwärts aus, ohne
-den Blick vom Spieler zu nehmen, legt in vier Bildern an, feuert mit Rückstoß, Hülsen und Mündungslicht auf der eigenen
-Kleidung, zuckt bei Treffern an Schultern und Bauch und stirbt auf vier Arten: rückwärts, auf die Knie und vornüber,
-herumgerissen oder (Explosion) im Überschlag. Welche, hängt davon ab, was ihn traf und von wo. Tote bleiben 22 Sekunden
-liegen, höchstens 18. Der Schritt folgt dem Weg, den er zurücklegt: kein Fuß rutscht. `?zoo=schuetze` führt alles vor.
+Alle drei sind voll durchanimiert, und man sieht sie aus acht Richtungen – also auch von hinten. Der Schritt folgt dem
+Weg, den einer zurücklegt: kein Fuß rutscht. Wer Posten steht, geht Streife und sieht sich um. Was sie tragen und tun:
 
-Gezeichnet wird er nicht von Hand, sondern als Gliederpuppe (`src/art/puppe.ts`): Posen aus Gelenken, in groben
-Pixeln schattiert, mit Umriss und Schlagschatten. Das ergibt gut 500 Bilder in zwei Größen. Jedes entsteht erst, wenn
-man es zum ersten Mal sieht (etwa 0,6 ms), und kommt in den freien Teil des Atlas (`Renderer.addSprite`) – der Start
-wird nicht langsamer, und das Grundspiel merkt davon nichts.
+- **Schläger** (`?zoo=schlaeger`): Kapuzenpulli, Sturmhaube mit aufgemalten Zähnen, Lederweste mit dem Doppelwinkel der
+  Bande auf dem Rücken, bandagierte Fäuste, zerrissene Jeans, rot-weiße Turnschuhe, Baseballschläger mit Nägeln. Er
+  stürmt mit erhobenem Schläger heran und schlägt abwechselnd von oben und von der Seite; ein gerasterter Schweif zeigt
+  den Bogen. Tode: es reißt ihm die Beine weg, er dreht sich um sich selbst, eine Explosion überschlägt ihn – und wen es
+  im vollen Lauf trifft, der schlägt lang hin und rutscht dem Spieler noch entgegen.
+- **Schütze** (`?zoo=schuetze`): Mütze, Nachtsichtgerät, rotes Halstuch, Weste mit Magazinen, Funkgerät, Rucksack,
+  Knieschoner, Maschinenpistole. Er weicht seitwärts und rückwärts aus, ohne den Blick vom Spieler zu nehmen, legt in vier
+  Bildern an, feuert mit Rückstoß, Hülsen und Mündungslicht auf der eigenen Kleidung und stirbt auf vier Arten.
+- **Brecher** (`?zoo=brecher`): Stahlplatten von Kopf bis Fuß, Schweißerhelm mit glühendem Sehschlitz, Atemmaske mit
+  Filtern und Schläuchen, ein Gurt roter Schrotpatronen, auf dem Rücken Vorschlaghammer und Sprengladungen. Er stapft
+  (man hört ihn kommen), legt an, wird vom Rückstoß herumgerissen und lädt durch, dass die Patrone fliegt; aus der Nähe
+  rammt er den Kolben. Unter Kugeln zuckt er kaum, es springen Funken. **Ist die Hälfte seines Lebens weg, sieht man es:**
+  das Visier ist halb herausgebrochen, dahinter ein Auge, in den Platten sind Löcher. Tode: auf die Knie, ein Augenblick,
+  dann vornüber; rückwärts taumelnd auf sein Werkzeug; oder von einer Explosion umgeworfen.
+
+Welchen Tod einer stirbt, hängt davon ab, was ihn traf, von wo, und was er gerade tat. Tote bleiben 22 Sekunden liegen,
+höchstens 18.
+
+Gezeichnet sind sie nicht von Hand, sondern als Gliederpuppen (`src/art/puppe.ts`, Skelett und Haltungen: `figur.ts`):
+Posen aus Gelenken, in groben Pixeln schattiert, mit Umriss und Schlagschatten. Das ergibt rund 1600 Bilder, jedes in zwei
+Größen. Eins entsteht erst, wenn man es zum ersten Mal sieht (0,5 bis 0,8 ms), und kommt in den freien Teil des Atlas
+(`Renderer.addSprite`; beim ersten Mal verdoppelt der seine Höhe) – der Start wird nicht langsamer, und das Grundspiel
+merkt davon nichts.
 
 Statt des Altars hat jede Etage ein **Depot** (ein Stapel Kisten; ab Etage 3 zieht es mit jeder Welle in den
 Flügel um, der gerade aufgegangen ist): dort liegt von Anfang an ein Kern, nach jedem
@@ -1247,7 +1260,7 @@ beiden Aufzüge und, wenn es welche gibt, die verriegelten Flügel (`locks`: Tü
 `fuse` oder `levers`, die Posten dahinter). `checkFloor()` meldet beim Laden, wenn Start, Posten, Treppenhaus, Aufzug, Schloss
 oder Depot nicht dort liegen, wo sie sollen. Zum Ansehen eines Raums: `&zoo=leer&at=x,z,Grad`, dazu
 `&tueren=auf` für die verriegelten Flügel. Die Kacheln stehen in `src/art/tiles/turm.ts`, `verwaltung.ts`,
-`forum.ts` und `erdgeschoss.ts`, die Sprites (Bande, Türen, Requisiten) in den gleichnamigen Dateien unter `src/art/`. Sie werden im Sprite-Atlas hinter alle übrigen gepackt
+`forum.ts` und `erdgeschoss.ts`, die Sprites (Türen, Requisiten) in den gleichnamigen Dateien unter `src/art/`. Sie werden im Sprite-Atlas hinter alle übrigen gepackt
 (`buildAtlas(…, late)`), damit kein Sprite des Grundspiels seinen Platz wechselt.
 
 ## Entwickeln
@@ -1393,11 +1406,12 @@ src/
   audio.ts         Effekte + adaptive Musik
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu die Modelle
                    der Uzis und der Sonderwaffen und Rahmen und Glas des Helm-Visiers;
-                   turm.ts: die Sprites des Turmsturms (Bande, Schiebetür, Requisiten)
+                   turm.ts: die Sprites des Turmsturms (Kugeln, Schiebetür, Requisiten)
                    verwaltung.ts: ... die des Achtzigerjahre-Büros (Türen, Bäume, Terminals)
                    forum.ts: ... und die des Forums (Waschräume, Küche, Aufenthaltsraum, Bühne)
                    erdgeschoss.ts: ... und die der Großen Halle (Art déco, Leuchtschriften, Pflanzen, Straße)
-                   puppe.ts: Gliederpuppen, aus denen Pixelbilder werden; schuetze.ts: der Schütze und seine Posen
+                   puppe.ts: Gliederpuppen, aus denen Pixelbilder werden; figur.ts: ihr Skelett, die Haltungen und
+                   Bewegungen; schlaeger.ts, schuetze.ts, brecher.ts: Kleidung, Waffe und Posen der Bande im Turm
     tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (turm.ts, verwaltung.ts, forum.ts, erdgeschoss.ts: der Büroturm),
                    Geteiltes in common.ts, die Kachelnummern in ids.ts
   gfx/             Renderer, Shader, Atlas
@@ -1453,7 +1467,7 @@ src/
                    Haltung, Schein, Mal, Schatten), loot.ts (Beute und Lichtsäulen), lamps.ts (Fackeln,
                    Laternen, Kristalle), effects.ts (Blutflecken, Leuchtspuren, Kettenblitze, Ringe,
                    Feuerbälle), theme.ts (Farbstimmung samt Blutmond und Finsternis),
-                   schuetze.ts (Schütze: welches Bild er zeigt, Schritt, Streife, die Toten)
+                   bande.ts (die Bande im Turm: welches Bild einer zeigt, Schritt, Streife, die Toten)
     helm.ts        Helm-Visier: Sitz und Federung der Brille, Bewegungsunschärfe,
                    Sprünge im Glas, Blut, das daran herunterläuft und trocknet
     particles.ts   Partikel
@@ -1802,7 +1816,8 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   `?zoo=blitz`: die Male der Blitze in vier Stadien,
   `?zoo=brocken`: Glutbrocken der Hölle in vier Stadien samt zwei Brandherden (ohne Monster),
   `?zoo=waffen`: die fünf Sonderwaffen am Boden, `?zoo=bande`: Schläger, Schütze und Brecher des Turmsturms
-  im Gang und im Angriff, `?zoo=schuetze`: der Schütze in allen Bewegungen (am besten mit `&modus=turm&etage=0`), `?zoo=leer`: nur die Arena)
+  im Gang und im Angriff, `?zoo=schlaeger`, `?zoo=schuetze`, `?zoo=brecher`:
+  einer von ihnen in allen Bewegungen (am besten mit `&modus=turm&etage=0`), `?zoo=leer`: nur die Arena)
 - `&at=16,27,-90` – stellt den Spieler an diese Stelle (x, z, Blickrichtung in
   Grad); `&gitter=zu` lässt alle Fallgitter herab; `&nohud` blendet das HUD
   aus (für Bilder). In der Nebelklamm laufen nach `&at` noch ein paar

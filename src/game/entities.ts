@@ -3,7 +3,7 @@
 // ai/ und mechanics/.
 import type { Rod } from './arena-def';
 import type { RGB } from '../gfx/renderer';
-import type { Figure } from './draw/schuetze';
+import type { Figure } from './draw/bande';
 import type { CoreKind, WeaponKind } from './data/arms';
 import type { EType, EnemyDef, Mark } from './data/enemies';
 
@@ -121,7 +121,7 @@ export interface Enemy {
   // ---- Turmsturm
   /** Posten: steht auf seinem Platz, bis er den Spieler bemerkt (mechanics/tower.ts) */
   post: boolean;
-  /** Schütze: wie er gerade dasteht (draw/schuetze.ts) */
+  /** die Bande: wie er gerade dasteht (draw/bande.ts) */
   fig?: Figure;
 }
 
@@ -186,6 +186,8 @@ export interface Shot {
   owner?: Enemy;
   /** Kugeln: sie fliegen aus der Mitte des Mannes los, zu sehen sind sie aus der Mündung. So weit daneben, bald 0 */
   side?: number;
+  /** ... und so weit darüber (die Flinte des Brechers liegt höher) */
+  rise?: number;
 }
 /** Der Haken des Schinders an seiner Kette: fliegt, sitzt – oder wird wieder eingeholt */
 export interface Hook {

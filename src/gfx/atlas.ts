@@ -64,22 +64,23 @@ function pack(sprites: Record<string, Pix>, late: Record<string, Pix>, size: num
 }
 
 /**
- * Der freie Rest des Atlas: Platz für Bilder, die erst im Spiel gezeichnet werden (der Schütze im Turm). Regale nach
+ * Der freie Rest des Atlas: Platz für Bilder, die erst im Spiel gezeichnet werden (die Bande im Turm). Regale nach
  * Höhe: ein Bild kommt in das niedrigste, in das es passt; ein neues gibt es, wenn es sonst zu viel verschenken würde.
  */
 export class Annex {
   private shelves: { y: number; h: number; x: number }[] = [];
 
   constructor(
-    private readonly size: number,
+    private readonly width: number,
+    private readonly height: number,
     private y: number,
   ) {}
 
   place(w: number, h: number): { x: number; y: number } | null {
     let best: { y: number; h: number; x: number } | null = null;
-    for (const s of this.shelves) if (s.h >= h && s.x + w + 1 <= this.size && (!best || s.h < best.h)) best = s;
+    for (const s of this.shelves) if (s.h >= h && s.x + w + 1 <= this.width && (!best || s.h < best.h)) best = s;
     const tall = Math.ceil(h / 5) * 5;
-    if ((!best || best.h > tall + 5) && this.y + tall + 1 <= this.size) {
+    if ((!best || best.h > tall + 5) && this.y + tall + 1 <= this.height) {
       best = { y: this.y, h: tall, x: 1 };
       this.shelves.push(best);
       this.y += tall + 1;

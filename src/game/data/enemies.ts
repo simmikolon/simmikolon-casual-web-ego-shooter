@@ -624,10 +624,11 @@ export const ENEMIES: Record<EType, EnemyDef> = {
     w: 1,
     h: 1,
     fly: 0,
-    frames: ['thug0', 'thug1'],
-    attack: 'thugA',
+    // (wie alle drei eine gezeichnete Figur mit eigenen Bildern: art/schlaeger.ts, draw/bande.ts)
+    frames: ['', ''],
+    attack: '',
     animRate: 7,
-    gore: [0.95, 0.16, 0.14],
+    gore: [0.5, 0.03, 0.03],
     score: 12,
     heat: 0.05,
     cost: 1,
@@ -648,7 +649,7 @@ export const ENEMIES: Record<EType, EnemyDef> = {
     w: 1,
     h: 1,
     fly: 0,
-    // (eine gezeichnete Figur mit eigenen Bildern: art/schuetze.ts, draw/schuetze.ts)
+    // (art/schuetze.ts)
     frames: ['', ''],
     attack: '',
     animRate: 6,
@@ -673,10 +674,12 @@ export const ENEMIES: Record<EType, EnemyDef> = {
     w: 1.3,
     h: 1.3,
     fly: 0,
-    frames: ['heavy0', 'heavy1'],
-    attack: 'heavyA',
+    // (art/brecher.ts)
+    frames: ['', ''],
+    attack: '',
     animRate: 4,
-    gore: [0.7, 0.85, 1],
+    // von den Platten springen Funken
+    gore: [0.85, 0.5, 0.2],
     score: 90,
     heat: 0.2,
     cost: 6,

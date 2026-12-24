@@ -10,7 +10,7 @@ import type { Enemy } from '../entities';
 import type { Game } from '../game';
 import { angDiff, clamp, rand } from '../../core/util';
 import { S_CHASE, S_DYING, S_RECOVER, S_WINDUP } from '../common';
-import { animate, fall, fired, stir, stroll, type Body } from '../draw/schuetze';
+import { animate, fall, fired, stir, stroll, type Body } from '../draw/bande';
 import { tmpDir } from './common';
 
 /** Shot.kind der Kugeln */
@@ -60,7 +60,7 @@ export class Gang {
   private shoutT = 0;
   /** wie viele Posten noch nichts ahnen (für Anzeige und Auswertung) */
   idle = 0;
-  /** gefallene Schützen: sie bleiben eine Weile liegen */
+  /** die Gefallenen: sie bleiben eine Weile liegen */
   readonly bodies: Body[] = [];
 
   constructor(private readonly g: Game) {}
@@ -68,7 +68,7 @@ export class Gang {
   /** Einmal je Bild, vor der Schleife über alle. */
   tick(dt: number): void {
     const g = this.g;
-    for (const e of g.enemies) if (e.type === 'gunner' && e.state !== S_DYING) animate(g, e, dt);
+    for (const e of g.enemies) if (e.def.human && e.state !== S_DYING) animate(g, e, dt);
     if (this.bodies.length) stir(g, this.bodies, dt);
     // (Posten gibt es nur im Turm: in den Arenen bleibt hier alles, wie es ist)
     if (!g.tower.on) return;
@@ -108,7 +108,7 @@ export class Gang {
       }
     }
     if (!wake) {
-      if (e.type === 'gunner') stroll(g, e, dt);
+      stroll(g, e, dt);
       return true;
     }
     this.wake(e);
@@ -146,9 +146,9 @@ export class Gang {
     for (const o of this.g.enemies) if (o.post && o.aim <= 0 && o.state !== S_DYING) o.aim = rand(0.2, 1.6);
   }
 
-  /** Einer ist gefallen: der Schütze hinterlässt einen Toten (die anderen sacken noch einfach zusammen). */
+  /** Einer ist gefallen: ab jetzt zeigt ihn das Bild als Toten. */
   falls(e: Enemy): void {
-    if (e.type === 'gunner') this.bodies.push(fall(this.g, e));
+    this.bodies.push(fall(this.g, e));
   }
 
   // ---- Schütze
@@ -162,7 +162,7 @@ export class Gang {
     // steht der Spieler deutlich höher oder tiefer (Freitreppe, Empore), zielt er hinauf bzw. hinab
     const dy = g.y - e.y;
     const vy = Math.abs(dy) > 0.3 ? (clamp(dy + 0.5 - GUN_Y, -4, 4) / Math.max(1.5, Math.hypot(g.x - e.x, g.z - e.z))) * sv : 0;
-    g.shots.list.push({ x: e.x + cx * 0.42, y: e.y + GUN_Y, z: e.z + cz * 0.42, vx: cx * sv, vy, vz: cz * sv, life, kind: BULLET, dmg, side: e.type === 'gunner' ? 0.13 : 0 });
+    g.shots.list.push({ x: e.x + cx * 0.42, y: e.y + GUN_Y, z: e.z + cz * 0.42, vx: cx * sv, vy, vz: cz * sv, life, kind: BULLET, dmg, side: e.type === 'gunner' ? 0.13 : 0.18, rise: e.type === 'gunner' ? 0 : 0.17 });
   }
 
   gunner(e: Enemy, dt: number, dist: number, ux: number, uz: number, nx: number, nz: number, spd: number, fast: boolean): void {
