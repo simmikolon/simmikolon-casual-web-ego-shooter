@@ -1120,13 +1120,14 @@ Die Bande – Menschen statt Brut, mit Schusswaffen statt Zaubern:
 | Schläger | 4 | rennt heran und schlägt mit dem Baseballschläger zu, mal von oben, mal von der Seite (9 Schaden) |
 | Schütze | 5 | hält Abstand: rückt ab 9,5 Schritt auf, weicht unter 3,6 zurück, geht dazwischen seitwärts. Er legt an – ein roter Laser zeigt, wohin; den ersten Teil des Zielens folgt er dem Spieler, dann rastet er ein – und gibt einen Feuerstoß von drei Kugeln ab (je 8 Schaden), der nur träge nachwandert. Wer in Bewegung bleibt oder aus der Linie tritt, wird verfehlt |
 | Söldner | 14 | geht stur auf einen zu, nicht schnell, aber ohne auszuweichen; ab 7,6 Schritt mit der Flinte an der Schulter und langsamer. Bis 6,4 Schritt legt er knapp eine Sekunde an (man hört ihn die Hähne spannen, an der Mündung glimmt es) und feuert **beide Läufe auf einmal**: zehn Schrote im Fächer, einer davon genügt für 34 Schaden aus der Nähe und 18 auf Reichweite. Danach **steht er rund zwei Sekunden still und lädt nach** – das ist der Augenblick für den Gegenangriff. Wer ihm auf die Pelle rückt, bekommt den Stiefel (10) und fliegt zurück. Solange seine Weste hält (bis zur Hälfte des Lebens), kommt von Kugeln nur die Hälfte durch; Explosionen kümmert sie nicht |
+| Gardist | 7 | rennt heran, bis er freie Sicht hat, und tänzelt dann seitwärts um einen herum. Er legt eine halbe Sekunde an und feuert **aus zwei Uzis eine Garbe von 18 Kugeln** (je 7 Schaden), ohne stehen zu bleiben. Sie setzt neben dem Spieler an und wandert ihm nach: wer weiterläuft, ist ihr voraus, wer stehen bleibt, bekommt sie ab. Schießt man auf ihn oder kommt ihm zu nah, **rollt er sich zur Seite ab** – danach fast drei Sekunden lang nicht wieder. Nach jeder Garbe steht er anderthalb Sekunden und lädt nach |
 | Brecher | 30 | gepanzert und langsam. Bis 7,5 Schritt feuert er die Schrotflinte ab (fünf Schrote zu je 12 im Fächer, danach lädt er durch); wer ihm zu nahe kommt, bekommt den Kolben (16) |
 
 Ihre Kugeln sind Geschosse wie alle anderen: man sieht die Leuchtspur kommen und kann ausweichen. **Niedrige
 Möbel halten keine Kugel auf** – Schreibtische, Tresen, Sofas, Kisten, weder die eigenen noch die der Bande;
 **hohe sind Deckung**: Stellwände, Schränke, Kopierer, Automaten und die Säulen.
 
-Alle vier sind voll durchanimiert, und man sieht sie aus acht Richtungen – also auch von hinten. Der Schritt folgt dem
+Alle fünf sind voll durchanimiert, und man sieht sie aus acht Richtungen – also auch von hinten. Der Schritt folgt dem
 Weg, den einer zurücklegt: kein Fuß rutscht. Wer Posten steht, geht Streife und sieht sich um. Was sie tragen und tun:
 
 - **Schläger** (`?zoo=schlaeger`): Kapuzenpulli, Sturmhaube mit aufgemalten Zähnen, Lederweste mit dem Doppelwinkel der
@@ -1144,6 +1145,14 @@ Weg, den einer zurücklegt: kein Fuß rutscht. Wer Posten steht, geht Streife un
   vom Gürtel in die Läufe, und sie schnappt zu. **Bricht die Weste, fliegt ihm der Hut vom Kopf** und bleibt liegen; er
   kommt barhäuptig weiter, mit Loch in der Platte und Einschüssen im Mantel. Tode: auf ein Knie, auf die Flinte gestützt,
   ein letzter Blick, dann rutscht er daran ab; rücklings auf den Mantel; herumgerissen; oder von einer Explosion überschlagen.
+- **Gardist** (`?zoo=gardist`): ein Möchtegern-Soldat in Paradeuniform. Weinrotes Barett mit goldenem Abzeichen,
+  Pilotenbrille, gewichster Schnurrbart, blauer Rock mit Silberknöpfen, Schulterstücken und Fangschnur, eine Reihe Orden
+  zu viel, weiße Handschuhe, rote Biese, Lackstiefel, Frackschöße mit rotem Futter – und zwei verchromte Uzis mit
+  Perlmuttgriff. Auf Posten schreitet er mit den Händen auf dem Rücken auf und ab und salutiert, obwohl keiner da ist. Im Kampf setzt er die
+  Füße über Kreuz, breitet die Arme aus, bevor er anlegt, feuert abwechselnd rechts und links und rollt sich über die
+  Schulter ab. Zum Nachladen lässt er die Magazine fallen, rammt die Waffen auf die neuen am Gürtel und wirbelt sie um den
+  Finger. Tode: **er steht noch einmal stramm, salutiert und kippt um wie ein Baum**; er stürzt rücklings und feuert dabei
+  in die Decke; es reißt ihn herum; oder eine Explosion überschlägt ihn.
 - **Brecher** (`?zoo=brecher`): Stahlplatten von Kopf bis Fuß, Schweißerhelm mit glühendem Sehschlitz, Atemmaske mit
   Filtern und Schläuchen, ein Gurt roter Schrotpatronen, auf dem Rücken Vorschlaghammer und Sprengladungen. Er stapft
   (man hört ihn kommen), legt an, wird vom Rückstoß herumgerissen und lädt durch, dass die Patrone fliegt; aus der Nähe
@@ -1155,7 +1164,7 @@ Welchen Tod einer stirbt, hängt davon ab, was ihn traf, von wo, und was er gera
 höchstens 24.
 
 Gezeichnet sind sie nicht von Hand, sondern als Gliederpuppen (`src/art/puppe.ts`, Skelett und Haltungen: `figur.ts`):
-Posen aus Gelenken, in groben Pixeln schattiert, mit Umriss und Schlagschatten. Das ergibt rund 2400 Bilder, jedes in zwei
+Posen aus Gelenken, in groben Pixeln schattiert, mit Umriss und Schlagschatten. Das ergibt rund 3000 Bilder, jedes in zwei
 Größen. Eins entsteht erst, wenn man es zum ersten Mal sieht (rund 1 ms), und kommt in den freien Teil des Atlas
 (`Renderer.addSprite`; beim ersten Mal verdoppelt der seine Höhe) – der Start wird nicht langsamer, und das Grundspiel
 merkt davon nichts.
@@ -1419,7 +1428,7 @@ src/
                    forum.ts: ... und die des Forums (Waschräume, Küche, Aufenthaltsraum, Bühne)
                    erdgeschoss.ts: ... und die der Großen Halle (Art déco, Leuchtschriften, Pflanzen, Straße)
                    puppe.ts: Gliederpuppen, aus denen Pixelbilder werden; figur.ts: ihr Skelett, die Haltungen und
-                   Bewegungen; schlaeger.ts, schuetze.ts, soeldner.ts, brecher.ts: Kleidung, Waffe und Posen der Bande
+                   Bewegungen; schlaeger.ts, schuetze.ts, soeldner.ts, gardist.ts, brecher.ts: Kleidung, Waffe und Posen der Bande
     tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (turm.ts, verwaltung.ts, forum.ts, erdgeschoss.ts: der Büroturm),
                    Geteiltes in common.ts, die Kachelnummern in ids.ts
   gfx/             Renderer, Shader, Atlas
@@ -1467,7 +1476,7 @@ src/
                    wraith.ts (Schemen), toad.ts (Unke, ihre Galle und deren Pfützen), ringer.ts
                    (Glöckner), thief.ts (Langfinger), alb.ts, basilisk.ts, banshee.ts (Klageweib),
                    flayer.ts (Schinder und Haken), pyro.ts (Feuerteufel), bat.ts (Blutschwingen),
-                   lord.ts (Fürst des Blutmonds), gang.ts (die Bande im Turm: Posten, Schütze, Söldner, Brecher)
+                   lord.ts (Fürst des Blutmonds), gang.ts (die Bande im Turm: Posten, Schütze, Söldner, Gardist, Brecher)
                    Was alle betrifft: brood.ts (die Schleife über die Brut: Erscheinen, Fühlung,
                    Tempo, Gedränge), shots.ts (Geschosse der Brut), squads.ts (Rotten),
                    rifts.ts (Brutpforten), director.ts (Regie: Wellen, Vorzeichen, Nachschub)
@@ -1823,8 +1832,8 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   `?zoo=male`: jedes mit einem Mal, `?zoo=glut`: Glutsäulen in vier Stadien,
   `?zoo=blitz`: die Male der Blitze in vier Stadien,
   `?zoo=brocken`: Glutbrocken der Hölle in vier Stadien samt zwei Brandherden (ohne Monster),
-  `?zoo=waffen`: die fünf Sonderwaffen am Boden, `?zoo=bande`: Schläger, Schütze, Söldner und Brecher des
-  Turmsturms im Gang und im Angriff, `?zoo=schlaeger`, `?zoo=schuetze`, `?zoo=soeldner`, `?zoo=brecher`:
+  `?zoo=waffen`: die fünf Sonderwaffen am Boden, `?zoo=bande`: Schläger, Schütze, Söldner, Gardist und Brecher des
+  Turmsturms im Gang und im Angriff, `?zoo=schlaeger`, `?zoo=schuetze`, `?zoo=soeldner`, `?zoo=gardist`, `?zoo=brecher`:
   einer von ihnen in allen Bewegungen (am besten mit `&modus=turm&etage=0`), `?zoo=leer`: nur die Arena)
 - `&at=16,27,-90` – stellt den Spieler an diese Stelle (x, z, Blickrichtung in
   Grad); `&gitter=zu` lässt alle Fallgitter herab; `&nohud` blendet das HUD

@@ -66,6 +66,7 @@ export interface Enemy {
   /**
    * Häscher: Richtung des Satzes, seine Restzeit und Dauer – und ob er schon getroffen hat.
    * Basilisk: leapX/leapZ = wo sein Blick zuletzt endete, leapD = in welcher Höhe.
+   * Gardist: leapX/leapZ = wohin er sich abrollt, leapD = so lange rollt er nicht wieder.
    */
   leapX: number;
   leapZ: number;

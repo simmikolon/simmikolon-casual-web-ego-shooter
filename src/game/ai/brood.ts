@@ -95,7 +95,7 @@ export class Brood {
                       ? rand(0.5, 1.4)
                       : type === 'bat'
                         ? rand(BAT_FIRST0, BAT_FIRST1)
-                        : type === 'gunner'
+                        : type === 'gunner' || type === 'trooper'
                           ? rand(0.5, 1.3)
                           : type === 'heavy' || type === 'merc'
                             ? rand(0.8, 1.6)
@@ -367,6 +367,10 @@ export class Brood {
 
         case 'merc':
           g.gang.merc(e, dt, dist, ux, uz, nx, nz, spd, level, fast);
+          break;
+
+        case 'trooper':
+          g.gang.trooper(e, dt, dist, ux, uz, nx, nz, spd, fast);
           break;
 
         case 'heavy':

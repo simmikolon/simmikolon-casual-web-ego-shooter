@@ -1767,6 +1767,25 @@ export class Audio {
     this.burst('lowpass', 900, 0.8, t, 0.09, 0.4 * vol, this.sfxBus, 200);
   }
 
+  /** Ein Schuss aus einer Uzi: kurz, hell und trocken, damit eine Garbe rattert und nicht dröhnt. */
+  uzi(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const p = 0.92 + Math.random() * 0.16;
+    this.burst('bandpass', 2700 * p, 1.1, t, 0.042, 0.27 * vol, this.sfxBus, 1200);
+    this.tone('square', 260 * p, 95, t, 0.036, 0.11 * vol, this.sfxBus);
+  }
+
+  /** Der Gardist rollt sich ab: Stoff rauscht, dann setzen die Stiefel auf. */
+  tumble(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.burst('bandpass', 520, 1.1, t, 0.34, 0.22 * vol, this.sfxBus, 1100);
+    this.tone('sine', 120, 60, t + 0.16, 0.09, 0.16 * vol, this.sfxBus);
+    this.tone('sine', 140, 70, t + 0.42, 0.06, 0.2 * vol, this.sfxBus);
+    this.burst('bandpass', 1500, 2, t + 0.42, 0.03, 0.12 * vol, this.sfxBus, 800);
+  }
+
   /** Ein Schritt des Söldners: der Absatz, und daran klirrt der Sporn. */
   spur(vol: number): void {
     if (!this.ctx) return;

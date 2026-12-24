@@ -29,6 +29,7 @@ export type EType =
   | 'thug'
   | 'gunner'
   | 'merc'
+  | 'trooper'
   | 'heavy'
   | 'lord';
 
@@ -625,7 +626,7 @@ export const ENEMIES: Record<EType, EnemyDef> = {
     w: 1,
     h: 1,
     fly: 0,
-    // (wie alle vier eine gezeichnete Figur mit eigenen Bildern: art/schlaeger.ts, draw/bande.ts)
+    // (wie alle fünf eine gezeichnete Figur mit eigenen Bildern: art/schlaeger.ts, draw/bande.ts)
     frames: ['', ''],
     attack: '',
     animRate: 7,
@@ -689,6 +690,32 @@ export const ENEMIES: Record<EType, EnemyDef> = {
     reach: 1.3,
     windup: 0.9,
     recover: 2.25,
+    human: true,
+  },
+  // Gardist: ein Möchtegern-Soldat in Paradeuniform mit zwei Uzis. Er bleibt in Bewegung, feuert im Seitwärtsgehen
+  // eine lange Garbe, die dem Spieler nachwandert, und rollt sich ab, wenn man auf ihn schießt; danach lädt er nach
+  // (recover). damage = je Kugel; alles Übrige: ai/gang.ts
+  trooper: {
+    hp: 7,
+    speed: 2.7,
+    radius: 0.3,
+    hitR: 0.4,
+    w: 1.05,
+    h: 1.05,
+    fly: 0,
+    // (art/gardist.ts)
+    frames: ['', ''],
+    attack: '',
+    animRate: 6,
+    gore: [0.5, 0.03, 0.03],
+    score: 32,
+    heat: 0.09,
+    cost: 3,
+    knock: 2.4,
+    damage: 7,
+    reach: 9.5,
+    windup: 0.55,
+    recover: 1.5,
     human: true,
   },
   // Brecher: gepanzert und langsam. Aus kurzer Entfernung feuert er die Flinte ab; wer ihm zu nahe kommt, bekommt
@@ -794,6 +821,7 @@ export const SOUL_OF: Record<EType, number> = {
   thug: 1,
   gunner: 2,
   merc: 3.5,
+  trooper: 3,
   heavy: 6,
   lord: 0,
 };

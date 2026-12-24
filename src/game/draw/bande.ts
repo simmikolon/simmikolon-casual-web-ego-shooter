@@ -1,4 +1,4 @@
-// Die Bande im Bild (die Bilder selbst: art/schuetze.ts, art/schlaeger.ts, art/soeldner.ts, art/brecher.ts). Hier steht, welches davon
+// Die Bande im Bild (die Bilder selbst: art/schuetze.ts, art/schlaeger.ts, art/soeldner.ts, art/gardist.ts, art/brecher.ts). Hier steht, welches davon
 // einer gerade zeigt: wohin er schaut, in welchem Gang er läuft und in welcher Phase der Schritt ist, wie er ausholt,
 // zuschlägt, anlegt, feuert, durchlädt, getroffen wird – und wie er fällt.
 //
@@ -12,6 +12,7 @@ import type { Game } from '../game';
 import type { Camera, Renderer, RGB } from '../../gfx/renderer';
 import { angDiff, clamp } from '../../core/util';
 import { BRECHER } from '../../art/brecher';
+import { GARDIST } from '../../art/gardist';
 import { poolSprite, SCALE, type Figur, type Frame, type MoveName } from '../../art/figur';
 import { SCHLAEGER } from '../../art/schlaeger';
 import { SCHUETZE } from '../../art/schuetze';
@@ -19,7 +20,7 @@ import { SOELDNER } from '../../art/soeldner';
 import { S_CHASE, S_RECOVER, S_SPAWN, S_WINDUP, WHITE } from '../common';
 
 /** Wer wen gibt */
-const CAST: Partial<Record<Enemy['type'], Figur>> = { thug: SCHLAEGER, gunner: SCHUETZE, merc: SOELDNER, heavy: BRECHER };
+const CAST: Partial<Record<Enemy['type'], Figur>> = { thug: SCHLAEGER, gunner: SCHUETZE, merc: SOELDNER, trooper: GARDIST, heavy: BRECHER };
 
 /** Wie einer dieser Männer gerade dasteht */
 export interface Figure {
@@ -42,7 +43,7 @@ export interface Figure {
   /** sein Zustand im letzten Bild – und ob die Flinte schon durchgeladen ist */
   was: number;
   pumped: boolean;
-  /** der Söldner: so weit ist er mit dem Nachladen (CUES), der Hut ist weg (und die Weste hin), seine Zigarre */
+  /** Söldner und Gardist: so weit sind sie mit dem Nachladen (CUES). Der Söldner: der Hut ist weg (und die Weste hin), seine Zigarre */
   cue: number;
   bare: boolean;
   puff: number;
@@ -96,6 +97,13 @@ const FALLS: Record<string, Partial<Record<MoveName, Fall>>> = {
     todD: { fps: 13, hit: 7, pool: -0.18 },
     todX: { fps: 14, hit: 8, pool: -0.2 },
   },
+  // (er steht noch einmal stramm, dann kippt er um)
+  gd: {
+    todR: { fps: 13, hit: 5, pool: -0.4 },
+    todK: { fps: 8.5, hit: 10, pool: -0.6 },
+    todD: { fps: 13, hit: 7, pool: -0.18 },
+    todX: { fps: 14, hit: 8, pool: -0.2 },
+  },
   // (sein Hut fliegt für sich)
   sd: {
     todR: { fps: 13, hit: 6, pool: -0.44 },
@@ -115,6 +123,7 @@ const FALLS: Record<string, Partial<Record<MoveName, Fall>>> = {
 const STEPS: Record<string, Partial<Record<MoveName, number[]>>> = {
   sl: { hoch: [0.07, 0.15], quer: [0.07, 0.15], hieb: [0.05, 0.12, 0.22, 0.32], schwung: [0.05, 0.12, 0.22, 0.32] },
   sd: { hoch: [0.1], hieb: [0.08, 0.2, 0.36], zielen: [0.12, 0.3, 0.6], feuer: [0.05, 0.12, 0.3], laden: [0.1, 0.3, 0.55, 0.85, 1.12, 1.3, 1.46] },
+  gd: { zielen: [0.12, 0.27, 0.4], laden: [0.22, 0.44, 0.66, 0.75, 0.84, 0.93, 1.05], rolle: [1, 2, 3, 4, 5, 6, 7].map((k) => (k * 0.52) / 8) },
   br: { hoch: [0.13, 0.32], hieb: [0.06, 0.13, 0.3, 0.45], zielen: [0.12, 0.24, 0.45], feuer: [0.05, 0.1, 0.22], laden: [0.1, 0.27, 0.4] },
 };
 /** Aus diesem Bild ist er bei dieser Bewegung nach t Sekunden */
@@ -125,19 +134,22 @@ function step(who: Figur, move: MoveName, t: number): number {
   return n;
 }
 /** So lange reißt ihn ein Treffer herum: den Schützen am längsten, den Brecher kaum */
-const HURT: Record<string, number> = { sz: 0.26, sl: 0.2, sd: 0.18, br: 0.15 };
+const HURT: Record<string, number> = { sz: 0.26, sl: 0.2, sd: 0.18, gd: 0.22, br: 0.15 };
 /** Zeit nach dem Schuss, in der es die Flinte noch hochreißt */
 const KICK: Record<string, number> = { br: 0.3, sd: 0.44 };
 /** Brecher: wann beim Durchladen die Hülse springt */
 const EJECT = 0.42;
 /** Söldner: wann er die Flinte aufklappt, die Hülsen springen, die neuen Patronen sitzen und sie wieder zuschnappt */
 const CUES = [0.5, 0.62, 1.56, 1.8];
+/** Gardist: wann die Magazine fallen, wann er die Waffen auf die neuen rammt */
+const UZI_CUES = [0.05, 0.46];
 /** ab dieser Größe auf dem Schirm (Anteil der vollen) zeigt er die gröbere Fassung */
 const NEAR = 0.8;
 const BRASS: RGB = [0.95, 0.72, 0.3],
   CASE: RGB = [0.8, 0.16, 0.1],
   SMOKE: RGB = [0.5, 0.5, 0.52],
   SHARD: RGB = [0.5, 0.56, 0.62],
+  MAG: RGB = [0.2, 0.22, 0.26],
   DIRT: RGB = [0.42, 0.4, 0.38];
 /** Blut auf dem Boden: dunkel, nicht leuchtend wie das der Brut */
 export const STAIN: RGB = [0.2, 0.012, 0.014];
@@ -188,7 +200,8 @@ export function animate(g: Game, e: Enemy, dt: number): void {
   const f = figureOf(e);
   if (dt <= 0) return;
   const who = CAST[e.type]!;
-  const gunner = e.type === 'gunner';
+  const gunner = e.type === 'gunner',
+    dandy = e.type === 'trooper';
   f.hurtT = Math.max(0, f.hurtT - dt);
   if (e.flash > f.flash + 0.05) {
     // getroffen – jedes Mal reißt es ihn anders herum
@@ -207,7 +220,7 @@ export function animate(g: Game, e: Enemy, dt: number): void {
   // ---- er holt aus, schlägt zu, lädt durch
   if (e.state !== f.was) {
     if (!gunner && e.state === S_WINDUP) f.blows++;
-    if (f.was === S_WINDUP && e.state === S_RECOVER && !gunner) {
+    if (f.was === S_WINDUP && e.state === S_RECOVER && !gunner && !dandy) {
       if (e.type === 'merc' && e.act === 1) f.cue = 0;
       else if (e.type === 'heavy' && e.act === 1) f.pumped = false;
       else g.sfx.swing(g.volAt(e.x, e.z), e.type === 'heavy');
@@ -227,6 +240,11 @@ export function animate(g: Game, e: Enemy, dt: number): void {
     smoke(g, e, dt);
   }
 
+  if (dandy) {
+    if (e.state !== S_RECOVER || e.act !== 3) f.cue = 0;
+    else if (f.cue < UZI_CUES.length && e.t >= UZI_CUES[f.cue]) swap(g, e, f.cue++);
+  }
+
   // ---- wohin er schaut
   const foe = Math.atan2(g.z - e.z, g.x - e.x);
   let want = foe,
@@ -234,10 +252,15 @@ export function animate(g: Game, e: Enemy, dt: number): void {
   if (e.post) {
     want = f.wait > 0 ? e.seed + f.turns * 1.9 : Math.atan2(f.tz - e.z, f.tx - e.x);
     speed = 3.6;
-  } else if (gunner && e.state === S_RECOVER) want = e.aim;
+  } else if ((gunner && e.state === S_RECOVER) || (dandy && e.volley > 0)) want = e.aim;
+  else if (dandy && e.state === S_WINDUP && e.act === 2) {
+    // die Rolle: kopfüber dorthin, wohin er will
+    want = Math.atan2(e.leapZ, e.leapX);
+    speed = 40;
+  }
   // (die Flinte zeigt dorthin, wohin er zielt; wer zuschlägt, sieht den Spieler an)
   else if ((gunner && e.state === S_WINDUP) || (shotgun(e) && (e.type === 'heavy' || e.state === S_WINDUP || e.t < KICK.sd))) want = Math.atan2(e.leapZ, e.leapX);
-  else if (e.state === S_CHASE && (gunner || e.type === 'merc' ? e.act === 0 : Math.hypot(g.x - e.x, g.z - e.z) > 1.7) && f.pace > 0.5 && d > 1e-4) want = Math.atan2(mz, mx);
+  else if (e.state === S_CHASE && (gunner || dandy || e.type === 'merc' ? e.act === 0 : Math.hypot(g.x - e.x, g.z - e.z) > 1.7) && f.pace > 0.5 && d > 1e-4) want = Math.atan2(mz, mx);
   f.yaw += clamp(angDiff(want, f.yaw), -speed * dt, speed * dt);
 
   // ---- und in welchem Gang er läuft; der Schritt folgt dem Weg, damit kein Fuß rutscht
@@ -249,8 +272,8 @@ export function animate(g: Game, e: Enemy, dt: number): void {
       left = mx * s - mz * c;
     let sign = 1;
     if (e.post) f.gait = 'gehen';
-    else if (e.act === 0 || !(gunner || e.type === 'merc')) f.gait = 'rennen';
-    else if (!gunner || Math.abs(ahead) > Math.abs(left)) {
+    else if (e.act === 0 || !(gunner || dandy || e.type === 'merc')) f.gait = 'rennen';
+    else if (!(gunner || dandy) || Math.abs(ahead) > Math.abs(left)) {
       f.gait = 'vor';
       sign = Math.sign(ahead);
     } else {
@@ -343,6 +366,18 @@ function pump(g: Game, e: Enemy): void {
   g.sfx.rack(g.volAt(e.x, e.z));
 }
 
+/** Der Gardist lädt nach: 0 beide Magazine fallen, 1 er rammt die Waffen auf die neuen. */
+function swap(g: Game, e: Enemy, step: number): void {
+  const vol = g.volAt(e.x, e.z);
+  if (step === 0) {
+    const f = figureOf(e);
+    const c = Math.cos(f.yaw),
+      s = Math.sin(f.yaw);
+    for (const k of [-0.15, 0.15]) for (let i = 0; i < 2; i++) g.parts.spawn(e.x + c * 0.14 - s * k, e.y + 0.4 - i * 0.05, e.z + s * 0.14 + c * k, -s * k * 2, 0.3, c * k * 2, 1.4, 0.05, i ? MAG : SHARD, 9, 0.25);
+  }
+  g.sfx.breech(vol * 0.8, step ? 3 : 0);
+}
+
 /** Ein ahnungsloser Posten geht um seinen Platz Streife: ein paar Schritte, stehen, umsehen, weiter. */
 export function stroll(g: Game, e: Enemy, dt: number): void {
   const f = figureOf(e);
@@ -369,14 +404,15 @@ export function stroll(g: Game, e: Enemy, dt: number): void {
   if (d <= Math.max(way, 0.05) || (way > 0 && A.moveStep(e, (dx / d) * way, (dz / d) * way, e.def.radius))) f.wait = 2.2 + 3.4 * dice(e.seed, f.turns + 80);
 }
 
-/** Ein Schuss des Schützen: die Hülse springt nach rechts aus der Waffe; nach dem letzten kräuselt sich Rauch. */
+/** Ein Schuss des Schützen (oder des Gardisten, mal rechts, mal links): die Hülse springt aus der Waffe; nach dem letzten kräuselt sich Rauch. */
 export function fired(g: Game, e: Enemy): void {
   const f = figureOf(e);
   f.shots++;
   const c = Math.cos(e.aim),
     s = Math.sin(e.aim);
-  const k = dice(e.seed, f.shots);
-  g.parts.spawn(e.x + c * 0.16 - s * 0.12, e.y + 0.72, e.z + s * 0.16 + c * 0.12, -s * (1.1 + k) - c * 0.4, 1.7 + k, c * (1.1 + k) - s * 0.4, 1.3, 0.034, BRASS, 9, 0.35);
+  const k = dice(e.seed, f.shots),
+    w = e.type === 'trooper' && f.shots & 1 ? -1 : 1;
+  g.parts.spawn(e.x + c * 0.16 - s * 0.12 * w, e.y + 0.72, e.z + s * 0.16 + c * 0.12 * w, -s * (1.1 + k) * w - c * 0.4, 1.7 + k, c * (1.1 + k) * w - s * 0.4, 1.3, 0.034, BRASS, 9, 0.35);
   if (e.volley === 0) for (let i = 0; i < 4; i++) g.parts.spawn(e.x + c * 0.44, e.y + 0.74, e.z + s * 0.44, (dice(e.seed, i) - 0.5) * 0.2, 0.25 + 0.12 * i, (dice(e.seed, i + 9) - 0.5) * 0.2, 0.5 + 0.12 * i, 0.034, SMOKE, -0.3, 0);
 }
 
@@ -416,6 +452,11 @@ export function fall(g: Game, e: Enemy): Body {
     move = e.burn > 0 ? 'todK' : ahead > 0.35 ? (r < 0.6 ? 'todK' : 'todD') : r < 0.42 ? 'todK' : r < 0.78 ? 'todR' : 'todD';
     if (move === 'todR') yaw = back;
     push = move === 'todK' ? 0.4 : 1.9;
+  } else if (e.type === 'trooper') {
+    // Haltung bis zuletzt – wenn man ihn lässt
+    move = e.burn > 0 ? 'todD' : ahead > 0.35 ? (r < 0.5 ? 'todD' : 'todK') : r < 0.45 ? 'todK' : r < 0.8 ? 'todR' : 'todD';
+    if (move === 'todR') yaw = back;
+    push = move === 'todK' ? 0.3 : 2;
   } else if (e.type === 'thug') {
     // (sein Zustand ist schon „tot“ – es zählt, was er eben noch tat)
     const running = f.gait === 'rennen' && f.pace > 1.4 && f.was === S_CHASE;
@@ -543,7 +584,14 @@ export function look(r: Renderer, cam: Camera, e: Enemy, time: number, rx: numbe
     n = Math.floor(time * 1.6 + e.seed) & 1;
   if (f.demo) return parade(who, r, cam, e, f, time, rx, rz);
   const gun = shotgun(e);
-  if (e.type === 'gunner' && e.fuse > 0) {
+  if (e.type === 'trooper' && (e.state === S_WINDUP || e.state === S_RECOVER) && e.daze <= 0) {
+    // im Seitwärtsgehen gehören zu jedem Schrittbild zwei Schüsse: aus der Rechten und aus der Linken
+    const ph = Math.floor(f.ph * 8) & 7;
+    if (e.state === S_WINDUP) move = e.act === 2 ? 'rolle' : 'zielen';
+    else if (e.volley > 0 || e.fuse > 0) move = e.fuse > 0 ? 'feuer' : 'seit';
+    else move = 'laden';
+    n = move === 'feuer' ? ph * 2 + (f.shots & 1) : move === 'seit' ? ph : step(who, move, e.t);
+  } else if (e.type === 'gunner' && e.fuse > 0) {
     move = 'feuer';
     n = f.shots % 3;
   } else if (e.type !== 'gunner' && e.daze <= 0 && (e.state === S_WINDUP || e.state === S_RECOVER)) {
@@ -638,10 +686,11 @@ export function drawBodies(r: Renderer, cam: Camera, bodies: Body[], rx: number,
 const CHAIN: Record<string, Partial<Record<MoveName, [MoveName, number][]>>> = {
   sl: { hoch: [['hoch', 0.3], ['hieb', 0.45], ['bereit', 0.8]], quer: [['quer', 0.3], ['schwung', 0.45], ['bereit', 0.8]] },
   sd: { hoch: [['hoch', 0.34], ['hieb', 0.55], ['bereit', 0.9]], feuer: [['zielen', 0.9], ['feuer', KICK.sd], ['laden', 1.75], ['bereit', 0.7]] },
+  gd: { laden: [['laden', 1.4], ['bereit', 0.8]], rolle: [['rolle', 0.56], ['bereit', 0.7]], feuer: [['zielen', 0.55], ['feuer', 1.26], ['laden', 1.4], ['bereit', 0.5]] },
   br: { hoch: [['hoch', 0.5], ['hieb', 0.6], ['bereit', 0.9]], feuer: [['zielen', 0.75], ['feuer', KICK.br], ['laden', 0.6], ['bereit', 0.8]] },
 };
 
-/** Im Zoo (?zoo=schuetze, schlaeger, soeldner, brecher): führt eine Bewegung in Schleife vor und dreht sich dabei langsam. */
+/** Im Zoo (?zoo=schuetze, schlaeger, soeldner, gardist, brecher): führt eine Bewegung in Schleife vor und dreht sich dabei langsam. */
 function parade(who: Figur, r: Renderer, cam: Camera, e: Enemy, f: Figure, time: number, rx: number, rz: number): Look {
   const m = f.demo as MoveName;
   const toCam = Math.atan2(cam.z - e.z, cam.x - e.x);
@@ -653,7 +702,7 @@ function parade(who: Figur, r: Renderer, cam: Camera, e: Enemy, f: Figure, time:
   if (chain) {
     let c = (time + e.seed) % chain.reduce((a, l) => a + l[1], 0);
     for (const [move, len] of chain) {
-      if (c < len) return show(move, move === 'bereit' ? Math.floor(c * 2) & 1 : step(who, move, c));
+      if (c < len) return show(move, move === 'bereit' ? Math.floor(c * 2) & 1 : who === GARDIST && move === 'feuer' ? (Math.floor(c / 0.12) & 7) * 2 + (Math.floor(c / 0.07) & 1) : step(who, move, c), move === 'rolle' ? toCam + Math.PI / 2 : spin);
       c -= len;
     }
   }

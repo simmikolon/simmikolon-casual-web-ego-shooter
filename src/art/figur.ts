@@ -1,5 +1,5 @@
-// Was die Männer der Bande im Turm gemeinsam haben (schuetze.ts, schlaeger.ts, soeldner.ts, brecher.ts): dasselbe Skelett, dieselbe
-// Art, eine Haltung zu beschreiben, Schrittfolgen, der Ablauf eines Sturzes – und der Weg vom Bild in den Atlas.
+// Was die Männer der Bande im Turm gemeinsam haben (schuetze.ts, schlaeger.ts, soeldner.ts, gardist.ts, brecher.ts): dasselbe Skelett,
+// dieselbe Art, eine Haltung zu beschreiben, Schrittfolgen, der Ablauf eines Sturzes – und der Weg vom Bild in den Atlas.
 //
 // Ein Mann ist eine Gliederpuppe (puppe.ts). `Pose` sagt, wie er steht; `bones` rechnet daraus aus, wo jedes Gelenk
 // sitzt; seine eigene Datei hängt Kleidung und Waffe daran und nennt seine Bewegungen. `Figur` macht daraus Bilder, aber
@@ -42,6 +42,11 @@ export interface Pose {
   gp: V3;
   gr: V3;
   gm: number;
+  /** ... und die zweite Waffe in der Linken, im selben Raum (nur wer zwei trägt: Build.pair) */
+  lp: V3;
+  lr: V3;
+  /** 1 = beide stecken in den Holstern */
+  stowed: number;
   /** freie Hände (hm: 0 = im Raum der Figur, 1 = am Oberkörper) und wie weit sie an der Waffe sind (1 = greifen zu) */
   hl: V3;
   hd: V3;
@@ -54,13 +59,13 @@ export interface Pose {
   /** Tuchenden: Zug (Raum der Figur) und Phase des Flatterns */
   wind: V3;
   wave: number;
-  /** Finger am Abzug, Mündungsfeuer (0 = keins, sonst Gestalt 1..3), Wunden (Radius), Blut in der Luft */
+  /** Finger am Abzug, Mündungsfeuer (0 = keins, sonst Gestalt 1..3; 4..6 = dasselbe aus der Linken), Wunden (Radius), Blut in der Luft */
   fire: number;
   hurt: number;
   spray: number;
   /** 1 = tot: was an ihm leuchtet, ist aus */
   off: number;
-  /** Flinte: wie weit der Vorderschaft zurückgezogen ist – bzw. wie weit sie aufgeklappt ist (0..1) */
+  /** Flinte: wie weit der Vorderschaft zurückgezogen ist – bzw. wie weit sie aufgeklappt ist (0..1); Uzis: 1 = die Magazine sind heraus */
   slide: number;
   /** 1 = angeschlagen: die Rüstung ist zerschossen */
   worn: number;
@@ -87,6 +92,9 @@ export const BASE: Pose = {
   gp: [-3.6, 4.6, 7.6],
   gr: [58, 36, 0],
   gm: 0,
+  lp: [3.6, 4.6, 7.6],
+  lr: [-58, 36, 0],
+  stowed: 0,
   hl: [12, 26, 4],
   hd: [-12, 26, 4],
   hm: 0,
@@ -115,8 +123,8 @@ export function between(a: Pose, b: Pose, t: number): Pose {
   const A = a as unknown as Record<string, V3 | number>,
     B = b as unknown as Record<string, V3 | number>;
   for (const k in A) {
-    if (k === 'fm' || k === 'gm' || k === 'hm' || k === 'fire' || k === 'off' || k === 'worn' || k === 'shells' || k === 'solo' || k === 'trail') continue;
-    if ((k === 'gp' || k === 'gr') && a.gm !== b.gm) continue;
+    if (k === 'fm' || k === 'gm' || k === 'hm' || k === 'fire' || k === 'off' || k === 'worn' || k === 'stowed' || k === 'shells' || k === 'solo' || k === 'trail') continue;
+    if ((k === 'gp' || k === 'gr' || k === 'lp' || k === 'lr') && a.gm !== b.gm) continue;
     if ((k === 'hl' || k === 'hd') && a.hm !== b.hm) continue;
     if ((k === 'fl' || k === 'fr') && a.fm !== b.fm) continue;
     const x = A[k],
@@ -138,6 +146,8 @@ export interface Build {
   /** so hoch bleiben Knie, Ellbogen und Hände über dem Boden, wenn er liegt */
   knee: number;
   hand: number;
+  /** in jeder Hand eine Waffe */
+  pair?: boolean;
 }
 
 export interface Leg {
@@ -169,6 +179,9 @@ export interface Bones {
   neck: V3;
   G: M3;
   g: V3;
+  /** die zweite Waffe (sonst dieselbe) */
+  L: M3;
+  l: V3;
   legs: Leg[];
   arms: Arm[];
 }
@@ -186,8 +199,12 @@ export function bones(q: Pose, b: Build): Bones {
   const C = times(H, rot(...q.cr));
   const neck = add(waist, turn(C, [0, 16.6 * K, 0.4 * K]));
   const N = times(C, rot(...q.nr));
-  const G = q.gm === 0 ? times(C, rot(...q.gr)) : rot(...q.gr);
-  const g = q.gm === 2 ? up(q.gp) : at(C, waist, up(q.gp));
+  const hold = (r: V3): M3 => (q.gm === 0 ? times(C, rot(...r)) : rot(...r)),
+    grip = (o: V3): V3 => (q.gm === 2 ? up(o) : at(C, waist, up(o)));
+  const G = hold(q.gr),
+    g = grip(q.gp);
+  const L = b.pair ? hold(q.lr) : G,
+    l = b.pair ? grip(q.lp) : g;
 
   const legs = ([1, -1] as const).map((s): Leg => {
     const left = s > 0;
@@ -209,7 +226,7 @@ export function bones(q: Pose, b: Build): Bones {
   const arms = ([1, -1] as const).map((s): Arm => {
     const left = s > 0;
     const sh = at(C, waist, [b.shoulder[0] * s, b.shoulder[1], b.shoulder[2]]);
-    const on = at(G, g, left ? [b.left[0], b.left[1], b.left[2] - 5.4 * q.slide] : b.right);
+    const on = !left ? at(G, g, b.right) : b.pair ? at(L, l, b.left) : at(G, g, [b.left[0], b.left[1], b.left[2] - 5.4 * q.slide]);
     const h = mix(free(left ? q.hl : q.hd), on, left ? q.al : q.ar);
     if (h[1] < b.hand) h[1] = b.hand;
     const pole = turn(C, norm(left ? q.el : q.er));
@@ -220,7 +237,7 @@ export function bones(q: Pose, b: Build): Bones {
     const hand = d > 10.6 * K ? add(e, mul([h[0] - e[0], h[1] - e[1], h[2] - e[2]], (10.6 * K) / d)) : h;
     return { s, left, sh, e, hand, M: armAxes(e, hand, turn(C, [0, 0, 1])) };
   });
-  return { H, hip, C, waist, N, neck, G, g, legs, arms };
+  return { H, hip, C, waist, N, neck, G, g, L, l, legs, arms };
 }
 
 /** Tropfen fliegen vom Einschlag weg, je weiter (k), desto kleiner. */
@@ -372,6 +389,7 @@ export type MoveName =
   | 'zielen'
   | 'feuer'
   | 'laden'
+  | 'rolle'
   | 'hoch'
   | 'hieb'
   | 'quer'

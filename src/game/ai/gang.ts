@@ -1,7 +1,8 @@
-// Die Bande im Turm (Modus Turmsturm): Schläger, Schütze, Söldner, Brecher – Menschen statt Brut. Der Schläger
+// Die Bande im Turm (Modus Turmsturm): Schläger, Schütze, Söldner, Gardist, Brecher – Menschen statt Brut. Der Schläger
 // läuft und schlägt wie jeder Nahkämpfer (foot.step); hier steht, was neu ist: der Schütze, der Abstand
 // hält, mit dem Laservisier zielt und dann einen Feuerstoß abgibt; der Söldner, der stur auf einen zugeht,
-// beide Läufe auf einmal abfeuert und dann nachladen muss; der Brecher, der langsam anrückt, aus der
+// beide Läufe auf einmal abfeuert und dann nachladen muss; der Gardist, der im Seitwärtsgehen aus zwei Uzis
+// feuert und sich unter Beschuss abrollt; der Brecher, der langsam anrückt, aus der
 // Schrotflinte feuert und mit dem Kolben zuschlägt; und die Posten – wer auf einer Etage Wache steht,
 // rührt sich erst, wenn er den Spieler sieht, hört oder gewarnt wird.
 //
@@ -15,9 +16,10 @@ import { INTRO_TIME, S_CHASE, S_DYING, S_RECOVER, S_WINDUP } from '../common';
 import { animate, doff, fall, figureOf, fired, stir, stroll, type Body } from '../draw/bande';
 import { tmpDir } from './common';
 
-/** Funken von der Weste des Söldners; sein Leder (für die Hinweiszeile) */
+/** Funken von der Weste des Söldners; sein Leder, das Barett des Gardisten (für die Hinweiszeile) */
 const SPARK: RGB = [1, 0.72, 0.3],
-  BUFF: RGB = [0.9, 0.66, 0.36];
+  BUFF: RGB = [0.9, 0.66, 0.36],
+  WINE: RGB = [0.95, 0.36, 0.48];
 /** Shot.kind der Kugeln */
 export const BULLET = 9;
 /** in dieser Höhe sitzt die Mündung */
@@ -71,6 +73,24 @@ const MERC_REACH = 6.4,
   MERC_SHOVE = 17,
   MERC_PLATE = 0.5;
 /**
+ * Gardist: weiter weg als UZI_FAR rückt er auf, näher als UZI_NEAR weicht er. Eine Garbe hat UZI_ROUNDS Kugeln im
+ * Abstand UZI_GAP; sie setzt um UZI_OFF neben dem Spieler an und wandert ihm je Kugel höchstens um UZI_TURN nach –
+ * wer in Bewegung bleibt, läuft ihr davon. Die Rolle dauert ROLL_TIME, trägt ihn mit ROLL_SPEED zur Seite; danach
+ * rollt er ROLL_COOL lang nicht wieder: dann ist er fällig.
+ */
+const UZI_FAR = 8,
+  UZI_NEAR = 3,
+  UZI_ROUNDS = 18,
+  UZI_GAP = 0.07,
+  UZI_OFF = 0.42,
+  UZI_TURN = 0.05,
+  UZI_SPREAD = 0.045,
+  UZI_SPEED = 11.5,
+  UZI_PACE = 0.62,
+  ROLL_SPEED = 5,
+  ROLL_COOL = 2.8;
+export const ROLL_TIME = 0.52;
+/**
  * Posten: so nah bemerkt er den Spieler in jedem Fall, so weit sieht er (über Möbel hinweg), so weit
  * hört er dessen Schüsse und so weit trägt der Ruf eines Kameraden
  */
@@ -86,8 +106,8 @@ export class Gang {
   private shoutT = 0;
   /** wie viele Posten noch nichts ahnen (für Anzeige und Auswertung) */
   idle = 0;
-  /** der erste Söldner dieser Partie ist vorgestellt */
-  private met = false;
+  /** wer in dieser Partie schon vorgestellt ist */
+  private readonly met = new Set<Enemy['type']>();
   /** die Gefallenen: sie bleiben eine Weile liegen (und ein Hut, der einem vom Kopf geflogen ist) */
   readonly bodies: Body[] = [];
 
@@ -111,6 +131,22 @@ export class Gang {
   private clear(e: Enemy): boolean {
     const g = this.g;
     return g.arena.sight(e.x, e.y + GUN_Y, e.z, g.x, g.y + 0.5, g.z);
+  }
+
+  /** Beim ersten Mal in einer Partie: wer da kommt, und was gegen ihn hilft. */
+  private present(e: Enemy, title: string, tip: string, col: RGB): void {
+    const g = this.g;
+    if (!g.tower.on || this.met.has(e.type)) return;
+    this.met.add(e.type);
+    g.introQueue.push({ title, tip, col, time: INTRO_TIME });
+  }
+
+  /** Zielt der Spieler gerade auf ihn – so genau, dass ein Schuss sitzen könnte? */
+  private inSights(dist: number, ux: number, uz: number): boolean {
+    const g = this.g;
+    const c = Math.cos(g.yaw),
+      s = Math.sin(g.yaw);
+    return -(ux * c + uz * s) > 0 && Math.abs(ux * s - uz * c) * dist < 0.75;
   }
 
   // ---- Posten
@@ -184,7 +220,7 @@ export class Gang {
   // ---- Schütze
 
   /** Eine Kugel aus dem Lauf von e, in Richtung a. */
-  private bullet(e: Enemy, a: number, speed: number, life: number, dmg: number): void {
+  private bullet(e: Enemy, a: number, speed: number, life: number, dmg: number, side = e.type === 'gunner' ? 0.13 : 0.18, rise = e.type === 'gunner' ? 0 : 0.17): void {
     const g = this.g;
     const cx = Math.cos(a),
       cz = Math.sin(a);
@@ -192,7 +228,7 @@ export class Gang {
     // steht der Spieler deutlich höher oder tiefer (Freitreppe, Empore), zielt er hinauf bzw. hinab
     const dy = g.y - e.y;
     const vy = Math.abs(dy) > 0.3 ? (clamp(dy + 0.5 - GUN_Y, -4, 4) / Math.max(1.5, Math.hypot(g.x - e.x, g.z - e.z))) * sv : 0;
-    g.shots.list.push({ x: e.x + cx * 0.42, y: e.y + GUN_Y, z: e.z + cz * 0.42, vx: cx * sv, vy, vz: cz * sv, life, kind: BULLET, dmg, side: e.type === 'gunner' ? 0.13 : 0.18, rise: e.type === 'gunner' ? 0 : 0.17 });
+    g.shots.list.push({ x: e.x + cx * 0.42, y: e.y + GUN_Y, z: e.z + cz * 0.42, vx: cx * sv, vy, vz: cz * sv, life, kind: BULLET, dmg, side, rise });
   }
 
   gunner(e: Enemy, dt: number, dist: number, ux: number, uz: number, nx: number, nz: number, spd: number, fast: boolean): void {
@@ -282,10 +318,7 @@ export class Gang {
     e.wheelT -= dt;
     if (e.state === S_CHASE) {
       const clear = dist < MERC_STALK && this.clear(e);
-      if (clear && !this.met && g.tower.on) {
-        this.met = true;
-        g.introQueue.push({ title: 'NEU: SÖLDNER', tip: 'ER FEUERT BEIDE LÄUFE AUF EINMAL - SCHLAG ZU, WENN ER NACHLÄDT', col: BUFF, time: INTRO_TIME });
-      }
+      if (clear) this.present(e, 'NEU: SÖLDNER', 'ER FEUERT BEIDE LÄUFE AUF EINMAL - SCHLAG ZU, WENN ER NACHLÄDT', BUFF);
       e.act = clear ? 1 : 0;
       // (dicht vor einem bleibt er stehen: er will schießen, nicht rempeln)
       const v = dist < 0.9 ? 0 : spd * (clear ? MERC_PACE : 1);
@@ -344,6 +377,120 @@ export class Gang {
     }
     tmpDir.x = wx;
     tmpDir.z = wz;
+  }
+
+  // ---- Gardist
+
+  /**
+   * act: beim Anrücken 0 = er läuft, 1 = er tänzelt seitwärts und behält den Spieler im Auge; beim Angriff
+   * 1 = er legt an bzw. feuert, 2 = er rollt sich ab, 3 = er lädt nach. wheel = seine Seite, leapD = Pause bis zur nächsten Rolle
+   */
+  trooper(e: Enemy, dt: number, dist: number, ux: number, uz: number, nx: number, nz: number, spd: number, fast: boolean): void {
+    const g = this.g;
+    const d = e.def;
+    let wx = 0,
+      wz = 0;
+    e.fuse = Math.max(0, e.fuse - dt);
+    e.leapD = Math.max(0, e.leapD - dt);
+    if (e.state === S_CHASE) {
+      const clear = dist < d.reach + 4 && this.clear(e);
+      if (clear && dist < d.reach) this.present(e, 'NEU: GARDIST', 'SEINE GARBE WANDERT DIR NACH - LAUF WEITER, BIS ER NACHLÄDT', WINE);
+      e.wheelT -= dt;
+      if (e.wheelT <= 0) {
+        e.wheelT = rand(1.2, 2.8);
+        e.wheel = Math.random() < 0.5 ? 1 : -1;
+      }
+      e.act = !clear || dist > UZI_FAR ? 0 : 1;
+      if (e.act === 0) {
+        wx = nx * spd;
+        wz = nz * spd;
+      } else {
+        // seitwärts, dabei hält er seinen Abstand
+        const back = dist < UZI_NEAR ? 0.8 : dist < UZI_NEAR + 1.5 ? 0.25 : 0;
+        wx = (-uz * e.wheel * 0.7 - ux * back) * spd;
+        wz = (ux * e.wheel * 0.7 - uz * back) * spd;
+      }
+      const scared = e.act === 1 && e.leapD <= 0 && !g.dead && (e.flash > 0.1 || dist < 1.8 || (this.noise && dist < 11 && this.inSights(dist, ux, uz)));
+      if (scared && this.tumble(e, ux, uz)) {
+        // (die Rolle übernimmt)
+      } else if (clear && dist < d.reach && e.cool <= 0 && !g.dead) {
+        e.state = S_WINDUP;
+        e.t = 0;
+        e.act = 1;
+        g.sfx.swing(g.volAt(e.x, e.z) * 0.6);
+      }
+    } else if (e.state === S_WINDUP) {
+      if (e.act === 2) {
+        // am Ende läuft die Rolle aus
+        const v = ROLL_SPEED * (e.t < ROLL_TIME * 0.7 ? 1 : 0.45);
+        wx = e.leapX * v;
+        wz = e.leapZ * v;
+        e.vx = wx;
+        e.vz = wz;
+        if (e.t >= ROLL_TIME) {
+          e.state = S_CHASE;
+          e.act = 1;
+          e.leapD = ROLL_COOL * (fast ? 0.7 : 1);
+          e.cool = Math.min(e.cool, 0.2);
+        }
+      } else if (e.t >= d.windup) {
+        e.state = S_RECOVER;
+        e.t = 0;
+        e.act = 1;
+        e.volley = UZI_ROUNDS;
+        e.leapT = 0;
+        // die Garbe setzt auf der Seite an, zu der er hin geht
+        e.aim = Math.atan2(uz, ux) + UZI_OFF * e.wheel;
+      }
+    } else if (e.volley > 0) {
+      // im Seitwärtsgehen, abwechselnd rechts und links
+      wx = -uz * e.wheel * spd * UZI_PACE;
+      wz = ux * e.wheel * spd * UZI_PACE;
+      e.leapT -= dt;
+      if (e.leapT <= 0) {
+        e.leapT += UZI_GAP;
+        e.volley--;
+        e.aim += clamp(angDiff(Math.atan2(uz, ux), e.aim), -UZI_TURN, UZI_TURN);
+        this.bullet(e, e.aim + rand(-UZI_SPREAD, UZI_SPREAD), UZI_SPEED, 1.25, d.damage, e.volley & 1 ? -0.2 : 0.2, 0.2);
+        e.fuse = 0.05;
+        fired(g, e);
+        g.sfx.uzi(g.volAt(e.x, e.z));
+        if (e.volley === 0) {
+          e.act = 3;
+          e.t = 0;
+        }
+      }
+    } else if (e.t >= d.recover) {
+      e.state = S_CHASE;
+      e.act = 1;
+      e.cool = rand(0.9, 1.7) * (fast ? 0.6 : 1);
+    }
+    tmpDir.x = wx;
+    tmpDir.z = wz;
+  }
+
+  /** Er rollt sich ab: quer zum Spieler, dorthin, wo Platz ist. false = nirgends. */
+  private tumble(e: Enemy, ux: number, uz: number): boolean {
+    const A = this.g.arena;
+    const way = ROLL_SPEED * ROLL_TIME * 0.85;
+    for (const s of [e.wheel, -e.wheel]) {
+      const x = -uz * s,
+        z = ux * s;
+      const tx = e.x + x * way,
+        tz = e.z + z * way;
+      if (A.collides(tx, tz, e.def.radius + 0.1) || !A.losWalk(e.x, e.z, tx, tz) || Math.abs(A.groundAt(tx, tz) - e.y) > 0.15) continue;
+      e.wheel = s;
+      e.wheelT = 1.4;
+      e.leapX = x;
+      e.leapZ = z;
+      e.state = S_WINDUP;
+      e.act = 2;
+      e.t = 0;
+      this.g.sfx.tumble(this.g.volAt(e.x, e.z));
+      return true;
+    }
+    e.leapD = 0.6;
+    return false;
   }
 
   // ---- Brecher
