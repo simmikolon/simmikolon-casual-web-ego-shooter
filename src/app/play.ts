@@ -41,7 +41,7 @@ export function play(app: App, dt: number, want: Intent): void {
     app.choiceMenu.open(app.game.pact.offer.length + 1, 0);
     return;
   }
-  if (app.game.tower.done) {
+  if (app.game.rules.done) {
     // Turmsturm: der Aufzug ist oben – weiter auf der nächsten Etage, oder der Turm ist bezwungen
     app.climb();
     return;

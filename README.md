@@ -1308,6 +1308,34 @@ nur ein Kern …) stehen im Kopf von `scripts/balance.mjs`. Rund 100 Partien dau
 Deploy auf Vercel: Repo importieren, fertig – `vercel.json` setzt Vite als
 Framework und `dist` als Ausgabeordner.
 
+### Zwei Spiele, ein Kern
+
+Arenen und Turmsturm laufen auf demselben Kern: Welt, Bewegung, Schaden, Gegner, Licht, Klang, Menüs. Worin sie sich
+unterscheiden, steht an zwei Stellen, je Spiel eine Datei:
+
+| | gemeinsam | Arenen | Turm |
+|---|---|---|---|
+| **Regeln**: Wellen, Beute, Waffen, Ort der Gaben | `game/rules/rules.ts` (`Rules`, erreichbar als `game.rules`) | `game/rules/arena.ts` | `game/rules/tower.ts` |
+| **Gesicht**: Titel, Texte, Anzeigen, Radar, Waffen im Bild | `hud/face.ts` (`Face`, erreichbar als `ui.face`) | `hud/arena.ts` | `hud/tower.ts` |
+
+**Der Kern fragt nie, welches Spiel gerade läuft**, sondern seine Regeln: nicht „bin ich im Turm? dann das Depot, sonst der
+Altar“, sondern `game.rules.altar`. Welches Regelwerk gilt, entscheidet allein `rulesFor()` in `game/rules/index.ts` nach
+der Karte (hat sie `tower`, ist es der Turm), welches Gesicht, `app/ui.ts`. Was nur ein Spiel hat, hält dessen Regelwerk
+selbst: die Arenen Seelenschale, Rufserie und Vorzeichen, der Turm Alarm, Schlösser und Aufzug (`way`, die Klasse in
+`mechanics/tower.ts`). Wer von außen daran muss, etwa Anzeige oder Testschalter, holt es mit `arenaOf(game)` bzw. `towerOf(game)`.
+
+Wohin mit etwas Neuem:
+
+- **Beute des Turms**: eine zweite Klasse neben `rules/loot.ts`; `TowerRules.reward()` ruft dann sie statt `loot.falls()`.
+- **Waffen des Turms**: eigene Klassen in `weapons/`; `TowerRules.wield()` führt sie statt des Arsenals der Gruft
+  (`Game.arsenal()`), und `hud/tower.ts` zeigt sie unter `weapon` und `arsenal` statt `hud/arsenal.ts`.
+- **Kein Altar, kein Kern**: `TowerRules.surged()` und `nextWave()` legen einfach keinen mehr aus.
+- **Etwas, das beide Spiele verschieden machen**, bekommt einen Namen in `Rules` bzw. `Face` und dort eine Vorgabe.
+
+Faustregel für die Größe: Neues kommt in eigene Dateien, und wächst eine über rund 1000 Zeilen, wird sie geteilt, bevor
+sie weiter wächst (Karten, Kacheln und Sprites ausgenommen). Darüber liegen noch `audio.ts`, `game/arena.ts`, `game/game.ts`,
+`gfx/renderer.ts` und `hud.ts`; dort nichts mehr anbauen, was auch daneben stehen kann (Klänge des Turms also in eine eigene Datei).
+
 ### Umbauen
 
 Wer Code umzieht, ohne das Spiel zu ändern, hat zwei Netze:
@@ -1320,7 +1348,7 @@ Wer Code umzieht, ohne das Spiel zu ändern, hat zwei Netze:
   einem alten Git-Stand und auf dem Arbeitsstand und vergleicht jede Messung: Spielstand, Zufallsfolge,
   Töne, jeden Zeichenaufruf und jedes Licht, was im Speicher landet und was die Touch-Ebene bekommt. Die
   Szenarien liegen in `scripts/szenarien/`: je Arena-Mechanik und je Gegner eines, dazu die Waffen, das
-  Zeichnen, die Menüs mit Tasten, Klicks und Berührungen (`menues`), der Autopilot (`bot`) und die Schalter
+  Zeichnen, die Menüs mit Tasten, Klicks und Berührungen (`menues`), jede Etage des Turms (`turm`), der Autopilot (`bot`) und die Schalter
   der Adresse (`pruefhilfen`). Aufbau und Schalter stehen im Kopf der Datei. Alle auf einmal (derweil nichts
   in `src/` und `scripts/` ändern, der Arbeitsstand wird live ausgeliefert):
 
@@ -1420,7 +1448,10 @@ src/
   dev/             Hilfen zum Testen: switches.ts (Schalter der Adresse, die an der Partie drehen),
                    sim.ts (?sim), zoo.ts (?zoo), art.ts (?debug=art)
   params.ts        die Schalter in der Adresse
-  hud.ts           HUD und Menüs zeichnen
+  hud.ts           HUD und Menüs zeichnen, soweit beide Spiele sie teilen
+  hud/             was sie unterscheidet: face.ts (die Schnittstelle), arena.ts und tower.ts (je Spiel Titel, Texte,
+                   Anzeigen, Radar); arsenal.ts (Waffen in der Hand, Feuerrate, Entladung, Sonderwaffe, Kern);
+                   kit.ts (Farben, Kästen, Zeilen, Schriftzug)
   input.ts         Tastatur, Maus, Touch, Gamepad
   touchpad.ts      Touch-Steuerung für Mobilgeräte (Stick, Zielfläche, Knöpfe)
   audio.ts         Effekte + adaptive Musik
@@ -1453,8 +1484,11 @@ src/
     entities.ts    Datenformen von Monstern, Geschossen, Pickups und Effekten
     difficulty.ts  Schwierigkeitsgrade: je Stufe eine Zeile Zahlen
     game.ts        Spieler (Sprung, Segen, Lebenslichter), Rausch und geladener Kern, Schaden und
-                   Tod der Monster, Explosionen, Beute und Seelenschale; ruft Waffen, Mechaniken
-                   und KI und führt in draw() durch das Bild
+                   Tod der Monster, Explosionen; ruft Regeln, Waffen, Mechaniken und KI und führt in draw()
+                   durch das Bild
+    rules/         die Regeln der beiden Spiele (Game hält sie als game.rules): rules.ts (was der Kern sie fragt, und
+                   die Vorgaben), arena.ts (Wellen, Vorzeichen, Ruf und Rufserie, Lohn), tower.ts (Wellen einer Etage,
+                   Besetzung, Depot), loot.ts (was Gegner fallen lassen), souls.ts (Seelenschale)
     common.ts      Werte, die Game, Waffen, Mechaniken und KI teilen (Farben, Zustände der Monster)
     weapons/       die Waffen, je eine Klasse mit Zustand, Konstanten und Verhalten (Game hält sie
                    als game.gun, game.arms …): gun.ts (MG und Uzis: Abzug, Schuss, Auto-Feuer),
@@ -1483,7 +1517,7 @@ src/
                    lord.ts (Fürst des Blutmonds), gang.ts (die Bande im Turm: Posten, Schütze, Söldner, Gardist, Brecher)
                    Was alle betrifft: brood.ts (die Schleife über die Brut: Erscheinen, Fühlung,
                    Tempo, Gedränge), shots.ts (Geschosse der Brut), squads.ts (Rotten),
-                   rifts.ts (Brutpforten), director.ts (Regie: Wellen, Vorzeichen, Nachschub)
+                   rifts.ts (Brutpforten), director.ts (Regie: führt durch eine Welle, Nachschub)
     draw/          Zeichnen, was in keine der Klassen oben gehört: brood.ts (die Monster samt Fürst:
                    Haltung, Schein, Mal, Schatten), loot.ts (Beute und Lichtsäulen), lamps.ts (Fackeln,
                    Laternen, Kristalle), effects.ts (Blutflecken, Leuchtspuren, Kettenblitze, Ringe,
@@ -1543,7 +1577,8 @@ Wachstum danach (`LATE`), die Verläufe (`SHAPES`), die Höchstzahl (`HEADS_MAX`
 nach Größe der Arena (`WIDE`), der Nachschub für schnelle Spieler (`EAGER`), die Druckgrenze (`PRESS`), Pausen (`REST_TIME`, `REST_TIME_LORD`), Ruf am Altar (`CALL_*`) und Rufserie (`STREAK_*`), der Fürst und sein Gefolge
 (`LORD_*`, `ESCORT`), sein Zorn (`WRATH_PER_LORD`), Belohnung, Sonderwaffen, Rotten und die Freischaltung (`UNLOCK_WAVE`).
 
-Den Ablauf führt die Regie (`Director` in `src/game/ai/director.ts`) in drei Phasen: `herald`, `fight`, `rest`.
+Den Ablauf führt die Regie (`Director` in `src/game/ai/director.ts`) in drei Phasen: `herald`, `fight`, `rest`. Was in einer
+Welle steckt, wer nachrückt und was in der Pause geschieht, sagen ihr die Regeln (`src/game/rules/arena.ts`: `nextWave()`, `pick()`, `cleared()`, `rest()`).
 `supply()` füttert die Arena: der Zufluss (`rate` der Welle mal `pace` des Schubs, mehr bei leerer Arena: `EAGER`)
 füllt einen kleinen Vorrat (`STOCK`); ausgegeben wird er nur, solange das Kontingent (`left`) reicht, Platz ist, der Druck unter der Grenze
 liegt (`PRESS`: die Kosten aller Monster mit Fühlung im Umkreis `PRESS_R`), nicht zu viel insgesamt unterwegs ist
@@ -1566,7 +1601,7 @@ Monster nach `RECALL_AFTER` Sekunden weiter als `RECALL_STEPS` Schritte
 zurückliegt – sein Preis fließt zurück ins Kontingent der Welle.
 
 Eine neue Monsterart ist ein Eintrag in `ENEMIES` (`src/game/data/enemies.ts`: Werte, Bilder, Preis), eine
-Zeile in `Director.pickType()` (ab welcher Welle, wie viele zugleich, wie oft) und
+Zeile in `ArenaRules.pick()` (ab welcher Welle, wie viele zugleich, wie oft) und
 – wenn sie mehr kann als heranlaufen und zuschlagen – eine eigene Klasse unter
 `src/game/ai/` (Vorbild: `alb.ts`) mit ihrem Fall im `switch` von
 `Brood.update()`. Ersthinweis (`INTROS`), Seelen (`SOUL_OF`) und Rotten
@@ -1790,7 +1825,7 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   für diesen Besuch den Schwierigkeitsgrad
 - `?modus=turm` – startet im Turmsturm (ohne etwas zu merken); `&etage=2` beginnt auf dieser Etage (und wählt
   den Modus gleich mit). `?bot`, `&t=`, `?sim`, `&at=`, `?zoo=leer`, `&nohud` und `&debug` gelten dort wie in den
-  Arenen (`game.tower.raise()` löst den Alarm aus); die Schalter für Wellen, Fürst, Vorzeichen, Rotten und Wetter
+  Arenen (`game.rules.raise()` löst den Alarm aus); die Schalter für Wellen, Fürst, Vorzeichen, Rotten und Wetter
   sind für die Arenen gedacht
 - `?bot` – Autopilot spielt; `?bot&t=60` spult 60 Sekunden vor (was kommen darf –
   `&nur`, `&ohne`, `&kern`, `&waffe` – gilt dabei von Anfang an; Vorzeichen, Male,

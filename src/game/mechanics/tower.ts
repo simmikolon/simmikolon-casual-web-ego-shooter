@@ -12,9 +12,9 @@
 // zu den Aufzügen: mehrere Lichtschalter sind umzulegen (leverStart, pull), jeder lässt einen Teil seiner Sonne leuchten. Erst wenn ein Schloss offen ist, stehen dort
 // Posten, und erst dann zählt der Flügel für Wege, Beute und Verstärkung (Arena.lockDoor).
 //
-// In den Arenen ist das alles aus (floor === null). Wann welche Welle läuft, führt die Regie (ai/director.ts); wie
-// sich die Bande verhält, steht in ai/gang.ts; die Etagen selbst in game/tower/.
-import type { FloorDef, FloorWave, FuseDef, LeverDef, LeversDef, LockDef } from '../arena-def';
+// Ihn hält das Regelwerk des Turms (rules/tower.ts: way), in den Arenen gibt es ihn nicht. Was in einer Welle kommt und
+// wann die nächste beginnt, steht dort; wie sich die Bande verhält, in ai/gang.ts; die Etagen selbst in game/tower/.
+import type { FloorDef, FuseDef, LeverDef, LeversDef, LockDef } from '../arena-def';
 import type { Door } from '../arena';
 import type { Game } from '../game';
 import type { LightSet, Renderer, RGB } from '../../gfx/renderer';
@@ -82,8 +82,6 @@ export interface Levers {
 }
 
 export class Tower {
-  /** die Etage dieser Partie – null in den Arenen */
-  floor: FloorDef | null = null;
   /** Alarm: der erste Posten hat den Spieler bemerkt – ab jetzt rückt Verstärkung nach */
   alarm = false;
   /** gesichert: niemand ist mehr übrig, der Aufzug ist frei */
@@ -115,8 +113,6 @@ export class Tower {
   outage = 0;
   /** Restzeit des Flackerns nach dem Ausfall und bei der Rückkehr */
   private flickT = 0;
-  /** Mitte des Depots, an dem gerade die Kerne liegen (null: der Altar der Karte) */
-  depot: { x: number; z: number } | null = null;
   /** eine eben geöffnete Tür: dorthin weist noch eine Weile der Weg */
   private lead: { lock: Lock; t: number } | null = null;
   /** dort ist zuletzt einer gefallen */
@@ -124,35 +120,20 @@ export class Tower {
   /** Atempause, bis eine verriegelte Tür wieder sagt, was ihr fehlt */
   private hintT = 0;
 
-  constructor(private readonly g: Game) {}
-
-  get on(): boolean {
-    return this.floor !== null;
-  }
+  constructor(
+    private readonly g: Game,
+    /** die Etage dieser Partie */
+    readonly floor: FloorDef,
+  ) {}
 
   /** Ist dies die oberste Etage? */
   get last(): boolean {
-    return this.floor !== null && this.floor.no >= FLOORS[FLOORS.length - 1].tower!.no;
-  }
-
-  /** die Welle, die gerade läuft (oder zuletzt lief) */
-  private get now(): FloorWave | null {
-    return this.floor?.waves[Math.max(0, this.wave)] ?? null;
-  }
-
-  /** wer in dieser Welle nachrückt – null in den Arenen */
-  get cast(): FloorWave['cast'] | null {
-    return this.now?.cast ?? null;
+    return this.floor.no >= FLOORS[FLOORS.length - 1].tower!.no;
   }
 
   /** Das Schloss, an dem man gerade mit jedem Abschuss arbeitet */
   get due(): Lock | null {
     return this.locks.find((l) => !l.open && l.def.kills !== undefined) ?? null;
-  }
-
-  /** Ist es auf der Etage gerade finster? */
-  get dark(): boolean {
-    return this.fuse !== null;
   }
 
   /** Dorthin muss man, damit es weitergeht: zum Sicherungskasten, zur Karte – oder mit ihr zur nächsten Tür, zu der sie passt */
@@ -230,9 +211,7 @@ export class Tower {
   init(): void {
     const g = this.g;
     const A = g.arena;
-    const f = A.def.tower;
-    if (!f) return;
-    this.floor = f;
+    const f = this.floor;
     this.exitDoor = this.doorNear(f.exit.x, f.exit.z);
     if (this.exitDoor) A.lockDoor(this.exitDoor, true);
     for (const def of f.locks ?? []) {
@@ -261,8 +240,6 @@ export class Tower {
   nextWave(): number {
     const g = this.g;
     this.wave++;
-    const w = this.floor!.waves[this.wave];
-    this.depot = w.depot ?? null;
     if (this.wave > 0 && !g.enemies.some((e) => e.post && e.state !== S_DYING)) this.raise('VERSTÄRKUNG!');
     return this.wave;
   }
@@ -274,7 +251,7 @@ export class Tower {
   waveDone(): number {
     const g = this.g;
     const n = this.wave + 1,
-      of = this.floor!.waves.length;
+      of = this.floor.waves.length;
     if (n >= of) {
       this.secure();
       return 0;
@@ -453,7 +430,6 @@ export class Tower {
 
   /** Einer der Bande ist gefallen: spätestens jetzt ist Alarm – und manches Schloss geht nach genug Abschüssen auf. */
   fell(x: number, z: number): void {
-    if (!this.floor) return;
     this.raise();
     this.kills++;
     this.fallen.x = x;
@@ -544,7 +520,7 @@ export class Tower {
   /** Steht dieser Punkt in der Kabine des Aufzugs nach oben? */
   inExit(x: number, z: number, margin = 0): boolean {
     const f = this.floor;
-    return f !== null && Math.abs(x - f.exit.x) < f.exit.r - margin && Math.abs(z - f.exit.z) < f.exit.r - margin;
+    return Math.abs(x - f.exit.x) < f.exit.r - margin && Math.abs(z - f.exit.z) < f.exit.r - margin;
   }
 
   // ---- Alarm und Verstärkung
@@ -553,7 +529,7 @@ export class Tower {
   raise(text = 'ALARM!'): void {
     const g = this.g;
     // (zwischen zwei Wellen schreckt niemand mehr auf)
-    if (this.alarm || !this.floor || this.wave < 0) return;
+    if (this.alarm || this.wave < 0) return;
     this.alarm = true;
     g.popup = text;
     g.popupCol = LOCKED;
@@ -567,7 +543,7 @@ export class Tower {
   entry(force: boolean): { x: number; z: number } | null {
     const g = this.g;
     const A = g.arena;
-    const f = this.floor!;
+    const f = this.floor;
     let pick: { x: number; z: number } | null = null,
       far: { x: number; z: number } | null = null;
     let farD = -1,
@@ -615,9 +591,8 @@ export class Tower {
   /** Jedes Bild: steigt der Spieler in den freien Aufzug, schließt die Tür, und die Kabine fährt. */
   update(dt: number): void {
     const g = this.g;
-    const f = this.floor;
     const d = this.exitDoor;
-    if (!f || !d || g.dead) return;
+    if (!d || g.dead) return;
     this.work(dt);
     this.pull(dt);
     this.keys(dt);
@@ -645,7 +620,7 @@ export class Tower {
         // oben: in der Kabine gibt es eine Verstärkung zur Wahl – nach der letzten Etage nicht mehr
         if (!this.last && g.perkLeft) {
           this.stage = 3;
-          g.liftChoice();
+          g.offer('lift');
         } else this.stage = 4;
       }
     } else if (this.stage === 3) {
@@ -658,7 +633,7 @@ export class Tower {
   lights(L: LightSet, time: number): void {
     const f = this.floor;
     const d = this.exitDoor;
-    if (!f || !d) return;
+    if (!d) return;
     const g = this.g;
     const aim = this.target;
     for (const l of this.locks) {
@@ -736,7 +711,7 @@ export class Tower {
       const y = g.arena.groundAt(k.x, k.z) + 0.86 + 0.05 * Math.sin(time * 3.2);
       r.world.billboard(r.rects['twziel' + (Math.floor(time * 3) & 1)], rx, rz, k.axis === 0 ? k.x + s * 0.8 : k.x, y, k.axis === 0 ? k.z : k.z + s * 0.8, 0.36, 0.36, WHITE, aim.col, 1, 0, 1);
     }
-    if (!f || !d || !this.secured || this.stage > 0) return;
+    if (!d || !this.secured || this.stage > 0) return;
     // (vor der Tür, auf der Seite, die nicht die Kabine ist)
     const out = d.axis === 0 ? Math.sign(d.x - f.exit.x) : Math.sign(d.z - f.exit.z);
     const x = d.axis === 0 ? d.x + out * 0.75 : d.x,

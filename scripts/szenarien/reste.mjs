@@ -67,7 +67,7 @@ export default [
     name: 'reste: Gebein unter Morsch',
     url,
     watch: W,
-    steps: [START, ['eval', ruhe], ['eval', "(g, h) => (h.call('director.setMutator|setMutator', 'brittle'), g.mutator)"], ['eval', trupp([['revenant', 5], ['revenant', 6, 1.5]], { leben: 0 })], ['eval', faellt('revenant')], ['update', 260, 10], ['eval', lage()], ['eval', faellt('revenant', 'e.lives <= 0')], ['update', 60, 10]],
+    steps: [START, ['eval', ruhe], ['eval', "(g, h) => (h.call('rules.setMutator|director.setMutator|setMutator', 'brittle'), g.mutator)"], ['eval', trupp([['revenant', 5], ['revenant', 6, 1.5]], { leben: 0 })], ['eval', faellt('revenant')], ['update', 260, 10], ['eval', lage()], ['eval', faellt('revenant', 'e.lives <= 0')], ['update', 60, 10]],
   },
   {
     name: 'reste: Fluchtplan ohne Weg',
@@ -122,7 +122,7 @@ export default [
       ['update', 5, 1],
       ['eval', '(g) => [g.banner, g.bannerSub, ...g.bannerSubCol]'],
       ['eval', `(g) => { g.wave = 9; for (const t of ['grunt', 'imp', 'bat', 'spitter']) ${D}.banned.add(t); return ${D}.banned.size; }`],
-      ['eval', "(g, h) => { const n = {}; for (let i = 0; i < 400; i++) { const t = h.call('director.pickType|pickType'); n[t] = (n[t] ?? 0) + 1; } return n; }"],
+      ['eval', "(g, h) => { const n = {}; for (let i = 0; i < 400; i++) { const t = h.call('rules.pick|director.pickType|pickType'); n[t] = (n[t] ?? 0) + 1; } return n; }"],
       ['update', 200, 40],
       ['eval', lage()],
     ],

@@ -426,7 +426,10 @@ const HELPERS = async (watch) => {
           for (const v of o) add(v);
           continue;
         }
-        for (const k of Object.keys(o)) if (k !== 'sfx') add(o[k]);
+        // (der Ton zählt eigens. Vor der Trennung der Regeln trug jedes Spiel auch, was nur das andere braucht: die Arenen
+        // einen leeren Turm, der Turm eine Seelenschale)
+        const stray = (k) => (k === 'tower' && o[k]?.floor === null) || ((k === 'souls' || k === 'soulGoal') && o.arena?.def?.tower);
+        for (const k of Object.keys(o)) if (k !== 'sfx' && !stray(k)) add(o[k]);
       }
       return acc >>> 0;
     },

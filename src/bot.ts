@@ -23,7 +23,7 @@ export class Bot {
   /** Richtung (Welt, normiert) zum Ziel – in Arenen mit Glut, Treppen oder Fallgittern und im verwinkelten Labor auf dem Fußweg dorthin. */
   private path(g: Game, gx: number, gz: number): void {
     const A = g.arena;
-    if (!A.hasLava && !A.hasHeights && A.gates.length === 0 && g.lab.lasers.length === 0 && !g.tower.on) {
+    if (!A.hasLava && !A.hasHeights && A.gates.length === 0 && g.lab.lasers.length === 0 && A.doors.length === 0) {
       const l = Math.hypot(gx - g.x, gz - g.z) || 1;
       this.dir.x = (gx - g.x) / l;
       this.dir.z = (gz - g.z) / l;
@@ -159,21 +159,8 @@ export class Bot {
     // Turm: ist niemand in Sicht, sucht er den Nächsten auf (durch Türen und Flure) oder bringt die Schlüsselkarte
     // zu ihrer Tür – und ist die Etage gesichert, steigt er in den Aufzug
     let hunt = false;
-    if (g.tower.floor && !seek && !target) {
-      let goal: { x: number; z: number } | null = null;
-      if (g.tower.secured) goal = g.tower.stage === 0 ? g.tower.floor.exit : null;
-      else if (g.tower.goal) goal = g.tower.goal;
-      else {
-        let best = 1e9;
-        for (const e of g.enemies) {
-          if (e.state === 4) continue;
-          const f = g.arena.flowWalk[Math.floor(e.z) * g.arena.w + Math.floor(e.x)];
-          if (f >= 0 && f < best) {
-            best = f;
-            goal = e;
-          }
-        }
-      }
+    if (!seek && !target) {
+      const goal = g.rules.quest;
       if (goal) {
         this.path(g, goal.x, goal.z);
         const fx = Math.cos(g.yaw),

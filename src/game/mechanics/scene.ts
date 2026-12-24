@@ -401,7 +401,7 @@ export class Scene {
       if (p.role === 'beam' && p.to) {
         // der Lichtkegel des Projektors: schmal an der Linse, weit an der Leinwand – er flackert mit dem Film
         const c = p.tint ?? WHITE;
-        const k = (p.glow ?? 1) * (0.86 + 0.14 * Math.sin(time * 23) * Math.sin(time * 7.1)) * (1 - g.tower.outage);
+        const k = (p.glow ?? 1) * (0.86 + 0.14 * Math.sin(time * 23) * Math.sin(time * 7.1)) * (1 - g.rules.outage);
         const n = 18;
         for (let i = 0; i < n; i++) {
           const a = i / n,
@@ -454,8 +454,8 @@ export class Scene {
       if (!rect) continue;
       // Stromausfall im Turm: was von selbst leuchtet, ist aus
       let tint = p.tint ?? WHITE;
-      if (p.glow && g.tower.outage > 0.01) {
-        const on = 1 - 0.88 * g.tower.outage;
+      if (p.glow && g.rules.outage > 0.01) {
+        const on = 1 - 0.88 * g.rules.outage;
         glow *= on;
         tint = [tint[0] * on, tint[1] * on, tint[2] * on];
       }

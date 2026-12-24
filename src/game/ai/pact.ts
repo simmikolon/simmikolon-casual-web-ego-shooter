@@ -58,7 +58,7 @@ export class Pact {
   sign(deal: Deal | null): void {
     this.offer = null;
     this.deal = deal;
-    this.g.director.call();
+    this.g.rules.call();
   }
 
   /** Die Welle beginnt. */
@@ -73,14 +73,13 @@ export class Pact {
     return PACTS[id].from <= wave && (!PACTS[id].hard || (wave >= this.hardFrom && this.g.perkLeft));
   }
 
-  /** Die Welle ist geschafft: der Lohn kommt. Liefert, was es war (null: es gab keinen Pakt). */
+  /** Die Welle ist geschafft. Liefert den Pakt, der damit erfüllt ist (null: es gab keinen) – den Lohn zahlen die Regeln. */
   settle(): Deal | null {
     const d = this.deal;
     this.deal = null;
     if (!d) return null;
     this.kept++;
     if (PACTS[d.id].hard) this.hardFrom = this.g.wave + PACT_HARD_EVERY;
-    this.g.payWage(d.wage);
     return d;
   }
 

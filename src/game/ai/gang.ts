@@ -118,13 +118,16 @@ export class Gang {
     const g = this.g;
     for (const e of g.enemies) if (e.def.human && e.state !== S_DYING) animate(g, e, dt);
     if (this.bodies.length) stir(g, this.bodies, dt);
-    // (Posten gibt es nur im Turm: in den Arenen bleibt hier alles, wie es ist)
-    if (!g.tower.on) return;
-    this.noise = g.gun.muzzle > 0.6;
     this.shoutT = Math.max(0, this.shoutT - dt);
-    let idle = 0;
-    for (const e of g.enemies) if (e.post && e.state !== S_DYING) idle++;
+    let idle = 0,
+      ears = false;
+    for (const e of g.enemies) {
+      if (e.def.human) ears = true;
+      if (e.post && e.state !== S_DYING) idle++;
+    }
     this.idle = idle;
+    // (nur die Bande horcht: Posten schreckt ein Schuss auf, Schützen treibt er zurück in die Deckung)
+    this.noise = ears && g.gun.muzzle > 0.6;
   }
 
   /** Freie Schussbahn zum Spieler: über Schreibtische hinweg, nicht durch Wände. */
@@ -136,7 +139,7 @@ export class Gang {
   /** Beim ersten Mal in einer Partie: wer da kommt, und was gegen ihn hilft. */
   private present(e: Enemy, title: string, tip: string, col: RGB): void {
     const g = this.g;
-    if (!g.tower.on || this.met.has(e.type)) return;
+    if (!g.rules.presents || this.met.has(e.type)) return;
     this.met.add(e.type);
     g.introQueue.push({ title, tip, col, time: INTRO_TIME });
   }
@@ -183,7 +186,7 @@ export class Gang {
   wake(e: Enemy): void {
     const g = this.g;
     if (!e.post) return;
-    g.tower.raise();
+    g.rules.raise();
     e.post = false;
     e.aim = 0;
     e.track = Math.min(e.track, 0);

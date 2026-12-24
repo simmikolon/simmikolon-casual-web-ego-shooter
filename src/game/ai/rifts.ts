@@ -154,8 +154,6 @@ export class Rifts {
    */
   update(dt: number): void {
     const g = this.g;
-    // (im Turm gibt es keine Pforten: die Verstärkung kommt durchs Treppenhaus)
-    if (g.tower.on) return;
     while (this.list.length < this.count) {
       const r: Rift = { x: 0, z: 0, age: 0, life: 0, far: 0, glow: 0, loose: false };
       this.place(r);
@@ -189,7 +187,6 @@ export class Rifts {
    */
   entry(force: boolean): { x: number; z: number } | null {
     const g = this.g;
-    if (g.tower.on) return g.tower.entry(force);
     const sec = g.lab.sectorSpawn();
     if (sec) return sec;
     const A = g.arena;

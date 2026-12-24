@@ -1,0 +1,220 @@
+// Die Regeln des Turms: statt Wellen ohne Ende hat jede Etage eine Besatzung. Posten stehen von Anfang an da; schlägt
+// einer Alarm, rückt durch die Treppenhäuser Verstärkung nach. Ist die letzte Welle der Etage überstanden, ist der
+// Aufzug frei, und in der Kabine gibt es eine Verstärkung zur Wahl. Kein Altar, keine Seelenschale, kein Fürst, keine
+// Vorzeichen: Kerne und Herzen liegen am Depot.
+//
+// Der Weg durch die Etage – Posten, Alarm, Schlösser, Stromausfall, Lichtschalter, Aufzug – steht in mechanics/tower.ts
+// (hier: way), die Etagen selbst in game/tower/, die Bande in ai/gang.ts.
+//
+// Beute und Waffen sind vorerst die der Arenen. Bekommt der Turm eigene, antwortet er hier selbst: reward, wield, layArm
+// (rules.ts) – und in hud/tower.ts mit dem, was davon zu sehen ist.
+import type { FloorDef, FloorWave } from '../arena-def';
+import type { Enemy } from '../entities';
+import type { Game } from '../game';
+import type { LightSet, Renderer } from '../../gfx/renderer';
+import { BLOOD, PLAYER_R, S_DYING, WHITE } from '../common';
+import type { EType } from '../data/enemies';
+import { Tower } from '../mechanics/tower';
+import { floorName } from '../tower';
+import { Rules, type Spot } from './rules';
+
+/** Sind nur noch ahnungslose Posten übrig, machen sie sich nach so vielen Sekunden selbst auf die Suche */
+const POSTS_SEEK = 9;
+
+export class TowerRules extends Rules {
+  /** der Weg durch die Etage */
+  readonly way: Tower;
+  /** so lange (s) ist außer ahnungslosen Posten niemand mehr übrig */
+  private quietT = 0;
+
+  constructor(
+    g: Game,
+    readonly floor: FloorDef,
+  ) {
+    super(g);
+    this.way = new Tower(g, floor);
+  }
+
+  get place(): string {
+    return 'DEPOT';
+  }
+
+  override init(): void {
+    this.way.init();
+  }
+
+  /** Man steht in der Kabine, wie man unten eingestiegen ist (sie ist überall gleich groß, liegt aber nicht überall gleich). */
+  override arrive(prev: Game): void {
+    const g = this.g;
+    const from = prev.rules;
+    const at = this.floor.arrive;
+    if (!(from instanceof TowerRules) || !at) return;
+    const out = from.floor.exit;
+    const x = prev.x - out.x + at.x,
+      z = prev.z - out.z + at.z;
+    if (from.way.inExit(prev.x, prev.z) && !g.arena.collides(x, z, PLAYER_R)) g.place(x, z, prev.yaw);
+  }
+
+  override update(dt: number): void {
+    this.way.update(dt);
+  }
+
+  // ---------------------------------------------------------------- Die Welle
+
+  /** die Welle, die gerade läuft (oder zuletzt lief) */
+  private get now(): FloorWave {
+    return this.floor.waves[Math.max(0, this.way.wave)];
+  }
+
+  /**
+   * Die nächste Welle der Etage. Ihr Kontingent ist die Verstärkung, die nachrückt; die Posten stehen schon da und
+   * zählen für die Leiste mit. Sie kommt so schnell und so dicht wie die Arena-Welle, die `grade` nennt.
+   */
+  nextWave(): void {
+    const g = this.g;
+    const D = g.director;
+    const f = this.floor;
+    const n = this.way.nextWave();
+    const w = f.waves[n];
+    g.wave = w.grade;
+    this.quietT = 0;
+    D.begin(w.plan, false);
+    const def = g.arena.def;
+    g.banner = n === 0 ? floorName(f.no) + ': ' + def.name : 'WELLE ' + (n + 1) + ' VON ' + f.waves.length;
+    g.bannerCol = WHITE;
+    g.bannerSub = (n === 0 ? def.tip : w.tip) ?? '';
+    g.bannerSubCol = def.tipCol ?? WHITE;
+    g.bannerT = n === 0 ? 4.5 : 3.4;
+    if (n > 0) g.sfx.wave();
+    this.armIn = 0;
+    this.layArm();
+    const cost = w.plan.cost * g.diff.flow;
+    let posts = 0;
+    for (const e of g.enemies) if (e.post && e.state !== S_DYING) posts += e.def.cost;
+    D.fund(cost, cost + posts);
+    // am Depot liegt von Anfang an ein Kern bereit
+    if (!g.coreWaiting) g.altarCore();
+  }
+
+  /** Solange kein Posten Alarm geschlagen hat, rückt niemand nach */
+  override get held(): boolean {
+    return !this.way.alarm;
+  }
+
+  /** Nur noch Posten übrig, die nichts ahnen: nach einer Weile machen sie sich selbst auf die Suche. */
+  override unaware(dt: number, alone: boolean): void {
+    const g = this.g;
+    this.quietT = alone ? this.quietT + dt : 0;
+    if (this.quietT <= POSTS_SEEK) return;
+    this.quietT = 0;
+    g.gang.rouse();
+    g.popup = 'SIE SUCHEN DICH!';
+    g.popupCol = BLOOD;
+    g.popupT = 2;
+  }
+
+  entry(force: boolean): Spot | null {
+    return this.way.entry(force);
+  }
+
+  /** Die Besetzung der Welle – von jeder Art nie mehr als ihr Höchstmaß zugleich */
+  pick(): EType {
+    const g = this.g;
+    const { cast } = this.now;
+    const { banned } = g.director;
+    let sum = 0;
+    const fits = cast.filter((c) => g.enemies.reduce((n, e) => n + (e.type === c.type && e.state !== S_DYING ? 1 : 0), 0) < c.max && !banned.has(c.type));
+    for (const c of fits) sum += c.weight;
+    let r = Math.random() * sum;
+    for (const c of fits) {
+      r -= c.weight;
+      if (r <= 0) return c.type;
+    }
+    return cast[0].type;
+  }
+
+  /** Eine kurze Atempause bis zur nächsten Welle – nach der letzten ist die Etage gesichert, und der Aufzug gibt die Fahrt frei. */
+  cleared(): number {
+    this.armIn = 0;
+    return this.way.waveDone();
+  }
+
+  /** Die Pause steht, solange der Weg zur nächsten Welle noch verriegelt ist (Schlüsselkarte, Strom, Lichtschalter). */
+  rest(): boolean {
+    return !this.way.secured && !this.way.goal;
+  }
+
+  /** Der Aufzug ist oben: es geht auf der nächsten Etage weiter – oder der Turm ist bezwungen */
+  override get done(): boolean {
+    return this.way.done;
+  }
+
+  // ---------------------------------------------------------------- Orte, Alarm, Licht
+
+  /** Das Depot, an dem gerade die Kerne liegen: jede Welle kann ihr eigenes haben */
+  override get altar(): Spot {
+    return (this.way.wave < 0 ? null : this.now.depot) ?? this.g.arena.def.altar;
+  }
+
+  override get view(): Spot {
+    return this.floor.view ?? this.g.arena.def.altar;
+  }
+
+  /** Im Turm hören es die Posten nebenan, wenn einer fällt – und spätestens jetzt ist Alarm */
+  override fell(e: Enemy): void {
+    this.way.fell(e.x, e.z);
+  }
+
+  override raise(): void {
+    this.way.raise();
+  }
+
+  override get presents(): boolean {
+    return true;
+  }
+
+  override get torch(): boolean {
+    return true;
+  }
+
+  /** Bei Stromausfall */
+  override get gloomy(): boolean {
+    return this.way.fuse !== null;
+  }
+
+  /** (der Strom fällt schlagartig aus – und kommt ebenso wieder) */
+  override darkness(): number {
+    return this.way.outage;
+  }
+
+  override get outage(): number {
+    return this.way.outage;
+  }
+
+  override lights(L: LightSet, time: number): void {
+    this.way.lights(L, time);
+  }
+
+  override draw(r: Renderer, time: number, rx: number, rz: number): void {
+    this.way.draw(r, time, rx, rz);
+  }
+
+  /** In den Aufzug, wenn die Etage gesichert ist; sonst dorthin, wo das Schloss aufgeht; sonst zum nächsten Gegner. */
+  override get quest(): Spot | null {
+    const { way, g } = this;
+    if (way.secured) return way.stage === 0 ? this.floor.exit : null;
+    if (way.goal) return way.goal;
+    const A = g.arena;
+    let near: Spot | null = null,
+      best = 1e9;
+    for (const e of g.enemies) {
+      if (e.state === S_DYING) continue;
+      const f = A.flowWalk[Math.floor(e.z) * A.w + Math.floor(e.x)];
+      if (f >= 0 && f < best) {
+        best = f;
+        near = e;
+      }
+    }
+    return near;
+  }
+}

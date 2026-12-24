@@ -1,0 +1,189 @@
+// Die Regeln eines Spiels: was die Arenen (arena.ts) und der Turm (tower.ts) verschieden machen – Ablauf, Beute, Waffen,
+// Ort der Gaben. Alles Übrige (Bewegung, Schaden, Waffen, KI, Licht, Bild) ist der gemeinsame Kern: er weiß nicht,
+// welches Spiel gerade läuft, sondern fragt hier (Game.rules). Wie das Spiel aussieht – Titel, Anzeige, Radar –,
+// steht genauso getrennt in hud/arena.ts und hud/tower.ts.
+//
+// Zwei Grundsätze halten das sauber:
+//   - Der Kern fragt nie „bin ich im Turm?“, sondern nach dem, was er wissen will (held, entry, falls …). Braucht er
+//     etwas Neues, kommt hier eine Frage dazu, und jedes Spiel antwortet in seiner Datei.
+//   - Was hier schon beantwortet ist, gilt für jedes Spiel, bis eines es anders macht. Was nur eines kennt
+//     (Seelenschale, Pakt, Rufserie – Alarm, Schlösser, Aufzug), steht nur in dessen Datei.
+//
+// Welche Regeln gelten, bestimmt die Karte (rulesFor in index.ts).
+import type { LightSet, Renderer } from '../../gfx/renderer';
+import { damp } from '../../core/util';
+import type { EType } from '../data/enemies';
+import * as W from '../data/waves';
+import type { Enemy } from '../entities';
+import type { Game } from '../game';
+import { Loot } from './loot';
+
+export interface Spot {
+  x: number;
+  z: number;
+}
+
+export abstract class Rules {
+  /** Was Gegner fallen lassen – vorerst in beiden Spielen dasselbe */
+  readonly loot: Loot;
+  /** > 0: gleich liegt eine Sonderwaffe bereit */
+  protected armIn = 0;
+
+  constructor(protected readonly g: Game) {
+    this.loot = new Loot(g);
+  }
+
+  // ---------------------------------------------------------------- Ablauf
+  // (Eine Welle führt die Regie, ai/director.ts: Schübe, Druck, Gedränge. Was in ihr kommt und was zwischen zwei
+  // Wellen geschieht, steht hier.)
+
+  /** Einmal, wenn die Partie gebaut wird – die Arena steht schon, der Spieler auch */
+  init(): void {}
+
+  /** Der Spieler kommt aus einer anderen Partie herüber (Game.inherit) – für alles, was nur dieses Spiel mitnimmt */
+  arrive(_prev: Game): void {}
+
+  /** Jedes Bild, gleich ob gerade eine Welle läuft */
+  update(_dt: number): void {}
+
+  /** Die nächste Welle: Banner, Umfang, Zugaben. Muss director.begin und director.fund rufen. */
+  abstract nextWave(): void;
+
+  /** Jedes Bild, solange eine Welle läuft: was neben dem Nachschub an der Reihe ist */
+  during(dt: number): void {
+    if (this.armIn > 0) {
+      this.armIn -= dt;
+      if (this.armIn <= 0) this.g.arms.spawn();
+    }
+  }
+
+  /** Ein Schub ist verbraucht, der nächste (n, ab 1) beginnt: neuer Kern, und mit dem ersten noch eine Sonderwaffe */
+  surged(n: number): void {
+    const g = this.g;
+    if (!g.coreWaiting) {
+      const core = g.altarCore();
+      g.popup = 'KERN AM ' + this.place + '!';
+      g.popupCol = core.col;
+      g.popupT = 1.8;
+    }
+    if (n === 1 && g.wave >= W.ARM_MID_FROM) this.layArm();
+  }
+
+  /** Die Welle ist geschafft: Lohn und Banner. Liefert, wie lange Pause ist (s). */
+  abstract cleared(): number;
+
+  /** Jedes Bild in der Pause. false: die Uhr steht – es geht erst weiter, wenn etwas erledigt ist. */
+  abstract rest(dt: number): boolean;
+
+  /** Der Spieler wartet nicht: die nächste Welle kommt gleich – wo man sie rufen kann */
+  call(): void {}
+
+  /** Hält der Nachschub gerade still, obwohl die Welle läuft? */
+  get held(): boolean {
+    return false;
+  }
+
+  /** Der Nachschub ist versiegt, aber es stehen noch Posten, die nichts ahnen – mit `alone` ist sonst niemand übrig */
+  unaware(_dt: number, _alone: boolean): void {}
+
+  /** Welche Art als Nächstes nachrückt */
+  abstract pick(): EType;
+
+  /** Wo sie antritt. Ist gerade keine Stelle recht: null, dann wartet der Nachschub – mit `force` nimmt sie irgendeine. */
+  abstract entry(force: boolean): Spot | null;
+
+  /** Ist hier alles getan? Dann lädt die Hauptschleife, was danach kommt. */
+  get done(): boolean {
+    return false;
+  }
+
+  // ---------------------------------------------------------------- Ort der Gaben
+
+  /** Dort erscheinen Kerne, dort kommen die Herzen her ... */
+  get altar(): Spot {
+    return this.g.arena.def.altar;
+  }
+
+  /** ... und so heißt dieser Ort im Bild */
+  abstract get place(): string;
+
+  // ---------------------------------------------------------------- Beute und Punkte
+
+  /** Ein Gegner ist gefallen, gleich durch wen – ehe es Punkte und Beute gibt */
+  fell(_e: Enemy): void {}
+
+  /** Der Spieler hat ihn erlegt: was es dafür gibt */
+  reward(e: Enemy): void {
+    this.loot.falls(e);
+  }
+
+  /** So viel mehr sind alle Punkte gerade wert (Anteil) */
+  get bonus(): number {
+    return 0;
+  }
+
+  // ---------------------------------------------------------------- Waffen
+
+  /**
+   * Jedes Bild: was der Spieler in der Hand hat und womit er es füttert. Hier das Arsenal der Gruft – MG und Uzis, die
+   * mit dem Rausch wachsen, Kerne, Sonderwaffen, Entladung. Ein Spiel mit eigenen Waffen antwortet hier selbst
+   * (gezeichnet werden sie in seinem Gesicht: hud/face.ts, `weapon` und `arsenal`).
+   */
+  wield(dt: number, fire: boolean, alt: boolean, swap: boolean): void {
+    this.g.arsenal(dt, fire, alt, swap);
+  }
+
+  /** Gleich liegt eine Sonderwaffe bereit – sofern es welche gibt */
+  protected layArm(): void {
+    if (!this.g.arms.none) this.armIn = W.ARM_DELAY;
+  }
+
+  /** Hat der Spieler überall eine Taschenlampe dabei? (Sonst nur in Arenen, in denen es finster wird.) */
+  get torch(): boolean {
+    return false;
+  }
+
+  // ---------------------------------------------------------------- Alarm
+  // (für alles, was Posten kennt; die Bande selbst: ai/gang.ts)
+
+  /** Ein Posten hat den Spieler bemerkt */
+  raise(): void {}
+
+  /** Stellt sich die Bande vor, wenn einer von ihr zum ersten Mal auftritt? */
+  get presents(): boolean {
+    return false;
+  }
+
+  // ---------------------------------------------------------------- Licht und Bild
+
+  /** Ist es gerade überall finster? */
+  get gloomy(): boolean {
+    return this.g.mutator === 'dark';
+  }
+
+  /** 0..1: so weit sind die Lichter erloschen – jedes Bild nachgeführt (Game.dark) */
+  darkness(was: number, dt: number): number {
+    return damp(was, this.gloomy ? 1 : 0, 1.3, dt);
+  }
+
+  /** 0..1: so weit sind Leuchten und Schirme der Kulisse ohne Strom */
+  get outage(): number {
+    return 0;
+  }
+
+  /** Lichter und Bilder, die nur dieses Spiel kennt */
+  lights(_L: LightSet, _time: number): void {}
+  draw(_r: Renderer, _time: number, _rx: number, _rz: number): void {}
+
+  /** Titelbild: um diese Stelle kreist die Kamera */
+  get view(): Spot {
+    return this.g.arena.def.altar;
+  }
+
+  // ---------------------------------------------------------------- Autopilot
+
+  /** Ist niemand in Sicht: dorthin geht, wer in diesem Spiel weiterkommen will (null: der Kampf kommt zu ihm) */
+  get quest(): Spot | null {
+    return null;
+  }
+}

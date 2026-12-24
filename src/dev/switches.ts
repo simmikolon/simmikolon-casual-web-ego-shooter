@@ -7,6 +7,7 @@ import { MUTATORS, PERKS, type MutId, type PerkId } from '../game/data/perks';
 import { PACTS, type PactId } from '../game/data/pacts';
 import { DIFFICULTIES, inArena } from '../game/difficulty';
 import type { Game } from '../game/game';
+import { arenaOf, towerOf } from '../game/rules';
 import { params } from '../params';
 
 /** Zum Testen: ?perk=vamp,ward gibt der Partie diese Segen gleich mit. */
@@ -35,7 +36,7 @@ export const testBrood = (g: Game): void => {
  */
 export const testWave = (g: Game): void => {
   const mut = params.get('mut') ?? '';
-  if (mut in MUTATORS) g.director.setMutator(mut as MutId);
+  if (mut in MUTATORS) arenaOf(g)?.setMutator(mut as MutId);
   if (params.has('dieb')) g.thief.appear();
   const rotte = params.get('rotte');
   if (rotte !== null) g.squads.send(rotte in SQUADS ? rotte : undefined);
@@ -92,7 +93,9 @@ export const skipAhead = (g: Game, pilot: Bot): void => {
 };
 
 /** Für Sichtprüfungen: &tueren=auf öffnet im Turm alle verriegelten Flügel (ohne ihre Posten) */
-export const openWings = (): boolean => params.get('tueren') === 'auf';
+export const openWings = (g: Game): void => {
+  if (params.get('tueren') === 'auf') towerOf(g)?.way.openAll();
+};
 
 /** Für Sichtprüfungen: &at=16,27,-90 stellt den Spieler an diese Stelle (x, z, Blickrichtung in Grad) */
 export const standAt = (g: Game): void => {

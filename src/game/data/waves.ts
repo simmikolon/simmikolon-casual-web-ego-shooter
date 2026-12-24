@@ -1,5 +1,6 @@
-// Die Wellen als Zahlen: alles, woran sich Länge, Dichte, Pausen und Belohnung einer Welle einstellen lassen. Den
-// Ablauf führt die Regie (ai/director.ts) – hier steht nur, wie viel, wie schnell und wie lange.
+// Die Wellen als Zahlen: alles, woran sich Länge, Dichte, Pausen und Belohnung einer Welle einstellen lassen. Durch
+// die Welle führt die Regie (ai/director.ts), was in ihr kommt, sagen die Regeln (rules/) – hier steht nur, wie viel,
+// wie schnell und wie lange.
 //
 // Eine Welle ist ein Level: sie hat ein festes Kontingent an Brut (`cost`, in Kosten: ein Ghul 1, ein Koloss 7),
 // kommt in Schüben und ist geschafft, wenn das Kontingent gefallen ist. Danach ist Pause.
@@ -147,6 +148,7 @@ export const LAST_FETCH = 14;
 
 /** Jede so vielte Welle endet mit einem Fürsten: er kommt, wenn das Kontingent fast gefallen ist, und mit ihm fällt die Welle */
 export const LORD_EVERY = 4;
+export const lordWave = (wave: number): boolean => wave > 0 && wave % LORD_EVERY === 0;
 /** Er erwacht, sobald nur noch so viel Platz belegt ist – oder so viele Sekunden, nachdem der Nachschub versiegt ist */
 export const LORD_HEADS = 4,
   LORD_WAIT = 14;

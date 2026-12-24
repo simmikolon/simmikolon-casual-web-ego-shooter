@@ -1,0 +1,158 @@
+// Das Gesicht der Arenen: NEONGRUFT, Arenen zur Wahl, Segen, Seelenschale, Fürst, Rufserie, Pakt – und auf dem Radar die
+// Brutpforten. Was die Arenen im Ablauf ausmacht, steht in game/rules/arena.ts.
+import { CANDLE, SOUL } from '../game/common';
+import { CORES, HOT_LEVEL, TWIN_LEVEL, WEAPONS } from '../game/data/arms';
+import { PACTS } from '../game/data/pacts';
+import { CALL_HOLD, CALL_LEAD } from '../game/data/waves';
+import { RIFT } from '../game/ai/rifts';
+import { arenaOf } from '../game/rules';
+import type { RGB } from '../gfx/renderer';
+import { drawArsenal, drawHands } from './arsenal';
+import type { Face, Frame } from './face';
+import { BLOOD, CYAN, DIM, INK, LAV, mmss, OFF, PINK, radarSpot, YELLOW } from './kit';
+
+const at = { x: 0, y: 0 };
+
+/** Der Fürst: Name und Lebensleiste; unter der Marke gerät er in Raserei */
+function bossBar({ r, g, ui, W, cx }: Frame): void {
+  const hud = r.hud;
+  const boss = g.boss!;
+  const k = Math.max(0, boss.hp / boss.maxHp) * (boss.state === 0 ? Math.min(1, boss.t / Math.max(0.01, boss.spawnT)) : 1);
+  const raging = boss.hp < boss.maxHp * 0.4;
+  const fw = W >= 380 ? 150 : 118;
+  const fx0 = Math.round(cx - fw / 2);
+  const bc = g.lord.col;
+  const fc: RGB = raging ? (Math.floor(ui.clock * 8) & 1 ? BLOOD : [1, 0.6, 0.5]) : bc;
+  hud.text(g.lord.name, cx, 27, 1, raging ? BLOOD : bc, 0.5, 0.4);
+  hud.fill(fx0 - 1, 37, fw + 2, 6, INK);
+  hud.fill(fx0, 38, fw, 4, [0.16, 0.05, 0.14]);
+  if (k > 0) hud.fill(fx0, 38, Math.max(1, Math.round(fw * k)), 4, fc, 0.5 + boss.flash * 0.5);
+  hud.fill(fx0 + Math.round(fw * 0.4), 38, 1, 4, raging ? INK : LAV);
+}
+
+export const ARENA_FACE: Face = {
+  name: 'ARENEN',
+  col: CYAN,
+  about: 'WELLE UM WELLE IN DEN ARENEN DER GRUFT',
+  title: 'NEONGRUFT',
+  titleCol: [
+    [0.75, 1, 1],
+    [0.85, 0.12, 0.75],
+  ],
+  motto: 'ÜBERLEBE. SO LANGE DU KANNST.',
+  plate: false,
+  tips: (ui) => [
+    ['KILLS HEIZEN AUF: x' + TWIN_LEVEL + ' DOPPEL-UZIS - x' + HOT_LEVEL + ' ROTGLUT', PINK],
+    ['KERN VOM ALTAR HOLEN - KILLS LADEN IHN NACH', CORES.arc.col],
+    ['ACHT KERNE - JEDER FÄRBT AUCH DIE ENTLADUNG', CORES.pull.col],
+    [ui.touch ? 'FLINTE, SÄGE, RAKETEN: SONDERWAFFEN LIEGEN BEREIT' : 'SONDERWAFFEN LIEGEN BEREIT - ' + (ui.pad ? 'STICK-KLICK' : 'TAB') + ' WECHSELT', WEAPONS.shotgun.col],
+    ['KILLS FÜLLEN DIE SEELENSCHALE: SEGEN AM ALTAR', SOUL],
+    ['BLUTMOND: FÜRST STÜRZEN, SEGEN WÄHLEN', [1, 0.5, 0.45]],
+    ['LEBENSLICHTER: ERST ERLISCHT DIE KERZE, DANN DU', CANDLE],
+  ],
+  level: 'ARENA',
+  from: 'ARENA',
+  tab: (ui) => 'ARENA ' + (ui.sel + 1) + ' VON ' + ui.arenas,
+  record: (ui) =>
+    ui.selBest > 0 || ui.selTime > 0
+      ? [
+          ['BESTWERT', '' + ui.selBest],
+          ['ZEIT', mmss(ui.selTime)],
+        ]
+      : null,
+  picked: (ui) => ui.selName,
+
+  perks: 'SEGEN',
+  perksFrom: 'KILLS FÜLLEN DIE SEELENSCHALE',
+  // (vom gefallenen Fürsten, aus der vollen Seelenschale oder aus einem Pakt)
+  choice: (g) => ({
+    title: 'SEGEN',
+    y: 14,
+    scale: 4,
+    edge: [0.85, 0.12, 0.75],
+    why:
+      g.choiceWhy === 'altar'
+        ? [['DIE SEELENSCHALE IST VOLL', SOUL]]
+        : g.choiceWhy === 'pact'
+          ? [['DER PAKT IST ERFÜLLT', YELLOW]]
+          : [
+              [g.lord.name, g.lord.col],
+              ['IST GEFALLEN', LAV],
+            ],
+  }),
+
+  reached: (g) => ['WELLE', '' + g.wave],
+  won: null,
+
+  weapon: drawHands,
+  arsenal: drawArsenal,
+
+  /** Seelenschale: Kills füllen sie; ist sie voll, wartet am Altar ein Segen */
+  gauge({ r, g, ui }) {
+    const hud = r.hud;
+    const { souls } = arenaOf(g)!;
+    if (!g.perkLeft && !g.boonWaiting) return 37;
+    const waiting = g.boonWaiting;
+    const k = waiting ? 1 : Math.min(1, souls.now / souls.goal);
+    const beat = waiting ? 0.6 + 0.4 * Math.sin(ui.clock * 9) : 1;
+    hud.sprite2d('soulicon', 9, 36, 1, INK);
+    hud.sprite2d('soulicon', 8, 35, 1, [SOUL[0] * beat, SOUL[1] * beat, SOUL[2] * beat], waiting ? 0.9 : 0.3);
+    hud.fill(18, 37, 44, 4, INK);
+    hud.fill(19, 38, 42, 2, [0.14, 0.09, 0.22]);
+    const sw = Math.round(42 * k);
+    if (sw > 0) hud.fill(19, 38, sw, 2, [SOUL[0] * beat, SOUL[1] * beat, SOUL[2] * beat], waiting ? 0.8 : 0.3);
+    if (waiting && Math.floor(ui.clock * 3) % 3 !== 0) hud.text('SEGEN AM ALTAR', 66, 35, 1, SOUL, 0, 0.6);
+    return 47;
+  },
+
+  where: (g) => 'WELLE ' + g.wave,
+
+  /** Der Fürst; die Pause und der Ruf am Altar; die Letzten; der Pakt; das Ziel der Partie */
+  status(f) {
+    const { r, g, ui, cx } = f;
+    const hud = r.hud;
+    const D = g.director,
+      R = arenaOf(g)!;
+    if (g.boss && ui.unlockT <= 0) {
+      bossBar(f);
+      return 46;
+    }
+    if (D.resting && g.wave > 0) {
+      // Pause: wann es weitergeht – und wie man nicht so lange wartet
+      const soon = D.restT <= 5;
+      if (!soon || Math.floor(ui.clock * 4) & 1) hud.text('NÄCHSTE WELLE IN ' + Math.ceil(D.restT), cx, 28, 1, soon ? YELLOW : LAV, 0.5, soon ? 0.5 : 0.2);
+      if (D.restT > CALL_LEAD) {
+        const y = g.arena.sealed && g.seals.now > 0 ? 48 : 38;
+        if (R.callT > 0) {
+          const w = 60,
+            x = Math.round(cx - w / 2);
+          hud.text('DIE WELLE KOMMT - BLEIB STEHEN', cx, y, 1, CYAN, 0.5, 0.5);
+          hud.fill(x - 1, y + 9, w + 2, 4, INK);
+          hud.fill(x, y + 10, Math.round((w * R.callT) / CALL_HOLD), 2, CYAN, 0.7);
+        } else if (R.streak > 0) hud.text('RUFSERIE X' + R.streak + ' - RUF SIE AM ALTAR', cx, y, 1, YELLOW, 0.5, 0.2);
+        else hud.text('AM ALTAR RUFST DU SIE SOFORT', cx, y, 1, DIM, 0.5);
+      }
+    } else if (D.lastFew > 0) {
+      hud.text(D.lastFew === 1 ? 'NOCH EIN GEGNER' : 'NOCH ' + D.lastFew + ' GEGNER', cx, 28, 1, YELLOW, 0.5, 0.4);
+    } else if (g.pact.deal) {
+      // der Pakt, unter dem die Welle steht
+      const p = PACTS[g.pact.deal.id];
+      hud.text('PAKT: ' + p.name, cx, 28, 1, p.col, 0.5, 0.3);
+    } else if (ui.goal > 0) {
+      // Ziel der Partie: diese Welle schaffen, dann öffnet sich die nächste Arena
+      const soon = g.wave >= ui.goal;
+      hud.text('NEUE ARENA NACH WELLE ' + ui.goal, cx, 28, 1, soon ? YELLOW : OFF, 0.5, soon ? 0.3 : 0);
+    }
+    return ui.goal > 0 || g.pact.deal || D.resting || D.lastFew > 0 ? 38 : 28;
+  },
+
+  /** Brutpforten: ein kleines Kreuz dort, woher der Nachschub kommt – so sieht man, wo die Front steht und wo der Rücken frei ist */
+  radar({ r, g }, cx, cy) {
+    for (const p of g.rifts.list) {
+      radarSpot(g, p.x, p.z, at);
+      const a = 0.4 + 0.6 * p.glow;
+      r.hud.fill(Math.round(cx + at.x - 1.5), Math.round(cy + at.y - 0.5), 3, 1, RIFT, a);
+      r.hud.fill(Math.round(cx + at.x - 0.5), Math.round(cy + at.y - 1.5), 1, 3, RIFT, a);
+    }
+  },
+};

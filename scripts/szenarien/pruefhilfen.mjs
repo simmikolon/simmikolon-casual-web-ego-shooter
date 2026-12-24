@@ -3,7 +3,7 @@
 // Brut und Welle, ?sim ohne Zahl und mit ?verlauf, ?at, ?gitter und &nohud.
 import { gilt } from './lib/trupp.mjs';
 
-const watch = ['perks.vamp', 'perks.ward', 'onlyCore', 'arms.kind', 'arms.only', 'arms.none', 'arms.up', 'director.only', 'thief.seen', 'squads.sent', 'director.mutLog.length', 'choice.length'];
+const watch = ['perks.vamp', 'perks.ward', 'onlyCore', 'arms.kind', 'arms.only', 'arms.none', 'arms.up', 'director.only', 'thief.seen', 'squads.sent', 'rules.mutLog.length|director.mutLog.length', 'choice.length'];
 const BILD = [['frames', 1, 1], ['shot']];
 const ist = (wenn, wert) => ['eval', gilt(wenn, wert)];
 /** eine Partie mit Bot bzw. ein Zoo: ein paar Bilder der Schleife, dann muss gelten, wozu der Schalter da ist */

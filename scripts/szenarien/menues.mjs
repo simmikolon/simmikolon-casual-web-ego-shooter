@@ -75,7 +75,7 @@ export default [
       t('KeyD'),
       liest('DER KLOSTERHOF'),
       // Modus: seine Zeile markiert, dann dieselben Tasten – in den Turm und zurück in die Arenen
-      t('KeyS'), t('KeyD'), liest('TURMSTURM', 'GROSSRAUMBÜRO'), merkt('modus', '1'), ...BILD, t('ArrowLeft'), liest('NEONGRUFT', 'DER KLOSTERHOF'), merkt('modus', '0'),
+      t('KeyS'), t('KeyD'), liest('TURMSTURM', 'GROSSE HALLE'), merkt('modus', '1'), ...BILD, t('ArrowLeft'), liest('NEONGRUFT', 'DER KLOSTERHOF'), merkt('modus', '0'),
       // Schwierigkeitsgrad: ebenso; Ziffern gelten immer
       t('KeyS'), t('KeyD'), merkt('diff', '2'), t('ArrowRight'), t('ArrowRight'), merkt('diff', '0'), t('KeyA'), merkt('diff', '3'), t('Enter'), t('Space'), merkt('diff', '1'),
       t('Digit4'), merkt('diff', '3'), t('Numpad1'), merkt('diff', '0'), t('Digit1'), t('Digit2'), t('Digit3'),
@@ -373,16 +373,16 @@ export default [
   {
     name: 'pakt: Tasten',
     url: '?',
-    watch: [...watch, 'pact.deal.id', 'director.calls'],
+    watch: [...watch, 'pact.deal.id', 'rules.calls|director.calls'],
     fang: true,
     steps: [
       START, t('Enter'), ['frames', 20, 10], ruhig, tu('g.wave = 4;'),
       pakt, ['frames', 1, 1], modus('choice'), t('Enter'), t('Digit2'), modus('choice'), ['frames', 40, 10],
       liest('OHNE PAKT', 'EILE', 'ÜBERMACHT', '+ EIN SEGEN', 'WELLE 5 IST GERUFEN'), ...BILD,
       // vorgewählt ist: ohne
-      t('Enter'), ist("h.mode() === 'playing' && !g.pact.offer && !g.pact.deal && g.director.calls === 1"), ['frames', 5, 5],
+      t('Enter'), ist("h.mode() === 'playing' && !g.pact.offer && !g.pact.deal && (g.rules ?? g.director).calls === 1"), ['frames', 5, 5],
       pakt, ['frames', 41, 41], t('Digit3'), ist("h.mode() === 'playing' && g.pact.deal.id === 'host'"), ['frames', 5, 5],
-      pakt, ['frames', 41, 41], t('KeyW'), t('KeyS'), t('Enter'), ist("g.pact.deal.id === 'haste' && g.director.calls === 3"), ['frames', 5, 5],
+      pakt, ['frames', 41, 41], t('KeyW'), t('KeyS'), t('Enter'), ist("g.pact.deal.id === 'haste' && (g.rules ?? g.director).calls === 3"), ['frames', 5, 5],
       // vor einem Fürsten steht es dabei
       tu('g.wave = 7;'), pakt, ['frames', 10, 5], liest('MIT FÜRST'),
     ],

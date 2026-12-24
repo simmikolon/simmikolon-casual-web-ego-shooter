@@ -274,7 +274,7 @@ export default [
   {
     name: 'zeichnen: Lebenslicht und Segen',
     url,
-    watch: [...W, 'souls', 'lives'],
+    watch: [...W, 'rules.souls.now|souls', 'lives'],
     steps: [
       START,
       ['eval', ruhe],
@@ -283,7 +283,7 @@ export default [
       ['eval', beide('candle0', 'candle1')],
       ['eval', zeigt(licht(3.4, [1.1, 0.7, 0.25]))],
       // der Segen über dem Altar: sein Licht, der Kristall nimmt seine Farbe an, die Lichtsäule
-      ['eval', '(g) => { g.souls = g.soulGoal; g.checkBoon(); return g.pickups.map((p) => p.kind); }'],
+      ['eval', '(g) => { if (g.rules) { const s = g.rules.souls; s.now = s.goal; s.check(); } else { g.souls = g.soulGoal; g.checkBoon(); } return g.pickups.map((p) => p.kind); }'],
       ['eval', beide('boon0', 'boon1', 30)],
       ['eval', zeigt(licht(3.8, [0.86, 0.6, 1]))],
       ...BILD,

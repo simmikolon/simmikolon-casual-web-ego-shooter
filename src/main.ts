@@ -22,7 +22,7 @@ import { Picture } from './app/picture';
 import { play } from './app/play';
 import { showArt } from './dev/art';
 import { simulate } from './dev/sim';
-import { dropGates, skipAhead, openWings, standAt } from './dev/switches';
+import { dropGates, openWings, skipAhead, standAt } from './dev/switches';
 import { fillZoo } from './dev/zoo';
 import { Input } from './input';
 import { Perf } from './perf';
@@ -84,7 +84,7 @@ function boot(): void {
 
   // Für Tests in der Konsole: ?debug legt die laufende Partie als window.game offen
   if (params.has('debug')) Object.defineProperty(window, 'game', { get: () => app.game });
-  if (openWings()) app.game.tower.openAll();
+  openWings(app.game);
   standAt(app.game);
   dropGates(app.game);
 

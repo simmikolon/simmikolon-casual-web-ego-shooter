@@ -77,7 +77,7 @@ export class Picture {
       // ohne Helm verwischt ein eigener Durchgang die Welt (mit Helm tut es der Visier-Shader)
       blur: !helmOn && live && settings.sliders.blur > 0 ? helm.blur(r.H) : null,
       flood: inTitle ? 0 : app.game.flood.level,
-      outage: app.game.tower.outage,
+      outage: app.game.rules.outage,
       mirror: app.game.arena.mirrorAt(cam.x, cam.z),
       bake: 1 - 0.85 * app.game.dark,
       visor: helmOn ? helm.params(app.mode !== 'playing', this.helmTint(cam), clamp(app.game.gun.muzzle * 0.5 + app.game.screenFlash, 0, 1)) : null,
@@ -90,8 +90,7 @@ export class Picture {
     const { app } = this;
     if (app.inTitle) {
       const a = app.clock * 0.12;
-      const { altar, tower } = app.game.arena.def;
-      const al = tower?.view ?? altar;
+      const al = app.game.rules.view;
       return { x: al.x + Math.cos(a) * 4.2, y: app.game.arena.baseAt(al.x, al.z) + EYE + 0.1, z: al.z + Math.sin(a) * 4.2, yaw: a + Math.PI + 0.35, roll: 0 };
     }
     return app.game.camera();

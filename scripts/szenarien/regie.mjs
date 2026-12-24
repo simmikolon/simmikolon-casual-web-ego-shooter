@@ -4,6 +4,7 @@
 import { bis, gilt, lage, ruhe, trupp } from './lib/trupp.mjs';
 
 const D = "(typeof g.director === 'object' ? g.director : g)";
+// (was die Regeln der Arenen führen – Ruf, Serie, Seelen –, lag vor deren Trennung in der Regie bzw. im Spiel selbst)
 const W = ['wave', 'mutator', 'enemies.length', 'director.budget|budget', 'director.spawnT|spawnT', 'director.press|press', 'director.pressCap|pressCap', 'director.hold|hold', 'director.phase', 'director.left', 'director.surge', 'director.gapT', 'director.restT', 'director.heads', 'cleared', 'director.speedMul|speedMul', 'director.bossIn|bossIn', 'thief.due|thiefIn', 'squads.due|squadIn', 'banner', 'bannerSub', 'pickups.length', 'score'];
 const START = ['frames', 30, 30];
 const zaeh = '(g) => ((g.hp = g.maxHp = 1e6), 1)';
@@ -14,7 +15,7 @@ const raeume = (wenn) => `(g) => { const idle = { mx: 0, mz: 0, turn: 0, fire: f
 /** weg vom Altar: wer dort steht, ruft die nächste Welle */
 const weg = '(g) => { const p = g.arena.randomOpen(g.arena.def.altar.x, g.arena.def.altar.z, 5, 12, 20); g.x = p.x; g.z = p.z; g.y = g.arena.groundAt(p.x, p.z); return 1; }';
 const zaehlung = "(g) => { const n = {}; for (const e of g.enemies) n[e.type] = (n[e.type] ?? 0) + 1; return n; }";
-const arten = (n) => `(g, h) => { const n = {}; for (let i = 0; i < ${n}; i++) { const t = h.call('director.pickType|pickType'); n[t] = (n[t] ?? 0) + 1; } return n; }`;
+const arten = (n) => `(g, h) => { const n = {}; for (let i = 0; i < ${n}; i++) { const t = h.call('rules.pick|director.pickType|pickType'); n[t] = (n[t] ?? 0) + 1; } return n; }`;
 
 const lauf = (arena, von) => ({
   name: `regie: Wellen ${von} bis ${von + 9}, ${arena}`,
@@ -40,7 +41,7 @@ export default [
     name: 'regie: jedes Vorzeichen',
     url: '?arena=gruft',
     watch: W,
-    steps: [START, ['eval', zaeh], ['eval', '(g) => (g.wave = 10)'], ...['brittle', 'swarm', 'fever', 'powder', 'gold', 'hunt', 'dark', 'marked', 'cores'].flatMap((m) => [['eval', `(g, h) => { h.call('director.setMutator|setMutator', '${m}'); return g.mutator; }`], ['update', 120, 40]]), ['eval', arten(50)], ['eval', "(g, h) => (h.call('director.setMutator|setMutator', null), g.mutator)"], ['update', 60, 30], ['eval', "(g, h) => [...Array(40)].map(() => h.call('director.pickMutator|pickMutator'))"]],
+    steps: [START, ['eval', zaeh], ['eval', '(g) => (g.wave = 10)'], ...['brittle', 'swarm', 'fever', 'powder', 'gold', 'hunt', 'dark', 'marked', 'cores'].flatMap((m) => [['eval', `(g, h) => { h.call('rules.setMutator|director.setMutator|setMutator', '${m}'); return g.mutator; }`], ['update', 120, 40]]), ['eval', arten(50)], ['eval', "(g, h) => (h.call('rules.setMutator|director.setMutator|setMutator', null), g.mutator)"], ['update', 60, 30], ['eval', "(g, h) => [...Array(40)].map(() => h.call('rules.pickMutator|director.pickMutator|pickMutator'))"]],
   },
 {
     // die Welle hält ihre Zusagen: fester Umfang, leere Arena am Ende, eine halbe Minute Pause, keine Altlast
@@ -66,11 +67,11 @@ export default [
       START, ['eval', zaeh], ['eval', welle(2)], ['update', 5, 1], ['eval', raeume("g.director.phase === 'rest'")], ['eval', weg], ['update', 330, 30],
       ['eval', "(g) => { const a = g.arena.def.altar; g.x = a.x + 1.6; g.z = a.z; g.y = g.arena.groundAt(g.x, g.z); g.merk = g.score; return 0; }"],
       // erst nach drei Sekunden – und wer vorher geht, ruft nicht
-      ['update', 120, 20], ['eval', gilt("g.director.callT > 1.5 && g.director.calls === 0 && g.director.restT > 20")],
+      ['update', 120, 20], ['eval', gilt("(g.rules ?? g.director).callT > 1.5 && (g.rules ?? g.director).calls === 0 && g.director.restT > 20")],
       // der Altar bietet einen Pakt an, und so lange steht die Uhr
       ['eval', bis('g.pact.offer', 120)], ['update', 60, 20],
-      ['eval', gilt("g.pact.offer.length === 2 && g.director.calls === 0 && g.score === g.merk && g.director.restT > 20")],
-      ['eval', '(g) => (g.pact.sign(null), 0)'], ['eval', gilt("g.score > g.merk && g.director.calls === 1 && g.director.restT <= 3 && !g.pact.deal")],
+      ['eval', gilt("g.pact.offer.length === 2 && (g.rules ?? g.director).calls === 0 && g.score === g.merk && g.director.restT > 20")],
+      ['eval', '(g) => (g.pact.sign(null), 0)'], ['eval', gilt("g.score > g.merk && (g.rules ?? g.director).calls === 1 && g.director.restT <= 3 && !g.pact.deal")],
       ['eval', bis('g.wave === 3', 200)],
     ],
   },
@@ -78,18 +79,18 @@ export default [
     // je Pakt: die Last wirkt in seiner Welle und nur dort, der Lohn kommt danach
     name: 'regie: Pakte, Last und Lohn',
     url: '?arena=gruft&stufe=templer',
-    watch: [...W, 'toll', 'souls', 'pact.kept', 'markChance'],
+    watch: [...W, 'toll', 'rules.souls.now|souls', 'pact.kept', 'markChance'],
     steps: [
       START, ['eval', zaeh],
       ...[
         ['haste', 'life', 'g.director.speedMul > 1.2', 'g.hp === g.maxHp'],
-        ['glass', 'souls', 'g.toll === 1.3', 'g.souls > 0 || g.boonWaiting'],
+        ['glass', 'souls', 'g.toll === 1.3', '(g.rules?.souls.now ?? g.souls) > 0 || g.boonWaiting'],
         ['dearth', 'powers', "(g.drop('heart', 3, 3), !g.pickups.some((p) => p.kind === 'heart' && !p.homing))", "g.pickups.filter((p) => p.homing && p.kind !== 'heart').length >= 2"],
         ['host', 'boon', 'g.director.left > 120', 'g.pact.kept === 4'],
         ['brutes', 'boon', "g.enemies.filter((e) => e.type === 'brute').length === 3", 'g.pact.kept === 5'],
         ['marks', 'boon', 'g.markChance >= 0.5', 'g.pact.kept === 6'],
       ].flatMap(([id, wage, last, lohn]) => [
-        ['eval', welle(5, true)], ['eval', `(g) => { g.perks.vamp = 0; g.hp = 5e5; g.souls = 0; g.boss = null; g.cleared = 0; g.pickups.length = 0; g.pact.deal = { id: '${id}', wage: '${wage}' }; return 0; }`],
+        ['eval', welle(5, true)], ['eval', `(g) => { g.perks.vamp = 0; g.hp = 5e5; if (g.rules) g.rules.souls.now = 0; else g.souls = 0; g.boss = null; g.cleared = 0; g.pickups.length = 0; g.pact.deal = { id: '${id}', wage: '${wage}' }; return 0; }`],
         ['update', 1, 1], ['eval', gilt(`g.wave === 5 && (${last})`)],
         ['eval', raeume("g.director.phase === 'rest'")], ['eval', gilt(`g.pact.deal === null && g.toll === 1 && g.markChance === 0 && (${lohn})`)],
         ['eval', weg], ['update', 120, 30],
@@ -102,16 +103,16 @@ export default [
   {
     name: 'regie: Rufserie',
     url: '?arena=gruft',
-    watch: [...W, 'director.streak', 'greed'],
+    watch: [...W, 'rules.streak|director.streak', 'greed'],
     steps: [
       START, ['eval', zaeh],
       ...[1, 2, 3].flatMap((n) => [
         ['eval', `(g) => { g.enemies.length = 0; g.wave = 1; g.director.phase = 'rest'; g.director.restT = 20; g.pact.sign(null); return 0; }`],
-        ['eval', gilt(`g.director.streak === ${n} && Math.abs(g.director.streakBonus - ${n} * 0.05) < 1e-9`)], ['eval', bis('g.wave === 2', 200)], ['eval', gilt(`g.director.streak === ${n}`)],
+        ['eval', gilt(`(g.rules ?? g.director).streak === ${n} && Math.abs((g.rules ? g.rules.bonus : g.director.streakBonus) - ${n} * 0.05) < 1e-9`)], ['eval', bis('g.wave === 2', 200)], ['eval', gilt(`(g.rules ?? g.director).streak === ${n}`)],
       ]),
       // die Pause läuft ab: die Serie ist vorbei
-      ['eval', welle(2, true)], ['update', 2, 1], ['eval', gilt("g.director.streak === 0 && g.popup === 'RUFSERIE VORBEI'")],
-      ['eval', "(g) => { g.director.streak = 40; return 0; }"], ['eval', gilt('g.director.streakBonus === 0.5')],
+      ['eval', welle(2, true)], ['update', 2, 1], ['eval', gilt("(g.rules ?? g.director).streak === 0 && g.popup === 'RUFSERIE VORBEI'")],
+      ['eval', "(g) => { (g.rules ?? g.director).streak = 40; return 0; }"], ['eval', gilt('(g.rules ? g.rules.bonus : g.director.streakBonus) === 0.5')],
     ],
   },
   {

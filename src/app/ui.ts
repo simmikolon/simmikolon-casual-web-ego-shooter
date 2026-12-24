@@ -2,6 +2,8 @@
 import { ARENAS } from '../game/arenas';
 import { DIFFICULTIES } from '../game/difficulty';
 import { diffHit, quitHit, selectorHit, type Ui } from '../hud';
+import { ARENA_FACE } from '../hud/arena';
+import { TOWER_FACE } from '../hud/tower';
 import type { App } from './app';
 
 /** helmOn: der Helm sitzt gerade auf (oder wird auf- bzw. abgesetzt) */
@@ -28,8 +30,8 @@ export function uiState(app: App, helmOn: boolean): Ui {
     helm: helmOn,
     touch: input.touch,
     pad: input.pad,
-    tower: tw,
-    towerWon: tw && progress.towerWon[app.dsel],
+    face: tw ? TOWER_FACE : ARENA_FACE,
+    beaten: tw && progress.towerWon[app.dsel],
     won: app.won,
     overT: app.won ? app.wonT : app.game.deadT,
     arenas: app.choices,

@@ -14,7 +14,7 @@ export default [
     name: 'langfinger: morsch, und die Regie schickt ihn',
     url: '?arena=gruft',
     watch: W,
-    steps: [START, ['eval', "(g, h) => { h.call('director.setMutator|setMutator', 'brittle'); g.hp = g.maxHp = 1e6; g.enemies.length = 0; return 1; }"], ['eval', komm], ['update', 60, 20], ['eval', "(g) => { const o = g.thief && typeof g.thief === 'object' ? [g.thief, 'due'] : [g, 'thiefIn']; o[0][o[1]] = 0.5; return 1; }"], ['update', 200, 20], ['eval', lage('thief')]],
+    steps: [START, ['eval', "(g, h) => { h.call('rules.setMutator|director.setMutator|setMutator', 'brittle'); g.hp = g.maxHp = 1e6; g.enemies.length = 0; return 1; }"], ['eval', komm], ['update', 60, 20], ['eval', "(g) => { const o = g.thief && typeof g.thief === 'object' ? [g.thief, 'due'] : [g, 'thiefIn']; o[0][o[1]] = 0.5; return 1; }"], ['update', 200, 20], ['eval', lage('thief')]],
   },
   { name: 'langfinger: mit der Welle', url: '?arena=gruft&bot&welle=9&t=18', watch: W, steps: [['frames', 900, 60], ['eval', gilt('g.thief.seen > 0')], ['eval', lage('thief')]] },
   { name: 'langfinger: gegen den Bot', url: '?arena=beinhaus&bot&dieb', watch: W, steps: [['frames', 500, 25], ['shot']] },

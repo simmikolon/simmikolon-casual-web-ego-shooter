@@ -1,0 +1,130 @@
+// Womit HUD und Menüs zeichnen, gleich in welchem Spiel: Farben, Schriftzug, Kästen, Zeilen aus Taste und Wirkung,
+// die Reihe der Segen. Benutzt von hud.ts und den Gesichtern der beiden Spiele (arena.ts, tower.ts).
+import type { Game } from '../game/game';
+import { PERKS } from '../game/data/perks';
+import type { Renderer, RGB } from '../gfx/renderer';
+
+export const WHITE: RGB = [1, 1, 1];
+export const DIM: RGB = [0.55, 0.5, 0.7];
+export const LAV: RGB = [0.78, 0.72, 0.95];
+export const YELLOW: RGB = [1, 0.92, 0.35];
+export const PINK: RGB = [1, 0.3, 0.55];
+export const MAGENTA: RGB = [1, 0.25, 0.9];
+export const RED: RGB = [1, 0.2, 0.25];
+export const INK: RGB = [0.03, 0.01, 0.06];
+export const OFF: RGB = [0.3, 0.24, 0.42];
+export const EMBER: RGB = [1, 0.6, 0.2];
+export const CYAN: RGB = [0.55, 0.95, 1];
+export const BLOOD: RGB = [1, 0.22, 0.26];
+export const CURSE: RGB = [1, 0.3, 0.92];
+export const PANEL: RGB = [0.07, 0.04, 0.13];
+/** Titelbild: alles steht in einer Spalte dieser Breite */
+export const COL_W = 232;
+
+export const mmss = (t: number): string => {
+  const m = Math.floor(t / 60),
+    s = Math.floor(t % 60);
+  return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+};
+
+export function dim(r: Renderer): void {
+  for (let y = 0; y < r.H; y += 64) for (let x = 0; x < r.W; x += 64) r.hud.sprite2d('dither', x, y);
+}
+
+export function title(r: Renderer, text: string, y: number, scale: number, a: RGB, b: RGB, clock: number): void {
+  const cx = r.W / 2;
+  const wob = Math.round(Math.sin(clock * 2.2) * 1.2);
+  // dunkler Schlagschatten, farbige Kante, heller Schriftzug
+  r.hud.text(text, cx + scale + wob, y + scale, scale, [0.04, 0.01, 0.08], 0.5, 0, false);
+  r.hud.text(text, cx + scale * 0.4 + wob, y + scale * 0.4, scale, b, 0.5, 0.25, false);
+  r.hud.text(text, cx, y, scale, a, 0.5, 0.3, false);
+}
+
+/** Rahmen mit Füllung: 1 Pixel Kante außen herum */
+export function box(r: Renderer, x: number, y: number, w: number, h: number, edge: RGB, inner: RGB, glow = 0): void {
+  r.hud.fill(x - 1, y - 1, w + 2, h + 2, edge, glow);
+  r.hud.fill(x, y, w, h, inner);
+}
+
+/** Eine Zeile aus Paaren „Taste Wirkung“: die Taste hell, die Wirkung matt; zentriert um cx. */
+export function keyLine(r: Renderer, pairs: readonly (readonly [string, string, RGB?])[], cx: number, y: number, key: RGB = LAV, act: RGB = DIM): void {
+  const hud = r.hud;
+  const SP = 16;
+  let w = -SP;
+  for (const [k, a] of pairs) w += hud.textWidth(k) + 6 + hud.textWidth(a) + SP;
+  let x = Math.round(cx - w / 2);
+  for (const [k, a, c] of pairs) {
+    hud.text(k, x, y, 1, key);
+    x += hud.textWidth(k) + 6;
+    hud.text(a, x, y, 1, c ?? act);
+    x += hud.textWidth(a) + SP;
+  }
+}
+
+/** Unterzeile unter einem Schriftzug: Textstücke in eigenen Farben zwischen zwei feinen Linien, so breit wie die Spalte. */
+export function tagline(r: Renderer, parts: readonly (readonly [string, RGB])[], y: number): void {
+  const hud = r.hud;
+  const cx = r.W / 2;
+  const x0 = Math.round(cx - COL_W / 2);
+  let w = -6;
+  for (const [t] of parts) w += hud.textWidth(t) + 6;
+  let x = Math.round(cx - w / 2);
+  for (const [t, c] of parts) {
+    hud.text(t, x, y, 1, c);
+    x += hud.textWidth(t) + 6;
+  }
+  const lw = Math.round((COL_W - w) / 2) - 8;
+  if (lw < 4) return;
+  hud.fill(x0, y + 3, lw, 1, MAGENTA, 0.4);
+  hud.fill(x0 + COL_W - lw, y + 3, lw, 1, MAGENTA, 0.4);
+}
+
+/** Die Segen der Partie als Reihe kleiner Symbole; Punkte darunter zählen die Stufen. */
+export function perkRow(r: Renderer, g: Game, x0: number, y: number, perRow: number, center = false): void {
+  const n = g.perkList.length;
+  for (let i = 0; i < n; i++) {
+    const id = g.perkList[i];
+    const p = PERKS[id];
+    const row = Math.floor(i / perRow);
+    const inRow = Math.min(perRow, n - row * perRow);
+    const x = (center ? x0 - (inRow * 12 - 3) / 2 : x0) + (i % perRow) * 12,
+      yy = y + row * 14;
+    // ein verbrauchter Phönix bleibt als Asche stehen
+    const spent = id === 'phoenix' && g.phoenixUsed;
+    r.hud.sprite2d('perk_' + id, x + 1, yy + 1, 1, INK);
+    r.hud.sprite2d('perk_' + id, x, yy, 1, spent ? OFF : p.col, spent ? 0 : 0.35);
+    if (p.max > 1) for (let k = 0; k < g.perks[id]; k++) r.hud.fill(x + k * 3, yy + 10, 2, 1, p.col, 0.3);
+  }
+}
+
+/** Reiter mittig auf der Oberkante einer Karte; der Text in Stücken, jedes in eigener Farbe. */
+export function cardTab(r: Renderer, cx: number, y: number, parts: readonly (readonly [string, RGB])[], edge: RGB): void {
+  const hud = r.hud;
+  let w = 0;
+  for (const [t] of parts) w += hud.textWidth(t) + 6;
+  w -= 6;
+  box(r, Math.round(cx - w / 2 - 6), y - 5, w + 12, 9, edge, PANEL);
+  let x = Math.round(cx - w / 2);
+  for (const [t, c] of parts) {
+    hud.text(t, x, y - 4, 1, c, 0, 0, false);
+    x += hud.textWidth(t) + 6;
+  }
+}
+
+/** So viel Bild (Pixel) ist auf dem Radar ein Schritt */
+export const RADAR_SCALE = 20 / 15;
+
+/** Wo (x, z) auf dem Radar liegt, gemessen von dessen Mitte; was weiter weg ist, bleibt als Richtung am Rand hängen. */
+export function radarSpot(g: Game, x: number, z: number, out: { x: number; y: number }): void {
+  const fx = Math.cos(g.yaw),
+    fz = Math.sin(g.yaw);
+  const dx = x - g.x,
+    dz = z - g.z;
+  out.x = (-fz * dx + fx * dz) * RADAR_SCALE;
+  out.y = -(fx * dx + fz * dz) * RADAR_SCALE;
+  const l = Math.hypot(out.x, out.y);
+  if (l > 19) {
+    out.x *= 19 / l;
+    out.y *= 19 / l;
+  }
+}

@@ -462,10 +462,10 @@ export class Lord {
     this.bring('heart', e.x - 0.5, e.z);
     this.bring('core', e.x, e.z + 0.5, g.nextCore());
     // ... und ein erloschenes Lebenslicht entzündet sich neu – solange die Gruft noch welche hergibt
-    if (g.lives < g.diff.lives && g.lifeStock > 0) {
+    if (g.lives < g.diff.lives && g.rules.loot.lifeStock > 0) {
       this.bring('life', e.x, e.z - 0.5);
-      g.lifeStock--;
-      g.lifeCool = LIFE_COOL;
+      g.rules.loot.lifeStock--;
+      g.rules.loot.lifeCool = LIFE_COOL;
     }
     g.boss = null;
     g.choiceT = 1.1;
