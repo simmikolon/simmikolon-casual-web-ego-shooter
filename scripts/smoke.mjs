@@ -55,7 +55,7 @@ const EVENTS = {
 const CASES = [];
 for (const a of ARENAS) {
   // Zeitraffer: sechs Minuten Spiel mit dem Bot ab Welle 4 – Mechaniken der Arena, der erste Fürst, die Pause, die Wellen danach
-  CASES.push({ name: `sim-${a}`, kind: 'sim', url: `?arena=${a}&sim=1&simmax=540&verlauf=30&welle=4` });
+  CASES.push({ name: `sim-${a}`, kind: 'sim', url: `?arena=${a}&sim=1&simmax=360&verlauf=30&welle=4` });
   // Zeichnen: vorgespult in den Kampf mit dem Fürsten, die Mechanik der Arena läuft
   CASES.push({ name: `bild-${a}`, kind: 'render', frames: 90, url: `?arena=${a}&bot&boss&t=40${EVENTS[a] ?? ''}` });
 }
