@@ -156,6 +156,16 @@ export class Bot {
         seek = true;
       }
     }
+    // was dem Spiel nach gerade fehlt (im Turm: Munition)
+    const need = !seek && bd > 2.6 ? g.rules.need : null;
+    if (need) {
+      this.path(g, need.x, need.z);
+      const fx = Math.cos(g.yaw),
+        fz = Math.sin(g.yaw);
+      gmz = this.dir.x * fx + this.dir.z * fz;
+      gmx = -this.dir.x * fz + this.dir.z * fx;
+      seek = true;
+    }
     // Turm: ist niemand in Sicht, sucht er den Nächsten auf (durch Türen und Flure) oder bringt die Schlüsselkarte
     // zu ihrer Tür – und ist die Etage gesichert, steigt er in den Aufzug
     let hunt = false;

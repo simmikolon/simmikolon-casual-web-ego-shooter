@@ -209,4 +209,9 @@ export abstract class Rules {
   get quest(): Spot | null {
     return null;
   }
+
+  /** Was dem Spieler fehlt und herumliegt: das holt er sich, auch wenn noch jemand in Sicht ist */
+  get need(): Spot | null {
+    return null;
+  }
 }

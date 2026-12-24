@@ -7,7 +7,8 @@
 // (hier: way), die Etagen selbst in game/tower/, die Bande in ai/gang.ts.
 //
 // Das Arsenal der Gruft gibt es hier nicht (crypt): man trägt eine Pistole (weapons/pistol.ts, im Bild hud/pistol.ts).
-// Munition, die Gegner fallen lassen, und weitere Waffen kommen noch: dann in reward und wield.
+// Ihre Munition ist knapp; Gegner lassen welche fallen, der Rest kommt vom Depot und aus verschlossenen Räumen
+// (weapons/ammo.ts). Weitere Waffen kommen noch: dann in wield und carried.
 import type { FloorDef, FloorWave } from '../arena-def';
 import type { Enemy } from '../entities';
 import type { Game } from '../game';
@@ -17,7 +18,8 @@ import type { EType } from '../data/enemies';
 import { PERK_IDS, type PerkId } from '../data/perks';
 import { Tower } from '../mechanics/tower';
 import { floorName } from '../tower';
-import { Pistol } from '../weapons/pistol';
+import { Ammo } from '../weapons/ammo';
+import { Pistol, PISTOL } from '../weapons/pistol';
 import { Rules, type Spot } from './rules';
 
 /** Sind nur noch ahnungslose Posten übrig, machen sie sich nach so vielen Sekunden selbst auf die Suche */
@@ -30,6 +32,7 @@ export class TowerRules extends Rules {
   /** der Weg durch die Etage */
   readonly way: Tower;
   readonly pistol: Pistol;
+  readonly ammo: Ammo;
   /** so lange (s) ist außer ahnungslosen Posten niemand mehr übrig */
   private quietT = 0;
 
@@ -38,8 +41,13 @@ export class TowerRules extends Rules {
     readonly floor: FloorDef,
   ) {
     super(g);
-    this.way = new Tower(g, floor);
-    this.pistol = new Pistol(g);
+    this.way = new Tower(g, floor, (x, z) => this.ammo.lay('schachtel', x, z));
+    this.ammo = new Ammo(
+      g,
+      () => [PISTOL.sort],
+      (s) => (s === PISTOL.sort ? this.pistol.ammo : 0),
+    );
+    this.pistol = new Pistol(g, this.ammo);
   }
 
   get place(): string {
@@ -58,6 +66,7 @@ export class TowerRules extends Rules {
     const at = this.floor.arrive;
     if (!(from instanceof TowerRules)) return;
     this.pistol.inherit(from.pistol);
+    this.ammo.inherit(from.ammo);
     if (!at) return;
     const out = from.floor.exit;
     const x = prev.x - out.x + at.x,
@@ -67,6 +76,7 @@ export class TowerRules extends Rules {
 
   override update(dt: number): void {
     this.pistol.settle(dt);
+    this.ammo.update(dt, this.way.stage === 0);
     this.way.update(dt);
   }
 
@@ -95,6 +105,18 @@ export class TowerRules extends Rules {
   override get drive(): number {
     if (!this.way.alarm) return 0;
     return Math.min(4, 2 + this.g.enemies.reduce((n, e) => n + (e.post || e.state === S_DYING ? 0 : 1), 0) * 0.25);
+  }
+
+  /** Herzen und Kraftgaben wie überall – dazu Munition */
+  override reward(e: Enemy): void {
+    super.reward(e);
+    this.ammo.falls(e);
+  }
+
+  /** Wer knapp ist, macht einen Umweg dafür; wer noch hat, nimmt mit, was am Weg liegt */
+  override get need(): Spot | null {
+    const n = this.ammo.total(PISTOL.sort);
+    return this.ammo.nearest(n <= 12 ? 1e9 : n <= 40 ? 7 : 3);
   }
 
   // ---------------------------------------------------------------- Die Welle
@@ -169,6 +191,7 @@ export class TowerRules extends Rules {
 
   /** Eine kurze Atempause bis zur nächsten Welle – nach der letzten ist die Etage gesichert, und der Aufzug gibt die Fahrt frei. */
   cleared(): number {
+    this.ammo.supply();
     return this.way.waveDone();
   }
 
@@ -226,10 +249,12 @@ export class TowerRules extends Rules {
 
   override lights(L: LightSet, time: number): void {
     this.way.lights(L, time);
+    this.ammo.lights(L);
   }
 
   override draw(r: Renderer, time: number, rx: number, rz: number): void {
     this.pistol.cases.draw(r, rx, rz);
+    this.ammo.draw(r, rx, rz);
     this.way.draw(r, time, rx, rz);
   }
 

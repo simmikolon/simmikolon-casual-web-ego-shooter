@@ -112,6 +112,23 @@ const ABLAUF = {
   schuss: SCHUSS,
   /** der letzte Schuss: der Schlitten bleibt hinten stehen */
   letzter: { ...SCHUSS, bilder: SCHUSS.bilder, spuren: { ...SCHUSS.spuren, schlitten: [[0, 0, 'gleich'], [0.03, 1]] } },
+  /** leer: der Abzug klickt nur */
+  klick: {
+    bilder: [0, 0.05, 0.11],
+    ende: 0.2,
+    spuren: { schlitten: [[0, 1]], abzug: [[0, 1], [0.05, 1], [0.12, 0]], p: [[0, neben(P, 0, -0.5, -0.4)], [0.05, neben(P, 0.2, -0.9, -0.6)], [0.14, P]], r: [[0, neben(R, 0, 1.5, 0)], [0.14, R]] },
+  },
+  /** ... und wer dann noch jemanden vor sich hat, schlägt mit ihr zu: Ausholen über die Schulter, quer durchs Bild, zurück */
+  hieb: {
+    bilder: [0, 0.035, 0.07, 0.105, 0.135, 0.165, 0.195, 0.235, 0.285, 0.34, 0.4],
+    ende: 0.46,
+    spuren: {
+      schlitten: [[0, 1]],
+      p: [[0, P], [0.1, neben(P, 3, 8, -5), 'an'], [0.165, [5, -2, 47], 'gleich'], [0.21, [-5, -8, 48], 'ab'], [0.27, [-6, -10, 47]], [0.44, P]],
+      r: [[0, R], [0.1, [16, -44, 14], 'an'], [0.165, [-52, -26, -8], 'gleich'], [0.21, [-80, -8, -22], 'ab'], [0.27, [-84, -4, -24]], [0.44, R]],
+      el: [[0, EL], [0.1, [30, -46, 14]], [0.18, [24, -40, 20]], [0.27, [20, -44, 22]], [0.44, EL]],
+    },
+  },
   /** Magazinwechsel, eine Patrone ist noch im Lauf */
   laden: {
     bilder: [0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.71, 0.77, 0.83, 0.89, 0.95, 1.01],

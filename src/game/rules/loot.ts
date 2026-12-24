@@ -67,7 +67,7 @@ export class Loot {
   }
 
   /** Wie oft Beute fällt: Schwierigkeitsgrad mal Grabräuber */
-  private get odds(): number {
+  get odds(): number {
     return this.g.diff.loot * (1 + 0.4 * this.g.perks.rob);
   }
 

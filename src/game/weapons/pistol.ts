@@ -1,17 +1,21 @@
 // Die Pistole: Standardwaffe des Turms. Halbautomatisch – wer klickt, schießt so schnell, wie er drückt; wer die Taste
 // hält, schießt ruhig weiter. Acht Schuss, dann bleibt der Schlitten hinten stehen, und das Magazin wird gewechselt
-// (von selbst, oder vorher mit R bzw. rechts geklickt). Vorrat hat sie vorerst ohne Ende: Munition zum Aufheben kommt noch.
+// (von selbst, oder vorher mit R bzw. rechts geklickt). Was hineinkommt, gibt der Vorrat her (ammo.ts). Ist auch der leer,
+// klickt es nur noch – und wer dann jemanden dicht vor sich hat, schlägt mit ihr zu.
 //
 // Welche Bewegung gerade läuft (clip, t), steht hier; wie sie aussieht, in art/waffen/adler-ablauf.ts; auf den Schirm
 // bringt sie hud/pistol.ts. Die Kugel selbst fliegt durch dieselbe Trefferprüfung wie bei der MG (Gun.ray).
 import { ADLER, AUSWURF_ORT, MUENDUNG_BILD, type Zug } from '../../art/waffen/adler-ablauf';
-import type { V3 } from '../entities';
+import type { Sorte } from '../../art/waffen/munition';
+import { S_DYING } from '../common';
+import type { Enemy, V3 } from '../entities';
 import type { Game } from '../game';
 import type { RGB } from '../../gfx/renderer';
 import * as sound from '../../klang/pistole';
+import type { Ammo } from './ammo';
 import { Casings } from './casings';
 
-export const PISTOL = { name: 'ADLER .50', mag: 8 };
+export const PISTOL = { name: 'ADLER .50', mag: 8, sort: 'fuenfzig' as Sorte };
 const DAMAGE = 5;
 /** Pause (s) zwischen zwei Schüssen: höchstens so schnell geklickt, so ruhig bei gehaltener Taste */
 const CLICK = 0.17,
@@ -24,6 +28,11 @@ const KICK = 1.5;
 const SPREAD = 0.004,
   WILD = 0.034;
 const FLASH: RGB = [1, 0.82, 0.42];
+/** Der Schlag mit der leeren Waffe: Schaden, Reichweite (von Rand zu Rand), Pause (s) – und wie lange er benommen macht */
+const BLOW = 3,
+  BLOW_REACH = 1.15,
+  BLOW_PAUSE = 0.52,
+  BLOW_DAZE = 0.55;
 
 /** Die Mündung im Raum der Kamera, passend zum gezeichneten Lauf (Brennweite der Welt: 120 / tan 30°) */
 const DEPTH = 0.6;
@@ -36,7 +45,7 @@ const play =
     p.g.sfx.play(f, ...a);
 const oldMag = (p: Pistol): void => p.cases.drop('mag', [13, -40, 44], -0.2, -1.6, 0.25);
 const eject = (p: Pistol): void => p.cases.eject(AUSWURF_ORT);
-const fill = (p: Pistol): void => void (p.ammo = PISTOL.mag);
+const fill = (p: Pistol): void => void (p.ammo += p.store.load(PISTOL.sort, PISTOL.mag - p.ammo));
 
 /** Was während einer Bewegung wann geschieht (s) */
 const BEATS: Partial<Record<Zug, Beat[]>> = {
@@ -46,9 +55,10 @@ const BEATS: Partial<Record<Zug, Beat[]>> = {
   ziehen: [[0.31, play(sound.slide, 0)], [0.46, play(sound.slide, 1)]],
   laden: [[0.13, play(sound.mag, 0)], [0.36, oldMag], [0.53, play(sound.mag, 1)], [0.6, play(sound.mag, 2)], [0.62, fill]],
   ladenLeer: [[0.13, play(sound.mag, 0)], [0.36, oldMag], [0.53, play(sound.mag, 1)], [0.6, play(sound.mag, 2)], [0.87, play(sound.slide, 0)], [0.955, play(sound.slide, 1)], [0.96, fill]],
+  hieb: [[0.09, play(sound.blow, 0)], [0.18, (p) => p.strike()]],
 };
 /** Ab hier (s) darf wieder geschossen werden, auch wenn die Bewegung noch ausklingt */
-const FREE: Partial<Record<Zug, number>> = { ziehen: 0.66, laden: 0.92, ladenLeer: 1.16 };
+const FREE: Partial<Record<Zug, number>> = { ziehen: 0.66, laden: 0.92, ladenLeer: 1.16, hieb: 0.4 };
 
 export class Pistol {
   /** Schuss in der Waffe */
@@ -67,7 +77,10 @@ export class Pistol {
   /** > 0: eben geklickt, der Schuss steht noch aus */
   private eager = 0;
 
-  constructor(readonly g: Game) {
+  constructor(
+    readonly g: Game,
+    readonly store: Ammo,
+  ) {
     this.cases = new Casings(g);
   }
 
@@ -82,9 +95,19 @@ export class Pistol {
     return this.clip === 'laden' || this.clip === 'ladenLeer';
   }
 
-  /** Fehlt etwas im Magazin, und sind die Hände frei? */
+  /** Patronen im Vorrat, ohne das Magazin */
+  get rest(): number {
+    return this.store.stock[PISTOL.sort];
+  }
+
+  /** So voll wird das Magazin, wenn er jetzt lädt */
+  get next(): number {
+    return Math.min(PISTOL.mag, this.ammo + this.rest);
+  }
+
+  /** Fehlt etwas im Magazin, gibt es Nachschub, und sind die Hände frei? */
   get canReload(): boolean {
-    return this.ammo < PISTOL.mag && !this.reloading && this.clip !== 'ziehen';
+    return this.ammo < PISTOL.mag && this.rest > 0 && !this.reloading && this.clip !== 'ziehen' && this.clip !== 'hieb';
   }
 
   /** Wie weit das Nachladen ist (0..1) */
@@ -110,7 +133,52 @@ export class Pistol {
       this.cool = CLICK * heavy;
       this.shoot();
     } else if (this.canReload && (reload || (this.ammo === 0 && this.t > 0.26))) this.start(this.ammo > 0 ? 'laden' : 'ladenLeer');
+    else if (free && fire && this.ammo === 0 && this.rest === 0 && this.cool <= 0 && this.t > 0.2) this.empty();
     this.held = fire;
+  }
+
+  /** Abgedrückt, und nichts ist mehr da: zuschlagen, wenn einer nah genug steht – sonst klickt es nur (einmal je Druck) */
+  private empty(): void {
+    if (this.foe()) {
+      this.start('hieb');
+      this.cool = BLOW_PAUSE;
+    } else if (!this.held) {
+      this.start('klick');
+      this.g.sfx.play(sound.dry);
+    }
+  }
+
+  /** Wen ein Schlag jetzt träfe: der Nächste vor ihm */
+  private foe(): Enemy | null {
+    const g = this.g;
+    const fx = Math.cos(g.yaw),
+      fz = Math.sin(g.yaw);
+    let best: Enemy | null = null,
+      near = BLOW_REACH;
+    for (const e of g.enemies) {
+      if (e.state === S_DYING || Math.abs(e.y - g.y) > 0.9) continue;
+      const dx = e.x - g.x,
+        dz = e.z - g.z;
+      const d = Math.hypot(dx, dz) || 0.01;
+      const gap = d - e.def.radius;
+      if (gap >= near || (dx * fx + dz * fz) / d < 0.6 || !g.arena.los(g.x, g.z, e.x, e.z, g.arena.shot)) continue;
+      near = gap;
+      best = e;
+    }
+    return best;
+  }
+
+  /** Der Schlag trifft. Laut ist er nicht: Posten nebenan hören ihn nicht. */
+  strike(): void {
+    const g = this.g;
+    const e = this.foe();
+    if (!e) return;
+    const fx = Math.cos(g.yaw),
+      fz = Math.sin(g.yaw);
+    g.sfx.play(sound.blow, 1);
+    g.shake = Math.min(1.7, g.shake + 0.45);
+    g.damage(e, BLOW + g.perks.heavy, fx * 2.2, fz * 2.2, e.x - fx * e.def.radius, e.y + e.def.h * 0.8, e.z - fz * e.def.radius, true);
+    if (e.state !== S_DYING) g.brood.stun(e, BLOW_DAZE);
   }
 
   /** Jedes Bild, auch wenn der Spieler fällt: die Bewegung läuft weiter, Hülsen fallen */

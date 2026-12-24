@@ -1116,9 +1116,21 @@ So läuft eine Etage:
 **Waffe.** Man trägt eine schwere Selbstladepistole, die `ADLER .50`: acht Schuss, wer klickt, schießt so schnell, wie er drückt,
 wer die Taste hält, schießt ruhig weiter. Eine Kugel wirft einen Schläger oder Schützen um und geht durch ihn hindurch.
 Nach dem achten Schuss bleibt der Schlitten offen, und sie lädt von selbst nach; `R`, `Tab` oder die rechte Maustaste
-laden früher nach (schneller, weil noch eine Patrone im Lauf steckt). Magazine hat man vorerst ohne Ende: Munition, die Gegner fallen lassen, und
-weitere Waffen kommen noch. Das Arsenal der Gruft gibt es hier nicht: keine MG, keine Sonderwaffen, keine Kerne, keine
+laden früher nach (schneller, weil noch eine Patrone im Lauf steckt). Weitere Waffen kommen noch. Das Arsenal der Gruft gibt es hier nicht: keine MG, keine Sonderwaffen, keine Kerne, keine
 Entladung und keinen Rausch.
+
+**Munition.** Jede Waffe hat ihre eigene. Für die `ADLER .50` hat man zu Beginn 24 Patronen im Vorrat und trägt höchstens 56, dazu
+die im Magazin; unten in der Mitte stehen Magazin und Vorrat nebeneinander. Nachschub gibt es
+
+- **von Gegnern:** Wer fällt, dem fliegt oft etwas aus der Hand. Schläger haben vier lose Patronen dabei, Schützen, Gardisten und
+  Söldner ein volles Magazin (8), Brecher eine Schachtel (16). Das ist kein Würfelspiel: Jeder Gefallene bringt etwa so viel ein,
+  wie er an Kugeln kostet, und wer knapp ist, findet mehr. Nach hundert Sekunden ist es weg, kurz davor blinkt es;
+- **vom Depot:** Nach jeder Welle fliegt eine Schachtel oder ein Magazin heran, wenn man es brauchen kann;
+- **in verschlossenen Räumen**, neben den Herzen.
+
+Auf dem Radar sind Funde messingfarben. Mit acht Schuss oder weniger zeigt es auch einen, der weit weg liegt.
+Ist alles verschossen, klickt der Abzug nur noch, und wer jemanden dicht vor sich hat, **schlägt mit der Pistole zu** (3 Schaden,
+macht benommen, und niemand hört es). Liegt nirgends mehr etwas, steht am Depot eine Schachtel bereit (`MUNITION AM DEPOT!`).
 
 Die Bande – Menschen statt Brut, mit Schusswaffen statt Zaubern:
 
@@ -1199,7 +1211,7 @@ Die Etagen:
   Ostflügel mit Automatenrestaurant, Wartesaal und Wache. **Welle 3** (Lichtschalter): die Aufzughalle hinter dem
   Sonnentor, mit ziselierten Aufzugtüren und einem Schacht, der offen steht. Links und rechts des Tors fahren zwei
   gläserne Aufzüge auf und ab. Nach vierzehn Abschüssen öffnet der Blumenladen an der Empore (zwei
-  Herzen).
+  Herzen, eine Schachtel Munition).
 
   Die Höhen: Straße, Empore und Wache liegen auf 2, die Aufzughalle auf 1, alles andere auf 0.
 
@@ -1220,7 +1232,7 @@ Die Etagen:
   Rechenzentrum mit Bandlaufwerken, Kopierraum, zwei Büros, Sitzungszimmer, Archiv. **Welle 3** (Schlüsselkarte):
   der Lichthof, drei Einheiten hoch unter einem Glasdach, mit Bäumen und Palmen, dazu die Direktion; dort fährt
   auch der Aufzug ab. Nach vierzehn Abschüssen öffnet außerdem der Sicherheitsraum hinter dem Personalbüro: darin
-  liegen zwei Herzen.
+  liegen zwei Herzen und eine Schachtel Munition.
 
   Die **Deckenhöhe** wechselt mit jedem Raum: 1,25 im Flur, 1,5 im Büro, 2 im Großraum und am Empfang, 3 im
   Lichthof und unter der Lichtdecke. Die Bürotüren sind aus Holz oder Glas und schwingen auf. Durch die
@@ -1234,7 +1246,7 @@ Die Etagen:
   Sitzungszimmern, Seminarraum und dem Aufenthaltsraum – Bar, Billard, Spielautomaten, Aquarium, Jukebox.
   **Welle 4** (Schlüsselkarte): der Präsentationssaal mit ansteigenden Reihen, Bühne, Leinwand und laufendem
   Projektor, dazu Regie und Hinterbühne; dort fährt der Aufzug ab. Nach zweiundzwanzig Abschüssen öffnet der
-  Kühlraum neben der Küche (zwei Herzen).
+  Kühlraum neben der Küche (zwei Herzen, eine Schachtel Munition).
 
   Hier ist der Boden nicht überall eben: Die Bühne liegt einen halben Schritt hoch, die Ränge steigen in Vierteln
   auf 1,25 an. Hinauf kommt man vorn und über die Treppe in der Mitte, hinunter überall.
@@ -1467,7 +1479,7 @@ src/
   input.ts         Tastatur, Maus, Touch, Gamepad
   touchpad.ts      Touch-Steuerung für Mobilgeräte (Stick, Zielfläche, Knöpfe)
   audio.ts         Effekte + adaptive Musik
-  klang/           Klänge, die eine eigene Datei haben: pistole.ts
+  klang/           Klänge, die eine eigene Datei haben: pistole.ts, munition.ts
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu die Modelle
                    der Uzis und der Sonderwaffen und Rahmen und Glas des Helm-Visiers;
                    turm.ts: die Sprites des Turmsturms (Kugeln, Schiebetür, Requisiten)
@@ -1509,7 +1521,8 @@ src/
                    als game.gun, game.arms …): gun.ts (MG und Uzis: Abzug, Schuss, Auto-Feuer),
                    arms.ts (Sonderwaffen: Auslegen, Aufnehmen, Flinte, Kettensäge), missiles.ts
                    (Granaten, Plasmabolzen, Raketen), discharge.ts (Entladung und Schockwelle);
-                   im Turm pistol.ts (die Pistole) und casings.ts (Hülsen und Magazine, in der Luft und am Boden)
+                   im Turm pistol.ts (die Pistole), ammo.ts (Vorrat, was Gegner fallen lassen, was am Boden liegt) und
+                   casings.ts (leere Hülsen und Magazine, in der Luft und am Boden)
                    Was die Kerne anrichten: cores.ts (Kettenblitz, Eissplitter, Zünder),
                    wisps.ts (Geister), blades.ts (Sägeblätter), vortex.ts (Schlünde)
     mechanics/     die Arena-Mechaniken, je eine Klasse mit Zustand, Konstanten, Update,

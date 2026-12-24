@@ -124,6 +124,8 @@ export class Tower {
     private readonly g: Game,
     /** die Etage dieser Partie */
     readonly floor: FloorDef,
+    /** ein verschlossener Raum mit Fund geht auf: was dort außer Herzen liegt, wissen die Regeln */
+    private readonly found: (x: number, z: number) => void,
   ) {}
 
   /** Ist dies die oberste Etage? */
@@ -456,6 +458,7 @@ export class Tower {
     if (l.def.gift) {
       const { x, z } = l.def.gift;
       for (const dx of [-0.7, 0.7]) g.pickups.push({ x: x + dx, y: 0.28, z: z + 0.6, kind: 'heart', core: 'split', t: 0, ttl: 90, orbit: false, homing: false });
+      this.found(x, z - 0.2);
     }
     g.sfx.unbolt();
   }

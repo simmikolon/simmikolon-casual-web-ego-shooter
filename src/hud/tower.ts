@@ -10,7 +10,8 @@ import { FLOORS, floorName, TOWER_HOUSE, TOWER_NAME } from '../game/tower';
 import type { RGB } from '../gfx/renderer';
 import type { Ui } from '../hud';
 import type { Face } from './face';
-import { BLOOD, CYAN, DIM, EMBER, INK, LAV, OFF, radarSpot, YELLOW } from './kit';
+import { BLOOD, CYAN, DIM, EMBER, INK, LAV, OFF, RADAR_SCALE, radarSpot, YELLOW } from './kit';
+import { BRASS } from '../game/weapons/ammo';
 import { drawAmmo, drawPistol, preparePistol } from './pistol';
 
 /** Das Bernstein seines Schriftzugs, das Grün des freien Aufzugs */
@@ -45,6 +46,8 @@ export const TOWER_FACE: Face = {
     ['IM AUFZUG WÄHLST DU EINE VERSTÄRKUNG', CORES.arc.col],
     ['ACHT SCHUSS IM MAGAZIN - LADE NACH, SOLANGE DU DECKUNG HAST', TOWER],
     ['SCHNELL GEKLICKT SCHIESST SCHNELL - RUHIG GEZIELT TRIFFT', CYAN],
+    ['WER FÄLLT, LÄSST MUNITION FALLEN - HEB SIE AUF', BRASS],
+    ['ALLES VERSCHOSSEN? SCHLAG MIT DER PISTOLE ZU', EMBER],
   ],
   level: 'ETAGE',
   from: 'START AUF',
@@ -147,7 +150,7 @@ export const TOWER_FACE: Face = {
    */
   radar({ r, g, ui }, cx, cy) {
     const hud = r.hud;
-    const { floor, way } = towerOf(g)!;
+    const { floor, way, ammo, pistol } = towerOf(g)!;
     const spots: { x: number; z: number; col: RGB | null }[] = [];
     const aim = way.target;
     if (way.secured) spots.push({ x: floor.exit.x, z: floor.exit.z, col: LIFT });
@@ -156,6 +159,14 @@ export const TOWER_FACE: Face = {
     else if (way.levers) for (const s of way.levers.at) s.done || spots.push({ x: s.def.x, z: s.def.z, col: s.def.col });
     else if (way.card) spots.push({ x: way.card.x, z: way.card.z, col: CARD });
     else if (aim && !way.secured) spots.push({ x: aim.door.x, z: aim.door.z, col: aim.col });
+    // Munition: messingfarbene Punkte; wer kaum noch etwas hat, sieht die nächste auch von weit her
+    const last = pistol.ammo + pistol.rest <= 8 ? ammo.nearest() : null;
+    for (const p of ammo.lying) {
+      if (p !== last && Math.hypot(p.x - g.x, p.z - g.z) * RADAR_SCALE > 18) continue;
+      radarSpot(g, p.x, p.z, at);
+      const big = p === last && Math.floor(ui.clock * 5) & 1 ? 3 : 2;
+      hud.fill(Math.round(cx + at.x - big / 2), Math.round(cy + at.y - big / 2), big, big, BRASS, 0.7);
+    }
     for (const p of spots) {
       radarSpot(g, p.x, p.z, at);
       if (p.col) {

@@ -2,9 +2,11 @@
 // Gezeichnet ist sie in art/waffen/, was sie tut, steht in game/weapons/pistol.ts.
 import { EYE } from '../game/common';
 import { towerOf } from '../game/rules';
+import { BRASS } from '../game/weapons/ammo';
 import { casePhase } from '../game/weapons/casings';
 import { PISTOL } from '../game/weapons/pistol';
 import { ADLER, muendungIm, RUHE_BILD } from '../art/waffen/adler-ablauf';
+import { vorrat } from '../art/waffen/munition';
 import { MESSING } from '../art/waffen/adler';
 import { feuer, FEUER_ARTEN, huelse, HUELSE_BILDER, rauch, RAUCH_BILDER } from '../art/waffen/feuer';
 import { type Bild, F, KORN } from '../art/waffen/bank';
@@ -14,7 +16,6 @@ import type { Frame } from './face';
 import { DIM, INK, LAV, OFF, WHITE } from './kit';
 
 const HOT: RGB = [1, 0.36, 0.2];
-const BRASS: RGB = [1, 0.8, 0.36];
 
 // ---- Bilder, die einmal gezeichnet und bei Bedarf in den Atlas gelegt werden
 const drawn = new Map<string, Bild>();
@@ -41,7 +42,7 @@ function round(full: boolean): Bild {
 /** Zeichnet Bilder auf Vorrat, damit später nichts ruckelt: bei jedem `jeden`-ten Aufruf eines (im Titel zügig, im Spiel nur nebenbei) */
 let turn = 0;
 export function preparePistol(jeden = 2): void {
-  if (turn >= 0 && ++turn % jeden === 0 && !ADLER.vorrat()) turn = -1;
+  if (turn >= 0 && ++turn % jeden === 0 && !ADLER.vorrat() && !vorrat()) turn = -1;
 }
 
 /** Alles, was der Spieler in Händen hält, hat dasselbe grobe Korn: Abstände rasten darauf ein */
@@ -108,20 +109,23 @@ export function drawPistol({ r, g, H, cx }: Frame): void {
 }
 
 /**
- * Unten in der Mitte, auf einer Höhe mit dem Leben: Zahl und Patronen im Magazin, darüber der Name. Dort liegt weder die
- * Waffe noch die Hand, auch nicht beim Rückstoß – und links wie rechts bleibt Platz für eine zweite.
+ * Unten in der Mitte, auf einer Höhe mit dem Leben: was im Magazin steckt (Zahl und Patronen), dahinter der Vorrat, darüber der
+ * Name. Dort liegt weder die Waffe noch die Hand, auch nicht beim Rückstoß – und links wie rechts bleibt Platz für eine zweite.
  */
-export function drawAmmo({ r, g, ui, H, cx }: Frame): void {
-  const p = towerOf(g)!.pistol;
+export function drawAmmo({ r, g, ui, W, H, cx }: Frame): void {
+  const { pistol: p, ammo } = towerOf(g)!;
   const hud = r.hud;
-  const step = 8;
-  const x0 = Math.round(cx - (PISTOL.mag * step) / 2 + 9);
+  const step = 8,
+    wide = PISTOL.mag * step - 2;
+  // (in einem schmalen Bild rückt sie von Leben, Siegeln und Kerzen ab)
+  const x0 = Math.round(cx - wide / 2 - 4 + Math.max(0, Math.min(14, (400 - W) / 4)));
   const top = H - 24;
-  const mid = x0 + (PISTOL.mag * step) / 2 - 1;
+  const mid = x0 + wide / 2;
   const low = p.ammo <= 2;
+  const out = p.ammo + p.rest === 0;
   const blink = Math.floor(ui.clock * 6) & 1;
   // beim Laden rutschen sie eine nach der anderen nach
-  const show = p.reloading && p.ammo < PISTOL.mag ? Math.max(p.ammo, Math.floor(p.loaded * PISTOL.mag)) : p.ammo;
+  const show = p.reloading && p.ammo < p.next ? Math.max(p.ammo, Math.floor(p.loaded * p.next)) : p.ammo;
   for (let i = 0; i < PISTOL.mag; i++) {
     const full = i < show;
     const s = sprite(r, full ? 'patrone1' : 'patrone0', () => round(full));
@@ -134,10 +138,18 @@ export function drawAmmo({ r, g, ui, H, cx }: Frame): void {
   }
   if (p.reloading) hud.text('' + show, x0 - 5, top, 2, DIM, 1);
   else hud.text('' + p.ammo, x0 - 5, top, 2, p.ammo === 0 ? (blink ? HOT : OFF) : low ? HOT : WHITE, 1, low ? 0.4 : 0.1);
-  // darüber ihr Name – oder was gerade wichtiger ist (auf dem Handy sagt es der Knopf)
-  if (ui.touch) return;
-  const hint = low && p.ammo > 0 && p.canReload;
-  if (p.reloading) hud.text('LÄDT ...', mid, top - 11, 1, blink ? BRASS : DIM, 0.5, 0.3);
-  else if (hint) hud.text(ui.pad ? 'B: LADEN' : 'R: LADEN', mid, top - 11, 1, blink ? BRASS : LAV, 0.5, 0.2);
-  else hud.text(PISTOL.name, mid, top - 11, 1, LAV, 0.5);
+  // der Vorrat: leuchtet auf, wenn etwas dazukommt – und was es war, steigt darüber auf
+  const xr = x0 + wide + 6;
+  const { n, t } = ammo.got;
+  const fresh = Math.max(0, 1 - t / 0.5);
+  hud.text('' + p.rest, xr, top, 2, p.rest === 0 ? (blink ? HOT : OFF) : fresh > 0 ? BRASS : p.rest <= PISTOL.mag ? [1, 0.62, 0.3] : LAV, 0, fresh * 0.8);
+  if (t < 1.1) hud.text('+' + n, xr, top - 11 - Math.round(Math.min(1, t * 4) * 4), 1, BRASS, 0, 0.6 * (1 - t / 1.1));
+  // darüber ihr Name – oder was gerade wichtiger ist (auf dem Handy sagt vom Laden der Knopf)
+  const say = (text: string, col: RGB, glow = 0): void => hud.text(text, mid, top - 11, 1, col, 0.5, glow);
+  if (out) say(ammo.lying.length ? 'HOL MUNITION' : 'LEER - SCHLAG ZU', blink ? HOT : BRASS, 0.4);
+  else if (ui.touch) return;
+  else if (p.reloading) say('LÄDT ...', blink ? BRASS : DIM, 0.3);
+  else if (low && p.ammo > 0 && p.canReload) say(ui.pad ? 'B: LADEN' : 'R: LADEN', blink ? BRASS : LAV, 0.2);
+  else if (p.rest === 0) say('LETZTES MAGAZIN', blink ? HOT : LAV, 0.2);
+  else say(PISTOL.name, LAV);
 }

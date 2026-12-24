@@ -58,3 +58,22 @@ export function clink(k: Kit, vol: number, pitch: number): void {
   k.tone('sine', f * 1.51, f * 1.49, t, 0.07, 0.045 * vol, out, 0.001);
   k.tone('triangle', f * 0.52, f * 0.5, t, 0.03, 0.05 * vol, out, 0.001);
 }
+
+/** Leer: der Abzug klickt ins Nichts */
+export function dry(k: Kit): void {
+  const { t, out } = k;
+  k.burst('bandpass', 2600, 4, t, 0.018, 0.34, out);
+  k.tone('square', 480, 300, t, 0.02, 0.09, out);
+  k.burst('bandpass', 1700, 3, t + 0.045, 0.02, 0.14, out);
+}
+
+/** Der Schlag mit der Waffe: sie pfeift durch die Luft (0) – und trifft (1) */
+export function blow(k: Kit, step: 0 | 1): void {
+  const { t, out } = k;
+  if (step === 0) k.burst('bandpass', 520, 1.1, t, 0.16, 0.3, out, 1500);
+  else {
+    k.burst('lowpass', 1500, 0.8, t, 0.09, 0.7, out, 260);
+    k.tone('sine', 150, 48, t, 0.13, 0.6, out);
+    k.burst('bandpass', 2400, 2.4, t, 0.03, 0.26, out, 1200);
+  }
+}

@@ -56,12 +56,18 @@ Werte       Flächen + Fleisch     Pixelbild          Atlas, beim ersten Mal   O
 | `fleisch.ts` | Hände als Abstandsfeld: Knochen, die weich ineinander übergehen | selten |
 | `hand.ts` | Skelett der Hand, Nägel, Arm, Ärmel, Armbanduhr | für andere Hände oder Handschuhe |
 | `waffe.ts` | aus Haltungen werden Bewegungen, aus Bewegungen Bilder auf Vorrat | nein |
-| `feuer.ts` | Mündungsfeuer, Rauch, fliegende Hülse | für andere Munition |
+| `feuer.ts` | Mündungsfeuer, Rauch, fliegende Hülse | für anderes Feuer |
+| `munition.ts` | was man aufhebt: lose Patronen, Magazin, Schachtel, je mit Drehbildern für den Flug | **je Waffe eine Sorte** |
 | `adler.ts` | die Teile der Pistole und die Griffe der Hände | **je Waffe eine solche Datei** |
 | `adler-ablauf.ts` | ihre Haltungen und Bewegungen | **je Waffe eine solche Datei** |
 
 Dazu, je Waffe: `game/weapons/<waffe>.ts` (was sie tut), `hud/<waffe>.ts` (im Bild, Munition), `klang/<waffe>.ts`
 (Geräusche, abgespielt mit `sfx.play`). Hülsen für alle: `game/weapons/casings.ts`.
+
+**Eigene Munition.** Eine neue Sorte braucht drei Einträge: ihren Namen in `Sorte` und ihre Bilder in `MUNITION` (`munition.ts`),
+ihre Zahlen in `AMMO` (`game/weapons/ammo.ts`: Anfangsvorrat, Höchstmaß, wie viel in jedem Fund steckt) und, sobald man die Waffe
+hat, ihre Sorte in `carried` (`rules/tower.ts`). Drops, Depot, Aufheben und Radar gehen dann von selbst: Gegner lassen
+fallen, wovon man gerade am wenigsten hat. Die Waffe holt sich mit `store.load(sorte, n)`, was sie braucht.
 
 ## 3 Die Waffe
 
@@ -115,7 +121,8 @@ schlitten: [[0, 0, 'gleich'], [0.03, 1], [0.075, 1, 'an'], [0.14, 0]],   // Zeit
 Bilder (alle 0,035 s), ruhige alle 0,05–0,06 s. Haltungen neben der Ruhe schreibt man mit `neben(P, …)`: So wandert alles mit,
 wenn die Waffe einen anderen Platz bekommt.
 
-Pflicht: `ruhe`, `leer`, `ziehen`, `schuss`, `letzter` (Verschluss bleibt offen), `laden`, `ladenLeer`. Was dabei im Spiel
+Pflicht: `ruhe`, `leer`, `ziehen`, `schuss`, `letzter` (Verschluss bleibt offen), `laden`, `ladenLeer`, dazu `klick` und `hieb` (ohne
+Munition klickt sie nur, und man schlägt mit ihr zu). Was dabei im Spiel
 geschieht (Klick, Hülse, Magazin fällt, Patronen sind drin), steht mit Zeiten in `BEATS` der Waffenklasse. Die Hülse fliegt erst, wenn
 der Verschluss offen ist.
 
@@ -127,5 +134,7 @@ Bilder kosten rund 10 ms. Sie entstehen auf Vorrat im Titel (`Face.prepare`), de
 - `szene` neben einem Gegner angesehen: gleiches Korn, Licht passt, Hand und Munition überdecken sich nicht
 - `npm run waffe` meldet „gut“, und im Spiel sieht man es: Alle Kanten laufen aufs Fadenkreuz zu
 - Hülsen und Magazin fliegen heraus und liegen am Boden; Handy quer
-- Balance: `?modus=turm&sim=4&stufe=pilger&turn=1.2&noise=0.45` (ein schwacher Schütze) gegen den Stand davor
+- Balance: `?modus=turm&sim=4&stufe=pilger&turn=1.2&noise=0.45` (ein schwacher Schütze) gegen den Stand davor. `munition=` in
+  jeder Zeile: Schüsse, gefunden, am Ende übrig, Sekunden ganz ohne, Hilfen vom Depot. Richtwert: ein genauer Schütze steht nie
+  trocken da, ein wilder ein paar Mal je Durchgang. Mit `&simmax=1500`, sonst enden die Läufe nach 15 Minuten
 - `npm run smoke`: die Arenen unverändert, für den Turm die Grundlinie erneuert; README

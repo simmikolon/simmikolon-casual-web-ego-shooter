@@ -18,7 +18,8 @@ wie du dabei arbeitest.
    mit Read öffnen und wirklich ansehen.
 4. **Neben einen Gegner stellen** (`npm run waffe -- szene`): Das ist der Maßstab, nicht der Bogen. Sehen die Pixel gleich aus?
    Sieht die Hand aus wie die eines Menschen? Laufen alle Kanten aufs Fadenkreuz zu?
-5. **Einbauen**: `game/weapons/`, `hud/`, `klang/`, je eine eigene Datei.
+5. **Einbauen**: `game/weapons/`, `hud/`, `klang/`, je eine eigene Datei. Jede Waffe bekommt ihre eigene Munition (Ende von
+   Abschnitt 2 der Anleitung).
 6. **Abschließen** nach Abschnitt 6 der Anleitung.
 
 ## Worauf es ankommt

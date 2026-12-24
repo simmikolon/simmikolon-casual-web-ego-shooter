@@ -1,0 +1,323 @@
+// Munition: wie viel der Spieler bei sich trägt, was Gegner davon fallen lassen, und was am Boden liegt.
+//
+// Jede Waffe hat ihre eigene Sorte (AMMO); fallen lässt ein Gegner nur, wofür der Spieler eine Waffe hat (carried). Wie oft
+// etwas fällt, ist kein Würfelspiel: Jeder Gefallene legt in eine unsichtbare Kasse, was er an Kugeln kostet (BRINGS), und wer
+// knapp ist, bekommt mehr. Ist genug darin, lässt der Nächste ein Stück fallen, das zu ihm passt.
+//
+// Niemand sitzt fest: ist alles verschossen, lässt jeder Gefallene etwas da, und liegt nichts mehr herum, steht am Depot
+// eine Schachtel bereit. (Zuschlagen kann man dann auch, siehe pistol.ts.)
+//
+// Von außen: die Regeln rufen falls (ein Gegner ist erlegt), supply (eine Welle ist geschafft), update, draw und lights;
+// Waffen nehmen mit load, was sie brauchen. Gezeichnet sind die Funde in art/waffen/munition.ts.
+import { FLUG, fund, type Fund, type Sorte } from '../../art/waffen/munition';
+import type { LightSet, Renderer, RGB } from '../../gfx/renderer';
+import { land, take } from '../../klang/munition';
+import { WHITE } from '../common';
+import type { EType } from '../data/enemies';
+import type { Enemy } from '../entities';
+import type { Game } from '../game';
+import type { Spot } from '../rules/rules';
+
+export const AMMO: Record<Sorte, { name: string; start: number; most: number; holds: Record<Fund, number> }> = {
+  fuenfzig: { name: '.50', start: 24, most: 56, holds: { lose: 4, magazin: 8, schachtel: 16 } },
+};
+export const BRASS: RGB = [1, 0.8, 0.36];
+
+/** So viele Kugeln kostet einer etwa, samt denen, die danebengehen – und was er bei sich trägt */
+const BRINGS: Partial<Record<EType, [number, Fund]>> = {
+  thug: [1.9, 'lose'],
+  gunner: [2.3, 'magazin'],
+  trooper: [3.4, 'magazin'],
+  merc: [8, 'magazin'],
+  heavy: [13, 'schachtel'],
+};
+const SIZE: Record<Fund, 0 | 1 | 2> = { lose: 0, magazin: 1, schachtel: 2 };
+
+/** Punkte der Zeichnung je Einheit der Welt (wie bei den Gegnern) */
+const PPU = 56;
+/** So nah hebt man es auf, ab hier kommt es einem entgegen */
+const TAKE = 0.6,
+  PULL = 1.9;
+/** Mit Seelensog kommt es aus der Ferne */
+const PULL_FAR = 11;
+/** So lange (s) bleibt etwas liegen; davor blinkt es */
+const LIE = 100,
+  BLINK = 5;
+/** So lange (s) ohne eine Kugel und ohne Fund, dann hilft das Depot */
+const HELP = 1.4;
+
+export interface Lying extends Spot {
+  sort: Sorte;
+  find: Fund;
+  n: number;
+  y: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  /** im Flug: wie weit überschlagen, wie schnell */
+  turn: number;
+  spin: number;
+  hops: number;
+  still: boolean;
+  /** fliegt dem Spieler zu, gleich wie weit er weg ist */
+  homing: boolean;
+  t: number;
+  flip: boolean;
+}
+
+const tmpL: [number, number, number] = [1, 1, 1];
+
+export class Ammo {
+  /** Vorrat je Sorte, ohne das, was in den Waffen steckt */
+  readonly stock: Record<Sorte, number>;
+  readonly lying: Lying[] = [];
+  /** eben aufgehoben: wie viel, und wie lange das her ist (für die Anzeige) */
+  readonly got = { n: 0, t: 9 };
+  /** Zahlen für die Balance (?sim): gefunden, Sekunden ganz ohne Munition, Hilfen vom Depot */
+  readonly log = { found: 0, dry: 0, help: 0 };
+  private purse = 4;
+  private dryT = 0;
+  private fullT = 0;
+
+  /** carried: für welche Sorten er Waffen hat; loaded: wie viel davon in ihnen steckt */
+  constructor(
+    private readonly g: Game,
+    private readonly carried: () => readonly Sorte[],
+    private readonly loaded: (s: Sorte) => number,
+  ) {
+    this.stock = Object.fromEntries((Object.keys(AMMO) as Sorte[]).map((s) => [s, AMMO[s].start])) as Record<Sorte, number>;
+  }
+
+  /** Eine Etage höher: was man bei sich hat, kommt mit */
+  inherit(prev: Ammo): void {
+    Object.assign(this.stock, prev.stock);
+    Object.assign(this.log, prev.log);
+    this.purse = prev.purse;
+  }
+
+  /** Eine Waffe wird geladen: gibt her, was da ist, höchstens `want` */
+  load(s: Sorte, want: number): number {
+    const n = Math.min(want, this.stock[s]);
+    this.stock[s] -= n;
+    return n;
+  }
+
+  /** Vorrat und was in der Waffe steckt */
+  total(s: Sorte): number {
+    return this.stock[s] + this.loaded(s);
+  }
+
+  /** Hat er gar nichts mehr, womit er schießen könnte? */
+  get out(): boolean {
+    return this.carried().every((s) => this.total(s) === 0);
+  }
+
+  /** Wofür er am wenigsten hat, gemessen an dem, was er tragen kann */
+  private get scarce(): Sorte {
+    return this.carried().reduce((a, b) => (this.total(b) / AMMO[b].most < this.total(a) / AMMO[a].most ? b : a));
+  }
+
+  // ---------------------------------------------------------------- Woher sie kommt
+
+  /** Der Spieler hat ihn erlegt */
+  falls(e: Enemy): void {
+    const brings = BRINGS[e.type];
+    if (!brings) return;
+    const [worth, own] = brings;
+    const s = this.scarce;
+    const { most, holds } = AMMO[s];
+    const have = this.total(s);
+    const need = have <= 10 ? 2.7 : have <= 22 ? 1.9 : have <= 40 ? 1.1 : have < most ? 0.65 : 0.25;
+    this.purse += worth * need * Math.sqrt(this.g.rules.loot.odds);
+    // wer nur ein paar Patronen in der Tasche hätte, hat ein ganzes Magazin dabei, wenn so viel fällig ist
+    const find: Fund = own === 'lose' && this.purse >= holds.magazin ? 'magazin' : own;
+    if (this.purse < holds[find] * 0.85 && own !== 'schachtel' && have > 0) return;
+    this.purse = Math.max(-holds.magazin, this.purse - holds[find]);
+    this.toss(s, find, e.x, e.z, e.y + e.def.h * 0.55);
+  }
+
+  /** Vom Depot fliegt ihm etwas zu, wenn er es brauchen kann: eine Schachtel oder ein Magazin */
+  supply(): void {
+    const s = this.scarce;
+    const k = this.total(s) / AMMO[s].most;
+    if (k > 0.85) return;
+    const { x, z } = this.g.altar;
+    this.put(s, k < 0.55 ? 'schachtel' : 'magazin', x + 0.4, this.g.arena.baseAt(x, z) + 1, z).homing = true;
+  }
+
+  /** Liegt bereit, wo man es finden soll */
+  lay(find: Fund, x: number, z: number): void {
+    this.put(this.scarce, find, x, this.g.arena.groundAt(x, z), z).still = true;
+  }
+
+  /** Es fällt ihm aus der Hand: ein Bogen vom Spieler weg oder zur Seite, je nachdem, wo Platz ist */
+  private toss(s: Sorte, find: Fund, x: number, z: number, y: number): void {
+    const p = this.put(s, find, x, y, z);
+    const a = Math.atan2(this.g.z - z, this.g.x - x) + (Math.random() < 0.5 ? -1 : 1) * (0.7 + Math.random() * 0.9);
+    const v = 0.9 + Math.random() * 0.6;
+    p.vx = Math.cos(a) * v;
+    p.vz = Math.sin(a) * v;
+    p.vy = 2.1 + Math.random() * 0.6;
+    p.spin = (1.3 + Math.random() * 0.8) * (Math.random() < 0.5 ? -1 : 1);
+  }
+
+  private put(sort: Sorte, find: Fund, x: number, y: number, z: number): Lying {
+    const p: Lying = { sort, find, n: AMMO[sort].holds[find], x, y, z, vx: 0, vy: 0, vz: 0, turn: Math.random(), spin: 1, hops: 0, still: false, homing: false, t: 0, flip: Math.random() < 0.5 };
+    this.lying.push(p);
+    return p;
+  }
+
+  /** Nichts mehr da, auch nicht am Boden: am Depot steht eine Schachtel bereit */
+  private help(): void {
+    const g = this.g;
+    const at = this.near(g.rules.altar) ?? this.near(g.arena.def.altar) ?? { x: g.x, z: g.z };
+    this.lay('schachtel', at.x, at.z);
+    this.log.help++;
+    g.flashes.push({ x: at.x, y: g.arena.groundAt(at.x, at.z) + 0.6, z: at.z, radius: 6, col: BRASS, t: 0, life: 0.8, ball: 0 });
+    g.popup = 'MUNITION AM ' + g.rules.place + '!';
+    g.popupCol = BRASS;
+    g.popupT = 2.4;
+  }
+
+  /** Die freie Stelle neben dem Depot, an die man herankommt */
+  private near({ x, z }: Spot): Spot | null {
+    const A = this.g.arena;
+    let best: Spot | null = null,
+      far = 1e9;
+    for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) {
+      const cx = Math.floor(x) + dx + 0.5,
+        cz = Math.floor(z) + dz + 0.5;
+      if (A.collides(cx, cz, 0.3) || !A.reachable(cx, cz) || (A.flowWalk[Math.floor(cz) * A.w + Math.floor(cx)] ?? -1) < 0) continue;
+      const d = Math.hypot(cx - x, cz - z);
+      if (d >= far) continue;
+      far = d;
+      best = { x: cx, z: cz };
+    }
+    return best;
+  }
+
+  /** Der nächste Fund, den er brauchen kann – `within` = höchstens so weit weg */
+  nearest(within = 1e9): Lying | null {
+    let best: Lying | null = null;
+    for (const p of this.lying) {
+      const d = Math.hypot(p.x - this.g.x, p.z - this.g.z);
+      if (d >= within || !this.fits(p)) continue;
+      within = d;
+      best = p;
+    }
+    return best;
+  }
+
+  // ---------------------------------------------------------------- Jedes Bild
+
+  private fits(p: Lying): boolean {
+    return this.stock[p.sort] < AMMO[p.sort].most;
+  }
+
+  /** depot: kann es ihm gerade aushelfen? (nicht mehr, wenn er schon im Aufzug fährt) */
+  update(dt: number, depot: boolean): void {
+    const g = this.g;
+    this.got.t += dt;
+    this.fullT -= dt;
+    if (this.out && !g.dead) {
+      this.log.dry += dt;
+      this.dryT = this.lying.length || !depot ? 0 : this.dryT + dt;
+      if (this.dryT > HELP) {
+        this.dryT = 0;
+        this.help();
+      }
+    } else this.dryT = 0;
+    for (let i = this.lying.length - 1; i >= 0; i--) {
+      const p = this.lying[i];
+      p.t += dt;
+      const d = Math.hypot(g.x - p.x, g.z - p.z);
+      if (!g.dead && d < TAKE && Math.abs(p.y - g.y) < 1.4 && this.pick(p)) this.lying.splice(i, 1);
+      else if (p.t > LIE && !this.out && !g.director.resting) this.lying.splice(i, 1);
+      else this.move(p, d, dt);
+    }
+  }
+
+  private pick(p: Lying): boolean {
+    const g = this.g;
+    if (!this.fits(p)) {
+      if (this.fullT <= 0) {
+        g.popup = 'MEHR KANNST DU NICHT TRAGEN';
+        g.popupCol = BRASS;
+        g.popupT = 1.2;
+      }
+      // (erst wieder, wenn er weg war)
+      this.fullT = 1.5;
+      return false;
+    }
+    const n = Math.min(p.n, AMMO[p.sort].most - this.stock[p.sort]);
+    this.stock[p.sort] += n;
+    this.log.found += n;
+    this.got.n = this.got.t < 0.8 ? this.got.n + n : n;
+    this.got.t = 0;
+    g.parts.burst(p.x, g.y + 0.35, p.z, 5 + SIZE[p.find] * 3, BRASS, 1.6, 0.4, 0.035, 2);
+    g.sfx.play(take, SIZE[p.find]);
+    return true;
+  }
+
+  private move(p: Lying, d: number, dt: number): void {
+    const g = this.g;
+    const A = g.arena;
+    const pull = p.homing || d < (g.perks.magnet ? PULL_FAR : PULL);
+    if (pull && !g.dead && d > 0.01 && (p.homing || p.t > 0.45) && this.fits(p)) {
+      const step = Math.min(d, (p.homing || d > PULL ? 9 : 8 - d * 2) * dt);
+      p.x += ((g.x - p.x) / d) * step;
+      p.z += ((g.z - p.z) / d) * step;
+      p.y += (g.y + (d < 1.2 ? 0.2 : 0.35) - p.y) * Math.min(1, dt * 7);
+      p.turn += p.spin * dt * 0.8;
+      p.still = false;
+      p.vy = 0;
+      return;
+    }
+    if (p.still) return;
+    p.vy -= 8.5 * dt;
+    p.turn += p.spin * dt;
+    const nx = p.x + p.vx * dt,
+      nz = p.z + p.vz * dt;
+    if (A.collides(nx, p.z, 0.12)) p.vx *= -0.4;
+    else p.x = nx;
+    if (A.collides(p.x, nz, 0.12)) p.vz *= -0.4;
+    else p.z = nz;
+    p.y += p.vy * dt;
+    const floor = A.groundAt(p.x, p.z);
+    if (p.y > floor || p.vy > 0) return;
+    p.y = floor;
+    if (p.hops++ < 2) g.sfx.play(land, SIZE[p.find], g.volAt(p.x, p.z) * (p.hops > 1 ? 0.4 : 1));
+    p.vy *= -0.3;
+    p.vx *= 0.5;
+    p.vz *= 0.5;
+    if (p.vy < 0.35) p.still = true;
+  }
+
+  // ---------------------------------------------------------------- Bild
+
+  /** Ein schwacher Schein, damit man es auch im Halbdunkel liegen sieht */
+  lights(L: LightSet): void {
+    for (const p of this.lying) L.add(p.x, p.y + 0.3, p.z, 1.8, 0.34, 0.25, 0.1);
+  }
+
+  draw(r: Renderer, rx: number, rz: number): void {
+    for (const p of this.lying) {
+      if (p.t > LIE - BLINK && Math.floor(p.t * 8) & 1) continue;
+      const n = p.still ? FLUG : (((Math.floor(p.turn * FLUG) % FLUG) + FLUG) % FLUG);
+      const name = 'fund_' + p.sort + p.find + n;
+      const b = fund(p.sort, p.find, n);
+      if (!r.rects[name] && !r.addSprite(name, b.pix)) continue;
+      r.lights.sample(p.x, p.y + 0.15, p.z, tmpL, 0.4);
+      // (sein eigener Schein darf es nicht ausbleichen)
+      const top = Math.max(tmpL[0], tmpL[1], tmpL[2], 0.92) / 0.92;
+      for (let i = 0; i < 3; i++) tmpL[i] /= top;
+      const w = b.pix.w / PPU,
+        h = b.pix.h / PPU;
+      // alle anderthalb Sekunden läuft ein Glanz darüber
+      const glint = Math.max(0, 1 - ((p.t + p.x) % 1.5) * 4);
+      r.shadows.floorDisc(p.x, this.g.arena.surfaceAt(p.x, p.z) + 0.01, p.z, w * 0.5, 0, 0, 0, 0.5);
+      r.world.billboard(r.rects[name], rx, rz, p.x, p.y + (p.still ? 0.004 : 0), p.z, w, h, tmpL, WHITE, 1, glint * 0.14, 0.05 + glint * 0.12, p.flip && p.find !== 'schachtel');
+      if (glint > 0) r.add.disc(rx, rz, p.x, p.y + h * 0.5, p.z, 0.26, BRASS[0], BRASS[1], BRASS[2], 0.14 * glint);
+    }
+  }
+}
