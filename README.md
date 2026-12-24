@@ -1111,7 +1111,14 @@ So läuft eine Etage:
   Sekunden von selbst (`SIE SUCHEN DICH!`) – suchen muss man niemanden.
 - **Aufzug.** Wer einsteigt, hinter dem schließt die Tür; die Kabine fährt, und unterwegs wählt man eine von drei
   **Verstärkungen** (die Segen des Grundspiels). Oben geht die Tür zur nächsten Etage auf: Leben, Lebenslichter,
-  Punkte, Rausch, Kern, Sonderwaffe und Verstärkungen fahren mit. Nach der obersten Etage: `GESCHAFFT!`.
+  Punkte, Magazin und Verstärkungen fahren mit. Nach der obersten Etage: `GESCHAFFT!`.
+
+**Waffe.** Man trägt eine schwere Selbstladepistole, die `ADLER .50`: acht Schuss, wer klickt, schießt so schnell, wie er drückt,
+wer die Taste hält, schießt ruhig weiter. Eine Kugel wirft einen Schläger oder Schützen um und geht durch ihn hindurch.
+Nach dem achten Schuss bleibt der Schlitten offen, und sie lädt von selbst nach; `R`, `Tab` oder die rechte Maustaste
+laden früher nach (schneller, weil noch eine Patrone im Lauf steckt). Magazine hat man vorerst ohne Ende: Munition, die Gegner fallen lassen, und
+weitere Waffen kommen noch. Das Arsenal der Gruft gibt es hier nicht: keine MG, keine Sonderwaffen, keine Kerne, keine
+Entladung und keinen Rausch.
 
 Die Bande – Menschen statt Brut, mit Schusswaffen statt Zaubern:
 
@@ -1171,9 +1178,12 @@ merkt davon nichts. **Wie man die nächste Figur baut, steht Schritt für Schrit
 [`docs/gegner-bauen.md`](docs/gegner-bauen.md)**; `npm run figur` ist die Werkstatt dazu (Vorlage, Bilderbögen, GIFs, Szenen
 aus dem Spiel, Prüfung).
 
+Auch die Pistole und die Hände des Spielers sind gebaut, nicht gemalt (`src/art/waffen/`): Flächen und ein Handskelett, in
+denselben groben Pixeln. Wie man die nächste Waffe baut, steht in **[`docs/waffen-bauen.md`](docs/waffen-bauen.md)**;
+`npm run waffe` ist die Werkstatt dazu.
+
 Statt des Altars hat jede Etage ein **Depot** (ein Stapel Kisten; ab Etage 3 zieht es mit jeder Welle in den
-Flügel um, der gerade aufgegangen ist): dort liegt von Anfang an ein Kern, nach jedem
-Schub der Verstärkung ein neuer (`KERN AM DEPOT!`). Sonderwaffen liegen aus wie in den Arenen. Was es im Turm
+Flügel um, der gerade aufgegangen ist): von dort kommen nach jeder Welle die Herzen. Was es im Turm sonst
 nicht gibt: Seelenschale und Altarsegen, Pakte, Vorzeichen, Male, Rotten, Langfinger, Brutpforten und den Fürsten.
 Bestwert und Sieg merkt sich das Spiel je Schwierigkeitsgrad, getrennt von den Arenen; freigeschaltet wird im
 Turm nichts.
@@ -1188,7 +1198,7 @@ Die Etagen:
   im Westen Garderobe und Fernsprecher, dahinter der Wintergarten mit Becken, Kois und Palmen. **Welle 2:** der
   Ostflügel mit Automatenrestaurant, Wartesaal und Wache. **Welle 3** (Lichtschalter): die Aufzughalle hinter dem
   Sonnentor, mit ziselierten Aufzugtüren und einem Schacht, der offen steht. Links und rechts des Tors fahren zwei
-  gläserne Aufzüge auf und ab. Nach vierzehn Abschüssen öffnet der Blumenladen an der Empore (Sonderwaffe und zwei
+  gläserne Aufzüge auf und ab. Nach vierzehn Abschüssen öffnet der Blumenladen an der Empore (zwei
   Herzen).
 
   Die Höhen: Straße, Empore und Wache liegen auf 2, die Aufzughalle auf 1, alles andere auf 0.
@@ -1210,7 +1220,7 @@ Die Etagen:
   Rechenzentrum mit Bandlaufwerken, Kopierraum, zwei Büros, Sitzungszimmer, Archiv. **Welle 3** (Schlüsselkarte):
   der Lichthof, drei Einheiten hoch unter einem Glasdach, mit Bäumen und Palmen, dazu die Direktion; dort fährt
   auch der Aufzug ab. Nach vierzehn Abschüssen öffnet außerdem der Sicherheitsraum hinter dem Personalbüro: darin
-  liegen eine Sonderwaffe und zwei Herzen.
+  liegen zwei Herzen.
 
   Die **Deckenhöhe** wechselt mit jedem Raum: 1,25 im Flur, 1,5 im Büro, 2 im Großraum und am Empfang, 3 im
   Lichthof und unter der Lichtdecke. Die Bürotüren sind aus Holz oder Glas und schwingen auf. Durch die
@@ -1224,7 +1234,7 @@ Die Etagen:
   Sitzungszimmern, Seminarraum und dem Aufenthaltsraum – Bar, Billard, Spielautomaten, Aquarium, Jukebox.
   **Welle 4** (Schlüsselkarte): der Präsentationssaal mit ansteigenden Reihen, Bühne, Leinwand und laufendem
   Projektor, dazu Regie und Hinterbühne; dort fährt der Aufzug ab. Nach zweiundzwanzig Abschüssen öffnet der
-  Kühlraum neben der Küche (Sonderwaffe und zwei Herzen).
+  Kühlraum neben der Küche (zwei Herzen).
 
   Hier ist der Boden nicht überall eben: Die Bühne liegt einen halben Schritt hoch, die Ränge steigen in Vierteln
   auf 1,25 an. Hinauf kommt man vorn und über die Treppe in der Mitte, hinunter überall.
@@ -1292,6 +1302,7 @@ npm run preview  # Build lokal ansehen
 npm run smoke    # Rauchtest: alle Arenen im Zeitraffer und im Bild, gegen eine Grundlinie
 npm run balance  # Balance: der Autopilot spielt in jeder Arena viele Partien im Zeitraffer
 npm run figur    # Werkstatt für gezeichnete Gegner: anlegen, ansehen, filmen, prüfen (docs/gegner-bauen.md)
+npm run waffe    # Werkstatt für Waffen in der Hand: ansehen, filmen (docs/waffen-bauen.md)
 ```
 
 Der Rauchtest braucht Playwright mit Chromium (`npm i -D playwright && npx playwright
@@ -1327,14 +1338,15 @@ selbst: die Arenen Seelenschale, Rufserie und Vorzeichen, der Turm Alarm, Schlö
 Wohin mit etwas Neuem:
 
 - **Beute des Turms**: eine zweite Klasse neben `rules/loot.ts`; `TowerRules.reward()` ruft dann sie statt `loot.falls()`.
-- **Waffen des Turms**: eigene Klassen in `weapons/`; `TowerRules.wield()` führt sie statt des Arsenals der Gruft
-  (`Game.arsenal()`), und `hud/tower.ts` zeigt sie unter `weapon` und `arsenal` statt `hud/arsenal.ts`.
-- **Kein Altar, kein Kern**: `TowerRules.surged()` und `nextWave()` legen einfach keinen mehr aus.
+- **Waffen des Turms**: eigene Klassen in `weapons/` wie `pistol.ts`; `TowerRules.wield()` führt sie statt des Arsenals der
+  Gruft (`Game.arsenal()`), und `hud/tower.ts` zeigt sie unter `weapon` und `arsenal` (`hud/pistol.ts`) statt `hud/arsenal.ts`.
+- **Klänge des Turms**: eine Datei je Sache in `klang/`; gespielt werden sie mit `sfx.play(klang)`, ohne `audio.ts` anzufassen.
+- **Ohne die Gruft**: Rausch, Kerne und Entladung hängen an `Rules.crypt`; im Turm ist es `false`.
 - **Etwas, das beide Spiele verschieden machen**, bekommt einen Namen in `Rules` bzw. `Face` und dort eine Vorgabe.
 
 Faustregel für die Größe: Neues kommt in eigene Dateien, und wächst eine über rund 1000 Zeilen, wird sie geteilt, bevor
 sie weiter wächst (Karten, Kacheln und Sprites ausgenommen). Darüber liegen noch `audio.ts`, `game/arena.ts`, `game/game.ts`,
-`gfx/renderer.ts` und `hud.ts`; dort nichts mehr anbauen, was auch daneben stehen kann (Klänge des Turms also in eine eigene Datei).
+`gfx/renderer.ts` und `hud.ts`; dort nichts mehr anbauen, was auch daneben stehen kann (Klänge des Turms also in `klang/`).
 
 ### Umbauen
 
@@ -1451,10 +1463,11 @@ src/
   hud.ts           HUD und Menüs zeichnen, soweit beide Spiele sie teilen
   hud/             was sie unterscheidet: face.ts (die Schnittstelle), arena.ts und tower.ts (je Spiel Titel, Texte,
                    Anzeigen, Radar); arsenal.ts (Waffen in der Hand, Feuerrate, Entladung, Sonderwaffe, Kern);
-                   kit.ts (Farben, Kästen, Zeilen, Schriftzug)
+                   pistol.ts (die Pistole des Turms: Hand, Feuer, Hülsen, Munition); kit.ts (Farben, Kästen, Zeilen, Schriftzug)
   input.ts         Tastatur, Maus, Touch, Gamepad
   touchpad.ts      Touch-Steuerung für Mobilgeräte (Stick, Zielfläche, Knöpfe)
   audio.ts         Effekte + adaptive Musik
+  klang/           Klänge, die eine eigene Datei haben: pistole.ts
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu die Modelle
                    der Uzis und der Sonderwaffen und Rahmen und Glas des Helm-Visiers;
                    turm.ts: die Sprites des Turmsturms (Kugeln, Schiebetür, Requisiten)
@@ -1464,6 +1477,8 @@ src/
                    puppe.ts: Gliederpuppen, aus denen Pixelbilder werden; figur.ts: ihr Skelett, die Haltungen und
                    Bewegungen; schlaeger.ts, schuetze.ts, soeldner.ts, gardist.ts, brecher.ts: Kleidung, Waffe und Posen der Bande;
                    vorlage.ts: die Vorlage für neue Figuren (nicht im Spiel)
+    waffen/        was der Spieler im Turm in Händen hält: bank.ts (Zeichner), fleisch.ts und hand.ts (Hände), waffe.ts
+                   (Bewegungen), feuer.ts (Mündungsfeuer, Rauch, Hülse), adler.ts und adler-ablauf.ts (die Pistole)
     tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (turm.ts, verwaltung.ts, forum.ts, erdgeschoss.ts: der Büroturm),
                    Geteiltes in common.ts, die Kachelnummern in ids.ts
   gfx/             Renderer, Shader, Atlas
@@ -1493,7 +1508,8 @@ src/
     weapons/       die Waffen, je eine Klasse mit Zustand, Konstanten und Verhalten (Game hält sie
                    als game.gun, game.arms …): gun.ts (MG und Uzis: Abzug, Schuss, Auto-Feuer),
                    arms.ts (Sonderwaffen: Auslegen, Aufnehmen, Flinte, Kettensäge), missiles.ts
-                   (Granaten, Plasmabolzen, Raketen), discharge.ts (Entladung und Schockwelle)
+                   (Granaten, Plasmabolzen, Raketen), discharge.ts (Entladung und Schockwelle);
+                   im Turm pistol.ts (die Pistole) und casings.ts (Hülsen und Magazine, in der Luft und am Boden)
                    Was die Kerne anrichten: cores.ts (Kettenblitz, Eissplitter, Zünder),
                    wisps.ts (Geister), blades.ts (Sägeblätter), vortex.ts (Schlünde)
     mechanics/     die Arena-Mechaniken, je eine Klasse mit Zustand, Konstanten, Update,

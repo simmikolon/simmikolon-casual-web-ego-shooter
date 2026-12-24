@@ -57,7 +57,8 @@ export class Picture {
       playing: app.mode === 'playing' && !app.bot && !app.zoo && !this.noHud,
       dashReady: app.game.dashCool <= 0 && app.game.dashT <= 0,
       dashK: 1 - app.game.dashCool / app.game.dashWait,
-      altReady: app.game.discharge.ready,
+      altReady: app.game.rules.altReady,
+      ...(app.game.rules.crypt ? null : { altName: 'LADEN' }),
     });
 
     const rage = inTitle ? 0 : clamp((app.game.heat - 0.4) / 0.6, 0, 1);

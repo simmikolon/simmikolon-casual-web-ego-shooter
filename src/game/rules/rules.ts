@@ -13,6 +13,7 @@
 import type { LightSet, Renderer } from '../../gfx/renderer';
 import { damp } from '../../core/util';
 import type { EType } from '../data/enemies';
+import { PERK_IDS, type PerkId } from '../data/perks';
 import * as W from '../data/waves';
 import type { Enemy } from '../entities';
 import type { Game } from '../game';
@@ -24,7 +25,7 @@ export interface Spot {
 }
 
 export abstract class Rules {
-  /** Was Gegner fallen lassen – vorerst in beiden Spielen dasselbe */
+  /** Was Gegner fallen lassen (ohne das Arsenal der Gruft keine Kerne) */
   readonly loot: Loot;
   /** > 0: gleich liegt eine Sonderwaffe bereit */
   protected armIn = 0;
@@ -60,6 +61,7 @@ export abstract class Rules {
   /** Ein Schub ist verbraucht, der nächste (n, ab 1) beginnt: neuer Kern, und mit dem ersten noch eine Sonderwaffe */
   surged(n: number): void {
     const g = this.g;
+    if (!this.crypt) return;
     if (!g.coreWaiting) {
       const core = g.altarCore();
       g.popup = 'KERN AM ' + this.place + '!';
@@ -124,10 +126,31 @@ export abstract class Rules {
 
   // ---------------------------------------------------------------- Waffen
 
+  /** Gibt es das Arsenal der Gruft – Rausch, Kerne, Overdrive, Sonderwaffen, Entladung? */
+  get crypt(): boolean {
+    return true;
+  }
+
+  /** Welche Segen es zu wählen gibt */
+  get perks(): readonly PerkId[] {
+    return PERK_IDS;
+  }
+
+  /** Lohnt gerade ein Druck auf die zweite Taste (Entladung)? Danach leuchtet ihr Knopf auf dem Touchscreen. */
+  get altReady(): boolean {
+    return this.g.discharge.ready;
+  }
+
+  /** 0..5: wie sehr die Musik treibt, solange gekämpft wird – unter dem Blutmond bleibt sie oben, auch wenn der Rausch gerade abgekühlt ist */
+  get drive(): number {
+    const g = this.g;
+    return Math.max(g.level - 1 + (g.overdrive > 0 ? 1 : 0), g.boss ? 3 : 0);
+  }
+
   /**
    * Jedes Bild: was der Spieler in der Hand hat und womit er es füttert. Hier das Arsenal der Gruft – MG und Uzis, die
-   * mit dem Rausch wachsen, Kerne, Sonderwaffen, Entladung. Ein Spiel mit eigenen Waffen antwortet hier selbst
-   * (gezeichnet werden sie in seinem Gesicht: hud/face.ts, `weapon` und `arsenal`).
+   * mit dem Rausch wachsen, Kerne, Sonderwaffen, Entladung. Ein Spiel mit eigenen Waffen antwortet hier selbst, sagt
+   * unter `crypt` nein und zeichnet sie in seinem Gesicht (hud/face.ts, `weapon` und `arsenal`).
    */
   wield(dt: number, fire: boolean, alt: boolean, swap: boolean): void {
     this.g.arsenal(dt, fire, alt, swap);

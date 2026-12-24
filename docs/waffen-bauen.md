@@ -1,0 +1,128 @@
+# Neue Waffen bauen
+
+So entstehen die Waffen, die man im Turmsturm in der Hand hält – und so baut man die nächste. Wie bei den Gegnern
+([`gegner-bauen.md`](gegner-bauen.md)) malt niemand Einzelbilder: Eine Waffe ist ein Bausatz aus Flächen, die Hände haben ein
+Skelett, und ein Ablauf sagt, wann was wo ist. Der Zeichner macht daraus Pixelbilder.
+
+```
+npm run waffe                                   # alle Waffen, ihre Abläufe, Zeit je Bild
+npm run waffe -- bogen adler                    # jede Bewegung Bild für Bild
+npm run waffe -- bogen adler schuss laden:4-9 --zoom 6
+npm run waffe -- gif adler                      # alle Bewegungen in Spielgeschwindigkeit
+npm run waffe -- szene                          # im Spiel gefilmt (weitere Schalter: Kopf von scripts/waffe.mjs)
+```
+
+## 1 Drei Regeln
+
+Daran sind frühere Fassungen gescheitert. Sie gelten für jede Waffe.
+
+**Gleiche Pixel wie der Rest.** Ein Punkt der Zeichnung ist im Spiel `KORN` = 2 Bildpunkte breit, so grob wie ein Gegner, der
+vor einem steht. Waffe, Hände, Mündungsfeuer, Rauch, Hülsen und die Patronen der Anzeige haben alle dieses Korn, und
+Abstände rasten darauf ein (`grid` in `hud/pistol.ts`). Fein gezeichnet wirkt eine Waffe wie ein Modell, das vor dem Spiel
+klebt – egal, wie schön sie für sich aussieht. Deshalb: eine ebene Fläche hat genau einen Ton. Keine Verläufe, keine
+Spiegelungen, keine Schrift, keine Muster unter zwei Punkten. Einzelheiten sind Linien von einem Punkt Breite (`strich`).
+
+**Der Lauf zeigt aufs Fadenkreuz.** Die Drehung in Ruhe setzt man nie von Hand. Man wählt nur den Platz, `zielen()` rechnet:
+
+```ts
+const P: V3 = [17, -9.6, 46];                        // rechts, unten, vorn (cm)
+const R = zielen(P, [0, MUENDUNG[1], 0], 98, 4);     // Laufachse, Kreuzungspunkt, Neigung
+```
+
+Die Verlängerung des Laufs läuft damit genau durch die Bildmitte. Damit man das auch *sieht*, muss die Waffe weit genug
+außen sitzen: Die Mündung liegt bei der Pistole 37 Punkte rechts und 19 unter dem Fadenkreuz. Näher an der Mitte wirkt es, als
+ziele sie daneben. `weit` (hier 98) bestimmt, wie sehr man sie von der Seite sieht: kleiner = mehr Profil. Die Anzeige hängt sie
+an die Bildmitte, nicht an den Rand – sonst stimmt es nur auf einem Schirm.
+
+**Hände sind Hände.** Sie haben ein Skelett mit echten Maßen (`hand.ts`): vier Mittelhandknochen, drei Glieder je Finger,
+Daumenballen. Eine `Handform` sagt nur, wo das Handgelenk sitzt, wohin die Hand zeigt und wie weit jeder Finger gebeugt ist.
+Nie einzelne Glieder frei in den Raum setzen: daraus werden Röhren.
+
+Links ist der gespiegelte Platz frei, für eine zweite Waffe: `x` negativ, `zielen` und `hand(…, -1, …)` können das schon.
+
+## 2 Der Weg zum Bild
+
+```
+Haltung ──▶ waffe() + hand() ──▶ Bank.zeichne() ──▶ Handwaffe.sprite() ──▶ hud/<waffe>.ts
+Werte       Flächen + Fleisch     Pixelbild          Atlas, beim ersten Mal   Ort, Licht, Feuer, Hülsen
+```
+
+| Datei in `src/art/waffen/` | Aufgabe | anfassen? |
+| --- | --- | --- |
+| `bank.ts` | der Zeichner: Flächen, Linien, Fleisch, Licht in Stufen, Schatten, Kontur; `KORN`, `zielen` | selten |
+| `fleisch.ts` | Hände als Abstandsfeld: Knochen, die weich ineinander übergehen | selten |
+| `hand.ts` | Skelett der Hand, Nägel, Arm, Ärmel, Armbanduhr | für andere Hände oder Handschuhe |
+| `waffe.ts` | aus Haltungen werden Bewegungen, aus Bewegungen Bilder auf Vorrat | nein |
+| `feuer.ts` | Mündungsfeuer, Rauch, fliegende Hülse | für andere Munition |
+| `adler.ts` | die Teile der Pistole und die Griffe der Hände | **je Waffe eine solche Datei** |
+| `adler-ablauf.ts` | ihre Haltungen und Bewegungen | **je Waffe eine solche Datei** |
+
+Dazu, je Waffe: `game/weapons/<waffe>.ts` (was sie tut), `hud/<waffe>.ts` (im Bild, Munition), `klang/<waffe>.ts`
+(Geräusche, abgespielt mit `sfx.play`). Hülsen für alle: `game/weapons/casings.ts`.
+
+## 3 Die Waffe
+
+Raum der Waffe in cm: **x rechts, y oben, z zur Mündung**, Ursprung hinten auf Höhe des Laufs. Echte Maße nehmen.
+
+| Aufruf | Form |
+| --- | --- |
+| `b.teil(q, stoff, { group, tex })` | neues Teil; liefert die Nummer `k` für alles Weitere |
+| `b.platte(k, [[z, y], …], x0, x1)` | Umriss von der Seite, quer durchgezogen. Nur nach außen gewölbt, sonst aufteilen |
+| `b.strang(k, [{ z, q: [[x, y], …] }, …])` | Querschnitt, längs durchgezogen (Schlitten, Lauf) |
+| `b.quader`, `b.rohr` | Kasten; Röhre oder Kegel |
+| `b.strich(k, a, b, stufe)` | Linie auf der Oberfläche, `stufe` heller (+) oder dunkler (−). Rillen, Fugen, Glanzkanten |
+
+- **Stoff**: `ramp` von dunkel nach hell (4–6 Töne), `blank` 0–0,6 = Härte des Lichts, `tief` = dunkler.
+- **Gruppen**: gleiche Nummer = keine Trennlinie. Die Waffe hat Nummern unter 100, die rechte Hand 100, die linke 120.
+- **Schräge Kanten** oben an Schlitten und Lauf fangen das Licht: Sie machen aus einem Kasten Metall.
+- Zwischen Rillen mindestens 1,1 cm lassen, sonst verschmieren sie.
+
+## 4 Die Hände
+
+Raum der Hand in cm: **x zur Daumenseite, y zu den Fingern, z zum Handrücken**, Ursprung = Handgelenk.
+
+```ts
+const AM_GRIFF: Handform = {
+  o: [0.3, -5.4, -7.9],              // Handgelenk (Raum der Waffe)
+  hin: [0.2, -0.19, 0.96],           // dorthin zeigt die Mittelhand
+  ruecken: [0.98, 0.04, -0.2],       // dorthin der Handrücken
+  finger: [[4, 22, 34, 0], …],       // Zeige- bis kleiner Finger: Knöchel, Mitte, Ende gebeugt; gespreizt (Grad)
+  daumen: [[…], […], […]],           // Richtung seiner drei Glieder (Raum der Hand)
+  nagel: [0.8, 0, -0.6],             // wohin der Daumennagel schaut: weg von dem, was er drückt
+};
+```
+
+- **Ort finden**: Der Knöchel des Mittelfingers liegt 9 cm vor dem Handgelenk. Erst ihn an die Waffe legen, dann zurückrechnen.
+- **Umfassen**: Die Beugungen eines Fingers ergeben zusammen gut 180°, dann liegt die Kuppe auf der anderen Seite des Griffs.
+- **Griffe** höchstens 2,6 cm breit und gut 5 cm tief, sonst reichen die Finger nicht herum.
+- `zwischen(a, b, t)` geht von einer Form in eine andere über.
+- `arm(f, handgelenk, ellbogen, uhr)`: Der Ellbogen liegt weit unter dem Bild. Er führt den Arm nach unten hinaus, nicht hinter
+  die Munitionsanzeige.
+
+## 5 Die Bewegung
+
+Eine `Haltung` ist ein Satz Werte (Ort, Drehung, Schlitten, Abzug, linke Hand …). Ein `Ablauf` hat je Wert eine eigene Spur und
+sagt, zu welchen Zeiten es ein Bild gibt:
+
+```ts
+schlitten: [[0, 0, 'gleich'], [0.03, 1], [0.075, 1, 'an'], [0.14, 0]],   // Zeit (s), Wert, wie es weitergeht
+```
+
+`weich` schwingt, `gleich` läuft gerade, `an` fällt, `ab` schnellt los, `halt` springt. Schnelle Augenblicke brauchen dichte
+Bilder (alle 0,035 s), ruhige alle 0,05–0,06 s. Haltungen neben der Ruhe schreibt man mit `neben(P, …)`: So wandert alles mit,
+wenn die Waffe einen anderen Platz bekommt.
+
+Pflicht: `ruhe`, `leer`, `ziehen`, `schuss`, `letzter` (Verschluss bleibt offen), `laden`, `ladenLeer`. Was dabei im Spiel
+geschieht (Klick, Hülse, Magazin fällt, Patronen sind drin), steht mit Zeiten in `BEATS` der Waffenklasse. Die Hülse fliegt erst, wenn
+der Verschluss offen ist.
+
+Bilder kosten rund 10 ms. Sie entstehen auf Vorrat im Titel (`Face.prepare`), der Rest nebenbei im Spiel.
+
+## 6 Fertig?
+
+- `bogen` in jeder Bewegung angesehen, groß (`--zoom 6`): Finger am Griff, keine Lücken, keine Einzelpunkte
+- `szene` neben einem Gegner angesehen: gleiches Korn, Licht passt, Hand und Munition überdecken sich nicht
+- Die Verlängerung des Laufs läuft durchs Fadenkreuz, und man sieht es
+- Hülsen und Magazin fliegen heraus und liegen am Boden; Handy quer
+- Balance: `?modus=turm&sim=4&stufe=pilger&turn=1.2&noise=0.45` (ein schwacher Schütze) gegen den Stand davor
+- `npm run smoke`: die Arenen unverändert, für den Turm die Grundlinie erneuert; README

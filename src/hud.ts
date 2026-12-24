@@ -554,10 +554,12 @@ function drawPause(r: Renderer, g: Game, ui: Ui): void {
     });
   }
   // unten die Steuerung, die man im Eifer vergisst, und die Schalter
-  const dl = 'ENTLADUNG AB x' + DISCHARGE_LEVEL;
-  if (ui.touch) footer(r, [[['KNOPF RECHTS', dl]], [['KNOPF DARUNTER', 'SPRUNG'], ['ANZEIGE ANTIPPEN', 'WAFFE']]]);
-  else if (ui.pad) footer(r, [[['B / RB', dl]], [['A / LB', 'SPRUNG'], ['RT', 'FEUERN'], ['STICK-KLICK', 'WAFFE']], null, toggles(ui)]);
-  else footer(r, [[['RECHTSKLICK / LEERTASTE', dl]], [['SHIFT / MITTLERE MAUSTASTE', 'SPRUNG'], ['TAB', 'WAFFE']], null, toggles(ui)]);
+  const F = ui.face;
+  const dl = F.rausch ? F.alt + ' AB x' + DISCHARGE_LEVEL : F.alt;
+  const swap = (key: string): [string, string][] => (F.rausch ? [[key, 'WAFFE']] : []);
+  if (ui.touch) footer(r, [[['KNOPF RECHTS', dl]], [['KNOPF DARUNTER', 'SPRUNG'], ...swap('ANZEIGE ANTIPPEN')]]);
+  else if (ui.pad) footer(r, [[['B / RB', dl]], [['A / LB', 'SPRUNG'], ['RT', 'FEUERN'], ...swap('STICK-KLICK')], null, toggles(ui)]);
+  else footer(r, [[[F.rausch ? 'RECHTSKLICK / LEERTASTE' : 'R / RECHTSKLICK', dl]], [['SHIFT / MITTLERE MAUSTASTE', 'SPRUNG'], ...swap('TAB')], null, toggles(ui)]);
 }
 
 /** Eine Karte zur Wahl: Symbol (falls es eins gibt), Name, Wirkung und rechts oben ein kurzer Zusatz */
@@ -878,13 +880,15 @@ function drawDead(r: Renderer, g: Game, ui: Ui): void {
     let cy = y + L.stats;
     keyLine(r, [['ZEIT', mmss(g.time)], ['KILLS', '' + g.kills], ui.face.reached(g)], cx, cy, DIM, LAV);
     // der größte Multikill und die gestürzten Fürsten stehen dabei, sobald es sie gab
-    const rausch: [string, string, RGB][] = [['RAUSCH', 'x' + g.bestLevel, LEVEL_COLORS[g.bestLevel]]];
+    const rausch: [string, string, RGB][] = ui.face.rausch ? [['RAUSCH', 'x' + g.bestLevel, LEVEL_COLORS[g.bestLevel]]] : [];
     if (g.bestMulti >= 3) rausch.push(['MULTIKILL', 'x' + g.bestMulti, LAV]);
     keyLine(r, rausch, cx, (cy += 10), DIM, LAV);
-    const more: [string, string, RGB][] = [
-      ['KERNE', '' + g.corePicks, LAV],
-      ['ENTLADUNGEN', '' + g.discharge.count, LAV],
-    ];
+    const more: [string, string, RGB][] = ui.face.rausch
+      ? [
+          ['KERNE', '' + g.corePicks, LAV],
+          ['ENTLADUNGEN', '' + g.discharge.count, LAV],
+        ]
+      : [];
     if (g.lord.kills > 0) more.push(['FÜRSTEN', '' + g.lord.kills, CURSE]);
     keyLine(r, more, cx, (cy += 10), DIM, LAV);
     if (L.perks >= 0) perkRow(r, g, cx, y + L.perks, 16, true);
@@ -974,6 +978,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     dim(r);
     if (!ui.selOpen) dim(r);
     const F = ui.face;
+    F.prepare?.();
     title(r, F.title, TITLE_Y, 4, F.titleCol[0], F.titleCol[1], ui.clock);
     tagline(r, [[F.motto, LAV]], TITLE_SUB_Y);
     // (die Tafel ist so breit wie der längste Kniff)
@@ -981,16 +986,16 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     arenaCard(r, ui);
     mainMenu(r, ui);
     // Fußzeile: die Steuerung, darunter abwechselnd ein Kniff des Spiels
-    if (ui.touch) footer(r, [[['LINKS', 'LAUFEN'], ['RECHTS', 'ZIELEN + FEUERN']], [['KNÖPFE RECHTS', 'ENTLADUNG UND SPRUNG']]]);
+    if (ui.touch) footer(r, [[['LINKS', 'LAUFEN'], ['RECHTS', 'ZIELEN + FEUERN']], [['KNÖPFE RECHTS', F.alt + ' UND SPRUNG']]]);
     else if (ui.pad)
       footer(r, [
         [['STICKS', 'LAUFEN UND ZIELEN'], ['RT', 'FEUERN']],
-        [['A', 'SPRUNG'], ['B', 'ENTLADUNG'], ['START', 'PAUSE']],
+        [['A', 'SPRUNG'], ['B', F.alt], ['START', 'PAUSE']],
       ]);
     else
       footer(r, [
         [['WASD', 'LAUFEN'], ['MAUS', 'ZIELEN'], ['SHIFT', 'SPRUNG']],
-        [['LINKSKLICK', 'FEUERN'], ['RECHTSKLICK', 'ENTLADUNG']],
+        [['LINKSKLICK', 'FEUERN'], ['RECHTSKLICK', F.alt]],
       ]);
     const tips = F.tips(ui);
     const tp = (ui.clock / 4) % tips.length;

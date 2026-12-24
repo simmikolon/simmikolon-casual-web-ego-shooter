@@ -84,6 +84,8 @@ export const ARENA_FACE: Face = {
   reached: (g) => ['WELLE', '' + g.wave],
   won: null,
 
+  alt: 'ENTLADUNG',
+  rausch: true,
   weapon: drawHands,
   arsenal: drawArsenal,
 

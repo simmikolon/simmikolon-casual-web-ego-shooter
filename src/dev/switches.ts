@@ -20,9 +20,9 @@ export const testCore = ((k) => (k in CORES ? (k as CoreKind) : null))(params.ge
 const testArm = ((k) => (k in WEAPONS ? (k as WeaponKind) : null))(params.get('waffe') ?? '');
 const noArms = params.get('waffe') === 'aus';
 export const armTest = (g: Game, give: boolean): void => {
-  g.arms.none = noArms;
+  g.arms.none ||= noArms;
   g.arms.only = testArm;
-  if (testArm && give) g.arms.take(testArm);
+  if (testArm && give && !g.arms.none) g.arms.take(testArm);
 };
 /** Zum Testen: ?nur=toad lässt nur diese Art nachkommen, ?ohne=wraith,slime lässt diese Arten weg. */
 export const testBrood = (g: Game): void => {

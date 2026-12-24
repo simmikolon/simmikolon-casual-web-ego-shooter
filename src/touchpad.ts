@@ -16,8 +16,9 @@ export interface PadState {
   /** Sprung bereit bzw. wie weit er wieder aufgeladen ist (0..1) */
   dashReady: boolean;
   dashK: number;
-  /** Entladung bereit (ab x3) */
+  /** Entladung bereit (ab x3) – oder was die zweite Taste sonst bewirkt; dann steht dabei, wie es heißt */
   altReady: boolean;
+  altName?: string;
 }
 
 const CSS = `
@@ -164,6 +165,9 @@ export class TouchLayer {
     this.cross.style.transform = `translateX(${cx}px)`;
 
     this.alt.classList.toggle('ready', s.altReady);
+    const name = this.alt.querySelector('.lbl')!,
+      says = s.altName ?? 'ENTLADUNG';
+    if (name.textContent !== says) name.textContent = says;
     this.dash.classList.toggle('ready', s.dashReady);
     this.dash.style.setProperty('--k', String(Math.max(0, Math.min(1, s.dashK))));
   }

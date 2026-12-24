@@ -1,29 +1,35 @@
 // Die Regeln des Turms: statt Wellen ohne Ende hat jede Etage eine Besatzung. Posten stehen von Anfang an da; schlägt
 // einer Alarm, rückt durch die Treppenhäuser Verstärkung nach. Ist die letzte Welle der Etage überstanden, ist der
 // Aufzug frei, und in der Kabine gibt es eine Verstärkung zur Wahl. Kein Altar, keine Seelenschale, kein Fürst, keine
-// Vorzeichen: Kerne und Herzen liegen am Depot.
+// Vorzeichen; Herzen kommen vom Depot.
 //
 // Der Weg durch die Etage – Posten, Alarm, Schlösser, Stromausfall, Lichtschalter, Aufzug – steht in mechanics/tower.ts
 // (hier: way), die Etagen selbst in game/tower/, die Bande in ai/gang.ts.
 //
-// Beute und Waffen sind vorerst die der Arenen. Bekommt der Turm eigene, antwortet er hier selbst: reward, wield, layArm
-// (rules.ts) – und in hud/tower.ts mit dem, was davon zu sehen ist.
+// Das Arsenal der Gruft gibt es hier nicht (crypt): man trägt eine Pistole (weapons/pistol.ts, im Bild hud/pistol.ts).
+// Munition, die Gegner fallen lassen, und weitere Waffen kommen noch: dann in reward und wield.
 import type { FloorDef, FloorWave } from '../arena-def';
 import type { Enemy } from '../entities';
 import type { Game } from '../game';
 import type { LightSet, Renderer } from '../../gfx/renderer';
 import { BLOOD, PLAYER_R, S_DYING, WHITE } from '../common';
 import type { EType } from '../data/enemies';
+import { PERK_IDS, type PerkId } from '../data/perks';
 import { Tower } from '../mechanics/tower';
 import { floorName } from '../tower';
+import { Pistol } from '../weapons/pistol';
 import { Rules, type Spot } from './rules';
 
 /** Sind nur noch ahnungslose Posten übrig, machen sie sich nach so vielen Sekunden selbst auf die Suche */
 const POSTS_SEEK = 9;
+/** Segen, die nur mit Rausch, Kernen und Entladung etwas taugen */
+const CRYPT_PERKS: readonly PerkId[] = ['calm', 'core', 'echo', 'chill'];
+const TOWER_PERKS = PERK_IDS.filter((id) => !CRYPT_PERKS.includes(id));
 
 export class TowerRules extends Rules {
   /** der Weg durch die Etage */
   readonly way: Tower;
+  readonly pistol: Pistol;
   /** so lange (s) ist außer ahnungslosen Posten niemand mehr übrig */
   private quietT = 0;
 
@@ -33,6 +39,7 @@ export class TowerRules extends Rules {
   ) {
     super(g);
     this.way = new Tower(g, floor);
+    this.pistol = new Pistol(g);
   }
 
   get place(): string {
@@ -40,6 +47,7 @@ export class TowerRules extends Rules {
   }
 
   override init(): void {
+    this.g.arms.none = true;
     this.way.init();
   }
 
@@ -48,7 +56,9 @@ export class TowerRules extends Rules {
     const g = this.g;
     const from = prev.rules;
     const at = this.floor.arrive;
-    if (!(from instanceof TowerRules) || !at) return;
+    if (!(from instanceof TowerRules)) return;
+    this.pistol.inherit(from.pistol);
+    if (!at) return;
     const out = from.floor.exit;
     const x = prev.x - out.x + at.x,
       z = prev.z - out.z + at.z;
@@ -56,7 +66,35 @@ export class TowerRules extends Rules {
   }
 
   override update(dt: number): void {
+    this.pistol.settle(dt);
     this.way.update(dt);
+  }
+
+  // ---------------------------------------------------------------- Waffen
+
+  override get crypt(): boolean {
+    return false;
+  }
+
+  override get perks(): readonly PerkId[] {
+    return TOWER_PERKS;
+  }
+
+  /** Die zweite Taste und die zum Wechseln laden beide nach */
+  override wield(dt: number, fire: boolean, alt: boolean, swap: boolean): void {
+    const g = this.g;
+    if (!g.director.idle) g.frost = Math.max(0, g.frost - dt);
+    this.pistol.update(dt, fire, alt || swap);
+  }
+
+  override get altReady(): boolean {
+    return this.pistol.canReload;
+  }
+
+  /** Unentdeckt schleicht sie, nach dem Alarm treibt sie – umso mehr, je mehr hinter einem her sind */
+  override get drive(): number {
+    if (!this.way.alarm) return 0;
+    return Math.min(4, 2 + this.g.enemies.reduce((n, e) => n + (e.post || e.state === S_DYING ? 0 : 1), 0) * 0.25);
   }
 
   // ---------------------------------------------------------------- Die Welle
@@ -86,14 +124,10 @@ export class TowerRules extends Rules {
     g.bannerSubCol = def.tipCol ?? WHITE;
     g.bannerT = n === 0 ? 4.5 : 3.4;
     if (n > 0) g.sfx.wave();
-    this.armIn = 0;
-    this.layArm();
     const cost = w.plan.cost * g.diff.flow;
     let posts = 0;
     for (const e of g.enemies) if (e.post && e.state !== S_DYING) posts += e.def.cost;
     D.fund(cost, cost + posts);
-    // am Depot liegt von Anfang an ein Kern bereit
-    if (!g.coreWaiting) g.altarCore();
   }
 
   /** Solange kein Posten Alarm geschlagen hat, rückt niemand nach */
@@ -135,7 +169,6 @@ export class TowerRules extends Rules {
 
   /** Eine kurze Atempause bis zur nächsten Welle – nach der letzten ist die Etage gesichert, und der Aufzug gibt die Fahrt frei. */
   cleared(): number {
-    this.armIn = 0;
     return this.way.waveDone();
   }
 
@@ -151,7 +184,7 @@ export class TowerRules extends Rules {
 
   // ---------------------------------------------------------------- Orte, Alarm, Licht
 
-  /** Das Depot, an dem gerade die Kerne liegen: jede Welle kann ihr eigenes haben */
+  /** Das Depot, von dem gerade die Herzen kommen: jede Welle kann ihr eigenes haben */
   override get altar(): Spot {
     return (this.way.wave < 0 ? null : this.now.depot) ?? this.g.arena.def.altar;
   }
@@ -196,6 +229,7 @@ export class TowerRules extends Rules {
   }
 
   override draw(r: Renderer, time: number, rx: number, rz: number): void {
+    this.pistol.cases.draw(r, rx, rz);
     this.way.draw(r, time, rx, rz);
   }
 

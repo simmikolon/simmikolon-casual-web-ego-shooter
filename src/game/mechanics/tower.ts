@@ -437,7 +437,7 @@ export class Tower {
     for (const l of this.locks) {
       if (l.open || l.def.kills === undefined || this.kills < l.def.kills) continue;
       this.unlock(l);
-      this.g.introQueue.push({ title: l.def.name + ' IST OFFEN', tip: 'DORT LIEGT EINE SONDERWAFFE', col: OPEN, time: INTRO_TIME });
+      this.g.introQueue.push({ title: l.def.name + ' IST OFFEN', tip: 'DORT LIEGT, WAS DU BRAUCHST', col: OPEN, time: INTRO_TIME });
     }
   }
 
@@ -455,7 +455,6 @@ export class Tower {
     this.post(l.def.posts);
     if (l.def.gift) {
       const { x, z } = l.def.gift;
-      if (!g.arms.none) g.arms.spawn(undefined, l.def.gift);
       for (const dx of [-0.7, 0.7]) g.pickups.push({ x: x + dx, y: 0.28, z: z + 0.6, kind: 'heart', core: 'split', t: 0, ttl: 90, orbit: false, homing: false });
     }
     g.sfx.unbolt();

@@ -2,16 +2,16 @@
 // unentdeckt, Alarm, Schlüsselkarte, Stromausfall, Lichtschalter, der Weg zum Aufzug. Was den Turm im Ablauf ausmacht,
 // steht in game/rules/tower.ts.
 //
-// Waffen und Munition zeigt er vorerst wie die Arenen. Bekommt er eigene, kommen sie hier unter weapon und arsenal.
+// Waffe und Munition zeichnet hud/pistol.ts.
 import { CORES } from '../game/data/arms';
 import type { Game } from '../game/game';
 import { towerOf } from '../game/rules';
 import { FLOORS, floorName, TOWER_HOUSE, TOWER_NAME } from '../game/tower';
 import type { RGB } from '../gfx/renderer';
 import type { Ui } from '../hud';
-import { drawArsenal, drawHands } from './arsenal';
 import type { Face } from './face';
 import { BLOOD, CYAN, DIM, EMBER, INK, LAV, OFF, radarSpot, YELLOW } from './kit';
+import { drawAmmo, drawPistol, preparePistol } from './pistol';
 
 /** Das Bernstein seines Schriftzugs, das Grün des freien Aufzugs */
 const TOWER: RGB = [1, 0.72, 0.3];
@@ -43,7 +43,8 @@ export const TOWER_FACE: Face = {
     ['NACH DEM ALARM KOMMT VERSTÄRKUNG DURCHS TREPPENHAUS', EMBER],
     ['ETAGE GESICHERT: DER AUFZUG FÄHRT NACH OBEN', LIFT],
     ['IM AUFZUG WÄHLST DU EINE VERSTÄRKUNG', CORES.arc.col],
-    ['KERNE UND HERZEN LIEGEN AM DEPOT BEREIT', CORES.pull.col],
+    ['ACHT SCHUSS IM MAGAZIN - LADE NACH, SOLANGE DU DECKUNG HAST', TOWER],
+    ['SCHNELL GEKLICKT SCHIESST SCHNELL - RUHIG GEZIELT TRIFFT', CYAN],
   ],
   level: 'ETAGE',
   from: 'START AUF',
@@ -74,8 +75,11 @@ export const TOWER_FACE: Face = {
   reached: (g) => ['ETAGE', floorOf(g) === 0 ? 'EG' : '' + floorOf(g)],
   won: { line: 'DER ' + TOWER_HOUSE + ' IST WIEDER FREI', col: LIFT, edge: [0.05, 0.4, 0.3] },
 
-  weapon: drawHands,
-  arsenal: drawArsenal,
+  alt: 'NACHLADEN',
+  rausch: false,
+  prepare: preparePistol,
+  weapon: drawPistol,
+  arsenal: drawAmmo,
   gauge: () => 37,
 
   where(g) {

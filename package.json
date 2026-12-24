@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "smoke": "node scripts/smoke.mjs",
     "balance": "node scripts/balance.mjs",
-    "figur": "node scripts/figur.mjs"
+    "figur": "node scripts/figur.mjs",
+    "waffe": "node scripts/waffe.mjs"
   },
   "devDependencies": {
     "typescript": "^7.0.2",

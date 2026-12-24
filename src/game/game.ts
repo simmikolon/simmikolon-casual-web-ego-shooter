@@ -637,7 +637,7 @@ export class Game {
 
   /** Gibt es noch einen Segen, der sich wählen ließe? */
   get perkLeft(): boolean {
-    return PERK_IDS.some((id) => this.perks[id] < PERKS[id].max);
+    return this.rules.perks.some((id) => this.perks[id] < PERKS[id].max);
   }
 
   /** Wartet über dem Altar ein Segen? */
@@ -1308,7 +1308,7 @@ export class Game {
   offer(why: Game['choiceWhy']): void {
     if (this.dead) return;
     this.choiceWhy = why;
-    const pool = PERK_IDS.filter((id) => this.perks[id] < PERKS[id].max);
+    const pool = this.rules.perks.filter((id) => this.perks[id] < PERKS[id].max);
     for (let i = pool.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [pool[i], pool[j]] = [pool[j], pool[i]];
@@ -1344,6 +1344,7 @@ export class Game {
   }
 
   addHeat(v: number): void {
+    if (!this.rules.crypt) return;
     this.heat = Math.min(1, this.heat + v);
     this.sinceKill = 0;
     const lv = levelOf(this.heat);

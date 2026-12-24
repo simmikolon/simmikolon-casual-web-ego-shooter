@@ -14,6 +14,14 @@ const BASS: number[][] = [
 const CHORD: number[] = [0, 0, 5, 1];
 const ARP: number[] = [12, 15, 19, 24, 19, 15, 22, 19, 12, 15, 19, 27, 24, 19, 15, 19];
 
+/** Die Bausteine für Klänge, die in eigenen Dateien stehen (klang/): Zeitpunkt, Ausgang, Ton und Rauschen */
+export interface Kit {
+  t: number;
+  out: AudioNode;
+  tone: (type: OscillatorType, f0: number, f1: number, t: number, dur: number, peak: number, out: AudioNode, attack?: number) => void;
+  burst: (filter: BiquadFilterType, freq: number, q: number, t: number, dur: number, peak: number, out: AudioNode, freqEnd?: number) => void;
+}
+
 export class Audio {
   private ctx: AudioContext | null = null;
   private master!: GainNode;
@@ -308,6 +316,12 @@ export class Audio {
     g.connect(out);
     s.start(t, Math.random() * 0.9);
     s.stop(t + dur * 1.05 + 0.05);
+  }
+
+  /** Spielt einen Klang aus einer eigenen Datei (klang/) – solange der Ton noch nicht läuft, geschieht nichts. */
+  play<A extends unknown[]>(sound: (k: Kit, ...a: A) => void, ...a: A): void {
+    if (!this.ctx) return;
+    sound({ t: this.ctx.currentTime, out: this.sfxBus, tone: this.tone.bind(this), burst: this.burst.bind(this) }, ...a);
   }
 
   // ---------------------------------------------------------------- Effekte

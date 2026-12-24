@@ -54,7 +54,14 @@ export interface Face {
   /** Lässt sich das Spiel gewinnen: die Zeile auf der Karte und die Farben */
   won: { line: string; col: RGB; edge: RGB } | null;
 
+  /** Jedes Bild im Titel: was sich schon vorab zeichnen lässt */
+  prepare?(): void;
+
   // ---- im Spiel
+  /** Was die zweite Taste bewirkt */
+  alt: string;
+  /** Gibt es Rausch, Kerne, Entladung und Sonderwaffen? (Steuerung und Ergebnis nennen sie nur dann) */
+  rausch: boolean;
   /** Was der Spieler in Händen hält, und die Anzeigen dazu (unten rechts) */
   weapon(f: Frame): void;
   arsenal(f: Frame): void;
