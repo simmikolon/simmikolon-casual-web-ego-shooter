@@ -4,7 +4,6 @@
 import { Renderer } from './gfx/renderer';
 import { buildAtlas } from './gfx/atlas';
 import { buildTiles } from './art/tiles';
-import { T } from './art/tiles/ids';
 import { buildSprites } from './art/sprites';
 import { turmSprites } from './art/turm';
 import { buildFont } from './art/font';
@@ -54,7 +53,7 @@ function boot(): void {
     showArt(canvas, tiles.list, atlas);
     return;
   }
-  r.setTiles(tiles.data, T.COUNT);
+  r.setTiles(tiles.data);
   r.setAtlas(atlas);
 
   const audio = new Audio();

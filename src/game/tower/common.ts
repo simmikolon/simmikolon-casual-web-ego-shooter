@@ -42,6 +42,7 @@ export function checkFloor(plan: FloorPlan, def: ArenaDef): ArenaDef {
   for (const d of [def.altar, ...f.waves.flatMap((w) => w.depot ?? [])]) if (!square(d.x, d.z, 1, 'B') || !(plan.free(d.x + 1, d.z) || plan.free(d.x, d.z + 1))) bad('Depot', d.x, d.z);
   for (const p of [...f.posts, ...(f.locks ?? []).flatMap((l) => l.posts ?? [])]) if (!plan.free(p.x, p.z)) bad('Posten', p.x, p.z);
   for (const l of f.locks ?? []) {
+    if (l.fuse && !plan.free(l.fuse.x, l.fuse.z)) bad('Sicherungskasten', l.fuse.x, l.fuse.z);
     for (const d of l.doors) if (plan.at(Math.floor(d.x), Math.floor(d.z)) !== 'D') bad('Schloss ' + l.name, d.x, d.z);
     if (l.gift && !plan.free(l.gift.x, l.gift.z)) bad('Fund', l.gift.x, l.gift.z);
   }

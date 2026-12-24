@@ -1069,15 +1069,16 @@ Himmel.
 Ein zweiter Modus neben den Arenen – eine Probe, ob die Engine auch ein anderes Spiel trägt als Wellen in einer
 Gruft. Der Zenit-Turm, ein Bürohochhaus bei Nacht, ist von einer bewaffneten Bande besetzt; man kommt mit dem
 Aufzug an und kämpft sich Etage für Etage nach oben. **Jede Etage ist eine Arena mit Anfang und Ende**: wer sie
-gesichert hat, fährt weiter. Bisher gibt es drei Etagen: das Großraumbüro, die Chefetage und die Verwaltung.
+gesichert hat, fährt weiter. Bisher gibt es vier Etagen: das Großraumbüro, die Chefetage, die Verwaltung und
+das Forum.
 
 Im Titel wählt die Zeile `MODUS` zwischen `ARENEN` und `TURMSTURM` (wird gemerkt); die Karte darüber wählt dann
-die Etage, auf der man beginnt. `?modus=turm` startet gleich im Turm, `&etage=3` auf der dritten Etage.
+die Etage, auf der man beginnt. `?modus=turm` startet gleich im Turm, `&etage=4` auf der vierten Etage.
 
 So läuft eine Etage:
 
 - **Ankunft.** Die Aufzugtür fährt auf. Auf der Etage stehen **Posten** (elf auf der ersten, fünfzehn auf der
-  zweiten, zehn im offenen Teil der dritten). Sie ahnen nichts, bis einer den Spieler sieht (bis 13 Schritt, auch über Möbel hinweg), ihn schießen
+  zweiten, je zehn im offenen Teil der dritten und vierten). Sie ahnen nichts, bis einer den Spieler sieht (bis 13 Schritt, auch über Möbel hinweg), ihn schießen
   hört (bis 15 Schritt), getroffen wird oder ihn auf gut 4 Schritt bei sich hat. Wer aufschreckt, ruft die
   Kameraden im Umkreis von 8,5 Schritt. Unter der Etagennummer steht `UNENTDECKT` bzw. wie viele Posten noch
   nichts ahnen – man kann sich also aussuchen, wo der Kampf beginnt.
@@ -1085,15 +1086,20 @@ So läuft eine Etage:
   Schüben, bis das Kontingent der Welle erschöpft ist (die Leiste unter der Etagennummer zeigt, wie viel noch
   aussteht). Sie kommt durch die Treppenhäuser (rotes Warnlicht, nach dem Alarm ein Kreuz auf dem Radar) –
   möglichst nicht durch eines, vor dem man gerade steht (näher als 6,5 Schritt oder mit freier Sicht darauf).
-- **Wellen.** Eine Etage hat so viele Wellen, wie ihre Nummer sagt: die erste eine, die zweite zwei, die dritte
-  drei (`ETAGE 3 - WELLE 2/3` oben im Bild). Ist eine überstanden, fliegen Herzen heran, und nach sechs Sekunden
+- **Wellen.** Eine Etage hat so viele Wellen, wie ihre Nummer sagt: die erste eine, die vierte
+  vier (`ETAGE 4 - WELLE 2/4` oben im Bild). Ist eine überstanden, fliegen Herzen heran, und nach sechs Sekunden
   rückt die nächste an – sofort mit Alarm (`VERSTÄRKUNG!`), wenn kein neuer Posten mehr auf der Etage steht.
 - **Verriegelte Flügel** (ab Etage 3). Manche Türen sind Sicherheitstüren mit rotem Licht. Wer davor steht,
-  erfährt, was ihnen fehlt. Es gibt drei Arten: sie öffnen **nach einer Welle**, **nach einer Zahl von
-  Abschüssen** (der Zähler steht unter der Etagennummer) oder **mit einer Schlüsselkarte**, die der Letzte einer
-  Welle fallen lässt. Karte und passende Tür tragen einen Pfeil und blinken auf dem Radar; die nächste Welle
+  erfährt, was ihnen fehlt. Es gibt vier Arten: sie öffnen **nach einer Welle**, **nach einer Zahl von
+  Abschüssen** (der Zähler steht unter der Etagennummer), **mit einer Schlüsselkarte**, die der Letzte einer
+  Welle fallen lässt, oder **wenn der Strom zurück ist** (siehe unten). Karte und passende Tür tragen einen Pfeil und blinken auf dem Radar; die nächste Welle
   beginnt erst, wenn die Karte benutzt ist. Hinter einer Tür, die aufgeht, stehen frische Posten – und aus einem
   Flügel, der noch zu ist, kommt weder Verstärkung noch liegt dort Beute.
+- **Stromausfall** (Etage 4). Nach der zweiten Welle erlöschen die Leuchten der ganzen Etage: es bleiben die
+  Taschenlampe (sie geht von selbst an), das Licht der Stadt und die Notschilder. Im Technikraum hinter der Küche
+  hängt der **Sicherungskasten**. Neun Sekunden muss man davor stehen (`SICHERUNGEN 40% - HALTE DIE STELLUNG`);
+  wer weggeht, verliert langsam wieder, was er geschafft hat. Der Lärm lockt sechs Mann an, die einer nach dem
+  anderen durch die Treppenhäuser kommen. Dann geht das Licht an – und mit ihm die Türen des Tagungsflügels.
 - **Gesichert.** Ist nach der letzten Welle niemand mehr übrig, heißt es `ETAGE GESICHERT`, und vom Depot fliegen Herzen heran. Der
   Aufzug nach oben, bis dahin verriegelt (rotes Licht über der Tür), ist jetzt frei: grünes Licht, ein Pfeil vor
   der Tür, ein blinkender Punkt auf dem Radar. Posten, die bis zuletzt nichts gemerkt haben, kommen nach neun
@@ -1115,7 +1121,7 @@ Möbel halten keine Kugel auf** – Schreibtische, Tresen, Sofas, Kisten, weder 
 **hohe sind Deckung**: Stellwände, Schränke, Kopierer, Automaten und die Säulen. Wer fällt, sackt zusammen, statt
 in Pixel zu zerfallen.
 
-Statt des Altars hat jede Etage ein **Depot** (ein Stapel Kisten; auf Etage 3 zieht es mit jeder Welle in den
+Statt des Altars hat jede Etage ein **Depot** (ein Stapel Kisten; ab Etage 3 zieht es mit jeder Welle in den
 Flügel um, der gerade aufgegangen ist): dort liegt von Anfang an ein Kern, nach jedem
 Schub der Verstärkung ein neuer (`KERN AM DEPOT!`). Sonderwaffen liegen aus wie in den Arenen. Was es im Turm
 nicht gibt: Seelenschale und Altarsegen, Pakte, Vorzeichen, Male, Rotten, Langfinger, Brutpforten und den Fürsten.
@@ -1147,9 +1153,24 @@ Die Etagen:
   Lichthof und unter der Lichtdecke. Die Bürotüren sind aus Holz oder Glas und schwingen auf. Durch die
   Innenfenster (Brüstung, darüber eine Scheibe) sieht man – und schießt man – in beide Richtungen.
 
-Abstimmung (Zeitraffer, nur grob gemessen): Der Bot schafft alle drei Etagen als Templer in jeder von 12 Partien,
+- **Etage 4, Forum** (das Geschoss für Besucher): Aus dem Aufzug tritt man in einen niedrigen Vorraum und von dort
+  unter ein Glasdach, vier Einheiten hoch. **Welle 1:** die Lobby aus rosa Granit und Messing mit Wasserbecken,
+  Wasserfall, Palmeninsel, Kronleuchter und Empfang; dazu die Waschräume für Damen und Herren – weiße Kacheln,
+  Spiegel, Kabinen (manche besetzt), Urinale – und die Umkleide mit Duschen. **Welle 2:** die Cafeteria mit Ausgabe,
+  Durchreiche und Küche, dahinter der Technikraum. **Welle 3** (Strom): der Tagungsflügel mit Foyer, zwei
+  Sitzungszimmern, Seminarraum und dem Aufenthaltsraum – Bar, Billard, Spielautomaten, Aquarium, Jukebox.
+  **Welle 4** (Schlüsselkarte): der Präsentationssaal mit ansteigenden Reihen, Bühne, Leinwand und laufendem
+  Projektor, dazu Regie und Hinterbühne; dort fährt der Aufzug ab. Nach zweiundzwanzig Abschüssen öffnet der
+  Kühlraum neben der Küche (Sonderwaffe und zwei Herzen).
+
+  Hier ist der Boden nicht überall eben: Die Bühne liegt einen halben Schritt hoch, die Ränge steigen in Vierteln
+  auf 1,25 an. Hinauf kommt man vorn und über die Treppe in der Mitte, hinunter überall.
+
+Abstimmung (Zeitraffer, nur grob gemessen): Der Bot schafft die ersten drei Etagen als Templer in jeder von 12 Partien,
 in knapp vier Minuten. Als mäßiger Schütze (`&turn=1.2&noise=0.45`) schafft er sie als Pilger in 17 von 18 Partien
 (knapp sechs Minuten, im Mittel 238 Schaden eingesteckt); beginnt er gleich auf Etage 3, sind es 10 von 12.
+Etage 4 für sich allein: 8 von 8, als Templer in knapp drei Minuten, als mäßiger Pilger in gut vier (dabei rund 420
+Schaden eingesteckt).
 
 **Was die Probe gezeigt hat.** Die Engine trägt das andere Spiel: Renderer, Licht, Kacheln und Sprites,
 Kollision und Wegfindung, Geschosse, Waffen, Kerne, Segen und der Zeitraffer laufen, wie sie sind. Anzufassen
@@ -1165,6 +1186,9 @@ waren nur die Stellen, an denen „endlose Wellen in einer Arena“ fest verdrah
   Vorwarnung, Kugeln als neue Geschossart.
 - **Türen**: verriegelbar (`Arena.lockDoor()` – eine verriegelte Tür zählt für Wege, Beute und Verstärkung als
   Wand) und als Schiebetür (`ArenaDef.doorSlide`) oder Flügeltür (`ArenaDef.doorLook`) gezeichnet.
+- **Kacheln**: Alle Arenen und Etagen zusammen brauchen über 600; in die Textur der Grafikkarte kommen mit jeder
+  Karte nur noch die, die sie benutzt (`Renderer.setLevel()`). Kacheln, die am Stromnetz hängen (`MAINS` in
+  `tiles/index.ts`), tragen ein eigenes Leuchten und gehen mit ihm aus.
 - **Innenräume**: Möbel unter einer Decke brauchten eine Angabe, wie hoch die Decke über ihnen hängt
   (`CellType.roofY`), sobald ein Möbel keinen freien Nachbarn hat (der lange Tisch im Sitzungssaal). Dieselbe
   Angabe setzt die Stürze, wo eine hohe Decke über einem Möbel an eine niedrige stößt.
@@ -1177,14 +1201,14 @@ Schwierigkeitsgrade, die Musik.
 
 Eine neue Etage ist eine Datei in `src/game/tower/` (Vorbild: `etage1.ts`) und ein Eintrag in `FLOORS`
 (`tower/index.ts`). Den Grundriss setzt man aus Rechtecken zusammen (`FloorPlan` in `tower/kit.ts`: `box()` für
-Räume und Wände, `roof()` für Deckenhöhen, `put()`, `stamp()`, `desk()`, `plant()`, `bed()` für Möbel und Beete,
+Räume und Wände, `roof()` für Deckenhöhen, `raise()` für höher liegende Böden, `put()`, `stamp()`, `desk()`, `plant()`, `bed()` für Möbel und Beete,
 `door()`, `leaf()` und `pane()` für Türen und Innenfenster, `lamp()` und `grid()` für Leuchten); dazu kommt
 `tower` (`FloorDef`): Nummer, die Wellen mit Umfang und Besetzung, die Posten, die Treppenhäuser, die Kabinen der
-beiden Aufzüge und, wenn es welche gibt, die verriegelten Flügel (`locks`: Türen, Bedingung `wave`, `kills` oder
-`card`, die Posten dahinter). `checkFloor()` meldet beim Laden, wenn Start, Posten, Treppenhaus, Aufzug, Schloss
+beiden Aufzüge und, wenn es welche gibt, die verriegelten Flügel (`locks`: Türen, Bedingung `wave`, `kills`, `card`
+oder `fuse`, die Posten dahinter). `checkFloor()` meldet beim Laden, wenn Start, Posten, Treppenhaus, Aufzug, Schloss
 oder Depot nicht dort liegen, wo sie sollen. Zum Ansehen eines Raums: `&zoo=leer&at=x,z,Grad`, dazu
-`&tueren=auf` für die verriegelten Flügel. Die Kacheln stehen in `src/art/tiles/turm.ts` und `verwaltung.ts`, die
-Sprites (Bande, Türen, Requisiten) in `src/art/turm.ts` und `verwaltung.ts`. Sie werden im Sprite-Atlas hinter alle übrigen gepackt
+`&tueren=auf` für die verriegelten Flügel. Die Kacheln stehen in `src/art/tiles/turm.ts`, `verwaltung.ts` und
+`forum.ts`, die Sprites (Bande, Türen, Requisiten) in den gleichnamigen Dateien unter `src/art/`. Sie werden im Sprite-Atlas hinter alle übrigen gepackt
 (`buildAtlas(…, late)`), damit kein Sprite des Grundspiels seinen Platz wechselt.
 
 ## Entwickeln
@@ -1216,7 +1240,7 @@ Framework und `dist` als Ausgabeordner.
 
 Wer Code umzieht, ohne das Spiel zu ändern, hat zwei Netze:
 
-- **Rauchtest** (`npm run smoke`): 38 Fälle (sechs davon für den Turmsturm), die Partien als Zahlen, dazu Bilder. Weicht er nach einem
+- **Rauchtest** (`npm run smoke`): 39 Fälle (sieben davon für den Turmsturm), die Partien als Zahlen, dazu Bilder. Weicht er nach einem
   reinen Umbau ab, ist der Umbau falsch – die Grundlinie schreibt man nur nach einer gewollten Änderung
   am Spiel neu. Bilder vergleicht er nur auf dem Rechner, von dem die Grundlinie stammt („anderer Rechner“:
   dann zählen die Spielstände). Er nimmt auch Namen von Fällen (`npm run smoke -- sim-gruft bild-gruft`).
@@ -1331,8 +1355,9 @@ src/
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu die Modelle
                    der Uzis und der Sonderwaffen und Rahmen und Glas des Helm-Visiers;
                    turm.ts: die Sprites des Turmsturms (Bande, Schiebetür, Requisiten)
-                   verwaltung.ts: ... und die des Achtzigerjahre-Büros (Türen, Bäume, Terminals)
-    tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (turm.ts, verwaltung.ts: der Büroturm),
+                   verwaltung.ts: ... die des Achtzigerjahre-Büros (Türen, Bäume, Terminals)
+                   forum.ts: ... und die des Forums (Waschräume, Küche, Aufenthaltsraum, Bühne)
+    tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (turm.ts, verwaltung.ts, forum.ts: der Büroturm),
                    Geteiltes in common.ts, die Kachelnummern in ids.ts
   gfx/             Renderer, Shader, Atlas
   game/
@@ -1343,7 +1368,7 @@ src/
     arena-def.ts   wie eine Arena beschrieben wird (ArenaDef und ihre Teile)
     arenas/        die Karten: je Arena eine Datei, ARENAS in index.ts,
                    Lichtfarben und Fackeln in common.ts
-    tower/         Turmsturm: die Etagen (etage1.ts bis etage3.ts; FLOORS in index.ts), der Baukasten
+    tower/         Turmsturm: die Etagen (etage1.ts bis etage4.ts; FLOORS in index.ts), der Baukasten
                    für Grundrisse (kit.ts) und was die Etagen teilen (common.ts)
     data/          Tabellen: Monster, Fürsten, Male, Rotten (enemies.ts),
                    Rausch-Stufen, Sonderwaffen, Kerne (arms.ts), Segen und
@@ -1369,7 +1394,7 @@ src/
                    Laserschranken, Versuchstanks, Abriegelung, Schneidstrahl), torch.ts,
                    doors.ts, mist.ts (Nebelklamm: Taschenlampe, Steintüren, Nebel und Nebelflut),
                    scene.ts (Kulisse: Requisiten, Pinguine, die Gestalt unter dem Eis, Fußspuren),
-                   tower.ts (Turmsturm: Posten, Alarm, Treppenhäuser, Aufzug und Fahrt)
+                   tower.ts (Turmsturm: Posten, Alarm, Schlösser, Stromausfall, Treppenhäuser, Aufzug und Fahrt)
     ai/            die Gegner-KI, je Art eine Klasse mit Zustand, Konstanten und Verhalten
                    (Game hält sie als game.alb, game.lord …): foot.ts (Fußvolk: Ghul, Koloss,
                    Wiedergänger, Gallerte, Wicht, Irrlicht, Speier, Blähling), leaper.ts (Häscher),
@@ -1640,9 +1665,9 @@ ergibt sich, in welchem Sektor der Spieler steht und wo sein Nachschub
 erscheint. Der Alarm ist wie Whiteout und Funkensturm ein einziger Wert
 (`Lab.alarm`), den `Game.theme()` in Nebel und Grundlicht mischt; die
 Deckenleuchten färben sich über denselben Wert rot. `Lab.laserNear()` sagt
-Bot und Radar, wo es brennt oder gleich brennen wird. Mit dem Labor ist der
-Kachelstapel 286 Lagen hoch – `Renderer.setTiles()` meldet in der Konsole,
-falls eine Grafikkarte weniger Lagen fasst.
+Bot und Radar, wo es brennt oder gleich brennen wird. In den
+Kachelstapel der Grafikkarte kommen mit jeder Karte nur die Kacheln, die sie
+benutzt (`Renderer.setLevel()`): zugesichert sind dort nur 256 Lagen.
 
 Auch die Nebelklamm entsteht aus Rechtecken und Ovalen (`planKlamm()`), dazu
 bekommt jede Zelle einen Bereich (`KZ`), der Mauerwerk, Boden, Decke und
@@ -1653,8 +1678,7 @@ dahinter steigt es in Stufen an. Damit das von jedem Hof aus lückenlos
 aussieht, gibt es `CellType.over` („Fels über dem Dach“): eine überdachte
 Zelle zählt für die Flanken (`flanks`) als Mauer dieser Höhe. Jede Mauer zeigt
 dem Raum davor dessen Mauerwerk und darüber den Fels – die Textur wird je
-Blickrichtung gewählt. Die Sprites der Klamm stehen in `src/art/klamm.ts`; mit
-ihr ist der Kachelstapel 374 Lagen hoch.
+Blickrichtung gewählt. Die Sprites der Klamm stehen in `src/art/klamm.ts`.
 
 Finster ist eine Zelle mit `dark` (`Arena.darkAt()`): dorthin dringt kein
 Himmelslicht, und `Torch.update()` schaltet die Lampe ein. Sie

@@ -753,7 +753,7 @@ export class Game {
     }
     if (A.doors.length > 0) this.doors.update(dt);
     if (this.tower.on) this.tower.update(dt);
-    if (A.hasDark) this.torch.update(dt);
+    if (A.hasDark || this.tower.on) this.torch.update(dt);
     if (A.hasMist) this.mist.update(dt);
     this.flood.update(dt);
     if (A.hasWater) this.flood.spray(dt);
@@ -831,7 +831,9 @@ export class Game {
     }
     this.lifeFlash = Math.max(0, this.lifeFlash - dt * 1.2);
     this.lifeLost = Math.max(0, this.lifeLost - dt * 0.8);
-    this.dark = damp(this.dark, this.mutator === 'dark' ? 1 : 0, 1.3, dt);
+    // (im Turm fällt der Strom schlagartig aus – und kommt ebenso wieder)
+    if (this.tower.on) this.dark = this.tower.outage;
+    else this.dark = damp(this.dark, this.mutator === 'dark' ? 1 : 0, 1.3, dt);
     // Blutmond: zieht auf, sobald der Fürst angekündigt ist, und verblasst mit seinem Fall
     const bloody = this.director.bossIn > 0 || (this.boss !== null && this.boss.state !== S_DYING);
     this.moon = damp(this.moon, bloody ? 1 : 0, bloody ? 1.1 : 0.7, dt);
@@ -2009,7 +2011,7 @@ export class Game {
       rz = Math.cos(cam.yaw);
 
     // ---- Lichter (wichtigste zuerst, falls das Limit greift)
-    if (A.hasDark) this.torch.light(r, cam, time);
+    if (A.hasDark || this.tower.on) this.torch.light(r, cam, time);
     this.gun.lights(L);
     ringLights(this, L);
     // schwache Laterne am Spieler, damit die Nähe lesbar bleibt – in der Finsternis das einzige stete Licht

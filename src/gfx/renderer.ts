@@ -522,6 +522,8 @@ export interface Theme {
   glow: RGB;
   /** Farbe des zweiten Scheins: das Wasser einer Arena, die auch Glut hat (siehe Arena.glow2) */
   glow2?: RGB;
+  /** So schnell fließt das Wasser nach Süden (Standard 1; unter null: nach Norden) */
+  stream?: number;
   sky: Sky;
   /**
    * Gewitterhimmel: `cover` = Wolkendecke (0..1), `flash` = Wetterleuchten (0 = keines),
@@ -589,6 +591,8 @@ export interface PostParams {
   blur?: { x: number; y: number; zoom: number } | null;
   /** Pegel der Flut über Höhe null (0 = keine) */
   flood?: number;
+  /** 0..1: Stromausfall – so weit sind die Kacheln, die am Netz hängen (Leuchten, Röhren, Automaten), erloschen */
+  outage?: number;
   /** Helm-Visier: gesetzt, solange der Helm im Bild ist (und `setVisor` das Bildformat kennt) */
   visor?: VisorParams | null;
 }
@@ -649,7 +653,10 @@ export class Renderer {
 
   private atlasTex!: WebGLTexture;
   private atlasSize = 512;
-  private tilesTex!: WebGLTexture;
+  private tilesTex: WebGLTexture | null = null;
+  /** alle Kacheln – und welche Lage der Textur jede von ihnen in der geladenen Karte hat (fehlt sie: -9) */
+  private tileData: Uint8Array = new Uint8Array(0);
+  private tileLayer = new Map<number, number>();
   private occTex!: WebGLTexture;
   private mapW = 1;
   private mapH = 1;
@@ -767,23 +774,43 @@ export class Renderer {
     for (const b of [this.decals, this.world, this.hands, this.hud]) b.rects = atlas.rects;
   }
 
-  setTiles(data: Uint8Array, layers: number): void {
+  /** Alle Kacheln des Spiels. In die Textur kommen erst mit jeder Karte die, die sie benutzt (setLevel). */
+  setTiles(data: Uint8Array): void {
+    this.tileData = data;
+  }
+
+  /**
+   * Lädt die Kacheln, die in dieser Geometrie vorkommen, dicht an dicht in die Textur – und gibt die Geometrie mit
+   * den neuen Nummern zurück. WebGL2 sichert nur 256 Lagen zu; so viele braucht keine Karte, das Spiel zusammen
+   * aber längst mehr.
+   */
+  private packTiles(mesh: Float32Array): Float32Array {
     const gl = this.gl;
-    // WebGL2 sichert nur 256 Lagen zu. Fast jedes Gerät kann mehr – wo nicht, bleiben wenigstens
-    // die ersten 256 Kacheln richtig, statt dass die ganze Welt schwarz wird.
-    const max = gl.getParameter(gl.MAX_ARRAY_TEXTURE_LAYERS) as number;
-    if (layers > max) {
-      console.warn('Nur ' + max + ' von ' + layers + ' Kacheln passen in die Textur dieses Geräts');
-      layers = max;
-      data = data.subarray(0, max * TILE * TILE * 4);
+    const lay = this.tileLayer;
+    lay.clear();
+    const out = mesh.slice();
+    for (let i = 5; i < out.length; i += 11) {
+      let k = lay.get(out[i]);
+      if (k === undefined) lay.set(out[i], (k = lay.size));
+      out[i] = k;
     }
+    const size = TILE * TILE * 4;
+    const data = new Uint8Array(Math.max(1, lay.size) * size);
+    for (const [id, k] of lay) data.set(this.tileData.subarray(id * size, (id + 1) * size), k * size);
+    if (this.tilesTex) gl.deleteTexture(this.tilesTex);
     this.tilesTex = gl.createTexture()!;
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tilesTex);
-    gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA8, TILE, TILE, layers, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+    gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA8, TILE, TILE, Math.max(1, lay.size), 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.REPEAT);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.REPEAT);
+    return out;
+  }
+
+  /** Lage dieser Kachel in der Textur der geladenen Karte (-9: sie kommt dort nicht vor) */
+  private layerOf(tile: number): number {
+    return this.tileLayer.get(tile) ?? -9;
   }
 
   /**
@@ -792,6 +819,7 @@ export class Renderer {
    */
   setLevel(mesh: Float32Array, lightMap: Uint8Array, mapW: number, mapH: number): void {
     const gl = this.gl;
+    mesh = this.packTiles(mesh);
     if (this.levelVao) gl.deleteVertexArray(this.levelVao);
     if (this.levelBuf) gl.deleteBuffer(this.levelBuf);
     this.levelVao = gl.createVertexArray()!;
@@ -1184,7 +1212,7 @@ export class Renderer {
         // ... a) nur Tiefe (gleicher Vertex-Shader, darum dieselben Tiefen); die Flut lässt Löcher wie im Farbdurchgang
         const lz = this.pLevelZ.use();
         gl.uniformMatrix4fv(lz.u('uViewProj'), false, this.mVP);
-        gl.uniform2f(lz.u('uFlood'), T.FLOOD, post.flood ?? 0);
+        gl.uniform2f(lz.u('uFlood'), this.layerOf(T.FLOOD), post.flood ?? 0);
         gl.colorMask(false, false, false, false);
         gl.drawArrays(gl.TRIANGLES, 0, this.levelVerts);
         gl.colorMask(true, true, true, true);
@@ -1217,9 +1245,11 @@ export class Renderer {
       gl.uniform1f(lv.u('uTime'), time);
       gl.uniform3fv(lv.u('uGlowCol'), theme.glow);
       gl.uniform3fv(lv.u('uGlowCol2'), theme.glow2 ?? BLACK);
-      gl.uniform2f(lv.u('uFlow'), T.LAVA, T.LAVAFALL);
-      gl.uniform2f(lv.u('uWater'), T.WATER, T.WATERFALL);
-      gl.uniform2f(lv.u('uFlood'), T.FLOOD, post.flood ?? 0);
+      gl.uniform2f(lv.u('uFlow'), this.layerOf(T.LAVA), this.layerOf(T.LAVAFALL));
+      gl.uniform2f(lv.u('uWater'), this.layerOf(T.WATER), this.layerOf(T.WATERFALL));
+      gl.uniform2f(lv.u('uFlood'), this.layerOf(T.FLOOD), post.flood ?? 0);
+      gl.uniform1f(lv.u('uStream'), theme.stream ?? 1);
+      gl.uniform1f(lv.u('uOutage'), post.outage ?? 0);
       this.mistUniforms(lv, theme, time);
       // ... c) die Farbe: nur, was im Vordurchgang vorn lag (Tiefe ist schon geschrieben)
       gl.drawArrays(gl.TRIANGLES, 0, this.levelVerts);

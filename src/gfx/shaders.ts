@@ -424,6 +424,8 @@ uniform vec3 uGlowCol;
 uniform vec3 uGlowCol2; // zweiter Schein: Wasser, wo die Arena auch Glut hat
 uniform vec2 uFlow; // Textur-Layer, die fließen: x = Glut (Boden), y = Glutfall (Wand)
 uniform vec2 uWater; // ... x = Wasser (Boden), y = Wasserfall (Wand)
+uniform float uStream; // so schnell fließt das Wasser nach Süden
+uniform float uOutage; // Stromausfall: 1 = alles, was am Netz hängt, ist aus
 uniform vec2 uFlood; // x = Textur-Layer der Flut, y = ihr Pegel
 out vec4 o;
 ${BAYER}
@@ -440,7 +442,7 @@ void main(){
   else if (lava) uv += vec2(floor(uTime * 2.0), floor(uTime * 1.25)) / 32.0;
   // Wasser fließt nach Süden – vom Fall durch den Kanal zum Abfluss; die Flut wogt quer dazu
   else if (wfall) uv.y -= floor(uTime * 42.0) / 32.0;
-  else if (water) uv -= vec2(floor(sin(uTime * 0.7) * 1.5 + 0.5), floor(uTime * 7.0)) / 32.0;
+  else if (water) uv -= vec2(floor(sin(uTime * 0.7) * 1.5 + 0.5), floor(uTime * 7.0 * uStream)) / 32.0;
   else if (flood) uv += vec2(floor(uTime * 5.0), floor(sin(uTime * 1.3) * 2.0 + 0.5)) / 32.0;
   vec4 tex = texture(uTiles, vec3(uv, vLayer));
   vec3 n = vNormal;
@@ -462,6 +464,12 @@ void main(){
     float bloom = (fall || lava) ? 0.32 : ((water || wfall) ? 0.12 : (flood ? 0.4 : 0.85));
     // was selbst leuchtet, schimmert auch durch dichten Nebel
     float thru = max(mi.a, 0.3);
+    // was am Netz hängt (Alpha knapp über der Hälfte, siehe tiles/index.ts), erlischt mit ihm
+    if (tex.a > 0.53) {
+      float on = 1.0 - 0.94 * uOutage;
+      tex.rgb *= on;
+      bloom *= on;
+    }
     o = vec4(mix(uFogColor, tex.rgb * pulse, max(fog, 0.4)) * thru + mi.rgb, bloom * thru);
     return;
   }

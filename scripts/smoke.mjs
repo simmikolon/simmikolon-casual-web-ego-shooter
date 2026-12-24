@@ -55,7 +55,7 @@ const EVENTS = {
 const CASES = [];
 for (const a of ARENAS) {
   // Zeitraffer: sechs Minuten Spiel mit dem Bot ab Welle 4 – Mechaniken der Arena, der erste Fürst, die Pause, die Wellen danach
-  CASES.push({ name: `sim-${a}`, kind: 'sim', url: `?arena=${a}&sim=1&simmax=360&verlauf=30&welle=4` });
+  CASES.push({ name: `sim-${a}`, kind: 'sim', url: `?arena=${a}&sim=1&simmax=540&verlauf=30&welle=4` });
   // Zeichnen: vorgespult in den Kampf mit dem Fürsten, die Mechanik der Arena läuft
   CASES.push({ name: `bild-${a}`, kind: 'render', frames: 90, url: `?arena=${a}&bot&boss&t=40${EVENTS[a] ?? ''}` });
 }
@@ -75,10 +75,11 @@ CASES.push({ name: 'zoo-schwarm', kind: 'render', frames: 30, url: '?arena=hoell
 CASES.push({ name: 'waffen-kerne', kind: 'render', frames: 90, url: '?arena=frostwarte&bot&t=20&waffe=rocket&kern=pull&perk=vamp,thorn&mut=swarm&elite&rotte' });
 // Turmsturm, der zweite Modus: alle Etagen im Zeitraffer (samt Aufzug, Verstärkung und Schlössern), je ein Bild aus dem Kampf,
 // sein Titel und die Bande im Zoo
-CASES.push({ name: 'sim-turm', kind: 'sim', url: '?modus=turm&sim=1&simmax=360&verlauf=30' });
+CASES.push({ name: 'sim-turm', kind: 'sim', url: '?modus=turm&sim=1&simmax=540&verlauf=30' });
 CASES.push({ name: 'bild-turm1', kind: 'render', frames: 90, url: '?modus=turm&bot&t=14' });
 CASES.push({ name: 'bild-turm2', kind: 'render', frames: 90, url: '?modus=turm&etage=2&bot&t=16' });
 CASES.push({ name: 'bild-turm3', kind: 'render', frames: 90, url: '?modus=turm&etage=3&bot&t=16' });
+CASES.push({ name: 'bild-turm4', kind: 'render', frames: 90, url: '?modus=turm&etage=4&bot&t=16' });
 CASES.push({ name: 'titel-turm', kind: 'render', frames: 60, url: '?modus=turm' });
 CASES.push({ name: 'zoo-bande', kind: 'render', frames: 30, url: '?arena=gruft&zoo=bande' });
 

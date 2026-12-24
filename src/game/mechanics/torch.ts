@@ -29,8 +29,8 @@ export class Torch {
   update(dt: number): void {
     const g = this.g;
     const A = g.arena;
-    // in der Finsternis (Mutator) brennt sie überall
-    const want = !g.dead && (A.darkAt(g.x, g.z) || g.mutator === 'dark');
+    // in der Finsternis (Mutator) und bei Stromausfall (Turm) brennt sie überall
+    const want = !g.dead && (A.darkAt(g.x, g.z) || g.mutator === 'dark' || g.tower.dark);
     if (want) this.hold = TORCH_HOLD;
     else this.hold = Math.max(0, this.hold - dt);
     const on = !g.dead && this.hold > 0;

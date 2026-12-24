@@ -1747,6 +1747,34 @@ export class Audio {
     for (const dt of [0, 0.13]) this.tone('square', 196, 185, t + dt, 0.09, 0.08, this.sfxBus, 0.003);
   }
 
+  /** Der Strom fällt aus: ein Knall im Verteiler, dann laufen Lüfter und Leuchten aus. */
+  powerCut(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.burst('lowpass', 1400, 1, t, 0.12, 0.6, this.sfxBus, 160);
+    this.tone('sawtooth', 160, 28, t + 0.06, 1.7, 0.16, this.sfxBus, 0.01);
+    this.tone('sine', 420, 40, t + 0.06, 1.3, 0.1, this.delay, 0.01);
+    this.burst('bandpass', 900, 0.8, t + 0.05, 1.2, 0.12, this.sfxBus, 120);
+  }
+
+  /** Eine Sicherung rastet ein; jede klingt einen Ton höher als die davor. */
+  breaker(step: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.burst('bandpass', 1500, 3, t, 0.05, 0.5, this.sfxBus, 500);
+    this.burst('lowpass', 380, 1.2, t + 0.01, 0.1, 0.5, this.sfxBus, 120);
+    this.tone('triangle', midi(62 + step * 3 + this.key), midi(62 + step * 3 + this.key), t + 0.03, 0.3, 0.1, this.delay, 0.004);
+  }
+
+  /** Der Strom ist zurück: Schütze ziehen an, ein Summen steigt auf und bleibt einen Augenblick stehen. */
+  powerUp(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    for (const dt of [0, 0.16, 0.3]) this.burst('lowpass', 520, 1.2, t + dt, 0.09, 0.55, this.sfxBus, 130);
+    this.tone('sawtooth', 40, 120, t + 0.05, 1.1, 0.13, this.sfxBus, 0.06);
+    this.tone('sine', 120, 480, t + 0.05, 0.9, 0.09, this.delay, 0.06);
+  }
+
   /** Die Schlüsselkarte ist aufgelesen: drei Töne aufwärts. */
   keycard(): void {
     if (!this.ctx) return;

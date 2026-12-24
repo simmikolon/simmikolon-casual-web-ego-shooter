@@ -397,6 +397,18 @@ export class Scene {
         r.add.floorDisc(p.x, p.y + 0.02, p.z, p.w * 1.15, c[0], c[1], c[2], 0.1 * k);
         continue;
       }
+      if (p.role === 'beam' && p.to) {
+        // der Lichtkegel des Projektors: schmal an der Linse, weit an der Leinwand – er flackert mit dem Film
+        const c = p.tint ?? WHITE;
+        const k = (p.glow ?? 1) * (0.86 + 0.14 * Math.sin(time * 23) * Math.sin(time * 7.1)) * (1 - g.tower.outage);
+        const n = 18;
+        for (let i = 0; i < n; i++) {
+          const a = i / n,
+            b = (i + 1) / n;
+          r.add.beam(lerp(p.x, p.to[0], a), lerp(p.y, p.to[1], a), lerp(p.z, p.to[2], a), lerp(p.x, p.to[0], b), lerp(p.y, p.to[1], b), lerp(p.z, p.to[2], b), cam.x, cam.y, cam.z, 0.06 + p.w * (a + b) * 0.5, c[0], c[1], c[2], 0.06 * k * (1 - 0.55 * a));
+        }
+        continue;
+      }
       if (p.emit === 'fume') {
         // Schwefeldampf: dunkle Schwaden über einem Schlund, in dem es glimmt
         if (near > 0) {
@@ -439,11 +451,18 @@ export class Scene {
       }
       let rect = r.rects[name];
       if (!rect) continue;
+      // Stromausfall im Turm: was von selbst leuchtet, ist aus
+      let tint = p.tint ?? WHITE;
+      if (p.glow && g.tower.outage > 0.01) {
+        const on = 1 - 0.88 * g.tower.outage;
+        glow *= on;
+        tint = [tint[0] * on, tint[1] * on, tint[2] * on];
+      }
       const hh = p.h ?? (p.w * rect.h) / rect.w;
       const y0 = p.hang ? p.y - hh : p.y;
       if (p.flat) {
         L.sample(p.x, p.y + 0.2, p.z, tmpL, 0.3);
-        r.decals.floorQuad(rect, p.x, p.y, p.z, p.w, p.rot ?? 0, tmpL, p.tint ?? WHITE, 1, glow);
+        r.decals.floorQuad(rect, p.x, p.y, p.z, p.w, p.rot ?? 0, tmpL, tint, 1, glow);
       } else if (p.face) {
         const [fx, fz] = p.face;
         // die Vorderseite zeigt nach (-fz, fx); wer dahinter steht, sieht die Rückseite – ungespiegelt, wenn es eine gibt
@@ -455,10 +474,10 @@ export class Scene {
         }
         const e = behind ? -0.4 : 0.4;
         L.sample(p.x - fz * e, y0 + hh * 0.5, p.z + fx * e, tmpL, 0.3);
-        r.world.wallQuad(rect, p.x - fx * s, p.z - fz * s, p.x + fx * s, p.z + fz * s, y0, y0 + hh, 0, 0, rect.w, rect.h, tmpL, p.tint ?? WHITE, glow);
+        r.world.wallQuad(rect, p.x - fx * s, p.z - fz * s, p.x + fx * s, p.z + fz * s, y0, y0 + hh, 0, 0, rect.w, rect.h, tmpL, tint, glow);
       } else {
         L.sample(p.x, y0 + hh * 0.5, p.z, tmpL, 0.3);
-        r.world.billboard(rect, rx, rz, p.x, y0, p.z, p.w, hh, tmpL, p.tint ?? WHITE, 1, 0, glow);
+        r.world.billboard(rect, rx, rz, p.x, y0, p.z, p.w, hh, tmpL, tint, 1, 0, glow);
       }
     }
 

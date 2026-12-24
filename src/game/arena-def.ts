@@ -67,9 +67,11 @@ export interface PropDef {
   sound?: 'radio';
   /**
    * Sonderrolle, die das Spiel kennt: 'eye' = das Auge im Eis (öffnet sich, wenn man näher kommt),
-   * 'shaft' = Lichtschacht (kein Sprite: `w` ist sein Radius, `h` seine Höhe).
+   * 'shaft' = Lichtschacht (kein Sprite: `w` ist sein Radius, `h` seine Höhe),
+   * 'beam' = Lichtkegel eines Projektors (kein Sprite: von hier nach `to`, dort so breit wie `w`).
    */
-  role?: 'eye' | 'shaft';
+  role?: 'eye' | 'shaft' | 'beam';
+  to?: [number, number, number];
 }
 
 /** Lichterkette: hängt durch zwischen zwei Punkten, mit so vielen Birnen */
@@ -173,9 +175,22 @@ export interface FloorWave {
   depot?: { x: number; z: number };
 }
 
+/** Der Sicherungskasten: ist Welle `after` überstanden, wird es dunkel auf der Etage – bis man hier genug Zeit verbracht hat. */
+export interface FuseDef {
+  after: number;
+  /** davor muss man stehen */
+  x: number;
+  z: number;
+  /** so lange (s) – wer weggeht, verliert langsam wieder, was er geschafft hat */
+  time: number;
+  /** wer den Lärm hört und einer nach dem anderen durch die Treppenhäuser kommt, sobald man anfängt */
+  raid: EType[];
+}
+
 /**
  * Ein Schloss im Turm: es versperrt eine oder mehrere Türen – und mit ihnen einen Flügel der Etage –, bis
  * seine Bedingung erfüllt ist. Genau eine davon gilt: `wave` = diese Welle der Etage ist überstanden,
+ * `fuse` = nach einer Welle fällt der Strom aus, und erst wer am Sicherungskasten ausharrt, bringt ihn zurück,
  * `kills` = so viele Gegner sind auf der Etage gefallen, `card` = nach dieser Welle liegt dort, wo der Letzte
  * gefallen ist, eine Schlüsselkarte – sie öffnet die Türen, sobald man damit vor einer steht.
  */
@@ -187,6 +202,7 @@ export interface LockDef {
   wave?: number;
   kills?: number;
   card?: number;
+  fuse?: FuseDef;
   /** wer dahinter Posten steht – sie sind erst da, wenn das Schloss aufgeht */
   posts?: PostDef[];
   /** dort liegt eine Sonderwaffe (mit ein paar Herzen), sobald das Schloss aufgeht */

@@ -1585,6 +1585,15 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
         if (Math.floor(ui.clock * 4) & 1) hud.text(T.last ? 'AUFZUG FÄHRT ...' : 'AUFZUG FÄHRT ZU ETAGE ' + (floor.no + 1), cx, 28, 1, LIFT, 0.5, 0.5);
       } else if (T.secured) {
         if (Math.floor(ui.clock * 3) % 3 !== 0) hud.text('GESICHERT - ZUM AUFZUG', cx, 28, 1, LIFT, 0.5, 0.5);
+      } else if (T.fuse) {
+        // der Strom ist aus: der Weg zum Kasten – und dort, wie weit die Arbeit ist
+        const k = Math.min(1, T.fuse.k);
+        const txt = T.fuse.busy ? 'SICHERUNGEN ' + Math.floor(k * 100) + '% - HALTE DIE STELLUNG' : k > 0 ? 'ZURÜCK ZUM SICHERUNGSKASTEN' : 'STROMAUSFALL - ZUM SICHERUNGSKASTEN';
+        if (T.fuse.busy || Math.floor(ui.clock * 3) % 3 !== 0) hud.text(txt, cx, 28, 1, CYAN, 0.5, 0.5);
+        if (k > 0) {
+          hud.fill(Math.round(cx - 41), 37, 82, 3, INK);
+          hud.fill(Math.round(cx - 40), 38, Math.round(80 * k), 1, LIFT, 0.6);
+        }
       } else if (T.card) {
         if (Math.floor(ui.clock * 3) % 3 !== 0) hud.text('HOL DIE SCHLÜSSELKARTE', cx, 28, 1, CARD, 0.5, 0.5);
       } else if (T.keyed) {
@@ -1774,7 +1783,8 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       const aim = g.tower.target;
       if (g.tower.secured) spots.push({ x: tw.exit.x, z: tw.exit.z, col: LIFT });
       else if (g.tower.alarm) for (const p of tw.entries) if (g.arena.reachable(p.x, p.z)) spots.push({ x: p.x, z: p.z, col: null });
-      if (g.tower.card) spots.push({ x: g.tower.card.x, z: g.tower.card.z, col: CARD });
+      if (g.tower.fuse) spots.push({ x: g.tower.fuse.def.x, z: g.tower.fuse.def.z, col: CYAN });
+      else if (g.tower.card) spots.push({ x: g.tower.card.x, z: g.tower.card.z, col: CARD });
       else if (aim && !g.tower.secured) spots.push({ x: aim.door.x, z: aim.door.z, col: aim.col });
       for (const p of spots) {
         const dx = p.x - g.x,

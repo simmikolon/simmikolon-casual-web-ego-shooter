@@ -7,18 +7,20 @@
 //
 // Flügel einer Etage können verriegelt sein (FloorDef.locks). Ihr Schloss geht auf (unlock), wenn eine Welle
 // überstanden ist, wenn genug Gegner gefallen sind (fell) – oder wenn man die Schlüsselkarte, die der Letzte einer
-// Welle fallen lässt, zur Tür bringt. Erst dann stehen dort Posten, und erst dann zählt der Flügel für Wege,
-// Beute und Verstärkung (Arena.lockDoor).
+// Welle fallen lässt, zur Tür bringt. Oder der Strom fällt aus (powerCut): dann liegt die Etage im Dunkeln, bis man
+// am Sicherungskasten lange genug die Stellung gehalten hat (powerUp). Erst wenn ein Schloss offen ist, stehen dort
+// Posten, und erst dann zählt der Flügel für Wege, Beute und Verstärkung (Arena.lockDoor).
 //
 // In den Arenen ist das alles aus (floor === null). Wann welche Welle läuft, führt die Regie (ai/director.ts); wie
 // sich die Bande verhält, steht in ai/gang.ts; die Etagen selbst in game/tower/.
-import type { FloorDef, FloorWave, LockDef } from '../arena-def';
+import type { FloorDef, FloorWave, FuseDef, LockDef } from '../arena-def';
 import type { Door } from '../arena';
 import type { Game } from '../game';
 import type { LightSet, Renderer, RGB } from '../../gfx/renderer';
 import { rand } from '../../core/util';
 import { INTRO_TIME, S_CHASE, S_DYING, WHITE } from '../common';
 import { FLOORS } from '../tower';
+import type { EType } from '../data/enemies';
 
 /** so lange dauert die Fahrt nach oben (s) */
 export const RIDE_TIME = 1.7;
@@ -38,12 +40,31 @@ const CARD_NEAR = 1.05,
   HINT_NEAR = 1.75;
 /** so lange weist der Weg noch zu einer Tür, die eben aufgegangen ist (s) */
 const LEAD_TIME = 14;
+/** Sicherungskasten: so nah muss man stehen, so viel langsamer verfällt die Arbeit, und in diesem Abstand rücken Störenfriede an (s) */
+const FUSE_NEAR = 1.35,
+  FUSE_FADE = 0.22,
+  FUSE_RAID = 1.5;
+/** so lange flackern die Leuchten, wenn der Strom ausfällt oder zurückkommt (s) */
+const FLICKER = 0.9;
+const VOLT: RGB = [0.55, 0.85, 1];
+const SPARK: RGB = [1, 0.85, 0.45];
 
 /** Ein Schloss dieser Partie: seine Türen, und ob es schon offen ist */
 export interface Lock {
   def: LockDef;
   doors: Door[];
   open: boolean;
+}
+
+/** Der Stromausfall: zu welchem Schloss er gehört, wie weit die Arbeit am Sicherungskasten ist (0..1), und wer noch anrückt */
+export interface Fuse {
+  lock: Lock;
+  def: FuseDef;
+  k: number;
+  /** gerade steht jemand davor */
+  busy: boolean;
+  raid: EType[];
+  raidT: number;
 }
 
 export class Tower {
@@ -70,6 +91,12 @@ export class Tower {
   /** die Schlüsselkarte liegt auf der Etage – oder der Spieler trägt sie (keyed); beides gehört zu einem Schloss */
   card: { x: number; z: number; t: number; lock: Lock } | null = null;
   keyed: Lock | null = null;
+  /** der Strom ist aus: am Sicherungskasten bringt man ihn zurück – null, solange er fließt */
+  fuse: Fuse | null = null;
+  /** 0..1: so weit sind die Leuchten der Etage erloschen */
+  outage = 0;
+  /** Restzeit des Flackerns nach dem Ausfall und bei der Rückkehr */
+  private flickT = 0;
   /** Mitte des Depots, an dem gerade die Kerne liegen (null: der Altar der Karte) */
   depot: { x: number; z: number } | null = null;
   /** eine eben geöffnete Tür: dorthin weist noch eine Weile der Weg */
@@ -105,8 +132,14 @@ export class Tower {
     return this.locks.find((l) => !l.open && l.def.kills !== undefined) ?? null;
   }
 
-  /** Dorthin muss man, damit es weitergeht: zur Karte – oder mit ihr zur nächsten Tür, zu der sie passt */
+  /** Ist es auf der Etage gerade finster? */
+  get dark(): boolean {
+    return this.fuse !== null;
+  }
+
+  /** Dorthin muss man, damit es weitergeht: zum Sicherungskasten, zur Karte – oder mit ihr zur nächsten Tür, zu der sie passt */
   get goal(): { x: number; z: number } | null {
+    if (this.fuse) return this.fuse.def;
     if (this.card || !this.keyed) return this.card;
     // (vor die Tür: solange sie zu ist, führt kein Weg in sie hinein)
     const A = this.g.arena;
@@ -217,7 +250,9 @@ export class Tower {
     g.sfx.waveDone();
     g.waveReward(false);
     const byWave = this.locks.find((l) => !l.open && l.def.wave === n),
-      byCard = this.locks.find((l) => !l.open && l.def.card === n);
+      byCard = this.locks.find((l) => !l.open && l.def.card === n),
+      byFuse = this.locks.find((l) => !l.open && l.def.fuse?.after === n);
+    if (byFuse) this.powerCut(byFuse);
     if (byWave) {
       this.unlock(byWave);
       g.bannerSub = byWave.def.name + ' IST OFFEN';
@@ -231,6 +266,74 @@ export class Tower {
       g.bannerSubCol = CARD;
     }
     return PAUSE;
+  }
+
+  // ---- Stromausfall
+
+  /** Der Strom fällt aus: die Etage liegt im Dunkeln, die elektrischen Schlösser des nächsten Flügels sind tot. */
+  private powerCut(l: Lock): void {
+    const g = this.g;
+    const def = l.def.fuse!;
+    this.fuse = { lock: l, def, k: 0, busy: false, raid: [...def.raid], raidT: 0.6 };
+    this.flickT = FLICKER;
+    g.bannerSub = 'STROMAUSFALL - DER SICHERUNGSKASTEN IST IM TECHNIKRAUM';
+    g.bannerSubCol = VOLT;
+    g.introQueue.push({ title: 'STROMAUSFALL', tip: 'BLEIB AM SICHERUNGSKASTEN STEHEN, BIS DAS LICHT ANGEHT', col: VOLT, time: INTRO_TIME });
+    g.sfx.powerCut();
+  }
+
+  /** Jedes Bild: wer am Sicherungskasten steht, bringt den Strom Stück für Stück zurück – und lockt damit die an, die ihn hören. */
+  private work(dt: number): void {
+    const g = this.g;
+    this.flickT = Math.max(0, this.flickT - dt);
+    const u = this.fuse;
+    // im Flackern springt das Licht hin und her, danach steht es
+    const t = this.flickT;
+    this.outage = t > 0 ? (Math.sin(t * 61) + Math.sin(t * 23) > (u ? 0.2 : -0.4) ? (u ? 0.15 : 0.1) : 1) : u ? 1 : 0;
+    if (!u) return;
+    const near = Math.hypot(u.def.x - g.x, u.def.z - g.z) < FUSE_NEAR;
+    if (near !== u.busy) {
+      u.busy = near;
+      if (near) g.sfx.spark(0.8);
+    }
+    if (!near) {
+      u.k = Math.max(0, u.k - (dt / u.def.time) * FUSE_FADE);
+    } else {
+      const step = Math.floor(u.k * 5);
+      u.k += dt / u.def.time;
+      // Funken aus dem Kasten; alle zwanzig Hundertstel rastet eine Sicherung ein
+      if (Math.random() < dt * 14) g.parts.spawn(u.def.x + rand(-0.5, 0.5), rand(0.5, 1), u.def.z + rand(-0.5, 0.5), rand(-1.2, 1.2), rand(0, 1.6), rand(-1.2, 1.2), rand(0.2, 0.5), 0.03, SPARK, 9, 1);
+      if (Math.floor(u.k * 5) > step && u.k < 1) g.sfx.breaker(step);
+    }
+    // der Lärm lockt sie an: sie kommen auch, wenn man wieder weggeht
+    if (u.k > 0 && u.raid.length) {
+      u.raidT -= dt;
+      if (u.raidT <= 0) {
+        if (u.raid.length === u.def.raid.length) {
+          g.popup = 'SIE HABEN DICH GEHÖRT!';
+          g.popupCol = LOCKED;
+          g.popupT = 1.8;
+        }
+        const at = this.entry(true)!;
+        g.brood.spawn(u.raid.shift()!, at.x, at.z);
+        u.raidT = FUSE_RAID;
+      }
+    }
+    if (u.k >= 1) this.powerUp(u);
+  }
+
+  /** Der Strom ist wieder da: das Licht flackert auf, und mit ihm gehen die Türen des Flügels auf. */
+  private powerUp(u: Fuse): void {
+    const g = this.g;
+    this.fuse = null;
+    this.flickT = FLICKER;
+    this.unlock(u.lock);
+    g.sfx.powerUp();
+    g.popup = u.lock.def.name + ' IST OFFEN';
+    g.popupCol = OPEN;
+    g.popupT = 2.4;
+    g.screenFlash = Math.max(g.screenFlash, 0.18);
+    g.director.restT = PAUSE_CARD;
   }
 
   // ---- Schlösser
@@ -319,7 +422,7 @@ export class Tower {
     for (const l of this.locks) {
       if (l.open || !l.doors.some((d) => g.doors.at(d, g.x, g.z, HINT_NEAR))) continue;
       const left = (l.def.kills ?? 0) - this.kills;
-      wait(l.def.kills !== undefined ? (left === 1 ? 'VERRIEGELT - NOCH EIN ABSCHUSS' : 'VERRIEGELT - NOCH ' + left + ' ABSCHÜSSE') : l.def.card !== undefined ? 'VERRIEGELT - SCHLÜSSELKARTE FEHLT' : 'VERRIEGELT - ERST WELLE ' + l.def.wave + ' ÜBERSTEHEN');
+      wait(l.def.kills !== undefined ? (left === 1 ? 'VERRIEGELT - NOCH EIN ABSCHUSS' : 'VERRIEGELT - NOCH ' + left + ' ABSCHÜSSE') : l.def.card !== undefined ? 'VERRIEGELT - SCHLÜSSELKARTE FEHLT' : l.def.fuse ? (this.fuse ? 'KEIN STROM - ERST DIE SICHERUNGEN' : 'VERRIEGELT - ERST WELLE ' + l.def.fuse.after + ' ÜBERSTEHEN') : 'VERRIEGELT - ERST WELLE ' + l.def.wave + ' ÜBERSTEHEN');
       return;
     }
     if (this.exitDoor?.locked && !this.secured && g.doors.at(this.exitDoor, g.x, g.z, HINT_NEAR)) wait('AUFZUG VERRIEGELT - ERST DIE ETAGE SICHERN');
@@ -402,6 +505,7 @@ export class Tower {
     const f = this.floor;
     const d = this.exitDoor;
     if (!f || !d || g.dead) return;
+    this.work(dt);
     this.keys(dt);
     if (this.stage === 0) {
       // eingestiegen ist, wer ganz in der Kabine steht – nicht mehr in der Tür
@@ -457,6 +561,11 @@ export class Tower {
       }
     }
     if (this.card) L.add(this.card.x, 0.7, this.card.z, 4.4, CARD[0] * 0.55, CARD[1] * 0.55, CARD[2] * 0.55);
+    if (this.fuse) {
+      const u = this.fuse;
+      const w = u.busy ? 0.2 + 0.3 * Math.random() : 0.45 + 0.2 * Math.sin(time * 5);
+      L.add(u.def.x, 0.9, u.def.z, 5, VOLT[0] * w, VOLT[1] * w, VOLT[2] * w);
+    }
     const c = this.secured ? OPEN : LOCKED;
     // (sitzt man schon in der Kabine, tritt er zurück: sonst überstrahlt er die Tür von innen)
     const k = this.stage > 0 ? 0.18 : this.secured ? 0.5 + 0.14 * Math.sin(time * 4) : 0.34;
@@ -472,11 +581,20 @@ export class Tower {
     const g = this.g;
     if (this.card) {
       const { x, z, t } = this.card;
-      const y = 0.42 + 0.06 * Math.sin(t * 3);
+      const y0 = g.arena.groundAt(x, z);
+      const y = y0 + 0.42 + 0.06 * Math.sin(t * 3);
       r.world.billboard(r.rects['twkarte' + (Math.floor(t * 3) & 1)], rx, rz, x, y, z, 0.38, 0.285, [0.62, 0.62, 0.62]);
       r.add.disc(rx, rz, x, y + 0.18, z, 0.6, CARD[0], CARD[1], CARD[2], 0.1 + 0.05 * Math.sin(t * 5));
-      r.add.floorDisc(x, 0.03, z, 0.7, CARD[0], CARD[1], CARD[2], 0.24);
+      r.add.floorDisc(x, y0 + 0.03, z, 0.7, CARD[0], CARD[1], CARD[2], 0.24);
       r.world.billboard(r.rects['twziel' + (Math.floor(time * 3) & 1)], rx, rz, x, y + 0.5, z, 0.3, 0.3, WHITE, CARD, 1, 0, 1);
+    }
+    if (this.fuse) {
+      // der Kreis, in dem man stehen muss: er füllt sich, während der Strom zurückkommt
+      const { def, k, busy } = this.fuse;
+      const y = 1.12 + 0.05 * Math.sin(time * 3.2);
+      r.add.floorDisc(def.x, 0.03, def.z, FUSE_NEAR, VOLT[0], VOLT[1], VOLT[2], busy ? 0.16 : 0.1 + 0.05 * Math.sin(time * 5));
+      if (k > 0) r.add.floorDisc(def.x, 0.035, def.z, FUSE_NEAR * Math.sqrt(k), OPEN[0], OPEN[1], OPEN[2], 0.3);
+      r.world.billboard(r.rects['twziel' + (Math.floor(time * 3) & 1)], rx, rz, def.x, y, def.z, 0.36, 0.36, WHITE, VOLT, 1, 0, 1);
     }
     const aim = this.target;
     if (aim && Math.hypot(aim.door.x - g.x, aim.door.z - g.z) < 24) {
