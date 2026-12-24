@@ -1,4 +1,4 @@
-// Die Pistole im Bild: Hand und Waffe, Mündungsfeuer, Rauch, fliegende Hülsen – und unten rechts, was im Magazin steckt.
+// Die Pistole im Bild: Hand und Waffe, Mündungsfeuer, Rauch, fliegende Hülsen – und unten in der Mitte, was im Magazin steckt.
 // Gezeichnet ist sie in art/waffen/, was sie tut, steht in game/weapons/pistol.ts.
 import { EYE } from '../game/common';
 import { towerOf } from '../game/rules';
@@ -66,7 +66,7 @@ export function drawPistol({ r, g, H, cx }: Frame): void {
   r.lights.sample(g.x, EYE, g.z, tmpL, 0.36);
   light(tmpL);
   // Gehen wiegt sie, ein Schwenk lässt sie nachziehen; im Stehen atmet er. Ihr Platz hängt an der Bildmitte und nicht am Rand:
-  // in Ruhe zeigt der Lauf damit auf jedem Schirm genau aufs Fadenkreuz (zielen in art/waffen/bank.ts).
+  // in Ruhe laufen ihre Kanten damit auf jedem Schirm aufs Fadenkreuz zu (zielen in art/waffen/bank.ts).
   const bobX = Math.cos(g.bobT * 0.5) * 6 * g.bobAmp,
     bobY = Math.abs(Math.sin(g.bobT * 0.5)) * 5 * g.bobAmp;
   const breath = Math.sin(g.time * 1.7) * 0.9 * (1 - Math.min(1, g.bobAmp * 2));
@@ -107,14 +107,17 @@ export function drawPistol({ r, g, H, cx }: Frame): void {
   }
 }
 
-/** Ganz unten rechts, neben dem Arm: die Patronen im Magazin in zwei Reihen, darüber ihre Zahl und der Name */
-export function drawAmmo({ r, g, ui, W, H }: Frame): void {
+/**
+ * Unten in der Mitte, auf einer Höhe mit dem Leben: Zahl und Patronen im Magazin, darüber der Name. Dort liegt weder die
+ * Waffe noch die Hand, auch nicht beim Rückstoß – und links wie rechts bleibt Platz für eine zweite.
+ */
+export function drawAmmo({ r, g, ui, H, cx }: Frame): void {
   const p = towerOf(g)!.pistol;
   const hud = r.hud;
-  const right = W - 9;
-  const row = PISTOL.mag / 2;
-  const x0 = right - row * 8 + 2;
-  const top = H - 39;
+  const step = 8;
+  const x0 = Math.round(cx - (PISTOL.mag * step) / 2 + 9);
+  const top = H - 24;
+  const mid = x0 + (PISTOL.mag * step) / 2 - 1;
   const low = p.ammo <= 2;
   const blink = Math.floor(ui.clock * 6) & 1;
   // beim Laden rutschen sie eine nach der anderen nach
@@ -125,17 +128,16 @@ export function drawAmmo({ r, g, ui, W, H }: Frame): void {
     if (!s) continue;
     // die eben verschossene springt noch kurz hoch
     const jump = !full && i === p.ammo && p.since < 0.09 ? -2 : 0;
-    const x = x0 + (i % row) * 8,
-      y = top + (i < row ? 17 : 0);
-    hud.sprite2d(s.name, x + 1, y + 1, KORN, INK);
-    hud.sprite2d(s.name, x, y + jump, KORN, full && p.reloading ? [0.75, 0.75, 0.75] : WHITE, full && low && blink ? 0.4 : 0);
+    const x = x0 + i * step;
+    hud.sprite2d(s.name, x + 1, top + 1, KORN, INK);
+    hud.sprite2d(s.name, x, top + jump, KORN, full && p.reloading ? [0.75, 0.75, 0.75] : WHITE, full && low && blink ? 0.4 : 0);
   }
-  if (p.reloading) hud.text('' + show, right, top - 17, 2, DIM, 1);
-  else hud.text('' + p.ammo, right, top - 17, 2, p.ammo === 0 ? (blink ? HOT : OFF) : low ? HOT : WHITE, 1, low ? 0.4 : 0.1);
-  // darüber ihr Name – oder was gerade wichtiger ist (auf dem Handy sitzt dort ein Knopf)
+  if (p.reloading) hud.text('' + show, x0 - 5, top, 2, DIM, 1);
+  else hud.text('' + p.ammo, x0 - 5, top, 2, p.ammo === 0 ? (blink ? HOT : OFF) : low ? HOT : WHITE, 1, low ? 0.4 : 0.1);
+  // darüber ihr Name – oder was gerade wichtiger ist (auf dem Handy sagt es der Knopf)
   if (ui.touch) return;
   const hint = low && p.ammo > 0 && p.canReload;
-  if (p.reloading) hud.text('LÄDT ...', right, top - 28, 1, blink ? BRASS : DIM, 1, 0.3);
-  else if (hint) hud.text(ui.pad ? 'B: LADEN' : 'R: LADEN', right, top - 28, 1, blink ? BRASS : LAV, 1, 0.2);
-  else hud.text(PISTOL.name, right, top - 28, 1, LAV, 1);
+  if (p.reloading) hud.text('LÄDT ...', mid, top - 11, 1, blink ? BRASS : DIM, 0.5, 0.3);
+  else if (hint) hud.text(ui.pad ? 'B: LADEN' : 'R: LADEN', mid, top - 11, 1, blink ? BRASS : LAV, 0.5, 0.2);
+  else hud.text(PISTOL.name, mid, top - 11, 1, LAV, 0.5);
 }

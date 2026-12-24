@@ -12,11 +12,12 @@ wie du dabei arbeitest.
 
 1. **Entwerfen.** Umriss von der Seite, eine Eigenheit, die man im Bild erkennt, ein eigener Rhythmus beim Schießen und Laden.
    Offene Gestaltungsfragen selbst entscheiden und im Bericht begründen.
-2. **Platz wählen** und mit `zielen()` ausrichten. Die Drehung nie von Hand setzen.
+2. **Platz wählen** und mit `zielen()` ausrichten. Die Drehung nie von Hand setzen. Zu wenig Seite zu sehen? Weiter nach außen
+   und unten setzen, nicht drehen: Eine schräge Waffe sieht aus, als schieße sie am Fadenkreuz vorbei.
 3. **Waffe bauen**, dann die rechte Hand daran, dann erst bewegen. Nach jedem Schritt `npm run waffe -- bogen <waffe> ruhe --zoom 6`
    mit Read öffnen und wirklich ansehen.
 4. **Neben einen Gegner stellen** (`npm run waffe -- szene`): Das ist der Maßstab, nicht der Bogen. Sehen die Pixel gleich aus?
-   Sieht die Hand aus wie die eines Menschen? Zeigt der Lauf sichtbar aufs Fadenkreuz?
+   Sieht die Hand aus wie die eines Menschen? Laufen alle Kanten aufs Fadenkreuz zu?
 5. **Einbauen**: `game/weapons/`, `hud/`, `klang/`, je eine eigene Datei.
 6. **Abschließen** nach Abschnitt 6 der Anleitung.
 

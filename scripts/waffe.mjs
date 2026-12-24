@@ -1,7 +1,7 @@
 // Werkstatt für gezeichnete Waffen (docs/waffen-bauen.md): zeigt sie, ohne dass man das Spiel spielen muss. Jede Datei in
 // src/art/waffen/, die eine Waffe anlegt (new Handwaffe), findet es von selbst.
 //
-//   npm run waffe                                alle Waffen: Abläufe, Bilder, Zeit je Bild, Platz im Atlas
+//   npm run waffe                                alle Waffen: Abläufe, Bilder, Zeit je Bild, Platz im Atlas – und wohin sie zeigen
 //   npm run waffe -- bogen <waffe> [ablauf[:von-bis] …]   Kontaktbogen, jeder Ablauf in eigenen Zeilen
 //       --zoom 2  --spalten 6  --hell  --name datei
 //   npm run waffe -- gif <waffe> [ablauf …]      die Abläufe hintereinander, in Spielgeschwindigkeit
@@ -74,6 +74,10 @@ function liste(list) {
     });
     const ms = (performance.now() - t) / n;
     console.log(`${w.name}: ${n} Bilder, ${ms.toFixed(1)} ms je Bild, ${(area / 1e6).toFixed(2)} Mio. Punkte im Atlas`);
+    // auf diesen Punkt laufen ihre Kanten zu (Abstand zum Fadenkreuz, in Punkten des Spiels)
+    const [yaw, nick] = w.ruhe.r.map((v) => (v * Math.PI) / 180);
+    const off = 300 * Math.hypot(Math.tan(yaw), Math.tan(nick) / Math.cos(yaw));
+    console.log(`   zeigt ${off.toFixed(0)} Punkte neben das Fadenkreuz${off > 25 ? ' – ZU WEIT, das sieht nach Danebenschießen aus: mit zielen() ausrichten' : ' (gut)'}`);
     for (const [name, a] of Object.entries(w.ablauf)) console.log(`   ${name.padEnd(10)} ${String(a.bilder.length).padStart(2)} Bilder  ${a.ende.toFixed(2)} s`);
   }
 }

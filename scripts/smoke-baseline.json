@@ -229,7 +229,7 @@
         "pickups": 2,
         "boss": false
       },
-      "bild": "d9a454063701497e"
+      "bild": "07e40fbb29ce4d46"
     },
     "bild-turm1": {
       "stand": {
@@ -252,7 +252,7 @@
         "pickups": 1,
         "boss": false
       },
-      "bild": "bc2d27a33f4c2ca6"
+      "bild": "9023e8d0a880b72e"
     },
     "bild-turm2": {
       "stand": {
@@ -275,7 +275,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "f69c9a94bdd1d2c6"
+      "bild": "2cae92e488ebacb2"
     },
     "bild-turm3": {
       "stand": {
@@ -298,7 +298,7 @@
         "pickups": 2,
         "boss": false
       },
-      "bild": "3704e5d3dbb25055"
+      "bild": "89bb19ba3658078d"
     },
     "bild-turm4": {
       "stand": {
@@ -321,7 +321,7 @@
         "pickups": 1,
         "boss": false
       },
-      "bild": "a65f7d20c16c5a77"
+      "bild": "32f1e792720040e7"
     },
     "sim-beinhaus": {
       "sim": "SIM beinhaus pilger\nrun 0: t=360s kills=502 score=78808 wave=7 geschafft=6 wellen=117:2:18:0,66:3:21:0,61:3:22:0 gedränge=[2.1^9/6 1.4^9/4] zurück=2 takt=2.5/2.6/2.4/3.2/3.9/2.5 0.0/0.0/0.0/0.0/0.0/0.0 fürstkampf=243s:91:4.8:51:5.2|27s:51:2.1:2:4.7 halt=26.0.0.0.0.9.40.2.23.9.0:0:0.43 23.0.0.0.0.28.34.0.16.9.0:7:0.71 4.0.0.0.12.42.35.7.0.2.9:100:0.57 5.0.0.0.0.68.8.3.15.4.3:90:0.43 0.0.0.0.0.0.0.0.100.0.0:0:0.00 9.1.0.0.0.11.9.7.63.5.1:0:0.74 43.0.0.0.0.0.24.0.33.6.7:0:0.97 18.0.0.0.0.18.12.0.52.8.6:0:0.59 10.0.0.0.0.1.11.6.72.2.4:0:0.63 47.8.0.0.0.2.19.6.18.11.0:0:0.79 21.7.0.0.0.0.18.0.54.6.4:0:1.33 7.0.0.0.0.0.17.8.68.1.9:0:1.71 verlauf=50/59/2.0/14/20/6/14 0/47/4.3/31/30/0/0 17/6/2.0/20/0/2/10 34/23/2.4/2/51/4/10 0/0/6.0/99/0/0/0 9/31/5.4/68/9/1/9 30/68/4.3/16/13/2/18 44/59/3.3/28/62/4/18 0/23/4.2/83/0/0/0 0/120/4.7/8/0/0/0 0/48/4.9/27/0/0/0 0/18/6.0/88/0/0/0 cores=10 kerne=split:1,arc:1,burn:1,frost:2,blast:1,ghost:1,saw:2,pull:1 waffen=shotgun:1,chainsaw:1,launcher:1,plasma:1,rocket:1 entl=10 nova=8 sprung=25 glut=0 fürst=1 altar=2 kraft=5 licht=0/0 segen=calm+ward+core multi=10 male=17 dieb=2/2 galle=0 eigentor=2 blitz=0/0 funken=0/0 brocken=0/0 brand=0 laser=0/0 tanks=0/0 alarm=0 strahl=0/0 nebel=0 lampe=0 türen=0 siegel=- rotten=2/1 grauen=0/0/0/0 feuer=15/3/2 sturz=7/3/2 schaden=leaper:50,skull:48,curse:46,bat:24,grunt:13,imp:12 brut=grunt:70,skull:154,imp:181,bat:48,thief:2,pyro:18,leaper:8,revenant:8,spitter:15,lord:1,bloater:6,wraith:7,toad:3,alb:2,slime:1,slimeM:2,slimeS:4,brute:1 mut=gold lv%=5/25/5/19/7/38 | 30s:hp90/n6/x4 60s:hp120/n1/x2 90s:hp103/n5/x2 120s:hp120/n0/x6 150s:hp120/n0/x6 180s:hp120/n0/x4 210s:hp102/n18/x2 240s:hp120/n0/x4 270s:hp120/n18/x5 300s:hp120/n10/x5 330s:hp120/n0/x6 360s:hp120/n7/x6"

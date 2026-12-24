@@ -35,14 +35,18 @@ export const MUENDUNG: V3 = [0, 0.75, 27];
 /** Auswurf: dort springt die Hülse heraus */
 export const AUSWURF: V3 = [1, 1.4, 6.5];
 
+/** Die linke Flanke sieht man immer: sie ist einen Ton heller, als das Licht sie macht */
+const seite: Tex = (t) => void (t.nx < -0.9 && (t.l += 0.13));
+
 export function waffe(b: Bank, q: Ort, s: Stand): void {
   const back = -s.schlitten * HUB;
 
   // ---- Schlitten: hinten der Block mit dem Verschluss, vorn zwei Wangen unter dem Lauf
   const block: Tex = (t) => {
     const z = t.z - back;
-    // Rückseite: Schlagbolzen
-    if (t.nz < -0.9) return Math.hypot(t.x, t.y - 0.4) < 0.42 ? LOCH : undefined;
+    // Rückseite: Schlagbolzen – sie liegt im Schatten, damit sie sich von der Seite absetzt
+    if (t.nz < -0.9) return Math.hypot(t.x, t.y - 0.4) < 0.42 ? LOCH : void (t.l -= 0.16);
+    seite(t);
     // Auswurf: oben und rechts offen
     if (z > 5 && z < 9 && t.nx > -0.3 && t.y > 0.3 && t.x > -0.2) return s.schlitten > 0.2 ? LOCH : void ((t.ramp = STAHL.ramp), (t.l = 0.5));
   };
@@ -57,7 +61,7 @@ export function waffe(b: Bank, q: Ort, s: Stand): void {
   b.strich(sl, [-1.6, 0.9, back], [-0.9, 1.9, back], 1);
 
   // ---- Lauf: steht fest, mit Schiene
-  const lauf = b.teil(q, NICKEL, { group: 1, tex: (t) => (t.nz > 0.9 && Math.hypot(t.x, t.y - 0.72) < 0.7 ? LOCH : undefined) });
+  const lauf = b.teil(q, NICKEL, { group: 1, tex: (t) => (t.nz > 0.9 && Math.hypot(t.x, t.y - 0.72) < 0.7 ? LOCH : seite(t)) });
   const ROHR: [number, number][] = [[-1.58, -0.12], [1.58, -0.12], [1.58, 0.5], [0.9, 1.7], [-0.9, 1.7], [-1.58, 0.5]];
   b.strang(lauf, [{ z: 9.2, q: ROHR }, { z: 26.6, q: ROHR }]);
   b.quader(lauf, -1.58, 1.58, -2.5, -0.12, 21.5, 26.6);

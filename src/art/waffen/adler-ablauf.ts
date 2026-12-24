@@ -33,10 +33,10 @@ export interface Haltung {
   glut: number;
 }
 
-const P: V3 = [17, -9.6, 46];
-/** Gedreht wird sie nicht von Hand: der Lauf zeigt immer aufs Fadenkreuz */
-const R = zielen(P, [0, MUENDUNG[1], 0], 98, 4);
-const EL: V3 = [19, -56, 34];
+const P: V3 = [20, -10.5, 40];
+/** Gedreht wird sie nicht von Hand: alle ihre Kanten laufen aufs Fadenkreuz zu */
+const R = zielen(P, [0, MUENDUNG[1], 0], 4);
+const EL: V3 = [18, -60, 30];
 /** Ruhelage, um so viel verschoben oder gedreht */
 const neben = (v: V3, x: number, y: number, z: number): V3 => [v[0] + x, v[1] + y, v[2] + z];
 
@@ -81,7 +81,7 @@ const ZIEHEN: Ablauf<Haltung> = {
   bilder: [...takt(0, 0.2, 5), 0.2, 0.25, 0.3, 0.35, 0.4, 0.44, 0.48, 0.52, 0.58, 0.64, 0.7, 0.76],
   ende: 0.8,
   spuren: {
-    p: [[0, [24, -36, 38], 'ab'], [0.22, [14, -3.5, 44]], [0.42, [13.8, -3.8, 42.6]], [0.48, [14.4, -4.2, 44.5]], [0.6, [15, -5.5, 44.5]], [0.78, P]],
+    p: [[0, [25, -36, 38], 'ab'], [0.22, [15, -3.8, 43]], [0.42, [14.8, -4.1, 41.6]], [0.48, [15.4, -4.5, 43.5]], [0.6, [16.8, -6.5, 42]], [0.78, P]],
     r: [[0, [-52, 34, 30], 'ab'], [0.22, [-28, -10, 14]], [0.42, [-27, -11, 15]], [0.48, [-25, -7, 13]], [0.78, R]],
     el: [[0, [27, -60, 28]], [0.22, [21, -50, 29]], [0.78, EL]],
     links: [[0, 0, 'halt'], [0.1, 3, 'halt'], [0.66, 0, 'halt']],

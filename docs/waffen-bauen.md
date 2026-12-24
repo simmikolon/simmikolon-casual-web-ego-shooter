@@ -22,23 +22,26 @@ Abstände rasten darauf ein (`grid` in `hud/pistol.ts`). Fein gezeichnet wirkt e
 klebt – egal, wie schön sie für sich aussieht. Deshalb: eine ebene Fläche hat genau einen Ton. Keine Verläufe, keine
 Spiegelungen, keine Schrift, keine Muster unter zwei Punkten. Einzelheiten sind Linien von einem Punkt Breite (`strich`).
 
-**Der Lauf zeigt aufs Fadenkreuz.** Die Drehung in Ruhe setzt man nie von Hand. Man wählt nur den Platz, `zielen()` rechnet:
+**Die Waffe zeigt aufs Fadenkreuz.** Die Drehung in Ruhe setzt man nie von Hand. Man wählt nur den Platz, `zielen()` rechnet:
 
 ```ts
-const P: V3 = [17, -9.6, 46];                        // rechts, unten, vorn (cm)
-const R = zielen(P, [0, MUENDUNG[1], 0], 98, 4);     // Laufachse, Kreuzungspunkt, Neigung
+const P: V3 = [20, -10.5, 40];                  // rechts, unten, vorn (cm)
+const R = zielen(P, [0, MUENDUNG[1], 0], 4);    // Laufachse, Neigung
 ```
 
-Die Verlängerung des Laufs läuft damit genau durch die Bildmitte. Damit man das auch *sieht*, muss die Waffe weit genug
-außen sitzen: Die Mündung liegt bei der Pistole 37 Punkte rechts und 19 unter dem Fadenkreuz. Näher an der Mitte wirkt es, als
-ziele sie daneben. `weit` (hier 98) bestimmt, wie sehr man sie von der Seite sieht: kleiner = mehr Profil. Die Anzeige hängt sie
-an die Bildmitte, nicht an den Rand – sonst stimmt es nur auf einem Schirm.
+Es genügt nicht, dass die Verlängerung des Laufs durch die Bildmitte geht. Das Auge verlängert *alle* Kanten, Oberseite,
+Unterseite, Visierlinie, und sieht dorthin, wo sie zusammenlaufen. Steht die Waffe schräg im Raum, um mehr von ihrer Seite zu
+zeigen, liegt dieser Punkt weit neben dem Fadenkreuz, und es sieht aus, als schieße man links vorbei. Deshalb steht sie fast
+gerade nach vorn. Mehr Seite zeigt man, indem man sie weiter nach außen und nach unten setzt, nicht durch Drehen: Die Mündung
+der Pistole liegt 41 Punkte rechts und 20 unter dem Fadenkreuz. `npm run waffe` sagt, wohin eine Waffe zeigt, und warnt.
+Die Anzeige hängt sie an die Bildmitte, nicht an den Rand, sonst stimmt es nur auf einem Schirm.
 
 **Hände sind Hände.** Sie haben ein Skelett mit echten Maßen (`hand.ts`): vier Mittelhandknochen, drei Glieder je Finger,
 Daumenballen. Eine `Handform` sagt nur, wo das Handgelenk sitzt, wohin die Hand zeigt und wie weit jeder Finger gebeugt ist.
 Nie einzelne Glieder frei in den Raum setzen: daraus werden Röhren.
 
 Links ist der gespiegelte Platz frei, für eine zweite Waffe: `x` negativ, `zielen` und `hand(…, -1, …)` können das schon.
+Die Munition steht deshalb unten in der Mitte: Dort ist im Stehen, beim Rückstoß und fast das ganze Nachladen über frei.
 
 ## 2 Der Weg zum Bild
 
@@ -96,8 +99,8 @@ const AM_GRIFF: Handform = {
 - **Umfassen**: Die Beugungen eines Fingers ergeben zusammen gut 180°, dann liegt die Kuppe auf der anderen Seite des Griffs.
 - **Griffe** höchstens 2,6 cm breit und gut 5 cm tief, sonst reichen die Finger nicht herum.
 - `zwischen(a, b, t)` geht von einer Form in eine andere über.
-- `arm(f, handgelenk, ellbogen, uhr)`: Der Ellbogen liegt weit unter dem Bild. Er führt den Arm nach unten hinaus, nicht hinter
-  die Munitionsanzeige.
+- `arm(f, handgelenk, ellbogen, uhr)`: Der Ellbogen liegt weit unter dem Bild. Er führt den Arm nach unten hinaus, nicht quer
+  durchs Bild.
 
 ## 5 Die Bewegung
 
@@ -122,7 +125,7 @@ Bilder kosten rund 10 ms. Sie entstehen auf Vorrat im Titel (`Face.prepare`), de
 
 - `bogen` in jeder Bewegung angesehen, groß (`--zoom 6`): Finger am Griff, keine Lücken, keine Einzelpunkte
 - `szene` neben einem Gegner angesehen: gleiches Korn, Licht passt, Hand und Munition überdecken sich nicht
-- Die Verlängerung des Laufs läuft durchs Fadenkreuz, und man sieht es
+- `npm run waffe` meldet „gut“, und im Spiel sieht man es: Alle Kanten laufen aufs Fadenkreuz zu
 - Hülsen und Magazin fliegen heraus und liegen am Boden; Handy quer
 - Balance: `?modus=turm&sim=4&stufe=pilger&turn=1.2&noise=0.45` (ein schwacher Schütze) gegen den Stand davor
 - `npm run smoke`: die Arenen unverändert, für den Turm die Grundlinie erneuert; README

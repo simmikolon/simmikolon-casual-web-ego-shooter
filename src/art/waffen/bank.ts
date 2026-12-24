@@ -30,20 +30,23 @@ export const at = (q: Ort, p: V3): V3 => add(q.o, turn(q.m, p));
 /** Baugruppe an einer Baugruppe: erst verschoben, dann (um den eigenen Ursprung) gedreht */
 export const hang = (q: Ort, p: V3, m?: M3): Ort => ({ o: at(q, p), m: m ? times(q.m, m) : q.m });
 
+/** So weit vorn (cm) kreuzt der Lauf die Blickrichtung */
+const WEIT = 400;
 /**
- * Zielen: die Drehung, bei der der Lauf genau auf das Fadenkreuz zeigt. `p` = Ort der Waffe, `lauf` = eine Stelle der
- * Laufachse (Raum der Waffe), `weit` = in dieser Entfernung (cm) kreuzt der Lauf die Blickrichtung. Je kürzer, desto mehr
- * sieht man die Waffe von der Seite; auf dem Schirm läuft die Verlängerung des Laufs immer durch die Bildmitte.
+ * Zielen: die Drehung, bei der die Waffe auf das Fadenkreuz zeigt. `p` = ihr Ort, `lauf` = eine Stelle der Laufachse (Raum
+ * der Waffe).
  *
- * So sitzt jede Waffe: weit genug außen, dass man die Mündung zur Mitte zeigen sieht – und nie von Hand gedreht. Für die
- * linke Seite ist x negativ.
+ * Sie steht dabei fast gerade nach vorn, und in der Perspektive laufen alle ihre Kanten auf das Fadenkreuz zu. WEIT klein zu
+ * wählen, um mehr von ihrer Seite zu sehen, geht schief: Die Laufachse führt dann zwar noch durch die Bildmitte, die Waffe steht
+ * aber schräg im Raum, und das Auge sieht sie daneben schießen. Mehr Seite zeigt sie weiter außen und weiter unten.
+ * Für die linke Seite ist x negativ.
  */
-export function zielen(p: V3, lauf: V3, weit: number, roll: number): V3 {
+export function zielen(p: V3, lauf: V3, roll: number): V3 {
   let r: V3 = [0, 0, roll];
   // (die Laufachse liegt neben dem Drehpunkt: nach ein paar Schritten steht es genau)
   for (let i = 0; i < 6; i++) {
     const a = add(p, turn(rot(...r), lauf));
-    const d = weit - a[2];
+    const d = WEIT - a[2];
     r = [(Math.atan2(-a[0], d) * 180) / Math.PI, (Math.atan2(a[1], Math.hypot(a[0], d)) * 180) / Math.PI, roll];
   }
   return r;
