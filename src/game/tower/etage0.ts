@@ -600,6 +600,7 @@ export const ERDGESCHOSS: ArenaDef = checkFloor(P0, {
         cast: [
           { type: 'thug', weight: 5, max: 8 },
           { type: 'gunner', weight: 3, max: 4 },
+          { type: 'merc', weight: 0.8, max: 1 },
           { type: 'heavy', weight: 0.3, max: 1 },
         ],
         tip: 'DER OSTFLÜGEL IST OFFEN - AUTOMAT, WARTESAAL, WACHE',
@@ -611,6 +612,7 @@ export const ERDGESCHOSS: ArenaDef = checkFloor(P0, {
         cast: [
           { type: 'thug', weight: 5, max: 8 },
           { type: 'gunner', weight: 3, max: 4 },
+          { type: 'merc', weight: 1.1, max: 2 },
           { type: 'heavy', weight: 0.6, max: 2 },
         ],
         tip: 'LETZTE WELLE - DAS SONNENTOR IST OFFEN',
@@ -625,7 +627,7 @@ export const ERDGESCHOSS: ArenaDef = checkFloor(P0, {
       { type: 'thug', x: 37, z: 41.5 },
       { type: 'gunner', x: 35.5, z: 35.8 },
       { type: 'thug', x: 28, z: 30.5 },
-      { type: 'gunner', x: 32, z: 21.5 },
+      { type: 'merc', x: 32, z: 21.5 },
       { type: 'thug', x: 43.5, z: 27.5 },
       { type: 'thug', x: 19.8, z: 41 },
       { type: 'thug', x: 12.5, z: 44 },
@@ -656,7 +658,7 @@ export const ERDGESCHOSS: ArenaDef = checkFloor(P0, {
           { type: 'thug', x: 57, z: 29 },
           { type: 'thug', x: 53.5, z: 35 },
           { type: 'thug', x: 50, z: 42.6 },
-          { type: 'gunner', x: 58.5, z: 46 },
+          { type: 'merc', x: 58.5, z: 46 },
           { type: 'gunner', x: 54, z: 58.6 },
           { type: 'thug', x: 49.4, z: 58.6 },
         ],
@@ -672,7 +674,7 @@ export const ERDGESCHOSS: ArenaDef = checkFloor(P0, {
             { name: 'AUTOMAT', x: 60.6, z: 25.4, col: [1, 0.3, 0.72], box: [61.5, 0, 28.6] },
             { name: 'WACHE', x: 57.6, z: 58.6, col: [0.35, 0.62, 1], box: [58.7, 2, 58.6] },
           ],
-          raid: ['thug', 'gunner', 'thug'],
+          raid: ['thug', 'merc', 'thug'],
           sun: { x: 32, y: 3.55, z: 18.06, w: 5.8 },
         },
         posts: [

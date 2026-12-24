@@ -446,6 +446,7 @@ export const ETAGE3: ArenaDef = checkFloor(P3, {
         cast: [
           { type: 'thug', weight: 4, max: 7 },
           { type: 'gunner', weight: 3, max: 4 },
+          { type: 'merc', weight: 0.7, max: 1 },
           { type: 'heavy', weight: 0.4, max: 1 },
         ],
       },
@@ -455,6 +456,7 @@ export const ETAGE3: ArenaDef = checkFloor(P3, {
         cast: [
           { type: 'thug', weight: 4, max: 8 },
           { type: 'gunner', weight: 3.5, max: 5 },
+          { type: 'merc', weight: 1, max: 2 },
           { type: 'heavy', weight: 1, max: 2 },
         ],
         tip: 'DIE BUCHHALTUNG IST OFFEN - IM OSTEN',
@@ -466,6 +468,7 @@ export const ETAGE3: ArenaDef = checkFloor(P3, {
         cast: [
           { type: 'thug', weight: 4, max: 9 },
           { type: 'gunner', weight: 3.5, max: 6 },
+          { type: 'merc', weight: 1.4, max: 2 },
           { type: 'heavy', weight: 1.5, max: 3 },
         ],
         tip: 'LETZTE WELLE - SIE KOMMEN VON ALLEN SEITEN',
@@ -503,7 +506,7 @@ export const ETAGE3: ArenaDef = checkFloor(P3, {
           { type: 'thug', x: 36.5, z: 28.8 },
           { type: 'thug', x: 43, z: 24.5 },
           { type: 'gunner', x: 42.8, z: 18.5 },
-          { type: 'gunner', x: 37.5, z: 25.5 },
+          { type: 'merc', x: 37.5, z: 25.5 },
           { type: 'thug', x: 48.5, z: 21.5 },
           { type: 'gunner', x: 48.5, z: 28 },
           { type: 'thug', x: 45, z: 36 },
@@ -527,7 +530,7 @@ export const ETAGE3: ArenaDef = checkFloor(P3, {
           { type: 'thug', x: 29, z: 7.5 },
           { type: 'heavy', x: 29.5, z: 16.5 },
           { type: 'gunner', x: 17.5, z: 6.5 },
-          { type: 'gunner', x: 34.5, z: 7 },
+          { type: 'merc', x: 34.5, z: 7 },
           { type: 'thug', x: 26, z: 2.5 },
           { type: 'gunner', x: 39.5, z: 6.5 },
           { type: 'heavy', x: 49, z: 5 },

@@ -28,6 +28,7 @@ export type EType =
   | 'bat'
   | 'thug'
   | 'gunner'
+  | 'merc'
   | 'heavy'
   | 'lord';
 
@@ -624,7 +625,7 @@ export const ENEMIES: Record<EType, EnemyDef> = {
     w: 1,
     h: 1,
     fly: 0,
-    // (wie alle drei eine gezeichnete Figur mit eigenen Bildern: art/schlaeger.ts, draw/bande.ts)
+    // (wie alle vier eine gezeichnete Figur mit eigenen Bildern: art/schlaeger.ts, draw/bande.ts)
     frames: ['', ''],
     attack: '',
     animRate: 7,
@@ -662,6 +663,32 @@ export const ENEMIES: Record<EType, EnemyDef> = {
     reach: 11,
     windup: 0.6,
     recover: 0.45,
+    human: true,
+  },
+  // Söldner: ein alter Hase im Staubmantel, unter dem eine Weste steckt. Er geht stur auf einen zu, legt lange an
+  // (windup) und feuert beide Läufe der Doppelflinte auf einmal; danach muss er nachladen (recover) und steht still.
+  // Wer ihm dazwischen zu nahe kommt, bekommt den Stiefel (reach, damage; alles Übrige: ai/gang.ts)
+  merc: {
+    hp: 14,
+    speed: 2,
+    radius: 0.33,
+    hitR: 0.44,
+    w: 1.1,
+    h: 1.1,
+    fly: 0,
+    // (art/soeldner.ts)
+    frames: ['', ''],
+    attack: '',
+    animRate: 5,
+    gore: [0.5, 0.03, 0.03],
+    score: 45,
+    heat: 0.12,
+    cost: 3.6,
+    knock: 1.3,
+    damage: 10,
+    reach: 1.3,
+    windup: 0.9,
+    recover: 2.25,
     human: true,
   },
   // Brecher: gepanzert und langsam. Aus kurzer Entfernung feuert er die Flinte ab; wer ihm zu nahe kommt, bekommt
@@ -766,6 +793,7 @@ export const SOUL_OF: Record<EType, number> = {
   bat: 0.3,
   thug: 1,
   gunner: 2,
+  merc: 3.5,
   heavy: 6,
   lord: 0,
 };

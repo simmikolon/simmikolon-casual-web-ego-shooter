@@ -62,7 +62,7 @@ export function broodLights(g: Game, L: LightSet, time: number): void {
       L.add(e.x, e.y + e.def.fly - 0.5, e.z, 3.2, WINE[0] * k, WINE[1] * k, WINE[2] * k);
     } else if (e.def.human && e.fuse > 0 && e.state !== S_DYING) {
       // die Bande im Turm: Mündungsfeuer erhellt den Raum
-      const k = e.type === 'heavy' ? 1.5 : 1;
+      const k = e.type === 'heavy' ? 1.5 : e.type === 'merc' ? 1.9 : 1;
       L.add(e.x, e.y + GUN_Y, e.z, 4.2 * k, MUZZLE[0] * k, MUZZLE[1] * k, MUZZLE[2] * k);
     }
   }
@@ -310,10 +310,10 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
     }
     // die Bande im Turm: gezeichnete Figuren mit eigenen Bildern (draw/bande.ts)
     const man = d.human ? look(r, cam, e, time, rx, rz) : null;
-    if (man && e.state === S_WINDUP && (e.type === 'gunner' || (e.type === 'heavy' && e.act === 1))) {
+    if (man && e.state === S_WINDUP && (e.type === 'gunner' || ((e.type === 'heavy' || e.type === 'merc') && e.act === 1))) {
       // er legt an: beim Schützen ein Laservisier, das dem Spieler folgt und dann einrastet – der
-      // Brecher hebt die Flinte, an ihrer Mündung glimmt es auf
-      const k = Math.min(1, e.t / (e.type === 'gunner' ? d.windup : HEAVY_AIM));
+      // Brecher und der Söldner heben die Flinte, an ihrer Mündung glimmt es auf
+      const k = Math.min(1, e.t / (e.type === 'heavy' ? HEAVY_AIM : d.windup));
       const locked = k >= AIM_LOCK;
       const { x: mx, y: my, z: mz } = muzzleOf(cam, man, rx, rz, e.x, y, e.z);
       if (e.type === 'gunner') {
@@ -340,7 +340,7 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
     } else if (man && e.fuse > 0) {
       // Mündungsfeuer: das Feuer steht im Bild, hier nur sein Hof
       const m = muzzleOf(cam, man, rx, rz, e.x, y, e.z);
-      r.add.disc(rx, rz, m.x, m.y, m.z, e.type === 'heavy' ? 0.5 : 0.34, MUZZLE[0], MUZZLE[1], MUZZLE[2], 0.34);
+      r.add.disc(rx, rz, m.x, m.y, m.z, e.type === 'heavy' ? 0.5 : e.type === 'merc' ? 0.62 : 0.34, MUZZLE[0], MUZZLE[1], MUZZLE[2], 0.34);
     }
     // (er blitzt nur halb so hell auf wie die Brut: man soll sehen, wie es ihn reißt)
     if (man) {

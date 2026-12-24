@@ -9,9 +9,10 @@ import { params } from '../params';
 import { armTest, testBrood, testCore, testWave } from './switches';
 
 /** Wer im Zoo was vorführt */
-const STAGE: Record<string, { type: 'thug' | 'gunner' | 'heavy'; back: MoveName[]; front: MoveName[] }> = {
+const STAGE: Record<string, { type: 'thug' | 'gunner' | 'merc' | 'heavy'; back: MoveName[]; front: MoveName[] }> = {
   schuetze: { type: 'gunner', back: ['wache', 'gehen', 'rennen', 'seit', 'vor'], front: ['feuer', 'treffer', 'todR', 'todK', 'todD', 'todX'] },
   schlaeger: { type: 'thug', back: ['wache', 'gehen', 'rennen'], front: ['hoch', 'quer', 'treffer', 'todR', 'todS', 'todD', 'todX'] },
+  soeldner: { type: 'merc', back: ['wache', 'gehen', 'rennen', 'vor'], front: ['feuer', 'hoch', 'treffer', 'todK', 'todR', 'todD', 'todX'] },
   brecher: { type: 'heavy', back: ['wache', 'gehen', 'rennen'], front: ['feuer', 'hoch', 'treffer', 'todK', 'todR', 'todX'] },
 };
 
@@ -31,10 +32,10 @@ export function fillZoo(g: Game): void {
     // ?zoo=schwarm: sechs Blutschwingen – drei im Flügelschlag, eine im Schrei, eine im Sturz, eine benommen
     for (let i = 0; i < 6; i++) g.brood.spawn('bat', s.x - 3.5 + i * 1.4, s.z - 4.4);
   } else if (params.get('zoo') === 'bande') {
-    // ?zoo=bande: die Besatzung des Turms – Schläger, Schütze und Brecher im Lauf, daneben dieselben im Anschlag
-    (['thug', 'gunner', 'heavy', 'thug', 'gunner', 'heavy'] as const).forEach((t, i) => g.brood.spawn(t, s.x - 3.9 + i * 1.5 + (i > 2 ? 0.5 : 0), s.z - 4.2));
+    // ?zoo=bande: die Besatzung des Turms – Schläger, Schütze, Söldner und Brecher im Lauf, daneben dieselben im Anschlag
+    (['thug', 'gunner', 'merc', 'heavy', 'thug', 'gunner', 'merc', 'heavy'] as const).forEach((t, i) => g.brood.spawn(t, s.x - 3.9 + i * 1.06 + (i > 3 ? 0.3 : 0), s.z - 4.6));
   } else if (params.get('zoo')! in STAGE) {
-    // ?zoo=schuetze, schlaeger, brecher: einer von ihnen führt alles vor, was er kann – hinten Wache und Gang, vorn Schlag oder Feuer, Treffer und seine Tode
+    // ?zoo=schuetze, schlaeger, soeldner, brecher: einer von ihnen führt alles vor, was er kann – hinten Wache und Gang, vorn Schlag oder Feuer, Treffer und seine Tode
     const { type, back, front } = STAGE[params.get('zoo')!];
     const wide = 6.5 / (front.length - 1);
     [...back, ...front].forEach((m, i) => {
@@ -90,16 +91,16 @@ export function fillZoo(g: Game): void {
     });
   }
   if (params.get('zoo') === 'bande') {
-    // fürs Bild: die zweite Reihe holt aus bzw. zielt – der Schütze hat den Laser schon fest, der Brecher legt die Flinte an
+    // fürs Bild: die zweite Reihe holt aus bzw. zielt – der Schütze hat den Laser schon fest, Söldner und Brecher legen die Flinte an
     row.forEach((o, i) => {
       const e = o.e;
       e.vx = e.vz = 0;
       e.anim = 0.01;
       e.cool = 99;
-      if (i < 3) return;
+      if (i < 4) return;
       e.state = 2;
-      e.t = i === 4 ? 0.5 : 0.2;
-      e.act = i === 5 ? 1 : 0;
+      e.t = i === 5 || i === 6 ? 0.5 : 0.2;
+      e.act = i > 5 ? 1 : 0;
       const l = Math.hypot(g.x - e.x, g.z - e.z) || 1;
       e.leapX = (g.x - e.x) / l + 0.12;
       e.leapZ = (g.z - e.z) / l;

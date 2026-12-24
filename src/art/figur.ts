@@ -1,4 +1,4 @@
-// Was die Männer der Bande im Turm gemeinsam haben (schuetze.ts, schlaeger.ts, brecher.ts): dasselbe Skelett, dieselbe
+// Was die Männer der Bande im Turm gemeinsam haben (schuetze.ts, schlaeger.ts, soeldner.ts, brecher.ts): dasselbe Skelett, dieselbe
 // Art, eine Haltung zu beschreiben, Schrittfolgen, der Ablauf eines Sturzes – und der Weg vom Bild in den Atlas.
 //
 // Ein Mann ist eine Gliederpuppe (puppe.ts). `Pose` sagt, wie er steht; `bones` rechnet daraus aus, wo jedes Gelenk
@@ -60,10 +60,14 @@ export interface Pose {
   spray: number;
   /** 1 = tot: was an ihm leuchtet, ist aus */
   off: number;
-  /** Flinte: wie weit der Vorderschaft zurückgezogen ist (0..1) */
+  /** Flinte: wie weit der Vorderschaft zurückgezogen ist – bzw. wie weit sie aufgeklappt ist (0..1) */
   slide: number;
   /** 1 = angeschlagen: die Rüstung ist zerschossen */
   worn: number;
+  /** Doppelflinte: zwei frische Patronen in der Linken */
+  shells: number;
+  /** 1 = nur sein Hut: der fliegt davon */
+  solo: number;
   /** Schlag: aus dieser Haltung kam die Waffe – dazwischen steht ihr Schweif in der Luft */
   trail: Pose | null;
 }
@@ -98,6 +102,8 @@ export const BASE: Pose = {
   off: 0,
   slide: 0,
   worn: 0,
+  shells: 0,
+  solo: 0,
   trail: null,
 };
 export type Part = Partial<Pose>;
@@ -109,7 +115,7 @@ export function between(a: Pose, b: Pose, t: number): Pose {
   const A = a as unknown as Record<string, V3 | number>,
     B = b as unknown as Record<string, V3 | number>;
   for (const k in A) {
-    if (k === 'fm' || k === 'gm' || k === 'hm' || k === 'fire' || k === 'off' || k === 'worn' || k === 'trail') continue;
+    if (k === 'fm' || k === 'gm' || k === 'hm' || k === 'fire' || k === 'off' || k === 'worn' || k === 'shells' || k === 'solo' || k === 'trail') continue;
     if ((k === 'gp' || k === 'gr') && a.gm !== b.gm) continue;
     if ((k === 'hl' || k === 'hd') && a.hm !== b.hm) continue;
     if ((k === 'fl' || k === 'fr') && a.fm !== b.fm) continue;
@@ -375,7 +381,8 @@ export type MoveName =
   | 'todK'
   | 'todD'
   | 'todX'
-  | 'todS';
+  | 'todS'
+  | 'hut';
 /** Eine Bewegung: aus welchen Richtungen es sie gibt und ihre Bilder. */
 export interface Move {
   /** 8 = ringsum, 3 = von vorn und je 45° schräg, 5 = ringsum, die andere Hälfte gespiegelt */

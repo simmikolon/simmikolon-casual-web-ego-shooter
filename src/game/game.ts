@@ -1180,6 +1180,8 @@ export class Game {
     if (byPlayer) e.track = Math.min(e.track, 0);
     // der Fürst heizt mit jedem Treffer, nicht erst, wenn er fällt (Schaden der Entladung nicht: sie kostet den Rausch)
     if (byPlayer && e.type === 'lord' && !this.discharge.killMul) this.addHeat(HEAT_LORD * Math.min(dmg, e.hp));
+    // (der Söldner: solange seine Weste hält, schluckt sie die Hälfte – nur Explosionen nicht)
+    if (e.type === 'merc' && !breaker) dmg = this.gang.plated(e, dmg, hx, hy, hz);
     e.hp -= dmg;
     e.flash = 1;
     // (die Bande: wen eine Explosion erfasst, der fällt anders als unter Kugeln)
@@ -1662,6 +1664,13 @@ export class Game {
     if (Number.isNaN(y)) return;
     if (this.decals.length >= 150) this.decals.shift();
     this.decals.push({ x, y, z, size, rot: Math.random() * 6.283, spr: Math.floor(Math.random() * 3), col, t: 0 });
+  }
+
+  /** Ein Stoß: er wirft den Spieler mit diesem Tempo in Richtung (dx, dz) zurück; im Sprung geht er ins Leere. */
+  shove(dx: number, dz: number, v: number): void {
+    if (this.dead || this.dashT > 0) return;
+    this.pvx += dx * v;
+    this.pvz += dz * v;
   }
 
   hurt(dmg: number, fromX: number, fromZ: number, by = 'sonst'): void {

@@ -532,6 +532,7 @@ export const ETAGE4: ArenaDef = checkFloor(P4, {
         cast: [
           { type: 'thug', weight: 4, max: 7 },
           { type: 'gunner', weight: 3, max: 4 },
+          { type: 'merc', weight: 0.8, max: 1 },
           { type: 'heavy', weight: 0.5, max: 1 },
         ],
       },
@@ -541,6 +542,7 @@ export const ETAGE4: ArenaDef = checkFloor(P4, {
         cast: [
           { type: 'thug', weight: 4, max: 8 },
           { type: 'gunner', weight: 3.2, max: 5 },
+          { type: 'merc', weight: 1, max: 2 },
           { type: 'heavy', weight: 0.8, max: 2 },
         ],
         tip: 'DIE CAFETERIA IST OFFEN - AM NORDENDE DES GANGS',
@@ -552,6 +554,7 @@ export const ETAGE4: ArenaDef = checkFloor(P4, {
         cast: [
           { type: 'thug', weight: 4, max: 8 },
           { type: 'gunner', weight: 3.5, max: 6 },
+          { type: 'merc', weight: 1.2, max: 2 },
           { type: 'heavy', weight: 1.2, max: 2 },
         ],
         tip: 'DAS LICHT IST WIEDER DA - DER TAGUNGSFLÜGEL STEHT OFFEN',
@@ -563,6 +566,7 @@ export const ETAGE4: ArenaDef = checkFloor(P4, {
         cast: [
           { type: 'thug', weight: 4, max: 9 },
           { type: 'gunner', weight: 3.6, max: 6 },
+          { type: 'merc', weight: 1.5, max: 3 },
           { type: 'heavy', weight: 1.7, max: 3 },
         ],
         tip: 'LETZTE WELLE - VORHANG AUF IM SAAL',
@@ -601,7 +605,7 @@ export const ETAGE4: ArenaDef = checkFloor(P4, {
           { type: 'gunner', x: 16, z: 5.5 },
           { type: 'thug', x: 4.5, z: 5.5 },
           { type: 'thug', x: 11, z: 9.5 },
-          { type: 'gunner', x: 6.5, z: 12.5 },
+          { type: 'merc', x: 6.5, z: 12.5 },
           { type: 'thug', x: 14.5, z: 15.5 },
           { type: 'gunner', x: 7.5, z: 17.5 },
           { type: 'thug', x: 5, z: 23 },
@@ -617,11 +621,11 @@ export const ETAGE4: ArenaDef = checkFloor(P4, {
           { x: 40.5, z: 34 },
           { x: 40.5, z: 43.5 },
         ],
-        fuse: { after: 2, x: 5, z: 26, time: 9, raid: ['thug', 'thug', 'gunner', 'thug', 'thug', 'gunner'] },
+        fuse: { after: 2, x: 5, z: 26, time: 9, raid: ['thug', 'thug', 'gunner', 'thug', 'thug', 'merc'] },
         posts: [
           { type: 'gunner', x: 30, z: 19 },
           { type: 'thug', x: 36.5, z: 24.5 },
-          { type: 'gunner', x: 41, z: 22.6 },
+          { type: 'merc', x: 41, z: 22.6 },
           { type: 'thug', x: 45.6, z: 26.5 },
           { type: 'thug', x: 50.5, z: 19.5 },
           { type: 'gunner', x: 55.5, z: 26.5 },
@@ -651,7 +655,7 @@ export const ETAGE4: ArenaDef = checkFloor(P4, {
           { type: 'thug', x: 32.5, z: 11.5 },
           { type: 'thug', x: 42.5, z: 9.5 },
           { type: 'gunner', x: 34.5, z: 15.5 },
-          { type: 'gunner', x: 42.5, z: 15.5 },
+          { type: 'merc', x: 42.5, z: 15.5 },
           { type: 'gunner', x: 52.5, z: 12.5 },
           { type: 'heavy', x: 51.5, z: 6 },
         ],

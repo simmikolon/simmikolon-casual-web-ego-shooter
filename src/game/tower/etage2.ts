@@ -206,6 +206,7 @@ export const ETAGE2: ArenaDef = checkFloor(P2, {
         cast: [
           { type: 'thug', weight: 4, max: 8 },
           { type: 'gunner', weight: 3.5, max: 4 },
+          { type: 'merc', weight: 0.9, max: 1 },
           { type: 'heavy', weight: 0.8, max: 1 },
         ],
       },
@@ -215,6 +216,7 @@ export const ETAGE2: ArenaDef = checkFloor(P2, {
         cast: [
           { type: 'thug', weight: 4, max: 8 },
           { type: 'gunner', weight: 3.5, max: 5 },
+          { type: 'merc', weight: 1.2, max: 2 },
           { type: 'heavy', weight: 1.6, max: 2 },
         ],
         tip: 'SIE KOMMEN AUS BEIDEN TREPPENHÄUSERN',
@@ -230,7 +232,7 @@ export const ETAGE2: ArenaDef = checkFloor(P2, {
       { type: 'gunner', x: 11.5, z: 20 },
       { type: 'thug', x: 44.5, z: 12 },
       { type: 'gunner', x: 40.5, z: 19.5 },
-      { type: 'gunner', x: 34.5, z: 30.5 },
+      { type: 'merc', x: 34.5, z: 30.5 },
       { type: 'thug', x: 27.5, z: 32.5 },
       { type: 'thug', x: 10.5, z: 26.5 },
       { type: 'gunner', x: 4.5, z: 29.5 },

@@ -201,6 +201,7 @@ export const ETAGE1: ArenaDef = checkFloor(P1, {
         cast: [
           { type: 'thug', weight: 5, max: 8 },
           { type: 'gunner', weight: 3, max: 4 },
+          { type: 'merc', weight: 0.8, max: 1 },
           { type: 'heavy', weight: 0.35, max: 1 },
         ],
       },
@@ -213,7 +214,7 @@ export const ETAGE1: ArenaDef = checkFloor(P1, {
       { type: 'gunner', x: 10.5, z: 16 },
       { type: 'thug', x: 38.5, z: 16.5 },
       { type: 'gunner', x: 40.5, z: 20.7 },
-      { type: 'gunner', x: 22.5, z: 6.8 },
+      { type: 'merc', x: 22.5, z: 6.8 },
       { type: 'thug', x: 10.5, z: 6.6 },
       { type: 'thug', x: 34.5, z: 6.6 },
       { type: 'gunner', x: 27, z: 11.4 },

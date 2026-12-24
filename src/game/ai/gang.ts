@@ -1,18 +1,23 @@
-// Die Bande im Turm (Modus Turmsturm): Schläger, Schütze, Brecher – Menschen statt Brut. Der Schläger
+// Die Bande im Turm (Modus Turmsturm): Schläger, Schütze, Söldner, Brecher – Menschen statt Brut. Der Schläger
 // läuft und schlägt wie jeder Nahkämpfer (foot.step); hier steht, was neu ist: der Schütze, der Abstand
-// hält, mit dem Laservisier zielt und dann einen Feuerstoß abgibt; der Brecher, der langsam anrückt, aus
-// der Schrotflinte feuert und mit dem Kolben zuschlägt; und die Posten – wer auf einer Etage Wache steht,
+// hält, mit dem Laservisier zielt und dann einen Feuerstoß abgibt; der Söldner, der stur auf einen zugeht,
+// beide Läufe auf einmal abfeuert und dann nachladen muss; der Brecher, der langsam anrückt, aus der
+// Schrotflinte feuert und mit dem Kolben zuschlägt; und die Posten – wer auf einer Etage Wache steht,
 // rührt sich erst, wenn er den Spieler sieht, hört oder gewarnt wird.
 //
 // Ihre Kugeln sind Geschosse wie alle anderen (ai/shots.ts, Art BULLET): man sieht sie kommen und weicht
 // ihnen aus. Niedrige Möbel halten sie nicht auf – hohe (Schränke, Stellwände, Säulen) sind Deckung.
 import type { Enemy } from '../entities';
 import type { Game } from '../game';
+import type { RGB } from '../../gfx/renderer';
 import { angDiff, clamp, rand } from '../../core/util';
-import { S_CHASE, S_DYING, S_RECOVER, S_WINDUP } from '../common';
-import { animate, fall, fired, stir, stroll, type Body } from '../draw/bande';
+import { INTRO_TIME, S_CHASE, S_DYING, S_RECOVER, S_WINDUP } from '../common';
+import { animate, doff, fall, figureOf, fired, stir, stroll, type Body } from '../draw/bande';
 import { tmpDir } from './common';
 
+/** Funken von der Weste des Söldners; sein Leder (für die Hinweiszeile) */
+const SPARK: RGB = [1, 0.72, 0.3],
+  BUFF: RGB = [0.9, 0.66, 0.36];
 /** Shot.kind der Kugeln */
 export const BULLET = 9;
 /** in dieser Höhe sitzt die Mündung */
@@ -45,6 +50,27 @@ const SHOT_REACH = 7.5,
   SHOT_DMG = 12,
   SHOT_PUMP = 0.9;
 /**
+ * Söldner: bis MERC_REACH feuert er, und zwar beide Läufe: so viele Schrote in diesem Fächer. Eine Ladung trifft nur
+ * einmal (danach ist der Spieler kurz unverwundbar) – dafür mit Wucht: MERC_NEAR aus nächster Nähe, MERC_FAR auf Reichweite.
+ * Näher als MERC_STALK nimmt er die Flinte an die Schulter und geht langsamer (MERC_PACE). Der Tritt (MERC_KICK = so
+ * lange holt er aus) wirft den Spieler zurück; so lange danach tritt er nicht wieder. MERC_PLATE = das lässt die Weste durch.
+ */
+const MERC_REACH = 6.4,
+  MERC_STALK = 7.6,
+  MERC_PACE = 0.72,
+  MERC_LOCK = 0.68,
+  MERC_PELLETS = 10,
+  MERC_FAN = 0.24,
+  MERC_SPEED = 11,
+  MERC_LIFE = 0.72,
+  MERC_NEAR = 34,
+  MERC_FAR = 18,
+  MERC_KICK = 0.34,
+  MERC_KICK_TIME = 0.55,
+  MERC_KICK_COOL = 2.6,
+  MERC_SHOVE = 17,
+  MERC_PLATE = 0.5;
+/**
  * Posten: so nah bemerkt er den Spieler in jedem Fall, so weit sieht er (über Möbel hinweg), so weit
  * hört er dessen Schüsse und so weit trägt der Ruf eines Kameraden
  */
@@ -60,7 +86,9 @@ export class Gang {
   private shoutT = 0;
   /** wie viele Posten noch nichts ahnen (für Anzeige und Auswertung) */
   idle = 0;
-  /** die Gefallenen: sie bleiben eine Weile liegen */
+  /** der erste Söldner dieser Partie ist vorgestellt */
+  private met = false;
+  /** die Gefallenen: sie bleiben eine Weile liegen (und ein Hut, der einem vom Kopf geflogen ist) */
   readonly bodies: Body[] = [];
 
   constructor(private readonly g: Game) {}
@@ -149,6 +177,8 @@ export class Gang {
   /** Einer ist gefallen: ab jetzt zeigt ihn das Bild als Toten. */
   falls(e: Enemy): void {
     this.bodies.push(fall(this.g, e));
+    // (wer den Hut noch aufhat, verliert ihn jetzt)
+    if (e.type === 'merc' && !figureOf(e).bare) this.bodies.push(doff(this.g, e));
   }
 
   // ---- Schütze
@@ -226,6 +256,91 @@ export class Gang {
     } else if (e.t >= GUN_BURST * GUN_GAP + d.recover) {
       e.state = S_CHASE;
       e.cool = rand(1.3, 2.1) * (fast ? 0.6 : 1);
+    }
+    tmpDir.x = wx;
+    tmpDir.z = wz;
+  }
+
+  // ---- Söldner
+
+  /** Die Weste des Söldners: was von einem Treffer durchkommt. Hält sie noch, springen Funken. */
+  plated(e: Enemy, dmg: number, x: number, y: number, z: number): number {
+    const g = this.g;
+    if (figureOf(e).bare) return dmg;
+    g.parts.burst(x, y, z, 5, SPARK, 3.2, 0.3, 0.035, 2.4);
+    g.sfx.clink();
+    return dmg * MERC_PLATE;
+  }
+
+  /** act: beim Anrücken 1 = die Flinte an der Schulter; beim Angriff 0 = Tritt, 1 = beide Läufe. wheelT: so lange tritt er nicht wieder. */
+  merc(e: Enemy, dt: number, dist: number, ux: number, uz: number, nx: number, nz: number, spd: number, level: boolean, fast: boolean): void {
+    const g = this.g;
+    const d = e.def;
+    let wx = 0,
+      wz = 0;
+    e.fuse = Math.max(0, e.fuse - dt);
+    e.wheelT -= dt;
+    if (e.state === S_CHASE) {
+      const clear = dist < MERC_STALK && this.clear(e);
+      if (clear && !this.met && g.tower.on) {
+        this.met = true;
+        g.introQueue.push({ title: 'NEU: SÖLDNER', tip: 'ER FEUERT BEIDE LÄUFE AUF EINMAL - SCHLAG ZU, WENN ER NACHLÄDT', col: BUFF, time: INTRO_TIME });
+      }
+      e.act = clear ? 1 : 0;
+      // (dicht vor einem bleibt er stehen: er will schießen, nicht rempeln)
+      const v = dist < 0.9 ? 0 : spd * (clear ? MERC_PACE : 1);
+      wx = nx * v;
+      wz = nz * v;
+      if (!g.dead) {
+        if (dist < d.reach && level && e.wheelT <= 0) {
+          e.state = S_WINDUP;
+          e.t = 0;
+          e.act = 0;
+        } else if (e.cool <= 0 && dist < MERC_REACH && clear) {
+          e.state = S_WINDUP;
+          e.t = 0;
+          e.act = 1;
+          e.leapX = ux;
+          e.leapZ = uz;
+          g.sfx.cock(g.volAt(e.x, e.z));
+        }
+      }
+    } else if (e.state === S_WINDUP) {
+      if (e.act === 0) {
+        if (e.t >= MERC_KICK) {
+          if (dist < d.reach + 0.45 && level) {
+            const hp = g.hp;
+            g.hurt(d.damage, e.x, e.z, e.type);
+            if (g.hp < hp) g.shove(ux, uz, MERC_SHOVE);
+            g.sfx.boot(g.volAt(e.x, e.z));
+          }
+          e.wheelT = MERC_KICK_COOL;
+          e.state = S_RECOVER;
+          e.t = 0;
+        }
+      } else {
+        if (e.t < d.windup * MERC_LOCK) {
+          e.leapX = ux;
+          e.leapZ = uz;
+        }
+        if (e.t >= d.windup) {
+          const a = Math.atan2(e.leapZ, e.leapX);
+          const dmg = MERC_NEAR + (MERC_FAR - MERC_NEAR) * clamp((dist - 1.5) / (MERC_REACH - 1.5), 0, 1);
+          for (let i = 0; i < MERC_PELLETS; i++) {
+            this.bullet(e, a + ((i / (MERC_PELLETS - 1)) * 2 - 1) * MERC_FAN + rand(-0.025, 0.025), MERC_SPEED * rand(0.86, 1.1), MERC_LIFE, dmg);
+          }
+          const vol = g.volAt(e.x, e.z);
+          e.fuse = 0.13;
+          g.sfx.bothBarrels(vol);
+          g.shake = Math.min(2.5, g.shake + 0.6 * vol);
+          e.state = S_RECOVER;
+          e.t = 0;
+        }
+      }
+    } else if (e.t >= (e.act === 1 ? d.recover : MERC_KICK_TIME)) {
+      if (e.act === 1) e.cool = rand(1.1, 2) * (fast ? 0.6 : 1);
+      else e.cool = Math.max(e.cool, 0.4);
+      e.state = S_CHASE;
     }
     tmpDir.x = wx;
     tmpDir.z = wz;

@@ -186,7 +186,7 @@ export interface Shot {
   owner?: Enemy;
   /** Kugeln: sie fliegen aus der Mitte des Mannes los, zu sehen sind sie aus der Mündung. So weit daneben, bald 0 */
   side?: number;
-  /** ... und so weit darüber (die Flinte des Brechers liegt höher) */
+  /** ... und so weit darüber (Flinten liegen höher) */
   rise?: number;
 }
 /** Der Haken des Schinders an seiner Kette: fliegt, sitzt – oder wird wieder eingeholt */

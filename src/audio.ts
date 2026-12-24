@@ -1710,6 +1710,72 @@ export class Audio {
     });
   }
 
+  /** Der Söldner feuert beide Läufe: zwei Schüsse, die ineinanderfallen, und ein langer Nachhall. */
+  bothBarrels(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    for (const d of [0, 0.022]) {
+      this.burst('lowpass', 3600, 0.6, t + d, 0.3, 0.55 * vol, this.sfxBus, 180);
+      this.burst('bandpass', 1100, 0.8, t + d, 0.1, 0.34 * vol, this.sfxBus, 420);
+    }
+    this.tone('sine', 128, 30, t, 0.36, 0.7 * vol, this.sfxBus);
+    this.burst('lowpass', 900, 0.6, t + 0.08, 0.7, 0.2 * vol, this.sfxBus, 90);
+  }
+
+  /** Er spannt die Hähne: zwei trockene Klicks. Wer sie hört, sollte in Deckung gehen. */
+  cock(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    [0.04, 0.17].forEach((d, i) => {
+      this.burst('bandpass', 3000 + i * 500, 4, t + d, 0.03, 0.34 * vol, this.sfxBus);
+      this.tone('square', 520 + i * 90, 300, t + d, 0.025, 0.1 * vol, this.sfxBus);
+    });
+  }
+
+  /** Nachladen: 0 die Flinte klappt auf, 2 zwei Patronen rutschen in die Läufe, 3 sie schnappt zu. */
+  breech(vol: number, step: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (step === 0) {
+      this.burst('bandpass', 1700, 2.6, t, 0.05, 0.3 * vol, this.sfxBus, 900);
+      this.tone('square', 240, 130, t + 0.03, 0.05, 0.1 * vol, this.sfxBus);
+      // die Hülsen springen über den Boden
+      [0.55, 0.62, 0.74, 0.8].forEach((d, i) => this.tone('triangle', 1500 - i * 150, 1200 - i * 120, t + d, 0.04, (0.06 - i * 0.011) * vol, this.sfxBus));
+    } else if (step === 2) {
+      [0, 0.07].forEach((d) => this.burst('bandpass', 900, 3, t + d, 0.05, 0.26 * vol, this.sfxBus, 500));
+    } else {
+      this.burst('bandpass', 2500, 2.2, t, 0.05, 0.42 * vol, this.sfxBus, 1300);
+      this.tone('square', 330, 160, t, 0.05, 0.15 * vol, this.sfxBus);
+      this.tone('sine', 170, 90, t, 0.07, 0.2 * vol, this.sfxBus);
+    }
+  }
+
+  /** Seine Weste bricht: ein harter Schlag, dann springen Splitter. */
+  plate(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.burst('bandpass', 1500, 1.2, t, 0.12, 0.42 * vol, this.sfxBus, 500);
+    this.tone('triangle', 720, 260, t, 0.16, 0.2 * vol, this.sfxBus);
+    [0.05, 0.1, 0.17, 0.23].forEach((d, i) => this.tone('triangle', 1900 - i * 260, 1500 - i * 220, t + d, 0.05, (0.08 - i * 0.014) * vol, this.sfxBus));
+  }
+
+  /** Der Tritt sitzt: ein schwerer Stiefel vor der Brust. */
+  boot(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone('sine', 140, 42, t, 0.16, 0.5 * vol, this.sfxBus);
+    this.burst('lowpass', 900, 0.8, t, 0.09, 0.4 * vol, this.sfxBus, 200);
+  }
+
+  /** Ein Schritt des Söldners: der Absatz, und daran klirrt der Sporn. */
+  spur(vol: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone('sine', 110, 55, t, 0.07, 0.14 * vol, this.sfxBus);
+    this.burst('bandpass', 1500, 2, t, 0.03, 0.06 * vol, this.sfxBus, 800);
+    [0.03, 0.06].forEach((d, i) => this.tone('triangle', 3300 + i * 420, 3100 + i * 420, t + d, 0.05, 0.028 * vol, this.sfxBus));
+  }
+
   /** Ein Schritt des Brechers: Stahl auf Stein. */
   stomp(vol: number): void {
     if (!this.ctx) return;
