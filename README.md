@@ -1167,7 +1167,9 @@ Gezeichnet sind sie nicht von Hand, sondern als Gliederpuppen (`src/art/puppe.ts
 Posen aus Gelenken, in groben Pixeln schattiert, mit Umriss und Schlagschatten. Das ergibt rund 3000 Bilder, jedes in zwei
 Größen. Eins entsteht erst, wenn man es zum ersten Mal sieht (rund 1 ms), und kommt in den freien Teil des Atlas
 (`Renderer.addSprite`; beim ersten Mal verdoppelt der seine Höhe) – der Start wird nicht langsamer, und das Grundspiel
-merkt davon nichts.
+merkt davon nichts. **Wie man die nächste Figur baut, steht Schritt für Schritt in
+[`docs/gegner-bauen.md`](docs/gegner-bauen.md)**; `npm run figur` ist die Werkstatt dazu (Vorlage, Bilderbögen, GIFs, Szenen
+aus dem Spiel, Prüfung).
 
 Statt des Altars hat jede Etage ein **Depot** (ein Stapel Kisten; ab Etage 3 zieht es mit jeder Welle in den
 Flügel um, der gerade aufgegangen ist): dort liegt von Anfang an ein Kern, nach jedem
@@ -1289,6 +1291,7 @@ npm run build    # Typprüfung + Produktions-Build nach dist/
 npm run preview  # Build lokal ansehen
 npm run smoke    # Rauchtest: alle Arenen im Zeitraffer und im Bild, gegen eine Grundlinie
 npm run balance  # Balance: der Autopilot spielt in jeder Arena viele Partien im Zeitraffer
+npm run figur    # Werkstatt für gezeichnete Gegner: anlegen, ansehen, filmen, prüfen (docs/gegner-bauen.md)
 ```
 
 Der Rauchtest braucht Playwright mit Chromium (`npm i -D playwright && npx playwright
@@ -1428,7 +1431,8 @@ src/
                    forum.ts: ... und die des Forums (Waschräume, Küche, Aufenthaltsraum, Bühne)
                    erdgeschoss.ts: ... und die der Großen Halle (Art déco, Leuchtschriften, Pflanzen, Straße)
                    puppe.ts: Gliederpuppen, aus denen Pixelbilder werden; figur.ts: ihr Skelett, die Haltungen und
-                   Bewegungen; schlaeger.ts, schuetze.ts, soeldner.ts, gardist.ts, brecher.ts: Kleidung, Waffe und Posen der Bande
+                   Bewegungen; schlaeger.ts, schuetze.ts, soeldner.ts, gardist.ts, brecher.ts: Kleidung, Waffe und Posen der Bande;
+                   vorlage.ts: die Vorlage für neue Figuren (nicht im Spiel)
     tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (turm.ts, verwaltung.ts, forum.ts, erdgeschoss.ts: der Büroturm),
                    Geteiltes in common.ts, die Kachelnummern in ids.ts
   gfx/             Renderer, Shader, Atlas

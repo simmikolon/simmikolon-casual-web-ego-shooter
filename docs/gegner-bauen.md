@@ -1,0 +1,297 @@
+# Neue Gegner bauen
+
+So entstehen die gezeichneten Figuren des Turmsturms (Schläger, Schütze, Söldner, Gardist, Brecher) – und so baut man die
+nächste. Niemand malt hier Einzelbilder: Eine Figur ist eine **Gliederpuppe** mit Skelett, Kleidung und einer Liste von
+Haltungen. Der Zeichner macht daraus Pixelbilder aus allen Richtungen, rund 500 bis 600 je Figur.
+
+Kurz gefasst:
+
+```
+npm run figur -- neu sanitaeter sa          # Kopie der Vorlage: ein Mann, der schon alles kann
+npm run figur -- bogen sa                   # ansehen, umziehen, wieder ansehen …
+npm run figur -- gif sa                     # alle Bewegungen nebeneinander
+# … einbauen (Abschnitt 6) …
+npm run figur -- szene medic kampf          # im Spiel gefilmt
+npm run figur -- pruefen                    # vollständig? eingebaut? die anderen unverändert?
+```
+
+Inhalt: [1 Der Weg zum Bild](#1-der-weg-zum-bild) · [2 Ablauf](#2-ablauf) · [3 Entwurf](#3-entwurf) ·
+[4 Haltung und Skelett](#4-haltung-und-skelett) · [5 Kleidung und Bewegungen](#5-kleidung-und-bewegungen) ·
+[6 Einbau](#6-einbau) · [7 Verhalten](#7-verhalten) · [8 Fallstricke](#8-fallstricke) · [9 Fertig?](#9-fertig) ·
+[10 Andere Wesen, anderes Spiel](#10-andere-wesen-anderes-spiel)
+
+## 1 Der Weg zum Bild
+
+```
+Pose ──bones()──▶ Gelenke ──dress()──▶ Puppet ──draw()──▶ Pixelbild ──frame()──▶ Atlas ──look()/put()──▶ Spiel
+wie er steht      wo alles sitzt       Körper + Stoff     eine Richtung          beim ersten Mal        welches Bild wann
+```
+
+| Datei | Aufgabe | anfassen? |
+| --- | --- | --- |
+| `src/art/puppe.ts` | der Zeichner: Ellipsoide, Quader, Röhren, Glieder; Licht in Stufen, Schlagschatten, Kontur, Mündungsfeuer, Schweif | selten |
+| `src/art/figur.ts` | `Pose`, `Build`, `bones()`, Schrittkurven, gemeinsame Stürze, die Klasse `Figur` | nur, wenn das Skelett etwas Neues können muss |
+| `src/art/vorlage.ts` | die Vorlage: ein schlichter Mann mit allen Bewegungen (nicht im Spiel, nicht im Build) | kopieren |
+| `src/art/<figur>.ts` | Farben, Körperbau, Kleidung, Waffe, Bewegungen einer Figur | **hier passiert die Arbeit** |
+| `src/game/draw/bande.ts` | welche Bewegung er wann zeigt, Schritt, Blick, Hülsen, Stürze, die Toten | je Figur ein paar Zeilen |
+| `src/game/ai/gang.ts` | wie er sich verhält | je Fernkämpfer eine Methode |
+| `scripts/figur.mjs` | die Werkstatt: `npm run figur` | – |
+
+Bilder entstehen erst, wenn man sie zum ersten Mal sieht (etwa 1 ms, zwei Größen: nah und fern). Eine weitere Figur kostet
+beim Start also nichts. Ist der Atlas voll, fliegen die Bilder hinaus und werden bei Bedarf neu gezeichnet.
+
+## 2 Ablauf
+
+1. **Entwurf** in ein paar Sätzen (Abschnitt 3): wer er ist, woran man ihn erkennt, seine eine Regel im Kampf.
+2. **Anlegen:** `npm run figur -- neu <datei> <kennung>`. Die Kennung hat zwei Buchstaben und gehört nur ihm (sie steht vor
+   jedem seiner Bilder im Atlas).
+3. **Umziehen:** Farben, Körperbau, `dress()`. Nach jeder Änderung `bogen` ansehen – von vorn, von der Seite, von hinten.
+4. **Bewegen:** Haltung für Haltung, erst Stand und Lauf, dann Angriff, Treffer, Tode. `gif` zeigt, ob es fließt.
+5. **Einbauen** (Abschnitt 6) und mit `szene` filmen. `tsc` meckert über vieles, was fehlt; über den Rest `pruefen`.
+6. **Verteilen:** in die Wellen und auf Posten der Etagen (`src/game/tower/etage*.ts`).
+7. **Abschließen** (Abschnitt 9): Rauchtest, Grundlinien, README.
+
+### Die Werkstatt
+
+| Befehl | zeigt |
+| --- | --- |
+| `npm run figur` | alle Figuren, ihre Bewegungen (Richtungen × Bilder), Zeit je Bild |
+| `… -- bogen sa` | zwei Übersichten: jede Bewegung von vorn, jede Bewegung ringsum |
+| `… -- bogen sa rennen:0,2,4 todK:1:3-10 --zoom 6` | genau diese Zeilen: `bewegung:richtungen:von-bis`; auch `rennen:alle` |
+| `… --fern`, `--angeschlagen`, `--hell`, `--name x` | kleine Fassung, beschädigt, heller Grund, eigener Dateiname |
+| `… -- gif sa` | alle Bewegungen als GIF, 6,4 Sekunden in Schleife |
+| `… -- szene medic kampf` (`treffer`, `tod`) | im Spiel gefilmt: GIF und dazu ein Bogen aus Einzelbildern |
+| `… --sek 9 --start "…" --bild "…"` | eigene Szene; `g` Spiel, `e` Gegner, `t` Sekunden, `treff(schaden, explosion)` |
+| `… -- pruefen` / `pruefen --update` | vergleicht mit `scripts/figur-baseline.json` / hält den Stand fest |
+
+Alles landet in `figur-out/` (nicht im Git). Neue Dateien in `src/art/` findet die Werkstatt von selbst. `szene` braucht
+Playwright wie der Rauchtest.
+
+Im Spiel selbst: `?modus=turm&etage=0&zoo=<name>` lässt einen alles vorführen, `&zoo=bande` stellt alle nebeneinander.
+
+## 3 Entwurf
+
+Was bei den bisherigen fünf gut funktioniert hat:
+
+- **Umriss zuerst.** Auf zehn Schritt sieht man keine Orden, sondern Kopf, Schultern, Waffe. Jeder hat dort etwas Eigenes:
+  Kapuze und Schläger, Mütze und Nachtsichtgerät, breiter Hut und Mantel, Barett und zwei Pistolen, Schweißerhelm und Masse.
+- **Eine Leitfarbe**, die sonst keiner hat (rot, oliv, lederbraun, blau-weinrot, stahlgrau), und ein kräftiger Akzent.
+- **Etwas, das nachschwingt:** Halstuch, Mantelschöße, Bänder. Das macht aus Haltungen Bewegung.
+- **Zwei, drei Eigenheiten:** eine auf Wache (`wache` Bild 4 und 5), eine im Kampf (Uzis um den Finger wirbeln), eine im Tod
+  (noch einmal salutieren; auf die Flinte gestützt sterben).
+- **Eine Regel im Kampf,** die ein anderer nicht hat, mit **Ankündigung** (man sieht und hört es kommen) und **Lücke** (danach
+  ist er dran). Die Regel muss in eine Hinweiszeile passen: „ER FEUERT BEIDE LÄUFE AUF EINMAL – SCHLAG ZU, WENN ER NACHLÄDT“.
+
+| | Leben | Tempo | Kosten | Regel | Lücke |
+| --- | --- | --- | --- | --- | --- |
+| Schläger `thug` | 4 | 3,0 | 1 | rennt heran, schlägt | Ausholen 0,3 s |
+| Schütze `gunner` | 5 | 2,3 | 2,2 | Laser, rastet ein, drei Schuss | aus der Linie treten |
+| Gardist `trooper` | 7 | 2,7 | 3 | wandernde Garbe, rollt sich ab | lädt 1,5 s nach |
+| Söldner `merc` | 14 | 2,0 | 3,6 | beide Läufe auf einmal, Weste | lädt 2,3 s nach |
+| Brecher `heavy` | 30 | 1,5 | 6 | gepanzert, Schrot und Kolben | langsam |
+
+`cost` ist der Preis im Budget einer Welle. Der Spieler läuft 5,4 und ist nach einem Treffer 0,35 s unverwundbar: von einer
+Salve zählt also nur eine Kugel, von einer langen Garbe drei bis vier.
+
+## 4 Haltung und Skelett
+
+### Raum und Vorzeichen
+
+Einheit ist ein Bildpunkt; 64 sind eine Einheit der Welt. Ein Mann ist gut 60 hoch. **x = seine Linke, y = oben, z = nach vorn.**
+Von vorn gesehen liegt seine Linke im Bild rechts.
+
+Drehungen sind `[yaw, pitch, roll]` in Grad:
+
+| | plus heißt | Beispiel |
+| --- | --- | --- |
+| yaw | zu seiner Linken gewandt | `nr: [44, 0, 0]` sieht nach links |
+| pitch | nach vorn gebeugt (beim Fuß: Spitze nach unten; bei der Waffe: Mündung nach unten) | `cr: [0, 30, 0]` krümmt sich |
+| roll | zu seiner Rechten geneigt | `hr: [0, 0, -90]` liegt auf seiner linken Seite |
+
+Richtungen eines Bilds: 0 = er schaut den Betrachter an, dann je 45° weiter; 2 (90°) = er schaut nach rechts aus dem Bild,
+4 = von hinten. Bewegungen mit drei Richtungen haben 0, 1, 2 = −45°, von vorn, +45°.
+
+### `Pose`
+
+`pose({...})` füllt alles, was man weglässt, aus `BASE`. Die wichtigsten Felder:
+
+| Feld | Bedeutung | gute Werte |
+| --- | --- | --- |
+| `hip`, `hr` | Becken: Ort, Drehung | steht: y 28; geduckt 25; kniet 15; liegt 5–6 |
+| `cr`, `nr` | Oberkörper gegen das Becken, Kopf gegen den Oberkörper | im Lauf gegeneinander verdreht |
+| `fl`, `fr` | Knöchel links, rechts | **y = 4 steht auf dem Boden** |
+| `tl`, `tr` | Drehung der Füße | Zehen: yaw ±15 |
+| `kl`, `kr`, `el`, `er` | wohin Knie und Ellbogen zeigen | Knie `[±0.3, 0, 1]`, Ellbogen `[±1, -0.8, -0.3]` |
+| `gp`, `gr`, `gm` | Waffe: Ort des Griffs, Drehung. `gm` 0 = hängt am Oberkörper, 1 = nur der Ort, 2 = frei im Raum | Anschlag: `gm: 1` |
+| `al`, `ar` | 1 = die Hand hält die Waffe, 0 = sie ist frei | |
+| `hl`, `hd`, `hm` | Ort der freien linken und rechten Hand. `hm` 0 = im Raum, 1 = am Oberkörper | |
+| `fm` | 1 = die Füße hängen am Becken (Rolle, Luft, Umfallen) | |
+| `lp`, `lr`, `stowed` | zweite Waffe in der Linken (`Build.pair`); beide im Holster | nur Gardist |
+| `wind`, `wave` | Zug an allem Tuch, Phase des Flatterns | Lauf: `[0, 0.3, -1.5]` |
+| `fire` | Mündungsfeuer in Gestalt 1–3 (4–6: aus der Linken) | |
+| `hurt`, `spray` | Größe der Wunde, Blut in der Luft (0–1,4) | |
+| `off` | 1 = tot, Leuchten aus | steckt in `LIMP` |
+| `slide`, `shells`, `solo`, `worn`, `trail` | Sonderfälle: Nachladen, Patronen in der Hand, nur der Hut, angeschlagen, Schweif eines Schlags | siehe Söldner, Schläger |
+
+`bones(q, BUILD)` rechnet daraus alle Gelenke aus. Man setzt nur Hände und Füße, Knie und Ellbogen findet es selbst.
+`BUILD` bestimmt die Gestalt: `k` Größe (Brecher 1,34), `hip`, `shoulder` die Breite, `left`, `right` wo die Hände an der
+Waffe greifen (in deren Raum, der Lauf zeigt nach +z).
+
+Bausteine: `between(a, b, 0.5)` mischt zwei Haltungen. `loop(RUN, ph)` und `loop(WALK, ph)` liefern die Fußbahn, der andere Fuß
+nimmt `ph + 0.5`. `film(schlüssel, zeiten)` liest Bilder aus Schlüsselhaltungen ab. `SPIN` und `BLAST` sind Stürze, die sich
+alle teilen: nur das erste Bild ist eigen.
+
+## 5 Kleidung und Bewegungen
+
+### `dress(q)`
+
+Fester Aufbau, wie in der Vorlage: Beine, Rumpf, Kopf, Waffe, Arme, Wunden. Die Körper:
+
+| Aufruf | Form | `c`, `h` |
+| --- | --- | --- |
+| `p.ball(M, o, c, h, ramp, opt)` | Ellipsoid | Mitte im Raum des Teils, Halbachsen |
+| `p.box(M, o, c, h, ramp, opt)` | Quader | Mitte, halbe Kanten |
+| `p.tube(M, o, c, r, half, ramp, opt)` | Röhre längs z | Mitte, Radius, halbe Länge |
+| `p.limb(a, b, ra, rb, front, ramp, opt)` | Glied von a nach b, sich verjüngend | – |
+
+`M`, `o` sind Achsen und Ursprung des Körperteils: `H, hip` · `C, waist` · `N, neck` · `G, g` (Waffe) · `T, a` (Fuß) ·
+`kneeAxes(j, k, a, front), k` (Knie). Was am Oberkörper hängt, bekommt `C, waist` und geht dann bei jeder Haltung mit.
+
+- **`ramp`**: Farben von dunkel nach hell, fünf bis sieben Stufen, Schatten kühler, Licht wärmer. Das Licht wählt eine Stufe,
+  Zwischentöne gibt es nicht – das macht den Pixel-Look.
+- **`tex: (s) => …`** zeichnet auf den Körper: `s.x, y, z` Ort, `s.nx, ny, nz` Normale, `s.t` 0–1 entlang eines Glieds,
+  `s.l` Helligkeit. Entweder `s.l` ändern (Falten, Nähte), `s.ramp` tauschen (Ärmelaufschlag) oder eine feste Farbe
+  zurückgeben (Knopf). `emi('#ff3a2a')` leuchtet im Dunkeln.
+- **`group`**: Teile einer Gruppe werfen keine Kante aufeinander. Gleicher Stoff = gleiche Nummer; soll sich etwas absetzen
+  (Gürtel, Tasche), eine eigene.
+- **`clip`** schneidet weg: offener Kragen, Rockschoß, Mützenrand.
+- **Tuch** (Mantel, Schal, Bänder): eine Kette kurzer Glieder, deren Richtung `q.wind` und `q.wave` folgt; Höhe unten
+  begrenzen (`if (b[1] < 1) …`), sonst hängt es im Boden.
+- **`p.muzzle`** setzen: dort stehen Feuer, Glimmen und Laser.
+
+### Welche Bewegungen es braucht
+
+| Name | Richtungen | Bilder | wer |
+| --- | --- | --- | --- |
+| `wache` | 8 | 6: Atmen 0–3, Eigenheiten 4 und 5 | alle |
+| `gehen`, `rennen` | 8 | 8 = ein Schrittpaar, `eight(f)` | alle |
+| `bereit` | 3 | 2 | alle |
+| `treffer` | 8 | 6: rechts, links, Bauch – je Schlag und Erholung | alle |
+| `todR`, `todK`, `todD` | 5 | 9–15: rücklings, in die Knie, herumgerissen | alle; wer einen weglässt, braucht einen eigenen Zweig in `fall()` |
+| `todX` | 5 | 10–11: Explosion | alle |
+| `hoch`, `hieb` | 3 | ausholen, zuschlagen | Nahkampf |
+| `seit`, `vor` | 3 | 8 | wer sich im Anschlag bewegt |
+| `zielen`, `feuer`, `laden` | 3 | 4, 4–16, 4–8 | Schusswaffen |
+| `quer`, `schwung`, `todS`, `rolle`, `hut` | | Sonderstücke | Schläger, Gardist, Söldner |
+
+Acht Richtungen für alles, was man von hinten sieht; drei für alles, wobei er den Spieler ansieht; fünf (gespiegelt) für
+Stürze. Eine neue Art Bewegung bekommt einen Namen in `MoveName` (`figur.ts`).
+
+**`stride`** (letzte Zeile der Datei) sagt, wie weit ihn ein Schrittpaar trägt, in Einheiten der Welt. Der Schritt folgt dem
+zurückgelegten Weg. Stimmt die Zahl, steht der Fuß; stimmt sie nicht, rutscht er. Rechnen: Weg des Fußes am Boden in Punkten, geteilt durch den
+Anteil des Zyklus, den er dafür braucht, geteilt durch 64. `WALK`: 16,5 Punkte in 0,52 → 0,5. `RUN`: 23 Punkte in 0,24 → 1,5.
+Dann im Film nachstellen.
+
+## 6 Einbau
+
+Typ im Spiel (englisch, `medic`) und Figur (`sanitaeter`, Kennung `sa`) sind zweierlei. „tsc“ = der Compiler zeigt die Lücke.
+
+| Ort | was | wenn es fehlt |
+| --- | --- | --- |
+| `game/data/enemies.ts` | Typ in `EType`, Eintrag in `ENEMIES` (mit `human: true`, `frames: ['', '']`, `attack: ''`), `SOUL_OF` | tsc |
+| `game/draw/bande.ts` `CAST` | Typ → Figur | **Absturz**, sobald er erscheint |
+| … `FALLS` | je Tod: Bilder je Sekunde, Bild des Aufschlags, Lage der Lache | **Absturz**, sobald er fällt |
+| … `HURT` | wie lange ihn ein Treffer herumreißt (0,15–0,26 s) | er zuckt nie |
+| … `STEPS` | Endzeiten der Bilder von `hoch`, `hieb`, `zielen`, `laden` … | **Absturz** beim Angriff |
+| … `animate()` | wohin er schaut, in welchem Gang | Vorgabe: rennt, sieht den Spieler an |
+| … `look()` | welche Bewegung in welchem Zustand | Vorgabe: Nahkämpfer (`hoch`, `hieb`) |
+| … `fall()` | welcher Tod wann | Vorgabe: die Wahl des Schützen (`todR`, `todK`, `todD`, `todX`) |
+| … `CHAIN` | was im Zoo zusammengehört | er führt nur Einzelnes vor |
+| `game/ai/brood.ts` | `case` im `switch` des Verhaltens; Wartezeit `cool` beim Erscheinen | er steht nur da |
+| `game/ai/gang.ts` | seine Methode (Abschnitt 7); `present()` für den Hinweis | – |
+| `game/draw/brood.ts` | nur Schusswaffen: Stärke des Mündungslichts, Glimmen beim Anlegen, Größe des Hofs | Werte des Schützen |
+| `audio.ts` | neue Geräusche im Abschnitt Turmsturm (vorher nachsehen, ob der Name frei ist) | tsc |
+| `dev/zoo.ts` | Zeile in `STAGE`; Platz in der Reihe von `?zoo=bande` | kein Zoo |
+| `game/tower/etage0–4.ts` | Wellen `{ type, weight, max }`, Posten `{ type, x, z }`, `raid` | er kommt nie |
+| `README.md` | Tabelle und Liste der Bande, Zoo-Schalter, Dateiübersicht | – |
+
+**Ein Nahkämpfer** braucht am wenigsten: in `brood.ts` neben `case 'thug':` eintragen, dazu `CAST`, `FALLS`, `HURT`, `STEPS`.
+Tempo, Reichweite, Schaden, Ausholen und Erholung kommen aus `ENEMIES`.
+
+**Ein Fernkämpfer** braucht zusätzlich eine Methode in `gang.ts` und seine Zweige in `animate()` und `look()`. Am besten die
+Stellen eines Verwandten suchen und danebenschreiben: `grep -rn "'trooper'" src` zeigt alle.
+
+Alles in `draw/` ist nur Schau: dort **nie `Math.random`**, sondern `dice(e.seed, n)`. Sonst verläuft eine Partie mit Bild anders
+als ohne, und der Rauchtest vergleicht Unvergleichliches.
+
+## 7 Verhalten
+
+`brood.ts` ruft je Bild die Methode des Typs. Sie liest den Zustand und schreibt, wohin er will, nach `tmpDir.x/z`
+(Geschwindigkeit). Hindernisse, Rückstoß, Gedränge und Treppen erledigt der Rest.
+
+| Zustand | `e.t` läuft ab Eintritt; Ende setzt man selbst |
+| --- | --- |
+| `S_CHASE` | rückt an, umkreist, entscheidet |
+| `S_WINDUP` | holt aus oder legt an: die **Ankündigung** (`def.windup`) |
+| `S_RECOVER` | schlägt, feuert, lädt nach: danach die **Lücke** (`def.recover`) |
+
+Was sich bewährt hat:
+
+- `nx, nz` ist der Weg zum Spieler (um Hindernisse herum), `ux, uz` die gerade Richtung zu ihm, `dist` der Abstand.
+- `this.clear(e)` = freie Schussbahn. Geschossen wird nur damit, sonst läuft er weiter (`e.act = 0`).
+- `e.act` unterscheidet Spielarten eines Zustands (rennt/umkreist, Schuss/Tritt/Rolle). `look()` und `animate()` lesen es mit.
+- `e.wheel` (±1) und `e.wheelT`: zu welcher Seite er ausweicht und wie lange noch. `e.cool`: Pause bis zum nächsten Angriff.
+- `e.aim`, `e.volley`, `e.leapT`: Schussrichtung, Kugeln übrig, Zeit bis zur nächsten. `e.fuse`: so lange steht das Feuer noch.
+  `e.leapX/leapZ/leapD` sind bei der Bande frei verwendbar (`leapD` beginnt mit 1).
+- `this.bullet(e, winkel, tempo, lebensdauer, schaden)` schießt; danach `fired(g, e)` für Hülse und Zähler, dann der Ton.
+- Kugeln fliegen 9 bis 12,5 schnell: schnell genug, um zu drohen, langsam genug zum Ausweichen. Wer mitzielt, tut es
+  **träge** (0,05–0,07 je Kugel), damit Bewegung schützt.
+- `fast` (Raserei) verkürzt Zeiten, `g.dead` beendet Angriffe, `level` = steht auf gleicher Höhe.
+- Alle Zahlen als benannte Konstanten oben in `gang.ts`, mit einem Satz, was sie bewirken.
+
+## 8 Fallstricke
+
+Jeder davon hat schon einmal Zeit gekostet:
+
+- **Innen und außen vertauscht.** An hängenden Gliedern zeigt x zu seiner *Rechten* (y läuft das Glied hinab). Ein Streifen
+  außen am Bein ist `s.nx * side < -0.74`, nicht `>`.
+- **Im Boden versunken.** Der Zeichner kennt keinen Boden. Knöchel y = 4, liegender Körper `hip` y 5–6, bei der Rolle jedes Bild
+  einzeln prüfen (seitlich, Richtung 2).
+- **Liegende von vorn sind ein Klumpen.** Wer längs zur Blickrichtung fällt, ist kaum zu erkennen. Lieber zur Seite fallen lassen.
+- **Waffen verschwinden vor der Brust.** Von vorn zeigt der Lauf auf den Betrachter. Hilft: weiter nach außen halten, helle
+  Mündung, dunkler Stoff dahinter.
+- **Zu viel Kleinkram im Gesicht** flimmert. Große, ruhige Flächen und *ein* Glanzpunkt lesen sich besser. In der kleinen Fassung
+  prüfen (`--fern`).
+- **Mündungsfeuer frisst die Figur.** Schnelle Waffen brauchen kleines Feuer (`flame.size` um 6 statt 9), einen matten Hof und
+  schwächeres Licht (`draw/brood.ts`).
+- **Eine Änderung in `figur.ts` ändert alle.** Neue Felder brauchen in `BASE` einen Wert, der nichts bewirkt. Was sich nicht
+  mischen lässt (Schalter), in `between()` überspringen. Danach `npm run figur -- pruefen`: die anderen müssen „ok“ bleiben.
+- **Zahl der Bilder ist verabredet.** `look()` rechnet mit 8 Schrittbildern, 6 Treffern, 6 Wachbildern.
+- **Frisch Erschienene können nicht alles sofort:** `leapD` beginnt mit 1, `cool` mit einem Zufallswert. In Proben selbst setzen.
+- **Kein Zufall in der Zeichnung:** für Muster `noise(x, y)` benutzen, sonst sieht jedes Bild anders aus und es kribbelt.
+
+## 9 Fertig?
+
+- [ ] `bogen` ringsum angesehen: Rücken, Seiten und kleine Fassung stimmen, nichts steckt im Boden
+- [ ] `gif` angesehen: Schritt läuft rund, Schläge haben Wucht, jeder Tod ist lesbar
+- [ ] `szene <typ> kampf`, `treffer`, `tod` ohne Fehlermeldung, Füße rutschen nicht
+- [ ] `npm run figur -- pruefen`: neue Figur vollständig und eingebaut, **alle anderen ok**; dann `pruefen --update`
+- [ ] `npm run build`
+- [ ] `npm run smoke`: das Grundspiel ist unverändert. Abweichen dürfen nur `sim-turm`, `bild-turm*`, `titel-turm`, `zoo-bande`; diese
+      danach mit `npm run smoke -- --update sim-turm bild-turm titel-turm zoo-bande` neu festhalten
+- [ ] README ergänzt
+- [ ] einmal selbst gespielt und **gehört**: `?modus=turm&etage=0`
+
+`smoke` dauert ein paar Minuten; schneller geht es in drei Teilen nebeneinander: `-- sim-`, `-- bild- titel`, `-- zoo- waffen`.
+
+## 10 Andere Wesen, anderes Spiel
+
+- **Andere Menschenartige** (Roboter, Zombie, Riese, Kind der Hölle): dasselbe Skelett, andere `BUILD`, Farben und Kleidung.
+  Hörner, Klauen, Rüstung sind nur weitere Körper. Sollen es Funken statt Blut sein: `p.blood` und `p.sparks` wie beim Brecher.
+- **Andere Gestalt** (Vierbeiner, Drohne): `puppe.ts` zeichnet alles, was aus Gliedern besteht. `Pose` und `bones()` sind auf zwei
+  Beine ausgelegt; dafür braucht es ein eigenes Gegenstück und eine `Figur`, die mit dessen Haltungen umgeht. Zeichner,
+  Atlas, `Move` und die Werkstatt bleiben.
+- **Im Grundspiel:** `human: true` schaltet auf die gezeichneten Figuren um – und damit auf alles, was die Bande ausmacht (kommt
+  durch die Tür statt aus dem Licht, trägt kein Mal, bleibt liegen). Die alten Monster haben feste Bilder im Atlas (`frames`,
+  `attack`). Soll eines davon eine gezeichnete Figur werden, muss man diese beiden Bedeutungen von `human` erst trennen;
+  die Stellen zeigt `grep -rn "\.human" src`.
