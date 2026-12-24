@@ -14,6 +14,10 @@ import { params } from '../params';
 export const testPerks = (g: Game): void => {
   for (const id of (params.get('perk') ?? '').split(',')) if (id in PERKS) g.takePerk(id as PerkId);
 };
+/** Zum Ausprobieren: ?doppel – im Turm hat man von Anfang an in jeder Hand eine Pistole (auch ohne ?bot). */
+export const testPair = (g: Game): void => {
+  if (params.has('doppel')) towerOf(g)?.pistol.pair(true);
+};
 /** Zum Testen: ?kern=saw – es gibt nur noch diesen Kern (null: alle im Wechsel). */
 export const testCore = ((k) => (k in CORES ? (k as CoreKind) : null))(params.get('kern') ?? '');
 // ?waffe=rocket: diese Sonderwaffe liegt gleich in der Hand, und es kommt keine andere; ?waffe=aus: gar keine

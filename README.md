@@ -1119,14 +1119,27 @@ Nach dem achten Schuss bleibt der Schlitten offen, und sie lädt von selbst nach
 laden früher nach (schneller, weil noch eine Patrone im Lauf steckt). Weitere Waffen kommen noch. Das Arsenal der Gruft gibt es hier nicht: keine MG, keine Sonderwaffen, keine Kerne, keine
 Entladung und keinen Rausch.
 
+**Zwei auf einmal.** Der erste Brecher, der fällt, lässt seine eigene `ADLER` fallen (`EINE ZWEITE ADLER!`), und in den verschlossenen
+Räumen liegt eine neben der Schachtel. Sie leuchtet, blinkt auf dem Radar und bleibt liegen, bis man sie holt. Danach hat man in
+jeder Hand eine (`DOPPEL-ADLER!`), bis zum Ende der Partie, auch auf den nächsten Etagen:
+
+- Sie schießen im Wechsel, fast doppelt so schnell, dafür streuen sie mehr, vor allem im Dauerfeuer.
+- Jede hat ihr eigenes Magazin und lädt für sich. Ist eine leer, schießt die andere weiter. Beide Hände sind voll, also lassen sie
+  ihre Magazine fallen, tauchen ab und kommen geladen wieder hoch.
+- Im Vorrat ist Platz für 80 statt 56 Patronen. Links und rechts unten stehen die Patronen der einen und der anderen, dazwischen
+  der Vorrat, darüber das Leben.
+- Die Bande merkt es: Ab der nächsten Welle kommen mehr, und sie kommen dichter.
+
+`&doppel` in der Adresse gibt sie einem gleich zu Beginn.
+
 **Munition.** Jede Waffe hat ihre eigene. Für die `ADLER .50` hat man zu Beginn 24 Patronen im Vorrat und trägt höchstens 56, dazu
 die im Magazin; unten in der Mitte stehen Magazin und Vorrat nebeneinander. Nachschub gibt es
 
 - **von Gegnern:** Wer fällt, dem fliegt oft etwas aus der Hand. Schläger haben vier lose Patronen dabei, Schützen, Gardisten und
-  Söldner ein volles Magazin (8), Brecher eine Schachtel (16). Das ist kein Würfelspiel: Jeder Gefallene bringt etwa so viel ein,
+  Söldner ein volles Magazin (8), Brecher eine Schachtel (16; der erste stattdessen seine Pistole). Das ist kein Würfelspiel: Jeder Gefallene bringt etwa so viel ein,
   wie er an Kugeln kostet, und wer knapp ist, findet mehr. Nach hundert Sekunden ist es weg, kurz davor blinkt es;
 - **vom Depot:** Nach jeder Welle fliegt eine Schachtel oder ein Magazin heran, wenn man es brauchen kann;
-- **in verschlossenen Räumen**, neben den Herzen.
+- **in verschlossenen Räumen**, neben den Herzen (dort liegt auch eine zweite Pistole, siehe oben).
 
 Auf dem Radar sind Funde messingfarben. Mit acht Schuss oder weniger zeigt es auch einen, der weit weg liegt.
 Ist alles verschossen, klickt der Abzug nur noch, und wer jemanden dicht vor sich hat, **schlägt mit der Pistole zu** (3 Schaden,
@@ -1475,7 +1488,7 @@ src/
   hud.ts           HUD und Menüs zeichnen, soweit beide Spiele sie teilen
   hud/             was sie unterscheidet: face.ts (die Schnittstelle), arena.ts und tower.ts (je Spiel Titel, Texte,
                    Anzeigen, Radar); arsenal.ts (Waffen in der Hand, Feuerrate, Entladung, Sonderwaffe, Kern);
-                   pistol.ts (die Pistole des Turms: Hand, Feuer, Hülsen, Munition); kit.ts (Farben, Kästen, Zeilen, Schriftzug)
+                   pistol.ts (die Pistolen des Turms: Hände, Feuer, Hülsen, Munition); kit.ts (Farben, Kästen, Zeilen, Schriftzug)
   input.ts         Tastatur, Maus, Touch, Gamepad
   touchpad.ts      Touch-Steuerung für Mobilgeräte (Stick, Zielfläche, Knöpfe)
   audio.ts         Effekte + adaptive Musik
@@ -1490,7 +1503,8 @@ src/
                    Bewegungen; schlaeger.ts, schuetze.ts, soeldner.ts, gardist.ts, brecher.ts: Kleidung, Waffe und Posen der Bande;
                    vorlage.ts: die Vorlage für neue Figuren (nicht im Spiel)
     waffen/        was der Spieler im Turm in Händen hält: bank.ts (Zeichner), fleisch.ts und hand.ts (Hände), waffe.ts
-                   (Bewegungen), feuer.ts (Mündungsfeuer, Rauch, Hülse), adler.ts und adler-ablauf.ts (die Pistole)
+                   (Bewegungen), feuer.ts (Mündungsfeuer, Rauch, Hülse), adler.ts und adler-ablauf.ts (die Pistole),
+                   adler-doppel.ts (die zweite, in der linken Hand), munition.ts (was man aufhebt)
     tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (turm.ts, verwaltung.ts, forum.ts, erdgeschoss.ts: der Büroturm),
                    Geteiltes in common.ts, die Kachelnummern in ids.ts
   gfx/             Renderer, Shader, Atlas
@@ -1853,7 +1867,7 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
 - `?stufe=1` (oder `?stufe=novize`, `pilger`, `templer`, `maertyrer`) – wählt
   für diesen Besuch den Schwierigkeitsgrad
 - `?modus=turm` – startet im Turmsturm (ohne etwas zu merken); `&etage=2` beginnt auf dieser Etage (und wählt
-  den Modus gleich mit). `?bot`, `&t=`, `?sim`, `&at=`, `?zoo=leer`, `&nohud` und `&debug` gelten dort wie in den
+  den Modus gleich mit), `&doppel` gibt einem gleich beide Pistolen. `?bot`, `&t=`, `?sim`, `&at=`, `?zoo=leer`, `&nohud` und `&debug` gelten dort wie in den
   Arenen (`game.rules.raise()` löst den Alarm aus); die Schalter für Wellen, Fürst, Vorzeichen, Rotten und Wetter
   sind für die Arenen gedacht
 - `?bot` – Autopilot spielt; `?bot&t=60` spult 60 Sekunden vor (was kommen darf –

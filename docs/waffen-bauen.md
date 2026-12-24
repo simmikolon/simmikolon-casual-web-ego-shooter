@@ -10,6 +10,7 @@ npm run waffe -- bogen adler                    # jede Bewegung Bild für Bild
 npm run waffe -- bogen adler schuss laden:4-9 --zoom 6
 npm run waffe -- gif adler                      # alle Bewegungen in Spielgeschwindigkeit
 npm run waffe -- szene                          # im Spiel gefilmt (weitere Schalter: Kopf von scripts/waffe.mjs)
+npm run waffe -- szene --doppel                 # ... mit einer in jeder Hand
 ```
 
 ## 1 Drei Regeln
@@ -40,8 +41,8 @@ Die Anzeige hängt sie an die Bildmitte, nicht an den Rand, sonst stimmt es nur 
 Daumenballen. Eine `Handform` sagt nur, wo das Handgelenk sitzt, wohin die Hand zeigt und wie weit jeder Finger gebeugt ist.
 Nie einzelne Glieder frei in den Raum setzen: daraus werden Röhren.
 
-Links ist der gespiegelte Platz frei, für eine zweite Waffe: `x` negativ, `zielen` und `hand(…, -1, …)` können das schon.
-Die Munition steht deshalb unten in der Mitte: Dort ist im Stehen, beim Rückstoß und fast das ganze Nachladen über frei.
+Links ist der gespiegelte Platz für eine zweite Waffe (Abschnitt 6). Die Munition steht deshalb unten in der Mitte: Dort ist im
+Stehen, beim Rückstoß und fast das ganze Nachladen über frei.
 
 ## 2 Der Weg zum Bild
 
@@ -57,16 +58,18 @@ Werte       Flächen + Fleisch     Pixelbild          Atlas, beim ersten Mal   O
 | `hand.ts` | Skelett der Hand, Nägel, Arm, Ärmel, Armbanduhr | für andere Hände oder Handschuhe |
 | `waffe.ts` | aus Haltungen werden Bewegungen, aus Bewegungen Bilder auf Vorrat | nein |
 | `feuer.ts` | Mündungsfeuer, Rauch, fliegende Hülse | für anderes Feuer |
-| `munition.ts` | was man aufhebt: lose Patronen, Magazin, Schachtel, je mit Drehbildern für den Flug | **je Waffe eine Sorte** |
+| `munition.ts` | was man aufhebt: lose Patronen, Magazin, Schachtel, die Waffe selbst, je mit Drehbildern für den Flug | **je Waffe eine Sorte** |
 | `adler.ts` | die Teile der Pistole und die Griffe der Hände | **je Waffe eine solche Datei** |
 | `adler-ablauf.ts` | ihre Haltungen und Bewegungen | **je Waffe eine solche Datei** |
+| `adler-doppel.ts` | die zweite, in der linken Hand | nur, wenn es sie doppelt gibt |
 
 Dazu, je Waffe: `game/weapons/<waffe>.ts` (was sie tut), `hud/<waffe>.ts` (im Bild, Munition), `klang/<waffe>.ts`
 (Geräusche, abgespielt mit `sfx.play`). Hülsen für alle: `game/weapons/casings.ts`.
 
 **Eigene Munition.** Eine neue Sorte braucht drei Einträge: ihren Namen in `Sorte` und ihre Bilder in `MUNITION` (`munition.ts`),
 ihre Zahlen in `AMMO` (`game/weapons/ammo.ts`: Anfangsvorrat, Höchstmaß, wie viel in jedem Fund steckt) und, sobald man die Waffe
-hat, ihre Sorte in `carried` (`rules/tower.ts`). Drops, Depot, Aufheben und Radar gehen dann von selbst: Gegner lassen
+hat, ihre Sorte im `Bearer` (`rules/tower.ts`; er sagt der Munition, was der Spieler trägt). Ein Fund der Art `waffe` ist die Waffe
+selbst: Wer sie noch nicht hat (`wants`), bekommt sie (`arm`), sonst nur ihre Kugeln. Drops, Depot, Aufheben und Radar gehen dann von selbst: Gegner lassen
 fallen, wovon man gerade am wenigsten hat. Die Waffe holt sich mit `store.load(sorte, n)`, was sie braucht.
 
 ## 3 Die Waffe
@@ -128,10 +131,25 @@ der Verschluss offen ist.
 
 Bilder kosten rund 10 ms. Sie entstehen auf Vorrat im Titel (`Face.prepare`), der Rest nebenbei im Spiel.
 
-## 6 Fertig?
+## 6 Eine in jeder Hand
+
+- **Nicht spiegeln, neu zeichnen.** `LINKE` zeichnet dieselben Teile an der anderen Stelle, mit der linken Hand daran. Man sieht dann
+  ihre rechte Seite: Alles, was dort liegt (Auswurf) oder auf beiden Seiten sein soll (Rillen, Fugen, Schaulöcher), muss auch dort
+  gezeichnet sein. Gespiegelt sind nur die Bewegungen (`gespiegelt`), so wandern sie mit.
+- **Das Licht kommt immer aus der Bildmitte** (`new Bank(-1)`): sonst liegt die Seite, die man von der linken sieht, im Dunkeln.
+- **Keine Hand ist frei.** Was die Linke beim Laden tut, geht nicht mehr. Dafür gibt es `wechsel` und `wechselLeer` (Magazin fallen
+  lassen, abtauchen, voll wieder hoch) und `heben` für den Augenblick, in dem man sie bekommt. Solange die Linke noch an der ersten
+  Waffe zu tun hat (`helped`), wartet die zweite.
+- **Jede für sich:** Magazin, Bewegung, Mündung, Auswurf stehen je Waffe in `Piece` (`game/weapons/pistol.ts`), die Orte im Bild in
+  `HAND`. Beide zugleich zu laden sieht man besser, wenn die zweite einen Augenblick später folgt.
+- **Die Anzeige rückt zusammen:** Wo sonst das Leben steht, ist jetzt eine Waffe. `Face.vitals` sagt, wohin es weicht.
+- **Zwei sind viel stärker als eine.** Schwächer machen nimmt den Spaß; stattdessen schickt die Bande mehr (`PAIR` in `rules/tower.ts`).
+
+## 7 Fertig?
 
 - `bogen` in jeder Bewegung angesehen, groß (`--zoom 6`): Finger am Griff, keine Lücken, keine Einzelpunkte
-- `szene` neben einem Gegner angesehen: gleiches Korn, Licht passt, Hand und Munition überdecken sich nicht
+- `szene` neben einem Gegner angesehen: gleiches Korn, Licht passt, Hand und Munition überdecken sich nicht – auch im Helm
+  (`&visier=1`, da ragt unten in der Mitte ein Bügel ins Bild) und im schmalen 4:3
 - `npm run waffe` meldet „gut“, und im Spiel sieht man es: Alle Kanten laufen aufs Fadenkreuz zu
 - Hülsen und Magazin fliegen heraus und liegen am Boden; Handy quer
 - Balance: `?modus=turm&sim=4&stufe=pilger&turn=1.2&noise=0.45` (ein schwacher Schütze) gegen den Stand davor. `munition=` in

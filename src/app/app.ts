@@ -13,6 +13,7 @@ import { Helm } from '../game/helm';
 import { FLOORS } from '../game/tower';
 import { MENU_START, PAUSE_RESUME, type Mode } from '../hud';
 import type { Input } from '../input';
+import { testPair } from '../dev/switches';
 import { params } from '../params';
 import { ChoiceMenu } from './menus/choice';
 import { SettingsMenu } from './menus/settings';
@@ -152,6 +153,7 @@ export class App {
     this.floor = n;
     if (from) this.game.inherit(from);
     else {
+      testPair(this.game);
       this.played = this.dsel;
       this.floorFrom = n;
     }

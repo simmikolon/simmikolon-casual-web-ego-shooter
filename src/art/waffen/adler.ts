@@ -35,8 +35,8 @@ export const MUENDUNG: V3 = [0, 0.75, 27];
 /** Auswurf: dort springt die Hülse heraus */
 export const AUSWURF: V3 = [1, 1.4, 6.5];
 
-/** Die linke Flanke sieht man immer: sie ist einen Ton heller, als das Licht sie macht */
-const seite: Tex = (t) => void (t.nx < -0.9 && (t.l += 0.13));
+/** Eine Flanke sieht man immer, von der Waffe rechts die linke, von der links die rechte: sie sind einen Ton heller, als das Licht sie macht */
+const seite: Tex = (t) => void (Math.abs(t.nx) > 0.9 && (t.l += 0.13));
 
 export function waffe(b: Bank, q: Ort, s: Stand): void {
   const back = -s.schlitten * HUB;
@@ -55,18 +55,22 @@ export function waffe(b: Bank, q: Ort, s: Stand): void {
   b.strang(sl, [{ z: back, q: RUMPF }, { z: back + 9.2, q: RUMPF }]);
   b.quader(sl, -1.6, 1.6, -1.5, -0.12, back + 9.2, back + 21.5);
   // Griffrillen, Fuge am Lauf, Unterkante
-  for (let i = 0; i < 4; i++) b.strich(sl, [-1.6, 0.6, back + 0.9 + i * 1.15], [-1.6, -1.1, back + 0.9 + i * 1.15], -2);
-  b.strich(sl, [-1.6, 0.9, back + 9.1], [-1.6, -1.5, back + 9.1], -2);
-  b.strich(sl, [-1.6, -1.45, back], [-1.6, -1.45, back + 21.5], -2);
-  b.strich(sl, [-1.6, 0.9, back], [-0.9, 1.9, back], 1);
+  for (const x of [-1.6, 1.6]) {
+    for (let i = 0; i < 4; i++) b.strich(sl, [x, 0.6, back + 0.9 + i * 1.15], [x, -1.1, back + 0.9 + i * 1.15], -2);
+    b.strich(sl, [x, 0.9, back + 9.1], [x, -1.5, back + 9.1], -2);
+    b.strich(sl, [x, -1.45, back], [x, -1.45, back + 21.5], -2);
+    b.strich(sl, [x, 0.9, back], [x * 0.5625, 1.9, back], 1);
+  }
 
   // ---- Lauf: steht fest, mit Schiene
   const lauf = b.teil(q, NICKEL, { group: 1, tex: (t) => (t.nz > 0.9 && Math.hypot(t.x, t.y - 0.72) < 0.7 ? LOCH : seite(t)) });
   const ROHR: [number, number][] = [[-1.58, -0.12], [1.58, -0.12], [1.58, 0.5], [0.9, 1.7], [-0.9, 1.7], [-1.58, 0.5]];
   b.strang(lauf, [{ z: 9.2, q: ROHR }, { z: 26.6, q: ROHR }]);
   b.quader(lauf, -1.58, 1.58, -2.5, -0.12, 21.5, 26.6);
-  b.strich(lauf, [-1.58, -0.12, 9.2], [-1.58, -0.12, 21.5], -1);
-  b.strich(lauf, [-1.58, 0.5, 21.4], [-1.58, -2.5, 21.4], -2);
+  for (const x of [-1.58, 1.58]) {
+    b.strich(lauf, [x, -0.12, 9.2], [x, -0.12, 21.5], -1);
+    b.strich(lauf, [x, 0.5, 21.4], [x, -2.5, 21.4], -2);
+  }
   const kammer = b.teil(q, STAHL, { group: 3 });
   b.quader(kammer, -1.2, 1.2, -0.6, 1.5, 5.4, 9.2);
   const schiene = b.teil(q, STAHL, { group: 4 });
@@ -113,7 +117,7 @@ export function waffe(b: Bank, q: Ort, s: Stand): void {
     },
   });
   b.platte(griff, [[0.2, -3.4], [6.2, -3.4], [5.3, -6.4], [3.9, -13], [-1.4, -12.8], [0, -6.4]], -1.3, 1.3);
-  for (let i = 0; i < 4; i++) b.strich(griff, [-1.3, -7.4 - i * 1.5, 0.6 - i * 0.3], [-1.3, -7.1 - i * 1.5, 4.4 - i * 0.3], 1);
+  for (const x of [-1.3, 1.3]) for (let i = 0; i < 4; i++) b.strich(griff, [x, -7.4 - i * 1.5, 0.6 - i * 0.3], [x, -7.1 - i * 1.5, 4.4 - i * 0.3], 1);
 
   // ---- Magazin
   if (s.magazin !== null) magazin(b, q, s.magazin, s.schlitten < 0.9);
@@ -129,7 +133,7 @@ export function magazin(b: Bank, q: Ort, raus: number, voll = true): void {
     for (let i = 0; i < 4; i++) {
       const y = -5.2 - i * 1.7,
         z = 3 + (y + 5) * 0.2;
-      b.strich(m, [-1.05, y, z - 0.3], [-1.05, y, z + 0.3], 0, voll ? MESSING.ramp[3] : LOCH);
+      for (const x of [-1.05, 1.05]) b.strich(m, [x, y, z - 0.3], [x, y, z + 0.3], 0, voll ? MESSING.ramp[3] : LOCH);
     }
   }
   b.platte(m, [[-1.3, -13], [4.1, -13.2], [4.3, -14.1], [-1.3, -13.9]], -1.35, 1.35);
@@ -142,7 +146,7 @@ export function magazin(b: Bank, q: Ort, raus: number, voll = true): void {
   }
 }
 
-// ---------------------------------------------------------------- Die rechte Hand
+// ---------------------------------------------------------------- Die Hand am Griff
 
 /** Am Griff: die Gabel zwischen Daumen und Zeigefinger sitzt hinten hoch oben, der Daumen liegt links am Rahmen entlang */
 const AM_GRIFF: Handform = {
@@ -161,13 +165,17 @@ const AM_GRIFF: Handform = {
 /** ... und drückt den Magazinhalter */
 const DRUECKT: Handform = { ...AM_GRIFF, daumen: [[0.2, 0.72, -0.72], [-0.25, 0.92, -0.3], [-0.3, 0.9, 0.1]] };
 
-export function rechte(f: Fleisch, q: Ort, o: { abzug: number; daumen: number }): Ort {
-  const h = zwischen(AM_GRIFF, DRUECKT, o.daumen);
+const spiegel = ([x, y, z]: V3): V3 => [-x, y, z];
+
+/** `seite`: 1 = die rechte Hand, −1 = die linke (dann ist alles gespiegelt) */
+export function griff(f: Fleisch, q: Ort, seite: 1 | -1, o: { abzug: number; daumen: number }): Ort {
+  const g = zwischen(AM_GRIFF, DRUECKT, o.daumen);
+  const h = seite > 0 ? g : { ...g, o: spiegel(g.o), hin: spiegel(g.hin), ruecken: spiegel(g.ruecken) };
   const [a, b, c, d] = h.finger[0];
-  return hand(f, q, 1, { ...h, finger: [[a, b + o.abzug * 10, c + o.abzug * 12, d], h.finger[1], h.finger[2], h.finger[3]] });
+  return hand(f, q, seite, { ...h, finger: [[a, b + o.abzug * 10, c + o.abzug * 12, d], h.finger[1], h.finger[2], h.finger[3]] });
 }
 
-// ---------------------------------------------------------------- Die linke Hand
+// ---------------------------------------------------------------- Die linke Hand beim Laden (mit einer Waffe)
 
 /** Hält ein Magazin am unteren Ende (Raum des Magazins, wie es im Griff säße): Handfläche links, Daumen hinten, Finger vorn herum */
 const AM_MAGAZIN: Handform = {

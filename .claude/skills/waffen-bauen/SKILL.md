@@ -20,7 +20,8 @@ wie du dabei arbeitest.
    Sieht die Hand aus wie die eines Menschen? Laufen alle Kanten aufs Fadenkreuz zu?
 5. **Einbauen**: `game/weapons/`, `hud/`, `klang/`, je eine eigene Datei. Jede Waffe bekommt ihre eigene Munition (Ende von
    Abschnitt 2 der Anleitung).
-6. **Abschließen** nach Abschnitt 6 der Anleitung.
+6. **Doppelt?** Soll es sie in jeder Hand geben: Abschnitt 6 der Anleitung, Vorbild `adler-doppel.ts`.
+7. **Abschließen** nach Abschnitt 7 der Anleitung.
 
 ## Worauf es ankommt
 

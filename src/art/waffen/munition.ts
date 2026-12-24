@@ -1,11 +1,12 @@
 // Munition zum Aufheben, so gezeichnet wie die Waffen (bank.ts): eine Handvoll loser Patronen, ein volles Magazin, eine
-// Schachtel. Jede Waffe hat ihre eigene – hier das Kaliber .50 der Pistole. Eine neue Sorte kommt unten in MUNITION dazu.
+// Schachtel – und die Waffe selbst, der sie gehört. Jede Waffe hat ihre eigene Sorte – hier das Kaliber .50 der Pistole. Eine
+// neue kommt unten in MUNITION dazu.
 //
 // Jedes Stück gibt es in mehreren Drehungen: so überschlägt es sich, wenn es einem Gegner aus der Hand fliegt, und das
 // letzte Bild zeigt es, wie es am Boden liegt.
 import { hex, ramp } from '../../gfx/pix';
 import { rot, type M3, type Tex, type V3 } from '../puppe';
-import { magazin, MESSING } from './adler';
+import { magazin, MESSING, waffe } from './adler';
 import { Bank, hang, type Bild, type Ort, type Stoff } from './bank';
 
 const KUPFER: Stoff = { ramp: ramp('#3a170c', '#7c3a1c', '#b96a38', '#eeaa70'), blank: 0.3 };
@@ -15,8 +16,8 @@ const SCHILD = hex('#f2e2b0');
 const TINTE = hex('#2a1410');
 
 export type Sorte = 'fuenfzig';
-/** was man findet: ein paar lose Patronen, ein volles Magazin, eine Schachtel */
-export type Fund = 'lose' | 'magazin' | 'schachtel';
+/** was man findet: ein paar lose Patronen, ein volles Magazin, eine Schachtel – oder die Waffe, geladen */
+export type Fund = 'lose' | 'magazin' | 'schachtel' | 'waffe';
 
 /** Bilder im Flug; danach kommt noch eines: am Boden */
 export const FLUG = 8;
@@ -70,6 +71,8 @@ const ART: Record<Fund, { bau: (b: Bank, q: Ort) => void; r: V3; um: number; z: 
   // (es liegt auf der Seite, durch die Schaulöcher blitzt das Messing)
   magazin: { bau: (b, q) => magazin(b, q, 0.01), r: [62, 28, -40], um: 0.5, z: 82, mitte: [0, -8.4, 1.9] },
   schachtel: { bau: schachtel, r: [16, -24, 0], um: 0, z: 90, mitte: [0, -1.4, 0] },
+  // (auf der Seite, die Mündung nach links)
+  waffe: { bau: (b, q) => waffe(b, q, { schlitten: 0, hahn: 0, abzug: 0, magazin: 0 }), r: [-73, -8, -45], um: 0, z: 104, mitte: [0, -4, 12] },
 };
 
 const EINS: M3 = [

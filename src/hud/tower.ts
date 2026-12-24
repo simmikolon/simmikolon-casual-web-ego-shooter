@@ -12,7 +12,7 @@ import type { Ui } from '../hud';
 import type { Face } from './face';
 import { BLOOD, CYAN, DIM, EMBER, INK, LAV, OFF, RADAR_SCALE, radarSpot, YELLOW } from './kit';
 import { BRASS } from '../game/weapons/ammo';
-import { drawAmmo, drawPistol, preparePistol } from './pistol';
+import { between, drawAmmo, drawPistol, preparePistol } from './pistol';
 
 /** Das Bernstein seines Schriftzugs, das Grün des freien Aufzugs */
 const TOWER: RGB = [1, 0.72, 0.3];
@@ -48,6 +48,7 @@ export const TOWER_FACE: Face = {
     ['SCHNELL GEKLICKT SCHIESST SCHNELL - RUHIG GEZIELT TRIFFT', CYAN],
     ['WER FÄLLT, LÄSST MUNITION FALLEN - HEB SIE AUF', BRASS],
     ['ALLES VERSCHOSSEN? SCHLAG MIT DER PISTOLE ZU', EMBER],
+    ['DER ERSTE BRECHER LÄSST SEINE PISTOLE FALLEN - DANN HAST DU ZWEI', BRASS],
   ],
   level: 'ETAGE',
   from: 'START AUF',
@@ -83,6 +84,7 @@ export const TOWER_FACE: Face = {
   prepare: preparePistol,
   weapon: drawPistol,
   arsenal: drawAmmo,
+  vitals: (f) => (towerOf(f.g)!.pistol.left ? between(f) : null),
   gauge: () => 37,
 
   where(g) {
@@ -160,7 +162,8 @@ export const TOWER_FACE: Face = {
     else if (way.card) spots.push({ x: way.card.x, z: way.card.z, col: CARD });
     else if (aim && !way.secured) spots.push({ x: aim.door.x, z: aim.door.z, col: aim.col });
     // Munition: messingfarbene Punkte; wer kaum noch etwas hat, sieht die nächste auch von weit her
-    const last = pistol.ammo + pistol.rest <= 8 ? ammo.nearest() : null;
+    // (und eine Waffe, die da liegt, sieht jeder)
+    const last = ammo.weapon ?? (pistol.ammo + pistol.rest <= 8 ? ammo.nearest() : null);
     for (const p of ammo.lying) {
       if (p !== last && Math.hypot(p.x - g.x, p.z - g.z) * RADAR_SCALE > 18) continue;
       radarSpot(g, p.x, p.z, at);

@@ -15,6 +15,9 @@ export interface Frame {
   cx: number;
 }
 
+/** So weit rückt etwas: nach rechts von der Bildmitte aus gerechnet (statt vom linken Rand), und nach unten */
+export type Shift = { fromMid: number; y: number };
+
 /** Beschriftung, Wert – und dessen Farbe */
 export type Pair = readonly [string, string, RGB?];
 
@@ -65,6 +68,8 @@ export interface Face {
   /** Was der Spieler in Händen hält, und die Anzeigen dazu (unten rechts) */
   weapon(f: Frame): void;
   arsenal(f: Frame): void;
+  /** Steht dort, wo sonst das Leben steht, eine Waffe im Bild: so weit rücken Leben und Sprung (sonst null) */
+  vitals?(f: Frame): { life: Shift; dash: Shift } | null;
   /** Oben links unter den Punkten: worauf man hinarbeitet. Liefert, wo darunter die Reihe der Segen beginnt. */
   gauge(f: Frame): number;
   /** Oben in der Mitte: wo man gerade ist ... */

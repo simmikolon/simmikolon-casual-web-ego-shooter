@@ -19,7 +19,7 @@ import type { Difficulty } from './game/difficulty';
 import { visorInset } from './art/visor';
 import type { Renderer, RGB } from './gfx/renderer';
 import { angDiff, clamp } from './core/util';
-import type { Face, Frame } from './hud/face';
+import type { Face, Frame, Shift } from './hud/face';
 import { BLOOD, box, cardTab, COL_W, CURSE, CYAN, DIM, dim, EMBER, INK, keyLine, LAV, MAGENTA, mmss, OFF, PANEL, perkRow, PINK, RED, tagline, title, WHITE, YELLOW } from './hud/kit';
 
 export type Mode = 'title' | 'playing' | 'paused' | 'choice' | 'dead' | 'settings';
@@ -1100,7 +1100,13 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       }
     }
 
-    // ---- Leben (unten links)
+    // ---- Leben (unten links – es sei denn, da ist eine Waffe im Bild)
+    const moved = F.vitals?.(f);
+    const shift = (s: Shift | undefined, k = 1): void => {
+      hud.ox += s ? k * Math.round(cx + s.fromMid) : 0;
+      hud.oy += s ? k * s.y : 0;
+    };
+    shift(moved?.life);
     const low = g.hp <= g.maxHp * 0.3;
     const heal = g.healFlash;
     const hpBase: RGB = low ? (Math.floor(ui.clock * 6) & 1 ? RED : [1, 0.6, 0.6]) : g.hp <= g.maxHp * 0.6 ? YELLOW : [0.45, 1, 0.5];
@@ -1136,6 +1142,8 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     }
 
     // ---- Sprung (über dem Leben): Symbol und Leiste, die sich wieder füllt
+    shift(moved?.life, -1);
+    shift(moved?.dash);
     const dashReady = g.dashCool <= 0 && g.dashT <= 0;
     const dashK = dashReady ? 1 : 1 - g.dashCool / g.dashWait;
     const dashCol: RGB = dashReady ? CYAN : OFF;
@@ -1148,10 +1156,12 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       const dw = Math.round(30 * dashK);
       if (dw > 0) hud.fill(21, H - 37, dw, 2, dashReady ? CYAN : [0.3, 0.5, 0.6], dashReady ? 0.6 : 0.1);
       // in den ersten Sekunden steht die Taste dabei
-      if (g.time < 14 && g.dashes === 0) hud.text(ui.pad ? 'A' : 'SHIFT', 56, H - 40, 1, Math.floor(ui.clock * 2) & 1 ? CYAN : LAV, 0, 0.3);
+      if (g.time < 14 && g.dashes === 0) hud.text(ui.pad ? 'A' : 'SHIFT', moved ? 21 : 56, moved ? H - 48 : H - 40, 1, Math.floor(ui.clock * 2) & 1 ? CYAN : LAV, 0, 0.3);
     }
 
     // ---- Raureif (über dem Sprung): so lange ist die Brut noch erstarrt
+    shift(moved?.dash, -1);
+    shift(moved?.life);
     if (g.frost > 0 && (g.frost > 1.2 || Math.floor(ui.clock * 10) & 1)) {
       const fy = ui.touch ? H - 40 : H - 53;
       hud.sprite2d('frosticon', 9, fy + 1, 1, INK);
@@ -1186,6 +1196,8 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       for (let i = -1; i <= 1; i++) hud.fill(18, ly + 3 + i * 2, 3 - Math.abs(i), 1, lc, 0.7 * g.torch.glow);
       hud.text('LAMPE', 24, ly + 1, 1, lc, 0, 0.3 * g.torch.glow);
     }
+
+    shift(moved?.life, -1);
 
     F.arsenal(f);
 

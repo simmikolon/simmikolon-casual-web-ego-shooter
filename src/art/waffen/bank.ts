@@ -150,6 +150,9 @@ export class Bank {
   private koerperteile: { f: Fleisch; k: number[] }[] = [];
   schein: Schein | null = null;
 
+  /** `von`: 1 = das Licht kommt von links oben (Waffe rechts), −1 = von rechts oben (Waffe links) – beide Male aus der Bildmitte */
+  constructor(private readonly von: 1 | -1 = 1) {}
+
   /** Neues Teil an einem Ort; was danach mit seiner Nummer gebaut wird, gehört dazu */
   teil(q: Ort, stoff: Stoff, opt: TeilOpt = {}): number {
     this.teile.push({ q, stoff, tex: opt.tex, group: opt.group ?? this.teile.length + 1000 });
@@ -232,6 +235,7 @@ export class Bank {
   // ---------------------------------------------------------------- Zeichnen
 
   zeichne(): Bild {
+    LIGHT[0] = -this.von * Math.abs(LIGHT[0]);
     depth.fill(1e9);
     part.fill(-1);
     bx0 = W;
@@ -403,9 +407,9 @@ export class Bank {
       const own = p.group;
       // Schlagschatten: liegt zum Licht hin etwas deutlich davor?
       const lies = (dx: number, dy: number, by: number): boolean => {
-        const X = x - dx,
+        const X = x - dx * this.von,
           Y = y - dy;
-        if (X < 0 || Y < 0) return false;
+        if (X < 0 || X >= W || Y < 0) return false;
         const j = Y * W + X;
         return part[j] >= 0 && Math.floor(teile[part[j]].group / 10) !== Math.floor(own / 10) && depth[j] < z - by;
       };

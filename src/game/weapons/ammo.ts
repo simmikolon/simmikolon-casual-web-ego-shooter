@@ -1,14 +1,17 @@
 // Munition: wie viel der Spieler bei sich trägt, was Gegner davon fallen lassen, und was am Boden liegt.
 //
-// Jede Waffe hat ihre eigene Sorte (AMMO); fallen lässt ein Gegner nur, wofür der Spieler eine Waffe hat (carried). Wie oft
+// Jede Waffe hat ihre eigene Sorte (AMMO); fallen lässt ein Gegner nur, wofür der Spieler eine Waffe hat (Bearer). Wie oft
 // etwas fällt, ist kein Würfelspiel: Jeder Gefallene legt in eine unsichtbare Kasse, was er an Kugeln kostet (BRINGS), und wer
 // knapp ist, bekommt mehr. Ist genug darin, lässt der Nächste ein Stück fallen, das zu ihm passt.
 //
 // Niemand sitzt fest: ist alles verschossen, lässt jeder Gefallene etwas da, und liegt nichts mehr herum, steht am Depot
 // eine Schachtel bereit. (Zuschlagen kann man dann auch, siehe pistol.ts.)
 //
-// Von außen: die Regeln rufen falls (ein Gegner ist erlegt), supply (eine Welle ist geschafft), update, draw und lights;
-// Waffen nehmen mit load, was sie brauchen. Gezeichnet sind die Funde in art/waffen/munition.ts.
+// Auch Waffen liegen hier, geladen: wer mit ihr noch nichts (oder nur eine) in Händen hält, nimmt sie; sonst nur ihre Kugeln.
+//
+// Von außen: die Regeln rufen falls (ein Gegner ist erlegt), supply (eine Welle ist geschafft), gift (ein Fund in einem
+// verschlossenen Raum), update, draw und lights; Waffen nehmen mit load, was sie brauchen. Was der Spieler trägt, sagt Bearer.
+// Gezeichnet sind die Funde in art/waffen/munition.ts.
 import { FLUG, fund, type Fund, type Sorte } from '../../art/waffen/munition';
 import type { LightSet, Renderer, RGB } from '../../gfx/renderer';
 import { land, take } from '../../klang/munition';
@@ -18,10 +21,13 @@ import type { Enemy } from '../entities';
 import type { Game } from '../game';
 import type { Spot } from '../rules/rules';
 
-export const AMMO: Record<Sorte, { name: string; start: number; most: number; holds: Record<Fund, number> }> = {
-  fuenfzig: { name: '.50', start: 24, most: 56, holds: { lose: 4, magazin: 8, schachtel: 16 } },
+/** most: so viel trägt er im Vorrat – und so viel mit zwei Waffen dafür (pair) */
+export const AMMO: Record<Sorte, { name: string; start: number; most: number; pair: number; holds: Record<Fund, number> }> = {
+  fuenfzig: { name: '.50', start: 24, most: 56, pair: 80, holds: { lose: 4, magazin: 8, schachtel: 16, waffe: 8 } },
 };
 export const BRASS: RGB = [1, 0.8, 0.36];
+/** Welche Waffe sie verschießt */
+const WEAPON: Record<Sorte, string> = { fuenfzig: 'ADLER' };
 
 /** So viele Kugeln kostet einer etwa, samt denen, die danebengehen – und was er bei sich trägt */
 const BRINGS: Partial<Record<EType, [number, Fund]>> = {
@@ -31,7 +37,9 @@ const BRINGS: Partial<Record<EType, [number, Fund]>> = {
   merc: [8, 'magazin'],
   heavy: [13, 'schachtel'],
 };
-const SIZE: Record<Fund, 0 | 1 | 2> = { lose: 0, magazin: 1, schachtel: 2 };
+/** Wer eine Waffe fallen lässt, wenn der Spieler sie noch brauchen kann */
+const ARMED: EType = 'heavy';
+const SIZE: Record<Fund, 0 | 1 | 2> = { lose: 0, magazin: 1, schachtel: 2, waffe: 2 };
 
 /** Punkte der Zeichnung je Einheit der Welt (wie bei den Gegnern) */
 const PPU = 56;
@@ -45,6 +53,18 @@ const LIE = 100,
   BLINK = 5;
 /** So lange (s) ohne eine Kugel und ohne Fund, dann hilft das Depot */
 const HELP = 1.4;
+
+/** Was der Spieler in Händen hält */
+export interface Bearer {
+  /** für welche Sorten er Waffen hat */
+  readonly sorts: readonly Sorte[];
+  /** wie viel davon in ihnen steckt, und ob es zwei sind */
+  loaded(s: Sorte): number;
+  pair(s: Sorte): boolean;
+  /** Kann er noch eine solche Waffe tragen? Und: hier ist sie. */
+  wants(s: Sorte): boolean;
+  arm(s: Sorte): void;
+}
 
 export interface Lying extends Spot {
   sort: Sorte;
@@ -79,11 +99,9 @@ export class Ammo {
   private dryT = 0;
   private fullT = 0;
 
-  /** carried: für welche Sorten er Waffen hat; loaded: wie viel davon in ihnen steckt */
   constructor(
     private readonly g: Game,
-    private readonly carried: () => readonly Sorte[],
-    private readonly loaded: (s: Sorte) => number,
+    private readonly bearer: Bearer,
   ) {
     this.stock = Object.fromEntries((Object.keys(AMMO) as Sorte[]).map((s) => [s, AMMO[s].start])) as Record<Sorte, number>;
   }
@@ -104,17 +122,27 @@ export class Ammo {
 
   /** Vorrat und was in der Waffe steckt */
   total(s: Sorte): number {
-    return this.stock[s] + this.loaded(s);
+    return this.stock[s] + this.bearer.loaded(s);
+  }
+
+  /** So viel trägt er höchstens im Vorrat */
+  most(s: Sorte): number {
+    return this.bearer.pair(s) ? AMMO[s].pair : AMMO[s].most;
+  }
+
+  /** Vorrat, gemessen an dem, was eine Waffe verbraucht: zwei verbrauchen mehr */
+  measure(s: Sorte): number {
+    return (this.total(s) * AMMO[s].most) / this.most(s);
   }
 
   /** Hat er gar nichts mehr, womit er schießen könnte? */
   get out(): boolean {
-    return this.carried().every((s) => this.total(s) === 0);
+    return this.bearer.sorts.every((s) => this.total(s) === 0);
   }
 
   /** Wofür er am wenigsten hat, gemessen an dem, was er tragen kann */
   private get scarce(): Sorte {
-    return this.carried().reduce((a, b) => (this.total(b) / AMMO[b].most < this.total(a) / AMMO[a].most ? b : a));
+    return this.bearer.sorts.reduce((a, b) => (this.total(b) / this.most(b) < this.total(a) / this.most(a) ? b : a));
   }
 
   // ---------------------------------------------------------------- Woher sie kommt
@@ -126,9 +154,15 @@ export class Ammo {
     const [worth, own] = brings;
     const s = this.scarce;
     const { most, holds } = AMMO[s];
-    const have = this.total(s);
+    if (e.type === ARMED && this.lacks(s)) {
+      this.toss(s, 'waffe', e.x, e.z, e.y + e.def.h * 0.55);
+      this.tell('EINE ZWEITE ' + WEAPON[s] + '!', 2.6);
+      return;
+    }
+    const have = this.measure(s);
     const need = have <= 10 ? 2.7 : have <= 22 ? 1.9 : have <= 40 ? 1.1 : have < most ? 0.65 : 0.25;
-    this.purse += worth * need * Math.sqrt(this.g.rules.loot.odds);
+    // (mit zweien geht mehr daneben)
+    this.purse += worth * need * (this.bearer.pair(s) ? 1.25 : 1) * Math.sqrt(this.g.rules.loot.odds);
     // wer nur ein paar Patronen in der Tasche hätte, hat ein ganzes Magazin dabei, wenn so viel fällig ist
     const find: Fund = own === 'lose' && this.purse >= holds.magazin ? 'magazin' : own;
     if (this.purse < holds[find] * 0.85 && own !== 'schachtel' && have > 0) return;
@@ -139,7 +173,7 @@ export class Ammo {
   /** Vom Depot fliegt ihm etwas zu, wenn er es brauchen kann: eine Schachtel oder ein Magazin */
   supply(): void {
     const s = this.scarce;
-    const k = this.total(s) / AMMO[s].most;
+    const k = this.total(s) / this.most(s);
     if (k > 0.85) return;
     const { x, z } = this.g.altar;
     this.put(s, k < 0.55 ? 'schachtel' : 'magazin', x + 0.4, this.g.arena.baseAt(x, z) + 1, z).homing = true;
@@ -148,6 +182,26 @@ export class Ammo {
   /** Liegt bereit, wo man es finden soll */
   lay(find: Fund, x: number, z: number): void {
     this.put(this.scarce, find, x, this.g.arena.groundAt(x, z), z).still = true;
+  }
+
+  /** In einem Raum, der verschlossen war: eine Schachtel – und daneben eine Waffe, wenn er sie noch brauchen kann */
+  gift(x: number, z: number): void {
+    this.lay('schachtel', x, z);
+    if (!this.lacks(this.scarce)) return;
+    const at = this.near({ x, z }, 0.8) ?? { x, z };
+    this.lay('waffe', at.x, at.z);
+  }
+
+  /** Könnte er noch eine solche Waffe tragen, und liegt auch keine da? */
+  private lacks(s: Sorte): boolean {
+    return this.bearer.wants(s) && !this.lying.some((p) => p.find === 'waffe' && p.sort === s);
+  }
+
+  private tell(text: string, time: number): void {
+    const g = this.g;
+    g.popup = text;
+    g.popupCol = BRASS;
+    g.popupT = time;
   }
 
   /** Es fällt ihm aus der Hand: ein Bogen vom Spieler weg oder zur Seite, je nachdem, wo Platz ist */
@@ -174,13 +228,11 @@ export class Ammo {
     this.lay('schachtel', at.x, at.z);
     this.log.help++;
     g.flashes.push({ x: at.x, y: g.arena.groundAt(at.x, at.z) + 0.6, z: at.z, radius: 6, col: BRASS, t: 0, life: 0.8, ball: 0 });
-    g.popup = 'MUNITION AM ' + g.rules.place + '!';
-    g.popupCol = BRASS;
-    g.popupT = 2.4;
+    this.tell('MUNITION AM ' + g.rules.place + '!', 2.4);
   }
 
-  /** Die freie Stelle neben dem Depot, an die man herankommt */
-  private near({ x, z }: Spot): Spot | null {
+  /** Die freie Stelle neben dem Depot, an die man herankommt – mindestens so weit weg */
+  private near({ x, z }: Spot, away = 0): Spot | null {
     const A = this.g.arena;
     let best: Spot | null = null,
       far = 1e9;
@@ -189,11 +241,16 @@ export class Ammo {
         cz = Math.floor(z) + dz + 0.5;
       if (A.collides(cx, cz, 0.3) || !A.reachable(cx, cz) || (A.flowWalk[Math.floor(cz) * A.w + Math.floor(cx)] ?? -1) < 0) continue;
       const d = Math.hypot(cx - x, cz - z);
-      if (d >= far) continue;
+      if (d >= far || d < away) continue;
       far = d;
       best = { x: cx, z: cz };
     }
     return best;
+  }
+
+  /** Liegt irgendwo eine Waffe, die er nehmen würde? */
+  get weapon(): Lying | null {
+    return this.lying.find((p) => this.arms(p)) ?? null;
   }
 
   /** Der nächste Fund, den er brauchen kann – `within` = höchstens so weit weg */
@@ -210,8 +267,12 @@ export class Ammo {
 
   // ---------------------------------------------------------------- Jedes Bild
 
+  private arms(p: Lying): boolean {
+    return p.find === 'waffe' && this.bearer.wants(p.sort);
+  }
+
   private fits(p: Lying): boolean {
-    return this.stock[p.sort] < AMMO[p.sort].most;
+    return this.arms(p) || this.stock[p.sort] < this.most(p.sort);
   }
 
   /** depot: kann es ihm gerade aushelfen? (nicht mehr, wenn er schon im Aufzug fährt) */
@@ -232,7 +293,7 @@ export class Ammo {
       p.t += dt;
       const d = Math.hypot(g.x - p.x, g.z - p.z);
       if (!g.dead && d < TAKE && Math.abs(p.y - g.y) < 1.4 && this.pick(p)) this.lying.splice(i, 1);
-      else if (p.t > LIE && !this.out && !g.director.resting) this.lying.splice(i, 1);
+      else if (p.t > LIE && !this.out && !g.director.resting && !this.arms(p)) this.lying.splice(i, 1);
       else this.move(p, d, dt);
     }
   }
@@ -241,15 +302,20 @@ export class Ammo {
     const g = this.g;
     if (!this.fits(p)) {
       if (this.fullT <= 0) {
-        g.popup = 'MEHR KANNST DU NICHT TRAGEN';
-        g.popupCol = BRASS;
-        g.popupT = 1.2;
+        this.tell('MEHR KANNST DU NICHT TRAGEN', 1.2);
       }
       // (erst wieder, wenn er weg war)
       this.fullT = 1.5;
       return false;
     }
-    const n = Math.min(p.n, AMMO[p.sort].most - this.stock[p.sort]);
+    if (this.arms(p)) {
+      this.bearer.arm(p.sort);
+      this.tell('DOPPEL-' + WEAPON[p.sort] + '!', 2.6);
+      g.parts.burst(p.x, g.y + 0.4, p.z, 18, BRASS, 2.2, 0.6, 0.04, 2);
+      g.sfx.play(take, 2);
+      return true;
+    }
+    const n = Math.min(p.n, this.most(p.sort) - this.stock[p.sort]);
     this.stock[p.sort] += n;
     this.log.found += n;
     this.got.n = this.got.t < 0.8 ? this.got.n + n : n;
@@ -297,19 +363,27 @@ export class Ammo {
 
   /** Ein schwacher Schein, damit man es auch im Halbdunkel liegen sieht */
   lights(L: LightSet): void {
-    for (const p of this.lying) L.add(p.x, p.y + 0.3, p.z, 1.8, 0.34, 0.25, 0.1);
+    for (const p of this.lying) {
+      if (this.arms(p)) {
+        // (eine Waffe leuchtet kräftiger, und sie pulst: an ihr läuft man nicht vorbei)
+        const k = 0.75 + 0.25 * Math.sin(p.t * 3.4);
+        L.add(p.x, p.y + 0.5, p.z, 3.4, 0.7 * k, 0.55 * k, 0.28 * k);
+      } else L.add(p.x, p.y + 0.3, p.z, 1.8, 0.34, 0.25, 0.1);
+    }
   }
 
   draw(r: Renderer, rx: number, rz: number): void {
     for (const p of this.lying) {
-      if (p.t > LIE - BLINK && Math.floor(p.t * 8) & 1) continue;
+      const arms = this.arms(p);
+      if (p.t > LIE - BLINK && !arms && Math.floor(p.t * 8) & 1) continue;
       const n = p.still ? FLUG : (((Math.floor(p.turn * FLUG) % FLUG) + FLUG) % FLUG);
       const name = 'fund_' + p.sort + p.find + n;
       const b = fund(p.sort, p.find, n);
       if (!r.rects[name] && !r.addSprite(name, b.pix)) continue;
       r.lights.sample(p.x, p.y + 0.15, p.z, tmpL, 0.4);
-      // (sein eigener Schein darf es nicht ausbleichen)
-      const top = Math.max(tmpL[0], tmpL[1], tmpL[2], 0.92) / 0.92;
+      // (sein eigener Schein darf es nicht ausbleichen, blankes Metall schon gar nicht)
+      const most = p.find === 'waffe' ? 0.74 : 0.92;
+      const top = Math.max(tmpL[0], tmpL[1], tmpL[2], most) / most;
       for (let i = 0; i < 3; i++) tmpL[i] /= top;
       const w = b.pix.w / PPU,
         h = b.pix.h / PPU;
@@ -317,6 +391,7 @@ export class Ammo {
       const glint = Math.max(0, 1 - ((p.t + p.x) % 1.5) * 4);
       r.shadows.floorDisc(p.x, this.g.arena.surfaceAt(p.x, p.z) + 0.01, p.z, w * 0.5, 0, 0, 0, 0.5);
       r.world.billboard(r.rects[name], rx, rz, p.x, p.y + (p.still ? 0.004 : 0), p.z, w, h, tmpL, WHITE, 1, glint * 0.14, 0.05 + glint * 0.12, p.flip && p.find !== 'schachtel');
+      if (arms) r.add.disc(rx, rz, p.x, p.y + h * 0.5, p.z, 0.55, BRASS[0], BRASS[1], BRASS[2], 0.1 + 0.05 * Math.sin(p.t * 3.4));
       if (glint > 0) r.add.disc(rx, rz, p.x, p.y + h * 0.5, p.z, 0.26, BRASS[0], BRASS[1], BRASS[2], 0.14 * glint);
     }
   }

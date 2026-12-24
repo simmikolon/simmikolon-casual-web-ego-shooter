@@ -6,9 +6,10 @@
 // Der Weg durch die Etage – Posten, Alarm, Schlösser, Stromausfall, Lichtschalter, Aufzug – steht in mechanics/tower.ts
 // (hier: way), die Etagen selbst in game/tower/, die Bande in ai/gang.ts.
 //
-// Das Arsenal der Gruft gibt es hier nicht (crypt): man trägt eine Pistole (weapons/pistol.ts, im Bild hud/pistol.ts).
+// Das Arsenal der Gruft gibt es hier nicht (crypt): man trägt eine Pistole, später zwei (weapons/pistol.ts, im Bild
+// hud/pistol.ts).
 // Ihre Munition ist knapp; Gegner lassen welche fallen, der Rest kommt vom Depot und aus verschlossenen Räumen
-// (weapons/ammo.ts). Weitere Waffen kommen noch: dann in wield und carried.
+// (weapons/ammo.ts). Weitere Waffen kommen noch: dann in wield und im Bearer der Munition.
 import type { FloorDef, FloorWave } from '../arena-def';
 import type { Enemy } from '../entities';
 import type { Game } from '../game';
@@ -24,6 +25,8 @@ import { Rules, type Spot } from './rules';
 
 /** Sind nur noch ahnungslose Posten übrig, machen sie sich nach so vielen Sekunden selbst auf die Suche */
 const POSTS_SEEK = 9;
+/** Wer mit zwei Waffen kommt, dem schicken sie mehr Leute, dichter hintereinander: Kontingent, Nachschub, Gedränge – und von jeder Art so viele mehr zugleich */
+const PAIR = { cost: 1.3, rate: 1.5, room: 1.35, max: 1 };
 /** Segen, die nur mit Rausch, Kernen und Entladung etwas taugen */
 const CRYPT_PERKS: readonly PerkId[] = ['calm', 'core', 'echo', 'chill'];
 const TOWER_PERKS = PERK_IDS.filter((id) => !CRYPT_PERKS.includes(id));
@@ -33,6 +36,8 @@ export class TowerRules extends Rules {
   readonly way: Tower;
   readonly pistol: Pistol;
   readonly ammo: Ammo;
+  /** Diese Welle ist größer, weil er zwei Waffen hat */
+  private many = false;
   /** so lange (s) ist außer ahnungslosen Posten niemand mehr übrig */
   private quietT = 0;
 
@@ -41,12 +46,14 @@ export class TowerRules extends Rules {
     readonly floor: FloorDef,
   ) {
     super(g);
-    this.way = new Tower(g, floor, (x, z) => this.ammo.lay('schachtel', x, z));
-    this.ammo = new Ammo(
-      g,
-      () => [PISTOL.sort],
-      (s) => (s === PISTOL.sort ? this.pistol.ammo : 0),
-    );
+    this.way = new Tower(g, floor, (x, z) => this.ammo.gift(x, z));
+    this.ammo = new Ammo(g, {
+      sorts: [PISTOL.sort],
+      loaded: () => this.pistol.ammo,
+      pair: () => this.pistol.left !== null,
+      wants: () => this.pistol.left === null,
+      arm: () => this.pistol.pair(),
+    });
     this.pistol = new Pistol(g, this.ammo);
   }
 
@@ -113,10 +120,10 @@ export class TowerRules extends Rules {
     this.ammo.falls(e);
   }
 
-  /** Wer knapp ist, macht einen Umweg dafür; wer noch hat, nimmt mit, was am Weg liegt */
+  /** Eine Waffe holt man sich; wer knapp an Munition ist, macht einen Umweg dafür; wer noch hat, nimmt mit, was am Weg liegt */
   override get need(): Spot | null {
-    const n = this.ammo.total(PISTOL.sort);
-    return this.ammo.nearest(n <= 12 ? 1e9 : n <= 40 ? 7 : 3);
+    const n = this.ammo.measure(PISTOL.sort);
+    return this.ammo.weapon ?? this.ammo.nearest(n <= 12 ? 1e9 : n <= 40 ? 7 : 3);
   }
 
   // ---------------------------------------------------------------- Die Welle
@@ -138,7 +145,10 @@ export class TowerRules extends Rules {
     const w = f.waves[n];
     g.wave = w.grade;
     this.quietT = 0;
-    D.begin(w.plan, false);
+    const { plan } = w;
+    this.many = this.pistol.left !== null;
+    const more = this.many ? { ...plan, cost: plan.cost * PAIR.cost, rate: plan.rate * PAIR.rate, room: Math.min(1, plan.room * PAIR.room) } : plan;
+    D.begin(more, false);
     const def = g.arena.def;
     g.banner = n === 0 ? floorName(f.no) + ': ' + def.name : 'WELLE ' + (n + 1) + ' VON ' + f.waves.length;
     g.bannerCol = WHITE;
@@ -146,7 +156,7 @@ export class TowerRules extends Rules {
     g.bannerSubCol = def.tipCol ?? WHITE;
     g.bannerT = n === 0 ? 4.5 : 3.4;
     if (n > 0) g.sfx.wave();
-    const cost = w.plan.cost * g.diff.flow;
+    const cost = more.cost * g.diff.flow;
     let posts = 0;
     for (const e of g.enemies) if (e.post && e.state !== S_DYING) posts += e.def.cost;
     D.fund(cost, cost + posts);
@@ -179,7 +189,7 @@ export class TowerRules extends Rules {
     const { cast } = this.now;
     const { banned } = g.director;
     let sum = 0;
-    const fits = cast.filter((c) => g.enemies.reduce((n, e) => n + (e.type === c.type && e.state !== S_DYING ? 1 : 0), 0) < c.max && !banned.has(c.type));
+    const fits = cast.filter((c) => g.enemies.reduce((n, e) => n + (e.type === c.type && e.state !== S_DYING ? 1 : 0), 0) < c.max + (this.many ? PAIR.max : 0) && !banned.has(c.type));
     for (const c of fits) sum += c.weight;
     let r = Math.random() * sum;
     for (const c of fits) {

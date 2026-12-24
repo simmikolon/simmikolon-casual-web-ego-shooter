@@ -7,6 +7,7 @@
 //   npm run waffe -- gif <waffe> [ablauf …]      die Abläufe hintereinander, in Spielgeschwindigkeit
 //   npm run waffe -- szene [sekunden]            im Spiel gefilmt: GIF und Kontaktbogen
 //       --etage 2  --at 34.5,32,-90  --tun "js"  (g = Spiel, w = Waffe, t = Sekunden, c = Steuerung: c.fire, c.swap, c.mz …)
+//       --doppel     mit einer Waffe in jeder Hand
 //       --bilder 30  so viele Augenblicke auf dem Bogen  --von 1.2  erst ab hier filmen  --takt 30  Bilder je Sekunde
 //
 // <waffe> ist ihr Name (adler). Alles landet in waffe-out/. Für szene braucht es Playwright, wie beim Rauchtest.
@@ -29,7 +30,7 @@ const opt = {};
 for (let i = 2; i < process.argv.length; i++) {
   const a = process.argv[i];
   if (!a.startsWith('--')) words.push(a);
-  else if (a === '--hell') opt.hell = true;
+  else if (a === '--hell' || a === '--doppel') opt[a.slice(2)] = true;
   else opt[a.slice(2)] = process.argv[++i];
 }
 const [cmd = 'liste', ...rest] = words;
@@ -147,7 +148,7 @@ async function szene(sek) {
   await page.evaluate(`(() => {
     const g = window.game, w = g.rules.pistol, dt = 1 / 60;
     let t = 0;
-    w.clip = 'ziehen'; w.t = 0;
+    w.right.start('ziehen');${opt.doppel ? ' w.pair(true);' : ''}
     window.__film = (secs) => {
       for (let k = Math.round(secs / dt); k > 0; k--) {
         const c = { mx: 0, mz: 0, turn: 0, fire: false, alt: false, dash: false, swap: false };
