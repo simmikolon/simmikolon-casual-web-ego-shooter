@@ -18,7 +18,8 @@ Fallstricke. Diese Datei sagt nur, wie du dabei arbeitest.
    Monster der Arenen: `rippenmaul.ts` mit `src/game/ai/maw.ts`; ein alter Gegner, der nur neu gezeichnet ist: `ghul.ts`;
    groß und mit schwerem Gerät: `koloss.ts`; fliegt, hat Flügel und zerbricht: `speier.ts`; platzt, leuchtet von innen: `blaehling.ts`;
    klein, fliegt in Scharen, eigene Flamme: `irrlicht.ts`; Tier auf vier Beinen mit eigenem Skelett: `haescher.ts`;
-   kniehoch, im Rudel, zwei Wuchsformen, zerfällt in Hälften und Scheiben: `wicht.ts`).
+   kniehoch, im Rudel, zwei Wuchsformen, zerfällt in Hälften und Scheiben: `wicht.ts`; brennt,
+   wirft, was er sich vom Rücken holt, Geschoss als eigene Bewegung, zerfällt zu Asche: `feuerteufel.ts`).
 3. **Anlegen:** `npm run figur -- neu <datei> <kennung>`, dann umziehen und bewegen.
 4. **Nach jedem Schritt ansehen.** `npm run figur -- bogen <kennung> …` erzeugt PNGs in `figur-out/`: mit Read öffnen und
    wirklich prüfen, von vorn, seitlich, hinten und mit `--fern`. GIFs kannst du nicht als Bewegung sehen; nimm die Bögen.

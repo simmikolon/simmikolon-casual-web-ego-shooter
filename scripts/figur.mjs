@@ -136,6 +136,8 @@ function reel({ F }) {
   if (has('quer')) cells.push(chain([['quer', 0.35], ['schwung', 0.5]], 1.6));
   if (has('rolle')) cells.push(chain([['rolle', 0.55]], 1.6));
   if (has('treffer')) cells.push((t) => (t % 0.8 < 0.36 ? ['treffer', 0, (Math.floor(t / 0.8) % 3) * 2 + (t % 0.8 > 0.2 ? 1 : 0), worn && t >= 3.2] : ['bereit', front(F, 'bereit'), 0, worn && t >= 3.2]));
+  // (der Feuerteufel wirft, was er sich vom Rücken holt: so fliegt es)
+  if (has('ball')) cells.push((t) => ['ball', spin(t), Math.floor(t * 12) % F.length('ball')]);
   Object.keys(F.all).filter((m) => /^tod|^hut/.test(m)).forEach((m, k) => cells.push((t) => {
     const c = (t + k * 0.7) % 3.2;
     return c < 0.4 ? ['bereit', front(F, 'bereit'), 0] : [m, k & 1, Math.min(F.length(m) - 1, Math.floor((c - 0.4) * 11))];

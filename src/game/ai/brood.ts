@@ -112,7 +112,7 @@ export class Brood {
       seed: Math.random() * 6.283,
       gone: false,
       spawnT: def.human ? MAN_ENTER : SPAWN_TIME,
-      dieT: type === 'bat' ? BAT_FALL : def.drawn && type !== 'grunt' && type !== 'brute' && type !== 'spitter' && type !== 'bloater' && type !== 'skull' && type !== 'leaper' && type !== 'imp' ? MAN_FALL : DIE_TIME,
+      dieT: type === 'bat' ? BAT_FALL : def.drawn && type !== 'grunt' && type !== 'brute' && type !== 'spitter' && type !== 'bloater' && type !== 'skull' && type !== 'leaper' && type !== 'imp' && type !== 'pyro' ? MAN_FALL : DIE_TIME,
       dashHit: 0,
       mark: null,
       ward: 0,

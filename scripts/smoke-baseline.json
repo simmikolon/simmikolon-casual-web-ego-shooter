@@ -68,7 +68,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "8539ec8850757111"
+      "bild": "4381619dd3da78f0"
     },
     "bild-gruft": {
       "stand": {
@@ -229,7 +229,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "a52fd307944005e5"
+      "bild": "33c16164bae7fe71"
     },
     "bild-turm0": {
       "stand": {
@@ -446,7 +446,7 @@
         "pickups": 1,
         "boss": false
       },
-      "bild": "d3bc30867530f385"
+      "bild": "af23b83ab7493a66"
     },
     "zoo-bande": {
       "stand": {
@@ -538,7 +538,30 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "8ca7c8b3185923f6"
+      "bild": "96ba74fa37f5a358"
+    },
+    "zoo-feuerteufel": {
+      "stand": {
+        "t": 0,
+        "score": 0,
+        "kills": 0,
+        "wave": 1,
+        "hp": 120,
+        "pos": [
+          14,
+          0,
+          19.5,
+          -1.5708
+        ],
+        "level": 1,
+        "alive": 11,
+        "dead": false,
+        "gegner": 11,
+        "gegnerSumme": 317.67,
+        "pickups": 0,
+        "boss": false
+      },
+      "bild": "d6dcb94aff438cc7"
     },
     "zoo-ghul": {
       "stand": {
@@ -745,7 +768,7 @@
         "pickups": 10,
         "boss": false
       },
-      "bild": "907b833db22347fa"
+      "bild": "4d3981bbaf91f551"
     },
     "zoo-neu": {
       "stand": {
@@ -768,7 +791,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "6c0f3a7f30fa5fe5"
+      "bild": "2abe87e7f75e40ca"
     },
     "zoo-rippenmaul": {
       "stand": {
@@ -906,7 +929,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "8ad94e5652ccbcb7"
+      "bild": "cde9979b4c3cb1c4"
     }
   }
 }

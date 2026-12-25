@@ -9,7 +9,7 @@ import { params } from '../params';
 import { armTest, testBrood, testCore, testWave } from './switches';
 
 /** Wer im Zoo was vorführt */
-const STAGE: Record<string, { type: 'thug' | 'gunner' | 'merc' | 'trooper' | 'heavy' | 'grunt' | 'brute' | 'maw' | 'spitter' | 'bloater' | 'skull' | 'leaper' | 'imp'; back: MoveName[]; front: MoveName[] }> = {
+const STAGE: Record<string, { type: 'thug' | 'gunner' | 'merc' | 'trooper' | 'heavy' | 'grunt' | 'brute' | 'maw' | 'spitter' | 'bloater' | 'skull' | 'leaper' | 'imp' | 'pyro'; back: MoveName[]; front: MoveName[] }> = {
   schuetze: { type: 'gunner', back: ['wache', 'gehen', 'rennen', 'seit', 'vor'], front: ['feuer', 'treffer', 'todR', 'todK', 'todD', 'todX'] },
   schlaeger: { type: 'thug', back: ['wache', 'gehen', 'rennen'], front: ['hoch', 'quer', 'treffer', 'todR', 'todS', 'todD', 'todX'] },
   soeldner: { type: 'merc', back: ['wache', 'gehen', 'rennen', 'vor'], front: ['feuer', 'hoch', 'treffer', 'todK', 'todR', 'todD', 'todX'] },
@@ -23,6 +23,7 @@ const STAGE: Record<string, { type: 'thug' | 'gunner' | 'merc' | 'trooper' | 'he
   irrlicht: { type: 'skull', back: ['wache', 'gehen', 'rennen', 'seit', 'treffer'], front: ['zielen', 'todK', 'todR', 'todD', 'todX'] },
   haescher: { type: 'leaper', back: ['wache', 'gehen', 'rennen', 'seit', 'treffer'], front: ['hoch', 'todR', 'todK', 'todS', 'todM', 'todX'] },
   wicht: { type: 'imp', back: ['wache', 'gehen', 'rennen', 'treffer'], front: ['hoch', 'todR', 'todK', 'todS', 'todX'] },
+  feuerteufel: { type: 'pyro', back: ['wache', 'gehen', 'rennen', 'seit', 'treffer'], front: ['feuer', 'todR', 'todK', 'todS', 'todM', 'todX'] },
 };
 
 export function fillZoo(g: Game): void {
@@ -44,7 +45,7 @@ export function fillZoo(g: Game): void {
     // ?zoo=bande: die Besatzung des Turms – alle fünf im Lauf, davor dieselben im Anschlag
     (['thug', 'gunner', 'merc', 'trooper', 'heavy', 'thug', 'gunner', 'merc', 'trooper', 'heavy'] as const).forEach((t, i) => g.brood.spawn(t, s.x + ((i % 5) - 2) * (i > 4 ? 1.5 : 1.9), s.z - (i > 4 ? 3.7 : 5.8)));
   } else if (params.get('zoo')! in STAGE) {
-    // ?zoo=schuetze, schlaeger, soeldner, gardist, brecher, ghul, koloss, rippenmaul, speier, blaehling, irrlicht, haescher, wicht: einer von ihnen führt alles vor, was er kann – hinten Wache und Gang, vorn Schlag oder Feuer, Treffer und seine Tode
+    // ?zoo=schuetze, schlaeger, soeldner, gardist, brecher, ghul, koloss, rippenmaul, speier, blaehling, irrlicht, haescher, wicht, feuerteufel: einer von ihnen führt alles vor, was er kann – hinten Wache und Gang, vorn Schlag oder Feuer, Treffer und seine Tode
     const { type, back, front } = STAGE[params.get('zoo')!];
     // (Rippenmaul, Koloss, Speier, Blähling und Häscher brauchen mehr Platz: Hörner und lange Arme, der Stein, die Flügel, der Bauch, vier Beine; Irrlicht und Wicht sind klein und stehen näher)
     const wide = (type === 'skull' || type === 'imp' ? 5.4 : type === 'maw' ? 6.9 : type === 'brute' || type === 'spitter' || type === 'bloater' || type === 'leaper' ? 7.4 : 6.5) / (front.length - 1);

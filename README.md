@@ -454,7 +454,7 @@ die, die ihm aus der zweiten Reihe Feuer geben:
 | Monster | ab Welle | Eigenheit | Antwort |
 | --- | --- | --- | --- |
 | Wicht | 2 | ein kniehohes Galgenmännchen, halb Rübe, halb Maul (siehe unten). Kommt nie allein: fünf purzeln nacheinander aus einer Pforte (man hört sie keckern), huschen im Zickzack heran und schnappen zu (6 Leben). Ein Treffer genügt. Wichte tragen weder Beute noch Mal und geben von allem nur einen Bruchteil: Punkte, Rausch, Seelen, Nachladung für den Kern | mähen – dafür sind sie da. Gefährlich werden sie erst, wenn man sie über etwas Größerem vergisst: fünf Bisse kosten 30 Leben |
-| Feuerteufel | 4 | ein verkohlter Geselle mit Flammenkrone, so zäh wie ein Ghul. Er hält Abstand, holt über dem Kopf aus (es faucht, der Feuerball wächst und leuchtet) und wirft – auch über Glut hinweg und von einer Terrasse herab. Der Feuerball kostet 10 Leben, fliegt aber langsamer, als man läuft: mal fast dorthin, wo man steht, mal dorthin, wo man ankäme | den Ball kommen sehen und die Richtung wechseln; hinter seinem Ziel schlägt er auf dem Boden auf. Was von der übrigen Brut in seiner Bahn steht, fängt ihn ab und brennt (siehe unten) – ein Feuerteufel hinter der Meute ist ein halber Verbündeter |
+| Feuerteufel | 4 | ein verkohlter Brandstifter, der den Pfahl vom Scheiterhaufen noch auf dem Rücken trägt (siehe unten), so zäh wie ein Ghul. Er hält Abstand, holt über dem Kopf aus (es faucht, der Feuerball wächst und leuchtet) und wirft – auch über Glut hinweg und von einer Terrasse herab. Der Feuerball kostet 10 Leben, fliegt aber langsamer, als man läuft: mal fast dorthin, wo man steht, mal dorthin, wo man ankäme | den Ball kommen sehen und die Richtung wechseln; hinter seinem Ziel schlägt er auf dem Boden auf. Was von der übrigen Brut in seiner Bahn steht, fängt ihn ab und brennt (siehe unten) – ein Feuerteufel hinter der Meute ist ein halber Verbündeter |
 
 Und über allem kreist **der Schwarm** – die einzige Brut, die wirklich von
 oben kommt:
@@ -488,7 +488,7 @@ oben kommt:
   für den Kern). Aber sie haben sich vollgesogen: ab und zu lässt eine ein
   Herz fallen – halb so oft wie ein Ghul. Getroffene trudeln zu Boden.
 
-Acht aus der Brut sind gezeichnet wie die Bande im Turm: Man sieht sie von allen
+Neun aus der Brut sind gezeichnet wie die Bande im Turm: Man sieht sie von allen
 Seiten, und wer fällt, bleibt liegen. Der erste ist **der Ghul**, das
 gewöhnliche Fußvolk ab Welle 1 (`?zoo=ghul`): ein Leichenfresser ohne Haut, mit
 blanken Rippen, einem Schädel, dessen Kiefer viel zu weit aufgeht, und Fetzen
@@ -627,7 +627,30 @@ ihnen voranschwingt wie auf Krücken.
 - **Mancher will nach Hause:** Er springt hoch, schraubt sich in den Boden und ist
   wieder eingepflanzt. Eine Hand greift noch einmal ins Leere, dann welkt das Laub.
 
-Der achte ist **das Rippenmaul**:
+Der achte ist **der Feuerteufel** (`?zoo=feuerteufel`), der ab Welle 4 aus der
+zweiten Reihe wirft. So nannte man ihn schon zu Lebzeiten, denn er hat halbe
+Dörfer angezündet. Dafür kam er auf den Scheiterhaufen, und das war das Schönste,
+was ihm je passiert ist: Er brennt noch immer. Er ist schwarz wie Kohle, in der
+Brust klafft ein glühender Riss, die Hörner sind Flammen, vom Büßerhemd hängen
+Fetzen, und weil die Lippen fehlen, grinst er. Den Pfahl, an den man ihn gekettet
+hat, trägt er auf dem Rücken, und dessen Spitze lodert wie eine Fackel.
+
+- **Er lässt einen nicht aus den Augen:** Zur Seite geht es im Tanzschritt, das
+  Gesicht immer zum Spieler, und wer ihm zu nahe kommt, vor dem hüpft er rückwärts
+  davon. Im Dunkeln sieht man ihn von Weitem, denn er ist seine eigene Laterne.
+- **Man sieht, woher der Feuerball kommt:** Er greift über die Schulter in die
+  lodernde Spitze, holt sich eine Handvoll und stemmt sie mit beiden Händen über
+  den Kopf, wo sie wächst. Im Flug zieht der Ball Zungen hinter sich her, von der
+  Seite wie ein Komet. Nach jedem zweiten Wurf kichert er.
+- **Man sieht ihm an, wie es um ihn steht:** Ist die Hälfte seines Lebens weg,
+  bricht der Pfahl ab. Das brennende Ende fällt zu Boden und brennt dort nieder.
+- **Er stirbt, wie er gelebt hat:** Mal geht er einfach aus, wird grau und zerfällt
+  zu einem Haufen Asche. Mal rammt sich der Pfahl in den Boden, und er hängt wieder
+  da, wo man ihn hingestellt hat, bis das Feuer herunterbrennt. Im Lauf schlägt er
+  der Länge nach hin. Wer ihn erwischt, während er den Ball über dem Kopf hält, dem
+  zeigt er, was damit geschieht: Er lässt ihn fallen, auf sich selbst.
+
+Der neunte ist **das Rippenmaul**:
 
 | Monster | ab Welle | Eigenheit | Antwort |
 | --- | --- | --- | --- |
@@ -1664,7 +1687,7 @@ src/
   touchpad.ts      Touch-Steuerung für Mobilgeräte (Stick, Zielfläche, Knöpfe)
   audio.ts         Effekte + adaptive Musik
   klang/           Klänge, die eine eigene Datei haben: pistole.ts, flinte.ts, munition.ts, ghul.ts, koloss.ts,
-                   rippenmaul.ts, speier.ts, blaehling.ts, irrlicht.ts, haescher.ts, wicht.ts
+                   rippenmaul.ts, speier.ts, blaehling.ts, irrlicht.ts, haescher.ts, wicht.ts, feuerteufel.ts
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu die Modelle
                    der Uzis und der Sonderwaffen und Rahmen und Glas des Helm-Visiers;
                    turm.ts: die Sprites des Turmsturms (Kugeln, Schiebetür, Requisiten)
@@ -1673,8 +1696,8 @@ src/
                    erdgeschoss.ts: ... und die der Großen Halle (Art déco, Leuchtschriften, Pflanzen, Straße)
                    puppe.ts: Gliederpuppen, aus denen Pixelbilder werden; figur.ts: ihr Skelett, die Haltungen und
                    Bewegungen; schlaeger.ts, schuetze.ts, soeldner.ts, gardist.ts, brecher.ts: Kleidung, Waffe und Posen der Bande;
-                   ghul.ts, koloss.ts, speier.ts, blaehling.ts, irrlicht.ts, haescher.ts (vier Beine, eigenes Skelett), wicht.ts, rippenmaul.ts:
-                   ... und aus den Arenen Ghul, Koloss, Speier, Blähling, Irrlicht, Häscher, Wicht und Rippenmaul samt seiner Schlacke;
+                   ghul.ts, koloss.ts, speier.ts, blaehling.ts, irrlicht.ts, haescher.ts (vier Beine, eigenes Skelett), wicht.ts,
+                   feuerteufel.ts (samt Feuerball), rippenmaul.ts (samt Schlacke): ... und die aus den Arenen;
                    vorlage.ts: die Vorlage für neue Figuren (nicht im Spiel)
     waffen/        was der Spieler im Turm in Händen hält: bank.ts (Zeichner), fleisch.ts und hand.ts (Hände), waffe.ts
                    (Bewegungen), feuer.ts (Mündungsfeuer, Rauch, Hülse), adler.ts und adler-ablauf.ts (die Pistole),
@@ -1740,8 +1763,8 @@ src/
                    Haltung, Schein, Mal, Schatten), loot.ts (Beute und Lichtsäulen), lamps.ts (Fackeln,
                    Laternen, Kristalle), effects.ts (Blutflecken, Leuchtspuren, Kettenblitze, Ringe,
                    Feuerbälle), theme.ts (Farbstimmung samt Blutmond und Finsternis),
-                   bande.ts (gezeichnete Figuren – die Bande im Turm, Ghul, Koloss, Speier, Blähling, Irrlicht, Häscher, Wicht und Rippenmaul: welches Bild einer zeigt,
-                   Schritt, Streife, die Toten)
+                   bande.ts (gezeichnete Figuren – die Bande im Turm, Ghul, Koloss, Speier, Blähling, Irrlicht, Häscher, Wicht,
+                   Feuerteufel und Rippenmaul: welches Bild einer zeigt, Schritt, Streife, die Toten, der Feuerball im Flug)
     helm.ts        Helm-Visier: Sitz und Federung der Brille, Bewegungsunschärfe,
                    Sprünge im Glas, Blut, das daran herunterläuft und trocknet
     particles.ts   Partikel
@@ -1848,8 +1871,10 @@ den Kern). Außerdem verbraucht ihr Auftritt nur ein Viertel des Takts, in dem
 der Regisseur nachschiebt (`FODDER_BEAT`): sie kommen zum
 übrigen Nachschub hinzu, nicht an seiner Stelle. Ohne diese Regel füllt
 billiges Kanonenfutter die Reihen langsamer wieder auf, und der Bot hielt als
-Templer rund 6 % länger durch. Der Feuerteufel und sein Feuerball stehen in
-`src/art/wichte.ts`, der Wicht ist eine gezeichnete Figur (`src/art/wicht.ts`).
+Templer rund 6 % länger durch. Beide sind gezeichnete Figuren
+(`src/art/wicht.ts`, `src/art/feuerteufel.ts`). Der Feuerball ist eine Bewegung
+des Feuerteufels (`ball`), in acht Richtungen gemalt wie er selbst; `Shots` holt
+sich das Bild über `drawBall()` aus `draw/bande.ts`.
 
 Die Blutschwingen (`ai/bat.ts`) sind die erste Art, die wirklich in der Höhe unterwegs ist:
 bei ihnen ist `Enemy.y` die Flughöhe selbst, nicht der Boden darunter.
@@ -2087,7 +2112,7 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   Unke, Glöckner, die drei Gallerte und der Langfinger; `?zoo=grauen`: Wiedergänger – einer
   davon als Haufen Gebein –, Alb (enttarnt), Basilisk, Klageweib und Schinder; `?zoo=wichte`: ein
   Rudel Wichte und zwei Feuerteufel; `?zoo=schwarm`: sechs Blutschwingen – drei im Flügelschlag,
-  eine im Schrei, eine im Sturz, eine benommen; `?zoo=ghul`, `?zoo=koloss`, `?zoo=speier`, `?zoo=blaehling`, `?zoo=irrlicht`, `?zoo=haescher`, `?zoo=wicht`, `?zoo=rippenmaul`: einer davon in allen
+  eine im Schrei, eine im Sturz, eine benommen; `?zoo=ghul`, `?zoo=koloss`, `?zoo=speier`, `?zoo=blaehling`, `?zoo=irrlicht`, `?zoo=haescher`, `?zoo=wicht`, `?zoo=feuerteufel`, `?zoo=rippenmaul`: einer davon in allen
   Bewegungen; `?zoo=lord`: dazu der Fürst,
   `?zoo=male`: jedes mit einem Mal, `?zoo=glut`: Glutsäulen in vier Stadien,
   `?zoo=blitz`: die Male der Blitze in vier Stadien,

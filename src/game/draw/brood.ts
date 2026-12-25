@@ -55,10 +55,11 @@ export function broodLights(g: Game, L: LightSet, time: number): void {
     } else if (e.type === 'revenant' && e.state === S_DOWN && e.t > DOWN_TIME - DOWN_STIR) {
       const k = (e.t - (DOWN_TIME - DOWN_STIR)) / DOWN_STIR;
       L.add(e.x, e.y + 0.3, e.z, 2.4, 0.3 * k, 0.8 * k, 0.45 * k);
-    } else if (e.type === 'pyro' && e.state === S_WINDUP) {
-      // der Feuerball wächst über seinem Kopf
-      const k = Math.min(1, e.t / e.def.windup);
-      L.add(e.x, e.y + 1.1, e.z, 3.4, k, 0.5 * k, 0.1 * k);
+    } else if (e.type === 'pyro' && e.state !== S_DYING) {
+      // sein Pfahl brennt wie eine Fackel; holt er aus, wächst der Feuerball über seinem Kopf
+      const k = e.state === S_WINDUP ? Math.min(1, e.t / e.def.windup) : 0;
+      const f = 0.34 + 0.05 * Math.sin(time * 17 + e.seed * 5) + 0.7 * k;
+      L.add(e.x, e.y + 1.15, e.z, 2.6 + 0.9 * k, f, 0.5 * f, 0.1 * f);
     } else if (e.type === 'bat' && (e.state === S_WINDUP || e.state === S_LEAP)) {
       // die Blutschwinge schreit: ihr Rachen glüht auf – und bleibt im Sturz offen
       const k = (e.state === S_WINDUP ? Math.min(1, e.t / e.def.windup) : 1) * 0.55;
@@ -138,9 +139,6 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       else if (e.act === 1 && e.state === S_RECOVER) name = 'flayerC';
     } else if (e.type === 'basilisk' || e.type === 'banshee') {
       if (e.state === S_RECOVER && e.t < 0.3) name = d.attack;
-    } else if (e.type === 'pyro') {
-      // nach dem Wurf steht er mit vorgerecktem Arm da
-      if (e.state === S_RECOVER) name = 'pyroT';
     } else if (e.type === 'bat') {
       if (e.state === S_LEAP) name = 'batD';
       else if (e.state === S_DYING) {
@@ -275,13 +273,10 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       // er zeigt sich zum Hieb: die Augen glühen auf
       r.add.disc(rx, rz, e.x, y + d.h * 0.72, e.z, 0.4, 1, 0.12, 0.2, 0.28 * Math.min(1, e.t / d.windup));
     } else if (e.type === 'pyro' && e.state !== S_DYING) {
-      // seine Flammenkrone leuchtet ihn selbst an; holt er aus, wächst der Feuerball über seinem Kopf
-      tmpL[0] += 0.16;
-      tmpL[1] += 0.07;
-      if (e.state === S_WINDUP) {
-        const k = Math.min(1, e.t / d.windup);
-        r.add.disc(rx, rz, e.x, y + d.h * 0.86, e.z, 0.2 + 0.26 * k, BLAZE[0], BLAZE[1], BLAZE[2], (0.2 + 0.3 * k) * (0.8 + 0.2 * Math.sin(time * 40 + e.seed)));
-      }
+      // Kohle im Dunkeln: das Feuer über ihm leuchtet ihn an
+      tmpL[0] += 0.13;
+      tmpL[1] += 0.1;
+      tmpL[2] += 0.05;
     } else if (e.type === 'bat' && e.state !== S_DYING) {
       // im Dunkel unter der Decke soll man sie kreisen sehen: sie glimmt blutrot aus sich heraus
       tmpL[0] += 0.26;
@@ -397,6 +392,13 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       if (e.state !== S_DYING) {
         const m = muzzleOf(cam, man, rx, rz, e.x, y, e.z);
         r.add.disc(rx, rz, m.x, m.y, m.z, 0.26, d.gore[0], d.gore[1], d.gore[2], 0.13 + 0.03 * Math.sin(time * 23 + e.seed * 7));
+      }
+    } else if (man && e.type === 'pyro') {
+      // holt er aus, wächst um den Feuerball ein Hof, der flackert
+      if (e.state === S_WINDUP) {
+        const k = Math.min(1, e.t / d.windup);
+        const m = muzzleOf(cam, man, rx, rz, e.x, y, e.z);
+        r.add.disc(rx, rz, m.x, m.y, m.z, 0.18 + 0.3 * k, BLAZE[0], BLAZE[1], BLAZE[2], (0.05 + 0.08 * k) * (0.8 + 0.2 * Math.sin(time * 40 + e.seed)));
       }
     } else if (man && e.type === 'leaper') {
       // geduckt zum Satz: die Augen glühen auf – jetzt zur Seite!

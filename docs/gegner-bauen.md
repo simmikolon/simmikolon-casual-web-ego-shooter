@@ -1,7 +1,7 @@
 # Neue Gegner bauen
 
 So entstehen die gezeichneten Figuren: die Bande des Turmsturms (Schläger, Schütze, Söldner, Gardist, Brecher), der
-Ghul, der Koloss, der Speier, der Blähling, das Irrlicht, der Häscher, der Wicht und das Rippenmaul der Arenen – und so baut man die nächste. Niemand malt hier Einzelbilder: Eine Figur ist eine **Gliederpuppe** mit Skelett, Kleidung und einer Liste von
+Ghul, der Koloss, der Speier, der Blähling, das Irrlicht, der Häscher, der Wicht, der Feuerteufel und das Rippenmaul der Arenen – und so baut man die nächste. Niemand malt hier Einzelbilder: Eine Figur ist eine **Gliederpuppe** mit Skelett, Kleidung und einer Liste von
 Haltungen. Der Zeichner macht daraus Pixelbilder aus allen Richtungen, rund 500 bis 600 je Figur.
 
 Der Text geht vom Turm aus. Was bei einem Monster für die Arenen anders ist, steht gesammelt in
@@ -347,6 +347,22 @@ Jeder davon hat schon einmal Zeit gekostet:
   liest das Auge als Augen: `emi` sparen, wenn der Blick zählt.
 - **In den Boden hinein** geht es mit `clip`: nur zeichnen, was über y = 0 liegt (`above` im Wicht), und alles weglassen, was ohnehin
   versunken ist. Ein Wulst aus Erde ringsum verdeckt die Schnittkante.
+- **Was brennt, brennt auch am Toten weiter.** Bleibt der Tod auf dem letzten Bild stehen, gefriert die Flamme mit. Deshalb hat ein Fall in
+  `FALLS` das Feld `burn: [ab Bild, so viele Bilder, so viele Sekunden]`: So lange laufen diese Bilder im Kreis, danach erst geht es weiter
+  (`stage()` in `bande.ts`), beim Feuerteufel mit dem Verlöschen.
+- **Zwei Flammen nebeneinander sind Hasenohren.** Gleich lang, gleich weit auseinander, schon ist der Schrecken dahin. Eine groß und weit
+  draußen (die Fackel), die anderen klein und krumm (die Hörner). Dasselbe gilt für einen Feuerball: zwei Zungen oben, und er ist ein Katzenkopf.
+- **Ein glühender Saum ist eine Armbinde,** ein glühendes Knie ein Knieschoner. Glut gehört in Risse, die quer über die Form laufen, nicht an
+  ihren Rand.
+- **Feuer, das nah herankommt, braucht dunkle Farben.** Im Spiel legt sich der Schein darüber: Was auf dem Bogen richtig aussieht, ist auf
+  zwei Schritt ein weißer Fleck. Der Feuerball hat eine eigene, dunklere Rampe (`BRIM`) und Schollen aus Kohle; erst dann sieht man, dass er
+  sich dreht. Auch den Schein drumherum (`spark` o. Ä.) klein halten.
+- **Ein Geschoss kann eine Bewegung der Figur sein.** `ball` ist eine Reihe des Feuerteufels mit acht Richtungen und `solo = 2` (nur der Ball,
+  ohne den Werfer). So passt er zu dem, den er über dem Kopf hält, und von der Seite zieht er einen Schweif. `drawBall()` wählt das Bild.
+- **Zu Asche zerfallen** heißt schrumpfen, nicht zerbrechen: Der Leib sinkt in sich zusammen, während ein Haufen um ihn wächst, der ihn am Ende
+  ganz schluckt. Wer von heilen Gliedern auf Bruchstücke umschaltet, sieht einen Sprung.
+- **Wer Abstand hält, darf nicht wegsehen.** Eine Figur schaut sonst, wohin sie läuft, und ein Werfer, der seitlich ausweicht, zeigt dem Spieler
+  die Schulter. Unter `GAZE` (`bande.ts`) sieht der Feuerteufel den Spieler an und geht in `seit` und `vor` (rückwärts) statt in `rennen`.
 
 ## 9 Fertig?
 
@@ -359,7 +375,7 @@ Jeder davon hat schon einmal Zeit gekostet:
       danach mit `npm run smoke -- --update sim-turm bild-turm titel-turm zoo-bande` neu festhalten
 - [ ] für ein Monster der Arenen umgekehrt: erst alles einbauen, *ohne* es in `rules/arena.ts` und `SQUADS` einzutragen. Dann muss der
       ganze Rauchtest „ok“ sein. Danach eintragen; abweichen dürfen nur noch `sim-*` und `bild-*` der Arenen
-- [ ] Szenario in `scripts/szenarien/` (Muster: `rippenmaul.mjs`, `ghul.mjs`, `koloss.mjs`, `speier.mjs`, `blaehling.mjs`, `irrlicht.mjs`, `haescher-bild.mjs`, `wicht.mjs`): Regel, Lücke, betäubt mitten im Angriff, jeder Tod, Zoo
+- [ ] Szenario in `scripts/szenarien/` (Muster: `rippenmaul.mjs`, `ghul.mjs`, `koloss.mjs`, `speier.mjs`, `blaehling.mjs`, `irrlicht.mjs`, `haescher-bild.mjs`, `wicht.mjs`, `feuerteufel-bild.mjs`): Regel, Lücke, betäubt mitten im Angriff, jeder Tod, Zoo
 - [ ] README ergänzt
 - [ ] einmal selbst gespielt und **gehört**: `?modus=turm&etage=0`
 
@@ -393,7 +409,7 @@ Jeder davon hat schon einmal Zeit gekostet:
   | `dev/sim.ts` | was die Auswertung über seine Regel wissen soll |
 
   Vorzeichen „Morsch“ (`brood.ts` und `rules/arena.ts`): Wer viel aushält, steht dort neben Koloss und Schinder.
-- **Einen alten Gegner ersetzen** (Muster: der Ghul, `art/ghul.ts`, Typ `grunt`, der Koloss, `art/koloss.ts`, Typ `brute`, der Speier, `art/speier.ts`, Typ `spitter`, der Blähling, `art/blaehling.ts`, Typ `bloater`, das Irrlicht, `art/irrlicht.ts`, Typ `skull`, der Häscher, `art/haescher.ts`, Typ `leaper`, und der Wicht, `art/wicht.ts`, Typ `imp`). Viele Arten der Brut haben noch feste Bilder aus
+- **Einen alten Gegner ersetzen** (Muster: der Ghul, `art/ghul.ts`, Typ `grunt`, der Koloss, `art/koloss.ts`, Typ `brute`, der Speier, `art/speier.ts`, Typ `spitter`, der Blähling, `art/blaehling.ts`, Typ `bloater`, das Irrlicht, `art/irrlicht.ts`, Typ `skull`, der Häscher, `art/haescher.ts`, Typ `leaper`, der Wicht, `art/wicht.ts`, Typ `imp`, und der Feuerteufel, `art/feuerteufel.ts`, Typ `pyro`). Viele Arten der Brut haben noch feste Bilder aus
   `art/sprites.ts`. Wer nur ihr Aussehen erneuern will, lässt Typ, Zahlen und Verhalten stehen und tauscht das Bild:
 
   1. In `ENEMIES` `drawn: true`, `frames: ['', '']`, `attack: ''` und die Blutfarbe `gore` (sie färbt auch das Licht beim Erscheinen,

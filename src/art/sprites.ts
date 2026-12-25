@@ -9,7 +9,6 @@ import { hellSprites } from './hell';
 import { laborSprites } from './labor';
 import { klammSprites } from './klamm';
 import { grauenSprites } from './grauen';
-import { wichteSprites } from './wichte';
 import { schwarmSprites } from './schwarm';
 
 const OUT = hex('#0a0612');
@@ -1667,7 +1666,6 @@ export function buildSprites(): Record<string, Pix> {
   s.thief1 = thief(1);
   // das Grauen: Wiedergänger, Alb, Basilisk, Klageweib, Schinder – samt Klageschrei, Haken und Kette
   Object.assign(s, grauenSprites());
-  Object.assign(s, wichteSprites());
   // der Schwarm: Blutschwingen
   Object.assign(s, schwarmSprites());
 
