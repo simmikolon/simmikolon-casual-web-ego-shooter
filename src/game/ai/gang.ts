@@ -116,7 +116,7 @@ export class Gang {
   /** Einmal je Bild, vor der Schleife über alle. */
   tick(dt: number): void {
     const g = this.g;
-    for (const e of g.enemies) if (e.def.human && e.state !== S_DYING) animate(g, e, dt);
+    for (const e of g.enemies) if (e.def.drawn && e.state !== S_DYING) animate(g, e, dt);
     if (this.bodies.length) stir(g, this.bodies, dt);
     this.shoutT = Math.max(0, this.shoutT - dt);
     let idle = 0,
@@ -213,9 +213,9 @@ export class Gang {
     for (const o of this.g.enemies) if (o.post && o.aim <= 0 && o.state !== S_DYING) o.aim = rand(0.2, 1.6);
   }
 
-  /** Einer ist gefallen: ab jetzt zeigt ihn das Bild als Toten. */
-  falls(e: Enemy): void {
-    this.bodies.push(fall(this.g, e));
+  /** Einer ist gefallen: ab jetzt zeigt ihn das Bild als Toten. torn: dem Rippenmaul hat es die Brust zerrissen */
+  falls(e: Enemy, torn = false): void {
+    this.bodies.push(fall(this.g, e, torn));
     // (wer den Hut noch aufhat, verliert ihn jetzt)
     if (e.type === 'merc' && !figureOf(e).bare) this.bodies.push(doff(this.g, e));
   }

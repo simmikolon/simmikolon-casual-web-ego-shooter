@@ -179,7 +179,8 @@ export interface Shot {
    * 0 = Speichel des Speiers, 1 = Fluch des Gruftfürsten, 2 = Glutgeschoss des Aschefürsten,
    * 3 = Funke des Sturmfürsten, 4 = Reifkugel des Frostfürsten, 5 = Pechschädel des Höllenfürsten,
    * 6 = Plasmabolzen des Maschinenfürsten, 7 = Klageschrei des Klageweibs (folgt dem Spieler und
-   * lässt sich abschießen), 8 = Feuerball des Feuerteufels (verbrennt auch die Brut)
+   * lässt sich abschießen), 8 = Feuerball des Feuerteufels (verbrennt auch die Brut), 9 = Kugel (die Bande im Turm),
+   * 10 = Schlacke des Rippenmauls
    */
   kind: number;
   dmg: number;

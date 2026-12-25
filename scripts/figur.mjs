@@ -7,6 +7,7 @@
 //       --zoom 5  --fern (kleine Fassung)  --angeschlagen (worn)  --hell  --name datei
 //   npm run figur -- gif <figur>               alle Bewegungen nebeneinander als GIF
 //   npm run figur -- szene <gegner> [kampf|treffer|tod]   im Spiel gefilmt: GIF und Kontaktbogen
+//       (die Bande wird im Turm gefilmt, alles andere in einer Arena: --arena gruft)
 //       --sek 6  --etage 2  --at 34.5,32,-90  --start "js"  --bild "js"   (g = Spiel, e = der Gegner, t = Sekunden, treff(schaden, explosion))
 //   npm run figur -- pruefen [figur …]         vollständig? eingebaut? alle Bilder wie zuletzt festgehalten?
 //       --update   hält den jetzigen Stand fest (scripts/figur-baseline.json) – nur nach gewollten Änderungen
@@ -129,6 +130,7 @@ function reel({ F }) {
   if (has('seit')) cells.push(gait('seit', 1.25));
   if (has('vor')) cells.push(gait('vor', 1.25));
   if (has('zielen')) cells.push(chain([['zielen', 0.6], ['feuer', 0.8], ...(has('laden') ? [['laden', 1.2]] : [])], 3.2));
+  if (has('wuergen')) cells.push(chain([['zielen', 0.6], ['wuergen', 1.2]], 3.2));
   if (has('hoch')) cells.push(chain([['hoch', 0.35], ['hieb', 0.5]], 1.6));
   if (has('quer')) cells.push(chain([['quer', 0.35], ['schwung', 0.5]], 1.6));
   if (has('rolle')) cells.push(chain([['rolle', 0.55]], 1.6));
@@ -220,7 +222,10 @@ async function szene(type, act = 'kampf') {
   const server = await createServer({ root, logLevel: 'error', server: { port: 5311, strictPort: false } });
   await server.listen();
   const { ENEMIES } = await server.ssrLoadModule('/src/game/data/enemies.ts');
-  if (!ENEMIES[type]?.human) stop(`„${type}“ ist keine gezeichnete Figur. Bekannt: ${Object.keys(ENEMIES).filter((k) => ENEMIES[k].human).join(', ')}`);
+  if (!ENEMIES[type]?.drawn) stop(`„${type}“ ist keine gezeichnete Figur. Bekannt: ${Object.keys(ENEMIES).filter((k) => ENEMIES[k].drawn).join(', ')}`);
+  // die Bande gehört in den Turm, die Brut in eine Arena – dort steht der Spieler am Anfang, wo ihn die Arena hinstellt
+  const turm = ENEMIES[type].human && !opt.arena;
+  const where = turm ? `modus=turm&etage=${opt.etage ?? 2}&at=${opt.at ?? '34.5,32,-90'}` : `arena=${opt.arena ?? 'gruft'}${opt.at ? `&at=${opt.at}` : ''}`;
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 960, height: 600 } });
   let errors = 0;
@@ -228,15 +233,27 @@ async function szene(type, act = 'kampf') {
   page.on('pageerror', (e) => oops(e.stack || e));
   page.on('console', (m) => m.type() === 'error' && oops(m.text()));
   await page.addInitScript(holdClock);
-  const [px, pz] = (opt.at ?? '34.5,32,-90').split(',').map(Number);
-  await page.goto(`${server.resolvedUrls.local[0]}?modus=turm&etage=${opt.etage ?? 2}&zoo=leer&nohud&at=${opt.at ?? '34.5,32,-90'}&debug`);
+  await page.goto(`${server.resolvedUrls.local[0]}?${where}&zoo=leer&nohud&debug`);
   await page.waitForFunction(() => window.game?.arena, null, { timeout: 60_000 });
   await page.evaluate(() => window.__hold());
   await page.waitForFunction(() => window.__ready());
   await page.evaluate(`(() => {
     const g = window.game, dt = ${STEP};
     let e, t = 0, yaw = -Math.PI / 2;
-    const neu = () => { g.enemies.length = 0; e = g.brood.spawn(${JSON.stringify(type)}, ${px}, ${pz - 2.4}); e.state = 1; e.leapD = 0; };
+    const px = g.x, pz = g.z, far = ${turm ? 2.4 : act === 'kampf' ? 5 : 3.2};
+    if (${!turm && !opt.at}) {
+      // in der Arena steht ihm oft etwas im Weg: gefilmt wird dorthin, wo der Boden am weitesten frei und eben ist
+      const A = g.arena, y = A.groundAt(px, pz);
+      let best = 0;
+      for (let k = 0; k < 24; k++) {
+        const a = -Math.PI / 2 + (k * Math.PI) / 12, c = Math.cos(a), s = Math.sin(a);
+        let d = 0;
+        while (d < 9 && [-0.5, 0, 0.5].every((w) => { const x = px + c * d - s * w, z = pz + s * d + c * w; return !A.collides(x, z, 0.45) && Math.abs(A.groundAt(x, z) - y) < 0.05; })) d += 0.25;
+        if (d > best) { best = d; yaw = a; }
+      }
+    }
+    const vx = Math.cos(yaw), vz = Math.sin(yaw);
+    const neu = () => { g.enemies.length = 0; e = g.brood.spawn(${JSON.stringify(type)}, px + vx * far, pz + vz * far); e.state = 1; e.leapD = 0; };
     const treff = (n, breaker = false) => { const dx = e.x - g.x, dz = e.z - g.z, l = Math.hypot(dx, dz) || 1; g.damage(e, n, dx / l * 0.12, dz / l * 0.12, e.x, e.y + 0.65, e.z, true, breaker); };
     neu();
     ${A.start}; ${opt.start ?? ''};

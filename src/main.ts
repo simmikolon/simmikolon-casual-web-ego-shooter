@@ -5,6 +5,7 @@ import { Renderer } from './gfx/renderer';
 import { buildAtlas } from './gfx/atlas';
 import { buildTiles } from './art/tiles';
 import { buildSprites } from './art/sprites';
+import { slagSprites } from './art/rippenmaul';
 import { turmSprites } from './art/turm';
 import { buildFont } from './art/font';
 // (game.ts muss hier stehen, vor allem aus app/, dev/ und hud.ts: es legt fest, in welcher Folge Unwetter, Schnee und
@@ -47,8 +48,9 @@ function boot(): void {
   const perf = new Perf(r);
 
   const tiles = buildTiles();
-  // (die Bilder des Turms kommen hinter alle anderen: so behalten die bisherigen ihren Platz in der Textur)
-  const atlas = buildAtlas({ ...buildSprites(), ...buildFont() }, turmSprites());
+  // (was nach und nach dazukam – der Turm, die Schlacke des Rippenmauls –, kommt hinter alles andere: so behalten die
+  // bisherigen Bilder ihren Platz in der Textur)
+  const atlas = buildAtlas({ ...buildSprites(), ...buildFont() }, { ...turmSprites(), ...slagSprites() });
   if (params.get('debug') === 'art') {
     showArt(canvas, tiles.list, atlas);
     return;

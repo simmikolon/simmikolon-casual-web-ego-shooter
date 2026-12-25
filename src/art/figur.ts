@@ -65,7 +65,7 @@ export interface Pose {
   spray: number;
   /** 1 = tot: was an ihm leuchtet, ist aus */
   off: number;
-  /** Flinte: wie weit der Vorderschaft zurückgezogen ist – bzw. wie weit sie aufgeklappt ist (0..1); Uzis: 1 = die Magazine sind heraus */
+  /** Flinte: wie weit der Vorderschaft zurückgezogen ist – bzw. wie weit sie aufgeklappt ist (0..1); Uzis: 1 = die Magazine sind heraus; Rippenmaul: so weit klafft die Brust */
   slide: number;
   /** 1 = angeschlagen: die Rüstung ist zerschossen */
   worn: number;
@@ -148,6 +148,8 @@ export interface Build {
   hand: number;
   /** in jeder Hand eine Waffe */
   pair?: boolean;
+  /** so viel länger als beim Menschen sind die Arme (sonst 1) */
+  arm?: number;
 }
 
 export interface Leg {
@@ -222,6 +224,7 @@ export function bones(q: Pose, b: Build): Bones {
     return { s, left, j, k, a, T, front: norm(add(mul(front, 1), mul(turn(H, [s, 0, 0]), 0.12))) };
   });
 
+  const reach = b.arm ?? 1;
   const free = (v: V3): V3 => (q.hm ? at(C, waist, up(v)) : up(v));
   const arms = ([1, -1] as const).map((s): Arm => {
     const left = s > 0;
@@ -230,11 +233,12 @@ export function bones(q: Pose, b: Build): Bones {
     const h = mix(free(left ? q.hl : q.hd), on, left ? q.al : q.ar);
     if (h[1] < b.hand) h[1] = b.hand;
     const pole = turn(C, norm(left ? q.el : q.er));
-    const e = joint(sh, h, 10 * K, 10 * K, pole);
+    const e = joint(sh, h, 10 * K * reach, 10 * K * reach, pole);
     if (e[1] < b.knee) e[1] = b.knee;
     // (die Hand sitzt am Ende eines Arms fester Länge – reicht er nicht, bleibt sie kurz davor)
     const d = Math.hypot(h[0] - e[0], h[1] - e[1], h[2] - e[2]) || 1;
-    const hand = d > 10.6 * K ? add(e, mul([h[0] - e[0], h[1] - e[1], h[2] - e[2]], (10.6 * K) / d)) : h;
+    const far = 10.6 * K * reach;
+    const hand = d > far ? add(e, mul([h[0] - e[0], h[1] - e[1], h[2] - e[2]], far / d)) : h;
     return { s, left, sh, e, hand, M: armAxes(e, hand, turn(C, [0, 0, 1])) };
   });
   return { H, hip, C, waist, N, neck, G, g, L, l, legs, arms };
@@ -400,6 +404,8 @@ export type MoveName =
   | 'todD'
   | 'todX'
   | 'todS'
+  | 'todM'
+  | 'wuergen'
   | 'hut';
 /** Eine Bewegung: aus welchen Richtungen es sie gibt und ihre Bilder. */
 export interface Move {

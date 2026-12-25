@@ -26,6 +26,7 @@ export type EType =
   | 'imp'
   | 'pyro'
   | 'bat'
+  | 'maw'
   | 'thug'
   | 'gunner'
   | 'merc'
@@ -64,6 +65,11 @@ export interface EnemyDef {
    * und fällt er, sackt er zusammen, statt zu zerfallen
    */
   human?: boolean;
+  /**
+   * Eine gezeichnete Figur (art/figur.ts, draw/bande.ts) statt fester Bilder: von allen Seiten zu sehen, und wer fällt,
+   * bleibt eine Weile liegen. Alle Menschen sind das – und das Rippenmaul, das sonst ganz zur Brut gehört.
+   */
+  drawn?: boolean;
 }
 
 /** Farben der neuen Brut: Schemen, Galle der Unke, Bronze des Glöckners, Gold des Langfingers */
@@ -85,6 +91,8 @@ const CLAY: RGB = [0.95, 0.6, 0.3];
 export const BLAZE: RGB = [1, 0.5, 0.1];
 /** Farbe des Schwarms: das geronnene Blut der Blutschwingen */
 export const WINE: RGB = [0.95, 0.14, 0.36];
+/** Schwefel: was dem Rippenmaul in der Brust glüht */
+export const SULFUR: RGB = [1, 0.8, 0.2];
 
 /**
  * Ersthinweise auf die neue Brut: Name, Rat und Farbe. Eingeblendet, wenn eine Art zum ersten Mal
@@ -105,13 +113,14 @@ export const INTROS: Partial<Record<EType, readonly [string, string, RGB]>> = {
   imp: ['WICHT', 'KANONENFUTTER - ABER SIE KOMMEN IM RUDEL', CLAY],
   pyro: ['FEUERTEUFEL', 'WEICH AUS - SEIN FEUERBALL VERBRENNT AUCH DIE BRUT', BLAZE],
   bat: ['BLUTSCHWINGE', 'STÖSST VON OBEN HERAB - FANG SIE IM STURZ AB', WINE],
+  maw: ['RIPPENMAUL', 'KLAPPT SEINE BRUST AUF, SCHIESS HINEIN!', SULFUR],
 };
 export const INTRO_ORDER: EType[] = ['leaper', 'slime', 'wraith', 'toad', 'ringer', 'thief'];
 /**
  * Das Grauen kam später dazu (und nach ihm die Wichte und der Schwarm): ihre Hinweise zählt ein
  * eigenes Wort (`LORE.dread`), damit die alten Plätze bleiben.
  */
-export const DREAD_ORDER: EType[] = ['revenant', 'alb', 'basilisk', 'banshee', 'flayer', 'imp', 'pyro', 'bat'];
+export const DREAD_ORDER: EType[] = ['revenant', 'alb', 'basilisk', 'banshee', 'flayer', 'imp', 'pyro', 'bat', 'maw'];
 
 /**
  * Rotten: feste Trupps, die gemeinsam aus einer Richtung einziehen, statt dass der Regisseur jede
@@ -146,6 +155,8 @@ export const SQUADS: Record<string, Squad> = {
   brand: { name: 'BRANDSTIFTER', desc: 'ZWEI FEUERTEUFEL UND IHRE WICHTE', col: BLAZE, from: 7, who: ['pyro', 'pyro', 'imp', 'imp', 'imp', 'imp'] },
   // der Schwarm
   schwarm: { name: 'HÖLLENSCHWARM', desc: 'NEUN BLUTSCHWINGEN - SIE KOMMEN VON OBEN', col: WINE, from: 6, who: ['bat', 'bat', 'bat', 'bat', 'bat', 'bat', 'bat', 'bat', 'bat'], spread: true, clump: 3 },
+  // die Rippenmäuler
+  schlachtbank: { name: 'SCHLACHTBANK', desc: 'ZWEI RIPPENMÄULER UND IHRE WICHTE', col: SULFUR, from: 9, who: ['maw', 'maw', 'imp', 'imp', 'imp', 'imp'] },
 };
 
 export const ENEMIES: Record<EType, EnemyDef> = {
@@ -616,6 +627,32 @@ export const ENEMIES: Record<EType, EnemyDef> = {
     recover: 1.1,
     minor: true,
   },
+  // Rippenmaul: ein gehörnter Dämon, dessen Maul in der Brust sitzt. Es klappt sie auf und speit einen Fächer Schlacke
+  // (reach = so weit) – solange sie klafft, trifft man es doppelt. Aus der Nähe schlägt es mit den Krallen zu (windup,
+  // damage, recover = der Hieb; alles Übrige: ai/maw.ts)
+  maw: {
+    hp: 20,
+    speed: 2.5,
+    radius: 0.38,
+    hitR: 0.48,
+    w: 1.35,
+    h: 1.2,
+    fly: 0,
+    // (art/rippenmaul.ts)
+    frames: ['', ''],
+    attack: '',
+    animRate: 6,
+    gore: [0.75, 0.05, 0.05],
+    score: 60,
+    heat: 0.12,
+    cost: 4.5,
+    knock: 1.1,
+    damage: 16,
+    reach: 9.5,
+    windup: 0.36,
+    recover: 0.55,
+    drawn: true,
+  },
   // ---- Turmsturm: die Bande, die den Turm besetzt hält (ai/gang.ts)
   // Schläger: rennt heran und schlägt mit dem Brecheisen zu
   thug: {
@@ -640,6 +677,7 @@ export const ENEMIES: Record<EType, EnemyDef> = {
     windup: 0.3,
     recover: 0.42,
     human: true,
+    drawn: true,
   },
   // Schütze: hält Abstand, legt an (windup) und feuert dann eine kurze Salve (reach = so weit schießt er,
   // damage = je Kugel, recover = so lange steht er nach der Salve)
@@ -665,6 +703,7 @@ export const ENEMIES: Record<EType, EnemyDef> = {
     windup: 0.6,
     recover: 0.45,
     human: true,
+    drawn: true,
   },
   // Söldner: ein alter Hase im Staubmantel, unter dem eine Weste steckt. Er geht stur auf einen zu, legt lange an
   // (windup) und feuert beide Läufe der Doppelflinte auf einmal; danach muss er nachladen (recover) und steht still.
@@ -691,6 +730,7 @@ export const ENEMIES: Record<EType, EnemyDef> = {
     windup: 0.9,
     recover: 2.25,
     human: true,
+    drawn: true,
   },
   // Gardist: ein Möchtegern-Soldat in Paradeuniform mit zwei Uzis. Er bleibt in Bewegung, feuert im Seitwärtsgehen
   // eine lange Garbe, die dem Spieler nachwandert, und rollt sich ab, wenn man auf ihn schießt; danach lädt er nach
@@ -717,6 +757,7 @@ export const ENEMIES: Record<EType, EnemyDef> = {
     windup: 0.55,
     recover: 1.5,
     human: true,
+    drawn: true,
   },
   // Brecher: gepanzert und langsam. Aus kurzer Entfernung feuert er die Flinte ab; wer ihm zu nahe kommt, bekommt
   // den Kolben (reach, windup, damage = der Kolben; die Flinte: ai/gang.ts)
@@ -743,6 +784,7 @@ export const ENEMIES: Record<EType, EnemyDef> = {
     windup: 0.5,
     recover: 0.6,
     human: true,
+    drawn: true,
   },
   // Der Fürst erscheint nur zum Blutmond (siehe lord()); Leben und Zauber wachsen mit jedem Auftritt
   lord: {
@@ -818,6 +860,7 @@ export const SOUL_OF: Record<EType, number> = {
   imp: 0.2,
   pyro: 1,
   bat: 0.3,
+  maw: 3,
   thug: 1,
   gunner: 2,
   merc: 3.5,

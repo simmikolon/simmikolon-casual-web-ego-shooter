@@ -118,7 +118,7 @@ ohne Netz.
 Kills): Ghul 1 Seele, Irrlicht 0,4, Speier und Blähling 2, Koloss 6, Häscher
 1,5, Schemen 2, Unke und Glöckner 3, ein Gallert samt allem, was aus ihm
 schlüpft, 4, Wiedergänger 1,5, Alb 2, Basilisk und Klageweib 3, Schinder und
-Langfinger 5, Wicht 0,2, Feuerteufel 1, Blutschwinge 0,3 – Gezeichnete doppelt. Ist sie voll, wartet über dem Altar ein Segen – wer ihn
+Langfinger 5, Wicht 0,2, Feuerteufel 1, Blutschwinge 0,3, Rippenmaul 3 – Gezeichnete doppelt. Ist sie voll, wartet über dem Altar ein Segen – wer ihn
 holt, wählt wie nach einem Fürsten einen von dreien. So kommt man auch
 zwischen den Blutmonden zu Segen. Jeder weitere kostet mehr, und auf den
 härteren Stufen ist die Schale von vornherein tiefer.
@@ -487,12 +487,28 @@ oben kommt:
   für den Kern). Aber sie haben sich vollgesogen: ab und zu lässt eine ein
   Herz fallen – halb so oft wie ein Ghul. Getroffene trudeln zu Boden.
 
+Und schließlich **das Rippenmaul** – der Erste der Brut, der gezeichnet ist wie
+die Bande im Turm: von allen Seiten zu sehen, und wer fällt, bleibt liegen.
+
+| Monster | ab Welle | Eigenheit | Antwort |
+| --- | --- | --- | --- |
+| Rippenmaul | 5 | ein buckliger, petrolblauer Dämon mit Büffelhörnern, langen Armen und einer Knochenmaske ohne Mund: der sitzt in der Brust, und die Rippen sind die Zähne. Auf acht Schritt umkreist es den Spieler, dann bäumt es sich auf, die Rippen knacken auseinander, dahinter glüht es schwefelgelb – knapp eine Sekunde später speit es Schlacke: drei Brocken im Fächer, einen Atemzug danach zwei in die Lücken (10 Leben je Brocken). Aus der Nähe schlägt es mit den Krallen zu, abwechselnd von oben und quer (16 Leben) | hineinschießen, solange die Brust klafft: dort trifft alles doppelt. Drei Kugeln, ehe es speit, und es verschluckt sich (`VERSCHLUCKT!`) – kein Schuss, dafür würgt es anderthalb Sekunden lang mit offener Brust. Fällt es so, zerreißt es sie (`ZERRISSEN!`). Wer nicht hineinschießen kann: erst in eine Lücke des Fächers, dann einen Schritt weiter, oder springen |
+
+- **Man sieht ihm an, wie es um es steht:** Ist die Hälfte seiner 20 Leben weg,
+  ist ein Horn abgebrochen und die Maske gesprungen.
+- **Betäubt** (zersprengte Rotte, fallender Glöckner, Flinte, Kettensäge, Blitz)
+  vergisst es, was es speien wollte, und klappt die Brust wieder zu.
+- **Es fällt so, wie es getroffen wurde:** in die Knie, rücklings, herumgerissen,
+  von einer Explosion durch die Luft geschleudert – oder mit zerrissener Brust.
+  Die Toten verblassen nach gut zwanzig Sekunden, in der Glut sofort.
+
 Von den Besonderen sind nie zu viele zugleich unterwegs (anfangs ein Glöckner,
 zwei Unken, zwei große Gallerte, drei Schemen oder Häscher; vom Grauen drei
 Wiedergänger, zwei Albe und je ein Basilisk, Klageweib und Schinder); mit den
 Wellen werden es mehr – ab Welle 14 bis 18 je zwei Basilisken, Klageweiber und
 Schinder, bis zu vier Albe und fünf Wiedergänger. Feuerteufel sind es anfangs
-drei, ab Welle 10 fünf; Wichte kommen nach, solange weniger als ein Dutzend
+drei, ab Welle 10 fünf; Rippenmäuler zunächst eines, ab Welle 9 zwei, ab
+Welle 16 drei; Wichte kommen nach, solange weniger als ein Dutzend
 unterwegs ist. Ein neuer Schwarm Blutschwingen fällt erst ein, wenn vom
 letzten kaum noch welche kreisen: anfangs höchstens zwei, ab Welle 18
 höchstens sieben. Unter den Vorzeichen Schwarm und Pulverfass bleiben sie alle
@@ -573,13 +589,14 @@ kommen nur gebündelt, und nie dieselbe Rotte zweimal hintereinander.
 | Gewimmel | 5 | – | acht Wichte, jeder von einer anderen Seite |
 | Brandstifter | 7 | Feuerteufel | ein Feuerteufel, vier Wichte |
 | Höllenschwarm | 6 | – | neun Blutschwingen in drei Grüppchen, jedes von einer anderen Seite – am liebsten dort, wo der Himmel offen ist |
+| Schlachtbank | 9 | Rippenmaul | ein Rippenmaul, vier Wichte |
 
 Der Erste jeder Rotte trägt ein Banner in ihrer Farbe über dem Kopf (auf dem
 Radar ein größerer Punkt). Sein Tross hält sich dicht bei ihm und greift nicht
 an, bis er das Zeichen gibt – und das ist sein erster Angriff: die Unke speit,
 der Glöckner läutet, der Koloss holt aus, der Häscher duckt sich, das
 Klageweib holt Luft, der Schinder schwingt Haken oder Beil, der Feuerteufel
-holt zum Wurf aus. Vorher löst sich der Tross nur, wenn man ihm auf fünf
+holt zum Wurf aus, das Rippenmaul klappt die Brust auf. Vorher löst sich der Tross nur, wenn man ihm auf fünf
 Schritt nahe kommt, auf die Rotte schießt oder vierzehn Sekunden um sind.
 
 Fällt der Bannerträger als Erster seiner Rotte, ist sie zersprengt (`ROTTE
@@ -907,7 +924,7 @@ verlaufen kann man sich trotzdem.
   den Hallen. Läufer müssen über die Stege und Treppen.
 - Hier gibt es etwas mehr Irrlichter, Blählinge, Kolosse, Speier, Unken,
   Basilisken und Schinder – und deutlich mehr Wichte, Feuerteufel und
-  Blutschwingen: hier sind sie zu Hause.
+  Blutschwingen, dazu mehr Rippenmäuler: hier sind sie zu Hause.
 - **Der Höllenfürst** wirft **Pechschädel**: wer getroffen wird, an dem klebt
   Glut. Statt des Fluchrings ruft er den Funkensturm, mit nur gut drei
   Sekunden Vorwarnung. Tobt der schon, lässt er Glutbrocken regnen: erst ein
@@ -1391,7 +1408,7 @@ sie weiter wächst (Karten, Kacheln und Sprites ausgenommen). Darüber liegen no
 
 Wer Code umzieht, ohne das Spiel zu ändern, hat zwei Netze:
 
-- **Rauchtest** (`npm run smoke`): 41 Fälle (neun davon für den Turmsturm), die Partien als Zahlen, dazu Bilder. Weicht er nach einem
+- **Rauchtest** (`npm run smoke`): 42 Fälle (neun davon für den Turmsturm), die Partien als Zahlen, dazu Bilder. Weicht er nach einem
   reinen Umbau ab, ist der Umbau falsch – die Grundlinie schreibt man nur nach einer gewollten Änderung
   am Spiel neu. Bilder vergleicht er nur auf dem Rechner, von dem die Grundlinie stammt („anderer Rechner“:
   dann zählen die Spielstände). Er nimmt auch Namen von Fällen (`npm run smoke -- sim-gruft bild-gruft`).
@@ -1507,7 +1524,7 @@ src/
   input.ts         Tastatur, Maus, Touch, Gamepad
   touchpad.ts      Touch-Steuerung für Mobilgeräte (Stick, Zielfläche, Knöpfe)
   audio.ts         Effekte + adaptive Musik
-  klang/           Klänge, die eine eigene Datei haben: pistole.ts, flinte.ts, munition.ts
+  klang/           Klänge, die eine eigene Datei haben: pistole.ts, flinte.ts, munition.ts, rippenmaul.ts
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu die Modelle
                    der Uzis und der Sonderwaffen und Rahmen und Glas des Helm-Visiers;
                    turm.ts: die Sprites des Turmsturms (Kugeln, Schiebetür, Requisiten)
@@ -1516,6 +1533,7 @@ src/
                    erdgeschoss.ts: ... und die der Großen Halle (Art déco, Leuchtschriften, Pflanzen, Straße)
                    puppe.ts: Gliederpuppen, aus denen Pixelbilder werden; figur.ts: ihr Skelett, die Haltungen und
                    Bewegungen; schlaeger.ts, schuetze.ts, soeldner.ts, gardist.ts, brecher.ts: Kleidung, Waffe und Posen der Bande;
+                   rippenmaul.ts: ... und das Rippenmaul der Arenen samt seiner Schlacke;
                    vorlage.ts: die Vorlage für neue Figuren (nicht im Spiel)
     waffen/        was der Spieler im Turm in Händen hält: bank.ts (Zeichner), fleisch.ts und hand.ts (Hände), waffe.ts
                    (Bewegungen), feuer.ts (Mündungsfeuer, Rauch, Hülse), adler.ts und adler-ablauf.ts (die Pistole),
@@ -1572,7 +1590,7 @@ src/
                    Wiedergänger, Gallerte, Wicht, Irrlicht, Speier, Blähling), leaper.ts (Häscher),
                    wraith.ts (Schemen), toad.ts (Unke, ihre Galle und deren Pfützen), ringer.ts
                    (Glöckner), thief.ts (Langfinger), alb.ts, basilisk.ts, banshee.ts (Klageweib),
-                   flayer.ts (Schinder und Haken), pyro.ts (Feuerteufel), bat.ts (Blutschwingen),
+                   flayer.ts (Schinder und Haken), pyro.ts (Feuerteufel), bat.ts (Blutschwingen), maw.ts (Rippenmaul),
                    lord.ts (Fürst des Blutmonds), gang.ts (die Bande im Turm: Posten, Schütze, Söldner, Gardist, Brecher)
                    Was alle betrifft: brood.ts (die Schleife über die Brut: Erscheinen, Fühlung,
                    Tempo, Gedränge), shots.ts (Geschosse der Brut), squads.ts (Rotten),
@@ -1581,7 +1599,8 @@ src/
                    Haltung, Schein, Mal, Schatten), loot.ts (Beute und Lichtsäulen), lamps.ts (Fackeln,
                    Laternen, Kristalle), effects.ts (Blutflecken, Leuchtspuren, Kettenblitze, Ringe,
                    Feuerbälle), theme.ts (Farbstimmung samt Blutmond und Finsternis),
-                   bande.ts (die Bande im Turm: welches Bild einer zeigt, Schritt, Streife, die Toten)
+                   bande.ts (gezeichnete Figuren – die Bande im Turm und das Rippenmaul: welches Bild einer zeigt,
+                   Schritt, Streife, die Toten)
     helm.ts        Helm-Visier: Sitz und Federung der Brille, Bewegungsunschärfe,
                    Sprünge im Glas, Blut, das daran herunterläuft und trocknet
     particles.ts   Partikel
@@ -1911,12 +1930,12 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   `wraith` = Schemen, `toad` = Unke, `ringer` = Glöckner, `slime` = Gallert,
   `revenant` = Wiedergänger, `alb`, `basilisk`, `banshee` = Klageweib,
   `flayer` = Schinder, `imp` = Wicht, `pyro` = Feuerteufel, `bat` =
-  Blutschwinge, ebenso `grunt`, `skull`, `spitter`, `bloater`, `brute`);
+  Blutschwinge, `maw` = Rippenmaul, ebenso `grunt`, `skull`, `spitter`, `bloater`, `brute`);
   `&ohne=wraith,slime`
   lässt Arten weg (`thief` = kein Langfinger); `&dieb` schickt sofort einen
   Langfinger, `&rotte=wache` eine Rotte (`meute`, `wache`, `spuk`, `gelaeut`,
   `sumpf`, `zug`, `grab`, `albdruck`, `tanz`, `gericht`, `gewimmel`, `brand`,
-  `schwarm`; ohne Namen irgendeine)
+  `schwarm`, `schlachtbank`; ohne Namen irgendeine)
 - `&kern=saw` – nur noch dieser Kern (`split`, `arc`, `burn`, `frost`, `blast`,
   `ghost`, `saw`, `pull`); mit `?bot` und `?zoo` ist er gleich geladen
 - `&waffe=rocket` – nur noch diese Sonderwaffe (`shotgun`, `chainsaw`,
@@ -1926,7 +1945,8 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   Unke, Glöckner, die drei Gallerte und der Langfinger; `?zoo=grauen`: Wiedergänger – einer
   davon als Haufen Gebein –, Alb (enttarnt), Basilisk, Klageweib und Schinder; `?zoo=wichte`: ein
   Rudel Wichte und zwei Feuerteufel; `?zoo=schwarm`: sechs Blutschwingen – drei im Flügelschlag,
-  eine im Schrei, eine im Sturz, eine benommen; `?zoo=lord`: dazu der Fürst,
+  eine im Schrei, eine im Sturz, eine benommen; `?zoo=rippenmaul`: ein Rippenmaul in allen
+  Bewegungen; `?zoo=lord`: dazu der Fürst,
   `?zoo=male`: jedes mit einem Mal, `?zoo=glut`: Glutsäulen in vier Stadien,
   `?zoo=blitz`: die Male der Blitze in vier Stadien,
   `?zoo=brocken`: Glutbrocken der Hölle in vier Stadien samt zwei Brandherden (ohne Monster),

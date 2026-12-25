@@ -51,6 +51,7 @@ import { Flayer } from './ai/flayer';
 import { Bat, BAT_STOOP } from './ai/bat';
 import { DOWN_GRACE, Foot } from './ai/foot';
 import { Gang } from './ai/gang';
+import { Maw } from './ai/maw';
 import { Shots } from './ai/shots';
 import { Lord } from './ai/lord';
 import { Pact } from './ai/pact';
@@ -449,6 +450,7 @@ export class Game {
   readonly foot = new Foot(this);
   /** die Bande: Schläger, Schütze, Söldner, Gardist, Brecher – und wer von ihnen auf Posten steht */
   readonly gang = new Gang(this);
+  readonly maw = new Maw(this);
   readonly shots = new Shots(this);
   readonly squads = new Squads(this);
   readonly brood = new Brood(this);
@@ -1113,10 +1115,12 @@ export class Game {
     if (byPlayer && e.type === 'lord' && !this.discharge.killMul) this.addHeat(HEAT_LORD * Math.min(dmg, e.hp));
     // (der Söldner: solange seine Weste hält, schluckt sie die Hälfte – nur Explosionen nicht)
     if (e.type === 'merc' && !breaker) dmg = this.gang.plated(e, dmg, hx, hy, hz);
+    // (das Rippenmaul: solange seine Brust klafft, geht alles doppelt hinein)
+    else if (e.type === 'maw') dmg = this.maw.hit(e, dmg, hx, hy, hz);
     e.hp -= dmg;
     e.flash = 1;
-    // (die Bande: wen eine Explosion erfasst, der fällt anders als unter Kugeln)
-    if (e.def.human) e.struck = breaker;
+    // (wen eine Explosion erfasst, der fällt anders als unter Kugeln)
+    if (e.def.drawn) e.struck = breaker;
     e.kx += dx * e.def.knock;
     e.kz += dz * e.def.knock;
     // wer auf eine Rotte schießt, hat sie am Hals
@@ -1154,14 +1158,15 @@ export class Game {
         e.vy *= 0.45;
       } else e.vy = 1.5;
     }
+    // ... und ein Rippenmaul mit offener Brust: sie reißt
+    const torn = e.type === 'maw' && this.maw.open(e);
     e.state = S_DYING;
     e.t = 0;
     e.flash = 1;
     // (die Posten nebenan hören es, wenn einer der Bande fällt)
-    if (d.human) {
-      this.gang.cry(e.x, e.z);
-      this.gang.falls(e);
-    }
+    if (d.human) this.gang.cry(e.x, e.z);
+    if (e.type === 'maw') this.maw.falls(e, torn);
+    if (d.drawn) this.gang.falls(e, torn);
     this.rules.fell(e);
     const cy = e.y + d.fly + d.h * 0.5;
     const lord = e.type === 'lord';
@@ -1170,7 +1175,7 @@ export class Game {
     this.parts.burst(e.x, cy, e.z, big ? 14 : 5, WHITE, 3, 0.35, 0.05, 2);
     const splats = big ? 5 : d.minor ? 1 : 2;
     for (let i = 0; i < splats; i++) {
-      this.addDecal(e.x + rand(-0.5, 0.5) * d.w, e.z + rand(-0.5, 0.5) * d.w, rand(0.45, 0.95) * (big ? 1.5 : 1), d.human ? STAIN : d.gore);
+      this.addDecal(e.x + rand(-0.5, 0.5) * d.w, e.z + rand(-0.5, 0.5) * d.w, rand(0.45, 0.95) * (big ? 1.5 : 1), d.drawn ? STAIN : d.gore);
     }
     this.flashes.push({ x: e.x, y: cy, z: e.z, radius: big ? 7 : 3.6, col: d.gore, t: 0, life: big ? 0.45 : 0.22, ball: 0 });
     this.spurt(e.x, cy, e.z, big ? 2.2 : d.minor ? 0.45 : 1, d.gore);

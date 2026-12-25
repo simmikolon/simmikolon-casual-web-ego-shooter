@@ -8,10 +8,11 @@ import type { Camera, LightSet, Renderer, RGB } from '../../gfx/renderer';
 import { clamp, lerp } from '../../core/util';
 import { LAVA_DEPTH } from '../arena';
 import { S_DOWN, S_DYING, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, WHITE } from '../common';
-import { BILE, BLAZE, GAZE, GOLD, GRAVE, KEEN, MARKS, WINE, WISP } from '../data/enemies';
+import { BILE, BLAZE, GAZE, GOLD, GRAVE, KEEN, MARKS, SULFUR, WINE, WISP } from '../data/enemies';
 import { ALB_EYES, ALB_FAINT, ALB_NEAR } from '../ai/alb';
 import { DOWN_STIR, DOWN_TIME, HOP_AIR } from '../ai/foot';
 import { AIM_LOCK, GUN_Y, HEAVY_AIM } from '../ai/gang';
+import { ACT_CHOKE, MAW_OPEN, MAW_Y } from '../ai/maw';
 import { calm, look, muzzleOf, put } from './bande';
 import { ACT_BLINK, BLINK_TIME, BOSS_RAGE } from '../ai/lord';
 import { FADE_TIME } from '../ai/wraith';
@@ -60,6 +61,10 @@ export function broodLights(g: Game, L: LightSet, time: number): void {
       // die Blutschwinge schreit: ihr Rachen glüht auf – und bleibt im Sturz offen
       const k = (e.state === S_WINDUP ? Math.min(1, e.t / e.def.windup) : 1) * 0.55;
       L.add(e.x, e.y + e.def.fly - 0.5, e.z, 3.2, WINE[0] * k, WINE[1] * k, WINE[2] * k);
+    } else if (e.type === 'maw' && (e.state === S_WINDUP || e.state === S_RECOVER) && e.act > 0) {
+      // die Brust des Rippenmauls klafft: der Schein schwillt an – und flackert, wenn es sich verschluckt hat
+      const k = e.state === S_WINDUP ? Math.min(1, e.t / MAW_OPEN) : e.act === ACT_CHOKE ? 0.5 + 0.3 * Math.sin(time * 23 + e.seed) : Math.max(0, 1 - e.t);
+      L.add(e.x, e.y + MAW_Y, e.z, 3.8, SULFUR[0] * k, SULFUR[1] * k * 0.85, SULFUR[2] * k);
     } else if (e.def.human && e.fuse > 0 && e.state !== S_DYING) {
       // die Bande im Turm: Mündungsfeuer erhellt den Raum
       const k = e.type === 'heavy' ? 1.5 : e.type === 'merc' ? 1.9 : e.type === 'trooper' ? 0.75 : 1;
@@ -75,8 +80,8 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
   for (const e of g.enemies) {
     const d = e.def;
     const lord = e.type === 'lord';
-    // (wer von der Bande gefallen ist, liegt schon da: drawBodies)
-    if (d.human && e.state === S_DYING) continue;
+    // (wer gezeichnet und gefallen ist, liegt schon da: drawBodies)
+    if (d.drawn && e.state === S_DYING) continue;
     let name = e.state === S_WINDUP ? d.attack : d.frames[Math.floor(e.anim * d.animRate) & 1];
     if ((e.type === 'spitter' || e.type === 'ringer' || lord) && e.state === S_RECOVER) name = d.attack;
     let alpha = 1,
@@ -308,8 +313,8 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
         r.add.disc(rx, rz, e.x, ey, e.z, 0.6 * k, 1, 0.6, 0.35, 0.8 * k);
       }
     }
-    // die Bande im Turm: gezeichnete Figuren mit eigenen Bildern (draw/bande.ts)
-    const man = d.human ? look(r, cam, e, time, rx, rz) : null;
+    // die Bande im Turm und das Rippenmaul: gezeichnete Figuren mit eigenen Bildern (draw/bande.ts)
+    const man = d.drawn ? look(r, cam, e, time, rx, rz) : null;
     if (man && e.state === S_WINDUP && (e.type === 'gunner' || ((e.type === 'heavy' || e.type === 'merc' || e.type === 'trooper') && e.act === 1))) {
       // er legt an: beim Schützen ein Laservisier, das dem Spieler folgt und dann einrastet – der
       // Brecher, der Söldner und der Gardist heben die Waffe, an ihrer Mündung glimmt es auf
@@ -337,6 +342,13 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
         if (onMe) r.add.disc(rx, rz, mx, my, mz, locked ? 0.2 : 0.11, LASER[0], LASER[1], LASER[2], (locked ? 0.45 : 0.25) * fl);
         r.add.disc(rx, rz, mx, my, mz, locked ? 0.09 : 0.05, LASER[0], LASER[1], LASER[2], (locked ? 0.9 : 0.5) * fl);
       } else r.add.disc(rx, rz, mx, my, mz, 0.06 + 0.1 * k, MUZZLE[0], MUZZLE[1], MUZZLE[2], (0.25 + 0.5 * k) * (locked ? 0.7 + 0.3 * Math.sin(time * 60) : 1));
+    } else if (man && e.type === 'maw') {
+      // die Glut in der offenen Brust: je weiter sie klafft, desto heller der Hof – jetzt hineinschießen!
+      if (e.act > 0 && (e.state === S_WINDUP || e.fuse > 0)) {
+        const k = e.state === S_WINDUP ? Math.min(1, e.t / MAW_OPEN) : 1;
+        const m = muzzleOf(cam, man, rx, rz, e.x, y, e.z);
+        r.add.disc(rx, rz, m.x, m.y, m.z, 0.14 + 0.24 * k, SULFUR[0], SULFUR[1] * 0.8, SULFUR[2], (0.1 + 0.2 * k) * (k > 0.8 ? 0.75 + 0.25 * Math.sin(time * 50) : 1));
+      }
     } else if (man && e.fuse > 0) {
       // Mündungsfeuer: das Feuer steht im Bild, hier nur sein Hof
       const m = muzzleOf(cam, man, rx, rz, e.x, y, e.z);

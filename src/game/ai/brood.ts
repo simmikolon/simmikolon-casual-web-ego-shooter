@@ -40,7 +40,7 @@ const RECALL_AFTER = 6,
 /** Raureif: so langsam ist der Fürst dann – er gibt weniger nach als die übrigen (FROST_SLOW) */
 const FROST_LORD = 0.6;
 const DIE_TIME = 0.28;
-/** Menschen (die Bande im Turm): so schnell stehen sie in der Tür, so lange sacken sie zusammen */
+/** Menschen (die Bande im Turm): so schnell stehen sie in der Tür – und so lange sackt zusammen, wer gezeichnet ist */
 const MAN_ENTER = 0.3;
 export const MAN_FALL = 0.5;
 /** Pulverfass: Blählinge platzen schon bei einem Streifschuss der Nachbarn */
@@ -99,7 +99,9 @@ export class Brood {
                           ? rand(0.5, 1.3)
                           : type === 'heavy' || type === 'merc'
                             ? rand(0.8, 1.6)
-                            : 0,
+                            : type === 'maw'
+                              ? rand(0.3, 1)
+                              : 0,
       burn: 0,
       sink: 0,
       detour: 0,
@@ -107,7 +109,7 @@ export class Brood {
       seed: Math.random() * 6.283,
       gone: false,
       spawnT: def.human ? MAN_ENTER : SPAWN_TIME,
-      dieT: type === 'bat' ? BAT_FALL : def.human ? MAN_FALL : DIE_TIME,
+      dieT: type === 'bat' ? BAT_FALL : def.drawn ? MAN_FALL : DIE_TIME,
       dashHit: 0,
       mark: null,
       ward: 0,
@@ -145,8 +147,8 @@ export class Brood {
       wheelT: 0,
       post: false,
     };
-    // Morsch: alles zerfällt beim ersten Treffer – nur Koloss und Schinder (und der Langfinger) halten ein paar mehr aus
-    if (g.mutator === 'brittle' && type !== 'lord') e.hp = type === 'brute' || type === 'flayer' ? Math.ceil(def.hp / 5) : type === 'thief' ? 3 : 1;
+    // Morsch: alles zerfällt beim ersten Treffer – nur Koloss, Schinder und Rippenmaul (und der Langfinger) halten ein paar mehr aus
+    if (g.mutator === 'brittle' && type !== 'lord') e.hp = type === 'brute' || type === 'flayer' || type === 'maw' ? Math.ceil(def.hp / 5) : type === 'thief' ? 3 : 1;
     else if (g.mutator === 'powder' && type === 'bloater') e.hp = POWDER_HP;
     g.meet(type);
     g.enemies.push(e);
@@ -435,6 +437,10 @@ export class Brood {
 
         case 'bat':
           g.bat.step(e, dt, dist, ux, uz, nx, nz, spd, see, fast);
+          break;
+
+        case 'maw':
+          g.maw.step(e, dt, dist, ux, uz, nx, nz, spd, level, fast);
           break;
 
         case 'lord':

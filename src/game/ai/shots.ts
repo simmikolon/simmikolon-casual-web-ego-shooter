@@ -1,4 +1,4 @@
-// Die Geschosse der Brut: Speichel, die Flüche der Fürsten, der Klageschrei, der Feuerball. Flug,
+// Die Geschosse der Brut: Speichel, die Flüche der Fürsten, der Klageschrei, der Feuerball, die Schlacke. Flug,
 // Mauern und Gelände, was ihnen in die Bahn läuft, und wo sie den Spieler treffen. Abgefeuert werden
 // sie dort, wo die Monster zu Hause sind (g.shots.list.push); Game.draw() ruft lights und draw an ihrer Stelle.
 //
@@ -9,19 +9,21 @@ import type { Game } from '../game';
 import type { Camera, LightSet, Renderer, RGB } from '../../gfx/renderer';
 import { angDiff, clamp, rand } from '../../core/util';
 import { FLAME, FROST_SLOW, RIME, S_DOWN, S_DYING, S_FADE, S_SPAWN, WHITE } from '../common';
-import { ASH, BLAZE, CURSE, ENEMIES, INFERNO, KEEN, PLASM } from '../data/enemies';
+import { ASH, BLAZE, CURSE, ENEMIES, INFERNO, KEEN, PLASM, SULFUR } from '../data/enemies';
 import { TANK_Y1 } from '../mechanics/lab';
+import { slag } from '../../klang/rippenmaul';
 import { VOLT } from '../mechanics/storm';
 import { PITCH_SEAR } from '../mechanics/hell';
 import { WAIL, WAIL_TURN } from './banshee';
 import { BULLET } from './gang';
+import { SLAG } from './maw';
 import { BALL_R, FIREBALL } from './pyro';
 
 /** Leuchtspur der Kugeln (die Bande im Turm) */
 const TRACER: RGB = [1, 0.8, 0.38];
 /** Farben der Geschosse je Art (Shot.kind) */
-const SHOT_COLS: RGB[] = [ENEMIES.spitter.gore, CURSE, ASH, VOLT, RIME, INFERNO, PLASM, KEEN, BLAZE, TRACER];
-const SHOT_SPRITES = ['spit', 'curse', 'glut', 'volt', 'rime', 'pech', 'techb', 'wail', 'fire', 'kugel'];
+const SHOT_COLS: RGB[] = [ENEMIES.spitter.gore, CURSE, ASH, VOLT, RIME, INFERNO, PLASM, KEEN, BLAZE, TRACER, SULFUR];
+const SHOT_SPRITES = ['spit', 'curse', 'glut', 'volt', 'rime', 'pech', 'techb', 'wail', 'fire', 'kugel', 'slag'];
 
 export class Shots {
   /** was gerade fliegt */
@@ -72,7 +74,8 @@ export class Shots {
       }
       const ball = s.kind === FIREBALL;
       // der Feuerball ist geworfen, nicht geschossen: hinter seinem Ziel schlägt er auf dem Boden auf
-      if (ball && !wall && s.y < A.groundAt(s.x, s.z) + 0.14) wall = true;
+      // (und die Schlacke klatscht hin, wo sie niemanden trifft)
+      if ((ball || s.kind === SLAG) && !wall && s.y < A.groundAt(s.x, s.z) + 0.14) wall = true;
       const dp = Math.hypot(s.x - g.x, s.z - g.z);
       const col = SHOT_COLS[s.kind];
       if (ball && !wall && s.life > 0) {
@@ -114,6 +117,16 @@ export class Shots {
           g.sfx.fireHit(g.volAt(s.x, s.z));
           continue;
         }
+        if (s.kind === SLAG) {
+          // Schlacke zerspritzt: ein paar Batzen hüpfen noch, einer bleibt als Brandfleck
+          // (trifft sie den Spieler, zerspritzt sie eine Armlänge vor ihm – sonst wäre er kurz blind)
+          const back = wall || dp > 0.42 ? dt : 0.09;
+          g.parts.burst(s.x - s.vx * back, s.y, s.z - s.vz * back, 9, col, 2.6, 0.5, 0.055, 1.8);
+          g.flashes.push({ x: s.x - s.vx * back, y: s.y, z: s.z - s.vz * back, radius: 2.4, col, t: 0, life: 0.16, ball: 0 });
+          if (Math.random() < 0.4) g.addDecal(s.x, s.z, 0.4, [0.16, 0.1, 0.03]);
+          g.sfx.play(slag(g.volAt(s.x, s.z)));
+          continue;
+        }
         if (s.kind === BULLET) {
           // Kugeln schlagen ein: ein paar Funken, mehr nicht
           g.parts.burst(s.x - s.vx * dt, s.y, s.z - s.vz * dt, 3, col, 2.2, 0.25, 0.035, 2);
@@ -135,11 +148,15 @@ export class Shots {
   /** Viele Flüche auf einmal: nur jeder dritte wirft Licht, sonst sind die Lichter schnell aufgebraucht. */
   lights(L: LightSet): void {
     let curses = 0,
-      bullets = 0;
+      bullets = 0,
+      slags = 0;
     for (const s of this.list) {
       if (s.kind === BULLET) {
         // (Kugeln kommen im Dutzend: nur jede dritte wirft einen Schein)
         if (bullets++ % 3 === 0) L.add(s.x, s.y, s.z, 2.2, 0.7, 0.5, 0.18);
+      } else if (s.kind === SLAG) {
+        // (fünf auf einmal: jeder zweite Brocken leuchtet)
+        if (slags++ % 2 === 0) L.add(s.x, s.y, s.z, 3, 1, 0.68, 0.14);
       } else if (s.kind === 0) L.add(s.x, s.y, s.z, 3.2, 0.5, 1.1, 0.2);
       else if (s.kind === WAIL) L.add(s.x, s.y, s.z, 3.4, 0.4, 0.55, 1);
       else if (s.kind === FIREBALL) L.add(s.x, s.y, s.z, 3.8, 1.1, 0.5, 0.1);

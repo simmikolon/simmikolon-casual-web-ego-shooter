@@ -164,6 +164,8 @@ export class ArenaRules extends Rules {
     if (w >= 8 && has('basilisk') < (w >= 14 ? 2 : 1)) opts.push(['basilisk', 0.6 + w * 0.02]);
     if (w >= 9 && has('banshee') < (w >= 15 ? 2 : 1)) opts.push(['banshee', 0.55]);
     if (w >= 10 && has('flayer') < (w >= 18 ? 2 : 1)) opts.push(['flayer', 0.3 + w * 0.015]);
+    // das Rippenmaul: erst eines für sich, damit man es kennenlernt, später bis zu drei
+    if (w >= 5 && has('maw') < (w >= 16 ? 3 : w >= 9 ? 2 : 1)) opts.push(['maw', 2.6 + w * 0.04]);
     // die Wichte: Kanonenfutter im Rudel – und die Feuerteufel, die aus der zweiten Reihe werfen
     if (w >= 2 && has('imp') < 12) opts.push(['imp', 1.7]);
     if (w >= 4 && has('pyro') < Math.min(5, 1 + w / 3)) opts.push(['pyro', 1 + w * 0.05]);
@@ -209,7 +211,7 @@ export class ArenaRules extends Rules {
     g.sfx.mutator();
     if (id === 'brittle') {
       // auch wer schon da ist, wird morsch
-      for (const e of g.enemies) if (e.type !== 'lord') e.hp = Math.min(e.hp, e.type === 'brute' || e.type === 'flayer' ? Math.ceil(e.def.hp / 5) : e.type === 'thief' ? 3 : 1);
+      for (const e of g.enemies) if (e.type !== 'lord') e.hp = Math.min(e.hp, e.type === 'brute' || e.type === 'flayer' || e.type === 'maw' ? Math.ceil(e.def.hp / 5) : e.type === 'thief' ? 3 : 1);
     }
   }
 

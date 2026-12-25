@@ -1,8 +1,11 @@
 # Neue Gegner bauen
 
-So entstehen die gezeichneten Figuren des Turmsturms (Schläger, Schütze, Söldner, Gardist, Brecher) – und so baut man die
-nächste. Niemand malt hier Einzelbilder: Eine Figur ist eine **Gliederpuppe** mit Skelett, Kleidung und einer Liste von
+So entstehen die gezeichneten Figuren: die Bande des Turmsturms (Schläger, Schütze, Söldner, Gardist, Brecher) und das
+Rippenmaul der Arenen – und so baut man die nächste. Niemand malt hier Einzelbilder: Eine Figur ist eine **Gliederpuppe** mit Skelett, Kleidung und einer Liste von
 Haltungen. Der Zeichner macht daraus Pixelbilder aus allen Richtungen, rund 500 bis 600 je Figur.
+
+Der Text geht vom Turm aus. Was bei einem Monster für die Arenen anders ist, steht gesammelt in
+[Abschnitt 10](#10-andere-wesen-anderes-spiel).
 
 Kurz gefasst:
 
@@ -34,7 +37,7 @@ wie er steht      wo alles sitzt       Körper + Stoff     eine Richtung        
 | `src/art/vorlage.ts` | die Vorlage: ein schlichter Mann mit allen Bewegungen (nicht im Spiel, nicht im Build) | kopieren |
 | `src/art/<figur>.ts` | Farben, Körperbau, Kleidung, Waffe, Bewegungen einer Figur | **hier passiert die Arbeit** |
 | `src/game/draw/bande.ts` | welche Bewegung er wann zeigt, Schritt, Blick, Hülsen, Stürze, die Toten | je Figur ein paar Zeilen |
-| `src/game/ai/gang.ts` | wie er sich verhält | je Fernkämpfer eine Methode |
+| `src/game/ai/gang.ts` | wie er sich verhält (ein Monster der Arenen: eine eigene Datei daneben, etwa `ai/maw.ts`) | je Fernkämpfer eine Methode |
 | `scripts/figur.mjs` | die Werkstatt: `npm run figur` | – |
 
 Bilder entstehen erst, wenn man sie zum ersten Mal sieht (etwa 1 ms, zwei Größen: nah und fern). Eine weitere Figur kostet
@@ -61,6 +64,7 @@ beim Start also nichts. Ist der Atlas voll, fliegen die Bilder hinaus und werden
 | `… --fern`, `--angeschlagen`, `--hell`, `--name x` | kleine Fassung, beschädigt, heller Grund, eigener Dateiname |
 | `… -- gif sa` | alle Bewegungen als GIF, 6,4 Sekunden in Schleife |
 | `… -- szene medic kampf` (`treffer`, `tod`) | im Spiel gefilmt: GIF und dazu ein Bogen aus Einzelbildern |
+| `… --arena hoelle` | in dieser Arena statt im Turm; Vorgabe für alles, was nicht zur Bande gehört: `gruft` |
 | `… --sek 9 --start "…" --bild "…"` | eigene Szene; `g` Spiel, `e` Gegner, `t` Sekunden, `treff(schaden, explosion)` |
 | `… -- pruefen` / `pruefen --update` | vergleicht mit `scripts/figur-baseline.json` / hält den Stand fest |
 
@@ -68,6 +72,7 @@ Alles landet in `figur-out/` (nicht im Git). Neue Dateien in `src/art/` findet d
 Playwright wie der Rauchtest.
 
 Im Spiel selbst: `?modus=turm&etage=0&zoo=<name>` lässt einen alles vorführen, `&zoo=bande` stellt alle nebeneinander.
+Ein Monster der Arenen: `?arena=gruft&zoo=<name>`.
 
 ## 3 Entwurf
 
@@ -134,7 +139,7 @@ Richtungen eines Bilds: 0 = er schaut den Betrachter an, dann je 45° weiter; 2 
 | `slide`, `shells`, `solo`, `worn`, `trail` | Sonderfälle: Nachladen, Patronen in der Hand, nur der Hut, angeschlagen, Schweif eines Schlags | siehe Söldner, Schläger |
 
 `bones(q, BUILD)` rechnet daraus alle Gelenke aus. Man setzt nur Hände und Füße, Knie und Ellbogen findet es selbst.
-`BUILD` bestimmt die Gestalt: `k` Größe (Brecher 1,34), `hip`, `shoulder` die Breite, `left`, `right` wo die Hände an der
+`BUILD` bestimmt die Gestalt: `k` Größe (Brecher 1,34), `arm` Länge der Arme (Rippenmaul 1,32), `hip`, `shoulder` die Breite, `left`, `right` wo die Hände an der
 Waffe greifen (in deren Raum, der Lauf zeigt nach +z).
 
 Bausteine: `between(a, b, 0.5)` mischt zwei Haltungen. `loop(RUN, ph)` und `loop(WALK, ph)` liefern die Fußbahn, der andere Fuß
@@ -198,11 +203,11 @@ Typ im Spiel (englisch, `medic`) und Figur (`sanitaeter`, Kennung `sa`) sind zwe
 
 | Ort | was | wenn es fehlt |
 | --- | --- | --- |
-| `game/data/enemies.ts` | Typ in `EType`, Eintrag in `ENEMIES` (mit `human: true`, `frames: ['', '']`, `attack: ''`), `SOUL_OF` | tsc |
+| `game/data/enemies.ts` | Typ in `EType`, Eintrag in `ENEMIES` (mit `drawn: true`, `frames: ['', '']`, `attack: ''`; Menschen dazu `human: true`), `SOUL_OF` | tsc |
 | `game/draw/bande.ts` `CAST` | Typ → Figur | **Absturz**, sobald er erscheint |
 | … `FALLS` | je Tod: Bilder je Sekunde, Bild des Aufschlags, Lage der Lache | **Absturz**, sobald er fällt |
 | … `HURT` | wie lange ihn ein Treffer herumreißt (0,15–0,26 s) | er zuckt nie |
-| … `STEPS` | Endzeiten der Bilder von `hoch`, `hieb`, `zielen`, `laden` … | **Absturz** beim Angriff |
+| … `STEPS` | Endzeiten der Bilder von `hoch`, `hieb`, `zielen`, `laden` … – auch für alles, was in `CHAIN` steht | **Absturz** beim Angriff oder im Zoo |
 | … `animate()` | wohin er schaut, in welchem Gang | Vorgabe: rennt, sieht den Spieler an |
 | … `look()` | welche Bewegung in welchem Zustand | Vorgabe: Nahkämpfer (`hoch`, `hieb`) |
 | … `fall()` | welcher Tod wann | Vorgabe: die Wahl des Schützen (`todR`, `todK`, `todD`, `todX`) |
@@ -270,6 +275,17 @@ Jeder davon hat schon einmal Zeit gekostet:
 - **Frisch Erschienene können nicht alles sofort:** `leapD` beginnt mit 1, `cool` mit einem Zufallswert. In Proben selbst setzen.
 - **Kein Zufall in der Zeichnung:** für Muster `noise(x, y)` benutzen, sonst sieht jedes Bild anders aus und es kribbelt.
 
+- **Neue feste Bilder verschieben die alten.** Ein Geschoss oder Teilchen mit eigenem Sprite gehört in `main.ts` in den *zweiten*
+  Satz von `buildAtlas` (bei `turmSprites()`), nicht in `buildSprites()`. Sonst rückt in der Textur alles weiter, und der
+  Rauchtest meldet Bilder als verändert, an denen niemand etwas getan hat.
+- **Der Zoo geht eigene Wege.** `parade()` spielt `CHAIN` über `STEPS` ab, `look()` rechnet manches selbst. Beides laufen lassen:
+  Kampf im Film, dann der Zoo mit offener Konsole.
+- **Betäubt heißt: zurück auf `S_CHASE`,** mitten im Angriff und ohne dass das Verhalten gefragt wird. Was ein Angriff offen
+  lässt (`volley`, `act`), in `S_CHASE` aufräumen, sonst schießt er nach dem Aufwachen ins Leere.
+- **Funken vor dem Gesicht blenden.** Zerplatzt ein Geschoss am Spieler, die Teilchen eine Armlänge davor entstehen lassen.
+- **Zu nah ist zu groß.** Eine breite Figur füllt aus 0,9 Schritt das ganze Bild. Lieber die Krallen weiter reichen und sie bei 1,1
+  stehen bleiben lassen.
+
 ## 9 Fertig?
 
 - [ ] `bogen` ringsum angesehen: Rücken, Seiten und kleine Fassung stimmen, nichts steckt im Boden
@@ -279,6 +295,9 @@ Jeder davon hat schon einmal Zeit gekostet:
 - [ ] `npm run build`
 - [ ] `npm run smoke`: das Grundspiel ist unverändert. Abweichen dürfen nur `sim-turm`, `bild-turm*`, `titel-turm`, `zoo-bande`; diese
       danach mit `npm run smoke -- --update sim-turm bild-turm titel-turm zoo-bande` neu festhalten
+- [ ] für ein Monster der Arenen umgekehrt: erst alles einbauen, *ohne* es in `rules/arena.ts` und `SQUADS` einzutragen. Dann muss der
+      ganze Rauchtest „ok“ sein. Danach eintragen; abweichen dürfen nur noch `sim-*` und `bild-*` der Arenen
+- [ ] Szenario in `scripts/szenarien/` (Muster: `rippenmaul.mjs`): Regel, Lücke, betäubt mitten im Angriff, jeder Tod, Zoo
 - [ ] README ergänzt
 - [ ] einmal selbst gespielt und **gehört**: `?modus=turm&etage=0`
 
@@ -291,7 +310,24 @@ Jeder davon hat schon einmal Zeit gekostet:
 - **Andere Gestalt** (Vierbeiner, Drohne): `puppe.ts` zeichnet alles, was aus Gliedern besteht. `Pose` und `bones()` sind auf zwei
   Beine ausgelegt; dafür braucht es ein eigenes Gegenstück und eine `Figur`, die mit dessen Haltungen umgeht. Zeichner,
   Atlas, `Move` und die Werkstatt bleiben.
-- **Im Grundspiel:** `human: true` schaltet auf die gezeichneten Figuren um – und damit auf alles, was die Bande ausmacht (kommt
-  durch die Tür statt aus dem Licht, trägt kein Mal, bleibt liegen). Die alten Monster haben feste Bilder im Atlas (`frames`,
-  `attack`). Soll eines davon eine gezeichnete Figur werden, muss man diese beiden Bedeutungen von `human` erst trennen;
-  die Stellen zeigt `grep -rn "\.human" src`.
+- **Ein Monster für die Arenen** (Muster: das Rippenmaul, `art/rippenmaul.ts`, `ai/maw.ts`). Zwei Schalter in `ENEMIES`:
+
+  | | bedeutet |
+  | --- | --- |
+  | `drawn` | gezeichnete Figur: Bilder aus `art/`, Schritt und Blick aus `bande.ts`, wer fällt, bleibt liegen |
+  | `human` | gehört zur Bande: kommt durch die Tür statt aus dem Licht, trägt kein Mal, hört Schüsse, flucht im Funk |
+
+  Ein Monster hat nur `drawn`. Es steigt dann aus dem Licht wie die übrige Brut, kann Male und Banner tragen und wird betäubt,
+  verbrannt und eingefroren wie sie. Anders als in Abschnitt 6 kommt hinzu:
+
+  | Ort | was |
+  | --- | --- |
+  | `game/ai/<typ>.ts` | eine eigene Klasse mit `step()`, in `game.ts` angelegt (`readonly maw = new Maw(this)`), im `switch` von `brood.ts` gerufen |
+  | `game/ai/shots.ts` | eigenes Geschoss: Art (`Shot.kind`, auch in `entities.ts`), Farbe, Sprite, Aufschlag, Licht |
+  | `game/data/enemies.ts` | `INTROS` und `DREAD_ORDER` (hinten anfügen) für den Hinweis beim ersten Mal; `SQUADS` für eine Rotte |
+  | `game/rules/arena.ts` `pick()` | ab welcher Welle, wie oft, höchstens wie viele zugleich |
+  | `game/arenas/*.ts` `mix` | wo es öfter vorkommt |
+  | `klang/<name>.ts` | seine Klänge, gespielt mit `sfx.play(…)` |
+  | `dev/sim.ts` | was die Auswertung über seine Regel wissen soll |
+
+  Vorzeichen „Morsch“ (`brood.ts` und `rules/arena.ts`): Wer viel aushält, steht dort neben Koloss und Schinder.

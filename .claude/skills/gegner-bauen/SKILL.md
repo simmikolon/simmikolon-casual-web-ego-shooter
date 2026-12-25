@@ -14,12 +14,13 @@ Fallstricke. Diese Datei sagt nur, wie du dabei arbeitest.
    Kampfregel mit Ankündigung und Lücke. Sie muss sich von allen vorhandenen unterscheiden. Offene Gestaltungsfragen selbst
    entscheiden und im Bericht begründen, nicht zurückfragen.
 2. **Verwandte lesen.** Die ähnlichste Figur in `src/art/` ganz lesen (zwei Waffen: `gardist.ts`; Mantel und Nachladen:
-   `soeldner.ts`; Rüstung und Schadensstufe: `brecher.ts`; Nahkampf mit Schweif: `schlaeger.ts`; Gewehr: `schuetze.ts`).
+   `soeldner.ts`; Rüstung und Schadensstufe: `brecher.ts`; Nahkampf mit Schweif: `schlaeger.ts`; Gewehr: `schuetze.ts`; Dämon ohne Waffe,
+   Monster der Arenen: `rippenmaul.ts` mit `src/game/ai/maw.ts`).
 3. **Anlegen:** `npm run figur -- neu <datei> <kennung>`, dann umziehen und bewegen.
 4. **Nach jedem Schritt ansehen.** `npm run figur -- bogen <kennung> …` erzeugt PNGs in `figur-out/`: mit Read öffnen und
    wirklich prüfen, von vorn, seitlich, hinten und mit `--fern`. GIFs kannst du nicht als Bewegung sehen; nimm die Bögen.
    Mindestens zwei Runden Nachbessern einplanen: Die erste Fassung ist nie die beste.
-5. **Einbauen** nach der Tabelle in Abschnitt 6. `grep -rn "'trooper'" src` zeigt, wo ein Fernkämpfer überall steht.
+5. **Einbauen** nach der Tabelle in Abschnitt 6 (für die Arenen dazu Abschnitt 10). `grep -rn "'trooper'" src` zeigt, wo ein Fernkämpfer überall steht.
 6. **Filmen:** `npm run figur -- szene <typ> kampf`, `treffer`, `tod` (nebeneinander starten, je 20 bis 40 s) und die Bögen lesen.
 7. **Abschließen** nach der Liste in Abschnitt 9. `figur -- pruefen` und der Rauchtest müssen für alles andere „ok“ melden, bevor
    du mit `--update` neue Grundlinien schreibst.
@@ -31,6 +32,6 @@ Fallstricke. Diese Datei sagt nur, wie du dabei arbeitest.
 - Kommentare auf Deutsch, im Ton der Nachbardateien.
 - Lange Balance-Messreihen nur auf Wunsch. Sag im Bericht, was nicht geprüft ist: von Hand gespielt, angehört.
 - Dem Nutzer am Ende das GIF aller Bewegungen und eine Szene aus dem Spiel zeigen, dazu den Link zum Ausprobieren
-  (`?modus=turm&etage=0&zoo=<name>`).
+  (`?modus=turm&etage=0&zoo=<name>`, für ein Monster der Arenen `?arena=gruft&zoo=<name>`).
 
 Stößt du auf einen neuen Fallstrick, ergänze ihn in Abschnitt 8 der Anleitung.
