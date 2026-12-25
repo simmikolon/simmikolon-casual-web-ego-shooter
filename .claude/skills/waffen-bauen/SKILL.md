@@ -5,8 +5,8 @@ description: Baut eine neue Waffe in der Hand des Spielers (Pixelgrafik mit echt
 
 # Waffen bauen
 
-Lies zuerst `docs/waffen-bauen.md` ganz, dann als Vorbild `src/art/waffen/adler.ts` und `adler-ablauf.ts` (Pistole) oder `keiler.ts` und
-`keiler-ablauf.ts` (lange Waffe für beide Hände). Diese Datei sagt nur, wie du dabei arbeitest.
+Lies zuerst `docs/waffen-bauen.md` ganz, dann als Vorbild `src/art/waffen/adler.ts` und `adler-ablauf.ts` (Pistole), `keiler.ts` und
+`keiler-ablauf.ts` (lange Waffe für beide Hände) oder `wespe.ts` und `wespe-ablauf.ts` (Dauerfeuer). Diese Datei sagt nur, wie du dabei arbeitest.
 
 ## Ablauf
 

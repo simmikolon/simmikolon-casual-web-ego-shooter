@@ -72,5 +72,5 @@ export function drawPistolAmmo(f: Frame): { x: number; y: number } | null {
   const loading = guns.every((p) => p.reloading || p.ammo === 0) && guns.some((p) => p.reloading);
   const y = top - (ui.touch ? 47 : 33);
   // (wie sie heißen, sagt das Bild)
-  return say(f, pistol, { ...state(right, 0, low), loading }, 'LETZTE MAGAZINE', cx, y, null) ? null : { x: cx, y };
+  return say(f, pistol, { ...state(right, 0, low), loading }, 'LETZTE MAGAZINE', cx, y, null) ? null : { x: cx - 4, y: y - 3 };
 }

@@ -1,6 +1,6 @@
 // Munition zum Aufheben, so gezeichnet wie die Waffen (bank.ts): eine Handvoll loser Patronen, ein volles Magazin, eine
 // Schachtel – und die Waffe selbst, der sie gehört. Jede Waffe hat ihre eigene Sorte: Kaliber .50 für die Pistole, Kaliber 12
-// für die Flinte. Eine neue kommt unten in ART dazu.
+// für die Flinte, 9 mm für die Maschinenpistole. Eine neue kommt unten in ART dazu.
 //
 // Jedes Stück gibt es in mehreren Drehungen: so überschlägt es sich, wenn es einem Gegner aus der Hand fliegt, und das
 // letzte Bild zeigt es, wie es am Boden liegt.
@@ -9,17 +9,20 @@ import { rot, type M3, type Tex, type V3 } from '../puppe';
 import { magazin, MESSING, waffe } from './adler';
 import { Bank, hang, type Bild, type Ort, type Stoff } from './bank';
 import { flinte, patrone as schrot } from './keiler';
+import { magazin as stange, mp } from './wespe';
 
 const KUPFER: Stoff = { ramp: ramp('#3a170c', '#7c3a1c', '#b96a38', '#eeaa70'), blank: 0.3 };
 const PAPPE: Stoff = { ramp: ramp('#3c1210', '#6e1f1a', '#a03226', '#c94a34', '#e87a56'), blank: 0.05 };
 /** Die Schachtel für Schrot: grün, damit man sie von weitem unterscheidet */
 const PAPPE12: Stoff = { ramp: ramp('#0c2018', '#173a28', '#25593a', '#3a7d4e', '#62a86a'), blank: 0.05 };
+/** ... und blau für die 9 mm */
+const PAPPE9: Stoff = { ramp: ramp('#0e1630', '#1a2a54', '#28437e', '#3c64a8', '#6c94cc'), blank: 0.05 };
 const GUMMI: Stoff = { ramp: ramp('#08090d', '#141720', '#242936', '#3a4252'), blank: 0.1 };
 const INNEN: Stoff = { ramp: ramp('#1c0c08', '#38190f', '#5a2c1a', '#7d4428'), blank: 0 };
 const SCHILD = hex('#f2e2b0');
 const TINTE = hex('#2a1410');
 
-export type Sorte = 'fuenfzig' | 'kaliber12';
+export type Sorte = 'fuenfzig' | 'kaliber12' | 'neun';
 /** was man findet: ein paar lose Patronen, ein volles Magazin (für die Flinte: einen Halter voll), eine Schachtel – oder die Waffe, geladen */
 export type Fund = 'lose' | 'magazin' | 'schachtel' | 'waffe';
 
@@ -48,6 +51,19 @@ function lose(b: Bank, q: Ort): void {
   L.forEach(([p, r], i) => patrone(b, hang(q, p, rot(...r)), 20 + i * 2, 0.86));
 }
 
+/** Sechs kleine, dicht beieinander */
+function kleine(b: Bank, q: Ort): void {
+  const L: [V3, V3][] = [
+    [[-3.8, 0, 0.4], [52, 0, 0]],
+    [[3.3, 0, -1], [-60, 0, 0]],
+    [[-0.9, 0, -2.9], [102, 0, 0]],
+    [[0.4, 0.3, 2.6], [20, 0, 0]],
+    [[-1.6, 0, 1.2], [76, 0, 0]],
+    [[1.6, 0, 0.4], [-28, 0, 0]],
+  ];
+  L.forEach(([p, r], i) => patrone(b, hang(q, p, rot(...r)), 20 + i * 2, 0.66));
+}
+
 /** Zwei Schrotpatronen, und eine quer davor */
 function loserSchrot(b: Bank, q: Ort): void {
   const L: [V3, V3][] = [
@@ -69,6 +85,7 @@ function halter(b: Bank, q: Ort): void {
 
 /** Was auf dem Schild steht – ein Zeichen je Punkt der Zeichnung */
 const FUENFZIG = ['### ###', '#.. #.#', '##. #.#', '..# #.#', '##. ###'];
+const NEUN = ['..###..', '..#.#..', '..###..', '....#..', '..###..'];
 const ZWOELF = ['.#. ##.', '##. ..#', '.#. .#.', '.#. #..', '### ###'];
 
 /** Schachtel mit offenem Deckel: darin stehen die Patronen in Reih und Glied, vorn klebt das Schild */
@@ -96,6 +113,10 @@ const stehen12 = (b: Bank, q: Ort): void => {
   for (let r = 0; r < 2; r++) for (let n = 0; n < 4; n++) schrot(b, hang(q, [-4.2 + n * 2.8, 2.6, -1.7 + r * 3.2], rot(0, 90, 0)), 10 + (r * 4 + n) * 2, 1.25, 5, 0.25);
 };
 
+const stehen9 = (b: Bank, q: Ort): void => {
+  for (let r = 0; r < 3; r++) for (let n = 0; n < 5; n++) patrone(b, hang(q, [-4.6 + n * 2.3, 0.4, -2.4 + r * 2.3], rot(0, -90, 0)), 10 + (r * 5 + n) * 2, 0.85, 0.3);
+};
+
 /** So steht oder liegt jedes am Boden: Drehung (`um`: so weit im Überschlag), Entfernung (cm, macht die Größe), Mitte des Körpers */
 type Stueck = { bau: (b: Bank, q: Ort) => void; r: V3; um: number; z: number; mitte: V3 };
 const FUENFZIGER: Record<Fund, Stueck> = {
@@ -113,8 +134,14 @@ const ZWOELFER: Record<Fund, Stueck> = {
   // (ihre linke Seite nach oben: man sieht die roten Patronen im Halter)
   waffe: { bau: (b, q) => flinte(b, q, { schaft: 0, abzug: 0, halter: 4 }), r: [-76, -6, -40], um: 0, z: 168, mitte: [0, -4, 26] },
 };
+const NEUNER: Record<Fund, Stueck> = {
+  lose: { bau: kleine, r: [0, 40, 0], um: 0, z: 60, mitte: [0, 0.3, 0] },
+  magazin: { bau: (b, q) => stange(b, q, 0.01), r: [62, 28, -40], um: 0.5, z: 98, mitte: [0, -13, 8] },
+  schachtel: { bau: schachtel(PAPPE9, NEUN, stehen9), r: [16, -24, 0], um: 0, z: 90, mitte: [0, -1.4, 0] },
+  waffe: { bau: (b, q) => mp(b, q, { riegel: 0, abzug: 0, magazin: 0, voll: true }), r: [-73, -8, -40], um: 0, z: 128, mitte: [0, -7, 15] },
+};
 /** Je Sorte: wie ihre Funde aussehen */
-const ART: Record<Sorte, Record<Fund, Stueck>> = { fuenfzig: FUENFZIGER, kaliber12: ZWOELFER };
+const ART: Record<Sorte, Record<Fund, Stueck>> = { fuenfzig: FUENFZIGER, kaliber12: ZWOELFER, neun: NEUNER };
 
 const EINS: M3 = [
   [1, 0, 0],

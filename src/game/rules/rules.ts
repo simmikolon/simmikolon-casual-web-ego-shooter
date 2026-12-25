@@ -168,13 +168,13 @@ export abstract class Rules {
   }
 
   /** ... was ist an den Waffen zu tun, solange es ruhig ist? */
-  get care(): 'reload' | 'swap' | null {
-    return null;
+  get care(): 'reload' | number {
+    return 0;
   }
 
   /** ... und taugt für dieses Ziel in dieser Entfernung eine andere besser? */
-  better(_e: Enemy, _d: number): boolean {
-    return false;
+  better(_e: Enemy, _d: number): number {
+    return 0;
   }
 
   /** Gleich liegt eine Sonderwaffe bereit – sofern es welche gibt */

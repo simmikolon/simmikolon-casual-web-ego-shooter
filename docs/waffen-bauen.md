@@ -10,7 +10,7 @@ npm run waffe -- bogen adler                    # jede Bewegung Bild für Bild
 npm run waffe -- bogen adler schuss laden:4-9 --zoom 6
 npm run waffe -- gif adler                      # alle Bewegungen in Spielgeschwindigkeit
 npm run waffe -- szene                          # im Spiel gefilmt (weitere Schalter: Kopf von scripts/waffe.mjs)
-npm run waffe -- szene --doppel                 # ... mit einer Pistole in jeder Hand (--flinte: mit der Flinte)
+npm run waffe -- szene --doppel                 # ... mit einer Pistole in jeder Hand (--flinte, --mp: mit einer der anderen)
 ```
 
 ## 1 Drei Regeln
@@ -64,14 +64,19 @@ Werte       Flächen + Fleisch     Pixelbild          Atlas, beim ersten Mal   O
 | `adler-ablauf.ts` | ihre Haltungen und Bewegungen | **je Waffe eine solche Datei** |
 | `adler-doppel.ts` | die zweite, in der linken Hand | nur, wenn es sie doppelt gibt |
 | `keiler.ts`, `keiler-ablauf.ts` | die Flinte: das Vorbild für alles Lange, das beide Hände braucht | |
+| `wespe.ts`, `wespe-ablauf.ts` | die Maschinenpistole: das Vorbild für Dauerfeuer | |
 
 Dazu, je Waffe: `game/weapons/<waffe>.ts` (was sie tut), `hud/<waffe>.ts` (im Bild), `klang/<waffe>.ts` (Geräusche, abgespielt mit
 `sfx.play`). Für alle gemeinsam: `hud/hand.ts` (Wiegen, Licht, Feuer, Rauch, fliegende Hülsen), `hud/rounds.ts` (Patronen und Vorrat),
 `game/weapons/casings.ts` (Hülsen), `game/weapons/blow.ts` (Zuschlagen).
 
 **In den Gürtel.** `game/weapons/belt.ts` weiß, was der Spieler trägt und welche Waffe in der Hand liegt. Eine neue Waffe erfüllt dort
-`Weapon` und kommt an drei Stellen dazu: in den Gürtel und den `Bearer` (Konstruktor in `rules/tower.ts`) und in `hud/belt.ts` (zeichnen,
-Umriss für „die andere“). Wechseln, Ziffern, Mausrad, Antippen und das Greifen zur anderen, wenn eine leer ist, gehen dann von selbst.
+`Weapon` und kommt an drei Stellen dazu: im Konstruktor von `rules/tower.ts` (als letzte in `guns`, ihr Platz ist ihre Ziffer; dazu
+eine Zeile in `arrive`), in `VIEW` in `hud/belt.ts` (zeichnen, Munition, Umriss für „die anderen“) und in `testArms` (`dev/switches.ts`)
+zum Ausprobieren. `suits` sagt dem Autopiloten, wann sie taugt; er greift zu der mit dem höchsten Wert. Wechseln, Ziffern, Mausrad, Antippen und das Greifen zur anderen, wenn eine leer ist, gehen dann von selbst.
+
+**Viele Patronen.** Ab etwa zehn Schuss passen sie nicht mehr nebeneinander in die Anzeige. `rows: 2` im `Look` stellt sie in zwei Reihen,
+dazu ein kleineres Bild je Patrone (`hud/smg.ts`).
 
 **Eigene Munition.** Eine neue Sorte braucht drei Einträge: ihren Namen in `Sorte` und ihre Bilder in `ART` (`munition.ts`; andere Farbe
 der Schachtel, damit man sie von weitem unterscheidet), ihre Zahlen in `AMMO` (`game/weapons/ammo.ts`: Anfangsvorrat, Höchstmaß, was
@@ -123,6 +128,8 @@ const AM_GRIFF: Handform = {
   durchs Bild.
 - **Kleines in der Hand** (Patrone, Magazin) muss man sehen: Handfläche zum Spieler, das Ding quer auf den Fingern. Zeigt der
   Handrücken zu ihm, verschwindet es dahinter (`AN_PATRONE` in `keiler.ts`).
+- **Der Daumen der stützenden Hand** drückt seitlich an die Waffe. Zeigt er nach oben oder nach vorn, sieht es aus wie „alles klar“ oder
+  wie ein Fingerzeig (`AM_SCHUTZ` in `wespe.ts`).
 
 ## 5 Die Bewegung
 
@@ -136,6 +143,14 @@ schlitten: [[0, 0, 'gleich'], [0.03, 1], [0.075, 1, 'an'], [0.14, 0]],   // Zeit
 `weich` schwingt, `gleich` läuft gerade, `an` fällt, `ab` schnellt los, `halt` springt. Schnelle Augenblicke brauchen dichte
 Bilder (alle 0,035 s), ruhige alle 0,05–0,06 s. Haltungen neben der Ruhe schreibt man mit `neben(P, …)`: So wandert alles mit,
 wenn die Waffe einen anderen Platz bekommt.
+
+**Dauerfeuer** ist ein kurzer `schuss`, der immer wieder von vorn beginnt: Man sieht nur seine ersten zwei, drei Bilder. Immer dieselben
+sehen aus, als hinge das Bild. Die Maschinenpistole hat deshalb drei, die in verschiedene Richtungen rucken und reihum drankommen
+(`SCHUESSE`), dazu steigt sie langsam hoch (`heat` in `hud/smg.ts`). Der Klang bleibt je Schuss kurz und trocken, sonst wird aus der
+Garbe ein Rauschen; der Hall kommt einmal, wenn der Abzug los ist (`tail`).
+
+**Hand und Waffe getrennt.** Beim Wirbeln um den Finger bleibt die Hand stehen, und die Waffe dreht sich um einen Zapfen im Abzugsbügel
+(`wirbel`, `locker`, `ZAPFEN` in `wespe*.ts`).
 
 Was in Schussrichtung läuft, sieht man in Ruhe kaum: Der Vorderschaft der Flinte bewegt sich vom Auge weg und wieder zurück. Dafür
 kippt sie beim Durchladen um 15° zur Seite (`RP`, `RR` in `keiler-ablauf.ts`). In Bewegung darf eine Waffe schräg stehen, nur in Ruhe nicht.
@@ -166,7 +181,8 @@ Bilder kosten rund 10 ms. Sie entstehen auf Vorrat im Titel (`Face.prepare`), de
 
 Eine Waffe braucht etwas, das keine andere kann, sonst bleibt sie stecken. Die Pistole fällt Schläger und Schützen mit einer Kugel, auf jede
 Entfernung; eine Flinte, die aus der Nähe nur mehr Schaden macht, ist dagegen einfach langsamer. Erst der breite Kegel (mehrere auf
-einmal) und der Druck, der alle davor taumeln lässt, haben ihr einen Platz gegeben. Erst überlegen, wann man zu ihr greifen soll, dann die
+einmal) und der Druck, der alle davor taumeln lässt, haben ihr einen Platz gegeben. Die Maschinenpistole hält nieder: Wen sie trifft, der
+kommt nicht zum Zielen, und sie trifft viele nacheinander. Erst überlegen, wann man zu ihr greifen soll, dann die
 Zahlen setzen – und mit dem Autopiloten messen, ob er mit ihr mindestens so weit kommt wie ohne.
 
 ## 8 Fertig?
@@ -177,6 +193,6 @@ Zahlen setzen – und mit dem Autopiloten messen, ob er mit ihr mindestens so we
 - `npm run waffe` meldet „gut“, und im Spiel sieht man es: Alle Kanten laufen aufs Fadenkreuz zu
 - Hülsen und Magazin fliegen heraus und liegen am Boden; Handy quer
 - Balance: `?modus=turm&sim=4&stufe=pilger&turn=1.2&noise=0.45` (ein schwacher Schütze) gegen den Stand davor. `munition=` in
-  jeder Zeile: Schüsse, gefunden, am Ende übrig, Sekunden ganz ohne, Hilfen vom Depot; `flinte=`: Kills, bis man sie hat, ihre
-  Schüsse, Patronen am Ende. Richtwert: ein genauer Schütze steht nie trocken da, ein wilder ein paar Mal je Durchgang. Mit `&simmax=1500`, sonst enden die Läufe nach 15 Minuten
+  jeder Zeile: Schüsse, gefunden, am Ende übrig, Sekunden ganz ohne, Hilfen vom Depot; `flinte=` und `mp=`: Kills, bis man sie
+  hat, ihre Schüsse, Patronen am Ende. Richtwert: ein genauer Schütze steht nie trocken da, ein wilder ein paar Mal je Durchgang. Mit `&simmax=1500`, sonst enden die Läufe nach 15 Minuten
 - `npm run smoke`: die Arenen unverändert, für den Turm die Grundlinie erneuert; README

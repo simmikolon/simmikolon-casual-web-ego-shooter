@@ -7,8 +7,8 @@
 //   npm run waffe -- gif <waffe> [ablauf …]      die Abläufe hintereinander, in Spielgeschwindigkeit
 //   npm run waffe -- szene [sekunden]            im Spiel gefilmt: GIF und Kontaktbogen
 //       --etage 2  --at 34.5,32,-90  --auch "&visier=1"  (weitere Schalter der Adresse)  --breite 1280
-//       --tun "js"   was passiert: g = Spiel, w = Pistole, f = Flinte, t = Sekunden, c = Steuerung (c.fire, c.alt, c.swap, c.mz …)
-//       --doppel     mit einer Pistole in jeder Hand  --flinte  mit der Flinte in der Hand
+//       --tun "js"   was passiert: g = Spiel, w = Pistole, f = Flinte, m = Maschinenpistole, t = Sekunden, c = Steuerung (c.fire, c.alt, c.swap, c.mz …)
+//       --doppel     mit einer Pistole in jeder Hand  --flinte  mit der Flinte in der Hand  --mp  mit der Maschinenpistole
 //       --bilder 30  so viele Augenblicke auf dem Bogen  --von 1.2  erst ab hier filmen  --takt 30  Bilder je Sekunde
 //
 // <waffe> ist ihr Name (adler). Alles landet in waffe-out/. Für szene braucht es Playwright, wie beim Rauchtest.
@@ -31,7 +31,7 @@ const opt = {};
 for (let i = 2; i < process.argv.length; i++) {
   const a = process.argv[i];
   if (!a.startsWith('--')) words.push(a);
-  else if (['--hell', '--doppel', '--flinte'].includes(a)) opt[a.slice(2)] = true;
+  else if (['--hell', '--doppel', '--flinte', '--mp'].includes(a)) opt[a.slice(2)] = true;
   else opt[a.slice(2)] = process.argv[++i];
 }
 const [cmd = 'liste', ...rest] = words;
@@ -132,6 +132,10 @@ const SHOW = `
 const SHOW_FLINTE = `
   c.fire = [1.6, 2.5, 3.2, 6.9].some((s) => t >= s && t < s + 0.05);
   c.mz = t > 1.2 && t < 2 ? 0.7 : 0; c.alt = t >= 4.2 && t < 4.23; c.swap = Math.abs(t - 8.2) < 0.008 || Math.abs(t - 9.4) < 0.008;`;
+/** ... und mit der Maschinenpistole: ein Feuerstoß, eine lange Garbe im Schwenk, nachladen, leer schießen */
+const SHOW_MP = `
+  c.fire = (t >= 1.5 && t < 1.85) || (t >= 2.6 && t < 3.7) || (t >= 5.6 && t < 8.3);
+  c.turn = t > 2.6 && t < 3.7 ? Math.sin((t - 2.6) * 5.7) * 0.008 : 0; c.alt = t >= 4.1 && t < 4.13;`;
 async function szene(sek) {
   const { chromium } = createRequire(import.meta.url)('playwright');
   const server = await createServer({ root, logLevel: 'error', server: { port: 5311, strictPort: false } });
@@ -151,13 +155,13 @@ async function szene(sek) {
   const fps = +(opt.takt ?? 30),
     from = +(opt.von ?? 0);
   await page.evaluate(`(() => {
-    const g = window.game, w = g.rules.pistol, f = g.rules.shotgun, dt = 1 / 60;
+    const g = window.game, w = g.rules.pistol, f = g.rules.shotgun, m = g.rules.smg, dt = 1 / 60;
     let t = 0;
-    w.right.start('ziehen');${opt.doppel ? ' w.pair(true);' : ''}${opt.flinte ? " g.rules.arm('kaliber12');" : ''}
+    w.right.start('ziehen');${opt.doppel ? ' w.pair(true);' : ''}${opt.flinte ? " g.rules.arm('kaliber12');" : ''}${opt.mp ? " g.rules.arm('neun');" : ''}
     window.__film = (secs) => {
       for (let k = Math.round(secs / dt); k > 0; k--) {
         const c = { mx: 0, mz: 0, turn: 0, fire: false, alt: false, dash: false, swap: false };
-        g.hp = g.maxHp; g.introT = 0; g.introQueue.length = 0; ${opt.tun ?? (opt.flinte ? SHOW_FLINTE : SHOW)};
+        g.hp = g.maxHp; g.introT = 0; g.introQueue.length = 0; ${opt.tun ?? (opt.mp ? SHOW_MP : opt.flinte ? SHOW_FLINTE : SHOW)};
         g.update(dt, c);
         t += dt;
       }

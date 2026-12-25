@@ -1,6 +1,6 @@
 // Was alle Waffen in der Hand im Bild gemeinsam haben: wo sie gerade hängen (Gehen, Schwenken, Atmen), wie das Licht am Ort des
 // Spielers auf sie fällt, Mündungsfeuer, Rauch und die Hülsen, die vor der Kamera fliegen. Jede Waffe hat dazu ihre eigene Datei
-// (pistol.ts, shotgun.ts); welche dran ist, entscheidet belt.ts.
+// (pistol.ts, shotgun.ts, smg.ts); welche dran ist, entscheidet belt.ts.
 import { EYE } from '../game/common';
 import type { Case, Casings } from '../game/weapons/casings';
 import { casePhase } from '../game/weapons/casings';
@@ -29,6 +29,7 @@ const smoke = (r: Renderer, n: number) => sprite(r, `rauch${n}`, () => mid(rauch
 const CASE: Record<Case, (n: number) => Bild> = {
   case: (n) => huelse(MESSING, n, 36),
   shell: (n) => huelse(PAPPROT, n, 40, 6.2, 1.15, MESSING),
+  small: (n) => huelse(MESSING, n, 42, 2.7, 0.62),
 };
 
 /** Ein kleines Bild aus Zeichen, je Farbe eines */

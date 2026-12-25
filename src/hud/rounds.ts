@@ -11,11 +11,12 @@ import type { Frame } from './face';
 import { HOT, nose, sprite } from './hand';
 import { DIM, INK, LAV, OFF, WHITE } from './kit';
 
-/** Wie die Patronen einer Waffe aussehen, voll und leer, und wie breit jede steht */
+/** Wie die Patronen einer Waffe aussehen, voll und leer, wie breit jede steht – und in wie vielen Reihen (sonst eine) */
 export interface Look {
   mag: number;
   step: number;
   wide: number;
+  rows?: number;
   art(full: boolean): Bild;
 }
 /** ... und wie es gerade um sie steht */
@@ -33,7 +34,7 @@ const blinks = (f: Frame): boolean => (Math.floor(f.ui.clock * 6) & 1) === 1;
 export const topOf = ({ H, ui }: Frame): number => H - 24 - nose(ui);
 
 /** Die Patronen, von x aus nach rechts (dir 1) oder links (−1): die letzte ist die, die zuerst fehlt */
-export function rounds(f: Frame, name: string, { mag, step, art }: Look, s: State, x: number, dir: 1 | -1 = 1): void {
+export function rounds(f: Frame, name: string, { mag, step, rows = 1, art }: Look, s: State, x: number, dir: 1 | -1 = 1): void {
   const { hud } = f.r;
   const top = topOf(f);
   for (let i = 0; i < mag; i++) {
@@ -42,9 +43,12 @@ export function rounds(f: Frame, name: string, { mag, step, art }: Look, s: Stat
     if (!p) continue;
     // die eben verschossene springt noch kurz hoch, die eben geladene fällt hinein
     const jump = (!full && i === s.show && s.since < 0.09) || (full && i === s.show - 1 && (s.filled ?? 9) < 0.08) ? -2 : 0;
-    const at = dir > 0 ? x + i * step : x - i * step - (step - 2);
-    hud.sprite2d(p.name, at + 1, top + 1, KORN, INK);
-    hud.sprite2d(p.name, at, top + jump, KORN, full && s.loading ? [0.75, 0.75, 0.75] : WHITE, full && s.low && blinks(f) ? 0.4 : 0);
+    // (mehrere Reihen füllen sich im Zickzack, wie das Magazin selbst)
+    const col = Math.floor(i / rows) * step;
+    const at = dir > 0 ? x + col : x - col - (step - 2);
+    const y = top + (i % rows) * 8;
+    hud.sprite2d(p.name, at + 1, y + 1, KORN, INK);
+    hud.sprite2d(p.name, at, y + jump, KORN, full && s.loading ? [0.75, 0.75, 0.75] : WHITE, full && s.low && blinks(f) ? 0.4 : 0);
   }
 }
 

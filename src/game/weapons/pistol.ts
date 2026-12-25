@@ -123,7 +123,6 @@ export class Pistol implements Weapon {
   readonly name = PISTOL.name;
   readonly sort = PISTOL.sort;
   readonly owned = true;
-  readonly close = false;
   readonly right = new Piece(1);
   left: Piece | null = null;
   /** abgegebene Schüsse (die Anzeige wählt danach das Mündungsfeuer) */
@@ -170,6 +169,15 @@ export class Pistol implements Weapon {
     if (this.right.clip === 'weg') return void this.left.start('weg', -1);
     this.left.start('heben', both ? AFTER : 0);
     if (both) this.right.start('heben');
+  }
+
+  give(): void {
+    this.pair();
+  }
+
+  /** Für alles gut, auf jede Entfernung */
+  suits(): number {
+    return 0.5;
   }
 
   /** Was er in Händen hält, die rechte zuerst */
