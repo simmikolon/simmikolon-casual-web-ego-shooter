@@ -26,8 +26,6 @@ const R = {
   brass: ramp('#5a3a10', '#a8741c', '#e8b830', '#fff08a'),
   glove: ramp('#120a1a', '#24142f', '#3a2148', '#56306a'),
   eye: ramp('#5d7d86', '#a9cfc6', '#e8fff2', '#ffffff'),
-  // kaltes Gebein des Häschers
-  cold: ramp('#1c1830', '#3d3a5c', '#6f7396', '#a9b3cc', '#e4ecf7'),
   // der Schemen ist fast nur Schatten – seine Kontur leuchtet
   shade: ramp('#06050d', '#0e0b1c', '#17132e', '#221c44', '#30285e'),
   toad: ramp('#0e0c16', '#1f1a2b', '#372c3f', '#544355', '#77626b', '#a08c85'),
@@ -57,115 +55,6 @@ const E = {
 };
 
 // ---------------------------------------------------------------- Monster
-
-/**
- * Häscher: knochiges Hetztier, das auf seinen langen Armen läuft. Es duckt sich – und springt.
- * pose: 0/1 = schleicht, 2 = geduckt, 3 = im Sprung
- */
-function leaper(pose: number): Pix {
-  const p = new Pix(32, 32);
-  const b = R.cold,
-    cx = 16;
-  const crouch = pose === 2,
-    leap = pose === 3;
-  const phase = pose === 1 ? 1 : 0;
-  // der Rumpf: geduckt tief, im Sprung gestreckt
-  const dy = crouch ? 3 : leap ? -2 : phase;
-  const sinew = hex('#35123a');
-
-  // Hinterläufe
-  for (const sx of [-1, 1]) {
-    if (leap) {
-      p.capsule(cx + sx * 3.5, 23, cx + sx * 6, 30, 2, 1.3, b.slice(0, 3));
-      p.set(cx + sx * 6 - 0.5, 31, b[3]);
-    } else {
-      const lift = !crouch && (sx < 0 ? phase : 1 - phase) ? 1 : 0;
-      p.capsule(cx + sx * 4.5, 23 + dy * 0.4, cx + sx * 6, 28 - lift, 2.2, 1.8, b.slice(0, 3));
-      p.rect(cx + sx * 6 - 2, 29 - lift, 4, 2, b[1]);
-      p.set(cx + sx * 6 - 2, 30 - lift, b[3]);
-      p.set(cx + sx * 6 + 1, 30 - lift, b[3]);
-    }
-  }
-
-  // Brustkorb: dunkles Sehnenfleisch, darüber die Rippen – in der Mitte glimmt es
-  const ty = 20 + dy;
-  p.ball(cx, ty, 5.4, 5, [sinew, hex('#4a1a4c'), b[1]], 0.5);
-  for (let k = 0; k < 3; k++) {
-    const y = ty - 2 + k * 2;
-    for (let x = -4 + k; x <= 3 - k; x++) p.set(cx + x, y, x < -1 ? b[4] : x > 0 ? b[2] : sinew);
-  }
-  p.set(cx - 1, ty - 1, E.red);
-  p.set(cx, ty + 1, E.red);
-  p.set(cx - 1, ty + 3, emi('#ff7a5c'));
-
-  // Arme: lang und sehnig, mit Ellbogen nach außen
-  for (const sx of [-1, 1]) {
-    const shx = cx + sx * 7.5,
-      shy = 13 + dy;
-    const step = !crouch && !leap && (sx < 0 ? 1 - phase : phase) ? 2 : 0;
-    const hx = cx + sx * (leap ? 12.5 : crouch ? 12.5 : 11),
-      hy = leap ? 7 : crouch ? 27 : 27 - step;
-    const ex = cx + sx * (leap ? 12 : crouch ? 14 : 12.5),
-      ey = leap ? 13 : (shy + hy) / 2 - (crouch ? 1 : 0);
-    p.capsule(shx, shy, ex, ey, 1.9, 1.5, b.slice(1, 5));
-    p.capsule(ex, ey, hx, hy, 1.5, 1.4, b.slice(1, 5));
-    // Klauen
-    for (let k = -1; k <= 1; k++) {
-      const kx = hx + k * 2 - 0.5;
-      if (leap) {
-        p.set(kx, hy - 2, b[3]);
-        p.set(kx + sx * (k + 1) * 0.5, hy - 3, b[4]);
-        p.set(kx + sx * (k + 1) * 0.5, hy - 4, b[4]);
-        p.set(kx + sx * (k + 1), hy - 5, b[4]);
-      } else {
-        p.set(kx, hy + 2, b[4]);
-        p.set(kx, hy + 3, b[4]);
-      }
-    }
-    // Schulterblatt mit Dorn
-    p.ball(shx, shy - 1, 2.8, 2.6, b, 0.4);
-    p.tri(shx - 1.5, shy - 2, shx + 1.5, shy - 2, shx + sx * 2.5, shy - 8, b[3]);
-    p.set(shx + sx * 2.5 - 0.5, shy - 7, b[4]);
-    p.set(shx + sx * 0.5 - 0.5, shy - 2, b[1]);
-  }
-
-  // Kopf: Wolfsschädel, davor die Schnauze
-  const hy = 11 + dy + (leap ? 3 : 0);
-  for (const dx of [-3, 0, 3]) p.tri(cx + dx - 1.5, hy - 3, cx + dx + 1.5, hy - 3, cx + dx, hy - 8 + Math.abs(dx) * 0.7, b[2]);
-  p.ball(cx, hy, 5.2, 4.6, b, 0.3);
-  p.ball(cx, hy + 4, 3.4, 3, b.slice(1), 0.3);
-  // Augen: tief in den Höhlen, rot – vor dem Sprung lodern sie
-  const wild = crouch || leap;
-  for (const sx of [-1, 1]) {
-    const ex = cx + (sx < 0 ? -4 : 2);
-    p.rect(ex - (sx < 0 ? 1 : 0), hy - 2, 3, 3, DARKMOUTH);
-    p.rect(ex, hy - 1, 2, 2, E.red);
-    if (wild) {
-      p.set(ex + (sx < 0 ? 1 : 0), hy - 1, E.yellow);
-      p.set(ex + (sx < 0 ? -1 : 2), hy - 2, E.red);
-    }
-  }
-  p.set(cx - 1, hy + 3, sinew);
-  p.set(cx, hy + 3, sinew);
-  if (wild) {
-    // der Rachen steht offen
-    const mh = leap ? 4 : 3;
-    p.rect(cx - 3, hy + 4, 6, mh, DARKMOUTH);
-    for (let x = -3; x < 3; x += 2) {
-      p.set(cx + x, hy + 4, b[4]);
-      p.set(cx + x + 1, hy + 3 + mh, b[4]);
-    }
-    p.rect(cx - 1, hy + 5, 2, mh - 2, E.red);
-  } else {
-    for (let x = -3; x < 3; x++) p.set(cx + x, hy + 6, x & 1 ? DARKMOUTH : b[4]);
-    // Reißzähne
-    p.set(cx - 3, hy + 7, b[4]);
-    p.set(cx + 2, hy + 7, b[4]);
-  }
-
-  p.outline(OUT);
-  return p;
-}
 
 /**
  * Schemen: ein Schatten in zerfetzter Kutte, kaum mehr als eine leuchtende Kontur.
@@ -1755,10 +1644,6 @@ export function buildSprites(): Record<string, Pix> {
   s.ash0 = lord(0, false, true);
   s.ash1 = lord(1, false, true);
   s.ashA = lord(0, true, true);
-  s.leaper0 = leaper(0);
-  s.leaper1 = leaper(1);
-  s.leaperA = leaper(2);
-  s.leaperL = leaper(3);
   s.wraith0 = wraith(0, false);
   s.wraith1 = wraith(1, false);
   s.wraithA = wraith(0, true);

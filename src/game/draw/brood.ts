@@ -13,7 +13,7 @@ import { ALB_EYES, ALB_FAINT, ALB_NEAR } from '../ai/alb';
 import { DOWN_STIR, DOWN_TIME, HOP_AIR } from '../ai/foot';
 import { AIM_LOCK, GUN_Y, HEAVY_AIM } from '../ai/gang';
 import { ACT_CHOKE, MAW_OPEN, MAW_Y } from '../ai/maw';
-import { calm, look, muzzleOf, put } from './bande';
+import { arc, calm, look, muzzleOf, put } from './bande';
 import { ACT_BLINK, BLINK_TIME, BOSS_RAGE } from '../ai/lord';
 import { FADE_TIME } from '../ai/wraith';
 
@@ -103,12 +103,8 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       sw = 1,
       sh = 1,
       flip = false;
-    if (e.type === 'leaper') {
-      if (e.state === S_LEAP) {
-        name = 'leaperL';
-        lift = Math.sin(clamp(1 - e.leapT / e.leapD, 0, 1) * Math.PI) * 0.34;
-      } else if (e.state === S_RECOVER && e.t < 0.3) name = d.attack;
-    } else if (d.hop) {
+    if (e.type === 'leaper') lift = arc(e);
+    else if (d.hop) {
       if (e.state === S_WINDUP) {
         // reckt sich zum Biss
         sh = 1 + 0.12 * Math.min(1, e.t / d.windup);
@@ -261,9 +257,11 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       if (e.state === S_WINDUP) r.add.disc(rx, rz, e.x, y + d.h * 0.55, e.z, 0.6, WISP[0], WISP[1], WISP[2], 0.25 * Math.min(1, e.t / d.windup));
     } else if (e.type === 'thief' && e.state !== S_DYING) {
       r.add.disc(rx, rz, e.x, y + d.h * 0.55, e.z, 0.42, GOLD[0], GOLD[1], GOLD[2], 0.16 + 0.07 * Math.sin(time * 12 + e.seed));
-    } else if (e.type === 'leaper' && e.state === S_WINDUP) {
-      // geduckt zum Satz: die Augen glühen auf – jetzt zur Seite!
-      r.add.disc(rx, rz, e.x, y + d.h * 0.55, e.z, 0.5, 1, 0.15, 0.12, 0.3 * Math.min(1, e.t / d.windup));
+    } else if (e.type === 'leaper' && e.state !== S_DYING) {
+      // aschfahl wie er ist, sieht man ihn auch im Dunkeln schleichen
+      tmpL[0] += 0.07;
+      tmpL[1] += 0.06;
+      tmpL[2] += 0.09;
     } else if (e.type === 'revenant' && e.state === S_DOWN && e.t > DOWN_TIME - DOWN_STIR) {
       // es zuckt im Gebein: gleich steht er wieder
       const k = (e.t - (DOWN_TIME - DOWN_STIR)) / DOWN_STIR;
@@ -395,6 +393,13 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
         const m = muzzleOf(cam, man, rx, rz, e.x, y, e.z);
         r.add.disc(rx, rz, m.x, m.y, m.z, 0.26, d.gore[0], d.gore[1], d.gore[2], 0.13 + 0.03 * Math.sin(time * 23 + e.seed * 7));
       }
+    } else if (man && e.type === 'leaper') {
+      // geduckt zum Satz: die Augen glühen auf – jetzt zur Seite!
+      if (e.state === S_WINDUP || e.state === S_LEAP) {
+        const k = e.state === S_WINDUP ? Math.min(1, e.t / d.windup) : 1;
+        const m = muzzleOf(cam, man, rx, rz, e.x, y + lift, e.z);
+        r.add.disc(rx, rz, m.x, m.y, m.z, 0.14 + 0.14 * k, 1, 0.42, 0.08, (0.06 + 0.13 * k * k) * (k > 0.6 ? 0.8 + 0.2 * Math.sin(time * 50) : 1));
+      }
     } else if (man && e.fuse > 0) {
       // Mündungsfeuer: das Feuer steht im Bild, hier nur sein Hof
       const m = muzzleOf(cam, man, rx, rz, e.x, y, e.z);
@@ -404,7 +409,7 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
     // (er blitzt nur halb so hell auf wie die Brut: man soll sehen, wie es ihn reißt – nur der Blähling blinkt weithin, ehe er platzt)
     if (man) {
       calm(tmpL);
-      put(r, cam, man, rx, rz, e.x, y, e.z, tmpL, tint, body, flash * (e.type === 'heavy' ? 0.3 : e.type === 'bloater' && e.state === S_WINDUP ? 0.55 : 0.45), glow);
+      put(r, cam, man, rx, rz, e.x, y + lift, e.z, tmpL, tint, body, flash * (e.type === 'heavy' ? 0.3 : e.type === 'bloater' && e.state === S_WINDUP ? 0.55 : 0.45), glow);
     } else r.world.billboard(r.rects[name], rx, rz, e.x, y + lift, e.z, d.w * sw, d.h * sh, tmpL, tint, body, flash, glow, flip);
     if (e.veil > 0.01 && e.state !== S_DYING) {
       // im Dunkel glimmen nur seine Augen – und heller, sooft er blinzelt

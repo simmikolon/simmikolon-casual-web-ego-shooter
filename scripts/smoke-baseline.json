@@ -68,7 +68,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "ff5c4791ddbc40fe"
+      "bild": "f3d13a091dfe6ed6"
     },
     "bild-gruft": {
       "stand": {
@@ -160,7 +160,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "d1b9bd7f8d3d958f"
+      "bild": "8f3ee94444f35812"
     },
     "bild-labor": {
       "stand": {
@@ -229,7 +229,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "c1e6189e1ddd2253"
+      "bild": "987a6eba1830c82c"
     },
     "bild-turm0": {
       "stand": {
@@ -275,7 +275,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "ed0322192a2992bd"
+      "bild": "8af75f87063f4e7e"
     },
     "bild-turm2": {
       "stand": {
@@ -446,7 +446,7 @@
         "pickups": 1,
         "boss": false
       },
-      "bild": "2ac3977c3da70163"
+      "bild": "cb3271e75523ec95"
     },
     "zoo-bande": {
       "stand": {
@@ -632,6 +632,29 @@
       },
       "bild": "5522c4fe8f148956"
     },
+    "zoo-haescher": {
+      "stand": {
+        "t": 0,
+        "score": 0,
+        "kills": 0,
+        "wave": 1,
+        "hp": 120,
+        "pos": [
+          14,
+          0,
+          19.5,
+          -1.5708
+        ],
+        "level": 1,
+        "alive": 11,
+        "dead": false,
+        "gegner": 11,
+        "gegnerSumme": 318.77,
+        "pickups": 0,
+        "boss": false
+      },
+      "bild": "9fcb77e0506971b8"
+    },
     "zoo-irrlicht": {
       "stand": {
         "t": 0,
@@ -722,7 +745,7 @@
         "pickups": 10,
         "boss": false
       },
-      "bild": "177d3705d440013c"
+      "bild": "907b833db22347fa"
     },
     "zoo-neu": {
       "stand": {
@@ -745,7 +768,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "3c357c5c09dca1e9"
+      "bild": "2abe87e7f75e40ca"
     },
     "zoo-rippenmaul": {
       "stand": {

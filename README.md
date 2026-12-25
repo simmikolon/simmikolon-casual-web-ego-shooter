@@ -430,7 +430,7 @@ den Wellen die übrige Brut der Gruft – jede Art verlangt eine eigene Antwort:
 
 | Monster | ab Welle | Eigenheit | Antwort |
 | --- | --- | --- | --- |
-| Häscher | 3 | schleicht auf Sprungweite um einen herum, duckt sich (die Augen glühen auf, er knurrt) und springt einen dann in gerader Linie an – auch über Glutrinnen hinweg | zur Seite treten, sobald er sich duckt: er fliegt vorbei und braucht einen Moment, um sich zu fangen. Im eigenen Sprung ist man durch ihn hindurch |
+| Häscher | 3 | umkreist einen auf Sprungweite (siehe unten), duckt sich (die Augen glühen gelb auf, die Mähne steht, er knurrt) und springt einen dann in gerader Linie an – auch über Glutrinnen hinweg | zur Seite treten, sobald er sich duckt: er fliegt vorbei und braucht einen Moment, um sich zu fangen. Im eigenen Sprung ist man durch ihn hindurch |
 | Gallert | 4 | träge und zäh; zerplatzt in zwei mittlere Gallerte, jedes davon wieder in zwei kleine, flinke | nicht im Nahkampf aufschießen – sonst hat man sieben Gegner am Hals. Splitter, Blitz, Spreng und Entladung räumen das Kleinvieh ab |
 | Schemen | 5 | schwebt langsam, aber geradewegs heran – durch jede Mauer und jedes Gitter. Alle paar Sekunden löst er sich auf und erscheint ein Stück näher. Seine Berührung kostet Leben *und* Rausch (`AUSGEZEHRT!`) | früh erledigen. Solange er in einer Mauer steckt oder sich gerade auflöst, ist er nicht zu treffen – dann greift er aber auch nicht an |
 | Unke | 6 | hält Abstand und speit Galle im hohen Bogen, auch über Glut, Wasser und Kanten hinweg. Ein Ring am Boden zeigt, wo sie aufschlägt; dort bleibt gut fünf Sekunden eine ätzende Pfütze | aus dem Ring laufen und die Pfütze meiden (rund 8 Leben pro Sekunde). Im Sprung kommt man trocken hinüber; in Glut und Wasser verzischt die Galle |
@@ -488,7 +488,7 @@ oben kommt:
   für den Kern). Aber sie haben sich vollgesogen: ab und zu lässt eine ein
   Herz fallen – halb so oft wie ein Ghul. Getroffene trudeln zu Boden.
 
-Sechs aus der Brut sind gezeichnet wie die Bande im Turm: Man sieht sie von allen
+Sieben aus der Brut sind gezeichnet wie die Bande im Turm: Man sieht sie von allen
 Seiten, und wer fällt, bleibt liegen. Der erste ist **der Ghul**, das
 gewöhnliche Fußvolk ab Welle 1 (`?zoo=ghul`): ein Leichenfresser ohne Haut, mit
 blanken Rippen, einem Schädel, dessen Kiefer viel zu weit aufgeht, und Fetzen
@@ -587,7 +587,29 @@ er durch die Luft wie eine Kaulquappe.
   wie man es einmal hingestellt hat, das Wachs läuft, und nach zwei Sekunden geht die
   Kerze aus.
 
-Der sechste ist **das Rippenmaul**:
+Der sechste ist **der Häscher** (`?zoo=haescher`), ab Welle 3 dabei: der Kettenhund,
+den man am Tor der Gruft angebunden und dann vergessen hat. Den Maulkorb hat er
+durchgebissen, die Stäbe stehen ihm jetzt um das Maul wie ein zweites Gebiss, und
+den Rest der Kette schleift er am Stachelhalsband mit. Vorn ist er nur Schultern
+und Kiefer, hinten hört er fast auf, und unter der aschfahlen, gestreiften Haut
+zählt man die Rippen. Er ist der einzige in der Brut, der auf vier Beinen läuft.
+
+- **Er lässt einen nicht aus den Augen:** Trabt er im Kreis um den Spieler herum,
+  dreht er ihm den Kopf nach. Im Takt der Schritte klirrt die Kette, daran hört
+  man ihn auch im Rücken.
+- **Man sieht den Satz kommen:** Er drückt sich vorn flach auf den Boden, die Mähne
+  stellt sich auf, die Rute steht senkrecht, und die Augen werden gelb. Eine knappe
+  halbe Sekunde später kommt er geflogen, die Klauen voran. Verfehlt er einen,
+  schnappt der Kiefer ins Leere, er rutscht aus und muss sich erst schütteln.
+- **Ist die Hälfte seines Lebens weg,** springt der Maulkorb ab und scheppert davon.
+  Schöner wird er dadurch nicht. Unter dem Vorzeichen Morsch kommt er schon so.
+- **Er fällt so, wie er gerade läuft:** Im Lauf knicken ihm die Vorderbeine weg, und
+  er überschlägt sich über den eigenen Kopf. Mitten im Satz krümmt er sich und
+  schlägt mit der Seite auf. Sonst reißt es ihn herum, oder er sackt vorn ein, stemmt
+  sich noch einmal hoch und heult. Eine Explosion wirft ihn auf den Rücken, bis die
+  Beine zur Seite kippen.
+
+Der siebte ist **das Rippenmaul**:
 
 | Monster | ab Welle | Eigenheit | Antwort |
 | --- | --- | --- | --- |
@@ -1624,7 +1646,7 @@ src/
   touchpad.ts      Touch-Steuerung für Mobilgeräte (Stick, Zielfläche, Knöpfe)
   audio.ts         Effekte + adaptive Musik
   klang/           Klänge, die eine eigene Datei haben: pistole.ts, flinte.ts, munition.ts, ghul.ts, koloss.ts,
-                   rippenmaul.ts, speier.ts, blaehling.ts, irrlicht.ts
+                   rippenmaul.ts, speier.ts, blaehling.ts, irrlicht.ts, haescher.ts
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu die Modelle
                    der Uzis und der Sonderwaffen und Rahmen und Glas des Helm-Visiers;
                    turm.ts: die Sprites des Turmsturms (Kugeln, Schiebetür, Requisiten)
@@ -1633,8 +1655,8 @@ src/
                    erdgeschoss.ts: ... und die der Großen Halle (Art déco, Leuchtschriften, Pflanzen, Straße)
                    puppe.ts: Gliederpuppen, aus denen Pixelbilder werden; figur.ts: ihr Skelett, die Haltungen und
                    Bewegungen; schlaeger.ts, schuetze.ts, soeldner.ts, gardist.ts, brecher.ts: Kleidung, Waffe und Posen der Bande;
-                   ghul.ts, koloss.ts, speier.ts, blaehling.ts, irrlicht.ts, rippenmaul.ts: ... und aus den Arenen Ghul, Koloss,
-                   Speier, Blähling, Irrlicht und Rippenmaul samt seiner Schlacke;
+                   ghul.ts, koloss.ts, speier.ts, blaehling.ts, irrlicht.ts, haescher.ts (vier Beine, eigenes Skelett), rippenmaul.ts: ... und
+                   aus den Arenen Ghul, Koloss, Speier, Blähling, Irrlicht, Häscher und Rippenmaul samt seiner Schlacke;
                    vorlage.ts: die Vorlage für neue Figuren (nicht im Spiel)
     waffen/        was der Spieler im Turm in Händen hält: bank.ts (Zeichner), fleisch.ts und hand.ts (Hände), waffe.ts
                    (Bewegungen), feuer.ts (Mündungsfeuer, Rauch, Hülse), adler.ts und adler-ablauf.ts (die Pistole),
@@ -1700,7 +1722,7 @@ src/
                    Haltung, Schein, Mal, Schatten), loot.ts (Beute und Lichtsäulen), lamps.ts (Fackeln,
                    Laternen, Kristalle), effects.ts (Blutflecken, Leuchtspuren, Kettenblitze, Ringe,
                    Feuerbälle), theme.ts (Farbstimmung samt Blutmond und Finsternis),
-                   bande.ts (gezeichnete Figuren – die Bande im Turm, Ghul, Koloss, Speier, Blähling, Irrlicht und Rippenmaul: welches Bild einer zeigt,
+                   bande.ts (gezeichnete Figuren – die Bande im Turm, Ghul, Koloss, Speier, Blähling, Irrlicht, Häscher und Rippenmaul: welches Bild einer zeigt,
                    Schritt, Streife, die Toten)
     helm.ts        Helm-Visier: Sitz und Federung der Brille, Bewegungsunschärfe,
                    Sprünge im Glas, Blut, das daran herunterläuft und trocknet
@@ -2046,7 +2068,7 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   Unke, Glöckner, die drei Gallerte und der Langfinger; `?zoo=grauen`: Wiedergänger – einer
   davon als Haufen Gebein –, Alb (enttarnt), Basilisk, Klageweib und Schinder; `?zoo=wichte`: ein
   Rudel Wichte und zwei Feuerteufel; `?zoo=schwarm`: sechs Blutschwingen – drei im Flügelschlag,
-  eine im Schrei, eine im Sturz, eine benommen; `?zoo=ghul`, `?zoo=koloss`, `?zoo=speier`, `?zoo=blaehling`, `?zoo=irrlicht`, `?zoo=rippenmaul`: einer davon in allen
+  eine im Schrei, eine im Sturz, eine benommen; `?zoo=ghul`, `?zoo=koloss`, `?zoo=speier`, `?zoo=blaehling`, `?zoo=irrlicht`, `?zoo=haescher`, `?zoo=rippenmaul`: einer davon in allen
   Bewegungen; `?zoo=lord`: dazu der Fürst,
   `?zoo=male`: jedes mit einem Mal, `?zoo=glut`: Glutsäulen in vier Stadien,
   `?zoo=blitz`: die Male der Blitze in vier Stadien,

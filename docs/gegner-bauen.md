@@ -1,7 +1,7 @@
 # Neue Gegner bauen
 
 So entstehen die gezeichneten Figuren: die Bande des Turmsturms (Schläger, Schütze, Söldner, Gardist, Brecher), der
-Ghul, der Koloss, der Speier, der Blähling, das Irrlicht und das Rippenmaul der Arenen – und so baut man die nächste. Niemand malt hier Einzelbilder: Eine Figur ist eine **Gliederpuppe** mit Skelett, Kleidung und einer Liste von
+Ghul, der Koloss, der Speier, der Blähling, das Irrlicht, der Häscher und das Rippenmaul der Arenen – und so baut man die nächste. Niemand malt hier Einzelbilder: Eine Figur ist eine **Gliederpuppe** mit Skelett, Kleidung und einer Liste von
 Haltungen. Der Zeichner macht daraus Pixelbilder aus allen Richtungen, rund 500 bis 600 je Figur.
 
 Der Text geht vom Turm aus. Was bei einem Monster für die Arenen anders ist, steht gesammelt in
@@ -327,6 +327,17 @@ Jeder davon hat schon einmal Zeit gekostet:
   Deshalb auch ein ganzes Rudel filmen, nicht nur einen.
 - **Im Szenario kommt Besuch.** `ruhe` hält neue Wellen auf, aber wer schon angekündigt ist, erscheint noch. Nicht alle zählen, sondern nur
   die eigene Art (`e.type`, `b.who.id`).
+- **Vier Beine brauchen ein eigenes Skelett.** `bones()` stellt Leute auf zwei Beine. Der Häscher rechnet seine Gelenke selbst aus
+  (`frame` in `art/haescher.ts`), benutzt aber dieselben Felder der `Pose`: Becken, Brust, Hals, Kopf hintereinander statt übereinander,
+  die Hände sind Vorderpfoten. Ein Hinterlauf hat drei Glieder. Man setzt die Pfote, stellt den Mittelfuß mit seinem Winkel darauf und
+  lässt `joint` das Knie zwischen Hüfte und Ferse suchen. Die Phasen der vier Beine machen den Gang: Schritt 0, ½, ¾, ¼, Trab über Kreuz, Galopp
+  hinten zusammen und vorn zusammen.
+- **Für die Tode hängen die Pfoten am Leib** (`fm = hm = 1`), und zwar vom ersten Bild an. Dann lässt sich ein Tier drehen, rollen und auf den
+  Rücken werfen, und die Beine kommen mit. `between()` springt, wenn mitten im Film der Bezugsraum wechselt.
+- **Streifen und Muster brauchen Breite.** Was nur einen Bildpunkt breit ist, räumt der Zeichner als Fussel weg. Zwei Punkte Streifen auf fünf
+  Punkte Abstand bleiben stehen; Flecken darüber machen aus dem Muster Kopfsteinpflaster.
+- **Wer springt, fliegt in zwei Teilen:** Das Spiel hebt das Bild an (`arc` in `bande.ts`), und die Haltung hebt es noch einmal. Zusammen gerät
+  der Kopf leicht über den Bildrand. Fällt er mitten im Satz, beginnt der Tod auf dieser Höhe, nicht am Boden.
 
 ## 9 Fertig?
 
@@ -339,7 +350,7 @@ Jeder davon hat schon einmal Zeit gekostet:
       danach mit `npm run smoke -- --update sim-turm bild-turm titel-turm zoo-bande` neu festhalten
 - [ ] für ein Monster der Arenen umgekehrt: erst alles einbauen, *ohne* es in `rules/arena.ts` und `SQUADS` einzutragen. Dann muss der
       ganze Rauchtest „ok“ sein. Danach eintragen; abweichen dürfen nur noch `sim-*` und `bild-*` der Arenen
-- [ ] Szenario in `scripts/szenarien/` (Muster: `rippenmaul.mjs`, `ghul.mjs`, `koloss.mjs`, `speier.mjs`, `blaehling.mjs`, `irrlicht.mjs`): Regel, Lücke, betäubt mitten im Angriff, jeder Tod, Zoo
+- [ ] Szenario in `scripts/szenarien/` (Muster: `rippenmaul.mjs`, `ghul.mjs`, `koloss.mjs`, `speier.mjs`, `blaehling.mjs`, `irrlicht.mjs`, `haescher-bild.mjs`): Regel, Lücke, betäubt mitten im Angriff, jeder Tod, Zoo
 - [ ] README ergänzt
 - [ ] einmal selbst gespielt und **gehört**: `?modus=turm&etage=0`
 
@@ -373,7 +384,7 @@ Jeder davon hat schon einmal Zeit gekostet:
   | `dev/sim.ts` | was die Auswertung über seine Regel wissen soll |
 
   Vorzeichen „Morsch“ (`brood.ts` und `rules/arena.ts`): Wer viel aushält, steht dort neben Koloss und Schinder.
-- **Einen alten Gegner ersetzen** (Muster: der Ghul, `art/ghul.ts`, Typ `grunt`, der Koloss, `art/koloss.ts`, Typ `brute`, der Speier, `art/speier.ts`, Typ `spitter`, der Blähling, `art/blaehling.ts`, Typ `bloater`, und das Irrlicht, `art/irrlicht.ts`, Typ `skull`). Viele Arten der Brut haben noch feste Bilder aus
+- **Einen alten Gegner ersetzen** (Muster: der Ghul, `art/ghul.ts`, Typ `grunt`, der Koloss, `art/koloss.ts`, Typ `brute`, der Speier, `art/speier.ts`, Typ `spitter`, der Blähling, `art/blaehling.ts`, Typ `bloater`, das Irrlicht, `art/irrlicht.ts`, Typ `skull`, und der Häscher, `art/haescher.ts`, Typ `leaper`). Viele Arten der Brut haben noch feste Bilder aus
   `art/sprites.ts`. Wer nur ihr Aussehen erneuern will, lässt Typ, Zahlen und Verhalten stehen und tauscht das Bild:
 
   1. In `ENEMIES` `drawn: true`, `frames: ['', '']`, `attack: ''` und die Blutfarbe `gore` (sie färbt auch das Licht beim Erscheinen,
