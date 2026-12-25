@@ -152,8 +152,29 @@ export abstract class Rules {
    * mit dem Rausch wachsen, Kerne, Sonderwaffen, Entladung. Ein Spiel mit eigenen Waffen antwortet hier selbst, sagt
    * unter `crypt` nein und zeichnet sie in seinem Gesicht (hud/face.ts, `weapon` und `arsenal`).
    */
-  wield(dt: number, fire: boolean, alt: boolean, swap: boolean): void {
+  wield(dt: number, fire: boolean, alt: boolean, swap: boolean, _slot = 0): void {
     this.g.arsenal(dt, fire, alt, swap);
+  }
+
+  /** Gibt es gerade etwas zu wechseln? */
+  get canSwap(): boolean {
+    const { arms } = this.g;
+    return arms.kind !== null && arms.ammo > 0;
+  }
+
+  /** Hält er eine Waffe für die Nähe in der Hand? (der Autopilot geht dann dicht heran) */
+  get close(): boolean {
+    return this.g.arms.armed === 'shotgun';
+  }
+
+  /** ... was ist an den Waffen zu tun, solange es ruhig ist? */
+  get care(): 'reload' | 'swap' | null {
+    return null;
+  }
+
+  /** ... und taugt für dieses Ziel in dieser Entfernung eine andere besser? */
+  better(_e: Enemy, _d: number): boolean {
+    return false;
   }
 
   /** Gleich liegt eine Sonderwaffe bereit – sofern es welche gibt */

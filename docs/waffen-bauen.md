@@ -10,7 +10,7 @@ npm run waffe -- bogen adler                    # jede Bewegung Bild für Bild
 npm run waffe -- bogen adler schuss laden:4-9 --zoom 6
 npm run waffe -- gif adler                      # alle Bewegungen in Spielgeschwindigkeit
 npm run waffe -- szene                          # im Spiel gefilmt (weitere Schalter: Kopf von scripts/waffe.mjs)
-npm run waffe -- szene --doppel                 # ... mit einer in jeder Hand
+npm run waffe -- szene --doppel                 # ... mit einer Pistole in jeder Hand (--flinte: mit der Flinte)
 ```
 
 ## 1 Drei Regeln
@@ -19,7 +19,7 @@ Daran sind frühere Fassungen gescheitert. Sie gelten für jede Waffe.
 
 **Gleiche Pixel wie der Rest.** Ein Punkt der Zeichnung ist im Spiel `KORN` = 2 Bildpunkte breit, so grob wie ein Gegner, der
 vor einem steht. Waffe, Hände, Mündungsfeuer, Rauch, Hülsen und die Patronen der Anzeige haben alle dieses Korn, und
-Abstände rasten darauf ein (`grid` in `hud/pistol.ts`). Fein gezeichnet wirkt eine Waffe wie ein Modell, das vor dem Spiel
+Abstände rasten darauf ein (`grid` in `hud/hand.ts`). Fein gezeichnet wirkt eine Waffe wie ein Modell, das vor dem Spiel
 klebt – egal, wie schön sie für sich aussieht. Deshalb: eine ebene Fläche hat genau einen Ton. Keine Verläufe, keine
 Spiegelungen, keine Schrift, keine Muster unter zwei Punkten. Einzelheiten sind Linien von einem Punkt Breite (`strich`).
 
@@ -42,7 +42,8 @@ Daumenballen. Eine `Handform` sagt nur, wo das Handgelenk sitzt, wohin die Hand 
 Nie einzelne Glieder frei in den Raum setzen: daraus werden Röhren.
 
 Links ist der gespiegelte Platz für eine zweite Waffe (Abschnitt 6). Die Munition steht deshalb unten in der Mitte: Dort ist im
-Stehen, beim Rückstoß und fast das ganze Nachladen über frei.
+Stehen, beim Rückstoß und fast das ganze Nachladen über frei. Hält die linke Hand eine lange Waffe vorn, rückt die Anzeige ein Stück
+nach links (`single(…, left)` in `hud/rounds.ts`).
 
 ## 2 Der Weg zum Bild
 
@@ -62,15 +63,25 @@ Werte       Flächen + Fleisch     Pixelbild          Atlas, beim ersten Mal   O
 | `adler.ts` | die Teile der Pistole und die Griffe der Hände | **je Waffe eine solche Datei** |
 | `adler-ablauf.ts` | ihre Haltungen und Bewegungen | **je Waffe eine solche Datei** |
 | `adler-doppel.ts` | die zweite, in der linken Hand | nur, wenn es sie doppelt gibt |
+| `keiler.ts`, `keiler-ablauf.ts` | die Flinte: das Vorbild für alles Lange, das beide Hände braucht | |
 
-Dazu, je Waffe: `game/weapons/<waffe>.ts` (was sie tut), `hud/<waffe>.ts` (im Bild, Munition), `klang/<waffe>.ts`
-(Geräusche, abgespielt mit `sfx.play`). Hülsen für alle: `game/weapons/casings.ts`.
+Dazu, je Waffe: `game/weapons/<waffe>.ts` (was sie tut), `hud/<waffe>.ts` (im Bild), `klang/<waffe>.ts` (Geräusche, abgespielt mit
+`sfx.play`). Für alle gemeinsam: `hud/hand.ts` (Wiegen, Licht, Feuer, Rauch, fliegende Hülsen), `hud/rounds.ts` (Patronen und Vorrat),
+`game/weapons/casings.ts` (Hülsen), `game/weapons/blow.ts` (Zuschlagen).
 
-**Eigene Munition.** Eine neue Sorte braucht drei Einträge: ihren Namen in `Sorte` und ihre Bilder in `MUNITION` (`munition.ts`),
-ihre Zahlen in `AMMO` (`game/weapons/ammo.ts`: Anfangsvorrat, Höchstmaß, wie viel in jedem Fund steckt) und, sobald man die Waffe
-hat, ihre Sorte im `Bearer` (`rules/tower.ts`; er sagt der Munition, was der Spieler trägt). Ein Fund der Art `waffe` ist die Waffe
-selbst: Wer sie noch nicht hat (`wants`), bekommt sie (`arm`), sonst nur ihre Kugeln. Drops, Depot, Aufheben und Radar gehen dann von selbst: Gegner lassen
-fallen, wovon man gerade am wenigsten hat. Die Waffe holt sich mit `store.load(sorte, n)`, was sie braucht.
+**In den Gürtel.** `game/weapons/belt.ts` weiß, was der Spieler trägt und welche Waffe in der Hand liegt. Eine neue Waffe erfüllt dort
+`Weapon` und kommt an drei Stellen dazu: in den Gürtel und den `Bearer` (Konstruktor in `rules/tower.ts`) und in `hud/belt.ts` (zeichnen,
+Umriss für „die andere“). Wechseln, Ziffern, Mausrad, Antippen und das Greifen zur anderen, wenn eine leer ist, gehen dann von selbst.
+
+**Eigene Munition.** Eine neue Sorte braucht drei Einträge: ihren Namen in `Sorte` und ihre Bilder in `ART` (`munition.ts`; andere Farbe
+der Schachtel, damit man sie von weitem unterscheidet), ihre Zahlen in `AMMO` (`game/weapons/ammo.ts`: Anfangsvorrat, Höchstmaß, was
+eine wert ist, wie viel in jedem Fund steckt) und, sobald man die Waffe hat, ihre Sorte im `Bearer` (`rules/tower.ts`; er sagt der
+Munition, was der Spieler trägt). Ein Fund der Art `waffe` ist die Waffe selbst: Wer sie noch nicht hat (`wants`), bekommt sie (`arm`),
+sonst nur ihre Kugeln; wer sie fallen lässt, steht in `ARMED` – am besten einer, der sie sichtbar trägt. Drops, Depot, Aufheben und Radar
+gehen dann von selbst. Die Waffe holt sich mit `store.load(sorte, n)`, was sie braucht.
+
+Jede Sorte hat ihre eigene Kasse. Als sich alle eine teilten, nahm jede Schrotpatrone der Pistole eine Kugel weg, und mit zwei Waffen
+stand man schlechter da als mit einer.
 
 ## 3 Die Waffe
 
@@ -110,6 +121,8 @@ const AM_GRIFF: Handform = {
 - `zwischen(a, b, t)` geht von einer Form in eine andere über.
 - `arm(f, handgelenk, ellbogen, uhr)`: Der Ellbogen liegt weit unter dem Bild. Er führt den Arm nach unten hinaus, nicht quer
   durchs Bild.
+- **Kleines in der Hand** (Patrone, Magazin) muss man sehen: Handfläche zum Spieler, das Ding quer auf den Fingern. Zeigt der
+  Handrücken zu ihm, verschwindet es dahinter (`AN_PATRONE` in `keiler.ts`).
 
 ## 5 Die Bewegung
 
@@ -124,8 +137,12 @@ schlitten: [[0, 0, 'gleich'], [0.03, 1], [0.075, 1, 'an'], [0.14, 0]],   // Zeit
 Bilder (alle 0,035 s), ruhige alle 0,05–0,06 s. Haltungen neben der Ruhe schreibt man mit `neben(P, …)`: So wandert alles mit,
 wenn die Waffe einen anderen Platz bekommt.
 
+Was in Schussrichtung läuft, sieht man in Ruhe kaum: Der Vorderschaft der Flinte bewegt sich vom Auge weg und wieder zurück. Dafür
+kippt sie beim Durchladen um 15° zur Seite (`RP`, `RR` in `keiler-ablauf.ts`). In Bewegung darf eine Waffe schräg stehen, nur in Ruhe nicht.
+
 Pflicht: `ruhe`, `leer`, `ziehen`, `schuss`, `letzter` (Verschluss bleibt offen), `laden`, `ladenLeer`, dazu `klick` und `hieb` (ohne
-Munition klickt sie nur, und man schlägt mit ihr zu). Was dabei im Spiel
+Munition klickt sie nur, und man schlägt mit ihr zu), `weg` und `her` (Wechsel). Lädt sie Patrone für Patrone, wird aus `laden` eine
+Schleife: `laden` (in Stellung), `patrone` (so oft wie nötig), `fertig` bzw. `fertigLeer` – so kann man jederzeit abbrechen. Was dabei im Spiel
 geschieht (Klick, Hülse, Magazin fällt, Patronen sind drin), steht mit Zeiten in `BEATS` der Waffenklasse. Die Hülse fliegt erst, wenn
 der Verschluss offen ist.
 
@@ -145,7 +162,14 @@ Bilder kosten rund 10 ms. Sie entstehen auf Vorrat im Titel (`Face.prepare`), de
 - **Die Anzeige rückt zusammen:** Wo sonst das Leben steht, ist jetzt eine Waffe. `Face.vitals` sagt, wohin es weicht.
 - **Zwei sind viel stärker als eine.** Schwächer machen nimmt den Spaß; stattdessen schickt die Bande mehr (`PAIR` in `rules/tower.ts`).
 
-## 7 Fertig?
+## 7 Was sie kann
+
+Eine Waffe braucht etwas, das keine andere kann, sonst bleibt sie stecken. Die Pistole fällt Schläger und Schützen mit einer Kugel, auf jede
+Entfernung; eine Flinte, die aus der Nähe nur mehr Schaden macht, ist dagegen einfach langsamer. Erst der breite Kegel (mehrere auf
+einmal) und der Druck, der alle davor taumeln lässt, haben ihr einen Platz gegeben. Erst überlegen, wann man zu ihr greifen soll, dann die
+Zahlen setzen – und mit dem Autopiloten messen, ob er mit ihr mindestens so weit kommt wie ohne.
+
+## 8 Fertig?
 
 - `bogen` in jeder Bewegung angesehen, groß (`--zoom 6`): Finger am Griff, keine Lücken, keine Einzelpunkte
 - `szene` neben einem Gegner angesehen: gleiches Korn, Licht passt, Hand und Munition überdecken sich nicht – auch im Helm
@@ -153,6 +177,6 @@ Bilder kosten rund 10 ms. Sie entstehen auf Vorrat im Titel (`Face.prepare`), de
 - `npm run waffe` meldet „gut“, und im Spiel sieht man es: Alle Kanten laufen aufs Fadenkreuz zu
 - Hülsen und Magazin fliegen heraus und liegen am Boden; Handy quer
 - Balance: `?modus=turm&sim=4&stufe=pilger&turn=1.2&noise=0.45` (ein schwacher Schütze) gegen den Stand davor. `munition=` in
-  jeder Zeile: Schüsse, gefunden, am Ende übrig, Sekunden ganz ohne, Hilfen vom Depot. Richtwert: ein genauer Schütze steht nie
-  trocken da, ein wilder ein paar Mal je Durchgang. Mit `&simmax=1500`, sonst enden die Läufe nach 15 Minuten
+  jeder Zeile: Schüsse, gefunden, am Ende übrig, Sekunden ganz ohne, Hilfen vom Depot; `flinte=`: Kills, bis man sie hat, ihre
+  Schüsse, Patronen am Ende. Richtwert: ein genauer Schütze steht nie trocken da, ein wilder ein paar Mal je Durchgang. Mit `&simmax=1500`, sonst enden die Läufe nach 15 Minuten
 - `npm run smoke`: die Arenen unverändert, für den Turm die Grundlinie erneuert; README

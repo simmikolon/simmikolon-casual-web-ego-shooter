@@ -1,13 +1,14 @@
 // Leere Hülsen und Magazine: sie springen aus der Waffe, klimpern über den Boden und bleiben eine Weile liegen.
 //
 // Eine Hülse fliegt zuerst vor der Kamera (flight): so nah am Auge, dass man sie sich überschlagen sieht – gezeichnet von
-// der Anzeige der Waffe (hud/pistol.ts). Ist sie aus dem Bild gefallen, geht es in der Welt weiter (lying).
+// der Anzeige der Waffen (hud/hand.ts). Ist sie aus dem Bild gefallen, geht es in der Welt weiter (lying).
 //
 // Von außen: die Waffe ruft eject und drop, die Regeln update und draw. Alles hier ist nur Schau; gewürfelt wird aus
 // einem eigenen Zähler, damit es am Zufall des Spiels nichts ändert.
 import { hex, Pix } from '../../gfx/pix';
 import type { Renderer } from '../../gfx/renderer';
 import { HUELSE_BILDER } from '../../art/waffen/feuer';
+import { hop } from '../../klang/flinte';
 import { clink, mag } from '../../klang/pistole';
 import { EYE, WHITE } from '../common';
 import type { Game } from '../game';
@@ -21,7 +22,11 @@ const LIE = 30,
 /** Schwere vor der Kamera (cm/s²): etwas sachter als in echt, damit man den Bogen sieht */
 const FALL = 760;
 
+/** Messing der Pistole, rote Pappe der Flinte */
+export type Case = 'case' | 'shell';
+
 interface Flying {
+  kind: Case;
   /** Ort und Tempo im Raum der Kamera (cm), Phase des Überschlags */
   p: [number, number, number];
   v: [number, number, number];
@@ -31,7 +36,7 @@ interface Flying {
   seed: number;
 }
 interface Lying {
-  kind: 'case' | 'mag';
+  kind: Case | 'mag';
   x: number;
   y: number;
   z: number;
@@ -49,7 +54,11 @@ interface Lying {
 /** Messing am Boden: waagerecht, schräg, stehend, schräg andersherum */
 const CASE_ART = ['.oooo.\n#hhhm-\n.mmmm.', '..oo.\n.ohm-\nohhm.\n#mm..\n.#...', '.o-.\nohm.\nohm.\nohm.\n#mm.', '.oo..\n-hho.\n.mhho\n..mm#\n...#.'];
 const MAG_ART = ['.ddddddd.\ndeeeeeeed\ndffffffdd\n.ddddddd.', '..dd..\n.deed.\n.deed.\n.defd.\ndeefd.\ndefdd.\n.dddd.'];
-const INKS: Record<string, number> = { h: hex('#ffe487'), o: hex('#d69a2c'), m: hex('#9a5f16'), '#': hex('#5e360a'), '-': hex('#1a0c04'), d: hex('#10131c'), e: hex('#4a5670'), f: hex('#262e40') };
+/** ... und die Schrothülse: rot, mit Messingboden */
+const SHELL_ART = ['.rrrrrhh.\nsRRRRRmoo\n.sssss##.', '...rr.\n..rRRr\n.rRRs.\nhrRs..\nommr..\n.#m...', '.rr.\nrRRs\nrRRs\nrRRs\nhooo\nhmm#\n.##.', '.rr...\nrRRr..\n.sRRr.\n..sRrh\n..smmo\n...m#.'];
+const INKS: Record<string, number> = { r: hex('#ff8a5c'), R: hex('#d8341f'), s: hex('#7c1512'), h: hex('#ffe487'), o: hex('#d69a2c'), m: hex('#9a5f16'), '#': hex('#5e360a'), '-': hex('#1a0c04'), d: hex('#10131c'), e: hex('#4a5670'), f: hex('#262e40') };
+
+const ART: Record<Case | 'mag', string[]> = { case: CASE_ART, shell: SHELL_ART, mag: MAG_ART };
 
 function paint(art: string): Pix {
   const rows = art.split('\n');
@@ -73,9 +82,10 @@ export class Casings {
   }
 
   /** Eine Hülse springt aus dem Auswurf (Ort im Raum der Kamera, cm): nach oben rechts, sich überschlagend */
-  eject(from: readonly [number, number, number]): void {
+  eject(from: readonly [number, number, number], kind: Case = 'case'): void {
     this.n++;
     this.flight.push({
+      kind,
       p: [...from],
       v: [34 + 34 * this.dice(1), 126 + 44 * this.dice(2), -14 + 26 * this.dice(3)],
       phase: this.dice(4) * 0.2,
@@ -114,7 +124,7 @@ export class Casings {
       // (unter dem Bildrand: tiefer als das halbe Bild)
       if (c.p[1] / c.p[2] > -0.46) continue;
       this.flight.splice(i, 1);
-      this.drop('case', c.p, c.v[0] / CM + 0.5, c.v[1] / CM, 0.35, c.phase);
+      this.drop(c.kind, c.p, c.v[0] / CM + 0.5, c.v[1] / CM, 0.35, c.phase);
     }
     const A = g.arena;
     for (let i = this.lying.length - 1; i >= 0; i--) {
@@ -138,11 +148,11 @@ export class Casings {
       if (c.y > floor || c.vy > 0) continue;
       c.y = floor;
       const hit = -c.vy;
-      if (c.kind === 'case') {
-        if (hit > 0.35) g.sfx.play(clink, g.volAt(c.x, c.z) * Math.min(1, hit / 2), 0.9 + (c.seed % 5) * 0.05 + c.hops * 0.09);
+      if (c.kind !== 'mag') {
+        if (hit > 0.35) g.sfx.play(c.kind === 'case' ? clink : hop, g.volAt(c.x, c.z) * Math.min(1, hit / 2), 0.9 + (c.seed % 5) * 0.05 + c.hops * 0.09);
       } else if (c.hops === 0) g.sfx.play(mag, 3);
       c.hops++;
-      c.vy = hit * (c.kind === 'case' ? 0.42 : 0.16);
+      c.vy = hit * (c.kind === 'case' ? 0.42 : c.kind === 'shell' ? 0.32 : 0.16);
       c.vx *= 0.55;
       c.vz *= 0.55;
       c.spin *= 0.6;
@@ -153,16 +163,16 @@ export class Casings {
   draw(r: Renderer, rx: number, rz: number): void {
     for (const c of this.lying) {
       const mag = c.kind === 'mag';
-      const art = mag ? MAG_ART : CASE_ART;
+      const art = ART[c.kind];
       // liegen bleibt sie flach
       const n = c.still ? 0 : Math.floor(c.phase * (mag ? 2 : 4)) % art.length;
       const name = 'boden_' + c.kind + n;
       if (!r.rects[name] && !r.addSprite(name, paint(art[n]))) continue;
       const q = r.rects[name];
       r.lights.sample(c.x, c.y + 0.1, c.z, tmpL, 0.25);
-      const px = mag ? 1 / 58 : 1 / 80;
+      const px = mag ? 1 / 58 : c.kind === 'shell' ? 1 / 70 : 1 / 80;
       const alpha = c.t < LIE ? 1 : 1 - (c.t - LIE) / FADE;
-      if (c.still) r.shadows.floorDisc(c.x, c.y + 0.008, c.z, mag ? 0.09 : 0.045, 0, 0, 0, 0.45 * alpha);
+      if (c.still) r.shadows.floorDisc(c.x, c.y + 0.008, c.z, mag ? 0.09 : c.kind === 'shell' ? 0.06 : 0.045, 0, 0, 0, 0.45 * alpha);
       r.world.billboard(q, rx, rz, c.x, c.y + 0.004, c.z, q.w * px, q.h * px, tmpL, WHITE, alpha, 0, mag ? 0 : 0.12, (c.seed & 1) === 1);
     }
   }

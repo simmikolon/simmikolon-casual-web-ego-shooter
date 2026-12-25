@@ -5,12 +5,12 @@ description: Baut eine neue Waffe in der Hand des Spielers (Pixelgrafik mit echt
 
 # Waffen bauen
 
-Lies zuerst `docs/waffen-bauen.md` ganz, dann `src/art/waffen/adler.ts` und `adler-ablauf.ts` als Vorbild. Diese Datei sagt nur,
-wie du dabei arbeitest.
+Lies zuerst `docs/waffen-bauen.md` ganz, dann als Vorbild `src/art/waffen/adler.ts` und `adler-ablauf.ts` (Pistole) oder `keiler.ts` und
+`keiler-ablauf.ts` (lange Waffe für beide Hände). Diese Datei sagt nur, wie du dabei arbeitest.
 
 ## Ablauf
 
-1. **Entwerfen.** Umriss von der Seite, eine Eigenheit, die man im Bild erkennt, ein eigener Rhythmus beim Schießen und Laden.
+1. **Entwerfen.** Was kann sie, das keine andere kann (Abschnitt 7 der Anleitung)? Umriss von der Seite, eine Eigenheit, die man im Bild erkennt, ein eigener Rhythmus beim Schießen und Laden.
    Offene Gestaltungsfragen selbst entscheiden und im Bericht begründen.
 2. **Platz wählen** und mit `zielen()` ausrichten. Die Drehung nie von Hand setzen. Zu wenig Seite zu sehen? Weiter nach außen
    und unten setzen, nicht drehen: Eine schräge Waffe sieht aus, als schieße sie am Fadenkreuz vorbei.
@@ -18,10 +18,10 @@ wie du dabei arbeitest.
    mit Read öffnen und wirklich ansehen.
 4. **Neben einen Gegner stellen** (`npm run waffe -- szene`): Das ist der Maßstab, nicht der Bogen. Sehen die Pixel gleich aus?
    Sieht die Hand aus wie die eines Menschen? Laufen alle Kanten aufs Fadenkreuz zu?
-5. **Einbauen**: `game/weapons/`, `hud/`, `klang/`, je eine eigene Datei. Jede Waffe bekommt ihre eigene Munition (Ende von
-   Abschnitt 2 der Anleitung).
+5. **Einbauen**: `game/weapons/`, `hud/`, `klang/`, je eine eigene Datei. Sie kommt in den Gürtel und bekommt ihre eigene
+   Munition (beides am Ende von Abschnitt 2 der Anleitung).
 6. **Doppelt?** Soll es sie in jeder Hand geben: Abschnitt 6 der Anleitung, Vorbild `adler-doppel.ts`.
-7. **Abschließen** nach Abschnitt 7 der Anleitung.
+7. **Abschließen** nach Abschnitt 8 der Anleitung.
 
 ## Worauf es ankommt
 

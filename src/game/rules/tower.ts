@@ -6,10 +6,11 @@
 // Der Weg durch die Etage – Posten, Alarm, Schlösser, Stromausfall, Lichtschalter, Aufzug – steht in mechanics/tower.ts
 // (hier: way), die Etagen selbst in game/tower/, die Bande in ai/gang.ts.
 //
-// Das Arsenal der Gruft gibt es hier nicht (crypt): man trägt eine Pistole, später zwei (weapons/pistol.ts, im Bild
-// hud/pistol.ts).
+// Das Arsenal der Gruft gibt es hier nicht (crypt): man trägt eine Pistole, später zwei (weapons/pistol.ts), und die Flinte
+// (weapons/shotgun.ts); welche in der Hand liegt, weiß der Gürtel (weapons/belt.ts), im Bild sind sie in hud/belt.ts.
 // Ihre Munition ist knapp; Gegner lassen welche fallen, der Rest kommt vom Depot und aus verschlossenen Räumen
-// (weapons/ammo.ts). Weitere Waffen kommen noch: dann in wield und im Bearer der Munition.
+// (weapons/ammo.ts). Eine neue Waffe kommt unten im Konstruktor dazu: in den Gürtel und in den Bearer der Munition.
+import type { Sorte } from '../../art/waffen/munition';
 import type { FloorDef, FloorWave } from '../arena-def';
 import type { Enemy } from '../entities';
 import type { Game } from '../game';
@@ -20,7 +21,10 @@ import { PERK_IDS, type PerkId } from '../data/perks';
 import { Tower } from '../mechanics/tower';
 import { floorName } from '../tower';
 import { Ammo } from '../weapons/ammo';
+import { Belt } from '../weapons/belt';
+import { Casings } from '../weapons/casings';
 import { Pistol, PISTOL } from '../weapons/pistol';
+import { Shotgun, SHOTGUN } from '../weapons/shotgun';
 import { Rules, type Spot } from './rules';
 
 /** Sind nur noch ahnungslose Posten übrig, machen sie sich nach so vielen Sekunden selbst auf die Suche */
@@ -35,8 +39,11 @@ export class TowerRules extends Rules {
   /** der Weg durch die Etage */
   readonly way: Tower;
   readonly pistol: Pistol;
+  readonly shotgun: Shotgun;
+  readonly belt: Belt;
   readonly ammo: Ammo;
-  /** Diese Welle ist größer, weil er zwei Waffen hat */
+  readonly cases: Casings;
+  /** Diese Welle ist größer, weil er zwei Pistolen hat */
   private many = false;
   /** so lange (s) ist außer ahnungslosen Posten niemand mehr übrig */
   private quietT = 0;
@@ -48,13 +55,16 @@ export class TowerRules extends Rules {
     super(g);
     this.way = new Tower(g, floor, (x, z) => this.ammo.gift(x, z));
     this.ammo = new Ammo(g, {
-      sorts: [PISTOL.sort],
-      loaded: () => this.pistol.ammo,
-      pair: () => this.pistol.left !== null,
-      wants: () => this.pistol.left === null,
-      arm: () => this.pistol.pair(),
+      sorts: () => (this.shotgun.owned ? [PISTOL.sort, SHOTGUN.sort] : [PISTOL.sort]),
+      loaded: (s) => (s === SHOTGUN.sort ? this.shotgun.ammo : this.pistol.ammo),
+      pair: (s) => s === PISTOL.sort && this.pistol.left !== null,
+      wants: (s) => (s === SHOTGUN.sort ? !this.shotgun.owned : this.pistol.left === null),
+      arm: (s) => this.arm(s),
     });
-    this.pistol = new Pistol(g, this.ammo);
+    this.cases = new Casings(g);
+    this.pistol = new Pistol(g, this.ammo, this.cases);
+    this.shotgun = new Shotgun(g, this.ammo, this.cases);
+    this.belt = new Belt(g, [this.pistol, this.shotgun]);
   }
 
   get place(): string {
@@ -73,6 +83,8 @@ export class TowerRules extends Rules {
     const at = this.floor.arrive;
     if (!(from instanceof TowerRules)) return;
     this.pistol.inherit(from.pistol);
+    this.shotgun.inherit(from.shotgun);
+    this.belt.inherit(from.belt);
     this.ammo.inherit(from.ammo);
     if (!at) return;
     const out = from.floor.exit;
@@ -82,7 +94,8 @@ export class TowerRules extends Rules {
   }
 
   override update(dt: number): void {
-    this.pistol.settle(dt);
+    this.belt.hand.settle(dt);
+    this.cases.update(dt);
     this.ammo.update(dt, this.way.stage === 0);
     this.way.update(dt);
   }
@@ -97,15 +110,38 @@ export class TowerRules extends Rules {
     return TOWER_PERKS;
   }
 
-  /** Die zweite Taste und die zum Wechseln laden beide nach */
-  override wield(dt: number, fire: boolean, alt: boolean, swap: boolean): void {
+  /** Er hat eine Waffe aufgehoben: sie kommt gleich in die Hand, die zweite Pistole zur ersten */
+  arm(s: Sorte): void {
+    if (s === SHOTGUN.sort) {
+      this.shotgun.give();
+      this.belt.take(this.shotgun);
+    } else {
+      this.pistol.pair();
+      this.belt.take(this.pistol);
+    }
+  }
+
+  /** Die zweite Taste lädt nach */
+  override wield(dt: number, fire: boolean, alt: boolean, swap: boolean, slot = 0): void {
     const g = this.g;
     if (!g.director.idle) g.frost = Math.max(0, g.frost - dt);
-    this.pistol.update(dt, fire, alt || swap);
+    this.belt.update(dt, fire, alt, swap, slot);
   }
 
   override get altReady(): boolean {
-    return this.pistol.canReload;
+    return this.belt.hand.canReload;
+  }
+
+  override get canSwap(): boolean {
+    return this.belt.others.length > 0;
+  }
+
+  override get care(): 'reload' | 'swap' | null {
+    return this.belt.care;
+  }
+
+  override better(e: Enemy, d: number): boolean {
+    return this.belt.better(d, e.def.hp >= 10);
   }
 
   /** Unentdeckt schleicht sie, nach dem Alarm treibt sie – umso mehr, je mehr hinter einem her sind */
@@ -122,7 +158,7 @@ export class TowerRules extends Rules {
 
   /** Eine Waffe holt man sich; wer knapp an Munition ist, macht einen Umweg dafür; wer noch hat, nimmt mit, was am Weg liegt */
   override get need(): Spot | null {
-    const n = this.ammo.measure(PISTOL.sort);
+    const n = this.ammo.best;
     return this.ammo.weapon ?? this.ammo.nearest(n <= 12 ? 1e9 : n <= 40 ? 7 : 3);
   }
 
@@ -263,7 +299,7 @@ export class TowerRules extends Rules {
   }
 
   override draw(r: Renderer, time: number, rx: number, rz: number): void {
-    this.pistol.cases.draw(r, rx, rz);
+    this.cases.draw(r, rx, rz);
     this.ammo.draw(r, rx, rz);
     this.way.draw(r, time, rx, rz);
   }

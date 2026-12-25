@@ -12,10 +12,9 @@ export const FEUER_ARTEN = 3;
 
 /**
  * Mündungsfeuer, von hinten gesehen: ein zerrissener Stern mit weißem Kern. `alter` 0 = im Augenblick des Schusses, 1 = schon
- * am Verlöschen (der Kern ist weg, es bleiben Zungen).
+ * am Verlöschen (der Kern ist weg, es bleiben Zungen). `R` = halbe Größe in Punkten.
  */
-export function feuer(art: number, alter: number): Pix {
-  const R = 23;
+export function feuer(art: number, alter: number, R = 23): Pix {
   const p = new Pix(R * 2, R * 2);
   const zacken = [7, 6, 8][art];
   const dreh = [0.35, 0.9, 0.1][art];
@@ -76,8 +75,8 @@ export function rauch(i: number): Pix {
 }
 
 export const HUELSE_BILDER = 12;
-/** Eine Hülse in der Phase i ihres Überschlags. `z` = Entfernung (cm), davon hängt ihre Größe ab. */
-export function huelse(stoff: Stoff, i: number, z: number, L = 3.3, r = 0.72): Bild {
+/** Eine Hülse in der Phase i ihres Überschlags. `z` = Entfernung (cm), davon hängt ihre Größe ab. `boden`: ihr Fuß ist aus anderem Stoff. */
+export function huelse(stoff: Stoff, i: number, z: number, L = 3.3, r = 0.72, boden?: Stoff): Bild {
   const a = (i / HUELSE_BILDER) * 6.2832;
   const d = norm([Math.cos(a), Math.sin(a), Math.sin(a) * 0.55 - 0.25]);
   const c: V3 = [0, 0, z];
@@ -86,8 +85,10 @@ export function huelse(stoff: Stoff, i: number, z: number, L = 3.3, r = 0.72): B
   const p = (t: number): V3 => add(c, mul(d, t * L));
   b.rohr(k, p(-0.38), p(0.5), r, r * 0.96, 12);
   // Boden mit Rille
-  b.rohr(k, p(-0.5), p(-0.43), r * 1.08, r * 1.08, 12);
-  b.rohr(k, p(-0.43), p(-0.38), r * 0.8, r * 0.8, 12);
+  const u = boden ? b.teil({ m: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], o: [0, 0, 0] }, boden, { group: 1 }) : k;
+  if (boden) b.rohr(u, p(-0.4), p(-0.16), r * 1.04, r * 1.04, 12);
+  b.rohr(u, p(-0.5), p(-0.43), r * 1.08, r * 1.08, 12);
+  b.rohr(u, p(-0.43), p(-0.38), r * 0.8, r * 0.8, 12);
   // offene Mündung
   const loch = b.teil({ m: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], o: [0, 0, 0] }, { ramp: ramp('#0c0502', '#1a0c04', '#3a1e08'), blank: 0 }, { group: 1 });
   b.rohr(loch, p(0.49), p(0.512), r * 0.66, r * 0.66, 12);

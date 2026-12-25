@@ -1,0 +1,238 @@
+// Die Flinte, das Gegenstück zur Pistole: langsam, laut und kurz – aber wer davor steht, fliegt. Jeder Schuss ist ein Kegel aus
+// Schrot, breit genug für mehrere auf einmal; ganz nah sitzen alle Körner in einem, auf Entfernung verlieren sie sich. Und
+// wen der Druck aus der Mündung erfasst, der taumelt, ob getroffen oder nicht. Die Pistole fällt einen nach dem anderen, die
+// Flinte schafft Platz.
+//
+// Nach jedem Schuss wird durchgeladen: der Vorderschaft läuft zurück, die rote Hülse springt heraus, und erst wenn er wieder vorn
+// ist, geht der nächste. Geladen wird Patrone für Patrone, und wer zwischendurch abdrückt, schießt mit dem, was schon drin ist.
+//
+// Wie sie aussieht, steht in art/waffen/keiler-ablauf.ts; auf den Schirm bringt sie hud/shotgun.ts. Die Körner fliegen durch
+// dieselbe Trefferprüfung wie jede Kugel (Gun.ray).
+import { AUSWURF_ORT, KEILER, MITTE, type Zug } from '../../art/waffen/keiler-ablauf';
+import type { Sorte } from '../../art/waffen/munition';
+import type { RGB } from '../../gfx/renderer';
+import * as sound from '../../klang/flinte';
+import { blow, dry } from '../../klang/pistole';
+import { S_DYING } from '../common';
+import type { V3 } from '../entities';
+import type { Game } from '../game';
+import type { Ammo } from './ammo';
+import type { Weapon } from './belt';
+import { before, foe, strike } from './blow';
+import type { Casings } from './casings';
+
+export const SHOTGUN = { name: 'KEILER 12', mag: 6, sort: 'kaliber12' as Sorte };
+/** So viele stecken im Halter am Kasten: die kommen mit, wenn man sie aufhebt */
+export const HOLDER = 4;
+const PELLETS = 12,
+  DAMAGE = 2;
+/** Streuung (rad, zur Mitte hin dichter) und wie weit das Schrot trägt */
+const SPREAD = 0.19,
+  RANGE = 18;
+/** Der Druck vor der Mündung: so weit (von Rand zu Rand), so breit (Kosinus), so lange (s) taumelt man */
+const BLAST = 2.7,
+  BLAST_CONE = 0.82,
+  BLAST_DAZE = 0.6;
+/** Wucht: > 1 wirft zurück und lässt taumeln (Gun.ray) */
+const KICK = 1.8;
+const EAGER = 0.16;
+const FLASH: RGB = [1, 0.66, 0.3];
+/** Der Hieb mit der ganzen Flinte: schwerer als der mit der Pistole, und langsamer */
+const BLOW = 5,
+  BLOW_PAUSE = 0.66,
+  BLOW_DAZE = 0.75;
+
+/** Die Mündung im Raum der Kamera, passend zum gezeichneten Lauf (Brennweite der Welt: 120 / tan 30°) */
+const DEPTH = 0.6;
+const MUZZLE: V3 = [(MITTE[0] / 207.85) * DEPTH, (-MITTE[1] / 207.85) * DEPTH, DEPTH];
+
+type Beat = [number, (w: Shotgun) => void];
+const pump =
+  (step: 0 | 1): Beat[1] =>
+  (w) =>
+    w.g.sfx.play(sound.pump, step);
+const out = (w: Shotgun): void => w.eject();
+const cock = (w: Shotgun): void => w.cock();
+
+/** Was während einer Bewegung wann geschieht (s) */
+const BEATS: Partial<Record<Zug, Beat[]>> = {
+  schuss: [[0.21, pump(0)], [0.28, out], [0.37, pump(1)], [0.41, cock]],
+  ziehen: [[0.27, pump(0)], [0.32, out], [0.42, pump(1)], [0.45, cock]],
+  patrone: [[0.12, (w) => w.g.sfx.play(sound.shell, 0)], [0.185, (w) => w.push()]],
+  fertigLeer: [[0.24, pump(0)], [0.38, pump(1)], [0.42, cock]],
+  hieb: [[0.11, (w) => w.g.sfx.play(blow, 0)], [0.21, (w) => strike(w.g, BLOW, BLOW_DAZE)]],
+};
+/** Ab hier (s) darf wieder geschossen werden, auch wenn die Bewegung noch ausklingt (weg: gar nicht) */
+const FREE: Partial<Record<Zug, number>> = { schuss: 0.5, ziehen: 0.52, her: 0.18, weg: 99, hieb: 0.48, laden: 99, patrone: 99, fertig: 0.18, fertigLeer: 0.5 };
+const LOADS: readonly Zug[] = ['laden', 'patrone', 'fertig', 'fertigLeer'];
+
+export class Shotgun implements Weapon {
+  readonly name = SHOTGUN.name;
+  readonly sort = SHOTGUN.sort;
+  readonly close = true;
+  readonly size = SHOTGUN.mag;
+  /** seit so vielen Kills hat er sie (−1: noch nicht) */
+  since = -1;
+  ammo = 0;
+  /** ihre Bewegung und wie lange schon (s) */
+  clip: Zug = 'ruhe';
+  t = 0;
+  /** Zeit seit dem letzten Schuss (s), abgegebene Schüsse */
+  shotT = 9;
+  /** ... und seit die letzte Patrone hineinkam */
+  fillT = 9;
+  shots = 0;
+  /** Liegt eine Patrone im Lauf? Und steckt dort noch eine leere Hülse? */
+  private cocked = false;
+  private spent = false;
+  private held = false;
+  /** > 0: eben geklickt, der Schuss steht noch aus */
+  private eager = 0;
+  /** Beim Laden abgedrückt: nach dieser Patrone ist Schluss */
+  private enough = false;
+  private cool = 0;
+
+  constructor(
+    readonly g: Game,
+    private readonly store: Ammo,
+    private readonly cases: Casings,
+  ) {}
+
+  /** Er hat sie: geladen, der Halter am Kasten ist voll */
+  give(): void {
+    if (this.owned) return;
+    this.since = this.g.kills;
+    this.ammo = SHOTGUN.mag;
+    this.store.stock[this.sort] += HOLDER;
+  }
+
+  /** Eine Etage höher */
+  inherit(prev: Shotgun): void {
+    const { since, ammo, shots, spent } = prev;
+    Object.assign(this, { since, ammo, shots, spent, cocked: prev.cocked });
+  }
+
+  get owned(): boolean {
+    return this.since >= 0;
+  }
+
+  get rest(): number {
+    return this.store.stock[this.sort];
+  }
+
+  get free(): boolean {
+    return this.t >= (FREE[this.clip] ?? 0);
+  }
+
+  get loading(): boolean {
+    return LOADS.includes(this.clip);
+  }
+
+  private get room(): boolean {
+    return this.ammo < SHOTGUN.mag && this.rest > 0;
+  }
+
+  get canReload(): boolean {
+    return this.room && !this.loading;
+  }
+
+  private start(clip: Zug, t = 0): void {
+    this.clip = clip;
+    this.t = t;
+  }
+
+  stow(): void {
+    // (aus dem Laden heraus ist sie schon halb unten)
+    this.start('weg', this.loading ? 0.05 : 0);
+  }
+
+  get stowed(): boolean {
+    return this.clip === 'weg' && this.t >= KEILER.ablauf.weg.ende;
+  }
+
+  /** Hoch damit – und durchgeladen wird, wenn sie es nicht ist */
+  draw(): void {
+    this.held = false;
+    this.start(this.cocked || this.ammo === 0 ? 'her' : 'ziehen');
+  }
+
+  update(dt: number, fire: boolean, reload: boolean): void {
+    this.cool -= dt;
+    const press = fire && !this.held;
+    this.eager = press ? EAGER : Math.max(0, this.eager - dt);
+    if (this.loading && !this.free) {
+      // wer beim Laden abdrückt, will schießen: sobald die Hand wieder am Schaft ist
+      if (press) this.enough = true;
+    } else if (this.free && this.cool <= 0) {
+      const wants = this.eager > 0 || fire || this.enough;
+      this.enough = false;
+      if (this.ammo > 0 && !this.cocked) this.start('ziehen');
+      else if (this.ammo > 0 && wants) this.shoot();
+      else if (this.room && (reload || this.ammo === 0)) this.start('laden');
+      else if (fire && this.ammo + this.rest === 0) this.empty();
+    }
+    this.held = fire;
+  }
+
+  /** Nichts mehr da: zuschlagen, wenn einer nah genug steht – sonst klickt es nur (einmal je Druck) */
+  private empty(): void {
+    if (foe(this.g)) {
+      this.start('hieb');
+      this.cool = BLOW_PAUSE;
+    } else if (!this.held) {
+      this.start('klick');
+      this.g.sfx.play(dry);
+    }
+  }
+
+  settle(dt: number): void {
+    const was = this.t;
+    this.t += dt;
+    this.shotT += dt;
+    this.fillT += dt;
+    for (const [at, act] of BEATS[this.clip] ?? []) if (at >= was && at < this.t) act(this);
+    if (this.clip === 'ruhe' || this.clip === 'weg' || this.t < KEILER.ablauf[this.clip].ende) return;
+    const more = this.room && !(this.enough && this.ammo > 0);
+    if ((this.clip === 'laden' || this.clip === 'patrone') && more) this.start('patrone');
+    else if (this.clip === 'laden' || this.clip === 'patrone') this.start(this.cocked ? 'fertig' : 'fertigLeer');
+    else this.start('ruhe');
+  }
+
+  /** Eine Patrone steckt im Magazin */
+  push(): void {
+    this.ammo += this.store.load(this.sort, 1);
+    this.fillT = 0;
+    this.g.sfx.play(sound.shell, 1);
+  }
+
+  /** Der Vorderschaft ist hinten: heraus mit der leeren Hülse */
+  eject(): void {
+    if (!this.spent) return;
+    this.spent = false;
+    this.cases.eject(AUSWURF_ORT, 'shell');
+  }
+
+  /** ... und wieder vorn: die nächste liegt im Lauf */
+  cock(): void {
+    this.cocked = this.ammo > 0;
+  }
+
+  private shoot(): void {
+    const g = this.g;
+    this.eager = 0;
+    this.ammo--;
+    this.shots++;
+    this.shotT = 0;
+    this.cocked = false;
+    this.spent = true;
+    this.start('schuss');
+    const dmg = DAMAGE * (1 + 0.3 * g.perks.heavy);
+    for (let i = 0; i < PELLETS; i++) g.gun.ray(g.yaw + (Math.random() + Math.random() - 1) * SPREAD, FLASH, null, MUZZLE, true, dmg, RANGE, KICK);
+    for (const e of before(g, BLAST, BLAST_CONE)) if (e.state !== S_DYING) g.brood.stun(e, BLAST_DAZE);
+    // (Gun trägt das Licht vor der Mündung – und daran hören die Posten den Schuss)
+    g.gun.muzzle = 1;
+    g.gun.muzzleLat = MUZZLE[0];
+    g.shake = Math.min(1.8, g.shake + 0.8);
+    g.sfx.play(sound.shot);
+  }
+}

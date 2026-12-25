@@ -405,8 +405,10 @@ export interface Controls {
   dash: boolean;
   /** Auto-Feuer: feuert von selbst, solange das Fadenkreuz auf einem Monster in Reichweite liegt */
   auto?: boolean;
-  /** Wechsel zwischen Sonderwaffe und MG bzw. Uzis (einmaliger Tastendruck) */
+  /** Wechsel zwischen Sonderwaffe und MG bzw. Uzis, im Turm zur nächsten Waffe (einmaliger Tastendruck) */
   swap?: boolean;
+  /** Im Turm: gleich zu dieser Waffe (1, 2 …) */
+  slot?: number;
 }
 /**
  * Mündungen im Kameraraum (x rechts, y oben, z nach vorn) – deckungsgleich mit den

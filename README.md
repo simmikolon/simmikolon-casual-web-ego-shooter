@@ -1115,12 +1115,25 @@ So läuft eine Etage:
 
 **Waffe.** Man trägt eine schwere Selbstladepistole, die `ADLER .50`: acht Schuss, wer klickt, schießt so schnell, wie er drückt,
 wer die Taste hält, schießt ruhig weiter. Eine Kugel wirft einen Schläger oder Schützen um und geht durch ihn hindurch.
-Nach dem achten Schuss bleibt der Schlitten offen, und sie lädt von selbst nach; `R`, `Tab` oder die rechte Maustaste
-laden früher nach (schneller, weil noch eine Patrone im Lauf steckt). Weitere Waffen kommen noch. Das Arsenal der Gruft gibt es hier nicht: keine MG, keine Sonderwaffen, keine Kerne, keine
+Nach dem achten Schuss bleibt der Schlitten offen, und sie lädt von selbst nach; `R` oder die rechte Maustaste
+laden früher nach (schneller, weil noch eine Patrone im Lauf steckt). Das Arsenal der Gruft gibt es hier nicht: keine MG, keine Sonderwaffen, keine Kerne, keine
 Entladung und keinen Rausch.
 
-**Zwei auf einmal.** Der erste Brecher, der fällt, lässt seine eigene `ADLER` fallen (`EINE ZWEITE ADLER!`), und in den verschlossenen
-Räumen liegt eine neben der Schachtel. Sie leuchtet, blinkt auf dem Radar und bleibt liegen, bis man sie holt. Danach hat man in
+**Die Flinte.** Der erste Brecher, der fällt, lässt sie fallen (`HOL DIR SEINE FLINTE!`): die `KEILER 12`, eine Vorderschaft-Flinte mit
+sechs Schuss und vier roten Patronen im Halter am Kasten. Sonst liegt sie im ersten verschlossenen Raum. Sie leuchtet, blinkt auf dem
+Radar und bleibt liegen, bis man sie holt; danach trägt man beide bei sich.
+
+- **Wechseln:** `Tab`, `X` oder Mausrad, `1` für die Pistole und `2` für die Flinte, am Gamepad Stick-Klick, auf dem Handy die Anzeige
+  antippen. Welche man noch dabeihat und wie viel Schuss sie hat, steht klein über den Patronen. Ist eine ganz leer, greift man von
+  selbst zur anderen.
+- **Schuss:** Zwölf Körner in einem breiten Kegel, das reicht aus der Nähe für mehrere auf einmal; auf Entfernung verliert es sich. Wen
+  der Druck vor der Mündung erfasst, der taumelt, ob getroffen oder nicht. Die Pistole fällt einen nach dem anderen, die Flinte
+  schafft Platz.
+- **Durchladen** nach jedem Schuss: Der Vorderschaft läuft zurück, die rote Hülse fliegt heraus.
+- **Laden** Patrone für Patrone. Wer dabei abdrückt, schiebt noch die eine hinein und schießt mit dem, was drin ist.
+
+**Zwei auf einmal.** Der nächste Brecher oder Söldner, der fällt, hat eine zweite `ADLER` dabei (`EINE ZWEITE ADLER!`), und auch in
+verschlossenen Räumen liegt eine neben der Schachtel, wenn man die Flinte schon hat. Danach hat man in
 jeder Hand eine (`DOPPEL-ADLER!`), bis zum Ende der Partie, auch auf den nächsten Etagen:
 
 - Sie schießen im Wechsel, fast doppelt so schnell, dafür streuen sie mehr, vor allem im Dauerfeuer.
@@ -1130,20 +1143,21 @@ jeder Hand eine (`DOPPEL-ADLER!`), bis zum Ende der Partie, auch auf den nächst
   der Vorrat, darüber das Leben.
 - Die Bande merkt es: Ab der nächsten Welle kommen mehr, und sie kommen dichter.
 
-`&doppel` in der Adresse gibt sie einem gleich zu Beginn.
+`&doppel` in der Adresse gibt sie einem gleich zu Beginn, `&flinte` die Flinte.
 
 **Munition.** Jede Waffe hat ihre eigene. Für die `ADLER .50` hat man zu Beginn 24 Patronen im Vorrat und trägt höchstens 56, dazu
-die im Magazin; unten in der Mitte stehen Magazin und Vorrat nebeneinander. Nachschub gibt es
+die im Magazin; für die `KEILER 12` höchstens 24. Unten in der Mitte stehen Magazin und Vorrat nebeneinander. Nachschub gibt es
 
 - **von Gegnern:** Wer fällt, dem fliegt oft etwas aus der Hand. Schläger haben vier lose Patronen dabei, Schützen, Gardisten und
-  Söldner ein volles Magazin (8), Brecher eine Schachtel (16; der erste stattdessen seine Pistole). Das ist kein Würfelspiel: Jeder Gefallene bringt etwa so viel ein,
-  wie er an Kugeln kostet, und wer knapp ist, findet mehr. Nach hundert Sekunden ist es weg, kurz davor blinkt es;
-- **vom Depot:** Nach jeder Welle fliegt eine Schachtel oder ein Magazin heran, wenn man es brauchen kann;
-- **in verschlossenen Räumen**, neben den Herzen (dort liegt auch eine zweite Pistole, siehe oben).
+  Söldner ein volles Magazin (8), Brecher eine Schachtel (16). Wer die Flinte trägt, findet dazu Schrot: zwei lose Patronen, einen
+  Halter (4) oder die grüne Schachtel (8). Das ist kein Würfelspiel: Jeder Gefallene bringt etwa so viel ein,
+  wie er an Kugeln kostet, und wer knapp ist, findet mehr. Jede Sorte zählt für sich. Nach hundert Sekunden ist es weg, kurz davor blinkt es;
+- **vom Depot:** Nach jeder Welle fliegt für jede Waffe eine Schachtel oder ein Magazin heran, wenn man es brauchen kann;
+- **in verschlossenen Räumen**, neben den Herzen (dort liegt auch eine Waffe, siehe oben).
 
 Auf dem Radar sind Funde messingfarben. Mit acht Schuss oder weniger zeigt es auch einen, der weit weg liegt.
-Ist alles verschossen, klickt der Abzug nur noch, und wer jemanden dicht vor sich hat, **schlägt mit der Pistole zu** (3 Schaden,
-macht benommen, und niemand hört es). Liegt nirgends mehr etwas, steht am Depot eine Schachtel bereit (`MUNITION AM DEPOT!`).
+Ist alles verschossen, klickt der Abzug nur noch, und wer jemanden dicht vor sich hat, **schlägt mit ihr zu** (die Pistole
+macht 3 Schaden, die Flinte 5; beides macht benommen, und niemand hört es). Liegt nirgends mehr etwas, steht am Depot eine Schachtel bereit (`MUNITION AM DEPOT!`).
 
 Die Bande – Menschen statt Brut, mit Schusswaffen statt Zaubern:
 
@@ -1203,7 +1217,7 @@ merkt davon nichts. **Wie man die nächste Figur baut, steht Schritt für Schrit
 [`docs/gegner-bauen.md`](docs/gegner-bauen.md)**; `npm run figur` ist die Werkstatt dazu (Vorlage, Bilderbögen, GIFs, Szenen
 aus dem Spiel, Prüfung).
 
-Auch die Pistole und die Hände des Spielers sind gebaut, nicht gemalt (`src/art/waffen/`): Flächen und ein Handskelett, in
+Auch die Waffen und die Hände des Spielers sind gebaut, nicht gemalt (`src/art/waffen/`): Flächen und ein Handskelett, in
 denselben groben Pixeln. Wie man die nächste Waffe baut, steht in **[`docs/waffen-bauen.md`](docs/waffen-bauen.md)**;
 `npm run waffe` ist die Werkstatt dazu.
 
@@ -1364,7 +1378,7 @@ Wohin mit etwas Neuem:
 
 - **Beute des Turms**: eine zweite Klasse neben `rules/loot.ts`; `TowerRules.reward()` ruft dann sie statt `loot.falls()`.
 - **Waffen des Turms**: eigene Klassen in `weapons/` wie `pistol.ts`; `TowerRules.wield()` führt sie statt des Arsenals der
-  Gruft (`Game.arsenal()`), und `hud/tower.ts` zeigt sie unter `weapon` und `arsenal` (`hud/pistol.ts`) statt `hud/arsenal.ts`.
+  Gruft (`Game.arsenal()`), und `hud/tower.ts` zeigt sie unter `weapon` und `arsenal` (`hud/belt.ts`) statt `hud/arsenal.ts`.
 - **Klänge des Turms**: eine Datei je Sache in `klang/`; gespielt werden sie mit `sfx.play(klang)`, ohne `audio.ts` anzufassen.
 - **Ohne die Gruft**: Rausch, Kerne und Entladung hängen an `Rules.crypt`; im Turm ist es `false`.
 - **Etwas, das beide Spiele verschieden machen**, bekommt einen Namen in `Rules` bzw. `Face` und dort eine Vorgabe.
@@ -1377,7 +1391,7 @@ sie weiter wächst (Karten, Kacheln und Sprites ausgenommen). Darüber liegen no
 
 Wer Code umzieht, ohne das Spiel zu ändern, hat zwei Netze:
 
-- **Rauchtest** (`npm run smoke`): 40 Fälle (acht davon für den Turmsturm), die Partien als Zahlen, dazu Bilder. Weicht er nach einem
+- **Rauchtest** (`npm run smoke`): 41 Fälle (neun davon für den Turmsturm), die Partien als Zahlen, dazu Bilder. Weicht er nach einem
   reinen Umbau ab, ist der Umbau falsch – die Grundlinie schreibt man nur nach einer gewollten Änderung
   am Spiel neu. Bilder vergleicht er nur auf dem Rechner, von dem die Grundlinie stammt („anderer Rechner“:
   dann zählen die Spielstände). Er nimmt auch Namen von Fällen (`npm run smoke -- sim-gruft bild-gruft`).
@@ -1488,11 +1502,12 @@ src/
   hud.ts           HUD und Menüs zeichnen, soweit beide Spiele sie teilen
   hud/             was sie unterscheidet: face.ts (die Schnittstelle), arena.ts und tower.ts (je Spiel Titel, Texte,
                    Anzeigen, Radar); arsenal.ts (Waffen in der Hand, Feuerrate, Entladung, Sonderwaffe, Kern);
-                   pistol.ts (die Pistolen des Turms: Hände, Feuer, Hülsen, Munition); kit.ts (Farben, Kästen, Zeilen, Schriftzug)
+                   belt.ts (die Waffen des Turms), darunter pistol.ts und shotgun.ts (je eine), hand.ts (was alle gemeinsam
+                   haben: Feuer, Rauch, Hülsen), rounds.ts (Patronen und Vorrat); kit.ts (Farben, Kästen, Zeilen, Schriftzug)
   input.ts         Tastatur, Maus, Touch, Gamepad
   touchpad.ts      Touch-Steuerung für Mobilgeräte (Stick, Zielfläche, Knöpfe)
   audio.ts         Effekte + adaptive Musik
-  klang/           Klänge, die eine eigene Datei haben: pistole.ts, munition.ts
+  klang/           Klänge, die eine eigene Datei haben: pistole.ts, flinte.ts, munition.ts
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu die Modelle
                    der Uzis und der Sonderwaffen und Rahmen und Glas des Helm-Visiers;
                    turm.ts: die Sprites des Turmsturms (Kugeln, Schiebetür, Requisiten)
@@ -1535,8 +1550,9 @@ src/
                    als game.gun, game.arms …): gun.ts (MG und Uzis: Abzug, Schuss, Auto-Feuer),
                    arms.ts (Sonderwaffen: Auslegen, Aufnehmen, Flinte, Kettensäge), missiles.ts
                    (Granaten, Plasmabolzen, Raketen), discharge.ts (Entladung und Schockwelle);
-                   im Turm pistol.ts (die Pistole), ammo.ts (Vorrat, was Gegner fallen lassen, was am Boden liegt) und
-                   casings.ts (leere Hülsen und Magazine, in der Luft und am Boden)
+                   im Turm pistol.ts und shotgun.ts (je eine Waffe), belt.ts (welche in der Hand liegt, Wechsel), blow.ts
+                   (Zuschlagen), ammo.ts (Vorrat, was Gegner fallen lassen, was am Boden liegt) und casings.ts (leere
+                   Hülsen und Magazine, in der Luft und am Boden)
                    Was die Kerne anrichten: cores.ts (Kettenblitz, Eissplitter, Zünder),
                    wisps.ts (Geister), blades.ts (Sägeblätter), vortex.ts (Schlünde)
     mechanics/     die Arena-Mechaniken, je eine Klasse mit Zustand, Konstanten, Update,
@@ -1867,7 +1883,7 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
 - `?stufe=1` (oder `?stufe=novize`, `pilger`, `templer`, `maertyrer`) – wählt
   für diesen Besuch den Schwierigkeitsgrad
 - `?modus=turm` – startet im Turmsturm (ohne etwas zu merken); `&etage=2` beginnt auf dieser Etage (und wählt
-  den Modus gleich mit), `&doppel` gibt einem gleich beide Pistolen. `?bot`, `&t=`, `?sim`, `&at=`, `?zoo=leer`, `&nohud` und `&debug` gelten dort wie in den
+  den Modus gleich mit), `&doppel` gibt einem gleich beide Pistolen, `&flinte` die Flinte. `?bot`, `&t=`, `?sim`, `&at=`, `?zoo=leer`, `&nohud` und `&debug` gelten dort wie in den
   Arenen (`game.rules.raise()` löst den Alarm aus); die Schalter für Wellen, Fürst, Vorzeichen, Rotten und Wetter
   sind für die Arenen gedacht
 - `?bot` – Autopilot spielt; `?bot&t=60` spult 60 Sekunden vor (was kommen darf –

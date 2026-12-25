@@ -668,7 +668,7 @@ export class Game {
       // Auto-Feuer prüft nach der Drehung dieses Frames, damit es genau dorthin schießt, wo das Fadenkreuz jetzt liegt
       this.gun.autoLock = !!c.auto && this.gun.inSights();
       this.rules.loot.cool(dt);
-      this.rules.wield(dt, c.fire || this.gun.autoLock, c.alt, !!c.swap);
+      this.rules.wield(dt, c.fire || this.gun.autoLock, c.alt, !!c.swap, c.slot);
       this.director.update(dt);
       if (this.multiT > 0) {
         this.multiT -= dt;

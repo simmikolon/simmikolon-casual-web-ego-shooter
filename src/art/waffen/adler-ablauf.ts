@@ -187,6 +187,17 @@ const ABLAUF = {
       schlitten: [[0, 1], [0.32, 1, 'gleich'], [0.345, 0]],
     },
   },
+  /** Zu einer anderen Waffe gegriffen: hinunter ins Holster – und wieder heraus, geladen, wie sie war */
+  weg: {
+    bilder: takt(0, 0.15, 5),
+    ende: 0.15,
+    spuren: { p: [[0, P, 'an'], [0.15, [26, -40, 38]]], r: [[0, R, 'an'], [0.15, [-22, 32, 22]]], el: [[0, EL], [0.15, [27, -64, 28]]] },
+  },
+  her: {
+    bilder: takt(0, 0.21, 7),
+    ende: 0.23,
+    spuren: { p: [[0, [25, -36, 38], 'ab'], [0.15, neben(P, -0.6, 1.4, 1)], [0.22, P]], r: [[0, [-34, 30, 22], 'ab'], [0.15, neben(R, -2, -5, 0)], [0.22, R]], el: [[0, [27, -62, 28]], [0.18, EL]] },
+  },
 } satisfies Record<string, Ablauf<Haltung>>;
 
 export type Zug = keyof typeof ABLAUF;

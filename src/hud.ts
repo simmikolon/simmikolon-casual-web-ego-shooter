@@ -556,7 +556,7 @@ function drawPause(r: Renderer, g: Game, ui: Ui): void {
   // unten die Steuerung, die man im Eifer vergisst, und die Schalter
   const F = ui.face;
   const dl = F.rausch ? F.alt + ' AB x' + DISCHARGE_LEVEL : F.alt;
-  const swap = (key: string): [string, string][] => (F.rausch ? [[key, 'WAFFE']] : []);
+  const swap = (key: string): [string, string][] => (F.rausch || g.rules.canSwap ? [[key, 'WAFFE']] : []);
   if (ui.touch) footer(r, [[['KNOPF RECHTS', dl]], [['KNOPF DARUNTER', 'SPRUNG'], ...swap('ANZEIGE ANTIPPEN')]]);
   else if (ui.pad) footer(r, [[['B / RB', dl]], [['A / LB', 'SPRUNG'], ['RT', 'FEUERN'], ...swap('STICK-KLICK')], null, toggles(ui)]);
   else footer(r, [[[F.rausch ? 'RECHTSKLICK / LEERTASTE' : 'R / RECHTSKLICK', dl]], [['SHIFT / MITTLERE MAUSTASTE', 'SPRUNG'], ...swap('TAB')], null, toggles(ui)]);

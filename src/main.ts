@@ -99,7 +99,7 @@ function boot(): void {
     progress.unlockT = Math.max(0, progress.unlockT - dt);
     app.denyT = Math.max(0, app.denyT - dt);
     lore.save();
-    input.swapZone = app.game.arms.kind !== null && app.game.arms.ammo > 0;
+    input.swapZone = app.game.rules.canSwap;
     r.resize();
     input.pollPad();
 

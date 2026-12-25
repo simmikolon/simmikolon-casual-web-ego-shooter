@@ -4,7 +4,7 @@
 // Haltung. Ein Ablauf sagt für jeden Wert, wann er wo ist – je Wert eine eigene Spur, denn der Schlitten schnappt, während
 // der Arm noch schwingt – und zu welchen Zeiten es ein Bild gibt. Wie bei gezeichneten Figuren sind das nicht viele:
 // schnelle Augenblicke dicht, ruhige weit auseinander. Das Wippen beim Gehen und den Rückstoß legt die Anzeige als
-// Verschiebung darüber (hud/pistol.ts).
+// Verschiebung darüber (hud/hand.ts).
 //
 // Gezeichnet wird jedes Bild erst, wenn man es braucht – oder auf Vorrat, eines nach dem anderen (vorrat).
 import type { Pix } from '../../gfx/pix';

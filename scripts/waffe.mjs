@@ -6,8 +6,9 @@
 //       --zoom 2  --spalten 6  --hell  --name datei
 //   npm run waffe -- gif <waffe> [ablauf …]      die Abläufe hintereinander, in Spielgeschwindigkeit
 //   npm run waffe -- szene [sekunden]            im Spiel gefilmt: GIF und Kontaktbogen
-//       --etage 2  --at 34.5,32,-90  --tun "js"  (g = Spiel, w = Waffe, t = Sekunden, c = Steuerung: c.fire, c.swap, c.mz …)
-//       --doppel     mit einer Waffe in jeder Hand
+//       --etage 2  --at 34.5,32,-90  --auch "&visier=1"  (weitere Schalter der Adresse)  --breite 1280
+//       --tun "js"   was passiert: g = Spiel, w = Pistole, f = Flinte, t = Sekunden, c = Steuerung (c.fire, c.alt, c.swap, c.mz …)
+//       --doppel     mit einer Pistole in jeder Hand  --flinte  mit der Flinte in der Hand
 //       --bilder 30  so viele Augenblicke auf dem Bogen  --von 1.2  erst ab hier filmen  --takt 30  Bilder je Sekunde
 //
 // <waffe> ist ihr Name (adler). Alles landet in waffe-out/. Für szene braucht es Playwright, wie beim Rauchtest.
@@ -30,7 +31,7 @@ const opt = {};
 for (let i = 2; i < process.argv.length; i++) {
   const a = process.argv[i];
   if (!a.startsWith('--')) words.push(a);
-  else if (a === '--hell' || a === '--doppel') opt[a.slice(2)] = true;
+  else if (['--hell', '--doppel', '--flinte'].includes(a)) opt[a.slice(2)] = true;
   else opt[a.slice(2)] = process.argv[++i];
 }
 const [cmd = 'liste', ...rest] = words;
@@ -126,33 +127,37 @@ function film(w, names) {
 /** Vorführung, wenn man nichts anderes sagt: ziehen, gezielt schießen, gehen, leer schießen, nachladen, noch einmal */
 const SHOW = `
   c.fire = [1, 1.6, 2.1, 2.4, 2.65, 2.9, 3.15, 3.4, 5.4, 5.9].some((s) => t >= s && t < s + 0.05);
-  c.mz = t > 1.2 && t < 2 ? 0.7 : 0; c.turn = t > 5 && t < 5.4 ? 0.01 : 0; c.swap = t >= 6.6 && t < 6.63;`;
+  c.mz = t > 1.2 && t < 2 ? 0.7 : 0; c.turn = t > 5 && t < 5.4 ? 0.01 : 0; c.alt = t >= 6.6 && t < 6.63;`;
+/** ... und mit der Flinte: holen, dreimal schießen, laden, dabei unterbrechen, zur Pistole und zurück */
+const SHOW_FLINTE = `
+  c.fire = [1.6, 2.5, 3.2, 6.9].some((s) => t >= s && t < s + 0.05);
+  c.mz = t > 1.2 && t < 2 ? 0.7 : 0; c.alt = t >= 4.2 && t < 4.23; c.swap = Math.abs(t - 8.2) < 0.008 || Math.abs(t - 9.4) < 0.008;`;
 async function szene(sek) {
   const { chromium } = createRequire(import.meta.url)('playwright');
   const server = await createServer({ root, logLevel: 'error', server: { port: 5311, strictPort: false } });
   await server.listen();
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const page = await browser.newPage({ viewport: { width: +(opt.breite ?? 1280), height: 720 } });
   let errors = 0;
   const oops = (m) => errors++ < 5 && console.log('Fehler im Spiel: ' + String(m).split('\n').slice(0, 4).join('\n    '));
   page.on('pageerror', (e) => oops(e.stack || e));
   page.on('console', (m) => m.type() === 'error' && oops(m.text()));
   await page.addInitScript(holdClock);
   // (der Zoo hält das Spiel an und schaltet die Menüs ab: weiter geht es nur, wenn wir es sagen)
-  await page.goto(`${server.resolvedUrls.local[0]}?modus=turm&etage=${opt.etage ?? 2}&zoo=leer&at=${opt.at ?? '34.5,32,-90'}&debug`);
+  await page.goto(`${server.resolvedUrls.local[0]}?modus=turm&etage=${opt.etage ?? 2}&zoo=leer&at=${opt.at ?? '34.5,32,-90'}&debug${opt.auch ?? ''}`);
   await page.waitForFunction(() => window.game?.arena, null, { timeout: 60_000 });
   await page.evaluate(() => window.__hold());
   await page.waitForFunction(() => window.__ready());
   const fps = +(opt.takt ?? 30),
     from = +(opt.von ?? 0);
   await page.evaluate(`(() => {
-    const g = window.game, w = g.rules.pistol, dt = 1 / 60;
+    const g = window.game, w = g.rules.pistol, f = g.rules.shotgun, dt = 1 / 60;
     let t = 0;
-    w.right.start('ziehen');${opt.doppel ? ' w.pair(true);' : ''}
+    w.right.start('ziehen');${opt.doppel ? ' w.pair(true);' : ''}${opt.flinte ? " g.rules.arm('kaliber12');" : ''}
     window.__film = (secs) => {
       for (let k = Math.round(secs / dt); k > 0; k--) {
         const c = { mx: 0, mz: 0, turn: 0, fire: false, alt: false, dash: false, swap: false };
-        g.hp = g.maxHp; g.introT = 0; g.introQueue.length = 0; ${opt.tun ?? SHOW};
+        g.hp = g.maxHp; g.introT = 0; g.introQueue.length = 0; ${opt.tun ?? (opt.flinte ? SHOW_FLINTE : SHOW)};
         g.update(dt, c);
         t += dt;
       }

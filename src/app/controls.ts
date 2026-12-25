@@ -35,6 +35,9 @@ export function listen(app: App): void {
   window.addEventListener('blur', () => app.pause());
 }
 
+/** Mit den Ziffern greift man im Turm gleich zu einer Waffe */
+const SLOTS = [1, 2, 3, 4];
+
 /** Tastatur, Maus, Finger und Gamepad zu dem, was der Spieler in diesem Bild tut */
 export function humanControls(app: App, dt: number): Controls {
   const { input, settings } = app;
@@ -49,15 +52,19 @@ export function humanControls(app: App, dt: number): Controls {
   let turn = input.lookDX * 0.0022 * settings.sliders.sens + input.touchDX * 0.00528 * settings.sliders.touchLook + input.padLook * 3.6 * settings.sliders.padLook * dt;
   if (input.down('ArrowRight', 'KeyE')) turn += 2.8 * dt;
   if (input.down('ArrowLeft', 'KeyQ')) turn -= 2.8 * dt;
+  // R lädt nach – in den Arenen gibt es nichts zu laden, dort wechselt es die Waffe wie Tab
+  const r = input.pressed.has('KeyR');
+  const { crypt } = app.game.rules;
   return {
     mx: clamp(mx, -1, 1),
     mz: clamp(mz, -1, 1),
     turn,
     fire: input.mouseFire || input.touchFire || input.padFire || input.down('KeyJ', 'Enter'),
     auto: settings.autoFire,
-    alt: input.altPressed || input.pressed.has('Space') || input.pressed.has('KeyK'),
+    alt: input.altPressed || input.pressed.has('Space') || input.pressed.has('KeyK') || (r && !crypt),
     dash: input.dashPressed || input.pressed.has('ShiftLeft') || input.pressed.has('ShiftRight') || input.pressed.has('KeyL'),
-    swap: input.swapPressed || input.pressed.has('Tab') || input.pressed.has('KeyR') || input.pressed.has('KeyX'),
+    swap: input.swapPressed || input.pressed.has('Tab') || input.pressed.has('KeyX') || (r && crypt),
+    ...(crypt ? null : { slot: SLOTS.find((n) => input.pressed.has('Digit' + n) || input.pressed.has('Numpad' + n)) }),
   };
 }
 

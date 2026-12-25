@@ -354,15 +354,18 @@ export class Bot {
     }
     // Pause: er wartet abseits des Altars – wer dort stehen bleibt, ruft die nächste Welle
     if (g.director.resting && !seek) away(g.altar.x, g.altar.z, 3.6);
+    // solange niemand da ist, kümmert er sich um seine Waffen
+    const care = aim ? null : g.rules.care;
+    const calm = { alt: alt || care === 'reload', dash, ...(care === 'swap' ? { swap: true } : null) };
     // (auf der Suche im Turm blickt er dorthin, wohin er geht)
     if (!aim && hunt) {
       const d = angDiff(Math.atan2(this.dir.z, this.dir.x), g.yaw);
       const turn = clamp(d, -this.skill.turn * dt, this.skill.turn * dt);
       const fx = Math.cos(g.yaw + turn),
         fz = Math.sin(g.yaw + turn);
-      return this.dash(g, this.safe(g, { mx: flee ? fmx : -this.dir.x * fz + this.dir.z * fx, mz: flee ? fmz : this.dir.x * fx + this.dir.z * fz, turn, fire: false, alt, dash }));
+      return this.dash(g, this.safe(g, { mx: flee ? fmx : -this.dir.x * fz + this.dir.z * fx, mz: flee ? fmz : this.dir.x * fx + this.dir.z * fz, turn, fire: false, ...calm }));
     }
-    if (!aim) return this.dash(g, this.safe(g, { mx: flee ? fmx : seek ? gmx : 0, mz: flee ? fmz : seek ? gmz : 0.6, turn: 1.8 * dt, fire: false, alt, dash }));
+    if (!aim) return this.dash(g, this.safe(g, { mx: flee ? fmx : seek ? gmx : 0, mz: flee ? fmz : seek ? gmz : 0.6, turn: 1.8 * dt, fire: false, ...calm }));
     const diff = angDiff(Math.atan2(aim.z - g.z, aim.x - g.x) + this.noise, g.yaw);
     const side = Math.sin(g.time * 0.6) > 0 ? 1 : -1;
     // mit der Kettensäge geht es hinein statt auf Abstand, mit der Flinte nah heran
@@ -374,12 +377,17 @@ export class Bot {
       swap = true;
       this.swapT = 0.8;
     }
+    if (this.swapT <= 0 && target && g.rules.better(target, bd)) {
+      swap = true;
+      this.swapT = 1.2;
+    }
     if (arm === 'chainsaw' && !flee) {
       // (erst hindrehen, dann laufen – sonst zieht ein träger Schütze Kreise um seine Beute)
       return this.dash(g, this.safe(g, { mx: dodge ? side : 0, mz: Math.abs(diff) > 1 ? 0 : bd > 1.2 ? 1 : 0.2, turn: clamp(diff, -this.skill.turn * dt, this.skill.turn * dt), fire: bd < 2.6 && Math.abs(diff) < 0.7, alt, dash: dodge, swap }));
     }
-    const nearT = arm === 'shotgun' ? 3.5 : arm === 'rocket' || arm === 'launcher' ? 5 : 4,
-      farT = arm === 'shotgun' ? 7 : 9;
+    const short = g.rules.close;
+    const nearT = short ? 3.5 : arm === 'rocket' || arm === 'launcher' ? 5 : 4,
+      farT = short ? 7 : 9;
     return this.dash(
       g,
       this.safe(g, {
