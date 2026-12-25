@@ -445,7 +445,7 @@ durch Masse drohen als dadurch, dass man sie nicht einfach wegschießen kann:
 | Wiedergänger | 5 | ein Ritter, der seine letzte Schlacht verloren hat: Knochen in rostiger Rüstung, roter Helmbusch, zwei Pfeile im Schild, kaum zäher als ein Ghul. Fällt er unter Kugeln, zerfällt er nur zu einem Haufen Gebein (noch kein Kill) – und steht nach knapp drei Sekunden wieder auf, ein Mal, ohne Schild und Harnisch und mit dem Kopf in der Hand. Kurz vorher zuckt es grün im Haufen | das Gebein zerschießen, bevor es sich wieder fügt: der Haufen hält zwei Treffer aus (im ersten Augenblick geht die Garbe noch hindurch). Druckwelle und Explosion, Feuer, Frost, Säge und Schrot zerschlagen ihn gleich ganz |
 | Alb | 7 | so gut wie unsichtbar: ein Flirren im Raster, zwei glimmende Augen, ein Atmen – und auf dem Radar fehlt er. Schaut man in seine Richtung, schlägt er einen Bogen: er will einem in den Rücken. Zum Hieb muss er sich zeigen – er faucht, die Augen glühen auf | hinhören, und beim Fauchen einen Schritt weg: der Hieb braucht eine halbe Sekunde. Jeder Treffer enttarnt ihn für gut eine Sekunde, ebenso Feuer, Frost, Benommenheit und Wasser. Das Fadenkreuz erfasst ihn erst auf drei Schritt |
 | Basilisk | 8 | hält Abstand und starrt: eine Linie aus Glut zeigt von seinen Augen auf den Spieler, ein Ton schwillt an, und nach knapp anderthalb Sekunden brennt der Blick (18 Leben) – ohne Geschoss, dem man ausweichen könnte. Steht er außerhalb des Bildes, blinkt ein orangefarbener Pfeil in seine Richtung | die Sicht brechen (eine Drittelsekunde hinter einer Mauer genügt), ihn vorher fällen oder betäuben – oder springen, sobald die Linie flackert. Steht etwas Dickes dazwischen, trifft der Blick das (siehe unten) |
-| Klageweib | 9 | schwebt auf Abstand, holt Luft und schreit. Der Schrei – ein heulender Schädel – folgt dem Spieler gut fünf Sekunden lang, wendet aber träge. Solange er jagt, schweigt sie | den Schrei abschießen (ein Treffer genügt, er fängt die Kugel ab), ihn gegen eine Mauer laufen lassen oder mit einem Haken ins Leere schicken. Explosionen bringen ihn zum Schweigen – und fällt sie, verstummt er |
+| Klageweib | 9 | schwebt auf Abstand, holt Luft und schreit. Der Schrei – ihr eigenes heulendes Gesicht – folgt dem Spieler gut fünf Sekunden lang, wendet aber träge. Solange er jagt, schweigt sie | den Schrei abschießen (ein Treffer genügt, er fängt die Kugel ab), ihn gegen eine Mauer laufen lassen oder mit einem Haken ins Leere schicken. Explosionen bringen ihn zum Schweigen – und fällt sie, verstummt er |
 | Schinder | 10 | ein Abdecker ohne eigene Haut, mit Beil, Haken und einem Balg aus fremden Häuten auf dem Buckel: zäh, langsam, sein Hieb kostet 22 Leben. Aus der Ferne lässt er den Haken an der Kette über dem Kopf kreisen, dreht sich einmal mit ihm herum und wirft ihn dorthin, wo man steht. Sitzt der Haken (`AM HAKEN!`), zieht die Kette einen zu ihm – wer ankommt, bekommt das Beil | dem Haken seitlich ausweichen (er fliegt gerade) oder durch ihn hindurchspringen. Hängt man fest: springen – das reißt die Kette (`LOSGERISSEN!`), und er setzt sich auf den Hosenboden. Um eine Mauerecke hält sie auch nicht. Er lässt ein Herz fallen |
 
 Und zwischen allem wuseln **die Wichte** – das Kanonenfutter der Gruft, und
@@ -488,7 +488,7 @@ oben kommt:
   für den Kern). Aber sie haben sich vollgesogen: ab und zu lässt eine ein
   Herz fallen – halb so oft wie ein Ghul.
 
-Dreizehn aus der Brut sind gezeichnet wie die Bande im Turm: Man sieht sie von allen
+Vierzehn aus der Brut sind gezeichnet wie die Bande im Turm: Man sieht sie von allen
 Seiten, und wer fällt, bleibt liegen. Der erste ist **der Ghul**, das
 gewöhnliche Fußvolk ab Welle 1 (`?zoo=ghul`): ein Leichenfresser ohne Haut, mit
 blanken Rippen, einem Schädel, dessen Kiefer viel zu weit aufgeht, und Fetzen
@@ -754,7 +754,33 @@ Schulter in die Fäuste.
   Erwischt man ihn mitten im Läuten, kommt die Glocke auf ihm herunter und bleibt stehen,
   und die Krähe setzt sich darauf. Hat er sie schon auf dem Kopf, zerspringt sie dort.
 
-Der dreizehnte ist **das Rippenmaul**:
+Die dreizehnte ist **das Klageweib** (`?zoo=klageweib`), eine der Seltenen aus dem Grauen. Man
+hat sie dafür bezahlt, an fremden Gräbern zu weinen, und sie war die Beste. Als man sie
+selbst begrub, hat niemand geweint. Das holt sie nun nach. Sie trägt, womit man sie in die
+Erde gelegt hat: das Totenhemd, eine Binde ums Kinn, damit der Mund zubleibt, ein Band um die
+Knöchel, einen Kranz aus welken Rosen, und darüber ihren schwarzen Trauerschleier. Am Gürtel
+hängen zwei Fläschchen für die Tränen. Sie geht nicht, sie treibt, und Haar und Hemd treiben
+um sie her, als stünde sie unter Wasser.
+
+- **Man sieht sie Luft holen:** Der Schleier hebt sich, das Haar steht ihr zu Berge, die Arme
+  gehen auf, und hinter den Zähnen wird es blau. Oder sie krümmt sich, die Hände im Haar, und
+  schaut von unten herauf. Um den Mund zieht sich ein Hof zusammen: Ist er klein, schreit sie,
+  und alles an ihr fliegt nach hinten.
+- **Der Schrei ist ihr eigenes Gesicht.** Er kommt mit offenem Mund, und das Haar brennt ihm
+  hinterher.
+- **Sie sieht einen immer an,** aber selten von vorn: Sie treibt mit der Schulter voran um den
+  Spieler herum, das Taschentuch vor dem Mund, und weicht vor ihm zurück, das Gesicht über der
+  Schulter. Überlegt sie es sich anders, dreht sie sich einmal ganz herum wie im Tanz. Steht
+  sie, ringt sie die Hände.
+- **Bei halbem Leben reißen Schleier und Binde.** Der Schleier segelt wie eine Qualle davon und legt
+  sich zu Boden. Sie schlägt die Hände vors Gesicht, und wenn sie die wieder wegnimmt, hängt
+  der Kiefer offen, und das Haar reicht bis zur Hüfte.
+- **Sie vergeht auf ihre Weise:** Mal zerfließt sie von unten herauf in ihren Tränen, mal
+  kniet sie nieder, bis das Haar sie zudeckt, mal legt sie sich hin, wie man sie begraben hat,
+  oder sie wickelt sich im Drehen in ihr Hemd. Erwischt man sie mitten im Luftholen, zieht es
+  sie in ihren eigenen Mund, und übrig sind ein Fläschchen und das Taschentuch.
+
+Der vierzehnte ist **das Rippenmaul**:
 
 | Monster | ab Welle | Eigenheit | Antwort |
 | --- | --- | --- | --- |
@@ -1817,7 +1843,7 @@ src/
   audio.ts         Effekte + adaptive Musik
   klang/           Klänge, die eine eigene Datei haben: pistole.ts, flinte.ts, mp.ts, munition.ts, ghul.ts, koloss.ts,
                    rippenmaul.ts, speier.ts, blaehling.ts, irrlicht.ts, haescher.ts, wicht.ts, feuerteufel.ts, blutschwinge.ts,
-                   wiedergaenger.ts, schinder.ts, gloeckner.ts
+                   wiedergaenger.ts, schinder.ts, gloeckner.ts, klageweib.ts
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu die Modelle
                    der Uzis und der Sonderwaffen und Rahmen und Glas des Helm-Visiers;
                    turm.ts: die Sprites des Turmsturms (Kugeln, Schiebetür, Requisiten)
@@ -1829,6 +1855,7 @@ src/
                    ghul.ts, koloss.ts, speier.ts, blaehling.ts, irrlicht.ts, haescher.ts (vier Beine, eigenes Skelett), wicht.ts,
                    feuerteufel.ts (samt Feuerball), blutschwinge.ts (Flughaut, eigenes Skelett), wiedergaenger.ts (zerfällt in Stücke),
                    schinder.ts (samt Haken und Balg), gloeckner.ts (samt Glocke, Dach und Krähe),
+                   klageweib.ts (samt Schleier und Schrei),
                    rippenmaul.ts (samt Schlacke): ... und die aus den Arenen;
                    vorlage.ts: die Vorlage für neue Figuren (nicht im Spiel)
     waffen/        was der Spieler im Turm in Händen hält: bank.ts (Zeichner), fleisch.ts und hand.ts (Hände), waffe.ts
@@ -1992,11 +2019,12 @@ der Säge (`Audio.stare()`), damit er abreißt, sobald der Blick bricht. Der
 Klageschrei ist ein gewöhnliches Geschoss mit Besitzerin, das die Kugeln des
 Spielers über `wailRay()` treffen. Die Haken der Schinder stehen in
 `Game.flayer.hooks` (`ai/flayer.ts`); hängt der Spieler an einem (`hooked`),
-zieht ihn `drag()`. Die Sprites dazu – Alb, Basilisk, Klageweib samt Schrei und die
-Kettenglieder – stehen in `src/art/grauen.ts`. Gezeichnet ist der Schinder in
-`src/art/schinder.ts`; wo die Kette anfängt, sagt `chainHand()` (die Hand auf dem Bild,
-das gerade zu sehen ist), und den fliegenden Haken malt `drawHook()`, beide in
-`src/game/draw/bande.ts`. Die Wichte brauchen noch weniger: Der Wicht ist ein
+zieht ihn `drag()`. Die Sprites dazu – Alb, Basilisk und die Kettenglieder – stehen in
+`src/art/grauen.ts`. Das Klageweib ist gezeichnet (`src/art/klageweib.ts`), ihr Schrei
+auch: Er ist ihre Bewegung `ball`, und `drawWail()` malt ihn. Gezeichnet ist auch der
+Schinder (`src/art/schinder.ts`); wo die Kette anfängt, sagt `chainHand()` (die Hand auf
+dem Bild, das gerade zu sehen ist), und den fliegenden Haken malt `drawHook()`, alle drei
+in `src/game/draw/bande.ts`. Die Wichte brauchen noch weniger: Der Wicht ist ein
 Ghul mit einem einzigen Leben, der im Rudel kommt (`IMP_PACK` in `spawnPack()`
 und beim Preis in der Regie) und im Lauf Haken schlägt. Der Feuerteufel
 (`ai/pyro.ts`) wirft ein Geschoss der Art `FIREBALL`; für diese Art prüft
@@ -2253,7 +2281,7 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   Unke, Glöckner, die drei Gallerte und der Langfinger; `?zoo=grauen`: Wiedergänger – einer
   davon als Haufen Gebein –, Alb (enttarnt), Basilisk, Klageweib und Schinder; `?zoo=wichte`: ein
   Rudel Wichte und zwei Feuerteufel; `?zoo=schwarm`: sechs Blutschwingen – drei im Kreisen,
-  eine im Schrei, eine im Sturz, eine benommen; `?zoo=ghul`, `?zoo=koloss`, `?zoo=speier`, `?zoo=blaehling`, `?zoo=irrlicht`, `?zoo=haescher`, `?zoo=wicht`, `?zoo=feuerteufel`, `?zoo=blutschwinge`, `?zoo=wiedergaenger`, `?zoo=schinder`, `?zoo=gloeckner`, `?zoo=rippenmaul`: einer davon in allen
+  eine im Schrei, eine im Sturz, eine benommen; `?zoo=ghul`, `?zoo=koloss`, `?zoo=speier`, `?zoo=blaehling`, `?zoo=irrlicht`, `?zoo=haescher`, `?zoo=wicht`, `?zoo=feuerteufel`, `?zoo=blutschwinge`, `?zoo=wiedergaenger`, `?zoo=schinder`, `?zoo=gloeckner`, `?zoo=klageweib`, `?zoo=rippenmaul`: einer davon in allen
   Bewegungen; `?zoo=lord`: dazu der Fürst,
   `?zoo=male`: jedes mit einem Mal, `?zoo=glut`: Glutsäulen in vier Stadien,
   `?zoo=blitz`: die Male der Blitze in vier Stadien,

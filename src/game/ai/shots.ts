@@ -13,7 +13,7 @@ import { ASH, BLAZE, CURSE, ENEMIES, INFERNO, KEEN, PLASM, SULFUR } from '../dat
 import { TANK_Y1 } from '../mechanics/lab';
 import { slag } from '../../klang/rippenmaul';
 import { VOLT } from '../mechanics/storm';
-import { drawBall } from '../draw/bande';
+import { drawBall, drawWail } from '../draw/bande';
 import { PITCH_SEAR } from '../mechanics/hell';
 import { WAIL, WAIL_TURN } from './banshee';
 import { BULLET } from './gang';
@@ -190,17 +190,21 @@ export class Shots {
         r.world.billboard(r.rects['kugel' + (Math.floor(time * 20) & 1)], rx, rz, x, y - size / 2, z, size, size, WHITE);
         continue;
       }
-      // (Pechschädel und Plasmabolzen sind eine Spur größer, der Klageschrei erst recht – und er heult langsamer)
       if (s.kind === FIREBALL) {
         // der Feuerball ist gezeichnet wie der, der ihn wirft; er lodert, und sein Schein flackert
         drawBall(r, cam, s, time, rx, rz);
         r.add.disc(rx, rz, s.x, s.y, s.z, 0.5, BLAZE[0], BLAZE[1], BLAZE[2], 0.09 + 0.04 * Math.sin(time * 37 + s.life * 9));
         continue;
       }
-      const wail = s.kind === WAIL;
-      const sz = wail ? 0.5 : s.kind >= 5 ? 0.4375 : 0.375;
-      r.world.billboard(r.rects[SHOT_SPRITES[s.kind] + (Math.floor(time * (wail ? 9 : 14)) & 1)], rx, rz, s.x, s.y - (wail ? 0.25 : s.kind >= 5 ? 0.22 : 0.19), s.z, sz, sz, WHITE);
-      if (wail) r.add.disc(rx, rz, s.x, s.y, s.z, 0.42, KEEN[0], KEEN[1], KEEN[2], 0.2);
+      if (s.kind === WAIL) {
+        // der Klageschrei hat das Gesicht der Frau, die ihn schrie, und zieht ihr Haar hinter sich her
+        drawWail(r, cam, s, time, rx, rz);
+        r.add.disc(rx, rz, s.x, s.y, s.z, 0.46, KEEN[0], KEEN[1], KEEN[2], 0.09 + 0.02 * Math.sin(time * 31 + s.life * 7));
+        continue;
+      }
+      // (Pechschädel und Plasmabolzen sind eine Spur größer)
+      const sz = s.kind >= 5 ? 0.4375 : 0.375;
+      r.world.billboard(r.rects[SHOT_SPRITES[s.kind] + (Math.floor(time * 14) & 1)], rx, rz, s.x, s.y - (s.kind >= 5 ? 0.22 : 0.19), s.z, sz, sz, WHITE);
     }
   }
 }

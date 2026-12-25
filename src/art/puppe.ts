@@ -107,7 +107,7 @@ interface Part {
   r1: number;
   clip?: (x: number, y: number, z: number) => boolean;
   /** Haut: die Enden der beiden Knochen, zwischen denen sie hängt, wie sie sich bläht, wie weit ihr Saum einschwingt, welches Stück der Zeichnung */
-  web?: { a1: V3; b0: V3; b1: V3; belly: V3; cut: number; from: number; to: number };
+  web?: { a1: V3; b0: V3; b1: V3; belly: V3; cut: number; from: number; to: number; flat?: boolean };
   /** Hohlkörper: Höhe über dem Rand und Halbmesser dort, von unten nach oben; rim: nur so weit vom Umriss weg ist er zu sehen (0..1) */
   turned?: [number, number][];
   rim?: number;
@@ -195,8 +195,8 @@ export class Puppet {
   muzzle: V3 = [0, 0, 0];
   /** Wunden: Ort im Raum der Figur und Radius des Flecks */
   wounds: { at: V3; r: number }[] = [];
-  /** Spritzer in der Luft (Raum der Figur) */
-  drops: { at: V3; size: number }[] = [];
+  /** Spritzer in der Luft (Raum der Figur). hide: was vor ihnen liegt, verdeckt sie */
+  drops: { at: V3; size: number; hide?: boolean }[] = [];
   blood: Col[] = [];
   /** Farbe der Spritzer, wenn es kein Blut ist (Funken, hell nach dunkel) */
   sparks: Col[] | null = null;
@@ -231,6 +231,11 @@ export class Puppet {
     const m: M3 = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
     this.parts.push({ kind: 4, c: a0, m, h: [1, 1, 1], ramp, r0: 0, r1: 0, group: opt.group ?? this.parts.length + 100, tex: opt.tex, clip: opt.clip, web: { a1, b0, b1, belly, cut, from: opt.from ?? 0, to: opt.to ?? 1 } });
   }
+  /** Ein ebenes Stück davon: aus ihnen sind Hemden, Schleier und Haare gewebt, Hunderte je Bild – darum geht es gut zweieinhalbmal so schnell. */
+  cloth(a0: V3, a1: V3, b0: V3, b1: V3, ramp: Col[], opt: PartOpt = {}): void {
+    this.skin(a0, a1, b0, b1, [0, 0, 0], 0, ramp, opt);
+    this.parts[this.parts.length - 1].web!.flat = true;
+  }
 
   /**
    * Hohlkörper, auf der Drehbank gemacht: eine Glocke, ein Kelch. `c` ist die Mitte seines offenen Rands, die Wand steigt von dort längs der
@@ -240,6 +245,38 @@ export class Puppet {
    */
   lathe(m: M3, o: V3, c: V3, profile: [number, number][], ramp: Col[], opt: PartOpt & { rim?: number } = {}): void {
     this.parts.push({ kind: 5, c: add(o, turn(m, c)), m, h: [1, 1, 1], ramp, r0: 0, r1: 0, group: opt.group ?? this.parts.length + 100, tex: opt.tex, clip: opt.clip, turned: profile, rim: opt.rim });
+  }
+
+  /**
+   * Verzieht alles, was bis hierher an ihr hängt: `f` nennt zu jedem Ort im Raum der Figur den neuen und wie groß dort alles wird. So
+   * schrumpft, zerfließt oder verschwindet eine Figur, ohne dass ihre Zeichnung davon weiß. (Hohlkörper von der Drehbank bleiben, wie sie sind.)
+   */
+  warp(f: (p: V3) => { at: V3; k: number }): void {
+    for (const p of this.parts) {
+      if (p.kind === 5) continue;
+      const o = f(p.c),
+        k = Math.max(0.02, o.k);
+      p.c = o.at;
+      p.h = mul(p.h, k);
+      p.r0 *= k;
+      if (p.b) {
+        const e = f(p.b);
+        p.b = e.at;
+        p.r1 *= Math.max(0.02, e.k);
+        p.m = along(p.c, p.b, p.m[2]);
+      }
+      if (p.web) p.web = { ...p.web, a1: f(p.web.a1).at, b0: f(p.web.b0).at, b1: f(p.web.b1).at, belly: mul(p.web.belly, k) };
+      else {
+        const { clip, tex } = p;
+        if (clip) p.clip = (x, y, z) => clip(x / k, y / k, z / k);
+        if (tex) p.tex = (s) => ((s.x /= k), (s.y /= k), (s.z /= k), tex(s));
+      }
+    }
+  }
+
+  /** Nichts mehr von allem, was bis hierher an ihr hängt */
+  clear(): void {
+    this.parts.length = 0;
   }
 
   /** Zeichnet die Puppe, um `yaw` Grad gewandt (0 = sie schaut den Betrachter an, 90 = nach rechts aus dem Bild). `s` = Maßstab, `tilt` = Blick von oben. */
@@ -361,6 +398,9 @@ export class Puppet {
       const v = view(q.at);
       const x = Math.round(ox + v[0]) + X0,
         y = Math.round(oy - v[1]) + Y0;
+      const bx = x - X0,
+        by = y - Y0;
+      if (q.hide && bx >= bx0 && bx <= bx1 && by >= by0 && by <= by1 && part[by * w + bx] >= 0 && depth[by * w + bx] > v[2] + s) continue;
       pix.rect(x, y, Math.max(1, Math.round(q.size * s)), Math.max(1, Math.round(q.size * s)), this.sparks ? this.sparks[q.size > 1.4 ? 0 : 1] : this.blood[q.size > 1.4 ? 3 : 4]);
     }
     if (fl && fp) blaze(pix, ox + fp[0] + X0, oy - fp[1] + Y0, [dot(fl.dir, R), -dot(fl.dir, U), dot(fl.dir, D)], fl.size * s, fl.shape);
@@ -651,6 +691,54 @@ export class Puppet {
     };
     const nu = Math.max(2, Math.ceil((Math.max(len(sub(A1, A0)), len(sub(B1, B0))) + len(N)) * 2)),
       nv = Math.max(2, Math.ceil((Math.max(len(sub(B0, A0)), len(sub(B1, A1))) + len(N)) * 2));
+    if (q.flat) {
+      // (dasselbe wie unten, nur ohne Umwege)
+      const [ax, ay, az] = A0,
+        [bx, by, bz] = B0;
+      const ex = A1[0] - ax,
+        ey = A1[1] - ay,
+        ez = A1[2] - az,
+        fx = B1[0] - bx,
+        fy = B1[1] - by,
+        fz = B1[2] - bz;
+      for (let j = 0; j <= nv; j++) {
+        const v = j / nv,
+          m = 1 - v;
+        const dx = ex * m + fx * v,
+          dy = ey * m + fy * v,
+          dz = ez * m + fz * v;
+        for (let i = 0; i <= nu; i++) {
+          const u = i / nu,
+            Z = (az + ez * u) * m + (bz + fz * u) * v;
+          const x = Math.floor(ox + ((ax + ex * u) * m + (bx + fx * u) * v)),
+            y = Math.floor(oy - ((ay + ey * u) * m + (by + fy * u) * v));
+          if (x < 0 || y < 0 || x >= w || y >= h) continue;
+          const o = y * w + x;
+          if (Z <= depth[o]) continue;
+          const gx = bx - ax + (fx - ex) * u,
+            gy = by - ay + (fy - ey) * u,
+            gz = bz - az + (fz - ez) * u;
+          const nx = dy * gz - dz * gy,
+            ny = dz * gx - dx * gz,
+            nz = dx * gy - dy * gx;
+          const side = nz < 0 ? -1 : 1,
+            U = q.from + (q.to - q.from) * u;
+          if (p.clip && !p.clip(U, v, side)) continue;
+          const l = side / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
+          grow(x, y, x, y);
+          depth[o] = Z;
+          part[o] = k;
+          sx[o] = U;
+          sy[o] = v;
+          sz[o] = side;
+          st[o] = U;
+          vx[o] = nx * l;
+          vy[o] = ny * l;
+          vz[o] = nz * l;
+        }
+      }
+      return;
+    }
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
       const u = i / nu,
         v = j / nv;

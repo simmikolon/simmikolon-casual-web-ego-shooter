@@ -1,8 +1,8 @@
-// Das Grauen: die zweite neue Brut – Alb, Basilisk und Klageweib – samt Klageschrei und der Kette des
-// Schinders. Düsterer als die erste: Rost, Gebein, Leichenblässe und Blut. (Wiedergänger und Schinder
-// gehören dazu, sind aber gezeichnete Figuren: wiedergaenger.ts, schinder.ts.) Wie alle Grafiken entsteht auch das hier aus Code.
+// Das Grauen: die zweite neue Brut – Alb und Basilisk – samt der Kette des Schinders. Düsterer als die
+// erste: Rost, Gebein und Blut. (Wiedergänger, Schinder und Klageweib gehören dazu, sind aber gezeichnete
+// Figuren: wiedergaenger.ts, schinder.ts, klageweib.ts.) Wie alle Grafiken entsteht auch das hier aus Code.
 import { Pix, ramp, emi, hex } from '../gfx/pix';
-import { clamp, lerp } from '../core/util';
+import { lerp } from '../core/util';
 
 const OUT = hex('#0a0612');
 const DARK = hex('#0a0308');
@@ -21,13 +21,6 @@ const GAZE0 = emi('#b0120e');
 const GAZE1 = emi('#ff3a1e');
 const GAZE2 = emi('#ffd9a0');
 const AMBER = emi('#ffcf3a');
-/** das Klageweib: Totenhemd, Haar wie Pech, Haut wie Wachs */
-const GOWN = ramp('#2a2438', '#4a4460', '#77708f', '#a9a3bd', '#d6d2e4', '#f4f2fa');
-const HAIR = ramp('#050308', '#0d0914', '#181226', '#261d3a');
-const WAX = ramp('#5a5870', '#8f8ea6', '#c4c6d6', '#eceef6');
-const WAIL0 = emi('#4a6fd0');
-const WAIL1 = emi('#9cc4ff');
-const WAIL2 = emi('#eaf4ff');
 const GORE = [hex('#5c0a12'), hex('#8f121b'), hex('#c4202a')];
 
 // ---------------------------------------------------------------- Alb
@@ -286,193 +279,6 @@ function basilisk(phase: number, gaze: boolean): Pix {
   return p;
 }
 
-// ---------------------------------------------------------------- Klageweib
-
-/**
- * Klageweib: eine Tote im Hemd, das Haar wie ein Vorhang vor dem Gesicht. wail = sie wirft den
- * Kopf zurück und schreit – der Kiefer hängt bis auf die Brust.
- */
-function banshee(phase: number, wail: boolean): Pix {
-  const p = new Pix(32, 44);
-  const g = GOWN,
-    cx = 16;
-
-  if (wail) {
-    // Haar: fliegt nach allen Seiten weg (hinter dem Kopf)
-    p.ball(cx, 8, 7.6, 6.6, HAIR, 0.3);
-    for (const sx of [-1, 1]) {
-      for (let k = 0; k < 6; k++) {
-        const len = 8 + ((k * 5 + (sx > 0 ? 2 : 0)) % 4) * 2;
-        for (let j = 0; j < len; j++) {
-          const x = cx + sx * (5 + k * 0.4 + j * 0.62) - 0.5,
-            y = 4 + k * 1.5 + j * 0.55 - Math.sin(j * 0.45 + k) * 1.3;
-          p.set(x, y, HAIR[(j + k) % 3 === 0 ? 3 : 1 + (k & 1)]);
-        }
-      }
-    }
-  }
-
-  // Arme: hängen schlaff – zum Schrei reißt sie sie hoch
-  for (const sx of [-1, 1]) {
-    if (wail) {
-      const ex = cx + sx * 10,
-        ey = 22;
-      const hx = cx + sx * 13,
-        hy = 15;
-      p.capsule(cx + sx * 5, 17, ex, ey, 1.6, 1.2, g.slice(1, 5));
-      p.capsule(ex, ey, hx, hy, 1.1, 0.9, WAX);
-      for (let k = -1; k <= 1; k++) {
-        p.set(hx + k * 2 - 0.5, hy - 2, WAX[3]);
-        p.set(hx + k * 2.4 - 0.5, hy - 3, WAX[3]);
-        p.set(hx + k * 2.8 - 0.5, hy - 4, WAX[2]);
-      }
-    } else {
-      const hy = 30 + (phase ? sx : -sx) * 0.5;
-      p.capsule(cx + sx * 5.5, 17, cx + sx * 7.6, 24, 1.6, 1.2, g.slice(1, 5));
-      p.capsule(cx + sx * 7.6, 24, cx + sx * 7.4, hy, 1.1, 0.9, WAX);
-      // Finger: lang und dünn
-      for (const k of [-2, 0, 2]) {
-        p.set(cx + sx * 7.4 + k * 0.6 - 0.5, hy + 2, WAX[3]);
-        p.set(cx + sx * 7.4 + k * 0.8 - 0.5, hy + 3, WAX[2]);
-        if (k) p.set(cx + sx * 7.4 + k - 0.5, hy + 4, WAX[2]);
-        else p.set(cx + sx * 7.4 - 0.5, hy + 5, WAX[1]);
-      }
-    }
-  }
-
-  // das Hemd: fällt glockig und endet in Fetzen, die im Zug wehen
-  const tat = [3, 0, 2, 4, 1, 3, 0, 2];
-  for (let y = 14; y < 44; y++) {
-    const t = (y - 14) / 29;
-    const hw = lerp(5.2, 7, Math.pow(t, 0.7));
-    const mid = cx + Math.sin(t * 2.4 + phase * Math.PI) * t * 1.6;
-    for (let x = Math.ceil(mid - hw - 0.5); x <= Math.floor(mid + hw - 0.5); x++) {
-      if (y > 38 + tat[(x + phase * 3) & 7]) continue;
-      const nx = (x + 0.5 - mid) / hw;
-      let i = nx < -0.55 ? 5 : nx < -0.1 ? 4 : nx < 0.45 ? 3 : 2;
-      // Falten laufen senkrecht
-      const fold = (x + phase) % 4;
-      if (fold === 0) i -= 2;
-      else if (fold === 1 && nx > -0.3) i--;
-      if (y > 35 && (x + y) % 3 === 0) i--;
-      p.set(x, y, g[clamp(i, 0, 5)]);
-    }
-  }
-  // was ihr aus dem Mund lief
-  for (const [dx, dy] of [
-    [0, 19],
-    [0, 20],
-    [-1, 20],
-    [0, 21],
-    [-1, 22],
-    [0, 23],
-    [0, 24],
-    [1, 22],
-    [0, 26],
-    [-1, 27],
-    [1, 25],
-  ]) {
-    p.set(cx + dx, dy + (wail ? 0 : 2), GORE[(dx + dy) & 1]);
-  }
-
-  if (wail) {
-    // das Gesicht liegt frei: Augen wie Löcher, der Mund ein Abgrund
-    const hy = 9;
-    p.ball(cx, hy, 4.8, 5.4, WAX, 0.3);
-    for (const sx of [-1, 1]) {
-      const ex = cx + (sx < 0 ? -4 : 2);
-      p.rect(ex, hy - 3, 2, 3, DARK);
-      p.set(ex + (sx < 0 ? 1 : 0), hy - 2, WAIL2);
-      p.set(ex + (sx < 0 ? 0 : 1), hy, GORE[0]);
-    }
-    p.disc(cx, hy + 6, 2.6, 5, DARK);
-    p.rect(cx - 1, hy + 4, 2, 5, hex('#3a0714'));
-    p.rect(cx - 1, hy + 6, 2, 2, emi('#7a0c1c'));
-    // Zähne oben, der Unterkiefer hängt bis auf die Brust
-    p.set(cx - 2, hy + 2, WAX[3]);
-    p.set(cx, hy + 2, WAX[3]);
-    p.set(cx + 1, hy + 2, WAX[3]);
-    for (let x = -2; x <= 1; x++) p.set(cx + x, hy + 11, x & 1 ? WAX[1] : WAX[3]);
-    // Scheitel
-    p.set(cx - 1, hy - 5, HAIR[1]);
-    p.set(cx, hy - 5, HAIR[1]);
-    p.set(cx - 1, hy - 4, HAIR[2]);
-    p.set(cx - 4, hy - 4, HAIR[1]);
-    p.set(cx + 3, hy - 4, HAIR[1]);
-    // der Schrei: Bögen zu beiden Seiten
-    for (const sx of [-1, 1]) {
-      for (let k = -2; k <= 2; k++) {
-        p.set(cx + sx * (6.6 - Math.abs(k) * 0.5) - 0.5, hy + 6 + k * 1.6, WAIL2);
-        p.set(cx + sx * (9 - Math.abs(k) * 0.8) - 0.5, hy + 6 + k * 2.2, WAIL1);
-        p.set(cx + sx * (11.6 - Math.abs(k) * 1.1) - 0.5, hy + 6 + k * 2.9, WAIL0);
-      }
-    }
-  } else {
-    // Haar: ein Vorhang bis auf die Brust – dazwischen ein einziges Auge
-    const hy = 9;
-    p.ball(cx, hy, 4.4, 5, WAX, 0.3);
-    p.ball(cx, hy - 1.5, 6, 5.4, HAIR, 0.3);
-    const lens = [9, 13, 16, 12, 17, 14, 18, 13, 16, 12, 15, 8];
-    lens.forEach((len, k) => {
-      const x = cx - 6 + k;
-      for (let j = 0; j < len + ((k + phase) & 1 ? 1 : 0); j++) {
-        const y = hy - 1 + j;
-        // eine Lücke gibt den Blick frei
-        if (k === 8 && j >= 1 && j <= 2) continue;
-        p.set(x, y, HAIR[(k * 2 + j) % 5 === 0 ? 3 : (k + (j >> 2)) % 3 === 0 ? 2 : 1]);
-      }
-    });
-    p.set(cx + 2, hy, DARK);
-    p.set(cx + 2, hy + 1, WAIL2);
-  }
-
-  p.outline(OUT);
-  return p;
-}
-
-/** Der Klageschrei: ein heulender Geisterschädel mit einem Schweif aus kaltem Feuer – er folgt dem Spieler. */
-function wailOrb(frame: number): Pix {
-  const p = new Pix(16, 16);
-  // Schweif: züngelt nach oben weg
-  const lick: [number, number][] = frame
-    ? [
-        [8, 3],
-        [9, 2],
-        [9, 1],
-        [10, 0],
-        [4, 4],
-        [3, 3],
-        [3, 2],
-        [12, 5],
-        [13, 4],
-      ]
-    : [
-        [7, 3],
-        [7, 2],
-        [6, 1],
-        [6, 0],
-        [11, 4],
-        [12, 3],
-        [12, 2],
-        [3, 5],
-        [2, 4],
-      ];
-  for (const [x, y] of lick) p.set(x, y, y < 2 ? WAIL0 : WAIL1);
-  p.disc(8, 9, 5.6, 5.4, WAIL0);
-  p.disc(8, 9, 4.6, 4.4, WAIL1);
-  p.disc(7.2, 8, 3, 2.4, WAIL2);
-  // Kiefer: schmaler als der Schädel
-  p.rect(5, 13, 6, 2, WAIL0);
-  p.rect(6, 13, 4, 1, WAIL1);
-  // Augenhöhlen und der schreiende Mund
-  p.rect(5, 7, 2, 3, OUT);
-  p.rect(9, 7, 2, 3, OUT);
-  p.set(4, 6, WAIL0);
-  p.set(11, 6, WAIL0);
-  p.disc(8, 12.4, 1.5, frame ? 2.2 : 1.8, OUT);
-  return p;
-}
-
 // ---------------------------------------------------------------- die Kette des Schinders
 
 /** Ein Kettenglied (zwei Stellungen im Wechsel). */
@@ -499,11 +305,6 @@ export function grauenSprites(): Record<string, Pix> {
   s.basilisk0 = basilisk(0, false);
   s.basilisk1 = basilisk(1, false);
   s.basiliskA = basilisk(0, true);
-  s.banshee0 = banshee(0, false);
-  s.banshee1 = banshee(1, false);
-  s.bansheeA = banshee(0, true);
-  s.wail0 = wailOrb(0);
-  s.wail1 = wailOrb(1);
   s.link0 = chainLink(0);
   s.link1 = chainLink(1);
   return s;

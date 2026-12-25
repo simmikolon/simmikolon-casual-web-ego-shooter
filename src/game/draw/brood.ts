@@ -134,7 +134,7 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       // er schaut dorthin, wohin er rennt
       flip = e.vx * rx + e.vz * rz > 0.3;
       if (e.act === 0 && e.state !== S_DYING) name = d.frames[Math.floor(time * 2.5 + e.seed) & 1];
-    } else if (e.type === 'basilisk' || e.type === 'banshee') {
+    } else if (e.type === 'basilisk') {
       if (e.state === S_RECOVER && e.t < 0.3) name = d.attack;
     }
     if (e.state === S_SPAWN && e.type === 'revenant' && e.lives === 0) {
@@ -313,11 +313,13 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       tmpL[1] += 0.08 + 0.1 * k;
       tmpL[2] += 0.05;
     } else if (e.type === 'banshee' && e.state !== S_DYING) {
-      // bleich leuchtet sie aus sich heraus; holt sie Luft, schwillt der Schein an
-      tmpL[0] += 0.1;
-      tmpL[1] += 0.12;
-      tmpL[2] += 0.2;
-      if (e.state === S_WINDUP) r.add.disc(rx, rz, e.x, y + d.h * 0.7, e.z, 0.6, KEEN[0], KEEN[1], KEEN[2], 0.3 * Math.min(1, e.t / d.windup));
+      // bleich leuchtet sie aus sich heraus; holt sie Luft, schwillt der Schein an, und zwar gleich: das ist die Warnung
+      // (steht sie dicht vor einem, blendet die Lampe des Spielers schon genug)
+      const far = clamp((camDist - 0.9) / 2.4, 0.3, 1),
+        k = e.state === S_WINDUP ? Math.min(1, (2.2 * e.t) / d.windup) : 0;
+      tmpL[0] += (0.34 + 0.24 * k) * far;
+      tmpL[1] += (0.38 + 0.3 * k) * far;
+      tmpL[2] += (0.46 + 0.38 * k) * far;
     } else if (e.type === 'basilisk' && (e.state === S_WINDUP || (e.state === S_RECOVER && e.act === 1 && e.t < 0.16))) {
       // sein Blick: eine Linie aus Glut vom Auge zum Ziel – sie schwillt an, flackert und gleißt im Schlag
       const ey = y + d.h * 0.8;
@@ -415,6 +417,13 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
         const k = e.state === S_WINDUP ? Math.min(1, e.t / d.windup) : 1 - e.t / 0.2;
         const m = muzzleOf(cam, man, rx, rz, e.x, y, e.z);
         r.add.disc(rx, rz, m.x, m.y, m.z, 0.24 + 0.4 * (e.state === S_WINDUP ? k : 1.5 - 0.5 * k), 1, 0.66, 0.2, (0.05 + 0.09 * k) * (k > 0.6 ? 0.82 + 0.18 * Math.sin(time * 44) : 1));
+      }
+    } else if (man && e.type === 'banshee') {
+      // sie holt Luft: in ihrem Mund wird es hell, und der Hof darum zieht sich zusammen – im Schrei zerspringt er
+      if (e.state === S_WINDUP || (e.state === S_RECOVER && e.t < 0.24)) {
+        const k = e.state === S_WINDUP ? Math.min(1, e.t / d.windup) : 1 - e.t / 0.24;
+        const m = muzzleOf(cam, man, rx, rz, e.x, y + lift, e.z);
+        r.add.disc(rx, rz, m.x, m.y, m.z, e.state === S_WINDUP ? 0.62 - 0.36 * k : 0.7 - 0.4 * k, KEEN[0], KEEN[1], KEEN[2], (0.1 + 0.2 * k) * (k > 0.6 ? 0.82 + 0.18 * Math.sin(time * 48) : 1));
       }
     } else if (man && e.type === 'leaper') {
       // geduckt zum Satz: die Augen glühen auf – jetzt zur Seite!

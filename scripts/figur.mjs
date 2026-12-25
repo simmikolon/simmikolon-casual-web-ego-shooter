@@ -176,6 +176,8 @@ function reel({ F }) {
     return t < 3.2 ? ['ziehen', 0, Math.floor(t * 12) & 7] : t < 5 ? ['sitz', 0, n('sitz', (t - 3.2) / 1.8), true] : ['einholen', 1, Math.floor(t * 15) % 6, true];
   });
   // (der Glöckner läutet am Seil; ist das Joch gebrochen, fällt ihm die Glocke über den Kopf, und er schlägt sie mit dem Klöppel)
+  // (das Klageweib holt Luft und schreit, mal so, mal so; ist der Schleier fort, verbirgt sie ihr Gesicht)
+  const weeps = has('taumel') && has('wirbel') && has('ball');
   const tolls = has('taumel') && !flies;
   if (tolls) {
     const n = (m, k) => Math.min(F.length(m) - 1, Math.floor(k * F.length(m)));
@@ -183,7 +185,8 @@ function reel({ F }) {
       const c = t % 1.6;
       return c < 0.7 ? [a, 0, n(a, c / 0.7), w] : c < 1.2 ? [b, 0, n(b, (c - 0.7) / 0.5), w] : ['bereit', 0, Math.floor(c * 6) & 3, w];
     };
-    cells.push(ring('hoch', 'hieb', false), ring('quer', 'schwung', true));
+    cells.push(ring('hoch', 'hieb', false), ring('quer', 'schwung', !weeps));
+    if (weeps) cells.push(ring('hoch', 'hieb', true), (t) => ['rennen', spin(t), Math.floor(t * 10) & 7, true]);
     cells.push((t) => (t % 1.6 < 1 ? ['taumel', 0, n('taumel', t % 1.6), true] : ['rennen', 0, Math.floor(t * 15) & 7, true]));
   } else if (has('hoch')) cells.push(chain([['hoch', 0.35], ['hieb', 0.5]], 1.6));
   if (has('quer') && !flies && !tolls) cells.push(chain([['quer', 0.35], ['schwung', 0.5]], 1.6));
@@ -199,7 +202,7 @@ function reel({ F }) {
   if (has('ball')) cells.push((t) => ['ball', spin(t), Math.floor(t * 12) % F.length('ball')]);
   Object.keys(F.all).filter((m) => /^tod|^hut/.test(m)).forEach((m, k) => cells.push((t) => {
     const c = (t + k * 0.7) % 3.2;
-    return c < 0.4 ? (flies ? flap(t, 1) : ['bereit', front(F, 'bereit'), 0]) : [m, k & 1, Math.min(F.length(m) - 1, Math.floor((c - 0.4) * 11)), (rises && t + k * 0.7 >= 3.2 && !/^(hut|todM)/.test(m)) || (tolls && m === 'todD')];
+    return c < 0.4 ? (flies ? flap(t, 1) : ['bereit', front(F, 'bereit'), 0]) : [m, k & 1, Math.min(F.length(m) - 1, Math.floor((c - 0.4) * 11)), (rises && t + k * 0.7 >= 3.2 && !/^(hut|todM)/.test(m)) || (tolls && !weeps && m === 'todD')];
   }));
   const shots = Array.from({ length: FRAMES }, (_, f) => cells.map((c) => {
     const [m, d, i, w] = c(f / FPS);

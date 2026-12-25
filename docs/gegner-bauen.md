@@ -1,7 +1,7 @@
 # Neue Gegner bauen
 
 So entstehen die gezeichneten Figuren: die Bande des Turmsturms (Schläger, Schütze, Söldner, Gardist, Brecher), der
-Ghul, der Koloss, der Speier, der Blähling, das Irrlicht, der Häscher, der Wicht, der Feuerteufel, die Blutschwinge, der Wiedergänger, der Schinder, der Glöckner und das Rippenmaul der Arenen – und so baut man die nächste. Niemand malt hier Einzelbilder: Eine Figur ist eine **Gliederpuppe** mit Skelett, Kleidung und einer Liste von
+Ghul, der Koloss, der Speier, der Blähling, das Irrlicht, der Häscher, der Wicht, der Feuerteufel, die Blutschwinge, der Wiedergänger, der Schinder, der Glöckner, das Klageweib und das Rippenmaul der Arenen – und so baut man die nächste. Niemand malt hier Einzelbilder: Eine Figur ist eine **Gliederpuppe** mit Skelett, Kleidung und einer Liste von
 Haltungen. Der Zeichner macht daraus Pixelbilder aus allen Richtungen, rund 500 bis 600 je Figur.
 
 Der Text geht vom Turm aus. Was bei einem Monster für die Arenen anders ist, steht gesammelt in
@@ -163,6 +163,7 @@ Fester Aufbau, wie in der Vorlage: Beine, Rumpf, Kopf, Waffe, Arme, Wunden. Die 
 | `p.limb(a, b, ra, rb, front, ramp, opt)` | Glied von a nach b, sich verjüngend | – |
 | `p.skin(a0, a1, b0, b1, bauch, bogen, ramp, opt)` | Haut zwischen zwei Kanten, durchscheinend | Kanten a0→a1 und b0→b1, Wölbung, Einzug am Saum |
 | `p.lathe(M, o, c, profil, ramp, opt)` | hohler Körper von der Drehbank: Glocke, Topf, Kelch | Profil als Liste von `[Höhe, Radius]` längs y; man sieht hinein |
+| `p.cloth(a0, a1, b0, b1, ramp, opt)` | ebener Flicken Stoff oder Haar | wie `skin`, nur ohne Wölbung und gut zweieinhalbmal so schnell: für Gewebe aus Hunderten davon |
 
 `M`, `o` sind Achsen und Ursprung des Körperteils: `H, hip` · `C, waist` · `N, neck` · `G, g` (Waffe) · `T, a` (Fuß) ·
 `kneeAxes(j, k, a, front), k` (Knie). Was am Oberkörper hängt, bekommt `C, waist` und geht dann bei jeder Haltung mit.
@@ -175,6 +176,8 @@ Fester Aufbau, wie in der Vorlage: Beine, Rumpf, Kopf, Waffe, Arme, Wunden. Die 
 - **`group`**: Teile einer Gruppe werfen keine Kante aufeinander. Gleicher Stoff = gleiche Nummer; soll sich etwas absetzen
   (Gürtel, Tasche), eine eigene.
 - **`clip`** schneidet weg: offener Kragen, Rockschoß, Mützenrand.
+- **`warp`** verzieht alles, was schon an der Figur hängt: `f` nennt zu jedem Ort den neuen und die Größe dort. So zerfließt eine Figur oder
+  verschwindet in einem Punkt, ohne dass ihre Zeichnung davon weiß. `clear` nimmt danach alles weg, etwa um nur Reste zu zeigen.
 - **`lathe`** gibt `tex` in `s.t` den Ort entlang des Profils: außen 0–1, innen −2 bis −1. `clip` bricht echte Löcher hinein. `rim: 0.3` lässt nur stehen, was
   auf dem Schirm am Umriss liegt: So werden aus Ringen Schallbögen, die aus jeder Richtung links und rechts stehen.
 - **Tuch** (Mantel, Schal, Bänder): eine Kette kurzer Glieder, deren Richtung `q.wind` und `q.wave` folgt; Höhe unten
@@ -199,8 +202,8 @@ Fester Aufbau, wie in der Vorlage: Beine, Rumpf, Kopf, Waffe, Arme, Wunden. Die 
 | `zerfall`, `haufen`, `aufstehen`, `toben` | 8 | 10, 12, 10, 8 | wer noch einmal aufsteht (Wiedergänger) |
 | `schleuder`, `drehung`, `wurf`, `ziehen`, `einholen` | 8, 8, 5, 8, 5 | 8, 5, 3, 8, 6 | wer etwas an einer Leine wirft und wieder einholt (Schinder) |
 | `sitz` | 8 | 8: hinfallen 0–1, dasitzen 2–5, aufstehen 6–7 | wen es auf den Hosenboden setzt (Schinder) |
-| `taumel` | 8 | 8 | wer die Fassung verliert (Blutschwinge, Glöckner mit der Glocke über dem Kopf) |
-| `flucht` | 8 | 16: 0–7 Spieler links, 8–15 rechts | wer wegrennt und zurückschaut (Feuerteufel, Glöckner) |
+| `taumel` | 8 | 8 | wer die Fassung verliert (Blutschwinge, Glöckner mit der Glocke über dem Kopf, Klageweib ohne Schleier) |
+| `flucht` | 8 | 16: 0–7 Spieler links, 8–15 rechts | wer wegrennt und zurückschaut (Feuerteufel, Glöckner, Klageweib) |
 
 Acht Richtungen für alles, was man von hinten sieht; drei für alles, wobei er den Spieler ansieht; fünf (gespiegelt) für
 Stürze. Eine neue Art Bewegung bekommt einen Namen in `MoveName` (`figur.ts`).
@@ -451,6 +454,24 @@ Jeder davon hat schon einmal Zeit gekostet:
   Vorgänger wie dessen kleiner Bruder. Höhe im Lauf messen (`sketch(…).ay / 64`), nicht aufrecht, und `K` danach wählen: gut drei Viertel
   von `h` sollten es sein. Mit `K` wachsen auch die Schrittlängen in `stride`. Was über 140 Punkte hoch reicht (ein Beil über dem Kopf), schneidet die
   Leinwand in `puppe.ts` ab (`UP`).
+- **Haar aus Gliedern sieht aus wie Tentakel.** Einzelne Strähnen, jede für sich gezeichnet, bekommen jede ihren eigenen Umriss. Beim Klageweib sind es
+  Bahnen (`drift` rechnet eine, `weave` spannt Flicken dazwischen), alle in *einer* Gruppe, die erst an den Enden ausfransen. Lose Haare nur wenige und kurz,
+  sonst sind es Drähte.
+- **Haar und Stoff haben ein Ziel.** `lp` sagt, wohin es sie zieht: beim Luftholen zum Mund hin, beim Schrei nach hinten, beim Treiben hinterher. Damit erzählt
+  der Umriss, was sie tut, noch ehe man das Gesicht sieht. Am Boden muss der Zug kräftig nach unten gehen, sonst steht einer Toten das Haar zu Berge.
+- **Hunderte Flicken kosten Zeit.** Hemd, Schleier und Haar aus `skin` brauchen 6,2 ms je Bild. Der kürzere Weg für ebene Stücke (`cloth`) macht daraus 2,9 ms.
+  Er ist mit Absicht ein eigener Aufruf: Von selbst angewandt, änderte er einzelne Bildpunkte an der Blutschwinge.
+- **Wer den Kopf senkt, verbirgt die Warnung.** Zum zweiten Luftholen krümmte sich das Klageweib erst mit dem Gesicht nach unten. Schleier und Haar lagen über dem
+  Mund, und das Leuchten sah niemand. Jetzt schaut sie dabei von unten herauf,
+  und der Schein aus dem Mund fällt aufs Haar ringsum (`shine`). Ebenso der Leib: Im Ausholen steht sie dem Spieler gerade gegenüber, die Drehung
+  kommt erst mit dem Schrei.
+- **Was leuchtet, leuchtet durch den Kopf.** Tropfen (`drops`) malt der Zeichner über alles. Tränen vor dem Gesicht sah man deshalb auch von hinten. `hide: true`
+  lässt sie hinter dem verschwinden, was vor ihnen liegt.
+- **Trümmer, die weit hinten liegen, hängen in der Luft.** Man sieht die Figuren von leicht oben, und das Bild steht senkrecht in der Welt: Was zwei Schritt hinter
+  dem Fußpunkt liegt, rutscht auf Kopfhöhe. Bruchstücke dürfen schnell losfliegen, aber nicht weit kommen (`flutter` im Klageweib: höchstens 24 Punkte). Und jedes
+  muss vor dem letzten Bild gelandet sein, denn das bleibt stehen.
+- **Ein helles Tuch mit dunklem Rand ist ein Auge.** Das Taschentuch vor dem Mund sah aus der Ferne aus wie ein starrender Zyklop. Größer, mit dünnerem Rand und
+  Zipfeln, ist es ein Tuch.
 - **Zwei Drehungen, eine Richtung.** Erst kreist der Haken über dem Kopf, dann dreht sich der ganze Kerl. Läuft das eine links- und das andere
   rechtsherum, ist der Schwung weg, obwohl jedes Bild für sich stimmt. Nebeneinander im Film ansehen.
 
@@ -466,7 +487,7 @@ Jeder davon hat schon einmal Zeit gekostet:
 - [ ] für ein Monster der Arenen umgekehrt: erst alles einbauen, *ohne* es in `rules/arena.ts` und `SQUADS` einzutragen. Dann muss der
       ganze Rauchtest „ok“ sein. Danach eintragen; abweichen dürfen nur noch `sim-*` und `bild-*` der Arenen
 - [ ] `npm run figur -- blick <typ>`: Kommt im Kampf auch vor, was gezeichnet ist?
-- [ ] Szenario in `scripts/szenarien/` (Muster: `rippenmaul.mjs`, `ghul.mjs`, `koloss.mjs`, `speier.mjs`, `blaehling.mjs`, `irrlicht.mjs`, `haescher-bild.mjs`, `wicht.mjs`, `feuerteufel-bild.mjs`, `blutschwinge-bild.mjs`, `wiedergaenger-bild.mjs`, `schinder-bild.mjs`, `gloeckner-bild.mjs`): Regel, Lücke, betäubt mitten im Angriff, jeder Tod, Zoo
+- [ ] Szenario in `scripts/szenarien/` (Muster: `rippenmaul.mjs`, `ghul.mjs`, `koloss.mjs`, `speier.mjs`, `blaehling.mjs`, `irrlicht.mjs`, `haescher-bild.mjs`, `wicht.mjs`, `feuerteufel-bild.mjs`, `blutschwinge-bild.mjs`, `wiedergaenger-bild.mjs`, `schinder-bild.mjs`, `gloeckner-bild.mjs`, `klageweib-bild.mjs`): Regel, Lücke, betäubt mitten im Angriff, jeder Tod, Zoo
 - [ ] README ergänzt
 - [ ] einmal selbst gespielt und **gehört**: `?modus=turm&etage=0`
 
@@ -501,7 +522,7 @@ Jeder davon hat schon einmal Zeit gekostet:
   | `dev/sim.ts` | was die Auswertung über seine Regel wissen soll |
 
   Vorzeichen „Morsch“ (`brood.ts` und `rules/arena.ts`): Wer viel aushält, steht dort neben Koloss und Schinder.
-- **Einen alten Gegner ersetzen** (Muster: der Ghul, `art/ghul.ts`, Typ `grunt`, der Koloss, `art/koloss.ts`, Typ `brute`, der Speier, `art/speier.ts`, Typ `spitter`, der Blähling, `art/blaehling.ts`, Typ `bloater`, das Irrlicht, `art/irrlicht.ts`, Typ `skull`, der Häscher, `art/haescher.ts`, Typ `leaper`, der Wicht, `art/wicht.ts`, Typ `imp`, der Feuerteufel, `art/feuerteufel.ts`, Typ `pyro`, die Blutschwinge, `art/blutschwinge.ts`, Typ `bat`, der Wiedergänger, `art/wiedergaenger.ts`, Typ `revenant`, der Schinder, `art/schinder.ts`, Typ `flayer`, und der Glöckner, `art/gloeckner.ts`, Typ `ringer`). Viele Arten der Brut haben noch feste Bilder aus
+- **Einen alten Gegner ersetzen** (Muster: der Ghul, `art/ghul.ts`, Typ `grunt`, der Koloss, `art/koloss.ts`, Typ `brute`, der Speier, `art/speier.ts`, Typ `spitter`, der Blähling, `art/blaehling.ts`, Typ `bloater`, das Irrlicht, `art/irrlicht.ts`, Typ `skull`, der Häscher, `art/haescher.ts`, Typ `leaper`, der Wicht, `art/wicht.ts`, Typ `imp`, der Feuerteufel, `art/feuerteufel.ts`, Typ `pyro`, die Blutschwinge, `art/blutschwinge.ts`, Typ `bat`, der Wiedergänger, `art/wiedergaenger.ts`, Typ `revenant`, der Schinder, `art/schinder.ts`, Typ `flayer`, der Glöckner, `art/gloeckner.ts`, Typ `ringer`, und das Klageweib, `art/klageweib.ts`, Typ `banshee`). Viele Arten der Brut haben noch feste Bilder aus
   `art/sprites.ts`. Wer nur ihr Aussehen erneuern will, lässt Typ, Zahlen und Verhalten stehen und tauscht das Bild:
 
   1. In `ENEMIES` `drawn: true`, `frames: ['', '']`, `attack: ''` und die Blutfarbe `gore` (sie färbt auch das Licht beim Erscheinen,
