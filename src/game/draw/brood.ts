@@ -54,6 +54,11 @@ export function broodLights(g: Game, L: LightSet, time: number): void {
     } else if (e.type === 'revenant' && e.state === S_DOWN && e.t > DOWN_TIME - DOWN_STIR) {
       const k = (e.t - (DOWN_TIME - DOWN_STIR)) / DOWN_STIR;
       L.add(e.x, e.y + 0.3, e.z, 2.4, 0.3 * k, 0.8 * k, 0.45 * k);
+    } else if (e.type === 'revenant' && e.lives === 0 && e.state !== S_DYING && e.state !== S_DOWN) {
+      // der Kopf sitzt nicht mehr, wo er hingehört: dort schlägt das Leichenlicht heraus
+      // (steht er dicht vor einem, blendet die Lampe des Spielers schon genug)
+      const f = (0.3 + 0.05 * Math.sin(time * 13 + e.seed * 5)) * clamp((Math.hypot(e.x - g.x, e.z - g.z) - 0.6) / 2.4, 0.15, 1);
+      L.add(e.x, e.y + 1, e.z, 2.2, 0.3 * f, 0.9 * f, 0.5 * f);
     } else if (e.type === 'pyro' && e.state !== S_DYING) {
       // sein Pfahl brennt wie eine Fackel; holt er aus, wächst der Feuerball über seinem Kopf
       const k = e.state === S_WINDUP ? Math.min(1, e.t / e.def.windup) : 0;
@@ -129,9 +134,6 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       // er schaut dorthin, wohin er rennt
       flip = e.vx * rx + e.vz * rz > 0.3;
       if (e.act === 0 && e.state !== S_DYING) name = d.frames[Math.floor(time * 2.5 + e.seed) & 1];
-    } else if (e.type === 'revenant') {
-      // ein Haufen Gebein – zuletzt zuckt es darin
-      if (e.state === S_DOWN) name = e.t > DOWN_TIME - DOWN_STIR && Math.floor(time * 13) & 1 ? 'revenantD1' : 'revenantD0';
     } else if (e.type === 'flayer') {
       // er schwingt den Haken über dem Kopf – und holt ihn mit vorgerecktem Arm wieder ein
       if (e.act === 1 && e.state === S_WINDUP) name = 'flayerH';
@@ -140,12 +142,10 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       if (e.state === S_RECOVER && e.t < 0.3) name = d.attack;
     }
     if (e.state === S_SPAWN && e.type === 'revenant' && e.lives === 0) {
-      // das Gebein fügt sich zusammen: er richtet sich aus dem Haufen auf
+      // das Gebein fügt sich zusammen (die Bilder: bande.ts)
       const k = Math.min(1, e.t / e.spawnT);
-      if (k < 0.4) name = 'revenantD1';
-      else sh = 0.5 + 0.5 * ((k - 0.4) / 0.6);
-      glow = 0.6 * (1 - k);
-      r.add.disc(rx, rz, e.x, e.y + d.h * 0.35, e.z, d.w * (0.9 - k * 0.3), GRAVE[0], GRAVE[1], GRAVE[2], (1 - k) * 0.5);
+      glow = 0.25 * (1 - k);
+      r.add.disc(rx, rz, e.x, e.y + d.h * 0.35, e.z, d.w * (0.9 - k * 0.3), GRAVE[0], GRAVE[1], GRAVE[2], (1 - k) * 0.32);
     } else if (e.state === S_SPAWN && d.human) {
       // ein Mensch tritt nicht aus dem Licht: er steht einfach in der Tür
       alpha = Math.min(1, e.t / e.spawnT);
@@ -251,7 +251,23 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
     } else if (e.type === 'revenant' && e.state === S_DOWN && e.t > DOWN_TIME - DOWN_STIR) {
       // es zuckt im Gebein: gleich steht er wieder
       const k = (e.t - (DOWN_TIME - DOWN_STIR)) / DOWN_STIR;
-      r.add.disc(rx, rz, e.x, y + 0.22, e.z, 0.3 + 0.3 * k, GRAVE[0], GRAVE[1], GRAVE[2], (0.12 + 0.3 * k) * (0.7 + 0.3 * Math.sin(time * 30)));
+      r.add.disc(rx, rz, e.x, y + 0.22, e.z, 0.42 + 0.33 * k, GRAVE[0], GRAVE[1], GRAVE[2], (0.24 + 0.4 * k) * (0.7 + 0.3 * Math.sin(time * 30)));
+      // (der Haufen dreht sich nicht mit: das Zucken muss man auch sehen, wenn die Augen wegschauen)
+      const b = (0.35 + 0.65 * k) * (0.6 + 0.4 * Math.sin(time * 30));
+      tmpL[0] += 0.08 + 0.35 * b;
+      tmpL[1] += 0.13 + 1.25 * b;
+      tmpL[2] += 0.11 + 0.7 * b;
+    } else if (e.type === 'revenant' && e.state !== S_DYING) {
+      // rostiges Eisen im Dunkeln: das Leichenlicht in ihm hebt ihn ab – und schlägt es ihm aus dem Hals, noch mehr
+      // (aus der Nähe weniger: im Schein der Lampe läuft blankes Eisen sonst ins Weiße)
+      const far = clamp((camDist - 0.8) / 2.2, 0, 1),
+        bare = e.lives === 0 && e.state !== S_DOWN;
+      // (und von weitem mehr: dort ist er klein, und Rost auf Pflaster sieht man kaum)
+      const k = (bare ? 1.4 : 1) * (0.4 + 0.6 * far + 1.5 * clamp((camDist - 2.6) / 3.4, 0, 1)),
+        dim = lerp(bare ? 0.72 : 0.84, 1, far);
+      tmpL[0] = tmpL[0] * dim + 0.08 * k;
+      tmpL[1] = tmpL[1] * dim + 0.13 * k;
+      tmpL[2] = tmpL[2] * dim + 0.11 * k;
     } else if (e.type === 'alb' && e.state === S_WINDUP) {
       // er zeigt sich zum Hieb: die Augen glühen auf
       r.add.disc(rx, rz, e.x, y + d.h * 0.72, e.z, 0.4, 1, 0.12, 0.2, 0.28 * Math.min(1, e.t / d.windup));

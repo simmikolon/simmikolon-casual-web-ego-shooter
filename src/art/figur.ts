@@ -42,10 +42,10 @@ export interface Pose {
   gp: V3;
   gr: V3;
   gm: number;
-  /** ... und die zweite Waffe in der Linken, im selben Raum (nur wer zwei trägt: Build.pair; Speier: die Winkel seiner Flügel; Feuerteufel: was an ihm brennt) */
+  /** ... und die zweite Waffe in der Linken, im selben Raum (nur wer zwei trägt: Build.pair; Speier: die Winkel seiner Flügel; Feuerteufel: was an ihm brennt; Wiedergänger: lr dreht den Schild, lp ist der Schwung, mit dem ihm der eigene Kopf in der Hand hängt) */
   lp: V3;
   lr: V3;
-  /** 1 = beide stecken in den Holstern; Ghul: der Kopf ist ab (er fliegt dort, wo sonst die Waffe ist: gp, gr); Koloss: der Grabstein ist entzwei (obere Hälfte: lp, lr); Speier und Blähling: was ihm fehlt, Irrlicht, Wicht und Feuerteufel: was entzwei ist (Summe, siehe dort) */
+  /** 1 = beide stecken in den Holstern; Ghul: der Kopf ist ab (er fliegt dort, wo sonst die Waffe ist: gp, gr); Koloss: der Grabstein ist entzwei (obere Hälfte: lp, lr); Wiedergänger: 1 = der Helm ist ab (er liegt bei lp, lr), 2 = der Schild hängt am toten Arm, 4 = der Schlag kommt von links; Speier und Blähling: was ihm fehlt, Irrlicht, Wicht und Feuerteufel: was entzwei ist (Summe, siehe dort) */
   stowed: number;
   /** freie Hände (hm: 0 = im Raum der Figur, 1 = am Oberkörper) und wie weit sie an der Waffe sind (1 = greifen zu) */
   hl: V3;
@@ -59,19 +59,19 @@ export interface Pose {
   /** Tuchenden: Zug (Raum der Figur) und Phase des Flatterns */
   wind: V3;
   wave: number;
-  /** Finger am Abzug, Mündungsfeuer (0 = keins, sonst Gestalt 1..3; 4..6 = dasselbe aus der Linken), Wunden (Radius), Blut in der Luft */
+  /** Finger am Abzug, Mündungsfeuer (0 = keins, sonst Gestalt 1..3; 4..6 = dasselbe aus der Linken; Wiedergänger: 1 = sein Licht glimmt nur, 2 = es lodert), Wunden (Radius), Blut in der Luft */
   fire: number;
   hurt: number;
   spray: number;
   /** 1 = tot: was an ihm leuchtet, ist aus */
   off: number;
-  /** Flinte: wie weit der Vorderschaft zurückgezogen ist – bzw. wie weit sie aufgeklappt ist (0..1); Uzis: 1 = die Magazine sind heraus; Rippenmaul: so weit klafft die Brust; Ghul und Koloss: der Kiefer; Speier: so hoch steht ihm die Galle; Feuerteufel: so groß ist sein Feuerball; Blähling: so prall ist er; Häscher und Wicht: so weit ist das Maul offen; Irrlicht: so weit ist der Rachen offen */
+  /** Flinte: wie weit der Vorderschaft zurückgezogen ist – bzw. wie weit sie aufgeklappt ist (0..1); Uzis: 1 = die Magazine sind heraus; Rippenmaul: so weit klafft die Brust; Ghul und Koloss: der Kiefer; Speier: so hoch steht ihm die Galle; Feuerteufel: so groß ist sein Feuerball; Blähling: so prall ist er; Häscher und Wicht: so weit ist das Maul offen; Irrlicht: so weit ist der Rachen offen; Wiedergänger: der Kiefer – und wo solo ≥ 3 ist, wie weit er zerfallen oder wieder aufgestanden ist */
   slide: number;
-  /** 1 = angeschlagen: die Rüstung ist zerschossen, ein Horn, ein Arm, ein Flügel, ein Reifen, der Spund, der Maulkorb oder der Pfahl ab; Wicht: seine zweite Wuchsform (einäugig, welkes Laub) */
+  /** 1 = angeschlagen: die Rüstung ist zerschossen, ein Horn, ein Arm, ein Flügel, ein Reifen, der Spund, der Maulkorb oder der Pfahl ab; Wicht: seine zweite Wuchsform (einäugig, welkes Laub); Wiedergänger: zum zweiten Mal aufgestanden, den Kopf in der Hand */
   worn: number;
-  /** Doppelflinte: zwei frische Patronen in der Linken; Koloss: 1 = der Stein steckt in der Erde */
+  /** Doppelflinte: zwei frische Patronen in der Linken; Koloss: 1 = der Stein steckt in der Erde; Wiedergänger: so sehr zittert sein Gebein */
   shells: number;
-  /** 1 = nur sein Hut: der fliegt davon (Ghul: sein linker Arm, Koloss: ein Fassreifen, Speier: ein Flügel, Blähling: der Spund, Häscher: der Maulkorb, Feuerteufel: das brennende Ende vom Pfahl – und 2: sein Feuerball); sonst 2 = in der Mitte durchgerissen, die untere Hälfte steht wie trail */
+  /** 1 = nur sein Hut: der fliegt davon (Ghul: sein linker Arm, Koloss: ein Fassreifen, Speier: ein Flügel, Blähling: der Spund, Häscher: der Maulkorb, Feuerteufel: das brennende Ende vom Pfahl – und 2: sein Feuerball); sonst 2 = in der Mitte durchgerissen, die untere Hälfte steht wie trail. Wiedergänger: 1 = was liegen bleibt, 3 = er zerfällt (oder liegt schon), 4 = er steht wieder auf, 5 = es sprengt ihn, 6 = es sprengt sein Gebein */
   solo: number;
   /** Schlag: aus dieser Haltung kam die Waffe – dazwischen steht ihr Schweif in der Luft */
   trail: Pose | null;
@@ -421,6 +421,11 @@ export type MoveName =
   | 'sturz'
   | 'krallen'
   | 'taumel'
+  | 'toben'
+  | 'maehen'
+  | 'zerfall'
+  | 'haufen'
+  | 'aufstehen'
   | 'hut';
 /** Eine Bewegung: aus welchen Richtungen es sie gibt und ihre Bilder. */
 export interface Move {

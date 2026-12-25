@@ -1,6 +1,6 @@
-// Das Grauen: die zweite neue Brut – Wiedergänger, Alb, Basilisk, Klageweib und Schinder – samt
-// Klageschrei, Haken und Kette. Düsterer als die erste: Rost, Gebein, Leichenblässe und Blut.
-// Wie alle Grafiken entsteht auch das hier aus Code.
+// Das Grauen: die zweite neue Brut – Alb, Basilisk, Klageweib und Schinder – samt Klageschrei, Haken
+// und Kette. Düsterer als die erste: Rost, Gebein, Leichenblässe und Blut. (Der Wiedergänger gehört
+// dazu, ist aber eine gezeichnete Figur: wiedergaenger.ts.) Wie alle Grafiken entsteht auch das hier aus Code.
 import { Pix, ramp, emi, hex } from '../gfx/pix';
 import { clamp, lerp } from '../core/util';
 
@@ -11,12 +11,6 @@ const BONE = ramp('#2d2438', '#5b4d63', '#9a8c8f', '#d1c4ae', '#f2ead3');
 /** kaltes, angelaufenes Eisen – und der Rost darauf */
 const IRON = ramp('#0b0d14', '#1a2030', '#2f3a4d', '#4d5d73', '#7a8c9e', '#b3c2cc');
 const RUST = [hex('#5a2a14'), hex('#8a4420'), hex('#b5622c')];
-/** vermodertes Tuch des Wiedergängers */
-const SHROUD = ramp('#06100f', '#0c201e', '#143330', '#1e4a44', '#2b635a');
-/** Leichenlicht: glimmt in seinem Helm und zwischen den Rippen */
-const G0 = emi('#1f8f52');
-const G1 = emi('#5dff9a');
-const G2 = emi('#dcffe8');
 /** der Alb: Nacht mit einem Hauch Violett, damit die Gestalt noch zu lesen ist */
 const NIGHT = ramp('#040308', '#090712', '#110e20', '#1b1632', '#28204a', '#3a2f68');
 const FANG = emi('#fff6ea');
@@ -40,189 +34,6 @@ const HIDE = ramp('#14171a', '#2a3236', '#46524f', '#687a70', '#8fa28f', '#b9c7a
 const SACK = ramp('#2e2416', '#54432a', '#7d6640', '#a68b5b', '#c9b07e');
 const APRON = ramp('#1a0e0a', '#33190f', '#522a17', '#734022', '#946033');
 const GORE = [hex('#5c0a12'), hex('#8f121b'), hex('#c4202a')];
-
-// ---------------------------------------------------------------- Wiedergänger
-
-/** Ein Schwert von (x0,y0) am Griff bis (x1,y1) an der Spitze: schartig, mit Rostflecken. */
-function sword(p: Pix, x0: number, y0: number, x1: number, y1: number): void {
-  const dx = x1 - x0,
-    dy = y1 - y0;
-  const l = Math.hypot(dx, dy) || 1;
-  const ux = dx / l,
-    uy = dy / l;
-  // Klinge: zwei Pixel breit, die Schneide hell
-  for (let t = 0; t <= l; t += 0.5) {
-    const x = x0 + ux * t,
-      y = y0 + uy * t;
-    const k = Math.floor(t);
-    p.set(x, y, k % 7 === 5 ? RUST[1] : IRON[4]);
-    if (t < l - 1.5) p.set(x - uy, y + ux, k % 5 === 3 ? RUST[0] : IRON[2]);
-  }
-  p.set(x1, y1, IRON[5]);
-  // Parierstange und Knauf
-  for (let k = -2; k <= 2; k++) p.set(x0 - uy * k, y0 + ux * k, k === 0 ? IRON[3] : RUST[2]);
-  p.set(x0 - ux * 1.2, y0 - uy * 1.2, IRON[1]);
-  p.set(x0 - ux * 2.2, y0 - uy * 2.2, RUST[1]);
-}
-
-/** Helm mit Sehschlitz, darunter der Kiefer. lit: 0 = erloschen, 1 = glimmt, 2 = lodert. */
-function helm(p: Pix, cx: number, cy: number, lit: number, tilt = 0): void {
-  p.ball(cx, cy, 5.3, 5.6, IRON, 0.5);
-  // Kamm
-  p.rect(cx - 0.5 + tilt, cy - 7, 1, 3, IRON[3]);
-  p.set(cx - 0.5 + tilt, cy - 7, IRON[5]);
-  // Rost und Scharten
-  p.set(cx + 3, cy - 3, RUST[1]);
-  p.set(cx + 2, cy - 4, RUST[0]);
-  p.set(cx - 4, cy + 1, RUST[0]);
-  p.set(cx - 2, cy - 4, IRON[5]);
-  // Sehschlitz
-  p.rect(cx - 4, cy, 8, 2, DARK);
-  p.rect(cx - 1, cy - 1, 2, 5, IRON[4]);
-  p.rect(cx, cy - 1, 1, 5, IRON[2]);
-  if (lit > 0) {
-    const g = lit > 1 ? G2 : G1;
-    p.rect(cx - 4, cy, 2, 2, lit > 1 ? G1 : G0);
-    p.rect(cx + 2, cy, 2, 2, lit > 1 ? G1 : G0);
-    p.set(cx - 3, cy, g);
-    p.set(cx + 2, cy, g);
-  }
-  // der Rand des Helms, darunter der Kiefer
-  for (let x = -4; x <= 3; x++) p.set(cx + x, cy + 4, x < -1 ? IRON[3] : IRON[1]);
-  p.rect(cx - 3, cy + 5, 6, 2, BONE[2]);
-  for (let x = -3; x < 3; x++) p.set(cx + x, cy + 5, x & 1 ? MAW : BONE[4]);
-  p.set(cx - 3, cy + 6, BONE[1]);
-  p.set(cx + 2, cy + 6, BONE[1]);
-}
-
-/**
- * Wiedergänger: ein Toter in rostiger Rüstung, im Helm glimmt Leichenlicht. Fällt er, liegt er nur
- * eine Weile – dann steht er wieder auf. strike = er holt mit dem Schwert aus.
- */
-function revenant(phase: number, strike: boolean): Pix {
-  const p = new Pix(32, 40);
-  const cx = 15;
-  const bob = strike ? 0 : phase;
-
-  // Beine: Knochen in Beinschienen
-  for (const sx of [-1, 1]) {
-    const lift = !strike && (sx < 0 ? phase : 1 - phase) ? 1 : 0;
-    const lx = cx + sx * 3.5;
-    p.capsule(lx, 28, lx + sx * 0.4, 33 - lift, 1.3, 1.1, BONE.slice(1, 4));
-    p.capsule(lx + sx * 0.4, 33 - lift, lx + sx * 0.4, 36 - lift, 2, 1.7, IRON.slice(1, 5));
-    p.set(lx + sx * 0.4 - 0.5, 34 - lift, RUST[1]);
-    p.rect(lx - 2, 37 - lift, 4, 2, IRON[2]);
-    p.set(lx - 2 + (sx > 0 ? 3 : 0), 38 - lift, IRON[4]);
-    p.set(lx - 2 + (sx > 0 ? 0 : 3), 37 - lift, IRON[3]);
-  }
-
-  // linker Arm hängt: Knochen, die Hand eine Klaue
-  {
-    const hy = 29 + bob + (phase ? -1 : 0);
-    p.capsule(cx - 7, 17 + bob, cx - 9.5, 23 + bob, 1.3, 1.1, BONE.slice(1, 5));
-    p.capsule(cx - 9.5, 23 + bob, cx - 9, hy, 1.1, 1, BONE.slice(1, 5));
-    for (let k = -1; k <= 1; k++) {
-      p.set(cx - 9.5 + k * 1.5, hy + 2, BONE[4]);
-      p.set(cx - 9.5 + k * 1.5, hy + 3, BONE[3]);
-    }
-  }
-
-  // Brustkorb: eine dunkle Höhle, davor die Rippen – dahinter glimmt es
-  const ty = 20 + bob;
-  p.ball(cx, ty, 5.6, 6, [DARK, hex('#12101c'), hex('#1c1a2a')], 0.4);
-  for (let k = 0; k < 4; k++) {
-    const y = ty - 4 + k * 2;
-    const hw = 4 - (k === 3 ? 1 : 0);
-    for (let x = -hw; x <= hw - 1; x++) p.set(cx + x, y, x < -1 ? BONE[4] : x > 0 ? BONE[2] : BONE[1]);
-  }
-  p.rect(cx - 1, ty - 1, 2, 2, G0);
-  p.set(cx - 1, ty - 1, G1);
-  p.set(cx, ty + 1, G0);
-
-  // zerschlissener Waffenrock unter dem Gürtel
-  const hem = [0, 2, 1, 3, 1, 0, 2, 1];
-  for (let y = 25; y < 33; y++) {
-    const t = (y - 25) / 7;
-    const hw = lerp(5, 6.6, t);
-    for (let x = Math.ceil(cx - hw - 0.5); x <= Math.floor(cx + hw - 0.5); x++) {
-      if (y > 29 + hem[(x + phase * 3) & 7]) continue;
-      const nx = (x + 0.5 - cx) / hw;
-      let i = nx < -0.5 ? 4 : nx < 0 ? 3 : nx < 0.5 ? 2 : 1;
-      if ((x + (y >> 1)) % 4 === 0) i--;
-      p.set(x, y + bob, SHROUD[clamp(i, 0, 4)]);
-    }
-  }
-  for (let x = -5; x <= 4; x++) p.set(cx + x, 25 + bob, x < -1 ? IRON[4] : IRON[2]);
-  p.rect(cx - 1, 25 + bob, 2, 2, RUST[2]);
-
-  // Schulterstücke
-  for (const sx of [-1, 1]) {
-    p.ball(cx + sx * 6.5, 15.5 + bob, 3.2, 2.8, IRON, 0.4);
-    p.set(cx + sx * 7.5 - 0.5, 16 + bob, RUST[1]);
-    p.set(cx + sx * 8.5 - 0.5, 13 + bob, IRON[4]);
-  }
-
-  // rechter Arm führt das Schwert
-  if (strike) {
-    p.capsule(cx + 7, 16, cx + 11, 17.5, 1.4, 1.2, BONE.slice(1, 5));
-    p.capsule(cx + 11, 17.5, cx + 11.5, 12.5, 1.2, 1.1, BONE.slice(1, 5));
-    sword(p, cx + 11.5, 10.5, cx + 15.5, 0.5);
-    p.rect(cx + 10.5, 10, 3, 2, BONE[3]);
-  } else {
-    const hy = 26 + bob;
-    p.capsule(cx + 7, 17 + bob, cx + 9.5, 22 + bob, 1.4, 1.2, BONE.slice(1, 5));
-    p.capsule(cx + 9.5, 22 + bob, cx + 10.5, hy, 1.2, 1.1, BONE.slice(1, 5));
-    sword(p, cx + 11, hy + 1.5, cx + 15, hy + 12.5 - (phase ? 1 : 0));
-    p.rect(cx + 9.5, hy, 3, 2, BONE[3]);
-  }
-
-  helm(p, cx, 7 + bob, strike ? 2 : 1);
-
-  p.outline(OUT);
-  return p;
-}
-
-/**
- * Der gefallene Wiedergänger: ein Haufen Gebein, der Helm obenauf, das Schwert steckt wie ein
- * Grabkreuz im Boden. stir = das Leichenlicht flackert wieder auf – gleich steht er auf.
- */
-function revenantDown(stir: boolean): Pix {
-  const p = new Pix(32, 40);
-  // das Schwert als Kreuz
-  sword(p, 23, 26, 23, 38);
-  // Knochen kreuz und quer
-  p.capsule(6, 36, 16, 38, 1.2, 1.1, BONE.slice(1, 5));
-  p.capsule(11, 38, 21, 35, 1.2, 1.1, BONE.slice(1, 4));
-  p.capsule(17, 37, 27, 38, 1.2, 1, BONE.slice(1, 5));
-  for (const [x, y] of [
-    [5, 36],
-    [16, 39],
-    [27, 38],
-    [21, 34],
-  ]) {
-    p.set(x, y, BONE[4]);
-    p.set(x + 1, y - 1, BONE[3]);
-  }
-  // Rippenbogen und ein Fetzen Tuch
-  for (let k = 0; k < 3; k++) {
-    p.set(15 + k * 2, 33, BONE[3]);
-    p.set(16 + k * 2, 32, BONE[4]);
-    p.set(16 + k * 2, 34, BONE[2]);
-  }
-  for (let x = 13; x < 22; x++) for (let y = 35; y < 38; y++) if ((x * 3 + y) % 4 !== 0) p.set(x, y, SHROUD[(x + y) % 3 === 0 ? 3 : 2]);
-  // der Helm liegt schief obenauf
-  helm(p, 10, 30, stir ? 2 : 1, -1);
-  if (stir) {
-    // es steigt wieder in ihm auf
-    p.set(6, 22, G0);
-    p.set(13, 20, G1);
-    p.set(17, 28, G0);
-    p.set(9, 19, G0);
-    p.set(19, 31, G1);
-  }
-  p.outline(OUT);
-  return p;
-}
 
 // ---------------------------------------------------------------- Alb
 
@@ -904,11 +715,6 @@ function chainLink(turn: number): Pix {
 
 export function grauenSprites(): Record<string, Pix> {
   const s: Record<string, Pix> = {};
-  s.revenant0 = revenant(0, false);
-  s.revenant1 = revenant(1, false);
-  s.revenantA = revenant(0, true);
-  s.revenantD0 = revenantDown(false);
-  s.revenantD1 = revenantDown(true);
   s.alb0 = alb(0, false);
   s.alb1 = alb(1, false);
   s.albA = alb(0, true);

@@ -1,7 +1,7 @@
 # Neue Gegner bauen
 
 So entstehen die gezeichneten Figuren: die Bande des Turmsturms (Schläger, Schütze, Söldner, Gardist, Brecher), der
-Ghul, der Koloss, der Speier, der Blähling, das Irrlicht, der Häscher, der Wicht, der Feuerteufel, die Blutschwinge und das Rippenmaul der Arenen – und so baut man die nächste. Niemand malt hier Einzelbilder: Eine Figur ist eine **Gliederpuppe** mit Skelett, Kleidung und einer Liste von
+Ghul, der Koloss, der Speier, der Blähling, das Irrlicht, der Häscher, der Wicht, der Feuerteufel, die Blutschwinge, der Wiedergänger und das Rippenmaul der Arenen – und so baut man die nächste. Niemand malt hier Einzelbilder: Eine Figur ist eine **Gliederpuppe** mit Skelett, Kleidung und einer Liste von
 Haltungen. Der Zeichner macht daraus Pixelbilder aus allen Richtungen, rund 500 bis 600 je Figur.
 
 Der Text geht vom Turm aus. Was bei einem Monster für die Arenen anders ist, steht gesammelt in
@@ -67,6 +67,7 @@ beim Start also nichts. Ist der Atlas voll, fliegen die Bilder hinaus und werden
 | `… -- szene medic kampf` (`treffer`, `tod`) | im Spiel gefilmt: GIF und dazu ein Bogen aus Einzelbildern |
 | `… --arena hoelle` | in dieser Arena statt im Turm; Vorgabe für alles, was nicht zur Bande gehört: `gruft` |
 | `… --oben 0` | Bildausschnitt ab dem oberen Rand: für alles, was fliegt |
+| `… -- blick medic --start "e.lives = 0"` | was man im Kampf von ihm sieht, auf Wunsch in einem bestimmten Zustand; `e` = jeder der drei |
 | `… --sek 9 --start "…" --bild "…"` | eigene Szene; `g` Spiel, `e` Gegner, `t` Sekunden, `treff(schaden, explosion)` |
 | `… -- pruefen` / `pruefen --update` | vergleicht mit `scripts/figur-baseline.json` / hält den Stand fest |
 
@@ -191,6 +192,8 @@ Fester Aufbau, wie in der Vorlage: Beine, Rumpf, Kopf, Waffe, Arme, Wunden. Die 
 | `seit`, `vor` | 3 | 8 | wer sich im Anschlag bewegt |
 | `zielen`, `feuer`, `laden` | 3 | 4, 4–16, 4–8 | Schusswaffen |
 | `quer`, `schwung`, `todS`, `rolle`, `hut` | | Sonderstücke | Schläger, Gardist, Söldner |
+| `maehen` | 3 | 8: ausholen 0–2, schlagen 3–7 | ein dritter Schlag (Wiedergänger) |
+| `zerfall`, `haufen`, `aufstehen`, `toben` | 8 | 10, 12, 10, 8 | wer noch einmal aufsteht (Wiedergänger) |
 
 Acht Richtungen für alles, was man von hinten sieht; drei für alles, wobei er den Spieler ansieht; fünf (gespiegelt) für
 Stürze. Eine neue Art Bewegung bekommt einen Namen in `MoveName` (`figur.ts`).
@@ -394,6 +397,30 @@ Jeder davon hat schon einmal Zeit gekostet:
   `entities.ts` nachsehen, was das Feld bei diesem Gegner heißt.
 - **Zeichnen darf nichts am Spiel ändern.** Ob eine Explosion traf, stand erst in `e.struck`. Das Feld sagt aber beim Häscher und bei der
   Blutschwinge auch, ob sie schon gebissen haben. Was nur das Bild braucht, bekommt ein eigenes Feld (`blown`).
+- **Wer in Stücke fällt, braucht für jedes Stück zwei Plätze.** Beim Wiedergänger hat jedes Teil (Helm, Schild, Brustkorb, Schenkel …) einen
+  Platz am Leib, den `bones()` ausrechnet, und einen im Haufen, der in einer Tabelle steht (`HEAP`). `tumble()` führt es auf einer Wurfbahn vom
+  einen zum anderen: vorwärts ist das der Zerfall, rückwärts das Aufstehen. So passen erstes und letztes Bild von selbst an das, was davor und
+  danach kommt, und der Haufen ist in allen Bewegungen derselbe.
+- **Ein zweites Leben muss man auf zehn Schritt erkennen.** „Etwas ramponiert“ sieht im Kampf niemand. Der Kopf gehört in die Hand, die
+  Flamme in den Hals, und was fehlt, bleibt sichtbar am Boden liegen: ein anderer Umriss, nicht nur andere Farben.
+- **Kein Bein, das von selbst steht:** Bleibt ein Toter knien wie eine Statue, dürfen sich Hals und Schild nicht mehr mitdrehen, wenn der Helm
+  davonrollt. Alles, was danach noch von `nr` oder `cr` abhängt, festhalten.
+- **Eine Klinge verschwindet, wenn man genau auf die Schneide sieht.** `clip` auf einem dünnen Kasten nimmt auch die schmalen Seiten weg.
+  Scharten nur aus der breiten Seite schneiden, oder die Klinge aus mehreren kurzen Kästen bauen.
+- **Tuch aus Gliedern sieht aus wie Würste.** Umhang und Wappenrock sind Flicken aus `skin` (`drape()`, `weave()`), die an der Schulter hängen
+  und dem Wind folgen. Was der Wind durch den Leib blasen würde, vorher abziehen.
+- **Ausgeliehene Felder haben Vorgaben.** Wer ein Feld der `Pose` für etwas anderes benutzt (beim Wiedergänger ist `lp` der Schwung des Kopfes in
+  der Hand), bekommt überall dort, wo er es weglässt, den Wert aus `BASE`. Beim Toten stand der Kopf deshalb waagerecht ab. In `LIMP`-artigen
+  Grundhaltungen ausdrücklich auf null setzen.
+- **Blanke Knochen und blankes Eisen laufen aus der Nähe ins Weiße.** Der Spieler trägt eine Lampe, und wer selbst noch leuchtet, bekommt beides
+  ab. In `draw/brood.ts` nimmt der Wiedergänger deshalb sein Licht zurück, je dichter er vor einem steht (`far`, `dim`). Auf dem Bogen sieht man
+  das nicht, nur im Film, wenn er direkt vor der Kamera steht.
+- **Wer etwas ersetzt, filmt das Alte daneben.** Der neue Wiedergänger war auf dem Bogen viel schöner als der alte und im Spiel auf acht Schritt
+  schlechter zu sehen: Rost auf dunklem Pflaster. Und das grüne Zucken, das vor dem Aufstehen warnt, verschwand, wenn der Helm wegschaute. Erst
+  dieselbe Szene nebeneinander zeigte es. Was der Spieler zum Spielen braucht (sehe ich ihn, sehe ich die Warnung), muss mindestens so gut sein wie vorher.
+- **Wer nur heranläuft, darf trotzdem tänzeln.** Der Weg gehört dem Verhalten, die Haltung dem Bild: Kurz vor dem Spieler wendet sich der
+  Wiedergänger um gut 60° zur Seite und geht über Kreuz weiter geradeaus auf ihn zu, und wenn Platz ist, wirbelt er einmal herum. Das brachte
+  ihn im `blick` von 66 auf rund 200 verschiedene Bilder und von 98 % auf 60 % „vorn“, ohne dass er einen Schritt anders geht.
 
 ## 9 Fertig?
 
@@ -407,7 +434,7 @@ Jeder davon hat schon einmal Zeit gekostet:
 - [ ] für ein Monster der Arenen umgekehrt: erst alles einbauen, *ohne* es in `rules/arena.ts` und `SQUADS` einzutragen. Dann muss der
       ganze Rauchtest „ok“ sein. Danach eintragen; abweichen dürfen nur noch `sim-*` und `bild-*` der Arenen
 - [ ] `npm run figur -- blick <typ>`: Kommt im Kampf auch vor, was gezeichnet ist?
-- [ ] Szenario in `scripts/szenarien/` (Muster: `rippenmaul.mjs`, `ghul.mjs`, `koloss.mjs`, `speier.mjs`, `blaehling.mjs`, `irrlicht.mjs`, `haescher-bild.mjs`, `wicht.mjs`, `feuerteufel-bild.mjs`, `blutschwinge-bild.mjs`): Regel, Lücke, betäubt mitten im Angriff, jeder Tod, Zoo
+- [ ] Szenario in `scripts/szenarien/` (Muster: `rippenmaul.mjs`, `ghul.mjs`, `koloss.mjs`, `speier.mjs`, `blaehling.mjs`, `irrlicht.mjs`, `haescher-bild.mjs`, `wicht.mjs`, `feuerteufel-bild.mjs`, `blutschwinge-bild.mjs`, `wiedergaenger-bild.mjs`): Regel, Lücke, betäubt mitten im Angriff, jeder Tod, Zoo
 - [ ] README ergänzt
 - [ ] einmal selbst gespielt und **gehört**: `?modus=turm&etage=0`
 
@@ -442,7 +469,7 @@ Jeder davon hat schon einmal Zeit gekostet:
   | `dev/sim.ts` | was die Auswertung über seine Regel wissen soll |
 
   Vorzeichen „Morsch“ (`brood.ts` und `rules/arena.ts`): Wer viel aushält, steht dort neben Koloss und Schinder.
-- **Einen alten Gegner ersetzen** (Muster: der Ghul, `art/ghul.ts`, Typ `grunt`, der Koloss, `art/koloss.ts`, Typ `brute`, der Speier, `art/speier.ts`, Typ `spitter`, der Blähling, `art/blaehling.ts`, Typ `bloater`, das Irrlicht, `art/irrlicht.ts`, Typ `skull`, der Häscher, `art/haescher.ts`, Typ `leaper`, der Wicht, `art/wicht.ts`, Typ `imp`, der Feuerteufel, `art/feuerteufel.ts`, Typ `pyro`, und die Blutschwinge, `art/blutschwinge.ts`, Typ `bat`). Viele Arten der Brut haben noch feste Bilder aus
+- **Einen alten Gegner ersetzen** (Muster: der Ghul, `art/ghul.ts`, Typ `grunt`, der Koloss, `art/koloss.ts`, Typ `brute`, der Speier, `art/speier.ts`, Typ `spitter`, der Blähling, `art/blaehling.ts`, Typ `bloater`, das Irrlicht, `art/irrlicht.ts`, Typ `skull`, der Häscher, `art/haescher.ts`, Typ `leaper`, der Wicht, `art/wicht.ts`, Typ `imp`, der Feuerteufel, `art/feuerteufel.ts`, Typ `pyro`, die Blutschwinge, `art/blutschwinge.ts`, Typ `bat`, und der Wiedergänger, `art/wiedergaenger.ts`, Typ `revenant`). Viele Arten der Brut haben noch feste Bilder aus
   `art/sprites.ts`. Wer nur ihr Aussehen erneuern will, lässt Typ, Zahlen und Verhalten stehen und tauscht das Bild:
 
   1. In `ENEMIES` `drawn: true`, `frames: ['', '']`, `attack: ''` und die Blutfarbe `gore` (sie färbt auch das Licht beim Erscheinen,

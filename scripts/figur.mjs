@@ -7,6 +7,7 @@
 //       --zoom 5  --fern (kleine Fassung)  --angeschlagen (worn)  --hell  --name datei
 //   npm run figur -- gif <figur>               alle Bewegungen nebeneinander als GIF
 //   npm run figur -- blick <gegner> …          was man im Kampf von ihm sieht: Richtungen, Bewegungen, verschiedene Bilder
+//       --arena gruft  --sek 30  --start "js"   (e = jeder der drei: etwa e.lives = 0 für einen Wiedergänger, der schon einmal lag)
 //   npm run figur -- szene <gegner> [kampf|treffer|tod]   im Spiel gefilmt: GIF und Kontaktbogen
 //       (die Bande wird im Turm gefilmt, alles andere in einer Arena: --arena gruft)
 //       --oben 0 (Bildausschnitt ab dem oberen Rand: für alles, was fliegt)
@@ -118,13 +119,20 @@ function reel({ F }) {
       if (c < s) {
         const n = F.length(m);
         const shots = F.all[m].poses.filter((q) => q.fire).length || n;
-        return [m, front(F, m), m === 'feuer' ? Math.floor(c * FPS) % shots : m === 'bereit' ? Math.floor(c * 2) % n : Math.min(n - 1, Math.floor((c / s) * n))];
+        return [m, front(F, m), m === 'feuer' ? Math.floor(c * FPS) % shots : m === 'bereit' ? Math.floor(c * 2) % n : Math.min(n - 1, Math.floor((c / s) * n)), rises && t >= 3.2];
       }
       c -= s;
     }
     return ['bereit', front(F, 'bereit'), Math.floor(c * 2) % F.length('bereit')];
   };
   const gait = (m, speed, turning) => (t) => [m, turning ? spin(t) % F.dirs(m) : front(F, m), Math.floor(t * speed * 8) % F.length(m), worn && m === 'rennen' && t >= 3.2];
+  // (Feuerteufel und Wiedergänger sehen zur Seite oder über die Schulter: so, wie man es im Spiel sieht – mal steht der Spieler links, mal rechts)
+  const past = (m, speed, a, b) => (t) => {
+    const k = Math.floor(t / 1.6) & 1;
+    return [m, k ? b : a, (Math.floor(t * speed * 8) & 7) + 8 * k, rises && t >= 3.2];
+  };
+  // (der Wiedergänger zerfällt, liegt, regt sich – und steht mit dem Kopf in der Hand wieder auf)
+  const rises = has('zerfall');
   const cells = [];
   if (has('wache')) cells.push((t) => ['wache', spin(t), [0, 1, 2, 3, 0, 1, 2, 3, 4, 4, 4, 0, 5, 5, 5, 0][Math.floor(t * 5) % 16] % F.length('wache')]);
   if (has('gehen')) cells.push(gait('gehen', 1.25, true));
@@ -145,32 +153,35 @@ function reel({ F }) {
       const c = t % 1.6;
       return c < 0.55 ? [a, front(F, a), c < 0.3 ? Math.floor(c * 10) : 3 + (Math.floor(t * 20) & 1)] : c < 1.1 ? [b, 0, c < 0.62 ? 0 : c < 0.95 ? 1 + (Math.floor(t * 17) % 3) : c < 1.03 ? 4 : 5] : flap(t);
     });
-  } else if (has('flucht')) {
-    // (der Feuerteufel sieht zur Seite oder über die Schulter: so, wie man es im Spiel sieht – mal steht der Spieler links, mal rechts)
-    const past = (m, speed, a, b) => (t) => {
-      const k = Math.floor(t / 1.6) & 1;
-      return [m, k ? b : a, (Math.floor(t * speed * 8) & 7) + 8 * k];
-    };
-    cells.push(past('seit', 1.4, 6, 2), past('flucht', 1.3, 5, 3));
-  } else if (has('seit')) cells.push(gait('seit', 1.25));
+  } else if (has('flucht')) cells.push(past('seit', 1.4, 6, 2), past('flucht', 1.3, 5, 3));
+  else if (has('seit')) cells.push(F.length('seit') > 8 ? past('seit', 1.25, 7, 1) : gait('seit', 1.25));
   if (has('vor')) cells.push(gait('vor', 1.25));
+  if (has('toben')) cells.push((t) => ['toben', spin(t), Math.floor(t * 12) & 7, true]);
+  if (rises) cells.push((t) => {
+    const n = (m, k) => Math.min(F.length(m) - 1, Math.floor(k * F.length(m)));
+    if (t < 0.4) return ['bereit', 1, 0];
+    if (t < 1) return ['zerfall', 1, n('zerfall', (t - 0.4) / 0.6)];
+    if (t < 3) return ['haufen', 1, t < 2.2 ? Math.floor(t * 3) & 3 : 4 + (Math.floor(t * 15) & 7)];
+    return t < 3.6 ? ['aufstehen', 1, n('aufstehen', (t - 3) / 0.6), true] : ['toben', 0, Math.floor(t * 12) & 7, true];
+  });
   // (der Blähling holt nur aus: was danach kommt, steht bei den Toden)
   if (has('zielen') && !flies) cells.push(chain(has('feuer') ? [['zielen', 0.6], ['feuer', 0.8], ...(has('laden') ? [['laden', 1.2]] : [])] : [['zielen', 0.7]], has('feuer') ? 3.2 : 1.6));
   if (has('wuergen')) cells.push(chain([['zielen', 0.6], ['wuergen', 1.2]], 3.2));
   if (has('hoch')) cells.push(chain([['hoch', 0.35], ['hieb', 0.5]], 1.6));
   if (has('quer') && !flies) cells.push(chain([['quer', 0.35], ['schwung', 0.5]], 1.6));
+  if (has('maehen')) cells.push(chain([['maehen', 0.8]], 1.6));
   if (has('rolle')) cells.push(chain([['rolle', 0.55]], 1.6));
   if (has('treffer')) cells.push((t) => (t % 0.8 < 0.36 ? ['treffer', 0, (Math.floor(t / 0.8) % 3) * 2 + (t % 0.8 > 0.2 ? 1 : 0), worn && t >= 3.2] : ['bereit', front(F, 'bereit'), 0, worn && t >= 3.2]));
   if (has('wirbel') && !flies) cells.push((t) => {
     const k = Math.min(1, (t % 1.6) / 0.62);
     const n = F.length('wirbel');
-    return k < 1 ? ['wirbel', Math.round(16 * k * k * (3 - 2 * k)) % 8, Math.min(n - 1, Math.floor(k * n))] : ['bereit', front(F, 'bereit'), Math.floor(t * 11) % F.length('bereit')];
+    return k < 1 ? ['wirbel', Math.round((rises ? 8 : 16) * k * k * (3 - 2 * k)) % 8, Math.min(n - 1, Math.floor(k * n)), rises && t >= 3.2] : ['bereit', front(F, 'bereit'), Math.floor(t * 11) % F.length('bereit')];
   });
   // (der Feuerteufel wirft, was er sich vom Rücken holt: so fliegt es)
   if (has('ball')) cells.push((t) => ['ball', spin(t), Math.floor(t * 12) % F.length('ball')]);
   Object.keys(F.all).filter((m) => /^tod|^hut/.test(m)).forEach((m, k) => cells.push((t) => {
     const c = (t + k * 0.7) % 3.2;
-    return c < 0.4 ? (flies ? flap(t, 1) : ['bereit', front(F, 'bereit'), 0]) : [m, k & 1, Math.min(F.length(m) - 1, Math.floor((c - 0.4) * 11))];
+    return c < 0.4 ? (flies ? flap(t, 1) : ['bereit', front(F, 'bereit'), 0]) : [m, k & 1, Math.min(F.length(m) - 1, Math.floor((c - 0.4) * 11)), rises && t + k * 0.7 >= 3.2 && !/^(hut|todM)/.test(m)];
   }));
   const shots = Array.from({ length: FRAMES }, (_, f) => cells.map((c) => {
     const [m, d, i, w] = c(f / FPS);
@@ -369,7 +380,7 @@ async function blick(...types) {
     await page.waitForFunction(() => window.game?.arena, null, { timeout: 60_000 });
     await page.evaluate(() => window.__hold());
     await page.waitForFunction(() => window.__ready());
-    const q = await page.evaluate(async ({ type, sek }) => {
+    const q = await page.evaluate(async ({ type, sek, start }) => {
       const { Figur } = await import('/src/art/figur.ts');
       const draw = Figur.prototype.frame;
       const dirs = [0, 0, 0, 0, 0],
@@ -399,6 +410,7 @@ async function blick(...types) {
         if (A.collides(x, z, 0.8) || !A.los(x, z, g.x, g.z, A.shot)) continue;
         const e = g.brood.spawn(type, x, z);
         Object.assign(e, { state: 1, seed: i * 1.9 + 0.4, cool: 0.5 + i * 0.7, hp: 1e6, maxHp: 1e6 });
+        new Function('g', 'e', start)(g, e);
         i++;
       }
       const T = sek * 30;
@@ -418,7 +430,7 @@ async function blick(...types) {
         if (t % 25 === 0) await new Promise((r) => setTimeout(r));
       }
       return { n, dirs, moves, seen: seen.size };
-    }, { type, sek: +(opt.sek ?? 30) });
+    }, { type, sek: +(opt.sek ?? 30), start: opt.start ?? '' });
     const pc = (v) => `${Math.round((100 * v) / Math.max(1, q.n))} %`;
     console.log(`${type}: vorn ${pc(q.dirs[0])}, halb vorn ${pc(q.dirs[1])}, Seite ${pc(q.dirs[2])}, halb hinten ${pc(q.dirs[3])}, hinten ${pc(q.dirs[4])} – ${q.seen} verschiedene Bilder`);
     console.log(`    ${Object.entries(q.moves).sort((a, b) => b[1] - a[1]).map(([m, v]) => `${m} ${pc(v)}`).join(', ')}`);
