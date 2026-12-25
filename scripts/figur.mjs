@@ -126,7 +126,7 @@ function reel({ F }) {
     return ['bereit', front(F, 'bereit'), Math.floor(c * 2) % F.length('bereit')];
   };
   const gait = (m, speed, turning) => (t) => [m, turning ? spin(t) % F.dirs(m) : front(F, m), Math.floor(t * speed * 8) % F.length(m), worn && m === 'rennen' && t >= 3.2];
-  // (Feuerteufel, Wiedergänger und Schinder sehen zur Seite oder über die Schulter: so, wie man es im Spiel sieht – mal steht der Spieler links, mal rechts)
+  // (Feuerteufel, Wiedergänger, Schinder und Glöckner sehen zur Seite oder über die Schulter: so, wie man es im Spiel sieht – mal steht der Spieler links, mal rechts)
   const past = (m, speed, a, b) => (t) => {
     const k = Math.floor(t / 1.6) & 1;
     return [m, k ? b : a, (Math.floor(t * speed * 8) & 7) + 8 * k, rises && t >= 3.2];
@@ -175,8 +175,18 @@ function reel({ F }) {
     if (t < 1.5) return ['wurf', 0, n('wurf', (t - 1.1) / 0.4)];
     return t < 3.2 ? ['ziehen', 0, Math.floor(t * 12) & 7] : t < 5 ? ['sitz', 0, n('sitz', (t - 3.2) / 1.8), true] : ['einholen', 1, Math.floor(t * 15) % 6, true];
   });
-  if (has('hoch')) cells.push(chain([['hoch', 0.35], ['hieb', 0.5]], 1.6));
-  if (has('quer') && !flies) cells.push(chain([['quer', 0.35], ['schwung', 0.5]], 1.6));
+  // (der Glöckner läutet am Seil; ist das Joch gebrochen, fällt ihm die Glocke über den Kopf, und er schlägt sie mit dem Klöppel)
+  const tolls = has('taumel') && !flies;
+  if (tolls) {
+    const n = (m, k) => Math.min(F.length(m) - 1, Math.floor(k * F.length(m)));
+    const ring = (a, b, w) => (t) => {
+      const c = t % 1.6;
+      return c < 0.7 ? [a, 0, n(a, c / 0.7), w] : c < 1.2 ? [b, 0, n(b, (c - 0.7) / 0.5), w] : ['bereit', 0, Math.floor(c * 6) & 3, w];
+    };
+    cells.push(ring('hoch', 'hieb', false), ring('quer', 'schwung', true));
+    cells.push((t) => (t % 1.6 < 1 ? ['taumel', 0, n('taumel', t % 1.6), true] : ['rennen', 0, Math.floor(t * 15) & 7, true]));
+  } else if (has('hoch')) cells.push(chain([['hoch', 0.35], ['hieb', 0.5]], 1.6));
+  if (has('quer') && !flies && !tolls) cells.push(chain([['quer', 0.35], ['schwung', 0.5]], 1.6));
   if (has('maehen')) cells.push(chain([['maehen', 0.8]], 1.6));
   if (has('rolle')) cells.push(chain([['rolle', 0.55]], 1.6));
   if (has('treffer')) cells.push((t) => (t % 0.8 < 0.36 ? ['treffer', 0, (Math.floor(t / 0.8) % 3) * 2 + (t % 0.8 > 0.2 ? 1 : 0), worn && t >= 3.2] : ['bereit', front(F, 'bereit'), 0, worn && t >= 3.2]));
@@ -189,7 +199,7 @@ function reel({ F }) {
   if (has('ball')) cells.push((t) => ['ball', spin(t), Math.floor(t * 12) % F.length('ball')]);
   Object.keys(F.all).filter((m) => /^tod|^hut/.test(m)).forEach((m, k) => cells.push((t) => {
     const c = (t + k * 0.7) % 3.2;
-    return c < 0.4 ? (flies ? flap(t, 1) : ['bereit', front(F, 'bereit'), 0]) : [m, k & 1, Math.min(F.length(m) - 1, Math.floor((c - 0.4) * 11)), rises && t + k * 0.7 >= 3.2 && !/^(hut|todM)/.test(m)];
+    return c < 0.4 ? (flies ? flap(t, 1) : ['bereit', front(F, 'bereit'), 0]) : [m, k & 1, Math.min(F.length(m) - 1, Math.floor((c - 0.4) * 11)), (rises && t + k * 0.7 >= 3.2 && !/^(hut|todM)/.test(m)) || (tolls && m === 'todD')];
   }));
   const shots = Array.from({ length: FRAMES }, (_, f) => cells.map((c) => {
     const [m, d, i, w] = c(f / FPS);
@@ -316,7 +326,8 @@ async function szene(type, act = 'kampf') {
       g.update(dt, { mx: 0, mz: 0, turn: 0, fire: false, alt: false, dash: false });
       t += dt;
       // die Kamera folgt ihm (oder dem, was von ihm übrig ist)
-      const b = g.enemies[0] ?? g.gang.bodies[0];
+      // (fällt er, dann ihm nach und nicht dem, was er vorher verloren hat)
+      const b = g.enemies[0] ?? g.gang.bodies.findLast((b) => b.move !== 'hut') ?? g.gang.bodies[0];
       if (b) { const w = Math.atan2(b.z - g.z, b.x - g.x) - yaw; yaw += Math.atan2(Math.sin(w), Math.cos(w)) * 0.14; }
       g.yaw = yaw;
       // (gezeichnet wird nur, was in den Film kommt)
@@ -390,6 +401,8 @@ async function blick(...types) {
     await page.waitForFunction(() => window.__ready());
     const q = await page.evaluate(async ({ type, sek, start }) => {
       const { Figur } = await import('/src/art/figur.ts');
+      // (nur ihn zählen: mit --start kann man ihm andere danebenstellen, dem Glöckner etwa Zuhörer)
+      const { CAST } = await import('/src/game/draw/bande.ts');
       const draw = Figur.prototype.frame;
       const dirs = [0, 0, 0, 0, 0],
         moves = {},
@@ -397,7 +410,7 @@ async function blick(...types) {
       let n = 0,
         on = false;
       Figur.prototype.frame = function (h, m, d, f, far, worn) {
-        if (on && !/^tod|^hut|^ball/.test(m)) {
+        if (on && this === CAST[type] && !/^tod|^hut|^ball/.test(m)) {
           dirs[this.dirs(m) === 3 ? Math.abs(d - 1) : Math.min(d, 8 - d)]++;
           moves[m] = (moves[m] ?? 0) + 1;
           seen.add(`${m} ${d} ${f}`);

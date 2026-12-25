@@ -1,7 +1,7 @@
 # Neue Gegner bauen
 
 So entstehen die gezeichneten Figuren: die Bande des Turmsturms (Schläger, Schütze, Söldner, Gardist, Brecher), der
-Ghul, der Koloss, der Speier, der Blähling, das Irrlicht, der Häscher, der Wicht, der Feuerteufel, die Blutschwinge, der Wiedergänger, der Schinder und das Rippenmaul der Arenen – und so baut man die nächste. Niemand malt hier Einzelbilder: Eine Figur ist eine **Gliederpuppe** mit Skelett, Kleidung und einer Liste von
+Ghul, der Koloss, der Speier, der Blähling, das Irrlicht, der Häscher, der Wicht, der Feuerteufel, die Blutschwinge, der Wiedergänger, der Schinder, der Glöckner und das Rippenmaul der Arenen – und so baut man die nächste. Niemand malt hier Einzelbilder: Eine Figur ist eine **Gliederpuppe** mit Skelett, Kleidung und einer Liste von
 Haltungen. Der Zeichner macht daraus Pixelbilder aus allen Richtungen, rund 500 bis 600 je Figur.
 
 Der Text geht vom Turm aus. Was bei einem Monster für die Arenen anders ist, steht gesammelt in
@@ -67,7 +67,7 @@ beim Start also nichts. Ist der Atlas voll, fliegen die Bilder hinaus und werden
 | `… -- szene medic kampf` (`treffer`, `tod`) | im Spiel gefilmt: GIF und dazu ein Bogen aus Einzelbildern |
 | `… --arena hoelle` | in dieser Arena statt im Turm; Vorgabe für alles, was nicht zur Bande gehört: `gruft` |
 | `… --oben 0` | Bildausschnitt ab dem oberen Rand: für alles, was fliegt |
-| `… -- blick medic --start "e.lives = 0"` | was man im Kampf von ihm sieht, auf Wunsch in einem bestimmten Zustand; `e` = jeder der drei |
+| `… -- blick medic --start "e.lives = 0"` | was man im Kampf von ihm sieht, auf Wunsch in einem bestimmten Zustand oder mit anderen daneben (gezählt wird nur er); `e` = jeder der drei |
 | `… --sek 9 --start "…" --bild "…"` | eigene Szene; `g` Spiel, `e` Gegner, `t` Sekunden, `treff(schaden, explosion)` |
 | `… -- pruefen` / `pruefen --update` | vergleicht mit `scripts/figur-baseline.json` / hält den Stand fest |
 
@@ -162,6 +162,7 @@ Fester Aufbau, wie in der Vorlage: Beine, Rumpf, Kopf, Waffe, Arme, Wunden. Die 
 | `p.tube(M, o, c, r, half, ramp, opt)` | Röhre längs z | Mitte, Radius, halbe Länge |
 | `p.limb(a, b, ra, rb, front, ramp, opt)` | Glied von a nach b, sich verjüngend | – |
 | `p.skin(a0, a1, b0, b1, bauch, bogen, ramp, opt)` | Haut zwischen zwei Kanten, durchscheinend | Kanten a0→a1 und b0→b1, Wölbung, Einzug am Saum |
+| `p.lathe(M, o, c, profil, ramp, opt)` | hohler Körper von der Drehbank: Glocke, Topf, Kelch | Profil als Liste von `[Höhe, Radius]` längs y; man sieht hinein |
 
 `M`, `o` sind Achsen und Ursprung des Körperteils: `H, hip` · `C, waist` · `N, neck` · `G, g` (Waffe) · `T, a` (Fuß) ·
 `kneeAxes(j, k, a, front), k` (Knie). Was am Oberkörper hängt, bekommt `C, waist` und geht dann bei jeder Haltung mit.
@@ -174,6 +175,8 @@ Fester Aufbau, wie in der Vorlage: Beine, Rumpf, Kopf, Waffe, Arme, Wunden. Die 
 - **`group`**: Teile einer Gruppe werfen keine Kante aufeinander. Gleicher Stoff = gleiche Nummer; soll sich etwas absetzen
   (Gürtel, Tasche), eine eigene.
 - **`clip`** schneidet weg: offener Kragen, Rockschoß, Mützenrand.
+- **`lathe`** gibt `tex` in `s.t` den Ort entlang des Profils: außen 0–1, innen −2 bis −1. `clip` bricht echte Löcher hinein. `rim: 0.3` lässt nur stehen, was
+  auf dem Schirm am Umriss liegt: So werden aus Ringen Schallbögen, die aus jeder Richtung links und rechts stehen.
 - **Tuch** (Mantel, Schal, Bänder): eine Kette kurzer Glieder, deren Richtung `q.wind` und `q.wave` folgt; Höhe unten
   begrenzen (`if (b[1] < 1) …`), sonst hängt es im Boden.
 - **`p.muzzle`** setzen: dort stehen Feuer, Glimmen und Laser.
@@ -196,6 +199,8 @@ Fester Aufbau, wie in der Vorlage: Beine, Rumpf, Kopf, Waffe, Arme, Wunden. Die 
 | `zerfall`, `haufen`, `aufstehen`, `toben` | 8 | 10, 12, 10, 8 | wer noch einmal aufsteht (Wiedergänger) |
 | `schleuder`, `drehung`, `wurf`, `ziehen`, `einholen` | 8, 8, 5, 8, 5 | 8, 5, 3, 8, 6 | wer etwas an einer Leine wirft und wieder einholt (Schinder) |
 | `sitz` | 8 | 8: hinfallen 0–1, dasitzen 2–5, aufstehen 6–7 | wen es auf den Hosenboden setzt (Schinder) |
+| `taumel` | 8 | 8 | wer die Fassung verliert (Blutschwinge, Glöckner mit der Glocke über dem Kopf) |
+| `flucht` | 8 | 16: 0–7 Spieler links, 8–15 rechts | wer wegrennt und zurückschaut (Feuerteufel, Glöckner) |
 
 Acht Richtungen für alles, was man von hinten sieht; drei für alles, wobei er den Spieler ansieht; fünf (gespiegelt) für
 Stürze. Eine neue Art Bewegung bekommt einen Namen in `MoveName` (`figur.ts`).
@@ -433,6 +438,15 @@ Jeder davon hat schon einmal Zeit gekostet:
   `CHAIN_NEAR` ist, wird nicht gezeichnet; dass man getroffen ist, sagen Schrift, Ton und Ruck.
 - **Rot auf Rot ist ein Klumpen.** Fleisch, Blut und Leder lagen beim Schinder erst alle im selben Ton. Getrennt hat sie dreierlei: das Fleisch
   dunkler, helle Sehnen und Fettstreifen darauf und eine Schürze, die von unten noch etwas Licht bekommt. Blut sparsam: Es zählt nur, wo daneben keines ist.
+- **Was nach hinten schwingt, sieht man von vorn nicht.** Die Glocke des Glöckners schwang im Ausholen erst vom Spieler weg und verschwand hinter dem
+  Giebel. Jetzt steigt sie ihm entgegen und zeigt ihren glühenden Mund. Die Ankündigung muss auf den Spieler zeigen, denn er steht beim Ausholen immer davor.
+- **Ringe sind von der Seite Striche.** Schallwellen als liegende Reifen sahen aus wie Draht um den Kopf. Mit `rim` stehen sie als Bögen neben der Glocke.
+- **Hohles tastet man nicht Schritt für Schritt ab.** Die erste Glocke suchte jeden Bildpunkt mit kleinen Schritten und kostete allein 4,4 ms je Bild. Als Kette
+  von Kegelstümpfen ausgerechnet sind es 0,9 ms, bei gleichem Bild.
+- **Trümmer fallen schneller, als man denkt.** Ein Tod hat gut ein Dutzend Bilder. Mit echter Schwerkraft hing das Dach des Glöckners noch in der Luft, als er
+  schon lag. In `wreck()` läuft die Zeit deshalb bis zu 1,9-mal so schnell.
+- **Wer Abstand hält, läuft dorthin, wohin er läuft.** Der Glöckner umkreist den Spieler und weicht ihm aus. Dreht man den Leib in Laufrichtung und nur den Kopf
+  zum Spieler (`seit`, `flucht`, dazu `turns` für die Seite), sieht man ihn im `blick` nur noch zu einem Drittel von vorn, ohne dass sich an seinem Weg etwas ändert.
 - **Geduckt heißt kleiner.** Ein Riese mit krummem Rücken maß im Spiel nur zwei Drittel seiner Körperhöhe (`h` in `ENEMIES`) und wirkte neben seinem
   Vorgänger wie dessen kleiner Bruder. Höhe im Lauf messen (`sketch(…).ay / 64`), nicht aufrecht, und `K` danach wählen: gut drei Viertel
   von `h` sollten es sein. Mit `K` wachsen auch die Schrittlängen in `stride`. Was über 140 Punkte hoch reicht (ein Beil über dem Kopf), schneidet die
@@ -452,7 +466,7 @@ Jeder davon hat schon einmal Zeit gekostet:
 - [ ] für ein Monster der Arenen umgekehrt: erst alles einbauen, *ohne* es in `rules/arena.ts` und `SQUADS` einzutragen. Dann muss der
       ganze Rauchtest „ok“ sein. Danach eintragen; abweichen dürfen nur noch `sim-*` und `bild-*` der Arenen
 - [ ] `npm run figur -- blick <typ>`: Kommt im Kampf auch vor, was gezeichnet ist?
-- [ ] Szenario in `scripts/szenarien/` (Muster: `rippenmaul.mjs`, `ghul.mjs`, `koloss.mjs`, `speier.mjs`, `blaehling.mjs`, `irrlicht.mjs`, `haescher-bild.mjs`, `wicht.mjs`, `feuerteufel-bild.mjs`, `blutschwinge-bild.mjs`, `wiedergaenger-bild.mjs`, `schinder-bild.mjs`): Regel, Lücke, betäubt mitten im Angriff, jeder Tod, Zoo
+- [ ] Szenario in `scripts/szenarien/` (Muster: `rippenmaul.mjs`, `ghul.mjs`, `koloss.mjs`, `speier.mjs`, `blaehling.mjs`, `irrlicht.mjs`, `haescher-bild.mjs`, `wicht.mjs`, `feuerteufel-bild.mjs`, `blutschwinge-bild.mjs`, `wiedergaenger-bild.mjs`, `schinder-bild.mjs`, `gloeckner-bild.mjs`): Regel, Lücke, betäubt mitten im Angriff, jeder Tod, Zoo
 - [ ] README ergänzt
 - [ ] einmal selbst gespielt und **gehört**: `?modus=turm&etage=0`
 
@@ -487,7 +501,7 @@ Jeder davon hat schon einmal Zeit gekostet:
   | `dev/sim.ts` | was die Auswertung über seine Regel wissen soll |
 
   Vorzeichen „Morsch“ (`brood.ts` und `rules/arena.ts`): Wer viel aushält, steht dort neben Koloss und Schinder.
-- **Einen alten Gegner ersetzen** (Muster: der Ghul, `art/ghul.ts`, Typ `grunt`, der Koloss, `art/koloss.ts`, Typ `brute`, der Speier, `art/speier.ts`, Typ `spitter`, der Blähling, `art/blaehling.ts`, Typ `bloater`, das Irrlicht, `art/irrlicht.ts`, Typ `skull`, der Häscher, `art/haescher.ts`, Typ `leaper`, der Wicht, `art/wicht.ts`, Typ `imp`, der Feuerteufel, `art/feuerteufel.ts`, Typ `pyro`, die Blutschwinge, `art/blutschwinge.ts`, Typ `bat`, der Wiedergänger, `art/wiedergaenger.ts`, Typ `revenant`, und der Schinder, `art/schinder.ts`, Typ `flayer`). Viele Arten der Brut haben noch feste Bilder aus
+- **Einen alten Gegner ersetzen** (Muster: der Ghul, `art/ghul.ts`, Typ `grunt`, der Koloss, `art/koloss.ts`, Typ `brute`, der Speier, `art/speier.ts`, Typ `spitter`, der Blähling, `art/blaehling.ts`, Typ `bloater`, das Irrlicht, `art/irrlicht.ts`, Typ `skull`, der Häscher, `art/haescher.ts`, Typ `leaper`, der Wicht, `art/wicht.ts`, Typ `imp`, der Feuerteufel, `art/feuerteufel.ts`, Typ `pyro`, die Blutschwinge, `art/blutschwinge.ts`, Typ `bat`, der Wiedergänger, `art/wiedergaenger.ts`, Typ `revenant`, der Schinder, `art/schinder.ts`, Typ `flayer`, und der Glöckner, `art/gloeckner.ts`, Typ `ringer`). Viele Arten der Brut haben noch feste Bilder aus
   `art/sprites.ts`. Wer nur ihr Aussehen erneuern will, lässt Typ, Zahlen und Verhalten stehen und tauscht das Bild:
 
   1. In `ENEMIES` `drawn: true`, `frames: ['', '']`, `attack: ''` und die Blutfarbe `gore` (sie färbt auch das Licht beim Erscheinen,

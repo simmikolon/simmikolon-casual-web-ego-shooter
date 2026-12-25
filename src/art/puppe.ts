@@ -92,7 +92,7 @@ export interface Spot {
 export type Tex = (s: Spot) => Col | void;
 
 interface Part {
-  /** 0 = Ellipsoid, 1 = Quader, 2 = Röhre längs z, 3 = Glied, 4 = Haut */
+  /** 0 = Ellipsoid, 1 = Quader, 2 = Röhre längs z, 3 = Glied, 4 = Haut, 5 = Hohlkörper von der Drehbank */
   kind: number;
   c: V3;
   m: M3;
@@ -108,6 +108,9 @@ interface Part {
   clip?: (x: number, y: number, z: number) => boolean;
   /** Haut: die Enden der beiden Knochen, zwischen denen sie hängt, wie sie sich bläht, wie weit ihr Saum einschwingt, welches Stück der Zeichnung */
   web?: { a1: V3; b0: V3; b1: V3; belly: V3; cut: number; from: number; to: number };
+  /** Hohlkörper: Höhe über dem Rand und Halbmesser dort, von unten nach oben; rim: nur so weit vom Umriss weg ist er zu sehen (0..1) */
+  turned?: [number, number][];
+  rim?: number;
 }
 
 export interface PartOpt {
@@ -229,6 +232,16 @@ export class Puppet {
     this.parts.push({ kind: 4, c: a0, m, h: [1, 1, 1], ramp, r0: 0, r1: 0, group: opt.group ?? this.parts.length + 100, tex: opt.tex, clip: opt.clip, web: { a1, b0, b1, belly, cut, from: opt.from ?? 0, to: opt.to ?? 1 } });
   }
 
+  /**
+   * Hohlkörper, auf der Drehbank gemacht: eine Glocke, ein Kelch. `c` ist die Mitte seines offenen Rands, die Wand steigt von dort längs der
+   * y-Achse auf; `profile` nennt Höhe und Halbmesser, von unten nach oben, oben schließt er sich. Man sieht unten hinein – und durch jedes
+   * Loch, das `clip` hineinbricht, auf die Wand gegenüber. Seine Zeichnung bekommt t = 0..1 vom Rand bis oben, innen t - 2 (also unter 0).
+   * Mit `rim` bleibt nur stehen, was von hier aus am Rand liegt: ein Bogen links, ein Bogen rechts – so sieht man Schall von jeder Seite.
+   */
+  lathe(m: M3, o: V3, c: V3, profile: [number, number][], ramp: Col[], opt: PartOpt & { rim?: number } = {}): void {
+    this.parts.push({ kind: 5, c: add(o, turn(m, c)), m, h: [1, 1, 1], ramp, r0: 0, r1: 0, group: opt.group ?? this.parts.length + 100, tex: opt.tex, clip: opt.clip, turned: profile, rim: opt.rim });
+  }
+
   /** Zeichnet die Puppe, um `yaw` Grad gewandt (0 = sie schaut den Betrachter an, 90 = nach rechts aus dem Bild). `s` = Maßstab, `tilt` = Blick von oben. */
   draw(yaw: number, s: number, tilt = TILT): Shot2D {
     const a = (yaw * Math.PI) / 180,
@@ -254,6 +267,7 @@ export class Puppet {
 
     this.parts.forEach((p, k) => {
       if (p.kind === 4) this.span(p, k, view, s, w, h, ox, oy);
+      else if (p.kind === 5) this.hollow(p, k, view(p.c), s, w, h, ox, oy, R, U, D);
       else if (p.kind === 3) this.sweep(p, k, view(p.c), view(p.b!), s, w, h, ox, oy, R, U, D);
       else this.solid(p, k, view(p.c), s, w, h, ox, oy, R, U, D);
     });
@@ -527,6 +541,94 @@ export class Puppet {
           sy[i] = p.m[1][0] * fx + p.m[1][1] * fy + p.m[1][2] * fz + L * t;
           sz[i] = p.m[2][0] * fx + p.m[2][1] * fy + p.m[2][2] * fz;
         }
+      }
+    }
+  }
+
+  /** Hohlkörper: der Blickstrahl gegen jeden Ring der Wand (ein Stück Kegel). Es zählt der vorderste Treffer, der nicht herausgebrochen ist – von außen oder, durch die Öffnung oder ein Loch, von innen. */
+  private hollow(p: Part, k: number, c: V3, s: number, w: number, h: number, ox: number, oy: number, R: V3, U: V3, D: V3): void {
+    const P = p.turned!,
+      n = P.length - 1,
+      top = P[n][0];
+    const wall = (y: number): number => {
+      let i = 0;
+      while (i < n - 1 && P[i + 1][0] < y) i++;
+      return P[i][1] + ((P[i + 1][1] - P[i][1]) * (y - P[i][0])) / (P[i + 1][0] - P[i][0] || 1);
+    };
+    const ax: V3[] = p.m.map((q) => [dot(q, R), dot(q, U), dot(q, D)]);
+    const far = Math.hypot(Math.max(...P.map((q) => q[1])), top / 2) + 0.5;
+    const x0 = Math.max(0, Math.floor(ox + c[0] + (ax[1][0] * top * s) / 2 - far * s)),
+      x1 = Math.min(w - 1, Math.ceil(ox + c[0] + (ax[1][0] * top * s) / 2 + far * s)),
+      y0 = Math.max(0, Math.floor(oy - c[1] - (ax[1][1] * top * s) / 2 - far * s)),
+      y1 = Math.min(h - 1, Math.ceil(oy - c[1] - (ax[1][1] * top * s) / 2 + far * s));
+    // der Strahl in den Maßen des Teils: Richtung l (vom Betrachter weg), Ursprung wandert mit dem Bildpunkt
+    const l0 = -ax[0][2],
+      l1 = -ax[1][2],
+      l2 = -ax[2][2];
+    const hits = new Float64Array(2 * n);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const px = (x + 0.5 - ox - c[0]) / s,
+        py = (oy - y - 0.5 - c[1]) / s;
+      const o0 = ax[0][0] * px + ax[0][1] * py,
+        o1 = ax[1][0] * px + ax[1][1] * py,
+        o2 = ax[2][0] * px + ax[2][1] * py;
+      let m = 0;
+      for (let i = 0; i < n; i++) {
+        // Halbmesser entlang des Strahls: g + e * t
+        const [ya, ra] = P[i],
+          [yb, rb] = P[i + 1],
+          q = (rb - ra) / (yb - ya);
+        const g = ra + q * (o1 - ya),
+          e = q * l1;
+        const A = l0 * l0 + l2 * l2 - e * e,
+          B = o0 * l0 + o2 * l2 - g * e,
+          C = o0 * o0 + o2 * o2 - g * g;
+        const S = B * B - A * C;
+        if (S < 0 || Math.abs(A) < 1e-9) continue;
+        const z = Math.sqrt(S);
+        for (let j = -1; j <= 1; j += 2) {
+          const t = (-B + j * z) / A,
+            Y = o1 + l1 * t;
+          if (Y >= ya && Y < yb && g + e * t >= 0) hits[m++] = t;
+        }
+      }
+      let last = -1e9;
+      for (let j = 0; j < m; j++) {
+        let t = 1e9;
+        for (let i = 0; i < m; i++) if (hits[i] > last && hits[i] < t) t = hits[i];
+        if (t > 1e8) break;
+        last = t;
+        const X = o0 + l0 * t,
+          Y = o1 + l1 * t,
+          Z = o2 + l2 * t;
+        const i = y * w + x,
+          d = c[2] - t * s;
+        if (d <= depth[i]) break;
+        if (p.clip && !p.clip(X, Y, Z)) continue;
+        const lo = Math.max(0, Y - 0.35),
+          hi = Math.min(top, Y + 0.35);
+        const nm = norm([X, (-(wall(hi) - wall(lo)) / (hi - lo)) * Math.hypot(X, Z), Z]);
+        let nx = ax[0][0] * nm[0] + ax[1][0] * nm[1] + ax[2][0] * nm[2],
+          ny = ax[0][1] * nm[0] + ax[1][1] * nm[1] + ax[2][1] * nm[2],
+          nz = ax[0][2] * nm[0] + ax[1][2] * nm[1] + ax[2][2] * nm[2];
+        const inside = nz < 0;
+        if (inside) {
+          nx = -nx;
+          ny = -ny;
+          nz = -nz;
+        }
+        if (p.rim && nz > p.rim) continue;
+        grow(x, y, x, y);
+        depth[i] = d;
+        part[i] = k;
+        sx[i] = X;
+        sy[i] = Y;
+        sz[i] = Z;
+        st[i] = Y / top - (inside ? 2 : 0);
+        vx[i] = nx;
+        vy[i] = ny;
+        vz[i] = nz;
+        break;
       }
     }
   }

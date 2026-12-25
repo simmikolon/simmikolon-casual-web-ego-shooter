@@ -98,7 +98,7 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
     // (wer gezeichnet und gefallen ist, liegt schon da: drawBodies)
     if (d.drawn && e.state === S_DYING) continue;
     let name = e.state === S_WINDUP ? d.attack : d.frames[Math.floor(e.anim * d.animRate) & 1];
-    if ((e.type === 'ringer' || lord) && e.state === S_RECOVER) name = d.attack;
+    if (lord && e.state === S_RECOVER) name = d.attack;
     let alpha = 1,
       glow = 0,
       flash = e.flash;
@@ -273,6 +273,14 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       tmpL[0] = tmpL[0] * dim + 0.18 * k;
       tmpL[1] = tmpL[1] * dim + 0.1 * k;
       tmpL[2] = tmpL[2] * dim + 0.09 * k;
+    } else if (e.type === 'ringer' && e.state !== S_DYING) {
+      // Wolle und altes Holz sind im Dunkeln nur ein Schatten: von weitem hebt ihn ein Schimmer seiner Bronze ab
+      // (nah dran nicht, da hat die Lampe des Spielers genug zu tun)
+      const far = clamp((camDist - 1) / 2.6, 0, 1);
+      const k = 0.35 + 0.65 * far + 0.7 * clamp((camDist - 3) / 4, 0, 1);
+      tmpL[0] += 0.26 * k;
+      tmpL[1] += 0.22 * k;
+      tmpL[2] += 0.16 * k;
     } else if (e.type === 'alb' && e.state === S_WINDUP) {
       // er zeigt sich zum Hieb: die Augen glühen auf
       r.add.disc(rx, rz, e.x, y + d.h * 0.72, e.z, 0.4, 1, 0.12, 0.2, 0.28 * Math.min(1, e.t / d.windup));
@@ -400,6 +408,13 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
         const k = Math.min(1, e.t / d.windup);
         const m = muzzleOf(cam, man, rx, rz, e.x, y, e.z);
         r.add.disc(rx, rz, m.x, m.y, m.z, 0.18 + 0.3 * k, BLAZE[0], BLAZE[1], BLAZE[2], (0.05 + 0.08 * k) * (0.8 + 0.2 * Math.sin(time * 40 + e.seed)));
+      }
+    } else if (man && e.type === 'ringer') {
+      // er hängt sich ins Seil: um die Glocke wächst ein Hof aus Bronze, im Schlag zerplatzt er – bis dahin muss der Glöckner liegen
+      if (e.state === S_WINDUP || (e.state === S_RECOVER && e.t < 0.2)) {
+        const k = e.state === S_WINDUP ? Math.min(1, e.t / d.windup) : 1 - e.t / 0.2;
+        const m = muzzleOf(cam, man, rx, rz, e.x, y, e.z);
+        r.add.disc(rx, rz, m.x, m.y, m.z, 0.24 + 0.4 * (e.state === S_WINDUP ? k : 1.5 - 0.5 * k), 1, 0.66, 0.2, (0.05 + 0.09 * k) * (k > 0.6 ? 0.82 + 0.18 * Math.sin(time * 44) : 1));
       }
     } else if (man && e.type === 'leaper') {
       // geduckt zum Satz: die Augen glühen auf – jetzt zur Seite!

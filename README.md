@@ -434,7 +434,7 @@ den Wellen die übrige Brut der Gruft – jede Art verlangt eine eigene Antwort:
 | Gallert | 4 | träge und zäh; zerplatzt in zwei mittlere Gallerte, jedes davon wieder in zwei kleine, flinke | nicht im Nahkampf aufschießen – sonst hat man sieben Gegner am Hals. Splitter, Blitz, Spreng und Entladung räumen das Kleinvieh ab |
 | Schemen | 5 | schwebt langsam, aber geradewegs heran – durch jede Mauer und jedes Gitter. Alle paar Sekunden löst er sich auf und erscheint ein Stück näher. Seine Berührung kostet Leben *und* Rausch (`AUSGEZEHRT!`) | früh erledigen. Solange er in einer Mauer steckt oder sich gerade auflöst, ist er nicht zu treffen – dann greift er aber auch nicht an |
 | Unke | 6 | hält Abstand und speit Galle im hohen Bogen, auch über Glut, Wasser und Kanten hinweg. Ein Ring am Boden zeigt, wo sie aufschlägt; dort bleibt gut fünf Sekunden eine ätzende Pfütze | aus dem Ring laufen und die Pfütze meiden (rund 8 Leben pro Sekunde). Im Sprung kommt man trocken hinüber; in Glut und Wasser verzischt die Galle |
-| Glöckner | 7 | greift nie selbst an. Er hält sich im Hintergrund und läutet: ein Ring aus Bronze rollt durch den Raum, und alles, was ihn hört, rennt und schlägt für ein paar Sekunden schneller (es flackert bronzen) | zuerst erledigen – ohne Zuhörer läutet er nicht |
+| Glöckner | 7 | ein stummer Mönch mit einem halben Glockenturm auf dem Buckel; greift nie selbst an. Er hält sich im Hintergrund und läutet: ein Ring aus Bronze rollt durch den Raum, und alles, was ihn hört, rennt und schlägt für ein paar Sekunden schneller (es flackert bronzen) | zuerst erledigen – ohne Zuhörer läutet er nicht |
 | Langfinger | 4 | kein Gegner, sondern eine Gelegenheit: alle paar Wellen schleicht ein Kobold mit einem Sack voll Beute herein (`EIN LANGFINGER!`, auf dem Radar blinkt er golden). Wird er bemerkt, rennt er – immer dorthin, wo man nicht ist – und entwischt nach gut zehn Sekunden | erlegen, bevor er im Boden verschwindet: der Sack gibt einen Kern, ein Herz, oft eine Kraftgabe und reichlich Punkte. Zum Blutmond kommt er nie |
 
 Ab Welle 5 steigt dazu **das Grauen** aus der Gruft – fünf Arten, die weniger
@@ -488,7 +488,7 @@ oben kommt:
   für den Kern). Aber sie haben sich vollgesogen: ab und zu lässt eine ein
   Herz fallen – halb so oft wie ein Ghul.
 
-Zwölf aus der Brut sind gezeichnet wie die Bande im Turm: Man sieht sie von allen
+Dreizehn aus der Brut sind gezeichnet wie die Bande im Turm: Man sieht sie von allen
 Seiten, und wer fällt, bleibt liegen. Der erste ist **der Ghul**, das
 gewöhnliche Fußvolk ab Welle 1 (`?zoo=ghul`): ein Leichenfresser ohne Haut, mit
 blanken Rippen, einem Schädel, dessen Kiefer viel zu weit aufgeht, und Fetzen
@@ -732,7 +732,29 @@ Lederschürze, rechts ein Beil, so breit wie ein Tablett, links die Kette um den
   sein Beil, schlägt rücklings hin oder platzt, und dann stehen die Beine noch
   einen Augenblick allein da, während der Balg herabsinkt.
 
-Der zwölfte ist **das Rippenmaul**:
+Der zwölfte ist **der Glöckner** (`?zoo=gloeckner`), ab Welle 7. Er hat Schweigen gelobt
+und es ernst gemeint: Der Mund ist zugenäht, die Ohren sind mit Kerzenwachs versiegelt.
+Was von seinem Glockenturm noch steht, trägt er auf dem Rücken, zwei Pfosten, ein Balken
+und ein bemoostes Schindeldach, und auf dem First sitzt eine Krähe. Darunter schwingt die
+Glocke, Bronze mit Grünspan und einem Schriftband, und das Seil läuft ihm über die
+Schulter in die Fäuste.
+
+- **Man sieht ihn läuten:** Zweimal zieht er am Seil, dann reißt ihn die Glocke mit in die
+  Höhe. Wenn er mit baumelnden Beinen daran hängt und ihr Mund einen glühend anschaut,
+  schlägt sie gleich – bis dahin sollte er liegen.
+- **Er sieht einen immer an,** aber selten von vorn: Er schlurft seitwärts im Bogen um den
+  Spieler herum, und kommt man ihm zu nah, rennt er mit seinem Turm davon und schaut über
+  die Schulter. Hört ihm niemand zu, legt er die Hand ans versiegelte Ohr.
+- **Bei halbem Leben bricht das Joch:** Dach und Balken krachen hinter ihm zu Boden, die
+  Krähe fliegt auf, und die Glocke fällt ihm über den Kopf. Er zerrt daran, sie sitzt fest.
+  Aus dem Rand ist ein Stück gebrochen, dahinter glüht ein Auge. Von da an läutet er mit
+  dem Klöppel, auf seinem eigenen Kopf. Jeder Treffer klingt jetzt nach Bronze.
+- **Er stirbt mit seinem Turm:** Mal reißt ihn die Last herum, mal kniet er sich hin, und
+  das Dach begräbt ihn, mal setzt er sich darunter und nickt ein, und die Krähe bleibt.
+  Erwischt man ihn mitten im Läuten, kommt die Glocke auf ihm herunter und bleibt stehen,
+  und die Krähe setzt sich darauf. Hat er sie schon auf dem Kopf, zerspringt sie dort.
+
+Der dreizehnte ist **das Rippenmaul**:
 
 | Monster | ab Welle | Eigenheit | Antwort |
 | --- | --- | --- | --- |
@@ -1770,7 +1792,7 @@ src/
   audio.ts         Effekte + adaptive Musik
   klang/           Klänge, die eine eigene Datei haben: pistole.ts, flinte.ts, munition.ts, ghul.ts, koloss.ts,
                    rippenmaul.ts, speier.ts, blaehling.ts, irrlicht.ts, haescher.ts, wicht.ts, feuerteufel.ts, blutschwinge.ts,
-                   wiedergaenger.ts, schinder.ts
+                   wiedergaenger.ts, schinder.ts, gloeckner.ts
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu die Modelle
                    der Uzis und der Sonderwaffen und Rahmen und Glas des Helm-Visiers;
                    turm.ts: die Sprites des Turmsturms (Kugeln, Schiebetür, Requisiten)
@@ -1781,7 +1803,7 @@ src/
                    Bewegungen; schlaeger.ts, schuetze.ts, soeldner.ts, gardist.ts, brecher.ts: Kleidung, Waffe und Posen der Bande;
                    ghul.ts, koloss.ts, speier.ts, blaehling.ts, irrlicht.ts, haescher.ts (vier Beine, eigenes Skelett), wicht.ts,
                    feuerteufel.ts (samt Feuerball), blutschwinge.ts (Flughaut, eigenes Skelett), wiedergaenger.ts (zerfällt in Stücke),
-                   schinder.ts (samt Haken und Balg),
+                   schinder.ts (samt Haken und Balg), gloeckner.ts (samt Glocke, Dach und Krähe),
                    rippenmaul.ts (samt Schlacke): ... und die aus den Arenen;
                    vorlage.ts: die Vorlage für neue Figuren (nicht im Spiel)
     waffen/        was der Spieler im Turm in Händen hält: bank.ts (Zeichner), fleisch.ts und hand.ts (Hände), waffe.ts
@@ -2206,7 +2228,7 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   Unke, Glöckner, die drei Gallerte und der Langfinger; `?zoo=grauen`: Wiedergänger – einer
   davon als Haufen Gebein –, Alb (enttarnt), Basilisk, Klageweib und Schinder; `?zoo=wichte`: ein
   Rudel Wichte und zwei Feuerteufel; `?zoo=schwarm`: sechs Blutschwingen – drei im Kreisen,
-  eine im Schrei, eine im Sturz, eine benommen; `?zoo=ghul`, `?zoo=koloss`, `?zoo=speier`, `?zoo=blaehling`, `?zoo=irrlicht`, `?zoo=haescher`, `?zoo=wicht`, `?zoo=feuerteufel`, `?zoo=blutschwinge`, `?zoo=wiedergaenger`, `?zoo=schinder`, `?zoo=rippenmaul`: einer davon in allen
+  eine im Schrei, eine im Sturz, eine benommen; `?zoo=ghul`, `?zoo=koloss`, `?zoo=speier`, `?zoo=blaehling`, `?zoo=irrlicht`, `?zoo=haescher`, `?zoo=wicht`, `?zoo=feuerteufel`, `?zoo=blutschwinge`, `?zoo=wiedergaenger`, `?zoo=schinder`, `?zoo=gloeckner`, `?zoo=rippenmaul`: einer davon in allen
   Bewegungen; `?zoo=lord`: dazu der Fürst,
   `?zoo=male`: jedes mit einem Mal, `?zoo=glut`: Glutsäulen in vier Stadien,
   `?zoo=blitz`: die Male der Blitze in vier Stadien,

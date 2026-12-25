@@ -28,7 +28,6 @@ const R = {
   shade: ramp('#06050d', '#0e0b1c', '#17132e', '#221c44', '#30285e'),
   toad: ramp('#0e0c16', '#1f1a2b', '#372c3f', '#544355', '#77626b', '#a08c85'),
   belly: ramp('#3a2f3d', '#6b5a5c', '#a39480', '#d6c9a4'),
-  cowl: ramp('#120a0a', '#25130f', '#3f2116', '#5d331f', '#7f4a2a', '#a8693a'),
   jelly: ramp('#0b0f3d', '#16237a', '#2145c4', '#3f7bf2', '#7db9ff', '#d9f1ff'),
   imp: ramp('#17142a', '#2e2850', '#4d4480', '#7468ad', '#a59bd6'),
   sack: ramp('#2e1c0e', '#553318', '#80502a', '#aa733f'),
@@ -200,119 +199,6 @@ function toad(phase: number, swell: boolean): Pix {
     p.rect(fx - 3, 28, 6, 2, t[2]);
     for (const k of [-3, -1, 2]) p.set(fx + k, 30, t[5]);
   }
-
-  p.outline(OUT);
-  return p;
-}
-
-/**
- * Glöckner: Gebein in brauner Kutte mit einer Glocke am Stab. Ihr Schlag peitscht die Brut auf.
- * toll = er läutet: Stab hochgerissen, die Glocke glüht.
- */
-function ringer(phase: number, toll: boolean): Pix {
-  const p = new Pix(40, 44);
-  const c = R.cowl,
-    bn = R.bone,
-    br = R.brass,
-    cx = 25;
-  const bob = toll ? 0 : phase;
-
-  // Stab mit Haken, daran die Glocke
-  const sx0 = 12,
-    top = toll ? 2 : 5;
-  for (let y = top; y < 42; y++) {
-    p.set(sx0, y, c[5]);
-    p.set(sx0 + 1, y, c[3]);
-    if (y % 9 === 4) p.set(sx0, y, c[2]);
-  }
-  p.rect(sx0 - 6, top - 1, 7, 1, c[5]);
-  p.rect(sx0 - 6, top, 7, 1, c[3]);
-  p.set(sx0 - 6, top + 1, c[5]);
-  // Glocke: schwingt mit dem Schritt, beim Läuten weit aus
-  const swing = toll ? -1 : phase ? 1 : 0;
-  const bx = sx0 - 5.5 + swing,
-    by = top + 1;
-  const metal = toll ? [emi('#b8621a'), emi('#ffb52e'), E.yellow, E.white] : br;
-  p.rect(bx - 0.5, by, 1, 2, br[1]);
-  const widths = [1.5, 2.5, 3, 3.5, 3.5, 4, 4, 4.5, 5.5];
-  widths.forEach((hw, k) => {
-    for (let x = Math.ceil(bx - hw - 0.5); x <= Math.floor(bx + hw - 0.5); x++) {
-      const nx = (x + 0.5 - bx) / hw;
-      let i = nx < -0.5 ? 3 : nx < 0.1 ? 2 : nx < 0.6 ? 1 : 0;
-      // der Rand ist wulstig und fängt das Licht
-      if (k === widths.length - 1) i = Math.min(3, i + 1);
-      p.set(x, by + 2 + k, metal[i]);
-    }
-  });
-  // ein Glanzpunkt, der auch im Finstern blinkt
-  p.set(bx - 2.5, by + 5, toll ? E.white : E.gold);
-  p.rect(bx - 0.5 - swing, by + 11, 1, 2, br[0]);
-  p.set(bx - 0.5 - swing, by + 13, br[1]);
-  if (toll) {
-    // der Schall: Bögen zu beiden Seiten
-    for (let k = -2; k <= 2; k++) {
-      p.set(bx - 7 + Math.abs(k) * 0.7 + 1, by + 6 + k * 1.6, E.yellow);
-      p.set(bx + 8.5 - Math.abs(k) * 0.7, by + 6 + k * 1.6, E.yellow);
-    }
-  }
-
-  // Kutte: glockig, mit Falten und zerfranstem Saum
-  const hem = [0, 2, 1, 3, 0, 2, 3, 1];
-  for (let y = 21; y < 43; y++) {
-    const t = (y - 21) / 21;
-    const hw = lerp(5.6, 9.6, Math.pow(t, 0.8));
-    for (let x = Math.ceil(cx - hw - 0.5); x <= Math.floor(cx + hw - 0.5); x++) {
-      const nx = (x + 0.5 - cx) / hw;
-      if (y > 39 + hem[(x + phase * 2) & 7] - 1) continue;
-      let i = nx < -0.6 ? 4 : nx < -0.15 ? 3 : nx < 0.45 ? 2 : 1;
-      const fold = (x + (y >> 3)) % 5;
-      if (fold === 0) i--;
-      else if (fold === 1 && nx < 0.3) i++;
-      p.set(x, y + bob, c[clamp(i, 0, 5)]);
-    }
-  }
-  // Strick um die Hüfte
-  for (let x = -6; x <= 5; x++) p.set(cx + x, 30 + bob, bn[2]);
-  p.rect(cx + 2, 31 + bob, 1, 4, bn[2]);
-  p.set(cx + 2, 35 + bob, bn[3]);
-  // Knochenfüße
-  for (const sx of [-1, 1]) {
-    const lift = (sx < 0 ? phase : 1 - phase) && !toll ? 1 : 0;
-    p.rect(cx + sx * 4 - 1, 42 - lift, 3, 1, bn[3]);
-    p.set(cx + sx * 4 - 1, 43 - lift, bn[2]);
-    p.set(cx + sx * 4 + 1, 43 - lift, bn[2]);
-  }
-
-  // linker Arm führt den Stab, der rechte hängt – beim Läuten reckt er sich
-  p.capsule(cx - 5, 23 + bob, sx0 + 3, (toll ? 20 : 25) + bob, 2.8, 2.6, c.slice(1, 5));
-  p.rect(sx0 - 1, (toll ? 19 : 24) + bob, 4, 3, bn[3]);
-  p.set(sx0 - 1, (toll ? 19 : 24) + bob, bn[4]);
-  p.set(sx0 + 2, (toll ? 21 : 26) + bob, bn[1]);
-  if (toll) {
-    p.capsule(cx + 5, 23, cx + 10, 14, 2.8, 2.4, c.slice(1, 5));
-    p.ball(cx + 10.5, 11.5, 2, 2, bn.slice(1));
-    for (let k = -1; k <= 1; k++) {
-      p.set(cx + 10 + k * 2, 9, bn[4]);
-      p.set(cx + 10 + k * 2 + k * 0.5, 8, bn[3]);
-    }
-  } else {
-    p.capsule(cx + 5.5, 23 + bob, cx + 7.5, 32 + bob + (phase ? -1 : 0), 2.8, 2.5, c.slice(1, 5));
-    p.rect(cx + 6, 34 + bob + (phase ? -1 : 0), 3, 2, bn[3]);
-  }
-
-  // Kapuze mit Schädel
-  p.ball(cx, 14 + bob, 6.6, 7.2, c.slice(1), 0.5);
-  p.disc(cx, 15.5 + bob, 4.5, 5.2, hex('#070308'));
-  p.ball(cx, 15 + bob, 3.7, 3.9, bn);
-  for (const sx of [-1, 1]) {
-    const ex = cx + (sx < 0 ? -3 : 1);
-    p.rect(ex, 14 + bob, 2, 2, DARKMOUTH);
-    p.set(ex + (sx < 0 ? 1 : 0), 15 + bob, toll ? E.yellow : E.orange);
-  }
-  p.set(cx - 1, 17 + bob, DARKMOUTH);
-  const jaw = toll ? 2 : 0;
-  p.rect(cx - 2, 18 + bob, 4, 1 + jaw, toll ? DARKMOUTH : bn[2]);
-  for (let x = -2; x < 2; x += 2) p.set(cx + x, 18 + jaw + bob, bn[4]);
 
   p.outline(OUT);
   return p;
@@ -1648,9 +1534,6 @@ export function buildSprites(): Record<string, Pix> {
   s.toad0 = toad(0, false);
   s.toad1 = toad(1, false);
   s.toadA = toad(0, true);
-  s.ringer0 = ringer(0, false);
-  s.ringer1 = ringer(1, false);
-  s.ringerA = ringer(0, true);
   // Gallert in drei Größen: groß, mittel, klein
   for (const [k, S] of [
     ['slime', 40],
