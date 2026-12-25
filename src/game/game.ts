@@ -1177,7 +1177,7 @@ export class Game {
     this.parts.burst(e.x, cy, e.z, big ? 14 : 5, WHITE, 3, 0.35, 0.05, 2);
     const splats = big ? 5 : d.minor ? 1 : 2;
     for (let i = 0; i < splats; i++) {
-      this.addDecal(e.x + rand(-0.5, 0.5) * d.w, e.z + rand(-0.5, 0.5) * d.w, rand(0.45, 0.95) * (big ? 1.5 : 1), d.drawn && e.type !== 'spitter' ? STAIN : d.gore);
+      this.addDecal(e.x + rand(-0.5, 0.5) * d.w, e.z + rand(-0.5, 0.5) * d.w, rand(0.45, 0.95) * (big ? 1.5 : 1), d.drawn && e.type !== 'spitter' && e.type !== 'bloater' ? STAIN : d.gore);
     }
     this.flashes.push({ x: e.x, y: cy, z: e.z, radius: big ? 7 : 3.6, col: d.gore, t: 0, life: big ? 0.45 : 0.22, ball: 0 });
     this.spurt(e.x, cy, e.z, big ? 2.2 : d.minor ? 0.45 : 1, d.gore);

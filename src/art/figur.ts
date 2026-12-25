@@ -45,7 +45,7 @@ export interface Pose {
   /** ... und die zweite Waffe in der Linken, im selben Raum (nur wer zwei trägt: Build.pair; Speier: die Winkel seiner Flügel) */
   lp: V3;
   lr: V3;
-  /** 1 = beide stecken in den Holstern; Ghul: der Kopf ist ab (er fliegt dort, wo sonst die Waffe ist: gp, gr); Koloss: der Grabstein ist entzwei (obere Hälfte: lp, lr); Speier: was ihm abgebrochen ist (Summe, siehe dort) */
+  /** 1 = beide stecken in den Holstern; Ghul: der Kopf ist ab (er fliegt dort, wo sonst die Waffe ist: gp, gr); Koloss: der Grabstein ist entzwei (obere Hälfte: lp, lr); Speier und Blähling: was ihm fehlt (Summe, siehe dort) */
   stowed: number;
   /** freie Hände (hm: 0 = im Raum der Figur, 1 = am Oberkörper) und wie weit sie an der Waffe sind (1 = greifen zu) */
   hl: V3;
@@ -65,13 +65,13 @@ export interface Pose {
   spray: number;
   /** 1 = tot: was an ihm leuchtet, ist aus */
   off: number;
-  /** Flinte: wie weit der Vorderschaft zurückgezogen ist – bzw. wie weit sie aufgeklappt ist (0..1); Uzis: 1 = die Magazine sind heraus; Rippenmaul: so weit klafft die Brust; Ghul und Koloss: der Kiefer; Speier: so hoch steht ihm die Galle */
+  /** Flinte: wie weit der Vorderschaft zurückgezogen ist – bzw. wie weit sie aufgeklappt ist (0..1); Uzis: 1 = die Magazine sind heraus; Rippenmaul: so weit klafft die Brust; Ghul und Koloss: der Kiefer; Speier: so hoch steht ihm die Galle; Blähling: so prall ist er */
   slide: number;
-  /** 1 = angeschlagen: die Rüstung ist zerschossen, ein Horn, ein Arm, ein Flügel oder ein Reifen ab */
+  /** 1 = angeschlagen: die Rüstung ist zerschossen, ein Horn, ein Arm, ein Flügel, ein Reifen oder der Spund ab */
   worn: number;
   /** Doppelflinte: zwei frische Patronen in der Linken; Koloss: 1 = der Stein steckt in der Erde */
   shells: number;
-  /** 1 = nur sein Hut: der fliegt davon (Ghul: sein linker Arm, Koloss: ein Fassreifen, Speier: ein Flügel); 2 = in der Mitte durchgerissen, die untere Hälfte steht wie trail */
+  /** 1 = nur sein Hut: der fliegt davon (Ghul: sein linker Arm, Koloss: ein Fassreifen, Speier: ein Flügel, Blähling: der Spund); 2 = in der Mitte durchgerissen, die untere Hälfte steht wie trail */
   solo: number;
   /** Schlag: aus dieser Haltung kam die Waffe – dazwischen steht ihr Schweif in der Luft */
   trail: Pose | null;
@@ -252,6 +252,15 @@ export function spray(p: Puppet, C: M3, from: V3, k: number, n = 17): void {
     const v: V3 = [Math.cos(a) * r, Math.sin(a) * r * 0.8 - 5 * k * k, 2 + 5 * noise(i, 7) * k];
     p.drops.push({ at: add(from, turn(C, v)), size: noise(i, 9) > 0.35 + k * 0.4 ? 2 : 1 });
   }
+}
+
+/** Ein Bruchstück fliegt: von `from` mit `vel` (Bildpunkte je Bild), bis es liegt (r = so dick ist es). k = 0..1, 1 = es liegt */
+export function toss(from: V3, vel: V3, r: number, t: number): { at: V3; k: number } {
+  const g = 2.5;
+  const fall = Math.max(0.01, (vel[1] + Math.sqrt(Math.max(0, vel[1] * vel[1] + 2 * g * Math.max(0, from[1] - r)))) / g);
+  const u = Math.min(t, fall),
+    slip = Math.min(2, Math.max(0, t - fall)) * 0.3;
+  return { at: [from[0] + vel[0] * (u + slip), Math.max(r, from[1] + vel[1] * u - (g * u * u) / 2), from[2] + vel[2] * (u + slip)], k: Math.min(1, t / fall) };
 }
 
 export function kneeAxes(j: V3, k: V3, a: V3, front: V3, thighOnly = false): M3 {
@@ -498,7 +507,7 @@ export class Figur {
   }
 }
 
-/** Blutlache, von oben: ein zerlaufener Fleck mit dunklem Rand und einem Rest Glanz. (Beim Speier ist es Galle.) */
+/** Blutlache, von oben: ein zerlaufener Fleck mit dunklem Rand und einem Rest Glanz. (Beim Speier ist es Galle, beim Blähling ein Brandfleck.) */
 export function poolSprite(h: Host, k: number, ink: readonly Col[] = BLOOD, of = 'lache'): Host['rects'][string] | undefined {
   const name = of + k;
   if (!h.rects[name]) {

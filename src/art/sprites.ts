@@ -19,7 +19,6 @@ const WHITE = hex('#ffffff');
 const R = {
   brute: ramp('#2b0b1e', '#5e1220', '#a3241f', '#e0521f', '#ff8f2e', '#ffd166'),
   bone: ramp('#2d2438', '#5b4d63', '#9a8c8f', '#d1c4ae', '#f2ead3'),
-  bloat: ramp('#2a1a2e', '#5b3a3a', '#8f6a33', '#c9a23a', '#f0d85a', '#fff7a8'),
   robe: ramp('#0c0616', '#1b0d30', '#2e1750', '#46267a', '#6238a6', '#8a5ad6'),
   ash: ramp('#0b0606', '#1d100e', '#341c17', '#4d281d', '#6e3822', '#96542b'),
   metal: ramp('#0d0f1a', '#1f2738', '#3a4a63', '#6a82a0', '#a9c4d6', '#e6f6ff'),
@@ -92,65 +91,6 @@ function skull(phase: number): Pix {
   p.set(9, 9, E.magenta);
   p.set(7, 11, DARKMOUTH);
   p.set(8, 11, DARKMOUTH);
-  return p;
-}
-
-/** Blähling: aufgedunsener Sack voller Glutpusteln – explodiert. */
-function bloater(phase: number, fuse: boolean): Pix {
-  const p = new Pix(32, 32);
-  const bl = R.bloat,
-    cx = 16;
-  const bob = fuse ? 0 : phase;
-  const liftL = phase ? 0 : 1,
-    liftR = phase ? 1 : 0;
-
-  p.capsule(cx - 5, 25, cx - 6, 28 - liftL, 2.3, 2, bl.slice(0, 4));
-  p.capsule(cx + 5, 25, cx + 6, 28 - liftR, 2.3, 2, bl.slice(0, 4));
-  p.rect(cx - 9, 29 - liftL, 6, 2, bl[1]);
-  p.rect(cx + 3, 29 - liftR, 6, 2, bl[1]);
-
-  const rx = fuse ? 12.6 : 11.5,
-    ry = fuse ? 12 : 11;
-  p.ball(cx, 15 + bob, rx, ry, bl, 0.8);
-
-  // Adern
-  for (let i = 0; i < 5; i++) {
-    p.set(cx - 9 + i, 20 + bob - (i >> 1), bl[1]);
-    p.set(cx + 4 + i, 8 + bob + (i >> 1), bl[2]);
-  }
-
-  // Pusteln
-  const pust: [number, number][] = [
-    [-7, -4],
-    [5, -7],
-    [8, 1],
-    [-9, 3],
-    [-3, 7],
-    [4, 6],
-    [-1, -9],
-  ];
-  for (const [dx, dy] of pust) {
-    const x = cx + dx,
-      y = 15 + bob + dy;
-    p.rect(x, y, 2, 2, fuse ? E.yellow : E.orange);
-    p.set(x, y, fuse ? E.white : E.yellow);
-    p.set(x + 2, y + 2, bl[1]);
-  }
-
-  // Gesicht
-  p.rect(cx - 5, 12 + bob, 2, 2, DARKMOUTH);
-  p.rect(cx + 3, 12 + bob, 2, 2, DARKMOUTH);
-  p.set(cx - 4, 13 + bob, E.red);
-  p.set(cx + 3, 13 + bob, E.red);
-  for (let x = -4; x <= 3; x++) {
-    p.set(cx + x, 17 + bob, DARKMOUTH);
-    if ((x & 1) === 0) {
-      p.set(cx + x, 16 + bob, R.bone[3]);
-      p.set(cx + x, 18 + bob, R.bone[3]);
-    }
-  }
-
-  p.outline(OUT);
   return p;
 }
 
@@ -1847,9 +1787,6 @@ export function buildSprites(): Record<string, Pix> {
   const s: Record<string, Pix> = {};
   s.skull0 = skull(0);
   s.skull1 = skull(1);
-  s.bloater0 = bloater(0, false);
-  s.bloater1 = bloater(1, false);
-  s.bloaterA = bloater(0, true);
   s.lord0 = lord(0, false);
   s.lord1 = lord(1, false);
   s.lordA = lord(0, true);

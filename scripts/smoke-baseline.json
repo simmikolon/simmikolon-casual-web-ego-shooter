@@ -68,7 +68,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "fce9858d8c3eccf2"
+      "bild": "e70f86d8c565d5f1"
     },
     "bild-gruft": {
       "stand": {
@@ -160,7 +160,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "8f3ee94444f35812"
+      "bild": "d1b9bd7f8d3d958f"
     },
     "bild-labor": {
       "stand": {
@@ -229,7 +229,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "eb47c6a93f6988ae"
+      "bild": "5a31dba9c2db252c"
     },
     "bild-turm0": {
       "stand": {
@@ -446,7 +446,7 @@
         "pickups": 1,
         "boss": false
       },
-      "bild": "063465bb2933695d"
+      "bild": "1cb61543c394513b"
     },
     "zoo-bande": {
       "stand": {
@@ -471,6 +471,29 @@
       },
       "bild": "54037f3892c7d551"
     },
+    "zoo-blaehling": {
+      "stand": {
+        "t": 0,
+        "score": 0,
+        "kills": 0,
+        "wave": 1,
+        "hp": 120,
+        "pos": [
+          14,
+          0,
+          19.5,
+          -1.5708
+        ],
+        "level": 1,
+        "alive": 9,
+        "dead": false,
+        "gegner": 9,
+        "gegnerSumme": 259.3,
+        "pickups": 0,
+        "boss": false
+      },
+      "bild": "1a93a59b38f4a21b"
+    },
     "zoo-blitz": {
       "stand": {
         "t": 0,
@@ -492,7 +515,7 @@
         "pickups": 10,
         "boss": false
       },
-      "bild": "f381498f822f7c89"
+      "bild": "33841865a206ec69"
     },
     "zoo-brocken": {
       "stand": {
@@ -561,7 +584,7 @@
         "pickups": 10,
         "boss": false
       },
-      "bild": "5d8d69770b1c48b9"
+      "bild": "74a54c069e0535d3"
     },
     "zoo-grauen": {
       "stand": {
@@ -607,7 +630,7 @@
         "pickups": 10,
         "boss": false
       },
-      "bild": "7ae12f22e9cb539e"
+      "bild": "aced25080771e6e7"
     },
     "zoo-koloss": {
       "stand": {
@@ -653,7 +676,7 @@
         "pickups": 10,
         "boss": true
       },
-      "bild": "c159a157c81bf0f6"
+      "bild": "d04843782ae16988"
     },
     "zoo-male": {
       "stand": {
@@ -676,7 +699,7 @@
         "pickups": 10,
         "boss": false
       },
-      "bild": "768a92313f51ecaf"
+      "bild": "12cbe13d40496ad4"
     },
     "zoo-neu": {
       "stand": {

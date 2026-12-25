@@ -28,6 +28,8 @@ const BAT_FLAP = ['bat0', 'bat1', 'bat2', 'bat1'] as const;
 /** Laservisier der Schützen im Turm, Mündungsfeuer */
 const LASER: RGB = [1, 0.1, 0.08];
 const MUZZLE: RGB = [1, 0.74, 0.3];
+/** Die Glut im Bauch des Blählings */
+const EMBER: RGB = [1, 0.5, 0.12];
 const tmpL: [number, number, number] = [1, 1, 1];
 const tmpTint: [number, number, number] = [1, 1, 1];
 
@@ -69,6 +71,10 @@ export function broodLights(g: Game, L: LightSet, time: number): void {
       // dem Speier steigt die Galle in den Hals
       const k = Math.min(1, e.t / e.def.windup) * 0.55;
       L.add(e.x, e.y + 0.8, e.z, 2.6, e.def.gore[0] * k, e.def.gore[1] * k, e.def.gore[2] * k);
+    } else if (e.type === 'bloater' && e.state === S_WINDUP) {
+      // der Blähling wird zum Lampion: gleich platzt er
+      const k = Math.min(1, e.t / e.def.windup);
+      L.add(e.x, e.y + 0.55, e.z, 2.6 + 1.6 * k, EMBER[0] * k, EMBER[1] * k, EMBER[2] * k);
     } else if (e.def.human && e.fuse > 0 && e.state !== S_DYING) {
       // die Bande im Turm: Mündungsfeuer erhellt den Raum
       const k = e.type === 'heavy' ? 1.5 : e.type === 'merc' ? 1.9 : e.type === 'trooper' ? 0.75 : 1;
@@ -288,6 +294,12 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       tmpL[0] += 0.13;
       tmpL[1] += 0.2;
       tmpL[2] += 0.08;
+    } else if (e.type === 'bloater' && e.state !== S_DYING) {
+      // braune Wolle im Dunkeln: die Glut in ihm scheint durch, im Ausholen immer stärker
+      const k = e.state === S_WINDUP ? Math.min(1, e.t / d.windup) : 0;
+      tmpL[0] += 0.13 + 0.2 * k;
+      tmpL[1] += 0.08 + 0.1 * k;
+      tmpL[2] += 0.05;
     } else if (e.type === 'banshee' && e.state !== S_DYING) {
       // bleich leuchtet sie aus sich heraus; holt sie Luft, schwillt der Schein an
       tmpL[0] += 0.1;
@@ -365,16 +377,23 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
         const m = muzzleOf(cam, man, rx, rz, e.x, y, e.z);
         r.add.disc(rx, rz, m.x, m.y, m.z, 0.06 + 0.1 * k, d.gore[0], d.gore[1], d.gore[2], 0.1 + 0.18 * k * k);
       }
+    } else if (man && e.type === 'bloater') {
+      // um den Bauch liegt immer ein Hof; bläht er sich auf, wächst er und flackert
+      if (e.state !== S_DYING) {
+        const k = e.state === S_WINDUP ? Math.min(1, e.t / d.windup) : 0;
+        const m = muzzleOf(cam, man, rx, rz, e.x, y, e.z);
+        r.add.disc(rx, rz, m.x, m.y, m.z, 0.42 + 0.3 * k, EMBER[0], EMBER[1], EMBER[2], (0.06 + 0.1 * k * k) * (k > 0 ? 0.75 + 0.25 * Math.sin(e.t * 40) : 1));
+      }
     } else if (man && e.fuse > 0) {
       // Mündungsfeuer: das Feuer steht im Bild, hier nur sein Hof
       const m = muzzleOf(cam, man, rx, rz, e.x, y, e.z);
       // (die Uzis rattern: ein kleiner, matter Hof, sonst sähe man vom Gardisten nur noch Feuer)
       r.add.disc(rx, rz, m.x, m.y, m.z, e.type === 'heavy' ? 0.5 : e.type === 'merc' ? 0.62 : e.type === 'trooper' ? 0.2 : 0.34, MUZZLE[0], MUZZLE[1], MUZZLE[2], e.type === 'trooper' ? 0.2 : 0.34);
     }
-    // (er blitzt nur halb so hell auf wie die Brut: man soll sehen, wie es ihn reißt)
+    // (er blitzt nur halb so hell auf wie die Brut: man soll sehen, wie es ihn reißt – nur der Blähling blinkt weithin, ehe er platzt)
     if (man) {
       calm(tmpL);
-      put(r, cam, man, rx, rz, e.x, y, e.z, tmpL, tint, body, flash * (e.type === 'heavy' ? 0.3 : 0.45), glow);
+      put(r, cam, man, rx, rz, e.x, y, e.z, tmpL, tint, body, flash * (e.type === 'heavy' ? 0.3 : e.type === 'bloater' && e.state === S_WINDUP ? 0.55 : 0.45), glow);
     } else r.world.billboard(r.rects[name], rx, rz, e.x, y + lift, e.z, d.w * sw, d.h * sh, tmpL, tint, body, flash, glow, flip);
     if (e.veil > 0.01 && e.state !== S_DYING) {
       // im Dunkel glimmen nur seine Augen – und heller, sooft er blinzelt

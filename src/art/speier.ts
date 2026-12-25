@@ -10,7 +10,7 @@
 // Sonst heißen die Felder: lp, lr = der linke und der rechte Flügel (Schlag, nach hinten, Knick am Handgelenk, in Grad),
 // gp, gr = das Gesims, slide = so weit ist die Galle gestiegen (0..1), wave = Phase von Schwanz und Tropfen.
 import { emi, ramp, type Col } from '../gfx/pix';
-import { at, bones, eight, Figur, pose, spray, TAU, type Build, type Move, type MoveName, type Part, type Pose } from './figur';
+import { at, bones, eight, Figur, pose, spray, TAU, toss, type Build, type Move, type MoveName, type Part, type Pose } from './figur';
 import { add, cross, dot, mix, mul, noise, norm, Puppet, rot, sub, times, turn, type M3, type Spot, type V3 } from './puppe';
 
 const STONE = ramp('#101317', '#20262c', '#363e45', '#505a60', '#6e797b', '#909993', '#b3b8aa');
@@ -64,15 +64,6 @@ const slimed =
 function angles(m: M3): V3 {
   const g = 180 / Math.PI;
   return [Math.atan2(m[2][0], m[2][2]) * g, Math.asin(Math.max(-1, Math.min(1, -m[2][1]))) * g, Math.atan2(m[0][1], m[1][1]) * g];
-}
-
-/** Ein Bruchstück fliegt: von `from` mit `vel` (Bildpunkte je Bild), bis es liegt (r = so dick ist es). k = 0..1, 1 = es liegt */
-function toss(from: V3, vel: V3, r: number, t: number): { at: V3; k: number } {
-  const g = 2.5;
-  const fall = Math.max(0.01, (vel[1] + Math.sqrt(Math.max(0, vel[1] * vel[1] + 2 * g * Math.max(0, from[1] - r)))) / g);
-  const u = Math.min(t, fall),
-    slip = Math.min(2, Math.max(0, t - fall)) * 0.3;
-  return { at: [from[0] + vel[0] * (u + slip), Math.max(r, from[1] + vel[1] * u - (g * u * u) / 2), from[2] + vel[2] * (u + slip)], k: Math.min(1, t / fall) };
 }
 
 /** Ein Sprung im Stein, gezackt: so weit ist x von ihm entfernt, wenn er längs y läuft */

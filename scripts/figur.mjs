@@ -129,7 +129,8 @@ function reel({ F }) {
   if (has('rennen')) cells.push(gait('rennen', 1.875, true));
   if (has('seit')) cells.push(gait('seit', 1.25));
   if (has('vor')) cells.push(gait('vor', 1.25));
-  if (has('zielen')) cells.push(chain([['zielen', 0.6], ['feuer', 0.8], ...(has('laden') ? [['laden', 1.2]] : [])], 3.2));
+  // (der Blähling holt nur aus: was danach kommt, steht bei den Toden)
+  if (has('zielen')) cells.push(chain(has('feuer') ? [['zielen', 0.6], ['feuer', 0.8], ...(has('laden') ? [['laden', 1.2]] : [])] : [['zielen', 0.7]], has('feuer') ? 3.2 : 1.6));
   if (has('wuergen')) cells.push(chain([['zielen', 0.6], ['wuergen', 1.2]], 3.2));
   if (has('hoch')) cells.push(chain([['hoch', 0.35], ['hieb', 0.5]], 1.6));
   if (has('quer')) cells.push(chain([['quer', 0.35], ['schwung', 0.5]], 1.6));

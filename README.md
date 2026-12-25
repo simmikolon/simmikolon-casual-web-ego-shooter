@@ -420,8 +420,8 @@ wächst mit jedem Fürsten:
 irgendwann gewinnt die Gruft – nur eben nicht mehr durch schiere Masse.
 
 Monster: Ghul (Nahkampf, siehe unten), Irrlicht (schneller Schädelschwarm), Speier
-(Fernkampf, siehe unten), Blähling (explodiert – reißt andere mit), Koloss (dicker Brocken,
-siehe unten)
+(Fernkampf, siehe unten), Blähling (explodiert – reißt andere mit, siehe unten),
+Koloss (dicker Brocken, siehe unten)
 und der Fürst (im Klosterhof der Gruftfürst, in der Krypta der Aschefürst, im
 Beinhaus der Gebeinfürst, in der Stufenstadt der Flutfürst, in der Sturmfeste
 der Sturmfürst, in der Frostwarte der Frostfürst, in der Hölle der
@@ -488,7 +488,7 @@ oben kommt:
   für den Kern). Aber sie haben sich vollgesogen: ab und zu lässt eine ein
   Herz fallen – halb so oft wie ein Ghul. Getroffene trudeln zu Boden.
 
-Vier aus der Brut sind gezeichnet wie die Bande im Turm: Man sieht sie von allen
+Fünf aus der Brut sind gezeichnet wie die Bande im Turm: Man sieht sie von allen
 Seiten, und wer fällt, bleibt liegen. Der erste ist **der Ghul**, das
 gewöhnliche Fußvolk ab Welle 1 (`?zoo=ghul`): ein Leichenfresser ohne Haut, mit
 blanken Rippen, einem Schädel, dessen Kiefer viel zu weit aufgeht, und Fetzen
@@ -548,7 +548,30 @@ Bleirohr. Früher kam Regen heraus, jetzt Galle.
   vom Hals und schießt als Fontäne hinterher. Eine Explosion lässt keinen Stein
   auf dem anderen.
 
-Der vierte ist **das Rippenmaul**:
+Der vierte ist **der Blähling** (`?zoo=blaehling`), ab Welle 4 dabei. Er war einmal
+der Kellermeister des Klosters. Der Wein war längst ausgetrunken, da fand er unter
+dem Keller die Glut. Davon ist er aufgegangen wie ein Ballon: Die Kutte ist ihm
+vorn geplatzt und hinten grob zugenäht, und die Haut über dem Bauch ist so dünn,
+dass er leuchtet wie ein Lampion. Darin schwappt es bei jedem Schritt, und davor
+zeichnet sich ab, wen er zuletzt verschluckt hat: ein Schädel, ein paar Rippen,
+eine Hand, die herauswill.
+
+- **Er platzt, sobald er nah genug ist:** Er geht auf die Zehenspitzen und bläht
+  sich auf, die Glut kocht hoch, es pfeift wie ein Kessel, und der Strick um seinen
+  Bauch reißt. Nach 0,7 Sekunden fliegt er in die Luft und kostet, wer danebensteht,
+  8 bis 32 Leben. Wer ihn vorher erschießt, löst den Knall ebenso aus, nur eben
+  dort, wo er gerade steht: am besten zwischen den anderen.
+- **Ist die Hälfte seines Lebens weg,** fliegt ihm der Spund aus der Seite, wie bei
+  einem Fass, und aus dem Loch faucht eine Stichflamme. Unter dem Vorzeichen
+  Morsch kommt er schon so.
+- **Es bleibt etwas übrig:** Mal stehen die Beine noch einen Augenblick da, mit dem
+  offenen Bauch wie einem Topf darauf, bis die Knie nachgeben und er überschwappt.
+  Mal setzt es ihn auf den Hosenboden. Platzt er im Aufblähen, bleiben nur die
+  qualmenden Sandalen stehen, und die leere Kutte segelt hinterher. Reißt ihn eine
+  andere Explosion mit, liegt alles verstreut. Der Verschluckte ist jedes Mal wieder
+  frei, wenn auch nicht am Stück.
+
+Der fünfte ist **das Rippenmaul**:
 
 | Monster | ab Welle | Eigenheit | Antwort |
 | --- | --- | --- | --- |
@@ -1585,7 +1608,7 @@ src/
   touchpad.ts      Touch-Steuerung für Mobilgeräte (Stick, Zielfläche, Knöpfe)
   audio.ts         Effekte + adaptive Musik
   klang/           Klänge, die eine eigene Datei haben: pistole.ts, flinte.ts, munition.ts, ghul.ts, koloss.ts,
-                   rippenmaul.ts, speier.ts
+                   rippenmaul.ts, speier.ts, blaehling.ts
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu die Modelle
                    der Uzis und der Sonderwaffen und Rahmen und Glas des Helm-Visiers;
                    turm.ts: die Sprites des Turmsturms (Kugeln, Schiebetür, Requisiten)
@@ -1594,7 +1617,8 @@ src/
                    erdgeschoss.ts: ... und die der Großen Halle (Art déco, Leuchtschriften, Pflanzen, Straße)
                    puppe.ts: Gliederpuppen, aus denen Pixelbilder werden; figur.ts: ihr Skelett, die Haltungen und
                    Bewegungen; schlaeger.ts, schuetze.ts, soeldner.ts, gardist.ts, brecher.ts: Kleidung, Waffe und Posen der Bande;
-                   ghul.ts, koloss.ts, speier.ts, rippenmaul.ts: ... und aus den Arenen Ghul, Koloss, Speier und Rippenmaul samt seiner Schlacke;
+                   ghul.ts, koloss.ts, speier.ts, blaehling.ts, rippenmaul.ts: ... und aus den Arenen Ghul, Koloss, Speier, Blähling
+                   und Rippenmaul samt seiner Schlacke;
                    vorlage.ts: die Vorlage für neue Figuren (nicht im Spiel)
     waffen/        was der Spieler im Turm in Händen hält: bank.ts (Zeichner), fleisch.ts und hand.ts (Hände), waffe.ts
                    (Bewegungen), feuer.ts (Mündungsfeuer, Rauch, Hülse), adler.ts und adler-ablauf.ts (die Pistole),
@@ -1660,7 +1684,7 @@ src/
                    Haltung, Schein, Mal, Schatten), loot.ts (Beute und Lichtsäulen), lamps.ts (Fackeln,
                    Laternen, Kristalle), effects.ts (Blutflecken, Leuchtspuren, Kettenblitze, Ringe,
                    Feuerbälle), theme.ts (Farbstimmung samt Blutmond und Finsternis),
-                   bande.ts (gezeichnete Figuren – die Bande im Turm, Ghul, Koloss, Speier und Rippenmaul: welches Bild einer zeigt,
+                   bande.ts (gezeichnete Figuren – die Bande im Turm, Ghul, Koloss, Speier, Blähling und Rippenmaul: welches Bild einer zeigt,
                    Schritt, Streife, die Toten)
     helm.ts        Helm-Visier: Sitz und Federung der Brille, Bewegungsunschärfe,
                    Sprünge im Glas, Blut, das daran herunterläuft und trocknet
@@ -2006,7 +2030,7 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   Unke, Glöckner, die drei Gallerte und der Langfinger; `?zoo=grauen`: Wiedergänger – einer
   davon als Haufen Gebein –, Alb (enttarnt), Basilisk, Klageweib und Schinder; `?zoo=wichte`: ein
   Rudel Wichte und zwei Feuerteufel; `?zoo=schwarm`: sechs Blutschwingen – drei im Flügelschlag,
-  eine im Schrei, eine im Sturz, eine benommen; `?zoo=ghul`, `?zoo=koloss`, `?zoo=speier`, `?zoo=rippenmaul`: einer davon in allen
+  eine im Schrei, eine im Sturz, eine benommen; `?zoo=ghul`, `?zoo=koloss`, `?zoo=speier`, `?zoo=blaehling`, `?zoo=rippenmaul`: einer davon in allen
   Bewegungen; `?zoo=lord`: dazu der Fürst,
   `?zoo=male`: jedes mit einem Mal, `?zoo=glut`: Glutsäulen in vier Stadien,
   `?zoo=blitz`: die Male der Blitze in vier Stadien,
