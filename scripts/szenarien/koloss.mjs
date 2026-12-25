@@ -14,10 +14,11 @@ const tode = (wann, soll, k = 1) => `(g, h) => {
   const idle = { mx: 0, mz: 0, turn: 0, fire: false, alt: false, dash: false };
   const sah = new Set();
   for (let i = 0; i < 12; i++) {
-    (${trupp([['brute', 4]], { leben: 0 })})(g, h);
+    (${trupp([['brute', 6]], { leben: 0 })})(g, h);
     const e = g.enemies[0];
     e.seed = i * 0.61;
-    for (let n = 0; n < 600 && !(${wann}); n++) g.update(1 / 60, idle);
+    // (erst muss er sich dem Spieler zugewandt haben)
+    for (let n = 0; n < 600 && (n < 30 || !(${wann})); n++) g.update(1 / 60, idle);
     if (!(${wann})) throw new Error('so weit kam er nicht');
     (${treff(1e6, false, k)})(g);
     const b = g.gang.bodies.at(-1);
@@ -34,9 +35,10 @@ const tode = (wann, soll, k = 1) => `(g, h) => {
 export default [
   { name: 'koloss: anrücken, Schlag und Feger', url, watch: W, steps: [START, ['eval', trupp([['brute', 6]])], ['update', 60, 5], ['frames', 2, 1], ['shot'], ['eval', bis('g.enemies[0].state === 2')], ['update', 12, 4], ['frames', 2, 1], ['shot'], ['eval', bis('g.enemies[0].state === 3')], ['update', 6, 2], ['frames', 2, 1], ['shot'], ['update', 360, 10], ['eval', gilt('g.hurtLog.brute > 0 && g.enemies[0].fig.blows > 3')], ['eval', lage()]] },
   { name: 'koloss: der Reifen springt', url, watch: W, steps: [START, einer(), ['update', 30, 5], ['eval', treff(14)], ['eval', gilt('g.gang.bodies.length === 0')], ['eval', treff(2)], ['update', 4, 1], ['eval', gilt("g.enemies[0].fig.bare && g.gang.bodies.length === 1 && g.gang.bodies[0].move === 'hut'")], ['frames', 6, 2], ['shot'], ['eval', treff(1e6)], ['eval', gilt('g.gang.bodies.length === 2 && g.gang.bodies[1].worn')], ['update', 90, 10], ['frames', 2, 1], ['shot'], ['update', 800, 50], ['eval', gilt("!g.gang.bodies.some((b) => b.move === 'hut')")]] },
-  { name: 'koloss: im Lauf gefällt', url, watch: W, steps: [START, ['eval', tode('e.state === 1 && e.t > 0', ['todK', 'todR'])], ['frames', 2, 1], ['shot']] },
-  { name: 'koloss: im Ausholen gefällt', url, watch: W, steps: [START, ['eval', tode('e.state === 2 && e.t > 0.2', ['todM'])]] },
-  { name: 'koloss: von hinten gefällt', url, watch: W, steps: [START, ['eval', tode('e.state === 1 && e.t > 0', ['todK'], -1)]] },
+  { name: 'koloss: im Lauf gefällt', url, watch: W, steps: [START, ['eval', tode('e.state === 1', ['todK', 'todR'])], ['frames', 2, 1], ['shot']] },
+  { name: 'koloss: den Stein über dem Kopf', url, watch: W, steps: [START, ['eval', tode('e.state === 2 && e.t > 0.2 && !(e.fig.blows & 1)', ['todM'])], ['frames', 2, 1], ['shot']] },
+  { name: 'koloss: mitten im Feger', url, watch: W, steps: [START, ['eval', tode('e.state === 2 && e.t > 0.2 && e.fig.blows & 1', ['todK', 'todR'])]] },
+  { name: 'koloss: von hinten gefällt', url, watch: W, steps: [START, ['eval', tode('e.state === 1', ['todK'], -1)]] },
   { name: 'koloss: gesprengt', url, watch: W, steps: [START, einer(), ['update', 50, 10], ['eval', treff(1e6, true)], ['eval', gilt("g.gang.bodies[0].move === 'todX'")], ['update', 16, 4], ['frames', 2, 1], ['shot'], ['update', 60, 10], ['frames', 2, 1], ['shot']] },
   { name: 'koloss: brennt', url, watch: W, steps: [START, einer('e.burn = 5;'), ['update', 20, 10], ['eval', treff(1e6)], ['eval', gilt("g.gang.bodies.at(-1).move === 'todK'")], ['update', 90, 10], ['frames', 2, 1], ['shot']] },
   { name: 'koloss: erstarrt gefällt', url, watch: W, steps: [START, ['eval', "(g) => (g.giveCore('frost'), g.core)"], einer('e.chill = 5;'), ['update', 10, 5], ['eval', treff(1e6)], ['eval', gilt('g.gang.bodies.length === 0 && g.cores.shatters.length === 1')], ['update', 60, 10]] },

@@ -247,12 +247,15 @@ function dress(q: Pose): Puppet {
   } else {
     // was der Reifen hielt, quillt heraus
     for (const [x, y, z, r] of [[-1, 7.4, 10.6, 2.1], [1.5, 5.2, 11.6, 2.4], [-1.4, 3.2, 11.8, 2.3], [0.9, 0.8, 11.4, 2]]) p.ball(C, waist, v(x, y, z), v(r, r * 0.86, r), GUT, { group: 48, tex: (o) => void (o.l += Math.abs(Math.sin(o.x * 0.9 + o.y * 0.5)) < 0.3 ? -0.14 : 0.06) });
-    let a = at(C, waist, v(0.4, 0.8, 11.6));
-    for (let i = 0; i < 4; i++) {
-      const u = Math.sin(q.wave * TAU - i * 0.8);
-      const b = low(add(a, mul(norm(add([0, -1, 0], add(mul(q.wind, 0.3), mul(side, 0.3 * u + (i === 3 ? 0.5 : 0))))), 3 * K)), 1.8);
-      p.limb(a, b, 1.35 * K, 1.25 * K, fw, GUT, { group: 48, tex: (t) => void (Math.floor(t.y * 0.7 + 20) % 2 ? (t.l -= 0.12) : (t.l += 0.06)) });
-      a = b;
+    // zwei Schlingen hängen über den unteren Reifen, jede an beiden Enden fest: die große zur Seite, die kleine davor
+    for (const [x0, x1, y, z, drop, n] of [[-7.6, 1.2, 3.6, 9.6, 4.6, 6], [-1.6, 4.6, 2.4, 11, 2.6, 5]]) {
+      const loop = (i: number): V3 => {
+        const u = i / n,
+          sag = Math.sin(u * Math.PI);
+        const o = at(C, waist, v(x0 + (x1 - x0) * u, y + (u - 0.5) * 0.8, z + 0.9 * sag));
+        return low(add(o, mul(add([0, -1, 0], add(mul(q.wind, 0.22), mul(side, 0.2 * Math.sin(q.wave * TAU + x0)))), drop * K * sag)), 1.8);
+      };
+      for (let i = 0; i < n; i++) p.limb(loop(i), loop(i + 1), 1.3 * K, 1.3 * K, fw, GUT, { group: 48, tex: (t) => void (t.t > 0.7 ? (t.l -= 0.13) : (t.l += 0.05)) });
     }
   }
 
