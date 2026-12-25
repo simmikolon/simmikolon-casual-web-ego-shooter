@@ -1166,10 +1166,12 @@ export class Game {
     // (die Posten nebenan hören es, wenn einer der Bande fällt)
     if (d.human) this.gang.cry(e.x, e.z);
     if (e.type === 'maw') this.maw.falls(e, torn);
-    if (d.drawn) this.gang.falls(e, torn);
+    const lord = e.type === 'lord';
+    // (Frost-Kern: wer erstarrt fällt, zersplittert im nächsten Augenblick – da bleibt nichts liegen)
+    const frozen = this.core === 'frost' && !lord && (e.chill > 0 || this.frost > 0);
+    if (d.drawn && !frozen) this.gang.falls(e, torn);
     this.rules.fell(e);
     const cy = e.y + d.fly + d.h * 0.5;
-    const lord = e.type === 'lord';
     const big = e.type === 'brute' || lord;
     this.parts.burst(e.x, cy, e.z, big ? 70 : d.minor ? 10 : 22, d.gore, big ? 5.5 : 4, 0.9, big ? 0.09 : 0.065, 2.6);
     this.parts.burst(e.x, cy, e.z, big ? 14 : 5, WHITE, 3, 0.35, 0.05, 2);
@@ -1194,8 +1196,7 @@ export class Game {
       this.shake = Math.min(2.5, this.shake + 0.5);
     }
     this.foot.falls(e);
-    // Frost-Kern: wer erstarrt fällt, zersplittert im nächsten Augenblick
-    if (this.core === 'frost' && !lord && (e.chill > 0 || this.frost > 0)) this.cores.shatters.push({ x: e.x, y: cy, z: e.z, delay: SHATTER_DELAY });
+    if (frozen) this.cores.shatters.push({ x: e.x, y: cy, z: e.z, delay: SHATTER_DELAY });
     // Geister-Kern: was der Spieler erlegt, kehrt als Geist zurück
     if (byPlayer && this.core === 'ghost' && !lord && !this.wisps.haunted) this.wisps.haunt(e.x, cy, e.z);
     const thief = e.type === 'thief';

@@ -9,12 +9,13 @@ import { params } from '../params';
 import { armTest, testBrood, testCore, testWave } from './switches';
 
 /** Wer im Zoo was vorführt */
-const STAGE: Record<string, { type: 'thug' | 'gunner' | 'merc' | 'trooper' | 'heavy' | 'maw'; back: MoveName[]; front: MoveName[] }> = {
+const STAGE: Record<string, { type: 'thug' | 'gunner' | 'merc' | 'trooper' | 'heavy' | 'grunt' | 'maw'; back: MoveName[]; front: MoveName[] }> = {
   schuetze: { type: 'gunner', back: ['wache', 'gehen', 'rennen', 'seit', 'vor'], front: ['feuer', 'treffer', 'todR', 'todK', 'todD', 'todX'] },
   schlaeger: { type: 'thug', back: ['wache', 'gehen', 'rennen'], front: ['hoch', 'quer', 'treffer', 'todR', 'todS', 'todD', 'todX'] },
   soeldner: { type: 'merc', back: ['wache', 'gehen', 'rennen', 'vor'], front: ['feuer', 'hoch', 'treffer', 'todK', 'todR', 'todD', 'todX'] },
   gardist: { type: 'trooper', back: ['wache', 'gehen', 'rennen', 'seit', 'vor'], front: ['feuer', 'rolle', 'treffer', 'todK', 'todR', 'todD', 'todX'] },
   brecher: { type: 'heavy', back: ['wache', 'gehen', 'rennen'], front: ['feuer', 'hoch', 'treffer', 'todK', 'todR', 'todX'] },
+  ghul: { type: 'grunt', back: ['wache', 'gehen', 'rennen'], front: ['hoch', 'quer', 'treffer', 'todR', 'todK', 'todS', 'todM', 'todX'] },
   rippenmaul: { type: 'maw', back: ['wache', 'gehen', 'rennen', 'seit'], front: ['feuer', 'wuergen', 'hoch', 'quer', 'todK', 'todM', 'todX'] },
 };
 
@@ -37,7 +38,7 @@ export function fillZoo(g: Game): void {
     // ?zoo=bande: die Besatzung des Turms – alle fünf im Lauf, davor dieselben im Anschlag
     (['thug', 'gunner', 'merc', 'trooper', 'heavy', 'thug', 'gunner', 'merc', 'trooper', 'heavy'] as const).forEach((t, i) => g.brood.spawn(t, s.x + ((i % 5) - 2) * (i > 4 ? 1.5 : 1.9), s.z - (i > 4 ? 3.7 : 5.8)));
   } else if (params.get('zoo')! in STAGE) {
-    // ?zoo=schuetze, schlaeger, soeldner, gardist, brecher, rippenmaul: einer von ihnen führt alles vor, was er kann – hinten Wache und Gang, vorn Schlag oder Feuer, Treffer und seine Tode
+    // ?zoo=schuetze, schlaeger, soeldner, gardist, brecher, ghul, rippenmaul: einer von ihnen führt alles vor, was er kann – hinten Wache und Gang, vorn Schlag oder Feuer, Treffer und seine Tode
     const { type, back, front } = STAGE[params.get('zoo')!];
     // (das Rippenmaul braucht mehr Platz: Hörner und lange Arme)
     const wide = (type === 'maw' ? 6.9 : 6.5) / (front.length - 1);

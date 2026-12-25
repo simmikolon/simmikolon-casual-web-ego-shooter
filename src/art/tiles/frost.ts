@@ -591,15 +591,19 @@ function frozenBrood(seed: number, kind: number): Pix {
   const X = 0xffffff;
   const eyes: [number, number][] = [];
   if (kind === 0) {
-    m.ball(16, 12, 5.2, 5, [X]);
-    m.tri(11, 9, 9, 3, 13, 8, X);
-    m.tri(21, 9, 23, 3, 19, 8, X);
-    m.capsule(16, 18, 16, 31, 6.5, 7.5, [X]);
-    m.capsule(10, 19, 5, 12, 2.2, 1.8, [X]);
-    m.capsule(22, 20, 26, 27, 2.2, 1.8, [X]);
+    // Schädel und Kiefer, der Brustkorb – und darunter das Loch, in dem nur das Rückgrat steht
+    m.ball(16, 7, 4.6, 4.2, [X]);
+    m.rect(13, 11, 6, 3, X);
+    m.ball(16, 18, 6.6, 4.6, [X]);
+    m.rect(15, 22, 2, 6, X);
+    m.capsule(12, 29, 20, 29, 2.2, 2.2, [X]);
+    m.capsule(13, 30, 12, 32, 2.2, 2, [X]);
+    m.capsule(19, 30, 20, 32, 2.2, 2, [X]);
+    m.capsule(10, 16, 5, 11, 1.9, 1.5, [X]);
+    m.capsule(22, 17, 26, 24, 1.9, 1.5, [X]);
     // die Klaue: gespreizte Finger am Eis
-    for (const a of [-0.9, -0.3, 0.3]) m.line(5, 12, Math.round(5 + Math.sin(a) * 5), Math.round(12 - Math.cos(a) * 5), X);
-    eyes.push([14, 11], [18, 11]);
+    for (const a of [-0.9, -0.3, 0.3]) m.line(5, 11, Math.round(5 + Math.sin(a) * 6), Math.round(11 - Math.cos(a) * 6), X);
+    eyes.push([14, 7], [18, 7]);
   } else {
     for (const [cx, cy, r] of [
       [10, 10, 4.2],

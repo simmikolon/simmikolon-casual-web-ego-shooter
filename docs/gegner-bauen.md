@@ -1,7 +1,7 @@
 # Neue Gegner bauen
 
-So entstehen die gezeichneten Figuren: die Bande des Turmsturms (Schläger, Schütze, Söldner, Gardist, Brecher) und das
-Rippenmaul der Arenen – und so baut man die nächste. Niemand malt hier Einzelbilder: Eine Figur ist eine **Gliederpuppe** mit Skelett, Kleidung und einer Liste von
+So entstehen die gezeichneten Figuren: die Bande des Turmsturms (Schläger, Schütze, Söldner, Gardist, Brecher), der
+Ghul und das Rippenmaul der Arenen – und so baut man die nächste. Niemand malt hier Einzelbilder: Eine Figur ist eine **Gliederpuppe** mit Skelett, Kleidung und einer Liste von
 Haltungen. Der Zeichner macht daraus Pixelbilder aus allen Richtungen, rund 500 bis 600 je Figur.
 
 Der Text geht vom Turm aus. Was bei einem Monster für die Arenen anders ist, steht gesammelt in
@@ -139,7 +139,7 @@ Richtungen eines Bilds: 0 = er schaut den Betrachter an, dann je 45° weiter; 2 
 | `slide`, `shells`, `solo`, `worn`, `trail` | Sonderfälle: Nachladen, Patronen in der Hand, nur der Hut, angeschlagen, Schweif eines Schlags | siehe Söldner, Schläger |
 
 `bones(q, BUILD)` rechnet daraus alle Gelenke aus. Man setzt nur Hände und Füße, Knie und Ellbogen findet es selbst.
-`BUILD` bestimmt die Gestalt: `k` Größe (Brecher 1,34), `arm` Länge der Arme (Rippenmaul 1,32), `hip`, `shoulder` die Breite, `left`, `right` wo die Hände an der
+`BUILD` bestimmt die Gestalt: `k` Größe (Brecher 1,34), `arm` Länge der Arme (Ghul 1,22, Rippenmaul 1,32), `hip`, `shoulder` die Breite, `left`, `right` wo die Hände an der
 Waffe greifen (in deren Raum, der Lauf zeigt nach +z).
 
 Bausteine: `between(a, b, 0.5)` mischt zwei Haltungen. `loop(RUN, ph)` und `loop(WALK, ph)` liefern die Fußbahn, der andere Fuß
@@ -275,6 +275,11 @@ Jeder davon hat schon einmal Zeit gekostet:
 - **Frisch Erschienene können nicht alles sofort:** `leapD` beginnt mit 1, `cool` mit einem Zufallswert. In Proben selbst setzen.
 - **Kein Zufall in der Zeichnung:** für Muster `noise(x, y)` benutzen, sonst sieht jedes Bild anders aus und es kribbelt.
 
+- **Das Licht der Arena bleicht aus.** Was auf dem Bogen kräftig aussieht, ist im Spiel hell und blass: Lampen und der Schein um
+  den Spieler heben jede Stufe an. Die Rampe dunkler anlegen, als es auf dem Bogen schön ist (die hellste Stufe höchstens bei
+  etwa 200 von 255), und im Film nachsehen – in der Gruft (violett), der Hölle (rot) und der Frostwarte (blau).
+- **Hände in den Hüften.** Zeigen die Ellbogen zur Seite (`el: [1, 0, 0]`) und die Hände sind nah am Leib, stemmt er von vorn die
+  Arme in die Seiten. Wer greift oder angreift, braucht Ellbogen nach unten (`[0.5, -1, -0.3]`) und Hände weit vorn und außen.
 - **Neue feste Bilder verschieben die alten.** Ein Geschoss oder Teilchen mit eigenem Sprite gehört in `main.ts` in den *zweiten*
   Satz von `buildAtlas` (bei `turmSprites()`), nicht in `buildSprites()`. Sonst rückt in der Textur alles weiter, und der
   Rauchtest meldet Bilder als verändert, an denen niemand etwas getan hat.
@@ -283,6 +288,8 @@ Jeder davon hat schon einmal Zeit gekostet:
 - **Betäubt heißt: zurück auf `S_CHASE`,** mitten im Angriff und ohne dass das Verhalten gefragt wird. Was ein Angriff offen
   lässt (`volley`, `act`), in `S_CHASE` aufräumen, sonst schießt er nach dem Aufwachen ins Leere.
 - **Funken vor dem Gesicht blenden.** Zerplatzt ein Geschoss am Spieler, die Teilchen eine Armlänge davor entstehen lassen.
+- **Tote verdecken den Boden.** Wer in Scharen kommt, muss kürzer liegen (`Body.end`), darf dem Spieler nicht vor die Füße rutschen
+  (`push` nach dem Abstand) und direkt vor ihm durchscheinen (`drawBodies`). Einen ganzen Trupp filmen, nicht nur einen.
 - **Zu nah ist zu groß.** Eine breite Figur füllt aus 0,9 Schritt das ganze Bild. Lieber die Krallen weiter reichen und sie bei 1,1
   stehen bleiben lassen.
 
@@ -297,7 +304,7 @@ Jeder davon hat schon einmal Zeit gekostet:
       danach mit `npm run smoke -- --update sim-turm bild-turm titel-turm zoo-bande` neu festhalten
 - [ ] für ein Monster der Arenen umgekehrt: erst alles einbauen, *ohne* es in `rules/arena.ts` und `SQUADS` einzutragen. Dann muss der
       ganze Rauchtest „ok“ sein. Danach eintragen; abweichen dürfen nur noch `sim-*` und `bild-*` der Arenen
-- [ ] Szenario in `scripts/szenarien/` (Muster: `rippenmaul.mjs`): Regel, Lücke, betäubt mitten im Angriff, jeder Tod, Zoo
+- [ ] Szenario in `scripts/szenarien/` (Muster: `rippenmaul.mjs`, `ghul.mjs`): Regel, Lücke, betäubt mitten im Angriff, jeder Tod, Zoo
 - [ ] README ergänzt
 - [ ] einmal selbst gespielt und **gehört**: `?modus=turm&etage=0`
 
@@ -331,3 +338,14 @@ Jeder davon hat schon einmal Zeit gekostet:
   | `dev/sim.ts` | was die Auswertung über seine Regel wissen soll |
 
   Vorzeichen „Morsch“ (`brood.ts` und `rules/arena.ts`): Wer viel aushält, steht dort neben Koloss und Schinder.
+- **Einen alten Gegner ersetzen** (Muster: der Ghul, `art/ghul.ts`, Typ `grunt`). Viele Arten der Brut haben noch feste Bilder aus
+  `art/sprites.ts`. Wer nur ihr Aussehen erneuern will, lässt Typ, Zahlen und Verhalten stehen und tauscht das Bild:
+
+  1. In `ENEMIES` `drawn: true`, `frames: ['', '']`, `attack: ''` und die Blutfarbe `gore` (sie färbt auch das Licht beim Erscheinen,
+     die Funken und den Punkt im Radar). Dazu die Zeilen in `bande.ts` und `zoo.ts` aus Abschnitt 6.
+  2. In `brood.ts` bei `dieT` die alte Dauer behalten: So lange zählt ein Gefallener noch mit, davon hängt der Nachschub ab.
+  3. **Beweisen, dass nur das Bild neu ist:** Alle `sim-*` des Rauchtests müssen „ok“ bleiben, ohne `--update`. Abweichen dürfen nur
+     Bilder, auf denen er, sein Blut oder sein Punkt im Radar zu sehen ist.
+  4. Erst danach die alten Sprites aus `sprites.ts` löschen. Das verschiebt den Atlas, und fast jedes Bild ändert sich um eine
+     Winzigkeit. Deshalb in dieser Reihenfolge, sonst sieht man nicht mehr, was woher kommt.
+  5. Nachsehen, wo er sonst noch vorkommt: Kacheln (im Eis der Frostwarte steckte sein alter Umriss), `scripts/szenarien/zeichnen.mjs`, README.

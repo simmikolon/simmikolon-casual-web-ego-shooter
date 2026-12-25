@@ -40,7 +40,10 @@ const RECALL_AFTER = 6,
 /** Raureif: so langsam ist der Fürst dann – er gibt weniger nach als die übrigen (FROST_SLOW) */
 const FROST_LORD = 0.6;
 const DIE_TIME = 0.28;
-/** Menschen (die Bande im Turm): so schnell stehen sie in der Tür – und so lange sackt zusammen, wer gezeichnet ist */
+/**
+ * Menschen (die Bande im Turm): so schnell stehen sie in der Tür – und so lange sackt zusammen, wer gezeichnet ist (der Ghul
+ * nicht: er zählt nur so lange mit wie das übrige Fußvolk, sein Bild fällt trotzdem zu Ende)
+ */
 const MAN_ENTER = 0.3;
 export const MAN_FALL = 0.5;
 /** Pulverfass: Blählinge platzen schon bei einem Streifschuss der Nachbarn */
@@ -109,7 +112,7 @@ export class Brood {
       seed: Math.random() * 6.283,
       gone: false,
       spawnT: def.human ? MAN_ENTER : SPAWN_TIME,
-      dieT: type === 'bat' ? BAT_FALL : def.drawn ? MAN_FALL : DIE_TIME,
+      dieT: type === 'bat' ? BAT_FALL : def.drawn && type !== 'grunt' ? MAN_FALL : DIE_TIME,
       dashHit: 0,
       mark: null,
       ward: 0,

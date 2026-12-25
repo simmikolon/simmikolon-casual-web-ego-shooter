@@ -8,6 +8,7 @@ import type { Game } from '../game';
 import { rand } from '../../core/util';
 import { DUST, S_CHASE, S_DOWN, S_RECOVER, S_SPAWN, S_WINDUP } from '../common';
 import { BILE, ENEMIES, type EType, GRAVE } from '../data/enemies';
+import { rattle } from '../../klang/ghul';
 import { tmpDir } from './common';
 import { TOXIC_POOL } from './toad';
 
@@ -38,6 +39,8 @@ export class Foot {
   }
   /** Auswertung: aufgestandene Wiedergänger */
   risen = 0;
+  /** Wann zuletzt ein Ghul verröchelt ist: fallen viele auf einmal, hört man nur ein paar davon */
+  private lastRattle = -1;
 
   constructor(private readonly g: Game) {}
 
@@ -222,9 +225,13 @@ export class Foot {
     g.sfx.arise(g.volAt(e.x, e.z));
   }
 
-  /** Beim Tod eines Gallerts (kill): er zerplatzt in zwei kleinere, ein giftiger hinterlässt seine Pfütze. */
+  /** Beim Tod (kill): ein Ghul röchelt; ein Gallert zerplatzt in zwei kleinere, ein giftiger hinterlässt seine Pfütze. */
   falls(e: Enemy): void {
     const g = this.g;
+    if (e.type === 'grunt' && Math.abs(g.time - this.lastRattle) > 0.07) {
+      this.lastRattle = g.time;
+      g.sfx.play(rattle(g.volAt(e.x, e.z)));
+    }
     // Gallerte zerplatzen in kleinere – die schlüpfen erst im nächsten Augenblick, damit dieselbe
     // Explosion oder Druckwelle sie nicht gleich mit erwischt
     const child = SPLIT[e.type];

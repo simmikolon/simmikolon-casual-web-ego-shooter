@@ -50,7 +50,8 @@ const brut = `(g, h) => {
           g.enemies.length = 0;
           g.enemies.push(e);
           h.paint();
-          if (h.drawn(e.def.frames[0]) || h.drawn(e.def.frames[1]) || h.drawn(e.def.attack)) sah.add(art);
+          // (gezeichnete Figuren haben keine festen Bilder: da genügt es, dass ihr Zustand sich zeichnen lässt)
+          if (e.def.drawn || h.drawn(e.def.frames[0]) || h.drawn(e.def.frames[1]) || h.drawn(e.def.attack)) sah.add(art);
           n++;
         }
     summen[art] = h.picture();

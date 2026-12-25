@@ -17,7 +17,6 @@ const DARKMOUTH = hex('#1a0514');
 const WHITE = hex('#ffffff');
 
 const R = {
-  flesh: ramp('#2a0a33', '#5c1452', '#9c1f5f', '#d63b6b', '#ff6f7d', '#ffb39a'),
   toxic: ramp('#0b2230', '#0f4a45', '#1a7a4c', '#3fb54a', '#9be04e', '#eaff8a'),
   brute: ramp('#2b0b1e', '#5e1220', '#a3241f', '#e0521f', '#ff8f2e', '#ffd166'),
   bone: ramp('#2d2438', '#5b4d63', '#9a8c8f', '#d1c4ae', '#f2ead3'),
@@ -61,89 +60,6 @@ const E = {
 };
 
 // ---------------------------------------------------------------- Monster
-
-/** Ghul: gehörnter Nahkämpfer, pink, glühende gelbe Augen. */
-function grunt(phase: number, attack: boolean): Pix {
-  const p = new Pix(32, 32);
-  const f = R.flesh,
-    cx = 16;
-  const bob = attack ? 0 : phase;
-  const liftL = phase ? 0 : 2,
-    liftR = phase ? 2 : 0;
-  const leg = f.slice(0, 4);
-
-  // Beine + Füße
-  p.capsule(cx - 4.5, 22, cx - 5, 28 - liftL, 2.6, 2.2, leg);
-  p.capsule(cx + 4.5, 22, cx + 5, 28 - liftR, 2.6, 2.2, leg);
-  for (const [sx, l] of [
-    [-1, liftL],
-    [1, liftR],
-  ]) {
-    const fx = cx + sx * 5;
-    p.rect(fx - 3, 29 - l, 6, 2, f[1]);
-    p.set(fx - 3, 30 - l, R.bone[3]);
-    p.set(fx - 1, 30 - l, R.bone[3]);
-    p.set(fx + 2, 30 - l, R.bone[3]);
-  }
-
-  // Arme (hinter dem Rumpf)
-  for (const sx of [-1, 1]) {
-    if (attack) {
-      p.capsule(cx + sx * 7.5, 14, cx + sx * 11.5, 6.5, 2.5, 2.2, f.slice(1, 5));
-      for (let k = -1; k <= 1; k++) {
-        p.set(cx + sx * 11.5 + k * 2 - 0.5, 3, R.bone[4]);
-        p.set(cx + sx * 11.5 + k * 2 - 0.5, 2, R.bone[3]);
-      }
-    } else {
-      const sw = (phase ? 1 : -1) * sx;
-      const hy = 22 + bob + sw;
-      p.capsule(cx + sx * 7.5, 15 + bob, cx + sx * 10.5, hy, 2.4, 2.1, f.slice(1, 5));
-      for (let k = -1; k <= 1; k++) p.set(cx + sx * 10.5 + k * 2 - 0.5, hy + 2.5, R.bone[4]);
-    }
-  }
-
-  // Rumpf und Kopf
-  p.ball(cx, 18 + bob, 7.5, 6.5, f, 0.6);
-  p.ball(cx, 10.5 + bob, 6.5, 5.5, f, 0.4);
-  // Rippen
-  for (const sx of [-1, 1]) {
-    p.set(cx + sx * 2 - (sx > 0 ? 1 : 0), 19 + bob, f[1]);
-    p.set(cx + sx * 3 - (sx > 0 ? 1 : 0), 20 + bob, f[1]);
-    p.set(cx + sx * 2 - (sx > 0 ? 1 : 0), 22 + bob, f[1]);
-  }
-
-  // Hörner
-  for (const sx of [-1, 1]) {
-    p.tri(cx + sx * 3, 6.5 + bob, cx + sx * 6.5, 8.5 + bob, cx + sx * 9, 1.5 + bob, R.bone[3]);
-    p.set(cx + sx * 8.5 - 0.5, 2 + bob, R.bone[4]);
-    p.set(cx + sx * 5 - 0.5, 7 + bob, R.bone[1]);
-  }
-
-  // Augen: schräg, glühend
-  const ey = 9 + bob;
-  p.rect(cx - 5, ey, 3, 2, E.yellow);
-  p.rect(cx + 2, ey, 3, 2, E.yellow);
-  p.set(cx - 3, ey, f[0]);
-  p.set(cx + 2, ey, f[0]);
-  p.set(cx - 5, ey + 1, emi('#ff9a2e'));
-  p.set(cx + 4, ey + 1, emi('#ff9a2e'));
-
-  // Maul
-  const my = 13 + bob;
-  const mh = attack ? 4 : 2;
-  p.rect(cx - 4, my, 8, mh, DARKMOUTH);
-  for (let x = -4; x < 4; x += 2) p.set(cx + x, my, R.bone[4]);
-  if (attack) {
-    for (let x = -3; x < 4; x += 2) p.set(cx + x, my + mh - 1, R.bone[4]);
-    p.set(cx - 1, my + 2, E.red);
-    p.set(cx, my + 2, E.red);
-  } else {
-    for (let x = -3; x < 4; x += 2) p.set(cx + x, my + 1, R.bone[3]);
-  }
-
-  p.outline(OUT);
-  return p;
-}
 
 /** Speier: schwebendes Glotzauge mit Tentakeln, giftgrün, schießt Leuchtkugeln. */
 function spitter(phase: number, attack: boolean): Pix {
@@ -2075,9 +1991,6 @@ export const TORCH_COLORS: Record<string, [string, string]> = {
 
 export function buildSprites(): Record<string, Pix> {
   const s: Record<string, Pix> = {};
-  s.grunt0 = grunt(0, false);
-  s.grunt1 = grunt(1, false);
-  s.gruntA = grunt(0, true);
   s.spitter0 = spitter(0, false);
   s.spitter1 = spitter(1, false);
   s.spitterA = spitter(0, true);
