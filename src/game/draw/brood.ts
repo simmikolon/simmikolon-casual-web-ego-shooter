@@ -65,6 +65,10 @@ export function broodLights(g: Game, L: LightSet, time: number): void {
       // die Brust des Rippenmauls klafft: der Schein schwillt an – und flackert, wenn es sich verschluckt hat
       const k = e.state === S_WINDUP ? Math.min(1, e.t / MAW_OPEN) : e.act === ACT_CHOKE ? 0.5 + 0.3 * Math.sin(time * 23 + e.seed) : Math.max(0, 1 - e.t);
       L.add(e.x, e.y + MAW_Y, e.z, 3.8, SULFUR[0] * k, SULFUR[1] * k * 0.85, SULFUR[2] * k);
+    } else if (e.type === 'spitter' && e.state === S_WINDUP) {
+      // dem Speier steigt die Galle in den Hals
+      const k = Math.min(1, e.t / e.def.windup) * 0.55;
+      L.add(e.x, e.y + 0.8, e.z, 2.6, e.def.gore[0] * k, e.def.gore[1] * k, e.def.gore[2] * k);
     } else if (e.def.human && e.fuse > 0 && e.state !== S_DYING) {
       // die Bande im Turm: Mündungsfeuer erhellt den Raum
       const k = e.type === 'heavy' ? 1.5 : e.type === 'merc' ? 1.9 : e.type === 'trooper' ? 0.75 : 1;
@@ -83,7 +87,7 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
     // (wer gezeichnet und gefallen ist, liegt schon da: drawBodies)
     if (d.drawn && e.state === S_DYING) continue;
     let name = e.state === S_WINDUP ? d.attack : d.frames[Math.floor(e.anim * d.animRate) & 1];
-    if ((e.type === 'spitter' || e.type === 'ringer' || lord) && e.state === S_RECOVER) name = d.attack;
+    if ((e.type === 'ringer' || lord) && e.state === S_RECOVER) name = d.attack;
     let alpha = 1,
       glow = 0,
       flash = e.flash;
@@ -279,6 +283,11 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
         const k = Math.min(1, e.t / d.windup);
         r.add.disc(rx, rz, e.x, y + d.h * 0.42, e.z, 0.16 + 0.16 * k, WINE[0], WINE[1], WINE[2], (0.12 + 0.2 * k) * (0.75 + 0.25 * Math.sin(time * 50 + e.seed)));
       } else if (e.state === S_LEAP) r.add.disc(rx, rz, e.x, y + d.h * 0.42, e.z, 0.26, WINE[0], WINE[1], WINE[2], 0.2);
+    } else if (e.type === 'spitter' && e.state !== S_DYING) {
+      // grauer Stein ginge im Dunkeln unter: die Galle in ihm leuchtet ihn von innen an
+      tmpL[0] += 0.13;
+      tmpL[1] += 0.2;
+      tmpL[2] += 0.08;
     } else if (e.type === 'banshee' && e.state !== S_DYING) {
       // bleich leuchtet sie aus sich heraus; holt sie Luft, schwillt der Schein an
       tmpL[0] += 0.1;
@@ -313,7 +322,7 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
         r.add.disc(rx, rz, e.x, ey, e.z, 0.6 * k, 1, 0.6, 0.35, 0.8 * k);
       }
     }
-    // die Bande im Turm und das Rippenmaul: gezeichnete Figuren mit eigenen Bildern (draw/bande.ts)
+    // die Bande im Turm und wer aus der Brut schon neu gezeichnet ist: Figuren mit eigenen Bildern (draw/bande.ts)
     const man = d.drawn ? look(r, cam, e, time, rx, rz) : null;
     if (man && e.state === S_WINDUP && (e.type === 'gunner' || ((e.type === 'heavy' || e.type === 'merc' || e.type === 'trooper') && e.act === 1))) {
       // er legt an: beim Schützen ein Laservisier, das dem Spieler folgt und dann einrastet – der
@@ -348,6 +357,13 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
         const k = e.state === S_WINDUP ? Math.min(1, e.t / MAW_OPEN) : 1;
         const m = muzzleOf(cam, man, rx, rz, e.x, y, e.z);
         r.add.disc(rx, rz, m.x, m.y, m.z, 0.14 + 0.24 * k, SULFUR[0], SULFUR[1] * 0.8, SULFUR[2], (0.1 + 0.2 * k) * (k > 0.8 ? 0.75 + 0.25 * Math.sin(time * 50) : 1));
+      }
+    } else if (man && e.type === 'spitter') {
+      // die Galle steht im Rohr: es glimmt auf, gleich kommt sie
+      if (e.state === S_WINDUP || (e.state === S_RECOVER && e.t < 0.12)) {
+        const k = e.state === S_WINDUP ? Math.min(1, e.t / d.windup) : 1 - e.t / 0.12;
+        const m = muzzleOf(cam, man, rx, rz, e.x, y, e.z);
+        r.add.disc(rx, rz, m.x, m.y, m.z, 0.06 + 0.1 * k, d.gore[0], d.gore[1], d.gore[2], 0.1 + 0.18 * k * k);
       }
     } else if (man && e.fuse > 0) {
       // Mündungsfeuer: das Feuer steht im Bild, hier nur sein Hof

@@ -420,7 +420,7 @@ wächst mit jedem Fürsten:
 irgendwann gewinnt die Gruft – nur eben nicht mehr durch schiere Masse.
 
 Monster: Ghul (Nahkampf, siehe unten), Irrlicht (schneller Schädelschwarm), Speier
-(Fernkampf), Blähling (explodiert – reißt andere mit), Koloss (dicker Brocken,
+(Fernkampf, siehe unten), Blähling (explodiert – reißt andere mit), Koloss (dicker Brocken,
 siehe unten)
 und der Fürst (im Klosterhof der Gruftfürst, in der Krypta der Aschefürst, im
 Beinhaus der Gebeinfürst, in der Stufenstadt der Flutfürst, in der Sturmfeste
@@ -488,7 +488,7 @@ oben kommt:
   für den Kern). Aber sie haben sich vollgesogen: ab und zu lässt eine ein
   Herz fallen – halb so oft wie ein Ghul. Getroffene trudeln zu Boden.
 
-Drei aus der Brut sind gezeichnet wie die Bande im Turm: Man sieht sie von allen
+Vier aus der Brut sind gezeichnet wie die Bande im Turm: Man sieht sie von allen
 Seiten, und wer fällt, bleibt liegen. Der erste ist **der Ghul**, das
 gewöhnliche Fußvolk ab Welle 1 (`?zoo=ghul`): ein Leichenfresser ohne Haut, mit
 blanken Rippen, einem Schädel, dessen Kiefer viel zu weit aufgeht, und Fetzen
@@ -528,7 +528,27 @@ halten den geblähten Leib zusammen, und den Grabstein hat er mitgebracht.
   nimmt der Stein die Arbeit ab: Er kommt auf dem eigenen Schädel herunter. Eine
   Explosion bricht ihn entzwei.
 
-Der dritte ist **das Rippenmaul**:
+Der dritte ist **der Speier** (`?zoo=speier`), der gewöhnliche Fernkämpfer ab
+Welle 3: ein Wasserspeier, vom Kreuzgang abgebrochen, und sein Stück Gesims hat
+er gleich mitgenommen. Darauf hockt er wie eh und je, die Krallen um die Kante,
+und die Steinflügel halten das alles mühsam in der Luft. Im Maul steckt das alte
+Bleirohr. Früher kam Regen heraus, jetzt Galle.
+
+- **Man sieht den Schuss kommen:** Holt er aus, legt er den Kopf zurück und stellt
+  die Flügel auf, in seiner Brust reißt es leuchtend auf, und die Galle steigt
+  gurgelnd den Hals hinauf. Eine halbe Sekunde später speit er sie aus (12 Leben).
+  Sonst umkreist er den Spieler auf Abstand und lässt ihn nicht aus den Augen.
+- **Ist die Hälfte seines Lebens weg,** bricht ihm der linke Flügel ab und trudelt
+  davon. Der andere schlägt dann für beide, fast doppelt so schnell. Unter dem
+  Vorzeichen Morsch kommt er schon so.
+- **Fällt er, ist er wieder nur Stein:** Das Leuchten geht aus, er stürzt ab. Mal
+  landet er noch einmal aufrecht auf seinem Sims, die Flügel brechen weg, und
+  zuletzt kippt der Kopf vornüber. Mal schlägt er rücklings hin und zerschellt.
+  Wer ihn beim Ausholen erwischt, dem platzt er: Die Galle sprengt ihm den Kopf
+  vom Hals und schießt als Fontäne hinterher. Eine Explosion lässt keinen Stein
+  auf dem anderen.
+
+Der vierte ist **das Rippenmaul**:
 
 | Monster | ab Welle | Eigenheit | Antwort |
 | --- | --- | --- | --- |
@@ -1565,7 +1585,7 @@ src/
   touchpad.ts      Touch-Steuerung für Mobilgeräte (Stick, Zielfläche, Knöpfe)
   audio.ts         Effekte + adaptive Musik
   klang/           Klänge, die eine eigene Datei haben: pistole.ts, flinte.ts, munition.ts, ghul.ts, koloss.ts,
-                   rippenmaul.ts
+                   rippenmaul.ts, speier.ts
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu die Modelle
                    der Uzis und der Sonderwaffen und Rahmen und Glas des Helm-Visiers;
                    turm.ts: die Sprites des Turmsturms (Kugeln, Schiebetür, Requisiten)
@@ -1574,7 +1594,7 @@ src/
                    erdgeschoss.ts: ... und die der Großen Halle (Art déco, Leuchtschriften, Pflanzen, Straße)
                    puppe.ts: Gliederpuppen, aus denen Pixelbilder werden; figur.ts: ihr Skelett, die Haltungen und
                    Bewegungen; schlaeger.ts, schuetze.ts, soeldner.ts, gardist.ts, brecher.ts: Kleidung, Waffe und Posen der Bande;
-                   ghul.ts, koloss.ts, rippenmaul.ts: ... und aus den Arenen Ghul, Koloss und Rippenmaul samt seiner Schlacke;
+                   ghul.ts, koloss.ts, speier.ts, rippenmaul.ts: ... und aus den Arenen Ghul, Koloss, Speier und Rippenmaul samt seiner Schlacke;
                    vorlage.ts: die Vorlage für neue Figuren (nicht im Spiel)
     waffen/        was der Spieler im Turm in Händen hält: bank.ts (Zeichner), fleisch.ts und hand.ts (Hände), waffe.ts
                    (Bewegungen), feuer.ts (Mündungsfeuer, Rauch, Hülse), adler.ts und adler-ablauf.ts (die Pistole),
@@ -1640,7 +1660,7 @@ src/
                    Haltung, Schein, Mal, Schatten), loot.ts (Beute und Lichtsäulen), lamps.ts (Fackeln,
                    Laternen, Kristalle), effects.ts (Blutflecken, Leuchtspuren, Kettenblitze, Ringe,
                    Feuerbälle), theme.ts (Farbstimmung samt Blutmond und Finsternis),
-                   bande.ts (gezeichnete Figuren – die Bande im Turm, Ghul, Koloss und Rippenmaul: welches Bild einer zeigt,
+                   bande.ts (gezeichnete Figuren – die Bande im Turm, Ghul, Koloss, Speier und Rippenmaul: welches Bild einer zeigt,
                    Schritt, Streife, die Toten)
     helm.ts        Helm-Visier: Sitz und Federung der Brille, Bewegungsunschärfe,
                    Sprünge im Glas, Blut, das daran herunterläuft und trocknet
@@ -1986,7 +2006,7 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   Unke, Glöckner, die drei Gallerte und der Langfinger; `?zoo=grauen`: Wiedergänger – einer
   davon als Haufen Gebein –, Alb (enttarnt), Basilisk, Klageweib und Schinder; `?zoo=wichte`: ein
   Rudel Wichte und zwei Feuerteufel; `?zoo=schwarm`: sechs Blutschwingen – drei im Flügelschlag,
-  eine im Schrei, eine im Sturz, eine benommen; `?zoo=ghul`, `?zoo=koloss`, `?zoo=rippenmaul`: einer davon in allen
+  eine im Schrei, eine im Sturz, eine benommen; `?zoo=ghul`, `?zoo=koloss`, `?zoo=speier`, `?zoo=rippenmaul`: einer davon in allen
   Bewegungen; `?zoo=lord`: dazu der Fürst,
   `?zoo=male`: jedes mit einem Mal, `?zoo=glut`: Glutsäulen in vier Stadien,
   `?zoo=blitz`: die Male der Blitze in vier Stadien,

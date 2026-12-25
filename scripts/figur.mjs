@@ -160,14 +160,15 @@ function reel({ F }) {
 // ---------------------------------------------------------------- Prüfen
 /** Was game/draw/bande.ts erwartet: [Bewegung, Anzahl Bilder] */
 const MUST = [['wache', 6], ['gehen', 8], ['rennen', 8], ['treffer', 6]];
-const MAY = { seit: 8, vor: 8 };
+// (seit: 16 = acht nach links, acht nach rechts – wer fliegt, legt sich in die Kurve)
+const MAY = { seit: [8, 16], vor: [8] };
 function contract({ F, name, datei }) {
   const bad = [];
-  const have = (m, n) => F.length(m) === n || bad.push(`${m} hat ${F.length(m)} Bilder, erwartet werden ${n}`);
+  const have = (m, ...n) => n.includes(F.length(m)) || bad.push(`${m} hat ${F.length(m)} Bilder, erwartet werden ${n.join(' oder ')}`);
   for (const [m, n] of MUST) if (!F.all[m]) bad.push(`die Bewegung „${m}“ fehlt`);
     else have(m, n);
   if (!F.all.bereit || F.length('bereit') < 2) bad.push('„bereit“ braucht mindestens zwei Bilder');
-  for (const m of Object.keys(MAY)) if (F.all[m]) have(m, MAY[m]);
+  for (const m of Object.keys(MAY)) if (F.all[m]) have(m, ...MAY[m]);
   for (const m of ['rennen', 'gehen', 'seit', 'vor']) if (F.all[m] && !F.stride[m]) bad.push(`stride.${m} fehlt: seine Füße hätten kein Maß`);
   if (!F.all.todX) bad.push('„todX“ fehlt (Explosion)');
   if (Object.keys(F.all).filter((m) => /^tod/.test(m)).length < 3) bad.push('weniger als drei Tode');

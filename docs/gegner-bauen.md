@@ -1,7 +1,7 @@
 # Neue Gegner bauen
 
 So entstehen die gezeichneten Figuren: die Bande des Turmsturms (Schläger, Schütze, Söldner, Gardist, Brecher), der
-Ghul, der Koloss und das Rippenmaul der Arenen – und so baut man die nächste. Niemand malt hier Einzelbilder: Eine Figur ist eine **Gliederpuppe** mit Skelett, Kleidung und einer Liste von
+Ghul, der Koloss, der Speier und das Rippenmaul der Arenen – und so baut man die nächste. Niemand malt hier Einzelbilder: Eine Figur ist eine **Gliederpuppe** mit Skelett, Kleidung und einer Liste von
 Haltungen. Der Zeichner macht daraus Pixelbilder aus allen Richtungen, rund 500 bis 600 je Figur.
 
 Der Text geht vom Turm aus. Was bei einem Monster für die Arenen anders ist, steht gesammelt in
@@ -298,6 +298,15 @@ Jeder davon hat schon einmal Zeit gekostet:
 - **Großes Gerät braucht einen Platz im Tod.** Was in der Hand liegt, muss am Ende auch irgendwo liegen. Lange Waffen fallen sonst durch
   den Leib oder stecken im Boden. Für jeden Tod vorher festlegen, wo es landet, und das Aufschlagbild in `FALLS` eintragen (`stone`):
   Dann staubt und kracht es, wo es hinfällt.
+- **Wer fliegt, hat keinen Boden unter sich.** Der Nullpunkt der Bilder ist dann die Schwebehöhe (`fly`), nicht das Pflaster. Im Leben
+  muss alles über y = 0 bleiben, sonst rückt `put` das Bild zur Kamera hin. Gestorben wird aber vom Boden aus: Jeder Tod beginnt um
+  `fly` · 64 Bildpunkte höher und fällt von dort (`HOVER` im Speier). Der Schritt folgt nicht dem Weg, sondern der Uhr, und `seit` darf
+  16 Bilder haben: acht nach links geneigt, acht nach rechts.
+- **Grau geht im Dunkeln unter.** Stein, Eisen und Knochen nehmen die Farbe der Arena an und verschwinden vor ihr. Wer aus der Ferne
+  schießt, muss zu sehen sein: ein paar gezielte leuchtende Stellen (`emi`) und etwas eigenes Licht in `draw/brood.ts` (`tmpL`). Gestreute
+  Leuchtpunkte wirken wie Konfetti, ein einziger gezackter Riss liest sich auf acht Schritt.
+- **Bruchstücke nach der Uhr.** Was zerbricht, braucht keine eigenen Haltungen: `toss()` im Speier rechnet aus Ort, Schwung und Zeit, wo ein
+  Stück gerade ist und wann es liegt. Flache Stücke nicht platt hinlegen, sonst sind sie aus Augenhöhe nur ein Strich.
 
 ## 9 Fertig?
 
@@ -310,7 +319,7 @@ Jeder davon hat schon einmal Zeit gekostet:
       danach mit `npm run smoke -- --update sim-turm bild-turm titel-turm zoo-bande` neu festhalten
 - [ ] für ein Monster der Arenen umgekehrt: erst alles einbauen, *ohne* es in `rules/arena.ts` und `SQUADS` einzutragen. Dann muss der
       ganze Rauchtest „ok“ sein. Danach eintragen; abweichen dürfen nur noch `sim-*` und `bild-*` der Arenen
-- [ ] Szenario in `scripts/szenarien/` (Muster: `rippenmaul.mjs`, `ghul.mjs`, `koloss.mjs`): Regel, Lücke, betäubt mitten im Angriff, jeder Tod, Zoo
+- [ ] Szenario in `scripts/szenarien/` (Muster: `rippenmaul.mjs`, `ghul.mjs`, `koloss.mjs`, `speier.mjs`): Regel, Lücke, betäubt mitten im Angriff, jeder Tod, Zoo
 - [ ] README ergänzt
 - [ ] einmal selbst gespielt und **gehört**: `?modus=turm&etage=0`
 
@@ -344,7 +353,7 @@ Jeder davon hat schon einmal Zeit gekostet:
   | `dev/sim.ts` | was die Auswertung über seine Regel wissen soll |
 
   Vorzeichen „Morsch“ (`brood.ts` und `rules/arena.ts`): Wer viel aushält, steht dort neben Koloss und Schinder.
-- **Einen alten Gegner ersetzen** (Muster: der Ghul, `art/ghul.ts`, Typ `grunt`, und der Koloss, `art/koloss.ts`, Typ `brute`). Viele Arten der Brut haben noch feste Bilder aus
+- **Einen alten Gegner ersetzen** (Muster: der Ghul, `art/ghul.ts`, Typ `grunt`, der Koloss, `art/koloss.ts`, Typ `brute`, und der Speier, `art/speier.ts`, Typ `spitter`). Viele Arten der Brut haben noch feste Bilder aus
   `art/sprites.ts`. Wer nur ihr Aussehen erneuern will, lässt Typ, Zahlen und Verhalten stehen und tauscht das Bild:
 
   1. In `ENEMIES` `drawn: true`, `frames: ['', '']`, `attack: ''` und die Blutfarbe `gore` (sie färbt auch das Licht beim Erscheinen,

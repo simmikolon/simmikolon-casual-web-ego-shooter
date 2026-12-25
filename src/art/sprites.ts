@@ -17,7 +17,6 @@ const DARKMOUTH = hex('#1a0514');
 const WHITE = hex('#ffffff');
 
 const R = {
-  toxic: ramp('#0b2230', '#0f4a45', '#1a7a4c', '#3fb54a', '#9be04e', '#eaff8a'),
   brute: ramp('#2b0b1e', '#5e1220', '#a3241f', '#e0521f', '#ff8f2e', '#ffd166'),
   bone: ramp('#2d2438', '#5b4d63', '#9a8c8f', '#d1c4ae', '#f2ead3'),
   bloat: ramp('#2a1a2e', '#5b3a3a', '#8f6a33', '#c9a23a', '#f0d85a', '#fff7a8'),
@@ -60,69 +59,6 @@ const E = {
 };
 
 // ---------------------------------------------------------------- Monster
-
-/** Speier: schwebendes Glotzauge mit Tentakeln, giftgrün, schießt Leuchtkugeln. */
-function spitter(phase: number, attack: boolean): Pix {
-  const p = new Pix(32, 32);
-  const g = R.toxic,
-    cx = 16;
-
-  // Tentakel
-  for (let i = 0; i < 4; i++) {
-    const bx = cx - 6 + i * 4;
-    let x = bx,
-      y = 19;
-    for (let s = 0; s < 5; s++) {
-      const amp = attack ? 2.4 : 1.6;
-      const nx = bx + Math.round(Math.sin(s * 1.3 + i * 1.7 + phase * Math.PI) * amp);
-      const ny = 19 + (s + 1) * 2.2;
-      const rr = 1.5 - s * 0.14;
-      p.capsule(x + 0.5, y, nx + 0.5, ny, rr, rr - 0.1, g.slice(0, 4));
-      x = nx;
-      y = ny;
-    }
-  }
-
-  // Körper
-  p.ball(cx, 12.5, 9.5, 9, g, 0.7);
-
-  // Stacheln oben
-  for (const dx of [-6, -2.5, 2.5, 6]) {
-    const yb = 4.5 + Math.abs(dx) * 0.42;
-    p.tri(cx + dx - 1.5, yb + 1, cx + dx + 1.5, yb + 1, cx + dx * 1.25, yb - 3.5, R.bone[3]);
-  }
-  // Warzen
-  p.set(cx - 7, 15, g[5]);
-  p.set(cx + 6, 17, g[1]);
-  p.set(cx + 7, 10, g[2]);
-  p.set(cx - 6, 8, g[5]);
-
-  // Auge
-  p.ball(cx, 12.5, 5.4, 4.8, R.eye);
-  if (attack) {
-    p.disc(cx, 12.5, 3.6, 3.6, E.magenta);
-    p.disc(cx, 12.5, 2.4, 2.4, E.yellow);
-    p.disc(cx, 12.5, 1.2, 1.2, E.white);
-  } else {
-    p.disc(cx, 12.5, 2.9, 2.9, E.cyan);
-    p.rect(cx - 1, 10, 2, 5, hex('#04121a'));
-    p.set(cx - 2, 11, E.white);
-  }
-  // Lid
-  for (let x = -5; x <= 4; x++) {
-    const yy = 12.5 - Math.sqrt(Math.max(0, 1 - ((x + 0.5) / 5.4) ** 2)) * 4.8;
-    p.set(cx + x, Math.floor(yy), g[1]);
-  }
-
-  // Zähnchen
-  for (let x = -4; x <= 3; x++) {
-    p.set(cx + x, 19, DARKMOUTH);
-    if ((x & 1) === 0) p.set(cx + x, 20, R.bone[4]);
-  }
-
-  p.outline(OUT);
-  return p;
-}
 
 /** Irrlicht: kleiner brennender Schädel, schnell, im Rudel. */
 function skull(phase: number): Pix {
@@ -1909,9 +1845,6 @@ export const TORCH_COLORS: Record<string, [string, string]> = {
 
 export function buildSprites(): Record<string, Pix> {
   const s: Record<string, Pix> = {};
-  s.spitter0 = spitter(0, false);
-  s.spitter1 = spitter(1, false);
-  s.spitterA = spitter(0, true);
   s.skull0 = skull(0);
   s.skull1 = skull(1);
   s.bloater0 = bloater(0, false);

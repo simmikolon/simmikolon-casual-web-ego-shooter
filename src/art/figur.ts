@@ -42,10 +42,10 @@ export interface Pose {
   gp: V3;
   gr: V3;
   gm: number;
-  /** ... und die zweite Waffe in der Linken, im selben Raum (nur wer zwei trägt: Build.pair) */
+  /** ... und die zweite Waffe in der Linken, im selben Raum (nur wer zwei trägt: Build.pair; Speier: die Winkel seiner Flügel) */
   lp: V3;
   lr: V3;
-  /** 1 = beide stecken in den Holstern; Ghul: der Kopf ist ab (er fliegt dort, wo sonst die Waffe ist: gp, gr); Koloss: der Grabstein ist entzwei (obere Hälfte: lp, lr) */
+  /** 1 = beide stecken in den Holstern; Ghul: der Kopf ist ab (er fliegt dort, wo sonst die Waffe ist: gp, gr); Koloss: der Grabstein ist entzwei (obere Hälfte: lp, lr); Speier: was ihm abgebrochen ist (Summe, siehe dort) */
   stowed: number;
   /** freie Hände (hm: 0 = im Raum der Figur, 1 = am Oberkörper) und wie weit sie an der Waffe sind (1 = greifen zu) */
   hl: V3;
@@ -65,13 +65,13 @@ export interface Pose {
   spray: number;
   /** 1 = tot: was an ihm leuchtet, ist aus */
   off: number;
-  /** Flinte: wie weit der Vorderschaft zurückgezogen ist – bzw. wie weit sie aufgeklappt ist (0..1); Uzis: 1 = die Magazine sind heraus; Rippenmaul: so weit klafft die Brust; Ghul und Koloss: der Kiefer */
+  /** Flinte: wie weit der Vorderschaft zurückgezogen ist – bzw. wie weit sie aufgeklappt ist (0..1); Uzis: 1 = die Magazine sind heraus; Rippenmaul: so weit klafft die Brust; Ghul und Koloss: der Kiefer; Speier: so hoch steht ihm die Galle */
   slide: number;
-  /** 1 = angeschlagen: die Rüstung ist zerschossen, ein Horn, ein Arm oder ein Reifen ab */
+  /** 1 = angeschlagen: die Rüstung ist zerschossen, ein Horn, ein Arm, ein Flügel oder ein Reifen ab */
   worn: number;
   /** Doppelflinte: zwei frische Patronen in der Linken; Koloss: 1 = der Stein steckt in der Erde */
   shells: number;
-  /** 1 = nur sein Hut: der fliegt davon (Ghul: sein linker Arm, Koloss: ein Fassreifen); 2 = in der Mitte durchgerissen, die untere Hälfte steht wie trail */
+  /** 1 = nur sein Hut: der fliegt davon (Ghul: sein linker Arm, Koloss: ein Fassreifen, Speier: ein Flügel); 2 = in der Mitte durchgerissen, die untere Hälfte steht wie trail */
   solo: number;
   /** Schlag: aus dieser Haltung kam die Waffe – dazwischen steht ihr Schweif in der Luft */
   trail: Pose | null;
@@ -498,9 +498,9 @@ export class Figur {
   }
 }
 
-/** Blutlache, von oben: ein zerlaufener Fleck mit dunklem Rand und einem Rest Glanz. */
-export function poolSprite(h: Host, k: number): Host['rects'][string] | undefined {
-  const name = 'lache' + k;
+/** Blutlache, von oben: ein zerlaufener Fleck mit dunklem Rand und einem Rest Glanz. (Beim Speier ist es Galle.) */
+export function poolSprite(h: Host, k: number, ink: readonly Col[] = BLOOD, of = 'lache'): Host['rects'][string] | undefined {
+  const name = of + k;
   if (!h.rects[name]) {
     const N = 56;
     const p = new Pix(N, N);
@@ -513,10 +513,10 @@ export function poolSprite(h: Host, k: number): Host['rects'][string] | undefine
           R = edge(Math.atan2(dy, dx));
         if (r > R) continue;
         const t = R - r;
-        let c = BLOOD[t < 1.6 ? 1 : t < 4 ? 2 : 3];
+        let c = ink[t < 1.6 ? 1 : t < 4 ? 2 : 3];
         // der Glanz folgt dem oberen Rand
-        if (t > 3 && t < 4.6 && dx + dy < -9 && noise(x >> 1, y >> 1) > 0.25) c = BLOOD[5];
-        if (t > 7 && noise(x >> 2, (y >> 2) + 9) > 0.86) c = BLOOD[2];
+        if (t > 3 && t < 4.6 && dx + dy < -9 && noise(x >> 1, y >> 1) > 0.25) c = ink[5];
+        if (t > 7 && noise(x >> 2, (y >> 2) + 9) > 0.86) c = ink[2];
         p.set(x, y, c);
       }
     }
@@ -524,7 +524,7 @@ export function poolSprite(h: Host, k: number): Host['rects'][string] | undefine
     for (let i = 0; i < 11; i++) {
       const a = i * 2.4 + k,
         r = 21 + 6 * noise(i, k);
-      p.disc(N / 2 + Math.cos(a) * r, N / 2 + Math.sin(a) * r, 0.7 + 1.4 * noise(i, 4), 0.7 + 1.4 * noise(i, 4), BLOOD[2]);
+      p.disc(N / 2 + Math.cos(a) * r, N / 2 + Math.sin(a) * r, 0.7 + 1.4 * noise(i, 4), 0.7 + 1.4 * noise(i, 4), ink[2]);
     }
     h.addSprite(name, p);
   }

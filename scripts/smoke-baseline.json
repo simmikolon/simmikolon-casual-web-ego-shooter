@@ -68,7 +68,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "ad2d1e5756110681"
+      "bild": "fce9858d8c3eccf2"
     },
     "bild-gruft": {
       "stand": {
@@ -160,7 +160,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "117b40122f50e4e1"
+      "bild": "8f3ee94444f35812"
     },
     "bild-labor": {
       "stand": {
@@ -229,7 +229,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "8d8f72aef66ad248"
+      "bild": "eb47c6a93f6988ae"
     },
     "bild-turm0": {
       "stand": {
@@ -446,7 +446,7 @@
         "pickups": 1,
         "boss": false
       },
-      "bild": "825a292db8e1e585"
+      "bild": "063465bb2933695d"
     },
     "zoo-bande": {
       "stand": {
@@ -492,7 +492,7 @@
         "pickups": 10,
         "boss": false
       },
-      "bild": "089b7e79a556ab61"
+      "bild": "f381498f822f7c89"
     },
     "zoo-brocken": {
       "stand": {
@@ -561,7 +561,7 @@
         "pickups": 10,
         "boss": false
       },
-      "bild": "5b62af1e454b0734"
+      "bild": "5d8d69770b1c48b9"
     },
     "zoo-grauen": {
       "stand": {
@@ -607,7 +607,7 @@
         "pickups": 10,
         "boss": false
       },
-      "bild": "54c872c656bdd9f1"
+      "bild": "7ae12f22e9cb539e"
     },
     "zoo-koloss": {
       "stand": {
@@ -653,7 +653,7 @@
         "pickups": 10,
         "boss": true
       },
-      "bild": "771416883e3c3a97"
+      "bild": "c159a157c81bf0f6"
     },
     "zoo-male": {
       "stand": {
@@ -676,7 +676,7 @@
         "pickups": 10,
         "boss": false
       },
-      "bild": "6b6f472501212fba"
+      "bild": "768a92313f51ecaf"
     },
     "zoo-neu": {
       "stand": {
@@ -746,6 +746,29 @@
         "boss": false
       },
       "bild": "c15cb89c96b2cae2"
+    },
+    "zoo-speier": {
+      "stand": {
+        "t": 0,
+        "score": 0,
+        "kills": 0,
+        "wave": 1,
+        "hp": 120,
+        "pos": [
+          14,
+          0,
+          19.5,
+          -1.5708
+        ],
+        "level": 1,
+        "alive": 10,
+        "dead": false,
+        "gegner": 10,
+        "gegnerSumme": 287.64,
+        "pickups": 0,
+        "boss": false
+      },
+      "bild": "6317b1eca2cfa133"
     },
     "zoo-waffen": {
       "stand": {

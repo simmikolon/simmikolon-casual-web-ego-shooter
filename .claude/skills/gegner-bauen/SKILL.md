@@ -16,7 +16,7 @@ Fallstricke. Diese Datei sagt nur, wie du dabei arbeitest.
 2. **Verwandte lesen.** Die ähnlichste Figur in `src/art/` ganz lesen (zwei Waffen: `gardist.ts`; Mantel und Nachladen:
    `soeldner.ts`; Rüstung und Schadensstufe: `brecher.ts`; Nahkampf mit Schweif: `schlaeger.ts`; Gewehr: `schuetze.ts`; Dämon ohne Waffe,
    Monster der Arenen: `rippenmaul.ts` mit `src/game/ai/maw.ts`; ein alter Gegner, der nur neu gezeichnet ist: `ghul.ts`;
-   groß und mit schwerem Gerät: `koloss.ts`).
+   groß und mit schwerem Gerät: `koloss.ts`; fliegt, hat Flügel und zerbricht: `speier.ts`).
 3. **Anlegen:** `npm run figur -- neu <datei> <kennung>`, dann umziehen und bewegen.
 4. **Nach jedem Schritt ansehen.** `npm run figur -- bogen <kennung> …` erzeugt PNGs in `figur-out/`: mit Read öffnen und
    wirklich prüfen, von vorn, seitlich, hinten und mit `--fern`. GIFs kannst du nicht als Bewegung sehen; nimm die Bögen.
