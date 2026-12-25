@@ -7,8 +7,9 @@ import { ETAGE1 } from './etage1';
 import { ETAGE2 } from './etage2';
 import { ETAGE3 } from './etage3';
 import { ETAGE4 } from './etage4';
+import { ETAGE5 } from './etage5';
 
-export const FLOORS: ArenaDef[] = [ERDGESCHOSS, ETAGE1, ETAGE2, ETAGE3, ETAGE4];
+export const FLOORS: ArenaDef[] = [ERDGESCHOSS, ETAGE1, ETAGE2, ETAGE3, ETAGE4, ETAGE5];
 /** So heißt eine Etage im Bild */
 export const floorName = (no: number): string => (no === 0 ? 'ERDGESCHOSS' : 'ETAGE ' + no);
 /** Name des Modus und des Hauses */

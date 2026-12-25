@@ -9,14 +9,16 @@
 //   sucher    Suchscheinwerfer vor dem Haus
 //   glanz     Lichtkegel eines Strahlers
 //
-// Von außen: Game ruft update, lights und draw; Scene lässt diese Rollen aus (FOYER).
+// Von außen: Game ruft update, lights und draw; Scene lässt diese Rollen aus (FOYER). Was sich eine Etage höher bewegt –
+// Paternoster, Rohrpost, Ventilatoren, das Luftschiff –, läuft hier mit und steht in kontor.ts.
 import type { PropDef } from '../arena-def';
 import type { Game } from '../game';
 import type { Camera, Renderer, RGB } from '../../gfx/renderer';
 import { clamp, lerp } from '../../core/util';
 import { mix3, S_DYING, WHITE } from '../common';
+import { drawKontor, KONTOR, kontorLight } from './kontor';
 
-export const FOYER = new Set(['dreh', 'kabine', 'planeten', 'brunnen', 'lauf', 'sucher', 'glanz']);
+export const FOYER = new Set(['dreh', 'kabine', 'planeten', 'brunnen', 'lauf', 'sucher', 'glanz', ...KONTOR]);
 
 /** Drehtür: so nah nimmt man sie mit; Tempo im Trudeln und wenn jemand hindurchgeht (Bogenmaß je Sekunde) */
 const SPIN_NEAR = 1.5,
@@ -129,7 +131,7 @@ export class Foyer {
         const c = this.tint(p, time);
         const s = 0.85 * k;
         L.add(p.x, p.y + 0.5, p.z, 4.4, c[0] * s, c[1] * s, c[2] * s);
-      }
+      } else if (KONTOR.has(p.role!)) kontorLight(r, p, time, k);
     }
   }
 
@@ -139,7 +141,8 @@ export class Foyer {
     for (const p of this.props) {
       const d = Math.hypot(p.x - cam.x, p.z - cam.z);
       if (d > FAR && !p.far) continue;
-      if (p.role === 'dreh') {
+      if (KONTOR.has(p.role!)) drawKontor(r, cam, p, time, rx, rz, d);
+      else if (p.role === 'dreh') {
         // vier Flügel, von der Achse nach außen
         const { a } = this.spin.get(p)!;
         const rect = r.rects.e0fluegel;

@@ -39,13 +39,14 @@ const fahrt = (n) => [
 
 export default [
   etage(0, 3, fahrt(0)),
-  etage(1, 1, fahrt(1)),
-  etage(2, 2, fahrt(2)),
-  etage(3, 3, fahrt(3)),
-  etage(4, 4, [['frames', 420, 60], ['eval', gilt("h.mode() === 'dead' && !g.dead && h.reads('GESCHAFFT!')")], ['shot']]),
+  etage(1, 3, fahrt(1)),
+  etage(2, 1, fahrt(2)),
+  etage(3, 2, fahrt(3)),
+  etage(4, 3, fahrt(4)),
+  etage(5, 4, [['frames', 420, 60], ['eval', gilt("h.mode() === 'dead' && !g.dead && h.reads('GESCHAFFT!')")], ['shot']]),
   {
     name: 'turm: entdeckt, gefallen',
-    url: '?etage=2',
+    url: '?etage=3',
     watch: W,
     steps: [
       ['frames', 10, 5], ['taste', 'Enter', 1], ['frames', 60, 20],
@@ -55,5 +56,5 @@ export default [
     ],
   },
   // gespielt vom Bot: wie er den Weg findet, Türen, Deckung, Rufe
-  ...[0, 1, 2, 3, 4].map((n) => ({ name: `turm: der Bot, Etage ${n}`, url: `?etage=${n}&bot`, watch: W, steps: [['frames', 1500, 100], ['eval', '(g) => g.enemies.map((e) => [e.type, e.state, e.post ? 1 : 0, Math.round(e.x * 100), Math.round(e.z * 100)])']] })),
+  ...[0, 1, 2, 3, 4, 5].map((n) => ({ name: `turm: der Bot, Etage ${n}`, url: `?etage=${n}&bot`, watch: W, steps: [['frames', 1500, 100], ['eval', '(g) => g.enemies.map((e) => [e.type, e.state, e.post ? 1 : 0, Math.round(e.x * 100), Math.round(e.z * 100)])']] })),
 ];

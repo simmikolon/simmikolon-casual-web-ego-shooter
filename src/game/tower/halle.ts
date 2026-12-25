@@ -18,7 +18,7 @@ import type { RGB } from '../../gfx/renderer';
 import type { FixedLight, PropDef } from '../arena-def';
 import { type CellType, type Seg, type Tex, h2 } from '../arena';
 import { FloorPlan } from './kit';
-import { HALL_CEIL } from './zeichen';
+import { TALL_CEIL } from './zeichen';
 
 /** So hoch stehen die Wände der Halle; die Straßenfronten und der Turm selbst ragen höher */
 const TALL = 7;
@@ -28,13 +28,28 @@ const FRONT = 11,
 const GAIN = 1.65;
 /** Auf dieser Höhe liegt der Boden vor einer Wand (wo das Zeichen es nicht sagt: nach der Höhenkarte) */
 const LEVEL: Record<string, number> = { Г: 0, С: 0, П: 0, Н: 0, И: 0, К: 0, В: 0, А: 0, Ы: 0, Ж: 1, Э: 2, У: 2, Т: 2, Я: 2, Л: 2, Ц: 2, Й: 2 };
-type Dir = 'n' | 's' | 'w' | 'e';
+export type Dir = 'n' | 's' | 'w' | 'e';
+/** Kacheln, die überall im Haus wiederkehren (jede Etage auf diesem Baukasten bringt ihre eigenen mit) */
+export interface Trim {
+  /** Kopf hoher Möbel, Fuß unter allem, was erhöht steht, Stirn eines höheren Bodens, Laibung und Schwelle der Türen */
+  head: number;
+  foot: number | [number, number];
+  riser: number;
+  jamb: number;
+  sill: number;
+}
 
 export class HallPlan extends FloorPlan {
   /** einzelne Wandfelder, die anders aussehen: Ort, Himmelsrichtung, aus der man schaut, und das wievielte Feld über dem Boden */
   private readonly fields = new Map<string, number>();
   /** Bodenplatten, die vom Muster ihres Raums abweichen */
-  private readonly slabs = new Map<number, number>();
+  protected readonly slabs = new Map<number, number>();
+  /** Zeichen der Treppen – und die der Wände, die auf der Höhe der Halle stehen */
+  protected readonly stairs: string = 'ПН';
+  protected readonly walls: string = 'XШЩФОо';
+  /** So hoch reicht die Wand über einer Tür */
+  protected readonly gate: number = TALL;
+  protected readonly trim: Trim = { head: T.E0_HEAD, foot: T.E0_ASHLAR, riser: T.E0_RISER, jamb: T.E0_JAMB, sill: T.E0_BRASS };
   /** was immer gleich brennt */
   readonly fixed: FixedLight[] = [];
 
@@ -92,7 +107,7 @@ export class HallPlan extends FloorPlan {
       let row = '';
       for (let x = 0; x < this.w; x++) {
         const f = this.floor(x, z);
-        const wall = 'XШЩФОо'.includes(f);
+        const wall = this.walls.includes(f);
         row += String.fromCharCode(48 + (wall ? 0 : (this.steps.get(z * this.w + x) ?? 0)));
       }
       rows.push(row);
@@ -100,15 +115,20 @@ export class HallPlan extends FloorPlan {
     return rows;
   }
 
-  private levelAt(x: number, z: number): number {
+  protected levelAt(x: number, z: number): number {
     return LEVEL[this.floor(x, z)] ?? Math.round((this.steps.get(z * this.w + x) ?? 0) * 0.25);
   }
 
+  /** Feld, das eigens gesetzt ist (siehe field) */
+  protected fieldAt(k: number, x: number, z: number, dx: number, dz: number): number | undefined {
+    return this.fields.get(`${x},${z},${dz > 0 ? 'n' : dz < 0 ? 's' : dx > 0 ? 'w' : 'e'},${k}`);
+  }
+
   /** So sieht Feld k (ab dem Boden davor) der Wand (x, z) aus, wenn man in Richtung (dx, dz) auf sie schaut */
-  private strata(k: number, x: number, z: number, dx: number, dz: number): number {
+  protected strata(k: number, x: number, z: number, dx: number, dz: number): number {
     const f = this.floor(x - dx, z - dz);
     const a = dx !== 0 ? z : x;
-    const own = this.fields.get(`${x},${z},${dz > 0 ? 'n' : dz < 0 ? 's' : dx > 0 ? 'w' : 'e'},${k}`);
+    const own = this.fieldAt(k, x, z, dx, dz);
     if (own !== undefined) return own;
     const of = (...t: number[]): number => t[Math.max(0, Math.min(t.length - 1, k))];
     switch (f) {
@@ -183,7 +203,7 @@ export class HallPlan extends FloorPlan {
   }
 
   /** Sturz über einem Durchgang und Wand über einem Möbel: die Felder der Wand dahinter, ab der Höhe y (gezählt ab `base`) */
-  private over(y: number, base: number, top = TALL): Seg[] {
+  protected over(y: number, base: number, top = TALL): Seg[] {
     const out: Seg[] = [];
     for (let k = Math.floor(y + 1e-4); k < top; k++) out.push({ y0: Math.max(y, k) - base, y1: Math.min(k + 1, top) - base, tex: (x, z, dx, dz) => this.strata(k - this.levelAt(x - dx, z - dz), x, z, dx, dz) });
     return out;
@@ -191,45 +211,55 @@ export class HallPlan extends FloorPlan {
 
   protected refit(ch: string, ceil: number, base: number): Partial<CellType> | null {
     // (die Decke hängt über dem oberen Ende einer Treppe; unter freiem Himmel gibt es keine)
-    const y = ceil === 0 ? 0 : ceil - base - ('ПН'.includes(ch) ? 0.5 : 0);
-    return { ceil: y, lintel: ceil === 0 ? undefined : this.over(ceil, base, ch === 'Я' ? SPIRE : ch === 'Й' ? FRONT : TALL), ...(ch === 'D' ? { floorTex: T.E0_BRASS, ceilTex: T.E0_JAMB } : {}) };
+    const y = ceil === 0 ? 0 : ceil - base - (this.stairs.includes(ch) ? 0.5 : 0);
+    return { ceil: y, lintel: ceil === 0 ? undefined : this.over(ceil, base, ch === 'Я' ? SPIRE : ch === 'Й' ? FRONT : ch === 'D' ? this.gate : TALL), ...(ch === 'D' ? { floorTex: this.trim.sill, ceilTex: this.trim.jamb } : {}) };
   }
 
-  protected extra(out: Record<string, CellType>): void {
-    const W = this.w;
-    const ceilTex = (x: number, z: number): number => {
-      const lamp = this.lampCells.has(z * W + x);
-      const own = this.roofTex.get(z * W + x);
-      if (own !== undefined) return own;
-      switch (this.floor(x, z)) {
-        case 'С':
-          return lamp ? T.E0_AISLE_LAMP : T.E0_AISLE_CEIL;
-        case 'Ж':
-          return lamp ? T.E0_LIFT_LAMP : T.E0_LIFT_CEIL;
-        case 'И':
-          return h2(x * 3, z * 7) < 0.12 ? T.E0_GLASSROOF2 : T.E0_GLASSROOF;
-        case 'К':
-        case 'В':
-          return lamp ? T.E0_WOOD_LAMP : T.E0_WOOD_CEIL;
-        case 'Л':
-        case 'Ц':
-          return lamp ? T.E0_TIN_LAMP : T.E0_TIN;
-        case 'А':
-          return lamp ? T.E0_CREAM_LAMP : T.E0_CREAM_CEIL;
-        case 'Я':
-          return lamp ? T.E0_CANOPY_LAMP : T.E0_CANOPY;
-        case 'ъ':
-          return T.E0_JAMB;
-        default:
-          return lamp ? T.E0_COFFER_LAMP : (x + z) % 2 ? T.E0_COFFER : T.E0_COFFER2;
-      }
+  /** Decke über (x, z) */
+  protected ceiling(x: number, z: number): number {
+    const lamp = this.lampCells.has(z * this.w + x);
+    const own = this.roofTex.get(z * this.w + x);
+    if (own !== undefined) return own;
+    switch (this.floor(x, z)) {
+      case 'С':
+        return lamp ? T.E0_AISLE_LAMP : T.E0_AISLE_CEIL;
+      case 'Ж':
+        return lamp ? T.E0_LIFT_LAMP : T.E0_LIFT_CEIL;
+      case 'И':
+        return h2(x * 3, z * 7) < 0.12 ? T.E0_GLASSROOF2 : T.E0_GLASSROOF;
+      case 'К':
+      case 'В':
+        return lamp ? T.E0_WOOD_LAMP : T.E0_WOOD_CEIL;
+      case 'Л':
+      case 'Ц':
+        return lamp ? T.E0_TIN_LAMP : T.E0_TIN;
+      case 'А':
+        return lamp ? T.E0_CREAM_LAMP : T.E0_CREAM_CEIL;
+      case 'Я':
+        return lamp ? T.E0_CANOPY_LAMP : T.E0_CANOPY;
+      case 'ъ':
+        return this.trim.jamb;
+      default:
+        return lamp ? T.E0_COFFER_LAMP : (x + z) % 2 ? T.E0_COFFER : T.E0_COFFER2;
+    }
+  }
+
+  /** Boden: Platten nach pave(), sonst sein Muster; die Decke aus der Liste der Zeichen */
+  protected open(ch: string, floorTex: Tex, o: Partial<CellType> = {}): CellType {
+    return {
+      solid: false,
+      height: 0,
+      floorTex: (x, z, dx, dz) => this.slabs.get(z * this.w + x) ?? (typeof floorTex === 'function' ? floorTex(x, z, dx, dz) : floorTex),
+      ceilTex: (x, z) => this.ceiling(x, z),
+      riserTex: this.trim.riser,
+      ...(this.refit(ch, TALL_CEIL[ch], 0) as { ceil: number }),
+      ...o,
     };
-    const slab =
-      (tex: Tex): Tex =>
-      (x, z, dx, dz) =>
-        this.slabs.get(z * W + x) ?? (typeof tex === 'function' ? tex(x, z, dx, dz) : tex);
-    const open = (ch: string, floorTex: Tex, o: Partial<CellType> = {}): CellType => ({ solid: false, height: 0, floorTex: slab(floorTex), ceilTex, riserTex: T.E0_RISER, ...(this.refit(ch, HALL_CEIL[ch], 0) as { ceil: number }), ...o });
-    const wall = (height: number, tex?: (k: number, x: number, z: number, dx: number, dz: number) => number): CellType => ({
+  }
+
+  /** Wand: Feld über Feld; ohne eigenes Muster nach strata() */
+  protected wall(height: number, tex?: (k: number, x: number, z: number, dx: number, dz: number) => number): CellType {
+    return {
       solid: true,
       height,
       ceil: 0,
@@ -238,21 +268,35 @@ export class HallPlan extends FloorPlan {
         y1: Math.min(height, k + 1),
         tex: (x: number, z: number, dx: number, dz: number) => (tex ? tex(k, x, z, dx, dz) : this.strata(k - this.levelAt(x - dx, z - dz), x, z, dx, dz)),
       })),
-    });
-    const sides = (height: number, side: Tex, head: number): Seg[] => (height > 1 ? [{ y0: 0, y1: 1, tex: side }, { y0: 1, y1: height, tex: head }] : [{ y0: 0, y1: height, tex: side }]);
-    const block = (height: number, side: Tex, topTex: Tex, o: Partial<CellType> = {}, head: number = T.E0_HEAD): CellType => ({
+    };
+  }
+
+  protected sides(height: number, side: Tex, head: number): Seg[] {
+    return height > 1 ? [{ y0: 0, y1: 1, tex: side }, { y0: 1, y1: height, tex: head }] : [{ y0: 0, y1: height, tex: side }];
+  }
+
+  /** Möbel: seine Seiten, seine Oberseite – und darüber die Decke des Raums */
+  protected block(height: number, side: Tex, topTex: Tex, o: Partial<CellType> = {}, head: number = this.trim.head): CellType {
+    return {
       solid: true,
       height,
       ceil: 0,
-      segs: sides(height, side, head),
+      segs: this.sides(height, side, head),
       topTex,
-      footTex: T.E0_ASHLAR,
-      roofTex: ceilTex,
+      footTex: this.trim.foot,
+      roofTex: (x, z) => this.ceiling(x, z),
       roofY: (x, z) => this.ceilAt(x, z),
       lintel: this.over(0, 0),
       shade: 0,
       ...o,
-    });
+    };
+  }
+
+  protected extra(out: Record<string, CellType>): void {
+    const open = this.open.bind(this),
+      wall = this.wall.bind(this),
+      block = this.block.bind(this),
+      sides = this.sides.bind(this);
     /** Möbel unter freiem Himmel: ohne Decke darüber */
     const outdoor = (height: number, side: Tex, topTex: Tex): CellType => ({ solid: true, height, ceil: 0, segs: sides(height, side, T.E0_VAN_HEAD), topTex, shade: 1 });
     const hall: Tex = (x, z) => ((x >> 1) + (z >> 1)) % 2 === 0 ? T.E0_HALL : T.E0_HALL2;

@@ -153,7 +153,7 @@ async function szene(sek) {
   page.on('console', (m) => m.type() === 'error' && oops(m.text()));
   await page.addInitScript(holdClock);
   // (der Zoo hält das Spiel an und schaltet die Menüs ab: weiter geht es nur, wenn wir es sagen)
-  await page.goto(`${server.resolvedUrls.local[0]}?modus=turm&etage=${opt.etage ?? 2}&zoo=leer&at=${opt.at ?? '34.5,32,-90'}&debug${opt.auch ?? ''}`);
+  await page.goto(`${server.resolvedUrls.local[0]}?modus=turm&etage=${opt.etage ?? 3}&zoo=leer&at=${opt.at ?? '34.5,32,-90'}&debug${opt.auch ?? ''}`);
   await page.waitForFunction(() => window.game?.arena, null, { timeout: 60_000 });
   await page.evaluate(() => window.__hold());
   await page.waitForFunction(() => window.__ready());

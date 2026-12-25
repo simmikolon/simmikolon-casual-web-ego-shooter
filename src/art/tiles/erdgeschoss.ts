@@ -13,38 +13,38 @@ import { INK, STEEL, bevel, write } from './turm';
 // ---------------------------------------------------------------- Farben
 
 /** Schwarzer Marmor, dunkelgrüner Marmor, Onyx (honigfarben), Messing */
-const NERO = ramp('#07080c', '#0e1016', '#161922', '#20242f', '#2d323f', '#3f4555');
-const VERDE = ramp('#06100e', '#0b1c18', '#112a24', '#1a3b33', '#275146', '#3a6a5c');
-const ONYX = ramp('#2c190c', '#4a2c14', '#6b431f', '#8d5f2f', '#ae8045', '#caa165', '#e2c68f');
-const GOLD = ramp('#2e1c06', '#5a3a0e', '#8a5e18', '#b98828', '#dcb04a', '#f6dc8c');
-const IVORY = ramp('#4b4333', '#74694f', '#9b8e6d', '#bdb08d', '#d6cbab', '#ebe3ca');
-const ROSEW = ramp('#16080a', '#280f0f', '#3d1815', '#54241d', '#6e3428', '#8a4936');
-const BURL = ramp('#24130a', '#3e2210', '#5c3518', '#7a4a22', '#986333', '#b58049');
-const JADE = ramp('#0c2b28', '#164440', '#256159', '#3d8277', '#63a596', '#95c8b8');
-const CREAM = ramp('#574c3a', '#7f7258', '#a69978', '#c5ba98', '#ddd4b6', '#eee8d2');
-const CHROME = ramp('#14181d', '#2a3138', '#48525c', '#6d7984', '#98a4ae', '#c6cfd6', '#eef3f6');
-const OX = ramp('#1a0609', '#2f0a10', '#4a1119', '#691b25', '#8b2a34', '#ad4148');
-const LEAF = ramp('#07180d', '#0e2a15', '#17401f', '#225a2a', '#317838', '#4e9c4c', '#7dc268');
-const SOIL = ramp('#110b07', '#1e140c', '#2d1f13', '#3e2c1b');
+export const NERO = ramp('#07080c', '#0e1016', '#161922', '#20242f', '#2d323f', '#3f4555');
+export const VERDE = ramp('#06100e', '#0b1c18', '#112a24', '#1a3b33', '#275146', '#3a6a5c');
+export const ONYX = ramp('#2c190c', '#4a2c14', '#6b431f', '#8d5f2f', '#ae8045', '#caa165', '#e2c68f');
+export const GOLD = ramp('#2e1c06', '#5a3a0e', '#8a5e18', '#b98828', '#dcb04a', '#f6dc8c');
+export const IVORY = ramp('#4b4333', '#74694f', '#9b8e6d', '#bdb08d', '#d6cbab', '#ebe3ca');
+export const ROSEW = ramp('#16080a', '#280f0f', '#3d1815', '#54241d', '#6e3428', '#8a4936');
+export const BURL = ramp('#24130a', '#3e2210', '#5c3518', '#7a4a22', '#986333', '#b58049');
+export const JADE = ramp('#0c2b28', '#164440', '#256159', '#3d8277', '#63a596', '#95c8b8');
+export const CREAM = ramp('#574c3a', '#7f7258', '#a69978', '#c5ba98', '#ddd4b6', '#eee8d2');
+export const CHROME = ramp('#14181d', '#2a3138', '#48525c', '#6d7984', '#98a4ae', '#c6cfd6', '#eef3f6');
+export const OX = ramp('#1a0609', '#2f0a10', '#4a1119', '#691b25', '#8b2a34', '#ad4148');
+export const LEAF = ramp('#07180d', '#0e2a15', '#17401f', '#225a2a', '#317838', '#4e9c4c', '#7dc268');
+export const SOIL = ramp('#110b07', '#1e140c', '#2d1f13', '#3e2c1b');
 const BRICK = ramp('#1a0e0d', '#2b1714', '#3f221c', '#553026', '#6b4032');
 const ASPH = ramp('#0a0c11', '#11141b', '#191d26', '#232833', '#303643');
-const STONE = ramp('#1c1f26', '#2b2f38', '#3b404b', '#4e5461', '#646b79', '#7f8795');
-const NAVY = ramp('#060a18', '#0b1228', '#121c3b', '#1c2a52', '#2a3d6e');
+export const STONE = ramp('#1c1f26', '#2b2f38', '#3b404b', '#4e5461', '#646b79', '#7f8795');
+export const NAVY = ramp('#060a18', '#0b1228', '#121c3b', '#1c2a52', '#2a3d6e');
 const TAXI = ramp('#5a3a04', '#916209', '#c98c10', '#efb51e', '#ffd75a');
-const BLOOMS = [ramp('#6b1030', '#b01f4e', '#e8487a', '#ff9ab8'), ramp('#5a1a6a', '#8d36a6', '#c06be0', '#e9b4ff'), ramp('#8a4a08', '#d27c14', '#ffb02e', '#ffe08a'), ramp('#8a8272', '#c9c0ab', '#efe9d8', '#ffffff'), ramp('#7a0f12', '#b81c1e', '#e8403a', '#ff8a70')];
+export const BLOOMS = [ramp('#6b1030', '#b01f4e', '#e8487a', '#ff9ab8'), ramp('#5a1a6a', '#8d36a6', '#c06be0', '#e9b4ff'), ramp('#8a4a08', '#d27c14', '#ffb02e', '#ffe08a'), ramp('#8a8272', '#c9c0ab', '#efe9d8', '#ffffff'), ramp('#7a0f12', '#b81c1e', '#e8403a', '#ff8a70')];
 /** Was von selbst leuchtet: Lampen hinter Alabaster, die Nacht im Fenster, Neon, Bildschirme */
-const GLOW = ['#8a5a1c', '#d99a3a', '#ffd27a', '#fff2c8'].map((c) => emi(c));
-const DUSK = ['#050a20', '#0a1434', '#12214c', '#1c3168', '#2a4688'].map((c) => emi(c));
-const TEALG = ['#0a4a52', '#14828a', '#3fd2d0', '#c4fff4'].map((c) => emi(c));
-const ROSEG = ['#5a1038', '#b02462', '#ff5a96', '#ffc8dc'].map((c) => emi(c));
-const CRTB = ['#04161e', '#0a3444', '#1f7f94', '#8ff0ff'].map((c) => emi(c));
+export const GLOW = ['#8a5a1c', '#d99a3a', '#ffd27a', '#fff2c8'].map((c) => emi(c));
+export const DUSK = ['#050a20', '#0a1434', '#12214c', '#1c3168', '#2a4688'].map((c) => emi(c));
+export const TEALG = ['#0a4a52', '#14828a', '#3fd2d0', '#c4fff4'].map((c) => emi(c));
+export const ROSEG = ['#5a1038', '#b02462', '#ff5a96', '#ffc8dc'].map((c) => emi(c));
+export const CRTB = ['#04161e', '#0a3444', '#1f7f94', '#8ff0ff'].map((c) => emi(c));
 
-const pick = (R: Col[], i: number): Col => R[Math.max(0, Math.min(R.length - 1, Math.round(i)))];
+export const pick = (R: Col[], i: number): Col => R[Math.max(0, Math.min(R.length - 1, Math.round(i)))];
 
 // ---------------------------------------------------------------- Bausteine
 
 /** Marmor: wolkiger Grund und Adern, die quer durch die Platte laufen – mit einem goldenen Kern, wo sie dick sind */
-function marble(p: Pix, R: Col[], base: number, seed: number, vein: Col[], veins = 2, x0 = 0, y0 = 0, w = TILE, h = TILE): void {
+export function marble(p: Pix, R: Col[], base: number, seed: number, vein: Col[], veins = 2, x0 = 0, y0 = 0, w = TILE, h = TILE): void {
   const rng = mulberry32(seed);
   const n = tileNoise(seed, 3, 3);
   for (let y = y0; y < y0 + h; y++) {
@@ -70,12 +70,12 @@ function marble(p: Pix, R: Col[], base: number, seed: number, vein: Col[], veins
     }
   }
 }
-const VEIN = [GOLD[0], GOLD[1], GOLD[3]];
-const VEINL = [ONYX[3], ONYX[4], ONYX[6]];
-const VEING = [VERDE[3], VERDE[4], GOLD[3]];
+export const VEIN = [GOLD[0], GOLD[1], GOLD[3]];
+export const VEINL = [ONYX[3], ONYX[4], ONYX[6]];
+export const VEING = [VERDE[3], VERDE[4], GOLD[3]];
 
 /** Messingleiste, waagerecht bzw. senkrecht: oben Licht, unten Schatten */
-function bar(p: Pix, x: number, y: number, w: number, h: number): void {
+export function bar(p: Pix, x: number, y: number, w: number, h: number): void {
   p.rect(x, y, w, h, GOLD[3]);
   if (w >= h) {
     p.rect(x, y, w, 1, GOLD[5]);
@@ -87,7 +87,7 @@ function bar(p: Pix, x: number, y: number, w: number, h: number): void {
 }
 
 /** Fächer aus Strahlen, nach oben offen: das Leitmotiv des Hauses */
-function fan(p: Pix, cx: number, cy: number, r: number, n: number, A: Col[], B: Col[], core = 0.24): void {
+export function fan(p: Pix, cx: number, cy: number, r: number, n: number, A: Col[], B: Col[], core = 0.24): void {
   for (let y = Math.floor(cy - r); y <= cy; y++) {
     for (let x = Math.floor(cx - r); x <= cx + r; x++) {
       const dx = x + 0.5 - cx,
@@ -103,7 +103,7 @@ function fan(p: Pix, cx: number, cy: number, r: number, n: number, A: Col[], B: 
 }
 
 /** Maserung: Holz, gestreckt entlang einer Richtung */
-function wood(p: Pix, R: Col[], base: number, seed: number, x0 = 0, y0 = 0, w = TILE, h = TILE, upright = true): void {
+export function wood(p: Pix, R: Col[], base: number, seed: number, x0 = 0, y0 = 0, w = TILE, h = TILE, upright = true): void {
   const rng = mulberry32(seed);
   for (let a = 0; a < (upright ? w : h); a++) {
     let c = base;
@@ -115,7 +115,7 @@ function wood(p: Pix, R: Col[], base: number, seed: number, x0 = 0, y0 = 0, w = 
 }
 
 /** Wurzelholz: Augen und Wirbel, in der Mitte gespiegelt wie ein aufgeschlagenes Furnier */
-function burl(p: Pix, base: number, seed: number, x0 = 0, y0 = 0, w = TILE, h = TILE): void {
+export function burl(p: Pix, base: number, seed: number, x0 = 0, y0 = 0, w = TILE, h = TILE): void {
   const n = tileNoise(seed, 4, 4);
   for (let y = y0; y < y0 + h; y++) {
     for (let x = x0; x < x0 + w; x++) {
@@ -126,7 +126,7 @@ function burl(p: Pix, base: number, seed: number, x0 = 0, y0 = 0, w = TILE, h = 
   }
 }
 
-function speckle(p: Pix, R: Col[], base: number, seed: number, amount = 0.1, x0 = 0, y0 = 0, w = TILE, h = TILE): void {
+export function speckle(p: Pix, R: Col[], base: number, seed: number, amount = 0.1, x0 = 0, y0 = 0, w = TILE, h = TILE): void {
   const rng = mulberry32(seed);
   for (let y = y0; y < y0 + h; y++) {
     for (let x = x0; x < x0 + w; x++) {
@@ -137,7 +137,7 @@ function speckle(p: Pix, R: Col[], base: number, seed: number, amount = 0.1, x0 
 }
 
 /** Laub: Büschel aus Blättchen, unten dunkel */
-function foliage(p: Pix, seed: number, y0: number, y1: number, count: number, blooms: Col[][] = [], flower = 0): void {
+export function foliage(p: Pix, seed: number, y0: number, y1: number, count: number, blooms: Col[][] = [], flower = 0): void {
   const rng = mulberry32(seed);
   for (let i = 0; i < count; i++) {
     const x = Math.floor(rng() * TILE),
@@ -159,14 +159,14 @@ function foliage(p: Pix, seed: number, y0: number, y1: number, count: number, bl
 }
 
 /** Halbe Kachel für ein niedriges Möbel: der obere Teil bleibt schwarz, er ist nie zu sehen */
-const furn = (paint: (p: Pix) => void): Pix => {
+export const furn = (paint: (p: Pix) => void): Pix => {
   const p = new Pix(TILE, TILE);
   p.rect(0, 0, TILE, TILE, INK);
   paint(p);
   p.rect(0, 31, TILE, 1, INK);
   return p;
 };
-const full = (paint: (p: Pix) => void): Pix => {
+export const full = (paint: (p: Pix) => void): Pix => {
   const p = new Pix(TILE, TILE);
   paint(p);
   return p;

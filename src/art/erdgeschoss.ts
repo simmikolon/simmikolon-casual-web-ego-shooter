@@ -4,22 +4,22 @@ import { Pix, ramp, emi, hex, type Col } from '../gfx/pix';
 import { mulberry32 } from '../core/util';
 import { write } from './tiles/turm';
 
-const OUT = hex('#06070b');
-const NERO = ramp('#0b0d12', '#151821', '#222734', '#343b4c', '#4d566b');
-const GOLD = ramp('#3a2408', '#6b4512', '#9c6c1f', '#c99a3a', '#ecc86a', '#fff0b4');
-const IVORY = ramp('#5b5240', '#8a7f64', '#b8ad8c', '#dcd2b2', '#f3ecd4');
-const ROSEW = ramp('#1c0a0c', '#35130f', '#521f17', '#743024', '#964434');
-const BURL = ramp('#2c180b', '#4e2c14', '#75451f', '#9b632f', '#bf8648');
-const OX = ramp('#24070d', '#470f19', '#6e1a26', '#962b36', '#bd4448');
-const CHROME = ramp('#1c2127', '#3d464f', '#68737e', '#98a4ae', '#cbd4da', '#f6fafb');
-const JADE = ramp('#10302c', '#1f524b', '#37796e', '#5aa093', '#9ad0c0');
-const NAVY = ramp('#080d1e', '#111a36', '#1d2a54', '#2f4176');
-const STONE = ramp('#20242c', '#363b46', '#525966', '#747c8a', '#9aa2ae');
-const LEAF = ramp('#081a0d', '#0f2f17', '#194822', '#28662d', '#3f8a3c', '#68b152', '#a0d878');
-const TEAL = ramp('#06231f', '#0c3d36', '#145c4f', '#22806b', '#3fa888');
-const BARK = ramp('#1f120a', '#3a2314', '#5a3820', '#7c5230');
-const TERRA = ramp('#4a1f10', '#7a361c', '#a8522c', '#cf7a48');
-const BLOOM: Record<string, Col[]> = {
+export const OUT = hex('#06070b');
+export const NERO = ramp('#0b0d12', '#151821', '#222734', '#343b4c', '#4d566b');
+export const GOLD = ramp('#3a2408', '#6b4512', '#9c6c1f', '#c99a3a', '#ecc86a', '#fff0b4');
+export const IVORY = ramp('#5b5240', '#8a7f64', '#b8ad8c', '#dcd2b2', '#f3ecd4');
+export const ROSEW = ramp('#1c0a0c', '#35130f', '#521f17', '#743024', '#964434');
+export const BURL = ramp('#2c180b', '#4e2c14', '#75451f', '#9b632f', '#bf8648');
+export const OX = ramp('#24070d', '#470f19', '#6e1a26', '#962b36', '#bd4448');
+export const CHROME = ramp('#1c2127', '#3d464f', '#68737e', '#98a4ae', '#cbd4da', '#f6fafb');
+export const JADE = ramp('#10302c', '#1f524b', '#37796e', '#5aa093', '#9ad0c0');
+export const NAVY = ramp('#080d1e', '#111a36', '#1d2a54', '#2f4176');
+export const STONE = ramp('#20242c', '#363b46', '#525966', '#747c8a', '#9aa2ae');
+export const LEAF = ramp('#081a0d', '#0f2f17', '#194822', '#28662d', '#3f8a3c', '#68b152', '#a0d878');
+export const TEAL = ramp('#06231f', '#0c3d36', '#145c4f', '#22806b', '#3fa888');
+export const BARK = ramp('#1f120a', '#3a2314', '#5a3820', '#7c5230');
+export const TERRA = ramp('#4a1f10', '#7a361c', '#a8522c', '#cf7a48');
+export const BLOOM: Record<string, Col[]> = {
   rosa: ramp('#8a1c44', '#d0386e', '#ff6f9e', '#ffc0d4'),
   lila: ramp('#56207a', '#8a40b4', '#bc70e2', '#e8bcff'),
   gelb: ramp('#96540a', '#dc8a18', '#ffbe3c', '#ffe89a'),
@@ -28,27 +28,27 @@ const BLOOM: Record<string, Col[]> = {
   blau: ramp('#1c2f86', '#3a55c0', '#6a8cec', '#bcd0ff'),
 };
 /** Leuchten: Alabaster, Neon in Rosa, Türkis und Rot */
-const WARM = ['#a8651c', '#e8a640', '#ffd98a', '#fff6d8'].map((c) => emi(c));
-const PINK = ['#8a1450', '#ff3f8e', '#ffb8d8'].map((c) => emi(c));
-const TEALN = ['#0a5a64', '#22d8d8', '#c0fff8'].map((c) => emi(c));
-const REDN = ['#7a100c', '#ff3a28', '#ffc0a8'].map((c) => emi(c));
-const GREENN = ['#0c5a24', '#36e866', '#ccffd8'].map((c) => emi(c));
+export const WARM = ['#a8651c', '#e8a640', '#ffd98a', '#fff6d8'].map((c) => emi(c));
+export const PINK = ['#8a1450', '#ff3f8e', '#ffb8d8'].map((c) => emi(c));
+export const TEALN = ['#0a5a64', '#22d8d8', '#c0fff8'].map((c) => emi(c));
+export const REDN = ['#7a100c', '#ff3a28', '#ffc0a8'].map((c) => emi(c));
+export const GREENN = ['#0c5a24', '#36e866', '#ccffd8'].map((c) => emi(c));
 
-const pick = (R: Col[], i: number): Col => R[Math.max(0, Math.min(R.length - 1, Math.round(i)))];
-const frame = (p: Pix, x: number, y: number, w: number, h: number, hi: Col, lo: Col): void => {
+export const pick = (R: Col[], i: number): Col => R[Math.max(0, Math.min(R.length - 1, Math.round(i)))];
+export const frame = (p: Pix, x: number, y: number, w: number, h: number, hi: Col, lo: Col): void => {
   p.rect(x, y, w, 1, hi);
   p.rect(x, y, 1, h, hi);
   p.rect(x, y + h - 1, w, 1, lo);
   p.rect(x + w - 1, y, 1, h, lo);
 };
-const draw = (w: number, h: number, paint: (p: Pix) => void, outline = true): Pix => {
+export const draw = (w: number, h: number, paint: (p: Pix) => void, outline = true): Pix => {
   const p = new Pix(w, h);
   paint(p);
   if (outline) p.outline(OUT);
   return p;
 };
 /** Fächer aus Strahlen, nach oben offen */
-const fan = (p: Pix, cx: number, cy: number, r: number, n: number, A: Col, B: Col, core: Col): void => {
+export const fan = (p: Pix, cx: number, cy: number, r: number, n: number, A: Col, B: Col, core: Col): void => {
   for (let y = Math.floor(cy - r); y < cy; y++) {
     for (let x = Math.floor(cx - r); x <= cx + r; x++) {
       const dx = x + 0.5 - cx,
@@ -59,7 +59,7 @@ const fan = (p: Pix, cx: number, cy: number, r: number, n: number, A: Col, B: Co
   }
 };
 /** Breite eines Schriftzugs im Zeichensatz des Spiels */
-const wide = (t: string): number => t.length * 6 - 1;
+export const wide = (t: string): number => t.length * 6 - 1;
 
 // ---------------------------------------------------------------- Türen, Tor, Aufzüge
 
@@ -451,7 +451,7 @@ const lantern = (): Pix =>
 // ---------------------------------------------------------------- Leuchtschriften und Schilder
 
 /** Buchstaben, doppelt so groß wie der Zeichensatz, als Leuchtröhren mit dunkler Fassung */
-const neon = (text: string, N: Col[], scale = 2, dead = -1): Pix => {
+export const neon = (text: string, N: Col[], scale = 2, dead = -1): Pix => {
   const q = new Pix(wide(text) + 2, 9);
   write(q, text, 1, 1, 0xffffff);
   const p = new Pix(q.w * scale + 2, q.h * scale + 2);
@@ -479,7 +479,7 @@ const bigName = (text: string): Pix => {
   return p;
 };
 /** Wegweiser: goldene Schrift auf Schwarz. arrow: < oder > oder nichts */
-const sign = (text: string, arrow = ''): Pix =>
+export const sign = (text: string, arrow = ''): Pix =>
   draw(wide(text) + 10 + (arrow ? 8 : 0), 13, (p) => {
     p.rect(0, 0, p.w, 13, NERO[0]);
     frame(p, 0, 0, p.w, 13, GOLD[4], GOLD[1]);

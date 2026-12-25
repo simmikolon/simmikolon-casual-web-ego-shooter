@@ -489,8 +489,13 @@ void main(){
     float bloom = (fall || lava) ? 0.32 : ((water || wfall) ? 0.12 : (flood ? 0.4 : 0.85));
     // was selbst leuchtet, schimmert auch durch dichten Nebel
     float thru = max(mi.a, 0.3);
+    // Lichtdecken (Alpha weiter über der Hälfte, siehe SOFT in tiles/index.ts) leuchten ruhig und überstrahlen nichts
+    if (tex.a > 0.6) {
+      pulse = 1.0;
+      bloom = 0.16;
+    }
     // was am Netz hängt (Alpha knapp über der Hälfte, siehe tiles/index.ts), erlischt mit ihm
-    if (tex.a > 0.53) {
+    else if (tex.a > 0.53) {
       float on = 1.0 - 0.94 * uOutage;
       tex.rgb *= on;
       bloom *= on;

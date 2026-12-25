@@ -19,3 +19,30 @@ export const HALL_CEIL: Record<string, number> = {
   Ы: 6.5, // gläserner Aufzugsschacht
   Й: 3.5, // Nische vor dem Schaufenster an der Straße
 };
+
+/** Die Böden des Kontors (Etage 1; siehe kontor.ts) – lateinische Buchstaben mit Akzent – und die Decken darüber */
+export const KONTOR_CEIL: Record<string, number> = {
+  Ĥ: 6.75, // Großer Schreibsaal
+  Ń: 6.75, // Stufen, steigen nach Norden
+  Ș: 6.75, // Stufen, steigen nach Süden
+  Ğ: 4, // Empore und Ankunft
+  Ŕ: 5, // Registratur
+  Ř: 4, // Raucherzimmer
+  Ŵ: 3.75, // Waschraum
+  Ż: 4.5, // Zeichensaal
+  Ĺ: 4, // Lichtpauserei und Dunkelkammer
+  Ť: 3, // Fernamt
+  Ķ: 5, // Kassenhalle
+  Ţ: 2.25, // Tresor
+  Ć: 2.5, // kleine Büros, Buchhaltung, Botenzimmer
+  Ṕ: 3.5, // Rohrpostzentrale
+  Á: 3, // Vorzimmer der Direktion
+  Đ: 5, // Foyer der Direktion
+  Ő: 5, // Direktorzimmer
+  Ś: 4.5, // Sitzungssaal
+  Ł: 5, // Bibliothek
+  Ö: 0, // Dachterrasse
+  Ü: 0, // die Straße, tief darunter
+};
+/** ... und alle zusammen */
+export const TALL_CEIL: Record<string, number> = { ...HALL_CEIL, ...KONTOR_CEIL };

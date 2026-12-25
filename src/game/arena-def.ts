@@ -100,8 +100,11 @@ export interface PropDef {
    * 'kabine' = Aufzug im gläsernen Schacht (fährt von `y` aus `h` Einheiten hinauf und wieder herab),
    * 'planeten' = die Planetenuhr (`w` = äußerste Bahn), 'brunnen' = Lichtbrunnen (`h` = Höhe des Strahls),
    * 'lauf' = Lauflicht von hier nach `to` mit `frames` Birnen, 'sucher' = Suchscheinwerfer, `h` lang.
+   * Im Kontor darüber: 'paternoster' = Kabinen im offenen Schacht (`h` = Höhe des Durchgangs, `rate` = Tempo, negativ = hinab),
+   * 'rohrpost' = Rohrstück nach `to` (`h` = Länge der ganzen Leitung, `phase` = so weit liegt dieses Stück darin),
+   * 'ventilator' = Deckenventilator (`w` = Durchmesser), 'luftschiff' = Luftschiff (`w` = Länge, `h` = Weg bis zur Wiederkehr).
    */
-  role?: 'eye' | 'shaft' | 'beam' | 'glanz' | 'dreh' | 'kabine' | 'planeten' | 'brunnen' | 'lauf' | 'sucher';
+  role?: 'eye' | 'shaft' | 'beam' | 'glanz' | 'dreh' | 'kabine' | 'planeten' | 'brunnen' | 'lauf' | 'sucher' | 'paternoster' | 'rohrpost' | 'ventilator' | 'luftschiff';
   to?: [number, number, number];
 }
 
@@ -246,7 +249,7 @@ export interface LeversDef {
  * Ein Schloss im Turm: es versperrt eine oder mehrere Türen – und mit ihnen einen Flügel der Etage –, bis
  * seine Bedingung erfüllt ist. Genau eine davon gilt: `wave` = diese Welle der Etage ist überstanden,
  * `fuse` = nach einer Welle fällt der Strom aus, und erst wer am Sicherungskasten ausharrt, bringt ihn zurück,
- * `kills` = so viele Gegner sind auf der Etage gefallen, `card` = nach dieser Welle liegt dort, wo der Letzte
+ * `kills` = so viele Gegner sind auf der Etage gefallen (und man kommt schon an die Tür heran), `card` = nach dieser Welle liegt dort, wo der Letzte
  * gefallen ist, eine Schlüsselkarte – sie öffnet die Türen, sobald man damit vor einer steht –, `levers` = nach einer
  * Welle sind an mehreren Stellen der Etage Lichtschalter umzulegen.
  */

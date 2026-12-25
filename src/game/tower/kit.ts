@@ -1,6 +1,6 @@
 // Baukasten der Turm-Etagen (Modus Turmsturm): ein Grundriss aus Rechtecken, die Zellen eines Bürohochhauses
 // (Wände, Fenster zur Stadt, Teppich, Parkett, Marmor, Aufzugskabine, Treppenhaus, Schiebetüren) und seine
-// Möbel. Die Etagen selbst (etage1.ts ff.) zeichnen damit nur noch ihren Plan.
+// Möbel. Die Etagen selbst (etage2.ts ff.) zeichnen damit nur noch ihren Plan.
 //
 // Jede Zelle hat ihre eigene Deckenhöhe: der Boden gibt sie vor, roof() ändert sie – abgehängte Flure, Kassetten,
 // Unterzüge, Lichthöfe. Wo eine hohe Decke an eine niedrige stößt, zeichnet die Arena den Sturz dazwischen.
@@ -13,7 +13,7 @@
 //   Möbel      d Schreibtisch q Stellwand   k Schrank      g Pflanzkübel                T Tisch
 //              o Sofa         x Kopierer    r Tresen       v Automat   B Kiste des Depots
 //
-// Die Verwaltung (Etage 3) ist ein Büro der Achtziger. Dort bestimmt der Boden vor einer Bürowand auch deren
+// Die Verwaltung (Etage 4) ist ein Büro der Achtziger. Dort bestimmt der Boden vor einer Bürowand auch deren
 // Verkleidung – so sieht dieselbe Wand im Flur anders aus als im Zimmer dahinter:
 //
 //   Böden      a Teppich in Altrosa (Büro)      A Velours in Dunkelgrün, Eiche (Direktion)   b Tweed (Großraum)
@@ -23,7 +23,7 @@
 //   Möbel      j Stellwand    Y Schreibtisch    y Hängeregister   X Archivregal   E Bandlaufwerk   N Großrechner
 //              u Baumbeet     R Tresen (Eiche)  F Sitzgruppe      J Küchenzeile
 //
-// Das Forum (Etage 4) ist das Geschoss für Besucher. Seine Böden sind Ziffern, seine Möbel griechische Buchstaben:
+// Das Forum (Etage 5) ist das Geschoss für Besucher. Seine Böden sind Ziffern, seine Möbel griechische Buchstaben:
 //
 //   Böden      0 weiße Kacheln (Waschräume)     1 Granit (Lobby)          2 Schachbrett in Mint (Cafeteria)
 //              3 Klinker (Küche)                4 Zottelteppich (Aufenthaltsraum)          5 Teppich (Tagungsräume)
@@ -35,6 +35,7 @@
 //              Π Durchreiche (Brüstung, darüber offen)
 //
 // Das Erdgeschoss (Etage 0) hat einen eigenen Baukasten, der auf diesem hier steht: halle.ts. Seine Zeichen sind kyrillisch.
+// Darauf wiederum steht der des Kontors (Etage 1): kontor.ts. Seine Zeichen sind lateinische Buchstaben mit Akzent.
 //
 // Böden können höher liegen (raise(), in Vierteln): eine Stufe von einem Viertel geht man hinauf – so steigen die Reihen
 // im Saal an. Deckenhöhen zählen immer ab dem Boden der Etage.
@@ -45,7 +46,7 @@ import { T } from '../../art/tiles/ids';
 import type { RGB } from '../../gfx/renderer';
 import type { DoorLook, LightDef, PropDef } from '../arena-def';
 import { type CellType, type Seg, type Tex, h2 } from '../arena';
-import { HALL_CEIL } from './zeichen';
+import { TALL_CEIL } from './zeichen';
 
 /** Deckenhöhen: Büros und Gänge, Hallen – und die Türen */
 export const TW_LOW = 1.5;
@@ -82,7 +83,7 @@ export interface TwLamp {
 }
 
 /** Was unter einem Möbel liegt bzw. vor einer Wand: die Zeichen der Böden */
-const OPEN = '.:ctmnphlsDaAbefiwz0123456789~' + Object.keys(HALL_CEIL).join('');
+const OPEN = '.:ctmnphlsDaAbefiwz0123456789~' + Object.keys(TALL_CEIL).join('');
 /** Böden der Verwaltung (Achtziger) – und die des Forums */
 const RETRO = 'aAbefiwz';
 const FORUM = '0123456789~';
@@ -90,7 +91,7 @@ const FORUM = '0123456789~';
 const BLINDS = RETRO + '45';
 const WOODEN = 'ph';
 /** Deckenhöhe über den Böden, die nicht unter der niedrigen Bürodecke liegen */
-const CEIL_OF: Record<string, number> = { ':': TW_HIGH, m: TW_HIGH, h: TW_HIGH, s: TW_HIGH, D: TW_DOOR, b: TW_HIGH, i: TW_DROP, w: TW_DROP, z: TW_DROP, '1': TW_HIGH, '2': TW_HIGH, '6': TW_HALL, '7': TW_HALL, '~': TW_LOBBY, ...HALL_CEIL };
+const CEIL_OF: Record<string, number> = { ':': TW_HIGH, m: TW_HIGH, h: TW_HIGH, s: TW_HIGH, D: TW_DOOR, b: TW_HIGH, i: TW_DROP, w: TW_DROP, z: TW_DROP, '1': TW_HIGH, '2': TW_HIGH, '6': TW_HALL, '7': TW_HALL, '~': TW_LOBBY, ...TALL_CEIL };
 /** Verkleidung der Wände je nach Boden davor: unteres, mittleres, oberes Feld */
 const FINISH: Record<string, [number, number, number]> = {
   a: [T.W8_WALL, T.W8_WALL_UP, T.W8_WALL_TOP],
@@ -132,7 +133,7 @@ const SOFFITS: Record<string, [number, number]> = {
 };
 
 /** Türen, die nicht aus Stahl sind: Büro (Eiche), Glas im Eichenrahmen, Sicherheitstür mit Kartenleser */
-export type DoorKind = 'holz' | 'glas' | 'sperr' | 'weiss' | 'dienst' | 'schwing' | 'alu' | 'pforte' | 'saal' | 'messing' | 'fluegel' | 'sonnentor' | 'gold';
+export type DoorKind = 'holz' | 'glas' | 'sperr' | 'weiss' | 'dienst' | 'schwing' | 'alu' | 'pforte' | 'saal' | 'messing' | 'fluegel' | 'sonnentor' | 'gold' | 'nuss' | 'flur' | 'portal' | 'tresor';
 /** Türen des Forums: weiß lackiert (als `dienst` mit Statuslicht), Schwingtür der Küche, Glas in Aluminium (als `pforte` mit Statuslicht), gepolstert */
 const LOOKS: Record<DoorKind, DoorLook> = {
   weiss: { sprite: 'tw4weiss', swing: true, lamp: false },
@@ -149,6 +150,11 @@ const LOOKS: Record<DoorKind, DoorLook> = {
   fluegel: { sprite: 'e0tuer', swing: true, lamp: true },
   sonnentor: { sprite: 'e0tor', swing: false, lamp: false, whole: true },
   gold: { sprite: 'e0lift', swing: false, lamp: true },
+  // (im Kontor: Nussbaum mit rundem Fenster – als `flur` mit Statuslicht –, das Portal der Direktion, die runde Tür des Tresors)
+  nuss: { sprite: 'e1tuer', swing: true, lamp: false },
+  flur: { sprite: 'e1tuer', swing: true, lamp: true },
+  portal: { sprite: 'e1portal', swing: true, lamp: true },
+  tresor: { sprite: 'e1tresor', swing: false, lamp: true, whole: true },
 };
 const STEEL_LOOK: DoorLook = { sprite: 'twdoor', swing: false, lamp: true };
 /** Laibung und Schwelle der Türen, die nicht aus Eiche sind */

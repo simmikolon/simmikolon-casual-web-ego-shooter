@@ -135,7 +135,7 @@ export class Tower {
 
   /** Das Schloss, an dem man gerade mit jedem Abschuss arbeitet */
   get due(): Lock | null {
-    return this.locks.find((l) => !l.open && l.def.kills !== undefined) ?? null;
+    return this.locks.find((l) => !l.open && l.def.kills !== undefined && this.kills < l.def.kills) ?? null;
   }
 
   /** Dorthin muss man, damit es weitergeht: zum Sicherungskasten, zur Karte – oder mit ihr zur nächsten Tür, zu der sie passt */
@@ -144,14 +144,18 @@ export class Tower {
     if (this.levers) return this.lever;
     if (this.card || !this.keyed) return this.card;
     // (vor die Tür: solange sie zu ist, führt kein Weg in sie hinein)
-    const A = this.g.arena;
     const d = this.nearest(this.keyed);
+    return this.before(d) ?? d;
+  }
+
+  /** Die Stelle vor dieser Tür, an die man schon herankommt (null: sie liegt in einem Flügel, der noch zu ist) */
+  private before(d: Door): { x: number; z: number } | null {
     for (const s of [1, -1]) {
       const x = d.x + (d.axis === 0 ? s : 0),
         z = d.z + (d.axis === 0 ? 0 : s);
-      if (A.reachable(x, z)) return { x, z };
+      if (this.g.arena.reachable(x, z)) return { x, z };
     }
-    return d;
+    return null;
   }
 
   /** Der nächste Lichtschalter, der noch umzulegen ist – zu Fuß gerechnet */
@@ -436,8 +440,16 @@ export class Tower {
     this.kills++;
     this.fallen.x = x;
     this.fallen.z = z;
+    this.earned();
+  }
+
+  /**
+   * Schlösser, für die genug gefallen sind, gehen auf – sobald man an ihre Tür herankommt. Liegt sie in einem Flügel, der noch
+   * zu ist, wartet das Schloss auf ihn: sonst läge dahinter eine Waffe, die niemand holen kann, und das Depot hülfe nicht aus.
+   */
+  private earned(): void {
     for (const l of this.locks) {
-      if (l.open || l.def.kills === undefined || this.kills < l.def.kills) continue;
+      if (l.open || l.def.kills === undefined || this.kills < l.def.kills || !l.doors.some((d) => this.before(d))) continue;
       this.unlock(l);
       this.g.introQueue.push({ title: l.def.name + ' IST OFFEN', tip: 'DORT LIEGT, WAS DU BRAUCHST', col: OPEN, time: INTRO_TIME });
     }
@@ -453,6 +465,8 @@ export class Tower {
     }
     // (die Wege neu berechnen: eben war dort noch eine Wand)
     g.flowT = 0;
+    // (was in diesem Flügel schon verdient ist – der Wegweiser gilt ihm selbst)
+    this.earned();
     this.lead = { lock: l, t: LEAD_TIME };
     this.post(l.def.posts);
     if (l.def.gift) {

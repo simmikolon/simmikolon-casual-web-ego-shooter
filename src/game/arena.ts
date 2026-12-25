@@ -27,8 +27,11 @@ export interface CellType {
    * Bodenmonster meiden sie, Flieger schweben darüber hinweg.
    */
   lava?: boolean;
-  /** Textur des Wandfußes unter Bodenhöhe, wo die Wand in der Glut steht (Standard: T.LAVARIM) */
-  footTex?: number;
+  /**
+   * Textur des Wandfußes unter Bodenhöhe, wo die Wand in der Glut steht (Standard: T.LAVARIM) – oder zwei: die zweite
+   * gilt ab der Höhe eins (Stützmauer unter einer Empore)
+   */
+  footTex?: number | [number, number];
   /**
    * Durchgang mit Fallgitter: begehbar, solange das Gitter oben ist. Benachbarte Zellen bilden
    * ein Gitter; `ceil` ist die Höhe des Durchgangs.
@@ -1154,9 +1157,12 @@ export class Arena {
     };
     /** Der Sturz über dem Nachbarn (x+dx, z+dz), dessen Decke auf `low` hängt – von der Zelle (x,z) aus, deren Decke `top` höher ist. */
     const soffit = (x: number, z: number, dx: number, dz: number, low: number, top: number, sky: number, foot: number): void => {
-      for (const s of this.cell(x + dx, z + dz).lintel ?? [{ y0: low, y1: low + LINTEL, tex: lintelTex }]) {
-        const y0 = Math.max(s.y0, low),
-          y1 = Math.min(s.y1, top);
+      const nb = this.cell(x + dx, z + dz);
+      // (bei einer offenen Zelle zählen die Angaben des Sturzes ab dem Boden unter der Decke: er kann höher liegen)
+      const off = nb.solid || nb.lintel === undefined ? 0 : low - nb.ceil;
+      for (const s of nb.lintel ?? [{ y0: low, y1: low + LINTEL, tex: lintelTex }]) {
+        const y0 = Math.max(off + s.y0, low),
+          y1 = Math.min(off + s.y1, top);
         if (y0 < y1) wall(x, z, dx, dz, y0, y1, texOf(s.tex, x + dx, z + dz, dx, dz), sky, foot, 0);
       }
     };
@@ -1321,15 +1327,19 @@ export class Arena {
               wall(x, z, dx, dz, y0, y1, texOf(s.tex, x + dx, z + dz, dx, dz), sky, foot, nbBase);
             }
             // über einem Möbel, dessen Decke tiefer hängt als die eigene: der Sturz zwischen beiden
-            const roof = cy > 0 ? roofOf(x + dx, z + dz) : 0;
-            if (roof > 0 && roof < cy - 1e-4) soffit(x, z, dx, dz, roof, cy, sky, foot);
+            // (unter freiem Himmel – Fenster in einer Fassade – so hoch, wie der Sturz reicht)
+            const roof = roofOf(x + dx, z + dz);
+            if (roof > 0 && (cy === 0 || roof < cy - 1e-4)) soffit(x, z, dx, dz, roof, cy > 0 ? cy : 1e9, sky, foot);
             // Sockel: der Wandfuß unter der Mauer, wo sie in Glut oder Wasser steht oder der Boden davor tiefer liegt
             if (fy < nbBase) {
               const st = Math.min(nbBase, top);
               const ft = nb.footTex ?? (c.lava ? T.LAVARIM : c.water ? bankTex : rimTex);
               // die Glut frisst nur den Saum an: steht die Mauer auf einer Stufe darüber, ist der Rest gewöhnlicher Fels
               const lip = c.lava && nb.footTex === undefined ? Math.min(base[i], st) : st;
-              if (lip >= st) wall(x, z, dx, dz, fy, st, ft, sky, foot, nbBase);
+              if (typeof ft !== 'number') {
+                if (fy < 1) wall(x, z, dx, dz, fy, Math.min(st, 1), ft[0], sky, foot, nbBase);
+                if (st > 1) wall(x, z, dx, dz, Math.max(fy, 1), st, ft[1], sky, foot, nbBase);
+              } else if (lip >= st) wall(x, z, dx, dz, fy, st, ft, sky, foot, nbBase);
               else {
                 wall(x, z, dx, dz, fy, lip, ft, sky, foot, lip);
                 wall(x, z, dx, dz, lip, st, rimTex, sky, foot, nbBase);
