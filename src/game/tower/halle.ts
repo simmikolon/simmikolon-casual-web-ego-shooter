@@ -211,8 +211,9 @@ export class HallPlan extends FloorPlan {
 
   protected refit(ch: string, ceil: number, base: number): Partial<CellType> | null {
     // (die Decke hängt über dem oberen Ende einer Treppe; unter freiem Himmel gibt es keine)
-    const y = ceil === 0 ? 0 : ceil - base - (this.stairs.includes(ch) ? 0.5 : 0);
-    return { ceil: y, lintel: ceil === 0 ? undefined : this.over(ceil, base, ch === 'Я' ? SPIRE : ch === 'Й' ? FRONT : ch === 'D' ? this.gate : TALL), ...(ch === 'D' ? { floorTex: this.trim.sill, ceilTex: this.trim.jamb } : {}) };
+    const foot = base + (this.stairs.includes(ch) ? 0.5 : 0);
+    const y = ceil === 0 ? 0 : ceil - foot;
+    return { ceil: y, lintel: ceil === 0 ? undefined : this.over(ceil, foot, ch === 'Я' ? SPIRE : ch === 'Й' ? FRONT : ch === 'D' ? this.gate : TALL), ...(ch === 'D' ? { floorTex: this.trim.sill, ceilTex: this.trim.jamb } : {}) };
   }
 
   /** Decke über (x, z) */

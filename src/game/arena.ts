@@ -1186,7 +1186,8 @@ export class Arena {
             }
             if (lim > base[i] + c.height) flat(x, z, lim, texOf(c.roofTex, x, z), -1, 0);
             // ... und wo daneben eine niedrigere Decke hängt, zeigt sich über ihr der Sturz
-            const own = roofOf(x, z);
+            // (nennt er keine, steht er unter freiem Himmel: dort reicht der Sturz so hoch wie die Fassade)
+            const own = roofOf(x, z) || (c.roofY !== undefined ? 1e9 : 0);
             if (own > 0) {
               for (const [dx, dz] of DIRS) {
                 const nx = x + dx,
@@ -1215,8 +1216,23 @@ export class Arena {
           }
           if (c.over !== undefined) overFlanks(x, z, c);
           if (!this.def.stacked) continue;
-          // Stirn zu einem niedrigen Block daneben: was über ihn hinausragt, sieht man von dort aus
           const top = base[i] + c.height;
+          if (c.height <= 2) {
+            // Stirn eines höheren Bodens daneben: was über das Möbel davor hinausragt
+            for (const [dx, dz] of DIRS) {
+              const nx = x + dx,
+                nz = z + dz;
+              if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue;
+              const nb = this.cell(nx, nz);
+              const up = base[nz * w + nx];
+              if (up <= top + 1e-4) continue;
+              const ft = (nb.solid ? nb.footTex : nb.riserTex) ?? rimTex;
+              const [lower, upper] = typeof ft === 'number' ? [ft, ft] : ft;
+              if (top < 1) wall(x, z, dx, dz, top, Math.min(up, 1), lower, this.shade[nz * w + nx], top, up);
+              if (up > 1) wall(x, z, dx, dz, Math.max(top, 1), up, upper, this.shade[nz * w + nx], top, up);
+            }
+          }
+          // Stirn zu einem niedrigen Block daneben: was über ihn hinausragt, sieht man von dort aus
           for (const [dx, dz] of DIRS) {
             const nx = x + dx,
               nz = z + dz;

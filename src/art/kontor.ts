@@ -872,6 +872,7 @@ export function kontorSprites(): Record<string, Pix> {
   }
   for (const [id, text, arrow] of [
     ['saal', 'SCHREIBSAAL', ''],
+    ['aufzug', 'ZUM AUFZUG', ''],
     ['registratur', 'REGISTRATUR', ''],
     ['raucher', 'RAUCHERZIMMER', ''],
     ['wasch', 'WASCHRAUM', ''],

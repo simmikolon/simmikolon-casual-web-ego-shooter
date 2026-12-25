@@ -184,7 +184,7 @@ export class KontorPlan extends HallPlan {
       (x, z) =>
         (x + z) % 2 === 0 ? a : b;
     /** flach und offen: zu sehen ist nur der Grund, betreten kann man ihn nicht */
-    const pit = (tex: Tex): CellType => ({ ...block(0.03, T.E1_SHAFT, tex), lintel: undefined });
+    const pit = (tex: Tex): CellType => block(0.03, T.E1_SHAFT, tex);
     Object.assign(out, {
       // (Säulen: der Kelch sitzt unter der Decke, unter der man steht)
       Ш: wall(TALL, (k, x, z, dx, dz) => {

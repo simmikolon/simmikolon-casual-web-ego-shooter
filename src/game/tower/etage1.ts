@@ -760,7 +760,7 @@ function light(p: KontorPlan): void {
 
   // ---- Terrasse: Mond und Laternen, von unten die Straße
   for (const x of [9, 20, 34, 48, 58]) G(x, 3.9, 69.2, 6, LAMP, 0.42);
-  for (const x of [12, 28, 44, 60]) G(x, 6, 70, 9, MOON, 0.45);
+  for (const x of [12, 28, 44, 60]) G(x, 6, 70, 9, MOON, 0.3);
   for (const [x, c] of [
     [14, CORAL],
     [30, TEAL],
@@ -925,7 +925,7 @@ export const ETAGE1: ArenaDef = checkFloor(P1, {
     ],
     arrive: { x: 36, z: 3 },
     exit: { x: 36, z: 51, r: 1 },
-    view: { x: 36, z: 30 },
+    view: { x: 36, z: 12.5 },
   },
   lights: () => {
     const L: LightDef[] = [];
@@ -974,7 +974,8 @@ function scenery(): PropDef[] {
     [7.5, 0.44],
     [8.5, -0.44],
   ]) R.push({ sprite: '', x: 28.2, y: 2, z, w: 0.96, h: 2, face: [0, -1], role: 'paternoster', rate, phase: z });
-  wallAt('e1ssaal', 36, 3.56, 10.96, 1.9, 'n', { glow: 0.35 });
+  // (es hängt frei: von hinten weist es zurück)
+  wallAt('e1ssaal', 36, 3.56, 10.96, 1.9, 'n', { glow: 0.35, back: 'e1saufzug' });
   one('e1krone', 34, 5.75, 7.9, 1.5, { hang: true, glow: 0.5 });
   one('e1krone', 38, 5.75, 7.9, 1.5, { hang: true, glow: 0.5 });
   desk(2, [
