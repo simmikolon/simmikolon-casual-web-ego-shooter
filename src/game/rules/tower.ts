@@ -6,8 +6,8 @@
 // Der Weg durch die Etage – Posten, Alarm, Schlösser, Stromausfall, Lichtschalter, Aufzug – steht in mechanics/tower.ts
 // (hier: way), die Etagen selbst in game/tower/, die Bande in ai/gang.ts.
 //
-// Das Arsenal der Gruft gibt es hier nicht (crypt): man trägt eine Pistole, später zwei (weapons/pistol.ts), dazu die Flinte
-// (weapons/shotgun.ts) und die Maschinenpistole (weapons/smg.ts); welche in der Hand liegt, weiß der Gürtel (weapons/belt.ts), im Bild sind sie in hud/belt.ts.
+// Das Arsenal der Gruft gibt es hier nicht (crypt): man trägt eine Pistole (weapons/pistol.ts), dazu die Flinte (weapons/shotgun.ts)
+// und die Maschinenpistole (weapons/smg.ts), Pistole und Maschinenpistole später in jeder Hand; welche in der Hand liegt, weiß der Gürtel (weapons/belt.ts), im Bild sind sie in hud/belt.ts.
 // Ihre Munition ist knapp; Gegner lassen welche fallen, der Rest kommt vom Depot und aus verschlossenen Räumen
 // (weapons/ammo.ts). Eine neue Waffe kommt unten im Konstruktor dazu, als letzte in guns: ihr Platz dort ist ihre Ziffer.
 import type { Sorte } from '../../art/waffen/munition';
@@ -30,8 +30,15 @@ import { Rules, type Spot } from './rules';
 
 /** Sind nur noch ahnungslose Posten übrig, machen sie sich nach so vielen Sekunden selbst auf die Suche */
 const POSTS_SEEK = 9;
-/** Wer mit zwei Waffen kommt, dem schicken sie mehr Leute, dichter hintereinander: Kontingent, Nachschub, Gedränge – und von jeder Art so viele mehr zugleich */
-const PAIR = { cost: 1.3, rate: 1.5, room: 1.35, max: 1 };
+/**
+ * Wer in jeder Hand eine Waffe hat, dem schicken sie mehr Leute, dichter hintereinander: Kontingent, Nachschub, Gedränge – und von
+ * jeder Art so viele mehr zugleich. Der Reihe nach: ohne, mit zwei Pistolen, mit zwei Maschinenpistolen dazu.
+ */
+const FORCE = [
+  { cost: 1, rate: 1, room: 1, max: 0 },
+  { cost: 1.3, rate: 1.5, room: 1.35, max: 1 },
+  { cost: 1.5, rate: 1.8, room: 1.5, max: 2 },
+];
 /** Segen, die nur mit Rausch, Kernen und Entladung etwas taugen */
 const CRYPT_PERKS: readonly PerkId[] = ['calm', 'core', 'echo', 'chill'];
 const TOWER_PERKS = PERK_IDS.filter((id) => !CRYPT_PERKS.includes(id));
@@ -47,8 +54,8 @@ export class TowerRules extends Rules {
   readonly belt: Belt;
   readonly ammo: Ammo;
   readonly cases: Casings;
-  /** Diese Welle ist größer, weil er zwei Pistolen hat */
-  private many = false;
+  /** So sehr nehmen sie ihn in dieser Welle ernst */
+  private force = FORCE[0];
   /** so lange (s) ist außer ahnungslosen Posten niemand mehr übrig */
   private quietT = 0;
 
@@ -61,8 +68,8 @@ export class TowerRules extends Rules {
     this.ammo = new Ammo(g, {
       sorts: () => this.guns.filter((w) => w.owned).map((w) => w.sort),
       loaded: (s) => this.gun(s).ammo,
-      pair: (s) => s === PISTOL.sort && this.pistol.left !== null,
-      wants: (s) => (s === PISTOL.sort ? this.pistol.left === null : !this.gun(s).owned),
+      pair: (s) => this.gun(s).twin,
+      wants: (s) => this.wants(s),
       arm: (s) => this.arm(s),
     });
     this.cases = new Casings(g);
@@ -76,6 +83,13 @@ export class TowerRules extends Rules {
   /** Die Waffe zu dieser Munition */
   private gun(s: Sorte): Weapon {
     return this.guns.find((w) => w.sort === s)!;
+  }
+
+  /** Kann er noch eine solche tragen? Die zweite Maschinenpistole gibt es erst, wenn er zwei Pistolen hat: immer eins nach dem anderen */
+  private wants(s: Sorte): boolean {
+    const w = this.gun(s);
+    if (!w.owned) return true;
+    return !w.twin && (w === this.pistol || (w === this.smg && this.pistol.twin));
   }
 
   get place(): string {
@@ -122,7 +136,7 @@ export class TowerRules extends Rules {
     return TOWER_PERKS;
   }
 
-  /** Er hat eine Waffe aufgehoben: sie kommt gleich in die Hand, die zweite Pistole zur ersten */
+  /** Er hat eine Waffe aufgehoben: sie kommt gleich in die Hand, eine zweite zur ersten */
   arm(s: Sorte): void {
     const w = this.gun(s);
     w.give();
@@ -190,8 +204,9 @@ export class TowerRules extends Rules {
     g.wave = w.grade;
     this.quietT = 0;
     const { plan } = w;
-    this.many = this.pistol.left !== null;
-    const more = this.many ? { ...plan, cost: plan.cost * PAIR.cost, rate: plan.rate * PAIR.rate, room: Math.min(1, plan.room * PAIR.room) } : plan;
+    this.force = FORCE[this.guns.filter((w) => w.twin).length];
+    const { cost: k, rate, room, max } = this.force;
+    const more = max ? { ...plan, cost: plan.cost * k, rate: plan.rate * rate, room: Math.min(1, plan.room * room) } : plan;
     D.begin(more, false);
     const def = g.arena.def;
     g.banner = n === 0 ? floorName(f.no) + ': ' + def.name : 'WELLE ' + (n + 1) + ' VON ' + f.waves.length;
@@ -233,7 +248,7 @@ export class TowerRules extends Rules {
     const { cast } = this.now;
     const { banned } = g.director;
     let sum = 0;
-    const fits = cast.filter((c) => g.enemies.reduce((n, e) => n + (e.type === c.type && e.state !== S_DYING ? 1 : 0), 0) < c.max + (this.many ? PAIR.max : 0) && !banned.has(c.type));
+    const fits = cast.filter((c) => g.enemies.reduce((n, e) => n + (e.type === c.type && e.state !== S_DYING ? 1 : 0), 0) < c.max + this.force.max && !banned.has(c.type));
     for (const c of fits) sum += c.weight;
     let r = Math.random() * sum;
     for (const c of fits) {

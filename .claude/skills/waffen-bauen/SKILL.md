@@ -20,7 +20,7 @@ Lies zuerst `docs/waffen-bauen.md` ganz, dann als Vorbild `src/art/waffen/adler.
    Sieht die Hand aus wie die eines Menschen? Laufen alle Kanten aufs Fadenkreuz zu?
 5. **Einbauen**: `game/weapons/`, `hud/`, `klang/`, je eine eigene Datei. Sie kommt in den Gürtel und bekommt ihre eigene
    Munition (beides am Ende von Abschnitt 2 der Anleitung).
-6. **Doppelt?** Soll es sie in jeder Hand geben: Abschnitt 6 der Anleitung, Vorbild `adler-doppel.ts`.
+6. **Doppelt?** Soll es sie in jeder Hand geben: Abschnitt 6 der Anleitung, Vorbild `adler-doppel.ts`; stützt die Linke sonst mit, `wespe-doppel.ts`.
 7. **Abschließen** nach Abschnitt 8 der Anleitung.
 
 ## Worauf es ankommt

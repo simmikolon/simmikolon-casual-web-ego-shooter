@@ -12,6 +12,8 @@ export interface Weapon {
   readonly sort: Sorte;
   /** Hat er sie schon? */
   readonly owned: boolean;
+  /** ... und sogar in jeder Hand eine? */
+  readonly twin: boolean;
   /** Schuss in ihr, wie viele hineinpassen – und im Vorrat */
   readonly ammo: number;
   readonly size: number;
@@ -26,7 +28,7 @@ export interface Weapon {
   readonly stowed: boolean;
   /** Hoch damit */
   draw(): void;
-  /** Er hat sie aufgehoben: geladen */
+  /** Er hat sie aufgehoben, geladen – oder die zweite dazu */
   give(): void;
   /**
    * Wie gut taugt sie für ein Ziel in dieser Entfernung (0..1, für den Autopiloten)? `big`: es hält viel aus; `crowd`: so viele sind
@@ -118,7 +120,7 @@ export class Belt {
     const crowd = (within: number): number => g.enemies.filter((e) => e.state !== S_DYING && Math.hypot(e.x - g.x, e.z - g.z) < within).length;
     // (die in der Hand hat einen Vorsprung, sonst wechselte er ständig hin und her)
     let best: Weapon | undefined,
-      most = hand.ammo > 0 ? hand.suits(d, big, crowd) + 0.15 : d < 9 ? 0 : 9;
+      most = hand.ammo > 0 ? hand.suits(d, big, crowd) + 0.3 : d < 9 ? 0 : 9;
     for (const w of this.others) {
       const k = w.ammo > 1 ? w.suits(d, big, crowd) : 0;
       if (k <= most) continue;

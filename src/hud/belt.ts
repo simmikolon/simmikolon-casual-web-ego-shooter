@@ -5,20 +5,24 @@ import { LINKE } from '../art/waffen/adler-doppel';
 import { KEILER, KEILER_BLANK } from '../art/waffen/keiler-ablauf';
 import { type Sorte, vorrat } from '../art/waffen/munition';
 import { WESPE } from '../art/waffen/wespe-ablauf';
+import * as WESPEN from '../art/waffen/wespe-doppel';
 import { towerOf } from '../game/rules';
 import { BRASS } from '../game/weapons/ammo';
 import type { Weapon } from '../game/weapons/belt';
 import type { Frame, Shift } from './face';
 import { flying, HOT, icon, light, sprite } from './hand';
 import { DIM, INK, LAV, OFF } from './kit';
-import { between, drawPistol, drawPistolAmmo } from './pistol';
+import { drawPistol, drawPistolAmmo } from './pistol';
+import { between } from './rounds';
 import { drawShells, drawShotgun } from './shotgun';
 import { drawSmg, drawSmgAmmo } from './smg';
 
 /** Zeichnet Bilder auf Vorrat, damit später nichts ruckelt: bei jedem `jeden`-ten Aufruf eines (im Titel zügig, im Spiel nur nebenbei) */
 let turn = 0;
+/** (der Reihe nach, wie man sie bekommt) */
+const STORES: readonly { vorrat(): boolean }[] = [ADLER, { vorrat }, KEILER, WESPE, LINKE, KEILER_BLANK, WESPEN.RECHTE, WESPEN.LINKE];
 export function prepareWeapons(jeden = 2): void {
-  if (turn >= 0 && ++turn % jeden === 0 && !ADLER.vorrat() && !vorrat() && !KEILER.vorrat() && !WESPE.vorrat() && !LINKE.vorrat() && !KEILER_BLANK.vorrat()) turn = -1;
+  if (turn >= 0 && ++turn % jeden === 0 && !STORES.some((s) => s.vorrat())) turn = -1;
 }
 
 const armed = (f: Frame) => towerOf(f.g)!;
@@ -28,6 +32,7 @@ const PISTOL = ['wwwwwwwwwww.', 'wwwwwwwwwwww', '......wwwww.', '......w.www.', 
 const TWO = ['......wwwwwwwwwww.', '......wwwwwwwwwwww', '............wwwww.', 'wwwwwwwwwww.w.www.', 'wwwwwwwwwwww..www.', '......wwwww...www.', '......w.www.......', '........www.......', '........www.......'];
 const SHOTGUN = ['wwwwwwwwwwwwwwwwww....', 'wwwwwwwwwwwwwwwwwwww..', '...wwwwww...wwwwwwwww.', '...............w..wwww', '.................wwww.'];
 const SMG = ['......ww......', '...wwwwwwwwwww', 'wwwwwwwwwwwwww', '...wwwwwwwwwww', '....www.www...', '........www...', '........ww....', '........ww....'];
+const SMGS = ['............ww......', '.........wwwwwwwwwww', '......wwwwwwwwwwwwww', '.........wwwwwwwwwww', '......ww......www...', '...wwwwwwwwwww.ww...', 'wwwwwwwwwwwwww.w....', '...wwwwwwwwwww.w....', '....www.www.........', '........www.........', '........ww..........', '........ww..........'];
 
 /** Je Waffe: sie selbst, ihre Munition (liefert, wo darüber noch Platz ist) und ihr Umriss, wenn sie gerade nicht dran ist */
 interface View {
@@ -36,9 +41,9 @@ interface View {
   shape(f: Frame): [name: string, rows: string[]];
 }
 const VIEW: Record<Sorte, View> = {
-  fuenfzig: { draw: drawPistol, ammo: drawPistolAmmo, shape: (f) => (armed(f).pistol.left ? ['umriss_zwei', TWO] : ['umriss_pistole', PISTOL]) },
+  fuenfzig: { draw: drawPistol, ammo: drawPistolAmmo, shape: (f) => (armed(f).pistol.twin ? ['umriss_zwei', TWO] : ['umriss_pistole', PISTOL]) },
   kaliber12: { draw: drawShotgun, ammo: drawShells, shape: () => ['umriss_flinte', SHOTGUN] },
-  neun: { draw: drawSmg, ammo: drawSmgAmmo, shape: () => ['umriss_mp', SMG] },
+  neun: { draw: drawSmg, ammo: drawSmgAmmo, shape: (f) => (armed(f).smg.twin ? ['umriss_mps', SMGS] : ['umriss_mp', SMG]) },
 };
 
 export function drawWeapon(f: Frame): void {
@@ -49,11 +54,8 @@ export function drawWeapon(f: Frame): void {
   flying(f, cases);
 }
 
-/** Mit einer Pistole in jeder Hand weicht das Leben zwischen sie */
-export const vitals = (f: Frame): { life: Shift; dash: Shift } | null => {
-  const { belt, pistol } = armed(f);
-  return belt.hand === pistol && pistol.left ? between(f) : null;
-};
+/** Mit einer Waffe in jeder Hand weicht das Leben zwischen sie */
+export const vitals = (f: Frame): { life: Shift; dash: Shift } | null => (armed(f).belt.hand.twin ? between(f) : null);
 
 export function drawArsenal(f: Frame): void {
   const { belt } = armed(f);

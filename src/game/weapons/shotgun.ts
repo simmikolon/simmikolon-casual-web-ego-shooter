@@ -70,6 +70,7 @@ export class Shotgun implements Weapon {
   readonly name = SHOTGUN.name;
   readonly sort = SHOTGUN.sort;
   readonly size = SHOTGUN.mag;
+  readonly twin = false;
   /** seit so vielen Kills hat er sie (−1: noch nicht) */
   since = -1;
   ammo = 0;

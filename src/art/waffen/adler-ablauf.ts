@@ -5,8 +5,9 @@
 // Raum der Waffe. Drehung: [seitlich (− = Mündung nach links), Nicken (− = Mündung nach oben), Rollen].
 import type { V3 } from '../puppe';
 import { rot } from '../puppe';
+import { ortVon } from './doppel';
 import { griff, linke, magazin, MUENDUNG, waffe } from './adler';
-import { at, Bank, hang, zielen, type Bild, type Ort } from './bank';
+import { at, Bank, hang, zielen, type Bild } from './bank';
 import { Fleisch } from './fleisch';
 import { arm } from './hand';
 import { type Ablauf, Handwaffe, haltung, takt } from './waffe';
@@ -41,9 +42,7 @@ const EL: V3 = [18, -60, 30];
 /** Ruhelage, um so viel verschoben oder gedreht */
 const neben = (v: V3, x: number, y: number, z: number): V3 => [v[0] + x, v[1] + y, v[2] + z];
 
-export const RUHE: Haltung = { p: P, r: R, el: EL, schlitten: 0, hahn: 1, abzug: 0, daumen: 0, magazin: 0, links: 0, lp: [0, 0, 0], lr: [0, 0, 0], ll: [-22, -34, 16], flach: 0, glut: 0 };
-
-export const ortVon = (h: Haltung): Ort => ({ m: rot(...h.r), o: h.p });
+const RUHE: Haltung = { p: P, r: R, el: EL, schlitten: 0, hahn: 1, abzug: 0, daumen: 0, magazin: 0, links: 0, lp: [0, 0, 0], lr: [0, 0, 0], ll: [-22, -34, 16], flach: 0, glut: 0 };
 
 /** `seite`: 1 = in der rechten Hand, −1 = in der linken */
 export function zeichne(h: Haltung, seite: 1 | -1 = 1): Bild {

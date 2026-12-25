@@ -1,15 +1,16 @@
 // Die Bewegungen der Maschinenpistole: um den Finger wirbeln und durchladen, wenn man sie bekommt, die Garbe, das lange Magazin
-// wechseln, zuschlagen, weglegen. Ihre Teile stehen in wespe.ts.
+// wechseln, zuschlagen, weglegen. Ihre Teile stehen in wespe.ts; wie es mit einer in jeder Hand aussieht, in wespe-doppel.ts.
 //
 // Zeiten in Sekunden, Orte in cm im Raum der Kamera (x rechts, y oben, z nach vorn); lp im Raum der Waffe. Drehung:
 // [seitlich (− = Mündung nach links), Nicken (− = Mündung nach oben), Rollen].
 import type { V3 } from '../puppe';
 import { rot } from '../puppe';
-import { at, Bank, bild, hang, zielen, type Bild, type Ort } from './bank';
+import { at, Bank, hang, zielen, type Bild } from './bank';
+import { ortVon } from './doppel';
 import { Fleisch } from './fleisch';
 import { arm } from './hand';
-import { type Ablauf, Handwaffe, haltung, takt } from './waffe';
-import { AUSWURF, linke, magazin, mp, MUENDUNG, rechte, ZAPFEN } from './wespe';
+import { type Ablauf, Handwaffe, takt } from './waffe';
+import { griff, linke, magazin, mp, MUENDUNG, ZAPFEN } from './wespe';
 
 export interface Haltung {
   /** Waffe: Ort und Drehung; der Ellbogen des Arms, der sie hält */
@@ -42,21 +43,20 @@ const R = zielen(P, [0, MUENDUNG[1], 0], 4);
 const EL: V3 = [21, -58, 22];
 const LL: V3 = [6, -52, 42];
 /** Ruhelage, um so viel verschoben oder gedreht */
-const neben = (v: V3, x: number, y: number, z: number): V3 => [v[0] + x, v[1] + y, v[2] + z];
+export const neben = (v: V3, x: number, y: number, z: number): V3 => [v[0] + x, v[1] + y, v[2] + z];
 
-export const RUHE: Haltung = { p: P, r: R, el: EL, riegel: 0, abzug: 0, magazin: 0, voll: 1, wirbel: 0, locker: 0, links: 1, lp: [0, 0, 0], lr: [0, 0, 0], ll: LL, flach: 0, glut: 0 };
+const RUHE: Haltung = { p: P, r: R, el: EL, riegel: 0, abzug: 0, magazin: 0, voll: 1, wirbel: 0, locker: 0, links: 1, lp: [0, 0, 0], lr: [0, 0, 0], ll: LL, flach: 0, glut: 0 };
 
-export const ortVon = (h: Haltung): Ort => ({ m: rot(...h.r), o: h.p });
-
-export function zeichne(h: Haltung): Bild {
-  const b = new Bank();
+/** `seite`: 1 = in der rechten Hand, −1 = in der linken */
+export function zeichne(h: Haltung, seite: 1 | -1 = 1): Bild {
+  const b = new Bank(seite);
   const q = ortVon(h);
   if (h.glut > 0) b.schein = { at: at(q, [MUENDUNG[0], MUENDUNG[1] + 2, MUENDUNG[2] + 4]), r: 20 * h.glut };
   // (beim Wirbeln bleibt die Hand, wo sie ist, und die Waffe dreht sich um den Finger im Abzug)
   const w = h.wirbel ? hang(hang(q, ZAPFEN, rot(0, h.wirbel, 0)), [-ZAPFEN[0], -ZAPFEN[1], -ZAPFEN[2]]) : q;
   mp(b, w, { riegel: h.riegel, abzug: h.abzug, magazin: h.magazin < 0 ? null : h.magazin, voll: h.voll > 0 });
   const re = new Fleisch();
-  arm(re, rechte(re, q, h.abzug, h.locker), h.el);
+  arm(re, griff(re, q, seite, h.abzug, h.locker), h.el, seite < 0);
   b.fleisch(re, 100);
   if (h.links > 0) {
     const l = hang(q, h.lp, rot(...h.lr));
@@ -78,26 +78,62 @@ const RR: V3 = [-26, -6, -16];
 /** So greift die Linke von links herauf an den Knopf */
 const LINKS: V3 = [-22, -40, 20];
 
-/** Von unten herauf (0) – und wieder hinunter (1) */
-const UNTEN: V3 = [25, -44, 34];
-const UNTEN_R: V3 = neben(R, -18, 30, 20);
-
 /**
- * Ein Schuss aus der Garbe. Im Dauerfeuer sieht man nur die ersten Bilder, dann kommt schon der nächste: Deshalb gibt es drei,
- * die in verschiedene Richtungen rucken – sonst sähe es aus, als hinge das Bild. Hört er auf, schwingt sie aus.
+ * Was sie an jedem Platz kann, ob beide Hände an ihr sind oder nur eine. `wucht`: so weit reißt es sie hoch.
+ *
+ * Im Dauerfeuer sieht man von einem Schuss nur die ersten Bilder, dann kommt schon der nächste: Deshalb gibt es drei, die in
+ * verschiedene Richtungen rucken – sonst sähe es aus, als hinge das Bild. Hört er auf, schwingt sie aus.
  */
-const schuss = (x: number, y: number, roll: number): Ablauf<Haltung> => ({
-  bilder: [0, 0.03, 0.055, 0.09, 0.13, 0.18],
-  ende: 0.23,
-  spuren: {
-    p: [[0, neben(P, x * 0.4, 0.3, -1.4), 'ab'], [0.03, neben(P, x, y, -3), 'ab'], [0.06, neben(P, x * 0.6, y * 0.7, -1.4)], [0.13, neben(P, 0, -0.3, 0.3)], [0.21, P]],
-    r: [[0, neben(R, x * 0.8, -1.5, roll * 0.5), 'ab'], [0.03, neben(R, x * 1.6, -y * 3.4, roll), 'ab'], [0.06, neben(R, x, -y * 2.2, roll * 0.5)], [0.13, neben(R, 0, 0.8, 0)], [0.21, R]],
-    el: [[0, EL], [0.03, neben(EL, 0.5, 0.5, -2)], [0.2, EL]],
-    riegel: [[0, 0, 'gleich'], [0.028, 1, 'gleich'], [0.06, 0.2], [0.075, 0]],
-    abzug: [[0, 1], [0.09, 1], [0.16, 0]],
-    glut: [[0, 1, 'halt'], [0.029, 0.5, 'halt'], [0.054, 0]],
-  },
-});
+export function einfach(P: V3, R: V3, EL: V3, wucht = 1) {
+  // von unten herauf (0) – und wieder hinunter (1)
+  const unten: V3 = [25, -44, 34],
+    untenR = neben(R, -18, 30, 20);
+  const schuss = (x: number, y: number, roll: number): Ablauf<Haltung> => ({
+    bilder: [0, 0.03, 0.055, 0.09, 0.13, 0.18],
+    ende: 0.23,
+    spuren: {
+      p: [[0, neben(P, x * 0.4, 0.3, -1.4), 'ab'], [0.03, neben(P, x, y * wucht, -3), 'ab'], [0.06, neben(P, x * 0.6, y * wucht * 0.7, -1.4)], [0.13, neben(P, 0, -0.3, 0.3)], [0.21, P]],
+      r: [[0, neben(R, x * 0.8, -1.5, roll * 0.5), 'ab'], [0.03, neben(R, x * 1.6, -y * wucht * 3.4, roll * wucht), 'ab'], [0.06, neben(R, x, -y * wucht * 2.2, roll * 0.5)], [0.13, neben(R, 0, 0.8, 0)], [0.21, R]],
+      el: [[0, EL], [0.03, neben(EL, 0.5, 0.5, -2)], [0.2, EL]],
+      riegel: [[0, 0, 'gleich'], [0.028, 1, 'gleich'], [0.06, 0.2], [0.075, 0]],
+      abzug: [[0, 1], [0.09, 1], [0.16, 0]],
+      glut: [[0, 1, 'halt'], [0.029, 0.5, 'halt'], [0.054, 0]],
+    },
+  });
+  return {
+    ruhe: { bilder: [0], ende: 0.1, spuren: {} },
+    her: {
+      bilder: takt(0, 0.22, 7),
+      ende: 0.24,
+      spuren: { p: [[0, unten, 'ab'], [0.16, neben(P, -0.7, 1.5, 1)], [0.23, P]], r: [[0, untenR, 'ab'], [0.16, neben(R, -2, -4, -3)], [0.23, R]], el: [[0, neben(EL, 5, -6, 0)], [0.19, EL]] },
+    },
+    weg: {
+      bilder: takt(0, 0.15, 5),
+      ende: 0.15,
+      spuren: { p: [[0, P, 'an'], [0.15, unten]], r: [[0, R, 'an'], [0.15, untenR]], el: [[0, EL], [0.15, neben(EL, 5, -6, 0)]] },
+    },
+    schuss: schuss(0.5, 0.9, 1.5),
+    schussB: schuss(-0.4, 1.3, -1),
+    schussC: schuss(0.2, 0.5, -2),
+    /** leer: der Abzug klickt nur */
+    klick: {
+      bilder: [0, 0.05, 0.11],
+      ende: 0.2,
+      spuren: { abzug: [[0, 1], [0.05, 1], [0.12, 0]], p: [[0, neben(P, 0, -0.5, -0.4)], [0.05, neben(P, 0.2, -0.9, -0.6)], [0.14, P]], r: [[0, neben(R, 0, 1.5, 0)], [0.14, R]] },
+    },
+    /** Ausholen, dann mit dem Kasten quer durchs Bild */
+    hieb: {
+      bilder: [0, 0.035, 0.07, 0.105, 0.135, 0.165, 0.195, 0.235, 0.285, 0.34, 0.4, 0.45],
+      ende: 0.5,
+      spuren: {
+        p: [[0, P], [0.1, neben(P, 4, 7, -3), 'an'], [0.165, [7, -2, 45], 'gleich'], [0.21, [-2, -8, 48], 'ab'], [0.27, [-4, -10, 47]], [0.48, P]],
+        r: [[0, R], [0.1, [14, -34, 14], 'an'], [0.165, [-50, -20, -10], 'gleich'], [0.21, [-76, -6, -24], 'ab'], [0.27, [-80, -2, -26]], [0.48, R]],
+        el: [[0, EL], [0.1, neben(EL, 9, 11, -5)], [0.21, neben(EL, 3, 12, 2)], [0.48, EL]],
+      },
+    },
+  } satisfies Record<string, Ablauf<Haltung>>;
+}
+const EINFACH = einfach(P, R, EL);
 
 /** Bis das neue Magazin sitzt, ist beides gleich – ob noch eine im Lauf steckt oder nicht */
 const tausch = (nach: number): Ablauf<Haltung>['spuren'] => ({
@@ -117,7 +153,7 @@ const holt: { links: [number, number, 'halt'][]; lp: [number, V3, 'an' | 'ab' | 
 };
 
 const ABLAUF = {
-  ruhe: { bilder: [0], ende: 0.1, spuren: {} },
+  ...EINFACH,
   /** zum ersten Mal in der Hand: einmal um den Finger, wie ihr alter Besitzer es macht – dann durchladen */
   ziehen: {
     bilder: [0, 0.04, 0.08, 0.115, 0.15, 0.185, 0.22, 0.255, 0.29, 0.325, 0.36, 0.4, 0.45, 0.5, 0.54, 0.575, 0.61, 0.65, 0.7, 0.76, 0.82],
@@ -135,33 +171,11 @@ const ABLAUF = {
       riegel: [[0, 0], [0.5, 0, 'an'], [0.57, 1, 'gleich'], [0.6, 0]],
     },
   },
-  her: {
-    bilder: takt(0, 0.22, 7),
-    ende: 0.24,
-    spuren: { p: [[0, UNTEN, 'ab'], [0.16, neben(P, -0.7, 1.5, 1)], [0.23, P]], r: [[0, UNTEN_R, 'ab'], [0.16, neben(R, -2, -4, -3)], [0.23, R]], el: [[0, neben(EL, 5, -6, 0)], [0.19, EL]] },
-  },
-  weg: {
-    bilder: takt(0, 0.15, 5),
-    ende: 0.15,
-    spuren: { p: [[0, P, 'an'], [0.15, UNTEN]], r: [[0, R, 'an'], [0.15, UNTEN_R]], el: [[0, EL], [0.15, neben(EL, 5, -6, 0)]] },
-  },
-  schuss: schuss(0.5, 0.9, 1.5),
-  schussB: schuss(-0.4, 1.3, -1),
-  schussC: schuss(0.2, 0.5, -2),
-  /** leer: der Abzug klickt nur */
-  klick: {
-    bilder: [0, 0.05, 0.11],
-    ende: 0.2,
-    spuren: { abzug: [[0, 1], [0.05, 1], [0.12, 0]], p: [[0, neben(P, 0, -0.5, -0.4)], [0.05, neben(P, 0.2, -0.9, -0.6)], [0.14, P]], r: [[0, neben(R, 0, 1.5, 0)], [0.14, R]] },
-  },
-  /** Ausholen, dann mit dem Kasten quer durchs Bild */
+  /** (die Linke lässt dafür los und greift danach wieder zu) */
   hieb: {
-    bilder: [0, 0.035, 0.07, 0.105, 0.135, 0.165, 0.195, 0.235, 0.285, 0.34, 0.4, 0.45],
-    ende: 0.5,
+    ...EINFACH.hieb,
     spuren: {
-      p: [[0, P], [0.1, neben(P, 4, 7, -3), 'an'], [0.165, [7, -2, 45], 'gleich'], [0.21, [-2, -8, 48], 'ab'], [0.27, [-4, -10, 47]], [0.48, P]],
-      r: [[0, R], [0.1, [14, -34, 14], 'an'], [0.165, [-50, -20, -10], 'gleich'], [0.21, [-76, -6, -24], 'ab'], [0.27, [-80, -2, -26]], [0.48, R]],
-      el: [[0, EL], [0.1, neben(EL, 9, 11, -5)], [0.21, neben(EL, 3, 12, 2)], [0.48, EL]],
+      ...EINFACH.hieb.spuren,
       links: [[0, 1, 'halt'], [0.06, 0, 'halt'], [0.37, 1, 'halt']],
       lp: [[0, [0, 0, 0]], [0.36, [-4, -8, -2], 'halt'], [0.37, [-4, -8, -2], 'ab'], [0.47, [0, 0, 0]]],
     },
@@ -202,14 +216,8 @@ const ABLAUF = {
   },
 } satisfies Record<string, Ablauf<Haltung>>;
 
-export type Zug = keyof typeof ABLAUF;
-export const WESPE = new Handwaffe<Haltung, Zug>('wespe', RUHE, ABLAUF as Record<Zug, Ablauf<Haltung>>, zeichne);
+/** ... und was nur geht, wenn in jeder Hand eine ist (wespe-doppel.ts) */
+export type Zug = keyof typeof ABLAUF | 'frei' | 'heben' | 'kuer' | 'wechsel' | 'wechselLeer';
+export const WESPE = new Handwaffe<Haltung, Zug>('wespe', RUHE, ABLAUF as unknown as Record<Zug, Ablauf<Haltung>>, (h) => zeichne(h));
 /** Reihum: so ruckt jeder Schuss einer Garbe anders */
 export const SCHUESSE: readonly Zug[] = ['schuss', 'schussB', 'schussC'];
-
-const mitte = (h: Haltung): number[] => bild(at(ortVon(h), MUENDUNG));
-/** Wo in Ruhe die Mündung ist (im Bild, ab der Mitte) – und wo in einem Bild einer Bewegung */
-export const MITTE = mitte(RUHE);
-export const mitteIm = (z: Zug, i: number): number[] => mitte(haltung(RUHE, WESPE.ablauf[z], WESPE.ablauf[z].bilder[i]));
-/** Die Hülse springt, wenn der Verschluss hinten ist: von hier (Raum der Kamera, cm) */
-export const AUSWURF_ORT = at(ortVon(haltung(RUHE, WESPE.ablauf.schuss, 0.03)), AUSWURF);

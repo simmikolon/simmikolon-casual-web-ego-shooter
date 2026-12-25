@@ -1144,7 +1144,7 @@ ersten Griff wirbelt man sie einmal um den Finger, wie ihr alter Besitzer.
 - **Laden:** Das lange Magazin fällt heraus, das neue kommt mit dem Handballen hinein. War sie leer, reißt man noch den goldenen
   Knopf zurück.
 
-**Zwei auf einmal.** Der nächste Brecher oder Söldner, der fällt, hat eine zweite `ADLER` dabei (`EINE ZWEITE ADLER!`), und auch in
+**Zwei Pistolen.** Der nächste Brecher oder Söldner, der fällt, hat eine zweite `ADLER` dabei (`EINE ZWEITE ADLER!`), und auch in
 verschlossenen Räumen liegt eine neben der Schachtel, wenn man die Flinte schon hat. Danach hat man in
 jeder Hand eine (`DOPPEL-ADLER!`), bis zum Ende der Partie, auch auf den nächsten Etagen:
 
@@ -1155,10 +1155,22 @@ jeder Hand eine (`DOPPEL-ADLER!`), bis zum Ende der Partie, auch auf den nächst
   der Vorrat, darüber das Leben.
 - Die Bande merkt es: Ab der nächsten Welle kommen mehr, und sie kommen dichter.
 
-`&doppel` in der Adresse gibt sie einem gleich zu Beginn, `&flinte` die Flinte, `&mp` die Maschinenpistole.
+**Zwei Maschinenpistolen.** Wer zwei Pistolen hat, dem lässt der nächste Gardist auch seine zweite da (`HOL DIR DIE ZWEITE WESPE!`),
+oder sie liegt in einem verschlossenen Raum. Die linke Hand lässt die erste los, beide wirbeln einmal um den Finger, und ab jetzt
+heißt es `DOPPEL-WESPE!`:
+
+- Sie feuern im Wechsel, zusammen gut zwanzig Schuss in der Sekunde, und die Hülsen fliegen nach beiden Seiten. Dafür stützt keine
+  Hand mehr: Schon der erste Schuss streut etwas, und es reißt sie höher.
+- **Im Feuern laden:** Wer den Abzug hält und dabei `R` drückt, lädt nur die leerere; die andere hält weiter drauf. Danach leeren sie
+  sich nicht mehr zugleich, und die Garbe reißt nicht ab, solange Patronen da sind.
+- Im Vorrat ist Platz für 144 statt 96 Patronen.
+- Die Bande schickt noch einmal mehr Leute als gegen zwei Pistolen.
+- Ist eine Welle geschafft und alles still, wirbeln beide zweimal um den Finger. Wer schießt, unterbricht das.
+
+`&doppel` in der Adresse gibt einem gleich zu Beginn zwei Pistolen, `&flinte` die Flinte, `&mp` die Maschinenpistole, `&mp=2` beide.
 
 **Munition.** Jede Waffe hat ihre eigene. Für die `ADLER .50` hat man zu Beginn 24 Patronen im Vorrat und trägt höchstens 56, dazu
-die im Magazin; für die `KEILER 12` höchstens 24, für die `WESPE 9` höchstens 96. Unten in der Mitte stehen Magazin und Vorrat nebeneinander. Nachschub gibt es
+die im Magazin; für die `KEILER 12` höchstens 24, für die `WESPE 9` höchstens 96 (mit zweien mehr, siehe oben). Unten in der Mitte stehen Magazin und Vorrat nebeneinander. Nachschub gibt es
 
 - **von Gegnern:** Wer fällt, dem fliegt oft etwas aus der Hand. Schläger haben vier lose Patronen dabei, Schützen, Gardisten und
   Söldner ein volles Magazin (8), Brecher eine Schachtel (16). Wer die Flinte trägt, findet dazu Schrot: zwei lose Patronen, einen
@@ -1404,7 +1416,7 @@ sie weiter wächst (Karten, Kacheln und Sprites ausgenommen). Darüber liegen no
 
 Wer Code umzieht, ohne das Spiel zu ändern, hat zwei Netze:
 
-- **Rauchtest** (`npm run smoke`): 42 Fälle (zehn davon für den Turmsturm), die Partien als Zahlen, dazu Bilder. Weicht er nach einem
+- **Rauchtest** (`npm run smoke`): 43 Fälle (elf davon für den Turmsturm), die Partien als Zahlen, dazu Bilder. Weicht er nach einem
   reinen Umbau ab, ist der Umbau falsch – die Grundlinie schreibt man nur nach einer gewollten Änderung
   am Spiel neu. Bilder vergleicht er nur auf dem Rechner, von dem die Grundlinie stammt („anderer Rechner“:
   dann zählen die Spielstände). Er nimmt auch Namen von Fällen (`npm run smoke -- sim-gruft bild-gruft`).
@@ -1532,7 +1544,7 @@ src/
                    vorlage.ts: die Vorlage für neue Figuren (nicht im Spiel)
     waffen/        was der Spieler im Turm in Händen hält: bank.ts (Zeichner), fleisch.ts und hand.ts (Hände), waffe.ts
                    (Bewegungen), feuer.ts (Mündungsfeuer, Rauch, Hülse), adler.ts und adler-ablauf.ts (die Pistole),
-                   adler-doppel.ts (die zweite, in der linken Hand), munition.ts (was man aufhebt)
+                   adler-doppel.ts und wespe-doppel.ts (mit einer in jeder Hand; was sie teilen: doppel.ts), munition.ts (was man aufhebt)
     tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (turm.ts, verwaltung.ts, forum.ts, erdgeschoss.ts: der Büroturm),
                    Geteiltes in common.ts, die Kachelnummern in ids.ts
   gfx/             Renderer, Shader, Atlas
@@ -1563,7 +1575,7 @@ src/
                    als game.gun, game.arms …): gun.ts (MG und Uzis: Abzug, Schuss, Auto-Feuer),
                    arms.ts (Sonderwaffen: Auslegen, Aufnehmen, Flinte, Kettensäge), missiles.ts
                    (Granaten, Plasmabolzen, Raketen), discharge.ts (Entladung und Schockwelle);
-                   im Turm pistol.ts, shotgun.ts und smg.ts (je eine Waffe), belt.ts (welche in der Hand liegt, Wechsel), blow.ts
+                   im Turm pistol.ts, shotgun.ts und smg.ts (je eine Waffe), piece.ts (eine in einer Hand, wenn es zwei gibt), belt.ts (welche in der Hand liegt, Wechsel), blow.ts
                    (Zuschlagen), ammo.ts (Vorrat, was Gegner fallen lassen, was am Boden liegt) und casings.ts (leere
                    Hülsen und Magazine, in der Luft und am Boden)
                    Was die Kerne anrichten: cores.ts (Kettenblitz, Eissplitter, Zünder),
@@ -1896,7 +1908,7 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
 - `?stufe=1` (oder `?stufe=novize`, `pilger`, `templer`, `maertyrer`) – wählt
   für diesen Besuch den Schwierigkeitsgrad
 - `?modus=turm` – startet im Turmsturm (ohne etwas zu merken); `&etage=2` beginnt auf dieser Etage (und wählt
-  den Modus gleich mit), `&doppel` gibt einem gleich beide Pistolen, `&flinte` die Flinte, `&mp` die Maschinenpistole. `?bot`, `&t=`, `?sim`, `&at=`, `?zoo=leer`, `&nohud` und `&debug` gelten dort wie in den
+  den Modus gleich mit), `&doppel` gibt einem gleich beide Pistolen, `&flinte` die Flinte, `&mp` die Maschinenpistole (`&mp=2`: beide). `?bot`, `&t=`, `?sim`, `&at=`, `?zoo=leer`, `&nohud` und `&debug` gelten dort wie in den
   Arenen (`game.rules.raise()` löst den Alarm aus); die Schalter für Wellen, Fürst, Vorzeichen, Rotten und Wetter
   sind für die Arenen gedacht
 - `?bot` – Autopilot spielt; `?bot&t=60` spult 60 Sekunden vor (was kommen darf –

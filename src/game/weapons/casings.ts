@@ -16,7 +16,7 @@ import type { Game } from '../game';
 
 /** So viele Zentimeter der Waffe sind eine Einheit der Welt */
 export const CM = 160;
-const MOST = 90;
+const MOST = 120;
 /** So lange (s) bleibt eine liegen, so lange verblasst sie */
 const LIE = 30,
   FADE = 2;
@@ -94,13 +94,13 @@ export class Casings {
     return s - Math.floor(s);
   }
 
-  /** Eine Hülse springt aus dem Auswurf (Ort im Raum der Kamera, cm): nach oben rechts, sich überschlagend */
-  eject(from: readonly [number, number, number], kind: Case = 'case'): void {
+  /** Eine Hülse springt aus dem Auswurf (Ort im Raum der Kamera, cm): nach oben rechts, sich überschlagend; `right`: so weit nach rechts */
+  eject(from: readonly [number, number, number], kind: Case = 'case', right = 1): void {
     this.n++;
     this.flight.push({
       kind,
       p: [...from],
-      v: [34 + 34 * this.dice(1), 126 + 44 * this.dice(2), -14 + 26 * this.dice(3)],
+      v: [(34 + 34 * this.dice(1)) * right, 126 + 44 * this.dice(2), -14 + 26 * this.dice(3)],
       phase: this.dice(4) * 0.2,
       spin: 2.6 + 2.2 * this.dice(5),
       t: 0,

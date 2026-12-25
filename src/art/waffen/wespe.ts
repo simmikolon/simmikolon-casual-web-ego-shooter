@@ -62,9 +62,9 @@ export function mp(b: Bank, q: Ort, s: Stand): void {
     // Sicken im Blech
     for (let i = 0; i < 3; i++) b.strich(kasten, [x, -0.8, 18.4 + i * 1.9], [x, -2, 18.4 + i * 1.9], -2);
   }
-  // die vergoldete Naht, rundherum
+  // die vergoldete Naht, rundherum – rechts lässt sie den Auswurf frei
   const naht = b.teil(q, GOLD, { group: 1, tex: seite });
-  for (const sd of [-1, 1]) b.quader(naht, sd * 1.8, sd * 1.86, -0.2, 0.6, 0.8, 24.4);
+  for (const [sd, von, bis] of [[-1, 0.8, 24.4], [1, 0.8, 10.6], [1, 17.9, 24.4]]) b.quader(naht, sd * 1.8, sd * 1.86, -0.2, 0.6, von, bis);
   const kappe = b.teil(q, STAHL, { group: 2 });
   b.quader(kappe, -1.25, 1.25, -2, 1, -0.5, 0);
 
@@ -149,8 +149,8 @@ export function magazin(b: Bank, q: Ort, raus: number, voll = true): void {
 
 // ---------------------------------------------------------------- Die Hände
 
-/** Die rechte am Griff, wie bei der Pistole; `locker` 0..1: sie öffnet sich, und die Waffe wirbelt um den Zeigefinger */
-export const rechte = (f: Fleisch, q: Ort, abzug: number, locker: number): Ort => amGriff(f, hang(q, AM), 1, { abzug, daumen: 0, locker });
+/** Die am Griff, wie bei der Pistole (`seite` −1: die linke); `locker` 0..1: sie öffnet sich, und die Waffe wirbelt um den Zeigefinger */
+export const griff = (f: Fleisch, q: Ort, seite: 1 | -1, abzug: number, locker: number): Ort => amGriff(f, hang(q, AM), seite, { abzug, daumen: 0, locker });
 
 /** Die linke von unten am Handschutz: er liegt quer in der Handfläche, der Daumen links daran entlang, die Finger kommen rechts hoch */
 const AM_SCHUTZ: Handform = {

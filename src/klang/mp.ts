@@ -2,10 +2,10 @@
 // wenn sie verstummt. Dazu der Verschluss und das Wirbeln um den Finger. Die Bausteine leiht audio.ts.
 import type { Kit } from '../audio';
 
-/** 9 mm: ein harter, heller Schlag mit wenig Bauch. `rest` = Schuss, die noch drin sind: bei den letzten klingt es hohler. */
-export function shot(k: Kit, rest: number): void {
+/** 9 mm: ein harter, heller Schlag mit wenig Bauch. `rest` = Schuss, die noch drin sind: bei den letzten klingt es hohler. Die linke (`side` −1) klingt etwas tiefer: so hört man, dass es zwei sind. */
+export function shot(k: Kit, rest: number, side = 1): void {
   const { t, out } = k;
-  const p = 1 + (Math.random() - 0.5) * 0.1;
+  const p = (side < 0 ? 0.88 : 1) + (Math.random() - 0.5) * 0.1;
   const hohl = rest < 6 ? (6 - rest) / 6 : 0;
   k.burst('highpass', 4200, 0.6, t, 0.014, 0.34, out);
   k.burst('lowpass', 4600 * p, 0.8, t, 0.062, 0.62, out, 620);
