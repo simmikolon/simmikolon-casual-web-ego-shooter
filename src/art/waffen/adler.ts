@@ -162,14 +162,25 @@ const AM_GRIFF: Handform = {
   daumen: [[0.35, 0.72, -0.66], [0.12, 0.97, -0.25], [0, 0.98, -0.16]],
   nagel: [0.8, 0, -0.6],
 };
+/** ... geöffnet: nur der Zeigefinger hält sie noch, am Abzug */
+const OFFEN: Handform = {
+  ...AM_GRIFF,
+  finger: [
+    [16, 40, 40, 0],
+    [2, 34, 26, 2],
+    [-2, 26, 20, -4],
+    [-6, 20, 16, -12],
+  ],
+  daumen: [[0.75, 0.6, -0.3], [0.62, 0.78, 0], [0.5, 0.86, 0.1]],
+};
 /** ... und drückt den Magazinhalter */
 const DRUECKT: Handform = { ...AM_GRIFF, daumen: [[0.2, 0.72, -0.72], [-0.25, 0.92, -0.3], [-0.3, 0.9, 0.1]] };
 
 const spiegel = ([x, y, z]: V3): V3 => [-x, y, z];
 
 /** `seite`: 1 = die rechte Hand, −1 = die linke (dann ist alles gespiegelt) */
-export function griff(f: Fleisch, q: Ort, seite: 1 | -1, o: { abzug: number; daumen: number }): Ort {
-  const g = zwischen(AM_GRIFF, DRUECKT, o.daumen);
+export function griff(f: Fleisch, q: Ort, seite: 1 | -1, o: { abzug: number; daumen: number; locker?: number }): Ort {
+  const g = o.locker ? zwischen(AM_GRIFF, OFFEN, o.locker) : zwischen(AM_GRIFF, DRUECKT, o.daumen);
   const h = seite > 0 ? g : { ...g, o: spiegel(g.o), hin: spiegel(g.hin), ruecken: spiegel(g.ruecken) };
   const [a, b, c, d] = h.finger[0];
   return hand(f, q, seite, { ...h, finger: [[a, b + o.abzug * 10, c + o.abzug * 12, d], h.finger[1], h.finger[2], h.finger[3]] });

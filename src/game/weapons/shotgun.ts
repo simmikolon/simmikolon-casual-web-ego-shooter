@@ -69,8 +69,8 @@ const LOADS: readonly Zug[] = ['laden', 'patrone', 'fertig', 'fertigLeer'];
 export class Shotgun implements Weapon {
   readonly name = SHOTGUN.name;
   readonly sort = SHOTGUN.sort;
-  readonly close = true;
   readonly size = SHOTGUN.mag;
+  readonly twin = false;
   /** seit so vielen Kills hat er sie (−1: noch nicht) */
   since = -1;
   ammo = 0;
@@ -118,6 +118,11 @@ export class Shotgun implements Weapon {
 
   get rest(): number {
     return this.store.stock[this.sort];
+  }
+
+  /** Für die Nähe, wenn es eng wird – oder ein Brocken vor ihm steht */
+  suits(d: number, big: boolean, crowd: (within: number) => number): number {
+    return big || crowd(4.5) > 2 ? (d < 4 ? 1 : d < 5.5 ? 0.5 : 0.1) : 0.1;
   }
 
   get free(): boolean {

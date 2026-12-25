@@ -356,7 +356,7 @@ export class Bot {
     if (g.director.resting && !seek) away(g.altar.x, g.altar.z, 3.6);
     // solange niemand da ist, kümmert er sich um seine Waffen
     const care = aim ? null : g.rules.care;
-    const calm = { alt: alt || care === 'reload', dash, ...(care === 'swap' ? { swap: true } : null) };
+    const calm = { alt: alt || care === 'reload', dash, ...(typeof care === 'number' && care > 0 ? { slot: care } : null) };
     // (auf der Suche im Turm blickt er dorthin, wohin er geht)
     if (!aim && hunt) {
       const d = angDiff(Math.atan2(this.dir.z, this.dir.x), g.yaw);
@@ -377,10 +377,9 @@ export class Bot {
       swap = true;
       this.swapT = 0.8;
     }
-    if (this.swapT <= 0 && target && g.rules.better(target, bd)) {
-      swap = true;
-      this.swapT = 1.2;
-    }
+    // (im Turm greift er gleich zu der, die für dieses Ziel am besten taugt)
+    const slot = this.swapT <= 0 && target ? g.rules.better(target, bd) : 0;
+    if (slot > 0) this.swapT = 1.2;
     if (arm === 'chainsaw' && !flee) {
       // (erst hindrehen, dann laufen – sonst zieht ein träger Schütze Kreise um seine Beute)
       return this.dash(g, this.safe(g, { mx: dodge ? side : 0, mz: Math.abs(diff) > 1 ? 0 : bd > 1.2 ? 1 : 0.2, turn: clamp(diff, -this.skill.turn * dt, this.skill.turn * dt), fire: bd < 2.6 && Math.abs(diff) < 0.7, alt, dash: dodge, swap }));
@@ -398,6 +397,7 @@ export class Bot {
         alt,
         dash,
         swap,
+        ...(slot > 0 ? { slot } : null),
       }),
     );
   }

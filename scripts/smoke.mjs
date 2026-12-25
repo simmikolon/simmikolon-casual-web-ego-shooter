@@ -91,6 +91,8 @@ CASES.push({ name: 'bild-turm2', kind: 'render', frames: 90, url: '?modus=turm&e
 CASES.push({ name: 'bild-turm3', kind: 'render', frames: 90, url: '?modus=turm&etage=3&bot&t=16' });
 CASES.push({ name: 'bild-turm4', kind: 'render', frames: 90, url: '?modus=turm&etage=4&bot&t=16' });
 CASES.push({ name: 'bild-flinte', kind: 'render', frames: 90, url: '?modus=turm&etage=1&bot&flinte&t=7' });
+CASES.push({ name: 'bild-mp', kind: 'render', frames: 90, url: '?modus=turm&etage=1&bot&mp&t=3' });
+CASES.push({ name: 'bild-mps', kind: 'render', frames: 90, url: '?modus=turm&etage=1&bot&mp=2&t=3' });
 CASES.push({ name: 'titel-turm', kind: 'render', frames: 60, url: '?modus=turm' });
 CASES.push({ name: 'zoo-bande', kind: 'render', frames: 30, url: '?arena=gruft&zoo=bande' });
 

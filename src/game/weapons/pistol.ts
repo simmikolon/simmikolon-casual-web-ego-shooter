@@ -6,10 +6,11 @@
 // Findet man eine zweite (pair), liegt sie in der linken Hand. Dann schießen beide im Wechsel, fast doppelt so schnell, dafür
 // streut es mehr. Jede hat ihr eigenes Magazin und lädt für sich: ist eine leer, schießt die andere weiter.
 //
-// Was eine Waffe gerade tut (clip, t), steht in Piece; wie es aussieht, in art/waffen/adler-ablauf.ts und adler-doppel.ts; auf
+// Was eine Waffe gerade tut (clip, t), steht in piece.ts; wie es aussieht, in art/waffen/adler-ablauf.ts und adler-doppel.ts; auf
 // den Schirm bringt es hud/pistol.ts. Die Kugel selbst fliegt durch dieselbe Trefferprüfung wie bei der MG (Gun.ray).
 import type { Zug } from '../../art/waffen/adler-ablauf';
-import { HAND, type Seite } from '../../art/waffen/adler-doppel';
+import { HAND } from '../../art/waffen/adler-doppel';
+import type { Seite } from '../../art/waffen/doppel';
 import type { Sorte } from '../../art/waffen/munition';
 import type { V3 } from '../entities';
 import type { Game } from '../game';
@@ -19,6 +20,7 @@ import type { Ammo } from './ammo';
 import type { Weapon } from './belt';
 import { foe, strike } from './blow';
 import type { Casings } from './casings';
+import { type Moves, Piece, turnOf } from './piece';
 
 export const PISTOL = { name: 'ADLER .50', mag: 8, sort: 'fuenfzig' as Sorte };
 const DAMAGE = 5;
@@ -48,56 +50,18 @@ const muzzle = (side: Seite): V3 => [(HAND[side].muendung[0] / 207.85) * DEPTH, 
 const MUZZLE: Record<Seite, V3> = { 1: muzzle(1), [-1]: muzzle(-1) };
 
 /** Eine der Waffen in der Hand */
-export class Piece {
-  /** Schuss in ihr */
-  ammo = PISTOL.mag;
-  /** ihre Bewegung und wie lange schon (s; < 0: sie wartet noch darauf) */
-  clip: Zug = 'ruhe';
-  t = 0;
-  /** Zeit seit ihrem letzten Schuss (s) */
-  since = 9;
-  cool = 0;
+export type Gun = Piece<Zug>;
+/** Bei diesen Bewegungen hilft die linke Hand: solange kann sie keine zweite halten */
+const HELPED: readonly Zug[] = ['ziehen', 'laden', 'ladenLeer'];
 
-  constructor(readonly side: Seite) {}
-
-  start(clip: Zug, wait = 0): void {
-    this.clip = clip;
-    this.t = -wait;
-  }
-
-  /** Darf sie wieder schießen, auch wenn die Bewegung noch ausklingt? */
-  get free(): boolean {
-    return this.t >= (FREE[this.clip] ?? 0);
-  }
-
-  get reloading(): boolean {
-    return RELOADS.includes(this.clip);
-  }
-
-  /** Wie weit das Nachladen ist (0..1) */
-  get loaded(): number {
-    return this.reloading ? Math.max(0, Math.min(1, this.t / FREE[this.clip]!)) : 1;
-  }
-
-  /** Bewegungen, in die niemand hineinlädt */
-  get busy(): boolean {
-    return this.reloading || BUSY.includes(this.clip);
-  }
-
-  /** Bei diesen hilft die linke Hand: solange kann sie keine zweite halten */
-  get helped(): boolean {
-    return this.clip === 'ziehen' || this.clip === 'laden' || this.clip === 'ladenLeer';
-  }
-}
-
-type Beat = [number, (w: Pistol, p: Piece) => void];
+type Beat = [number, (w: Pistol, p: Gun) => void];
 const play =
   <A extends unknown[]>(f: (k: Parameters<typeof sound.shot>[0], ...a: A) => void, ...a: A) =>
   (w: Pistol): void =>
     w.g.sfx.play(f, ...a);
-const oldMag = (w: Pistol, { side }: Piece): void => w.cases.drop('mag', [13 * side, -40, 44], -0.2 * side, -1.6, 0.25);
-const eject = (w: Pistol, { side }: Piece): void => w.cases.eject(HAND[side].auswurf);
-const fill = (w: Pistol, p: Piece): void => void (p.ammo += w.store.load(PISTOL.sort, w.next(p) - p.ammo));
+const oldMag = (w: Pistol, { side }: Gun): void => w.cases.drop('mag', [13 * side, -40, 44], -0.2 * side, -1.6, 0.25);
+const eject = (w: Pistol, { side }: Gun): void => w.cases.eject(HAND[side].auswurf);
+const fill = (w: Pistol, p: Gun): void => void (p.ammo += w.store.load(PISTOL.sort, w.next(p) - p.ammo));
 
 /** Was während einer Bewegung wann geschieht (s) */
 const BEATS: Partial<Record<Zug, Beat[]>> = {
@@ -112,10 +76,13 @@ const BEATS: Partial<Record<Zug, Beat[]>> = {
   wechselLeer: [[0.1, play(sound.mag, 0)], [0.31, oldMag], [0.54, play(sound.mag, 1)], [0.6, play(sound.mag, 2)], [0.84, play(sound.slide, 1)], [0.845, fill]],
   hieb: [[0.09, play(sound.blow, 0)], [0.18, (w) => strike(w.g, BLOW, BLOW_DAZE)]],
 };
-const RELOADS: readonly Zug[] = ['laden', 'ladenLeer', 'wechsel', 'wechselLeer'];
-const BUSY: readonly Zug[] = ['ziehen', 'heben', 'her', 'weg', 'hieb'];
-/** Ab hier (s) darf wieder geschossen werden, auch wenn die Bewegung noch ausklingt (weg: gar nicht) */
-const FREE: Partial<Record<Zug, number>> = { ziehen: 0.66, heben: 0.46, her: 0.16, weg: 99, laden: 0.92, ladenLeer: 1.16, wechsel: 0.92, wechselLeer: 0.95, hieb: 0.4 };
+const MOVES: Moves<Zug> = {
+  mag: PISTOL.mag,
+  // (weg: gar nicht)
+  free: { ziehen: 0.66, heben: 0.46, her: 0.16, weg: 99, laden: 0.92, ladenLeer: 1.16, wechsel: 0.92, wechselLeer: 0.95, hieb: 0.4 },
+  loads: ['laden', 'ladenLeer', 'wechsel', 'wechselLeer'],
+  busy: ['ziehen', 'heben', 'her', 'weg', 'hieb'],
+};
 /** Laden beide zugleich, folgt die zweite so viel später (s): man hört und sieht beide */
 const AFTER = 0.09;
 
@@ -123,9 +90,8 @@ export class Pistol implements Weapon {
   readonly name = PISTOL.name;
   readonly sort = PISTOL.sort;
   readonly owned = true;
-  readonly close = false;
-  readonly right = new Piece(1);
-  left: Piece | null = null;
+  readonly right: Gun = new Piece<Zug>(1, MOVES, 'ziehen');
+  left: Gun | null = null;
   /** abgegebene Schüsse (die Anzeige wählt danach das Mündungsfeuer) */
   shots = 0;
   /** Zahl für die Balance (?sim): seit so vielen Kills hat er zwei (−1: noch nicht) */
@@ -144,15 +110,13 @@ export class Pistol implements Weapon {
     readonly g: Game,
     readonly store: Ammo,
     readonly cases: Casings,
-  ) {
-    this.right.start('ziehen');
-  }
+  ) {}
 
   /** Eine Etage höher: was in den Händen liegt und in den Magazinen steckt, bleibt */
   inherit(prev: Pistol): void {
     this.shots = prev.shots;
     this.paired = prev.paired;
-    if (prev.left) this.left = new Piece(-1);
+    if (prev.left) this.left = new Piece<Zug>(-1, MOVES, 'ruhe');
     for (const p of this.guns) {
       p.ammo = (p.side > 0 ? prev.right : prev.left!).ammo;
       p.clip = p.ammo > 0 ? 'ruhe' : 'leer';
@@ -166,15 +130,28 @@ export class Pistol implements Weapon {
   pair(both = false): void {
     if (this.left) return;
     this.paired = this.g.kills;
-    this.left = new Piece(-1);
+    this.left = new Piece<Zug>(-1, MOVES, 'weg');
     if (this.right.clip === 'weg') return void this.left.start('weg', -1);
     this.left.start('heben', both ? AFTER : 0);
     if (both) this.right.start('heben');
   }
 
+  give(): void {
+    this.pair();
+  }
+
+  /** Für alles gut, auf jede Entfernung */
+  suits(): number {
+    return 0.5;
+  }
+
   /** Was er in Händen hält, die rechte zuerst */
-  get guns(): Piece[] {
+  get guns(): Gun[] {
     return this.left ? [this.right, this.left] : [this.right];
+  }
+
+  get twin(): boolean {
+    return this.left !== null;
   }
 
   /** Schuss in allen zusammen */
@@ -192,13 +169,12 @@ export class Pistol implements Weapon {
   }
 
   /** So voll wird ihr Magazin, wenn er jetzt lädt (reicht es nicht für beide, bekommt die rechte zuerst) */
-  next(p: Piece): number {
-    const first = p.side < 0 && this.right.reloading ? PISTOL.mag - this.right.ammo : 0;
-    return Math.min(PISTOL.mag, p.ammo + Math.max(0, this.rest - first));
+  next(p: Gun): number {
+    return p.next(this.rest, p.side < 0 ? this.right : null);
   }
 
   /** Fehlt etwas in ihrem Magazin, gibt es Nachschub, und ist die Hand frei? */
-  private fillable(p: Piece): boolean {
+  private fillable(p: Gun): boolean {
     return !p.busy && this.next(p) > p.ammo;
   }
 
@@ -220,15 +196,9 @@ export class Pistol implements Weapon {
     this.guns.forEach((p, i) => p.start('her', i * 0.04));
   }
 
-  private reload(p: Piece, wait = 0): void {
+  private reload(p: Gun, wait = 0): void {
     if (this.left) p.start(p.ammo > 0 ? 'wechsel' : 'wechselLeer', wait);
     else p.start(p.ammo > 0 ? 'laden' : 'ladenLeer');
-  }
-
-  /** Welche als nächste schießt: abwechselnd – oder die, die kann */
-  private get turn(): Piece | null {
-    const can = this.guns.filter((p) => p.free && p.ammo > 0 && p.cool <= 0);
-    return can.find((p) => p.side !== this.last) ?? can[0] ?? null;
   }
 
   /** Der Abzug, einmal je Bild, solange der Spieler lebt */
@@ -238,7 +208,7 @@ export class Pistol implements Weapon {
     for (const p of guns) p.cool -= dt;
     this.wild = Math.max(0, this.wild - dt * 2.6);
     this.eager = fire && !this.held ? EAGER : Math.max(0, this.eager - dt);
-    const next = this.turn;
+    const next = turnOf(guns, this.last);
     // (schießen beide, geht es auch bei gehaltener Taste schneller)
     const both = guns.length > 1 && guns.every((p) => p.free && p.ammo > 0);
     const slow = both ? HOLD2 - CLICK2 : HOLD - CLICK;
@@ -277,7 +247,7 @@ export class Pistol implements Weapon {
   settle(dt: number): void {
     for (const p of this.guns) {
       // (die zweite kommt erst, wenn die linke Hand nichts mehr an der ersten zu tun hat)
-      if (p.clip === 'heben' && p.t <= 0 && this.right.helped) continue;
+      if (p.clip === 'heben' && p.t <= 0 && HELPED.includes(this.right.clip)) continue;
       const was = p.t;
       p.t += dt;
       p.since += dt;
@@ -289,7 +259,7 @@ export class Pistol implements Weapon {
     }
   }
 
-  private shoot(p: Piece, both: boolean): void {
+  private shoot(p: Gun, both: boolean): void {
     const g = this.g;
     const heavy = g.perks.heavy ? 1.2 : 1;
     p.cool = CLICK * heavy;

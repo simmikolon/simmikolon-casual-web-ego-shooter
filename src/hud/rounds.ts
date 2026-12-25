@@ -1,21 +1,22 @@
 // Unten in der Mitte, auf einer Höhe mit dem Leben: was in der Waffe steckt (Zahl und Patronen), dahinter der Vorrat, darüber ihr
 // Name – oder was gerade wichtiger ist. Dort liegt weder eine Waffe noch eine Hand, auch nicht beim Rückstoß. So sieht es für
-// jede Waffe aus, die man mit einem Magazin in der Hand hält; für eine in jeder Hand steht es in pistol.ts.
+// jede Waffe aus (single); mit einer in jeder Hand liegen links und rechts ihre Patronen, dazwischen der Vorrat (duo).
 import type { Sorte } from '../art/waffen/munition';
 import { type Bild, KORN } from '../art/waffen/bank';
 import { towerOf } from '../game/rules';
 import { BRASS } from '../game/weapons/ammo';
 import type { Weapon } from '../game/weapons/belt';
 import type { RGB } from '../gfx/renderer';
-import type { Frame } from './face';
+import type { Frame, Shift } from './face';
 import { HOT, nose, sprite } from './hand';
 import { DIM, INK, LAV, OFF, WHITE } from './kit';
 
-/** Wie die Patronen einer Waffe aussehen, voll und leer, und wie breit jede steht */
+/** Wie die Patronen einer Waffe aussehen, voll und leer, wie breit jede steht – und in wie vielen Reihen (sonst eine) */
 export interface Look {
   mag: number;
   step: number;
   wide: number;
+  rows?: number;
   art(full: boolean): Bild;
 }
 /** ... und wie es gerade um sie steht */
@@ -33,7 +34,7 @@ const blinks = (f: Frame): boolean => (Math.floor(f.ui.clock * 6) & 1) === 1;
 export const topOf = ({ H, ui }: Frame): number => H - 24 - nose(ui);
 
 /** Die Patronen, von x aus nach rechts (dir 1) oder links (−1): die letzte ist die, die zuerst fehlt */
-export function rounds(f: Frame, name: string, { mag, step, art }: Look, s: State, x: number, dir: 1 | -1 = 1): void {
+export function rounds(f: Frame, name: string, { mag, step, rows = 1, art }: Look, s: State, x: number, dir: 1 | -1 = 1): void {
   const { hud } = f.r;
   const top = topOf(f);
   for (let i = 0; i < mag; i++) {
@@ -42,9 +43,12 @@ export function rounds(f: Frame, name: string, { mag, step, art }: Look, s: Stat
     if (!p) continue;
     // die eben verschossene springt noch kurz hoch, die eben geladene fällt hinein
     const jump = (!full && i === s.show && s.since < 0.09) || (full && i === s.show - 1 && (s.filled ?? 9) < 0.08) ? -2 : 0;
-    const at = dir > 0 ? x + i * step : x - i * step - (step - 2);
-    hud.sprite2d(p.name, at + 1, top + 1, KORN, INK);
-    hud.sprite2d(p.name, at, top + jump, KORN, full && s.loading ? [0.75, 0.75, 0.75] : WHITE, full && s.low && blinks(f) ? 0.4 : 0);
+    // (mehrere Reihen füllen sich im Zickzack, wie das Magazin selbst)
+    const col = Math.floor(i / rows) * step;
+    const at = dir > 0 ? x + col : x - col - (step - 2);
+    const y = top + (i % rows) * 8;
+    hud.sprite2d(p.name, at + 1, y + 1, KORN, INK);
+    hud.sprite2d(p.name, at, y + jump, KORN, full && s.loading ? [0.75, 0.75, 0.75] : WHITE, full && s.low && blinks(f) ? 0.4 : 0);
   }
 }
 
@@ -92,3 +96,21 @@ export function single(f: Frame, w: Weapon, key: string, look: Look, s: State, l
   say(f, w, s, last, mid, top - 11, w.name);
   return mid;
 }
+
+/** Mit zwei Waffen: so weit ist es von der Mitte bis zu den Patronen, und so breit liegen sie bei jeder Waffe, die es für beide Hände gibt */
+const REST = 20,
+  WIDE = 62;
+
+/** Alles zusammen, für eine in jeder Hand: `each` je Waffe, `all` für beide. Liefert, wo darüber Platz für die anderen ist (null: dort steht gerade Wichtigeres). */
+export function duo(f: Frame, w: Weapon, key: string, look: Look, each: readonly [right: State, left: State], all: State, last: string): { x: number; y: number } | null {
+  const mid = Math.round(f.cx);
+  rounds(f, key, look, each[0], mid + REST);
+  rounds(f, key, look, each[1], mid - REST, -1);
+  stock(f, w.sort, w.rest, look.mag * 2, mid + 1, true);
+  const y = topOf(f) - (f.ui.touch ? 47 : 33);
+  // (wie sie heißen, sagt das Bild)
+  return say(f, w, all, last, f.cx, y, null) ? null : { x: f.cx - 4, y: y - 3 };
+}
+
+/** ... und das Leben steht dann zwischen ihnen, über den Patronen: links das Herz, rechts der Sprung */
+export const between = ({ ui }: Frame): { life: Shift; dash: Shift } => ({ life: { fromMid: -REST - WIDE - 8, y: -20 - nose(ui) }, dash: { fromMid: REST + WIDE - 53, y: -1 - nose(ui) } });

@@ -1,13 +1,13 @@
 // Die Pistole im Bild, oder beide: Hand und Waffe, Feuer und Rauch – und unten in der Mitte, was in den Magazinen steckt.
 // Gezeichnet ist sie in art/waffen/, was sie tut, steht in game/weapons/pistol.ts; was allen Waffen gemeinsam ist, in hand.ts.
 import { towerOf } from '../game/rules';
-import { PISTOL, type Piece } from '../game/weapons/pistol';
+import { type Gun, PISTOL } from '../game/weapons/pistol';
 import { HAND } from '../art/waffen/adler-doppel';
 import { type Bild, KORN } from '../art/waffen/bank';
-import type { Frame, Shift } from './face';
-import { flash, grid, hang, icon, lit, nose, smokes } from './hand';
+import type { Frame } from './face';
+import { flash, grid, hang, icon, lit, smokes } from './hand';
 import { WHITE } from './kit';
-import { type Look, rounds, say, single, type State, stock, topOf } from './rounds';
+import { duo, type Look, single, type State, topOf } from './rounds';
 
 /** Patrone der Anzeige: Messing und Geschoss – oder nur noch ihr Umriss */
 const ROUND = ['.o.', 'Ooo', 'Bbb', 'Bbb', 'Bbb', 'ddd', 'Bbb'];
@@ -23,7 +23,7 @@ export function drawPistol(f: Frame): void {
 }
 
 /** Eine von ihnen, mit Feuer und Rauch */
-function drawGun(f: Frame, p: Piece): void {
+function drawGun(f: Frame, p: Gun): void {
   const { r, g } = f;
   const { art: gun, muendung, muendungIm } = HAND[p.side];
   const { x, y } = hang(f, p.side);
@@ -42,8 +42,7 @@ function drawGun(f: Frame, p: Piece): void {
 }
 
 const LOOK: Look = { mag: PISTOL.mag, step: 8, wide: PISTOL.mag * 8 - 2, art: round };
-const WIDE = LOOK.wide;
-const state = (p: Piece, next: number, low: boolean): State => ({
+const state = (p: Gun, next: number, low: boolean): State => ({
   // beim Laden rutschen sie eine nach der anderen nach
   show: p.reloading ? Math.max(p.ammo, Math.floor(p.loaded * next)) : p.ammo,
   loading: p.reloading,
@@ -51,26 +50,13 @@ const state = (p: Piece, next: number, low: boolean): State => ({
   since: p.since,
 });
 
-/** Mit zwei Waffen steht das Leben zwischen ihnen, über den Patronen: links das Herz, rechts der Sprung */
-const REST = 20;
-export const between = ({ ui }: Frame): { life: Shift; dash: Shift } => ({ life: { fromMid: -REST - WIDE - 8, y: -20 - nose(ui) }, dash: { fromMid: REST + WIDE - 53, y: -1 - nose(ui) } });
-
-/**
- * Was in den Magazinen steckt. Mit zweien liegen links und rechts die Patronen der einen und der anderen, dazwischen der Vorrat.
- * Liefert, wo darüber Platz für die andere Waffe ist (null: dort steht gerade Wichtigeres).
- */
+/** Was in den Magazinen steckt. Liefert, wo darüber Platz für die anderen Waffen ist (null: dort steht gerade Wichtigeres). */
 export function drawPistolAmmo(f: Frame): { x: number; y: number } | null {
-  const { ui, cx } = f;
   const { pistol } = towerOf(f.g)!;
-  const { guns, right } = pistol;
-  const top = topOf(f);
+  const { guns, right, left } = pistol;
   const low = pistol.ammo <= 2 * guns.length;
-  if (guns.length < 2) return { x: single(f, pistol, 'patrone', LOOK, state(right, pistol.next(right), low), 'LETZTES MAGAZIN'), y: top - 21 };
-  const mid = Math.round(cx);
-  for (const p of guns) rounds(f, 'patrone', LOOK, state(p, pistol.next(p), low), mid + REST * p.side, p.side);
-  stock(f, pistol.sort, pistol.rest, LOOK.mag * 2, mid + 1, true);
+  const of = (p: Gun): State => state(p, pistol.next(p), low);
+  if (!left) return { x: single(f, pistol, 'patrone', LOOK, of(right), 'LETZTES MAGAZIN'), y: topOf(f) - 21 };
   const loading = guns.every((p) => p.reloading || p.ammo === 0) && guns.some((p) => p.reloading);
-  const y = top - (ui.touch ? 47 : 33);
-  // (wie sie heißen, sagt das Bild)
-  return say(f, pistol, { ...state(right, 0, low), loading }, 'LETZTE MAGAZINE', cx, y, null) ? null : { x: cx, y };
+  return duo(f, pistol, 'patrone', LOOK, [of(right), of(left)], { ...of(right), loading }, 'LETZTE MAGAZINE');
 }

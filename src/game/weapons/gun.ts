@@ -150,7 +150,7 @@ export class Gun {
    * Ein Projektil: Trefferprüfung, Schaden, Leuchtspur.
    * muzzle = Mündung der feuernden Waffe im Kameraraum; pierce = durchschlägt ein Monster.
    */
-  ray(a: number, col: RGB, core: CoreKind | null, muzzle: V3, pierce: boolean, dmg = 1 + this.g.perks.heavy, range = 40, kick = 1): void {
+  ray(a: number, col: RGB, core: CoreKind | null, muzzle: V3, pierce: boolean, dmg = 1 + this.g.perks.heavy, range = 40, kick = 1): Enemy | null {
     const g = this.g;
     const A = g.arena;
     const dx = Math.cos(a),
@@ -166,6 +166,7 @@ export class Gun {
     const skyT = g.bat.flock > 0 ? Math.min(A.ray(g.x, g.z, dx, dz, 40, A.wall), reach) : farT;
     // bleibt das Projektil in einem Monster stecken, gibt es keine Funken an der Wand
     let stopped = false;
+    let hit: Enemy | null = null;
     // Spreng und Sog wirken am Einschlag: sie bleiben im ersten Monster stecken, auch wenn die Läufe glühen
     const impact = core === 'blast' || core === 'pull';
     if (impact) pierce = false;
@@ -220,6 +221,7 @@ export class Gun {
       }
       // Schrot zerfetzt: was es fällt, steht nicht wieder auf
       g.rend = kick > 1;
+      hit = first;
       if (first) {
         hy = first.y + first.def.fly + first.def.h * (0.4 + Math.random() * 0.25);
         // Frost: erst erstarrt es, dann der Treffer – fällt es dabei, zersplittert es schon
@@ -272,7 +274,7 @@ export class Gun {
       const back = stopped ? 0 : Math.min(endT, 0.2);
       if (core === 'blast') g.explode(hx - dx * back, hy, hz - dz * back, BLAST_R, BLAST_DMG, BLAST_PUSH);
       else g.vortices.open(hx - dx * back, hz - dz * back);
-      return;
+      return hit;
     }
 
     // Funken an der Wand (Splitter verpuffen vorher in der Luft)
@@ -294,6 +296,7 @@ export class Gun {
         );
       }
     }
+    return hit;
   }
 
   /**

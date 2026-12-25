@@ -12,12 +12,12 @@ export interface Weapon {
   readonly sort: Sorte;
   /** Hat er sie schon? */
   readonly owned: boolean;
+  /** ... und sogar in jeder Hand eine? */
+  readonly twin: boolean;
   /** Schuss in ihr, wie viele hineinpassen – und im Vorrat */
   readonly ammo: number;
   readonly size: number;
   readonly rest: number;
-  /** Ist sie eine für die Nähe? */
-  readonly close: boolean;
   readonly canReload: boolean;
   /** Der Abzug, einmal je Bild, solange sie in der Hand ist und der Spieler lebt */
   update(dt: number, fire: boolean, reload: boolean): void;
@@ -28,6 +28,13 @@ export interface Weapon {
   readonly stowed: boolean;
   /** Hoch damit */
   draw(): void;
+  /** Er hat sie aufgehoben, geladen – oder die zweite dazu */
+  give(): void;
+  /**
+   * Wie gut taugt sie für ein Ziel in dieser Entfernung (0..1, für den Autopiloten)? `big`: es hält viel aus; `crowd`: so viele sind
+   * näher als so weit
+   */
+  suits(d: number, big: boolean, crowd: (within: number) => number): number;
 }
 
 /** So lange (s) nach dem letzten Schuss greift er von selbst zur anderen: die Hülse soll noch fliegen */
@@ -89,26 +96,37 @@ export class Belt {
     }
   }
 
-  /** Was in einer ruhigen Minute zu tun ist (für den Autopiloten): nachladen – oder zu einer greifen, die es nötig hat */
-  get care(): 'reload' | 'swap' | null {
+  /** Die Ziffer einer Waffe */
+  slot(w: Weapon | undefined): number {
+    return w ? this.all.indexOf(w) + 1 : 0;
+  }
+
+  /** Was in einer ruhigen Minute zu tun ist (für den Autopiloten): nachladen – oder zu einer greifen, die es nötig hat (ihre Ziffer) */
+  get care(): 'reload' | number {
     const lacks = (w: Weapon): boolean => w.ammo < w.size && w.rest > 0;
-    if (this.next) return null;
-    if (lacks(this.hand)) return this.hand.canReload ? 'reload' : null;
-    return this.others.some(lacks) ? 'swap' : null;
+    if (this.next) return 0;
+    if (lacks(this.hand)) return this.hand.canReload ? 'reload' : 0;
+    return this.slot(this.others.find(lacks));
   }
 
   /**
-   * Taugt eine andere besser für ein Ziel in dieser Entfernung? (für den Autopiloten: die eine, wenn es eng wird, die andere
-   * für alles, was weiter weg ist – und niemals zu einer leeren) `big`: es ist ein Brocken, der viel aushält
+   * Taugt eine andere besser für ein Ziel in dieser Entfernung? Liefert ihre Ziffer, sonst 0 (für den Autopiloten; `big`: es ist
+   * ein Brocken, der viel aushält). Zu einer leeren greift er nie, und mitten im Gefecht lieber zu einer anderen, als eine leere
+   * zu laden.
    */
-  better(d: number, big: boolean): boolean {
-    if (this.next) return false;
-    const { hand } = this;
-    // (mitten im Gefecht greift man lieber zur anderen, als eine leere zu laden)
-    if (hand.ammo === 0 && d < 9) return this.others.some((w) => w.ammo > 1);
-    const { g } = this;
-    const crowd = big || g.enemies.filter((e) => e.state !== S_DYING && Math.hypot(e.x - g.x, e.z - g.z) < 4.5).length > 2;
-    const want = d < 4 && crowd ? true : d > 5.5 || !crowd ? false : hand.close;
-    return want !== hand.close && this.others.some((w) => w.close === want && w.ammo > 1);
+  better(d: number, big: boolean): number {
+    if (this.next) return 0;
+    const { g, hand } = this;
+    const crowd = (within: number): number => g.enemies.filter((e) => e.state !== S_DYING && Math.hypot(e.x - g.x, e.z - g.z) < within).length;
+    // (die in der Hand hat einen Vorsprung, sonst wechselte er ständig hin und her)
+    let best: Weapon | undefined,
+      most = hand.ammo > 0 ? hand.suits(d, big, crowd) + 0.3 : d < 9 ? 0 : 9;
+    for (const w of this.others) {
+      const k = w.ammo > 1 ? w.suits(d, big, crowd) : 0;
+      if (k <= most) continue;
+      most = k;
+      best = w;
+    }
+    return this.slot(best);
   }
 }

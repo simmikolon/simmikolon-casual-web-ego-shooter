@@ -1404,18 +1404,30 @@ Entladung und keinen Rausch.
 
 **Die Flinte.** Der erste Brecher, der fällt, lässt sie fallen (`HOL DIR SEINE FLINTE!`): die `KEILER 12`, eine Vorderschaft-Flinte mit
 sechs Schuss und vier roten Patronen im Halter am Kasten. Sonst liegt sie im ersten verschlossenen Raum. Sie leuchtet, blinkt auf dem
-Radar und bleibt liegen, bis man sie holt; danach trägt man beide bei sich.
+Radar und bleibt liegen, bis man sie holt; danach trägt man sie bei sich.
 
-- **Wechseln:** `Tab`, `X` oder Mausrad, `1` für die Pistole und `2` für die Flinte, am Gamepad Stick-Klick, auf dem Handy die Anzeige
-  antippen. Welche man noch dabeihat und wie viel Schuss sie hat, steht klein über den Patronen. Ist eine ganz leer, greift man von
-  selbst zur anderen.
+- **Wechseln:** `Tab`, `X` oder Mausrad, `1` für die Pistole, `2` für die Flinte und `3` für die Maschinenpistole, am Gamepad
+  Stick-Klick, auf dem Handy die Anzeige antippen. Welche man noch dabeihat und wie viel Schuss sie haben, steht klein über den
+  Patronen. Ist eine ganz leer, greift man von selbst zu einer anderen.
 - **Schuss:** Zwölf Körner in einem breiten Kegel, das reicht aus der Nähe für mehrere auf einmal; auf Entfernung verliert es sich. Wen
   der Druck vor der Mündung erfasst, der taumelt, ob getroffen oder nicht. Die Pistole fällt einen nach dem anderen, die Flinte
   schafft Platz.
 - **Durchladen** nach jedem Schuss: Der Vorderschaft läuft zurück, die rote Hülse fliegt heraus.
 - **Laden** Patrone für Patrone. Wer dabei abdrückt, schiebt noch die eine hinein und schießt mit dem, was drin ist.
 
-**Zwei auf einmal.** Der nächste Brecher oder Söldner, der fällt, hat eine zweite `ADLER` dabei (`EINE ZWEITE ADLER!`), und auch in
+**Die Maschinenpistole.** Der erste Gardist, der fällt, lässt eine von seinen beiden fallen (`HOL DIR SEINE MP!`): die `WESPE 9`,
+verchromt, mit goldener Naht und Griffschalen aus Perlmutt. Hat man die Flinte schon, liegt sie auch in verschlossenen Räumen. Beim
+ersten Griff wirbelt man sie einmal um den Finger, wie ihr alter Besitzer.
+
+- **Dauerfeuer:** 32 Schuss, gut dreizehn in der Sekunde, solange man die Taste hält. Eine Kugel tut halb so viel wie die der Pistole
+  und bleibt im ersten stecken, den sie trifft.
+- **Niederhalten:** Wen eine trifft, der kommt einen Augenblick lang nicht zum Zielen. Wer die Garbe über eine Gruppe zieht, hält
+  sie alle nieder.
+- **Auswandern:** Kurze Feuerstöße sitzen; nach einem Dutzend Schüssen am Stück streut sie weit. Ein kurzes Absetzen genügt.
+- **Laden:** Das lange Magazin fällt heraus, das neue kommt mit dem Handballen hinein. War sie leer, reißt man noch den goldenen
+  Knopf zurück.
+
+**Zwei Pistolen.** Der nächste Brecher oder Söldner, der fällt, hat eine zweite `ADLER` dabei (`EINE ZWEITE ADLER!`), und auch in
 verschlossenen Räumen liegt eine neben der Schachtel, wenn man die Flinte schon hat. Danach hat man in
 jeder Hand eine (`DOPPEL-ADLER!`), bis zum Ende der Partie, auch auf den nächsten Etagen:
 
@@ -1426,21 +1438,34 @@ jeder Hand eine (`DOPPEL-ADLER!`), bis zum Ende der Partie, auch auf den nächst
   der Vorrat, darüber das Leben.
 - Die Bande merkt es: Ab der nächsten Welle kommen mehr, und sie kommen dichter.
 
-`&doppel` in der Adresse gibt sie einem gleich zu Beginn, `&flinte` die Flinte.
+**Zwei Maschinenpistolen.** Wer zwei Pistolen hat, dem lässt der nächste Gardist auch seine zweite da (`HOL DIR DIE ZWEITE WESPE!`),
+oder sie liegt in einem verschlossenen Raum. Die linke Hand lässt die erste los, beide wirbeln einmal um den Finger, und ab jetzt
+heißt es `DOPPEL-WESPE!`:
+
+- Sie feuern im Wechsel, zusammen gut zwanzig Schuss in der Sekunde, und die Hülsen fliegen nach beiden Seiten. Dafür stützt keine
+  Hand mehr: Schon der erste Schuss streut etwas, und es reißt sie höher.
+- **Im Feuern laden:** Wer den Abzug hält und dabei `R` drückt, lädt nur die leerere; die andere hält weiter drauf. Danach leeren sie
+  sich nicht mehr zugleich, und die Garbe reißt nicht ab, solange Patronen da sind.
+- Im Vorrat ist Platz für 144 statt 96 Patronen.
+- Die Bande schickt noch einmal mehr Leute als gegen zwei Pistolen.
+- Ist eine Welle geschafft und alles still, wirbeln beide zweimal um den Finger. Wer schießt, unterbricht das.
+
+`&doppel` in der Adresse gibt einem gleich zu Beginn zwei Pistolen, `&flinte` die Flinte, `&mp` die Maschinenpistole, `&mp=2` beide.
 
 **Munition.** Jede Waffe hat ihre eigene. Für die `ADLER .50` hat man zu Beginn 24 Patronen im Vorrat und trägt höchstens 56, dazu
-die im Magazin; für die `KEILER 12` höchstens 24. Unten in der Mitte stehen Magazin und Vorrat nebeneinander. Nachschub gibt es
+die im Magazin; für die `KEILER 12` höchstens 24, für die `WESPE 9` höchstens 96 (mit zweien mehr, siehe oben). Unten in der Mitte stehen Magazin und Vorrat nebeneinander. Nachschub gibt es
 
 - **von Gegnern:** Wer fällt, dem fliegt oft etwas aus der Hand. Schläger haben vier lose Patronen dabei, Schützen, Gardisten und
   Söldner ein volles Magazin (8), Brecher eine Schachtel (16). Wer die Flinte trägt, findet dazu Schrot: zwei lose Patronen, einen
-  Halter (4) oder die grüne Schachtel (8). Das ist kein Würfelspiel: Jeder Gefallene bringt etwa so viel ein,
+  Halter (4) oder die grüne Schachtel (8); wer die Maschinenpistole trägt, 9 mm: acht lose, ein langes Magazin (20) oder die blaue
+  Schachtel (40). Das ist kein Würfelspiel: Jeder Gefallene bringt etwa so viel ein,
   wie er an Kugeln kostet, und wer knapp ist, findet mehr. Jede Sorte zählt für sich. Nach hundert Sekunden ist es weg, kurz davor blinkt es;
 - **vom Depot:** Nach jeder Welle fliegt für jede Waffe eine Schachtel oder ein Magazin heran, wenn man es brauchen kann;
 - **in verschlossenen Räumen**, neben den Herzen (dort liegt auch eine Waffe, siehe oben).
 
 Auf dem Radar sind Funde messingfarben. Mit acht Schuss oder weniger zeigt es auch einen, der weit weg liegt.
-Ist alles verschossen, klickt der Abzug nur noch, und wer jemanden dicht vor sich hat, **schlägt mit ihr zu** (die Pistole
-macht 3 Schaden, die Flinte 5; beides macht benommen, und niemand hört es). Liegt nirgends mehr etwas, steht am Depot eine Schachtel bereit (`MUNITION AM DEPOT!`).
+Ist alles verschossen, klickt der Abzug nur noch, und wer jemanden dicht vor sich hat, **schlägt mit ihr zu** (Pistole und
+Maschinenpistole machen 3 Schaden, die Flinte 5; alles macht benommen, und niemand hört es). Liegt nirgends mehr etwas, steht am Depot eine Schachtel bereit (`MUNITION AM DEPOT!`).
 
 Die Bande – Menschen statt Brut, mit Schusswaffen statt Zaubern:
 
@@ -1674,7 +1699,7 @@ sie weiter wächst (Karten, Kacheln und Sprites ausgenommen). Darüber liegen no
 
 Wer Code umzieht, ohne das Spiel zu ändern, hat zwei Netze:
 
-- **Rauchtest** (`npm run smoke`): 42 Fälle (neun davon für den Turmsturm), die Partien als Zahlen, dazu Bilder. Weicht er nach einem
+- **Rauchtest** (`npm run smoke`): 52 Fälle (zehn davon für den Turmsturm), die Partien als Zahlen, dazu Bilder. Weicht er nach einem
   reinen Umbau ab, ist der Umbau falsch – die Grundlinie schreibt man nur nach einer gewollten Änderung
   am Spiel neu. Bilder vergleicht er nur auf dem Rechner, von dem die Grundlinie stammt („anderer Rechner“:
   dann zählen die Spielstände). Er nimmt auch Namen von Fällen (`npm run smoke -- sim-gruft bild-gruft`).
@@ -1785,12 +1810,12 @@ src/
   hud.ts           HUD und Menüs zeichnen, soweit beide Spiele sie teilen
   hud/             was sie unterscheidet: face.ts (die Schnittstelle), arena.ts und tower.ts (je Spiel Titel, Texte,
                    Anzeigen, Radar); arsenal.ts (Waffen in der Hand, Feuerrate, Entladung, Sonderwaffe, Kern);
-                   belt.ts (die Waffen des Turms), darunter pistol.ts und shotgun.ts (je eine), hand.ts (was alle gemeinsam
+                   belt.ts (die Waffen des Turms), darunter pistol.ts, shotgun.ts und smg.ts (je eine), hand.ts (was alle gemeinsam
                    haben: Feuer, Rauch, Hülsen), rounds.ts (Patronen und Vorrat); kit.ts (Farben, Kästen, Zeilen, Schriftzug)
   input.ts         Tastatur, Maus, Touch, Gamepad
   touchpad.ts      Touch-Steuerung für Mobilgeräte (Stick, Zielfläche, Knöpfe)
   audio.ts         Effekte + adaptive Musik
-  klang/           Klänge, die eine eigene Datei haben: pistole.ts, flinte.ts, munition.ts, ghul.ts, koloss.ts,
+  klang/           Klänge, die eine eigene Datei haben: pistole.ts, flinte.ts, mp.ts, munition.ts, ghul.ts, koloss.ts,
                    rippenmaul.ts, speier.ts, blaehling.ts, irrlicht.ts, haescher.ts, wicht.ts, feuerteufel.ts, blutschwinge.ts,
                    wiedergaenger.ts, schinder.ts, gloeckner.ts
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu die Modelle
@@ -1808,7 +1833,7 @@ src/
                    vorlage.ts: die Vorlage für neue Figuren (nicht im Spiel)
     waffen/        was der Spieler im Turm in Händen hält: bank.ts (Zeichner), fleisch.ts und hand.ts (Hände), waffe.ts
                    (Bewegungen), feuer.ts (Mündungsfeuer, Rauch, Hülse), adler.ts und adler-ablauf.ts (die Pistole),
-                   adler-doppel.ts (die zweite, in der linken Hand), munition.ts (was man aufhebt)
+                   adler-doppel.ts und wespe-doppel.ts (mit einer in jeder Hand; was sie teilen: doppel.ts), munition.ts (was man aufhebt)
     tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (turm.ts, verwaltung.ts, forum.ts, erdgeschoss.ts: der Büroturm),
                    Geteiltes in common.ts, die Kachelnummern in ids.ts
   gfx/             Renderer, Shader, Atlas
@@ -1839,7 +1864,7 @@ src/
                    als game.gun, game.arms …): gun.ts (MG und Uzis: Abzug, Schuss, Auto-Feuer),
                    arms.ts (Sonderwaffen: Auslegen, Aufnehmen, Flinte, Kettensäge), missiles.ts
                    (Granaten, Plasmabolzen, Raketen), discharge.ts (Entladung und Schockwelle);
-                   im Turm pistol.ts und shotgun.ts (je eine Waffe), belt.ts (welche in der Hand liegt, Wechsel), blow.ts
+                   im Turm pistol.ts, shotgun.ts und smg.ts (je eine Waffe), piece.ts (eine in einer Hand, wenn es zwei gibt), belt.ts (welche in der Hand liegt, Wechsel), blow.ts
                    (Zuschlagen), ammo.ts (Vorrat, was Gegner fallen lassen, was am Boden liegt) und casings.ts (leere
                    Hülsen und Magazine, in der Luft und am Boden)
                    Was die Kerne anrichten: cores.ts (Kettenblitz, Eissplitter, Zünder),
@@ -2185,7 +2210,7 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
 - `?stufe=1` (oder `?stufe=novize`, `pilger`, `templer`, `maertyrer`) – wählt
   für diesen Besuch den Schwierigkeitsgrad
 - `?modus=turm` – startet im Turmsturm (ohne etwas zu merken); `&etage=2` beginnt auf dieser Etage (und wählt
-  den Modus gleich mit), `&doppel` gibt einem gleich beide Pistolen, `&flinte` die Flinte. `?bot`, `&t=`, `?sim`, `&at=`, `?zoo=leer`, `&nohud` und `&debug` gelten dort wie in den
+  den Modus gleich mit), `&doppel` gibt einem gleich beide Pistolen, `&flinte` die Flinte, `&mp` die Maschinenpistole (`&mp=2`: beide). `?bot`, `&t=`, `?sim`, `&at=`, `?zoo=leer`, `&nohud` und `&debug` gelten dort wie in den
   Arenen (`game.rules.raise()` löst den Alarm aus); die Schalter für Wellen, Fürst, Vorzeichen, Rotten und Wetter
   sind für die Arenen gedacht
 - `?bot` – Autopilot spielt; `?bot&t=60` spult 60 Sekunden vor (was kommen darf –

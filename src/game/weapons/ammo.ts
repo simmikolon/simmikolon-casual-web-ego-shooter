@@ -9,7 +9,7 @@
 // eine Schachtel bereit. (Zuschlagen kann man dann auch, siehe pistol.ts.)
 //
 // Auch Waffen liegen hier, geladen: wer eine solche noch brauchen kann, nimmt sie; sonst nur ihre Kugeln. Fallen lassen sie
-// Brecher und Söldner, bis man alles hat (ARMED).
+// Brecher, Gardisten und Söldner, bis man alles hat (ARMED).
 //
 // Von außen: die Regeln rufen falls (ein Gegner ist erlegt), supply (eine Welle ist geschafft), gift (ein Fund in einem
 // verschlossenen Raum), update, draw und lights; Waffen nehmen mit load, was sie brauchen. Was der Spieler trägt, sagt Bearer.
@@ -30,14 +30,22 @@ import type { Spot } from '../rules/rules';
 export const AMMO: Record<Sorte, { start: number; most: number; pair: number; worth: number; share: number; holds: Record<Fund, number> }> = {
   fuenfzig: { start: 24, most: 56, pair: 80, worth: 1, share: 1, holds: { lose: 4, magazin: 8, schachtel: 16, waffe: 8 } },
   kaliber12: { start: 0, most: 24, pair: 24, worth: 2.4, share: 0.5, holds: { lose: 2, magazin: 4, schachtel: 8, waffe: 6 } },
+  neun: { start: 0, most: 96, pair: 144, worth: 0.42, share: 0.45, holds: { lose: 8, magazin: 20, schachtel: 40, waffe: 32 } },
 };
 /** Vorräte vergleicht man so: ein voller zählt wie dieser */
 const FULL = AMMO.fuenfzig.most;
 export const BRASS: RGB = [1, 0.8, 0.36];
 /** Die Waffe dazu: was dasteht, wenn sie einem Gegner aus der Hand fällt – und wenn man sie aufhebt */
-const WEAPON: Record<Sorte, [falls: string, got: string]> = { fuenfzig: ['EINE ZWEITE ADLER!', 'DOPPEL-ADLER!'], kaliber12: ['HOL DIR SEINE FLINTE!', 'KEILER 12!'] };
-/** In verschlossenen Räumen liegt die erste davon, die er noch nicht hat */
-const GIFTS: readonly Sorte[] = ['kaliber12', 'fuenfzig'];
+type Words = readonly [falls: string, got: string];
+const WEAPON: Record<Sorte, Words> = {
+  fuenfzig: ['EINE ZWEITE ADLER!', 'DOPPEL-ADLER!'],
+  kaliber12: ['HOL DIR SEINE FLINTE!', 'KEILER 12!'],
+  neun: ['HOL DIR SEINE MP!', 'WESPE 9!'],
+};
+/** ... und wenn er schon eine davon hat */
+const SECOND: Partial<Record<Sorte, Words>> = { neun: ['HOL DIR DIE ZWEITE WESPE!', 'DOPPEL-WESPE!'] };
+/** In verschlossenen Räumen liegt die erste davon, die er noch brauchen kann */
+const GIFTS: readonly Sorte[] = ['kaliber12', 'neun', 'fuenfzig'];
 
 /** So viele Kugeln kostet einer etwa, samt denen, die danebengehen – und was er bei sich trägt */
 const BRINGS: Partial<Record<EType, [number, Fund]>> = {
@@ -47,8 +55,8 @@ const BRINGS: Partial<Record<EType, [number, Fund]>> = {
   merc: [8, 'magazin'],
   heavy: [13, 'schachtel'],
 };
-/** Wer eine Waffe fallen lässt, wenn sie dem Spieler noch fehlt – die erste zuerst. Der Brecher trägt die Flinte selbst, der Söldner hat eine ADLER im Holster. */
-const ARMED: Partial<Record<EType, readonly Sorte[]>> = { heavy: ['kaliber12', 'fuenfzig'], merc: ['fuenfzig'] };
+/** Wer eine Waffe fallen lässt, wenn sie dem Spieler noch fehlt – die erste zuerst. Brecher und Gardist tragen sie selbst, der Söldner hat eine ADLER im Holster. */
+const ARMED: Partial<Record<EType, readonly Sorte[]>> = { heavy: ['kaliber12', 'fuenfzig'], trooper: ['neun'], merc: ['fuenfzig'] };
 const SIZE: Record<Fund, 0 | 1 | 2> = { lose: 0, magazin: 1, schachtel: 2, waffe: 2 };
 
 /** Punkte der Zeichnung je Einheit der Welt (wie bei den Gegnern) */
@@ -105,7 +113,7 @@ export class Ammo {
   readonly got: { sort: Sorte; n: number; t: number } = { sort: 'fuenfzig', n: 0, t: 9 };
   /** Zahlen für die Balance (?sim): gefunden, Sekunden ganz ohne Munition, Hilfen vom Depot */
   readonly log = { found: 0, dry: 0, help: 0 };
-  private purse: Record<Sorte, number> = { fuenfzig: 4, kaliber12: 0 };
+  private purse: Record<Sorte, number> = { fuenfzig: 4, kaliber12: 0, neun: 0 };
   private dryT = 0;
   private fullT = 0;
 
@@ -171,7 +179,7 @@ export class Ammo {
     const arm = this.lacks(ARMED[e.type] ?? []);
     if (arm) {
       this.toss(arm, 'waffe', e.x, e.z, y);
-      this.tell(WEAPON[arm][0], 2.6);
+      this.tell(this.words(arm)[0], 2.6);
       return;
     }
     for (const s of this.bearer.sorts()) {
@@ -217,6 +225,10 @@ export class Ammo {
   /** Welche dieser Waffen ihm noch fehlt (und auch nirgends liegt) */
   private lacks(some: readonly Sorte[]): Sorte | null {
     return some.find((s) => this.bearer.wants(s) && !this.lying.some((p) => p.find === 'waffe' && p.sort === s)) ?? null;
+  }
+
+  private words(s: Sorte): Words {
+    return (this.bearer.sorts().includes(s) && SECOND[s]) || WEAPON[s];
   }
 
   private tell(text: string, time: number): void {
@@ -331,8 +343,8 @@ export class Ammo {
       return false;
     }
     if (this.arms(p)) {
+      this.tell(this.words(p.sort)[1], 2.6);
       this.bearer.arm(p.sort);
-      this.tell(WEAPON[p.sort][1], 2.6);
       g.parts.burst(p.x, g.y + 0.4, p.z, 18, BRASS, 2.2, 0.6, 0.04, 2);
       g.sfx.play(take, 2);
       return true;
