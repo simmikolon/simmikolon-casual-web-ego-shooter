@@ -621,8 +621,10 @@ export const ENEMIES: Record<EType, EnemyDef> = {
     w: 1,
     h: 0.75,
     fly: 0.3,
-    frames: ['bat0', 'bat2'],
-    attack: 'batS',
+    // (art/blutschwinge.ts)
+    frames: ['', ''],
+    attack: '',
+    drawn: true,
     animRate: 13,
     gore: WINE,
     score: 6,

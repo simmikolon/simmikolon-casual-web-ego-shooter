@@ -1,9 +1,9 @@
 // Die Bande im Bild (die Bilder selbst: art/schuetze.ts, art/schlaeger.ts, art/soeldner.ts, art/gardist.ts, art/brecher.ts) –
-// und aus der Brut Ghul, Koloss, Rippenmaul, Speier, Blähling, Irrlicht, Häscher, Wicht und Feuerteufel (art/ghul.ts, art/koloss.ts, art/rippenmaul.ts, art/speier.ts, art/blaehling.ts, art/irrlicht.ts, art/haescher.ts, art/wicht.ts, art/feuerteufel.ts), die genauso gezeichnet sind. Hier steht, welches davon
+// und aus der Brut Ghul, Koloss, Rippenmaul, Speier, Blähling, Irrlicht, Häscher, Wicht, Feuerteufel und Blutschwinge (art/ghul.ts, art/koloss.ts, art/rippenmaul.ts, art/speier.ts, art/blaehling.ts, art/irrlicht.ts, art/haescher.ts, art/wicht.ts, art/feuerteufel.ts, art/blutschwinge.ts), die genauso gezeichnet sind. Hier steht, welches davon
 // einer gerade zeigt: wohin er schaut, in welchem Gang er läuft und in welcher Phase der Schritt ist, wie er ausholt,
 // zuschlägt, anlegt, feuert, durchlädt, getroffen wird – und wie er fällt.
 //
-// Alles hier ist nur Schau: das Verhalten steht in ai/gang.ts (Schläger, Ghul, Koloss, Speier, Blähling, Irrlicht und Wicht: ai/foot.ts, das Rippenmaul: ai/maw.ts, der Häscher: ai/leaper.ts, der Feuerteufel: ai/pyro.ts), und gewürfelt wird aus dem Keim
+// Alles hier ist nur Schau: das Verhalten steht in ai/gang.ts (Schläger, Ghul, Koloss, Speier, Blähling, Irrlicht und Wicht: ai/foot.ts, das Rippenmaul: ai/maw.ts, der Häscher: ai/leaper.ts, der Feuerteufel: ai/pyro.ts, die Blutschwinge: ai/bat.ts), und gewürfelt wird aus dem Keim
 // der Figur, nicht mit Math.random – eine Partie verläuft mit und ohne diese Bilder gleich.
 //
 // Von außen: Gang.tick() ruft animate() und stir(), Gang.falls() legt einen Toten ab, drawBrood() fragt nach Bild (look)
@@ -13,6 +13,7 @@ import type { Game } from '../game';
 import type { Camera, Renderer, RGB } from '../../gfx/renderer';
 import { angDiff, clamp } from '../../core/util';
 import { BLAEHLING, SCORCH } from '../../art/blaehling';
+import { BLUTSCHWINGE } from '../../art/blutschwinge';
 import { BRECHER } from '../../art/brecher';
 import { FEUERTEUFEL } from '../../art/feuerteufel';
 import { GARDIST } from '../../art/gardist';
@@ -30,6 +31,7 @@ import { ACT_CHOKE, MAW_OPEN } from '../ai/maw';
 import { WICHT } from '../../art/wicht';
 import { S_CHASE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, WHITE } from '../common';
 import { clonk, slosh, splat, swell, uncork } from '../../klang/blaehling';
+import { flop, gulp, ruffle, scrape, spill, stick } from '../../klang/blutschwinge';
 import { cackle, collapse, engulf, ram, smother, splinter, whoosh } from '../../klang/feuerteufel';
 import { hiss, rip, snap } from '../../klang/ghul';
 import { clang, clap, clatter, clink, yelp } from '../../klang/haescher';
@@ -39,7 +41,7 @@ import { groan, slam, twang } from '../../klang/koloss';
 import { crack, crumble, gurgle, knock } from '../../klang/speier';
 
 /** Wer wen gibt */
-const CAST: Partial<Record<Enemy['type'], Figur>> = { thug: SCHLAEGER, gunner: SCHUETZE, merc: SOELDNER, trooper: GARDIST, heavy: BRECHER, grunt: GHUL, brute: KOLOSS, maw: RIPPENMAUL, spitter: SPEIER, bloater: BLAEHLING, skull: IRRLICHT, leaper: HAESCHER, imp: WICHT, pyro: FEUERTEUFEL };
+const CAST: Partial<Record<Enemy['type'], Figur>> = { thug: SCHLAEGER, gunner: SCHUETZE, merc: SOELDNER, trooper: GARDIST, heavy: BRECHER, grunt: GHUL, brute: KOLOSS, maw: RIPPENMAUL, spitter: SPEIER, bloater: BLAEHLING, skull: IRRLICHT, leaper: HAESCHER, imp: WICHT, pyro: FEUERTEUFEL, bat: BLUTSCHWINGE };
 
 /** Wie einer dieser Männer gerade dasteht */
 export interface Figure {
@@ -62,11 +64,11 @@ export interface Figure {
   /** sein Zustand im letzten Bild – und ob die Flinte schon durchgeladen ist */
   was: number;
   pumped: boolean;
-  /** Söldner und Gardist: so weit sind sie mit dem Nachladen (CUES); Irrlicht: so weit reißt es den Rachen auf (1..3, 0 = zu). Der Söldner: der Hut ist weg (und die Weste hin), seine Zigarre. bare auch: dem Ghul fehlt ein Arm, dem Rippenmaul ein Horn, dem Speier ein Flügel, dem Blähling der Spund, dem Feuerteufel das Ende seines Pfahls (dem Wicht fehlt nichts: es ist seine zweite Wuchsform) */
+  /** Söldner und Gardist: so weit sind sie mit dem Nachladen (CUES); Irrlicht: so weit reißt es den Rachen auf (1..3, 0 = zu). Der Söldner: der Hut ist weg (und die Weste hin), seine Zigarre. bare auch: dem Ghul fehlt ein Arm, dem Rippenmaul ein Horn, dem Speier ein Flügel, dem Blähling der Spund, dem Feuerteufel das Ende seines Pfahls (dem Wicht fehlt nichts: es ist seine zweite Wuchsform; die Blutschwinge ist satt) */
   cue: number;
   bare: boolean;
   puff: number;
-  /** Streife eines Postens: sein Platz, das Ziel und wie lange er dort noch steht (Speier und Irrlicht: turns = 1: sie legen sich nach rechts; Häscher: turns = 1: er sieht im Traben nach links; Feuerteufel: turns = 1: der Spieler ist rechts von ihm) */
+  /** Streife eines Postens: sein Platz, das Ziel und wie lange er dort noch steht (Speier und Irrlicht: turns = 1: sie legen sich nach rechts; Häscher: turns = 1: er sieht im Traben nach links; Feuerteufel und Blutschwinge: turns = 1: der Spieler ist rechts von ihnen) */
   hx: number;
   hz: number;
   tx: number;
@@ -80,6 +82,9 @@ export interface Figure {
   flees: boolean;
   /** ... und will er einen Freudensprung machen, sobald er weitertanzt? */
   glee: boolean;
+  /** Blutschwinge: so herum kreiste sie zuletzt (0 = noch gar nicht), und wann sie wieder Lust auf einen Überschlag hat */
+  wheel: number;
+  whim: number;
   /** nur im Zoo: führt diese Bewegung vor */
   demo: MoveName | '';
 }
@@ -92,6 +97,9 @@ export interface Body {
   z: number;
   vx: number;
   vz: number;
+  /** Blutschwinge: so schnell steigt oder fällt sie, und so hoch liegt der Boden unter ihr */
+  vy?: number;
+  floor?: number;
   yaw: number;
   move: MoveName;
   t: number;
@@ -128,6 +136,8 @@ const HOOP_LIE = 12,
   BUNG_LIE = 9,
   CAGE_LIE = 9,
   BRAND_LIE = 6;
+/** ... und Blutschwingen kommen zu fünft und zu neunt (gerechnet vom Schuss an, der sie herunterholt) */
+const BAT_LIE = 5.5;
 /** Im Sterben: Bilder je Sekunde, das Bild, in dem er aufschlägt, und wo die Lache liegt (so weit vor seinem Fußpunkt) */
 interface Fall {
   fps: number;
@@ -137,6 +147,8 @@ interface Fall {
   stone?: [number, number, number];
   /** Feuerteufel: von diesem Bild an so viele in Schleife, so viele Sekunden lang – dann erst die übrigen */
   burn?: [number, number, number];
+  /** Blutschwinge: solange sie noch fällt, laufen von diesem Bild an so viele im Kreis; schlägt sie auf, geht es bei `hit` weiter */
+  air?: [number, number];
 }
 const FALLS: Record<string, Partial<Record<MoveName, Fall>>> = {
   sz: {
@@ -248,6 +260,16 @@ const FALLS: Record<string, Partial<Record<MoveName, Fall>>> = {
     todX: { fps: 13, hit: 9, pool: 0 },
     hut: { fps: 14, hit: 6, pool: 0, burn: [8, 8, 2] },
   },
+  // (alle fallen aus der Luft, so tief es eben ist. todR: auf den Rücken; todK: ein Flügel ist hin, unten kriecht sie noch; todD: sie wickelt sich
+  // ein und bleibt kopfüber stecken; todM: im Sturz erwischt, sie pflügt durch den Staub; todS: satt – sie platzt; todX: die Flügel sind ab)
+  bs: {
+    todR: { fps: 13, hit: 5, pool: 0, air: [1, 4] },
+    todK: { fps: 12, hit: 9, pool: 0.2, air: [1, 8] },
+    todD: { fps: 13, hit: 5, pool: 0, air: [1, 4] },
+    todM: { fps: 14, hit: 3, pool: 0.25, air: [1, 2] },
+    todS: { fps: 13, hit: 9, pool: 0, air: [3, 6] },
+    todX: { fps: 13, hit: 8, pool: 0, air: [4, 4] },
+  },
 };
 /** Das wievielte Bild eines Tods nach t Sekunden zu sehen ist (was noch brennt, lodert eine Weile in Schleife) */
 function stage(F: Fall, t: number, length: number): number {
@@ -277,6 +299,8 @@ const STEPS: Record<string, Partial<Record<MoveName, number[]>>> = {
   wi: { hoch: [0.07], hieb: [0.06, 0.15, 0.26, 0.38] },
   // (er greift ins Feuer, reißt ab, stemmt hoch; danach lodert der Ball über ihm: look)
   ft: { zielen: [0.12, 0.23, 0.34], feuer: [0.06, 0.17, 0.27], quer: [0.11, 0.22, 0.34], schwung: [0.06, 0.16, 0.24] },
+  // (die Stürze nach dem Uhrwerk gibt es nur im Zoo: sonst zählt, wie nah sie ist – look)
+  bs: { zielen: [0.08, 0.18, 0.3], quer: [0.12, 0.22, 0.32], sturz: [0.07, 0.16, 0.25, 0.34, 0.46], krallen: [0.07, 0.16, 0.25, 0.34, 0.46] },
 };
 /** Häscher: in dieser Phase von „hieb“ setzt er auf – und so lange sieht er noch dorthin, wohin er gesprungen ist */
 const LANDED = 0.42,
@@ -289,7 +313,7 @@ function step(who: Figur, move: MoveName, t: number): number {
   return n;
 }
 /** So lange reißt ihn ein Treffer herum: den Schützen am längsten, Brecher und Koloss kaum */
-const HURT: Record<string, number> = { sz: 0.26, sl: 0.2, sd: 0.18, gd: 0.22, br: 0.15, gh: 0.22, ko: 0.14, rm: 0.19, sp: 0.2, bl: 0.24, ir: 0.2, ha: 0.2, wi: 0.2, ft: 0.2 };
+const HURT: Record<string, number> = { sz: 0.26, sl: 0.2, sd: 0.18, gd: 0.22, br: 0.15, gh: 0.22, ko: 0.14, rm: 0.19, sp: 0.2, bl: 0.24, ir: 0.2, ha: 0.2, wi: 0.2, ft: 0.2, bs: 0.2 };
 /** Zeit nach dem Schuss, in der es die Flinte noch hochreißt */
 const KICK: Record<string, number> = { br: 0.3, sd: 0.44 };
 /** Brecher: wann beim Durchladen die Hülse springt */
@@ -350,6 +374,14 @@ const GAZE = 9.4,
 const WHIRL = 0.62,
   WHIRL_MIN = 5.2,
   TURN = Math.PI * 2;
+/** Flügelschläge der Blutschwinge je Sekunde: im Kreisen, wenn sie satt davonzieht (oder sich abmüht, auf der Stelle zu bleiben), wenn sie taumelt */
+const FLAP = 3,
+  FLAP_HARD = 4.4,
+  FLAP_LOST = 3.7;
+/** ... so lange dauert ihr Überschlag, so nah reißt sie im Sturz das Maul ganz auf, und so schnell dreht sie sich, wenn sie benommen ist */
+const ROLL = 0.5,
+  SNAP = 1.7,
+  DIZZY = 2.4;
 /** So viele von ihnen sind die Einäugigen */
 const ONE_EYED = 0.42;
 const TILT_IN = 1 / Math.sin((13 * Math.PI) / 180);
@@ -389,6 +421,8 @@ export function figureOf(e: Enemy): Figure {
     sweep: 0,
     flees: false,
     glee: false,
+    wheel: 0,
+    whim: 0,
     demo: '',
   });
 }
@@ -408,7 +442,8 @@ export function animate(g: Game, e: Enemy, dt: number): void {
     wisp = e.type === 'skull',
     hound = e.type === 'leaper',
     wight = e.type === 'imp',
-    fiend = e.type === 'pyro';
+    fiend = e.type === 'pyro',
+    bat = e.type === 'bat';
   f.hurtT = Math.max(0, f.hurtT - dt);
   // (der Blähling blinkt, wenn er sich aufbläht: das ist kein Treffer)
   if (e.flash > f.flash + 0.05 && !(bloat && e.state === S_WINDUP)) {
@@ -480,6 +515,7 @@ export function animate(g: Game, e: Enemy, dt: number): void {
     if (hound && e.flash > 0) g.gang.bodies.push(unbox(g, e));
     if (fiend && e.flash > 0) g.gang.bodies.push(shear(g, e));
   }
+  if (bat) feast(g, e, dt);
   if (bloat && f.bare) leak(g, e, dt);
   if (wisp) lure(g, e, dt);
 
@@ -530,10 +566,34 @@ export function animate(g: Game, e: Enemy, dt: number): void {
       f.turns = side;
     }
   }
+  else if (bat) {
+    // die Blutschwinge fliegt dorthin, wohin sie sieht; nur zum Schreien wendet sie sich ihm zu, und benommen dreht sie sich im Kreis
+    if (e.state === S_LEAP) {
+      want = Math.atan2(e.leapZ, e.leapX);
+      speed = 40;
+    } else if (lost(e)) want = f.yaw + (dice(e.seed, 2) < 0.5 ? DIZZY : -DIZZY) * dt;
+    else if (e.state !== S_WINDUP && f.pace > 0.5 && d > 1e-4) {
+      want = Math.atan2(mz, mx);
+      speed = 8;
+      // kehrt sie um, überschlägt sie sich – und manchmal auch einfach so
+      const whim = Math.floor(g.time * 0.42 + e.seed);
+      const turned = f.wheel !== 0 && e.wheel !== f.wheel;
+      if ((turned || (whim !== f.whim && f.wheel !== 0 && dice(e.seed, whim) < 0.34)) && f.whirl < 0 && e.state === S_CHASE && e.cool > ROLL + 0.1) {
+        f.whirl = 0;
+        g.sfx.play(ruffle(g.volAt(e.x, e.z) * 0.6));
+      }
+      f.whim = whim;
+      f.wheel = e.wheel;
+    }
+  }
   // (der Speier hängt in der Luft und lässt den Spieler nicht aus den Augen)
   else if (!stony && e.state === S_CHASE && (gunner || dandy || e.type === 'merc' ? e.act === 0 : e.act === 0 && Math.hypot(g.x - e.x, g.z - e.z) > 1.7) && f.pace > 0.5 && d > 1e-4) want = Math.atan2(mz, mx);
   let turned = clamp(angDiff(want, f.yaw), -speed * dt, speed * dt);
-  if (f.whirl >= 0) {
+  if (bat && f.whirl >= 0) {
+    // (sie rollt um die Längsachse: das steckt in den Bildern)
+    f.whirl += dt;
+    if (f.whirl >= ROLL || e.state !== S_CHASE || f.hurtT > 0 || e.daze > 0) f.whirl = -1;
+  } else if (f.whirl >= 0) {
     f.whirl += dt;
     const k = clamp(f.whirl / WHIRL, 0, 1);
     turned = f.from + f.sweep * k * k * (3 - 2 * k) - f.yaw;
@@ -560,6 +620,13 @@ export function animate(g: Game, e: Enemy, dt: number): void {
     f.gait = f.pace < 0.22 ? '' : Math.abs(turned) > LEAN * dt ? 'seit' : f.pace > 1.6 ? 'rennen' : 'gehen';
     if (f.gait === 'seit') f.turns = turned < 0 ? 0 : 1;
     f.ph += dt * FLIT;
+  } else if (bat) {
+    // auch sie fliegt nach der Uhr. Hat sie den Spieler zur Seite, legt sie sich in die Kurve und sieht zu ihm hin
+    const off = angDiff(foe, f.yaw),
+      wide = Math.abs(off);
+    f.gait = f.whirl >= 0 ? 'wirbel' : e.state === S_RECOVER && e.struck ? 'flucht' : f.pace < 0.3 ? '' : wide > (f.gait === 'seit' ? 0.5 : 0.7) && wide < (f.gait === 'seit' ? 2.75 : 2.6) ? 'seit' : f.pace > (f.gait === 'rennen' ? 1.8 : 2.2) ? 'rennen' : 'gehen';
+    if (f.gait === 'seit') f.turns = off < 0 ? 0 : 1;
+    f.ph += dt * (lost(e) ? FLAP_LOST : f.gait === 'flucht' || f.gait === '' ? FLAP_HARD : FLAP);
   } else if (f.whirl >= 0) f.gait = 'wirbel';
   else if (f.pace < 0.22) f.gait = '';
   else if (hound) {
@@ -617,6 +684,26 @@ export function animate(g: Game, e: Enemy, dt: number): void {
       }
     }
   }
+}
+
+/** Die Blutschwinge weiß gerade nicht, wo oben ist: betäubt, oder sie hat ihn verfehlt */
+const lost = (e: Enemy): boolean => e.daze > 0 || (e.state === S_RECOVER && !e.struck);
+
+/** Hat die Blutschwinge zugebissen, füllt sich ihr Beutel – und sie tropft. */
+function feast(g: Game, e: Enemy, dt: number): void {
+  const f = figureOf(e);
+  if (!f.bare) {
+    if (!e.struck || (e.state !== S_LEAP && e.state !== S_RECOVER)) return;
+    f.bare = true;
+    f.puff = 0;
+    g.sfx.play(gulp(g.volAt(e.x, e.z)));
+  }
+  f.puff -= dt;
+  if (f.puff > 0 || Math.hypot(e.x - g.x, e.z - g.z) > 12) return;
+  const n = dice(e.seed, Math.floor(g.time * 20));
+  // (kurz nach dem Biss schneller)
+  f.puff = (e.state === S_CHASE ? 0.34 : 0.07) * (0.6 + n);
+  g.parts.spawn(e.x + (n - 0.5) * 0.12, e.y + 0.42, e.z + (0.5 - n) * 0.12, e.vx * 0.3, -0.2, e.vz * 0.3, 1.1, n > 0.6 ? 0.045 : 0.032, GORE, 8, 0);
 }
 
 /** Hat er die Flinte im Anschlag (oder lädt sie gerade)? */
@@ -903,7 +990,7 @@ export function fall(g: Game, e: Enemy, torn = false): Body {
   // Richtung des Schlags: der Rückstoß – eine Explosion hat keinen, die drückt vom Spieler weg
   let kx = e.kx,
     kz = e.kz;
-  if (e.struck || Math.hypot(kx, kz) < 0.2) {
+  if (e.blown || Math.hypot(kx, kz) < 0.2) {
     kx = e.x - g.x;
     kz = e.z - g.z;
   }
@@ -924,7 +1011,8 @@ export function fall(g: Game, e: Enemy, torn = false): Body {
     // die Brust klaffte: was herauswollte, zerreißt sie
     move = 'todM';
     push = 0.5;
-  } else if (e.struck) {
+  } else if (e.type === 'bat') return plunge(g, e, kx, kz, ahead);
+  else if (e.blown) {
     move = 'todX';
     yaw = back;
     push = e.type === 'heavy' || e.type === 'brute' ? 3 : e.type === 'merc' || e.type === 'maw' ? 4.4 : e.type === 'spitter' ? 2.4 : e.type === 'bloater' ? 2 : e.type === 'skull' ? 2.6 : e.type === 'leaper' ? 4.4 : e.type === 'pyro' ? 2.4 : 5.2;
@@ -1060,7 +1148,54 @@ export function fall(g: Game, e: Enemy, torn = false): Body {
     if (move === 'todR') yaw = back;
     push = move === 'todK' ? 0.6 : 2.4;
   } else move = r < 0.6 ? 'todD' : 'todR';
-  return { who, x: e.x, y: e.y + (e.type === 'leaper' && move !== 'todX' ? arc(e, f.was) : 0), z: e.z, vx: kx * push, vz: kz * push, yaw, move, t: low ? 0.1 : 0, seed: e.seed, down: false, worn: f.bare && !e.def.human, end: e.type === 'skull' ? (move === 'todX' && !e.struck ? BITE_LIE : WISP_LIE) : e.type === 'grunt' || e.type === 'spitter' || e.type === 'bloater' || e.type === 'leaper' || e.type === 'pyro' ? GHOUL_LIE : e.type === 'imp' ? (Math.hypot(e.x - g.x, e.z - g.z) < 1.8 ? UNDERFOOT : IMP_LIE) : undefined };
+  return { who, x: e.x, y: e.y + (e.type === 'leaper' && move !== 'todX' ? arc(e, f.was) : 0), z: e.z, vx: kx * push, vz: kz * push, yaw, move, t: low ? 0.1 : 0, seed: e.seed, down: false, worn: f.bare && !e.def.human, end: e.type === 'skull' ? (move === 'todX' && !e.blown ? BITE_LIE : WISP_LIE) : e.type === 'grunt' || e.type === 'spitter' || e.type === 'bloater' || e.type === 'leaper' || e.type === 'pyro' ? GHOUL_LIE : e.type === 'imp' ? (Math.hypot(e.x - g.x, e.z - g.z) < 1.8 ? UNDERFOOT : IMP_LIE) : undefined };
+}
+
+/** Die Blutschwinge fällt vom Himmel. kx, kz = Richtung des Schlags, ahead = kam er von hinten (> 0)? */
+function plunge(g: Game, e: Enemy, kx: number, kz: number, ahead: number): Body {
+  const f = figureOf(e);
+  const gap = Math.hypot(e.x - g.x, e.z - g.z),
+    r = dice(e.seed, 5);
+  let yaw = f.yaw,
+    push = 1.6,
+    vy = 1.4;
+  let move: MoveName;
+  if (e.blown) {
+    move = 'todX';
+    yaw = Math.atan2(-kz, -kx);
+    push = 2.6;
+    vy = 2.4;
+  } else if (f.bare) {
+    // satt: der Beutel platzt
+    move = 'todS';
+    yaw = Math.atan2(g.z - e.z, g.x - e.x);
+    push = 0.8;
+    g.sfx.play(spill(g.volAt(e.x, e.z)));
+    for (let i = 0; i < 26; i++) {
+      const a = i * 2.4 + e.seed,
+        v = 0.6 + 2.2 * dice(e.seed, i + 20);
+      g.parts.spawn(e.x, e.y + 0.55, e.z, Math.cos(a) * v, 0.4 + 2.2 * dice(e.seed, i + 40), Math.sin(a) * v, 1.1, i % 3 ? 0.045 : 0.075, GORE, 8, 0);
+    }
+  } else if (f.was === S_LEAP) {
+    // im Sturz abgefangen: sie schießt weiter, wohin sie wollte – aber nicht dem Spieler vor die Füße
+    move = 'todM';
+    kx = Math.cos(yaw);
+    kz = Math.sin(yaw);
+    push = clamp((gap - 1.5) * 1.7, 0.3, 4);
+    vy = -1.5;
+  } else if (e.burn > 0) move = 'todK';
+  else if (ahead < -0.35 && r < 0.5) {
+    move = 'todR';
+    yaw = Math.atan2(-kz, -kx);
+  } else {
+    move = r < 0.7 ? 'todK' : 'todD';
+    push = 0.8;
+    // (stecken bleibt sie mit dem Bauch zu ihm: dort sieht man, wie sie sich eingewickelt hat)
+    if (move === 'todD') yaw = Math.atan2(g.z - e.z, g.x - e.x);
+  }
+  // (Nullpunkt dieser Bilder ist der Boden: im Fallen hängt sie knapp darüber, siehe LOW und HEAD in art/blutschwinge.ts)
+  const y = e.y + (move === 'todD' ? 0.42 : 0.53);
+  return { who: BLUTSCHWINGE, x: e.x, y, z: e.z, vx: kx * push, vz: kz * push, vy, yaw, move, t: 0, seed: e.seed, down: false, end: gap < 1.6 && move !== 'todM' ? UNDERFOOT : BAT_LIE };
 }
 
 /** Die Toten: rutschen aus, schlagen auf, liegen, verblassen. */
@@ -1081,15 +1216,23 @@ export function stir(g: Game, bodies: Body[], dt: number): void {
       b.vx *= k;
       b.vz *= k;
     }
+    const F = FALLS[b.who.id][b.move]!;
     // (in der Glut bleibt nichts liegen: er verbrennt)
-    if (!b.burnt && A.hasLava && A.inLava(b.x, b.z)) {
+    if (!b.burnt && !(F.air && !b.down) && A.hasLava && A.inLava(b.x, b.z)) {
       b.burnt = true;
       b.end = Math.min(b.end ?? LIE, b.t + 0.35);
       g.sfx.sizzle(false);
     }
     const y = A.groundAt(b.x, b.z);
-    b.y = b.y > y ? Math.max(y, b.y - 3.5 * dt) : y;
-    const F = FALLS[b.who.id][b.move]!;
+    if (F.air && !b.down) {
+      // die Blutschwinge fällt, bis der Boden kommt: so lange trudelt sie
+      b.vy = Math.max(-6.5, b.vy! - 13 * dt);
+      b.y = Math.max(y, b.y + b.vy * dt);
+      b.floor = y;
+      const [from, count] = F.air;
+      if (b.y <= y) b.t = F.hit / F.fps;
+      else if (b.t * F.fps >= from + count) b.t -= count / F.fps;
+    } else b.y = b.y > y ? Math.max(y, b.y - 3.5 * dt) : y;
     if (b.who === IRRLICHT && F.stone && !b.rang && b.t * F.fps >= F.stone[0]) {
       // die Kerze geht aus: ein Rauchfaden steigt vom Docht
       b.rang = true;
@@ -1158,6 +1301,16 @@ export function stir(g: Game, bodies: Body[], dt: number): void {
           const a = k * 2.4 + b.seed,
             v = 0.5 + 0.8 * dice(b.seed, k + 50);
           g.parts.spawn(b.x + Math.cos(a) * 0.14, b.y + 0.05, b.z + Math.sin(a) * 0.14, Math.cos(a) * v, (dig ? 1.4 : 0.7) + 1.1 * dice(b.seed, k + 70), Math.sin(a) * v, 0.6, 0.04, dig || k % 2 ? LOAM : FLESH, 8, 0.3);
+        }
+        continue;
+      } else if (b.who === BLUTSCHWINGE) {
+        // nasse Haut auf Stein: Blut spritzt; wer pflügt, wirbelt Staub auf
+        const skid = b.move === 'todM';
+        g.sfx.play(skid ? scrape(vol) : b.move === 'todD' ? stick(vol) : flop(vol));
+        for (let k = 0; k < (skid ? 14 : 9); k++) {
+          const a = k * 2.4 + b.seed,
+            v = 0.5 + 0.9 * dice(b.seed, k + 50);
+          g.parts.spawn(b.x + Math.cos(a) * 0.16, b.y + 0.05, b.z + Math.sin(a) * 0.16, Math.cos(a) * v + b.vx * 0.3, 0.7 + 1.1 * dice(b.seed, k + 70), Math.sin(a) * v + b.vz * 0.3, 0.6, 0.038, k % 3 === 0 || (skid && k % 2) ? DIRT : GORE, 7, 0.2);
         }
         continue;
       } else if (b.who === FEUERTEUFEL) {
@@ -1286,6 +1439,29 @@ export function look(r: Renderer, cam: Camera, e: Enemy, time: number, rx: numbe
       n = Math.floor(f.ph * (f.gait ? 8 : 4)) & (f.gait ? 7 : 3);
       if (move === 'seit') n += 8 * f.turns;
     }
+  } else if (e.type === 'bat') {
+    // sie schreit und stößt herab, einmal mit den Zähnen, einmal mit den Krallen voran; ist sie vorbei, fängt sie sich ab
+    const claws = f.blows & 1;
+    if (e.state === S_LEAP) {
+      const gx = cam.x - e.x,
+        gz = cam.z - e.z;
+      move = claws ? 'krallen' : 'sturz';
+      n = e.struck || gx * e.leapX + gz * e.leapZ < 0 ? 5 : gx * gx + gz * gz < SNAP * SNAP ? 4 : e.t < 0.07 ? 0 : 1 + (Math.floor(time * 17 + e.seed) % 3);
+    } else if (f.hurtT > 0) {
+      move = 'treffer';
+      n = f.hurtK * 2 + (f.hurtT < HURT.bs * 0.45 ? 1 : 0);
+    } else if (lost(e)) {
+      move = 'taumel';
+      n = Math.floor(f.ph * 8) & 7;
+    } else if (e.state === S_WINDUP) {
+      move = claws ? 'quer' : 'zielen';
+      n = step(who, move, e.t);
+      if (n > 2) n = 3 + (Math.floor(time * 24 + e.seed) & 1);
+    } else {
+      move = f.gait || 'wache';
+      n = move === 'wirbel' ? Math.min(7, Math.floor((Math.max(0, f.whirl) / ROLL) * 8)) : Math.floor(f.ph * (f.gait ? 8 : 4)) & (f.gait ? 7 : 3);
+      if (move === 'seit') n += 8 * f.turns;
+    }
   } else if (e.type === 'pyro' && (e.state === S_WINDUP || e.state === S_RECOVER) && e.daze <= 0) {
     // er holt sich das Feuer vom Pfahl und stemmt es über den Kopf (oder zieht es hinter die Hüfte) – dort lodert es, bis er wirft – und freut sich
     const low = f.blows & 1;
@@ -1389,12 +1565,12 @@ const tmpL: [number, number, number] = [1, 1, 1];
 export function drawBodies(r: Renderer, cam: Camera, bodies: Body[], rx: number, rz: number): void {
   for (const b of bodies) {
     const F = FALLS[b.who.id][b.move]!;
-    const big = b.who === KOLOSS ? 1.5 : b.who === BRECHER ? 1.4 : b.who === RIPPENMAUL ? 1.25 : b.who === IRRLICHT ? 0.42 : b.who === WICHT ? 0.55 : b.who === FEUERTEUFEL ? 0.8 : 1;
+    const big = b.who === KOLOSS ? 1.5 : b.who === BRECHER ? 1.4 : b.who === RIPPENMAUL ? 1.25 : b.who === IRRLICHT ? 0.42 : b.who === WICHT ? 0.55 : b.who === FEUERTEUFEL ? 0.8 : b.who === BLUTSCHWINGE ? (b.move === 'todS' ? 1.05 : 0.55) : 1;
     const n = stage(F, b.t, b.who.length(b.move));
     const end = b.end ?? LIE;
     let alpha = b.t < end ? 1 : Math.max(0, 1 - (b.t - end) / FADE);
     // (in den Arenen liegt der Boden voll, und auf ihm steht, was man sehen muss: direkt vor den Füßen scheint er durch)
-    if (b.who === GHUL || b.who === KOLOSS || b.who === RIPPENMAUL || b.who === SPEIER || b.who === BLAEHLING || b.who === IRRLICHT || b.who === HAESCHER || b.who === WICHT || b.who === FEUERTEUFEL) alpha *= clamp((Math.hypot(b.x - cam.x, b.z - cam.z) - 0.5) / 1.8, 0.22, 1);
+    if (b.who === GHUL || b.who === KOLOSS || b.who === RIPPENMAUL || b.who === SPEIER || b.who === BLAEHLING || b.who === IRRLICHT || b.who === HAESCHER || b.who === WICHT || b.who === FEUERTEUFEL || b.who === BLUTSCHWINGE) alpha *= clamp((Math.hypot(b.x - cam.x, b.z - cam.z) - 0.5) / 1.8, 0.22, 1);
     r.lights.sample(b.x, b.y + 0.25, b.z, tmpL, 0.2);
     if (b.who === IRRLICHT && F.stone && !b.rang) {
       // solange seine Kerze noch brennt, steht es in ihrem Schein
@@ -1407,6 +1583,13 @@ export function drawBodies(r: Renderer, cam: Camera, bodies: Body[], rx: number,
       tmpL[0] += 0.18;
       tmpL[1] += 0.09;
       tmpL[2] += 0.03;
+    }
+    if (b.who === BLUTSCHWINGE) {
+      // die Blutschwinge glimmt nach, bis sie kalt ist (lebendig: draw/brood.ts)
+      const k = 0.35 + 0.65 * Math.max(0, 1 - b.t);
+      tmpL[0] += 0.26 * k;
+      tmpL[1] += 0.1 * k;
+      tmpL[2] += 0.15 * k;
     }
     calm(tmpL);
     const hat = b.move === 'hut';
@@ -1424,7 +1607,7 @@ export function drawBodies(r: Renderer, cam: Camera, bodies: Body[], rx: number,
     if (hat) {
       const k = (b.who === KOLOSS ? 0.6 : b.who === SPEIER ? 0.31 : 0.42) * Math.min(1, (b.t * F.fps) / F.hit);
       r.shadows.floorDisc(b.x - Math.cos(b.yaw) * k, b.y + 0.01, b.z - Math.sin(b.yaw) * k, 0.17, 0, 0, 0, 0.4 * alpha);
-    } else r.shadows.floorDisc(b.x, b.y + 0.01, b.z, (b.down ? 0.5 : 0.4) * big, 0, 0, 0, (b.down ? 0.5 : 0.55) * alpha);
+    } else r.shadows.floorDisc(b.x, (b.down ? b.y : (b.floor ?? b.y)) + 0.01, b.z, (b.down ? 0.5 : 0.4) * big, 0, 0, 0, (b.down ? 0.5 : 0.55) * alpha);
     put(r, cam, pick(b.who, r, cam, b.x, b.z, b.yaw, b.move, n, rx, rz, b.worn), rx, rz, b.x, b.y, b.z, tmpL, WHITE, alpha, 0.3 * Math.max(0, 1 - b.t * 9), 0);
   }
 }
@@ -1444,15 +1627,16 @@ const CHAIN: Record<string, Partial<Record<MoveName, [MoveName, number][]>>> = {
   ha: { hoch: [['hoch', 0.45], ['hieb', 1.05], ['bereit', 0.8]] },
   wi: { hoch: [['hoch', 0.2], ['hieb', 0.5], ['bereit', 0.8]] },
   ft: { feuer: [['zielen', 0.55], ['feuer', 0.6], ['bereit', 1.1]], quer: [['quer', 0.55], ['schwung', 0.6], ['bereit', 1.1]] },
+  bs: { zielen: [['zielen', 0.6], ['sturz', 0.8], ['bereit', 0.8]], quer: [['quer', 0.6], ['krallen', 0.8], ['bereit', 0.8]] },
 };
 
-/** Im Zoo (?zoo=schuetze, schlaeger, soeldner, gardist, brecher, ghul, koloss, rippenmaul, speier, blaehling, irrlicht, haescher, wicht, feuerteufel): führt eine Bewegung in Schleife vor und dreht sich dabei langsam. */
+/** Im Zoo (?zoo=schuetze, schlaeger, soeldner, gardist, brecher, ghul, koloss, rippenmaul, speier, blaehling, irrlicht, haescher, wicht, feuerteufel, blutschwinge): führt eine Bewegung in Schleife vor und dreht sich dabei langsam. */
 function parade(who: Figur, r: Renderer, cam: Camera, e: Enemy, f: Figure, time: number, rx: number, rz: number): Look {
   const m = f.demo as MoveName;
   const toCam = Math.atan2(cam.z - e.z, cam.x - e.x);
   const spin = toCam + (who.dirs(m) === 3 ? 0 : time * 0.5);
   // (Söldner, Brecher, Ghul, Koloss, Rippenmaul, Speier, Blähling, Häscher und Feuerteufel sind die halbe Zeit angeschlagen, der Wicht ebenso lang einäugig)
-  const worn = (who === BRECHER || who === SOELDNER || who === GHUL || who === KOLOSS || who === RIPPENMAUL || who === SPEIER || who === BLAEHLING || who === HAESCHER || who === WICHT || who === FEUERTEUFEL) && m !== 'wache' && m !== 'gehen' && Math.floor((time + e.seed) / 4.4) % 2 === 1;
+  const worn = (who === BRECHER || who === SOELDNER || who === GHUL || who === KOLOSS || who === RIPPENMAUL || who === SPEIER || who === BLAEHLING || who === HAESCHER || who === WICHT || who === FEUERTEUFEL || who === BLUTSCHWINGE) && m !== 'wache' && m !== 'gehen' && Math.floor((time + e.seed) / 4.4) % 2 === 1;
   const show = (move: MoveName, n: number, yaw = spin): Look => pick(who, r, cam, e.x, e.z, yaw, move, n, rx, rz, worn);
   const chain = CHAIN[who.id]?.[m];
   if (chain) {
@@ -1472,6 +1656,13 @@ function parade(who: Figur, r: Renderer, cam: Camera, e: Enemy, f: Figure, time:
     // (seine Flügel schlagen auch auf Wache, ebenso das Rückgrat des Irrlichts; zur Seite legt er sich mal nach links, mal nach rechts)
     n = Math.floor(time * (who === IRRLICHT ? FLIT : BEAT) * 8) & 7;
     const c = (time + e.seed) % 6;
+    return show(m, m === 'seit' ? n + (c < 3 ? 0 : 8) : m !== 'wache' ? n : c > 4.8 ? (c > 5.4 ? 5 : 4) : n >> 1);
+  }
+  if (who === BLUTSCHWINGE && m !== 'treffer') {
+    // (die Flügel schlagen immer; in der Kurve hat sie ihn mal links, mal rechts)
+    const c = (time + e.seed) % 6;
+    if (m === 'wirbel') return c % 1.5 < ROLL ? show(m, Math.floor(((c % 1.5) / ROLL) * 8)) : show('rennen', Math.floor(time * FLAP * 8) & 7);
+    n = Math.floor(time * (m === 'flucht' ? FLAP_HARD : m === 'taumel' ? FLAP_LOST : FLAP) * 8) & 7;
     return show(m, m === 'seit' ? n + (c < 3 ? 0 : 8) : m !== 'wache' ? n : c > 4.8 ? (c > 5.4 ? 5 : 4) : n >> 1);
   }
   if (m === 'feuer') {

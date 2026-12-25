@@ -9,7 +9,7 @@ import { params } from '../params';
 import { armTest, testBrood, testCore, testWave } from './switches';
 
 /** Wer im Zoo was vorführt */
-const STAGE: Record<string, { type: 'thug' | 'gunner' | 'merc' | 'trooper' | 'heavy' | 'grunt' | 'brute' | 'maw' | 'spitter' | 'bloater' | 'skull' | 'leaper' | 'imp' | 'pyro'; back: MoveName[]; front: MoveName[] }> = {
+const STAGE: Record<string, { type: 'thug' | 'gunner' | 'merc' | 'trooper' | 'heavy' | 'grunt' | 'brute' | 'maw' | 'spitter' | 'bloater' | 'skull' | 'leaper' | 'imp' | 'pyro' | 'bat'; back: MoveName[]; front: MoveName[] }> = {
   schuetze: { type: 'gunner', back: ['wache', 'gehen', 'rennen', 'seit', 'vor'], front: ['feuer', 'treffer', 'todR', 'todK', 'todD', 'todX'] },
   schlaeger: { type: 'thug', back: ['wache', 'gehen', 'rennen'], front: ['hoch', 'quer', 'treffer', 'todR', 'todS', 'todD', 'todX'] },
   soeldner: { type: 'merc', back: ['wache', 'gehen', 'rennen', 'vor'], front: ['feuer', 'hoch', 'treffer', 'todK', 'todR', 'todD', 'todX'] },
@@ -24,6 +24,7 @@ const STAGE: Record<string, { type: 'thug' | 'gunner' | 'merc' | 'trooper' | 'he
   haescher: { type: 'leaper', back: ['wache', 'gehen', 'rennen', 'seit', 'treffer'], front: ['hoch', 'todR', 'todK', 'todS', 'todM', 'todX'] },
   wicht: { type: 'imp', back: ['wache', 'gehen', 'rennen', 'treffer'], front: ['hoch', 'todR', 'todK', 'todS', 'todX'] },
   feuerteufel: { type: 'pyro', back: ['wache', 'gehen', 'rennen', 'seit', 'flucht', 'wirbel', 'treffer'], front: ['feuer', 'quer', 'todR', 'todK', 'todS', 'todM', 'todX'] },
+  blutschwinge: { type: 'bat', back: ['wache', 'gehen', 'rennen', 'seit', 'flucht', 'wirbel', 'taumel'], front: ['zielen', 'quer', 'todR', 'todK', 'todD', 'todS', 'todM', 'todX'] },
 };
 
 export function fillZoo(g: Game): void {
@@ -39,20 +40,20 @@ export function fillZoo(g: Game): void {
     // ?zoo=wichte: ein Rudel Wichte und zwei Feuerteufel
     (['imp', 'imp', 'imp', 'imp', 'imp', 'pyro', 'pyro'] as const).forEach((t, i) => g.brood.spawn(t, s.x - 3.3 + (i > 4 ? 4.4 + (i - 5) * 1.5 : i * 0.85), s.z - (i > 4 ? 4.2 : 3.6)));
   } else if (params.get('zoo') === 'schwarm') {
-    // ?zoo=schwarm: sechs Blutschwingen – drei im Flügelschlag, eine im Schrei, eine im Sturz, eine benommen
+    // ?zoo=schwarm: sechs Blutschwingen – drei im Kreisen, eine im Schrei, eine im Sturz, eine benommen
     for (let i = 0; i < 6; i++) g.brood.spawn('bat', s.x - 3.5 + i * 1.4, s.z - 4.4);
   } else if (params.get('zoo') === 'bande') {
     // ?zoo=bande: die Besatzung des Turms – alle fünf im Lauf, davor dieselben im Anschlag
     (['thug', 'gunner', 'merc', 'trooper', 'heavy', 'thug', 'gunner', 'merc', 'trooper', 'heavy'] as const).forEach((t, i) => g.brood.spawn(t, s.x + ((i % 5) - 2) * (i > 4 ? 1.5 : 1.9), s.z - (i > 4 ? 3.7 : 5.8)));
   } else if (params.get('zoo')! in STAGE) {
-    // ?zoo=schuetze, schlaeger, soeldner, gardist, brecher, ghul, koloss, rippenmaul, speier, blaehling, irrlicht, haescher, wicht, feuerteufel: einer von ihnen führt alles vor, was er kann – hinten Wache und Gang, vorn Schlag oder Feuer, Treffer und seine Tode
+    // ?zoo=schuetze, schlaeger, soeldner, gardist, brecher, ghul, koloss, rippenmaul, speier, blaehling, irrlicht, haescher, wicht, feuerteufel, blutschwinge: einer von ihnen führt alles vor, was er kann – hinten Wache und Gang, vorn Schlag oder Feuer, Treffer und seine Tode
     const { type, back, front } = STAGE[params.get('zoo')!];
     // (Rippenmaul, Koloss, Speier, Blähling und Häscher brauchen mehr Platz: Hörner und lange Arme, der Stein, die Flügel, der Bauch, vier Beine; Irrlicht und Wicht sind klein und stehen näher)
     const wide = (type === 'skull' || type === 'imp' ? 5.4 : type === 'maw' ? 6.9 : type === 'brute' || type === 'spitter' || type === 'bloater' || type === 'leaper' ? 7.4 : 6.5) / (front.length - 1);
     [...back, ...front].forEach((m, i) => {
       const hind = i < back.length;
       const n = hind ? i - (back.length - 1) / 2 : i - back.length - (front.length - 1) / 2;
-      const e = g.brood.spawn(type, s.x + n * (hind ? wide * (type === 'pyro' ? 1.4 : 1.7) : wide), s.z - (hind ? 5.6 : 3.9) - (type === 'heavy' ? 0.5 : type === 'brute' || type === 'spitter' || type === 'bloater' ? 0.4 : type === 'skull' || type === 'imp' ? -0.7 : 0));
+      const e = g.brood.spawn(type, s.x + n * (hind ? wide * (type === 'pyro' || type === 'bat' ? 1.4 : 1.7) : wide), s.z - (hind ? 5.6 : 3.9) - (type === 'heavy' ? 0.5 : type === 'brute' || type === 'spitter' || type === 'bloater' ? 0.4 : type === 'skull' || type === 'imp' ? -0.7 : 0));
       figureOf(e).demo = m;
       e.seed = i * 0.4;
     });
@@ -84,6 +85,9 @@ export function fillZoo(g: Game): void {
     o.e.z = o.z;
     o.e.state = 1;
     o.e.act = 0;
+    // (Blutschwingen: hinten hoch in der Luft, vorn auf Augenhöhe, die Toten am Boden)
+    const m = o.e.type === 'bat' ? figureOf(o.e).demo : '';
+    if (m) o.e.y = g.arena.groundAt(o.x, o.z) + (m.startsWith('tod') ? -o.e.def.fly : STAGE.blutschwinge.back.includes(m) ? 1.25 : 0.35);
   }
   if (schwarm) {
     // fürs Bild: jede in ihrer Pose und in einer Höhe, in der man sie sieht

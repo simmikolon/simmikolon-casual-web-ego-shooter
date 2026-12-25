@@ -461,7 +461,7 @@ oben kommt:
 
 | Monster | ab Welle | Eigenheit | Antwort |
 | --- | --- | --- | --- |
-| Blutschwinge | 3 | eine Fledermaus der Hölle: blutrote Schwingen, glimmende Augen, ein Rachen voller Zähne. Sie kommt zu fünft und aus keiner Pforte – der Schwarm senkt sich flatternd vom Himmel herab, am liebsten vor den eigenen Augen, und kreist dann gut zwei Schritt über dem Boden um den Spieler, jede auf ihrer eigenen Bahn. Reihum bleibt eine in der Luft stehen, bäumt sich auf und schreit (ihr Rachen glüht auf) – eine halbe Sekunde später stößt sie in gerader Linie herab, dorthin, wo man gleich steht (9,5 Schritt je Sekunde; man selbst läuft 5,4). Ihr Biss kostet 8 Leben. Schreit oder stößt eine außerhalb des Bildes oder über dem Bildrand, blinkt ein blutroter Pfeil in ihre Richtung | beim Schrei die Richtung wechseln oder springen: sie schießt vorbei und flattert danach gut eine Sekunde benommen in Kopfhöhe – leichte Beute. Besser noch: sie im Sturz abschießen (`ABGEFANGEN!`, doppelte Punkte). Ein Treffer genügt, auch solange sie kreist |
+| Blutschwinge | 3 | eine ausgehungerte Fledermaus der Hölle mit blutroten Schwingen (siehe unten). Sie kommt zu fünft und aus keiner Pforte – der Schwarm senkt sich flatternd vom Himmel herab, am liebsten vor den eigenen Augen, und kreist dann gut zwei Schritt über dem Boden um den Spieler, jede auf ihrer eigenen Bahn. Reihum bleibt eine in der Luft stehen, reißt die Schwingen auf und schreit (ihr Rachen glüht auf) – eine halbe Sekunde später stößt sie in gerader Linie herab, dorthin, wo man gleich steht (9,5 Schritt je Sekunde; man selbst läuft 5,4). Ihr Biss kostet 8 Leben. Schreit oder stößt eine außerhalb des Bildes oder über dem Bildrand, blinkt ein blutroter Pfeil in ihre Richtung | beim Schrei die Richtung wechseln oder springen: sie schießt vorbei und flattert danach gut eine Sekunde benommen in Kopfhöhe – leichte Beute. Besser noch: sie im Sturz abschießen (`ABGEFANGEN!`, doppelte Punkte). Ein Treffer genügt, auch solange sie kreist |
 
 - **Sie fliegen wirklich.** Blutschwingen ziehen über Mäuerchen, Altar und
   Kisten, über Glut und Wasser hinweg, halten sich über dem Kopf dessen, der
@@ -486,9 +486,9 @@ oben kommt:
 - **Kleinvieh mit einer Ausnahme:** Blutschwingen tragen kein Mal und geben von
   allem nur einen Bruchteil (6 Punkte, 0,3 Seelen, ein Viertel der Nachladung
   für den Kern). Aber sie haben sich vollgesogen: ab und zu lässt eine ein
-  Herz fallen – halb so oft wie ein Ghul. Getroffene trudeln zu Boden.
+  Herz fallen – halb so oft wie ein Ghul.
 
-Neun aus der Brut sind gezeichnet wie die Bande im Turm: Man sieht sie von allen
+Zehn aus der Brut sind gezeichnet wie die Bande im Turm: Man sieht sie von allen
 Seiten, und wer fällt, bleibt liegen. Der erste ist **der Ghul**, das
 gewöhnliche Fußvolk ab Welle 1 (`?zoo=ghul`): ein Leichenfresser ohne Haut, mit
 blanken Rippen, einem Schädel, dessen Kiefer viel zu weit aufgeht, und Fetzen
@@ -657,7 +657,31 @@ hat, trägt er auf dem Rücken, und dessen Spitze lodert wie eine Fackel.
   der Länge nach hin. Wer ihn erwischt, während er den Ball über dem Kopf hält, dem
   zeigt er, was damit geschieht: Er lässt ihn fallen, auf sich selbst.
 
-Der neunte ist **das Rippenmaul**:
+Die neunte ist **die Blutschwinge** (`?zoo=blutschwinge`), ab Welle 3 am Himmel. Unter
+dem Dach des Beinhauses hingen sie zu Hunderten und haben auf Gäste gewartet, aber es
+kamen nur noch welche ohne Blut. Jetzt sind sie nur Haut und Knochen: ein Rippenkasten
+im grauen Pelz, darunter ein leerer Beutel, wo einmal der Bauch war, Ohren wie Segel,
+ein Dorn auf der Nase und Fänge, die nicht mehr ins Maul passen. Die Schwingen sind
+ledern und eingerissen, und von unten scheint es blutrot hindurch.
+
+- **Man sieht sie so, wie sie fliegt:** von unten, wenn sie über einem kreist, von der
+  Seite in der Kurve und von hinten, wenn sie davonzieht. Den Kopf hält sie dabei immer
+  zum Spieler gedreht, und kehrt sie um, macht sie eine Rolle.
+- **Zweimal derselbe Schrei, zweimal ein anderes Bild:** Einmal reißt sie die Schwingen
+  auf, so weit sie kann, legt sie an und kommt mit den Zähnen voran. Beim nächsten Mal
+  hüllt sie sich ein wie in einen Umhang, schlägt ihn auseinander und kommt mit den
+  Krallen.
+- **Man sieht, wer schon gebissen hat:** Der Beutel ist prall und rot, sie leckt sich im
+  Davonfliegen das Maul, und von da an tropft sie. Verfehlt sie einen, taumelt sie im
+  Kreis und weiß nicht mehr, wo oben ist.
+- **Sie fällt vom Himmel, so tief es eben ist:** Mal kippt sie auf den Rücken und klatscht
+  auf wie ein nasses Tuch. Mal ist ein Flügel hin, dann kreiselt sie herunter wie ein
+  Ahornsamen und kriecht unten noch ein Stück auf den Handgelenken. Mal wickelt sie sich
+  ein, wie sie unter dem Dach geschlafen hat, und bleibt mit dem Nasendorn im Boden
+  stecken. Im Sturz erwischt, pflügt sie durch den Staub und überschlägt sich. Eine satte
+  platzt, und eine Explosion reißt ihr die Flügel ab, die für sich allein heruntersegeln.
+
+Der zehnte ist **das Rippenmaul**:
 
 | Monster | ab Welle | Eigenheit | Antwort |
 | --- | --- | --- | --- |
@@ -1694,7 +1718,7 @@ src/
   touchpad.ts      Touch-Steuerung für Mobilgeräte (Stick, Zielfläche, Knöpfe)
   audio.ts         Effekte + adaptive Musik
   klang/           Klänge, die eine eigene Datei haben: pistole.ts, flinte.ts, munition.ts, ghul.ts, koloss.ts,
-                   rippenmaul.ts, speier.ts, blaehling.ts, irrlicht.ts, haescher.ts, wicht.ts, feuerteufel.ts
+                   rippenmaul.ts, speier.ts, blaehling.ts, irrlicht.ts, haescher.ts, wicht.ts, feuerteufel.ts, blutschwinge.ts
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu die Modelle
                    der Uzis und der Sonderwaffen und Rahmen und Glas des Helm-Visiers;
                    turm.ts: die Sprites des Turmsturms (Kugeln, Schiebetür, Requisiten)
@@ -1704,7 +1728,7 @@ src/
                    puppe.ts: Gliederpuppen, aus denen Pixelbilder werden; figur.ts: ihr Skelett, die Haltungen und
                    Bewegungen; schlaeger.ts, schuetze.ts, soeldner.ts, gardist.ts, brecher.ts: Kleidung, Waffe und Posen der Bande;
                    ghul.ts, koloss.ts, speier.ts, blaehling.ts, irrlicht.ts, haescher.ts (vier Beine, eigenes Skelett), wicht.ts,
-                   feuerteufel.ts (samt Feuerball), rippenmaul.ts (samt Schlacke): ... und die aus den Arenen;
+                   feuerteufel.ts (samt Feuerball), blutschwinge.ts (Flughaut, eigenes Skelett), rippenmaul.ts (samt Schlacke): ... und die aus den Arenen;
                    vorlage.ts: die Vorlage für neue Figuren (nicht im Spiel)
     waffen/        was der Spieler im Turm in Händen hält: bank.ts (Zeichner), fleisch.ts und hand.ts (Hände), waffe.ts
                    (Bewegungen), feuer.ts (Mündungsfeuer, Rauch, Hülse), adler.ts und adler-ablauf.ts (die Pistole),
@@ -1898,7 +1922,11 @@ Bildrand (`aloft()`, `BAT_STEEP`). Damit das kein Versteck wird, hält `step()`
 die Bahn weiter außen, und von dort oben stößt keine gleich herab
 (`BAT_BLIND`). Wo ein Schwarm einfällt, wählt `swoopIn()` – ohne Pforte, mit
 Platz nach oben, freier Flugbahn und möglichst vor den Augen des Spielers;
-`Game.bat.stoops` speist die Warnpfeile im HUD. Anders als die Wichte sind die
+`Game.bat.stoops` speist die Warnpfeile im HUD. Gezeichnet ist sie in
+`src/art/blutschwinge.ts`: Die Flughaut ist ein eigener Körper der Puppe (`skin` in
+`puppe.ts`), und weil man sie von unten sieht, hat ihre `Figur` für jede Bewegung einen
+eigenen Blickwinkel. Wer sie im Flug trifft, sieht sie wirklich fallen (`air` in
+`FALLS`, `draw/bande.ts`). Anders als die Wichte sind die
 Blutschwingen keine Beigabe: ein Schwarm kostet den Regisseur so viel wie
 zweieinhalb Ghule und verbraucht einen vollen Takt. Damit er dafür nicht auch
 deren Herzen kostet, lässt jede Blutschwinge halb so oft eines fallen wie ein
@@ -1914,9 +1942,9 @@ viel austeilt. Seine Bisse, knapp 3 Leben je Minute, kommen dort zum übrigen
 Schaden hinzu. In der Krypta (454 s gegen 460 s) und den anderen Arenen
 bleibt der Unterschied innerhalb der Streuung. Von rund 33 Stößen je
 Templer-Partie trifft ihn jeder vierzehnte, knapp die Hälfte fängt er im
-Sturz ab; ohne den Sprung trifft etwa jeder sechste. Ihre Sprites stehen in
-`src/art/schwarm.ts`, ihre Klänge (`flutter()`, `screech()`, `stoop()`,
-`batDie()`) in `src/audio.ts`.
+Sturz ab; ohne den Sprung trifft etwa jeder sechste. Ihre Klänge stehen in
+`src/audio.ts` (`flutter()`, `screech()`, `stoop()`, `batDie()`) und in
+`src/klang/blutschwinge.ts` (schlucken, aufschlagen, platzen).
 
 Ein Schwierigkeitsgrad ist eine Zeile in `DIFFICULTIES`
 (`src/game/difficulty.ts`): Leben und Lebenslichter zu Beginn, dazu Faktoren
@@ -2118,8 +2146,8 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
 - `?zoo` – stellt alle Monster und jede Beute nebeneinander auf (`?zoo=neu`: Häscher, Schemen,
   Unke, Glöckner, die drei Gallerte und der Langfinger; `?zoo=grauen`: Wiedergänger – einer
   davon als Haufen Gebein –, Alb (enttarnt), Basilisk, Klageweib und Schinder; `?zoo=wichte`: ein
-  Rudel Wichte und zwei Feuerteufel; `?zoo=schwarm`: sechs Blutschwingen – drei im Flügelschlag,
-  eine im Schrei, eine im Sturz, eine benommen; `?zoo=ghul`, `?zoo=koloss`, `?zoo=speier`, `?zoo=blaehling`, `?zoo=irrlicht`, `?zoo=haescher`, `?zoo=wicht`, `?zoo=feuerteufel`, `?zoo=rippenmaul`: einer davon in allen
+  Rudel Wichte und zwei Feuerteufel; `?zoo=schwarm`: sechs Blutschwingen – drei im Kreisen,
+  eine im Schrei, eine im Sturz, eine benommen; `?zoo=ghul`, `?zoo=koloss`, `?zoo=speier`, `?zoo=blaehling`, `?zoo=irrlicht`, `?zoo=haescher`, `?zoo=wicht`, `?zoo=feuerteufel`, `?zoo=blutschwinge`, `?zoo=rippenmaul`: einer davon in allen
   Bewegungen; `?zoo=lord`: dazu der Fürst,
   `?zoo=male`: jedes mit einem Mal, `?zoo=glut`: Glutsäulen in vier Stadien,
   `?zoo=blitz`: die Male der Blitze in vier Stadien,

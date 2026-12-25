@@ -6,7 +6,7 @@
 // jedes erst, wenn man es braucht. Jedes gibt es zweimal: in voller Größe für die Nähe und halb so groß für die Ferne,
 // wo es sonst flimmern würde. Welches wann zu sehen ist, steht in game/draw/bande.ts.
 import { Pix, ramp, type Col } from '../gfx/pix';
-import { add, cross, joint, mix, mul, noise, norm, project, rot, times, turn, type M3, type Puppet, type Spot, type V3 } from './puppe';
+import { add, cross, joint, mix, mul, noise, norm, project, rot, TILT, times, turn, type M3, type Puppet, type Spot, type V3 } from './puppe';
 
 /** Bildpunkte je Einheit der Welt in voller Größe */
 export const SCALE = 64;
@@ -418,6 +418,9 @@ export type MoveName =
   | 'ball'
   | 'flucht'
   | 'wirbel'
+  | 'sturz'
+  | 'krallen'
+  | 'taumel'
   | 'hut';
 /** Eine Bewegung: aus welchen Richtungen es sie gibt und ihre Bilder. */
 export interface Move {
@@ -464,6 +467,8 @@ export class Figur {
     readonly stride: Partial<Record<MoveName, number>>,
     private readonly moves: () => Partial<Record<MoveName, Move>>,
     private readonly dress: (q: Pose) => Puppet,
+    /** unter welchem Winkel man auf ihn schaut (Grad, sonst TILT: leicht von oben) – wer hoch fliegt, zeigt den Bauch */
+    private readonly tilt: (move: MoveName) => number = () => TILT,
   ) {}
 
   /** alle Bewegungen, die er kennt */
@@ -490,8 +495,9 @@ export class Figur {
     if (!doll) dolls.set(q, (doll = this.dress(worn ? { ...q, worn: 1 } : q)));
     const s = far ? 0.5 : 1;
     const a = angles(m.dirs)[dir];
-    const o = doll.draw(a, s);
-    const at = project(doll.muzzle, a, s);
+    const tilt = this.tilt(move);
+    const o = doll.draw(a, s, tilt);
+    const at = project(doll.muzzle, a, s, tilt);
     return { name: this.key(move, dir, f, far, worn), w: o.pix.w, h: o.pix.h, ax: o.ax, ay: o.ay, mx: o.ax + at[0], my: o.ay - at[1], ppu: SCALE * s, pix: o.pix };
   }
 

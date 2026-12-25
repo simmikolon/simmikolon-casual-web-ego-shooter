@@ -130,6 +130,7 @@ export class Brood {
       leapT: 0,
       leapD: 1,
       struck: false,
+      blown: false,
       fuse: type === 'wraith' ? rand(1.4, 2.8) : type === 'flayer' ? rand(1.5, 3.5) : 0,
       acid: 0,
       toxic: false,

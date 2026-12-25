@@ -24,7 +24,6 @@ const FRENZY_TINT: RGB = [1.1, 0.74, 0.5];
 /** Von Raureif überzogen: Ton dessen, was erstarrt ist (brood.slowOf) */
 const FROST_TINT: RGB = [0.6, 0.82, 1.15];
 /** Der Flügelschlag der Blutschwinge: oben, gestreckt, unten, gestreckt */
-const BAT_FLAP = ['bat0', 'bat1', 'bat2', 'bat1'] as const;
 /** Laservisier der Schützen im Turm, Mündungsfeuer */
 const LASER: RGB = [1, 0.1, 0.08];
 const MUZZLE: RGB = [1, 0.74, 0.3];
@@ -139,22 +138,6 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       else if (e.act === 1 && e.state === S_RECOVER) name = 'flayerC';
     } else if (e.type === 'basilisk' || e.type === 'banshee') {
       if (e.state === S_RECOVER && e.t < 0.3) name = d.attack;
-    } else if (e.type === 'bat') {
-      if (e.state === S_LEAP) name = 'batD';
-      else if (e.state === S_DYING) {
-        // getroffen: sie überschlägt sich im Fallen
-        name = 'bat2';
-        flip = (Math.floor(e.t * 16) & 1) === 1;
-        sw = 0.82;
-      } else if (e.state === S_WINDUP) {
-        // sie bäumt sich auf und zittert vor dem Stoß
-        const k = Math.min(1, e.t / d.windup);
-        sw = 1 + 0.05 * k * Math.sin(time * 70 + e.seed);
-        sh = 1 + 0.08 * k;
-      } else if (e.state === S_RECOVER && !e.struck) {
-        // verfehlt: sie flattert hektisch auf der Stelle
-        name = Math.floor(time * 17 + e.seed) & 1 ? 'bat0' : 'bat2';
-      } else name = BAT_FLAP[Math.floor(e.anim * d.animRate) & 3];
     }
     if (e.state === S_SPAWN && e.type === 'revenant' && e.lives === 0) {
       // das Gebein fügt sich zusammen: er richtet sich aus dem Haufen auf
@@ -279,14 +262,11 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       tmpL[2] += 0.05;
     } else if (e.type === 'bat' && e.state !== S_DYING) {
       // im Dunkel unter der Decke soll man sie kreisen sehen: sie glimmt blutrot aus sich heraus
-      tmpL[0] += 0.26;
-      tmpL[1] += 0.1;
-      tmpL[2] += 0.15;
-      if (e.state === S_WINDUP) {
-        // der Schrei: ihr Rachen glüht auf – jetzt zur Seite, oder schieß sie ab!
-        const k = Math.min(1, e.t / d.windup);
-        r.add.disc(rx, rz, e.x, y + d.h * 0.42, e.z, 0.16 + 0.16 * k, WINE[0], WINE[1], WINE[2], (0.12 + 0.2 * k) * (0.75 + 0.25 * Math.sin(time * 50 + e.seed)));
-      } else if (e.state === S_LEAP) r.add.disc(rx, rz, e.x, y + d.h * 0.42, e.z, 0.26, WINE[0], WINE[1], WINE[2], 0.2);
+      // (in der Ferne stärker: vor dem Nachthimmel ist sie klein und dunkel)
+      const k = 1 + 0.75 * clamp((camDist - 2) / 3.5, 0, 1);
+      tmpL[0] += 0.26 * k;
+      tmpL[1] += 0.11 * k;
+      tmpL[2] += 0.16 * k;
     } else if (e.type === 'spitter' && e.state !== S_DYING) {
       // grauer Stein ginge im Dunkeln unter: die Galle in ihm leuchtet ihn von innen an
       tmpL[0] += 0.13;
@@ -407,7 +387,14 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
         const m = muzzleOf(cam, man, rx, rz, e.x, y + lift, e.z);
         r.add.disc(rx, rz, m.x, m.y, m.z, 0.14 + 0.14 * k, 1, 0.42, 0.08, (0.06 + 0.13 * k * k) * (k > 0.6 ? 0.8 + 0.2 * Math.sin(time * 50) : 1));
       }
-    } else if (man && e.fuse > 0) {
+    } else if (man && e.type === 'bat') {
+      // der Schrei: ihr Rachen glüht auf – jetzt zur Seite, oder schieß sie ab!
+      if ((e.state === S_WINDUP || e.state === S_LEAP) && camDist > 1.2) {
+        const k = e.state === S_WINDUP ? Math.min(1, e.t / d.windup) : 1;
+        const m = muzzleOf(cam, man, rx, rz, e.x, y + lift, e.z);
+        r.add.disc(rx, rz, m.x, m.y, m.z, 0.14 + 0.14 * k, WINE[0], WINE[1], WINE[2], (0.08 + 0.1 * k) * (0.75 + 0.25 * Math.sin(time * 50 + e.seed)));
+      }
+    } else if (man && d.human && e.fuse > 0) {
       // Mündungsfeuer: das Feuer steht im Bild, hier nur sein Hof
       const m = muzzleOf(cam, man, rx, rz, e.x, y, e.z);
       // (die Uzis rattern: ein kleiner, matter Hof, sonst sähe man vom Gardisten nur noch Feuer)

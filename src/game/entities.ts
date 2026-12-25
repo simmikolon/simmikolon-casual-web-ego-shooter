@@ -73,6 +73,8 @@ export interface Enemy {
   leapT: number;
   leapD: number;
   struck: boolean;
+  /** zuletzt war es eine Druckwelle oder Explosion, die es traf: so fällt es dann auch (nur fürs Bild) */
+  blown: boolean;
   /**
    * Schemen: Zeit bis zum nächsten Huschen. Langfinger: Zeit, bis er entwischt. Alb: so lange ist er
    * noch enttarnt. Basilisk: so lange hat er den Spieler beim Starren nicht gesehen. Schinder: Zeit

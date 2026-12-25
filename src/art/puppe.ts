@@ -92,7 +92,7 @@ export interface Spot {
 export type Tex = (s: Spot) => Col | void;
 
 interface Part {
-  /** 0 = Ellipsoid, 1 = Quader, 2 = Röhre längs z, 3 = Glied */
+  /** 0 = Ellipsoid, 1 = Quader, 2 = Röhre längs z, 3 = Glied, 4 = Haut */
   kind: number;
   c: V3;
   m: M3;
@@ -106,6 +106,8 @@ interface Part {
   r0: number;
   r1: number;
   clip?: (x: number, y: number, z: number) => boolean;
+  /** Haut: die Enden der beiden Knochen, zwischen denen sie hängt, wie sie sich bläht, wie weit ihr Saum einschwingt, welches Stück der Zeichnung */
+  web?: { a1: V3; b0: V3; b1: V3; belly: V3; cut: number; from: number; to: number };
 }
 
 export interface PartOpt {
@@ -130,10 +132,8 @@ export interface Shot2D {
   ay: number;
 }
 
-/** Blick von oben herab */
-export const TILT = (13 * Math.PI) / 180;
-const CT = Math.cos(TILT),
-  ST = Math.sin(TILT);
+/** Blick von oben herab (Grad); wer hoch über dem Spieler fliegt, wird mit einem negativen Winkel gezeichnet: von unten */
+export const TILT = 13;
 const LIGHT = norm([-0.48, 0.74, 0.5]);
 /** Leinwand: so weit reicht sie um den Fußpunkt (volle Größe) */
 const LEFT = 112,
@@ -176,10 +176,12 @@ export function blend(a: Col, b: Col, k: number): Col {
 }
 
 /** Ort im Bild (rechts, oben) gegenüber dem Fußpunkt */
-export function project(p: V3, yaw: number, s: number): [number, number] {
+export function project(p: V3, yaw: number, s: number, tilt = TILT): [number, number] {
   const a = (yaw * Math.PI) / 180,
     ca = Math.cos(a),
-    sa = Math.sin(a);
+    sa = Math.sin(a),
+    CT = Math.cos((tilt * Math.PI) / 180),
+    ST = Math.sin((tilt * Math.PI) / 180);
   return [(p[0] * ca + p[2] * sa) * s, (p[0] * sa * ST + p[1] * CT - p[2] * ca * ST) * s];
 }
 
@@ -217,11 +219,23 @@ export class Puppet {
     this.parts.push({ kind: 3, c: a, b, m: along(a, b, front), h: [1, 1, 1], ramp, r0, r1, group: opt.group ?? this.parts.length + 100, tex: opt.tex, clip: opt.clip });
   }
 
-  /** Zeichnet die Puppe, um `yaw` Grad gewandt (0 = sie schaut den Betrachter an, 90 = nach rechts aus dem Bild). `s` = Maßstab. */
-  draw(yaw: number, s: number): Shot2D {
+  /**
+   * Dünne Haut, gespannt zwischen den Knochen a0–a1 und b0–b1 (Flügel, Ohren). `belly` = so weit bläht sie sich in der Mitte, `cut` = so tief
+   * schwingt der freie Saum zwischen a1 und b1 ein (Anteil der Länge). Sie hat zwei Seiten, und das Licht scheint hindurch. Ihre Zeichnung
+   * bekommt x = 0..1 vom Ansatz zum Saum (bei einem Teilstück von `from` bis `to`), y = 0..1 von a nach b, z = 1 oder -1 je nach Seite.
+   */
+  skin(a0: V3, a1: V3, b0: V3, b1: V3, belly: V3, cut: number, ramp: Col[], opt: PartOpt & { from?: number; to?: number } = {}): void {
+    const m: M3 = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+    this.parts.push({ kind: 4, c: a0, m, h: [1, 1, 1], ramp, r0: 0, r1: 0, group: opt.group ?? this.parts.length + 100, tex: opt.tex, clip: opt.clip, web: { a1, b0, b1, belly, cut, from: opt.from ?? 0, to: opt.to ?? 1 } });
+  }
+
+  /** Zeichnet die Puppe, um `yaw` Grad gewandt (0 = sie schaut den Betrachter an, 90 = nach rechts aus dem Bild). `s` = Maßstab, `tilt` = Blick von oben. */
+  draw(yaw: number, s: number, tilt = TILT): Shot2D {
     const a = (yaw * Math.PI) / 180,
       ca = Math.cos(a),
-      sa = Math.sin(a);
+      sa = Math.sin(a),
+      CT = Math.cos((tilt * Math.PI) / 180),
+      ST = Math.sin((tilt * Math.PI) / 180);
     // Raum der Figur -> Bild: rechts, oben, auf den Betrachter zu
     const R: V3 = [ca, 0, sa],
       U: V3 = [sa * ST, CT, -ca * ST],
@@ -239,7 +253,8 @@ export class Puppet {
     bx1 = by1 = -1;
 
     this.parts.forEach((p, k) => {
-      if (p.kind === 3) this.sweep(p, k, view(p.c), view(p.b!), s, w, h, ox, oy, R, U, D);
+      if (p.kind === 4) this.span(p, k, view, s, w, h, ox, oy);
+      else if (p.kind === 3) this.sweep(p, k, view(p.c), view(p.b!), s, w, h, ox, oy, R, U, D);
       else this.solid(p, k, view(p.c), s, w, h, ox, oy, R, U, D);
     });
 
@@ -272,6 +287,8 @@ export class Puppet {
       spot.ramp = p.ramp;
       spot.f = nz;
       let l = Math.max(0, (nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2] + 0.42) / 1.42);
+      // (durch dünne Haut scheint das Licht: von beiden Seiten gleich hell)
+      if (p.kind === 4) l = 0.24 + 0.62 * Math.abs(nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2]);
       const dz = depth[i];
       // Schlagschatten: liegt zum Licht hin etwas deutlich davor?
       if ((i >= off2 && x >= 2 && depth[i - off2] > dz + 2.6 * s) || (i >= off4 && x >= 4 && depth[i - off4] > dz + 3.6 * s)) l -= 0.17;
@@ -511,6 +528,52 @@ export class Puppet {
           sz[i] = p.m[2][0] * fx + p.m[2][1] * fy + p.m[2][2] * fz;
         }
       }
+    }
+  }
+
+  /** Haut: Punkt für Punkt abgetastet, dicht genug, dass kein Loch bleibt. */
+  private span(p: Part, k: number, view: (p: V3) => V3, s: number, w: number, h: number, ox: number, oy: number): void {
+    const q = p.web!;
+    const A0 = view(p.c),
+      A1 = view(q.a1),
+      B0 = view(q.b0),
+      B1 = view(q.b1),
+      N = view(q.belly);
+    const E: V3 = [0, 0, 0],
+      F: V3 = [0, 0, 0],
+      G: V3 = [0, 0, 0];
+    const at = (o: V3, u: number, v: number): void => {
+      const t = u * (1 - q.cut * Math.sin(Math.PI * v)),
+        b = Math.sin(Math.PI * v) * Math.sin(Math.PI * 0.62 * t) * 1.05;
+      for (let i = 0; i < 3; i++) o[i] = (A0[i] + (A1[i] - A0[i]) * t) * (1 - v) + (B0[i] + (B1[i] - B0[i]) * t) * v + N[i] * b;
+    };
+    const nu = Math.max(2, Math.ceil((Math.max(len(sub(A1, A0)), len(sub(B1, B0))) + len(N)) * 2)),
+      nv = Math.max(2, Math.ceil((Math.max(len(sub(B0, A0)), len(sub(B1, A1))) + len(N)) * 2));
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+      const u = i / nu,
+        v = j / nv;
+      at(E, u, v);
+      const x = Math.floor(ox + E[0]),
+        y = Math.floor(oy - E[1]);
+      if (x < 0 || y < 0 || x >= w || y >= h) continue;
+      const o = y * w + x;
+      if (E[2] <= depth[o]) continue;
+      const U = q.from + (q.to - q.from) * u;
+      at(F, u < 0.5 ? u + 0.04 : u - 0.04, v);
+      at(G, u, v < 0.5 ? v + 0.04 : v - 0.04);
+      const n = norm(cross(mul(sub(F, E), u < 0.5 ? 1 : -1), mul(sub(G, E), v < 0.5 ? 1 : -1)));
+      const side = n[2] < 0 ? -1 : 1;
+      if (p.clip && !p.clip(U, v, side)) continue;
+      grow(x, y, x, y);
+      depth[o] = E[2];
+      part[o] = k;
+      sx[o] = U;
+      sy[o] = v;
+      sz[o] = side;
+      st[o] = U;
+      vx[o] = n[0] * side;
+      vy[o] = n[1] * side;
+      vz[o] = n[2] * side;
     }
   }
 

@@ -1120,7 +1120,7 @@ export class Game {
     e.hp -= dmg;
     e.flash = 1;
     // (wen eine Explosion erfasst, der fällt anders als unter Kugeln)
-    if (e.def.drawn) e.struck = breaker;
+    e.blown = breaker;
     e.kx += dx * e.def.knock;
     e.kz += dz * e.def.knock;
     // wer auf eine Rotte schießt, hat sie am Hals

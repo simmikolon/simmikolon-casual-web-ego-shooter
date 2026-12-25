@@ -1,7 +1,7 @@
 # Neue Gegner bauen
 
 So entstehen die gezeichneten Figuren: die Bande des Turmsturms (Schläger, Schütze, Söldner, Gardist, Brecher), der
-Ghul, der Koloss, der Speier, der Blähling, das Irrlicht, der Häscher, der Wicht, der Feuerteufel und das Rippenmaul der Arenen – und so baut man die nächste. Niemand malt hier Einzelbilder: Eine Figur ist eine **Gliederpuppe** mit Skelett, Kleidung und einer Liste von
+Ghul, der Koloss, der Speier, der Blähling, das Irrlicht, der Häscher, der Wicht, der Feuerteufel, die Blutschwinge und das Rippenmaul der Arenen – und so baut man die nächste. Niemand malt hier Einzelbilder: Eine Figur ist eine **Gliederpuppe** mit Skelett, Kleidung und einer Liste von
 Haltungen. Der Zeichner macht daraus Pixelbilder aus allen Richtungen, rund 500 bis 600 je Figur.
 
 Der Text geht vom Turm aus. Was bei einem Monster für die Arenen anders ist, steht gesammelt in
@@ -66,6 +66,7 @@ beim Start also nichts. Ist der Atlas voll, fliegen die Bilder hinaus und werden
 | `… -- gif sa` | alle Bewegungen als GIF, 6,4 Sekunden in Schleife |
 | `… -- szene medic kampf` (`treffer`, `tod`) | im Spiel gefilmt: GIF und dazu ein Bogen aus Einzelbildern |
 | `… --arena hoelle` | in dieser Arena statt im Turm; Vorgabe für alles, was nicht zur Bande gehört: `gruft` |
+| `… --oben 0` | Bildausschnitt ab dem oberen Rand: für alles, was fliegt |
 | `… --sek 9 --start "…" --bild "…"` | eigene Szene; `g` Spiel, `e` Gegner, `t` Sekunden, `treff(schaden, explosion)` |
 | `… -- pruefen` / `pruefen --update` | vergleicht mit `scripts/figur-baseline.json` / hält den Stand fest |
 
@@ -159,6 +160,7 @@ Fester Aufbau, wie in der Vorlage: Beine, Rumpf, Kopf, Waffe, Arme, Wunden. Die 
 | `p.box(M, o, c, h, ramp, opt)` | Quader | Mitte, halbe Kanten |
 | `p.tube(M, o, c, r, half, ramp, opt)` | Röhre längs z | Mitte, Radius, halbe Länge |
 | `p.limb(a, b, ra, rb, front, ramp, opt)` | Glied von a nach b, sich verjüngend | – |
+| `p.skin(a0, a1, b0, b1, bauch, bogen, ramp, opt)` | Haut zwischen zwei Kanten, durchscheinend | Kanten a0→a1 und b0→b1, Wölbung, Einzug am Saum |
 
 `M`, `o` sind Achsen und Ursprung des Körperteils: `H, hip` · `C, waist` · `N, neck` · `G, g` (Waffe) · `T, a` (Fuß) ·
 `kneeAxes(j, k, a, front), k` (Knie). Was am Oberkörper hängt, bekommt `C, waist` und geht dann bei jeder Haltung mit.
@@ -373,6 +375,25 @@ Jeder davon hat schon einmal Zeit gekostet:
 - **Ein Richtungswechsel ist ein Auftritt.** Statt sich auf der Stelle umzudrehen, macht der Feuerteufel einen Drehsprung (`wirbel`): Die Bilder
   zeigen nur den Sprung, das Drehen besorgt `yaw` in `bande.ts` (`whirl`, `sweep`). So sieht man ihn mit sechs Bildern aus allen acht
   Richtungen. Er springt nur, wenn bis zum nächsten Angriff Zeit bleibt: Die Ankündigung geht vor.
+- **Wer über dem Spieler fliegt, wird von unten gezeichnet.** Alle anderen sieht man von leicht oben (`TILT` = 13°). Eine Blutschwinge, so
+  gezeichnet, klebt am Himmel wie ein Käfer auf der Nadel. `new Figur(…, tilt)` nimmt deshalb für jede Bewegung einen eigenen Blickwinkel:
+  im Kreisen −17° (Bauch und Unterseite der Schwingen), im Sturz −5°, die Toten wieder 13°.
+- **Flughaut ist ein eigener Körper:** `p.skin(a0, a1, b0, b1, bauch, bogen, rampe, opt)` spannt sie zwischen zwei Kanten auf, mit Wölbung
+  und eingezogenem Saum, und beleuchtet sie so, dass Licht hindurchscheint. In der Textur ist `spot.x` der Weg vom Gelenk zum Saum, `spot.y`
+  der quer dazu, `spot.z` die Seite, die man sieht: außen Leder, innen rot mit Adern. Löcher macht `clip`. Aus dünnen Platten gebaut, sieht
+  ein Flügel aus wie ein Fächer aus Brettern.
+- **Die Ankündigung ist das größte Bild.** Eine Fledermaus im Schrei muss man auf acht Schritt aus dem Augenwinkel erkennen: Flügel so weit
+  auf wie nie sonst, und im Sturz danach so schmal wie nie sonst. Der Wechsel im Umriss warnt, nicht das Gesicht.
+- **Aus der Luft fallen:** `air: [ab Bild, so viele Bilder]` in `FALLS` lässt diese Bilder kreisen, bis der Boden kommt, dann geht es bei `hit`
+  weiter. Der Körper fällt dabei mit `vy` in `stir()`. Nullpunkt ist in allen Bildern eines solchen Todes der Boden; im Reigen hängt der Leib
+  knapp darüber, damit beim Aufschlag nichts springt.
+- **Liegt er wirklich?** Wer auf die Seite kippt, bei dem steht ein Flügel (Arm, Horn, Schwanz) senkrecht nach oben, bis er verschwindet. Auf
+  den Rücken oder den Bauch drehen und das letzte Stück nachsinken lassen.
+- **Felder am Gegner haben mehrere Bedeutungen.** `e.fuse` ist bei der Bande das Mündungsfeuer und bei der Blutschwinge, um wie viel enger sie
+  kreist. Sie flog deshalb mit einem goldenen Schein vor dem Gesicht herum. Für jede Abfrage in `draw/`, die nicht nach dem Typ fragt, in
+  `entities.ts` nachsehen, was das Feld bei diesem Gegner heißt.
+- **Zeichnen darf nichts am Spiel ändern.** Ob eine Explosion traf, stand erst in `e.struck`. Das Feld sagt aber beim Häscher und bei der
+  Blutschwinge auch, ob sie schon gebissen haben. Was nur das Bild braucht, bekommt ein eigenes Feld (`blown`).
 
 ## 9 Fertig?
 
@@ -386,11 +407,12 @@ Jeder davon hat schon einmal Zeit gekostet:
 - [ ] für ein Monster der Arenen umgekehrt: erst alles einbauen, *ohne* es in `rules/arena.ts` und `SQUADS` einzutragen. Dann muss der
       ganze Rauchtest „ok“ sein. Danach eintragen; abweichen dürfen nur noch `sim-*` und `bild-*` der Arenen
 - [ ] `npm run figur -- blick <typ>`: Kommt im Kampf auch vor, was gezeichnet ist?
-- [ ] Szenario in `scripts/szenarien/` (Muster: `rippenmaul.mjs`, `ghul.mjs`, `koloss.mjs`, `speier.mjs`, `blaehling.mjs`, `irrlicht.mjs`, `haescher-bild.mjs`, `wicht.mjs`, `feuerteufel-bild.mjs`): Regel, Lücke, betäubt mitten im Angriff, jeder Tod, Zoo
+- [ ] Szenario in `scripts/szenarien/` (Muster: `rippenmaul.mjs`, `ghul.mjs`, `koloss.mjs`, `speier.mjs`, `blaehling.mjs`, `irrlicht.mjs`, `haescher-bild.mjs`, `wicht.mjs`, `feuerteufel-bild.mjs`, `blutschwinge-bild.mjs`): Regel, Lücke, betäubt mitten im Angriff, jeder Tod, Zoo
 - [ ] README ergänzt
 - [ ] einmal selbst gespielt und **gehört**: `?modus=turm&etage=0`
 
 `smoke` dauert ein paar Minuten; schneller geht es in drei Teilen nebeneinander: `-- sim-`, `-- bild- titel`, `-- zoo- waffen`.
+`--update` aber immer nur in einem Lauf: Zwei zugleich schreiben dieselbe Datei, und der zweite macht dem ersten alles rückgängig.
 
 ## 10 Andere Wesen, anderes Spiel
 
@@ -420,7 +442,7 @@ Jeder davon hat schon einmal Zeit gekostet:
   | `dev/sim.ts` | was die Auswertung über seine Regel wissen soll |
 
   Vorzeichen „Morsch“ (`brood.ts` und `rules/arena.ts`): Wer viel aushält, steht dort neben Koloss und Schinder.
-- **Einen alten Gegner ersetzen** (Muster: der Ghul, `art/ghul.ts`, Typ `grunt`, der Koloss, `art/koloss.ts`, Typ `brute`, der Speier, `art/speier.ts`, Typ `spitter`, der Blähling, `art/blaehling.ts`, Typ `bloater`, das Irrlicht, `art/irrlicht.ts`, Typ `skull`, der Häscher, `art/haescher.ts`, Typ `leaper`, der Wicht, `art/wicht.ts`, Typ `imp`, und der Feuerteufel, `art/feuerteufel.ts`, Typ `pyro`). Viele Arten der Brut haben noch feste Bilder aus
+- **Einen alten Gegner ersetzen** (Muster: der Ghul, `art/ghul.ts`, Typ `grunt`, der Koloss, `art/koloss.ts`, Typ `brute`, der Speier, `art/speier.ts`, Typ `spitter`, der Blähling, `art/blaehling.ts`, Typ `bloater`, das Irrlicht, `art/irrlicht.ts`, Typ `skull`, der Häscher, `art/haescher.ts`, Typ `leaper`, der Wicht, `art/wicht.ts`, Typ `imp`, der Feuerteufel, `art/feuerteufel.ts`, Typ `pyro`, und die Blutschwinge, `art/blutschwinge.ts`, Typ `bat`). Viele Arten der Brut haben noch feste Bilder aus
   `art/sprites.ts`. Wer nur ihr Aussehen erneuern will, lässt Typ, Zahlen und Verhalten stehen und tauscht das Bild:
 
   1. In `ENEMIES` `drawn: true`, `frames: ['', '']`, `attack: ''` und die Blutfarbe `gore` (sie färbt auch das Licht beim Erscheinen,
