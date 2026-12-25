@@ -4,6 +4,7 @@ import { Pix, ramp, emi, hex, type Col } from '../gfx/pix';
 import { mulberry32 } from '../core/util';
 import { erdgeschossSprites } from './erdgeschoss';
 import { forumSprites } from './forum';
+import { grandhotelSprites } from './grandhotel';
 import { kontorSprites } from './kontor';
 import { verwaltungSprites } from './verwaltung';
 
@@ -200,6 +201,6 @@ export function turmSprites(): Record<string, Pix> {
   s.twpapier1 = papers(4412);
   s.twpfeil0 = upArrow(0);
   s.twpfeil1 = upArrow(1);
-  Object.assign(s, verwaltungSprites(), forumSprites(), erdgeschossSprites(), kontorSprites());
+  Object.assign(s, verwaltungSprites(), forumSprites(), erdgeschossSprites(), kontorSprites(), grandhotelSprites());
   return s;
 }

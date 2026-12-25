@@ -79,7 +79,8 @@ export class Picture {
       blur: !helmOn && live && settings.sliders.blur > 0 ? helm.blur(r.H) : null,
       flood: inTitle ? 0 : app.game.flood.level,
       outage: app.game.rules.outage,
-      mirror: app.game.arena.mirrorAt(cam.x, cam.z),
+      mirror: app.game.arena.mirrorAt(cam.x, cam.z, cam.y),
+      ...(app.game.arena.basin && { pool: app.game.arena.basin }),
       bake: 1 - 0.85 * app.game.dark,
       visor: helmOn ? helm.params(app.mode !== 'playing', this.helmTint(cam), clamp(app.game.gun.muzzle * 0.5 + app.game.screenFlash, 0, 1)) : null,
     });

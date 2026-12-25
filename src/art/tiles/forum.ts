@@ -1,4 +1,4 @@
-// Kacheln des Forums (Turmsturm, Etage 5): das Geschoss für Besucher, wie man es Ende der Achtziger baute. Rosa Granit
+// Kacheln des Forums (Turmsturm, Etage 6): das Geschoss für Besucher, wie man es Ende der Achtziger baute. Rosa Granit
 // und Messing in der Lobby, weiße Kacheln mit einem Streifen Türkis in den Waschräumen, Mint und Pfirsich in der
 // Cafeteria, Edelstahl in der Küche, Nussbaum und ein Zottelteppich im Aufenthaltsraum, Stoffpaneele in den
 // Tagungsräumen, Burgund und Nussbaumlamellen im Saal.

@@ -44,5 +44,39 @@ export const KONTOR_CEIL: Record<string, number> = {
   Ö: 0, // Dachterrasse
   Ü: 0, // die Straße, tief darunter
 };
+
+/** Die Böden des Grandhotels (Etage 2; siehe grandhotel.ts) – Buchstaben mit Punkt, Strich und Haken – und die Decken darüber */
+export const GRAND_CEIL: Record<string, number> = {
+  Ḧ: 7, // Hotelhalle
+  Ṗ: 6.5, // Palmenhof
+  Ḟ: 5.5, // Zimmerflur
+  Ẑ: 5.75, // Gästezimmer
+  Ẓ: 5.75, // ... und die in Türkis
+  Ṡ: 7, // Präsidentensuite
+  Ḃ: 5.5, // Badezimmer
+  Ẅ: 5.5, // Wäschekammer, Gepäckraum, Vorräte
+  Ĵ: 6, // Juwelier
+  Ƒ: 5.75, // Friseur
+  Ṙ: 8, // Speisesaal
+  Ǩ: 5.75, // Küche
+  Ẉ: 3.5, // Weinkeller
+  Ṽ: 7.5, // Eingang des Badehauses
+  Ų: 5.75, // Umkleiden
+  Ḋ: 7.5, // Beckenrand
+  Ḇ: 9, // Becken
+  Ḥ: 6.5, // Hammam
+  Ḻ: 6, // Höhensonne
+  Ṉ: 3.25, // Gang neben dem Becken, Schleuse
+  Ṃ: 6, // Maschinenraum
+  Č: 8, // Casino
+  Ç: 8, // ... und seine Grube
+  Ǫ: 4, // Flüsterbar
+  Ṿ: 3.75, // Hinterzimmer
+  Ǵ: 4, // Künstlergarderobe
+  Ǹ: 9, // Stufen, steigen nach Norden
+  Ṩ: 9, // ... nach Süden
+  Ẇ: 9, // ... nach Westen
+  Ọ: 9, // ... nach Osten
+};
 /** ... und alle zusammen */
-export const TALL_CEIL: Record<string, number> = { ...HALL_CEIL, ...KONTOR_CEIL };
+export const TALL_CEIL: Record<string, number> = { ...HALL_CEIL, ...KONTOR_CEIL, ...GRAND_CEIL };

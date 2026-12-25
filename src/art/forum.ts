@@ -1,4 +1,4 @@
-// Turmsturm, Etage 5: die Kulisse des Forums – Türen, Kloschüsseln und Händetrockner, Fahnen und das Modell des Turms,
+// Turmsturm, Etage 6: die Kulisse des Forums – Türen, Kloschüsseln und Händetrockner, Fahnen und das Modell des Turms,
 // alles für Küche und Cafeteria, Jukebox und Fernseher, Flipchart und Projektor, und was hinter einer Bühne steht.
 import { Pix, ramp, emi, hex, type Col } from '../gfx/pix';
 import { mulberry32 } from '../core/util';
@@ -300,7 +300,7 @@ function rope(): Pix {
   return p;
 }
 
-/** Modell des Turms unter Glas: das Haus, in dem man steht – an der fünften Etage brennt ein Licht. */
+/** Modell des Turms unter Glas: das Haus, in dem man steht – an der sechsten Etage brennt ein Licht. */
 function model(): Pix {
   const p = new Pix(30, 44);
   p.rect(2, 38, 26, 5, WALNUT[2]);

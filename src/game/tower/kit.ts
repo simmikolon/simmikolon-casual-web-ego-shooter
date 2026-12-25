@@ -1,6 +1,6 @@
 // Baukasten der Turm-Etagen (Modus Turmsturm): ein Grundriss aus Rechtecken, die Zellen eines Bürohochhauses
 // (Wände, Fenster zur Stadt, Teppich, Parkett, Marmor, Aufzugskabine, Treppenhaus, Schiebetüren) und seine
-// Möbel. Die Etagen selbst (etage2.ts ff.) zeichnen damit nur noch ihren Plan.
+// Möbel. Die Etagen selbst (etage3.ts ff.) zeichnen damit nur noch ihren Plan.
 //
 // Jede Zelle hat ihre eigene Deckenhöhe: der Boden gibt sie vor, roof() ändert sie – abgehängte Flure, Kassetten,
 // Unterzüge, Lichthöfe. Wo eine hohe Decke an eine niedrige stößt, zeichnet die Arena den Sturz dazwischen.
@@ -13,7 +13,7 @@
 //   Möbel      d Schreibtisch q Stellwand   k Schrank      g Pflanzkübel                T Tisch
 //              o Sofa         x Kopierer    r Tresen       v Automat   B Kiste des Depots
 //
-// Die Verwaltung (Etage 4) ist ein Büro der Achtziger. Dort bestimmt der Boden vor einer Bürowand auch deren
+// Die Verwaltung (Etage 5) ist ein Büro der Achtziger. Dort bestimmt der Boden vor einer Bürowand auch deren
 // Verkleidung – so sieht dieselbe Wand im Flur anders aus als im Zimmer dahinter:
 //
 //   Böden      a Teppich in Altrosa (Büro)      A Velours in Dunkelgrün, Eiche (Direktion)   b Tweed (Großraum)
@@ -23,7 +23,7 @@
 //   Möbel      j Stellwand    Y Schreibtisch    y Hängeregister   X Archivregal   E Bandlaufwerk   N Großrechner
 //              u Baumbeet     R Tresen (Eiche)  F Sitzgruppe      J Küchenzeile
 //
-// Das Forum (Etage 5) ist das Geschoss für Besucher. Seine Böden sind Ziffern, seine Möbel griechische Buchstaben:
+// Das Forum (Etage 6) ist das Geschoss für Besucher. Seine Böden sind Ziffern, seine Möbel griechische Buchstaben:
 //
 //   Böden      0 weiße Kacheln (Waschräume)     1 Granit (Lobby)          2 Schachbrett in Mint (Cafeteria)
 //              3 Klinker (Küche)                4 Zottelteppich (Aufenthaltsraum)          5 Teppich (Tagungsräume)
@@ -133,7 +133,7 @@ const SOFFITS: Record<string, [number, number]> = {
 };
 
 /** Türen, die nicht aus Stahl sind: Büro (Eiche), Glas im Eichenrahmen, Sicherheitstür mit Kartenleser */
-export type DoorKind = 'holz' | 'glas' | 'sperr' | 'weiss' | 'dienst' | 'schwing' | 'alu' | 'pforte' | 'saal' | 'messing' | 'fluegel' | 'sonnentor' | 'gold' | 'nuss' | 'flur' | 'portal' | 'tresor';
+export type DoorKind = 'holz' | 'glas' | 'sperr' | 'weiss' | 'dienst' | 'schwing' | 'alu' | 'pforte' | 'saal' | 'messing' | 'fluegel' | 'sonnentor' | 'gold' | 'nuss' | 'flur' | 'portal' | 'tresor' | 'zimmer' | 'suite' | 'juwelier' | 'badetor' | 'bad' | 'schleuse' | 'schott' | 'vorhang';
 /** Türen des Forums: weiß lackiert (als `dienst` mit Statuslicht), Schwingtür der Küche, Glas in Aluminium (als `pforte` mit Statuslicht), gepolstert */
 const LOOKS: Record<DoorKind, DoorLook> = {
   weiss: { sprite: 'tw4weiss', swing: true, lamp: false },
@@ -155,6 +155,16 @@ const LOOKS: Record<DoorKind, DoorLook> = {
   flur: { sprite: 'e1tuer', swing: true, lamp: true },
   portal: { sprite: 'e1portal', swing: true, lamp: true },
   tresor: { sprite: 'e1tresor', swing: false, lamp: true, whole: true },
+  // (im Grandhotel: Zimmertür, das Doppelblatt der Suite, Gitter des Juweliers, das Tor des Badehauses, Milchglas mit Wellen,
+  // Stahl im Maschinengang, das runde Schott am Grund des Beckens, ein Vorhang aus Samt)
+  zimmer: { sprite: 'e2tuer', swing: true, lamp: false },
+  suite: { sprite: 'e2suite', swing: true, lamp: false },
+  juwelier: { sprite: 'e2gitter', swing: false, lamp: true },
+  badetor: { sprite: 'e2tor', swing: false, lamp: true, whole: true },
+  bad: { sprite: 'e2bad', swing: true, lamp: true },
+  schleuse: { sprite: 'e2stahl', swing: false, lamp: false },
+  schott: { sprite: 'e2schott', swing: false, lamp: true, whole: true },
+  vorhang: { sprite: 'e2vorhang', swing: false, lamp: false },
 };
 const STEEL_LOOK: DoorLook = { sprite: 'twdoor', swing: false, lamp: true };
 /** Laibung und Schwelle der Türen, die nicht aus Eiche sind */

@@ -47,14 +47,15 @@ export class HallPlan extends FloorPlan {
   /** Zeichen der Treppen – und die der Wände, die auf der Höhe der Halle stehen */
   protected readonly stairs: string = 'ПН';
   protected readonly walls: string = 'XШЩФОо';
-  /** So hoch reicht die Wand über einer Tür */
+  /** So hoch stehen die Wände – und so hoch reicht die über einer Tür */
+  protected readonly high: number = TALL;
   protected readonly gate: number = TALL;
   protected readonly trim: Trim = { head: T.E0_HEAD, foot: T.E0_ASHLAR, riser: T.E0_RISER, jamb: T.E0_JAMB, sill: T.E0_BRASS };
   /** was immer gleich brennt */
   readonly fixed: FixedLight[] = [];
 
-  constructor(w: number, d: number) {
-    super(w, d, TALL);
+  constructor(w: number, d: number, tall = TALL) {
+    super(w, d, tall);
     this.box(0, 0, w - 1, d - 1, 'X');
   }
 
@@ -203,7 +204,7 @@ export class HallPlan extends FloorPlan {
   }
 
   /** Sturz über einem Durchgang und Wand über einem Möbel: die Felder der Wand dahinter, ab der Höhe y (gezählt ab `base`) */
-  protected over(y: number, base: number, top = TALL): Seg[] {
+  protected over(y: number, base: number, top = this.high): Seg[] {
     const out: Seg[] = [];
     for (let k = Math.floor(y + 1e-4); k < top; k++) out.push({ y0: Math.max(y, k) - base, y1: Math.min(k + 1, top) - base, tex: (x, z, dx, dz) => this.strata(k - this.levelAt(x - dx, z - dz), x, z, dx, dz) });
     return out;
@@ -213,7 +214,7 @@ export class HallPlan extends FloorPlan {
     // (die Decke hängt über dem oberen Ende einer Treppe; unter freiem Himmel gibt es keine)
     const foot = base + (this.stairs.includes(ch) ? 0.5 : 0);
     const y = ceil === 0 ? 0 : ceil - foot;
-    return { ceil: y, lintel: ceil === 0 ? undefined : this.over(ceil, foot, ch === 'Я' ? SPIRE : ch === 'Й' ? FRONT : ch === 'D' ? this.gate : TALL), ...(ch === 'D' ? { floorTex: this.trim.sill, ceilTex: this.trim.jamb } : {}) };
+    return { ceil: y, lintel: ceil === 0 ? undefined : this.over(ceil, foot, ch === 'Я' ? SPIRE : ch === 'Й' ? FRONT : ch === 'D' ? this.gate : this.high), ...(ch === 'D' ? { floorTex: this.trim.sill, ceilTex: this.trim.jamb } : {}) };
   }
 
   /** Decke über (x, z) */

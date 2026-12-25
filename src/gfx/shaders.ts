@@ -338,6 +338,24 @@ void main(){
 }`;
 
 // ---------------------------------------------------------------- Level
+// Schwimmbecken (Turmsturm, Grandhotel): ein Quader voll Wasser. Es hat keine eigene Fläche – gefärbt wird, was der Blick
+// auf seinem Weg hindurch sieht, je länger der Weg, desto kräftiger. So sinkt der Spiegel ohne ein einziges Dreieck, man
+// sieht von oben auf den Grund und aus dem Gang daneben durchs Fenster hinein.
+export const POOL = `
+uniform vec4 uPool; // x0, z0, x1, z1 (kein Becken: x1 <= x0)
+uniform vec2 uPoolY; // x = Wasserspiegel, y = Grund
+// Der Teil der Strecke von a nach b, der im Wasser liegt: Eintritt und Austritt (0..1)
+vec2 wetPart(vec3 a, vec3 b){
+  vec3 d = b - a;
+  d += vec3(lessThan(abs(d), vec3(1e-5))) * 1e-5;
+  vec3 p = (vec3(uPool.x, uPoolY.y - 0.3, uPool.y) - a) / d, q = (vec3(uPool.z, uPoolY.x, uPool.w) - a) / d;
+  vec3 lo = min(p, q), hi = max(p, q);
+  return vec2(max(max(lo.x, lo.y), max(lo.z, 0.0)), min(min(hi.x, hi.y), min(hi.z, 1.0)));
+}
+vec3 soak(vec3 c, float len){
+  return mix(c * vec3(0.5, 0.95, 1.0), vec3(0.02, 0.27, 0.31), 0.9 * (1.0 - exp(-len * 0.2)));
+}`;
+
 export const LEVEL_VS = `${HEAD}
 layout(location=0) in vec3 aPos;
 layout(location=1) in vec2 aUV;
@@ -437,6 +455,21 @@ uniform vec4 uBakeK; // x = Stärke (0 = keins), y = Höhe des Gitters, z = halb
 out vec4 o;
 ${BAYER}
 ${MIST}
+${POOL}
+// Netz aus Licht, wie es Wasser an Boden und Wände wirft (in halben Texeln)
+float caustic(vec2 q){
+  q = floor(q * 16.0) / 16.0;
+  float a = sin(q.x * 2.3 + uTime * 0.9 + sin(q.y * 1.9 - uTime * 0.6) * 1.6);
+  float b = sin(q.y * 2.7 - uTime * 0.8 + sin(q.x * 2.1 + uTime * 0.7) * 1.5);
+  float k = 1.0 - abs(a + b) * 0.5;
+  k *= k * k;
+  return k * k;
+}
+// So viel der Wasserfläche spiegelt an dieser Stelle (g = wie blank), je flacher der Blick, desto mehr
+float sheen(vec2 s, float rise, float g){
+  float f = 1.0 - rise;
+  return g * (0.08 + 0.62 * f * f * f) * (0.72 + 0.6 * caustic(s * 0.8 + 3.0));
+}
 // Festes Licht: sechs Blickrichtungen liegen in der Höhe übereinander
 vec3 baked(vec3 p, vec3 n){
   float slab = n.x > 0.5 ? 0.0 : n.x < -0.5 ? 1.0 : n.y > 0.5 ? 2.0 : n.y < -0.5 ? 3.0 : n.z > 0.5 ? 4.0 : 5.0;
@@ -458,6 +491,29 @@ void main(){
   else if (wfall) uv.y -= floor(uTime * 42.0) / 32.0;
   else if (water) uv -= vec2(floor(sin(uTime * 0.7) * 1.5 + 0.5), floor(uTime * 7.0 * uStream)) / 32.0;
   else if (flood) uv += vec2(floor(uTime * 5.0), floor(sin(uTime * 1.3) * 2.0 + 0.5)) / 32.0;
+  // Schwimmbecken: wie weit der Blick durchs Wasser geht – und ob er von oben hineinfällt
+  float soaked = 0.0;
+  bool dive = false;
+  vec2 top = vec2(0.0);
+  bool pool = uPool.z > uPool.x;
+  if (pool) {
+    bool flip = uFlip.y > 0.5;
+    vec3 eye = flip ? vec3(uCamPos.x, 2.0 * uFlip.x - uCamPos.y, uCamPos.z) : uCamPos;
+    vec3 at = flip ? vec3(vWorld.x, 2.0 * uFlip.x - vWorld.y, vWorld.z) : vWorld;
+    vec2 w = wetPart(eye, at);
+    if (w.y > w.x + 1e-4) {
+      vec3 s = mix(eye, at, w.x);
+      dive = eye.y > uPoolY.x && s.y > uPoolY.x - 0.01;
+      top = s.xz;
+      soaked = flip ? 0.0 : (w.y - w.x) * distance(eye, at);
+      if (dive && uGloss.y > 0.0 && abs(uGloss.x - uPoolY.x) < 0.01) {
+        // das Spiegelbild bekommt ein Raster, der Grund darunter den Rest
+        bool shine = bayer(ivec2(gl_FragCoord.xy)) < sheen(top, normalize(eye - at).y, uGloss.y);
+        if (shine != flip) discard;
+      }
+    }
+    if (soaked > 0.0) uv += vec2(floor(sin(uTime * 1.7 + vWorld.z * 2.3 + vWorld.y * 3.0) * 1.3 + 0.5), floor(sin(uTime * 1.4 + vWorld.x * 2.0) * 1.3 + 0.5)) / 32.0;
+  }
   vec4 tex = texture(uTiles, vec3(uv, vLayer));
   vec3 n = vNormal;
   // Beleuchtung pro Textur-Texel statt pro Bildschirmpixel -> klobiger Pixel-Look
@@ -471,10 +527,17 @@ void main(){
   if (uFlip.y > 0.5) {
     if (vWorld.y < uFlip.x + 0.002) discard;
     // (über tieferem Boden ist unter der Höhe des Spiegels Luft: dort hat er nichts zu suchen)
-    if (texelFetch(uOcc, ivec2(clamp(vWorld.xz + n.xz * 0.5, vec2(0.0), uMapSize - 1.0)), 0).a * 12.75 < uFlip.x - 0.1) discard;
+    // (über dem vollen Becken schon: dort spiegelt das Wasser)
+    vec2 c = vWorld.xz + n.xz * 0.5;
+    bool lake = pool && abs(uPoolY.x - uFlip.x) < 0.01 && c.x > uPool.x && c.y > uPool.y && c.x < uPool.z && c.y < uPool.w;
+    if (!lake && texelFetch(uOcc, ivec2(clamp(c, vec2(0.0), uMapSize - 1.0)), 0).a * 12.75 < uFlip.x - 0.1) discard;
   } else if (uGloss.y > 0.0 && n.y > 0.5 && tex.a > 0.76 && tex.a < 0.95 && abs(vWorld.y - uGloss.x) < 0.01) {
     float f = 1.0 - normalize(uCamPos - vWorld).y;
     if (bayer(ivec2(gl_FragCoord.xy)) < uGloss.y * (0.12 + 0.6 * f * f * f)) discard;
+  } else if (uGloss.y > 0.0 && vWorld.y < uGloss.x - 0.05 && uCamPos.y > uGloss.x) {
+    // (durch die Lücken im blanken Boden sieht man sein Spiegelbild, nicht die Grube, die hinter ihm liegt)
+    vec2 c = mix(uCamPos.xz, vWorld.xz, (uCamPos.y - uGloss.x) / (uCamPos.y - vWorld.y));
+    if (texelFetch(uOcc, ivec2(clamp(c, vec2(0.0), uMapSize - 1.0)), 0).a * 12.75 > uGloss.x - 0.05) discard;
   }
   float back = uFlip.y > 0.5 ? 0.8 : 1.0;
   // die Flut ist am Saum durchbrochen: sie kriecht gerastert über den Boden, bevor sie ihn bedeckt
@@ -501,6 +564,10 @@ void main(){
       bloom *= on;
     }
     o = vec4((mix(uFogColor, tex.rgb * pulse, max(fog, 0.4)) * thru + mi.rgb) * back, bloom * thru * back * back);
+    if (soaked > 0.0) {
+      o.rgb = soak(o.rgb, soaked);
+      o.a *= exp(-soaked * 0.25);
+    }
     return;
   }
 
@@ -533,6 +600,17 @@ void main(){
     light += uSpotCol.rgb * spotAt(p) * (0.3 + 0.7 * ndl) * min(1.0, 0.4 + d2 * 0.2);
   }
 
+  // das Becken wirft sein Netz aus Licht: auf den Grund, und ein paar Schritte weit auf alles ringsum
+  if (pool) {
+    vec2 out2 = max(max(uPool.xy - p.xz, p.xz - uPool.zw), 0.0);
+    float near = max(0.0, 1.0 - length(out2) / 6.0) * min(1.0, uPoolY.x - uPoolY.y);
+    if (near > 0.0) {
+      vec2 q = abs(n.y) > 0.5 ? p.xz : vec2(p.x + p.z, p.y);
+      bool under = near > 0.99 && p.y < uPoolY.x;
+      light += vec3(0.3, 0.85, 0.9) * caustic(q * (under ? 1.0 : 0.8)) * near * near * (under ? 0.8 : 0.42);
+    }
+  }
+
   // billige Umgebungsverdeckung: Wandfuß und Boden an Wänden dunkler
   float ao = 1.0;
   if (abs(n.y) < 0.5) {
@@ -550,6 +628,11 @@ void main(){
 
   vec3 c = tex.rgb * light;
   c = mix(uFogColor, c, fog);
+  if (soaked > 0.0) {
+    c = soak(c, soaked);
+    // Glanzlichter auf der Oberfläche
+    if (dive) c += vec3(0.32, 0.5, 0.5) * step(0.86, caustic(top * 1.4 + 9.0)) * max(0.25, fog);
+  }
   o = vec4((c * mi.a + mi.rgb) * back, 0.0);
 }`;
 
@@ -604,6 +687,7 @@ uniform vec2 uFlip;
 out vec4 o;
 ${BAYER}
 ${MIST}
+${POOL}
 float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main(){
   vec4 t = texture(uAtlas, vUV * uAtlasInv);
@@ -615,6 +699,14 @@ void main(){
   float fog = exp(-distance(vWorld, uCamPos) * uFogDensity);
   c = mix(uFogColor, c, mix(fog, max(fog, 0.45), glow));
   float bloom = max(glow * 0.9, vFx.y * 0.3);
+  if (uPool.z > uPool.x && uFlip.y < 0.5) {
+    vec2 w = wetPart(uCamPos, vWorld);
+    if (w.y > w.x + 1e-4) {
+      float len = (w.y - w.x) * distance(uCamPos, vWorld);
+      c = soak(c, len);
+      bloom *= exp(-len * 0.25);
+    }
+  }
   if (uFlip.y > 0.5) {
     c *= 0.8;
     bloom *= 0.6;

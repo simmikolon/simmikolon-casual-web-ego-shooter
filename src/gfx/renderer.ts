@@ -613,6 +613,8 @@ export interface PostParams {
   outage?: number;
   /** polierter Boden: auf dieser Höhe spiegelt sich die Welt – so stark (0 = gar nicht) */
   mirror?: { y: number; k: number } | null;
+  /** Schwimmbecken: sein Rechteck, der Wasserspiegel und der Grund (fehlt es oder ist es leer: keins) */
+  pool?: { x0: number; z0: number; x1: number; z1: number; y: number; floor: number } | null;
   /** festes Licht der Karte: so hell (0 = aus) */
   bake?: number;
   /** Helm-Visier: gesetzt, solange der Helm im Bild ist (und `setVisor` das Bildformat kennt) */
@@ -1362,6 +1364,9 @@ export class Renderer {
       gl.uniform4f(lv.u('uBakeK'), bk ? (post.bake ?? 1) : 0, bk ? bk.top : 1, bk ? 0.5 / bk.layers : 0, BAKE_MAX);
       gl.uniform2f(lv.u('uFlip'), 0, 0);
       gl.uniform2f(lv.u('uGloss'), mir ? mir.y : 0, mir ? mir.k : 0);
+      const pool = post.pool;
+      gl.uniform4f(lv.u('uPool'), pool?.x0 ?? 0, pool?.z0 ?? 0, pool?.x1 ?? 0, pool?.z1 ?? 0);
+      gl.uniform2f(lv.u('uPoolY'), pool?.y ?? 0, pool?.floor ?? 0);
       this.mistUniforms(lv, theme, time);
       // ... c) die Farbe: nur, was im Vordurchgang vorn lag (Tiefe ist schon geschrieben)
       gl.drawArrays(gl.TRIANGLES, 0, this.levelVerts);
@@ -1369,7 +1374,6 @@ export class Renderer {
         // ... d) dieselbe Welt noch einmal, auf den Kopf gestellt: sie liegt unter dem Boden und zeigt sich nur, wo
         // dessen Raster sie durchlässt
         gl.uniform2f(lv.u('uFlip'), mir.y, 1);
-        gl.uniform2f(lv.u('uGloss'), 0, 0);
         gl.uniform3f(lv.u('uCamPos'), cam.x, 2 * mir.y - cam.y, cam.z);
         gl.drawArrays(gl.TRIANGLES, 0, this.levelVerts);
       }
@@ -1388,6 +1392,9 @@ export class Renderer {
     gl.uniform1f(sp.u('uFogDensity'), theme.fogDensity);
     this.mistUniforms(sp, theme, time);
     gl.uniform1i(sp.u('uOcc'), 1);
+    const pl = post.pool;
+    gl.uniform4f(sp.u('uPool'), pl?.x0 ?? 0, pl?.z0 ?? 0, pl?.x1 ?? 0, pl?.z1 ?? 0);
+    gl.uniform2f(sp.u('uPoolY'), pl?.y ?? 0, pl?.floor ?? 0);
     if (mir) {
       // das Spiegelbild von allem, was in der Welt steht und leuchtet
       gl.uniform2f(sp.u('uFlip'), mir.y, 1);
@@ -1455,8 +1462,9 @@ export class Renderer {
     this.pSprite.use();
     gl.uniformMatrix4fv(sp.u('uViewProj'), false, this.mHud);
     gl.uniform1f(sp.u('uFogDensity'), 0);
-    // das HUD steht vor allem Nebel
+    // das HUD steht vor allem Nebel – und vor dem Wasser
     gl.uniform4f(sp.u('uMistA'), 0, 0, 0, 0);
+    gl.uniform4f(sp.u('uPool'), 0, 0, 0, 0);
     // Waffen und HUD rasten auf die Spielpixel ein, auch wenn die Welt feiner ist
     gl.uniform1f(sp.u('uSnap'), 1);
     if (!vis) {

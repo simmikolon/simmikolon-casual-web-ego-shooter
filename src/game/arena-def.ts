@@ -47,6 +47,19 @@ export interface MirrorDef {
   z1: number;
   /** wie blank er ist (0..1) */
   k: number;
+  /** er liegt um das Schwimmbecken: sinkt dessen Spiegel, spiegelt nur noch das Wasser */
+  pool?: boolean;
+}
+
+/** Schwimmbecken (siehe POOL in gfx/shaders.ts): Zellen von (x0, z0) bis vor (x1, z1). Wo das Wasser tief steht, kommt niemand hinein. */
+export interface PoolDef {
+  x0: number;
+  z0: number;
+  x1: number;
+  z1: number;
+  /** der Wasserspiegel, solange es voll ist – und sein tiefster Grund */
+  y: number;
+  floor: number;
 }
 
 /**
@@ -103,8 +116,9 @@ export interface PropDef {
    * Im Kontor darüber: 'paternoster' = Kabinen im offenen Schacht (`h` = Höhe des Durchgangs, `rate` = Tempo, negativ = hinab),
    * 'rohrpost' = Rohrstück nach `to` (`h` = Länge der ganzen Leitung, `phase` = so weit liegt dieses Stück darin),
    * 'ventilator' = Deckenventilator (`w` = Durchmesser), 'luftschiff' = Luftschiff (`w` = Länge, `h` = Weg bis zur Wiederkehr).
+   * Im Grandhotel: 'spiegelkugel' (hängt an `y`), 'kreuz' = Drehkreuz eines Roulettetischs, 'treibt' = schwimmt auf dem Becken.
    */
-  role?: 'eye' | 'shaft' | 'beam' | 'glanz' | 'dreh' | 'kabine' | 'planeten' | 'brunnen' | 'lauf' | 'sucher' | 'paternoster' | 'rohrpost' | 'ventilator' | 'luftschiff';
+  role?: 'eye' | 'shaft' | 'beam' | 'glanz' | 'dreh' | 'kabine' | 'planeten' | 'brunnen' | 'lauf' | 'sucher' | 'paternoster' | 'rohrpost' | 'ventilator' | 'luftschiff' | 'spiegelkugel' | 'kreuz' | 'treibt';
   to?: [number, number, number];
 }
 
@@ -221,6 +235,22 @@ export interface FuseDef {
   raid: EType[];
 }
 
+/** Das Ventil: nach Welle `after` lässt man an ihm das Schwimmbecken der Karte (ArenaDef.pool) leerlaufen – erst dann geht auf, was an seinem Grund liegt. */
+export interface ValveDef {
+  after: number;
+  /** davor muss man stehen */
+  x: number;
+  z: number;
+  /** so lange (s) – wer weggeht, findet es so vor, wie er es verlassen hat */
+  time: number;
+  /** wer den Lärm hört, sobald man anfängt */
+  raid: EType[];
+  /** das Handrad: seine Mitte, sein Durchmesser, und in welcher Richtung seine Fläche verläuft */
+  wheel: { x: number; y: number; z: number; w: number; face: [number, number] };
+  /** wo das Wasser abläuft: dort dreht sich der Strudel */
+  drain: { x: number; z: number };
+}
+
 /** Ein Lichtschalter: davor muss man stehen, bis er umgelegt ist */
 export interface LeverDef {
   /** wo er ist, wie es im Bild steht */
@@ -251,7 +281,8 @@ export interface LeversDef {
  * `fuse` = nach einer Welle fällt der Strom aus, und erst wer am Sicherungskasten ausharrt, bringt ihn zurück,
  * `kills` = so viele Gegner sind auf der Etage gefallen (und man kommt schon an die Tür heran), `card` = nach dieser Welle liegt dort, wo der Letzte
  * gefallen ist, eine Schlüsselkarte – sie öffnet die Türen, sobald man damit vor einer steht –, `levers` = nach einer
- * Welle sind an mehreren Stellen der Etage Lichtschalter umzulegen.
+ * Welle sind an mehreren Stellen der Etage Lichtschalter umzulegen, `valve` = nach einer Welle ist das Schwimmbecken
+ * leerlaufen zu lassen.
  */
 export interface LockDef {
   /** Name des Flügels, wie er im Bild steht */
@@ -263,6 +294,7 @@ export interface LockDef {
   card?: number;
   fuse?: FuseDef;
   levers?: LeversDef;
+  valve?: ValveDef;
   /** wer dahinter Posten steht – sie sind erst da, wenn das Schloss aufgeht */
   posts?: PostDef[];
   /** dort liegt eine Sonderwaffe (mit ein paar Herzen), sobald das Schloss aufgeht */
@@ -393,6 +425,8 @@ export interface ArenaDef {
   fixed?: (a: Arena) => FixedLight[];
   /** Polierte Böden, in denen sich der Raum spiegelt */
   mirrors?: MirrorDef[];
+  /** Schwimmbecken – es gibt höchstens eins */
+  pool?: PoolDef;
   /** Es regnet, wo kein Dach ist – ohne Gewitter */
   rain?: boolean;
   /** Kulisse: Requisiten, Lichterketten, ein Leuchtfeuer */

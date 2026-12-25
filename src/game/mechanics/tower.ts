@@ -9,8 +9,9 @@
 // überstanden ist, wenn genug Gegner gefallen sind (fell) – oder wenn man die Schlüsselkarte, die der Letzte einer
 // Welle fallen lässt, zur Tür bringt. Oder der Strom fällt aus (powerCut): dann liegt die Etage im Dunkeln, bis man
 // am Sicherungskasten lange genug die Stellung gehalten hat (powerUp). Im Erdgeschoss versperrt das Sonnentor den Weg
-// zu den Aufzügen: mehrere Lichtschalter sind umzulegen (leverStart, pull), jeder lässt einen Teil seiner Sonne leuchten. Erst wenn ein Schloss offen ist, stehen dort
-// Posten, und erst dann zählt der Flügel für Wege, Beute und Verstärkung (Arena.lockDoor).
+// zu den Aufzügen: mehrere Lichtschalter sind umzulegen (leverStart, pull), jeder lässt einen Teil seiner Sonne leuchten.
+// Im Grandhotel liegt der Weg unter Wasser: am Ventil lässt man das Schwimmbecken leerlaufen (pool.ts). Erst wenn ein
+// Schloss offen ist, stehen dort Posten, und erst dann zählt der Flügel für Wege, Beute und Verstärkung (Arena.lockDoor).
 //
 // Ihn hält das Regelwerk des Turms (rules/tower.ts: way), in den Arenen gibt es ihn nicht. Was in einer Welle kommt und
 // wann die nächste beginnt, steht dort; wie sich die Bande verhält, in ai/gang.ts; die Etagen selbst in game/tower/.
@@ -22,6 +23,7 @@ import { rand } from '../../core/util';
 import { INTRO_TIME, S_CHASE, S_DYING, WHITE } from '../common';
 import { FLOORS } from '../tower';
 import type { EType } from '../data/enemies';
+import { Basin } from './pool';
 
 /** so lange dauert die Fahrt nach oben (s) */
 export const RIDE_TIME = 1.7;
@@ -34,13 +36,17 @@ export const CARD: RGB = [1, 0.78, 0.25];
 const ENTRY_NEAR = 6.5;
 /** Atempause zwischen zwei Wellen einer Etage – und die kurze, nachdem die Schlüsselkarte ein Schloss geöffnet hat (s) */
 const PAUSE = 6,
-  PAUSE_CARD = 1.6;
+  PAUSE_CARD = 1.6,
+  /** ... und die, in der man durch das leere Becken hinabsteigt */
+  PAUSE_DIVE = 14;
 /** so nah nimmt man die Karte auf, so nah an der Tür öffnet sie, und so nah an einer Tür sagt sie, was ihr fehlt */
 const CARD_NEAR = 1.05,
   CARD_DOOR = 2.3,
   HINT_NEAR = 1.75;
 /** so lange weist der Weg noch zu einer Tür, die eben aufgegangen ist (s) */
-const LEAD_TIME = 14;
+const LEAD_TIME = 14,
+  /** ... durch ein leeres Becken ist er länger */
+  LEAD_FAR = 60;
 /** Sicherungskasten: so nah muss man stehen, so viel langsamer verfällt die Arbeit, und in diesem Abstand rücken Störenfriede an (s) */
 const FUSE_NEAR = 1.35,
   FUSE_FADE = 0.22,
@@ -107,6 +113,8 @@ export class Tower {
   fuse: Fuse | null = null;
   /** die Lichtschalter sind in Betrieb: alle müssen umgelegt werden – null davor und danach */
   levers: Levers | null = null;
+  /** das Schwimmbecken der Etage und sein Ventil (tut nichts, wo es keins gibt) */
+  readonly basin: Basin;
   /** so lange brennt jeder Strahl der Sonne über dem Tor schon (s; 0 = noch nicht) */
   private rays: number[] = [];
   /** 0..1: so weit sind die Leuchten der Etage erloschen */
@@ -126,7 +134,9 @@ export class Tower {
     readonly floor: FloorDef,
     /** ein verschlossener Raum mit Fund geht auf: was dort außer Herzen liegt, wissen die Regeln */
     private readonly found: (x: number, z: number) => void,
-  ) {}
+  ) {
+    this.basin = new Basin(g, () => this.entry(true));
+  }
 
   /** Ist dies die oberste Etage? */
   get last(): boolean {
@@ -142,6 +152,7 @@ export class Tower {
   get goal(): { x: number; z: number } | null {
     if (this.fuse) return this.fuse.def;
     if (this.levers) return this.lever;
+    if (this.basin.work) return this.basin.work.def;
     if (this.card || !this.keyed) return this.card;
     // (vor die Tür: solange sie zu ist, führt kein Weg in sie hinein)
     const d = this.nearest(this.keyed);
@@ -273,9 +284,11 @@ export class Tower {
     const byWave = this.locks.find((l) => !l.open && l.def.wave === n),
       byCard = this.locks.find((l) => !l.open && l.def.card === n),
       byFuse = this.locks.find((l) => !l.open && l.def.fuse?.after === n),
-      byLever = this.locks.find((l) => !l.open && l.def.levers?.after === n);
+      byLever = this.locks.find((l) => !l.open && l.def.levers?.after === n),
+      byValve = this.locks.find((l) => !l.open && l.def.valve?.after === n);
     if (byFuse) this.powerCut(byFuse);
     if (byLever) this.leverStart(byLever);
+    if (byValve) this.basin.start(byValve);
     if (byWave) {
       this.unlock(byWave);
       g.bannerSub = byWave.def.name + ' IST OFFEN';
@@ -467,7 +480,7 @@ export class Tower {
     g.flowT = 0;
     // (was in diesem Flügel schon verdient ist – der Wegweiser gilt ihm selbst)
     this.earned();
-    this.lead = { lock: l, t: LEAD_TIME };
+    this.lead = { lock: l, t: l.def.valve ? LEAD_FAR : LEAD_TIME };
     this.post(l.def.posts);
     if (l.def.gift) {
       const { x, z } = l.def.gift;
@@ -482,6 +495,7 @@ export class Tower {
     for (const l of this.locks) {
       l.open = true;
       for (const d of l.doors) this.g.arena.lockDoor(d, false);
+      if (l.def.valve) this.basin.empty();
     }
     this.g.flowT = 0;
   }
@@ -527,7 +541,7 @@ export class Tower {
     for (const l of this.locks) {
       if (l.open || !l.doors.some((d) => g.doors.at(d, g.x, g.z, HINT_NEAR))) continue;
       const left = (l.def.kills ?? 0) - this.kills;
-      wait(l.def.kills !== undefined ? (left === 1 ? 'VERRIEGELT - NOCH EIN ABSCHUSS' : 'VERRIEGELT - NOCH ' + left + ' ABSCHÜSSE') : l.def.card !== undefined ? 'VERRIEGELT - SCHLÜSSELKARTE FEHLT' : l.def.fuse ? (this.fuse ? 'KEIN STROM - ERST DIE SICHERUNGEN' : 'VERRIEGELT - ERST WELLE ' + l.def.fuse.after + ' ÜBERSTEHEN') : l.def.levers ? (this.levers ? 'DAS TOR BRAUCHT ALLE DREI LICHTER' : 'VERRIEGELT - ERST WELLE ' + l.def.levers.after + ' ÜBERSTEHEN') : 'VERRIEGELT - ERST WELLE ' + l.def.wave + ' ÜBERSTEHEN');
+      wait(l.def.kills !== undefined ? (left === 1 ? 'VERRIEGELT - NOCH EIN ABSCHUSS' : 'VERRIEGELT - NOCH ' + left + ' ABSCHÜSSE') : l.def.card !== undefined ? 'VERRIEGELT - SCHLÜSSELKARTE FEHLT' : l.def.fuse ? (this.fuse ? 'KEIN STROM - ERST DIE SICHERUNGEN' : 'VERRIEGELT - ERST WELLE ' + l.def.fuse.after + ' ÜBERSTEHEN') : l.def.levers ? (this.levers ? 'DAS TOR BRAUCHT ALLE DREI LICHTER' : 'VERRIEGELT - ERST WELLE ' + l.def.levers.after + ' ÜBERSTEHEN') : l.def.valve ? (this.basin.work ? 'ERST DAS BECKEN LEEREN - ZUM VENTIL' : 'VERRIEGELT - ERST WELLE ' + l.def.valve.after + ' ÜBERSTEHEN') : 'VERRIEGELT - ERST WELLE ' + l.def.wave + ' ÜBERSTEHEN');
       return;
     }
     if (this.exitDoor?.locked && !this.secured && g.doors.at(this.exitDoor, g.x, g.z, HINT_NEAR)) wait('AUFZUG VERRIEGELT - ERST DIE ETAGE SICHERN');
@@ -611,6 +625,15 @@ export class Tower {
     if (!d || g.dead) return;
     this.work(dt);
     this.pull(dt);
+    const dry = this.basin.update(dt);
+    if (dry) {
+      this.unlock(dry);
+      g.sfx.powerUp();
+      g.popup = dry.def.name + ' IST OFFEN';
+      g.popupCol = OPEN;
+      g.popupT = 2.6;
+      g.director.restT = PAUSE_DIVE;
+    }
     this.keys(dt);
     if (this.stage === 0) {
       // eingestiegen ist, wer ganz in der Kabine steht – nicht mehr in der Tür
@@ -676,6 +699,7 @@ export class Tower {
       const w = s.done ? 0.7 : s.busy ? 0.5 + 0.4 * Math.random() : 0.42 + 0.2 * Math.sin(time * 4 + s.def.x);
       L.add(s.def.x, g.arena.groundAt(s.def.x, s.def.z) + 1, s.def.z, 5.4, s.def.col[0] * w, s.def.col[1] * w, s.def.col[2] * w);
     }
+    this.basin.lights(L, time);
     const sun = this.locks.find((l) => l.def.levers)?.def.levers;
     if (sun && Math.hypot(sun.sun.x - g.x, sun.sun.z - g.z) < 44) {
       let r = 0.14,
@@ -720,6 +744,7 @@ export class Tower {
       r.world.billboard(r.rects['twziel' + (Math.floor(time * 3) & 1)], rx, rz, def.x, y, def.z, 0.36, 0.36, WHITE, VOLT, 1, 0, 1);
     }
     this.drawLevers(r, time, rx, rz);
+    this.basin.draw(r, time, rx, rz);
     const aim = this.target;
     if (aim && Math.hypot(aim.door.x - g.x, aim.door.z - g.z) < 24) {
       const k = aim.door;

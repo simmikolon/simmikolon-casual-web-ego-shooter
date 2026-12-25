@@ -30,6 +30,8 @@ import { Rules, type Spot } from './rules';
 
 /** Sind nur noch ahnungslose Posten übrig, machen sie sich nach so vielen Sekunden selbst auf die Suche */
 const POSTS_SEEK = 9;
+/** So nah am Aufzug (Schritte) holt niemand mehr Nachschub, wenn die Etage gesichert ist */
+const AT_LIFT = 3;
 /**
  * Wer in jeder Hand eine Waffe hat, dem schicken sie mehr Leute, dichter hintereinander: Kontingent, Nachschub, Gedränge – und von
  * jeder Art so viele mehr zugleich. Der Reihe nach: ohne, mit zwei Pistolen, mit zwei Maschinenpistolen dazu.
@@ -180,6 +182,9 @@ export class TowerRules extends Rules {
 
   /** Eine Waffe holt man sich; wer knapp an Munition ist, macht einen Umweg dafür; wer noch hat, nimmt mit, was am Weg liegt */
   override get need(): Spot | null {
+    const { way, g } = this;
+    // vor dem offenen Aufzug kehrt niemand mehr um: sonst pendelt er ewig zwischen der Tür und einem Magazin in der Nähe
+    if (way.secured && Math.hypot(this.floor.exit.x - g.x, this.floor.exit.z - g.z) < AT_LIFT) return null;
     const n = this.ammo.best;
     return this.ammo.weapon ?? this.ammo.nearest(n <= 12 ? 1e9 : n <= 40 ? 7 : 3);
   }

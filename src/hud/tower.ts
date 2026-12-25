@@ -1,5 +1,5 @@
 // Das Gesicht des Turms: TURMSTURM, Etagen zur Wahl, Verstärkung im Aufzug – und im Bild, was auf der Etage ansteht:
-// unentdeckt, Alarm, Schlüsselkarte, Stromausfall, Lichtschalter, der Weg zum Aufzug. Was den Turm im Ablauf ausmacht,
+// unentdeckt, Alarm, Schlüsselkarte, Stromausfall, Lichtschalter, das Ventil am Schwimmbecken, der Weg zum Aufzug. Was den Turm im Ablauf ausmacht,
 // steht in game/rules/tower.ts.
 //
 // Waffen und Munition zeichnet hud/belt.ts.
@@ -7,6 +7,7 @@ import { CORES } from '../game/data/arms';
 import type { Game } from '../game/game';
 import { towerOf } from '../game/rules';
 import { FLOORS, floorName, TOWER_HOUSE, TOWER_NAME } from '../game/tower';
+import { AQUA, FREE } from '../game/mechanics/pool';
 import type { RGB } from '../gfx/renderer';
 import type { Ui } from '../hud';
 import type { Face } from './face';
@@ -127,6 +128,16 @@ export const TOWER_FACE: Face = {
         hud.fill(Math.round(cx - 41), 37, 82, 3, INK);
         hud.fill(Math.round(cx - 40), 38, Math.round(80 * Math.min(1, at.k)), 1, at.def.col, 0.6);
       }
+    } else if (T.basin.work) {
+      // das Ventil: der Weg dorthin – und dort, wie leer das Becken ist
+      const u = T.basin.work;
+      const k = Math.min(1, u.k);
+      const txt = u.busy || k >= FREE ? 'BECKEN ' + Math.floor(k * 100) + '% LEER' + (u.busy ? ' - HALTE DIE STELLUNG' : ' - ES LÄUFT AB') : k > 0 ? 'ZURÜCK ZUM VENTIL' : 'LASS DAS BECKEN AB - ZUM VENTIL BEIM MASCHINENRAUM';
+      if (u.busy || k >= FREE || Math.floor(ui.clock * 3) % 3 !== 0) hud.text(txt, cx, 28, 1, AQUA, 0.5, 0.5);
+      if (k > 0) {
+        hud.fill(Math.round(cx - 41), 37, 82, 3, INK);
+        hud.fill(Math.round(cx - 40), 38, Math.round(80 * k), 1, AQUA, 0.6);
+      }
     } else if (T.card) {
       if (Math.floor(ui.clock * 3) % 3 !== 0) hud.text('HOL DIE SCHLÜSSELKARTE', cx, 28, 1, CARD, 0.5, 0.5);
     } else if (T.keyed) {
@@ -165,6 +176,7 @@ export const TOWER_FACE: Face = {
     else if (way.alarm) for (const p of floor.entries) if (g.arena.reachable(p.x, p.z)) spots.push({ x: p.x, z: p.z, col: null });
     if (way.fuse) spots.push({ x: way.fuse.def.x, z: way.fuse.def.z, col: CYAN });
     else if (way.levers) for (const s of way.levers.at) s.done || spots.push({ x: s.def.x, z: s.def.z, col: s.def.col });
+    else if (way.basin.work) spots.push({ x: way.basin.work.def.x, z: way.basin.work.def.z, col: AQUA });
     else if (way.card) spots.push({ x: way.card.x, z: way.card.z, col: CARD });
     else if (aim && !way.secured) spots.push({ x: aim.door.x, z: aim.door.z, col: aim.col });
     // Munition: messingfarbene Punkte; wer kaum noch etwas hat, sieht die nächste auch von weit her

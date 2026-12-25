@@ -1,6 +1,6 @@
 // Arenen: Geometrie-Aufbau, Kollision, Sichtlinien und Wegfindung. Die Karten selbst stehen in arenas/.
 import { T } from '../art/tiles/ids';
-import type { ArenaDef, FallDef, LightDef, PropDef, Rod, StringDef } from './arena-def';
+import type { ArenaDef, FallDef, LightDef, PoolDef, PropDef, Rod, StringDef } from './arena-def';
 import { type Bake, bakeLights } from './bake';
 
 /** Textur – fest oder je Zelle gewählt; bei Wänden nennt (dx, dz) die Richtung, in der man auf sie blickt */
@@ -146,6 +146,8 @@ export interface Gate {
   seal: number;
 }
 
+/** Im Schwimmbecken: so tief darf das Wasser sein, dass man noch hindurchwatet */
+const WADE = 0.3;
 /** So tief liegt die Glut unter dem Boden */
 export const LAVA_DEPTH = 0.25;
 /** ... und so tief der Wasserspiegel unter dem Ufer */
@@ -361,6 +363,8 @@ export class Arena {
   private allTall: number[] = [];
   /** ... und was vom Start aus zu erreichen ist */
   private reach: Uint8Array | null = null;
+  /** So hoch steht das Wasser im Schwimmbecken (siehe setPool) */
+  poolY: number;
   private lavaCells: number[] = [];
   private waterCells: number[] = [];
   private queue: Int32Array;
@@ -500,10 +504,12 @@ export class Arena {
       this.lightMap[i * 4 + 3] = def.mirrors ? Math.round(this.base[i] * 20) : 255;
     }
     this.mesh = this.buildMesh();
+    this.poolY = def.pool?.y ?? 0;
     if (this.hasMist) this.buildMist();
     // Türen: erst jetzt, da Räume, Licht und Geometrie stehen – sie beginnen geschlossen
     this.doors = this.findDoors();
     for (const d of this.doors) this.setDoor(d, true);
+    this.setPool(this.poolY);
     this.lights = def.lights(this);
     this.bake = def.fixed ? bakeLights(this, def.fixed(this)) : null;
     this.props = def.props ? def.props(this) : [];
@@ -521,12 +527,44 @@ export class Arena {
   // ---- Festes Licht, polierter Boden
 
   /** Welcher Boden sich spiegelt, wenn die Kamera hier steht, und wie stark – zum Rand seines Rechtecks hin verliert es sich */
-  mirrorAt(x: number, z: number): { y: number; k: number } | null {
+  mirrorAt(x: number, z: number, y = 1e9): { y: number; k: number } | null {
     for (const m of this.def.mirrors ?? []) {
       const d = Math.min(x - m.x0, m.x1 - x, z - m.z0, m.z1 - z);
-      if (d > 0) return { y: m.y, k: m.k * Math.min(1, d / 1.2) };
+      // (von unten sieht man keinen Boden)
+      if (d <= 0 || y < m.y) continue;
+      const p: PoolDef | null = m.pool ? this.basin : null;
+      return { y: p && p.y < m.y - 0.01 ? p.y : m.y, k: m.k * Math.min(1, d / 1.2) };
     }
     return null;
+  }
+
+  // ---- Schwimmbecken
+
+  /** Das Schwimmbecken, solange Wasser darin steht */
+  get basin(): PoolDef | null {
+    const p = this.def.pool;
+    return p && this.poolY > p.floor + 0.02 ? { ...p, y: this.poolY } : null;
+  }
+
+  /** Stellt den Wasserspiegel: wo es noch tief ist, kommt niemand hinein – hinübersehen und hinüberschießen kann man immer. */
+  setPool(y: number): void {
+    const p = this.def.pool;
+    if (!p) return;
+    this.poolY = y;
+    let changed = false;
+    for (let z = p.z0; z < p.z1; z++) {
+      for (let x: number = p.x0; x < p.x1; x++) {
+        const i: number = z * this.w + x;
+        if (this.cell(x, z).solid) continue;
+        const deep: number = y - this.floor[i] > WADE ? 1 : 0;
+        if (this.solid[i] === deep) continue;
+        this.solid[i] = this.walkBlock[i] = deep;
+        changed = true;
+      }
+    }
+    if (!changed) return;
+    this.gateRev++;
+    if (this.reach) this.findReach();
   }
 
   /** Die Deckenhöhen, die auf der Karte vorkommen */
