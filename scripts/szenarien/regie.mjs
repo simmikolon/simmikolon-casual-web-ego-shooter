@@ -77,6 +77,7 @@ export default [
   },
   {
     // je Pakt: die Last wirkt in seiner Welle und nur dort, der Lohn kommt danach
+    // (der Segen, den ein schwerer Pakt bringt, ist gewürfelt: die Steinhaut senkt g.toll und zählt hier nicht mit)
     name: 'regie: Pakte, Last und Lohn',
     url: '?arena=gruft&stufe=templer',
     watch: [...W, 'toll', 'rules.souls.now|souls', 'pact.kept', 'markChance'],
@@ -94,7 +95,7 @@ export default [
         ['update', 1, 1], ['eval', gilt(`g.wave === 5 && (${last})`)],
         ['eval', raeume("g.director.phase === 'rest'")], ['eval', gilt(`g.pact.deal === null && g.toll === 1 && g.markChance === 0 && (${lohn})`)],
         ['eval', weg], ['update', 120, 30],
-        ['eval', gilt(wage === 'boon' ? "g.choice && g.choiceWhy === 'pact'" : '!g.choice')], ['eval', '(g) => { if (g.choice) g.takePerk(g.choice[0]); return 0; }'],
+        ['eval', gilt(wage === 'boon' ? "g.choice && g.choiceWhy === 'pact'" : '!g.choice')], ['eval', '(g) => { if (g.choice) g.takePerk(g.choice[0]); g.perks.skin = 0; return 0; }'],
       ]),
       // nach einem schweren Pakt gibt es drei Wellen lang nur leichte
       ['eval', gilt("(() => { const hart = (w) => { g.wave = w - 1; g.pact.propose(); const o = g.pact.offer; g.pact.offer = null; return o.some((d) => d.wage === 'boon'); }; return !hart(6) && !hart(8) && hart(9); })()")],
