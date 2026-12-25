@@ -262,6 +262,11 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       tmpL[0] += 0.07;
       tmpL[1] += 0.06;
       tmpL[2] += 0.09;
+    } else if (e.type === 'imp' && e.state !== S_DYING) {
+      // lehmbraun auf dunklem Pflaster: ein Hauch Licht, damit man das Rudel kommen sieht
+      tmpL[0] += 0.13;
+      tmpL[1] += 0.12;
+      tmpL[2] += 0.07;
     } else if (e.type === 'revenant' && e.state === S_DOWN && e.t > DOWN_TIME - DOWN_STIR) {
       // es zuckt im Gebein: gleich steht er wieder
       const k = (e.t - (DOWN_TIME - DOWN_STIR)) / DOWN_STIR;

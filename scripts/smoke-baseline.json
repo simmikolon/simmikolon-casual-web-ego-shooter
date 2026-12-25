@@ -68,7 +68,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "f3d13a091dfe6ed6"
+      "bild": "8539ec8850757111"
     },
     "bild-gruft": {
       "stand": {
@@ -229,7 +229,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "987a6eba1830c82c"
+      "bild": "a52fd307944005e5"
     },
     "bild-turm0": {
       "stand": {
@@ -446,7 +446,7 @@
         "pickups": 1,
         "boss": false
       },
-      "bild": "cb3271e75523ec95"
+      "bild": "d3bc30867530f385"
     },
     "zoo-bande": {
       "stand": {
@@ -768,7 +768,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "2abe87e7f75e40ca"
+      "bild": "6c0f3a7f30fa5fe5"
     },
     "zoo-rippenmaul": {
       "stand": {
@@ -814,7 +814,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "c15cb89c96b2cae2"
+      "bild": "f391cea92b1306fd"
     },
     "zoo-speier": {
       "stand": {
@@ -862,6 +862,29 @@
       },
       "bild": "a77f8d57feb75d2f"
     },
+    "zoo-wicht": {
+      "stand": {
+        "t": 0,
+        "score": 0,
+        "kills": 0,
+        "wave": 1,
+        "hp": 120,
+        "pos": [
+          14,
+          0,
+          19.5,
+          -1.5708
+        ],
+        "level": 1,
+        "alive": 9,
+        "dead": false,
+        "gegner": 9,
+        "gegnerSumme": 262.63,
+        "pickups": 0,
+        "boss": false
+      },
+      "bild": "b449fe633a5359af"
+    },
     "zoo-wichte": {
       "stand": {
         "t": 0,
@@ -883,7 +906,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "cc1ee7c9f1494115"
+      "bild": "8ad94e5652ccbcb7"
     }
   }
 }

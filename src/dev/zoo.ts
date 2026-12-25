@@ -9,7 +9,7 @@ import { params } from '../params';
 import { armTest, testBrood, testCore, testWave } from './switches';
 
 /** Wer im Zoo was vorführt */
-const STAGE: Record<string, { type: 'thug' | 'gunner' | 'merc' | 'trooper' | 'heavy' | 'grunt' | 'brute' | 'maw' | 'spitter' | 'bloater' | 'skull' | 'leaper'; back: MoveName[]; front: MoveName[] }> = {
+const STAGE: Record<string, { type: 'thug' | 'gunner' | 'merc' | 'trooper' | 'heavy' | 'grunt' | 'brute' | 'maw' | 'spitter' | 'bloater' | 'skull' | 'leaper' | 'imp'; back: MoveName[]; front: MoveName[] }> = {
   schuetze: { type: 'gunner', back: ['wache', 'gehen', 'rennen', 'seit', 'vor'], front: ['feuer', 'treffer', 'todR', 'todK', 'todD', 'todX'] },
   schlaeger: { type: 'thug', back: ['wache', 'gehen', 'rennen'], front: ['hoch', 'quer', 'treffer', 'todR', 'todS', 'todD', 'todX'] },
   soeldner: { type: 'merc', back: ['wache', 'gehen', 'rennen', 'vor'], front: ['feuer', 'hoch', 'treffer', 'todK', 'todR', 'todD', 'todX'] },
@@ -22,6 +22,7 @@ const STAGE: Record<string, { type: 'thug' | 'gunner' | 'merc' | 'trooper' | 'he
   blaehling: { type: 'bloater', back: ['wache', 'gehen', 'rennen', 'treffer'], front: ['zielen', 'todK', 'todR', 'todM', 'todX'] },
   irrlicht: { type: 'skull', back: ['wache', 'gehen', 'rennen', 'seit', 'treffer'], front: ['zielen', 'todK', 'todR', 'todD', 'todX'] },
   haescher: { type: 'leaper', back: ['wache', 'gehen', 'rennen', 'seit', 'treffer'], front: ['hoch', 'todR', 'todK', 'todS', 'todM', 'todX'] },
+  wicht: { type: 'imp', back: ['wache', 'gehen', 'rennen', 'treffer'], front: ['hoch', 'todR', 'todK', 'todS', 'todX'] },
 };
 
 export function fillZoo(g: Game): void {
@@ -43,14 +44,14 @@ export function fillZoo(g: Game): void {
     // ?zoo=bande: die Besatzung des Turms – alle fünf im Lauf, davor dieselben im Anschlag
     (['thug', 'gunner', 'merc', 'trooper', 'heavy', 'thug', 'gunner', 'merc', 'trooper', 'heavy'] as const).forEach((t, i) => g.brood.spawn(t, s.x + ((i % 5) - 2) * (i > 4 ? 1.5 : 1.9), s.z - (i > 4 ? 3.7 : 5.8)));
   } else if (params.get('zoo')! in STAGE) {
-    // ?zoo=schuetze, schlaeger, soeldner, gardist, brecher, ghul, koloss, rippenmaul, speier, blaehling, irrlicht, haescher: einer von ihnen führt alles vor, was er kann – hinten Wache und Gang, vorn Schlag oder Feuer, Treffer und seine Tode
+    // ?zoo=schuetze, schlaeger, soeldner, gardist, brecher, ghul, koloss, rippenmaul, speier, blaehling, irrlicht, haescher, wicht: einer von ihnen führt alles vor, was er kann – hinten Wache und Gang, vorn Schlag oder Feuer, Treffer und seine Tode
     const { type, back, front } = STAGE[params.get('zoo')!];
-    // (Rippenmaul, Koloss, Speier, Blähling und Häscher brauchen mehr Platz: Hörner und lange Arme, der Stein, die Flügel, der Bauch, vier Beine; das Irrlicht ist klein und steht näher)
-    const wide = (type === 'skull' ? 5.4 : type === 'maw' ? 6.9 : type === 'brute' || type === 'spitter' || type === 'bloater' || type === 'leaper' ? 7.4 : 6.5) / (front.length - 1);
+    // (Rippenmaul, Koloss, Speier, Blähling und Häscher brauchen mehr Platz: Hörner und lange Arme, der Stein, die Flügel, der Bauch, vier Beine; Irrlicht und Wicht sind klein und stehen näher)
+    const wide = (type === 'skull' || type === 'imp' ? 5.4 : type === 'maw' ? 6.9 : type === 'brute' || type === 'spitter' || type === 'bloater' || type === 'leaper' ? 7.4 : 6.5) / (front.length - 1);
     [...back, ...front].forEach((m, i) => {
       const hind = i < back.length;
       const n = hind ? i - (back.length - 1) / 2 : i - back.length - (front.length - 1) / 2;
-      const e = g.brood.spawn(type, s.x + n * (hind ? wide * 1.7 : wide), s.z - (hind ? 5.6 : 3.9) - (type === 'heavy' ? 0.5 : type === 'brute' || type === 'spitter' || type === 'bloater' ? 0.4 : type === 'skull' ? -0.7 : 0));
+      const e = g.brood.spawn(type, s.x + n * (hind ? wide * 1.7 : wide), s.z - (hind ? 5.6 : 3.9) - (type === 'heavy' ? 0.5 : type === 'brute' || type === 'spitter' || type === 'bloater' ? 0.4 : type === 'skull' || type === 'imp' ? -0.7 : 0));
       figureOf(e).demo = m;
       e.seed = i * 0.4;
     });

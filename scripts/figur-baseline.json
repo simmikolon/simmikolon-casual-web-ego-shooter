@@ -207,5 +207,18 @@
     "vor": "a7b68b5447b2",
     "zielen": "2d9b040285b8",
     "feuer": "a86ae2348a40"
+  },
+  "wi": {
+    "wache": "69141c6b9919",
+    "gehen": "c534a2fa232b",
+    "rennen": "6f8476a7505d",
+    "bereit": "d24d88f5c5b4",
+    "hoch": "365f3fdb0377",
+    "hieb": "8c225f9d2c6d",
+    "treffer": "188ebb4c914c",
+    "todR": "6cf6382c29a9",
+    "todK": "d3fe6a261117",
+    "todS": "37b6bb237209",
+    "todX": "182d43ca3ef6"
   }
 }
