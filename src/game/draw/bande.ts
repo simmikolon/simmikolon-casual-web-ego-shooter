@@ -950,8 +950,8 @@ function scrabble(g: Game, e: Enemy): void {
   const c = Math.cos(f.yaw),
     s = Math.sin(f.yaw);
   // (so weit hinter ihm und links von ihm liegt er: art/schinder.ts, trudge)
-  const x = e.x - c * 0.42 + s * 0.42,
-    z = e.z - s * 0.42 - c * 0.42;
+  const x = e.x - c * 0.48 + s * 0.48,
+    z = e.z - s * 0.48 - c * 0.48;
   const n = Math.floor(f.ph * 2);
   for (let i = 0; i < 3; i++) {
     const v = dice(e.seed, n * 5 + i),

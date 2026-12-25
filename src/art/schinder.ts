@@ -38,7 +38,7 @@ const CUT_SMEAR: Col[] = [0x4a2422, 0x7d5a52, 0xb3a49a, 0xe4ded2],
 const SPARKS: Col[] = [emi('#ffd27a'), emi('#e07a24')];
 
 /** Maßstab gegenüber dem Schützen; v() misst seinen Leib */
-const K = 1.4;
+const K = 1.6;
 const v = (x: number, y: number, z: number): V3 => [x * K, y * K, z * K];
 const BUILD: Build = { k: K, hip: [8.4, -2.4, 0], shoulder: [17.6, 21.6, 1.4], left: [0, 0, 0], right: [0, 0, 0], knee: 4.4, hand: 3.6, arm: 1.2 };
 /** Der Haken ist größer, als er sein müsste: an ihm hängt, ob man springt */
@@ -1131,4 +1131,4 @@ function moves(): Partial<Record<MoveName, Move>> {
   };
 }
 
-export const SCHINDER = new Figur('si', { rennen: 1.02, gehen: 0.78, seit: 0.72, vor: 0.88 }, moves, dress);
+export const SCHINDER = new Figur('si', { rennen: 1.17, gehen: 0.89, seit: 0.82, vor: 1 }, moves, dress);

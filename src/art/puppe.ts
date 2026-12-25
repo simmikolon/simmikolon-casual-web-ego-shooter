@@ -137,9 +137,9 @@ export const TILT = 13;
 const LIGHT = norm([-0.48, 0.74, 0.5]);
 /** Leinwand: so weit reicht sie um den Fußpunkt (volle Größe) */
 const LEFT = 112,
-  UP = 124,
+  UP = 140,
   W = 224,
-  H = 168;
+  H = 184;
 
 const FIRE: Col[] = [0xb8380c, 0xff7a18, 0xffc24a, 0xfff4c0];
 

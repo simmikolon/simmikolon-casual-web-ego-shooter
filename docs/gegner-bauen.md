@@ -433,6 +433,10 @@ Jeder davon hat schon einmal Zeit gekostet:
   `CHAIN_NEAR` ist, wird nicht gezeichnet; dass man getroffen ist, sagen Schrift, Ton und Ruck.
 - **Rot auf Rot ist ein Klumpen.** Fleisch, Blut und Leder lagen beim Schinder erst alle im selben Ton. Getrennt hat sie dreierlei: das Fleisch
   dunkler, helle Sehnen und Fettstreifen darauf und eine Schürze, die von unten noch etwas Licht bekommt. Blut sparsam: Es zählt nur, wo daneben keines ist.
+- **Geduckt heißt kleiner.** Ein Riese mit krummem Rücken maß im Spiel nur zwei Drittel seiner Körperhöhe (`h` in `ENEMIES`) und wirkte neben seinem
+  Vorgänger wie dessen kleiner Bruder. Höhe im Lauf messen (`sketch(…).ay / 64`), nicht aufrecht, und `K` danach wählen: gut drei Viertel
+  von `h` sollten es sein. Mit `K` wachsen auch die Schrittlängen in `stride`. Was über 140 Punkte hoch reicht (ein Beil über dem Kopf), schneidet die
+  Leinwand in `puppe.ts` ab (`UP`).
 - **Zwei Drehungen, eine Richtung.** Erst kreist der Haken über dem Kopf, dann dreht sich der ganze Kerl. Läuft das eine links- und das andere
   rechtsherum, ist der Schwung weg, obwohl jedes Bild für sich stimmt. Nebeneinander im Film ansehen.
 
