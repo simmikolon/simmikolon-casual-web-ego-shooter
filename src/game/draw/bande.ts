@@ -30,7 +30,7 @@ import { ACT_CHOKE, MAW_OPEN } from '../ai/maw';
 import { WICHT } from '../../art/wicht';
 import { S_CHASE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, WHITE } from '../common';
 import { clonk, slosh, splat, swell, uncork } from '../../klang/blaehling';
-import { cackle, collapse, engulf, ram, smother, splinter } from '../../klang/feuerteufel';
+import { cackle, collapse, engulf, ram, smother, splinter, whoosh } from '../../klang/feuerteufel';
 import { hiss, rip, snap } from '../../klang/ghul';
 import { clang, clap, clatter, clink, yelp } from '../../klang/haescher';
 import { burrow, cleave, creak, nip, tumble } from '../../klang/wicht';
@@ -66,13 +66,20 @@ export interface Figure {
   cue: number;
   bare: boolean;
   puff: number;
-  /** Streife eines Postens: sein Platz, das Ziel und wie lange er dort noch steht (Speier und Irrlicht: turns = 1: sie legen sich nach rechts; Häscher: turns = 1: er sieht im Traben nach links) */
+  /** Streife eines Postens: sein Platz, das Ziel und wie lange er dort noch steht (Speier und Irrlicht: turns = 1: sie legen sich nach rechts; Häscher: turns = 1: er sieht im Traben nach links; Feuerteufel: turns = 1: der Spieler ist rechts von ihm) */
   hx: number;
   hz: number;
   tx: number;
   tz: number;
   wait: number;
   turns: number;
+  /** Feuerteufel: der Drehsprung – so lange dreht er sich schon (unter 0: gar nicht), von diesem Blick aus und so weit. Und läuft er gerade davon? */
+  whirl: number;
+  from: number;
+  sweep: number;
+  flees: boolean;
+  /** ... und will er einen Freudensprung machen, sobald er weitertanzt? */
+  glee: boolean;
   /** nur im Zoo: führt diese Bewegung vor */
   demo: MoveName | '';
 }
@@ -269,7 +276,7 @@ const STEPS: Record<string, Partial<Record<MoveName, number[]>>> = {
   ha: { hoch: [0.09, 0.21, 0.31], hieb: [0.12, 0.3, 0.42, 0.52, 0.65, 0.77, 0.9] },
   wi: { hoch: [0.07], hieb: [0.06, 0.15, 0.26, 0.38] },
   // (er greift ins Feuer, reißt ab, stemmt hoch; danach lodert der Ball über ihm: look)
-  ft: { zielen: [0.12, 0.23, 0.34], feuer: [0.06, 0.17, 0.27] },
+  ft: { zielen: [0.12, 0.23, 0.34], feuer: [0.06, 0.17, 0.27], quer: [0.11, 0.22, 0.34], schwung: [0.06, 0.16, 0.24] },
 };
 /** Häscher: in dieser Phase von „hieb“ setzt er auf – und so lange sieht er noch dorthin, wohin er gesprungen ist */
 const LANDED = 0.42,
@@ -336,8 +343,13 @@ let clinked = 0;
 /** ... und Wichte beißen oft im selben Augenblick */
 const NIP_GAP = 0.07;
 let nipped = 0;
-/** Feuerteufel: bis auf diese Entfernung lässt er den Spieler nicht aus den Augen, wenn er nicht geradewegs auf ihn zuläuft */
-const GAZE = 9.4;
+/** Feuerteufel: bis auf diese Entfernung lässt er den Spieler nicht aus den Augen, wenn er nicht geradewegs auf ihn zuläuft; kommt der näher als FRIGHT, gibt er Fersengeld */
+const GAZE = 9.4,
+  FRIGHT = 2.9;
+/** So lange dauert sein Drehsprung, und so weit dreht er sich dabei mindestens (Bogenmaß) */
+const WHIRL = 0.62,
+  WHIRL_MIN = 5.2,
+  TURN = Math.PI * 2;
 /** So viele von ihnen sind die Einäugigen */
 const ONE_EYED = 0.42;
 const TILT_IN = 1 / Math.sin((13 * Math.PI) / 180);
@@ -372,6 +384,11 @@ export function figureOf(e: Enemy): Figure {
     tz: e.z,
     wait: 1 + 3 * dice(e.seed, 0),
     turns: 0,
+    whirl: -1,
+    from: 0,
+    sweep: 0,
+    flees: false,
+    glee: false,
     demo: '',
   });
 }
@@ -430,6 +447,7 @@ export function animate(g: Game, e: Enemy, dt: number): void {
       // (der Feuerball faucht schon: ai/pyro.ts – aber jeder zweite Wurf bringt ihn zum Kichern)
       else if (fiend) {
         if (f.blows & 1) g.sfx.play(cackle(g.volAt(e.x, e.z)));
+        f.glee = !(f.blows & 1);
       }
       // (das Rippenmaul macht seinen Lärm selbst, wenn es speit: ai/maw.ts)
       else if (!maw || e.act === 0) g.sfx.swing(g.volAt(e.x, e.z), e.type === 'heavy' || brute);
@@ -490,11 +508,41 @@ export function animate(g: Game, e: Enemy, dt: number): void {
   }
   // (die Flinte zeigt dorthin, wohin er zielt; wer zuschlägt, sieht den Spieler an)
   else if ((gunner && e.state === S_WINDUP) || (shotgun(e) && (e.type === 'heavy' || e.state === S_WINDUP || e.t < KICK.sd))) want = Math.atan2(e.leapZ, e.leapX);
-  // (der Feuerteufel tänzelt um den Spieler herum und lässt ihn dabei nicht aus den Augen)
-  else if (fiend && e.state === S_CHASE && Math.hypot(g.x - e.x, g.z - e.z) < GAZE && Math.abs(angDiff(Math.atan2(mz, mx), foe)) > 0.9) want = foe;
+  // (der Feuerteufel geht mit dem Leib dorthin, wohin er will, nur der Kopf bleibt beim Spieler; rückwärts hüpft er bloß, solange der nicht zu nah kommt)
+  else if (fiend && e.state === S_CHASE && f.pace > 0.5 && d > 1e-4) {
+    const way = Math.atan2(mz, mx),
+      gap = Math.hypot(g.x - e.x, g.z - e.z),
+      off = angDiff(foe, way);
+    const away = gap < GAZE && Math.abs(off) > 2.1;
+    f.flees = away && (f.flees || gap < FRIGHT);
+    want = away && !f.flees ? foe : way;
+    if (e.daze <= 0 && f.hurtT <= 0 && gap < GAZE && Math.abs(off) > 0.75 && !away) {
+      // er wechselt die Seite – oder er hat eben geworfen und freut sich: Drehsprung (wenn ihm bis zum nächsten Wurf die Zeit bleibt)
+      const side = off < 0 ? 0 : 1;
+      if ((f.glee || (f.gait === 'seit' && side !== f.turns)) && f.whirl < 0 && e.cool > WHIRL + 0.1) {
+        f.whirl = 0;
+        f.from = f.yaw;
+        f.sweep = (((way - f.yaw) % TURN) + TURN) % TURN;
+        while (f.sweep < WHIRL_MIN) f.sweep += TURN;
+        g.sfx.play(whoosh(g.volAt(e.x, e.z)));
+      }
+      f.glee = false;
+      f.turns = side;
+    }
+  }
   // (der Speier hängt in der Luft und lässt den Spieler nicht aus den Augen)
   else if (!stony && e.state === S_CHASE && (gunner || dandy || e.type === 'merc' ? e.act === 0 : e.act === 0 && Math.hypot(g.x - e.x, g.z - e.z) > 1.7) && f.pace > 0.5 && d > 1e-4) want = Math.atan2(mz, mx);
-  const turned = clamp(angDiff(want, f.yaw), -speed * dt, speed * dt);
+  let turned = clamp(angDiff(want, f.yaw), -speed * dt, speed * dt);
+  if (f.whirl >= 0) {
+    f.whirl += dt;
+    const k = clamp(f.whirl / WHIRL, 0, 1);
+    turned = f.from + f.sweep * k * k * (3 - 2 * k) - f.yaw;
+    // (wer ausholt oder getroffen wird, landet auf der Stelle)
+    if (k >= 1 || e.state !== S_CHASE || f.hurtT > 0 || e.daze > 0) {
+      f.whirl = -1;
+      f.ph = 0;
+    }
+  }
   f.yaw += turned;
 
   // ---- und in welchem Gang er läuft; der Schritt folgt dem Weg, damit kein Fuß rutscht
@@ -512,7 +560,8 @@ export function animate(g: Game, e: Enemy, dt: number): void {
     f.gait = f.pace < 0.22 ? '' : Math.abs(turned) > LEAN * dt ? 'seit' : f.pace > 1.6 ? 'rennen' : 'gehen';
     if (f.gait === 'seit') f.turns = turned < 0 ? 0 : 1;
     f.ph += dt * FLIT;
-  } else if (f.pace < 0.22) f.gait = '';
+  } else if (f.whirl >= 0) f.gait = 'wirbel';
+  else if (f.pace < 0.22) f.gait = '';
   else if (hound) {
     // hat er einen zur Seite, trabt er um ihn herum und dreht ihm den Kopf nach; sonst galoppiert er, oder er schleicht
     const off = angDiff(foe, f.yaw);
@@ -525,6 +574,19 @@ export function animate(g: Game, e: Enemy, dt: number): void {
       clinked = g.time;
       g.sfx.play(clink(g.volAt(e.x, e.z) * 0.6));
     }
+  } else if (fiend) {
+    const off = Math.abs(angDiff(foe, f.yaw)),
+      gap = Math.hypot(g.x - e.x, g.z - e.z);
+    const back = f.pace > 0.45 && mx * Math.cos(foe) + mz * Math.sin(foe) < -0.5 * d;
+    f.gait =
+      back && !f.flees && gap < GAZE ? 'vor'
+      : gap < GAZE && off > 2.1 ? 'flucht'
+      : gap < GAZE && off > (f.gait === 'seit' ? 0.5 : 0.75) ? 'seit'
+      : f.pace > (f.gait === 'rennen' ? 1.1 : 1.35) ? 'rennen'
+      : 'gehen';
+    // (steht der Spieler links von ihm?)
+    if (f.gait === 'flucht' || f.gait === 'seit') f.turns = angDiff(foe, f.yaw) < 0 ? 0 : 1;
+    f.ph += (f.gait === 'vor' ? -d : d) / who.stride[f.gait]!;
   } else {
     const c = Math.cos(f.yaw),
       s = Math.sin(f.yaw);
@@ -532,10 +594,7 @@ export function animate(g: Game, e: Enemy, dt: number): void {
       left = mx * s - mz * c;
     let sign = 1;
     if (e.post) f.gait = 'gehen';
-    else if (fiend && Math.abs(angDiff(foe, f.yaw)) < 0.8 && (Math.abs(left) > Math.abs(ahead) || ahead < 0)) {
-      f.gait = Math.abs(left) > Math.abs(ahead) ? 'seit' : 'vor';
-      sign = f.gait === 'seit' ? Math.sign(left) : -1;
-    } else if (e.act === 0 || !(gunner || dandy || maw || e.type === 'merc')) f.gait = 'rennen';
+    else if (e.act === 0 || !(gunner || dandy || maw || e.type === 'merc')) f.gait = 'rennen';
     else if (!(gunner || dandy || maw) || Math.abs(ahead) > Math.abs(left)) {
       f.gait = 'vor';
       sign = Math.sign(ahead);
@@ -857,7 +916,8 @@ export function fall(g: Game, e: Enemy, torn = false): Body {
   const r = dice(e.seed, 5);
   let move: MoveName,
     yaw = f.yaw,
-    push = 2.2;
+    push = 2.2,
+    low = false;
   const back = Math.atan2(-kz, -kx);
   const who = CAST[e.type]!;
   if (torn) {
@@ -921,8 +981,11 @@ export function fall(g: Game, e: Enemy, torn = false): Body {
     // mit dem Feuerball über dem Kopf erwischt, fällt er ihm ins Gesicht; im Lauf schlägt er lang hin; sonst fährt der Pfahl in den Boden, und er
     // hängt wieder daran – oder er geht einfach aus
     const running = f.gait === 'rennen' && f.pace > 1.4 && f.was === S_CHASE;
-    if (f.was === S_WINDUP) move = 'todM';
-    else if (ahead > 0.35) move = r < 0.6 ? 'todS' : 'todK';
+    if (f.was === S_WINDUP) {
+      move = 'todM';
+      // (hielt er den Ball hinter der Hüfte, fehlt das erste Bild: da stemmt er ihn noch über den Kopf)
+      low = (f.blows & 1) === 1;
+    } else if (ahead > 0.35) move = r < 0.6 ? 'todS' : 'todK';
     else if (running) move = r < 0.4 ? 'todS' : r < 0.75 ? 'todR' : 'todK';
     else move = r < 0.5 ? 'todR' : 'todK';
     if (move === 'todR') yaw = back;
@@ -997,7 +1060,7 @@ export function fall(g: Game, e: Enemy, torn = false): Body {
     if (move === 'todR') yaw = back;
     push = move === 'todK' ? 0.6 : 2.4;
   } else move = r < 0.6 ? 'todD' : 'todR';
-  return { who, x: e.x, y: e.y + (e.type === 'leaper' && move !== 'todX' ? arc(e, f.was) : 0), z: e.z, vx: kx * push, vz: kz * push, yaw, move, t: 0, seed: e.seed, down: false, worn: f.bare && !e.def.human, end: e.type === 'skull' ? (move === 'todX' && !e.struck ? BITE_LIE : WISP_LIE) : e.type === 'grunt' || e.type === 'spitter' || e.type === 'bloater' || e.type === 'leaper' || e.type === 'pyro' ? GHOUL_LIE : e.type === 'imp' ? (Math.hypot(e.x - g.x, e.z - g.z) < 1.8 ? UNDERFOOT : IMP_LIE) : undefined };
+  return { who, x: e.x, y: e.y + (e.type === 'leaper' && move !== 'todX' ? arc(e, f.was) : 0), z: e.z, vx: kx * push, vz: kz * push, yaw, move, t: low ? 0.1 : 0, seed: e.seed, down: false, worn: f.bare && !e.def.human, end: e.type === 'skull' ? (move === 'todX' && !e.struck ? BITE_LIE : WISP_LIE) : e.type === 'grunt' || e.type === 'spitter' || e.type === 'bloater' || e.type === 'leaper' || e.type === 'pyro' ? GHOUL_LIE : e.type === 'imp' ? (Math.hypot(e.x - g.x, e.z - g.z) < 1.8 ? UNDERFOOT : IMP_LIE) : undefined };
 }
 
 /** Die Toten: rutschen aus, schlagen auf, liegen, verblassen. */
@@ -1165,6 +1228,9 @@ function idle(e: Enemy, time: number): number {
   return c < 0.6 ? [0, 1, 2, 3][Math.floor((c / 0.3) * 4) & 3] : c < 0.76 ? 4 : c < 0.82 ? 0 : c < 0.96 ? 5 : 0;
 }
 
+/** Feuerteufel: welches Bild vom Jonglieren gerade dran ist */
+const juggling = (time: number, seed: number): number => Math.floor(time * 11 + seed * 5) % FEUERTEUFEL.length('bereit');
+
 /** Was er gerade zeigt; null, wenn das keine gezeichnete Figur ist. */
 export function look(r: Renderer, cam: Camera, e: Enemy, time: number, rx: number, rz: number): Look | null {
   const who = CAST[e.type];
@@ -1221,10 +1287,11 @@ export function look(r: Renderer, cam: Camera, e: Enemy, time: number, rx: numbe
       if (move === 'seit') n += 8 * f.turns;
     }
   } else if (e.type === 'pyro' && (e.state === S_WINDUP || e.state === S_RECOVER) && e.daze <= 0) {
-    // er holt sich das Feuer vom Pfahl, stemmt es über den Kopf – dort lodert es, bis er wirft – und freut sich
-    move = e.state === S_WINDUP ? 'zielen' : 'feuer';
+    // er holt sich das Feuer vom Pfahl und stemmt es über den Kopf (oder zieht es hinter die Hüfte) – dort lodert es, bis er wirft – und freut sich
+    const low = f.blows & 1;
+    move = e.state === S_WINDUP ? (low ? 'quer' : 'zielen') : low ? 'schwung' : 'feuer';
     n = step(who, move, e.t);
-    if (move === 'zielen' && n > 2) n = 3 + (Math.floor(time * 13) & 1);
+    if (e.state === S_WINDUP && n > 2) n = 3 + (Math.floor(time * 13) & 1);
   } else if (e.type === 'bloater' && (e.state === S_WINDUP || e.state === S_RECOVER) && e.daze <= 0) {
     // er bläht sich auf: der Strick spannt, reißt – und dann reißt er (ein Danach gibt es für ihn nicht)
     if (e.state === S_WINDUP) {
@@ -1264,7 +1331,11 @@ export function look(r: Renderer, cam: Camera, e: Enemy, time: number, rx: numbe
   } else if (e.state === S_SPAWN || f.gait) {
     move = f.gait || 'rennen';
     n = Math.floor((f.gait ? f.ph : time * 1.5) * 8) & 7;
-    if (e.type === 'leaper' && move === 'seit') n += 8 * f.turns;
+    if ((e.type === 'leaper' || e.type === 'pyro') && (move === 'seit' || move === 'flucht')) n += 8 * f.turns;
+    if (move === 'wirbel') n = Math.min(who.length(move) - 1, Math.floor((Math.max(0, f.whirl) / WHIRL) * who.length(move)));
+  } else if (e.type === 'pyro') {
+    // er hat nichts zu tun und jongliert
+    n = juggling(time, e.seed);
   }
   // (dem Brecher sieht man an, wenn die Hälfte seiner Rüstung hin ist, dem Söldner, wenn die Weste gebrochen ist, dem Ghul den fehlenden Arm, dem Koloss den gesprungenen Reifen, dem Rippenmaul das abgebrochene Horn, dem Speier den fehlenden Flügel, dem Blähling das Loch in der Seite, dem Feuerteufel den abgebrochenen Pfahl)
   return pick(who, r, cam, e.x, e.z, f.yaw, move, n, rx, rz, f.bare || (e.type === 'heavy' && e.hp <= e.maxHp / 2));
@@ -1372,7 +1443,7 @@ const CHAIN: Record<string, Partial<Record<MoveName, [MoveName, number][]>>> = {
   ir: { zielen: [['zielen', 0.6], ['bereit', 0.7]] },
   ha: { hoch: [['hoch', 0.45], ['hieb', 1.05], ['bereit', 0.8]] },
   wi: { hoch: [['hoch', 0.2], ['hieb', 0.5], ['bereit', 0.8]] },
-  ft: { feuer: [['zielen', 0.55], ['feuer', 0.6], ['bereit', 0.7]] },
+  ft: { feuer: [['zielen', 0.55], ['feuer', 0.6], ['bereit', 1.1]], quer: [['quer', 0.55], ['schwung', 0.6], ['bereit', 1.1]] },
 };
 
 /** Im Zoo (?zoo=schuetze, schlaeger, soeldner, gardist, brecher, ghul, koloss, rippenmaul, speier, blaehling, irrlicht, haescher, wicht, feuerteufel): führt eine Bewegung in Schleife vor und dreht sich dabei langsam. */
@@ -1387,7 +1458,7 @@ function parade(who: Figur, r: Renderer, cam: Camera, e: Enemy, f: Figure, time:
   if (chain) {
     let c = (time + e.seed) % chain.reduce((a, l) => a + l[1], 0);
     for (const [move, len] of chain) {
-      if (c < len) return show(move, move === 'bereit' ? Math.floor(c * 2) & 1 : who === GARDIST && move === 'feuer' ? (Math.floor(c / 0.12) & 7) * 2 + (Math.floor(c / 0.07) & 1) : step(who, move, c), move === 'rolle' ? toCam + Math.PI / 2 : spin);
+      if (c < len) return show(move, move === 'bereit' ? (who === FEUERTEUFEL ? juggling(time, e.seed) : Math.floor(c * 2) & 1) : who === GARDIST && move === 'feuer' ? (Math.floor(c / 0.12) & 7) * 2 + (Math.floor(c / 0.07) & 1) : step(who, move, c), move === 'rolle' ? toCam + Math.PI / 2 : spin);
       c -= len;
     }
   }
@@ -1418,6 +1489,12 @@ function parade(who: Figur, r: Renderer, cam: Camera, e: Enemy, f: Figure, time:
   } else if (m === 'wache') n = [0, 1, 2, 3, 0, 1, 2, 3, 4, 4, 4, 0, 5, 5, 5, 0][Math.floor(time * 2.6) & 15];
   else n = Math.floor(time * (m === 'rennen' ? (who === BRECHER ? 9 : who === KOLOSS || who === BLAEHLING ? 10 : who === SOELDNER ? 13.5 : 12.6) : m === 'gehen' ? 10 : 14)) & 7;
   // (der Häscher sieht im Traben mal nach rechts, mal nach links)
-  if (who === HAESCHER && m === 'seit') n += (time + e.seed) % 6 < 3 ? 0 : 8;
+  if ((who === HAESCHER || who === FEUERTEUFEL) && (m === 'seit' || m === 'flucht')) n += (time + e.seed) % 6 < 3 ? 0 : 8;
+  if (m === 'wirbel') {
+    // (der Drehsprung: zweimal herum, dann steht er kurz da)
+    const c = (time + e.seed) % 1.7,
+      k = clamp(c / WHIRL, 0, 1);
+    return k >= 1 ? show('bereit', juggling(time, e.seed), toCam) : show(m, Math.floor(k * who.length(m)), toCam + 2 * TURN * k * k * (3 - 2 * k));
+  }
   return show(m, n);
 }

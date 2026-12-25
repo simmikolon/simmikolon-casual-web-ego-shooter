@@ -73,3 +73,15 @@ export const engulf =
     k.tone('sine', 90, 46, t, 0.5, 0.3 * vol, out);
     cackle(0.9 * vol)({ ...k, t: t + 0.16 });
   };
+
+/** Er springt und dreht sich: das Feuer zieht einen Kreis */
+export const whoosh =
+  (vol: number) =>
+  (k: Kit): void => {
+    const { t, out } = k;
+    const p = 0.9 + Math.random() * 0.2;
+    k.burst('bandpass', 420 * p, 1.4, t + 0.05, 0.22, 0.3 * vol, out, 1300 * p);
+    k.burst('bandpass', 1300 * p, 1.4, t + 0.27, 0.24, 0.24 * vol, out, 360 * p);
+    // er landet
+    k.tone('sine', 130 * p, 62 * p, t + 0.55, 0.08, 0.2 * vol, out);
+  };

@@ -26,6 +26,7 @@ Fallstricke. Diese Datei sagt nur, wie du dabei arbeitest.
    Mindestens zwei Runden Nachbessern einplanen: Die erste Fassung ist nie die beste.
 5. **Einbauen** nach der Tabelle in Abschnitt 6 (für die Arenen dazu Abschnitt 10). `grep -rn "'trooper'" src` zeigt, wo ein Fernkämpfer überall steht.
 6. **Filmen:** `npm run figur -- szene <typ> kampf`, `treffer`, `tod` (nebeneinander starten, je 20 bis 40 s) und die Bögen lesen.
+   Dann messen, was man im Kampf wirklich sieht: `npm run figur -- blick <typ>` (Richtungen, Bewegungen, verschiedene Bilder).
 7. **Abschließen** nach der Liste in Abschnitt 9. `figur -- pruefen` und der Rauchtest müssen für alles andere „ok“ melden, bevor
    du mit `--update` neue Grundlinien schreibst.
 

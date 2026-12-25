@@ -6,6 +6,7 @@
 //   npm run figur -- bogen <figur> [zeile …]   Kontaktbogen; Zeile = bewegung[:richtungen[:von-bis]], etwa rennen:0,2,4:0-7
 //       --zoom 5  --fern (kleine Fassung)  --angeschlagen (worn)  --hell  --name datei
 //   npm run figur -- gif <figur>               alle Bewegungen nebeneinander als GIF
+//   npm run figur -- blick <gegner> …          was man im Kampf von ihm sieht: Richtungen, Bewegungen, verschiedene Bilder
 //   npm run figur -- szene <gegner> [kampf|treffer|tod]   im Spiel gefilmt: GIF und Kontaktbogen
 //       (die Bande wird im Turm gefilmt, alles andere in einer Arena: --arena gruft)
 //       --sek 6  --etage 2  --at 34.5,32,-90  --start "js"  --bild "js"   (g = Spiel, e = der Gegner, t = Sekunden, treff(schaden, explosion))
@@ -127,7 +128,14 @@ function reel({ F }) {
   if (has('wache')) cells.push((t) => ['wache', spin(t), [0, 1, 2, 3, 0, 1, 2, 3, 4, 4, 4, 0, 5, 5, 5, 0][Math.floor(t * 5) % 16] % F.length('wache')]);
   if (has('gehen')) cells.push(gait('gehen', 1.25, true));
   if (has('rennen')) cells.push(gait('rennen', 1.875, true));
-  if (has('seit')) cells.push(gait('seit', 1.25));
+  if (has('flucht')) {
+    // (der Feuerteufel sieht zur Seite oder über die Schulter: so, wie man es im Spiel sieht – mal steht der Spieler links, mal rechts)
+    const past = (m, speed, a, b) => (t) => {
+      const k = Math.floor(t / 1.6) & 1;
+      return [m, k ? b : a, (Math.floor(t * speed * 8) & 7) + 8 * k];
+    };
+    cells.push(past('seit', 1.4, 6, 2), past('flucht', 1.3, 5, 3));
+  } else if (has('seit')) cells.push(gait('seit', 1.25));
   if (has('vor')) cells.push(gait('vor', 1.25));
   // (der Blähling holt nur aus: was danach kommt, steht bei den Toden)
   if (has('zielen')) cells.push(chain(has('feuer') ? [['zielen', 0.6], ['feuer', 0.8], ...(has('laden') ? [['laden', 1.2]] : [])] : [['zielen', 0.7]], has('feuer') ? 3.2 : 1.6));
@@ -136,6 +144,11 @@ function reel({ F }) {
   if (has('quer')) cells.push(chain([['quer', 0.35], ['schwung', 0.5]], 1.6));
   if (has('rolle')) cells.push(chain([['rolle', 0.55]], 1.6));
   if (has('treffer')) cells.push((t) => (t % 0.8 < 0.36 ? ['treffer', 0, (Math.floor(t / 0.8) % 3) * 2 + (t % 0.8 > 0.2 ? 1 : 0), worn && t >= 3.2] : ['bereit', front(F, 'bereit'), 0, worn && t >= 3.2]));
+  if (has('wirbel')) cells.push((t) => {
+    const k = Math.min(1, (t % 1.6) / 0.62);
+    const n = F.length('wirbel');
+    return k < 1 ? ['wirbel', Math.round(16 * k * k * (3 - 2 * k)) % 8, Math.min(n - 1, Math.floor(k * n))] : ['bereit', front(F, 'bereit'), Math.floor(t * 11) % F.length('bereit')];
+  });
   // (der Feuerteufel wirft, was er sich vom Rücken holt: so fliegt es)
   if (has('ball')) cells.push((t) => ['ball', spin(t), Math.floor(t * 12) % F.length('ball')]);
   Object.keys(F.all).filter((m) => /^tod|^hut/.test(m)).forEach((m, k) => cells.push((t) => {
@@ -314,6 +327,90 @@ async function szene(type, act = 'kampf') {
   if (errors) process.exitCode = 1;
 }
 
+// ---------------------------------------------------------------- Was man im Kampf wirklich von ihm sieht
+/**
+ * Viele Bilder nützen nichts, wenn man sie nie zu Gesicht bekommt. Drei von ihnen, nicht umzubringen, gegen einen Spieler, der erst steht,
+ * dann seitwärts läuft, dann auf sie zugeht: aus welchen Richtungen sieht man sie, in welchen Bewegungen, und wie viele Bilder kommen vor?
+ */
+async function blick(...types) {
+  let chromium;
+  try {
+    ({ chromium } = createRequire(import.meta.url)('playwright'));
+  } catch {
+    stop('Playwright fehlt: npm i -D playwright && npx playwright install chromium');
+  }
+  const server = await createServer({ root, logLevel: 'error', server: { port: 5331, strictPort: false } });
+  await server.listen();
+  const { ENEMIES } = await server.ssrLoadModule('/src/game/data/enemies.ts');
+  const browser = await chromium.launch();
+  await Promise.all(types.map(async (type) => {
+    if (!ENEMIES[type]?.drawn) stop(`„${type}“ ist keine gezeichnete Figur. Bekannt: ${Object.keys(ENEMIES).filter((k) => ENEMIES[k].drawn).join(', ')}`);
+    const page = await browser.newPage({ viewport: { width: 480, height: 300 } });
+    page.on('pageerror', (e) => console.log(`Fehler im Spiel (${type}): ${String(e.stack || e).slice(0, 300)}`));
+    await page.addInitScript(holdClock);
+    await page.goto(`${server.resolvedUrls.local[0]}?arena=${opt.arena ?? 'gruft'}&zoo=leer&nohud&debug`);
+    await page.waitForFunction(() => window.game?.arena, null, { timeout: 60_000 });
+    await page.evaluate(() => window.__hold());
+    await page.waitForFunction(() => window.__ready());
+    const q = await page.evaluate(async ({ type, sek }) => {
+      const { Figur } = await import('/src/art/figur.ts');
+      const draw = Figur.prototype.frame;
+      const dirs = [0, 0, 0, 0, 0],
+        moves = {},
+        seen = new Set();
+      let n = 0,
+        on = false;
+      Figur.prototype.frame = function (h, m, d, f, far, worn) {
+        if (on && !/^tod|^hut|^ball/.test(m)) {
+          dirs[this.dirs(m) === 3 ? Math.abs(d - 1) : Math.min(d, 8 - d)]++;
+          moves[m] = (moves[m] ?? 0) + 1;
+          seen.add(`${m} ${d} ${f}`);
+          n++;
+        }
+        return draw.call(this, h, m, d, f, far, worn);
+      };
+      const g = window.game;
+      const x0 = g.x,
+        z0 = g.z;
+      g.enemies.length = 0;
+      const A = g.arena;
+      for (let i = 0, k = 0; i < 3 && k < 60; k++) {
+        // (nicht in einem Altar oder hinter einer Säule: dort stünde er nur herum)
+        const a = g.yaw + (k & 1 ? 1 : -1) * Math.ceil(k / 2) * 0.35;
+        const x = g.x + Math.cos(a) * 5.5,
+          z = g.z + Math.sin(a) * 5.5;
+        if (A.collides(x, z, 0.8) || !A.los(x, z, g.x, g.z, A.shot)) continue;
+        const e = g.brood.spawn(type, x, z);
+        Object.assign(e, { state: 1, seed: i * 1.9 + 0.4, cool: 0.5 + i * 0.7, hp: 1e6, maxHp: 1e6 });
+        i++;
+      }
+      const T = sek * 30;
+      for (let t = 0; t < T; t++) {
+        g.hp = g.maxHp = 1e6;
+        g.iframes = 9;
+        g.pickups.length = 0;
+        for (const e of g.enemies) e.hp = e.maxHp;
+        // (der Blick folgt dem Nächsten)
+        const e = [...g.enemies].sort((a, b) => Math.hypot(a.x - g.x, a.z - g.z) - Math.hypot(b.x - g.x, b.z - g.z))[0];
+        if (e) g.yaw = Math.atan2(e.z - g.z, e.x - g.x);
+        const part = Math.floor((t / T) * 3);
+        g.update(1 / 30, { mx: part === 1 ? (Math.floor(t / 50) & 1 ? 1 : -1) : 0, mz: part === 2 ? 0.7 : 0, turn: 0, fire: false, alt: false, dash: false });
+        if (Math.hypot(g.x - x0, g.z - z0) > 14) [g.x, g.z] = [x0, z0];
+        on = t > 15;
+        window.__step(66.7);
+        if (t % 25 === 0) await new Promise((r) => setTimeout(r));
+      }
+      return { n, dirs, moves, seen: seen.size };
+    }, { type, sek: +(opt.sek ?? 30) });
+    const pc = (v) => `${Math.round((100 * v) / Math.max(1, q.n))} %`;
+    console.log(`${type}: vorn ${pc(q.dirs[0])}, halb vorn ${pc(q.dirs[1])}, Seite ${pc(q.dirs[2])}, halb hinten ${pc(q.dirs[3])}, hinten ${pc(q.dirs[4])} – ${q.seen} verschiedene Bilder`);
+    console.log(`    ${Object.entries(q.moves).sort((a, b) => b[1] - a[1]).map(([m, v]) => `${m} ${pc(v)}`).join(', ')}`);
+    await page.close();
+  }));
+  await browser.close();
+  await server.close();
+}
+
 // ---------------------------------------------------------------- Los
 if (cmd === 'neu') {
   const [datei, id] = rest;
@@ -331,6 +428,9 @@ if (cmd === 'neu') {
 } else if (cmd === 'szene') {
   if (!rest[0]) stop('npm run figur -- szene <gegner> [kampf|treffer|tod]   (gegner = Typ aus src/game/data/enemies.ts)');
   await szene(...rest);
+} else if (cmd === 'blick') {
+  if (!rest[0]) stop('npm run figur -- blick <gegner> …   (gegner = Typ aus src/game/data/enemies.ts)');
+  await blick(...rest);
 } else if (['liste', 'bogen', 'gif', 'pruefen'].includes(cmd)) {
   await withFigures((list) => {
     if (cmd === 'liste') {
@@ -380,4 +480,4 @@ if (cmd === 'neu') {
       process.exitCode = fails ? 1 : 0;
     }
   });
-} else stop(`„${cmd}“ kenne ich nicht: liste, neu, bogen, gif, szene, pruefen (siehe scripts/figur.mjs)`);
+} else stop(`„${cmd}“ kenne ich nicht: liste, neu, bogen, gif, szene, blick, pruefen (siehe scripts/figur.mjs)`);

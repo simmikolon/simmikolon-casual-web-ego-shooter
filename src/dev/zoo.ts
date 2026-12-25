@@ -23,7 +23,7 @@ const STAGE: Record<string, { type: 'thug' | 'gunner' | 'merc' | 'trooper' | 'he
   irrlicht: { type: 'skull', back: ['wache', 'gehen', 'rennen', 'seit', 'treffer'], front: ['zielen', 'todK', 'todR', 'todD', 'todX'] },
   haescher: { type: 'leaper', back: ['wache', 'gehen', 'rennen', 'seit', 'treffer'], front: ['hoch', 'todR', 'todK', 'todS', 'todM', 'todX'] },
   wicht: { type: 'imp', back: ['wache', 'gehen', 'rennen', 'treffer'], front: ['hoch', 'todR', 'todK', 'todS', 'todX'] },
-  feuerteufel: { type: 'pyro', back: ['wache', 'gehen', 'rennen', 'seit', 'treffer'], front: ['feuer', 'todR', 'todK', 'todS', 'todM', 'todX'] },
+  feuerteufel: { type: 'pyro', back: ['wache', 'gehen', 'rennen', 'seit', 'flucht', 'wirbel', 'treffer'], front: ['feuer', 'quer', 'todR', 'todK', 'todS', 'todM', 'todX'] },
 };
 
 export function fillZoo(g: Game): void {
@@ -52,7 +52,7 @@ export function fillZoo(g: Game): void {
     [...back, ...front].forEach((m, i) => {
       const hind = i < back.length;
       const n = hind ? i - (back.length - 1) / 2 : i - back.length - (front.length - 1) / 2;
-      const e = g.brood.spawn(type, s.x + n * (hind ? wide * 1.7 : wide), s.z - (hind ? 5.6 : 3.9) - (type === 'heavy' ? 0.5 : type === 'brute' || type === 'spitter' || type === 'bloater' ? 0.4 : type === 'skull' || type === 'imp' ? -0.7 : 0));
+      const e = g.brood.spawn(type, s.x + n * (hind ? wide * (type === 'pyro' ? 1.4 : 1.7) : wide), s.z - (hind ? 5.6 : 3.9) - (type === 'heavy' ? 0.5 : type === 'brute' || type === 'spitter' || type === 'bloater' ? 0.4 : type === 'skull' || type === 'imp' ? -0.7 : 0));
       figureOf(e).demo = m;
       e.seed = i * 0.4;
     });

@@ -1,5 +1,5 @@
-// Feuerteufel, gezeichnet (seine Regeln: feuerteufel.mjs): tänzelt zur Seite und lässt den Spieler nicht aus den Augen, weicht zurück, rennt
-// heran, greift ins Feuer und wirft; der Pfahl bricht ab. Jeder seiner Tode: vor dem Spieler (hängt wieder am Pfahl oder zerfällt), im Lauf,
+// Feuerteufel, gezeichnet (seine Regeln: feuerteufel.mjs): tanzt zur Seite, den Leib in Laufrichtung, das Gesicht zum Spieler; wechselt mit
+// einem Drehsprung die Richtung; hüpft zurück oder nimmt Reißaus; rennt heran; wirft abwechselnd von oben und seitlich; der Pfahl bricht ab. Jeder seiner Tode: vor dem Spieler (hängt wieder am Pfahl oder zerfällt), im Lauf,
 // in den Rücken, mit dem Feuerball über dem Kopf; Explosion; Frost-Kern; über der Glut; betäubt im Ausholen; die Brandstifter; der Zoo.
 import { bis, gilt, lage, ruhe, trupp } from './lib/trupp.mjs';
 
@@ -32,26 +32,33 @@ const tode = (d, f, wann, soll, k = 1) => `(g, h) => {
   if (fehlt.length || sah.size > ${soll.length}) throw new Error('erwartet: ' + ${JSON.stringify(soll)} + ', gesehen: ' + [...sah]);
   return [...sah].sort();
 }`;
-/** läuft n Bilder und sammelt, in welchen Gängen er war (und ob er den Spieler dabei ansah) */
-const gaenge = (n, soll) => `(g) => {
-  const idle = ${IDLE};
+/** läuft n Bilder und sammelt, in welchen Gängen er war; blick = so muss er dabei zum Spieler stehen (a = Winkel vom Leib zum Spieler, t = turns) */
+const gaenge = (n, soll, blick = 'true', c = '') => `(g) => {
+  const idle = { ...${IDLE}, ${c} };
   const sah = {}, weg = {};
   for (let i = 0; i < ${n}; i++) {
     g.update(1 / 60, idle);
     const e = g.enemies[0], f = e.fig;
     if (e.state !== 1 || !f.gait) continue;
     sah[f.gait] = (sah[f.gait] ?? 0) + 1;
-    const a = Math.atan2(g.z - e.z, g.x - e.x) - f.yaw;
-    if ((f.gait === 'seit' || f.gait === 'vor') && Math.cos(a) < 0.6) weg[f.gait] = (weg[f.gait] ?? 0) + 1;
+    let a = Math.atan2(g.z - e.z, g.x - e.x) - f.yaw;
+    a = Math.atan2(Math.sin(a), Math.cos(a));
+    const t = f.turns;
+    if (f.gait === '${soll}' && !(${blick})) weg[f.gait] = (weg[f.gait] ?? 0) + 1;
   }
   if (!(sah.${soll} > 10) || Object.keys(weg).length) throw new Error('Gänge: ' + JSON.stringify(sah) + ', sah dabei weg: ' + JSON.stringify(weg));
-  return [sah.seit ?? 0, sah.vor ?? 0, sah.rennen ?? 0];
+  return Object.entries(sah).sort().join(' ');
 }`;
+/** (links von ihm ist, was gegen den Uhrzeigersinn liegt: a < 0) */
+const SEITLICH = 'Math.abs(a) > 0.4 && Math.abs(a) < 2.2 && (a < 0) === (t === 0)';
 
 export default [
-  { name: 'feuerteufel-bild: tänzeln, ins Feuer greifen, werfen', url, watch: W, steps: [START, RUHE, RUHE, einer('e.cool = 2;', 6, 500), ['eval', gaenge(90, 'seit')], ['frames', 2, 1], ['shot'], ['eval', bis('g.enemies[0].state === 2')], ['frames', 7, 1], ['shot'], ['frames', 20, 5], ['shot'], ['eval', bis('g.pyro.thrown > 0')], ['frames', 12, 3], ['shot'], ['eval', bis('g.hurtLog.fire > 0')], ['frames', 2, 1], ['shot']] },
-  { name: 'feuerteufel-bild: zu nah, er weicht zurück', url, watch: W, steps: [START, RUHE, einer('e.cool = 9;', 1.6, 500), ['eval', gaenge(60, 'vor')], ['frames', 2, 1], ['shot'], ['eval', lage('pyro')]] },
-  { name: 'feuerteufel-bild: von weit her rennt er', url, watch: W, steps: [START, RUHE, einer('e.cool = 9;', 12, 500), ['eval', gaenge(60, 'rennen')], ['frames', 2, 1], ['shot'], ['eval', lage('pyro')]] },
+  { name: 'feuerteufel-bild: tänzeln, ins Feuer greifen, werfen', url, watch: W, steps: [START, RUHE, RUHE, einer('e.cool = 2;', 6, 500), ['eval', gaenge(90, 'seit', SEITLICH)], ['frames', 2, 1], ['shot'], ['eval', bis('g.enemies[0].state === 2')], ['frames', 7, 1], ['shot'], ['frames', 20, 5], ['shot'], ['eval', bis('g.pyro.thrown > 0')], ['frames', 12, 3], ['shot'], ['eval', bis('g.hurtLog.fire > 0')], ['frames', 2, 1], ['shot']] },
+  { name: 'feuerteufel-bild: der zweite Wurf', url, watch: W, steps: [START, RUHE, RUHE, einer('e.cool = 0.2; e.seed = 0.4; delete e.fig;', 6, 500), ['eval', bis('g.enemies[0].state === 2 && g.enemies[0].fig.blows % 2 === 1', 900)], ['frames', 7, 1], ['shot'], ['frames', 20, 5], ['shot'], ['eval', bis('g.enemies[0].state === 3')], ['frames', 12, 3], ['shot'], ['eval', bis('g.enemies[0].state === 2')], ['update', 2, 1], ['eval', gilt('g.enemies[0].fig.blows % 2 === 0')], ['eval', lage('pyro')]] },
+  { name: 'feuerteufel-bild: Drehsprung', url, watch: W, steps: [START, RUHE, einer('e.cool = 9;', 6, 500), ['eval', bis("g.enemies[0].fig?.gait === 'seit'")], ['eval', '(g) => { const f = g.enemies[0].fig; f.glee = true; globalThis.yaw0 = f.yaw; return 1; }'], ['update', 10, 5], ['eval', gilt("g.enemies[0].fig.gait === 'wirbel'")], ['frames', 2, 1], ['shot'], ['update', 8, 4], ['frames', 2, 1], ['shot'], ['eval', bis("g.enemies[0].fig.gait !== 'wirbel'", 60)], ['eval', gilt('Math.abs(g.enemies[0].fig.yaw - globalThis.yaw0) > 5')], ['eval', '(g) => { g.enemies[0].fig.glee = true; }'], ['update', 12, 4], ['eval', gilt("g.enemies[0].fig.gait === 'wirbel'")], ['eval', treff(1)], ['update', 3, 1], ['eval', gilt('g.enemies[0].fig.whirl < 0')], ['frames', 2, 1], ['shot']] },
+  { name: 'feuerteufel-bild: zu nah, er nimmt Reißaus', url, watch: W, steps: [START, RUHE, einer('e.cool = 9;', 1.6, 500), ['eval', gaenge(30, 'flucht', 'Math.abs(a) > 1.9 && (a < 0) === (t === 0)')], ['frames', 2, 1], ['shot'], ['eval', lage('pyro')]] },
+  { name: 'feuerteufel-bild: etwas zu nah, er hüpft zurück', url, watch: W, steps: [START, RUHE, einer('e.cool = 9;', 3.1, 500), ['eval', gaenge(60, 'vor', 'Math.abs(a) < 1.5')], ['frames', 2, 1], ['shot'], ['eval', lage('pyro')]] },
+  { name: 'feuerteufel-bild: von weit her rennt er', url, watch: W, steps: [START, RUHE, einer('e.cool = 9;', 12, 500), ['eval', gaenge(60, 'rennen', 'Math.abs(a) < 1.2')], ['frames', 2, 1], ['shot'], ['eval', lage('pyro')]] },
   { name: 'feuerteufel-bild: der Pfahl bricht', url, watch: W, steps: [START, RUHE, einer('e.cool = 9;'), ['update', 20, 10], ['eval', treff(2)], ['update', 2, 1], ['eval', gilt("g.enemies[0].fig.bare && g.gang.bodies.length === 1 && g.gang.bodies[0].move === 'hut'")], ['update', 12, 4], ['frames', 2, 1], ['shot'], ['eval', treff(1e6)], ['eval', gilt('g.gang.bodies.length === 2 && g.gang.bodies[1].worn')], ['update', 60, 10], ['frames', 2, 1], ['shot'], ['update', 460, 40], ['eval', gilt("!g.gang.bodies.some((b) => b.move === 'hut')")]] },
   { name: 'feuerteufel-bild: vor dem Spieler gefällt', url, watch: W, steps: [START, ['eval', tode(6, 'e.cool = 9;', "e.state === 1 && e.fig.gait === 'seit'", ['todK', 'todR'])], ['frames', 2, 1], ['shot']] },
   { name: 'feuerteufel-bild: im Lauf gefällt', url, watch: W, steps: [START, ['eval', tode(12, 'e.cool = 9;', "e.state === 1 && e.fig.gait === 'rennen' && e.fig.pace > 1.6", ['todK', 'todR', 'todS'])], ['frames', 2, 1], ['shot']] },

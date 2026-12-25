@@ -416,6 +416,8 @@ export type MoveName =
   | 'todM'
   | 'wuergen'
   | 'ball'
+  | 'flucht'
+  | 'wirbel'
   | 'hut';
 /** Eine Bewegung: aus welchen Richtungen es sie gibt und ihre Bilder. */
 export interface Move {

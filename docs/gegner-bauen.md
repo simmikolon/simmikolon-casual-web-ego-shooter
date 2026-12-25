@@ -13,6 +13,7 @@ Kurz gefasst:
 npm run figur -- neu sanitaeter sa          # Kopie der Vorlage: ein Mann, der schon alles kann
 npm run figur -- bogen sa                   # ansehen, umziehen, wieder ansehen …
 npm run figur -- gif sa                     # alle Bewegungen nebeneinander
+npm run figur -- blick trooper              # was man im Kampf wirklich von ihm sieht: Richtungen, Bewegungen, verschiedene Bilder
 # … einbauen (Abschnitt 6) …
 npm run figur -- szene medic kampf          # im Spiel gefilmt
 npm run figur -- pruefen                    # vollständig? eingebaut? die anderen unverändert?
@@ -361,8 +362,17 @@ Jeder davon hat schon einmal Zeit gekostet:
   ohne den Werfer). So passt er zu dem, den er über dem Kopf hält, und von der Seite zieht er einen Schweif. `drawBall()` wählt das Bild.
 - **Zu Asche zerfallen** heißt schrumpfen, nicht zerbrechen: Der Leib sinkt in sich zusammen, während ein Haufen um ihn wächst, der ihn am Ende
   ganz schluckt. Wer von heilen Gliedern auf Bruchstücke umschaltet, sieht einen Sprung.
-- **Wer Abstand hält, darf nicht wegsehen.** Eine Figur schaut sonst, wohin sie läuft, und ein Werfer, der seitlich ausweicht, zeigt dem Spieler
-  die Schulter. Unter `GAZE` (`bande.ts`) sieht der Feuerteufel den Spieler an und geht in `seit` und `vor` (rückwärts) statt in `rennen`.
+- **Wer Abstand hält, sieht den Spieler an – aber mit dem Kopf, nicht mit dem Leib.** Der erste Feuerteufel drehte sich beim Ausweichen ganz zum
+  Spieler. Das sah vernünftig aus und kostete ihn alles: 982 Bilder hatte er, und im Kampf sah man 52 davon, zu 95 % von vorn. Jetzt geht der
+  Leib in Laufrichtung, und der Kopf dreht sich nach (`dance`, `flee`, ebenso der Häscher): `seit` und `flucht` haben acht Richtungen und je
+  sechzehn Bilder, acht für „der Spieler steht links“ (`turns = 0`), acht für rechts. Achtung beim Vorzeichen: Im Spiel liegt links von ihm,
+  was `angDiff(foe, yaw) < 0` hat. Verwechselt man es, dreht er den Kopf genau weg.
+- **Nicht die gezeichneten Bilder zählen, sondern die gesehenen.** `npm run figur -- blick <typ>` lässt drei von ihnen kämpfen und sagt, aus welchen
+  Richtungen man sie sieht, in welchen Bewegungen und wie viele verschiedene Bilder vorkommen. Wer nur auf den Spieler zurennt (Ghul), den
+  sieht man eben von vorn; wer kreist, ausweicht oder wirft, sollte ein Drittel der Zeit Seite und Rücken zeigen.
+- **Ein Richtungswechsel ist ein Auftritt.** Statt sich auf der Stelle umzudrehen, macht der Feuerteufel einen Drehsprung (`wirbel`): Die Bilder
+  zeigen nur den Sprung, das Drehen besorgt `yaw` in `bande.ts` (`whirl`, `sweep`). So sieht man ihn mit sechs Bildern aus allen acht
+  Richtungen. Er springt nur, wenn bis zum nächsten Angriff Zeit bleibt: Die Ankündigung geht vor.
 
 ## 9 Fertig?
 
@@ -375,6 +385,7 @@ Jeder davon hat schon einmal Zeit gekostet:
       danach mit `npm run smoke -- --update sim-turm bild-turm titel-turm zoo-bande` neu festhalten
 - [ ] für ein Monster der Arenen umgekehrt: erst alles einbauen, *ohne* es in `rules/arena.ts` und `SQUADS` einzutragen. Dann muss der
       ganze Rauchtest „ok“ sein. Danach eintragen; abweichen dürfen nur noch `sim-*` und `bild-*` der Arenen
+- [ ] `npm run figur -- blick <typ>`: Kommt im Kampf auch vor, was gezeichnet ist?
 - [ ] Szenario in `scripts/szenarien/` (Muster: `rippenmaul.mjs`, `ghul.mjs`, `koloss.mjs`, `speier.mjs`, `blaehling.mjs`, `irrlicht.mjs`, `haescher-bild.mjs`, `wicht.mjs`, `feuerteufel-bild.mjs`): Regel, Lücke, betäubt mitten im Angriff, jeder Tod, Zoo
 - [ ] README ergänzt
 - [ ] einmal selbst gespielt und **gehört**: `?modus=turm&etage=0`

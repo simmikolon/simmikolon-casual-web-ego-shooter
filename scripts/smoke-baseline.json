@@ -554,14 +554,14 @@
           -1.5708
         ],
         "level": 1,
-        "alive": 11,
+        "alive": 14,
         "dead": false,
-        "gegner": 11,
-        "gegnerSumme": 317.67,
+        "gegner": 14,
+        "gegnerSumme": 403.55,
         "pickups": 0,
         "boss": false
       },
-      "bild": "d6dcb94aff438cc7"
+      "bild": "6ebbd1a034f268c2"
     },
     "zoo-ghul": {
       "stand": {
@@ -929,7 +929,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "cde9979b4c3cb1c4"
+      "bild": "b298243a8a727379"
     }
   }
 }

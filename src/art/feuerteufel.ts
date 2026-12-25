@@ -8,7 +8,8 @@
 //
 // Skelett und Posen: figur.ts. Waffe trägt er keine; was frei wird, heißt hier: slide = so groß ist der Feuerball (0..1, bis 0,3 nur ein
 // Flämmchen auf der Hand), gp = wo er schwebt, wenn er nicht auf der rechten Hand sitzt (gr[0] = 1), gr[1] = seit wie vielen Bildern es ihn
-// zerlegt. lp = [Feuer am Pfahl, Hörner aus Feuer, Glut im Leib], lr = [so weit ist das Maul offen, so grau ist er schon, so brennt er
+// zerlegt, gr[2] = so weit zieht die Flamme
+// beim Drehsprung einen Reif um ihn. lp = [Feuer am Pfahl, Hörner aus Feuer, Glut im Leib], lr = [so weit ist das Maul offen, so grau ist er schon, so brennt er
 // lichterloh] (alles 0..1). stowed = was entzwei ist (ASHES, BLOWN). solo = 2: der Feuerball allein, wie er fliegt.
 import { emi, ramp, type Col } from '../gfx/pix';
 import { at, between, bones, eight, Figur, film, kneeAxes, LIMP, loop, pose, RUN, TAU, toss, WALK, type Build, type Key, type Move, type MoveName, type Part, type Pose } from './figur';
@@ -197,11 +198,12 @@ function bolt(p: Puppet, c: V3, size: number, ph: number, d: V3, tail: number, g
   for (let i = 0; i < n; i++) {
     // gleichmäßig über die Kugel verteilt, jede in ihrem eigenen Takt
     const y = 1 - (2 * (i + 0.5)) / n,
-      a = i * 2.4 + 0.4;
+      a = i * 2.4 + 1.3;
     const q = Math.sqrt(1 - y * y);
     const dir: V3 = [Math.cos(a) * q, y, Math.sin(a) * q];
     const s = Math.sin((ph + i * 0.37) * TAU),
-      l = (0.34 + 0.2 * noise(i, 5) + 0.2 * s) * r;
+      // (oben lodert eine Zunge in der Mitte am höchsten: zwei gleich hohe außen wären Katzenohren)
+      l = (0.3 + 0.2 * noise(i, 5) + 0.16 * s + (i ? 0 : 0.5)) * r;
     const o = add(c, mul(dir, r * 0.78)),
       m = add(o, add(mul(dir, l * 0.6), mul(u, l * (0.35 + 1.5 * tail)))),
       e = add(m, add(mul(dir, l * 0.1), mul(u, l * (0.6 + 3 * tail))));
@@ -476,8 +478,25 @@ function dress(q: Pose): Puppet {
       const o = bones(between(q.trail!, q, i / 10), BUILD).arms[1];
       return at(o.M, o.hand, v(0, 5, 1.6));
     });
-    const wide = mul(norm(cross(add(way[10], mul(way[0], -1)), fw)), 4 * K);
+    // (von oben nach vorn ist die Spur ein breites Band, seitlich herum ein hohes)
+    const go = add(way[10], mul(way[0], -1));
+    const wide = Math.abs(go[1]) < 0.6 * Math.hypot(...go) ? v(0, 3.6, 0) : mul(norm(cross(go, fw)), 4 * K);
     for (const c of way) p.smear.push([add(c, wide), add(c, mul(wide, -1))]);
+    p.smearCols = SMEAR;
+  }
+
+  if (q.gr[2] > 0) {
+    // der Reif, den die Flamme beim Drehsprung zieht: von der Hand rückwärts um ihn herum
+    const c = palm[1];
+    const r = Math.hypot(c[0] - hip[0], c[2] - hip[2]),
+      a = Math.atan2(c[2] - hip[2], c[0] - hip[0]);
+    for (let i = 0; i <= 18; i++) {
+      const k = 1 - i / 18,
+        w = a + k * q.gr[2] * 5.2;
+      const o: V3 = [hip[0] + Math.cos(w) * r, c[1] - 9 * k * K, hip[2] + Math.sin(w) * r];
+      const h2 = 2.8 * K * (1 - 0.75 * k);
+      p.smear.push([add(o, [0, h2, 0]), add(o, [0, -h2, 0])]);
+    }
     p.smearCols = SMEAR;
   }
 
@@ -651,7 +670,7 @@ const guard = (f: number): Pose => {
   return stance(o);
 };
 
-/** Er rennt wie einer, dem das Pflaster zu heiß ist: hohe Knie, die Arme oben, der Schweif aus Feuer hinterdrein */
+/** Er rennt wie einer, dem das Pflaster zu heiß ist: hohe Knie, vorgebeugt, die Hand mit der Flamme weit nach hinten gestreckt, damit sie weht */
 const caper = (ph: number): Pose => {
   const L = loop(RUN, ph),
     R = loop(RUN, ph + 0.5);
@@ -660,25 +679,25 @@ const caper = (ph: number): Pose => {
     w = Math.cos(ph * TAU);
   return stance({
     hip: [0.8 * w, 26 - 2.4 * c, -1],
-    hr: [-10 * s, 9, 5 * w],
-    cr: [16 * s, 7 - 3 * c, -9 * w],
-    nr: [-6 * s, -19 + 3 * c, 10 * w],
+    hr: [-10 * s, 11, 5 * w],
+    cr: [-12 + 12 * s, 14 - 3 * c, -8 * w],
+    nr: [12 - 5 * s, -28 + 3 * c, 10 * w],
     fl: [3.4, L[1] * 1.06, L[0]],
     fr: [-3.4, R[1] * 1.06, R[0]],
     tl: [8, L[2], 0],
     tr: [-8, R[2], 0],
-    hl: [17 + 2 * s, 38 - 9 * s, 5 - 10 * s],
-    hd: [-16, 43 + 5 * s, 9 + 7 * s],
-    el: [0.8, -0.8, -0.3],
-    er: [-0.8, -0.8, -0.3],
+    hl: [12, 40 - 8 * s, 15 - 9 * s],
+    hd: [-21, 32 + 4 * s, -9 + 4 * s],
+    el: [1, -0.7, -0.2],
+    er: [-0.6, 0.4, -0.8],
     lr: [0.3 + 0.18 * c, 0, 0],
-    slide: 0.26,
-    wind: [0.1 * s, 0.3, -1.35],
+    slide: 0.29,
+    wind: [0.1 * s, 0.25, -1.5],
     wave: ph * 2,
   });
 };
 
-/** Ohne Eile: auf den Ballen, wie einer, der etwas vorhat */
+/** Ohne Eile: auf den Ballen, wie einer, der etwas vorhat. Die Flamme hütet er in beiden Händen, neben der Schulter (vor der Brust ginge sie im Riss unter) */
 const prowl = (ph: number): Pose => {
   const L = loop(WALK, ph),
     R = loop(WALK, ph + 0.5);
@@ -686,54 +705,169 @@ const prowl = (ph: number): Pose => {
     c = Math.cos((ph - 0.05) * 2 * TAU),
     w = Math.sin(ph * TAU + 1.2);
   return stance({
-    hip: [1.3 * w, 24.6 - 0.9 * c, -1],
-    hr: [-8 * s, 8, 5 * w],
-    cr: [9 * s, 17 - c, -8 * w],
-    nr: [-3 * s, -20, 7 * w],
+    hip: [1.3 * w, 23.6 - 0.9 * c, -1.6],
+    hr: [-8 * s, 10, 5 * w],
+    cr: [8 * s, 22 - c, -7 * w],
+    nr: [6 - 2 * s, -26, 9 + 6 * w],
     fl: [4, L[1], L[0]],
     fr: [-4, R[1], R[0]],
     tl: [10, L[2], 0],
     tr: [-12, R[2], 0],
-    hl: [14, 26, 6 - 7 * s],
-    hd: [-13, 38 + c, 12 + 2 * s],
-    lr: [0.1, 0, 0],
-    wind: [0.1 * s, 0, -0.4],
+    hl: [15.6 + w, 36 + c, 13],
+    hd: [6.6 + w, 35 + c, 16],
+    el: [1, -0.5, -0.1],
+    er: [-1, -0.5, -0.1],
+    gr: [1, 0, 0],
+    gp: [11 + w, 41 + c, 16.4],
+    lr: [0.25 + 0.1 * s, 0, 0],
+    slide: 0.25,
+    wind: [0.1 * s, 0, -0.25],
     wave: ph,
   });
 };
 
-/** Tänzeln, den Spieler im Blick: ein Fuß auf dem Boden, der andere hoch. x = zur Seite (nach seiner Linken), z = nach vorn, je ein halber Schritt */
-const dance = (ph: number, x: number, z: number): Pose => {
-  const foot = (u: number): { x: number; y: number; z: number; up: number } => {
+/** Hopserlauf (Phase, nach vorn, Höhe des Knöchels, Neigung): aufsetzen, abspringen – und das andere Knie bis an die Brust */
+const SKIP = [
+  [0, 10.5, 5, -12],
+  [0.09, 7, 4, 0],
+  [0.27, -4, 4, 2],
+  [0.4, -11, 6.6, 34],
+  [0.54, -13, 13, 66],
+  [0.69, -1, 21, 44],
+  [0.81, 9, 23, 12],
+  [0.92, 13, 13.5, -10],
+];
+/**
+ * Er tanzt am Spieler vorbei: Der Leib geht dorthin, wohin er hüpft, das Gesicht bleibt bei dem, den er meint. s = 1: der steht links von
+ * ihm. Dann trägt er die Flamme vor sich her wie eine Laterne und winkt ihm mit der Linken. s = -1: der steht rechts. Dann hält er sie ihm hin.
+ */
+const dance = (ph: number, s: 1 | -1): Pose => {
+  const L = loop(SKIP, ph),
+    R = loop(SKIP, ph + 0.5);
+  const c = Math.cos((ph - 0.46) * 2 * TAU),
+    w = Math.sin(ph * TAU),
+    u = Math.cos(ph * TAU);
+  return stance({
+    hip: [1.1 * w, 27.4 + 3 * c, -0.6],
+    // (steht der Spieler links, dreht er nur den Kopf: sonst käme die Fackel über die Hörner)
+    hr: [(s > 0 ? 3 : -10) + 7 * w, 5, 5 * w],
+    cr: [(s > 0 ? 8 : -26) + 9 * w, (s > 0 ? -6 : 1) + 4 * c, -8 * w],
+    nr: [(s > 0 ? 66 : -47) - 10 * w, (s > 0 ? -4 : -10) - 3 * c, 7 * s + 9 * w],
+    fl: [3.6, L[1], L[0]],
+    fr: [-3.6, R[1], R[0]],
+    tl: [10, L[2], 0],
+    tr: [-10, R[2], 0],
+    ...(s > 0
+      ? { hl: [22, 40 + 5 * u, 5 - 3 * w], hd: [-7, 45 + 4 * u, 22 + 2 * w], el: [0.5, -0.9, 0.2], er: [-0.9, -0.6, 0] }
+      : { hl: [13, 53 + 3 * c, 14 - 3 * w], hd: [-22, 41 + 5 * u, 7 + 3 * w], el: [1, -0.4, 0], er: [-0.5, -0.9, 0.2] }),
+    lr: [0.35 + 0.25 * c, 0, 0],
+    slide: 0.28,
+    wind: [-0.12 * w, 0.15, -0.95],
+    wave: ph * 2,
+  } as Part);
+};
+
+/** Zu nah: Er nimmt Reißaus und lacht über die Schulter zurück. s = 1: über die linke */
+const flee = (ph: number, s: 1 | -1): Pose => {
+  const L = loop(RUN, ph),
+    R = loop(RUN, ph + 0.5);
+  const w = Math.sin(ph * TAU + 0.5),
+    c = Math.cos((ph - 0.1) * 2 * TAU),
+    u = Math.cos(ph * TAU);
+  return stance({
+    hip: [0.8 * u, 25.6 - 2.4 * c, -1],
+    hr: [s * 8 - 9 * w, 13, 5 * u],
+    cr: [s * 38 + 9 * w, 4 - 3 * c, s * -6 - 6 * u],
+    // (weiter als ein Mensch den Kopf drehen kann: ihn stört das nicht)
+    nr: [s * 82 - 4 * w, -8 + 3 * c, s * 8 + 6 * u],
+    fl: [3.4, L[1] * 1.12, L[0]],
+    fr: [-3.4, R[1] * 1.12, R[0]],
+    tl: [8, L[2], 0],
+    tr: [-8, R[2], 0],
+    // (ein Arm fuchtelt hoch in der Luft, der andere bleibt unten, damit man das Gesicht sieht)
+    ...(s > 0
+      ? { hl: [21, 37 + 5 * w, 2 - 6 * w], hd: [-17, 56 - 4 * w, 1 + 5 * w], el: [0.7, -0.5, -0.6], er: [-1, -0.2, -0.3] }
+      : { hl: [17, 56 + 4 * w, 3 - 5 * w], hd: [-23, 36 - 4 * w, -5 + 5 * w], el: [1, -0.2, -0.3], er: [-0.6, 0.2, -0.8] }),
+    lr: [0.65 + 0.25 * c, 0, 0],
+    slide: 0.27,
+    wind: [0.1 * w, 0.2, -1.4],
+    wave: ph * 2,
+  } as Part);
+};
+
+/** Rückwärts, das Gesicht zum Spieler: Er hüpft von einem Bein aufs andere und fuchtelt ihm mit der Flamme vor der Nase herum */
+const fend = (ph: number): Pose => {
+  const foot = (u: number): { y: number; z: number; up: number } => {
     u -= Math.floor(u);
     const on = u < 0.5;
-    const k = on ? 1 - 4 * u : -1 + 4 * (u - 0.5) * 1;
     const up = on ? 0 : Math.sin((u - 0.5) * 2 * Math.PI);
-    return { x: k * x, y: 4 + 10.5 * up, z: k * z, up };
+    return { y: 4 + 10.5 * up, z: 9 * (on ? 1 - 4 * u : -1 + 4 * (u - 0.5)), up };
   };
   const L = foot(ph),
     R = foot(ph + 0.5);
   const s = Math.sin(ph * TAU),
     c = Math.cos(ph * 2 * TAU);
   return stance({
-    hip: [1.6 * s, 25.4 + 1.5 * c, -1],
-    hr: [0, 5, 5 * s],
-    cr: [5 * s, 11 - 2 * c, -10 * s],
-    nr: [-4 * s, -17, 12 * s],
-    fl: [5.4 + L.x, L.y, 1.6 + L.z],
-    fr: [-5.4 + R.x, R.y, 1 + R.z],
+    hip: [1.6 * s, 24.6 + 1.5 * c, -2],
+    hr: [6 * s, -4, 5 * s],
+    cr: [12 * s, -2 - 2 * c, -8 * s],
+    nr: [-14 * s, -4, 10 * s],
+    fl: [5.4, L.y, 1.6 + L.z],
+    fr: [-5.4, R.y, 1 + R.z],
     tl: [18, 26 * L.up, 0],
     tr: [-22, 26 * R.up, 0],
     kl: [0.7, 0, 1],
     kr: [-0.7, 0, 1],
-    hl: [17, 33 - 6 * s, 9],
-    hd: [-15, 40 + 4 * s, 12],
-    lr: [0.25 + 0.15 * c, 0, 0],
-    slide: 0.26,
-    wind: [-0.09 * x, 0.1, -0.07 * z],
+    hl: [19, 47 + 3 * c, -4],
+    hd: [-5 + 13 * s, 42 + 3 * c, 20 - 3 * Math.abs(s)],
+    el: [0.9, -0.5, -0.4],
+    er: [-0.9, -0.7, 0],
+    lr: [0.45 + 0.2 * c, 0, 0],
+    slide: 0.29,
+    wind: [-0.9 * Math.cos(ph * TAU), 0.1, 0.35],
     wave: ph * 2,
   });
 };
+
+/** Nichts zu tun? Er wirft das Flämmchen von einer Hand in die andere */
+const juggle = (ph: number): Pose => {
+  const k = ph * 2 - Math.floor(ph * 2),
+    over = ph < 0.5;
+  // erst liegt es einen Augenblick in der Hand, dann fliegt es in hohem Bogen über den Kopf (vor dem Gesicht sähe man nur Feuer)
+  const t = Math.max(0, (k - 0.16) / 0.84);
+  const x = 14.5 * (over ? -1 : 1) * (1 - 2 * t);
+  const s = Math.sin(ph * TAU + 0.7);
+  const lift = Math.sin(Math.min(1, k / 0.5) * Math.PI) * 6;
+  return stance({
+    hip: [-1.6 * s, 25 + 0.8 * Math.cos(ph * 2 * TAU), -1.4],
+    hr: [0, 5, -5 * s],
+    cr: [-6 * s, 9, 5 * s],
+    nr: [0.8 * x, -14 - 16 * Math.sin(t * Math.PI), -6 * s],
+    hl: [15, 32 + (over ? 0 : lift), 13],
+    hd: [-15, 32 + (over ? lift : 0), 13],
+    el: [0.8, -0.8, -0.3],
+    er: [-0.8, -0.8, -0.3],
+    gr: [1, 0, 0],
+    gp: [x, 36 + (t > 0 ? 4 * (1 - t) + 35 * Math.sin(t * Math.PI) : lift), 15.5],
+    lr: [0.2 + 0.25 * Math.sin(t * Math.PI), 0, 0],
+    slide: 0.27,
+    wind: [over ? -0.35 : 0.35, 0, 0],
+    wave: ph * 2,
+  });
+};
+
+/**
+ * Der Drehsprung: Er geht in die Hocke, springt und wirbelt einmal ganz herum (das Drehen selbst besorgt draw/bande.ts), das Feuer zieht einen
+ * Reif um ihn. gr[2] = so weit geht der Reif schon herum (0..1). Dreht er sich links herum, weht alles nach rechts.
+ */
+const WHIRL: Pose[] = [
+  stance({ hip: [0, 19.4, -2], hr: [-14, 8, 0], cr: [-28, 18, 0], nr: [24, -16, 0], fl: [6, 4, 5], fr: [-6, 4, -4], hl: [-2, 30, 14], hd: [-19, 24, -6], el: [0.6, -0.6, 0.6], er: [-0.8, 0.2, -0.6], slide: 0.24, lr: [0.2, 0, 0], wave: 0 }),
+  stance({ hip: [0, 32, 0], hr: [6, -4, 4], cr: [14, -6, -4], nr: [10, -8, 6], fl: [3.4, 9, 1], fr: [-3.6, 19, 5], tl: [8, 48, 0], tr: [-8, 30, 0], hl: [22, 47, -4], hd: [-22, 44, 5], el: [0.4, -0.8, -0.2], er: [-0.4, -0.8, 0.2], gr: [0, 0, 0.35], slide: 0.3, lr: [0.7, 0, 0], wind: [-0.9, 0.3, -0.1], wave: 0.2 }),
+  stance({ hip: [0, 37, 0], hr: [4, -6, -5], cr: [16, -8, 6], nr: [14, -10, -8], fl: [2.8, 15, -6], fr: [-3.4, 26, 7], tl: [6, 64, 0], tr: [-8, 26, 0], hl: [21, 55, -5], hd: [-23, 50, 6], el: [0.4, -0.8, -0.2], er: [-0.4, -0.8, 0.2], gr: [0, 0, 0.75], slide: 0.3, lr: [1, 0, 0], wind: [-1, 0.45, -0.1], wave: 0.45 }),
+  stance({ hip: [0, 37, 0], hr: [4, -4, 5], cr: [16, -6, -6], nr: [14, -10, 8], fl: [3, 24, 7], fr: [-3, 15, -6], tl: [8, 28, 0], tr: [-6, 64, 0], hl: [22, 51, -4], hd: [-23, 54, 5], el: [0.4, -0.8, -0.2], er: [-0.4, -0.8, 0.2], gr: [0, 0, 0.9], slide: 0.3, lr: [1, 0, 0], wind: [-1, 0.45, -0.1], wave: 0.7 }),
+  stance({ hip: [0, 31, 0], hr: [4, 2, 0], cr: [10, 2, 0], nr: [8, -14, 0], fl: [4.6, 10, 5], fr: [-4.6, 9, -3], tl: [10, 20, 0], tr: [-12, 34, 0], hl: [22, 44, -2], hd: [-22, 46, 4], el: [0.4, -0.8, -0.2], er: [-0.4, -0.8, 0.2], gr: [0, 0, 0.5], slide: 0.3, lr: [0.7, 0, 0], wind: [-0.7, 0.8, 0], wave: 0.95 }),
+  stance({ hip: [0, 19.8, -2], hr: [0, 12, 0], cr: [4, 12, 0], nr: [2, -24, 0], fl: [6.6, 4, 7], fr: [-6.6, 4, -4], hl: [21, 38, 5], hd: [-21, 38, 6], el: [0.6, -0.8, -0.2], er: [-0.6, -0.8, -0.2], slide: 0.28, lr: [0.8, 0, 0], wind: [-0.2, -0.3, 0], wave: 1.2 }),
+];
 
 // ---- Er greift über die Schulter ins Feuer, reißt sich eine Handvoll ab, stemmt sie über den Kopf – und wirft
 const REACH = stance({ hip: [0.6, 25.4, -1.4], hr: [6, 2, 2], cr: [14, 2, 5], nr: [-34, -14, 10], hl: [15, 30, 12], hd: [-9.5, 58, -5], er: [-1, 0.5, 0.3], lp: [1.35, 1, 1], lr: [0.2, 0, 0], slide: 0, wave: 0.2 });
@@ -743,6 +877,16 @@ const LOOM = stance({ hip: [0, 27.4, -2.8], hr: [0, -8, 0], cr: [0, -14, 0], nr:
 const HURL = stance({ hip: [0, 24.6, 2.4], hr: [14, 15, 0], cr: [22, 17, 4], nr: [-24, -26, 0], fl: [5, 4, 11], fr: [-5, 5.6, -8], tr: [-16, 30, 0], hl: [16, 27, -8], hd: [-4, 42, 27], er: [-0.8, 0.2, 0], lp: [0.5, 0.7, 1], lr: [0.9, 0, 0], slide: 0, wind: [0, 0.3, -0.9], wave: 0.3 });
 const SPENT = stance({ hip: [0.4, 22.6, 3.6], hr: [20, 22, 3], cr: [28, 24, 6], nr: [-38, -40, 0], fl: [5.4, 4, 12.4], fr: [-5.4, 6, -9], tr: [-16, 34, 0], hl: [17, 30, -10], hd: [7, 21, 25], er: [-0.6, 0.6, 0.3], lp: [0.6, 0.8, 1], lr: [0.5, 0, 0], slide: 0, wind: [0, 0.7, -0.6], wave: 0.6 });
 const GLOAT = stance({ hip: [0, 26, -1.8], hr: [0, 0, 0], cr: [4, -8, 3], nr: [0, -22, -12], hl: [15, 29, 9], hd: [-14, 34, 12], lp: [0.8, 0.9, 1], lr: [0.85, 0, 0], slide: 0.1, wave: 0.85 });
+
+// ---- Jedes zweite Mal: Er zieht die Handvoll in weitem Bogen herunter, dreht sich ein wie ein Kugelstoßer – der Ball wächst hinter seiner Hüfte,
+// und mit der Linken zeigt er schon auf den, der ihn bekommt –, schleudert ihn seitlich heraus und verbeugt sich
+const SNATCH = stance({ hip: [1, 24.8, -1.6], hr: [-8, 4, -3], cr: [-10, 4, -8], nr: [12, -14, 8], hl: [15, 34, 13], hd: [-11, 57, -4], er: [-1, 0.5, 0.3], lp: [1.35, 1, 1], lr: [0.3, 0, 0], slide: 0, wave: 0.2 });
+const SWEEP = stance({ hip: [1.4, 24, -2], hr: [-22, 6, -4], cr: [-24, 8, -10], nr: [40, -14, 8], fl: [7, 4, 7], fr: [-7, 4, -6], tr: [-44, 0, 0], hl: [11, 42, 19], hd: [-24, 46, 0], er: [-0.6, 0.3, -0.6], lp: [0.75, 0.9, 1], lr: [0.5, 0, 0], slide: 0.46, wind: [0.3, 0.9, 0.3], wave: 0.4 });
+const COIL = stance({ hip: [2, 20.6, -3], hr: [-34, 10, -4], cr: [-32, 14, -9], nr: [58, -22, 10], fl: [8.6, 4, 10], fr: [-9, 4, -6], tl: [10, 0, 0], tr: [-56, 0, 0], kl: [0.7, 0, 1], kr: [-0.9, 0, 0.6], hl: [7, 39, 24], hd: [-22, 23, -2], el: [0.8, -0.7, 0], er: [-0.7, 0.3, -0.8], gr: [1, 0, 0], gp: [-26, 25, 1], lp: [0.5, 0.7, 1], lr: [0.8, 0, 0], slide: 0.86, wave: 0.6 });
+const COILED = pose(COIL, { hip: [2.4, 19.8, -3.4], cr: [-36, 14, -10], nr: [62, -22, 11], gp: [-26.6, 24.6, 0], slide: 1, lr: [1, 0, 0], wave: 0.1 });
+const SLING = stance({ hip: [-0.4, 23.4, 2.6], hr: [22, 10, 3], cr: [30, 12, 8], nr: [-46, -18, -6], fl: [7, 4, 10], fr: [-7, 6, -8], tr: [-30, 36, 0], hl: [19, 33, -10], hd: [4, 37, 26], er: [-0.8, 0.1, 0.2], lp: [0.5, 0.7, 1], lr: [0.9, 0, 0], slide: 0, wind: [0.5, 0.3, -0.5], wave: 0.3 });
+const SWUNG = stance({ hip: [1.6, 25, 3], hr: [44, 8, 6], cr: [34, 12, 10], nr: [-66, -14, -10], fl: [4, 4, 5], fr: [-6, 15, -9], tl: [30, 0, 0], tr: [-10, 62, 0], hl: [16, 26, -14], hd: [20, 48, 6], er: [-0.6, 0.2, 0.6], lp: [0.7, 0.9, 1], lr: [0.7, 0, 0], slide: 0, wind: [-0.4, 0.2, -0.3], wave: 0.6 });
+const BOW = stance({ hip: [0, 22.6, -5.4], hr: [0, 18, 0], cr: [0, 42, 0], nr: [0, -40, 8], fl: [4, 4, 7], fr: [-6, 4.4, -7], hl: [22, 42, -5], hd: [5, 25, 16], el: [0.6, 0.4, -0.6], er: [-0.9, -0.2, 0.4], lp: [0.85, 0.9, 1], lr: [0.8, 0, 0], slide: 0, wave: 0.9 });
 
 // ---- Treffer: rechte Schulter, linke Schulter, Bauch
 const RIGHT = stance({ hip: [0.6, 25.4, -4], hr: [-24, -6, 6], cr: [-30, -8, 9], nr: [22, 8, 16], hl: [15, 36, 12], hd: [-17, 31, -8], lr: [0.6, 0, 0], slide: 0, wind: [0.4, 0.4, 0.8], wave: 0.2 });
@@ -815,17 +959,21 @@ const BRAND: Pose[] = [
 ].map(([z, y, a, x], i) => stance({ hip: [x, y, -z], hr: [a > 440 ? 40 : 0, 0, a], ...DEAD, solo: 1, lp: [0.9, 0, 0], wind: [0, 0, i < 7 ? 0.7 : 0], wave: i * 0.27 }));
 
 function moves(): Partial<Record<MoveName, Move>> {
-  const ready = (f: number): Pose => stance({ hip: [0.8 - 1.6 * f, 25 + 0.7 * f, -1.4], hr: [0, 5, 3 - 6 * f], cr: [0, 10 - 3 * f, 6 * f - 3], nr: [0, -18, 8 - 16 * f], hl: [16, 31 + 3 * f, 11], hd: [-14, 39 + 2 * f, 13], lr: [0.2 + 0.25 * f, 0, 0], slide: 0.24 + 0.03 * f, wave: f * 0.5 });
-  const still = ready(0);
+  const still = stance({ hip: [0.8, 25, -1.4], hr: [0, 5, 3], cr: [0, 10, -3], nr: [0, -18, 8], hl: [16, 31, 11], hd: [-14, 39, 13], lr: [0.2, 0, 0] });
   return {
     wache: { dirs: 8, poses: [0, 1, 2, 3, 4, 5].map(guard) },
     gehen: { dirs: 8, poses: eight(prowl) },
     rennen: { dirs: 8, poses: eight(caper) },
-    seit: { dirs: 3, poses: eight((ph) => dance(ph, 6.4, 0)) },
-    vor: { dirs: 3, poses: eight((ph) => dance(ph, 0, 9)) },
-    bereit: { dirs: 3, poses: [still, ready(1)] },
+    // (acht, wenn der Spieler links von ihm steht, acht für rechts)
+    seit: { dirs: 8, poses: [...eight((ph) => dance(ph, 1)), ...eight((ph) => dance(ph, -1))] },
+    flucht: { dirs: 8, poses: [...eight((ph) => flee(ph, 1)), ...eight((ph) => flee(ph, -1))] },
+    vor: { dirs: 3, poses: eight(fend) },
+    wirbel: { dirs: 8, poses: WHIRL },
+    bereit: { dirs: 3, poses: Array.from({ length: 12 }, (_, i) => juggle(i / 12)) },
     zielen: { dirs: 3, poses: [REACH, PLUCK, HEAVE, LOOM, pose(LOOM, { hip: [0, 27.6, -3], hl: [10.8, 58.6, 3], hd: [-10.8, 58.6, 3], gp: [0, 68.8, 3], slide: 1.04, wave: 0.5 })] },
     feuer: { dirs: 3, poses: [pose(HURL, { trail: LOOM }), SPENT, between(SPENT, GLOAT, 0.55), GLOAT] },
+    quer: { dirs: 3, poses: [SNATCH, SWEEP, COIL, COILED, pose(COILED, { hip: [2.2, 20.2, -3.2], gp: [-26, 25.2, 0.4], slide: 1.04, wave: 0.6 })] },
+    schwung: { dirs: 3, poses: [pose(SLING, { trail: COILED }), SWUNG, between(SWUNG, BOW, 0.6), BOW] },
     treffer: { dirs: 8, poses: [pose(RIGHT, { spray: 0.7 }), between(RIGHT, still, 0.55), pose(LEFT, { spray: 0.7 }), between(LEFT, still, 0.55), pose(GUTS, { spray: 0.7 }), between(GUTS, still, 0.5)] },
     todR: { dirs: 5, poses: [...film(HUNG, [0, 0.7, 1.3, 2, 2.8, 3.6, 4.6, 6]), ...smoulder(HUNG[HUNG.length - 1][1])] },
     todK: { dirs: 5, poses: [...film(SNUFFED, [0, 0.8, 1.6, 2.5, 3.4, 4.2, 5, 5.6, 6.2, 7, 8, 9.4]), ...[0.6, 1.4, 2.2, 3, 3.9, 4.8, 5.7, 6.6, 8, 10, 13].map(dust)] },
@@ -837,4 +985,4 @@ function moves(): Partial<Record<MoveName, Move>> {
   };
 }
 
-export const FEUERTEUFEL = new Figur('ft', { rennen: 1.72, gehen: 0.56, seit: 0.46, vor: 0.64 }, moves, dress);
+export const FEUERTEUFEL = new Figur('ft', { rennen: 1.72, gehen: 0.56, seit: 1, flucht: 1.72, vor: 0.64 }, moves, dress);

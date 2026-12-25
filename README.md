@@ -635,13 +635,20 @@ Brust klafft ein glühender Riss, die Hörner sind Flammen, vom Büßerhemd hän
 Fetzen, und weil die Lippen fehlen, grinst er. Den Pfahl, an den man ihn gekettet
 hat, trägt er auf dem Rücken, und dessen Spitze lodert wie eine Fackel.
 
-- **Er lässt einen nicht aus den Augen:** Zur Seite geht es im Tanzschritt, das
-  Gesicht immer zum Spieler, und wer ihm zu nahe kommt, vor dem hüpft er rückwärts
-  davon. Im Dunkeln sieht man ihn von Weitem, denn er ist seine eigene Laterne.
+- **Er lässt einen nicht aus den Augen:** Zur Seite geht es im Hopserlauf, der Leib
+  in Laufrichtung, nur der Kopf bleibt beim Spieler. Steht der links von ihm, trägt
+  er die Flamme vor sich her und winkt mit der anderen Hand; steht er rechts, hält er
+  sie ihm hin. Im Dunkeln sieht man ihn von Weitem, denn er ist seine eigene Laterne.
+- **Er freut sich:** Wechselt er die Richtung oder hat er gerade geworfen, springt er
+  hoch und dreht sich einmal ganz herum, und die Flamme zieht einen Reif um ihn. Hat
+  er nichts zu tun, wirft er sie von einer Hand in die andere.
+- **Mutig ist er nicht:** Kommt man ihm nah, hüpft er rückwärts und fuchtelt mit der
+  Flamme. Kommt man ihm zu nah, nimmt er Reißaus und lacht über die Schulter zurück.
 - **Man sieht, woher der Feuerball kommt:** Er greift über die Schulter in die
-  lodernde Spitze, holt sich eine Handvoll und stemmt sie mit beiden Händen über
-  den Kopf, wo sie wächst. Im Flug zieht der Ball Zungen hinter sich her, von der
-  Seite wie ein Komet. Nach jedem zweiten Wurf kichert er.
+  lodernde Spitze und holt sich eine Handvoll. Einmal stemmt er sie mit beiden Händen
+  über den Kopf, wo sie wächst. Beim nächsten Mal zieht er sie hinter die Hüfte, zeigt
+  schon einmal auf den, der sie bekommt, schleudert sie seitlich heraus und verbeugt
+  sich. Im Flug zieht der Ball Zungen hinter sich her, von der Seite wie ein Komet.
 - **Man sieht ihm an, wie es um ihn steht:** Ist die Hälfte seines Lebens weg,
   bricht der Pfahl ab. Das brennende Ende fällt zu Boden und brennt dort nieder.
 - **Er stirbt, wie er gelebt hat:** Mal geht er einfach aus, wird grau und zerfällt
