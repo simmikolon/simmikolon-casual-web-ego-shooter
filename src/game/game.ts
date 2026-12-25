@@ -1192,7 +1192,7 @@ export class Game {
     if (flayer) {
       // der Schinder platzt wie ein nasser Sack
       this.parts.burst(e.x, cy, e.z, 34, GORY, 5, 1, 0.075, 2.8);
-      this.addDecal(e.x, e.z, 1.5, d.gore);
+      this.addDecal(e.x, e.z, 1.5, STAIN);
       this.shake = Math.min(2.5, this.shake + 0.5);
     }
     this.foot.falls(e);
@@ -1914,7 +1914,7 @@ export class Game {
     drawBrood(this, r, cam, time, rx, rz);
 
     // ---- was sie werfen und rufen, und die Beute
-    this.flayer.draw(r, cam, rx, rz);
+    this.flayer.draw(r, cam, time, rx, rz);
     this.shots.draw(r, cam, time, rx, rz);
     this.toad.drawGlobs(r, time, rx, rz);
     this.lord.draw(r, cam, time);

@@ -1,6 +1,6 @@
-// Das Grauen: die zweite neue Brut – Alb, Basilisk, Klageweib und Schinder – samt Klageschrei, Haken
-// und Kette. Düsterer als die erste: Rost, Gebein, Leichenblässe und Blut. (Der Wiedergänger gehört
-// dazu, ist aber eine gezeichnete Figur: wiedergaenger.ts.) Wie alle Grafiken entsteht auch das hier aus Code.
+// Das Grauen: die zweite neue Brut – Alb, Basilisk und Klageweib – samt Klageschrei und der Kette des
+// Schinders. Düsterer als die erste: Rost, Gebein, Leichenblässe und Blut. (Wiedergänger und Schinder
+// gehören dazu, sind aber gezeichnete Figuren: wiedergaenger.ts, schinder.ts.) Wie alle Grafiken entsteht auch das hier aus Code.
 import { Pix, ramp, emi, hex } from '../gfx/pix';
 import { clamp, lerp } from '../core/util';
 
@@ -8,9 +8,8 @@ const OUT = hex('#0a0612');
 const DARK = hex('#0a0308');
 const MAW = hex('#1a0514');
 const BONE = ramp('#2d2438', '#5b4d63', '#9a8c8f', '#d1c4ae', '#f2ead3');
-/** kaltes, angelaufenes Eisen – und der Rost darauf */
+/** kaltes, angelaufenes Eisen */
 const IRON = ramp('#0b0d14', '#1a2030', '#2f3a4d', '#4d5d73', '#7a8c9e', '#b3c2cc');
-const RUST = [hex('#5a2a14'), hex('#8a4420'), hex('#b5622c')];
 /** der Alb: Nacht mit einem Hauch Violett, damit die Gestalt noch zu lesen ist */
 const NIGHT = ramp('#040308', '#090712', '#110e20', '#1b1632', '#28204a', '#3a2f68');
 const FANG = emi('#fff6ea');
@@ -29,10 +28,6 @@ const WAX = ramp('#5a5870', '#8f8ea6', '#c4c6d6', '#eceef6');
 const WAIL0 = emi('#4a6fd0');
 const WAIL1 = emi('#9cc4ff');
 const WAIL2 = emi('#eaf4ff');
-/** der Schinder: Leichenhaut, Sackleinen, Leder – und was daran klebt */
-const HIDE = ramp('#14171a', '#2a3236', '#46524f', '#687a70', '#8fa28f', '#b9c7ab');
-const SACK = ramp('#2e2416', '#54432a', '#7d6640', '#a68b5b', '#c9b07e');
-const APRON = ramp('#1a0e0a', '#33190f', '#522a17', '#734022', '#946033');
 const GORE = [hex('#5c0a12'), hex('#8f121b'), hex('#c4202a')];
 
 // ---------------------------------------------------------------- Alb
@@ -478,224 +473,7 @@ function wailOrb(frame: number): Pix {
   return p;
 }
 
-// ---------------------------------------------------------------- Schinder
-
-/** Fleischerhaken; (x, y) ist die Öse oben. */
-function hookAt(p: Pix, x: number, y: number): void {
-  p.set(x, y, IRON[5]);
-  p.rect(x, y + 1, 1, 5, IRON[4]);
-  p.rect(x + 1, y + 1, 1, 5, IRON[2]);
-  // der Bogen und die Spitze
-  p.rect(x + 1, y + 6, 3, 1, IRON[4]);
-  p.rect(x + 1, y + 7, 3, 1, IRON[2]);
-  p.rect(x + 4, y + 4, 1, 3, IRON[5]);
-  p.set(x + 4, y + 3, IRON[5]);
-  p.set(x + 5, y + 5, IRON[3]);
-  p.set(x + 4, y + 2, GORE[2]);
-  p.set(x + 3, y + 5, GORE[1]);
-}
-
-/** Hackbeil: das Blatt mit der linken oberen Ecke bei (x, y), der Stiel geht nach unten oder oben weg. */
-function cleaverAt(p: Pix, x: number, y: number, handleDown: boolean): void {
-  for (let j = 0; j < 8; j++) {
-    for (let i = 0; i < 7; i++) {
-      const edge = i === 6;
-      p.set(x + i, y + j, edge ? IRON[5] : (i * 2 + j) % 6 === 0 ? RUST[0] : i < 2 ? IRON[2] : i < 4 ? IRON[3] : IRON[4]);
-    }
-  }
-  p.set(x + 1, y + 1, DARK);
-  // Scharten und Blut an der Schneide
-  p.set(x + 6, y + 2, GORE[2]);
-  p.set(x + 5, y + 3, GORE[1]);
-  p.set(x + 6, y + 5, GORE[2]);
-  p.set(x + 6, y + 6, GORE[1]);
-  p.set(x + 5, y + 7, GORE[2]);
-  // Stiel
-  const hy = handleDown ? y + 8 : y - 3;
-  p.rect(x + 1, hy, 2, 3, APRON[3]);
-  p.rect(x + 2, hy, 1, 3, APRON[1]);
-}
-
-/**
- * Schinder: ein Koloss in Schürze und Sackleinen, in der einen Hand das Beil, in der anderen den
- * Haken an der Kette. pose: 0/1 = Schritt, 2 = das Beil ist zum Hieb erhoben, 3 = er schwingt den
- * Haken über dem Kopf, 4 = der Haken ist geworfen, der Arm noch vorgereckt.
- */
-function flayer(pose: number): Pix {
-  const p = new Pix(44, 48);
-  const h = HIDE,
-    cx = 22;
-  const chop = pose === 2,
-    whirl = pose === 3,
-    cast = pose === 4;
-  const phase = pose === 1 ? 1 : 0;
-  const still = chop || whirl || cast;
-  const bob = still ? 0 : phase;
-
-  // Beine und Stiefel
-  for (const sx of [-1, 1]) {
-    const lift = !still && (sx < 0 ? phase : 1 - phase) ? 1 : 0;
-    p.capsule(cx + sx * 5.5, 36, cx + sx * 6, 42 - lift, 3.3, 3, [hex('#0e0c14'), hex('#1a1722'), hex('#2a2634'), hex('#3b3648')]);
-    p.rect(cx + sx * 6 - 4, 44 - lift, 8, 3, APRON[1]);
-    p.rect(cx + sx * 6 - 4, 44 - lift, 8, 1, APRON[3]);
-    p.set(cx + sx * 6 + (sx > 0 ? 3 : -4), 46 - lift, APRON[0]);
-  }
-
-  // der Arm mit dem Haken (links im Bild)
-  if (whirl) {
-    p.capsule(cx - 11, 19, cx - 16, 14, 3.2, 2.8, h.slice(1), 0.5);
-    p.capsule(cx - 16, 14, cx - 16.5, 8, 2.8, 2.5, h.slice(1), 0.5);
-    p.rect(cx - 18.5, 5, 4, 3, h[4]);
-  } else if (cast) {
-    p.capsule(cx - 11, 19, cx - 15.5, 17.5, 3.2, 2.8, h.slice(1), 0.5);
-    p.capsule(cx - 15.5, 17.5, cx - 19, 14.5, 2.8, 2.5, h.slice(1), 0.5);
-    p.rect(cx - 21.5, 12, 4, 3, h[4]);
-    p.set(cx - 22, 12, IRON[5]);
-    p.set(cx - 22, 14, IRON[3]);
-  } else {
-    const hy = 32 + bob + (phase ? -1 : 0);
-    p.capsule(cx - 11.5, 20 + bob, cx - 14.5, 27 + bob, 3.3, 2.9, h.slice(1), 0.5);
-    p.capsule(cx - 14.5, 27 + bob, cx - 15, hy, 2.9, 2.6, h.slice(1), 0.5);
-    // die Kette: um die Faust geschlungen, der Haken baumelt
-    for (let k = 0; k < 4; k++) p.set(cx - 18 + k, hy + 3, k & 1 ? IRON[5] : IRON[3]);
-    for (let k = 0; k < 3 + phase; k++) p.set(cx - 19, hy + 4 + k, k & 1 ? IRON[5] : IRON[2]);
-    hookAt(p, cx - 19, hy + 7 + phase);
-    p.rect(cx - 17, hy, 4, 3, h[4]);
-    p.set(cx - 17, hy, h[5]);
-  }
-
-  // Wanst und Schultern
-  p.ball(cx, 28 + bob, 11.5, 10.5, h, 0.8);
-  for (const sx of [-1, 1]) p.ball(cx + sx * 10.5, 19 + bob, 4.8, 4.4, h, 0.6);
-  // Narben, grob vernäht
-  for (const [dx, dy] of [
-    [-9, 24],
-    [-8, 25],
-    [-7, 26],
-    [9, 23],
-    [10, 24],
-    [11, 25],
-  ]) {
-    p.set(cx + dx, dy + bob, GORE[0]);
-  }
-  p.set(cx - 9, 26 + bob, h[5]);
-  p.set(cx - 7, 24 + bob, h[5]);
-  p.set(cx + 9, 25 + bob, h[5]);
-
-  // Lederschürze: besudelt
-  for (let y = 19; y < 41; y++) {
-    const t = (y - 19) / 21;
-    const hw = lerp(5, 8.2, Math.pow(t, 0.7));
-    for (let x = Math.ceil(cx - hw - 0.5); x <= Math.floor(cx + hw - 0.5); x++) {
-      const nx = (x + 0.5 - cx) / hw;
-      if (y > 38 && (x + phase) % 3 === 0) continue;
-      let i = nx < -0.55 ? 4 : nx < 0 ? 3 : nx < 0.5 ? 2 : 1;
-      if ((x * 2 + y) % 7 === 0) i--;
-      p.set(x, y + bob, APRON[clamp(i, 0, 4)]);
-    }
-  }
-  // Träger
-  for (let k = 0; k < 5; k++) {
-    p.set(cx - 5 - k * 0.8, 19 - k * 0.6 + bob, APRON[3]);
-    p.set(cx + 4 + k * 0.8, 19 - k * 0.6 + bob, APRON[2]);
-  }
-  // Blut: ein großer Fleck, Spritzer, eine Spur nach unten
-  p.disc(cx - 1, 27 + bob, 3.6, 3, GORE[0]);
-  p.disc(cx - 1.6, 26.6 + bob, 2.4, 2, GORE[1]);
-  p.set(cx - 2, 26 + bob, GORE[2]);
-  for (const [dx, dy] of [
-    [3, 22],
-    [5, 31],
-    [-5, 33],
-    [0, 31],
-    [0, 32],
-    [1, 33],
-    [1, 35],
-    [-4, 23],
-    [6, 36],
-  ]) {
-    p.set(cx + dx, dy + bob, GORE[(dx + dy) & 1]);
-  }
-  // Gürtel mit Messern
-  for (let x = -8; x <= 7; x++) p.set(cx + x, 36 + bob, x < -2 ? APRON[4] : APRON[2]);
-  p.rect(cx + 4, 37 + bob, 1, 3, IRON[4]);
-  p.rect(cx + 6, 37 + bob, 1, 2, IRON[3]);
-
-  // der Arm mit dem Beil (rechts im Bild)
-  if (chop) {
-    p.capsule(cx + 11, 19, cx + 16, 16, 3.2, 2.8, h.slice(1), 0.5);
-    p.capsule(cx + 16, 16, cx + 16.5, 12, 2.8, 2.5, h.slice(1), 0.5);
-    cleaverAt(p, cx + 13, 0, true);
-    p.rect(cx + 14, 10, 4, 3, h[4]);
-    p.set(cx + 14, 10, h[5]);
-  } else {
-    const hy = 32 + bob + (phase ? 0 : -1);
-    p.capsule(cx + 11.5, 20 + bob, cx + 14.5, 27 + bob, 3.3, 2.9, h.slice(1), 0.5);
-    p.capsule(cx + 14.5, 27 + bob, cx + 15, hy, 2.9, 2.6, h.slice(1), 0.5);
-    cleaverAt(p, cx + 13, hy + 5, false);
-    p.rect(cx + 13, hy, 4, 3, h[4]);
-    p.set(cx + 13, hy, h[5]);
-  }
-
-  // Kopf im Sack: mit einem Strick um den Hals gebunden
-  const ky = 11 + bob;
-  p.ball(cx, ky, 6.2, 6.8, SACK, 0.7);
-  // Zipfel
-  p.tri(cx - 3, ky - 5, cx + 1, ky - 6, cx - 4, ky - 10, SACK[3]);
-  p.set(cx - 4, ky - 9, SACK[4]);
-  // grobe Naht quer über die Stirn
-  for (let x = -5; x <= 4; x += 2) p.set(cx + x, ky - 3, SACK[0]);
-  // ein Auge schaut durch ein gerissenes Loch, das andere ist zugenäht
-  p.rect(cx + 1, ky - 1, 3, 2, DARK);
-  p.set(cx + 2, ky - 1, still ? emi('#ff7a3d') : EMBER);
-  if (still) p.set(cx + 3, ky - 1, EMBER);
-  p.set(cx + 4, ky - 2, SACK[0]);
-  p.set(cx - 4, ky - 1, SACK[0]);
-  p.set(cx - 3, ky, SACK[0]);
-  p.set(cx - 2, ky - 1, SACK[0]);
-  p.set(cx - 4, ky + 1, SACK[0]);
-  p.set(cx - 2, ky + 1, SACK[0]);
-  // wo der Mund ist, sickert es durch
-  p.disc(cx - 0.5, ky + 3.4, 2.6, 1.4, GORE[0]);
-  p.set(cx - 1, ky + 3, GORE[1]);
-  p.set(cx, ky + 5, GORE[0]);
-  // Strick
-  for (let x = -5; x <= 4; x++) p.set(cx + x, ky + 6, x & 1 ? BONE[2] : BONE[3]);
-  p.rect(cx + 3, ky + 7, 1, 3, BONE[2]);
-
-  if (whirl) {
-    // die Kette kreist über dem Kopf, der Haken am Ende
-    for (let k = 0; k <= 13; k++) {
-      const t = k / 13;
-      const x = lerp(cx - 16.5, cx + 9, t),
-        y = 4.5 - Math.sin(t * Math.PI) * 4;
-      p.set(x, y, k & 1 ? IRON[5] : IRON[3]);
-      if (k & 1) p.set(x, y + 1, IRON[1]);
-    }
-    hookAt(p, cx + 9, 5);
-  }
-
-  p.outline(OUT);
-  return p;
-}
-
-/** Der Haken im Flug. */
-function hookShot(): Pix {
-  const p = new Pix(12, 12);
-  p.rect(2, 0, 2, 2, IRON[5]);
-  p.set(2, 1, IRON[2]);
-  p.rect(2, 2, 2, 6, IRON[4]);
-  p.rect(3, 2, 1, 6, IRON[2]);
-  p.rect(3, 8, 5, 2, IRON[4]);
-  p.rect(3, 9, 5, 1, IRON[2]);
-  p.rect(8, 5, 2, 4, IRON[5]);
-  p.set(9, 8, IRON[3]);
-  p.rect(8, 3, 1, 2, IRON[5]);
-  p.set(8, 2, GORE[2]);
-  p.set(7, 6, GORE[1]);
-  p.outline(OUT);
-  return p;
-}
+// ---------------------------------------------------------------- die Kette des Schinders
 
 /** Ein Kettenglied (zwei Stellungen im Wechsel). */
 function chainLink(turn: number): Pix {
@@ -726,13 +504,6 @@ export function grauenSprites(): Record<string, Pix> {
   s.bansheeA = banshee(0, true);
   s.wail0 = wailOrb(0);
   s.wail1 = wailOrb(1);
-  s.flayer0 = flayer(0);
-  s.flayer1 = flayer(1);
-  s.flayerA = flayer(2);
-  s.flayerH = flayer(3);
-  s.flayerC = flayer(4);
-  s.hook0 = hookShot();
-  s.hook1 = hookShot();
   s.link0 = chainLink(0);
   s.link1 = chainLink(1);
   return s;

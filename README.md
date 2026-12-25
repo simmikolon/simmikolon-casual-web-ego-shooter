@@ -446,7 +446,7 @@ durch Masse drohen als dadurch, dass man sie nicht einfach wegschießen kann:
 | Alb | 7 | so gut wie unsichtbar: ein Flirren im Raster, zwei glimmende Augen, ein Atmen – und auf dem Radar fehlt er. Schaut man in seine Richtung, schlägt er einen Bogen: er will einem in den Rücken. Zum Hieb muss er sich zeigen – er faucht, die Augen glühen auf | hinhören, und beim Fauchen einen Schritt weg: der Hieb braucht eine halbe Sekunde. Jeder Treffer enttarnt ihn für gut eine Sekunde, ebenso Feuer, Frost, Benommenheit und Wasser. Das Fadenkreuz erfasst ihn erst auf drei Schritt |
 | Basilisk | 8 | hält Abstand und starrt: eine Linie aus Glut zeigt von seinen Augen auf den Spieler, ein Ton schwillt an, und nach knapp anderthalb Sekunden brennt der Blick (18 Leben) – ohne Geschoss, dem man ausweichen könnte. Steht er außerhalb des Bildes, blinkt ein orangefarbener Pfeil in seine Richtung | die Sicht brechen (eine Drittelsekunde hinter einer Mauer genügt), ihn vorher fällen oder betäuben – oder springen, sobald die Linie flackert. Steht etwas Dickes dazwischen, trifft der Blick das (siehe unten) |
 | Klageweib | 9 | schwebt auf Abstand, holt Luft und schreit. Der Schrei – ein heulender Schädel – folgt dem Spieler gut fünf Sekunden lang, wendet aber träge. Solange er jagt, schweigt sie | den Schrei abschießen (ein Treffer genügt, er fängt die Kugel ab), ihn gegen eine Mauer laufen lassen oder mit einem Haken ins Leere schicken. Explosionen bringen ihn zum Schweigen – und fällt sie, verstummt er |
-| Schinder | 10 | ein Schlächter mit Beil: zäh, langsam, sein Hieb kostet 22 Leben. Aus der Ferne schwingt er einen Haken an der Kette über dem Kopf und wirft ihn dorthin, wo man steht. Sitzt der Haken (`AM HAKEN!`), zieht die Kette einen zu ihm – wer ankommt, bekommt das Beil | dem Haken seitlich ausweichen (er fliegt gerade) oder durch ihn hindurchspringen. Hängt man fest: springen – das reißt die Kette (`LOSGERISSEN!`), und er taumelt. Um eine Mauerecke hält sie auch nicht. Er lässt ein Herz fallen |
+| Schinder | 10 | ein Abdecker ohne eigene Haut, mit Beil, Haken und einem Balg aus fremden Häuten auf dem Buckel: zäh, langsam, sein Hieb kostet 22 Leben. Aus der Ferne lässt er den Haken an der Kette über dem Kopf kreisen, dreht sich einmal mit ihm herum und wirft ihn dorthin, wo man steht. Sitzt der Haken (`AM HAKEN!`), zieht die Kette einen zu ihm – wer ankommt, bekommt das Beil | dem Haken seitlich ausweichen (er fliegt gerade) oder durch ihn hindurchspringen. Hängt man fest: springen – das reißt die Kette (`LOSGERISSEN!`), und er setzt sich auf den Hosenboden. Um eine Mauerecke hält sie auch nicht. Er lässt ein Herz fallen |
 
 Und zwischen allem wuseln **die Wichte** – das Kanonenfutter der Gruft, und
 die, die ihm aus der zweiten Reihe Feuer geben:
@@ -488,7 +488,7 @@ oben kommt:
   für den Kern). Aber sie haben sich vollgesogen: ab und zu lässt eine ein
   Herz fallen – halb so oft wie ein Ghul.
 
-Elf aus der Brut sind gezeichnet wie die Bande im Turm: Man sieht sie von allen
+Zwölf aus der Brut sind gezeichnet wie die Bande im Turm: Man sieht sie von allen
 Seiten, und wer fällt, bleibt liegen. Der erste ist **der Ghul**, das
 gewöhnliche Fußvolk ab Welle 1 (`?zoo=ghul`): ein Leichenfresser ohne Haut, mit
 blanken Rippen, einem Schädel, dessen Kiefer viel zu weit aufgeht, und Fetzen
@@ -707,7 +707,32 @@ Durch das Loch in seiner Brust scheint grünes Leichenlicht.
   er liegt, zerschlägt, was davon übrig ist. Blut hat er schon lange keines mehr, nur
   Knochenmehl und Rost.
 
-Der elfte ist **das Rippenmaul**:
+Der elfte ist **der Schinder** (`?zoo=schinder`), ab Welle 10 und selten mehr als einer.
+Er zieht den Gefallenen die Haut ab, und geübt hat er an sich selbst: Er besteht aus rohem
+Fleisch und weißen Sehnen. Gegen die Kälte trägt er einen Balg, aus mehreren Häuten
+zusammengenäht, der an vier Fleischerhaken in seinem eigenen Buckel hängt. Die Kapuze war
+einmal ein Kopf, das eine Auge hat er zugenäht. Von hinten starrt einen das leere Gesicht
+des Nächsten an, und an den Seiten baumeln leere Ärmel mit leeren Händen. Dazu eine
+Lederschürze, rechts ein Beil, so breit wie ein Tablett, links die Kette um den Unterarm.
+
+- **Man sieht den Haken kommen:** Er lässt ihn über dem Kopf kreisen, dreht sich wie ein
+  Hammerwerfer einmal ganz herum, und wenn er einen wieder ansieht, fliegt das Ding. Dann
+  steckt er das Beil zwischen die Zähne und holt die Kette Hand über Hand ein – mühsam,
+  wenn jemand daran hängt, flott, wenn nicht.
+- **Reißt ihm die Kette,** setzt es ihn auf den Hosenboden. Er schüttelt den Kopf, zieht
+  sich einen neuen Haken aus der eigenen Schulter und stemmt sich wieder hoch.
+- **Er lässt sich Zeit:** Den Haken schleift er hinter sich her, dass es Funken gibt.
+  Unterwegs wetzt er im Gehen das Beil, schiebt sich mit einer Flanke voran und dreht sich
+  auch mal um sich selbst. Schläge hat er drei, der Reihe nach: von oben, von der Seite, und
+  erst den Haken, dann das Beil. Dauer, Reichweite und Schaden sind bei allen gleich.
+- **Bei halbem Leben reißt ihm der Balg ab** und segelt davon. Darunter hat er kein Gesicht
+  mehr: zwei weiße Augen ohne Lider, blanke Sehnen, viel zu viele Zähne.
+- **Er stirbt an seinem Handwerk:** Trifft man ihn mitten im Schwung, wickelt ihn die
+  eigene Kette ein. Mit der Kette in den Händen sackt er zusammen. Sonst kniet er sich hinter
+  sein Beil, schlägt rücklings hin oder platzt, und dann stehen die Beine noch
+  einen Augenblick allein da, während der Balg herabsinkt.
+
+Der zwölfte ist **das Rippenmaul**:
 
 | Monster | ab Welle | Eigenheit | Antwort |
 | --- | --- | --- | --- |
@@ -1745,7 +1770,7 @@ src/
   audio.ts         Effekte + adaptive Musik
   klang/           Klänge, die eine eigene Datei haben: pistole.ts, flinte.ts, munition.ts, ghul.ts, koloss.ts,
                    rippenmaul.ts, speier.ts, blaehling.ts, irrlicht.ts, haescher.ts, wicht.ts, feuerteufel.ts, blutschwinge.ts,
-                   wiedergaenger.ts
+                   wiedergaenger.ts, schinder.ts
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu die Modelle
                    der Uzis und der Sonderwaffen und Rahmen und Glas des Helm-Visiers;
                    turm.ts: die Sprites des Turmsturms (Kugeln, Schiebetür, Requisiten)
@@ -1756,6 +1781,7 @@ src/
                    Bewegungen; schlaeger.ts, schuetze.ts, soeldner.ts, gardist.ts, brecher.ts: Kleidung, Waffe und Posen der Bande;
                    ghul.ts, koloss.ts, speier.ts, blaehling.ts, irrlicht.ts, haescher.ts (vier Beine, eigenes Skelett), wicht.ts,
                    feuerteufel.ts (samt Feuerball), blutschwinge.ts (Flughaut, eigenes Skelett), wiedergaenger.ts (zerfällt in Stücke),
+                   schinder.ts (samt Haken und Balg),
                    rippenmaul.ts (samt Schlacke): ... und die aus den Arenen;
                    vorlage.ts: die Vorlage für neue Figuren (nicht im Spiel)
     waffen/        was der Spieler im Turm in Händen hält: bank.ts (Zeichner), fleisch.ts und hand.ts (Hände), waffe.ts
@@ -1919,8 +1945,11 @@ der Säge (`Audio.stare()`), damit er abreißt, sobald der Blick bricht. Der
 Klageschrei ist ein gewöhnliches Geschoss mit Besitzerin, das die Kugeln des
 Spielers über `wailRay()` treffen. Die Haken der Schinder stehen in
 `Game.flayer.hooks` (`ai/flayer.ts`); hängt der Spieler an einem (`hooked`),
-zieht ihn `drag()`. Die Sprites dazu – samt Schrei, Haken und Kette – stehen
-in `src/art/grauen.ts`. Die Wichte brauchen noch weniger: Der Wicht ist ein
+zieht ihn `drag()`. Die Sprites dazu – Alb, Basilisk, Klageweib samt Schrei und die
+Kettenglieder – stehen in `src/art/grauen.ts`. Gezeichnet ist der Schinder in
+`src/art/schinder.ts`; wo die Kette anfängt, sagt `chainHand()` (die Hand auf dem Bild,
+das gerade zu sehen ist), und den fliegenden Haken malt `drawHook()`, beide in
+`src/game/draw/bande.ts`. Die Wichte brauchen noch weniger: Der Wicht ist ein
 Ghul mit einem einzigen Leben, der im Rudel kommt (`IMP_PACK` in `spawnPack()`
 und beim Preis in der Regie) und im Lauf Haken schlägt. Der Feuerteufel
 (`ai/pyro.ts`) wirft ein Geschoss der Art `FIREBALL`; für diese Art prüft
@@ -2177,7 +2206,7 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   Unke, Glöckner, die drei Gallerte und der Langfinger; `?zoo=grauen`: Wiedergänger – einer
   davon als Haufen Gebein –, Alb (enttarnt), Basilisk, Klageweib und Schinder; `?zoo=wichte`: ein
   Rudel Wichte und zwei Feuerteufel; `?zoo=schwarm`: sechs Blutschwingen – drei im Kreisen,
-  eine im Schrei, eine im Sturz, eine benommen; `?zoo=ghul`, `?zoo=koloss`, `?zoo=speier`, `?zoo=blaehling`, `?zoo=irrlicht`, `?zoo=haescher`, `?zoo=wicht`, `?zoo=feuerteufel`, `?zoo=blutschwinge`, `?zoo=wiedergaenger`, `?zoo=rippenmaul`: einer davon in allen
+  eine im Schrei, eine im Sturz, eine benommen; `?zoo=ghul`, `?zoo=koloss`, `?zoo=speier`, `?zoo=blaehling`, `?zoo=irrlicht`, `?zoo=haescher`, `?zoo=wicht`, `?zoo=feuerteufel`, `?zoo=blutschwinge`, `?zoo=wiedergaenger`, `?zoo=schinder`, `?zoo=rippenmaul`: einer davon in allen
   Bewegungen; `?zoo=lord`: dazu der Fürst,
   `?zoo=male`: jedes mit einem Mal, `?zoo=glut`: Glutsäulen in vier Stadien,
   `?zoo=blitz`: die Male der Blitze in vier Stadien,

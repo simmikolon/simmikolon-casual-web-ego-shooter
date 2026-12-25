@@ -1,7 +1,7 @@
 # Neue Gegner bauen
 
 So entstehen die gezeichneten Figuren: die Bande des Turmsturms (Schläger, Schütze, Söldner, Gardist, Brecher), der
-Ghul, der Koloss, der Speier, der Blähling, das Irrlicht, der Häscher, der Wicht, der Feuerteufel, die Blutschwinge, der Wiedergänger und das Rippenmaul der Arenen – und so baut man die nächste. Niemand malt hier Einzelbilder: Eine Figur ist eine **Gliederpuppe** mit Skelett, Kleidung und einer Liste von
+Ghul, der Koloss, der Speier, der Blähling, das Irrlicht, der Häscher, der Wicht, der Feuerteufel, die Blutschwinge, der Wiedergänger, der Schinder und das Rippenmaul der Arenen – und so baut man die nächste. Niemand malt hier Einzelbilder: Eine Figur ist eine **Gliederpuppe** mit Skelett, Kleidung und einer Liste von
 Haltungen. Der Zeichner macht daraus Pixelbilder aus allen Richtungen, rund 500 bis 600 je Figur.
 
 Der Text geht vom Turm aus. Was bei einem Monster für die Arenen anders ist, steht gesammelt in
@@ -192,8 +192,10 @@ Fester Aufbau, wie in der Vorlage: Beine, Rumpf, Kopf, Waffe, Arme, Wunden. Die 
 | `seit`, `vor` | 3 | 8 | wer sich im Anschlag bewegt |
 | `zielen`, `feuer`, `laden` | 3 | 4, 4–16, 4–8 | Schusswaffen |
 | `quer`, `schwung`, `todS`, `rolle`, `hut` | | Sonderstücke | Schläger, Gardist, Söldner |
-| `maehen` | 3 | 8: ausholen 0–2, schlagen 3–7 | ein dritter Schlag (Wiedergänger) |
+| `maehen` | 3 | 8: ausholen 0–2, schlagen 3–7 | ein dritter Schlag (Wiedergänger, Schinder) |
 | `zerfall`, `haufen`, `aufstehen`, `toben` | 8 | 10, 12, 10, 8 | wer noch einmal aufsteht (Wiedergänger) |
+| `schleuder`, `drehung`, `wurf`, `ziehen`, `einholen` | 8, 8, 5, 8, 5 | 8, 5, 3, 8, 6 | wer etwas an einer Leine wirft und wieder einholt (Schinder) |
+| `sitz` | 8 | 8: hinfallen 0–1, dasitzen 2–5, aufstehen 6–7 | wen es auf den Hosenboden setzt (Schinder) |
 
 Acht Richtungen für alles, was man von hinten sieht; drei für alles, wobei er den Spieler ansieht; fünf (gespiegelt) für
 Stürze. Eine neue Art Bewegung bekommt einen Namen in `MoveName` (`figur.ts`).
@@ -421,6 +423,18 @@ Jeder davon hat schon einmal Zeit gekostet:
 - **Wer nur heranläuft, darf trotzdem tänzeln.** Der Weg gehört dem Verhalten, die Haltung dem Bild: Kurz vor dem Spieler wendet sich der
   Wiedergänger um gut 60° zur Seite und geht über Kreuz weiter geradeaus auf ihn zu, und wenn Platz ist, wirbelt er einmal herum. Das brachte
   ihn im `blick` von 66 auf rund 200 verschiedene Bilder und von 98 % auf 60 % „vorn“, ohne dass er einen Schritt anders geht.
+- **Seitlich heißt seitlich.** Wer sich um 60° wegdreht, zählt noch als „halb vorn“, und auf acht Schritt sieht man den Unterschied kaum. Der
+  Schinder wendet sich um knapp 80° ab (`ABEAM`) und sieht über die Schulter: Das machte aus 0 % „Seite“ im `blick` 24 %. Kopf und Augen müssen dabei
+  beim Spieler bleiben, sonst wirkt er geistesabwesend.
+- **Was an einer Leine hängt, fängt an der gezeichneten Hand an.** Die Kette des Schinders begann erst an einem festen Punkt neben ihm. Sobald er
+  sich drehte, hing sie in der Luft. `chainHand()` fragt deshalb nach dem Bild, das gerade zu sehen ist, und rechnet dessen `p.muzzle` in die
+  Welt um. Solange der Haken unterwegs ist, darf er in den Bildern nicht noch einmal vorkommen (`stowed: 1`).
+- **Was am Auge vorbeifliegt, füllt das Bild.** Ein Kettenglied eine Handbreit vor der Kamera ist so groß wie der ganze Schirm. Was dichter als
+  `CHAIN_NEAR` ist, wird nicht gezeichnet; dass man getroffen ist, sagen Schrift, Ton und Ruck.
+- **Rot auf Rot ist ein Klumpen.** Fleisch, Blut und Leder lagen beim Schinder erst alle im selben Ton. Getrennt hat sie dreierlei: das Fleisch
+  dunkler, helle Sehnen und Fettstreifen darauf und eine Schürze, die von unten noch etwas Licht bekommt. Blut sparsam: Es zählt nur, wo daneben keines ist.
+- **Zwei Drehungen, eine Richtung.** Erst kreist der Haken über dem Kopf, dann dreht sich der ganze Kerl. Läuft das eine links- und das andere
+  rechtsherum, ist der Schwung weg, obwohl jedes Bild für sich stimmt. Nebeneinander im Film ansehen.
 
 ## 9 Fertig?
 
@@ -434,7 +448,7 @@ Jeder davon hat schon einmal Zeit gekostet:
 - [ ] für ein Monster der Arenen umgekehrt: erst alles einbauen, *ohne* es in `rules/arena.ts` und `SQUADS` einzutragen. Dann muss der
       ganze Rauchtest „ok“ sein. Danach eintragen; abweichen dürfen nur noch `sim-*` und `bild-*` der Arenen
 - [ ] `npm run figur -- blick <typ>`: Kommt im Kampf auch vor, was gezeichnet ist?
-- [ ] Szenario in `scripts/szenarien/` (Muster: `rippenmaul.mjs`, `ghul.mjs`, `koloss.mjs`, `speier.mjs`, `blaehling.mjs`, `irrlicht.mjs`, `haescher-bild.mjs`, `wicht.mjs`, `feuerteufel-bild.mjs`, `blutschwinge-bild.mjs`, `wiedergaenger-bild.mjs`): Regel, Lücke, betäubt mitten im Angriff, jeder Tod, Zoo
+- [ ] Szenario in `scripts/szenarien/` (Muster: `rippenmaul.mjs`, `ghul.mjs`, `koloss.mjs`, `speier.mjs`, `blaehling.mjs`, `irrlicht.mjs`, `haescher-bild.mjs`, `wicht.mjs`, `feuerteufel-bild.mjs`, `blutschwinge-bild.mjs`, `wiedergaenger-bild.mjs`, `schinder-bild.mjs`): Regel, Lücke, betäubt mitten im Angriff, jeder Tod, Zoo
 - [ ] README ergänzt
 - [ ] einmal selbst gespielt und **gehört**: `?modus=turm&etage=0`
 
@@ -469,7 +483,7 @@ Jeder davon hat schon einmal Zeit gekostet:
   | `dev/sim.ts` | was die Auswertung über seine Regel wissen soll |
 
   Vorzeichen „Morsch“ (`brood.ts` und `rules/arena.ts`): Wer viel aushält, steht dort neben Koloss und Schinder.
-- **Einen alten Gegner ersetzen** (Muster: der Ghul, `art/ghul.ts`, Typ `grunt`, der Koloss, `art/koloss.ts`, Typ `brute`, der Speier, `art/speier.ts`, Typ `spitter`, der Blähling, `art/blaehling.ts`, Typ `bloater`, das Irrlicht, `art/irrlicht.ts`, Typ `skull`, der Häscher, `art/haescher.ts`, Typ `leaper`, der Wicht, `art/wicht.ts`, Typ `imp`, der Feuerteufel, `art/feuerteufel.ts`, Typ `pyro`, die Blutschwinge, `art/blutschwinge.ts`, Typ `bat`, und der Wiedergänger, `art/wiedergaenger.ts`, Typ `revenant`). Viele Arten der Brut haben noch feste Bilder aus
+- **Einen alten Gegner ersetzen** (Muster: der Ghul, `art/ghul.ts`, Typ `grunt`, der Koloss, `art/koloss.ts`, Typ `brute`, der Speier, `art/speier.ts`, Typ `spitter`, der Blähling, `art/blaehling.ts`, Typ `bloater`, das Irrlicht, `art/irrlicht.ts`, Typ `skull`, der Häscher, `art/haescher.ts`, Typ `leaper`, der Wicht, `art/wicht.ts`, Typ `imp`, der Feuerteufel, `art/feuerteufel.ts`, Typ `pyro`, die Blutschwinge, `art/blutschwinge.ts`, Typ `bat`, der Wiedergänger, `art/wiedergaenger.ts`, Typ `revenant`, und der Schinder, `art/schinder.ts`, Typ `flayer`). Viele Arten der Brut haben noch feste Bilder aus
   `art/sprites.ts`. Wer nur ihr Aussehen erneuern will, lässt Typ, Zahlen und Verhalten stehen und tauscht das Bild:
 
   1. In `ENEMIES` `drawn: true`, `frames: ['', '']`, `attack: ''` und die Blutfarbe `gore` (sie färbt auch das Licht beim Erscheinen,

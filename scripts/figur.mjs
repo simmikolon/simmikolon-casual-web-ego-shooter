@@ -126,7 +126,7 @@ function reel({ F }) {
     return ['bereit', front(F, 'bereit'), Math.floor(c * 2) % F.length('bereit')];
   };
   const gait = (m, speed, turning) => (t) => [m, turning ? spin(t) % F.dirs(m) : front(F, m), Math.floor(t * speed * 8) % F.length(m), worn && m === 'rennen' && t >= 3.2];
-  // (Feuerteufel und Wiedergänger sehen zur Seite oder über die Schulter: so, wie man es im Spiel sieht – mal steht der Spieler links, mal rechts)
+  // (Feuerteufel, Wiedergänger und Schinder sehen zur Seite oder über die Schulter: so, wie man es im Spiel sieht – mal steht der Spieler links, mal rechts)
   const past = (m, speed, a, b) => (t) => {
     const k = Math.floor(t / 1.6) & 1;
     return [m, k ? b : a, (Math.floor(t * speed * 8) & 7) + 8 * k, rises && t >= 3.2];
@@ -167,6 +167,14 @@ function reel({ F }) {
   // (der Blähling holt nur aus: was danach kommt, steht bei den Toden)
   if (has('zielen') && !flies) cells.push(chain(has('feuer') ? [['zielen', 0.6], ['feuer', 0.8], ...(has('laden') ? [['laden', 1.2]] : [])] : [['zielen', 0.7]], has('feuer') ? 3.2 : 1.6));
   if (has('wuergen')) cells.push(chain([['zielen', 0.6], ['wuergen', 1.2]], 3.2));
+  // (der Schinder lässt den Haken kreisen, dreht sich mit, wirft, holt ein – und einmal reißt ihm die Kette)
+  if (has('schleuder')) cells.push((t) => {
+    const n = (m, k) => Math.min(F.length(m) - 1, Math.floor(k * F.length(m)));
+    if (t < 0.7) return ['schleuder', 0, Math.floor(t * 26) & 7];
+    if (t < 1.1) return ['drehung', (8 - Math.floor(((t - 0.7) / 0.4) * 8)) % 8, n('drehung', (t - 0.7) / 0.4)];
+    if (t < 1.5) return ['wurf', 0, n('wurf', (t - 1.1) / 0.4)];
+    return t < 3.2 ? ['ziehen', 0, Math.floor(t * 12) & 7] : t < 5 ? ['sitz', 0, n('sitz', (t - 3.2) / 1.8), true] : ['einholen', 1, Math.floor(t * 15) % 6, true];
+  });
   if (has('hoch')) cells.push(chain([['hoch', 0.35], ['hieb', 0.5]], 1.6));
   if (has('quer') && !flies) cells.push(chain([['quer', 0.35], ['schwung', 0.5]], 1.6));
   if (has('maehen')) cells.push(chain([['maehen', 0.8]], 1.6));
@@ -175,7 +183,7 @@ function reel({ F }) {
   if (has('wirbel') && !flies) cells.push((t) => {
     const k = Math.min(1, (t % 1.6) / 0.62);
     const n = F.length('wirbel');
-    return k < 1 ? ['wirbel', Math.round((rises ? 8 : 16) * k * k * (3 - 2 * k)) % 8, Math.min(n - 1, Math.floor(k * n)), rises && t >= 3.2] : ['bereit', front(F, 'bereit'), Math.floor(t * 11) % F.length('bereit')];
+    return k < 1 ? ['wirbel', (16 + Math.round((rises ? 8 : has('schleuder') ? -8 : 16) * k * k * (3 - 2 * k))) % 8, Math.min(n - 1, Math.floor(k * n)), rises && t >= 3.2] : ['bereit', front(F, 'bereit'), Math.floor(t * 11) % F.length('bereit')];
   });
   // (der Feuerteufel wirft, was er sich vom Rücken holt: so fliegt es)
   if (has('ball')) cells.push((t) => ['ball', spin(t), Math.floor(t * 12) % F.length('ball')]);

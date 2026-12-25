@@ -134,10 +134,6 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       // er schaut dorthin, wohin er rennt
       flip = e.vx * rx + e.vz * rz > 0.3;
       if (e.act === 0 && e.state !== S_DYING) name = d.frames[Math.floor(time * 2.5 + e.seed) & 1];
-    } else if (e.type === 'flayer') {
-      // er schwingt den Haken über dem Kopf – und holt ihn mit vorgerecktem Arm wieder ein
-      if (e.act === 1 && e.state === S_WINDUP) name = 'flayerH';
-      else if (e.act === 1 && e.state === S_RECOVER) name = 'flayerC';
     } else if (e.type === 'basilisk' || e.type === 'banshee') {
       if (e.state === S_RECOVER && e.t < 0.3) name = d.attack;
     }
@@ -268,6 +264,15 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       tmpL[0] = tmpL[0] * dim + 0.08 * k;
       tmpL[1] = tmpL[1] * dim + 0.13 * k;
       tmpL[2] = tmpL[2] * dim + 0.11 * k;
+    } else if (e.type === 'flayer' && e.state !== S_DYING) {
+      // rohes Fleisch säuft im Dunkeln ab: von weitem etwas eigenes Licht, damit man sieht, was er mit dem Haken macht
+      // (aus der Nähe nimmt er es zurück, sonst wird aus den Muskeln eine rosa Fläche)
+      const far = clamp((camDist - 0.9) / 2.4, 0, 1);
+      const k = 0.35 + 0.65 * far + 0.9 * clamp((camDist - 3) / 4, 0, 1),
+        dim = lerp(0.86, 1, far);
+      tmpL[0] = tmpL[0] * dim + 0.18 * k;
+      tmpL[1] = tmpL[1] * dim + 0.1 * k;
+      tmpL[2] = tmpL[2] * dim + 0.09 * k;
     } else if (e.type === 'alb' && e.state === S_WINDUP) {
       // er zeigt sich zum Hieb: die Augen glühen auf
       r.add.disc(rx, rz, e.x, y + d.h * 0.72, e.z, 0.4, 1, 0.12, 0.2, 0.28 * Math.min(1, e.t / d.windup));

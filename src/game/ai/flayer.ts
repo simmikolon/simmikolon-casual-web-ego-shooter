@@ -8,6 +8,7 @@ import type { Camera, Renderer } from '../../gfx/renderer';
 import { damp, lerp, rand } from '../../core/util';
 import { FROST_SLOW, PLAYER_R, S_CHASE, S_DYING, S_RECOVER, S_WINDUP, SPARK, WHITE } from '../common';
 import { GORY } from '../data/enemies';
+import { chainHand, drawHook } from '../draw/bande';
 import { TANK_Y1 } from '../mechanics/lab';
 import { tmpDir } from './common';
 
@@ -15,14 +16,17 @@ import { tmpDir } from './common';
  * So lange schwingt er den Haken, so schnell und so weit fliegt der, so viel reißt er –
  * und so zieht die Kette: Tempo, längste Dauer und der Abstand, bei dem sie loslässt.
  */
-const HOOK_WINDUP = 0.65,
-  HOOK_SPEED = 15,
+export const HOOK_WINDUP = 0.65;
+const HOOK_SPEED = 15,
   HOOK_RANGE = 9.5,
   HOOK_DMG = 6,
   HOOK_PULL = 9,
   HOOK_HOLD = 1.3,
   HOOK_NEAR = 1.75,
   HOOK_BACK = 24;
+
+/** Dichter vor dem Auge zeichnet er weder Kette noch Haken */
+const CHAIN_NEAR = 0.9;
 
 const tmpL: [number, number, number] = [1, 1, 1];
 
@@ -244,15 +248,16 @@ export class Flayer {
     g.shake = Math.max(g.shake, 0.3);
   }
 
-  /** Haken: die Kette hängt Glied für Glied zwischen seiner Hand und dem Haken. */
-  draw(r: Renderer, cam: Camera, rx: number, rz: number): void {
+  /** Haken: die Kette hängt Glied für Glied zwischen seiner Hand und dem Haken (den und ihn selbst zeichnet draw/bande.ts). */
+  draw(r: Renderer, cam: Camera, time: number, rx: number, rz: number): void {
     const L = r.lights;
     for (const h of this.hooks) {
       const o = h.owner;
-      // (seine Hand: im Bild links oben, solange er den Arm vorreckt)
-      const ax = o.x - rx * 0.6,
-        ay = o.y + 1.08,
-        az = o.z - rz * 0.6;
+      // (fällt er, reckt er keine Hand mehr vor)
+      const hand = o.state === S_DYING ? null : chainHand(r, cam, o, time, rx, rz);
+      const ax = hand ? hand.x : o.x,
+        ay = hand ? hand.y : o.y + 0.8,
+        az = hand ? hand.z : o.z;
       let bx = h.x,
         by = h.y,
         bz = h.z;
@@ -273,9 +278,14 @@ export class Flayer {
       tmpL[2] += 0.25;
       for (let i = 1; i < n; i++) {
         const k = i / n;
-        r.world.billboard(r.rects[i & 1 ? 'link1' : 'link0'], rx, rz, lerp(ax, bx, k), lerp(ay, by, k) - Math.sin(k * Math.PI) * sag - 0.09, lerp(az, bz, k), 0.1875, 0.1875, tmpL, WHITE);
+        const x = lerp(ax, bx, k),
+          y = lerp(ay, by, k) - Math.sin(k * Math.PI) * sag - 0.09,
+          z = lerp(az, bz, k);
+        // (fliegt der Haken am Spieler vorbei, läuft die Kette durch sein Auge: was dichter davor hängt, füllte das ganze Bild)
+        if (Math.hypot(x - cam.x, y - cam.y, z - cam.z) < CHAIN_NEAR) continue;
+        r.world.billboard(r.rects[i & 1 ? 'link1' : 'link0'], rx, rz, x, y, z, 0.1875, 0.1875, tmpL, WHITE);
       }
-      if (h.state !== 1) r.world.billboard(r.rects.hook0, rx, rz, h.x, h.y - 0.19, h.z, 0.375, 0.375, tmpL, WHITE);
+      if (h.state !== 1 && Math.hypot(h.x - cam.x, h.y - cam.y, h.z - cam.z) > CHAIN_NEAR) drawHook(r, cam, h.x, h.y, h.z, h.vx, h.vz, h.state === 0 ? h.t * 22 : 0, rx, rz, tmpL);
     }
   }
 }
