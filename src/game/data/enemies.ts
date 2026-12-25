@@ -67,7 +67,7 @@ export interface EnemyDef {
   human?: boolean;
   /**
    * Eine gezeichnete Figur (art/figur.ts, draw/bande.ts) statt fester Bilder: von allen Seiten zu sehen, und wer fällt,
-   * bleibt eine Weile liegen. Alle Menschen sind das – und aus der Brut der Ghul und das Rippenmaul.
+   * bleibt eine Weile liegen. Alle Menschen sind das – und aus der Brut Ghul, Koloss und Rippenmaul.
    */
   drawn?: boolean;
 }
@@ -254,10 +254,11 @@ export const ENEMIES: Record<EType, EnemyDef> = {
     w: 1.6,
     h: 1.6,
     fly: 0,
-    frames: ['brute0', 'brute1'],
-    attack: 'bruteA',
+    drawn: true,
+    frames: ['', ''],
+    attack: '',
     animRate: 3.2,
-    gore: [1.0, 0.5, 0.1],
+    gore: [0.8, 0.68, 0.32],
     score: 100,
     heat: 0.25,
     cost: 7,

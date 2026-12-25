@@ -124,88 +124,6 @@ function spitter(phase: number, attack: boolean): Pix {
   return p;
 }
 
-/** Koloss: riesiger Schläger, glutrot, mit leuchtendem Bauchmaul. */
-function brute(phase: number, attack: boolean): Pix {
-  const p = new Pix(48, 48);
-  const b = R.brute,
-    cx = 24;
-  const bob = attack ? 0 : phase;
-  const liftL = phase ? 0 : 3,
-    liftR = phase ? 3 : 0;
-
-  // Beine
-  p.capsule(cx - 6, 36, cx - 7.5, 42 - liftL, 4.2, 3.6, b.slice(0, 4));
-  p.capsule(cx + 6, 36, cx + 7.5, 42 - liftR, 4.2, 3.6, b.slice(0, 4));
-  for (const [sx, l] of [
-    [-1, liftL],
-    [1, liftR],
-  ]) {
-    const fx = cx + sx * 8;
-    p.rect(fx - 5, 44 - l, 10, 3, b[1]);
-    for (let k = -4; k <= 4; k += 3) p.set(fx + k, 46 - l, R.bone[3]);
-  }
-
-  // Arme + Fäuste
-  for (const sx of [-1, 1]) {
-    if (attack) {
-      p.capsule(cx + sx * 13, 20, cx + sx * 15.5, 9, 4.4, 4.2, b.slice(1, 6));
-      p.ball(cx + sx * 15.5, 6.5, 5.5, 5, b, 0.5);
-      for (let k = -3; k <= 3; k += 2) p.set(cx + sx * 15.5 + k - 0.5, 3, R.bone[3]);
-    } else {
-      const sw = (phase ? 1.5 : -1.5) * sx;
-      p.capsule(cx + sx * 13, 21 + bob, cx + sx * 16.5, 32 + bob + sw, 4.4, 4.0, b.slice(1, 6));
-      p.ball(cx + sx * 16.5, 35.5 + bob + sw, 5.5, 5, b, 0.5);
-      for (let k = -3; k <= 3; k += 2) p.set(cx + sx * 16.5 + k - 0.5, 39 + bob + sw, R.bone[3]);
-    }
-  }
-
-  // Rumpf, Schultern, Kopf
-  p.ball(cx, 27 + bob, 12.5, 11.5, b, 0.7);
-  for (const sx of [-1, 1]) p.ball(cx + sx * 11, 19 + bob, 6.2, 5.6, b, 0.5);
-  p.ball(cx, 13.5 + bob, 5.6, 5.2, b, 0.3);
-
-  // Hörner
-  for (const sx of [-1, 1]) {
-    p.tri(cx + sx * 3.5, 10 + bob, cx + sx * 5.5, 14 + bob, cx + sx * 12, 5 + bob, R.bone[3]);
-    p.tri(cx + sx * 9, 8 + bob, cx + sx * 12, 6.5 + bob, cx + sx * 12.5, 1.5 + bob, R.bone[4]);
-  }
-
-  // Augen
-  p.rect(cx - 4, 13 + bob, 2, 1, E.yellow);
-  p.rect(cx + 2, 13 + bob, 2, 1, E.yellow);
-  p.set(cx - 2, 12 + bob, b[0]);
-  p.set(cx + 1, 12 + bob, b[0]);
-  p.rect(cx - 2, 16 + bob, 4, 1, b[0]);
-
-  // Bauchmaul: glühender Schlund mit Zähnen
-  const hw = attack ? [5, 8, 10, 11, 11, 10, 8, 5] : [6, 8, 9, 9, 8, 6];
-  const my = (attack ? 23 : 25) + bob;
-  for (let r = 0; r < hw.length; r++) {
-    for (let x = -hw[r]; x < hw[r]; x++) {
-      const edge = r === 0 || r === hw.length - 1 || x === -hw[r] || x === hw[r] - 1;
-      const core = Math.abs(x + 0.5) < hw[r] * 0.45 && r > 1 && r < hw.length - 2;
-      p.set(cx + x, my + r, edge ? DARKMOUTH : core ? E.yellow : E.orange);
-    }
-  }
-  for (let x = -hw[1] + 1; x < hw[1] - 1; x += 3) {
-    p.set(cx + x, my + 1, R.bone[4]);
-    p.set(cx + x, my + 2, R.bone[3]);
-    p.set(cx + x + 1, my + hw.length - 2, R.bone[4]);
-    p.set(cx + x + 1, my + hw.length - 3, R.bone[3]);
-  }
-
-  // Glutrisse auf den Schultern
-  for (const sx of [-1, 1]) {
-    p.set(cx + sx * 11 - 0.5, 17 + bob, E.orange);
-    p.set(cx + sx * 12 - 0.5, 18 + bob, E.orange);
-    p.set(cx + sx * 12 - 0.5, 19 + bob, E.yellow);
-    p.set(cx + sx * 13 - 0.5, 20 + bob, E.orange);
-  }
-
-  p.outline(OUT);
-  return p;
-}
-
 /** Irrlicht: kleiner brennender Schädel, schnell, im Rudel. */
 function skull(phase: number): Pix {
   const p = new Pix(16, 16);
@@ -1994,9 +1912,6 @@ export function buildSprites(): Record<string, Pix> {
   s.spitter0 = spitter(0, false);
   s.spitter1 = spitter(1, false);
   s.spitterA = spitter(0, true);
-  s.brute0 = brute(0, false);
-  s.brute1 = brute(1, false);
-  s.bruteA = brute(0, true);
   s.skull0 = skull(0);
   s.skull1 = skull(1);
   s.bloater0 = bloater(0, false);

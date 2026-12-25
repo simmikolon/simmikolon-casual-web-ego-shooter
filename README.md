@@ -420,7 +420,8 @@ wächst mit jedem Fürsten:
 irgendwann gewinnt die Gruft – nur eben nicht mehr durch schiere Masse.
 
 Monster: Ghul (Nahkampf, siehe unten), Irrlicht (schneller Schädelschwarm), Speier
-(Fernkampf), Blähling (explodiert – reißt andere mit), Koloss (dicker Brocken)
+(Fernkampf), Blähling (explodiert – reißt andere mit), Koloss (dicker Brocken,
+siehe unten)
 und der Fürst (im Klosterhof der Gruftfürst, in der Krypta der Aschefürst, im
 Beinhaus der Gebeinfürst, in der Stufenstadt der Flutfürst, in der Sturmfeste
 der Sturmfürst, in der Frostwarte der Frostfürst, in der Hölle der
@@ -487,8 +488,8 @@ oben kommt:
   für den Kern). Aber sie haben sich vollgesogen: ab und zu lässt eine ein
   Herz fallen – halb so oft wie ein Ghul. Getroffene trudeln zu Boden.
 
-Zwei aus der Brut sind gezeichnet wie die Bande im Turm: Man sieht sie von allen
-Seiten, und wer fällt, bleibt liegen. Der eine ist **der Ghul**, das
+Drei aus der Brut sind gezeichnet wie die Bande im Turm: Man sieht sie von allen
+Seiten, und wer fällt, bleibt liegen. Der erste ist **der Ghul**, das
 gewöhnliche Fußvolk ab Welle 1 (`?zoo=ghul`): ein Leichenfresser ohne Haut, mit
 blanken Rippen, einem Schädel, dessen Kiefer viel zu weit aufgeht, und Fetzen
 vom Leichentuch, die hinter ihm herwehen. Satt wird er nie, denn ihm fehlt der
@@ -509,7 +510,25 @@ hindurch.
 - **Seine Toten räumen das Feld:** Sie liegen acht Sekunden, und direkt vor den
   Füßen scheinen sie durch, damit sie weder Pfützen noch Warnringe verdecken.
 
-Der andere ist **das Rippenmaul**:
+Der zweite ist **der Koloss** (`?zoo=koloss`): ein Riese, den man anständig
+begraben hatte, mit Münzen auf den Augen und einer Binde ums Kinn. Es hat nicht
+gehalten. Auf seinem Buckel wächst noch das Gras vom Grab, zwei Fassreifen
+halten den geblähten Leib zusammen, und den Grabstein hat er mitgebracht.
+
+- **Er schlägt mit dem Stein:** erst wuchtet er ihn über den Kopf und lässt ihn
+  auf den Boden krachen, beim nächsten Mal fegt er ihn flach über das Pflaster.
+  Beides kündigt er mit einem Brummen durch die Zähne an, beides kostet 28 Leben.
+- **Ist die Hälfte seines Lebens weg,** springt ihm ein Reifen und fliegt klirrend
+  davon. Der Bauch klafft auf, die Binde reißt, eine Münze fehlt, und vom Stein
+  ist eine Ecke ab. Von da an brüllt er, statt zu brummen. Unter dem Vorzeichen
+  Morsch kommt er schon so.
+- **Der Stein bleibt bei ihm:** Kippt er nach hinten um, landet der Stein aufrecht
+  an seinem Kopf. Sonst rammt er ihn neben sich in die Erde, hält sich daran fest
+  und rutscht ab. Wer ihn erwischt, während er den Stein über dem Kopf hält, dem
+  nimmt der Stein die Arbeit ab: Er kommt auf dem eigenen Schädel herunter. Eine
+  Explosion bricht ihn entzwei.
+
+Der dritte ist **das Rippenmaul**:
 
 | Monster | ab Welle | Eigenheit | Antwort |
 | --- | --- | --- | --- |
@@ -1545,7 +1564,8 @@ src/
   input.ts         Tastatur, Maus, Touch, Gamepad
   touchpad.ts      Touch-Steuerung für Mobilgeräte (Stick, Zielfläche, Knöpfe)
   audio.ts         Effekte + adaptive Musik
-  klang/           Klänge, die eine eigene Datei haben: pistole.ts, flinte.ts, munition.ts, ghul.ts, rippenmaul.ts
+  klang/           Klänge, die eine eigene Datei haben: pistole.ts, flinte.ts, munition.ts, ghul.ts, koloss.ts,
+                   rippenmaul.ts
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu die Modelle
                    der Uzis und der Sonderwaffen und Rahmen und Glas des Helm-Visiers;
                    turm.ts: die Sprites des Turmsturms (Kugeln, Schiebetür, Requisiten)
@@ -1554,7 +1574,7 @@ src/
                    erdgeschoss.ts: ... und die der Großen Halle (Art déco, Leuchtschriften, Pflanzen, Straße)
                    puppe.ts: Gliederpuppen, aus denen Pixelbilder werden; figur.ts: ihr Skelett, die Haltungen und
                    Bewegungen; schlaeger.ts, schuetze.ts, soeldner.ts, gardist.ts, brecher.ts: Kleidung, Waffe und Posen der Bande;
-                   ghul.ts, rippenmaul.ts: ... und aus den Arenen der Ghul und das Rippenmaul samt seiner Schlacke;
+                   ghul.ts, koloss.ts, rippenmaul.ts: ... und aus den Arenen Ghul, Koloss und Rippenmaul samt seiner Schlacke;
                    vorlage.ts: die Vorlage für neue Figuren (nicht im Spiel)
     waffen/        was der Spieler im Turm in Händen hält: bank.ts (Zeichner), fleisch.ts und hand.ts (Hände), waffe.ts
                    (Bewegungen), feuer.ts (Mündungsfeuer, Rauch, Hülse), adler.ts und adler-ablauf.ts (die Pistole),
@@ -1620,7 +1640,7 @@ src/
                    Haltung, Schein, Mal, Schatten), loot.ts (Beute und Lichtsäulen), lamps.ts (Fackeln,
                    Laternen, Kristalle), effects.ts (Blutflecken, Leuchtspuren, Kettenblitze, Ringe,
                    Feuerbälle), theme.ts (Farbstimmung samt Blutmond und Finsternis),
-                   bande.ts (gezeichnete Figuren – die Bande im Turm, Ghul und Rippenmaul: welches Bild einer zeigt,
+                   bande.ts (gezeichnete Figuren – die Bande im Turm, Ghul, Koloss und Rippenmaul: welches Bild einer zeigt,
                    Schritt, Streife, die Toten)
     helm.ts        Helm-Visier: Sitz und Federung der Brille, Bewegungsunschärfe,
                    Sprünge im Glas, Blut, das daran herunterläuft und trocknet
@@ -1966,7 +1986,7 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   Unke, Glöckner, die drei Gallerte und der Langfinger; `?zoo=grauen`: Wiedergänger – einer
   davon als Haufen Gebein –, Alb (enttarnt), Basilisk, Klageweib und Schinder; `?zoo=wichte`: ein
   Rudel Wichte und zwei Feuerteufel; `?zoo=schwarm`: sechs Blutschwingen – drei im Flügelschlag,
-  eine im Schrei, eine im Sturz, eine benommen; `?zoo=ghul`, `?zoo=rippenmaul`: einer davon in allen
+  eine im Schrei, eine im Sturz, eine benommen; `?zoo=ghul`, `?zoo=koloss`, `?zoo=rippenmaul`: einer davon in allen
   Bewegungen; `?zoo=lord`: dazu der Fürst,
   `?zoo=male`: jedes mit einem Mal, `?zoo=glut`: Glutsäulen in vier Stadien,
   `?zoo=blitz`: die Male der Blitze in vier Stadien,

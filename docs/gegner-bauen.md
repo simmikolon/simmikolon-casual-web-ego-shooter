@@ -1,7 +1,7 @@
 # Neue Gegner bauen
 
 So entstehen die gezeichneten Figuren: die Bande des Turmsturms (Schläger, Schütze, Söldner, Gardist, Brecher), der
-Ghul und das Rippenmaul der Arenen – und so baut man die nächste. Niemand malt hier Einzelbilder: Eine Figur ist eine **Gliederpuppe** mit Skelett, Kleidung und einer Liste von
+Ghul, der Koloss und das Rippenmaul der Arenen – und so baut man die nächste. Niemand malt hier Einzelbilder: Eine Figur ist eine **Gliederpuppe** mit Skelett, Kleidung und einer Liste von
 Haltungen. Der Zeichner macht daraus Pixelbilder aus allen Richtungen, rund 500 bis 600 je Figur.
 
 Der Text geht vom Turm aus. Was bei einem Monster für die Arenen anders ist, steht gesammelt in
@@ -139,7 +139,7 @@ Richtungen eines Bilds: 0 = er schaut den Betrachter an, dann je 45° weiter; 2 
 | `slide`, `shells`, `solo`, `worn`, `trail` | Sonderfälle: Nachladen, Patronen in der Hand, nur der Hut, angeschlagen, Schweif eines Schlags | siehe Söldner, Schläger |
 
 `bones(q, BUILD)` rechnet daraus alle Gelenke aus. Man setzt nur Hände und Füße, Knie und Ellbogen findet es selbst.
-`BUILD` bestimmt die Gestalt: `k` Größe (Brecher 1,34), `arm` Länge der Arme (Ghul 1,22, Rippenmaul 1,32), `hip`, `shoulder` die Breite, `left`, `right` wo die Hände an der
+`BUILD` bestimmt die Gestalt: `k` Größe (Brecher 1,34, Koloss 1,5), `arm` Länge der Arme (Ghul 1,22, Rippenmaul 1,32), `hip`, `shoulder` die Breite, `left`, `right` wo die Hände an der
 Waffe greifen (in deren Raum, der Lauf zeigt nach +z).
 
 Bausteine: `between(a, b, 0.5)` mischt zwei Haltungen. `loop(RUN, ph)` und `loop(WALK, ph)` liefern die Fußbahn, der andere Fuß
@@ -291,7 +291,13 @@ Jeder davon hat schon einmal Zeit gekostet:
 - **Tote verdecken den Boden.** Wer in Scharen kommt, muss kürzer liegen (`Body.end`), darf dem Spieler nicht vor die Füße rutschen
   (`push` nach dem Abstand) und direkt vor ihm durchscheinen (`drawBodies`). Einen ganzen Trupp filmen, nicht nur einen.
 - **Zu nah ist zu groß.** Eine breite Figur füllt aus 0,9 Schritt das ganze Bild. Lieber die Krallen weiter reichen und sie bei 1,1
-  stehen bleiben lassen.
+  stehen bleiben lassen. Wo die Reichweite feststeht (alte Gegner, siehe Abschnitt 10): Die Mitte des Leibs trägt dann das Bild –
+  dort gehören die Einzelheiten hin (Schloss, Flicken, Narben), und das Ausholen muss man hören, denn die Waffe ist oben aus dem Bild.
+- **`clip` schneidet Löcher, keine Bruchkanten.** Geprüft wird nur die vorderste Fläche eines Teils. Was dahinter liegt, fehlt mit, und
+  man sieht hindurch. Etwas Zerbrochenes aus Stücken bauen: Der Grabstein des Kolosses besteht aus neun Säulen, jede verschieden hoch.
+- **Großes Gerät braucht einen Platz im Tod.** Was in der Hand liegt, muss am Ende auch irgendwo liegen. Lange Waffen fallen sonst durch
+  den Leib oder stecken im Boden. Für jeden Tod vorher festlegen, wo es landet, und das Aufschlagbild in `FALLS` eintragen (`stone`):
+  Dann staubt und kracht es, wo es hinfällt.
 
 ## 9 Fertig?
 
@@ -304,7 +310,7 @@ Jeder davon hat schon einmal Zeit gekostet:
       danach mit `npm run smoke -- --update sim-turm bild-turm titel-turm zoo-bande` neu festhalten
 - [ ] für ein Monster der Arenen umgekehrt: erst alles einbauen, *ohne* es in `rules/arena.ts` und `SQUADS` einzutragen. Dann muss der
       ganze Rauchtest „ok“ sein. Danach eintragen; abweichen dürfen nur noch `sim-*` und `bild-*` der Arenen
-- [ ] Szenario in `scripts/szenarien/` (Muster: `rippenmaul.mjs`, `ghul.mjs`): Regel, Lücke, betäubt mitten im Angriff, jeder Tod, Zoo
+- [ ] Szenario in `scripts/szenarien/` (Muster: `rippenmaul.mjs`, `ghul.mjs`, `koloss.mjs`): Regel, Lücke, betäubt mitten im Angriff, jeder Tod, Zoo
 - [ ] README ergänzt
 - [ ] einmal selbst gespielt und **gehört**: `?modus=turm&etage=0`
 
@@ -338,7 +344,7 @@ Jeder davon hat schon einmal Zeit gekostet:
   | `dev/sim.ts` | was die Auswertung über seine Regel wissen soll |
 
   Vorzeichen „Morsch“ (`brood.ts` und `rules/arena.ts`): Wer viel aushält, steht dort neben Koloss und Schinder.
-- **Einen alten Gegner ersetzen** (Muster: der Ghul, `art/ghul.ts`, Typ `grunt`). Viele Arten der Brut haben noch feste Bilder aus
+- **Einen alten Gegner ersetzen** (Muster: der Ghul, `art/ghul.ts`, Typ `grunt`, und der Koloss, `art/koloss.ts`, Typ `brute`). Viele Arten der Brut haben noch feste Bilder aus
   `art/sprites.ts`. Wer nur ihr Aussehen erneuern will, lässt Typ, Zahlen und Verhalten stehen und tauscht das Bild:
 
   1. In `ENEMIES` `drawn: true`, `frames: ['', '']`, `attack: ''` und die Blutfarbe `gore` (sie färbt auch das Licht beim Erscheinen,
@@ -348,5 +354,7 @@ Jeder davon hat schon einmal Zeit gekostet:
      Bilder, auf denen er, sein Blut oder sein Punkt im Radar zu sehen ist.
   4. Erst danach die alten Sprites aus `sprites.ts` löschen. Das verschiebt den Atlas: Was gerade verblasst (Fußspuren, Blut, Tote),
      zerfällt dann in einem anderen Muster, denn der Shader würfelt es nach der Lage im Atlas aus. Deshalb in dieser Reihenfolge,
-     sonst sieht man nicht mehr, was woher kommt.
+     sonst sieht man nicht mehr, was woher kommt. Dazu kippen einzelne Randpunkte, wo ein Bildschirmpunkt genau auf die Grenze
+     zweier Spritepunkte fällt. Wer sichergehen will: beide Stände in Kopien ohne den Würfel zeichnen (`shaders.ts`,
+     `hash(floor(vUV)) > vFx.x`) und um 0,013 versetzt abtasten (`vUV + 0.013`). Dann müssen die Bilder gleich sein.
   5. Nachsehen, wo er sonst noch vorkommt: Kacheln (im Eis der Frostwarte steckte sein alter Umriss), `scripts/szenarien/zeichnen.mjs`, README.

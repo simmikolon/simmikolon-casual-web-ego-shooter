@@ -1,9 +1,9 @@
 // Die Bande im Bild (die Bilder selbst: art/schuetze.ts, art/schlaeger.ts, art/soeldner.ts, art/gardist.ts, art/brecher.ts) –
-// und aus der Brut der Ghul und das Rippenmaul (art/ghul.ts, art/rippenmaul.ts), die genauso gezeichnet sind. Hier steht, welches davon
+// und aus der Brut Ghul, Koloss und Rippenmaul (art/ghul.ts, art/koloss.ts, art/rippenmaul.ts), die genauso gezeichnet sind. Hier steht, welches davon
 // einer gerade zeigt: wohin er schaut, in welchem Gang er läuft und in welcher Phase der Schritt ist, wie er ausholt,
 // zuschlägt, anlegt, feuert, durchlädt, getroffen wird – und wie er fällt.
 //
-// Alles hier ist nur Schau: das Verhalten steht in ai/gang.ts (Schläger und Ghul: ai/foot.ts, das Rippenmaul: ai/maw.ts), und gewürfelt wird aus dem Keim
+// Alles hier ist nur Schau: das Verhalten steht in ai/gang.ts (Schläger, Ghul und Koloss: ai/foot.ts, das Rippenmaul: ai/maw.ts), und gewürfelt wird aus dem Keim
 // der Figur, nicht mit Math.random – eine Partie verläuft mit und ohne diese Bilder gleich.
 //
 // Von außen: Gang.tick() ruft animate() und stir(), Gang.falls() legt einen Toten ab, drawBrood() fragt nach Bild (look)
@@ -16,6 +16,7 @@ import { BRECHER } from '../../art/brecher';
 import { GARDIST } from '../../art/gardist';
 import { poolSprite, SCALE, type Figur, type Frame, type MoveName } from '../../art/figur';
 import { GHUL } from '../../art/ghul';
+import { KOLOSS } from '../../art/koloss';
 import { RIPPENMAUL } from '../../art/rippenmaul';
 import { SCHLAEGER } from '../../art/schlaeger';
 import { SCHUETZE } from '../../art/schuetze';
@@ -23,9 +24,10 @@ import { SOELDNER } from '../../art/soeldner';
 import { ACT_CHOKE, MAW_OPEN } from '../ai/maw';
 import { S_CHASE, S_RECOVER, S_SPAWN, S_WINDUP, WHITE } from '../common';
 import { hiss, rip, snap } from '../../klang/ghul';
+import { groan, slam, twang } from '../../klang/koloss';
 
 /** Wer wen gibt */
-const CAST: Partial<Record<Enemy['type'], Figur>> = { thug: SCHLAEGER, gunner: SCHUETZE, merc: SOELDNER, trooper: GARDIST, heavy: BRECHER, grunt: GHUL, maw: RIPPENMAUL };
+const CAST: Partial<Record<Enemy['type'], Figur>> = { thug: SCHLAEGER, gunner: SCHUETZE, merc: SOELDNER, trooper: GARDIST, heavy: BRECHER, grunt: GHUL, brute: KOLOSS, maw: RIPPENMAUL };
 
 /** Wie einer dieser Männer gerade dasteht */
 export interface Figure {
@@ -42,7 +44,7 @@ export interface Figure {
   hurtT: number;
   hurtK: number;
   flash: number;
-  /** so viele Schüsse hat er abgegeben, so oft ausgeholt (Schläger und Rippenmaul wechseln ab: von oben, von der Seite – der Ghul: Klauen, Zähne) */
+  /** so viele Schüsse hat er abgegeben, so oft ausgeholt (Schläger, Koloss und Rippenmaul wechseln ab: von oben, von der Seite – der Ghul: Klauen, Zähne) */
   shots: number;
   blows: number;
   /** sein Zustand im letzten Bild – und ob die Flinte schon durchgeladen ist */
@@ -81,6 +83,8 @@ export interface Body {
   end?: number;
   /** er liegt in der Glut */
   burnt?: boolean;
+  /** der Grabstein des Kolosses ist schon aufgeschlagen */
+  rang?: boolean;
   /** er fiel schon angeschlagen: was ihm da fehlte, fehlt ihm auch als Totem */
   worn?: boolean;
 }
@@ -92,11 +96,15 @@ const LIE = 22,
 /** Ghule kommen in Scharen: sie liegen kürzer, und der Arm, den einer verloren hat, noch kürzer */
 const GHOUL_LIE = 8,
   ARM_LIE = 5;
+/** ... und der Fassreifen, der einem Koloss gesprungen ist */
+const HOOP_LIE = 12;
 /** Im Sterben: Bilder je Sekunde, das Bild, in dem er aufschlägt, und wo die Lache liegt (so weit vor seinem Fußpunkt) */
 interface Fall {
   fps: number;
   hit: number;
   pool: number;
+  /** Koloss: in diesem Bild schlägt sein Grabstein auf, so weit vor (und links von) seinem Fußpunkt */
+  stone?: [number, number, number];
 }
 const FALLS: Record<string, Partial<Record<MoveName, Fall>>> = {
   sz: {
@@ -142,6 +150,14 @@ const FALLS: Record<string, Partial<Record<MoveName, Fall>>> = {
     todM: { fps: 12, hit: 13, pool: 0.3 },
     hut: { fps: 13, hit: 6, pool: 0 },
   },
+  // (todM: im Ausholen erwischt – der Stein fällt ihm auf den eigenen Schädel; hut: ein Fassreifen)
+  ko: {
+    todR: { fps: 11, hit: 6, pool: -0.7, stone: [9, -1.15, 0.35] },
+    todK: { fps: 9, hit: 10, pool: 0.4, stone: [3, 0.35, -0.45] },
+    todM: { fps: 10, hit: 12, pool: 0.45, stone: [4, 0.1, 0] },
+    todX: { fps: 12, hit: 6, pool: -0.7, stone: [7, -0.2, -0.8] },
+    hut: { fps: 14, hit: 6, pool: 0 },
+  },
   // (todM: mit offener Brust erwischt – es zerreißt sie ihm, er sackt auf die Knie und kippt nach hinten)
   rm: {
     todR: { fps: 13, hit: 6, pool: -0.55 },
@@ -158,6 +174,7 @@ const STEPS: Record<string, Partial<Record<MoveName, number[]>>> = {
   gd: { zielen: [0.12, 0.27, 0.4], laden: [0.22, 0.44, 0.66, 0.75, 0.84, 0.93, 1.05], rolle: [1, 2, 3, 4, 5, 6, 7].map((k) => (k * 0.52) / 8) },
   br: { hoch: [0.13, 0.32], hieb: [0.06, 0.13, 0.3, 0.45], zielen: [0.12, 0.24, 0.45], feuer: [0.05, 0.1, 0.22], laden: [0.1, 0.27, 0.4] },
   gh: { hoch: [0.07, 0.15], hieb: [0.05, 0.13, 0.22, 0.32], quer: [0.07, 0.15], schwung: [0.07, 0.17, 0.26, 0.34] },
+  ko: { hoch: [0.14, 0.34], hieb: [0.05, 0.12, 0.36, 0.52], quer: [0.14, 0.34], schwung: [0.06, 0.13, 0.34, 0.5] },
   rm: { hoch: [0.1, 0.22], hieb: [0.06, 0.13, 0.3, 0.44], quer: [0.1, 0.22], schwung: [0.06, 0.13, 0.3, 0.44], zielen: [0.2, 0.42, 0.7], feuer: [0.05, 0.1, 0.16, 0.62], wuergen: [0.16, 0.55, 0.95] },
 };
 /** Aus diesem Bild ist er bei dieser Bewegung nach t Sekunden */
@@ -167,8 +184,8 @@ function step(who: Figur, move: MoveName, t: number): number {
   while (n < s.length && t >= s[n]) n++;
   return n;
 }
-/** So lange reißt ihn ein Treffer herum: den Schützen am längsten, den Brecher kaum */
-const HURT: Record<string, number> = { sz: 0.26, sl: 0.2, sd: 0.18, gd: 0.22, br: 0.15, gh: 0.22, rm: 0.19 };
+/** So lange reißt ihn ein Treffer herum: den Schützen am längsten, Brecher und Koloss kaum */
+const HURT: Record<string, number> = { sz: 0.26, sl: 0.2, sd: 0.18, gd: 0.22, br: 0.15, gh: 0.22, ko: 0.14, rm: 0.19 };
 /** Zeit nach dem Schuss, in der es die Flinte noch hochreißt */
 const KICK: Record<string, number> = { br: 0.3, sd: 0.44 };
 /** Brecher: wann beim Durchladen die Hülse springt */
@@ -239,7 +256,8 @@ export function animate(g: Game, e: Enemy, dt: number): void {
   const gunner = e.type === 'gunner',
     dandy = e.type === 'trooper',
     maw = e.type === 'maw',
-    ghoul = e.type === 'grunt';
+    ghoul = e.type === 'grunt',
+    brute = e.type === 'brute';
   f.hurtT = Math.max(0, f.hurtT - dt);
   if (e.flash > f.flash + 0.05) {
     // getroffen – jedes Mal reißt es ihn anders herum
@@ -260,6 +278,7 @@ export function animate(g: Game, e: Enemy, dt: number): void {
     if (!gunner && e.state === S_WINDUP) {
       f.blows++;
       if (ghoul) g.sfx.play(hiss(g.volAt(e.x, e.z)));
+      else if (brute) g.sfx.play(groan(g.volAt(e.x, e.z), f.bare));
     }
     if (f.was === S_WINDUP && e.state === S_RECOVER && !gunner && !dandy) {
       if (e.type === 'merc' && e.act === 1) f.cue = 0;
@@ -267,7 +286,8 @@ export function animate(g: Game, e: Enemy, dt: number): void {
       // (der Ghul beißt jedes zweite Mal: da klappen die Kiefer zu)
       else if (ghoul && f.blows & 1) g.sfx.play(snap(g.volAt(e.x, e.z)));
       // (das Rippenmaul macht seinen Lärm selbst, wenn es speit: ai/maw.ts)
-      else if (!maw || e.act === 0) g.sfx.swing(g.volAt(e.x, e.z), e.type === 'heavy');
+      else if (!maw || e.act === 0) g.sfx.swing(g.volAt(e.x, e.z), e.type === 'heavy' || brute);
+      if (brute) g.sfx.play(slam(g.volAt(e.x, e.z)));
     }
     f.was = e.state;
   }
@@ -284,11 +304,12 @@ export function animate(g: Game, e: Enemy, dt: number): void {
     smoke(g, e, dt);
   }
 
-  // die Hälfte seines Lebens ist hin: dem Ghul fehlt der linke Arm, dem Rippenmaul ein Horn
-  if (!f.bare && (ghoul || maw) && e.hp <= e.maxHp / 2) {
+  // die Hälfte seines Lebens ist hin: dem Ghul fehlt der linke Arm, dem Rippenmaul ein Horn, dem Koloss ein Reifen
+  if (!f.bare && (ghoul || brute || maw) && e.hp <= e.maxHp / 2) {
     f.bare = true;
     // (unter „Morsch“ kommen sie schon so aus dem Licht: da fliegt nichts mehr)
     if (ghoul && e.flash > 0) g.gang.bodies.push(maim(g, e));
+    if (brute && e.flash > 0) g.gang.bodies.push(spring(g, e));
   }
 
   if (dandy) {
@@ -335,8 +356,8 @@ export function animate(g: Game, e: Enemy, dt: number): void {
     f.ph += (sign * d) / who.stride[f.gait]!;
     // der Söldner: man hört die Sporen, bevor man ihn sieht
     if (e.type === 'merc' && Math.floor(ph * 2 - 0.16) !== Math.floor(f.ph * 2 - 0.16)) g.sfx.spur(g.volAt(e.x, e.z));
-    // der Brecher: jeder Schritt ist zu hören, und unter der Sohle staubt es
-    if (e.type === 'heavy' && f.gait === 'rennen' && Math.floor(ph * 2 - 0.16) !== Math.floor(f.ph * 2 - 0.16)) {
+    // Brecher und Koloss: jeder Schritt ist zu hören, und unter der Sohle staubt es
+    if ((e.type === 'heavy' || brute) && f.gait === 'rennen' && Math.floor(ph * 2 - 0.16) !== Math.floor(f.ph * 2 - 0.16)) {
       g.sfx.stomp(g.volAt(e.x, e.z));
       const foot = Math.floor(f.ph * 2 - 0.16) & 1 ? -0.1 : 0.1;
       for (let k = 0; k < 4; k++) {
@@ -422,6 +443,24 @@ function maim(g: Game, e: Enemy): Body {
   const off = Math.atan2(e.z - g.z, e.x - g.x);
   const way = off + (Math.cos(off - f.yaw) > 0 ? -1 : 1) * (0.8 + 0.5 * dice(e.seed, 31));
   return { who: GHUL, x, y: e.y, z, vx: Math.cos(way) * 1.4, vz: Math.sin(way) * 1.4, yaw: way + Math.PI, move: 'hut', t: 0, seed: e.seed, down: false, end: ARM_LIE };
+}
+
+/** Dem Koloss springt ein Fassreifen: er schnellt davon, der Bauch klafft auf – und die Kinnbinde reißt gleich mit. */
+function spring(g: Game, e: Enemy): Body {
+  const f = figureOf(e);
+  const c = Math.cos(f.yaw),
+    s = Math.sin(f.yaw);
+  f.hurtT = HURT.ko * 1.8;
+  for (let i = 0; i < 18; i++) {
+    const a = i * 2.4 + e.seed,
+      v = 0.7 + 1.5 * dice(e.seed, i + 20);
+    g.parts.spawn(e.x + c * 0.3, e.y + 0.72, e.z + s * 0.3, c * 0.9 + Math.cos(a) * v, 1 + 1.8 * dice(e.seed, i + 40), s * 0.9 + Math.sin(a) * v, 0.9, i % 3 ? 0.045 : 0.07, i % 3 === 0 ? SHARD : i % 3 === 1 ? GORE : MARROW, 8, 0.3);
+  }
+  g.sfx.play(twang(g.volAt(e.x, e.z)));
+  // schräg nach hinten weg, damit er nicht dem Spieler vor das Gesicht fliegt
+  const k = dice(e.seed, 31) - 0.5;
+  const way = Math.atan2(e.z - g.z, e.x - g.x) + Math.sign(k) * (0.9 + Math.abs(k) * 0.8);
+  return { who: KOLOSS, x: e.x, y: e.y, z: e.z, vx: Math.cos(way) * 1.5, vz: Math.sin(way) * 1.5, yaw: way + Math.PI, move: 'hut', t: 0, seed: e.seed, down: false, end: HOOP_LIE };
 }
 
 /** Der Brecher zieht den Vorderschaft zurück: die leere Patrone springt im Bogen nach rechts heraus. */
@@ -516,12 +555,17 @@ export function fall(g: Game, e: Enemy, torn = false): Body {
   } else if (e.struck) {
     move = 'todX';
     yaw = back;
-    push = e.type === 'heavy' ? 3 : e.type === 'merc' || e.type === 'maw' ? 4.4 : 5.2;
+    push = e.type === 'heavy' || e.type === 'brute' ? 3 : e.type === 'merc' || e.type === 'maw' ? 4.4 : 5.2;
   } else if (e.type === 'heavy') {
     // ein Koloss: er geht in die Knie – oder taumelt rückwärts und schlägt der Länge nach hin
     move = ahead < -0.35 && e.burn <= 0 && r < 0.5 ? 'todR' : 'todK';
     if (move === 'todR') yaw = back;
     push = 0.5;
+  } else if (e.type === 'brute') {
+    // im Ausholen erwischt, kommt der Stein auf ihn selbst herunter; sonst kippt er nach hinten um – oder kniet sich neben ihn
+    move = f.was === S_WINDUP && !(f.blows & 1) ? 'todM' : ahead < -0.35 && e.burn <= 0 && r < 0.55 ? 'todR' : 'todK';
+    if (move === 'todR') yaw = back;
+    push = move === 'todR' ? 0.8 : 0.3;
   } else if (e.type === 'merc') {
     // er geht nicht gern: meist sackt er auf ein Knie und hält sich noch an der Flinte fest
     move = e.burn > 0 ? 'todK' : ahead > 0.35 ? (r < 0.6 ? 'todK' : 'todD') : r < 0.42 ? 'todK' : r < 0.78 ? 'todR' : 'todD';
@@ -606,13 +650,26 @@ export function stir(g: Game, bodies: Body[], dt: number): void {
     const y = A.groundAt(b.x, b.z);
     b.y = b.y > y ? Math.max(y, b.y - 3.5 * dt) : y;
     const F = FALLS[b.who.id][b.move]!;
+    if (F.stone && !b.rang && b.t * F.fps >= F.stone[0]) {
+      // der Grabstein des Kolosses schlägt auf: es staubt, wo er landet
+      b.rang = true;
+      const c = Math.cos(b.yaw),
+        s = Math.sin(b.yaw);
+      const x = b.x + c * F.stone[1] + s * F.stone[2],
+        z = b.z + s * F.stone[1] - c * F.stone[2];
+      g.sfx.play(slam(g.volAt(b.x, b.z) * 0.7));
+      for (let k = 0; k < 10; k++) {
+        const a = k * 0.63 + b.seed;
+        g.parts.spawn(x + Math.cos(a) * 0.2, b.y + (b.move === 'todM' ? 0.95 : 0.04), z + Math.sin(a) * 0.2, Math.cos(a) * 0.8, 0.5 + 0.7 * dice(b.seed, k), Math.sin(a) * 0.8, 0.5, 0.045, k % 3 ? DIRT : SMOKE, 3, 0);
+      }
+    }
     if (!b.down && b.t * F.fps >= F.hit) {
       b.down = true;
       if (b.move === 'hut') continue;
-      // (fällt der Brecher, bebt der Boden)
-      const big = b.who === BRECHER,
+      // (fällt der Brecher oder ein Koloss, bebt der Boden)
+      const big = b.who === BRECHER || b.who === KOLOSS,
         vol = g.volAt(b.x, b.z);
-      g.sfx.sack(vol, big);
+      g.sfx.sack(vol, b.who === BRECHER);
       if (big) g.shake = Math.min(2.5, g.shake + 0.5 * vol);
       const n = big ? 20 : 9,
         w = big ? 1.5 : 1;
@@ -703,8 +760,8 @@ export function look(r: Renderer, cam: Camera, e: Enemy, time: number, rx: numbe
     move = 'feuer';
     n = f.shots % 3;
   } else if (e.type !== 'gunner' && e.daze <= 0 && (e.state === S_WINDUP || e.state === S_RECOVER)) {
-    const turns = (e.type === 'thug' || e.type === 'grunt' || e.type === 'maw') && (f.blows & 1) === 1;
-    // Schläger, Söldner, Brecher, Ghul und Rippenmaul lassen sich im Schlag nicht beirren: wer ausholt, dem sieht man es an
+    const turns = (e.type === 'thug' || e.type === 'grunt' || e.type === 'brute' || e.type === 'maw') && (f.blows & 1) === 1;
+    // Schläger, Söldner, Brecher, Ghul, Koloss und Rippenmaul lassen sich im Schlag nicht beirren: wer ausholt, dem sieht man es an
     if (e.state === S_WINDUP) move = gun ? 'zielen' : turns ? 'quer' : 'hoch';
     else if (gun) move = e.t < KICK[who.id] ? 'feuer' : 'laden';
     else move = turns ? 'schwung' : 'hieb';
@@ -726,7 +783,7 @@ export function look(r: Renderer, cam: Camera, e: Enemy, time: number, rx: numbe
     move = f.gait || 'rennen';
     n = Math.floor((f.gait ? f.ph : time * 1.5) * 8) & 7;
   }
-  // (dem Brecher sieht man an, wenn die Hälfte seiner Rüstung hin ist, dem Söldner, wenn die Weste gebrochen ist, dem Ghul den fehlenden Arm, dem Rippenmaul das abgebrochene Horn)
+  // (dem Brecher sieht man an, wenn die Hälfte seiner Rüstung hin ist, dem Söldner, wenn die Weste gebrochen ist, dem Ghul den fehlenden Arm, dem Koloss den gesprungenen Reifen, dem Rippenmaul das abgebrochene Horn)
   return pick(who, r, cam, e.x, e.z, f.yaw, move, n, rx, rz, f.bare || (e.type === 'heavy' && e.hp <= e.maxHp / 2));
 }
 
@@ -768,12 +825,12 @@ const tmpL: [number, number, number] = [1, 1, 1];
 export function drawBodies(r: Renderer, cam: Camera, bodies: Body[], rx: number, rz: number): void {
   for (const b of bodies) {
     const F = FALLS[b.who.id][b.move]!;
-    const big = b.who === BRECHER ? 1.4 : b.who === RIPPENMAUL ? 1.25 : 1;
+    const big = b.who === KOLOSS ? 1.5 : b.who === BRECHER ? 1.4 : b.who === RIPPENMAUL ? 1.25 : 1;
     const n = Math.min(b.who.length(b.move) - 1, Math.floor(b.t * F.fps));
     const end = b.end ?? LIE;
     let alpha = b.t < end ? 1 : Math.max(0, 1 - (b.t - end) / FADE);
     // (in den Arenen liegt der Boden voll, und auf ihm steht, was man sehen muss: direkt vor den Füßen scheint er durch)
-    if (b.who === GHUL || b.who === RIPPENMAUL) alpha *= clamp((Math.hypot(b.x - cam.x, b.z - cam.z) - 0.5) / 1.8, 0.22, 1);
+    if (b.who === GHUL || b.who === KOLOSS || b.who === RIPPENMAUL) alpha *= clamp((Math.hypot(b.x - cam.x, b.z - cam.z) - 0.5) / 1.8, 0.22, 1);
     r.lights.sample(b.x, b.y + 0.25, b.z, tmpL, 0.2);
     calm(tmpL);
     const hat = b.move === 'hut';
@@ -787,7 +844,7 @@ export function drawBodies(r: Renderer, cam: Camera, bodies: Body[], rx: number,
     }
     // (der Hut landet ein Stück hinter der Stelle, an der er aufflog)
     if (hat) {
-      const k = 0.42 * Math.min(1, (b.t * F.fps) / F.hit);
+      const k = (b.who === KOLOSS ? 0.6 : 0.42) * Math.min(1, (b.t * F.fps) / F.hit);
       r.shadows.floorDisc(b.x - Math.cos(b.yaw) * k, b.y + 0.01, b.z - Math.sin(b.yaw) * k, 0.17, 0, 0, 0, 0.4 * alpha);
     } else r.shadows.floorDisc(b.x, b.y + 0.01, b.z, (b.down ? 0.5 : 0.4) * big, 0, 0, 0, (b.down ? 0.5 : 0.55) * alpha);
     put(r, cam, pick(b.who, r, cam, b.x, b.z, b.yaw, b.move, n, rx, rz, b.worn), rx, rz, b.x, b.y, b.z, tmpL, WHITE, alpha, 0.3 * Math.max(0, 1 - b.t * 9), 0);
@@ -801,16 +858,17 @@ const CHAIN: Record<string, Partial<Record<MoveName, [MoveName, number][]>>> = {
   gd: { laden: [['laden', 1.4], ['bereit', 0.8]], rolle: [['rolle', 0.56], ['bereit', 0.7]], feuer: [['zielen', 0.55], ['feuer', 1.26], ['laden', 1.4], ['bereit', 0.5]] },
   br: { hoch: [['hoch', 0.5], ['hieb', 0.6], ['bereit', 0.9]], feuer: [['zielen', 0.75], ['feuer', KICK.br], ['laden', 0.6], ['bereit', 0.8]] },
   gh: { hoch: [['hoch', 0.24], ['hieb', 0.4], ['bereit', 0.7]], quer: [['quer', 0.24], ['schwung', 0.4], ['bereit', 0.7]] },
+  ko: { hoch: [['hoch', 0.5], ['hieb', 0.65], ['bereit', 0.9]], quer: [['quer', 0.5], ['schwung', 0.65], ['bereit', 0.9]] },
   rm: { hoch: [['hoch', 0.36], ['hieb', 0.55], ['bereit', 0.8]], quer: [['quer', 0.36], ['schwung', 0.55], ['bereit', 0.8]], feuer: [['zielen', MAW_OPEN], ['feuer', 0.85], ['bereit', 0.8]], wuergen: [['zielen', 0.7], ['wuergen', 1.5], ['bereit', 0.8]] },
 };
 
-/** Im Zoo (?zoo=schuetze, schlaeger, soeldner, gardist, brecher, ghul, rippenmaul): führt eine Bewegung in Schleife vor und dreht sich dabei langsam. */
+/** Im Zoo (?zoo=schuetze, schlaeger, soeldner, gardist, brecher, ghul, koloss, rippenmaul): führt eine Bewegung in Schleife vor und dreht sich dabei langsam. */
 function parade(who: Figur, r: Renderer, cam: Camera, e: Enemy, f: Figure, time: number, rx: number, rz: number): Look {
   const m = f.demo as MoveName;
   const toCam = Math.atan2(cam.z - e.z, cam.x - e.x);
   const spin = toCam + (who.dirs(m) === 3 ? 0 : time * 0.5);
-  // (Söldner, Brecher, Ghul und Rippenmaul sind die halbe Zeit angeschlagen)
-  const worn = (who === BRECHER || who === SOELDNER || who === GHUL || who === RIPPENMAUL) && m !== 'wache' && m !== 'gehen' && Math.floor((time + e.seed) / 4.4) % 2 === 1;
+  // (Söldner, Brecher, Ghul, Koloss und Rippenmaul sind die halbe Zeit angeschlagen)
+  const worn = (who === BRECHER || who === SOELDNER || who === GHUL || who === KOLOSS || who === RIPPENMAUL) && m !== 'wache' && m !== 'gehen' && Math.floor((time + e.seed) / 4.4) % 2 === 1;
   const show = (move: MoveName, n: number, yaw = spin): Look => pick(who, r, cam, e.x, e.z, yaw, move, n, rx, rz, worn);
   const chain = CHAIN[who.id]?.[m];
   if (chain) {
@@ -839,6 +897,6 @@ function parade(who: Figur, r: Renderer, cam: Camera, e: Enemy, f: Figure, time:
       q = (c - k) * 0.8;
     return q > 0.3 ? show('bereit', 0, toCam) : show(m, k * 2 + (q > 0.15 ? 1 : 0), toCam);
   } else if (m === 'wache') n = [0, 1, 2, 3, 0, 1, 2, 3, 4, 4, 4, 0, 5, 5, 5, 0][Math.floor(time * 2.6) & 15];
-  else n = Math.floor(time * (m === 'rennen' ? (who === BRECHER ? 9 : who === SOELDNER ? 13.5 : 12.6) : m === 'gehen' ? 10 : 14)) & 7;
+  else n = Math.floor(time * (m === 'rennen' ? (who === BRECHER ? 9 : who === KOLOSS ? 10 : who === SOELDNER ? 13.5 : 12.6) : m === 'gehen' ? 10 : 14)) & 7;
   return show(m, n);
 }

@@ -45,7 +45,7 @@ export interface Pose {
   /** ... und die zweite Waffe in der Linken, im selben Raum (nur wer zwei trägt: Build.pair) */
   lp: V3;
   lr: V3;
-  /** 1 = beide stecken in den Holstern; Ghul: der Kopf ist ab (er fliegt dort, wo sonst die Waffe ist: gp, gr) */
+  /** 1 = beide stecken in den Holstern; Ghul: der Kopf ist ab (er fliegt dort, wo sonst die Waffe ist: gp, gr); Koloss: der Grabstein ist entzwei (obere Hälfte: lp, lr) */
   stowed: number;
   /** freie Hände (hm: 0 = im Raum der Figur, 1 = am Oberkörper) und wie weit sie an der Waffe sind (1 = greifen zu) */
   hl: V3;
@@ -65,13 +65,13 @@ export interface Pose {
   spray: number;
   /** 1 = tot: was an ihm leuchtet, ist aus */
   off: number;
-  /** Flinte: wie weit der Vorderschaft zurückgezogen ist – bzw. wie weit sie aufgeklappt ist (0..1); Uzis: 1 = die Magazine sind heraus; Rippenmaul: so weit klafft die Brust; Ghul: der Kiefer */
+  /** Flinte: wie weit der Vorderschaft zurückgezogen ist – bzw. wie weit sie aufgeklappt ist (0..1); Uzis: 1 = die Magazine sind heraus; Rippenmaul: so weit klafft die Brust; Ghul und Koloss: der Kiefer */
   slide: number;
-  /** 1 = angeschlagen: die Rüstung ist zerschossen, ein Horn oder ein Arm ab */
+  /** 1 = angeschlagen: die Rüstung ist zerschossen, ein Horn, ein Arm oder ein Reifen ab */
   worn: number;
-  /** Doppelflinte: zwei frische Patronen in der Linken */
+  /** Doppelflinte: zwei frische Patronen in der Linken; Koloss: 1 = der Stein steckt in der Erde */
   shells: number;
-  /** 1 = nur sein Hut: der fliegt davon (Ghul: sein linker Arm); 2 = in der Mitte durchgerissen, die untere Hälfte steht wie trail */
+  /** 1 = nur sein Hut: der fliegt davon (Ghul: sein linker Arm, Koloss: ein Fassreifen); 2 = in der Mitte durchgerissen, die untere Hälfte steht wie trail */
   solo: number;
   /** Schlag: aus dieser Haltung kam die Waffe – dazwischen steht ihr Schweif in der Luft */
   trail: Pose | null;
