@@ -77,6 +77,7 @@ CASES.push({ name: 'zoo-koloss', kind: 'render', frames: 30, url: '?arena=gruft&
 CASES.push({ name: 'zoo-rippenmaul', kind: 'render', frames: 30, url: '?arena=gruft&zoo=rippenmaul' });
 CASES.push({ name: 'zoo-speier', kind: 'render', frames: 30, url: '?arena=gruft&zoo=speier' });
 CASES.push({ name: 'zoo-blaehling', kind: 'render', frames: 30, url: '?arena=gruft&zoo=blaehling' });
+CASES.push({ name: 'zoo-irrlicht', kind: 'render', frames: 30, url: '?arena=gruft&zoo=irrlicht' });
 CASES.push({ name: 'waffen-kerne', kind: 'render', frames: 90, url: '?arena=frostwarte&bot&t=20&waffe=rocket&kern=pull&perk=vamp,thorn&mut=swarm&elite&rotte' });
 // Turmsturm, der zweite Modus: alle Etagen im Zeitraffer (samt Aufzug, Verstärkung und Schlössern), je ein Bild aus dem Kampf,
 // sein Titel und die Bande im Zoo

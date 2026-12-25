@@ -68,7 +68,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "e70f86d8c565d5f1"
+      "bild": "ff5c4791ddbc40fe"
     },
     "bild-gruft": {
       "stand": {
@@ -229,7 +229,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "5a31dba9c2db252c"
+      "bild": "c1e6189e1ddd2253"
     },
     "bild-turm0": {
       "stand": {
@@ -446,7 +446,7 @@
         "pickups": 1,
         "boss": false
       },
-      "bild": "1cb61543c394513b"
+      "bild": "2ac3977c3da70163"
     },
     "zoo-bande": {
       "stand": {
@@ -515,7 +515,7 @@
         "pickups": 10,
         "boss": false
       },
-      "bild": "33841865a206ec69"
+      "bild": "80cb183c03c31b0c"
     },
     "zoo-brocken": {
       "stand": {
@@ -584,7 +584,7 @@
         "pickups": 10,
         "boss": false
       },
-      "bild": "74a54c069e0535d3"
+      "bild": "40b19bd5bea3c339"
     },
     "zoo-grauen": {
       "stand": {
@@ -630,7 +630,30 @@
         "pickups": 10,
         "boss": false
       },
-      "bild": "aced25080771e6e7"
+      "bild": "5522c4fe8f148956"
+    },
+    "zoo-irrlicht": {
+      "stand": {
+        "t": 0,
+        "score": 0,
+        "kills": 0,
+        "wave": 1,
+        "hp": 120,
+        "pos": [
+          14,
+          0,
+          19.5,
+          -1.5708
+        ],
+        "level": 1,
+        "alive": 10,
+        "dead": false,
+        "gegner": 10,
+        "gegnerSumme": 291.15,
+        "pickups": 0,
+        "boss": false
+      },
+      "bild": "5cc955b419163cbb"
     },
     "zoo-koloss": {
       "stand": {
@@ -676,7 +699,7 @@
         "pickups": 10,
         "boss": true
       },
-      "bild": "d04843782ae16988"
+      "bild": "890a3c81294bf18a"
     },
     "zoo-male": {
       "stand": {
@@ -699,7 +722,7 @@
         "pickups": 10,
         "boss": false
       },
-      "bild": "12cbe13d40496ad4"
+      "bild": "177d3705d440013c"
     },
     "zoo-neu": {
       "stand": {

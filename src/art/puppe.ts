@@ -82,6 +82,8 @@ export interface Spot {
   ny: number;
   nz: number;
   t: number;
+  /** wie genau die Stelle zum Betrachter schaut (1 = geradewegs, 0 = am Rand): damit hat eine Flamme von jeder Seite einen Kern */
+  f: number;
   /** Lichtstufe 0..1 und Farbrampe – die Zeichnung darf beides ändern */
   l: number;
   ramp: Col[];
@@ -165,7 +167,7 @@ const grow = (x0: number, y0: number, x1: number, y1: number): void => {
   if (y1 > by1) by1 = y1;
 };
 
-const spot: Spot = { x: 0, y: 0, z: 0, nx: 0, ny: 0, nz: 0, t: 0, l: 0, ramp: [] };
+const spot: Spot = { x: 0, y: 0, z: 0, nx: 0, ny: 0, nz: 0, f: 0, t: 0, l: 0, ramp: [] };
 
 /** Kanal für Kanal gemischt */
 export function blend(a: Col, b: Col, k: number): Col {
@@ -268,6 +270,7 @@ export class Puppet {
       spot.ny = p.m[1][0] * fx + p.m[1][1] * fy + p.m[1][2] * fz;
       spot.nz = p.m[2][0] * fx + p.m[2][1] * fy + p.m[2][2] * fz;
       spot.ramp = p.ramp;
+      spot.f = nz;
       let l = Math.max(0, (nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2] + 0.42) / 1.42);
       const dz = depth[i];
       // Schlagschatten: liegt zum Licht hin etwas deutlich davor?

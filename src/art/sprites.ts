@@ -41,7 +41,6 @@ const R = {
 const E = {
   yellow: emi('#ffe94d'),
   cyan: emi('#4df3ff'),
-  blue: emi('#2a6cff'),
   magenta: emi('#ff3df0'),
   lime: emi('#a8ff3d'),
   orange: emi('#ff9a2e'),
@@ -58,41 +57,6 @@ const E = {
 };
 
 // ---------------------------------------------------------------- Monster
-
-/** Irrlicht: kleiner brennender Schädel, schnell, im Rudel. */
-function skull(phase: number): Pix {
-  const p = new Pix(16, 16);
-  // Flamme
-  p.disc(8, 8, 6.5, 6.5, E.blue);
-  p.disc(8, 8.5, 5.4, 5.6, E.cyan);
-  const tips = phase
-    ? [
-        [4, 0],
-        [9, -1],
-        [12, 1],
-      ]
-    : [
-        [3, 1],
-        [7, -1],
-        [11, 0],
-      ];
-  for (const [tx, ty] of tips) {
-    p.tri(tx - 2, 5, tx + 2, 5, tx + (phase ? 1 : -0.5), ty + 0.5, E.blue);
-    p.set(tx, 3, E.cyan);
-  }
-  // Schädel
-  p.ball(8, 9, 4.7, 4.3, R.bone);
-  p.rect(6, 12, 5, 2, R.bone[2]);
-  p.set(7, 13, DARKMOUTH);
-  p.set(9, 13, DARKMOUTH);
-  p.rect(5, 8, 2, 2, DARKMOUTH);
-  p.rect(9, 8, 2, 2, DARKMOUTH);
-  p.set(6, 9, E.magenta);
-  p.set(9, 9, E.magenta);
-  p.set(7, 11, DARKMOUTH);
-  p.set(8, 11, DARKMOUTH);
-  return p;
-}
 
 /**
  * Häscher: knochiges Hetztier, das auf seinen langen Armen läuft. Es duckt sich – und springt.
@@ -1785,8 +1749,6 @@ export const TORCH_COLORS: Record<string, [string, string]> = {
 
 export function buildSprites(): Record<string, Pix> {
   const s: Record<string, Pix> = {};
-  s.skull0 = skull(0);
-  s.skull1 = skull(1);
   s.lord0 = lord(0, false);
   s.lord1 = lord(1, false);
   s.lordA = lord(0, true);

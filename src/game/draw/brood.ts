@@ -294,6 +294,11 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       tmpL[0] += 0.13;
       tmpL[1] += 0.2;
       tmpL[2] += 0.08;
+    } else if (e.type === 'skull' && e.state !== S_DYING) {
+      // die Kerze auf seinem Schädel leuchtet es an
+      tmpL[0] += 0.1;
+      tmpL[1] += 0.17;
+      tmpL[2] += 0.21;
     } else if (e.type === 'bloater' && e.state !== S_DYING) {
       // braune Wolle im Dunkeln: die Glut in ihm scheint durch, im Ausholen immer stärker
       const k = e.state === S_WINDUP ? Math.min(1, e.t / d.windup) : 0;
@@ -383,6 +388,12 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
         const k = e.state === S_WINDUP ? Math.min(1, e.t / d.windup) : 0;
         const m = muzzleOf(cam, man, rx, rz, e.x, y, e.z);
         r.add.disc(rx, rz, m.x, m.y, m.z, 0.42 + 0.3 * k, EMBER[0], EMBER[1], EMBER[2], (0.06 + 0.1 * k * k) * (k > 0 ? 0.75 + 0.25 * Math.sin(e.t * 40) : 1));
+      }
+    } else if (man && e.type === 'skull') {
+      // um die Flamme liegt ein kleiner Hof, er flackert
+      if (e.state !== S_DYING) {
+        const m = muzzleOf(cam, man, rx, rz, e.x, y, e.z);
+        r.add.disc(rx, rz, m.x, m.y, m.z, 0.26, d.gore[0], d.gore[1], d.gore[2], 0.13 + 0.03 * Math.sin(time * 23 + e.seed * 7));
       }
     } else if (man && e.fuse > 0) {
       // Mündungsfeuer: das Feuer steht im Bild, hier nur sein Hof

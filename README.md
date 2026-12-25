@@ -419,8 +419,8 @@ fallen mit den Wellen seltener (im späten Zorn noch seltener), und der Zorn
 wächst mit jedem Fürsten:
 irgendwann gewinnt die Gruft – nur eben nicht mehr durch schiere Masse.
 
-Monster: Ghul (Nahkampf, siehe unten), Irrlicht (schneller Schädelschwarm), Speier
-(Fernkampf, siehe unten), Blähling (explodiert – reißt andere mit, siehe unten),
+Monster: Ghul (Nahkampf, siehe unten), Irrlicht (schneller Schädelschwarm, siehe
+unten), Speier (Fernkampf, siehe unten), Blähling (explodiert – reißt andere mit, siehe unten),
 Koloss (dicker Brocken, siehe unten)
 und der Fürst (im Klosterhof der Gruftfürst, in der Krypta der Aschefürst, im
 Beinhaus der Gebeinfürst, in der Stufenstadt der Flutfürst, in der Sturmfeste
@@ -488,7 +488,7 @@ oben kommt:
   für den Kern). Aber sie haben sich vollgesogen: ab und zu lässt eine ein
   Herz fallen – halb so oft wie ein Ghul. Getroffene trudeln zu Boden.
 
-Fünf aus der Brut sind gezeichnet wie die Bande im Turm: Man sieht sie von allen
+Sechs aus der Brut sind gezeichnet wie die Bande im Turm: Man sieht sie von allen
 Seiten, und wer fällt, bleibt liegen. Der erste ist **der Ghul**, das
 gewöhnliche Fußvolk ab Welle 1 (`?zoo=ghul`): ein Leichenfresser ohne Haut, mit
 blanken Rippen, einem Schädel, dessen Kiefer viel zu weit aufgeht, und Fetzen
@@ -571,7 +571,23 @@ eine Hand, die herauswill.
   andere Explosion mit, liegt alles verstreut. Der Verschluckte ist jedes Mal wieder
   frei, wenn auch nicht am Stück.
 
-Der fünfte ist **das Rippenmaul**:
+Der fünfte ist **das Irrlicht** (`?zoo=irrlicht`), ab Welle 2 dabei und meist zu
+viert. Im Beinhaus stellt man den Toten Kerzen auf den Schädel, und diese hat
+keiner mehr ausgeblasen. Das Wachs ist dem Mönch über die Stirn gelaufen und hat
+ihm ein Auge verschlossen, im anderen glimmt es blau, und die Flamme weht im
+Fahrtwind nach hinten. Unter dem Schädel hängt noch das Rückgrat: Damit schwimmt
+er durch die Luft wie eine Kaulquappe.
+
+- **Es kommt in Schlangenlinien** und legt sich dabei in jede Kurve; erst auf den
+  letzten zwei Schritten fliegt es geradeaus. Dann reißt es den Rachen auf, und die
+  Zähne klappern. Wer es heranlässt, den beißt es (7 Leben), und dabei zerspringt es.
+- **Ein Treffer genügt immer.** Mal spaltet er den Schädel, und das Gesicht liegt wie
+  eine Maske neben der leeren Schale. Mal überschlägt es sich, verliert Kiefer und
+  Kerze und rollt aus. Und mal landet es einfach wieder aufrecht. Dann steht es da,
+  wie man es einmal hingestellt hat, das Wachs läuft, und nach zwei Sekunden geht die
+  Kerze aus.
+
+Der sechste ist **das Rippenmaul**:
 
 | Monster | ab Welle | Eigenheit | Antwort |
 | --- | --- | --- | --- |
@@ -1608,7 +1624,7 @@ src/
   touchpad.ts      Touch-Steuerung für Mobilgeräte (Stick, Zielfläche, Knöpfe)
   audio.ts         Effekte + adaptive Musik
   klang/           Klänge, die eine eigene Datei haben: pistole.ts, flinte.ts, munition.ts, ghul.ts, koloss.ts,
-                   rippenmaul.ts, speier.ts, blaehling.ts
+                   rippenmaul.ts, speier.ts, blaehling.ts, irrlicht.ts
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu die Modelle
                    der Uzis und der Sonderwaffen und Rahmen und Glas des Helm-Visiers;
                    turm.ts: die Sprites des Turmsturms (Kugeln, Schiebetür, Requisiten)
@@ -1617,8 +1633,8 @@ src/
                    erdgeschoss.ts: ... und die der Großen Halle (Art déco, Leuchtschriften, Pflanzen, Straße)
                    puppe.ts: Gliederpuppen, aus denen Pixelbilder werden; figur.ts: ihr Skelett, die Haltungen und
                    Bewegungen; schlaeger.ts, schuetze.ts, soeldner.ts, gardist.ts, brecher.ts: Kleidung, Waffe und Posen der Bande;
-                   ghul.ts, koloss.ts, speier.ts, blaehling.ts, rippenmaul.ts: ... und aus den Arenen Ghul, Koloss, Speier, Blähling
-                   und Rippenmaul samt seiner Schlacke;
+                   ghul.ts, koloss.ts, speier.ts, blaehling.ts, irrlicht.ts, rippenmaul.ts: ... und aus den Arenen Ghul, Koloss,
+                   Speier, Blähling, Irrlicht und Rippenmaul samt seiner Schlacke;
                    vorlage.ts: die Vorlage für neue Figuren (nicht im Spiel)
     waffen/        was der Spieler im Turm in Händen hält: bank.ts (Zeichner), fleisch.ts und hand.ts (Hände), waffe.ts
                    (Bewegungen), feuer.ts (Mündungsfeuer, Rauch, Hülse), adler.ts und adler-ablauf.ts (die Pistole),
@@ -1684,7 +1700,7 @@ src/
                    Haltung, Schein, Mal, Schatten), loot.ts (Beute und Lichtsäulen), lamps.ts (Fackeln,
                    Laternen, Kristalle), effects.ts (Blutflecken, Leuchtspuren, Kettenblitze, Ringe,
                    Feuerbälle), theme.ts (Farbstimmung samt Blutmond und Finsternis),
-                   bande.ts (gezeichnete Figuren – die Bande im Turm, Ghul, Koloss, Speier, Blähling und Rippenmaul: welches Bild einer zeigt,
+                   bande.ts (gezeichnete Figuren – die Bande im Turm, Ghul, Koloss, Speier, Blähling, Irrlicht und Rippenmaul: welches Bild einer zeigt,
                    Schritt, Streife, die Toten)
     helm.ts        Helm-Visier: Sitz und Federung der Brille, Bewegungsunschärfe,
                    Sprünge im Glas, Blut, das daran herunterläuft und trocknet
@@ -2030,7 +2046,7 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   Unke, Glöckner, die drei Gallerte und der Langfinger; `?zoo=grauen`: Wiedergänger – einer
   davon als Haufen Gebein –, Alb (enttarnt), Basilisk, Klageweib und Schinder; `?zoo=wichte`: ein
   Rudel Wichte und zwei Feuerteufel; `?zoo=schwarm`: sechs Blutschwingen – drei im Flügelschlag,
-  eine im Schrei, eine im Sturz, eine benommen; `?zoo=ghul`, `?zoo=koloss`, `?zoo=speier`, `?zoo=blaehling`, `?zoo=rippenmaul`: einer davon in allen
+  eine im Schrei, eine im Sturz, eine benommen; `?zoo=ghul`, `?zoo=koloss`, `?zoo=speier`, `?zoo=blaehling`, `?zoo=irrlicht`, `?zoo=rippenmaul`: einer davon in allen
   Bewegungen; `?zoo=lord`: dazu der Fürst,
   `?zoo=male`: jedes mit einem Mal, `?zoo=glut`: Glutsäulen in vier Stadien,
   `?zoo=blitz`: die Male der Blitze in vier Stadien,

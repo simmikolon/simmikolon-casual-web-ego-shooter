@@ -132,7 +132,7 @@ let bx0 = 0,
   by1 = 0;
 
 const LIGHT = norm([-0.5, 0.78, -0.42]);
-const spot: Spot = { x: 0, y: 0, z: 0, nx: 0, ny: 0, nz: 0, t: 0, l: 0, ramp: [] };
+const spot: Spot = { x: 0, y: 0, z: 0, nx: 0, ny: 0, nz: 0, f: 0, t: 0, l: 0, ramp: [] };
 
 /** Ort im Bild, in Bildpunkten ab der Mitte */
 export const bild = (p: V3): [number, number] => [(p[0] / p[2]) * F, (-p[1] / p[2]) * F];
@@ -430,6 +430,7 @@ export class Bank {
       spot.y = ly[i];
       spot.z = lz[i];
       spot.t = lt[i];
+      spot.f = -n2;
       spot.nx = f[0][0] * n0 + f[0][1] * n1 + f[0][2] * n2;
       spot.ny = f[1][0] * n0 + f[1][1] * n1 + f[1][2] * n2;
       spot.nz = f[2][0] * n0 + f[2][1] * n1 + f[2][2] * n2;

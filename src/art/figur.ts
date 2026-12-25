@@ -45,7 +45,7 @@ export interface Pose {
   /** ... und die zweite Waffe in der Linken, im selben Raum (nur wer zwei trägt: Build.pair; Speier: die Winkel seiner Flügel) */
   lp: V3;
   lr: V3;
-  /** 1 = beide stecken in den Holstern; Ghul: der Kopf ist ab (er fliegt dort, wo sonst die Waffe ist: gp, gr); Koloss: der Grabstein ist entzwei (obere Hälfte: lp, lr); Speier und Blähling: was ihm fehlt (Summe, siehe dort) */
+  /** 1 = beide stecken in den Holstern; Ghul: der Kopf ist ab (er fliegt dort, wo sonst die Waffe ist: gp, gr); Koloss: der Grabstein ist entzwei (obere Hälfte: lp, lr); Speier und Blähling: was ihm fehlt, Irrlicht: was entzwei ist (Summe, siehe dort) */
   stowed: number;
   /** freie Hände (hm: 0 = im Raum der Figur, 1 = am Oberkörper) und wie weit sie an der Waffe sind (1 = greifen zu) */
   hl: V3;
@@ -65,7 +65,7 @@ export interface Pose {
   spray: number;
   /** 1 = tot: was an ihm leuchtet, ist aus */
   off: number;
-  /** Flinte: wie weit der Vorderschaft zurückgezogen ist – bzw. wie weit sie aufgeklappt ist (0..1); Uzis: 1 = die Magazine sind heraus; Rippenmaul: so weit klafft die Brust; Ghul und Koloss: der Kiefer; Speier: so hoch steht ihm die Galle; Blähling: so prall ist er */
+  /** Flinte: wie weit der Vorderschaft zurückgezogen ist – bzw. wie weit sie aufgeklappt ist (0..1); Uzis: 1 = die Magazine sind heraus; Rippenmaul: so weit klafft die Brust; Ghul und Koloss: der Kiefer; Speier: so hoch steht ihm die Galle; Blähling: so prall ist er; Irrlicht: so weit ist der Rachen offen */
   slide: number;
   /** 1 = angeschlagen: die Rüstung ist zerschossen, ein Horn, ein Arm, ein Flügel, ein Reifen oder der Spund ab */
   worn: number;
@@ -507,7 +507,7 @@ export class Figur {
   }
 }
 
-/** Blutlache, von oben: ein zerlaufener Fleck mit dunklem Rand und einem Rest Glanz. (Beim Speier ist es Galle, beim Blähling ein Brandfleck.) */
+/** Blutlache, von oben: ein zerlaufener Fleck mit dunklem Rand und einem Rest Glanz. (Beim Speier ist es Galle, beim Blähling ein Brandfleck, beim Irrlicht Wachs.) */
 export function poolSprite(h: Host, k: number, ink: readonly Col[] = BLOOD, of = 'lache'): Host['rects'][string] | undefined {
   const name = of + k;
   if (!h.rects[name]) {

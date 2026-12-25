@@ -1,7 +1,7 @@
 # Neue Gegner bauen
 
 So entstehen die gezeichneten Figuren: die Bande des Turmsturms (Schläger, Schütze, Söldner, Gardist, Brecher), der
-Ghul, der Koloss, der Speier, der Blähling und das Rippenmaul der Arenen – und so baut man die nächste. Niemand malt hier Einzelbilder: Eine Figur ist eine **Gliederpuppe** mit Skelett, Kleidung und einer Liste von
+Ghul, der Koloss, der Speier, der Blähling, das Irrlicht und das Rippenmaul der Arenen – und so baut man die nächste. Niemand malt hier Einzelbilder: Eine Figur ist eine **Gliederpuppe** mit Skelett, Kleidung und einer Liste von
 Haltungen. Der Zeichner macht daraus Pixelbilder aus allen Richtungen, rund 500 bis 600 je Figur.
 
 Der Text geht vom Turm aus. Was bei einem Monster für die Arenen anders ist, steht gesammelt in
@@ -305,7 +305,7 @@ Jeder davon hat schon einmal Zeit gekostet:
 - **Grau geht im Dunkeln unter.** Stein, Eisen und Knochen nehmen die Farbe der Arena an und verschwinden vor ihr. Wer aus der Ferne
   schießt, muss zu sehen sein: ein paar gezielte leuchtende Stellen (`emi`) und etwas eigenes Licht in `draw/brood.ts` (`tmpL`). Gestreute
   Leuchtpunkte wirken wie Konfetti, ein einziger gezackter Riss liest sich auf acht Schritt.
-- **Bruchstücke nach der Uhr.** Was zerbricht, braucht keine eigenen Haltungen: `toss()` (`figur.ts`, benutzt von Speier und Blähling) rechnet aus Ort, Schwung und Zeit, wo ein
+- **Bruchstücke nach der Uhr.** Was zerbricht, braucht keine eigenen Haltungen: `toss()` (`figur.ts`, benutzt von Speier, Blähling und Irrlicht) rechnet aus Ort, Schwung und Zeit, wo ein
   Stück gerade ist und wann es liegt. Flache Stücke nicht platt hinlegen, sonst sind sie aus Augenhöhe nur ein Strich.
 - **Schatten vor der Glut leuchten nicht.** Wer große leuchtende Flächen hat (`emi`), braucht für das Dunkle darauf eine gewöhnliche Farbe.
   Ein fast schwarzes `emi` hellt das Spiel auf: Der Schädel im Bauch des Blählings wurde rosa, der erkaltete Topf lila. Und Zeichen auf der
@@ -317,6 +317,16 @@ Jeder davon hat schon einmal Zeit gekostet:
   `zeichnen.mjs` stellt jeden in jeden Zustand – und eine fehlende Bewegung wirft einen Fehler mitten im Bild.
 - **Wer aus der Nähe stirbt, stirbt durchscheinend.** Direkt vor dem Spieler ist ein Toter nur ein Raster. Der schönste Tod nützt nichts, wenn er
   nur dort vorkommt (der Blähling, der selbst zündet): die Mühe in die Tode stecken, die man auf Abstand sieht.
+- **Eine Flamme in eigener Farbe** zeichnet man selbst: `Puppet.flame` ist immer orange und gehört den Waffen. Zwei Glieder (`limb`) mit
+  leuchtenden Farben genügen. `Spot.f` sagt, wie genau eine Stelle zum Betrachter schaut. Danach gestuft, hat die Flamme von jeder Seite
+  einen hellen Kern und einen dunkleren Saum (`wisp` im Irrlicht).
+- **Fast Weißes verliert die Form.** Wachs, Kreide und Knochen im eigenen Schein (`tmpL`) laufen im Spiel zu einer weißen Fläche zusammen, auch
+  wenn der Bogen gut aussieht. Die hellste Farbe der Rampe deutlich unter Weiß halten und das eigene Licht klein.
+- **Wer in Scharen kommt, muss sich zurücknehmen.** Sechs auf einmal heißt: Tote nach wenigen Sekunden weg, kleiner Schatten, Lache nur, wo sie
+  etwas erzählt, und ein Mindestabstand für Klänge (`CHATTER_GAP`). Was dem Spieler vor den Füßen zerspringt, verschwindet noch schneller.
+  Deshalb auch ein ganzes Rudel filmen, nicht nur einen.
+- **Im Szenario kommt Besuch.** `ruhe` hält neue Wellen auf, aber wer schon angekündigt ist, erscheint noch. Nicht alle zählen, sondern nur
+  die eigene Art (`e.type`, `b.who.id`).
 
 ## 9 Fertig?
 
@@ -329,7 +339,7 @@ Jeder davon hat schon einmal Zeit gekostet:
       danach mit `npm run smoke -- --update sim-turm bild-turm titel-turm zoo-bande` neu festhalten
 - [ ] für ein Monster der Arenen umgekehrt: erst alles einbauen, *ohne* es in `rules/arena.ts` und `SQUADS` einzutragen. Dann muss der
       ganze Rauchtest „ok“ sein. Danach eintragen; abweichen dürfen nur noch `sim-*` und `bild-*` der Arenen
-- [ ] Szenario in `scripts/szenarien/` (Muster: `rippenmaul.mjs`, `ghul.mjs`, `koloss.mjs`, `speier.mjs`, `blaehling.mjs`): Regel, Lücke, betäubt mitten im Angriff, jeder Tod, Zoo
+- [ ] Szenario in `scripts/szenarien/` (Muster: `rippenmaul.mjs`, `ghul.mjs`, `koloss.mjs`, `speier.mjs`, `blaehling.mjs`, `irrlicht.mjs`): Regel, Lücke, betäubt mitten im Angriff, jeder Tod, Zoo
 - [ ] README ergänzt
 - [ ] einmal selbst gespielt und **gehört**: `?modus=turm&etage=0`
 
@@ -363,7 +373,7 @@ Jeder davon hat schon einmal Zeit gekostet:
   | `dev/sim.ts` | was die Auswertung über seine Regel wissen soll |
 
   Vorzeichen „Morsch“ (`brood.ts` und `rules/arena.ts`): Wer viel aushält, steht dort neben Koloss und Schinder.
-- **Einen alten Gegner ersetzen** (Muster: der Ghul, `art/ghul.ts`, Typ `grunt`, der Koloss, `art/koloss.ts`, Typ `brute`, der Speier, `art/speier.ts`, Typ `spitter`, und der Blähling, `art/blaehling.ts`, Typ `bloater`). Viele Arten der Brut haben noch feste Bilder aus
+- **Einen alten Gegner ersetzen** (Muster: der Ghul, `art/ghul.ts`, Typ `grunt`, der Koloss, `art/koloss.ts`, Typ `brute`, der Speier, `art/speier.ts`, Typ `spitter`, der Blähling, `art/blaehling.ts`, Typ `bloater`, und das Irrlicht, `art/irrlicht.ts`, Typ `skull`). Viele Arten der Brut haben noch feste Bilder aus
   `art/sprites.ts`. Wer nur ihr Aussehen erneuern will, lässt Typ, Zahlen und Verhalten stehen und tauscht das Bild:
 
   1. In `ENEMIES` `drawn: true`, `frames: ['', '']`, `attack: ''` und die Blutfarbe `gore` (sie färbt auch das Licht beim Erscheinen,
