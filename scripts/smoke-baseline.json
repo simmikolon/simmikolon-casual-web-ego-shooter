@@ -68,7 +68,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "7c9876bce653ba2e"
+      "bild": "ccb453c6fcdcdb26"
     },
     "bild-gruft": {
       "stand": {
@@ -91,7 +91,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "fef29fc931969fce"
+      "bild": "0900e4467959dd06"
     },
     "bild-hoelle": {
       "stand": {
@@ -160,7 +160,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "117b40122f50e4e1"
+      "bild": "8f3ee94444f35812"
     },
     "bild-labor": {
       "stand": {
@@ -229,7 +229,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "743494c729eda053"
+      "bild": "7d55d3652b2e694a"
     },
     "bild-turm0": {
       "stand": {
@@ -252,7 +252,7 @@
         "pickups": 3,
         "boss": false
       },
-      "bild": "b9cfaa636f6cf0c9"
+      "bild": "56213d8583dda8e0"
     },
     "bild-turm1": {
       "stand": {
@@ -275,7 +275,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "cc5d5a6534892d1d"
+      "bild": "8af75f87063f4e7e"
     },
     "bild-turm2": {
       "stand": {
@@ -446,7 +446,7 @@
         "pickups": 1,
         "boss": false
       },
-      "bild": "38598f160d626a97"
+      "bild": "eba3bdbb11e0aaeb"
     },
     "zoo-bande": {
       "stand": {
@@ -492,7 +492,7 @@
         "pickups": 10,
         "boss": false
       },
-      "bild": "ae398f3f43035748"
+      "bild": "b9ca55bc7eeb0a14"
     },
     "zoo-brocken": {
       "stand": {
@@ -517,6 +517,29 @@
       },
       "bild": "3290dbf80b11c1eb"
     },
+    "zoo-ghul": {
+      "stand": {
+        "t": 0,
+        "score": 0,
+        "kills": 0,
+        "wave": 1,
+        "hp": 120,
+        "pos": [
+          14,
+          0,
+          19.5,
+          -1.5708
+        ],
+        "level": 1,
+        "alive": 11,
+        "dead": false,
+        "gegner": 11,
+        "gegnerSumme": 320.05,
+        "pickups": 0,
+        "boss": false
+      },
+      "bild": "9e5237534160e663"
+    },
     "zoo-glut": {
       "stand": {
         "t": 0,
@@ -538,7 +561,7 @@
         "pickups": 10,
         "boss": false
       },
-      "bild": "a60bbe21d276178d"
+      "bild": "c5acff17e702b973"
     },
     "zoo-grauen": {
       "stand": {
@@ -584,7 +607,7 @@
         "pickups": 10,
         "boss": false
       },
-      "bild": "8c31f9c3f20229ce"
+      "bild": "901c2bc44706b839"
     },
     "zoo-lord": {
       "stand": {
@@ -607,7 +630,7 @@
         "pickups": 10,
         "boss": true
       },
-      "bild": "2c7e11e038bb1e32"
+      "bild": "10bd5ca9e847d05a"
     },
     "zoo-male": {
       "stand": {
@@ -630,7 +653,7 @@
         "pickups": 10,
         "boss": false
       },
-      "bild": "e4f5e4a868224595"
+      "bild": "868eb2488e04e93c"
     },
     "zoo-neu": {
       "stand": {
@@ -699,7 +722,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "3a625d4afdbaf7fa"
+      "bild": "c15cb89c96b2cae2"
     },
     "zoo-waffen": {
       "stand": {

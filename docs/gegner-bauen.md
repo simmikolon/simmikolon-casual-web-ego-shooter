@@ -346,6 +346,7 @@ Jeder davon hat schon einmal Zeit gekostet:
   2. In `brood.ts` bei `dieT` die alte Dauer behalten: So lange zählt ein Gefallener noch mit, davon hängt der Nachschub ab.
   3. **Beweisen, dass nur das Bild neu ist:** Alle `sim-*` des Rauchtests müssen „ok“ bleiben, ohne `--update`. Abweichen dürfen nur
      Bilder, auf denen er, sein Blut oder sein Punkt im Radar zu sehen ist.
-  4. Erst danach die alten Sprites aus `sprites.ts` löschen. Das verschiebt den Atlas, und fast jedes Bild ändert sich um eine
-     Winzigkeit. Deshalb in dieser Reihenfolge, sonst sieht man nicht mehr, was woher kommt.
+  4. Erst danach die alten Sprites aus `sprites.ts` löschen. Das verschiebt den Atlas: Was gerade verblasst (Fußspuren, Blut, Tote),
+     zerfällt dann in einem anderen Muster, denn der Shader würfelt es nach der Lage im Atlas aus. Deshalb in dieser Reihenfolge,
+     sonst sieht man nicht mehr, was woher kommt.
   5. Nachsehen, wo er sonst noch vorkommt: Kacheln (im Eis der Frostwarte steckte sein alter Umriss), `scripts/szenarien/zeichnen.mjs`, README.
