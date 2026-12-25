@@ -49,9 +49,10 @@ export default [
   fall('?arena=gruft&bot&nur=lord', '!g.director.only'),
   fall('?arena=krypta&bot&ohne=grunt,skull,thief,quatsch', '[...g.director.banned].join() === "grunt,skull,thief"', '[...g.director.banned].join()', [['update', 900, 300], ist("g.enemies.length > 0", ARTEN)]),
   fall('?arena=gruft&bot&dieb', 'g.thief.seen === 1'),
-  fall('?arena=gruft&bot&welle=8&t=8&rotte', 'g.squads.sent > 0', '[g.squads.sent, g.squads.last]'),
+  // (früh in der Welle: es kommt nur eine Rotte, die noch ganz hineinpasst)
+  fall('?arena=gruft&bot&welle=8&t=4&rotte', 'g.squads.sent > 0', '[g.squads.sent, g.squads.last]'),
   fall('?arena=beinhaus&bot&t=8&rotte=wache', 'g.squads.sent === 1', ARTEN),
-  fall('?arena=gruft&bot&welle=8&t=8&rotte=quatsch', 'g.squads.sent > 0', '[g.squads.sent, g.squads.last]'),
+  fall('?arena=gruft&bot&welle=8&t=4&rotte=quatsch', 'g.squads.sent > 0', '[g.squads.sent, g.squads.last]'),
   fall('?arena=gruft&bot&t=12&elite', 'g.enemies.some((e) => e.mark)', 'g.enemies.map((e) => e.mark).join()'),
   fall('?arena=gruft&bot&t=12&elite=shield', "g.enemies.filter((e) => e.mark).length > 0 && g.enemies.every((e) => !e.mark || e.mark === 'shield')", 'g.enemies.map((e) => e.mark).join()'),
   fall('?arena=gruft&bot&t=12&mut=dark&perk=ward&elite=hex&dieb&rotte=spuk', 'g.squads.sent === 1 && g.thief.seen === 1', 'g.enemies.map((e) => e.type + e.mark).join()'),
