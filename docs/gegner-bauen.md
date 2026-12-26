@@ -501,6 +501,9 @@ Jeder davon hat schon einmal Zeit gekostet:
   und einer dunklen Arena.
 - **Wer geradewegs auf den Spieler zukommt, zeigt nur seine Vorderseite.** `blick` meldete beim Alb erst 71 % von vorn. Seit er mal die eine, mal die andere
   Schulter vorschiebt und sich nach dem Hieb abwendet, sind es 41 %. Am Weg ändert das nichts: Gedreht wird nur das Bild.
+- **Was er schon verloren hat, verliert er im Tod nicht noch einmal.** Der Alb starb ohne Mütze, und trotzdem flog eine davon. Jeden Tod auch mit `--angeschlagen` ansehen.
+- **Kein Gegner darf sich darauf verlassen, dass nur er etwas hat.** Einen Schleier trägt im Spiel nur der Alb, im Szenario `zeichnen.mjs` aber jeder. Dort suchte das Spiel bei
+  Monstern mit festen Bildern nach einer Figur, die es nicht gibt, und stürzte ab. Nach jedem Umbau an `draw/brood.ts` also auch die Schaukästen laufen lassen.
 - **Im Zoo muss man ihn sehen.** Zwanzig Albe standen vorbildlich da, und keiner war zu erkennen: Der Schleier galt auch dort.
 - **Zwei Drehungen, eine Richtung.** Erst kreist der Haken über dem Kopf, dann dreht sich der ganze Kerl. Läuft das eine links- und das andere
   rechtsherum, ist der Schwung weg, obwohl jedes Bild für sich stimmt. Nebeneinander im Film ansehen.

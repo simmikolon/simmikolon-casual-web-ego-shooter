@@ -1546,7 +1546,7 @@ export function buildSprites(): Record<string, Pix> {
   }
   s.thief0 = thief(0);
   s.thief1 = thief(1);
-  // das Grauen: der Alb und die Kette des Schinders (die übrigen sind gezeichnete Figuren)
+  // die Kette des Schinders
   Object.assign(s, grauenSprites());
 
   s.spit0 = orb(0, emi('#3fbf2a'), E.lime);

@@ -45,7 +45,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "235de52c59faf5cf"
+      "bild": "b090a8d6ae33f5b8"
     },
     "bild-frostwarte": {
       "stand": {
@@ -68,7 +68,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "cc285c3a1d73cdc0"
+      "bild": "27376d3233f67264"
     },
     "bild-gruft": {
       "stand": {
@@ -160,7 +160,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "117b40122f50e4e1"
+      "bild": "8f3ee94444f35812"
     },
     "bild-labor": {
       "stand": {
@@ -275,7 +275,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "331feda481da8b3f"
+      "bild": "1a9814adf479a0e8"
     },
     "bild-turm0": {
       "stand": {
@@ -492,7 +492,7 @@
         "pickups": 1,
         "boss": false
       },
-      "bild": "863e4309e852a9b4"
+      "bild": "20e9f74ac9b29165"
     },
     "zoo-bande": {
       "stand": {
@@ -584,7 +584,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "d17cdb42bafc6e78"
+      "bild": "f0f392c5512f13a8"
     },
     "zoo-feuerteufel": {
       "stand": {
@@ -676,7 +676,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "4d7e83fbc43c2547"
+      "bild": "af2ba63b8cfb740a"
     },
     "zoo-gruft": {
       "stand": {
@@ -814,7 +814,7 @@
         "pickups": 10,
         "boss": false
       },
-      "bild": "c6679b22ab7cf987"
+      "bild": "57c046a8a240da9e"
     },
     "zoo-neu": {
       "stand": {
@@ -975,7 +975,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "b298243a8a727379"
+      "bild": "07b4cb3aa4a65d9d"
     }
   }
 }

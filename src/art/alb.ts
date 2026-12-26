@@ -506,6 +506,8 @@ function ends(p: Puppet, q: Pose, B: Bones, S: Body, level: number): void {
     { hip, C, waist, N, neck } = B;
   const top = at(N, neck, v(0, 6 * HK, 3)),
     chest = at(C, waist, v(0, 8, 8));
+  // (wer sie schon verloren hat, verliert sie nicht noch einmal)
+  const capped = q.worn <= 0;
   if (q.solo === 3) {
     // im Ausholen: er löst sich von unten her auf wie ein Traum, wenn der Wecker klingelt. Übrig bleibt das Grinsen
     const k = (o: V3): number => Math.max(0, Math.min(1, (o[1] - level) / (9 * K) + 0.7 * (noise(Math.floor(o[0]), Math.floor(o[2])) - 0.5)));
@@ -523,7 +525,7 @@ function ends(p: Puppet, q: Pose, B: Bones, S: Body, level: number): void {
       const M = T < 9.2 ? times(rot(0, -6, 5 * Math.sin(T * 1.7)), rot(0, 0, 0)) : rot(20 * f.k, -34 * Math.sin(f.k * 3), 8 * (1 - f.k));
       grin(p, M, f.at, T < 9.2 ? 0.55 - 0.1 * (T - 5.5) : f.k >= 1 ? 0.06 : 0.5, T < 7.5 ? 3 : T < 8.7 ? 1 : 0);
     }
-    if (T >= 2.5) capOff(p, add(top, v(0, 5, -3)), [-2.6, 1.2, 1], T - 2.5, 1);
+    if (capped && T >= 2.5) capOff(p, add(top, v(0, 5, -3)), [-2.6, 1.2, 1], T - 2.5, 1);
     if (T >= 2.5) clockOff(p, chest, [2.2, 0.6, 1.4], T - 2.5, T < 12);
   }
   if (q.solo === 4) {
@@ -534,7 +536,7 @@ function ends(p: Puppet, q: Pose, B: Bones, S: Body, level: number): void {
       const r = 1 + 0.5 * (1 - m) * (0.4 + noise(Math.floor(o[0] * 0.4), Math.floor(o[2] * 0.4)));
       return { at: [hip[0] + (o[0] - hip[0]) * r, Math.max(0.6, o[1] * m + 2.4 * (1 - m) * noise(Math.floor(o[0] * 0.25), Math.floor(o[2] * 0.25))), hip[2] + (o[2] - hip[2]) * r], k: Math.max(0, 1 - 1.5 * u) };
     });
-    if (T >= 3) capOff(p, [hip[0], 62 * K, hip[2]], [0.5, 2.6, 0.6], T - 3, -1);
+    if (capped && T >= 3) capOff(p, [hip[0], 62 * K, hip[2]], [0.5, 2.6, 0.6], T - 3, -1);
     if (T >= 4) clockOff(p, [hip[0] + 4, 34 * K, hip[2] + 6], [2.4, 1.6, 1.4], T - 4, T < 10);
   }
   if (q.solo === 5) {
@@ -561,14 +563,14 @@ function ends(p: Puppet, q: Pose, B: Bones, S: Body, level: number): void {
       p.limb([s * 9 * K, 0.6, 3 * K], g, 1.3 * K, 1.1 * K, [0, 0, 1], HIDE, { group: 150 });
       hand(p, A, 0.7);
     }
-    if (T >= 5) capOff(p, [4, 60 * K, 6], [3.2, 3, 1.2], T - 5, 1);
+    if (capped && T >= 5) capOff(p, [4, 60 * K, 6], [3.2, 3, 1.2], T - 5, 1);
   }
   if (q.solo === 6 && T > 6.8) spread(p, [hip[0] + 6 * K, 0, hip[2] + 4 * K], 90, 19 * K, 26 * K, q, { over: [...S, ...B.arms.map((A): [V3, V3, number] => [A.e, A.hand, 1.4 * K])], k: Math.min(1, (T - 6.6) / 4.4) });
   if (q.solo === 6 && T > 4) clockOff(p, add(chest, v(0, 0, 0)), [3.4, 1.4, 3], T - 4, false);
   if (q.solo === 7) {
     // rücklings auf den Mantel: er liegt darauf wie ein Kind, das die Sterne zählt
     if (T > 3.5) spread(p, [hip[0], 0, hip[2] - 16 * K], 0, 27 * K * Math.min(1, (T - 2) / 4), 29 * K * Math.min(1, (T - 2) / 4), q, { bumps: 0.4 });
-    if (T > 5) capOff(p, add(top, v(0, 0, -4)), [1.4, 1.6, -0.6], T - 5, 1);
+    if (capped && T > 5) capOff(p, add(top, v(0, 0, -4)), [1.4, 1.6, -0.6], T - 5, 1);
   }
 }
 

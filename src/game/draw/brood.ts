@@ -472,12 +472,12 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       calm(tmpL);
       put(r, cam, man, rx, rz, e.x, y + lift, e.z, tmpL, tint, body, flash * (e.type === 'heavy' ? 0.3 : e.type === 'bloater' && e.state === S_WINDUP ? 0.55 : 0.45), glow);
     } else r.world.billboard(r.rects[name], rx, rz, e.x, y + lift, e.z, d.w * sw, d.h * sh, tmpL, tint, body, flash, glow, flip);
-    if (e.veil > 0.01 && e.state !== S_DYING) {
+    if (man && e.veil > 0.01 && e.state !== S_DYING) {
       // im Dunkel glimmen nur seine Augen – und heller, sooft er blinzelt
       const p = Math.max(0, Math.sin(time * 2.3 + e.seed * 3));
       const a = e.veil * alpha * (0.18 + 0.6 * p * p * p * p);
       // (sie sitzen, wo sein gezeichneter Kopf gerade ist, und schauen immer her: auch über die Schulter)
-      const m = muzzleOf(cam, man!, rx, rz, e.x, y + lift, e.z);
+      const m = muzzleOf(cam, man, rx, rz, e.x, y + lift, e.z);
       for (const s of ALB_EYES) r.add.disc(rx, rz, m.x + rx * s, m.y, m.z + rz * s, 0.034, 1, 0.14, 0.1, a);
     }
     if (e.daze > 0 && e.state !== S_DYING) {

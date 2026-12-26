@@ -1051,7 +1051,7 @@ export function animate(g: Game, e: Enemy, dt: number): void {
       : 'gehen';
     if (f.gait === 'flucht' || f.gait === 'seit') f.turns = off < 0 ? 0 : 1;
     f.ph += d / ((f.gait && who.stride[f.gait]) || 1);
-    // der gestohlene Wecker tickt: zwei Schläge in der Sekunde, Schritt hin oder her
+    // der gestohlene Wecker tickt: gut zwei Schläge in der Sekunde, Schritt hin oder her
     const gap = Math.hypot(e.x - g.x, e.z - g.z);
     const beat = Math.floor((g.time + e.seed) * 2.6);
     if (gap < TICKING && beat !== f.cue && Math.abs(g.time - ticked) > TICK_GAP) {
