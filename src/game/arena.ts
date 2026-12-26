@@ -129,6 +129,8 @@ export interface Gate {
   half: number;
   /** Höhe des Durchgangs */
   height: number;
+  /** Höhe des Bodens, auf dem es aufsetzt */
+  y: number;
   /** die beiden Räume, die es verbindet */
   a: number;
   b: number;
@@ -598,7 +600,7 @@ export class Arena {
       const a = room[cells[0] - step],
         b = room[cells[0] + step];
       if (a < 0 || b < 0) throw new Error(`Arena ${this.def.id}: Fallgitter bei ${x0},${z0} verbindet keine zwei Räume`);
-      return { cells, x: x / cells.length, z: z / cells.length, axis, half: cells.length / 2, height: this.ceil[cells[0]], a, b, closed: false, next: false, pos: 1, moving: 0, seal: this.cell(x0, z0).seal ?? 0 };
+      return { cells, x: x / cells.length, z: z / cells.length, axis, half: cells.length / 2, height: this.ceil[cells[0]], y: this.base[cells[0]], a, b, closed: false, next: false, pos: 1, moving: 0, seal: this.cell(x0, z0).seal ?? 0 };
     });
   }
 

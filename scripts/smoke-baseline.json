@@ -4,15 +4,15 @@
     "bild-beinhaus": {
       "stand": {
         "t": 41.5,
-        "score": 1908,
+        "score": 1915,
         "kills": 14,
         "wave": 1,
         "hp": 120,
         "pos": [
-          15.30635,
+          21.73888,
           0,
-          21.7867,
-          41.5107
+          30.89917,
+          45.66053
         ],
         "level": 4,
         "alive": 0,
@@ -22,7 +22,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "ccd64652c022012c"
+      "bild": "54831ddbdc8d6810"
     },
     "bild-flinte": {
       "stand": {
@@ -321,7 +321,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "0a4f02379ab9d605"
+      "bild": "6f0051e91cb5165b"
     },
     "bild-turm2": {
       "stand": {
@@ -367,7 +367,7 @@
         "pickups": 2,
         "boss": false
       },
-      "bild": "0d5b6788a455485c"
+      "bild": "327edcbc017db910"
     },
     "bild-turm4": {
       "stand": {
@@ -393,7 +393,7 @@
       "bild": "923b197af357dfc2"
     },
     "sim-beinhaus": {
-      "sim": "SIM beinhaus pilger\nrun 0: t=360s kills=448 score=62554 wave=7 geschafft=6 wellen=111:2:17:0,65:0:20:0,61:0:22:0 gedränge=[2.0^9/6 1.0^4/4] zurück=3 takt=1.9/2.6/2.4/3.0/5.2/1.9 0.0/0.0/0.0/0.0/0.0/0.0 fürstkampf=249s:82:5.1:56:5.9|21s:34:2.1:1:4.4 halt=37.0.0.0.0.0.41.0.23.6.2:0:0.77 18.0.0.0.0.29.36.0.17.10.2:6:0.56 4.0.0.0.13.40.40.3.0.3.1:100:0.52 1.0.0.0.0.61.2.2.34.3.1:71:0.42 0.0.0.0.0.0.0.0.100.0.0:0:0.00 21.0.0.0.0.8.14.0.56.7.7:0:0.73 35.4.0.0.0.2.33.0.25.9.6:0:0.73 15.0.0.0.0.0.14.0.71.4.1:0:0.72 19.9.0.7.0.4.13.0.48.7.5:0:1.10 36.20.0.0.8.8.6.0.22.12.2:0:1.05 14.7.0.0.0.0.10.0.69.3.5:0:1.59 17.3.0.0.0.1.32.4.42.4.4:0:1.51 verlauf=13/43/3.3/19/13/2/7 0/46/3.0/20/0/0/0 0/8/1.9/19/0/0/0 23/12/2.7/26/23/3/8 0/0/4.0/100/0/0/0 0/40/3.5/56/0/0/0 33/92/5.6/17/18/2/18 0/48/5.5/52/15/0/0 32/29/4.9/65/4/1/32 52/73/5.6/24/45/3/34 0/34/5.9/48/35/0/0 0/23/6.0/74/0/0/0 cores=11 kerne=split:1,arc:1,burn:1,frost:2,blast:1,ghost:2,saw:2,pull:1 waffen=shotgun:2,chainsaw:1,launcher:1,plasma:2,rocket:0 entl=8 nova=5 sprung=17 glut=0 fürst=1 altar=2 kraft=6 licht=0/0 segen=rob+echo+ember multi=7 male=21 dieb=1/2 galle=0 eigentor=0 blitz=0/0 funken=0/0 brocken=0/0 brand=0 laser=0/0 tanks=0/0 alarm=0 strahl=0/0 nebel=0 lampe=0 türen=0 siegel=- rotten=3/1 grauen=0/0/0/0 feuer=8/0/0 sturz=2/0/1 maul=3/0/0 schaden=knall:66,curse:34,leaper:18,spit:15,skull:14,imp:6 brut=grunt:81,skull:146,revenant:9,imp:147,thief:2,bat:22,pyro:12,bloater:6,lord:1,leaper:18,spitter:12,wraith:9,toad:2,maw:3,ringer:2,alb:2,brute:1 mut=gold lv%=5/20/4/21/8/42 | 30s:hp120/n2/x6 60s:hp120/n2/x1 90s:hp120/n5/x2 120s:hp120/n0/x4 150s:hp120/n0/x4 180s:hp120/n12/x4 210s:hp105/n14/x4 240s:hp120/n0/x6 270s:hp92/n15/x5 300s:hp85/n16/x5 330s:hp120/n0/x6 360s:hp120/n15/x5"
+      "sim": "SIM beinhaus pilger\nrun 0: t=360s kills=499 score=70244 wave=7 geschafft=6 wellen=55:2:17:0,73:2:22:0,73:2:27:0 gedränge=[1.8^8/7 3.0^10/11] zurück=7 takt=2.0/3.1/3.6/3.4/2.8/2.2 0.0/0.0/0.0/0.0/0.0/0.0 fürstkampf=270s:91:3.8:41:8.8|0s:0:0.0:0:0.0 halt=25.0.0.0.0.5.48.0.22.7.8:0:0.74 17.0.0.0.0.6.46.0.30.2.6:45:0.77 0.0.0.0.0.0.0.0.100.0.0:0:0.00 17.0.0.0.0.7.16.0.60.6.0:0:0.66 34.0.0.0.0.3.33.0.30.10.2:0:0.92 27.0.0.0.0.10.21.0.42.9.8:0:0.87 3.0.0.0.0.0.0.6.91.0.2:0:0.68 36.12.0.0.0.7.23.4.19.14.6:0:0.90 27.30.0.4.12.18.9.0.0.13.7:0:1.32 7.0.0.0.0.0.0.0.92.2.5:0:1.10 19.0.0.0.0.1.53.0.27.7.7:0:1.20 36.14.0.0.0.7.26.3.15.14.3:0:1.15 verlauf=0/45/3.4/33/0/0/0 0/43/5.7/29/0/0/0 0/0/6.0/100/0/0/0 0/46/6.0/67/0/0/0 38/49/5.7/23/30/1/38 16/61/3.2/18/54/1/16 0/0/2.0/100/0/0/0 28/72/3.9/17/8/2/16 90/56/2.7/22/110/8/16 89/29/3.0/65/56/3/40 0/29/4.1/49/20/0/0 33/69/3.6/7/20/3/11 cores=18 kerne=split:2,arc:3,burn:2,frost:2,blast:2,ghost:2,saw:2,pull:3 waffen=shotgun:2,chainsaw:1,launcher:2,plasma:1,rocket:0 entl=9 nova=8 sprung=20 glut=0 fürst=1 altar=2 kraft=5 licht=0/0 segen=chill+heart+calm multi=10 male=22 dieb=1/2 galle=0 eigentor=0 blitz=0/0 funken=0/0 brocken=0/0 brand=0 laser=0/0 tanks=0/0 alarm=0 strahl=0/0 nebel=0 lampe=0 türen=0 siegel=- rotten=3/2 grauen=4/0/0/0 feuer=16/3/0 sturz=11/2/5 schaden=knall:105,grunt:63,skull:44,bat:25,leaper:22,imp:19,slimeS:16 brut=pyro:26,grunt:86,skull:127,revenant:23,leaper:14,imp:172,spitter:15,thief:2,lord:1,slime:4,slimeM:8,bloater:10,slimeS:16,toad:1,wraith:6,alb:6,bat:26,ringer:2,basilisk:1,maw:1,brute:1 mut=cores lv%=5/25/16/5/7/42 | 30s:hp120/n3/x6 60s:hp120/n0/x6 90s:hp120/n0/x6 120s:hp120/n0/x6 150s:hp112/n10/x6 180s:hp150/n0/x2 210s:hp150/n7/x2 240s:hp130/n16/x6 270s:hp150/n5/x3 300s:hp117/n0/x3 330s:hp137/n11/x6 360s:hp124/n26/x4"
     },
     "sim-frostwarte": {
       "sim": "SIM frostwarte pilger\nrun 0: t=360s kills=619 score=93671 wave=8 geschafft=7 wellen=47:2:15:0,61:4:24:0,48:0:25:0,54:1:22:0 gedränge=[1.4^8/5 1.6^7/6] zurück=0 takt=1.8/1.9/2.9/2.3/3.0/2.3 0.0/0.0/0.0/0.0/0.0/0.0 fürstkampf=270s:120:4.8:45:6.4|0s:0:0.0:0:0.0 halt=34.0.0.0.0.0.46.0.20.5.6:0:0.67 16.0.0.0.0.0.25.0.59.2.1:19:0.77 0.0.0.0.0.0.0.0.100.0.0:0:0.00 35.1.0.0.0.0.25.0.38.7.0:0:0.95 29.0.0.0.0.6.35.0.30.11.3:0:0.75 0.0.0.0.0.0.0.0.100.0.3:0:1.21 38.0.0.0.0.1.16.2.43.6.3:0:1.07 38.7.0.0.0.0.17.0.39.9.9:0:1.13 6.0.0.0.0.0.19.0.75.3.3:0:0.85 47.0.0.0.0.1.39.0.13.8.9:0:1.14 30.1.0.0.0.0.8.0.61.6.2:0:1.29 12.0.0.0.0.1.22.0.65.4.7:0:0.94 verlauf=8/55/2.3/20/8/1/8 0/26/5.7/33/0/0/0 0/0/6.0/100/0/0/0 0/55/5.9/42/0/0/0 7/97/4.3/15/6/1/7 0/9/5.0/80/1/0/0 0/70/5.6/36/0/0/0 15/77/5.5/22/15/1/15 0/0/5.9/100/0/0/0 13/126/5.2/4/13/1/13 16/66/3.3/38/16/2/9 0/38/2.7/71/0/0/0 cores=13 kerne=split:1,arc:2,burn:2,frost:2,blast:2,ghost:1,saw:1,pull:2 waffen=shotgun:1,chainsaw:2,launcher:1,plasma:2,rocket:1 entl=6 nova=5 sprung=16 glut=0 fürst=1 altar=2 kraft=4 licht=1/0 segen=vamp+thorn+ember multi=10 male=31 dieb=1/3 galle=0 eigentor=2 blitz=0/0 funken=0/0 brocken=0/0 brand=0 laser=0/0 tanks=0/0 alarm=0 strahl=0/0 nebel=0 lampe=0 türen=0 siegel=12/29/103/123/139/197/221/280 rotten=4/2 grauen=1/0/0/0 feuer=21/1/1 sturz=8/0/6 maul=3/1/2 schaden=skull:17,imp:16,wraith:15,fire:14 brut=skull:170,pyro:27,grunt:104,wraith:8,imp:167,leaper:18,thief:3,bat:49,spitter:17,revenant:19,lord:1,bloater:11,alb:9,toad:2,maw:4,ringer:3,slime:4,slimeM:8,slimeS:16,brute:1 mut=hunt lv%=4/14/5/5/20/51 | 30s:hp120/n5/x5 60s:hp120/n0/x6 90s:hp120/n0/x6 120s:hp120/n21/x6 150s:hp119/n9/x5 180s:hp120/n0/x5 210s:hp120/n12/x5 240s:hp120/n0/x6 270s:hp120/n21/x5 300s:hp120/n11/x6 330s:hp120/n0/x2 360s:hp120/n16/x6"
@@ -663,20 +663,20 @@
         "wave": 1,
         "hp": 120,
         "pos": [
-          16,
-          0,
-          27,
+          25,
+          1,
+          39.4,
           -1.5708
         ],
         "level": 1,
         "alive": 6,
         "dead": false,
         "gegner": 6,
-        "gegnerSumme": 224.855,
+        "gegnerSumme": 347.135,
         "pickups": 0,
         "boss": false
       },
-      "bild": "af2ba63b8cfb740a"
+      "bild": "1c5e67a23b8de37e"
     },
     "zoo-gruft": {
       "stand": {
@@ -916,9 +916,9 @@
         "wave": 1,
         "hp": 120,
         "pos": [
-          16,
-          0,
-          27,
+          25,
+          1,
+          39.4,
           -1.5708
         ],
         "level": 1,
@@ -929,7 +929,7 @@
         "pickups": 5,
         "boss": false
       },
-      "bild": "a77f8d57feb75d2f"
+      "bild": "8771796f34af8ea8"
     },
     "zoo-wicht": {
       "stand": {

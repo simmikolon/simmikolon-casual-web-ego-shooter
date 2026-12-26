@@ -175,7 +175,7 @@ export class Gates {
         v = rand(-1.6, 1.6),
         w = rand(-0.3, 0.3);
       const spark = i % 4 === 0;
-      g.parts.spawn(gt.axis === 0 ? gt.x : gt.x + s, 0.06, gt.axis === 0 ? gt.z + s : gt.z, gt.axis === 0 ? v : w, rand(0.4, 1.9), gt.axis === 0 ? w : v, rand(0.3, 0.6), 0.05, spark ? SPARK : DUST, 3, spark ? 1 : 0);
+      g.parts.spawn(gt.axis === 0 ? gt.x : gt.x + s, gt.y + 0.06, gt.axis === 0 ? gt.z + s : gt.z, gt.axis === 0 ? v : w, rand(0.4, 1.9), gt.axis === 0 ? w : v, rand(0.3, 0.6), 0.05, spark ? SPARK : DUST, 3, spark ? 1 : 0);
     }
     g.shake = Math.min(2.5, g.shake + 1.1 / (1 + dist * 0.35));
     g.sfx.gateSlam(gateVol(dist));
@@ -188,7 +188,7 @@ export class Gates {
       if (!due && !this.down(gt)) continue;
       const c = due ? GATE_DUE : GATE_SHUT;
       const k = (due ? 0.35 + 0.35 * Math.sin(time * 22) : 0.62) * (1 - 0.4 * dk);
-      L.add(gt.x, 1.3, gt.z, 4.4, c[0] * k, c[1] * k, c[2] * k);
+      L.add(gt.x, gt.y + 1.3, gt.z, 4.4, c[0] * k, c[1] * k, c[2] * k);
     }
   }
 
@@ -205,10 +205,10 @@ export class Gates {
       for (const i of gt.cells) {
         const cx = i % A.w,
           cz = (i / A.w) | 0;
-        L.sample(cx + 0.5, 0.9, cz + 0.5, tmpL, 0.14);
+        L.sample(cx + 0.5, gt.y + 0.9, cz + 0.5, tmpL, 0.14);
         // quer im Durchgang, in der Mitte der Zelle; der obere Teil steckt im Sturz
-        if (gt.axis === 0) r.world.wallQuad(rect, cx + 0.5, cz, cx + 0.5, cz + 1, raise, top, 0, raise * 32, 32, top * 32, tmpL);
-        else r.world.wallQuad(rect, cx, cz + 0.5, cx + 1, cz + 0.5, raise, top, 0, raise * 32, 32, top * 32, tmpL);
+        if (gt.axis === 0) r.world.wallQuad(rect, cx + 0.5, cz, cx + 0.5, cz + 1, gt.y + raise, gt.y + top, 0, raise * 32, 32, top * 32, tmpL);
+        else r.world.wallQuad(rect, cx, cz + 0.5, cx + 1, cz + 0.5, gt.y + raise, gt.y + top, 0, raise * 32, 32, top * 32, tmpL);
       }
       // die Augenhöhlen des Schädels im Sturz glühen: rot = Weg versperrt, grün = frei
       let eye: RGB = this.down(gt) ? GATE_SHUT : GATE_FREE;
@@ -217,8 +217,8 @@ export class Gates {
         for (const e of [-1, 1]) {
           const a = (e * 2) / 32,
             b = (e * 6) / 32;
-          if (gt.axis === 0) r.world.wallQuad(white, gt.x + side, gt.z + a, gt.x + side, gt.z + b, top + 7 / 32, top + 12 / 32, 1, 1, 3, 3, WHITE, eye, 1);
-          else r.world.wallQuad(white, gt.x + a, gt.z + side, gt.x + b, gt.z + side, top + 7 / 32, top + 12 / 32, 1, 1, 3, 3, WHITE, eye, 1);
+          if (gt.axis === 0) r.world.wallQuad(white, gt.x + side, gt.z + a, gt.x + side, gt.z + b, gt.y + top + 7 / 32, gt.y + top + 12 / 32, 1, 1, 3, 3, WHITE, eye, 1);
+          else r.world.wallQuad(white, gt.x + a, gt.z + side, gt.x + b, gt.z + side, gt.y + top + 7 / 32, gt.y + top + 12 / 32, 1, 1, 3, 3, WHITE, eye, 1);
         }
       }
     }

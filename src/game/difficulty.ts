@@ -121,7 +121,7 @@ export const DIFF_LEGACY = 2;
  * Kontingent, Höchstzahl und Pausen sind überall gleich. Die Zahlen steigen nicht der Reihe nach, weil die Arenen
  * verschieden viel Deckung und Auslauf bieten – was steigt, ist, wie schwer es sich am Ende spielt (npm run balance).
  */
-export const ARENA_GRADE: Record<string, number> = { gruft: 1, krypta: 3.5, beinhaus: 2, stufenstadt: 3, sturmfeste: 3, frostwarte: 3, hoelle: 4.5, labor: 7, klamm: 6 };
+export const ARENA_GRADE: Record<string, number> = { gruft: 1, krypta: 3.5, beinhaus: 5, stufenstadt: 3, sturmfeste: 3, frostwarte: 3, hoelle: 4.5, labor: 7, klamm: 6 };
 /** Je Punkt: Treffer schmerzen so viel mehr, die Brut ist so viel schneller, und gefährliche Arten kommen so viele Wellen früher */
 export const GRADE = { hurt: 0.1, speed: 0.015, early: 0.5 };
 

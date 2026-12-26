@@ -354,7 +354,7 @@ Wie voll es wird, begrenzen zwei Dinge:
 - **Höchstzahl:** In der Arena ist Platz für 18 Monster zugleich (Novize 15,
   Pilger 17, Märtyrer 21) – in jeder Welle, gleich wie groß ihr Kontingent ist.
   Je weitläufiger die Arena, desto mehr: in der Hölle sind es 40 % mehr als in
-  der engen Frostwarte (bevor deren Tore auftauen), in Klosterhof und Glutkrypta 12 bis 14 %. Dort öffnen sich die Pforten auch eher vor einem als im Rücken.
+  der engen Frostwarte (bevor deren Tore auftauen), in den ersten drei Arenen 12 bis 17 %. Dort öffnen sich die Pforten auch eher vor einem als im Rücken.
   Kleinvieh (Irrlichter, Wichte, Blutschwingen, kleine Gallerte) braucht nur einen
   halben Platz. Das gilt für alles, auch für Rotten und Beschworenes. Die ersten
   Wellen nutzen davon nur einen Teil: Welle 1 gut ein Viertel, Welle 4 gut die
@@ -1050,12 +1050,32 @@ Halle der Könige mit dem leeren Thron.
 - Pickups über der Glut lassen sich vom Ufer aus einsammeln.
 - Der Sprung trägt über die Gräben, ohne dass man sich verbrennt.
 
-**Das Beinhaus:** Neun Kammern im Quadrat – in der Mitte der Altarhof, in den
-Ecken vier Höfe mit Beintürmen, dazwischen vier Grüfte unter dem Gewölbe.
-Zwölf Durchgänge verbinden die Nachbarn, und in jedem hängt ein Fallgitter.
-Vor jeder Welle und mit jedem Schub wechseln sie: was unten war, wird
-hochgezogen, dafür fallen andere – die Wege sind immer wieder neu.
+**Das Beinhaus:** Neun Kammern, drei mal drei, auf drei Ebenen – die größte der drei ersten
+Arenen. Zwölf Durchgänge verbinden die Nachbarn, und in jedem hängt ein Fallgitter. Vor jeder
+Welle und mit jedem Schub wechseln sie: was unten war, wird hochgezogen, dafür fallen andere –
+die Wege sind immer wieder neu.
 
+In der Achse liegt der Aufgang: aus der Vorhalle, über deren Tor die Inschrift der Pariser Katakomben
+steht, hinab in den Altarhof und über die Freitreppe hinauf zur Schauseite einer eingestürzten Kirche. Dahinter liegt
+unter freiem Himmel der Chor mit Knochenorgel und Leuchter. Ringsum hat jede Kammer ihr eigenes Gesicht:
+
+| Kammer | Höhe | |
+| --- | --- | --- |
+| Kerzengarten (Nordwesten) | oben | Totenlichter auf ansteigenden Stufen, in der Mitte ein Baum aus Knochen |
+| Riesengrab (Nordosten) | oben, die Grube eins tiefer | man geht zwischen den Rippen eines Riesen hindurch |
+| Mönchsgruft (Westen) | Mitte | Mumien in ihren Nischen, Kisten voller Gebein |
+| Schädelarchiv (Osten) | Mitte | enge Gänge zwischen Regalen mit bemalten Schädeln |
+| Siederei (Südwesten) | Mitte | Kessel, Feuerstelle, Knochen zum Trocknen |
+| Totenwasser (Südosten) | unten | knöcheltief unter Wasser, eine Insel, ein Nachen, treibende Lichter |
+
+- **Die Rose** in der Schauseite zeigt den Stand der Gitter: zwölf Blätter für zwölf Gitter. Von der
+  Freitreppe aus gesehen liegen sie wie auf einer Karte, oben ist Norden. Grün heißt frei, rot versperrt, gelb flackernd: es wechselt gleich.
+  Zwischen den Scherben sieht man den Himmel, und von Süden her scheint der Mond hindurch.
+- **Der Organist** im Chor zieht die Gitter: sobald sich ein Wechsel ankündigt, hebt er den Kopf und
+  spielt, bis sie gefallen sind. Man hört es in der ganzen Arena.
+- Manche Schädel drehen sich nach einem um, auch der des Riesen. Dem Kampf tun sie nichts.
+- Es spiegelt nur der polierte Boden des Chors (Orgel, Leuchter und Mond stehen darin kopf), das
+  Totenwasser und die Pfützen im Altarhof, in denen die Rose steht.
 - Erst sind zwei Gitter unten, ab der zweiten Welle drei, ab der vierten vier.
   Eingesperrt ist man nie: von jeder Kammer führt immer ein Weg in jede andere
   (auch zum Altar, wo der Kern wartet) – nur nicht unbedingt der kurze.
@@ -1748,7 +1768,7 @@ waren nur die Stellen, an denen „endlose Wellen in einer Arena“ fest verdrah
   die Liste der bewegten Lichter kommt nur, was sich regt (Brunnen, Aufzüge, Planeten, Blinklichter).
 - **Spiegelnde Böden** (`ArenaDef.mirrors`): Wo der Boden poliert oder nass ist, zeichnet der Renderer die Karte ein
   zweites Mal, an der Bodenhöhe gespiegelt; welche Kachel wie stark spiegelt, steht in `GLOSS` (`tiles/index.ts`).
-  Karten ohne Spiegel zeichnen wie zuvor. Klosterhof und Glutkrypta nutzen das im Freien (siehe [Technik](#technik)).
+  Karten ohne Spiegel zeichnen wie zuvor. Klosterhof, Glutkrypta und Beinhaus nutzen das im Freien (siehe [Technik](#technik)).
 - **Bot**: In den Arenen kommt jeder Gegner von selbst zu ihm. Im Turm muss er Posten suchen und am Ende zum
   Aufzug gehen – dafür folgt er dem Wegfeld der Karte (`bot.ts`), und der Zeitraffer hängt die Etagen aneinander
   (`dev/sim.ts`).
@@ -1958,6 +1978,8 @@ src/
                    der Uzis und der Sonderwaffen und Rahmen und Glas des Helm-Visiers;
                    kloster.ts: die Kulisse des Klosterhofs (Fenster, Türme, Standbilder, Bäume, Gräber, Leuchter, Raben)
                    krypta.ts: ... und die der Glutkrypta (Könige, Thron, Wächter, Feuerschalen, Maßwerk, Urnen, Echsen)
+                   beinhaus.ts, rose.ts: ... und die des Beinhauses (Leuchter, Organist, Riese, Baum, Kessel; die Rose mit ihren Blättern)
+                   schaedel.ts: der Schädel – ein Körper, aus jeder Richtung und in jeder Größe gezeichnet
                    relief.ts: der Bildhauer dazu – Figuren aus Kugeln, Walzen und Quadern, beleuchtet wie Stein
                    turm.ts: die Sprites des Turmsturms (Kugeln, Schiebetür, Requisiten)
                    verwaltung.ts: ... die des Achtzigerjahre-Büros (Türen, Bäume, Terminals)
@@ -1975,7 +1997,7 @@ src/
     waffen/        was der Spieler im Turm in Händen hält: bank.ts (Zeichner), fleisch.ts und hand.ts (Hände), waffe.ts
                    (Bewegungen), feuer.ts (Mündungsfeuer, Rauch, Hülse), adler.ts und adler-ablauf.ts (die Pistole),
                    adler-doppel.ts und wespe-doppel.ts (mit einer in jeder Hand; was sie teilen: doppel.ts), munition.ts (was man aufhebt)
-    tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (abtei.ts: der Klosterhof; krypta.ts und koenige.ts: die Glutkrypta; turm.ts, verwaltung.ts, forum.ts, erdgeschoss.ts: der Büroturm),
+    tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (abtei.ts: der Klosterhof; krypta.ts und koenige.ts: die Glutkrypta; beinhaus.ts und ossuar.ts: das Beinhaus; turm.ts, verwaltung.ts, forum.ts, erdgeschoss.ts: der Büroturm),
                    Geteiltes in common.ts, die Kachelnummern in ids.ts
   gfx/             Renderer, Shader, Atlas
   game/
@@ -2020,6 +2042,7 @@ src/
                    doors.ts, mist.ts (Nebelklamm: Taschenlampe, Steintüren, Nebel und Nebelflut),
                    scene.ts (Kulisse: Requisiten, Pinguine, die Gestalt unter dem Eis, Fußspuren),
                    yard.ts (Klosterhof: Raben; Ringe im Wasser), newts.ts (Glutkrypta: Glutechsen),
+                   gaffer.ts (Beinhaus: Schädel, die sich umdrehen), orgel.ts (Beinhaus: Organist und Rose),
                    tower.ts (Turmsturm: Posten, Alarm, Schlösser, Lichtschalter, Stromausfall, Treppenhäuser, Aufzug und Fahrt),
                    foyer.ts (Große Halle: Drehtüren, gläserne Aufzüge, Planetenuhr, Lichtbrunnen, Lauflichter,
                    Suchscheinwerfer), rain.ts (Regen über freiem Himmel)

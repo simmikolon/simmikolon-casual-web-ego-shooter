@@ -398,6 +398,13 @@ export interface ArenaDef {
   ravens?: [number, number, number][];
   /** Stellen am Ufer der Glut (x, z), an denen Glutechsen sitzen – siehe mechanics/newts.ts */
   newts?: [number, number][];
+  /**
+   * Schädel, die sich nach dem Spieler umdrehen – siehe mechanics/gaffer.ts: Ort (untere Mitte), Blickrichtung in Ruhe
+   * (Winkel wie bei `start.yaw`) und Höhe in Schritten; `giant` = der des Riesen
+   */
+  gazers?: { x: number; y: number; z: number; yaw: number; h?: number; giant?: boolean }[];
+  /** Die Knochenorgel zieht die Fallgitter: der Organist davor und die Rose, deren zwölf Blätter sie zeigen – siehe mechanics/orgel.ts */
+  organ?: OrganDef;
   /** Es regnet, wo kein Dach ist – ohne Gewitter */
   rain?: boolean;
   /** Kulisse: Requisiten, Lichterketten, ein Leuchtfeuer */
@@ -443,6 +450,18 @@ export interface ArenaDef {
   doorLook?: (x: number, z: number) => DoorLook;
   /** Modus Turmsturm: diese Karte ist eine Etage des Turms – was dort steht, nachrückt und wo es weitergeht */
   tower?: FloorDef;
+}
+
+/** Knochenorgel und Rose (Beinhaus) */
+export interface OrganDef {
+  /** wo der Organist sitzt (untere Mitte) */
+  x: number;
+  y: number;
+  z: number;
+  /** Mündungen der Pfeifen, aus denen es beim Spiel bläst */
+  pipes: [number, number, number][];
+  /** die Rose: Mitte und Breite in Schritten; sie steht quer zur z-Achse, das Bild gilt von Süden her */
+  rose: { x: number; y: number; z: number; w: number };
 }
 
 /** Ein Eissiegel: versperrt einen oder mehrere Durchgänge, bis es bricht. */
