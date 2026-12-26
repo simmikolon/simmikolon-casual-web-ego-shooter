@@ -187,7 +187,12 @@ function reel({ F }) {
   // (der Alb hat drei Arten zuzuschlagen; ist die Mütze fort, fasst er sich an den Kopf und rennt; geblendet hält er sich die Augen zu)
   const jolts = has('taumel') && has('toben') && has('maehen');
   const stares = has('taumel') && has('toben') && has('quer') && !jolts;
-  const tolls = has('taumel') && !flies && !stares && !jolts;
+  const tolls = has('taumel') && has('hoch') && !flies && !stares && !jolts;
+  // (wer nur betäubt taumelt, wie das Gerippe: dazu, was er tut, wenn er nichts zu tun hat)
+  if (has('taumel') && !has('hoch') && !flies) {
+    cells.push((t) => ['taumel', spin(t), Math.floor(t * 11) % F.length('taumel')]);
+    if (has('ruf')) cells.push((t) => ['ruf', spin(t), t % 0.8 < 0.4 ? (t % 1.6 < 0.8 ? 0 : 2) + (Math.floor(t * 18) & 1) : 4 + (t % 0.8 > 0.6 ? 1 : 0)]);
+  }
   if (jolts) {
     const n = (m, k, from = 0, to = F.length(m)) => Math.min(to - 1, from + Math.floor(k * (to - from)));
     const strike = (a, b, d, w, late = 0) => (t) => {
@@ -418,8 +423,8 @@ function contract({ F, name, datei }) {
     for (const m of Object.keys(F.all)) if (/^tod|^hut/.test(m) && !own.includes(`${m}:`)) bad.push(`FALLS.${F.id}.${m} fehlt in bande.ts`);
   }
   // (der Fürst zählt nicht nach Sekunden: Wie lange er ausholt, hängt davon ab, der wievielte er ist – WINDS. Marodeur und Flaschenteufel haben ihre
-  // Zeiten in draw/marodeur.ts)
-  if ((F.all.hieb || F.all.laden || F.all.rolle) && !['fu', 'md', 'te'].includes(F.id) && !mine('STEPS')) bad.push(`STEPS.${F.id} fehlt in bande.ts`);
+  // Zeiten in draw/marodeur.ts, das Gerippe in draw/gerippe.ts)
+  if ((F.all.hieb || F.all.laden || F.all.rolle) && !['fu', 'md', 'te', 'kn'].includes(F.id) && !mine('STEPS')) bad.push(`STEPS.${F.id} fehlt in bande.ts`);
   return bad;
 }
 /** Fingerabdruck aller Bilder, je Bewegung */

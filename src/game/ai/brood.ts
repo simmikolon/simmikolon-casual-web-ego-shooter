@@ -104,7 +104,7 @@ export class Brood {
                           ? rand(0.5, 1.3)
                           : type === 'heavy' || type === 'merc'
                             ? rand(0.8, 1.6)
-                            : type === 'maw'
+                            : type === 'maw' || type === 'rattler'
                               ? rand(0.3, 1)
                               : 0,
       burn: 0,
@@ -114,7 +114,7 @@ export class Brood {
       seed: Math.random() * 6.283,
       gone: false,
       spawnT: def.human ? MAN_ENTER : SPAWN_TIME,
-      dieT: type === 'bat' ? BAT_FALL : def.drawn && type !== 'grunt' && type !== 'brute' && type !== 'spitter' && type !== 'bloater' && type !== 'skull' && type !== 'leaper' && type !== 'imp' && type !== 'pyro' && type !== 'revenant' && type !== 'flayer' && type !== 'ringer' && type !== 'banshee' && type !== 'basilisk' && type !== 'alb' && type !== 'wraith' && type !== 'toad' && type !== 'marauder' && type !== 'familiar' ? MAN_FALL : DIE_TIME,
+      dieT: type === 'bat' ? BAT_FALL : def.drawn && type !== 'grunt' && type !== 'brute' && type !== 'spitter' && type !== 'bloater' && type !== 'skull' && type !== 'leaper' && type !== 'imp' && type !== 'pyro' && type !== 'revenant' && type !== 'flayer' && type !== 'ringer' && type !== 'banshee' && type !== 'basilisk' && type !== 'alb' && type !== 'wraith' && type !== 'toad' && type !== 'marauder' && type !== 'familiar' && type !== 'rattler' ? MAN_FALL : DIE_TIME,
       dashHit: 0,
       mark: null,
       ward: 0,
@@ -445,6 +445,10 @@ export class Brood {
 
         case 'familiar':
           g.marauder.familiar(e, dt, dist, ux, uz, nx, nz, spd, see, level, fast);
+          break;
+
+        case 'rattler':
+          g.rattler.step(e, dt, dist, ux, uz, nx, nz, spd, see, fast);
           break;
 
         case 'pyro':

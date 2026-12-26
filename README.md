@@ -117,7 +117,7 @@ ohne Netz.
 **Seelenschale:** Jeder Kill füllt die Schale (die schmale Leiste unter den
 Kills): Ghul 1 Seele, Irrlicht 0,4, Speier und Blähling 2, Koloss 6, Häscher
 1,5, Schemen 2, Unke und Glöckner 3, ein Marodeur 2 und seine Flaschenteufel
-je 1, Wiedergänger 1,5, Alb 2, Basilisk und Klageweib 3, Schinder und
+je 1, Wiedergänger und Gerippe 1,5, Alb 2, Basilisk und Klageweib 3, Schinder und
 Langfinger 5, Wicht 0,2, Feuerteufel 1, Blutschwinge 0,3, Rippenmaul 3 – Gezeichnete doppelt. Ist sie voll, wartet über dem Altar ein Segen – wer ihn
 holt, wählt wie nach einem Fürsten einen von dreien. So kommt man auch
 zwischen den Blutmonden zu Segen. Jeder weitere kostet mehr, und auf den
@@ -466,6 +466,7 @@ den Wellen die übrige Brut der Gruft – jede Art verlangt eine eigene Antwort:
 | Marodeur | 4 | ein Landsknecht mit Hörnern und Huf (siehe unten). Er hält Abstand, stützt die Muskete auf eine Gabel und zielt eine knappe Sekunde. Dann zischt das Pulver auf der Pfanne: Von da an steht fest, wohin er schießt (16 Leben). Danach muss er laden, und dabei steht er still. Fällt er, zerbricht die Flasche auf seinem Rücken, und zwei Flaschenteufel sind frei: klein, schnell, sie stechen im Sprung (8 Leben) und purzeln wieder weg | beim Zischen einen Haken schlagen, dann hat man gut vier Sekunden. Oder sich hinter die Brut stellen: Seine Kugel trifft auch die. Rückt man ihm auf den Leib, kann er nicht laden, schlägt aber mit dem Kolben zu und tritt. Am besten zündet man ihn an: An seinem Bandelier hängen zwölf Ladungen Pulver |
 | Schemen | 5 | ein leeres Harlekinskostüm, das immer noch tanzt; schwebt langsam, aber geradewegs heran – durch jede Mauer und jedes Gitter. Alle paar Sekunden löst er sich auf und erscheint ein Stück näher. Seine Berührung kostet Leben *und* Rausch (`AUSGEZEHRT!`) | früh erledigen. Solange er in einer Mauer steckt oder sich gerade auflöst, ist er nicht zu treffen – dann greift er aber auch nicht an |
 | Unke | 6 | eine Brunnenkröte mit angewachsener Krone; hält Abstand und speit Galle im hohen Bogen, auch über Glut, Wasser und Kanten hinweg. Ein Ring am Boden zeigt, wo sie aufschlägt; dort bleibt gut fünf Sekunden eine ätzende Pfütze | aus dem Ring laufen und die Pfütze meiden (rund 8 Leben pro Sekunde). Im Sprung kommt man trocken hinüber; in Glut und Wasser verzischt die Galle |
+| Gerippe | 6 | ein Skelett mit Maschinengewehr, schnell und dünn (siehe unten). Es rennt im Bogen, bremst, spannt durch und schießt zehn Kugeln in einem Zug (je 7 Leben, aber mehr als zwei, drei treffen nie). Danach wirft es sich zur Seite, aus dem Fadenkreuz heraus, und rennt weiter | wenn es klackt und die Augen aufglühen: laufen, und zwar weiter in dieselbe Richtung. Der Feuerstoß setzt hinter einem an und holt einen nicht ein – wer umkehrt, läuft hinein. Nach einer Rolle kann es gut vier Sekunden keine zweite: Nach dem nächsten Feuerstoß steht es still, und der Lauf raucht. Dann ist es dran |
 | Glöckner | 7 | ein stummer Mönch mit einem halben Glockenturm auf dem Buckel; greift nie selbst an. Er hält sich im Hintergrund und läutet: ein Ring aus Bronze rollt durch den Raum, und alles, was ihn hört, rennt und schlägt für ein paar Sekunden schneller (es flackert bronzen) | zuerst erledigen – ohne Zuhörer läutet er nicht |
 | Langfinger | 4 | kein Gegner, sondern eine Gelegenheit: alle paar Wellen schleicht ein Kobold mit einem Sack voll Beute herein (`EIN LANGFINGER!`, auf dem Radar blinkt er golden). Wird er bemerkt, rennt er – immer dorthin, wo man nicht ist – und entwischt nach gut zehn Sekunden | erlegen, bevor er im Boden verschwindet: der Sack gibt einen Kern, ein Herz, oft eine Kraftgabe und reichlich Punkte. Zum Blutmond kommt er nie |
 
@@ -929,7 +930,26 @@ geschnappt, der andere den Korken und den Ladestock. Im Zickzack rennen sie hera
 kichern und stechen im Sprung zu. Haben sie getroffen, schlagen sie einen Purzelbaum zurück. An der Luft halten sie sich nicht:
 Mancher trocknet im Sterben ein wie ein Regenwurm.
 
-Der neunzehnte ist **das Rippenmaul**:
+Der neunzehnte ist **das Gerippe** (`?zoo=gerippe`), ab Welle 6. Mehr ist nicht dran: Knochen, ein paar nasse Fetzen Fleisch an
+Rippen, Becken und Beinen, ein blanker Schädel und ein Maschinengewehr, das es nicht mehr loslässt. Der Brustkorb ist
+ein leerer Käfig, durch die Rippen sieht man ins Schwarze und auf das Rückgrat. Hinten im Schädel klafft das
+Loch, an dem es gestorben ist, und darin glimmt es. In den Augenhöhlen brennt es rot, und das sieht man noch am anderen
+Ende der Arena, auch wenn man sonst nichts sieht.
+
+- **Es rennt** im Bogen, weit vorgebeugt, und klappert dabei. Die Beine laufen, wohin sie wollen, Schädel und Lauf bleiben beim
+  Spieler, und unter der Waffe schlenkert der Patronengurt. Kehrt es um, wirft es sich im Lauf herum. Stehen bleibt es nur zum Schießen.
+- **Man hört, wann es schießt:** Es rutscht in den Stand, reißt die Waffe herum und spannt durch. Dabei glühen die Augen auf.
+  Eine gute halbe Sekunde später rüttelt der Feuerstoß das ganze Skelett durch, und die Hülsen fliegen. Kommen mehrere, legen sie
+  nacheinander an, nie zugleich.
+- **Wirft es sich zur Seite,** sieht man das Skelett einmal ganz herum: Schulter, Rücken, Fersen, und schon rennt es wieder. Es rollt
+  dorthin, wo man gerade nicht hinzielt, aber nicht in Mauern und nicht in die Glut. Treffen kann man es dabei trotzdem.
+- **Unter Kugeln splittert es,** und bei halbem Leben fliegt der Unterkiefer davon. Das letzte Fleisch reißt ab, zwei Rippen
+  brechen, und über dem linken Auge ist ein Loch. Wer es betäubt, sieht jeden Knochen einzeln schlottern.
+- **Es fällt auseinander.** In der Rolle erwischt immer, sonst oft: Die Knochen rutschen einzeln zu einem Haufen zusammen, der Schädel
+  obenauf, und das Maschinengewehr liegt daneben. Mal wirft der Treffer es einfach um, mal sinkt es auf die Knie, und der Kopf nickt vornüber und
+  fällt. Trifft man es im Feuerstoß, schießt der Rest noch eine Weile weiter – ohne Kopf, in die Luft.
+
+Der zwanzigste ist **das Rippenmaul**:
 
 | Monster | ab Welle | Eigenheit | Antwort |
 | --- | --- | --- | --- |
@@ -1023,6 +1043,7 @@ kommen nur gebündelt, und nie dieselbe Rotte zweimal hintereinander.
 | Spuk | 6 | – | drei Schemen, jeder von einer anderen Seite |
 | Geläut | 7 | Glöckner | vier Ghule |
 | Verlorener Haufen | 8 | Marodeur | ein Marodeur und ein Ghul |
+| Trommelfeuer | 9 | Gerippe | zwei Gerippe |
 | Prozession | 10 | Koloss | ein Glöckner, zwei Ghule |
 | Grabwache | 6 | Wiedergänger | drei Wiedergänger |
 | Albdruck | 9 | – | drei Albe, jeder von einer anderen Seite |
@@ -1751,7 +1772,8 @@ Größen. Eins entsteht erst, wenn man es zum ersten Mal sieht (rund 1 ms), und 
 (`Renderer.addSprite`; beim ersten Mal verdoppelt der seine Höhe) – der Start wird nicht langsamer, und das Grundspiel
 merkt davon nichts. **Wie man die nächste Figur baut, steht Schritt für Schritt in
 [`docs/gegner-bauen.md`](docs/gegner-bauen.md)**; `npm run figur` ist die Werkstatt dazu (Vorlage, Bilderbögen, GIFs, Szenen
-aus dem Spiel, Prüfung).
+aus dem Spiel, Prüfung). Wie viel Detail ein Gegner mindestens haben muss, steht in
+[`.claude/rules/gegner-qualitaet.md`](.claude/rules/gegner-qualitaet.md); Claude Code lädt die Datei von selbst, sobald es an Figuren arbeitet.
 
 Auch die Waffen und die Hände des Spielers sind gebaut, nicht gemalt (`src/art/waffen/`): Flächen und ein Handskelett, in
 denselben groben Pixeln. Wie man die nächste Waffe baut, steht in **[`docs/waffen-bauen.md`](docs/waffen-bauen.md)**;
@@ -2053,7 +2075,7 @@ src/
   klang/           Klänge, die eine eigene Datei haben: pistole.ts, flinte.ts, mp.ts, munition.ts, ghul.ts, koloss.ts,
                    rippenmaul.ts, speier.ts, blaehling.ts, irrlicht.ts, haescher.ts, wicht.ts, feuerteufel.ts, blutschwinge.ts,
                    wiedergaenger.ts, schinder.ts, gloeckner.ts, klageweib.ts, basilisk.ts, alb.ts, schemen.ts (samt Spieluhr), unke.ts, fuerst.ts,
-                   marodeur.ts (Pfanne, Muskete, jeder Handgriff beim Laden, die Flasche), flaschenteufel.ts
+                   marodeur.ts (Pfanne, Muskete, jeder Handgriff beim Laden, die Flasche), flaschenteufel.ts, gerippe.ts
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu die Modelle
                    der Uzis und der Sonderwaffen und Rahmen und Glas des Helm-Visiers;
                    kloster.ts: die Kulisse des Klosterhofs (Fenster, Türme, Standbilder, Bäume, Gräber, Leuchter, Raben)
@@ -2073,6 +2095,7 @@ src/
                    klageweib.ts (samt Schleier und Schrei), basilisk.ts (kein Skelett, sondern ein Weg; wird zu Stein),
                    alb.ts (samt Sternenmantel, Wecker und Mütze), schemen.ts (drei Masken, jede Bewegung dreimal), unke.ts (eigenes Skelett: eine Hocke mit Händen; samt Galle und Brut),
                    marodeur.ts (zwei Röcke; Muskete, Gabel, Ladestock, Flasche), flaschenteufel.ts (drei Kopfbedeckungen),
+                   gerippe.ts (offener Brustkorb aus einzelnen Rippen, Schädel mit Gebiss, Maschinengewehr mit Gurt; zerfällt in Stücke),
                    fuerst.ts (die neun Fürsten: ein Leib, neun Gestalten, jede Bewegung neunmal; samt Flüchen), tuch.ts (Tücher, die der Leib ausbeult: Klageweib, Alb und Schemen),
                    rippenmaul.ts (samt Schlacke): ... und die aus den Arenen;
                    vorlage.ts: die Vorlage für neue Figuren (nicht im Spiel)
@@ -2131,6 +2154,7 @@ src/
     ai/            die Gegner-KI, je Art eine Klasse mit Zustand, Konstanten und Verhalten
                    (Game hält sie als game.alb, game.lord …): foot.ts (Fußvolk: Ghul, Koloss,
                    Wiedergänger, Wicht, Irrlicht, Speier, Blähling), leaper.ts (Häscher), marauder.ts (Marodeur und Flaschenteufel),
+                   rattler.ts (Gerippe: Feuerstoß und Rolle),
                    wraith.ts (Schemen), toad.ts (Unke, ihre Galle und deren Pfützen), ringer.ts
                    (Glöckner), thief.ts (Langfinger), alb.ts, basilisk.ts, banshee.ts (Klageweib),
                    flayer.ts (Schinder und Haken), pyro.ts (Feuerteufel), bat.ts (Blutschwingen), maw.ts (Rippenmaul),
@@ -2144,7 +2168,7 @@ src/
                    Feuerbälle), theme.ts (Farbstimmung samt Blutmond und Finsternis),
                    bande.ts (gezeichnete Figuren – die Bande im Turm, Ghul, Koloss, Speier, Blähling, Irrlicht, Häscher, Wicht,
                    Feuerteufel und Rippenmaul: welches Bild einer zeigt, Schritt, Streife, die Toten, der Feuerball im Flug),
-                   marodeur.ts (dasselbe für den Marodeur und seine Flaschenteufel)
+                   marodeur.ts (dasselbe für den Marodeur und seine Flaschenteufel), gerippe.ts (... und für das Gerippe, samt seinen Augen)
     helm.ts        Helm-Visier: Sitz und Federung der Brille, Bewegungsunschärfe,
                    Sprünge im Glas, Blut, das daran herunterläuft und trocknet
     particles.ts   Partikel
@@ -2309,6 +2333,12 @@ Gruft, Krypta, Beinhaus, Sturmfeste und Hölle, mit dem schwachen und dem starke
 Umbau der ersten drei Arenen dort noch einmal je 648 mit dem schwachen. Bei der längsten Messreihe jeder Arena lag der Unterschied
 innerhalb der Streuung; kürzere (48 bis 72 Partien) schlugen mal nach oben, mal nach unten aus. Der Bot hört allerdings das
 Zischen nicht: Er stößt sich erst zur Seite, wenn die Kugel schon fliegt. Die Werte stehen in `ENEMIES` (`src/game/data/enemies.ts`), die Kugel, das Laden und das Pulver oben in `src/game/ai/marauder.ts`.
+
+Das Gerippe kommt zusätzlich und macht das Spiel trotzdem nicht messbar schwerer. Über alle neun Arenen schaffte der schwache
+Schütze 7,8 Wellen ohne und 7,7 mit ihm (je 432 Partien), der starke 11,0 und 10,7 (je 288). Der Anteil der Partien, die vor
+dem Ende der achten Welle endeten, stieg von 53 auf 55 % (±3) und von 8 auf 11 % (±2), beides innerhalb der Streuung. Klamm und
+Frostwarte, die dabei am weitesten auseinanderlagen, unterschieden sich in einer zweiten Messung gar nicht mehr (je 72 Partien).
+Auch hier hört der Bot nicht, wenn es durchspannt. Die Werte stehen in `ENEMIES`, Feuerstoß und Rolle oben in `src/game/ai/rattler.ts`.
 
 Ein Schwierigkeitsgrad ist eine Zeile in `DIFFICULTIES`
 (`src/game/difficulty.ts`): Leben und Lebenslichter zu Beginn, dazu Faktoren
@@ -2493,7 +2523,7 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   in der Nebelklamm gleich die Nebelflut steigen (`&nebel=30`: sie steht 30
   Sekunden)
 - `&nur=toad` – nur diese Art kommt als Nachschub (`leaper` = Häscher,
-  `wraith` = Schemen, `toad` = Unke, `ringer` = Glöckner, `marauder` = Marodeur,
+  `wraith` = Schemen, `toad` = Unke, `ringer` = Glöckner, `marauder` = Marodeur, `rattler` = Gerippe,
   `revenant` = Wiedergänger, `alb`, `basilisk`, `banshee` = Klageweib,
   `flayer` = Schinder, `imp` = Wicht, `pyro` = Feuerteufel, `bat` =
   Blutschwinge, `maw` = Rippenmaul, ebenso `grunt`, `skull`, `spitter`, `bloater`, `brute`);
@@ -2501,7 +2531,7 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   lässt Arten weg (`thief` = kein Langfinger); `&dieb` schickt sofort einen
   Langfinger, `&rotte=wache` eine Rotte (`meute`, `wache`, `spuk`, `gelaeut`,
   `haufen`, `zug`, `grab`, `albdruck`, `tanz`, `gericht`, `gewimmel`, `brand`,
-  `schwarm`, `schlachtbank`; ohne Namen irgendeine)
+  `schwarm`, `schlachtbank`, `trommel`; ohne Namen irgendeine)
 - `&kern=saw` – nur noch dieser Kern (`split`, `arc`, `burn`, `frost`, `blast`,
   `ghost`, `saw`, `pull`); mit `?bot` und `?zoo` ist er gleich geladen
 - `&waffe=rocket` – nur noch diese Sonderwaffe (`shotgun`, `chainsaw`,
@@ -2511,7 +2541,7 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   Unke, Glöckner, der Marodeur mit seinen beiden Flaschenteufeln und der Langfinger; `?zoo=grauen`: Wiedergänger – einer
   davon als Haufen Gebein –, Alb (enttarnt), Basilisk, Klageweib und Schinder; `?zoo=wichte`: ein
   Rudel Wichte und zwei Feuerteufel; `?zoo=schwarm`: sechs Blutschwingen – drei im Kreisen,
-  eine im Schrei, eine im Sturz, eine benommen; `?zoo=ghul`, `?zoo=koloss`, `?zoo=speier`, `?zoo=blaehling`, `?zoo=irrlicht`, `?zoo=haescher`, `?zoo=wicht`, `?zoo=feuerteufel`, `?zoo=blutschwinge`, `?zoo=wiedergaenger`, `?zoo=schinder`, `?zoo=gloeckner`, `?zoo=klageweib`, `?zoo=basilisk`, `?zoo=alb`, `?zoo=schemen`, `?zoo=unke`, `?zoo=marodeur`, `?zoo=flaschenteufel`, `?zoo=rippenmaul`: einer davon in allen
+  eine im Schrei, eine im Sturz, eine benommen; `?zoo=ghul`, `?zoo=koloss`, `?zoo=speier`, `?zoo=blaehling`, `?zoo=irrlicht`, `?zoo=haescher`, `?zoo=wicht`, `?zoo=feuerteufel`, `?zoo=blutschwinge`, `?zoo=wiedergaenger`, `?zoo=schinder`, `?zoo=gloeckner`, `?zoo=klageweib`, `?zoo=basilisk`, `?zoo=alb`, `?zoo=schemen`, `?zoo=unke`, `?zoo=marodeur`, `?zoo=flaschenteufel`, `?zoo=gerippe`, `?zoo=rippenmaul`: einer davon in allen
   Bewegungen; `?zoo=fuerst`: ebenso der Fürst, alle paar Sekunden ein anderer der neun; `?zoo=lord`: zum Zoo dazu der Fürst,
   `?zoo=male`: jedes mit einem Mal, `?zoo=glut`: Glutsäulen in vier Stadien,
   `?zoo=blitz`: die Male der Blitze in vier Stadien,
@@ -2573,7 +2603,7 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   `feuer` (geworfene Feuerbälle / davon in die Brut gegangen / Monster, die
   einer auf der Stelle erschlug), `sturz` (Sturzflüge der Blutschwingen / Bisse
   / im Sturz abgefangene), `marodeur` (Schüsse / Kugeln, die in die Brut gingen / vom eigenen
-  Pulver zerrissene / befreite Flaschenteufel),
+  Pulver zerrissene / befreite Flaschenteufel), `gerippe` (Feuerstöße / Rollen / wie oft es danach stehen blieb),
   `schaden` (eingesteckter Schaden je Quelle: die Art des Monsters oder des
   Geschosses – `curse` sind die Flüche des Fürsten, `knall` platzende
   Blählinge, `haken` der Haken des Schinders, `wail` der Klageschrei, `fire`

@@ -53,6 +53,7 @@ import { Bat, BAT_STOOP } from './ai/bat';
 import { DOWN_GRACE, Foot } from './ai/foot';
 import { Gang } from './ai/gang';
 import { Maw } from './ai/maw';
+import { Rattler } from './ai/rattler';
 import { Shots } from './ai/shots';
 import { Lord } from './ai/lord';
 import { Pact } from './ai/pact';
@@ -453,6 +454,7 @@ export class Game {
   /** die Bande: Schläger, Schütze, Söldner, Gardist, Brecher – und wer von ihnen auf Posten steht */
   readonly gang = new Gang(this);
   readonly maw = new Maw(this);
+  readonly rattler = new Rattler(this);
   readonly shots = new Shots(this);
   readonly squads = new Squads(this);
   readonly brood = new Brood(this);
@@ -1182,7 +1184,7 @@ export class Game {
     this.parts.burst(e.x, cy, e.z, big ? 14 : 5, WHITE, 3, 0.35, 0.05, 2);
     const splats = big ? 5 : d.minor ? 1 : 2;
     for (let i = 0; i < splats; i++) {
-      this.addDecal(e.x + rand(-0.5, 0.5) * d.w, e.z + rand(-0.5, 0.5) * d.w, rand(0.45, 0.95) * (big ? 1.5 : 1), e.type === 'pyro' ? SOOT : e.type === 'revenant' ? GRIT : e.type === 'banshee' ? WEPT : e.type === 'alb' ? DREAMT : e.type === 'toad' ? DREGS : d.drawn && e.type !== 'spitter' && e.type !== 'bloater' && e.type !== 'skull' && e.type !== 'wraith' && e.type !== 'familiar' ? STAIN : d.gore);
+      this.addDecal(e.x + rand(-0.5, 0.5) * d.w, e.z + rand(-0.5, 0.5) * d.w, rand(0.45, 0.95) * (big ? 1.5 : 1), e.type === 'pyro' ? SOOT : e.type === 'revenant' || e.type === 'rattler' ? GRIT : e.type === 'banshee' ? WEPT : e.type === 'alb' ? DREAMT : e.type === 'toad' ? DREGS : d.drawn && e.type !== 'spitter' && e.type !== 'bloater' && e.type !== 'skull' && e.type !== 'wraith' && e.type !== 'familiar' ? STAIN : d.gore);
     }
     this.flashes.push({ x: e.x, y: cy, z: e.z, radius: big ? 7 : 3.6, col: d.gore, t: 0, life: big ? 0.45 : 0.22, ball: 0 });
     this.spurt(e.x, cy, e.z, big ? 2.2 : d.minor ? 0.45 : 1, d.gore);

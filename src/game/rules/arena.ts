@@ -157,6 +157,8 @@ export class ArenaRules extends Rules {
     if (w >= 5 && has('wraith') < Math.min(5, 1 + w / 4)) opts.push(['wraith', 0.9 + w * 0.04]);
     if (w >= 6 && has('brute') < 1 + w / 6) opts.push(['brute', 0.3 + w * 0.03]);
     if (w >= 6 && has('toad') < Math.min(3, 1 + w / 7)) opts.push(['toad', 0.8 + w * 0.03]);
+    // das Gerippe: erst eines, damit man das Spannen heraushört, später bis zu vier
+    if (w >= 6 && has('rattler') < (w >= 14 ? 4 : w >= 11 ? 3 : w >= 8 ? 2 : 1)) opts.push(['rattler', 1 + w * 0.03]);
     if (w >= 7 && has('ringer') < (w >= 12 ? 2 : 1)) opts.push(['ringer', 0.5]);
     // das Grauen: erst die Wiedergänger, dann nach und nach, was schlimmer ist
     if (w >= 5 && has('revenant') < Math.min(5, 1 + w / 4)) opts.push(['revenant', 1.1 + w * 0.03]);
