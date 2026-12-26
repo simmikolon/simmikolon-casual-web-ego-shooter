@@ -24,6 +24,9 @@ export interface Spot {
   z: number;
 }
 
+/** Eine Einblendung: Titel in seiner Farbe, darunter eine Zeile, so lange (s) */
+export type Hint = Game['introQueue'][number];
+
 export abstract class Rules {
   /** Was Gegner fallen lassen (ohne das Arsenal der Gruft keine Kerne) */
   readonly loot: Loot;
@@ -37,6 +40,13 @@ export abstract class Rules {
   // ---------------------------------------------------------------- Ablauf
   // (Eine Welle führt die Regie, ai/director.ts: Schübe, Druck, Gedränge. Was in ihr kommt und was zwischen zwei
   // Wellen geschieht, steht hier.)
+
+  /**
+   * Ein Mensch beginnt die Partie (Bot, Zoo und Zeitraffer nicht: für sie geht es sofort los). `time`: so lange (s) darf er
+   * erst ankommen; `hints`: was dabei nacheinander eingeblendet wird. Im Turm geschieht nichts – dort ahnen die Posten noch
+   * nichts, man hat also ohnehin Zeit.
+   */
+  prelude(_time: number, _hints: readonly Hint[]): void {}
 
   /** Einmal, wenn die Partie gebaut wird – die Arena steht schon, der Spieler auch */
   init(): void {}

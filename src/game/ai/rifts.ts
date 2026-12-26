@@ -89,8 +89,8 @@ export class Rifts {
     const A = g.arena;
     const px = g.x,
       pz = g.z;
-    // die ersten Sekunden nah genug, damit sofort etwas passiert
-    const early = g.time < 6;
+    // zu Beginn der ersten Welle nah genug, damit gleich etwas passiert
+    const early = g.time < 6 + g.director.lead;
     const min = early ? 5 : RIFT_MIN,
       max = early ? 11 : RIFT_MAX;
     // Erst alle Zellen im rechten Abstand sammeln (würfeln allein trifft in weiten Arenen oder hinter

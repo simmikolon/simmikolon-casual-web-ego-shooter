@@ -44,6 +44,8 @@ export class Director {
   phase: Phase = 'rest';
   /** Pause: so lange noch */
   restT = 0;
+  /** Ankunft: so lange (s) war es still, ehe die erste Welle begann (0: sie begann sofort) */
+  lead = 0;
 
   /** Sekunden seit Beginn der Welle */
   private waveT = 0;

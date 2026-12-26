@@ -15,6 +15,7 @@ import { MENU_START, PAUSE_RESUME, type Mode } from '../hud';
 import type { Input } from '../input';
 import { testArms } from '../dev/switches';
 import { params } from '../params';
+import { arrive } from './arrival';
 import { ChoiceMenu } from './menus/choice';
 import { SettingsMenu } from './menus/settings';
 import { Progress } from './progress';
@@ -195,6 +196,7 @@ export class App {
       return;
     }
     this.fresh();
+    arrive(this);
     // jede Partie beginnt damit, dass man den Helm aufsetzt
     this.helm.reset();
     this.mode = 'playing';

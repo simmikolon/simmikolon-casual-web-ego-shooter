@@ -338,6 +338,7 @@ in die nächste Welle mit.
 
 | Abschnitt | was geschieht |
 | --- | --- |
+| Ankunft | nur zu Beginn einer Partie: fünf Sekunden Stille (`DIE BRUT KOMMT IN 5`), im Bild stehen der Name der Arena und was an ihr anders ist. In den ersten drei Partien sind es acht Sekunden, und Hinweise zeigen Steuerung, Sprung und den violetten Dunst der Brutpforten. Bot, Zoo und `?sim` überspringen sie |
 | Auftakt | das Banner (`WELLE 3`), zweieinhalb Sekunden Zeit, dann treten die Ersten an |
 | Schübe | das Kontingent kommt in zwei oder drei Schüben, dazwischen ein Tal von ein paar Sekunden, in dem nichts nachkommt. Jeder neue Schub bringt einen Kern an den Altar und frische Schutzsiegel |
 | Ausklang | der Nachschub ist versiegt. Die letzten drei stehen hell auf dem Radar (`NOCH 2 GEGNER`), verlieren die Fährte nicht und laufen schneller; wer sich trotzdem nicht blicken lässt, tritt nach 14 Sekunden an einer Pforte in der Nähe neu an |
@@ -2059,7 +2060,7 @@ src/
     picture.ts     ein Bild zeichnen: Kamera, Welt, Helm, HUD (Werte dafür: ui.ts), Nachbearbeitung
     ambience.ts    der Klang der Arena: Wasser, Sturm, Glut, Labor, Nebel
     settings.ts    Einstellungen: Regler und Schalter
-    progress.ts    Bestwerte und freigeschaltete Arenen; lore.ts: welche Ersthinweise schon kamen
+    progress.ts    Bestwerte und freigeschaltete Arenen; lore.ts: welche Ersthinweise schon kamen; arrival.ts: die Ankunft
     store.ts       was der Browser sich merkt (localStorage)
   bot.ts           der Autopilot (?bot, ?sim)
   dev/             Hilfen zum Testen: switches.ts (Schalter der Adresse, die an der Partie drehen),

@@ -1156,7 +1156,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       const dw = Math.round(30 * dashK);
       if (dw > 0) hud.fill(21, H - 37, dw, 2, dashReady ? CYAN : [0.3, 0.5, 0.6], dashReady ? 0.6 : 0.1);
       // in den ersten Sekunden steht die Taste dabei
-      if (g.time < 14 && g.dashes === 0) hud.text(ui.pad ? 'A' : 'SHIFT', moved ? 21 : 56, moved ? H - 48 : H - 40, 1, Math.floor(ui.clock * 2) & 1 ? CYAN : LAV, 0, 0.3);
+      if (g.time < 14 + g.director.lead && g.dashes === 0) hud.text(ui.pad ? 'A' : 'SHIFT', moved ? 21 : 56, moved ? H - 48 : H - 40, 1, Math.floor(ui.clock * 2) & 1 ? CYAN : LAV, 0, 0.3);
     }
 
     // ---- Raureif (über dem Sprung): so lange ist die Brut noch erstarrt

@@ -13,7 +13,7 @@ import * as W from '../data/waves';
 import { BAT_FROM } from '../ai/bat';
 import { Pact } from '../ai/pact';
 import { THIEF_FROM } from '../ai/thief';
-import { Rules, type Spot } from './rules';
+import { Rules, type Hint, type Spot } from './rules';
 import { Souls } from './souls';
 
 export class ArenaRules extends Rules {
@@ -40,6 +40,19 @@ export class ArenaRules extends Rules {
 
   // ---------------------------------------------------------------- Die Welle
 
+  /** Ankunft: es ist noch still. Im Bild stehen der Name der Arena und was an ihr anders ist. */
+  override prelude(time: number, hints: readonly Hint[]): void {
+    const g = this.g;
+    const { def } = g.arena;
+    g.director.lead = g.director.restT = time;
+    g.banner = def.name;
+    g.bannerCol = WHITE;
+    g.bannerSub = def.tip ?? 'ÜBERLEBE WELLE UM WELLE';
+    g.bannerSubCol = def.tipCol ?? WHITE;
+    g.bannerT = time;
+    g.introQueue.push(...hints);
+  }
+
   /** Die nächste Welle beginnt: Kontingent, Banner, Vorzeichen; dazu stellt sie Sonderwaffe, Langfinger und Rotten. */
   nextWave(): void {
     const g = this.g;
@@ -65,13 +78,13 @@ export class ArenaRules extends Rules {
     g.bannerSubCol = BLOOD;
     g.bannerT = 2.6;
     const def = g.arena.def;
-    if (g.wave === 1 && def.tip) {
-      // was an dieser Arena anders ist, steht gleich unter der ersten Welle
+    if (g.wave === 1 && def.tip && !D.lead) {
+      // was an dieser Arena anders ist, steht gleich unter der ersten Welle (nach einer Ankunft stand es schon da)
       g.bannerSub = def.tip;
       g.bannerSubCol = def.tipCol ?? WHITE;
       g.bannerT = 4.5;
     }
-    if (g.wave > 1) g.sfx.wave();
+    if (g.wave > 1 || D.lead) g.sfx.wave();
     this.armIn = 0;
     if (g.wave >= W.ARM_FROM) this.layArm();
     // jede dritte Welle steht unter einem Vorzeichen
