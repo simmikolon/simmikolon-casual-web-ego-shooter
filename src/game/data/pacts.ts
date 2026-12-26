@@ -31,7 +31,7 @@ export const PACTS: Record<PactId, PactDef> = {
   glass: { name: 'BLÖSSE', desc: 'TREFFER SCHMERZEN 30% MEHR', col: [1, 0.4, 0.5], from: 2, hurt: 1.3 },
   dearth: { name: 'DÜRRE', desc: 'DIE BRUT LÄSST KEINE HERZEN FALLEN', col: [0.9, 0.8, 0.5], from: 2, dearth: true },
   host: { name: 'ÜBERMACHT', desc: 'ES KOMMEN DOPPELT SO VIELE', col: [0.95, 0.35, 1], from: 3, hard: true, flow: 2, pace: 1.5 },
-  brutes: { name: 'KOLOSSE', desc: 'JEDER SCHUB BRINGT DREI KOLOSSE', col: [1, 0.3, 0.25], from: 5, hard: true, brutes: 3 },
+  brutes: { name: 'KOLOSSE', desc: 'IMMER WIEDER DREI KOLOSSE DAZU', col: [1, 0.3, 0.25], from: 5, hard: true, brutes: 3 },
   marks: { name: 'MALE', desc: 'JEDES ZWEITE MONSTER IST GEZEICHNET', col: [0.6, 0.55, 1], from: 5, hard: true, marks: 0.5 },
 };
 export const PACT_IDS = Object.keys(PACTS) as PactId[];

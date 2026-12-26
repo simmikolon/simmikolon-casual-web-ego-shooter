@@ -21,7 +21,7 @@ export function arrive(app: App): void {
   const half = ARRIVAL_TIME_NEW / 2;
   const hints: Hint[] = [
     { title: 'LAUFEN UND ZIELEN', tip: touch ? 'LINKS LÄUFST DU - RECHTS ZIELST UND FEUERST DU' : pad ? 'MIT DEN STICKS - RT FEUERT' : 'WASD UND MAUS - LINKSKLICK FEUERT', col: CYAN, time: half },
-    { title: 'SPRUNG', tip: (touch ? 'KNOPF RECHTS' : pad ? 'A' : 'SHIFT') + ' - IM SPRUNG TRIFFT DICH NICHTS', col: CYAN, time: half },
+    { title: 'SCHUB', tip: (touch ? 'KNOPF RECHTS' : pad ? 'A' : 'SHIFT') + ' - NICHTS TRIFFT DICH, UND DU RAMMST, WER IM WEG STEHT', col: CYAN, time: half },
     // (steht da, wenn der erste Dunst aufsteigt)
     { title: 'VIOLETTER DUNST', tip: 'DORT KOMMT DIE BRUT HERVOR - DAS RADAR ZEIGT DIE STELLEN', col: RIFT, time: 4.5 },
   ];

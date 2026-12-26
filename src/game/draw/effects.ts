@@ -109,11 +109,13 @@ export function drawRings(g: Game, r: Renderer): void {
 export function drawFlashes(g: Game, r: Renderer, rx: number, rz: number): void {
   for (const f of g.flashes) {
     const k = f.t / f.life;
+    // (im Schub steht man mitten in den Blitzen derer, die man erschlägt: dann bleiben sie matt)
+    const near = g.dash.rush > 0 ? Math.max(0.12, Math.min(1, (Math.hypot(f.x - g.x, f.z - g.z) - 0.6) / 2.4)) : 1;
     if (f.ball > 0) {
       r.add.disc(rx, rz, f.x, f.y, f.z, f.ball * (0.5 + k * 0.9), f.col[0], f.col[1], f.col[2], (1 - k) * 1.2);
       r.add.disc(rx, rz, f.x, f.y, f.z, f.ball * (0.25 + k * 0.5), 1, 0.95, 0.7, (1 - k) * 1.2);
     } else {
-      r.add.disc(rx, rz, f.x, f.y, f.z, 0.3 + k * 0.5, f.col[0], f.col[1], f.col[2], (1 - k) * 0.8);
+      r.add.disc(rx, rz, f.x, f.y, f.z, 0.3 + k * 0.5, f.col[0], f.col[1], f.col[2], (1 - k) * 0.8 * near);
     }
   }
 }

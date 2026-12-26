@@ -2,9 +2,9 @@
 // Schalter seines Könnens (?sim&turn, noise, cores, alt, dash) und seltene Lagen: am Haken, mitten in der Glut ohne
 // Ausweg, in einer Laserschranke, beim Sprung in Glut oder Schranke. Jede Eingabe, die er gibt, geht in den Ablauf ein
 // (spiel.update, siehe diff-lauf.mjs) – auch in ?sim, vom ersten Schritt an.
-import { bis, gilt, ruhe, trupp } from './lib/trupp.mjs';
+import { bis, gilt, LADEN, ruhe, SCHUB, SCHUEBE, sperren, trupp } from './lib/trupp.mjs';
 
-const watch = ['dashT', 'dashCool', 'discharge.count', 'flayer.hooks.length', 'arms.kind', 'arms.out'];
+const watch = ['dash.t|dashT', 'dash.cool|dashCool', 'discharge.count', 'flayer.hooks.length', 'arms.kind', 'arms.out'];
 const START = ['frames', 20, 20];
 const tu = (js) => ['eval', `(g, h) => { ${js} return 0; }`];
 /** Partien im Zeitraffer: das Ergebnis steht in der Konsole, der Ablauf zählt jeden Schritt */
@@ -27,7 +27,7 @@ export default [
     name: 'bot: am Haken',
     url: '?arena=gruft&bot',
     watch,
-    steps: [START, ['eval', ruhe], ['eval', trupp([['flayer', 7, 0, 'e.fuse = 0;']])], tu('g.dashCool = 1e9;'), ['eval', bis('g.flayer.hooked', 900)], tu('g.dashCool = 0;'), ['frames', 3, 1], ['eval', gilt('g.dashes > 0')], ['frames', 60, 20]],
+    steps: [START, ['eval', ruhe], ['eval', trupp([['flayer', 7, 0, 'e.fuse = 0;']])], tu(sperren('1e9')), ['eval', bis('g.flayer.hooked', 900)], tu(LADEN), ['frames', 3, 1], ['eval', gilt(`${SCHUEBE} > 0`)], ['frames', 60, 20]],
   },
   {
     // aus der Glut hinaus: zum nächsten festen Boden – und wenn ringsum keiner ist, läuft er, wie er wollte
@@ -48,16 +48,16 @@ export default [
     // im Gedränge am Rand der Glut: erst sucht er eine sichere Richtung, dann entscheidet sich, ob er in sie springt
     name: 'bot: Sprung am Rand der Glut',
     url: '?arena=krypta&bot',
-    watch: [...watch, 'dashes'],
+    watch: [...watch, 'dash.count|dashes'],
     steps: [
       START,
       ['eval', ruhe],
       ...Array.from({ length: 12 }, (_, i) => [
-        ['eval', `(g) => { const A = g.arena; const rand = []; for (let z = 1.5; z < A.h - 1; z++) for (let x = 1.5; x < A.w - 1; x++) if (!A.collides(x, z, 0.5) && !A.inLava(x, z) && (A.inLava(x + 1, z) || A.inLava(x, z + 1))) rand.push([x, z]); const [x, z] = rand[Math.floor((${i} * rand.length) / 12)]; g.enemies.length = 0; g.dashT = g.dashCool = 0; g.place(x, z, ${i} * 0.9); return [x, z]; }`],
+        ['eval', `(g) => { const A = g.arena; const rand = []; for (let z = 1.5; z < A.h - 1; z++) for (let x = 1.5; x < A.w - 1; x++) if (!A.collides(x, z, 0.5) && !A.inLava(x, z) && (A.inLava(x + 1, z) || A.inLava(x, z + 1))) rand.push([x, z]); const [x, z] = rand[Math.floor((${i} * rand.length) / 12)]; g.enemies.length = 0; if (typeof g.dash === 'function') g.dashT = 0; else g.dash.t = 0; ${LADEN} g.place(x, z, ${i} * 0.9); return [x, z]; }`],
         eng(4, 1.4),
         ['frames', 2, 1],
       ]).flat(),
-      ['eval', gilt('g.dashes > 0 && g.dashes < 12', 'g.dashes')],
+      ['eval', gilt(`${SCHUEBE} > 0 && ${SCHUEBE} < 12`, SCHUEBE)],
     ],
   },
   {
@@ -69,10 +69,10 @@ export default [
       START,
       ['eval', ruhe],
       ['eval', gilt('g.lab.lasers.length > 0')],
-      tu('g.dashCool = 0; const L = g.lab; const echt = L.laserNear; L.laserNear = function (x, z, r) { return r === 0.65 || echt.call(this, x, z, r); };'),
+      tu(`${LADEN} const L = g.lab; const echt = L.laserNear; L.laserNear = function (x, z, r) { return r === 0.65 || echt.call(this, x, z, r); };`),
       eng(4, 1.4),
       ['frames', 3, 1],
-      ['eval', gilt('g.dashes === 0 || g.dashT <= 0')],
+      ['eval', gilt(`${SCHUEBE} === 0 || ${SCHUB} <= 0`)],
       tu('delete g.lab.laserNear;'),
       ['frames', 20, 10],
     ],
@@ -105,7 +105,7 @@ export default [
         [6, 2.6, 120, 1],
         [2, 1.5, 120, 1],
         [2, 1.5, 40, 2],
-      ].flatMap(([n, d, hp, count]) => [tu(`g.addHeat(2); g.discharge.cool = 0; g.hp = ${hp}; g.dashCool = 9;`), eng(n, d), ['frames', 2, 1], ['eval', gilt(`g.discharge.count === ${count}`)], ['frames', 10, 5], ['eval', ruhe]]),
+      ].flatMap(([n, d, hp, count]) => [tu(`g.addHeat(2); g.discharge.cool = 0; g.hp = ${hp}; ${sperren('9')}`), eng(n, d), ['frames', 2, 1], ['eval', gilt(`g.discharge.count === ${count}`)], ['frames', 10, 5], ['eval', ruhe]]),
     ],
   },
 ];

@@ -3,6 +3,7 @@
 //
 // Von außen: Game.draw() ruft beide Funktionen an ihrer Stelle. Was ein Monster wirft oder ruft, zeichnet die Klasse,
 // zu der es gehört (toad, flayer, shots, lord in ai/); das Verhalten dazu steht in ai/, die Bilder in art/.
+import type { Enemy } from '../entities';
 import type { Game } from '../game';
 import type { Camera, LightSet, Renderer, RGB } from '../../gfx/renderer';
 import { clamp, lerp } from '../../core/util';
@@ -98,6 +99,37 @@ export function broodLights(g: Game, L: LightSet, time: number): void {
 }
 
 /** Ein Monster nach dem anderen: Haltung, Ton und Schein, dann das Bild, zuletzt Zeichen und Schatten. */
+/** Umgeworfen: so lange fliegt es, und so lange braucht es, um wieder aufzustehen (s) */
+const FLY = 0.34,
+  RISE = 0.26;
+const sprawled = { a: 0, lift: 0, mid: 0, side: 0 };
+/**
+ * Wie es gerade daliegt: gekippt um a, so hoch in der Luft, gedreht um diese Stelle im Bild (mid = Höhe über den Füßen). Läufer
+ * schlagen lang hin, in ganzen Achteln gedreht, damit die Pixel gerade liegen, sobald sie liegen; Flieger wirbelt es einmal um sich selbst.
+ */
+function sprawl(e: Enemy, rx: number, rz: number): typeof sprawled {
+  const o = sprawled;
+  const t = e.tossLen - e.toss;
+  const way = e.tossX * rx + e.tossZ * rz >= 0 ? 1 : -1;
+  const eighth = Math.PI / 8;
+  o.side = 0;
+  if (e.def.fly > 0) {
+    const k = Math.min(1, t / (FLY * 1.8));
+    o.a = way * Math.round((1 - (1 - k) * (1 - k)) * 16) * eighth;
+    o.lift = Math.sin(k * Math.PI) * 0.2;
+    o.mid = o.lift + e.def.h * 0.5;
+    return o;
+  }
+  const k = Math.min(1, t / FLY),
+    up = Math.min(1, e.toss / RISE);
+  o.a = way * Math.round(Math.min(k * 1.15, up, 1) * 4) * eighth;
+  o.lift = Math.sin(k * Math.PI) * 0.42;
+  // (gedreht wird um die Leibesmitte; liegt es, sinkt sie bis auf die halbe Breite zum Boden)
+  o.lift -= (e.def.h * 0.5 - e.def.w * 0.3) * Math.abs(Math.sin(o.a));
+  o.mid = o.lift + e.def.h * 0.5;
+  return o;
+}
+
 export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: number, rz: number): void {
   const A = g.arena;
   const L = r.lights;
@@ -116,7 +148,10 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       sw = 1,
       sh = 1,
       flip = false;
-    if (e.type === 'leaper' || e.type === 'familiar') lift = arc(e);
+    // (vom Schub umgeworfen: es überschlägt sich, liegt, rappelt sich auf)
+    const down = e.toss > 0 && e.state !== S_DYING ? sprawl(e, rx, rz) : null;
+    if (down) lift = down.lift;
+    else if (e.type === 'leaper' || e.type === 'familiar') lift = arc(e);
     else if (e.type === 'thief') {
       // er schaut dorthin, wohin er rennt
       flip = e.vx * rx + e.vz * rz > 0.3;
@@ -522,12 +557,14 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       r.add.disc(rx, rz, m.x, m.y, m.z, e.type === 'heavy' ? 0.5 : e.type === 'merc' ? 0.62 : e.type === 'trooper' ? 0.2 : 0.34, MUZZLE[0], MUZZLE[1], MUZZLE[2], e.type === 'trooper' ? 0.2 : 0.34);
     }
     // (er blitzt nur halb so hell auf wie die Brut: man soll sehen, wie es ihn reißt – nur der Blähling blinkt weithin, ehe er platzt)
+    const quad = r.world.n;
     if (man) {
       calm(tmpL);
       put(r, cam, man, rx, rz, e.x, y + lift, e.z, tmpL, tint, body, flash * (e.type === 'heavy' ? 0.3 : e.type === 'bloater' && e.state === S_WINDUP ? 0.55 : 0.45), glow);
     } else r.world.billboard(r.rects[name], rx, rz, e.x, y + lift, e.z, d.w * sw, d.h * sh, tmpL, tint, body, flash, glow, flip);
-    if (man && e.type === 'rattler') eyes(r, cam, man, e, y + lift, time, rx, rz);
-    if (man && e.veil > 0.01 && e.state !== S_DYING) {
+    if (down) r.world.tip(quad, down.a, rx, rz, e.x + rx * down.side, y + down.mid, e.z + rz * down.side);
+    if (man && !down && e.type === 'rattler') eyes(r, cam, man, e, y + lift, time, rx, rz);
+    if (man && !down && e.veil > 0.01 && e.state !== S_DYING) {
       // im Dunkel glimmen nur seine Augen – und heller, sooft er blinzelt
       const p = Math.max(0, Math.sin(time * 2.3 + e.seed * 3));
       const a = e.veil * alpha * (0.18 + 0.6 * p * p * p * p);
@@ -542,7 +579,7 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
         const a = time * 6 + e.seed + i * 2.094;
         const sx = e.x + (rx * Math.cos(a) - rz * Math.sin(a) * 0.35) * 0.3 * d.w,
           sz = e.z + (rz * Math.cos(a) + rx * Math.sin(a) * 0.35) * 0.3 * d.w;
-        r.add.disc(rx, rz, sx, y + lift + d.h * 1.06 + Math.sin(a) * 0.03, sz, 0.07, 1, i === 1 ? 1 : 0.8, i === 1 ? 0.9 : 0.35, k);
+        r.add.disc(rx, rz, sx, y + lift + d.h * (down ? 0.45 + 0.6 * Math.abs(Math.cos(down.a)) : 1.06) + Math.sin(a) * 0.03, sz, 0.07, 1, i === 1 ? 1 : 0.8, i === 1 ? 0.9 : 0.35, k);
       }
     }
     // (über einem Haufen Gebein hängen Wimpel und Mal tiefer)

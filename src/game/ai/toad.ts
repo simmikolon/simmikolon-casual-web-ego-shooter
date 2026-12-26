@@ -143,7 +143,7 @@ export class Toad {
           r = Math.sqrt(Math.random()) * p.r * 0.85;
         g.parts.spawn(p.x + Math.cos(a) * r, p.y + 0.04, p.z + Math.sin(a) * r, 0, rand(0.3, 1), 0, rand(0.3, 0.6), 0.04, BILE, -0.3, 1);
       }
-      if (!g.dead && g.dashT <= 0 && Math.abs(g.y - p.y) < 0.4 && Math.hypot(g.x - p.x, g.z - p.z) < p.r * (0.6 + 0.4 * k) - 0.08) inside = true;
+      if (!g.dead && g.dash.t <= 0 && Math.abs(g.y - p.y) < 0.4 && Math.hypot(g.x - p.x, g.z - p.z) < p.r * (0.6 + 0.4 * k) - 0.08) inside = true;
     }
     if (this.puddles.some((p) => p.t >= p.life)) this.puddles = this.puddles.filter((p) => p.t < p.life);
     if (inside) {

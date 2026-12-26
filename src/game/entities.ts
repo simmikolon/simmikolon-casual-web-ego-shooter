@@ -39,8 +39,13 @@ export interface Enemy {
   /** so lange dauern Erscheinen und Zerfall */
   spawnT: number;
   dieT: number;
-  /** der Sprung (Glutsprung), der dieses Monster zuletzt versengt hat */
+  /** der Schub, der dieses Monster zuletzt gerammt hat */
   dashHit: number;
+  /** > 0: umgeworfen – so lange liegt es noch; wie lange insgesamt, und wohin es flog (fürs Bild) */
+  toss: number;
+  tossLen: number;
+  tossX: number;
+  tossZ: number;
   /** Mal eines Gezeichneten (null = gewöhnliches Monster) */
   mark: Mark | null;
   /** Schild: so viel fängt er noch ab; blitzt bei jedem Treffer auf */
@@ -411,7 +416,7 @@ export interface Controls {
   fire: boolean;
   /** Entladung auslösen (einmaliger Tastendruck) */
   alt: boolean;
-  /** Sprung auslösen (einmaliger Tastendruck) */
+  /** Schub auslösen (einmaliger Tastendruck) */
   dash: boolean;
   /** Auto-Feuer: feuert von selbst, solange das Fadenkreuz auf einem Monster in Reichweite liegt */
   auto?: boolean;

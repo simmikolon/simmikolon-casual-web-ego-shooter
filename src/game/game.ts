@@ -22,7 +22,7 @@ import { DREAD_ORDER, type EType, GOLD, GORY, INTRO_ORDER, INTROS, type Mark, MA
 import { type Lesson, LESSON_ORDER, LESSONS, LORE } from './data/lessons';
 import { type MutId, PERKS, PERK_IDS, type PerkId } from './data/perks';
 import type { Arc, Blast, Controls, Decal, Enemy, FlashLight, Pickup, PickupKind, Ring, Spatter, Tracer } from './entities';
-import { ALTAR_Y, BLOOD, BURN_TIME, CANDLE, DASH_STEP, EMBER_COLS, EYE, FLAME, FROST, GRAVITY, INTRO_TIME, PLAYER_R, S_DOWN, S_DYING, S_FADE, S_LEAP, S_SPAWN, S_WINDUP, SOUL, SPEED, WHITE } from './common';
+import { ALTAR_Y, BLOOD, BURN_TIME, CANDLE, EMBER_COLS, EYE, FLAME, FROST, GRAVITY, INTRO_TIME, PLAYER_R, S_DOWN, S_DYING, S_FADE, S_LEAP, S_SPAWN, S_WINDUP, SOUL, SPEED, WHITE } from './common';
 import { FLOOD_SLOW, Flood, SPRAY, WATER_SLOW } from './mechanics/flood';
 import { Gates } from './mechanics/gates';
 import { Doors } from './mechanics/doors';
@@ -51,6 +51,7 @@ import { Toad } from './ai/toad';
 import { Flayer } from './ai/flayer';
 import { Bat, BAT_STOOP } from './ai/bat';
 import { DOWN_GRACE, Foot } from './ai/foot';
+import { Dash } from './dash';
 import { Gang } from './ai/gang';
 import { Maw } from './ai/maw';
 import { Rattler } from './ai/rattler';
@@ -102,13 +103,8 @@ const EYE_UP = 4.5,
 
 // (Unwetter: mechanics/storm.ts)
 
-// ---------------------------------------------------------------- Sprung
+// (Der Schub: dash.ts)
 
-/** Dauer und Weite des Sprungs – weit genug für die Glutrinnen der Krypta, wenn man am Rand abspringt */
-const DASH_TIME = 0.17;
-const DASH_DIST = 3.3;
-/** Pause bis zum nächsten Sprung */
-const DASH_COOL = 1.6;
 /** So oft bekommt man jeden Hinweis insgesamt zu sehen (wie lange er dasteht: INTRO_TIME). */
 const INTRO_TIMES = 2;
 /** Anteil Gezeichneter am Nachschub je gefallenem Fürsten (und seine Obergrenze) */
@@ -228,16 +224,8 @@ export class Game {
   dead = false;
   deadT = 0;
   iframes = 0;
-  // Sprung
-  /** Restzeit des laufenden Sprungs */
-  dashT = 0;
-  /** > 0: der nächste Sprung ist noch nicht bereit (dashWait = volle Pause, für die Anzeige) */
-  dashCool = 0;
-  dashWait = DASH_COOL;
-  dashes = 0;
-  private dashX = 0;
-  private dashZ = 0;
-  private dashId = 0;
+  /** der Schub: Ladungen, Rammen und die Segen, die an ihm hängen (dash.ts) */
+  readonly dash = new Dash(this);
   /** 0..1: der Spieler watet durch Glut (senkt die Kamera) */
   wade = 0;
   /** Uhr für die Schläge der Glut: < 0 = gerade verbrannt, ab LAVA_GRACE beißt sie wieder zu */
@@ -305,7 +293,7 @@ export class Game {
   revives = 0;
 
   // Segen
-  perks: Record<PerkId, number> = { vamp: 0, heart: 0, calm: 0, core: 0, swift: 0, echo: 0, thorn: 0, heavy: 0, ward: 0, greed: 0, phoenix: 0, magnet: 0, ember: 0, skin: 0, rob: 0, chill: 0 };
+  perks: Record<PerkId, number> = { vamp: 0, heart: 0, calm: 0, core: 0, swift: 0, echo: 0, thorn: 0, heavy: 0, ward: 0, greed: 0, phoenix: 0, magnet: 0, ember: 0, skin: 0, rob: 0, chill: 0, double: 0, ram: 0, boom: 0, domino: 0, flow: 0 };
   /** in der Reihenfolge, in der sie gewählt wurden (jede Art einmal) */
   perkList: PerkId[] = [];
   /** drei Segen zur Wahl – solange das gesetzt ist, hält die Hauptschleife das Spiel an */
@@ -342,8 +330,6 @@ export class Game {
   readonly storm = new Storm(this);
   /** Böe: 0 = Flaute, 1 = Sturm – Unwetter, Schnee und Funkenflug teilen sie sich */
   gust = 0.5;
-  /** > 0: Hinweis auf den Sprung, wenn der erste Fürst zum ersten Mal zaubert */
-  dashTipT = 0;
 
   /** Fallgitter (mechanics/gates.ts) */
   readonly gates = new Gates(this);
@@ -543,9 +529,9 @@ export class Game {
     this.powerPicks = prev.powerPicks;
     this.lifePicks = prev.lifePicks;
     this.revives = prev.revives;
-    this.dashes = prev.dashes;
     this.introMet = new Set(prev.introMet);
     this.learned = new Set(prev.learned);
+    this.dash.inherit(prev.dash);
     this.arms.inherit(prev.arms);
     this.rules.loot.inherit(prev.rules.loot);
     // (was eben gewählt wurde, steht noch kurz im Bild)
@@ -723,6 +709,7 @@ export class Game {
     this.blades.update(dt);
     this.vortices.update(dt);
     this.missiles.update(dt);
+    this.dash.update(dt);
     this.sfx.saw(!this.dead && this.arms.armed === 'chainsaw' ? this.arms.sawRev : 0, this.arms.sawBite > 0.3);
     this.sfx.stare(this.basilisk.stareVol, this.basilisk.stareK);
     this.toad.update(dt);
@@ -772,7 +759,6 @@ export class Game {
     this.healFlash = Math.max(0, this.healFlash - dt * 4);
     this.thornCool = Math.max(0, this.thornCool - dt);
     this.vampCool = Math.max(0, this.vampCool - dt);
-    this.dashTipT = Math.max(0, this.dashTipT - dt);
     this.snow.numb = Math.max(0, this.snow.numb - dt);
     this.introT = Math.max(0, this.introT - dt);
     if (this.introT <= 0 && this.introQueue.length) {
@@ -805,31 +791,15 @@ export class Game {
     const A = this.arena;
     const terrain = A.hasHeights || A.hasWater;
     // Wasser bremst, die Flut erst recht – im Sprung ist man darüber hinweg
-    const flooded = this.dashT <= 0 && this.flood.deep(this.y);
+    const flooded = this.dash.t <= 0 && this.flood.deep(this.y);
     const speed = SPEED * (1 + 0.12 * this.perks.swift) * (flooded ? FLOOD_SLOW : this.wet ? WATER_SLOW : 1) * (this.snow.numb > 0 ? NUMB_SLOW : 1);
     const wx = (fx * mz - fz * mx) * speed,
       wz = (fz * mz + fx * mx) * speed;
 
-    this.dashCool = Math.max(0, this.dashCool - dt);
-    // Sprung in Laufrichtung – wer stillsteht, springt nach vorn
-    if (c.dash) this.dash(ml > 0.3 ? wx : fx, ml > 0.3 ? wz : fz);
-    if (this.dashT > 0) {
-      // in kleinen Schritten, damit der Satz nicht durch eine Mauer schlägt
-      let left = (DASH_DIST / DASH_TIME) * Math.min(dt, this.dashT);
-      this.dashT -= dt;
-      while (left > 0) {
-        const s = Math.min(0.2, left);
-        A.moveStep(this, this.dashX * s, this.dashZ * s, PLAYER_R, DASH_STEP);
-        // der Satz trägt auf jede Stufe, die er erreicht – und über alles Tiefere hinweg
-        if (terrain) this.y = Math.max(this.y, A.groundBox(this.x, this.z, PLAYER_R));
-        left -= s;
-      }
-      this.vy = 0;
-      // er läuft im normalen Tempo aus
-      this.pvx = this.dashX * speed;
-      this.pvz = this.dashZ * speed;
-      this.dashTrail(dt);
-      if (this.perks.ember) this.singe();
+    // Schub in Laufrichtung – wer stillsteht, stößt nach vorn
+    this.dash.steer(dt, c.dash, ml > 0.3 ? wx : fx, ml > 0.3 ? wz : fz);
+    if (this.dash.t > 0) {
+      this.dash.move(dt, speed, terrain);
     } else {
       // schnelles Ansprechen, minimales Nachgleiten – außer auf blankem Eis: dort kommt man nur
       // träge in Fahrt, wird dafür schneller und rutscht lange nach
@@ -855,7 +825,7 @@ export class Game {
 
     // Glut: begehbar, aber sie kostet Leben – der Notausgang, wenn die Stege versperrt sind.
     // Im Sprung ist man darüber hinweg.
-    const inLava = this.dashT <= 0 && A.inLava(this.x, this.z);
+    const inLava = this.dash.t <= 0 && A.inLava(this.x, this.z);
     // (wo die Glut auf Höhenstufen liegt, steht man in ihr ohnehin schon tiefer)
     this.wade = damp(this.wade, inLava && !A.hasHeights ? 1 : 0, 12, dt);
     if (inLava) {
@@ -873,8 +843,8 @@ export class Game {
     this.bobT += dt * sp * 1.75;
     this.bobAmp = damp(this.bobAmp, Math.min(1, sp / SPEED), 8, dt);
     // im Sprung legt sich die Kamera in die Kurve
-    const lean = this.dashT > 0 ? (this.dashX * -fz + this.dashZ * fx) * -0.07 : 0;
-    this.roll = damp(this.roll, -mx * 0.022 + lean, this.dashT > 0 ? 22 : 8, dt);
+    const lean = this.dash.lean(fx, fz);
+    this.roll = damp(this.roll, -mx * 0.022 + lean, this.dash.t > 0 ? 22 : 8, dt);
     this.sway = damp(this.sway, clamp(c.turn / Math.max(dt, 0.001), -6, 6) * -1.6 - mx * 3, 9, dt);
   }
 
@@ -904,7 +874,7 @@ export class Game {
 
   /** Waten: beim Hineinsteigen spritzt es, danach plätschert jeder Schritt. */
   private wading(dt: number, sp: number): void {
-    const wet = this.dashT <= 0 && this.vy === 0 && this.arena.inWater(this.x, this.z);
+    const wet = this.dash.t <= 0 && this.vy === 0 && this.arena.inWater(this.x, this.z);
     if (wet && !this.wet) this.splash(this.x, this.z, 9, 0.7);
     this.wet = wet;
     if (!wet || sp < 1) return;
@@ -926,50 +896,6 @@ export class Game {
       this.parts.spawn(x + Math.cos(a) * 0.2, y, z + Math.sin(a) * 0.2, Math.cos(a) * v, rand(1.5, 3.6), Math.sin(a) * v, rand(0.3, 0.6), 0.045, SPRAY, 9, 0.5);
     }
     if (vol > 0) this.sfx.splash(vol);
-  }
-
-  /** Sprung: ein kurzer Satz in gerader Linie. Trägt über die Glut und durch Geschosse und Hiebe. */
-  private dash(dx: number, dz: number): void {
-    if (this.dashCool > 0 || this.dashT > 0) return;
-    const l = Math.hypot(dx, dz) || 1;
-    this.dashX = dx / l;
-    this.dashZ = dz / l;
-    this.dashT = DASH_TIME;
-    this.dashWait = DASH_COOL * Math.pow(0.65, this.perks.swift);
-    this.dashCool = this.dashWait;
-    this.dashes++;
-    this.dashId++;
-    this.iframes = Math.max(this.iframes, DASH_TIME + 0.12);
-    this.gun.kicks[0] = Math.max(this.gun.kicks[0], 1.4);
-    this.gun.kicks[1] = Math.max(this.gun.kicks[1], 1.4);
-    this.sfx.dash();
-  }
-
-  /** Fahrtwind: Funken, die im Sprung an der Kamera vorbeirasen; mit Glutsprung eine Feuerspur am Boden. */
-  private dashTrail(dt: number): void {
-    const rx = -this.dashZ,
-      rz = this.dashX;
-    const n = Math.max(1, Math.round(dt * 240));
-    for (let i = 0; i < n; i++) {
-      const f = rand(2, 5.5),
-        s = rand(0.5, 1.6) * (Math.random() < 0.5 ? -1 : 1);
-      this.parts.spawn(this.x + this.dashX * f + rx * s, this.y + rand(0.15, 1.15), this.z + this.dashZ * f + rz * s, -this.dashX * 9, 0, -this.dashZ * 9, 0.22, 0.045, [0.6, 0.9, 1], 0, 1);
-    }
-    if (!this.perks.ember) return;
-    for (let i = 0; i < 2; i++) {
-      this.parts.spawn(this.x + rand(-0.25, 0.25), this.y + 0.05, this.z + rand(-0.25, 0.25), rand(-0.3, 0.3), rand(0.8, 2), rand(-0.3, 0.3), rand(0.4, 0.8), 0.07, FLAME[Math.floor(Math.random() * 3)], -1.2, 1);
-    }
-  }
-
-  /** Glutsprung: der Sprung versengt und entzündet, was er streift – jedes Monster einmal je Sprung. */
-  private singe(): void {
-    for (const e of this.enemies) {
-      if (e.state === S_DYING || e.dashHit === this.dashId) continue;
-      if (Math.hypot(e.x - this.x, e.z - this.z) > e.def.radius + 0.8 || Math.abs(e.y - this.y) > 1) continue;
-      e.dashHit = this.dashId;
-      e.burn = BURN_TIME;
-      this.damage(e, 2, this.dashX * 0.6, this.dashZ * 0.6, e.x, e.y + e.def.fly + e.def.h * 0.5, e.z, true);
-    }
   }
 
   /** Das Arsenal der Gruft, ein Bild lang: Rausch, Kern, Entladung, Sonderwaffe, MG und Uzis (gerufen von den Regeln: wield). */
@@ -1328,6 +1254,11 @@ export class Game {
       [pool[i], pool[j]] = [pool[j], pool[i]];
     }
     this.choice = pool.length > 0 ? pool.slice(0, 3) : null;
+    // einer davon gehört immer zum Schub, solange dort noch einer offen ist – an welcher Stelle, ist Zufall
+    if (this.choice && !this.choice.some((id) => PERKS[id].dash)) {
+      const more = pool.find((id) => PERKS[id].dash);
+      if (more) this.choice[Math.floor(Math.random() * this.choice.length)] = more;
+    }
   }
 
   /** Nimmt einen Segen an (aus der Auswahl – oder zum Testen direkt). */
@@ -1344,7 +1275,7 @@ export class Game {
       this.hp = Math.min(this.hp, this.maxHp);
     } else if (id === 'ward') {
       this.wards = Math.max(this.wards, this.perks.ward);
-    }
+    } else if (id === 'double') this.dash.refill();
     const p = PERKS[id];
     this.popup = p.name + '!';
     this.popupCol = p.col;
@@ -1506,7 +1437,7 @@ export class Game {
 
   /** Ein Stoß: er wirft den Spieler mit diesem Tempo in Richtung (dx, dz) zurück; im Sprung geht er ins Leere. */
   shove(dx: number, dz: number, v: number): void {
-    if (this.dead || this.dashT > 0) return;
+    if (this.dead || this.dash.t > 0) return;
     this.pvx += dx * v;
     this.pvz += dz * v;
   }
@@ -1829,7 +1760,7 @@ export class Game {
   camera(): Camera {
     const bob = Math.sin(this.bobT) * 0.024 * this.bobAmp;
     // der Sprung ist ein flacher Satz
-    const hop = this.dashT > 0 ? Math.sin((1 - this.dashT / DASH_TIME) * Math.PI) * 0.1 : 0;
+    const hop = this.dash.hop * 0.1;
     let y = this.eyeY + EYE + bob + hop - this.wade * WADE_DIP - this.dip,
       roll = this.roll;
     if (this.dead) {

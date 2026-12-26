@@ -177,9 +177,9 @@ export function drawArsenal({ r, g, ui, cx, W, H }: Frame): void {
       hud.sprite2d('waveicon', W - 21, by - 19, 1, dCol, ready ? 0.7 : 0);
     }
   }
-  if (g.dashTipT > 0 && g.dashes === 0) {
+  if (g.dash.tipT > 0 && g.dash.count === 0) {
     // der erste Fürst zaubert, und gesprungen wurde noch nie: jetzt wäre der Moment
-    if (Math.floor(ui.clock * 5) & 1) hud.text(ui.touch ? 'KNOPF RECHTS UNTEN: SPRUNG!' : ui.pad ? 'A: SPRUNG!' : 'SHIFT: SPRUNG!', cx, H / 2 - 30, 1, CYAN, 0.5, 0.8);
+    if (Math.floor(ui.clock * 5) & 1) hud.text(ui.touch ? 'KNOPF RECHTS UNTEN: SCHUB!' : ui.pad ? 'A: SCHUB!' : 'SHIFT: SCHUB!', cx, H / 2 - 30, 1, CYAN, 0.5, 0.8);
   } else if (g.discharge.tipT > 0 && ready && Math.floor(ui.clock * 3) % 3 !== 0) {
     hud.text(ui.touch ? 'KNOPF RECHTS: ENTLADUNG' : ui.pad ? 'B: ENTLADUNG' : 'RECHTSKLICK: ENTLADUNG', cx, H / 2 - 30, 1, lvCol, 0.5, 0.6);
   }

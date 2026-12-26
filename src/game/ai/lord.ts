@@ -285,7 +285,7 @@ export class Lord {
     const g = this.g;
     const dmg = e.def.damage;
     // wer beim ersten Zauber des ersten Fürsten noch nie gesprungen ist, bekommt einen Wink
-    if (this.count === 1 && g.dashes === 0 && !second) g.dashTipT = 3.5;
+    if (this.count === 1 && g.dash.count === 0 && !second) g.dash.tipT = 3.5;
     if (e.act !== ACT_FAN && this.ash) {
       this.erupt(e, second);
       return;

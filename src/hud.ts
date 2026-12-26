@@ -19,6 +19,7 @@ import type { Difficulty } from './game/difficulty';
 import { visorInset } from './art/visor';
 import type { Renderer, RGB } from './gfx/renderer';
 import { angDiff, clamp } from './core/util';
+import { dashBar, dashCount, dashLines } from './hud/dash';
 import type { Face, Frame, Shift } from './hud/face';
 import { BLOOD, box, cardTab, COL_W, CURSE, CYAN, DIM, dim, EMBER, INK, keyLine, LAV, MAGENTA, mmss, OFF, PANEL, perkRow, PINK, RED, tagline, title, WHITE, YELLOW } from './hud/kit';
 
@@ -557,9 +558,9 @@ function drawPause(r: Renderer, g: Game, ui: Ui): void {
   const F = ui.face;
   const dl = F.rausch ? F.alt + ' AB x' + DISCHARGE_LEVEL : F.alt;
   const swap = (key: string): [string, string][] => (F.rausch || g.rules.canSwap ? [[key, 'WAFFE']] : []);
-  if (ui.touch) footer(r, [[['KNOPF RECHTS', dl]], [['KNOPF DARUNTER', 'SPRUNG'], ...swap('ANZEIGE ANTIPPEN')]]);
-  else if (ui.pad) footer(r, [[['B / RB', dl]], [['A / LB', 'SPRUNG'], ['RT', 'FEUERN'], ...swap('STICK-KLICK')], null, toggles(ui)]);
-  else footer(r, [[[F.rausch ? 'RECHTSKLICK / LEERTASTE' : 'R / RECHTSKLICK', dl]], [['SHIFT / MITTLERE MAUSTASTE', 'SPRUNG'], ...swap('TAB')], null, toggles(ui)]);
+  if (ui.touch) footer(r, [[['KNOPF RECHTS', dl]], [['KNOPF DARUNTER', 'SCHUB'], ...swap('ANZEIGE ANTIPPEN')]]);
+  else if (ui.pad) footer(r, [[['B / RB', dl]], [['A / LB', 'SCHUB'], ['RT', 'FEUERN'], ...swap('STICK-KLICK')], null, toggles(ui)]);
+  else footer(r, [[[F.rausch ? 'RECHTSKLICK / LEERTASTE' : 'R / RECHTSKLICK', dl]], [['SHIFT / MITTLERE MAUSTASTE', 'SCHUB'], ...swap('TAB')], null, toggles(ui)]);
 }
 
 /** Eine Karte zur Wahl: Symbol (falls es eins gibt), Name, Wirkung und rechts oben ein kurzer Zusatz */
@@ -986,15 +987,15 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     arenaCard(r, ui);
     mainMenu(r, ui);
     // Fußzeile: die Steuerung, darunter abwechselnd ein Kniff des Spiels
-    if (ui.touch) footer(r, [[['LINKS', 'LAUFEN'], ['RECHTS', 'ZIELEN + FEUERN']], [['KNÖPFE RECHTS', F.alt + ' UND SPRUNG']]]);
+    if (ui.touch) footer(r, [[['LINKS', 'LAUFEN'], ['RECHTS', 'ZIELEN + FEUERN']], [['KNÖPFE RECHTS', F.alt + ' UND SCHUB']]]);
     else if (ui.pad)
       footer(r, [
         [['STICKS', 'LAUFEN UND ZIELEN'], ['RT', 'FEUERN']],
-        [['A', 'SPRUNG'], ['B', F.alt], ['START', 'PAUSE']],
+        [['A', 'SCHUB'], ['B', F.alt], ['START', 'PAUSE']],
       ]);
     else
       footer(r, [
-        [['WASD', 'LAUFEN'], ['MAUS', 'ZIELEN'], ['SHIFT', 'SPRUNG']],
+        [['WASD', 'LAUFEN'], ['MAUS', 'ZIELEN'], ['SHIFT', 'SCHUB']],
         [['LINKSKLICK', 'FEUERN'], ['RECHTSKLICK', F.alt]],
       ]);
     const tips = F.tips(ui);
@@ -1035,6 +1036,9 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       cx = W / 2;
     }
     const f: Frame = { r, g, ui, W, H, cx };
+    // ---- im Schub: Striche am Rand, und wie viele er erwischt hat
+    dashLines(f);
+    dashCount(f);
     // ---- Fadenkreuz + Treffermarker
     hud.sprite2d('crosshair', cx - 4.5, H / 2 - 4.5, 1, g.hitMarker > 0.2 ? YELLOW : WHITE, 0.3);
     if (ui.autoFire && ui.mode === 'playing') {
@@ -1141,25 +1145,13 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       hx += 9;
     }
 
-    // ---- Sprung (über dem Leben): Symbol und Leiste, die sich wieder füllt
+    // ---- Schub (über dem Leben): Symbol und Leiste, je Ladung ein Stück (hud/dash.ts)
     shift(moved?.life, -1);
     shift(moved?.dash);
-    const dashReady = g.dashCool <= 0 && g.dashT <= 0;
-    const dashK = dashReady ? 1 : 1 - g.dashCool / g.dashWait;
-    const dashCol: RGB = dashReady ? CYAN : OFF;
-    // mit Touch-Steuerung zeigt deren Sprung-Knopf, wie weit er wieder bereit ist
-    if (!ui.touch && ui.mode !== 'choice') {
-      hud.sprite2d('dashicon', 10, H - 39, 1, INK);
-      hud.sprite2d('dashicon', 9, H - 40, 1, dashCol, dashReady ? 0.7 : 0);
-      hud.fill(20, H - 38, 32, 4, INK);
-      hud.fill(21, H - 37, 30, 2, [0.14, 0.09, 0.22]);
-      const dw = Math.round(30 * dashK);
-      if (dw > 0) hud.fill(21, H - 37, dw, 2, dashReady ? CYAN : [0.3, 0.5, 0.6], dashReady ? 0.6 : 0.1);
-      // in den ersten Sekunden steht die Taste dabei
-      if (g.time < 14 + g.director.lead && g.dashes === 0) hud.text(ui.pad ? 'A' : 'SHIFT', moved ? 21 : 56, moved ? H - 48 : H - 40, 1, Math.floor(ui.clock * 2) & 1 ? CYAN : LAV, 0, 0.3);
-    }
+    // mit Touch-Steuerung zeigt deren Schub-Knopf, wie weit er wieder bereit ist
+    if (!ui.touch && ui.mode !== 'choice') dashBar(f, moved?.dash);
 
-    // ---- Raureif (über dem Sprung): so lange ist die Brut noch erstarrt
+    // ---- Raureif (über dem Schub): so lange ist die Brut noch erstarrt
     shift(moved?.dash, -1);
     shift(moved?.life);
     if (g.frost > 0 && (g.frost > 1.2 || Math.floor(ui.clock * 10) & 1)) {

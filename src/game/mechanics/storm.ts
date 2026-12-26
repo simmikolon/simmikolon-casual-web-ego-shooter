@@ -415,7 +415,7 @@ export class Storm {
       const wet = new Set(b.pool);
       this.pools.push({ cells: b.pool, t: 0 });
       const inPool = (x: number, z: number): boolean => wet.has(Math.floor(z) * w + Math.floor(x));
-      if (!g.dead && g.dashT <= 0 && inPool(g.x, g.z)) this.shock(POOL_DMG, b.x, b.z);
+      if (!g.dead && g.dash.t <= 0 && inPool(g.x, g.z)) this.shock(POOL_DMG, b.x, b.z);
       let hit = false;
       for (const e of g.enemies) {
         if (e.state === S_DYING || e.type === 'lord' || e.def.fly > 0 || !inPool(e.x, e.z)) continue;

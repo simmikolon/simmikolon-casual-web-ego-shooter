@@ -363,7 +363,7 @@ export const LABOR: ArenaDef = {
   // in der Schleuse, vor dem Schott: der Blick geht durch den Südkorridor zur Kernhalle
   start: { x: 48, z: 68.5, yaw: -Math.PI / 2 },
   altar: { x: 48, z: 38 },
-  tip: 'TANKS ZERSPRINGEN UNTER BESCHUSS - DER SPRUNG TRÄGT DURCH LASER',
+  tip: 'TANKS ZERSPRINGEN UNTER BESCHUSS - DER SCHUB TRÄGT DURCH LASER',
   tipCol: [0.45, 0.95, 1],
   // der Nachschub kommt aus der Nähe: sonst liefe er auf dem langen Weg durch die Gänge reihenweise in die Schranken
   spawnPath: 30,

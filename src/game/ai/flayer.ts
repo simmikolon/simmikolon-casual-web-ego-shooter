@@ -182,7 +182,7 @@ export class Flayer {
         const d = Math.hypot(o.x - g.x, o.z - g.z);
         h.blind = A.los(o.x, o.z, g.x, g.z, A.shot) ? 0 : h.blind + real;
         // ein Sprung reißt die Kette – und um eine Mauerecke hält sie auch nicht
-        if (!g.dead && !lost && (g.dashT > 0 || h.blind > 0.25)) this.unhook(h, true);
+        if (!g.dead && !lost && (g.dash.t > 0 || h.blind > 0.25)) this.unhook(h, true);
         else if (g.dead || lost || d < HOOK_NEAR || h.t > HOOK_HOLD) this.unhook(h, false);
       } else {
         // eingeholt: zurück in seine Hand

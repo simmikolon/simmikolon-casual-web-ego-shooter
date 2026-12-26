@@ -3,6 +3,9 @@
 import type { App } from './app';
 import { humanControls, type Intent } from './controls';
 
+/** So schnell läuft die Zeit, solange das Bild steht */
+const STALL = 0.05;
+
 export function play(app: App, dt: number, want: Intent): void {
   const { audio, input, progress } = app;
   if (input.locked) app.hadLock = true;
@@ -21,10 +24,20 @@ export function play(app: App, dt: number, want: Intent): void {
   if (app.zoo) return;
   const hpWas = app.game.hp,
     disWas = app.game.discharge.count;
-  app.game.update(dt, app.bot ? app.pilot.controls(app.game, dt) : humanControls(app, dt));
-  // das Gamepad meldet Treffer und Entladungen in der Hand
-  if (app.game.discharge.count > disWas) input.rumble(1, 0.6, 260);
+  const { dash } = app.game;
+  const hitsWas = dash.hits,
+    boomsWas = dash.booms;
+  // rammt der Schub, stockt das Bild einen Augenblick: die Zeit steht fast still, der Blick bleibt frei
+  let step = dt;
+  if (dash.stop > 0) {
+    step = Math.max(dt - dash.stop, dt * STALL);
+    dash.stop = Math.max(0, dash.stop - dt);
+  }
+  app.game.update(step, app.bot ? app.pilot.controls(app.game, dt) : humanControls(app, dt));
+  // das Gamepad meldet Treffer, Rammstöße und Entladungen in der Hand
+  if (app.game.discharge.count > disWas || dash.booms > boomsWas) input.rumble(1, 0.6, 260);
   else if (app.game.hp < hpWas) input.rumble(0.7, 0.4, 150);
+  else if (dash.hits > hitsWas) input.rumble(0.8, 0.5, 90);
   audio.dread = app.game.boss !== null;
   // in der Pause zwischen zwei Wellen kommt auch die Musik zur Ruhe
   audio.intensity = app.game.director.resting ? 0 : app.game.rules.drive;

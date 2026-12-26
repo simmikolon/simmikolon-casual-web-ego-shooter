@@ -116,6 +116,10 @@ export class Brood {
       spawnT: def.human ? MAN_ENTER : SPAWN_TIME,
       dieT: type === 'bat' ? BAT_FALL : def.drawn && type !== 'grunt' && type !== 'brute' && type !== 'spitter' && type !== 'bloater' && type !== 'skull' && type !== 'leaper' && type !== 'imp' && type !== 'pyro' && type !== 'revenant' && type !== 'flayer' && type !== 'ringer' && type !== 'banshee' && type !== 'basilisk' && type !== 'alb' && type !== 'wraith' && type !== 'toad' && type !== 'marauder' && type !== 'familiar' && type !== 'rattler' ? MAN_FALL : DIE_TIME,
       dashHit: 0,
+      toss: 0,
+      tossLen: 0,
+      tossX: 0,
+      tossZ: 0,
       mark: null,
       ward: 0,
       wardFlash: 0,
@@ -289,6 +293,7 @@ export class Brood {
       e.cool -= dt;
       e.frenzy = Math.max(0, e.frenzy - dt);
       e.jolt = Math.max(0, e.jolt - dt);
+      e.toss = Math.max(0, e.toss - dt);
       // Galle ätzt auch die Brut – nur wer fliegt oder springt, kommt trocken hinüber
       if (g.toad.puddles.length && ground && e.state !== S_LEAP && g.toad.soak(e, dt)) continue;
 

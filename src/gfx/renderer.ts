@@ -240,6 +240,24 @@ export class SpriteBatch {
   }
 
   /**
+   * Kippt alles, was seit dem Bild Nummer `from` (vorher: n) dazukam, um den Punkt (x,y,z) in der Bildebene – rechtsherum,
+   * a im Bogenmaß; (rx,rz) der Rechts-Vektor der Kamera.
+   */
+  tip(from: number, a: number, rx: number, rz: number, x: number, y: number, z: number): void {
+    const c = Math.cos(a),
+      s = Math.sin(a);
+    const d = this.data;
+    for (let i = from * 4 * SPR_STRIDE; i < this.n * 4 * SPR_STRIDE; i += SPR_STRIDE) {
+      const u = (d[i] - x) * rx + (d[i + 2] - z) * rz,
+        v = d[i + 1] - y;
+      const w = u * c + v * s - u;
+      d[i] += rx * w;
+      d[i + 2] += rz * w;
+      d[i + 1] = y + v * c - u * s;
+    }
+  }
+
+  /**
    * Senkrechtes Viereck von (ax,az) nach (bx,bz) zwischen den Höhen y0 und y1 – für alles, was
    * fest im Raum steht statt sich zur Kamera zu drehen (Fallgitter). (u0,v0)-(u1,v1) wählt den
    * Ausschnitt des Sprites in Pixeln; v0 liegt oben.

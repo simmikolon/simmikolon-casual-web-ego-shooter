@@ -125,6 +125,16 @@ const PERK_ICONS: Record<string, string[]> = {
   rob: ['.XXXXXXX.', 'XXXXXXXXX', 'XXXXXXXXX', '.........', 'XXXX.XXXX', 'XXX...XXX', 'XXXX.XXXX', 'XXXXXXXXX', 'XXXXXXXXX'],
   // Eisstern
   chill: ['..X.X.X..', '...XXX...', 'X...X...X', '.X..X..X.', 'XXXXXXXXX', '.X..X..X.', 'X...X...X', '...XXX...', '..X.X.X..'],
+  // zwei Winkel übereinander, davor ein Punkt: gleich noch einer
+  double: ['....X....', '...XXX...', '..XX.XX..', '.XX...XX.', 'XX..X..XX', '...XXX...', '..XX.XX..', '.XX...XX.', 'XX.....XX'],
+  // Widderkopf von vorn
+  ram: ['.XX...XX.', 'X..X.X..X', 'X.XXXXX.X', 'X.X.X.X.X', '.XXXXXXX.', '...XXX...', '...XXX...', '...X.X...', '....X....'],
+  // Aufschlag: Strahlen über dem Boden
+  boom: ['....X....', '.X..X..X.', '..X.X.X..', '...XXX...', 'XX.XXX.XX', '..XXXXX..', '.........', 'XXXXXXXXX', '.X.X.X.X.'],
+  // Steine, die einer nach dem anderen kippen
+  domino: ['X..X.....', 'X..XX....', 'X...X..XX', 'X...XXXX.', 'X...XX...', 'X....X...', 'X....X...', 'X....XX..', 'XXXXXXXXX'],
+  // eine Feder, die sich spannt
+  flow: ['..XXXXX..', '.X.....X.', 'X..XXX..X', 'X.X...X.X', 'X.X.X.X.X', 'X..X..X.X', 'X.....X.X', '.XXXXX..X', '.......X.'],
 };
 
 /** Male der Gezeichneten (9x9, schweben über dem Kopf und werden in der Farbe des Mals eingefärbt). */

@@ -240,7 +240,7 @@ export class Scene {
         sz = g.z - this.stepZ;
       const d = Math.hypot(sx, sz);
       // im Sprung, im Fall und nach einem Satz durch die Luft bleibt keine Spur
-      if (d > 1.6 || g.dead || g.vy !== 0 || g.dashT > 0) {
+      if (d > 1.6 || g.dead || g.vy !== 0 || g.dash.t > 0) {
         this.stepX = g.x;
         this.stepZ = g.z;
       } else if (d >= STEP_LEN) {

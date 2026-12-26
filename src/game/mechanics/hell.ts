@@ -450,7 +450,7 @@ export class Hell {
       }
       // was erlischt, brennt nicht mehr
       if (k < 0.4) continue;
-      if (!g.dead && g.dashT <= 0 && Math.abs(g.y - b.y) < 1 && Math.hypot(g.x - b.x, g.z - b.z) < b.r + PLAYER_R * 0.4) inFire = true;
+      if (!g.dead && g.dash.t <= 0 && Math.abs(g.y - b.y) < 1 && Math.hypot(g.x - b.x, g.z - b.z) < b.r + PLAYER_R * 0.4) inFire = true;
       for (const e of g.enemies) {
         if (e.burn > 1 || e.def.fly > 0 || e.state === S_DYING || e.type === 'lord') continue;
         if (Math.abs(e.y - b.y) > 1 || Math.hypot(e.x - b.x, e.z - b.z) > b.r + e.def.radius * 0.5) continue;

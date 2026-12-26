@@ -9,7 +9,7 @@ import { angDiff, clamp } from './core/util';
 
 export class Bot {
   /** wie gut er ist: Drehung (rad/s), Zittern beim Zielen, und was er überhaupt benutzt (?sim stellt es ein) */
-  skill = { turn: 6, noise: 0, cores: true, alt: true, dash: true };
+  skill = { turn: 6, noise: 0, cores: true, alt: true, dash: true, ram: true };
   /** Fluchtprobe: wohin er gerade rennt (siehe flee) */
   fleeGoal: { x: number; z: number } | null = null;
   private noise = 0;
@@ -90,6 +90,39 @@ export class Bot {
       if ((mx !== 0 || mz !== 0) && !into(mx, mz)) return { ...c, mx, mz };
     }
     return { ...c, mx: 0, mz: 0 };
+  }
+
+  /**
+   * Rammen: die Richtung, in der ein Schub am meisten erwischt – oder null, wenn es sich nicht lohnt. Angeschlagen wagt er es nur,
+   * wenn er damit durch die Menge hindurchkommt, und nie dorthin, wo schon die Nächsten warten.
+   */
+  private charge(g: Game): { x: number; z: number } | null {
+    const near = g.enemies.filter((e) => e.state !== 4 && e.state !== 0 && Math.hypot(e.x - g.x, e.z - g.z) < 3.9 && Math.abs(e.y - g.y) < 0.9);
+    // (mit einer Ladung in Reserve lohnt sich schon weniger)
+    const need = g.hp < g.maxHp * 0.35 ? 3 : g.dash.charges > 1 ? 1.4 : 1.9;
+    if (near.length < need) return null;
+    let best: { x: number; z: number } | null = null,
+      most = need - 0.01;
+    for (const e of near) {
+      const d = Math.hypot(e.x - g.x, e.z - g.z);
+      if (d < 0.3 || !g.arena.los(g.x, g.z, e.x, e.z, g.arena.shot)) continue;
+      const x = (e.x - g.x) / d,
+        z = (e.z - g.z) / d;
+      let sum = 0,
+        wait = 0;
+      for (const o of near) {
+        const ox = o.x - g.x,
+          oz = o.z - g.z;
+        const t = ox * x + oz * z;
+        if (t > 0 && t < 3.4 && Math.abs(ox * z - oz * x) < o.def.radius + 0.5) sum += o.type === 'lord' ? 0 : o.def.knock < 1 ? 0.3 : o.def.minor ? 0.5 : o.hp <= 4 ? 1 : 0.7;
+        else if (Math.hypot(ox - x * 3.3, oz - z * 3.3) < 1.7) wait++;
+      }
+      if (wait < 3 && sum > most) {
+        most = sum;
+        best = { x, z };
+      }
+    }
+    return best;
   }
 
   /** Der Bot springt nur, wo er auch landen kann: nicht vor die Wand und nicht in die Glut. */
@@ -195,9 +228,9 @@ export class Bot {
     }
     const alt = this.skill.alt && g.discharge.ready && (near >= 5 || (g.hp < 45 && close >= 2));
     // Sprung: aus dem Gedränge heraus – oder quer weg, wenn ein Geschoss gleich einschlägt
-    let dash = this.skill.dash && g.dashCool <= 0 && (close >= 3 || (g.hp < 50 && close >= 1));
+    let dash = this.skill.dash && g.dash.charges > 0 && (close >= 3 || (g.hp < 50 && close >= 1));
     let dodge = false;
-    if (this.skill.dash && g.dashCool <= 0 && !dash) {
+    if (this.skill.dash && g.dash.charges > 0 && !dash) {
       for (const s of g.shots.list) {
         const dx = g.x - s.x,
           dz = g.z - s.z;
@@ -270,7 +303,7 @@ export class Bot {
       fmz = (dx / d) * fx + (dz / d) * fz;
       fmx = -(dx / d) * fz + (dz / d) * fx;
       flee = true;
-      if (this.skill.dash && g.dashCool <= 0 && o.at - o.t < 0.3) dash = true;
+      if (this.skill.dash && g.dash.charges > 0 && o.at - o.t < 0.3) dash = true;
     }
     // Blitze: runter vom Mal, bevor es einschlägt – und raus aus der Lache, in die einer fährt
     for (const b of g.storm.bolts) {
@@ -285,7 +318,7 @@ export class Bot {
       fmz = (dx / d) * fx + (dz / d) * fz;
       fmx = -(dx / d) * fz + (dz / d) * fx;
       flee = true;
-      if (this.skill.dash && g.dashCool <= 0 && b.at - b.t < 0.3) dash = true;
+      if (this.skill.dash && g.dash.charges > 0 && b.at - b.t < 0.3) dash = true;
     }
     // Galle der Unken: weg von dort, wo sie gleich aufschlägt, und heraus aus ihren Pfützen
     const away = (x: number, z: number, r: number): boolean => {
@@ -303,8 +336,8 @@ export class Bot {
     for (const p of g.toad.puddles) away(p.x, p.z, p.r + 0.35);
     // Glutbrocken: runter vom Mal, bevor er einschlägt – und heraus aus den Brandherden, die er hinterlässt
     for (const b of g.hell.blazes) if (b.t < b.life - 0.6 && Math.abs(g.y - b.y) < 1) away(b.x, b.z, b.r + 0.4);
-    for (const m of g.hell.meteors) if (m.t < m.at && Math.abs(g.y - m.y) < 1.3 && away(m.x, m.z, METEOR_R + 0.6) && this.skill.dash && g.dashCool <= 0 && m.at - m.t < 0.3) dash = true;
-    for (const s of g.toad.globs) if (away(s.tx, s.tz, 1.6) && this.skill.dash && g.dashCool <= 0 && s.T - s.t < 0.25) dash = true;
+    for (const m of g.hell.meteors) if (m.t < m.at && Math.abs(g.y - m.y) < 1.3 && away(m.x, m.z, METEOR_R + 0.6) && this.skill.dash && g.dash.charges > 0 && m.at - m.t < 0.3) dash = true;
+    for (const s of g.toad.globs) if (away(s.tx, s.tz, 1.6) && this.skill.dash && g.dash.charges > 0 && s.T - s.t < 0.25) dash = true;
     // Schneidstrahl des Maschinenfürsten: kurz bevor ein Arm über einen hinwegstreicht, ihm entgegen hindurchspringen
     const cut = g.lab.cutter,
       cl = g.boss;
@@ -326,7 +359,7 @@ export class Bot {
         fmz = tx * fx + tz * fz;
         fmx = -tx * fz + tz * fx;
         flee = true;
-        if (this.skill.dash && g.dashCool <= 0) dash = true;
+        if (this.skill.dash && g.dash.charges > 0) dash = true;
       }
     }
     // die Flut: hinauf auf die nächste trockene Stelle, solange sie sich ankündigt oder steht
@@ -357,6 +390,16 @@ export class Bot {
     }
     // Pause: er wartet abseits des Altars – wer dort stehen bleibt, ruft die nächste Welle
     if (g.director.resting && !seek) away(g.altar.x, g.altar.z, 3.6);
+    // mitten hinein, wenn genug im Weg steht
+    if (this.skill.dash && this.skill.ram && !flee && !dodge && g.dash.ready) {
+      const to = this.charge(g);
+      if (to) {
+        const fx = Math.cos(g.yaw),
+          fz = Math.sin(g.yaw);
+        const c = this.dash(g, { mx: -to.x * fz + to.z * fx, mz: to.x * fx + to.z * fz, turn: 0, fire: false, alt, dash: true });
+        if (c.dash) return c;
+      }
+    }
     // solange niemand da ist, kümmert er sich um seine Waffen
     const care = aim ? null : g.rules.care;
     const calm = { alt: alt || care === 'reload', dash, ...(typeof care === 'number' && care > 0 ? { slot: care } : null) };
@@ -430,7 +473,7 @@ export class Bot {
     this.goal = '';
     A.fieldDir(this.field, g.x, g.z, this.dir, true);
     const diff = angDiff(Math.atan2(this.dir.z, this.dir.x), g.yaw);
-    return this.dash(g, this.safe(g, { mx: 0, mz: Math.abs(diff) < 1.2 ? 1 : 0.3, turn: clamp(diff, -6 * dt, 6 * dt), fire: false, alt: false, dash: g.dashCool <= 0 && Math.abs(diff) < 0.4 }));
+    return this.dash(g, this.safe(g, { mx: 0, mz: Math.abs(diff) < 1.2 ? 1 : 0.3, turn: clamp(diff, -6 * dt, 6 * dt), fire: false, alt: false, dash: g.dash.charges > 0 && Math.abs(diff) < 0.4 }));
   }
 
   /** Der Bot nimmt irgendeinen der angebotenen Segen. */
