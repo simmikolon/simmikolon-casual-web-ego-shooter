@@ -187,7 +187,12 @@ function reel({ F }) {
   // (der Alb hat drei Arten zuzuschlagen; ist die Mütze fort, fasst er sich an den Kopf und rennt; geblendet hält er sich die Augen zu)
   const jolts = has('taumel') && has('toben') && has('maehen');
   const stares = has('taumel') && has('toben') && has('quer') && !jolts;
-  const tolls = has('taumel') && !flies && !stares && !jolts;
+  const tolls = has('taumel') && has('hoch') && !flies && !stares && !jolts;
+  // (wer nur betäubt taumelt, wie das Gerippe: dazu, was er tut, wenn er nichts zu tun hat)
+  if (has('taumel') && !has('hoch') && !flies) {
+    cells.push((t) => ['taumel', spin(t), Math.floor(t * 11) % F.length('taumel')]);
+    if (has('ruf')) cells.push((t) => ['ruf', spin(t), t % 0.8 < 0.4 ? (t % 1.6 < 0.8 ? 0 : 2) + (Math.floor(t * 18) & 1) : 4 + (t % 0.8 > 0.6 ? 1 : 0)]);
+  }
   if (jolts) {
     const n = (m, k, from = 0, to = F.length(m)) => Math.min(to - 1, from + Math.floor(k * (to - from)));
     const strike = (a, b, d, w, late = 0) => (t) => {
