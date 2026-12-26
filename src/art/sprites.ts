@@ -24,8 +24,6 @@ const R = {
   brass: ramp('#5a3a10', '#a8741c', '#e8b830', '#fff08a'),
   glove: ramp('#120a1a', '#24142f', '#3a2148', '#56306a'),
   eye: ramp('#5d7d86', '#a9cfc6', '#e8fff2', '#ffffff'),
-  // der Schemen ist fast nur Schatten – seine Kontur leuchtet
-  shade: ramp('#06050d', '#0e0b1c', '#17132e', '#221c44', '#30285e'),
   toad: ramp('#0e0c16', '#1f1a2b', '#372c3f', '#544355', '#77626b', '#a08c85'),
   belly: ramp('#3a2f3d', '#6b5a5c', '#a39480', '#d6c9a4'),
   jelly: ramp('#0b0f3d', '#16237a', '#2145c4', '#3f7bf2', '#7db9ff', '#d9f1ff'),
@@ -46,75 +44,10 @@ const E = {
   bile: emi('#1ff0c0'),
   bileDim: emi('#0f9c80'),
   bilePale: emi('#b4ffe9'),
-  // Kontur des Schemens
-  wisp: emi('#93a4ff'),
   gold: emi('#ffd23f'),
 };
 
 // ---------------------------------------------------------------- Monster
-
-/**
- * Schemen: ein Schatten in zerfetzter Kutte, kaum mehr als eine leuchtende Kontur.
- * Er geht durch Wände. grab = er greift zu.
- */
-function wraith(phase: number, grab: boolean): Pix {
-  const p = new Pix(32, 40);
-  const s = R.shade,
-    cx = 16;
-
-  // Arme: dünn und überlang
-  for (const sx of [-1, 1]) {
-    const hx = cx + sx * (grab ? 12 : 11.5),
-      hy = grab ? 8 : 25 + (phase ? sx : -sx) * 0.5;
-    const ex = cx + sx * (grab ? 11 : 10),
-      ey = grab ? 16 : 20;
-    p.capsule(cx + sx * 5.5, 16, ex, ey, 2, 1.5, s.slice(1, 5));
-    p.capsule(ex, ey, hx, hy, 1.5, 1.1, s.slice(1, 5));
-    // Finger
-    for (let k = -1; k <= 1; k++) {
-      const fx = hx + k * 1.5 - 0.5,
-        dir = grab ? -1 : 1;
-      p.set(fx, hy + dir * 2, s[3]);
-      p.set(fx + sx * k * 0.4, hy + dir * 3, s[4]);
-      p.set(fx + sx * k * 0.6, hy + dir * 4, E.wisp);
-    }
-  }
-
-  // Kutte: läuft nach unten in einen Schweif aus, der hin und her weht
-  for (let y = 13; y < 39; y++) {
-    const t = (y - 13) / 25;
-    const hw = lerp(7.4, 1, Math.pow(t, 1.25));
-    const mid = cx + Math.sin((y - 13) * 0.24 + phase * Math.PI) * t * 3.2;
-    for (let x = Math.ceil(mid - hw - 0.5); x <= Math.floor(mid + hw - 0.5); x++) {
-      const nx = (x + 0.5 - mid) / Math.max(hw, 0.8);
-      // unten ist der Stoff zerschlissen
-      if (t > 0.45 && (x * 3 + y * 5 + phase * 2) % 7 === 0) continue;
-      let i = nx < -0.5 ? 3 : nx < 0.15 ? 2 : 1;
-      if ((x + (y >> 2)) % 5 === 0) i--;
-      p.set(x, y, s[clamp(i, 0, 4)]);
-    }
-  }
-  // matt glimmende Naht
-  for (let y = 19; y < 31; y += 3) p.set(cx - 1 + (Math.sin((y - 13) * 0.24 + phase * Math.PI) * ((y - 13) / 25) * 3.2) | 0, y, emi('#4a55b8'));
-
-  // Kapuze, darin nichts als zwei Augen
-  p.ball(cx, 10, 6.8, 7.6, s.slice(1), 0.4);
-  p.disc(cx, 11.5, 4.6, 5.2, s[0]);
-  for (const sx of [-1, 1]) {
-    const ex = cx + (sx < 0 ? -3 : 1);
-    p.rect(ex, 10, 2, grab ? 3 : 2, E.white);
-    p.set(ex + (sx < 0 ? -1 : 2), 9, E.wisp);
-    if (grab) p.set(ex + (sx < 0 ? 0 : 1), 9, E.wisp);
-  }
-  if (grab) {
-    // ein Maul reißt auf
-    p.disc(cx, 15, 2.4, 2.2, E.wisp);
-    p.disc(cx, 15, 1.3, 1.2, E.white);
-  }
-
-  p.outline(E.wisp);
-  return p;
-}
 
 /**
  * Unke: breite Gruftkröte, die Galle in hohem Bogen speit. swell = die Kehle bläht sich zum Wurf.
@@ -1528,9 +1461,6 @@ export function buildSprites(): Record<string, Pix> {
   s.ash0 = lord(0, false, true);
   s.ash1 = lord(1, false, true);
   s.ashA = lord(0, true, true);
-  s.wraith0 = wraith(0, false);
-  s.wraith1 = wraith(1, false);
-  s.wraithA = wraith(0, true);
   s.toad0 = toad(0, false);
   s.toad1 = toad(1, false);
   s.toadA = toad(0, true);

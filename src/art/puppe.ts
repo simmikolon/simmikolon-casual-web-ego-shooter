@@ -200,6 +200,8 @@ export class Puppet {
   blood: Col[] = [];
   /** Farbe der Spritzer, wenn es kein Blut ist (Funken, hell nach dunkel) */
   sparks: Col[] | null = null;
+  /** Farbe der Außenkontur, für alles, was von selbst leuchtet (null = der dunkelste Ton des Stoffs daneben) */
+  rim: Col | null = null;
   /** Schweif eines Schlags: innen und außen die Kante der Waffe, Augenblick für Augenblick, der jüngste zuletzt – und seine Farben (alt nach jung) */
   smear: [V3, V3][] = [];
   smearCols: Col[] = [];
@@ -832,7 +834,7 @@ export class Puppet {
     }
   }
 
-  /** Außenkontur: der dunkelste Ton des Stoffs daneben, noch einmal abgedunkelt. */
+  /** Außenkontur: der dunkelste Ton des Stoffs daneben, noch einmal abgedunkelt – oder `rim`. */
   private contour(pix: Pix, w: number, h: number, X0: number, Y0: number): void {
     const todo: number[] = [];
     for (let y = by0 + Y0 - 1; y <= by1 + Y0 + 1; y++) {
@@ -846,7 +848,7 @@ export class Puppet {
         if (k < 0 && Y >= 0 && Y < h && X >= -1 && X < w - 1) k = part[i + 1];
         if (k < 0 && Y >= 0 && Y < h && X >= 1 && X <= w) k = part[i - 1];
         if (k < 0 && X >= 0 && X < w && Y >= 1 && Y <= h) k = part[i - w];
-        if (k >= 0) todo.push(x, y, blend(this.parts[k].ramp[0] & 0xffffff, 0x040307, 0.55));
+        if (k >= 0) todo.push(x, y, this.rim ?? blend(this.parts[k].ramp[0] & 0xffffff, 0x040307, 0.55));
       }
     }
     for (let i = 0; i < todo.length; i += 3) pix.set(todo[i], todo[i + 1], todo[i + 2]);

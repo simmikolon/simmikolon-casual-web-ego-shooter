@@ -109,6 +109,7 @@ function bogen({ F, datei }, rows) {
 const FPS = 15,
   FRAMES = 96; // 6,4 s: darin gehen alle Wiederholungen auf
 function reel({ F }) {
+  if (F.faces > 1) return film(F, masked(F));
   const has = (m) => !!F.all[m];
   const spin = (t) => Math.floor(t / 0.8) % 8;
   const worn = wears(F);
@@ -226,6 +227,55 @@ function reel({ F }) {
     const c = (t + k * 0.7) % 3.2;
     return c < 0.4 ? (flies ? flap(t, 1) : ['bereit', front(F, 'bereit'), 0]) : [m, k & 1, Math.min(F.length(m) - 1, Math.floor((c - 0.4) * 11)), (rises && t + k * 0.7 >= 3.2 && !/^(hut|todM)/.test(m)) || (tolls && !weeps && m === 'todD')];
   }));
+  return film(F, cells);
+}
+/** Der Schemen: der Leib tanzt, die Maske sieht einen an; er hat drei Gesichter und wechselt sie, sooft er sich auflöst */
+function masked(F) {
+  const n = (m, k, from = 0, to = F.length(m) / F.faces) => Math.min(to - 1, from + Math.floor(k * (to - from)));
+  // eine Zelle: fn(t) = [bewegung, richtung, bild, angeschlagen], dazu das Gesicht (alle 3,2 s ein anderes)
+  const cell = (first, fn) => (t) => {
+    const [m, d, i, w, face = first + Math.floor(t / 3.2)] = fn(t);
+    return [m, d, i + (face % F.faces) * (F.length(m) / F.faces), w];
+  };
+  const strike = (a, b, d, w, late) => (t) => {
+    const c = (t + late) % 1.6;
+    if (c >= 1.15) return ['bereit', d, Math.floor(c * 7) & 3, w];
+    return c < 0.55 ? [a, d, c < 0.36 ? n(a, c / 0.48, 0, 8) : 6 + (Math.floor(t * 14) & 1), w] : [b, d, n(b, (c - 0.55) / 0.6, a === b ? 8 : 0), w];
+  };
+  const waltz = (w) => (t) => {
+    const d = (Math.floor(t / 0.8) * 3 + Math.min(3, Math.floor((t % 0.8) * 9))) & 7;
+    return ['gehen', d, ((8 - d) & 7) * 8 + (Math.floor(t * 10) & 7), w];
+  };
+  const cells = [
+    cell(0, (t) => ['wache', Math.floor(t / 0.8) & 7, [0, 1, 2, 3, 0, 1, 2, 3, 4, 4, 5, 5][Math.floor(t * 5) % 12]]),
+    cell(1, (t) => ['bereit', 0, Math.floor(t * 5) & 3]),
+    cell(0, waltz(false)),
+    cell(2, waltz(false)),
+    cell(1, waltz(true)),
+    cell(1, (t) => ['rennen', Math.floor(t / 0.8) & 7, Math.floor(t * 13) & 7]),
+    // er löst sich auf und kommt mit dem nächsten Gesicht wieder
+    cell(0, (t) => {
+      const c = t % 1.6,
+        k = Math.floor(t / 1.6);
+      return c < 0.55 ? ['bereit', 0, Math.floor(c * 6) & 3, false, k] : c < 0.95 ? ['zerfall', 0, n('zerfall', (c - 0.55) / 0.4, 0, 8), false, k] : c < 1.35 ? ['aufstehen', 0, n('aufstehen', (c - 0.95) / 0.4), false, k + 1] : ['bereit', 0, 0, false, k + 1];
+    }),
+    cell(0, strike('hoch', 'hieb', 7, false, 0)),
+    cell(1, strike('quer', 'schwung', 1, false, 0.6)),
+    cell(2, strike('maehen', 'maehen', 0, false, 1.1)),
+    cell(1, strike('hoch', 'hieb', 7, true, 0.8)),
+    cell(2, strike('quer', 'schwung', 1, true, 0.3)),
+    cell(0, (t) => (t % 1.6 < 0.8 ? ['toben', 0, n('toben', (t % 1.6) / 0.8), true] : ['rennen', 0, Math.floor(t * 13) & 7, true])),
+    cell(1, (t) => ['taumel', 0, Math.floor(t * 8) & 7]),
+    cell(2, (t) => (t % 0.8 < 0.36 ? ['treffer', 0, (Math.floor(t / 0.8) % 3) * 2 + (t % 0.8 > 0.2 ? 1 : 0)] : ['bereit', 0, 0])),
+  ];
+  Object.keys(F.all).filter((m) => /^tod|^hut/.test(m)).forEach((m, k) => cells.push(cell(k, (t) => {
+    const c = (t + k * 0.7) % 3.2;
+    return c < 0.4 ? ['bereit', 0, 0] : [m, 0, n(m, ((c - 0.4) * 11) / (F.length(m) / F.faces))];
+  })));
+  return cells;
+}
+/** Zellen nebeneinander: jede sagt zu jedem Augenblick, welches Bild sie zeigt */
+function film(F, cells) {
   const shots = Array.from({ length: FRAMES }, (_, f) => cells.map((c) => {
     const [m, d, i, w] = c(f / FPS);
     return F.sketch(m, d, i, false, !!w);
@@ -251,7 +301,8 @@ const MUST = [['wache', 6], ['gehen', 8], ['rennen', 8], ['treffer', 6]];
 const MAY = { seit: [8, 16], vor: [8] };
 function contract({ F, name, datei }) {
   const bad = [];
-  const have = (m, ...n) => n.includes(F.length(m)) || bad.push(`${m} hat ${F.length(m)} Bilder, erwartet werden ${n.join(' oder ')}`);
+  // (wer mehrere Gesichter hat, hat alles so oft – und der Schemen seinen Walzer obendrein für jede Richtung, in die die Maske sehen kann)
+  const have = (m, ...n) => n.some((k) => F.length(m) === k || (F.faces > 1 && F.length(m) % (k * F.faces) === 0)) || bad.push(`${m} hat ${F.length(m)} Bilder, erwartet werden ${n.join(' oder ')}`);
   for (const [m, n] of MUST) if (!F.all[m]) bad.push(`die Bewegung „${m}“ fehlt`);
     else have(m, n);
   if (!F.all.bereit || F.length('bereit') < 2) bad.push('„bereit“ braucht mindestens zwei Bilder');

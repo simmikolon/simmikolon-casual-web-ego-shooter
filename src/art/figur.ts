@@ -480,6 +480,8 @@ export class Figur {
     private readonly dress: (q: Pose) => Puppet,
     /** unter welchem Winkel man auf ihn schaut (Grad, sonst TILT: leicht von oben) – wer hoch fliegt, zeigt den Bauch */
     private readonly tilt: (move: MoveName) => number = () => TILT,
+    /** so viele Gesichter hat er: jede Bewegung steht so oft hintereinander in moves (Schemen) */
+    readonly faces = 1,
   ) {}
 
   /** alle Bewegungen, die er kennt */
@@ -491,6 +493,10 @@ export class Figur {
   }
   length(move: MoveName): number {
     return this.all[move]!.poses.length;
+  }
+  /** ... und mit einem davon */
+  span(move: MoveName): number {
+    return this.length(move) / this.faces;
   }
 
   private key(move: MoveName, dir: number, f: number, far: boolean, worn: boolean): string {

@@ -432,7 +432,7 @@ den Wellen die übrige Brut der Gruft – jede Art verlangt eine eigene Antwort:
 | --- | --- | --- | --- |
 | Häscher | 3 | umkreist einen auf Sprungweite (siehe unten), duckt sich (die Augen glühen gelb auf, die Mähne steht, er knurrt) und springt einen dann in gerader Linie an – auch über Glutrinnen hinweg | zur Seite treten, sobald er sich duckt: er fliegt vorbei und braucht einen Moment, um sich zu fangen. Im eigenen Sprung ist man durch ihn hindurch |
 | Gallert | 4 | träge und zäh; zerplatzt in zwei mittlere Gallerte, jedes davon wieder in zwei kleine, flinke | nicht im Nahkampf aufschießen – sonst hat man sieben Gegner am Hals. Splitter, Blitz, Spreng und Entladung räumen das Kleinvieh ab |
-| Schemen | 5 | schwebt langsam, aber geradewegs heran – durch jede Mauer und jedes Gitter. Alle paar Sekunden löst er sich auf und erscheint ein Stück näher. Seine Berührung kostet Leben *und* Rausch (`AUSGEZEHRT!`) | früh erledigen. Solange er in einer Mauer steckt oder sich gerade auflöst, ist er nicht zu treffen – dann greift er aber auch nicht an |
+| Schemen | 5 | ein leeres Harlekinskostüm, das immer noch tanzt; schwebt langsam, aber geradewegs heran – durch jede Mauer und jedes Gitter. Alle paar Sekunden löst er sich auf und erscheint ein Stück näher. Seine Berührung kostet Leben *und* Rausch (`AUSGEZEHRT!`) | früh erledigen. Solange er in einer Mauer steckt oder sich gerade auflöst, ist er nicht zu treffen – dann greift er aber auch nicht an |
 | Unke | 6 | hält Abstand und speit Galle im hohen Bogen, auch über Glut, Wasser und Kanten hinweg. Ein Ring am Boden zeigt, wo sie aufschlägt; dort bleibt gut fünf Sekunden eine ätzende Pfütze | aus dem Ring laufen und die Pfütze meiden (rund 8 Leben pro Sekunde). Im Sprung kommt man trocken hinüber; in Glut und Wasser verzischt die Galle |
 | Glöckner | 7 | ein stummer Mönch mit einem halben Glockenturm auf dem Buckel; greift nie selbst an. Er hält sich im Hintergrund und läutet: ein Ring aus Bronze rollt durch den Raum, und alles, was ihn hört, rennt und schlägt für ein paar Sekunden schneller (es flackert bronzen) | zuerst erledigen – ohne Zuhörer läutet er nicht |
 | Langfinger | 4 | kein Gegner, sondern eine Gelegenheit: alle paar Wellen schleicht ein Kobold mit einem Sack voll Beute herein (`EIN LANGFINGER!`, auf dem Radar blinkt er golden). Wird er bemerkt, rennt er – immer dorthin, wo man nicht ist – und entwischt nach gut zehn Sekunden | erlegen, bevor er im Boden verschwindet: der Sack gibt einen Kern, ein Herz, oft eine Kraftgabe und reichlich Punkte. Zum Blutmond kommt er nie |
@@ -488,7 +488,7 @@ oben kommt:
   für den Kern). Aber sie haben sich vollgesogen: ab und zu lässt eine ein
   Herz fallen – halb so oft wie ein Ghul.
 
-Sechzehn aus der Brut sind gezeichnet wie die Bande im Turm: Man sieht sie von allen
+Siebzehn aus der Brut sind gezeichnet wie die Bande im Turm: Man sieht sie von allen
 Seiten, und wer fällt, bleibt liegen. Der erste ist **der Ghul**, das
 gewöhnliche Fußvolk ab Welle 1 (`?zoo=ghul`): ein Leichenfresser ohne Haut, mit
 blanken Rippen, einem Schädel, dessen Kiefer viel zu weit aufgeht, und Fetzen
@@ -827,7 +827,32 @@ samt Mond. Zieht er ihn zu, ist er so gut wie weg.
   mitten im Ausholen, klingelt der Wecker, und er löst sich auf. Zuletzt hängt nur noch sein Grinsen
   in der Luft, bis es klappernd herunterfällt.
 
-Der sechzehnte ist **das Rippenmaul**:
+Der sechzehnte ist **der Schemen** (`?zoo=schemen`), ab Welle 5. So hieß früher auch die Maske.
+Er ist auf dem letzten Maskenball gestorben und hat nicht aufgehört zu tanzen, die linke Hand
+oben, die rechte um eine Taille, die nicht da ist. In dem Kostüm steckt keiner: Die Handschuhe
+schweben, die Schnabelschuhe baumeln, unter den Rautenschößen hängt Nebel, und hinter der Maske
+brennt nur ein kaltes Licht. Es scheint durch die Nähte: Ein blauer Saum läuft um ihn herum, daran
+sieht man ihn auch im Finstern kommen. Wen er berührt, für den ist Aschermittwoch: Der Rausch ist weg.
+
+- **Er tanzt auf einen zu.** Auf jede Eins dreht er sich um drei Achtel weiter, so sieht man ihn von
+  allen Seiten. Nur die Maske dreht sich nicht mit: Er hat ja keinen Hals, und sie sieht einen immer
+  an. Ab neun Schritt hört man seine Spieluhr. Sind es drei, tanzen sie im selben Takt.
+- **Er hat drei Gesichter:** den Höfling, den Teufel und den Schnabel. Löst er sich auf, geht das Kostüm aus
+  den Nähten, und die Rauten wirbeln davon; dann setzt er sich näher wieder zusammen und trägt
+  ein anderes. Die beiden übrigen hängen ihm auf dem Rücken.
+- **Zum Griff lüftet er die Maske,** und dahinter ist ein Loch mit einem Rand aus Licht. Dafür
+  kennt er drei Arten: Er zieht sie beiseite, beugt sich herab und streicht einem über das Gesicht. Oder die
+  Handschuhe lösen sich von den Ärmeln, die Maske klappt von selbst hoch, und zwei Hände ohne Arme
+  schließen sich um den Hals. Oder er verbeugt sich, wie es sich gehört, und schnellt wieder hoch.
+- **Bei halbem Leben springt die Maske.** Er drückt beide Handschuhe darauf, und das Licht quillt
+  zwischen den Fingern heraus. Von da an trägt er ein halbes Gesicht und fünf Federn statt sieben, zwei davon geknickt.
+- **Benommen** ist sie ihm verrutscht, dreht sich, und er bekommt sie nicht wieder nach vorn.
+- **Es bleibt ein Haufen Kleider:** Mal fliegt ihm die Maske davon, und er greift dorthin, wo sie war. Mal nimmt er sie
+  ab, und darunter ist noch eine und darunter noch eine. Mal verbeugt er sich ein letztes Mal, oder
+  er dreht sich im Walzer, bis nichts mehr von ihm da ist. Erwischt man ihn beim Griff, reißen die Fäden, an denen er hing.
+  Von einer Explosion bleibt Konfetti.
+
+Der siebzehnte ist **das Rippenmaul**:
 
 | Monster | ab Welle | Eigenheit | Antwort |
 | --- | --- | --- | --- |
@@ -1890,7 +1915,7 @@ src/
   audio.ts         Effekte + adaptive Musik
   klang/           Klänge, die eine eigene Datei haben: pistole.ts, flinte.ts, mp.ts, munition.ts, ghul.ts, koloss.ts,
                    rippenmaul.ts, speier.ts, blaehling.ts, irrlicht.ts, haescher.ts, wicht.ts, feuerteufel.ts, blutschwinge.ts,
-                   wiedergaenger.ts, schinder.ts, gloeckner.ts, klageweib.ts, basilisk.ts, alb.ts
+                   wiedergaenger.ts, schinder.ts, gloeckner.ts, klageweib.ts, basilisk.ts, alb.ts, schemen.ts (samt Spieluhr)
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu die Modelle
                    der Uzis und der Sonderwaffen und Rahmen und Glas des Helm-Visiers;
                    turm.ts: die Sprites des Turmsturms (Kugeln, Schiebetür, Requisiten)
@@ -1903,7 +1928,7 @@ src/
                    feuerteufel.ts (samt Feuerball), blutschwinge.ts (Flughaut, eigenes Skelett), wiedergaenger.ts (zerfällt in Stücke),
                    schinder.ts (samt Haken und Balg), gloeckner.ts (samt Glocke, Dach und Krähe),
                    klageweib.ts (samt Schleier und Schrei), basilisk.ts (kein Skelett, sondern ein Weg; wird zu Stein),
-                   alb.ts (samt Sternenmantel, Wecker und Mütze), tuch.ts (Tücher, die der Leib ausbeult: Klageweib und Alb),
+                   alb.ts (samt Sternenmantel, Wecker und Mütze), schemen.ts (drei Masken, jede Bewegung dreimal), tuch.ts (Tücher, die der Leib ausbeult: Klageweib, Alb und Schemen),
                    rippenmaul.ts (samt Schlacke): ... und die aus den Arenen;
                    vorlage.ts: die Vorlage für neue Figuren (nicht im Spiel)
     waffen/        was der Spieler im Turm in Händen hält: bank.ts (Zeichner), fleisch.ts und hand.ts (Hände), waffe.ts
@@ -2331,7 +2356,7 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   Unke, Glöckner, die drei Gallerte und der Langfinger; `?zoo=grauen`: Wiedergänger – einer
   davon als Haufen Gebein –, Alb (enttarnt), Basilisk, Klageweib und Schinder; `?zoo=wichte`: ein
   Rudel Wichte und zwei Feuerteufel; `?zoo=schwarm`: sechs Blutschwingen – drei im Kreisen,
-  eine im Schrei, eine im Sturz, eine benommen; `?zoo=ghul`, `?zoo=koloss`, `?zoo=speier`, `?zoo=blaehling`, `?zoo=irrlicht`, `?zoo=haescher`, `?zoo=wicht`, `?zoo=feuerteufel`, `?zoo=blutschwinge`, `?zoo=wiedergaenger`, `?zoo=schinder`, `?zoo=gloeckner`, `?zoo=klageweib`, `?zoo=basilisk`, `?zoo=alb`, `?zoo=rippenmaul`: einer davon in allen
+  eine im Schrei, eine im Sturz, eine benommen; `?zoo=ghul`, `?zoo=koloss`, `?zoo=speier`, `?zoo=blaehling`, `?zoo=irrlicht`, `?zoo=haescher`, `?zoo=wicht`, `?zoo=feuerteufel`, `?zoo=blutschwinge`, `?zoo=wiedergaenger`, `?zoo=schinder`, `?zoo=gloeckner`, `?zoo=klageweib`, `?zoo=basilisk`, `?zoo=alb`, `?zoo=schemen`, `?zoo=rippenmaul`: einer davon in allen
   Bewegungen; `?zoo=lord`: dazu der Fürst,
   `?zoo=male`: jedes mit einem Mal, `?zoo=glut`: Glutsäulen in vier Stadien,
   `?zoo=blitz`: die Male der Blitze in vier Stadien,

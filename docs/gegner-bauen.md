@@ -1,7 +1,7 @@
 # Neue Gegner bauen
 
 So entstehen die gezeichneten Figuren: die Bande des Turmsturms (Schläger, Schütze, Söldner, Gardist, Brecher), der
-Ghul, der Koloss, der Speier, der Blähling, das Irrlicht, der Häscher, der Wicht, der Feuerteufel, die Blutschwinge, der Wiedergänger, der Schinder, der Glöckner, das Klageweib, der Basilisk, der Alb und das Rippenmaul der Arenen – und so baut man die nächste. Niemand malt hier Einzelbilder: Eine Figur ist eine **Gliederpuppe** mit Skelett, Kleidung und einer Liste von
+Ghul, der Koloss, der Speier, der Blähling, das Irrlicht, der Häscher, der Wicht, der Feuerteufel, die Blutschwinge, der Wiedergänger, der Schinder, der Glöckner, das Klageweib, der Basilisk, der Alb, der Schemen und das Rippenmaul der Arenen – und so baut man die nächste. Niemand malt hier Einzelbilder: Eine Figur ist eine **Gliederpuppe** mit Skelett, Kleidung und einer Liste von
 Haltungen. Der Zeichner macht daraus Pixelbilder aus allen Richtungen, rund 500 bis 600 je Figur.
 
 Der Text geht vom Turm aus. Was bei einem Monster für die Arenen anders ist, steht gesammelt in
@@ -34,7 +34,7 @@ wie er steht      wo alles sitzt       Körper + Stoff     eine Richtung        
 | Datei | Aufgabe | anfassen? |
 | --- | --- | --- |
 | `src/art/puppe.ts` | der Zeichner: Ellipsoide, Quader, Röhren, Glieder; Licht in Stufen, Schlagschatten, Kontur, Mündungsfeuer, Schweif | selten |
-| `src/art/tuch.ts` | Tücher, die der Leib von innen ausbeult: Schleier, Hemd, Mantel (Klageweib, Alb) | mitbenutzen |
+| `src/art/tuch.ts` | Tücher, die der Leib von innen ausbeult: Schleier, Hemd, Mantel, Schöße (Klageweib, Alb, Schemen) | mitbenutzen |
 | `src/art/figur.ts` | `Pose`, `Build`, `bones()`, Schrittkurven, gemeinsame Stürze, die Klasse `Figur` | nur, wenn das Skelett etwas Neues können muss |
 | `src/art/vorlage.ts` | die Vorlage: ein schlichter Mann mit allen Bewegungen (nicht im Spiel, nicht im Build) | kopieren |
 | `src/art/<figur>.ts` | Farben, Körperbau, Kleidung, Waffe, Bewegungen einer Figur | **hier passiert die Arbeit** |
@@ -190,7 +190,7 @@ Fester Aufbau, wie in der Vorlage: Beine, Rumpf, Kopf, Waffe, Arme, Wunden. Die 
 | Name | Richtungen | Bilder | wer |
 | --- | --- | --- | --- |
 | `wache` | 8 | 6: Atmen 0–3, Eigenheiten 4 und 5 | alle |
-| `gehen`, `rennen` | 8 | 8 = ein Schrittpaar, `eight(f)` | alle |
+| `gehen`, `rennen` | 8 | 8 = ein Schrittpaar, `eight(f)` | alle (beim Schemen `gehen` 64: acht Bilder für jede der acht Richtungen, in die sein Kopf gegen den Leib gedreht sein kann) |
 | `bereit` | 3 | 2 | alle |
 | `treffer` | 8 | 6: rechts, links, Bauch – je Schlag und Erholung | alle |
 | `todR`, `todK`, `todD` | 5 | 9–15: rücklings, in die Knie, herumgerissen | alle; wer einen weglässt, braucht einen eigenen Zweig in `fall()` |
@@ -199,11 +199,11 @@ Fester Aufbau, wie in der Vorlage: Beine, Rumpf, Kopf, Waffe, Arme, Wunden. Die 
 | `seit`, `vor` | 3 | 8 | wer sich im Anschlag bewegt |
 | `zielen`, `feuer`, `laden` | 3 | 4, 4–16, 4–8 | Schusswaffen |
 | `quer`, `schwung`, `todS`, `rolle`, `hut` | | Sonderstücke | Schläger, Gardist, Söldner |
-| `maehen` | 3 | 8: ausholen 0–2, schlagen 3–7 | ein dritter Schlag (Wiedergänger, Schinder; beim Alb 14 Bilder: 0–7 ausholen, 8–13 schlagen) |
-| `zerfall`, `haufen`, `aufstehen`, `toben` | 8 | 10, 12, 10, 8 | wer noch einmal aufsteht (Wiedergänger; `toben` auch: der Basilisk, dem das Eisen abplatzt, und der Alb, dem die Mütze davonfliegt) |
+| `maehen` | 3 | 8: ausholen 0–2, schlagen 3–7 | ein dritter Schlag (Wiedergänger, Schinder; bei Alb und Schemen 14 Bilder: 0–7 ausholen, 8–13 schlagen) |
+| `zerfall`, `haufen`, `aufstehen`, `toben` | 8 | 10, 12, 10, 8 | wer noch einmal aufsteht (Wiedergänger; `toben` auch: der Basilisk, dem das Eisen abplatzt, der Alb, dem die Mütze davonfliegt, und der Schemen, dem die Maske springt). Beim Schemen heißen Auflösen und Wiederkommen `zerfall` (64, wie `gehen`) und `aufstehen` (8) |
 | `schleuder`, `drehung`, `wurf`, `ziehen`, `einholen` | 8, 8, 5, 8, 5 | 8, 5, 3, 8, 6 | wer etwas an einer Leine wirft und wieder einholt (Schinder) |
 | `sitz` | 8 | 8: hinfallen 0–1, dasitzen 2–5, aufstehen 6–7 | wen es auf den Hosenboden setzt (Schinder) |
-| `taumel` | 8 | 8 | wer die Fassung verliert (Blutschwinge, Glöckner mit der Glocke über dem Kopf, Klageweib ohne Schleier, Basilisk mit gebrochenem Blick, geblendeter Alb) |
+| `taumel` | 8 | 8 | wer die Fassung verliert (Blutschwinge, Glöckner mit der Glocke über dem Kopf, Klageweib ohne Schleier, Basilisk mit gebrochenem Blick, geblendeter Alb, Schemen mit verrutschter Maske) |
 | `wirbel` | 8 | 6–8 | wer sich beim Umkehren einmal herumwirft (Feuerteufel, Blutschwinge, Wiedergänger, Schinder, Klageweib, Basilisk; der Alb wickelt sich so in seinen Mantel) |
 | `flucht` | 8 | 16: 0–7 Spieler links, 8–15 rechts | wer wegrennt und zurückschaut (Feuerteufel, Glöckner, Klageweib, Basilisk, Alb) |
 
@@ -214,6 +214,10 @@ Stürze. Eine neue Art Bewegung bekommt einen Namen in `MoveName` (`figur.ts`).
 zurückgelegten Weg. Stimmt die Zahl, steht der Fuß; stimmt sie nicht, rutscht er. Rechnen: Weg des Fußes am Boden in Punkten, geteilt durch den
 Anteil des Zyklus, den er dafür braucht, geteilt durch 64. `WALK`: 16,5 Punkte in 0,52 → 0,5. `RUN`: 23 Punkte in 0,24 → 1,5.
 Dann im Film nachstellen.
+
+**`faces`** (letztes Argument von `new Figur(…)`): Hat eine Figur mehrere Gesichter, gibt es jede Bewegung so oft hintereinander, erst ganz mit dem ersten, dann
+ganz mit dem zweiten. `span(move)` sagt, wie viele Bilder ein Durchgang hat; das Spiel zählt `gesicht × span(move)` dazu, und `pruefen` nimmt ein Vielfaches der
+Pflichtzahl hin. Muster: `thrice` in `schemen.ts`, `Body.face` in `bande.ts`. Es kostet Bilder, keine Rechenzeit: Gezeichnet wird erst, was zu sehen ist.
 
 ## 6 Einbau
 
@@ -505,6 +509,21 @@ Jeder davon hat schon einmal Zeit gekostet:
 - **Kein Gegner darf sich darauf verlassen, dass nur er etwas hat.** Einen Schleier trägt im Spiel nur der Alb, im Szenario `zeichnen.mjs` aber jeder. Dort suchte das Spiel bei
   Monstern mit festen Bildern nach einer Figur, die es nicht gibt, und stürzte ab. Nach jedem Umbau an `draw/brood.ts` also auch die Schaukästen laufen lassen.
 - **Im Zoo muss man ihn sehen.** Zwanzig Albe standen vorbildlich da, und keiner war zu erkennen: Der Schleier galt auch dort.
+- **Ein Muster braucht große Felder.** Die Rauten des Schemens waren erst so klein, dass aus dem Harlekin ein Mann in Tarnkleidung wurde. Ob ein
+  Muster trägt, sieht man nur mit `--fern`; auf dem Rock ist jetzt jede Raute zwei Bahnen breit.
+- **Ein Ring mit einem Licht in der Mitte ist ein Auge.** Das Loch hinter der Maske sah einen an, egal wie man die Farben drehte. Erst als es bis an den Rand schwarz
+  war und nur der Rand leuchtete, wie bei einer Sonnenfinsternis, war es ein Loch.
+- **Auf Armlänge sieht man keinen Kopf.** Wer größer ist als der Spieler und erst auf einen Schritt zugreift, dessen Gesicht liegt über dem Bildrand, und mit ihm die
+  Warnung. Der Schemen beugt sich beim Ausholen aus der Hüfte herab (`stoop`), und der Kopf bleibt aufrecht. Den Angriff also immer auf die Entfernung filmen, auf
+  die er wirklich kommt (`reach`), nicht nur auf die, auf der man ihn schön sieht.
+- **Zusammengefallener Stoff ist kein platter Stoff.** Staucht man das Kostüm auf den Boden, bleibt von der Seite ein Strich. Was liegen bleibt, wird eigens gezeichnet:
+  ein Haufen (`heap`), hoch genug, dass man ihn auch von der Seite erkennt.
+- **Wer durch Wände geht, stirbt auch darin.** Dann läge er in der Mauer, und keiner sähe ihn. `fall()` schiebt ihn zum Spieler hin heraus, bis er im Freien liegt.
+- **Hat der Alte geleuchtet, muss es der Neue auch.** Der alte Schemen hatte einen gleißenden Rand, den man quer durch jede Arena sah. Der Harlekin war schöner und ging in der
+  Klamm auf sieben Schritt fast unter. `Puppet.rim` färbt die Außenkontur; mit `emi()` wird ein leuchtender Saum daraus. Weit weniger als halb so hell anfangen, wie man
+  ihn haben will: Was nah vor einem leuchtet, wird im Spiel gut doppelt so hell. Und jeden Ersatz in der dunkelsten Arena neben dem Alten filmen.
+- **Drei Spieluhren sind Lärm.** Alle Schemen tanzen und spielen nach derselben Uhr (`g.time`), und jeder Schlag erklingt nur einmal (`chimed`), so laut wie der nächste
+  von ihnen. So darf ein Klang auch dann leise mitlaufen, wenn viele da sind.
 - **Zwei Drehungen, eine Richtung.** Erst kreist der Haken über dem Kopf, dann dreht sich der ganze Kerl. Läuft das eine links- und das andere
   rechtsherum, ist der Schwung weg, obwohl jedes Bild für sich stimmt. Nebeneinander im Film ansehen.
 
@@ -520,7 +539,7 @@ Jeder davon hat schon einmal Zeit gekostet:
 - [ ] für ein Monster der Arenen umgekehrt: erst alles einbauen, *ohne* es in `rules/arena.ts` und `SQUADS` einzutragen. Dann muss der
       ganze Rauchtest „ok“ sein. Danach eintragen; abweichen dürfen nur noch `sim-*` und `bild-*` der Arenen
 - [ ] `npm run figur -- blick <typ>`: Kommt im Kampf auch vor, was gezeichnet ist?
-- [ ] Szenario in `scripts/szenarien/` (Muster: `rippenmaul.mjs`, `ghul.mjs`, `koloss.mjs`, `speier.mjs`, `blaehling.mjs`, `irrlicht.mjs`, `haescher-bild.mjs`, `wicht.mjs`, `feuerteufel-bild.mjs`, `blutschwinge-bild.mjs`, `wiedergaenger-bild.mjs`, `schinder-bild.mjs`, `gloeckner-bild.mjs`, `klageweib-bild.mjs`, `basilisk-bild.mjs`, `alb-bild.mjs`): Regel, Lücke, betäubt mitten im Angriff, jeder Tod, Zoo
+- [ ] Szenario in `scripts/szenarien/` (Muster: `rippenmaul.mjs`, `ghul.mjs`, `koloss.mjs`, `speier.mjs`, `blaehling.mjs`, `irrlicht.mjs`, `haescher-bild.mjs`, `wicht.mjs`, `feuerteufel-bild.mjs`, `blutschwinge-bild.mjs`, `wiedergaenger-bild.mjs`, `schinder-bild.mjs`, `gloeckner-bild.mjs`, `klageweib-bild.mjs`, `basilisk-bild.mjs`, `alb-bild.mjs`, `schemen-bild.mjs`): Regel, Lücke, betäubt mitten im Angriff, jeder Tod, Zoo
 - [ ] README ergänzt
 - [ ] einmal selbst gespielt und **gehört**: `?modus=turm&etage=0`
 
@@ -555,7 +574,7 @@ Jeder davon hat schon einmal Zeit gekostet:
   | `dev/sim.ts` | was die Auswertung über seine Regel wissen soll |
 
   Vorzeichen „Morsch“ (`brood.ts` und `rules/arena.ts`): Wer viel aushält, steht dort neben Koloss und Schinder.
-- **Einen alten Gegner ersetzen** (Muster: der Ghul, `art/ghul.ts`, Typ `grunt`, der Koloss, `art/koloss.ts`, Typ `brute`, der Speier, `art/speier.ts`, Typ `spitter`, der Blähling, `art/blaehling.ts`, Typ `bloater`, das Irrlicht, `art/irrlicht.ts`, Typ `skull`, der Häscher, `art/haescher.ts`, Typ `leaper`, der Wicht, `art/wicht.ts`, Typ `imp`, der Feuerteufel, `art/feuerteufel.ts`, Typ `pyro`, die Blutschwinge, `art/blutschwinge.ts`, Typ `bat`, der Wiedergänger, `art/wiedergaenger.ts`, Typ `revenant`, der Schinder, `art/schinder.ts`, Typ `flayer`, der Glöckner, `art/gloeckner.ts`, Typ `ringer`, das Klageweib, `art/klageweib.ts`, Typ `banshee`, der Basilisk, `art/basilisk.ts`, Typ `basilisk`, und der Alb, `art/alb.ts`, Typ `alb`). Viele Arten der Brut haben noch feste Bilder aus
+- **Einen alten Gegner ersetzen** (Muster: der Ghul, `art/ghul.ts`, Typ `grunt`, der Koloss, `art/koloss.ts`, Typ `brute`, der Speier, `art/speier.ts`, Typ `spitter`, der Blähling, `art/blaehling.ts`, Typ `bloater`, das Irrlicht, `art/irrlicht.ts`, Typ `skull`, der Häscher, `art/haescher.ts`, Typ `leaper`, der Wicht, `art/wicht.ts`, Typ `imp`, der Feuerteufel, `art/feuerteufel.ts`, Typ `pyro`, die Blutschwinge, `art/blutschwinge.ts`, Typ `bat`, der Wiedergänger, `art/wiedergaenger.ts`, Typ `revenant`, der Schinder, `art/schinder.ts`, Typ `flayer`, der Glöckner, `art/gloeckner.ts`, Typ `ringer`, das Klageweib, `art/klageweib.ts`, Typ `banshee`, der Basilisk, `art/basilisk.ts`, Typ `basilisk`, der Alb, `art/alb.ts`, Typ `alb`, und der Schemen, `art/schemen.ts`, Typ `wraith`). Viele Arten der Brut haben noch feste Bilder aus
   `art/sprites.ts`. Wer nur ihr Aussehen erneuern will, lässt Typ, Zahlen und Verhalten stehen und tauscht das Bild:
 
   1. In `ENEMIES` `drawn: true`, `frames: ['', '']`, `attack: ''` und die Blutfarbe `gore` (sie färbt auch das Licht beim Erscheinen,

@@ -143,6 +143,12 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
     } else if (e.state === S_SPAWN && d.human) {
       // ein Mensch tritt nicht aus dem Licht: er steht einfach in der Tür
       alpha = Math.min(1, e.t / e.spawnT);
+    } else if (e.state === S_SPAWN && e.type === 'wraith') {
+      // der Schemen setzt sich aus Flicken zusammen (die Bilder: bande.ts): nur ein Schein, damit man sieht, wo
+      const k = Math.min(1, e.t / e.spawnT);
+      alpha = Math.min(1, 3 * k);
+      glow = 0.3 * (1 - k);
+      r.add.disc(rx, rz, e.x, e.y + d.fly + d.h * 0.6, e.z, d.w * (0.9 - k * 0.4), d.gore[0], d.gore[1], d.gore[2], (1 - k) * 0.34);
     } else if (e.state === S_SPAWN) {
       alpha = Math.min(1, e.t / e.spawnT);
       glow = 1 - alpha;
@@ -165,9 +171,9 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       alpha = Math.max(0, 1 - e.t / BLINK_TIME);
       glow = 1 - alpha;
     } else if (e.state === S_FADE) {
-      // der Schemen zerfällt ins Raster, bevor er näher wieder erscheint
-      alpha = Math.max(0, 1 - e.t / FADE_TIME);
-      glow = 1 - alpha;
+      // der Schemen löst sich auf, bevor er näher wieder erscheint: das zeigen seine Bilder (bande.ts), nur die letzten Flicken verblassen
+      alpha = clamp(2.2 - (2.2 * e.t) / FADE_TIME, 0, 1);
+      glow = 0.3 * (e.t / FADE_TIME);
     }
     if (e.type === 'thief' && e.state === S_DYING && e.struck) {
       // entwischt: er versinkt im Boden, statt zu zerfallen
@@ -224,12 +230,15 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       tmpL[2] -= 0.12;
     }
     if (e.type === 'wraith') {
-      // der Schemen leuchtet fahl aus sich heraus und ist nie ganz da
-      tmpL[0] += 0.16;
-      tmpL[1] += 0.18;
-      tmpL[2] += 0.3;
-      alpha *= 0.86 + 0.08 * Math.sin(time * 5 + e.seed);
-      if (e.state === S_WINDUP) r.add.disc(rx, rz, e.x, y + d.h * 0.55, e.z, 0.6, WISP[0], WISP[1], WISP[2], 0.25 * Math.min(1, e.t / d.windup));
+      // der Schemen leuchtet fahl aus sich heraus; nimmt er die Maske ab, noch mehr, und zwar gleich: das ist die Warnung
+      // (steht er dicht vor einem, blendet die Lampe des Spielers schon genug)
+      const far = clamp((camDist - 0.9) / 2.4, 0, 1),
+        k = e.state === S_WINDUP ? Math.min(1, (2.2 * e.t) / d.windup) : 0,
+        dim = lerp(0.6, 1, far);
+      for (let i = 0; i < 3; i++) tmpL[i] *= dim;
+      tmpL[0] += (0.2 + 0.12 * k) * far;
+      tmpL[1] += (0.22 + 0.18 * k) * far;
+      tmpL[2] += (0.3 + 0.34 * k) * far;
     } else if (e.type === 'thief' && e.state !== S_DYING) {
       r.add.disc(rx, rz, e.x, y + d.h * 0.55, e.z, 0.42, GOLD[0], GOLD[1], GOLD[2], 0.16 + 0.07 * Math.sin(time * 12 + e.seed));
     } else if (e.type === 'leaper' && e.state !== S_DYING) {
@@ -439,6 +448,13 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
         const k = 1 - e.t / 0.16;
         r.add.beam(ex, ey, ez, bx, by, bz, cam.x, cam.y, cam.z, 0.02 + 0.1 * k, 1, 0.75, 0.5, k);
         r.add.disc(rx, rz, ex, ey, ez, 0.6 * k, 1, 0.6, 0.35, 0.8 * k);
+      }
+    } else if (man && e.type === 'wraith') {
+      // das Loch hinter der Maske: um den Rand steht kaltes Licht, und der Hof zieht sich zusammen – im Schlag zerspringt er
+      if (e.state === S_WINDUP || (e.state === S_RECOVER && e.t < 0.2)) {
+        const k = e.state === S_WINDUP ? Math.min(1, e.t / d.windup) : 1 - e.t / 0.2;
+        const m = muzzleOf(cam, man, rx, rz, e.x, y + lift, e.z);
+        r.add.disc(rx, rz, m.x, m.y, m.z, e.state === S_WINDUP ? 0.56 - 0.24 * k : 0.62 - 0.3 * k, WISP[0] * 0.8, WISP[1] * 0.8, WISP[2], (0.08 + 0.14 * k) * (k > 0.6 ? 0.82 + 0.18 * Math.sin(time * 48) : 1));
       }
     } else if (man && e.type === 'alb') {
       // er zeigt sich zum Hieb: die Augen glühen auf

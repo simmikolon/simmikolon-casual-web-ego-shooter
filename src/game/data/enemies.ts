@@ -303,8 +303,10 @@ export const ENEMIES: Record<EType, EnemyDef> = {
     w: 1,
     h: 1.25,
     fly: 0.12,
-    frames: ['wraith0', 'wraith1'],
-    attack: 'wraithA',
+    // (gezeichnet in art/schemen.ts)
+    drawn: true,
+    frames: ['', ''],
+    attack: '',
     animRate: 3,
     gore: WISP,
     score: 30,
