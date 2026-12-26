@@ -1,6 +1,5 @@
 // Unke und ihre Galle: sie hält Abstand und speit im hohen Bogen (globs); wo es aufschlägt, bleibt
-// eine Pfütze (puddles), die den Spieler verätzt – und die Brut. Gallerte trinken sie und hinterlassen
-// beim Zerplatzen ihre eigene (TOXIC_POOL, kill()).
+// eine Pfütze (puddles), die den Spieler verätzt – und die Brut.
 //
 // Der Bot weicht globs und puddles aus; Game.draw() ruft lights, drawPuddles (unter den Monstern) und drawGlobs
 // an ihrer Stelle.
@@ -9,7 +8,7 @@ import type { Game } from '../game';
 import type { Camera, LightSet, Renderer } from '../../gfx/renderer';
 import { clamp, lerp, rand } from '../../core/util';
 import { FROST_SLOW, PLAYER_R, S_CHASE, S_RECOVER, S_WINDUP, WHITE } from '../common';
-import { BILE, type EType } from '../data/enemies';
+import { BILE } from '../data/enemies';
 import { drawGlob } from '../draw/bande';
 import { tmpDir } from './common';
 
@@ -27,8 +26,6 @@ const PUDDLE_TIME = 5.5,
  */
 const ACID_DMG = 1,
   ACID_TICK = 0.4;
-/** Giftige Gallerte: Radius und Dauer der Pfütze, die sie beim Zerplatzen hinterlassen */
-export const TOXIC_POOL: Partial<Record<EType, readonly [number, number]>> = { slime: [1, 4.5], slimeM: [0.75, 3.5], slimeS: [0.5, 2.5] };
 
 export class Toad {
   /** Galle in der Luft und die Pfützen, die sie hinterlässt */
@@ -194,11 +191,11 @@ export class Toad {
 
   /**
    * Ein Läufer steht in der Galle: sie verätzt ihn wie den Spieler. Unken macht die eigene Galle
-   * nichts, Gallerte saugen sie auf und werden giftig. true, wenn das Monster daran zugrunde ging.
+   * nichts. true, wenn das Monster daran zugrunde ging.
    */
   soak(e: Enemy, dt: number): boolean {
     const g = this.g;
-    if (e.type === 'toad' || e.type === 'lord' || e.toxic) return false;
+    if (e.type === 'toad' || e.type === 'lord') return false;
     let inside = false;
     for (const p of this.puddles) {
       const k = Math.min(1, (p.life - p.t) / 1.2);
@@ -209,16 +206,6 @@ export class Toad {
     }
     if (!inside) {
       e.acid = Math.max(0, e.acid - dt * 0.5);
-      return false;
-    }
-    const d = e.def;
-    if (d.hop) {
-      // der Gallert trinkt sich voll
-      e.toxic = true;
-      e.flash = 0.8;
-      g.parts.burst(e.x, e.y + d.h * 0.4, e.z, 12, BILE, 2.6, 0.5, 0.05, 1.5);
-      g.sfx.squelch(e.type === 'slimeS');
-      if (Math.hypot(e.x - g.x, e.z - g.z) < 12) g.learn('gift');
       return false;
     }
     e.acid += dt;

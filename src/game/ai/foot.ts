@@ -1,21 +1,15 @@
-// Das Fußvolk: alles, was geradewegs kommt und zuschlägt (Ghul, Koloss, Wiedergänger, Gallerte, Wicht),
-// dazu Irrlicht, Speier und Blähbauch. Zwei von ihnen geben nicht gleich auf: der Wiedergänger fällt
-// zu Gebein zusammen und steht wieder auf (S_DOWN), der Gallert zerplatzt in kleinere.
+// Das Fußvolk: alles, was geradewegs kommt und zuschlägt (Ghul, Koloss, Wiedergänger, Wicht), dazu Irrlicht, Speier und
+// Blähbauch. Einer von ihnen gibt nicht gleich auf: der Wiedergänger fällt zu Gebein zusammen und steht wieder auf (S_DOWN).
 //
-// HOP_AIR, DOWN_TIME und DOWN_STIR liest draw/brood.ts, DOWN_GRACE rayHit(), IMP_PACK die Regie.
-import type { Enemy, Hatch } from '../entities';
+// DOWN_TIME und DOWN_STIR liest draw/brood.ts, DOWN_GRACE rayHit(), IMP_PACK die Regie.
+import type { Enemy } from '../entities';
 import type { Game } from '../game';
 import { rand } from '../../core/util';
 import { DUST, S_CHASE, S_DOWN, S_RECOVER, S_SPAWN, S_WINDUP } from '../common';
-import { BILE, ENEMIES, type EType, GRAVE } from '../data/enemies';
+import { GRAVE } from '../data/enemies';
 import { rattle } from '../../klang/ghul';
 import { tmpDir } from './common';
-import { TOXIC_POOL } from './toad';
 
-/** Gallerte: dieser Teil eines Hüpfers ist der Satz, der Rest das Zusammensacken */
-export const HOP_AIR = 0.6;
-/** Ein Gallert zerplatzt in zwei der nächstkleineren Art */
-const SPLIT: Partial<Record<EType, EType>> = { slime: 'slimeM', slimeM: 'slimeS' };
 /**
  * Wiedergänger: so lange liegt sein Gebein, bevor er wieder aufsteht (davon zuletzt so lange zuckend),
  * so viel hält der Haufen aus, im ersten Augenblick ist er nicht zu treffen – und so lange braucht
@@ -31,12 +25,6 @@ export const IMP_PACK = 5;
 const IMP_WEAVE = 0.6;
 
 export class Foot {
-  /** was im nächsten Augenblick aus zerplatzten Gallerten schlüpft */
-  private hatch: Hatch[] = [];
-  /** So viel schlüpft gleich noch aus dem, was eben zerplatzt ist (je Eintrag zwei) */
-  get hatching(): EType[] {
-    return this.hatch.map((h) => h.type);
-  }
   /** Auswertung: aufgestandene Wiedergänger */
   risen = 0;
   /** Wann zuletzt ein Ghul verröchelt ist: fallen viele auf einmal, hört man nur ein paar davon */
@@ -45,7 +33,7 @@ export class Foot {
   constructor(private readonly g: Game) {}
 
   /**
-   * Ghul, Koloss, Wiedergänger, Gallerte und Wicht: heran, ausholen, zuschlagen. Schreibt die
+   * Ghul, Koloss, Wiedergänger und Wicht: heran, ausholen, zuschlagen. Schreibt die
    * Wunschbewegung nach tmpDir (wie alle hier).
    */
   step(e: Enemy, dist: number, ux: number, uz: number, nx: number, nz: number, spd: number, see: boolean, level: boolean, fast: boolean): void {
@@ -54,10 +42,8 @@ export class Foot {
     let wx = 0,
       wz = 0;
     if (e.state === S_CHASE) {
-      // Gallerte schnellen vor und sacken zusammen
-      const pace = d.hop ? ((e.anim * d.hop) % 1 < HOP_AIR ? 1.45 : 0.2) : 1;
-      wx = nx * spd * pace;
-      wz = nz * spd * pace;
+      wx = nx * spd;
+      wz = nz * spd;
       if (e.type === 'imp' && see && dist > 1.6) {
         // Wichte huschen im Zickzack heran, jeder in seinem Takt – erst kurz vor dem Ziel geradeaus
         const weave = Math.sin(e.anim * 2.6 + e.seed) * IMP_WEAVE;
@@ -225,52 +211,12 @@ export class Foot {
     g.sfx.arise(g.volAt(e.x, e.z));
   }
 
-  /** Beim Tod (kill): ein Ghul röchelt; ein Gallert zerplatzt in zwei kleinere, ein giftiger hinterlässt seine Pfütze. */
+  /** Beim Tod (kill): ein Ghul röchelt. */
   falls(e: Enemy): void {
     const g = this.g;
     if (e.type === 'grunt' && Math.abs(g.time - this.lastRattle) > 0.07) {
       this.lastRattle = g.time;
       g.sfx.play(rattle(g.volAt(e.x, e.z)));
     }
-    // Gallerte zerplatzen in kleinere – die schlüpfen erst im nächsten Augenblick, damit dieselbe
-    // Explosion oder Druckwelle sie nicht gleich mit erwischt
-    const child = SPLIT[e.type];
-    if (child) {
-      this.hatch.push({ type: child, x: e.x, z: e.z, burn: e.burn, chill: e.chill, frenzy: e.frenzy, toxic: e.toxic, seed: Math.random() * 6.283 });
-      g.sfx.squelch(child === 'slimeS');
-    }
-    // ein giftiger Gallert hinterlässt, was er aufgesogen hat
-    const pool = e.toxic ? TOXIC_POOL[e.type] : undefined;
-    if (pool && g.toad.pool(e.x, e.z, e.y, pool[0], pool[1])) g.parts.burst(e.x, e.y + 0.15, e.z, 14, BILE, 3, 0.5, 0.05, 3, 0.4);
-  }
-
-  /** Gallerte zerfallen: wo eben eines zerplatzt ist, schlüpfen zwei der nächstkleineren Art. */
-  hatchOut(): void {
-    if (!this.hatch.length) return;
-    const g = this.g;
-    const A = g.arena;
-    for (const h of this.hatch) {
-      const r = ENEMIES[h.type].radius * 0.8;
-      for (let i = 0; i < 2; i++) {
-        const a = h.seed + i * Math.PI;
-        let x = h.x + Math.cos(a) * 0.3,
-          z = h.z + Math.sin(a) * 0.3;
-        // nicht in die Mauer und nicht vom festen Boden in die Glut
-        if (A.collides(x, z, r) || (A.inLava(x, z) && !A.inLava(h.x, h.z))) {
-          x = h.x;
-          z = h.z;
-        }
-        const e = g.brood.spawn(h.type, x, z);
-        e.spawnT = 0.22;
-        e.kx = Math.cos(a) * 4.2;
-        e.kz = Math.sin(a) * 4.2;
-        // was die Mutter plagte, plagt auch die Kinder
-        e.burn = h.burn;
-        e.chill = h.chill;
-        e.frenzy = h.frenzy;
-        e.toxic = h.toxic;
-      }
-    }
-    this.hatch.length = 0;
   }
 }

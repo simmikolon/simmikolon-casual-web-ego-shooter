@@ -15,7 +15,7 @@ const BILD = [['frames', 1, 1], ['shot']];
 const still = 'e.def = { ...e.def, speed: 0 };';
 const url = '?arena=gruft&bot';
 
-const ARTEN = ['grunt', 'skull', 'spitter', 'bloater', 'brute', 'leaper', 'wraith', 'toad', 'ringer', 'slime', 'slimeM', 'slimeS', 'thief', 'revenant', 'alb', 'basilisk', 'banshee', 'flayer', 'imp', 'pyro', 'bat', 'lord'];
+const ARTEN = ['grunt', 'skull', 'spitter', 'bloater', 'brute', 'leaper', 'wraith', 'toad', 'ringer', 'marauder', 'familiar', 'thief', 'revenant', 'alb', 'basilisk', 'banshee', 'flayer', 'imp', 'pyro', 'bat', 'lord'];
 const ARENEN = ['gruft', 'krypta', 'beinhaus', 'stufenstadt', 'sturmfeste', 'frostwarte', 'hoelle', 'labor', 'klamm'];
 
 /** jede Art × Zustand × Uhr × Beigabe, eine nach der anderen vor den Spieler gestellt */
@@ -27,8 +27,8 @@ const brut = `(g, h) => {
     (e) => { e.mark = 'shield'; e.ward = 1; e.wardFlash = 0.2; e.banner = [0.9, 0.3, 0.2]; },
     (e) => { e.mark = 'haste'; e.frenzy = 5; e.daze = 0.3; },
     (e) => { e.mark = 'hex'; e.chill = 2; e.burn = 0.4; },
-    (e) => { e.mark = 'brood'; e.toxic = true; e.flash = 0.8; },
-    (e) => { e.toxic = true; e.burn = 2; e.sink = 0.7; e.veil = 0.5; },
+    (e) => { e.mark = 'brood'; e.powder = 0.3; e.flash = 0.8; },
+    (e) => { e.fuse = 0.1; e.burn = 2; e.sink = 0.7; e.veil = 0.5; },
     (e) => { e.frenzy = 5; e.veil = 1; e.struck = true; e.act = 1; },
     (e) => { e.lives = 1 - e.lives; e.struck = true; e.banner = [0.2, 0.7, 1]; e.daze = 2; e.vy = -1; },
     (e) => { e.act = 2; e.hp = e.maxHp * 0.1; e.vx = -Math.sin(g.yaw) * 2; e.vz = Math.cos(g.yaw) * 2; },
@@ -303,7 +303,7 @@ export default [
     steps: [
       START,
       ['eval', ruhe],
-      ['eval', trupp([['brute', 4, 0, still + ' e.banner = [0.9, 0.3, 0.2];'], ['slime', 4, 0.5, still + ' e.banner = [0.2, 0.7, 1];'], ['grunt', 3.5, -0.5, still + " e.mark = 'shield'; e.ward = 5;"]])],
+      ['eval', trupp([['brute', 4, 0, still + ' e.banner = [0.9, 0.3, 0.2];'], ['marauder', 4, 0.5, still + ' e.banner = [0.2, 0.7, 1];'], ['grunt', 3.5, -0.5, still + " e.mark = 'shield'; e.ward = 5;"]])],
       ['eval', beide('banner0', 'banner1', 40)],
       ['eval', '(g) => { const e = g.enemies[2]; g.damage(e, 1, 0, 0, e.x, e.y + 0.5, e.z, true); return [e.ward, e.wardFlash]; }'],
       ['eval', zeigt("g.enemies[2].wardFlash > 0.5 && h.drawn('bubble') === 1")],

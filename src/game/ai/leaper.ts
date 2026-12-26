@@ -3,8 +3,8 @@
 import type { Enemy } from '../entities';
 import type { Game } from '../game';
 import { clamp, rand } from '../../core/util';
-import { DASH_STEP, DUST, PLAYER_R, S_CHASE, S_DOWN, S_DYING, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP } from '../common';
-import { tmpDir } from './common';
+import { DUST, PLAYER_R, S_CHASE, S_DOWN, S_DYING, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP } from '../common';
+import { glide, tmpDir } from './common';
 
 /** Tempo und größte Weite seines Satzes */
 const LEAP_SPEED = 13,
@@ -64,27 +64,7 @@ export class Leaper {
       return;
     }
     if (e.state === S_LEAP) {
-      // in kleinen Schritten, damit der Satz nicht durch eine Mauer schlägt
-      let left = LEAP_SPEED * Math.min(dt, e.leapT);
-      e.leapT -= dt;
-      const r = d.radius * 0.8;
-      let bumped = false;
-      while (left > 0 && !bumped) {
-        const s = Math.min(0.2, left);
-        const x0 = e.x,
-          z0 = e.z;
-        // der Satz trägt über die Glut und eine halbe Etage hinauf
-        if (A.hasHeights) A.moveStep(e, e.leapX * s, e.leapZ * s, r, DASH_STEP);
-        else A.move(e, e.leapX * s, e.leapZ * s, r);
-        // eine Ecke streifen bremst ihn nicht – erst eine Mauer, an der es nicht weitergeht
-        bumped = Math.hypot(e.x - x0, e.z - z0) < s * 0.4;
-        left -= s;
-      }
-      if (A.hasHeights) {
-        e.y = Math.max(e.y, A.groundBox(e.x, e.z, r));
-        e.vy = 0;
-      }
-      e.vx = e.vz = 0;
+      const bumped = glide(A, e, LEAP_SPEED, dt);
       // trifft, wen er im Flug streift – ein Mal
       if (!e.struck && !g.dead && Math.hypot(g.x - e.x, g.z - e.z) < d.radius + PLAYER_R + 0.22 && Math.abs(e.y - g.y) < 0.9) {
         e.struck = true;

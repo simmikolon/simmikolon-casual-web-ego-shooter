@@ -1,7 +1,7 @@
 # Neue Gegner bauen
 
 So entstehen die gezeichneten Figuren: die Bande des Turmsturms (Schläger, Schütze, Söldner, Gardist, Brecher), der
-Ghul, der Koloss, der Speier, der Blähling, das Irrlicht, der Häscher, der Wicht, der Feuerteufel, die Blutschwinge, der Wiedergänger, der Schinder, der Glöckner, das Klageweib, der Basilisk, der Alb, der Schemen, die Unke, das Rippenmaul und die neun Fürsten der Arenen – und so baut man die nächste. Niemand malt hier Einzelbilder: Eine Figur ist eine **Gliederpuppe** mit Skelett, Kleidung und einer Liste von
+Ghul, der Koloss, der Speier, der Blähling, das Irrlicht, der Häscher, der Wicht, der Feuerteufel, die Blutschwinge, der Wiedergänger, der Schinder, der Glöckner, das Klageweib, der Basilisk, der Alb, der Schemen, die Unke, der Marodeur mit seinen Flaschenteufeln, das Rippenmaul und die neun Fürsten der Arenen – und so baut man die nächste. Niemand malt hier Einzelbilder: Eine Figur ist eine **Gliederpuppe** mit Skelett, Kleidung und einer Liste von
 Haltungen. Der Zeichner macht daraus Pixelbilder aus allen Richtungen, rund 500 bis 600 je Figur.
 
 Der Text geht vom Turm aus. Was bei einem Monster für die Arenen anders ist, steht gesammelt in
@@ -70,7 +70,7 @@ beim Start also nichts. Ist der Atlas voll, fliegen die Bilder hinaus und werden
 | `… --oben 0` | Bildausschnitt ab dem oberen Rand: für alles, was fliegt |
 | `… -- blick medic --start "e.lives = 0"` | was man im Kampf von ihm sieht, auf Wunsch in einem bestimmten Zustand oder mit anderen daneben (gezählt wird nur er); `e` = jeder der drei |
 | `… --sek 9 --start "…" --bild "…"` | eigene Szene; `g` Spiel, `e` Gegner, `t` Sekunden, `treff(schaden, explosion)` |
-| `… -- pruefen` / `pruefen --update` | vergleicht mit `scripts/figur-baseline.json` / hält den Stand fest |
+| `… -- pruefen` / `pruefen --update` | vergleicht mit `scripts/figur-baseline.json` / hält den Stand fest (auch hier nie zwei `--update` zugleich) |
 
 Alles landet in `figur-out/` (nicht im Git). Neue Dateien in `src/art/` findet die Werkstatt von selbst. `szene` braucht
 Playwright wie der Rauchtest.
@@ -196,8 +196,9 @@ Fester Aufbau, wie in der Vorlage: Beine, Rumpf, Kopf, Waffe, Arme, Wunden. Die 
 | `todR`, `todK`, `todD` | 5 | 9–15: rücklings, in die Knie, herumgerissen | alle; wer einen weglässt, braucht einen eigenen Zweig in `fall()` |
 | `todX` | 5 | 10–11: Explosion | alle |
 | `hoch`, `hieb` | 3 | ausholen, zuschlagen | Nahkampf |
-| `seit`, `vor` | 3 | 8 | wer sich im Anschlag bewegt |
-| `zielen`, `feuer`, `laden` | 3 | 4, 4–16, 4–8 | Schusswaffen |
+| `seit`, `vor` | 3 | 8 | wer sich im Anschlag bewegt (beim Marodeur `seit` in 8 Richtungen und 16 Bildern: 0–7 Spieler links von ihm, 8–15 rechts) |
+| `zielen`, `feuer`, `laden` | 3 | 4, 4–16, 4–8 | Schusswaffen (Marodeur 6, 7 und 14: Jeder Handgriff an der Muskete hat sein Bild) |
+| `sturz` | 8 | 8: Überschlag 0–4, Landung 5, aufrappeln 6–7 | wer durch die Luft purzelt (Flaschenteufel, aus der Flasche und nach dem Stich zurück) |
 | `quer`, `schwung`, `todS`, `rolle`, `hut` | | Sonderstücke | Schläger, Gardist, Söldner |
 | `maehen` | 3 | 8: ausholen 0–2, schlagen 3–7 | ein dritter Schlag (Wiedergänger, Schinder; bei Alb, Schemen und Unke 14 Bilder: 0–7 ausholen, 8–13 schlagen) |
 | `zerfall`, `haufen`, `aufstehen`, `toben` | 8 | 10, 12, 10, 8 | wer noch einmal aufsteht (Wiedergänger; `toben` auch: der Basilisk, dem das Eisen abplatzt, der Alb, dem die Mütze davonfliegt, der Schemen, dem die Maske springt, die Unke, der die Krone abreißt, und der Fürst, dem das Horn bricht). Beim Schemen heißen Auflösen und Wiederkommen `zerfall` (64, wie `gehen`) und `aufstehen` (8), beim Fürsten `zerfall` (8) und `aufstehen` (10); sein `haufen` (3 Richtungen, 18 Bilder) ist das Erscheinen aus dem Boden |
@@ -205,10 +206,10 @@ Fester Aufbau, wie in der Vorlage: Beine, Rumpf, Kopf, Waffe, Arme, Wunden. Die 
 | `sitz` | 8 | 8: hinfallen 0–1, dasitzen 2–5, aufstehen 6–7 | wen es auf den Hosenboden setzt (Schinder) |
 | `taumel` | 8 | 8 | wer die Fassung verliert (Blutschwinge, Glöckner mit der Glocke über dem Kopf, Klageweib ohne Schleier, Basilisk mit gebrochenem Blick, geblendeter Alb, Schemen mit verrutschter Maske, Unke, die ihren Bauch zeigt) |
 | `wirbel` | 8 | 6–8 | wer sich beim Umkehren einmal herumwirft (Feuerteufel, Blutschwinge, Wiedergänger, Schinder, Klageweib, Basilisk; der Alb wickelt sich so in seinen Mantel) |
-| `flucht` | 8 | 16: 0–7 Spieler links, 8–15 rechts | wer wegrennt und zurückschaut (Feuerteufel, Glöckner, Klageweib, Basilisk, Alb, Fürst) |
-| `ruf` | 3 | 16: anheben 0–7, halten 8–15 | wer etwas vom Himmel holt (Fürst) |
+| `flucht` | 8 | 16: 0–7 Spieler links, 8–15 rechts | wer wegrennt und zurückschaut (der Marodeur nicht: 8 Bilder; Feuerteufel, Glöckner, Klageweib, Basilisk, Alb, Fürst) |
+| `ruf` | 3 | 16: anheben 0–7, halten 8–15 | wer etwas vom Himmel holt (Fürst); beim Marodeur 8: Er jubelt, weil er getroffen hat |
 
-Eine Figur in mehreren Gestalten (Schemen: drei Masken, Fürst: neun Arenen) hat jede Bewegung so oft hintereinander, wie es Gestalten gibt: das letzte Argument von
+Eine Figur in mehreren Gestalten (Schemen: drei Masken, Fürst: neun Arenen, Marodeur: zwei Röcke, Flaschenteufel: drei Kopfbedeckungen) hat jede Bewegung so oft hintereinander, wie es Gestalten gibt: das letzte Argument von
 `new Figur(…)`, dazu eine Funktion wie `ninefold`. Bild n der Gestalt j ist dann `j * F.span(move) + n`; in `Body` steht sie als `face`.
 
 Acht Richtungen für alles, was man von hinten sieht; drei für alles, wobei er den Spieler ansieht; fünf (gespiegelt) für
@@ -233,7 +234,7 @@ Typ im Spiel (englisch, `medic`) und Figur (`sanitaeter`, Kennung `sa`) sind zwe
 | `game/draw/bande.ts` `CAST` | Typ → Figur | **Absturz**, sobald er erscheint |
 | … `FALLS` | je Tod: Bilder je Sekunde, Bild des Aufschlags, Lage der Lache | **Absturz**, sobald er fällt |
 | … `HURT` | wie lange ihn ein Treffer herumreißt (0,15–0,26 s) | er zuckt nie |
-| … `STEPS` | Endzeiten der Bilder von `hoch`, `hieb`, `zielen`, `laden` … – auch für alles, was in `CHAIN` steht | **Absturz** beim Angriff oder im Zoo |
+| … `STEPS` | Endzeiten der Bilder von `hoch`, `hieb`, `zielen`, `laden` … – auch für alles, was in `CHAIN` steht (Marodeur und Flaschenteufel haben sie in `draw/marodeur.ts`, der Fürst rechnet sie aus) | **Absturz** beim Angriff oder im Zoo |
 | … `animate()` | wohin er schaut, in welchem Gang | Vorgabe: rennt, sieht den Spieler an |
 | … `look()` | welche Bewegung in welchem Zustand | Vorgabe: Nahkämpfer (`hoch`, `hieb`) |
 | … `fall()` | welcher Tod wann | Vorgabe: die Wahl des Schützen (`todR`, `todK`, `todD`, `todX`) |
@@ -556,6 +557,21 @@ Jeder davon hat schon einmal Zeit gekostet:
 - **Zwei Drehungen, eine Richtung.** Erst kreist der Haken über dem Kopf, dann dreht sich der ganze Kerl. Läuft das eine links- und das andere
   rechtsherum, ist der Schwung weg, obwohl jedes Bild für sich stimmt. Nebeneinander im Film ansehen.
 
+- **Wer nachlenkt, darf den Vorhalt nicht verderben.** Die Freikugel zielte dorthin, wo der Spieler ankäme, und bog dann im Flug dorthin, wo er gerade war. Das zog sie von ihrem
+  eigenen Ziel weg: Wer einfach geradeaus weiterlief, den traf eine von 24. Auch beim Nachlenken zählt, wo er sein wird. Solche Quoten im Szenario messen (`salven` in
+  `marodeur.mjs`): stehen bleiben, geradeaus laufen, nach der Warnung einen Haken schlagen.
+- **Wer zusticht, soll nicht im Spieler stehen bleiben.** Aus einem halben Schritt sieht man von einem Kniehohen nur den Helm. Der Satz endet jetzt am Spieler, und danach purzelt
+  der Teufel wieder weg: So sieht man ihn, und man kann ihn treffen.
+- **Rauch, der auf den Betrachter zufliegt, ist eine Handvoll großer Quadrate am Himmel.** Pulverdampf fast stehen lassen (unter einem halben Schritt je Sekunde), dann ist er eine Wolke und
+  verdeckt den Schützen.
+- **Bild und Regel brauchen dieselbe Uhr.** Die Flasche zerbricht im Sterben, und 0,42 Sekunden nach dem Schuss springen die beiden heraus. Also in jedem Tod nachsehen, in welchem
+  Bild sie platzt, und danach die Bilder je Sekunde wählen (`stone` in `FALLS`), nicht umgekehrt.
+- **Wer fliegend erscheint, darf nicht erscheinen.** In `S_SPAWN` rührt sich keiner von der Stelle. Was aus einem anderen herausspringt, beginnt gleich in `S_LEAP`.
+- **Zahlen aus `ai/` in einer Tabelle von `draw/`.** Die Dateien laden sich gegenseitig, und beim Start ist die Zahl noch nicht da („Cannot access … before initialization“). In eine
+  Funktion packen, dann wird erst beim Aufruf nachgesehen.
+- **Was abreißt, ist schon gezeichnet.** Ein Arm, ein Helm, eine halbe Muskete, die davonfliegen: mit denselben Funktionen auf eine eigene Puppe zeichnen und mit `carry` (`puppe.ts`) starr gedreht
+  dorthin tragen, wo sie gerade sind. Dann passt das Stück genau zu dem, der es verloren hat.
+
 ## 9 Fertig?
 
 - [ ] `bogen` ringsum angesehen: Rücken, Seiten und kleine Fassung stimmen, nichts steckt im Boden
@@ -568,7 +584,7 @@ Jeder davon hat schon einmal Zeit gekostet:
 - [ ] für ein Monster der Arenen umgekehrt: erst alles einbauen, *ohne* es in `rules/arena.ts` und `SQUADS` einzutragen. Dann muss der
       ganze Rauchtest „ok“ sein. Danach eintragen; abweichen dürfen nur noch `sim-*` und `bild-*` der Arenen
 - [ ] `npm run figur -- blick <typ>`: Kommt im Kampf auch vor, was gezeichnet ist?
-- [ ] Szenario in `scripts/szenarien/` (Muster: `rippenmaul.mjs`, `ghul.mjs`, `koloss.mjs`, `speier.mjs`, `blaehling.mjs`, `irrlicht.mjs`, `haescher-bild.mjs`, `wicht.mjs`, `feuerteufel-bild.mjs`, `blutschwinge-bild.mjs`, `wiedergaenger-bild.mjs`, `schinder-bild.mjs`, `gloeckner-bild.mjs`, `klageweib-bild.mjs`, `basilisk-bild.mjs`, `alb-bild.mjs`, `schemen-bild.mjs`, `unke-bild.mjs`, `fuerst-bild.mjs`): Regel, Lücke, betäubt mitten im Angriff, jeder Tod, Zoo
+- [ ] Szenario in `scripts/szenarien/` (Muster: `rippenmaul.mjs`, `ghul.mjs`, `koloss.mjs`, `speier.mjs`, `blaehling.mjs`, `irrlicht.mjs`, `haescher-bild.mjs`, `wicht.mjs`, `feuerteufel-bild.mjs`, `blutschwinge-bild.mjs`, `wiedergaenger-bild.mjs`, `schinder-bild.mjs`, `gloeckner-bild.mjs`, `klageweib-bild.mjs`, `basilisk-bild.mjs`, `alb-bild.mjs`, `schemen-bild.mjs`, `unke-bild.mjs`, `fuerst-bild.mjs`, `marodeur.mjs`, `marodeur-bild.mjs`): Regel, Lücke, betäubt mitten im Angriff, jeder Tod, Zoo
 - [ ] README ergänzt
 - [ ] einmal selbst gespielt und **gehört**: `?modus=turm&etage=0`
 
@@ -617,3 +633,7 @@ Jeder davon hat schon einmal Zeit gekostet:
      zweier Spritepunkte fällt. Wer sichergehen will: beide Stände in Kopien ohne den Würfel zeichnen (`shaders.ts`,
      `hash(floor(vUV)) > vFx.x`) und um 0,013 versetzt abtasten (`vUV + 0.013`). Dann müssen die Bilder gleich sein.
   5. Nachsehen, wo er sonst noch vorkommt: Kacheln (im Eis der Frostwarte steckte sein alter Umriss), `scripts/szenarien/zeichnen.mjs`, README.
+- **Einen alten Gegner durch einen anderen ersetzen**, samt Typ und Regeln (Muster: der Marodeur, `ai/marauder.ts`, `draw/marodeur.ts`, statt des Gallerts). `grep -rni <typ> src scripts README.md`
+  zeigt, was alles an ihm hing: Rotte, Lehrsätze, Reihenfolge der Vorstellung, Zoo, Klänge, Sonderfälle bei anderen (die Unke machte ihn giftig). Dann verlaufen Partien anders, und
+  der Rauchtest beweist nichts mehr. Es bleiben die Szenarien, in denen er nicht vorkommt: Sie müssen gleich sein, solange die alten Sprites noch im Atlas liegen
+  (`node scripts/diff-lauf.mjs <szenario> <alter Stand>`). Und `npm run balance` vorher und nachher.

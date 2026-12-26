@@ -522,7 +522,7 @@ export default [
       tu("g.arms.take('rocket');"), ['frames', 30, 10],
       tu("const e = g.brood.spawn('alb', g.x + 3, g.z); e.state = 1; e.veil = 0; e.fuse = 30;"), ['frames', 80, 20],
       // alle fünf in einem Bild, damit auch ihre Folge zählt
-      tu("for (const k of ['leaper', 'toad', 'ringer', 'basilisk']) g.meet(k); for (const k of ['bann', 'satz', 'gift', 'tuer', 'faehrte', 'blick', 'feuer']) g.learn(k); g.giveCore('burn'); g.arms.take('plasma');"),
+      tu("for (const k of ['leaper', 'toad', 'ringer', 'basilisk']) g.meet(k); for (const k of ['bann', 'satz', 'pulver', 'tuer', 'faehrte', 'blick', 'feuer']) g.learn(k); g.giveCore('burn'); g.arms.take('plasma');"),
       ['frames', 3, 1],
       ist("['brut', 'lehren', 'kerne', 'waffen', 'grauen'].every((k, i) => Number(h.stored(k)) > [5, 3, 2, 1, 4][i])"),
       ...['brut', 'lehren', 'kerne', 'waffen', 'grauen'].map((k) => ['eval', `(g, h) => h.stored('${k}')`]),

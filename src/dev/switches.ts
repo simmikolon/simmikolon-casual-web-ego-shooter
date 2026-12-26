@@ -32,7 +32,7 @@ export const armTest = (g: Game, give: boolean): void => {
   g.arms.only = testArm;
   if (testArm && give && !g.arms.none) g.arms.take(testArm);
 };
-/** Zum Testen: ?nur=toad lässt nur diese Art nachkommen, ?ohne=wraith,slime lässt diese Arten weg. */
+/** Zum Testen: ?nur=toad lässt nur diese Art nachkommen, ?ohne=wraith,marauder lässt diese Arten weg. */
 export const testBrood = (g: Game): void => {
   const only = params.get('nur') ?? '';
   if (only in ENEMIES && only !== 'lord') g.director.only = only as EType;

@@ -1,5 +1,5 @@
 import type { RGB } from '../../gfx/renderer';
-import { BILE, BLAZE, BRASS, GAZE } from './enemies';
+import { BILE, BLAZE, BRASS, GAZE, SPIRIT } from './enemies';
 
 /**
  * Was man über das Zusammenspiel der Brut wissen sollte – eingeblendet, wenn es zum ersten Mal vor
@@ -9,7 +9,7 @@ export const LESSONS = {
   rotte: ['', 'FÄLLT DER BANNERTRÄGER ZUERST, TAUMELT DER REST', [1, 1, 1]],
   galle: ['GALLE ÄTZT AUCH DIE BRUT', 'LOCK SIE HINDURCH', BILE],
   satz: ['DER HÄSCHER REISST UM, WAS IM WEG STEHT', 'WEICH AUS - UND ER TRIFFT DIE SEINEN', [1, 0.5, 0.34]],
-  gift: ['GIFTIGER GALLERT', 'ER HAT GALLE GETRUNKEN - UND LÄSST SIE ZURÜCK', BILE],
+  pulver: ['SEIN PULVER BRENNT!', 'FEUER SPRENGT DEN MARODEUR - UND ALLES UM IHN HER', BLAZE],
   bann: ['DER BANN BRICHT', 'OHNE GLÖCKNER TAUMELT, WEN ER TRIEB', BRASS],
   blitz: ['DER BLITZ TRIFFT AUCH DIE BRUT', 'LOCK SIE INS FREIE', [1, 0.88, 0.3]],
   ableiter: ['BLITZABLEITER', 'IN SEINEM KREIS BIST DU SICHER - DIE BRUT NICHT', [1, 0.88, 0.3]],
@@ -24,6 +24,7 @@ export const LESSONS = {
   faehrte: ['ABGEHÄNGT', 'OHNE SICHT VERLIERT DIE BRUT DEINE FÄHRTE', [0.72, 0.3, 1]],
   blick: ['DER BLICK TRIFFT, WAS IM WEG STEHT', 'BRING ETWAS DICKES ZWISCHEN DICH UND DEN BASILISKEN', GAZE],
   feuer: ['DER FEUERBALL VERBRENNT AUCH DIE BRUT', 'LASS SIE IHM IN DIE BAHN LAUFEN', BLAZE],
+  kugel: ['DIE FREIKUGEL TRIFFT, WER IM WEG STEHT', 'STELL EINEN VON IHNEN ZWISCHEN DICH UND DEN MARODEUR', SPIRIT],
 } as const satisfies Record<string, readonly [string, string, RGB]>;
 export type Lesson = keyof typeof LESSONS;
 export const LESSON_ORDER = Object.keys(LESSONS) as Lesson[];

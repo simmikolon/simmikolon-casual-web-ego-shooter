@@ -9,7 +9,6 @@ import { HEAD_OF } from '../data/waves';
 import { ENEMIES, SQUADS } from '../data/enemies';
 import { LESSONS } from '../data/lessons';
 import { tmpAir, tmpDir } from './common';
-import { HOP_AIR } from './foot';
 
 /**
  * Der Tross hält sich beim Bannerträger, bis der das Zeichen gibt (sein erster Angriff), der Spieler
@@ -140,20 +139,17 @@ export class Squads {
       dz = L.z - e.z;
     const dl = Math.hypot(dx, dz) || 1;
     const near = L.def.radius + e.def.radius + 0.45;
-    // Gallerte hüpfen auch im Tross
-    const hop = e.def.hop;
-    const pace = hop ? ((e.anim * hop) % 1 < HOP_AIR ? 1.45 : 0.2) : 1;
     if (dl < near) {
       // im Gleichschritt
       tmpDir.x = L.vx;
       tmpDir.z = L.vz;
     } else if (dl < 7 && g.arena.losWalk(e.x, e.z, L.x, L.z)) {
-      const k = Math.min(1, 0.4 + (dl - near)) * spd * pace;
+      const k = Math.min(1, 0.4 + (dl - near)) * spd;
       tmpDir.x = (dx / dl) * k;
       tmpDir.z = (dz / dl) * k;
     } else {
-      tmpDir.x = nx * spd * pace;
-      tmpDir.z = nz * spd * pace;
+      tmpDir.x = nx * spd;
+      tmpDir.z = nz * spd;
     }
   }
 

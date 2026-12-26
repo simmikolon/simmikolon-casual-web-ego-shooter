@@ -46,9 +46,9 @@ export interface Enemy {
   /** Schild: so viel fängt er noch ab; blitzt bei jedem Treffer auf */
   ward: number;
   wardFlash: number;
-  // ---- nur der Fürst
+  // ---- der Fürst (und wer sich davon etwas leiht)
   maxHp: number;
-  /** gewählter Zauber (ACT_*) und wie viele er schon gewirkt hat */
+  /** gewählter Zauber (ACT_*) und wie viele er schon gewirkt hat. Marodeur: act = 1: die Muskete ist leer; actN = was er gerade tut (JOB_* in ai/marauder.ts, ebenso sein Teufel) */
   act: number;
   actN: number;
   /** noch ausstehende Salven des laufenden Zaubers und die Richtung, in die sie gehen */
@@ -56,7 +56,8 @@ export interface Enemy {
   aim: number;
   /**
    * so lange sieht er den Spieler nicht bzw. steht der ihm zu nah. Blutschwinge: so lange hätte sie
-   * schon stoßen dürfen, stand aber über dem Bildrand (siehe BAT_BLIND)
+   * schon stoßen dürfen, stand aber über dem Bildrand (siehe BAT_BLIND). near auch: so lange läuft der Marodeur noch davon, ehe er
+   * lädt; so schnell ist der Flaschenteufel im Satz
    */
   blind: number;
   near: number;
@@ -67,6 +68,7 @@ export interface Enemy {
    * Häscher: Richtung des Satzes, seine Restzeit und Dauer – und ob er schon getroffen hat.
    * Basilisk: leapX/leapZ = wo sein Blick zuletzt endete, leapD = in welcher Höhe.
    * Gardist: leapX/leapZ = wohin er sich abrollt, leapD = so lange rollt er nicht wieder.
+   * Marodeur: leapX/leapZ = wohin er zielt, struck = es brennt schon auf der Pfanne, er zielt nicht mehr nach.
    */
   leapX: number;
   leapZ: number;
@@ -79,12 +81,13 @@ export interface Enemy {
    * Schemen: Zeit bis zum nächsten Huschen. Langfinger: Zeit, bis er entwischt. Alb: so lange ist er
    * noch enttarnt. Basilisk: so lange hat er den Spieler beim Starren nicht gesehen. Schinder: Zeit
    * bis zum nächsten Hakenwurf. Blutschwinge: um so viel enger zieht sie gerade ihren Kreis.
+   * Marodeur: so lange steht noch das Feuer vor der Mündung.
    */
   fuse: number;
   /** Uhr für die Schläge der Galle, solange es in einer Pfütze steht */
   acid: number;
-  /** Gallert, der Galle aufgesogen hat: unempfindlich gegen sie – und hinterlässt selbst eine Pfütze */
-  toxic: boolean;
+  /** Marodeur: > 0: an seinem Bandelier brennt das Pulver – so lange noch */
+  powder: number;
   /** > 0: benommen – steht und taumelt */
   daze: number;
   /** > 0: eben von einem Häscher umgerissen (nicht gleich noch einmal) */
@@ -118,6 +121,7 @@ export interface Enemy {
    * Blutschwinge: der Drehsinn ihrer Bahn um den Spieler (+1/-1) – und so lange dreht sie nach
    * einem Anstoß nicht gleich wieder um. Bei ihr ist `y` die Flughöhe selbst, nicht der Boden
    * darunter; `leapD` nennt die Höhe, in der sie den Sturz abfängt, `vy` sein Gefälle.
+   * (wheelT auch: so lange schlagen Marodeur und Söldner nicht wieder zu)
    */
   wheel: number;
   wheelT: number;
@@ -156,16 +160,16 @@ export interface Puddle {
   life: number;
   rot: number;
 }
-/** Ein Gallert ist zerplatzt: im nächsten Augenblick schlüpfen dort zwei kleinere */
+/** Ein Marodeur fällt: gleich zerbricht seine Flasche, und zwei Teufel sind frei */
 export interface Hatch {
-  type: EType;
   x: number;
   z: number;
-  burn: number;
+  /** so lange hält sie noch */
+  delay: number;
   chill: number;
   frenzy: number;
-  toxic: boolean;
-  seed: number;
+  /** welcher von beiden er war: der eine Teufel nimmt sich seinen Helm (nur fürs Bild) */
+  face: number;
 }
 
 export interface Shot {
@@ -182,11 +186,11 @@ export interface Shot {
    * 3 = Funke des Sturmfürsten, 4 = Reifkugel des Frostfürsten, 5 = Pechschädel des Höllenfürsten,
    * 6 = Plasmabolzen des Maschinenfürsten, 7 = Klageschrei des Klageweibs (folgt dem Spieler und
    * lässt sich abschießen), 8 = Feuerball des Feuerteufels (verbrennt auch die Brut), 9 = Kugel (die Bande im Turm),
-   * 10 = Schlacke des Rippenmauls
+   * 10 = Schlacke des Rippenmauls, 11 = Freikugel des Marodeurs (biegt ein wenig nach, trifft auch die Brut)
    */
   kind: number;
   dmg: number;
-  /** Klageschrei: wer ihn ausgestoßen hat – fällt sie, verstummt er. Feuerball: wer ihn geworfen hat (den trifft er nicht) */
+  /** Klageschrei: wer ihn ausgestoßen hat – fällt sie, verstummt er. Feuerball, Freikugel: wer sie geworfen oder geschossen hat (den treffen sie nicht) */
   owner?: Enemy;
   /** Kugeln: sie fliegen aus der Mitte des Mannes los, zu sehen sind sie aus der Mündung. So weit daneben, bald 0 */
   side?: number;

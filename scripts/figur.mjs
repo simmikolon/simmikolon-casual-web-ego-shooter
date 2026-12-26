@@ -113,7 +113,7 @@ function bogen({ F, datei }, rows) {
 const FPS = 15,
   FRAMES = 96; // 6,4 s: darin gehen alle Wiederholungen auf
 function reel({ F }) {
-  if (F.faces > 1) return film(F, F.all.ruf ? princely(F) : masked(F));
+  if (F.faces > 1) return film(F, F.all.maehen ? (F.all.ruf ? princely(F) : masked(F)) : motley(F));
   const has = (m) => !!F.all[m];
   const spin = (t) => Math.floor(t / 0.8) % 8;
   const worn = wears(F);
@@ -321,6 +321,53 @@ function princely(F) {
   })));
   return cells;
 }
+/** Marodeur und Flaschenteufel: mehrere Köpfe auf demselben Leib, in jeder Zelle nach 3,2 s ein anderer – der Soldat ist dann auch angeschlagen */
+function motley(F) {
+  const n = (m, k, from = 0, to = F.span(m)) => Math.min(to - 1, from + Math.floor(Math.max(0, k) * (to - from)));
+  const cell = (first, fn) => (t) => {
+    const [m, d, i, w] = fn(t);
+    return [m, d, i + ((first + Math.floor(t / 3.2)) % F.faces) * F.span(m), !!w];
+  };
+  const spin = (t) => Math.floor(t / 0.4) & 7;
+  const late = (t) => t >= 3.2;
+  const pace = (m, speed) => (t) => [m, spin(t), Math.floor(t * speed * 8) & 7, late(t)];
+  // [bewegung, Sekunden] hintereinander, zuletzt steht er
+  const row = (parts, d) => (t) => {
+    let c = t % 3.2;
+    for (const [m, len, from, to] of parts) {
+      if (c < len) return [m, d, n(m, c / len, from, to), late(t)];
+      c -= len;
+    }
+    return ['bereit', d, Math.floor(t * 5) % F.span('bereit'), late(t)];
+  };
+  const has = (m) => !!F.all[m];
+  const cells = [cell(0, (t) => ['wache', spin(t), [0, 1, 2, 3, 0, 1, 2, 3, 4, 4, 5, 5][Math.floor(t * 5) % 12]]), cell(1, pace('gehen', 1.1)), cell(0, pace('rennen', 1.5))];
+  if (has('laden')) {
+    cells.push(
+      cell(1, (t) => ['seit', t % 3.2 < 1.6 ? 6 : 2, (Math.floor(t * 10) & 7) + (t % 3.2 < 1.6 ? 0 : 8), late(t)]),
+      cell(0, pace('flucht', 1.5)),
+      cell(1, row([['zielen', 0.9], ['feuer', 0.24, 0, 1], ['feuer', 0.2, 1, 4], ['feuer', 0.8, 4, 7]], 1)),
+      cell(0, row([['laden', 2.9]], 2)),
+      cell(1, row([['laden', 2.9]], 0)),
+      cell(0, row([['ruf', 0.65], ['ruf', 0.65], ['ruf', 0.65]], 1)),
+      cell(1, row([['hoch', 0.42], ['hieb', 0.6], ['bereit', 0.5], ['quer', 0.3], ['schwung', 0.5]], 1)),
+    );
+  } else
+    cells.push(
+      cell(1, (t) => ['bereit', 1, Math.floor(t * 10) & 7]),
+      cell(2, (t) => ['bereit', 1, Math.floor(t * 10) & 7]),
+      cell(2, row([['sturz', 0.46, 0, 5], ['sturz', 0.3, 5, 8]], 0)),
+      cell(0, row([['sturz', 0.46, 0, 5], ['sturz', 0.3, 5, 8]], 2)),
+      cell(0, row([['hoch', 0.28], ['hieb', 0.14, 0, 1], ['hieb', 0.4, 1, 5], ['sturz', 0.46, 0, 5], ['sturz', 0.3, 5, 8]], 1)),
+      cell(1, row([['hoch', 0.28], ['hieb', 0.14, 0, 1], ['hieb', 0.4, 1, 5]], 2)),
+    );
+  cells.push(cell(0, (t) => (t % 0.8 < 0.36 ? ['treffer', spin(t), (Math.floor(t / 0.8) % 3) * 2 + (t % 0.8 > 0.2 ? 1 : 0), late(t)] : ['bereit', 1, 0, late(t)])));
+  Object.keys(F.all).filter((m) => /^tod|^hut/.test(m)).forEach((m, k) => cells.push(cell(k, (t) => {
+    const c = t % 3.2;
+    return c < 0.3 ? ['bereit', 1, 0, late(t)] : [m, k & 1, Math.min(F.span(m) - 1, Math.floor((c - 0.3) * 12)), late(t) && m !== 'hut'];
+  })));
+  return cells;
+}
 /** Zellen nebeneinander: jede sagt zu jedem Augenblick, welches Bild sie zeigt */
 function film(F, cells) {
   const shots = Array.from({ length: FRAMES }, (_, f) => cells.map((c) => {
@@ -370,8 +417,9 @@ function contract({ F, name, datei }) {
     const own = block('FALLS').match(new RegExp(`\\n  ${F.id}: \\{([\\s\\S]*?)\\n  \\}`))?.[1] ?? '';
     for (const m of Object.keys(F.all)) if (/^tod|^hut/.test(m) && !own.includes(`${m}:`)) bad.push(`FALLS.${F.id}.${m} fehlt in bande.ts`);
   }
-  // (der Fürst zählt nicht nach Sekunden: Wie lange er ausholt, hängt davon ab, der wievielte er ist – WINDS)
-  if ((F.all.hieb || F.all.laden || F.all.rolle) && F.id !== 'fu' && !mine('STEPS')) bad.push(`STEPS.${F.id} fehlt in bande.ts`);
+  // (der Fürst zählt nicht nach Sekunden: Wie lange er ausholt, hängt davon ab, der wievielte er ist – WINDS. Marodeur und Flaschenteufel haben ihre
+  // Zeiten in draw/marodeur.ts)
+  if ((F.all.hieb || F.all.laden || F.all.rolle) && !['fu', 'md', 'te'].includes(F.id) && !mine('STEPS')) bad.push(`STEPS.${F.id} fehlt in bande.ts`);
   return bad;
 }
 /** Fingerabdruck aller Bilder, je Bewegung */

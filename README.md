@@ -116,8 +116,8 @@ ohne Netz.
 
 **Seelenschale:** Jeder Kill füllt die Schale (die schmale Leiste unter den
 Kills): Ghul 1 Seele, Irrlicht 0,4, Speier und Blähling 2, Koloss 6, Häscher
-1,5, Schemen 2, Unke und Glöckner 3, ein Gallert samt allem, was aus ihm
-schlüpft, 4, Wiedergänger 1,5, Alb 2, Basilisk und Klageweib 3, Schinder und
+1,5, Schemen 2, Unke und Glöckner 3, ein Marodeur 2 und seine Flaschenteufel
+je 1, Wiedergänger 1,5, Alb 2, Basilisk und Klageweib 3, Schinder und
 Langfinger 5, Wicht 0,2, Feuerteufel 1, Blutschwinge 0,3, Rippenmaul 3 – Gezeichnete doppelt. Ist sie voll, wartet über dem Altar ein Segen – wer ihn
 holt, wählt wie nach einem Fürsten einen von dreien. So kommt man auch
 zwischen den Blutmonden zu Segen. Jeder weitere kostet mehr, und auf den
@@ -303,7 +303,7 @@ nicht an einem einzelnen Treffer.
 Mal: Es ist eingefärbt, hat einen Lichthof und sein Zeichen über dem Kopf; auf
 dem Radar ist es ein größerer Punkt. Je Zorn sind es 7 % mehr, höchstens
 30 %. Wer einen Gezeichneten erlegt, bekommt dreifache Punkte, doppelt so viel
-Rausch und öfter ein Herz. Irrlichter, die kleinsten Gallerte, Langfinger und
+Rausch und öfter ein Herz. Irrlichter, Flaschenteufel, Langfinger und
 Fürsten tragen nie ein Mal.
 
 | Mal | Wirkung |
@@ -387,8 +387,8 @@ Wie voll es wird, begrenzen zwei Dinge:
   Pilger 17, Märtyrer 21) – in jeder Welle, gleich wie groß ihr Kontingent ist.
   Je weitläufiger die Arena, desto mehr: in der Hölle sind es 40 % mehr als im
   Klosterhof. Dort öffnen sich die Pforten auch eher vor einem als im Rücken.
-  Kleinvieh (Irrlichter, Wichte, Blutschwingen, kleine Gallerte) braucht nur einen
-  halben Platz. Das gilt für alles, auch für Rotten und Beschworenes. Die ersten
+  Kleinvieh (Irrlichter, Wichte, Blutschwingen) braucht nur einen
+  halben Platz, ein Marodeur zwei: Er bringt ja zwei mit. Das gilt für alles, auch für Rotten und Beschworenes. Die ersten
   Wellen nutzen davon nur einen Teil: Welle 1 gut ein Viertel, Welle 4 gut die
   Hälfte, erst Welle 8 alles.
 - **Druckgrenze:** Der Regisseur zählt, was dem Spieler im Umkreis von zehn
@@ -442,7 +442,7 @@ Dazu passt das **Tempo**: Mit den Wellen wird die Brut schneller, aber nur um
 gut ein Viertel (ab Welle 17). Das gewöhnliche Fußvolk – Ghul, Speier, Blähling,
 Koloss – bleibt damit bei rund zwei Dritteln des eigenen Tempos oder darunter:
 Davonlaufen lohnt sich. Schneller sind nur die, deren Art es ist: Irrlichter,
-Häscher, Wichte, Blutschwingen, die kleinen Gallerte – und alles unter Hast,
+Häscher, Wichte, Blutschwingen, Flaschenteufel – und alles unter Hast,
 Glockenschlag oder Hetzjagd.
 
 Weil die Zahl der Monster begrenzt ist, zählt jede Welle mehr als die davor:
@@ -463,7 +463,7 @@ den Wellen die übrige Brut der Gruft – jede Art verlangt eine eigene Antwort:
 | Monster | ab Welle | Eigenheit | Antwort |
 | --- | --- | --- | --- |
 | Häscher | 3 | umkreist einen auf Sprungweite (siehe unten), duckt sich (die Augen glühen gelb auf, die Mähne steht, er knurrt) und springt einen dann in gerader Linie an – auch über Glutrinnen hinweg | zur Seite treten, sobald er sich duckt: er fliegt vorbei und braucht einen Moment, um sich zu fangen. Im eigenen Sprung ist man durch ihn hindurch |
-| Gallert | 4 | träge und zäh; zerplatzt in zwei mittlere Gallerte, jedes davon wieder in zwei kleine, flinke | nicht im Nahkampf aufschießen – sonst hat man sieben Gegner am Hals. Splitter, Blitz, Spreng und Entladung räumen das Kleinvieh ab |
+| Marodeur | 4 | ein Landsknecht mit Hörnern und Huf (siehe unten). Er hält Abstand, stützt die Muskete auf eine Gabel und zielt eine knappe Sekunde. Dann zischt das Pulver auf der Pfanne: Von da an steht fest, wohin er schießt (16 Leben). Danach muss er laden, und dabei steht er still. Fällt er, zerbricht die Flasche auf seinem Rücken, und zwei Flaschenteufel sind frei: klein, schnell, sie stechen im Sprung (8 Leben) und purzeln wieder weg | beim Zischen einen Haken schlagen, dann hat man gut vier Sekunden. Oder sich hinter die Brut stellen: Seine Kugel trifft auch die. Rückt man ihm auf den Leib, kann er nicht laden, schlägt aber mit dem Kolben zu und tritt. Am besten zündet man ihn an: An seinem Bandelier hängen zwölf Ladungen Pulver |
 | Schemen | 5 | ein leeres Harlekinskostüm, das immer noch tanzt; schwebt langsam, aber geradewegs heran – durch jede Mauer und jedes Gitter. Alle paar Sekunden löst er sich auf und erscheint ein Stück näher. Seine Berührung kostet Leben *und* Rausch (`AUSGEZEHRT!`) | früh erledigen. Solange er in einer Mauer steckt oder sich gerade auflöst, ist er nicht zu treffen – dann greift er aber auch nicht an |
 | Unke | 6 | eine Brunnenkröte mit angewachsener Krone; hält Abstand und speit Galle im hohen Bogen, auch über Glut, Wasser und Kanten hinweg. Ein Ring am Boden zeigt, wo sie aufschlägt; dort bleibt gut fünf Sekunden eine ätzende Pfütze | aus dem Ring laufen und die Pfütze meiden (rund 8 Leben pro Sekunde). Im Sprung kommt man trocken hinüber; in Glut und Wasser verzischt die Galle |
 | Glöckner | 7 | ein stummer Mönch mit einem halben Glockenturm auf dem Buckel; greift nie selbst an. Er hält sich im Hintergrund und läutet: ein Ring aus Bronze rollt durch den Raum, und alles, was ihn hört, rennt und schlägt für ein paar Sekunden schneller (es flackert bronzen) | zuerst erledigen – ohne Zuhörer läutet er nicht |
@@ -903,7 +903,33 @@ Oben ist sie Schlamm, unten schwarz mit Flecken wie Glut.
   Trifft man sie beim Hochholen, platzt ihr der Kehlsack, und die goldene Kugel rollt heraus, hinter ihr der Schädel. Oder die
   Brut hält den Augenblick für gekommen, schlüpft und kriecht davon.
 
-Der achtzehnte ist **das Rippenmaul**:
+Der achtzehnte ist **der Marodeur** (`?zoo=marodeur`), ab Welle 4. Er war Landsknecht, und sein Krieg ist seit
+Jahrhunderten aus. Damit ihn keine Kugel mehr trifft, hat er unterschrieben: Das Papier trägt er auf der Brust,
+festgenagelt. Seither wachsen ihm Hörner durch den Helm, und der linke Stiefel passt nicht mehr, denn darin steckt ein Huf.
+Wambs und Hosen sind geschlitzt, wie es Mode war, bei den einen rot, bei den anderen blau. Auf dem Rücken trägt er,
+was er dafür bekommen hat: eine Korbflasche voll grünem Spiritus, und darin schwimmen zwei
+Teufel. Sie lenken ihm die Kugeln.
+
+- **Man hört, wann er schießt:** Er rammt die Gabel in den Boden, legt die Muskete hinein und bläst die Lunte an. Wenn es
+  zischt, ist es Zeit. Die Freikugel zieht eine grüne Fahne hinter sich her und biegt ein wenig nach, aber nicht so weit wie ein Haken.
+  Trifft er, reckt er die Muskete hoch und lacht.
+- **Laden ist Arbeit:** Er beißt die Hülse auf, schüttet, spuckt die Kugel in den Lauf, stopft und bläst. Jeden Griff kann man
+  sehen und hören. Vorher läuft er ein Stück davon, und dann sieht man, was er auf dem Rücken trägt.
+- **Kommt man ihm nah,** dreht er die Muskete um und schlägt mit dem Kolben zu, oder er tritt mit dem Huf.
+- **Bei halbem Leben fliegt der Helm,** und die Flasche bekommt einen Sprung. Von da an tropft es grün hinter ihm her.
+- **Fängt sein Bandelier Feuer** – vom Brand-Kern, in der Glut, vom Feuerball eines Feuerteufels, vom Blitz oder von einer Explosion –, zischt es
+  eine halbe Sekunde. Dann gehen die zwölf Ladungen hoch, und es zerreißt ihn, die beiden Teufel und
+  alles, was neben ihm steht. Steht da noch ein Marodeur, geht es weiter.
+- **Er stirbt laut:** Mal kracht er rücklings auf die Flasche, mal kniet er noch einmal an seiner Muskete nieder. Trifft man ihn beim Zielen,
+  geht der Schuss noch los, in die Luft. Beim Laden aber ist das Papier fällig: Der Boden reißt auf, Hände holen ihn hinunter, und
+  nur der Helm bleibt liegen.
+
+Aus der Flasche kommen **die Flaschenteufel** (`?zoo=flaschenteufel`), noch ganz nass. Einer hat sich den Helm
+geschnappt, der andere den Korken und den Ladestock. Im Zickzack rennen sie heran, ducken sich,
+kichern und stechen im Sprung zu. Haben sie getroffen, schlagen sie einen Purzelbaum zurück. An der Luft halten sie sich nicht:
+Mancher trocknet im Sterben ein wie ein Regenwurm.
+
+Der neunzehnte ist **das Rippenmaul**:
 
 | Monster | ab Welle | Eigenheit | Antwort |
 | --- | --- | --- | --- |
@@ -918,7 +944,7 @@ Der achtzehnte ist **das Rippenmaul**:
   Die Toten verblassen nach gut zwanzig Sekunden, in der Glut sofort.
 
 Von den Besonderen sind nie zu viele zugleich unterwegs (anfangs ein Glöckner,
-zwei Unken, zwei große Gallerte, drei Schemen oder Häscher; vom Grauen drei
+zwei Unken, zwei Marodeure, drei Schemen oder Häscher; vom Grauen drei
 Wiedergänger, zwei Albe und je ein Basilisk, Klageweib und Schinder); mit den
 Wellen werden es mehr – ab Welle 14 bis 18 je zwei Basilisken, Klageweiber und
 Schinder, bis zu vier Albe und fünf Wiedergänger. Feuerteufel sind es anfangs
@@ -947,18 +973,19 @@ Monster einen Teil der Arbeit tun:
   ein Ghul überlebt ihn nicht, ein Schild zerspringt stattdessen. Trifft er,
   bleibt die Meute heil. Ausweichen lohnt sich also doppelt, am meisten, wenn
   die Meute zwischen einem und dem geduckten Häscher steht.
-- **Gallerte saugen Galle auf.** Hüpft ein Gallert durch eine Pfütze, wird er
-  giftgrün: Galle macht ihm nichts mehr, und wenn er zerplatzt, hinterlässt er
-  selbst eine Pfütze – seine Kinder und Kindeskinder ebenso. Eine Unke neben
-  einem Gallert ist also ein Grund, den Gallert zuerst und aus der Ferne zu
-  erledigen.
+- **Die Freikugel fragt nicht.** Was dem Marodeur vor die Muskete läuft, trifft er auch: Ein
+  Ghul überlebt das nicht, ein Schild zerspringt daran. Nur seinesgleichen, die Teufel und
+  den Fürsten lässt die Kugel aus. Stellt man sich so, dass die Meute dazwischen
+  ist, schießt er für einen.
+- **Pulver brennt.** Ein brennender Marodeur nimmt mit, was neben ihm steht. Ein
+  Feuerteufel, der danebenwirft, ein Blähling, der neben ihm platzt, die Glut, ein Blitz: Alles davon genügt.
 - **Der Glöckner verstummt.** Fällt er, bricht sein Bann: wen er aufgepeitscht
   hat, der taumelt knapp zwei Sekunden benommen (Sterne über dem Kopf).
   Erwischt man ihn mitten im Ausholen (`VERSTUMMT!`), bleibt der Schlag aus und
   es taumelt alles, was ihm gerade zuhörte – gut zweieinhalb Sekunden, in denen
   niemand zuschlägt, springt oder platzt.
 - **Der Blick trifft, was im Weg steht.** Schiebt sich etwas Dickes zwischen
-  den Basilisken und den Spieler – Koloss, Blähling, Unke, großer Gallert,
+  den Basilisken und den Spieler – Koloss, Blähling, Unke,
   Schinder oder ein zweiter Basilisk –, fängt es den Blick ab und steckt ihn
   selbst ein (die Linie zeigt dann auf das Monster): ein Schild zerspringt
   daran, ein Blähling platzt.
@@ -970,7 +997,7 @@ Monster einen Teil der Arbeit tun:
   Sippe trifft er nicht.
 
 Stirbt ein Monster an der Galle, unter einem Häscher, im Blick eines
-Basilisken oder am Feuerball eines Feuerteufels (ebenso am Blitz der
+Basilisken, am Feuerball eines Feuerteufels oder an der Kugel eines Marodeurs (ebenso am Blitz der
 Sturmfeste oder unter einem Glutbrocken der Hölle), ist das ein
 `EIGENTOR!`: der Kill zählt für den Spieler, mit doppelten Punkten. Geschieht
 etwas davon zum ersten Mal vor den eigenen Augen, steht einmal in der
@@ -995,7 +1022,7 @@ kommen nur gebündelt, und nie dieselbe Rotte zweimal hintereinander.
 | Leibwache | 6 | Unke | zwei Häscher |
 | Spuk | 6 | – | drei Schemen, jeder von einer anderen Seite |
 | Geläut | 7 | Glöckner | vier Ghule |
-| Sumpfbrut | 8 | Unke | ein großes und zwei mittlere Gallerte |
+| Verlorener Haufen | 8 | Marodeur | ein Marodeur und ein Ghul |
 | Prozession | 10 | Koloss | ein Glöckner, zwei Ghule |
 | Grabwache | 6 | Wiedergänger | drei Wiedergänger |
 | Albdruck | 9 | – | drei Albe, jeder von einer anderen Seite |
@@ -1059,7 +1086,7 @@ Stege zu beiden Nachbarräumen.
 
 - Glut verbrennt: wer hindurchwatet, verliert rund 13 Leben pro Sekunde –
   als Abkürzung in der Not taugt sie trotzdem.
-- Ghule, Wichte, Blählinge, Kolosse, Gallerte und Glöckner meiden die Glut und
+- Ghule, Wichte, Blählinge, Kolosse, Marodeure und Glöckner meiden die Glut und
   müssen außen herum über die Brücken. Irrlichter, Speier, Schemen und
   Blutschwingen fliegen einfach drüber, Häscher setzen mit einem Satz über die
   Rinnen, Unken speien
@@ -1168,7 +1195,8 @@ Wetterleuchten – der Donner kommt mit Verzug.
   steht, und mit kürzerer Vorwarnung. Dann heißt es: unter ein Dach oder in den
   Kreis eines Ableiters. Die Brut drängt hinterher – und muss dafür durchs
   Gewitter.
-- Hier gibt es etwas mehr Irrlichter, Häscher und Blutschwingen.
+- Hier gibt es etwas mehr Irrlichter, Häscher und Blutschwingen, und die Marodeure liegen hier in Garnison. Der Blitz
+  zündet ihnen das Pulver am Bandelier – in der Lache nicht, da ist es nass.
 - **Der Sturmfürst** ruft statt des Fluchrings die Gewitterfront, mit nur drei
   Sekunden Vorwarnung. Steht man unter freiem Himmel, schleudert er statt des
   Rings Blitze: erst ein Kranz von Malen rings um den Spieler (das erste dort,
@@ -1966,7 +1994,8 @@ src/
   audio.ts         Effekte + adaptive Musik
   klang/           Klänge, die eine eigene Datei haben: pistole.ts, flinte.ts, mp.ts, munition.ts, ghul.ts, koloss.ts,
                    rippenmaul.ts, speier.ts, blaehling.ts, irrlicht.ts, haescher.ts, wicht.ts, feuerteufel.ts, blutschwinge.ts,
-                   wiedergaenger.ts, schinder.ts, gloeckner.ts, klageweib.ts, basilisk.ts, alb.ts, schemen.ts (samt Spieluhr), unke.ts, fuerst.ts
+                   wiedergaenger.ts, schinder.ts, gloeckner.ts, klageweib.ts, basilisk.ts, alb.ts, schemen.ts (samt Spieluhr), unke.ts, fuerst.ts,
+                   marodeur.ts (Pfanne, Muskete, jeder Handgriff beim Laden, die Flasche), flaschenteufel.ts
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu die Modelle
                    der Uzis und der Sonderwaffen und Rahmen und Glas des Helm-Visiers;
                    turm.ts: die Sprites des Turmsturms (Kugeln, Schiebetür, Requisiten)
@@ -1980,6 +2009,7 @@ src/
                    schinder.ts (samt Haken und Balg), gloeckner.ts (samt Glocke, Dach und Krähe),
                    klageweib.ts (samt Schleier und Schrei), basilisk.ts (kein Skelett, sondern ein Weg; wird zu Stein),
                    alb.ts (samt Sternenmantel, Wecker und Mütze), schemen.ts (drei Masken, jede Bewegung dreimal), unke.ts (eigenes Skelett: eine Hocke mit Händen; samt Galle und Brut),
+                   marodeur.ts (zwei Röcke; Muskete, Gabel, Ladestock, Flasche), flaschenteufel.ts (drei Kopfbedeckungen),
                    fuerst.ts (die neun Fürsten: ein Leib, neun Gestalten, jede Bewegung neunmal; samt Flüchen), tuch.ts (Tücher, die der Leib ausbeult: Klageweib, Alb und Schemen),
                    rippenmaul.ts (samt Schlacke): ... und die aus den Arenen;
                    vorlage.ts: die Vorlage für neue Figuren (nicht im Spiel)
@@ -2035,7 +2065,7 @@ src/
                    Suchscheinwerfer), rain.ts (Regen über freiem Himmel)
     ai/            die Gegner-KI, je Art eine Klasse mit Zustand, Konstanten und Verhalten
                    (Game hält sie als game.alb, game.lord …): foot.ts (Fußvolk: Ghul, Koloss,
-                   Wiedergänger, Gallerte, Wicht, Irrlicht, Speier, Blähling), leaper.ts (Häscher),
+                   Wiedergänger, Wicht, Irrlicht, Speier, Blähling), leaper.ts (Häscher), marauder.ts (Marodeur und Flaschenteufel),
                    wraith.ts (Schemen), toad.ts (Unke, ihre Galle und deren Pfützen), ringer.ts
                    (Glöckner), thief.ts (Langfinger), alb.ts, basilisk.ts, banshee.ts (Klageweib),
                    flayer.ts (Schinder und Haken), pyro.ts (Feuerteufel), bat.ts (Blutschwingen), maw.ts (Rippenmaul),
@@ -2048,7 +2078,8 @@ src/
                    Laternen, Kristalle), effects.ts (Blutflecken, Leuchtspuren, Kettenblitze, Ringe,
                    Feuerbälle), theme.ts (Farbstimmung samt Blutmond und Finsternis),
                    bande.ts (gezeichnete Figuren – die Bande im Turm, Ghul, Koloss, Speier, Blähling, Irrlicht, Häscher, Wicht,
-                   Feuerteufel und Rippenmaul: welches Bild einer zeigt, Schritt, Streife, die Toten, der Feuerball im Flug)
+                   Feuerteufel und Rippenmaul: welches Bild einer zeigt, Schritt, Streife, die Toten, der Feuerball im Flug),
+                   marodeur.ts (dasselbe für den Marodeur und seine Flaschenteufel)
     helm.ts        Helm-Visier: Sitz und Federung der Brille, Bewegungsunschärfe,
                    Sprünge im Glas, Blut, das daran herunterläuft und trocknet
     particles.ts   Partikel
@@ -2207,6 +2238,11 @@ Templer-Partie trifft ihn jeder vierzehnte, knapp die Hälfte fängt er im
 Sturz ab; ohne den Sprung trifft etwa jeder sechste. Ihre Klänge stehen in
 `src/audio.ts` (`flutter()`, `screech()`, `stoop()`, `batDie()`) und in
 `src/klang/blutschwinge.ts` (schlucken, aufschlagen, platzen).
+
+Der Marodeur macht das Spiel weder schwerer noch leichter als der Gegner, dessen Platz er einnahm: je Stand 624 Partien in
+Gruft, Krypta, Beinhaus, Sturmfeste und Hölle, mit dem schwachen und dem starken Schützen von `npm run balance`. In keiner Arena
+lag der Unterschied außerhalb der Streuung. Der Bot hört allerdings das Zischen nicht: Er stößt sich erst zur Seite, wenn
+die Kugel schon fliegt. Die Werte stehen in `ENEMIES` (`src/game/data/enemies.ts`), die Kugel, das Laden und das Pulver oben in `src/game/ai/marauder.ts`.
 
 Ein Schwierigkeitsgrad ist eine Zeile in `DIFFICULTIES`
 (`src/game/difficulty.ts`): Leben und Lebenslichter zu Beginn, dazu Faktoren
@@ -2391,14 +2427,14 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   in der Nebelklamm gleich die Nebelflut steigen (`&nebel=30`: sie steht 30
   Sekunden)
 - `&nur=toad` – nur diese Art kommt als Nachschub (`leaper` = Häscher,
-  `wraith` = Schemen, `toad` = Unke, `ringer` = Glöckner, `slime` = Gallert,
+  `wraith` = Schemen, `toad` = Unke, `ringer` = Glöckner, `marauder` = Marodeur,
   `revenant` = Wiedergänger, `alb`, `basilisk`, `banshee` = Klageweib,
   `flayer` = Schinder, `imp` = Wicht, `pyro` = Feuerteufel, `bat` =
   Blutschwinge, `maw` = Rippenmaul, ebenso `grunt`, `skull`, `spitter`, `bloater`, `brute`);
-  `&ohne=wraith,slime`
+  `&ohne=wraith,marauder`
   lässt Arten weg (`thief` = kein Langfinger); `&dieb` schickt sofort einen
   Langfinger, `&rotte=wache` eine Rotte (`meute`, `wache`, `spuk`, `gelaeut`,
-  `sumpf`, `zug`, `grab`, `albdruck`, `tanz`, `gericht`, `gewimmel`, `brand`,
+  `haufen`, `zug`, `grab`, `albdruck`, `tanz`, `gericht`, `gewimmel`, `brand`,
   `schwarm`, `schlachtbank`; ohne Namen irgendeine)
 - `&kern=saw` – nur noch dieser Kern (`split`, `arc`, `burn`, `frost`, `blast`,
   `ghost`, `saw`, `pull`); mit `?bot` und `?zoo` ist er gleich geladen
@@ -2406,10 +2442,10 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   `launcher`, `plasma`, `rocket`); mit `?bot` und `?zoo` ist sie gleich in der
   Hand. `&waffe=aus`: es kommen keine Sonderwaffen
 - `?zoo` – stellt alle Monster und jede Beute nebeneinander auf (`?zoo=neu`: Häscher, Schemen,
-  Unke, Glöckner, die drei Gallerte und der Langfinger; `?zoo=grauen`: Wiedergänger – einer
+  Unke, Glöckner, der Marodeur mit seinen beiden Flaschenteufeln und der Langfinger; `?zoo=grauen`: Wiedergänger – einer
   davon als Haufen Gebein –, Alb (enttarnt), Basilisk, Klageweib und Schinder; `?zoo=wichte`: ein
   Rudel Wichte und zwei Feuerteufel; `?zoo=schwarm`: sechs Blutschwingen – drei im Kreisen,
-  eine im Schrei, eine im Sturz, eine benommen; `?zoo=ghul`, `?zoo=koloss`, `?zoo=speier`, `?zoo=blaehling`, `?zoo=irrlicht`, `?zoo=haescher`, `?zoo=wicht`, `?zoo=feuerteufel`, `?zoo=blutschwinge`, `?zoo=wiedergaenger`, `?zoo=schinder`, `?zoo=gloeckner`, `?zoo=klageweib`, `?zoo=basilisk`, `?zoo=alb`, `?zoo=schemen`, `?zoo=unke`, `?zoo=rippenmaul`: einer davon in allen
+  eine im Schrei, eine im Sturz, eine benommen; `?zoo=ghul`, `?zoo=koloss`, `?zoo=speier`, `?zoo=blaehling`, `?zoo=irrlicht`, `?zoo=haescher`, `?zoo=wicht`, `?zoo=feuerteufel`, `?zoo=blutschwinge`, `?zoo=wiedergaenger`, `?zoo=schinder`, `?zoo=gloeckner`, `?zoo=klageweib`, `?zoo=basilisk`, `?zoo=alb`, `?zoo=schemen`, `?zoo=unke`, `?zoo=marodeur`, `?zoo=flaschenteufel`, `?zoo=rippenmaul`: einer davon in allen
   Bewegungen; `?zoo=fuerst`: ebenso der Fürst, alle paar Sekunden ein anderer der neun; `?zoo=lord`: zum Zoo dazu der Fürst,
   `?zoo=male`: jedes mit einem Mal, `?zoo=glut`: Glutsäulen in vier Stadien,
   `?zoo=blitz`: die Male der Blitze in vier Stadien,
@@ -2470,7 +2506,8 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   Wiedergänger / abgeschossene Klageschreie / Hakentreffer / gebrochene Blicke),
   `feuer` (geworfene Feuerbälle / davon in die Brut gegangen / Monster, die
   einer auf der Stelle erschlug), `sturz` (Sturzflüge der Blutschwingen / Bisse
-  / im Sturz abgefangene),
+  / im Sturz abgefangene), `marodeur` (Schüsse / Kugeln, die in die Brut gingen / vom eigenen
+  Pulver zerrissene / befreite Flaschenteufel),
   `schaden` (eingesteckter Schaden je Quelle: die Art des Monsters oder des
   Geschosses – `curse` sind die Flüche des Fürsten, `knall` platzende
   Blählinge, `haken` der Haken des Schinders, `wail` der Klageschrei, `fire`

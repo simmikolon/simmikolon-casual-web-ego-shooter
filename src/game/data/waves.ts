@@ -88,8 +88,8 @@ export const HEADS_MAX = 18;
  */
 export const WIDE = { from: 650, to: 6000, heads: 0.4, look: 1.5 };
 export const wideOf = (cells: number): number => Math.max(0, Math.min(1, Math.log(cells / WIDE.from) / Math.log(WIDE.to / WIDE.from)));
-/** So viel Platz braucht eines (sonst 1): Kleinvieh die Hälfte, ein Gallert so viel wie das, worin er zerplatzt */
-export const HEAD_OF: Partial<Record<EType, number>> = { skull: 0.5, imp: 0.5, bat: 0.5, slime: 2, slimeM: 1, slimeS: 0.5, thief: 0 };
+/** So viel Platz braucht eines (sonst 1): Kleinvieh die Hälfte, ein Marodeur so viel wie die beiden, die aus seiner Flasche kommen */
+export const HEAD_OF: Partial<Record<EType, number>> = { skull: 0.5, imp: 0.5, bat: 0.5, marauder: 2, thief: 0 };
 /** Eine Rotte zieht erst ein, wenn so viel Platz ist – so lange stockt der übrige Nachschub */
 export const SQUAD_ROOM = 5;
 

@@ -142,8 +142,8 @@ export class Director {
   get free(): number {
     let used = 0;
     for (const e of this.g.enemies) if (e.state !== S_DYING && !e.post) used += W.HEAD_OF[e.type] ?? 1;
-    // (für das, was gleich aus einem Gallert schlüpft, bleibt Platz)
-    for (const t of this.g.foot.hatching) used += 2 * (W.HEAD_OF[t] ?? 1);
+    // (für die beiden, die gleich aus der Flasche eines Marodeurs kommen, bleibt Platz)
+    used += this.g.marauder.hatching * (W.HEAD_OF.familiar ?? 1);
     return this.crowd - used;
   }
 
@@ -262,8 +262,8 @@ export class Director {
     }
     if (g.boss || this.bossIn > 0) return;
     if (this.alive === 0) {
-      // (was eben zerplatzt ist, kann noch schlüpfen)
-      if (!g.foot.hatching.length) this.clear();
+      // (aus einer Flasche, die eben erst zerbricht, kommt noch etwas)
+      if (!g.marauder.hatching) this.clear();
       return;
     }
     if (this.posted > 0) {
@@ -394,7 +394,7 @@ export class Director {
     }
 
     const type = this.only ?? g.rules.pick();
-    // (ein großer Gallert braucht mehr als einen Platz: passt er nicht, ist gleich ein anderer an der Reihe)
+    // (ein Marodeur braucht mehr als einen Platz: passt er nicht, ist gleich ein anderer an der Reihe)
     if ((W.HEAD_OF[type] ?? 1) > space && !empty) {
       this.hold = 5;
       this.spawnT = 0.15;

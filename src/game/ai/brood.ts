@@ -96,6 +96,8 @@ export class Brood {
                     ? rand(1.5, 3)
                     : type === 'pyro'
                       ? rand(0.5, 1.4)
+                      : type === 'marauder'
+                        ? rand(0.6, 1.5)
                       : type === 'bat'
                         ? rand(BAT_FIRST0, BAT_FIRST1)
                         : type === 'gunner' || type === 'trooper'
@@ -112,7 +114,7 @@ export class Brood {
       seed: Math.random() * 6.283,
       gone: false,
       spawnT: def.human ? MAN_ENTER : SPAWN_TIME,
-      dieT: type === 'bat' ? BAT_FALL : def.drawn && type !== 'grunt' && type !== 'brute' && type !== 'spitter' && type !== 'bloater' && type !== 'skull' && type !== 'leaper' && type !== 'imp' && type !== 'pyro' && type !== 'revenant' && type !== 'flayer' && type !== 'ringer' && type !== 'banshee' && type !== 'basilisk' && type !== 'alb' && type !== 'wraith' && type !== 'toad' ? MAN_FALL : DIE_TIME,
+      dieT: type === 'bat' ? BAT_FALL : def.drawn && type !== 'grunt' && type !== 'brute' && type !== 'spitter' && type !== 'bloater' && type !== 'skull' && type !== 'leaper' && type !== 'imp' && type !== 'pyro' && type !== 'revenant' && type !== 'flayer' && type !== 'ringer' && type !== 'banshee' && type !== 'basilisk' && type !== 'alb' && type !== 'wraith' && type !== 'toad' && type !== 'marauder' && type !== 'familiar' ? MAN_FALL : DIE_TIME,
       dashHit: 0,
       mark: null,
       ward: 0,
@@ -133,7 +135,7 @@ export class Brood {
       blown: false,
       fuse: type === 'wraith' ? rand(1.4, 2.8) : type === 'flayer' ? rand(1.5, 3.5) : 0,
       acid: 0,
-      toxic: false,
+      powder: 0,
       daze: 0,
       jolt: 0,
       swept: null,
@@ -162,6 +164,8 @@ export class Brood {
     if (def.human) return e;
     g.parts.burst(x, e.y + def.fly + def.h * 0.5, z, 8, def.gore, 1.6, 0.5, 0.05, 2.2);
     // (ein Rudel Wichte kündigt sich nicht mit Grollen an – es keckert; ein Schwarm flattert)
+    // (und was aus einer Flasche fällt, klirrt schon)
+    if (type === 'familiar') return e;
     if (type === 'imp') g.sfx.chitter(g.volAt(x, z));
     else if (type === 'bat') g.sfx.flutter(g.volAt(x, z));
     else g.sfx.spawn();
@@ -187,7 +191,7 @@ export class Brood {
     const px = g.x,
       pz = g.z;
     const terrain = A.hasHeights || A.hasWater;
-    g.foot.hatchOut();
+    g.marauder.hatchOut(real);
     let lost = 0;
     g.alb.tick(real);
     g.basilisk.tick();
@@ -258,6 +262,9 @@ export class Brood {
           continue;
         }
       }
+      // Feuer am Bandelier des Marodeurs: gleich knallt es
+      if (e.burn > 0 && e.type === 'marauder') g.marauder.spark(e);
+      if (e.powder > 0 && e.state !== S_DYING && g.marauder.smoulder(e, dt)) continue;
       if (e.state === S_SPAWN) {
         if (e.t >= e.spawnT) {
           e.state = S_CHASE;
@@ -359,9 +366,6 @@ export class Brood {
         case 'grunt':
         case 'brute':
         case 'revenant':
-        case 'slime':
-        case 'slimeM':
-        case 'slimeS':
         case 'imp':
         case 'thug':
           g.foot.step(e, dist, ux, uz, nx, nz, spd, see, level, fast);
@@ -433,6 +437,14 @@ export class Brood {
 
         case 'flayer':
           g.flayer.step(e, dt, dist, ux, uz, nx, nz, spd, see, level, fast);
+          break;
+
+        case 'marauder':
+          g.marauder.step(e, dt, dist, ux, uz, nx, nz, spd, see, level, fast);
+          break;
+
+        case 'familiar':
+          g.marauder.familiar(e, dt, dist, ux, uz, nx, nz, spd, see, level, fast);
           break;
 
         case 'pyro':

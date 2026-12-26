@@ -68,7 +68,6 @@ export class Audio {
   private lastFlutter = 0;
   private lastScreech = 0;
   private lastBatDie = 0;
-  private lastSquelch = 0;
   private lastBump = 0;
   private lastBoom = 0;
   private lastIce = 0;
@@ -2658,18 +2657,6 @@ export class Audio {
       this.tone('square', f * 1.5, f * 1.5 * (i ? 0.985 : 1), t + at, dur, 0.05, this.delay, 0.03);
     });
     this.burst('lowpass', 420, 1.2, t, 0.8, 0.12, this.sfxBus, 180);
-  }
-
-  /** Ein Gallert zerplatzt in kleinere: nasses Schmatzen */
-  squelch(small: boolean): void {
-    if (!this.ctx) return;
-    const t = this.ctx.currentTime;
-    if (t - this.lastSquelch < 0.05) return;
-    this.lastSquelch = t;
-    const p = small ? 1.6 : 1;
-    this.tone('sine', 300 * p, 90 * p, t, 0.16, 0.24, this.sfxBus);
-    this.tone('sine', 140 * p, 420 * p, t + 0.07, 0.12, 0.16, this.sfxBus);
-    this.burst('lowpass', 1600, 3, t, 0.2, 0.24, this.sfxBus, 260);
   }
 
   /** Ein Langfinger schleicht herein: Münzen klimpern im Sack */

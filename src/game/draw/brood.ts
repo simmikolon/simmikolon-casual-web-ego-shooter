@@ -10,16 +10,15 @@ import { LAVA_DEPTH } from '../arena';
 import { S_DOWN, S_DYING, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, WHITE } from '../common';
 import { BILE, BLAZE, GAZE, GOLD, GRAVE, KEEN, MARKS, SULFUR, WINE, WISP } from '../data/enemies';
 import { ALB_EYES, ALB_FAINT, ALB_NEAR } from '../ai/alb';
-import { DOWN_STIR, DOWN_TIME, HOP_AIR } from '../ai/foot';
+import { DOWN_STIR, DOWN_TIME } from '../ai/foot';
 import { AIM_LOCK, GUN_Y, HEAVY_AIM } from '../ai/gang';
+import { JOB_SHOT } from '../ai/marauder';
 import { ACT_CHOKE, MAW_OPEN, MAW_Y } from '../ai/maw';
 import { SHINE } from '../../art/fuerst';
 import { arc, calm, figureOf, look, muzzleOf, put } from './bande';
 import { ACT_BLINK, BLINK_TIME, BOSS_RAGE } from '../ai/lord';
 import { FADE_TIME } from '../ai/wraith';
 
-/** Ton der Gallerte, die Galle getrunken haben (ai/toad.ts) */
-const TOXIC_TINT: RGB = [0.55, 1.35, 0.4];
 /** Glöckner: Ton dessen, wer in Raserei ist (ai/ringer.ts) */
 const FRENZY_TINT: RGB = [1.1, 0.74, 0.5];
 /** Von Raureif überzogen: Ton dessen, was erstarrt ist (brood.slowOf) */
@@ -60,6 +59,11 @@ export function broodLights(g: Game, L: LightSet, time: number): void {
       // (steht er dicht vor einem, blendet die Lampe des Spielers schon genug)
       const f = (0.3 + 0.05 * Math.sin(time * 13 + e.seed * 5)) * clamp((Math.hypot(e.x - g.x, e.z - g.z) - 0.6) / 2.4, 0.15, 1);
       L.add(e.x, e.y + 1, e.z, 2.2, 0.3 * f, 0.9 * f, 0.5 * f);
+    } else if (e.type === 'marauder' && e.state !== S_DYING) {
+      // auf dem Rücken leuchtet der Spiritus; brennt die Pfanne, schießt er oder zischt es am Bandelier, wird es hell um ihn
+      const hot = e.fuse > 0 ? 1.4 : e.powder > 0 ? 0.8 + 0.3 * Math.sin(time * 60) : e.state === S_WINDUP && e.actN === JOB_SHOT && e.struck ? 0.55 : 0;
+      if (hot > 0) L.add(e.x, e.y + 1, e.z, 3.4, hot, 0.62 * hot, 0.22 * hot);
+      else L.add(e.x, e.y + 0.8, e.z, 2, 0.12, 0.26, 0.05);
     } else if (e.type === 'pyro' && e.state !== S_DYING) {
       // sein Pfahl brennt wie eine Fackel; holt er aus, wächst der Feuerball über seinem Kopf
       const k = e.state === S_WINDUP ? Math.min(1, e.t / e.def.windup) : 0;
@@ -103,34 +107,13 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       glow = 0,
       flash = e.flash;
     let tint: RGB = WHITE;
-    // Höhe über dem Boden und Verzerrung: der Häscher im Satz, hüpfende Gallerte
+    // Höhe über dem Boden und Verzerrung: der Häscher und die Flaschenteufel im Satz
     let lift = 0,
       sw = 1,
       sh = 1,
       flip = false;
-    if (e.type === 'leaper') lift = arc(e);
-    else if (d.hop) {
-      if (e.state === S_WINDUP) {
-        // reckt sich zum Biss
-        sh = 1 + 0.12 * Math.min(1, e.t / d.windup);
-      } else if (e.state === S_RECOVER) name = d.frames[1];
-      else {
-        const ph = (e.anim * d.hop) % 1;
-        if (ph < HOP_AIR) {
-          const k = Math.sin((ph / HOP_AIR) * Math.PI);
-          name = d.frames[0];
-          lift = k * 0.2 * d.h;
-          sh = 1 + 0.1 * k;
-          sw = 1 - 0.07 * k;
-        } else {
-          name = d.frames[1];
-          // schwappt nach
-          const k = Math.sin(((ph - HOP_AIR) / (1 - HOP_AIR)) * Math.PI);
-          sh = 1 - 0.06 * k;
-          sw = 1 + 0.05 * k;
-        }
-      }
-    } else if (e.type === 'thief') {
+    if (e.type === 'leaper' || e.type === 'familiar') lift = arc(e);
+    else if (e.type === 'thief') {
       // er schaut dorthin, wohin er rennt
       flip = e.vx * rx + e.vz * rz > 0.3;
       if (e.act === 0 && e.state !== S_DYING) name = d.frames[Math.floor(time * 2.5 + e.seed) & 1];
@@ -185,8 +168,7 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
     } else if (e.frenzy > 0 && Math.sin(time * 16 + e.seed) > -0.4) {
       // vom Glockenschlag aufgepeitscht: flackert in Bronze
       tint = FRENZY_TINT;
-    } else if (e.toxic) tint = TOXIC_TINT;
-    else if (e.mark) tint = MARKS[e.mark].tint;
+    } else if (e.mark) tint = MARKS[e.mark].tint;
     if (e.daze > 0 && e.state !== S_DYING) {
       // benommen: schwankt auf der Stelle
       const k = Math.min(1, e.daze * 2);
@@ -216,11 +198,6 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       tmpL[0] += 0.75 * f;
       tmpL[1] += 0.28 * f;
       tmpL[2] += 0.03 * f;
-    }
-    if (e.toxic && e.state !== S_DYING) {
-      // voll Galle: leuchtet giftgrün aus sich heraus, auch im violetten Licht der Gruft
-      tmpL[1] += 0.32;
-      tmpL[2] -= 0.12;
     }
     if (e.type === 'wraith') {
       // der Schemen leuchtet fahl aus sich heraus; nimmt er die Maske ab, noch mehr, und zwar gleich: das ist die Warnung
@@ -312,6 +289,14 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       tmpL[0] += (0.2 + 0.16 * k) * far * s;
       tmpL[1] += (0.2 + 0.2 * k) * far * s;
       tmpL[2] += (0.3 + 0.32 * k) * far * s;
+    } else if ((e.type === 'marauder' || e.type === 'familiar') && e.state !== S_DYING) {
+      // rostiges Eisen und Leder im Dunkeln: von weitem hebt ihn der Schein des Spiritus auf seinem Rücken ab (und die beiden sind noch nass davon)
+      // (nah dran nicht, da hat die Lampe des Spielers genug zu tun)
+      const far = clamp((camDist - 1) / 2.6, 0, 1);
+      const k = 0.35 + 0.65 * far + 0.7 * clamp((camDist - 3) / 4, 0, 1);
+      tmpL[0] += 0.18 * k;
+      tmpL[1] += 0.18 * k;
+      tmpL[2] += 0.13 * k;
     } else if (e.type === 'pyro' && e.state !== S_DYING) {
       // Kohle im Dunkeln: das Feuer über ihm leuchtet ihn an
       tmpL[0] += 0.13;
@@ -420,6 +405,15 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
         const m = muzzleOf(cam, man, rx, rz, e.x, y, e.z);
         r.add.disc(rx, rz, m.x, m.y, m.z, 0.18 + 0.3 * k, BLAZE[0], BLAZE[1], BLAZE[2], (0.05 + 0.08 * k) * (0.8 + 0.2 * Math.sin(time * 40 + e.seed)));
       }
+    } else if (man && e.type === 'marauder') {
+      // er zielt: an der Mündung glimmt es auf; brennt die Pfanne, flackert es weiß – und dann steht dort das Feuer
+      const m = muzzleOf(cam, man, rx, rz, e.x, y, e.z);
+      if (e.fuse > 0) r.add.disc(rx, rz, m.x, m.y, m.z, 0.62, MUZZLE[0], MUZZLE[1], MUZZLE[2], 0.36);
+      else if (e.state === S_WINDUP && e.actN === JOB_SHOT) {
+        const k = Math.min(1, e.t / d.windup);
+        if (e.struck) r.add.disc(rx, rz, m.x, m.y, m.z, 0.24, 1, 0.86, 0.5, 0.34 + 0.2 * Math.sin(time * 70));
+        else r.add.disc(rx, rz, m.x, m.y, m.z, 0.05 + 0.1 * k, MUZZLE[0], MUZZLE[1], MUZZLE[2], 0.12 + 0.3 * k);
+      } else if (e.powder > 0) r.add.disc(rx, rz, e.x, y + 0.85, e.z, 0.3 + 0.3 * Math.sin(time * 50), MUZZLE[0], MUZZLE[1], MUZZLE[2], 0.3);
     } else if (man && e.type === 'ringer') {
       // er hängt sich ins Seil: um die Glocke wächst ein Hof aus Bronze, im Schlag zerplatzt er – bis dahin muss der Glöckner liegen
       if (e.state === S_WINDUP || (e.state === S_RECOVER && e.t < 0.2)) {
@@ -530,11 +524,8 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
         const a = time * 6 + e.seed + i * 2.094;
         const sx = e.x + (rx * Math.cos(a) - rz * Math.sin(a) * 0.35) * 0.3 * d.w,
           sz = e.z + (rz * Math.cos(a) + rx * Math.sin(a) * 0.35) * 0.3 * d.w;
-        // Gallerte füllen ihr Bild nicht bis oben aus
-        r.add.disc(rx, rz, sx, y + lift + d.h * (d.hop ? 0.78 : 1.06) + Math.sin(a) * 0.03, sz, 0.07, 1, i === 1 ? 1 : 0.8, i === 1 ? 0.9 : 0.35, k);
+        r.add.disc(rx, rz, sx, y + lift + d.h * 1.06 + Math.sin(a) * 0.03, sz, 0.07, 1, i === 1 ? 1 : 0.8, i === 1 ? 0.9 : 0.35, k);
       }
-    } else if (e.toxic && e.state !== S_DYING) {
-      r.add.disc(rx, rz, e.x, y + d.h * 0.45, e.z, d.w * 0.55, BILE[0], BILE[1], BILE[2], 0.16 + 0.05 * Math.sin(time * 7 + e.seed));
     }
     // (über einem Haufen Gebein hängen Wimpel und Mal tiefer)
     const top = e.state === S_DOWN ? d.h * 0.42 : d.h;
@@ -543,7 +534,7 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       const bc = e.banner;
       const bh = 0.46,
         bw = (bh * 9) / 11;
-      r.world.billboard(r.rects[Math.floor(time * 5 + e.seed) & 1 ? 'banner1' : 'banner0'], rx, rz, e.x + rx * bw * 0.4, y + lift + top * (d.hop ? 0.8 : 1) + 0.04, e.z + rz * bw * 0.4, bw, bh, WHITE, bc, alpha, 0, 1);
+      r.world.billboard(r.rects[Math.floor(time * 5 + e.seed) & 1 ? 'banner1' : 'banner0'], rx, rz, e.x + rx * bw * 0.4, y + lift + top + 0.04, e.z + rz * bw * 0.4, bw, bh, WHITE, bc, alpha, 0, 1);
       r.add.disc(rx, rz, e.x, y + d.h * 0.5, e.z, d.w * 0.7, bc[0], bc[1], bc[2], 0.1 * alpha);
     }
     if (e.mark && e.state !== S_DYING) {

@@ -44,6 +44,7 @@ import { Banshee } from './ai/banshee';
 import { FADE_TIME, Wraith } from './ai/wraith';
 import { Thief } from './ai/thief';
 import { Leaper } from './ai/leaper';
+import { Marauder } from './ai/marauder';
 import { Pyro } from './ai/pyro';
 import { Basilisk } from './ai/basilisk';
 import { Toad } from './ai/toad';
@@ -443,6 +444,7 @@ export class Game {
   readonly thief = new Thief(this);
   readonly leaper = new Leaper(this);
   readonly pyro = new Pyro(this);
+  readonly marauder = new Marauder(this);
   readonly basilisk = new Basilisk(this);
   readonly toad = new Toad(this);
   readonly flayer = new Flayer(this);
@@ -1062,6 +1064,7 @@ export class Game {
         e.kx += (dx / n) * p;
         e.kz += (dz / n) * p;
       }
+      this.marauder.spark(e);
       this.damage(e, dmg, 0, 0, e.x, cy, e.z, true, true);
       e.flash = Math.min(e.flash, 0.6);
     }
@@ -1163,6 +1166,8 @@ export class Game {
     e.state = S_DYING;
     e.t = 0;
     e.flash = 1;
+    // (brennt schon das Pulver am Bandelier des Marodeurs, zerreißt es ihn, was immer ihn traf)
+    if (e.powder > 0) e.blown = true;
     // (die Posten nebenan hören es, wenn einer der Bande fällt)
     if (d.human) this.gang.cry(e.x, e.z);
     if (e.type === 'maw') this.maw.falls(e, torn);
@@ -1177,7 +1182,7 @@ export class Game {
     this.parts.burst(e.x, cy, e.z, big ? 14 : 5, WHITE, 3, 0.35, 0.05, 2);
     const splats = big ? 5 : d.minor ? 1 : 2;
     for (let i = 0; i < splats; i++) {
-      this.addDecal(e.x + rand(-0.5, 0.5) * d.w, e.z + rand(-0.5, 0.5) * d.w, rand(0.45, 0.95) * (big ? 1.5 : 1), e.type === 'pyro' ? SOOT : e.type === 'revenant' ? GRIT : e.type === 'banshee' ? WEPT : e.type === 'alb' ? DREAMT : e.type === 'toad' ? DREGS : d.drawn && e.type !== 'spitter' && e.type !== 'bloater' && e.type !== 'skull' && e.type !== 'wraith' ? STAIN : d.gore);
+      this.addDecal(e.x + rand(-0.5, 0.5) * d.w, e.z + rand(-0.5, 0.5) * d.w, rand(0.45, 0.95) * (big ? 1.5 : 1), e.type === 'pyro' ? SOOT : e.type === 'revenant' ? GRIT : e.type === 'banshee' ? WEPT : e.type === 'alb' ? DREAMT : e.type === 'toad' ? DREGS : d.drawn && e.type !== 'spitter' && e.type !== 'bloater' && e.type !== 'skull' && e.type !== 'wraith' && e.type !== 'familiar' ? STAIN : d.gore);
     }
     this.flashes.push({ x: e.x, y: cy, z: e.z, radius: big ? 7 : 3.6, col: d.gore, t: 0, life: big ? 0.45 : 0.22, ball: 0 });
     this.spurt(e.x, cy, e.z, big ? 2.2 : d.minor ? 0.45 : 1, d.gore);
@@ -1196,6 +1201,7 @@ export class Game {
       this.shake = Math.min(2.5, this.shake + 0.5);
     }
     this.foot.falls(e);
+    this.marauder.falls(e);
     if (frozen) this.cores.shatters.push({ x: e.x, y: cy, z: e.z, delay: SHATTER_DELAY });
     // Geister-Kern: was der Spieler erlegt, kehrt als Geist zurück
     if (byPlayer && this.core === 'ghost' && !lord && !this.wisps.haunted) this.wisps.haunt(e.x, cy, e.z);
@@ -1797,6 +1803,7 @@ export class Game {
           e.kx += (dx / n) * 5;
           e.kz += (dz / n) * 5;
         }
+        this.marauder.spark(e);
         this.damage(e, d < R * 0.55 ? 8 : 4, 0, 0, e.x, e.y + e.def.fly + e.def.h * 0.5, e.z, b.byPlayer, true);
       }
       // platzt ein Blähbauch neben einem Versuchstank, birst der mit

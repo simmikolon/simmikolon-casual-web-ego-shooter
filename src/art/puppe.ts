@@ -293,6 +293,18 @@ export class Puppet {
     for (const q of o.drops) this.drops.push({ ...q, at: f(q.at).at });
   }
 
+  /** Hängt ihr an, was an einer anderen hängt, starr bewegt: um `from` mit `m` gedreht und nach `to` getragen. So fliegt ein Arm, ein Helm, ein halbes Gewehr davon. */
+  carry(o: Puppet, m: M3, from: V3, to: V3): void {
+    const f = (p: V3): V3 => add(to, turn(m, sub(p, from)));
+    for (const p of o.parts) {
+      p.c = f(p.c);
+      p.m = times(m, p.m);
+      if (p.b) p.b = f(p.b);
+      if (p.web) p.web = { ...p.web, a1: f(p.web.a1), b0: f(p.web.b0), b1: f(p.web.b1), belly: turn(m, p.web.belly) };
+      this.parts.push(p);
+    }
+  }
+
   /** Nichts mehr von allem, was bis hierher an ihr hängt – oder nur von dem, was `gone` für verschwunden erklärt (bei Gliedern: an beiden Enden) */
   clear(gone?: (p: V3) => boolean): void {
     this.parts = gone ? this.parts.filter((p) => !gone(p.c) || (p.b && !gone(p.b)) || (p.web && !gone(p.web.a1))) : [];

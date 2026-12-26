@@ -384,6 +384,7 @@ export class Storm {
         if (e.state === S_DYING || e.type === 'lord' || !A.openSky(e.x, e.z)) continue;
         if (Math.hypot(e.x - rod.x, e.z - rod.z) > ROD_ARC) continue;
         g.arcs.push({ pts: [rod.x, rod.top - 0.6, rod.z, e.x, e.y + e.def.fly + e.def.h * 0.5, e.z], t: 0, life: 0.24, col: mc });
+        g.marauder.spark(e);
         this.zap(e, ROD_DMG, 0.9);
         if (++n >= 4) break;
       }
@@ -404,6 +405,8 @@ export class Storm {
     for (const e of g.enemies) {
       if (e.state === S_DYING || e.type === 'lord' || !A.openSky(e.x, e.z)) continue;
       if (Math.hypot(e.x - b.x, e.z - b.z) > BOLT_R + e.def.radius) continue;
+      // (trockenes Pulver fängt dabei Feuer – in der Lache nicht)
+      g.marauder.spark(e);
       this.zap(e, BOLT_HIT, 1.4);
     }
     if (b.pool.length > 0) {

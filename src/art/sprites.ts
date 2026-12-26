@@ -21,7 +21,6 @@ const R = {
   brass: ramp('#5a3a10', '#a8741c', '#e8b830', '#fff08a'),
   glove: ramp('#120a1a', '#24142f', '#3a2148', '#56306a'),
   eye: ramp('#5d7d86', '#a9cfc6', '#e8fff2', '#ffffff'),
-  jelly: ramp('#0b0f3d', '#16237a', '#2145c4', '#3f7bf2', '#7db9ff', '#d9f1ff'),
   imp: ramp('#17142a', '#2e2850', '#4d4480', '#7468ad', '#a59bd6'),
   sack: ramp('#2e1c0e', '#553318', '#80502a', '#aa733f'),
 };
@@ -36,118 +35,6 @@ const E = {
 };
 
 // ---------------------------------------------------------------- Monster
-
-/**
- * Gallert: ein blauer Klumpen, in dem noch treibt, was er verschlungen hat. Zerplatzt er,
- * werden zwei kleinere daraus. S = Kantenlänge (40 groß, 28 mittel, 18 klein);
- * pose: 0 = ruht, 1 = geduckt vor dem Hüpfer, 2 = reckt sich und schnappt.
- */
-function slime(S: number, pose: number): Pix {
-  const p = new Pix(S, S);
-  const j = R.jelly,
-    cx = S / 2;
-  const big = S >= 36,
-    tiny = S < 22;
-  const rx = S * (pose === 1 ? 0.47 : pose === 2 ? 0.37 : 0.43),
-    ry = S * (pose === 1 ? 0.27 : pose === 2 ? 0.44 : 0.34);
-  const base = S - 3;
-  const cy = base - ry * 0.72;
-
-  // der Leib: eine Kuppel, unten platt
-  for (let y = Math.floor(cy - ry); y <= base; y++) {
-    for (let x = 0; x < S; x++) {
-      const nx = (x + 0.5 - cx) / rx,
-        ny = (y + 0.5 - cy) / ry;
-      // zum Boden hin läuft er breit aus
-      const foot = y > cy ? 1 + ((y - cy) / (base - cy)) * 0.12 : 1;
-      if ((nx / foot) * (nx / foot) + (ny > 0 ? ny * ny * 0.55 : ny * ny) > 1) continue;
-      const nz = Math.sqrt(Math.max(0, 1 - nx * nx - Math.min(1, ny * ny)));
-      let t = (nx * -0.5 + ny * -0.62 + nz * 0.6 + 0.35) / 1.4;
-      t += ((x + y) & 1 ? 0.5 : -0.5) * 0.7 / j.length;
-      p.set(x, y, j[clamp(Math.floor(t * j.length), 0, j.length - 1)]);
-    }
-  }
-
-  // was in ihm treibt: ein Schädel (nur im großen), Knöchelchen, Blasen
-  const iy = cy + ry * 0.18;
-  if (big) {
-    const kx = cx + 8,
-      ky = iy + 4;
-    p.disc(kx, ky, 3.4, 3, hex('#9fc0f0'));
-    p.rect(kx - 2, ky + 2, 4, 2, hex('#7fa3de'));
-    p.set(kx - 2, ky, j[0]);
-    p.set(kx + 1, ky, j[0]);
-    p.set(kx - 1, ky + 3, j[1]);
-    p.set(kx + 1, ky + 3, j[1]);
-    p.rect(cx - 9, iy + 4, 4, 1, hex('#9fc0f0'));
-    p.set(cx - 10, iy + 3, hex('#9fc0f0'));
-    p.set(cx - 5, iy + 5, hex('#9fc0f0'));
-  } else if (!tiny) {
-    p.rect(cx + 2, iy + 2, 3, 1, hex('#9fc0f0'));
-    p.set(cx + 5, iy + 1, hex('#9fc0f0'));
-  }
-  const bubbles: [number, number][] = big
-    ? [
-        [-8, -3],
-        [9, -4],
-        [-3, 5],
-        [2, -6],
-      ]
-    : tiny
-      ? [[3, 1]]
-      : [
-          [-6, 1],
-          [5, -3],
-        ];
-  for (const [dx, dy] of bubbles) {
-    p.set(cx + dx, iy + dy, j[5]);
-    p.set(cx + dx, iy + dy + 1, j[1]);
-  }
-
-  // Augen und Maul
-  const ey = cy - ry * 0.12,
-    ed = tiny ? 2.5 : S * 0.15;
-  const ew = tiny ? 1 : big ? 3 : 2,
-    eh = tiny ? 2 : big ? 4 : 3;
-  for (const sx of [-1, 1]) {
-    const ex = Math.round(cx + sx * ed - ew / 2);
-    p.rect(ex, ey, ew, eh, E.white);
-    // die Pupille schielt zur Mitte
-    if (!tiny) p.rect(ex + (sx < 0 ? ew - 1 : 0), ey + eh - 2, 1, 2, j[0]);
-  }
-  if (pose === 2) {
-    const mw = tiny ? 2 : big ? 8 : 5,
-      mh = tiny ? 2 : big ? 5 : 3;
-    const mx = Math.round(cx - mw / 2),
-      my = Math.round(ey + eh + 2);
-    p.rect(mx, my, mw, mh, DARKMOUTH);
-    if (!tiny) {
-      for (let x = 0; x < mw; x += 2) p.set(mx + x, my, j[5]);
-      p.rect(mx + 1, my + mh - 1, mw - 2, 1, hex('#4a1030'));
-    }
-  } else if (!tiny) {
-    const mw = big ? 6 : 4;
-    for (let x = 0; x < mw; x++) p.set(Math.round(cx - mw / 2) + x, ey + eh + 2 + (x === 0 || x === mw - 1 ? -1 : 0), j[0]);
-  }
-
-  // Glanzlicht
-  const gx = cx - rx * 0.45,
-    gy = cy - ry * 0.55;
-  p.set(gx, gy, E.white);
-  if (!tiny) {
-    p.set(gx + 1, gy, j[5]);
-    p.set(gx, gy + 1, j[5]);
-    if (big) p.set(gx + 1, gy - 1, E.white);
-  }
-
-  p.outline(OUT);
-  // Tropfen am Saum
-  if (!tiny) {
-    p.set(cx - rx * 0.8, base + 1, j[2]);
-    p.set(cx + rx * 0.6 + (pose === 1 ? 2 : 0), base + 1, j[2]);
-  }
-  return p;
-}
 
 /**
  * Langfinger: ein kleiner Dieb mit Maske und prallem Sack. Greift nicht an – er rennt.
@@ -1221,16 +1108,6 @@ export const TORCH_COLORS: Record<string, [string, string]> = {
 
 export function buildSprites(): Record<string, Pix> {
   const s: Record<string, Pix> = {};
-  // Gallert in drei Größen: groß, mittel, klein
-  for (const [k, S] of [
-    ['slime', 40],
-    ['slimeM', 28],
-    ['slimeS', 18],
-  ] as const) {
-    s[k + '0'] = slime(S, 0);
-    s[k + '1'] = slime(S, 1);
-    s[k + 'A'] = slime(S, 2);
-  }
   s.thief0 = thief(0);
   s.thief1 = thief(1);
   // die Kette des Schinders

@@ -14,9 +14,8 @@ export type EType =
   | 'wraith'
   | 'toad'
   | 'ringer'
-  | 'slime'
-  | 'slimeM'
-  | 'slimeS'
+  | 'marauder'
+  | 'familiar'
   | 'thief'
   | 'revenant'
   | 'alb'
@@ -56,10 +55,8 @@ export interface EnemyDef {
   reach: number;
   windup: number;
   recover: number;
-  /** Kleinvieh (Irrlicht, Gallertling, Wicht, Blutschwinge): zählt im Multikill halb, trägt nie ein Mal und – bis auf die Blutschwinge (BAT_HEART) – nie Beute */
+  /** Kleinvieh (Irrlicht, Wicht, Blutschwinge): zählt im Multikill halb, trägt nie ein Mal und – bis auf die Blutschwinge (BAT_HEART) – nie Beute */
   minor?: boolean;
-  /** Gallerte hüpfen: so viele Sätze je Einheit ihrer Animation */
-  hop?: number;
   /**
    * Turmsturm: ein Mensch, kein Monster – er tritt nicht aus dem Licht, er kommt zur Tür herein; er trägt kein Mal,
    * und fällt er, sackt er zusammen, statt zu zerfallen
@@ -67,7 +64,7 @@ export interface EnemyDef {
   human?: boolean;
   /**
    * Eine gezeichnete Figur (art/figur.ts, draw/bande.ts) statt fester Bilder: von allen Seiten zu sehen, und wer fällt,
-   * bleibt eine Weile liegen. Alle Menschen sind das – und aus der Brut Ghul, Koloss und Rippenmaul.
+   * bleibt eine Weile liegen. Alle Menschen sind das – und aus der Brut alle bis auf den Langfinger.
    */
   drawn?: boolean;
 }
@@ -77,7 +74,10 @@ export const WISP: RGB = [0.58, 0.64, 1];
 export const BILE: RGB = [0.15, 0.95, 0.75];
 export const BRASS: RGB = [1, 0.66, 0.26];
 export const GOLD: RGB = [1, 0.86, 0.3];
-const JELLY: RGB = [0.3, 0.55, 1];
+/** Der Spiritus in der Flasche des Marodeurs – grün leuchten auch seine Freikugeln */
+export const SPIRIT: RGB = [0.6, 1, 0.24];
+/** Sein rostiges Eisen (für die Hinweiszeile) */
+const MUSTER: RGB = [1, 0.62, 0.24];
 /** Farben des Grauens: Leichenlicht des Wiedergängers, Nacht des Albs, Blick des Basilisken, Klage, Blut des Schinders */
 export const GRAVE: RGB = [0.45, 1, 0.6];
 export const NIGHT: RGB = [0.62, 0.36, 1];
@@ -100,7 +100,7 @@ export const SULFUR: RGB = [1, 0.8, 0.2];
  */
 export const INTROS: Partial<Record<EType, readonly [string, string, RGB]>> = {
   leaper: ['HÄSCHER', 'DUCKT ER SICH: ZUR SEITE!', [1, 0.5, 0.34]],
-  slime: ['GALLERT', 'ZERPLATZT IN IMMER KLEINERE', JELLY],
+  marauder: ['MARODEUR', 'ZISCHT SEIN PULVER, SCHLAG EINEN HAKEN!', MUSTER],
   wraith: ['SCHEMEN', 'GEHT DURCH MAUERN, ZEHRT AM RAUSCH', WISP],
   toad: ['UNKE', 'SPEIT GALLE IM BOGEN - RAUS AUS DEM RING!', BILE],
   ringer: ['GLÖCKNER', 'SEIN GELÄUT MACHT DIE BRUT RASEND', BRASS],
@@ -115,7 +115,7 @@ export const INTROS: Partial<Record<EType, readonly [string, string, RGB]>> = {
   bat: ['BLUTSCHWINGE', 'STÖSST VON OBEN HERAB - FANG SIE IM STURZ AB', WINE],
   maw: ['RIPPENMAUL', 'KLAPPT SEINE BRUST AUF, SCHIESS HINEIN!', SULFUR],
 };
-export const INTRO_ORDER: EType[] = ['leaper', 'slime', 'wraith', 'toad', 'ringer', 'thief'];
+export const INTRO_ORDER: EType[] = ['leaper', 'marauder', 'wraith', 'toad', 'ringer', 'thief'];
 /**
  * Das Grauen kam später dazu (und nach ihm die Wichte und der Schwarm): ihre Hinweise zählt ein
  * eigenes Wort (`LORE.dread`), damit die alten Plätze bleiben.
@@ -143,7 +143,7 @@ export const SQUADS: Record<string, Squad> = {
   wache: { name: 'LEIBWACHE', desc: 'EINE UNKE, ZWEI HÄSCHER', col: BILE, from: 6, who: ['toad', 'leaper', 'leaper'] },
   spuk: { name: 'SPUK', desc: 'DREI SCHEMEN VON DREI SEITEN', col: WISP, from: 6, who: ['wraith', 'wraith', 'wraith'], spread: true },
   gelaeut: { name: 'GELÄUT', desc: 'EIN GLÖCKNER MIT GEFOLGE', col: BRASS, from: 7, who: ['ringer', 'grunt', 'grunt', 'grunt', 'grunt'] },
-  sumpf: { name: 'SUMPFBRUT', desc: 'EINE UNKE UND IHRE GALLERTE', col: JELLY, from: 8, who: ['toad', 'slime', 'slimeM', 'slimeM'] },
+  haufen: { name: 'VERLORENER HAUFEN', desc: 'ZWEI MARODEURE UND EIN GHUL', col: MUSTER, from: 8, who: ['marauder', 'marauder', 'grunt'] },
   zug: { name: 'PROZESSION', desc: 'EIN KOLOSS, VOM GLÖCKNER GETRIEBEN', col: BRASS, from: 10, who: ['brute', 'ringer', 'grunt', 'grunt'] },
   // das Grauen
   grab: { name: 'GRABWACHE', desc: 'VIER WIEDERGÄNGER - ZERSCHLAG IHR GEBEIN', col: GRAVE, from: 6, who: ['revenant', 'revenant', 'revenant', 'revenant'] },
@@ -364,73 +364,52 @@ export const ENEMIES: Record<EType, EnemyDef> = {
     windup: 0.8,
     recover: 0.5,
   },
-  // Gallert: träge und zäh – zerplatzt in zwei mittlere, die wieder in je zwei kleine
-  slime: {
-    hp: 8,
-    speed: 1.5,
-    radius: 0.48,
-    hitR: 0.56,
-    w: 1.25,
-    h: 1.25,
-    fly: 0,
-    frames: ['slime0', 'slime1'],
-    attack: 'slimeA',
-    animRate: 1,
-    gore: JELLY,
-    score: 20,
-    heat: 0.05,
-    cost: 3.5,
-    knock: 1.2,
-    damage: 14,
-    reach: 1.05,
-    windup: 0.3,
-    recover: 0.5,
-    hop: 1.5,
-  },
-  slimeM: {
-    hp: 3,
-    speed: 2.2,
+  // Marodeur: zielt, schießt – und muss dann laden, mit der Hand und in aller Ruhe (reach = so weit schießt er, windup = so
+  // lange zielt er, damage = seine Freikugel; Kolben und Huf: ai/marauder.ts). Fällt er, kommen seine beiden Teufel frei
+  marauder: {
+    hp: 10,
+    speed: 2.1,
     radius: 0.34,
-    hitR: 0.42,
-    w: 0.875,
-    h: 0.875,
+    hitR: 0.44,
+    w: 1.1,
+    h: 1.5,
     fly: 0,
-    frames: ['slimeM0', 'slimeM1'],
-    attack: 'slimeMA',
-    animRate: 1,
-    gore: JELLY,
+    drawn: true,
+    frames: ['', ''],
+    attack: '',
+    animRate: 5,
+    gore: [0.78, 0.1, 0.07],
+    score: 25,
+    heat: 0.06,
+    cost: 3.5,
+    knock: 1.8,
+    damage: 16,
+    reach: 11,
+    windup: 1.05,
+    recover: 0.95,
+  },
+  // Flaschenteufel: klein, schnell und tropfnass – kommt nur aus der Flasche eines Marodeurs (reach = aus so weit setzt er zum Stich an)
+  familiar: {
+    hp: 4,
+    speed: 3.2,
+    radius: 0.25,
+    hitR: 0.36,
+    w: 0.8,
+    h: 0.9,
+    fly: 0,
+    drawn: true,
+    frames: ['', ''],
+    attack: '',
+    animRate: 8,
+    gore: SPIRIT,
     score: 8,
     heat: 0.025,
     cost: 1.2,
-    knock: 2.4,
-    damage: 9,
-    reach: 0.9,
-    windup: 0.26,
-    recover: 0.45,
-    hop: 2,
-  },
-  slimeS: {
-    hp: 1,
-    speed: 3.1,
-    radius: 0.22,
-    hitR: 0.3,
-    w: 0.5625,
-    h: 0.5625,
-    fly: 0,
-    frames: ['slimeS0', 'slimeS1'],
-    attack: 'slimeSA',
-    animRate: 1,
-    gore: JELLY,
-    score: 3,
-    heat: 0.01,
-    cost: 0.4,
-    knock: 4,
-    damage: 5,
-    reach: 0.72,
-    windup: 0.2,
-    recover: 0.4,
-    minor: true,
-    hop: 2.6,
+    knock: 3.6,
+    damage: 8,
+    reach: 2.1,
+    windup: 0.28,
+    recover: 0.5,
   },
   // Langfinger: kein Gegner, sondern eine Gelegenheit – er rennt mit seinem Sack davon (siehe thief())
   thief: {
@@ -870,9 +849,8 @@ export const SOUL_OF: Record<EType, number> = {
   wraith: 2,
   toad: 3,
   ringer: 3,
-  slime: 1.5,
-  slimeM: 0.75,
-  slimeS: 0.25,
+  marauder: 2,
+  familiar: 1,
   thief: 5,
   revenant: 1.5,
   alb: 2,
