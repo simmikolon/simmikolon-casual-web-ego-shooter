@@ -930,17 +930,21 @@ geschnappt, der andere den Korken und den Ladestock. Im Zickzack rennen sie hera
 kichern und stechen im Sprung zu. Haben sie getroffen, schlagen sie einen Purzelbaum zurück. An der Luft halten sie sich nicht:
 Mancher trocknet im Sterben ein wie ein Regenwurm.
 
-Der neunzehnte ist **das Gerippe** (`?zoo=gerippe`), ab Welle 6. Mehr ist nicht dran: Knochen, ein paar Fetzen Fleisch an
-Rippen, Becken und Beinen, ein blanker Schädel und ein Maschinengewehr, das es nicht mehr loslässt. In den Augenhöhlen
-brennt es rot, und das sieht man noch am anderen Ende der Arena, auch wenn man sonst nichts sieht.
+Der neunzehnte ist **das Gerippe** (`?zoo=gerippe`), ab Welle 6. Mehr ist nicht dran: Knochen, ein paar nasse Fetzen Fleisch an
+Rippen, Becken und Beinen, ein blanker Schädel und ein Maschinengewehr, das es nicht mehr loslässt. Der Brustkorb ist
+ein leerer Käfig, durch die Rippen sieht man ins Schwarze und auf das Rückgrat. Hinten im Schädel klafft das
+Loch, an dem es gestorben ist, und darin glimmt es. In den Augenhöhlen brennt es rot, und das sieht man noch am anderen
+Ende der Arena, auch wenn man sonst nichts sieht.
 
-- **Es rennt,** weit vorgebeugt, die Waffe quer vor den Rippen, und klappert dabei. Stehen bleibt es nur zum Schießen.
+- **Es rennt** im Bogen, weit vorgebeugt, und klappert dabei. Die Beine laufen, wohin sie wollen, Schädel und Lauf bleiben beim
+  Spieler, und unter der Waffe schlenkert der Patronengurt. Kehrt es um, wirft es sich im Lauf herum. Stehen bleibt es nur zum Schießen.
 - **Man hört, wann es schießt:** Es rutscht in den Stand, reißt die Waffe herum und spannt durch. Dabei glühen die Augen auf.
   Eine gute halbe Sekunde später rüttelt der Feuerstoß das ganze Skelett durch, und die Hülsen fliegen. Kommen mehrere, legen sie
   nacheinander an, nie zugleich.
 - **Wirft es sich zur Seite,** sieht man das Skelett einmal ganz herum: Schulter, Rücken, Fersen, und schon rennt es wieder. Es rollt
   dorthin, wo man gerade nicht hinzielt, aber nicht in Mauern und nicht in die Glut. Treffen kann man es dabei trotzdem.
-- **Unter Kugeln splittert es,** und bei halbem Leben reißt das letzte Fleisch ab. Dann sind es nur noch Knochen.
+- **Unter Kugeln splittert es,** und bei halbem Leben fliegt der Unterkiefer davon. Das letzte Fleisch reißt ab, zwei Rippen
+  brechen, und über dem linken Auge ist ein Loch. Wer es betäubt, sieht jeden Knochen einzeln schlottern.
 - **Es fällt auseinander.** In der Rolle erwischt immer, sonst oft: Die Knochen rutschen einzeln zu einem Haufen zusammen, der Schädel
   obenauf, und das Maschinengewehr liegt daneben. Mal wirft der Treffer es einfach um, mal sinkt es auf die Knie, und der Kopf nickt vornüber und
   fällt. Trifft man es im Feuerstoß, schießt der Rest noch eine Weile weiter – ohne Kopf, in die Luft.
@@ -2091,7 +2095,7 @@ src/
                    klageweib.ts (samt Schleier und Schrei), basilisk.ts (kein Skelett, sondern ein Weg; wird zu Stein),
                    alb.ts (samt Sternenmantel, Wecker und Mütze), schemen.ts (drei Masken, jede Bewegung dreimal), unke.ts (eigenes Skelett: eine Hocke mit Händen; samt Galle und Brut),
                    marodeur.ts (zwei Röcke; Muskete, Gabel, Ladestock, Flasche), flaschenteufel.ts (drei Kopfbedeckungen),
-                   gerippe.ts (Knochen, Fleischfetzen, Maschinengewehr; zerfällt in Stücke),
+                   gerippe.ts (offener Brustkorb aus einzelnen Rippen, Schädel mit Gebiss, Maschinengewehr mit Gurt; zerfällt in Stücke),
                    fuerst.ts (die neun Fürsten: ein Leib, neun Gestalten, jede Bewegung neunmal; samt Flüchen), tuch.ts (Tücher, die der Leib ausbeult: Klageweib, Alb und Schemen),
                    rippenmaul.ts (samt Schlacke): ... und die aus den Arenen;
                    vorlage.ts: die Vorlage für neue Figuren (nicht im Spiel)

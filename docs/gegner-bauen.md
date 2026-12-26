@@ -201,18 +201,18 @@ Fester Aufbau, wie in der Vorlage: Beine, Rumpf, Kopf, Waffe, Arme, Wunden. Die 
 | `todR`, `todK`, `todD` | 5 | 9–15: rücklings, in die Knie, herumgerissen | alle; wer einen weglässt, braucht einen eigenen Zweig in `fall()` |
 | `todX` | 5 | 10–11: Explosion | alle |
 | `hoch`, `hieb` | 3 | ausholen, zuschlagen | Nahkampf |
-| `seit`, `vor` | 3 | 8 | wer sich im Anschlag bewegt (beim Marodeur `seit` in 8 Richtungen und 16 Bildern: 0–7 Spieler links von ihm, 8–15 rechts) |
-| `zielen`, `feuer`, `laden` | 3 | 4, 4–16, 4–8 | Schusswaffen (Marodeur 6, 7 und 14: Jeder Handgriff an der Muskete hat sein Bild; Gerippe 7 und 12: Jeder zweite Schuss sieht anders aus) |
+| `seit`, `vor` | 3 | 8 | wer sich im Anschlag bewegt (bei Marodeur und Gerippe `seit` in 8 Richtungen und 16 Bildern: 0–7 Spieler links von ihm, 8–15 rechts) |
+| `zielen`, `feuer`, `laden` | 3 | 4, 4–16, 4–8 | Schusswaffen (Marodeur 6, 7 und 14: Jeder Handgriff an der Muskete hat sein Bild; Gerippe 7 und 20: Jeder der zehn Schüsse hat ein Bild mit Feuer und eins ohne, und die Mündung wird dabei heißer) |
 | `sturz` | 8 | 8: Überschlag 0–4, Landung 5, aufrappeln 6–7 | wer durch die Luft purzelt (Flaschenteufel, aus der Flasche und nach dem Stich zurück) |
 | `quer`, `schwung`, `todS`, `rolle`, `hut` | | Sonderstücke | Schläger, Gardist, Söldner |
 | `maehen` | 3 | 8: ausholen 0–2, schlagen 3–7 | ein dritter Schlag (Wiedergänger, Schinder; bei Alb, Schemen und Unke 14 Bilder: 0–7 ausholen, 8–13 schlagen) |
 | `zerfall`, `haufen`, `aufstehen`, `toben` | 8 | 10, 12, 10, 8 | wer noch einmal aufsteht (Wiedergänger; `toben` auch: der Basilisk, dem das Eisen abplatzt, der Alb, dem die Mütze davonfliegt, der Schemen, dem die Maske springt, die Unke, der die Krone abreißt, und der Fürst, dem das Horn bricht). Beim Schemen heißen Auflösen und Wiederkommen `zerfall` (64, wie `gehen`) und `aufstehen` (8), beim Fürsten `zerfall` (8) und `aufstehen` (10); sein `haufen` (3 Richtungen, 18 Bilder) ist das Erscheinen aus dem Boden |
 | `schleuder`, `drehung`, `wurf`, `ziehen`, `einholen` | 8, 8, 5, 8, 5 | 8, 5, 3, 8, 6 | wer etwas an einer Leine wirft und wieder einholt (Schinder) |
 | `sitz` | 8 | 8: hinfallen 0–1, dasitzen 2–5, aufstehen 6–7 | wen es auf den Hosenboden setzt (Schinder) |
-| `taumel` | 8 | 8 | wer die Fassung verliert (Blutschwinge, Glöckner mit der Glocke über dem Kopf, Klageweib ohne Schleier, Basilisk mit gebrochenem Blick, geblendeter Alb, Schemen mit verrutschter Maske, Unke, die ihren Bauch zeigt) |
+| `taumel` | 8 | 8 | wer die Fassung verliert (Blutschwinge, Glöckner mit der Glocke über dem Kopf, Klageweib ohne Schleier, Basilisk mit gebrochenem Blick, geblendeter Alb, Schemen mit verrutschter Maske, Unke, die ihren Bauch zeigt, betäubtes Gerippe) |
 | `wirbel` | 8 | 6–8 | wer sich beim Umkehren einmal herumwirft (Feuerteufel, Blutschwinge, Wiedergänger, Schinder, Klageweib, Basilisk; der Alb wickelt sich so in seinen Mantel) |
 | `flucht` | 8 | 16: 0–7 Spieler links, 8–15 rechts | wer wegrennt und zurückschaut (der Marodeur nicht: 8 Bilder; Feuerteufel, Glöckner, Klageweib, Basilisk, Alb, Fürst) |
-| `ruf` | 3 | 16: anheben 0–7, halten 8–15 | wer etwas vom Himmel holt (Fürst); beim Marodeur 8: Er jubelt, weil er getroffen hat |
+| `ruf` | 3 | 16: anheben 0–7, halten 8–15 | wer etwas vom Himmel holt (Fürst); beim Marodeur 8: Er jubelt, weil er getroffen hat; beim Gerippe 6 in 8 Richtungen: Es klappert und reißt am Spannhebel |
 
 Eine Figur in mehreren Gestalten (Schemen: drei Masken, Fürst: neun Arenen, Marodeur: zwei Röcke, Flaschenteufel: drei Kopfbedeckungen) hat jede Bewegung so oft hintereinander, wie es Gestalten gibt: das letzte Argument von
 `new Figur(…)`, dazu eine Funktion wie `ninefold`. Bild n der Gestalt j ist dann `j * F.span(move) + n`; in `Body` steht sie als `face`.
@@ -591,6 +591,23 @@ Jeder davon hat schon einmal Zeit gekostet:
 - **Was die KI herunterzählt, bleibt stehen, sobald einer benommen ist.** Dann ruft `brood.ts` seine Methode nicht mehr. Traf es das Gerippe mitten im Schuss, brannte das Mündungsfeuer weiter, bis es wieder zu
   sich kam. Alles, was nur in einem Zustand gilt, beim Zeichnen auch an den Zustand binden (`e.state === S_RECOVER`).
 - **Wer ausweicht, braucht eine Zeit, in der er es nicht kann,** und die muss man sehen. Das Gerippe rollt höchstens jedes zweite Mal. Sonst steht es da, und der Lauf raucht.
+- **Rippen sind Körper, kein Muster.** Mit `clip` in einen Rumpf geschnittene Lücken gaben einen Mann im Skelettkostüm: `clip` prüft nur den ersten Treffer, und die Lücken waren anderthalb
+  Punkte hoch. Jetzt ist jede Rippe ein eigener Bogen aus ein paar `limb`, vier je Seite statt acht, alle fünf Bildpunkte eine. Dahinter steckt ein fast schwarzer Kern mit aufgemaltem Rückgrat. Erst der macht
+  den Käfig leer: Ohne ihn sieht man durch die Lücken die Arena, und der Brustkorb zerfällt.
+- **`t.nx`, `t.ny`, `t.nz` gelten im Raum des Teils, nicht in der Welt.** „Oben hell“ an einer schrägen Rippe gab mal oben, mal vorn, mal gar kein Licht. Die Richtung vorher in den Raum des Teils
+  umrechnen (`upOn` in `gerippe.ts`).
+- **Knochen brauchen zwei Helligkeiten und einen Grat, kein Rauschen.** Fein gestuftes Licht und zufällige Flecken auf vier Punkten Breite sehen gesprenkelt aus. Licht auf wenige Stufen runden (`carve`,
+  `halve`), eine helle Kante stehen lassen, Risse nur an dicke Knochen und die Gelenke deutlich dicker als den Schaft.
+- **Ein `limb` hat runde Enden.** Ein Trichter aus einem `limb` deckte das Loch der Mündung mit seiner eigenen Kugel zu. Was vorn offen sein soll, aus kurzen `tube` stapeln.
+- **Von vorn zählt an der Mündung nur ein Ring um ein Loch.** Zacken, Rost und Glut auf zehn Bildpunkten zerfielen zu Krümeln. Ein geschlossener heller Rand, innen schwarz, außen höchstens drei Scharten:
+  Das liest man noch in der kleinen Fassung.
+- **Was hängt, dreht sich zum Betrachter.** Patronen, die längs zur Waffe hingen, waren von vorn goldene Punkte. Der Gurt dreht sich jetzt auf den ersten drei Gliedern quer. Und Fetzen aus `limb` sind Würste: flach
+  aus `cloth` schneiden und so weit nach vorn setzen, dass sie *vor* den Rippen hängen.
+- **Der Hals reicht nicht um den ganzen Leib.** In `seit` blickt der Kopf gut 90° zur Seite. Wich das Gerippe schräg zurück, stand sein Leib 145° vom Spieler weg, und es sah an ihm vorbei, obwohl die Bilder stimmten.
+  Den Leib beim Laufen höchstens so weit wegdrehen, wie der Kopf nachkommt (`TWIST` in `draw/gerippe.ts`). Dass die Füße dabei etwas schräg aufsetzen, sieht man nicht.
+- **`wache` hat genau sechs Bilder,** darauf besteht `figur -- pruefen`. Was einer zwischendurch tut (klappern, an der Waffe nesteln), ist eine eigene Bewegung (`ruf`).
+- **Immer neben zwei anderen ansehen, im selben Maßstab und auf einer Linie.** Allein auf dem Bogen sah die erste Fassung ordentlich aus. Neben Wiedergänger und Marodeur sah man sofort, dass sie nur halb so viel
+  Fläche hatte.
 
 ## 9 Fertig?
 
