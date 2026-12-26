@@ -71,7 +71,7 @@ const ZIELT = (n) => `e.state = 2; e.actN = 0; e.struck = false; e.t = 0; ${lauf
 const LAEDT = (n) => `e.act = 1; e.near = 0; e.state = 1; ${lauf(n)} if (e.actN !== 3 || e.state !== 3) throw new Error('er lädt nicht: ' + e.state + ' ' + e.actN);`;
 
 export default [
-  { name: 'marodeur-bild: läuft, weicht aus und flieht, von allen Seiten', url, watch: W, steps: [START, RUHE, einer(), ['update', 20, 10], ...[0, 1, 2, 3].flatMap(() => [['update', 24, 8], ...BILD]), ['eval', reigen(1800)], ...BILD, ['eval', lage('marauder')]] },
+  { name: 'marodeur-bild: läuft, weicht aus und flieht, von allen Seiten', url: '?arena=sturmfeste', watch: W, steps: [START, RUHE, einer(), ['update', 20, 10], ...[0, 1, 2, 3].flatMap(() => [['update', 24, 8], ...BILD]), ['eval', reigen(1800)], ...BILD, ['eval', lage('marauder')]] },
   {
     name: 'marodeur-bild: legt an, zischt, schießt, läuft weg, lädt',
     url,

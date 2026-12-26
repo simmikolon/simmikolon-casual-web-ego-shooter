@@ -109,6 +109,8 @@ uniform float uPeaks;
 // > 0: Höllenhimmel – Vulkane, schwarze Sonne, Funkenflug, Feuermeer; über 1 hinaus: so sehr
 // tobt der Funkensturm (die Vulkane speien, die Funken fliegen dichter)
 uniform float uHell;
+// > 0: unter dem Horizont steht der Himmel noch einmal, auf dem Kopf – so sieht ihn, wer in eine Pfütze blickt
+uniform float uMirror;
 out vec4 o;
 ${BAYER}
 float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -124,6 +126,8 @@ void main(){
   float ang = uYaw + atan(nx * uTanX);
   float su = floor(mod(ang / 6.2831853, 1.0) * 1024.0);
   float sv = floor((fc.y - uRes.y * 0.5) * 0.55);
+  bool below = uMirror > 0.5 && sv < 0.0;
+  if (below) sv = -1.0 - sv;
   float a = su / 1024.0 * 6.2831853;
   float dth = bayer(ivec2(int(su), int(sv) + 64));
 
@@ -334,6 +338,10 @@ void main(){
     }
   }
 
+  if (below) {
+    c *= 0.85;
+    glow *= 0.7;
+  }
   o = vec4(c, glow);
 }`;
 
@@ -400,6 +408,47 @@ void main(){
   o = vec4(0.0);
 }`;
 
+// Wo der polierte Boden durchbrochen ist, damit das Spiegelbild hindurchscheint – und was vom Spiegelbild wegfällt.
+// Farb- und Vordurchgang müssen darin übereinstimmen, darum steht es nur hier.
+const GLOSS = `
+uniform vec2 uFlip; // Spiegelbild: siehe LEVEL_VS
+uniform vec2 uGloss; // polierter Boden: x = seine Höhe, y = wie blank er ist (0 = nirgends)
+// im Spiegel steht nur, was über dem Boden ist
+bool sunken(vec3 n){
+  if (vWorld.y < uFlip.x + 0.002) return true;
+  // (über tieferem Boden ist unter der Höhe des Spiegels Luft: dort hat er nichts zu suchen)
+  ivec2 at = ivec2(clamp(vWorld.xz + n.xz * 0.5, vec2(0.0), vec2(textureSize(uOcc, 0)) - 1.0));
+  return texelFetch(uOcc, at, 0).a * 12.75 < uFlip.x - 0.1;
+}
+// der Boden selbst lässt es durch ein Raster hindurch, je flacher der Blick, desto mehr
+bool pierced(vec3 n, float a){
+  if (uGloss.y <= 0.0 || n.y < 0.5 || a < 0.76 || a > 0.95 || abs(vWorld.y - uGloss.x) > 0.01) return false;
+  float f = 1.0 - normalize(uCamPos - vWorld).y;
+  // Wasser (WET in art/tiles/ids.ts) spiegelt besser als jeder Stein, auch von oben gesehen
+  float k = a > 0.9 ? 0.32 + 0.6 * f * f : 0.12 + 0.6 * f * f * f;
+  return bayer(ivec2(gl_FragCoord.xy)) < uGloss.y * k;
+}`;
+
+// Derselbe Vordurchgang für Arenen mit Spiegel: erst die Welt mit durchbrochenem Boden, dann ihr Spiegelbild.
+export const LEVEL_DEPTH_GLOSS_FS = `${HEAD}
+precision highp sampler2DArray;
+in vec3 vWorld;
+in vec2 vUV;
+flat in float vLayer;
+flat in vec3 vNormal;
+uniform sampler2DArray uTiles;
+uniform sampler2D uOcc;
+uniform vec3 uCamPos;
+out vec4 o;
+${BAYER}
+${GLOSS}
+void main(){
+  if (uFlip.y > 0.5) {
+    if (sunken(vNormal)) discard;
+  } else if (vNormal.y > 0.5 && pierced(vNormal, texture(uTiles, vec3(vUV, vLayer)).a)) discard;
+  o = vec4(0.0);
+}`;
+
 export const LEVEL_FS = `${HEAD}
 precision highp sampler2DArray;
 precision highp sampler3D;
@@ -430,12 +479,11 @@ uniform vec2 uWater; // ... x = Wasser (Boden), y = Wasserfall (Wand)
 uniform float uStream; // so schnell fließt das Wasser nach Süden
 uniform float uOutage; // Stromausfall: 1 = alles, was am Netz hängt, ist aus
 uniform vec2 uFlood; // x = Textur-Layer der Flut, y = ihr Pegel
-uniform vec2 uFlip; // Spiegelbild: siehe LEVEL_VS
-uniform vec2 uGloss; // polierter Boden: x = seine Höhe, y = wie blank er ist (0 = nirgends)
 uniform sampler3D uBake; // festes Licht (siehe game/bake.ts)
 uniform vec4 uBakeK; // x = Stärke (0 = keins), y = Höhe des Gitters, z = halbe Schicht, w = größter Wert
 out vec4 o;
 ${BAYER}
+${GLOSS}
 ${MIST}
 // Festes Licht: sechs Blickrichtungen liegen in der Höhe übereinander
 vec3 baked(vec3 p, vec3 n){
@@ -466,16 +514,7 @@ void main(){
   ivec2 dc = abs(n.y) > 0.5 ? ivec2(tp.xz) : ivec2(int(tp.x + tp.z), int(tp.y));
   float dth = bayer(dc);
   float fog = exp(-distance(p, uCamPos) * uFogDensity);
-  // im Spiegel steht nur, was über dem Boden ist; der Boden selbst lässt es durch ein Raster hindurch, je flacher der
-  // Blick, desto mehr
-  if (uFlip.y > 0.5) {
-    if (vWorld.y < uFlip.x + 0.002) discard;
-    // (über tieferem Boden ist unter der Höhe des Spiegels Luft: dort hat er nichts zu suchen)
-    if (texelFetch(uOcc, ivec2(clamp(vWorld.xz + n.xz * 0.5, vec2(0.0), uMapSize - 1.0)), 0).a * 12.75 < uFlip.x - 0.1) discard;
-  } else if (uGloss.y > 0.0 && n.y > 0.5 && tex.a > 0.76 && tex.a < 0.95 && abs(vWorld.y - uGloss.x) < 0.01) {
-    float f = 1.0 - normalize(uCamPos - vWorld).y;
-    if (bayer(ivec2(gl_FragCoord.xy)) < uGloss.y * (0.12 + 0.6 * f * f * f)) discard;
-  }
+  if (uFlip.y > 0.5 ? sunken(n) : pierced(n, tex.a)) discard;
   float back = uFlip.y > 0.5 ? 0.8 : 1.0;
   // die Flut ist am Saum durchbrochen: sie kriecht gerastert über den Boden, bevor sie ihn bedeckt
   if (flood && (uFlood.y - vFoot) * 9.0 < dth + 0.1) discard;

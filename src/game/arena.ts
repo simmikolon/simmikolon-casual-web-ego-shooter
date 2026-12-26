@@ -65,6 +65,7 @@ export interface CellType {
   /**
    * ... und ihre Höhe, wo die Nachbarn sie nicht verraten: mitten in einer breiten Tafel hat ein Block keine
    * offene Zelle neben sich. Ohne Angabe gilt die höchste Decke der offenen Nachbarn.
+   * Mit `lintel` (gezählt vom Nullpunkt) bekommt eine Brüstung in einer Arkade so auch ihr Gesims zum Freien hin.
    */
   roofY?: number | ((x: number, z: number) => number);
   /**
@@ -128,6 +129,8 @@ export interface Gate {
   half: number;
   /** Höhe des Durchgangs */
   height: number;
+  /** Höhe des Bodens, auf dem es aufsetzt */
+  y: number;
   /** die beiden Räume, die es verbindet */
   a: number;
   b: number;
@@ -518,10 +521,10 @@ export class Arena {
   // ---- Festes Licht, polierter Boden
 
   /** Welcher Boden sich spiegelt, wenn die Kamera hier steht, und wie stark – zum Rand seines Rechtecks hin verliert es sich */
-  mirrorAt(x: number, z: number): { y: number; k: number } | null {
+  mirrorAt(x: number, z: number): { y: number; k: number; sky: boolean } | null {
     for (const m of this.def.mirrors ?? []) {
       const d = Math.min(x - m.x0, m.x1 - x, z - m.z0, m.z1 - z);
-      if (d > 0) return { y: m.y, k: m.k * Math.min(1, d / 1.2) };
+      if (d > 0) return { y: m.y, k: m.k * Math.min(1, d / 1.2), sky: m.sky === true };
     }
     return null;
   }
@@ -597,7 +600,7 @@ export class Arena {
       const a = room[cells[0] - step],
         b = room[cells[0] + step];
       if (a < 0 || b < 0) throw new Error(`Arena ${this.def.id}: Fallgitter bei ${x0},${z0} verbindet keine zwei Räume`);
-      return { cells, x: x / cells.length, z: z / cells.length, axis, half: cells.length / 2, height: this.ceil[cells[0]], a, b, closed: false, next: false, pos: 1, moving: 0, seal: this.cell(x0, z0).seal ?? 0 };
+      return { cells, x: x / cells.length, z: z / cells.length, axis, half: cells.length / 2, height: this.ceil[cells[0]], y: this.base[cells[0]], a, b, closed: false, next: false, pos: 1, moving: 0, seal: this.cell(x0, z0).seal ?? 0 };
     });
   }
 
@@ -1321,8 +1324,10 @@ export class Arena {
               wall(x, z, dx, dz, y0, y1, texOf(s.tex, x + dx, z + dz, dx, dz), sky, foot, nbBase);
             }
             // über einem Möbel, dessen Decke tiefer hängt als die eigene: der Sturz zwischen beiden
-            const roof = cy > 0 ? roofOf(x + dx, z + dz) : 0;
-            if (roof > 0 && roof < cy - 1e-4) soffit(x, z, dx, dz, roof, cy, sky, foot);
+            const roof = roofOf(x + dx, z + dz);
+            if (roof > 0 && cy > 0 && roof < cy - 1e-4) soffit(x, z, dx, dz, roof, cy, sky, foot);
+            // ... und über einer Brüstung, die in einer Arkade steht, das Gesims – vom Freien aus gesehen
+            else if (roof > 0 && cy === 0 && nb.lintel) soffit(x, z, dx, dz, roof, 1e9, sky, foot);
             // Sockel: der Wandfuß unter der Mauer, wo sie in Glut oder Wasser steht oder der Boden davor tiefer liegt
             if (fy < nbBase) {
               const st = Math.min(nbBase, top);

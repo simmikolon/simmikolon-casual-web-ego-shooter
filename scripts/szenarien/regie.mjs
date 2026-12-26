@@ -85,7 +85,7 @@ export default [
       START, ['eval', zaeh],
       ...[
         ['haste', 'life', 'g.director.speedMul > 1.2', 'g.hp === g.maxHp'],
-        ['glass', 'souls', 'g.toll === 1.3', '(g.rules?.souls.now ?? g.souls) > 0 || g.boonWaiting'],
+        ['glass', 'souls', 'Math.abs(g.toll / g.diff.hurt - 1.3) < 1e-9', '(g.rules?.souls.now ?? g.souls) > 0 || g.boonWaiting'],
         ['dearth', 'powers', "(g.drop('heart', 3, 3), !g.pickups.some((p) => p.kind === 'heart' && !p.homing))", "g.pickups.filter((p) => p.homing && p.kind !== 'heart').length >= 2"],
         ['host', 'boon', 'g.director.left > 120', 'g.pact.kept === 4'],
         ['brutes', 'boon', "g.enemies.filter((e) => e.type === 'brute').length === 3", 'g.pact.kept === 5'],
@@ -93,7 +93,7 @@ export default [
       ].flatMap(([id, wage, last, lohn]) => [
         ['eval', welle(5, true)], ['eval', `(g) => { g.perks.vamp = 0; g.hp = 5e5; if (g.rules) g.rules.souls.now = 0; else g.souls = 0; g.boss = null; g.cleared = 0; g.pickups.length = 0; g.pact.deal = { id: '${id}', wage: '${wage}' }; return 0; }`],
         ['update', 1, 1], ['eval', gilt(`g.wave === 5 && (${last})`)],
-        ['eval', raeume("g.director.phase === 'rest'")], ['eval', gilt(`g.pact.deal === null && g.toll === 1 && g.markChance === 0 && (${lohn})`)],
+        ['eval', raeume("g.director.phase === 'rest'")], ['eval', gilt(`g.pact.deal === null && g.toll === g.diff.hurt && g.markChance === 0 && (${lohn})`)],
         ['eval', weg], ['update', 120, 30],
         ['eval', gilt(wage === 'boon' ? "g.choice && g.choiceWhy === 'pact'" : '!g.choice')], ['eval', '(g) => { if (g.choice) g.takePerk(g.choice[0]); g.perks.skin = 0; return 0; }'],
       ]),
@@ -141,7 +141,7 @@ export default [
     name: 'regie: die Höchstzahl hält',
     url: '?arena=gruft&stufe=templer',
     watch: W,
-    steps: [START, ['eval', zaeh], ...[9, 14, 22].flatMap((w) => [['eval', welle(w, true)], ['eval', "(g) => { const idle = { mx: 0, mz: 0, turn: 0, fire: false, alt: false, dash: false }; let m = 0; for (let k = 0; k < 3600; k++) { g.update(1 / 60, idle); m = Math.max(m, g.director.heads); if (g.wave !== " + w + ") break; } if (m > 18) throw new Error('zu viele: ' + m); if (m < 8) throw new Error('zu wenige: ' + m); return m; }"]])],
+    steps: [START, ['eval', zaeh], ...[9, 14, 22].flatMap((w) => [['eval', welle(w, true)], ['eval', "(g) => { const idle = { mx: 0, mz: 0, turn: 0, fire: false, alt: false, dash: false }; let m = 0; for (let k = 0; k < 3600; k++) { g.update(1 / 60, idle); m = Math.max(m, g.director.heads); if (g.wave !== " + w + ") break; } if (m > Math.ceil(g.director.crowd)) throw new Error('zu viele: ' + m); if (m < 8) throw new Error('zu wenige: ' + m); return [m, g.director.crowd]; }"]])],
   },
   {
     // wer schnell räumt, bekommt mehr: die Welle wächst – aber höchstens um 60 %, und nicht mit wenig Leben

@@ -47,6 +47,8 @@ export interface MirrorDef {
   z1: number;
   /** wie blank er ist (0..1) */
   k: number;
+  /** auch der Himmel spiegelt sich darin (Pfützen und Becken im Freien) */
+  sky?: boolean;
 }
 
 /**
@@ -87,8 +89,8 @@ export interface PropDef {
   wind?: boolean;
   /** auch aus großer Ferne zu sehen (sonst blendet die Arena ferne Requisiten aus) */
   far?: boolean;
-  /** Dampf, Frostnebel bzw. Schwefeldampf, der hier aufsteigt */
-  emit?: 'steam' | 'mist' | 'fume';
+  /** Dampf, Frostnebel bzw. Schwefeldampf, der hier aufsteigt – oder Wasser, das herabtropft und unten Ringe zieht */
+  emit?: 'steam' | 'mist' | 'fume' | 'drip';
   /** macht ab und zu ein Geräusch, wenn man in der Nähe ist ('radio' = Funkrauschen) */
   sound?: 'radio';
   /**
@@ -388,6 +390,19 @@ export interface ArenaDef {
   fixed?: (a: Arena) => FixedLight[];
   /** Polierte Böden, in denen sich der Raum spiegelt */
   mirrors?: MirrorDef[];
+  /** Hier steht Wasser auf dem Boden (nur knöcheltief, ohne Wirkung): wer hindurchläuft, zieht Ringe – siehe mechanics/yard.ts */
+  wet?: (x: number, z: number) => boolean;
+  /** Plätze, auf denen Raben hocken (x, y, z): auf jedem zweiten sitzt anfangs einer */
+  ravens?: [number, number, number][];
+  /** Stellen am Ufer der Glut (x, z), an denen Glutechsen sitzen – siehe mechanics/newts.ts */
+  newts?: [number, number][];
+  /**
+   * Schädel, die sich nach dem Spieler umdrehen – siehe mechanics/gaffer.ts: Ort (untere Mitte), Blickrichtung in Ruhe
+   * (Winkel wie bei `start.yaw`) und Höhe in Schritten; `giant` = der des Riesen
+   */
+  gazers?: { x: number; y: number; z: number; yaw: number; h?: number; giant?: boolean }[];
+  /** Die Knochenorgel zieht die Fallgitter: der Organist davor und die Rose, deren zwölf Blätter sie zeigen – siehe mechanics/orgel.ts */
+  organ?: OrganDef;
   /** Es regnet, wo kein Dach ist – ohne Gewitter */
   rain?: boolean;
   /** Kulisse: Requisiten, Lichterketten, ein Leuchtfeuer */
@@ -433,6 +448,18 @@ export interface ArenaDef {
   doorLook?: (x: number, z: number) => DoorLook;
   /** Modus Turmsturm: diese Karte ist eine Etage des Turms – was dort steht, nachrückt und wo es weitergeht */
   tower?: FloorDef;
+}
+
+/** Knochenorgel und Rose (Beinhaus) */
+export interface OrganDef {
+  /** wo der Organist sitzt (untere Mitte) */
+  x: number;
+  y: number;
+  z: number;
+  /** Mündungen der Pfeifen, aus denen es beim Spiel bläst */
+  pipes: [number, number, number][];
+  /** die Rose: Mitte und Breite in Schritten; sie steht quer zur z-Achse, das Bild gilt von Süden her */
+  rose: { x: number; y: number; z: number; w: number };
 }
 
 /** Ein Eissiegel: versperrt einen oder mehrere Durchgänge, bis es bricht. */

@@ -53,8 +53,8 @@ export default [
   fall('?arena=gruft&bot&welle=8&t=4&rotte', 'g.squads.sent > 0', '[g.squads.sent, g.squads.last]'),
   fall('?arena=beinhaus&bot&t=8&rotte=wache', 'g.squads.sent === 1', ARTEN),
   fall('?arena=gruft&bot&welle=8&t=4&rotte=quatsch', 'g.squads.sent > 0', '[g.squads.sent, g.squads.last]'),
-  fall('?arena=gruft&bot&t=12&elite', 'g.enemies.some((e) => e.mark)', 'g.enemies.map((e) => e.mark).join()'),
-  fall('?arena=gruft&bot&t=12&elite=shield', "g.enemies.filter((e) => e.mark).length > 0 && g.enemies.every((e) => !e.mark || e.mark === 'shield')", 'g.enemies.map((e) => e.mark).join()'),
+  fall('?arena=gruft&bot&t=6&elite', 'g.enemies.some((e) => e.mark)', 'g.enemies.map((e) => e.mark).join()'),
+  fall('?arena=gruft&bot&t=6&elite=shield', "g.enemies.filter((e) => e.mark).length > 0 && g.enemies.every((e) => !e.mark || e.mark === 'shield')", 'g.enemies.map((e) => e.mark).join()'),
   fall('?arena=gruft&bot&t=12&mut=dark&perk=ward&elite=hex&dieb&rotte=spuk', 'g.squads.sent === 1 && g.thief.seen === 1', 'g.enemies.map((e) => e.type + e.mark).join()'),
   fall('?arena=gruft&bot&mut=quatsch&hurt', 'g.hp < g.maxHp'),
   fall('?arena=gruft&zoo&hurt&segen&boss', '!g.choice && g.hp === g.maxHp'),
@@ -82,7 +82,7 @@ export default [
   fall('?arena=hoelle&zoo=brocken', 'g.enemies.length === 0 && g.hell.meteors.length === 4', 'JSON.stringify(g.brood.spawnLog)'),
 
   // ---- Platz, Gitter, ohne HUD
-  fall('?arena=gruft&zoo=leer&at=10,12', 'g.x === 10 && g.z === 12', '[g.x, g.z, g.yaw]'),
+  fall('?arena=gruft&zoo=leer&at=20,22', 'g.x === 20 && g.z === 22', '[g.x, g.z, g.yaw]'),
   fall('?arena=gruft&zoo&at=16,27,-90', 'g.x === 16 && g.z === 27 && Math.abs(g.yaw + Math.PI / 2) < 1e-9'),
   fall('?arena=gruft&zoo&at=16', 'g.x !== 16'),
   fall('?arena=gruft&zoo&at=16,quatsch', 'g.x !== 16'),
@@ -104,5 +104,5 @@ export default [
   // ... bis zum Tod, und eine Partie, die über die achte Minute hinausgeht (Siegel, Segen, Vorzeichen)
   sim('?arena=gruft&stufe=maertyrer&sim=1&simmax=300&verlauf&turn=0.6&noise=0.8'),
   sim('?arena=frostwarte&stufe=novize&sim=1&simmax=500&verlauf&perk=vamp,vamp'),
-  sim('?arena=gruft&sim=1&simmax=5&bot&zoo=leer&at=12,12,45&waffe=rocket'),
+  sim('?arena=gruft&sim=1&simmax=5&bot&zoo=leer&at=20,30,45&waffe=rocket'),
 ];

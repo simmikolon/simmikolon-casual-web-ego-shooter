@@ -385,8 +385,8 @@ Wie voll es wird, begrenzen zwei Dinge:
 
 - **Höchstzahl:** In der Arena ist Platz für 18 Monster zugleich (Novize 15,
   Pilger 17, Märtyrer 21) – in jeder Welle, gleich wie groß ihr Kontingent ist.
-  Je weitläufiger die Arena, desto mehr: in der Hölle sind es 40 % mehr als im
-  Klosterhof. Dort öffnen sich die Pforten auch eher vor einem als im Rücken.
+  Je weitläufiger die Arena, desto mehr: in der Hölle sind es 40 % mehr als in
+  der engen Frostwarte (bevor deren Tore auftauen), in den ersten drei Arenen 12 bis 17 %. Dort öffnen sich die Pforten auch eher vor einem als im Rücken.
   Kleinvieh (Irrlichter, Wichte, Blutschwingen) braucht nur einen
   halben Platz, ein Marodeur zwei: Er bringt ja zwei mit. Das gilt für alles, auch für Rotten und Beschworenes. Die ersten
   Wellen nutzen davon nur einen Teil: Welle 1 gut ein Viertel, Welle 4 gut die
@@ -1079,11 +1079,42 @@ Seit Wellen Level mit Pausen sind, zählen Bestwert und Zeit neu (Schlüssel `wb
 und `wtime`): mit denen von davor sind sie nicht zu vergleichen. Die alten bleiben
 unter `best` und `time` liegen, und was damit freigeschaltet war, bleibt offen.
 
-**Die Glutkrypta:** Der Altar steht auf einer Insel unter offenem Himmel,
-ringsum ein Graben voller Glut. Vier Glutfälle speisen Rinnen, die den
-Gewölbering in vier Räume teilen; jeder Raum hat eine Brücke zur Insel und
-Stege zu beiden Nachbarräumen.
+**Der Klosterhof:** Ein Kloster nach dem Regen. In der Mitte der Hof mit dem Altar, vier
+Beeten und vier großen Pfeilern, an drei Seiten der Kreuzgang. Im Norden steigt eine breite
+Freitreppe auf die Terrasse, dort steht die Klosterkirche mit zwei Türmen, Rosette und
+offenem Portal. Hinter dem Kreuzgang liegen im Westen der Friedhof, im Osten der
+Brunnenhof, und von beiden führt noch eine Treppe auf die Terrasse.
 
+- So schließt sich auf jeder Seite ein Rundweg: vom Hof durch den Kreuzgang in den
+  Friedhof, hinauf auf die Terrasse und die Freitreppe wieder hinunter – drüben genauso.
+  Die Kirche hat drei Türen, in keine Ecke läuft man sich tot.
+- Von der Terrasse überblickt man den Hof und schießt über die Brüstung hinunter.
+- Es spiegelt nur, was nass oder poliert ist: die Pfützen im Hof (vor der Freitreppe
+  steht die Kirche darin kopf, samt Mond und Polarlicht), das Becken im Brunnenhof und
+  der Marmor in der Kirche. Wer durchs Wasser läuft, zieht Ringe, auch die Brut.
+- Auf Mauern, Gräbern und Standbildern hocken Raben. Sie fliegen auf, wenn ihnen jemand zu
+  nahe kommt oder neben ihnen etwas zerplatzt. Dem Kampf tun sie nichts.
+
+**Die Glutkrypta:** Die Grablege der Aschekönige, in einen Krater gebaut, auf drei Ebenen.
+Unten kocht der Glutsee, darin eine Insel aus Obsidian mit dem Altar. Eine Ebene höher
+laufen Gewölbe um den See: die Südhalle, zwei Galerien mit Grabnischen und im Norden der
+offene Wandelgang. Von dort steigt eine Freitreppe zum Vorhof, wo die Totenmaske des
+ersten Aschekönigs in die Wand gehauen ist, zwölf Schritt breit und zehn hoch: aus ihren
+Augen stürzt die Glut und läuft neben der Treppe bis in den See, ihr Mund ist das Tor zur
+Halle der Könige mit dem leeren Thron.
+
+- Auf jeder Seite schließt sich ein Rundweg: im Westen durch die Urnenhalle, im Osten durch
+  die Zisterne, von beiden führt eine Treppe durch eine Seitentür in die Halle.
+- Zur Insel gehen vier Stege: zwei breite aus Stein in der Achse, zwei schmale Roste,
+  gegeneinander versetzt. Beide Galerien teilt eine Glutrinne, auch darüber liegt ein Rost.
+- Es spiegelt nur der polierte Stein und das Wasser: der Obsidian der Insel (Maske, Mond und
+  Feuer stehen darin kopf), das stille Becken der Zisterne und der Boden der Königshalle.
+- Am Ufer wärmen sich Glutechsen. Kommt ihnen jemand zu nahe, tauchen sie in die Glut und
+  kriechen anderswo wieder heraus. Dem Kampf tun sie nichts.
+- Zwischen den Säulen stehen Brüstungen, aber nicht überall: durch die Lücken fliegt auch, was
+  man anschießt.
+- Wer selbst in den See fällt, kommt die Klippe nicht hinauf: heraus geht es über die Insel, die
+  Stege und vier versunkene Treppen, je zwei im Westen und im Osten.
 - Glut verbrennt: wer hindurchwatet, verliert rund 13 Leben pro Sekunde –
   als Abkürzung in der Not taugt sie trotzdem.
 - Ghule, Wichte, Blählinge, Kolosse, Marodeure und Glöckner meiden die Glut und
@@ -1097,12 +1128,32 @@ Stege zu beiden Nachbarräumen.
 - Pickups über der Glut lassen sich vom Ufer aus einsammeln.
 - Der Sprung trägt über die Gräben, ohne dass man sich verbrennt.
 
-**Das Beinhaus:** Neun Kammern im Quadrat – in der Mitte der Altarhof, in den
-Ecken vier Höfe mit Beintürmen, dazwischen vier Grüfte unter dem Gewölbe.
-Zwölf Durchgänge verbinden die Nachbarn, und in jedem hängt ein Fallgitter.
-Vor jeder Welle und mit jedem Schub wechseln sie: was unten war, wird
-hochgezogen, dafür fallen andere – die Wege sind immer wieder neu.
+**Das Beinhaus:** Neun Kammern, drei mal drei, auf drei Ebenen – die größte der drei ersten
+Arenen. Zwölf Durchgänge verbinden die Nachbarn, und in jedem hängt ein Fallgitter. Vor jeder
+Welle und mit jedem Schub wechseln sie: was unten war, wird hochgezogen, dafür fallen andere –
+die Wege sind immer wieder neu.
 
+In der Achse liegt der Aufgang: aus der Vorhalle, über deren Tor die Inschrift der Pariser Katakomben
+steht, hinab in den Altarhof und über die Freitreppe hinauf zur Schauseite einer eingestürzten Kirche. Dahinter liegt
+unter freiem Himmel der Chor mit Knochenorgel und Leuchter. Ringsum hat jede Kammer ihr eigenes Gesicht:
+
+| Kammer | Höhe | |
+| --- | --- | --- |
+| Kerzengarten (Nordwesten) | oben | Totenlichter auf ansteigenden Stufen, in der Mitte ein Baum aus Knochen |
+| Riesengrab (Nordosten) | oben, die Grube eins tiefer | man geht zwischen den Rippen eines Riesen hindurch |
+| Mönchsgruft (Westen) | Mitte | Mumien in ihren Nischen, Kisten voller Gebein |
+| Schädelarchiv (Osten) | Mitte | enge Gänge zwischen Regalen mit bemalten Schädeln |
+| Siederei (Südwesten) | Mitte | Kessel, Feuerstelle, Knochen zum Trocknen |
+| Totenwasser (Südosten) | unten | knöcheltief unter Wasser, eine Insel, ein Nachen, treibende Lichter |
+
+- **Die Rose** in der Schauseite zeigt den Stand der Gitter: zwölf Blätter für zwölf Gitter. Von der
+  Freitreppe aus gesehen liegen sie wie auf einer Karte, oben ist Norden. Grün heißt frei, rot versperrt, gelb flackernd: es wechselt gleich.
+  Zwischen den Scherben sieht man den Himmel, und von Süden her scheint der Mond hindurch.
+- **Der Organist** im Chor zieht die Gitter: sobald sich ein Wechsel ankündigt, hebt er den Kopf und
+  spielt, bis sie gefallen sind. Man hört es in der ganzen Arena.
+- Manche Schädel drehen sich nach einem um, auch der des Riesen. Dem Kampf tun sie nichts.
+- Es spiegelt nur der polierte Boden des Chors (Orgel, Leuchter und Mond stehen darin kopf), das
+  Totenwasser und die Pfützen im Altarhof, in denen die Rose steht.
 - Erst sind zwei Gitter unten, ab der zweiten Welle drei, ab der vierten vier.
   Eingesperrt ist man nie: von jeder Kammer führt immer ein Weg in jede andere
   (auch zum Altar, wo der Kern wartet) – nur nicht unbedingt der kurze.
@@ -1784,18 +1835,19 @@ waren nur die Stellen, an denen „endlose Wellen in einer Arena“ fest verdrah
   Vorwarnung, Kugeln als neue Geschossart.
 - **Türen**: verriegelbar (`Arena.lockDoor()` – eine verriegelte Tür zählt für Wege, Beute und Verstärkung als
   Wand) und als Schiebetür (`ArenaDef.doorSlide`) oder Flügeltür (`ArenaDef.doorLook`) gezeichnet.
-- **Kacheln**: Alle Arenen und Etagen zusammen brauchen knapp 800; in die Textur der Grafikkarte kommen mit jeder
+- **Kacheln**: Alle Arenen und Etagen zusammen brauchen gut tausend; in die Textur der Grafikkarte kommen mit jeder
   Karte nur noch die, die sie benutzt (`Renderer.setLevel()`). Kacheln, die am Stromnetz hängen (`MAINS` in
   `tiles/index.ts`), tragen ein eigenes Leuchten und gehen mit ihm aus.
 - **Innenräume**: Möbel unter einer Decke brauchten eine Angabe, wie hoch die Decke über ihnen hängt
   (`CellType.roofY`), sobald ein Möbel keinen freien Nachbarn hat (der lange Tisch im Sitzungssaal). Dieselbe
-  Angabe setzt die Stürze, wo eine hohe Decke über einem Möbel an eine niedrige stößt.
+  Angabe setzt die Stürze, wo eine hohe Decke über einem Möbel an eine niedrige stößt – und mit `lintel` das
+  Gesims über einer Brüstung, die in einer Arkade steht.
 - **Festes Licht** (`bake.ts`): Das Erdgeschoss hat weit über hundert Lampen, die immer gleich brennen. Sie werden beim
   Laden einmal mit Schatten in ein grobes 3D-Raster gerechnet (`ArenaDef.fixed`), das der Shader als Textur liest; in
   die Liste der bewegten Lichter kommt nur, was sich regt (Brunnen, Aufzüge, Planeten, Blinklichter).
 - **Spiegelnde Böden** (`ArenaDef.mirrors`): Wo der Boden poliert oder nass ist, zeichnet der Renderer die Karte ein
   zweites Mal, an der Bodenhöhe gespiegelt; welche Kachel wie stark spiegelt, steht in `GLOSS` (`tiles/index.ts`).
-  Karten ohne Spiegel zeichnen wie zuvor.
+  Karten ohne Spiegel zeichnen wie zuvor. Klosterhof, Glutkrypta und Beinhaus nutzen das im Freien (siehe [Technik](#technik)).
 - **Bot**: In den Arenen kommt jeder Gegner von selbst zu ihm. Im Turm muss er Posten suchen und am Ende zum
   Aufzug gehen – dafür folgt er dem Wegfeld der Karte (`bot.ts`), und der Zeitraffer hängt die Etagen aneinander
   (`dev/sim.ts`).
@@ -1814,7 +1866,7 @@ beiden Aufzüge und, wenn es welche gibt, die verriegelten Flügel (`locks`: Tü
 oder Depot nicht dort liegen, wo sie sollen. Zum Ansehen eines Raums: `&zoo=leer&at=x,z,Grad`, dazu
 `&tueren=auf` für die verriegelten Flügel. Die Kacheln stehen in `src/art/tiles/turm.ts`, `verwaltung.ts`,
 `forum.ts` und `erdgeschoss.ts`, die Sprites (Türen, Requisiten) in den gleichnamigen Dateien unter `src/art/`. Sie werden im Sprite-Atlas hinter alle übrigen gepackt
-(`buildAtlas(…, late)`), damit kein Sprite des Grundspiels seinen Platz wechselt.
+(ein eigener Satz in `buildAtlas()`), damit kein Sprite des Grundspiels seinen Platz wechselt.
 
 ## Entwickeln
 
@@ -1931,6 +1983,12 @@ Instanz (`game.flood.level`, `app.settings.crt`), ohne Weiterleitungen.
 - Beleuchtung pro Textur-Texel mit bis zu 64 Punktlichtern, gestuft und
   gedithert – dadurch bleibt alles „pixelig“. In weitläufigen Arenen blenden
   ferne Fackeln mit dem Abstand aus.
+- Spiegel: Ein Boden spiegelt je Texel. Trägt eines das Alpha `POLISHED` (Marmor) oder `WET` (Wasser, spiegelt
+  stärker und auch von oben; beide in `art/tiles/ids.ts`), ist der Boden dort durch ein Raster durchbrochen, und darunter
+  liegt die auf den Kopf gestellte Welt. So kann eine Pfütze mitten in einer Kachel enden. Mit `MirrorDef.sky` steht
+  auch der Himmel darin, samt Mond und Polarlicht. Ein Vordurchgang legt zuerst nur die Tiefen beider Welten
+  fest, danach rechnet der teure Shader jeden Bildpunkt einmal. Es gilt immer nur ein Spiegel: der, in
+  dessen Rechteck die Kamera steht.
 - Sämtliche Grafiken (Monster, Waffen, Texturen, Schrift) entstehen beim Start
   aus Code (`src/art`), der Sound aus der WebAudio-API (`src/audio.ts`).
 - Das Helm-Visier (Einstellung, `V`) ist ein eigener Durchgang vor Bloom und
@@ -1998,6 +2056,11 @@ src/
                    marodeur.ts (Pfanne, Muskete, jeder Handgriff beim Laden, die Flasche), flaschenteufel.ts
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu die Modelle
                    der Uzis und der Sonderwaffen und Rahmen und Glas des Helm-Visiers;
+                   kloster.ts: die Kulisse des Klosterhofs (Fenster, Türme, Standbilder, Bäume, Gräber, Leuchter, Raben)
+                   krypta.ts: ... und die der Glutkrypta (Könige, Thron, Wächter, Feuerschalen, Maßwerk, Urnen, Echsen)
+                   beinhaus.ts, rose.ts: ... und die des Beinhauses (Leuchter, Organist, Riese, Baum, Kessel; die Rose mit ihren Blättern)
+                   schaedel.ts: der Schädel – ein Körper, aus jeder Richtung und in jeder Größe gezeichnet
+                   relief.ts: der Bildhauer dazu – Figuren aus Kugeln, Walzen und Quadern, beleuchtet wie Stein
                    turm.ts: die Sprites des Turmsturms (Kugeln, Schiebetür, Requisiten)
                    verwaltung.ts: ... die des Achtzigerjahre-Büros (Türen, Bäume, Terminals)
                    forum.ts: ... und die des Forums (Waschräume, Küche, Aufenthaltsraum, Bühne)
@@ -2016,7 +2079,7 @@ src/
     waffen/        was der Spieler im Turm in Händen hält: bank.ts (Zeichner), fleisch.ts und hand.ts (Hände), waffe.ts
                    (Bewegungen), feuer.ts (Mündungsfeuer, Rauch, Hülse), adler.ts und adler-ablauf.ts (die Pistole),
                    adler-doppel.ts und wespe-doppel.ts (mit einer in jeder Hand; was sie teilen: doppel.ts), munition.ts (was man aufhebt)
-    tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (turm.ts, verwaltung.ts, forum.ts, erdgeschoss.ts: der Büroturm),
+    tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (abtei.ts: der Klosterhof; krypta.ts und koenige.ts: die Glutkrypta; beinhaus.ts und ossuar.ts: das Beinhaus; turm.ts, verwaltung.ts, forum.ts, erdgeschoss.ts: der Büroturm),
                    Geteiltes in common.ts, die Kachelnummern in ids.ts
   gfx/             Renderer, Shader, Atlas
   game/
@@ -2060,6 +2123,8 @@ src/
                    Laserschranken, Versuchstanks, Abriegelung, Schneidstrahl), torch.ts,
                    doors.ts, mist.ts (Nebelklamm: Taschenlampe, Steintüren, Nebel und Nebelflut),
                    scene.ts (Kulisse: Requisiten, Pinguine, die Gestalt unter dem Eis, Fußspuren),
+                   yard.ts (Klosterhof: Raben; Ringe im Wasser), newts.ts (Glutkrypta: Glutechsen),
+                   gaffer.ts (Beinhaus: Schädel, die sich umdrehen), orgel.ts (Beinhaus: Organist und Rose),
                    tower.ts (Turmsturm: Posten, Alarm, Schlösser, Lichtschalter, Stromausfall, Treppenhäuser, Aufzug und Fahrt),
                    foyer.ts (Große Halle: Drehtüren, gläserne Aufzüge, Planetenuhr, Lichtbrunnen, Lauflichter,
                    Suchscheinwerfer), rain.ts (Regen über freiem Himmel)
@@ -2106,9 +2171,9 @@ Kulisse steht ebenfalls in der Arena: `props` sind Requisiten – Sprites, die
 sich zur Kamera drehen, fest an einer Wand hängen (`face`, auf Wunsch mit
 eigener Rückseite), von der Decke hängen (`hang`) oder flach am Boden liegen
 (`flat`); sie können flattern (`frames`, `wind`), leuchten (`glow`), dampfen
-(`emit`) und Geräusche machen (`sound`). `strings` sind Lichterketten zwischen
+oder tropfen (`emit`) und Geräusche machen (`sound`). `strings` sind Lichterketten zwischen
 zwei Punkten, `beacon` ein kreisendes Leuchtfeuer, `critters` Getier ohne
-Anteil am Kampf, `deep` die Runde dessen, was unter dem Eis schwimmt. Lichter
+Anteil am Kampf, `ravens` Plätze, auf denen Raben hocken, `wet` sagt, wo man Ringe im Wasser zieht, `deep` die Runde dessen, was unter dem Eis schwimmt. Lichter
 kennen neben dem Flackern drei Betriebsarten (`mode`): `blink` (Warnlicht),
 `broken` (Wackelkontakt) und `steady`. Die Sprites der Frostwarte stehen in
 `src/art/frost.ts`, die der Hölle in `src/art/hell.ts`, die des Tech-Labors in
@@ -2240,9 +2305,10 @@ Sturz ab; ohne den Sprung trifft etwa jeder sechste. Ihre Klänge stehen in
 `src/klang/blutschwinge.ts` (schlucken, aufschlagen, platzen).
 
 Der Marodeur macht das Spiel weder schwerer noch leichter als der Gegner, dessen Platz er einnahm: je Stand 624 Partien in
-Gruft, Krypta, Beinhaus, Sturmfeste und Hölle, mit dem schwachen und dem starken Schützen von `npm run balance`. In keiner Arena
-lag der Unterschied außerhalb der Streuung. Der Bot hört allerdings das Zischen nicht: Er stößt sich erst zur Seite, wenn
-die Kugel schon fliegt. Die Werte stehen in `ENEMIES` (`src/game/data/enemies.ts`), die Kugel, das Laden und das Pulver oben in `src/game/ai/marauder.ts`.
+Gruft, Krypta, Beinhaus, Sturmfeste und Hölle, mit dem schwachen und dem starken Schützen von `npm run balance`, und nach dem
+Umbau der ersten drei Arenen dort noch einmal je 648 mit dem schwachen. Bei der längsten Messreihe jeder Arena lag der Unterschied
+innerhalb der Streuung; kürzere (48 bis 72 Partien) schlugen mal nach oben, mal nach unten aus. Der Bot hört allerdings das
+Zischen nicht: Er stößt sich erst zur Seite, wenn die Kugel schon fliegt. Die Werte stehen in `ENEMIES` (`src/game/data/enemies.ts`), die Kugel, das Laden und das Pulver oben in `src/game/ai/marauder.ts`.
 
 Ein Schwierigkeitsgrad ist eine Zeile in `DIFFICULTIES`
 (`src/game/difficulty.ts`): Leben und Lebenslichter zu Beginn, dazu Faktoren
@@ -2514,10 +2580,10 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   der Feuerball) und
   `brut` (wie viele von jeder Art angetreten sind). Schaden geteilt durch Köpfe
   zeigt, ob eine Art ihren Preis wert ist. Richtwert für die Abstimmung im
-  Klosterhof (mit `&simmax=3600`): der Bot hält als Märtyrer rund 19 Minuten
-  durch (9 bis 10 Wellen), als Templer rund 30 (13 bis 15), als Pilger über 50, als Novize
-  über 60. Er zielt besser als ein Mensch: mit `&turn=1.6&noise=0.3` schafft er als Templer
-  knapp 4 Wellen in 9 Minuten, als Pilger rund 12 in gut 30. Die
+  Klosterhof (mit `&simmax=3600`): der Bot hält als Märtyrer rund 15 Minuten
+  durch (9 Wellen), als Templer rund 28 (14), als Pilger über 50 (24). Er zielt besser als
+  ein Mensch: mit `&turn=1.6&noise=0.3` schafft er als Templer
+  gut 5 Wellen in 12 Minuten, als Pilger rund 15 in gut 30. Die
   Partien streuen stark – erst ab rund hundert je Stufe ist das Mittel auf
   wenige Prozent genau.
 - `&debug` – legt die laufende Partie in der Konsole als `game` offen

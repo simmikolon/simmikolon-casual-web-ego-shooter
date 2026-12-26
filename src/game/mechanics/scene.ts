@@ -10,6 +10,10 @@
 import type { Critter, Footstep } from '../entities';
 import type { PropDef } from '../arena-def';
 import { FOYER } from './foyer';
+import { Gaffer } from './gaffer';
+import { Newts } from './newts';
+import { Orgel } from './orgel';
+import { Yard } from './yard';
 import type { Game } from '../game';
 import type { Camera, Renderer, RGB } from '../../gfx/renderer';
 import { clamp, damp, lerp, rand } from '../../core/util';
@@ -30,6 +34,8 @@ const LAMP_SPARK: RGB = [1, 0.75, 0.3];
 /** Dampf aus einem Schornstein, Frostnebel über dem Eis */
 const STEAM: RGB = [0.62, 0.68, 0.8],
   MIST: RGB = [0.4, 0.72, 0.85];
+/** Wasser, das von Traufen und Brunnenrändern tropft */
+const DRIP: RGB = [0.45, 0.72, 1];
 /** das Polarlicht, das durch ein Loch in der Decke fällt */
 const SHAFT: RGB = [0.35, 0.95, 0.75];
 /** das Auge im Eis: ab hier blinzelt es, ab hier sieht es einen an */
@@ -74,8 +80,19 @@ export class Scene {
   private eyeSeen = false;
   /** Zeit bis zum nächsten Funkspruch aus der Funkbude */
   private radioT = 5;
+  /** Raben und Ringe im Wasser (Klosterhof) */
+  private readonly yard: Yard;
+  private readonly newts: Newts;
+  /** Was im Beinhaus nicht stillhält */
+  private readonly gaffer: Gaffer;
+  private readonly orgel: Orgel;
 
-  constructor(private readonly g: Game) {}
+  constructor(private readonly g: Game) {
+    this.yard = new Yard(g);
+    this.newts = new Newts(g);
+    this.gaffer = new Gaffer(g);
+    this.orgel = new Orgel(g);
+  }
 
   /** Stellt auf, was in der Arena lebt: Pinguine, die Gestalt unter dem Eis, das Auge. */
   init(): void {
@@ -84,6 +101,10 @@ export class Scene {
     const def = A.def;
     this.chimeCool = new Float32Array(A.lights.length);
     this.eyeProp = A.props.find((p) => p.role === 'eye') ?? null;
+    this.yard.init();
+    this.newts.init();
+    this.gaffer.init();
+    this.orgel.init();
     for (const c of def.critters ?? []) {
       for (let i = 0; i < c.count; i++) {
         // im Kreis um ihren Platz verteilt; wo kein Platz ist, rücken sie zusammen
@@ -191,6 +212,10 @@ export class Scene {
       }
     }
     if (this.critters.length) this.updateCritters(dt);
+    this.yard.update(dt);
+    this.newts.update(dt);
+    this.gaffer.update(dt);
+    this.orgel.update(dt);
     // unter dem Eis des Sees zieht etwas seine Runden: kommt es nah, ächzt das Eis – direkt darüber stiebt der Reif
     if (this.deepPath.length) {
       this.deepS += (A.def.deep?.speed ?? 1.5) * dt;
@@ -424,6 +449,22 @@ export class Scene {
         }
         continue;
       }
+      if (p.emit === 'drip') {
+        // ein Tropfen löst sich, fällt und zieht unten einen Ring (`rate` = Tropfen je Sekunde)
+        if (near > 0) {
+          const fy = A.surfaceAt(p.x, p.z);
+          const t = time * (p.rate ?? 0.6) + (p.phase ?? 0);
+          const age = (t - Math.floor(t)) / (p.rate ?? 0.6);
+          const fall = Math.sqrt((2 * (p.y - fy)) / 7);
+          const y = p.y - 3.5 * age * age;
+          if (age < fall) r.add.beam(p.x, y + 0.03 + age * 0.12, p.z, p.x, y, p.z, cam.x, cam.y, cam.z, 0.016, DRIP[0], DRIP[1], DRIP[2], 0.9 * near);
+          else if (age - fall < 0.7) {
+            const k = (age - fall) / 0.7;
+            r.add.ring(p.x, fy + 0.02, p.z, 0.05 + 0.34 * k, DRIP[0], DRIP[1], DRIP[2], 0.55 * (1 - k) * near);
+          }
+        }
+        continue;
+      }
       if (p.emit && near > 0) {
         // Dampf und Frostnebel: weiche Schwaden, die aufsteigen und verwehen
         const steam = p.emit === 'steam';
@@ -558,6 +599,11 @@ export class Scene {
       r.world.billboard(r.rects[name], rx, rz, c.x, c.y, c.z, w, hh, tmpL, WHITE, 1, 0, 0, Math.cos(c.a) * rx + Math.sin(c.a) * rz < 0);
       r.shadows.floorDisc(c.x, c.y + 0.012, c.z, c.slide ? 0.3 : 0.2, 0, 0, 0, 0.35);
     }
+
+    this.yard.draw(r, cam, time, rx, rz);
+    this.newts.draw(r, cam, time, rx, rz);
+    this.gaffer.draw(r, cam, rx, rz);
+    this.orgel.draw(r, cam, time, rx, rz);
 
     // ---- die Gestalt unter dem Eis: ein langer Schatten, der sich windet – an seinen Flanken schimmern Lichter
     if (this.deepPath.length) {

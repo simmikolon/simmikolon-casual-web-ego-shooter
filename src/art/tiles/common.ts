@@ -484,4 +484,114 @@ export function waterFall(): Pix {
   return p;
 }
 
+// ---------------------------------------------------------------- Spiegel, Bogen, Platten, Randsteine
+
+/** Moos und totes Gras in den Fugen */
+export const TURF = ramp('#0e1a1c', '#152a2a', '#1f403c', '#2f5a4e', '#4a7c66');
+
+/** Macht einen Texel zum Spiegel (siehe WET, POLISHED) */
+export const shine = (p: Pix, x: number, y: number, how: number): void => {
+  const i = (y * TILE + x) * 4 + 3;
+  if (p.d[i] === 255) p.d[i] = how;
+};
+
+/** Liegt der Punkt in einem Spitzbogen? Mitte cx, halbe Breite, Kämpferhöhe ys; darunter gerade Wände */
+export const inArch = (x: number, y: number, cx: number, half: number, ys: number): boolean =>
+  y >= ys ? Math.abs(x - cx) <= half : Math.hypot(x - cx + half, y - ys) <= 2 * half && Math.hypot(x - cx - half, y - ys) <= 2 * half;
+
+/** Malt einen Spitzbogen: Gewände (`edge`, von außen nach innen heller), dahinter `fill` */
+export function arch(p: Pix, cx: number, half: number, ys: number, bottom: number, edge: Col[], fill: (x: number, y: number) => Col): void {
+  for (let y = 0; y < bottom; y++) {
+    for (let x = 0; x < TILE; x++) {
+      const X = x + 0.5,
+        Y = y + 0.5;
+      if (!inArch(X, Y, cx, half, ys)) continue;
+      let c: Col | null = null;
+      for (let k = 0; k < edge.length; k++) {
+        if (!inArch(X, Y, cx, half - k - 1, ys)) {
+          c = edge[k];
+          break;
+        }
+      }
+      p.set(x, y, c ?? fill(x, y));
+    }
+  }
+}
+
+/** Pflaster aus großen Platten: [x, y, Breite, Höhe] je Platte; an den Kachelrändern läuft immer eine Fuge */
+const LAYOUTS: [number, number, number, number][][] = [
+  [[0, 0, 32, 32]],
+  [[0, 0, 19, 14], [19, 0, 13, 14], [0, 14, 12, 18], [12, 14, 20, 18]],
+  [[0, 0, 16, 32], [16, 0, 16, 15], [16, 15, 16, 17]],
+  [[0, 0, 32, 13], [0, 13, 15, 19], [15, 13, 17, 19]],
+  [[0, 0, 13, 17], [13, 0, 19, 17], [0, 17, 21, 15], [21, 17, 11, 15]],
+];
+
+export function slabs(seed: number, layout: number, R: Col[], base = 2, weeds = 0, cracks = 2): Pix {
+  const rng = mulberry32(seed);
+  const p = new Pix(TILE, TILE);
+  const worn = tileNoise(seed + 7, 4, 4);
+  for (const [x0, y0, w, h] of LAYOUTS[layout]) {
+    const tone = base + (rng() < 0.35 ? 1 : 0);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        let i = tone + (worn((x0 + x) / TILE, (y0 + y) / TILE) > 0.62 ? 1 : 0);
+        if (x === w - 1 || y === h - 1) i = 0;
+        else if (x === 0 || y === 0) i++;
+        else if (x === w - 2 || y === h - 2) i--;
+        else if (rng() < 0.1) i += rng() < 0.6 ? -1 : 1;
+        // ausgebrochene Ecken
+        if ((x < 2 || x > w - 4) && (y < 2 || y > h - 4) && rng() < 0.4) i = 0;
+        p.set(x0 + x, y0 + y, R[clamp(i, 0, R.length - 1)]);
+      }
+    }
+  }
+  for (let c = 0; c < cracks; c++) {
+    let x = 4 + rng() * 24,
+      y = 4 + rng() * 24;
+    const a = rng() * 6.28;
+    for (let i = 0; i < 6 + rng() * 8; i++) {
+      p.set(x, y, R[0]);
+      p.set(x + 1, y + 1, R[clamp(base + 1, 0, R.length - 1)]);
+      x += Math.cos(a) + (rng() - 0.5);
+      y += Math.sin(a) + (rng() - 0.5);
+      if (x < 1 || y < 1 || x > 30 || y > 30) break;
+    }
+  }
+  // Moos und Halme in den Fugen
+  for (let k = 0; k < weeds; k++) {
+    const x = Math.floor(rng() * TILE),
+      y = Math.floor(rng() * TILE);
+    if (p.d[(y * TILE + x) * 4] !== ((R[0] >> 16) & 255)) continue;
+    p.set(x, y, TURF[2 + Math.floor(rng() * 3)]);
+    if (rng() < 0.5) p.set(x, y - 1, TURF[2 + Math.floor(rng() * 2)]);
+  }
+  return p;
+}
+
+export const mul = (p: Pix, x: number, y: number, r: number, g: number, b: number): Col => {
+  const i = (y * TILE + x) * 4;
+  return (Math.round(p.d[i] * r) << 16) | (Math.round(p.d[i + 1] * g) << 8) | Math.round(p.d[i + 2] * b);
+};
+
+/** Randstein an den Seiten, die `sides` nennt (1 = Nord, 2 = Ost, 4 = Süd, 8 = West) */
+export function kerb(p: Pix, sides: number, w: number, R: Col[], seed: number): Pix {
+  const rng = mulberry32(seed);
+  for (let y = 0; y < TILE; y++) {
+    for (let x = 0; x < TILE; x++) {
+      const d = [sides & 1 ? y : 99, sides & 2 ? TILE - 1 - x : 99, sides & 4 ? TILE - 1 - y : 99, sides & 8 ? x : 99];
+      const k = Math.min(...d);
+      if (k > w) continue;
+      const along = d[0] === k || d[2] === k ? x : y;
+      let i: number;
+      if (k === w) i = 0;
+      else if (k === 0) i = 1;
+      else if (along % 16 === 15) i = 0;
+      else i = (d[0] === k || d[3] === k ? 3 : 2) + (k === 1 ? 1 : 0) + (rng() < 0.14 ? (rng() < 0.5 ? -1 : 1) : 0);
+      p.set(x, y, R[clamp(i, 0, R.length - 1)]);
+    }
+  }
+  return p;
+}
+
 export const FONT = buildFont();

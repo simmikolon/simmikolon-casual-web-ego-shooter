@@ -1057,6 +1057,39 @@ export class Audio {
     }
   }
 
+  /** Die Knochenorgel zieht die Gitter: ein Akkord aus hohlen Pfeifen, der über `dur` Sekunden steht */
+  boneOrgan(vol: number, chord: number, dur: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const notes = [
+      [38, 50, 53, 57, 62],
+      [37, 49, 52, 58, 61],
+      [36, 48, 53, 56, 60],
+      [33, 45, 52, 55, 61],
+    ][chord & 3];
+    notes.forEach((n, i) => {
+      const f = midi(n + this.key);
+      const at = t + i * 0.035;
+      this.tone('triangle', f, f * 0.998, at, dur, 0.085 * vol, this.sfxBus, 0.09);
+      this.tone('sine', f * 2.003, f * 2, at, dur * 0.9, 0.03 * vol, this.delay, 0.12);
+      if (i > 1) this.tone('square', f * 1.001, f, at, dur * 0.8, 0.008 * vol, this.delay, 0.1);
+    });
+    // der Wind in den Pfeifen
+    this.burst('bandpass', 900, 0.8, t, dur, 0.05 * vol, this.sfxBus, 500);
+  }
+
+  /** Ein Schädel dreht sich: trockenes Knacken – beim Riesen ein tiefes Mahlen */
+  boneTurn(vol: number, giant: boolean): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (giant) {
+      this.burst('lowpass', 420, 1.2, t, 0.5, 0.42 * vol, this.sfxBus, 140);
+      this.tone('sawtooth', 58, 47, t, 0.45, 0.07 * vol, this.sfxBus, 0.06);
+      return;
+    }
+    for (let i = 0; i < 2; i++) this.burst('bandpass', 2100 + Math.random() * 900, 6, t + i * 0.05, 0.03, 0.16 * vol, this.sfxBus);
+  }
+
   /** Ein Fallgitter schlägt auf: Eisen auf Stein */
   gateSlam(vol: number): void {
     if (!this.ctx) return;
@@ -1146,6 +1179,19 @@ export class Audio {
       this.tone('sawtooth', 520 * p, 380 * p, at, 0.11, 0.07 * vol, this.sfxBus, 0.01);
       this.tone('square', 790 * p, 610 * p, at, 0.1, 0.03 * vol, this.sfxBus, 0.01);
       this.burst('bandpass', 1700 * p, 5, at, 0.1, 0.07 * vol, this.sfxBus, 1200);
+    }
+  }
+
+  /** Ein Rabe krächzt: zwei, drei raue Rufe, jeder etwas tiefer */
+  caw(vol: number): void {
+    if (!this.ctx || vol <= 0.01) return;
+    const t = this.ctx.currentTime;
+    const n = 2 + Math.floor(Math.random() * 2);
+    for (let i = 0; i < n; i++) {
+      const at = t + i * 0.23;
+      const p = (0.92 + Math.random() * 0.14) * (1 - i * 0.05);
+      this.tone('sawtooth', 410 * p, 300 * p, at, 0.15, 0.06 * vol, this.sfxBus, 0.015);
+      this.burst('bandpass', 1250 * p, 3.2, at, 0.16, 0.11 * vol, this.sfxBus, 850);
     }
   }
 
