@@ -10,6 +10,9 @@ import type { TouchLayer } from '../touchpad';
 import type { App } from './app';
 import { uiState } from './ui';
 
+/** So viel weiter (Anteil) wird das Sichtfeld im Schub */
+const RUSH_FOV = 0.12;
+
 export class Picture {
   private readonly helmLight: [number, number, number] = [1, 1, 1];
   private rageSmooth = 0;
@@ -40,7 +43,9 @@ export class Picture {
     }
     // Detail, Sichtfeld und Bewegungsunschärfe aus den Einstellungen – für die Welt, das Visier und die Unschärfe
     r.setScale(settings.detail ? 2 : 1);
-    r.fovY = (settings.sliders.fov * Math.PI) / 180;
+    // (im Schub reißt das Sichtfeld kurz auf)
+    const rush = app.mode === 'playing' ? app.game.dash.rush : 0;
+    r.fovY = (settings.sliders.fov * (1 + RUSH_FOV * rush * (2 - rush)) * Math.PI) / 180;
     helm.tanY = Math.tan(r.fovY / 2);
     helm.blurAmt = settings.sliders.blur;
     const live = app.mode === 'playing' || app.mode === 'dead';
@@ -55,8 +60,10 @@ export class Picture {
     if (!this.noHud) drawHud(r, app.game, uiState(app, helmOn));
     this.touchPad.update({
       playing: app.mode === 'playing' && !app.bot && !app.zoo && !this.noHud,
-      dashReady: app.game.dashCool <= 0 && app.game.dashT <= 0,
-      dashK: 1 - app.game.dashCool / app.game.dashWait,
+      dashReady: app.game.dash.ready,
+      dashK: 1 - app.game.dash.cool / app.game.dash.wait,
+      dashN: app.game.dash.charges,
+      dashMax: app.game.dash.max,
       altReady: app.game.rules.altReady,
       ...(app.game.rules.crypt ? null : { altName: 'LADEN' }),
     });
@@ -67,8 +74,8 @@ export class Picture {
     this.perf.gpuBegin();
     r.render(cam, theme, app.clock, {
       hurt: inTitle ? 0 : app.game.hurtFlash,
-      // im Sprung reißen die Farbsäume kurz auf, wie im Rausch
-      rage: this.rageSmooth * (app.game.overdrive > 0 ? 0.8 + 0.2 * Math.sin(app.clock * 12) : 0.75) + (app.mode === 'playing' && app.game.dashT > 0 ? 0.7 : 0),
+      // im Schub reißen die Farbsäume kurz auf, wie im Rausch
+      rage: this.rageSmooth * (app.game.overdrive > 0 ? 0.8 + 0.2 * Math.sin(app.clock * 12) : 0.75) + (app.mode === 'playing' ? 0.9 * app.game.dash.rush : 0),
       dead: app.mode === 'dead' ? Math.min(1, app.game.deadT * 1.5) : 0,
       flash: inTitle ? 0 : app.game.screenFlash,
       shakeX: (Math.random() - 0.5) * sh * 2.6,

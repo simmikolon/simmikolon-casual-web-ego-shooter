@@ -85,3 +85,10 @@ export const licht = (radius, [r, g, b]) => {
   const m = Math.max(r, g, b);
   return `h.lit((x, y, z, R, r, g, b) => { const m = Math.max(r, g, b); return m > 0 && Math.abs(R - ${radius}) < 1e-4 && Math.abs(r / m - ${r / m}) + Math.abs(g / m - ${g / m}) + Math.abs(b / m - ${b / m}) < 1e-4; }) > 0`;
 };
+
+/** Der Schub: Restzeit und Zähler – auf Ständen vor game/dash.ts hingen sie am Spiel selbst (g.dash war dort der Auslöser) */
+export const SCHUB = '(g.dash.t ?? g.dashT)';
+export const SCHUEBE = '(g.dash.count ?? g.dashes)';
+/** ... sofort bereit, und so lange (s) nicht */
+export const LADEN = "if (typeof g.dash === 'function') g.dashCool = 0; else g.dash.refill();";
+export const sperren = (s) => `if (typeof g.dash === 'function') g.dashCool = ${s}; else { g.dash.charges = 0; g.dash.cool = g.dash.wait = ${s}; }`;

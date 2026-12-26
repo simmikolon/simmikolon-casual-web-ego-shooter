@@ -4,28 +4,34 @@ import { FROST } from '../common';
 
 // ---------------------------------------------------------------- Segen
 
-export type PerkId = 'vamp' | 'heart' | 'calm' | 'core' | 'swift' | 'echo' | 'thorn' | 'heavy' | 'ward' | 'greed' | 'phoenix' | 'magnet' | 'ember' | 'skin' | 'rob' | 'chill';
+export type PerkId = 'vamp' | 'heart' | 'calm' | 'core' | 'swift' | 'echo' | 'thorn' | 'heavy' | 'ward' | 'greed' | 'phoenix' | 'magnet' | 'ember' | 'skin' | 'rob' | 'chill' | 'double' | 'ram' | 'boom' | 'domino' | 'flow';
 /**
  * Wer den Fürsten besiegt oder die Seelenschale füllt, wählt einen von drei Segen; sie gelten
  * bis zum Ende der Partie. max: so oft lässt sich ein Segen stapeln (jede Stufe wirkt noch einmal).
+ * dash: er gehört zum Schub – einer davon ist bei jeder Wahl dabei (Game.offer).
  */
-export const PERKS: Record<PerkId, { name: string; desc: string; col: RGB; max: number }> = {
+export const PERKS: Record<PerkId, { name: string; desc: string; col: RGB; max: number; dash?: boolean }> = {
   vamp: { name: 'BLUTDURST', desc: 'KILLS HEILEN (MAX. 1 LEBEN/SEK.)', col: [1, 0.25, 0.35], max: 2 },
   heart: { name: 'EISENHERZ', desc: '+30 MAX. LEBEN UND VOLL GEHEILT', col: [1, 0.55, 0.65], max: 3 },
   calm: { name: 'LANGER ATEM', desc: 'DER RAUSCH KÜHLT LANGSAMER AB', col: [1, 0.72, 0.3], max: 2 },
   core: { name: 'KERNSCHMIED', desc: 'KERNE HALTEN 50% LÄNGER', col: [0.3, 0.88, 1], max: 2 },
-  swift: { name: 'WINDLÄUFER', desc: 'SCHNELLER LAUFEN, ÖFTER SPRINGEN', col: [0.55, 1, 0.75], max: 2 },
+  swift: { name: 'WINDLÄUFER', desc: 'SCHNELLER LAUFEN, SCHUB LÄDT EHER', col: [0.55, 1, 0.75], max: 2 },
   echo: { name: 'NACHHALL', desc: 'ENTLADUNG LÄSST DEN HALBEN RAUSCH', col: [0.75, 0.5, 1], max: 1 },
   thorn: { name: 'VERGELTUNG', desc: 'TREFFER LÖSEN EINE DRUCKWELLE AUS', col: [1, 0.4, 0.2], max: 2 },
   heavy: { name: 'SCHWERES KALIBER', desc: '+1 SCHADEN, ETWAS LANGSAMER', col: [1, 0.85, 0.4], max: 1 },
-  ward: { name: 'SCHUTZSIEGEL', desc: 'JEDER SCHUB BLOCKT 1 TREFFER', col: [0.5, 0.75, 1], max: 2 },
+  ward: { name: 'SCHUTZSIEGEL', desc: 'FÄNGT MEHRMALS JE WELLE 1 TREFFER', col: [0.5, 0.75, 1], max: 2 },
   greed: { name: 'GIER', desc: 'PUNKTE x1.5, DAFÜR -20 MAX. LEBEN', col: [1, 0.92, 0.35], max: 2 },
   phoenix: { name: 'PHÖNIX', desc: 'EINMAL DEM TOD ENTKOMMEN', col: [1, 0.6, 0.15], max: 1 },
   magnet: { name: 'SEELENSOG', desc: 'BEUTE FLIEGT DIR ZU, HERZEN +10', col: [1, 0.3, 0.92], max: 1 },
-  ember: { name: 'GLUTSPRUNG', desc: 'SPRUNG ENTZÜNDET, WAS ER STREIFT', col: [1, 0.52, 0.14], max: 1 },
+  ember: { name: 'GLUTSPRUNG', desc: 'SCHUB ENTZÜNDET, WAS ER STREIFT', col: [1, 0.52, 0.14], max: 1, dash: true },
   skin: { name: 'STEINHAUT', desc: 'TREFFER SCHMERZEN 15% WENIGER', col: [0.72, 0.78, 0.9], max: 2 },
   rob: { name: 'GRABRÄUBER', desc: 'DIE BRUT LÄSST MEHR BEUTE FALLEN', col: [0.95, 0.75, 0.4], max: 2 },
   chill: { name: 'FROSTHAUCH', desc: 'ENTLADUNG FRIERT DIE BRUT EIN', col: FROST, max: 1 },
+  double: { name: 'DOPPELSCHUB', desc: 'NOCH EIN SCHUB DIREKT HINTERHER', col: [0.4, 0.95, 1], max: 2, dash: true },
+  ram: { name: 'RAMMBOCK', desc: 'SCHUB TRIFFT ALLE UND VIEL HÄRTER', col: [1, 0.78, 0.5], max: 2, dash: true },
+  boom: { name: 'EINSCHLAG', desc: 'AB 3 GERAMMTEN KNALLT ES AM ENDE', col: [1, 0.66, 0.22], max: 1, dash: true },
+  domino: { name: 'DOMINO', desc: 'WER WEGFLIEGT, REISST ANDERE UM', col: [0.82, 0.7, 1], max: 1, dash: true },
+  flow: { name: 'SCHWUNG', desc: 'KILLS IM SCHUB LADEN IHN NACH', col: [0.6, 1, 0.45], max: 2, dash: true },
 };
 export const PERK_IDS = Object.keys(PERKS) as PerkId[];
 

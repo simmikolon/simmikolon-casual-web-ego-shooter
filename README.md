@@ -27,7 +27,7 @@ gesperrt, steht statt „Spiel starten“ das Schloss.
 | Maus | zielen (nur links/rechts, wie bei Doom) |
 | Linksklick halten (oder `J`) | feuern |
 | Rechtsklick (oder Leertaste) | Entladung – ab Feuerrate x3 |
-| `Shift` (oder mittlere Maustaste, `L`) | Sprung |
+| `Shift` (oder mittlere Maustaste, `L`) | Schub: ein Satz in Laufrichtung, der rammt, was im Weg steht |
 | `Tab` (oder `R`, `X`, Mausrad) | Sonderwaffe schultern bzw. wieder ziehen |
 | `1` `2` `3` / Maus + Klick | Segen wählen |
 | `P` / `Esc` | Pause |
@@ -39,10 +39,10 @@ gesperrt, steht statt „Spiel starten“ das Schloss.
 
 **Gamepad** (Standardbelegung, wird erkannt, sobald man einen Knopf drückt):
 linker Stick läuft, rechter Stick zielt, `RT` (oder `X`) feuert, `A` (oder
-`LB`) springt, `B` (oder `RB`, `LT`) zündet die Entladung, ein Klick auf
+`LB`) gibt Schub, `B` (oder `RB`, `LT`) zündet die Entladung, ein Klick auf
 einen der Sticks wechselt zwischen Sonderwaffe und MG, `Start` pausiert.
-In den Menüs wählen Steuerkreuz oder Stick, `A` bestätigt. Treffer und
-Entladungen rumpeln im Pad, wenn Browser und Pad das können. Die Hinweise im
+In den Menüs wählen Steuerkreuz oder Stick, `A` bestätigt. Treffer,
+Rammstöße und Entladungen rumpeln im Pad, wenn Browser und Pad das können. Die Hinweise im
 Bild nennen jeweils das Gerät, das zuletzt benutzt wurde.
 
 **Einstellungen** (`O`, am Gamepad `Y` oder `Select`, der Menüeintrag im
@@ -66,7 +66,7 @@ auf dem Desktop bleibt sie unsichtbar:
 | rechts: Zielfläche | waagerecht wischen zielt, solange der Finger liegt, wird gefeuert – auch sie springt unter den Finger |
 | unten, links der Mitte: Munitionsanzeige | antippen schultert die Sonderwaffe bzw. zieht sie wieder |
 | rechter Rand, oben | Entladung (leuchtet ab x3) |
-| rechter Rand, unten | Sprung (ein Ring zeigt, wie weit er wieder bereit ist) |
+| rechter Rand, unten | Schub (ein Ring zeigt, wie weit er wieder bereit ist; mit Doppelschub steht dabei, wie viele geladen sind) |
 | oben rechts | Pause und Vollbild (Vollbild hält das Bild, wo der Browser es kann, quer fest) |
 
 In den Menüs tippt man einfach auf die Einträge. Hochkant erinnert ein Hinweis
@@ -207,10 +207,22 @@ langsamere Schüsse. Die eigenen Granaten und Raketen tun dem Schützen
 nichts. Wer eine Sonderwaffe die ersten Male aufhebt, bekommt in einer Zeile
 gesagt, was sie kann.
 
-**Sprung:** Ein kurzer Satz in Laufrichtung (ohne Richtung: nach vorn), alle
-1,6 Sekunden bereit – die Leiste über dem Leben zeigt es an. Im Sprung ist man
+**Schub** (anderswo in diesem Text auch „Sprung“): Ein kurzer Satz in Laufrichtung (ohne Richtung: nach vorn), alle
+1,6 Sekunden bereit – die Leiste über dem Leben zeigt es an. Im Schub ist man
 unverwundbar: mitten durch ein Rudel, durch einen Fluchfächer hindurch oder
 in der Krypta quer über einen Glutgraben.
+
+**Rammen:** Der Schub ist auch eine Waffe. Was im Weg steht, bekommt ihn ab (4 Schaden):
+
+- **Leichte** (Ghul, Speier, Häscher, Wicht, …) **erschlägt** er, sie fliegen davon.
+- **Mittlere** (Gerippe, Unke, Gardist, …) **wirft** er **um**: Sie überschlagen sich, bleiben gut eine Sekunde liegen
+  und rappeln sich wieder auf. Wer dabei ausholte, zielte oder jemanden am Haken hatte, tut es nicht mehr.
+- **Schwere** (Koloss, Brecher, Schinder, Fürst) bleiben stehen und verlieren nur Leben.
+
+Die volle Wucht reicht für drei, jeden weiteren wirft er nur noch um. Kleinvieh zählt dabei nicht mit, und wer hinter
+einem steht, bekommt nichts ab: Zum Weglaufen taugt der Schub wie eh und je. Wen man in die Glut rammt, der verbrennt.
+Bei jedem Stoß stockt das Bild einen Augenblick, die Kamera ruckt, und jeder weitere klingt höher; ab dem zweiten
+zählt eine Zahl am Fadenkreuz mit. Sechs Segen bauen den Schub aus (siehe unten).
 
 **Multikills:** Wer drei oder mehr Monster in einem Atemzug erledigt, bekommt
 Bonuspunkte – je mehr, desto steiler (Dreifach, Vierfach, Massaker, Gemetzel,
@@ -225,7 +237,7 @@ er in Raserei und lässt jeder Salve eine zweite folgen. Er bringt ein
 Gefolge mit, beim ersten Mal ein kleines, und auch das ist abgezählt: ist es
 gefallen, steht er allein da und ruft nur noch Irrlichter. Fällt er, zerfällt
 seine Brut mit ihm, die Welle ist geschafft, es regnet Herzen und einen Kern –
-und man wählt einen von drei Segen. Jeder weitere Fürst hat
+und man wählt einen von drei Segen; einer davon gehört immer zum Schub, solange dort noch einer offen ist. Jeder weitere Fürst hat
 mehr Leben und zaubert schneller.
 
 **Wer er war** (`?zoo=fuerst`): Einmal war er wirklich ein Fürst. Er wollte über alles herrschen, was unter der Erde liegt,
@@ -275,18 +287,26 @@ Bodenmonster, die in einem Glutkreis stehen, fangen Feuer.
 | Eisenherz (3) | +30 maximales Leben und voll geheilt |
 | Langer Atem (2) | der Rausch kühlt langsamer ab |
 | Kernschmied (2) | Kerne halten 50 % länger |
-| Windläufer (2) | schneller laufen, öfter springen |
+| Windläufer (2) | schneller laufen, der Schub lädt eher nach |
 | Nachhall | nach der Entladung bleibt der halbe Rausch stehen |
 | Vergeltung (2) | jeder Treffer, den man einsteckt, schlägt als Druckwelle zurück |
 | Schweres Kaliber | +1 Schaden je Schuss, etwas langsamere Salven |
-| Schutzsiegel (2) | fängt in jedem Schub einer Welle einen Treffer ab |
+| Schutzsiegel (2) | fängt einen Treffer ab und ist mit jedem Nachschub einer Welle wieder frisch |
 | Gier (2) | Punkte x1,5 – dafür 20 maximales Leben weniger |
 | Phönix | einmal dem Tod entkommen, mit halbem Leben und einer Schockwelle |
 | Seelensog | Beute fliegt aus der Ferne zu, Herzen heilen 10 mehr |
-| Glutsprung | der Sprung setzt in Brand, was er streift |
 | Steinhaut (2) | Treffer schmerzen je Stufe 15 % weniger |
 | Grabräuber (2) | die Brut lässt je Stufe 40 % mehr Beute fallen |
 | Frosthauch | was die Entladung trifft, erstarrt für 3 Sekunden |
+| **Schub:** Doppelschub (2) | je Stufe eine Ladung mehr: zack, zack. Der zweite Druck darf schon im ersten Schub kommen |
+| **Schub:** Rammbock (2) | die volle Wucht trifft jeden, und sie wächst auf 7, dann auf 10 Schaden; auch Schwere taumeln, nur der Fürst nicht |
+| **Schub:** Einschlag | ab drei Gerammten endet der Schub mit einer Explosion, die mit jedem weiteren größer wird |
+| **Schub:** Domino | wer wegfliegt, reißt um, was er trifft – und der den Nächsten |
+| **Schub:** Schwung (2) | jeder Kill mit dem Schub verkürzt die Pause bis zum nächsten, höchstens auf die Hälfte |
+| **Schub:** Glutsprung | der Schub setzt in Brand, was er streift, und greift etwas weiter zur Seite |
+
+Die Segen des Schubs greifen ineinander: Folgt der zweite Schub gleich auf den ersten, zählen die Gerammten zusammen,
+und der Einschlag kommt erst nach dem zweiten. Was Domino umreißt, zählt für ihn mit. Und was der Einschlag tötet, lädt mit Schwung nach.
 
 **Zorn der Gruft:** Geschenkt gibt es die Segen nicht. Mit jedem gefallenen
 Fürsten trifft die Brut härter, läuft schneller, kommt zahlreicher (im HUD:
@@ -2069,6 +2089,7 @@ src/
   hud.ts           HUD und Menüs zeichnen, soweit beide Spiele sie teilen
   hud/             was sie unterscheidet: face.ts (die Schnittstelle), arena.ts und tower.ts (je Spiel Titel, Texte,
                    Anzeigen, Radar); arsenal.ts (Waffen in der Hand, Feuerrate, Entladung, Sonderwaffe, Kern);
+                   dash.ts (der Schub: Leiste mit den Ladungen, Zähler am Fadenkreuz, Tempolinien);
                    belt.ts (die Waffen des Turms), darunter pistol.ts, shotgun.ts und smg.ts (je eine), hand.ts (was alle gemeinsam
                    haben: Feuer, Rauch, Hülsen), rounds.ts (Patronen und Vorrat); kit.ts (Farben, Kästen, Zeilen, Schriftzug)
   input.ts         Tastatur, Maus, Touch, Gamepad
@@ -2077,7 +2098,8 @@ src/
   klang/           Klänge, die eine eigene Datei haben: pistole.ts, flinte.ts, mp.ts, munition.ts, ghul.ts, koloss.ts,
                    rippenmaul.ts, speier.ts, blaehling.ts, irrlicht.ts, haescher.ts, wicht.ts, feuerteufel.ts, blutschwinge.ts,
                    wiedergaenger.ts, schinder.ts, gloeckner.ts, klageweib.ts, basilisk.ts, alb.ts, schemen.ts (samt Spieluhr), unke.ts, fuerst.ts,
-                   marodeur.ts (Pfanne, Muskete, jeder Handgriff beim Laden, die Flasche), flaschenteufel.ts, gerippe.ts
+                   marodeur.ts (Pfanne, Muskete, jeder Handgriff beim Laden, die Flasche), flaschenteufel.ts, gerippe.ts,
+                   schub.ts (Rammstoß, Einschlag, wieder geladen)
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu die Modelle
                    der Uzis und der Sonderwaffen und Rahmen und Glas des Helm-Visiers;
                    kloster.ts: die Kulisse des Klosterhofs (Fenster, Türme, Standbilder, Bäume, Gräber, Leuchter, Raben)
@@ -2123,7 +2145,8 @@ src/
                    Mutatoren (perks.ts), Pakte (pacts.ts), Wellen (waves.ts), Hinweise zum Zusammenspiel der Brut (lessons.ts)
     entities.ts    Datenformen von Monstern, Geschossen, Pickups und Effekten
     difficulty.ts  Schwierigkeitsgrade: je Stufe eine Zeile Zahlen
-    game.ts        Spieler (Sprung, Segen, Lebenslichter), Rausch und geladener Kern, Schaden und
+    dash.ts        der Schub: Ladungen, wen er rammt und wie der fliegt, und seine Segen (Game hält ihn als game.dash)
+    game.ts        Spieler (Segen, Lebenslichter), Rausch und geladener Kern, Schaden und
                    Tod der Monster, Explosionen; ruft Regeln, Waffen, Mechaniken und KI und führt in draw()
                    durch das Bild
     rules/         die Regeln der beiden Spiele (Game hält sie als game.rules): rules.ts (was der Kern sie fragt, und
@@ -2214,7 +2237,8 @@ Der Blutmond ist keine zweite Farbstimmung, sondern eine Überblendung:
 Kampfes mit einer blutroten Palette. Der Fürst bleibt unter freiem Himmel
 bzw. hohen Decken (`Arena.tall`) – unter den niedrigen Kreuzgängen würde er
 in der Decke stecken. Ein neuer Segen ist ein Eintrag in `PERKS`
-(`src/game/data/perks.ts`) plus ein 9x9-Symbol in `PERK_ICONS` (`src/art/sprites.ts`);
+(`src/game/data/perks.ts`) plus ein 9x9-Symbol in `PERK_ICONS` (`src/art/sprites.ts`); gehört er zum Schub, bekommt er dort `dash: true`
+(einer von diesen ist bei jeder Wahl dabei), und seine Wirkung steht in `src/game/dash.ts` – dort stehen oben auch alle Zahlen des Rammens;
 Male (`MARKS`, Symbole in `MARK_ICONS`) und Vorzeichen (`MUTATORS`) sind
 genauso als Tabellen angelegt.
 
@@ -2563,7 +2587,7 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   gewählten Etage an bis oben; dort steht am Ende jeder Zeile `etage=2/oben`: bis hierhin kam der Bot, und der
   Turm ist bezwungen – sonst `gesichert`, wenn nur der Aufzug noch fehlte, oder `besetzt`)
   (`&cores=0` / `&alt=0` / `&dash=0`: der Bot ignoriert Kerne, die Entladung
-  bzw. den Sprung; `&arena=2` für die Glutkrypta, `&arena=3` fürs Beinhaus,
+  bzw. den Schub; `&rammen=0`: er benutzt ihn nur zum Ausweichen; `&arena=2` für die Glutkrypta, `&arena=3` fürs Beinhaus,
   `&arena=4` für die Stufenstadt, `&arena=5` für die Sturmfeste, `&arena=6` für die Frostwarte, `&arena=7` für die Hölle, `&arena=8` für das Tech-Labor, `&arena=9` für die Nebelklamm; `&stufe=...` und `&perk=...` wie oben;
   `&simmax=1800` lässt eine Partie höchstens so viele Sekunden dauern, sonst
   900; `&kern=frost` misst einen Kern allein, `&waffe=plasma` eine Sonderwaffe,
@@ -2590,7 +2614,8 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   `gedränge` (je fünf Minuten: Monster im Umkreis von 7 Schritt im Mittel, nach
   dem `^` das 95. Perzentil, nach dem `/` die mittlere Zahl Lebender), `zurück`
   (abgehängte Monster, die die Gruft zurückgeholt hat),
-  `kerne` (geladene Kerne je Art), `waffen` (aufgehobene Sonderwaffen je Art), `nova` (Kern-Entladungen), `altar` (Segen aus der Seelenschale),
+  `kerne` (geladene Kerne je Art), `waffen` (aufgehobene Sonderwaffen je Art), `nova` (Kern-Entladungen), `sprung` (Schübe), `rammen` (Gerammte /
+  dabei Getötete / Einschläge / vom Domino Umgerissene), `altar` (Segen aus der Seelenschale),
   `kraft` (aufgesammelte Kraftgaben), `licht` (gefundene Lebenslichter /
   abgewendete Tode), `dieb` (erlegte / gesichtete Langfinger), `galle`
   (Schläge durch Pfützen der Unken), `eigentor` (Monster, die an Galle,
@@ -2617,7 +2642,8 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   Klosterhof (mit `&simmax=3600`): der Bot hält als Märtyrer rund 15 Minuten
   durch (9 Wellen), als Templer rund 28 (14), als Pilger über 50 (24). Er zielt besser als
   ein Mensch: mit `&turn=1.6&noise=0.3` schafft er als Templer
-  gut 5 Wellen in 12 Minuten, als Pilger rund 15 in gut 30. Die
+  gut 5 Wellen in 12 Minuten, als Pilger rund 15 in gut 30. (Das ist vor dem Rammen gemessen. Seitdem kommt er als
+  Templer weiter: schlecht gezielt etwa eine Welle, gut gezielt etwa anderthalb.) Die
   Partien streuen stark – erst ab rund hundert je Stufe ist das Mittel auf
   wenige Prozent genau.
 - `&debug` – legt die laufende Partie in der Konsole als `game` offen

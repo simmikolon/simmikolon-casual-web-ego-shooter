@@ -11,7 +11,7 @@ const pool = `(g, h) => {
     const d = Math.hypot(px - g.x, pz - g.z);
     if (!best || d < best.d) best = { x: px, z: pz, d };
   }
-  g.x = best.x; g.z = best.z; g.y = A.groundAt(best.x, best.z); g.dashT = 0;
+  g.x = best.x; g.z = best.z; g.y = A.groundAt(best.x, best.z); if (typeof g.dash === 'function') g.dashT = 0; else g.dash.t = 0;
   const e = g.enemies.find((e) => e.state !== 4 && e.type !== 'lord' && e.def.fly === 0);
   if (e) { e.x = best.x + 0.3; e.z = best.z; e.ward = 1; }
   const ok = h.call('storm.call|callBolt', best.x, best.z, 0.3);

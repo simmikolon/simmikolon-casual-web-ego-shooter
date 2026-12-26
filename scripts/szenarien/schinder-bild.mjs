@@ -111,7 +111,7 @@ export default [
       einer(WIRFT),
       ['eval', bis(HAKEN(1))],
       ['update', 8, 4],
-      ['eval', '(g) => { g.update(1 / 60, { mx: 0, mz: 1, turn: 0, fire: false, alt: false, dash: true }); return g.dashT; }'],
+      ['eval', '(g) => { g.update(1 / 60, { mx: 0, mz: 1, turn: 0, fire: false, alt: false, dash: true }); return g.dash.t ?? g.dashT; }'],
       ['eval', bis(`${E}.fig.rump >= 0`)],
       ...[6, 12, 14, 12].flatMap((n) => [['update', n, 6], ...BILD]),
       ['eval', gilt(`${E}.fig.rump > 0.6 && ${E}.daze > 0`)],

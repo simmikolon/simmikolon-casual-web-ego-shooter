@@ -16,6 +16,9 @@ export interface PadState {
   /** Sprung bereit bzw. wie weit er wieder aufgeladen ist (0..1) */
   dashReady: boolean;
   dashK: number;
+  /** ... und mit Doppelschub: so viele Ladungen sind da, von so vielen */
+  dashN: number;
+  dashMax: number;
   /** Entladung bereit (ab x3) – oder was die zweite Taste sonst bewirkt; dann steht dabei, wie es heißt */
   altReady: boolean;
   altName?: string;
@@ -170,6 +173,9 @@ export class TouchLayer {
     if (name.textContent !== says) name.textContent = says;
     this.dash.classList.toggle('ready', s.dashReady);
     this.dash.style.setProperty('--k', String(Math.max(0, Math.min(1, s.dashK))));
+    const says2 = s.dashMax > 1 ? 'SCHUB ' + s.dashN + '/' + s.dashMax : 'SCHUB',
+      lbl2 = this.dash.querySelector('.lbl')!;
+    if (lbl2.textContent !== says2) lbl2.textContent = says2;
   }
 
   private place(el: HTMLElement, x: number, y: number): void {
@@ -221,7 +227,7 @@ export class TouchLayer {
     // zwischen Radar und Kern-Anzeige: auf niedrigen Bildschirmen rücken beide Knöpfe hoch, damit sie diese nicht verdecken
     const right = 'calc(14px + env(safe-area-inset-right))';
     this.alt = btn('big alt play', ICON.alt, 'ENTLADUNG', 'alt', { right, top: 'calc(min(43%, 76.5% - 135px) - 35px)', color: 'rgb(255, 170, 190)' });
-    this.dash = btn('big dash play', '<div class="ring"></div>' + ICON.dash, 'SPRUNG', 'dash', { right, top: 'calc(min(71%, 76.5% - 49px) - 35px)', color: 'rgb(190, 250, 255)' });
+    this.dash = btn('big dash play', '<div class="ring"></div>' + ICON.dash, 'SCHUB', 'dash', { right, top: 'calc(min(71%, 76.5% - 49px) - 35px)', color: 'rgb(190, 250, 255)' });
     btn('small play', ICON.pause, '', 'pause', {}, this.top);
     if (document.fullscreenEnabled) btn('small', ICON.full, '', null, {}, this.top);
     el('turn', 'GERÄT QUER HALTEN');

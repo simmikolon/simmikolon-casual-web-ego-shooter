@@ -132,7 +132,7 @@ export class Snow {
     g.driftX += Math.cos(g.windA) * ws * dt;
     g.driftZ += Math.sin(g.windA) * ws * dt;
     // im Whiteout treibt der Sturm den Spieler vor sich her – unter einem Dach ist Ruhe
-    if (!g.dead && this.white > 0.6 && g.dashT <= 0 && A.openSky(g.x, g.z)) {
+    if (!g.dead && this.white > 0.6 && g.dash.t <= 0 && A.openSky(g.x, g.z)) {
       const p = ((WHITE_PUSH * (this.white - 0.6)) / 0.4) * dt;
       A.moveStep(g, Math.cos(g.windA) * p, Math.sin(g.windA) * p, PLAYER_R);
     }

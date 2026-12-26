@@ -4,11 +4,11 @@
 //
 // `ist(…)` schlägt fehl, wenn das Szenario nicht dort ist, wo es sein soll. Stellen im HUD: Abstand von der Bildmitte,
 // Zeile (0–240) – sie stehen so in hud.ts (MENU_Y, DEAD_Y, PAUSE_Y, PICK_Y, SET_Y …).
-import { gilt, schrei } from './lib/trupp.mjs';
+import { gilt, LADEN, schrei, SCHUB } from './lib/trupp.mjs';
 
 const START = ['frames', 10, 10];
 const BILD = [['frames', 1, 1], ['shot']];
-const watch = ['core', 'perkList.length', 'boons', 'arms.kind', 'arms.out', 'dashT', 'discharge.count'];
+const watch = ['core', 'perkList.length', 'boons', 'arms.kind', 'arms.out', 'dash.t|dashT', 'discharge.count'];
 const t = (code, n) => ['taste', code, n];
 const ist = (wenn) => ['eval', gilt(wenn, 'h.texts()')];
 const modus = (m) => ist(`h.mode() === '${m}'`);
@@ -544,7 +544,7 @@ export default [
       ['halte', 'KeyW'], ['halte', 'KeyD'], ['halte', 'KeyE'], ['halte', 'KeyJ'], ['frames', 20, 5], ['halte', 'KeyS'], ['frames', 10, 5],
       ['lasse', 'KeyW'], ['lasse', 'KeyD'], ['lasse', 'KeyE'], ['lasse', 'KeyJ'], ['lasse', 'KeyS'],
       // Sprung, Entladung, Waffenwechsel: je auf allen Tasten
-      ...['ShiftLeft', 'ShiftRight', 'KeyL'].flatMap((k) => [tu('g.dashCool = 0;'), t(k), ist('g.dashT > 0'), ['frames', 15, 5]]),
+      ...['ShiftLeft', 'ShiftRight', 'KeyL'].flatMap((k) => [tu(LADEN), t(k), ist(`${SCHUB} > 0`), ['frames', 15, 5]]),
       ...['Space', 'KeyK'].flatMap((k, i) => [tu('g.addHeat(1);'), tu('g.discharge.cool = 0;'), ['frames', 2, 1], t(k), ist(`g.discharge.count === ${i + 1}`), ['frames', 10, 5]]),
       tu('g.overdrive = 0.5;'), ['frames', 40, 10],
       tu("g.arms.take('shotgun');"), ['frames', 40, 20],
@@ -567,7 +567,7 @@ export default [
       ['klick', 0, 120], ['frames', 5, 5],
       ['eval', "() => { document.getElementById('game').dispatchEvent(new MouseEvent('mousedown', { button: 0, bubbles: true })); return 0; }"], ['frames', 12, 4],
       ['eval', "() => { document.getElementById('game').dispatchEvent(new MouseEvent('mouseup', { button: 0, bubbles: true })); return 0; }"], ['frames', 5, 5],
-      tu('g.dashCool = 0;'), ['klick', 0, 120, 'middle'], ist('g.dashT > 0'), ['frames', 15, 5],
+      tu(LADEN), ['klick', 0, 120, 'middle'], ist(`${SCHUB} > 0`), ['frames', 15, 5],
       tu('g.addHeat(1); g.discharge.cool = 0;'), ['frames', 2, 1], ['klick', 0, 120, 'right'], ist('g.discharge.count === 1'), ['frames', 10, 5],
       tu("g.arms.take('plasma'); window.war = g.arms.out;"), ['frames', 40, 20],
       ['eval', "() => { document.getElementById('game').dispatchEvent(new WheelEvent('wheel', { deltaY: 100, cancelable: true })); return 0; }"], ['frames', 40, 20],
@@ -599,7 +599,7 @@ export default [
       // dazu zielen und feuern
       ['finger', 2, 0.7, 0.6], ['frames', 4, 2], ['finger', 2, 0.78, 0.6], ['finger', 2, 0.66, 0.62], ['frames', 8, 4], ...BILD,
       ['finger', 1], ['frames', 5, 5], ['finger', 2], ['frames', 5, 5],
-      tu('g.dashCool = 0;'), ['knopf', '#pad .dash'], ist('g.dashT > 0'), ['frames', 15, 5],
+      tu(LADEN), ['knopf', '#pad .dash'], ist(`${SCHUB} > 0`), ['frames', 15, 5],
       tu('g.addHeat(1); g.discharge.cool = 0;'), ['frames', 2, 1], ...BILD, ['knopf', '#pad .alt'], ist('g.discharge.count === 1'), ['frames', 10, 5],
       // die Munitionsanzeige wechselt die Waffe, sobald es eine zweite gibt; sonst ist dort der Stick
       tu("g.arms.take('launcher'); window.war = g.arms.out;"), ['frames', 40, 20], ['finger', 3, 0.4, 0.9], ['finger', 3], ist('g.arms.out !== window.war'), ['frames', 30, 15],
@@ -629,7 +629,7 @@ export default [
       // Rumpeln: Treffer und Entladung
       tu(schrei(0.3)), ['frames', 6, 1], ist("h.did('rumms') === 1"),
       tu('g.addHeat(1); g.discharge.cool = 0;'), ['frames', 2, 1], tu('druck(1);'), ['frames', 1, 1], tu('druck();'), ist("g.discharge.count === 1 && h.did('rumms') === 2"), ['frames', 10, 5],
-      tu('g.dashCool = 0; druck(4);'), ['frames', 1, 1], tu('druck();'), ['frames', 15, 5],
+      tu(`${LADEN} druck(4);`), ['frames', 1, 1], tu('druck();'), ['frames', 15, 5],
       tu("g.arms.take('shotgun');"), ['frames', 40, 20], tu('druck(10);'), ['frames', 1, 1], tu('druck();'), ['frames', 20, 10],
       tu('druck(9);'), ['frames', 1, 1], modus('paused'), ...BILD, tu('druck();'), ['frames', 1, 1], tu('druck(9);'), ['frames', 1, 1], modus('playing'), tu('druck();'), ['frames', 3, 3],
       // nach dem Tod führt B ins Hauptmenü
