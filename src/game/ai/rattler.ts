@@ -31,14 +31,14 @@ const FAR = 8,
  * Der Feuerstoß: so viele Kugeln, in diesem Abstand; er setzt so weit neben dem Spieler an (Bogenmaß) und wandert mit jeder Kugel höchstens so weit
  * nach; so weit streut er, so schnell fliegen sie, und aus dieser Höhe kommen sie
  */
-const ROUNDS = 10,
-  OFF = 0.34,
+export const ROUNDS = 10;
+const OFF = 0.34,
   TURN = 0.05,
   SPREAD = 0.03,
   SPEED = 12,
   LIFE = 1.3;
 export const GAP = 0.085,
-  MUZZLE_Y = 0.57;
+  MUZZLE_Y = 0.74;
 /** Die Rolle: so lange, so schnell, und so lange danach keine zweite */
 export const ROLL_TIME = 0.56;
 const ROLL_SPEED = 5.2,

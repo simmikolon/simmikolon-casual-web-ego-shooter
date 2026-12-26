@@ -10,7 +10,7 @@ import type { Camera, Renderer, RGB } from '../../gfx/renderer';
 import { angDiff, clamp } from '../../core/util';
 import type { MoveName } from '../../art/figur';
 import { GERIPPE } from '../../art/gerippe';
-import { aimTime, DO_GUN, DO_LULL, DO_ROLL, GAP, MUZZLE_Y, ROLL_TIME } from '../ai/rattler';
+import { aimTime, DO_GUN, DO_LULL, DO_ROLL, GAP, MUZZLE_Y, ROLL_TIME, ROUNDS } from '../ai/rattler';
 import { S_CHASE, S_RECOVER, S_SPAWN, S_WINDUP } from '../common';
 import { GLARE } from '../data/enemies';
 import { bowl, clack, clunk, cock, collapse, cooling, crackle, hammer, jug, skid, strip, tumble } from '../../klang/gerippe';
@@ -32,10 +32,20 @@ const as = (move: MoveName, n: number): Guise => {
 const AIMS = [0.13, 0.27, 0.39, 0.52, 0.63];
 /** ... und dann hört man es spannen */
 const COCKED = 0.36;
-/** Bilder je Sekunde, wenn er nach dem Feuerstoß dasteht und nachglüht */
-const SAG = 5;
-/** So viele Bilder hat das Dauerfeuer: je Schuss eins mit Feuer, eins ohne */
-const BLAST = 6;
+/** Bilder je Sekunde, wenn es nach dem Feuerstoß dasteht und nachglüht – und wann ihm dabei ein Schauer durch die Knochen läuft */
+const SAG = 8,
+  SHUDDER = 0.37;
+/** Ab diesem Winkel zum Spieler (Bogenmaß) läuft es seitwärts: Die Beine rennen, Schädel und Lauf bleiben bei ihm; dahinter kehrt es ihm den Rücken */
+const BESIDE = 0.62,
+  AWAY = 2.55,
+  // (weicht es schräg zurück, dreht sich der Leib nur so weit mit: Weiter reicht der Hals nicht, und es sähe am Spieler vorbei)
+  TWIST = 1.6;
+/** Kehrt es um, wirft es sich so lange herum */
+const WHIRL = 0.42;
+/** Betäubt: Bilder je Sekunde */
+const REEL = 11;
+/** So lange bleibt der abgerissene Kiefer liegen */
+const JAW_LIE = 8;
 
 const BONE: RGB = [0.82, 0.74, 0.54],
   DUSTY: RGB = [0.5, 0.45, 0.34],
@@ -60,6 +70,22 @@ function shell(g: Game, seed: number, n: number, x: number, y: number, z: number
   const k = dice(seed, n),
     q = dice(seed, n + 50);
   g.parts.spawn(x + c * 0.1 - s * 0.14, y + 0.05, z + s * 0.1 + c * 0.14, -s * (1.2 + k) - c * 0.5 * q, 1.7 + 1.1 * k, c * (1.2 + k) - s * 0.5 * q, 1.2, 0.036, BRASS, 9, 0.4);
+}
+
+/** Hülsen, die ihm in den Rippen steckten, fallen heraus */
+function shake(g: Game, e: Enemy, n: number): void {
+  for (let i = 0; i < n; i++) {
+    const a = dice(e.seed + e.t, i) * 6.3,
+      q = dice(e.seed + e.t, i + 9);
+    g.parts.spawn(e.x + Math.cos(a) * 0.12, e.y + 0.72 + 0.16 * q, e.z + Math.sin(a) * 0.12, Math.cos(a) * 0.5, 0.3 * q, Math.sin(a) * 0.5, 1.1, 0.034, BRASS, 9, 0.35);
+  }
+}
+
+/** Der Unterkiefer reißt ab und fliegt davon: zur Seite und nach hinten, nicht dem Spieler ins Gesicht */
+function unhinge(g: Game, e: Enemy): Body {
+  const k = dice(e.seed, 31) - 0.5;
+  const way = Math.atan2(e.z - g.z, e.x - g.x) + Math.sign(k) * (0.9 + Math.abs(k) * 0.8);
+  return { who: GERIPPE, x: e.x, y: e.y, z: e.z, vx: Math.cos(way) * 1.2, vz: Math.sin(way) * 1.2, yaw: way + Math.PI, move: 'hut', t: 0, seed: e.seed, down: false, end: JAW_LIE };
 }
 
 /** Ein Schuss (ai/rattler.ts): Er hämmert, eine Hülse fliegt; nach dem letzten raucht der Lauf */
@@ -94,6 +120,11 @@ export function march(g: Game, e: Enemy, f: Figure, dt: number, mx: number, mz: 
     g.sfx.play(cock(Math.min(1, vol * 1.4)));
   }
   if (e.state === S_RECOVER && e.act === DO_LULL) {
+    if (f.cue !== 2 && e.t > SHUDDER) {
+      f.cue = 2;
+      shake(g, e, 3);
+      g.sfx.play(crackle(vol * 0.35));
+    }
     // der Lauf raucht, solange er dasteht
     f.puff -= dt;
     if (f.puff <= 0) {
@@ -103,10 +134,19 @@ export function march(g: Game, e: Enemy, f: Figure, dt: number, mx: number, mz: 
     }
   }
 
-  // ---- getroffen: Knochen splittern, und mit der Hälfte seiner Kraft reißt ihm auch das Fleisch herunter (whim: so viel hatte er noch)
+  if (e.daze > 0) {
+    // betäubt: es klappert mit allem, was es hat
+    f.puff -= dt;
+    if (f.puff <= 0) {
+      f.puff = 0.24;
+      g.sfx.play(crackle(vol * 0.3));
+    }
+  }
+
+  // ---- getroffen: Knochen splittern, und mit der Hälfte seiner Kraft reißen ihm Kiefer und Fleisch herunter (whim: so viel hatte er noch)
   if (e.hp < f.whim - 0.01 && e.flash > 0.9) {
     const n = Math.floor(e.hp * 10);
-    scatter(g, e.seed + n, 7, e.x, e.y + 0.75, e.z, 1.7, 2, 0.7, 0.036, [BONE, BONE, DUSTY], 8);
+    scatter(g, e.seed + n, 7, e.x, e.y + 0.85, e.z, 1.7, 2, 0.7, 0.036, [BONE, BONE, DUSTY], 8);
     g.sfx.play(crackle(vol * 0.8));
     if (!f.bare) scatter(g, e.seed + n + 1, 4, e.x, e.y + 0.6, e.z, 1.1, 1.4, 0.7, 0.042, [FLESH, RAW], 8, 0);
   }
@@ -115,25 +155,62 @@ export function march(g: Game, e: Enemy, f: Figure, dt: number, mx: number, mz: 
     f.bare = true;
     // (unter „Morsch“ kommt er schon so aus dem Licht: da fliegt nichts mehr)
     if (e.flash > 0) {
-      scatter(g, e.seed, 16, e.x, e.y + 0.65, e.z, 1.5, 2, 0.9, 0.055, [FLESH, RAW, FLESH, BONE], 8, 0);
+      scatter(g, e.seed, 16, e.x, e.y + 0.75, e.z, 1.5, 2, 0.9, 0.055, [FLESH, RAW, FLESH, BONE], 8, 0);
+      g.gang.bodies.push(unhinge(g, e));
       g.sfx.play(strip(vol));
     }
   }
 
-  // ---- wohin er schaut: im Laufen mit dem ganzen Leib dorthin, wohin er rennt; beim Schießen dorthin, wohin er zielt
-  let want = Math.atan2(g.z - e.z, g.x - e.x),
+  // ---- wohin es schaut: im Laufen mit dem Leib dorthin, wohin es rennt (Schädel und Lauf bleiben beim Spieler: seit); beim Schießen dorthin,
+  // wohin es zielt
+  const foe = Math.atan2(g.z - e.z, g.x - e.x);
+  let want = foe,
     speed = 14;
+  // (es kehrt um: am Spieler vorbei auf die andere Seite)
+  const turned = f.wheel !== 0 && e.wheel !== f.wheel;
+  f.wheel = e.wheel;
+  const over = angDiff(foe, f.yaw);
+  if (turned && f.gait !== '' && Math.abs(over) > 0.4 && Math.abs(over) < AWAY && e.state === S_CHASE && e.daze <= 0) {
+    f.whirl = 0;
+    f.from = f.yaw;
+    f.sweep = 2 * over;
+    f.flees = over >= 0;
+    g.sfx.play(skid(vol * 0.5));
+  }
+  if (f.whirl >= 0) {
+    f.whirl += dt;
+    if (f.whirl >= WHIRL || e.state !== S_CHASE || e.daze > 0) f.whirl = -1;
+  }
   if (e.state === S_CHASE) {
-    if (f.pace > 0.5 && d > 1e-4) want = Math.atan2(mz, mx);
+    if (f.pace > 0.5 && d > 1e-4) {
+      want = Math.atan2(mz, mx);
+      const q = angDiff(want, foe);
+      if (Math.abs(q) > TWIST && Math.abs(q) < (f.gait === 'seit' ? AWAY + 0.18 : AWAY)) want = foe + Math.sign(q) * TWIST;
+    }
     speed = 9;
   } else if (e.state === S_WINDUP && e.act === DO_ROLL) {
     want = Math.atan2(e.leapZ, e.leapX);
     speed = 60;
   } else if (e.state === S_RECOVER) want = e.aim;
-  f.yaw += clamp(angDiff(want, f.yaw), -speed * dt, speed * dt);
+  if (f.whirl >= 0) {
+    const k = f.whirl / WHIRL;
+    f.yaw = f.from + f.sweep * k * k * (3 - 2 * k);
+  } else f.yaw += clamp(angDiff(want, f.yaw), -speed * dt, speed * dt);
 
   // ---- und in welchem Gang: der Schritt folgt dem Weg, damit kein Fuß rutscht
-  f.gait = e.state !== S_CHASE || f.pace < 0.25 ? '' : f.pace > (f.gait === 'rennen' ? 1.1 : 1.4) ? 'rennen' : 'gehen';
+  // (off < 0: der Spieler steht links von ihm)
+  const off = angDiff(foe, f.yaw),
+    wide = Math.abs(off);
+  if (f.whirl >= 0) {
+    f.gait = 'wirbel';
+    return;
+  }
+  f.gait =
+    e.state !== S_CHASE || f.pace < 0.25 ? ''
+    : f.pace > (f.gait === 'seit' ? 0.5 : 0.8) && wide > (f.gait === 'seit' ? BESIDE - 0.18 : BESIDE) && wide < (f.gait === 'seit' ? AWAY + 0.18 : AWAY) ? 'seit'
+    : f.pace < (f.gait === 'gehen' ? 1.4 : 1.1) ? 'gehen'
+    : 'rennen';
+  f.flees = off >= 0;
   if (f.gait === '') return;
   const ph = f.ph;
   f.ph += d / GERIPPE.stride[f.gait]!;
@@ -153,16 +230,27 @@ const rolling = (t: number): number => Math.min(7, Math.floor((t / ROLL_TIME) * 
 export function guise(e: Enemy, f: Figure, time: number): Guise {
   if (e.daze <= 0) {
     if (e.state === S_WINDUP) return e.act === DO_ROLL ? as('rolle', rolling(e.t)) : as('zielen', aiming(e.t / aimTime(e), time));
-    if (e.state === S_RECOVER && e.act === DO_GUN) return as('feuer', (Math.max(0, f.shots - 1) % BLAST) * 2 + (e.fuse > 0 ? 0 : 1));
+    if (e.state === S_RECOVER && e.act === DO_GUN) return as('feuer', clamp(ROUNDS - 1 - e.volley, 0, ROUNDS - 1) * 2 + (e.fuse > 0 ? 0 : 1));
   }
-  if (f.hurtT > 0 || e.daze > 0) return as('treffer', f.hurtT > 0 ? f.hurtK * 2 + (f.hurtT < 0.09 ? 1 : 0) : Math.floor(time * 3 + e.seed) & 1 ? 5 : 3);
-  if (e.state === S_RECOVER) return as('bereit', Math.floor(e.t * SAG) & 3);
+  if (f.hurtT > 0) return as('treffer', f.hurtK * 2 + (f.hurtT < 0.09 ? 1 : 0));
+  if (e.daze > 0) return as('taumel', Math.floor(time * REEL + e.seed * 8) & 7);
+  if (e.state === S_RECOVER) return as('bereit', Math.floor(e.t * SAG) & 7);
   if (e.state === S_SPAWN) return as('rennen', Math.floor(time * 11 + e.seed) & 7);
-  if (f.gait) return as(f.gait, Math.floor(f.ph * 8) & 7);
-  return as('wache', idle(time * 0.24 + e.seed));
+  if (f.gait === 'wirbel') return as('wirbel', spun(f.whirl) + (f.flees ? 8 : 0));
+  if (f.gait) return as(f.gait, (Math.floor(f.ph * 8) & 7) + (f.gait === 'seit' && f.flees ? 8 : 0));
+  return as('wache', idle(time + e.seed * 7));
 }
-/** Auf Wache: er schwankt, ab und zu sieht er über die Schulter */
-const idle = (t: number): number => [0, 1, 2, 3, 0, 1, 2, 3, 4, 4, 0, 5][Math.floor((t % 1) * 12)];
+const spun = (t: number): number => Math.max(0, Math.min(7, Math.floor((t / WHIRL) * 8)));
+/** Auf Wache [bis, Bild]: es schwankt, sieht über die Schulter, klappert mit allem, was es hat (-1), sieht an der Waffe hinunter und reißt am Hebel */
+const VIGIL: readonly (readonly [number, number])[] = [
+  [0.36, 0], [0.72, 1], [1.08, 2], [1.44, 3], [1.8, 0], [2.16, 1], [2.52, 2], [2.88, 3], [3.6, 4], [3.9, 0], [4.5, -1], [4.86, 0], [5.22, 1], [5.58, 2], [5.94, 3], [6.5, 8],
+  [6.75, 9], [7.05, 8], [7.4, 5],
+];
+const idle = (t: number): number => {
+  const c = t % 7.4;
+  const n = (VIGIL.find((q) => c < q[0]) ?? VIGIL[0])[1];
+  return n < 0 ? 6 + (Math.floor(t * 18) & 1) : n;
+};
 
 // ---------------------------------------------------------------- Die Augen
 
@@ -191,9 +279,9 @@ export function eyes(r: Renderer, cam: Camera, q: Look, e: Enemy, y: number, tim
     const x = e.x + rx * u + (vx / d) * near,
       h = foot + (F.h - F.glow[i + 1]) * k,
       z = e.z + rz * u + (vz / d) * near;
-    r.add.disc(rx, rz, x, h, z, size, GLARE[0], GLARE[1], GLARE[2], (0.12 + 0.6 * far + 0.14 * hot) * beat);
+    r.add.disc(rx, rz, x, h, z, size, GLARE[0], GLARE[1], GLARE[2], (0.05 + 0.6 * far + 0.1 * hot) * beat);
     // (und darum ein Hof – nah dran nur ein Hauch: auf hellem Knochen liefe er ins Weiße)
-    r.add.disc(rx, rz, x, h, z, 0.09 + 0.004 * d + 0.02 * hot, GLARE[0], GLARE[1], GLARE[2], (0.02 + 0.06 * far + 0.03 * hot) * beat);
+    r.add.disc(rx, rz, x, h, z, 0.07 + 0.003 * d + 0.03 * hot, GLARE[0], GLARE[1], GLARE[2], (0.015 + 0.035 * far + 0.03 * hot) * beat);
   }
 }
 
@@ -249,8 +337,12 @@ export function echo(g: Game, b: Body, from: number, to: number): void {
   }
 }
 
-/** Er liegt: es staubt */
+/** Es liegt: es staubt (der Kiefer klappert nur) */
 export function land(g: Game, b: Body): void {
+  if (b.move === 'hut') {
+    g.sfx.play(crackle(g.volAt(b.x, b.z) * 0.5));
+    return;
+  }
   if (b.move === 'todR' || b.move === 'todD') g.sfx.play(collapse(g.volAt(b.x, b.z) * 0.8));
   scatter(g, b.seed, 10, b.x, b.y + 0.05, b.z, 1, 0.9, 0.5, 0.042, [DIRT, DIRT, BONE], 4, 0.1);
 }
@@ -262,16 +354,24 @@ export function stand(e: Enemy, m: MoveName, time: number, dies: ((t: number) =>
   const at = time + e.seed * 4;
   if (dies) return as(m, dies(at % 4.4));
   if (m === 'treffer') return at % 0.8 > 0.3 ? as('bereit', 0) : as(m, (Math.floor(at / 0.8) % 3) * 2 + (at % 0.8 > 0.15 ? 1 : 0));
-  if (m === 'wache') return as(m, idle(at * 0.24));
-  if (m === 'gehen' || m === 'rennen') return as(m, Math.floor(at * (m === 'gehen' ? 9 : 14)) & 7);
+  if (m === 'wache') return as(m, idle(at));
+  if (m === 'gehen' || m === 'rennen') return as(m, Math.floor(at * (m === 'gehen' ? 9 : 12)) & 7);
+  if (m === 'seit') return as(m, (Math.floor(at * 12) & 7) + (at % 4 > 2 ? 8 : 0));
+  if (m === 'taumel') return as(m, Math.floor(at * REEL) & 7);
+  if (m === 'wirbel') {
+    // (hin und her: herumgeworfen, ein Stück gerannt, wieder herum)
+    const q = at % 1.2,
+      right = at % 2.4 > 1.2;
+    return q < WHIRL ? as(m, spun(q) + (right ? 8 : 0)) : as('seit', (Math.floor(at * 12) & 7) + (right ? 0 : 8));
+  }
   if (m === 'rolle') {
     const q = at % 1.3;
-    return q < ROLL_TIME ? as(m, rolling(q)) : as('rennen', Math.floor(at * 14) & 7);
+    return q < ROLL_TIME ? as(m, rolling(q)) : as('rennen', Math.floor(at * 12) & 7);
   }
   // rennen, bremsen, anlegen, feuern – und dastehen
   const q = at % 3.6;
-  if (q < 0.7) return as('rennen', Math.floor(at * 14) & 7);
+  if (q < 0.7) return as('rennen', Math.floor(at * 12) & 7);
   if (q < 1.34) return as('zielen', aiming((q - 0.7) / 0.64, at));
-  if (q < 2.36) return as('feuer', Math.floor((q - 1.34) / (GAP / 2)) % (2 * BLAST));
-  return as('bereit', Math.floor(q * SAG) & 3);
+  const shot = Math.floor((q - 1.34) / (GAP / 2));
+  return shot < 2 * ROUNDS ? as('feuer', shot) : as('bereit', Math.floor((q - 1.34 - GAP * ROUNDS) * SAG) & 7);
 }

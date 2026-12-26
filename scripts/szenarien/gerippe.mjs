@@ -1,6 +1,6 @@
 // Das Gerippe (?zoo=gerippe): Es rennt, bremst, spannt durch und schießt einen Feuerstoß, dann rollt es sich zur Seite und rennt weiter. Jedes zweite Mal fehlt die
 // Rolle, und es steht mit rauchendem Lauf da. Wer stehen bleibt, wird getroffen, wer weiterläuft, kaum, wer umkehrt, läuft hinein. Mehrere legen nie zugleich an.
-// Dazu das Bild: läuft von allen Seiten, die Augen leuchten (aber nicht durch den Hinterkopf), jeder Tod, wann das Fleisch abreißt; betäubt mitten in allem; der Zoo.
+// Dazu das Bild: läuft von allen Seiten und sieht dabei zum Spieler, wirft sich herum, die Augen leuchten (aber nicht durch den Hinterkopf), jeder Tod, wann Kiefer und Fleisch abreißen; betäubt mitten in allem; der Zoo.
 import { bis, gilt, lage, ruhe, trupp } from './lib/trupp.mjs';
 
 const W = ['hp', 'dead', 'kills', 'enemies.length', 'shots.list.length', 'gang.bodies.length', 'rattler.bursts', 'rattler.rolls', 'rattler.lulls', 'hurtLog.salve'];
@@ -127,12 +127,18 @@ export default [
     steps: [START, RUHE, einer('e.cool = 1e3;'), ...[0, 1, 2, 3].flatMap(() => [['update', 24, 8], ...BILD]), ['eval', `(g) => { const seiten = new Set(); for (let i = 0; i < 1500; i++) { const e = ${E}, f = e.fig; if (i % 150 === 0) { const a = Math.atan2(e.z - g.z, e.x - g.x), r = [2.4, 6, 10, 3.4][(i / 150) % 4]; f.px = e.x = g.x + Math.cos(a) * r; f.pz = e.z = g.z + Math.sin(a) * r; e.wheel = -e.wheel; } g.update(1 / 60, ${IDLE}); const a = Math.atan2(g.z - e.z, g.x - e.x) - f.yaw; seiten.add(((Math.round((a / Math.PI) * 4) % 8) + 8) % 8); } if (seiten.size < 7) throw new Error('Seiten: ' + [...seiten].sort()); return seiten.size; }`], ...BILD],
   },
   {
+    name: 'gerippe: läuft im Bogen, ohne den Spieler aus den Augen zu lassen, und wirft sich herum, wenn es umkehrt',
+    url: schau,
+    watch: W,
+    steps: [START, RUHE, einer('e.cool = 1e3;', 5), ['eval', `(g) => { const gang = {}; let um = 0; for (let i = 0; i < 1500; i++) { const e = ${E}, f = e.fig; e.cool = 1e3; if (i % 100 === 50) { e.wheel = -e.wheel; e.wheelT = 9; } g.update(1 / 60, ${IDLE}); if (!f) continue; gang[f.gait] = (gang[f.gait] ?? 0) + 1; if (f.whirl === 0) um++; let a = Math.atan2(g.z - e.z, g.x - e.x) - f.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); if (f.gait === 'seit' && (f.flees !== a >= 0 || Math.abs(a) > 2.8)) throw new Error('seit: der Spieler steht ' + a.toFixed(2) + ' von ihm, flees ' + f.flees); } if (!(gang.seit > 300) || !(gang.wirbel > 60) || um < 5) throw new Error('Gang: ' + JSON.stringify(gang) + ', herum: ' + um); return [gang.seit, gang.wirbel, um]; }`], ['eval', bis(`${E}.fig.gait === 'seit'`)], ...BILD, ['eval', `(g) => (${E}.wheel = -${E}.wheel)`], ['eval', bis(`${E}.fig.gait === 'wirbel'`, 5)], ...[0, 1, 2, 3].flatMap(() => [['update', 6, 2], ...BILD])],
+  },
+  {
     name: 'gerippe: legt an, die Augen glühen auf, feuert, rollt, steht da',
     url: schau,
     watch: W,
     steps: [START, RUHE, einer('e.leapD = 0;', 5), ['eval', bis(LEGT_AN)], ...[0, 1, 2, 3].flatMap(() => [['update', 9, 3], ...BILD]), ['eval', gilt(`${E}.fig.cue === 1`)], ['eval', bis(FEUERT)], ...[0, 1, 2, 3].flatMap(() => [['update', 3, 1], ...BILD]), ['eval', bis(ROLLT)], ...[0, 1, 2, 3].flatMap(() => [['update', 8, 4], ...BILD]), ['eval', bis(STEHT, 900)], ...[0, 1].flatMap(() => [['update', 16, 8], ...BILD])],
   },
-  { name: 'gerippe: mit der Hälfte seiner Kraft reißt ihm das Fleisch ab', url: schau, watch: W, steps: [START, RUHE, einer('e.cool = 1e3;', 4, 6), ['update', 20, 10], ['eval', treff(2)], ['update', 4, 1], ['eval', gilt(`!${E}.fig.bare`)], ...BILD, ['eval', treff(2)], ['update', 2, 1], ['eval', gilt(`${E}.fig.bare`)], ...[0, 1, 2].flatMap(() => [...BILD, ['update', 10, 5]])] },
+  { name: 'gerippe: mit der Hälfte seiner Kraft reißen ihm Kiefer und Fleisch ab', url: schau, watch: W, steps: [START, RUHE, einer('e.cool = 1e3;', 4, 6), ['update', 20, 10], ['eval', treff(2)], ['update', 4, 1], ['eval', gilt(`!${E}.fig.bare`)], ...BILD, ['eval', treff(2)], ['update', 2, 1], ['eval', gilt(`${E}.fig.bare && g.gang.bodies.filter((b) => b.move === 'hut').length === 1`)], ...[0, 1, 2].flatMap(() => [...BILD, ['update', 10, 5]]), ['eval', treff(1)], ['update', 2, 1], ['eval', gilt('g.gang.bodies.length === 1')], ['update', 700, 100], ['eval', gilt('g.gang.bodies.length === 0')]] },
   { name: 'gerippe: im Laufen gefällt', url: schau, watch: W, steps: [START, ['eval', tode('', ['todD', 'todK', 'todM', 'todR', 'todS'])], ...BILD] },
   { name: 'gerippe: von hinten gefällt', url: schau, watch: W, steps: [START, ['eval', tode('', ['todD', 'todK', 'todS'], -1, ' e.def = { ...e.def, speed: 0 };')], ...BILD] },
   { name: 'gerippe: im Feuerstoß gefällt, schießt es weiter', url: schau, watch: W, steps: [START, ['eval', tode(lauf(FEUERT), ['todM', 'todR'])], ...BILD] },

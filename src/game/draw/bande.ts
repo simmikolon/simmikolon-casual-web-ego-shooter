@@ -92,7 +92,7 @@ export interface Figure {
   /** sein Zustand im letzten Bild – und ob die Flinte schon durchgeladen ist */
   was: number;
   pumped: boolean;
-  /** Söldner und Gardist: so weit sind sie mit dem Nachladen (CUES); Irrlicht: so weit reißt es den Rachen auf (1..3, 0 = zu). Der Söldner: der Hut ist weg (und die Weste hin), seine Zigarre. bare auch: dem Ghul fehlt ein Arm, dem Rippenmaul ein Horn, dem Speier ein Flügel, dem Blähling der Spund, dem Feuerteufel das Ende seines Pfahls (dem Wicht fehlt nichts: es ist seine zweite Wuchsform; dem Wiedergänger sitzt der Kopf nicht mehr auf dem Hals; die Blutschwinge ist satt; dem Schinder hat es den Balg vom Rücken gerissen; dem Glöckner ist die Glocke auf den Kopf gefallen; dem Klageweib hat es Schleier und Kinnbinde abgerissen; dem Basilisken das Eisen von den Augen, dem Alb die Schlafmütze) */
+  /** Söldner und Gardist: so weit sind sie mit dem Nachladen (CUES); Irrlicht: so weit reißt es den Rachen auf (1..3, 0 = zu). Der Söldner: der Hut ist weg (und die Weste hin), seine Zigarre. bare auch: dem Ghul fehlt ein Arm, dem Rippenmaul ein Horn, dem Speier ein Flügel, dem Blähling der Spund, dem Feuerteufel das Ende seines Pfahls (dem Wicht fehlt nichts: es ist seine zweite Wuchsform; dem Wiedergänger sitzt der Kopf nicht mehr auf dem Hals; die Blutschwinge ist satt; dem Schinder hat es den Balg vom Rücken gerissen; dem Glöckner ist die Glocke auf den Kopf gefallen; dem Klageweib hat es Schleier und Kinnbinde abgerissen; dem Basilisken das Eisen von den Augen, dem Alb die Schlafmütze, dem Gerippe den Unterkiefer) */
   cue: number;
   bare: boolean;
   puff: number;
@@ -103,14 +103,14 @@ export interface Figure {
   tz: number;
   wait: number;
   turns: number;
-  /** Feuerteufel: der Drehsprung (Wiedergänger und Schinder: der Wirbel; Klageweib: der Totentanz; Basilisk: er wirft sich herum; Alb: er schlägt sich in seinen Mantel und ist weg) – so lange dreht er sich schon (unter 0: gar nicht), von diesem Blick aus und so weit. Und läuft er gerade davon (Schinder: dreht er sich, um den Haken zu werfen)? */
+  /** Feuerteufel: der Drehsprung (Wiedergänger und Schinder: der Wirbel; Klageweib: der Totentanz; Basilisk und Gerippe: er wirft sich herum; Alb: er schlägt sich in seinen Mantel und ist weg) – so lange dreht er sich schon (unter 0: gar nicht), von diesem Blick aus und so weit. Und läuft er gerade davon (Schinder: dreht er sich, um den Haken zu werfen; Gerippe: ist der Spieler rechts von ihm)? */
   whirl: number;
   from: number;
   sweep: number;
   flees: boolean;
   /** ... und will er einen Freudensprung machen, sobald er weitertanzt? */
   glee: boolean;
-  /** Schemen: wheel = so lange hängt er schon auf der Stelle. Blutschwinge: so herum kreiste sie zuletzt (0 = noch gar nicht), und wann sie wieder Lust auf einen Überschlag hat */
+  /** Schemen: wheel = so lange hängt er schon auf der Stelle. Blutschwinge: so herum kreiste sie zuletzt (0 = noch gar nicht), und wann sie wieder Lust auf einen Überschlag hat. Gerippe: so herum lief es zuletzt */
   wheel: number;
   whim: number;
   /** Unke: chain = so speit sie diesmal (SPITS), rump = so lange schüttelt sie sich schon, weil ihr die Krone abgerissen ist. Schinder: was seine Kette macht (HAUL) – und wie lange er schon auf dem Hosenboden sitzt, weil sie ihm gerissen ist (unter 0: gar nicht), von wie vielen Sekunden. Der Glöckner: rump = so lange zerrt er schon an der Glocke, die ihm über den Kopf gefallen ist, und das Klageweib verbirgt schon so lange ihr Gesicht, der Basilisk windet sich schon so lange, weil ihm das Eisen abgeplatzt ist, und der Alb fasst sich schon so lange an den Kopf, weil die Mütze fort ist */
@@ -464,6 +464,7 @@ const FALLS: Record<string, Partial<Record<MoveName, Fall>>> = {
     todS: { fps: 16, hit: 8, pool: 0 },
     todM: { fps: 14, hit: 12, pool: 0 },
     todX: { fps: 14, hit: 8, pool: 0 },
+    hut: { fps: 15, hit: 6, pool: 0 },
   },
 };
 /** Das wievielte Bild eines Tods nach t Sekunden zu sehen ist (was noch brennt, lodert eine Weile in Schleife) */
@@ -3354,10 +3355,10 @@ function parade(who: Figur, r: Renderer, cam: Camera, e: Enemy, f: Figure, time:
     return pick(who, r, cam, e.x, e.z, D ? toCam : spin, q.move, q.n + turnOf(who, e, time) * who.span(q.move), rx, rz, bare);
   }
   if (who === GERIPPE) {
-    // (die halbe Zeit ist das Fleisch schon herunter; die Rolle sieht man von der Seite)
+    // (die halbe Zeit sind Kiefer und Fleisch schon herunter; die Rolle sieht man von der Seite)
     const D = FALLS.kn[m];
     const q = display(e, m, time, D ? (t) => stage(D, t, who.span(m)) : null);
-    return pick(who, r, cam, e.x, e.z, D ? toCam + 0.5 : m === 'rolle' ? toCam + Math.PI / 2 : spin, q.move, q.n, rx, rz, m !== 'wache' && Math.floor((time + e.seed * 4) / 8.8) % 2 === 1);
+    return pick(who, r, cam, e.x, e.z, D ? toCam + 0.5 : m === 'rolle' ? toCam + Math.PI / 2 : spin, q.move, q.n, rx, rz, m !== 'wache' && m !== 'hut' && Math.floor((time + e.seed * 4) / 8.8) % 2 === 1);
   }
   if (who === GLOECKNER && (m === 'hoch' || m === 'quer' || m === 'taumel')) {
     // (am Seil läutet er mit Dach, mit dem Klöppel ohne; und die Glocke fällt ihm nur auf den Kopf, wenn das Dach weg ist)

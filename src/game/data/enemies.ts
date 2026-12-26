@@ -666,7 +666,7 @@ export const ENEMIES: Record<EType, EnemyDef> = {
     radius: 0.3,
     hitR: 0.42,
     w: 1,
-    h: 1.15,
+    h: 1.35,
     fly: 0,
     drawn: true,
     frames: ['', ''],

@@ -67,7 +67,7 @@ export function broodLights(g: Game, L: LightSet, time: number): void {
       else L.add(e.x, e.y + 0.8, e.z, 2, 0.12, 0.26, 0.05);
     } else if (e.type === 'rattler' && e.fuse > 0 && e.state === S_RECOVER) {
       // das Maschinengewehr hämmert: mit jedem Schuss ist er kurz zu sehen
-      L.add(e.x + Math.cos(e.aim) * 0.5, e.y + 0.6, e.z + Math.sin(e.aim) * 0.5, 3.6, MUZZLE[0] * 0.85, MUZZLE[1] * 0.85, MUZZLE[2] * 0.85);
+      L.add(e.x + Math.cos(e.aim) * 0.5, e.y + 0.75, e.z + Math.sin(e.aim) * 0.5, 3.6, MUZZLE[0] * 0.85, MUZZLE[1] * 0.85, MUZZLE[2] * 0.85);
     } else if (e.type === 'pyro' && e.state !== S_DYING) {
       // sein Pfahl brennt wie eine Fackel; holt er aus, wächst der Feuerball über seinem Kopf
       const k = e.state === S_WINDUP ? Math.min(1, e.t / e.def.windup) : 0;
@@ -430,7 +430,7 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
     } else if (man && e.type === 'rattler' && e.fuse > 0 && e.state === S_RECOVER) {
       // Mündungsfeuer: das Feuer steht im Bild, hier nur sein Hof (klein und matt: man soll sehen, wer da schießt)
       const m = muzzleOf(cam, man, rx, rz, e.x, y, e.z);
-      r.add.disc(rx, rz, m.x, m.y, m.z, 0.26, MUZZLE[0], MUZZLE[1], MUZZLE[2], 0.24);
+      r.add.disc(rx, rz, m.x, m.y, m.z, 0.42, MUZZLE[0], MUZZLE[1], MUZZLE[2], 0.24);
     } else if (man && e.type === 'ringer') {
       // er hängt sich ins Seil: um die Glocke wächst ein Hof aus Bronze, im Schlag zerplatzt er – bis dahin muss der Glöckner liegen
       if (e.state === S_WINDUP || (e.state === S_RECOVER && e.t < 0.2)) {

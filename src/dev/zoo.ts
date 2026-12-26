@@ -35,7 +35,7 @@ const STAGE: Record<string, { type: 'thug' | 'gunner' | 'merc' | 'trooper' | 'he
   fuerst: { type: 'lord', back: ['wache', 'gehen', 'rennen', 'seit', 'flucht', 'zerfall', 'treffer'], front: ['haufen', 'hoch', 'quer', 'maehen', 'ruf', 'toben', 'todR', 'todK', 'todD', 'todM', 'todX'] },
   marodeur: { type: 'marauder', back: ['wache', 'gehen', 'rennen', 'seit', 'flucht', 'ruf', 'treffer'], front: ['feuer', 'hoch', 'quer', 'todR', 'todK', 'todD', 'todM', 'todX', 'hut'] },
   flaschenteufel: { type: 'familiar', back: ['wache', 'bereit', 'gehen', 'rennen', 'treffer'], front: ['sturz', 'hoch', 'todR', 'todK', 'todD', 'todX'] },
-  gerippe: { type: 'rattler', back: ['wache', 'gehen', 'rennen', 'rolle', 'treffer'], front: ['feuer', 'todR', 'todK', 'todD', 'todS', 'todM', 'todX'] },
+  gerippe: { type: 'rattler', back: ['wache', 'gehen', 'rennen', 'seit', 'wirbel', 'rolle', 'treffer', 'taumel'], front: ['feuer', 'todR', 'todK', 'todD', 'todS', 'todM', 'todX', 'hut'] },
   unke: { type: 'toad', back: ['wache', 'bereit', 'gehen', 'rennen', 'seit', 'taumel', 'treffer'], front: ['hoch', 'quer', 'maehen', 'toben', 'todM', 'todK', 'todR', 'todS', 'todD', 'todX'] },
 };
 
