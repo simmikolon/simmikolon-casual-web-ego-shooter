@@ -6,7 +6,7 @@ import { lage, trupp } from './lib/trupp.mjs';
 const W = ['hp', 'dead', 'score', 'kills', 'enemies.length', 'brood.lost|lost', 'brood.recalls|recalls', 'brood.ownGoals|ownGoals', 'popup', 'intro', 'director.budget|budget'];
 const START = ['frames', 30, 30];
 const url = '?arena=gruft';
-const ARTEN = ['grunt', 'brute', 'revenant', 'marauder', 'familiar', 'imp', 'skull', 'spitter', 'bloater', 'leaper', 'wraith', 'toad', 'ringer', 'thief', 'alb', 'basilisk', 'banshee', 'flayer', 'pyro', 'bat'];
+const ARTEN = ['grunt', 'brute', 'revenant', 'marauder', 'familiar', 'rattler', 'imp', 'skull', 'spitter', 'bloater', 'leaper', 'wraith', 'toad', 'ringer', 'thief', 'alb', 'basilisk', 'banshee', 'flayer', 'pyro', 'bat'];
 const alle = (f = '', d = 6) => trupp(ARTEN.map((t, i) => [t, d + (i % 3), i * 0.3, f]));
 // an die fernste Stelle, die zu Fuß erreichbar ist (und hinter der nächsten Ecke)
 const fern = "let best = -1; for (let Z = 1.5; Z < A.h; Z++) for (let X = 1.5; X < A.w; X++) { if (A.isSolid(X, Z) || A.collides(X, Z, 0.4) || A.los(X, Z, g.x, g.z, A.shot)) continue; const w = Math.hypot(X - g.x, Z - g.z) + ((i * 7 + Math.floor(X)) % 5) * 0.3; if (w > best) { best = w; e.x = X; e.z = Z; } } e.y = A.groundAt(e.x, e.z);";

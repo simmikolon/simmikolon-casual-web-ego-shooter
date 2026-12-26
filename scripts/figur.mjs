@@ -418,8 +418,8 @@ function contract({ F, name, datei }) {
     for (const m of Object.keys(F.all)) if (/^tod|^hut/.test(m) && !own.includes(`${m}:`)) bad.push(`FALLS.${F.id}.${m} fehlt in bande.ts`);
   }
   // (der Fürst zählt nicht nach Sekunden: Wie lange er ausholt, hängt davon ab, der wievielte er ist – WINDS. Marodeur und Flaschenteufel haben ihre
-  // Zeiten in draw/marodeur.ts)
-  if ((F.all.hieb || F.all.laden || F.all.rolle) && !['fu', 'md', 'te'].includes(F.id) && !mine('STEPS')) bad.push(`STEPS.${F.id} fehlt in bande.ts`);
+  // Zeiten in draw/marodeur.ts, das Gerippe in draw/gerippe.ts)
+  if ((F.all.hieb || F.all.laden || F.all.rolle) && !['fu', 'md', 'te', 'kn'].includes(F.id) && !mine('STEPS')) bad.push(`STEPS.${F.id} fehlt in bande.ts`);
   return bad;
 }
 /** Fingerabdruck aller Bilder, je Bewegung */

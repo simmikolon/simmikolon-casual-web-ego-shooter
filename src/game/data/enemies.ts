@@ -26,6 +26,7 @@ export type EType =
   | 'pyro'
   | 'bat'
   | 'maw'
+  | 'rattler'
   | 'thug'
   | 'gunner'
   | 'merc'
@@ -93,6 +94,8 @@ export const BLAZE: RGB = [1, 0.5, 0.1];
 export const WINE: RGB = [0.95, 0.14, 0.36];
 /** Schwefel: was dem Rippenmaul in der Brust glüht */
 export const SULFUR: RGB = [1, 0.8, 0.2];
+/** Die Augen des Gerippes */
+export const GLARE: RGB = [1, 0.12, 0.05];
 
 /**
  * Ersthinweise auf die neue Brut: Name, Rat und Farbe. Eingeblendet, wenn eine Art zum ersten Mal
@@ -114,13 +117,14 @@ export const INTROS: Partial<Record<EType, readonly [string, string, RGB]>> = {
   pyro: ['FEUERTEUFEL', 'WEICH AUS - SEIN FEUERBALL VERBRENNT AUCH DIE BRUT', BLAZE],
   bat: ['BLUTSCHWINGE', 'STÖSST VON OBEN HERAB - FANG SIE IM STURZ AB', WINE],
   maw: ['RIPPENMAUL', 'KLAPPT SEINE BRUST AUF, SCHIESS HINEIN!', SULFUR],
+  rattler: ['GERIPPE', 'SPANNT ES DURCH, LAUF - UND KEHR NICHT UM!', GLARE],
 };
 export const INTRO_ORDER: EType[] = ['leaper', 'marauder', 'wraith', 'toad', 'ringer', 'thief'];
 /**
  * Das Grauen kam später dazu (und nach ihm die Wichte und der Schwarm): ihre Hinweise zählt ein
  * eigenes Wort (`LORE.dread`), damit die alten Plätze bleiben.
  */
-export const DREAD_ORDER: EType[] = ['revenant', 'alb', 'basilisk', 'banshee', 'flayer', 'imp', 'pyro', 'bat', 'maw'];
+export const DREAD_ORDER: EType[] = ['revenant', 'alb', 'basilisk', 'banshee', 'flayer', 'imp', 'pyro', 'bat', 'maw', 'rattler'];
 
 /**
  * Rotten: feste Trupps, die gemeinsam aus einer Richtung einziehen, statt dass der Regisseur jede
@@ -157,6 +161,8 @@ export const SQUADS: Record<string, Squad> = {
   schwarm: { name: 'HÖLLENSCHWARM', desc: 'NEUN BLUTSCHWINGEN - SIE KOMMEN VON OBEN', col: WINE, from: 6, who: ['bat', 'bat', 'bat', 'bat', 'bat', 'bat', 'bat', 'bat', 'bat'], spread: true, clump: 3 },
   // die Rippenmäuler
   schlachtbank: { name: 'SCHLACHTBANK', desc: 'ZWEI RIPPENMÄULER UND IHRE WICHTE', col: SULFUR, from: 9, who: ['maw', 'maw', 'imp', 'imp', 'imp', 'imp'] },
+  // die Gerippe
+  trommel: { name: 'TROMMELFEUER', desc: 'DREI GERIPPE - LAUF WEITER!', col: GLARE, from: 9, who: ['rattler', 'rattler', 'rattler'] },
 };
 
 export const ENEMIES: Record<EType, EnemyDef> = {
@@ -652,6 +658,30 @@ export const ENEMIES: Record<EType, EnemyDef> = {
     recover: 0.55,
     drawn: true,
   },
+  // Gerippe: rennt, bleibt stehen, schießt einen Feuerstoß, rollt sich zur Seite und rennt weiter (reach = aus so weit legt es an, windup = so
+  // lange, damage = eine Kugel, recover = so lange steht es danach still, wenn es nicht rollen kann; alles Übrige: ai/rattler.ts)
+  rattler: {
+    hp: 6,
+    speed: 3.3,
+    radius: 0.3,
+    hitR: 0.42,
+    w: 1,
+    h: 1.15,
+    fly: 0,
+    drawn: true,
+    frames: ['', ''],
+    attack: '',
+    animRate: 7,
+    gore: [0.82, 0.74, 0.54],
+    score: 25,
+    heat: 0.06,
+    cost: 3,
+    knock: 2.4,
+    damage: 7,
+    reach: 9,
+    windup: 0.64,
+    recover: 0.95,
+  },
   // ---- Turmsturm: die Bande, die den Turm besetzt hält (ai/gang.ts)
   // Schläger: rennt heran und schlägt mit dem Brecheisen zu
   thug: {
@@ -861,6 +891,7 @@ export const SOUL_OF: Record<EType, number> = {
   pyro: 1,
   bat: 0.3,
   maw: 3,
+  rattler: 1.5,
   thug: 1,
   gunner: 2,
   merc: 3.5,

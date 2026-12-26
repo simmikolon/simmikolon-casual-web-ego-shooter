@@ -16,6 +16,7 @@ import { JOB_SHOT } from '../ai/marauder';
 import { ACT_CHOKE, MAW_OPEN, MAW_Y } from '../ai/maw';
 import { SHINE } from '../../art/fuerst';
 import { arc, calm, figureOf, look, muzzleOf, put } from './bande';
+import { eyes } from './gerippe';
 import { ACT_BLINK, BLINK_TIME, BOSS_RAGE } from '../ai/lord';
 import { FADE_TIME } from '../ai/wraith';
 
@@ -64,6 +65,9 @@ export function broodLights(g: Game, L: LightSet, time: number): void {
       const hot = e.fuse > 0 ? 1.4 : e.powder > 0 ? 0.8 + 0.3 * Math.sin(time * 60) : e.state === S_WINDUP && e.actN === JOB_SHOT && e.struck ? 0.55 : 0;
       if (hot > 0) L.add(e.x, e.y + 1, e.z, 3.4, hot, 0.62 * hot, 0.22 * hot);
       else L.add(e.x, e.y + 0.8, e.z, 2, 0.12, 0.26, 0.05);
+    } else if (e.type === 'rattler' && e.fuse > 0 && e.state === S_RECOVER) {
+      // das Maschinengewehr hämmert: mit jedem Schuss ist er kurz zu sehen
+      L.add(e.x + Math.cos(e.aim) * 0.5, e.y + 0.6, e.z + Math.sin(e.aim) * 0.5, 3.6, MUZZLE[0] * 0.85, MUZZLE[1] * 0.85, MUZZLE[2] * 0.85);
     } else if (e.type === 'pyro' && e.state !== S_DYING) {
       // sein Pfahl brennt wie eine Fackel; holt er aus, wächst der Feuerball über seinem Kopf
       const k = e.state === S_WINDUP ? Math.min(1, e.t / e.def.windup) : 0;
@@ -297,6 +301,15 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       tmpL[0] += 0.18 * k;
       tmpL[1] += 0.18 * k;
       tmpL[2] += 0.13 * k;
+    } else if (e.type === 'rattler' && e.state !== S_DYING) {
+      // alte Knochen im Dunkeln: von weitem ein fahler Schimmer, damit man ihn rennen sieht
+      // (nah dran weniger Licht statt mehr: im Schein der Lampe liefen Schädel und Rippen sonst ins Weiße)
+      const far = clamp((camDist - 1) / 2.6, 0, 1);
+      const k = 0.2 + 0.8 * far + 0.5 * clamp((camDist - 3) / 4, 0, 1),
+        dim = lerp(0.78, 1, far);
+      tmpL[0] = tmpL[0] * dim + 0.13 * k;
+      tmpL[1] = tmpL[1] * dim + 0.12 * k;
+      tmpL[2] = tmpL[2] * dim + 0.12 * k;
     } else if (e.type === 'pyro' && e.state !== S_DYING) {
       // Kohle im Dunkeln: das Feuer über ihm leuchtet ihn an
       tmpL[0] += 0.13;
@@ -414,6 +427,10 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
         if (e.struck) r.add.disc(rx, rz, m.x, m.y, m.z, 0.24, 1, 0.86, 0.5, 0.34 + 0.2 * Math.sin(time * 70));
         else r.add.disc(rx, rz, m.x, m.y, m.z, 0.05 + 0.1 * k, MUZZLE[0], MUZZLE[1], MUZZLE[2], 0.12 + 0.3 * k);
       } else if (e.powder > 0) r.add.disc(rx, rz, e.x, y + 0.85, e.z, 0.3 + 0.3 * Math.sin(time * 50), MUZZLE[0], MUZZLE[1], MUZZLE[2], 0.3);
+    } else if (man && e.type === 'rattler' && e.fuse > 0 && e.state === S_RECOVER) {
+      // Mündungsfeuer: das Feuer steht im Bild, hier nur sein Hof (klein und matt: man soll sehen, wer da schießt)
+      const m = muzzleOf(cam, man, rx, rz, e.x, y, e.z);
+      r.add.disc(rx, rz, m.x, m.y, m.z, 0.26, MUZZLE[0], MUZZLE[1], MUZZLE[2], 0.24);
     } else if (man && e.type === 'ringer') {
       // er hängt sich ins Seil: um die Glocke wächst ein Hof aus Bronze, im Schlag zerplatzt er – bis dahin muss der Glöckner liegen
       if (e.state === S_WINDUP || (e.state === S_RECOVER && e.t < 0.2)) {
@@ -509,6 +526,7 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       calm(tmpL);
       put(r, cam, man, rx, rz, e.x, y + lift, e.z, tmpL, tint, body, flash * (e.type === 'heavy' ? 0.3 : e.type === 'bloater' && e.state === S_WINDUP ? 0.55 : 0.45), glow);
     } else r.world.billboard(r.rects[name], rx, rz, e.x, y + lift, e.z, d.w * sw, d.h * sh, tmpL, tint, body, flash, glow, flip);
+    if (man && e.type === 'rattler') eyes(r, cam, man, e, y + lift, time, rx, rz);
     if (man && e.veil > 0.01 && e.state !== S_DYING) {
       // im Dunkel glimmen nur seine Augen – und heller, sooft er blinzelt
       const p = Math.max(0, Math.sin(time * 2.3 + e.seed * 3));

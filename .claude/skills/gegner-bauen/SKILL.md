@@ -29,6 +29,7 @@ Fallstricke. Diese Datei sagt nur, wie du dabei arbeitest.
    hockt und hüpft, Hände statt Pfoten, Brut auf dem Rücken, speit auch rückwärts: `unke.ts`;
    Vorderlader mit Gabel, lädt in vierzehn Bildern, zwei Röcke, trägt andere Gegner auf dem Rücken: `marodeur.ts` mit `src/game/ai/marauder.ts`;
    klein, purzelt durch die Luft, drei Kopfbedeckungen: `flaschenteufel.ts`;
+   nackte Knochen mit Fleischfetzen, Maschinengewehr in beiden Händen, Dauerfeuer, Rolle, zerfällt in Stücke: `gerippe.ts` mit `src/game/ai/rattler.ts` und `src/game/draw/gerippe.ts`;
    Endgegner, doppelt so groß, Hufe, Schleppe, Ketten, ein Leib in neun Gestalten, fünf aufwendige Tode: `fuerst.ts`).
 3. **Anlegen:** `npm run figur -- neu <datei> <kennung>`, dann umziehen und bewegen.
 4. **Nach jedem Schritt ansehen.** `npm run figur -- bogen <kennung> …` erzeugt PNGs in `figur-out/`: mit Read öffnen und

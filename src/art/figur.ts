@@ -454,6 +454,8 @@ export interface Frame {
   my: number;
   /** Bildpunkte je Einheit der Welt */
   ppu: number;
+  /** wo es an ihm glüht (Puppet.glow), im Bild: x, y, x, y … */
+  glow?: number[];
 }
 /** Wer Bilder aufnimmt: der Atlas der Grafikkarte */
 export interface Host {
@@ -516,7 +518,11 @@ export class Figur {
     const tilt = this.tilt(move);
     const o = doll.draw(a, s, tilt);
     const at = project(doll.muzzle, a, s, tilt);
-    return { name: this.key(move, dir, f, far, worn), w: o.pix.w, h: o.pix.h, ax: o.ax, ay: o.ay, mx: o.ax + at[0], my: o.ay - at[1], ppu: SCALE * s, pix: o.pix };
+    const glow = doll.glow.length ? doll.glow.flatMap((q) => {
+      const [x, y] = project(q, a, s, tilt);
+      return [o.ax + x, o.ay - y];
+    }) : undefined;
+    return { glow, name: this.key(move, dir, f, far, worn), w: o.pix.w, h: o.pix.h, ax: o.ax, ay: o.ay, mx: o.ax + at[0], my: o.ay - at[1], ppu: SCALE * s, pix: o.pix };
   }
 
   /**

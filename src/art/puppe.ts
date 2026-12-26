@@ -195,8 +195,10 @@ export class Puppet {
   muzzle: V3 = [0, 0, 0];
   /** Wunden: Ort im Raum der Figur und Radius des Flecks */
   wounds: { at: V3; r: number }[] = [];
-  /** Spritzer in der Luft (Raum der Figur). hide: was vor ihnen liegt, verdeckt sie */
-  drops: { at: V3; size: number; hide?: boolean }[] = [];
+  /** Spritzer in der Luft (Raum der Figur). hide: was vor ihnen liegt, verdeckt sie; col: eine eigene Farbe; far: nur in der kleinen Fassung – so geht auch ein leuchtendes Auge dort nicht zwischen zwei Bildpunkten verloren */
+  drops: { at: V3; size: number; hide?: boolean; col?: Col; far?: boolean }[] = [];
+  /** wo es an ihr glüht (Raum der Figur): dort setzt das Spiel einen Schein. Was von hier aus verdeckt ist, nimmt draw() heraus */
+  glow: V3[] = [];
   blood: Col[] = [];
   /** Farbe der Spritzer, wenn es kein Blut ist (Funken, hell nach dunkel) */
   sparks: Col[] | null = null;
@@ -432,14 +434,22 @@ export class Puppet {
     this.contour(pix, w, h, X0, Y0);
     if (this.smear.length > 1) this.streak(pix, view, s, w, h, ox, oy, X0, Y0);
     for (const q of this.drops) {
+      if (q.far && s === 1) continue;
       const v = view(q.at);
       const x = Math.round(ox + v[0]) + X0,
         y = Math.round(oy - v[1]) + Y0;
       const bx = x - X0,
         by = y - Y0;
       if (q.hide && bx >= bx0 && bx <= bx1 && by >= by0 && by <= by1 && part[by * w + bx] >= 0 && depth[by * w + bx] > v[2] + s) continue;
-      pix.rect(x, y, Math.max(1, Math.round(q.size * s)), Math.max(1, Math.round(q.size * s)), this.sparks ? this.sparks[q.size > 1.4 ? 0 : 1] : this.blood[q.size > 1.4 ? 3 : 4]);
+      pix.rect(x, y, Math.max(1, Math.round(q.size * s)), Math.max(1, Math.round(q.size * s)), q.col !== undefined ? q.col : this.sparks ? this.sparks[q.size > 1.4 ? 0 : 1] : this.blood[q.size > 1.4 ? 3 : 4]);
     }
+    // (durch den Hinterkopf glüht nichts hindurch)
+    if (this.glow.length) this.glow = this.glow.filter((q) => {
+      const v = view(q);
+      const bx = Math.round(ox + v[0]),
+        by = Math.round(oy - v[1]);
+      return !(bx >= bx0 && bx <= bx1 && by >= by0 && by <= by1 && part[by * w + bx] >= 0 && depth[by * w + bx] > v[2] + 1.5 * s);
+    });
     if (fl && fp) blaze(pix, ox + fp[0] + X0, oy - fp[1] + Y0, [dot(fl.dir, R), -dot(fl.dir, U), dot(fl.dir, D)], fl.size * s, fl.shape);
     return trim(pix, ox + X0, oy + Y0);
   }

@@ -1,7 +1,7 @@
 # Neue Gegner bauen
 
 So entstehen die gezeichneten Figuren: die Bande des Turmsturms (Schläger, Schütze, Söldner, Gardist, Brecher), der
-Ghul, der Koloss, der Speier, der Blähling, das Irrlicht, der Häscher, der Wicht, der Feuerteufel, die Blutschwinge, der Wiedergänger, der Schinder, der Glöckner, das Klageweib, der Basilisk, der Alb, der Schemen, die Unke, der Marodeur mit seinen Flaschenteufeln, das Rippenmaul und die neun Fürsten der Arenen – und so baut man die nächste. Niemand malt hier Einzelbilder: Eine Figur ist eine **Gliederpuppe** mit Skelett, Kleidung und einer Liste von
+Ghul, der Koloss, der Speier, der Blähling, das Irrlicht, der Häscher, der Wicht, der Feuerteufel, die Blutschwinge, der Wiedergänger, der Schinder, der Glöckner, das Klageweib, der Basilisk, der Alb, der Schemen, die Unke, der Marodeur mit seinen Flaschenteufeln, das Gerippe, das Rippenmaul und die neun Fürsten der Arenen – und so baut man die nächste. Niemand malt hier Einzelbilder: Eine Figur ist eine **Gliederpuppe** mit Skelett, Kleidung und einer Liste von
 Haltungen. Der Zeichner macht daraus Pixelbilder aus allen Richtungen, rund 500 bis 600 je Figur.
 
 Der Text geht vom Turm aus. Was bei einem Monster für die Arenen anders ist, steht gesammelt in
@@ -197,7 +197,7 @@ Fester Aufbau, wie in der Vorlage: Beine, Rumpf, Kopf, Waffe, Arme, Wunden. Die 
 | `todX` | 5 | 10–11: Explosion | alle |
 | `hoch`, `hieb` | 3 | ausholen, zuschlagen | Nahkampf |
 | `seit`, `vor` | 3 | 8 | wer sich im Anschlag bewegt (beim Marodeur `seit` in 8 Richtungen und 16 Bildern: 0–7 Spieler links von ihm, 8–15 rechts) |
-| `zielen`, `feuer`, `laden` | 3 | 4, 4–16, 4–8 | Schusswaffen (Marodeur 6, 7 und 14: Jeder Handgriff an der Muskete hat sein Bild) |
+| `zielen`, `feuer`, `laden` | 3 | 4, 4–16, 4–8 | Schusswaffen (Marodeur 6, 7 und 14: Jeder Handgriff an der Muskete hat sein Bild; Gerippe 7 und 12: Jeder zweite Schuss sieht anders aus) |
 | `sturz` | 8 | 8: Überschlag 0–4, Landung 5, aufrappeln 6–7 | wer durch die Luft purzelt (Flaschenteufel, aus der Flasche und nach dem Stich zurück) |
 | `quer`, `schwung`, `todS`, `rolle`, `hut` | | Sonderstücke | Schläger, Gardist, Söldner |
 | `maehen` | 3 | 8: ausholen 0–2, schlagen 3–7 | ein dritter Schlag (Wiedergänger, Schinder; bei Alb, Schemen und Unke 14 Bilder: 0–7 ausholen, 8–13 schlagen) |
@@ -234,7 +234,7 @@ Typ im Spiel (englisch, `medic`) und Figur (`sanitaeter`, Kennung `sa`) sind zwe
 | `game/draw/bande.ts` `CAST` | Typ → Figur | **Absturz**, sobald er erscheint |
 | … `FALLS` | je Tod: Bilder je Sekunde, Bild des Aufschlags, Lage der Lache | **Absturz**, sobald er fällt |
 | … `HURT` | wie lange ihn ein Treffer herumreißt (0,15–0,26 s) | er zuckt nie |
-| … `STEPS` | Endzeiten der Bilder von `hoch`, `hieb`, `zielen`, `laden` … – auch für alles, was in `CHAIN` steht (Marodeur und Flaschenteufel haben sie in `draw/marodeur.ts`, der Fürst rechnet sie aus) | **Absturz** beim Angriff oder im Zoo |
+| … `STEPS` | Endzeiten der Bilder von `hoch`, `hieb`, `zielen`, `laden` … – auch für alles, was in `CHAIN` steht (Marodeur und Flaschenteufel haben sie in `draw/marodeur.ts`, das Gerippe in `draw/gerippe.ts`, der Fürst rechnet sie aus) | **Absturz** beim Angriff oder im Zoo |
 | … `animate()` | wohin er schaut, in welchem Gang | Vorgabe: rennt, sieht den Spieler an |
 | … `look()` | welche Bewegung in welchem Zustand | Vorgabe: Nahkämpfer (`hoch`, `hieb`) |
 | … `fall()` | welcher Tod wann | Vorgabe: die Wahl des Schützen (`todR`, `todK`, `todD`, `todX`) |
@@ -571,6 +571,21 @@ Jeder davon hat schon einmal Zeit gekostet:
   Funktion packen, dann wird erst beim Aufruf nachgesehen.
 - **Was abreißt, ist schon gezeichnet.** Ein Arm, ein Helm, eine halbe Muskete, die davonfliegen: mit denselben Funktionen auf eine eigene Puppe zeichnen und mit `carry` (`puppe.ts`) starr gedreht
   dorthin tragen, wo sie gerade sind. Dann passt das Stück genau zu dem, der es verloren hat.
+- **Leuchtende Augen sind auf zehn Schritt ein einziger Bildpunkt,** und den rundet die kleine Fassung weg. `Puppet.drops` mit `far: true` setzt ihn dort nachträglich, in seiner Farbe
+  (`col`), und nur, wenn die Stelle zu sehen ist (`hide`). Reicht das nicht, kommt im Spiel ein Schein dazu, der mit der Entfernung *nicht* mitschrumpft (`eyes` in `draw/gerippe.ts`).
+- **Wo ein Licht an der Figur sitzt, weiß nur das Bild.** `Puppet.glow` nimmt Punkte in 3D auf, `Frame.glow` nennt sie in Bildpunkten; was verdeckt ist, fehlt. Aus der Pose im Spiel nachrechnen
+  geht schief. Und `put()` rückt Bilder, die unter den Fußpunkt reichen, zur Kamera: Wer etwas daraufsetzt, nimmt dieselbe Rechnung (`standing` in `bande.ts`), sonst schwebt der Schein neben dem Kopf.
+- **Roter Schein auf hellem Knochen wird weiß.** Er addiert sich. Der Hof, der die Augen von weitem sichtbar macht, machte aus der Nähe den ganzen Schädel zur Glühbirne. Nah dran also fast nichts,
+  erst ab fünf Schritt voll.
+- **Splitter in Leibfarbe sieht man vor dem Leib nicht.** Knochensplitter vor Knochen: nichts zu sehen. Weiter hinaus werfen, heller machen als alles am Leib, und den Treffer auch an der Haltung zeigen.
+- **Dauerfeuer trifft höchstens alle 0,35 Sekunden** (`iframes` nach jedem Treffer). Zehn Kugeln in 0,85 Sekunden sind also zwei bis drei Treffer. Schaden je Kugel danach wählen, nicht nach der Zahl der Kugeln.
+- **Ein Feuerstoß ist nur fair, wenn man weiß, wohin.** Zielt er auf den Spieler und streut, trifft er alle gleich. Setzt er *hinter* einem Laufenden an und wandert träge nach, belohnt er, was man ohnehin tun
+  soll: weiterlaufen. Das Szenario misst alle vier Fälle (`gerippe.mjs`): stehen, laufen, zu spät loslaufen, umkehren.
+- **Fotos aus Szenarien zeigen den Titel.** Ohne `&bot` oder `&zoo` steht das Spiel im Titelbild, und das liegt über jedem Foto; geprüft wird trotzdem alles, was dahinter gezeichnet wird. Wer die
+  Fotos auch ansehen will, nimmt `?arena=gruft&zoo=leer&nohud`: leere Bühne, keine Anzeige.
+- **Was die KI herunterzählt, bleibt stehen, sobald einer benommen ist.** Dann ruft `brood.ts` seine Methode nicht mehr. Traf es das Gerippe mitten im Schuss, brannte das Mündungsfeuer weiter, bis es wieder zu
+  sich kam. Alles, was nur in einem Zustand gilt, beim Zeichnen auch an den Zustand binden (`e.state === S_RECOVER`).
+- **Wer ausweicht, braucht eine Zeit, in der er es nicht kann,** und die muss man sehen. Das Gerippe rollt höchstens jedes zweite Mal. Sonst steht es da, und der Lauf raucht.
 
 ## 9 Fertig?
 
@@ -584,7 +599,7 @@ Jeder davon hat schon einmal Zeit gekostet:
 - [ ] für ein Monster der Arenen umgekehrt: erst alles einbauen, *ohne* es in `rules/arena.ts` und `SQUADS` einzutragen. Dann muss der
       ganze Rauchtest „ok“ sein. Danach eintragen; abweichen dürfen nur noch `sim-*` und `bild-*` der Arenen
 - [ ] `npm run figur -- blick <typ>`: Kommt im Kampf auch vor, was gezeichnet ist?
-- [ ] Szenario in `scripts/szenarien/` (Muster: `rippenmaul.mjs`, `ghul.mjs`, `koloss.mjs`, `speier.mjs`, `blaehling.mjs`, `irrlicht.mjs`, `haescher-bild.mjs`, `wicht.mjs`, `feuerteufel-bild.mjs`, `blutschwinge-bild.mjs`, `wiedergaenger-bild.mjs`, `schinder-bild.mjs`, `gloeckner-bild.mjs`, `klageweib-bild.mjs`, `basilisk-bild.mjs`, `alb-bild.mjs`, `schemen-bild.mjs`, `unke-bild.mjs`, `fuerst-bild.mjs`, `marodeur.mjs`, `marodeur-bild.mjs`): Regel, Lücke, betäubt mitten im Angriff, jeder Tod, Zoo
+- [ ] Szenario in `scripts/szenarien/` (Muster: `rippenmaul.mjs`, `ghul.mjs`, `koloss.mjs`, `speier.mjs`, `blaehling.mjs`, `irrlicht.mjs`, `haescher-bild.mjs`, `wicht.mjs`, `feuerteufel-bild.mjs`, `blutschwinge-bild.mjs`, `wiedergaenger-bild.mjs`, `schinder-bild.mjs`, `gloeckner-bild.mjs`, `klageweib-bild.mjs`, `basilisk-bild.mjs`, `alb-bild.mjs`, `schemen-bild.mjs`, `unke-bild.mjs`, `fuerst-bild.mjs`, `marodeur.mjs`, `marodeur-bild.mjs`, `gerippe.mjs`): Regel, Lücke, betäubt mitten im Angriff, jeder Tod, Zoo
 - [ ] README ergänzt
 - [ ] einmal selbst gespielt und **gehört**: `?modus=turm&etage=0`
 
@@ -598,7 +613,7 @@ Jeder davon hat schon einmal Zeit gekostet:
 - **Andere Gestalt** (Vierbeiner, Drohne): `puppe.ts` zeichnet alles, was aus Gliedern besteht. `Pose` und `bones()` sind auf zwei
   Beine ausgelegt; dafür braucht es ein eigenes Gegenstück und eine `Figur`, die mit dessen Haltungen umgeht. Zeichner,
   Atlas, `Move` und die Werkstatt bleiben.
-- **Ein Monster für die Arenen** (Muster: das Rippenmaul, `art/rippenmaul.ts`, `ai/maw.ts`). Zwei Schalter in `ENEMIES`:
+- **Ein Monster für die Arenen** (Muster: das Rippenmaul, `art/rippenmaul.ts`, `ai/maw.ts`; mit Schusswaffe: das Gerippe, `art/gerippe.ts`, `ai/rattler.ts`, `draw/gerippe.ts`). Zwei Schalter in `ENEMIES`:
 
   | | bedeutet |
   | --- | --- |

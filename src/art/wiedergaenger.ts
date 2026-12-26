@@ -50,7 +50,7 @@ const BLADE = 30,
 type Piece = 'hip' | 'chest' | 'head' | 'armL' | 'foreL' | 'armR' | 'foreR' | 'legL' | 'shinL' | 'legR' | 'shinR' | 'sword' | 'shield';
 const PIECES: Piece[] = ['hip', 'chest', 'head', 'armL', 'foreL', 'armR', 'foreR', 'legL', 'shinL', 'legR', 'shinR', 'sword', 'shield'];
 /** Achsen und Ursprung eines Stücks; bei Knochen läuft y vom Rumpf weg */
-interface Place {
+export interface Place {
   m: M3;
   o: V3;
 }
@@ -98,7 +98,7 @@ const HEAP: Record<Piece, [V3, M3]> = {
 };
 
 /** b gegen a verdreht, davon den Anteil k (der kürzeste Weg um eine feste Achse) */
-function swing(a: M3, b: M3, k: number): M3 {
+export function swing(a: M3, b: M3, k: number): M3 {
   const R = (r: number, c: number): number => b[0][r] * a[0][c] + b[1][r] * a[1][c] + b[2][r] * a[2][c];
   const cos = Math.max(-1, Math.min(1, (R(0, 0) + R(1, 1) + R(2, 2) - 1) / 2));
   let ax: V3 = [R(2, 1) - R(1, 2), R(0, 2) - R(2, 0), R(1, 0) - R(0, 1)];
@@ -108,7 +108,8 @@ function swing(a: M3, b: M3, k: number): M3 {
   }
   return spin(a, norm(ax), Math.acos(cos) * k);
 }
-function spin(a: M3, u: V3, t: number): M3 {
+/** a um die Achse u gedreht (t im Bogenmaß) */
+export function spin(a: M3, u: V3, t: number): M3 {
   const c = Math.cos(t),
     s = Math.sin(t);
   const f = (p: V3): V3 => add(add(mul(p, c), mul(cross(u, p), s)), mul(u, dot(u, p) * (1 - c)));

@@ -48,7 +48,7 @@ export interface Enemy {
   wardFlash: number;
   // ---- der Fürst (und wer sich davon etwas leiht)
   maxHp: number;
-  /** gewählter Zauber (ACT_*) und wie viele er schon gewirkt hat. Marodeur: act = 1: die Muskete ist leer; actN = was er gerade tut (JOB_* in ai/marauder.ts, ebenso sein Teufel) */
+  /** gewählter Zauber (ACT_*) und wie viele er schon gewirkt hat. Marodeur: act = 1: die Muskete ist leer; actN = was er gerade tut (JOB_* in ai/marauder.ts, ebenso sein Teufel). Gerippe: act = was es gerade tut (DO_* in ai/rattler.ts) */
   act: number;
   actN: number;
   /** noch ausstehende Salven des laufenden Zaubers und die Richtung, in die sie gehen */
@@ -67,7 +67,7 @@ export interface Enemy {
   /**
    * Häscher: Richtung des Satzes, seine Restzeit und Dauer – und ob er schon getroffen hat.
    * Basilisk: leapX/leapZ = wo sein Blick zuletzt endete, leapD = in welcher Höhe.
-   * Gardist: leapX/leapZ = wohin er sich abrollt, leapD = so lange rollt er nicht wieder.
+   * Gardist und Gerippe: leapX/leapZ = wohin er sich abrollt, leapD = so lange rollt er nicht wieder.
    * Marodeur: leapX/leapZ = wohin er zielt, struck = es brennt schon auf der Pfanne, er zielt nicht mehr nach.
    */
   leapX: number;
@@ -81,7 +81,7 @@ export interface Enemy {
    * Schemen: Zeit bis zum nächsten Huschen. Langfinger: Zeit, bis er entwischt. Alb: so lange ist er
    * noch enttarnt. Basilisk: so lange hat er den Spieler beim Starren nicht gesehen. Schinder: Zeit
    * bis zum nächsten Hakenwurf. Blutschwinge: um so viel enger zieht sie gerade ihren Kreis.
-   * Marodeur: so lange steht noch das Feuer vor der Mündung.
+   * Marodeur und Gerippe: so lange steht noch das Feuer vor der Mündung.
    */
   fuse: number;
   /** Uhr für die Schläge der Galle, solange es in einer Pfütze steht */
@@ -121,7 +121,7 @@ export interface Enemy {
    * Blutschwinge: der Drehsinn ihrer Bahn um den Spieler (+1/-1) – und so lange dreht sie nach
    * einem Anstoß nicht gleich wieder um. Bei ihr ist `y` die Flughöhe selbst, nicht der Boden
    * darunter; `leapD` nennt die Höhe, in der sie den Sturz abfängt, `vy` sein Gefälle.
-   * (wheelT auch: so lange schlagen Marodeur und Söldner nicht wieder zu)
+   * (wheelT auch: so lange schlagen Marodeur und Söldner nicht wieder zu; wheel und wheelT: so herum läuft das Gerippe, und so lange noch)
    */
   wheel: number;
   wheelT: number;
@@ -186,7 +186,8 @@ export interface Shot {
    * 3 = Funke des Sturmfürsten, 4 = Reifkugel des Frostfürsten, 5 = Pechschädel des Höllenfürsten,
    * 6 = Plasmabolzen des Maschinenfürsten, 7 = Klageschrei des Klageweibs (folgt dem Spieler und
    * lässt sich abschießen), 8 = Feuerball des Feuerteufels (verbrennt auch die Brut), 9 = Kugel (die Bande im Turm),
-   * 10 = Schlacke des Rippenmauls, 11 = Freikugel des Marodeurs (biegt ein wenig nach, trifft auch die Brut)
+   * 10 = Schlacke des Rippenmauls, 11 = Freikugel des Marodeurs (biegt ein wenig nach, trifft auch die Brut),
+   * 12 = Kugel aus dem Feuerstoß des Gerippes
    */
   kind: number;
   dmg: number;
