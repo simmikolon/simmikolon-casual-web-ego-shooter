@@ -1751,7 +1751,8 @@ Größen. Eins entsteht erst, wenn man es zum ersten Mal sieht (rund 1 ms), und 
 (`Renderer.addSprite`; beim ersten Mal verdoppelt der seine Höhe) – der Start wird nicht langsamer, und das Grundspiel
 merkt davon nichts. **Wie man die nächste Figur baut, steht Schritt für Schritt in
 [`docs/gegner-bauen.md`](docs/gegner-bauen.md)**; `npm run figur` ist die Werkstatt dazu (Vorlage, Bilderbögen, GIFs, Szenen
-aus dem Spiel, Prüfung).
+aus dem Spiel, Prüfung). Wie viel Detail ein Gegner mindestens haben muss, steht in
+[`.claude/rules/gegner-qualitaet.md`](.claude/rules/gegner-qualitaet.md); Claude Code lädt die Datei von selbst, sobald es an Figuren arbeitet.
 
 Auch die Waffen und die Hände des Spielers sind gebaut, nicht gemalt (`src/art/waffen/`): Flächen und ein Handskelett, in
 denselben groben Pixeln. Wie man die nächste Waffe baut, steht in **[`docs/waffen-bauen.md`](docs/waffen-bauen.md)**;

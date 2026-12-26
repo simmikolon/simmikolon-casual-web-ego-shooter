@@ -1,12 +1,16 @@
 ---
 name: gegner-bauen
-description: Baut einen neuen gezeichneten Gegner (Figur aus Skelett, Kleidung, Animationen) samt Verhalten und Einbau ins Spiel, oder zeichnet eine bestehende Figur um. Benutzen, wenn ein neuer Gegner, eine Figur, ein Sprite oder eine Animation im Stil von Schläger, Schütze, Söldner, Gardist, Brecher gewünscht ist.
+description: Baut einen neuen gezeichneten Gegner (Figur aus Skelett, Kleidung, Animationen) samt Verhalten und Einbau ins Spiel, oder zeichnet eine bestehende Figur um. Benutzen, wenn ein neuer Gegner, ein Monster, eine Figur, ein Sprite oder eine Animation gewünscht ist oder ein vorhandener Gegner besser aussehen soll, in den Arenen wie im Turm.
 ---
 
 # Gegner bauen
 
-Lies zuerst `docs/gegner-bauen.md` ganz: dort stehen Aufbau, Vorzeichen, Pflichtbewegungen, alle Einbaustellen und die
-Fallstricke. Diese Datei sagt nur, wie du dabei arbeitest.
+Lies zuerst zwei Dateien ganz:
+
+1. `.claude/rules/gegner-qualitaet.md`: **wie viel Detail Pflicht ist.** Ein Gegner, der das nicht erfüllt, ist nicht fertig, auch wenn alle Tests grün sind.
+2. `docs/gegner-bauen.md`: Aufbau, Vorzeichen, Pflichtbewegungen, alle Einbaustellen und die Fallstricke.
+
+Diese Datei sagt nur, wie du dabei arbeitest.
 
 ## Ablauf
 
@@ -33,7 +37,8 @@ Fallstricke. Diese Datei sagt nur, wie du dabei arbeitest.
 3. **Anlegen:** `npm run figur -- neu <datei> <kennung>`, dann umziehen und bewegen.
 4. **Nach jedem Schritt ansehen.** `npm run figur -- bogen <kennung> …` erzeugt PNGs in `figur-out/`: mit Read öffnen und
    wirklich prüfen, von vorn, seitlich, hinten und mit `--fern`. GIFs kannst du nicht als Bewegung sehen; nimm die Bögen.
-   Mindestens zwei Runden Nachbessern einplanen: Die erste Fassung ist nie die beste.
+   Dann neben zwei fertige Gegner halten, die fünf schwächsten Stellen aufschreiben und beheben, mindestens drei Runden (Qualitätsregeln, Abschnitt 4).
+   Die erste Fassung ist nie die beste. Wäre er in der Reihe der schwächste, wird er noch nicht eingebaut.
 5. **Einbauen** nach der Tabelle in Abschnitt 6 (für die Arenen dazu Abschnitt 10). `grep -rn "'trooper'" src` zeigt, wo ein Fernkämpfer überall steht.
 6. **Filmen:** `npm run figur -- szene <typ> kampf`, `treffer`, `tod` (nebeneinander starten, je 20 bis 40 s) und die Bögen lesen.
    Dann messen, was man im Kampf wirklich sieht: `npm run figur -- blick <typ>` (Richtungen, Bewegungen, verschiedene Bilder).
@@ -42,11 +47,11 @@ Fallstricke. Diese Datei sagt nur, wie du dabei arbeitest.
 
 ## Worauf es ankommt
 
-- Pixelgrafik mit viel Liebe zum Detail ist hier der Maßstab, nicht die schnelle Fassung.
+- Pixelgrafik mit viel Liebe zum Detail ist hier der Maßstab, nicht die schnelle Fassung. „Schlicht“ im Auftrag heißt weniger Dinge an der Figur, nicht weniger Zeichnung.
 - Eigene Figuren erfinden: keine Namen, Gesichter oder Logos aus Filmen und anderen Spielen.
 - Kommentare auf Deutsch, im Ton der Nachbardateien.
 - Lange Balance-Messreihen nur auf Wunsch. Sag im Bericht, was nicht geprüft ist: von Hand gespielt, angehört.
-- Dem Nutzer am Ende das GIF aller Bewegungen und eine Szene aus dem Spiel zeigen, dazu den Link zum Ausprobieren
+- Dem Nutzer am Ende das Vergleichsbild neben zwei fertigen Gegnern, das GIF aller Bewegungen und eine Szene aus dem Spiel zeigen, dazu den Link zum Ausprobieren
   (`?modus=turm&etage=0&zoo=<name>`, für ein Monster der Arenen `?arena=gruft&zoo=<name>`).
 
 Stößt du auf einen neuen Fallstrick, ergänze ihn in Abschnitt 8 der Anleitung.

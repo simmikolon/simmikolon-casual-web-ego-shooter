@@ -7,6 +7,10 @@ Haltungen. Der Zeichner macht daraus Pixelbilder aus allen Richtungen, rund 500 
 Der Text geht vom Turm aus. Was bei einem Monster für die Arenen anders ist, steht gesammelt in
 [Abschnitt 10](#10-andere-wesen-anderes-spiel).
 
+**Wann eine Figur gut genug ist, steht in [`.claude/rules/gegner-qualitaet.md`](../.claude/rules/gegner-qualitaet.md)**, und das ist Pflicht: was man von
+jeder Seite sehen muss, wie viele Bilder und Bewegungen es mindestens sind (die ersten Figuren kamen mit 500 bis 600 Bildern aus, heute sind es
+ab 1000) und wie man sie vor dem Einbau mit den fertigen vergleicht.
+
 Kurz gefasst:
 
 ```
@@ -52,6 +56,7 @@ beim Start also nichts. Ist der Atlas voll, fliegen die Bilder hinaus und werden
    jedem seiner Bilder im Atlas).
 3. **Umziehen:** Farben, Körperbau, `dress()`. Nach jeder Änderung `bogen` ansehen – von vorn, von der Seite, von hinten.
 4. **Bewegen:** Haltung für Haltung, erst Stand und Lauf, dann Angriff, Treffer, Tode. `gif` zeigt, ob es fließt.
+   Dann neben zwei fertige Gegner halten und nachbessern, mindestens drei Runden (Abschnitt 4 der Qualitätsregeln). Erst wenn er dort besteht, geht es weiter.
 5. **Einbauen** (Abschnitt 6) und mit `szene` filmen. `tsc` meckert über vieles, was fehlt; über den Rest `pruefen`.
 6. **Verteilen:** in die Wellen und auf Posten der Etagen (`src/game/tower/etage*.ts`).
 7. **Abschließen** (Abschnitt 9): Rauchtest, Grundlinien, README.
@@ -574,6 +579,8 @@ Jeder davon hat schon einmal Zeit gekostet:
 
 ## 9 Fertig?
 
+- [ ] **Qualitätsregeln** (`.claude/rules/gegner-qualitaet.md`) Punkt für Punkt durchgegangen, Vergleichsbild neben zwei fertigen Gegnern gemacht. Was er nicht
+      erfüllt, steht mit Grund im Bericht
 - [ ] `bogen` ringsum angesehen: Rücken, Seiten und kleine Fassung stimmen, nichts steckt im Boden
 - [ ] `gif` angesehen: Schritt läuft rund, Schläge haben Wucht, jeder Tod ist lesbar
 - [ ] `szene <typ> kampf`, `treffer`, `tod` ohne Fehlermeldung, Füße rutschen nicht
