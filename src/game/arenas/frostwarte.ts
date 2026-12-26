@@ -499,7 +499,6 @@ export const FROSTWARTE: ArenaDef = {
   musicKey: 3,
   boss: 'DER FROSTFÜRST',
   bossKind: 'frost',
-  bossTint: [0.7, 0.92, 1],
   gateCol: RIME,
   theme: {
     fog: [0.06, 0.09, 0.15],

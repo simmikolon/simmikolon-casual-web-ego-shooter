@@ -277,7 +277,6 @@ export const STUFENSTADT: ArenaDef = {
   musicKey: 5,
   boss: 'DER FLUTFÜRST',
   bossKind: 'tide',
-  bossTint: [0.74, 0.9, 1],
   falls: [
     { x: 26, z: 1, y: 0.8, dx: 0, dz: 1, w: 6 },
     { x: 26, z: 9, y: -WATER_DEPTH, dx: 0, dz: 1, w: 2 },

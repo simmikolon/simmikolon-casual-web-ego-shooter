@@ -1,4 +1,4 @@
-// Das Tech-Labor: sein Fürst, seine Versuchstanks und seine Kulisse – Spulen, Hologramme,
+// Das Tech-Labor: seine Versuchstanks und seine Kulisse – Spulen, Hologramme,
 // Warnschilder, Kabel. Wie alle Grafiken entsteht auch das hier aus Code.
 import { Pix, ramp, emi, hex, type Col } from '../gfx/pix';
 import { mulberry32 } from '../core/util';
@@ -236,160 +236,6 @@ function scherben(): Pix {
   return p;
 }
 
-// ---------------------------------------------------------------- Der Maschinenfürst
-
-/**
- * Der Maschinenfürst: die Maschine, die das Labor gebaut hat, um die Brut zu bändigen – und die
- * nun selbst zu ihr gehört. Ein schwebender Panzerleib mit einem einzigen Auge, eine Krone aus
- * Antennen, zwei Greifarme. `cast`: die Arme gehen hoch, das Auge brennt weiß.
- */
-function maschine(phase: number, cast: boolean): Pix {
-  const S = 80;
-  const p = new Pix(S, S);
-  const cx = 40;
-  const bob = cast ? 0 : phase;
-  const cy = 32 + bob;
-
-  // ---- Triebwerksstrahl und Kabel (hinter allem)
-  const jet = cast ? 17 : 11 + phase * 4;
-  for (let k = 0; k < jet; k++) {
-    const y = cy + 28 + k;
-    const w = Math.max(1, Math.round((1 - k / jet) * 5));
-    p.rect(cx - w, y, w * 2, 1, k < 2 ? C3 : k < jet * 0.5 ? C2 : k < jet * 0.8 ? C1 : C0);
-  }
-  for (const [dx, len, sway] of [
-    [-9, 13, 1],
-    [-5, 9, -1],
-    [6, 11, 1],
-    [10, 15, -1],
-  ]) {
-    const s = cast ? 0 : (phase ? sway : -sway) * 1.5;
-    p.line(cx + dx, cy + 22, cx + dx + s, cy + 22 + len, DARK[3]);
-    p.set(cx + dx + s, cy + 23 + len, cast ? G2 : C1);
-  }
-
-  // ---- Schürze: verjüngt sich nach unten zur Düse
-  for (let y = 0; y < 16; y++) {
-    const half = Math.round(14 - y * 0.6);
-    for (let x = -half; x <= half; x++) {
-      const t = (x + half) / (half * 2);
-      let i = t < 0.12 ? 4 : t < 0.35 ? 3 : t < 0.7 ? 2 : 1;
-      if (y % 4 === 3) i = Math.max(0, i - 2);
-      p.set(cx + x, cy + 13 + y, DARK[i]);
-    }
-  }
-  p.rect(cx - 5, cy + 28, 10, 2, BRASS[2]);
-  p.rect(cx - 5, cy + 28, 10, 1, BRASS[4]);
-  // Lüftungsschlitze, aus denen es glimmt
-  for (const y of [18, 22]) {
-    p.rect(cx - 4, cy + y, 8, 1, cast ? G2 : C1);
-  }
-
-  // ---- Schulterpanzer mit Spulen, Streben zum Leib
-  for (const sx of [-1, 1]) {
-    const px = cx + sx * 24,
-      py = cy - 3;
-    p.rect(Math.min(cx + sx * 14, px), py - 2, 11, 5, DARK[2]);
-    p.rect(Math.min(cx + sx * 14, px), py - 2, 11, 1, DARK[4]);
-    p.ball(px, py, 8, 9, STEEL);
-    for (const dy of [-4, 0, 4]) {
-      for (let x = -7; x <= 7; x++) {
-        if (Math.hypot(x / 8, dy / 9) > 0.92) continue;
-        p.set(px + x, py + dy, cast ? (x < 0 ? G2 : G1) : BRASS[x < -3 ? 4 : x < 3 ? 3 : 1]);
-      }
-    }
-    p.set(px, py - 7, RED);
-  }
-
-  // ---- Arme: hängen mit offenen Greifern herab – oder gehen zum Wirken hoch
-  for (const sx of [-1, 1]) {
-    const sh: [number, number] = [cx + sx * 25, cy + 4];
-    const el: [number, number] = cast ? [cx + sx * 34, cy - 2] : [cx + sx * 31, cy + 15 - phase];
-    const ha: [number, number] = cast ? [cx + sx * 33, cy - 18] : [cx + sx * 26, cy + 27 - phase];
-    p.capsule(sh[0], sh[1], el[0], el[1], 2.6, 2.2, STEEL);
-    p.capsule(el[0], el[1], ha[0], ha[1], 2.2, 1.7, STEEL);
-    p.disc(el[0], el[1], 2.6, 2.6, BRASS[2]);
-    p.set(el[0] - 1, el[1] - 1, BRASS[4]);
-    // Greifer: zwei Zangen
-    const d = cast ? -1 : 1;
-    p.tri(ha[0] - 3, ha[1], ha[0] - 1, ha[1], ha[0] - 3.5, ha[1] + d * 6, STEEL[5]);
-    p.tri(ha[0] + 1, ha[1], ha[0] + 3, ha[1], ha[0] + 3.5, ha[1] + d * 6, STEEL[3]);
-    if (cast) {
-      p.disc(ha[0], ha[1] - 5, 2.2, 2.2, G1);
-      p.disc(ha[0], ha[1] - 5, 1.1, 1.1, G3);
-    }
-  }
-
-  // ---- Krone: fünf Antennen
-  for (let k = -2; k <= 2; k++) {
-    const bx = cx + k * 5.5,
-      by = cy - 13 + Math.abs(k) * 1.6;
-    const tx = cx + k * 9,
-      ty = cy - 27 + Math.abs(k) * 4 - (cast ? 2 : 0);
-    p.tri(bx - 2, by, bx + 2, by, tx, ty, BRASS[k < 0 ? 3 : 2]);
-    p.line(bx - 1, by, tx, ty, BRASS[4]);
-    p.set(tx, ty, cast ? G3 : G2);
-    p.set(tx, ty + 1, cast ? G2 : G1);
-  }
-
-  // ---- Leib: eine gepanzerte Kugel
-  p.ball(cx, cy, 17, 16, STEEL);
-  // Fugen der Panzerplatten
-  for (let x = -16; x <= 16; x++) {
-    const y = Math.round(9 - (x * x) / 60);
-    if (Math.hypot(x / 17, y / 16) < 0.97) p.set(cx + x, cy + y, STEEL[1]);
-    const y2 = Math.round(-10 + (x * x) / 70);
-    if (Math.hypot(x / 17, y2 / 16) < 0.97) p.set(cx + x, cy + y2, STEEL[x < 0 ? 5 : 2]);
-  }
-  for (const [x, y] of [
-    [-12, 3],
-    [12, 3],
-    [-9, -9],
-    [9, -9],
-    [0, 13],
-  ]) {
-    p.set(cx + x, cy + y, STEEL[6]);
-    p.set(cx + x, cy + y + 1, STEEL[0]);
-  }
-  // Stirnreif der Krone
-  for (let x = -12; x <= 12; x++) {
-    const y = Math.round(-12.5 + (x * x) / 34);
-    p.set(cx + x, cy + y, BRASS[x < -4 ? 4 : x < 5 ? 3 : 1]);
-    p.set(cx + x, cy + y + 1, BRASS[x < -4 ? 3 : x < 5 ? 2 : 0]);
-  }
-
-  // ---- das Auge
-  p.disc(cx, cy, 8.6, 8.6, DARK[0]);
-  p.disc(cx, cy, 7.4, 7.4, BRASS[2]);
-  for (let a = 0; a < 8; a++) {
-    const t = (a / 8) * Math.PI * 2 + 0.4;
-    p.set(cx + Math.cos(t) * 6.9, cy + Math.sin(t) * 6.9, a < 3 || a > 6 ? BRASS[0] : BRASS[4]);
-  }
-  p.disc(cx, cy, 6, 6, DARK[0]);
-  if (cast) {
-    p.disc(cx, cy, 5.2, 5.2, G1);
-    p.disc(cx, cy, 4, 4, G2);
-    p.disc(cx, cy, 2.6, 2.6, G3);
-    for (let a = 0; a < 8; a++) {
-      const t = (a / 8) * Math.PI * 2;
-      p.line(cx + Math.cos(t) * 9.5, cy + Math.sin(t) * 9.5, cx + Math.cos(t) * (a & 1 ? 12 : 14), cy + Math.sin(t) * (a & 1 ? 12 : 14), a & 1 ? G1 : G2);
-    }
-  } else {
-    p.disc(cx, cy, 4.8, 4.8, G0);
-    p.disc(cx, cy, 3.4, 3.4, G1);
-    p.disc(cx + (phase ? 0.6 : -0.6), cy, 2, 2, G2);
-    p.set(cx + (phase ? 0 : -1), cy - 1, G3);
-    // Blendenlamellen
-    p.line(cx - 5, cy - 4, cx - 3, cy - 2, DARK[0]);
-    p.line(cx + 5, cy + 4, cx + 3, cy + 2, DARK[0]);
-  }
-  p.set(cx - 3, cy - 4, GLASS[2]);
-  p.set(cx - 4, cy - 3, GLASS[2]);
-
-  p.outline(OUT);
-  return p;
-}
-
 /** Plasmabolzen des Maschinenfürsten: ein grüner Kern, um den zwei Funken kreisen. */
 function bolzen(f: number): Pix {
   const p = new Pix(14, 14);
@@ -613,9 +459,6 @@ function kadaver(): Pix {
 
 export function laborSprites(): Record<string, Pix> {
   const s: Record<string, Pix> = {};
-  s.tech0 = maschine(0, false);
-  s.tech1 = maschine(1, false);
-  s.techA = maschine(0, true);
   for (let f = 0; f < 2; f++) {
     s['techb' + f] = bolzen(f);
     s['labkryo' + f] = kryo(f);

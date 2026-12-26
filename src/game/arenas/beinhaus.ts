@@ -810,7 +810,6 @@ export const BEINHAUS: ArenaDef = {
   musicKey: 2,
   boss: 'DER GEBEINFÜRST',
   bossKind: 'bone',
-  bossTint: [0.82, 1, 0.8],
   theme: {
     fog: [0.02, 0.048, 0.044],
     fogDensity: 0.036,

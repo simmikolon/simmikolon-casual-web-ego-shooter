@@ -45,7 +45,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "07bbbdf3a67d246a"
+      "bild": "2201181c03fbe2e4"
     },
     "bild-frostwarte": {
       "stand": {
@@ -68,7 +68,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "3e61e5e4364a41c9"
+      "bild": "1837f3486cdc7a84"
     },
     "bild-gruft": {
       "stand": {
@@ -91,7 +91,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "96ecf534882169da"
+      "bild": "6ca29a0df5abaca3"
     },
     "bild-hoelle": {
       "stand": {
@@ -137,7 +137,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "8870ead07c72bc0a"
+      "bild": "38b2af5070224851"
     },
     "bild-krypta": {
       "stand": {
@@ -160,7 +160,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "1adb761b4ada4202"
+      "bild": "ee1239fc3610016f"
     },
     "bild-labor": {
       "stand": {
@@ -252,7 +252,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "217cd03751de294f"
+      "bild": "34ca78b1476a4009"
     },
     "bild-sturmfeste": {
       "stand": {
@@ -275,7 +275,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "41a35b8cf90404ed"
+      "bild": "7c635255a3a9d1fd"
     },
     "bild-turm0": {
       "stand": {
@@ -321,7 +321,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "6f0051e91cb5165b"
+      "bild": "0a4f02379ab9d605"
     },
     "bild-turm2": {
       "stand": {
@@ -344,7 +344,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "03554add9c42839e"
+      "bild": "e636b142c14c6ace"
     },
     "bild-turm3": {
       "stand": {
@@ -390,7 +390,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "923b197af357dfc2"
+      "bild": "14667426ab969716"
     },
     "sim-beinhaus": {
       "sim": "SIM beinhaus pilger\nrun 0: t=360s kills=499 score=70244 wave=7 geschafft=6 wellen=55:2:17:0,73:2:22:0,73:2:27:0 gedränge=[1.8^8/7 3.0^10/11] zurück=7 takt=2.0/3.1/3.6/3.4/2.8/2.2 0.0/0.0/0.0/0.0/0.0/0.0 fürstkampf=270s:91:3.8:41:8.8|0s:0:0.0:0:0.0 halt=25.0.0.0.0.5.48.0.22.7.8:0:0.74 17.0.0.0.0.6.46.0.30.2.6:45:0.77 0.0.0.0.0.0.0.0.100.0.0:0:0.00 17.0.0.0.0.7.16.0.60.6.0:0:0.66 34.0.0.0.0.3.33.0.30.10.2:0:0.92 27.0.0.0.0.10.21.0.42.9.8:0:0.87 3.0.0.0.0.0.0.6.91.0.2:0:0.68 36.12.0.0.0.7.23.4.19.14.6:0:0.90 27.30.0.4.12.18.9.0.0.13.7:0:1.32 7.0.0.0.0.0.0.0.92.2.5:0:1.10 19.0.0.0.0.1.53.0.27.7.7:0:1.20 36.14.0.0.0.7.26.3.15.14.3:0:1.15 verlauf=0/45/3.4/33/0/0/0 0/43/5.7/29/0/0/0 0/0/6.0/100/0/0/0 0/46/6.0/67/0/0/0 38/49/5.7/23/30/1/38 16/61/3.2/18/54/1/16 0/0/2.0/100/0/0/0 28/72/3.9/17/8/2/16 90/56/2.7/22/110/8/16 89/29/3.0/65/56/3/40 0/29/4.1/49/20/0/0 33/69/3.6/7/20/3/11 cores=18 kerne=split:2,arc:3,burn:2,frost:2,blast:2,ghost:2,saw:2,pull:3 waffen=shotgun:2,chainsaw:1,launcher:2,plasma:1,rocket:0 entl=9 nova=8 sprung=20 glut=0 fürst=1 altar=2 kraft=5 licht=0/0 segen=chill+heart+calm multi=10 male=22 dieb=1/2 galle=0 eigentor=0 blitz=0/0 funken=0/0 brocken=0/0 brand=0 laser=0/0 tanks=0/0 alarm=0 strahl=0/0 nebel=0 lampe=0 türen=0 siegel=- rotten=3/2 grauen=4/0/0/0 feuer=16/3/0 sturz=11/2/5 schaden=knall:105,grunt:63,skull:44,bat:25,leaper:22,imp:19,slimeS:16 brut=pyro:26,grunt:86,skull:127,revenant:23,leaper:14,imp:172,spitter:15,thief:2,lord:1,slime:4,slimeM:8,bloater:10,slimeS:16,toad:1,wraith:6,alb:6,bat:26,ringer:2,basilisk:1,maw:1,brute:1 mut=cores lv%=5/25/16/5/7/42 | 30s:hp120/n3/x6 60s:hp120/n0/x6 90s:hp120/n0/x6 120s:hp120/n0/x6 150s:hp112/n10/x6 180s:hp150/n0/x2 210s:hp150/n7/x2 240s:hp130/n16/x6 270s:hp150/n5/x3 300s:hp117/n0/x3 330s:hp137/n11/x6 360s:hp124/n26/x4"
@@ -492,7 +492,7 @@
         "pickups": 1,
         "boss": false
       },
-      "bild": "f23ce213137d8d20"
+      "bild": "2374b22acaa9d417"
     },
     "zoo-bande": {
       "stand": {
@@ -584,7 +584,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "f0f392c5512f13a8"
+      "bild": "c5043b3d359ca723"
     },
     "zoo-feuerteufel": {
       "stand": {
@@ -745,7 +745,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "b0563068dc924ee0"
+      "bild": "2099f0f8aa922c59"
     },
     "zoo-koloss": {
       "stand": {
@@ -791,7 +791,7 @@
         "pickups": 10,
         "boss": true
       },
-      "bild": "890a3c81294bf18a"
+      "bild": "2d64e2a209d2bbee"
     },
     "zoo-male": {
       "stand": {
@@ -814,7 +814,7 @@
         "pickups": 10,
         "boss": false
       },
-      "bild": "52b1a5b100011787"
+      "bild": "dc60e5b863801a0f"
     },
     "zoo-neu": {
       "stand": {
@@ -837,7 +837,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "ba25cc39571d7a13"
+      "bild": "7178533071596a05"
     },
     "zoo-rippenmaul": {
       "stand": {

@@ -138,11 +138,11 @@ export interface Shot2D {
 /** Blick von oben herab (Grad); wer hoch über dem Spieler fliegt, wird mit einem negativen Winkel gezeichnet: von unten */
 export const TILT = 13;
 const LIGHT = norm([-0.48, 0.74, 0.5]);
-/** Leinwand: so weit reicht sie um den Fußpunkt (volle Größe) */
-const LEFT = 112,
-  UP = 140,
-  W = 224,
-  H = 184;
+/** Leinwand: so weit reicht sie um den Fußpunkt (volle Größe): links, oben, breit, hoch */
+const SHEET = [112, 140, 224, 184],
+  /** ... und die der Fürsten, wenn sie die Arme heben oder in Stücken davonfliegen (Puppet.big) */
+  POSTER = [160, 216, 320, 284],
+  [, , W, H] = POSTER;
 
 const FIRE: Col[] = [0xb8380c, 0xff7a18, 0xffc24a, 0xfff4c0];
 
@@ -205,6 +205,12 @@ export class Puppet {
   /** Schweif eines Schlags: innen und außen die Kante der Waffe, Augenblick für Augenblick, der jüngste zuletzt – und seine Farben (alt nach jung) */
   smear: [V3, V3][] = [];
   smearCols: Col[] = [];
+  /** true = was unter dem Boden steckt (y < 0), sieht man nicht: wer aus der Erde steigt oder hineingezogen wird */
+  floor = false;
+  /** true = die große Leinwand: was über den Rand der kleinen hinausragt, wäre abgeschnitten */
+  big = false;
+  /** true = dicke Glieder in größeren Schritten: bei einem Riesen sieht man es nicht, und es spart etwas Zeit */
+  coarse = false;
 
   ball(m: M3, o: V3, c: V3, h: V3, ramp: Col[], opt: PartOpt = {}): void {
     this.parts.push({ kind: 0, c: add(o, turn(m, c)), m, h, ramp, r0: 0, r1: 0, group: opt.group ?? this.parts.length + 100, tex: opt.tex, clip: opt.clip });
@@ -304,10 +310,11 @@ export class Puppet {
       U: V3 = [sa * ST, CT, -ca * ST],
       D: V3 = [-sa * CT, ST, ca * CT];
     const view = (p: V3): V3 => [dot(p, R) * s, dot(p, U) * s, dot(p, D) * s];
-    const w = Math.ceil(W * s),
-      h = Math.ceil(H * s),
-      ox = Math.round(LEFT * s),
-      oy = Math.round(UP * s);
+    const [left, up, wide, high] = this.big ? POSTER : SHEET;
+    const w = Math.ceil(wide * s),
+      h = Math.ceil(high * s),
+      ox = Math.round(left * s),
+      oy = Math.round(up * s);
     const N = w * h;
     depth.fill(-1e9, 0, N);
     part.fill(-1, 0, N);
@@ -321,6 +328,11 @@ export class Puppet {
       else if (p.kind === 3) this.sweep(p, k, view(p.c), view(p.b!), s, w, h, ox, oy, R, U, D);
       else this.solid(p, k, view(p.c), s, w, h, ox, oy, R, U, D);
     });
+
+    if (this.floor) for (let y = by0; y <= by1; y++) for (let x = bx0; x <= bx1; x++) {
+      const i = y * w + x;
+      if (part[i] >= 0 && (oy - y - 0.5) * CT + depth[i] * ST < 0) part[i] = -1;
+    }
 
     // ---- Licht und Zeichnung
     const fl = this.flame,
@@ -558,7 +570,9 @@ export class Puppet {
 
   /** Glied: eine Kugel, die von a nach b wandert und dabei ihren Radius ändert. */
   private sweep(p: Part, k: number, a: V3, b: V3, s: number, w: number, h: number, ox: number, oy: number, R: V3, U: V3, D: V3): void {
-    const n = Math.max(1, Math.ceil(len(sub(b, a)) / 0.8));
+    const way = sub(b, a),
+      l2 = dot(way, way) || 1;
+    const n = Math.max(1, Math.ceil(len(way) / (this.coarse ? Math.max(0.8, Math.min(p.r0, p.r1) * 0.3 * s) : 0.8)));
     const L = len(sub(p.b!, p.c));
     for (let q = 0; q <= n; q++) {
       const t = q / n;
@@ -586,7 +600,7 @@ export class Puppet {
           vx[i] = dx / r;
           vy[i] = dy / r;
           vz[i] = dz / r;
-          st[i] = t;
+          st[i] = this.coarse ? Math.max(0, Math.min(1, t + (dx * way[0] + dy * way[1] + dz * way[2]) / l2)) : t;
           const fx = (R[0] * dx + U[0] * dy + D[0] * dz) / s,
             fy = (R[1] * dx + U[1] * dy + D[1] * dz) / s,
             fz = (R[2] * dx + U[2] * dy + D[2] * dz) / s;

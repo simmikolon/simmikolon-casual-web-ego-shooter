@@ -238,7 +238,6 @@ export const STURMFESTE: ArenaDef = {
   musicKey: -2,
   boss: 'DER STURMFÜRST',
   bossKind: 'storm',
-  bossTint: [1, 0.93, 0.6],
   falls: [{ x: 30, z: 10, y: 0.5 - WATER_DEPTH, dx: 0, dz: 1, w: 4 }],
   theme: {
     fog: [0.035, 0.042, 0.075],

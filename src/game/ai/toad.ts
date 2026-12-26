@@ -6,10 +6,11 @@
 // an ihrer Stelle.
 import type { Enemy, Glob, Puddle } from '../entities';
 import type { Game } from '../game';
-import type { LightSet, Renderer } from '../../gfx/renderer';
+import type { Camera, LightSet, Renderer } from '../../gfx/renderer';
 import { clamp, lerp, rand } from '../../core/util';
 import { FROST_SLOW, PLAYER_R, S_CHASE, S_RECOVER, S_WINDUP, WHITE } from '../common';
 import { BILE, type EType } from '../data/enemies';
+import { drawGlob } from '../draw/bande';
 import { tmpDir } from './common';
 
 /** Radius von Einschlag und Pfütze – das Mal am Boden zeigt damit, wo die Galle landet */
@@ -276,12 +277,11 @@ export class Toad {
   }
 
   /** Galle im Flug – und am Boden das Mal, wo sie gleich aufschlägt. */
-  drawGlobs(r: Renderer, time: number, rx: number, rz: number): void {
+  drawGlobs(r: Renderer, cam: Camera, time: number, rx: number, rz: number): void {
     const g = this.g;
     const A = g.arena;
     for (const s of this.globs) {
-      const sz = 0.44 + 0.04 * Math.sin(time * 20 + s.tx);
-      r.world.billboard(r.rects['bile' + (Math.floor(time * 12) & 1)], rx, rz, s.x, s.y - sz * 0.5, s.z, sz, sz, WHITE);
+      drawGlob(r, cam, s, time, rx, rz);
       const fy = (A.inLava(s.tx, s.tz) ? A.surfaceAt(s.tx, s.tz) : Math.max(A.groundAt(s.tx, s.tz), g.flood.level)) + 0.03;
       const k = clamp(s.t / s.T, 0, 1);
       const pulse = 0.65 + 0.35 * Math.sin(time * 26);

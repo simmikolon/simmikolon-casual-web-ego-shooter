@@ -1,7 +1,7 @@
 # Neue Gegner bauen
 
 So entstehen die gezeichneten Figuren: die Bande des Turmsturms (Schläger, Schütze, Söldner, Gardist, Brecher), der
-Ghul, der Koloss, der Speier, der Blähling, das Irrlicht, der Häscher, der Wicht, der Feuerteufel, die Blutschwinge, der Wiedergänger, der Schinder, der Glöckner, das Klageweib, der Basilisk, der Alb, der Schemen und das Rippenmaul der Arenen – und so baut man die nächste. Niemand malt hier Einzelbilder: Eine Figur ist eine **Gliederpuppe** mit Skelett, Kleidung und einer Liste von
+Ghul, der Koloss, der Speier, der Blähling, das Irrlicht, der Häscher, der Wicht, der Feuerteufel, die Blutschwinge, der Wiedergänger, der Schinder, der Glöckner, das Klageweib, der Basilisk, der Alb, der Schemen, die Unke, das Rippenmaul und die neun Fürsten der Arenen – und so baut man die nächste. Niemand malt hier Einzelbilder: Eine Figur ist eine **Gliederpuppe** mit Skelett, Kleidung und einer Liste von
 Haltungen. Der Zeichner macht daraus Pixelbilder aus allen Richtungen, rund 500 bis 600 je Figur.
 
 Der Text geht vom Turm aus. Was bei einem Monster für die Arenen anders ist, steht gesammelt in
@@ -42,7 +42,7 @@ wie er steht      wo alles sitzt       Körper + Stoff     eine Richtung        
 | `src/game/ai/gang.ts` | wie er sich verhält (ein Monster der Arenen: eine eigene Datei daneben, etwa `ai/maw.ts`) | je Fernkämpfer eine Methode |
 | `scripts/figur.mjs` | die Werkstatt: `npm run figur` | – |
 
-Bilder entstehen erst, wenn man sie zum ersten Mal sieht (etwa 1 ms, zwei Größen: nah und fern). Eine weitere Figur kostet
+Bilder entstehen erst, wenn man sie zum ersten Mal sieht (etwa 1 bis 2 ms, bei den großen Fürsten 7; zwei Größen: nah und fern). Eine weitere Figur kostet
 beim Start also nichts. Ist der Atlas voll, fliegen die Bilder hinaus und werden bei Bedarf neu gezeichnet.
 
 ## 2 Ablauf
@@ -190,7 +190,7 @@ Fester Aufbau, wie in der Vorlage: Beine, Rumpf, Kopf, Waffe, Arme, Wunden. Die 
 | Name | Richtungen | Bilder | wer |
 | --- | --- | --- | --- |
 | `wache` | 8 | 6: Atmen 0–3, Eigenheiten 4 und 5 | alle |
-| `gehen`, `rennen` | 8 | 8 = ein Schrittpaar, `eight(f)` | alle (beim Schemen `gehen` 64: acht Bilder für jede der acht Richtungen, in die sein Kopf gegen den Leib gedreht sein kann) |
+| `gehen`, `rennen` | 8 | 8 = ein Schrittpaar, `eight(f)` | alle (bei der Unke ist `rennen` ein Satz; beim Schemen `gehen` 64: acht Bilder für jede der acht Richtungen, in die sein Kopf gegen den Leib gedreht sein kann) |
 | `bereit` | 3 | 2 | alle |
 | `treffer` | 8 | 6: rechts, links, Bauch – je Schlag und Erholung | alle |
 | `todR`, `todK`, `todD` | 5 | 9–15: rücklings, in die Knie, herumgerissen | alle; wer einen weglässt, braucht einen eigenen Zweig in `fall()` |
@@ -199,13 +199,17 @@ Fester Aufbau, wie in der Vorlage: Beine, Rumpf, Kopf, Waffe, Arme, Wunden. Die 
 | `seit`, `vor` | 3 | 8 | wer sich im Anschlag bewegt |
 | `zielen`, `feuer`, `laden` | 3 | 4, 4–16, 4–8 | Schusswaffen |
 | `quer`, `schwung`, `todS`, `rolle`, `hut` | | Sonderstücke | Schläger, Gardist, Söldner |
-| `maehen` | 3 | 8: ausholen 0–2, schlagen 3–7 | ein dritter Schlag (Wiedergänger, Schinder; bei Alb und Schemen 14 Bilder: 0–7 ausholen, 8–13 schlagen) |
-| `zerfall`, `haufen`, `aufstehen`, `toben` | 8 | 10, 12, 10, 8 | wer noch einmal aufsteht (Wiedergänger; `toben` auch: der Basilisk, dem das Eisen abplatzt, der Alb, dem die Mütze davonfliegt, und der Schemen, dem die Maske springt). Beim Schemen heißen Auflösen und Wiederkommen `zerfall` (64, wie `gehen`) und `aufstehen` (8) |
+| `maehen` | 3 | 8: ausholen 0–2, schlagen 3–7 | ein dritter Schlag (Wiedergänger, Schinder; bei Alb, Schemen und Unke 14 Bilder: 0–7 ausholen, 8–13 schlagen) |
+| `zerfall`, `haufen`, `aufstehen`, `toben` | 8 | 10, 12, 10, 8 | wer noch einmal aufsteht (Wiedergänger; `toben` auch: der Basilisk, dem das Eisen abplatzt, der Alb, dem die Mütze davonfliegt, der Schemen, dem die Maske springt, die Unke, der die Krone abreißt, und der Fürst, dem das Horn bricht). Beim Schemen heißen Auflösen und Wiederkommen `zerfall` (64, wie `gehen`) und `aufstehen` (8), beim Fürsten `zerfall` (8) und `aufstehen` (10); sein `haufen` (3 Richtungen, 18 Bilder) ist das Erscheinen aus dem Boden |
 | `schleuder`, `drehung`, `wurf`, `ziehen`, `einholen` | 8, 8, 5, 8, 5 | 8, 5, 3, 8, 6 | wer etwas an einer Leine wirft und wieder einholt (Schinder) |
 | `sitz` | 8 | 8: hinfallen 0–1, dasitzen 2–5, aufstehen 6–7 | wen es auf den Hosenboden setzt (Schinder) |
-| `taumel` | 8 | 8 | wer die Fassung verliert (Blutschwinge, Glöckner mit der Glocke über dem Kopf, Klageweib ohne Schleier, Basilisk mit gebrochenem Blick, geblendeter Alb, Schemen mit verrutschter Maske) |
+| `taumel` | 8 | 8 | wer die Fassung verliert (Blutschwinge, Glöckner mit der Glocke über dem Kopf, Klageweib ohne Schleier, Basilisk mit gebrochenem Blick, geblendeter Alb, Schemen mit verrutschter Maske, Unke, die ihren Bauch zeigt) |
 | `wirbel` | 8 | 6–8 | wer sich beim Umkehren einmal herumwirft (Feuerteufel, Blutschwinge, Wiedergänger, Schinder, Klageweib, Basilisk; der Alb wickelt sich so in seinen Mantel) |
-| `flucht` | 8 | 16: 0–7 Spieler links, 8–15 rechts | wer wegrennt und zurückschaut (Feuerteufel, Glöckner, Klageweib, Basilisk, Alb) |
+| `flucht` | 8 | 16: 0–7 Spieler links, 8–15 rechts | wer wegrennt und zurückschaut (Feuerteufel, Glöckner, Klageweib, Basilisk, Alb, Fürst) |
+| `ruf` | 3 | 16: anheben 0–7, halten 8–15 | wer etwas vom Himmel holt (Fürst) |
+
+Eine Figur in mehreren Gestalten (Schemen: drei Masken, Fürst: neun Arenen) hat jede Bewegung so oft hintereinander, wie es Gestalten gibt: das letzte Argument von
+`new Figur(…)`, dazu eine Funktion wie `ninefold`. Bild n der Gestalt j ist dann `j * F.span(move) + n`; in `Body` steht sie als `face`.
 
 Acht Richtungen für alles, was man von hinten sieht; drei für alles, wobei er den Spieler ansieht; fünf (gespiegelt) für
 Stürze. Eine neue Art Bewegung bekommt einen Namen in `MoveName` (`figur.ts`).
@@ -524,6 +528,31 @@ Jeder davon hat schon einmal Zeit gekostet:
   ihn haben will: Was nah vor einem leuchtet, wird im Spiel gut doppelt so hell. Und jeden Ersatz in der dunkelsten Arena neben dem Alten filmen.
 - **Drei Spieluhren sind Lärm.** Alle Schemen tanzen und spielen nach derselben Uhr (`g.time`), und jeder Schlag erklingt nur einmal (`chimed`), so laut wie der nächste
   von ihnen. So darf ein Klang auch dann leise mitlaufen, wenn viele da sind.
+- **Leuchtfarben halb so hell.** Die Galle der Unke war auf dem Bogen eine schöne Kugel mit Licht und Schatten und im Spiel eine türkise Scheibe: Was mit `emi()` gemalt ist,
+  wird dort gut doppelt so hell und läuft in die Sättigung. Alle Stufen halbieren, bis auf dem Bogen auch die hellste noch nach etwas aussieht; dann bleibt das Gesicht
+  darin zu sehen.
+- **Was gebogen wird, muss alles mit.** `Puppet.warp` biegt Ellipsoide und Glieder, aber keine gedrehten Körper (`lathe`): Die Krone blieb in der Luft stehen, als der Kopf
+  platt wurde. Solche Teile erst nach dem Biegen zeichnen, an der Stelle, an die `warp` sie geschoben hätte.
+- **Ein offenes Maul sieht nach innen.** Legt sie den Kopf in den Nacken, liegt hinter dem Rachen ihr eigener Bauch und schaut heraus. Den Leib im Bereich des Mauls
+  wegschneiden (`free` in `unke.ts`).
+- **Ein Angriff darf dem Spieler den Rücken zeigen,** wenn der Rücken etwas zu sagen hat. Wer flieht und dann erst wenden muss, um zu warnen, warnt zu spät; bei der Unke
+  glühen die Waben sofort, und zugleich kommen die Bilder von hinten endlich vor.
+- **Große brauchen eine große Leinwand – und nur sie.** Mit `p.big = true` zeichnet `Puppet` auf 320 × 284 statt 224 × 184 Punkten. Die Leinwand für alle zu
+  vergrößern, änderte auch die Bilder der anderen: Was bei denen bisher am Rand abgeschnitten war, tauchte plötzlich auf. Dazu `p.coarse` für dicke Glieder in
+  weiteren Schritten (spart etwa ein Zehntel der Zeit), und `p.floor` für alles, was in der Erde steckt.
+- **Neun Gestalten sind vierzehntausend Bilder.** `pruefen` und `liste` nehmen bei mehr als vier Gestalten von jeder Haltung nur eine, reihum eine andere. Ansehen muss
+  man trotzdem alle neun, in derselben Haltung nebeneinander.
+- **Was fliegt, wird in Punkten je Bild gerechnet.** `toss` nimmt die Geschwindigkeit so, wie sie ist, ohne Maßstab der Figur. Wer dort noch einmal mit `K` malnimmt,
+  schießt alles aus dem Bild.
+- **Rund und einfarbig ist ein Luftballon.** Der Bauch, die Knie und die Stümpfe des gesprengten Fürsten waren saubere Kugeln in Rot und Violett, und die Explosion sah aus wie ein
+  Kindergeburtstag. Fleisch ist fleckig (`raw`), der Rand gerissen, Knochen stehen heraus, und etwas hängt. Dasselbe beim Gesicht, das ihn verschluckt hat:
+  Erst seit hinten Fetzen dranhängen, ist es kein Ball mehr.
+- **Hohle Schalen schneidet `clip`.** `warp` hält Ellipsoide rund; ein Gesicht ohne Hinterkopf entsteht, wenn man die hintere Hälfte wegschneidet und die Rückseite innen eigens ausmalt.
+- **Auch die letzte Stelle hinter dem Komma zählt.** `Math.sqrt(x*x + …)` statt `Math.hypot` im gemeinsamen Zeichner, und fünf fremde Figuren hatten an einzelnen Punkten eine andere Farbe.
+  Nach jedem Griff in `puppe.ts` oder `figur.ts` also `pruefen` für alle.
+- **Ein Geschoss hat die Farbe dessen, der es wirft.** Türkise Flüche warfen violettes Licht an die Hauswand, weil Schein, Funken und Aufprall ihre Farben noch aus der alten Tabelle nahmen.
+  Bei den Fürsten kommt jetzt alles aus `SHINE`. Und das Gesicht darin nur so hell malen, dass man es im Spiel noch sieht: Reif brauchte eine Stufe weniger als Glut.
+- **Die Arme gehören zum Gang.** Beide Pranken nach vorn gestreckt, und der Teufel wurde zum Schlafwandler. Eine lockt, eine hängt und schwingt mit: Jetzt schleicht er.
 - **Zwei Drehungen, eine Richtung.** Erst kreist der Haken über dem Kopf, dann dreht sich der ganze Kerl. Läuft das eine links- und das andere
   rechtsherum, ist der Schwung weg, obwohl jedes Bild für sich stimmt. Nebeneinander im Film ansehen.
 
@@ -539,7 +568,7 @@ Jeder davon hat schon einmal Zeit gekostet:
 - [ ] für ein Monster der Arenen umgekehrt: erst alles einbauen, *ohne* es in `rules/arena.ts` und `SQUADS` einzutragen. Dann muss der
       ganze Rauchtest „ok“ sein. Danach eintragen; abweichen dürfen nur noch `sim-*` und `bild-*` der Arenen
 - [ ] `npm run figur -- blick <typ>`: Kommt im Kampf auch vor, was gezeichnet ist?
-- [ ] Szenario in `scripts/szenarien/` (Muster: `rippenmaul.mjs`, `ghul.mjs`, `koloss.mjs`, `speier.mjs`, `blaehling.mjs`, `irrlicht.mjs`, `haescher-bild.mjs`, `wicht.mjs`, `feuerteufel-bild.mjs`, `blutschwinge-bild.mjs`, `wiedergaenger-bild.mjs`, `schinder-bild.mjs`, `gloeckner-bild.mjs`, `klageweib-bild.mjs`, `basilisk-bild.mjs`, `alb-bild.mjs`, `schemen-bild.mjs`): Regel, Lücke, betäubt mitten im Angriff, jeder Tod, Zoo
+- [ ] Szenario in `scripts/szenarien/` (Muster: `rippenmaul.mjs`, `ghul.mjs`, `koloss.mjs`, `speier.mjs`, `blaehling.mjs`, `irrlicht.mjs`, `haescher-bild.mjs`, `wicht.mjs`, `feuerteufel-bild.mjs`, `blutschwinge-bild.mjs`, `wiedergaenger-bild.mjs`, `schinder-bild.mjs`, `gloeckner-bild.mjs`, `klageweib-bild.mjs`, `basilisk-bild.mjs`, `alb-bild.mjs`, `schemen-bild.mjs`, `unke-bild.mjs`, `fuerst-bild.mjs`): Regel, Lücke, betäubt mitten im Angriff, jeder Tod, Zoo
 - [ ] README ergänzt
 - [ ] einmal selbst gespielt und **gehört**: `?modus=turm&etage=0`
 
@@ -574,7 +603,7 @@ Jeder davon hat schon einmal Zeit gekostet:
   | `dev/sim.ts` | was die Auswertung über seine Regel wissen soll |
 
   Vorzeichen „Morsch“ (`brood.ts` und `rules/arena.ts`): Wer viel aushält, steht dort neben Koloss und Schinder.
-- **Einen alten Gegner ersetzen** (Muster: der Ghul, `art/ghul.ts`, Typ `grunt`, der Koloss, `art/koloss.ts`, Typ `brute`, der Speier, `art/speier.ts`, Typ `spitter`, der Blähling, `art/blaehling.ts`, Typ `bloater`, das Irrlicht, `art/irrlicht.ts`, Typ `skull`, der Häscher, `art/haescher.ts`, Typ `leaper`, der Wicht, `art/wicht.ts`, Typ `imp`, der Feuerteufel, `art/feuerteufel.ts`, Typ `pyro`, die Blutschwinge, `art/blutschwinge.ts`, Typ `bat`, der Wiedergänger, `art/wiedergaenger.ts`, Typ `revenant`, der Schinder, `art/schinder.ts`, Typ `flayer`, der Glöckner, `art/gloeckner.ts`, Typ `ringer`, das Klageweib, `art/klageweib.ts`, Typ `banshee`, der Basilisk, `art/basilisk.ts`, Typ `basilisk`, der Alb, `art/alb.ts`, Typ `alb`, und der Schemen, `art/schemen.ts`, Typ `wraith`). Viele Arten der Brut haben noch feste Bilder aus
+- **Einen alten Gegner ersetzen** (Muster: der Ghul, `art/ghul.ts`, Typ `grunt`, der Koloss, `art/koloss.ts`, Typ `brute`, der Speier, `art/speier.ts`, Typ `spitter`, der Blähling, `art/blaehling.ts`, Typ `bloater`, das Irrlicht, `art/irrlicht.ts`, Typ `skull`, der Häscher, `art/haescher.ts`, Typ `leaper`, der Wicht, `art/wicht.ts`, Typ `imp`, der Feuerteufel, `art/feuerteufel.ts`, Typ `pyro`, die Blutschwinge, `art/blutschwinge.ts`, Typ `bat`, der Wiedergänger, `art/wiedergaenger.ts`, Typ `revenant`, der Schinder, `art/schinder.ts`, Typ `flayer`, der Glöckner, `art/gloeckner.ts`, Typ `ringer`, das Klageweib, `art/klageweib.ts`, Typ `banshee`, der Basilisk, `art/basilisk.ts`, Typ `basilisk`, der Alb, `art/alb.ts`, Typ `alb`, der Schemen, `art/schemen.ts`, Typ `wraith`, und die Unke, `art/unke.ts`, Typ `toad`). Viele Arten der Brut haben noch feste Bilder aus
   `art/sprites.ts`. Wer nur ihr Aussehen erneuern will, lässt Typ, Zahlen und Verhalten stehen und tauscht das Bild:
 
   1. In `ENEMIES` `drawn: true`, `frames: ['', '']`, `attack: ''` und die Blutfarbe `gore` (sie färbt auch das Licht beim Erscheinen,

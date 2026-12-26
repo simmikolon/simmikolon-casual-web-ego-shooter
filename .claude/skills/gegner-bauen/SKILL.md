@@ -25,7 +25,9 @@ Fallstricke. Diese Datei sagt nur, wie du dabei arbeitest.
    schwebt, wehendes Haar, Schleier und Hemd, zerfließt, Geschoss ist das eigene Gesicht: `klageweib.ts`;
    Schlange ohne Glieder, der Leib ist ein Weg, starrt, wird zu Stein: `basilisk.ts`;
    verbirgt sich, weiter Mantel an den Armen mit Himmel darin, drei Hiebe, löst sich auf: `alb.ts`;
-   Kostüm ohne jemanden darin, drei Gesichter (jede Bewegung dreimal), dreht den Leib unter der Maske, zerfällt in Flicken: `schemen.ts`).
+   Kostüm ohne jemanden darin, drei Gesichter (jede Bewegung dreimal), dreht den Leib unter der Maske, zerfällt in Flicken: `schemen.ts`;
+   hockt und hüpft, Hände statt Pfoten, Brut auf dem Rücken, speit auch rückwärts: `unke.ts`;
+   Endgegner, doppelt so groß, Hufe, Schleppe, Ketten, ein Leib in neun Gestalten, fünf aufwendige Tode: `fuerst.ts`).
 3. **Anlegen:** `npm run figur -- neu <datei> <kennung>`, dann umziehen und bewegen.
 4. **Nach jedem Schritt ansehen.** `npm run figur -- bogen <kennung> …` erzeugt PNGs in `figur-out/`: mit Read öffnen und
    wirklich prüfen, von vorn, seitlich, hinten und mit `--fern`. GIFs kannst du nicht als Bewegung sehen; nimm die Bögen.

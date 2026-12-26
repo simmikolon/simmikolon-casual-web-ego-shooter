@@ -9,7 +9,7 @@ import { params } from '../params';
 import { armTest, testBrood, testCore, testWave } from './switches';
 
 /** Wer im Zoo was vorführt */
-const STAGE: Record<string, { type: 'thug' | 'gunner' | 'merc' | 'trooper' | 'heavy' | 'grunt' | 'brute' | 'maw' | 'spitter' | 'bloater' | 'skull' | 'leaper' | 'imp' | 'pyro' | 'bat' | 'revenant' | 'flayer' | 'ringer' | 'banshee' | 'basilisk' | 'alb' | 'wraith'; back: MoveName[]; front: MoveName[] }> = {
+const STAGE: Record<string, { type: 'thug' | 'gunner' | 'merc' | 'trooper' | 'heavy' | 'grunt' | 'brute' | 'maw' | 'spitter' | 'bloater' | 'skull' | 'leaper' | 'imp' | 'pyro' | 'bat' | 'revenant' | 'flayer' | 'ringer' | 'banshee' | 'basilisk' | 'alb' | 'wraith' | 'toad' | 'lord'; back: MoveName[]; front: MoveName[] }> = {
   schuetze: { type: 'gunner', back: ['wache', 'gehen', 'rennen', 'seit', 'vor'], front: ['feuer', 'treffer', 'todR', 'todK', 'todD', 'todX'] },
   schlaeger: { type: 'thug', back: ['wache', 'gehen', 'rennen'], front: ['hoch', 'quer', 'treffer', 'todR', 'todS', 'todD', 'todX'] },
   soeldner: { type: 'merc', back: ['wache', 'gehen', 'rennen', 'vor'], front: ['feuer', 'hoch', 'treffer', 'todK', 'todR', 'todD', 'todX'] },
@@ -32,6 +32,8 @@ const STAGE: Record<string, { type: 'thug' | 'gunner' | 'merc' | 'trooper' | 'he
   basilisk: { type: 'basilisk', back: ['wache', 'bereit', 'gehen', 'rennen', 'seit', 'flucht', 'wirbel', 'taumel', 'treffer'], front: ['hoch', 'quer', 'toben', 'todM', 'todK', 'todR', 'todS', 'todD', 'todX'] },
   alb: { type: 'alb', back: ['wache', 'bereit', 'gehen', 'rennen', 'seit', 'flucht', 'wirbel', 'taumel', 'treffer'], front: ['hoch', 'quer', 'maehen', 'toben', 'todM', 'todK', 'todR', 'todS', 'todD', 'todX'] },
   schemen: { type: 'wraith', back: ['wache', 'bereit', 'gehen', 'rennen', 'zerfall', 'taumel', 'treffer'], front: ['hoch', 'quer', 'maehen', 'toben', 'todM', 'todK', 'todR', 'todS', 'todD', 'todX'] },
+  fuerst: { type: 'lord', back: ['wache', 'gehen', 'rennen', 'seit', 'flucht', 'zerfall', 'treffer'], front: ['haufen', 'hoch', 'quer', 'maehen', 'ruf', 'toben', 'todR', 'todK', 'todD', 'todM', 'todX'] },
+  unke: { type: 'toad', back: ['wache', 'bereit', 'gehen', 'rennen', 'seit', 'taumel', 'treffer'], front: ['hoch', 'quer', 'maehen', 'toben', 'todM', 'todK', 'todR', 'todS', 'todD', 'todX'] },
 };
 
 export function fillZoo(g: Game): void {
@@ -53,14 +55,14 @@ export function fillZoo(g: Game): void {
     // ?zoo=bande: die Besatzung des Turms – alle fünf im Lauf, davor dieselben im Anschlag
     (['thug', 'gunner', 'merc', 'trooper', 'heavy', 'thug', 'gunner', 'merc', 'trooper', 'heavy'] as const).forEach((t, i) => g.brood.spawn(t, s.x + ((i % 5) - 2) * (i > 4 ? 1.5 : 1.9), s.z - (i > 4 ? 3.7 : 5.8)));
   } else if (params.get('zoo')! in STAGE) {
-    // ?zoo=schuetze, schlaeger, soeldner, gardist, brecher, ghul, koloss, rippenmaul, speier, blaehling, irrlicht, haescher, wicht, feuerteufel, blutschwinge, wiedergaenger, schinder, gloeckner, klageweib, basilisk, alb, schemen: einer von ihnen führt alles vor, was er kann – hinten Wache und Gang, vorn Schlag oder Feuer, Treffer und seine Tode
+    // ?zoo=schuetze, schlaeger, soeldner, gardist, brecher, ghul, koloss, rippenmaul, speier, blaehling, irrlicht, haescher, wicht, feuerteufel, blutschwinge, wiedergaenger, schinder, gloeckner, klageweib, basilisk, alb, schemen, unke, fuerst: einer von ihnen führt alles vor, was er kann – hinten Wache und Gang, vorn Schlag oder Feuer, Treffer und seine Tode
     const { type, back, front } = STAGE[params.get('zoo')!];
-    // (Rippenmaul, Koloss, Speier, Blähling und Häscher brauchen mehr Platz: Hörner und lange Arme, der Stein, die Flügel, der Bauch, vier Beine, und am meisten der Schinder mit seinem Haken und der Glöckner, wenn sein Dach zerbricht, und das Klageweib mit seinem Haar, und der Basilisk, wenn er lang ausgestreckt gleitet, und der Alb mit seinem Mantel, und der Schemen, wenn seine Handschuhe davonfliegen; Irrlicht und Wicht sind klein und stehen näher)
-    const wide = (type === 'skull' || type === 'imp' ? 5.4 : type === 'maw' ? 6.9 : type === 'brute' || type === 'spitter' || type === 'bloater' || type === 'leaper' ? 7.4 : type === 'flayer' || type === 'ringer' || type === 'banshee' ? 7.8 : type === 'basilisk' || type === 'alb' || type === 'wraith' ? 8.6 : 6.5) / (front.length - 1);
+    // (Rippenmaul, Koloss, Speier, Blähling und Häscher brauchen mehr Platz: Hörner und lange Arme, der Stein, die Flügel, der Bauch, vier Beine, und am meisten der Schinder mit seinem Haken und der Glöckner, wenn sein Dach zerbricht, und das Klageweib mit seinem Haar, und der Basilisk, wenn er lang ausgestreckt gleitet, und der Alb mit seinem Mantel, und der Schemen, wenn seine Handschuhe davonfliegen, und die Unke, breit wie sie ist; Irrlicht und Wicht sind klein und stehen näher)
+    const wide = (type === 'skull' || type === 'imp' ? 5.4 : type === 'maw' ? 6.9 : type === 'brute' || type === 'spitter' || type === 'bloater' || type === 'leaper' ? 7.4 : type === 'flayer' || type === 'ringer' || type === 'banshee' ? 7.8 : type === 'lord' ? 15 : type === 'basilisk' || type === 'alb' || type === 'wraith' || type === 'toad' ? 8.6 : 6.5) / (front.length - 1);
     [...back, ...front].forEach((m, i) => {
       const hind = i < back.length;
       const n = hind ? i - (back.length - 1) / 2 : i - back.length - (front.length - 1) / 2;
-      const e = g.brood.spawn(type, s.x + n * (hind ? wide * (type === 'pyro' || type === 'bat' ? 1.4 : type === 'flayer' || type === 'ringer' || type === 'banshee' || type === 'basilisk' || type === 'alb' || type === 'wraith' ? 1.35 : 1.7) : wide), s.z - (hind ? 5.6 : 3.9) - (type === 'flayer' || type === 'ringer' || type === 'banshee' || type === 'basilisk' || type === 'alb' || type === 'wraith' ? (hind ? 1.5 : 0.5) : type === 'heavy' ? 0.5 : type === 'brute' || type === 'spitter' || type === 'bloater' ? 0.4 : type === 'skull' || type === 'imp' ? -0.7 : 0));
+      const e = g.brood.spawn(type, s.x + n * (hind ? wide * (type === 'pyro' || type === 'bat' ? 1.4 : type === 'flayer' || type === 'ringer' || type === 'banshee' || type === 'basilisk' || type === 'alb' || type === 'wraith' || type === 'toad' ? 1.35 : 1.7) : wide), s.z - (hind ? 5.6 : 3.9) - (type === 'lord' ? (hind ? 3.4 : 1.6) : type === 'flayer' || type === 'ringer' || type === 'banshee' || type === 'basilisk' || type === 'alb' || type === 'wraith' || type === 'toad' ? (hind ? 1.5 : 0.5) : type === 'heavy' ? 0.5 : type === 'brute' || type === 'spitter' || type === 'bloater' ? 0.4 : type === 'skull' || type === 'imp' ? -0.7 : 0));
       figureOf(e).demo = m;
       e.seed = i * 0.4;
       // (der Alb zeigt sich fürs Bild: sonst sähe man zwanzigmal nichts)
