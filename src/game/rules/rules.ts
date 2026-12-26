@@ -94,6 +94,11 @@ export abstract class Rules {
   /** Wo sie antritt. Ist gerade keine Stelle recht: null, dann wartet der Nachschub – mit `force` nimmt sie irgendeine. */
   abstract entry(force: boolean): Spot | null;
 
+  /** Tritt ein großes Rudel auf zwei Stellen verteilt an? */
+  readonly splitPacks: boolean = false;
+  /** So locker steht ein Rudel, wenn es antritt (Schritte um seine Mitte) */
+  readonly packSpread: number = 0.3;
+
   /** Ist hier alles getan? Dann lädt die Hauptschleife, was danach kommt. */
   get done(): boolean {
     return false;

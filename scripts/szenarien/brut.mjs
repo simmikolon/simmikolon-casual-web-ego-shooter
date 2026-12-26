@@ -1,7 +1,7 @@
 // Die neue Brut (Grauen, Wichte, Schwarm) und die Balance von Pforten und Zorn: je Sippe ein Trupp
 // neben dem Spieler mit Bot; Labor im Alarm mit Schwarm, Klageweibern, Feuerteufeln, Schinder (Strahl,
 // Schranken, Tanks); Hölle im Funkensturm mit Schwarm und Wichten; Raketen gegen Klageschreie; später
-// Zorn (Schaden und Heilung jenseits des Knicks); Pforten als Front, im Übergang und als Zange.
+// Zorn (Schaden und Heilung jenseits des Knicks); Pforten als schmaler, weiterer und voller Fächer.
 const L = (p) => `lab.${p}|${p}`;
 const W = ['foot.risen|risen', 'shots.wailsShot|wailsShot', 'flayer.hits|hookHits', 'basilisk.broken|gazesBroken', 'pyro.thrown|ballsThrown', 'pyro.hits|ballHits', 'pyro.kills|ballKills', 'bat.dives|stoopsMade', 'bat.bites|stoopBites', 'bat.shotDown|stoopsShot', 'brood.ownGoals|ownGoals', 'wrath', 'lord.kills|bossKills', 'hp', L('laserHits'), L('laserKills'), L('beamHits'), L('tankBursts'), 'hell.ignitions|ignitions'];
 

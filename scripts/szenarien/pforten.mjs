@@ -1,4 +1,4 @@
-// Brutpforten: eine, zwei, drei; Front und Zange; der Spieler rückt einer zu nahe oder läuft davon; zu Fuß
+// Brutpforten: zwei, drei, vier; schmaler und weiter Fächer; der Spieler rückt einer zu nahe oder läuft davon; zu Fuß
 // unerreichbar (dann zählt der Weg durch die Luft); keine Zelle im rechten Abstand; Antritt erzwungen,
 // obwohl keine recht liegt; im abgeriegelten Labor; der Schwarm von oben.
 const R = '(g.rifts.list ?? g.rifts)';

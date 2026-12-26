@@ -567,6 +567,8 @@ export interface Rift {
   far: number;
   /** > 0: eben ist hier etwas herausgetreten (für Radar und Funken) */
   glow: number;
+  /** der wievielte Auftritt hier zuletzt war – die mit dem ältesten ist als Nächste dran */
+  used: number;
   /** Der Spieler war zu Fuß nicht zu erreichen, als sie gesetzt wurde: ihr Abstand zählt durch die Luft */
   loose: boolean;
 }

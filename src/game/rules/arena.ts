@@ -134,6 +134,10 @@ export class ArenaRules extends Rules {
     for (let i = 0; i < n; i++) D.spawnPack('brute', 1, this.entry(true)!);
   }
 
+  // (die Brut soll nicht als Klumpen aus einem Punkt quellen)
+  override readonly splitPacks = true;
+  override readonly packSpread = 1.2;
+
   entry(force: boolean): Spot | null {
     return this.g.rifts.entry(force);
   }
