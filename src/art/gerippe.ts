@@ -733,10 +733,12 @@ function gun(p: Puppet, { m: G, o: g }: Place, q: Pose, apart: boolean): V3 {
       const r = Math.hypot(t.x, t.y),
         a = Math.atan2(t.y, t.x);
       if (t.nz > 0.7) {
-        if (r < 2.6) return q.fire ? 0xffd488 : VOID;
-        // Zacken ringsum: Von vorn sieht man in ein Maul. Es ist ausgeglüht – und nach ein paar Schüssen glüht es wieder
-        if (zig((a / Math.PI) * 5) < (r - 2.6) * 0.8 - 0.75) return GUN[1];
-        return hot > 0.1 && r < 3.4 + hot ? EYE[hot > 0.6 ? 4 : hot > 0.3 ? 3 : 1] : RUST[t.y > 0.8 ? 5 : 4];
+        if (r < 2.4) return q.fire ? 0xffd488 : VOID;
+        // ein heller Ring um ein schwarzes Loch, nur außen ein paar Scharten: So erkennt man die Mündung auch, wenn sie auf einen zeigt. Sie ist
+        // ausgeglüht – und nach ein paar Schüssen glüht sie wieder
+        if (r > 4.1 && zig((a / Math.PI) * 3.5 + 0.3) < -0.45) return RUST[1];
+        if (hot > 0.1 && r < 3.2 + 1.3 * hot) return EYE[hot > 0.6 ? 4 : hot > 0.3 ? 3 : 2];
+        return RUST[t.y > -1.6 ? 5 : 4];
       }
       if (zig((a / Math.PI) * 5) < -0.2 && t.z > -0.6) t.l -= 0.34;
       else t.l += 0.12;
