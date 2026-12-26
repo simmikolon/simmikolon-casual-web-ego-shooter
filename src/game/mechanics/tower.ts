@@ -22,9 +22,10 @@ import type { Game } from '../game';
 import type { LightSet, Renderer, RGB } from '../../gfx/renderer';
 import { rand } from '../../core/util';
 import { INTRO_TIME, S_CHASE, S_DYING, WHITE } from '../common';
-import { FLOORS } from '../tower';
+import { above, FLOORS } from '../tower';
 import type { EType } from '../data/enemies';
 import { Basin } from './pool';
+import { PINK, Rescue } from './rettung';
 import { Train } from './zug';
 
 /** so lange dauert die Fahrt nach oben (s) */
@@ -119,6 +120,8 @@ export class Tower {
   readonly basin: Basin;
   /** der Zug, mit dem es weitergeht, und sein Signal (tut nichts, wo keiner fährt) */
   readonly train: Train;
+  /** die Geisel, die zu befreien ist, und ihr Boot (tut nichts, wo es keine gibt) */
+  readonly rescue: Rescue;
   /** so lange brennt jeder Strahl der Sonne über dem Tor schon (s; 0 = noch nicht) */
   private rays: number[] = [];
   /** 0..1: so weit sind die Leuchten der Etage erloschen */
@@ -141,11 +144,12 @@ export class Tower {
   ) {
     this.basin = new Basin(g, () => this.entry(true));
     this.train = new Train(g, () => this.entry(true));
+    this.rescue = new Rescue(g, () => this.entry(true), found);
   }
 
-  /** Ist dies die oberste Etage? */
+  /** Ist dies die oberste Etage – oder ein Einsatz für sich? Dann ist man danach am Ziel. */
   get last(): boolean {
-    return this.floor.no >= FLOORS[FLOORS.length - 1].tower!.no;
+    return above(FLOORS.findIndex((f) => f.tower === this.floor)) < 0;
   }
 
   /** Das Schloss, an dem man gerade mit jedem Abschuss arbeitet */
@@ -159,6 +163,7 @@ export class Tower {
     if (this.levers) return this.lever;
     if (this.basin.work) return this.basin.work.def;
     if (this.train.goal) return this.train.goal;
+    if (this.rescue.goal) return this.rescue.goal;
     if (this.card || !this.keyed) return this.card;
     // (vor die Tür: solange sie zu ist, führt kein Weg in sie hinein)
     const d = this.nearest(this.keyed);
@@ -245,6 +250,8 @@ export class Tower {
       if (def.levers) this.rays = def.levers.at.map(() => 0);
     }
     this.train.init((x, z) => this.doorNear(x, z));
+    this.rescue.init();
+    if (f.gift) this.found(f.gift.x, f.gift.z);
     this.post(f.posts);
   }
 
@@ -286,7 +293,7 @@ export class Tower {
     this.alarm = false;
     g.banner = 'WELLE ' + n + ' ÜBERSTANDEN';
     g.bannerCol = OPEN;
-    g.bannerSub = of - n === 1 ? 'NOCH EINE - DANN IST DER AUFZUG FREI' : 'NOCH ' + (of - n) + ' BIS ZUM AUFZUG';
+    g.bannerSub = this.rescue.def ? 'WEITER - ' + this.rescue.def.name + ' WARTET' : of - n === 1 ? 'NOCH EINE - DANN IST DER AUFZUG FREI' : 'NOCH ' + (of - n) + ' BIS ZUM AUFZUG';
     g.bannerSubCol = WHITE;
     g.bannerT = 4;
     g.sfx.waveDone();
@@ -296,11 +303,13 @@ export class Tower {
       byFuse = this.locks.find((l) => !l.open && l.def.fuse?.after === n),
       byLever = this.locks.find((l) => !l.open && l.def.levers?.after === n),
       byValve = this.locks.find((l) => !l.open && l.def.valve?.after === n),
-      byTrain = this.locks.find((l) => !l.open && l.def.train?.after === n);
+      byTrain = this.locks.find((l) => !l.open && l.def.train?.after === n),
+      byRescue = this.locks.find((l) => !l.open && l.def.rescue?.after === n);
     if (byFuse) this.powerCut(byFuse);
     if (byLever) this.leverStart(byLever);
     if (byValve) this.basin.start(byValve);
     if (byTrain) this.train.start(byTrain);
+    if (byRescue) this.rescue.start(byRescue);
     if (byWave) {
       this.unlock(byWave);
       g.bannerSub = byWave.def.name + ' IST OFFEN';
@@ -554,10 +563,10 @@ export class Tower {
     for (const l of this.locks) {
       if (l.open || !l.doors.some((d) => g.doors.at(d, g.x, g.z, HINT_NEAR))) continue;
       const left = (l.def.kills ?? 0) - this.kills;
-      wait(l.def.kills !== undefined ? (left === 1 ? 'VERRIEGELT - NOCH EIN ABSCHUSS' : 'VERRIEGELT - NOCH ' + left + ' ABSCHÜSSE') : l.def.card !== undefined ? 'VERRIEGELT - SCHLÜSSELKARTE FEHLT' : l.def.fuse ? (this.fuse ? 'KEIN STROM - ERST DIE SICHERUNGEN' : 'VERRIEGELT - ERST WELLE ' + l.def.fuse.after + ' ÜBERSTEHEN') : l.def.levers ? (this.levers ? 'DAS TOR BRAUCHT ALLE DREI LICHTER' : 'VERRIEGELT - ERST WELLE ' + l.def.levers.after + ' ÜBERSTEHEN') : l.def.valve ? (this.basin.work ? 'ERST DAS BECKEN LEEREN - ZUM VENTIL' : 'VERRIEGELT - ERST WELLE ' + l.def.valve.after + ' ÜBERSTEHEN') : l.def.train ? (this.train.phase === 'signal' ? 'SIGNAL AUF HALT - ERST ZUM STELLWERK' : 'VERRIEGELT - ERST WELLE ' + l.def.train.after + ' ÜBERSTEHEN') : 'VERRIEGELT - ERST WELLE ' + l.def.wave + ' ÜBERSTEHEN');
+      wait(l.def.kills !== undefined ? (left === 1 ? 'VERRIEGELT - NOCH EIN ABSCHUSS' : 'VERRIEGELT - NOCH ' + left + ' ABSCHÜSSE') : l.def.card !== undefined ? 'VERRIEGELT - SCHLÜSSELKARTE FEHLT' : l.def.fuse ? (this.fuse ? 'KEIN STROM - ERST DIE SICHERUNGEN' : 'VERRIEGELT - ERST WELLE ' + l.def.fuse.after + ' ÜBERSTEHEN') : l.def.levers ? (this.levers ? 'DAS TOR BRAUCHT ALLE DREI LICHTER' : 'VERRIEGELT - ERST WELLE ' + l.def.levers.after + ' ÜBERSTEHEN') : l.def.valve ? (this.basin.work ? 'ERST DAS BECKEN LEEREN - ZUM VENTIL' : 'VERRIEGELT - ERST WELLE ' + l.def.valve.after + ' ÜBERSTEHEN') : l.def.train ? (this.train.phase === 'signal' ? 'SIGNAL AUF HALT - ERST ZUM STELLWERK' : 'VERRIEGELT - ERST WELLE ' + l.def.train.after + ' ÜBERSTEHEN') : l.def.rescue ? 'NICHT OHNE ' + l.def.rescue.name + '!' : 'VERRIEGELT - ERST WELLE ' + l.def.wave + ' ÜBERSTEHEN');
       return;
     }
-    if (this.exitDoor?.locked && !this.secured && g.doors.at(this.exitDoor, g.x, g.z, HINT_NEAR)) wait('AUFZUG VERRIEGELT - ERST DIE ETAGE SICHERN');
+    if (this.exitDoor?.locked && !this.secured && g.doors.at(this.exitDoor, g.x, g.z, HINT_NEAR)) wait(this.rescue.def ? 'ERST DEN KAI FREIKÄMPFEN' : 'AUFZUG VERRIEGELT - ERST DIE ETAGE SICHERN');
   }
 
   /** Steht dieser Punkt in der Kabine des Aufzugs nach oben? */
@@ -604,6 +613,7 @@ export class Tower {
       n++;
       if (Math.random() * n < 1) pick = p;
     }
+    if (f.near) pick = this.close(f.near);
     const at = pick ?? (force ? far : null);
     if (!at) return null;
     // ein paar Schritte im Treppenhaus verteilt, damit sie nicht ineinander stehen
@@ -615,19 +625,46 @@ export class Tower {
     return { x: at.x, z: at.z };
   }
 
+  /**
+   * Auf langen Karten (FloorDef.near): einer der Eingänge, die zu Fuß höchstens so weit weg sind – oder, wenn keiner davon taugt,
+   * der nächste, den man gerade nicht sieht.
+   */
+  private close(reach: number): { x: number; z: number } | null {
+    const g = this.g;
+    const A = g.arena;
+    let pick: { x: number; z: number } | null = null,
+      next: { x: number; z: number } | null = null;
+    let n = 0,
+      bd = 1e9;
+    for (const p of this.floor.entries) {
+      if (!A.reachable(p.x, p.z) || Math.hypot(p.x - g.x, p.z - g.z) < ENTRY_NEAR || A.los(p.x, p.z, g.x, g.z, A.shot)) continue;
+      const walk = A.flowWalk[Math.floor(p.z) * A.w + Math.floor(p.x)];
+      if (walk < 0) continue;
+      if (walk < bd) {
+        bd = walk;
+        next = p;
+      }
+      if (walk > reach) continue;
+      n++;
+      if (Math.random() * n < 1) pick = p;
+    }
+    return pick ?? next;
+  }
+
   /** Niemand ist mehr übrig: die Etage ist gesichert, der Aufzug frei. */
   secure(): void {
     const g = this.g;
     if (this.secured) return;
     this.secured = true;
     if (this.exitDoor) g.arena.lockDoor(this.exitDoor, false);
-    g.banner = 'ETAGE GESICHERT';
+    const boat = this.rescue.def;
+    g.banner = boat ? 'DER KAI IST FREI' : 'ETAGE GESICHERT';
     g.bannerCol = OPEN;
-    g.bannerSub = this.last ? 'ZUM AUFZUG - HOL DIR DAS DACH' : 'ZUM AUFZUG - ES GEHT NACH OBEN';
+    g.bannerSub = boat ? 'INS BOOT - NICHTS WIE WEG HIER' : this.last ? 'ZUM AUFZUG - HOL DIR DAS DACH' : 'ZUM AUFZUG - ES GEHT NACH OBEN';
     g.bannerSubCol = WHITE;
     g.bannerT = 4.2;
     g.sfx.waveDone();
-    g.sfx.liftBell();
+    if (!boat) g.sfx.liftBell();
     g.waveReward(false);
   }
 
@@ -650,6 +687,10 @@ export class Tower {
     const stop = this.train.update(dt);
     if (stop === 'open') this.unlock(this.locks.find((l) => l.def.train)!);
     else if (stop === 'there') this.secure();
+    if (this.rescue.update(dt)) {
+      this.unlock(this.locks.find((l) => l.def.rescue)!);
+      g.director.restT = PAUSE_CARD * 2;
+    }
     this.keys(dt);
     if (this.stage === 0) {
       // eingestiegen ist, wer ganz in der Kabine steht – nicht mehr in der Tür
@@ -661,8 +702,8 @@ export class Tower {
     } else if (this.stage === 1) {
       if (d.shut && d.pos <= 0) {
         this.stage = 2;
-        this.ride = RIDE_TIME;
-        g.sfx.liftRide();
+        this.ride = this.rescue.def ? this.rescue.board() : RIDE_TIME;
+        if (!this.rescue.def) g.sfx.liftRide();
       } else if (!this.inExit(g.x, g.z)) {
         // doch wieder ausgestiegen, bevor sie zu war
         this.stage = 0;
@@ -670,7 +711,8 @@ export class Tower {
       }
     } else if (this.stage === 2) {
       this.ride -= dt;
-      g.shake = Math.max(g.shake, 0.22);
+      if (this.rescue.def) this.rescue.sail(dt);
+      else g.shake = Math.max(g.shake, 0.22);
       if (this.ride <= 0) {
         // oben: in der Kabine gibt es eine Verstärkung zur Wahl – nach der letzten Etage nicht mehr
         if (!this.last && g.perkLeft) {
@@ -717,6 +759,7 @@ export class Tower {
     }
     this.basin.lights(L, time);
     this.train.lights(L, time);
+    this.rescue.lights(L, time);
     const sun = this.locks.find((l) => l.def.levers)?.def.levers;
     if (sun && Math.hypot(sun.sun.x - g.x, sun.sun.z - g.z) < 44) {
       let r = 0.14,

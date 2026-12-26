@@ -15,6 +15,7 @@ import { damp } from '../../core/util';
 import type { EType } from '../data/enemies';
 import { PERK_IDS, type PerkId } from '../data/perks';
 import * as W from '../data/waves';
+import type { InWay } from '../mechanics/knall';
 import type { Enemy } from '../entities';
 import type { Game } from '../game';
 import { Loot } from './loot';
@@ -135,6 +136,14 @@ export abstract class Rules {
   get perks(): readonly PerkId[] {
     return PERK_IDS;
   }
+
+  /** Steht auf diesem Strahl vom Spieler aus etwas, das Schüsse auffängt (Gasflasche)? */
+  inWay(_dx: number, _dz: number, _maxT: number): InWay | null {
+    return null;
+  }
+
+  /** Es hat geknallt: was dort steht, geht mit hoch */
+  shaken(_x: number, _z: number, _R: number): void {}
 
   /** Lohnt gerade ein Druck auf die zweite Taste (Entladung)? Danach leuchtet ihr Knopf auf dem Touchscreen. */
   get altReady(): boolean {

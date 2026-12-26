@@ -118,9 +118,11 @@ export interface PropDef {
    * 'ventilator' = Deckenventilator (`w` = Durchmesser), 'luftschiff' = Luftschiff (`w` = Länge, `h` = Weg bis zur Wiederkehr).
    * Im Hochbahnhof: 'gegenzug' = fährt auf Gleis 2 durch die Halle (`w` = Länge der Halle), 'klapptafel' = Klappen der Abfahrtstafel,
    * 'modellbahn' = Zug auf der Modellbahn, 'quecksilber' = flackernder Schein eines Gleichrichters, 'signal' = zeigt, ob der Zug fahren darf.
+   * Im Neonviertel: 'krake' = der Tintenfisch aus Neonröhren (`w` = Maßstab, `h` = 1 nach Süden, -1 nach Norden), 'blaulicht' = Balken auf
+   * dem Streifenwagen, 'tanzboden' = Felder, die im Takt leuchten (`w` mal `h` Zellen), 'ledwand', 'laser', 'kopf' = beweglicher Scheinwerfer.
    * Im Grandhotel: 'spiegelkugel' (hängt an `y`), 'kreuz' = Drehkreuz eines Roulettetischs, 'treibt' = schwimmt auf dem Becken.
    */
-  role?: 'eye' | 'shaft' | 'beam' | 'glanz' | 'dreh' | 'kabine' | 'planeten' | 'brunnen' | 'lauf' | 'sucher' | 'paternoster' | 'rohrpost' | 'ventilator' | 'luftschiff' | 'spiegelkugel' | 'kreuz' | 'treibt' | 'gegenzug' | 'klapptafel' | 'modellbahn' | 'quecksilber' | 'signal';
+  role?: 'eye' | 'shaft' | 'beam' | 'glanz' | 'dreh' | 'kabine' | 'planeten' | 'brunnen' | 'lauf' | 'sucher' | 'paternoster' | 'rohrpost' | 'ventilator' | 'luftschiff' | 'spiegelkugel' | 'kreuz' | 'treibt' | 'gegenzug' | 'klapptafel' | 'modellbahn' | 'quecksilber' | 'signal' | 'krake' | 'blaulicht' | 'tanzboden' | 'ledwand' | 'laser' | 'kopf';
   to?: [number, number, number];
 }
 
@@ -284,7 +286,7 @@ export interface LeversDef {
  * `kills` = so viele Gegner sind auf der Etage gefallen (und man kommt schon an die Tür heran), `card` = nach dieser Welle liegt dort, wo der Letzte
  * gefallen ist, eine Schlüsselkarte – sie öffnet die Türen, sobald man damit vor einer steht –, `levers` = nach einer
  * Welle sind an mehreren Stellen der Etage Lichtschalter umzulegen, `valve` = nach einer Welle ist das Schwimmbecken
- * leerlaufen zu lassen.
+ * leerlaufen zu lassen, `train` = nach einer Welle geht es mit dem Zug weiter, `rescue` = nach einer Welle ist jemand zu befreien.
  */
 export interface LockDef {
   /** Name des Flügels, wie er im Bild steht */
@@ -298,6 +300,7 @@ export interface LockDef {
   levers?: LeversDef;
   valve?: ValveDef;
   train?: TrainDef;
+  rescue?: RescueDef;
   /** wer dahinter Posten steht – sie sind erst da, wenn das Schloss aufgeht */
   posts?: PostDef[];
   /** dort liegt eine Sonderwaffe (mit ein paar Herzen), sobald das Schloss aufgeht */
@@ -328,6 +331,36 @@ export interface TrainDef {
 }
 
 /**
+ * Eine Geisel (mechanics/rettung.ts): nach Welle `after` weist der Weg zu ihr. Man bleibt bei ihr stehen, bis die Fesseln durch
+ * sind; dann geht das Schloss auf, sie läuft mit, und die nächste Welle rückt an.
+ */
+export interface RescueDef {
+  after: number;
+  /** hier sitzt sie; so lange (s) dauert es, und wer dabei stört */
+  x: number;
+  z: number;
+  time: number;
+  raid: EType[];
+  /** wie sie heißt; ihre Nachricht zu Beginn, wo sie zu finden ist, was sie sagt, wenn sie frei ist, und beim Ablegen */
+  name: string;
+  call: string;
+  hint: string;
+  thanks: string;
+  bye: string;
+  /** das hat sie beiseitegeschafft: Munition und, falls noch eine fehlt, eine Waffe */
+  gift: { x: number; z: number };
+  /** ihr Boot: so kommt es (from), hier macht es fest, bis dahin (x) fährt es davon, dorthin (Leuchtreklame) geht dabei der Blick zurück */
+  boat: { x: number; z: number; from: { x: number; z: number }; end: number; krake: { x: number; z: number } };
+}
+
+/** Etwas, das hochgeht, wenn man darauf schießt (mechanics/knall.ts) */
+export interface BangDef {
+  kind: 'gas' | 'trafo';
+  x: number;
+  z: number;
+}
+
+/**
  * Eine Etage des Turms (Modus Turmsturm). Statt endloser Wellen gibt es je Etage eine Besatzung: Posten,
  * die schon dort stehen, und Verstärkung, die in einer oder mehreren Wellen über die Treppenhäuser
  * nachrückt. Ist die letzte überstanden, gibt der Aufzug die Fahrt nach oben frei.
@@ -349,6 +382,14 @@ export interface FloorDef {
   exit: { x: number; z: number; r: number };
   /** Titelbild: um diese Stelle kreist die Kamera (Standard: um das Depot) */
   view?: { x: number; z: number };
+  /** ein Einsatz für sich: er hat einen eigenen Namen, kein Aufzug führt hinein oder weiter, und wer ihn schafft, hat gewonnen */
+  solo?: boolean;
+  /** was am Start bereitliegt: Munition und die erste Waffe, die noch fehlt */
+  gift?: { x: number; z: number };
+  /** Gasflaschen und Stromkästen */
+  bangs?: BangDef[];
+  /** Verstärkung kommt nur aus Eingängen, die höchstens so weit weg sind (sonst wäre sie auf langen Karten ewig unterwegs) */
+  near?: number;
 }
 
 /** So sieht eine Tür im Turm aus: ihr Bild, ob sie aufschwingt (statt zur Seite zu fahren) und ob über ihr ein Statuslicht sitzt */

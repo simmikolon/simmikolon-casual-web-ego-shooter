@@ -187,8 +187,11 @@ export class Gun {
     } else {
       // ein Versuchstank in der Schusslinie fängt ab, was hinter ihm steht
       const tank = g.lab.tanks.length ? g.lab.tankRay(dx, dz, endT) : null;
-      const lim = tank ? Math.min(farT, g.lab.tankT) : farT;
-      const skyLim = tank ? Math.min(skyT, g.lab.tankT) : skyT;
+      // (ebenso eine Gasflasche)
+      const thing = g.rules.inWay(dx, dz, endT);
+      const stop = Math.min(tank ? g.lab.tankT : Infinity, thing ? thing.t : Infinity);
+      const lim = Math.min(farT, stop);
+      const skyLim = Math.min(skyT, stop);
       // das vorderste Monster – und bei glühenden Läufen noch das dahinter
       let first: Enemy | null = null,
         second: Enemy | null = null;
@@ -248,6 +251,12 @@ export class Gun {
         stopped = true;
         hy = TANK_Y0 + rand(0.35, 1.1);
         g.lab.hitTank(tank, dmg);
+      }
+      if (thing && !stopped) {
+        endT = thing.t;
+        stopped = true;
+        hy = thing.y;
+        thing.strike();
       }
     }
 

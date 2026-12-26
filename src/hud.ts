@@ -855,7 +855,7 @@ function drawDead(r: Renderer, g: Game, ui: Ui): void {
   const x0 = Math.round(cx - COL_W / 2),
     x1 = x0 + COL_W;
   const t = ui.overT;
-  const won = ui.won ? ui.face.won : null;
+  const won = ui.won ? (ui.face.won?.(g) ?? null) : null;
   const L = resultLayout(g, ui);
   const ch = L.h;
   // Schriftzug + Abstand mit Reiter (14) + Karte, mittig zwischen 6 und der ersten Zeile unten;

@@ -133,7 +133,7 @@ const SOFFITS: Record<string, [number, number]> = {
 };
 
 /** Türen, die nicht aus Stahl sind: Büro (Eiche), Glas im Eichenrahmen, Sicherheitstür mit Kartenleser */
-export type DoorKind = 'holz' | 'glas' | 'sperr' | 'weiss' | 'dienst' | 'schwing' | 'alu' | 'pforte' | 'saal' | 'messing' | 'fluegel' | 'sonnentor' | 'gold' | 'nuss' | 'flur' | 'portal' | 'tresor' | 'zimmer' | 'suite' | 'juwelier' | 'badetor' | 'bad' | 'schleuse' | 'schott' | 'vorhang' | 'sperre' | 'wagen' | 'abteil' | 'halle' | 'schuppen' | 'eiche';
+export type DoorKind = 'holz' | 'glas' | 'sperr' | 'weiss' | 'dienst' | 'schwing' | 'alu' | 'pforte' | 'saal' | 'messing' | 'fluegel' | 'sonnentor' | 'gold' | 'nuss' | 'flur' | 'portal' | 'tresor' | 'zimmer' | 'suite' | 'juwelier' | 'badetor' | 'bad' | 'schleuse' | 'schott' | 'vorhang' | 'sperre' | 'wagen' | 'abteil' | 'halle' | 'schuppen' | 'eiche' | 'laden' | 'hinter' | 'markttor' | 'krake' | 'kaitor';
 /** Türen des Forums: weiß lackiert (als `dienst` mit Statuslicht), Schwingtür der Küche, Glas in Aluminium (als `pforte` mit Statuslicht), gepolstert */
 const LOOKS: Record<DoorKind, DoorLook> = {
   weiss: { sprite: 'tw4weiss', swing: true, lamp: false },
@@ -173,6 +173,12 @@ const LOOKS: Record<DoorKind, DoorLook> = {
   halle: { sprite: 'e3tuer', swing: true, lamp: false },
   schuppen: { sprite: 'e3schuppen', swing: false, lamp: false },
   eiche: { sprite: 'e3buero', swing: true, lamp: false },
+  // (im Neonviertel: Schiebetür eines Ladens, Stahltür in den Hof, der Bauzaun vor dem Markt, das Tor des Clubs, das Gatter am Kai)
+  laden: { sprite: 'n_laden', swing: false, lamp: false },
+  hinter: { sprite: 'n_stahl', swing: true, lamp: true },
+  markttor: { sprite: 'n_zaun', swing: false, lamp: true, whole: true },
+  krake: { sprite: 'n_krake', swing: false, lamp: false, whole: true },
+  kaitor: { sprite: 'n_gatter', swing: false, lamp: true, whole: true },
 };
 const STEEL_LOOK: DoorLook = { sprite: 'twdoor', swing: false, lamp: true };
 /** Laibung und Schwelle der Türen, die nicht aus Eiche sind */

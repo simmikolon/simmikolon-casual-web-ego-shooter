@@ -47,6 +47,12 @@ export class Audio {
 
   private step = 0;
   private nextTime = 0;
+  /** Zählzeit der Musik: die wievielte zuletzt vergeben wurde, wann sie erklingt, wie lang sie ist (siehe beat) */
+  private beatNo = 0;
+  private beatAt = 0;
+  private beatDur = 0.5;
+  /** eine zweite Stimme über der Musik, Schritt für Schritt (Sechzehntel) – die Anlage im Club */
+  layer: ((k: Kit, step: number, dur: number) => void) | null = null;
   private timer = 0;
   private lastShot = 0;
   private lastHit = 0;
@@ -2766,6 +2772,11 @@ export class Audio {
     this.padGain = g;
   }
 
+  /** Die wievielte Viertel gerade läuft, mit Bruchteil – was im Takt leuchtet, richtet sich danach. Ohne Ton: null */
+  get beat(): number | null {
+    return this.ctx && this.ctx.state === 'running' ? this.beatNo + (this.ctx.currentTime - this.beatAt) / this.beatDur : null;
+  }
+
   private schedule(): void {
     const ctx = this.ctx;
     if (!ctx || ctx.state !== 'running') return;
@@ -2780,7 +2791,13 @@ export class Audio {
       this.padGain.gain.setTargetAtTime(this.playing ? 0.085 : 0.13, ctx.currentTime, 0.5);
     }
     while (this.nextTime < ctx.currentTime + 0.12) {
+      if (this.step % 4 === 0) {
+        this.beatNo++;
+        this.beatAt = this.nextTime;
+        this.beatDur = stepDur * 4;
+      }
       this.playStep(this.step, this.nextTime, stepDur, inten);
+      if (this.playing) this.layer?.({ t: this.nextTime, out: this.musicBus, tone: this.tone.bind(this), burst: this.burst.bind(this) }, this.step, stepDur);
       this.nextTime += stepDur;
       this.step = (this.step + 1) % 64;
     }

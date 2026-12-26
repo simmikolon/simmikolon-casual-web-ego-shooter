@@ -5,7 +5,7 @@ import { CORE_KINDS, WEAPON_KINDS } from '../game/data/arms';
 import { DIFFICULTIES } from '../game/difficulty';
 import { Game } from '../game/game';
 import { arenaOf, towerOf } from '../game/rules';
-import { FLOORS } from '../game/tower';
+import { above, FLOORS } from '../game/tower';
 import { params } from '../params';
 import { testLimits, testArms, testPerks } from './switches';
 
@@ -160,9 +160,10 @@ export function simulate(app: App): void {
       if (steps % 1800 === 0) marks.push(`${Math.round(app.game.time)}s:hp${Math.round(app.game.hp)}/n${app.game.alive}/x${app.game.level}`);
       if (app.game.rules.done) {
         // der Aufzug ist oben: weiter auf der nächsten Etage, mit allem, was der Spieler mitbringt – oder der Turm ist bezwungen
-        if (floor + 1 >= FLOORS.length) break;
+        const next = above(floor);
+        if (next < 0) break;
         const below = app.game;
-        app.game = new Game(FLOORS[++floor], app.audio, DIFFICULTIES[app.dsel]);
+        app.game = new Game(FLOORS[(floor = next)], app.audio, DIFFICULTIES[app.dsel]);
         app.game.inherit(below);
         testLimits(app.game);
       }

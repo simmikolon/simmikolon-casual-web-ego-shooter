@@ -10,7 +10,7 @@ import { ARENAS } from '../game/arenas';
 import { DIFFICULTIES, DIFF_DEFAULT } from '../game/difficulty';
 import { Game } from '../game/game';
 import { Helm } from '../game/helm';
-import { FLOORS } from '../game/tower';
+import { above, FLOORS } from '../game/tower';
 import { MENU_START, PAUSE_RESUME, type Mode } from '../hud';
 import type { Input } from '../input';
 import { testArms } from '../dev/switches';
@@ -172,8 +172,9 @@ export class App {
    * bezwungen: das Ergebnis steht da wie nach dem Tod, nur mit besserem Ausgang.
    */
   climb(): void {
-    if (this.floor + 1 < FLOORS.length) {
-      this.loadFloor(this.floor + 1, this.game);
+    const next = above(this.floor);
+    if (next >= 0) {
+      this.loadFloor(next, this.game);
       return;
     }
     this.won = true;

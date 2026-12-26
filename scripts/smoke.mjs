@@ -84,6 +84,9 @@ CASES.push({ name: 'bild-turm4', kind: 'render', frames: 90, url: '?modus=turm&e
 CASES.push({ name: 'bild-turm5', kind: 'render', frames: 90, url: '?modus=turm&etage=5&bot&t=16' });
 CASES.push({ name: 'bild-turm6', kind: 'render', frames: 90, url: '?modus=turm&etage=6&bot&t=16' });
 CASES.push({ name: 'bild-turm7', kind: 'render', frames: 90, url: '?modus=turm&etage=7&bot&t=16' });
+// (das Neonviertel steht für sich: der Einsatz „Rette Mira“ von der Straße bis zum Boot)
+CASES.push({ name: 'sim-neon', kind: 'sim', url: '?modus=turm&etage=8&sim=1&simmax=900&verlauf=30' });
+CASES.push({ name: 'bild-turm8', kind: 'render', frames: 90, url: '?modus=turm&etage=8&bot&t=16' });
 // das volle Schwimmbecken der zweiten Etage: Wasser, Spiegelbild, Lichtnetz
 CASES.push({ name: 'bild-becken', kind: 'render', frames: 60, url: '?modus=turm&etage=2&zoo=leer&at=65,18.6,75' });
 CASES.push({ name: 'bild-flinte', kind: 'render', frames: 90, url: '?modus=turm&etage=4&bot&flinte&t=7' });

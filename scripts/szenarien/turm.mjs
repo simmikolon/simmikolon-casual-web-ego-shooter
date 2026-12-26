@@ -47,6 +47,8 @@ export default [
   etage(5, 2, fahrt(5)),
   etage(6, 3, fahrt(6)),
   etage(7, 4, [['frames', 420, 60], ['eval', gilt("h.mode() === 'dead' && !g.dead && h.reads('GESCHAFFT!')")], ['shot']]),
+  // das Neonviertel steht für sich: Mira befreien, mit ihr zum Kai, ins Boot – und unterwegs geht die Krake aus
+  etage(8, 4, [['frames', 660, 60], ['eval', gilt("h.mode() === 'dead' && !g.dead && h.reads('GESCHAFFT!') && h.reads('MIRA IST IN SICHERHEIT')")], ['shot']]),
   {
     name: 'turm: entdeckt, gefallen',
     url: '?etage=5',
@@ -59,5 +61,5 @@ export default [
     ],
   },
   // gespielt vom Bot: wie er den Weg findet, Türen, Deckung, Rufe
-  ...[0, 1, 2, 3, 4, 5, 6, 7].map((n) => ({ name: `turm: der Bot, Etage ${n}`, url: `?etage=${n}&bot`, watch: W, steps: [['frames', 1500, 100], ['eval', '(g) => g.enemies.map((e) => [e.type, e.state, e.post ? 1 : 0, Math.round(e.x * 100), Math.round(e.z * 100)])']] })),
+  ...[0, 1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ name: `turm: der Bot, Etage ${n}`, url: `?etage=${n}&bot`, watch: W, steps: [['frames', 1500, 100], ['eval', '(g) => g.enemies.map((e) => [e.type, e.state, e.post ? 1 : 0, Math.round(e.x * 100), Math.round(e.z * 100)])']] })),
 ];

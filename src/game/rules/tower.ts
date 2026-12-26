@@ -18,6 +18,7 @@ import type { Camera, LightSet, Renderer } from '../../gfx/renderer';
 import { BLOOD, PLAYER_R, S_DYING, WHITE } from '../common';
 import type { EType } from '../data/enemies';
 import { PERK_IDS, type PerkId } from '../data/perks';
+import { Bangs, type InWay } from '../mechanics/knall';
 import { Tower } from '../mechanics/tower';
 import { floorName } from '../tower';
 import { Ammo } from '../weapons/ammo';
@@ -56,6 +57,8 @@ export class TowerRules extends Rules {
   readonly belt: Belt;
   readonly ammo: Ammo;
   readonly cases: Casings;
+  /** Gasflaschen und Stromkästen */
+  readonly bangs: Bangs;
   /** So sehr nehmen sie ihn in dieser Welle ernst */
   private force = FORCE[0];
   /** so lange (s) ist außer ahnungslosen Posten niemand mehr übrig */
@@ -75,6 +78,7 @@ export class TowerRules extends Rules {
       arm: (s) => this.arm(s),
     });
     this.cases = new Casings(g);
+    this.bangs = new Bangs(g);
     this.pistol = new Pistol(g, this.ammo, this.cases);
     this.shotgun = new Shotgun(g, this.ammo, this.cases);
     this.smg = new Smg(g, this.ammo, this.cases);
@@ -126,6 +130,15 @@ export class TowerRules extends Rules {
     this.cases.update(dt);
     this.ammo.update(dt, this.way.stage === 0);
     this.way.update(dt);
+    if (this.bangs.any) this.bangs.update(dt);
+  }
+
+  override inWay(dx: number, dz: number, maxT: number): InWay | null {
+    return this.bangs.any ? this.bangs.inWay(dx, dz, maxT) : null;
+  }
+
+  override shaken(x: number, z: number, R: number): void {
+    this.bangs.shaken(x, z, R);
   }
 
   // ---------------------------------------------------------------- Waffen
@@ -332,6 +345,7 @@ export class TowerRules extends Rules {
   override lights(L: LightSet, time: number): void {
     this.way.lights(L, time);
     this.ammo.lights(L);
+    this.bangs.lights(L);
   }
 
   override draw(r: Renderer, time: number, rx: number, rz: number, cam: Camera): void {
@@ -339,6 +353,8 @@ export class TowerRules extends Rules {
     this.ammo.draw(r, rx, rz);
     this.way.draw(r, time, rx, rz);
     this.way.train.draw(r, cam, time, rx, rz);
+    this.way.rescue.draw(r, cam, time, rx, rz);
+    this.bangs.draw(r, time, rx, rz);
   }
 
   /** In den Aufzug, wenn die Etage gesichert ist; sonst dorthin, wo das Schloss aufgeht; sonst zum nächsten Gegner. */

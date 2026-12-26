@@ -11,7 +11,8 @@
 //
 // Von außen: Game ruft update, lights und draw; Scene lässt diese Rollen aus (FOYER). Was sich eine Etage höher bewegt –
 // Paternoster, Rohrpost, Ventilatoren, das Luftschiff –, läuft hier mit und steht in kontor.ts;
-// was im Grandhotel darüber kreist und schwimmt, in grandhotel.ts, was durch den Hochbahnhof fährt, in bahnhof.ts.
+// was im Grandhotel darüber kreist und schwimmt, in grandhotel.ts, was durch den Hochbahnhof fährt, in bahnhof.ts,
+// was im Neonviertel leuchtet, in neon.ts.
 import type { PropDef } from '../arena-def';
 import type { Game } from '../game';
 import type { Camera, Renderer, RGB } from '../../gfx/renderer';
@@ -20,8 +21,9 @@ import { mix3, S_DYING, WHITE } from '../common';
 import { Station, STATION } from './bahnhof';
 import { drawGrand, GRAND } from './grandhotel';
 import { drawKontor, KONTOR, kontorLight } from './kontor';
+import { City, NEON } from './neon';
 
-export const FOYER = new Set(['dreh', 'kabine', 'planeten', 'brunnen', 'lauf', 'sucher', 'glanz', ...KONTOR, ...GRAND, ...STATION]);
+export const FOYER = new Set(['dreh', 'kabine', 'planeten', 'brunnen', 'lauf', 'sucher', 'glanz', ...KONTOR, ...GRAND, ...STATION, ...NEON]);
 
 /** Drehtür: so nah nimmt man sie mit; Tempo im Trudeln und wenn jemand hindurchgeht (Bogenmaß je Sekunde) */
 const SPIN_NEAR = 1.5,
@@ -61,14 +63,18 @@ export class Foyer {
   private spin = new Map<PropDef, { a: number; v: number }>();
 
   private readonly station: Station;
+  /** was im Neonviertel leuchtet (rettung.ts dreht der Krake am Kai den Strom ab) */
+  readonly city: City;
 
   constructor(private readonly g: Game) {
     this.station = new Station(g);
+    this.city = new City(g);
   }
 
   init(): void {
     this.props = this.g.arena.props.filter((p) => p.role !== undefined && FOYER.has(p.role));
     this.station.init(this.props);
+    this.city.init(this.props);
     for (const p of this.props) if (p.role === 'dreh') this.spin.set(p, { a: p.phase ?? 0, v: SPIN_IDLE });
   }
 
@@ -79,6 +85,7 @@ export class Foyer {
   update(dt: number): void {
     const g = this.g;
     this.station.update(dt);
+    this.city.update(dt);
     for (const [p, s] of this.spin) {
       let push = Math.hypot(p.x - g.x, p.z - g.z) < SPIN_NEAR;
       if (push && s.v < SPIN_IDLE * 2) g.sfx.slide(0.5, true);
@@ -142,6 +149,7 @@ export class Foyer {
         L.add(p.x, p.y + 0.5, p.z, 4.4, c[0] * s, c[1] * s, c[2] * s);
       } else if (KONTOR.has(p.role!)) kontorLight(r, p, time, k);
       else if (STATION.has(p.role!)) this.station.lights(r, p, 1);
+      else if (NEON.has(p.role!)) this.city.lights(r, p, k);
     }
   }
 
@@ -154,6 +162,7 @@ export class Foyer {
       if (KONTOR.has(p.role!)) drawKontor(r, cam, p, time, rx, rz, d);
       else if (GRAND.has(p.role!)) drawGrand(this.g.arena, r, p, time, rx, rz, d);
       else if (STATION.has(p.role!)) this.station.draw(r, cam, p, time, rx, rz, d);
+      else if (NEON.has(p.role!)) this.city.draw(r, cam, p, rx, rz, d);
       else if (p.role === 'dreh') {
         // vier Flügel, von der Achse nach außen
         const { a } = this.spin.get(p)!;

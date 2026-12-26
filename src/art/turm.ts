@@ -6,6 +6,7 @@ import { bahnhofSprites } from './bahnhof';
 import { erdgeschossSprites } from './erdgeschoss';
 import { forumSprites } from './forum';
 import { grandhotelSprites } from './grandhotel';
+import { neonSprites } from './neon';
 import { kontorSprites } from './kontor';
 import { verwaltungSprites } from './verwaltung';
 
@@ -202,6 +203,6 @@ export function turmSprites(): Record<string, Pix> {
   s.twpapier1 = papers(4412);
   s.twpfeil0 = upArrow(0);
   s.twpfeil1 = upArrow(1);
-  Object.assign(s, verwaltungSprites(), forumSprites(), erdgeschossSprites(), kontorSprites(), grandhotelSprites(), bahnhofSprites());
+  Object.assign(s, verwaltungSprites(), forumSprites(), erdgeschossSprites(), kontorSprites(), grandhotelSprites(), bahnhofSprites(), neonSprites());
   return s;
 }

@@ -109,5 +109,32 @@ export const RAIL_CEIL: Record<string, number> = {
   Ջ: 4, // Salonwagen
   Ռ: 8, // Endstation
 };
+/** Die Böden des Neonviertels (Einsatz; siehe stadt.ts) – georgische Buchstaben – und die Decken darüber (0 = freier Himmel) */
+export const CITY_CEIL: Record<string, number> = {
+  ა: 0, // Fahrbahn
+  ბ: 0, // Gehweg
+  გ: 0, // Gasse und Hinterhof
+  დ: 0, // Marktplatz
+  ე: 3.375, // unter dem Dach eines Marktstands
+  ვ: 0, // Brücke
+  ზ: 0, // Kai
+  თ: 0, // Wasser
+  ი: 4, // Konbini
+  კ: 4, // Waschsalon
+  ლ: 3.375, // Spielhalle
+  მ: 5.25, // Nudelbar
+  ნ: 4, // Parkdeck, Pfandhaus
+  ო: 5, // Foyer und Garderobe des Clubs
+  ჟ: 3.75, // ... sein Tunnel
+  პ: 8.5, // Tanzsaal
+  რ: 8.5, // Tanzfläche
+  ს: 4, // Toiletten
+  ტ: 4.25, // Hinterbühne
+  უ: 5.25, // Büro des Chefs
+  ფ: 8.5, // Stufen, steigen nach Norden
+  ქ: 8.5, // ... nach Süden
+  ღ: 8.5, // ... nach Westen
+  ყ: 8.5, // ... nach Osten
+};
 /** ... und alle zusammen */
-export const TALL_CEIL: Record<string, number> = { ...HALL_CEIL, ...KONTOR_CEIL, ...GRAND_CEIL, ...RAIL_CEIL };
+export const TALL_CEIL: Record<string, number> = { ...HALL_CEIL, ...KONTOR_CEIL, ...GRAND_CEIL, ...RAIL_CEIL, ...CITY_CEIL };

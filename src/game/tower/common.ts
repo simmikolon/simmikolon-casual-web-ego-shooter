@@ -50,9 +50,16 @@ export function checkFloor(plan: FloorPlan, def: ArenaDef): ArenaDef {
       if (!plan.free(t.seat.x, t.seat.z)) bad('Einstieg', t.seat.x, t.seat.z);
       if (plan.at(Math.floor(t.out.x), Math.floor(t.out.z)) !== 'D') bad('Ausstieg', t.out.x, t.out.z);
     }
+    if (l.rescue) {
+      const { gift } = l.rescue;
+      if (!plan.free(l.rescue.x, l.rescue.z)) bad('Geisel', l.rescue.x, l.rescue.z);
+      if (!plan.free(gift.x, gift.z)) bad('Fund bei der Geisel', gift.x, gift.z);
+    }
     for (const p of l.levers?.at ?? []) if (!plan.free(p.x, p.z)) bad('Lichtschalter ' + p.name, p.x, p.z);
     for (const d of l.doors) if (plan.at(Math.floor(d.x), Math.floor(d.z)) !== 'D') bad('Schloss ' + l.name, d.x, d.z);
     if (l.gift && !plan.free(l.gift.x, l.gift.z)) bad('Fund', l.gift.x, l.gift.z);
   }
+  if (f.gift && !plan.free(f.gift.x, f.gift.z)) bad('Fund am Start', f.gift.x, f.gift.z);
+  for (const b of f.bangs ?? []) if (b.kind === 'gas' && !plan.free(b.x, b.z)) bad('Gasflasche', b.x, b.z);
   return def;
 }

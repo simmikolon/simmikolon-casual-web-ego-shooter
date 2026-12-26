@@ -55,7 +55,7 @@ export interface Face {
   /** Wie weit man gekommen ist */
   reached(g: Game): Pair;
   /** Lässt sich das Spiel gewinnen: die Zeile auf der Karte und die Farben */
-  won: { line: string; col: RGB; edge: RGB } | null;
+  won: ((g: Game) => { line: string; col: RGB; edge: RGB }) | null;
 
   /** Jedes Bild im Titel: was sich schon vorab zeichnen lässt */
   prepare?(): void;

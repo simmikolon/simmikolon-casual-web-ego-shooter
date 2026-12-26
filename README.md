@@ -1070,10 +1070,13 @@ Ein zweiter Modus neben den Arenen – eine Probe, ob die Engine auch ein andere
 Gruft. Der Zenit-Turm, ein Bürohochhaus bei Nacht, ist von einer bewaffneten Bande besetzt; man kommt im Regen
 von der Straße, durch die Drehtüren, und kämpft sich Etage für Etage nach oben. **Jede Etage ist eine Arena mit Anfang und Ende**: wer sie
 gesichert hat, fährt weiter. Bisher gibt es das Erdgeschoss mit der Großen Halle und sieben Etagen: das
-Kontor, das Grandhotel, den Hochbahnhof, das Großraumbüro, die Chefetage, die Verwaltung und das Forum.
+Kontor, das Grandhotel, den Hochbahnhof, das Großraumbüro, die Chefetage, die Verwaltung und das Forum. Dazu kommt
+ein **Einsatz, der für sich steht**: das [Neonviertel](#neonviertel-rette-mira) – kein Stockwerk, sondern eine Straße,
+und am Ende kein Aufzug, sondern ein Boot.
 
 Im Titel wählt die Zeile `MODUS` zwischen `ARENEN` und `TURMSTURM` (wird gemerkt); die Karte darüber wählt dann
-die Etage, auf der man beginnt. `?modus=turm` startet gleich im Turm (im Erdgeschoss, `&etage=0`), `&etage=1` im Kontor darüber.
+die Etage, auf der man beginnt. `?modus=turm` startet gleich im Turm (im Erdgeschoss, `&etage=0`), `&etage=1` im Kontor darüber,
+`&etage=8` im Neonviertel (im Titel: vom Erdgeschoss aus einmal nach links).
 
 So läuft eine Etage:
 
@@ -1352,6 +1355,35 @@ Die Etagen:
   Hier ist der Boden nicht überall eben: Die Bühne liegt einen halben Schritt hoch, die Ränge steigen in Vierteln
   auf 1,25 an. Hinauf kommt man vorn und über die Treppe in der Mitte, hinunter überall.
 
+### Neonviertel: Rette Mira
+
+Bei Nacht und Regen durch ein Hafenviertel voller Leuchtreklamen (64 × 118, von Süden nach Norden). Mira – gelbe Jacke, türkise
+Haare – sitzt gefesselt im Club KRAKE; ihre Nachricht ist das Erste, was man liest. Dieselbe Bande, dieselben Waffen, dieselben Regeln
+wie im Turm, aber kein Art déco und kein Stockwerk davor oder danach (`FloorDef.solo`): Wer es schafft, ist fertig.
+
+- **Der Weg.** Die Straße hinauf, mit Konbini, Waschsalon, Seitengasse, Hinterhof und Parkdeck (**Welle 1**); über den Nachtmarkt mit
+  seinen Ständen, an Spielhalle und Nudelbar vorbei (**Welle 2**); mit der Karte in den Club: Gang, Tanzsaal mit leuchtendem Boden,
+  Bühne, Bar, VIP-Empore, Toiletten (**Welle 3**); durch die Hinterbühne ins Büro mit dem Aquarium, wo Mira sitzt; mit ihr hinaus
+  auf den Kai (**Welle 4**). Nach zwölf Abschüssen öffnet das Pfandhaus. Am Start liegt der eigene Vorrat: die Flinte und eine Schachtel Munition.
+- **Befreiung** (`LockDef.rescue`, `mechanics/rettung.ts`). Man bleibt gut drei Sekunden bei ihr stehen (`FESSELN 40% - BLEIB BEI IHR`),
+  während vier Mann nachsehen kommen. Danach läuft sie mit, immer auf der Spur des Spielers, und duckt sich, wenn es in ihrer Nähe
+  knallt. Auf sie schießt niemand; man muss sie nicht beschützen.
+- **Boot.** Ist der Kai frei, geht das Tor zum Anleger auf. Wer ihn betritt, springt an Bord; das Boot legt ab, der Blick geht
+  zurück, und über dem Kai geht die Krake aus.
+- **Gasflaschen und Stromkästen** (`FloorDef.bangs`, `mechanics/knall.ts`). Ein Treffer, und die Flasche pfeift und reißt alles um sich
+  herum mit, auch die nächste Flasche. Ein Stromkasten schlägt auf bis zu sechs Mann in der Nähe über und betäubt sie; nach einer Weile ist er
+  wieder geladen. Dem Spieler tut beides nichts.
+- **Verstärkung** kommt auf der langen Karte aus zufälligen Eingängen im Umkreis von 40 Schritt Weg (`FloorDef.near`).
+- **Farbe.** Wände, Straße und Decken sind dunkel und ruhig; Farbe kommt nur vom Licht, und jeder Ort hat eine eigene: Straße Magenta
+  und Türkis, Konbini Weißgrün, Gasse Natriumgelb, Parkdeck Blau, Markt Rot und Orange, Spielhalle Violett, Nudelbar Honig, Club
+  Magenta gegen Türkis, Toiletten Grün, Kai Mondblau (Liste oben in `tower/neon-kulisse.ts`). Asphalt, Tanzboden, Pfützen und
+  Hafenbecken spiegeln.
+- **Musik.** Vor dem Club hört man ihn dumpf durch die Wand, im Saal ist er da: eine zweite Stimme im Takt der Partitur
+  (`Audio.layer`, `klang/neon.ts`). Tanzboden, Leuchtwand und Laser gehen auf denselben Schlag.
+
+Der Bot schafft es im Zeitraffer in drei bis sechs Minuten mit rund 160 Abschüssen (nur einzelne Läufe): der starke als Templer 2 von 2, der
+mäßige (`&turn=1.2&noise=0.45`) als Novize 2 von 2 und als Pilger 1 von 2.
+
 Abstimmung (Zeitraffer, nur grob gemessen; Erdgeschoss, Kontor, Grandhotel und Hochbahnhof kamen später dazu, die ersten beiden sind nur mit einzelnen Läufen geprüft):
 Der Bot schafft Etage 4 bis 6 am Stück als Templer in jeder von 12 Partien,
 in knapp vier Minuten. Als mäßiger Schütze (`&turn=1.2&noise=0.45`) schafft er sie als Pilger in 17 von 18 Partien
@@ -1406,15 +1438,15 @@ Schwierigkeitsgrade, die Musik.
 
 Eine neue Etage ist eine Datei in `src/game/tower/` (Vorbild: `etage4.ts`, für ein großes Geschoss auf mehreren Höhen `etage1.ts`) und ein Eintrag in `FLOORS`
 (`tower/index.ts`). Den Grundriss setzt man aus Rechtecken zusammen (`FloorPlan` in `tower/kit.ts`, für die
-Große Halle erweitert als `HallPlan` in `tower/halle.ts`, darauf aufbauend `KontorPlan` in `tower/kontor.ts` `GrandPlan` in `tower/grandhotel.ts` und `RailPlan` in `tower/bahnhof.ts`: `box()` für
+Große Halle erweitert als `HallPlan` in `tower/halle.ts`, darauf aufbauend `KontorPlan` in `tower/kontor.ts` `GrandPlan` in `tower/grandhotel.ts` `RailPlan` in `tower/bahnhof.ts` und `CityPlan` in `tower/stadt.ts` (Häuser, Autos, Marktstände): `box()` für
 Räume und Wände, `roof()` für Deckenhöhen, `raise()` für höher liegende Böden, `put()`, `stamp()`, `desk()`, `plant()`, `bed()` für Möbel und Beete,
 `door()`, `leaf()` und `pane()` für Türen und Innenfenster, `lamp()` und `grid()` für Leuchten); dazu kommt
 `tower` (`FloorDef`): Nummer, die Wellen mit Umfang und Besetzung, die Posten, die Treppenhäuser, die Kabinen der
 beiden Aufzüge und, wenn es welche gibt, die verriegelten Flügel (`locks`: Türen, Bedingung `wave`, `kills`, `card`,
-`fuse`, `levers`, `valve` oder `train`, die Posten dahinter). `checkFloor()` meldet beim Laden, wenn Start, Posten, Treppenhaus, Aufzug, Schloss
+`fuse`, `levers`, `valve`, `train` oder `rescue`, die Posten dahinter). `checkFloor()` meldet beim Laden, wenn Start, Posten, Treppenhaus, Aufzug, Schloss
 oder Depot nicht dort liegen, wo sie sollen. Zum Ansehen eines Raums: `&zoo=leer&at=x,z,Grad`, dazu
 `&tueren=auf` für die verriegelten Flügel (dann ist auch das Becken leer). Die Kacheln stehen in `src/art/tiles/turm.ts`, `verwaltung.ts`,
-`forum.ts`, `erdgeschoss.ts`, `kontor.ts`, `grandhotel.ts`, `bahnhof.ts` und `zug.ts`, die Sprites (Türen, Requisiten) in den gleichnamigen Dateien unter `src/art/`. Sie werden im Sprite-Atlas hinter alle übrigen gepackt
+`forum.ts`, `erdgeschoss.ts`, `kontor.ts`, `grandhotel.ts`, `bahnhof.ts`, `zug.ts` und `neon.ts`, die Sprites (Türen, Requisiten) in den gleichnamigen Dateien unter `src/art/`. Sie werden im Sprite-Atlas hinter alle übrigen gepackt
 (`buildAtlas(…, late)`), damit kein Sprite des Grundspiels seinen Platz wechselt.
 
 ## Entwickeln
@@ -1477,7 +1509,7 @@ sie weiter wächst (Karten, Kacheln und Sprites ausgenommen). Darüber liegen no
 
 Wer Code umzieht, ohne das Spiel zu ändern, hat zwei Netze:
 
-- **Rauchtest** (`npm run smoke`): 47 Fälle (fünfzehn davon für den Turmsturm), die Partien als Zahlen, dazu Bilder. Weicht er nach einem
+- **Rauchtest** (`npm run smoke`): 49 Fälle (siebzehn davon für den Turmsturm), die Partien als Zahlen, dazu Bilder. Weicht er nach einem
   reinen Umbau ab, ist der Umbau falsch – die Grundlinie schreibt man nur nach einer gewollten Änderung
   am Spiel neu. Bilder vergleicht er nur auf dem Rechner, von dem die Grundlinie stammt („anderer Rechner“:
   dann zählen die Spielstände). Er nimmt auch Namen von Fällen (`npm run smoke -- sim-gruft bild-gruft`).
@@ -1593,7 +1625,7 @@ src/
   input.ts         Tastatur, Maus, Touch, Gamepad
   touchpad.ts      Touch-Steuerung für Mobilgeräte (Stick, Zielfläche, Knöpfe)
   audio.ts         Effekte + adaptive Musik
-  klang/           Klänge, die eine eigene Datei haben: pistole.ts, flinte.ts, mp.ts, munition.ts, zug.ts
+  klang/           Klänge, die eine eigene Datei haben: pistole.ts, flinte.ts, mp.ts, munition.ts, zug.ts, neon.ts (der Club, Gasflasche, Stromkasten, Boot)
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu die Modelle
                    der Uzis und der Sonderwaffen und Rahmen und Glas des Helm-Visiers;
                    turm.ts: die Sprites des Turmsturms (Kugeln, Schiebetür, Requisiten)
@@ -1603,13 +1635,15 @@ src/
                    kontor.ts: ... und die des Kontors (Schreibmaschinen, Rohrpost, Fernamt, Direktion, Stadt vor der Terrasse)
                    grandhotel.ts: ... und die des Grandhotels (Türen, Möbel, Badehaus, Casino, Handrad, Leuchtschriften)
                    bahnhof.ts: ... und die des Hochbahnhofs (Türen, Uhren, Abfahrtstafel, Signale, Züge, die Stadt vor den Fenstern)
+                   neon.ts: ... und die des Neonviertels (Leuchtreklamen, Lampions, Marktware, Club, Hafen, Miras Boot)
                    puppe.ts: Gliederpuppen, aus denen Pixelbilder werden; figur.ts: ihr Skelett, die Haltungen und
                    Bewegungen; schlaeger.ts, schuetze.ts, soeldner.ts, gardist.ts, brecher.ts: Kleidung, Waffe und Posen der Bande;
+                   mira.ts: Mira, die befreit werden will;
                    vorlage.ts: die Vorlage für neue Figuren (nicht im Spiel)
     waffen/        was der Spieler im Turm in Händen hält: bank.ts (Zeichner), fleisch.ts und hand.ts (Hände), waffe.ts
                    (Bewegungen), feuer.ts (Mündungsfeuer, Rauch, Hülse), adler.ts und adler-ablauf.ts (die Pistole),
                    adler-doppel.ts und wespe-doppel.ts (mit einer in jeder Hand; was sie teilen: doppel.ts), munition.ts (was man aufhebt)
-    tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (turm.ts, verwaltung.ts, forum.ts, erdgeschoss.ts, kontor.ts, grandhotel.ts, bahnhof.ts, zug.ts: der Turm),
+    tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (turm.ts, verwaltung.ts, forum.ts, erdgeschoss.ts, kontor.ts, grandhotel.ts, bahnhof.ts, zug.ts, neon.ts: der Turm),
                    Geteiltes in common.ts, die Kachelnummern in ids.ts
   gfx/             Renderer, Shader, Atlas
   game/
@@ -1621,8 +1655,8 @@ src/
     arena-def.ts   wie eine Arena beschrieben wird (ArenaDef und ihre Teile)
     arenas/        die Karten: je Arena eine Datei, ARENAS in index.ts,
                    Lichtfarben und Fackeln in common.ts
-    tower/         Turmsturm: die Etagen (etage0.ts bis etage7.ts; FLOORS in index.ts), der Baukasten
-                   für Grundrisse (kit.ts; für die Große Halle halle.ts und zeichen.ts, fürs Kontor kontor.ts, fürs Hotel grandhotel.ts, für den Bahnhof bahnhof.ts) und was die Etagen teilen (common.ts)
+    tower/         Turmsturm: die Etagen (etage0.ts bis etage7.ts, neon.ts; FLOORS in index.ts), der Baukasten
+                   für Grundrisse (kit.ts; für die Große Halle halle.ts und zeichen.ts, fürs Kontor kontor.ts, fürs Hotel grandhotel.ts, für den Bahnhof bahnhof.ts, fürs Neonviertel stadt.ts, neon.ts und neon-kulisse.ts) und was die Etagen teilen (common.ts)
     data/          Tabellen: Monster, Fürsten, Male, Rotten (enemies.ts),
                    Rausch-Stufen, Sonderwaffen, Kerne (arms.ts), Segen und
                    Mutatoren (perks.ts), Pakte (pacts.ts), Wellen (waves.ts), Hinweise zum Zusammenspiel der Brut (lessons.ts)
@@ -1657,7 +1691,9 @@ src/
                    foyer.ts (Große Halle: Drehtüren, gläserne Aufzüge, Planetenuhr, Lichtbrunnen, Lauflichter,
                    Suchscheinwerfer), kontor.ts (Etage 1: Paternoster, Rohrpost, Ventilatoren, Luftschiff), grandhotel.ts
                    (Etage 2: Spiegelkugel, Roulette, was im Becken treibt), pool.ts (Etage 2: Ventil, Becken, Strudel), bahnhof.ts (Etage 3: Gegenzug, Klapptafel, Modellbahn, Signale),
-                   zug.ts (Etage 3: Stellwerk, Abfahrt, Fahrt und Endstation), rain.ts (Regen über freiem Himmel)
+                   zug.ts (Etage 3: Stellwerk, Abfahrt, Fahrt und Endstation), rain.ts (Regen über freiem Himmel),
+                   neon.ts (Neonviertel: Krake, Tanzboden, Leuchtwand, Laser, Blaulicht), rettung.ts (Geisel, Mitlaufen, Boot),
+                   knall.ts (Gasflaschen, Stromkästen)
     ai/            die Gegner-KI, je Art eine Klasse mit Zustand, Konstanten und Verhalten
                    (Game hält sie als game.alb, game.lord …): foot.ts (Fußvolk: Ghul, Koloss,
                    Wiedergänger, Gallerte, Wicht, Irrlicht, Speier, Blähling), leaper.ts (Häscher),

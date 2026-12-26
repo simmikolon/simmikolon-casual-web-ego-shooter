@@ -559,6 +559,14 @@ export class Game {
     this.arena.computeFlow(x, z);
   }
 
+  /** Etwas trägt den Spieler (das Boot): hier steht er gerade, in dieser Höhe. */
+  carry(x: number, y: number, z: number): void {
+    this.x = x;
+    this.z = z;
+    this.y = this.eyeY = y;
+    this.pvx = this.pvz = this.vy = 0;
+  }
+
   private readonly skyAt = (x: number, z: number): number => this.arena.shadeAt(x, z);
   private readonly bakeLight = (x: number, y: number, z: number, out: [number, number, number]): void => bakeAt(this.arena.bake!, x, y, z, out, 1 - 0.85 * this.dark);
   private readonly glowAt = (x: number, z: number): number => this.arena.glowAt(x, z);
@@ -1065,6 +1073,7 @@ export class Game {
     }
     // Versuchstanks in Reichweite reißt sie mit: so pflanzt sich eine Explosion von Tank zu Tank fort
     if (this.lab.tanks.length) this.lab.burstTanks(x, z, R);
+    this.rules.shaken(x, z, R);
     if (this.shots.list.length) this.gun.quell(x, z, R);
     const dp = Math.hypot(this.x - x, this.z - z);
     // bei Dauerfeuer überlagern sich die Ladungen: jede weitere fällt leiser und sparsamer aus

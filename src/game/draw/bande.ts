@@ -538,7 +538,7 @@ export interface Look {
 const shown: Look = { frame: null as unknown as Frame, flip: false };
 
 /** Welches Bild einer Bewegung man von der Kamera aus sieht. */
-function pick(who: Figur, r: Renderer, cam: Camera, x: number, z: number, yaw: number, move: MoveName, f: number, rx: number, rz: number, worn = false): Look {
+export function pick(who: Figur, r: Renderer, cam: Camera, x: number, z: number, yaw: number, move: MoveName, f: number, rx: number, rz: number, worn = false): Look {
   const vx = cam.x - x,
     vz = cam.z - z;
   const d = Math.hypot(vx, vz) || 1e-3;

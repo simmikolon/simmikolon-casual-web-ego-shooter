@@ -8,6 +8,7 @@ import type { Game } from '../game/game';
 import { towerOf } from '../game/rules';
 import { FLOORS, floorName, TOWER_HOUSE, TOWER_NAME } from '../game/tower';
 import { AQUA, FREE } from '../game/mechanics/pool';
+import { PINK } from '../game/mechanics/rettung';
 import { GO, HONEY } from '../game/mechanics/zug';
 import type { RGB } from '../gfx/renderer';
 import type { Ui } from '../hud';
@@ -84,8 +85,11 @@ export const TOWER_FACE: Face = {
     ],
   }),
 
-  reached: (g) => ['ETAGE', floorOf(g) === 0 ? 'EG' : '' + floorOf(g)],
-  won: { line: 'DER ' + TOWER_HOUSE + ' IST WIEDER FREI', col: LIFT, edge: [0.05, 0.4, 0.3] },
+  reached: (g) => (towerOf(g)!.floor.solo ? ['WELLE', '' + Math.max(1, towerOf(g)!.way.wave + 1)] : ['ETAGE', floorOf(g) === 0 ? 'EG' : '' + floorOf(g)]),
+  won: (g) => {
+    const saved = towerOf(g)?.way.rescue.def;
+    return saved ? { line: saved.name + ' IST IN SICHERHEIT', col: PINK, edge: [0.3, 0.1, 0.5] } : { line: 'DER ' + TOWER_HOUSE + ' IST WIEDER FREI', col: LIFT, edge: [0.05, 0.4, 0.3] };
+  },
 
   alt: 'NACHLADEN',
   rausch: false,
@@ -106,10 +110,12 @@ export const TOWER_FACE: Face = {
     const hud = r.hud;
     const D = g.director;
     const { floor, way: T } = towerOf(g)!;
-    if (T.stage >= 2) {
+    if (T.stage >= 2 && T.rescue.def) {
+      hud.text(T.rescue.def.name + ' IST IN SICHERHEIT', cx, 28, 1, PINK, 0.5, 0.5);
+    } else if (T.stage >= 2) {
       if (Math.floor(ui.clock * 4) & 1) hud.text(T.last ? 'AUFZUG FÄHRT ...' : 'AUFZUG FÄHRT ZU ETAGE ' + (floor.no + 1), cx, 28, 1, LIFT, 0.5, 0.5);
     } else if (T.secured) {
-      if (Math.floor(ui.clock * 3) % 3 !== 0) hud.text('GESICHERT - ZUM AUFZUG', cx, 28, 1, LIFT, 0.5, 0.5);
+      if (Math.floor(ui.clock * 3) % 3 !== 0) hud.text(T.rescue.def ? 'INS BOOT - ' + T.rescue.def.name + ' KOMMT MIT' : 'GESICHERT - ZUM AUFZUG', cx, 28, 1, LIFT, 0.5, 0.5);
     } else if (T.fuse) {
       // der Strom ist aus: der Weg zum Kasten – und dort, wie weit die Arbeit ist
       const k = Math.min(1, T.fuse.k);
@@ -152,6 +158,17 @@ export const TOWER_FACE: Face = {
       if (Math.floor(ui.clock * 3) % 3 !== 0) hud.text('STEIG IN DEN ZUG AUF GLEIS 1', cx, 28, 1, GO, 0.5, 0.5);
     } else if (T.train.phase === 'brake') {
       hud.text('NÄCHSTER HALT: ENDSTATION', cx, 28, 1, GO, 0.5, 0.4);
+    } else if (T.rescue.phase === 'bound') {
+      // die Geisel: der Weg zu ihr – und dort, wie weit die Fesseln sind
+      const { k: done, busy } = T.rescue;
+      const { name } = T.rescue.def!;
+      const k = Math.min(1, done);
+      const txt = busy ? 'FESSELN ' + Math.floor(k * 100) + '% - BLEIB BEI IHR' : k > 0 ? 'ZURÜCK ZU ' + name : 'BEFREIE ' + name;
+      if (busy || Math.floor(ui.clock * 3) % 3 !== 0) hud.text(txt, cx, 28, 1, PINK, 0.5, 0.5);
+      if (k > 0) {
+        hud.fill(Math.round(cx - 41), 37, 82, 3, INK);
+        hud.fill(Math.round(cx - 40), 38, Math.round(80 * k), 1, PINK, 0.6);
+      }
     } else if (T.card) {
       if (Math.floor(ui.clock * 3) % 3 !== 0) hud.text('HOL DIE SCHLÜSSELKARTE', cx, 28, 1, CARD, 0.5, 0.5);
     } else if (T.keyed) {
@@ -192,6 +209,7 @@ export const TOWER_FACE: Face = {
     else if (way.levers) for (const s of way.levers.at) s.done || spots.push({ x: s.def.x, z: s.def.z, col: s.def.col });
     else if (way.basin.work) spots.push({ x: way.basin.work.def.x, z: way.basin.work.def.z, col: AQUA });
     else if (way.train.goal && way.train.phase === 'signal') spots.push({ x: way.train.goal.x, z: way.train.goal.z, col: HONEY });
+    else if (way.rescue.goal) spots.push({ x: way.rescue.goal.x, z: way.rescue.goal.z, col: PINK });
     else if (way.card) spots.push({ x: way.card.x, z: way.card.z, col: CARD });
     else if (aim && !way.secured) spots.push({ x: aim.door.x, z: aim.door.z, col: aim.col });
     // Munition: messingfarbene Punkte; wer kaum noch etwas hat, sieht die nächste auch von weit her
