@@ -72,8 +72,12 @@ async function withFigures(fn) {
 }
 const find = (list, who) => list.find((q) => q.F.id === who || q.datei === who) ?? stop(`Figur „${who}“ gibt es nicht. Bekannt: ${list.map((q) => `${q.F.id} (${q.datei})`).join(', ')}`);
 /** Jedes Bild einer Figur: fn(bewegung, richtung, bild) */
+// (die Fürsten sind neun: Dort kommt jedes Bild einmal dran, reihum mit einem anderen von ihnen – alle zusammen wären vierzehntausend)
 const every = (F, fn) => {
-  for (const m of Object.keys(F.all)) for (let d = 0; d < F.dirs(m); d++) for (let i = 0; i < F.length(m); i++) fn(m, d, i);
+  for (const m of Object.keys(F.all)) for (let d = 0; d < F.dirs(m); d++) for (let i = 0; i < F.length(m); i++) {
+    if (F.faces > 4 && (i + d * 2) % F.faces !== Math.floor(i / F.span(m))) continue;
+    fn(m, d, i);
+  }
 };
 /** Sieht sie angeschlagen (worn) anders aus? */
 const wears = (F) => Buffer.compare(Buffer.from(F.sketch('bereit', 1, 0, false, true).pix.d), Buffer.from(F.sketch('bereit', 1, 0, false).pix.d)) !== 0;
@@ -109,7 +113,7 @@ function bogen({ F, datei }, rows) {
 const FPS = 15,
   FRAMES = 96; // 6,4 s: darin gehen alle Wiederholungen auf
 function reel({ F }) {
-  if (F.faces > 1) return film(F, masked(F));
+  if (F.faces > 1) return film(F, F.all.ruf ? princely(F) : masked(F));
   const has = (m) => !!F.all[m];
   const spin = (t) => Math.floor(t / 0.8) % 8;
   const worn = wears(F);
@@ -274,6 +278,49 @@ function masked(F) {
   })));
   return cells;
 }
+/** Die Fürsten: neun Gestalten, in jeder Zelle nach 3,2 s eine andere */
+function princely(F) {
+  const n = (m, k, from = 0, to = F.span(m)) => Math.min(to - 1, from + Math.floor(Math.max(0, k) * (to - from)));
+  const cell = (first, fn) => (t) => {
+    const [m, d, i, w] = fn(t);
+    return [m, d, i + ((first + Math.floor(t / 3.2)) % F.faces) * F.span(m), !!w];
+  };
+  const spin = (t) => Math.floor(t / 0.8) & 7;
+  const stand = (t, w) => ['bereit', 0, Math.floor(t * 4) & 3, w];
+  // (ausholen, beben, zuschlagen)
+  const cast = (a, b, d, w) => (t) => {
+    const c = t % 1.6;
+    return c < 0.62 ? [a, d, c < 0.42 ? n(a, c / 0.42, 0, 6) : 6 + (Math.floor(t * 14) & 1), w] : c < 1.2 ? [b, d, n(b, (c - 0.62) / 0.58, a === b ? 8 : 0), w] : stand(t, w);
+  };
+  const past = (m, speed, a, b) => (t) => {
+    const k = Math.floor(t / 1.6) & 1;
+    return [m, k ? b : a, (Math.floor(t * speed * 8) & 7) + 8 * k, t >= 3.2];
+  };
+  const cells = [
+    cell(0, (t) => ['wache', spin(t), [0, 1, 2, 3, 0, 1, 2, 3, 4, 4, 5, 5][Math.floor(t * 5) % 12]]),
+    cell(1, (t) => ['gehen', spin(t), Math.floor(t * 7) & 7]),
+    cell(6, (t) => ['rennen', spin(t), Math.floor(t * 11) & 7]),
+    cell(3, past('seit', 0.9, 6, 2)),
+    cell(8, past('flucht', 0.9, 5, 3)),
+    cell(5, (t) => (t % 3.2 < 1.6 ? ['haufen', 1, n('haufen', (t % 3.2) / 1.6)] : stand(t))),
+    cell(0, cast('hoch', 'hieb', 1)),
+    cell(3, cast('quer', 'schwung', 1)),
+    cell(2, cast('maehen', 'maehen', 1)),
+    cell(6, cast('ruf', 'ruf', 1)),
+    cell(7, (t) => {
+      const c = t % 1.6;
+      return c < 0.5 ? ['zerfall', 0, n('zerfall', c / 0.5)] : c < 1 ? ['aufstehen', 0, n('aufstehen', (c - 0.5) / 0.5)] : stand(t);
+    }),
+    cell(4, (t) => (t % 1.6 < 1 ? ['toben', 0, n('toben', t % 1.6), true] : stand(t, true))),
+    cell(5, (t) => (t % 0.8 < 0.36 ? ['treffer', 0, (Math.floor(t / 0.8) % 3) * 2 + (t % 0.8 > 0.2 ? 1 : 0)] : stand(t))),
+    cell(1, (t) => ['ball', spin(t), Math.floor(t * 12) & 3]),
+  ];
+  Object.keys(F.all).filter((m) => /^tod|^hut/.test(m)).forEach((m, k) => cells.push(cell(k * 2, (t) => {
+    const c = t % 3.2;
+    return c < 0.3 ? stand(t) : [m, 0, n(m, (c - 0.3) / 2.1)];
+  })));
+  return cells;
+}
 /** Zellen nebeneinander: jede sagt zu jedem Augenblick, welches Bild sie zeigt */
 function film(F, cells) {
   const shots = Array.from({ length: FRAMES }, (_, f) => cells.map((c) => {
@@ -323,7 +370,8 @@ function contract({ F, name, datei }) {
     const own = block('FALLS').match(new RegExp(`\\n  ${F.id}: \\{([\\s\\S]*?)\\n  \\}`))?.[1] ?? '';
     for (const m of Object.keys(F.all)) if (/^tod|^hut/.test(m) && !own.includes(`${m}:`)) bad.push(`FALLS.${F.id}.${m} fehlt in bande.ts`);
   }
-  if ((F.all.hieb || F.all.laden || F.all.rolle) && !mine('STEPS')) bad.push(`STEPS.${F.id} fehlt in bande.ts`);
+  // (der Fürst zählt nicht nach Sekunden: Wie lange er ausholt, hängt davon ab, der wievielte er ist – WINDS)
+  if ((F.all.hieb || F.all.laden || F.all.rolle) && F.id !== 'fu' && !mine('STEPS')) bad.push(`STEPS.${F.id} fehlt in bande.ts`);
   return bad;
 }
 /** Fingerabdruck aller Bilder, je Bewegung */
@@ -358,7 +406,7 @@ async function szene(type, act = 'kampf') {
   } catch {
     stop('Playwright fehlt: npm i -D playwright && npx playwright install chromium');
   }
-  const server = await createServer({ root, logLevel: 'error', server: { port: 5311, strictPort: false } });
+  const server = await createServer({ root, logLevel: 'error', server: { port: 5311, strictPort: false, watch: null } });
   await server.listen();
   const { ENEMIES } = await server.ssrLoadModule('/src/game/data/enemies.ts');
   if (!ENEMIES[type]?.drawn) stop(`„${type}“ ist keine gezeichnete Figur. Bekannt: ${Object.keys(ENEMIES).filter((k) => ENEMIES[k].drawn).join(', ')}`);
@@ -379,7 +427,7 @@ async function szene(type, act = 'kampf') {
   await page.evaluate(`(() => {
     const g = window.game, dt = ${STEP};
     let e, t = 0, yaw = -Math.PI / 2;
-    const px = g.x, pz = g.z, far = ${turm ? 2.4 : act === 'kampf' ? 5 : 3.2};
+    const px = g.x, pz = g.z, far = ${turm ? 2.4 : type === 'lord' ? (act === 'kampf' ? 6.5 : 4.4) : act === 'kampf' ? 5 : 3.2};
     if (${!turm && !opt.at}) {
       // in der Arena steht ihm oft etwas im Weg: gefilmt wird dorthin, wo der Boden am weitesten frei und eben ist
       const A = g.arena, y = A.groundAt(px, pz);
@@ -392,12 +440,19 @@ async function szene(type, act = 'kampf') {
       }
     }
     const vx = Math.cos(yaw), vz = Math.sin(yaw);
-    const neu = () => { g.enemies.length = 0; e = g.brood.spawn(${JSON.stringify(type)}, px + vx * far, pz + vz * far); e.state = 1; e.leapD = 0; };
+    const neu = () => {
+      g.enemies.length = 0;
+      ${
+        // (der Fürst erscheint, wie es sich gehört: mit allem, was ihn in dieser Arena ausmacht)
+        type === 'lord' ? `g.lord.appear(); e = g.boss; e.x = px + vx * far; e.z = pz + vz * far; e.y = g.arena.groundAt(e.x, e.z); if (${act !== 'kampf'}) e.state = 1;` : `e = g.brood.spawn(${JSON.stringify(type)}, px + vx * far, pz + vz * far); e.state = 1;`
+      }
+      e.leapD = 0;
+    };
     const treff = (n, breaker = false) => { const dx = e.x - g.x, dz = e.z - g.z, l = Math.hypot(dx, dz) || 1; g.damage(e, n, dx / l * 0.12, dz / l * 0.12, e.x, e.y + 0.65, e.z, true, breaker); };
     neu();
     ${A.start}; ${opt.start ?? ''};
     window.__film = (shoot) => {
-      g.hp = g.maxHp = 1e6; g.iframes = 9; g.hurtFlash = 0; g.shake = 0; g.pickups.length = 0;
+      g.hp = g.maxHp = 1e6; g.iframes = 9; g.hurtFlash = 0; g.shake = 0; g.pickups.length = 0; g.choiceT = 0;
       ${A.bild}; ${opt.bild ?? ''};
       g.update(dt, { mx: 0, mz: 0, turn: 0, fire: false, alt: false, dash: false });
       t += dt;
@@ -462,7 +517,7 @@ async function blick(...types) {
   } catch {
     stop('Playwright fehlt: npm i -D playwright && npx playwright install chromium');
   }
-  const server = await createServer({ root, logLevel: 'error', server: { port: 5331, strictPort: false } });
+  const server = await createServer({ root, logLevel: 'error', server: { port: 5331, strictPort: false, watch: null } });
   await server.listen();
   const { ENEMIES } = await server.ssrLoadModule('/src/game/data/enemies.ts');
   const browser = await chromium.launch();
@@ -560,11 +615,12 @@ if (cmd === 'neu') {
 } else if (['liste', 'bogen', 'gif', 'pruefen'].includes(cmd)) {
   await withFigures((list) => {
     if (cmd === 'liste') {
-      for (const { datei, F } of list) {
+      for (const { datei, F } of rest.length ? rest.map((r) => find(list, r)) : list) {
         let n = 0;
+        const all = Object.keys(F.all).reduce((s, m) => s + F.dirs(m) * F.length(m), 0);
         const t0 = performance.now();
         every(F, (m, d, i) => (n++, F.sketch(m, d, i, false)));
-        console.log(`${F.id}  ${datei.padEnd(10)} ${String(n).padStart(4)} Bilder, ${((performance.now() - t0) / n).toFixed(2)} ms je Bild${wears(F) ? ', auch angeschlagen' : ''}`);
+        console.log(`${F.id}  ${datei.padEnd(10)} ${String(all).padStart(4)} Bilder, ${((performance.now() - t0) / n).toFixed(2)} ms je Bild${wears(F) ? ', auch angeschlagen' : ''}`);
         console.log(`    ${Object.keys(F.all).map((m) => `${m} ${F.dirs(m)}x${F.length(m)}`).join(', ')}`);
       }
     } else if (cmd === 'bogen') {

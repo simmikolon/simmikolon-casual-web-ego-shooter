@@ -13,7 +13,8 @@ import { ASH, BLAZE, CURSE, ENEMIES, INFERNO, KEEN, PLASM, SULFUR } from '../dat
 import { TANK_Y1 } from '../mechanics/lab';
 import { slag } from '../../klang/rippenmaul';
 import { VOLT } from '../mechanics/storm';
-import { drawBall, drawWail } from '../draw/bande';
+import { SHINE } from '../../art/fuerst';
+import { drawBall, drawCurse, drawWail } from '../draw/bande';
 import { PITCH_SEAR } from '../mechanics/hell';
 import { WAIL, WAIL_TURN } from './banshee';
 import { BULLET } from './gang';
@@ -78,7 +79,7 @@ export class Shots {
       // (und die Schlacke klatscht hin, wo sie niemanden trifft)
       if ((ball || s.kind === SLAG) && !wall && s.y < A.groundAt(s.x, s.z) + 0.14) wall = true;
       const dp = Math.hypot(s.x - g.x, s.z - g.z);
-      const col = SHOT_COLS[s.kind];
+      const col = s.face === undefined ? SHOT_COLS[s.kind] : SHINE[s.face];
       if (ball && !wall && s.life > 0) {
         // ... und er verbrennt auch die Brut, die ihm in die Bahn läuft – nur über die Wichte fliegt
         // er hinweg, und die eigene Sippe wirft sich nichts an den Kopf
@@ -162,7 +163,10 @@ export class Shots {
       else if (s.kind === WAIL) L.add(s.x, s.y, s.z, 3.4, 0.4, 0.55, 1);
       else if (s.kind === FIREBALL) L.add(s.x, s.y, s.z, 3.8, 1.1, 0.5, 0.1);
       else if (curses++ % 3 === 0) {
-        if (s.kind === 2) L.add(s.x, s.y, s.z, 3.2, 0.9, 0.42, 0.1);
+        if (s.face !== undefined) {
+          const c = SHINE[s.face];
+          L.add(s.x, s.y, s.z, 3.2, c[0] * 0.9, c[1] * 0.9, c[2] * 0.9);
+        } else if (s.kind === 2) L.add(s.x, s.y, s.z, 3.2, 0.9, 0.42, 0.1);
         else if (s.kind === 3) L.add(s.x, s.y, s.z, 3.2, 0.9, 0.78, 0.2);
         else if (s.kind === 4) L.add(s.x, s.y, s.z, 3.2, 0.3, 0.8, 0.95);
         else if (s.kind === 5) L.add(s.x, s.y, s.z, 3.2, 1.0, 0.36, 0.06);
@@ -200,6 +204,13 @@ export class Shots {
         // der Klageschrei hat das Gesicht der Frau, die ihn schrie, und zieht ihr Haar hinter sich her
         drawWail(r, cam, s, time, rx, rz);
         r.add.disc(rx, rz, s.x, s.y, s.z, 0.46, KEEN[0], KEEN[1], KEEN[2], 0.09 + 0.02 * Math.sin(time * 31 + s.life * 7));
+        continue;
+      }
+      if (s.face !== undefined) {
+        // was ein Fürst schreit, hat ein Gesicht, und die Glut weht ihm hinterher
+        const c = SHINE[s.face];
+        drawCurse(r, cam, s, time, rx, rz);
+        r.add.disc(rx, rz, s.x, s.y + (s.rise ?? 0), s.z, 0.5, c[0], c[1], c[2], 0.07 + 0.02 * Math.sin(time * 33 + s.life * 9));
         continue;
       }
       // (Pechschädel und Plasmabolzen sind eine Spur größer)

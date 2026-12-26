@@ -45,7 +45,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "ee40b8b18cf6c4c5"
+      "bild": "2201181c03fbe2e4"
     },
     "bild-frostwarte": {
       "stand": {
@@ -68,7 +68,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "0a65ab13fbc62eae"
+      "bild": "1837f3486cdc7a84"
     },
     "bild-gruft": {
       "stand": {
@@ -137,7 +137,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "8870ead07c72bc0a"
+      "bild": "38b2af5070224851"
     },
     "bild-krypta": {
       "stand": {
@@ -252,7 +252,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "217cd03751de294f"
+      "bild": "34ca78b1476a4009"
     },
     "bild-sturmfeste": {
       "stand": {
@@ -275,7 +275,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "4891f68bbb2346ac"
+      "bild": "7c635255a3a9d1fd"
     },
     "bild-turm0": {
       "stand": {
@@ -390,7 +390,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "923b197af357dfc2"
+      "bild": "14667426ab969716"
     },
     "sim-beinhaus": {
       "sim": "SIM beinhaus pilger\nrun 0: t=360s kills=448 score=62554 wave=7 geschafft=6 wellen=111:2:17:0,65:0:20:0,61:0:22:0 gedränge=[2.0^9/6 1.0^4/4] zurück=3 takt=1.9/2.6/2.4/3.0/5.2/1.9 0.0/0.0/0.0/0.0/0.0/0.0 fürstkampf=249s:82:5.1:56:5.9|21s:34:2.1:1:4.4 halt=37.0.0.0.0.0.41.0.23.6.2:0:0.77 18.0.0.0.0.29.36.0.17.10.2:6:0.56 4.0.0.0.13.40.40.3.0.3.1:100:0.52 1.0.0.0.0.61.2.2.34.3.1:71:0.42 0.0.0.0.0.0.0.0.100.0.0:0:0.00 21.0.0.0.0.8.14.0.56.7.7:0:0.73 35.4.0.0.0.2.33.0.25.9.6:0:0.73 15.0.0.0.0.0.14.0.71.4.1:0:0.72 19.9.0.7.0.4.13.0.48.7.5:0:1.10 36.20.0.0.8.8.6.0.22.12.2:0:1.05 14.7.0.0.0.0.10.0.69.3.5:0:1.59 17.3.0.0.0.1.32.4.42.4.4:0:1.51 verlauf=13/43/3.3/19/13/2/7 0/46/3.0/20/0/0/0 0/8/1.9/19/0/0/0 23/12/2.7/26/23/3/8 0/0/4.0/100/0/0/0 0/40/3.5/56/0/0/0 33/92/5.6/17/18/2/18 0/48/5.5/52/15/0/0 32/29/4.9/65/4/1/32 52/73/5.6/24/45/3/34 0/34/5.9/48/35/0/0 0/23/6.0/74/0/0/0 cores=11 kerne=split:1,arc:1,burn:1,frost:2,blast:1,ghost:2,saw:2,pull:1 waffen=shotgun:2,chainsaw:1,launcher:1,plasma:2,rocket:0 entl=8 nova=5 sprung=17 glut=0 fürst=1 altar=2 kraft=6 licht=0/0 segen=rob+echo+ember multi=7 male=21 dieb=1/2 galle=0 eigentor=0 blitz=0/0 funken=0/0 brocken=0/0 brand=0 laser=0/0 tanks=0/0 alarm=0 strahl=0/0 nebel=0 lampe=0 türen=0 siegel=- rotten=3/1 grauen=0/0/0/0 feuer=8/0/0 sturz=2/0/1 maul=3/0/0 schaden=knall:66,curse:34,leaper:18,spit:15,skull:14,imp:6 brut=grunt:81,skull:146,revenant:9,imp:147,thief:2,bat:22,pyro:12,bloater:6,lord:1,leaper:18,spitter:12,wraith:9,toad:2,maw:3,ringer:2,alb:2,brute:1 mut=gold lv%=5/20/4/21/8/42 | 30s:hp120/n2/x6 60s:hp120/n2/x1 90s:hp120/n5/x2 120s:hp120/n0/x4 150s:hp120/n0/x4 180s:hp120/n12/x4 210s:hp105/n14/x4 240s:hp120/n0/x6 270s:hp92/n15/x5 300s:hp85/n16/x5 330s:hp120/n0/x6 360s:hp120/n15/x5"
@@ -492,7 +492,7 @@
         "pickups": 1,
         "boss": false
       },
-      "bild": "47f8fc677d2512e7"
+      "bild": "2374b22acaa9d417"
     },
     "zoo-bande": {
       "stand": {
@@ -584,7 +584,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "f0f392c5512f13a8"
+      "bild": "c5043b3d359ca723"
     },
     "zoo-feuerteufel": {
       "stand": {
@@ -607,7 +607,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "6ebbd1a034f268c2"
+      "bild": "4a80fa51aadc8b5b"
     },
     "zoo-ghul": {
       "stand": {
@@ -791,7 +791,7 @@
         "pickups": 10,
         "boss": true
       },
-      "bild": "890a3c81294bf18a"
+      "bild": "2d64e2a209d2bbee"
     },
     "zoo-male": {
       "stand": {
@@ -814,7 +814,7 @@
         "pickups": 10,
         "boss": false
       },
-      "bild": "a886ac7a4366b539"
+      "bild": "00edbe42ce610fa9"
     },
     "zoo-neu": {
       "stand": {
@@ -929,7 +929,7 @@
         "pickups": 5,
         "boss": false
       },
-      "bild": "a77f8d57feb75d2f"
+      "bild": "87294eb26d454d69"
     },
     "zoo-wicht": {
       "stand": {

@@ -815,10 +815,11 @@ export const ENEMIES: Record<EType, EnemyDef> = {
     w: 2,
     h: 2,
     fly: 0.2,
-    frames: ['lord0', 'lord1'],
-    attack: 'lordA',
+    frames: ['', ''],
+    attack: '',
     animRate: 2.6,
-    gore: [0.78, 0.35, 1.0],
+    // (er blutet wie alles andere – nur der aus Asche, der aus Glut und der aus Drähten haben etwas anderes in sich)
+    gore: [0.5, 0.03, 0.03],
     score: 600,
     heat: 0.3,
     cost: 0,
@@ -827,20 +828,21 @@ export const ENEMIES: Record<EType, EnemyDef> = {
     reach: 14,
     windup: 0.62,
     recover: 0.45,
+    drawn: true,
   },
 };
 
-/** Der Aschefürst der Glutkrypta: dieselbe Gestalt in Asche und Glut */
+/** Der Aschefürst der Glutkrypta: Was aus ihm herausfällt, glüht. Wie die Fürsten aussehen, steht in art/fuerst.ts. */
 export const ASH: RGB = [1, 0.5, 0.14];
-export const ASH_LORD: EnemyDef = { ...ENEMIES.lord, frames: ['ash0', 'ash1'], attack: 'ashA', gore: ASH };
+export const ASH_LORD: EnemyDef = { ...ENEMIES.lord, gore: ASH };
 /** Der Höllenfürst: Farbe seiner Zauber, des Funkensturms und der Glutbrocken */
 export const INFERNO: RGB = [1, 0.34, 0.06];
-/** ... und eine eigene Gestalt, größer als die anderen Fürsten: gehörnt, mit Schwingen aus Glut */
-export const HELL_LORD: EnemyDef = { ...ENEMIES.lord, frames: ['hell0', 'hell1'], attack: 'hellA', gore: [1, 0.36, 0.08], w: 2.5, h: 2.5, hitR: 0.85 };
+/** ... und er ist größer als die anderen Fürsten */
+export const HELL_LORD: EnemyDef = { ...ENEMIES.lord, gore: [1, 0.36, 0.08], w: 2.5, h: 2.5, hitR: 0.85 };
 /** Der Maschinenfürst des Tech-Labors: Farbe seiner Plasmabolzen und des Schneidstrahls */
 export const PLASM: RGB = [0.35, 1, 0.55];
-/** ... und seine Gestalt, so groß wie der Höllenfürst: eine gepanzerte Kugel mit einem einzigen Auge */
-export const TECH_LORD: EnemyDef = { ...ENEMIES.lord, frames: ['tech0', 'tech1'], attack: 'techA', gore: [0.4, 1, 0.6], w: 2.5, h: 2.5, hitR: 0.85 };
+/** ... und er ist so groß wie der Höllenfürst */
+export const TECH_LORD: EnemyDef = { ...ENEMIES.lord, gore: [0.4, 1, 0.6], w: 2.5, h: 2.5, hitR: 0.85 };
 
 /**
  * Male der Gezeichneten: Monster, die der Zorn der Gruft gezeichnet hat. Jedes Mal verlangt

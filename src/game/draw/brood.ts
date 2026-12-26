@@ -13,7 +13,8 @@ import { ALB_EYES, ALB_FAINT, ALB_NEAR } from '../ai/alb';
 import { DOWN_STIR, DOWN_TIME, HOP_AIR } from '../ai/foot';
 import { AIM_LOCK, GUN_Y, HEAVY_AIM } from '../ai/gang';
 import { ACT_CHOKE, MAW_OPEN, MAW_Y } from '../ai/maw';
-import { arc, calm, look, muzzleOf, put } from './bande';
+import { SHINE } from '../../art/fuerst';
+import { arc, calm, figureOf, look, muzzleOf, put } from './bande';
 import { ACT_BLINK, BLINK_TIME, BOSS_RAGE } from '../ai/lord';
 import { FADE_TIME } from '../ai/wraith';
 
@@ -98,7 +99,6 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
     // (wer gezeichnet und gefallen ist, liegt schon da: drawBodies)
     if (d.drawn && e.state === S_DYING) continue;
     let name = e.state === S_WINDUP ? d.attack : d.frames[Math.floor(e.anim * d.animRate) & 1];
-    if (lord && e.state === S_RECOVER) name = d.attack;
     let alpha = 1,
       glow = 0,
       flash = e.flash;
@@ -149,27 +149,21 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       alpha = Math.min(1, 3 * k);
       glow = 0.3 * (1 - k);
       r.add.disc(rx, rz, e.x, e.y + d.fly + d.h * 0.6, e.z, d.w * (0.9 - k * 0.4), d.gore[0], d.gore[1], d.gore[2], (1 - k) * 0.34);
+    } else if (e.state === S_SPAWN && lord) {
+      // der Fürst zieht sich aus dem Boden, oder das Gesicht spuckt ihn wieder aus (die Bilder: bande.ts); beim ersten Mal steht eine Säule aus Glut über ihm
+      const k = Math.min(1, e.t / e.spawnT),
+        c = SHINE[figureOf(e).turns];
+      r.add.disc(rx, rz, e.x, e.y + 0.4 + 0.7 * k, e.z, 1.3 - 0.5 * k, c[0], c[1], c[2], (1 - k) * 0.3);
+      if (e.spawnT > 0.8) r.add.beam(e.x, e.y, e.z, e.x, e.y + 9, e.z, cam.x, cam.y, cam.z, 0.5 * (1 - k) + 0.05, c[0], c[1], c[2], (1 - k) * 0.4);
     } else if (e.state === S_SPAWN) {
       alpha = Math.min(1, e.t / e.spawnT);
       glow = 1 - alpha;
       // Lichtsäule beim Erscheinen
       r.add.disc(rx, rz, e.x, e.y + d.fly + d.h * 0.5, e.z, d.w * (1.1 - alpha * 0.6), d.gore[0], d.gore[1], d.gore[2], (1 - alpha) * 0.7);
-      if (lord) r.add.beam(e.x, e.y, e.z, e.x, e.y + 9, e.z, cam.x, cam.y, cam.z, 0.5 * (1 - alpha) + 0.05, d.gore[0], d.gore[1], d.gore[2], (1 - alpha) * 0.5);
     } else if (e.state === S_DYING) {
-      if (lord) {
-        // der Fürst flackert, solange er zerbirst, und löst sich erst ganz am Ende auf
-        const end = e.dieT - 0.3;
-        alpha = e.t < end ? 1 : Math.max(0, 1 - (e.t - end) / 0.3);
-        flash = 0.4 + 0.4 * Math.sin(e.t * 55);
-      } else {
-        // zerfällt in Pixel; nah an der Kamera gedämpft, sonst blendet es
-        alpha = 1 - e.t / e.dieT;
-        flash = 0.75 * alpha;
-      }
-    } else if (lord && e.state === S_WINDUP && e.act === ACT_BLINK) {
-      // löst sich auf, bevor er durch den Raum springt
-      alpha = Math.max(0, 1 - e.t / BLINK_TIME);
-      glow = 1 - alpha;
+      // zerfällt in Pixel; nah an der Kamera gedämpft, sonst blendet es
+      alpha = 1 - e.t / e.dieT;
+      flash = 0.75 * alpha;
     } else if (e.state === S_FADE) {
       // der Schemen löst sich auf, bevor er näher wieder erscheint: das zeigen seine Bilder (bande.ts), nur die letzten Flicken verblassen
       alpha = clamp(2.2 - (2.2 * e.t) / FADE_TIME, 0, 1);
@@ -183,12 +177,10 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       sw = 1 + 0.2 * (e.t / e.dieT);
     }
     if (lord) {
-      // jede Arena darf ihren Fürsten färben; in Raserei glüht er rot
-      const bt = A.def.bossTint ?? WHITE;
-      const rage = e.hp < e.maxHp * BOSS_RAGE && e.state !== S_DYING ? 0.75 + 0.25 * Math.sin(time * 14) : 0;
-      tmpTint[0] = bt[0];
-      tmpTint[1] = bt[1] * (1 - 0.4 * rage);
-      tmpTint[2] = bt[2] * (1 - 0.45 * rage);
+      // in Raserei pocht es rot unter seiner Haut
+      const rage = e.hp < e.maxHp * BOSS_RAGE ? 0.5 + 0.5 * Math.sin(time * 9) : 0;
+      tmpTint[1] = 1 - 0.2 * rage;
+      tmpTint[2] = 1 - 0.24 * rage;
       tint = tmpTint;
     } else if (e.frenzy > 0 && Math.sin(time * 16 + e.seed) > -0.4) {
       // vom Glockenschlag aufgepeitscht: flackert in Bronze
@@ -215,7 +207,8 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
     if (e.type === 'bat') body *= clamp(0.2 + (camDist - 0.3) / 0.9, 0.2, 1);
     // wer in der Glut steht, versinkt ein Stück darin
     // ... und wer durchs Wasser watet, steht bis zu den Knöcheln darin
-    const y = e.y + d.fly + (d.fly > 0 ? Math.sin(e.anim * 3 + e.seed) * 0.06 : -e.sink * (A.hasLava && !A.hasHeights ? LAVA_DEPTH + 0.1 : 0.1));
+    // (der Fürst schwebt nicht mehr: er steht auf Hufen)
+    const y = e.y + (lord ? 0 : d.fly) + (lord ? 0 : d.fly > 0 ? Math.sin(e.anim * 3 + e.seed) * 0.06 : -e.sink * (A.hasLava && !A.hasHeights ? LAVA_DEPTH + 0.1 : 0.1));
     L.sample(e.x, y + d.h * 0.5, e.z, tmpL, 0.2);
     if (e.burn > 0 && e.state !== S_DYING) {
       // brennende Monster glühen flackernd
@@ -239,6 +232,15 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       tmpL[0] += (0.2 + 0.12 * k) * far;
       tmpL[1] += (0.22 + 0.18 * k) * far;
       tmpL[2] += (0.3 + 0.34 * k) * far;
+    } else if (lord) {
+      // ein Riese in schwarzem Fell: seine Glut hebt ihn ab, von weitem mehr; holt er aus, schwillt sie an, und zwar gleich – das ist die Warnung
+      // (nah dran nicht: da liefen Krone, Zähne und Schädel im Schein der Lampe ins Weiße)
+      const far = clamp((camDist - 1.2) / 3, 0, 1),
+        k = e.state === S_WINDUP ? Math.min(1, (2.2 * e.t) / d.windup) : 0,
+        c = SHINE[figureOf(e).turns];
+      const w = 0.4 + 0.6 * far + 0.5 * clamp((camDist - 4) / 5, 0, 1),
+        dim = lerp(0.78, 1, far);
+      for (let i = 0; i < 3; i++) tmpL[i] = tmpL[i] * dim + (0.13 + (0.06 + 0.12 * k) * c[i]) * w;
     } else if (e.type === 'thief' && e.state !== S_DYING) {
       r.add.disc(rx, rz, e.x, y + d.h * 0.55, e.z, 0.42, GOLD[0], GOLD[1], GOLD[2], 0.16 + 0.07 * Math.sin(time * 12 + e.seed));
     } else if (e.type === 'leaper' && e.state !== S_DYING) {
@@ -473,6 +475,14 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
         const m = muzzleOf(cam, man, rx, rz, e.x, y + lift, e.z);
         r.add.disc(rx, rz, m.x, m.y, m.z, e.state === S_WINDUP ? 0.34 + 0.2 * k : 0.7 - 0.3 * k, BILE[0], BILE[1], BILE[2], (0.05 + 0.13 * k) * (k > 0.6 ? 0.82 + 0.18 * Math.sin(time * 48) : 1));
       }
+    } else if (man && lord) {
+      // das Maul am Bauch: der Fluch darin glüht auf – jetzt zur Seite!
+      if (e.act !== ACT_BLINK && (e.state === S_WINDUP || (e.state === S_RECOVER && e.t < 0.24))) {
+        const k = e.state === S_WINDUP ? Math.min(1, e.t / d.windup) : 1 - e.t / 0.24,
+          c = SHINE[figureOf(e).turns];
+        const m = muzzleOf(cam, man, rx, rz, e.x, y, e.z);
+        r.add.disc(rx, rz, m.x, m.y, m.z, e.state === S_WINDUP ? 0.7 - 0.3 * k : 0.9 - 0.4 * k, c[0], c[1], c[2], (0.06 + 0.14 * k) * (k > 0.6 ? 0.82 + 0.18 * Math.sin(time * 44) : 1));
+      }
     } else if (man && e.type === 'alb') {
       // er zeigt sich zum Hieb: die Augen glühen auf
       if (e.state === S_WINDUP) {
@@ -557,6 +567,10 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       // je höher sie fliegt, desto größer und blasser ihr Schatten – er verrät, wo sie über einem kreist
       const up = Math.max(0, y - fy);
       r.shadows.floorDisc(e.x, fy, e.z, 0.26 + 0.07 * up, 0, 0, 0, 0.5 * clamp(1.1 - up * 0.17, 0.3, 1) * alpha);
+    } else if (lord) {
+      // breit wie ein Tor – und er wächst mit ihm aus dem Boden
+      const k = e.state === S_SPAWN || (e.state === S_WINDUP && e.act === ACT_BLINK) ? clamp(e.state === S_SPAWN ? e.t / e.spawnT : 1 - e.t / BLINK_TIME, 0.2, 1) : 1;
+      r.shadows.floorDisc(e.x, fy, e.z, 1.05 * k, 0, 0, 0, 0.62);
     } else r.shadows.floorDisc(e.x, fy, e.z, d.radius * (d.fly > 0 ? 1.0 : 1.35), 0, 0, 0, (d.fly > 0 ? 0.4 : 0.6) * alpha * (1 - 0.4 * e.veil));
   }
 }

@@ -4,15 +4,16 @@
 //
 // Was die Fürsten der Arenen rufen, liegt bei deren Mechaniken: storm.lordCall/lordVolley,
 // snow.lordVolley, hell.lordCall/lordVolley, lab.lordCall/sweep, mist.lordCall, gates.lordShift, flood.start.
-// Game.draw() ruft lights und draw (Glutsäulen) an ihrer Stelle. Ihn selbst zeichnet draw/brood.ts und liest dafür
-// ACT_BLINK, BLINK_TIME und BOSS_RAGE.
+// Game.draw() ruft lights und draw (Glutsäulen) an ihrer Stelle. Ihn selbst zeichnen draw/bande.ts und draw/brood.ts und
+// lesen dafür, was er vorhat (ACT_…, windup), BLINK_TIME und BOSS_RAGE; seine Bilder: art/fuerst.ts.
 import type { Enemy, Omen, PickupKind } from '../entities';
 import type { ArenaDef } from '../arena-def';
 import type { Game } from '../game';
 import type { Camera, LightSet, Renderer, RGB } from '../../gfx/renderer';
+import { KINDS, SHINE } from '../../art/fuerst';
 import { clamp, rand } from '../../core/util';
 import { BLOOD, BURN_TIME, EYE, FLAME, LIFE_COOL, PLAYER_R, RIME, S_CHASE, S_DYING, S_RECOVER, S_SPAWN, S_WINDUP, WHITE } from '../common';
-import { ASH, ASH_LORD, CURSE, ENEMIES, HELL_LORD, INFERNO, PLASM, TECH_LORD } from '../data/enemies';
+import { ASH_LORD, ENEMIES, HELL_LORD, INFERNO, TECH_LORD } from '../data/enemies';
 import type { CoreKind } from '../data/arms';
 import { TIDE } from '../mechanics/flood';
 import { LORD_HP, LORD_HP_STEP } from '../data/waves';
@@ -28,12 +29,12 @@ const BOSS_DIE = 1.5;
 /** Unter diesem Anteil seiner Leben gerät er in Raserei: schnellere, dichtere Zauber */
 export const BOSS_RAGE = 0.4;
 // seine Zauber: Fächer, Ring und Beschwörung reihum, der Sprung durch den Raum nach Bedarf
-export const ACT_BLINK = 3;
-const ACT_FAN = 0,
+export const ACT_BLINK = 3,
+  ACT_FAN = 0,
   ACT_RING = 1,
-  ACT_SUMMON = 2,
-  // nur der Flutfürst: das Wasser steigt
-  ACT_FLOOD = 4,
+  ACT_SUMMON = 2;
+// nur der Flutfürst: das Wasser steigt
+const ACT_FLOOD = 4,
   // nur der Sturmfürst: er ruft die Gewitterfront
   ACT_STORM = 5,
   // nur der Frostfürst: er ruft den Whiteout
@@ -87,7 +88,12 @@ export class Lord {
 
   /** Farbe der Zauber des Fürsten dieser Arena */
   get col(): RGB {
-    return this.ash ? ASH : this.tide ? TIDE : this.storm ? VOLT : this.frost ? RIME : this.hell ? INFERNO : this.tech ? PLASM : CURSE;
+    return SHINE[this.kind];
+  }
+
+  /** der wievielte der neun er ist (art/fuerst.ts) */
+  get kind(): number {
+    return Math.max(0, KINDS.indexOf(this.g.arena.def.bossKind ?? 'gruft'));
   }
 
   /** Name des Fürsten dieser Arena */
@@ -118,6 +124,19 @@ export class Lord {
   }
 
   /**
+   * Der erste Fürst lässt sich Zeit, jeder weitere zaubert etwas schneller – in Raserei erst recht
+   * (und je nach Schwierigkeitsgrad gemächlicher oder hastiger).
+   */
+  private tempo(e: Enemy): number {
+    return ((e.hp < e.maxHp * BOSS_RAGE ? 0.62 : 1) * Math.max(0.7, 1.14 - (this.count - 1) * 0.07)) / this.g.diff.speed;
+  }
+
+  /** So lange holt er zu dem Zauber aus, den er gerade vorhat (Sekunden). */
+  windup(e: Enemy): number {
+    return (e.act === ACT_SUMMON ? 0.8 : e.def.windup) * Math.max(0.75, this.tempo(e));
+  }
+
+  /**
    * Der Fürst hält Abstand, umkreist den Spieler und wirkt reihum seine Zauber: Fluchfächer,
    * Fluchring, Irrlichter beschwören. Wer ihm zu nahe kommt oder sich vor ihm versteckt, dem
    * entzieht er sich mit einem Sprung durch den Raum. Schreibt die Wunschbewegung nach tmpDir.
@@ -133,9 +152,7 @@ export class Lord {
     const A = g.arena;
     const d = e.def;
     const rage = e.hp < e.maxHp * BOSS_RAGE;
-    // der erste Fürst lässt sich Zeit, jeder weitere zaubert etwas schneller – in Raserei erst recht
-    // (und je nach Schwierigkeitsgrad gemächlicher oder hastiger)
-    const tempo = ((rage ? 0.62 : 1) * Math.max(0.7, 1.14 - (this.count - 1) * 0.07)) / g.diff.speed;
+    const tempo = this.tempo(e);
     e.blind = A.sight(e.x, e.y + 1.2, e.z, g.x, g.y + EYE, g.z) ? 0 : e.blind + dt;
     e.near = dist < 3 ? e.near + dt : 0;
     tmpDir.x = tmpDir.z = 0;
@@ -209,7 +226,7 @@ export class Lord {
           r = rand(0.9, 1.6);
         g.parts.spawn(e.x + Math.cos(a) * r, cy + rand(-0.7, 0.7), e.z + Math.sin(a) * r, -Math.cos(a) * r * 2.6, 0, -Math.sin(a) * r * 2.6, 0.34, 0.05, col, 0, 1);
       }
-      if (e.t < (e.act === ACT_SUMMON ? 0.8 : d.windup) * Math.max(0.75, tempo)) return;
+      if (e.t < this.windup(e)) return;
       if (e.act === ACT_FLOOD) {
         g.flood.start();
         g.flashes.push({ x: e.x, y: cy, z: e.z, radius: 9, col: TIDE, t: 0, life: 0.4, ball: 0 });
@@ -321,7 +338,7 @@ export class Lord {
       dz = Math.sin(a);
     // Flüche fliegen je nach Schwierigkeitsgrad langsamer oder schneller
     const k = g.diff.speed;
-    g.shots.list.push({ x: e.x + dx * 0.5, y: e.y + 0.66, z: e.z + dz * 0.5, vx: dx * speed * k, vy: vy * k, vz: dz * speed * k, life: 3.4, kind, dmg });
+    g.shots.list.push({ x: e.x + dx * 0.5, y: e.y + 0.66, z: e.z + dz * 0.5, vx: dx * speed * k, vy: vy * k, vz: dz * speed * k, life: 3.4, kind, dmg, ...(e.type === 'lord' ? { face: this.kind, rise: e.act === ACT_FAN ? 0.42 : 0 } : null) });
   }
 
   /**
@@ -449,10 +466,10 @@ export class Lord {
       return;
     }
     g.flashes.push({ x: e.x, y: cy, z: e.z, radius: 16, col: this.col, t: 0, life: 0.7, ball: 2.6 });
-    g.parts.burst(e.x, cy, e.z, 120, e.def.gore, 8, 1.2, 0.09, 3.5);
+    g.parts.burst(e.x, cy, e.z, 120, this.col, 8, 1.2, 0.09, 3.5);
     g.parts.burst(e.x, cy, e.z, 40, WHITE, 5, 0.6, 0.06, 3);
     g.rings.push({ x: e.x, z: e.z, radius: 9, col: this.col, t: 0, life: 0.7, glow: 1.4 });
-    g.addDecal(e.x, e.z, 2.6, this.ash || this.hell ? [0.3, 0.12, 0.05] : this.tech ? [0.08, 0.3, 0.16] : [0.3, 0.1, 0.4]);
+    g.addDecal(e.x, e.z, 2.6, this.ash || this.hell ? [0.2, 0.07, 0.03] : this.tech ? [0.03, 0.1, 0.07] : [0.12, 0.02, 0.05]);
     g.flood.end();
     g.shake = 2.5;
     g.screenFlash = Math.max(g.screenFlash, 0.3);
@@ -485,10 +502,8 @@ export class Lord {
     const lordE = g.boss;
     if (lordE && lordE.state !== S_DYING) {
       const k = (lordE.state === S_WINDUP ? 1.05 + 0.3 * Math.sin(time * 30) : 0.6) * (lordE.state === S_SPAWN ? Math.min(1, lordE.t / lordE.spawnT) : 1);
-      if (this.ash) L.add(lordE.x, 1.3, lordE.z, 5.5, 0.95 * k, 0.45 * k, 0.12 * k);
-      else if (this.hell) L.add(lordE.x, lordE.y + 1.5, lordE.z, 7, 1.0 * k, 0.34 * k, 0.08 * k);
-      else if (this.tech) L.add(lordE.x, lordE.y + 1.5, lordE.z, 7, 0.32 * k, 1.0 * k, 0.5 * k);
-      else L.add(lordE.x, lordE.y + 1.3, lordE.z, 5.5, 0.75 * k, 0.25 * k, 0.95 * k);
+      const c = SHINE[this.kind];
+      L.add(lordE.x, lordE.y + 1.5, lordE.z, 6.5, c[0] * k, c[1] * k, c[2] * k);
     }
     // Glutsäulen: das Mal glimmt, der Ausbruch leuchtet den Raum aus
     for (const o of this.omens) {

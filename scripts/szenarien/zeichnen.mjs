@@ -243,7 +243,8 @@ export default [
       ['eval', trupp([['grunt', 5]])],
       ['eval', "(g, h) => { h.call('lord.appear|spawnBoss'); const b = g.boss, e = g.enemies[0]; b.x = e.x; b.z = e.z; b.y = e.y; g.enemies = g.enemies.filter((o) => o === b); b.state = 1; b.t = b.cool = 0; return !!(typeof g.lord === 'object' ? g.lord.storm : 1); }"],
       ['eval', bis('(g.shots.list ?? g.shots).some((s) => s.kind === 3)', 1500)],
-      ['eval', zeigt(licht(3.2, [0.9, 0.78, 0.2]))],
+      // (das Licht hat die Farbe des Fürsten, der ihn wirft; früher hatte es eine eigene)
+      ['eval', zeigt(`(${licht(3.2, [0.9, 0.86 * 0.9, 0.3 * 0.9])}) || (${licht(3.2, [0.9, 0.78, 0.2])})`)],
       ...BILD,
       ['update', 90, 5],
     ],

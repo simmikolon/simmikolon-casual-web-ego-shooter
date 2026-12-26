@@ -432,7 +432,8 @@ export type MoveName =
   | 'ziehen'
   | 'einholen'
   | 'sitz'
-  | 'hut';
+  | 'hut'
+  | 'ruf';
 /** Eine Bewegung: aus welchen Richtungen es sie gibt und ihre Bilder. */
 export interface Move {
   /** 8 = ringsum, 3 = von vorn und je 45° schräg, 5 = ringsum, die andere Hälfte gespiegelt */

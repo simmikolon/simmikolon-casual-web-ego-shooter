@@ -218,8 +218,8 @@ Apokalypse). Der Rausch multipliziert mit. Irrlichter, Wichte und Blutschwingen 
 
 **Blutmond:** Jede vierte Welle (4, 8, 12, …) endet mit dem Fürsten der Arena:
 Ist das Kontingent der Welle fast gefallen, färbt sich der Himmel rot, und er
-erwacht. Er schwebt auf Abstand, schleudert
-Fluchfächer und Fluchringe, beschwört Irrlichter und springt durch den Raum,
+steigt aus dem Boden. Er schreitet auf Abstand um einen herum, schleudert
+Fluchfächer und Fluchringe, beschwört Irrlichter und wechselt durch den Raum,
 wenn man ihm zu nahe kommt oder sich vor ihm versteckt. Unter 40 % Leben gerät
 er in Raserei und lässt jeder Salve eine zweite folgen. Er bringt ein
 Gefolge mit, beim ersten Mal ein kleines, und auch das ist abgezählt: ist es
@@ -227,6 +227,38 @@ gefallen, steht er allein da und ruft nur noch Irrlichter. Fällt er, zerfällt
 seine Brut mit ihm, die Welle ist geschafft, es regnet Herzen und einen Kern –
 und man wählt einen von drei Segen. Jeder weitere Fürst hat
 mehr Leben und zaubert schneller.
+
+**Wer er war** (`?zoo=fuerst`): Einmal war er wirklich ein Fürst. Er wollte über alles herrschen, was unter der Erde liegt,
+und hat unterschrieben. Der andere hat Wort gehalten – nur stand nirgends, wer dabei wen trägt. Seitdem
+geht der Teufel in seinem Mantel umher, doppelt so groß wie die Brut, auf Hufen, mit einem Stierschädel, an dessen Horn schief die
+Fürstenkrone hängt. Der Vertrag ist ihm auf die Brust genagelt. Und was vom Fürsten übrig ist, sitzt ihm auf dem Bauch: ein
+Gesicht, mit Klammern festgemacht, die Lider zugenäht. Zaubern kann nur das Gesicht.
+
+- **Er zaubert mit fremdem Mund.** In den Mundwinkeln hängen zwei Ketten: Daran reißt der Teufel ihm das Maul auf, und es schreit
+  den Fächer hinaus. Für den Ring schlägt er beide Fäuste in den Boden, für die Irrlichter wirft er den Mantel auf, und was vom Himmel
+  kommen soll, ruft er mit erhobenen Armen herab. Jeder Fluch ist ein brennender Schädel, und Hörner hat er auch schon.
+- **Der Mantel ist mit Gesichtern gefüttert.** Holt er aus, sehen sie her. Die Schleppe tragen ihm die, die unter der
+  Erde liegen: Ihre Hände kommen mit.
+- **Kommt man ihm zu nah, frisst das Gesicht ihn auf,** Mantel, Hufe, Hörner, zuletzt sich selbst, und anderswo setzt es
+  ihn wieder zusammen.
+- **In Raserei bricht ihm das Horn ab,** die Krone fliegt davon, die Nähte reißen, und durch die Risse in seiner Haut glüht es.
+- **Er stirbt gründlich:** Er kippt um. Oder das Gesicht bekommt den Mund nicht mehr zu und verschlingt ihn. Oder die Hände aus der
+  Grube holen ihn, denn so steht es im Vertrag. Trifft man ihn mitten im Zauber, geht der Fluch nach innen los
+  und reißt ihn in zwei Hälften. Eine Explosion lässt von ihm Rippen, Gedärm und ein Gesicht übrig, das noch schreit.
+
+Jede Arena hat ihren eigenen:
+
+| Fürst | Arena | woran man ihn erkennt |
+| --- | --- | --- |
+| Gruftfürst | Klosterhof | aschviolette Haut, Mantel aus Kirchenpurpur, Stierhörner |
+| Aschefürst | Glutkrypta | verkohlt, in den Rissen glimmt es; Widderhörner |
+| Gebeinfürst | Beinhaus | trägt die Knochen außen, auf jeder Schulter einen Schädel, der sich in ihm verbissen hat |
+| Flutfürst | Stufenstadt | ertrunken und wieder aufgetaucht: Hörner aus Koralle, Seepocken, ein Tau um den Leib und vor der Stirn ein Licht wie ein Tiefseefisch |
+| Sturmfürst | Sturmfeste | Hörner wie zwei Blitze, Fangstangen auf den Schultern; zaubert er, springt der Funke über |
+| Frostfürst | Frostwarte | weißes Fell, ein Geweih aus Eis, der Bart gefroren |
+| Höllenfürst | Hölle | rot und der massigste von allen; statt des Mantels hat er Schwingen, statt des Haars eine Mähne aus Feuer |
+| Maschinenfürst | Tech-Labor | nachgebaut: Platten statt Haut, ein einziges Auge, das Gesicht schwimmt in Nährlösung hinter Glas |
+| Nebelfürst | Klamm | überwachsen: Moos, Pilze, Efeu, und von den Ästen auf seinem Kopf hängen Flechten |
 
 **Der Aschefürst:** In der Glutkrypta kämpft der Fürst anders. Statt Flüchen
 wirft er Glutgeschosse, und statt des Fluchrings lässt er Glutsäulen aus dem
@@ -1383,7 +1415,7 @@ jede Halle hat ihre eigene Lichtfarbe.
   einen vollen Tank.
 - Hier gibt es weniger Irrlichter (die holen die Schranken ohnehin aus der
   Luft), dafür mehr Speier, Häscher, Glöckner, Kolosse und Schemen.
-- **Der Maschinenfürst** – eine gepanzerte Kugel mit einem einzigen Auge –
+- **Der Maschinenfürst** – ein nachgebauter Teufel mit einem einzigen Auge –
   feuert **Plasmabolzen**. Statt des Fluchrings löst er die Abriegelung aus,
   mit nur gut drei Sekunden Vorwarnung (solange er da ist, kommt sie nur von
   ihm). Läuft sie schon oder ist sie eben erst vorbei, zündet er den
@@ -1934,7 +1966,7 @@ src/
   audio.ts         Effekte + adaptive Musik
   klang/           Klänge, die eine eigene Datei haben: pistole.ts, flinte.ts, mp.ts, munition.ts, ghul.ts, koloss.ts,
                    rippenmaul.ts, speier.ts, blaehling.ts, irrlicht.ts, haescher.ts, wicht.ts, feuerteufel.ts, blutschwinge.ts,
-                   wiedergaenger.ts, schinder.ts, gloeckner.ts, klageweib.ts, basilisk.ts, alb.ts, schemen.ts (samt Spieluhr), unke.ts
+                   wiedergaenger.ts, schinder.ts, gloeckner.ts, klageweib.ts, basilisk.ts, alb.ts, schemen.ts (samt Spieluhr), unke.ts, fuerst.ts
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu die Modelle
                    der Uzis und der Sonderwaffen und Rahmen und Glas des Helm-Visiers;
                    turm.ts: die Sprites des Turmsturms (Kugeln, Schiebetür, Requisiten)
@@ -1947,7 +1979,8 @@ src/
                    feuerteufel.ts (samt Feuerball), blutschwinge.ts (Flughaut, eigenes Skelett), wiedergaenger.ts (zerfällt in Stücke),
                    schinder.ts (samt Haken und Balg), gloeckner.ts (samt Glocke, Dach und Krähe),
                    klageweib.ts (samt Schleier und Schrei), basilisk.ts (kein Skelett, sondern ein Weg; wird zu Stein),
-                   alb.ts (samt Sternenmantel, Wecker und Mütze), schemen.ts (drei Masken, jede Bewegung dreimal), unke.ts (eigenes Skelett: eine Hocke mit Händen; samt Galle und Brut), tuch.ts (Tücher, die der Leib ausbeult: Klageweib, Alb und Schemen),
+                   alb.ts (samt Sternenmantel, Wecker und Mütze), schemen.ts (drei Masken, jede Bewegung dreimal), unke.ts (eigenes Skelett: eine Hocke mit Händen; samt Galle und Brut),
+                   fuerst.ts (die neun Fürsten: ein Leib, neun Gestalten, jede Bewegung neunmal; samt Flüchen), tuch.ts (Tücher, die der Leib ausbeult: Klageweib, Alb und Schemen),
                    rippenmaul.ts (samt Schlacke): ... und die aus den Arenen;
                    vorlage.ts: die Vorlage für neue Figuren (nicht im Spiel)
     waffen/        was der Spieler im Turm in Händen hält: bank.ts (Zeichner), fleisch.ts und hand.ts (Hände), waffe.ts
@@ -2051,7 +2084,8 @@ kennen neben dem Flackern drei Betriebsarten (`mode`): `blink` (Warnlicht),
 `src/art/labor.ts`.
 Optional: Monster-Mischung (`mix`),
 Tonart der Musik (`musicKey`), ein Hinweis zur ersten Welle (`tip`) sowie Name,
-Färbung und Kampfweise des Fürsten (`boss`, `bossTint`, `bossKind`).
+Kampfweise und Gestalt des Fürsten (`boss`, `bossKind`; wie er aussieht, steht in `LOOKS` in
+`src/art/fuerst.ts`).
 
 Der Blutmond ist keine zweite Farbstimmung, sondern eine Überblendung:
 `Game.theme()` mischt Himmel, Nebel und Mond der Arena je nach Stand des
@@ -2376,7 +2410,7 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   davon als Haufen Gebein –, Alb (enttarnt), Basilisk, Klageweib und Schinder; `?zoo=wichte`: ein
   Rudel Wichte und zwei Feuerteufel; `?zoo=schwarm`: sechs Blutschwingen – drei im Kreisen,
   eine im Schrei, eine im Sturz, eine benommen; `?zoo=ghul`, `?zoo=koloss`, `?zoo=speier`, `?zoo=blaehling`, `?zoo=irrlicht`, `?zoo=haescher`, `?zoo=wicht`, `?zoo=feuerteufel`, `?zoo=blutschwinge`, `?zoo=wiedergaenger`, `?zoo=schinder`, `?zoo=gloeckner`, `?zoo=klageweib`, `?zoo=basilisk`, `?zoo=alb`, `?zoo=schemen`, `?zoo=unke`, `?zoo=rippenmaul`: einer davon in allen
-  Bewegungen; `?zoo=lord`: dazu der Fürst,
+  Bewegungen; `?zoo=fuerst`: ebenso der Fürst, alle paar Sekunden ein anderer der neun; `?zoo=lord`: zum Zoo dazu der Fürst,
   `?zoo=male`: jedes mit einem Mal, `?zoo=glut`: Glutsäulen in vier Stadien,
   `?zoo=blitz`: die Male der Blitze in vier Stadien,
   `?zoo=brocken`: Glutbrocken der Hölle in vier Stadien samt zwei Brandherden (ohne Monster),

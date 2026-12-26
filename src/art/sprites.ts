@@ -15,10 +15,7 @@ const DARKMOUTH = hex('#1a0514');
 const WHITE = hex('#ffffff');
 
 const R = {
-  brute: ramp('#2b0b1e', '#5e1220', '#a3241f', '#e0521f', '#ff8f2e', '#ffd166'),
   bone: ramp('#2d2438', '#5b4d63', '#9a8c8f', '#d1c4ae', '#f2ead3'),
-  robe: ramp('#0c0616', '#1b0d30', '#2e1750', '#46267a', '#6238a6', '#8a5ad6'),
-  ash: ramp('#0b0606', '#1d100e', '#341c17', '#4d281d', '#6e3822', '#96542b'),
   metal: ramp('#0d0f1a', '#1f2738', '#3a4a63', '#6a82a0', '#a9c4d6', '#e6f6ff'),
   gun: ramp('#0a0b14', '#171c2b', '#2a3448', '#465672', '#6f86a3', '#a9c4d6'),
   brass: ramp('#5a3a10', '#a8741c', '#e8b830', '#fff08a'),
@@ -31,13 +28,10 @@ const R = {
 
 const E = {
   yellow: emi('#ffe94d'),
-  cyan: emi('#4df3ff'),
   magenta: emi('#ff3df0'),
   lime: emi('#a8ff3d'),
   orange: emi('#ff9a2e'),
-  red: emi('#ff3b4a'),
   white: emi('#ffffff'),
-  violet: emi('#b56bff'),
   gold: emi('#ffd23f'),
 };
 
@@ -205,140 +199,6 @@ function thief(phase: number): Pix {
   p.rect(cx - 1, hy + 1, 2, 2, m[4]);
   p.set(cx - 1, hy + 3, m[3]);
   for (let x = -2; x <= 2; x++) p.set(cx + x, hy + 3 + (Math.abs(x) === 2 ? -1 : 0), x === 0 ? R.bone[4] : DARKMOUTH);
-
-  p.outline(OUT);
-  return p;
-}
-
-/**
- * Der Fürst: schwebender Leichnam in zerschlissener Robe, gekrönt, in jeder Hand eine Flamme.
- * cast = er zaubert: Arme hochgerissen, Flammen groß, Augen und Rachen lodern.
- */
-function lord(phase: number, cast: boolean, ash = false): Pix {
-  const p = new Pix(64, 64);
-  const rb = ash ? R.ash : R.robe,
-    bn = R.bone,
-    cx = 32;
-  const bob = cast ? 0 : phase;
-  // der Aschefürst trägt dieselbe Gestalt in verkohltem Stoff: Glut statt Flüchen, eine Krone aus Flammen
-  const hot = ash ? E.orange : E.magenta,
-    dim = ash ? E.red : E.violet,
-    eye = ash ? E.yellow : E.cyan;
-
-  // Stehkragen hinter dem Kopf
-  for (const sx of [-1, 1]) {
-    p.tri(cx + sx * 4, 27 + bob, cx + sx * 13, 27 + bob, cx + sx * 15, 9 + bob, rb[1]);
-    p.tri(cx + sx * 5, 27 + bob, cx + sx * 10, 27 + bob, cx + sx * 13.5, 13 + bob, rb[2]);
-  }
-
-  // Robe: Glocke mit Falten, vorn ein Streifen leuchtender Runen, unten ausgefranst
-  const hem = [0, 3, 1, 4, 2, 5, 1, 3];
-  for (let y = 25; y < 62; y++) {
-    const t = (y - 25) / 36;
-    const hw = lerp(8.5, 17, Math.pow(t, 0.75)) + Math.sin(y * 0.55 + phase * 2.2) * 0.9 * t;
-    for (let x = Math.ceil(cx - hw - 0.5); x <= Math.floor(cx + hw - 0.5); x++) {
-      const nx = (x + 0.5 - cx) / hw;
-      if (y > 55 + hem[(x + phase * 3) & 7] - (Math.abs(nx) > 0.75 ? 3 : 0)) continue;
-      let i = nx < -0.62 ? 4 : nx < -0.2 ? 3 : nx < 0.42 ? 2 : 1;
-      const fold = (x + (y >> 3) + phase) % 6;
-      if (fold === 0) i--;
-      else if (fold === 1 && nx < 0.3) i++;
-      if (Math.abs(x + 0.5 - cx) < 2.6) i = 0;
-      else if (Math.abs(x + 0.5 - cx) < 3.6) i = 4;
-      if (y > 51) i--;
-      p.set(x, y + bob, rb[clamp(i, 0, 5)]);
-    }
-  }
-  const glyph = cast ? E.white : hot;
-  for (let k = 0; k < 4; k++) {
-    const y = 37 + k * 5 + bob;
-    p.set(cx - 1, y, glyph);
-    p.set(cx, y, glyph);
-    p.set(cx - 1 + (k & 1), y + 1, cast ? hot : dim);
-    p.set(cx - (k & 1), y - 1, cast ? hot : dim);
-  }
-  // Geisterschleier unter dem Saum: er hat keine Füße
-  for (let k = 0; k < 7; k++) {
-    const x = cx - 13 + k * 4 + ((k + phase) & 1);
-    const y = 59 + ((k * 3 + phase * 2) % 4);
-    p.set(x, y, dim);
-    if ((k + phase) & 1) p.set(x, y + 1, hot);
-  }
-
-  // Brustkette mit glimmendem Amulett
-  for (let x = -5; x <= 5; x++) p.set(cx + x - (x > 0 ? 1 : 0), 29 + bob + Math.round(3 - (x * x) / 9), R.brass[2]);
-  p.disc(cx, 33.5 + bob, 2.4, 2.4, R.brass[1]);
-  p.disc(cx, 33.5 + bob, 1.5, 1.5, cast ? E.white : hot);
-
-  // Ärmel, Knochenhände und die Flammen darüber
-  for (const sx of [-1, 1]) {
-    const hx = cx + sx * (cast ? 23 : 21.5),
-      hy = (cast ? 15 : 39 + (phase ? -1 : 1) * sx) + bob;
-    p.capsule(cx + sx * 12, 28 + bob, hx - sx * 2, hy + (cast ? 5 : -3), 4, 5, rb.slice(1, 6), 0.4);
-    // weite Ärmelöffnung
-    p.disc(hx - sx * 1.5, hy + (cast ? 3 : -1), 3.6, 3, rb[0]);
-    p.ball(hx, hy, 2.4, 2.4, bn.slice(1));
-    for (let k = -1; k <= 1; k++) {
-      p.set(hx + k * 2 - 0.5, hy - 3, bn[4]);
-      p.set(hx + k * 2 - 0.5 + sx * (k + 1) * 0.5, hy - 4, bn[3]);
-    }
-    const fy = hy - (cast ? 10 : 8.5),
-      fr = cast ? 4.6 : 2.7;
-    const outer = ash ? (sx < 0 ? E.orange : E.red) : sx < 0 ? E.magenta : E.cyan,
-      inner = ash ? (sx < 0 ? emi('#ffe08a') : emi('#ffb070')) : sx < 0 ? emi('#ffb8fb') : emi('#c8faff');
-    p.disc(hx, fy, fr, fr + 0.6, outer);
-    p.tri(hx - fr * 0.7, fy - fr * 0.4, hx + fr * 0.7, fy - fr * 0.4, hx + (phase ? 1 : -1) * 1.2, fy - fr - (cast ? 4 : 3), outer);
-    p.disc(hx, fy + 0.5, fr * 0.6, fr * 0.6, inner);
-    p.disc(hx, fy + 0.8, fr * 0.28, fr * 0.28, E.white);
-    if (cast) {
-      p.set(hx - 6, fy + (phase ? 2 : -3), outer);
-      p.set(hx + 6, fy + (phase ? -4 : 1), outer);
-    }
-  }
-
-  // Schulterstücke mit Dornen
-  for (const sx of [-1, 1]) {
-    p.ball(cx + sx * 11.5, 26.5 + bob, 5.4, 4.2, ash ? R.brute : R.metal, 0.5);
-    p.tri(cx + sx * 10, 23 + bob, cx + sx * 15, 24 + bob, cx + sx * 16.5, 16.5 + bob, bn[3]);
-    p.set(cx + sx * 16 - 0.5, 18 + bob, bn[4]);
-    p.set(cx + sx * 9 - 0.5, 27 + bob, ash ? E.orange : R.metal[5]);
-  }
-
-  // Kapuze, darin der Schädel
-  p.ball(cx, 16 + bob, 9.2, 10, rb.slice(1), 0.5);
-  p.disc(cx, 17.5 + bob, 6.6, 7.4, hex('#05030b'));
-  p.ball(cx, 16.5 + bob, 5.3, 5.4, bn);
-  const jaw = cast ? 2 : 0;
-  p.rect(cx - 3, 21 + bob, 6, 2 + jaw, bn[2]);
-  p.rect(cx - 2, 21 + bob, 4, 1 + jaw, cast ? hot : DARKMOUTH);
-  if (cast) p.rect(cx - 1, 22 + bob, 2, 1, E.white);
-  for (let x = -3; x < 3; x += 2) p.set(cx + x, 22 + jaw + bob, bn[4]);
-  // Augenhöhlen
-  for (const sx of [-1, 1]) {
-    const ex = cx + (sx < 0 ? -4 : 1);
-    p.rect(ex, 15 + bob, 3, 3, DARKMOUTH);
-    p.rect(ex + (sx < 0 ? 1 : 0), 16 + bob, 2, 2, cast ? hot : eye);
-    p.set(ex + 1, 16 + bob, E.white);
-    if (cast) p.set(ex + (sx < 0 ? 0 : 2), 14 + bob, hot);
-  }
-  p.set(cx - 1, 19 + bob, DARKMOUTH);
-  p.set(cx, 19 + bob, DARKMOUTH);
-
-  // Krone – beim Aschefürsten ein Reif aus schwarzem Eisen, dessen Zacken lodern
-  const br = ash ? R.gun : R.brass;
-  p.rect(cx - 7, 7 + bob, 14, 3, br[1]);
-  p.rect(cx - 7, 7 + bob, 14, 1, br[3]);
-  p.rect(cx - 7, 9 + bob, 14, 1, br[0]);
-  for (let k = -2; k <= 2; k++) {
-    const x = cx + k * 3.25,
-      top = (k === 0 ? 0.5 : Math.abs(k) === 1 ? 3 : 1.5) + bob + (ash && (k + phase) & 1 ? 1 : 0);
-    p.tri(x - 1.6, 7 + bob, x + 1.6, 7 + bob, x, top, ash ? (k & 1 ? E.red : E.orange) : br[2]);
-    p.set(x - 0.5, top + 1, ash ? E.yellow : br[3]);
-  }
-  p.set(cx - 1, 8 + bob, hot);
-  p.set(cx, 8 + bob, E.white);
-  p.set(cx - 5, 8 + bob, eye);
-  p.set(cx + 4, 8 + bob, eye);
 
   p.outline(OUT);
   return p;
@@ -1361,12 +1221,6 @@ export const TORCH_COLORS: Record<string, [string, string]> = {
 
 export function buildSprites(): Record<string, Pix> {
   const s: Record<string, Pix> = {};
-  s.lord0 = lord(0, false);
-  s.lord1 = lord(1, false);
-  s.lordA = lord(0, true);
-  s.ash0 = lord(0, false, true);
-  s.ash1 = lord(1, false, true);
-  s.ashA = lord(0, true, true);
   // Gallert in drei Größen: groß, mittel, klein
   for (const [k, S] of [
     ['slime', 40],

@@ -1,16 +1,13 @@
-// Die Hölle: ihr Fürst, ihr Feuer und ihre Kulisse – Seelenlaternen, die Rippen des Titanen,
+// Die Hölle: ihr Feuer und ihre Kulisse – Seelenlaternen, die Rippen des Titanen,
 // Käfige, Pfähle, Banner. Wie alle Grafiken entsteht auch das hier aus Code.
 import { Pix, ramp, emi, hex, type Col } from '../gfx/pix';
-import { clamp, lerp, mulberry32 } from '../core/util';
+import { lerp, mulberry32 } from '../core/util';
 
 const OUT = hex('#090406');
 const BONE = ramp('#2d2226', '#5b4a48', '#9a8676', '#d1bfa0', '#f2e6c8');
 const CHAR = ramp('#0b0606', '#1d100e', '#341c17', '#4d281d', '#6e3822', '#96542b');
 const IRON = ramp('#0a0a0f', '#191a22', '#2c2e3a', '#474a5a', '#6c7084', '#9ca0b2');
-/** Haut des Fürsten: von innen glühendes Rot */
-const HIDE = ramp('#16050a', '#330a10', '#5c1114', '#8f1d17', '#c43a1d', '#ee6a2a');
 const HORN = ramp('#120c0e', '#2a1c1c', '#4a3430', '#75584a', '#a8896c');
-const WING = ramp('#0a0407', '#1a080c', '#2e0d12', '#48141a', '#641c20');
 const CLOTH = ramp('#14040a', '#2e0812', '#52101c', '#7c1a24', '#a82c2c');
 const ROCK = ramp('#0e0607', '#1d0c0d', '#301514', '#48201b', '#653226');
 const DARK = hex('#0c0306');
@@ -495,203 +492,6 @@ function hand(frame: number): Pix {
   return p;
 }
 
-// ---------------------------------------------------------------- Der Höllenfürst
-
-/**
- * Der Höllenfürst: gehörnt, geflügelt, aus dem Feuer aufsteigend – in jeder Klaue eine Flamme.
- * cast = er beschwört: Schwingen und Arme hochgerissen, Flammen groß, Augen, Rachen und die Risse
- * in seiner Brust lodern weiß.
- */
-function fuerst(phase: number, cast: boolean): Pix {
-  const S = 80;
-  const p = new Pix(S, S);
-  const cx = 40;
-  const bob = cast ? 0 : phase;
-  const hot = cast ? F4 : F3;
-
-  // ---- Schwingen (hinter allem)
-  for (const sx of [-1, 1]) {
-    const sh: [number, number] = [cx + sx * 10, 31 + bob];
-    const tip: [number, number] = [cx + sx * 38, (cast ? 3 : 9) + bob + (phase && !cast ? 2 : 0)];
-    const mid: [number, number] = [cx + sx * 35, (cast ? 36 : 43) + bob];
-    const low: [number, number] = [cx + sx * 23, (cast ? 48 : 53) + bob];
-    const inn: [number, number] = [cx + sx * 12, 47 + bob];
-    p.tri(sh[0], sh[1], tip[0], tip[1], mid[0], mid[1], WING[2]);
-    p.tri(sh[0], sh[1], mid[0], mid[1], low[0], low[1], WING[1]);
-    p.tri(sh[0], sh[1], low[0], low[1], inn[0], inn[1], WING[2]);
-    // Bögen der Flughaut
-    cut(p, (tip[0] + mid[0]) / 2 + sx * 5.5, (tip[1] + mid[1]) / 2 + 3, 8.5);
-    cut(p, (mid[0] + low[0]) / 2 + sx * 2.5, (mid[1] + low[1]) / 2 + 5.5, 7);
-    cut(p, (low[0] + inn[0]) / 2, (low[1] + inn[1]) / 2 + 5, 5.5);
-    // Fingerknochen
-    for (const [tx, ty] of [tip, mid, low]) {
-      p.line(sh[0], sh[1], tx, ty, WING[4]);
-      p.line(sh[0], sh[1] + 1, tx, ty + 1, WING[0]);
-    }
-    // die Haut ist durchscheinend, wo dahinter das Feuer steht
-    for (let k = 0; k < 9; k++) {
-      const t = 0.35 + k * 0.07,
-        u = (k * 37) % 10 / 14;
-      const x = lerp(sh[0], lerp(tip[0], low[0], u), t),
-        y = lerp(sh[1], lerp(tip[1], low[1], u), t) + 2;
-      if (p.has(Math.floor(x), Math.floor(y))) p.set(x, y, WING[3]);
-    }
-    // Kralle am Flügelbug
-    p.tri(tip[0] - sx * 1.5, tip[1] + 2, tip[0] + sx * 1.5, tip[1] + 1, tip[0] + sx * 0.5, tip[1] - 3.5, HORN[3]);
-  }
-
-  // ---- Unterleib: er hat keine Beine, er steigt aus einer Flamme
-  for (let y = 46; y < 79; y++) {
-    const t = (y - 46) / 32;
-    const hw = lerp(10.5, 1.5, Math.pow(t, 0.8)) + Math.sin(y * 0.5 + phase * 2.4) * 1.4 * t;
-    const off = Math.sin(y * 0.32 + phase * 1.9) * 2.2 * t;
-    for (let x = Math.ceil(cx + off - hw - 0.5); x <= Math.floor(cx + off + hw - 0.5); x++) {
-      const nx = (x + 0.5 - cx - off) / hw;
-      let c: Col;
-      if (t < 0.3) c = HIDE[nx < -0.5 ? 3 : nx < 0.3 ? 2 : 1];
-      else if (t < 0.48) c = Math.abs(nx) > 0.6 ? HIDE[1] : (x + y) & 1 ? F0 : HIDE[2];
-      else c = Math.abs(nx) > 0.72 ? F0 : Math.abs(nx) > 0.4 ? F1 : t > 0.7 ? F3 : F2;
-      p.set(x, y + bob, c);
-    }
-  }
-  // Funken um den Feuerschweif
-  for (let k = 0; k < 8; k++) {
-    const x = cx - 15 + k * 4 + ((k + phase) & 1) * 2,
-      y = 60 + ((k * 5 + phase * 3) % 16);
-    p.set(x, y + bob, k & 1 ? F2 : F1);
-  }
-
-  // ---- Lendentuch mit Gürtel und Schädelschnalle
-  const hem = [0, 3, 1, 4, 2, 5, 1, 3];
-  for (let y = 45; y < 60; y++) {
-    const t = (y - 45) / 15;
-    const hw = lerp(11, 7.5, t);
-    for (let x = Math.ceil(cx - hw - 0.5); x <= Math.floor(cx + hw - 0.5); x++) {
-      if (y > 53 + hem[(x + phase * 3) & 7]) continue;
-      const nx = (x + 0.5 - cx) / hw;
-      let i = nx < -0.5 ? 3 : nx < 0.3 ? 2 : 1;
-      if ((x + (y >> 2)) % 5 === 0) i--;
-      p.set(x, y + bob, CLOTH[clamp(i, 0, 4)]);
-    }
-  }
-  p.rect(cx - 11, 44 + bob, 22, 3, IRON[2]);
-  p.rect(cx - 11, 44 + bob, 22, 1, IRON[4]);
-  p.ball(cx, 46 + bob, 3.6, 3.4, BONE, 0.3);
-  p.set(cx - 2, 45 + bob, DARK);
-  p.set(cx + 1, 45 + bob, DARK);
-  p.rect(cx - 1, 48 + bob, 2, 1, DARK);
-
-  // ---- Rumpf: breite Brust, von glühenden Rissen durchzogen
-  p.ball(cx, 37 + bob, 12.5, 10.5, HIDE, 0.45);
-  p.ball(cx - 5.5, 32.5 + bob, 6.2, 4.6, HIDE.slice(1), 0.4);
-  p.ball(cx + 5.5, 32.5 + bob, 6.2, 4.6, HIDE.slice(0, 5), 0.4);
-  for (let y = 38; y < 44; y += 2) {
-    p.line(cx - 5, y + bob, cx - 1, y + 1 + bob, HIDE[1]);
-    p.line(cx + 4, y + bob, cx, y + 1 + bob, HIDE[0]);
-  }
-  const crack = cast ? F4 : F2,
-    crackLo = cast ? F3 : F1;
-  p.line(cx - 0.5, 29 + bob, cx - 0.5, 42 + bob, crack);
-  p.line(cx - 0.5, 33 + bob, cx - 6, 36 + bob, crackLo);
-  p.line(cx - 0.5, 33 + bob, cx + 5, 36 + bob, crackLo);
-  p.line(cx - 6, 36 + bob, cx - 8, 40 + bob, crackLo);
-  p.line(cx + 5, 36 + bob, cx + 7, 40 + bob, crackLo);
-  p.line(cx - 0.5, 38 + bob, cx - 4, 41 + bob, crackLo);
-  p.line(cx - 0.5, 38 + bob, cx + 3, 41 + bob, crackLo);
-  p.set(cx - 0.5, 33 + bob, F4);
-
-  // ---- Arme, Klauen und die Flammen darüber
-  for (const sx of [-1, 1]) {
-    const ex = cx + sx * (cast ? 22 : 20),
-      ey = (cast ? 27 : 38) + bob;
-    const hx = cx + sx * (cast ? 26.5 : 25),
-      hy = (cast ? 17 : 47 + (phase ? -1 : 1) * sx) + bob;
-    p.capsule(cx + sx * 13.5, 29 + bob, ex, ey, 5, 4.2, HIDE, 0.4);
-    p.capsule(ex, ey, hx, hy, 4, 3.2, HIDE.slice(0, 5), 0.4);
-    // Armschiene
-    const mx = (ex + hx) / 2,
-      my = (ey + hy) / 2;
-    p.rect(mx - 3.5, my - 1.5, 7, 3, IRON[3]);
-    p.rect(mx - 3.5, my - 1.5, 7, 1, IRON[5]);
-    p.set(mx - 0.5, my - 0.5, crackLo);
-    // Klaue
-    p.ball(hx, hy, 3.4, 3.2, HIDE.slice(1), 0.3);
-    for (let k = -1; k <= 1; k++) {
-      const dir = cast ? -1 : 1;
-      p.line(hx + k * 2.2 - 0.5, hy + dir * 2, hx + k * 2.6 - 0.5 + sx * 0.6, hy + dir * 5.5, HORN[3]);
-      p.set(hx + k * 2.6 - 0.5 + sx * 0.6, hy + dir * 6, HORN[4]);
-    }
-    const fr = cast ? 11 : 6.5;
-    flame(p, hx, hy - (cast ? 2 : 3), fr, fr * 1.7, (phase ? 1 : -1) * sx);
-    if (cast) {
-      p.set(hx - 7, hy - 9 + (phase ? 3 : -2), F2);
-      p.set(hx + 7, hy - 12 + (phase ? -3 : 2), F2);
-    }
-  }
-
-  // ---- Schultern mit Dornen
-  for (const sx of [-1, 1]) {
-    p.ball(cx + sx * 14, 28 + bob, 6.2, 5, HIDE, 0.45);
-    p.tri(cx + sx * 12, 24.5 + bob, cx + sx * 17.5, 25.5 + bob, cx + sx * 19.5, 16 + bob, HORN[2]);
-    p.line(cx + sx * 13, 24 + bob, cx + sx * 19, 16.5 + bob, HORN[4]);
-    p.tri(cx + sx * 9, 23.5 + bob, cx + sx * 12.5, 24 + bob, cx + sx * 12, 18.5 + bob, HORN[1]);
-  }
-
-  // ---- Hörner: weit ausladend, nach oben gebogen
-  for (const sx of [-1, 1]) {
-    p.capsule(cx + sx * 6, 13.5 + bob, cx + sx * 14.5, 11.5 + bob, 3.3, 2.7, HORN, 0.3);
-    p.capsule(cx + sx * 14.5, 11.5 + bob, cx + sx * 19, 5 + bob, 2.7, 1.6, HORN, 0.3);
-    p.capsule(cx + sx * 19, 5 + bob, cx + sx * 17.5, 0.5 + bob, 1.6, 0.6, HORN.slice(1), 0.3);
-    for (let k = 0; k < 4; k++) p.line(cx + sx * (8 + k * 2.6), 10.5 + bob - k * 0.3, cx + sx * (8.5 + k * 2.6), 15.5 + bob - k * 0.8, HORN[0]);
-  }
-
-  // ---- Kopf
-  p.ball(cx, 19 + bob, 8.2, 8.6, HIDE, 0.45);
-  // Brauenwulst, Wangenknochen
-  p.line(cx - 7, 16 + bob, cx - 1.5, 18 + bob, HIDE[0]);
-  p.line(cx + 6, 16 + bob, cx + 0.5, 18 + bob, HIDE[0]);
-  p.line(cx - 7, 15 + bob, cx - 2, 16.6 + bob, HIDE[5]);
-  p.set(cx - 6.5, 22 + bob, HIDE[4]);
-  p.set(cx + 5.5, 22 + bob, HIDE[2]);
-  // Augen: schräge Schlitze
-  for (const sx of [-1, 1]) {
-    const ex = cx + (sx < 0 ? -6 : 2);
-    p.rect(ex, 18 + bob, 4, 2, DARK);
-    p.rect(ex + (sx < 0 ? 1 : 0), 18 + bob, 3, 1, hot);
-    p.set(ex + (sx < 0 ? 2 : 1), 19 + bob, cast ? F4 : F2);
-    p.set(ex + (sx < 0 ? 3 : 0), 18 + bob, F4);
-    if (cast) {
-      p.set(ex + (sx < 0 ? -1 : 4), 17 + bob, F3);
-      p.set(ex + (sx < 0 ? -2 : 5), 16 + bob, F2);
-    }
-  }
-  // Nase, Rachen mit Fangzähnen
-  p.set(cx - 1, 21 + bob, HIDE[0]);
-  p.set(cx, 21 + bob, HIDE[0]);
-  const jaw = cast ? 3 : 1;
-  p.rect(cx - 4, 23 + bob, 8, 1 + jaw, cast ? F2 : DARK);
-  if (cast) p.rect(cx - 2, 24 + bob, 4, 2, F4);
-  for (let x = -4; x < 4; x += 2) {
-    p.set(cx + x, 23 + bob, BONE[4]);
-    p.set(cx + x + 1, 23 + jaw + bob, BONE[3]);
-  }
-  p.set(cx - 4, 24 + bob, BONE[4]);
-  p.set(cx + 3, 24 + bob, BONE[4]);
-  // Kinnbart aus Dornen
-  p.tri(cx - 2.5, 26 + jaw + bob, cx + 2.5, 26 + jaw + bob, cx, 30.5 + jaw + bob, HORN[1]);
-  p.set(cx - 0.5, 27 + jaw + bob, HORN[3]);
-
-  // ---- Krone aus Feuer zwischen den Hörnern
-  for (let k = -2; k <= 2; k++) {
-    const x = cx + k * 3,
-      h = (k === 0 ? 9 : Math.abs(k) === 1 ? 6.5 : 4.5) + ((k + phase) & 1 ? 1.5 : 0) + (cast ? 3 : 0);
-    flame(p, x, 12.5 + bob, 3.6, h, (k + phase) & 1 ? 1 : -1, [F1, F2, F3]);
-  }
-
-  p.outline(OUT);
-  return p;
-}
-
 // ---------------------------------------------------------------- Anzeige
 
 /** Flammen am unteren Bildrand: so sieht es aus, wenn man selbst brennt. Kachelt seitlich. */
@@ -716,9 +516,6 @@ function glutIcon(): Pix {
 
 export function hellSprites(): Record<string, Pix> {
   const s: Record<string, Pix> = {};
-  s.hell0 = fuerst(0, false);
-  s.hell1 = fuerst(1, false);
-  s.hellA = fuerst(0, true);
   for (let f = 0; f < 3; f++) {
     s['hfire' + f] = schalenfeuer(f);
     s['hbrand' + f] = brand(f);

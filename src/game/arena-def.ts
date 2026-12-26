@@ -349,18 +349,16 @@ export interface ArenaDef {
   /** Name des Fürsten, der hier zum Blutmond erwacht (Standard: DER GRUFTFÜRST) */
   boss?: string;
   /**
-   * 'ash' = der Aschefürst: eigene Gestalt, Glutgeschosse und Glutsäulen statt Flüchen.
+   * 'ash' = der Aschefürst: Glutgeschosse und Glutsäulen statt Flüchen.
    * 'bone' = der Gebeinfürst: wenn er Irrlichter ruft, wechseln die Fallgitter außer der Reihe.
    * 'tide' = der Flutfürst: statt des Fluchrings lässt er das Wasser steigen.
    * 'storm' = der Sturmfürst: statt des Fluchrings ruft er Blitze und die Gewitterfront herbei.
    * 'frost' = der Frostfürst: er schleudert Reifkugeln, lässt Eiszapfen fallen und ruft den Whiteout.
-   * 'hell' = der Höllenfürst: eigene Gestalt, Höllenfeuer, das den Spieler in Brand setzt, und der Funkensturm.
-   * 'tech' = der Maschinenfürst: eigene Gestalt, Plasmabolzen, die Abriegelung und der Schneidstrahl.
+   * 'hell' = der Höllenfürst: Höllenfeuer, das den Spieler in Brand setzt, und der Funkensturm.
+   * 'tech' = der Maschinenfürst: Plasmabolzen, die Abriegelung und der Schneidstrahl.
    * 'mist' = der Nebelfürst: statt des Fluchrings ruft er die Nebelflut.
    */
   bossKind?: 'ash' | 'bone' | 'tide' | 'storm' | 'frost' | 'hell' | 'tech' | 'mist';
-  /** Tönung seines Sprites */
-  bossTint?: RGB;
   /** Farbe des Lichts an offenen Fallgittern (Standard: fahles Grün) */
   gateCol?: RGB;
   /** Wasserfälle der Arena */

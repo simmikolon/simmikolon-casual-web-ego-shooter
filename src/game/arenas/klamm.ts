@@ -1601,7 +1601,6 @@ export const NEBELKLAMM: ArenaDef = {
   musicKey: -1,
   boss: 'DER NEBELFÜRST',
   bossKind: 'mist',
-  bossTint: [0.72, 1, 0.95],
   theme: {
     fog: [0.02, 0.045, 0.055],
     fogDensity: 0.036,
