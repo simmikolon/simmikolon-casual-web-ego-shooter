@@ -1,5 +1,5 @@
 // Das Gesicht des Turms: TURMSTURM, Etagen zur Wahl, Verstärkung im Aufzug – und im Bild, was auf der Etage ansteht:
-// unentdeckt, Alarm, Schlüsselkarte, Stromausfall, Lichtschalter, das Ventil am Schwimmbecken, der Weg zum Aufzug. Was den Turm im Ablauf ausmacht,
+// unentdeckt, Alarm, Schlüsselkarte, Stromausfall, Lichtschalter, das Ventil am Schwimmbecken, das Signal und der Zug, der Weg zum Aufzug. Was den Turm im Ablauf ausmacht,
 // steht in game/rules/tower.ts.
 //
 // Waffen und Munition zeichnet hud/belt.ts.
@@ -8,6 +8,7 @@ import type { Game } from '../game/game';
 import { towerOf } from '../game/rules';
 import { FLOORS, floorName, TOWER_HOUSE, TOWER_NAME } from '../game/tower';
 import { AQUA, FREE } from '../game/mechanics/pool';
+import { GO, HONEY } from '../game/mechanics/zug';
 import type { RGB } from '../gfx/renderer';
 import type { Ui } from '../hud';
 import type { Face } from './face';
@@ -138,6 +139,19 @@ export const TOWER_FACE: Face = {
         hud.fill(Math.round(cx - 41), 37, 82, 3, INK);
         hud.fill(Math.round(cx - 40), 38, Math.round(80 * k), 1, AQUA, 0.6);
       }
+    } else if (T.train.phase === 'signal') {
+      // das Signal: der Weg ins Stellwerk – und dort, wie weit der Hebel ist
+      const k = Math.min(1, T.train.k);
+      const txt = T.train.busy ? 'SIGNAL ' + Math.floor(k * 100) + '% - HALTE DIE STELLUNG' : k > 0 ? 'ZURÜCK ZUM HEBEL' : 'STELL DAS SIGNAL AUF FAHRT - ZUM STELLWERK';
+      if (T.train.busy || Math.floor(ui.clock * 3) % 3 !== 0) hud.text(txt, cx, 28, 1, HONEY, 0.5, 0.5);
+      if (k > 0) {
+        hud.fill(Math.round(cx - 41), 37, 82, 3, INK);
+        hud.fill(Math.round(cx - 40), 38, Math.round(80 * k), 1, HONEY, 0.6);
+      }
+    } else if (T.train.phase === 'board') {
+      if (Math.floor(ui.clock * 3) % 3 !== 0) hud.text('STEIG IN DEN ZUG AUF GLEIS 1', cx, 28, 1, GO, 0.5, 0.5);
+    } else if (T.train.phase === 'brake') {
+      hud.text('NÄCHSTER HALT: ENDSTATION', cx, 28, 1, GO, 0.5, 0.4);
     } else if (T.card) {
       if (Math.floor(ui.clock * 3) % 3 !== 0) hud.text('HOL DIE SCHLÜSSELKARTE', cx, 28, 1, CARD, 0.5, 0.5);
     } else if (T.keyed) {
@@ -177,6 +191,7 @@ export const TOWER_FACE: Face = {
     if (way.fuse) spots.push({ x: way.fuse.def.x, z: way.fuse.def.z, col: CYAN });
     else if (way.levers) for (const s of way.levers.at) s.done || spots.push({ x: s.def.x, z: s.def.z, col: s.def.col });
     else if (way.basin.work) spots.push({ x: way.basin.work.def.x, z: way.basin.work.def.z, col: AQUA });
+    else if (way.train.goal && way.train.phase === 'signal') spots.push({ x: way.train.goal.x, z: way.train.goal.z, col: HONEY });
     else if (way.card) spots.push({ x: way.card.x, z: way.card.z, col: CARD });
     else if (aim && !way.secured) spots.push({ x: aim.door.x, z: aim.door.z, col: aim.col });
     // Munition: messingfarbene Punkte; wer kaum noch etwas hat, sieht die nächste auch von weit her

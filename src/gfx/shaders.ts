@@ -448,6 +448,7 @@ uniform vec2 uWater; // ... x = Wasser (Boden), y = Wasserfall (Wand)
 uniform float uStream; // so schnell fließt das Wasser nach Süden
 uniform float uOutage; // Stromausfall: 1 = alles, was am Netz hängt, ist aus
 uniform vec2 uFlood; // x = Textur-Layer der Flut, y = ihr Pegel
+uniform vec3 uRun; // laufende Kacheln: x = erste Lage, y = wie viele (in Vierergruppen), z = so weit sind sie nach Westen gelaufen
 uniform vec2 uFlip; // Spiegelbild: siehe LEVEL_VS
 uniform vec2 uGloss; // polierter Boden: x = seine Höhe, y = wie blank er ist (0 = nirgends)
 uniform sampler3D uBake; // festes Licht (siehe game/bake.ts)
@@ -514,7 +515,14 @@ void main(){
     }
     if (soaked > 0.0) uv += vec2(floor(sin(uTime * 1.7 + vWorld.z * 2.3 + vWorld.y * 3.0) * 1.3 + 0.5), floor(sin(uTime * 1.4 + vWorld.x * 2.0) * 1.3 + 0.5)) / 32.0;
   }
-  vec4 tex = texture(uTiles, vec3(uv, vLayer));
+  float page = vLayer;
+  if (vLayer > uRun.x - 0.5 && vLayer < uRun.x + uRun.y - 0.5) {
+    // was am Zug vorbeizieht: vier Kacheln bilden ein Muster, durch das der Ort entlang x wandert
+    float along = vWorld.x + uRun.z;
+    page = uRun.x + floor((vLayer - uRun.x) / 4.0) * 4.0 + mod(floor(along), 4.0);
+    uv.x = along;
+  }
+  vec4 tex = texture(uTiles, vec3(uv, page));
   vec3 n = vNormal;
   // Beleuchtung pro Textur-Texel statt pro Bildschirmpixel -> klobiger Pixel-Look
   vec3 tp = floor((vWorld - n * (0.5 / 32.0)) * 32.0);

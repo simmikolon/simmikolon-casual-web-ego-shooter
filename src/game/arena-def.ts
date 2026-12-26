@@ -116,9 +116,11 @@ export interface PropDef {
    * Im Kontor darüber: 'paternoster' = Kabinen im offenen Schacht (`h` = Höhe des Durchgangs, `rate` = Tempo, negativ = hinab),
    * 'rohrpost' = Rohrstück nach `to` (`h` = Länge der ganzen Leitung, `phase` = so weit liegt dieses Stück darin),
    * 'ventilator' = Deckenventilator (`w` = Durchmesser), 'luftschiff' = Luftschiff (`w` = Länge, `h` = Weg bis zur Wiederkehr).
+   * Im Hochbahnhof: 'gegenzug' = fährt auf Gleis 2 durch die Halle (`w` = Länge der Halle), 'klapptafel' = Klappen der Abfahrtstafel,
+   * 'modellbahn' = Zug auf der Modellbahn, 'quecksilber' = flackernder Schein eines Gleichrichters, 'signal' = zeigt, ob der Zug fahren darf.
    * Im Grandhotel: 'spiegelkugel' (hängt an `y`), 'kreuz' = Drehkreuz eines Roulettetischs, 'treibt' = schwimmt auf dem Becken.
    */
-  role?: 'eye' | 'shaft' | 'beam' | 'glanz' | 'dreh' | 'kabine' | 'planeten' | 'brunnen' | 'lauf' | 'sucher' | 'paternoster' | 'rohrpost' | 'ventilator' | 'luftschiff' | 'spiegelkugel' | 'kreuz' | 'treibt';
+  role?: 'eye' | 'shaft' | 'beam' | 'glanz' | 'dreh' | 'kabine' | 'planeten' | 'brunnen' | 'lauf' | 'sucher' | 'paternoster' | 'rohrpost' | 'ventilator' | 'luftschiff' | 'spiegelkugel' | 'kreuz' | 'treibt' | 'gegenzug' | 'klapptafel' | 'modellbahn' | 'quecksilber' | 'signal';
   to?: [number, number, number];
 }
 
@@ -295,10 +297,34 @@ export interface LockDef {
   fuse?: FuseDef;
   levers?: LeversDef;
   valve?: ValveDef;
+  train?: TrainDef;
   /** wer dahinter Posten steht – sie sind erst da, wenn das Schloss aufgeht */
   posts?: PostDef[];
   /** dort liegt eine Sonderwaffe (mit ein paar Herzen), sobald das Schloss aufgeht */
   gift?: { x: number; z: number };
+}
+
+/**
+ * Ein Zug, mit dem es auf der Etage weitergeht (mechanics/zug.ts): nach Welle `after` stellt man an einem Hebel das Signal auf
+ * Fahrt – dann gehen seine Türen auf (LockDef.doors). Ist der Spieler eingestiegen, fährt er ab, die nächste Welle kommt an
+ * Bord, und nach ihr hält er an der Endstation.
+ */
+export interface TrainDef {
+  after: number;
+  /** hier steht man, um den Hebel umzulegen; so lange (s) dauert es, und wer dabei stört */
+  x: number;
+  z: number;
+  time: number;
+  raid: EType[];
+  /** der Hebel */
+  lever: { x: number; y: number; z: number };
+  /** das Innere des Zuges (Zellen, einschließlich) – und die Stelle, zu der man beim Einsteigen läuft */
+  car: { x0: number; z0: number; x1: number; z1: number };
+  seat: { x: number; z: number };
+  /** die Tür zur Endstation: sie geht erst auf, wenn er hält */
+  out: { x: number; z: number };
+  /** Läden, die bei der Abfahrt vor die Fenster zum Bahnsteig fallen: ihre Ebene, die Höhe der Fenster, von Zelle bis Zelle */
+  blinds: { z: number; y0: number; y1: number; x: [number, number][] };
 }
 
 /**

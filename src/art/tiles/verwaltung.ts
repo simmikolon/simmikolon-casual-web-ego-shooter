@@ -1,4 +1,4 @@
-// Kacheln der Verwaltung (Turmsturm, Etage 5): ein amerikanisches Büro der Achtziger. Mandelfarbene Tapete über
+// Kacheln der Verwaltung (Turmsturm, Etage 6): ein amerikanisches Büro der Achtziger. Mandelfarbene Tapete über
 // Eiche, Teppich in Altrosa, Terrazzo und Travertin, Glasbausteine, Lamellen vor den Fenstern, Mineralfaserdecken
 // mit vergilbten Leuchten – dazu Stellwände, Hängeregister, Bandlaufwerke und die Beete im Lichthof.
 //

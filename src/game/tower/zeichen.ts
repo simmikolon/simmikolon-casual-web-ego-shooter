@@ -78,5 +78,36 @@ export const GRAND_CEIL: Record<string, number> = {
   Ẇ: 9, // ... nach Westen
   Ọ: 9, // ... nach Osten
 };
+
+/** Die Böden des Hochbahnhofs (Etage 3; siehe bahnhof.ts) – armenische Buchstaben – und die Decken darüber */
+export const RAIL_CEIL: Record<string, number> = {
+  Ա: 9, // Schalterhalle
+  Բ: 5.5, // Vorhalle am Aufzug
+  Գ: 7.5, // Querhalle
+  Դ: 5.5, // Wartesaal dritter Klasse
+  Ե: 7, // ... und erster
+  Զ: 5.5, // Buffet
+  Ը: 5, // Gepäck
+  Թ: 4.75, // Schließfächer
+  Ժ: 4.75, // Kassenraum, Fundbüro
+  Ի: 5.5, // Reisebüro
+  Լ: 5.5, // Telegrafenamt
+  Խ: 6, // Betriebsdirektion
+  Ծ: 9, // Bahnsteighalle
+  Տ: 4.5, // Tunnel
+  Հ: 8, // Werkstatt
+  Ձ: 8, // ... und ihre Grube
+  Ղ: 6, // Umformerwerk
+  Ճ: 6, // Stellwerk
+  Մ: 4.5, // Dienstgänge
+  Յ: 3.5, // Packwagen
+  Ն: 3, // Übergang zwischen zwei Wagen
+  Շ: 3.5, // Wagen dritter Klasse
+  Ո: 3.25, // Gang im Abteilwagen
+  Չ: 3.25, // ... und seine Abteile
+  Պ: 3.75, // Speisewagen
+  Ջ: 4, // Salonwagen
+  Ռ: 8, // Endstation
+};
 /** ... und alle zusammen */
-export const TALL_CEIL: Record<string, number> = { ...HALL_CEIL, ...KONTOR_CEIL, ...GRAND_CEIL };
+export const TALL_CEIL: Record<string, number> = { ...HALL_CEIL, ...KONTOR_CEIL, ...GRAND_CEIL, ...RAIL_CEIL };

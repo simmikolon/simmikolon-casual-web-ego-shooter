@@ -6,7 +6,7 @@
 //       --zoom 2  --spalten 6  --hell  --name datei
 //   npm run waffe -- gif <waffe> [ablauf …]      die Abläufe hintereinander, in Spielgeschwindigkeit
 //   npm run waffe -- szene [sekunden]            im Spiel gefilmt: GIF und Kontaktbogen
-//       --etage 3  --at 34.5,32,-90  --auch "&visier=1"  (weitere Schalter der Adresse)  --breite 1280
+//       --etage 4  --at 34.5,32,-90  --auch "&visier=1"  (weitere Schalter der Adresse)  --breite 1280
 //       --tun "js"   was passiert: g = Spiel, w = Pistole, f = Flinte, m = Maschinenpistole, t = Sekunden, c = Steuerung (c.fire, c.alt, c.swap, c.mz …)
 //       --doppel     mit einer Pistole in jeder Hand  --flinte  mit der Flinte in der Hand  --mp  mit der Maschinenpistole
 //       --mps        ... mit einer Maschinenpistole in jeder Hand
@@ -153,7 +153,7 @@ async function szene(sek) {
   page.on('console', (m) => m.type() === 'error' && oops(m.text()));
   await page.addInitScript(holdClock);
   // (der Zoo hält das Spiel an und schaltet die Menüs ab: weiter geht es nur, wenn wir es sagen)
-  await page.goto(`${server.resolvedUrls.local[0]}?modus=turm&etage=${opt.etage ?? 4}&zoo=leer&at=${opt.at ?? '34.5,32,-90'}&debug${opt.auch ?? ''}`);
+  await page.goto(`${server.resolvedUrls.local[0]}?modus=turm&etage=${opt.etage ?? 5}&zoo=leer&at=${opt.at ?? '34.5,32,-90'}&debug${opt.auch ?? ''}`);
   await page.waitForFunction(() => window.game?.arena, null, { timeout: 60_000 });
   await page.evaluate(() => window.__hold());
   await page.waitForFunction(() => window.__ready());

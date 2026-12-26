@@ -33,12 +33,12 @@ const BAY = 4;
 
 export class GrandPlan extends HallPlan {
   protected override readonly stairs = 'ǸṨẆỌ';
-  protected override readonly walls = 'XШ';
+  protected override readonly walls: string = 'XШ';
   protected override readonly high = TALL;
   protected override readonly gate = TALL;
   protected override readonly trim: Trim = { head: T.E2_HEAD, foot: [T.E2_ASHLAR, T.E2_ASHLAR_UP], riser: T.E2_ASHLAR_UP, jamb: T.E2_JAMB, sill: T.E0_BRASS };
   /** Treppen: der Raum, zu dem ihre Wände gehören, und die Höhe, ab der sie zählen */
-  private readonly faces = new Map<number, [string, number]>();
+  protected readonly faces = new Map<number, [string, number]>();
 
   constructor(w: number, d: number) {
     super(w, d, TALL);

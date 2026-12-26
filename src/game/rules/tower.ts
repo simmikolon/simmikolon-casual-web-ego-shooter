@@ -14,7 +14,7 @@ import type { Sorte } from '../../art/waffen/munition';
 import type { FloorDef, FloorWave } from '../arena-def';
 import type { Enemy } from '../entities';
 import type { Game } from '../game';
-import type { LightSet, Renderer } from '../../gfx/renderer';
+import type { Camera, LightSet, Renderer } from '../../gfx/renderer';
 import { BLOOD, PLAYER_R, S_DYING, WHITE } from '../common';
 import type { EType } from '../data/enemies';
 import { PERK_IDS, type PerkId } from '../data/perks';
@@ -269,9 +269,9 @@ export class TowerRules extends Rules {
     return this.way.waveDone();
   }
 
-  /** Die Pause steht, solange der Weg zur nächsten Welle noch verriegelt ist (Schlüsselkarte, Strom, Lichtschalter). */
+  /** Die Pause steht, solange der Weg zur nächsten Welle noch verriegelt ist (Schlüsselkarte, Strom, Lichtschalter) – oder der Zug bremst. */
   rest(): boolean {
-    return !this.way.secured && !this.way.goal;
+    return !this.way.secured && !this.way.goal && this.way.train.phase !== 'brake';
   }
 
   /** Der Aufzug ist oben: es geht auf der nächsten Etage weiter – oder der Turm ist bezwungen */
@@ -317,6 +317,14 @@ export class TowerRules extends Rules {
     return this.way.outage;
   }
 
+  override get run(): number {
+    return this.way.train.way;
+  }
+
+  override moved(inside: (x: number, z: number) => boolean, to: Spot): void {
+    this.ammo.moved(inside, to);
+  }
+
   override get outage(): number {
     return this.way.outage;
   }
@@ -326,10 +334,11 @@ export class TowerRules extends Rules {
     this.ammo.lights(L);
   }
 
-  override draw(r: Renderer, time: number, rx: number, rz: number): void {
+  override draw(r: Renderer, time: number, rx: number, rz: number, cam: Camera): void {
     this.cases.draw(r, rx, rz);
     this.ammo.draw(r, rx, rz);
     this.way.draw(r, time, rx, rz);
+    this.way.train.draw(r, cam, time, rx, rz);
   }
 
   /** In den Aufzug, wenn die Etage gesichert ist; sonst dorthin, wo das Schloss aufgeht; sonst zum nächsten Gegner. */

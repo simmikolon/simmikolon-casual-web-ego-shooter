@@ -1069,8 +1069,8 @@ Himmel.
 Ein zweiter Modus neben den Arenen – eine Probe, ob die Engine auch ein anderes Spiel trägt als Wellen in einer
 Gruft. Der Zenit-Turm, ein Bürohochhaus bei Nacht, ist von einer bewaffneten Bande besetzt; man kommt im Regen
 von der Straße, durch die Drehtüren, und kämpft sich Etage für Etage nach oben. **Jede Etage ist eine Arena mit Anfang und Ende**: wer sie
-gesichert hat, fährt weiter. Bisher gibt es das Erdgeschoss mit der Großen Halle und sechs Etagen: das
-Kontor, das Grandhotel, das Großraumbüro, die Chefetage, die Verwaltung und das Forum.
+gesichert hat, fährt weiter. Bisher gibt es das Erdgeschoss mit der Großen Halle und sieben Etagen: das
+Kontor, das Grandhotel, den Hochbahnhof, das Großraumbüro, die Chefetage, die Verwaltung und das Forum.
 
 Im Titel wählt die Zeile `MODUS` zwischen `ARENEN` und `TURMSTURM` (wird gemerkt); die Karte darüber wählt dann
 die Etage, auf der man beginnt. `?modus=turm` startet gleich im Turm (im Erdgeschoss, `&etage=0`), `&etage=1` im Kontor darüber.
@@ -1078,8 +1078,8 @@ die Etage, auf der man beginnt. `?modus=turm` startet gleich im Turm (im Erdgesc
 So läuft eine Etage:
 
 - **Ankunft.** Die Aufzugtür fährt auf (im Erdgeschoss steht man auf der Straße vor dem Haus). Auf der Etage stehen
-  **Posten** (zwölf im Erdgeschoss, je vierzehn im Kontor und im Grandhotel, elf auf der dritten Etage, fünfzehn auf der vierten, je zehn im
-  offenen Teil der fünften und sechsten). Sie ahnen nichts, bis einer den Spieler sieht (bis 13 Schritt, auch über Möbel hinweg), ihn schießen
+  **Posten** (zwölf im Erdgeschoss, je vierzehn im Kontor und im Grandhotel, fünfzehn im Hochbahnhof, elf auf der vierten Etage, fünfzehn auf der fünften, je zehn im
+  offenen Teil der sechsten und siebten). Sie ahnen nichts, bis einer den Spieler sieht (bis 13 Schritt, auch über Möbel hinweg), ihn schießen
   hört (bis 15 Schritt), getroffen wird oder ihn auf gut 4 Schritt bei sich hat. Wer aufschreckt, ruft die
   Kameraden im Umkreis von 8,5 Schritt. Unter der Etagennummer steht `UNENTDECKT` bzw. wie viele Posten noch
   nichts ahnen – man kann sich also aussuchen, wo der Kampf beginnt.
@@ -1087,13 +1087,13 @@ So läuft eine Etage:
   Schüben, bis das Kontingent der Welle erschöpft ist (die Leiste unter der Etagennummer zeigt, wie viel noch
   aussteht). Sie kommt durch die Treppenhäuser (rotes Warnlicht, nach dem Alarm ein Kreuz auf dem Radar) –
   möglichst nicht durch eines, vor dem man gerade steht (näher als 6,5 Schritt oder mit freier Sicht darauf).
-- **Wellen.** Jede Etage hat eine feste Zahl von Wellen (`ETAGE 6 - WELLE 2/4` oben im Bild): die drei großen
+- **Wellen.** Jede Etage hat eine feste Zahl von Wellen (`ETAGE 7 - WELLE 2/4` oben im Bild): die vier großen
   Art-déco-Geschosse unten je drei, darüber werden es mit jeder Etage mehr, von einer bis vier. Ist eine überstanden, fliegen Herzen heran, und nach sechs Sekunden
   rückt die nächste an – sofort mit Alarm (`VERSTÄRKUNG!`), wenn kein neuer Posten mehr auf der Etage steht.
-- **Verriegelte Flügel** (in den drei Art-déco-Geschossen und ab Etage 5). Manche Türen sind Sicherheitstüren mit rotem Licht. Wer davor steht,
-  erfährt, was ihnen fehlt. Es gibt sechs Arten: sie öffnen **nach einer Welle**, **nach einer Zahl von
+- **Verriegelte Flügel** (in den vier Art-déco-Geschossen und ab Etage 6). Manche Türen sind Sicherheitstüren mit rotem Licht. Wer davor steht,
+  erfährt, was ihnen fehlt. Es gibt sieben Arten: sie öffnen **nach einer Welle**, **nach einer Zahl von
   Abschüssen** (der Zähler steht unter der Etagennummer; liegt die Tür in einem Flügel, der noch zu ist, geht sie mit ihm auf), **mit einer Schlüsselkarte**, die der Letzte einer
-  Welle fallen lässt, **wenn der Strom zurück ist**, **wenn alle Lichtschalter umgelegt sind** oder **wenn das Becken leer ist** (siehe unten). Karte und passende Tür tragen einen Pfeil und blinken auf dem Radar; die nächste Welle
+  Welle fallen lässt, **wenn der Strom zurück ist**, **wenn alle Lichtschalter umgelegt sind**, **wenn das Becken leer ist** oder **wenn das Signal auf Fahrt steht** (siehe unten). Karte und passende Tür tragen einen Pfeil und blinken auf dem Radar; die nächste Welle
   beginnt erst, wenn die Karte benutzt ist. Hinter einer Tür, die aufgeht, stehen frische Posten – und aus einem
   Flügel, der noch zu ist, kommt weder Verstärkung noch liegt dort Beute.
 - **Lichtschalter** (Erdgeschoss). Nach der zweiten Welle blinken drei Schaltkästen auf dem Radar: grün im
@@ -1104,7 +1104,12 @@ So läuft eine Etage:
   acht Sekunden daran (`BECKEN 40% LEER - HALTE DIE STELLUNG`; wer weggeht, dreht später dort weiter, wo er war), während sechs
   Mann nachsehen kommen und hinter den Scheiben der Wasserspiegel fällt. Den Rest läuft das Becken von selbst ab. Auf dem
   trockenen Grund steht danach ein Schott offen: der Weg ins Casino.
-- **Stromausfall** (Etage 6). Nach der zweiten Welle erlöschen die Leuchten der ganzen Etage: es bleiben die
+- **Zug** (Etage 3). Nach der zweiten Welle steht das Signal auf Halt. Im Stellwerk am Ostende des Bahnsteigs hält man fünf Sekunden den
+  Hebel (`SIGNAL 40% - HALTE DIE STELLUNG`), während vier Mann nachsehen kommen; dann gehen die Türen des Zuges auf Gleis 1 auf. Wer
+  einsteigt, fährt ab: die Türen schließen, Läden fallen vor die Fenster – und wenn sie wieder aufgehen, zieht draußen die Stadt vorbei.
+  Wer im Bahnhof stand, bleibt zurück; eine Waffe, die dort noch lag, liegt jetzt im Wagen. Die letzte Welle kommt an Bord. Ist sie
+  überstanden, bremst der Zug (`NÄCHSTER HALT: ENDSTATION`), und erst wenn er steht, geht vorn im Salonwagen die Tür zum Aufzug auf.
+- **Stromausfall** (Etage 7). Nach der zweiten Welle erlöschen die Leuchten der ganzen Etage: es bleiben die
   Taschenlampe (sie geht von selbst an), das Licht der Stadt und die Notschilder. Im Technikraum hinter der Küche
   hängt der **Sicherungskasten**. Neun Sekunden muss man davor stehen (`SICHERUNGEN 40% - HALTE DIE STELLUNG`);
   wer weggeht, verliert langsam wieder, was er geschafft hat. Der Lärm lockt sechs Mann an, die einer nach dem
@@ -1299,17 +1304,29 @@ Die Etagen:
   Die Höhen: Hotel und Beckenrand liegen auf 3, der Palmenhof auf 2, Maschinenraum, Weinkeller und Casino auf 1, die Grube
   mit den Spieltischen auf 0; der Beckengrund fällt von 2 auf 1.
 
-- **Etage 3, Großraumbüro** (kühles Licht, Teppich): im Norden die Halle mit Schreibtischreihen und Stellwänden,
+- **Etage 3, Hochbahnhof** (Art déco: durch den Turm „Zenit“ fährt eine Ringbahn auf einem Sims rund ums Haus; Honigstein, Flaschengrün,
+  Messing, genietete Bögen, Glasdach; 92 × 71): Man kommt über der Schalterhalle an und sieht durch die Sperre am anderen Ende schon, wohin es
+  geht. **Welle 1:** das Empfangsgebäude – die Schalterhalle unter einer Lichtdecke mit Auskunft, großer Uhr und klappernder Abfahrtstafel,
+  Kassenraum, Reisebüro, Telegrafenamt, die Betriebsdirektion mit einer Modellbahn, die Wartesäle erster und dritter Klasse, Buffet
+  und Küche. **Welle 2** (Sperre): Querhalle und Bahnsteighalle, durch die alle halbe Minute der Gegenzug rauscht; Gepäck und Schließfächer, das
+  Umformerwerk mit seinen Quecksilberkolben, die Werkstatt mit einer alten Dampflok über der Grube. **Welle 3** (Zug): Packwagen,
+  dritte Klasse, Schlafwagen mit Abteilen, Speisewagen und Salonwagen in voller Fahrt; an der Endstation führt eine
+  Freitreppe zum Aufzug. Nach achtzehn Abschüssen öffnet das Fundbüro (zwei Herzen, eine Schachtel Munition).
+
+  Die Höhen: Vorhalle, Reisebüro, Telegrafenamt, Direktion und Stellwerk liegen auf 3, der Bahnhof auf 2, Bahnsteig und Zug auf 1, Gleis 2
+  auf 0. Die Decken hängen zwischen 1,5 (Übergänge zwischen den Wagen) und knapp 9.
+
+- **Etage 4, Großraumbüro** (kühles Licht, Teppich): im Norden die Halle mit Schreibtischreihen und Stellwänden,
   im Süden die Empfangshalle aus Marmor mit dem Depot, dazwischen der Kern mit Aufzügen und Treppenhäusern, links
   und rechts davon Einzelbüros, Teeküche und Kopierraum. Man kommt an der Südseite des Kerns an, der Aufzug nach
   oben liegt an seiner Nordseite – der Weg führt einmal um den Kern herum.
-- **Etage 4, Chefetage** (warmes Licht, Holz, Marmor, Parkett): im Norden die Galerie zwischen zwei Eckbüros, rund
+- **Etage 5, Chefetage** (warmes Licht, Holz, Marmor, Parkett): im Norden die Galerie zwischen zwei Eckbüros, rund
   um den Kern ein Marmorgang, im Westen zwei Büros, im Osten Besprechungszimmer und Archiv, im Süden der
   Sitzungssaal mit dem langen Tisch und dem Depot, flankiert von Bibliothek und Bar. Mehr Posten, mehr
-  Verstärkung, mehr Brecher. Man kommt dort an, wo der Aufzug der dritten Etage abgefahren ist; weiter nach oben
+  Verstärkung, mehr Brecher. Man kommt dort an, wo der Aufzug der vierten Etage abgefahren ist; weiter nach oben
   geht es im Sitzungssaal.
 
-- **Etage 5, Verwaltung** (ein amerikanisches Büro der späten Achtziger): Tapete in Mandel über Eiche, Teppich in
+- **Etage 6, Verwaltung** (ein amerikanisches Büro der späten Achtziger): Tapete in Mandel über Eiche, Teppich in
   Altrosa, beige Terminals, Stellwände, Lamellen vor den Fenstern. Rund um den Kern liegen drei Flügel, die man
   nacheinander aufschließt. **Welle 1:** Empfang mit einem Baum unter der Lichtdecke, Großraumbüro als Irrgarten
   aus Stellwänden, Personalbüro, Pausenraum, Poststelle. **Welle 2:** die Buchhaltung im Osten – Sekretariat,
@@ -1322,7 +1339,7 @@ Die Etagen:
   Lichthof und unter der Lichtdecke. Die Bürotüren sind aus Holz oder Glas und schwingen auf. Durch die
   Innenfenster (Brüstung, darüber eine Scheibe) sieht man – und schießt man – in beide Richtungen.
 
-- **Etage 6, Forum** (das Geschoss für Besucher): Aus dem Aufzug tritt man in einen niedrigen Vorraum und von dort
+- **Etage 7, Forum** (das Geschoss für Besucher): Aus dem Aufzug tritt man in einen niedrigen Vorraum und von dort
   unter ein Glasdach, vier Einheiten hoch. **Welle 1:** die Lobby aus rosa Granit und Messing mit Wasserbecken,
   Wasserfall, Palmeninsel, Kronleuchter und Empfang; dazu die Waschräume für Damen und Herren – weiße Kacheln,
   Spiegel, Kabinen (manche besetzt), Urinale – und die Umkleide mit Duschen. **Welle 2:** die Cafeteria mit Ausgabe,
@@ -1335,13 +1352,15 @@ Die Etagen:
   Hier ist der Boden nicht überall eben: Die Bühne liegt einen halben Schritt hoch, die Ränge steigen in Vierteln
   auf 1,25 an. Hinauf kommt man vorn und über die Treppe in der Mitte, hinunter überall.
 
-Abstimmung (Zeitraffer, nur grob gemessen; Erdgeschoss, Kontor und Grandhotel kamen später dazu, die ersten beiden sind nur mit einzelnen Läufen geprüft):
-Der Bot schafft Etage 3 bis 5 am Stück als Templer in jeder von 12 Partien,
+Abstimmung (Zeitraffer, nur grob gemessen; Erdgeschoss, Kontor, Grandhotel und Hochbahnhof kamen später dazu, die ersten beiden sind nur mit einzelnen Läufen geprüft):
+Der Bot schafft Etage 4 bis 6 am Stück als Templer in jeder von 12 Partien,
 in knapp vier Minuten. Als mäßiger Schütze (`&turn=1.2&noise=0.45`) schafft er sie als Pilger in 17 von 18 Partien
-(knapp sechs Minuten, im Mittel 238 Schaden eingesteckt); beginnt er gleich auf Etage 5, sind es 10 von 12.
-Etage 6 für sich allein: 8 von 8, als Templer in knapp drei Minuten, als mäßiger Pilger in gut vier (dabei rund 420
+(knapp sechs Minuten, im Mittel 238 Schaden eingesteckt); beginnt er gleich auf Etage 6, sind es 10 von 12.
+Etage 7 für sich allein: 8 von 8, als Templer in knapp drei Minuten, als mäßiger Pilger in gut vier (dabei rund 420
 Schaden eingesteckt). Etage 2 für sich allein: als mäßiger Schütze 8 von 8, als Pilger wie als Templer, in rund sechs Minuten (gut 170
-bzw. 230 Schaden eingesteckt); das Ventil fand er jedes Mal.
+bzw. 230 Schaden eingesteckt); das Ventil fand er jedes Mal. Etage 3 für sich allein:
+als mäßiger Schütze 16 von 16 als Pilger, als guter (`&turn=0.6&noise=0.1`) 29 von 36 eine Stufe höher, in gut fünf Minuten (wer scheitert, dann in der Welle an Bord); noch eine Stufe höher so schwer
+wie das Grandhotel (2 von 20 gegen 2 von 16).
 
 **Was die Probe gezeigt hat.** Die Engine trägt das andere Spiel: Renderer, Licht, Kacheln und Sprites,
 Kollision und Wegfindung, Geschosse, Waffen, Kerne, Segen und der Zeitraffer laufen, wie sie sind. Anzufassen
@@ -1357,7 +1376,7 @@ waren nur die Stellen, an denen „endlose Wellen in einer Arena“ fest verdrah
   Vorwarnung, Kugeln als neue Geschossart.
 - **Türen**: verriegelbar (`Arena.lockDoor()` – eine verriegelte Tür zählt für Wege, Beute und Verstärkung als
   Wand) und als Schiebetür (`ArenaDef.doorSlide`) oder Flügeltür (`ArenaDef.doorLook`) gezeichnet.
-- **Kacheln**: Alle Arenen und Etagen zusammen brauchen gut 1150; in die Textur der Grafikkarte kommen mit jeder
+- **Kacheln**: Alle Arenen und Etagen zusammen brauchen gut 1350; in die Textur der Grafikkarte kommen mit jeder
   Karte nur noch die, die sie benutzt (`Renderer.setLevel()`), höchstens 256. Kacheln, die am Stromnetz hängen (`MAINS` in
   `tiles/index.ts`), tragen ein eigenes Leuchten und gehen mit ihm aus. Große helle Flächen (Milchglasdecken, Fenster)
   stehen in `SOFT`: sie leuchten ruhig und überstrahlen kaum.
@@ -1374,6 +1393,10 @@ waren nur die Stellen, an denen „endlose Wellen in einer Arena“ fest verdrah
   ändern kann (`Arena.setPool()`). Was darunter liegt, färbt der Shader nach dem Weg, den der Blick durchs Wasser nimmt (`POOL` in
   `gfx/shaders.ts`) – von oben wie durch die Fenster im Gang –, und über den Grund laufen Lichtnetze. Solange Wasser darin steht,
   ist das Becken für alle unbegehbar.
+- **Ein fahrender Zug** (`LockDef.train`, `mechanics/zug.ts`): Der Zug steht immer an derselben Stelle der Karte; es ist die Welt, die läuft.
+  Kacheln aus `RUN` (`tiles/ids.ts`: Sims, Gleis, Brüstung) liegen in der Textur lückenlos hintereinander, und der Shader verschiebt sie nach dem
+  gefahrenen Weg (`Rules.run`); Masten, Stadt und die Fassade des Turms zeichnet die Klasse selbst mit demselben Weg. Ab der Abfahrt zählt für
+  Wege, Verstärkung und Beute nur noch, was man vom Zug aus erreicht (`Arena.reachFrom()`).
 - **Bot**: In den Arenen kommt jeder Gegner von selbst zu ihm. Im Turm muss er Posten suchen und am Ende zum
   Aufzug gehen – dafür folgt er dem Wegfeld der Karte (`bot.ts`), und der Zeitraffer hängt die Etagen aneinander
   (`dev/sim.ts`).
@@ -1381,17 +1404,17 @@ waren nur die Stellen, an denen „endlose Wellen in einer Arena“ fest verdrah
 Was noch nach Gruft klingt, weil es unverändert übernommen ist: die Namen der Segen und Kerne, die Titel der
 Schwierigkeitsgrade, die Musik.
 
-Eine neue Etage ist eine Datei in `src/game/tower/` (Vorbild: `etage3.ts`, für ein großes Geschoss auf mehreren Höhen `etage1.ts`) und ein Eintrag in `FLOORS`
+Eine neue Etage ist eine Datei in `src/game/tower/` (Vorbild: `etage4.ts`, für ein großes Geschoss auf mehreren Höhen `etage1.ts`) und ein Eintrag in `FLOORS`
 (`tower/index.ts`). Den Grundriss setzt man aus Rechtecken zusammen (`FloorPlan` in `tower/kit.ts`, für die
-Große Halle erweitert als `HallPlan` in `tower/halle.ts`, darauf aufbauend `KontorPlan` in `tower/kontor.ts` und `GrandPlan` in `tower/grandhotel.ts`: `box()` für
+Große Halle erweitert als `HallPlan` in `tower/halle.ts`, darauf aufbauend `KontorPlan` in `tower/kontor.ts` `GrandPlan` in `tower/grandhotel.ts` und `RailPlan` in `tower/bahnhof.ts`: `box()` für
 Räume und Wände, `roof()` für Deckenhöhen, `raise()` für höher liegende Böden, `put()`, `stamp()`, `desk()`, `plant()`, `bed()` für Möbel und Beete,
 `door()`, `leaf()` und `pane()` für Türen und Innenfenster, `lamp()` und `grid()` für Leuchten); dazu kommt
 `tower` (`FloorDef`): Nummer, die Wellen mit Umfang und Besetzung, die Posten, die Treppenhäuser, die Kabinen der
 beiden Aufzüge und, wenn es welche gibt, die verriegelten Flügel (`locks`: Türen, Bedingung `wave`, `kills`, `card`,
-`fuse`, `levers` oder `valve`, die Posten dahinter). `checkFloor()` meldet beim Laden, wenn Start, Posten, Treppenhaus, Aufzug, Schloss
+`fuse`, `levers`, `valve` oder `train`, die Posten dahinter). `checkFloor()` meldet beim Laden, wenn Start, Posten, Treppenhaus, Aufzug, Schloss
 oder Depot nicht dort liegen, wo sie sollen. Zum Ansehen eines Raums: `&zoo=leer&at=x,z,Grad`, dazu
 `&tueren=auf` für die verriegelten Flügel (dann ist auch das Becken leer). Die Kacheln stehen in `src/art/tiles/turm.ts`, `verwaltung.ts`,
-`forum.ts`, `erdgeschoss.ts`, `kontor.ts` und `grandhotel.ts`, die Sprites (Türen, Requisiten) in den gleichnamigen Dateien unter `src/art/`. Sie werden im Sprite-Atlas hinter alle übrigen gepackt
+`forum.ts`, `erdgeschoss.ts`, `kontor.ts`, `grandhotel.ts`, `bahnhof.ts` und `zug.ts`, die Sprites (Türen, Requisiten) in den gleichnamigen Dateien unter `src/art/`. Sie werden im Sprite-Atlas hinter alle übrigen gepackt
 (`buildAtlas(…, late)`), damit kein Sprite des Grundspiels seinen Platz wechselt.
 
 ## Entwickeln
@@ -1454,7 +1477,7 @@ sie weiter wächst (Karten, Kacheln und Sprites ausgenommen). Darüber liegen no
 
 Wer Code umzieht, ohne das Spiel zu ändern, hat zwei Netze:
 
-- **Rauchtest** (`npm run smoke`): 46 Fälle (vierzehn davon für den Turmsturm), die Partien als Zahlen, dazu Bilder. Weicht er nach einem
+- **Rauchtest** (`npm run smoke`): 47 Fälle (fünfzehn davon für den Turmsturm), die Partien als Zahlen, dazu Bilder. Weicht er nach einem
   reinen Umbau ab, ist der Umbau falsch – die Grundlinie schreibt man nur nach einer gewollten Änderung
   am Spiel neu. Bilder vergleicht er nur auf dem Rechner, von dem die Grundlinie stammt („anderer Rechner“:
   dann zählen die Spielstände). Er nimmt auch Namen von Fällen (`npm run smoke -- sim-gruft bild-gruft`).
@@ -1570,7 +1593,7 @@ src/
   input.ts         Tastatur, Maus, Touch, Gamepad
   touchpad.ts      Touch-Steuerung für Mobilgeräte (Stick, Zielfläche, Knöpfe)
   audio.ts         Effekte + adaptive Musik
-  klang/           Klänge, die eine eigene Datei haben: pistole.ts, flinte.ts, mp.ts, munition.ts
+  klang/           Klänge, die eine eigene Datei haben: pistole.ts, flinte.ts, mp.ts, munition.ts, zug.ts
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu die Modelle
                    der Uzis und der Sonderwaffen und Rahmen und Glas des Helm-Visiers;
                    turm.ts: die Sprites des Turmsturms (Kugeln, Schiebetür, Requisiten)
@@ -1579,13 +1602,14 @@ src/
                    erdgeschoss.ts: ... und die der Großen Halle (Art déco, Leuchtschriften, Pflanzen, Straße)
                    kontor.ts: ... und die des Kontors (Schreibmaschinen, Rohrpost, Fernamt, Direktion, Stadt vor der Terrasse)
                    grandhotel.ts: ... und die des Grandhotels (Türen, Möbel, Badehaus, Casino, Handrad, Leuchtschriften)
+                   bahnhof.ts: ... und die des Hochbahnhofs (Türen, Uhren, Abfahrtstafel, Signale, Züge, die Stadt vor den Fenstern)
                    puppe.ts: Gliederpuppen, aus denen Pixelbilder werden; figur.ts: ihr Skelett, die Haltungen und
                    Bewegungen; schlaeger.ts, schuetze.ts, soeldner.ts, gardist.ts, brecher.ts: Kleidung, Waffe und Posen der Bande;
                    vorlage.ts: die Vorlage für neue Figuren (nicht im Spiel)
     waffen/        was der Spieler im Turm in Händen hält: bank.ts (Zeichner), fleisch.ts und hand.ts (Hände), waffe.ts
                    (Bewegungen), feuer.ts (Mündungsfeuer, Rauch, Hülse), adler.ts und adler-ablauf.ts (die Pistole),
                    adler-doppel.ts und wespe-doppel.ts (mit einer in jeder Hand; was sie teilen: doppel.ts), munition.ts (was man aufhebt)
-    tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (turm.ts, verwaltung.ts, forum.ts, erdgeschoss.ts, kontor.ts, grandhotel.ts: der Turm),
+    tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (turm.ts, verwaltung.ts, forum.ts, erdgeschoss.ts, kontor.ts, grandhotel.ts, bahnhof.ts, zug.ts: der Turm),
                    Geteiltes in common.ts, die Kachelnummern in ids.ts
   gfx/             Renderer, Shader, Atlas
   game/
@@ -1597,8 +1621,8 @@ src/
     arena-def.ts   wie eine Arena beschrieben wird (ArenaDef und ihre Teile)
     arenas/        die Karten: je Arena eine Datei, ARENAS in index.ts,
                    Lichtfarben und Fackeln in common.ts
-    tower/         Turmsturm: die Etagen (etage0.ts bis etage6.ts; FLOORS in index.ts), der Baukasten
-                   für Grundrisse (kit.ts; für die Große Halle halle.ts und zeichen.ts, fürs Kontor kontor.ts, fürs Hotel grandhotel.ts) und was die Etagen teilen (common.ts)
+    tower/         Turmsturm: die Etagen (etage0.ts bis etage7.ts; FLOORS in index.ts), der Baukasten
+                   für Grundrisse (kit.ts; für die Große Halle halle.ts und zeichen.ts, fürs Kontor kontor.ts, fürs Hotel grandhotel.ts, für den Bahnhof bahnhof.ts) und was die Etagen teilen (common.ts)
     data/          Tabellen: Monster, Fürsten, Male, Rotten (enemies.ts),
                    Rausch-Stufen, Sonderwaffen, Kerne (arms.ts), Segen und
                    Mutatoren (perks.ts), Pakte (pacts.ts), Wellen (waves.ts), Hinweise zum Zusammenspiel der Brut (lessons.ts)
@@ -1632,7 +1656,8 @@ src/
                    tower.ts (Turmsturm: Posten, Alarm, Schlösser, Lichtschalter, Stromausfall, Treppenhäuser, Aufzug und Fahrt),
                    foyer.ts (Große Halle: Drehtüren, gläserne Aufzüge, Planetenuhr, Lichtbrunnen, Lauflichter,
                    Suchscheinwerfer), kontor.ts (Etage 1: Paternoster, Rohrpost, Ventilatoren, Luftschiff), grandhotel.ts
-                   (Etage 2: Spiegelkugel, Roulette, was im Becken treibt), pool.ts (Etage 2: Ventil, Becken, Strudel), rain.ts (Regen über freiem Himmel)
+                   (Etage 2: Spiegelkugel, Roulette, was im Becken treibt), pool.ts (Etage 2: Ventil, Becken, Strudel), bahnhof.ts (Etage 3: Gegenzug, Klapptafel, Modellbahn, Signale),
+                   zug.ts (Etage 3: Stellwerk, Abfahrt, Fahrt und Endstation), rain.ts (Regen über freiem Himmel)
     ai/            die Gegner-KI, je Art eine Klasse mit Zustand, Konstanten und Verhalten
                    (Game hält sie als game.alb, game.lord …): foot.ts (Fußvolk: Ghul, Koloss,
                    Wiedergänger, Gallerte, Wicht, Irrlicht, Speier, Blähling), leaper.ts (Häscher),

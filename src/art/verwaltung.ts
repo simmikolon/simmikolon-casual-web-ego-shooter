@@ -1,4 +1,4 @@
-// Turmsturm, Etage 5: die Kulisse des Achtzigerjahre-Büros – Türen aus Eiche und Mattglas, die Sicherheitstür mit
+// Turmsturm, Etage 6: die Kulisse des Achtzigerjahre-Büros – Türen aus Eiche und Mattglas, die Sicherheitstür mit
 // Kartenleser, die Schlüsselkarte, Bäume und Palmen für den Lichthof, beige Terminals und was sonst so herumsteht.
 import { Pix, ramp, emi, hex, type Col } from '../gfx/pix';
 import { mulberry32 } from '../core/util';

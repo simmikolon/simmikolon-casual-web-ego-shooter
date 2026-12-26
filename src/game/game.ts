@@ -1896,7 +1896,7 @@ export class Game {
     if (this.foyer.on) this.foyer.draw(r, cam, time, rx, rz);
     if (this.lab.lasers.length || this.lab.tanks.length) this.lab.draw(r, cam, time, rx, rz);
     if (A.doors.length > 0) this.doors.draw(r, cam, time);
-    this.rules.draw(r, time, rx, rz);
+    this.rules.draw(r, time, rx, rz, cam);
     if (A.hasMist) this.mist.draw(r, cam, time, rx, rz);
     if (A.sealed) this.seals.draw(r, time);
     else if (A.gates.length > 0) this.gates.draw(r, time);

@@ -75,19 +75,20 @@ CASES.push({ name: 'zoo-schwarm', kind: 'render', frames: 30, url: '?arena=hoell
 CASES.push({ name: 'waffen-kerne', kind: 'render', frames: 90, url: '?arena=frostwarte&bot&t=20&waffe=rocket&kern=pull&perk=vamp,thorn&mut=swarm&elite&rotte' });
 // Turmsturm, der zweite Modus: alle Etagen im Zeitraffer (samt Aufzug, Verstärkung und Schlössern), je ein Bild aus dem Kampf,
 // sein Titel und die Bande im Zoo
-CASES.push({ name: 'sim-turm', kind: 'sim', url: '?modus=turm&sim=1&simmax=1300&verlauf=30' });
+CASES.push({ name: 'sim-turm', kind: 'sim', url: '?modus=turm&sim=1&simmax=1600&verlauf=30' });
 CASES.push({ name: 'bild-turm0', kind: 'render', frames: 90, url: '?modus=turm&etage=0&bot&t=16' });
 CASES.push({ name: 'bild-turm1', kind: 'render', frames: 90, url: '?modus=turm&etage=1&bot&t=16' });
 CASES.push({ name: 'bild-turm2', kind: 'render', frames: 90, url: '?modus=turm&etage=2&bot&t=16' });
-CASES.push({ name: 'bild-turm3', kind: 'render', frames: 90, url: '?modus=turm&etage=3&bot&t=14' });
-CASES.push({ name: 'bild-turm4', kind: 'render', frames: 90, url: '?modus=turm&etage=4&bot&t=16' });
+CASES.push({ name: 'bild-turm3', kind: 'render', frames: 90, url: '?modus=turm&etage=3&bot&t=16' });
+CASES.push({ name: 'bild-turm4', kind: 'render', frames: 90, url: '?modus=turm&etage=4&bot&t=14' });
 CASES.push({ name: 'bild-turm5', kind: 'render', frames: 90, url: '?modus=turm&etage=5&bot&t=16' });
 CASES.push({ name: 'bild-turm6', kind: 'render', frames: 90, url: '?modus=turm&etage=6&bot&t=16' });
+CASES.push({ name: 'bild-turm7', kind: 'render', frames: 90, url: '?modus=turm&etage=7&bot&t=16' });
 // das volle Schwimmbecken der zweiten Etage: Wasser, Spiegelbild, Lichtnetz
 CASES.push({ name: 'bild-becken', kind: 'render', frames: 60, url: '?modus=turm&etage=2&zoo=leer&at=65,18.6,75' });
-CASES.push({ name: 'bild-flinte', kind: 'render', frames: 90, url: '?modus=turm&etage=3&bot&flinte&t=7' });
-CASES.push({ name: 'bild-mp', kind: 'render', frames: 90, url: '?modus=turm&etage=3&bot&mp&t=3' });
-CASES.push({ name: 'bild-mps', kind: 'render', frames: 90, url: '?modus=turm&etage=3&bot&mp=2&t=3' });
+CASES.push({ name: 'bild-flinte', kind: 'render', frames: 90, url: '?modus=turm&etage=4&bot&flinte&t=7' });
+CASES.push({ name: 'bild-mp', kind: 'render', frames: 90, url: '?modus=turm&etage=4&bot&mp&t=3' });
+CASES.push({ name: 'bild-mps', kind: 'render', frames: 90, url: '?modus=turm&etage=4&bot&mp=2&t=3' });
 CASES.push({ name: 'titel-turm', kind: 'render', frames: 60, url: '?modus=turm' });
 CASES.push({ name: 'zoo-bande', kind: 'render', frames: 30, url: '?arena=gruft&zoo=bande' });
 

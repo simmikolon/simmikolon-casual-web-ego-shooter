@@ -2,6 +2,7 @@
 // selbst: figur.ts, schlaeger.ts, schuetze.ts, brecher.ts.) Wie alle Grafiken entsteht auch das hier aus Code.
 import { Pix, ramp, emi, hex, type Col } from '../gfx/pix';
 import { mulberry32 } from '../core/util';
+import { bahnhofSprites } from './bahnhof';
 import { erdgeschossSprites } from './erdgeschoss';
 import { forumSprites } from './forum';
 import { grandhotelSprites } from './grandhotel';
@@ -201,6 +202,6 @@ export function turmSprites(): Record<string, Pix> {
   s.twpapier1 = papers(4412);
   s.twpfeil0 = upArrow(0);
   s.twpfeil1 = upArrow(1);
-  Object.assign(s, verwaltungSprites(), forumSprites(), erdgeschossSprites(), kontorSprites(), grandhotelSprites());
+  Object.assign(s, verwaltungSprites(), forumSprites(), erdgeschossSprites(), kontorSprites(), grandhotelSprites(), bahnhofSprites());
   return s;
 }

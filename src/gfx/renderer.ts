@@ -6,7 +6,7 @@ import { Annex, type Atlas, type Rect } from './atlas';
 import type { Pix } from './pix';
 import { HELM_SHELL, VISOR_BEND, type VisorArt } from '../art/visor';
 import { GLYPH_W } from '../art/font';
-import { T, TILE } from '../art/tiles/ids';
+import { RUN, T, TILE } from '../art/tiles/ids';
 import { clamp, mul, ortho2d, perspective, viewYaw } from '../core/util';
 
 export { MAX_LIGHTS };
@@ -611,6 +611,8 @@ export interface PostParams {
   flood?: number;
   /** 0..1: Stromausfall – so weit sind die Kacheln, die am Netz hängen (Leuchten, Röhren, Automaten), erloschen */
   outage?: number;
+  /** so weit ist gelaufen, was am Zug vorbeizieht (siehe RUN in art/tiles/ids.ts) */
+  run?: number;
   /** polierter Boden: auf dieser Höhe spiegelt sich die Welt – so stark (0 = gar nicht) */
   mirror?: { y: number; k: number } | null;
   /** Schwimmbecken: sein Rechteck, der Wasserspiegel und der Grund (fehlt es oder ist es leer: keins) */
@@ -874,6 +876,12 @@ export class Renderer {
     const lay = this.tileLayer;
     lay.clear();
     const out = mesh.slice();
+    // (laufende Kacheln stehen geschlossen am Anfang: der Shader rechnet mit ihrer Reihenfolge)
+    for (let i = 5; i < out.length; i += 11) {
+      if (out[i] < RUN.from || out[i] >= RUN.from + RUN.count) continue;
+      for (let k = 0; k < RUN.count; k++) lay.set(RUN.from + k, k);
+      break;
+    }
     for (let i = 5; i < out.length; i += 11) {
       let k = lay.get(out[i]);
       if (k === undefined) lay.set(out[i], (k = lay.size));
@@ -1357,6 +1365,8 @@ export class Renderer {
       gl.uniform2f(lv.u('uFlood'), this.layerOf(T.FLOOD), post.flood ?? 0);
       gl.uniform1f(lv.u('uStream'), theme.stream ?? 1);
       gl.uniform1f(lv.u('uOutage'), post.outage ?? 0);
+      // (in ganzen Texeln, wie alles, was sich auf Kacheln bewegt)
+      gl.uniform3f(lv.u('uRun'), this.layerOf(RUN.from), this.tileLayer.has(RUN.from) ? RUN.count : 0, Math.floor((post.run ?? 0) * TILE) / TILE);
       const bk = this.bakeSize;
       gl.activeTexture(gl.TEXTURE3);
       gl.bindTexture(gl.TEXTURE_3D, this.bakeTex);

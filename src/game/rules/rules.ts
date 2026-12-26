@@ -10,7 +10,7 @@
 //     (Seelenschale, Pakt, Rufserie – Alarm, Schlösser, Aufzug), steht nur in dessen Datei.
 //
 // Welche Regeln gelten, bestimmt die Karte (rulesFor in index.ts).
-import type { LightSet, Renderer } from '../../gfx/renderer';
+import type { Camera, LightSet, Renderer } from '../../gfx/renderer';
 import { damp } from '../../core/util';
 import type { EType } from '../data/enemies';
 import { PERK_IDS, type PerkId } from '../data/perks';
@@ -211,13 +211,20 @@ export abstract class Rules {
   }
 
   /** 0..1: so weit sind Leuchten und Schirme der Kulisse ohne Strom */
+  get run(): number {
+    return 0;
+  }
+
+  /** Der Spieler ist mit dem Zug fort: was dort, wohin er nicht mehr kommt, noch liegt und nicht verloren gehen darf, kommt mit */
+  moved(_inside: (x: number, z: number) => boolean, _to: Spot): void {}
+
   get outage(): number {
     return 0;
   }
 
   /** Lichter und Bilder, die nur dieses Spiel kennt */
   lights(_L: LightSet, _time: number): void {}
-  draw(_r: Renderer, _time: number, _rx: number, _rz: number): void {}
+  draw(_r: Renderer, _time: number, _rx: number, _rz: number, _cam: Camera): void {}
 
   /** Titelbild: um diese Stelle kreist die Kamera */
   get view(): Spot {

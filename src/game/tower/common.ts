@@ -44,6 +44,12 @@ export function checkFloor(plan: FloorPlan, def: ArenaDef): ArenaDef {
   for (const l of f.locks ?? []) {
     if (l.fuse && !plan.free(l.fuse.x, l.fuse.z)) bad('Sicherungskasten', l.fuse.x, l.fuse.z);
     if (l.valve && !(def.pool && plan.free(l.valve.x, l.valve.z))) bad('Ventil', l.valve.x, l.valve.z);
+    if (l.train) {
+      const t = l.train;
+      if (!plan.free(t.x, t.z)) bad('Hebel', t.x, t.z);
+      if (!plan.free(t.seat.x, t.seat.z)) bad('Einstieg', t.seat.x, t.seat.z);
+      if (plan.at(Math.floor(t.out.x), Math.floor(t.out.z)) !== 'D') bad('Ausstieg', t.out.x, t.out.z);
+    }
     for (const p of l.levers?.at ?? []) if (!plan.free(p.x, p.z)) bad('Lichtschalter ' + p.name, p.x, p.z);
     for (const d of l.doors) if (plan.at(Math.floor(d.x), Math.floor(d.z)) !== 'D') bad('Schloss ' + l.name, d.x, d.z);
     if (l.gift && !plan.free(l.gift.x, l.gift.z)) bad('Fund', l.gift.x, l.gift.z);

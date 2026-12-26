@@ -698,11 +698,13 @@ export class Arena {
    * Brut, Beute und der Fürst – hinter einem Siegel (oder einer verriegelten Tür) bleibt es still, bis
    * es bricht.
    */
+  private origin: number | null = null;
+
   private findReach(): void {
-    const { w, h, solid, queue, doorFree } = this;
+    const { w, h, solid, queue, doorAt, doorFree } = this;
     const reach = this.reach!;
     reach.fill(0);
-    const s = Math.floor(this.def.start.z) * w + Math.floor(this.def.start.x);
+    const s = this.origin ?? Math.floor(this.def.start.z) * w + Math.floor(this.def.start.x);
     let head = 0,
       tail = 0;
     queue[tail++] = s;
@@ -716,13 +718,20 @@ export class Arena {
           nz = z + dz;
         if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue;
         const ni = nz * w + nx;
-        if ((solid[ni] && !doorFree[ni]) || reach[ni]) continue;
+        // (bei Türen zählt das Schloss, nicht, ob der Flügel gerade noch offen steht)
+        if ((doorAt[ni] ? !doorFree[ni] : solid[ni]) || reach[ni]) continue;
         reach[ni] = 1;
         queue[tail++] = ni;
       }
     }
     this.open = this.allOpen.filter((i) => reach[i] === 1);
     this.tallOpen = this.allTall.filter((i) => reach[i] === 1);
+  }
+
+  /** Ab jetzt zählt nur noch, was man von hier aus erreicht (der Zug im Turm fährt ab: der Bahnhof bleibt zurück). */
+  reachFrom(x: number, z: number): void {
+    this.origin = Math.floor(z) * this.w + Math.floor(x);
+    if (this.reach) this.findReach();
   }
 
   /** Ist diese Stelle schon zugänglich? (Ohne Eissiegel und Schlösser: immer.) */

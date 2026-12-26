@@ -15,30 +15,30 @@ import { INK, bevel } from './turm';
 // ---------------------------------------------------------------- Farben
 
 /** Puderrosa, Türkis, Porzellan, Nussbaum, Ziegel, Ultramarin, Zeder, Eisen */
-const ROSE = ramp('#5a3836', '#875a55', '#b3807a', '#d6a69d', '#ecc9bf', '#f9e6de');
-const AQUA = ramp('#0c3b41', '#165c64', '#29868c', '#54b0b0', '#92d3cd', '#cdeee8');
-const PORC = ramp('#6f8588', '#97abad', '#b9cacb', '#d5e0df', '#e8f0ee', '#f8fcfa');
-const WALN = ramp('#1e110a', '#351f13', '#4f311d', '#6b4529', '#885c38', '#a87a4e');
-const BRICK = ramp('#1b1110', '#30201c', '#4a322a', '#64463a', '#7e5c4b', '#99755f');
+export const ROSE = ramp('#5a3836', '#875a55', '#b3807a', '#d6a69d', '#ecc9bf', '#f9e6de');
+export const AQUA = ramp('#0c3b41', '#165c64', '#29868c', '#54b0b0', '#92d3cd', '#cdeee8');
+export const PORC = ramp('#6f8588', '#97abad', '#b9cacb', '#d5e0df', '#e8f0ee', '#f8fcfa');
+export const WALN = ramp('#1e110a', '#351f13', '#4f311d', '#6b4529', '#885c38', '#a87a4e');
+export const BRICK = ramp('#1b1110', '#30201c', '#4a322a', '#64463a', '#7e5c4b', '#99755f');
 const LAPIS = ramp('#0a1138', '#121d58', '#1c2f7c', '#2b48a4', '#4a6cc6', '#86a4e4');
 const CEDAR = ramp('#4a2616', '#6e3c22', '#935632', '#b57446', '#d0945f', '#e8b884');
-const IRON = ramp('#151a1c', '#232b2e', '#354043', '#4b585b', '#667578', '#8b999b');
-const PETROL = ramp('#08262b', '#0d383f', '#134c54', '#1b636c', '#2a7f88', '#4aa0a6');
-const FELT = ramp('#0b2c1e', '#0f4029', '#145636', '#1d6e47', '#2f8a5c');
+export const IRON = ramp('#151a1c', '#232b2e', '#354043', '#4b585b', '#667578', '#8b999b');
+export const PETROL = ramp('#08262b', '#0d383f', '#134c54', '#1b636c', '#2a7f88', '#4aa0a6');
+export const FELT = ramp('#0b2c1e', '#0f4029', '#145636', '#1d6e47', '#2f8a5c');
 const TERRA = ramp('#4a1c12', '#74301f', '#9a4730', '#bb6446', '#d78a68');
-const SILVER = ramp('#4d5a62', '#75848c', '#9dabb0', '#c1ccce', '#dfe6e6', '#f6f9f8');
+export const SILVER = ramp('#4d5a62', '#75848c', '#9dabb0', '#c1ccce', '#dfe6e6', '#f6f9f8');
 /** Perlglas vor der Lampe (ruhig, siehe SOFT), Glasbausteine, Glühbirnen, Sterne */
-const PEARL = ['#a98a5e', '#cfb488', '#e8d3ac', '#f5e8cc', '#fcf7e8'].map((c) => emi(c));
-const LAGOON = ['#0e5a66', '#1f8f98', '#55c4c4', '#a5ebe4', '#e4fffb'].map((c) => emi(c));
+export const PEARL = ['#a98a5e', '#cfb488', '#e8d3ac', '#f5e8cc', '#fcf7e8'].map((c) => emi(c));
+export const LAGOON = ['#0e5a66', '#1f8f98', '#55c4c4', '#a5ebe4', '#e4fffb'].map((c) => emi(c));
 const PINKG = ['#a85a5a', '#df9088', '#f7c3b6'].map((c) => emi(c));
-const BULB = ['#8a5210', '#ffb43c', '#ffe9a8'].map((c) => emi(c));
-const EMBERG = ['#6a1206', '#e04a14', '#ffb050'].map((c) => emi(c));
+export const BULB = ['#8a5210', '#ffb43c', '#ffe9a8'].map((c) => emi(c));
+export const EMBERG = ['#6a1206', '#e04a14', '#ffb050'].map((c) => emi(c));
 
 // ---------------------------------------------------------------- Bausteine
 
-const line0 = (p: Pix, c: Col = INK): void => p.rect(0, 31, TILE, 1, c);
+export const line0 = (p: Pix, c: Col = INK): void => p.rect(0, 31, TILE, 1, c);
 /** Fliesen: jede ein wenig anders im Ton, helle Kante oben links */
-function tiles(p: Pix, R: Col[], base: number, w: number, h: number, seed: number, x0 = 0, y0 = 0, W = TILE, HH = TILE, bond = false): void {
+export function tiles(p: Pix, R: Col[], base: number, w: number, h: number, seed: number, x0 = 0, y0 = 0, W = TILE, HH = TILE, bond = false): void {
   const rng = mulberry32(seed);
   for (let y = y0, r = 0; y < y0 + HH; y += h, r++) {
     for (let x = x0 - (bond && r & 1 ? w >> 1 : 0); x < x0 + W; x += w) {
@@ -53,7 +53,7 @@ function tiles(p: Pix, R: Col[], base: number, w: number, h: number, seed: numbe
   }
 }
 /** Fischschuppen: Bögen in versetzten Reihen, jede halb unter der nächsten; `ramps` färbt sie reihenweise, in jeder läuft ein goldener Bogen */
-function scales(p: Pix, ramps: Col[][], base: number, r: number, edge: Col, seed: number, x0 = 0, y0 = 0, W = TILE, HH = TILE): void {
+export function scales(p: Pix, ramps: Col[][], base: number, r: number, edge: Col, seed: number, x0 = 0, y0 = 0, W = TILE, HH = TILE): void {
   const rng = mulberry32(seed);
   const tone: number[] = [];
   for (let k = 0; k < 64; k++) tone.push(rng() < 0.3 ? 0.6 : rng() < 0.3 ? -0.6 : 0);
@@ -87,23 +87,23 @@ function waves(p: Pix, y0: number, h: number, A: Col[], c: Col, back = 1): void 
   for (const cx of [4, 20]) for (let a = 0; a < 14; a++) p.set(cx + 1 + Math.cos(a * 0.4) * (3 - a * 0.16), y0 + h * 0.34 + Math.sin(a * 0.4) * (3 - a * 0.16), c);
 }
 /** Lack oder Seide: glatt, mit einem Schimmer, der schräg darüberläuft */
-function silk(p: Pix, R: Col[], base: number, seed: number, x0 = 0, y0 = 0, w = TILE, h = TILE): void {
+export function silk(p: Pix, R: Col[], base: number, seed: number, x0 = 0, y0 = 0, w = TILE, h = TILE): void {
   const n = tileNoise(seed, 2, 3);
   for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) p.set(x, y, pick(R, base + (n((x + 0.5) / TILE, (y + 0.5) / TILE) > 0.64 ? 1 : 0) + ((x + y) % 32 < 3 ? 0.6 : 0)));
 }
 /** Falten eines Vorhangs oder Polsters */
-function folds(p: Pix, R: Col[], base: number, w: number, x0 = 0, y0 = 0, W = TILE, HH = TILE): void {
+export function folds(p: Pix, R: Col[], base: number, w: number, x0 = 0, y0 = 0, W = TILE, HH = TILE): void {
   for (let x = x0; x < x0 + W; x++) p.rect(x, y0, 1, HH, pick(R, base + Math.sin((((x % w) + 0.5) / w) * Math.PI) * 2.2 - 1));
 }
 /** Milchglas, gestuft: außen dunkler */
-function pane(p: Pix, x: number, y: number, w: number, h: number, soft: number, L: Col[] = PEARL): void {
+export function pane(p: Pix, x: number, y: number, w: number, h: number, soft: number, L: Col[] = PEARL): void {
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) p.set(x + i, y + j, pick(L, 1 + (Math.min(i, j, w - 1 - i, h - 1 - j) / soft) * 3 + ((i ^ j) & 1 ? 0.3 : -0.2)));
 }
-const arc = (p: Pix, cx: number, cy: number, r: number, c: Col, a0 = 0, a1 = Math.PI): void => {
+export const arc = (p: Pix, cx: number, cy: number, r: number, c: Col, a0 = 0, a1 = Math.PI): void => {
   const n = Math.ceil(r * Math.abs(a1 - a0) * 1.5) + 2;
   for (let k = 0; k <= n; k++) p.set(cx + Math.cos(a0 + ((a1 - a0) * k) / n) * r, cy - Math.sin(a0 + ((a1 - a0) * k) / n) * r, c);
 };
-const each = (fn: (x: number, y: number) => Col | undefined): Pix =>
+export const each = (fn: (x: number, y: number) => Col | undefined): Pix =>
   full((p) => {
     for (let y = 0; y < TILE; y++) {
       for (let x = 0; x < TILE; x++) {
@@ -113,14 +113,14 @@ const each = (fn: (x: number, y: number) => Col | undefined): Pix =>
     }
   });
 /** Kopie einer Kachel, die weiter bemalt wird */
-const over = (q: Pix, paint: (p: Pix) => void): Pix => {
+export const over = (q: Pix, paint: (p: Pix) => void): Pix => {
   const p = new Pix(TILE, TILE);
   p.d.set(q.d);
   paint(p);
   return p;
 };
 /** ... quer gedreht */
-const turned = (q: Pix): Pix => each((x, y) => {
+export const turned = (q: Pix): Pix => each((x, y) => {
   const i = (x * TILE + y) * 4;
   return (q.d[i] << 16) | (q.d[i + 1] << 8) | q.d[i + 2] | (q.d[i + 3] === 128 ? 0x1000000 : 0);
 });

@@ -11,16 +11,17 @@
 //
 // Von außen: Game ruft update, lights und draw; Scene lässt diese Rollen aus (FOYER). Was sich eine Etage höher bewegt –
 // Paternoster, Rohrpost, Ventilatoren, das Luftschiff –, läuft hier mit und steht in kontor.ts;
-// was im Grandhotel darüber kreist und schwimmt, in grandhotel.ts.
+// was im Grandhotel darüber kreist und schwimmt, in grandhotel.ts, was durch den Hochbahnhof fährt, in bahnhof.ts.
 import type { PropDef } from '../arena-def';
 import type { Game } from '../game';
 import type { Camera, Renderer, RGB } from '../../gfx/renderer';
 import { clamp, lerp } from '../../core/util';
 import { mix3, S_DYING, WHITE } from '../common';
+import { Station, STATION } from './bahnhof';
 import { drawGrand, GRAND } from './grandhotel';
 import { drawKontor, KONTOR, kontorLight } from './kontor';
 
-export const FOYER = new Set(['dreh', 'kabine', 'planeten', 'brunnen', 'lauf', 'sucher', 'glanz', ...KONTOR, ...GRAND]);
+export const FOYER = new Set(['dreh', 'kabine', 'planeten', 'brunnen', 'lauf', 'sucher', 'glanz', ...KONTOR, ...GRAND, ...STATION]);
 
 /** Drehtür: so nah nimmt man sie mit; Tempo im Trudeln und wenn jemand hindurchgeht (Bogenmaß je Sekunde) */
 const SPIN_NEAR = 1.5,
@@ -59,10 +60,15 @@ export class Foyer {
   /** Stellung jeder Drehtür */
   private spin = new Map<PropDef, { a: number; v: number }>();
 
-  constructor(private readonly g: Game) {}
+  private readonly station: Station;
+
+  constructor(private readonly g: Game) {
+    this.station = new Station(g);
+  }
 
   init(): void {
     this.props = this.g.arena.props.filter((p) => p.role !== undefined && FOYER.has(p.role));
+    this.station.init(this.props);
     for (const p of this.props) if (p.role === 'dreh') this.spin.set(p, { a: p.phase ?? 0, v: SPIN_IDLE });
   }
 
@@ -72,6 +78,7 @@ export class Foyer {
 
   update(dt: number): void {
     const g = this.g;
+    this.station.update(dt);
     for (const [p, s] of this.spin) {
       let push = Math.hypot(p.x - g.x, p.z - g.z) < SPIN_NEAR;
       if (push && s.v < SPIN_IDLE * 2) g.sfx.slide(0.5, true);
@@ -113,7 +120,7 @@ export class Foyer {
     const on = 1 - 0.9 * this.g.dark;
     for (const p of this.props) {
       const d = Math.hypot(p.x - cam.x, p.z - cam.z);
-      if (d > 44) continue;
+      if (d > 44 && p.role !== 'gegenzug') continue;
       const k = clamp((44 - d) / 8, 0, 1) * on;
       if (p.role === 'kabine') {
         const y = this.cab(p, time);
@@ -134,6 +141,7 @@ export class Foyer {
         const s = 0.85 * k;
         L.add(p.x, p.y + 0.5, p.z, 4.4, c[0] * s, c[1] * s, c[2] * s);
       } else if (KONTOR.has(p.role!)) kontorLight(r, p, time, k);
+      else if (STATION.has(p.role!)) this.station.lights(r, p, 1);
     }
   }
 
@@ -145,6 +153,7 @@ export class Foyer {
       if (d > FAR && !p.far) continue;
       if (KONTOR.has(p.role!)) drawKontor(r, cam, p, time, rx, rz, d);
       else if (GRAND.has(p.role!)) drawGrand(this.g.arena, r, p, time, rx, rz, d);
+      else if (STATION.has(p.role!)) this.station.draw(r, cam, p, time, rx, rz, d);
       else if (p.role === 'dreh') {
         // vier Flügel, von der Achse nach außen
         const { a } = this.spin.get(p)!;

@@ -299,6 +299,19 @@ export class Ammo {
     return best;
   }
 
+  /** Der Zug ist abgefahren: Waffen, die draußen lägen, liegen jetzt an dieser Stelle im Wagen – alles andere bleibt zurück */
+  moved(inside: (x: number, z: number) => boolean, to: Spot): void {
+    for (let i = this.lying.length - 1; i >= 0; i--) {
+      const p = this.lying[i];
+      if (inside(p.x, p.z)) continue;
+      if (!this.arms(p)) this.lying.splice(i, 1);
+      else {
+        const at = this.near(to) ?? to;
+        Object.assign(p, { x: at.x, z: at.z, y: this.g.arena.groundAt(at.x, at.z) + 0.3, vx: 0, vz: 0 });
+      }
+    }
+  }
+
   // ---------------------------------------------------------------- Jedes Bild
 
   private arms(p: Lying): boolean {

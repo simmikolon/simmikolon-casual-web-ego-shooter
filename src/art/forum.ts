@@ -1,4 +1,4 @@
-// Turmsturm, Etage 6: die Kulisse des Forums – Türen, Kloschüsseln und Händetrockner, Fahnen und das Modell des Turms,
+// Turmsturm, Etage 7: die Kulisse des Forums – Türen, Kloschüsseln und Händetrockner, Fahnen und das Modell des Turms,
 // alles für Küche und Cafeteria, Jukebox und Fernseher, Flipchart und Projektor, und was hinter einer Bühne steht.
 import { Pix, ramp, emi, hex, type Col } from '../gfx/pix';
 import { mulberry32 } from '../core/util';

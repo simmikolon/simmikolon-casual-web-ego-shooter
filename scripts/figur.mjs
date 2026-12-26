@@ -7,7 +7,7 @@
 //       --zoom 5  --fern (kleine Fassung)  --angeschlagen (worn)  --hell  --name datei
 //   npm run figur -- gif <figur>               alle Bewegungen nebeneinander als GIF
 //   npm run figur -- szene <gegner> [kampf|treffer|tod]   im Spiel gefilmt: GIF und Kontaktbogen
-//       --sek 6  --etage 3  --at 34.5,32,-90  --start "js"  --bild "js"   (g = Spiel, e = der Gegner, t = Sekunden, treff(schaden, explosion))
+//       --sek 6  --etage 4  --at 34.5,32,-90  --start "js"  --bild "js"   (g = Spiel, e = der Gegner, t = Sekunden, treff(schaden, explosion))
 //   npm run figur -- pruefen [figur …]         vollständig? eingebaut? alle Bilder wie zuletzt festgehalten?
 //       --update   hält den jetzigen Stand fest (scripts/figur-baseline.json) – nur nach gewollten Änderungen
 //
@@ -229,7 +229,7 @@ async function szene(type, act = 'kampf') {
   page.on('console', (m) => m.type() === 'error' && oops(m.text()));
   await page.addInitScript(holdClock);
   const [px, pz] = (opt.at ?? '34.5,32,-90').split(',').map(Number);
-  await page.goto(`${server.resolvedUrls.local[0]}?modus=turm&etage=${opt.etage ?? 4}&zoo=leer&nohud&at=${opt.at ?? '34.5,32,-90'}&debug`);
+  await page.goto(`${server.resolvedUrls.local[0]}?modus=turm&etage=${opt.etage ?? 5}&zoo=leer&nohud&at=${opt.at ?? '34.5,32,-90'}&debug`);
   await page.waitForFunction(() => window.game?.arena, null, { timeout: 60_000 });
   await page.evaluate(() => window.__hold());
   await page.waitForFunction(() => window.__ready());

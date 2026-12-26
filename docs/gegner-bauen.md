@@ -212,7 +212,7 @@ Typ im Spiel (englisch, `medic`) und Figur (`sanitaeter`, Kennung `sa`) sind zwe
 | `game/draw/brood.ts` | nur Schusswaffen: Stärke des Mündungslichts, Glimmen beim Anlegen, Größe des Hofs | Werte des Schützen |
 | `audio.ts` | neue Geräusche im Abschnitt Turmsturm (vorher nachsehen, ob der Name frei ist) | tsc |
 | `dev/zoo.ts` | Zeile in `STAGE`; Platz in der Reihe von `?zoo=bande` | kein Zoo |
-| `game/tower/etage0–6.ts` | Wellen `{ type, weight, max }`, Posten `{ type, x, z }`, `raid` | er kommt nie |
+| `game/tower/etage0–7.ts` | Wellen `{ type, weight, max }`, Posten `{ type, x, z }`, `raid` | er kommt nie |
 | `README.md` | Tabelle und Liste der Bande, Zoo-Schalter, Dateiübersicht | – |
 
 **Ein Nahkämpfer** braucht am wenigsten: in `brood.ts` neben `case 'thug':` eintragen, dazu `CAST`, `FALLS`, `HURT`, `STEPS`.
