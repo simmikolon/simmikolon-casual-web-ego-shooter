@@ -2334,6 +2334,12 @@ Umbau der ersten drei Arenen dort noch einmal je 648 mit dem schwachen. Bei der 
 innerhalb der Streuung; kürzere (48 bis 72 Partien) schlugen mal nach oben, mal nach unten aus. Der Bot hört allerdings das
 Zischen nicht: Er stößt sich erst zur Seite, wenn die Kugel schon fliegt. Die Werte stehen in `ENEMIES` (`src/game/data/enemies.ts`), die Kugel, das Laden und das Pulver oben in `src/game/ai/marauder.ts`.
 
+Das Gerippe kommt zusätzlich und macht das Spiel trotzdem nicht messbar schwerer. Über alle neun Arenen schaffte der schwache
+Schütze 7,8 Wellen ohne und 7,7 mit ihm (je 432 Partien), der starke 11,0 und 10,7 (je 288). Der Anteil der Partien, die vor
+dem Ende der achten Welle endeten, stieg von 53 auf 55 % (±3) und von 8 auf 11 % (±2), beides innerhalb der Streuung. Klamm und
+Frostwarte, die dabei am weitesten auseinanderlagen, unterschieden sich in einer zweiten Messung gar nicht mehr (je 72 Partien).
+Auch hier hört der Bot nicht, wenn es durchspannt. Die Werte stehen in `ENEMIES`, Feuerstoß und Rolle oben in `src/game/ai/rattler.ts`.
+
 Ein Schwierigkeitsgrad ist eine Zeile in `DIFFICULTIES`
 (`src/game/difficulty.ts`): Leben und Lebenslichter zu Beginn, dazu Faktoren
 für eingesteckten Schaden, Nachschub, Tempo der Brut, Anstieg, Zorn, Leben des
