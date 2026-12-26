@@ -445,7 +445,10 @@ ${GLOSS}
 void main(){
   if (uFlip.y > 0.5) {
     if (sunken(vNormal)) discard;
-  } else if (vNormal.y > 0.5 && pierced(vNormal, texture(uTiles, vec3(vUV, vLayer)).a)) discard;
+  }
+  // (kein „vNormal.y > 0.5 &&“ davor, auch wenn es Arbeit spart – pierced() prüft das selbst: daran hängt sich der
+  // Direct3D-Compiler auf, und auf der Xbox und unter Windows startet das Spiel nicht mehr)
+  else if (pierced(vNormal, texture(uTiles, vec3(vUV, vLayer)).a)) discard;
   o = vec4(0.0);
 }`;
 

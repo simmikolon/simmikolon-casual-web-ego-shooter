@@ -1,7 +1,7 @@
 // Einstieg: baut Grafiken, Ton und Eingabe auf und startet die Hauptschleife – je Bild erst die Eingaben, dann der
 // Spielzustand (Titel -> Spiel -> Pause/Segenswahl/Tod -> Neustart oder zurück zum Titel), dann Bild und Klang.
 // Den gemeinsamen Stand hält app/app.ts, jeder Zustand hat dort seine eigene Datei.
-import { Renderer } from './gfx/renderer';
+import { NoWebGL2, Renderer } from './gfx/renderer';
 import { buildAtlas } from './gfx/atlas';
 import { buildTiles } from './art/tiles';
 import { buildSprites } from './art/sprites';
@@ -42,7 +42,10 @@ function boot(): void {
   } catch (e) {
     console.error(e);
     canvas.style.display = 'none';
-    document.getElementById('fail')!.style.display = 'flex';
+    const fail = document.getElementById('fail')!;
+    // WebGL2 ist da, aber die Grafik kommt nicht hoch: dann steht der wahre Grund da (auf der Xbox gibt es keine Konsole)
+    if (!(e instanceof NoWebGL2)) fail.textContent = 'Die Grafik ließ sich nicht starten. ' + String(e).slice(0, 600);
+    fail.style.display = 'flex';
     return;
   }
   // zum Vergleichen: ?vorab=0 schaltet den Tiefen-Vordurchgang ab, ?alleLichter das Licht-Culling
