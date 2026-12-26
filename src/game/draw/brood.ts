@@ -280,6 +280,16 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       tmpL[0] = tmpL[0] * dim + 0.18 * k;
       tmpL[1] = tmpL[1] * dim + 0.1 * k;
       tmpL[2] = tmpL[2] * dim + 0.09 * k;
+    } else if (e.type === 'toad' && e.state !== S_DYING) {
+      // Schlamm auf dunklem Pflaster: von weitem hebt sie das Licht der Galle ab, das in ihr steht – holt sie welche hoch, noch mehr, und zwar gleich
+      // (nah dran nicht: da liefen die Köpfchen auf ihrem Rücken im Schein der Lampe ins Weiße)
+      const far = clamp((camDist - 1) / 2.6, 0, 1),
+        k = e.state === S_WINDUP ? Math.min(1, (2.2 * e.t) / d.windup) : 0;
+      const w = 0.3 + 0.7 * far + 0.6 * clamp((camDist - 3) / 4, 0, 1),
+        dim = lerp(0.74, 1, far);
+      tmpL[0] = tmpL[0] * dim + 0.17 * w;
+      tmpL[1] = tmpL[1] * dim + (0.2 + 0.1 * k) * w;
+      tmpL[2] = tmpL[2] * dim + (0.14 + 0.1 * k) * w;
     } else if (e.type === 'ringer' && e.state !== S_DYING) {
       // Wolle und altes Holz sind im Dunkeln nur ein Schatten: von weitem hebt ihn ein Schimmer seiner Bronze ab
       // (nah dran nicht, da hat die Lampe des Spielers genug zu tun)
@@ -455,6 +465,13 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
         const k = e.state === S_WINDUP ? Math.min(1, e.t / d.windup) : 1 - e.t / 0.2;
         const m = muzzleOf(cam, man, rx, rz, e.x, y + lift, e.z);
         r.add.disc(rx, rz, m.x, m.y, m.z, e.state === S_WINDUP ? 0.56 - 0.24 * k : 0.62 - 0.3 * k, WISP[0] * 0.8, WISP[1] * 0.8, WISP[2], (0.08 + 0.14 * k) * (k > 0.6 ? 0.82 + 0.18 * Math.sin(time * 48) : 1));
+      }
+    } else if (man && e.type === 'toad') {
+      // die Galle steht in ihr: ein Hof um die Kehle, um das Maul – oder um die Brut auf ihrem Rücken; im Schwall zerspringt er
+      if (e.state === S_WINDUP || (e.state === S_RECOVER && e.t < 0.2)) {
+        const k = e.state === S_WINDUP ? Math.min(1, e.t / d.windup) : 1 - e.t / 0.2;
+        const m = muzzleOf(cam, man, rx, rz, e.x, y + lift, e.z);
+        r.add.disc(rx, rz, m.x, m.y, m.z, e.state === S_WINDUP ? 0.34 + 0.2 * k : 0.7 - 0.3 * k, BILE[0], BILE[1], BILE[2], (0.05 + 0.13 * k) * (k > 0.6 ? 0.82 + 0.18 * Math.sin(time * 48) : 1));
       }
     } else if (man && e.type === 'alb') {
       // er zeigt sich zum Hieb: die Augen glühen auf

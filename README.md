@@ -433,7 +433,7 @@ den Wellen die übrige Brut der Gruft – jede Art verlangt eine eigene Antwort:
 | Häscher | 3 | umkreist einen auf Sprungweite (siehe unten), duckt sich (die Augen glühen gelb auf, die Mähne steht, er knurrt) und springt einen dann in gerader Linie an – auch über Glutrinnen hinweg | zur Seite treten, sobald er sich duckt: er fliegt vorbei und braucht einen Moment, um sich zu fangen. Im eigenen Sprung ist man durch ihn hindurch |
 | Gallert | 4 | träge und zäh; zerplatzt in zwei mittlere Gallerte, jedes davon wieder in zwei kleine, flinke | nicht im Nahkampf aufschießen – sonst hat man sieben Gegner am Hals. Splitter, Blitz, Spreng und Entladung räumen das Kleinvieh ab |
 | Schemen | 5 | ein leeres Harlekinskostüm, das immer noch tanzt; schwebt langsam, aber geradewegs heran – durch jede Mauer und jedes Gitter. Alle paar Sekunden löst er sich auf und erscheint ein Stück näher. Seine Berührung kostet Leben *und* Rausch (`AUSGEZEHRT!`) | früh erledigen. Solange er in einer Mauer steckt oder sich gerade auflöst, ist er nicht zu treffen – dann greift er aber auch nicht an |
-| Unke | 6 | hält Abstand und speit Galle im hohen Bogen, auch über Glut, Wasser und Kanten hinweg. Ein Ring am Boden zeigt, wo sie aufschlägt; dort bleibt gut fünf Sekunden eine ätzende Pfütze | aus dem Ring laufen und die Pfütze meiden (rund 8 Leben pro Sekunde). Im Sprung kommt man trocken hinüber; in Glut und Wasser verzischt die Galle |
+| Unke | 6 | eine Brunnenkröte mit angewachsener Krone; hält Abstand und speit Galle im hohen Bogen, auch über Glut, Wasser und Kanten hinweg. Ein Ring am Boden zeigt, wo sie aufschlägt; dort bleibt gut fünf Sekunden eine ätzende Pfütze | aus dem Ring laufen und die Pfütze meiden (rund 8 Leben pro Sekunde). Im Sprung kommt man trocken hinüber; in Glut und Wasser verzischt die Galle |
 | Glöckner | 7 | ein stummer Mönch mit einem halben Glockenturm auf dem Buckel; greift nie selbst an. Er hält sich im Hintergrund und läutet: ein Ring aus Bronze rollt durch den Raum, und alles, was ihn hört, rennt und schlägt für ein paar Sekunden schneller (es flackert bronzen) | zuerst erledigen – ohne Zuhörer läutet er nicht |
 | Langfinger | 4 | kein Gegner, sondern eine Gelegenheit: alle paar Wellen schleicht ein Kobold mit einem Sack voll Beute herein (`EIN LANGFINGER!`, auf dem Radar blinkt er golden). Wird er bemerkt, rennt er – immer dorthin, wo man nicht ist – und entwischt nach gut zehn Sekunden | erlegen, bevor er im Boden verschwindet: der Sack gibt einen Kern, ein Herz, oft eine Kraftgabe und reichlich Punkte. Zum Blutmond kommt er nie |
 
@@ -488,7 +488,7 @@ oben kommt:
   für den Kern). Aber sie haben sich vollgesogen: ab und zu lässt eine ein
   Herz fallen – halb so oft wie ein Ghul.
 
-Siebzehn aus der Brut sind gezeichnet wie die Bande im Turm: Man sieht sie von allen
+Achtzehn aus der Brut sind gezeichnet wie die Bande im Turm: Man sieht sie von allen
 Seiten, und wer fällt, bleibt liegen. Der erste ist **der Ghul**, das
 gewöhnliche Fußvolk ab Welle 1 (`?zoo=ghul`): ein Leichenfresser ohne Haut, mit
 blanken Rippen, einem Schädel, dessen Kiefer viel zu weit aufgeht, und Fetzen
@@ -852,7 +852,26 @@ sieht man ihn auch im Finstern kommen. Wen er berührt, für den ist Aschermittw
   er dreht sich im Walzer, bis nichts mehr von ihm da ist. Erwischt man ihn beim Griff, reißen die Fäden, an denen er hing.
   Von einer Explosion bleibt Konfetti.
 
-Der siebzehnte ist **das Rippenmaul**:
+Die siebzehnte ist **die Unke** (`?zoo=unke`), ab Welle 6. Sie saß im Brunnen unter dem Schloss, und
+was hineinfiel, gehörte ihr: erst die goldene Kugel, dann die Krone, dann die, die danach suchten.
+Geküsst hat sie keiner. Die Krone ist ihr angewachsen, und ihre Vorderbeine hören als Menschenhände auf.
+Auf dem Rücken trägt sie ihre Brut in Waben, und aus jeder sieht ein kleiner Kopf heraus.
+Oben ist sie Schlamm, unten schwarz mit Flecken wie Glut.
+
+- **Sie hüpft heran und kriecht um einen herum,** den Kopf zu einem gedreht. Kommt man ihr zu nah, hüpft sie davon und
+  sieht sich nicht um. Das tun die auf ihrem Rücken. Zwischendurch ruft sie, immer denselben hohlen
+  Ton, und manchmal antwortet ihr etwas.
+- **Sie speit auf drei Arten:** Ihr Kehlsack schwillt an, und in der leuchtenden Galle treibt ein Schädel. Oder
+  sie richtet sich auf und reißt sich mit beiden Händen das Maul auf. Oder sie dreht sich gar nicht erst um: Dann glüht der
+  Rücken, alle Köpfe kommen heraus und schreien mit, und die Galle fliegt aus den Waben. Der Klumpen hat ein Gesicht.
+- **Bei halbem Leben reißt die Krone ab,** mitsamt der Haut darunter, und ein paar von der Brut fallen mit heraus. Ein Auge hängt ihr von
+  da an am Nerv.
+- **Benommen** biegt sie sich hintenüber, wie es Unken tun, und zeigt einem den Bauch.
+- **Sie stirbt nass:** Mal fällt sie auf den Rücken, mal geht ihr die Luft aus, mal schlägt sie mitten im Sprung mit dem Bauch auf.
+  Trifft man sie beim Hochholen, platzt ihr der Kehlsack, und die goldene Kugel rollt heraus, hinter ihr der Schädel. Oder die
+  Brut hält den Augenblick für gekommen, schlüpft und kriecht davon.
+
+Der achtzehnte ist **das Rippenmaul**:
 
 | Monster | ab Welle | Eigenheit | Antwort |
 | --- | --- | --- | --- |
@@ -1915,7 +1934,7 @@ src/
   audio.ts         Effekte + adaptive Musik
   klang/           Klänge, die eine eigene Datei haben: pistole.ts, flinte.ts, mp.ts, munition.ts, ghul.ts, koloss.ts,
                    rippenmaul.ts, speier.ts, blaehling.ts, irrlicht.ts, haescher.ts, wicht.ts, feuerteufel.ts, blutschwinge.ts,
-                   wiedergaenger.ts, schinder.ts, gloeckner.ts, klageweib.ts, basilisk.ts, alb.ts, schemen.ts (samt Spieluhr)
+                   wiedergaenger.ts, schinder.ts, gloeckner.ts, klageweib.ts, basilisk.ts, alb.ts, schemen.ts (samt Spieluhr), unke.ts
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu die Modelle
                    der Uzis und der Sonderwaffen und Rahmen und Glas des Helm-Visiers;
                    turm.ts: die Sprites des Turmsturms (Kugeln, Schiebetür, Requisiten)
@@ -1928,7 +1947,7 @@ src/
                    feuerteufel.ts (samt Feuerball), blutschwinge.ts (Flughaut, eigenes Skelett), wiedergaenger.ts (zerfällt in Stücke),
                    schinder.ts (samt Haken und Balg), gloeckner.ts (samt Glocke, Dach und Krähe),
                    klageweib.ts (samt Schleier und Schrei), basilisk.ts (kein Skelett, sondern ein Weg; wird zu Stein),
-                   alb.ts (samt Sternenmantel, Wecker und Mütze), schemen.ts (drei Masken, jede Bewegung dreimal), tuch.ts (Tücher, die der Leib ausbeult: Klageweib, Alb und Schemen),
+                   alb.ts (samt Sternenmantel, Wecker und Mütze), schemen.ts (drei Masken, jede Bewegung dreimal), unke.ts (eigenes Skelett: eine Hocke mit Händen; samt Galle und Brut), tuch.ts (Tücher, die der Leib ausbeult: Klageweib, Alb und Schemen),
                    rippenmaul.ts (samt Schlacke): ... und die aus den Arenen;
                    vorlage.ts: die Vorlage für neue Figuren (nicht im Spiel)
     waffen/        was der Spieler im Turm in Händen hält: bank.ts (Zeichner), fleisch.ts und hand.ts (Hände), waffe.ts
@@ -2356,7 +2375,7 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   Unke, Glöckner, die drei Gallerte und der Langfinger; `?zoo=grauen`: Wiedergänger – einer
   davon als Haufen Gebein –, Alb (enttarnt), Basilisk, Klageweib und Schinder; `?zoo=wichte`: ein
   Rudel Wichte und zwei Feuerteufel; `?zoo=schwarm`: sechs Blutschwingen – drei im Kreisen,
-  eine im Schrei, eine im Sturz, eine benommen; `?zoo=ghul`, `?zoo=koloss`, `?zoo=speier`, `?zoo=blaehling`, `?zoo=irrlicht`, `?zoo=haescher`, `?zoo=wicht`, `?zoo=feuerteufel`, `?zoo=blutschwinge`, `?zoo=wiedergaenger`, `?zoo=schinder`, `?zoo=gloeckner`, `?zoo=klageweib`, `?zoo=basilisk`, `?zoo=alb`, `?zoo=schemen`, `?zoo=rippenmaul`: einer davon in allen
+  eine im Schrei, eine im Sturz, eine benommen; `?zoo=ghul`, `?zoo=koloss`, `?zoo=speier`, `?zoo=blaehling`, `?zoo=irrlicht`, `?zoo=haescher`, `?zoo=wicht`, `?zoo=feuerteufel`, `?zoo=blutschwinge`, `?zoo=wiedergaenger`, `?zoo=schinder`, `?zoo=gloeckner`, `?zoo=klageweib`, `?zoo=basilisk`, `?zoo=alb`, `?zoo=schemen`, `?zoo=unke`, `?zoo=rippenmaul`: einer davon in allen
   Bewegungen; `?zoo=lord`: dazu der Fürst,
   `?zoo=male`: jedes mit einem Mal, `?zoo=glut`: Glutsäulen in vier Stadien,
   `?zoo=blitz`: die Male der Blitze in vier Stadien,

@@ -45,7 +45,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "07bbbdf3a67d246a"
+      "bild": "ee40b8b18cf6c4c5"
     },
     "bild-frostwarte": {
       "stand": {
@@ -68,7 +68,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "3e61e5e4364a41c9"
+      "bild": "0a65ab13fbc62eae"
     },
     "bild-gruft": {
       "stand": {
@@ -160,7 +160,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "d1b9bd7f8d3d958f"
+      "bild": "8f3ee94444f35812"
     },
     "bild-labor": {
       "stand": {
@@ -275,7 +275,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "41a35b8cf90404ed"
+      "bild": "4891f68bbb2346ac"
     },
     "bild-turm0": {
       "stand": {
@@ -344,7 +344,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "1d0a1e79b69ba752"
+      "bild": "03554add9c42839e"
     },
     "bild-turm3": {
       "stand": {
@@ -492,7 +492,7 @@
         "pickups": 1,
         "boss": false
       },
-      "bild": "f23ce213137d8d20"
+      "bild": "47f8fc677d2512e7"
     },
     "zoo-bande": {
       "stand": {
@@ -814,7 +814,7 @@
         "pickups": 10,
         "boss": false
       },
-      "bild": "9810fa6693ab314e"
+      "bild": "a886ac7a4366b539"
     },
     "zoo-neu": {
       "stand": {
@@ -837,7 +837,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "fd0dcc2c69cdfcec"
+      "bild": "383f6f9dcccb2d8e"
     },
     "zoo-rippenmaul": {
       "stand": {

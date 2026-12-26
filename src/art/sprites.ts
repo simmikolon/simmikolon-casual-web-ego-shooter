@@ -24,8 +24,6 @@ const R = {
   brass: ramp('#5a3a10', '#a8741c', '#e8b830', '#fff08a'),
   glove: ramp('#120a1a', '#24142f', '#3a2148', '#56306a'),
   eye: ramp('#5d7d86', '#a9cfc6', '#e8fff2', '#ffffff'),
-  toad: ramp('#0e0c16', '#1f1a2b', '#372c3f', '#544355', '#77626b', '#a08c85'),
-  belly: ramp('#3a2f3d', '#6b5a5c', '#a39480', '#d6c9a4'),
   jelly: ramp('#0b0f3d', '#16237a', '#2145c4', '#3f7bf2', '#7db9ff', '#d9f1ff'),
   imp: ramp('#17142a', '#2e2850', '#4d4480', '#7468ad', '#a59bd6'),
   sack: ramp('#2e1c0e', '#553318', '#80502a', '#aa733f'),
@@ -40,102 +38,10 @@ const E = {
   red: emi('#ff3b4a'),
   white: emi('#ffffff'),
   violet: emi('#b56bff'),
-  // Galle der Unke
-  bile: emi('#1ff0c0'),
-  bileDim: emi('#0f9c80'),
-  bilePale: emi('#b4ffe9'),
   gold: emi('#ffd23f'),
 };
 
 // ---------------------------------------------------------------- Monster
-
-/**
- * Unke: breite Gruftkröte, die Galle in hohem Bogen speit. swell = die Kehle bläht sich zum Wurf.
- */
-function toad(phase: number, swell: boolean): Pix {
-  const p = new Pix(40, 32);
-  const t = R.toad,
-    cx = 20;
-  const up = swell ? -1 : phase;
-
-  // Hinterschenkel
-  for (const sx of [-1, 1]) p.ball(cx + sx * 14, 22, 4.6, 5.4, t.slice(0, 5), 0.5);
-  // Rumpf und Kopf in einem
-  p.ball(cx, 19 + up, 14.5, 9.6, t, 0.8);
-  p.ball(cx, 13 + up, 11, 6.6, t.slice(1), 0.6);
-
-  // Augenhügel mit Querpupille
-  for (const sx of [-1, 1]) {
-    const ex = cx + sx * 7.5,
-      ey = 8 + up;
-    p.ball(ex, ey, 4, 3.8, t.slice(2), 0.3);
-    if (swell) {
-      p.rect(ex - 2, ey, 4, 1, E.yellow);
-      p.set(ex - 0.5, ey, DARKMOUTH);
-    } else {
-      p.disc(ex, ey + 0.3, 2.5, 2.3, E.yellow);
-      p.rect(ex - 2, ey, 4, 1, DARKMOUTH);
-      p.set(ex - 2, ey - 1, E.white);
-    }
-  }
-
-  // Kehlsack: prall und leuchtend, wenn sie gleich speit
-  if (swell) {
-    p.disc(cx, 22, 11.6, 8.4, E.bileDim);
-    p.disc(cx - 0.6, 21.4, 9.6, 6.8, E.bile);
-    p.disc(cx - 3, 19, 3.4, 2.4, E.bilePale);
-    p.set(cx - 5, 18, E.white);
-    for (const [dx, dy] of [
-      [6, 3],
-      [-7, 4],
-      [2, 6],
-    ]) {
-      p.set(cx + dx, 21 + dy, E.bileDim);
-    }
-  } else {
-    p.ball(cx, 22 + up, 7 + phase, 4.2 + phase * 0.6, R.belly, 0.5);
-    p.set(cx - 3, 22 + up, E.bile);
-    p.set(cx + 2, 24 + up, E.bile);
-    p.set(cx + 4, 21 + up, E.bileDim);
-  }
-
-  // Maul: ein breiter Strich, die Winkel hängen
-  const my = 16 + up;
-  for (let x = -12; x <= 11; x++) {
-    const sag = Math.abs(x + 0.5) > 9 ? 1 : 0;
-    p.set(cx + x, my + sag, DARKMOUTH);
-    if (swell && Math.abs(x + 0.5) < 6) p.set(cx + x, my + 1, DARKMOUTH);
-  }
-  p.set(cx - 2, 13 + up, t[0]);
-  p.set(cx + 1, 13 + up, t[0]);
-
-  // Warzen: manche glimmen
-  const warts: [number, number, number][] = [
-    [-11, 15, 1],
-    [10, 13, 1],
-    [-4, 9, 0],
-    [3, 10, 1],
-    [13, 19, 0],
-    [-13, 20, 1],
-    [0, 7, 0],
-    [-9, 11, 0],
-  ];
-  for (const [dx, dy, lit] of warts) {
-    p.set(cx + dx, dy + up, lit ? E.bile : t[5]);
-    p.set(cx + dx + 1, dy + up + 1, t[1]);
-  }
-
-  // Vorderbeine mit gespreizten Zehen
-  for (const sx of [-1, 1]) {
-    p.capsule(cx + sx * 11, 21 + up, cx + sx * 14.5, 27, 2.6, 2.2, t.slice(1, 5));
-    const fx = cx + sx * 15;
-    p.rect(fx - 3, 28, 6, 2, t[2]);
-    for (const k of [-3, -1, 2]) p.set(fx + k, 30, t[5]);
-  }
-
-  p.outline(OUT);
-  return p;
-}
 
 /**
  * Gallert: ein blauer Klumpen, in dem noch treibt, was er verschlungen hat. Zerplatzt er,
@@ -1461,9 +1367,6 @@ export function buildSprites(): Record<string, Pix> {
   s.ash0 = lord(0, false, true);
   s.ash1 = lord(1, false, true);
   s.ashA = lord(0, true, true);
-  s.toad0 = toad(0, false);
-  s.toad1 = toad(1, false);
-  s.toadA = toad(0, true);
   // Gallert in drei Größen: groß, mittel, klein
   for (const [k, S] of [
     ['slime', 40],
@@ -1484,9 +1387,6 @@ export function buildSprites(): Record<string, Pix> {
   // Flüche des Fürsten
   s.glut0 = orb(0, emi('#c8320f'), E.orange);
   s.glut1 = orb(1, emi('#c8320f'), E.orange);
-  // Galle der Unke
-  s.bile0 = orb(0, E.bileDim, E.bile);
-  s.bile1 = orb(1, E.bileDim, E.bile);
   for (const k of Object.keys(MARK_ICONS)) s['mark_' + k] = icon(MARK_ICONS[k]);
   s.banner0 = icon(BANNER[0]);
   s.banner1 = icon(BANNER[1]);
