@@ -829,8 +829,8 @@ const stoop = (...o: Part[]): Pose =>
   );
 
 /**
- * Auf Wache: 0–3 es schwankt, der Kiefer sinkt; 4 es sieht über die Schulter, 5 der Kopf ruckt hoch; 6 und 7 es klappert: Ein Schauer läuft durch
- * alle Knochen; 8 und 9 es sieht an der Waffe hinunter und reißt am Spannhebel
+ * Auf Wache (wache 0–5): 0–3 es schwankt, der Kiefer sinkt; 4 es sieht über die Schulter, 5 der Kopf ruckt hoch. Und was es zwischendurch tut (ruf):
+ * 6 und 7 klappern, ein Schauer läuft durch alle Knochen; 8 und 9 an der Waffe hinuntersehen und am Spannhebel reißen
  */
 const guard = (f: number): Pose => {
   const b = [0, 0.5, 1, 0.5, 0.3, 0.2, 0.2, 0.4, 0.6, 0.5][f];
@@ -849,6 +849,9 @@ const guard = (f: number): Pose => {
     wave: [0, 0.18, 0.38, 0.6, 0.8, 0.95, 0.3, 0.75, 0.2, 0.5][f],
   });
 };
+
+/** ... und dabei wirft es den Schädel in den Nacken und reißt das Maul auf */
+const rattle = (q: Pose): Pose => pose(q, { nr: [-1.6 * q.nr[0], q.nr[1] - 20, -q.nr[2]], lp: [q.lp[0] > 0.5 ? 1.2 : 0.5, 1.5, 0], cr: [-q.cr[0], q.cr[1] - 8, -q.cr[2]], wave: q.wave + 0.35 });
 
 /** Es geht: eckig, die Knie knicken ein, die Waffe zieht ihn nach vorn */
 const trudge = (ph: number): Pose => {
@@ -1151,7 +1154,9 @@ function moves(): Partial<Record<MoveName, Move>> {
   const wild = film(STAGGER, [0, 0.7, 1.4, 2.1, 2.8, 3.5, 4.2]).map((q, i) => ({ ...q, shells: i }));
   for (const [i, f] of [[1, 1], [2, 2], [3, 3], [4, 1]]) wild[i] = pose(wild[i], { fire: f });
   return {
-    wache: { dirs: 8, poses: Array.from({ length: 10 }, (_, i) => guard(i)) },
+    wache: { dirs: 8, poses: Array.from({ length: 6 }, (_, i) => guard(i)) },
+    // (0–3 es klappert, erst den Kopf nach vorn, dann in den Nacken; 4 und 5 der Griff an die Waffe)
+    ruf: { dirs: 8, poses: [guard(6), guard(7), rattle(guard(6)), rattle(guard(7)), guard(8), guard(9)] },
     gehen: { dirs: 8, poses: eight(trudge) },
     rennen: { dirs: 8, poses: eight(run) },
     seit: { dirs: 8, poses: [...eight((ph) => flank(ph, 1)), ...eight((ph) => flank(ph, -1))] },

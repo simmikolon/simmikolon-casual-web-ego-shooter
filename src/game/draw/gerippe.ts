@@ -238,18 +238,20 @@ export function guise(e: Enemy, f: Figure, time: number): Guise {
   if (e.state === S_SPAWN) return as('rennen', Math.floor(time * 11 + e.seed) & 7);
   if (f.gait === 'wirbel') return as('wirbel', spun(f.whirl) + (f.flees ? 8 : 0));
   if (f.gait) return as(f.gait, (Math.floor(f.ph * 8) & 7) + (f.gait === 'seit' && f.flees ? 8 : 0));
-  return as('wache', idle(time + e.seed * 7));
+  return idle(time + e.seed * 7);
 }
 const spun = (t: number): number => Math.max(0, Math.min(7, Math.floor((t / WHIRL) * 8)));
-/** Auf Wache [bis, Bild]: es schwankt, sieht über die Schulter, klappert mit allem, was es hat (-1), sieht an der Waffe hinunter und reißt am Hebel */
+/** Auf Wache [bis, Bild]: es schwankt, sieht über die Schulter, klappert mit allem, was es hat (6), sieht an der Waffe hinunter und reißt am Hebel (10, 11) */
 const VIGIL: readonly (readonly [number, number])[] = [
-  [0.36, 0], [0.72, 1], [1.08, 2], [1.44, 3], [1.8, 0], [2.16, 1], [2.52, 2], [2.88, 3], [3.6, 4], [3.9, 0], [4.5, -1], [4.86, 0], [5.22, 1], [5.58, 2], [5.94, 3], [6.5, 8],
-  [6.75, 9], [7.05, 8], [7.4, 5],
+  [0.36, 0], [0.72, 1], [1.08, 2], [1.44, 3], [1.8, 0], [2.16, 1], [2.52, 2], [2.88, 3], [3.6, 4], [3.9, 0], [4.7, 6], [4.86, 0], [5.22, 1], [5.58, 2], [5.94, 3], [6.5, 10],
+  [6.75, 11], [7.05, 10], [7.4, 5],
 ];
-const idle = (t: number): number => {
+const idle = (t: number): Guise => {
   const c = t % 7.4;
   const n = (VIGIL.find((q) => c < q[0]) ?? VIGIL[0])[1];
-  return n < 0 ? 6 + (Math.floor(t * 18) & 1) : n;
+  // (es klappert: erst den Kopf nach vorn, dann in den Nacken)
+  if (n === 6) return as('ruf', (c > 4.3 ? 2 : 0) + (Math.floor(t * 18) & 1));
+  return n > 6 ? as('ruf', n - 6) : as('wache', n);
 };
 
 // ---------------------------------------------------------------- Die Augen
@@ -354,7 +356,7 @@ export function stand(e: Enemy, m: MoveName, time: number, dies: ((t: number) =>
   const at = time + e.seed * 4;
   if (dies) return as(m, dies(at % 4.4));
   if (m === 'treffer') return at % 0.8 > 0.3 ? as('bereit', 0) : as(m, (Math.floor(at / 0.8) % 3) * 2 + (at % 0.8 > 0.15 ? 1 : 0));
-  if (m === 'wache') return as(m, idle(at));
+  if (m === 'wache') return idle(at);
   if (m === 'gehen' || m === 'rennen') return as(m, Math.floor(at * (m === 'gehen' ? 9 : 12)) & 7);
   if (m === 'seit') return as(m, (Math.floor(at * 12) & 7) + (at % 4 > 2 ? 8 : 0));
   if (m === 'taumel') return as(m, Math.floor(at * REEL) & 7);
