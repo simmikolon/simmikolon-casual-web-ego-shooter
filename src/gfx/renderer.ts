@@ -448,6 +448,9 @@ export class FxBatch {
 
 // ---------------------------------------------------------------- GL-Helfer
 
+/** Der Browser gibt kein WebGL2 her – im Unterschied zu allem, was danach noch schiefgehen kann. */
+export class NoWebGL2 extends Error {}
+
 function compile(gl: WebGL2RenderingContext, type: number, src: string): WebGLShader {
   const sh = gl.createShader(type)!;
   gl.shaderSource(sh, src);
@@ -741,7 +744,7 @@ export class Renderer {
       stencil: false,
       powerPreference: 'high-performance',
     });
-    if (!gl) throw new Error('WebGL2 nicht verfügbar');
+    if (!gl) throw new NoWebGL2('WebGL2 nicht verfügbar');
     this.gl = gl;
 
     this.pSky = new Program(gl, S.FULLSCREEN_VS, S.SKY_FS);
