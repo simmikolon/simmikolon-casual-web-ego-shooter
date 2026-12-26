@@ -110,6 +110,13 @@ export const LOST_HOLD = 0.4,
 
 // ---------------------------------------------------------------- Ablauf (s)
 
+/**
+ * Ankunft: so lange (s) ist es still, ehe die erste Welle beginnt – Zeit, sich umzusehen. In den ersten ARRIVAL_NEW
+ * Partien etwas länger: da steht dabei, wie man sich bewegt und woher die Brut kommt.
+ */
+export const ARRIVAL_TIME = 5,
+  ARRIVAL_TIME_NEW = 8,
+  ARRIVAL_NEW = 3;
 /** Auftakt: so lange steht das Banner, ehe der Erste aus der Pforte tritt */
 export const HERALD_TIME = 2.5;
 /** Pause nach einer Welle – und nach einem Fürsten */

@@ -24,6 +24,8 @@ import { IMP_PACK } from './foot';
  * nachschiebt – sonst füllt das billige Kanonenfutter die Reihen langsamer wieder auf als ein Auftritt, der mehr kostet.
  */
 const FODDER_BEAT = 0.25;
+/** Ab so vielen Köpfen teilt sich ein Rudel auf zwei Pforten auf (Game.rules.splitPacks) */
+const PACK_SPLIT = 4;
 /** Pulverfass: Blählinge kommen zu dritt und platzen schon bei einem Streifschuss der Nachbarn */
 const POWDER_PACK = 3;
 /** Der Zorn (g.wrath) macht die Brut schneller, ihren Nachschub dichter und hebt die Druckgrenze – aber nur bis hierhin. */
@@ -42,6 +44,8 @@ export class Director {
   phase: Phase = 'rest';
   /** Pause: so lange noch */
   restT = 0;
+  /** Ankunft: so lange (s) war es still, ehe die erste Welle begann (0: sie begann sofort) */
+  lead = 0;
 
   /** Sekunden seit Beginn der Welle */
   private waveT = 0;
@@ -408,7 +412,11 @@ export class Director {
     // Schwarm braucht keine Pforte: er kommt von oben)
     const p = this.budget >= cost || empty ? (type === 'bat' ? g.bat.swoopIn() : g.rules.entry(false)) : null;
     if (p) {
-      this.spawnPack(type, n, p);
+      // (der Schwarm bleibt beisammen: er fällt von oben ein)
+      const side = g.rules.splitPacks && n >= PACK_SPLIT && type !== 'bat' ? g.rules.entry(false) : null;
+      const here = side ? Math.ceil(n / 2) : n;
+      this.spawnPack(type, here, p);
+      if (side) this.spawnPack(type, n - here, side);
       this.spend(cost);
       this.emptyT = 0;
       // im Takt, nicht im Schwall: auch ein voller Vorrat kommt Stück für Stück
@@ -454,11 +462,12 @@ export class Director {
       let x = p.x,
         z = p.z;
       if (i > 0) {
-        // (der Schwarm erscheint locker verteilt – aber nicht in der Mauer)
-        const far = bat ? 1.3 : 0.3;
+        // (die Blählinge des Pulverfasses stehen dicht: einer soll alle mitreißen)
+        const far = bat ? 1.3 : type === 'bloater' ? 0.3 : g.rules.packSpread;
         x += rand(-far, far);
         z += rand(-far, far);
-        if (bat && g.arena.collides(x, z, 0.3)) {
+        // wer locker steht, darf nicht in der Mauer landen, nicht dahinter und nicht in der Glut
+        if (far > 0.3 && (g.arena.collides(x, z, 0.3) || (!bat && (g.arena.inLava(x, z) || !g.arena.los(x, z, p.x, p.z, g.arena.solid))))) {
           x = p.x;
           z = p.z;
         }

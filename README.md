@@ -338,6 +338,7 @@ in die nächste Welle mit.
 
 | Abschnitt | was geschieht |
 | --- | --- |
+| Ankunft | nur zu Beginn einer Partie: fünf Sekunden Stille (`DIE BRUT KOMMT IN 5`), im Bild stehen der Name der Arena und was an ihr anders ist. In den ersten drei Partien sind es acht Sekunden, und Hinweise zeigen Steuerung, Sprung und den violetten Dunst der Brutpforten. Bot, Zoo und `?sim` überspringen sie |
 | Auftakt | das Banner (`WELLE 3`), zweieinhalb Sekunden Zeit, dann treten die Ersten an |
 | Schübe | das Kontingent kommt in zwei oder drei Schüben, dazwischen ein Tal von ein paar Sekunden, in dem nichts nachkommt. Jeder neue Schub bringt einen Kern an den Altar und frische Schutzsiegel |
 | Ausklang | der Nachschub ist versiegt. Die letzten drei stehen hell auf dem Radar (`NOCH 2 GEGNER`), verlieren die Fährte nicht und laufen schneller; wer sich trotzdem nicht blicken lässt, tritt nach 14 Sekunden an einer Pforte in der Nähe neu an |
@@ -407,20 +408,21 @@ Drittel seines Lebens hat, bekommt das gewöhnliche Tempo.
 
 Wo die Brut herkommt und wie sie einen findet:
 
-- **Brutpforten:** Der Nachschub tritt nicht mehr irgendwo ringsum aus dem
-  Licht, sondern an wenigen Stellen ein Stück Weg entfernt – erst an einer, ab
-  Welle 3 an zweien, ab Welle 9 an dreien. Violetter Dunst steigt dort auf,
-  und das Radar zeigt jede Pforte als kleines violettes Kreuz (am Rand, wenn
-  sie weiter weg liegt). So hat der Kampf eine Front – und einen Rücken, in
-  den man ausweichen kann. Kommt man einer Pforte zu nahe, weicht sie sofort;
-  läuft man ihr davon, rückt sie erst nach vier Sekunden nach. Mit jedem Schub
-  zieht eine um. In den ersten Wellen halten sich die Pforten beieinander und
-  möglichst fern: die Brut kommt als Front von einer Seite, und es bleibt Zeit
-  zu zielen – gerade in den offenen Höfen (Klosterhof, Beinhaus), wo sonst
-  sofort alles von allen Seiten da ist. Ab Welle 6 rücken sie Welle um Welle
-  auseinander, bis sie einen ab Welle 16 in die Zange nehmen. Auch Rotten ziehen
-  durch eine Pforte ein. Führt zu Fuß gar kein Weg zum Spieler (etwa hinter
-  lauter herabgelassenen Gittern), öffnen sich die Pforten jenseits davon –
+- **Brutpforten:** Der Nachschub tritt nicht irgendwo ringsum aus dem Licht,
+  sondern an wenigen Stellen ein Stück Weg entfernt – in Welle 1 an zweien, ab
+  Welle 2 an dreien, ab Welle 12 an vieren. Sie sind **reihum** dran: Schon die
+  ersten Gegner einer Welle kommen aus verschiedenen Ecken, nie alle aus einem
+  Punkt. Große Rudel (Wichte, Irrlichter) teilen sich auf zwei Pforten auf und
+  stehen locker. Violetter Dunst steigt dort auf, und das Radar zeigt jede Pforte
+  als kleines violettes Kreuz (am Rand, wenn sie weiter weg liegt). Kommt man
+  einer zu nahe, weicht sie sofort; läuft man ihr davon, rückt sie erst nach vier
+  Sekunden nach. Mit jedem Schub zieht eine um. Die Pforten liegen als **Fächer**
+  um den Spieler: in den ersten Wellen schmal (zwei liegen höchstens 70 Grad
+  auseinander), eher vor ihm und möglichst fern – so bleibt Zeit zu zielen und
+  ein Rücken, in den man ausweichen kann. Ab Welle 5 weitet er sich mit jeder
+  Welle ein Stück, bis die Brut spät von allen Seiten kommt. Rotten ziehen
+  geschlossen durch eine Pforte ein. Führt zu Fuß gar kein Weg zum Spieler (etwa
+  hinter lauter herabgelassenen Gittern), öffnen sich die Pforten jenseits davon –
   der Nachschub versiegt nie, bloß weil man unerreichbar steht.
 - **Fährte:** Die Brut weiß nicht mehr von selbst, wo man steckt. Sie muss
   einen sehen (freie Sicht, bis 15 Schritt) oder aus der Nähe wittern (bis
@@ -2058,7 +2060,7 @@ src/
     picture.ts     ein Bild zeichnen: Kamera, Welt, Helm, HUD (Werte dafür: ui.ts), Nachbearbeitung
     ambience.ts    der Klang der Arena: Wasser, Sturm, Glut, Labor, Nebel
     settings.ts    Einstellungen: Regler und Schalter
-    progress.ts    Bestwerte und freigeschaltete Arenen; lore.ts: welche Ersthinweise schon kamen
+    progress.ts    Bestwerte und freigeschaltete Arenen; lore.ts: welche Ersthinweise schon kamen; arrival.ts: die Ankunft
     store.ts       was der Browser sich merkt (localStorage)
   bot.ts           der Autopilot (?bot, ?sim)
   dev/             Hilfen zum Testen: switches.ts (Schalter der Adresse, die an der Partie drehen),
@@ -2235,11 +2237,13 @@ sucht (`LOST_HOLD`, längstens `LOST_HOLD_MAX` Sekunden am Stück). `finale()` f
 Die Brutpforten führt `Game.rifts`
 (`src/game/ai/rifts.ts`: `place()`, `update()`, `entry()`): Stellen, die `RIFT_MIN` bis
 `RIFT_MAX` Schritte im Wegfeld vom Spieler entfernt liegen, bevorzugt außer
-Sicht und abseits seiner Laufrichtung – anfangs beieinander und fern
-(`RIFT_FRONT`, `RIFT_FAR` bis Welle `RIFT_FRONT_WAVES`), dann je Welle um
-`RIFT_TURN` weiter auseinander, bis `RIFT_SPREAD` erreicht ist (ist der Spieler
+Sicht und abseits seiner Laufrichtung. Sie bilden einen Fächer (`FAN`: Mindest-
+und Höchstwinkel zwischen zwei Pforten), anfangs eher vor ihm (`AHEAD`) und fern
+(`FAR` bis Welle `FAR_WAVES`), der sich je Welle weitet. `entry()` nimmt reihum die, die am
+längsten geruht hat (`Rift.used`); große Rudel teilt `Director.supply()` auf zwei auf
+(`PACK_SPLIT`, nur wo `Rules.splitPacks` gilt – im Turm nicht). Ist der Spieler
 zu Fuß nicht zu erreichen, zählt ersatzweise der Weg durch die Luft bzw. durchs
-Gitter: `Rift.loose`). Die Fühlung jedes
+Gitter (`Rift.loose`). Die Fühlung jedes
 Monsters steht in `Enemy.track` (Sekunden ohne Sicht und Witterung; negativ,
 solange es frisch aus der Pforte kommt): `Brood.update()`
 (`src/game/ai/brood.ts`, die Schleife über die Brut) prüft sie viermal je

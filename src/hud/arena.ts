@@ -107,7 +107,8 @@ export const ARENA_FACE: Face = {
     return 47;
   },
 
-  where: (g) => 'WELLE ' + g.wave,
+  // (vor der ersten Welle: die Ankunft)
+  where: (g) => (g.wave || !g.director.lead ? 'WELLE ' + g.wave : 'MACH DICH BEREIT'),
 
   /** Der Fürst; die Pause und der Ruf am Altar; die Letzten; der Pakt; das Ziel der Partie */
   status(f) {
@@ -119,7 +120,10 @@ export const ARENA_FACE: Face = {
       bossBar(f);
       return 46;
     }
-    if (D.resting && g.wave > 0) {
+    if (D.lead > 0 && g.wave === 0) {
+      const soon = D.restT <= 3;
+      if (!soon || Math.floor(ui.clock * 4) & 1) hud.text('DIE BRUT KOMMT IN ' + Math.max(1, Math.ceil(D.restT)), cx, 28, 1, soon ? YELLOW : LAV, 0.5, soon ? 0.5 : 0.2);
+    } else if (D.resting && g.wave > 0) {
       // Pause: wann es weitergeht – und wie man nicht so lange wartet
       const soon = D.restT <= 5;
       if (!soon || Math.floor(ui.clock * 4) & 1) hud.text('NÄCHSTE WELLE IN ' + Math.ceil(D.restT), cx, 28, 1, soon ? YELLOW : LAV, 0.5, soon ? 0.5 : 0.2);
