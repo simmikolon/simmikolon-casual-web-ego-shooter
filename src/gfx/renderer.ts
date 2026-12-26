@@ -611,8 +611,8 @@ export interface PostParams {
   flood?: number;
   /** 0..1: Stromausfall – so weit sind die Kacheln, die am Netz hängen (Leuchten, Röhren, Automaten), erloschen */
   outage?: number;
-  /** polierter Boden: auf dieser Höhe spiegelt sich die Welt – so stark (0 = gar nicht) */
-  mirror?: { y: number; k: number } | null;
+  /** polierter Boden: auf dieser Höhe spiegelt sich die Welt – so stark (0 = gar nicht), auf Wunsch samt dem Himmel */
+  mirror?: { y: number; k: number; sky: boolean } | null;
   /** festes Licht der Karte: so hell (0 = aus) */
   bake?: number;
   /** Helm-Visier: gesetzt, solange der Helm im Bild ist (und `setVisor` das Bildformat kennt) */
@@ -660,6 +660,7 @@ export class Renderer {
   private pSky: Program;
   private pLevel: Program;
   private pLevelZ: Program;
+  private pLevelZG: Program;
   private pSprite: Program;
   private pFx: Program;
   private pExtract: Program;
@@ -746,6 +747,7 @@ export class Renderer {
     this.pSky = new Program(gl, S.FULLSCREEN_VS, S.SKY_FS);
     this.pLevel = new Program(gl, S.LEVEL_VS, S.LEVEL_FS);
     this.pLevelZ = new Program(gl, S.LEVEL_VS, S.LEVEL_DEPTH_FS);
+    this.pLevelZG = new Program(gl, S.LEVEL_VS, S.LEVEL_DEPTH_GLOSS_FS);
     this.pSprite = new Program(gl, S.SPRITE_VS, S.SPRITE_FS);
     this.pFx = new Program(gl, S.FX_VS, S.FX_FS);
     this.pExtract = new Program(gl, S.FULLSCREEN_VS, S.EXTRACT_FS);
@@ -1274,9 +1276,8 @@ export class Renderer {
     gl.activeTexture(gl.TEXTURE0);
 
     // 1) Himmel – mit Vordurchgang erst nach dem Level, dann nur dort, wo kein Level davor steht
-    // (ein spiegelnder Boden hat Löcher, von denen der Vordurchgang nichts weiß)
     const mir = post.mirror && post.mirror.k > 0.01 && this.levelVao ? post.mirror : null;
-    const pre = this.depthPrepass && this.levelVao !== null && !mir;
+    const pre = this.depthPrepass && this.levelVao !== null;
     const drawSky = (): void => {
       const sky = this.pSky.use();
       // der Himmel bleibt im Raster der Spielpixel
@@ -1295,6 +1296,7 @@ export class Renderer {
       gl.uniform2f(sky.u('uCamXZ'), cam.x, cam.z);
       gl.uniform1f(sky.u('uPeaks'), sc.peaks ?? 0);
       gl.uniform1f(sky.u('uHell'), sc.hell ?? 0);
+      gl.uniform1f(sky.u('uMirror'), mir?.sky ? 1 : 0);
       this.fullscreen();
     };
     if (!pre) {
@@ -1315,11 +1317,31 @@ export class Renderer {
       gl.bindVertexArray(this.levelVao);
       if (pre) {
         // ... a) nur Tiefe (gleicher Vertex-Shader, darum dieselben Tiefen); die Flut lässt Löcher wie im Farbdurchgang
-        const lz = this.pLevelZ.use();
-        gl.uniformMatrix4fv(lz.u('uViewProj'), false, this.mVP);
-        gl.uniform2f(lz.u('uFlood'), this.layerOf(T.FLOOD), post.flood ?? 0);
         gl.colorMask(false, false, false, false);
-        gl.drawArrays(gl.TRIANGLES, 0, this.levelVerts);
+        if (mir) {
+          // spiegelt der Boden, ist er durchbrochen; in den Löchern liegt die Tiefe des Spiegelbilds (Spiegel und Flut
+          // zugleich gibt es nicht)
+          const lz = this.pLevelZG.use();
+          gl.uniformMatrix4fv(lz.u('uViewProj'), false, this.mVP);
+          gl.uniform2f(lz.u('uFlood'), -9, 0);
+          gl.uniform3f(lz.u('uCamPos'), cam.x, cam.y, cam.z);
+          gl.activeTexture(gl.TEXTURE1);
+          gl.bindTexture(gl.TEXTURE_2D, this.occTex);
+          gl.uniform1i(lz.u('uOcc'), 1);
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tilesTex);
+          gl.uniform1i(lz.u('uTiles'), 0);
+          gl.uniform2f(lz.u('uGloss'), mir.y, mir.k);
+          gl.uniform2f(lz.u('uFlip'), 0, 0);
+          gl.drawArrays(gl.TRIANGLES, 0, this.levelVerts);
+          gl.uniform2f(lz.u('uFlip'), mir.y, 1);
+          gl.drawArrays(gl.TRIANGLES, 0, this.levelVerts);
+        } else {
+          const lz = this.pLevelZ.use();
+          gl.uniformMatrix4fv(lz.u('uViewProj'), false, this.mVP);
+          gl.uniform2f(lz.u('uFlood'), this.layerOf(T.FLOOD), post.flood ?? 0);
+          gl.drawArrays(gl.TRIANGLES, 0, this.levelVerts);
+        }
         gl.colorMask(true, true, true, true);
         // ... b) der Himmel kommt ganz nach hinten und füllt nur, was noch leer ist
         gl.depthMask(false);
@@ -1361,9 +1383,12 @@ export class Renderer {
       gl.uniform1i(lv.u('uBake'), 3);
       gl.uniform4f(lv.u('uBakeK'), bk ? (post.bake ?? 1) : 0, bk ? bk.top : 1, bk ? 0.5 / bk.layers : 0, BAKE_MAX);
       gl.uniform2f(lv.u('uFlip'), 0, 0);
-      gl.uniform2f(lv.u('uGloss'), mir ? mir.y : 0, mir ? mir.k : 0);
+      // (die Löcher im spiegelnden Boden stehen nach dem Vordurchgang schon in der Tiefe)
+      gl.uniform2f(lv.u('uGloss'), mir ? mir.y : 0, mir && !pre ? mir.k : 0);
       this.mistUniforms(lv, theme, time);
-      // ... c) die Farbe: nur, was im Vordurchgang vorn lag (Tiefe ist schon geschrieben)
+      // ... c) die Farbe: nur, was im Vordurchgang vorn lag (Tiefe ist schon geschrieben; in den Löchern des Spiegels
+      // liegt sie tiefer als der Boden, darum muss sie genau stimmen)
+      if (pre && mir) gl.depthFunc(gl.EQUAL);
       gl.drawArrays(gl.TRIANGLES, 0, this.levelVerts);
       if (mir) {
         // ... d) dieselbe Welt noch einmal, auf den Kopf gestellt: sie liegt unter dem Boden und zeigt sich nur, wo
@@ -1372,6 +1397,7 @@ export class Renderer {
         gl.uniform2f(lv.u('uGloss'), 0, 0);
         gl.uniform3f(lv.u('uCamPos'), cam.x, 2 * mir.y - cam.y, cam.z);
         gl.drawArrays(gl.TRIANGLES, 0, this.levelVerts);
+        gl.depthFunc(gl.LEQUAL);
       }
       gl.activeTexture(gl.TEXTURE0);
       gl.depthMask(true);

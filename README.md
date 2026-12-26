@@ -353,8 +353,8 @@ Wie voll es wird, begrenzen zwei Dinge:
 
 - **Höchstzahl:** In der Arena ist Platz für 18 Monster zugleich (Novize 15,
   Pilger 17, Märtyrer 21) – in jeder Welle, gleich wie groß ihr Kontingent ist.
-  Je weitläufiger die Arena, desto mehr: in der Hölle sind es 40 % mehr als im
-  Klosterhof. Dort öffnen sich die Pforten auch eher vor einem als im Rücken.
+  Je weitläufiger die Arena, desto mehr: in der Hölle sind es 40 % mehr als in
+  der engen Frostwarte (bevor deren Tore auftauen), im Klosterhof 14 %. Dort öffnen sich die Pforten auch eher vor einem als im Rücken.
   Kleinvieh (Irrlichter, Wichte, Blutschwingen, kleine Gallerte) braucht nur einen
   halben Platz. Das gilt für alles, auch für Rotten und Beschworenes. Die ersten
   Wellen nutzen davon nur einen Teil: Welle 1 gut ein Viertel, Welle 4 gut die
@@ -1000,6 +1000,22 @@ gemerkt, Freischaltungen bleiben im Browser gespeichert (`localStorage`).
 Seit Wellen Level mit Pausen sind, zählen Bestwert und Zeit neu (Schlüssel `wbest`
 und `wtime`): mit denen von davor sind sie nicht zu vergleichen. Die alten bleiben
 unter `best` und `time` liegen, und was damit freigeschaltet war, bleibt offen.
+
+**Der Klosterhof:** Ein Kloster nach dem Regen. In der Mitte der Hof mit dem Altar, vier
+Beeten und vier großen Pfeilern, an drei Seiten der Kreuzgang. Im Norden steigt eine breite
+Freitreppe auf die Terrasse, dort steht die Klosterkirche mit zwei Türmen, Rosette und
+offenem Portal. Hinter dem Kreuzgang liegen im Westen der Friedhof, im Osten der
+Brunnenhof, und von beiden führt noch eine Treppe auf die Terrasse.
+
+- So schließt sich auf jeder Seite ein Rundweg: vom Hof durch den Kreuzgang in den
+  Friedhof, hinauf auf die Terrasse und die Freitreppe wieder hinunter – drüben genauso.
+  Die Kirche hat drei Türen, in keine Ecke läuft man sich tot.
+- Von der Terrasse überblickt man den Hof und schießt über die Brüstung hinunter.
+- Es spiegelt nur, was nass oder poliert ist: die Pfützen im Hof (vor der Freitreppe
+  steht die Kirche darin kopf, samt Mond und Polarlicht), das Becken im Brunnenhof und
+  der Marmor in der Kirche. Wer durchs Wasser läuft, zieht Ringe, auch die Brut.
+- Auf Mauern, Gräbern und Standbildern hocken Raben. Sie fliegen auf, wenn ihnen jemand zu
+  nahe kommt oder neben ihnen etwas zerplatzt. Dem Kampf tun sie nichts.
 
 **Die Glutkrypta:** Der Altar steht auf einer Insel unter offenem Himmel,
 ringsum ein Graben voller Glut. Vier Glutfälle speisen Rinnen, die den
@@ -1716,7 +1732,7 @@ waren nur die Stellen, an denen „endlose Wellen in einer Arena“ fest verdrah
   die Liste der bewegten Lichter kommt nur, was sich regt (Brunnen, Aufzüge, Planeten, Blinklichter).
 - **Spiegelnde Böden** (`ArenaDef.mirrors`): Wo der Boden poliert oder nass ist, zeichnet der Renderer die Karte ein
   zweites Mal, an der Bodenhöhe gespiegelt; welche Kachel wie stark spiegelt, steht in `GLOSS` (`tiles/index.ts`).
-  Karten ohne Spiegel zeichnen wie zuvor.
+  Karten ohne Spiegel zeichnen wie zuvor. Der Klosterhof nutzt das im Freien (siehe [Technik](#technik)).
 - **Bot**: In den Arenen kommt jeder Gegner von selbst zu ihm. Im Turm muss er Posten suchen und am Ende zum
   Aufzug gehen – dafür folgt er dem Wegfeld der Karte (`bot.ts`), und der Zeitraffer hängt die Etagen aneinander
   (`dev/sim.ts`).
@@ -1735,7 +1751,7 @@ beiden Aufzüge und, wenn es welche gibt, die verriegelten Flügel (`locks`: Tü
 oder Depot nicht dort liegen, wo sie sollen. Zum Ansehen eines Raums: `&zoo=leer&at=x,z,Grad`, dazu
 `&tueren=auf` für die verriegelten Flügel. Die Kacheln stehen in `src/art/tiles/turm.ts`, `verwaltung.ts`,
 `forum.ts` und `erdgeschoss.ts`, die Sprites (Türen, Requisiten) in den gleichnamigen Dateien unter `src/art/`. Sie werden im Sprite-Atlas hinter alle übrigen gepackt
-(`buildAtlas(…, late)`), damit kein Sprite des Grundspiels seinen Platz wechselt.
+(ein eigener Satz in `buildAtlas()`), damit kein Sprite des Grundspiels seinen Platz wechselt.
 
 ## Entwickeln
 
@@ -1852,6 +1868,12 @@ Instanz (`game.flood.level`, `app.settings.crt`), ohne Weiterleitungen.
 - Beleuchtung pro Textur-Texel mit bis zu 64 Punktlichtern, gestuft und
   gedithert – dadurch bleibt alles „pixelig“. In weitläufigen Arenen blenden
   ferne Fackeln mit dem Abstand aus.
+- Spiegel: Ein Boden spiegelt je Texel. Trägt eines das Alpha `POLISHED` (Marmor) oder `WET` (Wasser, spiegelt
+  stärker und auch von oben; beide in `art/tiles/ids.ts`), ist der Boden dort durch ein Raster durchbrochen, und darunter
+  liegt die auf den Kopf gestellte Welt. So kann eine Pfütze mitten in einer Kachel enden. Mit `MirrorDef.sky` steht
+  auch der Himmel darin, samt Mond und Polarlicht. Ein Vordurchgang legt zuerst nur die Tiefen beider Welten
+  fest, danach rechnet der teure Shader jeden Bildpunkt einmal. Es gilt immer nur ein Spiegel: der, in
+  dessen Rechteck die Kamera steht.
 - Sämtliche Grafiken (Monster, Waffen, Texturen, Schrift) entstehen beim Start
   aus Code (`src/art`), der Sound aus der WebAudio-API (`src/audio.ts`).
 - Das Helm-Visier (Einstellung, `V`) ist ein eigener Durchgang vor Bloom und
@@ -1918,6 +1940,7 @@ src/
                    wiedergaenger.ts, schinder.ts, gloeckner.ts, klageweib.ts, basilisk.ts, alb.ts, schemen.ts (samt Spieluhr)
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu die Modelle
                    der Uzis und der Sonderwaffen und Rahmen und Glas des Helm-Visiers;
+                   kloster.ts: die Kulisse des Klosterhofs (Fenster, Türme, Standbilder, Bäume, Gräber, Leuchter, Raben)
                    turm.ts: die Sprites des Turmsturms (Kugeln, Schiebetür, Requisiten)
                    verwaltung.ts: ... die des Achtzigerjahre-Büros (Türen, Bäume, Terminals)
                    forum.ts: ... und die des Forums (Waschräume, Küche, Aufenthaltsraum, Bühne)
@@ -1934,7 +1957,7 @@ src/
     waffen/        was der Spieler im Turm in Händen hält: bank.ts (Zeichner), fleisch.ts und hand.ts (Hände), waffe.ts
                    (Bewegungen), feuer.ts (Mündungsfeuer, Rauch, Hülse), adler.ts und adler-ablauf.ts (die Pistole),
                    adler-doppel.ts und wespe-doppel.ts (mit einer in jeder Hand; was sie teilen: doppel.ts), munition.ts (was man aufhebt)
-    tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (turm.ts, verwaltung.ts, forum.ts, erdgeschoss.ts: der Büroturm),
+    tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (abtei.ts: der Klosterhof; turm.ts, verwaltung.ts, forum.ts, erdgeschoss.ts: der Büroturm),
                    Geteiltes in common.ts, die Kachelnummern in ids.ts
   gfx/             Renderer, Shader, Atlas
   game/
@@ -1978,6 +2001,7 @@ src/
                    Laserschranken, Versuchstanks, Abriegelung, Schneidstrahl), torch.ts,
                    doors.ts, mist.ts (Nebelklamm: Taschenlampe, Steintüren, Nebel und Nebelflut),
                    scene.ts (Kulisse: Requisiten, Pinguine, die Gestalt unter dem Eis, Fußspuren),
+                   yard.ts (Klosterhof: Raben, Ringe im Wasser),
                    tower.ts (Turmsturm: Posten, Alarm, Schlösser, Lichtschalter, Stromausfall, Treppenhäuser, Aufzug und Fahrt),
                    foyer.ts (Große Halle: Drehtüren, gläserne Aufzüge, Planetenuhr, Lichtbrunnen, Lauflichter,
                    Suchscheinwerfer), rain.ts (Regen über freiem Himmel)
@@ -2023,9 +2047,9 @@ Kulisse steht ebenfalls in der Arena: `props` sind Requisiten – Sprites, die
 sich zur Kamera drehen, fest an einer Wand hängen (`face`, auf Wunsch mit
 eigener Rückseite), von der Decke hängen (`hang`) oder flach am Boden liegen
 (`flat`); sie können flattern (`frames`, `wind`), leuchten (`glow`), dampfen
-(`emit`) und Geräusche machen (`sound`). `strings` sind Lichterketten zwischen
+oder tropfen (`emit`) und Geräusche machen (`sound`). `strings` sind Lichterketten zwischen
 zwei Punkten, `beacon` ein kreisendes Leuchtfeuer, `critters` Getier ohne
-Anteil am Kampf, `deep` die Runde dessen, was unter dem Eis schwimmt. Lichter
+Anteil am Kampf, `ravens` Plätze, auf denen Raben hocken, `wet` sagt, wo man Ringe im Wasser zieht, `deep` die Runde dessen, was unter dem Eis schwimmt. Lichter
 kennen neben dem Flackern drei Betriebsarten (`mode`): `blink` (Warnlicht),
 `broken` (Wackelkontakt) und `steady`. Die Sprites der Frostwarte stehen in
 `src/art/frost.ts`, die der Hölle in `src/art/hell.ts`, die des Tech-Labors in
@@ -2424,10 +2448,10 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   der Feuerball) und
   `brut` (wie viele von jeder Art angetreten sind). Schaden geteilt durch Köpfe
   zeigt, ob eine Art ihren Preis wert ist. Richtwert für die Abstimmung im
-  Klosterhof (mit `&simmax=3600`): der Bot hält als Märtyrer rund 19 Minuten
-  durch (9 bis 10 Wellen), als Templer rund 30 (13 bis 15), als Pilger über 50, als Novize
-  über 60. Er zielt besser als ein Mensch: mit `&turn=1.6&noise=0.3` schafft er als Templer
-  knapp 4 Wellen in 9 Minuten, als Pilger rund 12 in gut 30. Die
+  Klosterhof (mit `&simmax=3600`): der Bot hält als Märtyrer rund 15 Minuten
+  durch (9 Wellen), als Templer rund 28 (14), als Pilger über 50 (24). Er zielt besser als
+  ein Mensch: mit `&turn=1.6&noise=0.3` schafft er als Templer
+  gut 5 Wellen in 12 Minuten, als Pilger rund 15 in gut 30. Die
   Partien streuen stark – erst ab rund hundert je Stufe ist das Mittel auf
   wenige Prozent genau.
 - `&debug` – legt die laufende Partie in der Konsole als `game` offen

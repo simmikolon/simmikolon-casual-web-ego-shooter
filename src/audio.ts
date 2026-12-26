@@ -1150,6 +1150,19 @@ export class Audio {
     }
   }
 
+  /** Ein Rabe krächzt: zwei, drei raue Rufe, jeder etwas tiefer */
+  caw(vol: number): void {
+    if (!this.ctx || vol <= 0.01) return;
+    const t = this.ctx.currentTime;
+    const n = 2 + Math.floor(Math.random() * 2);
+    for (let i = 0; i < n; i++) {
+      const at = t + i * 0.23;
+      const p = (0.92 + Math.random() * 0.14) * (1 - i * 0.05);
+      this.tone('sawtooth', 410 * p, 300 * p, at, 0.15, 0.06 * vol, this.sfxBus, 0.015);
+      this.burst('bandpass', 1250 * p, 3.2, at, 0.16, 0.11 * vol, this.sfxBus, 850);
+    }
+  }
+
   /** Das Eis des Sees ächzt: etwas Großes zieht darunter vorbei */
   iceGroan(vol: number): void {
     if (!this.ctx || vol <= 0.01) return;

@@ -82,7 +82,7 @@ export function wavePlan(wave: number, ramp = 1): WavePlan {
  */
 export const HEADS_MAX = 18;
 /**
- * Weite der Arena: 0 bis `from` begehbare Zellen (Klosterhof), 1 ab `to` (Hölle), dazwischen nach Verdopplungen. In
+ * Weite der Arena: 0 bis `from` begehbare Zellen (etwas weniger als die Glutkrypta), 1 ab `to` (Hölle), dazwischen nach Verdopplungen. In
  * der weitesten sind um `heads` mehr zugleich unterwegs, und die Brut tritt umso eher vor den Augen des Spielers an
  * (`look`: Gewicht der Blickrichtung) statt irgendwo in seinem Rücken.
  */

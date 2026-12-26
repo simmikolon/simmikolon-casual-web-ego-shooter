@@ -1,11 +1,12 @@
 // Prozedural erzeugte 32x32-Texturen für Wände, Böden und Decken.
 import { Pix } from '../../gfx/pix';
+import { abteiTiles } from './abtei';
 import { beinhausTiles } from './beinhaus';
 import { erdgeschossTiles } from './erdgeschoss';
 import { forumTiles } from './forum';
 import { frostTiles } from './frost';
 import { hoelleTiles } from './hoelle';
-import { T, TILE } from './ids';
+import { POLISHED, T, TILE } from './ids';
 import { klammTiles } from './klamm';
 import { klosterTiles } from './kloster';
 import { kryptaTiles } from './krypta';
@@ -21,7 +22,7 @@ const MAINS = [
   T.F4_CEIL_LAMP, T.F4_COFFER_LAMP, T.F4_HALL_SPOT, T.F4_MIRROR, T.F4_LINE, T.F4_STOVE_TOP, T.F4_ARCADE, T.F4_ARCADE2, T.F4_AQUA, T.F4_AQUA2, T.F4_MIX_TOP, T.F4_VITRINE, T.F4_BAR, T.F4_STEP,
 ];
 
-/** Polierte Böden und nasser Asphalt: in ihnen spiegelt sich, was darüber steht (ArenaDef.mirrors) */
+/** Polierte Böden und nasser Asphalt: in ihnen spiegelt sich auf ganzer Fläche, was darüber steht (ArenaDef.mirrors) */
 const GLOSS = [
   T.E0_HALL, T.E0_HALL2, T.E0_HALL_DIA, T.E0_HALL_EDGE_Z, T.E0_HALL_EDGE_X, T.E0_ONYX_FLOOR, T.E0_ONYX_FLOOR2, T.E0_LIFT_FLOOR, T.E0_LIFT_FLOOR2,
   T.E0_ASPHALT, T.E0_ASPHALT2, T.E0_ASPHALT_LINE, T.E0_CROSSWALK, T.E0_MANHOLE, T.E0_PAVING, T.E0_PAVING2, T.E0_GRATE,
@@ -42,12 +43,13 @@ export function buildTiles(): { data: Uint8Array; list: Pix[] } {
   verwaltungTiles(list);
   forumTiles(list);
   erdgeschossTiles(list);
+  abteiTiles(list);
 
   for (let i = 0; i < T.COUNT; i++) if (!list[i]) throw new Error('Kachel ' + i + ' fehlt');
   const data = new Uint8Array(T.COUNT * TILE * TILE * 4);
   list.forEach((p, i) => data.set(p.d, i * TILE * TILE * 4));
   // was im Turm am Stromnetz hängt, trägt ein eigenes Leuchten: es erlischt, wenn der Strom ausfällt
   for (const i of MAINS) for (let k = i * TILE * TILE * 4 + 3; k < (i + 1) * TILE * TILE * 4; k += 4) if (data[k] === 128) data[k] = 144;
-  for (const i of GLOSS) for (let k = i * TILE * TILE * 4 + 3; k < (i + 1) * TILE * TILE * 4; k += 4) if (data[k] === 255) data[k] = 220;
+  for (const i of GLOSS) for (let k = i * TILE * TILE * 4 + 3; k < (i + 1) * TILE * TILE * 4; k += 4) if (data[k] === 255) data[k] = POLISHED;
   return { data, list };
 }

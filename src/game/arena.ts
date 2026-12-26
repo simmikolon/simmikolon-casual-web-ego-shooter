@@ -518,10 +518,10 @@ export class Arena {
   // ---- Festes Licht, polierter Boden
 
   /** Welcher Boden sich spiegelt, wenn die Kamera hier steht, und wie stark – zum Rand seines Rechtecks hin verliert es sich */
-  mirrorAt(x: number, z: number): { y: number; k: number } | null {
+  mirrorAt(x: number, z: number): { y: number; k: number; sky: boolean } | null {
     for (const m of this.def.mirrors ?? []) {
       const d = Math.min(x - m.x0, m.x1 - x, z - m.z0, m.z1 - z);
-      if (d > 0) return { y: m.y, k: m.k * Math.min(1, d / 1.2) };
+      if (d > 0) return { y: m.y, k: m.k * Math.min(1, d / 1.2), sky: m.sky === true };
     }
     return null;
   }
