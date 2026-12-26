@@ -9,6 +9,7 @@
 import { emi, ramp, type Col } from '../gfx/pix';
 import { at, between, bones, eight, Figur, film, LIMP, pose, spray, TAU, toss, type Arm, type Bones, type Build, type Key, type Move, type MoveName, type Part, type Pose } from './figur';
 import { add, dot, len, mix, mul, noise, norm, Puppet, rot, sub, times, turn, type M3, type Spot, type V3 } from './puppe';
+import { lane, low, outside, type Body, type Drift } from './tuch';
 
 const LINEN = ramp('#161a28', '#2a3147', '#46516c', '#6a7893', '#95a4b8', '#c2ced9', '#e8eff1');
 const VEIL = ramp('#07060c', '#110f1a', '#1d1a2b', '#2c2840', '#3f3a58', '#59527a');
@@ -37,52 +38,10 @@ const NO_VEIL = 1,
   NO_BAND = 2,
   NO_CLOTH = 4;
 
-const low = (o: V3, y: number): V3 => (o[1] < y ? [o[0], y, o[2]] : o);
-
 // ---------------------------------------------------------------- Was treibt: Hemd, Schleier, Haar
 
-/** Was an ihr weht, geht durch keinen Körperteil hindurch: Kugeln und Kapseln [a, b, Halbmesser], und unten der Boden */
-type Body = [V3, V3, number][];
-function outside(S: Body, r: number): (o: V3) => V3 {
-  return (o) => {
-    for (const [a, b, R0] of S) {
-      const R = R0 + r;
-      const d = sub(b, a),
-        t = Math.max(0, Math.min(1, dot(sub(o, a), d) / (dot(d, d) || 1)));
-      const c = mix(a, b, t),
-        e = sub(o, c),
-        l = len(e);
-      if (l < R && l > 1e-3) o = add(c, mul(e, R / l));
-    }
-    return low(o, 0.7);
-  };
-}
-interface Drift {
-  /** wohin es zieht: 0,-1,0 = es hängt */
-  pull: V3;
-  /** ... und um wie viel mehr mit jedem Stück */
-  more: number;
-  /** vom Leib weg */
-  out: V3;
-  spread: number;
-  side: V3;
-  /** wie sehr es sich schlängelt */
-  curl: number;
-}
-/** Eine Bahn treibt von a weg: n Stücke der Länge l */
-function drift(q: Pose, a: V3, n: number, l: number, ph: number, g: Drift, off: (o: V3) => V3): V3[] {
-  const o = [a];
-  for (let i = 0; i < n; i++) {
-    const u = Math.sin(q.wave * TAU - i * 0.95 + ph),
-      w = Math.sin(q.wave * TAU - i * 1.35 + ph * 1.7 + 1);
-    const flat = a[1] < 1.6;
-    let d = add(mul(g.pull, 1 + g.more * i), add(mul(g.out, g.spread + 0.16 * g.curl * u), mul(g.side, 0.24 * g.curl * w)));
-    if (flat) d = [d[0], Math.max(d[1], -0.1), d[2]];
-    a = off(add(a, mul(norm(d), l * K)));
-    o.push(a);
-  }
-  return o;
-}
+/** Eine Bahn treibt von a weg: n Stücke der Länge l (in ihrem Maß) */
+const drift = (q: Pose, a: V3, n: number, l: number, ph: number, g: Drift, off: (o: V3) => V3): V3[] => lane(q, a, n, l * K, ph, g, off);
 
 /** Bahnen zu Tuch verwebt. tatter: so viele Stücke am Ende sind Fetzen, die sich auflösen */
 function weave(p: Puppet, lanes: V3[][], ramp: Col[], group: number, seed: number, o: { tatter?: number; dark?: number; wet?: number; lace?: boolean } = {}): void {

@@ -443,7 +443,7 @@ durch Masse drohen als dadurch, dass man sie nicht einfach wegschießen kann:
 | Monster | ab Welle | Eigenheit | Antwort |
 | --- | --- | --- | --- |
 | Wiedergänger | 5 | ein Ritter, der seine letzte Schlacht verloren hat: Knochen in rostiger Rüstung, roter Helmbusch, zwei Pfeile im Schild, kaum zäher als ein Ghul. Fällt er unter Kugeln, zerfällt er nur zu einem Haufen Gebein (noch kein Kill) – und steht nach knapp drei Sekunden wieder auf, ein Mal, ohne Schild und Harnisch und mit dem Kopf in der Hand. Kurz vorher zuckt es grün im Haufen | das Gebein zerschießen, bevor es sich wieder fügt: der Haufen hält zwei Treffer aus (im ersten Augenblick geht die Garbe noch hindurch). Druckwelle und Explosion, Feuer, Frost, Säge und Schrot zerschlagen ihn gleich ganz |
-| Alb | 7 | so gut wie unsichtbar: ein Flirren im Raster, zwei glimmende Augen, ein Atmen – und auf dem Radar fehlt er. Schaut man in seine Richtung, schlägt er einen Bogen: er will einem in den Rücken. Zum Hieb muss er sich zeigen – er faucht, die Augen glühen auf | hinhören, und beim Fauchen einen Schritt weg: der Hieb braucht eine halbe Sekunde. Jeder Treffer enttarnt ihn für gut eine Sekunde, ebenso Feuer, Frost, Benommenheit und Wasser. Das Fadenkreuz erfasst ihn erst auf drei Schritt |
+| Alb | 7 | so gut wie unsichtbar: ein Flirren im Raster, zwei glimmende Augen, ein Atmen, aus der Nähe ein tickender Wecker – und auf dem Radar fehlt er. Schaut man in seine Richtung, schlägt er einen Bogen: er will einem in den Rücken. Zum Hieb muss er sich zeigen – er faucht, die Augen glühen auf | hinhören, und beim Fauchen einen Schritt weg: der Hieb braucht eine halbe Sekunde. Jeder Treffer enttarnt ihn für gut eine Sekunde, ebenso Feuer, Frost, Benommenheit und Wasser. Das Fadenkreuz erfasst ihn erst auf drei Schritt |
 | Basilisk | 8 | hält Abstand und starrt: eine Linie aus Glut zeigt von seinen Augen auf den Spieler, ein Ton schwillt an, und nach knapp anderthalb Sekunden brennt der Blick (18 Leben) – ohne Geschoss, dem man ausweichen könnte. Steht er außerhalb des Bildes, blinkt ein orangefarbener Pfeil in seine Richtung | die Sicht brechen (eine Drittelsekunde hinter einer Mauer genügt), ihn vorher fällen oder betäuben – oder springen, sobald die Linie flackert. Steht etwas Dickes dazwischen, trifft der Blick das (siehe unten) |
 | Klageweib | 9 | schwebt auf Abstand, holt Luft und schreit. Der Schrei – ihr eigenes heulendes Gesicht – folgt dem Spieler gut fünf Sekunden lang, wendet aber träge. Solange er jagt, schweigt sie | den Schrei abschießen (ein Treffer genügt, er fängt die Kugel ab), ihn gegen eine Mauer laufen lassen oder mit einem Haken ins Leere schicken. Explosionen bringen ihn zum Schweigen – und fällt sie, verstummt er |
 | Schinder | 10 | ein Abdecker ohne eigene Haut, mit Beil, Haken und einem Balg aus fremden Häuten auf dem Buckel: zäh, langsam, sein Hieb kostet 22 Leben. Aus der Ferne lässt er den Haken an der Kette über dem Kopf kreisen, dreht sich einmal mit ihm herum und wirft ihn dorthin, wo man steht. Sitzt der Haken (`AM HAKEN!`), zieht die Kette einen zu ihm – wer ankommt, bekommt das Beil | dem Haken seitlich ausweichen (er fliegt gerade) oder durch ihn hindurchspringen. Hängt man fest: springen – das reißt die Kette (`LOSGERISSEN!`), und er setzt sich auf den Hosenboden. Um eine Mauerecke hält sie auch nicht. Er lässt ein Herz fallen |
@@ -488,7 +488,7 @@ oben kommt:
   für den Kern). Aber sie haben sich vollgesogen: ab und zu lässt eine ein
   Herz fallen – halb so oft wie ein Ghul.
 
-Fünfzehn aus der Brut sind gezeichnet wie die Bande im Turm: Man sieht sie von allen
+Sechzehn aus der Brut sind gezeichnet wie die Bande im Turm: Man sieht sie von allen
 Seiten, und wer fällt, bleibt liegen. Der erste ist **der Ghul**, das
 gewöhnliche Fußvolk ab Welle 1 (`?zoo=ghul`): ein Leichenfresser ohne Haut, mit
 blanken Rippen, einem Schädel, dessen Kiefer viel zu weit aufgeht, und Fetzen
@@ -802,7 +802,32 @@ versteinerte Köpfe.
   ihn mitten im Starren, trifft ihn der eigene Blick: Er wird vom Kopf bis zum Schwanz zu
   Stein und zerspringt.
 
-Der fünfzehnte ist **das Rippenmaul**:
+Der fünfzehnte ist **der Alb** (`?zoo=alb`), ab Welle 7. Nachts setzt er sich den Schlafenden
+auf die Brust, bis sie keine Luft mehr bekommen, und von jedem nimmt er etwas mit: Die
+Schlafmütze behält er gleich auf, den Wecker hat er sich um den Hals gehängt, damit keiner
+aufwacht. Er ist dürr wie eine Spinne und grinst von einem Ohr zum anderen. Sein Mantel ist ein
+Stück Nacht, das er sich vom Himmel gezogen hat: außen schwarz und geflickt, innen voller Sterne,
+samt Mond. Zieht er ihn zu, ist er so gut wie weg.
+
+- **Man hört ihn, bevor man ihn sieht:** Er atmet, und auf sechs Schritt tickt der Wecker, lauter,
+  je näher er kommt.
+- **Verborgen schleicht er,** auf Zehenspitzen, eine Schulter voran, den Mantel zwischen sich und dem
+  Spieler. Ertappt rennt er los, tief gebückt und mit rudernden Armen. Ist der Schreck vorbei,
+  dreht er sich einmal um sich selbst und wickelt sich dabei in die Nacht.
+- **Zum Hieb muss er sich zeigen,** und das tut er auf drei Arten: Er richtet sich auf und
+  reißt den Mantel hoch, bis der ganze Himmel über einem hängt. Er breitet ihn aus wie einen
+  Vorhang, das Gesicht ganz vorn, und schlägt ihn über einem zusammen. Oder er hält ihn sich vors
+  Gesicht, dass nur die Augen darüber hinwegsehen, und die Klauen kommen von unten.
+- **Bei halbem Leben fliegt die Mütze davon.** Er fasst sich an den kahlen Schädel, und dort sitzen
+  noch mehr Augen. Die haben bisher geschlafen.
+- **Benommen** hält er sich die Hände vors Gesicht und blinzelt zwischen den Fingern hindurch.
+- **Er geht, wie ein Traum aufhört:** Mal legt er sich auf seine Sterne, mal deckt er sich mit ihnen zu.
+  Mal fällt der Mantel in sich zusammen, und es steckt keiner mehr darin. Tritt er sich im Schleichen auf den Saum,
+  stürzt er in seinen eigenen Himmel, und zwei Hände halten sich noch am Rand fest. Erwischt man ihn
+  mitten im Ausholen, klingelt der Wecker, und er löst sich auf. Zuletzt hängt nur noch sein Grinsen
+  in der Luft, bis es klappernd herunterfällt.
+
+Der sechzehnte ist **das Rippenmaul**:
 
 | Monster | ab Welle | Eigenheit | Antwort |
 | --- | --- | --- | --- |
@@ -1865,7 +1890,7 @@ src/
   audio.ts         Effekte + adaptive Musik
   klang/           Klänge, die eine eigene Datei haben: pistole.ts, flinte.ts, mp.ts, munition.ts, ghul.ts, koloss.ts,
                    rippenmaul.ts, speier.ts, blaehling.ts, irrlicht.ts, haescher.ts, wicht.ts, feuerteufel.ts, blutschwinge.ts,
-                   wiedergaenger.ts, schinder.ts, gloeckner.ts, klageweib.ts, basilisk.ts
+                   wiedergaenger.ts, schinder.ts, gloeckner.ts, klageweib.ts, basilisk.ts, alb.ts
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu die Modelle
                    der Uzis und der Sonderwaffen und Rahmen und Glas des Helm-Visiers;
                    turm.ts: die Sprites des Turmsturms (Kugeln, Schiebetür, Requisiten)
@@ -1878,6 +1903,7 @@ src/
                    feuerteufel.ts (samt Feuerball), blutschwinge.ts (Flughaut, eigenes Skelett), wiedergaenger.ts (zerfällt in Stücke),
                    schinder.ts (samt Haken und Balg), gloeckner.ts (samt Glocke, Dach und Krähe),
                    klageweib.ts (samt Schleier und Schrei), basilisk.ts (kein Skelett, sondern ein Weg; wird zu Stein),
+                   alb.ts (samt Sternenmantel, Wecker und Mütze), tuch.ts (Tücher, die der Leib ausbeult: Klageweib und Alb),
                    rippenmaul.ts (samt Schlacke): ... und die aus den Arenen;
                    vorlage.ts: die Vorlage für neue Figuren (nicht im Spiel)
     waffen/        was der Spieler im Turm in Händen hält: bank.ts (Zeichner), fleisch.ts und hand.ts (Hände), waffe.ts
@@ -2034,14 +2060,15 @@ Wiedergänger ist ein Ghul mit einem Leben in Reserve (`Enemy.lives`, Zustand
 nur fällt oder zerschlägt). Gezeichnet ist er in `src/art/wiedergaenger.ts`: Jedes seiner
 Stücke kennt zwei Plätze, den am Leib und den im Haufen, und beim Zerfallen und Aufstehen
 wandert es vom einen zum anderen. Der Alb trägt einen Schleier (`Enemy.veil`), den
-der Sprite-Shader als gerasterte Deckkraft zeichnet. Der Blick des Basilisken
+der Sprite-Shader als gerasterte Deckkraft zeichnet; gezeichnet ist er in `src/art/alb.ts`, und seine
+glimmenden Augen sitzen da, wo sie das Bild gerade hat, das zu sehen ist (`drawBrood()`). Der Blick des Basilisken
 ist ein Angriff ohne Geschoss (`ai/basilisk.ts`, `coverOf()`; `Game.basilisk.gazes` speist
 die Warnpfeile im HUD); seinen Ton führt das Spiel in jedem Bild wie den Motor
 der Säge (`Audio.stare()`), damit er abreißt, sobald der Blick bricht. Der
 Klageschrei ist ein gewöhnliches Geschoss mit Besitzerin, das die Kugeln des
 Spielers über `wailRay()` treffen. Die Haken der Schinder stehen in
 `Game.flayer.hooks` (`ai/flayer.ts`); hängt der Spieler an einem (`hooked`),
-zieht ihn `drag()`. Die Sprites dazu – der Alb und die Kettenglieder – stehen in
+zieht ihn `drag()`. Die Kettenglieder dazu stehen in
 `src/art/grauen.ts`. Gezeichnet ist der Basilisk (`src/art/basilisk.ts`): Der Strahl beginnt zwischen den
 Augen des Bilds, das gerade zu sehen ist (`drawBrood()` in `src/game/draw/brood.ts`). Das Klageweib ist gezeichnet (`src/art/klageweib.ts`), ihr Schrei
 auch: Er ist ihre Bewegung `ball`, und `drawWail()` malt ihn. Gezeichnet ist auch der
@@ -2304,7 +2331,7 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   Unke, Glöckner, die drei Gallerte und der Langfinger; `?zoo=grauen`: Wiedergänger – einer
   davon als Haufen Gebein –, Alb (enttarnt), Basilisk, Klageweib und Schinder; `?zoo=wichte`: ein
   Rudel Wichte und zwei Feuerteufel; `?zoo=schwarm`: sechs Blutschwingen – drei im Kreisen,
-  eine im Schrei, eine im Sturz, eine benommen; `?zoo=ghul`, `?zoo=koloss`, `?zoo=speier`, `?zoo=blaehling`, `?zoo=irrlicht`, `?zoo=haescher`, `?zoo=wicht`, `?zoo=feuerteufel`, `?zoo=blutschwinge`, `?zoo=wiedergaenger`, `?zoo=schinder`, `?zoo=gloeckner`, `?zoo=klageweib`, `?zoo=basilisk`, `?zoo=rippenmaul`: einer davon in allen
+  eine im Schrei, eine im Sturz, eine benommen; `?zoo=ghul`, `?zoo=koloss`, `?zoo=speier`, `?zoo=blaehling`, `?zoo=irrlicht`, `?zoo=haescher`, `?zoo=wicht`, `?zoo=feuerteufel`, `?zoo=blutschwinge`, `?zoo=wiedergaenger`, `?zoo=schinder`, `?zoo=gloeckner`, `?zoo=klageweib`, `?zoo=basilisk`, `?zoo=alb`, `?zoo=rippenmaul`: einer davon in allen
   Bewegungen; `?zoo=lord`: dazu der Fürst,
   `?zoo=male`: jedes mit einem Mal, `?zoo=glut`: Glutsäulen in vier Stadien,
   `?zoo=blitz`: die Male der Blitze in vier Stadien,

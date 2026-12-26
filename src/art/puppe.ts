@@ -285,9 +285,9 @@ export class Puppet {
     for (const q of o.drops) this.drops.push({ ...q, at: f(q.at).at });
   }
 
-  /** Nichts mehr von allem, was bis hierher an ihr hängt */
-  clear(): void {
-    this.parts.length = 0;
+  /** Nichts mehr von allem, was bis hierher an ihr hängt – oder nur von dem, was `gone` für verschwunden erklärt (bei Gliedern: an beiden Enden) */
+  clear(gone?: (p: V3) => boolean): void {
+    this.parts = gone ? this.parts.filter((p) => !gone(p.c) || (p.b && !gone(p.b)) || (p.web && !gone(p.web.a1))) : [];
   }
 
   /** Zeichnet die Puppe, um `yaw` Grad gewandt (0 = sie schaut den Betrachter an, 90 = nach rechts aus dem Bild). `s` = Maßstab, `tilt` = Blick von oben. */

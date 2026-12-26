@@ -156,7 +156,7 @@ function reel({ F }) {
   } else if (has('flucht')) cells.push(past('seit', 1.4, 6, 2), past('flucht', 1.3, 5, 3));
   else if (has('seit')) cells.push(F.length('seit') > 8 ? past('seit', 1.25, 7, 1) : gait('seit', 1.25));
   if (has('vor')) cells.push(gait('vor', 1.25));
-  if (has('toben')) cells.push((t) => ['toben', spin(t), Math.floor(t * 12) & 7, true]);
+  if (has('toben') && !(has('taumel') && has('maehen'))) cells.push((t) => ['toben', spin(t), Math.floor(t * 12) & 7, true]);
   if (rises) cells.push((t) => {
     const n = (m, k) => Math.min(F.length(m) - 1, Math.floor(k * F.length(m)));
     if (t < 0.4) return ['bereit', 1, 0];
@@ -179,9 +179,20 @@ function reel({ F }) {
   // (das Klageweib holt Luft und schreit, mal so, mal so; ist der Schleier fort, verbirgt sie ihr Gesicht)
   const weeps = has('taumel') && has('wirbel') && has('ball');
   // (der Basilisk starrt, mal aufgerichtet, mal geduckt; bricht der Blick, schüttelt er den Kopf; ist das Eisen ab, windet er sich)
-  const stares = has('taumel') && has('toben') && has('quer');
-  const tolls = has('taumel') && !flies && !stares;
-  if (stares) {
+  // (der Alb hat drei Arten zuzuschlagen; ist die Mütze fort, fasst er sich an den Kopf und rennt; geblendet hält er sich die Augen zu)
+  const jolts = has('taumel') && has('toben') && has('maehen');
+  const stares = has('taumel') && has('toben') && has('quer') && !jolts;
+  const tolls = has('taumel') && !flies && !stares && !jolts;
+  if (jolts) {
+    const n = (m, k, from = 0, to = F.length(m)) => Math.min(to - 1, from + Math.floor(k * (to - from)));
+    const strike = (a, b, d, w, late = 0) => (t) => {
+      const c = (t + late) % 1.6;
+      if (c >= 1.15) return ['bereit', d, Math.floor(c * 7) & 3, w];
+      return c < 0.55 ? [a, d, c < 0.36 ? n(a, c / 0.48, 0, 8) : 6 + (Math.floor(t * 14) & 1), w] : [b, d, n(b, (c - 0.55) / 0.6, a === b ? 8 : 0), w];
+    };
+    cells.push(strike('hoch', 'hieb', 0, false), strike('quer', 'schwung', 0, false, 0.6), strike('maehen', 'maehen', 0, false, 1.1), strike('hoch', 'hieb', 1, true, 0.8), strike('quer', 'schwung', 3, true, 0.3));
+    cells.push((t) => (t % 1.6 < 0.8 ? ['toben', 0, n('toben', (t % 1.6) / 0.8), true] : ['rennen', 1, Math.floor(t * 13) & 7, true]), (t) => ['taumel', spin(t), Math.floor(t * 8) & 7]);
+  } else if (stares) {
     const n = (m, k) => Math.min(F.length(m) - 1, Math.floor(k * F.length(m)));
     const gaze = (a, b, d, w) => (t) => {
       const c = t % 1.6;
@@ -200,8 +211,8 @@ function reel({ F }) {
     if (weeps) cells.push(ring('hoch', 'hieb', true), (t) => ['rennen', spin(t), Math.floor(t * 10) & 7, true]);
     cells.push((t) => (t % 1.6 < 1 ? ['taumel', 0, n('taumel', t % 1.6), true] : ['rennen', 0, Math.floor(t * 15) & 7, true]));
   } else if (has('hoch')) cells.push(chain([['hoch', 0.35], ['hieb', 0.5]], 1.6));
-  if (has('quer') && !flies && !tolls && !stares) cells.push(chain([['quer', 0.35], ['schwung', 0.5]], 1.6));
-  if (has('maehen')) cells.push(chain([['maehen', 0.8]], 1.6));
+  if (has('quer') && !flies && !tolls && !stares && !jolts) cells.push(chain([['quer', 0.35], ['schwung', 0.5]], 1.6));
+  if (has('maehen') && !jolts) cells.push(chain([['maehen', 0.8]], 1.6));
   if (has('rolle')) cells.push(chain([['rolle', 0.55]], 1.6));
   if (has('treffer')) cells.push((t) => (t % 0.8 < 0.36 ? ['treffer', 0, (Math.floor(t / 0.8) % 3) * 2 + (t % 0.8 > 0.2 ? 1 : 0), worn && t >= 3.2] : ['bereit', front(F, 'bereit'), 0, worn && t >= 3.2]));
   if (has('wirbel') && !flies) cells.push((t) => {

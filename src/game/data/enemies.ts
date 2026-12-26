@@ -484,8 +484,10 @@ export const ENEMIES: Record<EType, EnemyDef> = {
     w: 1,
     h: 1.25,
     fly: 0,
-    frames: ['alb0', 'alb1'],
-    attack: 'albA',
+    // (gezeichnet in art/alb.ts)
+    drawn: true,
+    frames: ['', ''],
+    attack: '',
     animRate: 7,
     gore: [0.5, 0.28, 0.85],
     score: 30,

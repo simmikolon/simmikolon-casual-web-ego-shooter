@@ -3,7 +3,7 @@
 //
 // Wie verborgen einer ist, steht am Monster selbst (e.veil, e.fuse = so lange noch enttarnt). Von
 // außen lesen das Auto-Feuer, der Bot und das HUD den Schleier; Treffer und Feuerball enttarnen ihn
-// mit ALB_SHOWN. Sein Flirren und seine Augen zeichnet draw/brood.ts.
+// mit ALB_SHOWN. Sein Flirren und seine Augen zeichnet draw/brood.ts, ihn selbst art/alb.ts (welches Bild: draw/bande.ts).
 import type { Enemy } from '../entities';
 import type { Game } from '../game';
 import { clamp, damp, rand } from '../../core/util';
@@ -20,7 +20,7 @@ export const ALB_FAINT = 0.07,
   ALB_SHOWN = 1.1;
 const ALB_HEAR = 7.5;
 /** Seine Augen sitzen so weit links und rechts der Mitte (Schritt) */
-export const ALB_EYES = [-0.078, 0.078];
+export const ALB_EYES = [-0.052, 0.052];
 
 export class Alb {
   /** Uhr für das Atmen der Albe (damit nicht alle zugleich schnaufen) */

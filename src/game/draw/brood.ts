@@ -279,9 +279,18 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       tmpL[0] += 0.26 * k;
       tmpL[1] += 0.22 * k;
       tmpL[2] += 0.16 * k;
-    } else if (e.type === 'alb' && e.state === S_WINDUP) {
-      // er zeigt sich zum Hieb: die Augen glühen auf
-      r.add.disc(rx, rz, e.x, y + d.h * 0.72, e.z, 0.4, 1, 0.12, 0.2, 0.28 * Math.min(1, e.t / d.windup));
+    } else if (e.type === 'alb' && e.state !== S_DYING) {
+      // zeigt er sich, hebt ihn das Licht seiner Sterne ab; holt er aus, geht ihm der ganze Himmel auf, und zwar gleich: das ist die Warnung
+      // (solange er verborgen ist, bekommt er davon nichts, sondern weniger: Mütze und Zifferblatt sind hell, und er soll nicht leichter zu finden sein als ohne sie)
+      // (steht er dicht vor einem, blendet die Lampe des Spielers schon genug: Mütze, Zähne und Zifferblatt liefen sonst ins Weiße)
+      const far = clamp((camDist - 1.1) / 2.2, 0, 1),
+        k = e.state === S_WINDUP ? Math.min(1, (2.4 * e.t) / d.windup) : 0,
+        s = 1 - e.veil,
+        dim = lerp(0.6, lerp(0.62, 1, far), s);
+      for (let i = 0; i < 3; i++) tmpL[i] *= dim;
+      tmpL[0] += (0.2 + 0.16 * k) * far * s;
+      tmpL[1] += (0.2 + 0.2 * k) * far * s;
+      tmpL[2] += (0.3 + 0.32 * k) * far * s;
     } else if (e.type === 'pyro' && e.state !== S_DYING) {
       // Kohle im Dunkeln: das Feuer über ihm leuchtet ihn an
       tmpL[0] += 0.13;
@@ -431,6 +440,13 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
         r.add.beam(ex, ey, ez, bx, by, bz, cam.x, cam.y, cam.z, 0.02 + 0.1 * k, 1, 0.75, 0.5, k);
         r.add.disc(rx, rz, ex, ey, ez, 0.6 * k, 1, 0.6, 0.35, 0.8 * k);
       }
+    } else if (man && e.type === 'alb') {
+      // er zeigt sich zum Hieb: die Augen glühen auf
+      if (e.state === S_WINDUP) {
+        const k = Math.min(1, e.t / d.windup);
+        const m = muzzleOf(cam, man, rx, rz, e.x, y + lift, e.z);
+        r.add.disc(rx, rz, m.x, m.y, m.z, 0.12 + 0.12 * k, 1, 0.1, 0.16, (0.1 + 0.12 * k) * (k > 0.6 ? 0.8 + 0.2 * Math.sin(time * 50) : 1));
+      }
     } else if (man && e.type === 'leaper') {
       // geduckt zum Satz: die Augen glühen auf – jetzt zur Seite!
       if (e.state === S_WINDUP || e.state === S_LEAP) {
@@ -460,7 +476,9 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       // im Dunkel glimmen nur seine Augen – und heller, sooft er blinzelt
       const p = Math.max(0, Math.sin(time * 2.3 + e.seed * 3));
       const a = e.veil * alpha * (0.18 + 0.6 * p * p * p * p);
-      for (const s of ALB_EYES) r.add.disc(rx, rz, e.x + rx * s, y + lift + d.h * 0.8, e.z + rz * s, 0.034, 1, 0.14, 0.1, a);
+      // (sie sitzen, wo sein gezeichneter Kopf gerade ist, und schauen immer her: auch über die Schulter)
+      const m = muzzleOf(cam, man!, rx, rz, e.x, y + lift, e.z);
+      for (const s of ALB_EYES) r.add.disc(rx, rz, m.x + rx * s, m.y, m.z + rz * s, 0.034, 1, 0.14, 0.1, a);
     }
     if (e.daze > 0 && e.state !== S_DYING) {
       // ... und sieht Sterne

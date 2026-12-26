@@ -1,9 +1,9 @@
 // Die Bande im Bild (die Bilder selbst: art/schuetze.ts, art/schlaeger.ts, art/soeldner.ts, art/gardist.ts, art/brecher.ts) –
-// und aus der Brut Ghul, Koloss, Rippenmaul, Speier, Blähling, Irrlicht, Häscher, Wicht, Feuerteufel, Blutschwinge, Wiedergänger, Schinder, Glöckner, Klageweib und Basilisk (art/ghul.ts, art/koloss.ts, art/rippenmaul.ts, art/speier.ts, art/blaehling.ts, art/irrlicht.ts, art/haescher.ts, art/wicht.ts, art/feuerteufel.ts, art/blutschwinge.ts, art/wiedergaenger.ts, art/schinder.ts, art/gloeckner.ts, art/klageweib.ts, art/basilisk.ts), die genauso gezeichnet sind. Hier steht, welches davon
+// und aus der Brut Ghul, Koloss, Rippenmaul, Speier, Blähling, Irrlicht, Häscher, Wicht, Feuerteufel, Blutschwinge, Wiedergänger, Schinder, Glöckner, Klageweib, Basilisk und Alb (art/ghul.ts, art/koloss.ts, art/rippenmaul.ts, art/speier.ts, art/blaehling.ts, art/irrlicht.ts, art/haescher.ts, art/wicht.ts, art/feuerteufel.ts, art/blutschwinge.ts, art/wiedergaenger.ts, art/schinder.ts, art/gloeckner.ts, art/klageweib.ts, art/basilisk.ts, art/alb.ts), die genauso gezeichnet sind. Hier steht, welches davon
 // einer gerade zeigt: wohin er schaut, in welchem Gang er läuft und in welcher Phase der Schritt ist, wie er ausholt,
 // zuschlägt, anlegt, feuert, durchlädt, getroffen wird – und wie er fällt.
 //
-// Alles hier ist nur Schau: das Verhalten steht in ai/gang.ts (Schläger, Ghul, Koloss, Speier, Blähling, Irrlicht, Wicht und Wiedergänger: ai/foot.ts, das Rippenmaul: ai/maw.ts, der Häscher: ai/leaper.ts, der Feuerteufel: ai/pyro.ts, die Blutschwinge: ai/bat.ts, der Schinder: ai/flayer.ts, der Glöckner: ai/ringer.ts, das Klageweib: ai/banshee.ts, der Basilisk: ai/basilisk.ts), und gewürfelt wird aus dem Keim
+// Alles hier ist nur Schau: das Verhalten steht in ai/gang.ts (Schläger, Ghul, Koloss, Speier, Blähling, Irrlicht, Wicht und Wiedergänger: ai/foot.ts, das Rippenmaul: ai/maw.ts, der Häscher: ai/leaper.ts, der Feuerteufel: ai/pyro.ts, die Blutschwinge: ai/bat.ts, der Schinder: ai/flayer.ts, der Glöckner: ai/ringer.ts, das Klageweib: ai/banshee.ts, der Basilisk: ai/basilisk.ts, der Alb: ai/alb.ts), und gewürfelt wird aus dem Keim
 // der Figur, nicht mit Math.random – eine Partie verläuft mit und ohne diese Bilder gleich.
 //
 // Von außen: Gang.tick() ruft animate() und stir(), Gang.falls() legt einen Toten ab, drawBrood() fragt nach Bild (look)
@@ -12,6 +12,7 @@ import type { Enemy, Shot } from '../entities';
 import type { Game } from '../game';
 import type { Camera, Renderer, RGB } from '../../gfx/renderer';
 import { angDiff, clamp } from '../../core/util';
+import { ALB, DREAMS } from '../../art/alb';
 import { BASILISK, SLANT } from '../../art/basilisk';
 import { BLAEHLING, SCORCH } from '../../art/blaehling';
 import { BLUTSCHWINGE } from '../../art/blutschwinge';
@@ -37,6 +38,7 @@ import { WICHT } from '../../art/wicht';
 import { WIEDERGAENGER } from '../../art/wiedergaenger';
 import { DOWN_STIR, DOWN_TIME } from '../ai/foot';
 import { S_CHASE, S_DOWN, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, WHITE } from '../common';
+import { alarm, clasp, clunk, dentures, enfold, evaporate, knives, plummet, slump, tick, unfold, wideAwake, yawn } from '../../klang/alb';
 import { bones, clapShut, coils, lastHiss, petrify, rivets, rubble, shutters, slither } from '../../klang/basilisk';
 import { clonk, slosh, splat, swell, uncork } from '../../klang/blaehling';
 import { flop, gulp, ruffle, scrape, spill, stick } from '../../klang/blutschwinge';
@@ -53,7 +55,7 @@ import { crack, crumble, gurgle, knock } from '../../klang/speier';
 import { bash, clank, drag, fade, grate, toll } from '../../klang/wiedergaenger';
 
 /** Wer wen gibt */
-export const CAST: Partial<Record<Enemy['type'], Figur>> = { thug: SCHLAEGER, gunner: SCHUETZE, merc: SOELDNER, trooper: GARDIST, heavy: BRECHER, grunt: GHUL, brute: KOLOSS, maw: RIPPENMAUL, spitter: SPEIER, bloater: BLAEHLING, skull: IRRLICHT, leaper: HAESCHER, imp: WICHT, pyro: FEUERTEUFEL, bat: BLUTSCHWINGE, revenant: WIEDERGAENGER, flayer: SCHINDER, ringer: GLOECKNER, banshee: KLAGEWEIB, basilisk: BASILISK };
+export const CAST: Partial<Record<Enemy['type'], Figur>> = { thug: SCHLAEGER, gunner: SCHUETZE, merc: SOELDNER, trooper: GARDIST, heavy: BRECHER, grunt: GHUL, brute: KOLOSS, maw: RIPPENMAUL, spitter: SPEIER, bloater: BLAEHLING, skull: IRRLICHT, leaper: HAESCHER, imp: WICHT, pyro: FEUERTEUFEL, bat: BLUTSCHWINGE, revenant: WIEDERGAENGER, flayer: SCHINDER, ringer: GLOECKNER, banshee: KLAGEWEIB, basilisk: BASILISK, alb: ALB };
 
 /** Wie einer dieser Männer gerade dasteht */
 export interface Figure {
@@ -70,24 +72,24 @@ export interface Figure {
   hurtT: number;
   hurtK: number;
   flash: number;
-  /** so viele Schüsse hat er abgegeben, so oft ausgeholt (Schläger, Koloss und Rippenmaul wechseln ab: von oben, von der Seite – der Ghul: Klauen, Zähne; Wiedergänger und Schinder haben drei Schläge; das Klageweib breitet die Arme aus oder krümmt sich; der Basilisk richtet sich auf oder duckt sich) */
+  /** so viele Schüsse hat er abgegeben, so oft ausgeholt (Schläger, Koloss und Rippenmaul wechseln ab: von oben, von der Seite – der Ghul: Klauen, Zähne; Wiedergänger, Schinder und Alb haben drei Schläge; das Klageweib breitet die Arme aus oder krümmt sich; der Basilisk richtet sich auf oder duckt sich) */
   shots: number;
   blows: number;
   /** sein Zustand im letzten Bild – und ob die Flinte schon durchgeladen ist */
   was: number;
   pumped: boolean;
-  /** Söldner und Gardist: so weit sind sie mit dem Nachladen (CUES); Irrlicht: so weit reißt es den Rachen auf (1..3, 0 = zu). Der Söldner: der Hut ist weg (und die Weste hin), seine Zigarre. bare auch: dem Ghul fehlt ein Arm, dem Rippenmaul ein Horn, dem Speier ein Flügel, dem Blähling der Spund, dem Feuerteufel das Ende seines Pfahls (dem Wicht fehlt nichts: es ist seine zweite Wuchsform; dem Wiedergänger sitzt der Kopf nicht mehr auf dem Hals; die Blutschwinge ist satt; dem Schinder hat es den Balg vom Rücken gerissen; dem Glöckner ist die Glocke auf den Kopf gefallen; dem Klageweib hat es Schleier und Kinnbinde abgerissen; dem Basilisken das Eisen von den Augen) */
+  /** Söldner und Gardist: so weit sind sie mit dem Nachladen (CUES); Irrlicht: so weit reißt es den Rachen auf (1..3, 0 = zu). Der Söldner: der Hut ist weg (und die Weste hin), seine Zigarre. bare auch: dem Ghul fehlt ein Arm, dem Rippenmaul ein Horn, dem Speier ein Flügel, dem Blähling der Spund, dem Feuerteufel das Ende seines Pfahls (dem Wicht fehlt nichts: es ist seine zweite Wuchsform; dem Wiedergänger sitzt der Kopf nicht mehr auf dem Hals; die Blutschwinge ist satt; dem Schinder hat es den Balg vom Rücken gerissen; dem Glöckner ist die Glocke auf den Kopf gefallen; dem Klageweib hat es Schleier und Kinnbinde abgerissen; dem Basilisken das Eisen von den Augen, dem Alb die Schlafmütze) */
   cue: number;
   bare: boolean;
   puff: number;
-  /** Streife eines Postens: sein Platz, das Ziel und wie lange er dort noch steht (Speier und Irrlicht: turns = 1: sie legen sich nach rechts; Häscher: turns = 1: er sieht im Traben nach links; Feuerteufel, Blutschwinge, Wiedergänger, Schinder, Glöckner, Klageweib und Basilisk: turns = 1: der Spieler ist rechts von ihnen) */
+  /** Streife eines Postens: sein Platz, das Ziel und wie lange er dort noch steht (Speier und Irrlicht: turns = 1: sie legen sich nach rechts; Häscher: turns = 1: er sieht im Traben nach links; Feuerteufel, Blutschwinge, Wiedergänger, Schinder, Glöckner, Klageweib, Basilisk und Alb: turns = 1: der Spieler ist rechts von ihnen) */
   hx: number;
   hz: number;
   tx: number;
   tz: number;
   wait: number;
   turns: number;
-  /** Feuerteufel: der Drehsprung (Wiedergänger und Schinder: der Wirbel; Klageweib: der Totentanz; Basilisk: er wirft sich herum) – so lange dreht er sich schon (unter 0: gar nicht), von diesem Blick aus und so weit. Und läuft er gerade davon (Schinder: dreht er sich, um den Haken zu werfen)? */
+  /** Feuerteufel: der Drehsprung (Wiedergänger und Schinder: der Wirbel; Klageweib: der Totentanz; Basilisk: er wirft sich herum; Alb: er schlägt sich in seinen Mantel und ist weg) – so lange dreht er sich schon (unter 0: gar nicht), von diesem Blick aus und so weit. Und läuft er gerade davon (Schinder: dreht er sich, um den Haken zu werfen)? */
   whirl: number;
   from: number;
   sweep: number;
@@ -97,7 +99,7 @@ export interface Figure {
   /** Blutschwinge: so herum kreiste sie zuletzt (0 = noch gar nicht), und wann sie wieder Lust auf einen Überschlag hat */
   wheel: number;
   whim: number;
-  /** Schinder: was seine Kette macht (HAUL) – und wie lange er schon auf dem Hosenboden sitzt, weil sie ihm gerissen ist (unter 0: gar nicht), von wie vielen Sekunden. Der Glöckner: rump = so lange zerrt er schon an der Glocke, die ihm über den Kopf gefallen ist, und das Klageweib verbirgt schon so lange ihr Gesicht, der Basilisk windet sich schon so lange, weil ihm das Eisen abgeplatzt ist */
+  /** Schinder: was seine Kette macht (HAUL) – und wie lange er schon auf dem Hosenboden sitzt, weil sie ihm gerissen ist (unter 0: gar nicht), von wie vielen Sekunden. Der Glöckner: rump = so lange zerrt er schon an der Glocke, die ihm über den Kopf gefallen ist, und das Klageweib verbirgt schon so lange ihr Gesicht, der Basilisk windet sich schon so lange, weil ihm das Eisen abgeplatzt ist, und der Alb fasst sich schon so lange an den Kopf, weil die Mütze fort ist */
   chain: number;
   rump: number;
   sits: number;
@@ -164,6 +166,10 @@ const GOWN_LIE = 12,
 /** ... und so viel Schlange nimmt ebenso viel Platz weg; das Eisen, das sie vor den Augen hatte, liegt kürzer */
 const SNAKE_LIE = 12,
   IRON_LIE = 9;
+/** ... und der Alb: wo er in seinen eigenen Mantel gefallen ist (oder sich aufgelöst hat), schließt sich die Stelle bald wieder */
+const DREAM_LIE = 11,
+  GONE_LIE = 7,
+  CAP_LIE = 8;
 /** ... und Blutschwingen kommen zu fünft und zu neunt (gerechnet vom Schuss an, der sie herunterholt) */
 const BAT_LIE = 5.5;
 /** Im Sterben: Bilder je Sekunde, das Bild, in dem er aufschlägt, und wo die Lache liegt (so weit vor seinem Fußpunkt) */
@@ -171,7 +177,7 @@ interface Fall {
   fps: number;
   hit: number;
   pool: number;
-  /** Koloss: in diesem Bild schlägt sein Grabstein auf, so weit vor (und links von) seinem Fußpunkt; Speier: ebenso der Kopf; Wiedergänger: ebenso der Helm; Glöckner: ebenso die Glocke (todS: da schwingt sie aus); Klageweib: in diesem Bild zerfließt sie (todS), ist sie fort (todM); Basilisk: ebenso der Kopf (todK), birst der Stein (todM); Irrlicht: in diesem Bild geht die Kerze aus; Feuerteufel: in diesem Bild zerfällt er (todK, todM), geht er aus (todR, todS) */
+  /** Koloss: in diesem Bild schlägt sein Grabstein auf, so weit vor (und links von) seinem Fußpunkt; Speier: ebenso der Kopf; Wiedergänger: ebenso der Helm; Glöckner: ebenso die Glocke (todS: da schwingt sie aus); Klageweib: in diesem Bild zerfließt sie (todS), ist sie fort (todM); Basilisk: ebenso der Kopf (todK), birst der Stein (todM); Alb: in diesem Bild ist er fort (todM), fällt der Wecker (todD); Irrlicht: in diesem Bild geht die Kerze aus; Feuerteufel: in diesem Bild zerfällt er (todK, todM), geht er aus (todR, todS) */
   stone?: [number, number, number];
   /** Feuerteufel: von diesem Bild an so viele in Schleife, so viele Sekunden lang – dann erst die übrigen */
   burn?: [number, number, number];
@@ -352,6 +358,18 @@ const FALLS: Record<string, Partial<Record<MoveName, Fall>>> = {
     todX: { fps: 14, hit: 8, pool: 0 },
     hut: { fps: 13, hit: 9, pool: 0 },
   },
+  // (todR: rücklings auf den eigenen Mantel, unter ihm die Sterne; todK: er sieht auf die Uhr, rollt sich zusammen und deckt sich zu; todD: er
+  // wickelt sich in den Mantel, und dann ist keiner mehr darin; todS: im Schleichen tritt er auf den Saum und fällt in seinen eigenen Mantel;
+  // todM: im Ausholen – er löst sich auf, nur das Grinsen bleibt noch eine Weile in der Luft stehen; hut: die Schlafmütze)
+  al: {
+    todR: { fps: 12, hit: 6, pool: -0.3 },
+    todK: { fps: 9.5, hit: 7, pool: 0 },
+    todD: { fps: 11, hit: 7, pool: 0, stone: [10, 0.3, 0.3] },
+    todS: { fps: 12, hit: 14, pool: 0, stone: [2, 0, 0] },
+    todM: { fps: 11, hit: 16, pool: 0, stone: [5, 0, 0] },
+    todX: { fps: 13, hit: 9, pool: 0 },
+    hut: { fps: 13, hit: 9, pool: 0 },
+  },
 };
 /** Das wievielte Bild eines Tods nach t Sekunden zu sehen ist (was noch brennt, lodert eine Weile in Schleife) */
 function stage(F: Fall, t: number, length: number): number {
@@ -393,6 +411,8 @@ const STEPS: Record<string, Partial<Record<MoveName, number[]>>> = {
   kw: { hoch: [0.07, 0.15, 0.24, 0.33, 0.42, 0.52], hieb: [0.07, 0.16, 0.26, 0.35, 0.43], quer: [0.07, 0.15, 0.24, 0.33, 0.42, 0.52], schwung: [0.07, 0.16, 0.26, 0.35, 0.43] },
   // (die Augen glühen fast sofort auf, dann wächst er langsam weiter; steht er in voller Größe da, bebt er nur noch: look)
   ba: { hoch: [0.08, 0.16, 0.28, 0.44, 0.68, 0.98], hieb: [0.08, 0.17, 0.28, 0.39, 0.5], quer: [0.08, 0.16, 0.28, 0.44, 0.68, 0.98], schwung: [0.08, 0.17, 0.28, 0.39, 0.5] },
+  // (der Mantel ist in einer Viertelsekunde offen: eher sähe man ihn nicht – danach zittert er nur noch vor Freude: look; maehen: der Schlag)
+  al: { hoch: [0.05, 0.1, 0.16, 0.22, 0.28, 0.35], hieb: [0.06, 0.15, 0.32, 0.45, 0.57], quer: [0.05, 0.1, 0.16, 0.22, 0.28, 0.35], schwung: [0.06, 0.16, 0.34, 0.46, 0.58], maehen: [0.06, 0.14, 0.32, 0.45, 0.57] },
 };
 /** Häscher: in dieser Phase von „hieb“ setzt er auf – und so lange sieht er noch dorthin, wohin er gesprungen ist */
 const LANDED = 0.42,
@@ -405,7 +425,7 @@ function step(who: Figur, move: MoveName, t: number): number {
   return n;
 }
 /** So lange reißt ihn ein Treffer herum: den Schützen am längsten, Brecher und Koloss kaum */
-const HURT: Record<string, number> = { sz: 0.26, sl: 0.2, sd: 0.18, gd: 0.22, br: 0.15, gh: 0.22, ko: 0.14, rm: 0.19, sp: 0.2, bl: 0.24, ir: 0.2, ha: 0.2, wi: 0.2, ft: 0.2, bs: 0.2, wg: 0.2, si: 0.16, gn: 0.2, kw: 0.24, ba: 0.2 };
+const HURT: Record<string, number> = { sz: 0.26, sl: 0.2, sd: 0.18, gd: 0.22, br: 0.15, gh: 0.22, ko: 0.14, rm: 0.19, sp: 0.2, bl: 0.24, ir: 0.2, ha: 0.2, wi: 0.2, ft: 0.2, bs: 0.2, wg: 0.2, si: 0.16, gn: 0.2, kw: 0.24, ba: 0.2, al: 0.22 };
 /** Zeit nach dem Schuss, in der es die Flinte noch hochreißt */
 const KICK: Record<string, number> = { br: 0.3, sd: 0.44 };
 /** Brecher: wann beim Durchladen die Hülse springt */
@@ -440,7 +460,10 @@ const BRASS: RGB = [0.95, 0.72, 0.3],
   TEAR: RGB = [0.5, 0.72, 1],
   CRAPE: RGB = [0.14, 0.12, 0.2],
   PETAL: RGB = [0.5, 0.26, 0.29],
-  RUBBLE: RGB = [0.58, 0.57, 0.54];
+  RUBBLE: RGB = [0.58, 0.57, 0.54],
+  STARLIT: RGB = [0.8, 0.88, 1],
+  WOOLLY: RGB = [0.66, 0.74, 0.86],
+  DUSK: RGB = [0.3, 0.17, 0.52];
 /** Blut auf dem Boden: dunkel, nicht leuchtend wie das der Brut */
 export const STAIN: RGB = [0.2, 0.012, 0.014];
 /** ... und vom Feuerteufel bleibt nur Ruß */
@@ -449,6 +472,8 @@ export const SOOT: RGB = [0.055, 0.045, 0.04];
 export const GRIT: RGB = [0.17, 0.12, 0.08];
 /** ... und vom Klageweib, in dem nichts mehr war als Tränen, ein dunkler, nasser Fleck */
 export const WEPT: RGB = [0.03, 0.055, 0.12];
+/** ... und vom Alb, in dem nichts war als schlechte Träume, ein violetter Schatten */
+export const DREAMT: RGB = [0.075, 0.03, 0.13];
 /** Mehr Licht nimmt er nicht an: neben Mündungsfeuer und Explosionen bliebe sonst nur ein weißer Umriss. */
 const BRIGHT = 1.12;
 export function calm(l: [number, number, number]): void {
@@ -527,6 +552,17 @@ const BARED = 1.15,
 const FREED = 0.95,
   WEND = 5,
   SCRAPE = 0.6;
+/** Alb: so lange fasst er sich an den Kopf, wenn ihm die Mütze davonfliegt; ab diesem Winkel (Bogenmaß) zwischen seinem Weg und dem Spieler wendet er ihm den Rücken; so weit hört man seinen Wecker; und erst so viel Schleier liegt auf ihm, wenn er sich in den Mantel schlägt */
+const HATLESS = 0.8,
+  BACKS = 1.75,
+  /** ... so weit wendet er sich zur Seite, wenn er mit einer Schulter voran auf ihn zuschleicht, und wenn er zugeschlagen hat */
+  SIDLE = 1.12,
+  TURNED = 1.5,
+  TICKING = 6,
+  VEILING = 0.05;
+/** ... und ticken drei Wecker, dann nicht im selben Augenblick */
+const TICK_GAP = 0.09;
+let ticked = 0;
 /** ... und scharren zwei Haken, dann nicht im selben Augenblick */
 const TRAWL_GAP = 0.2;
 let trawled = 0;
@@ -599,7 +635,8 @@ export function animate(g: Game, e: Enemy, dt: number): void {
     butcher = e.type === 'flayer',
     monk = e.type === 'ringer',
     widow = e.type === 'banshee',
-    snake = e.type === 'basilisk';
+    snake = e.type === 'basilisk',
+    mare = e.type === 'alb';
   f.hurtT = Math.max(0, f.hurtT - dt);
   // (der Blähling blinkt, wenn er sich aufbläht: das ist kein Treffer)
   if (e.flash > f.flash + 0.05 && !(bloat && e.state === S_WINDUP)) {
@@ -638,6 +675,8 @@ export function animate(g: Game, e: Enemy, dt: number): void {
         g.sfx.play(bones(g.volAt(e.x, e.z)));
         if (!f.bare) g.sfx.play(shutters(g.volAt(e.x, e.z)));
       }
+      // (er faucht: ai/alb.ts – und der Mantel fliegt auf, oder er wetzt hinter dem Rücken die Krallen)
+      else if (mare) g.sfx.play((blow(f) === 2 ? knives : unfold)(g.volAt(e.x, e.z)));
     }
     if (f.was === S_WINDUP && e.state === S_RECOVER && !gunner && !dandy && !stony) {
       if (e.type === 'merc' && e.act === 1) f.cue = 0;
@@ -663,6 +702,8 @@ export function animate(g: Game, e: Enemy, dt: number): void {
       else if (snake) {
         if (e.act === 0 && !f.bare) g.sfx.play(clapShut(g.volAt(e.x, e.z)));
       }
+      // (die Umarmung des Albs: der Mantel schlägt zusammen)
+      else if (mare && blow(f) === 1) g.sfx.play(clasp(g.volAt(e.x, e.z)));
       // (das Rippenmaul macht seinen Lärm selbst, wenn es speit: ai/maw.ts – und das Klageweib schreit: ai/banshee.ts)
       else if (!widow && (!(maw || butcher) || e.act === 0)) g.sfx.swing(g.volAt(e.x, e.z), e.type === 'heavy' || brute || butcher);
       if (brute) g.sfx.play(slam(g.volAt(e.x, e.z)));
@@ -683,8 +724,8 @@ export function animate(g: Game, e: Enemy, dt: number): void {
     smoke(g, e, dt);
   }
 
-  // die Hälfte seines Lebens ist hin: dem Ghul fehlt der linke Arm, dem Rippenmaul ein Horn, dem Koloss ein Reifen, dem Speier der linke Flügel, dem Blähling der Spund, dem Häscher der Maulkorb, dem Feuerteufel das Ende seines Pfahls, dem Schinder der Balg, dem Glöckner das Dach über dem Kopf, dem Klageweib der Schleier, dem Basilisken das Eisen vor den Augen
-  if (!f.bare && (ghoul || brute || maw || stony || bloat || hound || fiend || butcher || monk || widow || snake) && e.hp <= e.maxHp / 2) {
+  // die Hälfte seines Lebens ist hin: dem Ghul fehlt der linke Arm, dem Rippenmaul ein Horn, dem Koloss ein Reifen, dem Speier der linke Flügel, dem Blähling der Spund, dem Häscher der Maulkorb, dem Feuerteufel das Ende seines Pfahls, dem Schinder der Balg, dem Glöckner das Dach über dem Kopf, dem Klageweib der Schleier, dem Basilisken das Eisen vor den Augen, dem Alb die Schlafmütze
+  if (!f.bare && (ghoul || brute || maw || stony || bloat || hound || fiend || butcher || monk || widow || snake || mare) && e.hp <= e.maxHp / 2) {
     f.bare = true;
     // (unter „Morsch“ kommen sie schon so aus dem Licht: da fliegt nichts mehr)
     if (ghoul && e.flash > 0) g.gang.bodies.push(maim(g, e));
@@ -697,12 +738,13 @@ export function animate(g: Game, e: Enemy, dt: number): void {
     if (monk && e.flash > 0) g.gang.bodies.push(cave(g, e));
     if (widow && e.flash > 0) g.gang.bodies.push(bareFace(g, e));
     if (snake && e.flash > 0) g.gang.bodies.push(unblind(g, e));
+    if (mare && e.flash > 0) g.gang.bodies.push(rouse(g, e));
   }
   if (bat) feast(g, e, dt);
   if (butcher) hoist(g, e, dt);
-  if ((monk || widow || snake) && f.rump >= 0) {
+  if ((monk || widow || snake || mare) && f.rump >= 0) {
     f.rump += dt;
-    if (f.rump > (widow ? BARED : snake ? FREED : STUCK) || e.state !== S_CHASE) f.rump = -1;
+    if (f.rump > (widow ? BARED : snake ? FREED : mare ? HATLESS : STUCK) || e.state !== S_CHASE) f.rump = -1;
   }
   if (knight) {
     if (!f.bare && e.lives === 0 && e.state !== S_DOWN) {
@@ -819,6 +861,35 @@ export function animate(g: Game, e: Enemy, dt: number): void {
   else if (snake && e.state === S_RECOVER) {
     speed = 5;
     want = foe + (e.act === 1 && f.blows & 1 ? (SLANT * Math.PI) / 180 : e.act === 0 || e.t < 0.2 ? 0 : dice(e.seed, f.blows) < 0.5 ? ASKEW : -ASKEW);
+  }
+  // (der Alb schleicht mit dem Leib dorthin, wohin er will, und lässt den Spieler nicht aus den Augen. Hat man ihn gesehen und wieder verloren, schlägt er sich in seinen Mantel: einmal herum, und er ist weg)
+  else if (mare && e.state === S_CHASE) {
+    speed = 9;
+    if (f.pace > 0.35 && d > 1e-4) {
+      want = Math.atan2(mz, mx);
+      // (geradewegs auf den Spieler zu geht er nie: mal schiebt er die eine Schulter vor, mal die andere – der Mantel ist immer dazwischen)
+      if (e.veil > 0.5 && Math.abs(angDiff(foe, want)) < SIDELONG) {
+        const c = dice(e.seed, Math.floor(g.time * 0.7 + e.seed * 3));
+        want = foe + (c < 0.4 ? SIDLE : c < 0.8 ? -SIDLE : 0);
+        speed = 5;
+      }
+    }
+    if (e.veil < 0.02) f.glee = true;
+    else if (f.glee && e.veil > VEILING) {
+      f.glee = false;
+      if (f.whirl < 0 && f.hurtT <= 0 && f.rump < 0) {
+        f.whirl = 0;
+        f.from = f.yaw;
+        f.sweep = (((want - f.yaw) % TURN) + TURN) % TURN;
+        while (f.sweep < WHIRL_MIN) f.sweep += TURN;
+        g.sfx.play(enfold(g.volAt(e.x, e.z)));
+      }
+    }
+  }
+  // (hat er zugeschlagen, dreht er sich weg: er will schon wieder verschwinden)
+  else if (mare && e.state === S_RECOVER && e.t > 0.16) {
+    speed = 4.2;
+    want = foe + (dice(e.seed, f.blows) < 0.5 ? TURNED : -TURNED);
   }
   // (der Schinder sitzt: so schnell dreht er sich nicht um)
   else if (butcher && f.rump >= 0) speed = 1.2;
@@ -967,6 +1038,27 @@ export function animate(g: Game, e: Enemy, dt: number): void {
     f.ph += dt * (SWAY + SWAY_PACE * f.pace);
     const beat = Math.floor(f.ph);
     if (beat !== Math.floor(ph) && e.state === S_CHASE && f.rump < 0 && dice(e.seed, beat) < SOBS) g.sfx.play(sob(g.volAt(e.x, e.z)));
+  } else if (mare) {
+    // solange ihn keiner sieht, schleicht er auf Zehenspitzen – ertappt rennt er los. Will er in den Rücken des Spielers, zieht er den Mantel zwischen sich und ihn
+    const off = angDiff(foe, f.yaw),
+      wide = Math.abs(off);
+    f.gait =
+      f.whirl >= 0 ? 'wirbel'
+      : f.pace < ADRIFT ? ''
+      : e.veil < 0.5 && wide < BACKS ? 'rennen'
+      : wide > (f.gait === 'flucht' ? BACKS - 0.2 : BACKS) ? 'flucht'
+      : wide > (f.gait === 'seit' ? SIDELONG - 0.2 : SIDELONG) ? 'seit'
+      : 'gehen';
+    if (f.gait === 'flucht' || f.gait === 'seit') f.turns = off < 0 ? 0 : 1;
+    f.ph += d / ((f.gait && who.stride[f.gait]) || 1);
+    // der gestohlene Wecker tickt: zwei Schläge in der Sekunde, Schritt hin oder her
+    const gap = Math.hypot(e.x - g.x, e.z - g.z);
+    const beat = Math.floor((g.time + e.seed) * 2.6);
+    if (gap < TICKING && beat !== f.cue && Math.abs(g.time - ticked) > TICK_GAP) {
+      ticked = g.time;
+      g.sfx.play(tick((1 - gap / TICKING) * 0.8, (beat & 1) === 1));
+    }
+    f.cue = beat;
   } else if (monk || snake) {
     // er hält Abstand: im Bogen um den Spieler schlurft er seitwärts, kommt der zu nah, rennt er davon und schaut über die Schulter zurück (der Basilisk gleitet, und er schaut über den eigenen Rücken)
     const off = angDiff(foe, f.yaw),
@@ -1196,6 +1288,23 @@ function unblind(g: Game, e: Enemy): Body {
   }
   g.sfx.play(rivets(g.volAt(e.x, e.z)));
   return { who: BASILISK, x: e.x, y: e.y, z: e.z, vx: 0, vz: 0, yaw: f.yaw, move: 'hut', t: 0, seed: e.seed, down: false, end: IRON_LIE };
+}
+
+/** Dem Alb fliegt die Mütze vom Kopf, und darunter sind lauter Augen, die noch nie geschlafen haben. */
+function rouse(g: Game, e: Enemy): Body {
+  const f = figureOf(e);
+  f.whirl = -1;
+  if (e.state === S_CHASE) {
+    f.hurtT = 0;
+    f.rump = 0;
+  }
+  for (let i = 0; i < 18; i++) {
+    const a = i * 2.4 + e.seed,
+      v = 0.6 + 1.3 * dice(e.seed, i + 20);
+    g.parts.spawn(e.x + Math.cos(a) * 0.08, e.y + 1.05, e.z + Math.sin(a) * 0.08, Math.cos(a) * v, 0.8 + 1.6 * dice(e.seed, i + 40), Math.sin(a) * v, 0.7, i % 3 ? 0.028 : 0.04, i % 3 === 0 ? STARLIT : i % 3 === 1 ? WOOLLY : DUSK, i % 3 === 0 ? 1.5 : 4, i % 3 === 0 ? 1 : 0);
+  }
+  g.sfx.play(wideAwake(g.volAt(e.x, e.z)));
+  return { who: ALB, x: e.x, y: e.y, z: e.z, vx: 0, vz: 0, yaw: f.yaw, move: 'hut', t: 0, seed: e.seed, down: false, end: CAP_LIE };
 }
 
 /** Hat er die Flinte im Anschlag (oder lädt sie gerade)? */
@@ -1507,7 +1616,7 @@ export function fall(g: Game, e: Enemy, torn = false): Body {
   else if (e.blown && f.was !== S_DOWN) {
     move = 'todX';
     yaw = back;
-    push = e.type === 'heavy' || e.type === 'brute' ? 3 : e.type === 'merc' || e.type === 'maw' ? 4.4 : e.type === 'spitter' ? 2.4 : e.type === 'bloater' ? 2 : e.type === 'skull' ? 2.6 : e.type === 'leaper' ? 4.4 : e.type === 'pyro' || e.type === 'revenant' ? 2.4 : e.type === 'flayer' || e.type === 'ringer' || e.type === 'banshee' ? 1.2 : e.type === 'basilisk' ? 0.8 : 5.2;
+    push = e.type === 'heavy' || e.type === 'brute' ? 3 : e.type === 'merc' || e.type === 'maw' ? 4.4 : e.type === 'spitter' ? 2.4 : e.type === 'bloater' ? 2 : e.type === 'skull' ? 2.6 : e.type === 'leaper' ? 4.4 : e.type === 'pyro' || e.type === 'revenant' ? 2.4 : e.type === 'flayer' || e.type === 'ringer' || e.type === 'banshee' ? 1.2 : e.type === 'basilisk' ? 0.8 : e.type === 'alb' ? 1.6 : 5.2;
     // (der Maulkorb fliegt für sich)
     if (e.type === 'leaper' && !f.bare) g.gang.bodies.push(unbox(g, e));
   } else if (e.type === 'spitter') {
@@ -1638,6 +1747,23 @@ export function fall(g: Game, e: Enemy, torn = false): Body {
       push = clamp((Math.hypot(g.x - e.x, g.z - e.z) - 2) * 1.3, 0, 1.5);
     } else push = move === 'todR' ? 0.5 : 0;
     g.sfx.play((move === 'todM' ? petrify : lastHiss)(g.volAt(e.x, e.z)));
+  } else if (e.type === 'alb') {
+    // im Ausholen erwischt, klingelt der Wecker, und er vergeht wie ein Traum: zuletzt bleibt sein Grinsen in der Luft stehen. Im Schleichen tritt er
+    // sich auf den Saum und fällt in seinen eigenen Mantel; sonst liegt er auf den Sternen, deckt sich zu – oder in dem Mantel steckt auf einmal keiner mehr
+    const sneaking = (e.veil > 0.2 || f.gait === 'gehen' || f.gait === 'seit' || f.gait === 'flucht') && f.was === S_CHASE;
+    if (f.was === S_WINDUP) move = 'todM';
+    else if (e.burn > 0) move = 'todD';
+    else if (f.gait === 'wirbel' && f.was === S_CHASE) move = 'todD';
+    else if (sneaking) move = r < 0.6 ? 'todS' : r < 0.8 ? 'todD' : 'todK';
+    else if (ahead > 0.35) move = r < 0.5 ? 'todK' : r < 0.8 ? 'todS' : 'todD';
+    else move = r < 0.36 ? 'todR' : r < 0.64 ? 'todK' : r < 0.84 ? 'todD' : 'todS';
+    if (move === 'todR') yaw = back + (dice(e.seed, 8) < 0.5 ? 0.6 : -0.6);
+    // (den Rücken deckt er sich nicht zu: der Mond auf der Decke liegt auf seiner Vorderseite)
+    if (move === 'todK' || move === 'todM') yaw = Math.atan2(g.z - e.z, g.x - e.x);
+    push = move === 'todR' ? 0.8 : move === 'todD' ? 0.5 : 0;
+    const vol = g.volAt(e.x, e.z);
+    if (move === 'todM' || move === 'todD') g.sfx.play(alarm(vol, move === 'todM' ? 1.05 : 0.85));
+    if (move !== 'todM') g.sfx.play((move === 'todS' ? plummet : move === 'todK' ? yawn : slump)(vol));
   } else if (e.type === 'merc') {
     // er geht nicht gern: meist sackt er auf ein Knie und hält sich noch an der Flinte fest
     move = e.burn > 0 ? 'todK' : ahead > 0.35 ? (r < 0.6 ? 'todK' : 'todD') : r < 0.42 ? 'todK' : r < 0.78 ? 'todR' : 'todD';
@@ -1708,7 +1834,7 @@ export function fall(g: Game, e: Enemy, torn = false): Body {
     if (move === 'todR') yaw = back;
     push = move === 'todK' ? 0.6 : 2.4;
   } else move = r < 0.6 ? 'todD' : 'todR';
-  return { who, x: e.x, y: e.y + (e.type === 'leaper' && move !== 'todX' ? arc(e, f.was) : 0), z: e.z, vx: kx * push, vz: kz * push, yaw, move, t: low ? (e.type === 'flayer' ? 0.36 : 0.1) : 0, seed: e.seed, down: false, worn: f.bare && !e.def.human, end: e.type === 'skull' ? (move === 'todX' && !e.blown ? BITE_LIE : WISP_LIE) : e.type === 'grunt' || e.type === 'spitter' || e.type === 'bloater' || e.type === 'leaper' || e.type === 'pyro' || e.type === 'revenant' ? GHOUL_LIE : e.type === 'imp' ? (Math.hypot(e.x - g.x, e.z - g.z) < 1.8 ? UNDERFOOT : IMP_LIE) : e.type === 'ringer' ? ROOF_LIE : e.type === 'banshee' ? (move === 'todS' || move === 'todM' ? TEAR_LIE : GOWN_LIE) : e.type === 'basilisk' ? SNAKE_LIE : undefined };
+  return { who, x: e.x, y: e.y + (e.type === 'leaper' && move !== 'todX' ? arc(e, f.was) : 0), z: e.z, vx: kx * push, vz: kz * push, yaw, move, t: low ? (e.type === 'flayer' ? 0.36 : 0.1) : 0, seed: e.seed, down: false, worn: f.bare && !e.def.human, end: e.type === 'skull' ? (move === 'todX' && !e.blown ? BITE_LIE : WISP_LIE) : e.type === 'grunt' || e.type === 'spitter' || e.type === 'bloater' || e.type === 'leaper' || e.type === 'pyro' || e.type === 'revenant' ? GHOUL_LIE : e.type === 'imp' ? (Math.hypot(e.x - g.x, e.z - g.z) < 1.8 ? UNDERFOOT : IMP_LIE) : e.type === 'ringer' ? ROOF_LIE : e.type === 'banshee' ? (move === 'todS' || move === 'todM' ? TEAR_LIE : GOWN_LIE) : e.type === 'basilisk' ? SNAKE_LIE : e.type === 'alb' ? (move === 'todM' || move === 'todS' ? GONE_LIE : DREAM_LIE) : undefined };
 }
 
 /** Die Blutschwinge fällt vom Himmel. kx, kz = Richtung des Schlags, ahead = kam er von hinten (> 0)? */
@@ -1868,6 +1994,17 @@ export function stir(g: Game, bodies: Body[], dt: number): void {
           v = (bursts ? 0.5 : 0.4) + 0.9 * dice(b.seed, k + 50);
         g.parts.spawn(x + Math.cos(a) * 0.14, b.y + (bursts ? 0.3 + 0.9 * dice(b.seed, k) : 0.05), z + Math.sin(a) * 0.14, Math.cos(a) * v, 0.5 + 1.3 * dice(b.seed, k + 70), Math.sin(a) * v, bursts ? 0.8 : 0.5, k % 4 ? 0.038 : 0.06, bursts ? (k % 5 === 0 ? DIRT : RUBBLE) : k % 2 ? GORE : MARROW, 7, 0.3);
       }
+    } else if (b.who === ALB && F.stone && !b.rang && b.t * F.fps >= F.stone[0]) {
+      // der Wecker schlägt auf – oder unter ihm tut sich der Mantel auf, oder er ist fort: dann stieben Sterne
+      b.rang = true;
+      const vol = g.volAt(b.x, b.z);
+      if (b.move !== 'todS') g.sfx.play((b.move === 'todD' ? clunk : evaporate)(vol));
+      for (let k = 0; k < (b.move === 'todD' ? 5 : 20); k++) {
+        const a = k * 2.4 + b.seed,
+          v = 0.3 + 0.7 * dice(b.seed, k + 50),
+          up = b.move === 'todM' ? 0.2 + 1.1 * dice(b.seed, k) : 0.06;
+        g.parts.spawn(b.x + Math.cos(a) * 0.22, b.y + up, b.z + Math.sin(a) * 0.22, Math.cos(a) * v, 0.3 + 0.9 * dice(b.seed, k + 70), Math.sin(a) * v, 0.9, k % 3 ? 0.024 : 0.036, k % 3 ? STARLIT : DUSK, k % 3 ? 0.6 : -0.3, k % 3 ? 1 : 0);
+      }
     } else if (F.stone && !b.rang && b.t * F.fps >= F.stone[0]) {
       // der Grabstein des Kolosses (der Kopf des Speiers) schlägt auf: es staubt, wo er landet
       b.rang = true;
@@ -1896,6 +2033,7 @@ export function stir(g: Game, bodies: Body[], dt: number): void {
           debris(g, b, 14);
         } else if (b.who === KLAGEWEIB) g.sfx.play(drape(g.volAt(b.x, b.z) * 0.3));
         else if (b.who === BASILISK) g.sfx.play(clank(g.volAt(b.x, b.z) * 0.55));
+        else if (b.who === ALB) g.sfx.play(slump(g.volAt(b.x, b.z) * 0.4));
         continue;
       }
       // (fällt der Brecher, ein Koloss oder ein Schinder, bebt der Boden)
@@ -1975,6 +2113,17 @@ export function stir(g: Game, bodies: Body[], dt: number): void {
           const a = k * 2.4 + b.seed,
             v = 0.5 + 0.8 * dice(b.seed, k + 50);
           g.parts.spawn(b.x + Math.cos(a) * 0.3, b.y + 0.05, b.z + Math.sin(a) * 0.3, Math.cos(a) * v, 0.5 + 0.9 * dice(b.seed, k + 70), Math.sin(a) * v, 0.5, 0.04, stone ? RUBBLE : k % 3 ? DIRT : GORE, 5, 0.2);
+        }
+        continue;
+      } else if (b.who === ALB) {
+        // dürres Gebein in viel Stoff: es klappert kaum. Nur das Gebiss, das zuletzt herunterfällt, hört man bis in die Ecken
+        g.sfx.play((b.move === 'todM' ? dentures : slump)(vol * (b.move === 'todS' ? 0.4 : 1)));
+        if (b.move === 'todX' || b.move === 'todK') g.sfx.play(clunk(vol * 0.8));
+        if (b.move === 'todM' || b.move === 'todS') continue;
+        for (let k = 0; k < 12; k++) {
+          const a = k * 2.4 + b.seed,
+            v = 0.4 + 0.8 * dice(b.seed, k + 50);
+          g.parts.spawn(b.x + Math.cos(a) * 0.2, b.y + 0.05, b.z + Math.sin(a) * 0.2, Math.cos(a) * v, 0.5 + 0.9 * dice(b.seed, k + 70), Math.sin(a) * v, 0.6, 0.034, k % 3 === 0 ? STARLIT : k % 3 === 1 ? DUSK : DIRT, 3, k % 3 === 0 ? 1 : 0);
         }
         continue;
       } else if (b.who === BLAEHLING) g.sfx.play(splat(vol));
@@ -2220,6 +2369,25 @@ export function look(r: Renderer, cam: Camera, e: Enemy, time: number, rx: numbe
     // das Eisen ist ab
     move = 'toben';
     n = Math.min(7, Math.floor((f.rump / FREED) * 8));
+  } else if (e.type === 'alb' && (e.state === S_WINDUP || e.state === S_RECOVER) && e.daze <= 0) {
+    // er zeigt sich: hoch aufgerichtet, mit ausgebreitetem Mantel – oder er lockt mit einer Hand und schlägt mit der anderen, die man nicht sieht
+    const b = blow(f);
+    if (e.state === S_WINDUP) {
+      move = b === 0 ? 'hoch' : b === 1 ? 'quer' : 'maehen';
+      n = step(who, b === 1 ? 'quer' : 'hoch', e.mark === 'haste' || e.frenzy > 0 ? e.t / 0.7 : e.t);
+      if (n > 5) n = 6 + (Math.floor(time * 24) & 1);
+    } else {
+      move = b === 0 ? 'hieb' : b === 1 ? 'schwung' : 'maehen';
+      n = step(who, move, e.t) + (b === 2 ? 8 : 0);
+    }
+  } else if (e.type === 'alb' && e.daze > 0) {
+    // geblendet: er hält sich die Hände vors Gesicht und blinzelt hindurch
+    move = 'taumel';
+    n = Math.floor(time * 7 + e.seed * 3) & 7;
+  } else if (e.type === 'alb' && f.rump >= 0) {
+    // die Mütze ist fort
+    move = 'toben';
+    n = Math.min(7, Math.floor((f.rump / HATLESS) * 8));
   } else if (e.type === 'gunner' && e.fuse > 0) {
     move = 'feuer';
     n = f.shots % 3;
@@ -2246,7 +2414,7 @@ export function look(r: Renderer, cam: Camera, e: Enemy, time: number, rx: numbe
   } else if (e.state === S_SPAWN || f.gait) {
     move = f.gait || 'rennen';
     n = Math.floor((f.gait ? f.ph : time * 1.5) * 8) & 7;
-    if ((e.type === 'leaper' || e.type === 'pyro' || e.type === 'revenant' || e.type === 'flayer' || e.type === 'ringer' || e.type === 'banshee' || e.type === 'basilisk') && (move === 'seit' || move === 'flucht')) n += 8 * f.turns;
+    if ((e.type === 'leaper' || e.type === 'pyro' || e.type === 'revenant' || e.type === 'flayer' || e.type === 'ringer' || e.type === 'banshee' || e.type === 'basilisk' || e.type === 'alb') && (move === 'seit' || move === 'flucht')) n += 8 * f.turns;
     if (move === 'wirbel') n = Math.min(who.length(move) - 1, Math.floor((Math.max(0, f.whirl) / WHIRL) * who.length(move)));
   } else if (e.type === 'revenant') {
     // er lauert: er wiegt sich, und ab und zu hebt er die Klinge
@@ -2270,6 +2438,13 @@ export function look(r: Renderer, cam: Camera, e: Enemy, time: number, rx: numbe
     const c = (time * 0.23 + e.seed) % 1;
     move = c < 0.55 ? 'wache' : 'bereit';
     n = c < 0.55 ? [0, 1, 2, 3, 4, 0, 1, 2, 5, 5, 4][Math.floor((c / 0.55) * 11)] : Math.floor(c * 22) & 3;
+  } else if (e.type === 'alb') {
+    // er hockt da und wippt, zieht den Wecker auf und horcht daran – oder er steht über einem, und die Finger trommeln auf Luft
+    const c = (time * 0.17 + e.seed) % 1;
+    // (steht er schon vor einem, hockt er sich nicht mehr hin)
+    const near = Math.hypot(e.x - cam.x, e.z - cam.z) < 2.6;
+    move = c < 0.7 && !near ? 'wache' : 'bereit';
+    n = move === 'wache' ? [0, 1, 2, 3, 0, 1, 2, 3, 4, 4, 5, 5, 5][Math.floor((c / 0.7) * 13)] : Math.floor(time * 6 + e.seed) & 3;
   } else if (e.type === 'pyro') {
     // er hat nichts zu tun und jongliert
     n = juggling(time, e.seed);
@@ -2352,7 +2527,7 @@ export function drawBodies(r: Renderer, cam: Camera, bodies: Body[], rx: number,
     const end = b.end ?? LIE;
     let alpha = b.t < end ? 1 : Math.max(0, 1 - (b.t - end) / FADE);
     // (in den Arenen liegt der Boden voll, und auf ihm steht, was man sehen muss: direkt vor den Füßen scheint er durch)
-    if (b.who === GHUL || b.who === KOLOSS || b.who === RIPPENMAUL || b.who === SPEIER || b.who === BLAEHLING || b.who === IRRLICHT || b.who === HAESCHER || b.who === WICHT || b.who === FEUERTEUFEL || b.who === BLUTSCHWINGE || b.who === WIEDERGAENGER || b.who === SCHINDER || b.who === GLOECKNER || b.who === KLAGEWEIB || b.who === BASILISK) alpha *= clamp((Math.hypot(b.x - cam.x, b.z - cam.z) - 0.5) / 1.8, 0.22, 1);
+    if (b.who === GHUL || b.who === KOLOSS || b.who === RIPPENMAUL || b.who === SPEIER || b.who === BLAEHLING || b.who === IRRLICHT || b.who === HAESCHER || b.who === WICHT || b.who === FEUERTEUFEL || b.who === BLUTSCHWINGE || b.who === WIEDERGAENGER || b.who === SCHINDER || b.who === GLOECKNER || b.who === KLAGEWEIB || b.who === BASILISK || b.who === ALB) alpha *= clamp((Math.hypot(b.x - cam.x, b.z - cam.z) - 0.5) / 1.8, 0.22, 1);
     r.lights.sample(b.x, b.y + 0.25, b.z, tmpL, 0.2);
     if (b.who === IRRLICHT && F.stone && !b.rang) {
       // solange seine Kerze noch brennt, steht es in ihrem Schein
@@ -2402,16 +2577,23 @@ export function drawBodies(r: Renderer, cam: Camera, bodies: Body[], rx: number,
       tmpL[1] += 0.1 * k;
       tmpL[2] += 0.09 * k;
     }
+    if (b.who === ALB) {
+      // violette Haut und schwarzes Tuch auf dunklem Stein: ein Rest vom Sternenlicht – und der Himmel, in den er gefallen ist, leuchtet, bis er sich schließt
+      const k = b.move === 'hut' ? 0.3 : b.move === 'todS' ? 1 : 0.45 + 0.55 * Math.max(0, 1 - b.t * 0.7);
+      tmpL[0] += 0.17 * k;
+      tmpL[1] += 0.17 * k;
+      tmpL[2] += 0.25 * k;
+    }
     calm(tmpL);
     const hat = b.move === 'hut';
     // (vom Irrlicht bleibt nur dort ein Fleck, wo die Kerze noch brennt: das Wachs läuft an ihm herunter)
     // (und wo ein Wicht sich eingräbt, liegt nur Erde; der Wiedergänger hat schon lange kein Blut mehr)
-    if (b.down && !hat && (b.who !== IRRLICHT || F.stone) && !(b.who === WICHT && b.move === 'todK') && b.who !== WIEDERGAENGER && !((b.who === KLAGEWEIB || b.who === BASILISK) && b.move === 'todM')) {
+    if (b.down && !hat && (b.who !== IRRLICHT || F.stone) && !(b.who === WICHT && b.move === 'todK') && b.who !== WIEDERGAENGER && !((b.who === KLAGEWEIB || b.who === BASILISK) && b.move === 'todM') && !(b.who === ALB && (b.move === 'todM' || b.move === 'todS' || b.move === 'todD'))) {
       // die Lache wächst erst schnell, dann immer langsamer
       const k = 1 - Math.exp(-(b.t - F.hit / F.fps) * 0.7);
       const px = b.x + Math.cos(b.yaw) * F.pool,
         pz = b.z + Math.sin(b.yaw) * F.pool;
-      const pool = b.who === SPEIER ? poolSprite(r, Math.floor(b.seed * 7) % 2, SLIME, 'galle') : b.who === BLAEHLING || b.who === FEUERTEUFEL ? poolSprite(r, Math.floor(b.seed * 7) % 2, SCORCH, 'brand') : b.who === IRRLICHT ? poolSprite(r, Math.floor(b.seed * 7) % 2, WAX, 'wachs') : b.who === KLAGEWEIB ? poolSprite(r, Math.floor(b.seed * 7) % 2, TEARS, 'traenen') : poolSprite(r, Math.floor(b.seed * 7) % 2);
+      const pool = b.who === SPEIER ? poolSprite(r, Math.floor(b.seed * 7) % 2, SLIME, 'galle') : b.who === BLAEHLING || b.who === FEUERTEUFEL ? poolSprite(r, Math.floor(b.seed * 7) % 2, SCORCH, 'brand') : b.who === IRRLICHT ? poolSprite(r, Math.floor(b.seed * 7) % 2, WAX, 'wachs') : b.who === KLAGEWEIB ? poolSprite(r, Math.floor(b.seed * 7) % 2, TEARS, 'traenen') : b.who === ALB ? poolSprite(r, Math.floor(b.seed * 7) % 2, DREAMS, 'traum') : poolSprite(r, Math.floor(b.seed * 7) % 2);
       if (pool) r.decals.floorQuad(pool, px, b.y + 0.016, pz, (0.25 + 1.05 * k) * (b.who === IRRLICHT ? 0.75 : big), b.seed, tmpL, WHITE, alpha, 0);
     }
     // (der Hut landet ein Stück hinter der Stelle, an der er aufflog)
@@ -2449,15 +2631,16 @@ const CHAIN: Record<string, Partial<Record<MoveName, [MoveName, number][]>>> = {
   gn: { hoch: [['hoch', 0.8], ['hieb', 0.5], ['bereit', 1]], quer: [['quer', 0.8], ['schwung', 0.5], ['bereit', 1]] },
   kw: { hoch: [['hoch', 0.8], ['hieb', 0.5], ['bereit', 1]], quer: [['quer', 0.8], ['schwung', 0.5], ['bereit', 1]] },
   ba: { hoch: [['hoch', 1.4], ['hieb', 0.6], ['bereit', 1]], quer: [['quer', 1.4], ['schwung', 0.6], ['bereit', 1]] },
+  al: { hoch: [['hoch', 0.5], ['hieb', 0.7], ['bereit', 1]], quer: [['quer', 0.5], ['schwung', 0.7], ['bereit', 1]] },
 };
 
-/** Im Zoo (?zoo=schuetze, schlaeger, soeldner, gardist, brecher, ghul, koloss, rippenmaul, speier, blaehling, irrlicht, haescher, wicht, feuerteufel, blutschwinge, wiedergaenger, schinder, gloeckner, klageweib, basilisk): führt eine Bewegung in Schleife vor und dreht sich dabei langsam. */
+/** Im Zoo (?zoo=schuetze, schlaeger, soeldner, gardist, brecher, ghul, koloss, rippenmaul, speier, blaehling, irrlicht, haescher, wicht, feuerteufel, blutschwinge, wiedergaenger, schinder, gloeckner, klageweib, basilisk, alb): führt eine Bewegung in Schleife vor und dreht sich dabei langsam. */
 function parade(who: Figur, r: Renderer, cam: Camera, e: Enemy, f: Figure, time: number, rx: number, rz: number): Look {
   const m = f.demo as MoveName;
   const toCam = Math.atan2(cam.z - e.z, cam.x - e.x);
   const spin = toCam + (who.dirs(m) === 3 ? 0 : time * 0.5);
-  // (Söldner, Brecher, Ghul, Koloss, Rippenmaul, Speier, Blähling, Häscher, Feuerteufel, Wiedergänger, Schinder, Glöckner, Klageweib und Basilisk sind die halbe Zeit angeschlagen, der Wicht ebenso lang einäugig)
-  const worn = (who === BRECHER || who === SOELDNER || who === GHUL || who === KOLOSS || who === RIPPENMAUL || who === SPEIER || who === BLAEHLING || who === HAESCHER || who === WICHT || who === FEUERTEUFEL || who === BLUTSCHWINGE || who === WIEDERGAENGER || who === SCHINDER || who === GLOECKNER || who === KLAGEWEIB || who === BASILISK) && m !== 'wache' && m !== 'gehen' && Math.floor((time + e.seed) / 4.4) % 2 === 1;
+  // (Söldner, Brecher, Ghul, Koloss, Rippenmaul, Speier, Blähling, Häscher, Feuerteufel, Wiedergänger, Schinder, Glöckner, Klageweib, Basilisk und Alb sind die halbe Zeit angeschlagen, der Wicht ebenso lang einäugig)
+  const worn = (who === BRECHER || who === SOELDNER || who === GHUL || who === KOLOSS || who === RIPPENMAUL || who === SPEIER || who === BLAEHLING || who === HAESCHER || who === WICHT || who === FEUERTEUFEL || who === BLUTSCHWINGE || who === WIEDERGAENGER || who === SCHINDER || who === GLOECKNER || who === KLAGEWEIB || who === BASILISK || who === ALB) && m !== 'wache' && m !== 'gehen' && Math.floor((time + e.seed) / 4.4) % 2 === 1;
   const show = (move: MoveName, n: number, yaw = spin): Look => pick(who, r, cam, e.x, e.z, yaw, move, n, rx, rz, worn);
   if (who === GLOECKNER && (m === 'hoch' || m === 'quer' || m === 'taumel')) {
     // (am Seil läutet er mit Dach, mit dem Klöppel ohne; und die Glocke fällt ihm nur auf den Kopf, wenn das Dach weg ist)
@@ -2485,6 +2668,15 @@ function parade(who: Figur, r: Renderer, cam: Camera, e: Enemy, f: Figure, time:
     const sways = Math.floor(time * 5) & 3;
     if (m === 'wirbel') return k < 1 ? show(m, Math.floor(k * 8), toCam + TURN * k * k * (3 - 2 * k)) : show('bereit', sways, toCam);
     return pick(who, r, cam, e.x, e.z, spin, k < 1 ? m : 'bereit', k < 1 ? Math.floor(k * 8) : sways, rx, rz, m === 'toben');
+  }
+  if (who === ALB && (m === 'taumel' || m === 'toben' || m === 'wirbel' || m === 'maehen')) {
+    // (die Mütze fliegt ihm nur einmal weg; hat er sich eingewickelt, schleicht er weiter; von unten schlägt er erst nach einer halben Sekunde)
+    const c = (time + e.seed) % 2,
+      k = c / (m === 'toben' ? HATLESS : WHIRL);
+    if (m === 'taumel') return show(m, Math.floor(time * 7) & 7);
+    if (m === 'maehen') return c < 0.5 ? show(m, Math.min(7, step(who, 'hoch', c)), toCam) : c < 1.2 ? show(m, 8 + step(who, m, c - 0.5), toCam) : show('bereit', Math.floor(c * 6) & 3, toCam);
+    if (m === 'wirbel') return k < 1 ? show(m, Math.floor(k * 8), toCam + TURN * k * k * (3 - 2 * k)) : show('gehen', Math.floor(c * 16) & 7, toCam);
+    return pick(who, r, cam, e.x, e.z, spin, k < 1 ? m : 'rennen', k < 1 ? Math.floor(k * 8) : Math.floor(time * 13) & 7, rx, rz, true);
   }
   const chain = CHAIN[who.id]?.[m];
   if (chain && who === SCHINDER) {
@@ -2549,10 +2741,10 @@ function parade(who: Figur, r: Renderer, cam: Camera, e: Enemy, f: Figure, time:
     return q > 0.3 ? show('bereit', 0, toCam) : show(m, k * 2 + (q > 0.15 ? 1 : 0), toCam);
   } else if (m === 'wache') n = [0, 1, 2, 3, 0, 1, 2, 3, 4, 4, 4, 0, 5, 5, 5, 0][Math.floor(time * 2.6) & 15];
   else if (who === KLAGEWEIB) n = Math.floor(time * 8) & (m === 'bereit' ? 3 : 7);
-  else if (who === BASILISK && m === 'bereit') n = Math.floor(time * 5) & 3;
+  else if ((who === BASILISK || who === ALB) && m === 'bereit') n = Math.floor(time * 5) & 3;
   else n = Math.floor(time * (m === 'rennen' ? (who === BRECHER ? 9 : who === KOLOSS || who === BLAEHLING || who === SCHINDER ? 10 : who === SOELDNER ? 13.5 : 12.6) : m === 'gehen' ? 10 : 14)) & 7;
   // (der Häscher sieht im Traben mal nach rechts, mal nach links)
-  if ((who === HAESCHER || who === FEUERTEUFEL || who === WIEDERGAENGER || who === SCHINDER || who === GLOECKNER || who === KLAGEWEIB || who === BASILISK) && (m === 'seit' || m === 'flucht')) n += (time + e.seed) % 6 < 3 ? 0 : 8;
+  if ((who === HAESCHER || who === FEUERTEUFEL || who === WIEDERGAENGER || who === SCHINDER || who === GLOECKNER || who === KLAGEWEIB || who === BASILISK || who === ALB) && (m === 'seit' || m === 'flucht')) n += (time + e.seed) % 6 < 3 ? 0 : 8;
   if (m === 'wirbel' && (who === WIEDERGAENGER || who === SCHINDER)) {
     // (einmal herum – der Wiedergänger links, der Schinder rechts –, dann geht es weiter)
     const c = (time + e.seed) % 1.7,
