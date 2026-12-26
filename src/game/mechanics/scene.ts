@@ -10,6 +10,7 @@
 import type { Critter, Footstep } from '../entities';
 import type { PropDef } from '../arena-def';
 import { FOYER } from './foyer';
+import { Newts } from './newts';
 import { Yard } from './yard';
 import type { Game } from '../game';
 import type { Camera, Renderer, RGB } from '../../gfx/renderer';
@@ -79,9 +80,11 @@ export class Scene {
   private radioT = 5;
   /** Raben und Ringe im Wasser (Klosterhof) */
   private readonly yard: Yard;
+  private readonly newts: Newts;
 
   constructor(private readonly g: Game) {
     this.yard = new Yard(g);
+    this.newts = new Newts(g);
   }
 
   /** Stellt auf, was in der Arena lebt: Pinguine, die Gestalt unter dem Eis, das Auge. */
@@ -92,6 +95,7 @@ export class Scene {
     this.chimeCool = new Float32Array(A.lights.length);
     this.eyeProp = A.props.find((p) => p.role === 'eye') ?? null;
     this.yard.init();
+    this.newts.init();
     for (const c of def.critters ?? []) {
       for (let i = 0; i < c.count; i++) {
         // im Kreis um ihren Platz verteilt; wo kein Platz ist, rücken sie zusammen
@@ -200,6 +204,7 @@ export class Scene {
     }
     if (this.critters.length) this.updateCritters(dt);
     this.yard.update(dt);
+    this.newts.update(dt);
     // unter dem Eis des Sees zieht etwas seine Runden: kommt es nah, ächzt das Eis – direkt darüber stiebt der Reif
     if (this.deepPath.length) {
       this.deepS += (A.def.deep?.speed ?? 1.5) * dt;
@@ -585,6 +590,7 @@ export class Scene {
     }
 
     this.yard.draw(r, cam, time, rx, rz);
+    this.newts.draw(r, cam, time, rx, rz);
 
     // ---- die Gestalt unter dem Eis: ein langer Schatten, der sich windet – an seinen Flanken schimmern Lichter
     if (this.deepPath.length) {

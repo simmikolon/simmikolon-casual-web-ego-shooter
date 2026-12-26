@@ -9,6 +9,7 @@ import { hoelleTiles } from './hoelle';
 import { POLISHED, T, TILE } from './ids';
 import { klammTiles } from './klamm';
 import { klosterTiles } from './kloster';
+import { koenigeTiles } from './koenige';
 import { kryptaTiles } from './krypta';
 import { laborTiles } from './labor';
 import { stadtTiles } from './stadt';
@@ -44,6 +45,7 @@ export function buildTiles(): { data: Uint8Array; list: Pix[] } {
   forumTiles(list);
   erdgeschossTiles(list);
   abteiTiles(list);
+  koenigeTiles(list);
 
   for (let i = 0; i < T.COUNT; i++) if (!list[i]) throw new Error('Kachel ' + i + ' fehlt');
   const data = new Uint8Array(T.COUNT * TILE * TILE * 4);

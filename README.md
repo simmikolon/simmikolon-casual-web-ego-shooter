@@ -354,7 +354,7 @@ Wie voll es wird, begrenzen zwei Dinge:
 - **Höchstzahl:** In der Arena ist Platz für 18 Monster zugleich (Novize 15,
   Pilger 17, Märtyrer 21) – in jeder Welle, gleich wie groß ihr Kontingent ist.
   Je weitläufiger die Arena, desto mehr: in der Hölle sind es 40 % mehr als in
-  der engen Frostwarte (bevor deren Tore auftauen), im Klosterhof 14 %. Dort öffnen sich die Pforten auch eher vor einem als im Rücken.
+  der engen Frostwarte (bevor deren Tore auftauen), in Klosterhof und Glutkrypta 12 bis 14 %. Dort öffnen sich die Pforten auch eher vor einem als im Rücken.
   Kleinvieh (Irrlichter, Wichte, Blutschwingen, kleine Gallerte) braucht nur einen
   halben Platz. Das gilt für alles, auch für Rotten und Beschworenes. Die ersten
   Wellen nutzen davon nur einen Teil: Welle 1 gut ein Viertel, Welle 4 gut die
@@ -1017,11 +1017,26 @@ Brunnenhof, und von beiden führt noch eine Treppe auf die Terrasse.
 - Auf Mauern, Gräbern und Standbildern hocken Raben. Sie fliegen auf, wenn ihnen jemand zu
   nahe kommt oder neben ihnen etwas zerplatzt. Dem Kampf tun sie nichts.
 
-**Die Glutkrypta:** Der Altar steht auf einer Insel unter offenem Himmel,
-ringsum ein Graben voller Glut. Vier Glutfälle speisen Rinnen, die den
-Gewölbering in vier Räume teilen; jeder Raum hat eine Brücke zur Insel und
-Stege zu beiden Nachbarräumen.
+**Die Glutkrypta:** Die Grablege der Aschekönige, in einen Krater gebaut, auf drei Ebenen.
+Unten kocht der Glutsee, darin eine Insel aus Obsidian mit dem Altar. Eine Ebene höher
+laufen Gewölbe um den See: die Südhalle, zwei Galerien mit Grabnischen und im Norden der
+offene Wandelgang. Von dort steigt eine Freitreppe zum Vorhof, wo die Totenmaske des
+ersten Aschekönigs in die Wand gehauen ist, zwölf Schritt breit und zehn hoch: aus ihren
+Augen stürzt die Glut und läuft neben der Treppe bis in den See, ihr Mund ist das Tor zur
+Halle der Könige mit dem leeren Thron.
 
+- Auf jeder Seite schließt sich ein Rundweg: im Westen durch die Urnenhalle, im Osten durch
+  die Zisterne, von beiden führt eine Treppe durch eine Seitentür in die Halle.
+- Zur Insel gehen vier Stege: zwei breite aus Stein in der Achse, zwei schmale Roste,
+  gegeneinander versetzt. Beide Galerien teilt eine Glutrinne, auch darüber liegt ein Rost.
+- Es spiegelt nur der polierte Stein und das Wasser: der Obsidian der Insel (Maske, Mond und
+  Feuer stehen darin kopf), das stille Becken der Zisterne und der Boden der Königshalle.
+- Am Ufer wärmen sich Glutechsen. Kommt ihnen jemand zu nahe, tauchen sie in die Glut und
+  kriechen anderswo wieder heraus. Dem Kampf tun sie nichts.
+- Zwischen den Säulen stehen Brüstungen, aber nicht überall: durch die Lücken fliegt auch, was
+  man anschießt.
+- Wer selbst in den See fällt, kommt die Klippe nicht hinauf: heraus geht es über die Insel, die
+  Stege und vier versunkene Treppen, je zwei im Westen und im Osten.
 - Glut verbrennt: wer hindurchwatet, verliert rund 13 Leben pro Sekunde –
   als Abkürzung in der Not taugt sie trotzdem.
 - Ghule, Wichte, Blählinge, Kolosse, Gallerte und Glöckner meiden die Glut und
@@ -1721,18 +1736,19 @@ waren nur die Stellen, an denen „endlose Wellen in einer Arena“ fest verdrah
   Vorwarnung, Kugeln als neue Geschossart.
 - **Türen**: verriegelbar (`Arena.lockDoor()` – eine verriegelte Tür zählt für Wege, Beute und Verstärkung als
   Wand) und als Schiebetür (`ArenaDef.doorSlide`) oder Flügeltür (`ArenaDef.doorLook`) gezeichnet.
-- **Kacheln**: Alle Arenen und Etagen zusammen brauchen knapp 800; in die Textur der Grafikkarte kommen mit jeder
+- **Kacheln**: Alle Arenen und Etagen zusammen brauchen gut tausend; in die Textur der Grafikkarte kommen mit jeder
   Karte nur noch die, die sie benutzt (`Renderer.setLevel()`). Kacheln, die am Stromnetz hängen (`MAINS` in
   `tiles/index.ts`), tragen ein eigenes Leuchten und gehen mit ihm aus.
 - **Innenräume**: Möbel unter einer Decke brauchten eine Angabe, wie hoch die Decke über ihnen hängt
   (`CellType.roofY`), sobald ein Möbel keinen freien Nachbarn hat (der lange Tisch im Sitzungssaal). Dieselbe
-  Angabe setzt die Stürze, wo eine hohe Decke über einem Möbel an eine niedrige stößt.
+  Angabe setzt die Stürze, wo eine hohe Decke über einem Möbel an eine niedrige stößt – und mit `lintel` das
+  Gesims über einer Brüstung, die in einer Arkade steht.
 - **Festes Licht** (`bake.ts`): Das Erdgeschoss hat weit über hundert Lampen, die immer gleich brennen. Sie werden beim
   Laden einmal mit Schatten in ein grobes 3D-Raster gerechnet (`ArenaDef.fixed`), das der Shader als Textur liest; in
   die Liste der bewegten Lichter kommt nur, was sich regt (Brunnen, Aufzüge, Planeten, Blinklichter).
 - **Spiegelnde Böden** (`ArenaDef.mirrors`): Wo der Boden poliert oder nass ist, zeichnet der Renderer die Karte ein
   zweites Mal, an der Bodenhöhe gespiegelt; welche Kachel wie stark spiegelt, steht in `GLOSS` (`tiles/index.ts`).
-  Karten ohne Spiegel zeichnen wie zuvor. Der Klosterhof nutzt das im Freien (siehe [Technik](#technik)).
+  Karten ohne Spiegel zeichnen wie zuvor. Klosterhof und Glutkrypta nutzen das im Freien (siehe [Technik](#technik)).
 - **Bot**: In den Arenen kommt jeder Gegner von selbst zu ihm. Im Turm muss er Posten suchen und am Ende zum
   Aufzug gehen – dafür folgt er dem Wegfeld der Karte (`bot.ts`), und der Zeitraffer hängt die Etagen aneinander
   (`dev/sim.ts`).
@@ -1941,6 +1957,8 @@ src/
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu die Modelle
                    der Uzis und der Sonderwaffen und Rahmen und Glas des Helm-Visiers;
                    kloster.ts: die Kulisse des Klosterhofs (Fenster, Türme, Standbilder, Bäume, Gräber, Leuchter, Raben)
+                   krypta.ts: ... und die der Glutkrypta (Könige, Thron, Wächter, Feuerschalen, Maßwerk, Urnen, Echsen)
+                   relief.ts: der Bildhauer dazu – Figuren aus Kugeln, Walzen und Quadern, beleuchtet wie Stein
                    turm.ts: die Sprites des Turmsturms (Kugeln, Schiebetür, Requisiten)
                    verwaltung.ts: ... die des Achtzigerjahre-Büros (Türen, Bäume, Terminals)
                    forum.ts: ... und die des Forums (Waschräume, Küche, Aufenthaltsraum, Bühne)
@@ -1957,7 +1975,7 @@ src/
     waffen/        was der Spieler im Turm in Händen hält: bank.ts (Zeichner), fleisch.ts und hand.ts (Hände), waffe.ts
                    (Bewegungen), feuer.ts (Mündungsfeuer, Rauch, Hülse), adler.ts und adler-ablauf.ts (die Pistole),
                    adler-doppel.ts und wespe-doppel.ts (mit einer in jeder Hand; was sie teilen: doppel.ts), munition.ts (was man aufhebt)
-    tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (abtei.ts: der Klosterhof; turm.ts, verwaltung.ts, forum.ts, erdgeschoss.ts: der Büroturm),
+    tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (abtei.ts: der Klosterhof; krypta.ts und koenige.ts: die Glutkrypta; turm.ts, verwaltung.ts, forum.ts, erdgeschoss.ts: der Büroturm),
                    Geteiltes in common.ts, die Kachelnummern in ids.ts
   gfx/             Renderer, Shader, Atlas
   game/
@@ -2001,7 +2019,7 @@ src/
                    Laserschranken, Versuchstanks, Abriegelung, Schneidstrahl), torch.ts,
                    doors.ts, mist.ts (Nebelklamm: Taschenlampe, Steintüren, Nebel und Nebelflut),
                    scene.ts (Kulisse: Requisiten, Pinguine, die Gestalt unter dem Eis, Fußspuren),
-                   yard.ts (Klosterhof: Raben, Ringe im Wasser),
+                   yard.ts (Klosterhof: Raben; Ringe im Wasser), newts.ts (Glutkrypta: Glutechsen),
                    tower.ts (Turmsturm: Posten, Alarm, Schlösser, Lichtschalter, Stromausfall, Treppenhäuser, Aufzug und Fahrt),
                    foyer.ts (Große Halle: Drehtüren, gläserne Aufzüge, Planetenuhr, Lichtbrunnen, Lauflichter,
                    Suchscheinwerfer), rain.ts (Regen über freiem Himmel)

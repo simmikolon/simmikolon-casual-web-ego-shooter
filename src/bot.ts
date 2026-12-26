@@ -1,6 +1,6 @@
 // Der Autopilot (?bot): spielt für Tests und Bildschirmfotos (main.ts), im Rauchtest und in den Balance-Läufen (?sim).
 // Er liest das Spiel und liefert dieselbe Eingabe wie ein Mensch (controls); was er kann, steht in skill.
-import { FLOOD_TOP } from './game/arena';
+import { FLOOD_TOP, STEP_UP } from './game/arena';
 import type { Controls } from './game/entities';
 import type { Game } from './game/game';
 import { METEOR_R } from './game/mechanics/hell';
@@ -58,13 +58,16 @@ export class Bot {
       A.inLava(x, z) || (tide && !A.isSolid(x, z) && A.groundAt(x, z) < FLOOD_TOP) || (front && A.openSky(x, z)) || (lab && g.lab.laserNear(x, z, 0.75));
     if (A.inLava(g.x, g.z) || (lab && g.lab.laserNear(g.x, g.z, 0.6))) {
       // nichts wie raus: zum nächsten festen Boden (bzw. aus dem Strahl)
-      for (let d = 0.6; d < 4; d += 0.6) {
+      // (eine Klippe, die er nicht hinaufkommt, zählt nicht – dafür sucht er dort weiter)
+      const step = g.y + STEP_UP;
+      for (let d = 0.6; d < (A.hasHeights ? 8 : 4); d += 0.6) {
         for (let k = 0; k < 8; k++) {
           const dx = Math.cos((k * Math.PI) / 4),
             dz = Math.sin((k * Math.PI) / 4);
           const x = g.x + dx * d,
             z = g.z + dz * d;
           if (A.inLava(x, z) || A.isSolid(x, z) || (lab && g.lab.laserNear(x, z, 0.75))) continue;
+          if (A.hasHeights && A.groundAt(x, z) > step) continue;
           return { ...c, mx: -dx * fz + dz * fx, mz: dx * fx + dz * fz };
         }
       }

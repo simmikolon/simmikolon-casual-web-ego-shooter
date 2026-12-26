@@ -65,6 +65,7 @@ export interface CellType {
   /**
    * ... und ihre Höhe, wo die Nachbarn sie nicht verraten: mitten in einer breiten Tafel hat ein Block keine
    * offene Zelle neben sich. Ohne Angabe gilt die höchste Decke der offenen Nachbarn.
+   * Mit `lintel` (gezählt vom Nullpunkt) bekommt eine Brüstung in einer Arkade so auch ihr Gesims zum Freien hin.
    */
   roofY?: number | ((x: number, z: number) => number);
   /**
@@ -1321,8 +1322,10 @@ export class Arena {
               wall(x, z, dx, dz, y0, y1, texOf(s.tex, x + dx, z + dz, dx, dz), sky, foot, nbBase);
             }
             // über einem Möbel, dessen Decke tiefer hängt als die eigene: der Sturz zwischen beiden
-            const roof = cy > 0 ? roofOf(x + dx, z + dz) : 0;
-            if (roof > 0 && roof < cy - 1e-4) soffit(x, z, dx, dz, roof, cy, sky, foot);
+            const roof = roofOf(x + dx, z + dz);
+            if (roof > 0 && cy > 0 && roof < cy - 1e-4) soffit(x, z, dx, dz, roof, cy, sky, foot);
+            // ... und über einer Brüstung, die in einer Arkade steht, das Gesims – vom Freien aus gesehen
+            else if (roof > 0 && cy === 0 && nb.lintel) soffit(x, z, dx, dz, roof, 1e9, sky, foot);
             // Sockel: der Wandfuß unter der Mauer, wo sie in Glut oder Wasser steht oder der Boden davor tiefer liegt
             if (fy < nbBase) {
               const st = Math.min(nbBase, top);

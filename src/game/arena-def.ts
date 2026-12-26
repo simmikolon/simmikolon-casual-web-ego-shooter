@@ -396,6 +396,8 @@ export interface ArenaDef {
   wet?: (x: number, z: number) => boolean;
   /** Plätze, auf denen Raben hocken (x, y, z): auf jedem zweiten sitzt anfangs einer */
   ravens?: [number, number, number][];
+  /** Stellen am Ufer der Glut (x, z), an denen Glutechsen sitzen – siehe mechanics/newts.ts */
+  newts?: [number, number][];
   /** Es regnet, wo kein Dach ist – ohne Gewitter */
   rain?: boolean;
   /** Kulisse: Requisiten, Lichterketten, ein Leuchtfeuer */
