@@ -1,7 +1,7 @@
 # Neue Gegner bauen
 
 So entstehen die gezeichneten Figuren: die Bande des Turmsturms (Schläger, Schütze, Söldner, Gardist, Brecher), der
-Ghul, der Koloss, der Speier, der Blähling, das Irrlicht, der Häscher, der Wicht, der Feuerteufel, die Blutschwinge, der Wiedergänger, der Schinder, der Glöckner, das Klageweib und das Rippenmaul der Arenen – und so baut man die nächste. Niemand malt hier Einzelbilder: Eine Figur ist eine **Gliederpuppe** mit Skelett, Kleidung und einer Liste von
+Ghul, der Koloss, der Speier, der Blähling, das Irrlicht, der Häscher, der Wicht, der Feuerteufel, die Blutschwinge, der Wiedergänger, der Schinder, der Glöckner, das Klageweib, der Basilisk und das Rippenmaul der Arenen – und so baut man die nächste. Niemand malt hier Einzelbilder: Eine Figur ist eine **Gliederpuppe** mit Skelett, Kleidung und einer Liste von
 Haltungen. Der Zeichner macht daraus Pixelbilder aus allen Richtungen, rund 500 bis 600 je Figur.
 
 Der Text geht vom Turm aus. Was bei einem Monster für die Arenen anders ist, steht gesammelt in
@@ -199,11 +199,11 @@ Fester Aufbau, wie in der Vorlage: Beine, Rumpf, Kopf, Waffe, Arme, Wunden. Die 
 | `zielen`, `feuer`, `laden` | 3 | 4, 4–16, 4–8 | Schusswaffen |
 | `quer`, `schwung`, `todS`, `rolle`, `hut` | | Sonderstücke | Schläger, Gardist, Söldner |
 | `maehen` | 3 | 8: ausholen 0–2, schlagen 3–7 | ein dritter Schlag (Wiedergänger, Schinder) |
-| `zerfall`, `haufen`, `aufstehen`, `toben` | 8 | 10, 12, 10, 8 | wer noch einmal aufsteht (Wiedergänger) |
+| `zerfall`, `haufen`, `aufstehen`, `toben` | 8 | 10, 12, 10, 8 | wer noch einmal aufsteht (Wiedergänger; `toben` auch: der Basilisk, dem das Eisen abplatzt) |
 | `schleuder`, `drehung`, `wurf`, `ziehen`, `einholen` | 8, 8, 5, 8, 5 | 8, 5, 3, 8, 6 | wer etwas an einer Leine wirft und wieder einholt (Schinder) |
 | `sitz` | 8 | 8: hinfallen 0–1, dasitzen 2–5, aufstehen 6–7 | wen es auf den Hosenboden setzt (Schinder) |
-| `taumel` | 8 | 8 | wer die Fassung verliert (Blutschwinge, Glöckner mit der Glocke über dem Kopf, Klageweib ohne Schleier) |
-| `flucht` | 8 | 16: 0–7 Spieler links, 8–15 rechts | wer wegrennt und zurückschaut (Feuerteufel, Glöckner, Klageweib) |
+| `taumel` | 8 | 8 | wer die Fassung verliert (Blutschwinge, Glöckner mit der Glocke über dem Kopf, Klageweib ohne Schleier, Basilisk mit gebrochenem Blick) |
+| `flucht` | 8 | 16: 0–7 Spieler links, 8–15 rechts | wer wegrennt und zurückschaut (Feuerteufel, Glöckner, Klageweib, Basilisk) |
 
 Acht Richtungen für alles, was man von hinten sieht; drei für alles, wobei er den Spieler ansieht; fünf (gespiegelt) für
 Stürze. Eine neue Art Bewegung bekommt einen Namen in `MoveName` (`figur.ts`).
@@ -472,6 +472,20 @@ Jeder davon hat schon einmal Zeit gekostet:
   muss vor dem letzten Bild gelandet sein, denn das bleibt stehen.
 - **Ein helles Tuch mit dunklem Rand ist ein Auge.** Das Taschentuch vor dem Mund sah aus der Ferne aus wie ein starrender Zyklop. Größer, mit dünnerem Rand und
   Zipfeln, ist es ein Tuch.
+- **Wer keine Glieder hat, braucht kein Skelett, sondern einen Weg.** Der Basilisk ist eine Kurve durch 26 Orte vom Schwanz zum Nacken (`way`). `frame()` macht
+  daraus 55 Wirbel und trägt den Rücken von einem zum nächsten weiter, damit sich der Leib nicht verdreht. Weil jede Haltung gleich viele Orte hat, lässt sich
+  zwischen zwei beliebigen überblenden (`tween`): So zieht er sich aus dem Gleiten in seine Windungen zusammen (`gather`), ohne zu springen.
+- **Liegt etwas auf sich selbst, braucht es Kanten.** Alle sieben Wirbel wechselt die Gruppe (`group`). Sonst verschmelzen zwei Windungen, die übereinanderliegen, zu
+  einer Wurst.
+- **Schlängeln sieht man von der Seite nicht.** Die Bögen gehen in die Tiefe, und im Profil stand der Leib still. Hebt er sich in jedem Bogen um ein paar Punkte
+  vom Boden, läuft die Welle auch dort durch.
+- **Was der Spieler beim Ausholen sieht, ist die Vorderseite.** Die gezeichneten Augen auf dem Nackenschild sitzen hinten. Beim Starren steht er dem Spieler aber
+  gegenüber, und der Schild war von vorn nur ein dunkles Tuch. Jetzt scheint das Glühen durch.
+- **Fliegt etwas davon, rechne nach, wann es landet.** Das Eisenband hing im letzten Bild noch in der Luft und blieb dort stehen: Nach `toss()` lag es gut neun
+  Bilder nach dem Abplatzen am Boden, das letzte Bild war aber das achte. Auf dem Bogen fiel es nicht auf, erst im Film. Fallzeit:
+  `(v + √(v² + 2·g·h)) / g` mit `g` = 2,5, `v` nach oben und `h` bis zum Boden.
+- **Einen Kopf darf man in seinem eigenen Maß entwerfen.** Er war zu klein, als alles andere schon stimmte. Statt jede Zahl zu ändern, wird er für sich gezeichnet und
+  vergrößert angehängt (`adopt()` in `puppe.ts`).
 - **Zwei Drehungen, eine Richtung.** Erst kreist der Haken über dem Kopf, dann dreht sich der ganze Kerl. Läuft das eine links- und das andere
   rechtsherum, ist der Schwung weg, obwohl jedes Bild für sich stimmt. Nebeneinander im Film ansehen.
 
@@ -487,7 +501,7 @@ Jeder davon hat schon einmal Zeit gekostet:
 - [ ] für ein Monster der Arenen umgekehrt: erst alles einbauen, *ohne* es in `rules/arena.ts` und `SQUADS` einzutragen. Dann muss der
       ganze Rauchtest „ok“ sein. Danach eintragen; abweichen dürfen nur noch `sim-*` und `bild-*` der Arenen
 - [ ] `npm run figur -- blick <typ>`: Kommt im Kampf auch vor, was gezeichnet ist?
-- [ ] Szenario in `scripts/szenarien/` (Muster: `rippenmaul.mjs`, `ghul.mjs`, `koloss.mjs`, `speier.mjs`, `blaehling.mjs`, `irrlicht.mjs`, `haescher-bild.mjs`, `wicht.mjs`, `feuerteufel-bild.mjs`, `blutschwinge-bild.mjs`, `wiedergaenger-bild.mjs`, `schinder-bild.mjs`, `gloeckner-bild.mjs`, `klageweib-bild.mjs`): Regel, Lücke, betäubt mitten im Angriff, jeder Tod, Zoo
+- [ ] Szenario in `scripts/szenarien/` (Muster: `rippenmaul.mjs`, `ghul.mjs`, `koloss.mjs`, `speier.mjs`, `blaehling.mjs`, `irrlicht.mjs`, `haescher-bild.mjs`, `wicht.mjs`, `feuerteufel-bild.mjs`, `blutschwinge-bild.mjs`, `wiedergaenger-bild.mjs`, `schinder-bild.mjs`, `gloeckner-bild.mjs`, `klageweib-bild.mjs`, `basilisk-bild.mjs`): Regel, Lücke, betäubt mitten im Angriff, jeder Tod, Zoo
 - [ ] README ergänzt
 - [ ] einmal selbst gespielt und **gehört**: `?modus=turm&etage=0`
 
@@ -522,7 +536,7 @@ Jeder davon hat schon einmal Zeit gekostet:
   | `dev/sim.ts` | was die Auswertung über seine Regel wissen soll |
 
   Vorzeichen „Morsch“ (`brood.ts` und `rules/arena.ts`): Wer viel aushält, steht dort neben Koloss und Schinder.
-- **Einen alten Gegner ersetzen** (Muster: der Ghul, `art/ghul.ts`, Typ `grunt`, der Koloss, `art/koloss.ts`, Typ `brute`, der Speier, `art/speier.ts`, Typ `spitter`, der Blähling, `art/blaehling.ts`, Typ `bloater`, das Irrlicht, `art/irrlicht.ts`, Typ `skull`, der Häscher, `art/haescher.ts`, Typ `leaper`, der Wicht, `art/wicht.ts`, Typ `imp`, der Feuerteufel, `art/feuerteufel.ts`, Typ `pyro`, die Blutschwinge, `art/blutschwinge.ts`, Typ `bat`, der Wiedergänger, `art/wiedergaenger.ts`, Typ `revenant`, der Schinder, `art/schinder.ts`, Typ `flayer`, der Glöckner, `art/gloeckner.ts`, Typ `ringer`, und das Klageweib, `art/klageweib.ts`, Typ `banshee`). Viele Arten der Brut haben noch feste Bilder aus
+- **Einen alten Gegner ersetzen** (Muster: der Ghul, `art/ghul.ts`, Typ `grunt`, der Koloss, `art/koloss.ts`, Typ `brute`, der Speier, `art/speier.ts`, Typ `spitter`, der Blähling, `art/blaehling.ts`, Typ `bloater`, das Irrlicht, `art/irrlicht.ts`, Typ `skull`, der Häscher, `art/haescher.ts`, Typ `leaper`, der Wicht, `art/wicht.ts`, Typ `imp`, der Feuerteufel, `art/feuerteufel.ts`, Typ `pyro`, die Blutschwinge, `art/blutschwinge.ts`, Typ `bat`, der Wiedergänger, `art/wiedergaenger.ts`, Typ `revenant`, der Schinder, `art/schinder.ts`, Typ `flayer`, der Glöckner, `art/gloeckner.ts`, Typ `ringer`, das Klageweib, `art/klageweib.ts`, Typ `banshee`, und der Basilisk, `art/basilisk.ts`, Typ `basilisk`). Viele Arten der Brut haben noch feste Bilder aus
   `art/sprites.ts`. Wer nur ihr Aussehen erneuern will, lässt Typ, Zahlen und Verhalten stehen und tauscht das Bild:
 
   1. In `ENEMIES` `drawn: true`, `frames: ['', '']`, `attack: ''` und die Blutfarbe `gore` (sie färbt auch das Licht beim Erscheinen,

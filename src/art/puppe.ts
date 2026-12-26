@@ -274,6 +274,17 @@ export class Puppet {
     }
   }
 
+  /** Hängt einer Figur an, was an einer anderen hängt, verzogen wie bei `warp`: so darf ein Kopf in seinem eigenen Maß entworfen sein. */
+  adopt(o: Puppet, f: (p: V3) => { at: V3; k: number }): void {
+    o.warp(f);
+    this.parts.push(...o.parts);
+    for (const q of o.wounds) {
+      const w = f(q.at);
+      this.wounds.push({ at: w.at, r: q.r * w.k });
+    }
+    for (const q of o.drops) this.drops.push({ ...q, at: f(q.at).at });
+  }
+
   /** Nichts mehr von allem, was bis hierher an ihr hängt */
   clear(): void {
     this.parts.length = 0;

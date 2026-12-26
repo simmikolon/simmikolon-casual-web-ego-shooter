@@ -134,8 +134,6 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       // er schaut dorthin, wohin er rennt
       flip = e.vx * rx + e.vz * rz > 0.3;
       if (e.act === 0 && e.state !== S_DYING) name = d.frames[Math.floor(time * 2.5 + e.seed) & 1];
-    } else if (e.type === 'basilisk') {
-      if (e.state === S_RECOVER && e.t < 0.3) name = d.attack;
     }
     if (e.state === S_SPAWN && e.type === 'revenant' && e.lives === 0) {
       // das Gebein fügt sich zusammen (die Bilder: bande.ts)
@@ -320,33 +318,14 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       tmpL[0] += (0.34 + 0.24 * k) * far;
       tmpL[1] += (0.38 + 0.3 * k) * far;
       tmpL[2] += (0.46 + 0.38 * k) * far;
-    } else if (e.type === 'basilisk' && (e.state === S_WINDUP || (e.state === S_RECOVER && e.act === 1 && e.t < 0.16))) {
-      // sein Blick: eine Linie aus Glut vom Auge zum Ziel – sie schwillt an, flackert und gleißt im Schlag
-      const ey = y + d.h * 0.8;
-      let bx = e.leapX,
-        by = e.leapD,
-        bz = e.leapZ;
-      if (e.struck) {
-        // auf den Spieler: die Linie endet kurz vor der Brust, nicht im Auge der Kamera
-        const gx = cam.x - e.x,
-          gz = cam.z - e.z;
-        const gl = Math.hypot(gx, gz) || 1;
-        bx = cam.x - (gx / gl) * 0.5;
-        bz = cam.z - (gz / gl) * 0.5;
-        by = cam.y - 0.22;
-      }
-      if (e.state === S_WINDUP) {
-        const k = Math.min(1, e.t / (d.windup * (e.mark === 'haste' || e.frenzy > 0 ? 0.75 : 1)));
-        // (es flackert erst im letzten Fünftel: wer dann springt, ist im Schlag noch unverwundbar)
-        const fl = k > 0.8 ? 0.7 + 0.3 * Math.sin(time * 60) : 1;
-        // (auf den Spieler zu läuft sie auf die Kamera zu und wird von selbst breit: dort schmaler)
-        r.add.beam(e.x, ey, e.z, bx, by, bz, cam.x, cam.y, cam.z, (e.struck ? 0.01 : 0.015) + (e.struck ? 0.02 : 0.035) * k, GAZE[0], GAZE[1], GAZE[2], (0.18 + 0.6 * k) * fl);
-        r.add.disc(rx, rz, e.x, ey, e.z, 0.14 + 0.2 * k, GAZE[0], GAZE[1], GAZE[2], (0.25 + 0.4 * k) * fl);
-      } else {
-        const k = 1 - e.t / 0.16;
-        r.add.beam(e.x, ey, e.z, bx, by, bz, cam.x, cam.y, cam.z, 0.02 + 0.1 * k, 1, 0.75, 0.5, k);
-        r.add.disc(rx, rz, e.x, ey, e.z, 0.6 * k, 1, 0.6, 0.35, 0.8 * k);
-      }
+    } else if (e.type === 'basilisk' && e.state !== S_DYING) {
+      // rote Schuppen im Dunkeln: ein Rest von seiner Glut; starrt er, leuchtet sie ihn an, und zwar gleich: das ist die Warnung
+      // (steht er dicht vor einem, blendet die Lampe des Spielers schon genug)
+      const far = clamp((camDist - 0.9) / 2.4, 0.3, 1),
+        k = e.state === S_WINDUP ? Math.min(1, (2.2 * e.t) / d.windup) : 0;
+      tmpL[0] += (0.24 + 0.3 * k) * far;
+      tmpL[1] += (0.17 + 0.1 * k) * far;
+      tmpL[2] += (0.17 + 0.06 * k) * far;
     }
     // die Bande im Turm und wer aus der Brut schon neu gezeichnet ist: Figuren mit eigenen Bildern (draw/bande.ts)
     const man = d.drawn ? look(r, cam, e, time, rx, rz) : null;
@@ -424,6 +403,33 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
         const k = e.state === S_WINDUP ? Math.min(1, e.t / d.windup) : 1 - e.t / 0.24;
         const m = muzzleOf(cam, man, rx, rz, e.x, y + lift, e.z);
         r.add.disc(rx, rz, m.x, m.y, m.z, e.state === S_WINDUP ? 0.62 - 0.36 * k : 0.7 - 0.4 * k, KEEN[0], KEEN[1], KEEN[2], (0.1 + 0.2 * k) * (k > 0.6 ? 0.82 + 0.18 * Math.sin(time * 48) : 1));
+      }
+    } else if (man && e.type === 'basilisk' && (e.state === S_WINDUP || (e.state === S_RECOVER && e.act === 1 && e.t < 0.16))) {
+      // sein Blick: eine Linie aus Glut von den Augen zum Ziel – sie schwillt an, flackert und gleißt im Schlag
+      const { x: ex, y: ey, z: ez } = muzzleOf(cam, man, rx, rz, e.x, y + lift, e.z);
+      let bx = e.leapX,
+        by = e.leapD,
+        bz = e.leapZ;
+      if (e.struck) {
+        // auf den Spieler: die Linie endet kurz vor der Brust, nicht im Auge der Kamera
+        const gx = cam.x - e.x,
+          gz = cam.z - e.z;
+        const gl = Math.hypot(gx, gz) || 1;
+        bx = cam.x - (gx / gl) * 0.5;
+        bz = cam.z - (gz / gl) * 0.5;
+        by = cam.y - 0.22;
+      }
+      if (e.state === S_WINDUP) {
+        const k = Math.min(1, e.t / (d.windup * (e.mark === 'haste' || e.frenzy > 0 ? 0.75 : 1)));
+        // (es flackert erst im letzten Fünftel: wer dann springt, ist im Schlag noch unverwundbar)
+        const fl = k > 0.8 ? 0.7 + 0.3 * Math.sin(time * 60) : 1;
+        // (auf den Spieler zu läuft sie auf die Kamera zu und wird von selbst breit: dort schmaler)
+        r.add.beam(ex, ey, ez, bx, by, bz, cam.x, cam.y, cam.z, (e.struck ? 0.01 : 0.015) + (e.struck ? 0.02 : 0.035) * k, GAZE[0], GAZE[1], GAZE[2], (0.18 + 0.6 * k) * fl);
+        r.add.disc(rx, rz, ex, ey, ez, 0.14 + 0.2 * k, GAZE[0], GAZE[1], GAZE[2], (0.25 + 0.4 * k) * fl);
+      } else {
+        const k = 1 - e.t / 0.16;
+        r.add.beam(ex, ey, ez, bx, by, bz, cam.x, cam.y, cam.z, 0.02 + 0.1 * k, 1, 0.75, 0.5, k);
+        r.add.disc(rx, rz, ex, ey, ez, 0.6 * k, 1, 0.6, 0.35, 0.8 * k);
       }
     } else if (man && e.type === 'leaper') {
       // geduckt zum Satz: die Augen glühen auf – jetzt zur Seite!

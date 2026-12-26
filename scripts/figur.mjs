@@ -178,8 +178,19 @@ function reel({ F }) {
   // (der Glöckner läutet am Seil; ist das Joch gebrochen, fällt ihm die Glocke über den Kopf, und er schlägt sie mit dem Klöppel)
   // (das Klageweib holt Luft und schreit, mal so, mal so; ist der Schleier fort, verbirgt sie ihr Gesicht)
   const weeps = has('taumel') && has('wirbel') && has('ball');
-  const tolls = has('taumel') && !flies;
-  if (tolls) {
+  // (der Basilisk starrt, mal aufgerichtet, mal geduckt; bricht der Blick, schüttelt er den Kopf; ist das Eisen ab, windet er sich)
+  const stares = has('taumel') && has('toben') && has('quer');
+  const tolls = has('taumel') && !flies && !stares;
+  if (stares) {
+    const n = (m, k) => Math.min(F.length(m) - 1, Math.floor(k * F.length(m)));
+    const gaze = (a, b, d, w) => (t) => {
+      const c = t % 1.6;
+      return c < 0.95 ? [a, d, c < 0.6 ? n(a, c / 0.8) : 6 + (Math.floor(t * 14) & 1), w] : c < 1.4 ? [b, d, n(b, (c - 0.95) / 0.45), w] : ['bereit', 0, Math.floor(c * 6) & 3, w];
+    };
+    // (geduckt liegt der Leib schräg: von Richtung 7 aus sieht er einen an)
+    cells.push(gaze('hoch', 'hieb', 0, false), gaze('quer', 'schwung', 7, false), gaze('hoch', 'hieb', 4, false), gaze('quer', 'schwung', 7, true));
+    cells.push((t) => (t % 1.6 < 0.7 ? ['taumel', 0, n('taumel', (t % 1.6) / 0.7)] : ['bereit', 0, Math.floor(t * 6) & 3]));
+  } else if (tolls) {
     const n = (m, k) => Math.min(F.length(m) - 1, Math.floor(k * F.length(m)));
     const ring = (a, b, w) => (t) => {
       const c = t % 1.6;
@@ -189,7 +200,7 @@ function reel({ F }) {
     if (weeps) cells.push(ring('hoch', 'hieb', true), (t) => ['rennen', spin(t), Math.floor(t * 10) & 7, true]);
     cells.push((t) => (t % 1.6 < 1 ? ['taumel', 0, n('taumel', t % 1.6), true] : ['rennen', 0, Math.floor(t * 15) & 7, true]));
   } else if (has('hoch')) cells.push(chain([['hoch', 0.35], ['hieb', 0.5]], 1.6));
-  if (has('quer') && !flies && !tolls) cells.push(chain([['quer', 0.35], ['schwung', 0.5]], 1.6));
+  if (has('quer') && !flies && !tolls && !stares) cells.push(chain([['quer', 0.35], ['schwung', 0.5]], 1.6));
   if (has('maehen')) cells.push(chain([['maehen', 0.8]], 1.6));
   if (has('rolle')) cells.push(chain([['rolle', 0.55]], 1.6));
   if (has('treffer')) cells.push((t) => (t % 0.8 < 0.36 ? ['treffer', 0, (Math.floor(t / 0.8) % 3) * 2 + (t % 0.8 > 0.2 ? 1 : 0), worn && t >= 3.2] : ['bereit', front(F, 'bereit'), 0, worn && t >= 3.2]));

@@ -45,7 +45,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "54e50e1a25fc4a83"
+      "bild": "235de52c59faf5cf"
     },
     "bild-frostwarte": {
       "stand": {
@@ -68,7 +68,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "818ef29e556bdcf2"
+      "bild": "cc285c3a1d73cdc0"
     },
     "bild-gruft": {
       "stand": {
@@ -160,7 +160,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "8f3ee94444f35812"
+      "bild": "117b40122f50e4e1"
     },
     "bild-labor": {
       "stand": {
@@ -275,7 +275,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "a9bfe6ca6be48fc7"
+      "bild": "331feda481da8b3f"
     },
     "bild-turm0": {
       "stand": {
@@ -492,7 +492,7 @@
         "pickups": 1,
         "boss": false
       },
-      "bild": "480da447bdf64564"
+      "bild": "863e4309e852a9b4"
     },
     "zoo-bande": {
       "stand": {
@@ -676,7 +676,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "84cc5d8c98ed3df5"
+      "bild": "4d7e83fbc43c2547"
     },
     "zoo-gruft": {
       "stand": {
@@ -745,7 +745,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "5cc955b419163cbb"
+      "bild": "0d3783396f2cbd80"
     },
     "zoo-koloss": {
       "stand": {
@@ -814,7 +814,7 @@
         "pickups": 10,
         "boss": false
       },
-      "bild": "3946195c347667ae"
+      "bild": "c6679b22ab7cf987"
     },
     "zoo-neu": {
       "stand": {
