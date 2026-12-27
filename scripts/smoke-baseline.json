@@ -22,7 +22,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "a79c6014ba47a8e3"
+      "bild": "089ac09e43575b3e"
     },
     "bild-flinte": {
       "stand": {
@@ -114,7 +114,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "55b2e4fa72449aa9"
+      "bild": "475b651faeb576d6"
     },
     "bild-klamm": {
       "stand": {
@@ -492,7 +492,7 @@
         "pickups": 1,
         "boss": false
       },
-      "bild": "79a118c8045b08fc"
+      "bild": "54890c228e482f7b"
     },
     "zoo-bande": {
       "stand": {

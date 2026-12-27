@@ -349,6 +349,7 @@ export class Dash {
     const side = this.dx * nz - this.dz * nx;
     g.roll = clamp(g.roll + (side >= 0 ? 1 : -1) * (small ? 0.012 : heavy ? 0.045 : 0.03), -0.12, 0.12);
     g.shake = Math.min(1.7, g.shake + (small ? 0.18 : heavy ? 0.7 : 0.45));
+    g.feel.ram((small ? 0.4 : heavy ? 1 : 0.8) * (n === 1 ? 1 : 0.6));
     g.screenFlash = Math.max(g.screenFlash, n === 1 && !small ? 0.07 : 0.03);
     // Splitter in Richtung des Stoßes, dazu Staub vom Boden
     const px = e.x - nx * e.def.radius,
@@ -403,6 +404,7 @@ export class Dash {
     }
     g.addDecal(g.x, g.z, R * 0.55, [0.12, 0.1, 0.1]);
     g.shake = Math.min(2.4, g.shake + 0.9 + n * 0.08);
+    g.feel.blast(g.x, g.z, 0.8);
     g.screenFlash = Math.max(g.screenFlash, 0.12);
     this.stop += STOP_BOOM;
     g.sfx.play(burstUp(n));

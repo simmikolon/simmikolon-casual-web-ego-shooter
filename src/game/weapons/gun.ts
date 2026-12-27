@@ -143,6 +143,8 @@ export class Gun {
     this.flashIdx = (this.flashIdx + 1 + Math.floor(Math.random() * 2)) % 3;
     this.kicks[this.side] = heavy ? 1.5 : 1;
     g.shake = Math.min(1.6, g.shake + (heavy ? 0.3 : 0.16) + g.heat * 0.14);
+    g.feel.fire(heavy ? 1.5 : 0.8 - 0.35 * g.heat, two ? (this.side ? 1 : -1) : 0);
+    g.flare.fire(heavy ? 'heavy' : 'mg', muzzle[0]);
     g.sfx.shot(g.heat, core, two, two ? (this.side ? 1 : -1) : 0);
   }
 
@@ -365,15 +367,17 @@ export class Gun {
   settle(dt: number): void {
     const g = this.g;
     this.muzzle = Math.max(0, this.muzzle - dt * 16);
+    g.flare.settle(dt);
     this.kicks[0] = damp(this.kicks[0], 0, 18, dt);
     this.kicks[1] = damp(this.kicks[1], 0, 18, dt);
     this.twin = damp(this.twin, !g.dead && g.level >= TWIN_LEVEL ? 1 : 0, 8, dt);
   }
 
-  /** Mündungsfeuer: das Licht vor dem Lauf. */
+  /** Mündungsfeuer: das Licht vor dem Lauf (in den Arenen übernimmt das flare.ts). */
   lights(L: LightSet): void {
-    if (this.muzzle <= 0) return;
     const g = this.g;
+    if (g.rules.feel) return g.flare.lights(L);
+    if (this.muzzle <= 0) return;
     const c = this.color;
     const k = this.muzzle * 1.7;
     // das Licht sitzt an der Waffe, die gerade gefeuert hat

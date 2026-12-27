@@ -478,6 +478,8 @@ export const FROSTWARTE: ArenaDef = {
   rimTex: T.ICE_LEDGE,
   capTex: T.SNOW_CAP,
   snow: true,
+  // der Schnee wirft jedes Mündungsfeuer zurück
+  flare: 0.42,
   lightReach: 19,
   seals: [
     { name: 'DER GEFRORENE SEE', hint: 'IM OSTEN - BLANKES EIS UND EIN WRACK', kills: 14 },

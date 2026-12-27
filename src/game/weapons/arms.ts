@@ -248,6 +248,8 @@ export class Arms {
     g.gun.muzzleLat = mz[0];
     g.gun.flashIdx = (g.gun.flashIdx + 1 + Math.floor(Math.random() * 2)) % 3;
     g.shake = Math.min(1.8, g.shake + 0.55);
+    g.feel.fire(4.5);
+    g.flare.fire('shotgun', mz[0]);
     g.sfx.shotgun();
   }
 

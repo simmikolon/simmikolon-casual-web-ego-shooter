@@ -472,6 +472,7 @@ export class Lord {
     g.addDecal(e.x, e.z, 2.6, this.ash || this.hell ? [0.2, 0.07, 0.03] : this.tech ? [0.03, 0.1, 0.07] : [0.12, 0.02, 0.05]);
     g.flood.end();
     g.shake = 2.5;
+    g.feel.blast(e.x, e.z, 1.6);
     g.screenFlash = Math.max(g.screenFlash, 0.3);
     g.sfx.explode();
     // Beute: fliegt dem Spieler zu, wo immer er steht

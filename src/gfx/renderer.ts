@@ -525,6 +525,8 @@ export interface Camera {
   z: number;
   yaw: number;
   roll: number;
+  /** so weit hebt sich der Blick (Spielpixel: um so viel rutscht die Welt im Bild nach unten) – das Lot bleibt senkrecht */
+  pitch?: number;
 }
 
 /** Farben des Himmelspanoramas */
@@ -612,6 +614,11 @@ export interface VisorParams {
 
 export interface PostParams {
   hurt: number;
+  /** woher der Treffer kam: im Bild nach rechts, nach oben – und wie einseitig der rote Rand davon ist (fehlt: rundum gleich) */
+  hurtSide?: readonly [number, number, number];
+  /** kritisches Leben: wie knapp (0 = gar nicht), und der Herzschlag dazu (0..1) */
+  low?: number;
+  pulse?: number;
   rage: number;
   dead: number;
   flash: number;
@@ -1281,6 +1288,8 @@ export class Renderer {
     const tanY = (Math.tan(this.fovY / 2) * VH) / SH;
     // in den weitläufigsten Arenen reicht der Blick von einem Ende zum anderen
     perspective(this.mProj, 2 * Math.atan(tanY), VW / VH, 0.05, Math.max(80, Math.hypot(this.mapW, this.mapH) + 4));
+    // (gehoben wird der Blick wie in alten Spielen: das ganze Bild rutscht, statt zu kippen)
+    if (cam.pitch) this.mProj[9] = (2 * cam.pitch * ks) / VH;
     viewYaw(this.mView, cam.x, cam.y, cam.z, cam.yaw, cam.roll);
     mul(this.mVP, this.mProj, this.mView);
     ortho2d(this.mHud, W, H);
@@ -1305,6 +1314,7 @@ export class Renderer {
       gl.uniform2f(sky.u('uRes'), VW / ks, VH / ks);
       gl.uniform1f(sky.u('uScale'), ks);
       gl.uniform1f(sky.u('uYaw'), cam.yaw);
+      gl.uniform1f(sky.u('uLift'), Math.round(cam.pitch ?? 0));
       gl.uniform1f(sky.u('uTanX'), (tanY * VW) / VH);
       gl.uniform1f(sky.u('uTime'), time);
       gl.uniform1f(sky.u('uRage'), post.rage);
@@ -1568,6 +1578,8 @@ export class Renderer {
     gl.uniform2f(crt.u('uShake'), post.shakeX, post.shakeY);
     gl.uniform1f(crt.u('uTime'), time % 1000);
     gl.uniform1f(crt.u('uHurt'), post.hurt);
+    gl.uniform3fv(crt.u('uHurtSide'), post.hurtSide ?? BLACK);
+    gl.uniform2f(crt.u('uLow'), post.low ?? 0, post.pulse ?? 0);
     gl.uniform1f(crt.u('uRage'), post.rage);
     gl.uniform1f(crt.u('uDead'), post.dead);
     gl.uniform1f(crt.u('uCrt'), post.crt ? 1 : 0);

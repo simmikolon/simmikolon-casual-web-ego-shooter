@@ -7,7 +7,7 @@ import { INFERNO, MARKS, WINE } from './game/data/enemies';
 import { PACTS } from './game/data/pacts';
 import { MUTATORS, PERKS, type PerkId } from './game/data/perks';
 import { FLOOD_TOP } from './game/arena';
-import { CANDLE, FROST, RIME, SOUL } from './game/common';
+import { CANDLE, FROST, LOW_HP, RIME, SOUL } from './game/common';
 import { DISCHARGE_LEVEL } from './game/weapons/discharge';
 import { AUTO_RANGE } from './game/weapons/gun';
 import { TRACK_LOST } from './game/ai/brood';
@@ -38,7 +38,7 @@ export const PAGE_CONTROLS = 0,
   PAGE_SHADER = 2;
 
 /** Schieberegler des Einstellungsmenüs: Grenzen, Schrittweite, Grundeinstellung und wie der Wert dasteht */
-export type SliderId = 'sens' | 'padLook' | 'padDead' | 'touchMove' | 'touchLook' | 'fov' | 'blur';
+export type SliderId = 'sens' | 'padLook' | 'padDead' | 'touchMove' | 'touchLook' | 'fov' | 'blur' | 'shake';
 const mult = (v: number): string => v.toFixed(1);
 export const SLIDERS: Record<SliderId, { min: number; max: number; step: number; def: number; fmt: (v: number) => string }> = {
   /** Maus: Drehung je Mausbewegung */
@@ -55,6 +55,8 @@ export const SLIDERS: Record<SliderId, { min: number; max: number; step: number;
   fov: { min: 50, max: 85, step: 5, def: 60, fmt: (v) => v + '°' },
   /** Bewegungsunschärfe: Stärke (0 = aus, 1 = wie gedacht) */
   blur: { min: 0, max: 1.5, step: 0.25, def: 1, fmt: (v) => (v <= 0 ? 'AUS' : Math.round(v * 100) + '%') },
+  /** Wackeln der Kamera bei Treffern, Schüssen und Explosionen: Stärke (0 = aus, 1 = wie gedacht) */
+  shake: { min: 0, max: 1.5, step: 0.25, def: 1, fmt: (v) => (v <= 0 ? 'AUS' : Math.round(v * 100) + '%') },
 };
 
 /** Schalter des Einstellungsmenüs (an/aus) */
@@ -64,7 +66,7 @@ export type FlagId = 'auto' | 'detail' | 'visor' | 'fps' | 'crt' | 'bloom' | 'fr
 /**
  * Zeilen des Einstellungsmenüs: die erste ist immer die Reiterleiste der Seiten, die letzte „Zurück“.
  * Steuerung: die Steuerungsart, darunter ihre Regler, dann Auto-Feuer. Bild: Detail (Auflösung), Sichtfeld,
- * Bewegungsunschärfe, Helm-Visier, Bildzeit-Anzeige. Shader: was beim Nachbearbeiten des Bildes an ist.
+ * Bewegungsunschärfe, Wackeln, Helm-Visier, Bildzeit-Anzeige. Shader: was beim Nachbearbeiten des Bildes an ist.
  */
 export type SetRow = 'page' | 'dev' | SliderId | FlagId | 'back';
 const DEV_ROWS: readonly (readonly SliderId[])[] = [['sens'], ['padLook', 'padDead'], ['touchLook', 'touchMove']];
@@ -72,7 +74,7 @@ export const settingRows = (page: number, dev: number): SetRow[] =>
   page === PAGE_CONTROLS
     ? ['page', 'dev', ...DEV_ROWS[dev], 'auto', 'back']
     : page === PAGE_VIEW
-      ? ['page', 'detail', 'fov', 'blur', 'visor', 'fps', 'back']
+      ? ['page', 'detail', 'fov', 'blur', 'shake', 'visor', 'fps', 'back']
       : ['page', 'crt', 'bloom', 'fringe', 'grain', 'vignette', 'back'];
 /** so viele Zeilen stehen unter der Reiterleiste höchstens – danach richtet sich die Karte mit der Erklärung, damit sie nicht springt */
 const SET_MAX_ROWS = Math.max(...[0, 1, 2].flatMap((p) => [0, 1, 2].map((d) => settingRows(p, d).length - 1)));
@@ -189,7 +191,7 @@ const TAB_Y = 46,
 /** ... Oberkante der ersten Zeile darunter, Zeilenhöhe, Abstand, Breite */
 const SET_Y = 62,
   SET_H = 13,
-  SET_GAP = 3,
+  SET_GAP = 1,
   SET_W = COL_W;
 /** Wertebereich rechts in jeder Zeile: Pfeile und die Leiste der Empfindlichkeit, vom rechten Rand aus gemessen */
 const SET_LEFT = 104,
@@ -665,6 +667,7 @@ const SET_NAMES: Record<Exclude<SetRow, 'back'>, string> = {
   detail: 'DETAIL',
   fov: 'SICHTFELD',
   blur: 'UNSCHÄRFE',
+  shake: 'WACKELN',
   visor: 'HELM-VISIER',
   fps: 'BILDZEIT',
   crt: 'CRT-RÖHRE',
@@ -703,6 +706,8 @@ function settingHelp(row: SetRow, ui: Ui): string[] {
       return ['WIE VIEL VON DER WELT INS BILD PASST', 'STANDARD: ' + SLIDERS.fov.def + '° (WIE BISHER)'];
     case 'blur':
       return ['BEWEGUNGSUNSCHÄRFE BEIM DREHEN,', 'LAUFEN UND FALLEN - MIT UND OHNE VISIER'];
+    case 'shake':
+      return ['WIE STARK DIE KAMERA RUCKT: TREFFER,', 'RÜCKSTOSS, RAMMEN UND EXPLOSIONEN'];
     case 'visor':
       return ['MASKE VOR DEN AUGEN: GEWÖLBTES GLAS,', keys ? 'ANZEIGEN IM VISIER, BLUT - TASTE V' : 'ANZEIGEN IM VISIER, BLUT AM GLAS'];
     case 'fps':
@@ -1111,7 +1116,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       hud.oy += s ? k * s.y : 0;
     };
     shift(moved?.life);
-    const low = g.hp <= g.maxHp * 0.3;
+    const low = g.hp <= g.maxHp * LOW_HP;
     const heal = g.healFlash;
     const hpBase: RGB = low ? (Math.floor(ui.clock * 6) & 1 ? RED : [1, 0.6, 0.6]) : g.hp <= g.maxHp * 0.6 ? YELLOW : [0.45, 1, 0.5];
     // Blutdurst: jede Heilung lässt die Anzeige kurz weiß aufleuchten

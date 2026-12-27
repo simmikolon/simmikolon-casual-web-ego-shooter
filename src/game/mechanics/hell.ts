@@ -388,6 +388,7 @@ export class Hell {
       g.parts.spawn(m.x, m.y + 0.15, m.z, Math.cos(a) * v, rand(3, 6.5), Math.sin(a) * v, rand(0.5, 0.9), 0.07, SLAG, 12, 0);
     }
     g.shake = Math.min(2.5, g.shake + 1.6 / (1 + dp * 0.3));
+    g.feel.blast(m.x, m.z, 1.3);
     if (dp < 7) g.screenFlash = Math.max(g.screenFlash, 0.16 * (1 - dp / 7));
     g.sfx.meteor(clamp(1 - dp / 30, 0.08, 1));
     if (!lava) g.addDecal(m.x, m.z, 2.1, [0.07, 0.035, 0.03]);

@@ -276,6 +276,8 @@ export interface FlashLight {
   y: number;
   z: number;
   radius: number;
+  /** in den Arenen leuchtet er so viel weiter als `radius` (siehe rules.feel; ohne Angabe: nicht) */
+  far?: number;
   col: RGB;
   t: number;
   life: number;

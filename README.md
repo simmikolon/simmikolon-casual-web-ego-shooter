@@ -54,6 +54,7 @@ einem Klick ändern, `Esc` führt zurück. Alles wird im Browser gemerkt.
 | --- | --- |
 | Maus-Empfindlichkeit | 0,2 bis 3,0 (auch mit `+` `-`); gilt auch für den rechten Stick |
 | Auto-Feuer | die Waffe feuert von selbst, solange das Fadenkreuz auf einem Monster in Reichweite (16 Schritt; mit dem Splitter-Kern oder einer Sonderwaffe deren eigene) liegt und keine Wand dazwischen ist – zwei Klammern neben dem Fadenkreuz leuchten dann auf. Selbst feuern geht weiterhin. |
+| Wackeln | wie stark die Kamera bei Treffern, Rückstoß, Rammstößen und Explosionen ruckt: aus bis 150 % (Grundeinstellung 100 %). Der rote Bildrand bleibt davon unberührt. |
 | Helm-Visier | (auch mit `V`; zunächst aus) man schaut durch eine Schutzbrille mit durchgehendem Glas: ihr Rahmen steht im Bild (Bogen über der Stirn, Ausschnitt für die Nase), das Glas wölbt sich nach außen ums Gesicht, verzerrt die Welt zum Rand hin und lässt sie dort verschwimmen, und die Anzeigen sind ins Glas projiziert und folgen seiner Wölbung. Die Brille sitzt nicht bombenfest: Sie hinkt jeder Drehung nach, neigt sich hinein und federt aus – und wer sich schnell dreht oder läuft, sieht die Welt dahinter verwischen. Wer aus der Nähe tötet, bekommt Spritzer ab, die am Glas herunterlaufen und trocknen; eigene Treffer stören kurz die Anzeigen, und unter halbem Leben reißt das Glas. Zu Beginn jeder Partie setzt man sie auf. Vorerst nur fürs Auge – am Spiel selbst ändert es nichts. |
 
 **Handy und Tablet:** Erkennt das Spiel ein Mobilgerät (Touchscreen mit
@@ -2035,6 +2036,20 @@ Instanz (`game.flood.level`, `app.settings.crt`), ohne Weiterleitungen.
   dessen Rechteck die Kamera steht.
 - Sämtliche Grafiken (Monster, Waffen, Texturen, Schrift) entstehen beim Start
   aus Code (`src/art`), der Sound aus der WebAudio-API (`src/audio.ts`).
+- **Was man am eigenen Leib spürt** (`src/game/feel.ts`, nur in den Arenen: `Rules.feel`): Ein Treffer stößt den Kopf von
+  der Seite weg, aus der er kam, und er federt in drei Zehntelsekunden zurück – bei 12 Schaden hebt oder neigt sich das Bild um
+  5 bis 6 der 240 Zeilen, nie um mehr als 10 (`PITCH_MAX`). Waffen schlagen je nach Gewicht zurück, ein Rammstoß reißt nach
+  vorn, nahe Explosionen drücken das Bild kurz nach außen und wirbeln Staub auf. Alle übrigen Erschütterungen setzen wie
+  bisher `game.shake`; das Beben folgt diesem Wert. Der Blick hebt und neigt sich nur, er dreht sich nie: Schüsse gehen
+  immer dorthin, wo das Fadenkreuz steht, und die Anzeigen bleiben ruhig. Der rote Rand leuchtet dort am stärksten, wo der
+  Schlag herkam. Unter 30 % Leben (`LOW_HP`) schlägt er dunkelrot im Takt des Herzens, die Farben werden blass, und man hört
+  es klopfen – je weniger Leben, desto schneller. Nichts davon greift in die Partie ein: Es rechnet in der Zeit des Bildes
+  und würfelt mit eigenem Zufall, der Zeitraffer spielt darum Zahl für Zahl dasselbe.
+- **Mündungslicht:** Im Turm werfen enge, helle Flure das Licht vor dem Lauf zurück (`Gun.lights()`), in den offenen, dunklen
+  Höfen verpuffte dasselbe Licht. Die Arenen haben darum ein eigenes (`src/game/weapons/flare.ts`): Es steht weiter vor dem
+  Lauf, reicht 11 bis 13 Schritt, und jede Waffe hat ihre Stärke, Dauer und Farbe (`FLARES`). Im Rausch glüht es durch,
+  statt zu flackern, und dicht vor einer Mauer wird es matter. Wo es ohnehin hell ist, dämpft es die Arena (`flare` in
+  `ArenaDef`: Frostwarte, Beinhaus).
 - Das Helm-Visier (Einstellung, `V`) ist ein eigener Durchgang vor Bloom und
   CRT, in der niedrigen Auflösung des Spiels (`VISOR_FS` in
   `src/gfx/shaders.ts`): Die Welt wird dafür rundum breiter gerendert als das
@@ -2099,7 +2114,7 @@ src/
                    rippenmaul.ts, speier.ts, blaehling.ts, irrlicht.ts, haescher.ts, wicht.ts, feuerteufel.ts, blutschwinge.ts,
                    wiedergaenger.ts, schinder.ts, gloeckner.ts, klageweib.ts, basilisk.ts, alb.ts, schemen.ts (samt Spieluhr), unke.ts, fuerst.ts,
                    marodeur.ts (Pfanne, Muskete, jeder Handgriff beim Laden, die Flasche), flaschenteufel.ts, gerippe.ts,
-                   schub.ts (Rammstoß, Einschlag, wieder geladen)
+                   schub.ts (Rammstoß, Einschlag, wieder geladen), herz.ts (der eigene Herzschlag)
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu die Modelle
                    der Uzis und der Sonderwaffen und Rahmen und Glas des Helm-Visiers;
                    kloster.ts: die Kulisse des Klosterhofs (Fenster, Türme, Standbilder, Bäume, Gräber, Leuchter, Raben)
@@ -2160,6 +2175,7 @@ src/
                    im Turm pistol.ts, shotgun.ts und smg.ts (je eine Waffe), piece.ts (eine in einer Hand, wenn es zwei gibt), belt.ts (welche in der Hand liegt, Wechsel), blow.ts
                    (Zuschlagen), ammo.ts (Vorrat, was Gegner fallen lassen, was am Boden liegt) und casings.ts (leere
                    Hülsen und Magazine, in der Luft und am Boden)
+                   flare.ts (das Mündungslicht der Arenen)
                    Was die Kerne anrichten: cores.ts (Kettenblitz, Eissplitter, Zünder),
                    wisps.ts (Geister), blades.ts (Sägeblätter), vortex.ts (Schlünde)
     mechanics/     die Arena-Mechaniken, je eine Klasse mit Zustand, Konstanten, Update,
@@ -2194,6 +2210,7 @@ src/
                    bande.ts (gezeichnete Figuren – die Bande im Turm, Ghul, Koloss, Speier, Blähling, Irrlicht, Häscher, Wicht,
                    Feuerteufel und Rippenmaul: welches Bild einer zeigt, Schritt, Streife, die Toten, der Feuerball im Flug),
                    marodeur.ts (dasselbe für den Marodeur und seine Flaschenteufel), gerippe.ts (... und für das Gerippe, samt seinen Augen)
+    feel.ts        was der Spieler spürt: Kamera bei Treffern, Rückstoß und Explosionen, roter Rand, Herzschlag
     helm.ts        Helm-Visier: Sitz und Federung der Brille, Bewegungsunschärfe,
                    Sprünge im Glas, Blut, das daran herunterläuft und trocknet
     particles.ts   Partikel

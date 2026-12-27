@@ -346,6 +346,8 @@ export interface ArenaDef {
   spawnPath?: number;
   /** Gewichte für den Nachschub je Monsterart (1 = normal) */
   mix?: Record<string, number>;
+  /** So hell leuchtet hier das Mündungsfeuer (1 = normal; weniger, wo es ohnehin hell ist) */
+  flare?: number;
   /** Tonart der Musik: Halbtöne über bzw. unter dem Grundton der ersten Arena */
   musicKey?: number;
   /** Name des Fürsten, der hier zum Blutmond erwacht (Standard: DER GRUFTFÜRST) */
