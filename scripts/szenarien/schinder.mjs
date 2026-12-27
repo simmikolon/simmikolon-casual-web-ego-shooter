@@ -3,7 +3,7 @@
 // Mauerecke), der Schinder fällt oder taumelt; Raureif; Stufen; Raserei; der Spieler stirbt am Haken.
 import { bis, faellt, lage, trupp } from './lib/trupp.mjs';
 
-const W = ['hp', 'dead', 'flayer.hooks.length|hooks.length', 'flayer.hits|hookHits', 'popup', 'hurtLog.haken', 'hurtLog.flayer'];
+const W = ['hp', 'dead', 'flayer.hooks.length|hooks.length', 'flayer.hits|hookHits', 'notes.last|popup', 'hurtLog.haken', 'hurtLog.flayer'];
 const START = ['frames', 30, 30];
 const HAKEN = '(g.flayer.hooks ?? g.hooks)';
 const FLIEGT = `${HAKEN}.some((h) => h.state === 0)`;

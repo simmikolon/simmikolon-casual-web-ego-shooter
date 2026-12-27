@@ -4,7 +4,7 @@
 // gesprengt, mitten in einer Mauer, erstarrt, über der Glut; der Zoo.
 import { bis, gilt, lage, ruhe, trupp } from './lib/trupp.mjs';
 
-const W = ['hp', 'dead', 'enemies.length', 'gang.bodies.length', 'kills', 'popup'];
+const W = ['hp', 'dead', 'enemies.length', 'gang.bodies.length', 'kills', 'notes.last|popup'];
 const START = ['frames', 30, 30],
   RUHE = ['eval', ruhe];
 const url = '?arena=gruft';

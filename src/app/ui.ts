@@ -45,7 +45,6 @@ export function uiState(app: App, helmOn: boolean): Ui {
     goal: next ? next.unlockWave : 0,
     goalName: next ? next.name : '',
     earned: progress.earned >= 0 ? ARENAS[progress.earned].name : '',
-    unlockT: progress.unlockT,
     denyT: app.denyT,
     pick: app.choiceMenu.sel,
     setSel: app.settingsMenu.sel,

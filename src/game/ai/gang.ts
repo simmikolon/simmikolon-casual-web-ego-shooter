@@ -141,7 +141,7 @@ export class Gang {
     const g = this.g;
     if (!g.rules.presents || this.met.has(e.type)) return;
     this.met.add(e.type);
-    g.introQueue.push({ title, tip, col, time: INTRO_TIME });
+    g.notes.hint({ title, tip, col, time: INTRO_TIME });
   }
 
   /** Zielt der Spieler gerade auf ihn – so genau, dass ein Schuss sitzen könnte? */

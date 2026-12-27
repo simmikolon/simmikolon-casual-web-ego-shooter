@@ -9,12 +9,14 @@ import { arenaOf } from '../game/rules';
 import type { RGB } from '../gfx/renderer';
 import { drawArsenal, drawHands } from './arsenal';
 import type { Face, Frame } from './face';
-import { BLOOD, CYAN, DIM, INK, LAV, mmss, OFF, PINK, radarSpot, YELLOW } from './kit';
+import { BLOOD, CYAN, DIM, INK, LAV, mmss, PINK, radarSpot, YELLOW } from './kit';
 
 const at = { x: 0, y: 0 };
+/** So lange steht zu Beginn einer Welle da, welche es für die nächste Arena braucht (s) */
+const GOAL_TIME = 6;
 
 /** Der Fürst: Name und Lebensleiste; unter der Marke gerät er in Raserei */
-function bossBar({ r, g, ui, W, cx }: Frame): void {
+function bossBar({ r, g, ui, W, cx }: Frame, y: number): void {
   const hud = r.hud;
   const boss = g.boss!;
   const k = Math.max(0, boss.hp / boss.maxHp) * (boss.state === 0 ? Math.min(1, boss.t / Math.max(0.01, boss.spawnT)) : 1);
@@ -23,11 +25,12 @@ function bossBar({ r, g, ui, W, cx }: Frame): void {
   const fx0 = Math.round(cx - fw / 2);
   const bc = g.lord.col;
   const fc: RGB = raging ? (Math.floor(ui.clock * 8) & 1 ? BLOOD : [1, 0.6, 0.5]) : bc;
-  hud.text(g.lord.name, cx, 27, 1, raging ? BLOOD : bc, 0.5, 0.4);
-  hud.fill(fx0 - 1, 37, fw + 2, 6, INK);
-  hud.fill(fx0, 38, fw, 4, [0.16, 0.05, 0.14]);
-  if (k > 0) hud.fill(fx0, 38, Math.max(1, Math.round(fw * k)), 4, fc, 0.5 + boss.flash * 0.5);
-  hud.fill(fx0 + Math.round(fw * 0.4), 38, 1, 4, raging ? INK : LAV);
+  hud.text(g.lord.name, cx, y - 1, 1, raging ? BLOOD : bc, 0.5, 0.4);
+  y += 9;
+  hud.fill(fx0 - 1, y - 1, fw + 2, 6, INK);
+  hud.fill(fx0, y, fw, 4, [0.16, 0.05, 0.14]);
+  if (k > 0) hud.fill(fx0, y, Math.max(1, Math.round(fw * k)), 4, fc, 0.5 + boss.flash * 0.5);
+  hud.fill(fx0 + Math.round(fw * 0.4), y, 1, 4, raging ? INK : LAV);
 }
 
 export const ARENA_FACE: Face = {
@@ -110,46 +113,45 @@ export const ARENA_FACE: Face = {
   // (vor der ersten Welle: die Ankunft)
   where: (g) => (g.wave || !g.director.lead ? 'WELLE ' + g.wave : 'MACH DICH BEREIT'),
 
-  /** Der Fürst; die Pause und der Ruf am Altar; die Letzten; der Pakt; das Ziel der Partie */
-  status(f) {
+  /** Der Fürst; die Pause und der Ruf am Altar; die Letzten; der Pakt; das Ziel der Partie – was davon am dringendsten ist */
+  status(f, y) {
     const { r, g, ui, cx } = f;
     const hud = r.hud;
     const D = g.director,
       R = arenaOf(g)!;
-    if (g.boss && ui.unlockT <= 0) {
-      bossBar(f);
-      return 46;
+    if (g.boss) {
+      bossBar(f, y);
+      return true;
     }
     if (D.lead > 0 && g.wave === 0) {
       const soon = D.restT <= 3;
-      if (!soon || Math.floor(ui.clock * 4) & 1) hud.text('DIE BRUT KOMMT IN ' + Math.max(1, Math.ceil(D.restT)), cx, 28, 1, soon ? YELLOW : LAV, 0.5, soon ? 0.5 : 0.2);
+      if (!soon || Math.floor(ui.clock * 4) & 1) hud.text('DIE BRUT KOMMT IN ' + Math.max(1, Math.ceil(D.restT)), cx, y, 1, soon ? YELLOW : LAV, 0.5, soon ? 0.5 : 0.2);
     } else if (D.resting && g.wave > 0) {
+      if (R.callT > 0 && D.restT > CALL_LEAD) {
+        const w = 60,
+          x = Math.round(cx - w / 2);
+        hud.text('DIE WELLE KOMMT - BLEIB STEHEN', cx, y, 1, CYAN, 0.5, 0.5);
+        hud.fill(x - 1, y + 9, w + 2, 4, INK);
+        hud.fill(x, y + 10, Math.round((w * R.callT) / CALL_HOLD), 2, CYAN, 0.7);
+        return true;
+      }
       // Pause: wann es weitergeht – und wie man nicht so lange wartet
       const soon = D.restT <= 5;
-      if (!soon || Math.floor(ui.clock * 4) & 1) hud.text('NÄCHSTE WELLE IN ' + Math.ceil(D.restT), cx, 28, 1, soon ? YELLOW : LAV, 0.5, soon ? 0.5 : 0.2);
-      if (D.restT > CALL_LEAD) {
-        const y = g.arena.sealed && g.seals.now > 0 ? 48 : 38;
-        if (R.callT > 0) {
-          const w = 60,
-            x = Math.round(cx - w / 2);
-          hud.text('DIE WELLE KOMMT - BLEIB STEHEN', cx, y, 1, CYAN, 0.5, 0.5);
-          hud.fill(x - 1, y + 9, w + 2, 4, INK);
-          hud.fill(x, y + 10, Math.round((w * R.callT) / CALL_HOLD), 2, CYAN, 0.7);
-        } else if (R.streak > 0) hud.text('RUFSERIE X' + R.streak + ' - RUF SIE AM ALTAR', cx, y, 1, YELLOW, 0.5, 0.2);
-        else hud.text('AM ALTAR RUFST DU SIE SOFORT', cx, y, 1, DIM, 0.5);
-      }
+      // (beides im Wechsel)
+      if (D.restT > CALL_LEAD && ui.clock % 5 > 3) hud.text(R.streak > 0 ? 'RUFSERIE X' + R.streak + ' - RUF SIE AM ALTAR' : 'AM ALTAR RUFST DU SIE SOFORT', cx, y, 1, R.streak > 0 ? YELLOW : DIM, 0.5, R.streak > 0 ? 0.2 : 0);
+      else if (!soon || Math.floor(ui.clock * 4) & 1) hud.text('NÄCHSTE WELLE IN ' + Math.ceil(D.restT), cx, y, 1, soon ? YELLOW : LAV, 0.5, soon ? 0.5 : 0.2);
     } else if (D.lastFew > 0) {
-      hud.text(D.lastFew === 1 ? 'NOCH EIN GEGNER' : 'NOCH ' + D.lastFew + ' GEGNER', cx, 28, 1, YELLOW, 0.5, 0.4);
+      hud.text(D.lastFew === 1 ? 'NOCH EIN GEGNER' : 'NOCH ' + D.lastFew + ' GEGNER', cx, y, 1, YELLOW, 0.5, 0.4);
     } else if (g.pact.deal) {
       // der Pakt, unter dem die Welle steht
       const p = PACTS[g.pact.deal.id];
-      hud.text('PAKT: ' + p.name, cx, 28, 1, p.col, 0.5, 0.3);
-    } else if (ui.goal > 0) {
-      // Ziel der Partie: diese Welle schaffen, dann öffnet sich die nächste Arena
+      hud.text('PAKT: ' + p.name, cx, y, 1, p.col, 0.5, 0.3);
+    } else if (ui.goal > 0 && D.waveT < GOAL_TIME) {
+      // Ziel der Partie: diese Welle schaffen, dann öffnet sich die nächste Arena (steht nur da, wenn eine Welle beginnt)
       const soon = g.wave >= ui.goal;
-      hud.text('NEUE ARENA NACH WELLE ' + ui.goal, cx, 28, 1, soon ? YELLOW : OFF, 0.5, soon ? 0.3 : 0);
-    }
-    return ui.goal > 0 || g.pact.deal || D.resting || D.lastFew > 0 ? 38 : 28;
+      hud.text('NEUE ARENA NACH WELLE ' + ui.goal, cx, y, 1, soon ? YELLOW : DIM, 0.5, soon ? 0.4 : 0);
+    } else return false;
+    return true;
   },
 
   /** Brutpforten: ein kleines Kreuz dort, woher der Nachschub kommt – so sieht man, wo die Front steht und wo der Rücken frei ist */

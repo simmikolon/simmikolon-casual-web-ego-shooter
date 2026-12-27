@@ -440,11 +440,7 @@ export class Lord {
     g.settleArena();
     this.kills++;
     g.director.lordFell();
-    g.banner = 'GEFALLEN!';
-    g.bannerCol = WHITE;
-    g.bannerSub = 'DIE GRUFT ZÜRNT - IHRE BRUT WIRD STÄRKER';
-    g.bannerSubCol = BLOOD;
-    g.bannerT = 2.6;
+    g.notes.stage('GEFALLEN!', 2.6, { look: 'blood', col: BLOOD, over: this.name, sub: 'DIE GRUFT ZÜRNT - IHRE BRUT WIRD STÄRKER', subCol: BLOOD });
     g.shake = 2.5;
     g.sfx.bossDie();
   }

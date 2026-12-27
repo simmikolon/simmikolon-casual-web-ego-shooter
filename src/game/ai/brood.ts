@@ -673,10 +673,6 @@ export class Brood {
     g.kill(e, true);
     g.score += bonus;
     this.ownGoals++;
-    if (g.popupT < 0.5) {
-      g.popup = 'EIGENTOR!';
-      g.popupCol = BILE;
-      g.popupT = 1.1;
-    }
+    g.notes.tick('EIGENTOR', BILE);
   }
 }

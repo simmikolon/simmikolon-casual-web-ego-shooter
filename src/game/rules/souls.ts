@@ -41,9 +41,7 @@ export class Souls {
     const al = g.altar;
     const ay = g.arena.baseAt(al.x, al.z);
     g.pickups.push({ x: al.x, y: ay + ALTAR_Y + 0.3, z: al.z, kind: 'boon', core: 'split', t: 0, ttl: 1e9, orbit: true, homing: false });
-    g.popup = 'SEGEN AM ALTAR!';
-    g.popupCol = SOUL;
-    g.popupT = 2.4;
+    g.notes.tick('SEGEN AM ALTAR', SOUL, 3.2);
     g.flashes.push({ x: al.x, y: ay + 1.4, z: al.z, radius: 9, col: SOUL, t: 0, life: 0.7, ball: 0.8 });
     g.parts.burst(al.x, ay + 1.4, al.z, 30, SOUL, 3.5, 0.9, 0.05, 2.5);
     g.sfx.boon();

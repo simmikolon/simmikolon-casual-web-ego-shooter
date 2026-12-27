@@ -12,6 +12,7 @@ import { beinhausSprites } from './art/beinhaus';
 import { goreSprites } from './art/gore';
 import { kryptaSprites } from './art/krypta';
 import { buildFont } from './art/font';
+import { lettering } from './art/lettering';
 // (game.ts muss hier stehen, vor allem aus app/, dev/ und hud.ts: es legt fest, in welcher Folge Unwetter, Schnee und
 // Hölle beim Laden würfeln – daran hängen die Partien des Rauchtests)
 import './game/game';
@@ -59,7 +60,7 @@ function boot(): void {
   // (was nach und nach dazukam – der Turm mit der Schlacke des Rippenmauls, die Kulisse des Klosterhofs –, kommt je in
   // einem eigenen Satz hinter alles andere: so behalten die bisherigen Bilder ihren Platz in der Textur. Was beim Treffer
   // fliegt, füllt nur Lücken)
-  const atlas = buildAtlas([{ ...buildSprites(), ...buildFont() }, { ...turmSprites(), ...slagSprites() }, klosterSprites(), kryptaSprites(), beinhausSprites()], goreSprites());
+  const atlas = buildAtlas([{ ...buildSprites(), ...buildFont() }, { ...turmSprites(), ...slagSprites() }, klosterSprites(), kryptaSprites(), beinhausSprites()], { ...goreSprites(), ...lettering() });
   if (params.get('debug') === 'art') {
     showArt(canvas, tiles.list, atlas);
     return;
@@ -74,7 +75,7 @@ function boot(): void {
   const touchPad = new TouchLayer(input, canvas);
   const app = new App(r, audio, input);
   const picture = new Picture(app, touchPad, perf);
-  const { settings, progress, helm } = app;
+  const { settings, helm } = app;
   let last = performance.now();
   listen(app);
   if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__neongruft = { audio, game: () => app.game, mode: () => app.mode, helm, r };
@@ -108,7 +109,6 @@ function boot(): void {
     const dt = Math.min(0.05, Math.max(0.0001, (now - last) / 1000));
     last = now;
     app.clock += dt;
-    progress.unlockT = Math.max(0, progress.unlockT - dt);
     app.denyT = Math.max(0, app.denyT - dt);
     lore.save();
     input.swapZone = app.game.rules.canSwap;

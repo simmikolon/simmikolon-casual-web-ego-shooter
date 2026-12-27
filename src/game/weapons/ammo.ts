@@ -232,10 +232,7 @@ export class Ammo {
   }
 
   private tell(text: string, time: number): void {
-    const g = this.g;
-    g.popup = text;
-    g.popupCol = BRASS;
-    g.popupT = time;
+    this.g.notes.tick(text, BRASS, time);
   }
 
   /** Es fällt ihm aus der Hand: ein Bogen vom Spieler weg oder zur Seite, je nachdem, wo Platz ist */
@@ -262,7 +259,7 @@ export class Ammo {
     this.lay('schachtel', at.x, at.z);
     this.log.help++;
     g.flashes.push({ x: at.x, y: g.arena.groundAt(at.x, at.z) + 0.6, z: at.z, radius: 6, col: BRASS, t: 0, life: 0.8, ball: 0 });
-    this.tell('MUNITION AM ' + g.rules.place + '!', 2.4);
+    this.tell('MUNITION AM ' + g.rules.place, 3);
   }
 
   /** Die freie Stelle neben dem Depot, an die man herankommt – mindestens so weit weg */

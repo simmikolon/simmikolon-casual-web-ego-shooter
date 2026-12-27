@@ -3,7 +3,7 @@
 // Raserei; der Spieler tot.
 import { bis, lage, trupp } from './lib/trupp.mjs';
 
-const W = ['hp', 'dead', 'brood.ownGoals|ownGoals', 'popup', 'hurtLog.leaper'];
+const W = ['hp', 'dead', 'brood.ownGoals|ownGoals', 'notes.last|popup', 'hurtLog.leaper'];
 const START = ['frames', 30, 30];
 const weg = "(g) => { const f = g.yaw + 1.57; for (const d of [2, 1.5, 1]) { const x = g.x + Math.cos(f) * d, z = g.z + Math.sin(f) * d; if (!g.arena.isSolid(x, z)) { g.x = x; g.z = z; return d; } } return 0; }";
 // der Häscher ist im Satz: der Spieler tritt zur Seite, in seine Bahn kommen drei von der Brut

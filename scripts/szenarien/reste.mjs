@@ -4,7 +4,7 @@
 // ohne Weg; Male, die an der Wand oder am Koloss brechen; gesperrte Arten.
 import { bis, faellt, lage, trupp } from './lib/trupp.mjs';
 
-const W = ['hp', 'dead', 'score', 'enemies.length', 'brood.ownGoals|ownGoals', 'brood.recalls|recalls', 'shots.list.length|shots.length', 'toad.globs.length|globs.length', 'squads.routs|routs', 'foot.risen|risen', 'popup', 'banner', 'bannerSub'];
+const W = ['hp', 'dead', 'score', 'enemies.length', 'brood.ownGoals|ownGoals', 'brood.recalls|recalls', 'shots.list.length|shots.length', 'toad.globs.length|globs.length', 'squads.routs|routs', 'foot.risen|risen', 'notes.last|popup', 'notes.title.text|banner', 'notes.title.sub|bannerSub'];
 const START = ['frames', 30, 30];
 const url = '?arena=gruft';
 const D = "(typeof g.director === 'object' ? g.director : g)";
@@ -45,7 +45,7 @@ export default [
       ['update', 30, 5],
       ['eval', "(g, h) => { const L = g.enemies.find((e) => e.pack); const p = L.pack; L.pack = null; h.call('squads.rally|rally', L); L.pack = p.filter((m) => m.state !== 4); const m = L.pack[0]; m.escort = true; m.lead = null; return [L.pack.length, L.packT]; }"],
       ['update', 5, 1],
-      ['eval', "(g, h) => { const L = g.enemies.find((e) => e.pack); L.banner = undefined; h.call('squads.scatter|scatter', L, true); return [g.popup, ...g.popupCol]; }"],
+      ['eval', "(g, h) => { const L = g.enemies.find((e) => e.pack); L.banner = undefined; h.call('squads.scatter|scatter', L, true); return g.notes ? [g.notes.last, ...g.notes.ticks.at(-1).col] : [(g.notes?.last ?? g.popup), ...g.popupCol]; }"],
       ['update', 60, 10],
       ['eval', lage()],
     ],
@@ -120,7 +120,7 @@ export default [
     steps: [
       ['eval', `(g) => { g.arena.def = { ...g.arena.def, tipCol: undefined }; g.wave = 0; ${D}.nextWave = 0; ${D}.phase = 'rest'; ${D}.restT = 0; return 0; }`],
       ['update', 5, 1],
-      ['eval', '(g) => [g.banner, g.bannerSub, ...g.bannerSubCol]'],
+      ['eval', '(g) => g.notes ? [g.notes.title.text, g.notes.title.sub, ...g.notes.title.subCol] : [g.banner, g.bannerSub, ...g.bannerSubCol]'],
       ['eval', `(g) => { g.wave = 9; for (const t of ['grunt', 'imp', 'bat', 'spitter']) ${D}.banned.add(t); return ${D}.banned.size; }`],
       ['eval', "(g, h) => { const n = {}; for (let i = 0; i < 400; i++) { const t = h.call('rules.pick|director.pickType|pickType'); n[t] = (n[t] ?? 0) + 1; } return n; }"],
       ['update', 200, 40],

@@ -259,11 +259,7 @@ export class Tower {
       return 0;
     }
     this.alarm = false;
-    g.banner = 'WELLE ' + n + ' ÜBERSTANDEN';
-    g.bannerCol = OPEN;
-    g.bannerSub = of - n === 1 ? 'NOCH EINE - DANN IST DER AUFZUG FREI' : 'NOCH ' + (of - n) + ' BIS ZUM AUFZUG';
-    g.bannerSubCol = WHITE;
-    g.bannerT = 4;
+    g.notes.stage('ÜBERSTANDEN!', 4, { look: 'glow', col: OPEN, over: 'WELLE ' + n, sub: of - n === 1 ? 'NOCH EINE - DANN IST DER AUFZUG FREI' : 'NOCH ' + (of - n) + ' BIS ZUM AUFZUG' });
     g.sfx.waveDone();
     g.waveReward(false);
     const byWave = this.locks.find((l) => !l.open && l.def.wave === n),
@@ -274,15 +270,13 @@ export class Tower {
     if (byLever) this.leverStart(byLever);
     if (byWave) {
       this.unlock(byWave);
-      g.bannerSub = byWave.def.name + ' IST OFFEN';
-      g.bannerSubCol = OPEN;
+      g.notes.sub(byWave.def.name + ' IST OFFEN', OPEN);
     }
     if (byCard) {
       // der Letzte hatte sie bei sich: sie liegt, wo er gefallen ist
       this.card = { x: this.fallen.x, z: this.fallen.z, t: 0, lock: byCard };
       g.flashes.push({ x: this.fallen.x, y: 0.6, z: this.fallen.z, radius: 7, col: CARD, t: 0, life: 0.7, ball: 0.6 });
-      g.bannerSub = 'DER LETZTE HATTE EINE SCHLÜSSELKARTE BEI SICH';
-      g.bannerSubCol = CARD;
+      g.notes.sub('DER LETZTE HATTE EINE SCHLÜSSELKARTE BEI SICH', CARD);
     }
     return PAUSE;
   }
@@ -295,9 +289,8 @@ export class Tower {
     const def = l.def.fuse!;
     this.fuse = { lock: l, def, k: 0, busy: false, raid: [...def.raid], raidT: 0.6 };
     this.flickT = FLICKER;
-    g.bannerSub = 'STROMAUSFALL - DER SICHERUNGSKASTEN IST IM TECHNIKRAUM';
-    g.bannerSubCol = VOLT;
-    g.introQueue.push({ title: 'STROMAUSFALL', tip: 'BLEIB AM SICHERUNGSKASTEN STEHEN, BIS DAS LICHT ANGEHT', col: VOLT, time: INTRO_TIME });
+    g.notes.sub('STROMAUSFALL - DER SICHERUNGSKASTEN IST IM TECHNIKRAUM', VOLT);
+    g.notes.hint({ title: 'STROMAUSFALL', tip: 'BLEIB AM SICHERUNGSKASTEN STEHEN, BIS DAS LICHT ANGEHT', col: VOLT, time: INTRO_TIME });
     g.sfx.powerCut();
   }
 
@@ -329,9 +322,7 @@ export class Tower {
       u.raidT -= dt;
       if (u.raidT <= 0) {
         if (u.raid.length === u.def.raid.length) {
-          g.popup = 'SIE HABEN DICH GEHÖRT!';
-          g.popupCol = LOCKED;
-          g.popupT = 1.8;
+          g.notes.shout('SIE HABEN DICH GEHÖRT!', LOCKED, 1.8);
         }
         const at = this.entry(true)!;
         g.brood.spawn(u.raid.shift()!, at.x, at.z);
@@ -348,9 +339,7 @@ export class Tower {
     this.flickT = FLICKER;
     this.unlock(u.lock);
     g.sfx.powerUp();
-    g.popup = u.lock.def.name + ' IST OFFEN';
-    g.popupCol = OPEN;
-    g.popupT = 2.4;
+    g.notes.tick(u.lock.def.name + ' IST OFFEN', OPEN, 3.2);
     g.screenFlash = Math.max(g.screenFlash, 0.18);
     g.director.restT = PAUSE_CARD;
   }
@@ -362,9 +351,8 @@ export class Tower {
     const g = this.g;
     const def = l.def.levers!;
     this.levers = { lock: l, def, at: def.at.map((d) => ({ def: d, k: 0, done: false, busy: false, begun: false })), raid: [], raidT: 0 };
-    g.bannerSub = 'DREI LICHTER ÖFFNEN DAS ' + l.def.name;
-    g.bannerSubCol = CARD;
-    g.introQueue.push({ title: l.def.name, tip: 'LEGE DIE ' + def.at.length + ' LICHTSCHALTER UM: ' + def.at.map((d) => d.name).join(', '), col: CARD, time: INTRO_TIME * 1.4 });
+    g.notes.sub('DREI LICHTER ÖFFNEN DAS ' + l.def.name, CARD);
+    g.notes.hint({ title: l.def.name, tip: 'LEGE DIE ' + def.at.length + ' LICHTSCHALTER UM: ' + def.at.map((d) => d.name).join(', '), col: CARD, time: INTRO_TIME * 1.4 });
     for (const d of def.at) g.flashes.push({ x: d.x, y: g.arena.groundAt(d.x, d.z) + 1, z: d.z, radius: 6, col: d.col, t: 0, life: 0.8, ball: 0 });
   }
 
@@ -403,9 +391,7 @@ export class Tower {
       g.flashes.push({ x: u.def.sun.x, y: u.def.sun.y, z: u.def.sun.z + 1.5, radius: 12, col: s.def.col, t: 0, life: 1.1, ball: 1.2 });
       g.screenFlash = Math.max(g.screenFlash, 0.14);
       g.sfx.breaker(u.at.length - left);
-      g.popup = 'LICHT ' + (u.at.length - left) + ' VON ' + u.at.length;
-      g.popupCol = s.def.col;
-      g.popupT = 1.8;
+      g.notes.tick('LICHT ' + (u.at.length - left) + ' VON ' + u.at.length, s.def.col);
     }
     // der Lärm lockt sie an
     if (u.raid.length) {
@@ -420,9 +406,7 @@ export class Tower {
       this.levers = null;
       this.unlock(u.lock);
       g.sfx.powerUp();
-      g.popup = u.lock.def.name + ' IST OFFEN';
-      g.popupCol = OPEN;
-      g.popupT = 2.6;
+      g.notes.tick(u.lock.def.name + ' IST OFFEN', OPEN, 3.2);
       g.shake = Math.min(2, g.shake + 0.8);
       g.director.restT = PAUSE_CARD * 2;
     }
@@ -439,7 +423,7 @@ export class Tower {
     for (const l of this.locks) {
       if (l.open || l.def.kills === undefined || this.kills < l.def.kills) continue;
       this.unlock(l);
-      this.g.introQueue.push({ title: l.def.name + ' IST OFFEN', tip: 'DORT LIEGT, WAS DU BRAUCHST', col: OPEN, time: INTRO_TIME });
+      this.g.notes.hint({ title: l.def.name + ' IST OFFEN', tip: 'DORT LIEGT, WAS DU BRAUCHST', col: OPEN, time: INTRO_TIME });
     }
   }
 
@@ -481,33 +465,25 @@ export class Tower {
       if (Math.hypot(this.card.x - g.x, this.card.z - g.z) < CARD_NEAR) {
         this.keyed = this.card.lock;
         this.card = null;
-        g.popup = 'SCHLÜSSELKARTE!';
-        g.popupCol = CARD;
-        g.popupT = 2;
+        g.notes.tick('SCHLÜSSELKARTE', CARD);
         g.screenFlash = Math.max(g.screenFlash, 0.12);
         g.sfx.keycard();
         // (neben einer der Türen aufgelesen, geht sie im selben Augenblick auf: der Hinweis lohnt dann nicht)
-        g.introQueue.push({ title: 'SCHLÜSSELKARTE', tip: 'SIE ÖFFNET: ' + this.keyed.def.name, col: CARD, time: INTRO_TIME });
+        g.notes.hint({ title: 'SCHLÜSSELKARTE', tip: 'SIE ÖFFNET: ' + this.keyed.def.name, col: CARD, time: INTRO_TIME });
       }
     }
     if (this.keyed?.doors.some((d) => g.doors.at(d, g.x, g.z, CARD_DOOR))) {
       const l = this.keyed;
       this.keyed = null;
       this.unlock(l);
-      g.popup = l.def.name + ' IST OFFEN';
-      g.popupCol = OPEN;
-      g.popupT = 2;
+      g.notes.tick(l.def.name + ' IST OFFEN', OPEN, 3.2);
       g.director.restT = PAUSE_CARD;
     }
     this.hintT -= dt;
     if (this.hintT > 0 || this.stage > 0) return;
     const wait = (text: string): void => {
       this.hintT = 3.5;
-      if (g.popupT < 0.3) {
-        g.popup = text;
-        g.popupCol = LOCKED;
-        g.popupT = 1.8;
-      }
+      g.notes.shout(text, LOCKED, 1.8, true);
       g.sfx.deny();
     };
     for (const l of this.locks) {
@@ -533,9 +509,7 @@ export class Tower {
     // (zwischen zwei Wellen schreckt niemand mehr auf)
     if (this.alarm || this.wave < 0) return;
     this.alarm = true;
-    g.popup = text;
-    g.popupCol = LOCKED;
-    g.popupT = 1.8;
+    g.notes.shout(text, LOCKED, 1.8);
   }
 
   /**
@@ -580,11 +554,7 @@ export class Tower {
     if (this.secured) return;
     this.secured = true;
     if (this.exitDoor) g.arena.lockDoor(this.exitDoor, false);
-    g.banner = 'ETAGE GESICHERT';
-    g.bannerCol = OPEN;
-    g.bannerSub = this.last ? 'ZUM AUFZUG - HOL DIR DAS DACH' : 'ZUM AUFZUG - ES GEHT NACH OBEN';
-    g.bannerSubCol = WHITE;
-    g.bannerT = 4.2;
+    g.notes.stage('ETAGE GESICHERT', 4.2, { look: 'glow', col: OPEN, sub: this.last ? 'ZUM AUFZUG - HOL DIR DAS DACH' : 'ZUM AUFZUG - ES GEHT NACH OBEN' });
     g.sfx.waveDone();
     g.sfx.liftBell();
     g.waveReward(false);

@@ -213,11 +213,10 @@ export class TowerRules extends Rules {
     const more = max ? { ...plan, cost: plan.cost * k, rate: plan.rate * rate, room: Math.min(1, plan.room * room) } : plan;
     D.begin(more, false);
     const def = g.arena.def;
-    g.banner = n === 0 ? floorName(f.no) + ': ' + def.name : 'WELLE ' + (n + 1) + ' VON ' + f.waves.length;
-    g.bannerCol = WHITE;
-    g.bannerSub = (n === 0 ? def.tip : w.tip) ?? '';
-    g.bannerSubCol = def.tipCol ?? WHITE;
-    g.bannerT = n === 0 ? 4.5 : 3.4;
+    const sub = (n === 0 ? def.tip : w.tip) ?? '',
+      subCol = def.tipCol ?? WHITE;
+    if (n === 0) g.notes.stage(def.name, 4.5, { over: floorName(f.no), sub, subCol });
+    else g.notes.stage('WELLE ' + (n + 1) + ' VON ' + f.waves.length, 3.4, { sub, subCol });
     if (n > 0) g.sfx.wave();
     const cost = more.cost * g.diff.flow;
     let posts = 0;
@@ -237,9 +236,7 @@ export class TowerRules extends Rules {
     if (this.quietT <= POSTS_SEEK) return;
     this.quietT = 0;
     g.gang.rouse();
-    g.popup = 'SIE SUCHEN DICH!';
-    g.popupCol = BLOOD;
-    g.popupT = 2;
+    g.notes.shout('SIE SUCHEN DICH!', BLOOD, 2);
   }
 
   entry(force: boolean): Spot | null {

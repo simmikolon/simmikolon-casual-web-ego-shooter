@@ -3,7 +3,7 @@
 // weniger aus; dazu der Takt der Regie (kommt mit der Welle) und ein Lauf gegen den Bot.
 import { faellt, lage, trupp, gilt } from './lib/trupp.mjs';
 
-const W = ['hp', 'thief.seen|thiefSeen', 'thief.kills|thiefKills', 'thief.wave|thiefWave', 'thief.due|thiefIn', 'thief.plan|thiefPlan', 'thief.jingle|thiefStep', 'popup', 'pickups.length'];
+const W = ['hp', 'thief.seen|thiefSeen', 'thief.kills|thiefKills', 'thief.wave|thiefWave', 'thief.due|thiefIn', 'thief.plan|thiefPlan', 'thief.jingle|thiefStep', 'notes.last|popup', 'pickups.length'];
 const START = ['frames', 30, 30];
 const komm = "(g, h) => { g.hp = g.maxHp = 1e6; g.enemies.length = 0; const e = h.call('thief.appear|spawnThief'); return [e.type, e.hp, Math.round(e.x * 10), Math.round(e.z * 10)]; }";
 

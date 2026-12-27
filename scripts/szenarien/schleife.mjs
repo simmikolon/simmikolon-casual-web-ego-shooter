@@ -3,7 +3,7 @@
 // Auftritt unter Morsch und Pulverfass, alle Male, Eigentore.
 import { lage, trupp } from './lib/trupp.mjs';
 
-const W = ['hp', 'dead', 'score', 'kills', 'enemies.length', 'brood.lost|lost', 'brood.recalls|recalls', 'brood.ownGoals|ownGoals', 'popup', 'intro', 'director.budget|budget'];
+const W = ['hp', 'dead', 'score', 'kills', 'enemies.length', 'brood.lost|lost', 'brood.recalls|recalls', 'brood.ownGoals|ownGoals', 'notes.last|popup', 'notes.card.title|intro', 'director.budget|budget'];
 const START = ['frames', 30, 30];
 const url = '?arena=gruft';
 const ARTEN = ['grunt', 'brute', 'revenant', 'marauder', 'familiar', 'rattler', 'imp', 'skull', 'spitter', 'bloater', 'leaper', 'wraith', 'toad', 'ringer', 'thief', 'alb', 'basilisk', 'banshee', 'flayer', 'pyro', 'bat'];

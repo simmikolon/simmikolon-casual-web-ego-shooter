@@ -3,7 +3,7 @@
 // daraus macht (Name, Uhr, Banner), steht in ArenaRules.prelude.
 import { RIFT } from '../game/ai/rifts';
 import { ARRIVAL_NEW, ARRIVAL_TIME, ARRIVAL_TIME_NEW } from '../game/data/waves';
-import type { Hint } from '../game/rules/rules';
+import type { Hint } from '../game/notes';
 import { CYAN } from '../hud/kit';
 import type { App } from './app';
 import { store } from './store';

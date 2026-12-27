@@ -2,7 +2,8 @@
 // die Reihe der Segen. Benutzt von hud.ts und den Gesichtern der beiden Spiele (arena.ts, tower.ts).
 import type { Game } from '../game/game';
 import { PERKS } from '../game/data/perks';
-import type { Renderer, RGB } from '../gfx/renderer';
+import type { Renderer, RGB, SpriteBatch } from '../gfx/renderer';
+import type { Frame } from './face';
 
 export const WHITE: RGB = [1, 1, 1];
 export const DIM: RGB = [0.55, 0.5, 0.7];
@@ -38,6 +39,42 @@ export function title(r: Renderer, text: string, y: number, scale: number, a: RG
   r.hud.text(text, cx + scale + wob, y + scale, scale, [0.04, 0.01, 0.08], 0.5, 0, false);
   r.hud.text(text, cx + scale * 0.4 + wob, y + scale * 0.4, scale, b, 0.5, 0.25, false);
   r.hud.text(text, cx, y, scale, a, 0.5, 0.3, false);
+}
+
+/** Schrift mit dunklem Rand ringsum: bleibt auch vor hellen Wänden und mitten im Getümmel lesbar */
+export function inked(hud: SpriteBatch, text: string, x: number, y: number, scale: number, col: RGB, align = 0, glow = 0): void {
+  x -= hud.textWidth(text, scale) * align;
+  for (const [dx, dy] of RING) hud.text(text, x + dx * scale, y + dy * scale, scale, INK, 0, 0, false);
+  hud.text(text, x, y, scale, col, 0, glow, false);
+}
+const RING = [
+  [-1, 0],
+  [1, 0],
+  [0, -1],
+  [0, 1],
+  [1, 1],
+] as const;
+
+/**
+ * Eine Zeile oben in der Mitte, höchstens room breit: ist sie länger, werden am Gedankenstrich zwei daraus – erst, was ist,
+ * darunter, was zu tun ist.
+ */
+export function headline({ r, cx }: Frame, text: string, y: number, room: number, col: RGB, glow: number): void {
+  const cut = r.hud.textWidth(text) > room ? text.indexOf(' - ') : -1;
+  inked(r.hud, cut > 0 ? text.slice(0, cut) : text, cx, y, 1, col, 0.5, glow);
+  if (cut > 0) inked(r.hud, text.slice(cut + 3), cx, y + 10, 1, col, 0.5, glow);
+}
+
+/** Bricht einen Text in Zeilen von höchstens n Zeichen um; dashed: am liebsten am Gedankenstrich, der dann entfällt */
+export function wrap(text: string, n: number, dashed = false): string[] {
+  if (text.length <= n) return text ? [text] : [];
+  const dash = dashed ? text.indexOf(' - ') : -1;
+  if (dash > 0) return [...wrap(text.slice(0, dash), n, true), ...wrap(text.slice(dash + 3), n, true)];
+  let cut = text.lastIndexOf(' ', n);
+  if (cut <= 0) cut = n;
+  // (kein Gedankenstrich am Anfang einer Zeile: er bleibt oben stehen)
+  if (text.startsWith(' - ', cut) && cut + 2 <= n) cut += 2;
+  return [text.slice(0, cut), ...wrap(text.slice(cut).trimStart(), n, dashed)];
 }
 
 /** Rahmen mit Füllung: 1 Pixel Kante außen herum */

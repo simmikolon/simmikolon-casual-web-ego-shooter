@@ -2,7 +2,9 @@
 // die Anzeigen dazu unten rechts (Feuerrate und Rausch, Entladung, Sonderwaffe, Kern). Beide Spiele zeigen es – bis
 // eines eigene Waffen hat: dann trägt sein Gesicht (face.ts: weapon, arsenal) etwas anderes ein.
 import { EYE } from '../game/common';
-import { CORES, HOT_LEVEL, LEVEL_COLORS, TWIN_LEVEL, WEAPONS } from '../game/data/arms';
+import { CORES, HOT_LEVEL, LEVEL_COLORS, LEVEL_NAMES, TWIN_LEVEL, WEAPONS } from '../game/data/arms';
+import { LEVEL_TIME } from '../game/notes';
+import { clamp } from '../core/util';
 import { ARSENAL } from '../art/arsenal';
 import { UZIS } from '../art/uzi';
 import type { RGB } from '../gfx/renderer';
@@ -149,7 +151,16 @@ export function drawArsenal({ r, g, ui, cx, W, H }: Frame): void {
   const od = g.overdrive > 0;
   // die Leiste trägt den Namen der Waffenform, die der Rausch gerade freigeschaltet hat
   const form = g.level >= HOT_LEVEL ? 'ROTGLUT' : g.level >= TWIN_LEVEL ? 'DOPPEL-UZIS' : 'FEUERRATE';
-  hud.text(od ? 'OVERDRIVE' : form, bx + bw, by - 10, 1, od ? YELLOW : g.level >= TWIN_LEVEL ? lvCol : LAV, 1);
+  // eine neue Stufe: ihr Name hüpft über die Leiste, Letter für Letter, und die Zahl daneben schlägt ein
+  const up = g.notes.levelT > 0 ? LEVEL_TIME - g.notes.levelT : -1;
+  const name = od ? 'OVERDRIVE' : up >= 0 ? LEVEL_NAMES[g.level] : form;
+  if (up >= 0 && name) {
+    const x0 = bx + bw - hud.textWidth(name);
+    for (let i = 0; i < name.length; i++) {
+      const k = clamp(1 - Math.abs(up - 0.08 - i * 0.03) / 0.09, 0, 1);
+      hud.text(name[i], x0 + i * 6, by - 10 - Math.round(4 * k), 1, k > 0.3 || (up < 0.7 && Math.floor(up * 14) & 1) ? WHITE : od ? YELLOW : lvCol, 0, 0.6 + 0.4 * k);
+    }
+  } else hud.text(name, bx + bw, by - 10, 1, od ? YELLOW : g.level >= TWIN_LEVEL ? lvCol : LAV, 1);
   hud.fill(bx - 1, by - 1, bw + 2, bh + 2, INK);
   hud.fill(bx, by, bw, bh, [0.14, 0.09, 0.22]);
   const fillW = Math.round(bw * g.heat);
@@ -157,7 +168,15 @@ export function drawArsenal({ r, g, ui, cx, W, H }: Frame): void {
   if (fillW > 0) hud.fill(bx, by, fillW, bh, [lvCol[0] * pulse, lvCol[1] * pulse, lvCol[2] * pulse], 0.25 + g.heat * 0.5);
   // die Schwellen zu den Uzis (x3) und zur Rotglut (x5) sind hell markiert
   for (const at of [0.12, 0.28, 0.46, 0.66, 0.86]) hud.fill(bx + Math.round(bw * at), by, 1, bh, at === 0.28 || at === 0.66 ? LAV : INK);
-  hud.text('x' + g.level, W - 8, H - 24, 2, lvCol, 1, 0.2 + g.heat * 0.5);
+  if (up >= 0 && up < 0.5) {
+    // ein Blitz läuft durch die Leiste
+    const sx = Math.round((up / 0.3) * (bw + 12)) - 12;
+    const a = Math.max(0, sx),
+      b = Math.min(fillW, sx + 12);
+    if (b > a) hud.fill(bx + a, by, b - a, bh, WHITE, 1);
+  }
+  const big = up >= 0 && up < 0.13 ? 5 - Math.floor(up / 0.045) : 2;
+  hud.text('x' + g.level, W - 8, H - 24 - (big - 2) * 5, big, up >= 0 && up < 0.2 ? WHITE : lvCol, 1, up >= 0 && up < 0.5 ? 0.9 : 0.2 + g.heat * 0.5);
 
   // ---- Entladung: ab x3 bereit (Marke über der Leiste, Symbol daneben)
   const ready = g.discharge.ready;
@@ -177,11 +196,15 @@ export function drawArsenal({ r, g, ui, cx, W, H }: Frame): void {
       hud.sprite2d('waveicon', W - 21, by - 19, 1, dCol, ready ? 0.7 : 0);
     }
   }
-  if (g.dash.tipT > 0 && g.dash.count === 0) {
+  // (die Tasten stehen am Fadenkreuz – solange dort nichts gerufen wird)
+  const { cry } = g.notes;
+  if (cry.t < cry.time) {
+    // still
+  } else if (g.dash.tipT > 0 && g.dash.count === 0) {
     // der erste Fürst zaubert, und gesprungen wurde noch nie: jetzt wäre der Moment
-    if (Math.floor(ui.clock * 5) & 1) hud.text(ui.touch ? 'KNOPF RECHTS UNTEN: SCHUB!' : ui.pad ? 'A: SCHUB!' : 'SHIFT: SCHUB!', cx, H / 2 - 30, 1, CYAN, 0.5, 0.8);
+    if (Math.floor(ui.clock * 5) & 1) hud.text(ui.touch ? 'KNOPF RECHTS UNTEN: SCHUB!' : ui.pad ? 'A: SCHUB!' : 'SHIFT: SCHUB!', cx, H / 2 + 30, 1, CYAN, 0.5, 0.8);
   } else if (g.discharge.tipT > 0 && ready && Math.floor(ui.clock * 3) % 3 !== 0) {
-    hud.text(ui.touch ? 'KNOPF RECHTS: ENTLADUNG' : ui.pad ? 'B: ENTLADUNG' : 'RECHTSKLICK: ENTLADUNG', cx, H / 2 - 30, 1, lvCol, 0.5, 0.6);
+    hud.text(ui.touch ? 'KNOPF RECHTS: ENTLADUNG' : ui.pad ? 'B: ENTLADUNG' : 'RECHTSKLICK: ENTLADUNG', cx, H / 2 + 30, 1, lvCol, 0.5, 0.6);
   }
 
   // ---- Sonderwaffe: Bildchen und was noch in ihr steckt (unten, links der Mitte – dort sitzt sonst die MG)

@@ -13,6 +13,7 @@ import { bakeAt } from './bake';
 import { Arena, STEP_UP } from './arena';
 import type { ArenaDef } from './arena-def';
 import { ARENA_GRADE, type ArenaDifficulty, DIFFICULTIES, DIFF_DEFAULT, type Difficulty, inArena } from './difficulty';
+import { Notes } from './notes';
 import { Particles } from './particles';
 import type { Audio } from '../audio';
 import type { Camera, Renderer, RGB, Theme } from '../gfx/renderer';
@@ -385,9 +386,6 @@ export class Game {
   private multiN = 0;
   private multiT = 0;
   private multiLv = 1;
-  multi = '';
-  multiT2 = 0;
-  multiCol: RGB = WHITE;
   bestMulti = 0;
 
   // Gefühl
@@ -412,21 +410,8 @@ export class Game {
   /** so viele Wellen sind geschafft */
   cleared = 0;
   bestLevel = 1;
-  banner = '';
-  bannerCol: RGB = WHITE;
-  bannerSub = '';
-  bannerSubCol: RGB = WHITE;
-  bannerT = 0;
-  popup = '';
-  popupT = 0;
-  popupCol: RGB = WHITE;
-  /** Hinweiszeile unter dem Fadenkreuz – eine neue Art stellt sich vor, eine Rotte zieht ein –, solange introT > 0 */
-  intro = '';
-  introTip = '';
-  introCol: RGB = WHITE;
-  introT = 0;
-  introLen = 1;
-  introQueue: { title: string; tip: string; col: RGB; time: number }[] = [];
+  /** Was davon dem Spieler gesagt wird: Titel, Zurufe, Ticker, Hinweise */
+  readonly notes = new Notes();
   private introMet = new Set<EType>();
   private learned = new Set<Lesson>();
 
@@ -543,9 +528,7 @@ export class Game {
     this.arms.inherit(prev.arms);
     this.rules.loot.inherit(prev.rules.loot);
     // (was eben gewählt wurde, steht noch kurz im Bild)
-    this.popup = prev.popup;
-    this.popupCol = prev.popupCol;
-    this.popupT = prev.popupT;
+    this.notes.inherit(prev.notes, this.score);
     this.iframes = prev.iframes;
     this.rules.arrive(prev);
   }
@@ -758,25 +741,14 @@ export class Game {
     this.hitMarker = Math.max(0, this.hitMarker - dt * 7);
     this.killMarker = Math.max(0, this.killMarker - dt * 4);
     this.screenFlash = Math.max(0, this.screenFlash - dt * 5);
-    this.bannerT = Math.max(0, this.bannerT - dt);
-    this.popupT = Math.max(0, this.popupT - dt);
+    this.notes.update(dt, this.score);
     this.discharge.tipT = Math.max(0, this.discharge.tipT - dt);
     this.iframes = Math.max(0, this.iframes - dt);
-    this.multiT2 = Math.max(0, this.multiT2 - dt);
     this.wardFlash = Math.max(0, this.wardFlash - dt * 3);
     this.healFlash = Math.max(0, this.healFlash - dt * 4);
     this.thornCool = Math.max(0, this.thornCool - dt);
     this.vampCool = Math.max(0, this.vampCool - dt);
     this.snow.numb = Math.max(0, this.snow.numb - dt);
-    this.introT = Math.max(0, this.introT - dt);
-    if (this.introT <= 0 && this.introQueue.length) {
-      // mehrere Hinweise in einer Welle kommen nacheinander
-      const n = this.introQueue.shift()!;
-      this.intro = n.title;
-      this.introTip = n.tip;
-      this.introCol = n.col;
-      this.introT = this.introLen = n.time;
-    }
     this.lifeFlash = Math.max(0, this.lifeFlash - dt * 1.2);
     this.lifeLost = Math.max(0, this.lifeLost - dt * 0.8);
     this.dark = this.rules.darkness(this.dark, dt);
@@ -1158,9 +1130,7 @@ export class Game {
       this.flashes.push({ x: e.x, y: cy, z: e.z, radius: 8, col: GOLD, t: 0, life: 0.45, ball: 0.7 });
       if (byPlayer) {
         this.thief.kills++;
-        this.popup = 'BEUTE!';
-        this.popupCol = GOLD;
-        this.popupT = 1.8;
+        this.notes.tick('BEUTE', GOLD);
         this.sfx.jackpot();
       }
     }
@@ -1176,14 +1146,10 @@ export class Game {
       this.score += Math.round(d.score * mul * this.greed * (elite ? 3 : 1));
       if (elite) this.eliteKills++;
       if (stooped) {
-        // im Sturz abgefangen: das zählt doppelt – und steht kurz im Bild
+        // im Sturz abgefangen: das zählt doppelt
         this.score += Math.round(d.score * mul * this.greed);
         this.bat.shotDown++;
-        if (this.popupT < 0.5 || this.popup === 'ABGEFANGEN!') {
-          this.popup = 'ABGEFANGEN!';
-          this.popupCol = WINE;
-          this.popupT = 1.1;
-        }
+        this.notes.tick('ABGEFANGEN', WINE);
       }
       this.killMarker = 1;
       // Multikill: alles, was kurz nacheinander fällt, zählt zusammen (Irrlichter nur halb)
@@ -1253,9 +1219,11 @@ export class Game {
     const bonus = Math.round(10 * k * (k - 2) * this.multiLv * this.greed);
     this.score += bonus;
     this.bestMulti = Math.max(this.bestMulti, n);
-    this.multi = name + ' x' + n + '  +' + bonus;
-    this.multiCol = n >= 7 ? [1, 0.3, 0.9] : n >= 5 ? [1, 0.45, 0.3] : [1, 0.85, 0.4];
-    this.multiT2 = 1.8;
+    this.notes.award(bonus);
+    // drei oder vier auf einmal gehören zum Handwerk; ab fünfen steht es groß auf der Bühne – es sei denn, dort steht Wichtigeres
+    const col: RGB = n >= 10 ? [1, 0.5, 0.12] : n >= 7 ? [1, 0.12, 0.42] : n >= 5 ? [1, 0.14, 0.16] : [1, 0.85, 0.4];
+    if (n < 5) this.notes.tick(name, col);
+    else if (!this.notes.stage(name + ' x' + n, n >= 10 ? 2.6 : 2, { look: 'blood', col, slight: true })) this.notes.tick(name + ' x' + n, col);
     this.sfx.multi(n >= 10 ? 3 : n >= 7 ? 2 : n >= 5 ? 1 : 0);
   }
 
@@ -1294,9 +1262,7 @@ export class Game {
       this.wards = Math.max(this.wards, this.perks.ward);
     } else if (id === 'double') this.dash.refill();
     const p = PERKS[id];
-    this.popup = p.name + '!';
-    this.popupCol = p.col;
-    this.popupT = 1.8;
+    this.notes.tick(p.name, p.col, 2.6);
     this.screenFlash = Math.max(this.screenFlash, 0.16);
     this.parts.burst(this.x, this.y + 0.5, this.z, 30, p.col, 4, 0.8, 0.05, 2.5);
     this.flashes.push({ x: this.x, y: this.y + 0.8, z: this.z, radius: 8, col: p.col, t: 0, life: 0.5, ball: 0 });
@@ -1318,9 +1284,9 @@ export class Game {
         this.discharge.tipT = 5;
       }
       if (this.discharge.quiet) return;
-      this.popup = LEVEL_NAMES[lv];
-      this.popupCol = LEVEL_COLORS[lv];
-      this.popupT = 1.5;
+      this.notes.level();
+      // (die höchste Stufe gehört auf die Bühne)
+      if (lv === LEVEL_NAMES.length - 1) this.notes.stage(LEVEL_NAMES[lv], 1.9, { look: 'blood', col: LEVEL_COLORS[lv], slight: true });
       this.screenFlash = Math.max(this.screenFlash, 0.1);
       this.sfx.levelUp(lv);
     }
@@ -1419,18 +1385,18 @@ export class Game {
     this.coreRefill = true;
     this.corePicks++;
     this.coreLog[kind] = (this.coreLog[kind] ?? 0) + 1;
+    let told = false;
     if (!this.coreTold.has(kind)) {
       // die ersten paar Male steht dabei, was dieser Kern aus der Waffe macht
       this.coreTold.add(kind);
       const bit = CORE_KINDS.indexOf(kind) * 2;
       if (((LORE.cores >> bit) & 3) < CORE_HINTS) {
         LORE.cores += 1 << bit;
-        this.introQueue.push({ title: c.name + '-KERN', tip: c.desc, col: c.col, time: INTRO_TIME });
+        told = true;
+        this.notes.hint({ title: c.name + '-KERN', tip: c.desc, col: c.col, time: INTRO_TIME });
       }
     }
-    this.popup = c.name + '!';
-    this.popupCol = c.col;
-    this.popupT = 1.6;
+    if (!told) this.notes.tick(c.name + '-KERN', c.col);
     this.screenFlash = Math.max(this.screenFlash, 0.14);
     this.parts.burst(x, this.y + 0.5, z, 18, c.col, 3, 0.6, 0.05, 2);
     this.flashes.push({ x, y: this.y + 0.6, z, radius: 6, col: c.col, t: 0, life: 0.35, ball: 0 });
@@ -1557,9 +1523,7 @@ export class Game {
     this.hp = Math.ceil(this.maxHp * 0.5);
     this.iframes = 2.2;
     this.discharge.shock(6.5, 10, 14, col, 90);
-    this.popup = text;
-    this.popupCol = col;
-    this.popupT = 2.2;
+    this.notes.stage(text, 2.4, { look: 'glow', col, urgent: true });
     this.screenFlash = 0.3;
     this.hurtFlash = 0;
     this.shake = 2.2;
@@ -1583,7 +1547,7 @@ export class Game {
     if (((LORE[word] >>> bit) & 3) >= INTRO_TIMES) return;
     LORE[word] += 2 ** bit;
     const [name, tip, col] = INTROS[type]!;
-    this.introQueue.push({ title: 'NEU: ' + name, tip, col, time: INTRO_TIME });
+    this.notes.hint({ title: 'NEU: ' + name, tip, col, time: INTRO_TIME });
   }
 
   /**
@@ -1601,7 +1565,7 @@ export class Game {
     if (((LORE[word] >>> bit) & 3) >= INTRO_TIMES) return false;
     LORE[word] += 2 ** bit;
     const [title, tip, col] = LESSONS[key];
-    if (!quiet) this.introQueue.push({ title, tip, col, time: INTRO_TIME });
+    if (!quiet) this.notes.hint({ title, tip, col, time: INTRO_TIME });
     return true;
   }
 
@@ -1664,13 +1628,13 @@ export class Game {
           // Schutzsiegel: fängt den nächsten Treffer ab
           this.powerPicks++;
           this.wards = Math.min(WARD_MAX, this.wards + 1);
-          this.gain('SCHUTZSIEGEL!', PERKS.ward.col, p.x, p.z);
+          this.gain('SCHUTZSIEGEL', PERKS.ward.col, p.x, p.z);
           this.sfx.seal();
         } else if (p.kind === 'frost') {
           // Raureif: die Brut erstarrt
           this.powerPicks++;
           this.frost = FROST_TIME;
-          this.gain('RAUREIF!', FROST, p.x, p.z);
+          this.gain('RAUREIF', FROST, p.x, p.z);
           this.rings.push({ x: this.x, z: this.z, radius: 9, col: FROST, t: 0, life: 0.6, glow: 1 });
           this.sfx.frost();
         } else if (p.kind === 'life') {
@@ -1679,10 +1643,10 @@ export class Game {
           if (this.lives < this.livesMax) {
             this.lives++;
             this.lifeFlash = 1;
-            this.gain('LEBENSLICHT!', CANDLE, p.x, p.z);
+            this.gain('LEBENSLICHT', CANDLE, p.x, p.z);
           } else {
             this.hp = this.maxHp;
-            this.gain('VOLL GEHEILT!', CANDLE, p.x, p.z);
+            this.gain('VOLL GEHEILT', CANDLE, p.x, p.z);
           }
           this.sfx.candle();
         } else {
@@ -1698,9 +1662,8 @@ export class Game {
             this.discharge.tipShown = true;
             this.discharge.tipT = 5;
           }
-          this.popup = 'OVERDRIVE!';
-          this.popupCol = [1, 0.9, 0.3];
-          this.popupT = 1.8;
+          this.notes.level();
+          this.notes.stage('OVERDRIVE!', 2, { look: 'glow', col: [1, 0.9, 0.3], slight: true });
           this.screenFlash = 0.25;
           this.parts.burst(p.x, this.y + 0.5, p.z, 16, [1, 0.9, 0.3], 3, 0.6, 0.05, 2);
           this.sfx.pickup(true);
@@ -1712,9 +1675,7 @@ export class Game {
 
   /** Eine Kraftgabe ist aufgesammelt: Einblendung, Blitz, Funken in ihrer Farbe. */
   private gain(text: string, col: RGB, x: number, z: number): void {
-    this.popup = text;
-    this.popupCol = col;
-    this.popupT = 1.8;
+    this.notes.tick(text, col, 2.6);
     this.screenFlash = Math.max(this.screenFlash, 0.16);
     this.parts.burst(x, this.y + 0.5, z, 18, col, 3, 0.6, 0.05, 2);
     this.flashes.push({ x, y: this.y + 0.6, z, radius: 6, col, t: 0, life: 0.35, ball: 0 });

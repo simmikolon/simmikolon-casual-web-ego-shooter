@@ -8,7 +8,7 @@ import { bis, gilt, halten, lage, ruhe, schrei, SCHREIE, trupp, zumTank, zurMaue
 const AMMO = "h.get('arms.ammo|armAmmo')";
 const M = "h.get('missiles.list.length|missiles.length')";
 const TANKS = "h.get('lab.tankBursts|tankBursts')";
-const W = ['arms.kind|arm', 'arms.ammo|armAmmo', 'arms.out|armOut', 'arms.up|armUp', 'arms.t|armT', 'arms.kick|armKick', 'arms.spin|armSpin', 'arms.cool|armCool', 'arms.pumped|armPumped', 'arms.sawRev|sawRev', 'arms.sawBite|sawBite', 'missiles.list.length|missiles.length', 'gun.muzzle|muzzle', 'gun.flashIdx|flashIdx', 'hp', 'heat', 'popup', 'pickups.length'];
+const W = ['arms.kind|arm', 'arms.ammo|armAmmo', 'arms.out|armOut', 'arms.up|armUp', 'arms.t|armT', 'arms.kick|armKick', 'arms.spin|armSpin', 'arms.cool|armCool', 'arms.pumped|armPumped', 'arms.sawRev|sawRev', 'arms.sawBite|sawBite', 'missiles.list.length|missiles.length', 'gun.muzzle|muzzle', 'gun.flashIdx|flashIdx', 'hp', 'heat', 'notes.last|popup', 'pickups.length'];
 const START = ['frames', 20, 20];
 const BILD = [['frames', 1, 1], ['shot']];
 const still = "e.def = { ...e.def, speed: 0 };";
@@ -221,7 +221,7 @@ export default [
       ['eval', "(g, h) => { const a = typeof g.arms === 'object' ? g.arms : g, k = 'only' in a ? 'only' : 'onlyArm'; a[k] = 'plasma'; const n = [0, 1, 2].map(() => h.call('arms.next|nextArm')); a[k] = null; if (n.join() !== 'plasma,plasma,plasma') throw new Error(n.join()); return n; }"],
       ['eval', "(g, h) => { h.call('arms.spawn|spawnArm'); h.call('arms.spawn|spawnArm', 'rocket'); return g.pickups.map((p) => p.arm); }"],
       // die erste ist fort, die neue liegt da
-      ['eval', gilt("g.pickups.length === 1 && g.pickups[0].arm === 'rocket'", '[g.popup, g.pickups[0].x, g.pickups[0].z]')],
+      ['eval', gilt("g.pickups.length === 1 && g.pickups[0].arm === 'rocket'", '[(g.notes?.last ?? g.popup), g.pickups[0].x, g.pickups[0].z]')],
       ['update', 30, 10],
       ['eval', '(g) => { const p = g.pickups[0]; g.place(p.x + 0.8, p.z, Math.PI); return 0; }'],
       ...BILD,

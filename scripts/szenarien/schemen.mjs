@@ -2,7 +2,7 @@
 // Mauern), greift zu und zehrt am Rausch – auch am vollen; schneller in Raserei; der Spieler tot.
 import { lage, trupp } from './lib/trupp.mjs';
 
-const W = ['hp', 'dead', 'heat', 'popup', 'hurtLog.wraith'];
+const W = ['hp', 'dead', 'heat', 'notes.last|popup', 'hurtLog.wraith'];
 const START = ['frames', 30, 30];
 
 export default [

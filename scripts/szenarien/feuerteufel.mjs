@@ -3,7 +3,7 @@
 // Spieler tot; der Bot in Bewegung (Vorhalt).
 import { lage, trupp } from './lib/trupp.mjs';
 
-const W = ['hp', 'dead', 'pyro.thrown|ballsThrown', 'pyro.hits|ballHits', 'pyro.kills|ballKills', 'brood.ownGoals|ownGoals', 'popup'];
+const W = ['hp', 'dead', 'pyro.thrown|ballsThrown', 'pyro.hits|ballHits', 'pyro.kills|ballKills', 'brood.ownGoals|ownGoals', 'notes.last|popup'];
 const START = ['frames', 30, 30];
 
 export default [

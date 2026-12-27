@@ -211,9 +211,7 @@ export class Flayer {
     h.blind = 0;
     this.hooked = h;
     this.hits++;
-    g.popup = 'AM HAKEN!';
-    g.popupCol = GORY;
-    g.popupT = 1.2;
+    g.notes.shout('AM HAKEN!', GORY, 1.2);
     g.shake = Math.min(2.5, g.shake + 0.8);
     g.sfx.hookHit();
   }
@@ -226,9 +224,7 @@ export class Flayer {
     h.t = 0;
     if (!torn) return;
     const o = h.owner;
-    g.popup = 'LOSGERISSEN!';
-    g.popupCol = WHITE;
-    g.popupT = 1.1;
+    g.notes.shout('LOSGERISSEN!', WHITE, 1.1);
     for (let i = 0; i < 10; i++) {
       const k = rand(0.1, 0.6);
       g.parts.spawn(lerp(g.x, o.x, k), g.y + rand(0.5, 1), lerp(g.z, o.z, k), rand(-2, 2), rand(0.5, 2.5), rand(-2, 2), rand(0.25, 0.45), 0.04, SPARK, 6, 1);

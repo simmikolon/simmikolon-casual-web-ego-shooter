@@ -3,7 +3,7 @@
 // Glutsäulen auf den Spieler und die Brut, und der Spieler, der unter ihm stirbt.
 import { lage } from './lib/trupp.mjs';
 
-const W = ['hp', 'dead', 'enemies.length', 'shots.list.length|shots.length', 'lord.omens.length|omens.length', 'lord.count|bossCount', 'lord.kills|bossKills', 'pickups.length', 'moon', 'choiceT', 'bannerSub', 'boss.act', 'boss.state', 'boss.hp'];
+const W = ['hp', 'dead', 'enemies.length', 'shots.list.length|shots.length', 'lord.omens.length|omens.length', 'lord.count|bossCount', 'lord.kills|bossKills', 'pickups.length', 'moon', 'choiceT', 'notes.title.sub|bannerSub', 'boss.act', 'boss.state', 'boss.hp'];
 const START = ['frames', 30, 30];
 
 const erscheint = (hp = 1e6, nr = 0) => `(g, h) => {

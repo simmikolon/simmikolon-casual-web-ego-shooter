@@ -96,9 +96,8 @@ export class Discharge {
     g.feel.blast(g.x, g.z, 0.45 + lv * 0.08);
     g.gun.kicks[0] = g.gun.kicks[1] = 2.4;
     g.gun.muzzle = 0;
-    g.popup = core ? CORES[core].nova + '!' : 'ENTLADUNG!';
-    g.popupCol = col;
-    g.popupT = core ? 1.4 : 1.1;
+    // (die Entladung selbst sieht man – nur, was ein Kern aus ihr macht, hat einen Namen)
+    if (core) g.notes.tick(CORES[core].nova, col);
     g.sfx.discharge(lv);
   }
 

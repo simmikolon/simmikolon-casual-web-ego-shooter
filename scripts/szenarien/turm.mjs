@@ -4,7 +4,7 @@ import { gilt } from './lib/trupp.mjs';
 
 /** der Turm der Partie – vor der Trennung der Regeln hing er am Spiel selbst */
 const T = '(g.tower ?? g.rules.way)';
-const W = ['wave', 'cleared', 'director.phase', 'director.left', 'director.total', 'director.restT', 'rules.way.wave|tower.wave', 'rules.way.kills|tower.kills', 'rules.way.stage|tower.stage', 'rules.way.outage|tower.outage', 'dark', 'popup', 'banner', 'bannerSub', 'enemies.length', 'pickups.length'];
+const W = ['wave', 'cleared', 'director.phase', 'director.left', 'director.total', 'director.restT', 'rules.way.wave|tower.wave', 'rules.way.kills|tower.kills', 'rules.way.stage|tower.stage', 'rules.way.outage|tower.outage', 'dark', 'notes.last|popup', 'notes.title.text|banner', 'notes.title.sub|bannerSub', 'enemies.length', 'pickups.length'];
 const idle = '{ mx: 0, mz: 0, turn: 0, fire: false, alt: false, dash: false }';
 const fest = '(g) => ((g.hp = g.maxHp = 1e6), 1)';
 /** Zeit läuft, und wer kommt, fällt bald wieder – bis die Bedingung gilt (höchstens vier Minuten) */

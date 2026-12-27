@@ -13,7 +13,8 @@ import * as W from '../data/waves';
 import { BAT_FROM } from '../ai/bat';
 import { Pact } from '../ai/pact';
 import { THIEF_FROM } from '../ai/thief';
-import { Rules, type Hint, type Spot } from './rules';
+import type { Hint } from '../notes';
+import { Rules, type Spot } from './rules';
 import { Souls } from './souls';
 
 export class ArenaRules extends Rules {
@@ -45,12 +46,8 @@ export class ArenaRules extends Rules {
     const g = this.g;
     const { def } = g.arena;
     g.director.lead = g.director.restT = time;
-    g.banner = def.name;
-    g.bannerCol = WHITE;
-    g.bannerSub = def.tip ?? 'ÜBERLEBE WELLE UM WELLE';
-    g.bannerSubCol = def.tipCol ?? WHITE;
-    g.bannerT = time;
-    g.introQueue.push(...hints);
+    g.notes.stage(def.name, time, { sub: def.tip ?? 'ÜBERLEBE WELLE UM WELLE', subCol: def.tipCol ?? WHITE });
+    g.notes.hint(...hints);
   }
 
   /** Die nächste Welle beginnt: Kontingent, Banner, Vorzeichen; dazu stellt sie Sonderwaffe, Langfinger und Rotten. */
@@ -59,11 +56,7 @@ export class ArenaRules extends Rules {
     const D = g.director;
     g.wave++;
     if (!this.called) {
-      if (this.streak > 1) {
-        g.popup = 'RUFSERIE VORBEI';
-        g.popupCol = [0.78, 0.72, 0.95];
-        g.popupT = 1.8;
-      }
+      if (this.streak > 1) g.notes.tick('RUFSERIE VORBEI', [0.78, 0.72, 0.95]);
       this.streak = 0;
     }
     this.called = false;
@@ -72,18 +65,10 @@ export class ArenaRules extends Rules {
     const plan = W.wavePlan(g.wave, g.diff.ramp);
     const lord = W.lordWave(g.wave);
     D.begin(plan, lord);
-    g.banner = 'WELLE ' + g.wave;
-    g.bannerCol = WHITE;
-    g.bannerSub = lord ? 'AN IHREM ENDE WARTET ' + g.lord.name : '';
-    g.bannerSubCol = BLOOD;
-    g.bannerT = 2.6;
     const def = g.arena.def;
-    if (g.wave === 1 && def.tip && !D.lead) {
-      // was an dieser Arena anders ist, steht gleich unter der ersten Welle (nach einer Ankunft stand es schon da)
-      g.bannerSub = def.tip;
-      g.bannerSubCol = def.tipCol ?? WHITE;
-      g.bannerT = 4.5;
-    }
+    // was an dieser Arena anders ist, steht gleich unter der ersten Welle (nach einer Ankunft stand es schon da)
+    if (g.wave === 1 && def.tip && !D.lead) g.notes.stage('WELLE 1', 4.5, { sub: def.tip, subCol: def.tipCol ?? WHITE });
+    else g.notes.stage('WELLE ' + g.wave, lord ? 2.8 : 2.2, { sub: lord ? 'AN IHREM ENDE WARTET ' + g.lord.name : '', subCol: BLOOD });
     if (g.wave > 1 || D.lead) g.sfx.wave();
     this.armIn = 0;
     if (g.wave >= W.ARM_FROM) this.layArm();
@@ -222,11 +207,8 @@ export class ArenaRules extends Rules {
     this.lastMut = id;
     this.mutLog.push(id);
     const m = MUTATORS[id];
-    g.banner = m.name;
-    g.bannerCol = m.col;
-    g.bannerSub = m.desc;
-    g.bannerSubCol = m.col;
-    g.bannerT = 4.2;
+    // (die Nummer der Welle steht in der Zeile darüber)
+    g.notes.stage(m.name, 3.8, { look: 'glow', col: m.col, over: g.wave > 0 ? 'WELLE ' + g.wave : '', sub: m.desc, subCol: m.col, instead: true });
     g.sfx.mutator();
     if (id === 'brittle') {
       // auch wer schon da ist, wird morsch
@@ -245,20 +227,15 @@ export class ArenaRules extends Rules {
     // (Goldrausch, Finsternis und die übrigen enden mit ihrer Welle)
     this.setMutator(null);
     g.rifts.list.length = 0;
-    g.banner = 'GESCHAFFT!';
-    g.bannerCol = WHITE;
-    g.bannerT = 3.6;
     g.sfx.waveDone();
     g.waveReward(g.wave % W.POWER_EVERY === 0);
     // (was am Altar wartet, färbt die Zeile)
     const core = g.altarCore();
-    g.bannerSub = 'WELLE ' + g.wave + ' ÜBERSTANDEN - KERN AM ALTAR: ' + core.name;
-    g.bannerSubCol = core.col;
+    g.notes.stage('GESCHAFFT!', 3.2, { look: 'glow', col: GOLD, sub: 'KERN AM ALTAR: ' + core.name, subCol: core.col });
     const deal = g.pact.settle();
     if (deal) {
       this.pay(deal.wage);
-      g.bannerSub = 'PAKT ERFÜLLT - DEIN LOHN: ' + Pact.wage(deal);
-      g.bannerSubCol = GOLD;
+      g.notes.sub('PAKT ERFÜLLT - DEIN LOHN: ' + Pact.wage(deal), GOLD);
     }
     return W.lordWave(g.wave) ? W.REST_TIME_LORD : W.REST_TIME;
   }
@@ -302,9 +279,8 @@ export class ArenaRules extends Rules {
     this.callT = 0;
     this.calls++;
     g.score += bonus;
-    g.popup = (this.streak > 1 ? 'RUFSERIE X' + this.streak : 'WELLE GERUFEN') + '! +' + bonus;
-    g.popupCol = WHITE;
-    g.popupT = 1.8;
+    g.notes.tick(this.streak > 1 ? 'RUFSERIE X' + this.streak : 'WELLE GERUFEN', WHITE);
+    g.notes.award(bonus);
     g.sfx.wave();
   }
 

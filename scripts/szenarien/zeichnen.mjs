@@ -228,7 +228,7 @@ export default [
       ['eval', trupp([['thief', 3, 0, still + ' e.act = 1; e.fuse = 0.4;']])],
       ['eval', bis("g.enemies[0].state === 4 && g.enemies[0].struck")],
       ['update', 10, 2],
-      ['eval', zeigt("g.enemies[0].state === 4 && (h.drawn('thief0') || h.drawn('thief1'))", 'g.popup')],
+      ['eval', zeigt("g.enemies[0].state === 4 && (h.drawn('thief0') || h.drawn('thief1'))", '(g.notes?.last ?? g.popup)')],
       ...BILD,
       ['update', 30, 3],
     ],

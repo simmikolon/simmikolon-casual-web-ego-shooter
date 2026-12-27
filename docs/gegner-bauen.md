@@ -94,7 +94,7 @@ Was bei den bisherigen fünf gut funktioniert hat:
 - **Zwei, drei Eigenheiten:** eine auf Wache (`wache` Bild 4 und 5), eine im Kampf (Uzis um den Finger wirbeln), eine im Tod
   (noch einmal salutieren; auf die Flinte gestützt sterben).
 - **Eine Regel im Kampf,** die ein anderer nicht hat, mit **Ankündigung** (man sieht und hört es kommen) und **Lücke** (danach
-  ist er dran). Die Regel muss in eine Hinweiszeile passen: „ER FEUERT BEIDE LÄUFE AUF EINMAL – SCHLAG ZU, WENN ER NACHLÄDT“.
+  ist er dran). Die Regel muss auf eine Karte passen: „ER FEUERT BEIDE LÄUFE AUF EINMAL – SCHLAG ZU, WENN ER NACHLÄDT“.
 
 | | Leben | Tempo | Kosten | Regel | Lücke |
 | --- | --- | --- | --- | --- | --- |

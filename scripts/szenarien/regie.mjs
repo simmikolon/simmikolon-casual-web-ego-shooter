@@ -5,7 +5,7 @@ import { bis, gilt, lage, ruhe, trupp } from './lib/trupp.mjs';
 
 const D = "(typeof g.director === 'object' ? g.director : g)";
 // (was die Regeln der Arenen führen – Ruf, Serie, Seelen –, lag vor deren Trennung in der Regie bzw. im Spiel selbst)
-const W = ['wave', 'mutator', 'enemies.length', 'director.budget|budget', 'director.spawnT|spawnT', 'director.press|press', 'director.pressCap|pressCap', 'director.hold|hold', 'director.phase', 'director.left', 'director.surge', 'director.gapT', 'director.restT', 'director.heads', 'cleared', 'director.speedMul|speedMul', 'director.bossIn|bossIn', 'thief.due|thiefIn', 'squads.due|squadIn', 'banner', 'bannerSub', 'pickups.length', 'score'];
+const W = ['wave', 'mutator', 'enemies.length', 'director.budget|budget', 'director.spawnT|spawnT', 'director.press|press', 'director.pressCap|pressCap', 'director.hold|hold', 'director.phase', 'director.left', 'director.surge', 'director.gapT', 'director.restT', 'director.heads', 'cleared', 'director.speedMul|speedMul', 'director.bossIn|bossIn', 'thief.due|thiefIn', 'squads.due|squadIn', 'notes.title.text|banner', 'notes.title.sub|bannerSub', 'pickups.length', 'score'];
 const START = ['frames', 30, 30];
 const zaeh = '(g) => ((g.hp = g.maxHp = 1e6), 1)';
 /** die nächste Welle sofort (n: vorher auf Welle n - 1 stellen) */
@@ -51,7 +51,7 @@ export default [
     steps: [
       START, ['eval', zaeh], ['eval', welle(5)], ['update', 5, 1],
       ['eval', raeume("g.director.phase === 'rest'")],
-      ['eval', gilt("g.cleared === 5 && g.wave === 5 && g.director.alive === 0 && g.director.left === 0 && g.banner === 'GESCHAFFT!' && g.director.restT === 30")],
+      ['eval', gilt("g.cleared === 5 && g.wave === 5 && g.director.alive === 0 && g.director.left === 0 && (g.notes?.title.text ?? g.banner) === 'GESCHAFFT!' && g.director.restT === 30")],
       ['eval', gilt("g.pickups.some((p) => p.orbit && p.kind === 'core')")],
       ['eval', weg], ['update', 1740, 60],
       ['eval', gilt("g.wave === 5 && g.director.restT > 0 && !g.enemies.length")],
@@ -112,7 +112,7 @@ export default [
         ['eval', gilt(`(g.rules ?? g.director).streak === ${n} && Math.abs((g.rules ? g.rules.bonus : g.director.streakBonus) - ${n} * 0.05) < 1e-9`)], ['eval', bis('g.wave === 2', 200)], ['eval', gilt(`(g.rules ?? g.director).streak === ${n}`)],
       ]),
       // die Pause läuft ab: die Serie ist vorbei
-      ['eval', welle(2, true)], ['update', 2, 1], ['eval', gilt("(g.rules ?? g.director).streak === 0 && g.popup === 'RUFSERIE VORBEI'")],
+      ['eval', welle(2, true)], ['update', 2, 1], ['eval', gilt("(g.rules ?? g.director).streak === 0 && (g.notes?.last ?? g.popup) === 'RUFSERIE VORBEI'")],
       ['eval', "(g) => { (g.rules ?? g.director).streak = 40; return 0; }"], ['eval', gilt('(g.rules ? g.rules.bonus : g.director.streakBonus) === 0.5')],
     ],
   },

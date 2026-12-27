@@ -2,7 +2,7 @@
 // („VERSTUMMT“) und in Ruhe, solange sein Bann noch wirkt; dazu ein Lauf gegen den Bot.
 import { bis, faellt, lage, trupp } from './lib/trupp.mjs';
 
-const W = ['hp', 'kills', 'score', 'popup', 'popupT'];
+const W = ['hp', 'kills', 'score', 'notes.last|popup', 'notes.cry.t|popupT'];
 const FRENZY = '(g) => g.enemies.map((e) => [e.type, Math.round(e.frenzy * 1000), Math.round(e.daze * 1000)])';
 const START = ['frames', 30, 30];
 
