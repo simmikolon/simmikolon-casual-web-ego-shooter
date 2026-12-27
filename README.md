@@ -55,7 +55,8 @@ einem Klick ändern, `Esc` führt zurück. Alles wird im Browser gemerkt.
 | Maus-Empfindlichkeit | 0,2 bis 3,0 (auch mit `+` `-`); gilt auch für den rechten Stick |
 | Auto-Feuer | die Waffe feuert von selbst, solange das Fadenkreuz auf einem Monster in Reichweite (16 Schritt; mit dem Splitter-Kern oder einer Sonderwaffe deren eigene) liegt und keine Wand dazwischen ist – zwei Klammern neben dem Fadenkreuz leuchten dann auf. Selbst feuern geht weiterhin. |
 | Wackeln | wie stark die Kamera bei Treffern, Rückstoß, Rammstößen und Explosionen ruckt: aus bis 150 % (Grundeinstellung 100 %). Der rote Bildrand bleibt davon unberührt. |
-| Helm-Visier | (auch mit `V`; zunächst aus) man schaut durch eine Schutzbrille mit durchgehendem Glas: ihr Rahmen steht im Bild (Bogen über der Stirn, Ausschnitt für die Nase), das Glas wölbt sich nach außen ums Gesicht, verzerrt die Welt zum Rand hin und lässt sie dort verschwimmen, und die Anzeigen sind ins Glas projiziert und folgen seiner Wölbung. Die Brille sitzt nicht bombenfest: Sie hinkt jeder Drehung nach, neigt sich hinein und federt aus – und wer sich schnell dreht oder läuft, sieht die Welt dahinter verwischen. Wer aus der Nähe tötet, bekommt Spritzer ab, die am Glas herunterlaufen und trocknen; eigene Treffer stören kurz die Anzeigen, und unter halbem Leben reißt das Glas. Zu Beginn jeder Partie setzt man sie auf. Vorerst nur fürs Auge – am Spiel selbst ändert es nichts. |
+| Blut | wie viel spritzt, an Boden, Wänden und Decke klebt und von dort heruntertropft: aus bis 200 % (Grundeinstellung 100 % – das ist schon viel). „Aus“ heißt: nur die bunten Funken und die flachen Flecken unter den Toten. Am Spiel selbst ändert es nichts. |
+| Helm-Visier | (auch mit `V`; zunächst aus) man schaut durch eine Schutzbrille mit durchgehendem Glas: ihr Rahmen steht im Bild (Bogen über der Stirn, Ausschnitt für die Nase), das Glas wölbt sich nach außen ums Gesicht, verzerrt die Welt zum Rand hin und lässt sie dort verschwimmen, und die Anzeigen sind ins Glas projiziert und folgen seiner Wölbung. Die Brille sitzt nicht bombenfest: Sie hinkt jeder Drehung nach, neigt sich hinein und federt aus – und wer sich schnell dreht oder läuft, sieht die Welt dahinter verwischen. Wer aus der Nähe tötet, bekommt Spritzer ab, die am Glas herunterlaufen und trocknen, und wer unter einer blutigen Decke steht, auch die Tropfen von dort; eigene Treffer stören kurz die Anzeigen, und unter halbem Leben reißt das Glas. Zu Beginn jeder Partie setzt man sie auf. Vorerst nur fürs Auge – am Spiel selbst ändert es nichts. |
 
 **Handy und Tablet:** Erkennt das Spiel ein Mobilgerät (Touchscreen mit
 Finger als Zeiger), blendet es im laufenden Spiel eine Touch-Steuerung ein –
@@ -2050,6 +2051,22 @@ Instanz (`game.flood.level`, `app.settings.crt`), ohne Weiterleitungen.
   Lauf, reicht 11 bis 13 Schritt, und jede Waffe hat ihre Stärke, Dauer und Farbe (`FLARES`). Im Rausch glüht es durch,
   statt zu flackern, und dicht vor einer Mauer wird es matter. Wo es ohnehin hell ist, dämpft es die Arena (`flare` in
   `ArenaDef`: Frostwarte, Beinhaus).
+- **Blut** (`src/game/gore/`) klebt dort, wo es hinfliegt. Aus jedem Treffer fliegen Tropfen in Schussrichtung, bei Explosionen
+  nach allen Seiten; jeder fliegt seine Bahn und klatscht auf die Fläche, die er trifft – flach geflogen als Strich, steil als
+  Klecks. An Wänden laufen Rinnsale stockend herunter und sammeln sich am Fuß, von niedrigen Decken tropft es nach, auf den
+  Boden und aufs Visier. Wer stirbt, blutet oft noch aus einer Fontäne, wen es zerreißt, der regnet in Brocken herab; manche
+  kleben an der Wand und rutschen ab. Unter den Toten wächst eine Lache, und wer hindurchläuft, hinterlässt Abdrücke.
+  - *Die Haut der Arena* (`skin.ts`): Jede Fläche ist in Flecken von einem Quadratschritt geteilt, 32 × 32 Texel wie die Kacheln.
+    Wird einer getroffen, bekommt er eine von 2048 Seiten; darauf steht je Texel Sorte, Dicke und wann er zuletzt nass war.
+    `gfx/stains.ts` schickt die geänderten Seiten zur Grafikkarte (höchstens 72 je Bild), und der Shader der Welt legt sie über
+    die Kachel (`stained()`): mit demselben Licht je Texel, dunklem Rand und Glanz auf den Kanten, solange es nass ist. Nach
+    gut zwanzig Sekunden ist es dunkel angetrocknet, und so bleibt es. Nur feine Spritzer verblassen, und dickes Blut erst,
+    wenn die Seiten knapp werden – das älteste zuerst.
+  - *Jeder blutet auf seine Art* (`juice.ts`): Fleisch rot, der Speier grün, der Blähling rot mit Eiter, die Unke Laich, der
+    Alb violette Träume, das Klageweib Tränen, der Feuerteufel Glut, der Fürst im Labor Öl; Wiedergänger und Gerippe stauben nur
+    und verlieren Knochen. Wer nirgends steht, blutet rot.
+  - *Nur fürs Auge*: Es würfelt mit eigenem Zufall und rechnet nur, wenn jemand zusieht – im Zeitraffer und beim Vorspulen gar
+    nicht. Mit dem Regler auf „Aus“ zeichnet das Spiel Bildpunkt für Bildpunkt dasselbe wie vor diesem System.
 - Das Helm-Visier (Einstellung, `V`) ist ein eigener Durchgang vor Bloom und
   CRT, in der niedrigen Auflösung des Spiels (`VISOR_FS` in
   `src/gfx/shaders.ts`): Die Welt wird dafür rundum breiter gerendert als das
@@ -2114,7 +2131,8 @@ src/
                    rippenmaul.ts, speier.ts, blaehling.ts, irrlicht.ts, haescher.ts, wicht.ts, feuerteufel.ts, blutschwinge.ts,
                    wiedergaenger.ts, schinder.ts, gloeckner.ts, klageweib.ts, basilisk.ts, alb.ts, schemen.ts (samt Spieluhr), unke.ts, fuerst.ts,
                    marodeur.ts (Pfanne, Muskete, jeder Handgriff beim Laden, die Flasche), flaschenteufel.ts, gerippe.ts,
-                   schub.ts (Rammstoß, Einschlag, wieder geladen), herz.ts (der eigene Herzschlag)
+                   schub.ts (Rammstoß, Einschlag, wieder geladen), herz.ts (der eigene Herzschlag),
+                   blut.ts (reißen, klatschen, tropfen)
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu die Modelle
                    der Uzis und der Sonderwaffen und Rahmen und Glas des Helm-Visiers;
                    kloster.ts: die Kulisse des Klosterhofs (Fenster, Türme, Standbilder, Bäume, Gräber, Leuchter, Raben)
@@ -2122,6 +2140,7 @@ src/
                    beinhaus.ts, rose.ts: ... und die des Beinhauses (Leuchter, Organist, Riese, Baum, Kessel; die Rose mit ihren Blättern)
                    schaedel.ts: der Schädel – ein Körper, aus jeder Richtung und in jeder Größe gezeichnet
                    relief.ts: der Bildhauer dazu – Figuren aus Kugeln, Walzen und Quadern, beleuchtet wie Stein
+                   gore.ts: was beim Treffer fliegt (Schwall in zwei Größen, Brocken, Knochen)
                    turm.ts: die Sprites des Turmsturms (Kugeln, Schiebetür, Requisiten)
                    verwaltung.ts: ... die des Achtzigerjahre-Büros (Türen, Bäume, Terminals)
                    forum.ts: ... und die des Forums (Waschräume, Küche, Aufenthaltsraum, Bühne)
@@ -2143,7 +2162,7 @@ src/
                    adler-doppel.ts und wespe-doppel.ts (mit einer in jeder Hand; was sie teilen: doppel.ts), munition.ts (was man aufhebt)
     tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (abtei.ts: der Klosterhof; krypta.ts und koenige.ts: die Glutkrypta; beinhaus.ts und ossuar.ts: das Beinhaus; turm.ts, verwaltung.ts, forum.ts, erdgeschoss.ts: der Büroturm),
                    Geteiltes in common.ts, die Kachelnummern in ids.ts
-  gfx/             Renderer, Shader, Atlas
+  gfx/             Renderer, Shader, Atlas; stains.ts (bringt, was an den Flächen klebt, zur Grafikkarte)
   game/
     arena.ts       Aufbau einer Arena aus ihrer Karte: Höhen und Treppen, Kollision,
                    Wegfindung, Fallgitter und Eissiegel, Türen, freier Himmel,
@@ -2205,11 +2224,13 @@ src/
                    rifts.ts (Brutpforten), director.ts (Regie: führt durch eine Welle, Nachschub)
     draw/          Zeichnen, was in keine der Klassen oben gehört: brood.ts (die Monster samt Fürst:
                    Haltung, Schein, Mal, Schatten), loot.ts (Beute und Lichtsäulen), lamps.ts (Fackeln,
-                   Laternen, Kristalle), effects.ts (Blutflecken, Leuchtspuren, Kettenblitze, Ringe,
+                   Laternen, Kristalle), effects.ts (flache Flecken, Leuchtspuren, Kettenblitze, Ringe,
                    Feuerbälle), theme.ts (Farbstimmung samt Blutmond und Finsternis),
                    bande.ts (gezeichnete Figuren – die Bande im Turm, Ghul, Koloss, Speier, Blähling, Irrlicht, Häscher, Wicht,
                    Feuerteufel und Rippenmaul: welches Bild einer zeigt, Schritt, Streife, die Toten, der Feuerball im Flug),
                    marodeur.ts (dasselbe für den Marodeur und seine Flaschenteufel), gerippe.ts (... und für das Gerippe, samt seinen Augen)
+    gore/          Blut: gore.ts (Tropfen, Rinnsale, Fontänen, Brocken, Lachen, Fußspuren), skin.ts (was wo klebt und wie es
+                   trocknet), juice.ts (was aus wem fließt, und seine Farben)
     feel.ts        was der Spieler spürt: Kamera bei Treffern, Rückstoß und Explosionen, roter Rand, Herzschlag
     helm.ts        Helm-Visier: Sitz und Federung der Brille, Bewegungsunschärfe,
                    Sprünge im Glas, Blut, das daran herunterläuft und trocknet

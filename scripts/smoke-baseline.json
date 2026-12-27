@@ -45,7 +45,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "3a2b6b07c2014112"
+      "bild": "7c19073b29164cea"
     },
     "bild-frostwarte": {
       "stand": {
@@ -137,7 +137,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "5b1f18d5758b8170"
+      "bild": "d613ff10ac107eab"
     },
     "bild-krypta": {
       "stand": {
@@ -229,7 +229,7 @@
         "pickups": 1,
         "boss": false
       },
-      "bild": "2ef32ecefef95bde"
+      "bild": "8c4a84d95725938f"
     },
     "bild-stufenstadt": {
       "stand": {
@@ -298,7 +298,7 @@
         "pickups": 3,
         "boss": false
       },
-      "bild": "75d98c70a3a7d2d8"
+      "bild": "037b0ce288033b06"
     },
     "bild-turm1": {
       "stand": {
@@ -321,7 +321,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "b3a42b12875e23ff"
+      "bild": "05964353e4273265"
     },
     "bild-turm2": {
       "stand": {
@@ -344,7 +344,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "5a14ab89dc7a5c56"
+      "bild": "ccbf344ca7954480"
     },
     "bild-turm3": {
       "stand": {
@@ -367,7 +367,7 @@
         "pickups": 2,
         "boss": false
       },
-      "bild": "327edcbc017db910"
+      "bild": "2f6b6710eae2a6b6"
     },
     "bild-turm4": {
       "stand": {

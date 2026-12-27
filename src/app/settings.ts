@@ -37,6 +37,7 @@ export class Settings {
       fov: store.get('fov', SLIDERS.fov.def),
       blur: store.get('blur', SLIDERS.blur.def),
       shake: store.get('wackeln', SLIDERS.shake.def),
+      gore: store.get('blut', SLIDERS.gore.def),
     };
     for (const id of Object.keys(this.sliders) as SliderId[]) this.sliders[id] = clamp(this.sliders[id], SLIDERS[id].min, SLIDERS[id].max);
     input.deadZone = this.sliders.padDead;
@@ -68,7 +69,7 @@ export class Settings {
   setSlider(id: SliderId, v: number): void {
     const S = SLIDERS[id];
     this.sliders[id] = Number(clamp(Math.round((v - S.min) / S.step) * S.step + S.min, S.min, S.max).toFixed(2));
-    store.set(id === 'shake' ? 'wackeln' : id, this.sliders[id]);
+    store.set(id === 'shake' ? 'wackeln' : id === 'gore' ? 'blut' : id, this.sliders[id]);
     this.input.deadZone = this.sliders.padDead;
     this.input.stickRadius = 48 / this.sliders.touchMove;
   }

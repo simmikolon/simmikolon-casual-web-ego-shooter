@@ -460,6 +460,7 @@ export class Lord {
           z = e.z + rand(-0.7, 0.7);
         g.flashes.push({ x, y, z, radius: 6, col: Math.random() < 0.5 ? this.col : WHITE, t: 0, life: 0.25, ball: rand(0.35, 0.75) });
         g.parts.burst(x, y, z, 12, e.def.gore, 5, 0.7, 0.07, 2.5);
+        g.gore.lord(e, x, y, z, false);
         g.shake = Math.min(2.5, g.shake + 0.35);
         g.sfx.kill(false);
       }
@@ -470,6 +471,7 @@ export class Lord {
     g.parts.burst(e.x, cy, e.z, 40, WHITE, 5, 0.6, 0.06, 3);
     g.rings.push({ x: e.x, z: e.z, radius: 9, col: this.col, t: 0, life: 0.7, glow: 1.4 });
     g.addDecal(e.x, e.z, 2.6, this.ash || this.hell ? [0.2, 0.07, 0.03] : this.tech ? [0.03, 0.1, 0.07] : [0.12, 0.02, 0.05]);
+    g.gore.lord(e, e.x, cy, e.z, true);
     g.flood.end();
     g.shake = 2.5;
     g.feel.blast(e.x, e.z, 1.6);

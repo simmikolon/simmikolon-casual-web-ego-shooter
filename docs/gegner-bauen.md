@@ -655,6 +655,7 @@ Jeder davon hat schon einmal Zeit gekostet:
   | `game/rules/arena.ts` `pick()` | ab welcher Welle, wie oft, höchstens wie viele zugleich |
   | `game/arenas/*.ts` `mix` | wo es öfter vorkommt |
   | `klang/<name>.ts` | seine Klänge, gespielt mit `sfx.play(…)` |
+  | `game/gore/juice.ts` `FLOWS` | was aus ihm spritzt und an den Wänden klebt (ohne Eintrag: rotes Blut); eine neue Sorte kommt mit ihren Farben in `JUICES` |
   | `dev/sim.ts` | was die Auswertung über seine Regel wissen soll |
 
   Vorzeichen „Morsch“ (`brood.ts` und `rules/arena.ts`): Wer viel aushält, steht dort neben Koloss und Schinder.
