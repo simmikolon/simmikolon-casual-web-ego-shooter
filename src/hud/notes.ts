@@ -14,7 +14,9 @@ const STAGE_Y = 47;
 const TICK_Y = 60,
   TICK_Y_NARROW = 98,
   NARROW = 400,
-  TICK_H = 10;
+  TICK_H = 10,
+  /** dieser Anteil der Zeit, die eine Zeile zum Gehen hat, gehört dem Nachrücken */
+  TICK_CLOSE = 0.4;
 /** ... am rechten Rand; mit Touch-Steuerung sitzen dort deren Knöpfe, dann links davon */
 const TICK_EDGE = 8,
   TICK_EDGE_TOUCH = 66;
@@ -100,9 +102,10 @@ export function drawTicker({ g, r, ui, W }: Frame): void {
     const left = k.end - k.t;
     const text = k.n > 1 ? k.n + 'x ' + k.text : k.text;
     const w = hud.textWidth(text);
-    // herein mit Schwung, hinaus ebenso
+    // herein mit Schwung, hinaus ebenso – und erst wenn eine Zeile draußen ist, rücken die unteren weich nach
     const inn = clamp(k.t / 0.16, 0, 1),
-      out = clamp(left / TICK_OUT, 0, 1);
+      gone = clamp(left / TICK_OUT, 0, 1),
+      out = clamp((gone - TICK_CLOSE) / (1 - TICK_CLOSE), 0, 1);
     const off = Math.round(((1 - inn) ** 3 + (1 - out) ** 2) * (W - edge + w + 12));
     const x = edge - w + off;
     const fresh = clamp(1 - (k.t - k.hit) / 0.3, 0, 1);
@@ -110,8 +113,7 @@ export function drawTicker({ g, r, ui, W }: Frame): void {
     hud.fill(x - 6, y - 1, 2, 9, INK);
     hud.fill(x - 7, y - 2, 2, 9, k.col, 0.5 + 0.4 * fresh);
     inked(hud, text, x, y, 1, c, 0, 0.35 + 0.5 * fresh);
-    // (geht eine Zeile, rücken die unteren weich nach)
-    y += Math.round(TICK_H * Math.min(1, out * 1.6));
+    y += Math.round(TICK_H * Math.min(1, gone / TICK_CLOSE));
   }
 }
 
