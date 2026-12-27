@@ -54,7 +54,7 @@ export default [
     steps: [
       START,
       ['eval', ruhe],
-      ['eval', "(g) => { const S = ['double', 'ram', 'boom', 'domino', 'flow', 'ember']; const wo = [0, 0, 0]; for (let k = 0; k < 200; k++) { g.offer('lord'); const o = g.choice; if (new Set(o).size !== 3 || !o.some((id) => S.includes(id))) throw new Error('ohne Schub: ' + o); o.forEach((id, i) => S.includes(id) && wo[i]++); } if (wo.some((n) => n < 30)) throw new Error('immer an derselben Stelle: ' + wo); for (const id of S) while (g.perks[id] < (id === 'double' || id === 'ram' || id === 'flow' ? 2 : 1)) g.takePerk(id); for (let k = 0; k < 50; k++) { g.offer('lord'); if (g.choice.some((id) => S.includes(id))) throw new Error('schon voll'); } g.choice = null; return wo; }"],
+      ['eval', "(g) => { const S = ['double', 'ram', 'boom', 'domino', 'flow', 'ember', 'axe', 'feast']; const wo = [0, 0, 0]; for (let k = 0; k < 200; k++) { g.offer('lord'); const o = g.choice; if (new Set(o).size !== 3 || !o.some((id) => S.includes(id))) throw new Error('ohne Schub: ' + o); o.forEach((id, i) => S.includes(id) && wo[i]++); } if (wo.some((n) => n < 30)) throw new Error('immer an derselben Stelle: ' + wo); for (const id of S) while (g.perks[id] < (id === 'double' || id === 'ram' || id === 'flow' || id === 'axe' ? 2 : 1)) g.takePerk(id); for (let k = 0; k < 50; k++) { g.offer('lord'); if (g.choice.some((id) => S.includes(id))) throw new Error('schon voll'); } g.choice = null; return wo; }"],
       ['frames', 3, 1],
       ['shot'],
     ],

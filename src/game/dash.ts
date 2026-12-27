@@ -3,6 +3,8 @@
 // hängen: Doppelschub (Ladungen), Rammbock (Wucht), Einschlag (die Explosion am Ende), Domino (wer fliegt, reißt um),
 // Schwung (Kills laden nach) und Glutsprung (Feuer).
 //
+// Wer leuchtend taumelt, zu dem zieht der Schub hin, und den zerreißt er, gleich wie groß: der Gnadenstoß (mercy.ts).
+//
 // Von außen: wer durch den Schub hindurch nicht trifft, fragt nach t; Anzeige, Touch-Ebene und Bot nach charges, cool und
 // wait; die Hauptschleife hält das Bild an, solange stop > 0 (app/play.ts), und das Bild reißt mit rush auf
 // (app/picture.ts, hud/dash.ts). Was gerammt wurde und liegt, zeichnet draw/brood.ts (Enemy.toss).
@@ -66,11 +68,12 @@ const FLOW = [0, 0.2, 0.35],
 
 // ---------------------------------------------------------------- Wucht im Bild
 
-/** Beim Aufprall steht das Bild so lange still (s): beim ersten, bei jedem weiteren, höchstens je Schub – und beim Einschlag */
+/** Beim Aufprall steht das Bild so lange still (s): beim ersten, bei jedem weiteren, höchstens je Schub – und beim Einschlag, beim Gnadenstoß noch dazu */
 const STOP = 0.05,
   STOP_MORE = 0.018,
   STOP_MAX = 0.12,
-  STOP_BOOM = 0.06;
+  STOP_BOOM = 0.06,
+  STOP_MERCY = 0.05;
 /** So lange steht der Zähler am Fadenkreuz */
 const COUNT_TIME = 1.1;
 const WIND: RGB = [0.6, 0.9, 1];
@@ -122,6 +125,8 @@ export class Dash {
   booms = 0;
   dominoes = 0;
 
+  /** so lange dauert der laufende Schub – länger als TIME, wenn er sonst knapp vor einem Taumelnden endete */
+  private len = TIME;
   private dx = 0;
   private dz = 0;
   private id = 0;
@@ -156,6 +161,14 @@ export class Dash {
     this.cool = 0;
   }
 
+  /** Gnadenstoß: eine Ladung ist sofort wieder da. */
+  recharge(): void {
+    if (this.charges >= this.max) return;
+    this.charges++;
+    this.fresh = 1;
+    if (this.charges >= this.max) this.cool = 0;
+  }
+
   /** Turmsturm: was in die nächste Etage mitkommt (Game.inherit). */
   inherit(prev: Dash): void {
     this.count = prev.count;
@@ -188,22 +201,24 @@ export class Dash {
   private launch(dx: number, dz: number): void {
     const g = this.g;
     const l = Math.hypot(dx, dz) || 1;
-    this.dx = dx / l;
-    this.dz = dz / l;
+    const prey = g.mercy.lure(dx / l, dz / l);
+    this.dx = prey ? prey.x : dx / l;
+    this.dz = prey ? prey.z : dz / l;
+    this.len = prey ? Math.max(TIME, (prey.way / DIST) * TIME) : TIME;
     this.id++;
     if (this.chainT <= 0) {
       this.first = this.id;
       this.combo = 0;
     }
     this.want = 0;
-    this.t = TIME;
-    this.chainT = TIME + CHAIN;
+    this.t = this.len;
+    this.chainT = this.len + CHAIN;
     if (this.charges === this.max) this.cool = this.wait = this.pause;
     this.charges--;
     this.count++;
     this.full = g.perks.ram ? Infinity : FULL;
     this.struck = this.saved = this.held = 0;
-    g.iframes = Math.max(g.iframes, TIME + AFTER);
+    g.iframes = Math.max(g.iframes, this.len + AFTER);
     g.gun.kicks[0] = Math.max(g.gun.kicks[0], 1.4);
     g.gun.kicks[1] = Math.max(g.gun.kicks[1], 1.4);
     g.sfx.dash();
@@ -238,7 +253,7 @@ export class Dash {
 
   /** 0..1..0: der Schub ist ein flacher Satz */
   get hop(): number {
-    return this.t > 0 ? Math.sin((1 - this.t / TIME) * Math.PI) : 0;
+    return this.t > 0 ? Math.sin((1 - this.t / this.len) * Math.PI) : 0;
   }
 
   // ---------------------------------------------------------------- Rammen
@@ -267,8 +282,11 @@ export class Dash {
     // (wen die Kette schon einmal erwischt hat, der zählt nicht noch einmal)
     const again = e.dashHit >= this.first;
     e.dashHit = this.id;
-    const full = d.minor || this.full > 0;
-    if (!d.minor) this.full--;
+    // wer taumelt, den zerreißt es – und das kostet nichts von der Wucht für die anderen
+    const mercy = e.reel;
+    const full = mercy || d.minor || this.full > 0;
+    if (!d.minor && !mercy) this.full--;
+    if (mercy) e.proof = 0;
     const y = e.y + d.fly + d.h * 0.5;
     // er fliegt in Richtung des Schubs und dabei nach der Seite, auf der er stand
     // (steht er genau davor, geht es trotzdem etwas zur Seite: sonst läge er danach mitten im Weg)
@@ -279,7 +297,7 @@ export class Dash {
     const lying = g.gang.bodies.length;
     const killed = this.count1(() => {
       this.toss(e, wx, wz, full ? 1 : 0.75);
-      g.damage(e, full ? DMG[g.perks.ram] : g.perks.ember ? 2 : GRAZE, 0, 0, e.x, y, e.z, true, full);
+      g.damage(e, mercy ? e.maxHp * 2 : full ? DMG[g.perks.ram] : g.perks.ember ? 2 : GRAZE, 0, 0, e.x, y, e.z, true, full);
     });
     if (e.state !== S_DYING) {
       if (!heavy) this.topple(e, DAZE, wx, wz);
@@ -287,10 +305,15 @@ export class Dash {
     }
     // wer erschlagen ist, fliegt davon – schneller, als man hinterherkommt, sonst führe man durch ihn hindurch
     for (const b of g.gang.bodies.slice(lying)) {
-      b.vx = wx * (heavy ? HURL * 0.35 : HURL);
-      b.vz = wz * (heavy ? HURL * 0.35 : HURL);
+      const v = heavy ? HURL * (mercy ? 0.6 : 0.35) : HURL;
+      b.vx = wx * v;
+      b.vz = wz * v;
     }
-    if (g.perks.domino && !heavy) this.fling(e, wx, wz, 0);
+    if (g.perks.domino && (mercy || !heavy)) this.fling(e, wx, wz, 0);
+    if (mercy) {
+      this.stop += STOP_MERCY;
+      g.mercy.reap(e);
+    }
     this.gain(killed, d.minor ? 0.4 : 1);
 
     this.struck++;

@@ -50,6 +50,8 @@ export const testWave = (g: Game): void => {
   if (rotte !== null) g.squads.send(rotte in SQUADS ? rotte : undefined);
   const mark = params.get('elite');
   if (mark !== null) for (const e of g.enemies) g.brood.brand(e, mark in MARKS ? (mark as Mark) : undefined);
+  // &taumel: alle, die gerade da sind, taumeln und leuchten – bereit für den Gnadenstoß
+  if (params.has('taumel')) for (const e of g.enemies) if (e.type !== 'lord' && !e.def.minor) g.mercy.begin(e);
   // &front: die Gewitterfront der Sturmfeste zieht gleich auf (&front=N: sie tobt N Sekunden)
   if (params.has('front') && g.arena.hasStorm) g.storm.start(2.5, Number(params.get('front')) || 12);
   // &whiteout: über der Frostwarte bricht gleich das Schneetreiben los (&whiteout=N: es tobt N Sekunden)

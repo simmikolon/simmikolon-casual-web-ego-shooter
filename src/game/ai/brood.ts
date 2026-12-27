@@ -9,6 +9,7 @@ import type { Game } from '../game';
 import { clamp, damp, rand } from '../../core/util';
 import { BURN_TIME, EMBER_COLS, FLAME, FROST, FROST_SLOW, GRAVITY, PLAYER_R, S_CHASE, S_DOWN, S_DYING, S_LEAP, S_SPAWN, S_WINDUP, SPAWN_TIME } from '../common';
 import { STEP_UP } from '../arena';
+import { REEL_PACE } from '../mercy';
 import { LAST_SPEED } from '../data/waves';
 import { BILE, BRASS, ENEMIES, type EType, type Mark, MARK_IDS, MARKS } from '../data/enemies';
 import { FLOOD_SLOW, WATER_SLOW_MOB } from '../mechanics/flood';
@@ -141,6 +142,12 @@ export class Brood {
       acid: 0,
       powder: 0,
       daze: 0,
+      fresh: true,
+      reel: false,
+      reeled: false,
+      reelT: 0,
+      proof: 0,
+      throb: 0,
       jolt: 0,
       swept: null,
       banner: null,
@@ -474,9 +481,11 @@ export class Brood {
           if (e.state === S_SPAWN) continue;
           break;
       }
-      // die Wunschbewegung steht jetzt in tmpDir – wer benommen ist, hat keine
-      const wx = dazed ? 0 : tmpDir.x,
-        wz = dazed ? 0 : tmpDir.z;
+      // die Wunschbewegung steht jetzt in tmpDir – wer benommen ist, hat keine; wer taumelt (mercy.ts), schleppt sich noch dahin
+      // (umgeworfen nicht: erst muss er wieder stehen)
+      const drag = dazed && e.reel && e.toss <= 0 ? spd * REEL_PACE : 0;
+      const wx = dazed ? nx * drag : tmpDir.x,
+        wz = dazed ? nz * drag : tmpDir.z;
 
       if (e.pack && e.packT >= 0) {
         // der Bannerträger holt zum ersten Mal aus: das ist das Zeichen

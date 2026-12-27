@@ -316,11 +316,19 @@ export class Gun {
     const maxT = Math.min(A.ray(g.x, g.z, dx, dz, range, A.shot), reach);
     // (Blutschwingen fliegen über Mäuerchen hinweg: sie erfasst es noch dahinter)
     const skyT = g.bat.flock > 0 ? Math.min(A.ray(g.x, g.z, dx, dz, range, A.wall), reach) : maxT;
+    let front = Infinity,
+      spare = Infinity;
     for (const e of g.enemies) {
       // einen Alb, der sich verbirgt, erfasst es erst aus der Nähe – sonst wäre das Fadenkreuz ein Spürhund
       if (e.veil > 0.5 && Math.hypot(e.x - g.x, e.z - g.z) > 3) continue;
-      if (g.rayHit(e, dx, dz, e.type === 'bat' ? skyT : maxT) >= 0) return true;
+      const t = g.rayHit(e, dx, dz, e.type === 'bat' ? skyT : maxT);
+      if (t < 0) continue;
+      // wer taumelt, gehört dem Schub: ihn lässt es aus, und was hinter ihm steht, wartet so lange
+      if (!e.reel) front = Math.min(front, t);
+      else spare = Math.min(spare, t);
     }
+    if (front < spare) return true;
+    if (spare < Infinity) return false;
     return g.shots.list.length > 0 && this.wailRay(dx, dz, maxT) >= 0;
   }
 

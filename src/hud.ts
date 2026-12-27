@@ -4,6 +4,7 @@ import { lordWave } from './game/data/waves';
 import { FROST_TIME, type Game } from './game/game';
 import { CORES, LEVEL_COLORS, WEAPONS } from './game/data/arms';
 import { INFERNO, MARKS, WINE } from './game/data/enemies';
+import { MERCY_TEXT } from './game/mercy';
 import { PACTS } from './game/data/pacts';
 import { MUTATORS, PERKS, type PerkId } from './game/data/perks';
 import { FLOOD_TOP } from './game/arena';
@@ -1346,14 +1347,15 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       }
       const lord = e.type === 'lord';
       // Gezeichnete tragen die Farbe ihres Mals und fallen etwas größer aus
-      const big = lord ? 4 : g.director.lastFew > 0 || e.type === 'brute' || e.type === 'flayer' || e.type === 'thief' || e.mark || e.banner ? 3 : 2;
+      const big = lord ? 4 : g.director.lastFew > 0 || e.type === 'brute' || e.type === 'flayer' || e.type === 'thief' || e.mark || e.banner || e.reel ? 3 : 2;
       // ... und der Langfinger blinkt golden: eine Gelegenheit, kein Gegner
       const thief = e.type === 'thief';
       // ... und die Letzten einer Welle blinken: sie sind gesucht
       const wanted = g.director.lastFew > 0;
-      const dot: RGB = (lord || thief || wanted) && Math.floor(ui.clock * 6) & 1 ? WHITE : e.mark ? MARKS[e.mark].col : e.def.gore;
+      // ... wer taumelt, blinkt blau: den kann man jetzt rammen
+      const dot: RGB = e.reel ? (Math.floor(ui.clock * 8) & 1 ? WHITE : MERCY_TEXT) : (lord || thief || wanted) && Math.floor(ui.clock * 6) & 1 ? WHITE : e.mark ? MARKS[e.mark].col : e.def.gore;
       // wer die Fährte verloren hat, verblasst – und ein Haufen Gebein glimmt nur
-      hud.fill(Math.round(rcx + px - big / 2), Math.round(rcy + py - big / 2), big, big, dot, e.state === 7 && !wanted ? 0.25 : lord || thief || wanted || e.mark ? 1 : e.track > TRACK_LOST ? 0.22 : 0.5);
+      hud.fill(Math.round(rcx + px - big / 2), Math.round(rcy + py - big / 2), big, big, dot, e.state === 7 && !wanted ? 0.25 : lord || thief || wanted || e.mark || e.reel ? 1 : e.track > TRACK_LOST ? 0.22 : 0.5);
     }
     for (const p of g.pickups) {
       const dx = p.x - g.x,

@@ -1,7 +1,7 @@
 // Der Autopilot (?bot): spielt für Tests und Bildschirmfotos (main.ts), im Rauchtest und in den Balance-Läufen (?sim).
 // Er liest das Spiel und liefert dieselbe Eingabe wie ein Mensch (controls); was er kann, steht in skill.
 import { FLOOD_TOP, STEP_UP } from './game/arena';
-import type { Controls } from './game/entities';
+import type { Controls, Enemy } from './game/entities';
 import type { Game } from './game/game';
 import { METEOR_R } from './game/mechanics/hell';
 import { BOLT_R } from './game/mechanics/storm';
@@ -125,6 +125,32 @@ export class Bot {
     return best;
   }
 
+  /** Gnadenstoß: der Nächste, der taumelt und zu dem der Weg frei ist (nur, wenn der Bot rammen darf und gleich wieder einen Schub hat). */
+  private prey(g: Game): Enemy | null {
+    if (!this.skill.dash || !this.skill.ram || (g.dash.charges <= 0 && g.dash.cool > 1)) return null;
+    let best: Enemy | null = null,
+      bd = 9;
+    for (const e of g.enemies) {
+      const d = e.reel ? Math.hypot(e.x - g.x, e.z - g.z) : 1e9;
+      if (d >= bd || Math.abs(e.y - g.y) > 1 || !g.arena.los(g.x, g.z, e.x, e.z, g.arena.shot)) continue;
+      bd = d;
+      best = e;
+    }
+    return best;
+  }
+
+  /** ... und ist er in Reichweite, geht es los – aber nicht, wenn man dahinter in der Glut landete. */
+  private reap(g: Game, e: Enemy, alt: boolean): Controls | null {
+    const d = Math.hypot(e.x - g.x, e.z - g.z);
+    if (d > 4.6 || d < 0.05 || !g.dash.ready) return null;
+    const x = (e.x - g.x) / d,
+      z = (e.z - g.z) / d;
+    for (const w of [2.6, 3.3, 3.8]) if (g.arena.inLava(g.x + x * w, g.z + z * w)) return null;
+    const fx = Math.cos(g.yaw),
+      fz = Math.sin(g.yaw);
+    return { mx: -x * fz + z * fx, mz: x * fx + z * fz, turn: 0, fire: false, alt, dash: true };
+  }
+
   /** Der Bot springt nur, wo er auch landen kann: nicht vor die Wand und nicht in die Glut. */
   private dash(g: Game, c: Controls): Controls {
     if (!c.dash) return c;
@@ -155,10 +181,11 @@ export class Bot {
       this.noiseT = 0.35;
       this.noise = (Math.random() - 0.5) * 2 * this.skill.noise;
     }
+    const prey = this.prey(g);
     let target = null;
     let bd = 1e9;
     for (const e of g.enemies) {
-      if (e.state === 4 || e.state === 0) continue;
+      if (e.state === 4 || e.state === 0 || e === prey) continue;
       const d = Math.hypot(e.x - g.x, e.z - g.z);
       // einen Alb, der sich verbirgt, sieht auch der Bot erst aus der Nähe
       if (e.veil > 0.5 && d > 3.2) continue;
@@ -191,6 +218,15 @@ export class Bot {
         gmx = -this.dir.x * fz + this.dir.z * fx;
         seek = true;
       }
+    }
+    // wer taumelt, ist Leben wert: hin zu ihm
+    if (prey && !seek) {
+      this.path(g, prey.x, prey.z);
+      const fx = Math.cos(g.yaw),
+        fz = Math.sin(g.yaw);
+      gmz = this.dir.x * fx + this.dir.z * fz;
+      gmx = -this.dir.x * fz + this.dir.z * fx;
+      seek = true;
     }
     // was dem Spiel nach gerade fehlt (im Turm: Munition)
     const need = !seek && bd > 2.6 ? g.rules.need : null;
@@ -391,6 +427,10 @@ export class Bot {
     // Pause: er wartet abseits des Altars – wer dort stehen bleibt, ruft die nächste Welle
     if (g.director.resting && !seek) away(g.altar.x, g.altar.z, 3.6);
     // mitten hinein, wenn genug im Weg steht
+    if (prey && !flee && !dodge) {
+      const c = this.reap(g, prey, alt);
+      if (c) return c;
+    }
     if (this.skill.dash && this.skill.ram && !flee && !dodge && g.dash.ready) {
       const to = this.charge(g);
       if (to) {

@@ -18,6 +18,7 @@ import { ACT_CHOKE, MAW_OPEN, MAW_Y } from '../ai/maw';
 import { SHINE } from '../../art/fuerst';
 import { arc, calm, figureOf, look, muzzleOf, put } from './bande';
 import { eyes } from './gerippe';
+import { MERCY } from '../mercy';
 import { ACT_BLINK, BLINK_TIME, BOSS_RAGE } from '../ai/lord';
 import { FADE_TIME } from '../ai/wraith';
 
@@ -29,6 +30,8 @@ const FROST_TINT: RGB = [0.6, 0.82, 1.15];
 /** Laservisier der Schützen im Turm, Mündungsfeuer */
 const LASER: RGB = [1, 0.1, 0.08];
 const MUZZLE: RGB = [1, 0.74, 0.3];
+/** Das Herz über einem, der taumelt (mercy.ts) */
+const MERCY_HEART: RGB = [0.04, 0.2, 0.85];
 /** Die Glut im Bauch des Blählings */
 const EMBER: RGB = [1, 0.5, 0.12];
 const tmpL: [number, number, number] = [1, 1, 1];
@@ -37,7 +40,11 @@ const tmpTint: [number, number, number] = [1, 1, 1];
 /** Wer ausholt, glüht auf; Langfinger und Klageweib leuchten immer. (Der Fürst: lord.lights.) */
 export function broodLights(g: Game, L: LightSet, time: number): void {
   for (const e of g.enemies) {
-    if (e.type === 'toad' && e.state === S_WINDUP) {
+    if (e.reel) {
+      // wer taumelt, taucht auch den Boden um sich in Blau
+      const k = g.mercy.glow(e);
+      L.add(e.x, e.y + e.def.fly + e.def.h * 0.5, e.z, 3.2 + e.def.w, MERCY[0] * 1.6 * k, MERCY[1] * 1.6 * k, MERCY[2] * 1.6 * k);
+    } else if (e.type === 'toad' && e.state === S_WINDUP) {
       const k = Math.min(1, e.t / e.def.windup);
       L.add(e.x, e.y + 0.5, e.z, 3, 0.1 * k, 0.8 * k, 0.6 * k);
     } else if (e.type === 'ringer' && (e.state === S_WINDUP || e.state === S_RECOVER)) {
@@ -560,6 +567,12 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
     const quad = r.world.n;
     if (man) {
       calm(tmpL);
+      if (e.reel) {
+        // er taumelt: blaues Licht aus ihm selbst, gegen das sein eigenes Rot nicht ankommt
+        const k = g.mercy.glow(e);
+        for (let i = 0; i < 3; i++) tmpL[i] = tmpL[i] * (1 - 0.6 * k) + MERCY[i] * 2.3 * k;
+        r.add.disc(rx, rz, e.x, y + d.h * 0.5, e.z, d.h * 0.85, MERCY[0], MERCY[1], MERCY[2], 0.5 * k * body);
+      }
       put(r, cam, man, rx, rz, e.x, y + lift, e.z, tmpL, tint, body, flash * (e.type === 'heavy' ? 0.3 : e.type === 'bloater' && e.state === S_WINDUP ? 0.55 : 0.45), glow);
     } else r.world.billboard(r.rects[name], rx, rz, e.x, y + lift, e.z, d.w * sw, d.h * sh, tmpL, tint, body, flash, glow, flip);
     if (down) r.world.tip(quad, down.a, rx, rz, e.x + rx * down.side, y + down.mid, e.z + rz * down.side);
@@ -572,7 +585,12 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       const m = muzzleOf(cam, man, rx, rz, e.x, y + lift, e.z);
       for (const s of ALB_EYES) r.add.disc(rx, rz, m.x + rx * s, m.y, m.z + rz * s, 0.034, 1, 0.14, 0.1, a);
     }
-    if (e.daze > 0 && e.state !== S_DYING) {
+    if (e.reel && e.state !== S_DYING) {
+      // ... und wer taumelt, trägt statt der Sterne ein blaues Herz über dem Kopf: hier gibt es Leben
+      const k = g.mercy.glow(e);
+      const hs = (0.17 + 0.05 * d.w) * (0.9 + 0.2 * k);
+      if (!g.pact.load.dearth) r.world.billboard(r.rects.perk_heart, rx, rz, e.x, y + lift + d.h * 1.04 + (e.mark ? 0.42 : 0.06), e.z, hs, hs, WHITE, MERCY_HEART, alpha, 0.12 * k, 1);
+    } else if (e.daze > 0 && e.state !== S_DYING) {
       // ... und sieht Sterne
       const k = Math.min(1, e.daze * 2);
       for (let i = 0; i < 3; i++) {
