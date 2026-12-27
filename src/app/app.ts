@@ -180,7 +180,7 @@ export class App {
     this.won = true;
     this.wonT = 0;
     // (was eben noch im Bild stand, weicht dem Ergebnis)
-    this.game.bannerT = this.game.popupT = 0;
+    this.game.notes.hush();
     this.mode = 'dead';
     this.audio.playing = false;
     this.audio.intensity = 0;
@@ -202,7 +202,6 @@ export class App {
     this.mode = 'playing';
     this.progress.newBest = false;
     this.progress.earned = -1;
-    this.progress.unlockT = 0;
     this.hadLock = this.input.locked;
     this.audio.playing = true;
     this.audio.intensity = 0;
@@ -280,7 +279,6 @@ export class App {
     this.menuSel = MENU_START;
     this.denyT = 0;
     this.progress.earned = -1;
-    this.progress.unlockT = 0;
     // frische Arena als Hintergrund der Kamerafahrt – ohne die Reste der letzten Partie
     this.fresh();
     if (document.pointerLockElement) document.exitPointerLock();

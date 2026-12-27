@@ -229,6 +229,19 @@ zählt eine Zahl am Fadenkreuz mit. Sechs Segen bauen den Schub aus (siehe unten
 **Multikills:** Wer drei oder mehr Monster in einem Atemzug erledigt, bekommt
 Bonuspunkte – je mehr, desto steiler (Dreifach, Vierfach, Massaker, Gemetzel,
 Apokalypse). Der Rausch multipliziert mit. Irrlichter, Wichte und Blutschwingen zählen halb.
+Ab fünfen steht das Wort groß auf der Bühne und tropft, darunter nur im Ticker.
+
+**Was im Bild steht:** Jede Meldung hat ihren Platz, und an jedem Platz spricht nur eine.
+
+| Platz | was dort steht |
+| --- | --- |
+| Kopfzeile (oben Mitte) | die Welle mit ihrer Leiste, darunter genau eine Zeile: das Dringendste – eine Warnung der Arena, der Countdown, die letzten Gegner, der Pakt |
+| Bühne (darunter) | das Große, eins nach dem anderen: `WELLE 3`, `BLUTMOND`, `GESCHAFFT!`, `MASSAKER x6` |
+| Fadenkreuz | was einem gerade selbst geschieht (`AM HAKEN!`, `DU BRENNST!`) – sonst dort nichts |
+| Ticker (unter dem Radar) | was nebenbei gelingt, herunterfällt oder bereitliegt (`EIGENTOR`, `KERN AM ALTAR`); Gleiches zählt mit, statt sich zu wiederholen |
+| Karte (links) | Erklärungen (`NEU: SCHEMEN`); sie wartet, bis man die Bühne gelesen hat |
+| Leiste des Rauschs (unten rechts) | eine neue Stufe (`DOPPEL-UZIS!`) |
+| Punktestand (oben links) | Extrapunkte; darunter Zeit und Bestwert |
 
 **Blutmond:** Jede vierte Welle (4, 8, 12, …) endet mit dem Fürsten der Arena:
 Ist das Kontingent der Welle fast gefallen, färbt sich der Himmel rot, und er
@@ -361,7 +374,7 @@ in die nächste Welle mit.
 | Abschnitt | was geschieht |
 | --- | --- |
 | Ankunft | nur zu Beginn einer Partie: fünf Sekunden Stille (`DIE BRUT KOMMT IN 5`), im Bild stehen der Name der Arena und was an ihr anders ist. In den ersten drei Partien sind es acht Sekunden, und Hinweise zeigen Steuerung, Sprung und den violetten Dunst der Brutpforten. Bot, Zoo und `?sim` überspringen sie |
-| Auftakt | das Banner (`WELLE 3`), zweieinhalb Sekunden Zeit, dann treten die Ersten an |
+| Auftakt | der Titel (`WELLE 3`), zweieinhalb Sekunden Zeit, dann treten die Ersten an |
 | Schübe | das Kontingent kommt in zwei oder drei Schüben, dazwischen ein Tal von ein paar Sekunden, in dem nichts nachkommt. Jeder neue Schub bringt einen Kern an den Altar und frische Schutzsiegel |
 | Ausklang | der Nachschub ist versiegt. Die letzten drei stehen hell auf dem Radar (`NOCH 2 GEGNER`), verlieren die Fährte nicht und laufen schneller; wer sich trotzdem nicht blicken lässt, tritt nach 14 Sekunden an einer Pforte in der Nähe neu an |
 | Fürst | nur in jeder vierten Welle: sein Fall beendet sie |
@@ -1043,9 +1056,9 @@ Monster einen Teil der Arbeit tun:
 Stirbt ein Monster an der Galle, unter einem Häscher, im Blick eines
 Basilisken, am Feuerball eines Feuerteufels oder an der Kugel eines Marodeurs (ebenso am Blitz der
 Sturmfeste oder unter einem Glutbrocken der Hölle), ist das ein
-`EIGENTOR!`: der Kill zählt für den Spieler, mit doppelten Punkten. Geschieht
-etwas davon zum ersten Mal vor den eigenen Augen, steht einmal in der
-Hinweiszeile, was da gerade passiert ist (`GALLE ÄTZT AUCH DIE BRUT`) – wie
+`EIGENTOR`: der Kill zählt für den Spieler, mit doppelten Punkten. Geschieht
+etwas davon zum ersten Mal vor den eigenen Augen, steht einmal auf der
+Karte links, was da gerade passiert ist (`GALLE ÄTZT AUCH DIE BRUT`) – wie
 die Ersthinweise nur die ersten beiden Male. Was im Tech-Labor in eine
 Laserschranke läuft, ist dagegen kein Eigentor, sondern ein schlichter Kill
 (siehe dort).
@@ -1087,7 +1100,7 @@ holt zum Wurf aus, das Rippenmaul klappt die Brust auf. Vorher löst sich der Tr
 Schritt nahe kommt, auf die Rotte schießt oder vierzehn Sekunden um sind.
 
 Fällt der Bannerträger als Erster seiner Rotte, ist sie zersprengt (`ROTTE
-ZERSPRENGT!`): der ganze Tross taumelt gut zweieinhalb Sekunden, und jeder
+ZERSPRENGT`): der ganze Tross taumelt gut zweieinhalb Sekunden, und jeder
 Taumelnde gibt Punkte. Fällt er erst, nachdem einer aus dem Tross gefallen
 ist, erschrecken die Übrigen nur gut eine Sekunde. Wer das Banner zuerst
 holt, hat es danach leicht – muss dafür aber an einem Tross vorbei, der beim
@@ -1115,8 +1128,8 @@ zusätzlich zum Schwierigkeitsgrad. An den Wellen ändert es nichts: Länge, Zah
 und Pausen sind überall gleich.
 
 Die nächste Arena öffnet sich noch während der Partie, sobald der zweite Fürst
-gefallen und Welle 8 damit geschafft ist (Einblendung und Fanfare); bis dahin steht
-das Ziel unter der Wellenanzeige. Nach dem Tod ist die neue Arena gleich
+gefallen und Welle 8 damit geschafft ist (Titel und Fanfare); bis dahin steht
+das Ziel zu Beginn jeder Welle unter der Wellenanzeige. Nach dem Tod ist die neue Arena gleich
 vorgewählt. Bestwert und längste Zeit werden je Arena und Schwierigkeitsgrad
 gemerkt, Freischaltungen bleiben im Browser gespeichert (`localStorage`).
 
@@ -1328,7 +1341,7 @@ aufgehen:
   reißt das Eis gut drei Sekunden lang – es knackt immer schneller, Splitter
   rieseln, der Pfropf glüht (`DAS EIS BRICHT`) – und birst dann. Die Splitter
   treffen und schleudern jede Brut, die davorsteht; dem Spieler tun sie nichts.
-  Eine Einblendung nennt den neuen Bereich und die Richtung. Als Templer
+  Eine Karte nennt den neuen Bereich und die Richtung. Als Templer
   bricht das erste Siegel nach 14 Abschüssen, jedes weitere verlangt mehr (das
   letzte 95); die Zahlen folgen dem Nachschub der Stufe – als Novize sind es
   weniger, als Märtyrer mehr. Was beim Bersten stirbt, zählt schon für das
@@ -2046,6 +2059,16 @@ Instanz (`game.flood.level`, `app.settings.crt`), ohne Weiterleitungen.
   Schlag herkam. Unter 30 % Leben (`LOW_HP`) schlägt er dunkelrot im Takt des Herzens, die Farben werden blass, und man hört
   es klopfen – je weniger Leben, desto schneller. Nichts davon greift in die Partie ein: Es rechnet in der Zeit des Bildes
   und würfelt mit eigenem Zufall, der Zeitraffer spielt darum Zahl für Zahl dasselbe.
+- **Was das Spiel sagt** (`src/game/notes.ts`): Wer etwas zu melden hat, ruft `g.notes` und wählt damit den Platz: `stage` (Bühne),
+  `shout` (Fadenkreuz), `tick` (Ticker), `hint` (Karte), `level`, `award`. Was wann dran ist, entscheidet nur diese Klasse. Auf der
+  Bühne warten Titel aufeinander; Beiläufiges (`slight`: Multikills, Blutrausch) räumt sie sofort und weicht in den Ticker aus, wenn
+  sie besetzt ist. Die Zeiten laufen in der Zeit der Partie, auf die nichts davon zurückwirkt. Gezeichnet wird in `src/hud/notes.ts`.
+  - *Die Lettern* (`src/art/lettering.ts`) sind aus Balken, Stämmen und Schrägen gebaut, 20 Pixel hoch, in drei Lagen: Kante,
+    Gesicht, Glanz. Sie stecken in den Lücken des Atlas. Fehlt eine Letter oder ist ein Wort zu breit, steht es in der gewöhnlichen
+    Schrift da.
+  - *Ihr Auftritt* (`src/hud/lettering.ts`) folgt allein aus der Zeit, die der Titel schon steht: Die Lettern schlagen eine nach der
+    anderen ein, Funken oder Blut spritzen, ein Glanz läuft darüber, am Ende zerläuft das Wort Spalte für Spalte (`blood`) oder
+    zerfällt in Streifen.
 - **Mündungslicht:** Im Turm werfen enge, helle Flure das Licht vor dem Lauf zurück (`Gun.lights()`), in den offenen, dunklen
   Höfen verpuffte dasselbe Licht. Die Arenen haben darum ein eigenes (`src/game/weapons/flare.ts`): Es steht weiter vor dem
   Lauf, reicht 11 bis 13 Schritt, und jede Waffe hat ihre Stärke, Dauer und Farbe (`FLARES`). Im Rausch glüht es durch,
@@ -2122,6 +2145,7 @@ src/
   hud/             was sie unterscheidet: face.ts (die Schnittstelle), arena.ts und tower.ts (je Spiel Titel, Texte,
                    Anzeigen, Radar); arsenal.ts (Waffen in der Hand, Feuerrate, Entladung, Sonderwaffe, Kern);
                    dash.ts (der Schub: Leiste mit den Ladungen, Zähler am Fadenkreuz, Tempolinien);
+                   notes.ts (was das Spiel sagt: Bühne, Zuruf, Ticker, Karte), lettering.ts (der Auftritt eines Titels);
                    belt.ts (die Waffen des Turms), darunter pistol.ts, shotgun.ts und smg.ts (je eine), hand.ts (was alle gemeinsam
                    haben: Feuer, Rauch, Hülsen), rounds.ts (Patronen und Vorrat); kit.ts (Farben, Kästen, Zeilen, Schriftzug)
   input.ts         Tastatur, Maus, Touch, Gamepad
@@ -2140,7 +2164,8 @@ src/
                    beinhaus.ts, rose.ts: ... und die des Beinhauses (Leuchter, Organist, Riese, Baum, Kessel; die Rose mit ihren Blättern)
                    schaedel.ts: der Schädel – ein Körper, aus jeder Richtung und in jeder Größe gezeichnet
                    relief.ts: der Bildhauer dazu – Figuren aus Kugeln, Walzen und Quadern, beleuchtet wie Stein
-                   gore.ts: was beim Treffer fliegt (Schwall in zwei Größen, Brocken, Knochen)
+                   gore.ts: was beim Treffer fliegt (Schwall in zwei Größen, Brocken, Knochen);
+                   lettering.ts: die Lettern der Bühne
                    turm.ts: die Sprites des Turmsturms (Kugeln, Schiebetür, Requisiten)
                    verwaltung.ts: ... die des Achtzigerjahre-Büros (Türen, Bäume, Terminals)
                    forum.ts: ... und die des Forums (Waschräume, Küche, Aufenthaltsraum, Bühne)
@@ -2231,6 +2256,7 @@ src/
                    marodeur.ts (dasselbe für den Marodeur und seine Flaschenteufel), gerippe.ts (... und für das Gerippe, samt seinen Augen)
     gore/          Blut: gore.ts (Tropfen, Rinnsale, Fontänen, Brocken, Lachen, Fußspuren), skin.ts (was wo klebt und wie es
                    trocknet), juice.ts (was aus wem fließt, und seine Farben)
+    notes.ts       was dem Spieler gesagt wird, und wo: Bühne, Zuruf, Ticker, Karte
     feel.ts        was der Spieler spürt: Kamera bei Treffern, Rückstoß und Explosionen, roter Rand, Herzschlag
     helm.ts        Helm-Visier: Sitz und Federung der Brille, Bewegungsunschärfe,
                    Sprünge im Glas, Blut, das daran herunterläuft und trocknet

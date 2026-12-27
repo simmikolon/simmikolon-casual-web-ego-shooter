@@ -681,7 +681,7 @@ export class Renderer {
   world = new SpriteBatch(8192);
   /** Waffen und Hände: wie das HUD in Bildschirmpixeln, aber Teil der Welt – sie liegen hinter dem Glas des Visiers */
   hands = new SpriteBatch(64);
-  hud = new SpriteBatch(2048);
+  hud = new SpriteBatch(4096);
   shadows = new FxBatch(384);
   add = new FxBatch(2048);
   rects: Record<string, Rect> = {};

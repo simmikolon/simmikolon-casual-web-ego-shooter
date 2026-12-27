@@ -206,9 +206,7 @@ export class Scene {
       if (!this.eyeSeen && this.eyeK > 1.5 && d < EYE_WAKE && !g.dead) {
         this.eyeSeen = true;
         g.sfx.eyeOpen();
-        g.popup = 'ES SIEHT DICH AN';
-        g.popupCol = RIME;
-        g.popupT = 1.8;
+        g.notes.shout('ES SIEHT DICH AN', RIME, 1.8);
       }
     }
     if (this.critters.length) this.updateCritters(dt);

@@ -17,6 +17,7 @@ import { PERK_IDS, type PerkId } from '../data/perks';
 import * as W from '../data/waves';
 import type { Enemy } from '../entities';
 import type { Game } from '../game';
+import type { Hint } from '../notes';
 import { Loot } from './loot';
 
 export interface Spot {
@@ -24,8 +25,6 @@ export interface Spot {
   z: number;
 }
 
-/** Eine Einblendung: Titel in seiner Farbe, darunter eine Zeile, so lange (s) */
-export type Hint = Game['introQueue'][number];
 
 export abstract class Rules {
   /** Was Gegner fallen lassen (ohne das Arsenal der Gruft keine Kerne) */
@@ -74,9 +73,7 @@ export abstract class Rules {
     if (!this.crypt) return;
     if (!g.coreWaiting) {
       const core = g.altarCore();
-      g.popup = 'KERN AM ' + this.place + '!';
-      g.popupCol = core.col;
-      g.popupT = 1.8;
+      g.notes.tick('KERN AM ' + this.place, core.col, 3.2);
     }
     if (n === 1 && g.wave >= W.ARM_MID_FROM) this.layArm();
   }

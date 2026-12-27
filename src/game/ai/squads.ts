@@ -51,7 +51,8 @@ export class Squads {
     this.sent++;
     // die ersten Male steht dabei, worauf es ankommt – danach, wer kommt
     const fresh = !q.spread && g.learn('rotte', true);
-    g.introQueue.push({ title: 'ROTTE: ' + q.name, tip: fresh ? LESSONS.rotte[1] : q.desc, col: q.col, time: fresh ? INTRO_TIME : 3 });
+    if (fresh) g.notes.hint({ title: 'ROTTE: ' + q.name, tip: LESSONS.rotte[1], col: q.col, time: INTRO_TIME });
+    else g.notes.tick('ROTTE: ' + q.name, q.col, 3);
     g.sfx.rotte();
     let lead: Enemy | null = null;
     const path = A.def.spawnPath ?? 0;
@@ -189,9 +190,7 @@ export class Squads {
     if (!first || !left.length) return;
     this.routs++;
     g.score += Math.round(ROUT_SCORE * left.length * g.level * g.greed);
-    g.popup = 'ROTTE ZERSPRENGT!';
-    g.popupCol = lead.banner ?? WHITE;
-    g.popupT = 1.6;
+    g.notes.tick('ROTTE ZERSPRENGT', lead.banner ?? WHITE);
     g.sfx.rout();
   }
 }

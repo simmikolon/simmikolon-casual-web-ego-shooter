@@ -80,9 +80,7 @@ export class Snow {
   frostbite(): void {
     const g = this.g;
     if (this.numb <= 0) {
-      g.popup = 'FROSTBISS!';
-      g.popupCol = RIME;
-      g.popupT = 1.2;
+      g.notes.shout('FROSTBISS!', RIME, 1.2);
       g.sfx.chillTouch();
     }
     this.numb = NUMB_TIME;
@@ -94,9 +92,7 @@ export class Snow {
     this.left = time;
     this.force = 1;
     this.cool = time + WHITE_COOL;
-    g.popup = 'WHITEOUT!';
-    g.popupCol = RIME;
-    g.popupT = 2;
+    g.notes.stage('WHITEOUT!', 2, { look: 'glow', col: RIME, slight: true });
     g.sfx.whiteout();
   }
 

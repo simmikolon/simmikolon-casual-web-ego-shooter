@@ -3,7 +3,7 @@
 // zerbricht. Die Teufel, alle drei: purzeln heraus, stechen, purzeln weg, tanzen, sterben. Erstarrt, über der Glut, benommen, brennend; der Zoo.
 import { bis, gilt, lage, ruhe, trupp } from './lib/trupp.mjs';
 
-const W = ['hp', 'dead', 'enemies.length', 'gang.bodies.length', 'kills', 'marauder.hatching', 'popup'];
+const W = ['hp', 'dead', 'enemies.length', 'gang.bodies.length', 'kills', 'marauder.hatching', 'notes.last|popup'];
 const START = ['frames', 30, 30],
   RUHE = ['eval', ruhe];
 const url = '?arena=gruft';

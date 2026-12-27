@@ -3,7 +3,7 @@
 // zwischen den Ladungen; Male, Raserei, Morsch; Stufen; ein Toter in der Glut; die Rotte; der Spieler tot; der Bot; der Zoo.
 import { bis, faellt, gilt, lage, trupp } from './lib/trupp.mjs';
 
-const W = ['hp', 'dead', 'maw.spewed', 'maw.choked', 'maw.torn', 'shots.list.length', 'gang.bodies.length', 'popup', 'hurtLog.slag', 'hurtLog.maw'];
+const W = ['hp', 'dead', 'maw.spewed', 'maw.choked', 'maw.torn', 'shots.list.length', 'gang.bodies.length', 'notes.last|popup', 'hurtLog.slag', 'hurtLog.maw'];
 const START = ['frames', 30, 30];
 const url = '?arena=gruft';
 const einer = (f = '', o = {}) => ['eval', trupp([['maw', 6, 0, f]], o)];
@@ -13,7 +13,7 @@ const taub = "(g, h) => { h.call('brood.stun', g.enemies[0], 1); return 1; }";
 
 export default [
   { name: 'rippenmaul: anrücken, umkreisen, speien, zuschlagen', url, watch: W, steps: [START, ['eval', trupp([['maw', 9], ['maw', 5, 2, 'e.cool = 1;'], ['maw', 1.2, 4, 'e.cool = 5;']])], ['update', 90, 5], ['frames', 2, 1], ['shot'], ['update', 700, 20], ['eval', gilt("g.maw.spewed > 2 && g.hurtLog.slag > 0 && g.hurtLog.maw > 0")], ['eval', lage()]] },
-  { name: 'rippenmaul: verschluckt sich', url, watch: W, steps: [START, einer(), ['eval', bis(OFFEN)], ['eval', treff(3, 1)], ['eval', gilt("g.maw.choked === 1 && g.enemies[0].act === 2 && g.popup === 'VERSCHLUCKT!'")], ['update', 20, 5], ['frames', 2, 1], ['shot'], ['update', 60, 5], ['eval', gilt('g.maw.spewed === 0')], ['update', 60, 5], ['eval', gilt('g.enemies[0].state === 1')]] },
+  { name: 'rippenmaul: verschluckt sich', url, watch: W, steps: [START, einer(), ['eval', bis(OFFEN)], ['eval', treff(3, 1)], ['eval', gilt("g.maw.choked === 1 && g.enemies[0].act === 2 && (g.notes?.last ?? g.popup).startsWith('VERSCHLUCKT')")], ['update', 20, 5], ['frames', 2, 1], ['shot'], ['update', 60, 5], ['eval', gilt('g.maw.spewed === 0')], ['update', 60, 5], ['eval', gilt('g.enemies[0].state === 1')]] },
   { name: 'rippenmaul: zwei Treffer genügen nicht', url, watch: W, steps: [START, einer(), ['eval', bis(OFFEN)], ['eval', treff(2, 1)], ['eval', gilt('g.maw.choked === 0 && g.enemies[0].hp === 496')], ['update', 60, 5], ['eval', gilt('g.maw.spewed === 1')]] },
   { name: 'rippenmaul: zerrissen', url, watch: W, steps: [START, einer('', { leben: 16 }), ['eval', bis(OFFEN)], ['eval', faellt('maw')], ['eval', gilt("g.maw.torn === 1 && g.gang.bodies[0].move === 'todM'")], ['update', 90, 5], ['frames', 2, 1], ['shot'], ['update', 1500, 100], ['eval', gilt('g.gang.bodies.length === 0')]] },
   { name: 'rippenmaul: mit geschlossener Brust gefällt', url, watch: W, steps: [START, ...[0, 1, 2, 3].flatMap((k) => [einer(`e.cool = 9; e.seed = ${k * 1.3};`), ['update', 20 + 7 * k, 20], ['eval', faellt('maw')], ['eval', gilt('g.maw.torn === 0', 'g.gang.bodies.at(-1).move')], ['update', 60, 10]]), ['frames', 2, 1], ['shot']] },

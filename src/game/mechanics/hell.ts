@@ -484,9 +484,7 @@ export class Hell {
         this.ablaze = true;
         this.searT = SEAR_TICK * 0.5;
         this.ignitions++;
-        g.popup = 'DU BRENNST!';
-        g.popupCol = INFERNO;
-        g.popupT = 1.4;
+        g.notes.shout('DU BRENNST!', INFERNO, 1.4);
         g.sfx.ignite();
       }
       return;

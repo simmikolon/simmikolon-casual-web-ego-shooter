@@ -413,11 +413,7 @@ export class Lab {
       g.kill(e, false);
       g.kills++;
       g.score += Math.round(e.def.score * g.level * g.greed);
-      if (near < 12 && g.popupT < 0.5) {
-        g.popup = 'ZERSCHNITTEN!';
-        g.popupCol = col;
-        g.popupT = 1;
-      }
+      if (near < 12) g.notes.tick('ZERSCHNITTEN', col);
     }
     if (beam) this.beamKills++;
     else {
@@ -565,11 +561,7 @@ export class Lab {
 
     const fell = g.kills - kills;
     this.tankKills += fell;
-    if (g.popupT < 0.5 || fell > 0) {
-      g.popup = name + '!';
-      g.popupCol = col;
-      g.popupT = 1.2;
-    }
+    g.notes.tick(name, col);
     g.learn('tank');
   }
 

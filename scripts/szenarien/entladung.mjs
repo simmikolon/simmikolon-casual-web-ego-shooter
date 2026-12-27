@@ -4,7 +4,7 @@
 // selbst, ob geschah, was er zeigen soll (gilt).
 import { bis, gilt, halten, lage, ruhe, trupp } from './lib/trupp.mjs';
 
-const W = ['discharge.count|discharges', 'discharge.novas|novas', 'discharge.cool|dischargeCool', 'discharge.tipT|tipT', 'heat', 'level', 'hp', 'iframes', 'popup', 'wisps.list.length|wisps.length', 'blades.list.length|blades.length', 'vortices.list.length|vortices.length', 'cores.fuses.length|fuses.length', 'cores.shatters.length|shatters.length'];
+const W = ['discharge.count|discharges', 'discharge.novas|novas', 'discharge.cool|dischargeCool', 'discharge.tipT|tipT', 'heat', 'level', 'hp', 'iframes', 'notes.last|popup', 'wisps.list.length|wisps.length', 'blades.list.length|blades.length', 'vortices.list.length|vortices.length', 'cores.fuses.length|fuses.length', 'cores.shatters.length|shatters.length'];
 const url = '?arena=gruft&bot';
 const START = ['frames', 20, 20];
 /** voller Rausch (lv = Stufe) und die Entladung ist bereit */
@@ -54,7 +54,7 @@ export default [
       ...[3, 4, 5, 6].flatMap((lv, i) => [
         ['eval', voll(lv)],
         ['eval', halten(1, 'alt: true')],
-        ['eval', gilt(`${N} === ${i + 1}`, '[g.level, g.popup, g.rings.length]')],
+        ['eval', gilt(`${N} === ${i + 1}`, '[g.level, (g.notes?.last ?? g.popup), g.rings.length]')],
         ['update', 12, 4],
         // gleich noch einmal: noch nicht bereit
         ['eval', '(g) => { g.heat = 1; g.level = 6; return 0; }'],
@@ -146,12 +146,12 @@ export default [
       ['eval', '(g) => { g.hurt(5, g.x + 1, g.z); return g.rings.length; }'],
       ['eval', gilt('g.rings.length >= 2 && g.revives === 0')],
       ['update', 40, 10],
-      ['eval', '(g) => { g.iframes = 0; g.hurt(1e4, g.x + 1, g.z); return [g.popup, g.revives]; }'],
+      ['eval', '(g) => { g.iframes = 0; g.hurt(1e4, g.x + 1, g.z); return [(g.notes?.last ?? g.popup), g.revives]; }'],
       ['eval', gilt('g.revives === 1 && !g.dead')],
       ['frames', 1, 1],
       ['shot'],
       ['update', 40, 10],
-      ['eval', '(g) => { g.iframes = 0; g.hurt(1e4, g.x + 1, g.z); return [g.popup, g.revives]; }'],
+      ['eval', '(g) => { g.iframes = 0; g.hurt(1e4, g.x + 1, g.z); return [(g.notes?.last ?? g.popup), g.revives]; }'],
       ['eval', gilt('g.revives === 2 && !g.dead && g.lives === 0')],
       ['update', 40, 10],
       ['eval', '(g) => { g.iframes = 0; g.hurt(1e4, g.x + 1, g.z); return g.dead; }'],

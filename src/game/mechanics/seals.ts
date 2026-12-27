@@ -171,7 +171,7 @@ export class Seals {
     g.flowT = 0;
     g.screenFlash = Math.max(g.screenFlash, 0.2 / (1 + near * 0.08));
     g.sfx.sealBreak(sealVol(near));
-    g.introQueue.push({ title: def.name + ' IST OFFEN', tip: def.hint, col: RIME, time: INTRO_TIME });
+    g.notes.hint({ title: def.name + ' IST OFFEN', tip: def.hint, col: RIME, time: INTRO_TIME });
     if (this.now > 0 && this.breakIn <= 0 && this.kills >= this.need) this.wake();
   }
 

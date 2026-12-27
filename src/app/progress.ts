@@ -27,8 +27,6 @@ export class Progress {
   newBest = false;
   /** in dieser Partie freigeschaltete Arena (-1 = keine) */
   earned = -1;
-  /** > 0, solange die Meldung dazu eingeblendet wird */
-  unlockT = 0;
 
   constructor(
     private readonly audio: Audio,
@@ -46,7 +44,7 @@ export class Progress {
     if (n >= ARENAS.length || this.open[n] || g.cleared < ARENAS[n].unlockWave) return;
     this.open[n] = true;
     this.earned = n;
-    this.unlockT = 6;
+    g.notes.stage(ARENAS[n].name, 3.6, { over: 'NEUE ARENA FREIGESCHALTET' });
     this.audio.unlock();
     // der Autopilot spielt nur zur Probe – er schaltet nichts dauerhaft frei
     if (!this.bot) store.set('open.' + ARENAS[n].id, 1);

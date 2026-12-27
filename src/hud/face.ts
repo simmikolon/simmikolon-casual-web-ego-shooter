@@ -74,8 +74,8 @@ export interface Face {
   gauge(f: Frame): number;
   /** Oben in der Mitte: wo man gerade ist ... */
   where(g: Game): string;
-  /** ... und darunter, was ansteht. Liefert die Zeile, in der Weiteres Platz hat (Fallgitter, Eissiegel). */
-  status(f: Frame): number;
+  /** ... und darunter, in der Zeile y, was ansteht – höchstens eines. Steht dort nichts: false. */
+  status(f: Frame, y: number): boolean;
   /** Auf dem Radar, unter Gegnern und Beute: wo es herkommt, wo es hingeht (cx, cy: seine Mitte) */
   radar(f: Frame, cx: number, cy: number): void;
 }

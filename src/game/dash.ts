@@ -408,11 +408,7 @@ export class Dash {
     g.screenFlash = Math.max(g.screenFlash, 0.12);
     this.stop += STOP_BOOM;
     g.sfx.play(burstUp(n));
-    if (g.popupT < 0.5) {
-      g.popup = 'EINSCHLAG!';
-      g.popupCol = col;
-      g.popupT = 1.1;
-    }
+    g.notes.tick('EINSCHLAG', col);
   }
 
   // ---------------------------------------------------------------- Domino

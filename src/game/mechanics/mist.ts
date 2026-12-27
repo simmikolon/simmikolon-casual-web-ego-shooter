@@ -140,9 +140,7 @@ export class Mist {
       if (this.t >= this.warnSecs) {
         this.phase = 2;
         this.t = 0;
-        g.popup = 'NEBELFLUT!';
-        g.popupCol = MIST_COL;
-        g.popupT = 2;
+        g.notes.stage('NEBELFLUT!', 2, { look: 'glow', col: MIST_COL, slight: true });
         g.sfx.mistRise();
       }
     } else if (this.phase === 2) {

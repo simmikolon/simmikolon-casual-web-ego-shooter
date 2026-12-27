@@ -21,7 +21,8 @@ import type { Renderer, RGB } from './gfx/renderer';
 import { angDiff, clamp } from './core/util';
 import { dashBar, dashCount, dashLines } from './hud/dash';
 import type { Face, Frame, Shift } from './hud/face';
-import { BLOOD, box, cardTab, COL_W, CURSE, CYAN, DIM, dim, EMBER, INK, keyLine, LAV, MAGENTA, mmss, OFF, PANEL, perkRow, PINK, RED, tagline, title, WHITE, YELLOW } from './hud/kit';
+import { drawBonus, drawCard, drawCry, drawStage, drawTicker } from './hud/notes';
+import { BLOOD, box, cardTab, COL_W, CURSE, CYAN, DIM, dim, EMBER, headline, INK, keyLine, LAV, mmss, OFF, PANEL, perkRow, PINK, RED, tagline, title, WHITE, YELLOW } from './hud/kit';
 
 export type Mode = 'title' | 'playing' | 'paused' | 'choice' | 'dead' | 'settings';
 
@@ -136,8 +137,6 @@ export interface Ui {
   goalName: string;
   /** in dieser Partie freigeschaltete Arena ('' = keine) */
   earned: string;
-  /** > 0, solange die Meldung dazu eingeblendet wird */
-  unlockT: number;
   /** > 0 nach dem Versuch, eine gesperrte Arena zu starten */
   denyT: number;
   /** Segenswahl: markierte Zeile */
@@ -975,6 +974,28 @@ function drawDead(r: Renderer, g: Game, ui: Ui): void {
   else keyLine(r, [['A/D', ui.face.level], ['W/S', 'SCHWIERIGKEIT']], cx, hy);
 }
 
+/** Die eine Statuszeile unter der Welle */
+const STATUS_Y = 20;
+
+/** Was in der Arena gerade droht – die Warnung mit ihrer Frist, dann, solange es tobt, wohin man gehört. on: blinkt sie eben? */
+function warning(g: Game, clock: number): { text: string; col: RGB; on: boolean } | null {
+  const say = (text: string, col: RGB, rate: number): { text: string; col: RGB; on: boolean } => ({ text, col, on: (Math.floor(clock * rate) & 1) === 1 });
+  const { flood, storm, hell, lab, mist, seals } = g;
+  if (flood.dueIn > 0) return say('DIE FLUT STEIGT IN ' + Math.ceil(flood.dueIn) + ' - NACH OBEN', TIDE_DUE, 6);
+  if (flood.up && g.y < FLOOD_TOP) return say('RAUS AUS DEM WASSER', BLOOD, 8);
+  if (storm.dueIn > 0) return say('GEWITTERFRONT IN ' + Math.ceil(storm.dueIn) + ' - UNTER EIN DACH', VOLT_DUE, 6);
+  if (storm.left > 0 && g.exposed) return say('BLITZE! UNTER EIN DACH ODER ZUM ABLEITER', BLOOD, 8);
+  if (hell.dueIn > 0) return say('FUNKENSTURM IN ' + Math.ceil(hell.dueIn) + ' - UNTER EIN DACH', CINDER_DUE, 6);
+  if ((hell.left > 0 || hell.ablaze) && g.exposed) return say(hell.ablaze ? 'DU BRENNST! UNTER EIN DACH' : 'FUNKENSTURM! UNTER EIN DACH', BLOOD, 8);
+  if (lab.lockIn > 0) return say('ABRIEGELUNG IN ' + Math.ceil(lab.lockIn) + ' - ALLE SCHRANKEN ZÜNDEN', LOCK_DUE, 6);
+  // (die läuft lange: sie steht still, damit man sie lesen kann)
+  if (lab.lockLeft > 0) return { text: 'ABGERIEGELT: ' + Math.ceil(lab.lockLeft) + ' - SPRING DURCH DIE STRAHLEN', col: BLOOD, on: true };
+  if (mist.dueIn > 0) return say('NEBELFLUT IN ' + Math.ceil(mist.dueIn) + ' - AN DER GLUT BLEIBT ES KLAR', MIST_DUE, 6);
+  if (g.arena.sealed && seals.now > 0 && seals.breakIn > 0) return say('DAS EIS BRICHT: ' + seals.name, RIME, 6);
+  if (g.gates.shiftIn > 0 && g.arena.gates.some((gt) => g.gates.due(gt))) return say('GITTERWECHSEL IN ' + Math.ceil(g.gates.shiftIn), GATE_DUE, 5);
+  return null;
+}
+
 export function drawHud(r: Renderer, g: Game, ui: Ui): void {
   const hud = r.hud;
   let W = r.W,
@@ -1206,80 +1227,50 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     F.arsenal(f);
 
     const D = g.director;
-    // ---- Punkte (oben links)
-    hud.text(String(g.score), 8, 7, 2, WHITE, 0, 0.1);
+    // ---- Punkte, Zeit (oben links)
+    const N = g.notes;
+    const score = String(Math.round(N.score));
+    hud.text(score, 8, 7, 2, WHITE, 0, N.bonus.t > 0.05 && N.bonus.t < 0.3 ? 0.7 : 0.1);
+    const afterScore = 14 + hud.textWidth(score) * 2;
     // (Rufserie: so viel mehr ist alles wert)
-    if (g.rules.bonus > 0) hud.text('+' + Math.round(100 * g.rules.bonus) + '%', 14 + hud.textWidth(String(g.score)) * 2, 7, 1, YELLOW, 0, 0.3);
-    hud.text(ui.best > 0 ? 'BEST ' + Math.max(ui.best, g.score) : 'KILLS ' + g.kills, 8, 25, 1, DIM);
-    perkRow(r, g, 8, F.gauge(f), 7);
+    if (N.bonus.t > 0) drawBonus(f, afterScore, 7);
+    else if (g.rules.bonus > 0) hud.text('+' + Math.round(100 * g.rules.bonus) + '%', afterScore, 7, 1, YELLOW, 0, 0.3);
+    const time = mmss(g.time);
+    hud.text(time, 8, 25, 1, LAV);
+    hud.text(ui.best > 0 ? 'BEST ' + Math.max(ui.best, g.score) : 'KILLS ' + g.kills, 16 + hud.textWidth(time), 25, 1, DIM);
+    const gaugeY = F.gauge(f);
+    perkRow(r, g, 8, gaugeY, 7);
+    drawCard(f, gaugeY + Math.ceil(g.perkList.length / 7) * 14 + 6);
 
-    // ---- Zeit + Welle (oben Mitte)
-    hud.text(mmss(g.time), cx, 7, 1, LAV, 0.5);
-    // Welle, ihr Mutator (in seiner Farbe) und der Zorn: so viele Fürsten sind gefallen
+    // ---- Kopfzeile (oben Mitte): wo man ist, das Vorzeichen (in seiner Farbe) und der Zorn: so viele Fürsten sind gefallen
     const wTxt = F.where(g),
       mTxt = g.mutator ? '  ' + MUTATORS[g.mutator].name : '',
       zTxt = g.lord.kills > 0 ? '   ZORN ' + g.lord.kills : '';
     const wx0 = Math.round(cx - hud.textWidth(wTxt + mTxt + zTxt) / 2);
-    hud.text(wTxt, wx0, 17, 1, DIM);
-    if (g.mutator) hud.text(mTxt, wx0 + hud.textWidth(wTxt), 17, 1, MUTATORS[g.mutator].col, 0, 0.4);
-    if (zTxt) hud.text(zTxt, wx0 + hud.textWidth(wTxt + mTxt), 17, 1, DIM);
-    const boss = g.boss;
+    hud.text(wTxt, wx0, 7, 1, LAV);
+    if (g.mutator) hud.text(mTxt, wx0 + hud.textWidth(wTxt), 7, 1, MUTATORS[g.mutator].col, 0, 0.4);
+    if (zTxt) hud.text(zTxt, wx0 + hud.textWidth(wTxt + mTxt), 7, 1, DIM);
     // so viel der Welle ist gefallen; die Kerben zeigen, wo der nächste Schub beginnt
-    if (!boss && D.phase !== 'rest') {
+    if (!g.boss && D.phase !== 'rest') {
       const bw = 64,
         bx0 = Math.round(cx - bw / 2);
-      hud.fill(bx0 - 1, 24, bw + 2, 3, INK);
-      hud.fill(bx0, 25, bw, 1, [0.2, 0.14, 0.3]);
-      hud.fill(bx0, 25, Math.round(bw * D.progress), 1, CYAN, 0.5);
-      for (const m of D.marks) hud.fill(bx0 + Math.round(bw * m), 24, 1, 3, D.progress >= m ? CYAN : DIM);
+      hud.fill(bx0 - 1, 15, bw + 2, 3, INK);
+      hud.fill(bx0, 16, bw, 1, [0.2, 0.14, 0.3]);
+      hud.fill(bx0, 16, Math.round(bw * D.progress), 1, CYAN, 0.5);
+      for (const m of D.marks) hud.fill(bx0 + Math.round(bw * m), 15, 1, 3, D.progress >= m ? CYAN : DIM);
     }
-    // was in diesem Spiel ansteht – und darunter die Zeile für das, was in der Arena geschieht
-    const infoY = F.status(f);
-    // Fallgitter: gleich wechseln sie – unter dem, was oben in der Mitte schon steht
-    const gates = g.arena.gates;
-    if (g.gates.shiftIn > 0 && gates.some((gt) => g.gates.due(gt)) && Math.floor(ui.clock * 5) & 1) {
-      hud.text('GITTERWECHSEL IN ' + Math.ceil(g.gates.shiftIn), cx, infoY, 1, GATE_DUE, 0.5, 0.5);
-    }
-
-    // Eissiegel: wie weit das nächste geladen ist – und, wenn es reißt, was gleich offen steht
-    if (g.arena.sealed && g.seals.now > 0) {
-      const y = infoY;
-      if (g.seals.breakIn > 0) {
-        if (Math.floor(ui.clock * 6) & 1) hud.text('DAS EIS BRICHT: ' + g.seals.name, cx, y, 1, RIME, 0.5, 0.7);
-      } else hud.text('EISSIEGEL ' + Math.min(g.seals.kills, g.seals.need) + '/' + g.seals.need + ' - ' + g.seals.name, cx, y, 1, SEAL_DIM, 0.5, 0.2);
-    }
-
-    // die Flut: erst die Warnung mit Frist, dann – solange sie steht – wohin man gehört
-    if (g.flood.dueIn > 0) {
-      if (Math.floor(ui.clock * 6) & 1) hud.text('DIE FLUT STEIGT IN ' + Math.ceil(g.flood.dueIn) + ' - NACH OBEN', cx, boss && ui.unlockT <= 0 ? 46 : 37, 1, TIDE_DUE, 0.5, 0.7);
-    } else if (g.flood.up && g.y < FLOOD_TOP && Math.floor(ui.clock * 8) & 1) {
-      hud.text('RAUS AUS DEM WASSER', cx, boss && ui.unlockT <= 0 ? 46 : 37, 1, BLOOD, 0.5, 0.7);
-    }
-
-    // die Gewitterfront: erst die Warnung mit Frist, dann – solange sie tobt – wohin man gehört
-    if (g.storm.dueIn > 0) {
-      if (Math.floor(ui.clock * 6) & 1) hud.text('GEWITTERFRONT IN ' + Math.ceil(g.storm.dueIn) + ' - UNTER EIN DACH', cx, boss && ui.unlockT <= 0 ? 46 : 37, 1, VOLT_DUE, 0.5, 0.7);
-    } else if (g.storm.left > 0 && g.exposed && Math.floor(ui.clock * 8) & 1) {
-      hud.text('BLITZE! UNTER EIN DACH ODER ZUM ABLEITER', cx, boss && ui.unlockT <= 0 ? 46 : 37, 1, BLOOD, 0.5, 0.7);
-    }
-
-    // der Funkensturm: erst die Warnung mit Frist, dann – solange er tobt – wohin man gehört
-    if (g.hell.dueIn > 0) {
-      if (Math.floor(ui.clock * 6) & 1) hud.text('FUNKENSTURM IN ' + Math.ceil(g.hell.dueIn) + ' - UNTER EIN DACH', cx, boss && ui.unlockT <= 0 ? 46 : 37, 1, CINDER_DUE, 0.5, 0.7);
-    } else if ((g.hell.left > 0 || g.hell.ablaze) && g.exposed && Math.floor(ui.clock * 8) & 1) {
-      hud.text(g.hell.ablaze ? 'DU BRENNST! UNTER EIN DACH' : 'FUNKENSTURM! UNTER EIN DACH', cx, boss && ui.unlockT <= 0 ? 46 : 37, 1, BLOOD, 0.5, 0.7);
-    }
-
-    // die Abriegelung: erst die Warnung mit Frist, dann – solange sie gilt – wie lange noch
-    if (g.lab.lockIn > 0) {
-      if (Math.floor(ui.clock * 6) & 1) hud.text('ABRIEGELUNG IN ' + Math.ceil(g.lab.lockIn) + ' - ALLE SCHRANKEN ZÜNDEN', cx, boss && ui.unlockT <= 0 ? 46 : 37, 1, LOCK_DUE, 0.5, 0.7);
-    } else if (g.lab.lockLeft > 0) {
-      hud.text('ABGERIEGELT: ' + Math.ceil(g.lab.lockLeft) + ' - SPRING DURCH DIE STRAHLEN', cx, boss && ui.unlockT <= 0 ? 46 : 37, 1, BLOOD, 0.5, Math.floor(ui.clock * 4) & 1 ? 0.7 : 0.35);
-    }
-
-    // die Nebelflut: die Warnung mit Frist – und wo man dann noch etwas sieht
-    if (g.mist.dueIn > 0 && Math.floor(ui.clock * 6) & 1) {
-      hud.text('NEBELFLUT IN ' + Math.ceil(g.mist.dueIn) + ' - AN DER GLUT BLEIBT ES KLAR', cx, boss && ui.unlockT <= 0 ? 46 : 37, 1, MIST_DUE, 0.5, 0.7);
+    // darunter genau eine Zeile: droht etwas in der Arena, geht das vor; sonst, was im Spiel ansteht; sonst, wie weit das
+    // nächste Eissiegel ist. (Nur neben einem Fürsten hat die Warnung ihre eigene Zeile unter seiner Leiste.)
+    const alert = warning(g, ui.clock);
+    // (links und rechts stehen Punkte und Radar; unter der Leiste des Fürsten ist mehr Platz)
+    const room = W - 236;
+    if (alert && !g.boss) {
+      if (alert.on) headline(f, alert.text, STATUS_Y, room, alert.col, 0.7);
+    } else {
+      const used = F.status(f, STATUS_Y);
+      if (alert) {
+        if (alert.on) headline(f, alert.text, STATUS_Y + 18, W - 120, alert.col, 0.7);
+      } else if (!used && g.arena.sealed && g.seals.now > 0) headline(f, 'EISSIEGEL ' + Math.min(g.seals.kills, g.seals.need) + '/' + g.seals.need + ' - ' + g.seals.name, STATUS_Y, room, SEAL_DIM, 0.2);
     }
 
     // ---- Radar (oben rechts)
@@ -1311,6 +1302,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       if (Math.hypot(px, py) > 18) continue;
       hud.fill(Math.round(rcx + px - 0.5), Math.round(rcy + py - 1), 1, 2, TANKS[t.kind].col, 0.9);
     }
+    const gates = g.arena.gates;
     // Fallgitter: rot = unten, gelb blinkend = wechselt gleich, ein matter Punkt = offen
     for (const gt of gates) {
       const dx = gt.x - g.x,
@@ -1405,41 +1397,10 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     hud.fill(rcx - 1, rcy - 1, 2, 2, WHITE, 0.6);
     hud.fill(rcx - 0.5, rcy - 4, 1, 3, WHITE, 0.3);
 
-    // ---- Einblendungen
-    if (ui.unlockT > 0 && (ui.unlockT > 0.5 || Math.floor(ui.unlockT * 16) & 1)) {
-      // neue Arena freigeschaltet – wichtiger als das Wellen-Banner, dessen Zeile zum Kern bleibt
-      if (ui.unlockT < 5.2 || Math.floor(ui.clock * 12) & 1) hud.text('NEUE ARENA FREIGESCHALTET', cx, 43, 1, YELLOW, 0.5, 0.8);
-      hud.text(ui.earned, cx + 2, 55 + 2, 3, EMBER, 0.5, 0.3, false);
-      hud.text(ui.earned, cx, 55, 3, WHITE, 0.5, 0.6, false);
-      // der Untertitel der Welle bleibt lesbar; ein Vorzeichen bringt seinen Namen mit
-      const pre = g.mutator && g.banner === MUTATORS[g.mutator].name ? g.banner + ': ' : '';
-      if (g.bannerT > 0 && g.bannerSub) hud.text(pre + g.bannerSub, cx, 84, 1, g.bannerSubCol, 0.5, 0.7);
-    } else if (g.bannerT > 0 && (g.bannerT > 0.5 || Math.floor(g.bannerT * 16) & 1)) {
-      const s = g.bannerT > 2.45 && g.bannerT < 2.6 ? 4 : 3;
-      // weiße Banner tragen die übliche Magenta-Kante, farbige (Blutmond) ihre eigene, dunklere
-      const bc = g.bannerCol;
-      const plain = bc[1] > 0.9;
-      hud.text(g.banner, cx + 2, 52 + 2, s, plain ? MAGENTA : [bc[0] * 0.4, bc[1] * 0.4, bc[2] * 0.4], 0.5, 0.3, false);
-      hud.text(g.banner, cx, 52, s, bc, 0.5, plain ? 0.6 : 0.9, false);
-      if (g.bannerSub) hud.text(g.bannerSub, cx, 52 + s * 7 + 6, 1, g.bannerSubCol, 0.5, 0.7);
-    }
-    if (g.multiT2 > 0 && (g.multiT2 > 0.4 || Math.floor(g.multiT2 * 18) & 1)) {
-      // Multikill: springt kurz groß auf, bleibt dann klein stehen
-      const punch = g.multiT2 > 1.62;
-      // unter einem Banner rückt er tiefer, damit sich nichts überdeckt
-      const my = g.bannerT > 0 || ui.unlockT > 0 ? 100 : H / 2 - 46;
-      hud.text(g.multi, cx, my - (punch ? 4 : 0), punch ? 2 : 1, punch ? WHITE : g.multiCol, 0.5, 0.9);
-    }
-    if (g.popupT > 0 && (g.popupT > 0.4 || Math.floor(g.popupT * 18) & 1)) {
-      const rise = Math.round((1.5 - Math.min(1.5, g.popupT)) * 6);
-      hud.text(g.popup, cx, H / 2 + 26 - rise, 2, g.popupCol, 0.5, 0.8);
-    }
-    if (g.introT > 0 && (g.introT > 0.5 || Math.floor(g.introT * 16) & 1)) {
-      // eine neue Art stellt sich vor, eine Rotte zieht ein: Titel in ihrer Farbe, darunter eine Zeile dazu
-      const fresh = g.introT > g.introLen - 0.4 && Math.floor(ui.clock * 14) & 1;
-      hud.text(g.intro, cx, H / 2 + 48, 1, fresh ? WHITE : g.introCol, 0.5, 0.8);
-      hud.text(g.introTip, cx, H / 2 + 59, 1, WHITE, 0.5, 0.35);
-    }
+    // ---- was das Spiel sagt, jedes an seinem Platz (hud/notes.ts)
+    drawTicker(f);
+    drawCry(f);
+    drawStage(f);
     hud.ox = hud.oy = 0;
   }
 

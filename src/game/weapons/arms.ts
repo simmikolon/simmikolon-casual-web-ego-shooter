@@ -124,9 +124,7 @@ export class Arms {
     g.pickups = g.pickups.filter((p) => p.kind !== 'arm');
     const y = g.arena.groundAt(at.x, at.z);
     g.pickups.push({ x: at.x, y: y + 0.45, z: at.z, kind: 'arm', core: 'split', arm: kind, t: 0, ttl: spot ? 2 * ARM_TTL : ARM_TTL, orbit: false, homing: false });
-    g.popup = w.name + ' LIEGT BEREIT!';
-    g.popupCol = w.col;
-    g.popupT = 2.4;
+    g.notes.tick(w.name + ' LIEGT BEREIT', w.col, 3.2);
     g.flashes.push({ x: at.x, y: y + 1, z: at.z, radius: 8, col: w.col, t: 0, life: 0.6, ball: 0.7 });
     g.parts.burst(at.x, y + 0.8, at.z, 22, w.col, 3.5, 0.8, 0.05, 2.5);
     g.sfx.armSpawn();
@@ -147,18 +145,19 @@ export class Arms {
     this.cool = 0.3;
     this.pumped = true;
     this.log[kind] = (this.log[kind] ?? 0) + 1;
+    let told = false;
     if (!this.told.has(kind)) {
       // die ersten paar Male steht dabei, was diese Waffe kann
       this.told.add(kind);
       const bit = WEAPON_KINDS.indexOf(kind) * 2;
       if (((LORE.arms >> bit) & 3) < ARM_HINTS) {
         LORE.arms += 1 << bit;
-        g.introQueue.push({ title: w.name, tip: w.desc, col: w.col, time: INTRO_TIME });
+        told = true;
+        g.notes.hint({ title: w.name, tip: w.desc, col: w.col, time: INTRO_TIME });
       }
     }
-    g.popup = w.name + '!';
-    g.popupCol = w.col;
-    g.popupT = 1.6;
+    // (steht es schon auf der Karte, muss es nicht auch noch in den Ticker)
+    if (!told) g.notes.tick(w.name, w.col);
     g.screenFlash = Math.max(g.screenFlash, 0.14);
     g.parts.burst(x, g.y + 0.5, z, 18, w.col, 3, 0.6, 0.05, 2);
     g.flashes.push({ x, y: g.y + 0.6, z, radius: 6, col: w.col, t: 0, life: 0.35, ball: 0 });
@@ -228,9 +227,7 @@ export class Arms {
 
   private spent(): void {
     const g = this.g;
-    g.popup = WEAPONS[this.kind!].name + ' LEER';
-    g.popupCol = [0.75, 0.75, 0.8];
-    g.popupT = 1.2;
+    g.notes.tick(WEAPONS[this.kind!].name + ' LEER', [0.75, 0.75, 0.8]);
     g.sfx.armEmpty();
   }
 

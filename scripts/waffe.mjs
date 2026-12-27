@@ -166,7 +166,7 @@ async function szene(sek) {
     window.__film = (secs) => {
       for (let k = Math.round(secs / dt); k > 0; k--) {
         const c = { mx: 0, mz: 0, turn: 0, fire: false, alt: false, dash: false, swap: false };
-        g.hp = g.maxHp; g.introT = 0; g.introQueue.length = 0; ${opt.tun ?? (opt.mps ? SHOW_MPS : opt.mp ? SHOW_MP : opt.flinte ? SHOW_FLINTE : SHOW)};
+        g.hp = g.maxHp; g.notes.hush(); ${opt.tun ?? (opt.mps ? SHOW_MPS : opt.mp ? SHOW_MP : opt.flinte ? SHOW_FLINTE : SHOW)};
         g.update(dt, c);
         t += dt;
       }

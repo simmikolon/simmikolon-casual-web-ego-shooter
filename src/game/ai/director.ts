@@ -48,7 +48,8 @@ export class Director {
   lead = 0;
 
   /** Sekunden seit Beginn der Welle */
-  private waveT = 0;
+  /** so lange läuft die Welle schon (s) */
+  waveT = 0;
   private plan = W.wavePlan(1);
   /** Kontingent der Welle und was davon noch kommt (in Kosten der Brut) */
   private total = 0;
@@ -486,11 +487,7 @@ export class Director {
     const g = this.g;
     this.lordDone = true;
     this.bossIn = W.LORD_DELAY;
-    g.banner = 'BLUTMOND';
-    g.bannerCol = BLOOD;
-    g.bannerSub = g.lord.name + ' ERWACHT';
-    g.bannerSubCol = BLOOD;
-    g.bannerT = 4;
+    g.notes.stage('BLUTMOND', 3.6, { look: 'blood', col: BLOOD, sub: g.lord.name + ' ERWACHT', subCol: BLOOD });
     g.sfx.bossWarn();
   }
 }

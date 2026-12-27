@@ -100,55 +100,52 @@ export const TOWER_FACE: Face = {
   },
 
   /** Was auf der Etage ansteht: unentdeckt, die Letzten, der Weg zum Aufzug, die Fahrt */
-  status({ r, g, ui, cx }) {
+  status({ r, g, ui, cx }, y) {
     const hud = r.hud;
     const D = g.director;
     const { floor, way: T } = towerOf(g)!;
     if (T.stage >= 2) {
-      if (Math.floor(ui.clock * 4) & 1) hud.text(T.last ? 'AUFZUG FÄHRT ...' : 'AUFZUG FÄHRT ZU ETAGE ' + (floor.no + 1), cx, 28, 1, LIFT, 0.5, 0.5);
+      if (Math.floor(ui.clock * 4) & 1) hud.text(T.last ? 'AUFZUG FÄHRT ...' : 'AUFZUG FÄHRT ZU ETAGE ' + (floor.no + 1), cx, y, 1, LIFT, 0.5, 0.5);
     } else if (T.secured) {
-      if (Math.floor(ui.clock * 3) % 3 !== 0) hud.text('GESICHERT - ZUM AUFZUG', cx, 28, 1, LIFT, 0.5, 0.5);
+      if (Math.floor(ui.clock * 3) % 3 !== 0) hud.text('GESICHERT - ZUM AUFZUG', cx, y, 1, LIFT, 0.5, 0.5);
     } else if (T.fuse) {
       // der Strom ist aus: der Weg zum Kasten – und dort, wie weit die Arbeit ist
       const k = Math.min(1, T.fuse.k);
       const txt = T.fuse.busy ? 'SICHERUNGEN ' + Math.floor(k * 100) + '% - HALTE DIE STELLUNG' : k > 0 ? 'ZURÜCK ZUM SICHERUNGSKASTEN' : 'STROMAUSFALL - ZUM SICHERUNGSKASTEN';
-      if (T.fuse.busy || Math.floor(ui.clock * 3) % 3 !== 0) hud.text(txt, cx, 28, 1, CYAN, 0.5, 0.5);
+      if (T.fuse.busy || Math.floor(ui.clock * 3) % 3 !== 0) hud.text(txt, cx, y, 1, CYAN, 0.5, 0.5);
       if (k > 0) {
-        hud.fill(Math.round(cx - 41), 37, 82, 3, INK);
-        hud.fill(Math.round(cx - 40), 38, Math.round(80 * k), 1, LIFT, 0.6);
+        hud.fill(Math.round(cx - 41), y + 9, 82, 3, INK);
+        hud.fill(Math.round(cx - 40), y + 10, Math.round(80 * k), 1, LIFT, 0.6);
       }
     } else if (T.levers) {
       // die Lichtschalter: welcher als nächster dran ist, und wie viele schon brennen
       const all = T.levers.at;
       const at = all.find((s) => s.busy) ?? all.find((s) => s.def === T.lever)!;
       const txt = 'LICHTSCHALTER ' + all.filter((s) => s.done).length + '/' + all.length + ' - ' + (at.busy ? 'BLEIB STEHEN' : at.def.name);
-      if (at.busy || Math.floor(ui.clock * 3) % 3 !== 0) hud.text(txt, cx, 28, 1, at.def.col, 0.5, 0.5);
+      if (at.busy || Math.floor(ui.clock * 3) % 3 !== 0) hud.text(txt, cx, y, 1, at.def.col, 0.5, 0.5);
       if (at.k > 0) {
-        hud.fill(Math.round(cx - 41), 37, 82, 3, INK);
-        hud.fill(Math.round(cx - 40), 38, Math.round(80 * Math.min(1, at.k)), 1, at.def.col, 0.6);
+        hud.fill(Math.round(cx - 41), y + 9, 82, 3, INK);
+        hud.fill(Math.round(cx - 40), y + 10, Math.round(80 * Math.min(1, at.k)), 1, at.def.col, 0.6);
       }
     } else if (T.card) {
-      if (Math.floor(ui.clock * 3) % 3 !== 0) hud.text('HOL DIE SCHLÜSSELKARTE', cx, 28, 1, CARD, 0.5, 0.5);
+      if (Math.floor(ui.clock * 3) % 3 !== 0) hud.text('HOL DIE SCHLÜSSELKARTE', cx, y, 1, CARD, 0.5, 0.5);
     } else if (T.keyed) {
-      if (Math.floor(ui.clock * 3) % 3 !== 0) hud.text('MIT DER KARTE ZUR TÜR: ' + T.keyed.def.name, cx, 28, 1, CARD, 0.5, 0.5);
+      if (Math.floor(ui.clock * 3) % 3 !== 0) hud.text('MIT DER KARTE ZUR TÜR: ' + T.keyed.def.name, cx, y, 1, CARD, 0.5, 0.5);
     } else if (D.resting) {
-      if (T.wave >= 0) hud.text('NÄCHSTE WELLE IN ' + Math.max(1, Math.ceil(D.restT)), cx, 28, 1, LAV, 0.5, 0.2);
-    } else if (D.lastFew > 0) hud.text(D.lastFew === 1 ? 'NOCH EIN GEGNER' : 'NOCH ' + D.lastFew + ' GEGNER', cx, 28, 1, YELLOW, 0.5, 0.4);
-    else if (!T.alarm) hud.text('UNENTDECKT', cx, 28, 1, DIM, 0.5);
-    else if (D.posted > 0) hud.text(D.posted === 1 ? 'EIN POSTEN AHNT NOCH NICHTS' : D.posted + ' POSTEN AHNEN NOCH NICHTS', cx, 28, 1, OFF, 0.5);
-    // ein Schloss, das nach genug Abschüssen aufgeht: wie weit es ist (nur, solange darüber nichts Dringenderes steht)
-    const due = T.due;
-    if (due && T.alarm && !D.resting && T.stage === 0) {
-      const need = due.def.kills!;
-      const txt = due.def.name + ' ' + Math.min(T.kills, need) + '/' + need;
-      const y = D.lastFew > 0 || D.posted > 0 ? 38 : 28;
+      if (T.wave >= 0) hud.text('NÄCHSTE WELLE IN ' + Math.max(1, Math.ceil(D.restT)), cx, y, 1, LAV, 0.5, 0.2);
+    } else if (D.lastFew > 0) hud.text(D.lastFew === 1 ? 'NOCH EIN GEGNER' : 'NOCH ' + D.lastFew + ' GEGNER', cx, y, 1, YELLOW, 0.5, 0.4);
+    else if (!T.alarm) hud.text('UNENTDECKT', cx, y, 1, DIM, 0.5);
+    else if (T.due) {
+      // ein Schloss, das nach genug Abschüssen aufgeht: wie weit es ist
+      const need = T.due.def.kills!;
+      const txt = T.due.def.name + ' ' + Math.min(T.kills, need) + '/' + need;
       const w = hud.textWidth(txt);
       hud.text(txt, cx, y, 1, DIM, 0.5);
       const x0 = Math.round(cx - w / 2);
       hud.fill(x0, y + 9, w, 1, [0.2, 0.14, 0.3]);
       hud.fill(x0, y + 9, Math.round(w * Math.min(1, T.kills / need)), 1, CARD, 0.4);
-    }
-    return 38;
+    } else if (D.posted > 0) hud.text(D.posted === 1 ? 'EIN POSTEN AHNT NOCH NICHTS' : D.posted + ' POSTEN AHNEN NOCH NICHTS', cx, y, 1, OFF, 0.5);
+    return true;
   },
 
   /**

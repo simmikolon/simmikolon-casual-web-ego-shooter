@@ -3,7 +3,7 @@
 // Fußspuren, die vergehen; dazu Blicke auf Requisiten, die der Rauchtest nie von nahem zeichnet
 // (flach am Boden, Schild von hinten, Lichtschacht, Dampf, Schwefeldampf).
 const S = (p) => `scene.${p}|${p}`;
-const W = [S('eyeK'), S('eyeSeen'), S('deepS'), S('deepCool'), S('steps.length'), S('stepX'), S('stepZ'), S('stepSide'), S('radioT'), S('critters.length'), S('critters.0.x'), S('critters.0.state'), 'shake', 'popupT', 'moon'];
+const W = [S('eyeK'), S('eyeSeen'), S('deepS'), S('deepCool'), S('steps.length'), S('stepX'), S('stepZ'), S('stepSide'), S('radioT'), S('critters.length'), S('critters.0.x'), S('critters.0.state'), 'shake', 'notes.cry.t|popupT', 'moon'];
 const SC = `const sc = g.scene ?? g;`;
 
 // der Spieler stellt sich vor eine Stelle und sieht hin
