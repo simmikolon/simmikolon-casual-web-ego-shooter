@@ -1,5 +1,6 @@
 // Alle GLSL-Shader (WebGL2 / GLSL ES 3.00).
 import { LENS_EDGE } from '../art/visor';
+import { STAIN_COLS, STAIN_ROW } from './stains';
 
 export const MAX_LIGHTS = 64;
 
@@ -355,6 +356,7 @@ layout(location=2) in float aLayer;
 layout(location=3) in vec3 aNormal;
 layout(location=4) in float aSky;
 layout(location=5) in float aFoot;
+layout(location=6) in float aPatch; // zu welchem Fleck der Haut die Fläche gehört (gfx/stains.ts)
 uniform mat4 uViewProj;
 uniform vec2 uFlip; // Spiegelbild im polierten Boden: x = seine Höhe, y = 1: die Welt steht kopf
 uniform vec2 uFlood; // x = Textur-Layer der Flut, y = ihr Pegel
@@ -366,8 +368,10 @@ flat out float vLayer;
 flat out vec3 vNormal;
 out float vSky;
 flat out float vFoot;
+flat out float vPatch;
 void main(){
   vec3 pos = aPos;
+  vPatch = aPatch;
   vUV = aUV;
   vLayer = aLayer;
   vNormal = aNormal;
@@ -387,6 +391,59 @@ void main(){
   vWorld = pos;
   if (uFlip.y > 0.5) pos.y = 2.0 * uFlip.x - pos.y;
   gl_Position = uViewProj * vec4(pos, 1.0);
+}`;
+
+// Was an Boden, Wänden und Decken klebt: je Texel Sorte, Dicke und Alter (game/gore/skin.ts). stained() schlägt nach;
+// die Dicke der vier Nachbarn macht aus dem Fleck ein Relief – dunkler Rand, Glanz auf der Kante, solange er nass ist.
+const STAIN = `
+uniform highp usampler2D uStainAt; // je Fleck: seine Seite + 1 (0 = sauber)
+uniform sampler2D uStain;     // die Seiten: r = Sorte, g = Dicke, b = zuletzt nass (halbe Sekunden im Kreis, 0 = trocken)
+uniform sampler2D uStainTone; // je Sorte: getrocknet, Rand, satt, Glanz, (Leuchten, Nässe)
+uniform vec2 uStainK; // x = 1: hier klebt etwas, y = Uhr der Zeitstempel
+struct Stain {
+  float cover; // so weit verdeckt es die Wand (0 = nichts da)
+  vec3 col;
+  vec3 shine;
+  float wet;   // so nass glänzt es
+  float glow;
+  vec3 n;      // Neigung der Oberfläche
+};
+Stain stained(vec3 tp, vec3 n, float dth){
+  Stain s = Stain(0.0, vec3(0.0), vec3(0.0), 0.0, 0.0, n);
+  bool level = abs(n.y) > 0.5;
+  bool east = abs(n.x) > 0.5;
+  ivec2 t = ivec2(east ? tp.z : tp.x, level ? tp.z : tp.y);
+  int id = int(vPatch) + (level ? 0 : (t.y >> 5));
+  int page = int(texelFetch(uStainAt, ivec2(id & ${STAIN_ROW - 1}, id / ${STAIN_ROW}), 0).r) - 1;
+  if (page < 0) return s;
+  ivec2 at = ivec2(page % ${STAIN_COLS}, page / ${STAIN_COLS}) * 32;
+  ivec2 q = t & 31;
+  vec4 m = texelFetch(uStain, at + q, 0);
+  if (m.g < 0.02) return s;
+  float w = texelFetch(uStain, at + ivec2(max(q.x - 1, 0), q.y), 0).g;
+  float e = texelFetch(uStain, at + ivec2(min(q.x + 1, 31), q.y), 0).g;
+  float a = texelFetch(uStain, at + ivec2(q.x, max(q.y - 1, 0)), 0).g;
+  float b = texelFetch(uStain, at + ivec2(q.x, min(q.y + 1, 31)), 0).g;
+  int kind = int(m.r * 255.0 + 0.5);
+  float age = m.b < 0.002 ? 255.0 : mod(uStainK.y - m.b * 255.0 + 255.0, 255.0);
+  // es trocknet in Stufen, Texel für Texel
+  float fresh = floor((1.0 - clamp(age / 44.0, 0.0, 1.0)) * 5.0 + dth * 0.98) / 5.0;
+  vec3 dry = texelFetch(uStainTone, ivec2(0, kind), 0).rgb;
+  vec3 rim = texelFetch(uStainTone, ivec2(1, kind), 0).rgb;
+  vec3 body = texelFetch(uStainTone, ivec2(2, kind), 0).rgb;
+  vec2 feel = texelFetch(uStainTone, ivec2(4, kind), 0).rg;
+  bool edge = min(min(w, e), min(a, b)) < 0.02;
+  vec3 now = edge ? rim : (m.g > 0.86 ? mix(rim, body, 0.62) : body);
+  s.col = mix(dry * (edge ? 0.7 : 1.0), now, fresh);
+  s.cover = m.g < 0.24 ? 0.5 : (m.g < 0.42 ? 0.78 : 1.0);
+  s.shine = texelFetch(uStainTone, ivec2(3, kind), 0).rgb;
+  // Glanz sitzt auf Kanten und Wülsten: auf glatter Fläche wäre er nur ein heller Fleck vor der eigenen Lampe
+  s.wet = m.g > 0.42 ? feel.y * fresh * clamp(0.12 + length(vec2(w - e, a - b)) * 5.0, 0.0, 1.0) : 0.0;
+  s.glow = feel.x * fresh * s.cover;
+  vec3 tx = east ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
+  vec3 ty = level ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
+  s.n = normalize(n + (tx * (w - e) + ty * (a - b)) * 1.5);
+  return s;
 }`;
 
 // Tiefen-Vordurchgang: schreibt nur die Tiefe des Levels, damit der teure Farb-Shader danach jeden
@@ -464,6 +521,7 @@ flat in float vLayer;
 flat in vec3 vNormal;
 in float vSky;
 flat in float vFoot;
+flat in float vPatch;
 uniform sampler2DArray uTiles;
 uniform sampler2D uOcc;
 uniform vec2 uMapSize;
@@ -490,6 +548,7 @@ out vec4 o;
 ${BAYER}
 ${GLOSS}
 ${MIST}
+${STAIN}
 // Festes Licht: sechs Blickrichtungen liegen in der Höhe übereinander
 vec3 baked(vec3 p, vec3 n){
   float slab = n.x > 0.5 ? 0.0 : n.x < -0.5 ? 1.0 : n.y > 0.5 ? 2.0 : n.y < -0.5 ? 3.0 : n.z > 0.5 ? 4.0 : 5.0;
@@ -526,6 +585,14 @@ void main(){
   // Nebelschwaden zwischen Auge und Fläche (gerastert wie alles andere)
   vec4 mi = uMistA.a > 0.0 ? mistTo(uCamPos, p, bayer(ivec2(gl_FragCoord.xy))) : vec4(0.0, 0.0, 0.0, 1.0);
 
+  // was hier klebt, liegt über der Kachel – auch über einer, die leuchtet
+  Stain st = Stain(0.0, vec3(0.0), vec3(0.0), 0.0, 0.0, n);
+  if (uStainK.x > 0.5 && vPatch > -9e5) {
+    st = stained(tp, n, dth);
+    tex.rgb = mix(tex.rgb, st.col, st.cover);
+    if (st.cover > 0.7) tex.a = 1.0;
+  }
+
   if (tex.a < 0.75) {
     float pulse = 0.82 + 0.18 * sin(uTime * 2.4 + p.x * 0.9 + p.z * 1.3);
     // große Glutflächen speisen den Bloom schwächer, sonst überstrahlen sie das ganze Bild;
@@ -554,15 +621,20 @@ void main(){
     float wave = 0.78 + 0.22 * sin(uTime * 1.3 + p.x * 1.9 - p.z * 1.3 + sin(uTime * 0.7 + p.z * 2.3) * 1.4);
     light += (uGlowCol * gl.x * flick + uGlowCol2 * gl.y * wave) * up;
   }
+  vec3 lamps = light, aim = vec3(0.0); // aim: woher das Licht der Lampen im Mittel kommt: daran spiegelt sich, was nass ist
   for (int i = 0; i < uNumLights; i++) {
     vec3 d = uLightPos[i].xyz - p;
     float r = uLightPos[i].w;
     float d2 = dot(d, d);
     float att = max(0.0, 1.0 - d2 / (r * r));
     att *= att;
-    float ndl = max(dot(n, d * inversesqrt(d2 + 0.0001)), 0.0);
-    light += uLightCol[i] * att * (0.2 + 0.8 * ndl);
+    d *= inversesqrt(d2 + 0.0001);
+    float ndl = max(dot(n, d), 0.0);
+    vec3 beam = uLightCol[i] * att;
+    light += beam * (0.2 + 0.8 * ndl);
+    aim += d * (beam.r + beam.g + beam.b);
   }
+  lamps = light - lamps;
   // Taschenlampe: Flächen, die ihr zugewandt sind, strahlen auf; der Boden bekommt Streiflicht
   if (uSpotPos.w > 0.0) {
     vec3 d = uSpotPos.xyz - p;
@@ -587,9 +659,24 @@ void main(){
   l = floor(l * 8.0 + dth) / 8.0;
   light = l * l;
 
+  // (ganz ohne Licht säuft Blut ab: ein Rest Farbe bleibt)
+  if (st.cover > 0.0) light = max(light, vec3(0.07));
   vec3 c = tex.rgb * light;
+  float bloom = 0.0;
+  if (st.wet > 0.0) {
+    // das Licht der Lampen spiegelt sich, das übrige schimmert auf der Kante, die nach oben zeigt
+    vec3 eye = normalize(uCamPos - p);
+    vec3 gleam = lamps * pow(max(dot(st.n, normalize(aim * inversesqrt(dot(aim, aim) + 1e-6) + eye)), 0.0), 30.0);
+    gleam += light * pow(max(dot(st.n, normalize(eye + vec3(0.24, 1.0, 0.15))), 0.0), 26.0) * 0.8;
+    gleam = floor(min(gleam, vec3(1.2)) * 4.0 + dth * 0.9) / 4.0;
+    c += st.shine * gleam * st.wet * 0.75;
+  }
+  if (st.glow > 0.0) {
+    c += st.col * st.glow;
+    bloom = st.glow * 0.45;
+  }
   c = mix(uFogColor, c, fog);
-  o = vec4((c * mi.a + mi.rgb) * back, 0.0);
+  o = vec4((c * mi.a + mi.rgb) * back, bloom * fog * mi.a * back);
 }`;
 
 // ---------------------------------------------------------------- Sprites

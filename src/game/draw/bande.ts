@@ -3186,11 +3186,28 @@ export function muzzleOf(cam: Camera, q: Look, rx: number, rz: number, x: number
 }
 
 const tmpL: [number, number, number] = [1, 1, 1];
+/** So viel größer als ein Ghul ist, was von ihm liegen bleibt */
+const bulk = (b: Body): number => b.who === FUERST ? 2.3 : b.who === KOLOSS || b.who === SCHINDER ? 1.5 : b.who === BRECHER ? 1.4 : b.who === RIPPENMAUL || b.who === UNKE ? 1.25 : b.who === IRRLICHT ? 0.42 : b.who === WICHT || b.who === FLASCHENTEUFEL ? 0.55 : b.who === FEUERTEUFEL ? 0.8 : b.who === BLUTSCHWINGE ? (b.move === 'todS' ? 1.05 : 0.55) : 1;
+
+/** Farben der Lachen, die kein Blut sind (poolSprite) */
+const POOL_INKS: Readonly<Record<string, Parameters<typeof poolSprite>[2]>> = { galle: SLIME, brand: SCORCH, wachs: WAX, traenen: TEARS, traum: DREAMS, laich: BROTH, oel: OIL };
+
+/** Die Lache unter einem Toten: wo ihre Mitte liegt, woraus sie ist und wie groß sie wird – null: unter ihm bleibt es trocken */
+export function poolOf(b: Body): { x: number; z: number; of: string; big: number } | null {
+  const F = FALLS[b.who.id][b.move]!;
+  // (vom Irrlicht bleibt nur dort ein Fleck, wo die Kerze noch brennt: das Wachs läuft an ihm herunter)
+  // (und wo ein Wicht sich eingräbt, liegt nur Erde; Wiedergänger und Gerippe haben schon lange kein Blut mehr, und in dem Schemen war nie welches)
+  if (!(b.move !== 'hut' && (b.who !== IRRLICHT || F.stone) && !(b.who === WICHT && b.move === 'todK') && b.who !== WIEDERGAENGER && b.who !== GERIPPE && b.who !== SCHEMEN && !(b.who === FUERST && b.move === 'todD') && !((b.who === KLAGEWEIB || b.who === BASILISK || b.who === MARODEUR) && b.move === 'todM') && !(b.who === ALB && (b.move === 'todM' || b.move === 'todS' || b.move === 'todD')))) return null;
+  const kind = KINDS[b.face ?? 0];
+  const of = b.who === SPEIER || b.who === FLASCHENTEUFEL ? 'galle' : b.who === BLAEHLING || b.who === FEUERTEUFEL ? 'brand' : b.who === IRRLICHT ? 'wachs' : b.who === KLAGEWEIB ? 'traenen' : b.who === ALB ? 'traum' : b.who === UNKE ? 'laich' : b.who === FUERST && kind === 'ash' ? 'brand' : b.who === FUERST && kind === 'tech' ? 'oel' : 'lache';
+  return { x: b.x + Math.cos(b.yaw) * F.pool, z: b.z + Math.sin(b.yaw) * F.pool, of, big: b.who === IRRLICHT ? 0.75 : bulk(b) };
+}
+
 /** Die Toten und das Blut unter ihnen */
-export function drawBodies(r: Renderer, cam: Camera, bodies: Body[], rx: number, rz: number): void {
+export function drawBodies(r: Renderer, cam: Camera, bodies: Body[], rx: number, rz: number, painted: Readonly<Record<string, number>> | null = null): void {
   for (const b of bodies) {
     const F = FALLS[b.who.id][b.move]!;
-    const big = b.who === FUERST ? 2.3 : b.who === KOLOSS || b.who === SCHINDER ? 1.5 : b.who === BRECHER ? 1.4 : b.who === RIPPENMAUL || b.who === UNKE ? 1.25 : b.who === IRRLICHT ? 0.42 : b.who === WICHT || b.who === FLASCHENTEUFEL ? 0.55 : b.who === FEUERTEUFEL ? 0.8 : b.who === BLUTSCHWINGE ? (b.move === 'todS' ? 1.05 : 0.55) : 1;
+    const big = bulk(b);
     const n = stage(F, b.t, b.who.span(b.move)) + (b.face ?? 0) * b.who.span(b.move);
     const end = b.end ?? LIE;
     let alpha = b.t < end ? 1 : Math.max(0, 1 - (b.t - end) / FADE);
@@ -3289,15 +3306,13 @@ export function drawBodies(r: Renderer, cam: Camera, bodies: Body[], rx: number,
     }
     calm(tmpL);
     const hat = b.move === 'hut';
-    // (vom Irrlicht bleibt nur dort ein Fleck, wo die Kerze noch brennt: das Wachs läuft an ihm herunter)
-    // (und wo ein Wicht sich eingräbt, liegt nur Erde; Wiedergänger und Gerippe haben schon lange kein Blut mehr, und in dem Schemen war nie welches)
-    if (b.down && !hat && (b.who !== IRRLICHT || F.stone) && !(b.who === WICHT && b.move === 'todK') && b.who !== WIEDERGAENGER && b.who !== GERIPPE && b.who !== SCHEMEN && !(b.who === FUERST && b.move === 'todD') && !((b.who === KLAGEWEIB || b.who === BASILISK || b.who === MARODEUR) && b.move === 'todM') && !(b.who === ALB && (b.move === 'todM' || b.move === 'todS' || b.move === 'todD'))) {
+    // (was der Boden schon als Farbe trägt, braucht kein Bild mehr: gore/gore.ts)
+    const lake = b.down ? poolOf(b) : null;
+    if (lake && !(painted && lake.of in painted)) {
       // die Lache wächst erst schnell, dann immer langsamer
       const k = 1 - Math.exp(-(b.t - F.hit / F.fps) * 0.7);
-      const px = b.x + Math.cos(b.yaw) * F.pool,
-        pz = b.z + Math.sin(b.yaw) * F.pool;
-      const pool = b.who === SPEIER || b.who === FLASCHENTEUFEL ? poolSprite(r, Math.floor(b.seed * 7) % 2, SLIME, 'galle') : b.who === BLAEHLING || b.who === FEUERTEUFEL ? poolSprite(r, Math.floor(b.seed * 7) % 2, SCORCH, 'brand') : b.who === IRRLICHT ? poolSprite(r, Math.floor(b.seed * 7) % 2, WAX, 'wachs') : b.who === KLAGEWEIB ? poolSprite(r, Math.floor(b.seed * 7) % 2, TEARS, 'traenen') : b.who === ALB ? poolSprite(r, Math.floor(b.seed * 7) % 2, DREAMS, 'traum') : b.who === UNKE ? poolSprite(r, Math.floor(b.seed * 7) % 2, BROTH, 'laich') : b.who === FUERST && KINDS[b.face ?? 0] === 'ash' ? poolSprite(r, Math.floor(b.seed * 7) % 2, SCORCH, 'brand') : b.who === FUERST && KINDS[b.face ?? 0] === 'tech' ? poolSprite(r, Math.floor(b.seed * 7) % 2, OIL, 'oel') : poolSprite(r, Math.floor(b.seed * 7) % 2);
-      if (pool) r.decals.floorQuad(pool, px, b.y + 0.016, pz, (0.25 + 1.05 * k) * (b.who === IRRLICHT ? 0.75 : big), b.seed, tmpL, WHITE, alpha, 0);
+      const pool = poolSprite(r, Math.floor(b.seed * 7) % 2, POOL_INKS[lake.of], lake.of);
+      if (pool) r.decals.floorQuad(pool, lake.x, b.y + 0.016, lake.z, (0.25 + 1.05 * k) * lake.big, b.seed, tmpL, WHITE, alpha, 0);
     }
     // (der Hut landet ein Stück hinter der Stelle, an der er aufflog)
     if (hat && b.who !== WIEDERGAENGER) {

@@ -295,7 +295,9 @@ export class Arms {
       g.rend = true;
       g.damage(e, dmg, fx * 0.3, fz * 0.3, hx, hy, hz, true);
       g.rend = false;
-      g.parts.burst(hx, hy, hz, 3, e.def.gore, 4.5, 0.5, 0.06, 2.2);
+      const red = g.gore.bits(e);
+      g.parts.burst(hx, hy, hz, 3, red ?? e.def.gore, 4.5, 0.5, red ? 0.03 : 0.06, 2.2, red ? 0 : 1);
+      g.gore.spray(e, hx, hy, hz);
       g.spurt(hx, hy, hz, 1, e.def.gore, false, true);
       if (Math.random() < 0.5) g.parts.burst(hx, hy, hz, 2, SPARK, 4, 0.2, 0.035, 1.5);
       if (e.state === S_DYING) {

@@ -83,6 +83,7 @@ import { DREAMT, DREGS, drawBodies, GRIT, SOOT, STAIN, WEPT } from './draw/bande
 import { drawArcs, drawDecals, drawFlashes, drawRings, drawTracers, flashLights, ringLights } from './draw/effects';
 import { Lamps } from './draw/lamps';
 import { altarLoot, drawAltarBeam, drawLoot, lootLights } from './draw/loot';
+import { Gore } from './gore/gore';
 import { themeOf } from './draw/theme';
 
 // ---------------------------------------------------------------- Glut
@@ -247,6 +248,8 @@ export class Game {
   /** ... ihr Licht, das weit in die Höfe reicht, und was der Spieler von alldem spürt (beides nur fürs Auge; siehe rules.feel) */
   readonly flare = new Flare(this);
   readonly feel = new Feel(this);
+  /** Blut: was spritzt, klebt, läuft und tropft (gore/gore.ts; ebenso nur fürs Auge) */
+  readonly gore = new Gore(this);
 
   // Munitionskern
   core: CoreKind | null = null;
@@ -1065,7 +1068,8 @@ export class Game {
       if (e.escort && e.lead) this.squads.rally(e.lead);
       else if (e.pack && e.packT >= 0) this.squads.rally(e);
     }
-    this.parts.burst(hx, hy, hz, 4, e.def.gore, 2.4, 0.5, 0.055, 1.2);
+    this.bits(e, hx, hy, hz, 4, 2.4, 0.5, 0.055, 1.2);
+    this.gore.hit(e, dmg, dx, dz, hx, hy, hz);
     if (byPlayer) {
       this.hitMarker = 1;
       this.sfx.hit();
@@ -1077,6 +1081,12 @@ export class Game {
     // Säge und Schrot zerschlagen ihn gleich ganz.
     if (e.lives > 0 && !breaker && !this.rend && e.burn <= 0 && this.brood.slowOf(e) >= 1) this.foot.collapse(e, byPlayer);
     else this.kill(e, byPlayer);
+  }
+
+  /** Was beim Treffer aufstiebt, in der Farbe seiner Art – spritzt schon echtes Blut (gore), bleiben davon nur ein paar matte Krümel. */
+  private bits(e: Enemy, x: number, y: number, z: number, n: number, speed: number, life: number, size: number, up: number): void {
+    const red = this.gore.bits(e);
+    this.parts.burst(x, y, z, n, red ?? e.def.gore, speed, life, red ? size * 0.5 : size, up, red ? 0 : 1);
   }
 
   kill(e: Enemy, byPlayer: boolean): void {
@@ -1112,11 +1122,12 @@ export class Game {
     this.rules.fell(e);
     const cy = e.y + d.fly + d.h * 0.5;
     const big = e.type === 'brute' || lord;
-    this.parts.burst(e.x, cy, e.z, big ? 70 : d.minor ? 10 : 22, d.gore, big ? 5.5 : 4, 0.9, big ? 0.09 : 0.065, 2.6);
+    this.bits(e, e.x, cy, e.z, big ? 70 : d.minor ? 10 : 22, big ? 5.5 : 4, 0.9, big ? 0.09 : 0.065, 2.6);
+    if (!frozen) this.gore.kill(e);
     this.parts.burst(e.x, cy, e.z, big ? 14 : 5, WHITE, 3, 0.35, 0.05, 2);
     const splats = big ? 5 : d.minor ? 1 : 2;
     for (let i = 0; i < splats; i++) {
-      this.addDecal(e.x + rand(-0.5, 0.5) * d.w, e.z + rand(-0.5, 0.5) * d.w, rand(0.45, 0.95) * (big ? 1.5 : 1), e.type === 'pyro' ? SOOT : e.type === 'revenant' || e.type === 'rattler' ? GRIT : e.type === 'banshee' ? WEPT : e.type === 'alb' ? DREAMT : e.type === 'toad' ? DREGS : d.drawn && e.type !== 'spitter' && e.type !== 'bloater' && e.type !== 'skull' && e.type !== 'wraith' && e.type !== 'familiar' ? STAIN : d.gore);
+      this.addDecal(e.x + rand(-0.5, 0.5) * d.w, e.z + rand(-0.5, 0.5) * d.w, rand(0.45, 0.95) * (big ? 1.5 : 1), e.type === 'pyro' ? SOOT : e.type === 'revenant' || e.type === 'rattler' ? GRIT : e.type === 'banshee' ? WEPT : e.type === 'alb' ? DREAMT : e.type === 'toad' ? DREGS : d.drawn && e.type !== 'spitter' && e.type !== 'bloater' && e.type !== 'skull' && e.type !== 'wraith' && e.type !== 'familiar' ? STAIN : d.gore, !this.gore.on);
     }
     this.flashes.push({ x: e.x, y: cy, z: e.z, radius: big ? 7 : 3.6, col: d.gore, t: 0, life: big ? 0.45 : 0.22, ball: 0 });
     this.spurt(e.x, cy, e.z, big ? 2.2 : d.minor ? 0.45 : 1, d.gore);
@@ -1130,8 +1141,8 @@ export class Game {
     const flayer = e.type === 'flayer';
     if (flayer) {
       // der Schinder platzt wie ein nasser Sack
-      this.parts.burst(e.x, cy, e.z, 34, GORY, 5, 1, 0.075, 2.8);
-      this.addDecal(e.x, e.z, 1.5, STAIN);
+      this.parts.burst(e.x, cy, e.z, 34, GORY, 5, 1, this.gore.on ? 0.035 : 0.075, 2.8, this.gore.on ? 0 : 1);
+      this.addDecal(e.x, e.z, 1.5, STAIN, !this.gore.on);
       this.shake = Math.min(2.5, this.shake + 0.5);
     }
     this.foot.falls(e);
@@ -1431,14 +1442,17 @@ export class Game {
     if (this.spatter.length < 24) this.spatter.push({ x, y, z, amt, col, own, fine });
   }
 
-  addDecal(x: number, z: number, size: number, col: RGB): void {
+  /** Ein Fleck am Boden. shown: false = er wird nur gewürfelt (was dort liegt, malt schon gore) – die Partie soll nicht davon abhängen, wer zusieht. */
+  addDecal(x: number, z: number, size: number, col: RGB, shown = true): void {
     // in der Glut bleibt kein Fleck liegen
     if (this.arena.isSolid(x, z) || this.arena.inLava(x, z)) return;
     // ... im Wasser auch nicht, und über Stufen und Kanten hinge er in der Luft
     const y = this.arena.levelAt(x, z, size * 0.4);
     if (Number.isNaN(y)) return;
+    const d: Decal = { x, y, z, size, rot: Math.random() * 6.283, spr: Math.floor(Math.random() * 3), col, t: 0 };
+    if (!shown) return;
     if (this.decals.length >= 150) this.decals.shift();
-    this.decals.push({ x, y, z, size, rot: Math.random() * 6.283, spr: Math.floor(Math.random() * 3), col, t: 0 });
+    this.decals.push(d);
   }
 
   /** Ein Stoß: er wirft den Spieler mit diesem Tempo in Richtung (dx, dz) zurück; im Sprung geht er ins Leere. */
@@ -1474,6 +1488,7 @@ export class Game {
     this.spurt(fromX, this.y + EYE, fromZ, dmg / 16, BLOOD, true);
     this.sfx.hurt();
     if (this.hp <= 0) this.die();
+    this.gore.own(dmg, from);
     if (!this.dead && this.perks.thorn && this.thornCool <= 0) {
       // Vergeltung: jeder Treffer schlägt als kleine Druckwelle zurück
       this.thornCool = THORN_COOL;
@@ -1756,7 +1771,8 @@ export class Game {
       this.parts.burst(b.x, b.y + 0.6, b.z, 46, [1, 0.6, 0.15], 7, 0.8, 0.08, 3);
       this.parts.burst(b.x, b.y + 0.6, b.z, 20, [1, 0.95, 0.6], 4, 0.5, 0.06, 3);
       this.flashes.push({ x: b.x, y: b.y + 0.8, z: b.z, radius: 10, col: [1, 0.6, 0.2], t: 0, life: 0.4, ball: 1.7, far: 1.5 });
-      this.addDecal(b.x, b.z, 2.2, [0.25, 0.1, 0.05]);
+      this.addDecal(b.x, b.z, 2.2, [0.25, 0.1, 0.05], !this.gore.on);
+      this.gore.blast(b.x, b.y + 0.6, b.z);
       this.shake = Math.min(2.5, this.shake + 1.6 / (1 + dp * 0.25));
       this.feel.blast(b.x, b.z, 1.4);
       this.screenFlash = Math.max(this.screenFlash, 0.18 / (1 + dp * 0.3));
@@ -1860,7 +1876,7 @@ export class Game {
     // ---- was am Boden liegt, darauf die Monster
     drawDecals(this, r);
     this.toad.drawPuddles(r, time);
-    if (this.gang.bodies.length) drawBodies(r, cam, this.gang.bodies, rx, rz);
+    if (this.gang.bodies.length) drawBodies(r, cam, this.gang.bodies, rx, rz, this.gore.paints);
     drawBrood(this, r, cam, time, rx, rz);
 
     // ---- was sie werfen und rufen, und die Beute
@@ -1879,6 +1895,7 @@ export class Game {
 
     // ---- Effekte und Wetter
     this.parts.draw(r.world, rx, rz, cam.x, cam.z);
+    this.gore.draw(r, rx, rz, cam);
     this.feel.draw(r.world, rx, rz, cam);
     drawTracers(this, r, cam);
     if (A.hasStorm) this.storm.draw(r, cam, time, rx, rz);

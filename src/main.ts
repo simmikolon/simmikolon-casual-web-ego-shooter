@@ -9,6 +9,7 @@ import { slagSprites } from './art/rippenmaul';
 import { turmSprites } from './art/turm';
 import { klosterSprites } from './art/kloster';
 import { beinhausSprites } from './art/beinhaus';
+import { goreSprites } from './art/gore';
 import { kryptaSprites } from './art/krypta';
 import { buildFont } from './art/font';
 // (game.ts muss hier stehen, vor allem aus app/, dev/ und hud.ts: es legt fest, in welcher Folge Unwetter, Schnee und
@@ -19,6 +20,7 @@ import { ambience } from './app/ambience';
 import { App } from './app/app';
 import { globalKeys, listen, readIntent } from './app/controls';
 import { LoreLog } from './app/lore';
+import { JUICES } from './game/gore/juice';
 import { deadScreen } from './app/menus/dead';
 import { pauseMenu } from './app/menus/paused';
 import { titleMenu } from './app/menus/title';
@@ -55,14 +57,16 @@ function boot(): void {
 
   const tiles = buildTiles();
   // (was nach und nach dazukam – der Turm mit der Schlacke des Rippenmauls, die Kulisse des Klosterhofs –, kommt je in
-  // einem eigenen Satz hinter alles andere: so behalten die bisherigen Bilder ihren Platz in der Textur)
-  const atlas = buildAtlas({ ...buildSprites(), ...buildFont() }, { ...turmSprites(), ...slagSprites() }, klosterSprites(), kryptaSprites(), beinhausSprites());
+  // einem eigenen Satz hinter alles andere: so behalten die bisherigen Bilder ihren Platz in der Textur. Was beim Treffer
+  // fliegt, füllt nur Lücken)
+  const atlas = buildAtlas([{ ...buildSprites(), ...buildFont() }, { ...turmSprites(), ...slagSprites() }, klosterSprites(), kryptaSprites(), beinhausSprites()], goreSprites());
   if (params.get('debug') === 'art') {
     showArt(canvas, tiles.list, atlas);
     return;
   }
   r.setTiles(tiles.data);
   r.setAtlas(atlas);
+  r.stains.setTones(JUICES);
 
   const audio = new Audio();
   const input = new Input(canvas);

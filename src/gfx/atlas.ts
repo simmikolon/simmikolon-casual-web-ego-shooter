@@ -20,47 +20,66 @@ export interface Atlas {
  * Packt in die kleinste quadratische Textur (Zweierpotenz ab 512), in die alles passt. Jeder Satz kommt in einem eigenen
  * Durchgang hinter die vorigen: was neu dazukommt, verschiebt so keines der bisherigen Bilder. An deren Platz in der
  * Textur hängt bis aufs Pixel, wie die kleinsten von ihnen gezeichnet werden – und damit der Rauchtest.
+ * `gaps` kommt zuletzt und in die Lücken am Ende der Regale: so bleibt unten alles frei für die Bilder, die erst im
+ * Spiel entstehen (Annex) – wird es dort eng, fehlt schon einmal einer für ein Bild.
  */
-export function buildAtlas(...sets: Record<string, Pix>[]): Atlas {
+export function buildAtlas(sets: Record<string, Pix>[], gaps: Record<string, Pix> = {}): Atlas {
   for (let size = 512; size < 4096; size *= 2) {
-    const atlas = pack(sets, size);
+    const atlas = pack(sets, gaps, size);
     if (atlas) return atlas;
   }
   throw new Error('Atlas zu klein');
 }
 
-function pack(sets: Record<string, Pix>[], size: number): Atlas | null {
+function pack(sets: Record<string, Pix>[], gaps: Record<string, Pix>, size: number): Atlas | null {
   const data = new Uint8Array(size * size * 4);
   const rects: Record<string, Rect> = {};
   const PAD = 1;
   let x = PAD,
     y = PAD,
     shelf = 0;
+  /** volle Regale: ab x ist noch etwas frei */
+  const done: { x: number; y: number; h: number }[] = [];
+  const next = (): void => {
+    done.push({ x, y, h: shelf });
+    x = PAD;
+    y += shelf + PAD;
+    shelf = 0;
+  };
+  const put = (name: string, s: Pix, px: number, py: number): void => {
+    for (let j = 0; j < s.h; j++) {
+      data.set(s.d.subarray(j * s.w * 4, (j + 1) * s.w * 4), ((py + j) * size + px) * 4);
+    }
+    rects[name] = { x: px, y: py, w: s.w, h: s.h };
+  };
   for (const set of sets) {
     // (jeder Durchgang beginnt ein neues Regal)
-    if (x > PAD) {
-      x = PAD;
-      y += shelf + PAD;
-      shelf = 0;
-    }
+    if (x > PAD) next();
     const names = Object.keys(set).sort((a, b) => set[b].h - set[a].h);
     for (const name of names) {
       const s = set[name];
-      if (x + s.w + PAD > size) {
-        x = PAD;
-        y += shelf + PAD;
-        shelf = 0;
-      }
+      if (x + s.w + PAD > size) next();
       if (y + s.h + PAD > size) return null;
-      for (let j = 0; j < s.h; j++) {
-        data.set(s.d.subarray(j * s.w * 4, (j + 1) * s.w * 4), ((y + j) * size + x) * 4);
-      }
-      rects[name] = { x, y, w: s.w, h: s.h };
+      put(name, s, x, y);
       x += s.w + PAD;
       shelf = Math.max(shelf, s.h);
     }
   }
-  return { size, data, rects, foot: y + shelf + PAD };
+  if (x > PAD) next();
+  for (const name of Object.keys(gaps).sort((a, b) => gaps[b].h - gaps[a].h)) {
+    const s = gaps[name];
+    // das niedrigste Regal, in das es noch passt – sonst eben ein neues
+    let best: { x: number; y: number; h: number } | null = null;
+    for (const r of done) if (r.h >= s.h && r.x + s.w + PAD <= size && (!best || r.h < best.h)) best = r;
+    if (!best) {
+      if (y + s.h + PAD > size) return null;
+      done.push((best = { x: PAD, y, h: s.h }));
+      y += s.h + PAD;
+    }
+    put(name, s, best.x, best.y);
+    best.x += s.w + PAD;
+  }
+  return { size, data, rects, foot: y };
 }
 
 /**

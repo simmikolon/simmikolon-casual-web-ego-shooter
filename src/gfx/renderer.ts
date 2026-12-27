@@ -3,6 +3,7 @@
 import * as S from './shaders';
 import { MAX_LIGHTS, VISOR_K } from './shaders';
 import { Annex, type Atlas, type Rect } from './atlas';
+import { Stains } from './stains';
 import type { Pix } from './pix';
 import { HELM_SHELL, VISOR_BEND, type VisorArt } from '../art/visor';
 import { GLYPH_W } from '../art/font';
@@ -677,13 +678,15 @@ export class Renderer {
 
   lights = new LightSet();
   decals = new SpriteBatch(256);
-  world = new SpriteBatch(4096);
+  world = new SpriteBatch(8192);
   /** Waffen und Hände: wie das HUD in Bildschirmpixeln, aber Teil der Welt – sie liegen hinter dem Glas des Visiers */
   hands = new SpriteBatch(64);
   hud = new SpriteBatch(2048);
   shadows = new FxBatch(384);
   add = new FxBatch(2048);
   rects: Record<string, Rect> = {};
+  /** Was an der Arena klebt (Blut und Schlimmeres) */
+  readonly stains: Stains;
 
   private pSky: Program;
   private pLevel: Program;
@@ -785,13 +788,14 @@ export class Renderer {
     this.pVisor = new Program(gl, S.FULLSCREEN_VS, S.VISOR_FS);
     this.pMotion = new Program(gl, S.FULLSCREEN_VS, S.MOTION_FS);
 
+    this.stains = new Stains(gl);
     this.emptyVao = gl.createVertexArray()!;
     this.mistTex = gl.createTexture()!;
     this.setMist(null, 1, 1);
     this.setBake(null);
 
     // gemeinsamer Index-Puffer für alle Vierecke
-    const maxQuads = 4096;
+    const maxQuads = 8192;
     const idx = new Uint16Array(maxQuads * 6);
     for (let q = 0; q < maxQuads; q++) {
       idx.set([q * 4, q * 4 + 1, q * 4 + 2, q * 4, q * 4 + 2, q * 4 + 3], q * 6);
@@ -948,6 +952,7 @@ export class Renderer {
     }, 0);
     gl.bindVertexArray(null);
     this.levelVerts = mesh.length / 11;
+    this.stains.attach(this.levelVao, this.levelVerts);
 
     if (this.occTex) gl.deleteTexture(this.occTex);
     this.occTex = gl.createTexture()!;
@@ -1417,6 +1422,7 @@ export class Renderer {
       // (die Löcher im spiegelnden Boden stehen nach dem Vordurchgang schon in der Tiefe)
       gl.uniform2f(lv.u('uGloss'), mir ? mir.y : 0, mir && !pre ? mir.k : 0);
       this.mistUniforms(lv, theme, time);
+      this.stains.bind(lv);
       // ... c) die Farbe: nur, was im Vordurchgang vorn lag (Tiefe ist schon geschrieben; in den Löchern des Spiegels
       // liegt sie tiefer als der Boden, darum muss sie genau stimmen)
       if (pre && mir) gl.depthFunc(gl.EQUAL);

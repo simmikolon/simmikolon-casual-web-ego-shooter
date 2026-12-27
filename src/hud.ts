@@ -38,7 +38,7 @@ export const PAGE_CONTROLS = 0,
   PAGE_SHADER = 2;
 
 /** Schieberegler des Einstellungsmenüs: Grenzen, Schrittweite, Grundeinstellung und wie der Wert dasteht */
-export type SliderId = 'sens' | 'padLook' | 'padDead' | 'touchMove' | 'touchLook' | 'fov' | 'blur' | 'shake';
+export type SliderId = 'sens' | 'padLook' | 'padDead' | 'touchMove' | 'touchLook' | 'fov' | 'blur' | 'shake' | 'gore';
 const mult = (v: number): string => v.toFixed(1);
 export const SLIDERS: Record<SliderId, { min: number; max: number; step: number; def: number; fmt: (v: number) => string }> = {
   /** Maus: Drehung je Mausbewegung */
@@ -57,6 +57,8 @@ export const SLIDERS: Record<SliderId, { min: number; max: number; step: number;
   blur: { min: 0, max: 1.5, step: 0.25, def: 1, fmt: (v) => (v <= 0 ? 'AUS' : Math.round(v * 100) + '%') },
   /** Wackeln der Kamera bei Treffern, Schüssen und Explosionen: Stärke (0 = aus, 1 = wie gedacht) */
   shake: { min: 0, max: 1.5, step: 0.25, def: 1, fmt: (v) => (v <= 0 ? 'AUS' : Math.round(v * 100) + '%') },
+  /** Blut: wie viel spritzt, klebt und tropft (0 = keins, 1 = wie gedacht) */
+  gore: { min: 0, max: 2, step: 0.25, def: 1, fmt: (v) => (v <= 0 ? 'AUS' : Math.round(v * 100) + '%') },
 };
 
 /** Schalter des Einstellungsmenüs (an/aus) */
@@ -66,7 +68,7 @@ export type FlagId = 'auto' | 'detail' | 'visor' | 'fps' | 'crt' | 'bloom' | 'fr
 /**
  * Zeilen des Einstellungsmenüs: die erste ist immer die Reiterleiste der Seiten, die letzte „Zurück“.
  * Steuerung: die Steuerungsart, darunter ihre Regler, dann Auto-Feuer. Bild: Detail (Auflösung), Sichtfeld,
- * Bewegungsunschärfe, Wackeln, Helm-Visier, Bildzeit-Anzeige. Shader: was beim Nachbearbeiten des Bildes an ist.
+ * Bewegungsunschärfe, Wackeln, Blut, Helm-Visier, Bildzeit-Anzeige. Shader: was beim Nachbearbeiten des Bildes an ist.
  */
 export type SetRow = 'page' | 'dev' | SliderId | FlagId | 'back';
 const DEV_ROWS: readonly (readonly SliderId[])[] = [['sens'], ['padLook', 'padDead'], ['touchLook', 'touchMove']];
@@ -74,7 +76,7 @@ export const settingRows = (page: number, dev: number): SetRow[] =>
   page === PAGE_CONTROLS
     ? ['page', 'dev', ...DEV_ROWS[dev], 'auto', 'back']
     : page === PAGE_VIEW
-      ? ['page', 'detail', 'fov', 'blur', 'shake', 'visor', 'fps', 'back']
+      ? ['page', 'detail', 'fov', 'blur', 'shake', 'gore', 'visor', 'fps', 'back']
       : ['page', 'crt', 'bloom', 'fringe', 'grain', 'vignette', 'back'];
 /** so viele Zeilen stehen unter der Reiterleiste höchstens – danach richtet sich die Karte mit der Erklärung, damit sie nicht springt */
 const SET_MAX_ROWS = Math.max(...[0, 1, 2].flatMap((p) => [0, 1, 2].map((d) => settingRows(p, d).length - 1)));
@@ -190,7 +192,7 @@ const TAB_Y = 46,
   TAB_H = 11;
 /** ... Oberkante der ersten Zeile darunter, Zeilenhöhe, Abstand, Breite */
 const SET_Y = 62,
-  SET_H = 13,
+  SET_H = 12,
   SET_GAP = 1,
   SET_W = COL_W;
 /** Wertebereich rechts in jeder Zeile: Pfeile und die Leiste der Empfindlichkeit, vom rechten Rand aus gemessen */
@@ -248,6 +250,8 @@ const PAUSE_CARD_Y = pauseTop(PAUSE_ROWS) - PAUSE_GAP + 14;
 const PAUSE_NAMED = 8;
 /** Oberkante der ersten Zeile der Fußzeile (Pause, Einstellungen, Titel) */
 const FOOT_Y = 197;
+/** ... im Einstellungsmenü ein Stück tiefer: seine Liste ist lang */
+const SET_FOOT = FOOT_Y + 6;
 const FOOT_W = 344;
 
 /**
@@ -474,10 +478,10 @@ function mainMenu(r: Renderer, ui: Ui): void {
 }
 
 /** Fußzeile unter einer feinen Linie: Zeilen aus Taste/Wirkung-Paaren; eine Zeile mit Abstand davor bekommt null davor. */
-function footer(r: Renderer, lines: readonly (readonly (readonly [string, string])[] | null)[]): void {
+function footer(r: Renderer, lines: readonly (readonly (readonly [string, string])[] | null)[], at = FOOT_Y): void {
   const cx = r.W / 2;
-  r.hud.fill(Math.round(cx - COL_W / 2), FOOT_Y - 6, COL_W, 1, OFF);
-  let y = FOOT_Y;
+  r.hud.fill(Math.round(cx - COL_W / 2), at - 6, COL_W, 1, OFF);
+  let y = at;
   for (const l of lines) {
     if (l === null) {
       y += 5;
@@ -668,6 +672,7 @@ const SET_NAMES: Record<Exclude<SetRow, 'back'>, string> = {
   fov: 'SICHTFELD',
   blur: 'UNSCHÄRFE',
   shake: 'WACKELN',
+  gore: 'BLUT',
   visor: 'HELM-VISIER',
   fps: 'BILDZEIT',
   crt: 'CRT-RÖHRE',
@@ -708,6 +713,8 @@ function settingHelp(row: SetRow, ui: Ui): string[] {
       return ['BEWEGUNGSUNSCHÄRFE BEIM DREHEN,', 'LAUFEN UND FALLEN - MIT UND OHNE VISIER'];
     case 'shake':
       return ['WIE STARK DIE KAMERA RUCKT: TREFFER,', 'RÜCKSTOSS, RAMMEN UND EXPLOSIONEN'];
+    case 'gore':
+      return ['WAS SPRITZT, AN WÄNDEN KLEBT UND VON', 'DER DECKE TROPFT - 100% IST SCHON VIEL'];
     case 'visor':
       return ['MASKE VOR DEN AUGEN: GEWÖLBTES GLAS,', keys ? 'ANZEIGEN IM VISIER, BLUT - TASTE V' : 'ANZEIGEN IM VISIER, BLUT AM GLAS'];
     case 'fps':
@@ -813,10 +820,10 @@ function drawSettings(r: Renderer, ui: Ui): void {
     ly += 9;
   }
   if (ui.touch) {
-    r.hud.fill(x0, FOOT_Y - 6, COL_W, 1, OFF);
-    hud.text('ZEILE ANTIPPEN ZUM ÄNDERN', cx, FOOT_Y, 1, DIM, 0.5);
-  } else if (ui.pad) footer(r, [[['STEUERKREUZ', 'WÄHLEN UND ÄNDERN'], ['B', 'ZURÜCK']], null, toggles(ui)]);
-  else footer(r, [[['W/S', 'WÄHLEN'], ['A/D', 'ÄNDERN'], ['ESC', 'ZURÜCK']], null, toggles(ui)]);
+    r.hud.fill(x0, SET_FOOT - 6, COL_W, 1, OFF);
+    hud.text('ZEILE ANTIPPEN ZUM ÄNDERN', cx, SET_FOOT, 1, DIM, 0.5);
+  } else if (ui.pad) footer(r, [[['STEUERKREUZ', 'WÄHLEN UND ÄNDERN'], ['B', 'ZURÜCK']], null, toggles(ui)], SET_FOOT);
+  else footer(r, [[['W/S', 'WÄHLEN'], ['A/D', 'ÄNDERN'], ['ESC', 'ZURÜCK']], null, toggles(ui)], SET_FOOT);
 }
 
 /** Trifft ein Klick/Tap eine Zeile der Segenswahl? Liefert ihre Nummer oder -1. */
