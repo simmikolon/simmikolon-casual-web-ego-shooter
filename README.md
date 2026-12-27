@@ -34,7 +34,7 @@ gesperrt, steht statt „Spiel starten“ das Schloss.
 | `A` `D` / `←` `→` / Klick auf `<` `>` | Arena wählen (im Titel und nach dem Tod); im Turmsturm die Etage, auf der man beginnt |
 | `←` `→` / `Enter` / Klick auf der Zeile `MODUS` | zwischen den Arenen und dem Turmsturm wechseln (im Titel) |
 | `1` – `4` / Klick auf `<` `>` der Zeile | Schwierigkeitsgrad wählen (im Titel und nach dem Tod; nach dem Tod auch `W` `S` / `↑` `↓`) |
-| `M` · `C` · `V` · `F` · `+` `-` | Ton · CRT-Effekt · Helm-Visier · Vollbild · Maus-Empfindlichkeit |
+| `M` · `C` · `V` · `F` · `+` `-` | Ton · CRT-Wölbung · Helm-Visier · Vollbild · Maus-Empfindlichkeit |
 | `O` / Menü im Titel, Knopf in der Pause | Einstellungen |
 
 **Gamepad** (Standardbelegung, wird erkannt, sobald man einen Knopf drückt):
@@ -56,6 +56,8 @@ einem Klick ändern, `Esc` führt zurück. Alles wird im Browser gemerkt.
 | Auto-Feuer | die Waffe feuert von selbst, solange das Fadenkreuz auf einem Monster in Reichweite (16 Schritt; mit dem Splitter-Kern oder einer Sonderwaffe deren eigene) liegt und keine Wand dazwischen ist – zwei Klammern neben dem Fadenkreuz leuchten dann auf. Selbst feuern geht weiterhin. |
 | Wackeln | wie stark die Kamera bei Treffern, Rückstoß, Rammstößen und Explosionen ruckt: aus bis 150 % (Grundeinstellung 100 %). Der rote Bildrand bleibt davon unberührt. |
 | Blut | wie viel spritzt, an Boden, Wänden und Decke klebt und von dort heruntertropft: aus bis 200 % (Grundeinstellung 100 % – das ist schon viel). „Aus“ heißt: nur die bunten Funken und die flachen Flecken unter den Toten. Am Spiel selbst ändert es nichts. |
+| CRT-Wölbung | (auch mit `C`; zunächst aus) wölbt das Bild wie eine alte Bildröhre, mit runden Ecken. |
+| Interlaced | (zunächst an) Bildzeilen und Lochmaske wie auf dem Röhrenfernseher – unabhängig von der Wölbung. |
 | Helm-Visier | (auch mit `V`; zunächst aus) man schaut durch eine Schutzbrille mit durchgehendem Glas: ihr Rahmen steht im Bild (Bogen über der Stirn, Ausschnitt für die Nase), das Glas wölbt sich nach außen ums Gesicht, verzerrt die Welt zum Rand hin und lässt sie dort verschwimmen, und die Anzeigen sind ins Glas projiziert und folgen seiner Wölbung. Die Brille sitzt nicht bombenfest: Sie hinkt jeder Drehung nach, neigt sich hinein und federt aus – und wer sich schnell dreht oder läuft, sieht die Welt dahinter verwischen. Wer aus der Nähe tötet, bekommt Spritzer ab, die am Glas herunterlaufen und trocknen, und wer unter einer blutigen Decke steht, auch die Tropfen von dort; eigene Treffer stören kurz die Anzeigen, und unter halbem Leben reißt das Glas. Zu Beginn jeder Partie setzt man sie auf. Vorerst nur fürs Auge – am Spiel selbst ändert es nichts. |
 
 **Handy und Tablet:** Erkennt das Spiel ein Mobilgerät (Touchscreen mit
@@ -2058,7 +2060,7 @@ Worüber man stolpert:
 
 Das Muster im Code: Was eigenen Stand hat, ist eine Klasse und bekommt den Besitzer übergeben (`new Flood(game)`,
 `new ChoiceMenu(app)`), der Rest ist eine Funktion `f(app, …)` bzw. `f(g, …)`. Zugegriffen wird direkt auf die
-Instanz (`game.flood.level`, `app.settings.crt`), ohne Weiterleitungen.
+Instanz (`game.flood.level`, `app.settings.visor`), ohne Weiterleitungen.
 
 ## Technik
 

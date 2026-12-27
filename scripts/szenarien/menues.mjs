@@ -25,7 +25,7 @@ const REITER = (i) => [-79 + 78 * i, 51];
 /** Zeile i des Einstellungsmenüs (ab 1): links/rechts die Pfeile, dazwischen die Leiste, links außen der Name */
 const ZEILE = (i) => ({ links: [15, 68 + (i - 1) * 13], rechts: [107, 68 + (i - 1) * 13], leiste: (k) => [25 + 45 * k, 68 + (i - 1) * 13], name: [-80, 68 + (i - 1) * 13] });
 /** Zeilen je Seite, die Reiterleiste eingerechnet (Steuerung: Maus, Controller, Touch) */
-const SEITEN = [5, 9, 7];
+const SEITEN = [5, 9, 8];
 
 /** die Brut bleibt weg, und der Spieler hält alles aus – hier geht es um die Menüs */
 const ruhig = tu('const D = g.director; D.off = true; g.enemies.length = 0; g.pickups.length = 0; g.hp = g.maxHp;');
@@ -165,12 +165,12 @@ export default [
       auf(REITER(s)),
       auf(REITER(s)),
       ...BILD,
-      ...(s === 1 ? [1, 2, 3, 4, 5, 6, 7] : [1, 2, 3, 4, 5]).flatMap((i) => [auf(ZEILE(i).links), auf(ZEILE(i).name), auf(ZEILE(i).rechts), ...(s === 1 && i >= 2 && i <= 5 ? [auf(ZEILE(i).leiste(0)), ...(i === 5 ? [merkt('blut', '0')] : []), auf(ZEILE(i).leiste(1))] : [])]),
+      ...(s === 1 ? [1, 2, 3, 4, 5, 6, 7] : [1, 2, 3, 4, 5, 6]).flatMap((i) => [auf(ZEILE(i).links), auf(ZEILE(i).name), auf(ZEILE(i).rechts), ...(s === 1 && i >= 2 && i <= 5 ? [auf(ZEILE(i).leiste(0)), ...(i === 5 ? [merkt('blut', '0')] : []), auf(ZEILE(i).leiste(1))] : [])]),
     ]),
     auf([170, 100]),
     modus('settings'),
     ...(art === 'klick' ? [['zeiger', ...ZEILE(2).name], ['zeiger', ...REITER(0)], ['zeiger', 170, 100], ...BILD, ['klick', 0, 20, 'right'], modus('title'), auf(TITEL.einstellungen)] : []),
-    auf(ZEILE(6).name),
+    auf(ZEILE(7).name),
     modus('title'),
     // kein Klick in den Menüs darf die Maus einfangen
     ist("h.did('fang') === 0"),
@@ -182,7 +182,7 @@ export default [
     name: 'einstellungen: gespeicherte Werte',
     url: '?',
     watch,
-    store: { sens: 1.7, padDead: 0.9, touchMove: 1.5, fov: 75, blur: 0.5, auto: 1, res: 1, crt: 0, bloom: 0, fringe: 0, grain: 0, vignette: 0, visier: 1, fps: 1, diff: 3, arena: 1, 'open.krypta': 1, 'wbest.krypta@maertyrer': 4711, 'wtime.krypta@maertyrer': 95 },
+    store: { sens: 1.7, padDead: 0.9, touchMove: 1.5, fov: 75, blur: 0.5, auto: 1, res: 1, curve: 1, lines: 0, bloom: 0, fringe: 0, grain: 0, vignette: 0, visier: 1, fps: 1, diff: 3, arena: 1, 'open.krypta': 1, 'wbest.krypta@maertyrer': 4711, 'wtime.krypta@maertyrer': 95 },
     steps: [START, liest('DIE GLUTKRYPTA', '4711'), t('KeyO'), ['frames', 2, 1], t('KeyD'), t('KeyD'), t('KeyO'), t('Enter'), modus('playing'), ['frames', 60, 15], t('KeyP'), ['frames', 10, 5], t('KeyO'), ['frames', 5, 5], t('Escape'), t('Enter'), ['frames', 10, 5]],
   },
   {
@@ -495,7 +495,7 @@ export default [
       ...[['title', []], ['playing', [t('Enter'), ['frames', 10, 10], ruhig]], ['paused', [t('KeyP')]], ['settings', [t('KeyO')]]].flatMap(([m, hin]) => [
         ...hin,
         modus(m),
-        t('KeyM'), t('KeyM'), t('KeyC'), merkt('crt', '0'), ['frames', 1, 1], t('KeyC'), merkt('crt', '1'),
+        t('KeyM'), t('KeyM'), t('KeyC'), merkt('curve', '1'), ['frames', 1, 1], t('KeyC'), merkt('curve', '0'),
         t('KeyV'), merkt('visier', '1'), ['frames', 40, 20], t('KeyV'), ['frames', 30, 15],
         t('Equal'), t('NumpadAdd'), t('BracketRight'), merkt('sens', '1.3'), t('Minus'), t('NumpadSubtract'), t('BracketLeft'), t('Slash', 2), t('Equal', 2), merkt('sens', '1'),
         t('KeyF'), t('KeyF'),

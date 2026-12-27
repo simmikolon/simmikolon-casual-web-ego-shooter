@@ -5,7 +5,6 @@ import { DIFFICULTIES } from '../game/difficulty';
 import type { Controls } from '../game/entities';
 import { MENU_DIFF, MENU_MODE, MENU_START, diffHit, menuHit, quitHit, selectorHit, settingsButtonHit } from '../hud';
 import type { App } from './app';
-import { store } from './store';
 
 /** nichts */
 export const IDLE: Controls = { mx: 0, mz: 0, turn: 0, fire: false, alt: false, dash: false };
@@ -68,14 +67,11 @@ export function humanControls(app: App, dt: number): Controls {
   };
 }
 
-/** Tasten, die in jedem Zustand gelten: Ton, Röhre, Visier, Empfindlichkeit der Maus */
+/** Tasten, die in jedem Zustand gelten: Ton, Wölbung der Röhre, Visier, Empfindlichkeit der Maus */
 export function globalKeys(app: App): void {
   const { audio, input, settings } = app;
   if (input.pressed.has('KeyM')) audio.toggleMute();
-  if (input.pressed.has('KeyC')) {
-    settings.crt = !settings.crt;
-    store.set('crt', settings.crt ? 1 : 0);
-  }
+  if (input.pressed.has('KeyC')) settings.change('curve', 1);
   if (input.pressed.has('KeyV')) settings.change('visor', 1);
   for (const [codes, d] of [
     [['Equal', 'NumpadAdd', 'BracketRight'], 0.1],

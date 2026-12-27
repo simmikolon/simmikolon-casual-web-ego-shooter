@@ -65,7 +65,7 @@ export const SLIDERS: Record<SliderId, { min: number; max: number; step: number;
 
 /** Schalter des Einstellungsmenüs (an/aus) */
 /** detail: Auflösung der Welt – an = HIGH (480p, Standard), aus = LOW (240p) */
-export type FlagId = 'auto' | 'detail' | 'visor' | 'fps' | 'crt' | 'bloom' | 'fringe' | 'grain' | 'vignette';
+export type FlagId = 'auto' | 'detail' | 'visor' | 'fps' | 'curve' | 'lines' | 'bloom' | 'fringe' | 'grain' | 'vignette';
 
 /**
  * Zeilen des Einstellungsmenüs: die erste ist immer die Reiterleiste der Seiten, die letzte „Zurück“.
@@ -79,7 +79,7 @@ export const settingRows = (page: number, dev: number): SetRow[] =>
     ? ['page', 'dev', ...DEV_ROWS[dev], 'auto', 'back']
     : page === PAGE_VIEW
       ? ['page', 'detail', 'fov', 'blur', 'shake', 'gore', 'visor', 'fps', 'back']
-      : ['page', 'crt', 'bloom', 'fringe', 'grain', 'vignette', 'back'];
+      : ['page', 'curve', 'lines', 'bloom', 'fringe', 'grain', 'vignette', 'back'];
 /** so viele Zeilen stehen unter der Reiterleiste höchstens – danach richtet sich die Karte mit der Erklärung, damit sie nicht springt */
 const SET_MAX_ROWS = Math.max(...[0, 1, 2].flatMap((p) => [0, 1, 2].map((d) => settingRows(p, d).length - 1)));
 const isSlider = (row: SetRow): row is SliderId => row in SLIDERS;
@@ -90,7 +90,6 @@ export interface Ui {
   best: number;
   newBest: boolean;
   muted: boolean;
-  crt: boolean;
   /** Werte der Schieberegler ... */
   sliders: Record<SliderId, number>;
   /** ... und der Schalter */
@@ -495,7 +494,7 @@ function footer(r: Renderer, lines: readonly (readonly (readonly [string, string
 /** Die Schalter, die überall gelten (nur mit Tastatur) */
 const toggles = (ui: Ui): [string, string][] => [
   ['M', 'TON ' + (ui.muted ? 'AUS' : 'AN')],
-  ['C', 'CRT ' + (ui.crt ? 'AN' : 'AUS')],
+  ['C', 'WÖLBUNG ' + (ui.flags.curve ? 'AN' : 'AUS')],
   ['F', 'VOLLBILD'],
 ];
 
@@ -675,7 +674,8 @@ const SET_NAMES: Record<Exclude<SetRow, 'back'>, string> = {
   gore: 'BLUT',
   visor: 'HELM-VISIER',
   fps: 'BILDZEIT',
-  crt: 'CRT-RÖHRE',
+  curve: 'CRT-WÖLBUNG',
+  lines: 'INTERLACED',
   bloom: 'LEUCHTEN (BLOOM)',
   fringe: 'FARBSÄUME',
   grain: 'KÖRNUNG',
@@ -719,8 +719,10 @@ function settingHelp(row: SetRow, ui: Ui): string[] {
       return ['MASKE VOR DEN AUGEN: GEWÖLBTES GLAS,', keys ? 'ANZEIGEN IM VISIER, BLUT - TASTE V' : 'ANZEIGEN IM VISIER, BLUT AM GLAS'];
     case 'fps':
       return ['BILDER JE SEKUNDE UND BILDZEIT IN MS', 'LINKS AM RAND, MIT CPU, GPU, LICHTERN'];
-    case 'crt':
-      return ['ALTE BILDRÖHRE: GEWÖLBTES BILD,', keys ? 'BILDZEILEN, LOCHMASKE - TASTE C' : 'BILDZEILEN UND LOCHMASKE'];
+    case 'curve':
+      return ['ALTE BILDRÖHRE: GEWÖLBTES BILD', keys ? 'MIT RUNDEN ECKEN - TASTE C' : 'MIT RUNDEN ECKEN'];
+    case 'lines':
+      return ['BILDZEILEN UND LOCHMASKE WIE AUF DEM', 'RÖHRENFERNSEHER - AUCH OHNE WÖLBUNG'];
     case 'bloom':
       return ['HELLES STRAHLT ÜBER SEINEN RAND:', 'NEON, FEUER, MÜNDUNGSFEUER'];
     case 'fringe':

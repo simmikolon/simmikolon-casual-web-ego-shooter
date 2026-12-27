@@ -625,8 +625,9 @@ export interface PostParams {
   flash: number;
   shakeX: number;
   shakeY: number;
-  crt: boolean;
-  /** Shader, die sich abschalten lassen: Leuchten (Bloom), Farbsäume, Körnung, Vignette */
+  /** Shader, die sich abschalten lassen: Wölbung der Bildröhre, Bildzeilen samt Lochmaske, Leuchten (Bloom), Farbsäume, Körnung, Vignette */
+  curve: boolean;
+  lines: boolean;
   bloom: boolean;
   fringe: boolean;
   grain: boolean;
@@ -1588,7 +1589,7 @@ export class Renderer {
     gl.uniform2f(crt.u('uLow'), post.low ?? 0, post.pulse ?? 0);
     gl.uniform1f(crt.u('uRage'), post.rage);
     gl.uniform1f(crt.u('uDead'), post.dead);
-    gl.uniform1f(crt.u('uCrt'), post.crt ? 1 : 0);
+    gl.uniform2f(crt.u('uCrt'), post.curve ? 1 : 0, post.lines ? 1 : 0);
     gl.uniform1f(crt.u('uBloomAmt'), post.bloom ? 0.62 : 0);
     gl.uniform3f(crt.u('uFx'), post.fringe ? 1 : 0, post.grain ? 1 : 0, post.vignette ? 1 : 0);
     gl.uniform1f(crt.u('uFlash'), post.flash);

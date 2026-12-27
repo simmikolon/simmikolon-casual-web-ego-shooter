@@ -13,9 +13,8 @@ export class Settings {
   autoFire: boolean;
   /** Auflösung der Welt: true = HIGH (480p), false = LOW (240p) */
   detail: boolean;
-  crt: boolean;
-  /** die übrigen Shader */
-  readonly fx: { bloom: boolean; fringe: boolean; grain: boolean; vignette: boolean };
+  /** Shader: Wölbung der Bildröhre, Bildzeilen (Interlaced), Leuchten, Farbsäume, Körnung, Vignette */
+  readonly fx: { curve: boolean; lines: boolean; bloom: boolean; fringe: boolean; grain: boolean; vignette: boolean };
   /** Bildzeit-Anzeige */
   showFps: boolean;
   /** Helm-Visier */
@@ -46,9 +45,11 @@ export class Settings {
     // Detail: HIGH = Welt in 480p (Standard), LOW = 240p. Gemerkt unter 'res' als Vielfaches von 240 Zeilen –
     // wer früher noch feiner gestellt hatte (3, 4), bekommt HIGH: mehr sieht man nicht
     this.detail = store.get('res', 2) >= 2;
-    this.crt = store.get('crt', 1) !== 0;
-    // die übrigen Shader: Leuchten, Farbsäume, Körnung, Vignette (alle an wie bisher)
+    // Shader: alle an, nur die Wölbung der Röhre nicht. (Früher schaltete 'crt' Wölbung und Bildzeilen
+    // gemeinsam – der alte Wert zählt nicht mehr, für beide gilt die neue Grundeinstellung)
     this.fx = {
+      curve: store.get('curve', 0) !== 0,
+      lines: store.get('lines', 1) !== 0,
       bloom: store.get('bloom', 1) !== 0,
       fringe: store.get('fringe', 1) !== 0,
       grain: store.get('grain', 1) !== 0,
@@ -62,7 +63,7 @@ export class Settings {
 
   /** Stand aller Schalter des Einstellungsmenüs */
   flags(): Record<FlagId, boolean> {
-    return { auto: this.autoFire, detail: this.detail, visor: this.visor, fps: this.showFps, crt: this.crt, ...this.fx };
+    return { auto: this.autoFire, detail: this.detail, visor: this.visor, fps: this.showFps, ...this.fx };
   }
 
   /** Setzt einen Schieberegler (gerundet auf seine Schrittweite, in seinen Grenzen), merkt ihn und gibt ihn an die Eingabe weiter. */
@@ -96,10 +97,6 @@ export class Settings {
     } else if (row === 'fps') {
       this.showFps = !this.showFps;
       store.set('fps', this.showFps ? 1 : 0);
-      this.audio.click();
-    } else if (row === 'crt') {
-      this.crt = !this.crt;
-      store.set('crt', this.crt ? 1 : 0);
       this.audio.click();
     } else if (row in this.fx) {
       const id = row as keyof typeof this.fx;

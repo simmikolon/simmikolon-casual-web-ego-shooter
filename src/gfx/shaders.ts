@@ -1119,7 +1119,7 @@ uniform vec3 uHurtSide; // xy = von dort kam der Treffer (im Bild), z = so einse
 uniform vec2 uLow;      // kritisches Leben: x = wie knapp, y = Herzschlag
 uniform float uRage;
 uniform float uDead;
-uniform float uCrt;
+uniform vec2 uCrt;     // an/aus: Wölbung der Röhre, Bildzeilen samt Lochmaske
 uniform float uBloomAmt;
 uniform float uFlash;
 uniform vec3 uFx;    // an/aus: Farbsäume, Körnung, Vignette
@@ -1139,7 +1139,7 @@ vec3 sharp(vec2 uv){
 
 void main(){
   vec2 c = vUV * 2.0 - 1.0;
-  if (uCrt > 0.5) {
+  if (uCrt.x > 0.5) {
     c.x *= 1.0 + pow(abs(c.y) / 4.6, 2.0);
     c.y *= 1.0 + pow(abs(c.x) / 3.6, 2.0);
   }
@@ -1147,7 +1147,7 @@ void main(){
 
   // Farbsäume: wachsen zum Rand, bei Treffern und im Rausch
   float r2 = dot(c, c);
-  float ca = ((0.0004 + 0.0011 * r2) * (uCrt > 0.5 ? 1.0 : 0.3) + uHurt * 0.0022 + uRage * 0.0009) * uFx.x;
+  float ca = ((0.0004 + 0.0011 * r2) * (uCrt.x > 0.5 ? 1.0 : 0.3) + uHurt * 0.0022 + uRage * 0.0009) * uFx.x;
   vec2 dir = normalize(c + 1e-5);
   vec3 col;
   col.r = sharp(uv + dir * ca).r;
@@ -1158,7 +1158,7 @@ void main(){
   col += bloom * uBloomAmt;
   float luma = dot(col, vec3(0.3, 0.55, 0.15));
 
-  if (uCrt > 0.5) {
+  if (uCrt.y > 0.5) {
     // Scanlines (bei zu kleiner Ausgabe ausblenden, sonst Moiré)
     float scaleY = uOutRes.y / uLogRes.y;
     float sl = 0.5 + 0.5 * cos(uv.y * uLogRes.y * 6.2831853);
@@ -1199,7 +1199,7 @@ void main(){
   col += (hash(gl_FragCoord.xy + fract(uTime) * 91.7) - 0.5) * 0.035 * uFx.y;
 
   // abgerundete Bildröhren-Ecken
-  if (uCrt > 0.5) {
+  if (uCrt.x > 0.5) {
     vec2 e = smoothstep(vec2(1.0), vec2(1.0) - vec2(10.0) / uOutRes, abs(c));
     col *= e.x * e.y;
   } else {

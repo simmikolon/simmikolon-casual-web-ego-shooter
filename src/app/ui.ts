@@ -19,7 +19,6 @@ export function uiState(app: App, helmOn: boolean): Ui {
     best: tw ? progress.towerBest[app.played] : progress.best[app.shown][app.played],
     newBest: progress.newBest,
     muted: audio.muted,
-    crt: settings.crt,
     sliders: settings.sliders,
     flags: settings.flags(),
     setPage: app.settingsMenu.page,
