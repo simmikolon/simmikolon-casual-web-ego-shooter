@@ -5,6 +5,11 @@
 // Es trifft nur wenige (fits): die Großen einmal, sobald sie fast am Ende sind; Mittlere, wenn gleich der erste Treffer sie so
 // weit bringt; und wer selbst kaum noch Leben hat, dem hilft jeder Angeschlagene. Leichte erschlägt der Schub ohnehin.
 //
+// Zwei Segen des Schubs bauen darauf auf: Mit dem Henker reicht dafür schon mehr Rest, die Mittleren brauchen keinen ersten
+// Treffer mehr, und alle taumeln länger. Mit dem Schlachtfest läuft vom Zerrissenen eine Welle aus (feast) und steckt
+// die Umstehenden an. Rammt man einen von ihnen, springt es nur noch auf die über, die schon verletzt sind: so geht es vom einen
+// zum nächsten, aber nicht endlos durch die ganze Horde.
+//
 // Von außen: Game.damage merkt vor, wen der Spieler getroffen hat (note); der Schub sucht sich sein Ziel (lure) und meldet den
 // Stoß (reap). Wer taumelt (Enemy.reel), den zeichnet draw/brood.ts; dass er dabei schleicht, steht in ai/brood.ts, und das
 // Auto-Feuer lässt ihn aus (weapons/gun.ts).
@@ -23,20 +28,20 @@ export const MERCY: RGB = [0.08, 0.25, 1];
 /** Ab so viel Leben von Haus aus zählt einer zu den Großen (Koloss, Schinder, Rippenmaul, Brecher, Söldner) bzw. den Mittleren */
 const BIG_HP = 14,
   MID_HP = 5;
-/** So wenig (Anteil) muss ihm noch bleiben: den Großen, allen anderen */
-const LOW_BIG = 0.25,
-  LOW = 0.34;
+/** So wenig (Anteil) muss ihm noch bleiben: den Großen, allen anderen – ohne den Henker, mit einer Stufe, mit zweien */
+const LOW_BIG = [0.25, 0.35, 0.45],
+  LOW = [0.34, 0.45, 0.55];
 /** Unter diesem Anteil Leben ist der Spieler in Not */
 const NEED = 0.4;
-/** Pause zwischen zweien, die nicht zu den Großen gehören (s) */
-const GAP = 8;
+/** Pause zwischen zweien, die nicht zu den Großen gehören (s; wieder je Stufe des Henkers) */
+const GAP = [8, 5, 3];
 /** Weiter weg taumelt keiner: dorthin käme man nicht mehr rechtzeitig */
 const FAR = 12;
 
 // ---------------------------------------------------------------- Wie er taumelt
 
-/** So lange (s), und mit diesem Anteil seines Tempos schleppt er sich dahin */
-const REEL = 4;
+/** So lange (s, je Stufe des Henkers), und mit diesem Anteil seines Tempos schleppt er sich dahin */
+const REEL = [4, 5, 6];
 export const REEL_PACE = 0.2;
 /** So lange (s) prallt erst einmal alles an ihm ab: man schießt ja noch, wenn er zu leuchten beginnt */
 const PROOF = 0.6;
@@ -60,13 +65,38 @@ const HEARTS_BIG = 4,
 /** So lange (s) trifft einen danach nichts */
 const SAFE = 0.5;
 
+// ---------------------------------------------------------------- Das Schlachtfest
+
+/** So weit und so schnell läuft die Welle, und so viele geraten höchstens unter ihr ins Taumeln */
+const FEAST_R = 5.5,
+  FEAST_SPEED = 13,
+  FEAST_MAX = 3;
+/** Einem Großen darf dafür höchstens so viel (Anteil) geblieben sein */
+const FEAST_BIG = 0.5;
+const FEAST_COL: RGB = [0.2, 0.17, 1];
+
+/** Die Welle: läuft von (x, y, z) aus und ist bei r; left = so viele dürfen noch, sore = nur schon Verletzte */
+interface Feast {
+  x: number;
+  y: number;
+  z: number;
+  r: number;
+  left: number;
+  sore: boolean;
+}
+
 export class Mercy {
   // für die Auswertung: so viele haben getaumelt (davon Große), so viele hat der Spieler erlöst, so viel Leben gab es dafür
   reeled = 0;
   big = 0;
   reaped = 0;
   healed = 0;
+  /** ... und so viele davon hat das Schlachtfest angesteckt */
+  spread = 0;
 
+  private feasts: Feast[] = [];
+  /** wen eine Welle angesteckt hat */
+  private caught = new WeakSet<Enemy>();
   /** wen der Spieler in diesem Bild getroffen hat – geurteilt wird erst, wenn alle Schrote und Splitter angekommen sind */
   private hit = new Set<Enemy>();
   private gap = 0;
@@ -79,6 +109,7 @@ export class Mercy {
     this.big = prev.big;
     this.reaped = prev.reaped;
     this.healed = prev.healed;
+    this.spread = prev.spread;
   }
 
   /** Der Spieler hat ihn getroffen. */
@@ -98,19 +129,25 @@ export class Mercy {
     return this.g.hp < this.g.maxHp * NEED;
   }
 
-  /** Taumelt er nach diesem Treffer? first: es war sein erster */
-  private fits(e: Enemy, first: boolean): boolean {
+  /** Kann er überhaupt (noch) taumeln? */
+  private able(e: Enemy): boolean {
     const g = this.g;
-    const d = e.def;
-    if (d.minor || e.type === 'lord' || e.type === 'thief' || e.reeled || e.powder > 0) return false;
+    if (e.def.minor || e.type === 'lord' || e.type === 'thief' || e.reeled || e.powder > 0) return false;
     if (e.state === S_DYING || e.state === S_SPAWN || e.state === S_DOWN || e.state === S_FADE) return false;
     // (unter Morsch zerfällt ohnehin alles beim ersten Treffer)
     if (g.dead || g.mutator === 'brittle' || Math.hypot(e.x - g.x, e.z - g.z) > FAR) return false;
     // (in der Glut oder mitten in einer Mauer – der Schemen – ist er nicht zu rammen)
-    if (g.arena.isSolid(e.x, e.z) || g.arena.inLava(e.x, e.z)) return false;
+    return !g.arena.isSolid(e.x, e.z) && !g.arena.inLava(e.x, e.z);
+  }
+
+  /** Taumelt er nach diesem Treffer? first: es war sein erster */
+  private fits(e: Enemy, first: boolean): boolean {
+    if (!this.able(e)) return false;
+    const { axe } = this.g.perks;
+    const { hp } = e.def;
     const left = e.hp / e.maxHp;
-    if (d.hp >= BIG_HP) return left <= LOW_BIG;
-    return this.gap <= 0 && left <= LOW && (this.need || (first && d.hp >= MID_HP));
+    if (hp >= BIG_HP) return left <= LOW_BIG[axe];
+    return this.gap <= 0 && left <= LOW[axe] && (this.need || (hp >= MID_HP && (first || axe > 0)));
   }
 
   /** Er beginnt zu taumeln. */
@@ -121,8 +158,11 @@ export class Mercy {
     e.proof = PROOF;
     e.throb = Math.PI / 2;
     e.burn = 0;
-    g.brood.stun(e, REEL);
-    if (!big) this.gap = GAP;
+    // (ein Posten, der noch nichts ahnte, weiß jetzt Bescheid – sonst drehte er leuchtend weiter seine Runde)
+    if (e.post) g.gang.wake(e);
+    e.reelT = REEL[g.perks.axe];
+    g.brood.stun(e, e.reelT);
+    if (!big) this.gap = GAP[g.perks.axe];
     this.reeled++;
     if (big) this.big++;
     const y = e.y + e.def.fly + e.def.h * 0.5;
@@ -142,7 +182,7 @@ export class Mercy {
 
   /** 0..1: wie hell er gerade pulsiert */
   glow(e: Enemy): number {
-    return (0.64 + 0.36 * Math.sin(e.throb)) * Math.min(1, e.daze * 3);
+    return (0.64 + 0.36 * Math.sin(e.throb)) * Math.min(1, e.reelT * 3);
   }
 
   /** Einmal je Bild, wenn alles getroffen hat, was treffen wollte. */
@@ -155,14 +195,18 @@ export class Mercy {
       if (this.fits(e, first)) this.begin(e);
     }
     this.hit.clear();
+    this.feast(dt);
     for (const e of g.enemies) {
       if (!e.reel) continue;
       if (e.proof > 0) e.burn = 0;
       e.proof = Math.max(0, e.proof - dt);
       e.throb += dt * (this.near(e) ? BEAT_NEAR : BEAT);
-      if (e.state !== S_DYING && e.state !== S_DOWN && e.daze > 0) continue;
+      e.reelT -= dt;
+      if (e.state !== S_DYING && e.state !== S_DOWN && e.daze > 0 && e.reelT > 0) continue;
+      // vorbei: er macht weiter wie gewohnt, auch wenn ihn inzwischen noch etwas benommen gemacht hat (nur wer liegt, steht erst auf)
       e.reel = false;
-      e.proof = 0;
+      e.reelT = e.proof = 0;
+      if (e.toss <= 0) e.daze = 0;
     }
   }
 
@@ -205,9 +249,36 @@ export class Mercy {
     // (man steht mitten darin: es soll blau aufleuchten, nicht blenden)
     g.flashes.push({ x: e.x, y, z: e.z, radius: big ? 5 : 4, col: [MERCY[0] * 0.25, MERCY[1] * 0.25, MERCY[2] * 0.25], t: 0, life: 0.4, ball: 0 });
     g.rings.push({ x: e.x, z: e.z, radius: big ? 3 : 2.2, col: MERCY, t: 0, life: 0.38, glow: 0.7 });
+    if (g.perks.feast) {
+      this.feasts.push({ x: e.x, y: e.y, z: e.z, r: 0, left: FEAST_MAX, sore: this.caught.has(e) });
+      g.rings.push({ x: e.x, z: e.z, radius: FEAST_R, col: FEAST_COL, t: 0, life: (FEAST_R / FEAST_SPEED) * 1.5, glow: 0.25 });
+    }
     g.shake = Math.min(2.2, g.shake + (big ? 0.7 : 0.4));
     g.sfx.play(reap(big));
     g.notes.tick('GNADENSTOSS', MERCY_TEXT);
+  }
+
+  // ---------------------------------------------------------------- Das Schlachtfest
+
+  /** Die Wellen laufen weiter; wen sie auf freier Bahn erreichen, der taumelt. */
+  private feast(dt: number): void {
+    if (this.feasts.length === 0) return;
+    const g = this.g;
+    for (const f of this.feasts) {
+      f.r += FEAST_SPEED * dt;
+      for (const e of g.enemies) {
+        if (f.left <= 0) break;
+        const share = e.hp / e.maxHp;
+        if ((f.sore && share >= 1) || (e.def.hp >= BIG_HP && share > FEAST_BIG) || !this.able(e)) continue;
+        if (Math.hypot(e.x - f.x, e.z - f.z) > Math.min(f.r, FEAST_R) + e.def.radius || Math.abs(e.y - f.y) > 1.5) continue;
+        if (!g.arena.los(f.x, f.z, e.x, e.z, g.arena.shot)) continue;
+        f.left--;
+        this.spread++;
+        this.caught.add(e);
+        this.begin(e);
+      }
+    }
+    this.feasts = this.feasts.filter((f) => f.left > 0 && f.r < FEAST_R);
   }
 
   /** Kleine Herzen springen aus ihm heraus und fliegen einem eins nach dem anderen zu. */

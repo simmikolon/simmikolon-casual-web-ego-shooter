@@ -4,7 +4,7 @@ import { FROST } from '../common';
 
 // ---------------------------------------------------------------- Segen
 
-export type PerkId = 'vamp' | 'heart' | 'calm' | 'core' | 'swift' | 'echo' | 'thorn' | 'heavy' | 'ward' | 'greed' | 'phoenix' | 'magnet' | 'ember' | 'skin' | 'rob' | 'chill' | 'double' | 'ram' | 'boom' | 'domino' | 'flow';
+export type PerkId = 'vamp' | 'heart' | 'calm' | 'core' | 'swift' | 'echo' | 'thorn' | 'heavy' | 'ward' | 'greed' | 'phoenix' | 'magnet' | 'ember' | 'skin' | 'rob' | 'chill' | 'double' | 'ram' | 'boom' | 'domino' | 'flow' | 'axe' | 'feast';
 /**
  * Wer den Fürsten besiegt oder die Seelenschale füllt, wählt einen von drei Segen; sie gelten
  * bis zum Ende der Partie. max: so oft lässt sich ein Segen stapeln (jede Stufe wirkt noch einmal).
@@ -32,6 +32,8 @@ export const PERKS: Record<PerkId, { name: string; desc: string; col: RGB; max: 
   boom: { name: 'EINSCHLAG', desc: 'AB 3 GERAMMTEN KNALLT ES AM ENDE', col: [1, 0.66, 0.22], max: 1, dash: true },
   domino: { name: 'DOMINO', desc: 'WER WEGFLIEGT, REISST ANDERE UM', col: [0.82, 0.7, 1], max: 1, dash: true },
   flow: { name: 'SCHWUNG', desc: 'KILLS IM SCHUB LADEN IHN NACH', col: [0.6, 1, 0.45], max: 2, dash: true },
+  axe: { name: 'HENKER', desc: 'GEGNER TAUMELN ÖFTER UND LÄNGER', col: [0.34, 0.54, 1], max: 2, dash: true },
+  feast: { name: 'SCHLACHTFEST', desc: 'GNADENSTOSS LÄSST ANDERE TAUMELN', col: [0.5, 0.42, 1], max: 1, dash: true },
 };
 export const PERK_IDS = Object.keys(PERKS) as PerkId[];
 

@@ -145,6 +145,7 @@ export class Brood {
       fresh: true,
       reel: false,
       reeled: false,
+      reelT: 0,
       proof: 0,
       throb: 0,
       jolt: 0,

@@ -135,6 +135,10 @@ const PERK_ICONS: Record<string, string[]> = {
   domino: ['X..X.....', 'X..XX....', 'X...X..XX', 'X...XXXX.', 'X...XX...', 'X....X...', 'X....X...', 'X....XX..', 'XXXXXXXXX'],
   // eine Feder, die sich spannt
   flow: ['..XXXXX..', '.X.....X.', 'X..XXX..X', 'X.X...X.X', 'X.X.X.X.X', 'X..X..X.X', 'X.....X.X', '.XXXXX..X', '.......X.'],
+  // Henkersbeil
+  axe: ['.X...XX..', 'XX.XXXX..', 'XXXXXXXX.', 'XXXXXXXX.', 'XX.XXXX..', '.X...XX..', '.....XX..', '.....XX..', '.....XX..'],
+  // ein Herz, und ringsum springt es über
+  feast: ['X..X.X..X', '.........', '..XX.XX..', 'X.XXXXX.X', '..XXXXX..', 'X..XXX..X', '....X....', '.........', 'X..X.X..X'],
 };
 
 /** Male der Gezeichneten (9x9, schweben über dem Kopf und werden in der Farbe des Mals eingefärbt). */

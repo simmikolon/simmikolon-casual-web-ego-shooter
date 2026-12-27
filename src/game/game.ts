@@ -304,7 +304,7 @@ export class Game {
   revives = 0;
 
   // Segen
-  perks: Record<PerkId, number> = { vamp: 0, heart: 0, calm: 0, core: 0, swift: 0, echo: 0, thorn: 0, heavy: 0, ward: 0, greed: 0, phoenix: 0, magnet: 0, ember: 0, skin: 0, rob: 0, chill: 0, double: 0, ram: 0, boom: 0, domino: 0, flow: 0 };
+  perks: Record<PerkId, number> = { vamp: 0, heart: 0, calm: 0, core: 0, swift: 0, echo: 0, thorn: 0, heavy: 0, ward: 0, greed: 0, phoenix: 0, magnet: 0, ember: 0, skin: 0, rob: 0, chill: 0, double: 0, ram: 0, boom: 0, domino: 0, flow: 0, axe: 0, feast: 0 };
   /** in der Reihenfolge, in der sie gewählt wurden (jede Art einmal) */
   perkList: PerkId[] = [];
   /** drei Segen zur Wahl – solange das gesetzt ist, hält die Hauptschleife das Spiel an */

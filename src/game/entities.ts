@@ -101,6 +101,8 @@ export interface Enemy {
   /** taumelt gerade, leuchtet und lässt sich mit dem Schub zerreißen – und: hat das schon einmal (kein zweites Mal) */
   reel: boolean;
   reeled: boolean;
+  /** ... so lange noch (s) – eine eigene Uhr: kein weiterer Stoß verlängert das */
+  reelT: number;
   /** > 0: dabei prallt noch alles an ihm ab */
   proof: number;
   /** Phase seines Pulsierens (rad) */
