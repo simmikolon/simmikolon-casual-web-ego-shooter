@@ -28,6 +28,9 @@ export const S_SPAWN = 0,
   // der Wiedergänger als Haufen Gebein: er rührt sich nicht – noch nicht
   S_DOWN = 7;
 
+/** So viel Leben gibt ein Herz */
+export const HEART_HEAL = 20;
+
 export const WHITE: RGB = [1, 1, 1];
 export const BLOOD: RGB = [1, 0.22, 0.26];
 export const SPARK: RGB = [1, 0.85, 0.4];

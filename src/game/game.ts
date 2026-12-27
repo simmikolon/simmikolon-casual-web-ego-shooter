@@ -23,7 +23,7 @@ import { DREAD_ORDER, type EType, GOLD, GORY, INTRO_ORDER, INTROS, type Mark, MA
 import { type Lesson, LESSON_ORDER, LESSONS, LORE } from './data/lessons';
 import { type MutId, PERKS, PERK_IDS, type PerkId } from './data/perks';
 import type { Arc, Blast, Controls, Decal, Enemy, FlashLight, Pickup, PickupKind, Ring, Spatter, Tracer } from './entities';
-import { ALTAR_Y, BLOOD, BURN_TIME, CANDLE, EMBER_COLS, EYE, FLAME, FROST, GRAVITY, INTRO_TIME, PLAYER_R, S_DOWN, S_DYING, S_FADE, S_LEAP, S_SPAWN, S_WINDUP, SOUL, SPEED, WHITE } from './common';
+import { ALTAR_Y, BLOOD, BURN_TIME, CANDLE, EMBER_COLS, EYE, FLAME, FROST, GRAVITY, HEART_HEAL, INTRO_TIME, PLAYER_R, S_DOWN, S_DYING, S_FADE, S_LEAP, S_SPAWN, S_WINDUP, SOUL, SPEED, WHITE } from './common';
 import { FLOOD_SLOW, Flood, SPRAY, WATER_SLOW } from './mechanics/flood';
 import { Gates } from './mechanics/gates';
 import { Doors } from './mechanics/doors';
@@ -53,6 +53,7 @@ import { Flayer } from './ai/flayer';
 import { Bat, BAT_STOOP } from './ai/bat';
 import { DOWN_GRACE, Foot } from './ai/foot';
 import { Dash } from './dash';
+import { Mercy } from './mercy';
 import { Feel } from './feel';
 import { Gang } from './ai/gang';
 import { Maw } from './ai/maw';
@@ -230,6 +231,7 @@ export class Game {
   iframes = 0;
   /** der Schub: Ladungen, Rammen und die Segen, die an ihm hängen (dash.ts) */
   readonly dash = new Dash(this);
+  readonly mercy = new Mercy(this);
   /** 0..1: der Spieler watet durch Glut (senkt die Kamera) */
   wade = 0;
   /** Uhr für die Schläge der Glut: < 0 = gerade verbrannt, ab LAVA_GRACE beißt sie wieder zu */
@@ -525,6 +527,7 @@ export class Game {
     this.introMet = new Set(prev.introMet);
     this.learned = new Set(prev.learned);
     this.dash.inherit(prev.dash);
+    this.mercy.inherit(prev.mercy);
     this.arms.inherit(prev.arms);
     this.rules.loot.inherit(prev.rules.loot);
     // (was eben gewählt wurde, steht noch kurz im Bild)
@@ -701,6 +704,7 @@ export class Game {
     this.vortices.update(dt);
     this.missiles.update(dt);
     this.dash.update(dt);
+    this.mercy.update(dt);
     this.sfx.saw(!this.dead && this.arms.armed === 'chainsaw' ? this.arms.sawRev : 0, this.arms.sawBite > 0.3);
     this.sfx.stare(this.basilisk.stareVol, this.basilisk.stareK);
     this.toad.update(dt);
@@ -1004,7 +1008,7 @@ export class Game {
 
   /** breaker = Druckwelle oder Explosion: zerschlägt einen Schild und trifft trotzdem. */
   damage(e: Enemy, dmg: number, dx: number, dz: number, hx: number, hy: number, hz: number, byPlayer: boolean, breaker = false): void {
-    if (e.state === S_DYING) return;
+    if (e.state === S_DYING || this.mercy.deflects(e, hx, hy, hz)) return;
     if (e.ward > 0) {
       // Schild der Gezeichneten: fängt den Treffer ab, bis er bricht
       e.ward = breaker ? 0 : e.ward - dmg;
@@ -1022,7 +1026,10 @@ export class Game {
       if (!breaker) return;
     }
     // wer getroffen wird, weiß wieder, woher es kam
-    if (byPlayer) e.track = Math.min(e.track, 0);
+    if (byPlayer) {
+      e.track = Math.min(e.track, 0);
+      this.mercy.note(e);
+    }
     // der Fürst heizt mit jedem Treffer, nicht erst, wenn er fällt (Schaden der Entladung nicht: sie kostet den Rausch)
     if (byPlayer && e.type === 'lord' && !this.discharge.killMul) this.addHeat(HEAT_LORD * Math.min(dmg, e.hp));
     // (der Söldner: solange seine Weste hält, schluckt sie die Hälfte – nur Explosionen nicht)
@@ -1596,6 +1603,11 @@ export class Game {
       // in der Pause zwischen zwei Wellen verfällt nichts: Zeit, alles einzusammeln
       if (!this.director.resting) p.ttl -= dt;
       if (this.dead) continue;
+      if (p.wait && p.t < p.wait) {
+        // es springt erst noch heraus
+        p.y += dt * 1.6;
+        continue;
+      }
       const dx = this.x - p.x,
         dz = this.z - p.z;
       const d = Math.hypot(dx, dz);
@@ -1612,7 +1624,7 @@ export class Game {
       if (d < 0.6) {
         p.ttl = 0;
         if (p.kind === 'heart') {
-          this.hp = Math.min(this.maxHp, this.hp + (this.perks.magnet ? 30 : 20));
+          this.hp = Math.min(this.maxHp, this.hp + Math.round((p.heal ?? HEART_HEAL) * (this.perks.magnet ? 1.5 : 1)));
           this.parts.burst(p.x, this.y + 0.5, p.z, 10, [1, 0.3, 0.45], 2, 0.5, 0.05, 2);
           this.sfx.pickup(false);
         } else if (p.kind === 'core') {

@@ -66,6 +66,17 @@ export class Loot {
     this.coreRain = Math.max(0, this.coreRain - dt);
   }
 
+  /** So lange (s) fällt nach einem Herzen keins mehr */
+  private get heartWait(): number {
+    const g = this.g;
+    return ((HEART_COOL + g.wave * HEART_COOL_WAVE) * g.drought) / this.odds;
+  }
+
+  /** Eben gab es Leben auf anderem Weg (mercy.ts): die Gruft wartet so lange wie nach einem Herzen. */
+  pause(): void {
+    this.heartCool = Math.max(this.heartCool, this.heartWait);
+  }
+
   /** Wie oft Beute fällt: Schwierigkeitsgrad mal Grabräuber */
   get odds(): number {
     return this.g.diff.loot * (1 + 0.4 * this.g.perks.rob);
@@ -82,7 +93,7 @@ export class Loot {
     const odds = this.odds;
     const left = g.hp / g.diff.hp;
     const need = (left < 0.4 ? 0.17 : left < 0.7 ? 0.08 : 0.035) * odds;
-    const heartCool = ((HEART_COOL + g.wave * HEART_COOL_WAVE) * g.drought) / odds;
+    const heartCool = this.heartWait;
     if (lord) {
       // seine Beute fällt erst, wenn er zerborsten ist (siehe lord.dying)
     } else if (big) {

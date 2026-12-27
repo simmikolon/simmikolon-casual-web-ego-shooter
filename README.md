@@ -226,6 +226,29 @@ einem steht, bekommt nichts ab: Zum Weglaufen taugt der Schub wie eh und je. Wen
 Bei jedem Stoß stockt das Bild einen Augenblick, die Kamera ruckt, und jeder weitere klingt höher; ab dem zweiten
 zählt eine Zahl am Fadenkreuz mit. Sechs Segen bauen den Schub aus (siehe unten).
 
+**Gnadenstoß:** Wer schwer angeschlagen ist, taumelt manchmal: Er leuchtet pulsierend blau, über ihm schwebt ein
+blaues Herz, und auf dem Radar blinkt er. Vier Sekunden lang schleppt er sich nur noch dahin (ein Fünftel seines Tempos) und greift nicht
+an. Rammt man ihn, zerreißt es ihn, auch einen Koloss, und das lohnt sich:
+
+- **Leben:** Kleine Herzen fliegen einem zu, von Großen zusammen 25, von allen anderen 10; unter 40 % Leben anderthalbmal so viel.
+  Im Turm sind es 10 und 4, denn dort kommen die Großen viel öfter. Danach fällt eine Weile kein gewöhnliches Herz.
+- **Schub:** Er ist sofort wieder geladen, und eine halbe Sekunde lang trifft einen nichts.
+
+Der Schub zieht zu ihm hin, auch wenn er etwas zu weit weg oder etwas daneben steht; sobald er ihn erreicht, pulsiert der Taumelnde
+schneller. In den ersten 0,6 Sekunden prallt alles an ihm ab, damit man ihn nicht versehentlich erschießt. Danach geht das, gibt
+aber nichts extra. Das Auto-Feuer lässt ihn aus.
+
+Es trifft nur wenige, und jeden höchstens einmal:
+
+| Gegner | taumelt |
+| --- | --- |
+| Große (Koloss, Schinder, Rippenmaul, Brecher, Söldner) | immer, sobald ihnen ein Viertel ihres Lebens bleibt |
+| Mittlere (Unke, Gerippe, Blähling, Schemen, Gardist, …) | wenn schon der erste Treffer sie unter ein Drittel bringt |
+| Leichte und Mittlere, wenn man selbst unter 40 % Leben hat | sobald sie unter ein Drittel fallen |
+
+Zwischen zweien, die nicht zu den Großen gehören, liegen mindestens acht Sekunden. Der Fürst, der Langfinger und Kleinvieh
+taumeln nie, ebenso keiner, der mehr als zwölf Schritt entfernt ist.
+
 **Multikills:** Wer drei oder mehr Monster in einem Atemzug erledigt, bekommt
 Bonuspunkte – je mehr, desto steiler (Dreifach, Vierfach, Massaker, Gemetzel,
 Apokalypse). Der Rausch multipliziert mit. Irrlichter, Wichte und Blutschwingen zählen halb.
@@ -2155,7 +2178,7 @@ src/
                    rippenmaul.ts, speier.ts, blaehling.ts, irrlicht.ts, haescher.ts, wicht.ts, feuerteufel.ts, blutschwinge.ts,
                    wiedergaenger.ts, schinder.ts, gloeckner.ts, klageweib.ts, basilisk.ts, alb.ts, schemen.ts (samt Spieluhr), unke.ts, fuerst.ts,
                    marodeur.ts (Pfanne, Muskete, jeder Handgriff beim Laden, die Flasche), flaschenteufel.ts, gerippe.ts,
-                   schub.ts (Rammstoß, Einschlag, wieder geladen), herz.ts (der eigene Herzschlag),
+                   schub.ts (Rammstoß, Einschlag, wieder geladen), gnade.ts (einer taumelt, einen zerreißt es), herz.ts (der eigene Herzschlag),
                    blut.ts (reißen, klatschen, tropfen)
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu die Modelle
                    der Uzis und der Sonderwaffen und Rahmen und Glas des Helm-Visiers;
@@ -2205,6 +2228,7 @@ src/
     entities.ts    Datenformen von Monstern, Geschossen, Pickups und Effekten
     difficulty.ts  Schwierigkeitsgrade: je Stufe eine Zeile Zahlen
     dash.ts        der Schub: Ladungen, wen er rammt und wie der fliegt, und seine Segen (Game hält ihn als game.dash)
+    mercy.ts       der Gnadenstoß: wer taumelt, wie lange, wohin es den Schub zieht und was es dafür gibt (game.mercy)
     game.ts        Spieler (Segen, Lebenslichter), Rausch und geladener Kern, Schaden und
                    Tod der Monster, Explosionen; ruft Regeln, Waffen, Mechaniken und KI und führt in draw()
                    durch das Bild
@@ -2604,7 +2628,7 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
 - `&mut=dark` – die laufende Welle bekommt dieses Vorzeichen (`gold`, `swarm`,
   `dark`, `brittle`, `fever`, `hunt`, `powder`, `cores`, `marked`); `&elite`
   zeichnet alle Monster, die gerade da sind (`&elite=shield` mit einem
-  bestimmten Mal); `&front` lässt in der Sturmfeste gleich die Gewitterfront
+  bestimmten Mal); `&taumel` lässt sie alle taumeln, bereit für den Gnadenstoß; `&front` lässt in der Sturmfeste gleich die Gewitterfront
   aufziehen (`&front=20`: sie tobt 20 Sekunden), `&whiteout` in der Frostwarte
   den Whiteout (`&whiteout=20` ebenso); `&siegel=auf` bricht dort alle
   Eissiegel sofort; `&funkensturm` lässt in der Hölle gleich den Funkensturm
@@ -2679,7 +2703,8 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   dem `^` das 95. Perzentil, nach dem `/` die mittlere Zahl Lebender), `zurück`
   (abgehängte Monster, die die Gruft zurückgeholt hat),
   `kerne` (geladene Kerne je Art), `waffen` (aufgehobene Sonderwaffen je Art), `nova` (Kern-Entladungen), `sprung` (Schübe), `rammen` (Gerammte /
-  dabei Getötete / Einschläge / vom Domino Umgerissene), `altar` (Segen aus der Seelenschale),
+  dabei Getötete / Einschläge / vom Domino Umgerissene), `gnade` (Taumelnde / davon Große /
+  Gnadenstöße / Leben dafür), `altar` (Segen aus der Seelenschale),
   `kraft` (aufgesammelte Kraftgaben), `licht` (gefundene Lebenslichter /
   abgewendete Tode), `dieb` (erlegte / gesichtete Langfinger), `galle`
   (Schläge durch Pfützen der Unken), `eigentor` (Monster, die an Galle,

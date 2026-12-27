@@ -6,7 +6,7 @@
 import type { Pickup } from '../entities';
 import type { Game } from '../game';
 import type { Camera, LightSet, Renderer } from '../../gfx/renderer';
-import { CANDLE, FROST, SOUL, WHITE } from '../common';
+import { CANDLE, FROST, HEART_HEAL, SOUL, WHITE } from '../common';
 import { CORES, WEAPONS } from '../data/arms';
 
 /** Was über dem Altar wartet: ein Kern (altar), ein Segen (boon) */
@@ -21,11 +21,19 @@ export function altarLoot(g: Game): { altar: Pickup | null; boon: Pickup | null 
   return { altar, boon };
 }
 
+/** Eines der kleinen Herzen aus dem Gnadenstoß (mercy.ts)? */
+function small(p: Pickup): boolean {
+  return p.heal !== undefined && p.heal < HEART_HEAL;
+}
+
 /** Jede Beute leuchtet in ihrer Farbe – der Kern am Altar nicht: für ihn leuchtet der Kristall. */
 export function lootLights(g: Game, L: LightSet): void {
   for (const p of g.pickups) {
-    if (p.kind === 'heart') L.add(p.x, p.y + 0.22, p.z, 2.2, 0.9, 0.15, 0.3);
-    else if (p.kind === 'over') L.add(p.x, p.y + 0.22, p.z, 3, 1.0, 0.8, 0.2);
+    if (p.kind === 'heart') {
+      // (die kleinen aus dem Gnadenstoß kommen zu mehreren und dicht vor den Augen: zusammen so hell wie ein gewöhnliches)
+      const k = small(p) ? 0.25 : 1;
+      L.add(p.x, p.y + 0.22, p.z, 2.2, 0.9 * k, 0.15 * k, 0.3 * k);
+    } else if (p.kind === 'over') L.add(p.x, p.y + 0.22, p.z, 3, 1.0, 0.8, 0.2);
     else if (p.kind === 'ward') L.add(p.x, p.y + 0.22, p.z, 3, 0.35, 0.6, 1.1);
     else if (p.kind === 'frost') L.add(p.x, p.y + 0.22, p.z, 3.2, 0.5, 0.85, 1.1);
     else if (p.kind === 'life') L.add(p.x, p.y + 0.3, p.z, 3.4, 1.1, 0.7, 0.25);
@@ -48,7 +56,11 @@ export function drawLoot(g: Game, r: Renderer, cam: Camera, time: number, rx: nu
     const spin = Math.max(0.2, Math.abs(Math.cos(p.t * 3.2)));
     // in der Flut treibt die Beute oben
     const y = (p.orbit ? p.y : Math.max(p.y, g.flood.level + 0.06)) + (p.orbit ? 0 : Math.sin(p.t * 4) * 0.07);
-    if (p.kind === 'heart') r.world.billboard(r.rects.heart, rx, rz, p.x, y, p.z, (15 / 32) * spin, 13 / 32, WHITE);
+    if (p.kind === 'heart') {
+      // (die kleinen aus dem Gnadenstoß sind auch kleiner)
+      const k = small(p) ? 0.72 : 1;
+      r.world.billboard(r.rects.heart, rx, rz, p.x, y, p.z, (15 / 32) * spin * k, (13 / 32) * k, WHITE);
+    }
     else if (p.kind === 'over') r.world.billboard(r.rects.over, rx, rz, p.x, y, p.z, (13 / 32) * 1.2 * spin, (15 / 32) * 1.2, WHITE);
     else if (p.kind === 'ward') r.world.billboard(r.rects.ward, rx, rz, p.x, y, p.z, (13 / 32) * 1.15 * spin, (15 / 32) * 1.15, WHITE);
     else if (p.kind === 'frost') {

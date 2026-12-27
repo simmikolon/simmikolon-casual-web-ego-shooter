@@ -151,6 +151,11 @@ export abstract class Rules {
     return true;
   }
 
+  /** So viel vom Leben eines Gnadenstoßes gibt es in diesem Spiel (mercy.ts): je öfter hier Große kommen, desto weniger */
+  get mercy(): number {
+    return 1;
+  }
+
   /** Welche Segen es zu wählen gibt */
   get perks(): readonly PerkId[] {
     return PERK_IDS;

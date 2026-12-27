@@ -136,6 +136,11 @@ export class TowerRules extends Rules {
     return false;
   }
 
+  /** Brecher und Söldner kommen hier viel öfter als in der Gruft die Kolosse: jeder gibt entsprechend weniger */
+  override get mercy(): number {
+    return 0.4;
+  }
+
   override get perks(): readonly PerkId[] {
     return TOWER_PERKS;
   }

@@ -95,6 +95,16 @@ export interface Enemy {
   powder: number;
   /** > 0: benommen – steht und taumelt */
   daze: number;
+  // ---- der Gnadenstoß (mercy.ts)
+  /** noch nie vom Spieler getroffen */
+  fresh: boolean;
+  /** taumelt gerade, leuchtet und lässt sich mit dem Schub zerreißen – und: hat das schon einmal (kein zweites Mal) */
+  reel: boolean;
+  reeled: boolean;
+  /** > 0: dabei prallt noch alles an ihm ab */
+  proof: number;
+  /** Phase seines Pulsierens (rad) */
+  throb: number;
   /** > 0: eben von einem Häscher umgerissen (nicht gleich noch einmal) */
   jolt: number;
   /** Häscher im Satz: wen er umgerissen hat – verfehlt er den Spieler, steckt es den Schlag ein */
@@ -240,6 +250,9 @@ export interface Pickup {
   orbit: boolean;
   /** fliegt dem Spieler ohne Reichweitengrenze zu */
   homing: boolean;
+  /** Herz: so viel heilt es (sonst HEART_HEAL) – und > 0: so lange (s) springt es erst heraus, ehe es losfliegt */
+  heal?: number;
+  wait?: number;
 }
 export interface Decal {
   x: number;

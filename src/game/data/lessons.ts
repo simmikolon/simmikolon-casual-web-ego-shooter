@@ -26,6 +26,7 @@ export const LESSONS = {
   feuer: ['DER FEUERBALL VERBRENNT AUCH DIE BRUT', 'LASS SIE IHM IN DIE BAHN LAUFEN', BLAZE],
   kugel: ['DIE FREIKUGEL TRIFFT, WER IM WEG STEHT', 'STELL EINEN VON IHNEN ZWISCHEN DICH UND DEN MARODEUR', SPIRIT],
   ramme: ['GERAMMT!', 'DIE ERSTEN DREI TRIFFT ES VOLL, DEN REST WIRFST DU UM', [0.55, 0.95, 1]],
+  gnade: ['ER TAUMELT!', 'RAMM IHN MIT DEM SCHUB, SOLANGE ER BLAU LEUCHTET - DAS GIBT LEBEN', [0.34, 0.54, 1]],
 } as const satisfies Record<string, readonly [string, string, RGB]>;
 export type Lesson = keyof typeof LESSONS;
 export const LESSON_ORDER = Object.keys(LESSONS) as Lesson[];
