@@ -146,6 +146,14 @@ export abstract class Rules {
     return true;
   }
 
+  /**
+   * Fahren Treffer, Schüsse und Explosionen dem Spieler in die Glieder (feel.ts), und leuchtet sein Mündungsfeuer weit
+   * (weapons/flare.ts)? Sonst ruckelt nur das Bild ein wenig, und das Licht vor der Mündung reicht für enge, helle Räume.
+   */
+  get feel(): boolean {
+    return true;
+  }
+
   /** Welche Segen es zu wählen gibt */
   get perks(): readonly PerkId[] {
     return PERK_IDS;

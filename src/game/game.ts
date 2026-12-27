@@ -52,6 +52,7 @@ import { Flayer } from './ai/flayer';
 import { Bat, BAT_STOOP } from './ai/bat';
 import { DOWN_GRACE, Foot } from './ai/foot';
 import { Dash } from './dash';
+import { Feel } from './feel';
 import { Gang } from './ai/gang';
 import { Maw } from './ai/maw';
 import { Rattler } from './ai/rattler';
@@ -71,6 +72,7 @@ import { Arms } from './weapons/arms';
 import { Blades } from './weapons/blades';
 import { Cores, SHATTER_DELAY } from './weapons/cores';
 import { Discharge, DISCHARGE_LEVEL } from './weapons/discharge';
+import { Flare } from './weapons/flare';
 import { Gun } from './weapons/gun';
 import { Missiles } from './weapons/missiles';
 import { Vortices } from './weapons/vortex';
@@ -242,6 +244,9 @@ export class Game {
   overdrive = 0;
   /** MG und Uzis (weapons/gun.ts) */
   readonly gun = new Gun(this);
+  /** ... ihr Licht, das weit in die Höfe reicht, und was der Spieler von alldem spürt (beides nur fürs Auge; siehe rules.feel) */
+  readonly flare = new Flare(this);
+  readonly feel = new Feel(this);
 
   // Munitionskern
   core: CoreKind | null = null;
@@ -1013,10 +1018,11 @@ export class Game {
       this.parts.burst(x, y, z, 6 * size, WHITE, 7 * big, 0.3, 0.04, 3);
     }
     // direkt vor der Kamera würde der Feuerball blenden
-    this.flashes.push({ x, y, z, radius: 5 + size * 2.5, col: [1, 0.68, 0.22], t: 0, life: 0.22 + size * 0.07, ball: clamp(0.15 + dp * 0.07, 0.25, 0.6) * (1 + size * 0.45) });
+    this.flashes.push({ x, y, z, radius: 5 + size * 2.5, col: [1, 0.68, 0.22], t: 0, life: 0.22 + size * 0.07, ball: clamp(0.15 + dp * 0.07, 0.25, 0.6) * (1 + size * 0.45), far: 1.6 });
     this.rings.push({ x, z, radius: R, col, t: 0, life: 0.26 + size * 0.06, glow: size > 1 ? 1 : 0 });
     if (!calm) this.addDecal(x, z, 1.1 + size * 0.45, [0.2, 0.1, 0.05]);
     this.shake = Math.min(1.8 + size * 0.4, this.shake + (calm ? 0.2 : 0.45 + size * 0.4) / (1 + dp * 0.3));
+    this.feel.blast(x, z, calm ? 0.2 : 0.5 + size * 0.45);
     if (size > 0) this.sfx.blast(1 / (1 + dp * 0.08), size);
     else this.sfx.boom(1 / (1 + dp * 0.1));
   }
@@ -1444,13 +1450,15 @@ export class Game {
 
   hurt(dmg: number, fromX: number, fromZ: number, by = 'sonst'): void {
     if (this.dead || this.iframes > 0) return;
-    this.dmgDirs.push({ a: Math.atan2(fromZ - this.z, fromX - this.x), t: 1 });
+    const from = Math.atan2(fromZ - this.z, fromX - this.x);
+    this.dmgDirs.push({ a: from, t: 1 });
     if (this.wards > 0) {
       // Schutzsiegel: fängt den Treffer ab und zerspringt
       this.wards--;
       this.wardFlash = 1;
       this.iframes = 0.6;
       this.shake = Math.min(2.5, this.shake + 0.5);
+      this.feel.block(from);
       this.rings.push({ x: this.x, z: this.z, radius: 1.6, col: PERKS.ward.col, t: 0, life: 0.3, glow: 0.8 });
       this.parts.burst(this.x + Math.cos(this.yaw) * 0.6, this.y + EYE - 0.1, this.z + Math.sin(this.yaw) * 0.6, 16, PERKS.ward.col, 3, 0.5, 0.045, 1.5);
       this.sfx.block();
@@ -1462,6 +1470,7 @@ export class Game {
     this.iframes = 0.35;
     this.hurtFlash = Math.min(1, 0.55 + dmg / 40);
     this.shake = Math.min(2.5, this.shake + 0.8 + dmg / 20);
+    this.feel.hit(dmg, from);
     this.spurt(fromX, this.y + EYE, fromZ, dmg / 16, BLOOD, true);
     this.sfx.hurt();
     if (this.hp <= 0) this.die();
@@ -1746,9 +1755,10 @@ export class Game {
       if (dp < R) this.hurt(8 + 24 * (1 - dp / R), b.x, b.z, 'knall');
       this.parts.burst(b.x, b.y + 0.6, b.z, 46, [1, 0.6, 0.15], 7, 0.8, 0.08, 3);
       this.parts.burst(b.x, b.y + 0.6, b.z, 20, [1, 0.95, 0.6], 4, 0.5, 0.06, 3);
-      this.flashes.push({ x: b.x, y: b.y + 0.8, z: b.z, radius: 10, col: [1, 0.6, 0.2], t: 0, life: 0.4, ball: 1.7 });
+      this.flashes.push({ x: b.x, y: b.y + 0.8, z: b.z, radius: 10, col: [1, 0.6, 0.2], t: 0, life: 0.4, ball: 1.7, far: 1.5 });
       this.addDecal(b.x, b.z, 2.2, [0.25, 0.1, 0.05]);
       this.shake = Math.min(2.5, this.shake + 1.6 / (1 + dp * 0.25));
+      this.feel.blast(b.x, b.z, 1.4);
       this.screenFlash = Math.max(this.screenFlash, 0.18 / (1 + dp * 0.3));
       this.sfx.explode();
     }
@@ -1869,6 +1879,7 @@ export class Game {
 
     // ---- Effekte und Wetter
     this.parts.draw(r.world, rx, rz, cam.x, cam.z);
+    this.feel.draw(r.world, rx, rz, cam);
     drawTracers(this, r, cam);
     if (A.hasStorm) this.storm.draw(r, cam, time, rx, rz);
     if (A.def.rain) this.rain.draw(r, cam, time);

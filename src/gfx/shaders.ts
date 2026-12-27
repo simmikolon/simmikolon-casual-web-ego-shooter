@@ -95,6 +95,7 @@ export const SKY_FS = `${HEAD}
 uniform vec2 uRes;    // in Spielpixeln ...
 uniform float uScale; // ... so viele Bildpixel hat jeder: der Himmel bleibt in ihrem Raster
 uniform float uYaw;
+uniform float uLift; // so weit (Spielpixel) hebt sich der Blick
 uniform float uTanX;
 uniform float uTime;
 uniform float uRage;
@@ -122,6 +123,7 @@ float vn(vec2 p){
 }
 void main(){
   vec2 fc = floor(gl_FragCoord.xy / uScale) + 0.5;
+  fc.y += uLift;
   float nx = (fc.x / uRes.x) * 2.0 - 1.0;
   float ang = uYaw + atan(nx * uTanX);
   float su = floor(mod(ang / 6.2831853, 1.0) * 1024.0);
@@ -1026,6 +1028,8 @@ uniform vec2 uOutRes;
 uniform vec2 uShake;
 uniform float uTime;
 uniform float uHurt;
+uniform vec3 uHurtSide; // xy = von dort kam der Treffer (im Bild), z = so einseitig ist der rote Rand
+uniform vec2 uLow;      // kritisches Leben: x = wie knapp, y = Herzschlag
 uniform float uRage;
 uniform float uDead;
 uniform float uCrt;
@@ -1089,8 +1093,17 @@ void main(){
 
   // Treffer: roter Rand; Tod: entsättigt und rot
   float edge = 1.0 - vig;
-  col += vec3(0.9, 0.05, 0.12) * uHurt * (0.1 + edge * 1.25);
-  col += vec3(0.5, 0.12, 0.6) * uRage * edge * 0.55;
+  // (kritisches Leben hat Vorrang vor dem Violett des Rauschs)
+  col += vec3(0.5, 0.12, 0.6) * uRage * edge * 0.55 * (1.0 - uLow.x);
+  if (uLow.x > 0.0) {
+    // knapp am Tod: die Farben werden blass, und vom Rand her schlägt es dunkelrot – die Mitte bleibt frei
+    col = mix(col, vec3(dot(col, vec3(0.3, 0.55, 0.15))), 0.4 * uLow.x);
+    float rim = 1.0 - smoothstep(0.0, 0.42 + 0.16 * uLow.x + 0.2 * uLow.y, clamp(vq.x * vq.y * 16.0, 0.0, 1.0));
+    float a = rim * uLow.x * (0.6 + 0.4 * uLow.y);
+    col = mix(col, col * vec3(0.6, 0.16, 0.18) + vec3(0.34, 0.0, 0.025), a);
+  }
+  float from = mix(1.0, 0.22 + 1.2 * smoothstep(-0.4, 0.9, dot(normalize(c + 1e-5), uHurtSide.xy)), uHurtSide.z);
+  col += vec3(0.9, 0.05, 0.12) * uHurt * (0.1 + edge * 1.25) * from;
   float gray = dot(col, vec3(0.3, 0.55, 0.15));
   col = mix(col, vec3(gray * 1.15, gray * 0.28, gray * 0.4), uDead * 0.85);
   col += vec3(1.0, 0.95, 0.85) * uFlash;

@@ -85,12 +85,18 @@ export class Missiles {
     g.gun.flashIdx = (g.gun.flashIdx + 1 + Math.floor(Math.random() * 2)) % 3;
     if (kind === M_NADE) {
       g.shake = Math.min(1.6, g.shake + 0.3);
+      g.feel.fire(2.8);
+      g.flare.fire('launcher', mz[0]);
       g.sfx.grenade();
     } else if (kind === M_PLASMA) {
       g.shake = Math.min(1.2, g.shake + 0.06);
+      g.feel.fire(0.5);
+      g.flare.fire('plasma', mz[0]);
       g.sfx.plasma();
     } else {
       g.shake = Math.min(1.8, g.shake + 0.5);
+      g.feel.fire(5);
+      g.flare.fire('rocket', mz[0]);
       g.sfx.rocket();
       // Rückstrahl
       g.parts.burst(g.x - fx * 0.5, y, g.z - fz * 0.5, 8, [0.3, 0.28, 0.32], 2, 0.7, 0.09, 1.2, 0);

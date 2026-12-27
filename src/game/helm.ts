@@ -54,6 +54,10 @@ export class Helm {
   tanY = Math.tan(Math.PI / 6);
   /** Stärke der Bewegungsunschärfe (Einstellung): 0 = aus, 1 = wie gedacht */
   blurAmt = 1;
+  /** Stärke, mit der er bei Treffern scheppert (Einstellung „Wackeln“) */
+  joltAmt = 1;
+  /** Unschärfe zum Rand hin, die nicht von der Bewegung kommt: Rammstöße und nahe Explosionen (feel.ts) */
+  rushBlur = 0;
   /** 0 = abgesetzt, 1 = sitzt */
   seat = 0;
   /** 0..1: die Anzeigen fahren hoch */
@@ -147,7 +151,7 @@ export class Helm {
     this.track(dt, cam);
     // der Helm sitzt nicht bombenfest: er hinkt jeder Drehung nach und schwingt aus, neigt sich in
     // sie hinein, wippt im Schritt, sackt beim Steigen und scheppert bei Treffern
-    const jolt = g.dead ? 0 : g.shake * 2.2;
+    const jolt = g.dead ? 0 : g.shake * 2.2 * this.joltAmt;
     const bob = Math.abs(Math.sin(g.bobT * 0.5)) * 1.7 * g.bobAmp;
     const tx = clamp(-this.turn * SWAY_TURN - this.lat * 0.45, -SWAY_MAX, SWAY_MAX) + (Math.random() - 0.5) * jolt;
     const ty = clamp(this.rise * 1.1, -5, 5) + bob + (Math.random() - 0.5) * jolt;
@@ -243,7 +247,7 @@ export class Helm {
     return {
       x: clamp(pan, -BLUR_MAX, BLUR_MAX) * k,
       y: clamp(((this.rise * focal) / BLUR_DEPTH) * SHUTTER, -3, 3) * k,
-      zoom: clamp((Math.abs(this.fwd) / BLUR_DEPTH) * SHUTTER * 2, 0, 0.055) * k,
+      zoom: (clamp((Math.abs(this.fwd) / BLUR_DEPTH) * SHUTTER * 2, 0, 0.055) + this.rushBlur) * k,
     };
   }
 

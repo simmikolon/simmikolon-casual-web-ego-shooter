@@ -24,7 +24,7 @@ export function ringLights(g: Game, L: LightSet): void {
 export function flashLights(g: Game, L: LightSet): void {
   for (const f of g.flashes) {
     const k = (1 - f.t / f.life) * 2.2;
-    L.add(f.x, f.y, f.z, f.radius, f.col[0] * k, f.col[1] * k, f.col[2] * k);
+    L.add(f.x, f.y, f.z, f.radius * ((g.rules.feel && f.far) || 1), f.col[0] * k, f.col[1] * k, f.col[2] * k);
   }
 }
 

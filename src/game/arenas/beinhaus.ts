@@ -810,6 +810,8 @@ export const BEINHAUS: ArenaDef = {
   musicKey: 2,
   boss: 'DER GEBEINFÜRST',
   bossKind: 'bone',
+  // blankes Gebein in engen Gängen: hier blendet es schneller als anderswo
+  flare: 0.8,
   theme: {
     fog: [0.02, 0.048, 0.044],
     fogDensity: 0.036,

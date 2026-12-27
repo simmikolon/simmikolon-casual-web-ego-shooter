@@ -28,7 +28,14 @@ export class Picture {
     const { app } = this;
     const { audio, helm, r, settings } = app;
     r.begin();
-    const cam = this.camera();
+    const live = app.mode === 'playing' || app.mode === 'dead';
+    // was der Spieler spürt (Treffer, Rückstoß, Explosionen), rüttelt an der Kamera – im Titel und in den Menüs nicht.
+    // Der Helm bekommt die ruhige: er misst an ihr, wie sich der Kopf bewegt
+    const { feel, rules } = app.game;
+    feel.amount = settings.sliders.shake;
+    if (live) feel.update(dt);
+    const still = this.camera();
+    const cam = app.inTitle ? still : feel.view(still);
     // im Titel steht die Arena in ihrem eigenen Licht, im Spiel färbt der Blutmond mit
     const inTitle = app.inTitle;
     const theme = inTitle ? app.game.arena.def.theme : app.game.theme();
@@ -45,11 +52,12 @@ export class Picture {
     r.setScale(settings.detail ? 2 : 1);
     // (im Schub reißt das Sichtfeld kurz auf)
     const rush = app.mode === 'playing' ? app.game.dash.rush : 0;
-    r.fovY = (settings.sliders.fov * (1 + RUSH_FOV * rush * (2 - rush)) * Math.PI) / 180;
+    r.fovY = (settings.sliders.fov * (1 + RUSH_FOV * rush * (2 - rush)) * (inTitle ? 1 : feel.zoom) * Math.PI) / 180;
     helm.tanY = Math.tan(r.fovY / 2);
     helm.blurAmt = settings.sliders.blur;
-    const live = app.mode === 'playing' || app.mode === 'dead';
-    const seated = helm.update(dt, app.game, cam, worn, live);
+    helm.joltAmt = settings.sliders.shake;
+    helm.rushBlur = live ? feel.blur : 0;
+    const seated = helm.update(dt, app.game, still, worn, live);
     if (seated) audio.helm(seated > 0);
     if (helm.dirty) {
       r.setGlass(helm.glass);
@@ -70,10 +78,14 @@ export class Picture {
 
     const rage = inTitle ? 0 : clamp((app.game.heat - 0.4) / 0.6, 0, 1);
     this.rageSmooth += (rage - this.rageSmooth) * Math.min(1, dt * 4);
-    const sh = app.mode === 'playing' || app.mode === 'dead' ? app.game.shake : 0;
+    // (wo man nichts spürt, ruckelt wenigstens das Bild)
+    const sh = live && !rules.feel ? app.game.shake * settings.sliders.shake : 0;
     this.perf.gpuBegin();
     r.render(cam, theme, app.clock, {
-      hurt: inTitle ? 0 : app.game.hurtFlash,
+      hurt: inTitle ? 0 : rules.feel ? feel.hurt : app.game.hurtFlash,
+      hurtSide: feel.side,
+      low: inTitle ? 0 : feel.low,
+      pulse: feel.pulse,
       // im Schub reißen die Farbsäume kurz auf, wie im Rausch
       rage: this.rageSmooth * (app.game.overdrive > 0 ? 0.8 + 0.2 * Math.sin(app.clock * 12) : 0.75) + (app.mode === 'playing' ? 0.9 * app.game.dash.rush : 0),
       dead: app.mode === 'dead' ? Math.min(1, app.game.deadT * 1.5) : 0,

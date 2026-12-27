@@ -510,6 +510,7 @@ export class Lab {
     g.parts.burst(t.x, y, t.z, 30, col, 4, 0.8, 0.06, 2.5);
     g.flashes.push({ x: t.x, y, z: t.z, radius: 8, col, t: 0, life: 0.4, ball: 0.7 });
     g.shake = Math.min(2.2, g.shake + 0.7 / (1 + dp * 0.25));
+    g.feel.blast(t.x, t.z, 0.7);
     g.sfx.tankBreak(t.kind, 1 / (1 + dp * 0.08));
 
     if (t.kind === 0) {

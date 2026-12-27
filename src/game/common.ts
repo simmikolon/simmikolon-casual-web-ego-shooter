@@ -6,6 +6,8 @@ import { lerp } from '../core/util';
 export const PLAYER_R = 0.28;
 /** Augenhöhe des Spielers über seinen Füßen */
 export const EYE = 0.6;
+/** Unter diesem Anteil des Lebens steht es kritisch: das Herz blinkt, der Bildrand schlägt dunkelrot (feel.ts) */
+export const LOW_HP = 0.3;
 /** Im Sprung nimmt man auch eine halbe Etage: vom Markt auf die Arkaden – Spieler wie Häscher */
 export const DASH_STEP = 0.56;
 /** Wer über eine Kante tritt, fällt */

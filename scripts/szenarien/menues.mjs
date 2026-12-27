@@ -23,9 +23,9 @@ const TOD = { nochmal: [0, 166], arena: [80, 185], arenaZurueck: [0, 185], grad:
 const SEGEN = (i) => [0, 78 + 37 * i];
 const REITER = (i) => [-79 + 78 * i, 51];
 /** Zeile i des Einstellungsmenüs (ab 1): links/rechts die Pfeile, dazwischen die Leiste, links außen der Name */
-const ZEILE = (i) => ({ links: [15, 68 + (i - 1) * 16], rechts: [107, 68 + (i - 1) * 16], leiste: (k) => [25 + 45 * k, 68 + (i - 1) * 16], name: [-80, 68 + (i - 1) * 16] });
+const ZEILE = (i) => ({ links: [15, 68 + (i - 1) * 14], rechts: [107, 68 + (i - 1) * 14], leiste: (k) => [25 + 45 * k, 68 + (i - 1) * 14], name: [-80, 68 + (i - 1) * 14] });
 /** Zeilen je Seite, die Reiterleiste eingerechnet (Steuerung: Maus, Controller, Touch) */
-const SEITEN = [5, 7, 7];
+const SEITEN = [5, 8, 7];
 
 /** die Brut bleibt weg, und der Spieler hält alles aus – hier geht es um die Menüs */
 const ruhig = tu('const D = g.director; D.off = true; g.enemies.length = 0; g.pickups.length = 0; g.hp = g.maxHp;');
@@ -165,7 +165,7 @@ export default [
       auf(REITER(s)),
       auf(REITER(s)),
       ...BILD,
-      ...[1, 2, 3, 4, 5].flatMap((i) => [auf(ZEILE(i).links), auf(ZEILE(i).name), auf(ZEILE(i).rechts), ...(s === 1 && (i === 2 || i === 3) ? [auf(ZEILE(i).leiste(0)), auf(ZEILE(i).leiste(1))] : [])]),
+      ...(s === 1 ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5]).flatMap((i) => [auf(ZEILE(i).links), auf(ZEILE(i).name), auf(ZEILE(i).rechts), ...(s === 1 && i >= 2 && i <= 4 ? [auf(ZEILE(i).leiste(0)), auf(ZEILE(i).leiste(1))] : [])]),
     ]),
     auf([170, 100]),
     modus('settings'),
@@ -296,7 +296,7 @@ export default [
       modus('paused'),
       ...BILD,
       ...(art === 'klick' ? [['zeiger', ...PAUSE.einstellungen], ['zeiger', ...PAUSE.titel], ['zeiger', ...PAUSE.daneben]] : []),
-      auf(PAUSE.einstellungen), modus('settings'), auf(REITER(1)), auf(ZEILE(1).name), auf(ZEILE(6).name), modus('paused'),
+      auf(PAUSE.einstellungen), modus('settings'), auf(REITER(1)), auf(ZEILE(1).name), auf(ZEILE(7).name), modus('paused'),
       auf(PAUSE.weiter), modus('playing'), ['frames', 5, 5],
       ...halt, auf(PAUSE.daneben), modus('playing'), ['frames', 5, 5],
       tu('g.score = 55; g.time = 7.9;'),

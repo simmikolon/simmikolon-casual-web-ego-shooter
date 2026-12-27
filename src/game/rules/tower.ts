@@ -132,6 +132,10 @@ export class TowerRules extends Rules {
     return false;
   }
 
+  override get feel(): boolean {
+    return false;
+  }
+
   override get perks(): readonly PerkId[] {
     return TOWER_PERKS;
   }

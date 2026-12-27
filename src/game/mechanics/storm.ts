@@ -369,6 +369,7 @@ export class Storm {
     this.sheet(clamp(1.5 - dp * 0.05, 0.55, 1.4), Math.atan2(b.z - g.z, b.x - g.x), 0, 0);
     g.flashes.push({ x: b.x, y: b.y + 1.2, z: b.z, radius: 15, col: bc, t: 0, life: 0.42, ball: 0 });
     g.shake = Math.min(2.5, g.shake + 1.5 / (1 + dp * 0.3));
+    g.feel.blast(b.x, b.z, 1);
     if (dp < 7) g.screenFlash = Math.max(g.screenFlash, 0.2 * (1 - dp / 7));
     const vol = clamp(1 - dp / 28, 0.1, 1);
     g.sfx.strike(vol);
