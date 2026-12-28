@@ -20,6 +20,9 @@ const RIM_NEAR = 0.25,
 /** ... und zwischen diesen Helligkeiten geht der eine in den anderen über */
 const DUSK = 0.7,
   DAY = 1.2;
+/** Glutlicht zählt nicht als Tag: ist es so rot (Anteil, um den Blau hinter Rot zurückbleibt), bleibt der Saum hell – Orange auf Orange trennt sonst nichts */
+const EMBER = 0.45,
+  BLAZE = 0.75;
 
 /**
  * Hebt das Licht l auf einem Monster an (an Ort und Stelle) und sagt, wie stark sein Saum ist (> 0 hell, < 0 dunkel).
@@ -29,7 +32,8 @@ export function standOut(l: [number, number, number], dist: number, show: number
   if (show <= 0) return 0;
   const far = clamp((dist - NEAR) / (FAR - NEAR), 0, 1);
   const y = 0.3 * l[0] + 0.59 * l[1] + 0.11 * l[2];
+  const hot = clamp(((l[0] - l[2]) / Math.max(l[0], 1e-3) - EMBER) / (BLAZE - EMBER), 0, 1);
   const up = Math.max(0, FLOOR - y) * far * show;
   for (let i = 0; i < 3; i++) l[i] += up;
-  return lerp(RIM_LIGHT, RIM_DARK, clamp((y - DUSK) / (DAY - DUSK), 0, 1)) * lerp(RIM_NEAR, 1, far) * show;
+  return lerp(RIM_LIGHT, RIM_DARK, clamp((y - DUSK) / (DAY - DUSK), 0, 1) * (1 - hot)) * lerp(RIM_NEAR, 1, far) * show;
 }

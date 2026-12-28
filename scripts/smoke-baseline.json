@@ -344,7 +344,7 @@
         "pickups": 1,
         "boss": false
       },
-      "bild": "3d0cbe2d7db3f0c5"
+      "bild": "6110c763f1424ba0"
     },
     "bild-turm3": {
       "stand": {
@@ -607,7 +607,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "921eaf58adbeb2ea"
+      "bild": "07d097daddb17648"
     },
     "zoo-ghul": {
       "stand": {
@@ -837,7 +837,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "642cc9c50343dcdc"
+      "bild": "13f82ab397fd23e6"
     },
     "zoo-rippenmaul": {
       "stand": {
@@ -883,7 +883,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "8ff6e5712199037d"
+      "bild": "2d787e9006c1b2e9"
     },
     "zoo-speier": {
       "stand": {
@@ -975,7 +975,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "e1e4cd856afed879"
+      "bild": "9552c21dc3523484"
     }
   }
 }

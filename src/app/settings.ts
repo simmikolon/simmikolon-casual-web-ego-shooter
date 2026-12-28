@@ -19,6 +19,8 @@ export class Settings {
   showFps: boolean;
   /** Helm-Visier */
   visor: boolean;
+  /** Gegnerkontrast: Saum und Mindestlicht auf den Monstern (siehe game/draw/kontrast.ts) */
+  contrast: boolean;
 
   constructor(
     private readonly input: Input,
@@ -59,11 +61,12 @@ export class Settings {
     this.showFps = params.has('fps') ? params.get('fps') !== '0' : store.get('fps', 0) !== 0;
     // Helm-Visier (Einstellung; ?visier bzw. ?visier=0 erzwingt es für Bilder)
     this.visor = params.has('visier') ? params.get('visier') !== '0' : store.get('visier', 0) !== 0;
+    this.contrast = store.get('kontrast', 1) !== 0;
   }
 
   /** Stand aller Schalter des Einstellungsmenüs */
   flags(): Record<FlagId, boolean> {
-    return { auto: this.autoFire, detail: this.detail, visor: this.visor, fps: this.showFps, ...this.fx };
+    return { auto: this.autoFire, detail: this.detail, visor: this.visor, fps: this.showFps, contrast: this.contrast, ...this.fx };
   }
 
   /** Setzt einen Schieberegler (gerundet auf seine Schrittweite, in seinen Grenzen), merkt ihn und gibt ihn an die Eingabe weiter. */
@@ -93,6 +96,10 @@ export class Settings {
     } else if (row === 'detail') {
       this.detail = !this.detail;
       store.set('res', this.detail ? 2 : 1);
+      this.audio.click();
+    } else if (row === 'contrast') {
+      this.contrast = !this.contrast;
+      store.set('kontrast', this.contrast ? 1 : 0);
       this.audio.click();
     } else if (row === 'fps') {
       this.showFps = !this.showFps;

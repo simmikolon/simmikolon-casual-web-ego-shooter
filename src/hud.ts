@@ -65,12 +65,12 @@ export const SLIDERS: Record<SliderId, { min: number; max: number; step: number;
 
 /** Schalter des Einstellungsmenüs (an/aus) */
 /** detail: Auflösung der Welt – an = HIGH (480p, Standard), aus = LOW (240p) */
-export type FlagId = 'auto' | 'detail' | 'visor' | 'fps' | 'curve' | 'lines' | 'bloom' | 'fringe' | 'grain' | 'vignette';
+export type FlagId = 'auto' | 'detail' | 'visor' | 'fps' | 'curve' | 'lines' | 'bloom' | 'fringe' | 'grain' | 'vignette' | 'contrast';
 
 /**
  * Zeilen des Einstellungsmenüs: die erste ist immer die Reiterleiste der Seiten, die letzte „Zurück“.
  * Steuerung: die Steuerungsart, darunter ihre Regler, dann Auto-Feuer. Bild: Detail (Auflösung), Sichtfeld,
- * Bewegungsunschärfe, Wackeln, Blut, Helm-Visier, Bildzeit-Anzeige. Shader: was beim Nachbearbeiten des Bildes an ist.
+ * Bewegungsunschärfe, Wackeln, Blut, Helm-Visier, Bildzeit-Anzeige. Shader: was beim Nachbearbeiten des Bildes an ist, und der Gegnerkontrast.
  */
 export type SetRow = 'page' | 'dev' | SliderId | FlagId | 'back';
 const DEV_ROWS: readonly (readonly SliderId[])[] = [['sens'], ['padLook', 'padDead'], ['touchLook', 'touchMove']];
@@ -79,7 +79,7 @@ export const settingRows = (page: number, dev: number): SetRow[] =>
     ? ['page', 'dev', ...DEV_ROWS[dev], 'auto', 'back']
     : page === PAGE_VIEW
       ? ['page', 'detail', 'fov', 'blur', 'shake', 'gore', 'visor', 'fps', 'back']
-      : ['page', 'curve', 'lines', 'bloom', 'fringe', 'grain', 'vignette', 'back'];
+      : ['page', 'curve', 'lines', 'bloom', 'fringe', 'grain', 'vignette', 'contrast', 'back'];
 /** so viele Zeilen stehen unter der Reiterleiste höchstens – danach richtet sich die Karte mit der Erklärung, damit sie nicht springt */
 const SET_MAX_ROWS = Math.max(...[0, 1, 2].flatMap((p) => [0, 1, 2].map((d) => settingRows(p, d).length - 1)));
 const isSlider = (row: SetRow): row is SliderId => row in SLIDERS;
@@ -680,6 +680,7 @@ const SET_NAMES: Record<Exclude<SetRow, 'back'>, string> = {
   fringe: 'FARBSÄUME',
   grain: 'KÖRNUNG',
   vignette: 'VIGNETTE',
+  contrast: 'GEGNERKONTRAST',
 };
 
 /** Erklärung zur markierten Zeile: höchstens zwei Zeilen */
@@ -731,6 +732,8 @@ function settingHelp(row: SetRow, ui: Ui): string[] {
       return ['FEINES RAUSCHEN ÜBER DEM GANZEN', 'BILD, WIE AUF ALTEM FILM'];
     case 'vignette':
       return ['DUNKLE ECKEN UND RÄNDER:', 'SIE LENKEN DEN BLICK IN DIE MITTE'];
+    case 'contrast':
+      return ['SAUM UM DEN UMRISS UND MEHR LICHT:', 'GEGNER HEBEN SICH VOM HINTERGRUND AB'];
     case 'back':
       return ['ALLES WIRD IM BROWSER GEMERKT', ui.setFrom === 'paused' ? 'ES GEHT WEITER, WO DU AUFGEHÖRT HAST' : 'ZURÜCK INS HAUPTMENÜ'];
   }

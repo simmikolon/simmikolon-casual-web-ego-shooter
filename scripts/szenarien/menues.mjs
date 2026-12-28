@@ -25,7 +25,7 @@ const REITER = (i) => [-79 + 78 * i, 51];
 /** Zeile i des Einstellungsmenüs (ab 1): links/rechts die Pfeile, dazwischen die Leiste, links außen der Name */
 const ZEILE = (i) => ({ links: [15, 68 + (i - 1) * 13], rechts: [107, 68 + (i - 1) * 13], leiste: (k) => [25 + 45 * k, 68 + (i - 1) * 13], name: [-80, 68 + (i - 1) * 13] });
 /** Zeilen je Seite, die Reiterleiste eingerechnet (Steuerung: Maus, Controller, Touch) */
-const SEITEN = [5, 9, 8];
+const SEITEN = [5, 9, 9];
 
 /** die Brut bleibt weg, und der Spieler hält alles aus – hier geht es um die Menüs */
 const ruhig = tu('const D = g.director; D.off = true; g.enemies.length = 0; g.pickups.length = 0; g.hp = g.maxHp;');
@@ -165,12 +165,12 @@ export default [
       auf(REITER(s)),
       auf(REITER(s)),
       ...BILD,
-      ...(s === 1 ? [1, 2, 3, 4, 5, 6, 7] : [1, 2, 3, 4, 5, 6]).flatMap((i) => [auf(ZEILE(i).links), auf(ZEILE(i).name), auf(ZEILE(i).rechts), ...(s === 1 && i >= 2 && i <= 5 ? [auf(ZEILE(i).leiste(0)), ...(i === 5 ? [merkt('blut', '0')] : []), auf(ZEILE(i).leiste(1))] : [])]),
+      ...[1, 2, 3, 4, 5, 6, 7].flatMap((i) => [auf(ZEILE(i).links), auf(ZEILE(i).name), auf(ZEILE(i).rechts), ...(s === 1 && i >= 2 && i <= 5 ? [auf(ZEILE(i).leiste(0)), ...(i === 5 ? [merkt('blut', '0')] : []), auf(ZEILE(i).leiste(1))] : [])]),
     ]),
     auf([170, 100]),
     modus('settings'),
     ...(art === 'klick' ? [['zeiger', ...ZEILE(2).name], ['zeiger', ...REITER(0)], ['zeiger', 170, 100], ...BILD, ['klick', 0, 20, 'right'], modus('title'), auf(TITEL.einstellungen)] : []),
-    auf(ZEILE(7).name),
+    auf(ZEILE(8).name),
     modus('title'),
     // kein Klick in den Menüs darf die Maus einfangen
     ist("h.did('fang') === 0"),
