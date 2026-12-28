@@ -5,7 +5,7 @@ import type { Kit } from '../audio';
 
 const midi = (n: number): number => 440 * Math.pow(2, (n - 69) / 12);
 /** Die Pfeifen, eine je Stufe: ein offener Mollklang, tief genug, um im Getümmel nicht zu nerven */
-const PIPES = [50, 57, 62] as const;
+const PIPES = [50, 57, 62, 65] as const;
 
 type Kern = 'leer' | 'arc' | 'blast' | 'plasma' | 'saw' | 'burn' | 'lead';
 
@@ -65,7 +65,7 @@ export function shot(k: Kit, kern: Kern, stufe: number, stream: boolean, first: 
       // trocken und hart: Knall, Schlag, und das Schloss klappert hinterher (viele je Sekunde, darum jeder kurz)
       burst('highpass', 2600 * p, 0.7, t, 0.018, 0.34, out);
       burst('lowpass', 2500 * p, 0.8, t, 0.07, 0.5, out, 420);
-      tone('sine', (stufe === 3 ? 176 : 158) * p, 52, t, 0.08, 0.5, out);
+      tone('sine', (stufe > 2 ? 176 : 158) * p, 52, t, 0.08, 0.5, out);
       burst('bandpass', 4300 * p, 5, t + 0.03, 0.014, 0.1, out);
       if (first) pipes(k, stufe, 0.6);
       break;
@@ -142,6 +142,24 @@ export function turn({ t, out, tone, burst }: Kit, stufe: number, master: boolea
   burst('bandpass', 2300, 3, t + 0.3, 0.04, 0.34, out);
   tone('sine', 196, 194, t + 0.3, 1.3, 0.3, out, 0.002);
   tone('sine', 542, 540, t + 0.3, 0.8, 0.1, out, 0.002);
-  const chord = master ? [50, 57, 62, 66, 69] : [50, 57, 62, 65].slice(0, stufe + 1);
+  const chord = master ? [50, 57, 62, 66, 69] : [50, 57, 62, 65, 69].slice(0, stufe + 1);
   chord.forEach((n, i) => tone('triangle', midi(n + 12), midi(n + 12), t + 0.32 + i * 0.05, 0.7, 0.13, out, 0.02));
+}
+
+/** Sie erwacht: Das Glas springt, und dann ruft das Tier in ihr – der Hirsch röhrt aus der Tiefe herauf, der Stier brüllt */
+export function wake({ t, out, tone, burst }: Kit, kern: Kern): void {
+  burst('highpass', 5200, 0.8, t, 0.05, 0.4, out);
+  [96, 101, 93, 98].forEach((n, i) => tone('sine', midi(n), midi(n) * 0.99, t + 0.02 + i * 0.045, 0.2, 0.07, out, 0.001));
+  const s = t + 0.35;
+  if (kern === 'arc') {
+    tone('sawtooth', 130, 330, s, 0.5, 0.1, out, 0.08);
+    tone('sawtooth', 330, 210, s + 0.48, 0.75, 0.1, out, 0.02);
+    tone('triangle', 260, 420, s + 0.48, 0.6, 0.12, out, 0.04);
+    burst('bandpass', 700, 1.2, s, 1, 0.14, out, 1300);
+  } else {
+    tone('sawtooth', 62, 104, s, 0.4, 0.2, out, 0.06);
+    tone('sawtooth', 104, 58, s + 0.38, 0.9, 0.2, out, 0.02);
+    tone('square', 52, 41, s + 0.1, 1.1, 0.07, out, 0.08);
+    burst('lowpass', 520, 1.4, s, 1.15, 0.4, out, 190);
+  }
 }

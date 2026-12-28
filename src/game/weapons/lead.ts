@@ -1,8 +1,9 @@
 // Der Kern BLEI im Relikt (relic.ts): Kugeln statt Zauberei. Jede ist schwach, aber sie trifft sofort und genau dorthin, wohin man zielt,
 // auch weit weg – und es kommen viele. Hier steht, was nur er hat:
 //
-//   Tempo      ein Lauf hämmert, zwei hämmern im Wechsel, und das Bündel aus dreien muss erst in Fahrt kommen (spin)
+//   Tempo      ein Lauf hämmert, zwei hämmern im Wechsel, und das Bündel aus dreien (erwacht aus vieren) muss erst in Fahrt kommen (spin)
 //   Leuchtspur jede Kugel zieht ein Band aus Licht, jede vierte ein langes, das noch einen Augenblick in der Luft steht
+//   Hornstoß   ist der Stier erwacht (Stufe IV), stößt jede lange durch die ganze Reihe und wirft zurück, wen sie trifft
 //   Querschläger   was an der Mauer landet, springt oft weiter und steigt in den Himmel; das sieht und hört man nur, Schaden macht es keinen
 //   Hülsen     fliegen heraus und bleiben liegen (casings.ts)
 //
@@ -16,8 +17,11 @@ import { Casings } from './casings';
 import { IMPACT } from './gun';
 
 /** Pause zwischen zwei Kugeln (s) je Stufe, und so viel vom Schaden trägt dann jede */
-const PACE = [0.108, 0.076, 0.054] as const,
-  SHARE = [1, 0.84, 0.74] as const;
+const PACE = [0.108, 0.076, 0.054, 0.048] as const,
+  SHARE = [1, 0.84, 0.74, 0.7] as const;
+/** Der Hornstoß: so viel mehr Schaden, so viel mehr Wucht */
+const GORE = 1.5,
+  GORE_KICK = 2.4;
 /** Das Bündel: mit dieser Pause fängt es an, so lange (s) braucht es bis zur vollen Fahrt und wieder zurück */
 const SLOW = 0.13,
   SPIN_UP = 0.6,
@@ -57,13 +61,13 @@ export class Lead {
 
   /** Pause bis zur nächsten Kugel (s) */
   pace(stufe: number): number {
-    return stufe < 3 ? PACE[stufe - 1] : SLOW + (PACE[2] - SLOW) * this.spin;
+    return stufe < 3 ? PACE[stufe - 1] : SLOW + (PACE[stufe - 1] - SLOW) * this.spin;
   }
 
   /** `on`: er schießt gerade damit */
   update(dt: number, on: boolean, stufe: number): void {
-    if (on && stufe === 3 && this.spin < 0.05) this.g.sfx.play(spinUp);
-    this.spin = clamp(this.spin + (on && stufe === 3 ? dt / SPIN_UP : -dt / SPIN_DOWN), 0, 1);
+    if (on && stufe > 2 && this.spin < 0.05) this.g.sfx.play(spinUp);
+    this.spin = clamp(this.spin + (on && stufe > 2 ? dt / SPIN_UP : -dt / SPIN_DOWN), 0, 1);
     const before = this.turned;
     this.turned += dt * SPIN_RATE * this.spin;
     // (läuft es aus, rastet es mit einem Lauf genau oben ein: Schief stehen geblieben sähe es verbogen aus)
@@ -79,16 +83,17 @@ export class Lead {
     this.cases.update(dt);
   }
 
-  /** Eine Kugel in Richtung a. `through`: sie durchschlägt die ganze Reihe; sonst auf der dritten Stufe noch einen dahinter */
+  /** Eine Kugel in Richtung a. `through`: sie durchschlägt die ganze Reihe; sonst ab der dritten Stufe noch einen dahinter */
   bullet(a: number, muzzle: V3, dmg: number, stufe: number, through: boolean, col: RGB): Enemy | null {
     const { g } = this;
     const off = rand(-1, 1) * (SPREAD + SPREAD_HOT * this.hot);
-    const hit = g.gun.ray(a + off, col, null, muzzle, through || stufe === 3, dmg * SHARE[stufe - 1], 40, 0.35, IMPACT, through);
+    const long = ++this.count % LONG === 0,
+      gore = long && stufe > 3;
+    const hit = g.gun.ray(a + off, col, null, muzzle, through || stufe > 2, dmg * SHARE[stufe - 1] * (gore ? GORE : 1), 40, gore ? GORE_KICK : 0.35, IMPACT, through || gore);
     const t = g.tracers[g.tracers.length - 1];
-    const long = ++this.count % LONG === 0;
     t.band = long ? 2 : 1;
     t.life = (long ? 0.34 : 0.13) + Math.hypot(t.bx - t.ax, t.bz - t.az) * 0.004;
-    t.w = through ? 0.04 : 0.03;
+    t.w = gore ? 0.06 : through ? 0.04 : 0.03;
     if (!hit && Math.random() < BOUNCE) this.bounce(t.bx, t.by, t.bz, Math.cos(a + off), Math.sin(a + off), col);
     return hit;
   }
@@ -114,7 +119,7 @@ export class Lead {
 
   /** Eine Hülse springt heraus: rechts aus der rechten, links aus der linken. Das Bündel wirft so viele, dass man nur jede zweite sieht. */
   eject(side: 0 | 1 | -1, stufe: number): void {
-    if (stufe === 3 && this.count & 1) return;
+    if (stufe > 2 && this.count & 1) return;
     this.cases.eject([side * 12.5 + (side < 0 ? -3 : 3), side ? -11 : -10.5, 46], 'small', side < 0 ? -1.3 : 1.3);
   }
 }

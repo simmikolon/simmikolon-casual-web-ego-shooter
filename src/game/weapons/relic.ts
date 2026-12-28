@@ -1,7 +1,8 @@
 // Das Relikt: die eine Waffe, die der Spieler in den Arenen trägt und die mit ihm wächst (gezeichnet in art/waffen/relikt.ts, im
 // Bild in hud/relic.ts). Vier Dinge formen sie, und jedes hat seine eigene Quelle:
 //
-//   Kills    lassen sie wachsen, in drei Stufen: Mit jeder bekommt sie eine Mündung mehr, und aus jeder fliegt etwas (SIDE)
+//   Kills    lassen sie wachsen, in drei Stufen: Mit jeder bekommt sie eine Mündung mehr, und aus jeder fliegt etwas (SIDE). Danach
+//            erwacht sie (Stufe IV) – sobald ein Kern in ihr steckt, in dem ein Tier schläft: Blitz oder Blei (hoechste)
 //   Kerne    vom Altar geben ihr einen anderen Kopf (Schuss: CAST unten). Einer bleibt drin, bis man ihn tauscht; derselbe noch
 //            einmal macht ihn stärker
 //   Segen    bauen sie aus: Der passende vollendet den Kern (MASTER), der Zwilling legt eine zweite in die linke Hand
@@ -15,7 +16,7 @@
 // und Stufe nichts.
 //
 // Von außen: die Regeln rufen update, falls und present, Game open und take, die Wahl am Altar choose.
-import { type Gestalt, MAGAZIN, type Stufe } from '../../art/waffen/relikt';
+import { fasst, type Gestalt, hoechste, type Stufe } from '../../art/waffen/relikt';
 import { angDiff, clamp, rand } from '../../core/util';
 import type { RGB } from '../../gfx/renderer';
 import * as klang from '../../klang/relikt';
@@ -26,6 +27,7 @@ import type { Enemy, V3 } from '../entities';
 import type { Game } from '../game';
 import { IMPACT } from './gun';
 import { Lead, POWDER } from './lead';
+import { Orbs } from './orbs';
 
 /** Diese Kerne passen hinein */
 export type RelicCore = Extract<CoreKind, 'arc' | 'blast' | 'plasma' | 'saw' | 'burn' | 'lead'>;
@@ -52,7 +54,7 @@ export const TIP: Record<RelicCore, string> = {
   lead: 'MG: SCHNELL, GENAU, WEIT',
 };
 /** Die Stufe, wie sie überall steht. Ein verstärkter Kern trägt stattdessen ein Plus (strength), sonst verwechselte man beide. */
-export const ROMAN = ['', 'I', 'II', 'III'] as const;
+export const ROMAN = ['', 'I', 'II', 'III', 'IV'] as const;
 export const strength = (level: number): string => (level > 1 ? ' ' + '+'.repeat(Math.min(3, level - 1)) : '');
 
 type Kern = RelicCore | 'leer';
@@ -90,7 +92,7 @@ const SIDE: Record<'blast' | 'plasma' | 'saw', { fan: readonly (readonly number[
 };
 /** So viel mehr Schaden macht jede Stufe (ohne Kern, und Blitz und Feuer), jede Verstärkung des Kerns, das schwere Kaliber (das dafür bremst) */
 const GROWN = [1, 1.22, 1.42] as const,
-  GROWN_SELF = [1, 1.12, 1.26] as const,
+  GROWN_SELF = [1, 1.12, 1.26, 1.26] as const,
   BOOST = 0.18,
   HEAVY = 1.35,
   HEAVY_PACE = 1.12;
@@ -99,16 +101,22 @@ const TWO = 0.76,
   TWO_LEAST = 0.24;
 /** Die Orgelpfeifen der Stufen II und III: in diesen Winkeln fliegen die kleinen Geschosse neben dem Schuss */
 const PIPES: readonly (readonly number[])[] = [[], [-0.1, 0.1], [-0.3, -0.2, -0.1, 0.1, 0.2, 0.3]];
+/** Kugelblitz: so viel vom Schaden eines Schusses macht er mit jedem Zucken */
+const ORB = 0.2;
 const PIPE_DMG = 0.6,
   PIPE_REACH = 12;
 /** Feuerstoß: Reichweite und halber Winkel je Stufe */
 const FIRE_REACH = [5.6, 6.2, 6.8] as const,
   FIRE_FAN = [0.22, 0.34, 0.48] as const;
 
-/** So viele Kills (Kleinvieh zählt halb, Große mehr) braucht sie von I nach II und von II nach III */
-const GROW = [45, 110] as const;
+/**
+ * So viele Kills (Kleinvieh zählt halb, Große mehr) braucht sie von I nach II, von II nach III und bis sie erwacht. Im Klosterhof ist das
+ * in der zweiten, der vierten und der sechsten Welle.
+ */
+const GROW = [45, 110, 200] as const;
 /** Laden (s) je Stufe – und mit zweien, wo die andere solange weiterschießt; ist der Vorrat leer, dauert es so viel länger */
-const LOAD = [0.95, 1.05, 1.15, 1.3] as const,
+const LOAD = [0.95, 1.05, 1.15, 1.15] as const,
+  LOAD_TWO = 1.3,
   LOAD_POOR = 1.8;
 /** Augenblicke darin (0..1): das neue Magazin gleitet hinein, es rastet ein */
 export const LOAD_IN = 0.52,
@@ -144,7 +152,8 @@ export interface Piece {
 }
 
 export class Relic {
-  stufe: Stufe = 1;
+  /** So weit haben die Kills sie gebracht (1..4). Was man davon sieht, hängt am Kern: stufe */
+  wuchs: Stufe = 1;
   /** Kills auf dem Weg zur nächsten Stufe */
   private grown = 0;
   /** 1..3: so oft hat derselbe Kern sie schon verstärkt */
@@ -179,15 +188,33 @@ export class Relic {
   private turnOf = 0;
   /** was nur der Kern Blei hat: Tempo, Leuchtspuren, Hülsen */
   readonly lead: Lead;
+  /** ... und was nur der erwachte Blitz hat */
+  readonly orbs: Orbs;
 
   constructor(private readonly g: Game) {
     this.lead = new Lead(g);
+    this.orbs = new Orbs(g);
   }
 
   // ---------------------------------------------------------------- Was sie gerade ist
 
   get kern(): Kern {
     return (this.g.core as RelicCore | null) ?? 'leer';
+  }
+
+  /** Die Stufe, auf der sie aussieht und schießt: Nur mit einem Kern, in dem ein Tier schläft, geht es über die dritte hinaus */
+  get stufe(): Stufe {
+    return Math.min(this.wuchs, this.top) as Stufe;
+  }
+
+  /** So weit kann sie mit diesem Kern wachsen */
+  get top(): Stufe {
+    return hoechste(this.kern);
+  }
+
+  /** Erwacht sie, wenn dieser Kern hineinkommt? */
+  wakes(kind: CoreKind): boolean {
+    return Math.min(this.wuchs, hoechste(kind as RelicCore)) > Math.max(3, this.stufe);
   }
 
   get master(): boolean {
@@ -202,7 +229,7 @@ export class Relic {
 
   /** Mehr geht nicht: ganz gewachsen und vollendet */
   get full(): boolean {
-    return this.stufe === 3 && this.master;
+    return this.stufe > 2 && this.master;
   }
 
   /**
@@ -232,12 +259,12 @@ export class Relic {
 
   /** 0..1: so weit ist es zur nächsten Stufe */
   get growth(): number {
-    return this.stufe === 3 ? 1 : this.grown / GROW[this.stufe - 1];
+    return this.wuchs >= this.top ? 1 : this.grown / GROW[this.wuchs - 1];
   }
 
   /** So viele Schuss passen in eine */
   get size(): number {
-    return MAGAZIN[this.kern][this.dual ? 3 : this.stufe - 1];
+    return fasst(this.kern, this.stufe, this.dual);
   }
 
   /** Schuss in beiden zusammen, und im Vorrat */
@@ -268,9 +295,10 @@ export class Relic {
     return this.kern === 'burn' ? FIRE_REACH[this.stufe - 1] * 0.92 : null;
   }
 
-  /** So sähe sie aus – jetzt, oder mit dieser Stufe und diesem Kern (dann kann hud/relic.ts sie schon zeichnen) */
-  look(stufe = this.stufe, kern = this.kern): Gestalt[] {
+  /** So sähe sie aus – jetzt, oder mit diesem Kern und so weit gewachsen (dann kann hud/relic.ts sie schon zeichnen) */
+  look(kern = this.kern, wuchs: number = this.wuchs): Gestalt[] {
     const { perks } = this.g;
+    const stufe = Math.min(wuchs, hoechste(kern)) as Stufe;
     const meister = kern !== 'leer' && perks[MASTER[kern].perk] > 0;
     return perks.twin > 0 && kern !== 'plasma' ? [{ stufe, kern, seite: 1, meister }, { stufe, kern, seite: -1, meister }] : [{ stufe, kern, seite: 0, meister }];
   }
@@ -313,6 +341,7 @@ export class Relic {
       w.kick = Math.max(0, w.kick - dt * (6 + w.kick * 8));
     }
     this.lead.settle(dt);
+    this.orbs.update(dt);
     if (this.g.dead) this.offer = null;
   }
 
@@ -357,7 +386,7 @@ export class Relic {
   }
 
   private fill(w: Piece, dt: number): void {
-    const time = (this.dual ? LOAD[3] : LOAD[this.stufe - 1]) * (w.poor ? LOAD_POOR : 1);
+    const time = (this.dual ? LOAD_TWO : LOAD[this.stufe - 1]) * (w.poor ? LOAD_POOR : 1);
     const p = w.load;
     w.load += (dt * paceAt(this.g.level)) / time;
     if (p < LOAD_IN && w.load >= LOAD_IN) this.clack(1);
@@ -403,38 +432,43 @@ export class Relic {
     g.sfx.play(klang.turn, this.stufe, this.master);
   }
 
-  /** Sie ist gewachsen, und das soll keiner übersehen: Eine Druckwelle macht Platz (sie tut nichts, sie stößt nur), und die Bühne gehört ihr */
+  /** Sie ist gewachsen oder erwacht, und das soll keiner übersehen: Eine Druckwelle macht Platz (sie tut nichts, sie stößt nur), und die Bühne gehört ihr */
   private celebrate(): void {
     const { g } = this;
     const col = this.color;
     this.grew = false;
     this.shape(true);
-    const what: Record<Kern, readonly [string, string]> = {
+    const awake = this.stufe > 3;
+    const what: Record<Kern, readonly string[]> = {
       leer: ['ZWEI PFEIFEN SCHIESSEN MIT', 'SECHS PFEIFEN, UND SIE DURCHSCHLÄGT'],
-      arc: ['ZWEI BLITZE AUF EINMAL', 'DREI BLITZE AUF EINMAL'],
+      arc: ['ZWEI BLITZE AUF EINMAL', 'DREI BLITZE AUF EINMAL', 'DER HIRSCH WIRFT KUGELBLITZE'],
       blast: ['ZWEI ROHRE, ZWEI EXPLOSIONEN', 'DREI ROHRE, DREI EXPLOSIONEN'],
       plasma: ['ZWEI LÄUFE, ZWEI BOLZEN', 'DREI LÄUFE, DREI BOLZEN'],
       saw: ['ZWEI BLÄTTER AUF EINMAL', 'DREI BLÄTTER AUF EINMAL'],
       burn: ['ZWEI DÜSEN, BREITERE FLAMME', 'DREI DÜSEN, EINE WAND AUS FEUER'],
-      lead: ['ZWEI LÄUFE, DOPPELTER HAGEL', 'DREI LÄUFE, DIE SICH DREHEN'],
+      lead: ['ZWEI LÄUFE, DOPPELTER HAGEL', 'DREI LÄUFE, DIE SICH DREHEN', 'DER STIER STÖSST DURCH DIE REIHE'],
     };
-    g.notes.stage('STUFE ' + ROMAN[this.stufe], 2.8, { look: 'glow', col, over: 'DEIN RELIKT WÄCHST', sub: what[this.kern][this.stufe - 2], subCol: col, slight: true });
-    g.discharge.shock(5.5, 0, 8, col, 40);
+    g.notes.stage('STUFE ' + ROMAN[this.stufe], 2.8, { look: 'glow', col, over: awake ? 'DEIN RELIKT ERWACHT' : 'DEIN RELIKT WÄCHST', sub: what[this.kern][this.stufe - 2], subCol: col, slight: true });
+    g.discharge.shock(awake ? 7 : 5.5, 0, 8, col, 40);
+    if (awake) g.sfx.play(klang.wake, this.kern);
     g.iframes = Math.max(g.iframes, TURN_GROW);
     g.screenFlash = Math.max(g.screenFlash, 0.2);
   }
 
   /** Eine Stufe höher */
   private grow(): void {
-    this.stufe++;
+    const before = this.stufe;
+    this.wuchs++;
     this.grown = 0;
     this.log.grew.push(Math.round(this.g.time));
-    this.grew = true;
+    this.grew = this.stufe > before;
+    // (sie könnte erwachen, aber in diesem Kern schläft nichts)
+    if (!this.grew) this.g.notes.tick('BLITZ ODER BLEI WECKT DEIN RELIKT', this.color, 3.2);
   }
 
   /** Zum Testen: gleich so weit gewachsen */
   growTo(n: number): void {
-    this.stufe = clamp(Math.floor(n), 1, 3) as Stufe;
+    this.wuchs = clamp(Math.floor(n), 1, 4) as Stufe;
   }
 
   // ---------------------------------------------------------------- Beute
@@ -442,10 +476,10 @@ export class Relic {
   /** Der Spieler hat einen erlegt: Sie wächst, und Ampullen fallen */
   falls(e: Enemy): void {
     const { type, def, mark } = e;
-    if (this.stufe < 3) {
+    if (this.wuchs < 4) {
       const leaves = Math.floor(this.growth * 8);
       this.grown += (type === 'lord' ? 12 : type === 'brute' || type === 'flayer' || type === 'maw' ? 3 : def.minor ? 0.5 : 1) * (mark ? 2 : 1);
-      if (this.grown >= GROW[this.stufe - 1]) this.grow();
+      if (this.grown >= GROW[this.wuchs - 1]) this.grow();
       else if (Math.floor(this.growth * 8) > leaves) this.leaf = 0;
     }
     // (Grabräuber und die Stufe der Schwierigkeit zählen auch hier; ist der Vorrat voll, bleibt liegen, was schon liegt)
@@ -499,6 +533,9 @@ export class Relic {
     if (own && this.boost < 3 && Math.random() < 0.75) pool.unshift(own);
     // (den ersten darf man sich nicht entgehen lassen: Beim ersten Mal liegt Blei immer dabei, links oder rechts)
     if (!own && !this.log.picks.length) pool.splice(Math.random() < 0.5 ? 0 : 1, 0, ...pool.splice(pool.indexOf('lead'), 1));
+    // (könnte sie erwachen, nur nicht mit dem Kern, der darin steckt? Dann ist einer dabei, der sie weckt)
+    const wake = pool.findIndex((k) => this.wakes(k));
+    if (wake > 1) pool.splice(1, 0, ...pool.splice(wake, 1));
     const two = g.onlyCore ? [g.onlyCore as RelicCore] : pool.slice(0, 2);
     const ay = g.arena.baseAt(al.x, al.z);
     // (dem Segen gegenüber, auf zwei Seiten)
@@ -543,6 +580,7 @@ export class Relic {
   /** Ein Kern kommt hinein (gerufen, ehe Game ihn setzt) */
   loads(kind: CoreKind): void {
     this.boost = this.would(kind);
+    if (this.wakes(kind)) this.grew = true;
   }
 
   /** Vollendet dieser Segen, was er in der Hand hat? Der Name der Form, sonst null. */
@@ -594,7 +632,7 @@ export class Relic {
     const col = this.color;
     if (kern === 'leer') {
       const dmg = base * GROWN[n - 1];
-      const hit = g.gun.ray(a, col, null, muzzle, n === 3, dmg);
+      const hit = g.gun.ray(a, col, null, muzzle, n > 2, dmg);
       // (wen der Schuss selbst trifft, den lassen die kleinen aus: So bleibt er für einen allein, was er ist, und räumt daneben auf)
       g.gun.spare = hit;
       for (const da of PIPES[n - 1]) g.gun.ray(a + da, col, null, muzzle, false, PIPE_DMG * (g.perks.heavy ? HEAVY : 1), PIPE_REACH);
@@ -604,7 +642,11 @@ export class Relic {
       const lat = n === 2 ? (w.shots & 1 ? 0.045 : -0.045) : 0;
       this.lead.bullet(g.yaw, [muzzle[0] + lat, muzzle[1], muzzle[2]], base, n, master, col);
       this.lead.eject(w.side, n);
-    } else if (kern === 'arc') this.lightning(a, muzzle, base * GROWN_SELF[n - 1], w, stream);
+    } else if (kern === 'arc') {
+      this.lightning(a, muzzle, base * GROWN_SELF[n - 1], w, stream);
+      // (auch der Dauerstrahl wirft ihn, und er ist dann so stark wie aus einem einzelnen Schuss)
+      if (n > 3 && this.orbs.charge >= 1) this.orbs.launch(a, muzzle, (base / (master ? c.masterDmg : c.dmg)) * c.dmg * ORB, col);
+    }
     else if (kern === 'burn') this.flame(a, muzzle, base * GROWN_SELF[n - 1], n, lv, stream);
     else {
       // (vollendet hat jede Mündung des Plasmas zwei Läufe: noch ein Bolzen mehr)
@@ -647,7 +689,8 @@ export class Relic {
    * (Der Dauerstrahl springt nur bei jedem dritten Tick, dafür dreifach: sonst sähe man vor lauter Blitzen nichts.)
    */
   private lightning(a: number, muzzle: V3, dmg: number, w: Piece, stream: boolean): void {
-    const { g, master, level: lv, stufe: n } = this;
+    const { g, master, level: lv, stufe } = this;
+    const n = Math.min(stufe, 3);
     const col = this.color;
     const leap = !stream || w.shots % 3 === 0;
     const range = stream ? 14 : 40;

@@ -334,11 +334,13 @@ export class ArenaRules extends Rules {
   }
 
   override lights(L: LightSet, time: number): void {
+    this.relic?.orbs.lights(L);
     this.portal.lights(L, time);
   }
 
   override draw(r: Renderer, time: number, rx: number, rz: number, cam: Camera): void {
     this.relic?.lead.cases.draw(r, rx, rz);
+    this.relic?.orbs.draw(r, cam, rx, rz);
     this.portal.draw(r, cam, time);
   }
 

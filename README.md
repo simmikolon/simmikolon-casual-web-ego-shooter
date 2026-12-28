@@ -406,16 +406,21 @@ es alle Arenen; Plan und Zahlen stehen in [`docs/waffensystem.md`](docs/waffensy
 `?waffen=alt` in jeder Arena um.
 
 - **Kills lassen sie wachsen**, von I über II nach III (nach 45 Kills, dann nach 110 weiteren). Mit jeder Stufe bekommt sie eine Mündung
-  mehr, und aus jeder fliegt etwas: zwei, dann drei Bolzen, Blitze, Blätter oder Explosionen. Den Weg dorthin zeigen die drei Felder über
+  mehr, und aus jeder fliegt etwas: zwei, dann drei Bolzen, Blitze, Blätter oder Explosionen. Den Weg dorthin zeigen die Felder über
   der Munition und die Rosette am Ende der Waffe. Ist es so weit, glüht sie weiß, und eine Druckwelle hält die Brut auf Abstand.
+- **Zuletzt erwacht sie** (Stufe IV, nach 200 weiteren Kills, meist in Welle 6): Das Glas springt, und davor sitzt der Schädel eines Tiers.
+  Größer wird sie dabei nicht. Das gibt es bisher mit zwei Kernen. `BLITZ` weckt den **Hirsch**: Aus seinem Geweih fliegt alle zwei Sekunden
+  ein Kugelblitz, der über den Köpfen schwebt und nach allen zuckt, die darunter stehen. `BLEI` weckt den **Stier**: vier Läufe, und jede
+  vierte Kugel stößt durch die ganze Reihe und wirft zurück, wen sie trifft. Mit jedem anderen Kern bleibt es bei Stufe III; dann liegt am
+  Altar immer einer der beiden, und beim Tausch erwacht sie sofort.
 - **Kerne formen sie um.** Nach jeder Welle kreisen zwei über dem Altar (die ersten beiden schon in Welle 1), einen darf man nehmen. Er
   bleibt, bis man ihn tauscht; derselbe noch einmal macht ihn stärker. Wer keinen will, bekommt volle Magazine.
 - **Segen bauen sie aus.** Bei jeder zweiten Wahl ist einer eigens für sie dabei: zuerst der `ZWILLING`, sobald sie auf Stufe II ist, dann
   der, der ihren Kern vollendet. Der Zwilling legt eine zweite in die linke Hand, für den Rest der Partie; nur Plasma fügt beide zu einer
-  zusammen. Kein Segen steht zweimal hintereinander zur Wahl. Ist sie auf Stufe III und vollendet, bleiben `KERNSCHMIED` und
+  zusammen. Kein Segen steht zweimal hintereinander zur Wahl. Ist sie ab Stufe III vollendet, bleiben `KERNSCHMIED` und
   `SCHWERES KALIBER` weg; den Zwilling gibt es noch, solange man ihn nicht hat.
 - **Magazin und Vorrat** begrenzen sie. Die Ampullen im Magazin sind die Schüsse; neue lassen Gegner fallen. Das MG hat stattdessen einen Gurt
-  aus Patronen, 45 bis 110 Schuss. Ist alles leer, sammelt sie sich langsam selbst ein halbes Magazin. Solange man lädt, kühlt der Rausch
+  aus Patronen, 45 bis 130 Schuss. Ist alles leer, sammelt sie sich langsam selbst ein halbes Magazin. Solange man lädt, kühlt der Rausch
   nicht ab.
 - **Der Rausch** (`HEISS` x2, `GLÜHEND!` x4, `ÜBERLADEN!!` x6) lässt sie schneller schießen und laden. Ab x4 ist die Entladung bereit.
 
@@ -2279,7 +2284,7 @@ src/
     waffen/        was der Spieler im Turm in Händen hält: bank.ts (Zeichner), fleisch.ts und hand.ts (Hände), waffe.ts
                    (Bewegungen), feuer.ts (Mündungsfeuer, Rauch, Hülse), adler.ts und adler-ablauf.ts (die Pistole),
                    adler-doppel.ts und wespe-doppel.ts (mit einer in jeder Hand; was sie teilen: doppel.ts), munition.ts (was man aufhebt);
-                   und im Klosterhof: relikt.ts (das Relikt, in Lagen), relikt-teile.ts, relikt-koepfe.ts, relikt-vorrat.ts;
+                   und im Klosterhof: relikt.ts (das Relikt, in Lagen), relikt-teile.ts, relikt-koepfe.ts, relikt-erweckt.ts (Stufe IV), relikt-vorrat.ts;
                    schubarm.ts (der Arm, mit dem man rammt)
     tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (abtei.ts: der Klosterhof; krypta.ts und koenige.ts: die Glutkrypta; beinhaus.ts und ossuar.ts: das Beinhaus; turm.ts, verwaltung.ts, forum.ts, erdgeschoss.ts: der Büroturm),
                    Geteiltes in common.ts, die Kachelnummern in ids.ts
@@ -2313,7 +2318,7 @@ src/
                    als game.gun, game.arms …): gun.ts (MG und Uzis: Abzug, Schuss, Auto-Feuer),
                    arms.ts (Sonderwaffen: Auslegen, Aufnehmen, Flinte, Kettensäge), missiles.ts
                    (Granaten, Plasmabolzen, Raketen), discharge.ts (Entladung und Schockwelle);
-                   im Klosterhof relic.ts (das Relikt: Stufen, Kerne, Magazin, Schuss) und lead.ts (sein MG: Leuchtspuren, Hülsen);
+                   im Klosterhof relic.ts (das Relikt: Stufen, Kerne, Magazin, Schuss), lead.ts (sein MG: Leuchtspuren, Hülsen) und orbs.ts (sein Kugelblitz auf Stufe IV);
                    im Turm arsenal.ts (alles zusammen), shot.ts (ein Schuss: Kern und Kernkraft, die alle seine Kugeln teilen), pistol.ts, shotgun.ts und smg.ts (je eine Waffe), piece.ts (eine in einer Hand, wenn es zwei gibt), belt.ts (welche in der Hand liegt, Wechsel), blow.ts
                    (Zuschlagen), ammo.ts (Vorrat, was Gegner fallen lassen, was am Boden liegt) und casings.ts (leere
                    Hülsen und Magazine, in der Luft und am Boden)
@@ -2744,7 +2749,7 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
   `launcher`, `plasma`, `rocket`); mit `?bot` und `?zoo` ist sie gleich in der
   Hand. `&waffe=aus`: es kommen keine Sonderwaffen
 - `?waffen=neu` – in jeder Arena [das Relikt](#das-relikt-probe-im-klosterhof), `?waffen=alt` in keiner; ohne den Schalter hat es nur der
-  Klosterhof. Ausprobieren lässt es sich auch ohne Bot: `&wuchs=3` (so weit gewachsen), `&kern=arc` (`arc`, `blast`, `plasma`, `saw`, `lead`,
+  Klosterhof. Ausprobieren lässt es sich auch ohne Bot: `&wuchs=4` (so weit gewachsen, bis 4), `&kern=arc` (`arc`, `blast`, `plasma`, `saw`, `lead`,
   `burn`) und `&perk=twin,calm`. `&waffe=` gilt nur mit dem alten Arsenal
 - `?zoo` – stellt alle Monster und jede Beute nebeneinander auf (`?zoo=neu`: Häscher, Schemen,
   Unke, Glöckner, der Marodeur mit seinen beiden Flaschenteufeln und der Langfinger; `?zoo=grauen`: Wiedergänger – einer

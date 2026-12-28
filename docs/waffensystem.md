@@ -12,6 +12,7 @@ Vier Dinge formen das Relikt, und jedes hat seine eigene Quelle:
 | | Quelle | bewirkt | hält |
 | --- | --- | --- | --- |
 | Stufe I – III | Kills (45, dann 110) | je Stufe **eine Mündung mehr**, und aus jeder fliegt etwas | die ganze Partie |
+| Stufe IV | 200 weitere Kills, und der Kern ist Blitz oder Blei | **es erwacht:** ein Tier und ein Schuss, den sonst nichts hat | solange der Kern steckt |
 | Form | Kern vom Altar | anderer Kopf, andere Farbe, anderer Schuss | bis man ihn tauscht |
 | Ausbau | Segen | Schaden, Tempo; der passende **vollendet** den Kern, der Zwilling legt eine zweite in die Linke | die ganze Partie |
 | Glut | Rausch | schießt und lädt schneller | bis man abkühlt |
@@ -36,13 +37,21 @@ Vier Dinge formen das Relikt, und jedes hat seine eigene Quelle:
 - **Wachsen:** Die Stufe zählt man an den Mündungen ab, im Bild wie beim Schuss, mit jedem Kern und auch beim Zwilling. Auf einen allein wird
   das Relikt so nur mäßig stärker, auf Gruppen deutlich. Der Augenblick selbst gehört ihm: Es hebt sich, glüht weiß, eine Druckwelle ohne
   Schaden macht Platz. Die Stufe steht dauerhaft in der Anzeige; ein verstärkter Kern trägt dort ein Plus, keine römische Zahl.
+- **Erwachen (Stufe IV):** Leib, Hand und Magazin bleiben, wie sie auf Stufe III sind, und die Waffe nimmt nicht mehr Platz im Bild ein. Neu
+  sind das gesprungene Glas und davor der Schädel eines Tiers, in jedem Kern ein anderes. Die Belohnung ist vor allem das Aussehen: Die Wellen
+  gehen damit nur 5 bis 10 % schneller.
+  - **Blitz ist der Hirsch.** Aus dem Geweih fliegt alle zwei Sekunden ein Kugelblitz mit, steigt über die Köpfe, wird langsam, wo jemand
+    steht, und zuckt nach den zwei nächsten. Bis der nächste nachgewachsen ist, ist die Mitte des Geweihs leer.
+  - **Blei ist der Stier.** Vier Läufe drehen sich zwischen den Hörnern. Jede vierte Kugel, die mit dem langen Band, stößt durch die ganze
+    Reihe und wirft zurück.
+  - Die Kills zählen mit jedem Kern. Steckt am Ende der falsche darin, bleibt es Stufe III, und jeder Altar bietet einen an, der es weckt.
 - **Segen:** Nur bei jeder zweiten Wahl ist einer eigens für die Waffe dabei, zuerst der Zwilling (ab Stufe II), dann der, der den Kern
   vollendet. Einer gehört wie immer zum Schub, der Rest ist Zufall, und keiner kommt zweimal hintereinander. Auf der Karte steht, was
-  daraus würde. **Ist sie voll** (Stufe III und vollendet), stehen Kernschmied und Schweres Kaliber nicht mehr zur Wahl.
+  daraus würde. **Ist sie voll** (ab Stufe III und vollendet), stehen Kernschmied und Schweres Kaliber nicht mehr zur Wahl.
 - **Der Zwilling bleibt,** egal welcher Kern danach kommt. Nur Plasma fügt die beiden zu einer zusammen; tauscht man es, sind es
   wieder zwei. Das Verschmelzen sieht man, und Karte und Altar sagen es dazu. Das bleibt so: Es bringt Abwechslung ins Arsenal.
 - **Munition:** Ampullen im Magazin, die man leuchten sieht, beim MG ein Gurt. Wer schnell schießt, hat große Magazine (Plasma 24 bis 34,
-  Blei 45 bis 110). Nachladen kostet eine gute Sekunde. Vorrat lassen Gegner fallen, und der Altar füllt nach jeder Welle auf. Ist alles
+  Blei 45 bis 130). Nachladen kostet eine gute Sekunde. Vorrat lassen Gegner fallen, und der Altar füllt nach jeder Welle auf. Ist alles
   leer, sammelt sich das Relikt langsam selbst ein halbes Magazin.
 - **Der Arm beim Schub:** Nach vorn rammt man mit dem linken Unterarm, und man sieht ihn. Rammbock, Glutsprung und Schutzsiegel verändern ihn.
   Zur Seite und nach hinten bleibt er weg.
@@ -54,9 +63,9 @@ ein Ghul nie auf einen Schuss.
 
 | Klosterhof, Autopilot, Kampfzeit je Welle 1 – 8 in s | alt | Relikt |
 | --- | --- | --- |
-| schwacher Schütze | 49 62 61 146 75 58 80 204 | 49 61 66 100 71 59 85 154 |
-| starker Schütze | 36 47 46 58 59 53 69 93 | 39 50 57 74 66 56 79 120 |
-| Schaden je Minute, schwach und stark | 53, 16 | 35, 18 |
+| schwacher Schütze | 49 62 61 146 75 58 80 204 | 49 61 64 91 73 62 85 157 |
+| starker Schütze | 36 47 46 58 59 53 69 93 | 38 51 56 68 65 57 76 121 |
+| Schaden je Minute, schwach und stark | 53, 16 | 36, 19 |
 
 (12 bis 34 Partien, Schwierigkeit Pilger; der Autopilot wählt Kerne und Segen blind)
 
@@ -79,8 +88,9 @@ Zuerst trug man im Klosterhof die drei Waffen des Turms, mit Rausch und Kernen. 
 | | |
 | --- | --- |
 | Regeln, Schuss, Zahlen | `src/game/weapons/relic.ts` (`CAST`, `SIDE`, `GROWN`, `GROW`, `LOAD`, `RESERVE`, `VIAL`) |
-| das MG: Takt, Drehen, Leuchtspuren, Querschläger, Hülsen | `src/game/weapons/lead.ts` (`PACE`, `SHARE`, `SPIN_UP`, `BOUNCE`, `LONG`) |
-| Zeichnung | `src/art/waffen/relikt.ts` (alles zusammen, Magazingrößen), `relikt-teile.ts` (Leib, Hände), `relikt-koepfe.ts` (Köpfe) |
+| das MG: Takt, Drehen, Leuchtspuren, Querschläger, Hülsen | `src/game/weapons/lead.ts` (`PACE`, `SHARE`, `SPIN_UP`, `BOUNCE`, `LONG`, `GORE`) |
+| der Kugelblitz | `src/game/weapons/orbs.ts` (`REGROW`, `SPEED`, `LIFE`, `BEAT`), sein Schaden `ORB` in `relic.ts` |
+| Zeichnung | `src/art/waffen/relikt.ts` (alles zusammen, Magazingrößen), `relikt-teile.ts` (Leib, Hände), `relikt-koepfe.ts` (Köpfe), `relikt-erweckt.ts` (Stufe IV) |
 | Vorrat an Bildern | `src/art/waffen/relikt-vorrat.ts`, gezeichnet von einem Worker (`relikt-gehilfe.ts`): jede Gestalt erst, wenn sie gebraucht wird |
 | im Bild, Anzeige, Karten am Altar | `src/hud/relic.ts` |
 | Arm beim Schub | `src/art/waffen/schubarm.ts` (Zeichnung), `src/hud/schubarm.ts` (Bewegung) |
@@ -96,12 +106,9 @@ Gezeichnet ist jede Gestalt in Lagen (Magazin, Ampullen, Kopf, Leib, Rosette, Gl
 2. **Alle Arenen:** Schalter umlegen, abstimmen (`npm run balance`, schwacher und starker Schütze, gegen `?waffen=alt`), dann das Alte
    löschen: MG, Uzis, Sonderwaffen, `art/arsenal.ts`, `art/uzi.ts`, `hud/arsenal.ts`, der Schalter `?waffen`. Szenarien und Grundlinie des
    Rauchtests nachziehen.
-3. **Stufe IV, „Erweckt“:** eine letzte Stufe, auf der das Relikt lebendig wird. Der Entwurf für zwei Kerne ist gezeichnet
-   (`art/waffen/relikt-erweckt.ts`), im Spiel ist er noch nicht. Leib, Hand und Magazin bleiben, wie sie auf Stufe III sind, und die Waffe
-   nimmt nicht mehr Platz im Bild ein. Neu sind das gesprungene Glas und davor der Schädel eines Tiers, in jedem Kern ein anderes: Blitz ist
-   der Hirsch mit einem Kugelblitz im Geweih, Blei der Stier mit vier Läufen zwischen den Hörnern. Ein größerer erster Entwurf (Rippen wie
-   Flügel, das Magazin als Strahlenkranz) war dem Nutzer zu viel. Offen sind die übrigen Tiere, der Zwilling, die Regeln (wann sie erwacht,
-   wie stark sie dann ist) und der Kern mit seinem passenden Segen auf dieser Stufe.
+3. **Die übrigen Tiere:** Spreng, Plasma, Säge und Brand haben noch keine Stufe IV. Jedes braucht einen Schädel und einen Schuss, den sonst
+   nichts hat (`TIERE` in `art/waffen/relikt-erweckt.ts`; alles Übrige richtet sich danach). Größer darf die Waffe dabei nicht werden: Ein
+   erster Entwurf (Rippen wie Flügel, das Magazin als Strahlenkranz) war dem Nutzer zu viel.
 4. **Weitere Kerne:** Frost, Geister, Sog und Splitter gibt es noch nicht als Kopf. Jeder braucht eine Zeichnung, einen Schuss und einen
    Segen, der ihn vollendet.
 5. **Arenen mit eigenem Kern**, etwa Frost nur in der Frostwarte.

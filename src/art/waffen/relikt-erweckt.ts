@@ -1,72 +1,19 @@
-// ENTWURF, noch nicht im Spiel: die vierte Stufe des Relikts. Es erwacht.
+// Die vierte Stufe des Relikts: Es erwacht.
 //
-// Bis zur dritten Stufe bekommt es mit jeder eine Mündung mehr und wird größer. Auf der vierten bleibt der Leib, wie er ist, und die Waffe so
+// Bis zur dritten bekommt es mit jeder Stufe eine Mündung mehr und wird größer. Auf der vierten bleibt der Leib, wie er ist, und die Waffe so
 // breit, wie sie war: Der Spieler soll sehen, was vor ihm steht. Neu ist nur, dass sie lebt. Das Glas der Kammer ist gesprungen, und davor
-// sitzt der Schädel eines Tiers und sieht ihn an. In jedem Kern erwacht ein anderes:
-//   - Blitz: der Hirsch. Zwischen den Stangen seines Geweihs steht ein Kugelblitz
+// sitzt der Schädel eines Tiers und sieht ihn an. In jedem Kern erwacht ein anderes (TIERE):
+//   - Blitz: der Hirsch. Zwischen den Stangen seines Geweihs steht ein Kugelblitz, und den wirft er (game/weapons/orbs.ts)
 //   - Blei: der Stier. Zwischen seinen Hörnern drehen sich vier Läufe
+// Die übrigen Kerne haben noch keins. Mit ihnen bleibt sie auf der dritten Stufe.
 //
 // (Ein erster Entwurf hatte Rippen wie Flügel und das Magazin als Strahlenkranz um die Waffe. Das war zu viel und verdeckte die Gegner.)
-//
-// Dieselben Lagen wie sonst (relikt.ts), damit das Spiel sie bewegen kann, ohne neu zu zeichnen.
-import { type Col, EMI, hex } from '../../gfx/pix';
+import { hex } from '../../gfx/pix';
 import { add, mix, mul, noise, norm, sub, type V3 } from '../puppe';
-import { at, Bank, type Bild, mitKorn, type Ort } from './bank';
+import { at, type Bank, type Ort } from './bank';
 import { EISEN, MESSING } from './faust';
-import { type Gestalt, inBild, type Lagen, type Leib, leib, LEIB, loese, magazinLagen, mittig, PLATZ } from './relikt';
-import { drehlauf } from './relikt-koepfe';
-import { amGriff, anStange, BLATT, DUNKEL, GLAS, KNOCHEN, LICHT, type Licht } from './relikt-teile';
-
-/** Der Leib der dritten Stufe, die Kammer etwas kürzer: Davor braucht der Schädel Platz */
-const D: Leib = { ...LEIB[3], l: 11.6, rippen: [2.6, 4.9, 7.2, 9.5], riss: true };
-/** ... und etwas flacher gehalten, damit unter dem Fadenkreuz so viel frei bleibt wie bisher */
-const Q: [V3, number] = [PLATZ[3][0], 8.8];
-
-export const zeichneErweckt = (g: Gestalt): Lagen => mitKorn(1, () => zerlegt(g));
-
-function zerlegt(g: Gestalt): Lagen {
-  const c = LICHT[g.kern],
-    q = mittig(...Q),
-    blei = g.kern === 'lead';
-  const bank = (): Bank => {
-    const b = new Bank(1);
-    b.schein = { at: at(q, [0, D.h + 2.6, D.l * 0.55]), r: 3 + D.r, farbe: c[2] };
-    return b;
-  };
-  const vorn = (leer: boolean): Bild => {
-    const b = bank();
-    leib(b, q, c, D, 1, g.meister);
-    amGriff(b, q, 1);
-    anStange(b, q, 13.4, D.w, leer);
-    tier(b, q, c, D.l + 0.6, 2.7, blei ? 0.62 : 0.64, blei ? STIER : HIRSCH);
-    return b.zeichne();
-  };
-  const ganz = vorn(false),
-    frei = vorn(true);
-  loese(frei, BLATT, 8, c, () => DUNKEL[BLATT]);
-  loese(frei, GLAS, 1, c, (ton) => c[ton]);
-  const heller: Licht = [c[1], c[2], c[3], (0xffffff | EMI) as Col];
-  let vor: V3[] = [];
-  const kopf = Array.from({ length: blei ? 4 : 3 }, (_, bild) => {
-    const b = bank();
-    // (der Kugelblitz leuchtet das Geweih an)
-    if (!blei) b.schein = { at: at(q, [0, 8, D.l + 2]), r: 5, farbe: c[2] };
-    if (blei) hoerner(b, q, D.l);
-    const m = blei ? drehlauf(b, q, { c, z0: D.l + 0.4, k: 1.05, stufe: 3, meister: false, bild }, 4, 2) : geweih(b, q, c, D.l, bild);
-    if (!bild) vor = m;
-    return b.zeichne();
-  });
-  return {
-    blatt: loese(ganz, BLATT, 8, c, () => DUNKEL[BLATT]),
-    glut: loese(ganz, GLAS, 1, heller, (ton) => c[ton])[0],
-    leib: ganz,
-    frei,
-    ...magazinLagen(g, D, q, bank),
-    kopf,
-    muendungen: vor.map((p) => inBild(q, p)),
-    kammer: inBild(q, [0, D.h, D.l * 0.5]),
-  };
-}
+import { drehlauf, type Kern, type Kopf } from './relikt-koepfe';
+import { KNOCHEN, type Licht, STAHL } from './relikt-teile';
 
 // ---------------------------------------------------------------- Der Schädel
 
@@ -86,7 +33,26 @@ const STIER: Tier = {
   auge: [1.95, 3.25, 1.2, 1],
   nase: [1.3, -0.2, 0.75],
 };
-function tier(b: Bank, q: Ort, c: Licht, z: number, y: number, g: number, { quer, auge: [ax, ay, aw, ah], nase: [no, nu, nx] }: Tier): void {
+/** Welches Tier in welchem Kern erwacht */
+export const TIERE: Partial<Record<Kern, Tier>> = { arc: HIRSCH, lead: STIER };
+
+/** Der Schädel, vor der Kammer, die bis `z` reicht; `k` ist die Größe des Kopfs wie sonst (relikt.ts) */
+export function tierSchaedel(b: Bank, q: Ort, kern: Kern, c: Licht, z: number, k: number): void {
+  const g = k * 0.57;
+  schaedel(b, q, c, z + 0.6, k * 2.45, g, TIERE[kern]!);
+}
+/** ... und was darüber hinausragt. Liefert die Mündungen wie setze (relikt-koepfe.ts) */
+export function tierKopf(b: Bank, q: Ort, kern: Kern, d: Kopf): V3[] {
+  // (gezeichnet ist beides für k = 1,1)
+  const klein: Kopf = { ...d, k: d.k / 1.1, z0: d.z0 + 0.4 };
+  if (kern === 'arc') return geweih(b, q, klein);
+  hoerner(b, q, klein);
+  return drehlauf(b, q, { ...klein, z0: klein.z0 + 0.4, k: klein.k * 1.05 }, 4, 2);
+}
+/** Blitz: drei mit dem ganzen Kugelblitz, dann dieselben drei, solange er nachwächst. Blei: vier bis zum nächsten Lauf */
+export const tierBilder = (kern: Kern): number => (kern === 'arc' ? 6 : 4);
+
+function schaedel(b: Bank, q: Ort, c: Licht, z: number, y: number, g: number, { quer, auge: [ax, ay, aw, ah], nase: [no, nu, nx] }: Tier): void {
   const loch = hex('#0f0a12');
   const k = b.teil(q, KNOCHEN, { group: 48, kalt: true, tex: (s) => {
     const X = Math.abs(s.x) / g,
@@ -111,8 +77,8 @@ function tier(b: Bank, q: Ort, c: Licht, z: number, y: number, g: number, { quer
 
 // ---------------------------------------------------------------- Hörner und Geweih
 
-/** Eine Stange aus Knochen: ein Zug von Punkten, zur Spitze hin dünner; am Ende leuchtet sie */
-function zug(b: Bank, k: number, hell: number, p: V3[], r: number): void {
+/** Eine Stange aus Knochen: ein Zug von Punkten, zur Spitze hin dünner; ihre letzten `lang` Glieder sind aus etwas anderem (Licht, Stahl) */
+function zug(b: Bank, k: number, ende: number, p: V3[], r: number, lang = 2): void {
   const n = 6 * (p.length - 1);
   const s = (t: number): V3 => {
     // (Catmull-Rom: weich durch alle Punkte)
@@ -124,7 +90,7 @@ function zug(b: Bank, k: number, hell: number, p: V3[], r: number): void {
   };
   for (let i = 0; i < n; i++) {
     const [t0, t1] = [i / n, (i + 1) / n];
-    b.rohr(i >= n - 2 ? hell : k, s(t0), s(Math.min(1, t1 + 0.1 / n)), r * (1 - t0 * 0.86), r * (1 - t1 * 0.86), 10);
+    b.rohr(i >= n - lang ? ende : k, s(t0), s(Math.min(1, t1 + 0.1 / n)), r * (1 - t0 * 0.86), r * (1 - t1 * 0.86), 10);
   }
 }
 const zack = (b: Bank, hell: number, matt: number, a: V3, e: V3, n: number, w: number, r: number, samen: number): void => {
@@ -138,36 +104,48 @@ const zack = (b: Bank, hell: number, matt: number, a: V3, e: V3, n: number, w: n
     p = v;
   }
 };
-/** Die Hörner des Stiers: kurz und dick, mit Messing beschlagen */
-function hoerner(b: Bank, q: Ort, z0: number): void {
+/** Die Hörner des Stiers: kurz und dick, mit Messing beschlagen. Vollendet sind ihre Spitzen Klingen aus Stahl */
+function hoerner(b: Bank, q: Ort, { z0, k: g, meister }: Kopf): void {
   const kn = b.teil(q, KNOCHEN, { group: 46 }),
-    m = b.teil(q, MESSING, { group: 47 });
+    m = b.teil(q, MESSING, { group: 47 }),
+    st = b.teil(q, STAHL, { group: 48, kalt: true });
   for (const s of [-1, 1]) {
-    const p = (x: number, y: number, z: number): V3 => [s * x, y, z0 + z];
-    zug(b, kn, kn, [p(1.6, 5.8, 1), p(4.5, 5.6, 1.2), p(6.8, 6.5, 1.8), p(7.3, 8.9, 2.6)], 1.08);
-    b.rohr(m, p(2.4, 5.77, 1), p(3.2, 5.7, 1.05), 1.2, 1.17, 12);
+    const p = (x: number, y: number, z: number): V3 => [s * x * g, y * g, z0 + z * g];
+    zug(b, kn, meister ? st : kn, [p(1.6, 5.8, 1), p(4.5, 5.6, 1.2), p(6.8, 6.5, 1.8), meister ? p(7.7, 9.6, 2.8) : p(7.3, 8.9, 2.6)], 1.08 * g, meister ? 9 : 2);
+    b.rohr(m, p(2.4, 5.77, 1), p(3.2, 5.7, 1.05), 1.2 * g, 1.17 * g, 12);
+    if (meister) b.rohr(m, p(5, 5.68, 1.3), p(5.6, 5.86, 1.44), 0.98 * g, 0.94 * g, 12);
   }
 }
-/** Das Geweih: je Seite eine Stange mit vier Enden; zwischen ihnen springt es über, in der Mitte steht der Kugelblitz */
-function geweih(b: Bank, q: Ort, c: Licht, z0: number, bild: number): V3[] {
+/**
+ * Das Geweih: je Seite eine Stange mit drei Enden; zwischen ihnen springt es über, in der Mitte steht der Kugelblitz. Vollendet hat es je
+ * Seite ein Ende mehr, und die Funken laufen auch außen herum.
+ */
+function geweih(b: Bank, q: Ort, { c, z0, k: g, meister, bild }: Kopf): V3[] {
   const kn = b.teil(q, KNOCHEN, { group: 40 }),
     hell = b.teil(q, EISEN, { group: 90, tex: () => c[3] }),
     matt = b.teil(q, EISEN, { group: 92, tex: () => c[2] }),
     m = b.teil(q, MESSING, { group: 42 });
+  const M: V3 = [0, 8.5 * g, z0 + 3 * g],
+    R = (bild > 2 ? 0.45 : 0.85) * g;
+  // (er leuchtet das Geweih an)
+  b.schein = { at: at(q, [0, 8 * g, z0 + 2 * g]), r: 5 * g, farbe: c[2] };
   const enden: V3[][] = [];
   for (const s of [-1, 1]) {
-    const p = (x: number, y: number, z: number): V3 => [s * x, y, z0 + z];
-    zug(b, kn, hell, [p(0.9, 6.7, 1), p(3.5, 7, 1.3), p(6.6, 6.6, 1.8), p(8.9, 9.3, 3)], 0.92);
+    const p = (x: number, y: number, z: number): V3 => [s * x * g, y * g, z0 + z * g];
+    const spitze = p(8.9, 9.3, 3);
+    zug(b, kn, hell, [p(0.9, 6.7, 1), p(3.5, 7, 1.3), p(6.6, 6.6, 1.8), spitze], 0.92 * g);
     const e: V3[] = [p(3.3, 9, 2.2), p(6, 9.9, 2.8)];
-    zug(b, kn, hell, [p(2.4, 6.9, 1.2), p(2.7, 7.9, 1.6), e[0]], 0.62);
-    zug(b, kn, hell, [p(4.9, 6.8, 1.5), p(5.3, 8.5, 2.1), e[1]], 0.66);
-    b.rohr(m, p(1.35, 6.8, 1), p(2.05, 6.88, 1.1), 1.04, 1.01, 12);
+    zug(b, kn, hell, [p(2.4, 6.9, 1.2), p(2.7, 7.9, 1.6), e[0]], 0.62 * g);
+    zug(b, kn, hell, [p(4.9, 6.8, 1.5), p(5.3, 8.5, 2.1), e[1]], 0.66 * g);
+    if (meister) {
+      zug(b, kn, hell, [p(6.6, 6.7, 1.8), p(8.6, 6.1, 2), p(10.4, 6.9, 2.4)], 0.6 * g);
+      e.push(spitze);
+    }
+    b.rohr(m, p(1.35, 6.8, 1), p(2.05, 6.88, 1.1), 1.04 * g, 1.01 * g, 12);
     enden.push(e);
   }
-  const M: V3 = [0, 8.5, z0 + 3],
-    R = 0.85;
   const kugel = b.teil(q, EISEN, { group: 91, tex: (s) => c[Math.hypot(s.x - M[0], s.y - M[1]) < R * (0.62 + 0.2 * noise(Math.floor(s.x * 3), bild)) ? 3 : 2] });
   for (let i = -4; i < 4; i++) b.rohr(kugel, [M[0], M[1], M[2] + (i / 4) * R], [M[0], M[1], M[2] + ((i + 1) / 4) * R], Math.sqrt(Math.max(0.02, 1 - (i / 4) ** 2)) * R, Math.sqrt(Math.max(0.02, 1 - ((i + 1) / 4) ** 2)) * R, 14);
-  enden.forEach((e, s) => e.forEach((p, i) => zack(b, hell, matt, p, add(M, mul(norm(sub(p, M)), R)), 4, 1.3, 0.11, bild * 11 + s * 5 + i)));
+  enden.forEach((e, s) => e.forEach((p, i) => zack(b, hell, matt, p, i > 1 ? e[1] : add(M, mul(norm(sub(p, M)), R)), 4, 1.3 * g, 0.11, bild * 11 + s * 5 + i)));
   return [M];
 }
