@@ -2,6 +2,7 @@
 import type { ArenaDef, FixedLight, LightDef, PropDef } from '../arena-def';
 import { CEIL_H, type CellType, LINTEL, type Seg, h2 } from '../arena';
 import { T } from '../../art/tiles/ids';
+import { UNLOCK_WAVE } from '../data/waves';
 import type { RGB } from '../../gfx/renderer';
 import { AMBER, CYAN, GHOST, LIME, MAGENTA, VIOLET, torch } from './common';
 
@@ -598,6 +599,8 @@ export const GRUFT: ArenaDef = {
   name: 'DER KLOSTERHOF',
   where: 'IM KLOSTERHOF',
   unlockWave: 0,
+  // (zum Einstieg kürzer: mit dem zweiten Fürsten ist sie bezwungen, und die Glutkrypta steht offen)
+  waves: UNLOCK_WAVE,
   cells: CELLS,
   map: MAP,
   heights: HEIGHTS,

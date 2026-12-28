@@ -311,6 +311,8 @@ export interface ArenaDef {
    * freigeschaltet wird (0 = von Anfang an offen).
    */
   unlockWave: number;
+  /** So viele Wellen hat sie, dann ist sie bezwungen – fehlt die Angabe, sind es WAVES (data/waves.ts) */
+  waves?: number;
   /** Zeilen von Nord nach Süd. Legende siehe CELLS (und `cells`). */
   map: string[];
   /**

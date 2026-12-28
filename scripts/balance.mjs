@@ -1,6 +1,7 @@
 // Balance-Messung: der Autopilot spielt in jeder Arena viele Partien im Zeitraffer (?sim, mit echtem Zufall). Heraus
-// kommt je Arena, wie viele Wellen er schafft, wie oft er vor dem Ende der achten stirbt (die muss man schaffen, um
-// die nächste Arena zu öffnen), wie lange er lebt und woran er Leben verliert.
+// kommt je Arena, wie viele Wellen er schafft, wie oft er sie bezwingt (alle Wellen, dann ist die Partie vorbei), wie oft er
+// vor dem Ende der achten stirbt (die muss man schaffen, um die nächste Arena zu öffnen), wie lange er lebt und woran er
+// Leben verliert.
 //
 //   npm run balance                       alle Arenen, schwacher Schütze
 //   npm run balance -- beinhaus labor     nur diese Arenen
@@ -9,9 +10,10 @@
 //   npm run balance -- --gegen=<commit>   dazu dasselbe auf einem alten Git-Stand, mit dem Unterschied
 //   npm run balance -- --mit='kern=frost&perk=vamp'   weitere Schalter der Adresse; sie gehen dem Schützen vor
 //
-// Die beiden Schützen sind geeicht. Der schwache (Pilger, höchstens 25 Minuten) stirbt oft genug, dass man
-// Unterschiede sieht – mit turn=1.6&noise=0.3 kommt er fast überall durch. Der starke (Templer, höchstens 25 Minuten)
-// zeigt, was spät im Spiel geschieht.
+// Die beiden Schützen sind geeicht. Der schwache (Pilger, höchstens 30 Minuten) stirbt oft genug, dass man
+// Unterschiede sieht – mit turn=1.6&noise=0.3 kommt er fast überall durch. Der starke (Templer, höchstens 30 Minuten)
+// zeigt, was in den letzten Wellen geschieht. (Alte Stände, deren Arenen kein Ende haben, spielen bis zu dieser Frist weiter:
+// ihre Zeiten und Wellen sind dann nicht zu vergleichen.)
 //
 // Hinter ± steht der Standardfehler. Ein Unterschied unter dem Doppelten davon kann Zufall sein: dann mehr Partien
 // spielen. Der Bot ist kein Mensch – was er nicht kann (Deckung suchen, Muster lernen), misst er auch nicht.
@@ -43,7 +45,7 @@ if (odd.length) {
 }
 const arenas = wanted.length ? wanted : ALL;
 const n = Math.max(2, Number(opt('n') ?? 24));
-const shooter = args.includes('--stark') ? 'stufe=templer&simmax=1500' : 'stufe=pilger&turn=1.2&noise=0.45&simmax=1500';
+const shooter = args.includes('--stark') ? 'stufe=templer&simmax=1800' : 'stufe=pilger&turn=1.2&noise=0.45&simmax=1800';
 // (bei doppelten Schaltern gilt der erste)
 const query = [opt('mit'), shooter].filter(Boolean).join('&');
 
@@ -82,7 +84,7 @@ const play = async (stand, arena, k) => {
       if (!t) continue;
       const hurt = (line.match(/ schaden=(\S+)/)?.[1] ?? '').split(',').map((p) => p.split(':'));
       const waves = line.match(/ geschafft=(\d+)/);
-      stand.runs[arena].push({ t: Number(t[1]), waves: waves ? Number(waves[1]) : null, miss: waves ? Number(waves[1]) < GOAL : Number(t[1]) < GOAL_OLD, kills: Number(line.match(/ kills=(\d+)/)?.[1] ?? 0), hurt: hurt.filter((p) => p.length === 2) });
+      stand.runs[arena].push({ t: Number(t[1]), waves: waves ? Number(waves[1]) : null, won: / bezwungen /.test(line), miss: waves ? Number(waves[1]) < GOAL : Number(t[1]) < GOAL_OLD, kills: Number(line.match(/ kills=(\d+)/)?.[1] ?? 0), hurt: hurt.filter((p) => p.length === 2) });
     }
   } catch (e) {
     fails.push(`${stand.name}, ${arena}: ${e.message.split('\n')[0]}`);
@@ -118,7 +120,7 @@ const show = (a) => {
     const top = Object.entries(sums).sort((x, y) => y[1] - x[1]).slice(0, 5).map(([k, v]) => `${k} ${Math.round((100 * v) / all)} %`);
     const sorted = lives(r).sort((x, y) => x - y);
     console.log(
-      `${head}lebt ${clock(mean(lives(r)))} ±${err(lives(r)).toFixed(0)} s (${clock(sorted[0])} bis ${clock(sorted.at(-1))}), ${r[0].waves === null ? '' : `schafft ${mean(r.map((x) => x.waves)).toFixed(1)} Wellen, `}Ziel verfehlt: ${mean(early(r)).toFixed(0).padStart(2)} ±${err(early(r)).toFixed(0)} %, ` +
+      `${head}lebt ${clock(mean(lives(r)))} ±${err(lives(r)).toFixed(0)} s (${clock(sorted[0])} bis ${clock(sorted.at(-1))}), ${r[0].waves === null ? '' : `schafft ${mean(r.map((x) => x.waves)).toFixed(1)} Wellen, bezwingt sie zu ${Math.round(100 * mean(r.map((x) => (x.won ? 1 : 0))))} %, `}Ziel verfehlt: ${mean(early(r)).toFixed(0).padStart(2)} ±${err(early(r)).toFixed(0)} %, ` +
         `${(r.reduce((x, y) => x + y.kills, 0) / (sorted.reduce((x, y) => x + y, 0) / 60)).toFixed(0)} Kills/min | Schaden: ${top.join(', ')}`,
     );
   }

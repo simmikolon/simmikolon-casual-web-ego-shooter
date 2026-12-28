@@ -83,7 +83,7 @@ export const TOWER_FACE: Face = {
   }),
 
   reached: (g) => ['ETAGE', floorOf(g) === 0 ? 'EG' : '' + floorOf(g)],
-  won: { line: 'DER ' + TOWER_HOUSE + ' IST WIEDER FREI', col: LIFT, edge: [0.05, 0.4, 0.3] },
+  won: { line: () => 'DER ' + TOWER_HOUSE + ' IST WIEDER FREI', col: LIFT, edge: [0.05, 0.4, 0.3] },
 
   alt: 'NACHLADEN',
   rausch: false,

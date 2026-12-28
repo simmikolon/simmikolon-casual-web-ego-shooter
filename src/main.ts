@@ -11,6 +11,7 @@ import { klosterSprites } from './art/kloster';
 import { beinhausSprites } from './art/beinhaus';
 import { goreSprites } from './art/gore';
 import { kryptaSprites } from './art/krypta';
+import { portalSprites } from './art/portal';
 import { buildFont } from './art/font';
 import { lettering } from './art/lettering';
 // (game.ts muss hier stehen, vor allem aus app/, dev/ und hud.ts: es legt fest, in welcher Folge Unwetter, Schnee und
@@ -60,7 +61,7 @@ function boot(): void {
   // (was nach und nach dazukam – der Turm mit der Schlacke des Rippenmauls, die Kulisse des Klosterhofs –, kommt je in
   // einem eigenen Satz hinter alles andere: so behalten die bisherigen Bilder ihren Platz in der Textur. Was beim Treffer
   // fliegt, füllt nur Lücken)
-  const atlas = buildAtlas([{ ...buildSprites(), ...buildFont() }, { ...turmSprites(), ...slagSprites() }, klosterSprites(), kryptaSprites(), beinhausSprites()], { ...goreSprites(), ...lettering() });
+  const atlas = buildAtlas([{ ...buildSprites(), ...buildFont() }, { ...turmSprites(), ...slagSprites() }, klosterSprites(), kryptaSprites(), beinhausSprites(), portalSprites()], { ...goreSprites(), ...lettering() });
   if (params.get('debug') === 'art') {
     showArt(canvas, tiles.list, atlas);
     return;

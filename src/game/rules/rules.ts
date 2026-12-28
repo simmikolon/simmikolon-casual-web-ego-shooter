@@ -10,7 +10,7 @@
 //     (Seelenschale, Pakt, Rufserie – Alarm, Schlösser, Aufzug), steht nur in dessen Datei.
 //
 // Welche Regeln gelten, bestimmt die Karte (rulesFor in index.ts).
-import type { LightSet, Renderer } from '../../gfx/renderer';
+import type { Camera, LightSet, Renderer } from '../../gfx/renderer';
 import { damp } from '../../core/util';
 import type { EType } from '../data/enemies';
 import { PERK_IDS, type PerkId } from '../data/perks';
@@ -105,6 +105,26 @@ export abstract class Rules {
   readonly splitPacks: boolean = false;
   /** So locker steht ein Rudel, wenn es antritt (Schritte um seine Mitte) */
   readonly packSpread: number = 0.3;
+
+  /** So viele Wellen hat das Level (Infinity: das Ende hängt nicht an ihrer Zahl) */
+  get waves(): number {
+    return Infinity;
+  }
+
+  /** Ist die letzte davon an der Reihe? Was erst danach nützt – ein Segen –, wäre jetzt umsonst. */
+  get last(): boolean {
+    return this.g.wave >= this.waves;
+  }
+
+  /** Bezwungen: es kommt nichts mehr, und nichts tut dem Spieler noch weh – er muss nur noch hinaus */
+  get won(): boolean {
+    return false;
+  }
+
+  /** So lange dauert die Partie schon (s): was im Bild steht und als Zeit zählt */
+  get clock(): number {
+    return this.g.time;
+  }
 
   /** Ist hier alles getan? Dann lädt die Hauptschleife, was danach kommt. */
   get done(): boolean {
@@ -242,7 +262,7 @@ export abstract class Rules {
 
   /** Lichter und Bilder, die nur dieses Spiel kennt */
   lights(_L: LightSet, _time: number): void {}
-  draw(_r: Renderer, _time: number, _rx: number, _rz: number): void {}
+  draw(_r: Renderer, _time: number, _rx: number, _rz: number, _cam: Camera): void {}
 
   /** Titelbild: um diese Stelle kreist die Kamera */
   get view(): Spot {

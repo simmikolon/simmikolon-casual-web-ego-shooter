@@ -412,11 +412,13 @@ export class Scene {
         const c = g.moon > 0.004 ? mix3(base, EYE_BLOOD, g.moon) : base;
         const k = (0.8 + 0.2 * Math.sin(time * 0.7)) * (1 - 0.5 * dk) * (p.glow ?? 1);
         const hh = p.h ?? 4;
-        r.add.beam(p.x, p.y, p.z, p.x, p.y + hh, p.z, cam.x, cam.y, cam.z, p.w, c[0], c[1], c[2], 0.05 * k);
+        // (steht nach dem Sieg das Tor auf dem Altar, beginnt sie erst über ihm)
+        const y0 = g.rules.won && Math.hypot(p.x - g.altar.x, p.z - g.altar.z) < 1 ? p.y + 3.4 : p.y;
+        r.add.beam(p.x, y0, p.z, p.x, p.y + hh, p.z, cam.x, cam.y, cam.z, p.w, c[0], c[1], c[2], 0.05 * k);
         if (p.tint) {
           // die Säule der Hölle steht gerade: zur Mitte hin heller
-          r.add.beam(p.x, p.y, p.z, p.x, p.y + hh, p.z, cam.x, cam.y, cam.z, p.w * 0.56, c[0], c[1], c[2], 0.045 * k);
-          r.add.beam(p.x, p.y, p.z, p.x, p.y + hh, p.z, cam.x, cam.y, cam.z, p.w * 0.24, c[0], c[1], c[2], 0.06 * k);
+          r.add.beam(p.x, y0, p.z, p.x, p.y + hh, p.z, cam.x, cam.y, cam.z, p.w * 0.56, c[0], c[1], c[2], 0.045 * k);
+          r.add.beam(p.x, y0, p.z, p.x, p.y + hh, p.z, cam.x, cam.y, cam.z, p.w * 0.24, c[0], c[1], c[2], 0.06 * k);
         } else r.add.beam(p.x + 0.3, p.y, p.z - 0.2, p.x + 0.3, p.y + hh, p.z - 0.2, cam.x, cam.y, cam.z, p.w * 0.55, c[0], c[1], c[2], 0.05 * k);
         r.add.floorDisc(p.x, p.y + 0.02, p.z, p.w * 1.15, c[0], c[1], c[2], 0.1 * k);
         continue;
