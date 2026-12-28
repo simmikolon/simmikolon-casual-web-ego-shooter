@@ -43,7 +43,7 @@ export const JE: Record<Kern, number> = { leer: 2, arc: 1, blast: 1, plasma: 2, 
 /** So viele Ampullen sieht man – oder Patronen im Gurt */
 export const ampullen = (g: Gestalt): number => (g.kern === 'lead' ? GURT : Math.ceil(MAGAZIN[g.kern][g.seite ? 3 : g.stufe - 1] / JE[g.kern]));
 
-interface Leib {
+export interface Leib {
   /** halbe Breite des Kastens, seine Länge */
   w: number;
   l: number;
@@ -67,6 +67,8 @@ interface Leib {
   am: number;
   /** so groß wird der Kopf */
   kopf: number;
+  /** das Glas der Kammer ist gesprungen */
+  riss?: boolean;
 }
 /** Die drei Stufen: kurz und verschlossen – länger, die Rippen gehen auf – offen wie ein Brustkorb */
 const LEIB: Record<Stufe, Leib> = {
@@ -84,7 +86,7 @@ const ZWILLING: Record<Stufe, Leib> = {
 const PLATZ: Record<Stufe, [V3, number]> = { 1: [[0, -12, 42], 13], 2: [[0, -13.3, 41], 12.5], 3: [[0, -14.6, 41], 10.6] };
 const ZWEI: V3 = [13, -12.5, 40];
 
-const mittig = (P: V3, neigung: number): Ort => {
+export const mittig = (P: V3, neigung: number): Ort => {
   const r = zielen(P, [0, 0, 0], 0);
   return { m: rot(r[0], r[1] - neigung, 0), o: P };
 };
@@ -98,9 +100,9 @@ function ort({ seite, stufe }: Gestalt): Ort {
   const P: V3 = [seite * ZWEI[0], ZWEI[1], ZWEI[2]];
   return { m: rot(...nach(P, 170)), o: P };
 }
-const inBild = (q: Ort, p: V3): P2 => imBild(at(q, p));
+export const inBild = (q: Ort, p: V3): P2 => imBild(at(q, p));
 
-function leib(b: Bank, q: Ort, c: Licht, d: Leib, seite: 1 | -1, meister: boolean): void {
+export function leib(b: Bank, q: Ort, c: Licht, d: Leib, seite: 1 | -1, meister: boolean): void {
   const { w, l } = d;
   const kasten = b.teil(q, EISEN, { group: 20 });
   const um = (u: number, k = 1): P2[] => [[-w * 0.7 * k, 0.9], [w * 0.7 * k, 0.9], [w * k, 0.1], [w * k, u], [w * 0.76 * k, u - 0.5], [-w * 0.76 * k, u - 0.5], [-w * k, u], [-w * k, 0.1]];
@@ -108,7 +110,7 @@ function leib(b: Bank, q: Ort, c: Licht, d: Leib, seite: 1 | -1, meister: boolea
   b.strich(kasten, [-w * 0.7, 0.9, 0.4], [-w * 0.66, 0.9, l], 1);
   if (meister) strahlen(b, q, c, d);
   rueckplatte(b, q, c, ...d.platte, d.fialen);
-  const kammer = b.teil(q, EISEN, { group: 30, tex: glas(d.r, d.h) });
+  const kammer = b.teil(q, EISEN, { group: 30, tex: glas(d.r, d.h, d.riss) });
   b.rohr(kammer, [0, d.h, 1.0], [0, d.h, l - 0.9], d.r, d.r, 14);
   // (Fassungen der Kammer)
   const fass = b.teil(q, MESSING, { group: 31 });
@@ -156,7 +158,7 @@ export interface Lagen {
 }
 
 /** Holt aus einem Bild, was mit dieser Marke gezeichnet ist: je Nummer ein eigenes, in den Farben des Lichts. Zurück bleibt `dunkel`. */
-function loese({ pix, x, y }: Bild, sorte: number, n: number, hell: readonly Col[], dunkel: (ton: number) => Col): Bild[] {
+export function loese({ pix, x, y }: Bild, sorte: number, n: number, hell: readonly Col[], dunkel: (ton: number) => Col): Bild[] {
   const punkte: [number, number, number][][] = Array.from({ length: n }, () => []);
   for (let v = 0; v < pix.h; v++) for (let u = 0; u < pix.w; u++) {
     const i = (v * pix.w + u) * 4;

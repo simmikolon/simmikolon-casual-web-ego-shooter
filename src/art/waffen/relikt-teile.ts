@@ -51,9 +51,19 @@ export function kant(b: Bank, k: number, z0: number, z1: number, r0: number, r1:
   if (glanz) b.strich(k, [cx - r0 * 0.42, cy + r0, z0 + 0.1], [cx - r1 * 0.42, cy + r1, z1 - 0.1], glanz);
 }
 
-/** Glas, durch das es leuchtet: innen hell, zu den Rändern dunkel, dazu Schlieren und eine Glanzkante */
-export const glas = (r: number, y: number): Tex => (s) => {
+/** Ein Sprung im Glas: gerade Stücke von (z, x) nach (z, x); einer läuft durch, nach beiden Seiten zweigt je einer ab */
+const SPRUNG = [[1.2, 0.05, 2.2, 0.3], [2.2, 0.3, 4.4, 0.08], [4.4, 0.08, 5.2, 0.34], [5.2, 0.34, 8.4, -0.12], [8.4, -0.12, 9.4, 0.18], [9.4, 0.18, 13.4, -0.05], [2.2, 0.3, 3.6, 0.74], [5.2, 0.34, 7.6, 0.7], [8.4, -0.12, 11, -0.6]];
+/** Glas, durch das es leuchtet: innen hell, zu den Rändern dunkel, dazu Schlieren und eine Glanzkante. `riss`: Es ist gesprungen */
+export const glas = (r: number, y: number, riss = false): Tex => (s) => {
   const c = (ton: number): Col => marke(GLAS, 0, ton);
+  if (riss && s.ny > -0.2) {
+    for (const [z0, x0, z1, x1] of SPRUNG) {
+      if (s.z < z0 || s.z > z1) continue;
+      const d = s.nx - (x0 + ((x1 - x0) * (s.z - z0)) / (z1 - z0));
+      if (Math.abs(d) < 0.1) return c(3);
+      if (d > 0 && d < 0.26) return c(0);
+    }
+  }
   // (der Boden der Kammer, dem Spieler zugewandt)
   if (s.nz < -0.8) return c(Math.hypot(s.x, s.y - y) > r * 0.72 ? 1 : Math.hypot(s.x, s.y - y) > r * 0.36 ? 2 : 3);
   const f = s.f + (noise(Math.floor(s.z * 1.2), Math.floor(s.nx * 3 + 9)) - 0.5) * 0.2;
