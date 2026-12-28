@@ -12,7 +12,7 @@ import { ICE, S_DYING, S_SPAWN, WHITE } from '../common';
 import { CORES } from '../data/arms';
 
 /** Blitz: so oft springt er über, höchstens so weit */
-const ARC_JUMPS = 3;
+export const ARC_JUMPS = 3;
 const ARC_RANGE = 3.4;
 /** Frost: so lange erstarrt, was getroffen wird */
 export const FROST_BITE = 0.3;
@@ -39,14 +39,14 @@ export class Cores {
 
   constructor(private readonly g: Game) {}
 
-  /** Blitz-Kern: der Treffer springt auf die nächsten Monster über. */
-  chain(from: Enemy, fromY: number): void {
+  /** Blitz-Kern: der Treffer springt auf die nächsten Monster über, so oft und mit so viel Schaden. */
+  chain(from: Enemy, fromY: number, jumps = ARC_JUMPS, dmg = 1): void {
     const g = this.g;
     const A = g.arena;
     const hit: Enemy[] = [from];
     const pts = [from.x, fromY, from.z];
     let cur = from;
-    for (let j = 0; j < ARC_JUMPS; j++) {
+    for (let j = 0; j < jumps; j++) {
       let next: Enemy | null = null;
       let bd = ARC_RANGE * ARC_RANGE;
       for (const e of g.enemies) {
@@ -61,7 +61,7 @@ export class Cores {
       const ny = next.y + next.def.fly + next.def.h * 0.55;
       const l = Math.sqrt(bd) || 1;
       pts.push(next.x, ny, next.z);
-      g.damage(next, 1, ((next.x - cur.x) / l) * 0.5, ((next.z - cur.z) / l) * 0.5, next.x, ny, next.z, true);
+      g.damage(next, dmg, ((next.x - cur.x) / l) * 0.5, ((next.z - cur.z) / l) * 0.5, next.x, ny, next.z, true);
       // übergesprungene Treffer blitzen schwächer als der direkte
       next.flash = Math.min(next.flash, 0.55);
       cur = next;

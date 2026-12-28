@@ -18,10 +18,14 @@ interface Kind {
   col?: RGB;
 }
 const FIRE: RGB = [1, 0.76, 0.42];
-export const FLARES: Record<'mg' | 'heavy' | Exclude<WeaponKind, 'chainsaw'>, Kind> = {
+export const FLARES: Record<'mg' | 'heavy' | 'adler' | 'keiler' | 'wespe' | Exclude<WeaponKind, 'chainsaw'>, Kind> = {
   mg: { k: 2.5, r: 11, life: 0.1 },
   // die schweren Kerne: langsamer, dafür satter
   heavy: { k: 2.9, r: 12, life: 0.16 },
+  // die gezeichneten Waffen: in der Farbe des Rauschs oder des Kerns
+  adler: { k: 2.8, r: 12, life: 0.15 },
+  keiler: { k: 3.4, r: 13, life: 0.2 },
+  wespe: { k: 2.3, r: 11, life: 0.1 },
   shotgun: { k: 3.4, r: 13, life: 0.2, col: FIRE },
   launcher: { k: 2.7, r: 11.5, life: 0.16, col: FIRE },
   plasma: { k: 1.9, r: 11, life: 0.28, col: [0.24, 1, 0.82] },
@@ -45,7 +49,7 @@ export class Flare {
 
   /** Ein Schuss dieser Art; lat = seitlicher Versatz der Mündung */
   fire(kind: keyof typeof FLARES, lat: number): void {
-    const hot = kind === 'mg' ? this.g.heat : 0;
+    const hot = kind === 'mg' || kind === 'wespe' ? this.g.heat : 0;
     this.kind = FLARES[kind];
     this.on = 1;
     this.lat = lat;

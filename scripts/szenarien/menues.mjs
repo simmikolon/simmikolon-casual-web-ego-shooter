@@ -511,7 +511,7 @@ export default [
   {
     // die Ersthinweise zählen im Speicher mit – jede Zahl für sich
     name: 'hinweise: gemerkt, sobald sie gezeigt wurden',
-    url: '?',
+    url: '?waffen=alt',
     watch,
     store: { brut: 5, lehren: 3, kerne: 2, waffen: 1, grauen: 4 },
     steps: [
@@ -532,7 +532,7 @@ export default [
   // ---------------------------------------------------------------- Steuerung
   {
     name: 'steuerung: Tasten',
-    url: '?',
+    url: '?waffen=alt',
     watch,
     steps: [
       START,
@@ -553,7 +553,7 @@ export default [
   },
   {
     name: 'steuerung: Maus',
-    url: '?',
+    url: '?waffen=alt',
     watch,
     fang: true,
     store: { sens: 1.4 },
@@ -584,7 +584,7 @@ export default [
   },
   {
     name: 'steuerung: Finger (Stick, Zielfläche, Knöpfe)',
-    url: '?',
+    url: '?waffen=alt',
     watch,
     touch: true,
     store: { touchLook: 1.6, touchMove: 0.7 },
@@ -612,7 +612,7 @@ export default [
   {
     // Gamepad: ein gestelltes, wie der Browser es meldet
     name: 'steuerung: Gamepad',
-    url: '?',
+    url: '?waffen=alt',
     watch,
     store: { padLook: 1.5, padDead: 0.1 },
     steps: [

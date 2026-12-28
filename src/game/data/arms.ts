@@ -2,12 +2,6 @@
 import type { RGB } from '../../gfx/renderer';
 
 export const LEVEL_AT = [0, 0.12, 0.28, 0.46, 0.66, 0.86];
-/** Das Rausch-Level zu dieser Hitze (0..1) */
-export const levelOf = (heat: number): number => {
-  let l = 1;
-  for (let i = 1; i < LEVEL_AT.length; i++) if (heat >= LEVEL_AT[i]) l = i + 1;
-  return l;
-};
 /** So weit (in Zellen) muss ein Gegner in Sicht sein, damit der Rausch abkühlt: gibt es nichts zu schießen, hält er sich */
 export const HEAT_SIGHT = 20;
 /** So viel heizt ein Punkt Schaden am Fürsten: er fällt nicht so schnell, und bis dahin soll die Waffe nicht erkalten */
@@ -23,6 +17,29 @@ export const LEVEL_COLORS: RGB[] = [
   [1, 0.3, 0.9],
   [0.75, 0.5, 1],
 ];
+
+/** Eine Stufe des Rauschs: ab dieser Hitze gilt sie, so viel zählen die Punkte (`level`); ihr Ruf und ihre Farbe */
+export interface Stage {
+  level: number;
+  at: number;
+  name: string;
+  col: RGB;
+}
+export const CRYPT_STAGES: readonly Stage[] = LEVEL_AT.map((at, i) => ({ level: i + 1, at, name: LEVEL_NAMES[i + 1], col: LEVEL_COLORS[i + 1] }));
+/**
+ * Mit den gezeichneten Waffen (weapons/arsenal.ts) sind es vier: kalt, heiß, doppelt, überladen. `level` überspringt dabei, was
+ * wegfällt – so gelten TWIN_LEVEL, HOT_LEVEL und die Entladung für beide. Was jede Stufe tut, steht in weapons/rage.ts.
+ */
+export const STAGES: readonly Stage[] = [
+  { level: 1, at: 0, name: '', col: [1, 0.85, 0.45] },
+  { level: 2, at: 0.12, name: 'HEISS', col: [1, 0.72, 0.22] },
+  { level: 4, at: 0.28, name: 'DOPPELT!', col: [1, 0.94, 0.74] },
+  { level: 6, at: 0.8, name: 'ÜBERLADEN!!', col: [0.7, 0.4, 1] },
+];
+/** Die Stufe zu dieser Hitze */
+export const stageOf = (stages: readonly Stage[], heat: number): Stage => stages.reduce((a, s) => (heat >= s.at ? s : a));
+/** ... und die mit diesem Level */
+export const stageAt = (stages: readonly Stage[], level: number): Stage => stages.find((s) => s.level === level) ?? stages[0];
 
 // ---------------------------------------------------------------- Waffenformen
 

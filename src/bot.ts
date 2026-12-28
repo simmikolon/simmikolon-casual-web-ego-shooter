@@ -444,7 +444,7 @@ export class Bot {
     }
     // solange niemand da ist, kümmert er sich um seine Waffen
     const care = aim ? null : g.rules.care;
-    const calm = { alt: alt || care === 'reload', dash, ...(typeof care === 'number' && care > 0 ? { slot: care } : null) };
+    const calm = { alt, dash, ...(care === 'reload' ? { load: true } : typeof care === 'number' && care > 0 ? { slot: care } : null) };
     // (auf der Suche im Turm blickt er dorthin, wohin er geht)
     if (!aim && hunt) {
       const d = angDiff(Math.atan2(this.dir.z, this.dir.x), g.yaw);

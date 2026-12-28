@@ -16,11 +16,11 @@ import { ARSENAL } from '../../art/arsenal';
 import { uziMuzzle } from '../../art/uzi';
 import { clamp, damp, rand } from '../../core/util';
 import { BURN_TIME, EYE, S_DYING, SPARK } from '../common';
-import { type CoreKind, CORES, HOT_LEVEL, LEVEL_COLORS, TWIN_LEVEL, WEAPON_KINDS, type WeaponKind, WEAPONS } from '../data/arms';
+import { type CoreKind, CORES, HOT_LEVEL, stageAt, TWIN_LEVEL, WEAPON_KINDS, type WeaponKind, WEAPONS } from '../data/arms';
 import { KEEN } from '../data/enemies';
 import { WAIL, WAIL_R } from '../ai/banshee';
 import { TANK_Y0 } from '../mechanics/lab';
-import { BLAST_DMG, BLAST_PUSH, BLAST_R, FROST_BITE } from './cores';
+import { ARC_JUMPS, BLAST_DMG, BLAST_PUSH, BLAST_R, FROST_BITE } from './cores';
 
 /** zusätzliche Schüsse pro Sekunde durch die zweite Waffe */
 const TWIN_BONUS = 2;
@@ -36,6 +36,16 @@ const SPLIT_RANGE = 7.5;
 export const AUTO_RANGE = 16;
 /** Schrot (kick > 1) lässt so lange taumeln */
 const SG_DAZE = 0.25;
+
+/** Was ein Kern am Einschlag tut: so lange (s) erstarrt, so oft und mit so viel Schaden springt der Blitz über, Umkreis, Schaden und Stoß der Explosion, Größe des Schlunds */
+export interface Impact {
+  chill: number;
+  jumps: number;
+  zap: number;
+  blast: readonly [r: number, dmg: number, push: number];
+  pull: number;
+}
+const IMPACT: Impact = { chill: FROST_BITE, jumps: ARC_JUMPS, zap: 1, blast: [BLAST_R, BLAST_DMG, BLAST_PUSH], pull: 1 };
 
 export class Gun {
   /** Pause bis zum nächsten Schuss */
@@ -74,7 +84,7 @@ export class Gun {
   /** Farbe von Mündungsfeuer und Leuchtspur: der Kern übersteuert den Rausch */
   get color(): RGB {
     const g = this.g;
-    return g.core ? CORES[g.core].col : LEVEL_COLORS[g.level];
+    return g.core ? CORES[g.core].col : stageAt(g.rules.stages, g.level).col;
   }
 
   /** Der Abzug, einmal je Bild. Er ruht, solange eine Sonderwaffe in der Hand liegt oder sich noch senkt. */
@@ -150,9 +160,9 @@ export class Gun {
 
   /**
    * Ein Projektil: Trefferprüfung, Schaden, Leuchtspur.
-   * muzzle = Mündung der feuernden Waffe im Kameraraum; pierce = durchschlägt ein Monster.
+   * muzzle = Mündung der feuernden Waffe im Kameraraum; pierce = durchschlägt ein Monster, through = alle.
    */
-  ray(a: number, col: RGB, core: CoreKind | null, muzzle: V3, pierce: boolean, dmg = 1 + this.g.perks.heavy, range = 40, kick = 1): Enemy | null {
+  ray(a: number, col: RGB, core: CoreKind | null, muzzle: V3, pierce: boolean, dmg = 1 + this.g.perks.heavy, range = 40, kick = 1, effect = IMPACT, through = false): Enemy | null {
     const g = this.g;
     const A = g.arena;
     const dx = Math.cos(a),
@@ -227,20 +237,23 @@ export class Gun {
       if (first) {
         hy = first.y + first.def.fly + first.def.h * (0.4 + Math.random() * 0.25);
         // Frost: erst erstarrt es, dann der Treffer – fällt es dabei, zersplittert es schon
-        if (core === 'frost') first.chill = Math.max(first.chill, FROST_BITE);
+        if (core === 'frost') first.chill = Math.max(first.chill, effect.chill);
         g.damage(first, dmg, dx * kick, dz * kick, g.x + dx * t1, hy, g.z + dz * t1, true);
         // Schrot wirft zurück und lässt taumeln
         if (kick > 1 && first.type !== 'lord' && first.state !== S_DYING) g.brood.stun(first, SG_DAZE);
-        if (core === 'arc') g.cores.chain(first, hy);
+        if (core === 'arc') g.cores.chain(first, hy, effect.jumps, effect.zap);
         if (!pierce) {
           endT = t1;
           stopped = true;
         } else if (second) {
           const sy = second.y + second.def.fly + second.def.h * (0.4 + Math.random() * 0.25);
-          if (core === 'frost') second.chill = Math.max(second.chill, FROST_BITE);
+          if (core === 'frost') second.chill = Math.max(second.chill, effect.chill);
           g.damage(second, dmg, dx, dz, g.x + dx * t2, sy, g.z + dz * t2, true);
-          endT = t2;
-          stopped = true;
+          if (through) this.beyond(first, second, dx, dz, lim, dmg);
+          else {
+            endT = t2;
+            stopped = true;
+          }
         }
       }
       g.rend = false;
@@ -274,8 +287,8 @@ export class Gun {
     if (impact) {
       // ein Stück vor der Mauer, damit die Wirkung nicht in ihr steckt
       const back = stopped ? 0 : Math.min(endT, 0.2);
-      if (core === 'blast') g.explode(hx - dx * back, hy, hz - dz * back, BLAST_R, BLAST_DMG, BLAST_PUSH);
-      else g.vortices.open(hx - dx * back, hz - dz * back);
+      if (core === 'blast') g.explode(hx - dx * back, hy, hz - dz * back, ...effect.blast);
+      else g.vortices.open(hx - dx * back, hz - dz * back, effect.pull);
       return hit;
     }
 
@@ -301,6 +314,16 @@ export class Gun {
     return hit;
   }
 
+  /** Überladen: Die Kugel fliegt auch durch alle hinter den ersten beiden */
+  private beyond(first: Enemy, second: Enemy, dx: number, dz: number, far: number, dmg: number): void {
+    const g = this.g;
+    for (const e of g.enemies) {
+      if (e === first || e === second) continue;
+      const t = g.rayHit(e, dx, dz, far);
+      if (t >= 0) g.damage(e, dmg, dx, dz, g.x + dx * t, e.y + e.def.fly + e.def.h * 0.5, g.z + dz * t, true);
+    }
+  }
+
   /**
    * Liegt das Fadenkreuz auf einem Monster in Reichweite, ohne Wand dazwischen? Dieselbe Prüfung wie ein
    * echter Schuss (ohne Streuung); mit dem Splitter-Kern zählt dessen kürzere Reichweite.
@@ -312,7 +335,7 @@ export class Gun {
     const dx = Math.cos(g.yaw),
       dz = Math.sin(g.yaw);
     const arm = g.arms.armed;
-    const reach = arm ? WEAPONS[arm].reach : g.core === 'split' ? SPLIT_RANGE : range;
+    const reach = g.rules.reach ?? (arm ? WEAPONS[arm].reach : g.core === 'split' ? SPLIT_RANGE : range);
     const maxT = Math.min(A.ray(g.x, g.z, dx, dz, range, A.shot), reach);
     // (Blutschwingen fliegen über Mäuerchen hinweg: sie erfasst es noch dahinter)
     const skyT = g.bat.flock > 0 ? Math.min(A.ray(g.x, g.z, dx, dz, range, A.wall), reach) : maxT;

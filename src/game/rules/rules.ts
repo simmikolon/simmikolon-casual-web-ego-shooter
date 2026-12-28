@@ -12,12 +12,14 @@
 // Welche Regeln gelten, bestimmt die Karte (rulesFor in index.ts).
 import type { Camera, LightSet, Renderer } from '../../gfx/renderer';
 import { damp } from '../../core/util';
+import { CRYPT_STAGES, type Stage } from '../data/arms';
 import type { EType } from '../data/enemies';
 import { PERK_IDS, type PerkId } from '../data/perks';
 import * as W from '../data/waves';
 import type { Enemy } from '../entities';
 import type { Game } from '../game';
 import type { Hint } from '../notes';
+import type { Arsenal } from '../weapons/arsenal';
 import { Loot } from './loot';
 
 export interface Spot {
@@ -27,8 +29,10 @@ export interface Spot {
 
 
 export abstract class Rules {
-  /** Was Gegner fallen lassen (ohne das Arsenal der Gruft keine Kerne) */
+  /** Was Gegner fallen lassen */
   readonly loot: Loot;
+  /** Was der Spieler trägt (weapons/arsenal.ts) – null: das alte Arsenal der Gruft, MG, Uzis und Sonderwaffen (Game.arsenal) */
+  readonly arsenal: Arsenal | null = null;
   /** > 0: gleich liegt eine Sonderwaffe bereit */
   protected armIn = 0;
 
@@ -63,14 +67,14 @@ export abstract class Rules {
   during(dt: number): void {
     if (this.armIn > 0) {
       this.armIn -= dt;
-      if (this.armIn <= 0) this.g.arms.spawn();
+      if (this.armIn <= 0) this.bring();
     }
   }
 
   /** Ein Schub ist verbraucht, der nächste (n, ab 1) beginnt: neuer Kern, und mit dem ersten noch eine Sonderwaffe */
   surged(n: number): void {
     const g = this.g;
-    if (!this.crypt) return;
+    if (!this.cores) return;
     if (!g.coreWaiting) {
       const core = g.altarCore();
       g.notes.tick('KERN AM ' + this.place, core.col, 3.2);
@@ -158,8 +162,33 @@ export abstract class Rules {
 
   // ---------------------------------------------------------------- Waffen
 
-  /** Gibt es das Arsenal der Gruft – Rausch, Kerne, Overdrive, Sonderwaffen, Entladung? */
-  get crypt(): boolean {
+  /** Gibt es den Rausch – und mit ihm Overdrive und Entladung? Ohne ihn lädt die zweite Taste nach. */
+  get rage(): boolean {
+    return true;
+  }
+
+  /** Seine Stufen (data/arms.ts) */
+  get stages(): readonly Stage[] {
+    return CRYPT_STAGES;
+  }
+
+  /** So lange (s) flackert die Waffe, ehe der Rausch eine Stufe fällt (0: er fällt sofort) */
+  get flicker(): number {
+    return 0;
+  }
+
+  /** So viel von der Hitze eines Kills kommt an */
+  get warmth(): number {
+    return 1;
+  }
+
+  /** Kühlt er gerade nicht ab, obwohl Gegner in Sicht sind? */
+  get steady(): boolean {
+    return false;
+  }
+
+  /** Gibt es Kerne? */
+  get cores(): boolean {
     return true;
   }
 
@@ -193,18 +222,24 @@ export abstract class Rules {
   }
 
   /**
-   * Jedes Bild: was der Spieler in der Hand hat und womit er es füttert. Hier das Arsenal der Gruft – MG und Uzis, die
-   * mit dem Rausch wachsen, Kerne, Sonderwaffen, Entladung. Ein Spiel mit eigenen Waffen antwortet hier selbst, sagt
-   * unter `crypt` nein und zeichnet sie in seinem Gesicht (hud/face.ts, `weapon` und `arsenal`).
+   * Jedes Bild: was der Spieler in der Hand hat und womit er es füttert. Hier das alte Arsenal der Gruft – MG und Uzis, die
+   * mit dem Rausch wachsen, Kerne, Sonderwaffen, Entladung. Wo man die gezeichneten Waffen trägt (arsenal), antwortet das Spiel
+   * selbst. `slot`: die Ziffer einer Waffe (0 = keine), `load`: nachladen.
    */
-  wield(dt: number, fire: boolean, alt: boolean, swap: boolean, _slot = 0): void {
+  wield(dt: number, fire: boolean, alt: boolean, swap: boolean, _slot = 0, _load = false): void {
     this.g.arsenal(dt, fire, alt, swap);
   }
 
   /** Gibt es gerade etwas zu wechseln? */
   get canSwap(): boolean {
+    if (this.arsenal) return this.arsenal.belt.others.length > 0;
     const { arms } = this.g;
     return arms.kind !== null && arms.ammo > 0;
+  }
+
+  /** So weit trägt die Waffe in der Hand das Auto-Feuer (null: wie weit, weiß Gun.inSights) */
+  get reach(): number | null {
+    return null;
   }
 
   /** Hält er eine Waffe für die Nähe in der Hand? (der Autopilot geht dann dicht heran) */
@@ -214,12 +249,17 @@ export abstract class Rules {
 
   /** ... was ist an den Waffen zu tun, solange es ruhig ist? */
   get care(): 'reload' | number {
-    return 0;
+    return this.arsenal?.belt.care ?? 0;
   }
 
   /** ... und taugt für dieses Ziel in dieser Entfernung eine andere besser? */
-  better(_e: Enemy, _d: number): number {
-    return 0;
+  better(e: Enemy, d: number): number {
+    return this.arsenal?.belt.better(d, e.def.hp >= 10) ?? 0;
+  }
+
+  /** Jetzt liegt sie da */
+  protected bring(): void {
+    this.g.arms.spawn();
   }
 
   /** Gleich liegt eine Sonderwaffe bereit – sofern es welche gibt */
@@ -271,8 +311,14 @@ export abstract class Rules {
     return null;
   }
 
-  /** Was dem Spieler fehlt und herumliegt: das holt er sich, auch wenn noch jemand in Sicht ist */
+  /**
+   * Was dem Spieler fehlt und herumliegt: das holt er sich, auch wenn noch jemand in Sicht ist. Eine Waffe immer; wer knapp an
+   * Munition ist, macht einen Umweg dafür; wer noch hat, nimmt mit, was am Weg liegt.
+   */
   get need(): Spot | null {
-    return null;
+    if (!this.arsenal) return null;
+    const { ammo } = this.arsenal;
+    const n = ammo.best;
+    return ammo.weapon ?? ammo.nearest(n <= 12 ? 1e9 : n <= 40 ? 7 : 3);
   }
 }

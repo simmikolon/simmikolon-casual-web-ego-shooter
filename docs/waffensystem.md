@@ -1,6 +1,6 @@
 # Ein Waffensystem für das ganze Spiel (Plan)
 
-Stand: geplant, noch nichts gebaut. Heute hat das Spiel zwei Waffensysteme, die nichts voneinander wissen: das Arsenal der Gruft
+Stand: Schritt 1 ist gebaut und wartet auf das Urteil des Nutzers, die Schritte 2 bis 6 sind Plan. Vor dem Umbau hatte das Spiel zwei Waffensysteme, die nichts voneinander wussten: das Arsenal der Gruft
 (MG, Uzis, Sonderwaffen, Kerne, Rausch, Entladung) und den Gürtel im Turm (Adler, Keiler, Wespe mit Magazin und Munition). Daraus
 wird eines.
 
@@ -22,14 +22,14 @@ wird eines.
 
 MG, alte Uzis, alte Flinte und Granatwerfer fallen weg (Keiler mit Sprengkern kann fast dasselbe wie der Granatwerfer).
 
-**Rausch = wie heiß die Waffe in der Hand ist.** Vier Stufen statt sechs, die Schwellen sind die von heute:
+**Rausch = wie heiß die Waffe in der Hand ist.** Vier Stufen statt sechs, die Schwellen sind die von heute, nur die letzte liegt höher:
 
 | Stufe | ab Hitze | heute | Waffe | Punkte |
 | --- | --- | --- | --- | --- |
 | Kalt | 0 | x1 | wie sie ist | x1 |
 | Heiß | 0,12 | x2 | feuert und lädt schneller, dampft | x2 |
 | Doppelt | 0,28 | x3, x4 | Adler und Wespe: eine zweite in die linke Hand; lange Waffen: Doppelschuss. Entladung bereit | x4 |
-| Überladen | 0,66 | x5, x6 | durchschlägt, summt, pulsiert | x6 |
+| Überladen | 0,8 | x5, x6 | durchschlägt, summt, pulsiert | x6 |
 
 - Der Rausch gehört dem Spieler, nicht der Waffe: Wer wechselt, bleibt heiß.
 - Kühlt er ab, flackert die Waffe erst eine Sekunde, dann fällt genau eine Stufe. Beim Nachladen kühlt nichts ab.
@@ -97,6 +97,13 @@ Probe überzeugt; `?waffen=neu` und `?waffen=alt` schalten überall um, damit ma
 5. **Beute:** Keiler ab Welle 2, Wespe ab Welle 4; Gegner der Gruft lassen Munition für das fallen, was man trägt.
 6. **Anzeige:** Munition unten in der Mitte wie im Turm, darüber Rausch und Kern. Unten rechts verdeckt die Waffe sonst die Leiste.
 7. **Startwerte:** ein Schuss des Adlers fällt einen Ghul (3 Leben); Keiler etwa wie die alte Flinte. Feinabstimmung erst in Schritt 4.
+
+**Beim Bauen anders als geplant:**
+
+- „Überladen“ beginnt erst bei 0,8 statt 0,66, und ein Kill heizt nur 70 %: Mit den alten Werten war der starke Bot 76 % der Kampfzeit
+  überladen.
+- Der Klosterhof schickt dafür mehr: Kontingent x1,25, Nachschub x1,5, Gedränge x1,3 (`FORCE` in `rules/arena.ts`).
+- Das Mündungsfeuer trägt schon jetzt die Farbe des Kerns. Ohne sie war der Kern bei Keiler und Wespe kaum zu erkennen.
 
 Fertig, wenn:
 - der Turm und die acht anderen Arenen sich im Rauchtest **nicht verändert** haben,

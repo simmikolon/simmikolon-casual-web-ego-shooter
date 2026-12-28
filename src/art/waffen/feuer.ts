@@ -12,9 +12,9 @@ export const FEUER_ARTEN = 3;
 
 /**
  * Mündungsfeuer, von hinten gesehen: ein zerrissener Stern mit weißem Kern. `alter` 0 = im Augenblick des Schusses, 1 = schon
- * am Verlöschen (der Kern ist weg, es bleiben Zungen). `R` = halbe Größe in Punkten.
+ * am Verlöschen (der Kern ist weg, es bleiben Zungen). `R` = halbe Größe in Punkten, `glut` = seine fünf Farben von außen nach innen.
  */
-export function feuer(art: number, alter: number, R = 23): Pix {
+export function feuer(art: number, alter: number, R = 23, glut: readonly Col[] = GLUT): Pix {
   const p = new Pix(R * 2, R * 2);
   const zacken = [7, 6, 8][art];
   const dreh = [0.35, 0.9, 0.1][art];
@@ -36,17 +36,26 @@ export function feuer(art: number, alter: number, R = 23): Pix {
       const k = d / rand;
       if (k >= 1) continue;
       const lv = d < 0.17 || k < 0.3 ? 4 : k < 0.52 ? 3 : k < 0.74 ? 2 : k < 0.9 ? 1 : 0;
-      p.set(x, y, GLUT[lv]);
+      p.set(x, y, glut[lv]);
     } else {
       // nur die Zungen, abgelöst von der Mündung
       const k = d / (rand * 0.86);
       if (k >= 1 || d < 0.12 + 0.1 * noise(i, 8)) continue;
       const loch = noise(x >> 1, (y >> 1) + art * 7);
       if (loch > 1.15 - k * 0.55) continue;
-      p.set(x, y, GLUT[k < 0.35 ? 3 : k < 0.6 ? 2 : k < 0.82 ? 1 : 0]);
+      p.set(x, y, glut[k < 0.35 ? 3 : k < 0.6 ? 2 : k < 0.82 ? 1 : 0]);
     }
   }
   return p;
+}
+
+/** Glut in einer anderen Farbe (0..1): der geladene Munitionskern färbt das Feuer */
+export function glutIn([r, g, b]: readonly [number, number, number]): Col[] {
+  // (so hell, und so weit zu Weiß hin)
+  return [[0.4, 0], [0.72, 0], [1, 0.06], [1, 0.5], [1, 0.9]].map(([k, w]) => {
+    const c = (v: number): number => Math.round(255 * (v * k * (1 - w) + w));
+    return (c(r) << 16) | (c(g) << 8) | c(b) | EMI;
+  });
 }
 
 export const RAUCH_BILDER = 5;

@@ -7,8 +7,14 @@ import { MUTATORS, PERKS, type MutId, type PerkId } from '../game/data/perks';
 import { PACTS, type PactId } from '../game/data/pacts';
 import { DIFFICULTIES, inArena } from '../game/difficulty';
 import type { Game } from '../game/game';
+import { ARENAS } from '../game/arenas';
 import { arenaOf, towerOf } from '../game/rules';
 import { params } from '../params';
+
+// ?waffen=neu: in jeder Arena trägt man die gezeichneten Waffen, ?waffen=alt: in keiner – zum Vergleichen, solange beide Arsenale
+// nebeneinander bestehen (docs/waffensystem.md)
+const waffen = params.get('waffen');
+if (waffen === 'neu' || waffen === 'alt') for (const d of ARENAS) d.belt = waffen === 'neu';
 
 /** Zum Testen: ?perk=vamp,ward gibt der Partie diese Segen gleich mit. */
 export const testPerks = (g: Game): void => {
@@ -16,11 +22,11 @@ export const testPerks = (g: Game): void => {
 };
 /** Zum Ausprobieren, auch ohne ?bot: im Turm hat man von Anfang an in jeder Hand eine Pistole (?doppel), die Flinte (?flinte) oder die Maschinenpistole (?mp, ?mp=2: in jeder Hand eine). */
 export const testArms = (g: Game): void => {
-  const T = towerOf(g);
-  if (params.has('doppel')) T?.pistol.pair(true);
-  if (params.has('flinte')) T?.arm('kaliber12');
-  if (params.has('mp')) T?.arm('neun');
-  if (params.get('mp') === '2') T?.arm('neun');
+  const A = g.rules.arsenal;
+  if (params.has('doppel')) A?.pistol.pair(true);
+  if (params.has('flinte')) A?.arm('kaliber12');
+  if (params.has('mp')) A?.arm('neun');
+  if (params.get('mp') === '2') A?.arm('neun');
 };
 /** Zum Testen: ?kern=saw – es gibt nur noch diesen Kern (null: alle im Wechsel). */
 export const testCore = ((k) => (k in CORES ? (k as CoreKind) : null))(params.get('kern') ?? '');

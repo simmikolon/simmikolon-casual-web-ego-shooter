@@ -25,7 +25,7 @@ export default [
   {
     // am Haken des Schinders: der Sprung reißt die Kette, sobald er wieder bereit ist
     name: 'bot: am Haken',
-    url: '?arena=gruft&bot',
+    url: '?arena=gruft&waffen=alt&bot',
     watch,
     steps: [START, ['eval', ruhe], ['eval', trupp([['flayer', 7, 0, 'e.fuse = 0;']])], tu(sperren('1e9')), ['eval', bis('g.flayer.hooked', 900)], tu(LADEN), ['frames', 3, 1], ['eval', gilt(`${SCHUEBE} > 0`)], ['frames', 60, 20]],
   },
@@ -96,7 +96,7 @@ export default [
   {
     // Entladung: fünf ringsum – oder zwei, wenn das Leben knapp ist
     name: 'bot: Entladung, wenn es eng wird',
-    url: '?arena=gruft&bot',
+    url: '?arena=gruft&waffen=alt&bot',
     watch,
     steps: [
       START,

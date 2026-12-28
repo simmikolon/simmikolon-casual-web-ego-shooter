@@ -13,7 +13,7 @@ const W = ['hp', 'dark', 'moon', 'enemies.length', 'pickups.length', 'shots.list
 const START = ['frames', 20, 20];
 const BILD = [['frames', 1, 1], ['shot']];
 const still = 'e.def = { ...e.def, speed: 0 };';
-const url = '?arena=gruft&bot';
+const url = '?arena=gruft&waffen=alt&bot';
 
 const ARTEN = ['grunt', 'skull', 'spitter', 'bloater', 'brute', 'leaper', 'wraith', 'toad', 'ringer', 'marauder', 'familiar', 'rattler', 'thief', 'revenant', 'alb', 'basilisk', 'banshee', 'flayer', 'imp', 'pyro', 'bat', 'lord'];
 const ARENEN = ['gruft', 'krypta', 'beinhaus', 'stufenstadt', 'sturmfeste', 'frostwarte', 'hoelle', 'labor', 'klamm'];

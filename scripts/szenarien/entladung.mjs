@@ -5,7 +5,7 @@
 import { bis, gilt, halten, lage, ruhe, trupp } from './lib/trupp.mjs';
 
 const W = ['discharge.count|discharges', 'discharge.novas|novas', 'discharge.cool|dischargeCool', 'discharge.tipT|tipT', 'heat', 'level', 'hp', 'iframes', 'notes.last|popup', 'wisps.list.length|wisps.length', 'blades.list.length|blades.length', 'vortices.list.length|vortices.length', 'cores.fuses.length|fuses.length', 'cores.shatters.length|shatters.length'];
-const url = '?arena=gruft&bot';
+const url = '?arena=gruft&waffen=alt&bot';
 const START = ['frames', 20, 20];
 /** voller Rausch (lv = Stufe) und die Entladung ist bereit */
 const voll = (lv = 6) => `(g) => { g.heat = ${[0, 0, 0.13, 0.3, 0.5, 0.7, 1][lv]}; g.level = ${lv}; const d = g.discharge; if (typeof d === 'object') d.cool = 0; else g.dischargeCool = 0; return g.level; }`;

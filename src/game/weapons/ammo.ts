@@ -11,11 +11,14 @@
 // Auch Waffen liegen hier, geladen: wer eine solche noch brauchen kann, nimmt sie; sonst nur ihre Kugeln. Fallen lassen sie
 // Brecher, Gardisten und Söldner, bis man alles hat (ARMED).
 //
+// In der Gruft ist es dasselbe, nur bringt dort jede Art, was sie an Nachschub kostet (brings), Waffen liegen in der Arena bereit
+// (offer), und die Pistole geht nie aus: ihr Vorrat ist unendlich (Terms.endless), für sie fällt nichts.
+//
 // Von außen: die Regeln rufen falls (ein Gegner ist erlegt), supply (eine Welle ist geschafft), gift (ein Fund in einem
 // verschlossenen Raum), update, draw und lights; Waffen nehmen mit load, was sie brauchen. Was der Spieler trägt, sagt Bearer.
 // Gezeichnet sind die Funde in art/waffen/munition.ts.
 import { FLUG, fund, type Fund, type Sorte } from '../../art/waffen/munition';
-import type { LightSet, Renderer, RGB } from '../../gfx/renderer';
+import type { Camera, LightSet, Renderer, RGB } from '../../gfx/renderer';
 import { land, take } from '../../klang/munition';
 import { WHITE } from '../common';
 import type { EType } from '../data/enemies';
@@ -54,9 +57,18 @@ const BRINGS: Partial<Record<EType, [number, Fund]>> = {
   trooper: [3.4, 'magazin'],
   merc: [8, 'magazin'],
   heavy: [13, 'schachtel'],
+  // (die beiden rufen keinen Nachschub auf den Plan, also stehen sie hier)
+  thief: [6, 'magazin'],
+  lord: [20, 'schachtel'],
 };
 /** Wer eine Waffe fallen lässt, wenn sie dem Spieler noch fehlt – die erste zuerst. Brecher und Gardist tragen sie selbst, der Söldner hat eine ADLER im Holster. */
 const ARMED: Partial<Record<EType, readonly Sorte[]>> = { heavy: ['kaliber12', 'fuenfzig'], trooper: ['neun'], merc: ['fuenfzig'] };
+/** In der Gruft: so viele Kugeln je Punkt, den einer an Nachschub kostet – und ab so vielen Punkten trägt er eine Schachtel */
+const CRYPT_WORTH = 1.5,
+  CRYPT_BIG = 5;
+/** Was einer in die Kasse legt, und worin er es bei sich trägt (null: Kleinvieh trägt nichts, es zählt nur mit) */
+const brings = (e: Enemy): readonly [number, Fund | null] | undefined =>
+  BRINGS[e.type] ?? (e.def.human ? undefined : [e.def.cost * CRYPT_WORTH, e.def.minor ? null : e.def.cost >= CRYPT_BIG ? 'schachtel' : 'magazin']);
 const SIZE: Record<Fund, 0 | 1 | 2> = { lose: 0, magazin: 1, schachtel: 2, waffe: 2 };
 
 /** Punkte der Zeichnung je Einheit der Welt (wie bei den Gegnern) */
@@ -99,6 +111,8 @@ export interface Lying extends Spot {
   still: boolean;
   /** fliegt dem Spieler zu, gleich wie weit er weg ist */
   homing: boolean;
+  /** steht in einer Lichtsäule: weithin zu sehen */
+  beam: boolean;
   t: number;
   flip: boolean;
 }
@@ -172,9 +186,9 @@ export class Ammo {
 
   /** Der Spieler hat ihn erlegt */
   falls(e: Enemy): void {
-    const brings = BRINGS[e.type];
-    if (!brings) return;
-    const [worth, own] = brings;
+    const has = brings(e);
+    if (!has) return;
+    const [worth, own] = has;
     const y = e.y + e.def.h * 0.55;
     const arm = this.lacks(ARMED[e.type] ?? []);
     if (arm) {
@@ -183,11 +197,13 @@ export class Ammo {
       return;
     }
     for (const s of this.bearer.sorts()) {
+      if (this.stock[s] === Infinity) continue;
       const { holds, worth: each, share } = AMMO[s];
       const have = this.measure(s);
       const need = have <= 10 ? 2.7 : have <= 22 ? 1.9 : have <= 40 ? 1.1 : have < FULL ? 0.65 : 0.25;
       // (mit zweien geht mehr daneben)
       this.purse[s] += worth * need * share * (this.bearer.pair(s) ? 1.25 : 1) * Math.sqrt(this.g.rules.loot.odds);
+      if (!own) continue;
       // wer nur ein paar Patronen in der Tasche hätte, hat ein ganzes Magazin dabei, wenn so viel fällig ist
       const find: Fund = own === 'lose' && this.purse[s] >= holds.magazin * each ? 'magazin' : own;
       const cost = holds[find] * each;
@@ -211,6 +227,22 @@ export class Ammo {
   /** Liegt bereit, wo man es finden soll */
   lay(find: Fund, x: number, z: number, s = this.scarce): void {
     this.put(s, find, x, this.g.arena.groundAt(x, z), z).still = true;
+  }
+
+  /** Es liegt in der Arena bereit, weithin zu sehen: diese Waffe – oder eine Schachtel für die, die es am nötigsten hat */
+  offer(w: { sort: Sorte; name: string } | null, at: Spot): void {
+    const s = w?.sort ?? this.scarce;
+    if (this.stock[s] === Infinity) return;
+    const g = this.g;
+    const y = g.arena.groundAt(at.x, at.z);
+    // (eine liegengebliebene verschwindet)
+    for (let i = this.lying.length - 1; i >= 0; i--) if (this.lying[i].beam) this.lying.splice(i, 1);
+    const p = this.put(s, w ? 'waffe' : 'schachtel', at.x, y, at.z);
+    p.still = p.beam = true;
+    this.tell(w ? w.name + ' LIEGT BEREIT' : 'MUNITION LIEGT BEREIT', 3.2);
+    g.flashes.push({ x: at.x, y: y + 1, z: at.z, radius: 8, col: BRASS, t: 0, life: 0.6, ball: 0.7 });
+    g.parts.burst(at.x, y + 0.8, at.z, 22, BRASS, 3.5, 0.8, 0.05, 2.5);
+    g.sfx.armSpawn();
   }
 
   /** In einem Raum, der verschlossen war: eine Schachtel – und daneben eine Waffe, wenn er sie noch brauchen kann */
@@ -247,7 +279,7 @@ export class Ammo {
   }
 
   private put(sort: Sorte, find: Fund, x: number, y: number, z: number): Lying {
-    const p: Lying = { sort, find, n: AMMO[sort].holds[find], x, y, z, vx: 0, vy: 0, vz: 0, turn: Math.random(), spin: 1, hops: 0, still: false, homing: false, t: 0, flip: Math.random() < 0.5 };
+    const p: Lying = { sort, find, n: AMMO[sort].holds[find], x, y, z, vx: 0, vy: 0, vz: 0, turn: Math.random(), spin: 1, hops: 0, still: false, homing: false, beam: false, t: 0, flip: Math.random() < 0.5 };
     this.lying.push(p);
     return p;
   }
@@ -404,7 +436,7 @@ export class Ammo {
     }
   }
 
-  draw(r: Renderer, rx: number, rz: number): void {
+  draw(r: Renderer, rx: number, rz: number, cam: Camera): void {
     for (const p of this.lying) {
       const arms = this.arms(p);
       if (p.t > LIE - BLINK && !arms && Math.floor(p.t * 8) & 1) continue;
@@ -424,6 +456,12 @@ export class Ammo {
       r.shadows.floorDisc(p.x, this.g.arena.surfaceAt(p.x, p.z) + 0.01, p.z, w * 0.5, 0, 0, 0, 0.5);
       r.world.billboard(r.rects[name], rx, rz, p.x, p.y + (p.still ? 0.004 : 0), p.z, w, h, tmpL, WHITE, 1, glint * 0.14, 0.05 + glint * 0.12, p.flip && p.find !== 'schachtel');
       if (arms) r.add.disc(rx, rz, p.x, p.y + h * 0.5, p.z, 0.55, BRASS[0], BRASS[1], BRASS[2], 0.1 + 0.05 * Math.sin(p.t * 3.4));
+      if (p.beam) {
+        const k = 0.75 + 0.25 * Math.sin(p.t * 5);
+        r.add.beam(p.x, p.y + 0.3, p.z, p.x, p.y + 9, p.z, cam.x, cam.y, cam.z, 0.16, ...BRASS, 0.1 * k);
+        r.add.beam(p.x, p.y + 0.3, p.z, p.x, p.y + 9, p.z, cam.x, cam.y, cam.z, 0.045, ...BRASS, 0.34 * k);
+        r.add.ring(p.x, this.g.arena.surfaceAt(p.x, p.z) + 0.03, p.z, 0.5 + 0.12 * Math.sin(p.t * 3), ...BRASS, 0.5);
+      }
       if (glint > 0) r.add.disc(rx, rz, p.x, p.y + h * 0.5, p.z, 0.26, BRASS[0], BRASS[1], BRASS[2], 0.14 * glint);
     }
   }

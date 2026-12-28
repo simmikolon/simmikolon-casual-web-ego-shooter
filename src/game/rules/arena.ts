@@ -3,11 +3,17 @@
 // (Rufserie, Pakt). Kills füllen die Seelenschale. Die Brut kommt aus den Brutpforten (ai/rifts.ts). Mit der letzten Welle
 // ist die Arena bezwungen, und am Altar öffnet sich das Tor (mechanics/portal.ts).
 //
+// Was man trägt, hängt noch an der Arena (def.belt): die gezeichneten Waffen mit Magazin und dem Rausch in vier Stufen
+// (weapons/arsenal.ts, weapons/rage.ts), oder das alte Arsenal, MG, Uzis und Sonderwaffen (Game.arsenal). Der Plan dazu steht
+// in docs/waffensystem.md.
+//
 // Wie viel, wie schnell und wie lange steht in data/waves.ts; durch die Welle selbst führt die Regie (ai/director.ts).
 import type { Enemy } from '../entities';
+import type { Game } from '../game';
 import type { Camera, LightSet, Renderer } from '../../gfx/renderer';
 import { rand } from '../../core/util';
 import { BLOOD, WHITE } from '../common';
+import { CRYPT_STAGES, type Stage, STAGES } from '../data/arms';
 import { ENEMIES, GOLD, SOUL_OF, type EType } from '../data/enemies';
 import { WAGE_POINTS, WAGE_SOULS, type WageId } from '../data/pacts';
 import { MUT_IDS, MUTATORS, type MutId } from '../data/perks';
@@ -16,11 +22,29 @@ import { BAT_FROM } from '../ai/bat';
 import { Pact } from '../ai/pact';
 import { THIEF_FROM } from '../ai/thief';
 import { Portal } from '../mechanics/portal';
+import { Arsenal } from '../weapons/arsenal';
+import { Rage } from '../weapons/rage';
 import type { Hint } from '../notes';
 import { Rules, type Spot } from './rules';
 import { Souls } from './souls';
 
+/** Mit dieser Welle liegt sie bereit: erst die Flinte, dann die Maschinenpistole */
+const SHOTGUN_FROM = 2,
+  SMG_FROM = 4;
+/**
+ * Die gezeichneten Waffen räumen schneller auf als MG und Uzis. Schwächer werden sie darum nicht: die Gruft schickt mehr, dichter
+ * hintereinander (Kontingent, Nachschub, Gedränge) – wie im Turm, wenn einer in jeder Hand eine hat.
+ */
+const FORCE = { cost: 1.25, rate: 1.5, room: 1.3 };
+/** ... und wo mehr fällt, heizt jeder etwas weniger: sonst wäre man fast immer überladen */
+const WARMTH = 0.7;
+/** So lange (s) flackert die Waffe, ehe der Rausch eine Stufe fällt */
+const FLICKER = 1;
+/** So weit löst das Auto-Feuer mit der Flinte aus (weiter weg verliert sich das Schrot) */
+const SHOTGUN_REACH = 8;
+
 export class ArenaRules extends Rules {
+  override readonly arsenal: Arsenal | null;
   /** Seelenschale: Kills füllen sie, voll bringt sie einen Segen */
   readonly souls = new Souls(this.g);
   /** Das Tor hinaus: es öffnet sich, wenn die Arena bezwungen ist */
@@ -41,6 +65,15 @@ export class ArenaRules extends Rules {
   private lastMut: MutId | null = null;
   /** alle Vorzeichen der Partie, in der Reihenfolge ihres Auftretens (für die Auswertung) */
   mutLog: MutId[] = [];
+
+  constructor(g: Game, belt: boolean) {
+    super(g);
+    this.arsenal = belt ? new Arsenal(g, new Rage(g)) : null;
+  }
+
+  override init(): void {
+    if (this.arsenal) this.g.arms.none = true;
+  }
 
   get place(): string {
     return 'ALTAR';
@@ -69,7 +102,8 @@ export class ArenaRules extends Rules {
     this.called = false;
     this.callT = 0;
     g.pact.begin();
-    const plan = W.wavePlan(g.wave, g.diff.ramp);
+    const base = W.wavePlan(g.wave, g.diff.ramp);
+    const plan = this.arsenal ? { ...base, cost: base.cost * FORCE.cost, rate: base.rate * FORCE.rate, room: base.room * FORCE.room } : base;
     const lord = W.lordWave(g.wave);
     D.begin(plan, lord);
     const def = g.arena.def;
@@ -243,6 +277,7 @@ export class ArenaRules extends Rules {
     }
     g.sfx.waveDone();
     g.waveReward(g.wave % W.POWER_EVERY === 0);
+    this.arsenal?.ammo.supply();
     // (was am Altar wartet, färbt die Zeile)
     const core = g.altarCore();
     g.notes.stage('GESCHAFFT!', 3.2, { look: 'glow', col: GOLD, sub: 'KERN AM ALTAR: ' + core.name, subCol: core.col });
@@ -297,15 +332,68 @@ export class ArenaRules extends Rules {
   }
 
   override update(dt: number): void {
+    this.arsenal?.update(dt, !this.won);
     this.portal.update(dt);
   }
 
   override lights(L: LightSet, time: number): void {
+    this.arsenal?.lights(L);
     this.portal.lights(L, time);
   }
 
-  override draw(r: Renderer, time: number, _rx: number, _rz: number, cam: Camera): void {
+  override draw(r: Renderer, time: number, rx: number, rz: number, cam: Camera): void {
+    this.arsenal?.draw(r, rx, rz, cam);
     this.portal.draw(r, cam, time);
+  }
+
+  // ---------------------------------------------------------------- Waffen
+
+  /** Die zweite Taste zündet die Entladung, R lädt nach. */
+  override wield(dt: number, fire: boolean, alt: boolean, swap: boolean, slot = 0, load = false): void {
+    if (!this.arsenal) return super.wield(dt, fire, alt, swap);
+    this.g.simmer(dt);
+    if (alt) this.g.discharge.fire();
+    this.arsenal.belt.update(dt, fire, load, swap, slot);
+  }
+
+  override get stages(): readonly Stage[] {
+    return this.arsenal ? STAGES : CRYPT_STAGES;
+  }
+
+  override get flicker(): number {
+    return this.arsenal ? FLICKER : 0;
+  }
+
+  override get warmth(): number {
+    return this.arsenal ? WARMTH : 1;
+  }
+
+  /** Wer lädt, kann nicht schießen: solange kühlt nichts ab */
+  override get steady(): boolean {
+    return !!this.arsenal?.belt.hand.loading;
+  }
+
+  override get close(): boolean {
+    const { arsenal } = this;
+    return arsenal ? arsenal.belt.hand === arsenal.shotgun : super.close;
+  }
+
+  override get reach(): number | null {
+    return this.arsenal && this.close ? SHOTGUN_REACH : null;
+  }
+
+  protected override layArm(): void {
+    if (this.arsenal) this.armIn = W.ARM_DELAY;
+    else super.layArm();
+  }
+
+  /** Bereit liegt die Waffe, die an der Reihe ist und ihm noch fehlt – hat er alle, eine Schachtel für die, die es am nötigsten hat. */
+  protected override bring(): void {
+    const { arsenal, g } = this;
+    if (!arsenal) return super.bring();
+    if (g.dead) return;
+    const next = g.wave >= SHOTGUN_FROM && !arsenal.shotgun.owned ? arsenal.shotgun : g.wave >= SMG_FROM && !arsenal.smg.owned ? arsenal.smg : null;
+    arsenal.ammo.offer(next, g.arena.randomOpen(g.x, g.z, 5, 13, 26));
   }
 
   /** Ein Pakt ist erfüllt: der Lohn kommt – ein Segen, sobald keine andere Wahl ansteht, alles übrige sofort. */
@@ -361,6 +449,7 @@ export class ArenaRules extends Rules {
   override reward(e: Enemy): void {
     this.souls.add(SOUL_OF[e.type] * (e.mark !== null ? 2 : 1));
     super.reward(e);
+    this.arsenal?.ammo.falls(e);
   }
 
   /** Rufserie: so viel mehr sind alle Punkte wert (0 … STREAK_MAX) */

@@ -97,7 +97,7 @@ export class Loot {
     if (lord) {
       // seine Beute fällt erst, wenn er zerborsten ist (siehe lord.dying)
     } else if (big) {
-      if (g.rules.crypt) g.drop('core', e.x, e.z, g.nextCore());
+      if (g.rules.cores) g.drop('core', e.x, e.z, g.nextCore());
       if (this.heartCool <= 0) {
         g.drop('heart', e.x + 0.5, e.z + 0.3);
         this.heartCool = heartCool;
@@ -146,7 +146,7 @@ export class Loot {
   nextPower(): PickupKind {
     for (let tries = 0; tries < 4; tries++) {
       if (this.powerBag.length === 0) {
-        const bag = (this.g.rules.crypt ? POWER_KINDS : POWER_PLAIN).slice();
+        const bag = (this.g.rules.rage ? POWER_KINDS : POWER_PLAIN).slice();
         for (let i = bag.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
           [bag[i], bag[j]] = [bag[j], bag[i]];
@@ -156,6 +156,6 @@ export class Loot {
       const kind = this.powerBag.pop()!;
       if (kind !== 'ward' || this.g.wards < WARD_MAX) return kind;
     }
-    return this.g.rules.crypt ? 'over' : 'frost';
+    return this.g.rules.rage ? 'over' : 'frost';
   }
 }

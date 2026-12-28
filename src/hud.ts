@@ -2,7 +2,7 @@
 // wie die Welt und bekommt dadurch Bloom und Röhren-Look gratis dazu.
 import { lordWave } from './game/data/waves';
 import { FROST_TIME, type Game } from './game/game';
-import { CORES, LEVEL_COLORS, WEAPONS } from './game/data/arms';
+import { CORES, stageAt, WEAPONS } from './game/data/arms';
 import { INFERNO, MARKS, WINE } from './game/data/enemies';
 import { MERCY_TEXT } from './game/mercy';
 import { PACTS } from './game/data/pacts';
@@ -572,9 +572,10 @@ function drawPause(r: Renderer, g: Game, ui: Ui): void {
   const F = ui.face;
   const dl = F.rausch ? F.alt + ' AB x' + DISCHARGE_LEVEL : F.alt;
   const swap = (key: string): [string, string][] => (F.rausch || g.rules.canSwap ? [[key, 'WAFFE']] : []);
+  const load: [string, string][] = F.rausch && g.rules.arsenal ? [['R', 'LADEN']] : [];
   if (ui.touch) footer(r, [[['KNOPF RECHTS', dl]], [['KNOPF DARUNTER', 'SCHUB'], ...swap('ANZEIGE ANTIPPEN')]]);
   else if (ui.pad) footer(r, [[['B / RB', dl]], [['A / LB', 'SCHUB'], ['RT', 'FEUERN'], ...swap('STICK-KLICK')], null, toggles(ui)]);
-  else footer(r, [[[F.rausch ? 'RECHTSKLICK / LEERTASTE' : 'R / RECHTSKLICK', dl]], [['SHIFT / MITTLERE MAUSTASTE', 'SCHUB'], ...swap('TAB')], null, toggles(ui)]);
+  else footer(r, [[[F.rausch ? 'RECHTSKLICK / LEERTASTE' : 'R / RECHTSKLICK', dl]], [['SHIFT / MITTLERE MAUSTASTE', 'SCHUB'], ...swap('TAB'), ...load], null, toggles(ui)]);
 }
 
 /** Eine Karte zur Wahl: Symbol (falls es eins gibt), Name, Wirkung und rechts oben ein kurzer Zusatz */
@@ -911,7 +912,7 @@ function drawDead(r: Renderer, g: Game, ui: Ui): void {
     let cy = y + L.stats;
     keyLine(r, [['ZEIT', mmss(g.rules.clock)], ['KILLS', '' + g.kills], ui.face.reached(g)], cx, cy, DIM, LAV);
     // der größte Multikill und die gestürzten Fürsten stehen dabei, sobald es sie gab
-    const rausch: [string, string, RGB][] = ui.face.rausch ? [['RAUSCH', 'x' + g.bestLevel, LEVEL_COLORS[g.bestLevel]]] : [];
+    const rausch: [string, string, RGB][] = ui.face.rausch ? [['RAUSCH', 'x' + g.bestLevel, stageAt(g.rules.stages, g.bestLevel).col]] : [];
     if (g.bestMulti >= 3) rausch.push(['MULTIKILL', 'x' + g.bestMulti, LAV]);
     keyLine(r, rausch, cx, (cy += 10), DIM, LAV);
     const more: [string, string, RGB][] = ui.face.rausch
@@ -1033,7 +1034,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     dim(r);
     if (!ui.selOpen) dim(r);
     const F = ui.face;
-    F.prepare?.();
+    F.prepare?.(ui);
     title(r, F.title, TITLE_Y, 4, F.titleCol[0], F.titleCol[1], ui.clock);
     tagline(r, [[F.motto, LAV]], TITLE_SUB_Y);
     // (die Tafel ist so breit wie der längste Kniff)

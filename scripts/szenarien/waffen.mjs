@@ -12,7 +12,7 @@ const W = ['arms.kind|arm', 'arms.ammo|armAmmo', 'arms.out|armOut', 'arms.up|arm
 const START = ['frames', 20, 20];
 const BILD = [['frames', 1, 1], ['shot']];
 const still = "e.def = { ...e.def, speed: 0 };";
-const url = '?arena=gruft&bot';
+const url = '?arena=gruft&waffen=alt&bot';
 const nimm = (k) => ['eval', `(g, h) => { h.call('arms.take|takeArm', '${k}'); return ${AMMO}; }`];
 const vorrat = (n) => ['eval', `(g) => { if (typeof g.arms === 'object') g.arms.ammo = ${n}; else g.armAmmo = ${n}; return ${n}; }`];
 const oben = ['eval', bis("h.get('arms.up|armUp') > 0.85", 60)];
@@ -235,7 +235,7 @@ export default [
   },
   {
     name: 'waffe: im Zoo gleich in der Hand',
-    url: '?zoo&waffe=rocket',
+    url: '?zoo&waffen=alt&waffe=rocket',
     watch: W,
     steps: [['eval', gilt("h.get('arms.kind|arm') === 'rocket' && h.get('arms.up|armUp') === 1")], ['frames', 3, 1], ['shot']],
   },

@@ -58,7 +58,7 @@ export interface Face {
   won: { line(g: Game): string; col: RGB; edge: RGB };
 
   /** Jedes Bild im Titel: was sich schon vorab zeichnen lässt */
-  prepare?(): void;
+  prepare?(ui: Ui): unknown;
 
   // ---- im Spiel
   /** Was die zweite Taste bewirkt */

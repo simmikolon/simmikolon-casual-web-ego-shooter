@@ -1,6 +1,5 @@
 // Die Flinte im Bild: beide Hände, Feuer und Rauch – und unten in der Mitte, was im Rohr steckt. Gezeichnet ist sie in
 // art/waffen/keiler*.ts, was sie tut, steht in game/weapons/shotgun.ts; was allen Waffen gemeinsam ist, in hand.ts.
-import { towerOf } from '../game/rules';
 import { SHOTGUN } from '../game/weapons/shotgun';
 import { KEILER, KEILER_BLANK, MITTE, mitteIm } from '../art/waffen/keiler-ablauf';
 import { type Bild, KORN } from '../art/waffen/bank';
@@ -16,7 +15,7 @@ const LOOK: Look = { mag: SHOTGUN.mag, step: 10, wide: SHOTGUN.mag * 10 - 2, art
 
 export function drawShotgun(f: Frame): void {
   const { r, g } = f;
-  const { shotgun: w } = towerOf(g)!;
+  const { shotgun: w } = g.rules.arsenal!;
   // (ist der Vorrat zu Ende, steckt auch im Halter am Kasten nichts mehr)
   const gun = w.rest > 0 ? KEILER : KEILER_BLANK;
   const { x, y } = hang(f);
@@ -35,7 +34,7 @@ export function drawShotgun(f: Frame): void {
 
 /** Liefert, wo darüber Platz für die andere Waffe ist */
 export function drawShells(f: Frame): { x: number; y: number } {
-  const { shotgun: w } = towerOf(f.g)!;
+  const { shotgun: w } = f.g.rules.arsenal!;
   const s = { show: w.ammo, loading: w.loading, low: w.ammo <= 2, since: w.shotT, filled: w.fillT };
   // (rechts davon steht die linke Hand)
   return { x: single(f, w, 'schrot', LOOK, s, 'LETZTE PATRONEN', 15), y: topOf(f) - 21 };

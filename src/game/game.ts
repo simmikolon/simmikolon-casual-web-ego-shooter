@@ -18,7 +18,7 @@ import { Particles } from './particles';
 import type { Audio } from '../audio';
 import type { Camera, Renderer, RGB, Theme } from '../gfx/renderer';
 import { clamp, damp, lerp, rand } from '../core/util';
-import { CORES, CORE_KINDS, type CoreKind, HEAT_LORD, HEAT_SIGHT, LEVEL_AT, LEVEL_COLORS, LEVEL_NAMES, levelOf } from './data/arms';
+import { CORES, CORE_KINDS, type CoreKind, HEAT_LORD, HEAT_SIGHT, stageOf } from './data/arms';
 import { DREAD_ORDER, type EType, GOLD, GORY, INTRO_ORDER, INTROS, type Mark, MARKS, WINE } from './data/enemies';
 import { type Lesson, LESSON_ORDER, LESSONS, LORE } from './data/lessons';
 import { type MutId, PERKS, PERK_IDS, type PerkId } from './data/perks';
@@ -241,6 +241,8 @@ export class Game {
   // Rausch und die Waffe, die mit ihm wächst
   heat = 0;
   level = 1;
+  /** So lange (s) flackert die Waffe schon, weil der Rausch gleich eine Stufe fällt (rules.flicker) */
+  fading = 0;
   sinceKill = 99;
   /** Ist ein Gegner in Sicht (alle paar Bilder nachgesehen)? Solange nicht, hält sich der Rausch. */
   private sighted = false;
@@ -654,7 +656,7 @@ export class Game {
       // Auto-Feuer prüft nach der Drehung dieses Frames, damit es genau dorthin schießt, wo das Fadenkreuz jetzt liegt
       this.gun.autoLock = !!c.auto && this.gun.inSights();
       this.rules.loot.cool(dt);
-      this.rules.wield(dt, c.fire || this.gun.autoLock, c.alt, !!c.swap, c.slot);
+      this.rules.wield(dt, c.fire || this.gun.autoLock, c.alt, !!c.swap, c.slot, c.load);
       this.director.update(dt);
       if (this.multiT > 0) {
         this.multiT -= dt;
@@ -882,8 +884,18 @@ export class Game {
     if (vol > 0) this.sfx.splash(vol);
   }
 
-  /** Das Arsenal der Gruft, ein Bild lang: Rausch, Kern, Entladung, Sonderwaffe, MG und Uzis (gerufen von den Regeln: wield). */
+  /** Das alte Arsenal der Gruft, ein Bild lang: Rausch, Kern, Entladung, Sonderwaffe, MG und Uzis (gerufen von den Regeln: wield). */
   arsenal(dt: number, fire: boolean, alt: boolean, swap: boolean): void {
+    this.simmer(dt);
+    if (alt) this.discharge.fire();
+    if (swap) this.arms.swap();
+    this.arms.update(dt, fire);
+    this.gun.update(dt, fire);
+  }
+
+  /** Was von selbst abläuft, gleich mit welchen Waffen: Rausch, Kern, Raureif, die Pause der Entladung. */
+  simmer(dt: number): void {
+    const { stages, flicker, steady } = this.rules;
     // Der Rausch will gefüttert werden: er klingt ständig ab, ohne Kills schneller.
     this.sinceKill += dt;
     // (gibt es gerade nichts zu töten – Pause zwischen zwei Wellen –, hält er sich, ebenso Kern und Kraftgaben)
@@ -894,14 +906,30 @@ export class Game {
       this.sighted = this.enemies.some((e) => e.state !== S_DYING && Math.hypot(e.x - this.x, e.z - this.z) < HEAT_SIGHT && this.arena.los(this.x, this.z, e.x, e.z, this.arena.shot));
     }
     if (!idle) this.overdrive = Math.max(0, this.overdrive - dt);
+    const cools = this.heat > this.heatFloor && this.mutator !== 'fever' && !idle && this.sighted && !steady;
     if (this.overdrive > 0) {
       this.heat = 1;
-    } else if (this.heat > this.heatFloor && this.mutator !== 'fever' && !idle && this.sighted) {
+    } else if (cools) {
       // der Boden bremst nur das Abkühlen – nach einer Entladung muss man sich wieder hochschießen
       const rate = this.sinceKill < 0.9 ? 0.015 + 0.055 * this.heat : 0.035 + 0.12 * this.heat;
       this.heat = Math.max(this.heatFloor, this.heat - dt * rate * Math.pow(0.5, this.perks.calm) * this.diff.cool);
     }
-    while (this.level > 1 && this.heat < LEVEL_AT[this.level - 1] - LEVEL_HYST) this.level--;
+    for (;;) {
+      const i = stages.findIndex((s) => s.level === this.level);
+      const least = i > 0 ? stages[i].at - LEVEL_HYST : 0;
+      if (this.heat >= least) {
+        this.fading = 0;
+        break;
+      }
+      if (this.fading < flicker) {
+        // eben fällt er unter die Stufe: sie hält sich noch einen Augenblick, und ein Kill rettet sie
+        if (cools) this.fading += dt;
+        this.heat = least - 1e-6;
+        break;
+      }
+      this.level = stages[i - 1].level;
+      this.fading = 0;
+    }
 
     // der Kern ruht, solange eine Sonderwaffe in der Hand liegt
     if (this.core && !this.arms.armed && !idle) {
@@ -914,10 +942,6 @@ export class Game {
     }
     this.discharge.cool = Math.max(0, this.discharge.cool - dt);
     if (!idle) this.frost = Math.max(0, this.frost - dt);
-    if (alt) this.discharge.fire();
-    if (swap) this.arms.swap();
-    this.arms.update(dt, fire);
-    this.gun.update(dt, fire);
   }
 
   /**
@@ -1279,10 +1303,11 @@ export class Game {
   }
 
   addHeat(v: number): void {
-    if (!this.rules.crypt) return;
-    this.heat = Math.min(1, this.heat + v);
+    if (!this.rules.rage) return;
+    this.heat = Math.min(1, this.heat + v * this.rules.warmth);
     this.sinceKill = 0;
-    const lv = levelOf(this.heat);
+    const { stages } = this.rules;
+    const { level: lv, name, col } = stageOf(stages, this.heat);
     if (lv > this.level) {
       this.level = lv;
       this.bestLevel = Math.max(this.bestLevel, lv);
@@ -1293,7 +1318,7 @@ export class Game {
       if (this.discharge.quiet) return;
       this.notes.level();
       // (die höchste Stufe gehört auf die Bühne)
-      if (lv === LEVEL_NAMES.length - 1) this.notes.stage(LEVEL_NAMES[lv], 1.9, { look: 'blood', col: LEVEL_COLORS[lv], slight: true });
+      if (lv === stages[stages.length - 1].level) this.notes.stage(name, 1.9, { look: 'blood', col, slight: true });
       this.screenFlash = Math.max(this.screenFlash, 0.1);
       this.sfx.levelUp(lv);
     }

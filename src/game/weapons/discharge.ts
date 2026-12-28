@@ -12,7 +12,7 @@ import type { Game } from '../game';
 import type { RGB } from '../../gfx/renderer';
 import { rand } from '../../core/util';
 import { BURN_TIME, FLAME, FROST, ICE, S_CHASE, S_DYING, S_LEAP, S_WINDUP, WHITE } from '../common';
-import { type CoreKind, CORES, LEVEL_COLORS, levelOf } from '../data/arms';
+import { type CoreKind, CORES, stageAt, stageOf } from '../data/arms';
 import { BILE } from '../data/enemies';
 
 /** Ab diesem Rausch-Level lässt sich die Entladung zünden */
@@ -65,12 +65,12 @@ export class Discharge {
     const lv = g.level;
     // mit geladenem Kern nimmt die Entladung dessen Farbe und Wesen an
     const core = g.core;
-    const col = core ? CORES[core].col : LEVEL_COLORS[lv];
+    const col = core ? CORES[core].col : stageAt(g.rules.stages, lv).col;
 
     g.overdrive = 0;
     // Nachhall: der halbe Rausch bleibt stehen
     g.heat = g.perks.echo ? g.heat * 0.5 : 0;
-    g.level = levelOf(g.heat);
+    g.level = stageOf(g.rules.stages, g.heat).level;
     g.sinceKill = 0;
     this.cool = DISCHARGE_COOL;
     this.count++;

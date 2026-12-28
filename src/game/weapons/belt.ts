@@ -1,4 +1,4 @@
-// Was der Spieler im Turm bei sich trägt, und was davon er gerade in Händen hält. Gewechselt wird mit der Taste dafür (reihum),
+// Was der Spieler bei sich trägt, und was davon er gerade in Händen hält. Gewechselt wird mit der Taste dafür (reihum),
 // mit der Ziffer der Waffe – und von selbst, wenn die eine ganz leer ist und die andere noch nicht.
 //
 // Eine Waffe muss dafür nur können, was unter Weapon steht; alles andere (Magazin, Hülsen, Bewegungen) ist ihre Sache.
@@ -19,6 +19,8 @@ export interface Weapon {
   readonly size: number;
   readonly rest: number;
   readonly canReload: boolean;
+  /** Lädt gerade alles, was er in Händen hält? */
+  readonly loading: boolean;
   /** Der Abzug, einmal je Bild, solange sie in der Hand ist und der Spieler lebt */
   update(dt: number, fire: boolean, reload: boolean): void;
   /** Jedes Bild, solange sie in der Hand ist: ihre Bewegung läuft weiter */

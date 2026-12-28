@@ -8,7 +8,7 @@ const W = ['gun.cool|fireCool', 'gun.muzzle|muzzle', 'gun.flashIdx|flashIdx', 'g
 const START = ['frames', 20, 20];
 const BILD = [['frames', 1, 1], ['shot']];
 const still = "e.def = { ...e.def, speed: 0 };";
-const url = '?arena=gruft&bot';
+const url = '?arena=gruft&waffen=alt&bot';
 const rausch = (lv) => ['eval', `(g, h) => { g.heat = ${[0, 0, 0.13, 0.3, 0.5, 0.7, 1][lv]}; g.level = ${lv}; return h.get('gun.rate|fireRate'); }`];
 const SICHT = "h.call('gun.inSights|inSights')";
 const WAILS = "h.get('shots.wailsShot|wailsShot')";
@@ -180,7 +180,7 @@ export default [
   {
     // ohne Bot, wie im Spiel: die Klammern am Fadenkreuz leuchten, solange eines im Visier steht; dazu der Helm
     name: 'schuss: Auto-Feuer aus den Einstellungen, Anzeige und Helm',
-    url: '?arena=gruft&visier=1',
+    url: '?arena=gruft&waffen=alt&visier=1',
     store: { auto: 1 },
     watch: W,
     steps: [

@@ -2,6 +2,7 @@
 // Brutpforten. Was die Arenen im Ablauf ausmacht, steht in game/rules/arena.ts.
 import { CANDLE, SOUL } from '../game/common';
 import { CORES, HOT_LEVEL, TWIN_LEVEL, WEAPONS } from '../game/data/arms';
+import { ARENAS } from '../game/arenas';
 import { GOLD } from '../game/data/enemies';
 import { PACTS } from '../game/data/pacts';
 import { CALL_HOLD, CALL_LEAD } from '../game/data/waves';
@@ -9,7 +10,9 @@ import { RIFT } from '../game/ai/rifts';
 import { arenaOf } from '../game/rules';
 import type { RGB } from '../gfx/renderer';
 import { drawArsenal, drawHands } from './arsenal';
+import * as belt from './belt';
 import type { Face, Frame } from './face';
+import { drawRage } from './rage';
 import { BLOOD, CYAN, DIM, INK, inked, LAV, mmss, PINK, radarSpot, YELLOW } from './kit';
 
 const at = { x: 0, y: 0 };
@@ -46,10 +49,12 @@ export const ARENA_FACE: Face = {
   motto: 'ÜBERLEBE. BIS ZUM LETZTEN FÜRSTEN.',
   plate: false,
   tips: (ui) => [
-    ['KILLS HEIZEN AUF: x' + TWIN_LEVEL + ' DOPPEL-UZIS - x' + HOT_LEVEL + ' ROTGLUT', PINK],
+    [ARENAS[ui.sel]?.belt ? 'KILLS HEIZEN AUF: SCHNELLER, DOPPELT, DURCH ALLES HINDURCH' : 'KILLS HEIZEN AUF: x' + TWIN_LEVEL + ' DOPPEL-UZIS - x' + HOT_LEVEL + ' ROTGLUT', PINK],
     ['KERN VOM ALTAR HOLEN - KILLS LADEN IHN NACH', CORES.arc.col],
     ['ACHT KERNE - JEDER FÄRBT AUCH DIE ENTLADUNG', CORES.pull.col],
-    [ui.touch ? 'FLINTE, SÄGE, RAKETEN: SONDERWAFFEN LIEGEN BEREIT' : 'SONDERWAFFEN LIEGEN BEREIT - ' + (ui.pad ? 'STICK-KLICK' : 'TAB') + ' WECHSELT', WEAPONS.shotgun.col],
+    ARENAS[ui.sel]?.belt
+      ? ['KEILER UND WESPE LIEGEN BEREIT - ' + (ui.touch ? 'ANZEIGE ANTIPPEN' : (ui.pad ? 'STICK-KLICK' : 'TAB') + ' WECHSELT'), WEAPONS.shotgun.col]
+      : [ui.touch ? 'FLINTE, SÄGE, RAKETEN: SONDERWAFFEN LIEGEN BEREIT' : 'SONDERWAFFEN LIEGEN BEREIT - ' + (ui.pad ? 'STICK-KLICK' : 'TAB') + ' WECHSELT', WEAPONS.shotgun.col],
     ['KILLS FÜLLEN DIE SEELENSCHALE: SEGEN AM ALTAR', SOUL],
     ['BLUTMOND: FÜRST STÜRZEN, SEGEN WÄHLEN', [1, 0.5, 0.45]],
     ['LEBENSLICHTER: ERST ERLISCHT DIE KERZE, DANN DU', CANDLE],
@@ -86,8 +91,15 @@ export const ARENA_FACE: Face = {
 
   alt: 'ENTLADUNG',
   rausch: true,
-  weapon: drawHands,
-  arsenal: drawArsenal,
+  // (noch trägt man nicht in jeder Arena dasselbe: siehe game/rules/arena.ts)
+  prepare: (ui) => ARENAS[ui.sel]?.belt && belt.prepareWeapons(),
+  weapon: (f) => (f.g.rules.arsenal ? belt.drawWeapon(f) : drawHands(f)),
+  arsenal(f) {
+    if (!f.g.rules.arsenal) return drawArsenal(f);
+    belt.drawArsenal(f);
+    drawRage(f);
+  },
+  vitals: (f) => (f.g.rules.arsenal ? belt.vitals(f) : null),
 
   /** Seelenschale: Kills füllen sie; ist sie voll, wartet am Altar ein Segen */
   gauge({ r, g, ui }) {
@@ -160,7 +172,9 @@ export const ARENA_FACE: Face = {
    * Brutpforten: ein kleines Kreuz dort, woher der Nachschub kommt – so sieht man, wo die Front steht und wo der Rücken frei
    * ist. Ist die Arena bezwungen, blinkt dort das Tor.
    */
-  radar({ r, g, ui }, cx, cy) {
+  radar(f, cx, cy) {
+    const { r, g, ui } = f;
+    if (g.rules.arsenal) belt.radarAmmo(f, cx, cy);
     if (g.rules.won) {
       radarSpot(g, g.altar.x, g.altar.z, at);
       const big = Math.floor(ui.clock * 5) & 1 ? 4 : 2;

@@ -6,6 +6,9 @@
 // Nach jedem Schuss wird durchgeladen: der Vorderschaft läuft zurück, die rote Hülse springt heraus, und erst wenn er wieder vorn
 // ist, geht der nächste. Geladen wird Patrone für Patrone, und wer zwischendurch abdrückt, schießt mit dem, was schon drin ist.
 //
+// Eine zweite in der linken Hand gibt es nicht. Wo der Rausch die anderen verdoppelt, schießt sie doppelt: Jedem Schuss folgt sofort
+// noch einer, der keine Patrone kostet.
+//
 // Wie sie aussieht, steht in art/waffen/keiler-ablauf.ts; auf den Schirm bringt sie hud/shotgun.ts. Die Körner fliegen durch
 // dieselbe Trefferprüfung wie jede Kugel (Gun.ray).
 import { AUSWURF_ORT, KEILER, MITTE, type Zug } from '../../art/waffen/keiler-ablauf';
@@ -17,9 +20,11 @@ import { S_DYING } from '../common';
 import type { V3 } from '../entities';
 import type { Game } from '../game';
 import type { Ammo } from './ammo';
+import type { Terms } from './arsenal';
 import type { Weapon } from './belt';
 import { before, foe, strike } from './blow';
 import type { Casings } from './casings';
+import { type Caliber, Chamber } from './shot';
 
 export const SHOTGUN = { name: 'KEILER 12', mag: 6, sort: 'kaliber12' as Sorte };
 /** So viele stecken im Halter am Kasten: die kommen mit, wenn man sie aufhebt */
@@ -37,6 +42,20 @@ const BLAST = 2.7,
 const KICK = 1.8;
 const EAGER = 0.16;
 const FLASH: RGB = [1, 0.66, 0.3];
+/** Mit einem Kern zündet jeder Schuss, und zwar kräftig */
+const CALIBER: Caliber = {
+  power: 1,
+  chill: 1.1,
+  jumps: 7,
+  zap: 3,
+  blast: [2.7, 5, 8],
+  pull: 1.35,
+  split: { more: 1.6, wide: 1.4 },
+  saws: [-0.17, 0, 0.17],
+  blade: { dmg: 2.5, cuts: 5, size: 1.15 },
+};
+/** Doppelschuss: so viel später (s) kommt der zweite */
+const AGAIN = 0.11;
 /** Der Hieb mit der ganzen Flinte: schwerer als der mit der Pistole, und langsamer */
 const BLOW = 5,
   BLOW_PAUSE = 0.66,
@@ -91,12 +110,18 @@ export class Shotgun implements Weapon {
   /** Beim Laden abgedrückt: nach dieser Patrone ist Schluss */
   private enough = false;
   private cool = 0;
+  /** > 0: gleich kommt der zweite Schuss */
+  private again = 0;
+  private readonly chamber: Chamber;
 
   constructor(
     readonly g: Game,
     private readonly store: Ammo,
     private readonly cases: Casings,
-  ) {}
+    private readonly terms: Terms,
+  ) {
+    this.chamber = new Chamber(g, CALIBER, FLASH);
+  }
 
   /** Er hat sie: geladen, der Halter am Kasten ist voll */
   give(): void {
@@ -147,6 +172,7 @@ export class Shotgun implements Weapon {
   }
 
   stow(): void {
+    this.again = 0;
     // (aus dem Laden heraus ist sie schon halb unten)
     this.start('weg', this.loading ? 0.05 : 0);
   }
@@ -163,6 +189,10 @@ export class Shotgun implements Weapon {
 
   update(dt: number, fire: boolean, reload: boolean): void {
     this.cool -= dt;
+    if (this.again > 0 && (this.again -= dt) <= 0) {
+      this.start('schuss');
+      this.blast();
+    }
     const press = fire && !this.held;
     this.eager = press ? EAGER : Math.max(0, this.eager - dt);
     if (this.loading && !this.free) {
@@ -192,7 +222,7 @@ export class Shotgun implements Weapon {
 
   settle(dt: number): void {
     const was = this.t;
-    this.t += dt;
+    this.t += dt * (this.loading ? this.terms.loads : this.clip === 'schuss' ? this.terms.pace : 1);
     this.shotT += dt;
     this.fillT += dt;
     for (const [at, act] of BEATS[this.clip] ?? []) if (at >= was && at < this.t) act(this);
@@ -223,21 +253,26 @@ export class Shotgun implements Weapon {
   }
 
   private shoot(): void {
-    const g = this.g;
     this.eager = 0;
     this.ammo--;
     this.shots++;
-    this.shotT = 0;
     this.cocked = false;
     this.spent = true;
     this.start('schuss');
-    const dmg = DAMAGE * (1 + 0.3 * g.perks.heavy);
-    for (let i = 0; i < PELLETS; i++) g.gun.ray(g.yaw + (Math.random() + Math.random() - 1) * SPREAD, FLASH, null, MUZZLE, true, dmg, RANGE, KICK);
-    for (const e of before(g, BLAST, BLAST_CONE)) if (e.state !== S_DYING) g.brood.stun(e, BLAST_DAZE);
-    // (Gun trägt das Licht vor der Mündung – und daran hören die Posten den Schuss)
-    g.gun.muzzle = 1;
-    g.gun.muzzleLat = MUZZLE[0];
-    g.shake = Math.min(1.8, g.shake + 0.8);
+    this.again = this.terms.twin ? AGAIN : 0;
+    this.blast();
+  }
+
+  /** Was vorn herauskommt: das Schrot – und der Druck, der umwirft, wer dicht davor steht */
+  private blast(): void {
+    const g = this.g;
+    const { pins, through, damage } = this.terms;
+    this.shotT = 0;
+    const dmg = DAMAGE * damage[this.sort] * (1 + 0.3 * g.perks.heavy);
+    const shot = this.chamber.next();
+    shot.cone(g.yaw, MUZZLE, PELLETS, SPREAD, { dmg, range: RANGE, kick: KICK, pierce: true, through });
+    if (pins) for (const e of before(g, BLAST, BLAST_CONE)) if (e.state !== S_DYING) g.brood.stun(e, BLAST_DAZE);
+    shot.bang(MUZZLE, 'keiler', 0.8, 1.8, 3.2);
     g.sfx.play(sound.shot);
   }
 }

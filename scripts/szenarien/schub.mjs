@@ -17,7 +17,7 @@ const c = (dash) => `{ mx: 0, mz: 1, turn: 0, fire: false, alt: false, dash: ${d
 const schub = tu(`g.update(1 / 60, ${c(true)});`);
 const laufen = (n) => ['update', n, 3];
 const perk = (...ids) => tu(ids.map((id) => `g.takePerk('${id}');`).join(' '));
-const fall = (name, steps, url = '?arena=gruft&bot') => ({ name: `schub: ${name}`, url, watch, steps: [START, ['eval', ruhe], BAHN, ...steps] });
+const fall = (name, steps, url = '?arena=gruft&waffen=alt&bot') => ({ name: `schub: ${name}`, url, watch, steps: [START, ['eval', ruhe], BAHN, ...steps] });
 const E = (art) => `g.enemies.find((e) => e.type === '${art}')`;
 
 export default [
@@ -49,7 +49,7 @@ export default [
   // bei jeder Wahl ist einer für den Schub dabei, solange noch einer offen ist
   {
     name: 'schub: Segenswahl',
-    url: '?arena=gruft&bot',
+    url: '?arena=gruft&waffen=alt&bot',
     watch,
     steps: [
       START,

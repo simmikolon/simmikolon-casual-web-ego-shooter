@@ -1,4 +1,4 @@
-// Was der Spieler im Turm in Händen hält, im Bild: die Waffe, die gerade dran ist, ihre Munition – und darüber klein die anderen,
+// Was der Spieler in Händen hält, im Bild: die Waffe, die gerade dran ist, ihre Munition – und darüber klein die anderen,
 // die er noch bei sich trägt, mit allem, was für sie da ist. Jede Waffe zeichnet sich selbst: pistol.ts, shotgun.ts, smg.ts.
 import { ADLER } from '../art/waffen/adler-ablauf';
 import { LINKE } from '../art/waffen/adler-doppel';
@@ -6,14 +6,13 @@ import { KEILER, KEILER_BLANK } from '../art/waffen/keiler-ablauf';
 import { type Sorte, vorrat } from '../art/waffen/munition';
 import { WESPE } from '../art/waffen/wespe-ablauf';
 import * as WESPEN from '../art/waffen/wespe-doppel';
-import { towerOf } from '../game/rules';
 import { BRASS } from '../game/weapons/ammo';
 import type { Weapon } from '../game/weapons/belt';
 import type { Frame, Shift } from './face';
 import { flying, HOT, icon, light, sprite } from './hand';
-import { DIM, INK, LAV, OFF } from './kit';
+import { DIM, INK, LAV, OFF, RADAR_SCALE, radarSpot } from './kit';
 import { drawPistol, drawPistolAmmo } from './pistol';
-import { between } from './rounds';
+import { between, endless, lift, topOf } from './rounds';
 import { drawShells, drawShotgun } from './shotgun';
 import { drawSmg, drawSmgAmmo } from './smg';
 
@@ -25,7 +24,7 @@ export function prepareWeapons(jeden = 2): void {
   if (turn >= 0 && ++turn % jeden === 0 && !STORES.some((s) => s.vorrat())) turn = -1;
 }
 
-const armed = (f: Frame) => towerOf(f.g)!;
+const armed = (f: Frame) => f.g.rules.arsenal!;
 
 /** Umrisse, die Mündung nach links */
 const PISTOL = ['wwwwwwwwwww.', 'wwwwwwwwwwww', '......wwwww.', '......w.www.', '........www.', '........www.'];
@@ -54,13 +53,13 @@ export function drawWeapon(f: Frame): void {
   flying(f, cases);
 }
 
-/** Mit einer Waffe in jeder Hand weicht das Leben zwischen sie */
-export const vitals = (f: Frame): { life: Shift; dash: Shift } | null => (armed(f).belt.hand.twin ? between(f) : null);
+/** Mit einer Waffe in jeder Hand weicht das Leben zwischen sie – und wo die zweite kommt und geht (im Rausch), bleibt es gleich dort */
+export const vitals = (f: Frame): { life: Shift; dash: Shift } | null => (armed(f).belt.hand.twin || lift(f) ? between(f) : null);
 
 export function drawArsenal(f: Frame): void {
   const { belt } = armed(f);
   const at = VIEW[belt.hand.sort].ammo(f);
-  if (at && belt.others.length) spares(f, belt.others, at.x, at.y);
+  if (at && belt.others.length) spares(f, belt.others, at.x, lift(f) ? topOf(f) - 13 - lift(f) : at.y);
 }
 
 /**
@@ -78,7 +77,7 @@ function spares(f: Frame, all: Weapon[], x: number, y: number): void {
     const key = ui.touch || ui.pad ? '' : all.length > 1 ? '' + belt.slot(w) : 'TAB';
     const n = w.ammo + w.rest;
     const kw = key ? hud.textWidth(key) + (all.length > 1 ? 3 : 4) : 0;
-    return { w, name, rows, key, n, kw, wide: kw + rows[0].length + 4 + hud.textWidth('' + n) };
+    return { w, name, rows, key, n, kw, wide: kw + rows[0].length + 4 + (n === Infinity ? 11 : hud.textWidth('' + n)) };
   });
   const GAP = 9;
   let x0 = Math.round(x - (items.reduce((a, i) => a + i.wide, 0) + GAP * (items.length - 1)) / 2);
@@ -93,7 +92,25 @@ function spares(f: Frame, all: Weapon[], x: number, y: number): void {
       hud.sprite2d(s.name, x0 + kw + 1, top + 1, 1, INK);
       hud.sprite2d(s.name, x0 + kw, top, 1, col, fresh * 0.6);
     }
-    hud.text('' + n, x0 + kw + rows[0].length + 4, y, 1, n === 0 ? HOT : fresh > 0 ? BRASS : LAV, 0, fresh * 0.6);
+    if (n === Infinity) endless(f, x0 + kw + rows[0].length + 4, y + 1, LAV);
+    else hud.text('' + n, x0 + kw + rows[0].length + 4, y, 1, n === 0 ? HOT : fresh > 0 ? BRASS : LAV, 0, fresh * 0.6);
     x0 += wide + GAP;
+  }
+}
+
+const spot = { x: 0, y: 0 };
+/**
+ * Munition auf dem Radar: messingfarbene Punkte; wer kaum noch etwas hat, sieht die nächste auch von weit her (und eine Waffe,
+ * die da liegt, sieht jeder).
+ */
+export function radarAmmo(f: Frame, cx: number, cy: number): void {
+  const { g, r, ui } = f;
+  const { ammo } = armed(f);
+  const last = ammo.weapon ?? ammo.lying.find((p) => p.beam) ?? (ammo.best <= 8 ? ammo.nearest() : null);
+  for (const p of ammo.lying) {
+    if (p !== last && Math.hypot(p.x - g.x, p.z - g.z) * RADAR_SCALE > 18) continue;
+    radarSpot(g, p.x, p.z, spot);
+    const big = p === last && Math.floor(ui.clock * 5) & 1 ? 3 : 2;
+    r.hud.fill(Math.round(cx + spot.x - big / 2), Math.round(cy + spot.y - big / 2), big, big, BRASS, 0.7);
   }
 }

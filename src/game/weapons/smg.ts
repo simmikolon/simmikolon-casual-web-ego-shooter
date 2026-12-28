@@ -8,6 +8,8 @@
 // mehr: Keine Hand stützt mehr. Jede hat ihr eigenes Magazin. Wer nachlädt und dabei weiterfeuert, lädt nur die leerere, die
 // andere hält drauf – wer das kann, dessen Garbe reißt nicht ab.
 //
+// In der Gruft leiht ihm der Rausch die zweite, auf Zeit (lend).
+//
 // Was jede gerade tut, steht in piece.ts; wie es aussieht, in art/waffen/wespe-ablauf.ts und wespe-doppel.ts; auf den Schirm
 // bringt es hud/smg.ts. Die Kugeln fliegen durch dieselbe Trefferprüfung wie jede andere (Gun.ray).
 import type { Seite } from '../../art/waffen/doppel';
@@ -21,10 +23,12 @@ import { S_DYING } from '../common';
 import type { V3 } from '../entities';
 import type { Game } from '../game';
 import type { Ammo } from './ammo';
+import type { Terms } from './arsenal';
 import type { Weapon } from './belt';
 import { foe, strike } from './blow';
 import type { Casings } from './casings';
 import { type Moves, Piece, turnOf } from './piece';
+import { type Caliber, Chamber } from './shot';
 
 export const SMG = { name: 'WESPE 9', mag: 32, sort: 'neun' as Sorte };
 /** Der Gardist trägt zwei und hat Magazine genug: eines kommt mit */
@@ -44,6 +48,20 @@ const SPREAD = 0.014,
   CALM = 2.4;
 const EAGER = 0.12;
 const FLASH: RGB = [1, 0.86, 0.5];
+/** Mit einem Kern zündet jede vierte Kugel */
+const CALIBER: Caliber = {
+  power: 0.25,
+  chill: 0.55,
+  jumps: 2,
+  zap: 1.2,
+  blast: [1.25, 1.5, 3],
+  pull: 0.75,
+  split: { off: [0.055], dmg: 0.6 },
+  saws: [0],
+  blade: { dmg: 1.4, cuts: 3, size: 0.65 },
+};
+/** So viel schneller wirbelt er eine, die ihm nur der Rausch leiht */
+const LENT = 1.7;
 /** So viele Schüsse sind eine Garbe: danach hört man sie im Raum nachhallen */
 const BURST = 4;
 const BLOW = 3,
@@ -52,6 +70,8 @@ const BLOW = 3,
 /** Ist das Magazin leer, lädt er nach so viel Zeit (s) von selbst; laden beide zugleich, folgt die zweite so viel später */
 const SPENT = 0.16,
   AFTER = 0.09;
+/** So lange (s) nach dem letzten Schuss greift er wieder mit beiden Händen zu, wenn die zweite weg ist */
+const REGRIP = 0.3;
 /** So viel später (s) als die erste wirbelt die zweite – und so lange nach der letzten Kugel, wenn die Welle geschafft ist */
 const LATE = 0.05,
   PROUD = 0.7;
@@ -126,12 +146,16 @@ export class Smg implements Weapon {
   /** Die Welle ist geschafft: dann dürfen beide noch einmal wirbeln, sobald sie ruhig liegen */
   private proud = false;
   private calm = true;
+  private readonly chamber: Chamber;
 
   constructor(
     readonly g: Game,
     private readonly store: Ammo,
     readonly cases: Casings,
-  ) {}
+    private readonly terms: Terms,
+  ) {
+    this.chamber = new Chamber(g, CALIBER, FLASH);
+  }
 
   /** Er hat sie, oder noch eine dazu: geladen, und ein Magazin dabei */
   give(): void {
@@ -144,6 +168,25 @@ export class Smg implements Weapon {
     }
     this.paired = this.g.kills;
     this.left = new Piece<Zug>(-1, MOVES, 'ruhe');
+  }
+
+  /** Im Rausch hat er eine zweite in der linken Hand, geladen; kühlt er ab, steckt er sie weg und stützt wieder die erste. */
+  private lend(): void {
+    const { twin } = this.terms;
+    if (twin === null) return;
+    const { left, right } = this;
+    const leaving = left?.clip === 'weg';
+    if (twin && (!left || leaving)) {
+      // (hält er die erste noch mit beiden Händen, lässt er sie erst los: settle)
+      this.left = new Piece<Zug>(-1, MOVES, 'ruhe');
+      if (!this.both) this.left.start('heben');
+    } else if (!twin && left && this.both) this.left = null;
+    else if (!twin && left && !leaving) left.start('weg', left.reloading ? -0.05 : 0);
+    else if (leaving && this.ended(left)) this.left = null;
+    else if (!left && !this.both && right.clip === 'ruhe' && right.since > REGRIP) {
+      this.both = true;
+      right.start('her');
+    }
   }
 
   /** Eine Etage höher */
@@ -165,7 +208,7 @@ export class Smg implements Weapon {
 
   /** Was er in Händen hält, die rechte zuerst */
   get guns(): Held[] {
-    return this.both ? [this.right] : [this.right, this.left!];
+    return this.both || !this.left ? [this.right] : [this.right, this.left];
   }
 
   /** Schuss in allen zusammen */
@@ -213,7 +256,14 @@ export class Smg implements Weapon {
     return p.t >= griffVon(p.side, this.both).art.ablauf[p.clip].ende;
   }
 
+  get loading(): boolean {
+    return this.guns.every((p) => p.reloading);
+  }
+
   draw(): void {
+    const { twin } = this.terms;
+    if (twin === false) this.left = null;
+    else if (twin) this.left ??= new Piece<Zug>(-1, MOVES, 'ruhe');
     // (kommt die zweite dazu, während sie im Holster stecken, wirbeln beide auf dem Weg heraus)
     const fresh = this.fresh || (this.both && this.twin);
     this.both = !this.twin;
@@ -222,6 +272,7 @@ export class Smg implements Weapon {
   }
 
   update(dt: number, fire: boolean, reload: boolean): void {
+    this.lend();
     const { guns } = this;
     // (nie mehr als einen Schuss im Rückstand: sonst käme nach einem Ruckler eine Salve)
     this.cool = Math.max(this.cool - dt, -dt);
@@ -284,7 +335,7 @@ export class Smg implements Weapon {
     if (Math.min(right.since, left?.since ?? 9) > GAP * 1.5) this.heat = Math.max(0, this.heat - dt * CALM);
     for (const p of this.guns) {
       const was = p.t;
-      p.t += dt;
+      p.t += dt * (p.reloading ? this.terms.loads : this.terms.twin !== null && (p.clip === 'heben' || p.clip === 'frei') ? LENT : 1);
       p.since += dt;
       for (const [at, act] of BEATS[p.clip] ?? []) if (at >= was && at < p.t) act(this, p);
       if (p.clip !== 'ruhe' && p.clip !== 'weg' && this.ended(p)) p.start('ruhe');
@@ -297,6 +348,8 @@ export class Smg implements Weapon {
     const calm = this.g.director.resting;
     if (calm !== this.calm) this.proud = calm && !this.both;
     this.calm = calm;
+    // (hat ihm der Rausch die zweite wieder genommen, wirbelt er nicht)
+    if (this.both) this.proud = false;
     if (!this.proud || !this.guns.every((p) => p.clip === 'ruhe' && p.since > PROUD)) return;
     this.proud = false;
     this.guns.forEach((p, i) => p.start('kuer', i * LATE));
@@ -311,7 +364,8 @@ export class Smg implements Weapon {
   private shoot(p: Held, duo: boolean): void {
     const g = this.g;
     const { heavy } = g.perks;
-    const slow = heavy ? 1.12 : 1;
+    const { pace, pins, through, damage } = this.terms;
+    const slow = (heavy ? 1.12 : 1) / pace;
     this.eager = 0;
     p.cool = GAP * slow;
     this.cool += (duo ? GAP2 : GAP) * slow;
@@ -325,12 +379,10 @@ export class Smg implements Weapon {
     const off = (Math.random() + Math.random() - 1) * ((this.both ? SPREAD : SPREAD2) + WILD * this.heat * this.heat);
     this.heat = Math.min(1, this.heat + (duo ? HEAT2 : HEAT));
     const from = MUZZLE[this.both ? 'both' : p.side];
-    const hit = g.gun.ray(g.yaw + off, FLASH, null, from, false, DAMAGE * (1 + 0.3 * heavy));
-    if (hit && hit.state !== S_DYING) g.brood.stun(hit, PIN);
-    // (Gun trägt das Licht vor der Mündung – und daran hören die Posten den Schuss)
-    g.gun.muzzle = 1;
-    g.gun.muzzleLat = from[0];
-    g.shake = Math.min(0.9, g.shake + 0.24);
+    const shot = this.chamber.next();
+    const hit = shot.bullet(g.yaw + off, from, { dmg: DAMAGE * damage[this.sort] * (1 + 0.3 * heavy), range: 40, kick: 1, pierce: through, through });
+    if (pins && hit && hit.state !== S_DYING) g.brood.stun(hit, PIN);
+    shot.bang(from, 'wespe', 0.24, 0.9, 0.55, this.both ? 0 : p.side);
     g.sfx.play(sound.shot, p.ammo, p.side);
   }
 }
