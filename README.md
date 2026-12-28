@@ -2636,7 +2636,7 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   `?bot` oder `?sim`)
 - `?bot&boss` – der Fürst erwacht sofort; `?bot&segen` zeigt die Segenswahl;
   `&perk=vamp,ward` gibt der Partie diese Segen gleich mit
-- `&mut=dark` – die laufende Welle bekommt dieses Vorzeichen (`gold`, `swarm`,
+- `?mut=dark` – jede Welle steht unter diesem Vorzeichen, auch wenn man selbst spielt; mit `&t=` erst nach dem Vorspulen (`gold`, `swarm`,
   `dark`, `brittle`, `fever`, `hunt`, `powder`, `cores`, `marked`); `&elite`
   zeichnet alle Monster, die gerade da sind (`&elite=shield` mit einem
   bestimmten Mal); `&taumel` lässt sie alle taumeln, bereit für den Gnadenstoß; `&front` lässt in der Sturmfeste gleich die Gewitterfront
