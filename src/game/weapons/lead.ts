@@ -24,6 +24,9 @@ const SLOW = 0.13,
   SPIN_DOWN = 1.1;
 /** Bilder je Sekunde, in denen es sich in voller Fahrt dreht */
 const SPIN_RATE = 26;
+/** So viele Bilder sind es von einem Lauf oben bis zum nächsten; langsamer als so (Teil der vollen Fahrt) rastet es ein */
+const PICS = 4,
+  SETTLE = 0.3;
 /** Streuung (Bogenmaß): die erste Kugel sitzt, im Dauerfeuer wandern sie auseinander */
 const SPREAD = 0.007,
   SPREAD_HOT = 0.02,
@@ -61,7 +64,13 @@ export class Lead {
   update(dt: number, on: boolean, stufe: number): void {
     if (on && stufe === 3 && this.spin < 0.05) this.g.sfx.play(spinUp);
     this.spin = clamp(this.spin + (on && stufe === 3 ? dt / SPIN_UP : -dt / SPIN_DOWN), 0, 1);
+    const before = this.turned;
     this.turned += dt * SPIN_RATE * this.spin;
+    // (läuft es aus, rastet es mit einem Lauf genau oben ein: Schief stehen geblieben sähe es verbogen aus)
+    if (!on && this.spin < SETTLE) {
+      const stop = Math.ceil(before / PICS) * PICS;
+      this.turned = Math.min(stop, Math.max(this.turned, before + dt * SPIN_RATE * SETTLE));
+    }
     this.hot = clamp(this.hot + (on ? dt / HEAT_UP : -dt * 3), 0, 1);
   }
 

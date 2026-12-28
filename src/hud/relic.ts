@@ -118,7 +118,8 @@ function hold(f: Frame, form: Gestalt, w: Piece, { dx: ox, dy: oy, white, fresh 
     const r1 = L.muendungen.length > 1 ? Math.round(R * 0.74) : R;
     // (beim Blei nur aus der, die eben dran war – und dort brennt Pulver)
     if (look.kern === 'lead') {
-      const [mx, my] = L.muendungen[(w.shots + 1) % L.muendungen.length];
+      // (das Bündel feuert immer oben: Dort ist bei jedem Schuss ein anderer Lauf)
+      const [mx, my] = L.muendungen[look.stufe === 3 ? 0 : (w.shots + 1) % L.muendungen.length];
       flash(f, w.since, w.shots, x + Math.round(mx), y + Math.round(my), R);
     } else L.muendungen.forEach(([mx, my], i) => flash(f, w.since, w.shots + i, x + Math.round(mx), y + Math.round(my), r1, [look.kern, col]));
     const [mx, my] = L.muendungen[0];

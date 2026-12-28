@@ -71,7 +71,7 @@ export interface Leib {
   riss?: boolean;
 }
 /** Die drei Stufen: kurz und verschlossen – länger, die Rippen gehen auf – offen wie ein Brustkorb */
-const LEIB: Record<Stufe, Leib> = {
+export const LEIB: Record<Stufe, Leib> = {
   1: { w: 2.1, l: 9.4, r: 1.1, h: 1.35, rippen: [2.8, 5.1, 7.4], rr: [1.75, 1.7], zu: 74, dick: 0.6, schub: 0.3, platte: [2.45, -3, 1.9], fialen: 0, mz: 4.6, am: 3.7, kopf: 0.86 },
   2: { w: 2.5, l: 12, r: 1.35, h: 1.5, rippen: [2.8, 5.3, 7.8, 10.3], rr: [2.4, 2.4], zu: 60, dick: 0.7, schub: 0.5, platte: [2.8, -3.2, 2.1], fialen: 1.7, mz: 5, am: 5, kopf: 1 },
   3: { w: 2.9, l: 14, r: 1.6, h: 1.7, rippen: [2.8, 5.4, 8, 10.6], rc: [2.5, 3.6], rr: [2.9, 2.9], ab0: -92, zu: 12, dick: 0.85, schub: 0.8, platte: [3.1, -3.4, 2.2], fialen: 2.8, mz: 5.4, am: 6.2, kopf: 1.1 },
@@ -83,7 +83,7 @@ const ZWILLING: Record<Stufe, Leib> = {
   3: { w: 2.5, l: 12, r: 1.4, h: 1.6, rippen: [2.8, 5.4, 8, 10.6], rc: [2.1, 3.2], rr: [2.5, 2.5], ab0: -92, zu: 12, dick: 0.8, schub: 0.7, platte: [2.8, -3.3, 2.1], fialen: 2.4, mz: 5, am: 5, kopf: 0.88 },
 };
 /** Wo sie liegt: in der Mitte, die Mündung etwas angehoben. Zwei zeigen aus den Ecken aufs Fadenkreuz */
-const PLATZ: Record<Stufe, [V3, number]> = { 1: [[0, -12, 42], 13], 2: [[0, -13.3, 41], 12.5], 3: [[0, -14.6, 41], 10.6] };
+export const PLATZ: Record<Stufe, [V3, number]> = { 1: [[0, -12, 42], 13], 2: [[0, -13.3, 41], 12.5], 3: [[0, -14.6, 41], 10.6] };
 const ZWEI: V3 = [13, -12.5, 40];
 
 export const mittig = (P: V3, neigung: number): Ort => {
@@ -179,6 +179,40 @@ export function loese({ pix, x, y }: Bild, sorte: number, n: number, hell: reado
 
 /** Zeichnet sie, immer im feinen Korn (Knochenarbeit: rund eine Viertelsekunde, siehe relikt-vorrat.ts) */
 export const zeichne = (g: Gestalt): Lagen => mitKorn(1, () => zerlegt(g));
+/** Das Magazin und was darin steckt: Ampullen – oder beim Blei der Kasten mit dem Gurt */
+export function magazinLagen(g: Gestalt, d: Leib, q: Ort, bank: () => Bank): Pick<Lagen, 'magazin' | 'ampulle' | 'gurt'> {
+  const c = LICHT[g.kern],
+    seite = g.seite || 1,
+    n = ampullen(g),
+    m = bank();
+  if (g.kern !== 'lead') {
+    magazin(m, q, seite, d.w - 0.1, d.mz, n, d.am / n);
+    const kasten = m.zeichne();
+    return { ampulle: loese(kasten, AMPULLE, n, c, () => DUNKEL[AMPULLE]), magazin: kasten };
+  }
+  // (auf der dritten Stufe stehen die Rippen weit ab: Der Kasten rückt nach außen)
+  const gross = d.kopf * (g.seite ? 0.95 : 1),
+    neben = d.w + (g.stufe === 3 ? 3 : 1.8);
+  gurtkasten(m, q, c, seite, neben, d.mz - 2.4, gross, g.stufe);
+  // (Patronen gehen nicht aus, sie laufen durch: jede ist ein eigenes Bild)
+  const weg = Array.from({ length: n + 1 }, (_, i): P2 => {
+    const [x, y] = gurtweg(d.w - 0.3, neben + 2.2 * gross, i - 1);
+    return [seite * x, y];
+  });
+  return {
+    magazin: m.zeichne(),
+    ampulle: weg.slice(1).map((p) => {
+      const b = bank();
+      patrone(b, q, c, p, d.mz - 1.6);
+      return b.zeichne();
+    }),
+    gurt: weg.slice(1).map((p, i): P2 => {
+      const [a, e] = [inBild(q, [...weg[i], d.mz]), inBild(q, [...p, d.mz])];
+      return [a[0] - e[0], a[1] - e[1]];
+    }),
+  };
+}
+
 function zerlegt(g: Gestalt): Lagen {
   const c = LICHT[g.kern];
   const d = (g.seite ? ZWILLING : LEIB)[g.stufe];
@@ -204,32 +238,11 @@ function zerlegt(g: Gestalt): Lagen {
   if (frei) loese(frei, BLATT, 8, c, () => DUNKEL[BLATT]), loese(frei, GLAS, 1, c, (ton) => c[ton]);
   const heller: Licht = [c[1], c[2], c[3], (0xffffff | EMI) as Col];
 
-  const n = ampullen(g);
-  const m = bank();
-  const blei = g.kern === 'lead';
-  const gross = d.kopf * (g.seite ? 0.95 : 1);
-  // (auf der dritten Stufe stehen die Rippen weit ab: Der Kasten rückt nach außen)
-  const neben = d.w + (g.stufe === 3 ? 3 : 1.8);
-  if (blei) gurtkasten(m, q, c, seite, neben, d.mz - 2.4, gross, g.stufe);
-  else magazin(m, q, seite, d.w - 0.1, d.mz, n, d.am / n);
-  const kasten = m.zeichne();
-  // (Patronen gehen nicht aus, sie laufen durch: jede ist ein eigenes Bild)
-  const weg = Array.from({ length: n + 1 }, (_, i): P2 => {
-    const [x, y] = gurtweg(d.w - 0.3, neben + 2.2 * gross, i - 1);
-    return [seite * x, y];
-  });
-  const patronen = blei
-    ? weg.slice(1).map((p) => {
-        const b = bank();
-        patrone(b, q, c, p, d.mz - 1.6);
-        return b.zeichne();
-      })
-    : [];
-
   let vor: V3[] = [];
   const kopf = Array.from({ length: bilder(g.kern, g.stufe) }, (_, bild) => {
     const b = bank();
-    vor = setze(b, q, g.kern, { c, z0: d.l - 0.4, k: d.kopf, stufe: g.stufe, meister: g.meister, bild });
+    const m = setze(b, q, g.kern, { c, z0: d.l - 0.4, k: d.kopf, stufe: g.stufe, meister: g.meister, bild });
+    if (!bild) vor = m;
     return b.zeichne();
   });
   return {
@@ -237,13 +250,8 @@ function zerlegt(g: Gestalt): Lagen {
     glut: loese(ganz, GLAS, 1, heller, (ton) => c[ton])[0],
     leib: ganz,
     frei,
-    ampulle: blei ? patronen : loese(kasten, AMPULLE, n, c, () => DUNKEL[AMPULLE]),
-    magazin: kasten,
     kopf,
-    gurt: blei ? weg.slice(1).map((p, i): P2 => {
-      const [a, e] = [inBild(q, [...weg[i], d.mz]), inBild(q, [...p, d.mz])];
-      return [a[0] - e[0], a[1] - e[1]];
-    }) : undefined,
+    ...magazinLagen(g, d, q, bank),
     muendungen: vor.map((p) => inBild(q, p)),
     kammer: inBild(q, [0, d.h, d.l * 0.5]),
   };

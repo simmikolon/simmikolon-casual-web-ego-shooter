@@ -96,10 +96,11 @@ Gezeichnet ist jede Gestalt in Lagen (Magazin, Ampullen, Kopf, Leib, Rosette, Gl
 2. **Alle Arenen:** Schalter umlegen, abstimmen (`npm run balance`, schwacher und starker Schütze, gegen `?waffen=alt`), dann das Alte
    löschen: MG, Uzis, Sonderwaffen, `art/arsenal.ts`, `art/uzi.ts`, `hud/arsenal.ts`, der Schalter `?waffen`. Szenarien und Grundlinie des
    Rauchtests nachziehen.
-3. **Stufe IV, „Erweckt“:** eine letzte Stufe, die das Relikt noch einmal ganz anders aussehen lässt. Der Entwurf für zwei Kerne ist
-   gezeichnet (`art/waffen/relikt-erweckt.ts`), im Spiel ist er noch nicht. Bis Stufe III kommen Mündungen dazu, auf Stufe IV wird die Waffe
-   lebendig: Das Glas ist gesprungen, die Rippen stehen offen wie Flügel, das Magazin schwebt als Strahlenkranz um sie, und in jedem Kern
-   erwacht ein anderes Tier. Blitz ist der Hirsch, Blei der Stier. Offen sind die übrigen Tiere, der Zwilling, die Regeln (wann sie erwacht,
+3. **Stufe IV, „Erweckt“:** eine letzte Stufe, auf der das Relikt lebendig wird. Der Entwurf für zwei Kerne ist gezeichnet
+   (`art/waffen/relikt-erweckt.ts`), im Spiel ist er noch nicht. Leib, Hand und Magazin bleiben, wie sie auf Stufe III sind, und die Waffe
+   nimmt nicht mehr Platz im Bild ein. Neu sind das gesprungene Glas und davor der Schädel eines Tiers, in jedem Kern ein anderes: Blitz ist
+   der Hirsch mit einem Kugelblitz im Geweih, Blei der Stier mit vier Läufen zwischen den Hörnern. Ein größerer erster Entwurf (Rippen wie
+   Flügel, das Magazin als Strahlenkranz) war dem Nutzer zu viel. Offen sind die übrigen Tiere, der Zwilling, die Regeln (wann sie erwacht,
    wie stark sie dann ist) und der Kern mit seinem passenden Segen auf dieser Stufe.
 4. **Weitere Kerne:** Frost, Geister, Sog und Splitter gibt es noch nicht als Kopf. Jeder braucht eine Zeichnung, einen Schuss und einen
    Segen, der ihn vollendet.

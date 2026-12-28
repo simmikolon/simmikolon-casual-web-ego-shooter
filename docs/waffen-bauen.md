@@ -108,6 +108,10 @@ Raum der Waffe in cm: **x rechts, y oben, z zur Mündung**, Ursprung hinten auf 
 - **Schräge Kanten** oben an Schlitten und Lauf fangen das Licht: Sie machen aus einem Kasten Metall.
 - Zwischen Rillen mindestens 1,1 cm lassen, sonst verschmieren sie.
 
+**Ein Lauf wirkt krumm,** sobald etwas seine Kante bricht, denn von hinten sieht man ihn stark verkürzt: Kühlrippen, dicke Reife und ein Trichter an
+der Mündung werden zu Gelenken. Also ein glattes Rohr, gleich dick bis vorn, Schmuck längs statt quer, höchstens ein schmaler Reif. Ein Bündel,
+das sich dreht, bleibt immer mit einem Lauf oben stehen (`Lead.update`), sonst sieht es verbogen aus.
+
 ## 4 Die Hände
 
 Raum der Hand in cm: **x zur Daumenseite, y zu den Fingern, z zum Handrücken**, Ursprung = Handgelenk.

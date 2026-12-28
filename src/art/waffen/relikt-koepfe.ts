@@ -229,7 +229,17 @@ const loecher = (c: Licht, z0: number, je: number): Tex => (s) => {
   const d = Math.hypot((w - 0.5) / 0.27, (v - 0.5) / 0.3);
   if (d < 1) return d < 0.5 ? c[1] : hex('#07080c');
 };
-/** Blei: ein Lauf im gelochten Kühlmantel, vorn ein Trichter, der das Feuer schluckt. Bild 1: er ist zurückgelaufen */
+/** ... und in den Läufen des Bündels: Schlitze längs, damit sie die Linie nicht brechen, drei hintereinander */
+const schlitze = (c: Licht, z0: number, je: number): Tex => (s) => {
+  const v = (s.z - z0) / je,
+    n = Math.floor(v);
+  if (n < 0 || n > 2 || Math.abs(s.nz) > 0.5) return;
+  const w = (((Math.atan2(s.nx, s.ny) / 6.2832 + 1) * 5 + 0.5) % 1) - 0.5;
+  const d = Math.hypot(w / 0.2, Math.max(0, Math.abs(v - n - 0.4) - 0.16) / 0.14);
+  if (d < 1) return d < 0.62 ? c[2] : hex('#07080c');
+};
+/** Blei: ein Lauf im gelochten Kühlmantel, vorn ein Feuerdämpfer, so dick wie der Mantel (ein Trichter ließe ihn krumm aussehen). Bild 1: er ist
+ * zurückgelaufen */
 const mantel: Bau = (b, q, { c, z0, k: g, bild }) => {
   const k = b.teil(q, EISEN, { group: 40, kalt: true }),
     m = b.teil(q, MESSING, { group: 42, kalt: true }),
@@ -238,49 +248,48 @@ const mantel: Bau = (b, q, { c, z0, k: g, bild }) => {
     r = 2.15 * g,
     lauf = bild === 1 ? -1.6 * g : 0;
   kant(b, k, z0, Z(1.6), 2.7 * g, 2.6 * g);
-  b.strang(m, [{ z: Z(1.6), q: achteck(2.45 * g) }, { z: Z(2.4), q: achteck(2.45 * g) }]);
+  b.rohr(m, [0, 0, Z(1.6)], [0, 0, Z(2.4)], 2.4 * g, 2.4 * g, 16);
   b.rohr(b.teil(q, EISEN, { group: 43, kalt: true, tex: loecher(c, Z(2.8), 3.7 * g) }), [0, 0, Z(2.4)], [0, 0, Z(14.2)], r, r, 16);
-  b.strang(m, [{ z: Z(14), q: achteck(r * 1.14) }, { z: Z(15), q: achteck(r * 1.14) }]);
-  // der Lauf selbst, vorn heraus, und sein Trichter
-  b.rohr(dunkel, [0, 0, Z(15)], [0, 0, Z(17.5)], 1.05 * g, 1.05 * g, 12);
-  b.rohr(k, [0, 0, Z(17.4) + lauf], [0, 0, Z(21.5) + lauf], 1.5 * g, 2.75 * g, 14);
-  b.rohr(m, [0, 0, Z(21.5) + lauf], [0, 0, Z(22.2) + lauf], 2.9 * g, 2.9 * g, 14);
+  b.rohr(m, [0, 0, Z(14)], [0, 0, Z(15)], r * 1.1, r * 1.1, 16);
+  // der Lauf selbst, vorn heraus, und sein Dämpfer mit Schlitzen
+  b.rohr(dunkel, [0, 0, Z(15)], [0, 0, Z(17.5)], r * 0.8, r * 0.8, 12);
+  b.rohr(k, [0, 0, Z(17) + lauf], [0, 0, Z(21.5) + lauf], r, r * 1.04, 16);
+  for (const x of [-0.5, 0, 0.5]) b.strich(k, [x * r, Math.sqrt(1 - x * x) * r, Z(17.8) + lauf], [x * r, Math.sqrt(1 - x * x) * r, Z(20.8) + lauf], -2);
+  b.rohr(m, [0, 0, Z(21.5) + lauf], [0, 0, Z(22.2) + lauf], r * 1.14, r * 1.14, 16);
   dorn(b, q, c, Z(14.4), r * 1.1, 1.1 * g);
   return Z(22);
 };
 
-/** Blei, ganz gewachsen: drei Läufe in einem Bündel, das sich dreht (vier Bilder bis zum nächsten Lauf). Liefert alle drei Mündungen. */
-function drehlauf(b: Bank, q: Ort, { c, z0, k: g, bild }: Kopf): V3[] {
+/** Blei, ganz gewachsen: drei Läufe in einem Bündel, das sich dreht (vier Bilder bis zum nächsten Lauf). Liefert alle Mündungen.
+ * Gerade wirkt es nur, wenn nichts die Kanten der Läufe unterbricht: glatte Rohre, runde Scheiben, die in jedem Bild gleich aussehen. */
+export function drehlauf(b: Bank, q: Ort, { c, z0, k: g, bild }: Kopf, laeufe = 3, y0 = 0.7): V3[] {
   const k = b.teil(q, EISEN, { group: 40, kalt: true }),
     m = b.teil(q, MESSING, { group: 42, kalt: true }),
     welle = b.teil(q, EISEN, { group: 41, tex: () => c[bild & 1 ? 2 : 1] });
   const Z = (z: number): number => z0 + z * g,
-    R = 2.7 * g,
-    r = 1.7 * g,
-    Y = 0.9 * g;
-  const orte = [0, 1, 2].map((i): P2 => {
-    const w = (i / 3 + bild / 12) * 6.2832;
+    R = (laeufe > 3 ? 2.5 : 2.35) * g,
+    r = (laeufe > 3 ? 1.45 : 1.6) * g,
+    Y = y0 * g;
+  const orte = Array.from({ length: laeufe }, (_, i): P2 => {
+    const w = ((i + bild / 4) / laeufe) * 6.2832;
     return [Math.sin(w) * R, Y + Math.cos(w) * R];
   });
   // der Antrieb, davor die Welle, die glimmt
-  kant(b, k, z0 - 0.4, Z(1.6), 2.4 * g, 2.2 * g, 0, Y);
-  b.rohr(welle, [0, Y, Z(1.6)], [0, Y, Z(16)], 1.15 * g, 1.15 * g, 10);
+  kant(b, k, z0 - 0.4, Z(1.2), 2.4 * g, 2.6 * g, 0, Y);
+  b.rohr(welle, [0, Y, Z(1.2)], [0, Y, Z(17)], 1.1 * g, 1.1 * g, 10);
   orte.forEach(([x, y], i) => {
-    const e = b.teil(q, EISEN, { group: 1000 * (i + 1) + 43, kalt: true }),
-      mu = b.teil(q, MESSING, { group: 1000 * (i + 1) + 44, kalt: true }),
-      hell = b.teil(q, EISEN, { group: 1000 * (i + 1) + 45, tex: () => c[1] });
-    b.rohr(e, [x, y, Z(1.6)], [x, y, Z(16)], r * 0.96, r * 0.92, 14);
-    // (Kühlrippen, dazwischen glimmt es; ein Reif in der Mitte, einer an der Mündung)
-    for (const z of [2.6, 4.8]) {
-      b.rohr(e, [x, y, Z(z)], [x, y, Z(z) + 1.1 * g], r * 1.12, r * 1.12, 14);
-      b.rohr(hell, [x, y, Z(z) + 1.1 * g], [x, y, Z(z) + 1.7 * g], r, r, 14);
-    }
-    b.rohr(mu, [x, y, Z(9.4)], [x, y, Z(10.4)], r * 1.14, r * 1.14, 14);
-    b.rohr(mu, [x, y, Z(15.2)], [x, y, Z(16.8)], r * 1.2, r * 1.32, 14);
+    const e = b.teil(q, EISEN, { group: 1000 * (i + 1) + 43, kalt: true, tex: schlitze(c, Z(4.2), 4.3 * g) }),
+      mu = b.teil(q, MESSING, { group: 1000 * (i + 1) + 44, kalt: true });
+    // (hinten rund geschlossen, dann ein glattes Rohr mit einer Glanzkante bis ganz nach vorn)
+    b.rohr(e, [x, y, Z(0.2)], [x, y, Z(2.2)], r * 0.62, r, 14);
+    b.rohr(e, [x, y, Z(2.2)], [x, y, Z(18.4)], r, r, 14);
+    b.strich(e, [x - r * 0.42, y + r * 0.91, Z(2.4)], [x - r * 0.42, y + r * 0.91, Z(17.2)], 1);
+    b.rohr(mu, [x, y, Z(17.4)], [x, y, Z(18.8)], r * 1.1, r * 1.1, 14);
   });
   // (innen halten Scheiben sie zusammen: So sieht man die Läufe außen herum ganz)
-  for (const z of [9.2, 14]) b.strang(m, [{ z: Z(z), q: achteck(R * 0.95, Y) }, { z: Z(z) + 1.2 * g, q: achteck(R * 0.95, Y) }]);
-  return orte.map(([x, y]): V3 => [x, y, Z(16.8)]);
+  b.rohr(k, [0, Y, Z(7)], [0, Y, Z(8.4)], R + r * 0.2, R + r * 0.2, 18);
+  b.rohr(m, [0, Y, Z(13.4)], [0, Y, Z(14.4)], R + r * 0.2, R + r * 0.2, 18);
+  return orte.map(([x, y]): V3 => [x, y, Z(18.8)]);
 }
 
 /** Das vollendete Blei: Links und rechts der Läufe steht eine Sense, vom Knochen gehalten, die Spitze nach unten gekrümmt */
