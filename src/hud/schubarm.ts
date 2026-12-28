@@ -1,4 +1,4 @@
-// Der Arm beim Schub nach vorn (gezeichnet in art/waffen/schubarm.ts): Er schießt von links unten ins Bild, der Ellbogen voran, die Waffe
+// Der Arm beim Schub nach vorn (gezeichnet in art/waffen/schubarm.ts): Er schießt von links unten quer ins Bild, die Waffe
 // weicht ihm aus, und was er rammt, spürt man an ihm. Danach fällt er wieder weg. Zur Seite und nach hinten rammt man mit der Schulter:
 // Da sieht man ihn nicht.
 import { type Arm, armBilder, armName, siegel } from '../art/waffen/schubarm';
@@ -54,10 +54,10 @@ export function drawArm(f: Frame): void {
   // ---- Schutzsiegel: ein Schild aus Licht, den er vor sich her stößt (also hinter ihm gezeichnet), solange noch eines hält
   if (g.wards > 0) {
     const w = sprite(place(r), 'schubschild', () => siegel(emi('#5f8fe0'), emi('#d8e8ff')));
-    if (w) out.sprite2d(w.name, x + w.x - 22, y + w.y + 12, 1, PERKS.ward.col, 0.35 + bump * 0.5, up * (0.75 + bump * 0.25), WHITE);
+    if (w) out.sprite2d(w.name, x + w.x - 10, y + w.y + 22, 1, PERKS.ward.col, 0.2 + bump * 0.4, up * (0.7 + bump * 0.3), WHITE);
   }
   const s = sprite(place(r), armName(a) + '_' + n, () => b);
   // (beim Aufprall blitzt das Eisen kurz auf)
-  const hell = 1 + 0.35 * bump;
-  if (s) out.sprite2d(s.name, x + s.x, y + s.y, 1, WHITE, a.glut ? 0.12 + bump * 0.1 : bump * 0.06, 1, [lit[0] * hell, lit[1] * hell, lit[2] * hell]);
+  const hell = 0.86 + 0.2 * bump;
+  if (s) out.sprite2d(s.name, x + s.x, y + s.y, 1, WHITE, a.glut ? 0.08 : 0, 1, [lit[0] * hell, lit[1] * hell, lit[2] * hell]);
 }

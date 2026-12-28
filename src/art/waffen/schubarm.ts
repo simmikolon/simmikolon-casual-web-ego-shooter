@@ -1,15 +1,17 @@
-// Der Arm, mit dem der Spieler rammt (hud/schubarm.ts): der linke, angewinkelt, der Ellbogen voran. Am Unterarm die Stulpe aus Eisen, die man
-// auch sonst an ihm sieht (faust.ts), am Ellbogen eine Kachel mit einem Dorn, wie an einer Rüstung.
+// Der Arm, mit dem der Spieler rammt (hud/schubarm.ts): der linke, quer vor dem Leib wie beim Blick auf die Uhr, der Unterarm voran. Man
+// sieht ihn ganz, von der Ecke des Bildes bis zu den Knöcheln der Faust. Darum eine Schiene aus dem Stoff der Waffe: Geschiebe aus Eisen
+// mit Messingkanten, darauf eine Rosette, in der das Licht steht, und an der Außenseite Dornen aus Knochen, die nach vorn weisen.
 //
-// Was er kann, sieht man ihm an: Der Rammbock gibt ihm Hörner und einen längeren Dorn, mit jeder Stufe mehr; der Glutsprung lässt ihn brennen.
+// Was er kann, sieht man ihm an: Der Rammbock gibt ihm Hörner und längere Dornen, mit jeder Stufe mehr; der Glutsprung lässt ihn brennen.
 //
-// Raum der Kamera (cm): x rechts, y oben, z nach vorn.
-import { hex, Pix } from '../../gfx/pix';
-import { add, cross, dot, mix, mul, noise, norm, sub, type V3 } from '../puppe';
-import { at, Bank, type Bild, mitKorn, type Ort } from './bank';
-import { EISEN, faust, type Griff, LEDER, MESSING, stulpe } from './faust';
+// Raum der Kamera (cm): x rechts, y oben, z nach vorn. Raum der Schiene: z vom Handgelenk zum Ellbogen, y nach außen (dorthin, wo der
+// Handrücken hinsieht), x nach vorn oben.
+import { emi, hex, Pix, type Col } from '../../gfx/pix';
+import { add, blend, cross, dot, mix, mul, noise, norm, sub, type Tex, type V3 } from '../puppe';
+import { at, Bank, bild as ort, type Bild, mitKorn, type Ort } from './bank';
+import { EISEN, faust, type Griff, MESSING, TUCH } from './faust';
 import { Fleisch } from './fleisch';
-import { KNOCHEN, LICHT } from './relikt-teile';
+import { KNOCHEN, LICHT, rippe, type Licht, type P2 } from './relikt-teile';
 
 /** Wie er gerade aussieht: Stufe des Rammbocks (0..2), und ob er brennt */
 export interface Arm {
@@ -18,140 +20,201 @@ export interface Arm {
 }
 export const armName = (a: Arm): string => `schubarm${a.ram}${a.glut ? 'g' : ''}`;
 /** Brennt er, züngelt es in so vielen Bildern */
-export const armBilder = (a: Arm): number => (a.glut ? 3 : 1);
+export const armBilder = (a: Arm): number => (a.glut ? 4 : 1);
 
-/** Ellbogen (vorn, links der Mitte), Handgelenk (vor der Brust, zum Spieler hin), Schulter (hinter dem Bildrand) */
-const E: V3 = [-6, -9.4, 50],
-  H: V3 = [11.5, -13.5, 34],
-  S: V3 = [-27, -34, 24];
+/** Handgelenk und Ellbogen; der Handrücken sieht nach oben und zum Spieler */
+const H: V3 = [-3.5, -8.6, 40],
+  E: V3 = [-28, -17.5, 32],
+  RUECKEN: V3 = [0.05, 0.78, -0.62];
 
-/** Die Faust: fest geballt, der Handrücken nach oben und vorn */
+/** Die Faust: fest geballt, der Daumen liegt über den Fingern */
 const FAUST: Griff = {
   k: [0, 0, 0],
   hin: [0, 1, 0],
   ruecken: [0, 0, 1],
   finger: [[74, 96, 58, 2], [78, 98, 58, 0], [80, 98, 58, -2], [82, 96, 58, -4]],
-  daumen: [[0.62, 0.62, -0.5], [-0.1, 0.62, -0.78], [-0.72, 0.42, -0.55]],
-  nagel: [0.3, 0.6, -0.74],
+  daumen: [[0.5, 0.86, -0.1], [0, 0.97, -0.2], [-0.3, 0.88, -0.38]],
+  nagel: [0.85, 0.2, 0.3],
 };
 
-/** Ein Ort, dessen z in Richtung v zeigt und dessen y möglichst nach oben */
-function um(o: V3, v: V3): Ort {
-  const z = norm(v);
-  const x = norm(cross([0, 1, 0], z));
-  return { m: [x, cross(z, x), z], o };
-}
+/** Querschnitt der Schiene: unten flach, oben ein Grat wie an einem Harnisch */
+const harnisch = (r: number): P2[] => ([[-0.5, -0.95], [-0.98, -0.45], [-1, 0.25], [-0.62, 0.8], [0, 1.08], [0.62, 0.8], [1, 0.25], [0.98, -0.45], [0.5, -0.95]] as P2[]).map(([x, y]) => [x * r, y * r]);
+
+/** Das Licht hinter Glas: innen hell, zu den Rändern dunkel, dazu Schlieren und eine Glanzkante. Gedämpft: Was leuchtet, überstrahlt, und auf
+ * so viel Fläche sähe man die Rippen davor nicht mehr. */
+const glas = (c: Licht, n: number): Tex => (s) => {
+  const k = s.f + (noise(Math.floor(s.z * 1.2) + n * 5, Math.floor(s.nx * 3 + 9)) - 0.5) * 0.22;
+  const [ton, matt] = k > 0.93 ? [2, 0.8] : k > 0.7 ? [1, 0.95] : k > 0.42 ? [1, 0.62] : [0, 0.8];
+  return emi(blend(0, c[ton] & 0xffffff, matt));
+};
+
+/** Rosette wie hinten an der Waffe, sechs Blätter */
+const rose = (c: Licht, R: number, n: number): Tex => (s) => {
+  if (s.nz < 0.8) return;
+  const r = Math.hypot(s.x, s.y) / R;
+  if (r > 0.98) return;
+  if (r < 0.26) return c[3];
+  const w = ((Math.atan2(s.x, s.y) / 6.2832 + 1) % 1) * 6,
+    q = Math.abs(w - Math.floor(w) - 0.5);
+  if (r < 0.38 || r > 0.88 || q > 0.5 - 0.13 / r) return hex('#0e0c17');
+  return c[r > 0.68 ? 2 : 1 + ((Math.floor(w) + n) & 1)];
+};
 
 function bild(a: Arm, n: number): Bild {
   const b = new Bank(-1);
   const f = new Fleisch();
   const c = a.glut ? LICHT.burn : LICHT.leer;
-  if (a.glut) b.schein = { at: add(E, [0, 5, -2]), r: 13, farbe: c[2] };
-  const welt: Ort = { m: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], o: [0, 0, 0] };
-  // ---- Unterarm und Faust: die Achse läuft vom Ellbogen zur Hand
-  const arm = norm(sub(H, E));
-  const hoch: V3 = norm(sub([-0.25, 0.86, 0.42], mul(arm, dot([-0.25, 0.86, 0.42], arm))));
-  const q: Ort = { m: [cross(arm, hoch), arm, hoch], o: add(H, mul(arm, 8.6)) };
-  stulpe(b, f, faust(f, q, -1, FAUST), E, 80, 23);
+  // ---- Achsen: der Arm vom Handgelenk zum Ellbogen
+  const z = norm(sub(E, H));
+  const y = norm(sub(RUECKEN, mul(z, dot(RUECKEN, z))));
+  const q: Ort = { m: [cross(y, z), y, z], o: H };
+  if (a.glut) b.schein = { at: at(q, [3, 6, 8]), r: 16, farbe: c[2] };
+
+  // ---- Faust
+  const hin = mul(z, -1);
+  faust(f, { m: [cross(hin, y), hin, y], o: add(H, mul(hin, 8.6)) }, -1, FAUST);
   b.fleisch(f, 120);
 
-  // ---- Oberarm: Ärmel und eine Schiene darüber
-  const eisen = b.teil(welt, EISEN, { group: 20 }),
-    messing = b.teil(welt, MESSING, { group: 22 }),
-    leder = b.teil(welt, LEDER, { group: 24 });
-  const auf = (t: number): V3 => mix(E, S, t);
-  b.rohr(leder, auf(0.04), auf(1), 4.4, 6.2, 14);
-  b.rohr(eisen, auf(0.12), auf(0.3), 5.3, 5.7, 14);
-  b.rohr(messing, auf(0.29), auf(0.32), 5.95, 6, 14);
-  b.rohr(eisen, auf(0.36), auf(0.62), 5.8, 6.4, 14);
+  // ---- Schiene: unten ein Harnisch aus Eisen, darauf eine Kammer aus Glas wie an der Waffe, von Rippen gehalten
+  const ei = b.teil(q, EISEN, { group: 80 }),
+    kragen = b.teil(q, EISEN, { group: 82 }),
+    me = b.teil(q, MESSING, { group: 84 }),
+    kn = b.teil(q, KNOCHEN, { group: 90 }),
+    tuch = b.teil(q, TUCH, { group: 79 });
+  const r = (z: number): number => 3.5 + z * 0.13;
+  b.rohr(tuch, [0, 0, 26], [0, 0, 40], 6.2, 7.2, 14);
+  b.strang(ei, [{ z: 2, q: harnisch(r(2)) }, { z: 28, q: harnisch(r(23)) }]);
+  const K = (z: number): number => r(z) * 0.62;
+  const kammer = b.teil(q, EISEN, { group: 86, tex: glas(c, n) });
+  b.rohr(kammer, [0, K(4), 4], [0, K(14.6), 14.6], 2.3, 2.9, 14);
+  // die Manschette am Handgelenk weitet sich zur Hand, mit einem Messingrand
+  b.strang(kragen, [{ z: -1.4, q: harnisch(4.6) }, { z: 3.4, q: harnisch(4.0) }]);
+  b.strang(me, [{ z: -2.1, q: harnisch(4.85) }, { z: -1.3, q: harnisch(4.75) }]);
+  b.strang(me, [{ z: 3.3, q: harnisch(4.35) }, { z: 4.1, q: harnisch(4.35) }]);
+  // hinter der Kammer eine Schelle aus Messing
+  b.strang(me, [{ z: 14.5, q: harnisch(6.0) }, { z: 15.3, q: harnisch(6.1) }]);
+  // dahinter Geschiebe, eines über dem anderen, genietet
+  for (let i = 0; i < 4; i++) {
+    const zz = 15.2 + i * 3.4,
+      k = b.teil(q, EISEN, { group: 70 + i, tex: (s) => void (s.l -= 0.2) });
+    b.strang(k, [{ z: zz, q: harnisch(5.9 + i * 0.35) }, { z: zz + 3.7, q: harnisch(6.5 + i * 0.35) }]);
+    b.strich(k, [-0.62 * 6.4, 0.8 * 6.4, zz + 0.2], [-0.62 * 6.5, 0.8 * 6.5, zz + 3.4], 1);
+    for (const [x, y] of [[-0.31, 0.95], [-0.82, 0.52]]) b.rohr(me, [x * (6.2 + i * 0.35), y * (6.2 + i * 0.35), zz + 2.6], [x * (6.7 + i * 0.35), y * (6.7 + i * 0.35), zz + 2.6], 0.42, 0.34, 8);
+  }
 
-  // ---- Kachel: eine Kugel aus Eisen um das Gelenk, mit einem Reif aus Messing und einem Auge aus Licht darin. Ihr Dorn weist nach vorn
-  const k = um(add(E, [0, 0.6, 0]), [0.16, 0.62, 0.77]);
-  const [ei, me, kn] = [b.teil(k, EISEN, { group: 40 }), b.teil(k, MESSING, { group: 42 }), b.teil(k, KNOCHEN, { group: 44 })];
-  const R = 6.6,
-    rund = (z: number): number => Math.sqrt(Math.max(0.2, R * R - z * z));
-  for (let z = -6; z < 6; z += 1.5) b.rohr(ei, [0, 0, z], [0, 0, z + 1.5], rund(z), rund(z + 1.5), 18);
-  b.rohr(me, [0, 0, -0.9], [0, 0, 0.7], R * 1.1, R * 1.1, 18);
-  for (let i = 0; i < 6; i++) {
-    // (Nieten auf dem Reif)
-    const w = ((i - 2.5) * 30 * Math.PI) / 180;
-    b.rohr(ei, [Math.sin(w) * R * 1.08, Math.cos(w) * R * 1.08, -0.1], [Math.sin(w) * R * 1.2, Math.cos(w) * R * 1.2, -0.1], 0.62, 0.5, 8);
-  }
-  // das Auge: eine kleine Rosette wie hinten an der Waffe, dem Spieler zugewandt
-  const auge = um(at(k, [0, R * 0.62, -R * 0.7]), sub([0, 0, 0], norm(at(k, [0, R * 0.62, -R * 0.7]))));
-  const rose = b.teil(auge, MESSING, { group: 50, tex: (s) => {
-      if (s.nz < 0.8) return;
-      const r = Math.hypot(s.x, s.y) / 2.3;
-      if (r > 0.92) return;
-      const w = ((Math.atan2(s.x, s.y) / 6.2832 + 1) * 6) % 1;
-      if (r < 0.3) return c[3];
-      return r < 0.42 || r > 0.84 || w < 0.2 || w > 0.8 ? hex('#0e0c17') : c[(n + Math.floor(r * 4)) & 1 ? 1 : 2];
-    } });
-  b.rohr(rose, [0, 0, 0], [0, 0, 0.5], 2.5, 2.5, 16);
-  // die Dornen: einer nach vorn; mit dem Rammbock länger, daneben zwei weitere
-  const dorn = (x: number, y: number, z: number, lang: number, r: number): void => {
-    const v = norm([x, y, z]);
-    b.rohr(me, mul(v, R * 0.9), mul(v, R * 1.14), r * 1.5, r * 1.35, 10);
-    b.rohr(kn, mul(v, R * 1.1), mul(v, R * 1.1 + lang), r, 0.1, 10);
+  // ---- Rippen: diesseits umfassen sie das Glas, jenseits werden sie zu Dornen, die nach vorn weisen
+  const mehr = [1, 1.3, 1.6][a.ram];
+  [5.4, 7.9, 10.4, 12.9].forEach((zz, i) => {
+    const R = r(zz);
+    rippe(b, kn, zz, 1.15, [0, K(zz) - 0.5], [R * 0.9, 3.0 + i * 0.12], -28, 96, 0.75, -1, 0);
+    rippe(b, kn, zz, 1.15, [0, K(zz) - 0.5], [R * 0.9, 3.0 + i * 0.12], -10, 96, 0.75, 1, 0);
+  });
+  const dorn = (zz: number, lang: number, dick: number): void => {
+    const R = r(zz);
+    const p = (t: number): V3 => [R * 0.7 + lang * t, R * 0.5 + lang * 0.25 * t, zz - lang * (0.25 * t + 0.55 * t * t)];
+    for (let i = 0; i < 5; i++) b.rohr(kn, p(i / 5), p((i + 1.1) / 5), dick * (1 - i / 5) + 0.08, dick * (1 - (i + 1) / 5) + 0.06, 9);
   };
-  dorn(0, 0.3, 1, [8.5, 10, 11.5][a.ram], 1.9);
-  if (a.ram) for (const s of [-1, 1]) dorn(s * 0.62, 0.5, 0.6, a.ram > 1 ? 5.5 : 4, 1.1);
-  // ---- Rammbock: zwei Widderhörner, die sich nach vorn krümmen
-  if (a.ram) for (const s of [-1, 1]) {
-    const gr = a.ram > 1 ? 7 : 5.4,
-      dick = a.ram > 1 ? 2.3 : 1.8;
-    const p = (t: number): V3 => {
-      const w = -0.5 + t * (a.ram > 1 ? 3.6 : 3.1);
-      return [s * (5.8 + gr * 0.62 + Math.sin(w - 1.1) * gr * 0.62), 1.6 + Math.sin(w) * gr * 0.9, -1 + t * 7];
-    };
-    for (let i = 0; i < 9; i++) b.rohr(kn, p(i / 9), p((i + 1.12) / 9), dick * (1 - (i / 9) ** 1.5) + 0.12, dick * (1 - ((i + 1) / 9) ** 1.5) + 0.1, 9);
-  }
-  // ---- Glutsprung: Feuer leckt über Kachel und Unterarm nach hinten
-  if (a.glut) {
-    const aussen = b.teil(welt, EISEN, { group: 60, tex: (s) => c[Math.abs(s.nx) > 0.62 ? 1 : 2] }),
-      innen = b.teil(welt, EISEN, { group: 60, tex: (s) => c[Math.abs(s.nx) > 0.7 ? 2 : 3] });
-    for (let i = 0; i < 22; i++) {
-      const t = i / 21;
-      const fuss = add(mix(add(E, [-5, 5.4, -1]), add(mix(E, H, 0.86), [0, 3.4, -1]), t), [(noise(i, 4) - 0.5) * 2, (noise(i, 9) - 0.5) * 1.6, 0]);
-      const h = (2.4 + 5 * noise(i * 3 + n * 7, 5) ** 1.4) * (1 - t * 0.35),
-        x = (noise(i, n + 11) - 0.4) * 2.4;
-      const r = 1.5 - t * 0.4;
-      const [mitte, spitze]: [V3, V3] = [add(fuss, [x * 0.2, h * 0.36, -0.6]), add(fuss, [x, h, -2])];
-      for (const [k, g, vorn] of [[aussen, 1, 0], [innen, 0.55, -0.9]]) {
-        const p = (v: V3): V3 => add(fuss, add(mul(sub(v, fuss), 0.35 + 0.65 * g), [0, 0, vorn]));
-        b.rohr(k, p(fuss), p(mitte), r * 0.8 * g, r * 1.05 * g, 8);
-        b.rohr(k, p(mitte), p(spitze), r * 1.05 * g, 0.08, 8);
+  dorn(5.4, 3.4 * mehr, 0.85);
+  dorn(7.9, 4.2 * mehr, 0.95);
+  dorn(10.4, 4.9 * mehr, 1.05);
+  dorn(12.9, 5.4 * mehr, 1.15);
+
+  // ---- Rosette auf der Manschette, wie eine Uhr, dem Spieler zugewandt
+  const oben = at(q, [-2.1, 3.7, 1.15]);
+  const v = norm(add(norm(sub([0, 0, 0], oben)), mul(q.m[1], 0.5)));
+  const x1 = norm(cross([0, 1, 0], v));
+  const ro: Ort = { m: [x1, cross(v, x1), v], o: oben };
+  const ring = b.teil(ro, MESSING, { group: 100 }),
+    fenster = b.teil(ro, EISEN, { group: 101, tex: rose(c, 2.15, n) });
+  b.rohr(ring, [0, 0, -1.5], [0, 0, 0.45], 2.8, 2.6, 20);
+  b.rohr(fenster, [0, 0, 0.35], [0, 0, 0.6], 2.15, 2.15, 20);
+
+  // ---- Rammbock: Hörner hinter den Dornen, die sich über sie hinweg nach vorn biegen, am Ansatz geringelt; mit der zweiten Stufe zwei
+  const horn = (zz: number, gr: number, dick: number): void => {
+    const [p0, p1, p2]: [V3, V3, V3] = [[r(zz) * 0.6, r(zz) * 0.5, zz], [r(zz) + gr * 1.25, 5, zz + gr * 0.75], [r(zz) + gr * 1.3, 5.5, zz - gr * 1.45]];
+    const p = (t: number): V3 => mix(mix(p0, p1, t), mix(p1, p2, t), t);
+    const N = 14,
+      d = (t: number): number => dick * (1 - t ** 1.6) + 0.08;
+    b.rohr(me, p(0), p(0.1), dick * 1.3, dick * 1.2, 14);
+    for (let i = 1; i < N; i++) {
+      const ring = i < 7 && i & 1 ? 1.1 : 1;
+      b.rohr(kn, p(i / N), p((i + 1.1) / N), d(i / N) * ring, d((i + 1) / N) * ring, 12);
+    }
+  };
+  if (a.ram) horn(16.6, a.ram > 1 ? 8 : 6.6, a.ram > 1 ? 2.2 : 1.8);
+  if (a.ram > 1) horn(3.2, 4.6, 1.35);
+
+  const fertig = b.zeichne();
+  if (!a.glut) return fertig;
+  // ---- Glutsprung: die Kante, an der es brennt, von den Knöcheln bis zum Ellbogen
+  const kante = Array.from({ length: 26 }, (_, i): [number, number] => {
+    const zz = -9 + i * 1.6;
+    return ort(at(q, zz < -1 ? [2.4, 1.2, zz] : [r(zz) * 0.95, r(zz) * 0.5, zz]));
+  });
+  return feuer(fertig, kante, c, n);
+}
+
+/** Weiches Rauschen 0..1 */
+function wolke(x: number, y: number): number {
+  const [i, j] = [Math.floor(x), Math.floor(y)];
+  const w = (t: number): number => t * t * (3 - 2 * t);
+  const [u, v] = [w(x - i), w(y - j)];
+  return (noise(i, j) * (1 - u) + noise(i + 1, j) * u) * (1 - v) + (noise(i, j + 1) * (1 - u) + noise(i + 1, j + 1) * u) * v;
+}
+
+/** Feuer hinter einer Kante (Punkte ab der Bildmitte, von rechts nach links): Zungen, die nach oben schlagen und die der Fahrtwind nach
+ * hinten drückt. Der Arm steht davor. */
+function feuer(b: Bild, kante: [number, number][], c: Licht, n: number): Bild {
+  const HOCH = 70,
+    { w, h: H0, d } = b.pix;
+  const o = new Pix(w, H0 + HOCH);
+  for (let i = 0; i < d.length; i++) o.d[w * HOCH * 4 + i] = d[i];
+  const y0 = b.y - HOCH,
+    rechts = kante[0][0];
+  for (let k = 0; k + 1 < kante.length; k++) {
+    const [[x1, h1], [x2, h2]] = [kante[k], kante[k + 1]];
+    for (let x = Math.ceil(x2); x < x1; x++) {
+      const fuss = h1 + ((x1 - x) / (x1 - x2)) * (h2 - h1);
+      for (let h = -16; h < HOCH; h++) {
+        // (weiter oben gehört die Stelle zu einer Zunge, die weiter vorn am Arm wurzelt)
+        const u = x + Math.max(0, h) ** 1.15 * 0.5;
+        const an = Math.min(1, Math.max(0, (rechts - u) / 34));
+        const zunge = (15 + 62 * wolke(u / 12 + 40, n * 0.8) ** 1.6) * (0.3 + 0.7 * an);
+        const Y = Math.round(fuss - h) - y0;
+        if (Y >= HOCH && b.pix.has(x - b.x, Y - HOCH)) continue;
+        const s = 1.2 * an ** 0.3 - Math.max(0, h) / zunge + (wolke(u / 6, h / 10 - n * 1.7) - 0.5) * 0.7;
+        if (s < 0.3) continue;
+        o.set(x - b.x, Y, c[s > 0.9 ? 3 : s > 0.52 ? 2 : 1]);
       }
     }
   }
-  return b.zeichne();
+  return { pix: o, x: b.x, y: y0 };
 }
 
-export const zeichneArm = (a: Arm): Bild[] => mitKorn(1, () => Array.from({ length: armBilder(a) }, (_, n) => bild(a, n)));
+export const zeichneArm = (a: Arm): Bild[] => mitKorn(1, () => Array.from({ length: armBilder(a) }, (_, n) => bild(a, n)), 300);
 
-/** Das Schutzsiegel vor dem Arm: ein Schild aus Licht, zwei Ringe und ein Stern darin. Nur Linien, damit man hindurchsieht */
-export function siegel(farbe: number, hell: number): Bild {
-  const R = 74,
+/** Das Schutzsiegel, das er vor sich herstößt: eine Fensterrose aus Licht, acht Blätter in zwei Ringen. Nur Linien, damit man hindurchsieht */
+export function siegel(farbe: Col, hell: Col): Bild {
+  const R = 70,
     p = new Pix(R * 2 + 1, R * 2 + 1);
   for (let y = 0; y <= R * 2; y++) for (let x = 0; x <= R * 2; x++) {
     const u = x - R,
       v = y - R,
-      r = Math.hypot(u, v) / R,
-      w = Math.atan2(u, -v);
-    // (acht Zacken: zwei Quadrate, gegeneinander gedreht)
-    const eck = (d: number): number => {
-      const a = ((((w + d) % 1.5708) + 1.5708) % 1.5708) - 0.7854;
-      return (r * Math.cos(a)) / 0.5;
-    };
-    const linie = (z: number, breit: number): boolean => Math.abs(z) * R < breit;
-    if (r <= 1 && r > 0.945) p.set(x, y, hell);
-    else if (linie(r - 0.8, 0.6)) p.set(x, y, farbe);
-    else if (r < 0.8 && (linie((eck(0) - 1) * 0.5, 0.75) || linie((eck(0.7854) - 1) * 0.5, 0.75))) p.set(x, y, farbe);
-    else if (linie(r - 0.24, 0.7)) p.set(x, y, hell);
-    // Runen zwischen den Ringen
-    else if (r > 0.84 && r < 0.92 && Math.floor((w / 6.2832 + 1) * 48) % 3 === 0) p.set(x, y, farbe);
-    // ein Hauch dazwischen, zum Rand hin dichter
-    else if (r > 0.5 && r < 0.94 && !(x & 1) && !((y + (x >> 1)) & 3)) p.set(x, y, farbe);
+      r = Math.hypot(u, v) / R;
+    if (r > 1) continue;
+    // (in der Achse des nächsten Blatts: a nach außen, b quer dazu)
+    const w = ((((Math.atan2(u, -v) + 0.3927) % 0.7854) + 0.7854) % 0.7854) - 0.3927;
+    const [a, b] = [r * Math.cos(w), Math.abs(r * Math.sin(w))];
+    const linie = (d: number, breit: number): boolean => Math.abs(d) * R < breit;
+    // Blatt: innen spitz, außen rund; darüber ein kleiner Kreis im Zwickel
+    const blatt = a > 0.6 ? Math.hypot(a - 0.6, b) - 0.215 : b - 0.215 * Math.max(0, (a - 0.2) / 0.4) ** 0.8;
+    const w2 = Math.abs(w) - 0.3927,
+      zwickel = Math.hypot(r * Math.cos(w2) - 0.79, r * Math.sin(w2)) - 0.062;
+    if (r > 0.955) p.set(x, y, hell);
+    else if (linie(r - 0.9, 0.7) || linie(r - 0.2, 0.9)) p.set(x, y, hell);
+    else if (r < 0.9 && r > 0.2 && (linie(blatt, 0.8) || linie(zwickel, 0.7))) p.set(x, y, farbe);
+    // Glas: ein Hauch, nur in den Blättern, zum Rand hin dichter
+    else if (r > 0.45 && r < 0.9 && blatt < 0 && !(x & 1) && !((y + (x >> 1)) & (r > 0.66 ? 1 : 3))) p.set(x, y, farbe);
   }
   return { pix: p, x: -R, y: -R };
 }

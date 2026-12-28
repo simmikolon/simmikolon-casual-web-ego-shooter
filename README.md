@@ -430,9 +430,10 @@ es alle Arenen; Plan und Zahlen stehen in [`docs/waffensystem.md`](docs/waffensy
 
 Beim ersten Altar einer Partie liegt `BLEI` immer unter den beiden Kernen.
 
-**Beim Schub nach vorn** schießt der linke Arm ins Bild, der gepanzerte Ellbogen voran; die Waffe weicht zur Seite, und bei jedem Aufprall
-ruckt er. Was man an Segen hat, sieht man ihm an: `RAMMBOCK` gibt ihm Hörner und Dornen, `GLUTSPRUNG` lässt ihn brennen, und solange ein
-`SCHUTZSIEGEL` hält, stößt er es als Schild aus Licht vor sich her.
+**Beim Schub nach vorn** schießt der linke Unterarm quer ins Bild, die Faust geballt; die Waffe weicht zur Seite, und bei jedem Aufprall
+ruckt er. Seine Schiene ist aus dem Stoff der Waffe: Glas mit Licht darin, von Rippen gehalten, die in Dornen auslaufen. Was man an Segen
+hat, sieht man ihm an: `RAMMBOCK` gibt ihm Hörner und längere Dornen, `GLUTSPRUNG` lässt ihn brennen, und solange ein `SCHUTZSIEGEL` hält,
+stößt er es als Fensterrose aus Licht vor sich her.
 
 Die Wellen sind dieselben wie mit dem alten Arsenal, und das Relikt ist darauf abgestimmt. Ohne Kern fällt darum kein Ghul mit einem Schuss.
 

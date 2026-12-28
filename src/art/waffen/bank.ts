@@ -132,11 +132,13 @@ export function koerne(k: Korn): void {
   H = 256 / k;
 }
 
-/** ... und nur für dieses eine Bild */
-export function mitKorn<T>(k: Korn, zeichne: () => T): T {
+/** ... und nur für dieses eine Bild. `links`: so weit links der Mitte beginnt die Leinwand (Bildpunkte), wenn etwas vom Rand hereinkommt */
+export function mitKorn<T>(k: Korn, zeichne: () => T, links = 200): T {
   const vorher = korn;
   koerne(k);
+  X0 = -links / k;
   const b = zeichne();
+  X0 = -200 / k;
   koerne(vorher);
   return b;
 }

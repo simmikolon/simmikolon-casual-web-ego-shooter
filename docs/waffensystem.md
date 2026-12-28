@@ -44,7 +44,7 @@ Vier Dinge formen das Relikt, und jedes hat seine eigene Quelle:
 - **Munition:** Ampullen im Magazin, die man leuchten sieht, beim MG ein Gurt. Wer schnell schießt, hat große Magazine (Plasma 24 bis 34,
   Blei 45 bis 110). Nachladen kostet eine gute Sekunde. Vorrat lassen Gegner fallen, und der Altar füllt nach jeder Welle auf. Ist alles
   leer, sammelt sich das Relikt langsam selbst ein halbes Magazin.
-- **Der Arm beim Schub:** Nach vorn rammt man mit dem linken Ellbogen, und man sieht ihn. Rammbock, Glutsprung und Schutzsiegel verändern ihn.
+- **Der Arm beim Schub:** Nach vorn rammt man mit dem linken Unterarm, und man sieht ihn. Rammbock, Glutsprung und Schutzsiegel verändern ihn.
   Zur Seite und nach hinten bleibt er weg.
 - **Keine Sonderwaffen** daneben. Kolosse tragen Ampullen, der Fürst einen Splitter, der den Kern stärkt.
 - **Kein neues Rot.** Ohne Kern leuchtet es wie der Mond.
@@ -70,6 +70,8 @@ Zuerst trug man im Klosterhof die drei Waffen des Turms, mit Rausch und Kernen. 
 - **Eine Stufe muss man sehen.** In der ersten Fassung hatten alle Stufen mit Kern denselben Kopf, der Zwilling sah immer gleich aus, und in der
   Anzeige stand nur der Kern: Niemand merkte, dass die Waffe wuchs.
 - **Nicht nur Waffensegen.** Ein fester Platz für einen passenden Segen bei jeder Wahl brachte immer dieselben und verdrängte die übrigen.
+- **Ein Arm ist ein Strich, kein Winkel.** Der erste Rammarm kam mit dem Ellbogen voran: zwei Rohre mit einem Knick, die Hand vom Bildrand
+  abgeschnitten. Er sah kaputt aus. Jetzt liegt der Unterarm quer wie beim Blick auf die Uhr, und man sieht ihn bis zu den Knöcheln.
 - **Feines Korn:** ein Punkt der Zeichnung ist einen Bildpunkt breit, so fein wie Schrift und Anzeige.
 
 ## 3 Wo was liegt

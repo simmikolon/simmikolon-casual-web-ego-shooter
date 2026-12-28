@@ -141,7 +141,7 @@ export function faust(f: Fleisch, q: Ort, seite: 1 | -1, h: Griff): Ort {
 
 export const EISEN: Stoff = { ramp: ramp('#07070e', '#141624', '#25293c', '#3c435c', '#5d6785', '#94a0bc'), blank: 0.4, tief: 0.17 };
 export const MESSING: Stoff = { ramp: ramp('#241407', '#553210', '#8d5b1c', '#c98f35', '#f5cf74'), blank: 0.5 };
-const TUCH: Stoff = { ramp: ramp('#0b0a14', '#171527', '#26233d', '#393558', '#524d78'), blank: 0.1, tief: 0.05 };
+export const TUCH: Stoff = { ramp: ramp('#0b0a14', '#171527', '#26233d', '#393558', '#524d78'), blank: 0.1, tief: 0.05 };
 
 /** Unterarm vom Handgelenk zum Ellbogen (Raum der Kamera): Riemen, eine Stulpe aus drei Eisenringen mit Messingrand, dahinter der Ärmel (`lang` cm weit ab dem Handgelenk) */
 export function stulpe(b: Bank, f: Fleisch, h: Ort, bis: V3, gruppe: number, lang = 34): void {
