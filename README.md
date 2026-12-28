@@ -2610,6 +2610,13 @@ fernhält. `Theme.mist` gibt ihm seine beiden Farben, `Theme.glow2` lässt das
 Wasser türkis schimmern, obwohl die Arena auch Glut hat, und `lightBudget`
 sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
 
+Damit die Monster sich auch ohne ihre Glut vom Hintergrund abheben, stimmt `standOut()` (`src/game/draw/kontrast.ts`)
+jedes kurz vor dem Zeichnen ab: Von weitem hat das Licht auf ihm eine Untergrenze (`FLOOR`), und der Sprite-Shader
+legt einen ein Pixel breiten Saum um den Umriss – im Dunkeln hell, kühl in den heißen Arenen und warm in den
+kalten (`rimColor()`), an hellen Orten dunkel. Gezeichnet ist dafür nichts neu, es gilt für alle, auch für künftige.
+Aus der Nähe nimmt beides ab. Der verborgene Alb, Sterbende und Taumelnde bekommen nichts davon, und in der
+Finsternis bleibt nur ein Rest. Wem der Saum zu stark oder zu schwach ist: `RIM_LIGHT` und `RIM_DARK`.
+
 ### Hilfen zum Testen (URL-Parameter)
 
 - `?arena=2` (oder `?arena=krypta`, `?arena=beinhaus`, `?arena=stufenstadt`,
