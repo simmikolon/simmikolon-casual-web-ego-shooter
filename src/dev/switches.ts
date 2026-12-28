@@ -20,7 +20,7 @@ if (waffen === 'neu' || waffen === 'alt') for (const d of ARENAS) d.belt = waffe
 export const testPerks = (g: Game): void => {
   for (const id of (params.get('perk') ?? '').split(',')) if (id in PERKS) g.takePerk(id as PerkId);
 };
-/** Zum Ausprobieren, auch ohne ?bot: im Turm hat man von Anfang an in jeder Hand eine Pistole (?doppel), die Flinte (?flinte) oder die Maschinenpistole (?mp, ?mp=2: in jeder Hand eine). */
+/** Zum Ausprobieren, auch ohne ?bot, wo man die gezeichneten Waffen trägt: man hat von Anfang an in jeder Hand eine Pistole (?doppel), die Flinte (?flinte) oder die Maschinenpistole (?mp, ?mp=2: in jeder Hand eine). */
 export const testArms = (g: Game): void => {
   const A = g.rules.arsenal;
   if (params.has('doppel')) A?.pistol.pair(true);

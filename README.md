@@ -2735,7 +2735,7 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
   `launcher`, `plasma`, `rocket`); mit `?bot` und `?zoo` ist sie gleich in der
   Hand. `&waffe=aus`: es kommen keine Sonderwaffen
 - `?waffen=neu` – in jeder Arena die [neuen Waffen](#neue-waffen-probe-im-klosterhof), `?waffen=alt` in keiner; ohne den Schalter hat sie
-  nur der Klosterhof. `&flinte`, `&mp` (und `&mp=2`, `&doppel`, solange der Rausch reicht) gelten auch dort, `&waffe=` nur mit dem alten Arsenal
+  nur der Klosterhof. `&flinte` und `&mp` gelten auch dort, `&waffe=` nur mit dem alten Arsenal
 - `?zoo` – stellt alle Monster und jede Beute nebeneinander auf (`?zoo=neu`: Häscher, Schemen,
   Unke, Glöckner, der Marodeur mit seinen beiden Flaschenteufeln und der Langfinger; `?zoo=grauen`: Wiedergänger – einer
   davon als Haufen Gebein –, Alb (enttarnt), Basilisk, Klageweib und Schinder; `?zoo=wichte`: ein
