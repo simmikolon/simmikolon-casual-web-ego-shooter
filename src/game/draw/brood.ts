@@ -237,7 +237,8 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
     // ... und wer durchs Wasser watet, steht bis zu den Knöcheln darin
     // (der Fürst schwebt nicht mehr: er steht auf Hufen)
     const y = e.y + (lord ? 0 : d.fly) + (lord ? 0 : d.fly > 0 ? Math.sin(e.anim * 3 + e.seed) * 0.06 : -e.sink * (A.hasLava && !A.hasHeights ? LAVA_DEPTH + 0.1 : 0.1));
-    L.sample(e.x, y + d.h * 0.5, e.z, tmpL, 0.2);
+    // (die Taschenlampe fällt im Shader auf ihn, Pixel für Pixel: unten, world.lamp)
+    L.sample(e.x, y + d.h * 0.5, e.z, tmpL, 0.2, false);
     if (e.burn > 0 && e.state !== S_DYING) {
       // brennende Monster glühen flackernd
       const f = Math.min(1, e.burn * 2) * (0.7 + 0.3 * Math.sin(time * 31 + e.seed * 7));
@@ -565,6 +566,8 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
     }
     // (er blitzt nur halb so hell auf wie die Brut: man soll sehen, wie es ihn reißt – nur der Blähling blinkt weithin, ehe er platzt)
     const quad = r.world.n;
+    // (wer taumelt, soll blau bleiben, und wen der Schleier verbirgt, den verrät auch sie kaum)
+    r.world.lamp = L.spots > 0 ? (e.reel ? 0.3 : 1) * (1 - 0.6 * e.veil) : 0;
     if (man) {
       calm(tmpL);
       if (e.reel) {
@@ -575,6 +578,7 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       }
       put(r, cam, man, rx, rz, e.x, y + lift, e.z, tmpL, tint, body, flash * (e.type === 'heavy' ? 0.3 : e.type === 'bloater' && e.state === S_WINDUP ? 0.55 : 0.45), glow);
     } else r.world.billboard(r.rects[name], rx, rz, e.x, y + lift, e.z, d.w * sw, d.h * sh, tmpL, tint, body, flash, glow, flip);
+    r.world.lamp = 0;
     if (down) r.world.tip(quad, down.a, rx, rz, e.x + rx * down.side, y + down.mid, e.z + rz * down.side);
     if (man && !down && e.type === 'rattler') eyes(r, cam, man, e, y + lift, time, rx, rz);
     if (man && !down && e.veil > 0.01 && e.state !== S_DYING) {

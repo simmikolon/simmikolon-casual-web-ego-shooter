@@ -2599,7 +2599,9 @@ Himmelslicht, und `Torch.update()` schaltet die Lampe ein. Ihre drei Köpfe
 (`HEADS` in `mechanics/torch.ts`: Platz, Richtung, Kegel, Farbe, Feder) sind die
 einzigen Spotlichter des Renderers (`LightSet.spot`, höchstens `MAX_SPOTS`): Kegel
 mit weichem Rand, die wie die Punktlichter je Texel gerechnet werden. Wie weit sie
-ausschlagen, regelt auch die Einstellung „Wackeln“. Türen sind
+ausschlagen, regelt auch die Einstellung „Wackeln“. Figuren bekommen sonst einen
+Lichtwert fürs ganze Bild (`LightSet.sample`); die Lampe fällt auf sie wie auf die
+Wand Pixel für Pixel (`SpriteBatch.lamp`, `lampOn` im Shader). Türen sind
 Zellen mit `door`; benachbarte bilden eine Tür (`Arena.doors`). Geschlossen
 stehen sie in `solid`, `shot` und `hard` – die Wegfindung rechnet trotzdem
 durch sie hindurch, denn sie gehen ja auf (`Doors.update()`). Gezeichnet

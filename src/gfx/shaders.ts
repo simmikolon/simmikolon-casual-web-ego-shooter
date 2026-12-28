@@ -721,7 +721,7 @@ in vec3 vWorld;
 in vec2 vUV;
 in vec3 vLight;
 in vec3 vTint;
-in vec3 vFx; // x = Deckkraft (Auflösen), y = Weißblitz, z = Leuchten
+in vec3 vFx; // x = Deckkraft (Auflösen) + 2 · so viel Lampe fällt darauf (Achtel, siehe SpriteBatch.lamp), y = Weißblitz, z = Leuchten
 uniform sampler2D uAtlas;
 uniform vec2 uAtlasInv;
 uniform vec3 uFogColor;
@@ -735,12 +735,36 @@ out vec4 o;
 ${BAYER}
 ${MIST}
 float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+// Licht der Taschenlampe auf einer Figur, je Pixel ihres Bildes – wie auf der Wand (LEVEL_FS), nur gegen das Ausbrennen gestaucht
+vec3 lampOn(vec3 p){
+  vec3 s = vec3(0.0);
+  for (int i = 0; i < uNumSpots; i++) {
+    vec3 d = uSpotPos[i].xyz - p;
+    s += spotAt(i, p) * min(1.0, 0.22 + dot(d, d) * 0.055);
+  }
+  return s / (1.0 + 0.48 * max(s.r, max(s.g, s.b)));
+}
 void main(){
+  // die Mitte des Bildpixels in der Welt: das Licht liegt im selben Raster wie die Zeichnung
+  vec2 px = dFdx(vUV), py = dFdy(vUV), off = floor(vUV) + 0.5 - vUV;
+  vec3 wx = dFdx(vWorld), wy = dFdy(vWorld);
+  float lamp = floor(vFx.x * 0.5 + 0.001), alpha = vFx.x - 2.0 * lamp;
   vec4 t = texture(uAtlas, vUV * uAtlasInv);
   if (t.a < 0.25 || (uFlip.y > 0.5 && vWorld.y < uFlip.x)) discard;
-  if (vFx.x < 0.999 && hash(floor(vUV)) > vFx.x) discard;
+  if (alpha < 0.999 && hash(floor(vUV)) > alpha) discard;
   float glow = max(t.a < 0.75 ? 1.0 : 0.0, vFx.z);
-  vec3 c = t.rgb * vTint * mix(vLight, vec3(1.0), glow);
+  vec3 light = vLight;
+  if (lamp > 0.5 && uNumSpots > 0) {
+    float det = px.x * py.y - px.y * py.x;
+    vec3 p = vWorld;
+    if (abs(det) > 1e-7) p += (wx * (off.x * py.y - off.y * py.x) + wy * (px.x * off.y - px.y * off.x)) / det;
+    vec3 s = lampOn(p) * lamp / 8.0;
+    light = floor(sqrt(light + s) * 8.0 + bayer(ivec2(vUV))) / 8.0;
+    light *= light;
+    // wo sie voll hintrifft, bleichen die Farben aus: ein weißer Schein
+    t.rgb = mix(t.rgb, vec3(max(t.r, max(t.g, t.b))), 0.32 * smoothstep(0.35, 1.5, max(s.r, max(s.g, s.b))));
+  }
+  vec3 c = t.rgb * vTint * mix(light, vec3(1.0), glow);
   c = mix(c, vec3(1.0), vFx.y);
   float fog = exp(-distance(vWorld, uCamPos) * uFogDensity);
   c = mix(uFogColor, c, mix(fog, max(fog, 0.45), glow));

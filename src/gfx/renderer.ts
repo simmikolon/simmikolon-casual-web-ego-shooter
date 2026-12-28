@@ -75,8 +75,11 @@ export class LightSet {
     this.col[i * 3 + 2] = b;
   }
 
-  /** Lichtfarbe an einem Punkt – stufig quantisiert, passend zum Level-Shader. */
-  sample(x: number, y: number, z: number, out: [number, number, number], min = 0.16): void {
+  /**
+   * Lichtfarbe an einem Punkt – stufig quantisiert, passend zum Level-Shader. Ohne `torch` zählt die Taschenlampe
+   * nicht mit: für Figuren, auf die sie im Shader Pixel für Pixel fällt (SpriteBatch.lamp).
+   */
+  sample(x: number, y: number, z: number, out: [number, number, number], min = 0.16, torch = true): void {
     let r = this.ambient[0],
       g = this.ambient[1],
       b = this.ambient[2];
@@ -123,7 +126,7 @@ export class LightSet {
       g += this.glow2Col[1] * k;
       b += this.glow2Col[2] * k;
     }
-    for (let i = 0; i < this.spots * 4; i += 4) {
+    for (let i = 0; torch && i < this.spots * 4; i += 4) {
       // Taschenlampe – wie im Shader (spotAt), nur ohne Einfallswinkel
       const sp = this.spotPos;
       const dx = x - sp[i],
@@ -168,6 +171,8 @@ export class SpriteBatch {
   /** Versatz für alles, was in Bildschirmpixeln gezeichnet wird (die Anzeigen im Helm-Visier rücken vom Rand ab) */
   ox = 0;
   oy = 0;
+  /** So viel Licht der Taschenlampe fällt auf das, was jetzt gezeichnet wird (0..1, in Achteln): je Pixel, siehe SPRITE_FS */
+  lamp = 0;
 
   constructor(readonly cap: number) {
     this.data = new Float32Array(cap * 4 * SPR_STRIDE);
@@ -202,7 +207,7 @@ export class SpriteBatch {
     d[i + 8] = t[0];
     d[i + 9] = t[1];
     d[i + 10] = t[2];
-    d[i + 11] = alpha;
+    d[i + 11] = this.lamp > 0 ? Math.min(1, Math.max(0, alpha)) + 2 * Math.round(this.lamp * 8) : alpha;
     d[i + 12] = flash;
     d[i + 13] = glow;
   }
