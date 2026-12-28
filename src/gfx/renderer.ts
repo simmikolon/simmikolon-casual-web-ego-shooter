@@ -152,9 +152,18 @@ export class LightSet {
   }
 }
 
+/**
+ * Farbe des hellen Saums um die Monster: das Gegenteil der Arena. Wo alles glüht, ist er kühl, in blauer Nacht warm wie
+ * Kerzenlicht – so hebt er sich überall ab.
+ */
+function rimColor(t: Theme): RGB {
+  const warm = clamp((t.ambient[0] - t.ambient[2]) * 6 + (t.glow[0] - t.glow[2]) * 0.6 + 0.5, 0, 1);
+  return [1 - 0.42 * warm, 0.86, 0.62 + 0.38 * warm];
+}
+
 // ---------------------------------------------------------------- Batches
 
-const SPR_STRIDE = 14;
+const SPR_STRIDE = 15;
 
 /** Eine Ecke im Raum */
 export type Point = readonly [number, number, number];
@@ -167,6 +176,8 @@ export class SpriteBatch {
   /** Versatz für alles, was in Bildschirmpixeln gezeichnet wird (die Anzeigen im Helm-Visier rücken vom Rand ab) */
   ox = 0;
   oy = 0;
+  /** Saum um den Umriss (0..1 hell, 0..-1 dunkel) für alles, was ab jetzt dazukommt – die Monster setzen ihn, siehe draw/kontrast.ts */
+  rim = 0;
 
   constructor(readonly cap: number) {
     this.data = new Float32Array(cap * 4 * SPR_STRIDE);
@@ -204,6 +215,7 @@ export class SpriteBatch {
     d[i + 11] = alpha;
     d[i + 12] = flash;
     d[i + 13] = glow;
+    d[i + 14] = this.rim;
   }
 
   /** Aufrechtes Billboard; (x,y,z) ist die untere Mitte, (rx,rz) der Rechts-Vektor der Kamera. */
@@ -721,6 +733,8 @@ export class Renderer {
   rects: Record<string, Rect> = {};
   /** Was an der Arena klebt (Blut und Schlimmeres) */
   readonly stains: Stains;
+  /** Gegnerkontrast (Einstellung): Monster bekommen Saum und Mindestlicht – 0 aus, 1 normal, 2 stark, siehe game/draw/kontrast.ts */
+  contrast = 1;
 
   private pSky: Program;
   private pLevel: Program;
@@ -855,7 +869,7 @@ export class Renderer {
       gl.bindVertexArray(null);
       return [vao, buf];
     };
-    [this.sprVao, this.sprBuf] = mkQuadVao(SPR_STRIDE, [3, 2, 3, 3, 3]);
+    [this.sprVao, this.sprBuf] = mkQuadVao(SPR_STRIDE, [3, 2, 3, 3, 4]);
     [this.fxVao, this.fxBuf] = mkQuadVao(FX_STRIDE, [3, 2, 4, 1]);
 
     this.resize();
@@ -1506,6 +1520,7 @@ export class Renderer {
     gl.uniform3fv(sp.u('uFogColor'), theme.fog);
     gl.uniform3f(sp.u('uCamPos'), cam.x, cam.y, cam.z);
     gl.uniform1f(sp.u('uFogDensity'), theme.fogDensity);
+    gl.uniform3fv(sp.u('uRim'), rimColor(theme));
     this.mistUniforms(sp, theme, time);
     gl.uniform1i(sp.u('uOcc'), 1);
     if (mir) {

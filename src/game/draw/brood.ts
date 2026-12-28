@@ -17,6 +17,7 @@ import { JOB_SHOT } from '../ai/marauder';
 import { ACT_CHOKE, MAW_OPEN, MAW_Y } from '../ai/maw';
 import { SHINE } from '../../art/fuerst';
 import { arc, calm, figureOf, look, muzzleOf, put } from './bande';
+import { standOut } from './kontrast';
 import { eyes } from './gerippe';
 import { MERCY } from '../mercy';
 import { ACT_BLINK, BLINK_TIME, BOSS_RAGE } from '../ai/lord';
@@ -565,16 +566,21 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
     }
     // (er blitzt nur halb so hell auf wie die Brut: man soll sehen, wie es ihn reißt – nur der Blähling blinkt weithin, ehe er platzt)
     const quad = r.world.n;
+    // Umriss und Licht: jeder soll sich auch ohne seine Glut vom Hintergrund abheben. Wer sich verbirgt, bleibt verborgen, wer
+    // stirbt, tritt zurück, und in der Finsternis zählt weiter, was leuchtet
+    const reel = e.reel ? g.mercy.glow(e) : 0;
+    r.world.rim = standOut(tmpL, camDist, r.contrast, e.state === S_DYING ? 0 : body * (1 - e.veil) * (1 - 0.8 * g.dark) * (1 - reel) * (e.state === S_DOWN ? 0.5 : 1));
     if (man) {
       calm(tmpL);
       if (e.reel) {
         // er taumelt: blaues Licht aus ihm selbst, gegen das sein eigenes Rot nicht ankommt
-        const k = g.mercy.glow(e);
+        const k = reel;
         for (let i = 0; i < 3; i++) tmpL[i] = tmpL[i] * (1 - 0.6 * k) + MERCY[i] * 2.3 * k;
         r.add.disc(rx, rz, e.x, y + d.h * 0.5, e.z, d.h * 0.85, MERCY[0], MERCY[1], MERCY[2], 0.5 * k * body);
       }
       put(r, cam, man, rx, rz, e.x, y + lift, e.z, tmpL, tint, body, flash * (e.type === 'heavy' ? 0.3 : e.type === 'bloater' && e.state === S_WINDUP ? 0.55 : 0.45), glow);
     } else r.world.billboard(r.rects[name], rx, rz, e.x, y + lift, e.z, d.w * sw, d.h * sh, tmpL, tint, body, flash, glow, flip);
+    r.world.rim = 0;
     if (down) r.world.tip(quad, down.a, rx, rz, e.x + rx * down.side, y + down.mid, e.z + rz * down.side);
     if (man && !down && e.type === 'rattler') eyes(r, cam, man, e, y + lift, time, rx, rz);
     if (man && !down && e.veil > 0.01 && e.state !== S_DYING) {

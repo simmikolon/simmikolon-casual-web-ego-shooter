@@ -23,6 +23,7 @@ export function uiState(app: App, helmOn: boolean): Ui {
     muted: audio.muted,
     sliders: settings.sliders,
     flags: settings.flags(),
+    contrast: settings.contrast,
     setPage: app.settingsMenu.page,
     resMax: r.resMax,
     setDev: app.settingsMenu.dev,

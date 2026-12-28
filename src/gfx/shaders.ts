@@ -686,7 +686,7 @@ layout(location=0) in vec3 aPos;
 layout(location=1) in vec2 aUV;
 layout(location=2) in vec3 aLight;
 layout(location=3) in vec3 aTint;
-layout(location=4) in vec3 aFx;
+layout(location=4) in vec4 aFx;
 uniform mat4 uViewProj;
 // > 0: Waffen und HUD (in Spielpixeln) – die Ecken rasten auf ganze Spielpixel ein, so sehen sie in
 // jeder Auflösung aus wie in der ursprünglichen (dieselben Pixel wären dort gesetzt worden)
@@ -697,7 +697,7 @@ out vec3 vWorld;
 out vec2 vUV;
 out vec3 vLight;
 out vec3 vTint;
-out vec3 vFx;
+out vec4 vFx;
 void main(){
   vWorld = aPos;
   vUV = aUV;
@@ -718,7 +718,7 @@ in vec3 vWorld;
 in vec2 vUV;
 in vec3 vLight;
 in vec3 vTint;
-in vec3 vFx; // x = Deckkraft (Auflösen), y = Weißblitz, z = Leuchten
+in vec4 vFx; // x = Deckkraft (Auflösen), y = Weißblitz, z = Leuchten, w = Saum um den Umriss (> 0 hell, < 0 dunkel)
 uniform sampler2D uAtlas;
 uniform vec2 uAtlasInv;
 uniform vec3 uFogColor;
@@ -727,10 +727,18 @@ uniform float uFogDensity;
 // > 0: es wird in eine eigene Schicht gezeichnet (Helm-Visier) – dann trägt Alpha auch die Deckung:
 // 0 = nichts, ab 0.5 gezeichnet, der Rest darüber ist das Leuchten
 uniform float uLayer;
+uniform vec3 uRim; // Farbe des Saums (siehe rimColor)
 uniform vec2 uFlip;
 out vec4 o;
 ${BAYER}
 ${MIST}
+// 1, wo der Umriss nach oben oder zur Seite endet (unten nicht: dort steht er im Schatten). Von weitem ist ein Bildpunkt
+// größer als ein Texel, dann wird entsprechend weiter hinausgeschaut – sonst flimmerte der Saum.
+float edge(){
+  vec2 s = max(fwidth(vUV), vec2(1.0));
+  float a = min(texture(uAtlas, (vUV + vec2(s.x, 0.0)) * uAtlasInv).a, texture(uAtlas, (vUV - vec2(s.x, 0.0)) * uAtlasInv).a);
+  return min(a, texture(uAtlas, (vUV - vec2(0.0, s.y)) * uAtlasInv).a) < 0.25 ? 1.0 : 0.0;
+}
 float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main(){
   vec4 t = texture(uAtlas, vUV * uAtlasInv);
@@ -738,6 +746,10 @@ void main(){
   if (vFx.x < 0.999 && hash(floor(vUV)) > vFx.x) discard;
   float glow = max(t.a < 0.75 ? 1.0 : 0.0, vFx.z);
   vec3 c = t.rgb * vTint * mix(vLight, vec3(1.0), glow);
+  if (vFx.w != 0.0) {
+    float k = edge() * vFx.w * (1.0 - glow);
+    c = k > 0.0 ? mix(c, uRim * (0.55 + 0.45 * max(c.r, max(c.g, c.b))), k) : c * (1.0 + 0.8 * k);
+  }
   c = mix(c, vec3(1.0), vFx.y);
   float fog = exp(-distance(vWorld, uCamPos) * uFogDensity);
   c = mix(uFogColor, c, mix(fog, max(fog, 0.45), glow));

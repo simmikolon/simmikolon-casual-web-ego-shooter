@@ -337,6 +337,7 @@ Jeder davon hat schon einmal Zeit gekostet:
 - **Grau geht im Dunkeln unter.** Stein, Eisen und Knochen nehmen die Farbe der Arena an und verschwinden vor ihr. Wer aus der Ferne
   schießt, muss zu sehen sein: ein paar gezielte leuchtende Stellen (`emi`) und etwas eigenes Licht in `draw/brood.ts` (`tmpL`). Gestreute
   Leuchtpunkte wirken wie Konfetti, ein einziger gezackter Riss liest sich auf acht Schritt.
+  Ein Mindestlicht und einen Saum um den Umriss bekommt jeder von selbst (`draw/kontrast.ts`): Eigenes Licht braucht nur, wem das nicht reicht.
 - **Bruchstücke nach der Uhr.** Was zerbricht, braucht keine eigenen Haltungen: `toss()` (`figur.ts`, benutzt von Speier, Blähling, Irrlicht und Wicht) rechnet aus Ort, Schwung und Zeit, wo ein
   Stück gerade ist und wann es liegt. Flache Stücke nicht platt hinlegen, sonst sind sie aus Augenhöhe nur ein Strich.
 - **Schatten vor der Glut leuchten nicht.** Wer große leuchtende Flächen hat (`emi`), braucht für das Dunkle darauf eine gewöhnliche Farbe.
