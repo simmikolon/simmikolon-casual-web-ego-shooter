@@ -98,7 +98,8 @@ export default [
         ['eval', gilt(wage === 'boon' ? "g.choice && g.choiceWhy === 'pact'" : '!g.choice')], ['eval', '(g) => { if (g.choice) g.takePerk(g.choice[0]); g.perks.skin = 0; return 0; }'],
       ]),
       // nach einem schweren Pakt gibt es drei Wellen lang nur leichte
-      ['eval', gilt("(() => { const hart = (w) => { g.wave = w - 1; g.pact.propose(); const o = g.pact.offer; g.pact.offer = null; return o.some((d) => d.wage === 'boon'); }; return !hart(6) && !hart(8) && hart(9); })()")],
+      // (ab der letzten Welle ist der Lohn eines schweren kein Segen mehr, sondern Punkte)
+      ['eval', gilt("(() => { const hart = (w) => { g.wave = w - 1; g.pact.propose(); const o = g.pact.offer; g.pact.offer = null; return o.some((d) => d.wage === 'boon' || d.wage === 'riches'); }; return !hart(6) && !hart(8) && hart(9); })()")],
     ],
   },
   {

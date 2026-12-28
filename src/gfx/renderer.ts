@@ -159,9 +159,21 @@ export class LightSet {
   }
 }
 
+/**
+ * Farbe des hellen Saums um die Monster: das Gegenteil der Arena. Wo alles glüht, ist er kühl, in blauer Nacht warm wie
+ * Kerzenlicht – so hebt er sich überall ab.
+ */
+function rimColor(t: Theme): RGB {
+  const warm = clamp((t.ambient[0] - t.ambient[2]) * 6 + (t.glow[0] - t.glow[2]) * 0.6 + 0.5, 0, 1);
+  return [1 - 0.42 * warm, 0.86, 0.62 + 0.38 * warm];
+}
+
 // ---------------------------------------------------------------- Batches
 
-const SPR_STRIDE = 14;
+const SPR_STRIDE = 15;
+
+/** Eine Ecke im Raum */
+export type Point = readonly [number, number, number];
 
 /** Sammelt texturierte Vierecke (Billboards, Bodendecals, HUD, Text). */
 export class SpriteBatch {
@@ -173,6 +185,8 @@ export class SpriteBatch {
   oy = 0;
   /** So viel Licht der Taschenlampe fällt auf das, was jetzt gezeichnet wird (0..1, in Achteln): je Pixel, siehe SPRITE_FS */
   lamp = 0;
+  /** Saum um den Umriss (0..1 hell, 0..-1 dunkel) für alles, was ab jetzt dazukommt – die Monster setzen ihn, siehe draw/kontrast.ts */
+  rim = 0;
 
   constructor(readonly cap: number) {
     this.data = new Float32Array(cap * 4 * SPR_STRIDE);
@@ -210,6 +224,7 @@ export class SpriteBatch {
     d[i + 11] = this.lamp > 0 ? Math.min(1, Math.max(0, alpha)) + 2 * Math.round(this.lamp * 8) : alpha;
     d[i + 12] = flash;
     d[i + 13] = glow;
+    d[i + 14] = this.rim;
   }
 
   /** Aufrechtes Billboard; (x,y,z) ist die untere Mitte, (rx,rz) der Rechts-Vektor der Kamera. */
@@ -299,6 +314,24 @@ export class SpriteBatch {
     this.v(i + SPR_STRIDE, bx, y1, bz, ub, va, light, tint, 1, 0, glow);
     this.v(i + SPR_STRIDE * 2, bx, y0, bz, ub, vb, light, tint, 1, 0, glow);
     this.v(i + SPR_STRIDE * 3, ax, y0, az, ua, vb, light, tint, 1, 0, glow);
+  }
+
+  /**
+   * Viereck aus vier freien Ecken – für Körper, die fest im Raum stehen (das Tor am Altar): der Ausschnitt (u0,v0)-(u1,v1) des
+   * Sprites, a = seine linke obere Ecke, dann im Uhrzeigersinn.
+   */
+  quad(r: Rect, a: Point, b: Point, c: Point, d: Point, u0: number, v0: number, u1: number, v1: number, light: RGB, tint: RGB = WHITE, glow = 0): void {
+    if (this.n >= this.cap) return;
+    const i = this.n++ * 4 * SPR_STRIDE;
+    const e = 0.02;
+    const ua = r.x + u0 + e,
+      ub = r.x + u1 - e,
+      va = r.y + v0 + e,
+      vb = r.y + v1 - e;
+    this.v(i, a[0], a[1], a[2], ua, va, light, tint, 1, 0, glow);
+    this.v(i + SPR_STRIDE, b[0], b[1], b[2], ub, va, light, tint, 1, 0, glow);
+    this.v(i + SPR_STRIDE * 2, c[0], c[1], c[2], ub, vb, light, tint, 1, 0, glow);
+    this.v(i + SPR_STRIDE * 3, d[0], d[1], d[2], ua, vb, light, tint, 1, 0, glow);
   }
 
   /** Flaches, gedrehtes Viereck auf dem Boden (Blutflecken). */
@@ -622,6 +655,16 @@ export interface VisorParams {
   flash: number;
 }
 
+/** Die Öffnung des Tors am Altar: Mitte ihres Fußes, wohin sie zeigt, und wie weit das Wurmloch darin aufgerissen ist (0..1) */
+export interface GateView {
+  x: number;
+  y: number;
+  z: number;
+  nx: number;
+  nz: number;
+  open: number;
+}
+
 export interface PostParams {
   hurt: number;
   /** woher der Treffer kam: im Bild nach rechts, nach oben – und wie einseitig der rote Rand davon ist (fehlt: rundum gleich) */
@@ -694,9 +737,13 @@ export class Renderer {
   hud = new SpriteBatch(4096);
   shadows = new FxBatch(384);
   add = new FxBatch(2048);
+  /** Steht ein Tor offen? Wer es zeichnet, setzt es jedes Bild neu */
+  gate: GateView | null = null;
   rects: Record<string, Rect> = {};
   /** Was an der Arena klebt (Blut und Schlimmeres) */
   readonly stains: Stains;
+  /** Gegnerkontrast (Einstellung): Monster bekommen Saum und Mindestlicht – 0 aus, 1 normal, 2 stark, siehe game/draw/kontrast.ts */
+  contrast = 1;
 
   private pSky: Program;
   private pLevel: Program;
@@ -704,6 +751,7 @@ export class Renderer {
   private pLevelZG: Program;
   private pSprite: Program;
   private pFx: Program;
+  private pGate: Program;
   private pExtract: Program;
   private pDown: Program;
   private pUp: Program;
@@ -791,6 +839,7 @@ export class Renderer {
     this.pLevelZG = new Program(gl, S.LEVEL_VS, S.LEVEL_DEPTH_GLOSS_FS);
     this.pSprite = new Program(gl, S.SPRITE_VS, S.SPRITE_FS);
     this.pFx = new Program(gl, S.FX_VS, S.FX_FS);
+    this.pGate = new Program(gl, S.GATE_VS, S.GATE_FS);
     this.pExtract = new Program(gl, S.FULLSCREEN_VS, S.EXTRACT_FS);
     this.pDown = new Program(gl, S.FULLSCREEN_VS, S.DOWN_FS);
     this.pUp = new Program(gl, S.FULLSCREEN_VS, S.UP_FS);
@@ -829,7 +878,7 @@ export class Renderer {
       gl.bindVertexArray(null);
       return [vao, buf];
     };
-    [this.sprVao, this.sprBuf] = mkQuadVao(SPR_STRIDE, [3, 2, 3, 3, 3]);
+    [this.sprVao, this.sprBuf] = mkQuadVao(SPR_STRIDE, [3, 2, 3, 3, 4]);
     [this.fxVao, this.fxBuf] = mkQuadVao(FX_STRIDE, [3, 2, 4, 1]);
 
     this.resize();
@@ -1222,6 +1271,26 @@ export class Renderer {
     gl.drawElements(gl.TRIANGLES, batch.n * 6, gl.UNSIGNED_SHORT, 0);
   }
 
+  /** Der Blick durch das Tor (flip: sein Spiegelbild im Boden, auf der Höhe von mir) */
+  private drawGate(cam: Camera, theme: Theme, time: number, mirror: number | null): void {
+    const g = this.gate;
+    if (!g) return;
+    const gl = this.gl;
+    const p = this.pGate.use();
+    gl.uniformMatrix4fv(p.u('uViewProj'), false, this.mVP);
+    gl.uniform2f(p.u('uFlip'), mirror ?? 0, mirror === null ? 0 : 1);
+    gl.uniform3f(p.u('uFoot'), g.x, g.y, g.z);
+    gl.uniform2f(p.u('uSide'), g.nz, -g.nx);
+    gl.uniform1f(p.u('uOpen'), g.open);
+    gl.uniform1f(p.u('uTime'), time % 4096);
+    gl.uniform3f(p.u('uCamPos'), cam.x, mirror === null ? cam.y : 2 * mirror - cam.y, cam.z);
+    gl.uniform3fv(p.u('uFogColor'), theme.fog);
+    gl.uniform1f(p.u('uFogDensity'), theme.fogDensity);
+    this.mistUniforms(p, theme, time);
+    gl.bindVertexArray(this.emptyVao);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+  }
+
   private fullscreen(): void {
     this.gl.bindVertexArray(this.emptyVao);
     this.gl.drawArrays(this.gl.TRIANGLES, 0, 3);
@@ -1242,6 +1311,7 @@ export class Renderer {
     this.hud.clear();
     this.shadows.clear();
     this.add.clear();
+    this.gate = null;
   }
 
   /**
@@ -1462,6 +1532,7 @@ export class Renderer {
     gl.uniform3fv(sp.u('uFogColor'), theme.fog);
     gl.uniform3f(sp.u('uCamPos'), cam.x, cam.y, cam.z);
     gl.uniform1f(sp.u('uFogDensity'), theme.fogDensity);
+    gl.uniform3fv(sp.u('uRim'), rimColor(theme));
     this.mistUniforms(sp, theme, time);
     gl.uniform1i(sp.u('uOcc'), 1);
     if (mir) {
@@ -1469,6 +1540,7 @@ export class Renderer {
       gl.uniform2f(sp.u('uFlip'), mir.y, 1);
       gl.uniform3f(sp.u('uCamPos'), cam.x, 2 * mir.y - cam.y, cam.z);
       this.drawSprites(this.world);
+      this.drawGate(cam, theme, time, mir.y);
       const mfx = this.pFx.use();
       gl.uniformMatrix4fv(mfx.u('uViewProj'), false, this.mVP);
       gl.uniform2f(mfx.u('uFlip'), mir.y, 1);
@@ -1499,6 +1571,7 @@ export class Renderer {
     gl.depthMask(true);
     this.pSprite.use();
     this.drawSprites(this.world);
+    this.drawGate(cam, theme, time, null);
 
     // 5) additive Effekte
     gl.depthMask(false);

@@ -1,4 +1,5 @@
 // Alle GLSL-Shader (WebGL2 / GLSL ES 3.00).
+import { GATE_HALF, GATE_R, GATE_SPRING } from '../art/portal';
 import { LENS_EDGE } from '../art/visor';
 import { STAIN_COLS, STAIN_ROW } from './stains';
 
@@ -689,7 +690,7 @@ layout(location=0) in vec3 aPos;
 layout(location=1) in vec2 aUV;
 layout(location=2) in vec3 aLight;
 layout(location=3) in vec3 aTint;
-layout(location=4) in vec3 aFx;
+layout(location=4) in vec4 aFx;
 uniform mat4 uViewProj;
 // > 0: Waffen und HUD (in Spielpixeln) – die Ecken rasten auf ganze Spielpixel ein, so sehen sie in
 // jeder Auflösung aus wie in der ursprünglichen (dieselben Pixel wären dort gesetzt worden)
@@ -700,7 +701,7 @@ out vec3 vWorld;
 out vec2 vUV;
 out vec3 vLight;
 out vec3 vTint;
-out vec3 vFx;
+out vec4 vFx;
 void main(){
   vWorld = aPos;
   vUV = aUV;
@@ -721,7 +722,7 @@ in vec3 vWorld;
 in vec2 vUV;
 in vec3 vLight;
 in vec3 vTint;
-in vec3 vFx; // x = Deckkraft (Auflösen) + 2 · so viel Lampe fällt darauf (Achtel, siehe SpriteBatch.lamp), y = Weißblitz, z = Leuchten
+in vec4 vFx; // x = Deckkraft (Auflösen) + 2 · so viel Lampe fällt darauf (Achtel, siehe SpriteBatch.lamp), y = Weißblitz, z = Leuchten, w = Saum um den Umriss (> 0 hell, < 0 dunkel)
 uniform sampler2D uAtlas;
 uniform vec2 uAtlasInv;
 uniform vec3 uFogColor;
@@ -730,10 +731,18 @@ uniform float uFogDensity;
 // > 0: es wird in eine eigene Schicht gezeichnet (Helm-Visier) – dann trägt Alpha auch die Deckung:
 // 0 = nichts, ab 0.5 gezeichnet, der Rest darüber ist das Leuchten
 uniform float uLayer;
+uniform vec3 uRim; // Farbe des Saums (siehe rimColor)
 uniform vec2 uFlip;
 out vec4 o;
 ${BAYER}
 ${MIST}
+// 1, wo der Umriss nach oben oder zur Seite endet (unten nicht: dort steht er im Schatten). Von weitem ist ein Bildpunkt
+// größer als ein Texel, dann wird entsprechend weiter hinausgeschaut – sonst flimmerte der Saum.
+float edge(){
+  vec2 s = max(fwidth(vUV), vec2(1.0));
+  float a = min(texture(uAtlas, (vUV + vec2(s.x, 0.0)) * uAtlasInv).a, texture(uAtlas, (vUV - vec2(s.x, 0.0)) * uAtlasInv).a);
+  return min(a, texture(uAtlas, (vUV - vec2(0.0, s.y)) * uAtlasInv).a) < 0.25 ? 1.0 : 0.0;
+}
 float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 // Licht der Taschenlampe auf einer Figur, je Pixel ihres Bildes – wie auf der Wand (LEVEL_FS), nur gegen das Ausbrennen gestaucht
 vec3 lampOn(vec3 p){
@@ -765,6 +774,10 @@ void main(){
     t.rgb = mix(t.rgb, vec3(max(t.r, max(t.g, t.b))), 0.32 * smoothstep(0.35, 1.5, max(s.r, max(s.g, s.b))));
   }
   vec3 c = t.rgb * vTint * mix(light, vec3(1.0), glow);
+  if (vFx.w != 0.0) {
+    float k = edge() * vFx.w * (1.0 - glow);
+    c = k > 0.0 ? mix(c, uRim * (0.55 + 0.45 * max(c.r, max(c.g, c.b))), k) : c * (1.0 + 0.8 * k);
+  }
   c = mix(c, vec3(1.0), vFx.y);
   float fog = exp(-distance(vWorld, uCamPos) * uFogDensity);
   c = mix(uFogColor, c, mix(fog, max(fog, 0.45), glow));
@@ -781,6 +794,168 @@ void main(){
     bloom *= thru;
   }
   o = vec4(c, uLayer > 0.5 ? 0.5 + 0.5 * min(bloom, 1.0) : bloom);
+}`;
+
+// ---------------------------------------------------------------- Das Tor am Altar
+// Der Blick durch den goldenen Spitzbogen (art/portal.ts, mechanics/portal.ts): dahinter liegt keine Arena, sondern ein
+// Wurmloch – ein gewundener Schlund aus Sternennebel, durch den Sterne herantreiben. Gemalt wird nur die Fläche der Öffnung,
+// aber für jeden Punkt darin wird der Blick ins Innere verfolgt: geht man um das Tor herum, schaut man wirklich schräg hinein.
+// Alles rastet auf Spielpixel ein (32 je Schritt), wie die Kacheln und Sprites ringsum.
+export const GATE_VS = `${HEAD}
+uniform mat4 uViewProj;
+uniform vec2 uFlip; // Spiegelbild: siehe LEVEL_VS
+uniform vec3 uFoot; // Mitte der Schwelle
+uniform vec2 uSide; // Richtung quer durch die Öffnung (x, z)
+out vec2 vQ;
+out vec3 vWorld;
+void main(){
+  vec2 c = vec2[6](vec2(0., 0.), vec2(1., 0.), vec2(1., 1.), vec2(0., 0.), vec2(1., 1.), vec2(0., 1.))[gl_VertexID];
+  vQ = vec2((c.x * 2.0 - 1.0) * ${((GATE_HALF + 1) / 32).toFixed(5)}, c.y * 2.0);
+  vWorld = uFoot + vec3(uSide.x * vQ.x, vQ.y, uSide.y * vQ.x);
+  vec3 p = vWorld;
+  if (uFlip.y > 0.5) p.y = 2.0 * uFlip.x - p.y;
+  gl_Position = uViewProj * vec4(p, 1.0);
+}`;
+
+export const GATE_FS = `${HEAD}
+in vec2 vQ;
+in vec3 vWorld;
+uniform vec2 uFlip;
+uniform vec3 uFoot;
+uniform vec2 uSide;
+uniform float uOpen;
+uniform float uTime;
+uniform vec3 uCamPos;
+uniform vec3 uFogColor;
+uniform float uFogDensity;
+out vec4 o;
+${BAYER}
+${MIST}
+const float PX = 32.0;
+// Abstand zum Rand der Öffnung in Schritten, innen negativ (wie gateEdge in art/portal.ts)
+float edge(vec2 q){
+  float a = abs(q.x);
+  if (q.y <= ${(GATE_SPRING / 32).toFixed(5)}) return a - ${(GATE_HALF / 32).toFixed(5)};
+  return length(vec2(a + ${((GATE_R - GATE_HALF) / 32).toFixed(5)}, q.y - ${(GATE_SPRING / 32).toFixed(5)})) - ${(GATE_R / 32).toFixed(5)};
+}
+// vom Schwarz des Alls bis zum Licht am Ende
+const vec3 DEEP[8] = vec3[8](
+  vec3(0.006, 0.008, 0.024), vec3(0.018, 0.024, 0.075), vec3(0.045, 0.055, 0.19), vec3(0.075, 0.13, 0.38),
+  vec3(0.11, 0.29, 0.64), vec3(0.24, 0.55, 0.88), vec3(0.58, 0.86, 1.0), vec3(0.95, 0.99, 1.0));
+const vec3 HAZE[8] = vec3[8](
+  vec3(0.008, 0.006, 0.024), vec3(0.032, 0.018, 0.078), vec3(0.095, 0.04, 0.2), vec3(0.2, 0.08, 0.39),
+  vec3(0.37, 0.18, 0.66), vec3(0.6, 0.38, 0.9), vec3(0.83, 0.72, 1.0), vec3(0.99, 0.97, 1.0));
+
+// Mitte des Schlunds in der Tiefe z: er windet sich, und der Blick hinein schwankt ein wenig
+vec2 bend(float z){
+  return vec2(sin(z * 0.42 + uTime * 0.31), cos(z * 0.36 + uTime * 0.23)) * 0.03 * z;
+}
+
+// ... und wie weit er dort noch ist
+float wall(float z){
+  return 0.03 + 1.12 * exp(-z * 0.3);
+}
+
+void main(){
+  vec2 px = floor(vQ * PX);
+  vec2 q = (px + 0.5) / PX;
+  float e = edge(q);
+  if (e > 1.0 / PX) discard;
+  vec2 m = q - vec2(0.0, 0.98);
+  // es reißt aus der Mitte heraus auf, der Rand flackert dabei
+  float wide = length(m * vec2(1.0, 0.6));
+  float tear = uOpen * 0.84 + 0.05 * sin(atan(m.y, m.x) * 5.0 + uTime * 9.0) * (1.0 - uOpen);
+  if (uOpen < 1.0 && wide > tear) discard;
+
+  // der Blick in den Achsen des Tors: quer, hoch und hinein
+  vec3 at = uFoot + vec3(uSide.x * q.x, q.y, uSide.y * q.x);
+  vec3 d = at - uCamPos;
+  vec3 ray = vec3(d.x * uSide.x + d.z * uSide.y, d.y, max(0.12, abs(d.x * uSide.y - d.z * uSide.x)));
+  vec2 slope = ray.xy / ray.z;
+
+  // bis zur Wand des Schlunds: Scheibe um Scheibe – er wird nach hinten immer enger, bis nur ein Lichtpunkt bleibt
+  float z = 0.0, step_ = 0.22, was = 0.0;
+  vec2 p = m;
+  for (int i = 0; i < 26; i++) {
+    float r0 = length(p);
+    float w0 = r0 - wall(z);
+    z += step_;
+    p = m + slope * z - bend(z);
+    float w1 = length(p) - wall(z);
+    if (w1 > 0.0) {
+      float k = clamp(-w0 / max(w1 - w0, 0.001), 0.0, 1.0);
+      z = z - step_ + step_ * k;
+      p = m + slope * z - bend(z);
+      break;
+    }
+    step_ *= 1.09;
+  }
+  float a = atan(p.y, p.x);
+  // zwei Arme winden sich hinein, zerfasert vom Nebel
+  float turn = a + z * 0.85 - uTime * 0.55;
+  vec2 dir = vec2(cos(turn), sin(turn));
+  float flow = z * 1.3 + uTime * 0.9;
+  float n = mnoise(dir * 1.7 + flow * vec2(0.9, 0.4)) * 0.6 + mnoise(dir * 4.1 + flow * vec2(1.7, -1.1) + 7.0) * 0.4;
+  float arm = pow(0.5 + 0.5 * cos(turn * 2.0 + n * 2.6), 2.5);
+  float far = 1.0 - exp(-z * 0.34);
+  float k = 0.04 + 1.05 * arm * smoothstep(0.18, 0.72, n) * (0.5 + 0.5 * far);
+  // am Ende des Schlunds wartet Licht
+  k += 0.9 * smoothstep(6.5, 11.0, z);
+  float dither = bayer(ivec2(px)) - 0.5;
+  int tone = int(clamp(floor(k * 7.0 + dither * 0.9), 0.0, 7.0));
+  float hue = mnoise(dir * 1.1 + flow * 0.35 + 31.0) + dither * 0.12;
+  vec3 c = hue > 0.56 ? HAZE[tone] : DEEP[tone];
+  float glow = max(0.0, k - 0.6) * 0.45;
+
+  // Sterne: Schichten, die herantreiben; jeder ist einen Spielpixel groß, ganz nah zwei
+  for (int i = 0; i < 7; i++) {
+    float id = float(i);
+    float run = id / 7.0 + uTime * 0.085;
+    float dz = (1.0 - fract(run)) * 8.0;
+    float gen = floor(run) * 7.0 + id;
+    vec2 s = m + slope * dz - bend(dz) * 0.6;
+    float cell = 0.34 + 0.05 * id;
+    vec2 g = floor(s / cell);
+    float h = mhash(g + gen * 13.7);
+    if (h < 0.7) continue;
+    vec2 c0 = (g + 0.25 + 0.5 * vec2(mhash(g + gen + 3.1), mhash(g + gen + 9.7))) * cell;
+    // so groß ist ein Pixel der Öffnung in dieser Tiefe
+    float unit = (ray.z + dz) / ray.z / PX;
+    vec2 off = abs(s - c0) / unit;
+    float size = dz < 1.4 && h > 0.9 ? 1.0 : 0.5;
+    float seen = smoothstep(8.0, 5.5, dz) * smoothstep(0.0, 0.5, dz);
+    if (max(off.x, off.y) < size && seen > bayer(ivec2(px))) {
+      float tw = 0.7 + 0.3 * sin(uTime * (2.0 + 5.0 * h) + h * 40.0);
+      c = mix(vec3(0.62, 0.83, 1.0), vec3(1.0, 0.95, 0.8), step(0.86, h)) * (0.55 + 0.45 * tw);
+      glow = 0.6 * tw;
+    } else if (h > 0.9 && dz < 4.0 && min(off.x, off.y) < 0.5 && max(off.x, off.y) < 1.5) {
+      // die hellsten strahlen nach vier Seiten
+      c = max(c, vec3(0.28, 0.48, 0.8));
+      glow = max(glow, 0.3);
+    }
+  }
+
+  // am Gold zittert ein Saum aus Licht, beim Aufreißen auch am Riss
+  float rim = e * PX + 2.4 + 0.7 * sin(uTime * 4.0 + (q.x + q.y) * 9.0);
+  float rip = uOpen < 1.0 ? (wide - tear) * PX + 2.5 : -1.0;
+  if (max(rim, rip) > 0.0) {
+    c = mix(vec3(0.12, 0.4, 0.86), vec3(0.5, 0.86, 1.0), step(1.4, max(rim, rip)));
+    glow = 0.4;
+  }
+
+  float fog = exp(-distance(vWorld, uCamPos) * uFogDensity);
+  c = mix(uFogColor, c, max(fog, 0.55));
+  if (uFlip.y > 0.5) {
+    c *= 0.8;
+    glow *= 0.6;
+  }
+  if (uMistA.a > 0.0) {
+    vec4 mi = mistTo(uCamPos, vWorld, bayer(ivec2(gl_FragCoord.xy)));
+    float thru = max(mi.a, 0.5);
+    c = c * thru + mi.rgb;
+    glow *= thru;
+  }
+  o = vec4(c, glow);
 }`;
 
 // ---------------------------------------------------------------- Effekte

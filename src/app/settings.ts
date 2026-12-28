@@ -2,7 +2,7 @@
 // (Totzone, Daumenweg), geht dazu an die Eingabe. Das Menü dazu zeichnet hud.ts.
 import type { Audio } from '../audio';
 import { clamp } from '../core/util';
-import { SLIDERS, type FlagId, type SetRow, type SliderId } from '../hud';
+import { CONTRASTS, SLIDERS, type FlagId, type SetRow, type SliderId } from '../hud';
 import type { Input } from '../input';
 import { params } from '../params';
 import { store } from './store';
@@ -19,6 +19,8 @@ export class Settings {
   showFps: boolean;
   /** Helm-Visier */
   visor: boolean;
+  /** Gegnerkontrast: Saum und Mindestlicht auf den Monstern – 0 aus, 1 normal, 2 stark (siehe game/draw/kontrast.ts) */
+  contrast: number;
 
   constructor(
     private readonly input: Input,
@@ -59,6 +61,7 @@ export class Settings {
     this.showFps = params.has('fps') ? params.get('fps') !== '0' : store.get('fps', 0) !== 0;
     // Helm-Visier (Einstellung; ?visier bzw. ?visier=0 erzwingt es für Bilder)
     this.visor = params.has('visier') ? params.get('visier') !== '0' : store.get('visier', 0) !== 0;
+    this.contrast = clamp(Math.round(store.get('kontrast', 1)), 0, CONTRASTS.length - 1);
   }
 
   /** Stand aller Schalter des Einstellungsmenüs */
@@ -93,6 +96,10 @@ export class Settings {
     } else if (row === 'detail') {
       this.detail = !this.detail;
       store.set('res', this.detail ? 2 : 1);
+      this.audio.click();
+    } else if (row === 'contrast') {
+      this.contrast = (this.contrast + dir + CONTRASTS.length) % CONTRASTS.length;
+      store.set('kontrast', this.contrast);
       this.audio.click();
     } else if (row === 'fps') {
       this.showFps = !this.showFps;

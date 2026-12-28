@@ -66,20 +66,22 @@ export const SLIDERS: Record<SliderId, { min: number; max: number; step: number;
 /** Schalter des Einstellungsmenüs (an/aus) */
 /** detail: Auflösung der Welt – an = HIGH (480p, Standard), aus = LOW (240p) */
 export type FlagId = 'auto' | 'detail' | 'visor' | 'fps' | 'curve' | 'lines' | 'bloom' | 'fringe' | 'grain' | 'vignette';
+/** Stufen des Gegnerkontrasts, wie sie in der Zeile stehen */
+export const CONTRASTS = ['AUS', 'NORMAL', 'STARK'] as const;
 
 /**
  * Zeilen des Einstellungsmenüs: die erste ist immer die Reiterleiste der Seiten, die letzte „Zurück“.
  * Steuerung: die Steuerungsart, darunter ihre Regler, dann Auto-Feuer. Bild: Detail (Auflösung), Sichtfeld,
- * Bewegungsunschärfe, Wackeln, Blut, Helm-Visier, Bildzeit-Anzeige. Shader: was beim Nachbearbeiten des Bildes an ist.
+ * Bewegungsunschärfe, Wackeln, Blut, Helm-Visier, Bildzeit-Anzeige. Shader: was beim Nachbearbeiten des Bildes an ist, und der Gegnerkontrast.
  */
-export type SetRow = 'page' | 'dev' | SliderId | FlagId | 'back';
+export type SetRow = 'page' | 'dev' | SliderId | FlagId | 'contrast' | 'back';
 const DEV_ROWS: readonly (readonly SliderId[])[] = [['sens'], ['padLook', 'padDead'], ['touchLook', 'touchMove']];
 export const settingRows = (page: number, dev: number): SetRow[] =>
   page === PAGE_CONTROLS
     ? ['page', 'dev', ...DEV_ROWS[dev], 'auto', 'back']
     : page === PAGE_VIEW
       ? ['page', 'detail', 'fov', 'blur', 'shake', 'gore', 'visor', 'fps', 'back']
-      : ['page', 'curve', 'lines', 'bloom', 'fringe', 'grain', 'vignette', 'back'];
+      : ['page', 'curve', 'lines', 'bloom', 'fringe', 'grain', 'vignette', 'contrast', 'back'];
 /** so viele Zeilen stehen unter der Reiterleiste höchstens – danach richtet sich die Karte mit der Erklärung, damit sie nicht springt */
 const SET_MAX_ROWS = Math.max(...[0, 1, 2].flatMap((p) => [0, 1, 2].map((d) => settingRows(p, d).length - 1)));
 const isSlider = (row: SetRow): row is SliderId => row in SLIDERS;
@@ -89,11 +91,16 @@ export interface Ui {
   clock: number;
   best: number;
   newBest: boolean;
+  /** Arenen: schnellster Sieg (s, 0: noch keiner) – und ob diese Partie es war */
+  bestTime: number;
+  newTime: boolean;
   muted: boolean;
   /** Werte der Schieberegler ... */
   sliders: Record<SliderId, number>;
   /** ... und der Schalter */
   flags: Record<FlagId, boolean>;
+  /** Gegnerkontrast: Stufe aus CONTRASTS */
+  contrast: number;
   /** Seite des Einstellungsmenüs */
   setPage: number;
   /** feinste Auflösung, die der Bildschirm darstellen kann (Vielfaches von 240 Zeilen) */
@@ -115,6 +122,8 @@ export interface Ui {
   beaten: boolean;
   /** gewonnen: das Ergebnis steht da wie nach dem Tod, nur mit besserem Ausgang */
   won: boolean;
+  /** ... und gewählt ist die Arena, die auf die eben bezwungene folgt */
+  onward: boolean;
   /** so lange steht das Ergebnis schon da (s) */
   overT: number;
   // ---- Auswahl (Titel und nach dem Tod): die Arena – im Turm die Etage, auf der es losgeht
@@ -127,7 +136,7 @@ export interface Ui {
   /** Bedingung, falls sie noch gesperrt ist, z. B. „SCHAFFE WELLE 8 IM KLOSTERHOF“ */
   selNeed: string;
   selBest: number;
-  /** längste überlebte Zeit in der gewählten Arena (s) */
+  /** schnellster Sieg in der gewählten Arena (s, 0: noch nicht bezwungen) */
   selTime: number;
   /** gewählter Schwierigkeitsgrad – Bestwert und Zeit oben gelten für ihn */
   diff: Difficulty;
@@ -680,6 +689,7 @@ const SET_NAMES: Record<Exclude<SetRow, 'back'>, string> = {
   fringe: 'FARBSÄUME',
   grain: 'KÖRNUNG',
   vignette: 'VIGNETTE',
+  contrast: 'GEGNERKONTRAST',
 };
 
 /** Erklärung zur markierten Zeile: höchstens zwei Zeilen */
@@ -731,6 +741,8 @@ function settingHelp(row: SetRow, ui: Ui): string[] {
       return ['FEINES RAUSCHEN ÜBER DEM GANZEN', 'BILD, WIE AUF ALTEM FILM'];
     case 'vignette':
       return ['DUNKLE ECKEN UND RÄNDER:', 'SIE LENKEN DEN BLICK IN DIE MITTE'];
+    case 'contrast':
+      return ['SAUM UM DEN UMRISS UND MEHR LICHT:', 'GEGNER HEBEN SICH VOM HINTERGRUND AB'];
     case 'back':
       return ['ALLES WIRD IM BROWSER GEMERKT', ui.setFrom === 'paused' ? 'ES GEHT WEITER, WO DU AUFGEHÖRT HAST' : 'ZURÜCK INS HAUPTMENÜ'];
   }
@@ -803,6 +815,9 @@ function drawSettings(r: Renderer, ui: Ui): void {
       hud.text(S.fmt(v), x1 - 21, ty, 1, on ? WHITE : LAV, 1, on ? 0.3 : 0);
     } else if (row === 'dev') {
       hud.text(DEVICES[ui.setDev], mid, ty, 1, YELLOW, 0.5, on ? 0.5 : 0.2);
+    } else if (row === 'contrast') {
+      const n = ui.contrast;
+      hud.text(CONTRASTS[n], mid, ty, 1, n ? CYAN : DIM, 0.5, n * 0.3);
     } else if (row !== 'page') {
       const val = ui.flags[row];
       // das Detail ist eine Wahl zwischen zwei Stufen, kein An/Aus
@@ -847,7 +862,7 @@ export function choiceHit(W: number, H: number, fx: number, fy: number, n: numbe
  */
 function resultLayout(g: Game, ui: Ui): { best: number; rule: number; stats: number; perks: number; unlock: number; h: number } {
   let y = 33;
-  const best = ui.newBest || ui.best > 0 ? y : -1;
+  const best = ui.newBest || ui.newTime || ui.best > 0 ? y : -1;
   if (best >= 0) y += 11;
   const rule = y + 1;
   y += 7;
@@ -888,12 +903,13 @@ function drawDead(r: Renderer, g: Game, ui: Ui): void {
     box(r, x0, y, COL_W, ch, OFF, PANEL);
     cardTab(r, cx, y, [['PUNKTE', DIM], [g.diff.name, g.diff.col]], OFF);
     hud.text(String(g.score), cx, y + 9, 3, WHITE, 0.5, 0.3);
-    if (ui.newBest) {
-      if (Math.floor(ui.clock * 5) & 1) hud.text('NEUER BESTWERT!', cx, y + L.best, 1, YELLOW, 0.5, 0.8);
-    } else if (L.best >= 0) keyLine(r, [['BESTWERT', '' + ui.best]], cx, y + L.best, DIM, LAV);
+    if (ui.newBest || ui.newTime) {
+      const what = ui.newBest && ui.newTime ? 'NEUER BESTWERT UND BESTZEIT!' : ui.newTime ? 'NEUE BESTZEIT!' : 'NEUER BESTWERT!';
+      if (Math.floor(ui.clock * 5) & 1) hud.text(what, cx, y + L.best, 1, YELLOW, 0.5, 0.8);
+    } else if (L.best >= 0) keyLine(r, [['BESTWERT', '' + ui.best], ...(ui.bestTime > 0 ? [['BESTZEIT', mmss(ui.bestTime)] as const] : [])], cx, y + L.best, DIM, LAV);
     hud.fill(x0 + 16, y + L.rule, COL_W - 32, 1, OFF);
     let cy = y + L.stats;
-    keyLine(r, [['ZEIT', mmss(g.time)], ['KILLS', '' + g.kills], ui.face.reached(g)], cx, cy, DIM, LAV);
+    keyLine(r, [['ZEIT', mmss(g.rules.clock)], ['KILLS', '' + g.kills], ui.face.reached(g)], cx, cy, DIM, LAV);
     // der größte Multikill und die gestürzten Fürsten stehen dabei, sobald es sie gab
     const rausch: [string, string, RGB][] = ui.face.rausch ? [['RAUSCH', 'x' + g.bestLevel, LEVEL_COLORS[g.bestLevel]]] : [];
     if (g.bestMulti >= 3) rausch.push(['MULTIKILL', 'x' + g.bestMulti, LAV]);
@@ -908,10 +924,10 @@ function drawDead(r: Renderer, g: Game, ui: Ui): void {
     keyLine(r, more, cx, (cy += 10), DIM, LAV);
     if (L.perks >= 0) perkRow(r, g, cx, y + L.perks, 16, true);
     // Freischaltung: geschafft – oder wie viel noch fehlt
-    if (won) hud.text(won.line, cx, y + L.unlock, 1, won.col, 0.5, 0.4);
-    else if (ui.earned) {
+    if (ui.earned) {
       if (Math.floor(ui.clock * 5) & 1) hud.text('FREIGESCHALTET: ' + ui.earned, cx, y + L.unlock, 1, YELLOW, 0.5, 0.8);
-    } else if (ui.goal > 0) {
+    } else if (won) hud.text(won.line(g), cx, y + L.unlock, 1, won.col, 0.5, 0.4);
+    else if (ui.goal > 0) {
       const n = Math.max(1, ui.goal - g.cleared);
       hud.text('NOCH ' + (n === 1 ? 'EINE WELLE' : n + ' WELLEN') + ' FÜR ' + ui.goalName, cx, y + L.unlock, 1, EMBER, 0.5, 0.3);
     }
@@ -930,7 +946,7 @@ function drawDead(r: Renderer, g: Game, ui: Ui): void {
       box(r, x0, y, COL_W, h, accent, locked ? [0.16, 0.03, 0.06] : [0.06, 0.1, 0.16], 0.55 + 0.25 * Math.sin(ui.clock * 7));
       hud.text('>', x0 - 10 + nudge, ty, 1, accent, 0, 0.5);
       hud.text('<', x1 + 5 - nudge, ty, 1, accent, 0, 0.5);
-      const text = locked ? 'GESPERRT' : 'NOCHMAL';
+      const text = locked ? 'GESPERRT' : ui.onward ? 'WEITER' : 'NOCHMAL';
       const col: RGB = locked ? (warn ? WHITE : RED) : YELLOW;
       hud.text(text, cx, y + 3, 2, col, 0.5, 0.5);
       if (locked) {
@@ -983,6 +999,8 @@ const STATUS_Y = 20;
 /** Was in der Arena gerade droht – die Warnung mit ihrer Frist, dann, solange es tobt, wohin man gehört. on: blinkt sie eben? */
 function warning(g: Game, clock: number): { text: string; col: RGB; on: boolean } | null {
   const say = (text: string, col: RGB, rate: number): { text: string; col: RGB; on: boolean } => ({ text, col, on: (Math.floor(clock * rate) & 1) === 1 });
+  // (ist die Arena bezwungen, tut nichts mehr weh)
+  if (g.rules.won) return null;
   const { flood, storm, hell, lab, mist, seals } = g;
   if (flood.dueIn > 0) return say('DIE FLUT STEIGT IN ' + Math.ceil(flood.dueIn) + ' - NACH OBEN', TIDE_DUE, 6);
   if (flood.up && g.y < FLOOD_TOP) return say('RAUS AUS DEM WASSER', BLOOD, 8);
@@ -1059,8 +1077,10 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
 
   const F = ui.face;
   // (wer fällt, lässt sie sinken – danach ist das Bild frei fürs Ergebnis)
-  if (!g.dead || g.deadT < 0.6) F.weapon({ r, g, ui, W, H, cx });
-  if (!g.dead) {
+  // (hinter dem Tor einer Arena ebenso)
+  const over = g.dead || (ui.mode === 'dead' && g.rules.won);
+  if (!over || (g.dead && g.deadT < 0.6)) F.weapon({ r, g, ui, W, H, cx });
+  if (!over) {
     if (ui.helm) {
       // Helm-Visier: die Anzeigen stehen im Glas – also rückt alles vom Bildrand ab, hinter den Rahmen
       // passt nichts. Die Mitte bleibt, wo sie ist.
@@ -1238,7 +1258,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     // (Rufserie: so viel mehr ist alles wert)
     if (N.bonus.t > 0) drawBonus(f, afterScore, 7);
     else if (g.rules.bonus > 0) hud.text('+' + Math.round(100 * g.rules.bonus) + '%', afterScore, 7, 1, YELLOW, 0, 0.3);
-    const time = mmss(g.time);
+    const time = mmss(g.rules.clock);
     hud.text(time, 8, 25, 1, LAV);
     hud.text(ui.best > 0 ? 'BEST ' + Math.max(ui.best, g.score) : 'KILLS ' + g.kills, 16 + hud.textWidth(time), 25, 1, DIM);
     const gaugeY = F.gauge(f);

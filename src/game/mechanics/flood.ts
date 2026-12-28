@@ -140,7 +140,7 @@ export class Flood {
   /** Die Flut zehrt am Spieler – wie die Glut kein Treffer von außen. */
   private drown(): void {
     const g = this.g;
-    if (g.dead) return;
+    if (g.dead || g.rules.won) return;
     g.hp -= FLOOD_DMG * g.toll;
     this.drownings++;
     g.hurtFlash = Math.max(g.hurtFlash, 0.45);

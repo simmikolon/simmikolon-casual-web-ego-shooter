@@ -773,7 +773,7 @@ export class Game {
       mz /= ml;
     }
     const A = this.arena;
-    const terrain = A.hasHeights || A.hasWater;
+    const terrain = A.hasHeights || A.hasWater || A.decks.length > 0;
     // Wasser bremst, die Flut erst recht – im Sprung ist man darüber hinweg
     const flooded = this.dash.t <= 0 && this.flood.deep(this.y);
     const speed = SPEED * (1 + 0.12 * this.perks.swift) * (flooded ? FLOOD_SLOW : this.wet ? WATER_SLOW : 1) * (this.snow.numb > 0 ? NUMB_SLOW : 1);
@@ -1436,7 +1436,7 @@ export class Game {
   }
 
   hurt(dmg: number, fromX: number, fromZ: number, by = 'sonst'): void {
-    if (this.dead || this.iframes > 0) return;
+    if (this.dead || this.rules.won || this.iframes > 0) return;
     const from = Math.atan2(fromZ - this.z, fromX - this.x);
     this.dmgDirs.push({ a: from, t: 1 });
     if (this.wards > 0) {
@@ -1472,7 +1472,7 @@ export class Game {
 
   /** Die Glut verbrennt den Spieler. Kein Treffer von außen: keine Unverwundbarkeit, kein Richtungspfeil. */
   private scorch(): void {
-    if (this.dead) return;
+    if (this.dead || this.rules.won) return;
     this.hp -= LAVA_DMG * this.toll;
     this.scorches++;
     this.hell.addSear(LAVA_SEAR);
@@ -1841,7 +1841,7 @@ export class Game {
     if (this.foyer.on) this.foyer.draw(r, cam, time, rx, rz);
     if (this.lab.lasers.length || this.lab.tanks.length) this.lab.draw(r, cam, time, rx, rz);
     if (A.doors.length > 0) this.doors.draw(r, cam, time);
-    this.rules.draw(r, time, rx, rz);
+    this.rules.draw(r, time, rx, rz, cam);
     if (A.hasMist) this.mist.draw(r, cam, time, rx, rz);
     if (A.sealed) this.seals.draw(r, time);
     else if (A.gates.length > 0) this.gates.draw(r, time);

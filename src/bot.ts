@@ -23,7 +23,9 @@ export class Bot {
   /** Richtung (Welt, normiert) zum Ziel – in Arenen mit Glut, Treppen oder Fallgittern und im verwinkelten Labor auf dem Fußweg dorthin. */
   private path(g: Game, gx: number, gz: number): void {
     const A = g.arena;
-    if (!A.hasLava && !A.hasHeights && A.gates.length === 0 && g.lab.lasers.length === 0 && A.doors.length === 0) {
+    // (über die Stufe am Tor führt kein Fußweg der Karte: das letzte Stück geht er geradeaus)
+    const up = A.decks.length > 0 && Math.hypot(gx - g.x, gz - g.z) < 3;
+    if (up || (!A.hasLava && !A.hasHeights && A.gates.length === 0 && g.lab.lasers.length === 0 && A.doors.length === 0)) {
       const l = Math.hypot(gx - g.x, gz - g.z) || 1;
       this.dir.x = (gx - g.x) / l;
       this.dir.z = (gz - g.z) / l;

@@ -57,6 +57,7 @@ export class Lamps {
         if (near <= 0) continue;
       }
       if (l.sprite === 'crystal' || l.sprite === 'depot') {
+        if (g.rules.won) continue;
         if (l.sprite === 'depot' && (l.x !== g.altar.x || l.z !== g.altar.z)) {
           // (im Turm: ein Depot, an dem in dieser Welle nichts liegt)
           k = 0.4;
@@ -98,6 +99,8 @@ export class Lamps {
     const far = A.lights.length > 32;
     for (const l of A.lights) {
       if (l.sprite === 'crystal') {
+        // (ist die Arena bezwungen, steht an seiner Stelle das Tor)
+        if (g.rules.won) continue;
         const rect = r.rects['crystal' + (Math.floor(time * 3) & 1)];
         r.world.billboard(rect, rx, rz, l.sx, l.sy + Math.sin(time * 1.4) * 0.07, l.sz, 0.5, 1.125, WHITE);
       } else if (l.sprite === 'depot') {

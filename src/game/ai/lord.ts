@@ -440,7 +440,7 @@ export class Lord {
     g.settleArena();
     this.kills++;
     g.director.lordFell();
-    g.notes.stage('GEFALLEN!', 2.6, { look: 'blood', col: BLOOD, over: this.name, sub: 'DIE GRUFT ZÜRNT - IHRE BRUT WIRD STÄRKER', subCol: BLOOD });
+    g.notes.stage('GEFALLEN!', 2.6, { look: 'blood', col: BLOOD, over: this.name, sub: g.rules.last ? '' : 'DIE GRUFT ZÜRNT - IHRE BRUT WIRD STÄRKER', subCol: BLOOD });
     g.shake = 2.5;
     g.sfx.bossDie();
   }
@@ -484,7 +484,8 @@ export class Lord {
       g.rules.loot.lifeCool = LIFE_COOL;
     }
     g.boss = null;
-    g.choiceT = 1.1;
+    // (nach der letzten Welle nützt kein Segen mehr: dann gibt es Punkte, siehe ArenaRules.win)
+    if (!g.rules.last) g.choiceT = 1.1;
   }
 
   /** Wie drop(), aber die Beute findet von selbst zum Spieler. */

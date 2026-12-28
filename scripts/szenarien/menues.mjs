@@ -25,7 +25,7 @@ const REITER = (i) => [-79 + 78 * i, 51];
 /** Zeile i des Einstellungsmenüs (ab 1): links/rechts die Pfeile, dazwischen die Leiste, links außen der Name */
 const ZEILE = (i) => ({ links: [15, 68 + (i - 1) * 13], rechts: [107, 68 + (i - 1) * 13], leiste: (k) => [25 + 45 * k, 68 + (i - 1) * 13], name: [-80, 68 + (i - 1) * 13] });
 /** Zeilen je Seite, die Reiterleiste eingerechnet (Steuerung: Maus, Controller, Touch) */
-const SEITEN = [5, 9, 8];
+const SEITEN = [5, 9, 9];
 
 /** die Brut bleibt weg, und der Spieler hält alles aus – hier geht es um die Menüs */
 const ruhig = tu('const D = g.director; D.off = true; g.enemies.length = 0; g.pickups.length = 0; g.hp = g.maxHp;');
@@ -165,12 +165,12 @@ export default [
       auf(REITER(s)),
       auf(REITER(s)),
       ...BILD,
-      ...(s === 1 ? [1, 2, 3, 4, 5, 6, 7] : [1, 2, 3, 4, 5, 6]).flatMap((i) => [auf(ZEILE(i).links), auf(ZEILE(i).name), auf(ZEILE(i).rechts), ...(s === 1 && i >= 2 && i <= 5 ? [auf(ZEILE(i).leiste(0)), ...(i === 5 ? [merkt('blut', '0')] : []), auf(ZEILE(i).leiste(1))] : [])]),
+      ...[1, 2, 3, 4, 5, 6, 7].flatMap((i) => [auf(ZEILE(i).links), auf(ZEILE(i).name), auf(ZEILE(i).rechts), ...(s === 1 && i >= 2 && i <= 5 ? [auf(ZEILE(i).leiste(0)), ...(i === 5 ? [merkt('blut', '0')] : []), auf(ZEILE(i).leiste(1))] : [])]),
     ]),
     auf([170, 100]),
     modus('settings'),
     ...(art === 'klick' ? [['zeiger', ...ZEILE(2).name], ['zeiger', ...REITER(0)], ['zeiger', 170, 100], ...BILD, ['klick', 0, 20, 'right'], modus('title'), auf(TITEL.einstellungen)] : []),
-    auf(ZEILE(7).name),
+    auf(ZEILE(8).name),
     modus('title'),
     // kein Klick in den Menüs darf die Maus einfangen
     ist("h.did('fang') === 0"),
@@ -182,7 +182,7 @@ export default [
     name: 'einstellungen: gespeicherte Werte',
     url: '?',
     watch,
-    store: { sens: 1.7, padDead: 0.9, touchMove: 1.5, fov: 75, blur: 0.5, auto: 1, res: 1, curve: 1, lines: 0, bloom: 0, fringe: 0, grain: 0, vignette: 0, visier: 1, fps: 1, diff: 3, arena: 1, 'open.krypta': 1, 'wbest.krypta@maertyrer': 4711, 'wtime.krypta@maertyrer': 95 },
+    store: { sens: 1.7, padDead: 0.9, touchMove: 1.5, fov: 75, blur: 0.5, auto: 1, res: 1, curve: 1, lines: 0, bloom: 0, fringe: 0, grain: 0, vignette: 0, visier: 1, fps: 1, diff: 3, arena: 1, 'open.krypta': 1, 'abest.krypta@maertyrer': 4711, 'atime.krypta@maertyrer': 95 },
     steps: [START, liest('DIE GLUTKRYPTA', '4711'), t('KeyO'), ['frames', 2, 1], t('KeyD'), t('KeyD'), t('KeyO'), t('Enter'), modus('playing'), ['frames', 60, 15], t('KeyP'), ['frames', 10, 5], t('KeyO'), ['frames', 5, 5], t('Escape'), t('Enter'), ['frames', 10, 5]],
   },
   {
@@ -256,12 +256,12 @@ export default [
       t('Enter'), ['frames', 10, 5],
       // aufgeben: Punkte und Zeit bleiben gemerkt
       tu('g.score = 777; g.time = 42.5;'), t('KeyP'), t('KeyQ'),
-      ist("h.mode() === 'title' && h.stored('wbest@pilger') === '777' && h.stored('wtime@pilger') === '42'"),
+      ist("h.mode() === 'title' && h.stored('abest@pilger') === '777' && h.stored('atime@pilger') === null"),
       liest('777'),
       ['frames', 10, 5],
       ...BILD,
       // schlechter als beim letzten Mal: nichts Neues im Speicher
-      t('Enter'), ['frames', 5, 5], t('KeyP'), t('KeyS', 2), t('Enter'), modus('title'), merkt('wbest@pilger', '777'),
+      t('Enter'), ['frames', 5, 5], t('KeyP'), t('KeyS', 2), t('Enter'), modus('title'), merkt('abest@pilger', '777'),
       t('KeyO'), t('Escape'), t('KeyP'), t('KeyQ'), modus('title'),
     ],
   },
@@ -300,7 +300,7 @@ export default [
       auf(PAUSE.weiter), modus('playing'), ['frames', 5, 5],
       ...halt, auf(PAUSE.daneben), modus('playing'), ['frames', 5, 5],
       tu('g.score = 55; g.time = 7.9;'),
-      ...halt, auf(PAUSE.titel), ist("h.mode() === 'title' && h.stored('wbest@pilger') === '55' && h.stored('wtime@pilger') === '7'"),
+      ...halt, auf(PAUSE.titel), ist("h.mode() === 'title' && h.stored('abest@pilger') === '55' && h.stored('atime@pilger') === null"),
       ['frames', 5, 5],
     ];
   }),
@@ -405,7 +405,7 @@ export default [
       ['frames', 20, 10],
       stirb(1234, 66.6),
       ['frames', 1, 1],
-      ist("h.mode() === 'dead' && h.stored('wbest@pilger') === '1234' && h.stored('wtime@pilger') === '66'"),
+      ist("h.mode() === 'dead' && h.stored('abest@pilger') === '1234' && h.stored('atime@pilger') === null"),
       // gleich nach dem Tod gilt noch keine Taste
       t('Enter'), t('KeyQ'), t('KeyD'), modus('dead'),
       ['frames', 70, 10],
@@ -415,10 +415,10 @@ export default [
       ...BILD,
       t('KeyR'), modus('playing'), ['frames', 5, 5],
       // schlechter: kein neuer Bestwert
-      stirb(3, 5), ['frames', 75, 25], merkt('wbest@pilger', '1234'), t('Space'), modus('playing'), ['frames', 5, 5],
+      stirb(3, 5), ['frames', 75, 25], merkt('abest@pilger', '1234'), t('Space'), modus('playing'), ['frames', 5, 5],
       // auch hier: jedes Bild eine Taste, bis die erste gilt
       stirb(4, 5), ['frames', 60, 30], modus('dead'), t('KeyR', 10), modus('playing'),
-      stirb(5000, 5), ['frames', 75, 25], merkt('wbest@pilger', '5000'), merkt('wtime@pilger', '66'), t('KeyQ'), modus('title'), liest('5000'), ['frames', 5, 5],
+      stirb(5000, 5), ['frames', 75, 25], merkt('abest@pilger', '5000'), merkt('atime@pilger', null), t('KeyQ'), modus('title'), liest('5000'), ['frames', 5, 5],
     ],
   },
   ...beide('tod', { url: '?' }, (auf, art) => [
@@ -460,7 +460,7 @@ export default [
       tu('g.lives = 0; g.die();'), ['frames', 1, 1], merkt('arena', '1'), ['frames', 75, 25], liest('DIE GLUTKRYPTA'), ...BILD,
       // ... und die nächste, diesmal aus der Pause heraus aufgegeben
       t('Enter'), ['frames', 10, 10], ruhig, tu('g.time = 180; g.cleared = 8;'), ['frames', 2, 1], merkt('open.beinhaus', '1'),
-      t('KeyP'), t('KeyQ'), ist("h.mode() === 'title' && h.stored('arena') === '2' && h.stored('wtime.krypta@pilger') === '180'"), liest('DAS BEINHAUS'),
+      t('KeyP'), t('KeyQ'), ist("h.mode() === 'title' && h.stored('arena') === '2' && h.stored('atime.krypta@pilger') === null"), liest('DAS BEINHAUS'),
       ['frames', 380, 95],
     ],
   },
@@ -480,7 +480,7 @@ export default [
       START,
       tu('g.time = 300; g.cleared = 8;'), ['frames', 5, 1], ist("h.did('ton.unlock') === 1 && h.stored('open.krypta') === null"),
       t('KeyO'), modus('playing'), t('KeyP'), modus('paused'), t('KeyO'), modus('paused'), ['klick', ...PAUSE.einstellungen], modus('settings'), t('Escape'), t('KeyP'), modus('playing'),
-      stirb(10, 200), ['frames', 100, 50], t('KeyQ'), modus('dead'), t('Digit4'), merkt('diff', null), ['frames', 160, 40], modus('playing'), merkt('wtime@pilger', null), merkt('wbest@pilger', null),
+      stirb(10, 200), ['frames', 100, 50], t('KeyQ'), modus('dead'), t('Digit4'), merkt('diff', null), ['frames', 160, 40], modus('playing'), merkt('atime@pilger', null), merkt('abest@pilger', null),
       tu("g.choice = ['vamp', 'thorn'];"), ['frames', 60, 20], ist('g.perkList.length > 0'),
     ],
   },

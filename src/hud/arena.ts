@@ -2,6 +2,7 @@
 // Brutpforten. Was die Arenen im Ablauf ausmacht, steht in game/rules/arena.ts.
 import { CANDLE, SOUL } from '../game/common';
 import { CORES, HOT_LEVEL, TWIN_LEVEL, WEAPONS } from '../game/data/arms';
+import { GOLD } from '../game/data/enemies';
 import { PACTS } from '../game/data/pacts';
 import { CALL_HOLD, CALL_LEAD } from '../game/data/waves';
 import { RIFT } from '../game/ai/rifts';
@@ -9,7 +10,7 @@ import { arenaOf } from '../game/rules';
 import type { RGB } from '../gfx/renderer';
 import { drawArsenal, drawHands } from './arsenal';
 import type { Face, Frame } from './face';
-import { BLOOD, CYAN, DIM, INK, LAV, mmss, PINK, radarSpot, YELLOW } from './kit';
+import { BLOOD, CYAN, DIM, INK, inked, LAV, mmss, PINK, radarSpot, YELLOW } from './kit';
 
 const at = { x: 0, y: 0 };
 /** So lange steht zu Beginn einer Welle da, welche es für die nächste Arena braucht (s) */
@@ -42,7 +43,7 @@ export const ARENA_FACE: Face = {
     [0.75, 1, 1],
     [0.85, 0.12, 0.75],
   ],
-  motto: 'ÜBERLEBE. SO LANGE DU KANNST.',
+  motto: 'ÜBERLEBE. BIS ZUM LETZTEN FÜRSTEN.',
   plate: false,
   tips: (ui) => [
     ['KILLS HEIZEN AUF: x' + TWIN_LEVEL + ' DOPPEL-UZIS - x' + HOT_LEVEL + ' ROTGLUT', PINK],
@@ -52,17 +53,13 @@ export const ARENA_FACE: Face = {
     ['KILLS FÜLLEN DIE SEELENSCHALE: SEGEN AM ALTAR', SOUL],
     ['BLUTMOND: FÜRST STÜRZEN, SEGEN WÄHLEN', [1, 0.5, 0.45]],
     ['LEBENSLICHTER: ERST ERLISCHT DIE KERZE, DANN DU', CANDLE],
+    ['LETZTE WELLE GESCHAFFT? DAS TOR AM ALTAR FÜHRT HINAUS', GOLD],
   ],
   level: 'ARENA',
   from: 'ARENA',
   tab: (ui) => 'ARENA ' + (ui.sel + 1) + ' VON ' + ui.arenas,
   record: (ui) =>
-    ui.selBest > 0 || ui.selTime > 0
-      ? [
-          ['BESTWERT', '' + ui.selBest],
-          ['ZEIT', mmss(ui.selTime)],
-        ]
-      : null,
+    ui.selBest > 0 || ui.selTime > 0 ? [['BESTWERT', '' + ui.selBest], ...(ui.selTime > 0 ? [['BEZWUNGEN IN', mmss(ui.selTime), GOLD] as const] : [])] : null,
   picked: (ui) => ui.selName,
 
   perks: 'SEGEN',
@@ -84,8 +81,8 @@ export const ARENA_FACE: Face = {
             ],
   }),
 
-  reached: (g) => ['WELLE', '' + g.wave],
-  won: null,
+  reached: (g) => ['WELLE', g.wave + '/' + g.rules.waves],
+  won: { line: (g) => g.arena.def.name + ' IST BEZWUNGEN', col: GOLD, edge: [0.62, 0.34, 0.04] },
 
   alt: 'ENTLADUNG',
   rausch: true,
@@ -111,7 +108,7 @@ export const ARENA_FACE: Face = {
   },
 
   // (vor der ersten Welle: die Ankunft)
-  where: (g) => (g.wave || !g.director.lead ? 'WELLE ' + g.wave : 'MACH DICH BEREIT'),
+  where: (g) => (g.wave || !g.director.lead ? 'WELLE ' + g.wave + '/' + g.rules.waves : 'MACH DICH BEREIT'),
 
   /** Der Fürst; die Pause und der Ruf am Altar; die Letzten; der Pakt; das Ziel der Partie – was davon am dringendsten ist */
   status(f, y) {
@@ -126,6 +123,11 @@ export const ARENA_FACE: Face = {
     if (D.lead > 0 && g.wave === 0) {
       const soon = D.restT <= 3;
       if (!soon || Math.floor(ui.clock * 4) & 1) hud.text('DIE BRUT KOMMT IN ' + Math.max(1, Math.ceil(D.restT)), cx, y, 1, soon ? YELLOW : LAV, 0.5, soon ? 0.5 : 0.2);
+    } else if (R.won) {
+      // bezwungen: hinaus geht es am Altar
+      const lines = R.portal.ready ? ['DAS TOR AM ALTAR STEHT OFFEN', 'GEH HINEIN, WENN DU SO WEIT BIST'] : ['AM ALTAR ÖFFNET SICH EIN TOR'];
+      if (ui.earned) lines.push('FREIGESCHALTET: ' + ui.earned);
+      inked(hud, lines[Math.floor(ui.clock / 2) % lines.length], cx, y, 1, GOLD, 0.5, 0.4);
     } else if (D.resting && g.wave > 0) {
       if (R.callT > 0 && D.restT > CALL_LEAD) {
         const w = 60,
@@ -139,7 +141,7 @@ export const ARENA_FACE: Face = {
       const soon = D.restT <= 5;
       // (beides im Wechsel)
       if (D.restT > CALL_LEAD && ui.clock % 5 > 3) hud.text(R.streak > 0 ? 'RUFSERIE X' + R.streak + ' - RUF SIE AM ALTAR' : 'AM ALTAR RUFST DU SIE SOFORT', cx, y, 1, R.streak > 0 ? YELLOW : DIM, 0.5, R.streak > 0 ? 0.2 : 0);
-      else if (!soon || Math.floor(ui.clock * 4) & 1) hud.text('NÄCHSTE WELLE IN ' + Math.ceil(D.restT), cx, y, 1, soon ? YELLOW : LAV, 0.5, soon ? 0.5 : 0.2);
+      else if (!soon || Math.floor(ui.clock * 4) & 1) hud.text((g.wave + 1 === R.waves ? 'LETZTE' : 'NÄCHSTE') + ' WELLE IN ' + Math.ceil(D.restT), cx, y, 1, soon ? YELLOW : LAV, 0.5, soon ? 0.5 : 0.2);
     } else if (D.lastFew > 0) {
       hud.text(D.lastFew === 1 ? 'NOCH EIN GEGNER' : 'NOCH ' + D.lastFew + ' GEGNER', cx, y, 1, YELLOW, 0.5, 0.4);
     } else if (g.pact.deal) {
@@ -154,8 +156,16 @@ export const ARENA_FACE: Face = {
     return true;
   },
 
-  /** Brutpforten: ein kleines Kreuz dort, woher der Nachschub kommt – so sieht man, wo die Front steht und wo der Rücken frei ist */
-  radar({ r, g }, cx, cy) {
+  /**
+   * Brutpforten: ein kleines Kreuz dort, woher der Nachschub kommt – so sieht man, wo die Front steht und wo der Rücken frei
+   * ist. Ist die Arena bezwungen, blinkt dort das Tor.
+   */
+  radar({ r, g, ui }, cx, cy) {
+    if (g.rules.won) {
+      radarSpot(g, g.altar.x, g.altar.z, at);
+      const big = Math.floor(ui.clock * 5) & 1 ? 4 : 2;
+      r.hud.fill(Math.round(cx + at.x - big / 2), Math.round(cy + at.y - big / 2), big, big, GOLD, 0.8);
+    }
     for (const p of g.rifts.list) {
       radarSpot(g, p.x, p.z, at);
       const a = 0.4 + 0.6 * p.glow;
