@@ -65,14 +65,16 @@ export const SLIDERS: Record<SliderId, { min: number; max: number; step: number;
 
 /** Schalter des Einstellungsmenüs (an/aus) */
 /** detail: Auflösung der Welt – an = HIGH (480p, Standard), aus = LOW (240p) */
-export type FlagId = 'auto' | 'detail' | 'visor' | 'fps' | 'curve' | 'lines' | 'bloom' | 'fringe' | 'grain' | 'vignette' | 'contrast';
+export type FlagId = 'auto' | 'detail' | 'visor' | 'fps' | 'curve' | 'lines' | 'bloom' | 'fringe' | 'grain' | 'vignette';
+/** Stufen des Gegnerkontrasts, wie sie in der Zeile stehen */
+export const CONTRASTS = ['AUS', 'NORMAL', 'STARK'] as const;
 
 /**
  * Zeilen des Einstellungsmenüs: die erste ist immer die Reiterleiste der Seiten, die letzte „Zurück“.
  * Steuerung: die Steuerungsart, darunter ihre Regler, dann Auto-Feuer. Bild: Detail (Auflösung), Sichtfeld,
  * Bewegungsunschärfe, Wackeln, Blut, Helm-Visier, Bildzeit-Anzeige. Shader: was beim Nachbearbeiten des Bildes an ist, und der Gegnerkontrast.
  */
-export type SetRow = 'page' | 'dev' | SliderId | FlagId | 'back';
+export type SetRow = 'page' | 'dev' | SliderId | FlagId | 'contrast' | 'back';
 const DEV_ROWS: readonly (readonly SliderId[])[] = [['sens'], ['padLook', 'padDead'], ['touchLook', 'touchMove']];
 export const settingRows = (page: number, dev: number): SetRow[] =>
   page === PAGE_CONTROLS
@@ -94,6 +96,8 @@ export interface Ui {
   sliders: Record<SliderId, number>;
   /** ... und der Schalter */
   flags: Record<FlagId, boolean>;
+  /** Gegnerkontrast: Stufe aus CONTRASTS */
+  contrast: number;
   /** Seite des Einstellungsmenüs */
   setPage: number;
   /** feinste Auflösung, die der Bildschirm darstellen kann (Vielfaches von 240 Zeilen) */
@@ -806,6 +810,9 @@ function drawSettings(r: Renderer, ui: Ui): void {
       hud.text(S.fmt(v), x1 - 21, ty, 1, on ? WHITE : LAV, 1, on ? 0.3 : 0);
     } else if (row === 'dev') {
       hud.text(DEVICES[ui.setDev], mid, ty, 1, YELLOW, 0.5, on ? 0.5 : 0.2);
+    } else if (row === 'contrast') {
+      const n = ui.contrast;
+      hud.text(CONTRASTS[n], mid, ty, 1, n ? CYAN : DIM, 0.5, n * 0.3);
     } else if (row !== 'page') {
       const val = ui.flags[row];
       // das Detail ist eine Wahl zwischen zwei Stufen, kein An/Aus

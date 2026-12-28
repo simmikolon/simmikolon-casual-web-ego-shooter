@@ -58,7 +58,7 @@ einem Klick ändern, `Esc` führt zurück. Alles wird im Browser gemerkt.
 | Blut | wie viel spritzt, an Boden, Wänden und Decke klebt und von dort heruntertropft: aus bis 200 % (Grundeinstellung 100 % – das ist schon viel). „Aus“ heißt: nur die bunten Funken und die flachen Flecken unter den Toten. Am Spiel selbst ändert es nichts. |
 | CRT-Wölbung | (auch mit `C`; zunächst aus) wölbt das Bild wie eine alte Bildröhre, mit runden Ecken. |
 | Interlaced | (zunächst an) Bildzeilen und Lochmaske wie auf dem Röhrenfernseher – unabhängig von der Wölbung. |
-| Gegnerkontrast | (zunächst an) Monster bekommen einen feinen Saum um den Umriss und von weitem etwas mehr Licht, damit sie sich vom Hintergrund abheben. Aus: sie stehen nur im Licht der Arena. |
+| Gegnerkontrast | Aus, Normal (zunächst) oder Stark: Monster bekommen einen feinen Saum um den Umriss und von weitem etwas mehr Licht, damit sie sich vom Hintergrund abheben. Stark: Saum und Licht deutlich kräftiger, auch aus der Nähe. Aus: sie stehen nur im Licht der Arena. |
 | Helm-Visier | (auch mit `V`; zunächst aus) man schaut durch eine Schutzbrille mit durchgehendem Glas: ihr Rahmen steht im Bild (Bogen über der Stirn, Ausschnitt für die Nase), das Glas wölbt sich nach außen ums Gesicht, verzerrt die Welt zum Rand hin und lässt sie dort verschwimmen, und die Anzeigen sind ins Glas projiziert und folgen seiner Wölbung. Die Brille sitzt nicht bombenfest: Sie hinkt jeder Drehung nach, neigt sich hinein und federt aus – und wer sich schnell dreht oder läuft, sieht die Welt dahinter verwischen. Wer aus der Nähe tötet, bekommt Spritzer ab, die am Glas herunterlaufen und trocknen, und wer unter einer blutigen Decke steht, auch die Tropfen von dort; eigene Treffer stören kurz die Anzeigen, und unter halbem Leben reißt das Glas. Zu Beginn jeder Partie setzt man sie auf. Vorerst nur fürs Auge – am Spiel selbst ändert es nichts. |
 
 **Handy und Tablet:** Erkennt das Spiel ein Mobilgerät (Touchscreen mit
@@ -2612,12 +2612,11 @@ Wasser türkis schimmern, obwohl die Arena auch Glut hat, und `lightBudget`
 sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
 
 Damit die Monster sich auch ohne ihre Glut vom Hintergrund abheben, stimmt `standOut()` (`src/game/draw/kontrast.ts`)
-jedes kurz vor dem Zeichnen ab: Von weitem hat das Licht auf ihm eine Untergrenze (`FLOOR`), und der Sprite-Shader
+jedes kurz vor dem Zeichnen ab: Von weitem hat das Licht auf ihm eine Untergrenze (`floor`), und der Sprite-Shader
 legt einen ein Pixel breiten Saum um den Umriss – im Dunkeln hell, kühl in den heißen Arenen und warm in den
 kalten (`rimColor()`), an hellen Orten dunkel; im Glutlicht der Hölle bleibt er hell. Gezeichnet ist dafür nichts neu, es gilt für alle, auch für künftige.
 Aus der Nähe nimmt beides ab. Der verborgene Alb, Sterbende und Taumelnde bekommen nichts davon, und in der
-Finsternis bleibt nur ein Rest. Wem der Saum zu stark oder zu schwach ist: `RIM_LIGHT` und `RIM_DARK`.
-Abschalten lässt sich beides zusammen in den Einstellungen (`GEGNERKONTRAST`, gemerkt unter `kontrast`).
+Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstellung `GEGNERKONTRAST` (gemerkt unter `kontrast`: 0 bis 2) in `LEVELS`.
 
 ### Hilfen zum Testen (URL-Parameter)
 

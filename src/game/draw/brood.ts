@@ -569,7 +569,7 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
     // Umriss und Licht: jeder soll sich auch ohne seine Glut vom Hintergrund abheben. Wer sich verbirgt, bleibt verborgen, wer
     // stirbt, tritt zurück, und in der Finsternis zählt weiter, was leuchtet
     const reel = e.reel ? g.mercy.glow(e) : 0;
-    r.world.rim = standOut(tmpL, camDist, !r.contrast || e.state === S_DYING ? 0 : body * (1 - e.veil) * (1 - 0.8 * g.dark) * (1 - reel) * (e.state === S_DOWN ? 0.5 : 1));
+    r.world.rim = standOut(tmpL, camDist, r.contrast, e.state === S_DYING ? 0 : body * (1 - e.veil) * (1 - 0.8 * g.dark) * (1 - reel) * (e.state === S_DOWN ? 0.5 : 1));
     if (man) {
       calm(tmpL);
       if (e.reel) {

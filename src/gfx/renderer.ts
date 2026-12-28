@@ -700,8 +700,8 @@ export class Renderer {
   rects: Record<string, Rect> = {};
   /** Was an der Arena klebt (Blut und Schlimmeres) */
   readonly stains: Stains;
-  /** Gegnerkontrast (Einstellung): Monster bekommen Saum und Mindestlicht, siehe game/draw/kontrast.ts */
-  contrast = true;
+  /** Gegnerkontrast (Einstellung): Monster bekommen Saum und Mindestlicht – 0 aus, 1 normal, 2 stark, siehe game/draw/kontrast.ts */
+  contrast = 1;
 
   private pSky: Program;
   private pLevel: Program;

@@ -2,7 +2,7 @@
 // (Totzone, Daumenweg), geht dazu an die Eingabe. Das Menü dazu zeichnet hud.ts.
 import type { Audio } from '../audio';
 import { clamp } from '../core/util';
-import { SLIDERS, type FlagId, type SetRow, type SliderId } from '../hud';
+import { CONTRASTS, SLIDERS, type FlagId, type SetRow, type SliderId } from '../hud';
 import type { Input } from '../input';
 import { params } from '../params';
 import { store } from './store';
@@ -19,8 +19,8 @@ export class Settings {
   showFps: boolean;
   /** Helm-Visier */
   visor: boolean;
-  /** Gegnerkontrast: Saum und Mindestlicht auf den Monstern (siehe game/draw/kontrast.ts) */
-  contrast: boolean;
+  /** Gegnerkontrast: Saum und Mindestlicht auf den Monstern – 0 aus, 1 normal, 2 stark (siehe game/draw/kontrast.ts) */
+  contrast: number;
 
   constructor(
     private readonly input: Input,
@@ -61,12 +61,12 @@ export class Settings {
     this.showFps = params.has('fps') ? params.get('fps') !== '0' : store.get('fps', 0) !== 0;
     // Helm-Visier (Einstellung; ?visier bzw. ?visier=0 erzwingt es für Bilder)
     this.visor = params.has('visier') ? params.get('visier') !== '0' : store.get('visier', 0) !== 0;
-    this.contrast = store.get('kontrast', 1) !== 0;
+    this.contrast = clamp(Math.round(store.get('kontrast', 1)), 0, CONTRASTS.length - 1);
   }
 
   /** Stand aller Schalter des Einstellungsmenüs */
   flags(): Record<FlagId, boolean> {
-    return { auto: this.autoFire, detail: this.detail, visor: this.visor, fps: this.showFps, contrast: this.contrast, ...this.fx };
+    return { auto: this.autoFire, detail: this.detail, visor: this.visor, fps: this.showFps, ...this.fx };
   }
 
   /** Setzt einen Schieberegler (gerundet auf seine Schrittweite, in seinen Grenzen), merkt ihn und gibt ihn an die Eingabe weiter. */
@@ -98,8 +98,8 @@ export class Settings {
       store.set('res', this.detail ? 2 : 1);
       this.audio.click();
     } else if (row === 'contrast') {
-      this.contrast = !this.contrast;
-      store.set('kontrast', this.contrast ? 1 : 0);
+      this.contrast = (this.contrast + dir + CONTRASTS.length) % CONTRASTS.length;
+      store.set('kontrast', this.contrast);
       this.audio.click();
     } else if (row === 'fps') {
       this.showFps = !this.showFps;
