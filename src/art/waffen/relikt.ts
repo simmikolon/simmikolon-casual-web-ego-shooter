@@ -15,8 +15,8 @@ import { type Col, EMI, Pix } from '../../gfx/pix';
 import { rot, type V3 } from '../puppe';
 import { at, Bank, bild as imBild, type Bild, mitKorn, type Ort, zielen } from './bank';
 import { EISEN, MESSING } from './faust';
-import { BILDER, type Kern, setze } from './relikt-koepfe';
-import { amGriff, AMPULLE, anStange, BLATT, DUNKEL, GLAS, glas, KNOCHEN, leitung, LICHT, type Licht, magazin, type P2, rippe, rueckplatte } from './relikt-teile';
+import { bilder, type Kern, setze } from './relikt-koepfe';
+import { amGriff, AMPULLE, anStange, BLATT, DUNKEL, GLAS, glas, GURT, gurtkasten, gurtweg, KNOCHEN, leitung, LICHT, type Licht, magazin, type P2, patrone, rippe, rueckplatte } from './relikt-teile';
 
 export type Stufe = 1 | 2 | 3;
 /** Eine Waffe, wie sie gerade aussieht. `seite` 0: eine für beide Hände, sonst die in der rechten (1) oder linken (−1) Hand. */
@@ -28,16 +28,20 @@ export interface Gestalt {
 }
 export const schluessel = (g: Gestalt): string => `${g.kern}${g.stufe}${g.seite ? (g.seite < 0 ? 'l' : 'r') : ''}${g.meister ? 'm' : ''}`;
 
-/** So viele Ampullen passen ins Magazin: auf den drei Stufen – und in eine von zweien */
+/** So viele Schuss passen ins Magazin: auf den drei Stufen – und in eine von zweien. Wer Kugeln verschießt, hat mehr davon. */
 export const MAGAZIN: Record<Kern, readonly [number, number, number, number]> = {
-  leer: [8, 10, 12, 9],
+  leer: [12, 16, 18, 14],
   arc: [8, 10, 12, 8],
   blast: [4, 5, 6, 4],
-  plasma: [15, 18, 22, 18],
+  plasma: [24, 28, 34, 28],
   saw: [5, 6, 7, 5],
   burn: [6, 8, 10, 6],
+  lead: [45, 70, 110, 60],
 };
-export const ampullen = (g: Gestalt): number => MAGAZIN[g.kern][g.seite ? 3 : g.stufe - 1];
+/** So viele davon stecken in einer Ampulle (mehr passen nicht ins Bild) */
+export const JE: Record<Kern, number> = { leer: 2, arc: 1, blast: 1, plasma: 2, saw: 1, burn: 1, lead: 1 };
+/** So viele Ampullen sieht man – oder Patronen im Gurt */
+export const ampullen = (g: Gestalt): number => (g.kern === 'lead' ? GURT : Math.ceil(MAGAZIN[g.kern][g.seite ? 3 : g.stufe - 1] / JE[g.kern]));
 
 interface Leib {
   /** halbe Breite des Kastens, seine Länge */
@@ -135,6 +139,8 @@ function strahlen(b: Bank, q: Ort, c: Licht, d: Leib): void {
 /** Alles, was das Spiel von einer Waffe braucht; jedes Bild liegt ab der Bildmitte, wo es hingehört */
 export interface Lagen {
   leib: Bild;
+  /** ... und ohne die linke Hand, wenn er sonst beide braucht */
+  frei?: Bild;
   /** seine Bilder (relikt-koepfe.ts) */
   kopf: Bild[];
   magazin: Bild;
@@ -142,6 +148,8 @@ export interface Lagen {
   blatt: Bild[];
   ampulle: Bild[];
   glut: Bild;
+  /** Blei: So weit ist es von jeder Patrone zur nächsten, die vor ihr in die Waffe läuft */
+  gurt?: P2[];
   /** die Mündungen im Bild, und die Mitte der Kammer */
   muendungen: P2[];
   kammer: P2;
@@ -180,20 +188,44 @@ function zerlegt(g: Gestalt): Lagen {
     b.schein = { at: [q.o[0], q.o[1] + d.h + 2.6, q.o[2] + d.l * 0.55], r: 3 + d.r, farbe: c[2] };
     return b;
   };
-  const vorn = bank();
-  leib(vorn, q, c, d, seite, g.meister);
-  amGriff(vorn, q, seite);
-  if (!g.seite && g.stufe > 1) anStange(vorn, q, g.stufe === 2 ? 12.4 : 14.6, d.w);
-  const ganz = vorn.zeichne();
+  const beide = !g.seite && g.stufe > 1;
+  const vorn = (leer: boolean): Bild => {
+    const b = bank();
+    leib(b, q, c, d, seite, g.meister);
+    amGriff(b, q, seite);
+    if (beide) anStange(b, q, g.stufe === 2 ? 12.4 : 14.6, d.w, leer);
+    return b.zeichne();
+  };
+  const ganz = vorn(false);
+  // (beim Schub lässt die linke Hand los)
+  const frei = beide ? vorn(true) : undefined;
+  if (frei) loese(frei, BLATT, 8, c, () => DUNKEL[BLATT]), loese(frei, GLAS, 1, c, (ton) => c[ton]);
   const heller: Licht = [c[1], c[2], c[3], (0xffffff | EMI) as Col];
 
   const n = ampullen(g);
   const m = bank();
-  magazin(m, q, seite, d.w - 0.1, d.mz, n, d.am / n);
+  const blei = g.kern === 'lead';
+  const gross = d.kopf * (g.seite ? 0.95 : 1);
+  // (auf der dritten Stufe stehen die Rippen weit ab: Der Kasten rückt nach außen)
+  const neben = d.w + (g.stufe === 3 ? 3 : 1.8);
+  if (blei) gurtkasten(m, q, c, seite, neben, d.mz - 2.4, gross, g.stufe);
+  else magazin(m, q, seite, d.w - 0.1, d.mz, n, d.am / n);
   const kasten = m.zeichne();
+  // (Patronen gehen nicht aus, sie laufen durch: jede ist ein eigenes Bild)
+  const weg = Array.from({ length: n + 1 }, (_, i): P2 => {
+    const [x, y] = gurtweg(d.w - 0.3, neben + 2.2 * gross, i - 1);
+    return [seite * x, y];
+  });
+  const patronen = blei
+    ? weg.slice(1).map((p) => {
+        const b = bank();
+        patrone(b, q, c, p, d.mz - 1.6);
+        return b.zeichne();
+      })
+    : [];
 
   let vor: V3[] = [];
-  const kopf = Array.from({ length: BILDER[g.kern] }, (_, bild) => {
+  const kopf = Array.from({ length: bilder(g.kern, g.stufe) }, (_, bild) => {
     const b = bank();
     vor = setze(b, q, g.kern, { c, z0: d.l - 0.4, k: d.kopf, stufe: g.stufe, meister: g.meister, bild });
     return b.zeichne();
@@ -202,9 +234,14 @@ function zerlegt(g: Gestalt): Lagen {
     blatt: loese(ganz, BLATT, 8, c, () => DUNKEL[BLATT]),
     glut: loese(ganz, GLAS, 1, heller, (ton) => c[ton])[0],
     leib: ganz,
-    ampulle: loese(kasten, AMPULLE, n, c, () => DUNKEL[AMPULLE]),
+    frei,
+    ampulle: blei ? patronen : loese(kasten, AMPULLE, n, c, () => DUNKEL[AMPULLE]),
     magazin: kasten,
     kopf,
+    gurt: blei ? weg.slice(1).map((p, i): P2 => {
+      const [a, e] = [inBild(q, [...weg[i], d.mz]), inBild(q, [...p, d.mz])];
+      return [a[0] - e[0], a[1] - e[1]];
+    }) : undefined,
     muendungen: vor.map((p) => inBild(q, p)),
     kammer: inBild(q, [0, d.h, d.l * 0.5]),
   };

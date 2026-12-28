@@ -26,6 +26,8 @@ export const LICHT = {
   plasma: licht('#3c0842', '#861a80', '#d23cba', '#ffb4ee'),
   saw: licht('#3e0a14', '#8a1c2c', '#d84a4c', '#ffb09a'),
   burn: licht('#401404', '#9a3404', '#ee7414', '#ffcf8c'),
+  /** das Grün echter Leuchtspurgeschosse */
+  lead: licht('#0e2c0a', '#2f7012', '#86cc26', '#e8ffa0'),
 };
 
 /** Marken für das, was an- und ausgeht: welche Sorte, das wievielte Stück, welcher Ton des Lichts (0..3) */
@@ -229,6 +231,57 @@ export function schaedel(b: Bank, q: Ort, c: Licht, z: number, y: number, w: num
   b.strang(k, [{ z, q: um }, { z: z + 1.4, q: um.map(([x, v]): P2 => [x * 0.8, y + (v - y) * 0.82]) }]);
 }
 
+/** Der Kasten für den Gurt: Blech mit Sicken und Messingrand, oben offen. Er hängt außen neben der Waffe, der Gurt läuft oben heraus
+ * (gurtweg). Vorn trägt er ein Kreuz – ganz gewachsen den Schädel, der sonst auf dem Lauf sitzt. */
+export function gurtkasten(b: Bank, q: Ort, c: Licht, seite: 1 | -1, x0: number, z0: number, gross: number, stufe: number): void {
+  const k = b.teil(q, EISEN, { group: 50, kalt: true }),
+    m = b.teil(q, MESSING, { group: 52, kalt: true }),
+    innen = b.teil(q, SCHWARZ, { group: 53 });
+  const w = 4.3 * gross,
+    o = -1.9,
+    u = o - 4.4 * gross,
+    t = 4.6;
+  const [a, e] = [Math.min(seite * x0, seite * (x0 + w)), Math.max(seite * x0, seite * (x0 + w))];
+  b.quader(k, a, e, u, o - 0.05, z0, z0 + t);
+  b.quader(innen, a + 0.5, e - 0.5, o - 0.4, o + 0.06, z0 + 0.6, z0 + t - 0.5);
+  // der Rand, außen herum
+  b.quader(m, a - 0.15, e + 0.15, o - 0.5, o, z0 - 0.15, z0 + 0.5);
+  b.quader(m, a - 0.15, e + 0.15, o - 0.5, o, z0 + t - 0.4, z0 + t + 0.15);
+  b.quader(m, a - 0.15, a + 0.4, o - 0.5, o, z0 + 0.5, z0 + t - 0.4);
+  b.quader(m, e - 0.4, e + 0.15, o - 0.5, o, z0 + 0.5, z0 + t - 0.4);
+  const M = (a + e) / 2;
+  if (stufe < 3) {
+    b.quader(m, M - 0.28, M + 0.28, u + 0.7, o - 1, z0 - 0.12, z0);
+    b.quader(m, M - 0.95, M + 0.95, o - 2.2, o - 1.7, z0 - 0.12, z0);
+  } else schaedel(b, { m: q.m, o: at(q, [M, 0, 0]) }, c, z0 - 0.5, u + 0.5, 3.6 * gross);
+  b.strich(k, [a + 0.05, o - 0.6, z0], [a + 0.05, u, z0], 2);
+}
+
+/** So viele Patronen des Gurts sieht man */
+export const GURT = 8;
+/** Wo sie liegen: aus dem Kasten herauf, in einem Bogen hinüber und in die Waffe hinein. 0 ist die nächste, `weit` = so weit außen steht der Kasten */
+export const gurtweg = (x0: number, weit: number, i: number): P2 => {
+  const t = i / (GURT - 1);
+  const w = Math.PI * (0.94 - 0.94 * t);
+  const M = (x0 + weit) / 2,
+    r = (weit - x0) / 2;
+  return [M + Math.cos(w) * r, 0.7 - 2.5 * t + Math.sin(w) * r * 1.02];
+};
+/** Eine Patrone im Gurt: Messing, der Boden zum Spieler, vorn die Spitze, die nachher leuchtet */
+export function patrone(b: Bank, q: Ort, c: Licht, [x, y]: P2, z0: number): void {
+  const m = b.teil(q, MESSING, { group: 54, kalt: true, tex: (s) => {
+      // (der Boden: ein Rand, eine Rille, in der Mitte das Zündhütchen)
+      if (s.nz > -0.8) return;
+      const r = Math.hypot(s.x - x, s.y - y);
+      s.l = r < 0.2 ? 0.98 : r < 0.38 ? 0.34 : 0.74;
+    } }),
+    spitze = b.teil(q, EISEN, { group: 55, tex: () => c[3] }),
+    glied = b.teil(q, EISEN, { group: 56, kalt: true });
+  b.rohr(m, [x, y, z0], [x, y, z0 + 2.4], 0.66, 0.6, 12);
+  b.rohr(glied, [x, y, z0 + 1], [x, y, z0 + 1.6], 0.72, 0.72, 12);
+  b.rohr(spitze, [x, y, z0 + 2.4], [x, y, z0 + 3.8], 0.44, 0.1, 8);
+}
+
 // ---------------------------------------------------------------- Hände
 
 /** Rechte Hand am Griff: von hinten sieht man die Gabel zwischen Daumen und Zeigefinger, den Daumen links, den Handrücken rechts */
@@ -265,8 +318,8 @@ export function amGriff(b: Bank, q: Ort, seite: 1 | -1 = 1): void {
   stulpe(b, f, faust(f, q, seite, h), [q.o[0] + seite * 10, -44, 18], 60);
   b.fleisch(f, seite > 0 ? 100 : 120);
 }
-/** Die linke Hand an der Stange */
-export function anStange(b: Bank, q: Ort, z: number, w: number): void {
+/** Die linke Hand an der Stange (`leer`: nur die Stange, die Hand ist gerade woanders) */
+export function anStange(b: Bank, q: Ort, z: number, w: number, leer = false): void {
   const f = new Fleisch();
   // die Stange: Eisen, in Leder gewickelt, mit einem Knauf
   const x0 = -w - 5.4;
@@ -277,6 +330,7 @@ export function anStange(b: Bank, q: Ort, z: number, w: number): void {
   b.rohr(le, [-w - 1.1, -0.9, z], [x0 - 4.6, -0.9, z], 1.3, 1.3, 12);
   b.rohr(kn, [-w - 0.4, -0.9, z], [-w - 1.1, -0.9, z], 1.6, 1.6, 12);
   b.rohr(kn, [x0 - 4.6, -0.9, z], [x0 - 5.8, -0.9, z], 1.65, 1.35, 12);
+  if (leer) return;
   stulpe(b, f, faust(f, { m: q.m, o: at(q, [x0, -0.9, z]) }, -1, AN_STANGE), [-30, -46, 22], 80);
   b.fleisch(f, 120);
 }

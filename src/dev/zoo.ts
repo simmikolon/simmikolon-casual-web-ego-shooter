@@ -1,6 +1,6 @@
 // Der Zoo (?zoo, ?zoo=neu, …): stellt Monster und Beute für Sichtprüfungen vor den Spieler.
 import { IDLE } from '../app/controls';
-import { CORE_KINDS, WEAPON_KINDS } from '../game/data/arms';
+import { CORE_KINDS, relicOnly, WEAPON_KINDS } from '../game/data/arms';
 import { figureOf } from '../game/draw/bande';
 import type { MoveName } from '../art/figur';
 import type { Game } from '../game/game';
@@ -84,7 +84,7 @@ export function fillZoo(g: Game): void {
     g.drop('ward', s.x - 2, s.z - 1.5);
     g.drop('life', s.x, s.z - 1.5);
     g.drop('frost', s.x + 2, s.z - 1.5);
-    CORE_KINDS.filter((k) => k !== 'plasma' || g.rules.relic).forEach((k, i) => g.drop('core', s.x - 2.8 + i * 0.8, s.z - 2.4, k));
+    CORE_KINDS.filter((k) => !relicOnly(k) || g.rules.relic).forEach((k, i) => g.drop('core', s.x - 2.8 + i * 0.8, s.z - 2.4, k));
   }
   // ?zoo=lord: dazu der Fürst, ein Stück dahinter; ?zoo=male: jedes Monster trägt ein anderes Mal
   if (params.get('zoo') === 'lord') g.lord.appear();

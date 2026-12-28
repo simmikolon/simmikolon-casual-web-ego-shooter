@@ -25,10 +25,11 @@ import type { PerkId } from '../data/perks';
 import type { Enemy, V3 } from '../entities';
 import type { Game } from '../game';
 import { IMPACT } from './gun';
+import { Lead, POWDER } from './lead';
 
 /** Diese Kerne passen hinein */
-export type RelicCore = Extract<CoreKind, 'arc' | 'blast' | 'plasma' | 'saw' | 'burn'>;
-export const RELIC_CORES: readonly RelicCore[] = ['arc', 'blast', 'plasma', 'saw', 'burn'];
+export type RelicCore = Extract<CoreKind, 'arc' | 'blast' | 'plasma' | 'saw' | 'burn' | 'lead'>;
+export const RELIC_CORES: readonly RelicCore[] = ['arc', 'blast', 'plasma', 'saw', 'burn', 'lead'];
 /** Ohne Kern leuchtet sie wie der Mond */
 export const MOON: RGB = [0.56, 0.68, 1];
 /** Welcher Segen einen Kern vollendet, und wie sie dann heißt */
@@ -38,6 +39,8 @@ export const MASTER: Record<RelicCore, { perk: PerkId; name: string }> = {
   plasma: { perk: 'twin', name: 'DOPPELPLASMA' },
   saw: { perk: 'vamp', name: 'BLUTSÄGE' },
   burn: { perk: 'ember', name: 'FLAMMENWERFER' },
+  // (Kugeln, die durch die ganze Reihe gehen; auch sie mögen schweres Kaliber)
+  lead: { perk: 'heavy', name: 'SENSE' },
 };
 /** Was sie mit ihm tut, in einer Zeile */
 export const TIP: Record<RelicCore, string> = {
@@ -46,6 +49,7 @@ export const TIP: Record<RelicCore, string> = {
   plasma: 'DAUERFEUER, DAS SCHILDE BRICHT',
   saw: 'DURCHSCHLÄGT ALLES, PRALLT AB',
   burn: 'FÜR NAH: SETZT ALLES IN BRAND',
+  lead: 'MG: SCHNELL, GENAU, WEIT',
 };
 /** Die Stufe, wie sie überall steht. Ein verstärkter Kern trägt stattdessen ein Plus (strength), sonst verwechselte man beide. */
 export const ROMAN = ['', 'I', 'II', 'III'] as const;
@@ -69,13 +73,15 @@ const CAST: Record<Kern, Cast> = {
   plasma: { pace: 0.15, dmg: 0.86, masterPace: 0.11, masterDmg: 0.84, kick: 0.45 },
   saw: { pace: 0.68, dmg: 1.9, masterPace: 0.6, masterDmg: 2.1, kick: 1.5 },
   burn: { pace: 0.5, dmg: 1.3, masterPace: 0.08, masterDmg: 0.24, kick: 1.1 },
+  // (wie schnell es hämmert, hängt an der Stufe: lead.ts)
+  lead: { pace: 0.108, dmg: 0.6, masterPace: 0.108, masterDmg: 0.6, kick: 0.34 },
 };
 /** So lange (s) reicht im Dauerfeuer eine Ampulle */
 const STREAM = 0.3;
 /**
  * Aus so vielen Mündungen schießt sie wie sie Stufen hat: in welche Richtungen (Bogenmaß neben dem Fadenkreuz) und mit wie viel vom
  * Schaden jedes Geschoss. Auf einen allein wird sie so nur mäßig stärker, auf eine Gruppe deutlich. (Blitz und Feuer verteilen
- * sich selbst: lightning, flame.)
+ * sich selbst: lightning, flame. Das Blei schießt aus seinen Mündungen reihum, dafür schneller: lead.ts.)
  */
 const SIDE: Record<'blast' | 'plasma' | 'saw', { fan: readonly (readonly number[])[]; dmg: readonly number[] }> = {
   blast: { fan: [[0], [-0.03, 0.03], [-0.12, 0, 0.12]], dmg: [1, 0.72, 0.6] },
@@ -88,7 +94,7 @@ const GROWN = [1, 1.22, 1.42] as const,
   BOOST = 0.18,
   HEAVY = 1.35,
   HEAVY_PACE = 1.12;
-/** Zwei schießen abwechselnd: zusammen so viel öfter als eine – aber nie schneller als so (s), sonst klingt es wie eine MG */
+/** Zwei schießen abwechselnd: zusammen so viel öfter als eine – aber nie schneller als so (s), sonst klingt es wie eine MG (die eine ist, darf es) */
 const TWO = 0.76,
   TWO_LEAST = 0.24;
 /** Die Orgelpfeifen der Stufen II und III: in diesen Winkeln fliegen die kleinen Geschosse neben dem Schuss */
@@ -171,8 +177,12 @@ export class Relic {
   private purse = 0;
   /** mit zweien: welche als Nächstes schießt */
   private turnOf = 0;
+  /** was nur der Kern Blei hat: Tempo, Leuchtspuren, Hülsen */
+  readonly lead: Lead;
 
-  constructor(private readonly g: Game) {}
+  constructor(private readonly g: Game) {
+    this.lead = new Lead(g);
+  }
 
   // ---------------------------------------------------------------- Was sie gerade ist
 
@@ -188,6 +198,21 @@ export class Relic {
   /** Eine in jeder Hand? Der Plasma-Kern fügt beide zu einer zusammen. */
   get dual(): boolean {
     return this.g.perks.twin > 0 && this.kern !== 'plasma';
+  }
+
+  /** Mehr geht nicht: ganz gewachsen und vollendet */
+  get full(): boolean {
+    return this.stufe === 3 && this.master;
+  }
+
+  /**
+   * Brächte dieser Segen der Waffe noch etwas? Wer eine fertige trägt, soll keinen mehr sehen, der nur für sie da ist (der Zwilling
+   * bleibt: Den gibt es ohnehin nur einmal, und er legt ja eine zweite dazu).
+   */
+  useful(id: PerkId): boolean {
+    if (id === 'core') return this.g.core !== null && !this.full && this.level < 3;
+    if (id === 'heavy') return !this.full;
+    return true;
   }
 
   /** So stark ist der Kern (Kernschmied legt eine Stufe drauf) */
@@ -266,6 +291,7 @@ export class Relic {
     if (load) this.reload([...this.pieces].filter((w) => w.load < 0).sort((a, b) => a.ammo - b.ammo)[0]);
     const { pace } = this;
     this.cool -= dt;
+    this.lead.update(dt, this.kern === 'lead' && fire && this.turn <= TURN_READY && this.ready() !== null, this.stufe);
     if (!fire || this.turn > TURN_READY) {
       this.cool = Math.max(this.cool, 0);
       return;
@@ -286,6 +312,7 @@ export class Relic {
       w.since += dt;
       w.kick = Math.max(0, w.kick - dt * (6 + w.kick * 8));
     }
+    this.lead.settle(dt);
     if (this.g.dead) this.offer = null;
   }
 
@@ -304,8 +331,9 @@ export class Relic {
     const c = CAST[this.kern];
     const { level, perks } = this.g;
     const stream = this.stream;
-    const p = ((this.master ? c.masterPace : c.pace) * (perks.heavy && !stream ? HEAVY_PACE : 1)) / paceAt(level);
-    return this.dual && !stream && this.pieces.every((w) => w.load < 0) ? Math.max(TWO_LEAST, p * TWO) : p;
+    const lead = this.kern === 'lead';
+    const p = ((lead ? this.lead.pace(this.stufe) : this.master ? c.masterPace : c.pace) * (perks.heavy && !stream ? HEAVY_PACE : 1)) / paceAt(level);
+    return this.dual && !stream && this.pieces.every((w) => w.load < 0) ? Math.max(lead ? 0 : TWO_LEAST, p * TWO) : p;
   }
 
   /** Läuft sie, statt zu schießen? */
@@ -321,15 +349,19 @@ export class Relic {
     if (w.poor && w.ammo > 0) return;
     if (w.poor) this.log.poor++;
     w.load = 0;
-    this.g.sfx.play(klang.mag, 0);
+    this.clack(0);
+  }
+
+  private clack(step: 0 | 1 | 2): void {
+    this.g.sfx.play(this.kern === 'lead' ? klang.belt : klang.mag, step);
   }
 
   private fill(w: Piece, dt: number): void {
     const time = (this.dual ? LOAD[3] : LOAD[this.stufe - 1]) * (w.poor ? LOAD_POOR : 1);
     const p = w.load;
     w.load += (dt * paceAt(this.g.level)) / time;
-    if (p < LOAD_IN && w.load >= LOAD_IN) this.g.sfx.play(klang.mag, 1);
-    if (p < LOAD_LOCK && w.load >= LOAD_LOCK) this.g.sfx.play(klang.mag, 2);
+    if (p < LOAD_IN && w.load >= LOAD_IN) this.clack(1);
+    if (p < LOAD_LOCK && w.load >= LOAD_LOCK) this.clack(2);
     if (w.load < 1) return;
     w.load = -1;
     w.burnt = 0;
@@ -384,6 +416,7 @@ export class Relic {
       plasma: ['ZWEI LÄUFE, ZWEI BOLZEN', 'DREI LÄUFE, DREI BOLZEN'],
       saw: ['ZWEI BLÄTTER AUF EINMAL', 'DREI BLÄTTER AUF EINMAL'],
       burn: ['ZWEI DÜSEN, BREITERE FLAMME', 'DREI DÜSEN, EINE WAND AUS FEUER'],
+      lead: ['ZWEI LÄUFE, DOPPELTER HAGEL', 'DREI LÄUFE, DIE SICH DREHEN'],
     };
     g.notes.stage('STUFE ' + ROMAN[this.stufe], 2.8, { look: 'glow', col, over: 'DEIN RELIKT WÄCHST', sub: what[this.kern][this.stufe - 2], subCol: col, slight: true });
     g.discharge.shock(5.5, 0, 8, col, 40);
@@ -464,6 +497,8 @@ export class Relic {
     // der eigene ist meistens dabei, solange er noch stärker werden kann: erst dann ist es eine Wahl
     const own = g.core as RelicCore | null;
     if (own && this.boost < 3 && Math.random() < 0.75) pool.unshift(own);
+    // (den ersten darf man sich nicht entgehen lassen: Beim ersten Mal liegt Blei immer dabei, links oder rechts)
+    if (!own && !this.log.picks.length) pool.splice(Math.random() < 0.5 ? 0 : 1, 0, ...pool.splice(pool.indexOf('lead'), 1));
     const two = g.onlyCore ? [g.onlyCore as RelicCore] : pool.slice(0, 2);
     const ay = g.arena.baseAt(al.x, al.z);
     // (dem Segen gegenüber, auf zwei Seiten)
@@ -564,6 +599,11 @@ export class Relic {
       g.gun.spare = hit;
       for (const da of PIPES[n - 1]) g.gun.ray(a + da, col, null, muzzle, false, PIPE_DMG * (g.perks.heavy ? HEAVY : 1), PIPE_REACH);
       g.gun.spare = null;
+    } else if (kern === 'lead') {
+      // (die zwei Läufe hämmern im Wechsel, im Bündel schießt, wer gerade oben ist)
+      const lat = n === 2 ? (w.shots & 1 ? 0.045 : -0.045) : 0;
+      this.lead.bullet(g.yaw, [muzzle[0] + lat, muzzle[1], muzzle[2]], base, n, master, col);
+      this.lead.eject(w.side, n);
     } else if (kern === 'arc') this.lightning(a, muzzle, base * GROWN_SELF[n - 1], w, stream);
     else if (kern === 'burn') this.flame(a, muzzle, base * GROWN_SELF[n - 1], n, lv, stream);
     else {
@@ -587,9 +627,9 @@ export class Relic {
 
     g.gun.muzzle = 1;
     g.gun.muzzleLat = muzzle[0];
-    g.shake = Math.min(1.5, g.shake + (stream ? 0.03 : 0.1 + 0.1 * c.kick));
-    g.feel.fire(stream ? 0.12 : c.kick, w.side);
-    g.flare.fire('relikt', muzzle[0], col);
+    g.shake = Math.min(1.5, g.shake + (stream ? 0.03 : kern === 'lead' ? 0.045 : 0.1 + 0.1 * c.kick));
+    g.feel.fire(stream ? 0.12 : kern === 'lead' ? 0.22 : c.kick, w.side);
+    g.flare.fire('relikt', muzzle[0], kern === 'lead' ? POWDER : col);
     g.sfx.play(klang.shot, kern, n, stream, first, w.side);
   }
 

@@ -68,7 +68,7 @@ export const WEAPON_KINDS = Object.keys(WEAPONS) as WeaponKind[];
 
 // ---------------------------------------------------------------- Munitionskerne
 
-export type CoreKind = 'split' | 'arc' | 'burn' | 'frost' | 'blast' | 'ghost' | 'saw' | 'pull' | 'plasma';
+export type CoreKind = 'split' | 'arc' | 'burn' | 'frost' | 'blast' | 'ghost' | 'saw' | 'pull' | 'plasma' | 'lead';
 /**
  * Laden die Waffe für kurze Zeit mit anderer Munition – jeder Kern macht aus ihr eine andere Waffe.
  * `desc`: der Rat, der beim ersten Aufsammeln eingeblendet wird. `from`: ab dieser Welle kommt er vor.
@@ -94,5 +94,9 @@ export const CORES: Record<CoreKind, { name: string; desc: string; col: RGB; fro
   pull: { name: 'SOG', desc: 'EIN SCHLUND, DER DIE BRUT ZU SICH ZIEHT', col: [0.66, 0.42, 1], from: 3, rate: 0.36, nova: 'MAHLSTROM' },
   // nur im Relikt: schnelle Bolzen (weapons/relic.ts)
   plasma: { name: 'PLASMA', desc: 'DAUERFEUER, DAS SCHILDE BRICHT', col: [1, 0.36, 0.9], from: Infinity, rate: 1, nova: 'PLASMASTURM' },
+  // ... und Kugeln mit Leuchtspur (weapons/lead.ts)
+  lead: { name: 'BLEI', desc: 'KUGELHAGEL MIT LEUCHTSPUR', col: [0.66, 1, 0.26], from: Infinity, rate: 1, nova: 'KUGELHAGEL' },
 };
+/** Kerne, die es nur im Relikt gibt */
+export const relicOnly = (k: CoreKind): boolean => CORES[k].from === Infinity;
 export const CORE_KINDS = Object.keys(CORES) as CoreKind[];

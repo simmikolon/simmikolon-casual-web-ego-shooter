@@ -280,6 +280,8 @@ export interface Tracer {
   col: RGB;
   /** halbe Breite */
   w: number;
+  /** eine Kugel, die ein leuchtendes Band zieht: kurz (1) oder lang, dann steht es noch in der Luft (2) */
+  band?: 1 | 2;
 }
 export interface Blast {
   x: number;

@@ -118,6 +118,12 @@ export class Dash {
   rush = 0;
   /** blitzt auf, wenn eine Ladung wieder da ist */
   fresh = 0;
+  /** Zeit seit dem letzten Absprung (s), so lange dauerte er, und so sehr ging er nach vorn (1) oder nach hinten (−1) */
+  since = 9;
+  span = TIME;
+  ahead = 0;
+  /** 1..0: der letzte Aufprall klingt ab */
+  bump = 0;
 
   // für die Auswertung
   hits = 0;
@@ -205,6 +211,9 @@ export class Dash {
     this.dx = prey ? prey.x : dx / l;
     this.dz = prey ? prey.z : dz / l;
     this.len = prey ? Math.max(TIME, (prey.way / DIST) * TIME) : TIME;
+    this.since = 0;
+    this.span = this.len;
+    this.ahead = this.dx * Math.cos(g.yaw) + this.dz * Math.sin(g.yaw);
     this.id++;
     if (this.chainT <= 0) {
       this.first = this.id;
@@ -368,6 +377,7 @@ export class Dash {
     const n = this.struck;
     const small = !!e.def.minor;
     this.hold((n === 1 ? STOP : STOP_MORE) * (small ? 0.5 : 1));
+    this.bump = Math.max(this.bump, small ? 0.4 : heavy ? 1 : 0.8);
     // er steht rechts oder links der Bahn: dorthin reißt es den Kopf
     const side = this.dx * nz - this.dz * nx;
     g.roll = clamp(g.roll + (side >= 0 ? 1 : -1) * (small ? 0.012 : heavy ? 0.045 : 0.03), -0.12, 0.12);
@@ -518,6 +528,8 @@ export class Dash {
     this.comboT = Math.max(0, this.comboT - dt);
     this.tipT = Math.max(0, this.tipT - dt);
     this.fresh = Math.max(0, this.fresh - dt * 4);
+    this.since += dt;
+    this.bump = Math.max(0, this.bump - dt * 6);
     if (this.t <= 0) this.rush = Math.max(0, this.rush - dt * 5);
   }
 }

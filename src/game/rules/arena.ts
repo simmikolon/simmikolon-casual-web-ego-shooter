@@ -337,7 +337,8 @@ export class ArenaRules extends Rules {
     this.portal.lights(L, time);
   }
 
-  override draw(r: Renderer, time: number, _rx: number, _rz: number, cam: Camera): void {
+  override draw(r: Renderer, time: number, rx: number, rz: number, cam: Camera): void {
+    this.relic?.lead.cases.draw(r, rx, rz);
     this.portal.draw(r, cam, time);
   }
 
@@ -385,7 +386,8 @@ export class ArenaRules extends Rules {
   }
 
   override get perks(): readonly PerkId[] {
-    return this.relic ? RELIC_PERKS : super.perks;
+    const { relic } = this;
+    return relic ? RELIC_PERKS.filter((id) => relic.useful(id)) : super.perks;
   }
 
   override fitting(pool: readonly PerkId[]): PerkId | null {

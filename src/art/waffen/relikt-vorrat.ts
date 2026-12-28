@@ -4,11 +4,14 @@
 import { Pix } from '../../gfx/pix';
 import type { Bild } from './bank';
 import { type Gestalt, type Lagen, schluessel, zeichne } from './relikt';
+import { type Arm, armName } from './schubarm';
 
-/** Was der Gehilfe schickt. (Was hinübergeht, verliert seine Klasse: Pix entsteht hier neu.) */
-export type Lieferung = [key: string, lagen: Lagen];
+export type Auftrag = Gestalt | Arm;
+/** Was der Gehilfe schickt: eine Waffe, oder die Bilder des Arms. (Was hinübergeht, verliert seine Klasse: Pix entsteht hier neu.) */
+export type Lieferung = [key: string, was: Lagen | Bild[]];
 
 const fertig = new Map<string, Lagen>();
+const arme = new Map<string, Bild[]>();
 const bestellt = new Set<string>();
 let gehilfe: Worker | null = null;
 
@@ -17,7 +20,8 @@ function schickeLos(): Worker | null {
   if (gehilfe || typeof Worker === 'undefined') return gehilfe;
   gehilfe = new Worker(new URL('./relikt-gehilfe.ts', import.meta.url), { type: 'module' });
   gehilfe.onmessage = ({ data: [key, l] }: MessageEvent<Lieferung>) => {
-    fertig.set(key, { ...l, leib: neu(l.leib), magazin: neu(l.magazin), glut: neu(l.glut), kopf: l.kopf.map(neu), blatt: l.blatt.map(neu), ampulle: l.ampulle.map(neu) });
+    if (Array.isArray(l)) arme.set(key, l.map(neu));
+    else fertig.set(key, { ...l, leib: neu(l.leib), frei: l.frei && neu(l.frei), magazin: neu(l.magazin), glut: neu(l.glut), kopf: l.kopf.map(neu), blatt: l.blatt.map(neu), ampulle: l.ampulle.map(neu) });
   };
   return gehilfe;
 }
@@ -37,5 +41,15 @@ export function lagen(g: Gestalt, gleich = false): Lagen | null {
     bestellt.add(key);
     w.postMessage(g);
   }
+  return null;
+}
+
+/** Der Arm für den Schub, sobald er gezeichnet ist */
+export function armBild(a: Arm): Bild[] | null {
+  const key = armName(a);
+  const da = arme.get(key);
+  if (da || bestellt.has(key)) return da ?? null;
+  bestellt.add(key);
+  schickeLos()?.postMessage(a);
   return null;
 }

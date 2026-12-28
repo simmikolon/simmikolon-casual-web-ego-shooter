@@ -7,7 +7,7 @@ const midi = (n: number): number => 440 * Math.pow(2, (n - 69) / 12);
 /** Die Pfeifen, eine je Stufe: ein offener Mollklang, tief genug, um im Getümmel nicht zu nerven */
 const PIPES = [50, 57, 62] as const;
 
-type Kern = 'leer' | 'arc' | 'blast' | 'plasma' | 'saw' | 'burn';
+type Kern = 'leer' | 'arc' | 'blast' | 'plasma' | 'saw' | 'burn' | 'lead';
 
 function pipes({ t, out, tone }: Kit, n: number, v: number, dur = 0.16): void {
   for (let i = 0; i < n; i++) {
@@ -61,6 +61,14 @@ export function shot(k: Kit, kern: Kern, stufe: number, stream: boolean, first: 
       tone('sine', 420 * p, 120, t, 0.09, 0.2, out);
       burst('bandpass', 3000 * p, 2, t, 0.04, 0.12, out);
       break;
+    case 'lead':
+      // trocken und hart: Knall, Schlag, und das Schloss klappert hinterher (viele je Sekunde, darum jeder kurz)
+      burst('highpass', 2600 * p, 0.7, t, 0.018, 0.34, out);
+      burst('lowpass', 2500 * p, 0.8, t, 0.07, 0.5, out, 420);
+      tone('sine', (stufe === 3 ? 176 : 158) * p, 52, t, 0.08, 0.5, out);
+      burst('bandpass', 4300 * p, 5, t + 0.03, 0.014, 0.1, out);
+      if (first) pipes(k, stufe, 0.6);
+      break;
     case 'saw':
       // die Feder schnappt, das Blatt singt davon
       burst('bandpass', 1500, 2, t, 0.05, 0.42, out);
@@ -89,6 +97,34 @@ export function mag(k: Kit, step: 0 | 1 | 2): void {
     burst('bandpass', 1900, 1.8, t, 0.04, 0.44, out, 800);
     tone('sine', 165, 84, t, 0.07, 0.24, out);
     [86, 90, 93].forEach((n, i) => tone('sine', midi(n), midi(n), t + 0.04 + i * 0.05, 0.16, 0.05, out, 0.002));
+  }
+}
+
+/** Das Bündel kommt in Fahrt: ein Motor aus Eisen, der hochheult */
+export function spinUp({ t, out, tone, burst }: Kit): void {
+  tone('sawtooth', 70, 330, t, 0.62, 0.07, out, 0.03);
+  tone('triangle', 140, 640, t, 0.62, 0.08, out, 0.03);
+  burst('bandpass', 900, 1.4, t, 0.5, 0.1, out, 2600);
+}
+
+/** Querschläger: ein Pfeifen, das im Vorbeifliegen fällt */
+export function ricochet({ t, out, tone, burst }: Kit, vol: number): void {
+  const p = 0.85 + Math.random() * 0.4;
+  tone('sine', 3100 * p, 1150 * p, t, 0.24, 0.07 * vol, out, 0.004);
+  burst('bandpass', 4600 * p, 6, t, 0.03, 0.16 * vol, out);
+}
+
+/** Ein neuer Gurt: der Deckel klappt, die Patronen rasseln hinein (Schritte wie bei mag) */
+export function belt(k: Kit, step: 0 | 1 | 2): void {
+  const { t, out, burst, tone } = k;
+  if (step === 0) {
+    burst('bandpass', 2300, 3, t, 0.03, 0.34, out);
+    burst('lowpass', 900, 1, t + 0.03, 0.12, 0.24, out, 300);
+  } else if (step === 1) for (let i = 0; i < 6; i++) burst('bandpass', 3000 + (i % 3) * 500, 5, t + i * 0.032, 0.018, 0.17, out);
+  else {
+    burst('bandpass', 1700, 1.8, t, 0.045, 0.5, out, 700);
+    burst('bandpass', 2600, 3, t + 0.09, 0.03, 0.42, out);
+    tone('sine', 150, 70, t, 0.08, 0.3, out);
   }
 }
 

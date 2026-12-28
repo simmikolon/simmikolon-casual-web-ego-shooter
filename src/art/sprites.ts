@@ -388,6 +388,7 @@ export const CORE_COLORS: Record<string, [string, string, string]> = {
   saw: ['#ff3a44', '#ffc2c6', '#30060a'],
   pull: ['#a86bff', '#e3cfff', '#160630'],
   plasma: ['#ff5be6', '#ffd2f8', '#300628'],
+  lead: ['#9be83a', '#efffc4', '#142a06'],
 };
 
 /** Liegt (dx, dy) auf einem Sägeblatt mit Radius r und n schrägen Zähnen der Höhe `tooth`? */
@@ -431,6 +432,8 @@ const CORE_SYMBOLS: Record<string, string[]> = {
   }),
   // zwei Bolzen hintereinander
   plasma: ['......XX.', '.....XOOX', '.X...XOOX', '..X...XX.', '...X.....', '.XX...X..', 'XOOX...X.', 'XOOX.....', '.XX......'],
+  // drei Patronen nebeneinander
+  lead: ['.X..X..X.', '.X..X..X.', 'XX.XX.XX.', 'XX.XX.XX.', 'OO.OO.OO.', 'XX.XX.XX.', 'XX.XX.XX.', 'XX.XX.XX.', '.........'],
 };
 
 /** Munitionskern: Glaskugel mit leuchtendem Symbol. */
@@ -985,6 +988,8 @@ const FLASH_STYLES: Record<string, FlashStyle> = {
   pull: { pal: [emi('#f4eaff'), emi('#c9a2ff'), emi('#7a3df0')], spikes: 12, sharp: 0.6, base: 0.36, min: 0.3 },
   // ein Kreuz aus vier kurzen, dicken Zungen
   plasma: { pal: [E.white, emi('#ffb8f4'), emi('#e02fc6')], spikes: 4, sharp: 1.1, base: 0.32, min: 0.6 },
+  // kurz und zackig
+  lead: { pal: [E.white, emi('#e8ffa0'), emi('#86cc26')], spikes: 6, sharp: 1.6, base: 0.26, min: 0.6 },
 };
 
 function muzzleFlash(seed: number, style: FlashStyle = FLASH_STYLES.mg): Pix {
@@ -1253,7 +1258,7 @@ export function buildSprites(): Record<string, Pix> {
   s.lock = lockIcon();
   for (const k of Object.keys(PERK_ICONS)) s['perk_' + k] = icon(PERK_ICONS[k]);
   // ... und die der Kerne ohne ihre Kugel, für die Karten am Altar
-  for (const k of ['arc', 'blast', 'plasma', 'saw', 'burn']) s['corn_' + k] = icon(CORE_SYMBOLS[k].map((row) => row.replace(/O/g, 'X')));
+  for (const k of ['arc', 'blast', 'plasma', 'saw', 'burn', 'lead']) s['corn_' + k] = icon(CORE_SYMBOLS[k].map((row) => row.replace(/O/g, 'X')));
   s.corn_vial = icon(['.X..X..X.', '.X..X..X.', 'XX.XX.XX.', 'XX.XX.XX.', 'XXXXXXXXX', 'XX.XX.XX.', 'XX.XX.XX.', 'XXXXXXXXX', '.X..X..X.']);
   // Symbol des Sprungs
   s.dashicon = icon(['X..X...', 'XX.XX..', '.XX.XX.', '..XX.XX', '.XX.XX.', 'XX.XX..', 'X..X...']);

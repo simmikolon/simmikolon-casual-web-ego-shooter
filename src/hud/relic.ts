@@ -1,7 +1,7 @@
 // Das Relikt im Bild (game/weapons/relic.ts): die Waffe selbst mit allem, was sich an ihr bewegt, und ihre Anzeige unten rechts –
 // Schuss und Vorrat, der Kern, der Rausch mit der Entladung. Gezeichnet ist sie in Lagen (art/waffen/relikt.ts); hier werden sie
 // jedes Bild neu übereinandergelegt: hinten das Magazin mit seinen Ampullen, der Kopf, der Leib, und darauf, was leuchtet.
-import { ampullen, type Gestalt, type Lagen, schluessel } from '../art/waffen/relikt';
+import { ampullen, type Gestalt, JE, type Lagen, schluessel } from '../art/waffen/relikt';
 import { type Bild, koerne } from '../art/waffen/bank';
 import { lagen } from '../art/waffen/relikt-vorrat';
 import { clamp } from '../core/util';
@@ -12,13 +12,14 @@ import { LEVEL_TIME } from '../game/notes';
 import { LOAD_IN, LOAD_LOCK, MASTER, type Piece, type Relic, type RelicCore, ROMAN, strength, TIP } from '../game/weapons/relic';
 import type { RGB } from '../gfx/renderer';
 import type { Frame } from './face';
-import { flash, grid, hang, HOT, light, lit, place, smokes, sprite } from './hand';
+import { flash, flying, grid, hang, HOT, light, lit, place, smokes, sprite } from './hand';
+import { drawArm, foreseeArm, raised } from './schubarm';
 import { CYAN, DIM, INK, LAV, OFF, radarSpot, RADAR_SCALE, WHITE, YELLOW } from './kit';
 
 /** Was in jeder Hand zuletzt zu sehen war: Solange die neue Gestalt noch gezeichnet wird, bleibt es im Bild */
 const shown = new Map<number, [Gestalt, Lagen]>();
 /** Wie schnell der Kopf sich regt (Bilder je Sekunde): Lichtbögen zucken, das Blatt läuft, die Flamme flackert */
-const SPEED = { leer: 0, arc: 14, blast: 0, plasma: 9, saw: 16, burn: 10 } as const;
+const SPEED = { leer: 0, arc: 14, blast: 0, plasma: 9, saw: 16, burn: 10, lead: 0 } as const;
 /** So lange (s) fehlt das Sägeblatt nach dem Schuss */
 const NO_BLADE = 0.3;
 
@@ -31,6 +32,8 @@ export function drawRelic(f: Frame): void {
   const old = t > 0.5 && relic.was.length > 0;
   const forms = old ? relic.was : relic.forms;
   forms.forEach((form, i) => hold(f, form, relic.pieces[Math.min(i, relic.pieces.length - 1)], t > 0 ? change(relic.how, old, t, form.seite, f.ui.clock) : STILL));
+  flying(f, relic.lead.cases);
+  drawArm(f);
 }
 
 /** Wie eine Verwandlung sie bewegt und zum Leuchten bringt (`white`: 0..1, so weit ist sie weißglühend) */
@@ -65,6 +68,7 @@ function foresee({ g }: Frame): void {
     if (k === 'plasma') for (const seite of [1, -1] as const) lagen({ stufe: relic.stufe, kern: 'plasma', seite, meister: false });
   };
   if (g.choice?.includes('twin')) fuse(g.core);
+  foreseeArm(g);
   if (relic.growth > 0.6 && relic.stufe < 3) for (const next of relic.look((relic.stufe + 1) as Gestalt['stufe'])) lagen(next);
   for (const p of g.pickups) {
     if (!p.orbit || p.kind !== 'core') continue;
@@ -72,6 +76,9 @@ function foresee({ g }: Frame): void {
     if (g.perks.twin) fuse(p.core);
   }
 }
+
+/** Blei: der Lauf, der eben geschossen hat, ist zurückgelaufen; auf der dritten Stufe dreht sich das Bündel */
+const leadPic = (stufe: number, w: Piece, turned: number): number => (stufe === 3 ? Math.floor(turned) % 4 : w.since > 0.045 ? 0 : stufe === 1 ? 1 : w.shots & 1 ? 1 : 2);
 
 function hold(f: Frame, form: Gestalt, w: Piece, { dx: ox, dy: oy, white, fresh }: Change): void {
   const { r, g } = f;
@@ -91,8 +98,10 @@ function hold(f: Frame, form: Gestalt, w: Piece, { dx: ox, dy: oy, white, fresh 
   const low = load >= 0 ? Math.sin(Math.PI * clamp(load / 0.92, 0, 1)) * 22 : 0;
   const back = w.kick;
   const shake = look.meister && w.since < 0.12 && relic.kern !== 'blast' ? Math.sin(f.ui.clock * 90) * 0.8 : 0;
-  const x = at.x + grid(form.seite * back * 4 + shake + ox),
-    y = at.y + grid(low + oy + back * 7);
+  // beim Schub nach vorn braucht er den linken Arm: Die Waffe weicht nach rechts unten, die in der linken Hand verschwindet ganz
+  const arm = raised(g.dash);
+  const x = at.x + grid(form.seite * back * 4 + shake + ox + arm * (form.seite < 0 ? -40 : form.seite ? 44 : 78)),
+    y = at.y + grid(low + oy + back * 7 + arm * (form.seite < 0 ? 130 : 14));
   // weißglühend: heller als hell, dann überstrahlt es
   const hot: RGB | null = white > 0.02 ? [lit[0] + white * 3.2, lit[1] + white * 3.2, lit[2] + white * 3.2] : null;
   const put = (name: string, b: Bild, dx = 0, dy = 0, glow = 0, alpha = 1, bright = false): void => {
@@ -103,18 +112,24 @@ function hold(f: Frame, form: Gestalt, w: Piece, { dx: ox, dy: oy, white, fresh 
 
   // ---- Mündungsfeuer: hinter dem Kopf
   const col = relic.color;
-  if (oy < 6) {
-    const R = { leer: 17, arc: 15, blast: 26, plasma: 13, saw: 12, burn: 20 }[look.kern];
+  if (oy < 6 && (!arm || form.seite >= 0)) {
+    const R = { leer: 17, arc: 15, blast: 26, plasma: 13, saw: 12, burn: 20, lead: 16 }[look.kern];
     // (es blitzt aus jeder; bei mehreren ist jeder Blitz kleiner)
     const r1 = L.muendungen.length > 1 ? Math.round(R * 0.74) : R;
-    L.muendungen.forEach(([mx, my], i) => flash(f, w.since, w.shots + i, x + Math.round(mx), y + Math.round(my), r1, [look.kern, col]));
+    // (beim Blei nur aus der, die eben dran war – und dort brennt Pulver)
+    if (look.kern === 'lead') {
+      const [mx, my] = L.muendungen[(w.shots + 1) % L.muendungen.length];
+      flash(f, w.since, w.shots, x + Math.round(mx), y + Math.round(my), R);
+    } else L.muendungen.forEach(([mx, my], i) => flash(f, w.since, w.shots + i, x + Math.round(mx), y + Math.round(my), r1, [look.kern, col]));
     const [mx, my] = L.muendungen[0];
-    if (look.kern === 'leer' || look.kern === 'blast') smokes(f, w.since, x + Math.round(mx), y + Math.round(my), side, 0.8);
+    if (look.kern === 'leer' || look.kern === 'blast' || look.kern === 'lead') smokes(f, w.since, x + Math.round(mx), y + Math.round(my), side, 0.8);
   }
 
   // ---- Magazin: das leere rutscht zur Seite hinaus und fällt, ein volles gleitet von dort herein
-  const n = ampullen(look);
-  let full = w.ammo,
+  const n = ampullen(look),
+    je = JE[look.kern];
+  const { gurt } = L;
+  let full = Math.ceil(w.ammo / je),
     slide = 0,
     fall = 0,
     there = true;
@@ -128,13 +143,16 @@ function hold(f: Frame, form: Gestalt, w: Piece, { dx: ox, dy: oy, white, fresh 
       slide = (1 - clamp((load - LOAD_IN) / (LOAD_LOCK - LOAD_IN), 0, 1)) ** 2 * 44;
       fall = slide * 0.5;
       // die Ampullen gehen eine nach der anderen an, sobald es eingerastet ist
-      full = Math.floor(clamp((load - LOAD_LOCK) / (0.96 - LOAD_LOCK), 0, 1) * (w.poor ? Math.ceil(n / 2) : Math.min(n, w.ammo + relic.spare)));
+      full = gurt ? n : Math.floor(clamp((load - LOAD_LOCK) / (0.96 - LOAD_LOCK), 0, 1) * (w.poor ? Math.ceil(n / 2) : Math.min(n, Math.ceil((w.ammo + relic.spare) / je))));
     }
   }
   if (there) {
     put('_mag', L.magazin, side * slide, fall);
     const last = w.since < 0.1 && load < 0 ? full : -1;
-    for (let i = 0; i < n; i++) {
+    // der Gurt läuft: Mit jedem Schuss rückt jede Patrone an den Platz der vor ihr
+    const step = gurt && load < 0 ? Math.max(0, 1 - w.since / 0.05) : 0;
+    for (let i = 0; gurt && i < n; i++) if (i < full) put('_amp' + i, L.ampulle[i], side * slide - gurt[i][0] * step, fall - gurt[i][1] * step);
+    for (let i = 0; !gurt && i < n; i++) {
       // die eben verschossene blitzt noch einmal auf
       if (i < full) put('_amp' + i, L.ampulle[i], side * slide, fall, 0.45, 1, true);
       else if (i === last) put('_amp' + i, L.ampulle[i], side * slide, fall - 1, 1, 0.8, true);
@@ -144,11 +162,12 @@ function hold(f: Frame, form: Gestalt, w: Piece, { dx: ox, dy: oy, white, fresh 
   // ---- Kopf
   const beat = Math.floor(f.ui.clock * SPEED[look.kern]);
   const frames = L.kopf.length;
-  const pic = look.kern === 'saw' ? (w.since < NO_BLADE || (load >= 0 && load < LOAD_LOCK) ? 3 : beat % 3) : look.kern === 'plasma' ? (w.since < 0.08 ? 1 : (beat >> 2) & 1) : beat % frames;
+  const pic = look.kern === 'lead' ? leadPic(look.stufe, w, relic.lead.turned) : look.kern === 'saw' ? (w.since < NO_BLADE || (load >= 0 && load < LOAD_LOCK) ? 3 : beat % 3) : look.kern === 'plasma' ? (w.since < 0.08 ? 1 : (beat >> 2) & 1) : beat % frames;
   put('_kopf' + pic, L.kopf[pic]);
 
   // ---- Leib, die Blätter der Rosette (so weit ist es zur nächsten Stufe), die Kammer
-  put('_leib', L.leib);
+  if (arm > 0 && L.frei) put('_frei', L.frei);
+  else put('_leib', L.leib);
   const leaves = relic.stufe === 3 ? 8 : Math.floor(relic.growth * 8);
   for (let i = 0; i < 8; i++) {
     // (das eben erst angegangene leuchtet auf)

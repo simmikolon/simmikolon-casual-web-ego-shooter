@@ -1,7 +1,7 @@
 // Testschalter in der Adresse (README, „Hilfen zum Testen“): was ?bot, ?zoo und ?sim einer Partie mitgeben.
 import type { Bot } from '../bot';
 import { IDLE } from '../app/controls';
-import { CORES, WEAPONS, type CoreKind, type WeaponKind } from '../game/data/arms';
+import { CORES, relicOnly, WEAPONS, type CoreKind, type WeaponKind } from '../game/data/arms';
 import { ENEMIES, MARKS, SQUADS, type EType, type Mark } from '../game/data/enemies';
 import { MUTATORS, PERKS, type MutId, type PerkId } from '../game/data/perks';
 import { PACTS, type PactId } from '../game/data/pacts';
@@ -49,7 +49,7 @@ export const testArms = (g: Game): void => {
 /** Zum Testen: ?kern=saw – es gibt nur noch diesen Kern (null: alle im Wechsel). */
 const testCore = ((k) => (k in CORES ? (k as CoreKind) : null))(params.get('kern') ?? '');
 /** ... sofern er in das passt, was man in dieser Partie trägt */
-export const coreFor = (g: Game): CoreKind | null => (testCore && (g.rules.relic ? RELIC_CORES.some((k) => k === testCore) : testCore !== 'plasma') ? testCore : null);
+export const coreFor = (g: Game): CoreKind | null => (testCore && (g.rules.relic ? RELIC_CORES.some((k) => k === testCore) : !relicOnly(testCore)) ? testCore : null);
 // ?waffe=rocket: diese Sonderwaffe liegt gleich in der Hand, und es kommt keine andere; ?waffe=aus: gar keine
 const testArm = ((k) => (k in WEAPONS ? (k as WeaponKind) : null))(params.get('waffe') ?? '');
 const noArms = params.get('waffe') === 'aus';

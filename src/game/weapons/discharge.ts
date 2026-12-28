@@ -179,6 +179,10 @@ export class Discharge {
         // Plasmasturm: Bolzen nach allen Seiten, zwei Kränze ineinander
         for (let i = 0; i < 16 + 2 * lv; i++) g.missiles.bolt(a0 + (i / (16 + 2 * lv)) * 6.283, [0, -0.15, 0], 2.4, col);
         break;
+      case 'lead':
+        // Kugelhagel: Leuchtspuren nach allen Seiten, jede durch alles hindurch
+        for (let i = 0; i < 18 + 3 * lv; i++) this.lance(a0 + (i / (18 + 3 * lv)) * 6.283, R + 9, 2, col, 2);
+        break;
       case 'pull':
         // Mahlstrom: drei große Schlünde ringsum reißen fort, was nachrückt
         for (let i = 0; i < 3; i++) {
@@ -189,8 +193,8 @@ export class Discharge {
     }
   }
 
-  /** Ein Strahl vom Spieler aus, der alles auf seiner Bahn trifft (für den Splitterkranz). */
-  private lance(a: number, range: number, dmg: number, col: RGB): void {
+  /** Ein Strahl vom Spieler aus, der alles auf seiner Bahn trifft (für Splitterkranz und Kugelhagel). */
+  private lance(a: number, range: number, dmg: number, col: RGB, band?: 2): void {
     const g = this.g;
     const A = g.arena;
     const dx = Math.cos(a),
@@ -202,7 +206,7 @@ export class Discharge {
       const t = g.rayHit(e, dx, dz, farT);
       if (t >= 0) g.damage(e, dmg, dx, dz, g.x + dx * t, e.y + e.def.fly + e.def.h * 0.5, g.z + dz * t, true);
     }
-    g.tracers.push({ ax: g.x + dx * 0.3, ay: y, az: g.z + dz * 0.3, bx: g.x + dx * wallT, by: y, bz: g.z + dz * wallT, t: 0, life: 0.16, col, w: 0.024 });
+    g.tracers.push({ ax: g.x + dx * 0.3, ay: y, az: g.z + dz * 0.3, bx: g.x + dx * wallT, by: y, bz: g.z + dz * wallT, t: 0, life: band ? 0.34 : 0.16, col, w: 0.024, band });
   }
 
   /**

@@ -143,8 +143,8 @@ export const EISEN: Stoff = { ramp: ramp('#07070e', '#141624', '#25293c', '#3c43
 export const MESSING: Stoff = { ramp: ramp('#241407', '#553210', '#8d5b1c', '#c98f35', '#f5cf74'), blank: 0.5 };
 const TUCH: Stoff = { ramp: ramp('#0b0a14', '#171527', '#26233d', '#393558', '#524d78'), blank: 0.1, tief: 0.05 };
 
-/** Unterarm vom Handgelenk zum Ellbogen (Raum der Kamera): Riemen, eine Stulpe aus drei Eisenringen mit Messingrand, dahinter der Ärmel */
-export function stulpe(b: Bank, f: Fleisch, h: Ort, bis: V3, gruppe: number): void {
+/** Unterarm vom Handgelenk zum Ellbogen (Raum der Kamera): Riemen, eine Stulpe aus drei Eisenringen mit Messingrand, dahinter der Ärmel (`lang` cm weit ab dem Handgelenk) */
+export function stulpe(b: Bank, f: Fleisch, h: Ort, bis: V3, gruppe: number, lang = 34): void {
   const von = add(h.o, mul(h.m[1], -0.4));
   const L = Math.hypot(...sub(bis, von));
   const p = (cm: number): V3 => mix(von, bis, cm / L);
@@ -157,5 +157,5 @@ export function stulpe(b: Bank, f: Fleisch, h: Ort, bis: V3, gruppe: number): vo
   b.rohr(rand, p(2.2), p(3.1), 4.15, 4.1, 14);
   b.rohr(ring, p(3.0), p(7.5), 3.75, 4.3, 14);
   b.rohr(ring, p(7.2), p(12), 4.5, 5.0, 14);
-  b.rohr(tuch, p(11.5), p(34), 5.2, 6.6, 14);
+  b.rohr(tuch, p(11.5), p(lang), 5.2, 6.6, 14);
 }

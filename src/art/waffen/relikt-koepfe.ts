@@ -7,7 +7,7 @@
 // Jeder sitzt ab z0 auf dem Kragen des Leibs; `k` macht ihn für einen schmaleren oder breiteren Leib kleiner oder größer. `bild` zählt
 // seine Bilder: Funken springen, Flammen züngeln, das Sägeblatt dreht sich.
 import { hex } from '../../gfx/pix';
-import { noise, type V3 } from '../puppe';
+import { noise, type Tex, type V3 } from '../puppe';
 import { at, type Bank, type Ort, type Stoff, type TeilOpt } from './bank';
 import { EISEN, MESSING } from './faust';
 import { achteck, dorn, kant, KNOCHEN, krone, type Licht, orgel, type P2, SCHWARZ, schaedel, STAHL } from './relikt-teile';
@@ -220,7 +220,93 @@ const korb: Bau = (b, q, { c, z0, k: g, meister, bild }) => {
   return Z(11);
 };
 
-const KOEPFE = { leer: lauf, arc: gabel, blast: rohr, plasma: spulen, saw: saege, burn: korb } satisfies Record<string, Bau>;
+/** Löcher im Kühlmantel: in Reihen versetzt, darin glimmt es */
+const loecher = (c: Licht, z0: number, je: number): Tex => (s) => {
+  if (Math.abs(s.nz) > 0.5) return;
+  const reihe = Math.floor((s.z - z0) / je);
+  const w = ((Math.atan2(s.nx, s.ny) / 6.2832 + 1) * 7 + (reihe & 1) * 0.5) % 1,
+    v = (s.z - z0) / je - reihe;
+  const d = Math.hypot((w - 0.5) / 0.27, (v - 0.5) / 0.3);
+  if (d < 1) return d < 0.5 ? c[1] : hex('#07080c');
+};
+/** Blei: ein Lauf im gelochten Kühlmantel, vorn ein Trichter, der das Feuer schluckt. Bild 1: er ist zurückgelaufen */
+const mantel: Bau = (b, q, { c, z0, k: g, bild }) => {
+  const k = b.teil(q, EISEN, { group: 40, kalt: true }),
+    m = b.teil(q, MESSING, { group: 42, kalt: true }),
+    dunkel = b.teil(q, SCHWARZ, { group: 41 });
+  const Z = (z: number): number => z0 + z * g,
+    r = 2.15 * g,
+    lauf = bild === 1 ? -1.6 * g : 0;
+  kant(b, k, z0, Z(1.6), 2.7 * g, 2.6 * g);
+  b.strang(m, [{ z: Z(1.6), q: achteck(2.45 * g) }, { z: Z(2.4), q: achteck(2.45 * g) }]);
+  b.rohr(b.teil(q, EISEN, { group: 43, kalt: true, tex: loecher(c, Z(2.8), 3.7 * g) }), [0, 0, Z(2.4)], [0, 0, Z(14.2)], r, r, 16);
+  b.strang(m, [{ z: Z(14), q: achteck(r * 1.14) }, { z: Z(15), q: achteck(r * 1.14) }]);
+  // der Lauf selbst, vorn heraus, und sein Trichter
+  b.rohr(dunkel, [0, 0, Z(15)], [0, 0, Z(17.5)], 1.05 * g, 1.05 * g, 12);
+  b.rohr(k, [0, 0, Z(17.4) + lauf], [0, 0, Z(21.5) + lauf], 1.5 * g, 2.75 * g, 14);
+  b.rohr(m, [0, 0, Z(21.5) + lauf], [0, 0, Z(22.2) + lauf], 2.9 * g, 2.9 * g, 14);
+  dorn(b, q, c, Z(14.4), r * 1.1, 1.1 * g);
+  return Z(22);
+};
+
+/** Blei, ganz gewachsen: drei Läufe in einem Bündel, das sich dreht (vier Bilder bis zum nächsten Lauf). Liefert alle drei Mündungen. */
+function drehlauf(b: Bank, q: Ort, { c, z0, k: g, bild }: Kopf): V3[] {
+  const k = b.teil(q, EISEN, { group: 40, kalt: true }),
+    m = b.teil(q, MESSING, { group: 42, kalt: true }),
+    welle = b.teil(q, EISEN, { group: 41, tex: () => c[bild & 1 ? 2 : 1] });
+  const Z = (z: number): number => z0 + z * g,
+    R = 2.7 * g,
+    r = 1.7 * g,
+    Y = 0.9 * g;
+  const orte = [0, 1, 2].map((i): P2 => {
+    const w = (i / 3 + bild / 12) * 6.2832;
+    return [Math.sin(w) * R, Y + Math.cos(w) * R];
+  });
+  // der Antrieb, davor die Welle, die glimmt
+  kant(b, k, z0 - 0.4, Z(1.6), 2.4 * g, 2.2 * g, 0, Y);
+  b.rohr(welle, [0, Y, Z(1.6)], [0, Y, Z(16)], 1.15 * g, 1.15 * g, 10);
+  orte.forEach(([x, y], i) => {
+    const e = b.teil(q, EISEN, { group: 1000 * (i + 1) + 43, kalt: true }),
+      mu = b.teil(q, MESSING, { group: 1000 * (i + 1) + 44, kalt: true }),
+      hell = b.teil(q, EISEN, { group: 1000 * (i + 1) + 45, tex: () => c[1] });
+    b.rohr(e, [x, y, Z(1.6)], [x, y, Z(16)], r * 0.96, r * 0.92, 14);
+    // (Kühlrippen, dazwischen glimmt es; ein Reif in der Mitte, einer an der Mündung)
+    for (const z of [2.6, 4.8]) {
+      b.rohr(e, [x, y, Z(z)], [x, y, Z(z) + 1.1 * g], r * 1.12, r * 1.12, 14);
+      b.rohr(hell, [x, y, Z(z) + 1.1 * g], [x, y, Z(z) + 1.7 * g], r, r, 14);
+    }
+    b.rohr(mu, [x, y, Z(9.4)], [x, y, Z(10.4)], r * 1.14, r * 1.14, 14);
+    b.rohr(mu, [x, y, Z(15.2)], [x, y, Z(16.8)], r * 1.2, r * 1.32, 14);
+  });
+  // (innen halten Scheiben sie zusammen: So sieht man die Läufe außen herum ganz)
+  for (const z of [9.2, 14]) b.strang(m, [{ z: Z(z), q: achteck(R * 0.95, Y) }, { z: Z(z) + 1.2 * g, q: achteck(R * 0.95, Y) }]);
+  return orte.map(([x, y]): V3 => [x, y, Z(16.8)]);
+}
+
+/** Das vollendete Blei: Links und rechts der Läufe steht eine Sense, vom Knochen gehalten, die Spitze nach unten gekrümmt */
+function sensen(b: Bank, q: Ort, g: number, x: number, y: number, z: number): void {
+  for (const s of [1, -1]) {
+    const st = b.teil(q, STAHL, { group: 34, kalt: true }),
+      kn = b.teil(q, KNOCHEN, { group: 35, kalt: true });
+    b.rohr(kn, [s * x * 0.5, y - 0.6 * g, z - 2 * g], [s * (x + 1.1 * g), y + 1.5 * g, z + 0.4 * g], 0.85 * g, 0.7 * g, 8);
+    // ein Bogen von oben an den Läufen nach außen und hinab, zur Spitze hin schmal; der Rücken dunkel, die Schneide blank
+    const n = 9,
+      R = 7.2 * g;
+    const ring = (t: number): V3[] => {
+      const w = (102 - 116 * t) * (Math.PI / 180);
+      const dick = 2.5 * g * Math.sin(Math.PI * (0.3 + 0.7 * t)) ** 0.8;
+      const p = (rr: number, dz: number): V3 => [s * (x + 1.6 * g + Math.cos(w) * rr), y + 2.4 * g - R * 0.78 + Math.sin(w) * rr * 0.86, z + dz];
+      return [p(R - dick, 0.35), p(R, 0), p(R, 0.7), p(R - dick, 0.55)];
+    };
+    for (let i = 0; i < n; i++) {
+      b.koerper(st, ring(i / n), ring((i + 1) / n));
+      const [a, e] = [ring(i / n), ring((i + 1) / n)];
+      b.strich(st, a[1], e[1], -2);
+    }
+  }
+}
+
+const KOEPFE = { leer: lauf, arc: gabel, blast: rohr, plasma: spulen, saw: saege, burn: korb, lead: mantel } satisfies Record<string, Bau>;
 export type Kern = keyof typeof KOEPFE;
 
 /** Wo die Köpfe sitzen: die beiden der zweiten Stufe so weit neben der Mitte, die drei der dritten ebenso, der dritte darüber und davor – und wie groß sie dann sind */
@@ -234,6 +320,8 @@ const PLAETZE: Record<Exclude<Kern, 'leer'>, Platz> = {
   plasma: { zwei: [2.7, 0.95], drei: [3.5, 0.9, 1.6, 0.6, 0.88] },
   saw: { zwei: [4, 0.72], drei: [4.7, 0.7, 1.5, 2.6, 0.78] },
   burn: { zwei: [3.5, 0.72], drei: [4.6, 0.66, 1.9, 0.2, 0.66] },
+  // (seine dritte Stufe ist ein Bündel, das sich dreht: drehlauf)
+  lead: { zwei: [2.75, 0.9], drei: [0, 1, 0, 0, 1] },
 };
 /** Dieselbe Bank, nur bekommt alles, was man darauf baut, eigene Nummern: So steht zwischen gleichen Köpfen eine Kontur */
 const nummer = (b: Bank, n: number): Bank => (n ? Object.assign(Object.create(b) as Bank, { teil: (q: Ort, s: Stoff, o: TeilOpt = {}) => b.teil(q, s, { ...o, group: (o.group ?? 0) + n * 1000 }) }) : b);
@@ -245,8 +333,11 @@ export function setze(b: Bank, q: Ort, kern: Kern, d: Kopf): V3[] {
   const { zwei, drei } = PLAETZE[kern];
   const eine = (n: number, x: number, y: number, z: number, k: number): V3 => {
     const v: V3 = [x * d.k, y * d.k, 0];
-    return [v[0], v[1] + 0.4, bau(nummer(b, n), { m: q.m, o: at(q, v) }, { ...d, z0: d.z0 + z, k: d.k * k, bild: kern === 'saw' && d.bild === 3 ? 3 : (d.bild + n) % (kern === 'saw' ? 3 : BILDER[kern]) })];
+    // (jeder zeigt ein anderes Bild, damit sie nicht im Gleichschritt zucken; vom Blei läuft immer nur einer zurück: Bild 1 der rechte, 2 der linke)
+    const bild = kern === 'lead' ? (d.stufe === 1 ? d.bild : d.bild === 2 - n ? 1 : 0) : kern === 'saw' && d.bild === 3 ? 3 : (d.bild + n) % (kern === 'saw' ? 3 : BILDER[kern]);
+    return [v[0], v[1] + 0.4, bau(nummer(b, n), { m: q.m, o: at(q, v) }, { ...d, z0: d.z0 + z, k: d.k * k, bild })];
   };
+  if (kern === 'lead' && d.meister && d.stufe < 3) sensen(b, q, d.k * (d.stufe === 1 ? 0.8 : 0.85), (d.stufe === 1 ? 1.6 : 4.4) * d.k, 0.6 * d.k, d.z0 + 9 * d.k);
   if (d.stufe === 1) return [eine(0, 0, 0, 0, 0.92)];
   // das Joch, auf dem sie sitzen
   const x = (d.stufe === 2 ? zwei[0] : drei[0]) * d.k,
@@ -255,9 +346,16 @@ export function setze(b: Bank, q: Ort, kern: Kern, d: Kopf): V3[] {
   b.strang(e, [d.z0 - 0.8, d.z0 + 0.5].map((z) => ({ z, q: [[-x - 1.4, -1.3], [-x - 1.4, 0.7], [-x * 0.5, 1.5], [x * 0.5, 1.5], [x + 1.4, 0.7], [x + 1.4, -1.3]] as P2[] })));
   b.strang(m, [d.z0 + 0.5, d.z0 + 0.9].map((z) => ({ z, q: [[-x - 1.6, -1.5], [-x - 1.6, 0.8], [-x * 0.5, 1.7], [x * 0.5, 1.7], [x + 1.6, 0.8], [x + 1.6, -1.5]] as P2[] })));
   if (d.stufe === 2) return [eine(1, zwei[0], 0, 0.6, zwei[1]), eine(0, -zwei[0], 0, 0.6, zwei[1])];
+  // (vom Blei sitzt er vorn auf dem Kasten: gurtkasten)
+  if (kern === 'lead') {
+    if (d.meister) sensen(b, q, d.k * 0.9, 3 * d.k, 2 * d.k, d.z0 + 9 * d.k);
+    return drehlauf(b, q, { ...d, z0: d.z0 + 0.6, k: d.k * 0.95 });
+  }
   // (auf dem mittleren sitzt der Schädel: Der gehört zur dritten Stufe, mit Kern und ohne)
   schaedel(b, q, d.c, d.z0 - 0.9, 2.5 * d.k, 4 * d.k);
   return [eine(2, 0, drei[2], 0.6 + drei[3], drei[4]), eine(1, drei[0], 0, 0.6, drei[1]), eine(0, -drei[0], 0, 0.6, drei[1])];
 }
 /** So viele Bilder hat jeder */
-export const BILDER: Record<Kern, number> = { leer: 1, arc: 3, blast: 1, plasma: 2, saw: 4, burn: 3 };
+export const BILDER: Record<Kern, number> = { leer: 1, arc: 3, blast: 1, plasma: 2, saw: 4, burn: 3, lead: 4 };
+/** ... auf dieser Stufe: Das Blei läuft auf der ersten nur vor und zurück */
+export const bilder = (kern: Kern, stufe: number): number => (kern === 'lead' ? stufe + 1 : BILDER[kern]);

@@ -621,8 +621,8 @@ function pickCards(r: Renderer, ui: Ui, cards: readonly Pick[], touchHint: strin
     // reicht der Name bis unter den Vermerk, sitzt der als Schild oben auf dem Rahmen
     const w = hud.textWidth(p.note);
     const tight = tx + hud.textWidth(p.name, 2) + 6 > x1 - 6 - w;
-    if (tight) hud.fill(x1 - 9 - w, y - 4, w + 5, 9, INK);
-    hud.text(p.note, x1 - 6, tight ? y - 3 : y + 5, 1, p.noteCol ?? (on ? p.col : DIM), 1);
+    if (tight) hud.fill(x1 - 9 - w, y - 6, w + 5, 9, INK);
+    hud.text(p.note, x1 - 6, tight ? y - 5 : y + 5, 1, p.noteCol ?? (on ? p.col : DIM), 1);
   });
   const yh = PICK_Y + cards.length * (PICK_H + PICK_GAP) + 2;
   if (ui.touch) hud.text(touchHint, cx, yh, 1, DIM, 0.5);

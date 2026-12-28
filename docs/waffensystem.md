@@ -26,19 +26,26 @@ Vier Dinge formen das Relikt, und jedes hat seine eigene Quelle:
 | `PLASMA` | Dauerfeuer, bricht Schilde | Zwilling | `DOPPELPLASMA`: aus zwei wird eine schnelle |
 | `SÄGE` | Blätter, die alles durchschlagen und abprallen | Blutdurst | `BLUTSÄGE`: heilt |
 | `BRAND` | ein Feuerstoß auf kurze Entfernung | Glutsprung | `FLAMMENWERFER` |
+| `BLEI` | ein MG: ein Lauf, zwei Läufe, drei, die sich drehen | Schweres Kaliber | `SENSE`: Kugeln gehen durch die ganze Reihe |
 
 - **Altar:** Nach jeder Welle kreisen dort zwei Kerne (die ersten beiden schon mitten in Welle 1). Man nimmt einen, oder man behält
   den alten und bekommt volle Magazine. Derselbe noch einmal macht ihn stärker, höchstens zweimal.
+- **Blei ist das MG im Arsenal,** die einzige Form, die mit Kugeln schießt: genau, weit und ohne Trick, dafür mit dem größten Magazin. Jede
+  vierte Kugel zieht ein langes, grünes Band, was auf Stein trifft, prallt als Querschläger in den Nachthimmel. Beim ersten Altar liegt es
+  immer dabei, sonst sähe man es in mancher Partie nie. Die drei Läufe fahren gut eine halbe Sekunde hoch: Dafür hält man drauf.
 - **Wachsen:** Die Stufe zählt man an den Mündungen ab, im Bild wie beim Schuss, mit jedem Kern und auch beim Zwilling. Auf einen allein wird
   das Relikt so nur mäßig stärker, auf Gruppen deutlich. Der Augenblick selbst gehört ihm: Es hebt sich, glüht weiß, eine Druckwelle ohne
   Schaden macht Platz. Die Stufe steht dauerhaft in der Anzeige; ein verstärkter Kern trägt dort ein Plus, keine römische Zahl.
 - **Segen:** Nur bei jeder zweiten Wahl ist einer eigens für die Waffe dabei, zuerst der Zwilling (ab Stufe II), dann der, der den Kern
   vollendet. Einer gehört wie immer zum Schub, der Rest ist Zufall, und keiner kommt zweimal hintereinander. Auf der Karte steht, was
-  daraus würde.
+  daraus würde. **Ist sie voll** (Stufe III und vollendet), stehen Kernschmied und Schweres Kaliber nicht mehr zur Wahl.
 - **Der Zwilling bleibt,** egal welcher Kern danach kommt. Nur Plasma fügt die beiden zu einer zusammen; tauscht man es, sind es
-  wieder zwei. Das Verschmelzen sieht man, und Karte und Altar sagen es dazu.
-- **Munition:** Ampullen im Magazin, die man leuchten sieht. Nachladen kostet eine gute Sekunde. Vorrat lassen Gegner fallen, und der
-  Altar füllt nach jeder Welle auf. Ist alles leer, sammelt sich das Relikt langsam selbst ein halbes Magazin.
+  wieder zwei. Das Verschmelzen sieht man, und Karte und Altar sagen es dazu. Das bleibt so: Es bringt Abwechslung ins Arsenal.
+- **Munition:** Ampullen im Magazin, die man leuchten sieht, beim MG ein Gurt. Wer schnell schießt, hat große Magazine (Plasma 24 bis 34,
+  Blei 45 bis 110). Nachladen kostet eine gute Sekunde. Vorrat lassen Gegner fallen, und der Altar füllt nach jeder Welle auf. Ist alles
+  leer, sammelt sich das Relikt langsam selbst ein halbes Magazin.
+- **Der Arm beim Schub:** Nach vorn rammt man mit dem linken Ellbogen, und man sieht ihn. Rammbock, Glutsprung und Schutzsiegel verändern ihn.
+  Zur Seite und nach hinten bleibt er weg.
 - **Keine Sonderwaffen** daneben. Kolosse tragen Ampullen, der Fürst einen Splitter, der den Kern stärkt.
 - **Kein neues Rot.** Ohne Kern leuchtet es wie der Mond.
 
@@ -47,9 +54,9 @@ ein Ghul nie auf einen Schuss.
 
 | Klosterhof, Autopilot, Kampfzeit je Welle 1 – 8 in s | alt | Relikt |
 | --- | --- | --- |
-| schwacher Schütze | 49 62 61 146 75 58 80 204 | 50 62 65 109 75 62 83 169 |
-| starker Schütze | 36 47 46 58 59 53 69 93 | 41 53 55 71 66 58 80 116 |
-| Schaden je Minute, schwach und stark | 53, 16 | 36, 23 |
+| schwacher Schütze | 49 62 61 146 75 58 80 204 | 49 61 66 100 71 59 85 154 |
+| starker Schütze | 36 47 46 58 59 53 69 93 | 39 50 57 74 66 56 79 120 |
+| Schaden je Minute, schwach und stark | 53, 16 | 35, 18 |
 
 (12 bis 34 Partien, Schwierigkeit Pilger; der Autopilot wählt Kerne und Segen blind)
 
@@ -70,9 +77,11 @@ Zuerst trug man im Klosterhof die drei Waffen des Turms, mit Rausch und Kernen. 
 | | |
 | --- | --- |
 | Regeln, Schuss, Zahlen | `src/game/weapons/relic.ts` (`CAST`, `SIDE`, `GROWN`, `GROW`, `LOAD`, `RESERVE`, `VIAL`) |
+| das MG: Takt, Drehen, Leuchtspuren, Querschläger, Hülsen | `src/game/weapons/lead.ts` (`PACE`, `SHARE`, `SPIN_UP`, `BOUNCE`, `LONG`) |
 | Zeichnung | `src/art/waffen/relikt.ts` (alles zusammen, Magazingrößen), `relikt-teile.ts` (Leib, Hände), `relikt-koepfe.ts` (Köpfe) |
 | Vorrat an Bildern | `src/art/waffen/relikt-vorrat.ts`, gezeichnet von einem Worker (`relikt-gehilfe.ts`): jede Gestalt erst, wenn sie gebraucht wird |
 | im Bild, Anzeige, Karten am Altar | `src/hud/relic.ts` |
+| Arm beim Schub | `src/art/waffen/schubarm.ts` (Zeichnung), `src/hud/schubarm.ts` (Bewegung) |
 | Klang | `src/klang/relikt.ts` |
 | Einbau | `src/game/rules/arena.ts` (`relic`), Schalter `relic: true` in der Arena |
 
@@ -85,9 +94,10 @@ Gezeichnet ist jede Gestalt in Lagen (Magazin, Ampullen, Kopf, Leib, Rosette, Gl
 2. **Alle Arenen:** Schalter umlegen, abstimmen (`npm run balance`, schwacher und starker Schütze, gegen `?waffen=alt`), dann das Alte
    löschen: MG, Uzis, Sonderwaffen, `art/arsenal.ts`, `art/uzi.ts`, `hud/arsenal.ts`, der Schalter `?waffen`. Szenarien und Grundlinie des
    Rauchtests nachziehen.
-3. **Weitere Kerne:** Frost, Geister, Sog und Splitter gibt es noch nicht als Kopf. Jeder braucht eine Zeichnung, einen Schuss und einen
+3. **Stufe IV, „Erweckt“:** eine letzte Stufe, die das Relikt noch einmal ganz anders aussehen lässt. Zuerst als Bilder für zwei Kerne.
+4. **Weitere Kerne:** Frost, Geister, Sog und Splitter gibt es noch nicht als Kopf. Jeder braucht eine Zeichnung, einen Schuss und einen
    Segen, der ihn vollendet.
-4. **Arenen mit eigenem Kern**, etwa Frost nur in der Frostwarte.
+5. **Arenen mit eigenem Kern**, etwa Frost nur in der Frostwarte.
 
 | Risiko | Antwort |
 | --- | --- |
