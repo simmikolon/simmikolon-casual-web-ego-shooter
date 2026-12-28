@@ -12,6 +12,7 @@ import { arenaOf } from '../game/rules';
 import type { RGB } from '../gfx/renderer';
 import { drawArsenal, drawHands } from './arsenal';
 import * as belt from './belt';
+import { drawEntwurf } from './entwurf';
 import type { Face, Frame } from './face';
 import { drawRage } from './rage';
 import { BLOOD, CYAN, DIM, INK, inked, LAV, mmss, PINK, radarSpot, YELLOW } from './kit';
@@ -94,7 +95,7 @@ export const ARENA_FACE: Face = {
   rausch: true,
   // (noch trägt man nicht in jeder Arena dasselbe: siehe game/rules/arena.ts)
   prepare: (ui) => ARENAS[ui.sel]?.belt && vorrat(belt.GRAIN.crypt),
-  weapon: (f) => (f.g.rules.arsenal ? belt.drawWeapon(f) : drawHands(f)),
+  weapon: (f) => void (drawEntwurf(f) || (f.g.rules.arsenal ? belt.drawWeapon(f) : drawHands(f))),
   arsenal(f) {
     if (!f.g.rules.arsenal) return drawArsenal(f);
     belt.drawArsenal(f);

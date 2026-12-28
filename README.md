@@ -2753,6 +2753,8 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
 - `?waffen=neu` – in jeder Arena die [neuen Waffen](#neue-waffen-probe-im-klosterhof), `?waffen=alt` in keiner; ohne den Schalter hat sie
   nur der Klosterhof. `&flinte` und `&mp` gelten auch dort, `&waffe=` nur mit dem alten Arsenal; `&kern=` gibt die Waffe
   gleich mit, in die er gehört (`saw` und `pull` haben keine). `&korn=2` zeigt die Waffen so grob wie im Turm
+- `?entwurf=eins` – zum Ansehen: die neue Basiswaffe (noch ohne eigene Regeln, geschossen wird mit der alten) liegt in der Hand;
+  `eins`, `zwei`, `drei`, `zwilling`, `blitz`, `spreng`, `plasma`, `saege`, ohne Namen alle reihum. Am besten mit `&waffen=alt`
 - `?zoo` – stellt alle Monster und jede Beute nebeneinander auf (`?zoo=neu`: Häscher, Schemen,
   Unke, Glöckner, der Marodeur mit seinen beiden Flaschenteufeln und der Langfinger; `?zoo=grauen`: Wiedergänger – einer
   davon als Haufen Gebein –, Alb (enttarnt), Basilisk, Klageweib und Schinder; `?zoo=wichte`: ein

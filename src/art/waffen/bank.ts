@@ -69,6 +69,8 @@ export interface TeilOpt {
   tex?: Tex;
   /** Teile einer Gruppe werfen keine Kante aufeinander */
   group?: number;
+  /** farbiger Schein (Schein.farbe) färbt es nicht */
+  kalt?: boolean;
 }
 
 interface Teil {
@@ -76,6 +78,7 @@ interface Teil {
   q: Ort;
   tex?: Tex;
   group: number;
+  kalt?: boolean;
 }
 interface Flaeche {
   k: number;
@@ -99,6 +102,8 @@ export interface Schein {
   at: V3;
   /** Reichweite (cm) */
   r: number;
+  /** eigene Farbe (Licht aus einer Kammer statt Feuer): färbt nur, wird nie so grell wie ein Schuss */
+  farbe?: Col;
 }
 
 /** Ein gezeichnetes Bild; (x, y) = seine linke obere Ecke ab der Bildmitte, alles in Punkten der Zeichnung */
@@ -180,7 +185,7 @@ export class Bank {
 
   /** Neues Teil an einem Ort; was danach mit seiner Nummer gebaut wird, gehört dazu */
   teil(q: Ort, stoff: Stoff, opt: TeilOpt = {}): number {
-    this.teile.push({ q, stoff, tex: opt.tex, group: opt.group ?? this.teile.length + 1000 });
+    this.teile.push({ q, stoff, tex: opt.tex, kalt: opt.kalt, group: opt.group ?? this.teile.length + 1000 });
     return this.teile.length - 1;
   }
 
@@ -544,7 +549,10 @@ export class Bank {
       if (part[i] < 0) continue;
       let c = stufe[i] < 0 ? out[i] : rampe[i][stufe[i]];
       const g = nx[i];
-      if (g > 0 && !(c & EMI)) {
+      const farbe = this.schein?.farbe;
+      if (farbe !== undefined) {
+        if (g > 0.16 && !(c & EMI) && !this.teile[part[i]].kalt) c = blend(c, farbe, g > 0.6 ? 0.46 : g > 0.34 ? 0.3 : 0.15);
+      } else if (g > 0 && !(c & EMI)) {
         if (g > 0.6) c = blend(c, 0xffe6a8, 0.62);
         else if (g > 0.36) c = blend(c, 0xffa848, 0.46);
         else if (g > 0.18) c = blend(c, 0xe0601c, 0.26);
