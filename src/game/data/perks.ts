@@ -4,13 +4,14 @@ import { FROST } from '../common';
 
 // ---------------------------------------------------------------- Segen
 
-export type PerkId = 'vamp' | 'heart' | 'calm' | 'core' | 'swift' | 'echo' | 'thorn' | 'heavy' | 'ward' | 'greed' | 'phoenix' | 'magnet' | 'ember' | 'skin' | 'rob' | 'chill' | 'double' | 'ram' | 'boom' | 'domino' | 'flow' | 'axe' | 'feast';
+export type PerkId = 'vamp' | 'heart' | 'calm' | 'core' | 'swift' | 'echo' | 'thorn' | 'heavy' | 'ward' | 'greed' | 'phoenix' | 'magnet' | 'ember' | 'skin' | 'rob' | 'chill' | 'double' | 'ram' | 'boom' | 'domino' | 'flow' | 'axe' | 'feast' | 'twin';
 /**
  * Wer den Fürsten besiegt oder die Seelenschale füllt, wählt einen von drei Segen; sie gelten
  * bis zum Ende der Partie. max: so oft lässt sich ein Segen stapeln (jede Stufe wirkt noch einmal).
  * dash: er gehört zum Schub – einer davon ist bei jeder Wahl dabei (Game.offer).
+ * relic: ihn gibt es nur, wo man das Relikt trägt (weapons/relic.ts).
  */
-export const PERKS: Record<PerkId, { name: string; desc: string; col: RGB; max: number; dash?: boolean }> = {
+export const PERKS: Record<PerkId, { name: string; desc: string; col: RGB; max: number; dash?: boolean; relic?: boolean }> = {
   vamp: { name: 'BLUTDURST', desc: 'KILLS HEILEN (MAX. 1 LEBEN/SEK.)', col: [1, 0.25, 0.35], max: 2 },
   heart: { name: 'EISENHERZ', desc: '+30 MAX. LEBEN UND VOLL GEHEILT', col: [1, 0.55, 0.65], max: 3 },
   calm: { name: 'LANGER ATEM', desc: 'DER RAUSCH KÜHLT LANGSAMER AB', col: [1, 0.72, 0.3], max: 2 },
@@ -34,8 +35,10 @@ export const PERKS: Record<PerkId, { name: string; desc: string; col: RGB; max: 
   flow: { name: 'SCHWUNG', desc: 'KILLS IM SCHUB LADEN IHN NACH', col: [0.6, 1, 0.45], max: 2, dash: true },
   axe: { name: 'HENKER', desc: 'GEGNER TAUMELN ÖFTER UND LÄNGER', col: [0.34, 0.54, 1], max: 2, dash: true },
   feast: { name: 'SCHLACHTFEST', desc: 'GNADENSTOSS LÄSST ANDERE TAUMELN', col: [0.5, 0.42, 1], max: 1, dash: true },
+  twin: { name: 'ZWILLING', desc: 'EINE ZWEITE IN DIE LINKE HAND', col: [0.72, 0.82, 1], max: 1, relic: true },
 };
-export const PERK_IDS = Object.keys(PERKS) as PerkId[];
+export const RELIC_PERKS = Object.keys(PERKS) as PerkId[];
+export const PERK_IDS = RELIC_PERKS.filter((id) => !PERKS[id].relic);
 
 // ---------------------------------------------------------------- Vorzeichen (Wellen-Mutatoren)
 

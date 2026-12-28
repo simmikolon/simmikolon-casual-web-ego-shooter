@@ -2,7 +2,6 @@
 // Spielers auf sie fällt, Mündungsfeuer, Rauch und die Hülsen, die vor der Kamera fliegen. Jede Waffe hat dazu ihre eigene Datei
 // (pistol.ts, shotgun.ts, smg.ts); welche dran ist, entscheidet belt.ts.
 import { EYE } from '../game/common';
-import { CORES } from '../game/data/arms';
 import type { Case, Casings } from '../game/weapons/casings';
 import { casePhase } from '../game/weapons/casings';
 import { MESSING } from '../art/waffen/adler';
@@ -77,14 +76,13 @@ export function hang({ g, H, cx }: Frame, side: 1 | -1 = 1): { x: number; y: num
   };
 }
 
-/** Mündungsfeuer an der Stelle (x, y): `t` Sekunden nach dem Schuss, `n` = der wievielte. R = halbe Größe, je zwei Bildpunkte. Ein geladener Kern färbt es. */
-export function flash({ r, g }: Frame, t: number, n: number, x: number, y: number, R = 23): void {
+/** Mündungsfeuer an der Stelle (x, y): `t` Sekunden nach dem Schuss, `n` = der wievielte. R = halbe Größe, je zwei Bildpunkte. `tint`: ein Name und seine Farbe (sonst brennt Pulver). */
+export function flash({ r }: Frame, t: number, n: number, x: number, y: number, R = 23, tint?: readonly [string, RGB]): void {
   if (t >= 0.07) return;
-  const { core } = g;
   // (in jeder Farbe nur zwei verschiedene: das genügt, und der Atlas ist nicht endlos)
-  const art = n % (core ? 2 : FEUER_ARTEN),
+  const art = n % (tint ? 2 : FEUER_ARTEN),
     age = t < 0.035 ? 0 : 1;
-  const f = sprite(place(r), `feuer${art}_${age}_${R}_${korn}${core ?? ''}`, () => mid(feuer(art, age, (R * 2) / korn, core ? glutIn(CORES[core].col) : undefined)));
+  const f = sprite(place(r), `feuer${art}_${age}_${R}_${korn}${tint?.[0] ?? ''}`, () => mid(feuer(art, age, (R * 2) / korn, tint && glutIn(tint[1]))));
   if (f) r.hands.sprite2d(f.name, x + f.x * korn, y + f.y * korn, korn, WHITE, 1);
 }
 

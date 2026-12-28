@@ -313,8 +313,8 @@ export interface ArenaDef {
   unlockWave: number;
   /** So viele Wellen hat sie, dann ist sie bezwungen – fehlt die Angabe, sind es WAVES (data/waves.ts) */
   waves?: number;
-  /** Trägt man hier schon die gezeichneten Waffen mit Magazin (weapons/arsenal.ts)? Sonst das alte Arsenal, MG, Uzis und Sonderwaffen. */
-  belt?: boolean;
+  /** Trägt man hier schon das Relikt (weapons/relic.ts)? Sonst das alte Arsenal, MG, Uzis und Sonderwaffen. */
+  relic?: boolean;
   /** Zeilen von Nord nach Süd. Legende siehe CELLS (und `cells`). */
   map: string[];
   /**

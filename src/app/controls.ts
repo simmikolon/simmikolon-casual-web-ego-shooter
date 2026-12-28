@@ -53,7 +53,7 @@ export function humanControls(app: App, dt: number): Controls {
   if (input.down('ArrowLeft', 'KeyQ')) turn -= 2.8 * dt;
   // R lädt nach – mit dem alten Arsenal gibt es nichts zu laden, dort wechselt es die Waffe wie Tab
   const r = input.pressed.has('KeyR');
-  const { arsenal } = app.game.rules;
+  const { arsenal, relic } = app.game.rules;
   return {
     mx: clamp(mx, -1, 1),
     mz: clamp(mz, -1, 1),
@@ -62,7 +62,8 @@ export function humanControls(app: App, dt: number): Controls {
     auto: settings.autoFire,
     alt: input.altPressed || input.pressed.has('Space') || input.pressed.has('KeyK'),
     dash: input.dashPressed || input.pressed.has('ShiftLeft') || input.pressed.has('ShiftRight') || input.pressed.has('KeyL'),
-    swap: input.swapPressed || input.pressed.has('Tab') || input.pressed.has('KeyX') || (r && !arsenal),
+    swap: input.swapPressed || input.pressed.has('Tab') || input.pressed.has('KeyX') || (r && !arsenal && !relic),
+    ...(relic ? { load: r } : null),
     ...(!arsenal ? null : { load: r, slot: SLOTS.find((n) => input.pressed.has('Digit' + n) || input.pressed.has('Numpad' + n)) }),
   };
 }

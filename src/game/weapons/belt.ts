@@ -5,7 +5,6 @@
 import type { Sorte } from '../../art/waffen/munition';
 import { S_DYING } from '../common';
 import type { Game } from '../game';
-import type { Charges } from './charges';
 
 export interface Weapon {
   readonly name: string;
@@ -42,8 +41,6 @@ export interface Weapon {
 
 /** So lange (s) nach dem letzten Schuss greift er von selbst zur anderen: die Hülse soll noch fliegen */
 const SPENT = 0.55;
-/** So viel lieber (für den Autopiloten) greift er zu einer mit geladenem Kern */
-const CHARGED = 0.35;
 
 export class Belt {
   /** Die in der Hand */
@@ -55,7 +52,6 @@ export class Belt {
   constructor(
     private readonly g: Game,
     private readonly all: readonly Weapon[],
-    private readonly charges: Charges,
   ) {
     this.hand = all[0];
   }
@@ -95,7 +91,6 @@ export class Belt {
     }
     if (!this.next) hand.update(dt, fire, reload);
     else if (hand.stowed) {
-      this.charges.change(hand, this.next);
       this.hand = this.next;
       this.next = null;
       this.spentT = 0;
@@ -127,9 +122,9 @@ export class Belt {
     const crowd = (within: number): number => g.enemies.filter((e) => e.state !== S_DYING && Math.hypot(e.x - g.x, e.z - g.z) < within).length;
     // (die in der Hand hat einen Vorsprung, sonst wechselte er ständig hin und her)
     let best: Weapon | undefined,
-      most = hand.ammo > 0 ? hand.suits(d, big, crowd) + 0.3 + (g.core ? CHARGED : 0) : d < 9 ? 0 : 9;
+      most = hand.ammo > 0 ? hand.suits(d, big, crowd) + 0.3 : d < 9 ? 0 : 9;
     for (const w of this.others) {
-      const k = w.ammo > 1 ? w.suits(d, big, crowd) + (this.charges.of(w) ? CHARGED : 0) : 0;
+      const k = w.ammo > 1 ? w.suits(d, big, crowd) : 0;
       if (k <= most) continue;
       most = k;
       best = w;

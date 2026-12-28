@@ -1,8 +1,6 @@
 // Unten in der Mitte, auf einer Höhe mit dem Leben: was in der Waffe steckt (Zahl und Patronen), dahinter der Vorrat, darüber ihr
 // Name – oder was gerade wichtiger ist. Dort liegt weder eine Waffe noch eine Hand, auch nicht beim Rückstoß. So sieht es für
 // jede Waffe aus (single); mit einer in jeder Hand liegen links und rechts ihre Patronen, dazwischen der Vorrat (duo).
-//
-// In der Gruft stehen darüber noch Leben, Schub und Rausch (hud/rage.ts): Was zu tun ist, rückt dort über sie hinauf (lift).
 import type { Sorte } from '../art/waffen/munition';
 import type { Bild } from '../art/waffen/bank';
 import { BRASS } from '../game/weapons/ammo';
@@ -33,8 +31,6 @@ export interface State {
 
 const blinks = (f: Frame): boolean => (Math.floor(f.ui.clock * 6) & 1) === 1;
 export const topOf = ({ H, ui }: Frame): number => H - 24 - nose(ui);
-/** So viel höher steht mit dem Rausch, was sonst gleich über den Patronen steht */
-export const lift = (f: Frame): number => (f.g.rules.rage ? 36 : 0);
 
 /** Ein Vorrat, der nie ausgeht */
 const ENDLESS = ['.www...www.', 'w...w.w...w', 'w....w....w', 'w...w.w...w', '.www...www.'];
@@ -106,8 +102,7 @@ export function single(f: Frame, w: Weapon, key: string, look: Look, s: State, l
   else r.hud.text('' + w.ammo, x0 - 5, top, 2, w.ammo === 0 ? (blinks(f) ? HOT : OFF) : s.low ? HOT : WHITE, 1, s.low ? 0.4 : 0.1);
   stock(f, w.sort, w.rest, look.mag, x0 + look.wide + 6);
   const mid = x0 + look.wide / 2;
-  // (in der Gruft sagt das Bild, wie sie heißt)
-  say(f, w, s, last, mid, top - 11 - lift(f), lift(f) ? null : w.name);
+  say(f, w, s, last, mid, top - 11, w.name);
   return mid;
 }
 
@@ -121,7 +116,7 @@ export function duo(f: Frame, w: Weapon, key: string, look: Look, each: readonly
   rounds(f, key, look, each[0], mid + REST);
   rounds(f, key, look, each[1], mid - REST, -1);
   stock(f, w.sort, w.rest, look.mag * 2, mid + 1, true);
-  const y = lift(f) ? topOf(f) - 11 - lift(f) : topOf(f) - (f.ui.touch ? 47 : 33);
+  const y = topOf(f) - (f.ui.touch ? 47 : 33);
   // (wie sie heißen, sagt das Bild)
   return say(f, w, all, last, f.cx, y, null) ? null : { x: f.cx - 4, y: y - 3 };
 }

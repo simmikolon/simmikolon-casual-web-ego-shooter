@@ -175,6 +175,10 @@ export class Discharge {
         for (let i = 0; i < n; i++) g.blades.throw(a0 + (i / n) * 6.283);
         break;
       }
+      case 'plasma':
+        // Plasmasturm: Bolzen nach allen Seiten, zwei Kränze ineinander
+        for (let i = 0; i < 16 + 2 * lv; i++) g.missiles.bolt(a0 + (i / (16 + 2 * lv)) * 6.283, [0, -0.15, 0], 2.4, col);
+        break;
       case 'pull':
         // Mahlstrom: drei große Schlünde ringsum reißen fort, was nachrückt
         for (let i = 0; i < 3; i++) {

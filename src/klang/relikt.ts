@@ -1,0 +1,111 @@
+// Wie das Relikt klingt: ein Schlag auf eine Glocke aus Eisen, darunter ein Stoß – und mit jeder Stufe singt eine Orgelpfeife mehr mit.
+// Jeder Kern hat seine eigene Stimme; Dauerstrahl und Flammenwerfer summen und fauchen, statt zu knallen. Was der Einschlag tut
+// (Explosion, Kettenblitz), klingt für sich (audio.ts). Die Bausteine leiht audio.ts.
+import type { Kit } from '../audio';
+
+const midi = (n: number): number => 440 * Math.pow(2, (n - 69) / 12);
+/** Die Pfeifen, eine je Stufe: ein offener Mollklang, tief genug, um im Getümmel nicht zu nerven */
+const PIPES = [50, 57, 62] as const;
+
+type Kern = 'leer' | 'arc' | 'blast' | 'plasma' | 'saw' | 'burn';
+
+function pipes({ t, out, tone }: Kit, n: number, v: number, dur = 0.16): void {
+  for (let i = 0; i < n; i++) {
+    tone('triangle', midi(PIPES[i]), midi(PIPES[i]), t, dur + i * 0.03, 0.16 * v, out, 0.004);
+    tone('square', midi(PIPES[i] + 12), midi(PIPES[i] + 12), t, dur * 0.5, 0.035 * v, out, 0.004);
+  }
+}
+
+/** `stream`: sie läuft, statt zu schießen (dann nur ein Hauch je Tick) – und `first`: eben setzt sie ein */
+export function shot(k: Kit, kern: Kern, stufe: number, stream: boolean, first: boolean, side: number): void {
+  const { t, out, tone, burst } = k;
+  // (die beiden Zwillinge sind einen Hauch verstimmt: links tiefer)
+  const p = (1 + (Math.random() - 0.5) * 0.05) * (side < 0 ? 0.94 : 1);
+  if (stream) {
+    if (kern === 'arc') {
+      tone('sawtooth', 118 * p, 112 * p, t, 0.12, 0.13, out, 0.01);
+      tone('square', 1900 * p, 1300 * p, t, 0.05, 0.03, out);
+      burst('highpass', 5200, 0.6, t, 0.08, 0.06, out);
+    } else {
+      burst('lowpass', 900 * p, 0.6, t, 0.2, 0.24, out, 420);
+      burst('bandpass', 2300 * p, 0.5, t, 0.16, 0.09, out, 1200);
+    }
+    if (first) pipes(k, stufe, 1, 0.3);
+    return;
+  }
+  switch (kern) {
+    case 'leer':
+      // hart und trocken, dahinter die Glocke
+      burst('highpass', 3300, 0.6, t, 0.02, 0.36, out);
+      burst('lowpass', 3600 * p, 0.7, t, 0.11, 0.7, out, 360);
+      tone('sine', 150 * p, 40, t, 0.2, 0.66, out);
+      tone('sine', 1040 * p, 1030 * p, t, 0.26, 0.055, out, 0.001);
+      tone('sine', 1570 * p, 1560 * p, t, 0.14, 0.035, out, 0.001);
+      pipes(k, stufe, 0.9);
+      break;
+    case 'arc':
+      burst('highpass', 4600, 0.6, t, 0.07, 0.3, out);
+      tone('sawtooth', 2300 * p, 190, t, 0.13, 0.17, out);
+      tone('sine', 170 * p, 48, t, 0.14, 0.46, out);
+      pipes(k, stufe, 0.7);
+      break;
+    case 'blast':
+      // ein Mörser: dumpf, mit Druck
+      burst('lowpass', 1500 * p, 0.8, t, 0.2, 0.85, out, 170);
+      tone('sine', 118 * p, 30, t, 0.34, 0.9, out);
+      tone('square', 84 * p, 38, t, 0.1, 0.16, out);
+      pipes(k, stufe, 0.8, 0.26);
+      break;
+    case 'plasma':
+      tone('sawtooth', 860 * p, 210, t, 0.09, 0.11, out);
+      tone('sine', 420 * p, 120, t, 0.09, 0.2, out);
+      burst('bandpass', 3000 * p, 2, t, 0.04, 0.12, out);
+      break;
+    case 'saw':
+      // die Feder schnappt, das Blatt singt davon
+      burst('bandpass', 1500, 2, t, 0.05, 0.42, out);
+      tone('sawtooth', 520 * p, 1450 * p, t, 0.18, 0.1, out);
+      tone('triangle', 1900 * p, 2300 * p, t + 0.02, 0.3, 0.05, out, 0.01);
+      tone('sine', 130 * p, 46, t, 0.16, 0.5, out);
+      pipes(k, stufe, 0.6);
+      break;
+    case 'burn':
+      burst('lowpass', 1900 * p, 0.6, t, 0.36, 0.62, out, 260);
+      burst('bandpass', 2600, 0.5, t, 0.24, 0.22, out, 700);
+      tone('sine', 110 * p, 40, t, 0.2, 0.5, out);
+      pipes(k, stufe, 0.6, 0.24);
+      break;
+  }
+}
+
+/** Das Magazin: 0 es rutscht zur Seite hinaus, 1 das neue gleitet hinein, 2 es rastet ein, und die Ampullen klingen an */
+export function mag(k: Kit, step: 0 | 1 | 2): void {
+  const { t, out, tone, burst } = k;
+  if (step === 0) {
+    burst('bandpass', 3000, 5, t, 0.02, 0.26, out);
+    burst('bandpass', 1200, 1.6, t + 0.02, 0.13, 0.17, out, 2200);
+  } else if (step === 1) burst('bandpass', 1400, 1.5, t, 0.1, 0.2, out, 850);
+  else {
+    burst('bandpass', 1900, 1.8, t, 0.04, 0.44, out, 800);
+    tone('sine', 165, 84, t, 0.07, 0.24, out);
+    [86, 90, 93].forEach((n, i) => tone('sine', midi(n), midi(n), t + 0.04 + i * 0.05, 0.16, 0.05, out, 0.002));
+  }
+}
+
+/** Ampullen aufgehoben: Glas an Glas */
+export function vials({ t, out, tone }: Kit): void {
+  [91, 98, 95].forEach((n, i) => {
+    tone('sine', midi(n), midi(n), t + i * 0.045, 0.22, 0.09, out, 0.001);
+    tone('sine', midi(n) * 2.76, midi(n) * 2.7, t + i * 0.045, 0.06, 0.035, out, 0.001);
+  });
+}
+
+/** Sie verwandelt sich: Eisen fährt auseinander, dann eine Glocke mit so vielen Pfeifen, wie sie Stufen hat – vollendet in Dur */
+export function turn({ t, out, tone, burst }: Kit, stufe: number, master: boolean): void {
+  burst('bandpass', 700, 1.6, t, 0.26, 0.24, out, 2400);
+  burst('bandpass', 2300, 3, t + 0.3, 0.04, 0.34, out);
+  tone('sine', 196, 194, t + 0.3, 1.3, 0.3, out, 0.002);
+  tone('sine', 542, 540, t + 0.3, 0.8, 0.1, out, 0.002);
+  const chord = master ? [50, 57, 62, 66, 69] : [50, 57, 62, 65].slice(0, stufe + 1);
+  chord.forEach((n, i) => tone('triangle', midi(n + 12), midi(n + 12), t + 0.32 + i * 0.05, 0.7, 0.13, out, 0.02));
+}

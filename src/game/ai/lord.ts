@@ -476,7 +476,8 @@ export class Lord {
     // Beute: fliegt dem Spieler zu, wo immer er steht
     this.bring('heart', e.x + 0.5, e.z);
     this.bring('heart', e.x - 0.5, e.z);
-    this.bring('core', e.x, e.z + 0.5, g.nextCore());
+    if (g.rules.relic) g.rules.relic.trove(e.x, e.z + 0.5, true);
+    else this.bring('core', e.x, e.z + 0.5, g.nextCore());
     // ... und ein erloschenes Lebenslicht entzündet sich neu – solange die Gruft noch welche hergibt
     if (g.lives < g.diff.lives && g.rules.loot.lifeStock > 0) {
       this.bring('life', e.x, e.z - 0.5);

@@ -63,6 +63,8 @@ export class Gun {
   twin = 0;
   /** Auto-Feuer hat in diesem Frame ein Monster im Fadenkreuz */
   autoLock = false;
+  /** Diesen lässt ray aus: ihn hat schon der Schuss getroffen, zu dem das Geschoss gehört (Orgelpfeifen des Relikts) */
+  spare: Enemy | null = null;
   /** der Klageschrei, den wailRay zuletzt auf dem Strahl gefunden hat */
   private wailHit: Shot | null = null;
 
@@ -208,7 +210,7 @@ export class Gun {
         t2 = Infinity;
       for (const e of g.enemies) {
         const t = g.rayHit(e, dx, dz, Math.min(e.type === 'bat' ? skyLim : lim, pierce ? t2 : t1));
-        if (t < 0) continue;
+        if (t < 0 || e === this.spare) continue;
         if (t < t1) {
           second = first;
           t2 = t1;

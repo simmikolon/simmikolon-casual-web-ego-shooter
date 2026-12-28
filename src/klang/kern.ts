@@ -38,6 +38,9 @@ export function core(k: Kit, kind: CoreKind, power: number): void {
       k.burst('bandpass', 3400 * p, 2.5, t, 0.12, 0.3 * v, out, 1500);
       k.tone('sawtooth', 620 * p, 1500 * p, t, 0.13, 0.11 * v, out);
       break;
+    case 'plasma':
+      k.tone('sawtooth', 900 * p, 240, t, 0.09, 0.13 * v, out);
+      break;
     case 'pull':
       k.tone('sine', 210 * p, 38, t, 0.26, 0.45 * v, out);
       k.tone('sawtooth', 320 * p, 60, t, 0.18, 0.1 * v, out);

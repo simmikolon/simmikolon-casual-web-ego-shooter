@@ -27,10 +27,10 @@ gesperrt, steht statt „Spiel starten“ das Schloss.
 | `W` `A` `S` `D` | laufen |
 | Maus | zielen (nur links/rechts, wie bei Doom) |
 | Linksklick halten (oder `J`) | feuern |
-| Rechtsklick (oder Leertaste) | Entladung – ab Feuerrate x3 (im Klosterhof ab `DOPPELT!`) |
+| Rechtsklick (oder Leertaste) | Entladung – ab Feuerrate x3 (im Klosterhof ab `GLÜHEND!`) |
 | `Shift` (oder mittlere Maustaste, `L`) | Schub: ein Satz in Laufrichtung, der rammt, was im Weg steht |
-| `Tab` (oder `R`, `X`, Mausrad) | Sonderwaffe schultern bzw. wieder ziehen; im Klosterhof die nächste Waffe |
-| `R` · `1` `2` `3` | nur im Klosterhof: nachladen · gleich zu dieser Waffe greifen |
+| `Tab` (oder `R`, `X`, Mausrad) | Sonderwaffe schultern bzw. wieder ziehen (nicht im Klosterhof) |
+| `R` | im Klosterhof: nachladen |
 | `1` `2` `3` / Maus + Klick | Segen wählen |
 | `P` / `Esc` | Pause |
 | `A` `D` / `←` `→` / Klick auf `<` `>` | Arena wählen (im Titel und nach dem Tod); im Turmsturm die Etage, auf der man beginnt |
@@ -130,7 +130,7 @@ holt, wählt wie nach einem Fürsten einen von dreien. So kommt man auch
 zwischen den Blutmonden zu Segen. Jeder weitere kostet mehr, und auf den
 härteren Stufen ist die Schale von vornherein tiefer.
 
-*Der Klosterhof ist zur Probe schon anders bewaffnet, siehe [Neue Waffen](#neue-waffen-probe-im-klosterhof). Was hier über MG, Uzis,
+*Der Klosterhof ist zur Probe schon anders bewaffnet, siehe [Das Relikt](#das-relikt-probe-im-klosterhof). Was hier über MG, Uzis,
 Rotglut und Sonderwaffen steht, gilt für die acht anderen Arenen.*
 
 **Die Waffe wächst mit:** Mit dem Rausch steigt nicht nur die Feuerrate.
@@ -399,51 +399,31 @@ diese eine Welle und steht so lange neben der Wellenanzeige. Auf Welle 12,
 | Kernregen (ab Welle 6) | die Brut lässt Munitionskerne fallen |
 | Gezeichnete (ab Welle 6) | jedes dritte Monster trägt ein Mal |
 
-### Neue Waffen (Probe im Klosterhof)
+### Das Relikt (Probe im Klosterhof)
 
-Im Klosterhof trägt man statt MG, Uzis und Sonderwaffen die drei gezeichneten Waffen des [Turmsturms](#turmsturm-testmodus), mit
-Magazin, Hülsen und Nachladen – aber mit Rausch, Munitionskernen und Entladung. Überzeugt das, bekommen es alle Arenen; der Plan
-steht in [`docs/waffensystem.md`](docs/waffensystem.md). Zum Vergleichen schalten `?waffen=neu` und `?waffen=alt` in jeder Arena um.
+Im Klosterhof trägt man statt MG, Uzis und Sonderwaffen eine einzige, eigene Waffe, die mit einem wächst. Überzeugt das, bekommen
+es alle Arenen; Plan und Zahlen stehen in [`docs/waffensystem.md`](docs/waffensystem.md). Zum Vergleichen schalten `?waffen=neu` und
+`?waffen=alt` in jeder Arena um.
 
-| Waffe | woher | wozu |
+- **Kills lassen sie wachsen**, von I über II nach III. Die Rosette am Ende der Waffe zeigt den Weg: Sind alle acht Blätter hell, wächst
+  sie. Sie schießt dann anders, nicht nur härter.
+- **Kerne formen sie um.** Nach jeder Welle kreisen zwei über dem Altar (die ersten beiden schon in Welle 1), einen darf man nehmen. Er
+  bleibt, bis man ihn tauscht; derselbe noch einmal macht ihn stärker. Wer keinen will, bekommt volle Magazine.
+- **Segen bauen sie aus.** Einer der drei passt immer zu ihr. Zu jedem Kern gehört einer, der ihn vollendet. Der `ZWILLING` legt eine
+  zweite in die linke Hand, für den Rest der Partie.
+- **Magazin und Vorrat** begrenzen sie. Die Ampullen im Magazin sind die Schüsse; neue lassen Gegner fallen. Ist alles leer, sammelt sie
+  sich langsam selbst ein halbes Magazin. Solange man lädt, kühlt der Rausch nicht ab.
+- **Der Rausch** (`HEISS` x2, `GLÜHEND!` x4, `ÜBERLADEN!!` x6) lässt sie schneller schießen und laden. Ab x4 ist die Entladung bereit.
+
+| Kern | Schuss | mit diesem Segen vollendet |
 | --- | --- | --- |
-| `ADLER .50` | von Anfang an, Munition endlos | auf jede Entfernung; zwei Schüsse fällen einen Ghul |
-| `KEILER 12` | liegt ab Welle 2 in einer Lichtsäule bereit | räumt den Nahbereich, wirft zurück |
-| `WESPE 9` | liegt ab Welle 4 bereit | Dauerfeuer für Gruppen und Brocken |
+| `BLITZ` | springt von Gegner zu Gegner | `LANGER ATEM`: Dauerstrahl |
+| `SPRENG` | langsam, aber jeder Schuss explodiert | `SCHWERES KALIBER`: Mörser |
+| `PLASMA` | Dauerfeuer, das Schilde bricht | `ZWILLING`: Doppelplasma, aus zwei Waffen wird eine schnelle |
+| `SÄGE` | Blätter, die alles durchschlagen und abprallen | `BLUTDURST`: Blutsäge, die heilt |
+| `BRAND` | Feuerstoß auf kurze Entfernung | `GLUTSPRUNG`: Flammenwerfer |
 
-Schrot und 9 mm lassen Gegner fallen, je nachdem, wie viel sie wiegen; wer beide Waffen hat, findet in der Lichtsäule stattdessen
-eine Schachtel. Unten in der Mitte stehen Magazin und Vorrat, darüber Rausch und Kern.
-
-**Rausch in vier Stufen.** Er gehört dem Spieler: Wer die Waffe wechselt, bleibt heiß. Beim Nachladen kühlt nichts ab, und bevor
-eine Stufe fällt, flackert die Leiste eine Sekunde – ein Kill in dieser Zeit hält sie.
-
-| Stufe | Punkte | Waffe |
-| --- | --- | --- |
-| kalt | x1 | wie sie ist |
-| `HEISS` | x2 | feuert und lädt schneller |
-| `DOPPELT!` | x4 | Adler und Wespe: eine zweite in der linken Hand, bis man abkühlt; der Adler trifft dann härter, statt viel schneller zu feuern. Der Keiler schießt doppelt und zahlt nur eine Patrone. Die Entladung ist bereit |
-| `ÜBERLADEN!!` | x6 | trifft am härtesten, lädt am schnellsten, und jede Kugel durchschlägt alles |
-
-**Jeder Kern gehört in eine bestimmte Waffe.** Er ändert, was beim Treffer geschieht, und das muss zu ihr passen:
-
-| Waffe | Kerne |
-| --- | --- |
-| `ADLER .50` | `SPRENG`: jede Kugel explodiert und bricht Schilde · `GEISTER`: wer fällt, kehrt als Geist zurück und jagt |
-| `KEILER 12` | `BRAND`: jeder Schuss ein Feuerstoß · `FROST`: vereist, was vor einem steht; noch ein Schuss, und es zersplittert |
-| `WESPE 9` | `BLITZ`: Treffer springen durch die ganze Gruppe · `SPLITTER`: jede Kugel teilt sich in drei |
-
-- Altar, Kolosse und Fürst bringen nur Kerne für Waffen, die man schon trägt. Säge und Sog kommen hier nicht vor, bis es Waffen
-  gibt, zu denen sie passen.
-- Jede Waffe behält ihren Kern, und seine Zeit läuft nur, solange man sie in der Hand hat. Man kann also vom Adler
-  mit Spreng zur Wespe mit Blitz wechseln und zurück. Was im Gürtel geladen ist, leuchtet unten in der Farbe seines Kerns.
-- Wer einen Kern für eine andere Waffe aufhebt, greift gleich zu ihr, es sei denn, in der Hand läuft noch einer.
-- Bei der Wespe zündet der Blitz mit jeder vierten Kugel, alles andere mit jedem Schuss.
-
-**Gezeichnet sind die Waffen hier doppelt so fein** wie im Turm. Zum Vergleichen: `?korn=2`.
-
-Die Wellen sind dieselben wie mit dem alten Arsenal, und die Waffen sind darauf abgestimmt: Der Autopilot braucht mit beiden gleich
-lang für eine Welle und verliert gleich viel Leben. Ohne Kern fällt darum kaum etwas mit einem Schuss, mit Spreng jeder Ghul.
-Weil ein Kern nur in eine Waffe passt, hält er hier 15 statt 10 Sekunden.
+Die Wellen sind dieselben wie mit dem alten Arsenal, und das Relikt ist darauf abgestimmt. Ohne Kern fällt darum kein Ghul mit einem Schuss.
 
 ### Wellen, Druck und Fährte
 
@@ -2073,10 +2053,9 @@ selbst: die Arenen Seelenschale, Rufserie und Vorzeichen, der Turm Alarm, Schlö
 Wohin mit etwas Neuem:
 
 - **Beute des Turms**: eine zweite Klasse neben `rules/loot.ts`; `TowerRules.reward()` ruft dann sie statt `loot.falls()`.
-- **Waffen**: eigene Klassen in `weapons/` wie `pistol.ts`, zusammengefasst in `weapons/arsenal.ts`. Turm und Klosterhof haben je
-  eines (`game.rules.arsenal`, sonst `null`); worin sie sich unterscheiden – Schaden, Abzug, Ladezeit, zweite Waffe –, gibt das
-  Regelwerk als `Terms` hinein: `PLAIN` der Turm, `weapons/rage.ts` die Gruft. Die Anzeige dazu ist `hud/belt.ts`. Die übrigen
-  Arenen führen noch das alte Arsenal (`Game.arsenal()`, `hud/arsenal.ts`).
+- **Waffen**: eigene Klassen in `weapons/` wie `pistol.ts`, zusammengefasst in `weapons/arsenal.ts`. Nur der Turm hat eines
+  (`game.rules.arsenal`, sonst `null`); die Anzeige dazu ist `hud/belt.ts`. Im Klosterhof trägt man das Relikt (`game.rules.relic`,
+  `weapons/relic.ts`, `hud/relic.ts`), in den übrigen Arenen noch das alte Arsenal (`Game.arsenal()`, `hud/arsenal.ts`).
 - **Klänge des Turms**: eine Datei je Sache in `klang/`; gespielt werden sie mit `sfx.play(klang)`, ohne `audio.ts` anzufassen.
 - **Ohne die Gruft**: Rausch und Entladung hängen an `Rules.rage`, Kerne an `Rules.cores`; im Turm sind beide `false`.
 - **Etwas, das beide Spiele verschieden machen**, bekommt einen Namen in `Rules` bzw. `Face` und dort eine Vorgabe.
@@ -2248,7 +2227,7 @@ src/
                    Anzeigen, Radar); arsenal.ts (Waffen in der Hand, Feuerrate, Entladung, Sonderwaffe, Kern);
                    dash.ts (der Schub: Leiste mit den Ladungen, Zähler am Fadenkreuz, Tempolinien);
                    notes.ts (was das Spiel sagt: Bühne, Zuruf, Ticker, Karte), lettering.ts (der Auftritt eines Titels);
-                   belt.ts (die gezeichneten Waffen, im Turm und im Klosterhof), rage.ts (Rausch und Kern dazu), darunter pistol.ts, shotgun.ts und smg.ts (je eine), hand.ts (was alle gemeinsam
+                   relic.ts (das Relikt des Klosterhofs und seine Karten am Altar), belt.ts (die Waffen des Turms), darunter pistol.ts, shotgun.ts und smg.ts (je eine), hand.ts (was alle gemeinsam
                    haben: Feuer, Rauch, Hülsen), rounds.ts (Patronen und Vorrat); kit.ts (Farben, Kästen, Zeilen, Schriftzug)
   input.ts         Tastatur, Maus, Touch, Gamepad
   touchpad.ts      Touch-Steuerung für Mobilgeräte (Stick, Zielfläche, Knöpfe)
@@ -2287,7 +2266,8 @@ src/
                    vorlage.ts: die Vorlage für neue Figuren (nicht im Spiel)
     waffen/        was der Spieler im Turm in Händen hält: bank.ts (Zeichner), fleisch.ts und hand.ts (Hände), waffe.ts
                    (Bewegungen), feuer.ts (Mündungsfeuer, Rauch, Hülse), adler.ts und adler-ablauf.ts (die Pistole),
-                   adler-doppel.ts und wespe-doppel.ts (mit einer in jeder Hand; was sie teilen: doppel.ts), munition.ts (was man aufhebt)
+                   adler-doppel.ts und wespe-doppel.ts (mit einer in jeder Hand; was sie teilen: doppel.ts), munition.ts (was man aufhebt);
+                   und im Klosterhof: relikt.ts (das Relikt, in Lagen), relikt-teile.ts, relikt-koepfe.ts, relikt-vorrat.ts
     tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (abtei.ts: der Klosterhof; krypta.ts und koenige.ts: die Glutkrypta; beinhaus.ts und ossuar.ts: das Beinhaus; turm.ts, verwaltung.ts, forum.ts, erdgeschoss.ts: der Büroturm),
                    Geteiltes in common.ts, die Kachelnummern in ids.ts
   gfx/             Renderer, Shader, Atlas; stains.ts (bringt, was an den Flächen klebt, zur Grafikkarte)
@@ -2320,8 +2300,8 @@ src/
                    als game.gun, game.arms …): gun.ts (MG und Uzis: Abzug, Schuss, Auto-Feuer),
                    arms.ts (Sonderwaffen: Auslegen, Aufnehmen, Flinte, Kettensäge), missiles.ts
                    (Granaten, Plasmabolzen, Raketen), discharge.ts (Entladung und Schockwelle);
-                   im Turm und im Klosterhof arsenal.ts (alles zusammen, und wie es sich unterscheidet), rage.ts (was der Rausch
-                   daraus macht), shot.ts (ein Schuss: Kern und Kernkraft, die alle seine Kugeln teilen), pistol.ts, shotgun.ts und smg.ts (je eine Waffe), piece.ts (eine in einer Hand, wenn es zwei gibt), belt.ts (welche in der Hand liegt, Wechsel), charges.ts (welcher Kern in welche Waffe gehört, und was in den übrigen steckt), blow.ts
+                   im Klosterhof relic.ts (das Relikt: Stufen, Kerne, Magazin, Schuss);
+                   im Turm arsenal.ts (alles zusammen), shot.ts (ein Schuss: Kern und Kernkraft, die alle seine Kugeln teilen), pistol.ts, shotgun.ts und smg.ts (je eine Waffe), piece.ts (eine in einer Hand, wenn es zwei gibt), belt.ts (welche in der Hand liegt, Wechsel), blow.ts
                    (Zuschlagen), ammo.ts (Vorrat, was Gegner fallen lassen, was am Boden liegt) und casings.ts (leere
                    Hülsen und Magazine, in der Luft und am Boden)
                    flare.ts (das Mündungslicht der Arenen)
@@ -2750,11 +2730,9 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
 - `&waffe=rocket` – nur noch diese Sonderwaffe (`shotgun`, `chainsaw`,
   `launcher`, `plasma`, `rocket`); mit `?bot` und `?zoo` ist sie gleich in der
   Hand. `&waffe=aus`: es kommen keine Sonderwaffen
-- `?waffen=neu` – in jeder Arena die [neuen Waffen](#neue-waffen-probe-im-klosterhof), `?waffen=alt` in keiner; ohne den Schalter hat sie
-  nur der Klosterhof. `&flinte` und `&mp` gelten auch dort, `&waffe=` nur mit dem alten Arsenal; `&kern=` gibt die Waffe
-  gleich mit, in die er gehört (`saw` und `pull` haben keine). `&korn=2` zeigt die Waffen so grob wie im Turm
-- `?entwurf=eins` – zum Ansehen: die neue Basiswaffe (noch ohne eigene Regeln, geschossen wird mit der alten) liegt in der Hand;
-  `eins`, `zwei`, `drei`, `zwilling`, `blitz`, `spreng`, `plasma`, `saege`, ohne Namen alle reihum. Am besten mit `&waffen=alt`
+- `?waffen=neu` – in jeder Arena [das Relikt](#das-relikt-probe-im-klosterhof), `?waffen=alt` in keiner; ohne den Schalter hat es nur der
+  Klosterhof. Ausprobieren lässt es sich auch ohne Bot: `&wuchs=3` (so weit gewachsen), `&kern=arc` (`arc`, `blast`, `plasma`, `saw`,
+  `burn`) und `&perk=twin,calm`. `&waffe=` gilt nur mit dem alten Arsenal
 - `?zoo` – stellt alle Monster und jede Beute nebeneinander auf (`?zoo=neu`: Häscher, Schemen,
   Unke, Glöckner, der Marodeur mit seinen beiden Flaschenteufeln und der Langfinger; `?zoo=grauen`: Wiedergänger – einer
   davon als Haufen Gebein –, Alb (enttarnt), Basilisk, Klageweib und Schinder; `?zoo=wichte`: ein

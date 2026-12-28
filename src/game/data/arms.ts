@@ -27,13 +27,13 @@ export interface Stage {
 }
 export const CRYPT_STAGES: readonly Stage[] = LEVEL_AT.map((at, i) => ({ level: i + 1, at, name: LEVEL_NAMES[i + 1], col: LEVEL_COLORS[i + 1] }));
 /**
- * Mit den gezeichneten Waffen (weapons/arsenal.ts) sind es vier: kalt, heiß, doppelt, überladen. `level` überspringt dabei, was
- * wegfällt – so gelten TWIN_LEVEL, HOT_LEVEL und die Entladung für beide. Was jede Stufe tut, steht in weapons/rage.ts.
+ * Mit dem Relikt (weapons/relic.ts) sind es vier: kalt, heiß, glühend, überladen. `level` überspringt dabei, was wegfällt – so gilt
+ * die Entladung für beide. Sie machen es nur schneller.
  */
-export const STAGES: readonly Stage[] = [
+export const RELIC_STAGES: readonly Stage[] = [
   { level: 1, at: 0, name: '', col: [1, 0.85, 0.45] },
   { level: 2, at: 0.12, name: 'HEISS', col: [1, 0.72, 0.22] },
-  { level: 4, at: 0.28, name: 'DOPPELT!', col: [1, 0.94, 0.74] },
+  { level: 4, at: 0.28, name: 'GLÜHEND!', col: [1, 0.94, 0.74] },
   { level: 6, at: 0.8, name: 'ÜBERLADEN!!', col: [0.7, 0.4, 1] },
 ];
 /** Die Stufe zu dieser Hitze */
@@ -68,7 +68,7 @@ export const WEAPON_KINDS = Object.keys(WEAPONS) as WeaponKind[];
 
 // ---------------------------------------------------------------- Munitionskerne
 
-export type CoreKind = 'split' | 'arc' | 'burn' | 'frost' | 'blast' | 'ghost' | 'saw' | 'pull';
+export type CoreKind = 'split' | 'arc' | 'burn' | 'frost' | 'blast' | 'ghost' | 'saw' | 'pull' | 'plasma';
 /**
  * Laden die Waffe für kurze Zeit mit anderer Munition – jeder Kern macht aus ihr eine andere Waffe.
  * `desc`: der Rat, der beim ersten Aufsammeln eingeblendet wird. `from`: ab dieser Welle kommt er vor.
@@ -92,5 +92,7 @@ export const CORES: Record<CoreKind, { name: string; desc: string; col: RGB; fro
   saw: { name: 'SÄGE', desc: 'SÄGEBLÄTTER DURCHSCHLAGEN ALLES UND PRALLEN AB', col: [1, 0.22, 0.26], from: 3, rate: 0.4, nova: 'SÄGENKRANZ' },
   // reißt einen Schlund auf, der die Brut zusammenzieht und zermalmt
   pull: { name: 'SOG', desc: 'EIN SCHLUND, DER DIE BRUT ZU SICH ZIEHT', col: [0.66, 0.42, 1], from: 3, rate: 0.36, nova: 'MAHLSTROM' },
+  // nur im Relikt: schnelle Bolzen (weapons/relic.ts)
+  plasma: { name: 'PLASMA', desc: 'DAUERFEUER, DAS SCHILDE BRICHT', col: [1, 0.36, 0.9], from: Infinity, rate: 1, nova: 'PLASMASTURM' },
 };
 export const CORE_KINDS = Object.keys(CORES) as CoreKind[];

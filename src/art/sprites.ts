@@ -139,6 +139,8 @@ const PERK_ICONS: Record<string, string[]> = {
   axe: ['.X...XX..', 'XX.XXXX..', 'XXXXXXXX.', 'XXXXXXXX.', 'XX.XXXX..', '.X...XX..', '.....XX..', '.....XX..', '.....XX..'],
   // ein Herz, und ringsum springt es über
   feast: ['X..X.X..X', '.........', '..XX.XX..', 'X.XXXXX.X', '..XXXXX..', 'X..XXX..X', '....X....', '.........', 'X..X.X..X'],
+  // zwei Läufe, die sich treffen
+  twin: ['...X.X...', '..XX.XX..', '..XX.XX..', '.XX...XX.', '.XX...XX.', 'XXX...XXX', 'XX.....XX', 'XXX...XXX', '.X.....X.'],
 };
 
 /** Male der Gezeichneten (9x9, schweben über dem Kopf und werden in der Farbe des Mals eingefärbt). */
@@ -173,6 +175,20 @@ function bubble(): Pix {
 function icon(rows: string[]): Pix {
   const p = new Pix(rows[0].length, rows.length);
   p.stamp(0, 0, rows, { X: WHITE });
+  return p;
+}
+
+/** Klammer für drei Ampullen: Kappen unten, dazwischen zwei Bänder */
+function clip(): Pix {
+  const p = new Pix(11, 13);
+  const [hell, mitte, dunkel] = ['#ffd98a', '#c98a34', '#6b4218'].map(hex);
+  for (const y of [5, 10]) {
+    p.rect(1, y, 9, 1, hell);
+    p.rect(1, y + 1, 9, 1, mitte);
+    p.rect(9, y, 1, 2, dunkel);
+  }
+  for (const x of [1, 4, 7]) p.rect(x, 12, 2, 1, dunkel);
+  p.outline(OUT);
   return p;
 }
 
@@ -371,6 +387,7 @@ export const CORE_COLORS: Record<string, [string, string, string]> = {
   ghost: ['#5dff7e', '#d2ffd9', '#06260e'],
   saw: ['#ff3a44', '#ffc2c6', '#30060a'],
   pull: ['#a86bff', '#e3cfff', '#160630'],
+  plasma: ['#ff5be6', '#ffd2f8', '#300628'],
 };
 
 /** Liegt (dx, dy) auf einem Sägeblatt mit Radius r und n schrägen Zähnen der Höhe `tooth`? */
@@ -412,6 +429,8 @@ const CORE_SYMBOLS: Record<string, string[]> = {
     const ph = (Math.atan2(dy, dx) - d * 0.8) / Math.PI;
     return d <= 4.4 && ph - Math.floor(ph) < 0.44 ? 'X' : '.';
   }),
+  // zwei Bolzen hintereinander
+  plasma: ['......XX.', '.....XOOX', '.X...XOOX', '..X...XX.', '...X.....', '.XX...X..', 'XOOX...X.', 'XOOX.....', '.XX......'],
 };
 
 /** Munitionskern: Glaskugel mit leuchtendem Symbol. */
@@ -471,17 +490,17 @@ function grenade(frame: number): Pix {
 }
 
 /** Plasmabolzen: ein gleißender Tropfen. */
-function plasmaBolt(frame: number): Pix {
+function plasmaBolt(frame: number, [rim, mid, heart] = ['#1fae92', '#3dffd0', '#eafffa']): Pix {
   const p = new Pix(11, 11);
-  p.disc(5.5, 5.5, frame ? 4.6 : 4.1, frame ? 4.1 : 4.6, emi('#1fae92'));
-  p.disc(5.5, 5.5, 3.2, 3.2, emi('#3dffd0'));
-  p.disc(5.5, 5.5, 1.9, 1.9, emi('#eafffa'));
+  p.disc(5.5, 5.5, frame ? 4.6 : 4.1, frame ? 4.1 : 4.6, emi(rim));
+  p.disc(5.5, 5.5, 3.2, 3.2, emi(mid));
+  p.disc(5.5, 5.5, 1.9, 1.9, emi(heart));
   if (frame) {
-    p.set(1, 1, emi('#3dffd0'));
-    p.set(9, 9, emi('#3dffd0'));
+    p.set(1, 1, emi(mid));
+    p.set(9, 9, emi(mid));
   } else {
-    p.set(9, 1, emi('#3dffd0'));
-    p.set(1, 9, emi('#3dffd0'));
+    p.set(9, 1, emi(mid));
+    p.set(1, 9, emi(mid));
   }
   return p;
 }
@@ -964,6 +983,8 @@ const FLASH_STYLES: Record<string, FlashStyle> = {
   saw: { pal: [E.white, emi('#ffc2c6'), emi('#ff3a44')], spikes: 4, sharp: 2.2, base: 0.2, min: 0.85 },
   // fast rund, mit kurzen Zacken
   pull: { pal: [emi('#f4eaff'), emi('#c9a2ff'), emi('#7a3df0')], spikes: 12, sharp: 0.6, base: 0.36, min: 0.3 },
+  // ein Kreuz aus vier kurzen, dicken Zungen
+  plasma: { pal: [E.white, emi('#ffb8f4'), emi('#e02fc6')], spikes: 4, sharp: 1.1, base: 0.32, min: 0.6 },
 };
 
 function muzzleFlash(seed: number, style: FlashStyle = FLASH_STYLES.mg): Pix {
@@ -1143,6 +1164,9 @@ export function buildSprites(): Record<string, Pix> {
   s.volt1 = orb(1, emi('#c98a1c'), E.yellow);
   s.heart = heart();
   s.over = over();
+  // Ampullen für das Relikt: drei in einer Klammer aus Messing; das Glas ist ein eigenes Bild und bekommt die Farbe des Kerns
+  s.vials = clip();
+  s.vials_glass = icon(['.X..X..X.', '.X..X..X.', 'XX.XX.XX.', 'XX.XX.XX.', '.........', '.........', 'XX.XX.XX.', 'XX.XX.XX.', 'XX.XX.XX.', '.........', '.........']);
   s.ward = ward();
   for (let f = 0; f < 2; f++) {
     s['frost' + f] = frost(f);
@@ -1204,6 +1228,7 @@ export function buildSprites(): Record<string, Pix> {
   for (let f = 0; f < 2; f++) {
     s['nade' + f] = grenade(f);
     s['bolt' + f] = plasmaBolt(f);
+    s['boltp' + f] = plasmaBolt(f, ['#a01c8c', '#ff5be6', '#ffeafc']);
     s['rkt' + f] = rocketBack(f);
   }
   // was die Kerne verschießen: Sägeblätter und Geister
@@ -1227,6 +1252,9 @@ export function buildSprites(): Record<string, Pix> {
   s.mouse = mouseIcon();
   s.lock = lockIcon();
   for (const k of Object.keys(PERK_ICONS)) s['perk_' + k] = icon(PERK_ICONS[k]);
+  // ... und die der Kerne ohne ihre Kugel, für die Karten am Altar
+  for (const k of ['arc', 'blast', 'plasma', 'saw', 'burn']) s['corn_' + k] = icon(CORE_SYMBOLS[k].map((row) => row.replace(/O/g, 'X')));
+  s.corn_vial = icon(['.X..X..X.', '.X..X..X.', 'XX.XX.XX.', 'XX.XX.XX.', 'XXXXXXXXX', 'XX.XX.XX.', 'XX.XX.XX.', 'XXXXXXXXX', '.X..X..X.']);
   // Symbol des Sprungs
   s.dashicon = icon(['X..X...', 'XX.XX..', '.XX.XX.', '..XX.XX', '.XX.XX.', 'XX.XX..', 'X..X...']);
   // Taschenlampe: Kopf links, Griff rechts

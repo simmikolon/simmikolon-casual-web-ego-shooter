@@ -18,9 +18,9 @@ npm run waffe -- szene --doppel                 # ... mit einer Pistole in jeder
 Daran sind frühere Fassungen gescheitert. Sie gelten für jede Waffe.
 
 **Gleiche Pixel wie der Rest.** Ein Punkt der Zeichnung ist im Spiel `korn` Bildpunkte breit: im Turm zwei, so grob wie ein Gegner,
-der vor einem steht, im Klosterhof einer, so fein wie Schrift und Anzeige (`GRAIN` in `hud/belt.ts`; welches bleibt, entscheidet
-die Probe in [`waffensystem.md`](waffensystem.md)). Waffe, Hände, Mündungsfeuer, Rauch und Hülsen haben alle dasselbe Korn, und
-Abstände rasten darauf ein (`grid` in `hud/hand.ts`). Jede Waffe wird in beiden gezeichnet: beide ansehen. Fein gezeichnet wirkt eine Waffe wie ein Modell, das vor dem Spiel
+der vor einem steht, beim Relikt der Arenen einer, so fein wie Schrift und Anzeige (es steht in [`waffensystem.md`](waffensystem.md);
+diese Anleitung gilt den Waffen des Turms). Waffe, Hände, Mündungsfeuer, Rauch und Hülsen haben alle dasselbe Korn, und
+Abstände rasten darauf ein (`grid` in `hud/hand.ts`). Fein gezeichnet wirkt eine Waffe wie ein Modell, das vor dem Spiel
 klebt – egal, wie schön sie für sich aussieht. Deshalb: eine ebene Fläche hat genau einen Ton. Keine Verläufe, keine
 Spiegelungen, keine Schrift, keine Muster unter zwei Punkten. Einzelheiten sind Linien von einem Punkt Breite (`strich`).
 

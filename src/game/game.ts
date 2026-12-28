@@ -306,7 +306,7 @@ export class Game {
   revives = 0;
 
   // Segen
-  perks: Record<PerkId, number> = { vamp: 0, heart: 0, calm: 0, core: 0, swift: 0, echo: 0, thorn: 0, heavy: 0, ward: 0, greed: 0, phoenix: 0, magnet: 0, ember: 0, skin: 0, rob: 0, chill: 0, double: 0, ram: 0, boom: 0, domino: 0, flow: 0, axe: 0, feast: 0 };
+  perks: Record<PerkId, number> = { vamp: 0, heart: 0, calm: 0, core: 0, swift: 0, echo: 0, thorn: 0, heavy: 0, ward: 0, greed: 0, phoenix: 0, magnet: 0, ember: 0, skin: 0, rob: 0, chill: 0, double: 0, ram: 0, boom: 0, domino: 0, flow: 0, axe: 0, feast: 0, twin: 0 };
   /** in der Reihenfolge, in der sie gewählt wurden (jede Art einmal) */
   perkList: PerkId[] = [];
   /** drei Segen zur Wahl – solange das gesetzt ist, hält die Hauptschleife das Spiel an */
@@ -1193,9 +1193,8 @@ export class Game {
       this.multiLv = Math.max(this.multiLv, mul);
       // Blutdurst: ein Kill heilt – aber nicht öfter als einmal (zweite Stufe: zweimal) je Sekunde
       if (this.perks.vamp && this.vampCool <= 0 && this.hp < this.maxHp) {
-        this.hp = Math.min(this.maxHp, this.hp + 1);
+        this.heal(1);
         this.vampCool = ((1 + VAMP_COOL_WAVE * this.wave) * this.drought) / this.perks.vamp;
-        this.healFlash = 1;
       }
       // Kills durch die Entladung heizen nur halb so stark auf – sie soll etwas kosten
       this.addHeat((this.discharge.killMul ? d.heat * 0.5 : d.heat) * (elite ? 2 : 1) * (this.mutator === 'hunt' ? 2 : 1));
@@ -1270,10 +1269,14 @@ export class Game {
       [pool[i], pool[j]] = [pool[j], pool[i]];
     }
     this.choice = pool.length > 0 ? pool.slice(0, 3) : null;
+    // einer passt immer zu dem, was der Spieler in Händen hält – wo das die Regeln wissen
+    const fit = this.rules.fitting(pool);
+    if (this.choice && fit && !this.choice.includes(fit)) this.choice[Math.floor(Math.random() * this.choice.length)] = fit;
     // einer davon gehört immer zum Schub, solange dort noch einer offen ist – an welcher Stelle, ist Zufall
     if (this.choice && !this.choice.some((id) => PERKS[id].dash)) {
       const more = pool.find((id) => PERKS[id].dash);
-      if (more) this.choice[Math.floor(Math.random() * this.choice.length)] = more;
+      const spots = this.choice.flatMap((id, i) => (id === fit ? [] : [i]));
+      if (more && spots.length) this.choice[spots[Math.floor(Math.random() * spots.length)]] = more;
     }
   }
 
@@ -1324,6 +1327,13 @@ export class Game {
     }
   }
 
+  /** Was der Spieler tut, heilt ihn (Blutdurst, die Blutsäge) */
+  heal(n: number): void {
+    if (this.dead || this.hp >= this.maxHp) return;
+    this.hp = Math.min(this.maxHp, this.hp + n);
+    this.healFlash = 1;
+  }
+
   // ---------------------------------------------------------------- Beute
 
   /** Legt ein Pickup auf den Boden. */
@@ -1370,7 +1380,6 @@ export class Game {
   altarCore(): { name: string; col: RGB } {
     // der alte Kern lädt ab jetzt nicht mehr nach und läuft aus – der neue wartet
     this.coreRefill = false;
-    this.rules.arsenal?.charges.fade();
     const al = this.altar;
     this.pickups = this.pickups.filter((p) => !(p.orbit && p.kind === 'core'));
     const kind = this.nextCore();
@@ -1411,14 +1420,14 @@ export class Game {
     this.loadCore(kind, this.x, this.z);
   }
 
-  private loadCore(kind: CoreKind, x: number, z: number): void {
+  /** Ein Kern kommt in die Waffe: aufgehoben – oder am Altar gewählt */
+  loadCore(kind: CoreKind, x: number, z: number): void {
     const c = CORES[kind];
     const words = this.rules.coreWords(kind);
-    if (this.rules.loads(kind)) {
-      this.core = kind;
-      this.coreT = this.coreMax;
-      this.coreRefill = true;
-    }
+    this.rules.loads(kind);
+    this.core = kind;
+    this.coreT = this.coreMax;
+    this.coreRefill = true;
     this.corePicks++;
     this.coreLog[kind] = (this.coreLog[kind] ?? 0) + 1;
     let told = false;
@@ -1623,6 +1632,11 @@ export class Game {
         p.z = al.z + Math.sin(a) * 0.72;
         p.y = alY + ALTAR_Y + (boon ? 0.3 : 0) + Math.sin(p.t * 2.3) * 0.05;
         if (!this.dead && Math.hypot(this.x - al.x, this.z - al.z) < ALTAR_REACH) {
+          // (für das Relikt kreisen dort zwei: die fliegen nicht, da wird gewählt)
+          if (p.kind === 'core' && this.rules.relic) {
+            this.rules.relic.open();
+            continue;
+          }
           p.orbit = false;
           p.homing = true;
           p.ttl = 8;
@@ -1658,6 +1672,9 @@ export class Game {
           this.sfx.pickup(false);
         } else if (p.kind === 'core') {
           this.loadCore(p.core, p.x, p.z);
+        } else if (p.kind === 'vial') {
+          this.rules.relic?.take(p.mags ?? 1);
+          this.parts.burst(p.x, this.y + 0.5, p.z, 8, CORES[p.core].col, 2, 0.4, 0.045, 2);
         } else if (p.kind === 'arm') {
           this.arms.take(p.arm ?? 'shotgun', p.x, p.z);
         } else if (p.kind === 'boon') {

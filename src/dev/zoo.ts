@@ -84,7 +84,7 @@ export function fillZoo(g: Game): void {
     g.drop('ward', s.x - 2, s.z - 1.5);
     g.drop('life', s.x, s.z - 1.5);
     g.drop('frost', s.x + 2, s.z - 1.5);
-    CORE_KINDS.forEach((k, i) => g.drop('core', s.x - 2.8 + i * 0.8, s.z - 2.4, k));
+    CORE_KINDS.filter((k) => k !== 'plasma' || g.rules.relic).forEach((k, i) => g.drop('core', s.x - 2.8 + i * 0.8, s.z - 2.4, k));
   }
   // ?zoo=lord: dazu der Fürst, ein Stück dahinter; ?zoo=male: jedes Monster trägt ein anderes Mal
   if (params.get('zoo') === 'lord') g.lord.appear();

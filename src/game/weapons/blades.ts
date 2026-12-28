@@ -6,7 +6,7 @@ import type { Blade } from '../entities';
 import type { Game } from '../game';
 import type { LightSet, Renderer } from '../../gfx/renderer';
 import { clamp, rand } from '../../core/util';
-import { SPARK, WHITE } from '../common';
+import { S_DYING, SPARK, WHITE } from '../common';
 import { CORES } from '../data/arms';
 import { TANK_HP } from '../mechanics/lab';
 
@@ -28,8 +28,8 @@ export class Blades {
 
   constructor(private readonly g: Game) {}
 
-  /** Säge-Kern: wirft ein Sägeblatt in Richtung a. lat = seitlicher Versatz der feuernden Waffe. */
-  throw(a: number, lat = 0): void {
+  /** Säge-Kern: wirft ein Sägeblatt in Richtung a. lat = seitlicher Versatz der feuernden Waffe; spec: was an ihm anders ist (das Relikt). */
+  throw(a: number, lat = 0, spec?: Pick<Blade, 'dmg' | 'cuts' | 'bounces' | 'heal'>): void {
     const g = this.g;
     const dx = Math.cos(a),
       dz = Math.sin(a);
@@ -41,7 +41,7 @@ export class Blades {
       x = g.x;
       z = g.z;
     }
-    this.list.push({ x, y, z, vx: dx * SAW_SPEED, vz: dz * SAW_SPEED, t: 0, life: SAW_LIFE, bounces: SAW_BOUNCES, cuts: SAW_CUTS, dmg: SAW_DMG + g.perks.heavy, hits: new Map(), seed: Math.random() * 6.283 });
+    this.list.push({ x, y, z, vx: dx * SAW_SPEED, vz: dz * SAW_SPEED, t: 0, life: SAW_LIFE, bounces: SAW_BOUNCES, cuts: SAW_CUTS, dmg: SAW_DMG + g.perks.heavy, heal: 0, hits: new Map(), seed: Math.random() * 6.283, ...spec });
   }
 
   /** Einmal je Bild. */
@@ -90,6 +90,7 @@ export class Blades {
           if (last !== undefined && b.t - last < SAW_REHIT) continue;
           b.hits.set(e, b.t);
           g.damage(e, b.dmg, (b.vx / l) * 0.45, (b.vz / l) * 0.45, b.x, b.y, b.z, true);
+          if (b.heal && e.state === S_DYING) g.heal(b.heal);
           // nach dem letzten Schnitt zerspringt es
           if (--b.cuts <= 0) {
             b.life = b.t;

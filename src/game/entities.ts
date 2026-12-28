@@ -235,7 +235,7 @@ export interface Hook {
  * Beute: Herz, Overdrive und Munitionskern – dazu die Kraftgaben Schutzsiegel (`ward`) und
  * Raureif (`frost`), das Lebenslicht (`life`) und der Segen, der über dem Altar wartet (`boon`).
  */
-export type PickupKind = 'heart' | 'over' | 'core' | 'ward' | 'frost' | 'life' | 'boon' | 'arm';
+export type PickupKind = 'heart' | 'over' | 'core' | 'ward' | 'frost' | 'life' | 'boon' | 'arm' | 'vial';
 export interface Pickup {
   x: number;
   y: number;
@@ -244,6 +244,8 @@ export interface Pickup {
   core: CoreKind;
   /** bei `arm`: welche Sonderwaffe hier liegt */
   arm?: WeaponKind;
+  /** bei `vial`: so viele Magazine für das Relikt */
+  mags?: number;
   /** Alter (für die Animation) */
   t: number;
   /** Restlebenszeit */
@@ -390,6 +392,8 @@ export interface Blade {
   /** so viele Schnitte hält es noch aus */
   cuts: number;
   dmg: number;
+  /** so viel heilt es den Spieler, wenn unter ihm einer fällt */
+  heal: number;
   /** wen es wann zuletzt getroffen hat */
   hits: Map<Enemy, number>;
   seed: number;
@@ -470,6 +474,9 @@ export interface Missile {
   /** das Monster, in das es eingeschlagen ist */
   hit: Enemy | null;
   seed: number;
+  /** Bolzen aus dem Relikt: sein Schaden und seine Farbe (sonst die des Plasmawerfers) */
+  dmg?: number;
+  col?: RGB;
 }
 
 /** Getier, das mit dem Kampf nichts zu tun hat: ein Pinguin */

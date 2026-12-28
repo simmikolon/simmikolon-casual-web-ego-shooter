@@ -1,20 +1,20 @@
 // Das Gesicht der Arenen: NEONGRUFT, Arenen zur Wahl, Segen, Seelenschale, Fürst, Rufserie, Pakt – und auf dem Radar die
 // Brutpforten. Was die Arenen im Ablauf ausmacht, steht in game/rules/arena.ts.
-import { vorrat } from '../art/waffen/vorrat';
 import { CANDLE, SOUL } from '../game/common';
 import { CORES, HOT_LEVEL, TWIN_LEVEL, WEAPONS } from '../game/data/arms';
 import { ARENAS } from '../game/arenas';
 import { GOLD } from '../game/data/enemies';
 import { PACTS } from '../game/data/pacts';
+import { PERKS } from '../game/data/perks';
 import { CALL_HOLD, CALL_LEAD } from '../game/data/waves';
 import { RIFT } from '../game/ai/rifts';
 import { arenaOf } from '../game/rules';
+import { MOON } from '../game/weapons/relic';
 import type { RGB } from '../gfx/renderer';
+import type { Ui } from '../hud';
 import { drawArsenal, drawHands } from './arsenal';
-import * as belt from './belt';
-import { drawEntwurf } from './entwurf';
 import type { Face, Frame } from './face';
-import { drawRage } from './rage';
+import { drawRelic, drawRelicPanel, radarVials } from './relic';
 import { BLOOD, CYAN, DIM, INK, inked, LAV, mmss, PINK, radarSpot, YELLOW } from './kit';
 
 const at = { x: 0, y: 0 };
@@ -39,6 +39,22 @@ function bossBar({ r, g, ui, W, cx }: Frame, y: number): void {
   hud.fill(fx0 + Math.round(fw * 0.4), y, 1, 4, raging ? INK : LAV);
 }
 
+/** Kniffe dort, wo man das Relikt trägt – und wo noch das alte Arsenal */
+const RELIC_TIPS = (ui: Ui): [string, RGB][] => [
+  ['DEIN RELIKT WÄCHST MIT DIR: KILLS FÜLLEN SEINE ROSETTE', MOON],
+  ['NACH JEDER WELLE ZWEI KERNE AM ALTAR - EINER FORMT DEIN RELIKT', CORES.arc.col],
+  ['DERSELBE KERN NOCH EINMAL MACHT IHN STÄRKER', CORES.plasma.col],
+  ['JEDEN KERN VOLLENDET EIN SEGEN: SPRENG WIRD MIT SCHWEREM KALIBER ZUM MÖRSER', CORES.blast.col],
+  ['DER ZWILLING LEGT EINE ZWEITE IN DEINE LINKE HAND', PERKS.twin.col],
+  [ui.touch || ui.pad ? 'LEERES MAGAZIN? ES LÄDT VON SELBST - AMPULLEN LASSEN DIE TOTEN FALLEN' : 'R LÄDT NACH - AMPULLEN LASSEN DIE TOTEN FALLEN', LAV],
+];
+const OLD_TIPS = (ui: Ui): [string, RGB][] => [
+  ['KILLS HEIZEN AUF: x' + TWIN_LEVEL + ' DOPPEL-UZIS - x' + HOT_LEVEL + ' ROTGLUT', PINK],
+  ['KERN VOM ALTAR HOLEN - KILLS LADEN IHN NACH', CORES.arc.col],
+  ['ACHT KERNE - JEDER FÄRBT AUCH DIE ENTLADUNG', CORES.pull.col],
+  [ui.touch ? 'FLINTE, SÄGE, RAKETEN: SONDERWAFFEN LIEGEN BEREIT' : 'SONDERWAFFEN LIEGEN BEREIT - ' + (ui.pad ? 'STICK-KLICK' : 'TAB') + ' WECHSELT', WEAPONS.shotgun.col],
+];
+
 export const ARENA_FACE: Face = {
   name: 'ARENEN',
   col: CYAN,
@@ -51,12 +67,7 @@ export const ARENA_FACE: Face = {
   motto: 'ÜBERLEBE. BIS ZUM LETZTEN FÜRSTEN.',
   plate: false,
   tips: (ui) => [
-    [ARENAS[ui.sel]?.belt ? 'KILLS HEIZEN AUF: SCHNELLER, DOPPELT, DURCH ALLES HINDURCH' : 'KILLS HEIZEN AUF: x' + TWIN_LEVEL + ' DOPPEL-UZIS - x' + HOT_LEVEL + ' ROTGLUT', PINK],
-    ['KERN VOM ALTAR HOLEN - KILLS LADEN IHN NACH', CORES.arc.col],
-    ['ACHT KERNE - JEDER FÄRBT AUCH DIE ENTLADUNG', CORES.pull.col],
-    ARENAS[ui.sel]?.belt
-      ? ['KEILER UND WESPE LIEGEN BEREIT - ' + (ui.touch ? 'ANZEIGE ANTIPPEN' : (ui.pad ? 'STICK-KLICK' : 'TAB') + ' WECHSELT'), WEAPONS.shotgun.col]
-      : [ui.touch ? 'FLINTE, SÄGE, RAKETEN: SONDERWAFFEN LIEGEN BEREIT' : 'SONDERWAFFEN LIEGEN BEREIT - ' + (ui.pad ? 'STICK-KLICK' : 'TAB') + ' WECHSELT', WEAPONS.shotgun.col],
+    ...(ARENAS[ui.sel]?.relic ? RELIC_TIPS(ui) : OLD_TIPS(ui)),
     ['KILLS FÜLLEN DIE SEELENSCHALE: SEGEN AM ALTAR', SOUL],
     ['BLUTMOND: FÜRST STÜRZEN, SEGEN WÄHLEN', [1, 0.5, 0.45]],
     ['LEBENSLICHTER: ERST ERLISCHT DIE KERZE, DANN DU', CANDLE],
@@ -94,14 +105,8 @@ export const ARENA_FACE: Face = {
   alt: 'ENTLADUNG',
   rausch: true,
   // (noch trägt man nicht in jeder Arena dasselbe: siehe game/rules/arena.ts)
-  prepare: (ui) => ARENAS[ui.sel]?.belt && vorrat(belt.GRAIN.crypt),
-  weapon: (f) => void (drawEntwurf(f) || (f.g.rules.arsenal ? belt.drawWeapon(f) : drawHands(f))),
-  arsenal(f) {
-    if (!f.g.rules.arsenal) return drawArsenal(f);
-    belt.drawArsenal(f);
-    drawRage(f);
-  },
-  vitals: (f) => (f.g.rules.arsenal ? belt.vitals(f) : null),
+  weapon: (f) => (f.g.rules.relic ? drawRelic(f) : drawHands(f)),
+  arsenal: (f) => (f.g.rules.relic ? drawRelicPanel(f) : drawArsenal(f)),
 
   /** Seelenschale: Kills füllen sie; ist sie voll, wartet am Altar ein Segen */
   gauge({ r, g, ui }) {
@@ -176,7 +181,7 @@ export const ARENA_FACE: Face = {
    */
   radar(f, cx, cy) {
     const { r, g, ui } = f;
-    if (g.rules.arsenal) belt.radarAmmo(f, cx, cy);
+    if (g.rules.relic) radarVials(f, cx, cy);
     if (g.rules.won) {
       radarSpot(g, g.altar.x, g.altar.z, at);
       const big = Math.floor(ui.clock * 5) & 1 ? 4 : 2;

@@ -14,12 +14,13 @@ import type { Camera, LightSet, Renderer } from '../../gfx/renderer';
 import { damp } from '../../core/util';
 import { type CoreKind, CORES, CRYPT_STAGES, type Stage } from '../data/arms';
 import type { EType } from '../data/enemies';
-import { PERK_IDS, type PerkId } from '../data/perks';
+import { PERK_IDS, type PerkId, PERKS } from '../data/perks';
 import * as W from '../data/waves';
 import type { Enemy } from '../entities';
 import type { Game } from '../game';
 import type { Hint } from '../notes';
 import type { Arsenal } from '../weapons/arsenal';
+import type { Relic } from '../weapons/relic';
 import { Loot } from './loot';
 
 export interface Spot {
@@ -27,12 +28,15 @@ export interface Spot {
   z: number;
 }
 
-
 export abstract class Rules {
   /** Was Gegner fallen lassen */
   readonly loot: Loot;
-  /** Was der Spieler trägt (weapons/arsenal.ts) – null: das alte Arsenal der Gruft, MG, Uzis und Sonderwaffen (Game.arsenal) */
+  /**
+   * Was der Spieler trägt: im Turm die gezeichneten Waffen (weapons/arsenal.ts), in den ersten Arenen das Relikt
+   * (weapons/relic.ts). Ist beides null, das alte Arsenal der Gruft: MG, Uzis und Sonderwaffen (Game.arsenal).
+   */
   readonly arsenal: Arsenal | null = null;
+  readonly relic: Relic | null = null;
   /** > 0: gleich liegt eine Sonderwaffe bereit */
   protected armIn = 0;
 
@@ -77,7 +81,7 @@ export abstract class Rules {
     if (!this.cores) return;
     if (!g.coreWaiting) {
       const core = g.altarCore();
-      g.notes.tick('KERN AM ' + this.place + (this.arsenal ? ': ' + core.name : ''), core.col, 3.2);
+      g.notes.tick('KERN AM ' + this.place, core.col, 3.2);
     }
     if (n === 1 && g.wave >= W.ARM_MID_FROM) this.layArm();
   }
@@ -197,9 +201,12 @@ export abstract class Rules {
     return CORES[kind].from <= Math.max(2, this.g.wave);
   }
 
-  /** Er hat einen Kern aufgehoben. Kommt der in das, was er in der Hand hat? (false: Das Regelwerk hat ihn anderswo untergebracht.) */
-  loads(_kind: CoreKind): boolean {
-    return true;
+  /** Er hat einen Kern aufgehoben (gerufen, ehe er geladen ist) */
+  loads(_kind: CoreKind): void {}
+
+  /** Was ein Großer bei sich trägt, bleibt an dieser Stelle liegen: ein Kern */
+  trove(x: number, z: number): void {
+    this.g.drop('core', x, z, this.g.nextCore());
   }
 
   /** Wie ein Kern heißt: am Altar, wenn er geladen ist, und was er tut */
@@ -224,6 +231,16 @@ export abstract class Rules {
   /** Welche Segen es zu wählen gibt */
   get perks(): readonly PerkId[] {
     return PERK_IDS;
+  }
+
+  /** Welcher davon passt gerade zu dem, was er in Händen hält? Der ist dann bei der Wahl dabei. */
+  fitting(_pool: readonly PerkId[]): PerkId | null {
+    return null;
+  }
+
+  /** Was er tut, in einer Zeile – und was er gerade jetzt bewirken würde ('' = nichts Besonderes) */
+  perkWords(id: PerkId): { desc: string; fits: string } {
+    return { desc: PERKS[id].desc, fits: '' };
   }
 
   /** Lohnt gerade ein Druck auf die zweite Taste (Entladung)? Danach leuchtet ihr Knopf auf dem Touchscreen. */

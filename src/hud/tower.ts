@@ -88,7 +88,7 @@ export const TOWER_FACE: Face = {
 
   alt: 'NACHLADEN',
   rausch: false,
-  prepare: () => vorrat(GRAIN.tower),
+  prepare: () => vorrat(GRAIN),
   weapon: drawWeapon,
   arsenal: drawArsenal,
   vitals,
