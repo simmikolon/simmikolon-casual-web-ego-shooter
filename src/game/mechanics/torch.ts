@@ -1,8 +1,9 @@
 // Taschenlampe: wo es finster ist (finstere Zellen, Vorzeichen Finsternis, Stromausfall im Turm), geht sie von selbst
 // an – und brennt, solange es finster bleibt (sie wird nie leer). Zurück im Licht, glimmt sie einen Augenblick nach.
 //
-// Es sind drei Köpfe an einem Geschirr (HEADS): der Strahler auf der rechten Schulter wirft weit und schmal, der Fluter
-// auf der linken breit und kühl, das Bodenlicht an der Brust warm vor die Füße. Sie gehen nacheinander an und aus.
+// Es sind drei Köpfe an einem Geschirr (HEADS): der Strahler auf der rechten Schulter wirft weit und schmal, mit
+// gleißendem Kern in der Bildmitte (Tunnelblick); der Fluter auf der linken leuchtet breit und kühl, das Bodenlicht an
+// der Brust warm vor die Füße. Sie gehen nacheinander an und aus.
 // Jeder hängt an seiner eigenen Feder: Drehen, Anlaufen, Ausweichen, Schritte, Landungen und Erschütterungen stoßen
 // ihn an, und weil jeder anders schwer ist, laufen die Lichtflecke auseinander und finden wieder zusammen.
 //
@@ -38,9 +39,9 @@ interface Head {
   delay: number;
 }
 const HEADS: readonly Head[] = [
-  { side: 0.2, up: -0.1, yaw: 0, pitch: -0.05, range: 24, outer: 0.32, inner: 0.19, col: [2.05, 1.84, 1.45], spring: 17, give: 0.6, phase: 0, delay: 0 },
-  { side: -0.22, up: -0.08, yaw: -0.4, pitch: -0.02, range: 17, outer: 0.44, inner: 0.24, col: [0.9, 1.18, 1.6], spring: 12, give: 0.9, phase: 1.1, delay: 0.16 },
-  { side: 0.05, up: -0.26, yaw: 0.36, pitch: -0.17, range: 13, outer: 0.44, inner: 0.22, col: [1.8, 1.2, 0.55], spring: 9, give: 1.15, phase: 2.3, delay: 0.34 },
+  { side: 0.2, up: -0.1, yaw: 0, pitch: -0.02, range: 28, outer: 0.33, inner: 0.1, col: [5.2, 4.75, 3.8], spring: 17, give: 0.6, phase: 0, delay: 0 },
+  { side: -0.22, up: -0.08, yaw: -0.4, pitch: -0.02, range: 17, outer: 0.44, inner: 0.24, col: [0.7, 0.92, 1.25], spring: 12, give: 0.9, phase: 1.1, delay: 0.16 },
+  { side: 0.05, up: -0.26, yaw: 0.36, pitch: -0.17, range: 13, outer: 0.44, inner: 0.22, col: [1.4, 0.94, 0.43], spring: 9, give: 1.15, phase: 2.3, delay: 0.34 },
 ];
 /** Dämpfung der Federn: unter 1 schwingt ein Kopf nach, bevor er steht */
 const RING = 0.4;

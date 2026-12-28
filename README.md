@@ -1628,7 +1628,7 @@ sind es hier mehr (erst drei, dann fünf, zuletzt sechs zugleich unten).
 - **Die Taschenlampe:** In Tropfsteinhöhle, Mausoleum und Finstergängen ist es
   stockfinster. Dort geht die Lampe von selbst an (ein Klicken, unten links
   steht `LAMPE`), und nur was sie streift, ist zu sehen. Es sind drei Köpfe: ein
-  Strahler, schmal und gut zwanzig Schritt weit, links davon ein kühles, rechts
+  Strahler, schmal, sehr hell und gut zwanzig Schritt weit, links davon ein kühles, rechts
   ein warmes Seitenlicht. Jeder hängt an seiner eigenen Feder – beim Drehen
   bleiben sie zurück und schwingen nach, im Gehen pendeln sie, Schübe,
   Landungen und Explosionen reißen sie auseinander, und nach einem harten Stoß
