@@ -1704,13 +1704,15 @@ export class Audio {
 
   // ---------------------------------------------------------------- Die Nebelklamm
 
-  /** Die Taschenlampe: ein trockenes Klicken – an etwas heller als aus. */
-  torch(on: boolean): void {
+  /** Ein Kopf der Taschenlampe (n = 0, 1, 2): ein trockenes Klicken – an etwas heller als aus, jeder weitere tiefer und leiser. */
+  torch(on: boolean, n = 0): void {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
-    this.burst('highpass', 3800, 1.2, t, 0.025, 0.2, this.sfxBus);
-    this.tone('square', on ? 1500 : 900, on ? 2100 : 620, t, 0.03, 0.07, this.sfxBus, 0.001);
-    if (on) this.tone('sine', 2640, 2640, t + 0.03, 0.22, 0.018, this.delay, 0.005);
+    const f = 1 - 0.14 * n,
+      v = 1 - 0.22 * n;
+    this.burst('highpass', 3800 * f, 1.2, t, 0.025, 0.2 * v, this.sfxBus);
+    this.tone('square', (on ? 1500 : 900) * f, (on ? 2100 : 620) * f, t, 0.03, 0.07 * v, this.sfxBus, 0.001);
+    if (on) this.tone('sine', 2640 * f, 2640 * f, t + 0.03, 0.22, 0.018 * v, this.delay, 0.005);
   }
 
   // ---- Turmsturm

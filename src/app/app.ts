@@ -13,7 +13,7 @@ import { Helm } from '../game/helm';
 import { FLOORS } from '../game/tower';
 import { MENU_START, PAUSE_RESUME, type Mode } from '../hud';
 import type { Input } from '../input';
-import { testArms, testWin, testWon } from '../dev/switches';
+import { testArms, testOmen, testWin, testWon } from '../dev/switches';
 import { params } from '../params';
 import { arrive } from './arrival';
 import { ChoiceMenu } from './menus/choice';
@@ -144,6 +144,7 @@ export class App {
   /** Baut eine frische Partie in Arena i. */
   load(i: number): void {
     this.enter(ARENAS[i]);
+    testOmen(this.game);
     this.played = this.dsel;
     this.shown = i;
   }

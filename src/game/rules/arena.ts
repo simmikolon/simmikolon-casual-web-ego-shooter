@@ -80,7 +80,7 @@ export class ArenaRules extends Rules {
     this.armIn = 0;
     if (g.wave >= W.ARM_FROM) this.layArm();
     // jede dritte Welle steht unter einem Vorzeichen
-    const mut = g.wave % W.MUT_EVERY === 0 ? this.pickMutator() : null;
+    const mut = this.always ?? (g.wave % W.MUT_EVERY === 0 ? this.pickMutator() : null);
     this.setMutator(mut);
     const cost = plan.cost * g.diff.flow * ((mut && W.MUT_FLOW[mut]) || 1) * (g.pact.load.flow ?? 1);
     D.fund(cost, cost, W.EAGER.grow, W.ESCORT.cost);
@@ -198,6 +198,9 @@ export class ArenaRules extends Rules {
   }
 
   // ---------------------------------------------------------------- Vorzeichen
+
+  /** Zum Testen (?mut=dark): jede Welle steht unter diesem Vorzeichen */
+  always: MutId | null = null;
 
   /** Ein Vorzeichen, das zu dieser Welle passt – nie dasselbe zweimal hintereinander. */
   private pickMutator(): MutId {

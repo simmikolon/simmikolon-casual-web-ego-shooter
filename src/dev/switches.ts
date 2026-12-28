@@ -38,13 +38,21 @@ export const testBrood = (g: Game): void => {
   if (only in ENEMIES && only !== 'lord') g.director.only = only as EType;
   for (const id of (params.get('ohne') ?? '').split(',')) if (id in ENEMIES) g.director.banned.add(id as EType);
 };
+const testMut = ((k) => (k in MUTATORS ? (k as MutId) : null))(params.get('mut') ?? '');
+/** Zum Ausprobieren, auch ohne ?bot: ?mut=dark stellt jede Welle unter dieses Vorzeichen. */
+export const testOmen = (g: Game, id = testMut): void => {
+  const R = arenaOf(g);
+  if (R) R.always = id;
+};
 /**
- * Zum Testen: ?mut=dark stellt die laufende Welle unter diesen Mutator, ?elite zeichnet alle Monster,
+ * Zum Testen: ?mut=dark stellt auch die laufende Welle unter diesen Mutator, ?elite zeichnet alle Monster,
  * ?dieb schickt sofort einen Langfinger, ?rotte=wache eine Rotte (ohne Namen: irgendeine).
  */
 export const testWave = (g: Game): void => {
-  const mut = params.get('mut') ?? '';
-  if (mut in MUTATORS) arenaOf(g)?.setMutator(mut as MutId);
+  if (testMut) {
+    testOmen(g);
+    arenaOf(g)?.setMutator(testMut);
+  }
   if (params.has('dieb')) g.thief.appear();
   const rotte = params.get('rotte');
   if (rotte !== null) g.squads.send(rotte in SQUADS ? rotte : undefined);
@@ -106,6 +114,8 @@ export const skipAhead = (g: Game, pilot: Bot): void => {
   // ?boss: der Fürst erwacht sofort (danach lässt sich mit t=... in den Kampf vorspulen)
   if (params.has('boss')) g.director.heraldBoss();
   const ff = Number(params.get('t') ?? 0);
+  // (was vorgespult wird, läuft noch ohne das Vorzeichen: testWave stellt es danach)
+  testOmen(g, null);
   for (let i = 0; i < ff * 60 && !g.dead; i++) {
     g.update(1 / 60, pilot.controls(g, 1 / 60));
     pilot.pick(g);
@@ -131,7 +141,7 @@ export const standAt = (g: Game): void => {
   if (at.length >= 2 && at.every(Number.isFinite)) {
     g.place(at[0], at[1], at.length > 2 ? (at[2] * Math.PI) / 180 : g.yaw);
     // ... und was dem Spieler folgt, kommt nach: die Lampe geht an, Türen fahren auf
-    if (g.arena.hasDark || g.arena.doors.length > 0) for (let i = 0; i < 45; i++) g.update(1 / 60, IDLE);
+    if (g.arena.hasDark || g.rules.gloomy || g.arena.doors.length > 0) for (let i = 0; i < 45; i++) g.update(1 / 60, IDLE);
   }
 };
 

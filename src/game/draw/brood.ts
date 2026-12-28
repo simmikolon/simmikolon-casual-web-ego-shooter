@@ -37,6 +37,7 @@ const MERCY_HEART: RGB = [0.04, 0.2, 0.85];
 const EMBER: RGB = [1, 0.5, 0.12];
 const tmpL: [number, number, number] = [1, 1, 1];
 const tmpTint: [number, number, number] = [1, 1, 1];
+const beam: [number, number, number] = [0, 0, 0];
 
 /** Wer ausholt, glüht auf; Langfinger und Klageweib leuchten immer. (Der Fürst: lord.lights.) */
 export function broodLights(g: Game, L: LightSet, time: number): void {
@@ -238,7 +239,13 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
     // ... und wer durchs Wasser watet, steht bis zu den Knöcheln darin
     // (der Fürst schwebt nicht mehr: er steht auf Hufen)
     const y = e.y + (lord ? 0 : d.fly) + (lord ? 0 : d.fly > 0 ? Math.sin(e.anim * 3 + e.seed) * 0.06 : -e.sink * (A.hasLava && !A.hasHeights ? LAVA_DEPTH + 0.1 : 0.1));
-    L.sample(e.x, y + d.h * 0.5, e.z, tmpL, 0.2);
+    // (die Taschenlampe fällt im Shader auf ihn, Pixel für Pixel: unten, world.lamp)
+    L.sample(e.x, y + d.h * 0.5, e.z, tmpL, 0.2, false);
+    if (L.spots > 0) {
+      // (was sie im Mittel beiträgt, zählt nur für den Kontrast: standOut)
+      L.sample(e.x, y + d.h * 0.5, e.z, beam, 0.2);
+      for (let i = 0; i < 3; i++) beam[i] = Math.max(0, beam[i] - tmpL[i]);
+    } else beam.fill(0);
     if (e.burn > 0 && e.state !== S_DYING) {
       // brennende Monster glühen flackernd
       const f = Math.min(1, e.burn * 2) * (0.7 + 0.3 * Math.sin(time * 31 + e.seed * 7));
@@ -567,9 +574,13 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
     // (er blitzt nur halb so hell auf wie die Brut: man soll sehen, wie es ihn reißt – nur der Blähling blinkt weithin, ehe er platzt)
     const quad = r.world.n;
     // Umriss und Licht: jeder soll sich auch ohne seine Glut vom Hintergrund abheben. Wer sich verbirgt, bleibt verborgen, wer
-    // stirbt, tritt zurück, und in der Finsternis zählt weiter, was leuchtet
+    // stirbt, tritt zurück, und in der Finsternis zählt weiter, was leuchtet (auch die Taschenlampe: wen sie trifft, der steht nicht im Dunkeln)
     const reel = e.reel ? g.mercy.glow(e) : 0;
+    for (let i = 0; i < 3; i++) tmpL[i] += beam[i];
     r.world.rim = standOut(tmpL, camDist, r.contrast, e.state === S_DYING ? 0 : body * (1 - e.veil) * (1 - 0.8 * g.dark) * (1 - reel) * (e.state === S_DOWN ? 0.5 : 1));
+    for (let i = 0; i < 3; i++) tmpL[i] -= beam[i];
+    // (wer taumelt, soll blau bleiben, und wen der Schleier verbirgt, den verrät auch sie kaum)
+    r.world.lamp = L.spots > 0 ? (e.reel ? 0.3 : 1) * (1 - 0.6 * e.veil) : 0;
     if (man) {
       calm(tmpL);
       if (e.reel) {
@@ -580,7 +591,7 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       }
       put(r, cam, man, rx, rz, e.x, y + lift, e.z, tmpL, tint, body, flash * (e.type === 'heavy' ? 0.3 : e.type === 'bloater' && e.state === S_WINDUP ? 0.55 : 0.45), glow);
     } else r.world.billboard(r.rects[name], rx, rz, e.x, y + lift, e.z, d.w * sw, d.h * sh, tmpL, tint, body, flash, glow, flip);
-    r.world.rim = 0;
+    r.world.lamp = r.world.rim = 0;
     if (down) r.world.tip(quad, down.a, rx, rz, e.x + rx * down.side, y + down.mid, e.z + rz * down.side);
     if (man && !down && e.type === 'rattler') eyes(r, cam, man, e, y + lift, time, rx, rz);
     if (man && !down && e.veil > 0.01 && e.state !== S_DYING) {

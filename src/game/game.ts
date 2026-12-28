@@ -169,7 +169,7 @@ const WRATH_DMG = 0.1,
  * (WRATH_SPEED_MAX, WRATH_FLOW_MAX: ai/director.ts).
  */
 const WRATH_GROW = 0.35;
-// (Nebelklamm: mechanics/torch.ts, doors.ts, mist.ts)
+// (Nebelklamm: mechanics/doors.ts, mist.ts; die Taschenlampe, torch.ts, gibt es überall)
 
 // ---------------------------------------------------------------- Frostwarte: Eis, Siegel, Schnee
 
@@ -685,7 +685,7 @@ export class Game {
     }
     if (A.doors.length > 0) this.doors.update(dt);
     this.rules.update(dt);
-    if (A.hasDark || this.rules.torch) this.torch.update(dt);
+    this.torch.update(dt);
     if (A.hasMist) this.mist.update(dt);
     this.flood.update(dt);
     if (A.hasWater) this.flood.spray(dt);
@@ -1805,12 +1805,12 @@ export class Game {
       rz = Math.cos(cam.yaw);
 
     // ---- Lichter (wichtigste zuerst, falls das Limit greift)
-    if (A.hasDark || this.rules.torch) this.torch.light(r, cam, time);
+    this.torch.light(r, cam, time);
     this.gun.lights(L);
     ringLights(this, L);
-    // schwache Laterne am Spieler, damit die Nähe lesbar bleibt – in der Finsternis das einzige stete Licht
+    // schwache Laterne am Spieler, damit die Nähe lesbar bleibt – in der Finsternis, wo die Lampe nicht hinleuchtet
     const dk = this.dark;
-    const lamp = 1 + 2.2 * dk;
+    const lamp = 1 + 0.9 * dk;
     L.add(cam.x, cam.y + 0.3, cam.z, 5 + 3 * dk, 0.22 * lamp, 0.2 * lamp, 0.3 * lamp);
     flashLights(this, L);
     this.lord.lights(L, time);

@@ -1240,8 +1240,8 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       const lc: RGB = [LAMP[0] * lk, LAMP[1] * lk, LAMP[2] * lk];
       hud.sprite2d('lampicon', 10, ly + 1, 1, INK);
       hud.sprite2d('lampicon', 9, ly, 1, lc, 0.8 * g.torch.glow);
-      // ihr Kegel: drei kurze Strahlen
-      for (let i = -1; i <= 1; i++) hud.fill(18, ly + 3 + i * 2, 3 - Math.abs(i), 1, lc, 0.7 * g.torch.glow);
+      // drei kurze Strahlen, für jeden Kopf einer (der Strahler in der Mitte): sie gehen mit ihnen an und aus
+      g.torch.lamps.forEach((l, i) => l.on && hud.fill(18, ly + 3 + [0, -2, 2][i], i ? 2 : 3, 1, lc, 0.7 * l.glow));
       hud.text('LAMPE', 24, ly + 1, 1, lc, 0, 0.3 * g.torch.glow);
     }
 

@@ -3205,6 +3205,9 @@ export function poolOf(b: Body): { x: number; z: number; of: string; big: number
 
 /** Die Toten und das Blut unter ihnen */
 export function drawBodies(r: Renderer, cam: Camera, bodies: Body[], rx: number, rz: number, painted: Readonly<Record<string, number>> | null = null): void {
+  // (die Taschenlampe fällt im Shader auf sie, Pixel für Pixel – auf die Lachen nur streifend)
+  r.world.lamp = r.lights.spots > 0 ? 1 : 0;
+  r.decals.lamp = r.world.lamp / 2;
   for (const b of bodies) {
     const F = FALLS[b.who.id][b.move]!;
     const big = bulk(b);
@@ -3213,7 +3216,7 @@ export function drawBodies(r: Renderer, cam: Camera, bodies: Body[], rx: number,
     let alpha = b.t < end ? 1 : Math.max(0, 1 - (b.t - end) / FADE);
     // (in den Arenen liegt der Boden voll, und auf ihm steht, was man sehen muss: direkt vor den Füßen scheint er durch)
     if (b.who === GHUL || b.who === KOLOSS || b.who === RIPPENMAUL || b.who === SPEIER || b.who === BLAEHLING || b.who === IRRLICHT || b.who === HAESCHER || b.who === WICHT || b.who === FEUERTEUFEL || b.who === BLUTSCHWINGE || b.who === WIEDERGAENGER || b.who === SCHINDER || b.who === GLOECKNER || b.who === KLAGEWEIB || b.who === BASILISK || b.who === ALB || b.who === SCHEMEN || b.who === UNKE || b.who === FUERST || b.who === MARODEUR || b.who === FLASCHENTEUFEL || b.who === GERIPPE) alpha *= clamp((Math.hypot(b.x - cam.x, b.z - cam.z) - 0.5) / 1.8, 0.22, 1);
-    r.lights.sample(b.x, b.y + 0.25, b.z, tmpL, 0.2);
+    r.lights.sample(b.x, b.y + 0.25, b.z, tmpL, 0.2, false);
     if (b.who === IRRLICHT && F.stone && !b.rang) {
       // solange seine Kerze noch brennt, steht es in ihrem Schein
       tmpL[0] += 0.05;
@@ -3321,6 +3324,7 @@ export function drawBodies(r: Renderer, cam: Camera, bodies: Body[], rx: number,
     } else r.shadows.floorDisc(b.x, (b.down ? b.y : (b.floor ?? b.y)) + 0.01, b.z, (b.down ? 0.5 : 0.4) * big, 0, 0, 0, (b.down ? 0.5 : 0.55) * alpha);
     put(r, cam, pick(b.who, r, cam, b.x, b.z, b.yaw, b.move, n, rx, rz, b.worn), rx, rz, b.x, b.y, b.z, tmpL, WHITE, alpha, 0.3 * Math.max(0, 1 - b.t * 9), 0);
   }
+  r.world.lamp = r.decals.lamp = 0;
 }
 
 /** Im Zoo gehören diese Bewegungen zusammen: was darauf folgt und nach wie vielen Sekunden */

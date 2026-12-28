@@ -4,6 +4,8 @@ import { LENS_EDGE } from '../art/visor';
 import { STAIN_COLS, STAIN_ROW } from './stains';
 
 export const MAX_LIGHTS = 64;
+/** Köpfe der Taschenlampe (game/mechanics/torch.ts) */
+export const MAX_SPOTS = 3;
 
 const HEAD = `#version 300 es
 precision highp float;
@@ -16,32 +18,34 @@ float bayer(ivec2 p){ return (BAYER[(p.x & 3) + (p.y & 3) * 4] + 0.5) / 16.0; }
 `;
 
 // Taschenlampe und Nebelschwaden – gemeinsam für Level und Sprites.
-// Die Lampe ist ein Lichtkegel vom Betrachter aus. Weil sie am Auge sitzt, braucht sie keine Schatten:
+// Die Lampe wirft bis zu drei Lichtkegel vom Betrachter aus. Weil sie nah am Auge sitzt, braucht sie keine Schatten:
 // was sie nicht erreicht, sieht man auch nicht.
 // Der Nebel steht je Zelle in einer kleinen Textur und wird vom Auge zum Punkt abgeschritten – so liegt
 // er als Bank in der Ferne, füllt nur die Gänge, in denen er steht, und der Lampenkegel zeichnet sich in ihm ab.
 export const MIST_STEPS = 10;
 const MIST = `
 #define MIST_STEPS ${MIST_STEPS}
-uniform vec4 uSpotPos; // xyz = Ort der Lampe, w = Reichweite (0 = aus)
-uniform vec4 uSpotDir; // xyz = Richtung, w = Kosinus des äußeren Kegels
-uniform vec4 uSpotCol; // rgb = Farbe, w = Kosinus des inneren Kegels
+#define MAX_SPOTS ${MAX_SPOTS}
+uniform int uNumSpots; // so viele Köpfe der Lampe brennen
+uniform vec4 uSpotPos[MAX_SPOTS]; // xyz = Ort des Kopfes, w = Reichweite
+uniform vec4 uSpotDir[MAX_SPOTS]; // xyz = Richtung, w = Kosinus des äußeren Kegels
+uniform vec4 uSpotCol[MAX_SPOTS]; // rgb = Farbe, w = Kosinus des inneren Kegels
 uniform sampler2D uMist; // je Zelle: R = Dichte, G = Mischung der beiden Farben, B = Höhe der Schwaden, A = ihr Eigenlicht
 uniform vec2 uMistMap; // Größe der Karte in Zellen
 uniform vec4 uMistA; // rgb = Farbe, a = Stärke (0 = hier gibt es keinen Nebel)
 uniform vec4 uMistB; // rgb = zweite Farbe, a = Zeit (die Schwaden treiben)
 
-// Licht der Lampe an einem Punkt, ohne Einfallswinkel
-float spotAt(vec3 q){
-  vec3 d = q - uSpotPos.xyz;
+// Licht eines Kopfes der Lampe an einem Punkt, ohne Einfallswinkel
+vec3 spotAt(int i, vec3 q){
+  vec3 d = q - uSpotPos[i].xyz;
   float d2 = dot(d, d);
-  float att = max(0.0, 1.0 - d2 / (uSpotPos.w * uSpotPos.w));
-  float ca = dot(d * inversesqrt(d2 + 0.0001), uSpotDir.xyz);
+  float att = max(0.0, 1.0 - d2 / (uSpotPos[i].w * uSpotPos[i].w));
+  float ca = dot(d * inversesqrt(d2 + 0.0001), uSpotDir[i].xyz);
   // heller Kern, darum ein weicher Hof – und ein schwacher Streuschein, damit der Rand des Blickfelds nicht absäuft
-  float cone = smoothstep(uSpotDir.w, uSpotCol.w, ca);
-  float spill = smoothstep(uSpotDir.w - 0.22, uSpotDir.w, ca);
-  float core = smoothstep(uSpotCol.w, 1.0, ca);
-  return att * att * (cone * (0.72 + 0.5 * core) + spill * 0.1);
+  float cone = smoothstep(uSpotDir[i].w, uSpotCol[i].w, ca);
+  float spill = smoothstep(uSpotDir[i].w - 0.22, uSpotDir[i].w, ca);
+  float core = smoothstep(uSpotCol[i].w, 1.0, ca);
+  return uSpotCol[i].rgb * (att * att * (cone * (0.72 + 0.5 * core) + spill * 0.1));
 }
 
 float mhash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -72,7 +76,7 @@ vec4 mistTo(vec3 cam, vec3 p, float jit){
       float dens = m.r * hgt * (0.5 + 1.0 * n) * uMistA.a;
       float a = 1.0 - exp(-dens * sl);
       vec3 col = mix(uMistA.rgb, uMistB.rgb, m.g) * m.a;
-      if (uSpotPos.w > 0.0) col += uSpotCol.rgb * spotAt(q) * 0.5;
+      for (int s = 0; s < uNumSpots; s++) col += spotAt(s, q) * 0.5;
       acc += t * a * col;
       t *= 1.0 - a;
     }
@@ -637,12 +641,12 @@ void main(){
   }
   lamps = light - lamps;
   // Taschenlampe: Flächen, die ihr zugewandt sind, strahlen auf; der Boden bekommt Streiflicht
-  if (uSpotPos.w > 0.0) {
-    vec3 d = uSpotPos.xyz - p;
+  for (int i = 0; i < uNumSpots; i++) {
+    vec3 d = uSpotPos[i].xyz - p;
     float d2 = dot(d, d);
     float ndl = max(dot(n, d * inversesqrt(d2 + 0.0001)), 0.0);
     // dicht vor der Lampe blendet sie nicht
-    light += uSpotCol.rgb * spotAt(p) * (0.3 + 0.7 * ndl) * min(1.0, 0.4 + d2 * 0.2);
+    light += spotAt(i, p) * (0.3 + 0.7 * ndl) * min(1.0, 0.22 + d2 * 0.055);
   }
 
   // billige Umgebungsverdeckung: Wandfuß und Boden an Wänden dunkler
@@ -718,7 +722,7 @@ in vec3 vWorld;
 in vec2 vUV;
 in vec3 vLight;
 in vec3 vTint;
-in vec4 vFx; // x = Deckkraft (Auflösen), y = Weißblitz, z = Leuchten, w = Saum um den Umriss (> 0 hell, < 0 dunkel)
+in vec4 vFx; // x = Deckkraft (Auflösen) + 2 · so viel Lampe fällt darauf (Achtel, siehe SpriteBatch.lamp), y = Weißblitz, z = Leuchten, w = Saum um den Umriss (> 0 hell, < 0 dunkel)
 uniform sampler2D uAtlas;
 uniform vec2 uAtlasInv;
 uniform vec3 uFogColor;
@@ -740,12 +744,36 @@ float edge(){
   return min(a, texture(uAtlas, (vUV - vec2(0.0, s.y)) * uAtlasInv).a) < 0.25 ? 1.0 : 0.0;
 }
 float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+// Licht der Taschenlampe auf einer Figur, je Pixel ihres Bildes – wie auf der Wand (LEVEL_FS), nur gegen das Ausbrennen gestaucht
+vec3 lampOn(vec3 p){
+  vec3 s = vec3(0.0);
+  for (int i = 0; i < uNumSpots; i++) {
+    vec3 d = uSpotPos[i].xyz - p;
+    s += spotAt(i, p) * min(1.0, 0.22 + dot(d, d) * 0.055);
+  }
+  return s / (1.0 + 0.48 * max(s.r, max(s.g, s.b)));
+}
 void main(){
+  // die Mitte des Bildpixels in der Welt: das Licht liegt im selben Raster wie die Zeichnung
+  vec2 px = dFdx(vUV), py = dFdy(vUV), off = floor(vUV) + 0.5 - vUV;
+  vec3 wx = dFdx(vWorld), wy = dFdy(vWorld);
+  float lamp = floor(vFx.x * 0.5 + 0.001), alpha = vFx.x - 2.0 * lamp;
   vec4 t = texture(uAtlas, vUV * uAtlasInv);
   if (t.a < 0.25 || (uFlip.y > 0.5 && vWorld.y < uFlip.x)) discard;
-  if (vFx.x < 0.999 && hash(floor(vUV)) > vFx.x) discard;
+  if (alpha < 0.999 && hash(floor(vUV)) > alpha) discard;
   float glow = max(t.a < 0.75 ? 1.0 : 0.0, vFx.z);
-  vec3 c = t.rgb * vTint * mix(vLight, vec3(1.0), glow);
+  vec3 light = vLight;
+  if (lamp > 0.5 && uNumSpots > 0) {
+    float det = px.x * py.y - px.y * py.x;
+    vec3 p = vWorld;
+    if (abs(det) > 1e-7) p += (wx * (off.x * py.y - off.y * py.x) + wy * (px.x * off.y - px.y * off.x)) / det;
+    vec3 s = lampOn(p) * lamp / 8.0;
+    light = floor(sqrt(light + s) * 8.0 + bayer(ivec2(vUV))) / 8.0;
+    light *= light;
+    // wo sie voll hintrifft, bleichen die Farben aus: ein weißer Schein
+    t.rgb = mix(t.rgb, vec3(max(t.r, max(t.g, t.b))), 0.32 * smoothstep(0.35, 1.5, max(s.r, max(s.g, s.b))));
+  }
+  vec3 c = t.rgb * vTint * mix(light, vec3(1.0), glow);
   if (vFx.w != 0.0) {
     float k = edge() * vFx.w * (1.0 - glow);
     c = k > 0.0 ? mix(c, uRim * (0.55 + 0.45 * max(c.r, max(c.g, c.b))), k) : c * (1.0 + 0.8 * k);

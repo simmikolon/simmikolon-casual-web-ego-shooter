@@ -227,11 +227,6 @@ export abstract class Rules {
     if (!this.g.arms.none) this.armIn = W.ARM_DELAY;
   }
 
-  /** Hat der Spieler überall eine Taschenlampe dabei? (Sonst nur in Arenen, in denen es finster wird.) */
-  get torch(): boolean {
-    return false;
-  }
-
   // ---------------------------------------------------------------- Alarm
   // (für alles, was Posten kennt; die Bande selbst: ai/gang.ts)
 
