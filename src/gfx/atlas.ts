@@ -95,6 +95,11 @@ export class Annex {
     private y: number,
   ) {}
 
+  /** So viele Zeilen sind noch ganz frei */
+  get left(): number {
+    return this.height - this.y;
+  }
+
   place(w: number, h: number): { x: number; y: number } | null {
     let best: { y: number; h: number; x: number } | null = null;
     for (const s of this.shelves) if (s.h >= h && s.x + w + 1 <= this.width && (!best || s.h < best.h)) best = s;

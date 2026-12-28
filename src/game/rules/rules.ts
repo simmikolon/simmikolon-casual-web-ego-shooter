@@ -12,7 +12,7 @@
 // Welche Regeln gelten, bestimmt die Karte (rulesFor in index.ts).
 import type { Camera, LightSet, Renderer } from '../../gfx/renderer';
 import { damp } from '../../core/util';
-import { CRYPT_STAGES, type Stage } from '../data/arms';
+import { type CoreKind, CORES, CRYPT_STAGES, type Stage } from '../data/arms';
 import type { EType } from '../data/enemies';
 import { PERK_IDS, type PerkId } from '../data/perks';
 import * as W from '../data/waves';
@@ -77,7 +77,7 @@ export abstract class Rules {
     if (!this.cores) return;
     if (!g.coreWaiting) {
       const core = g.altarCore();
-      g.notes.tick('KERN AM ' + this.place, core.col, 3.2);
+      g.notes.tick('KERN AM ' + this.place + (this.arsenal ? ': ' + core.name : ''), core.col, 3.2);
     }
     if (n === 1 && g.wave >= W.ARM_MID_FROM) this.layArm();
   }
@@ -190,6 +190,22 @@ export abstract class Rules {
   /** Gibt es Kerne? */
   get cores(): boolean {
     return true;
+  }
+
+  /** Kommt dieser Kern jetzt schon vor? */
+  offers(kind: CoreKind): boolean {
+    return CORES[kind].from <= Math.max(2, this.g.wave);
+  }
+
+  /** Er hat einen Kern aufgehoben. Kommt der in das, was er in der Hand hat? (false: Das Regelwerk hat ihn anderswo untergebracht.) */
+  loads(_kind: CoreKind): boolean {
+    return true;
+  }
+
+  /** Wie ein Kern heißt: am Altar, wenn er geladen ist, und was er tut */
+  coreWords(kind: CoreKind): { name: string; loaded: string; tip: string } {
+    const { name, desc } = CORES[kind];
+    return { name, loaded: name + '-KERN', tip: desc };
   }
 
   /**

@@ -704,6 +704,9 @@ export interface PostParams {
 const INTERNAL_H = 240;
 /** größter Wert im festen Licht (wie BAKE_MAX in game/bake.ts) */
 const BAKE_MAX = 3;
+/** So viele Zeilen hat im Atlas der Streifen für die Hände – und bei so wenig freien wird er geleert (was ein Bild an Neuem bringt, passt noch hinein) */
+const STRIP = 1280,
+  STRIP_SPARE = 520;
 /** Grundeinstellung des senkrechten Blickwinkels */
 export const FOV_DEFAULT = 60;
 
@@ -773,6 +776,15 @@ export class Renderer {
   private atlasFoot = 0;
   private guests: string[] = [];
   private crowded = false;
+  /** ein eigener Streifen darunter für das, was der Spieler in Händen hält: große Bilder, viele nacheinander, jedes nur kurz */
+  private strip: { annex: Annex; y: number; guests: string[] } | null = null;
+  /** ... dorthin kommt es hierüber */
+  readonly held = ((r: Renderer) => ({
+    get rects() {
+      return r.rects;
+    },
+    addSprite: (name: string, pix: Pix): boolean => r.addHeld(name, pix),
+  }))(this);
   private tilesTex: WebGLTexture | null = null;
   /** alle Kacheln – und welche Lage der Textur jede von ihnen in der geladenen Karte hat (fehlt sie: -9) */
   private tileData: Uint8Array = new Uint8Array(0);
@@ -897,36 +909,60 @@ export class Renderer {
       this.crowded = true;
       return false;
     }
+    this.paste(name, pix, at);
+    this.guests.push(name);
+    return true;
+  }
+
+  private paste(name: string, pix: Pix, at: { x: number; y: number }): void {
     const gl = this.gl;
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.atlasTex);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, at.x, at.y, pix.w, pix.h, gl.RGBA, gl.UNSIGNED_BYTE, pix.d);
     this.rects[name] = { x: at.x, y: at.y, w: pix.w, h: pix.h };
-    this.guests.push(name);
+  }
+
+  /** Wie addSprite, aber in den Streifen für die Hände. Geleert wird er schon, wenn es dort eng wird (begin): so fehlt nie ein Bild. */
+  private addHeld(name: string, pix: Pix): boolean {
+    if (!this.strip) {
+      this.annex ??= this.enlarge();
+      const y = this.atlasH;
+      // (gibt die Karte das nicht her, müssen sie sich den Platz mit den anderen teilen)
+      if (!this.grow(y + STRIP)) return this.addSprite(name, pix);
+      this.strip = { annex: new Annex(this.atlasSize, this.atlasH, y), y, guests: [] };
+    }
+    const at = this.strip.annex.place(pix.w, pix.h);
+    if (!at) return false;
+    this.paste(name, pix, at);
+    this.strip.guests.push(name);
     return true;
   }
 
-  /** Das erste Bild, das dazukommt: der Atlas wird doppelt so hoch (wenn die Karte das kann) und behält, was darin ist. */
+  /** Das erste Bild, das dazukommt: der Atlas wird doppelt so hoch (wenn die Karte das kann). */
   private enlarge(): Annex {
+    this.grow(this.atlasSize * 2);
+    return new Annex(this.atlasSize, this.atlasH, this.atlasFoot);
+  }
+
+  /** Der Atlas wird so hoch und behält, was darin ist. false: das kann die Karte nicht. */
+  private grow(h: number): boolean {
     const gl = this.gl;
-    const w = this.atlasSize,
-      h = w * 2;
-    if (h <= gl.getParameter(gl.MAX_TEXTURE_SIZE)) {
-      const old = this.atlasTex;
-      const bound = gl.getParameter(gl.FRAMEBUFFER_BINDING) as WebGLFramebuffer | null;
-      const fbo = gl.createFramebuffer();
-      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, old, 0);
-      gl.activeTexture(gl.TEXTURE0);
-      this.atlasTex = this.atlasTexture(w, h, null);
-      gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, w, w);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, bound);
-      gl.deleteFramebuffer(fbo);
-      gl.deleteTexture(old);
-      this.atlasH = h;
-    }
-    return new Annex(w, this.atlasH, this.atlasFoot);
+    const w = this.atlasSize;
+    if (h > gl.getParameter(gl.MAX_TEXTURE_SIZE)) return false;
+    const old = this.atlasTex;
+    const bound = gl.getParameter(gl.FRAMEBUFFER_BINDING) as WebGLFramebuffer | null;
+    const fbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, old, 0);
+    gl.activeTexture(gl.TEXTURE0);
+    this.atlasTex = this.atlasTexture(w, h, null);
+    gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, w, this.atlasH);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, bound);
+    gl.deleteFramebuffer(fbo);
+    gl.deleteTexture(old);
+    this.atlasH = h;
+    return true;
   }
 
   private atlasTexture(w: number, h: number, data: Uint8Array | null): WebGLTexture {
@@ -1301,8 +1337,14 @@ export class Renderer {
     if (this.crowded) {
       for (const name of this.guests) delete this.rects[name];
       this.guests.length = 0;
-      this.annex = new Annex(this.atlasSize, this.atlasH, this.atlasFoot);
+      this.annex = new Annex(this.atlasSize, this.strip?.y ?? this.atlasH, this.atlasFoot);
       this.crowded = false;
+    }
+    const { strip } = this;
+    if (strip && strip.annex.left < STRIP_SPARE) {
+      for (const name of strip.guests) delete this.rects[name];
+      strip.guests.length = 0;
+      strip.annex = new Annex(this.atlasSize, this.atlasH, strip.y);
     }
     this.lights.clear();
     this.decals.clear();

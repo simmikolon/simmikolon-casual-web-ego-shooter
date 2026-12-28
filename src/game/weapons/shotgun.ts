@@ -24,6 +24,7 @@ import type { Terms } from './arsenal';
 import type { Weapon } from './belt';
 import { before, foe, strike } from './blow';
 import type { Casings } from './casings';
+import { IMPACT } from './gun';
 import { type Caliber, Chamber } from './shot';
 
 export const SHOTGUN = { name: 'KEILER 12', mag: 6, sort: 'kaliber12' as Sorte };
@@ -43,17 +44,7 @@ const KICK = 1.8;
 const EAGER = 0.16;
 const FLASH: RGB = [1, 0.66, 0.3];
 /** Mit einem Kern zündet jeder Schuss, und zwar kräftig */
-const CALIBER: Caliber = {
-  power: 1,
-  chill: 1.1,
-  jumps: 7,
-  zap: 3,
-  blast: [2.7, 5, 8],
-  pull: 1.35,
-  split: { more: 1.6, wide: 1.4 },
-  saws: [-0.17, 0, 0.17],
-  blade: { dmg: 2.5, cuts: 5, size: 1.15 },
-};
+const CALIBER: Caliber = { power: 1, effect: { ...IMPACT, chill: 1.1 } };
 /** Doppelschuss: so viel später (s) kommt der zweite */
 const AGAIN = 0.11;
 /** Der Hieb mit der ganzen Flinte: schwerer als der mit der Pistole, und langsamer */

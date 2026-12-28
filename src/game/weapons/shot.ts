@@ -1,31 +1,30 @@
 // Ein Schuss mit geladenem Kern. Die Waffe bestimmt, wie geschossen wird, der Kern, was am Treffer geschieht – und zwar je Schuss,
-// nicht je Kugel: Sonst löste eine Ladung Schrot zwölf Explosionen aus und eine Garbe fünfzig in der Sekunde.
+// nicht je Kugel: Sonst löste eine Garbe fünfzig Kettenblitze in der Sekunde aus.
 //
 // Dafür hat jede Waffe eine Kammer (Chamber) mit ihrer Kernkraft. Jeder Schuss füllt sie um so viel, wie ihr Kaliber angibt
 // (Caliber.power); ist sie voll, zündet er (live). Pistole und Flinte zünden jedes Mal, die Maschinenpistole mit jeder vierten
 // Kugel. Was der Kern dann tut, steht unten in bullet (eine Kugel) und cone (eine Ladung Schrot); wie stark, im Kaliber.
 //
-// Ohne Kern – im Turm immer – ist ein Schuss nur eine Kugel. Die Kugel selbst fliegt durch Gun.ray wie jede andere, die Wirkung
-// am Einschlag kommt aus cores.ts, vortex.ts und blades.ts. Geister ruft kill() in Game: dafür genügt, dass der Kern geladen ist.
+// Welcher Kern in welche Waffe gehört, steht in charges.ts: Hierher kommt nur, was zu ihr passt. Ohne Kern – im Turm immer – ist
+// ein Schuss nur eine Kugel. Sie fliegt durch Gun.ray wie jede andere, die Wirkung am Einschlag kommt aus Gun und cores.ts.
+// Geister ruft kill() in Game: dafür genügt, dass der Kern geladen ist.
 import type { RGB } from '../../gfx/renderer';
 import * as sound from '../../klang/kern';
-import { BURN_TIME, S_DYING } from '../common';
+import { WHITE } from '../common';
 import { type CoreKind, CORES } from '../data/arms';
 import type { Enemy, V3 } from '../entities';
 import type { Game } from '../game';
-import type { Blank } from './blades';
 import type { FLARES } from './flare';
 import type { Impact } from './gun';
 
-/** Was eine Waffe aus den Kernen macht */
-export interface Caliber extends Impact {
+/** Was eine Waffe aus ihren Kernen macht */
+export interface Caliber {
   /** Kernkraft je Schuss: 1 = jeder zündet, 0,25 = jeder vierte */
   power: number;
-  /** Splitter: Für jede dieser Abweichungen (rad) fliegt ein Splitter mit so viel vom Schaden – oder so viel mehr Schrot, so viel breiter */
-  split: { off: readonly number[]; dmg: number } | { more: number; wide: number };
-  /** Säge: Blätter in diesen Richtungen (rad) */
-  saws: readonly number[];
-  blade: Blank;
+  /** ... und was dann am Einschlag geschieht */
+  effect: Impact;
+  /** Splitter: Für jede dieser Abweichungen (rad) fliegt noch ein Splitter mit so viel vom Schaden */
+  shards?: { off: readonly number[]; dmg: number };
 }
 
 /** Eine Kugel, wie die Waffe sie verschießt */
@@ -41,6 +40,9 @@ export interface Bullet {
 const SHARD_RANGE = 11;
 /** Feuer trägt nicht so weit wie Schrot */
 const FIRE_RANGE = 9;
+/** Was mit einem Kern aus der Flinte schlägt, eine Flamme oder eisiger Atem: so weit vor ihm (m) quillt er auf, und so breit */
+const GUST = [1, 1.8, 2.8, 4, 5.4, 7];
+const GUST_WIDE = 0.16;
 
 export class Chamber {
   private power = 0;
@@ -73,57 +75,39 @@ export class Shot {
   ) {}
 
   private ray(a: number, core: CoreKind | null, from: V3, b: Bullet, dmg = b.dmg, range = b.range): Enemy | null {
-    return this.g.gun.ray(a, this.col, core, from, b.pierce, dmg, range, b.kick, this.cal, b.through);
+    return this.g.gun.ray(a, this.col, core, from, b.pierce, dmg, range, b.kick, this.cal.effect, b.through);
   }
 
   /** Eine Kugel in Richtung a. Liefert, wen sie zuerst trifft. */
   bullet(a: number, from: V3, b: Bullet): Enemy | null {
     const { core, live, cal } = this;
-    if (core === 'saw' && live) {
-      // statt der Kugel ein Blatt
-      this.saws(a, from);
-      return null;
-    }
-    if (core === 'split' && 'off' in cal.split) {
-      const { off, dmg } = cal.split;
-      for (const o of off) this.ray(a + o, null, from, b, b.dmg * dmg, SHARD_RANGE);
-    }
-    const hit = this.ray(a, live && core !== 'split' ? core : null, from, b);
-    // (was die übrigen Kugeln einer Garbe treffen, fängt wenigstens Feuer)
-    if (core === 'burn' && !live && hit && hit.state !== S_DYING) hit.burn = Math.max(hit.burn, BURN_TIME * 0.5);
-    return hit;
+    // (Splitter fliegen mit jeder Kugel, alles andere zündet)
+    if (core !== 'split') return this.ray(a, live ? core : null, from, b);
+    const { off, dmg } = cal.shards ?? { off: [], dmg: 0 };
+    for (const o of off) this.ray(a + o, null, from, b, b.dmg * dmg, SHARD_RANGE);
+    return this.ray(a, null, from, b);
   }
 
-  /** Eine Ladung Schrot: so viele Körner in Richtung a, zur Mitte hin dichter */
+  /** Eine Ladung Schrot: so viele Körner in Richtung a, zur Mitte hin dichter. Brand und Frost trägt jedes. */
   cone(a: number, from: V3, pellets: number, spread: number, b: Bullet): void {
-    const { g, core, live, cal } = this;
-    if (core === 'split' && 'more' in cal.split) {
-      pellets = Math.round(pellets * cal.split.more);
-      spread *= cal.split.wide;
-    }
-    // Brand und Frost trägt jedes Korn, alles andere geht vom vordersten Treffer aus
-    const each = live && (core === 'burn' || core === 'frost') ? core : null;
-    let near: Enemy | null = null,
-      best = 1e9;
-    for (let i = 0; i < pellets; i++) {
-      const hit = this.ray(a + (Math.random() + Math.random() - 1) * spread, each, from, b, b.dmg, core === 'burn' ? FIRE_RANGE : b.range);
-      const d = hit ? Math.hypot(hit.x - g.x, hit.z - g.z) : 1e9;
-      if (d >= best) continue;
-      best = d;
-      near = hit;
-    }
-    if (!live) return;
-    if (core === 'saw') this.saws(a, from);
-    else if (core === 'blast' || core === 'pull') {
-      // (geht alles daneben, wirkt es dort, wohin er gezielt hat)
-      if (!near) this.ray(a, core, from, b);
-      else if (core === 'blast') g.explode(near.x, near.y + near.def.fly + near.def.h * 0.5, near.z, ...cal.blast);
-      else g.vortices.open(near.x, near.z, cal.pull);
-    } else if (core === 'arc' && near) g.cores.chain(near, near.y + near.def.fly + near.def.h * 0.5, cal.jumps, cal.zap);
+    const core = this.live ? this.core : null;
+    const range = core === 'burn' ? FIRE_RANGE : b.range;
+    for (let i = 0; i < pellets; i++) this.ray(a + (Math.random() + Math.random() - 1) * spread, core, from, b, b.dmg, range);
+    if (core) this.gust(a, core === 'burn');
   }
 
-  private saws(a: number, from: V3): void {
-    for (const o of this.cal.saws) this.g.blades.throw(a + o, from[0], this.cal.blade);
+  /** Man sieht, was vorn herauskommt: Flammen, die aufsteigen und innen weiß sind – oder Reif, der zu Boden sinkt */
+  private gust(a: number, fire: boolean): void {
+    const { g, col } = this;
+    for (const d of GUST) {
+      const at = a + (Math.random() - 0.5) * 2 * GUST_WIDE;
+      const x = g.x + Math.cos(at) * d,
+        z = g.z + Math.sin(at) * d;
+      if (g.arena.isSolid(x, z)) return;
+      const y = g.y + 0.5 + Math.random() * 0.15;
+      g.parts.burst(x, y, z, 6, col, 1.4 + d * 0.25, fire ? 0.42 : 0.6, 0.05 + d * 0.008, fire ? 1.6 : -0.4);
+      if (d < 3) g.parts.burst(x, y, z, 3, WHITE, 1.2, 0.2, 0.045, 0.6);
+    }
   }
 
   /**

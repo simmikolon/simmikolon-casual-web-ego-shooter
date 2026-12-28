@@ -23,21 +23,13 @@ const SAW_SPEED = 13,
 /** So hoch über dem Boden fliegt es */
 const SAW_Y = 0.45;
 
-/** Ein Blatt, wie es die Waffe wirft: Schaden je Schnitt, so viele Schnitte, so groß */
-export interface Blank {
-  dmg: number;
-  cuts: number;
-  size: number;
-}
-const BLANK: Blank = { dmg: SAW_DMG, cuts: SAW_CUTS, size: 1 };
-
 export class Blades {
   list: Blade[] = [];
 
   constructor(private readonly g: Game) {}
 
   /** Säge-Kern: wirft ein Sägeblatt in Richtung a. lat = seitlicher Versatz der feuernden Waffe. */
-  throw(a: number, lat = 0, { dmg, cuts, size } = BLANK): void {
+  throw(a: number, lat = 0): void {
     const g = this.g;
     const dx = Math.cos(a),
       dz = Math.sin(a);
@@ -49,7 +41,7 @@ export class Blades {
       x = g.x;
       z = g.z;
     }
-    this.list.push({ x, y, z, vx: dx * SAW_SPEED, vz: dz * SAW_SPEED, t: 0, life: SAW_LIFE, bounces: SAW_BOUNCES, cuts, dmg: dmg + g.perks.heavy, size, hits: new Map(), seed: Math.random() * 6.283 });
+    this.list.push({ x, y, z, vx: dx * SAW_SPEED, vz: dz * SAW_SPEED, t: 0, life: SAW_LIFE, bounces: SAW_BOUNCES, cuts: SAW_CUTS, dmg: SAW_DMG + g.perks.heavy, hits: new Map(), seed: Math.random() * 6.283 });
   }
 
   /** Einmal je Bild. */
@@ -134,9 +126,9 @@ export class Blades {
     const A = this.g.arena;
     for (const b of this.list) {
       const c = CORES.saw.col;
-      const sz = 0.46 * b.size;
+      const sz = 0.46;
       r.world.billboard(r.rects[Math.floor(b.t * 26 + b.seed) & 1 ? 'saw1' : 'saw0'], rx, rz, b.x, b.y - sz * 0.5, b.z, sz, sz, WHITE);
-      r.add.disc(rx, rz, b.x, b.y, b.z, 0.34 * b.size, c[0], c[1] * 0.6, c[2] * 0.6, 0.22);
+      r.add.disc(rx, rz, b.x, b.y, b.z, 0.34, c[0], c[1] * 0.6, c[2] * 0.6, 0.22);
       r.shadows.floorDisc(b.x, A.groundAt(b.x, b.z) + 0.01, b.z, 0.17, 0, 0, 0, 0.4);
     }
   }

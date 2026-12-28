@@ -12,7 +12,8 @@ import type { Ui } from '../hud';
 import type { Face } from './face';
 import { BLOOD, CYAN, DIM, EMBER, INK, LAV, OFF, radarSpot, YELLOW } from './kit';
 import { BRASS } from '../game/weapons/ammo';
-import { drawArsenal, drawWeapon, prepareWeapons, radarAmmo, vitals } from './belt';
+import { vorrat } from '../art/waffen/vorrat';
+import { drawArsenal, drawWeapon, GRAIN, radarAmmo, vitals } from './belt';
 
 /** Das Bernstein seines Schriftzugs, das Grün des freien Aufzugs */
 const TOWER: RGB = [1, 0.72, 0.3];
@@ -87,7 +88,7 @@ export const TOWER_FACE: Face = {
 
   alt: 'NACHLADEN',
   rausch: false,
-  prepare: () => prepareWeapons(),
+  prepare: () => vorrat(GRAIN.tower),
   weapon: drawWeapon,
   arsenal: drawArsenal,
   vitals,

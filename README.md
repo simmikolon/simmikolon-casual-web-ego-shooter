@@ -424,8 +424,22 @@ eine Stufe fällt, flackert die Leiste eine Sekunde – ein Kill in dieser Zeit 
 | `DOPPELT!` | x4 | Adler und Wespe: eine zweite in der linken Hand, bis man abkühlt; der Keiler schießt doppelt und zahlt nur eine Patrone. Die Entladung ist bereit |
 | `ÜBERLADEN!!` | x6 | noch schneller, und jede Kugel durchschlägt alles |
 
-**Kerne wirken in jeder Waffe**, aber je Schuss und nicht je Kugel: beim Adler und beim Keiler jeder Schuss, bei der Wespe etwa jeder
-vierte. Eine Ladung Schrot löst also eine große Explosion aus und nicht zwölf. Das Mündungsfeuer trägt die Farbe des Kerns.
+**Jeder Kern gehört in eine bestimmte Waffe.** Er ändert, was beim Treffer geschieht, und das muss zu ihr passen:
+
+| Waffe | Kerne |
+| --- | --- |
+| `ADLER .50` | `SPRENG`: jede Kugel explodiert und bricht Schilde · `GEISTER`: wer fällt, kehrt als Geist zurück und jagt |
+| `KEILER 12` | `BRAND`: jeder Schuss ein Feuerstoß · `FROST`: vereist, was vor einem steht; noch ein Schuss, und es zersplittert |
+| `WESPE 9` | `BLITZ`: Treffer springen durch die ganze Gruppe · `SPLITTER`: jede Kugel teilt sich in drei |
+
+- Altar, Kolosse und Fürst bringen nur Kerne für Waffen, die man schon trägt. Säge und Sog kommen hier nicht vor, bis es Waffen
+  gibt, zu denen sie passen.
+- Jede Waffe behält ihren Kern, und seine Zeit läuft nur, solange man sie in der Hand hat. Man kann also vom Adler
+  mit Spreng zur Wespe mit Blitz wechseln und zurück. Was im Gürtel geladen ist, leuchtet unten in der Farbe seines Kerns.
+- Wer einen Kern für eine andere Waffe aufhebt, greift gleich zu ihr, es sei denn, in der Hand läuft noch einer.
+- Bei der Wespe zündet der Blitz mit jeder vierten Kugel, alles andere mit jedem Schuss.
+
+**Gezeichnet sind die Waffen hier doppelt so fein** wie im Turm. Zum Vergleichen: `?korn=2`.
 
 Weil diese Waffen schneller aufräumen, schickt die Gruft hier mehr, und jeder Kill heizt etwas weniger.
 
@@ -2305,7 +2319,7 @@ src/
                    arms.ts (Sonderwaffen: Auslegen, Aufnehmen, Flinte, Kettensäge), missiles.ts
                    (Granaten, Plasmabolzen, Raketen), discharge.ts (Entladung und Schockwelle);
                    im Turm und im Klosterhof arsenal.ts (alles zusammen, und wie es sich unterscheidet), rage.ts (was der Rausch
-                   daraus macht), shot.ts (ein Schuss: Kern und Kernkraft, die alle seine Kugeln teilen), pistol.ts, shotgun.ts und smg.ts (je eine Waffe), piece.ts (eine in einer Hand, wenn es zwei gibt), belt.ts (welche in der Hand liegt, Wechsel), blow.ts
+                   daraus macht), shot.ts (ein Schuss: Kern und Kernkraft, die alle seine Kugeln teilen), pistol.ts, shotgun.ts und smg.ts (je eine Waffe), piece.ts (eine in einer Hand, wenn es zwei gibt), belt.ts (welche in der Hand liegt, Wechsel), charges.ts (welcher Kern in welche Waffe gehört, und was in den übrigen steckt), blow.ts
                    (Zuschlagen), ammo.ts (Vorrat, was Gegner fallen lassen, was am Boden liegt) und casings.ts (leere
                    Hülsen und Magazine, in der Luft und am Boden)
                    flare.ts (das Mündungslicht der Arenen)
@@ -2735,7 +2749,8 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
   `launcher`, `plasma`, `rocket`); mit `?bot` und `?zoo` ist sie gleich in der
   Hand. `&waffe=aus`: es kommen keine Sonderwaffen
 - `?waffen=neu` – in jeder Arena die [neuen Waffen](#neue-waffen-probe-im-klosterhof), `?waffen=alt` in keiner; ohne den Schalter hat sie
-  nur der Klosterhof. `&flinte` und `&mp` gelten auch dort, `&waffe=` nur mit dem alten Arsenal
+  nur der Klosterhof. `&flinte` und `&mp` gelten auch dort, `&waffe=` nur mit dem alten Arsenal; `&kern=` gibt die Waffe
+  gleich mit, in die er gehört (`saw` und `pull` haben keine). `&korn=2` zeigt die Waffen so grob wie im Turm
 - `?zoo` – stellt alle Monster und jede Beute nebeneinander auf (`?zoo=neu`: Häscher, Schemen,
   Unke, Glöckner, der Marodeur mit seinen beiden Flaschenteufeln und der Langfinger; `?zoo=grauen`: Wiedergänger – einer
   davon als Haufen Gebein –, Alb (enttarnt), Basilisk, Klageweib und Schinder; `?zoo=wichte`: ein

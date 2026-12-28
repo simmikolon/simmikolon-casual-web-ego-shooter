@@ -2,11 +2,11 @@
 // in echt. Gezeichnet ist sie in art/waffen/wespe*.ts, was sie tut, steht in game/weapons/smg.ts; was allen gemeinsam ist, in hand.ts.
 import type { Piece } from '../game/weapons/piece';
 import { SMG } from '../game/weapons/smg';
-import { type Bild, KORN } from '../art/waffen/bank';
+import { type Bild, korn } from '../art/waffen/bank';
 import { SCHUESSE, type Zug } from '../art/waffen/wespe-ablauf';
 import { griffVon } from '../art/waffen/wespe-doppel';
 import type { Frame } from './face';
-import { flash, grid, hang, icon, lit, smokes } from './hand';
+import { flash, grid, hang, icon, lit, place, smokes } from './hand';
 import { WHITE } from './kit';
 import { duo, type Look, single, type State, topOf } from './rounds';
 
@@ -29,14 +29,14 @@ function drawOne(f: Frame, p: Piece<Zug>): void {
   const { art, muendung, muendungIm } = griffVon(p.side, w.both);
   const { x, y } = hang(f, p.side);
   const n = art.nummer(p.clip, p.t);
-  const s = art.sprite(r, p.clip, n);
+  const s = art.sprite(place(r), p.clip, n);
   if (!s) return;
   const fires = SCHUESSE.includes(p.clip);
   // im Dauerfeuer steigt sie langsam hoch und zittert
   const up = y - (fires ? grid(w.heat * 5 + (p.ammo % 3) * w.heat) : 0);
   const [mx, my] = (fires ? muendungIm(p.clip, n) : muendung).map(grid);
   if (fires) flash(f, p.t, w.shots, x + mx, up + my, 16);
-  r.hands.sprite2d(s.name, x + s.x * KORN, up + s.y * KORN, KORN, WHITE, 0, 1, lit);
+  r.hands.sprite2d(s.name, x + s.x * korn, up + s.y * korn, korn, WHITE, 0, 1, lit);
   if (g.dead || w.shots === 0 || (!fires && p.clip !== 'ruhe')) return;
   smokes(f, p.since, x + mx, up + my, p.side, 0.8);
 }

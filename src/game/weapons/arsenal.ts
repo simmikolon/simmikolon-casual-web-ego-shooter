@@ -1,5 +1,5 @@
 // Was der Spieler bei sich trägt: Pistole, Flinte, Maschinenpistole (jede in ihrer Datei), ihre Munition (ammo.ts), die leeren
-// Hülsen (casings.ts) und der Gürtel, der weiß, welche in der Hand liegt (belt.ts). Turm und Gruft benutzen dieselben Waffen –
+// Hülsen (casings.ts), der Gürtel, der weiß, welche in der Hand liegt (belt.ts), und die Kerne in den übrigen (charges.ts). Turm und Gruft benutzen dieselben Waffen –
 // was daran verschieden ist, steht in den Bedingungen (Terms), und die gibt das Regelwerk hinein (rules/tower.ts, weapons/rage.ts).
 //
 // Eine neue Waffe kommt unten im Konstruktor dazu, als letzte in guns: Ihr Platz dort ist ihre Ziffer. Dazu ihre Werte in Terms.
@@ -7,10 +7,12 @@
 // Von außen: die Regeln rufen belt.update (der Abzug), update, lights und draw; die Anzeige liest alles Übrige (hud/belt.ts).
 import type { Sorte } from '../../art/waffen/munition';
 import type { Camera, LightSet, Renderer } from '../../gfx/renderer';
+import type { CoreKind } from '../data/arms';
 import type { Game } from '../game';
 import { Ammo } from './ammo';
 import { Belt, type Weapon } from './belt';
 import { Casings } from './casings';
+import { Charges, HOME } from './charges';
 import { Pistol } from './pistol';
 import { Shotgun } from './shotgun';
 import { Smg } from './smg';
@@ -64,9 +66,11 @@ export class Arsenal {
   /** alle, der Reihe nach */
   readonly guns: readonly Weapon[];
   readonly belt: Belt;
+  /** Was in den Waffen steckt, die er nicht in der Hand hat */
+  readonly charges: Charges;
 
   constructor(
-    g: Game,
+    private readonly g: Game,
     readonly terms: Terms,
   ) {
     this.ammo = new Ammo(g, {
@@ -82,7 +86,8 @@ export class Arsenal {
     this.shotgun = new Shotgun(g, this.ammo, this.cases, terms);
     this.smg = new Smg(g, this.ammo, this.cases, terms);
     this.guns = [this.pistol, this.shotgun, this.smg];
-    this.belt = new Belt(g, this.guns);
+    this.charges = new Charges(g);
+    this.belt = new Belt(g, this.guns, this.charges);
   }
 
   /** Die Waffe zu dieser Munition */
@@ -97,6 +102,25 @@ export class Arsenal {
     this.belt.take(w);
   }
 
+  /** Hat er die Waffe, zu der dieser Kern gehört? */
+  fits(kind: CoreKind): boolean {
+    const home = HOME[kind];
+    return !!home && this.gun(home).owned;
+  }
+
+  /**
+   * Er hat einen Kern aufgehoben. true: er gehört in die Waffe in der Hand. Sonst steckt er jetzt in der anderen – und die kommt
+   * gleich hoch, es sei denn, in der Hand läuft noch ein Kern: Mitten darin nimmt man ihm die Waffe nicht weg.
+   */
+  loads(kind: CoreKind): boolean {
+    const home = HOME[kind];
+    if (!home || this.belt.hand.sort === home) return true;
+    const w = this.gun(home);
+    this.charges.store(home, kind);
+    if (!this.g.core && w.ammo + w.rest > 0) this.belt.take(w);
+    return false;
+  }
+
   /** Der Spieler kommt aus einer anderen Partie herüber: mit allem, was er trägt */
   inherit(from: Arsenal): void {
     this.pistol.inherit(from.pistol);
@@ -104,6 +128,7 @@ export class Arsenal {
     this.smg.inherit(from.smg);
     this.belt.inherit(from.belt);
     this.ammo.inherit(from.ammo);
+    this.charges.inherit(from.charges);
   }
 
   /** Jedes Bild, auch wenn der Spieler fällt. depot: Kann es ihm aushelfen, wenn er nichts mehr hat? */

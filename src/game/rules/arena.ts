@@ -13,7 +13,7 @@ import type { Game } from '../game';
 import type { Camera, LightSet, Renderer } from '../../gfx/renderer';
 import { rand } from '../../core/util';
 import { BLOOD, WHITE } from '../common';
-import { CRYPT_STAGES, type Stage, STAGES } from '../data/arms';
+import { type CoreKind, CRYPT_STAGES, type Stage, STAGES } from '../data/arms';
 import { ENEMIES, GOLD, SOUL_OF, type EType } from '../data/enemies';
 import { WAGE_POINTS, WAGE_SOULS, type WageId } from '../data/pacts';
 import { MUT_IDS, MUTATORS, type MutId } from '../data/perks';
@@ -23,6 +23,7 @@ import { Pact } from '../ai/pact';
 import { THIEF_FROM } from '../ai/thief';
 import { Portal } from '../mechanics/portal';
 import { Arsenal } from '../weapons/arsenal';
+import { wordsOf } from '../weapons/charges';
 import { Rage } from '../weapons/rage';
 import type { Hint } from '../notes';
 import { Rules, type Spot } from './rules';
@@ -366,6 +367,19 @@ export class ArenaRules extends Rules {
 
   override get warmth(): number {
     return this.arsenal ? WARMTH : 1;
+  }
+
+  /** Mit den gezeichneten Waffen gehört jeder Kern in eine bestimmte: Es kommen nur die, für die er die Waffe schon trägt */
+  override offers(kind: CoreKind): boolean {
+    return this.arsenal ? this.arsenal.fits(kind) : super.offers(kind);
+  }
+
+  override loads(kind: CoreKind): boolean {
+    return this.arsenal?.loads(kind) ?? true;
+  }
+
+  override coreWords(kind: CoreKind): { name: string; loaded: string; tip: string } {
+    return (this.arsenal && wordsOf(kind)) ?? super.coreWords(kind);
   }
 
   /** Wer lädt, kann nicht schießen: solange kühlt nichts ab */

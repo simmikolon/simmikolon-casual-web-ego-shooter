@@ -8,6 +8,7 @@ import { PACTS, type PactId } from '../game/data/pacts';
 import { DIFFICULTIES, inArena } from '../game/difficulty';
 import type { Game } from '../game/game';
 import { ARENAS } from '../game/arenas';
+import { HOME } from '../game/weapons/charges';
 import { arenaOf, towerOf } from '../game/rules';
 import { params } from '../params';
 
@@ -27,9 +28,14 @@ export const testArms = (g: Game): void => {
   if (params.has('flinte')) A?.arm('kaliber12');
   if (params.has('mp')) A?.arm('neun');
   if (params.get('mp') === '2') A?.arm('neun');
+  // (zu ?kern= gehört die Waffe, in die er passt)
+  const home = testCore && HOME[testCore];
+  if (A && home && !A.gun(home).owned) A.arm(home);
 };
 /** Zum Testen: ?kern=saw – es gibt nur noch diesen Kern (null: alle im Wechsel). */
-export const testCore = ((k) => (k in CORES ? (k as CoreKind) : null))(params.get('kern') ?? '');
+const testCore = ((k) => (k in CORES ? (k as CoreKind) : null))(params.get('kern') ?? '');
+/** ... sofern er in eine Waffe passt, die es in dieser Partie gibt */
+export const coreFor = (g: Game): CoreKind | null => (testCore && g.rules.arsenal && !HOME[testCore] ? null : testCore);
 // ?waffe=rocket: diese Sonderwaffe liegt gleich in der Hand, und es kommt keine andere; ?waffe=aus: gar keine
 const testArm = ((k) => (k in WEAPONS ? (k as WeaponKind) : null))(params.get('waffe') ?? '');
 const noArms = params.get('waffe') === 'aus';
@@ -92,7 +98,8 @@ export const testLimits = (g: Game): void => {
   // ?grund=3: Grundschwierigkeit der Arena, statt der aus ARENA_GRADE
   if (params.has('grund')) g.diff = inArena(DIFFICULTIES.find((d) => d.id === g.diff.id)!, Number(params.get('grund')) || 0);
   testBrood(g);
-  g.onlyCore = testCore;
+  // (Säge und Sog passen in keine der gezeichneten Waffen: dann kommen eben alle)
+  g.onlyCore = coreFor(g);
   armTest(g, false);
 };
 
@@ -129,7 +136,8 @@ export const skipAhead = (g: Game, pilot: Bot): void => {
   if (params.has('hurt')) g.hurt(20, g.x + 1, g.z);
   testWave(g);
   // ?kern=pull: dieser Kern ist geladen, und es kommt kein anderer mehr
-  if (testCore) g.giveCore(testCore);
+  const core = coreFor(g);
+  if (core) g.giveCore(core);
   armTest(g, true);
   testWin(g);
   // ?segen: zeigt die Segenswahl, ohne dass der Bot sie gleich trifft

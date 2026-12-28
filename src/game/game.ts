@@ -1339,7 +1339,7 @@ export class Game {
   nextCore(): CoreKind {
     if (this.onlyCore) return this.onlyCore;
     for (const k of CORE_KINDS) {
-      if (this.coreKnown.has(k) || CORES[k].from > Math.max(2, this.wave)) continue;
+      if (this.coreKnown.has(k) || !this.rules.offers(k)) continue;
       this.coreKnown.add(k);
       this.coreBag.splice(Math.floor(Math.random() * (this.coreBag.length + 1)), 0, k);
     }
@@ -1370,6 +1370,7 @@ export class Game {
   altarCore(): { name: string; col: RGB } {
     // der alte Kern lädt ab jetzt nicht mehr nach und läuft aus – der neue wartet
     this.coreRefill = false;
+    this.rules.arsenal?.charges.fade();
     const al = this.altar;
     this.pickups = this.pickups.filter((p) => !(p.orbit && p.kind === 'core'));
     const kind = this.nextCore();
@@ -1379,7 +1380,7 @@ export class Game {
     this.flashes.push({ x: al.x, y: ay + 1.1, z: al.z, radius: 9, col: c.col, t: 0, life: 0.7, ball: 0.8 });
     this.parts.burst(al.x, ay + 1.1, al.z, 26, c.col, 3.5, 0.8, 0.05, 2.5);
     this.sfx.coreSpawn();
-    return c;
+    return { name: this.rules.coreWords(kind).name, col: c.col };
   }
 
   /** Die Welle ist geschafft: vom Altar kommen Herzen geflogen, je nachdem, wie viel Leben fehlt – und mit `power` eine Kraftgabe. */
@@ -1412,9 +1413,12 @@ export class Game {
 
   private loadCore(kind: CoreKind, x: number, z: number): void {
     const c = CORES[kind];
-    this.core = kind;
-    this.coreT = this.coreMax;
-    this.coreRefill = true;
+    const words = this.rules.coreWords(kind);
+    if (this.rules.loads(kind)) {
+      this.core = kind;
+      this.coreT = this.coreMax;
+      this.coreRefill = true;
+    }
     this.corePicks++;
     this.coreLog[kind] = (this.coreLog[kind] ?? 0) + 1;
     let told = false;
@@ -1425,10 +1429,10 @@ export class Game {
       if (((LORE.cores >> bit) & 3) < CORE_HINTS) {
         LORE.cores += 1 << bit;
         told = true;
-        this.notes.hint({ title: c.name + '-KERN', tip: c.desc, col: c.col, time: INTRO_TIME });
+        this.notes.hint({ title: c.name + '-KERN', tip: words.tip, col: c.col, time: INTRO_TIME });
       }
     }
-    if (!told) this.notes.tick(c.name + '-KERN', c.col);
+    if (!told) this.notes.tick(words.loaded, c.col);
     this.screenFlash = Math.max(this.screenFlash, 0.14);
     this.parts.burst(x, this.y + 0.5, z, 18, c.col, 3, 0.6, 0.05, 2);
     this.flashes.push({ x, y: this.y + 0.6, z, radius: 6, col: c.col, t: 0, life: 0.35, ball: 0 });

@@ -45,7 +45,7 @@ export interface Impact {
   blast: readonly [r: number, dmg: number, push: number];
   pull: number;
 }
-const IMPACT: Impact = { chill: FROST_BITE, jumps: ARC_JUMPS, zap: 1, blast: [BLAST_R, BLAST_DMG, BLAST_PUSH], pull: 1 };
+export const IMPACT: Impact = { chill: FROST_BITE, jumps: ARC_JUMPS, zap: 1, blast: [BLAST_R, BLAST_DMG, BLAST_PUSH], pull: 1 };
 
 export class Gun {
   /** Pause bis zum nächsten Schuss */

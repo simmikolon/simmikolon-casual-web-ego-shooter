@@ -1,10 +1,11 @@
 # Ein Waffensystem für das ganze Spiel (Plan)
 
-Stand: Schritt 1 ist gebaut und wartet auf das Urteil des Nutzers, die Schritte 2 bis 6 sind Plan. Vor dem Umbau hatte das Spiel zwei Waffensysteme, die nichts voneinander wussten: das Arsenal der Gruft
+Stand: Schritt 1 ist gebaut und nach der ersten Spielprobe geändert (jeder Kern gehört in eine bestimmte Waffe, feineres Korn); er
+wartet auf das Urteil des Nutzers. Die Schritte 2 bis 6 sind Plan. Vor dem Umbau hatte das Spiel zwei Waffensysteme, die nichts voneinander wussten: das Arsenal der Gruft
 (MG, Uzis, Sonderwaffen, Kerne, Rausch, Entladung) und den Gürtel im Turm (Adler, Keiler, Wespe mit Magazin und Munition). Daraus
 wird eines.
 
-**In einem Satz:** Waffe nehmen, Kern rein, töten, bis sie glüht.
+**In einem Satz:** Waffe nehmen, ihren Kern rein, töten, bis sie glüht.
 
 ## 1 Was gilt
 
@@ -20,7 +21,7 @@ wird eines.
 | Raketenwerfer | Krater | Raketen |
 | Kettensäge | ganz nah, heilt | Sprit |
 
-MG, alte Uzis, alte Flinte und Granatwerfer fallen weg (Keiler mit Sprengkern kann fast dasselbe wie der Granatwerfer).
+MG, alte Uzis, alte Flinte und Granatwerfer fallen weg (der Adler mit Spreng kann fast dasselbe wie der Granatwerfer).
 
 **Rausch = wie heiß die Waffe in der Hand ist.** Vier Stufen statt sechs, die Schwellen sind die von heute, nur die letzte liegt höher:
 
@@ -36,27 +37,32 @@ MG, alte Uzis, alte Flinte und Granatwerfer fallen weg (Keiler mit Sprengkern ka
 - Die Entladung kostet weiterhin den ganzen Rausch (mit Nachhall den halben).
 - Die Glut geht von Gold über Weiß zu Violett. Kein neues Rot.
 
-**Kern = was am Treffer passiert.** Er wirkt in jeder Waffe und ruht nie. Dauer, Nachladen durch Kills und Altar bleiben, wie sie sind.
+**Kern = was am Treffer passiert.** Jeder gehört in eine bestimmte Waffe, je zwei in eine. Zuerst wirkte jeder in jeder, und das
+ergab Unsinn: Aus einer Pistole fliegt kein Sägeblatt. Die Regel seitdem: Ein Kern ändert, was die Kugel beim Treffer tut, nicht,
+was aus dem Lauf kommt.
+
+Jede Waffe behält ihren Kern, seine Zeit läuft nur, solange man sie in der Hand hat. Damit lohnt es sich zu wechseln, und man lädt
+mehrere. Der Altar bietet nur Kerne für Waffen, die man trägt. Dauer und Nachladen durch Kills bleiben, wie sie sind.
+
 Damit eine Schrotladung nicht zwölf Explosionen auslöst, zählt die Wirkung **je Schuss, nicht je Kugel**: Jede Waffe hat eine
 Kernkraft, die sich mit jedem Schuss füllt; ist sie voll, zündet der nächste Treffer.
 
-| Kern | Adler (jeder Schuss) | Keiler (jeder Schuss, kräftig) | Wespe (etwa jede vierte Kugel) |
-| --- | --- | --- | --- |
-| Splitter | drei Kugeln im Fächer | breiter, dichter Kegel | jede Kugel teilt sich |
-| Blitz | springt auf drei über | eine lange Kette vom vordersten aus | kurze Ketten |
-| Brand | durchschlägt alles, entzündet | Feuerwand | entzündet |
-| Frost | erstarrt | der ganze Kegel erstarrt | bremst, dann erstarrt |
-| Spreng | Explosion am Einschlag | eine große Explosion | kleine Explosionen |
-| Geister | wer fällt, kehrt als Geist zurück | ebenso | ebenso |
-| Säge | ein Blatt | drei Blätter | kleine Blätter |
-| Sog | ein Schlund | ein großer Schlund | füttert einen Schlund |
+| Waffe | Kerne | zündet |
+| --- | --- | --- |
+| Adler | Spreng: Explosion am Einschlag, bricht Schilde · Geister: wer fällt, kehrt als Geist zurück | jeder Schuss |
+| Keiler | Brand: ein Feuerstoß, entzündet alles davor · Frost: der ganze Kegel erstarrt, der nächste Schuss zersplittert ihn | jeder Schuss |
+| Wespe | Blitz: springt durch die ganze Gruppe · Splitter: jede Kugel teilt sich in drei | jede vierte Kugel (Splitter: jede) |
+| Kettensäge (Schritt 3) | Säge: ein Blatt löst sich und springt weiter; ein zweiter Kern ist offen | |
+| Plasmawerfer (Schritt 3) | Sog: der Bolzen reißt einen Schlund auf; ein zweiter ist offen | |
+
+Für Blitz- und Raketenwerfer sind Kerne noch offen. Der Blitzwerfer springt von sich aus über, er bekommt nicht den Blitz.
 
 Die schweren Kerne bremsen heute die Feuerrate (`CORES.rate`). Das entfällt: Eine gezeichnete Waffe behält ihren Takt, dafür
 zündet nicht jede Kugel.
 
 **Segen = was die drei verbindet.** Neu:
 
-- **Zweite Kammer:** zwei Kerne zugleich. Der neue schiebt den älteren hinaus.
+- **Zweite Kammer:** beide Kerne einer Waffe zugleich.
 - **Nachglühen:** Nach einem Schub kühlt der Rausch drei Sekunden nicht ab. (Hieß im Gespräch „Schwung halten“; einen Segen Schwung gibt es schon.)
 - **Rammladung:** Jeder Gerammte füllt das Magazin ein Stück, ein Gnadenstoß ganz.
 
@@ -82,7 +88,7 @@ Nach jedem Schritt ist das Spiel spielbar. Nach Schritt 1 entscheidet der Nutzer
 
 ### Schritt 1: Spielprobe im Klosterhof
 
-Adler, Keiler und Wespe mit Rausch und allen acht Kernen, nur im Klosterhof. Die übrigen Arenen behalten das alte Arsenal, bis die
+Adler, Keiler und Wespe mit Rausch und ihren sechs Kernen, nur im Klosterhof. Die übrigen Arenen behalten das alte Arsenal, bis die
 Probe überzeugt; `?waffen=neu` und `?waffen=alt` schalten überall um, damit man vergleichen kann.
 
 1. **Gemeinsames Arsenal** (`game/weapons/arsenal.ts`, neu): Gürtel, Waffen, Munition und Hülsen wandern aus dem Konstruktor von
@@ -105,16 +111,24 @@ Probe überzeugt; `?waffen=neu` und `?waffen=alt` schalten überall um, damit ma
 - Der Klosterhof schickt dafür mehr: Kontingent x1,25, Nachschub x1,5, Gedränge x1,3 (`FORCE` in `rules/arena.ts`).
 - Das Mündungsfeuer trägt schon jetzt die Farbe des Kerns. Ohne sie war der Kern bei Keiler und Wespe kaum zu erkennen.
 
+**Nach der ersten Spielprobe geändert:**
+
+- Kerne je Waffe statt für alle (`game/weapons/charges.ts`): Säge aus der Pistole ergab keinen Sinn. Säge und Sog ruhen, bis ihre
+  Waffen da sind.
+- Feineres Korn: ein Punkt der Zeichnung ist im Klosterhof ein Bildpunkt breit statt zwei, so fein wie Schrift und Anzeige. Gewählt hat es
+  der Nutzer im Vergleich dreier Bilder. Der Turm behält sein Korn, bis die Probe entschieden ist.
+- Ein Bild im feinen Korn braucht viermal so viel Platz und rund dreimal so viel Zeit. Darum zeichnet sie ein Worker vor
+  (`art/waffen/vorrat.ts`), und im Atlas haben sie einen eigenen Streifen, sonst verdrängten sie die Gegner.
+
 Fertig, wenn:
 - der Turm und die acht anderen Arenen sich im Rauchtest **nicht verändert** haben,
-- jeder Kern in jeder der drei Waffen im Bild zu erkennen ist,
+- jeder Kern in seiner Waffe im Bild zu erkennen ist,
 - der schwache Bot in den ersten zwei Minuten höchstens die Hälfte der Kampfzeit kalt ist,
 - der Klosterhof sich spielen lässt. Dann ist der Nutzer dran.
 
 ### Schritt 2: Die Waffe eskaliert
 
-Dampf, Glut in Lauf und Schlitten, der Kern leuchtet in der Kammer, Mündungsfeuer in Kernfarbe im groben Korn, Flackern vor dem
-Abkühlen. Dazu Klang: Summen, das mit der Stufe steigt, und kräftigere Schüsse. Alles als Überlagerung für jede Waffe, nicht als
+Dampf, Glut in Lauf und Schlitten, der Kern leuchtet in der Kammer, Flackern vor dem Abkühlen. Dazu Klang: Summen, das mit der Stufe steigt, und kräftigere Schüsse. Alles als Überlagerung für jede Waffe, nicht als
 eigene Bilder je Stufe, sonst vervierfachen sich die Zeichnungen.
 
 Fertig, wenn man Stufe und Kern mit ausgeblendeter Anzeige (`&nohud`) erkennt.
@@ -122,7 +136,7 @@ Fertig, wenn man Stufe und Kern mit ausgeblendeter Anzeige (`&nohud`) erkennt.
 ### Schritt 3: Neue Waffen
 
 Eine nach der anderen, jede für sich spielbar: **Blitzwerfer**, Plasmawerfer, Raketenwerfer, Kettensäge. Gezeichnet nach
-[`waffen-bauen.md`](waffen-bauen.md): grobes Korn, echte Hände, die Waffe zeigt aufs Fadenkreuz. Formen massiv und mechanisch, mit
+[`waffen-bauen.md`](waffen-bauen.md): echte Hände, die Waffe zeigt aufs Fadenkreuz. Formen massiv und mechanisch, mit
 Rohren, Kühlrippen und Energiezellen, und jede mit eigenem Umriss. Plasma, Raketen und Säge gehen nicht durch `Gun.ray` und
 brauchen die Kerne in `missiles.ts` bzw. im Schnitt der Säge.
 

@@ -27,6 +27,7 @@ import type { Terms } from './arsenal';
 import type { Weapon } from './belt';
 import { foe, strike } from './blow';
 import type { Casings } from './casings';
+import { IMPACT } from './gun';
 import { type Moves, Piece, turnOf } from './piece';
 import { type Caliber, Chamber } from './shot';
 
@@ -49,17 +50,7 @@ const SPREAD = 0.014,
 const EAGER = 0.12;
 const FLASH: RGB = [1, 0.86, 0.5];
 /** Mit einem Kern zündet jede vierte Kugel */
-const CALIBER: Caliber = {
-  power: 0.25,
-  chill: 0.55,
-  jumps: 2,
-  zap: 1.2,
-  blast: [1.25, 1.5, 3],
-  pull: 0.75,
-  split: { off: [0.055], dmg: 0.6 },
-  saws: [0],
-  blade: { dmg: 1.4, cuts: 3, size: 0.65 },
-};
+const CALIBER: Caliber = { power: 0.25, effect: { ...IMPACT, jumps: 5, zap: 1.2 }, shards: { off: [-0.06, 0.06], dmg: 0.4 } };
 /** So viel schneller wirbelt er eine, die ihm nur der Rausch leiht */
 const LENT = 1.7;
 /** So viele Schüsse sind eine Garbe: danach hört man sie im Raum nachhallen */

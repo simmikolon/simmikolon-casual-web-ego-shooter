@@ -2,9 +2,9 @@
 // Gezeichnet ist sie in art/waffen/, was sie tut, steht in game/weapons/pistol.ts; was allen Waffen gemeinsam ist, in hand.ts.
 import { type Gun, PISTOL } from '../game/weapons/pistol';
 import { HAND } from '../art/waffen/adler-doppel';
-import { type Bild, KORN } from '../art/waffen/bank';
+import { type Bild, korn } from '../art/waffen/bank';
 import type { Frame } from './face';
-import { flash, grid, hang, icon, lit, smokes } from './hand';
+import { flash, grid, hang, icon, lit, place, smokes } from './hand';
 import { WHITE } from './kit';
 import { duo, type Look, single, type State, topOf } from './rounds';
 
@@ -28,13 +28,13 @@ function drawGun(f: Frame, p: Gun): void {
   const { x, y } = hang(f, p.side);
   const { shots } = g.rules.arsenal!.pistol;
   const n = gun.nummer(p.clip, p.t);
-  const art = gun.sprite(r, p.clip, n);
+  const art = gun.sprite(place(r), p.clip, n);
   if (!art) return;
   if (p.clip === 'schuss' || p.clip === 'letzter') {
     const [mx, my] = muendungIm(p.clip, n).map(grid);
     flash(f, p.t, shots, x + mx, y + my);
   }
-  r.hands.sprite2d(art.name, x + art.x * KORN, y + art.y * KORN, KORN, WHITE, 0, 1, lit);
+  r.hands.sprite2d(art.name, x + art.x * korn, y + art.y * korn, korn, WHITE, 0, 1, lit);
   if (g.dead || p.busy || shots === 0) return;
   const [rx, ry] = muendung.map(grid);
   smokes(f, p.since, x + rx, y + ry, p.side);

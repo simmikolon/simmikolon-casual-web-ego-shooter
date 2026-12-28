@@ -2,9 +2,9 @@
 // art/waffen/keiler*.ts, was sie tut, steht in game/weapons/shotgun.ts; was allen Waffen gemeinsam ist, in hand.ts.
 import { SHOTGUN } from '../game/weapons/shotgun';
 import { KEILER, KEILER_BLANK, MITTE, mitteIm } from '../art/waffen/keiler-ablauf';
-import { type Bild, KORN } from '../art/waffen/bank';
+import { type Bild, korn } from '../art/waffen/bank';
 import type { Frame } from './face';
-import { flash, grid, hang, icon, lit, smokes } from './hand';
+import { flash, grid, hang, icon, lit, place, smokes } from './hand';
 import { WHITE } from './kit';
 import { type Look, single, topOf } from './rounds';
 
@@ -20,13 +20,13 @@ export function drawShotgun(f: Frame): void {
   const gun = w.rest > 0 ? KEILER : KEILER_BLANK;
   const { x, y } = hang(f);
   const n = gun.nummer(w.clip, w.t);
-  const art = gun.sprite(r, w.clip, n);
+  const art = gun.sprite(place(r), w.clip, n);
   if (!art) return;
   if (w.clip === 'schuss') {
     const [mx, my] = mitteIm(w.clip, n).map(grid);
     flash(f, w.t, w.shots, x + mx, y + my, 31);
   }
-  r.hands.sprite2d(art.name, x + art.x * KORN, y + art.y * KORN, KORN, WHITE, 0, 1, lit);
+  r.hands.sprite2d(art.name, x + art.x * korn, y + art.y * korn, korn, WHITE, 0, 1, lit);
   if (g.dead || w.shots === 0 || (w.clip !== 'schuss' && w.clip !== 'ruhe')) return;
   const [rx, ry] = (w.clip === 'schuss' ? mitteIm(w.clip, n) : MITTE).map(grid);
   smokes(f, w.shotT, x + rx, y + ry, 1, 1.4);

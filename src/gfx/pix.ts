@@ -27,14 +27,12 @@ function shade(nx: number, ny: number, n: number, x: number, y: number, dither: 
 }
 
 export class Pix {
-  readonly d: Uint8Array;
-
   constructor(
     readonly w: number,
     readonly h: number,
-  ) {
-    this.d = new Uint8Array(w * h * 4);
-  }
+    /** RGBA je Punkt */
+    readonly d = new Uint8Array(w * h * 4),
+  ) {}
 
   set(x: number, y: number, c: Col): void {
     x = Math.floor(x);

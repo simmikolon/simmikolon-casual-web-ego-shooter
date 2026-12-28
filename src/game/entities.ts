@@ -390,8 +390,6 @@ export interface Blade {
   /** so viele Schnitte hält es noch aus */
   cuts: number;
   dmg: number;
-  /** 1 = so groß wie aus der MG */
-  size: number;
   /** wen es wann zuletzt getroffen hat */
   hits: Map<Enemy, number>;
   seed: number;

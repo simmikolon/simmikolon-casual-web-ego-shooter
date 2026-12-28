@@ -59,9 +59,9 @@ export function glutIn([r, g, b]: readonly [number, number, number]): Col[] {
 }
 
 export const RAUCH_BILDER = 5;
-/** Ein Wölkchen, das aufquillt und zerfasert */
-export function rauch(i: number): Pix {
-  const R = 2.4 + i * 0.9;
+/** Ein Wölkchen, das aufquillt und zerfasert, so viel mal größer (in Punkten) */
+export function rauch(i: number, mal = 1): Pix {
+  const R = (2.4 + i * 0.9) * mal;
   const p = new Pix(Math.ceil(R * 2) + 3, Math.ceil(R * 2) + 3);
   const n = 6;
   const f = i / (RAUCH_BILDER - 1);

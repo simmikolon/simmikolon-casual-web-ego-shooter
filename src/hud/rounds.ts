@@ -4,7 +4,7 @@
 //
 // In der Gruft stehen darüber noch Leben, Schub und Rausch (hud/rage.ts): Was zu tun ist, rückt dort über sie hinauf (lift).
 import type { Sorte } from '../art/waffen/munition';
-import { type Bild, KORN } from '../art/waffen/bank';
+import type { Bild } from '../art/waffen/bank';
 import { BRASS } from '../game/weapons/ammo';
 import type { Weapon } from '../game/weapons/belt';
 import type { RGB } from '../gfx/renderer';
@@ -59,8 +59,8 @@ export function rounds(f: Frame, name: string, { mag, step, rows = 1, art }: Loo
     const col = Math.floor(i / rows) * step;
     const at = dir > 0 ? x + col : x - col - (step - 2);
     const y = top + (i % rows) * 8;
-    hud.sprite2d(p.name, at + 1, y + 1, KORN, INK);
-    hud.sprite2d(p.name, at, y + jump, KORN, full && s.loading ? [0.75, 0.75, 0.75] : WHITE, full && s.low && blinks(f) ? 0.4 : 0);
+    hud.sprite2d(p.name, at + 1, y + 1, 2, INK);
+    hud.sprite2d(p.name, at, y + jump, 2, full && s.loading ? [0.75, 0.75, 0.75] : WHITE, full && s.low && blinks(f) ? 0.4 : 0);
   }
 }
 

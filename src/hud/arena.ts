@@ -1,5 +1,6 @@
 // Das Gesicht der Arenen: NEONGRUFT, Arenen zur Wahl, Segen, Seelenschale, Fürst, Rufserie, Pakt – und auf dem Radar die
 // Brutpforten. Was die Arenen im Ablauf ausmacht, steht in game/rules/arena.ts.
+import { vorrat } from '../art/waffen/vorrat';
 import { CANDLE, SOUL } from '../game/common';
 import { CORES, HOT_LEVEL, TWIN_LEVEL, WEAPONS } from '../game/data/arms';
 import { ARENAS } from '../game/arenas';
@@ -92,7 +93,7 @@ export const ARENA_FACE: Face = {
   alt: 'ENTLADUNG',
   rausch: true,
   // (noch trägt man nicht in jeder Arena dasselbe: siehe game/rules/arena.ts)
-  prepare: (ui) => ARENAS[ui.sel]?.belt && belt.prepareWeapons(),
+  prepare: (ui) => ARENAS[ui.sel]?.belt && vorrat(belt.GRAIN.crypt),
   weapon: (f) => (f.g.rules.arsenal ? belt.drawWeapon(f) : drawHands(f)),
   arsenal(f) {
     if (!f.g.rules.arsenal) return drawArsenal(f);

@@ -21,6 +21,7 @@ import type { Terms } from './arsenal';
 import type { Weapon } from './belt';
 import { foe, strike } from './blow';
 import type { Casings } from './casings';
+import { IMPACT } from './gun';
 import { type Moves, Piece, turnOf } from './piece';
 import { type Caliber, Chamber } from './shot';
 
@@ -36,17 +37,7 @@ const SPREAD = 0.004,
   WILD = 0.034;
 const FLASH: RGB = [1, 0.82, 0.42];
 /** Mit einem Kern zündet jeder Schuss */
-const CALIBER: Caliber = {
-  power: 1,
-  chill: 0.8,
-  jumps: 3,
-  zap: 2,
-  blast: [1.8, 2, 5],
-  pull: 1,
-  split: { off: [-0.16, 0.16], dmg: 0.6 },
-  saws: [0],
-  blade: { dmg: 3, cuts: 3, size: 1 },
-};
+const CALIBER: Caliber = { power: 1, effect: { ...IMPACT, blast: [2.1, 2, 5] } };
 /** Der Schlag mit der leeren Waffe: Schaden, Pause (s) – und wie lange er benommen macht */
 const BLOW = 3,
   BLOW_PAUSE = 0.52,
