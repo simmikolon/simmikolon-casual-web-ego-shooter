@@ -304,10 +304,6 @@ export class TowerRules extends Rules {
     return true;
   }
 
-  override get torch(): boolean {
-    return true;
-  }
-
   /** Bei Stromausfall */
   override get gloomy(): boolean {
     return this.way.fuse !== null;

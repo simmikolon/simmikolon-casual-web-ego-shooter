@@ -54,7 +54,7 @@ einem Klick ändern, `Esc` führt zurück. Alles wird im Browser gemerkt.
 | --- | --- |
 | Maus-Empfindlichkeit | 0,2 bis 3,0 (auch mit `+` `-`); gilt auch für den rechten Stick |
 | Auto-Feuer | die Waffe feuert von selbst, solange das Fadenkreuz auf einem Monster in Reichweite (16 Schritt; mit dem Splitter-Kern oder einer Sonderwaffe deren eigene) liegt und keine Wand dazwischen ist – zwei Klammern neben dem Fadenkreuz leuchten dann auf. Selbst feuern geht weiterhin. |
-| Wackeln | wie stark die Kamera bei Treffern, Rückstoß, Rammstößen und Explosionen ruckt: aus bis 150 % (Grundeinstellung 100 %). Der rote Bildrand bleibt davon unberührt. |
+| Wackeln | wie stark die Kamera bei Treffern, Rückstoß, Rammstößen und Explosionen ruckt und die Taschenlampe schaukelt: aus bis 150 % (Grundeinstellung 100 %). Der rote Bildrand bleibt davon unberührt. |
 | Blut | wie viel spritzt, an Boden, Wänden und Decke klebt und von dort heruntertropft: aus bis 200 % (Grundeinstellung 100 % – das ist schon viel). „Aus“ heißt: nur die bunten Funken und die flachen Flecken unter den Toten. Am Spiel selbst ändert es nichts. |
 | CRT-Wölbung | (auch mit `C`; zunächst aus) wölbt das Bild wie eine alte Bildröhre, mit runden Ecken. |
 | Interlaced | (zunächst an) Bildzeilen und Lochmaske wie auf dem Röhrenfernseher – unabhängig von der Wölbung. |
@@ -385,7 +385,7 @@ diese eine Welle und steht so lange neben der Wellenanzeige. Auf Welle 12,
 | --- | --- |
 | Goldrausch | alle Punkte zählen doppelt – und ein Langfinger schleicht herein |
 | Schwarm | nur Irrlichter – dafür in Scharen |
-| Finsternis | Fackeln und Laternen erlöschen, nur Kristall, Mündungsfeuer und die eigene Laterne leuchten noch |
+| Finsternis | Fackeln und Laternen erlöschen, nur Kristall und Mündungsfeuer leuchten noch – dann klickt es, und die Taschenlampe geht an |
 | Morsch | ein Treffer genügt – dafür kommen mehr |
 | Fieber (ab Welle 6) | der Rausch kühlt nicht ab – dafür kommen mehr |
 | Hetzjagd (ab Welle 6) | die Brut rennt, Kills heizen doppelt |
@@ -1627,10 +1627,14 @@ sind es hier mehr (erst drei, dann fünf, zuletzt sechs zugleich unten).
 
 - **Die Taschenlampe:** In Tropfsteinhöhle, Mausoleum und Finstergängen ist es
   stockfinster. Dort geht die Lampe von selbst an (ein Klicken, unten links
-  steht `LAMPE`) und wirft einen Kegel, gut sechzehn Schritt weit – nur was er
-  streift, ist zu sehen. Sie brennt, solange man im Finstern bleibt, und wird
+  steht `LAMPE`), und nur was sie streift, ist zu sehen. Es sind drei Köpfe: ein
+  Strahler, schmal und gut zwanzig Schritt weit, links davon ein kühles, rechts
+  ein warmes Seitenlicht. Jeder hängt an seiner eigenen Feder – beim Drehen
+  bleiben sie zurück und schwingen nach, im Gehen pendeln sie, Schübe,
+  Landungen und Explosionen reißen sie auseinander, und nach einem harten Stoß
+  flackert schon mal eine. Sie brennt, solange man im Finstern bleibt, und wird
   nie leer; zurück im Licht erlischt sie nach einem Augenblick. Unter dem
-  Vorzeichen »Finsternis« brennt sie überall.
+  Vorzeichen »Finsternis« brennt sie in jeder Arena und überall.
 - **Steintüren:** Neunzehn Platten mit einer glühenden Rune versperren Weg,
   Schuss und Blick. Sie fahren von selbst in den Sturz, sobald man näher kommt,
   und fallen wieder zu, wenn niemand mehr davorsteht – allerdings öffnen sie
@@ -2015,7 +2019,7 @@ sie weiter wächst (Karten, Kacheln und Sprites ausgenommen). Darüber liegen no
 
 Wer Code umzieht, ohne das Spiel zu ändern, hat zwei Netze:
 
-- **Rauchtest** (`npm run smoke`): 52 Fälle (zehn davon für den Turmsturm), die Partien als Zahlen, dazu Bilder. Weicht er nach einem
+- **Rauchtest** (`npm run smoke`): 53 Fälle (zehn davon für den Turmsturm), die Partien als Zahlen, dazu Bilder. Weicht er nach einem
   reinen Umbau ab, ist der Umbau falsch – die Grundlinie schreibt man nur nach einer gewollten Änderung
   am Spiel neu. Bilder vergleicht er nur auf dem Rechner, von dem die Grundlinie stammt („anderer Rechner“:
   dann zählen die Spielstände). Er nimmt auch Namen von Fällen (`npm run smoke -- sim-gruft bild-gruft`).
@@ -2258,7 +2262,7 @@ src/
                    Schneeböen, Whiteout, Eiszapfen), hell.ts (Funkenflug und Funkensturm,
                    Glutbrocken, Brandherde, Glut auf der Haut), lab.ts (Tech-Labor:
                    Laserschranken, Versuchstanks, Abriegelung, Schneidstrahl), torch.ts,
-                   doors.ts, mist.ts (Nebelklamm: Taschenlampe, Steintüren, Nebel und Nebelflut),
+                   doors.ts, mist.ts (Taschenlampe in allen Spielen; Nebelklamm: Steintüren, Nebel und Nebelflut),
                    scene.ts (Kulisse: Requisiten, Pinguine, die Gestalt unter dem Eis, Fußspuren),
                    yard.ts (Klosterhof: Raben; Ringe im Wasser), newts.ts (Glutkrypta: Glutechsen),
                    gaffer.ts (Beinhaus: Schädel, die sich umdrehen), orgel.ts (Beinhaus: Organist und Rose),
@@ -2591,9 +2595,11 @@ dem Raum davor dessen Mauerwerk und darüber den Fels – die Textur wird je
 Blickrichtung gewählt. Die Sprites der Klamm stehen in `src/art/klamm.ts`.
 
 Finster ist eine Zelle mit `dark` (`Arena.darkAt()`): dorthin dringt kein
-Himmelslicht, und `Torch.update()` schaltet die Lampe ein. Sie
-ist das einzige Spotlicht des Renderers (`LightSet.spot`): ein Kegel mit
-weichem Rand, der wie die Punktlichter je Texel gerechnet wird. Türen sind
+Himmelslicht, und `Torch.update()` schaltet die Lampe ein. Ihre drei Köpfe
+(`HEADS` in `mechanics/torch.ts`: Platz, Richtung, Kegel, Farbe, Feder) sind die
+einzigen Spotlichter des Renderers (`LightSet.spot`, höchstens `MAX_SPOTS`): Kegel
+mit weichem Rand, die wie die Punktlichter je Texel gerechnet werden. Wie weit sie
+ausschlagen, regelt auch die Einstellung „Wackeln“. Türen sind
 Zellen mit `door`; benachbarte bilden eine Tür (`Arena.doors`). Geschlossen
 stehen sie in `solid`, `shot` und `hard` – die Wegfindung rechnet trotzdem
 durch sie hindurch, denn sie gehen ja auf (`Doors.update()`). Gezeichnet

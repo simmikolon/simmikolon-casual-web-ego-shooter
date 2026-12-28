@@ -298,7 +298,7 @@ const HELPERS = async (watch) => {
   /** was nicht über Aufrufe geht: Grundlicht, Himmelslicht, Glutschein */
   const lamps = () => {
     const L = R.lights;
-    for (const v of [L.ambient, L.sky, L.skyAt, L.glowAt, L.glowCol, L.glow2At, L.glow2Col, L.spotPos, L.spotDir, L.spotCol]) eat(v);
+    for (const v of [L.ambient, L.sky, L.skyAt, L.glowAt, L.glowCol, L.glow2At, L.glow2Col, L.spots, L.spotPos, L.spotDir, L.spotCol]) eat(v);
   };
   const begin = R.begin,
     render = R.render,

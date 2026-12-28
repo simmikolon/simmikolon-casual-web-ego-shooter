@@ -113,7 +113,7 @@ export const standAt = (g: Game): void => {
   if (at.length >= 2 && at.every(Number.isFinite)) {
     g.place(at[0], at[1], at.length > 2 ? (at[2] * Math.PI) / 180 : g.yaw);
     // ... und was dem Spieler folgt, kommt nach: die Lampe geht an, Türen fahren auf
-    if (g.arena.hasDark || g.arena.doors.length > 0) for (let i = 0; i < 45; i++) g.update(1 / 60, IDLE);
+    if (g.arena.hasDark || g.rules.gloomy || g.arena.doors.length > 0) for (let i = 0; i < 45; i++) g.update(1 / 60, IDLE);
   }
 };
 

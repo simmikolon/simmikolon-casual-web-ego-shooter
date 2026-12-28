@@ -97,7 +97,7 @@ const dinge = `(g, h) => {
   }
   const cell = Math.floor(z) * A.w + Math.floor(x);
   if (A.hasStorm) zeig(g.storm.bolts, [0.1, 0.8, 1.05, 1.2].map((t) => ({ x, z, y: g.y, t, at: 1, rod: null, pool: t > 1.1 ? [cell, cell + 1] : [], pts: t < 1 ? null : [[x, g.y, z, x + 0.3, g.y + 3, z, x, g.y + 6, z]], seed: 1 })));
-  if (A.hasDark) g.torch.glow = 1;
+  if (A.hasDark) for (const l of [g.torch, ...(g.torch.lamps ?? [])]) l.glow = 1;
   const dieb = h.call('brood.spawn|spawn', 'thief', x, z + 1);
   dieb.state = 1;
   const o = h.call('brood.spawn|spawn', 'flayer', x, z);

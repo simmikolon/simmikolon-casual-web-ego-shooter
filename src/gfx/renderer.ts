@@ -1,7 +1,7 @@
 // WebGL2-Renderer: zeichnet die Szene in einen niedrig aufgelösten Puffer
 // (Pixel-Look) und schickt sie dann durch Bloom und CRT-Shader auf den Schirm.
 import * as S from './shaders';
-import { MAX_LIGHTS, VISOR_K } from './shaders';
+import { MAX_LIGHTS, MAX_SPOTS, VISOR_K } from './shaders';
 import { Annex, type Atlas, type Rect } from './atlas';
 import { Stains } from './stains';
 import type { Pix } from './pix';
@@ -40,23 +40,27 @@ export class LightSet {
   bakeAt: ((x: number, y: number, z: number, out: [number, number, number]) => void) | null = null;
   private readonly fixed: [number, number, number] = [0, 0, 0];
   /**
-   * Taschenlampe: ein Lichtkegel vom Betrachter aus. spotPos = Ort und Reichweite (0 = aus),
-   * spotDir = Richtung und Kosinus des äußeren Kegels, spotCol = Farbe und Kosinus des inneren.
+   * Taschenlampe: Lichtkegel vom Betrachter aus, je Kopf einer (spots = so viele brennen). Je Kegel vier Werte:
+   * spotPos = Ort und Reichweite, spotDir = Richtung und Kosinus des äußeren Kegels, spotCol = Farbe und Kosinus
+   * des inneren.
    */
-  spotPos = new Float32Array(4);
-  spotDir = new Float32Array(4);
-  spotCol = new Float32Array(4);
+  spots = 0;
+  spotPos = new Float32Array(MAX_SPOTS * 4);
+  spotDir = new Float32Array(MAX_SPOTS * 4);
+  spotCol = new Float32Array(MAX_SPOTS * 4);
 
   clear(): void {
     this.n = 0;
-    this.spotPos[3] = 0;
+    this.spots = 0;
   }
 
-  /** Schaltet die Taschenlampe ein: Ort, Richtung (normiert), Reichweite, halber Öffnungswinkel außen und innen, Farbe. */
+  /** Ein Kegel der Taschenlampe: Ort, Richtung (normiert), Reichweite, halber Öffnungswinkel außen und innen, Farbe. */
   spot(x: number, y: number, z: number, dx: number, dy: number, dz: number, range: number, outer: number, inner: number, r: number, g: number, b: number): void {
-    this.spotPos.set([x, y, z, range]);
-    this.spotDir.set([dx, dy, dz, Math.cos(outer)]);
-    this.spotCol.set([r, g, b, Math.cos(inner)]);
+    if (this.spots >= MAX_SPOTS) return;
+    const i = this.spots++ * 4;
+    this.spotPos.set([x, y, z, range], i);
+    this.spotDir.set([dx, dy, dz, Math.cos(outer)], i);
+    this.spotCol.set([r, g, b, Math.cos(inner)], i);
   }
 
   add(x: number, y: number, z: number, radius: number, r: number, g: number, b: number): void {
@@ -119,27 +123,27 @@ export class LightSet {
       g += this.glow2Col[1] * k;
       b += this.glow2Col[2] * k;
     }
-    const sp = this.spotPos;
-    if (sp[3] > 0) {
+    for (let i = 0; i < this.spots * 4; i += 4) {
       // Taschenlampe – wie im Shader (spotAt), nur ohne Einfallswinkel
-      const dx = x - sp[0],
-        dy = y - sp[1],
-        dz = z - sp[2];
+      const sp = this.spotPos;
+      const dx = x - sp[i],
+        dy = y - sp[i + 1],
+        dz = z - sp[i + 2];
       const d2 = dx * dx + dy * dy + dz * dz;
-      const att = 1 - d2 / (sp[3] * sp[3]);
+      const att = 1 - d2 / (sp[i + 3] * sp[i + 3]);
       // was der Träger selbst in der Hand hält, steht nicht im Kegel
       if (att > 0 && d2 > 0.2) {
         const sd = this.spotDir,
           sc = this.spotCol;
-        const ca = (dx * sd[0] + dy * sd[1] + dz * sd[2]) / Math.sqrt(d2);
+        const ca = (dx * sd[i] + dy * sd[i + 1] + dz * sd[i + 2]) / Math.sqrt(d2);
         const step = (e0: number, e1: number): number => {
           const t = Math.min(1, Math.max(0, (ca - e0) / (e1 - e0)));
           return t * t * (3 - 2 * t);
         };
-        const k = att * att * (step(sd[3], sc[3]) * (0.72 + 0.5 * step(sc[3], 1)) + step(sd[3] - 0.22, sd[3]) * 0.1) * 0.85 * Math.min(1, 0.4 + d2 * 0.2);
-        r += sc[0] * k;
-        g += sc[1] * k;
-        b += sc[2] * k;
+        const k = att * att * (step(sd[i + 3], sc[i + 3]) * (0.72 + 0.5 * step(sc[i + 3], 1)) + step(sd[i + 3] - 0.22, sd[i + 3]) * 0.1) * 0.85 * Math.min(1, 0.22 + d2 * 0.055);
+        r += sc[i] * k;
+        g += sc[i + 1] * k;
+        b += sc[i + 2] * k;
       }
     }
     const q = (v: number): number => {
@@ -1101,9 +1105,12 @@ export class Renderer {
   private mistUniforms(p: Program, theme: Theme, time: number): void {
     const gl = this.gl;
     const L = this.lights;
-    gl.uniform4fv(p.u('uSpotPos'), L.spotPos);
-    gl.uniform4fv(p.u('uSpotDir'), L.spotDir);
-    gl.uniform4fv(p.u('uSpotCol'), L.spotCol);
+    gl.uniform1i(p.u('uNumSpots'), L.spots);
+    if (L.spots > 0) {
+      gl.uniform4fv(p.u('uSpotPos[0]'), L.spotPos);
+      gl.uniform4fv(p.u('uSpotDir[0]'), L.spotDir);
+      gl.uniform4fv(p.u('uSpotCol[0]'), L.spotCol);
+    }
     gl.uniform1i(p.u('uMist'), 2);
     const m = theme.mist;
     const on = m !== undefined && m.k > 0 && this.mistW > 1;
