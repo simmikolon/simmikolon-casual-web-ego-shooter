@@ -82,6 +82,23 @@ export const testLimits = (g: Game): void => {
   armTest(g, false);
 };
 
+/** ?sieg: eine Partie, die gleich dazu benutzt wird, das Ende anzusehen – was sie bringt, wird nicht gemerkt */
+export const testWon = params.has('sieg');
+/**
+ * ... die letzte Welle ist geschafft, die Arena bezwungen, das Tor geht auf (im Turm geschieht nichts); ?sieg=3: und zwar
+ * schon vor drei Sekunden.
+ */
+export const testWin = (g: Game): void => {
+  const arena = testWon ? arenaOf(g) : null;
+  if (!arena) return;
+  g.enemies.length = 0;
+  g.wave = g.cleared = arena.waves;
+  g.director.phase = 'rest';
+  g.notes.hush();
+  arena.win();
+  for (let i = 0; i < Number(params.get('sieg')) * 60; i++) g.update(1 / 60, { mx: 0, mz: 0, turn: 0, fire: false, alt: false, dash: false });
+};
+
 /** Für Tests: ?bot&t=45 spult 45 Spielsekunden vor – samt allem, was die Adresse der Partie mitgibt. */
 export const skipAhead = (g: Game, pilot: Bot): void => {
   testPerks(g);
@@ -98,6 +115,7 @@ export const skipAhead = (g: Game, pilot: Bot): void => {
   // ?kern=pull: dieser Kern ist geladen, und es kommt kein anderer mehr
   if (testCore) g.giveCore(testCore);
   armTest(g, true);
+  testWin(g);
   // ?segen: zeigt die Segenswahl, ohne dass der Bot sie gleich trifft
   if (params.has('segen')) g.choice = ['vamp', 'thorn', 'phoenix'];
 };

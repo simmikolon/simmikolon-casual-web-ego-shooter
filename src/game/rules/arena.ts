@@ -1,18 +1,21 @@
-// Die Regeln der Arenen: Wellen ohne Ende, jede vierte mit einem Fürsten, jede dritte unter einem Vorzeichen; Rotten,
+// Die Regeln der Arenen: acht oder zwölf Wellen, jede vierte mit einem Fürsten, jede dritte unter einem Vorzeichen; Rotten,
 // Langfinger, Sonderwaffen als Zugaben. Zwischen zwei Wellen ist Pause – oder der Spieler ruft die nächste am Altar
-// (Rufserie, Pakt). Kills füllen die Seelenschale. Die Brut kommt aus den Brutpforten (ai/rifts.ts).
+// (Rufserie, Pakt). Kills füllen die Seelenschale. Die Brut kommt aus den Brutpforten (ai/rifts.ts). Mit der letzten Welle
+// ist die Arena bezwungen, und am Altar öffnet sich das Tor (mechanics/portal.ts).
 //
 // Wie viel, wie schnell und wie lange steht in data/waves.ts; durch die Welle selbst führt die Regie (ai/director.ts).
 import type { Enemy } from '../entities';
+import type { Camera, LightSet, Renderer } from '../../gfx/renderer';
 import { rand } from '../../core/util';
 import { BLOOD, WHITE } from '../common';
 import { ENEMIES, GOLD, SOUL_OF, type EType } from '../data/enemies';
-import { WAGE_SOULS, type WageId } from '../data/pacts';
+import { WAGE_POINTS, WAGE_SOULS, type WageId } from '../data/pacts';
 import { MUT_IDS, MUTATORS, type MutId } from '../data/perks';
 import * as W from '../data/waves';
 import { BAT_FROM } from '../ai/bat';
 import { Pact } from '../ai/pact';
 import { THIEF_FROM } from '../ai/thief';
+import { Portal } from '../mechanics/portal';
 import type { Hint } from '../notes';
 import { Rules, type Spot } from './rules';
 import { Souls } from './souls';
@@ -20,6 +23,10 @@ import { Souls } from './souls';
 export class ArenaRules extends Rules {
   /** Seelenschale: Kills füllen sie, voll bringt sie einen Segen */
   readonly souls = new Souls(this.g);
+  /** Das Tor hinaus: es öffnet sich, wenn die Arena bezwungen ist */
+  readonly portal = new Portal(this.g);
+  /** Bezwungen nach so vielen Sekunden (-1: noch nicht) */
+  private wonAt = -1;
 
   /** So lange dauert die Pause schon */
   private restAge = 0;
@@ -46,7 +53,7 @@ export class ArenaRules extends Rules {
     const g = this.g;
     const { def } = g.arena;
     g.director.lead = g.director.restT = time;
-    g.notes.stage(def.name, time, { sub: def.tip ?? 'ÜBERLEBE WELLE UM WELLE', subCol: def.tipCol ?? WHITE });
+    g.notes.stage(def.name, time, { sub: def.tip ?? 'ÜBERLEBE ALLE ' + this.waves + ' WELLEN', subCol: def.tipCol ?? WHITE });
     g.notes.hint(...hints);
   }
 
@@ -68,7 +75,7 @@ export class ArenaRules extends Rules {
     const def = g.arena.def;
     // was an dieser Arena anders ist, steht gleich unter der ersten Welle (nach einer Ankunft stand es schon da)
     if (g.wave === 1 && def.tip && !D.lead) g.notes.stage('WELLE 1', 4.5, { sub: def.tip, subCol: def.tipCol ?? WHITE });
-    else g.notes.stage('WELLE ' + g.wave, lord ? 2.8 : 2.2, { sub: lord ? 'AN IHREM ENDE WARTET ' + g.lord.name : '', subCol: BLOOD });
+    else g.notes.stage(this.last ? 'LETZTE WELLE' : 'WELLE ' + g.wave, lord ? 2.8 : 2.2, { over: this.last ? 'WELLE ' + g.wave : '', sub: lord ? 'AN IHREM ENDE WARTET ' + g.lord.name : '', subCol: BLOOD });
     if (g.wave > 1 || D.lead) g.sfx.wave();
     this.armIn = 0;
     if (g.wave >= W.ARM_FROM) this.layArm();
@@ -208,7 +215,7 @@ export class ArenaRules extends Rules {
     this.mutLog.push(id);
     const m = MUTATORS[id];
     // (die Nummer der Welle steht in der Zeile darüber)
-    g.notes.stage(m.name, 3.8, { look: 'glow', col: m.col, over: g.wave > 0 ? 'WELLE ' + g.wave : '', sub: m.desc, subCol: m.col, instead: true });
+    g.notes.stage(m.name, 3.8, { look: 'glow', col: m.col, over: g.wave > 0 ? (this.last ? 'LETZTE WELLE' : 'WELLE ' + g.wave) : '', sub: m.desc, subCol: m.col, instead: true });
     g.sfx.mutator();
     if (id === 'brittle') {
       // auch wer schon da ist, wird morsch
@@ -227,6 +234,10 @@ export class ArenaRules extends Rules {
     // (Goldrausch, Finsternis und die übrigen enden mit ihrer Welle)
     this.setMutator(null);
     g.rifts.list.length = 0;
+    if (this.last) {
+      this.win();
+      return 0;
+    }
     g.sfx.waveDone();
     g.waveReward(g.wave % W.POWER_EVERY === 0);
     // (was am Altar wartet, färbt die Zeile)
@@ -240,6 +251,60 @@ export class ArenaRules extends Rules {
     return W.lordWave(g.wave) ? W.REST_TIME_LORD : W.REST_TIME;
   }
 
+  /**
+   * Die letzte Welle ist geschafft: die Arena ist bezwungen, auch wenn der Spieler nicht mehr durch das Tor geht. Die Uhr
+   * steht, und statt Segen und Kernen, die niemand mehr braucht, gibt es Punkte. Öffentlich nur zum Testen.
+   */
+  win(): void {
+    const g = this.g;
+    if (this.won) return;
+    this.wonAt = g.time;
+    const deal = g.pact.settle();
+    const was = g.score;
+    if (deal) this.pay(deal.wage);
+    g.score += Math.round(g.score * W.WON_SCORE);
+    g.notes.award(g.score - was);
+    // was noch aussteht oder am Altar wartet, entfällt: dort steht gleich das Tor
+    g.owed = g.choiceT = 0;
+    g.choice = null;
+    g.pickups = g.pickups.filter((p) => !p.orbit);
+    g.notes.stage('BEZWUNGEN!', 3, { look: 'glow', col: GOLD, over: g.arena.def.name, sub: 'ALLE ' + this.waves + ' WELLEN ÜBERSTANDEN', subCol: GOLD });
+    this.portal.start();
+  }
+
+  override get waves(): number {
+    return this.g.arena.def.waves ?? W.WAVES;
+  }
+
+  override get won(): boolean {
+    return this.wonAt >= 0;
+  }
+
+  override get clock(): number {
+    return this.won ? this.wonAt : this.g.time;
+  }
+
+  /** Er ist durch das Tor gegangen */
+  override get done(): boolean {
+    return this.portal.through;
+  }
+
+  override get quest(): Spot | null {
+    return this.won ? this.portal.way : null;
+  }
+
+  override update(dt: number): void {
+    this.portal.update(dt);
+  }
+
+  override lights(L: LightSet, time: number): void {
+    this.portal.lights(L, time);
+  }
+
+  override draw(r: Renderer, time: number, _rx: number, _rz: number, cam: Camera): void {
+    this.portal.draw(r, cam, time);
+  }
+
   /** Ein Pakt ist erfüllt: der Lohn kommt – ein Segen, sobald keine andere Wahl ansteht, alles übrige sofort. */
   private pay(wage: WageId): void {
     const g = this.g;
@@ -247,11 +312,14 @@ export class ArenaRules extends Rules {
     if (wage === 'boon') g.owed++;
     else if (wage === 'life') g.hp = g.maxHp;
     else if (wage === 'souls') this.souls.add(this.souls.goal * WAGE_SOULS);
+    else if (wage === 'points' || wage === 'riches') g.score += Math.round(g.score * WAGE_POINTS[wage]);
     else for (const dx of [-0.5, 0.5]) g.pickups.push({ x: al.x + dx, y: g.arena.baseAt(al.x, al.z) + 1.4, z: al.z, kind: this.loot.nextPower(), core: 'split', t: 0, ttl: 12, orbit: false, homing: true });
   }
 
   /** Pause: die Uhr läuft ab – oder der Spieler bleibt am Altar stehen und ruft die nächste Welle selbst. */
   rest(dt: number): boolean {
+    // (bezwungen: es kommt keine mehr)
+    if (this.won) return false;
     const g = this.g;
     const { restT } = g.director;
     this.restAge += dt;

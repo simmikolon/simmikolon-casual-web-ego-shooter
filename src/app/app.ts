@@ -13,7 +13,7 @@ import { Helm } from '../game/helm';
 import { FLOORS } from '../game/tower';
 import { MENU_START, PAUSE_RESUME, type Mode } from '../hud';
 import type { Input } from '../input';
-import { testArms } from '../dev/switches';
+import { testArms, testWin, testWon } from '../dev/switches';
 import { params } from '../params';
 import { arrive } from './arrival';
 import { ChoiceMenu } from './menus/choice';
@@ -53,7 +53,7 @@ export class App {
   /** ... die, auf der die laufende Partie steht, und die, auf der sie begonnen hat */
   floor = 0;
   private floorFrom = 0;
-  /** der Turm ist bezwungen: das Ergebnis nach der obersten Etage – und seit wann es steht (s) */
+  /** Turm oder Arena sind bezwungen: das Ergebnis nach der obersten Etage bzw. hinter dem Tor – und seit wann es steht (s) */
   won = false;
   wonT = 0;
   /** Schwierigkeitsgrad der laufenden bzw. letzten Partie – für ihn zählen ihre Punkte */
@@ -74,7 +74,7 @@ export class App {
     readonly input: Input,
   ) {
     // ---- Arenen: Bestwerte (je Arena und Schwierigkeitsgrad), Freischaltungen, Auswahl
-    this.progress = new Progress(audio, this.bot);
+    this.progress = new Progress(audio, this.bot || testWon);
     this.sel = clamp(Math.round(store.get('arena', 0)), 0, ARENAS.length - 1);
     if (!this.progress.open[this.sel]) this.sel = 0;
     // Zum Entwickeln: ?arena=2 (oder ?arena=krypta) lädt eine Arena direkt, auch wenn sie noch gesperrt ist
@@ -169,14 +169,27 @@ export class App {
   }
 
   /**
-   * Turmsturm: die Etage ist geschafft – der Aufzug hält auf der nächsten. Nach der obersten ist der Turm
-   * bezwungen: das Ergebnis steht da wie nach dem Tod, nur mit besserem Ausgang.
+   * Turmsturm: die Etage ist geschafft – der Aufzug hält auf der nächsten. Nach der obersten ist der Turm bezwungen.
    */
   climb(): void {
     if (this.floor + 1 < FLOORS.length) {
       this.loadFloor(this.floor + 1, this.game);
       return;
     }
+    this.triumph();
+  }
+
+  /** Arenen: durch das Tor, die Arena ist bezwungen. Die nächste ist gleich vorgewählt. */
+  leave(): void {
+    this.triumph();
+    const next = this.shown + 1;
+    if (next >= ARENAS.length || !this.progress.open[next]) return;
+    this.sel = next;
+    if (!this.bot && !testWon) store.set('arena', next);
+  }
+
+  /** Gewonnen: das Ergebnis steht da wie nach dem Tod, nur mit besserem Ausgang. */
+  private triumph(): void {
     this.won = true;
     this.wonT = 0;
     // (was eben noch im Bild stand, weicht dem Ergebnis)
@@ -197,10 +210,12 @@ export class App {
     }
     this.fresh();
     arrive(this);
+    // (dem Autopiloten sagt es skipAhead, nach dem Vorspulen)
+    if (!this.bot) testWin(this.game);
     // jede Partie beginnt damit, dass man den Helm aufsetzt
     this.helm.reset();
     this.mode = 'playing';
-    this.progress.newBest = false;
+    this.progress.newBest = this.progress.newTime = false;
     this.progress.earned = -1;
     this.hadLock = this.input.locked;
     this.audio.playing = true;
@@ -262,7 +277,7 @@ export class App {
     this.progress.record(this.game, this.shown, this.played);
     if (this.progress.earned >= 0) {
       this.sel = this.progress.earned;
-      if (!this.bot) store.set('arena', this.sel);
+      if (!this.bot && !testWon) store.set('arena', this.sel);
     }
   }
 

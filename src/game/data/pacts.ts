@@ -36,15 +36,19 @@ export const PACTS: Record<PactId, PactDef> = {
 };
 export const PACT_IDS = Object.keys(PACTS) as PactId[];
 
-export type WageId = 'boon' | 'life' | 'powers' | 'souls';
+export type WageId = 'boon' | 'life' | 'powers' | 'souls' | 'points' | 'riches';
 export const WAGES: Record<WageId, { name: string }> = {
   boon: { name: 'EIN SEGEN' },
   life: { name: 'VOLLES LEBEN' },
   powers: { name: 'ZWEI KRAFTGABEN' },
   souls: { name: 'VIELE SEELEN' },
+  points: { name: '5% MEHR PUNKTE' },
+  riches: { name: '15% MEHR PUNKTE' },
 };
 /** Der Lohn der leichten Pakte */
 export const LIGHT_WAGES: WageId[] = ['life', 'powers', 'souls'];
+/** In der letzten Welle nützt keiner davon mehr, ein Segen auch nicht: dann gibt es Punkte, so viel vom Stand (leichte, schwere Pakte) */
+export const WAGE_POINTS = { points: 0.05, riches: 0.15 } as const;
 /** So viel der Seelenschale füllt „viele Seelen“ */
 export const WAGE_SOULS = 0.4;
 

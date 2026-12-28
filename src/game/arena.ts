@@ -117,6 +117,15 @@ export interface Door {
 }
 
 /** Ein Fallgitter: sperrt einen Durchgang zwischen zwei Räumen, solange es unten ist. */
+/** Eine Fläche, die erst im Spiel dazukommt und auf der man steht (die Stufe am Tor, der Altar dahinter): Rechteck und Höhe */
+export interface Deck {
+  x0: number;
+  z0: number;
+  x1: number;
+  z1: number;
+  y: number;
+}
+
 export interface Gate {
   /** Zellen des Durchgangs */
   cells: number[];
@@ -347,6 +356,8 @@ export class Arena {
   readonly doorAt: Uint8Array;
   /** ... und 1, wo eine Tür steht, die sich öffnet (0 auch bei einer verriegelten: für den Weg ist sie eine Wand) */
   private readonly doorFree: Uint8Array;
+  /** Flächen, die erst im Spiel dazukamen (das Tor legt sie, wenn die Arena bezwungen ist) */
+  readonly decks: Deck[] = [];
   /** Fallgitter der Arena (leer, wenn sie keine hat) */
   readonly gates: Gate[];
   /** zählt jede Änderung an Gittern und Schlössern – wer Wege zwischenspeichert, erkennt daran, dass sie veraltet sind */
@@ -1468,6 +1479,13 @@ export class Arena {
 
   /** Höhe, auf der ein Körper mit Radius r steht: der höchste Boden unter ihm. */
   groundBox(x: number, z: number, r: number): number {
+    let y = this.cellBox(x, z, r);
+    for (const d of this.decks) if (d.y > y && x + r > d.x0 && x - r < d.x1 && z + r > d.z0 && z - r < d.z1) y = d.y;
+    return y;
+  }
+
+  /** ... was die Karte selbst dazu sagt */
+  private cellBox(x: number, z: number, r: number): number {
     if (!this.hasHeights && !this.hasWater) return 0;
     const { w, h, hard, stair, floor } = this;
     const x0 = Math.floor(x - r),
@@ -1520,6 +1538,11 @@ export class Arena {
     return this.base[cz * this.w + cx];
   }
 
+  /** Ein Block (der Altar) hält niemanden mehr auf: man kann auf ihn steigen, wenn dort ein Deck liegt */
+  unblock(x: number, z: number, half: number): void {
+    for (let cz = z - half; cz < z + half; cz++) for (let cx = x - half; cx < x + half; cx++) this.solid[cz * this.w + cx] = 0;
+  }
+
   collides(x: number, z: number, r: number, grid: Uint8Array = this.solid): boolean {
     const x0 = Math.floor(x - r),
       x1 = Math.floor(x + r),
@@ -1553,7 +1576,7 @@ export class Arena {
    * Treppen ja, Kanten nein. Hinunter geht es überall.
    */
   moveStep(o: { x: number; y: number; z: number }, dx: number, dz: number, r: number, step = STEP_UP, grid: Uint8Array = this.solid): boolean {
-    if (!this.hasHeights) return this.move(o, dx, dz, r, grid);
+    if (!this.hasHeights && this.decks.length === 0) return this.move(o, dx, dz, r, grid);
     const top = o.y + step;
     let hit = false;
     if (dx !== 0) {

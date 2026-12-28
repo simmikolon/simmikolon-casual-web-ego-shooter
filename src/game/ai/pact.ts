@@ -50,6 +50,7 @@ export class Pact {
     const hard = ids.filter((id) => PACTS[id].hard);
     const offer: Deal[] = light.slice(0, hard.length ? 1 : 2).map((id, i) => ({ id, wage: wages[i] }));
     if (hard.length) offer.push({ id: hard[0], wage: 'boon' });
+    for (const d of offer) d.wage = this.worth(d, wave);
     this.offer = offer;
     return true;
   }
@@ -65,7 +66,13 @@ export class Pact {
   begin(): void {
     const id = this.always;
     if (!id || !this.allowed(id, this.g.wave)) return;
-    this.deal = { id, wage: PACTS[id].hard ? 'boon' : LIGHT_WAGES[this.g.wave % LIGHT_WAGES.length] };
+    const deal: Deal = { id, wage: PACTS[id].hard ? 'boon' : LIGHT_WAGES[this.g.wave % LIGHT_WAGES.length] };
+    this.deal = { id, wage: this.worth(deal, this.g.wave) };
+  }
+
+  /** Der Lohn, wie er für diese Welle gilt: nach der letzten nützt nichts mehr, was erst dann käme – also gibt es Punkte */
+  private worth(d: Deal, wave: number): WageId {
+    return wave < this.g.rules.waves ? d.wage : PACTS[d.id].hard ? 'riches' : 'points';
   }
 
   /** Darf der Altar ihn für diese Welle anbieten? Schwere erst wieder nach einer Weile – und nur, solange es noch Segen gibt */
