@@ -4,6 +4,7 @@
 //
 // Was man an ihr abliest:
 //   - die Rosette hinten: so viele Blätter leuchten, wie der Weg zur nächsten Stufe weit ist
+//   - die Mündungen: so viele, wie sie Stufen hat (relikt-koepfe.ts)
 //   - die Rippen über der Kammer: Sie öffnen sich mit jeder Stufe weiter
 //   - das Magazin außen: so viele Ampullen leuchten, wie Schüsse darin sind
 //
@@ -14,7 +15,7 @@ import { type Col, EMI, Pix } from '../../gfx/pix';
 import { rot, type V3 } from '../puppe';
 import { at, Bank, bild as imBild, type Bild, mitKorn, type Ort, zielen } from './bank';
 import { EISEN, MESSING } from './faust';
-import { BILDER, type Kern, KOEPFE } from './relikt-koepfe';
+import { BILDER, type Kern, setze } from './relikt-koepfe';
 import { amGriff, AMPULLE, anStange, BLATT, DUNKEL, GLAS, glas, KNOCHEN, leitung, LICHT, type Licht, magazin, type P2, rippe, rueckplatte } from './relikt-teile';
 
 export type Stufe = 1 | 2 | 3;
@@ -25,7 +26,7 @@ export interface Gestalt {
   seite: 0 | 1 | -1;
   meister: boolean;
 }
-export const schluessel = (g: Gestalt): string => `${g.kern}${g.seite ? 'z' : g.stufe}${g.seite < 0 ? 'l' : ''}${g.meister ? 'm' : ''}`;
+export const schluessel = (g: Gestalt): string => `${g.kern}${g.stufe}${g.seite ? (g.seite < 0 ? 'l' : 'r') : ''}${g.meister ? 'm' : ''}`;
 
 /** So viele Ampullen passen ins Magazin: auf den drei Stufen – und in eine von zweien */
 export const MAGAZIN: Record<Kern, readonly [number, number, number, number]> = {
@@ -63,15 +64,20 @@ interface Leib {
   /** so groß wird der Kopf */
   kopf: number;
 }
-/** Die drei Stufen: kurz und verschlossen – länger, die Rippen gehen auf – offen wie ein Brustkorb. Und eine von zweien: schmaler */
-const LEIB: Record<Stufe | 0, Leib> = {
+/** Die drei Stufen: kurz und verschlossen – länger, die Rippen gehen auf – offen wie ein Brustkorb */
+const LEIB: Record<Stufe, Leib> = {
   1: { w: 2.1, l: 9.4, r: 1.1, h: 1.35, rippen: [2.8, 5.1, 7.4], rr: [1.75, 1.7], zu: 74, dick: 0.6, schub: 0.3, platte: [2.45, -3, 1.9], fialen: 0, mz: 4.6, am: 3.7, kopf: 0.86 },
   2: { w: 2.5, l: 12, r: 1.35, h: 1.5, rippen: [2.8, 5.3, 7.8, 10.3], rr: [2.4, 2.4], zu: 60, dick: 0.7, schub: 0.5, platte: [2.8, -3.2, 2.1], fialen: 1.7, mz: 5, am: 5, kopf: 1 },
   3: { w: 2.9, l: 14, r: 1.6, h: 1.7, rippen: [2.8, 5.4, 8, 10.6], rc: [2.5, 3.6], rr: [2.9, 2.9], ab0: -92, zu: 12, dick: 0.85, schub: 0.8, platte: [3.1, -3.4, 2.2], fialen: 2.8, mz: 5.4, am: 6.2, kopf: 1.1 },
-  0: { w: 2.3, l: 11, r: 1.2, h: 1.4, rippen: [2.8, 5.2, 7.6, 10], rr: [2.1, 2.1], zu: 62, dick: 0.7, schub: 0.5, platte: [2.6, -3.1, 2], fialen: 1.4, mz: 4.8, am: 5, kopf: 0.88 },
+};
+/** ... und eine von zweien: schmaler, aber sie wächst genauso */
+const ZWILLING: Record<Stufe, Leib> = {
+  1: { w: 2, l: 9.4, r: 1.05, h: 1.35, rippen: [2.8, 5.1, 7.4], rr: [1.7, 1.7], zu: 74, dick: 0.6, schub: 0.3, platte: [2.4, -3, 1.9], fialen: 0, mz: 4.6, am: 4.4, kopf: 0.78 },
+  2: { w: 2.3, l: 11, r: 1.2, h: 1.4, rippen: [2.8, 5.2, 7.6, 10], rr: [2.1, 2.1], zu: 62, dick: 0.7, schub: 0.5, platte: [2.6, -3.1, 2], fialen: 1.4, mz: 4.8, am: 5, kopf: 0.84 },
+  3: { w: 2.5, l: 12, r: 1.4, h: 1.6, rippen: [2.8, 5.4, 8, 10.6], rc: [2.1, 3.2], rr: [2.5, 2.5], ab0: -92, zu: 12, dick: 0.8, schub: 0.7, platte: [2.8, -3.3, 2.1], fialen: 2.4, mz: 5, am: 5, kopf: 0.88 },
 };
 /** Wo sie liegt: in der Mitte, die Mündung etwas angehoben. Zwei zeigen aus den Ecken aufs Fadenkreuz */
-const PLATZ: Record<Stufe, [V3, number]> = { 1: [[0, -12, 42], 13], 2: [[0, -13.3, 41], 12.5], 3: [[0, -14.8, 41], 12] };
+const PLATZ: Record<Stufe, [V3, number]> = { 1: [[0, -12, 42], 13], 2: [[0, -13.3, 41], 12.5], 3: [[0, -14.6, 41], 10.6] };
 const ZWEI: V3 = [13, -12.5, 40];
 
 const mittig = (P: V3, neigung: number): Ort => {
@@ -136,8 +142,8 @@ export interface Lagen {
   blatt: Bild[];
   ampulle: Bild[];
   glut: Bild;
-  /** die Mündung im Bild, und die Mitte der Kammer */
-  muendung: P2;
+  /** die Mündungen im Bild, und die Mitte der Kammer */
+  muendungen: P2[];
   kammer: P2;
 }
 
@@ -165,7 +171,7 @@ function loese({ pix, x, y }: Bild, sorte: number, n: number, hell: readonly Col
 export const zeichne = (g: Gestalt): Lagen => mitKorn(1, () => zerlegt(g));
 function zerlegt(g: Gestalt): Lagen {
   const c = LICHT[g.kern];
-  const d = LEIB[g.seite ? 0 : g.stufe];
+  const d = (g.seite ? ZWILLING : LEIB)[g.stufe];
   const q = ort(g);
   const seite = g.seite || 1;
   // (die Kammer beleuchtet, was um sie herum ist)
@@ -186,10 +192,10 @@ function zerlegt(g: Gestalt): Lagen {
   magazin(m, q, seite, d.w - 0.1, d.mz, n, d.am / n);
   const kasten = m.zeichne();
 
-  let z = 0;
+  let vor: V3[] = [];
   const kopf = Array.from({ length: BILDER[g.kern] }, (_, bild) => {
     const b = bank();
-    z = KOEPFE[g.kern](b, q, { c, z0: d.l - 0.4, k: d.kopf, stufe: g.seite ? 2 : g.stufe, meister: g.meister, bild });
+    vor = setze(b, q, g.kern, { c, z0: d.l - 0.4, k: d.kopf, stufe: g.stufe, meister: g.meister, bild });
     return b.zeichne();
   });
   return {
@@ -199,7 +205,7 @@ function zerlegt(g: Gestalt): Lagen {
     ampulle: loese(kasten, AMPULLE, n, c, () => DUNKEL[AMPULLE]),
     magazin: kasten,
     kopf,
-    muendung: inBild(q, [0, 0.4, z]),
+    muendungen: vor.map((p) => inBild(q, p)),
     kammer: inBild(q, [0, d.h, d.l * 0.5]),
   };
 }

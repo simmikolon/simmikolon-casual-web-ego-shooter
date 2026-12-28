@@ -405,12 +405,14 @@ Im Klosterhof trägt man statt MG, Uzis und Sonderwaffen eine einzige, eigene Wa
 es alle Arenen; Plan und Zahlen stehen in [`docs/waffensystem.md`](docs/waffensystem.md). Zum Vergleichen schalten `?waffen=neu` und
 `?waffen=alt` in jeder Arena um.
 
-- **Kills lassen sie wachsen**, von I über II nach III. Die Rosette am Ende der Waffe zeigt den Weg: Sind alle acht Blätter hell, wächst
-  sie. Sie schießt dann anders, nicht nur härter.
+- **Kills lassen sie wachsen**, von I über II nach III (nach 45 Kills, dann nach 110 weiteren). Mit jeder Stufe bekommt sie eine Mündung
+  mehr, und aus jeder fliegt etwas: zwei, dann drei Bolzen, Blitze, Blätter oder Explosionen. Den Weg dorthin zeigen die drei Felder über
+  der Munition und die Rosette am Ende der Waffe. Ist es so weit, glüht sie weiß, und eine Druckwelle hält die Brut auf Abstand.
 - **Kerne formen sie um.** Nach jeder Welle kreisen zwei über dem Altar (die ersten beiden schon in Welle 1), einen darf man nehmen. Er
   bleibt, bis man ihn tauscht; derselbe noch einmal macht ihn stärker. Wer keinen will, bekommt volle Magazine.
-- **Segen bauen sie aus.** Einer der drei passt immer zu ihr. Zu jedem Kern gehört einer, der ihn vollendet. Der `ZWILLING` legt eine
-  zweite in die linke Hand, für den Rest der Partie.
+- **Segen bauen sie aus.** Bei jeder zweiten Wahl ist einer eigens für sie dabei: zuerst der `ZWILLING`, sobald sie auf Stufe II ist, dann
+  der, der ihren Kern vollendet. Der Zwilling legt eine zweite in die linke Hand, für den Rest der Partie; nur Plasma fügt beide zu einer
+  zusammen. Kein Segen steht zweimal hintereinander zur Wahl.
 - **Magazin und Vorrat** begrenzen sie. Die Ampullen im Magazin sind die Schüsse; neue lassen Gegner fallen. Ist alles leer, sammelt sie
   sich langsam selbst ein halbes Magazin. Solange man lädt, kühlt der Rausch nicht ab.
 - **Der Rausch** (`HEISS` x2, `GLÜHEND!` x4, `ÜBERLADEN!!` x6) lässt sie schneller schießen und laden. Ab x4 ist die Entladung bereit.

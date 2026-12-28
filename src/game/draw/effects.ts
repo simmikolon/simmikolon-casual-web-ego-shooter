@@ -83,13 +83,16 @@ export function drawArcs(g: Game, r: Renderer, cam: Camera, rx: number, rz: numb
           qy += rand(-0.16, 0.16);
           qz += rand(-0.16, 0.16);
         }
-        r.add.beam(px, py, pz, qx, qy, qz, cam.x, cam.y, cam.z, 0.045, c[0], c[1], c[2], fade * 0.9);
-        r.add.beam(px, py, pz, qx, qy, qz, cam.x, cam.y, cam.z, 0.016, 1, 1, 1, fade);
+        // (mit dem Relikt zucken viele auf einmal, auch dicht vor dem Gesicht: dort dünner und matter, sonst wird das Bild weiß)
+        const nah = g.rules.relic ? Math.min(1, Math.hypot((px + qx) / 2 - cam.x, (pz + qz) / 2 - cam.z) / 4) : 1;
+        r.add.beam(px, py, pz, qx, qy, qz, cam.x, cam.y, cam.z, 0.045 * nah, c[0], c[1], c[2], fade * 0.9 * nah);
+        r.add.beam(px, py, pz, qx, qy, qz, cam.x, cam.y, cam.z, 0.016 * nah, 1, 1, 1, fade * nah);
         px = qx;
         py = qy;
         pz = qz;
       }
-      r.add.disc(rx, rz, ex, ey, ez, 0.3, c[0], c[1], c[2], fade * 0.8);
+      const near = g.rules.relic ? Math.min(1, Math.hypot(ex - cam.x, ez - cam.z) / 5) : 1;
+      r.add.disc(rx, rz, ex, ey, ez, 0.3 * near, c[0], c[1], c[2], fade * 0.8 * near);
     }
   }
 }

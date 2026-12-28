@@ -651,7 +651,9 @@ function drawCores(r: Renderer, g: Game, ui: Ui): void {
   dim(r);
   dim(r);
   title(r, 'KERN', 14, 4, WHITE, [0.12, 0.42, 0.85], ui.clock);
-  tagline(r, g.core ? [['DER ALTE GEHT VERLOREN', LAV]] : [['ER FORMT DEIN RELIKT', LAV]], 48);
+  // (wer den Zwilling hat und Plasma trägt, soll wissen, wie er wieder zwei in die Hände bekommt)
+  const split = g.perks.twin > 0 && g.core === 'plasma';
+  tagline(r, split ? [['MIT JEDEM ANDEREN KERN WIEDER', LAV], ['LINKS UND RECHTS', WHITE]] : g.core ? [['DER ALTE GEHT VERLOREN', LAV]] : [['ER FORMT DEIN RELIKT', LAV]], 48);
   pickCards(r, ui, coreCards(g.rules.relic!, g.core, g.perks), 'KERN ANTIPPEN ZUM NEHMEN');
 }
 

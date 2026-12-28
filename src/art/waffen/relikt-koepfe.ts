@@ -1,11 +1,14 @@
 // Die Köpfe des Relikts: was vorn aus dem Leib ragt (relikt.ts). Ohne Kern ein Lauf, der mit jeder Stufe Orgelpfeifen dazubekommt; mit
 // einem Kern das, was er aus der Waffe macht. Mit dem passenden Segen (meister) wächst der Kopf noch einmal.
 //
+// Die Stufe zählt man an den Mündungen ab: auf der ersten eine, auf der zweiten zwei nebeneinander, auf der dritten kommt oben noch eine
+// dazu, darauf ein Schädel (setze). Genauso viele Geschosse verlassen sie (game/weapons/relic.ts).
+//
 // Jeder sitzt ab z0 auf dem Kragen des Leibs; `k` macht ihn für einen schmaleren oder breiteren Leib kleiner oder größer. `bild` zählt
 // seine Bilder: Funken springen, Flammen züngeln, das Sägeblatt dreht sich.
 import { hex } from '../../gfx/pix';
 import { noise, type V3 } from '../puppe';
-import type { Bank, Ort } from './bank';
+import { at, type Bank, type Ort, type Stoff, type TeilOpt } from './bank';
 import { EISEN, MESSING } from './faust';
 import { achteck, dorn, kant, KNOCHEN, krone, type Licht, orgel, type P2, SCHWARZ, schaedel, STAHL } from './relikt-teile';
 
@@ -115,24 +118,28 @@ const rohr: Bau = (b, q, { c, z0, k: g, meister }) => {
   return Z(e0 + 3);
 };
 
-/** Plasma: aus zweien wird eine. Zwei Läufe, von Spulen zusammengehalten, dazwischen fließt es */
+/** Plasma: ein Lauf, von Spulen umfasst, in seiner Mitte fließt es. Meister: zwei Läufe, die zusammengewachsen sind */
 const spulen: Bau = (b, q, { c, z0, k: g, meister, bild }) => {
   const k = b.teil(q, EISEN, { group: 40 }),
     m = b.teil(q, MESSING, { group: 42 }),
     fluss = b.teil(q, EISEN, { group: 41, tex: (s) => (noise(Math.floor(s.z * 1.6) + bild * 3, 3) > 0.5 || Math.abs(s.x) < 0.2 ? c[3] : c[2]) }),
     spule = b.teil(q, EISEN, { group: 44, tex: (s) => (s.nz < -0.8 ? undefined : s.ny > 0.5 ? c[2] : c[1]) });
   const Z = (z: number): number => z0 + z * g,
-    breit = meister ? 2.3 : 1.7;
-  kant(b, k, z0, Z(1.4), 2.9 * g, 2.9 * g);
+    breit = meister ? 1.5 : 0,
+    r = meister ? 1.35 : 1.8,
+    seiten = meister ? [-1, 1] : [0];
+  kant(b, k, z0, Z(1.4), 2.6 * g, 2.6 * g);
   const oval = (r: number, x: number): P2[] => achteck(r * g).map(([u, v]) => [u + Math.sign(u) * x * g, v]);
-  for (const s of [-1, 1]) kant(b, k, Z(1.4), Z(15.9), 1.4 * g, 1.25 * g, s * (breit + 0.1) * g);
-  b.quader(fluss, (1.1 - breit - 0.1) * g, (breit + 0.1 - 1.1) * g, -0.4, 1.1 * g, Z(1.4), Z(14.8));
-  // die Spulen: leuchtende Reifen um beide Läufe, davor je ein schmaler Reif aus Messing
+  for (const s of seiten) kant(b, k, Z(1.4), Z(15.9), r * g, r * 0.92 * g, s * breit * g);
+  // (vollendet fließt es zwischen den Läufen, sonst in einer Rinne obenauf)
+  if (meister) b.quader(fluss, -breit * 0.7 * g, breit * 0.7 * g, -0.4, 1.1 * g, Z(1.4), Z(14.8));
+  else b.quader(fluss, -0.62 * g, 0.62 * g, r * 0.8 * g, r * 1.06 * g, Z(1.4), Z(15));
+  // die Spulen: leuchtende Reifen darum, davor je ein schmaler Reif aus Messing
   for (const z of meister ? [3.2, 6.4, 9.6, 12.8] : [3.8, 7.8, 11.8]) {
-    b.strang(m, [{ z: Z(z), q: oval(1.75, breit) }, { z: Z(z) + 0.35, q: oval(1.75, breit) }]);
-    b.strang(spule, [{ z: Z(z) + 0.35, q: oval(1.95, breit) }, { z: Z(z) + 1.6 * g, q: oval(1.95, breit) }]);
+    b.strang(m, [{ z: Z(z), q: oval(r * 1.24, breit) }, { z: Z(z) + 0.35, q: oval(r * 1.24, breit) }]);
+    b.strang(spule, [{ z: Z(z) + 0.35, q: oval(r * 1.38, breit) }, { z: Z(z) + 1.6 * g, q: oval(r * 1.38, breit) }]);
   }
-  for (const s of [-1, 1]) b.strang(m, [{ z: Z(15.4), q: achteck(1.5 * g, 0, 0.42, s * (breit + 0.15) * g) }, { z: Z(16.6), q: achteck(1.7 * g, 0, 0.42, s * (breit + 0.25) * g) }]);
+  for (const s of seiten) b.strang(m, [{ z: Z(15.4), q: achteck(r * 1.06 * g, 0, 0.42, s * breit * 1.05 * g) }, { z: Z(16.6), q: achteck(r * 1.24 * g, 0, 0.42, s * breit * 1.1 * g) }]);
   return Z(16.6);
 };
 
@@ -213,7 +220,44 @@ const korb: Bau = (b, q, { c, z0, k: g, meister, bild }) => {
   return Z(11);
 };
 
-export const KOEPFE = { leer: lauf, arc: gabel, blast: rohr, plasma: spulen, saw: saege, burn: korb } satisfies Record<string, Bau>;
+const KOEPFE = { leer: lauf, arc: gabel, blast: rohr, plasma: spulen, saw: saege, burn: korb } satisfies Record<string, Bau>;
 export type Kern = keyof typeof KOEPFE;
+
+/** Wo die Köpfe sitzen: die beiden der zweiten Stufe so weit neben der Mitte, die drei der dritten ebenso, der dritte darüber und davor – und wie groß sie dann sind */
+interface Platz {
+  zwei: [x: number, k: number];
+  drei: [x: number, k: number, y: number, z: number, kOben: number];
+}
+const PLAETZE: Record<Exclude<Kern, 'leer'>, Platz> = {
+  arc: { zwei: [3.5, 0.68], drei: [4.5, 0.66, 1.5, 0, 0.7] },
+  blast: { zwei: [3.5, 0.74], drei: [4.3, 0.7, 1.9, 0.4, 0.66] },
+  plasma: { zwei: [2.7, 0.95], drei: [3.5, 0.9, 1.6, 0.6, 0.88] },
+  saw: { zwei: [4, 0.72], drei: [4.7, 0.7, 1.5, 2.6, 0.78] },
+  burn: { zwei: [3.5, 0.72], drei: [4.6, 0.66, 1.9, 0.2, 0.66] },
+};
+/** Dieselbe Bank, nur bekommt alles, was man darauf baut, eigene Nummern: So steht zwischen gleichen Köpfen eine Kontur */
+const nummer = (b: Bank, n: number): Bank => (n ? Object.assign(Object.create(b) as Bank, { teil: (q: Ort, s: Stoff, o: TeilOpt = {}) => b.teil(q, s, { ...o, group: (o.group ?? 0) + n * 1000 }) }) : b);
+
+/** Setzt so viele Köpfe auf den Leib, wie die Stufe zählt; zurück kommen ihre Mündungen (im Raum der Waffe) */
+export function setze(b: Bank, q: Ort, kern: Kern, d: Kopf): V3[] {
+  const bau = KOEPFE[kern];
+  if (kern === 'leer') return [[0, 0.4, bau(b, q, d)]];
+  const { zwei, drei } = PLAETZE[kern];
+  const eine = (n: number, x: number, y: number, z: number, k: number): V3 => {
+    const v: V3 = [x * d.k, y * d.k, 0];
+    return [v[0], v[1] + 0.4, bau(nummer(b, n), { m: q.m, o: at(q, v) }, { ...d, z0: d.z0 + z, k: d.k * k, bild: kern === 'saw' && d.bild === 3 ? 3 : (d.bild + n) % (kern === 'saw' ? 3 : BILDER[kern]) })];
+  };
+  if (d.stufe === 1) return [eine(0, 0, 0, 0, 0.92)];
+  // das Joch, auf dem sie sitzen
+  const x = (d.stufe === 2 ? zwei[0] : drei[0]) * d.k,
+    e = b.teil(q, EISEN, { group: 38 }),
+    m = b.teil(q, MESSING, { group: 39 });
+  b.strang(e, [d.z0 - 0.8, d.z0 + 0.5].map((z) => ({ z, q: [[-x - 1.4, -1.3], [-x - 1.4, 0.7], [-x * 0.5, 1.5], [x * 0.5, 1.5], [x + 1.4, 0.7], [x + 1.4, -1.3]] as P2[] })));
+  b.strang(m, [d.z0 + 0.5, d.z0 + 0.9].map((z) => ({ z, q: [[-x - 1.6, -1.5], [-x - 1.6, 0.8], [-x * 0.5, 1.7], [x * 0.5, 1.7], [x + 1.6, 0.8], [x + 1.6, -1.5]] as P2[] })));
+  if (d.stufe === 2) return [eine(1, zwei[0], 0, 0.6, zwei[1]), eine(0, -zwei[0], 0, 0.6, zwei[1])];
+  // (auf dem mittleren sitzt der Schädel: Der gehört zur dritten Stufe, mit Kern und ohne)
+  schaedel(b, q, d.c, d.z0 - 0.9, 2.5 * d.k, 4 * d.k);
+  return [eine(2, 0, drei[2], 0.6 + drei[3], drei[4]), eine(1, drei[0], 0, 0.6, drei[1]), eine(0, -drei[0], 0, 0.6, drei[1])];
+}
 /** So viele Bilder hat jeder */
 export const BILDER: Record<Kern, number> = { leer: 1, arc: 3, blast: 1, plasma: 2, saw: 4, burn: 3 };

@@ -21,7 +21,7 @@ import { BAT_FROM } from '../ai/bat';
 import { Pact } from '../ai/pact';
 import { THIEF_FROM } from '../ai/thief';
 import { Portal } from '../mechanics/portal';
-import { Relic, RELIC_CORES, type RelicCore, ROMAN, TIP } from '../weapons/relic';
+import { Relic, RELIC_CORES, type RelicCore, strength, TIP } from '../weapons/relic';
 import type { Hint } from '../notes';
 import { Rules, type Spot } from './rules';
 import { Souls } from './souls';
@@ -381,7 +381,7 @@ export class ArenaRules extends Rules {
     if (!this.relic) return super.coreWords(kind);
     const n = this.relic.would(kind);
     const { name } = CORES[kind];
-    return { name, loaded: name + '-KERN' + (n > 1 ? ' ' + ROMAN[n] : ''), tip: TIP[kind as RelicCore] };
+    return { name, loaded: name + '-KERN' + strength(n), tip: TIP[kind as RelicCore] };
   }
 
   override get perks(): readonly PerkId[] {
@@ -397,6 +397,8 @@ export class ArenaRules extends Rules {
     const words = super.perkWords(id);
     if (!this.relic) return words;
     const form = this.relic.completes(id);
+    // (Plasma fügt die beiden Zwillinge zusammen: Das muss auf der Karte stehen, sonst wartet man auf zwei)
+    if (id === 'twin' && this.g.core === 'plasma') return { desc: 'PLASMA FÜGT BEIDE ZU EINER', fits: 'WIRD: ' + form };
     return { desc: id === 'core' ? 'DEIN KERN WIRD NOCH STÄRKER' : id === 'heavy' ? '+35% SCHADEN, ETWAS LANGSAMER' : words.desc, fits: form ? 'WIRD: ' + form : '' };
   }
 

@@ -311,6 +311,8 @@ export class Game {
   perkList: PerkId[] = [];
   /** drei Segen zur Wahl – solange das gesetzt ist, hält die Hauptschleife das Spiel an */
   choice: PerkId[] | null = null;
+  /** ... und die drei der letzten Wahl */
+  private offered: PerkId[] = [];
   /** woher die Wahl kommt: vom gefallenen Fürsten, von der vollen Seelenschale, aus einem erfüllten Pakt – oder im Aufzug des Turms */
   choiceWhy: 'lord' | 'altar' | 'pact' | 'lift' = 'lord';
   /** > 0: gleich darf gewählt werden */
@@ -1268,6 +1270,8 @@ export class Game {
       const j = Math.floor(Math.random() * (i + 1));
       [pool[i], pool[j]] = [pool[j], pool[i]];
     }
+    // mit dem Relikt kommt keiner zweimal hintereinander, solange es andere gibt
+    if (this.rules.relic) pool.sort((a, b) => +this.offered.includes(a) - +this.offered.includes(b));
     this.choice = pool.length > 0 ? pool.slice(0, 3) : null;
     // einer passt immer zu dem, was der Spieler in Händen hält – wo das die Regeln wissen
     const fit = this.rules.fitting(pool);
@@ -1278,6 +1282,7 @@ export class Game {
       const spots = this.choice.flatMap((id, i) => (id === fit ? [] : [i]));
       if (more && spots.length) this.choice[spots[Math.floor(Math.random() * spots.length)]] = more;
     }
+    this.offered = this.choice ? [...this.choice] : [];
   }
 
   /** Nimmt einen Segen an (aus der Auswahl – oder zum Testen direkt). */

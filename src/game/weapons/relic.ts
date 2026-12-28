@@ -1,7 +1,7 @@
 // Das Relikt: die eine Waffe, die der Spieler in den Arenen trägt und die mit ihm wächst (gezeichnet in art/waffen/relikt.ts, im
 // Bild in hud/relic.ts). Vier Dinge formen sie, und jedes hat seine eigene Quelle:
 //
-//   Kills    lassen sie wachsen, in drei Stufen: Sie schießt dann anders, nicht nur härter
+//   Kills    lassen sie wachsen, in drei Stufen: Mit jeder bekommt sie eine Mündung mehr, und aus jeder fliegt etwas (SIDE)
 //   Kerne    vom Altar geben ihr einen anderen Kopf (Schuss: CAST unten). Einer bleibt drin, bis man ihn tauscht; derselbe noch
 //            einmal macht ihn stärker
 //   Segen    bauen sie aus: Der passende vollendet den Kern (MASTER), der Zwilling legt eine zweite in die linke Hand
@@ -16,7 +16,7 @@
 //
 // Von außen: die Regeln rufen update, falls und present, Game open und take, die Wahl am Altar choose.
 import { type Gestalt, MAGAZIN, type Stufe } from '../../art/waffen/relikt';
-import { clamp, rand } from '../../core/util';
+import { angDiff, clamp, rand } from '../../core/util';
 import type { RGB } from '../../gfx/renderer';
 import * as klang from '../../klang/relikt';
 import { ALTAR_Y, BURN_TIME, EYE, FLAME } from '../common';
@@ -47,7 +47,9 @@ export const TIP: Record<RelicCore, string> = {
   saw: 'DURCHSCHLÄGT ALLES, PRALLT AB',
   burn: 'FÜR NAH: SETZT ALLES IN BRAND',
 };
-export const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'] as const;
+/** Die Stufe, wie sie überall steht. Ein verstärkter Kern trägt stattdessen ein Plus (strength), sonst verwechselte man beide. */
+export const ROMAN = ['', 'I', 'II', 'III'] as const;
+export const strength = (level: number): string => (level > 1 ? ' ' + '+'.repeat(Math.min(3, level - 1)) : '');
 
 type Kern = RelicCore | 'leer';
 interface Cast {
@@ -70,8 +72,19 @@ const CAST: Record<Kern, Cast> = {
 };
 /** So lange (s) reicht im Dauerfeuer eine Ampulle */
 const STREAM = 0.3;
-/** So viel mehr Schaden macht jede Stufe, jede Verstärkung des Kerns, das schwere Kaliber (das dafür bremst) */
+/**
+ * Aus so vielen Mündungen schießt sie wie sie Stufen hat: in welche Richtungen (Bogenmaß neben dem Fadenkreuz) und mit wie viel vom
+ * Schaden jedes Geschoss. Auf einen allein wird sie so nur mäßig stärker, auf eine Gruppe deutlich. (Blitz und Feuer verteilen
+ * sich selbst: lightning, flame.)
+ */
+const SIDE: Record<'blast' | 'plasma' | 'saw', { fan: readonly (readonly number[])[]; dmg: readonly number[] }> = {
+  blast: { fan: [[0], [-0.03, 0.03], [-0.12, 0, 0.12]], dmg: [1, 0.72, 0.6] },
+  plasma: { fan: [[0], [-0.018, 0.018], [-0.07, 0, 0.07], [-0.09, -0.02, 0.02, 0.09]], dmg: [1, 0.64, 0.56, 0.5] },
+  saw: { fan: [[0], [-0.05, 0.05], [-0.12, 0, 0.12]], dmg: [1, 0.7, 0.6] },
+};
+/** So viel mehr Schaden macht jede Stufe (ohne Kern, und Blitz und Feuer), jede Verstärkung des Kerns, das schwere Kaliber (das dafür bremst) */
 const GROWN = [1, 1.22, 1.42] as const,
+  GROWN_SELF = [1, 1.12, 1.26] as const,
   BOOST = 0.18,
   HEAVY = 1.35,
   HEAVY_PACE = 1.12;
@@ -83,8 +96,8 @@ const PIPES: readonly (readonly number[])[] = [[], [-0.1, 0.1], [-0.3, -0.2, -0.
 const PIPE_DMG = 0.6,
   PIPE_REACH = 12;
 /** Feuerstoß: Reichweite und halber Winkel je Stufe */
-const FIRE_REACH = [5.6, 6.4, 7.2] as const,
-  FIRE_FAN = [0.24, 0.3, 0.36] as const;
+const FIRE_REACH = [5.6, 6.2, 6.8] as const,
+  FIRE_FAN = [0.22, 0.34, 0.48] as const;
 
 /** So viele Kills (Kleinvieh zählt halb, Große mehr) braucht sie von I nach II und von II nach III */
 const GROW = [45, 110] as const;
@@ -101,8 +114,10 @@ const RESERVE = 4,
 const VIAL = 1.5,
   VIAL_HP = 30;
 /** So lange (s) dauert eine Verwandlung; schießen kann man, sobald nur noch so viel davon übrig ist */
-export const TURN = 0.6;
-const TURN_READY = 0.16;
+const TURN = 0.6,
+  /** ... und das Wachsen: Das soll man sehen. Solange hält eine Druckwelle ihm die Brut vom Leib. */
+  TURN_GROW = 1.15,
+  TURN_READY = 0.16;
 /** Der Rausch: so viel schneller schießt und lädt sie */
 const paceAt = (level: number): number => (level >= 6 ? 1.36 : level >= 4 ? 1.22 : level >= 2 ? 1.1 : 1);
 
@@ -133,6 +148,17 @@ export class Relic {
   forms: Gestalt[] = [];
   was: Gestalt[] = [];
   turn = 0;
+  private turnAll = TURN;
+  /** Wie sie sich verwandelt: sie wächst, zwei verschmelzen zu einer (Zwilling und Plasma) – oder sie tauscht nur den Kopf */
+  how: 'grow' | 'merge' | 'swap' = 'swap';
+  /** eben gewachsen: Das nächste Bild feiert es */
+  private grew = false;
+  /** Zeit, seit auf der Rosette das letzte Blatt anging (s) */
+  leaf = 9;
+  /** Welcher Segen bei der letzten Wahl eigens für sie dabei war (null: keiner) */
+  private lastFit: PerkId | null = null;
+  /** ... und war es dabei zuletzt der Zwilling? Dann ist nächstes Mal der andere dran */
+  private twinShown = false;
   /** Vorrat, in Magazinen */
   rest = RESERVE;
   /** Was am Altar zur Wahl steht, solange das Spiel dafür anhält */
@@ -172,6 +198,11 @@ export class Relic {
   get color(): RGB {
     const { core } = this.g;
     return core ? CORES[core].col : MOON;
+  }
+
+  /** 1..0: so viel ist von der Verwandlung noch übrig */
+  get turning(): number {
+    return this.turn / this.turnAll;
   }
 
   /** 0..1: so weit ist es zur nächsten Stufe */
@@ -222,9 +253,11 @@ export class Relic {
   // ---------------------------------------------------------------- Ein Bild lang
 
   update(dt: number, fire: boolean, load: boolean): void {
+    if (this.grew) this.celebrate();
     this.shape();
     this.turn = Math.max(0, this.turn - dt);
     this.got.t += dt;
+    this.leaf += dt;
     for (const w of this.pieces) {
       if (w.load >= 0) this.fill(w, dt);
       // eine leere lädt von selbst, sobald ihr Schuss verklungen ist
@@ -313,7 +346,7 @@ export class Relic {
   // ---------------------------------------------------------------- Verwandlung
 
   /** Sieht sie noch so aus, wie sie müsste? Sonst verwandelt sie sich – und kommt geladen wieder hoch. */
-  private shape(): void {
+  private shape(grown = false): void {
     const next = this.look();
     const now = this.forms;
     if (now.length === next.length && now.every((f, i) => f.stufe === next[i].stufe && f.kern === next[i].kern && f.meister === next[i].meister)) return;
@@ -323,34 +356,47 @@ export class Relic {
     this.pieces = next.map((f): Piece => ({ side: f.seite, ammo: this.size, since: 9, shots: 0, kick: 0, load: -1, poor: false, burnt: 0 }));
     if (!now.length) return;
     const { g } = this;
-    this.turn = TURN;
+    // (der Zwilling mit Plasma: Erst sind es zwei, dann schieben sie sich ineinander)
+    const fused = !grown && next.length < 2 && g.perks.twin > 0 && !(now[0].kern === 'plasma' && now[0].meister);
+    this.how = grown ? 'grow' : fused ? 'merge' : 'swap';
+    if (fused) this.was = ([1, -1] as const).map((seite) => ({ ...next[0], seite, meister: false }));
+    this.turn = this.turnAll = this.how === 'swap' ? TURN : TURN_GROW;
     this.cool = 0;
     const col = this.color;
     g.screenFlash = Math.max(g.screenFlash, 0.1);
-    g.flashes.push({ x: g.x + Math.cos(g.yaw) * 0.7, y: g.eyeY + EYE - 0.2, z: g.z + Math.sin(g.yaw) * 0.7, radius: 7, col, t: -TURN / 2, life: 0.4, ball: 0 });
+    g.flashes.push({ x: g.x + Math.cos(g.yaw) * 0.7, y: g.eyeY + EYE - 0.2, z: g.z + Math.sin(g.yaw) * 0.7, radius: this.how === 'swap' ? 7 : 11, col, t: -this.turn / 2, life: 0.4, ball: 0 });
     // was eben noch keine Meisterform war, ist jetzt eine
     const { core } = g;
-    if (core && this.master && !(now[0].meister && now[0].kern === this.kern)) g.notes.stage(MASTER[core as RelicCore].name, 2.4, { look: 'glow', col, sub: 'DEIN RELIKT IST VOLLENDET', subCol: col, slight: true });
+    if (core && this.master && !(now[0].meister && now[0].kern === this.kern)) g.notes.stage(MASTER[core as RelicCore].name, 2.4, { look: 'glow', col, sub: this.how === 'merge' ? 'PLASMA VERSCHMILZT DEINE ZWEI ZU EINER' : 'DEIN RELIKT IST VOLLENDET', subCol: col, slight: true });
     g.sfx.play(klang.turn, this.stufe, this.master);
+  }
+
+  /** Sie ist gewachsen, und das soll keiner übersehen: Eine Druckwelle macht Platz (sie tut nichts, sie stößt nur), und die Bühne gehört ihr */
+  private celebrate(): void {
+    const { g } = this;
+    const col = this.color;
+    this.grew = false;
+    this.shape(true);
+    const what: Record<Kern, readonly [string, string]> = {
+      leer: ['ZWEI PFEIFEN SCHIESSEN MIT', 'SECHS PFEIFEN, UND SIE DURCHSCHLÄGT'],
+      arc: ['ZWEI BLITZE AUF EINMAL', 'DREI BLITZE AUF EINMAL'],
+      blast: ['ZWEI ROHRE, ZWEI EXPLOSIONEN', 'DREI ROHRE, DREI EXPLOSIONEN'],
+      plasma: ['ZWEI LÄUFE, ZWEI BOLZEN', 'DREI LÄUFE, DREI BOLZEN'],
+      saw: ['ZWEI BLÄTTER AUF EINMAL', 'DREI BLÄTTER AUF EINMAL'],
+      burn: ['ZWEI DÜSEN, BREITERE FLAMME', 'DREI DÜSEN, EINE WAND AUS FEUER'],
+    };
+    g.notes.stage('STUFE ' + ROMAN[this.stufe], 2.8, { look: 'glow', col, over: 'DEIN RELIKT WÄCHST', sub: what[this.kern][this.stufe - 2], subCol: col, slight: true });
+    g.discharge.shock(5.5, 0, 8, col, 40);
+    g.iframes = Math.max(g.iframes, TURN_GROW);
+    g.screenFlash = Math.max(g.screenFlash, 0.2);
   }
 
   /** Eine Stufe höher */
   private grow(): void {
-    const { g } = this;
     this.stufe++;
     this.grown = 0;
-    this.log.grew.push(Math.round(g.time));
-    const col = this.color;
-    const what: Record<Kern, readonly [string, string]> = {
-      leer: ['ZWEI PFEIFEN SCHIESSEN MIT', 'SECHS PFEIFEN, UND SIE DURCHSCHLÄGT'],
-      arc: ['DER BLITZ SPRINGT WEITER', 'DER BLITZ SPRINGT NOCH WEITER'],
-      blast: ['DIE EXPLOSION WÄCHST', 'DIE EXPLOSION WÄCHST'],
-      plasma: ['MEHR BOLZEN IM MAGAZIN', 'ZWEI BOLZEN AUF EINMAL'],
-      saw: ['DIE BLÄTTER HALTEN LÄNGER', 'ZWEI BLÄTTER AUF EINMAL'],
-      burn: ['DIE FLAMME REICHT WEITER', 'DIE FLAMME REICHT NOCH WEITER'],
-    };
-    g.notes.stage('DEIN RELIKT WÄCHST', 2.4, { look: 'glow', col, over: 'STUFE ' + ROMAN[this.stufe], sub: what[this.kern][this.stufe - 2], subCol: col, slight: true });
-    g.parts.burst(g.x, g.y + 0.5, g.z, 24, col, 3.5, 0.7, 0.05, 2.5);
+    this.log.grew.push(Math.round(this.g.time));
+    this.grew = true;
   }
 
   /** Zum Testen: gleich so weit gewachsen */
@@ -364,8 +410,10 @@ export class Relic {
   falls(e: Enemy): void {
     const { type, def, mark } = e;
     if (this.stufe < 3) {
+      const leaves = Math.floor(this.growth * 8);
       this.grown += (type === 'lord' ? 12 : type === 'brute' || type === 'flayer' || type === 'maw' ? 3 : def.minor ? 0.5 : 1) * (mark ? 2 : 1);
       if (this.grown >= GROW[this.stufe - 1]) this.grow();
+      else if (Math.floor(this.growth * 8) > leaves) this.leaf = 0;
     }
     // (Grabräuber und die Stufe der Schwierigkeit zählen auch hier; ist der Vorrat voll, bleibt liegen, was schon liegt)
     this.purse = Math.min(VIAL_HP * 1.2, this.purse + clamp(def.hp, 1, 20) * (0.7 + 0.3 * this.g.rules.loot.odds));
@@ -470,10 +518,20 @@ export class Relic {
     return m.perk === id && !perks[id] ? m.name : null;
   }
 
-  /** Einer der drei Segen passt immer zu ihr: der, der ihren Kern vollendet, oder der Zwilling, sobald sie gewachsen ist */
+  /**
+   * Bei jeder zweiten Wahl ist einer der drei Segen eigens für sie dabei – öfter nicht, sonst sähe man immer dieselben. Zuerst der
+   * Zwilling, sobald sie auf Stufe II ist; danach der, der ihren Kern vollendet. Ohne etwas Passendes bleibt die Wahl dem Zufall.
+   */
   fitting(pool: readonly PerkId[]): PerkId | null {
-    const fit = pool.filter((id) => this.completes(id) || (id === 'twin' && this.stufe > 1));
-    return fit.length ? fit[Math.floor(Math.random() * fit.length)] : (pool.find((id) => id === 'core' || id === 'heavy') ?? null);
+    const last = this.lastFit;
+    this.lastFit = null;
+    if (last) return null;
+    const twin = this.stufe > 1 && pool.includes('twin') ? 'twin' : null;
+    const form = pool.find((id) => this.completes(id)) ?? null;
+    this.lastFit = this.twinShown && form ? form : (twin ?? form);
+    if (this.lastFit === 'twin') this.twinShown = !this.twinShown;
+    else this.twinShown = false;
+    return this.lastFit;
   }
 
   // ---------------------------------------------------------------- Der Schuss
@@ -496,38 +554,36 @@ export class Relic {
     } else w.ammo--;
 
     const muzzle: V3 = [w.side * 0.17, w.side ? -0.13 : -0.1, 0.5];
-    const dmg = (master ? c.masterDmg : c.dmg) * GROWN[n - 1] * (1 + BOOST * Math.max(0, lv - 1)) * (g.perks.heavy ? HEAVY : 1);
+    const base = (master ? c.masterDmg : c.dmg) * (1 + BOOST * Math.max(0, lv - 1)) * (g.perks.heavy ? HEAVY : 1);
     const a = g.yaw + (Math.random() - 0.5) * 0.02;
     const col = this.color;
     if (kern === 'leer') {
+      const dmg = base * GROWN[n - 1];
       const hit = g.gun.ray(a, col, null, muzzle, n === 3, dmg);
       // (wen der Schuss selbst trifft, den lassen die kleinen aus: So bleibt er für einen allein, was er ist, und räumt daneben auf)
       g.gun.spare = hit;
       for (const da of PIPES[n - 1]) g.gun.ray(a + da, col, null, muzzle, false, PIPE_DMG * (g.perks.heavy ? HEAVY : 1), PIPE_REACH);
       g.gun.spare = null;
-    } else if (kern === 'arc') {
-      // (der Dauerstrahl springt nur bei jedem dritten Tick, dafür dreifach: sonst sähe man vor lauter Blitzen nichts)
-      const leap = !stream || w.shots % 3 === 0;
-      const jumps = leap ? n + lv + (master ? 1 : 0) : 0;
-      const hit = g.gun.ray(a, col, 'arc', muzzle, false, dmg, stream ? 14 : 40, 1, { ...IMPACT, jumps, zap: dmg * (stream ? 2.25 : 0.75) });
-      if (stream) this.beam(muzzle, hit);
-    } else if (kern === 'blast') {
-      const r = 1.5 + 0.2 * n + 0.15 * (lv - 1) + (master ? 0.5 : 0);
-      g.gun.ray(a, col, 'blast', muzzle, false, dmg, 40, 1, { ...IMPACT, blast: [r, dmg * 1.6, 5] });
-      if (master) {
-        // der Mörser: Wo es einschlug, gehen noch drei Ladungen hoch
-        const { bx, by, bz } = g.tracers[g.tracers.length - 1];
-        const t = Math.random() * 6.283;
-        for (let i = 0; i < 3; i++) g.cores.fuses.push({ x: bx + Math.cos(t + i * 2.094) * 1.5, y: by, z: bz + Math.sin(t + i * 2.094) * 1.5, delay: 0.14 + i * 0.07 });
-      }
-    } else if (kern === 'plasma') {
-      const two = n === 3 || master;
-      for (const s of two ? [-1, 1] : [0]) g.missiles.bolt(a + s * 0.012, [s * 0.07, muzzle[1], muzzle[2]], two ? dmg * 0.62 : dmg, col);
-    } else if (kern === 'saw') {
-      const spec = { dmg, cuts: 3 + n + lv, bounces: n + (master ? 2 : 0), heal: master ? 2 : 0 };
-      if (n === 3 && !this.dual) for (const s of [-1, 1]) g.blades.throw(a + s * 0.07, s * 0.2, { ...spec, dmg: dmg * 0.7 });
-      else g.blades.throw(a, muzzle[0], spec);
-    } else this.flame(a, muzzle, dmg, n, lv, stream);
+    } else if (kern === 'arc') this.lightning(a, muzzle, base * GROWN_SELF[n - 1], w, stream);
+    else if (kern === 'burn') this.flame(a, muzzle, base * GROWN_SELF[n - 1], n, lv, stream);
+    else {
+      // (vollendet hat jede Mündung des Plasmas zwei Läufe: noch ein Bolzen mehr)
+      const i = n - 1 + (kern === 'plasma' && master ? 1 : 0);
+      const { fan, dmg: share } = SIDE[kern];
+      const dmg = base * share[i];
+      fan[i].forEach((da, k) => {
+        const lat = (k - (fan[i].length - 1) / 2) * 0.09;
+        const mz: V3 = [muzzle[0] + lat, muzzle[1], muzzle[2]];
+        if (kern === 'plasma') g.missiles.bolt(a + da, mz, dmg, col);
+        else if (kern === 'saw') g.blades.throw(a + da, mz[0], { dmg, cuts: 3 + n + lv, bounces: n + (master ? 2 : 0), heal: master ? 2 : 0 });
+        else {
+          const r = 1.6 + 0.08 * n + 0.15 * (lv - 1) + (master ? 0.4 : 0);
+          g.gun.ray(a + da, col, 'blast', mz, false, dmg, 40, 1, { ...IMPACT, blast: [r, dmg * 1.6, 5] });
+          // der Mörser: Wo es einschlug, gehen noch Ladungen hoch
+          if (master) this.charges(3 - i);
+        }
+      });
+    }
 
     g.gun.muzzle = 1;
     g.gun.muzzleLat = muzzle[0];
@@ -537,7 +593,42 @@ export class Relic {
     g.sfx.play(klang.shot, kern, n, stream, first, w.side);
   }
 
-  /** Der Dauerstrahl: zuckt von der Mündung zu dem, den er trifft – oder ins Leere */
+  /** Mörser: um die Stelle, an der der letzte Schuss einschlug, zünden gleich noch `n` Ladungen */
+  private charges(n: number): void {
+    const { g } = this;
+    const { bx, by, bz } = g.tracers[g.tracers.length - 1];
+    const t = Math.random() * 6.283;
+    for (let i = 0; i < n; i++) g.cores.fuses.push({ x: bx + Math.cos(t + (i / n) * 6.283) * 1.5, y: by, z: bz + Math.sin(t + (i / n) * 6.283) * 1.5, delay: 0.14 + i * 0.07 });
+  }
+
+  /**
+   * Blitz: der erste trifft, worauf er zielt, und springt weiter. Jede weitere Mündung sucht sich ihren eigenen Gegner vor ihm; ist
+   * keiner mehr da, geht auch ihr Blitz in den ersten.
+   * (Der Dauerstrahl springt nur bei jedem dritten Tick, dafür dreifach: sonst sähe man vor lauter Blitzen nichts.)
+   */
+  private lightning(a: number, muzzle: V3, dmg: number, w: Piece, stream: boolean): void {
+    const { g, master, level: lv, stufe: n } = this;
+    const col = this.color;
+    const leap = !stream || w.shots % 3 === 0;
+    const range = stream ? 14 : 40;
+    const hit = g.gun.ray(a, col, 'arc', muzzle, false, dmg, range, 1, { ...IMPACT, jumps: leap ? 1 + lv + (master ? 1 : 0) : 0, zap: dmg * (stream ? 2.25 : 0.75) });
+    if (stream) this.beam(muzzle, hit);
+    if (!leap || n < 2) return;
+    const near = g.enemies
+      .filter((e) => e !== hit && g.solidFoe(e))
+      .map((e) => ({ e, d: Math.hypot(e.x - g.x, e.z - g.z), off: angDiff(Math.atan2(e.z - g.z, e.x - g.x), g.yaw) }))
+      .filter(({ e, d, off }) => d < 14 && Math.abs(off) < 0.62 && g.arena.los(g.x, g.z, e.x, e.z, g.arena.shot))
+      .sort((p, q) => p.d - q.d);
+    for (let i = 1; i < n; i++) {
+      const to = near[i - 1];
+      const mz: V3 = [muzzle[0] + (i === 1 ? 0.1 : -0.1), muzzle[1], muzzle[2]];
+      const k = (stream ? 3 : 1) * (to ? 0.55 : 0.22);
+      const e = g.gun.ray(to ? g.yaw + to.off : a, col, 'arc', mz, false, dmg * k, 14, 1, { ...IMPACT, jumps: to ? 1 : 0, zap: dmg * 0.4 });
+      this.beam(mz, e);
+    }
+  }
+
+  /** Ein Blitz, den man sieht: zuckt von der Mündung zu dem, den er trifft – oder ins Leere */
   private beam(m: V3, hit: Enemy | null): void {
     const { g } = this;
     const fx = Math.cos(g.yaw),
@@ -578,8 +669,9 @@ export class Relic {
       fz = Math.sin(g.yaw);
     const x = g.x + fx * m[2] - fz * m[0],
       z = g.z + fz * m[2] + fx * m[0];
-    for (let i = 0; i < (stream ? 7 : 34); i++) {
-      const b = a + rand(-1, 1) * fan,
+    for (let i = 0; i < (stream ? 5 + 2 * n : 22 + 12 * n); i++) {
+      // (aus jeder Düse eine Zunge)
+      const b = a + (n > 1 ? ((i % n) / (n - 1) - 0.5) * 1.5 * fan + rand(-0.4, 0.4) * fan : rand(-1, 1) * fan),
         v = (reach / 0.42) * rand(0.35, 1.05);
       g.parts.spawn(x, g.eyeY + EYE + m[1], z, Math.cos(b) * v, rand(-0.5, 1.1), Math.sin(b) * v, rand(0.26, 0.46), rand(0.07, 0.13), FLAME[i % 3], -2.2, 1);
     }

@@ -9,7 +9,7 @@ import { CORES, stageAt } from '../game/data/arms';
 import { PERKS } from '../game/data/perks';
 import { DISCHARGE_LEVEL } from '../game/weapons/discharge';
 import { LEVEL_TIME } from '../game/notes';
-import { LOAD_IN, LOAD_LOCK, MASTER, type Piece, type Relic, type RelicCore, ROMAN, TIP, TURN } from '../game/weapons/relic';
+import { LOAD_IN, LOAD_LOCK, MASTER, type Piece, type Relic, type RelicCore, ROMAN, strength, TIP } from '../game/weapons/relic';
 import type { RGB } from '../gfx/renderer';
 import type { Frame } from './face';
 import { flash, grid, hang, HOT, light, lit, place, smokes, sprite } from './hand';
@@ -27,26 +27,58 @@ export function drawRelic(f: Frame): void {
   koerne(1);
   light(f);
   foresee(f);
-  const t = relic.turn / TURN;
-  // die alte taucht weg, die neue kommt herauf
+  const t = relic.turning;
   const old = t > 0.5 && relic.was.length > 0;
   const forms = old ? relic.was : relic.forms;
-  const dip = t > 0 ? (old ? 1 - (t - 0.5) * 2 : t * 2) : 0;
-  forms.forEach((form, i) => hold(f, form, relic.pieces[Math.min(i, relic.pieces.length - 1)], dip, old ? 0 : t));
+  forms.forEach((form, i) => hold(f, form, relic.pieces[Math.min(i, relic.pieces.length - 1)], t > 0 ? change(relic.how, old, t, form.seite, f.ui.clock) : STILL));
+}
+
+/** Wie eine Verwandlung sie bewegt und zum Leuchten bringt (`white`: 0..1, so weit ist sie weißglühend) */
+interface Change {
+  dx: number;
+  dy: number;
+  white: number;
+  /** frisch da: 1..0 */
+  fresh: number;
+}
+const STILL: Change = { dx: 0, dy: 0, white: 0, fresh: 0 };
+function change(how: Relic['how'], old: boolean, t: number, side: number, clock: number): Change {
+  // k: 0..1 durch die Hälfte, in der wir gerade sind
+  const k = old ? 1 - (t - 0.5) * 2 : 1 - t * 2;
+  if (how === 'swap') {
+    // Kopf getauscht: Die alte taucht weg, die neue kommt herauf
+    const dip = old ? k : 1 - k;
+    return { dx: 0, dy: dip * dip * 128, white: 0, fresh: old ? 0 : 1 - k };
+  }
+  const tremble = Math.sin(clock * 95) * 1.6 * (old ? k : 0);
+  // sie wächst: hebt sich ins Bild, zittert, glüht weiß – und schlägt als neue Waffe wieder herunter
+  if (how === 'grow') return { dx: tremble, dy: old ? -16 * k * (2 - k) : -16 * (1 - k) ** 3, white: old ? k * k : (1 - k) ** 2, fresh: old ? 0 : 1 - k };
+  // zwei verschmelzen: Beide schieben sich zur Mitte, dort bleibt eine
+  return { dx: old ? -side * 62 * k * k + tremble : 0, dy: old ? 0 : -8 * (1 - k) ** 2, white: old ? k ** 3 : (1 - k) ** 2, fresh: old ? 0 : 1 - k };
 }
 
 /** Was gleich gebraucht werden könnte, wird schon gezeichnet: die nächste Stufe und was am Altar zur Wahl steht */
 function foresee({ g }: Frame): void {
   const relic = g.rules.relic!;
+  // (nimmt er zum Plasma den Zwilling, sieht man kurz beide)
+  const fuse = (k: string | null): void => {
+    if (k === 'plasma') for (const seite of [1, -1] as const) lagen({ stufe: relic.stufe, kern: 'plasma', seite, meister: false });
+  };
+  if (g.choice?.includes('twin')) fuse(g.core);
   if (relic.growth > 0.6 && relic.stufe < 3) for (const next of relic.look((relic.stufe + 1) as Gestalt['stufe'])) lagen(next);
-  for (const p of g.pickups) if (p.orbit && p.kind === 'core') for (const next of relic.look(relic.stufe, p.core as RelicCore)) lagen(next);
+  for (const p of g.pickups) {
+    if (!p.orbit || p.kind !== 'core') continue;
+    for (const next of relic.look(relic.stufe, p.core as RelicCore)) lagen(next);
+    if (g.perks.twin) fuse(p.core);
+  }
 }
 
-function hold(f: Frame, form: Gestalt, w: Piece, dip: number, fresh: number): void {
+function hold(f: Frame, form: Gestalt, w: Piece, { dx: ox, dy: oy, white, fresh }: Change): void {
   const { r, g } = f;
   const relic = g.rules.relic!;
   const before = shown.get(form.seite);
   const found = lagen(form, !before);
+  // (beim Wachsen ist die neue Form noch die alte Zeichnung, bis der Gehilfe fertig ist: Dann sieht man eben sie noch einen Augenblick)
   const [look, L] = found ? [form, found] : before!;
   if (found) shown.set(form.seite, [form, found]);
   const key = 'relikt_' + schluessel(look);
@@ -59,20 +91,24 @@ function hold(f: Frame, form: Gestalt, w: Piece, dip: number, fresh: number): vo
   const low = load >= 0 ? Math.sin(Math.PI * clamp(load / 0.92, 0, 1)) * 22 : 0;
   const back = w.kick;
   const shake = look.meister && w.since < 0.12 && relic.kern !== 'blast' ? Math.sin(f.ui.clock * 90) * 0.8 : 0;
-  const x = at.x + grid(form.seite * back * 4 + shake),
-    y = at.y + grid(low + dip * dip * 128 + back * 7);
+  const x = at.x + grid(form.seite * back * 4 + shake + ox),
+    y = at.y + grid(low + oy + back * 7);
+  // weißglühend: heller als hell, dann überstrahlt es
+  const hot: RGB | null = white > 0.02 ? [lit[0] + white * 3.2, lit[1] + white * 3.2, lit[2] + white * 3.2] : null;
   const put = (name: string, b: Bild, dx = 0, dy = 0, glow = 0, alpha = 1, bright = false): void => {
     if (b.pix.w < 2 && b.pix.h < 2) return;
     const s = sprite(place(r), key + name, () => b);
-    if (s) out.sprite2d(s.name, x + s.x + grid(dx), y + s.y + grid(dy), 1, WHITE, glow, alpha, bright ? WHITE : lit);
+    if (s) out.sprite2d(s.name, x + s.x + grid(dx), y + s.y + grid(dy), 1, WHITE, hot ? Math.max(glow, white * 0.8) : glow, alpha, hot ?? (bright ? WHITE : lit));
   };
 
   // ---- Mündungsfeuer: hinter dem Kopf
-  const [mx, my] = L.muendung;
   const col = relic.color;
-  if (dip < 0.2) {
+  if (oy < 6) {
     const R = { leer: 17, arc: 15, blast: 26, plasma: 13, saw: 12, burn: 20 }[look.kern];
-    flash(f, w.since, w.shots, x + Math.round(mx), y + Math.round(my), R, [look.kern, col]);
+    // (es blitzt aus jeder; bei mehreren ist jeder Blitz kleiner)
+    const r1 = L.muendungen.length > 1 ? Math.round(R * 0.74) : R;
+    L.muendungen.forEach(([mx, my], i) => flash(f, w.since, w.shots + i, x + Math.round(mx), y + Math.round(my), r1, [look.kern, col]));
+    const [mx, my] = L.muendungen[0];
     if (look.kern === 'leer' || look.kern === 'blast') smokes(f, w.since, x + Math.round(mx), y + Math.round(my), side, 0.8);
   }
 
@@ -115,7 +151,8 @@ function hold(f: Frame, form: Gestalt, w: Piece, dip: number, fresh: number): vo
   put('_leib', L.leib);
   const leaves = relic.stufe === 3 ? 8 : Math.floor(relic.growth * 8);
   for (let i = 0; i < 8; i++) {
-    if (i < leaves) put('_blatt' + i, L.blatt[i], 0, 0, 0.35, 1, true);
+    // (das eben erst angegangene leuchtet auf)
+    if (i < leaves) put('_blatt' + i, L.blatt[i], 0, 0, i === leaves - 1 && relic.leaf < 0.7 ? 1 - relic.leaf : 0.35, 1, true);
     else if (i === leaves) {
       // das nächste glimmt, je näher es ist, desto heller
       const k = (relic.growth * 8) % 1;
@@ -186,11 +223,27 @@ export function drawRelicPanel(f: Frame): void {
   if (relic.got.t < 1.1 && relic.got.n > 0) hud.text('+' + relic.got.n, x0 - 5, ay + 6 - Math.round(Math.min(1, relic.got.t * 4) * 4), 1, col, 1, 0.6);
 
   // ---- Kern: Zeichen, Name, wie stark er ist – ohne Kern steht da, wie weit sie gewachsen ist
-  const ky = ay - 12;
+  const ky = ay - 22;
   const name = relic.master ? MASTER[g.core as RelicCore].name : g.core ? CORES[g.core].name : 'RELIKT';
-  const grade = g.core ? (relic.level > 1 ? ' ' + ROMAN[relic.level] : '') : ' ' + ROMAN[relic.stufe];
+  const grade = strength(relic.level);
   hud.text(name + grade, x1, ky, 1, col, 1, 0.35);
   if (g.core) hud.sprite2d('core_' + g.core + (Math.floor(ui.clock * 6) & 1), x1 - hud.textWidth(name + grade) - 20, ky - 5, 1, WHITE);
+
+  // ---- Stufe: drei Felder, das nächste füllt sich mit jedem Kill
+  const gy = ay - 9;
+  const now3 = relic.how === 'grow' && relic.turning > 0;
+  const label = ROMAN[relic.stufe];
+  hud.text(label, x1, gy - 2, 1, now3 && blink ? WHITE : col, 1, now3 ? 1 : 0.5);
+  const seg = 15;
+  for (let i = 0; i < 3; i++) {
+    const sx = x0 + i * (seg + 2);
+    hud.fill(sx - 1, gy - 1, seg + 2, 5, INK);
+    hud.fill(sx, gy, seg, 3, TROUGH);
+    const k = i < relic.stufe ? 1 : i === relic.stufe ? relic.growth : 0;
+    const w = Math.round(seg * k);
+    const flare = (now3 && i === relic.stufe - 1) || (i === relic.stufe && relic.leaf < 0.35);
+    if (w > 0) hud.fill(sx, gy, w, 3, flare ? WHITE : i < relic.stufe ? col : [col[0] * 0.7, col[1] * 0.7, col[2] * 0.7], flare ? 0.9 : i < relic.stufe ? 0.4 : 0.1);
+  }
 
   // ---- was zu tun ist
   const say = (s: string, tint: RGB, glow = 0.3): void => hud.text(s, x1, ky - 12, 1, tint, 1, glow);
@@ -229,7 +282,7 @@ export function coreCards(relic: Relic, core: string | null, owned: Record<strin
     const n = relic.would(k);
     const own = k === core;
     return {
-      name: CORES[k].name + (own ? ' ' + ROMAN[n] : ''),
+      name: CORES[k].name + (own ? strength(n) : ''),
       desc: own ? 'DEIN KERN WIRD NOCH STÄRKER' : TIP[k],
       col: CORES[k].col,
       icon: 'corn_' + k,

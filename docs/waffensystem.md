@@ -11,7 +11,7 @@ Vier Dinge formen das Relikt, und jedes hat seine eigene Quelle:
 
 | | Quelle | bewirkt | hält |
 | --- | --- | --- | --- |
-| Stufe I – III | Kills (45, dann 110) | sie schießt **anders**: mehr Rohre, mehr Sprünge, größere Explosion | die ganze Partie |
+| Stufe I – III | Kills (45, dann 110) | je Stufe **eine Mündung mehr**, und aus jeder fliegt etwas | die ganze Partie |
 | Form | Kern vom Altar | anderer Kopf, andere Farbe, anderer Schuss | bis man ihn tauscht |
 | Ausbau | Segen | Schaden, Tempo; der passende **vollendet** den Kern, der Zwilling legt eine zweite in die Linke | die ganze Partie |
 | Glut | Rausch | schießt und lädt schneller | bis man abkühlt |
@@ -29,9 +29,14 @@ Vier Dinge formen das Relikt, und jedes hat seine eigene Quelle:
 
 - **Altar:** Nach jeder Welle kreisen dort zwei Kerne (die ersten beiden schon mitten in Welle 1). Man nimmt einen, oder man behält
   den alten und bekommt volle Magazine. Derselbe noch einmal macht ihn stärker, höchstens zweimal.
-- **Segen:** Einer der drei passt immer zu dem, was man in der Hand hat. Auf der Karte steht, was daraus würde.
+- **Wachsen:** Die Stufe zählt man an den Mündungen ab, im Bild wie beim Schuss, mit jedem Kern und auch beim Zwilling. Auf einen allein wird
+  das Relikt so nur mäßig stärker, auf Gruppen deutlich. Der Augenblick selbst gehört ihm: Es hebt sich, glüht weiß, eine Druckwelle ohne
+  Schaden macht Platz. Die Stufe steht dauerhaft in der Anzeige; ein verstärkter Kern trägt dort ein Plus, keine römische Zahl.
+- **Segen:** Nur bei jeder zweiten Wahl ist einer eigens für die Waffe dabei, zuerst der Zwilling (ab Stufe II), dann der, der den Kern
+  vollendet. Einer gehört wie immer zum Schub, der Rest ist Zufall, und keiner kommt zweimal hintereinander. Auf der Karte steht, was
+  daraus würde.
 - **Der Zwilling bleibt,** egal welcher Kern danach kommt. Nur Plasma fügt die beiden zu einer zusammen; tauscht man es, sind es
-  wieder zwei.
+  wieder zwei. Das Verschmelzen sieht man, und Karte und Altar sagen es dazu.
 - **Munition:** Ampullen im Magazin, die man leuchten sieht. Nachladen kostet eine gute Sekunde. Vorrat lassen Gegner fallen, und der
   Altar füllt nach jeder Welle auf. Ist alles leer, sammelt sich das Relikt langsam selbst ein halbes Magazin.
 - **Keine Sonderwaffen** daneben. Kolosse tragen Ampullen, der Fürst einen Splitter, der den Kern stärkt.
@@ -42,9 +47,9 @@ ein Ghul nie auf einen Schuss.
 
 | Klosterhof, Autopilot, Kampfzeit je Welle 1 – 8 in s | alt | Relikt |
 | --- | --- | --- |
-| schwacher Schütze | 49 62 61 146 75 58 80 204 | 50 61 61 105 72 64 84 167 |
-| starker Schütze | 36 47 46 58 59 53 69 93 | 41 53 56 69 68 57 78 111 |
-| Schaden je Minute, schwach und stark | 53, 16 | 40, 20 |
+| schwacher Schütze | 49 62 61 146 75 58 80 204 | 50 62 65 109 75 62 83 169 |
+| starker Schütze | 36 47 46 58 59 53 69 93 | 41 53 55 71 66 58 80 116 |
+| Schaden je Minute, schwach und stark | 53, 16 | 36, 23 |
 
 (12 bis 34 Partien, Schwierigkeit Pilger; der Autopilot wählt Kerne und Segen blind)
 
@@ -55,13 +60,16 @@ Zuerst trug man im Klosterhof die drei Waffen des Turms, mit Rausch und Kernen. 
 - **Ein Kern muss zur Waffe passen.** Ein Sägeblatt aus einer Pistole ergibt keinen Sinn. Darum formt der Kern jetzt die Waffe um.
 - **Zu starke Waffen** heilt man nicht mit mehr Gegnern. Fällt alles sofort um, merkt man weder den Rausch noch die Kerne.
 - **Zwei Waffen dürfen nicht wie eine MG klingen.** Der Zwilling schießt darum nur um ein Drittel öfter als eine.
+- **Eine Stufe muss man sehen.** In der ersten Fassung hatten alle Stufen mit Kern denselben Kopf, der Zwilling sah immer gleich aus, und in der
+  Anzeige stand nur der Kern: Niemand merkte, dass die Waffe wuchs.
+- **Nicht nur Waffensegen.** Ein fester Platz für einen passenden Segen bei jeder Wahl brachte immer dieselben und verdrängte die übrigen.
 - **Feines Korn:** ein Punkt der Zeichnung ist einen Bildpunkt breit, so fein wie Schrift und Anzeige.
 
 ## 3 Wo was liegt
 
 | | |
 | --- | --- |
-| Regeln, Schuss, Zahlen | `src/game/weapons/relic.ts` (`CAST`, `GROWN`, `GROW`, `LOAD`, `RESERVE`, `VIAL`) |
+| Regeln, Schuss, Zahlen | `src/game/weapons/relic.ts` (`CAST`, `SIDE`, `GROWN`, `GROW`, `LOAD`, `RESERVE`, `VIAL`) |
 | Zeichnung | `src/art/waffen/relikt.ts` (alles zusammen, Magazingrößen), `relikt-teile.ts` (Leib, Hände), `relikt-koepfe.ts` (Köpfe) |
 | Vorrat an Bildern | `src/art/waffen/relikt-vorrat.ts`, gezeichnet von einem Worker (`relikt-gehilfe.ts`): jede Gestalt erst, wenn sie gebraucht wird |
 | im Bild, Anzeige, Karten am Altar | `src/hud/relic.ts` |
