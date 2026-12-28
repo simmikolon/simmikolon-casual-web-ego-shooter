@@ -42,6 +42,8 @@ export interface Impact {
   chill: number;
   jumps: number;
   zap: number;
+  /** erfährt, wen der Blitz traf, der Reihe nach */
+  path?: (hit: readonly Enemy[]) => void;
   blast: readonly [r: number, dmg: number, push: number];
   pull: number;
 }
@@ -243,7 +245,10 @@ export class Gun {
         g.damage(first, dmg, dx * kick, dz * kick, g.x + dx * t1, hy, g.z + dz * t1, true);
         // Schrot wirft zurück und lässt taumeln
         if (kick > 1 && first.type !== 'lord' && first.state !== S_DYING) g.brood.stun(first, SG_DAZE);
-        if (core === 'arc') g.cores.chain(first, hy, effect.jumps, effect.zap);
+        if (core === 'arc') {
+          const path = g.cores.chain(first, hy, effect.jumps, effect.zap);
+          effect.path?.(path);
+        }
         if (!pierce) {
           endT = t1;
           stopped = true;

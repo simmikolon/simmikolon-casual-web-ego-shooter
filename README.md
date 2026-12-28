@@ -409,8 +409,9 @@ es alle Arenen; Plan und Zahlen stehen in [`docs/waffensystem.md`](docs/waffensy
   mehr, und aus jeder fliegt etwas: zwei, dann drei Bolzen, Blitze, Blätter oder Explosionen. Den Weg dorthin zeigen die Felder über
   der Munition und die Rosette am Ende der Waffe. Ist es so weit, glüht sie weiß, und eine Druckwelle hält die Brut auf Abstand.
 - **Zuletzt erwacht sie** (Stufe IV, nach 200 weiteren Kills, meist in Welle 6): Das Glas springt, und davor sitzt der Schädel eines Tiers.
-  Größer wird sie dabei nicht. Das gibt es bisher mit zwei Kernen. `BLITZ` weckt den **Hirsch**: Aus seinem Geweih fliegt alle zwei Sekunden
-  ein Kugelblitz, der über den Köpfen schwebt und nach allen zuckt, die darunter stehen. `BLEI` weckt den **Stier**: vier Läufe, und jede
+  Größer wird sie dabei nicht. Das gibt es bisher mit zwei Kernen. `BLITZ` weckt den **Hirsch**: Seine Blitze bleiben gut zwei Sekunden an
+  den Gegnern hängen, gehen mit ihnen mit und springen weiter, wenn einer fällt. Dazu fliegt alle zwei Sekunden ein Kugelblitz aus dem
+  Geweih, schwebt über den Köpfen und zuckt nach allen, die darunter stehen. `BLEI` weckt den **Stier**: vier Läufe, und jede
   vierte Kugel stößt durch die ganze Reihe und wirft zurück, wen sie trifft. Mit jedem anderen Kern bleibt es bei Stufe III; dann liegt am
   Altar immer einer der beiden, und beim Tausch erwacht sie sofort.
 - **Kerne formen sie um.** Nach jeder Welle kreisen zwei über dem Altar (die ersten beiden schon in Welle 1), einen darf man nehmen. Er
@@ -2318,7 +2319,7 @@ src/
                    als game.gun, game.arms …): gun.ts (MG und Uzis: Abzug, Schuss, Auto-Feuer),
                    arms.ts (Sonderwaffen: Auslegen, Aufnehmen, Flinte, Kettensäge), missiles.ts
                    (Granaten, Plasmabolzen, Raketen), discharge.ts (Entladung und Schockwelle);
-                   im Klosterhof relic.ts (das Relikt: Stufen, Kerne, Magazin, Schuss), lead.ts (sein MG: Leuchtspuren, Hülsen) und orbs.ts (sein Kugelblitz auf Stufe IV);
+                   im Klosterhof relic.ts (das Relikt: Stufen, Kerne, Magazin, Schuss), lead.ts (sein MG: Leuchtspuren, Hülsen), orbs.ts und bonds.ts (Kugelblitz und stehende Blitze auf Stufe IV);
                    im Turm arsenal.ts (alles zusammen), shot.ts (ein Schuss: Kern und Kernkraft, die alle seine Kugeln teilen), pistol.ts, shotgun.ts und smg.ts (je eine Waffe), piece.ts (eine in einer Hand, wenn es zwei gibt), belt.ts (welche in der Hand liegt, Wechsel), blow.ts
                    (Zuschlagen), ammo.ts (Vorrat, was Gegner fallen lassen, was am Boden liegt) und casings.ts (leere
                    Hülsen und Magazine, in der Luft und am Boden)

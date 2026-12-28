@@ -26,6 +26,7 @@ import type { PerkId } from '../data/perks';
 import type { Enemy, V3 } from '../entities';
 import type { Game } from '../game';
 import { IMPACT } from './gun';
+import { atMuzzle, type Bond, Bonds } from './bonds';
 import { Lead, POWDER } from './lead';
 import { Orbs } from './orbs';
 
@@ -92,7 +93,7 @@ const SIDE: Record<'blast' | 'plasma' | 'saw', { fan: readonly (readonly number[
 };
 /** So viel mehr Schaden macht jede Stufe (ohne Kern, und Blitz und Feuer), jede Verstärkung des Kerns, das schwere Kaliber (das dafür bremst) */
 const GROWN = [1, 1.22, 1.42] as const,
-  GROWN_SELF = [1, 1.12, 1.26, 1.26] as const,
+  GROWN_SELF = [1, 1.12, 1.26, 1.22] as const,
   BOOST = 0.18,
   HEAVY = 1.35,
   HEAVY_PACE = 1.12;
@@ -190,10 +191,12 @@ export class Relic {
   readonly lead: Lead;
   /** ... und was nur der erwachte Blitz hat */
   readonly orbs: Orbs;
+  readonly bonds: Bonds;
 
   constructor(private readonly g: Game) {
     this.lead = new Lead(g);
     this.orbs = new Orbs(g);
+    this.bonds = new Bonds(g);
   }
 
   // ---------------------------------------------------------------- Was sie gerade ist
@@ -342,6 +345,7 @@ export class Relic {
     }
     this.lead.settle(dt);
     this.orbs.update(dt);
+    this.bonds.update(dt);
     if (this.g.dead) this.offer = null;
   }
 
@@ -441,7 +445,7 @@ export class Relic {
     const awake = this.stufe > 3;
     const what: Record<Kern, readonly string[]> = {
       leer: ['ZWEI PFEIFEN SCHIESSEN MIT', 'SECHS PFEIFEN, UND SIE DURCHSCHLÄGT'],
-      arc: ['ZWEI BLITZE AUF EINMAL', 'DREI BLITZE AUF EINMAL', 'DER HIRSCH WIRFT KUGELBLITZE'],
+      arc: ['ZWEI BLITZE AUF EINMAL', 'DREI BLITZE AUF EINMAL', 'BLITZE BLEIBEN AM GEGNER HÄNGEN'],
       blast: ['ZWEI ROHRE, ZWEI EXPLOSIONEN', 'DREI ROHRE, DREI EXPLOSIONEN'],
       plasma: ['ZWEI LÄUFE, ZWEI BOLZEN', 'DREI LÄUFE, DREI BOLZEN'],
       saw: ['ZWEI BLÄTTER AUF EINMAL', 'DREI BLÄTTER AUF EINMAL'],
@@ -686,6 +690,7 @@ export class Relic {
   /**
    * Blitz: der erste trifft, worauf er zielt, und springt weiter. Jede weitere Mündung sucht sich ihren eigenen Gegner vor ihm; ist
    * keiner mehr da, geht auch ihr Blitz in den ersten.
+   * Ist sie erwacht, bleiben alle hängen (bonds.ts).
    * (Der Dauerstrahl springt nur bei jedem dritten Tick, dafür dreifach: sonst sähe man vor lauter Blitzen nichts.)
    */
   private lightning(a: number, muzzle: V3, dmg: number, w: Piece, stream: boolean): void {
@@ -694,8 +699,20 @@ export class Relic {
     const col = this.color;
     const leap = !stream || w.shots % 3 === 0;
     const range = stream ? 14 : 40;
-    const hit = g.gun.ray(a, col, 'arc', muzzle, false, dmg, range, 1, { ...IMPACT, jumps: leap ? 1 + lv + (master ? 1 : 0) : 0, zap: dmg * (stream ? 2.25 : 0.75) });
+    // (am Dauerstrahl hängen sie so fest wie an einem einzelnen Schuss)
+    const grip = stream ? (dmg / CAST.arc.masterDmg) * CAST.arc.dmg : dmg;
+    const tie = (m: V3) => (path: readonly Enemy[]) => {
+      let last: Bond | null = null;
+      for (const e of path) last = this.bonds.tie(last, m, e, grip);
+    };
+    const stays = stufe > 3 && leap;
+    const hit = g.gun.ray(a, col, 'arc', muzzle, false, dmg, range, 1, { ...IMPACT, jumps: leap ? 1 + lv + (master ? 1 : 0) : 0, zap: dmg * (stream ? 2.25 : 0.75), path: stays ? tie(muzzle) : undefined });
     if (stream) this.beam(muzzle, hit);
+    // (auch wo er in eine Mauer schlägt, bleibt er stehen)
+    if (stays && !hit) {
+      const { bx, by, bz } = g.tracers[g.tracers.length - 1];
+      if (Math.hypot(bx - g.x, bz - g.z) < 13) this.bonds.tie(null, muzzle, [bx, by, bz], grip);
+    }
     if (!leap || n < 2) return;
     const near = g.enemies
       .filter((e) => e !== hit && g.solidFoe(e))
@@ -706,7 +723,7 @@ export class Relic {
       const to = near[i - 1];
       const mz: V3 = [muzzle[0] + (i === 1 ? 0.1 : -0.1), muzzle[1], muzzle[2]];
       const k = (stream ? 3 : 1) * (to ? 0.55 : 0.22);
-      const e = g.gun.ray(to ? g.yaw + to.off : a, col, 'arc', mz, false, dmg * k, 14, 1, { ...IMPACT, jumps: to ? 1 : 0, zap: dmg * 0.4 });
+      const e = g.gun.ray(to ? g.yaw + to.off : a, col, 'arc', mz, false, dmg * k, 14, 1, { ...IMPACT, jumps: to ? 1 : 0, zap: dmg * 0.4, path: stays ? tie(mz) : undefined });
       this.beam(mz, e);
     }
   }
@@ -714,13 +731,9 @@ export class Relic {
   /** Ein Blitz, den man sieht: zuckt von der Mündung zu dem, den er trifft – oder ins Leere */
   private beam(m: V3, hit: Enemy | null): void {
     const { g } = this;
-    const fx = Math.cos(g.yaw),
-      fz = Math.sin(g.yaw);
     const t = g.tracers[g.tracers.length - 1];
     const to = hit ? [hit.x, hit.y + hit.def.fly + hit.def.h * 0.55, hit.z] : [t.bx, t.by, t.bz];
-    // (er beginnt ein Stück vor der Mündung: Blitze zeichnet draw/effects.ts näher, als sie sind)
-    const k = 2.4;
-    g.arcs.push({ pts: [g.x + (fx * m[2] - fz * m[0]) * k, g.eyeY + EYE + m[1] * k, g.z + (fz * m[2] + fx * m[0]) * k, ...to], t: 0, life: 0.1 });
+    g.arcs.push({ pts: [...atMuzzle(g, m), ...to], t: 0, life: 0.1 });
   }
 
   /** Ein Stoß Feuer: trifft alles in einem Kegel vor ihm und setzt es in Brand */

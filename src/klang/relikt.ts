@@ -163,3 +163,10 @@ export function wake({ t, out, tone, burst }: Kit, kern: Kern): void {
     burst('lowpass', 520, 1.4, s, 1.15, 0.4, out, 190);
   }
 }
+
+/** Blitze, die stehen: ein leises Knistern über einem Brummen, das dichter wird, je mehr es sind (0..1) */
+export function crackle({ t, out, tone, burst }: Kit, many: number): void {
+  const f = 96 + Math.random() * 10;
+  tone('sawtooth', f, f * 0.97, t, 0.17, 0.022 + 0.03 * many, out, 0.03);
+  burst('highpass', 5200 + Math.random() * 2400, 0.8, t + Math.random() * 0.08, 0.025, 0.045 + 0.05 * many, out);
+}

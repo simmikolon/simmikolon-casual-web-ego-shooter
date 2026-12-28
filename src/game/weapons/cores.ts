@@ -39,8 +39,8 @@ export class Cores {
 
   constructor(private readonly g: Game) {}
 
-  /** Blitz-Kern: der Treffer springt auf die nächsten Monster über, so oft und mit so viel Schaden. */
-  chain(from: Enemy, fromY: number, jumps = ARC_JUMPS, dmg = 1): void {
+  /** Blitz-Kern: der Treffer springt auf die nächsten Monster über, so oft und mit so viel Schaden. Liefert, wen er traf, der Reihe nach. */
+  chain(from: Enemy, fromY: number, jumps = ARC_JUMPS, dmg = 1): Enemy[] {
     const g = this.g;
     const A = g.arena;
     const hit: Enemy[] = [from];
@@ -71,6 +71,7 @@ export class Cores {
       g.flashes.push({ x: cur.x, y: pts[pts.length - 2], z: cur.z, radius: 3.4, col: CORES.arc.col, t: 0, life: 0.12, ball: 0 });
       g.sfx.zap();
     }
+    return hit;
   }
 
   /** Einmal je Bild: erst die Zünder, dann die Splitter. */
