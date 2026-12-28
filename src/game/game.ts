@@ -1911,7 +1911,7 @@ export class Game {
     drawLoot(this, r, cam, time, rx, rz);
 
     // ---- was die Kerne in die Welt setzen und die Sonderwaffen verschießen
-    this.blades.draw(r, rx, rz);
+    this.blades.draw(r, cam, rx, rz);
     this.missiles.draw(r, rx, rz);
     this.wisps.draw(r, rx, rz);
     this.vortices.draw(r, time, rx, rz);

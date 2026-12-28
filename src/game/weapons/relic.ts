@@ -2,7 +2,7 @@
 // Bild in hud/relic.ts). Vier Dinge formen sie, und jedes hat seine eigene Quelle:
 //
 //   Kills    lassen sie wachsen, in drei Stufen: Mit jeder bekommt sie eine Mündung mehr, und aus jeder fliegt etwas (SIDE). Danach
-//            erwacht sie (Stufe IV) – sobald ein Kern in ihr steckt, in dem ein Tier schläft: Blitz oder Blei (hoechste)
+//            erwacht sie (Stufe IV) – sobald ein Kern in ihr steckt: In jedem schläft ein Tier (BEAST), ohne Kern keins
 //   Kerne    vom Altar geben ihr einen anderen Kopf (Schuss: CAST unten). Einer bleibt drin, bis man ihn tauscht; derselbe noch
 //            einmal macht ihn stärker
 //   Segen    bauen sie aus: Der passende vollendet den Kern (MASTER), der Zwilling legt eine zweite in die linke Hand
@@ -29,6 +29,9 @@ import { IMPACT } from './gun';
 import { atMuzzle, type Bond, Bonds } from './bonds';
 import { Lead, POWDER } from './lead';
 import { Orbs } from './orbs';
+import { Pyres } from './pyres';
+import { Rams } from './rams';
+import { Serpents } from './serpents';
 
 /** Diese Kerne passen hinein */
 export type RelicCore = Extract<CoreKind, 'arc' | 'blast' | 'plasma' | 'saw' | 'burn' | 'lead'>;
@@ -53,6 +56,15 @@ export const TIP: Record<RelicCore, string> = {
   saw: 'DURCHSCHLÄGT ALLES, PRALLT AB',
   burn: 'FÜR NAH: SETZT ALLES IN BRAND',
   lead: 'MG: SCHNELL, GENAU, WEIT',
+};
+/** Welches Tier in ihm erwacht (Stufe IV), und was es kann */
+export const BEAST: Record<RelicCore, { wakes: string; can: string }> = {
+  arc: { wakes: 'WECKT DEN HIRSCH, DER DARIN RUHT', can: 'BLITZE BLEIBEN AM GEGNER HÄNGEN' },
+  blast: { wakes: 'WECKT DEN WIDDER, DER DARIN RUHT', can: 'DER WIDDER RENNT DURCH DIE MEUTE' },
+  plasma: { wakes: 'WECKT DIE KOBRA, DIE DARIN RUHT', can: 'SCHLANGEN JAGEN VON SELBST' },
+  saw: { wakes: 'WECKT DEN WOLF, DER DARIN RUHT', can: 'BLÄTTER KOMMEN ZURÜCK' },
+  burn: { wakes: 'WECKT DEN DRACHEN DARIN', can: 'DER BODEN BRENNT WEITER' },
+  lead: { wakes: 'WECKT DEN STIER, DER DARIN RUHT', can: 'DER STIER STÖSST DURCH DIE REIHE' },
 };
 /** Die Stufe, wie sie überall steht. Ein verstärkter Kern trägt stattdessen ein Plus (strength), sonst verwechselte man beide. */
 export const ROMAN = ['', 'I', 'II', 'III', 'IV'] as const;
@@ -85,12 +97,19 @@ const STREAM = 0.3;
  * Aus so vielen Mündungen schießt sie wie sie Stufen hat: in welche Richtungen (Bogenmaß neben dem Fadenkreuz) und mit wie viel vom
  * Schaden jedes Geschoss. Auf einen allein wird sie so nur mäßig stärker, auf eine Gruppe deutlich. (Blitz und Feuer verteilen
  * sich selbst: lightning, flame. Das Blei schießt aus seinen Mündungen reihum, dafür schneller: lead.ts.)
+ * Erwacht schießt sie wie auf der dritten Stufe, nur meist etwas schwächer (AWAKE), denn dazu kommt das Tier. (Die Blätter des Wolfs prallen
+ * nicht mehr ab, sie kehren um: Dafür schneiden sie tiefer.)
  */
 const SIDE: Record<'blast' | 'plasma' | 'saw', { fan: readonly (readonly number[])[]; dmg: readonly number[] }> = {
   blast: { fan: [[0], [-0.03, 0.03], [-0.12, 0, 0.12]], dmg: [1, 0.72, 0.6] },
   plasma: { fan: [[0], [-0.018, 0.018], [-0.07, 0, 0.07], [-0.09, -0.02, 0.02, 0.09]], dmg: [1, 0.64, 0.56, 0.5] },
   saw: { fan: [[0], [-0.05, 0.05], [-0.12, 0, 0.12]], dmg: [1, 0.7, 0.6] },
 };
+const AWAKE = { blast: 0.96, plasma: 0.8, saw: 1.12, burn: 0.88 } as const;
+/** Was das Tier macht, gemessen am Schaden eines Schusses (ohne den Anteil je Mündung): ein Tritt des Widders, ein Biss der Schlange, die Glut je Tick */
+const RAM = 1.05,
+  BITE = 1.7,
+  PYRE = 0.16;
 /** So viel mehr Schaden macht jede Stufe (ohne Kern, und Blitz und Feuer), jede Verstärkung des Kerns, das schwere Kaliber (das dafür bremst) */
 const GROWN = [1, 1.22, 1.42] as const,
   GROWN_SELF = [1, 1.12, 1.26, 1.22] as const,
@@ -107,8 +126,8 @@ const ORB = 0.2;
 const PIPE_DMG = 0.6,
   PIPE_REACH = 12;
 /** Feuerstoß: Reichweite und halber Winkel je Stufe */
-const FIRE_REACH = [5.6, 6.2, 6.8] as const,
-  FIRE_FAN = [0.22, 0.34, 0.48] as const;
+const FIRE_REACH = [5.6, 6.2, 6.8, 6.8] as const,
+  FIRE_FAN = [0.22, 0.34, 0.48, 0.48] as const;
 
 /**
  * So viele Kills (Kleinvieh zählt halb, Große mehr) braucht sie von I nach II, von II nach III und bis sie erwacht. Im Klosterhof ist das
@@ -189,14 +208,20 @@ export class Relic {
   private turnOf = 0;
   /** was nur der Kern Blei hat: Tempo, Leuchtspuren, Hülsen */
   readonly lead: Lead;
-  /** ... und was nur der erwachte Blitz hat */
+  /** ... und was die Tiere tun: Hirsch (Kugelblitz, stehende Blitze), Widder, Kobra, Drache. (Der Wolf: blades.ts, der Stier: lead.ts) */
   readonly orbs: Orbs;
   readonly bonds: Bonds;
+  readonly rams: Rams;
+  readonly serpents: Serpents;
+  readonly pyres: Pyres;
 
   constructor(private readonly g: Game) {
     this.lead = new Lead(g);
     this.orbs = new Orbs(g);
     this.bonds = new Bonds(g);
+    this.rams = new Rams(g);
+    this.serpents = new Serpents(g);
+    this.pyres = new Pyres(g);
   }
 
   // ---------------------------------------------------------------- Was sie gerade ist
@@ -205,7 +230,7 @@ export class Relic {
     return (this.g.core as RelicCore | null) ?? 'leer';
   }
 
-  /** Die Stufe, auf der sie aussieht und schießt: Nur mit einem Kern, in dem ein Tier schläft, geht es über die dritte hinaus */
+  /** Die Stufe, auf der sie aussieht und schießt: Nur mit einem Kern geht es über die dritte hinaus */
   get stufe(): Stufe {
     return Math.min(this.wuchs, this.top) as Stufe;
   }
@@ -346,6 +371,9 @@ export class Relic {
     this.lead.settle(dt);
     this.orbs.update(dt);
     this.bonds.update(dt);
+    this.rams.update(dt);
+    this.serpents.update(dt);
+    this.pyres.update(dt);
     if (this.g.dead) this.offer = null;
   }
 
@@ -434,6 +462,11 @@ export class Relic {
     const { core } = g;
     if (core && this.master && !(now[0].meister && now[0].kern === this.kern)) g.notes.stage(MASTER[core as RelicCore].name, 2.4, { look: 'glow', col, sub: this.how === 'merge' ? 'PLASMA VERSCHMILZT DEINE ZWEI ZU EINER' : 'DEIN RELIKT IST VOLLENDET', subCol: col, slight: true });
     g.sfx.play(klang.turn, this.stufe, this.master);
+    // (ein anderer Kern, ein anderes Tier: Auch das meldet sich)
+    if (core && !grown && this.stufe > 3 && now[0].kern !== this.kern) {
+      g.sfx.play(klang.wake, this.kern);
+      g.notes.tick(BEAST[core as RelicCore].can, col, 3.2);
+    }
   }
 
   /** Sie ist gewachsen oder erwacht, und das soll keiner übersehen: Eine Druckwelle macht Platz (sie tut nichts, sie stößt nur), und die Bühne gehört ihr */
@@ -445,14 +478,14 @@ export class Relic {
     const awake = this.stufe > 3;
     const what: Record<Kern, readonly string[]> = {
       leer: ['ZWEI PFEIFEN SCHIESSEN MIT', 'SECHS PFEIFEN, UND SIE DURCHSCHLÄGT'],
-      arc: ['ZWEI BLITZE AUF EINMAL', 'DREI BLITZE AUF EINMAL', 'BLITZE BLEIBEN AM GEGNER HÄNGEN'],
+      arc: ['ZWEI BLITZE AUF EINMAL', 'DREI BLITZE AUF EINMAL'],
       blast: ['ZWEI ROHRE, ZWEI EXPLOSIONEN', 'DREI ROHRE, DREI EXPLOSIONEN'],
       plasma: ['ZWEI LÄUFE, ZWEI BOLZEN', 'DREI LÄUFE, DREI BOLZEN'],
       saw: ['ZWEI BLÄTTER AUF EINMAL', 'DREI BLÄTTER AUF EINMAL'],
       burn: ['ZWEI DÜSEN, BREITERE FLAMME', 'DREI DÜSEN, EINE WAND AUS FEUER'],
-      lead: ['ZWEI LÄUFE, DOPPELTER HAGEL', 'DREI LÄUFE, DIE SICH DREHEN', 'DER STIER STÖSST DURCH DIE REIHE'],
+      lead: ['ZWEI LÄUFE, DOPPELTER HAGEL', 'DREI LÄUFE, DIE SICH DREHEN'],
     };
-    g.notes.stage('STUFE ' + ROMAN[this.stufe], 2.8, { look: 'glow', col, over: awake ? 'DEIN RELIKT ERWACHT' : 'DEIN RELIKT WÄCHST', sub: what[this.kern][this.stufe - 2], subCol: col, slight: true });
+    g.notes.stage('STUFE ' + ROMAN[this.stufe], 2.8, { look: 'glow', col, over: awake ? 'DEIN RELIKT ERWACHT' : 'DEIN RELIKT WÄCHST', sub: awake ? BEAST[this.kern as RelicCore].can : what[this.kern][this.stufe - 2], subCol: col, slight: true });
     g.discharge.shock(awake ? 7 : 5.5, 0, 8, col, 40);
     if (awake) g.sfx.play(klang.wake, this.kern);
     g.iframes = Math.max(g.iframes, TURN_GROW);
@@ -466,8 +499,8 @@ export class Relic {
     this.grown = 0;
     this.log.grew.push(Math.round(this.g.time));
     this.grew = this.stufe > before;
-    // (sie könnte erwachen, aber in diesem Kern schläft nichts)
-    if (!this.grew) this.g.notes.tick('BLITZ ODER BLEI WECKT DEIN RELIKT', this.color, 3.2);
+    // (sie könnte erwachen, aber ohne Kern schläft nichts in ihr)
+    if (!this.grew) this.g.notes.tick('EIN KERN WECKT DEIN RELIKT', this.color, 3.2);
   }
 
   /** Zum Testen: gleich so weit gewachsen */
@@ -537,9 +570,6 @@ export class Relic {
     if (own && this.boost < 3 && Math.random() < 0.75) pool.unshift(own);
     // (den ersten darf man sich nicht entgehen lassen: Beim ersten Mal liegt Blei immer dabei, links oder rechts)
     if (!own && !this.log.picks.length) pool.splice(Math.random() < 0.5 ? 0 : 1, 0, ...pool.splice(pool.indexOf('lead'), 1));
-    // (könnte sie erwachen, nur nicht mit dem Kern, der darin steckt? Dann ist einer dabei, der sie weckt)
-    const wake = pool.findIndex((k) => this.wakes(k));
-    if (wake > 1) pool.splice(1, 0, ...pool.splice(wake, 1));
     const two = g.onlyCore ? [g.onlyCore as RelicCore] : pool.slice(0, 2);
     const ay = g.arena.baseAt(al.x, al.z);
     // (dem Segen gegenüber, auf zwei Seiten)
@@ -651,24 +681,34 @@ export class Relic {
       // (auch der Dauerstrahl wirft ihn, und er ist dann so stark wie aus einem einzelnen Schuss)
       if (n > 3 && this.orbs.charge >= 1) this.orbs.launch(a, muzzle, (base / (master ? c.masterDmg : c.dmg)) * c.dmg * ORB, col);
     }
-    else if (kern === 'burn') this.flame(a, muzzle, base * GROWN_SELF[n - 1], n, lv, stream);
-    else {
+    else if (kern === 'burn') {
+      this.flame(a, muzzle, base * (n > 3 ? GROWN_SELF[2] * AWAKE.burn : GROWN_SELF[n - 1]), n, lv, stream);
+      if (n > 3) this.scorch(a, (base / (master ? c.masterDmg : c.dmg)) * c.dmg * PYRE, w, stream);
+    } else {
+      const m = Math.min(n, 3);
       // (vollendet hat jede Mündung des Plasmas zwei Läufe: noch ein Bolzen mehr)
-      const i = n - 1 + (kern === 'plasma' && master ? 1 : 0);
+      const i = m - 1 + (kern === 'plasma' && master ? 1 : 0);
       const { fan, dmg: share } = SIDE[kern];
-      const dmg = base * share[i];
+      const dmg = base * share[i] * (n > 3 ? AWAKE[kern] : 1);
       fan[i].forEach((da, k) => {
         const lat = (k - (fan[i].length - 1) / 2) * 0.09;
         const mz: V3 = [muzzle[0] + lat, muzzle[1], muzzle[2]];
         if (kern === 'plasma') g.missiles.bolt(a + da, mz, dmg, col);
-        else if (kern === 'saw') g.blades.throw(a + da, mz[0], { dmg, cuts: 3 + n + lv, bounces: n + (master ? 2 : 0), heal: master ? 2 : 0 });
+        else if (kern === 'saw') g.blades.throw(a + da, mz[0], { dmg, cuts: 3 + m + lv, bounces: m + (master ? 2 : 0), heal: master ? 2 : 0, home: n > 3 ? 1 : 0 });
         else {
-          const r = 1.6 + 0.08 * n + 0.15 * (lv - 1) + (master ? 0.4 : 0);
+          const r = 1.6 + 0.08 * m + 0.15 * (lv - 1) + (master ? 0.4 : 0);
           g.gun.ray(a + da, col, 'blast', mz, false, dmg, 40, 1, { ...IMPACT, blast: [r, dmg * 1.6, 5] });
           // der Mörser: Wo es einschlug, gehen noch Ladungen hoch
           if (master) this.charges(3 - i);
+          // der Widder: Der mittlere rennt weiter
+          if (n > 3 && k === 1) {
+            const { bx, by, bz } = g.tracers[g.tracers.length - 1];
+            this.rams.charge(bx, by, bz, a + da, base * RAM, col);
+          }
         }
       });
+      // die Kobra: Ist wieder eine so weit, fliegt sie mit
+      if (kern === 'plasma' && n > 3 && this.serpents.charge >= 1) this.serpents.launch(a, muzzle, base * BITE, col);
     }
 
     g.gun.muzzle = 1;
@@ -677,6 +717,13 @@ export class Relic {
     g.feel.fire(stream ? 0.12 : kern === 'lead' ? 0.22 : c.kick, w.side);
     g.flare.fire('relikt', muzzle[0], kern === 'lead' ? POWDER : col);
     g.sfx.play(klang.shot, kern, n, stream, first, w.side);
+  }
+
+  /** Der Drache: Wo seine Flamme hinging, brennt der Boden weiter – ein Fleck vorn, dahinter drei nebeneinander. (Der Flammenwerfer legt sie nach und nach) */
+  private scorch(a: number, dmg: number, w: Piece, stream: boolean): void {
+    const { g } = this;
+    const all = [[0, 2.6], [-0.42, 4.6], [0, 5], [0.42, 4.6]];
+    for (const [da, d] of stream ? (w.shots % 3 ? [] : [all[(w.shots / 3) % 4]]) : all) this.pyres.light(g.x + Math.cos(a + da) * d, g.z + Math.sin(a + da) * d, dmg);
   }
 
   /** Mörser: um die Stelle, an der der letzte Schuss einschlug, zünden gleich noch `n` Ladungen */

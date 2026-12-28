@@ -37,10 +37,10 @@ export const schluessel = (g: Gestalt): string => `${g.kern}${g.stufe}${g.seite 
 const MAGAZIN: Record<Kern, { stufen: readonly number[]; zwei: number }> = {
   leer: { stufen: [12, 16, 18], zwei: 14 },
   arc: { stufen: [8, 10, 12, 12], zwei: 8 },
-  blast: { stufen: [4, 5, 6], zwei: 4 },
-  plasma: { stufen: [24, 28, 34], zwei: 28 },
-  saw: { stufen: [5, 6, 7], zwei: 5 },
-  burn: { stufen: [6, 8, 10], zwei: 6 },
+  blast: { stufen: [4, 5, 6, 6], zwei: 4 },
+  plasma: { stufen: [24, 28, 34, 34], zwei: 28 },
+  saw: { stufen: [5, 6, 7, 7], zwei: 5 },
+  burn: { stufen: [6, 8, 10, 10], zwei: 6 },
   lead: { stufen: [45, 70, 110, 130], zwei: 60 },
 };
 export const fasst = (kern: Kern, stufe: Stufe, zwei: boolean): number => (zwei ? MAGAZIN[kern].zwei : MAGAZIN[kern].stufen[stufe - 1]);

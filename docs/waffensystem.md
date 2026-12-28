@@ -12,7 +12,7 @@ Vier Dinge formen das Relikt, und jedes hat seine eigene Quelle:
 | | Quelle | bewirkt | hält |
 | --- | --- | --- | --- |
 | Stufe I – III | Kills (45, dann 110) | je Stufe **eine Mündung mehr**, und aus jeder fliegt etwas | die ganze Partie |
-| Stufe IV | 200 weitere Kills, und der Kern ist Blitz oder Blei | **es erwacht:** ein Tier und ein Schuss, den sonst nichts hat | solange der Kern steckt |
+| Stufe IV | 200 weitere Kills, und irgendein Kern steckt darin | **es erwacht:** ein Tier und ein Schuss, den sonst nichts hat | solange der Kern steckt |
 | Form | Kern vom Altar | anderer Kopf, andere Farbe, anderer Schuss | bis man ihn tauscht |
 | Ausbau | Segen | Schaden, Tempo; der passende **vollendet** den Kern, der Zwilling legt eine zweite in die Linke | die ganze Partie |
 | Glut | Rausch | schießt und lädt schneller | bis man abkühlt |
@@ -39,7 +39,8 @@ Vier Dinge formen das Relikt, und jedes hat seine eigene Quelle:
   Schaden macht Platz. Die Stufe steht dauerhaft in der Anzeige; ein verstärkter Kern trägt dort ein Plus, keine römische Zahl.
 - **Erwachen (Stufe IV):** Leib, Hand und Magazin bleiben, wie sie auf Stufe III sind, und die Waffe nimmt nicht mehr Platz im Bild ein. Neu
   sind das gesprungene Glas und davor der Schädel eines Tiers, in jedem Kern ein anderes. Die Belohnung ist vor allem das Aussehen: Die Wellen
-  gehen damit nur 5 bis 10 % schneller.
+  gehen damit nur um die 3 bis 10 % schneller. Jeder schießt weiter wie auf Stufe III, dazu kommt, was das Tier tut (`AWAKE` in `relic.ts`
+  gleicht es aus).
   - **Blitz ist der Hirsch.** Seine Blitze bleiben stehen: 2,4 s an jedem, den sie treffen, vom Geweih zum Ersten und weiter zum Nächsten. Das
     Netz geht mit ihnen mit und beißt; fällt einer, springt sein Blitz auf den Nächsten. An jedem hängt nur einer, wer weiterschießt, hält ihn
     nur. Dafür schlägt der erste Treffer nicht härter ein als auf Stufe III.
@@ -47,7 +48,15 @@ Vier Dinge formen das Relikt, und jedes hat seine eigene Quelle:
     steht, und zuckt nach den zwei nächsten. Bis der nächste nachgewachsen ist, ist die Mitte des Geweihs leer.
   - **Blei ist der Stier.** Vier Läufe drehen sich zwischen den Hörnern. Jede vierte Kugel, die mit dem langen Band, stößt durch die ganze
     Reihe und wirft zurück.
-  - Die Kills zählen mit jedem Kern. Steckt am Ende der falsche darin, bleibt es Stufe III, und jeder Altar bietet einen an, der es weckt.
+  - **Spreng ist der Widder.** Im mittleren der drei Schüsse steckt er: Wo der einschlägt, rennt er weiter, zwei Hörner aus Licht, und sprengt
+    alle 1,5 m, viermal. Er wirft die Meute vor sich her. An einer Mauer ist Schluss.
+  - **Plasma ist die Kobra.** Alle knapp zwei Sekunden löst sich eine Schlange, gleitet über die Köpfe und beißt vier Gegner, jeden einmal; Schilde
+    bricht sie wie das Plasma. Sie sucht selbst, auch wen man gerade nicht ansieht. Auch sie bleibt eine Waffe, nie ein Zwilling.
+  - **Säge ist der Wolf.** Das Blatt steht hinter seinem Kopf. Was er wirft, fliegt gut 13 m hinaus oder bis zur Mauer, kehrt um und schneidet auf
+    dem Rückweg jeden noch einmal. Das heimkehrende glänzt wie Stahl, nicht rot. Abprallen tut es dafür nicht mehr.
+  - **Brand ist der Drache.** Jeder Stoß legt vier Brandflecken, einen vorn, drei dahinter; sie brennen gut drei Sekunden und zünden an, was
+    durchläuft. Dem Spieler tun sie nichts. So entsteht eine Wand aus Feuer, hinter der man nachladen kann.
+  - Die Kills zählen mit jedem Kern, auch ganz ohne. Ohne Kern bleibt es Stufe III, bis einer hineinkommt. Ein Tausch bringt sofort das andere Tier.
 - **Segen:** Nur bei jeder zweiten Wahl ist einer eigens für die Waffe dabei, zuerst der Zwilling (ab Stufe II), dann der, der den Kern
   vollendet. Einer gehört wie immer zum Schub, der Rest ist Zufall, und keiner kommt zweimal hintereinander. Auf der Karte steht, was
   daraus würde. **Ist sie voll** (ab Stufe III und vollendet), stehen Kernschmied und Schweres Kaliber nicht mehr zur Wahl.
@@ -94,6 +103,8 @@ Zuerst trug man im Klosterhof die drei Waffen des Turms, mit Rausch und Kernen. 
 | das MG: Takt, Drehen, Leuchtspuren, Querschläger, Hülsen | `src/game/weapons/lead.ts` (`PACE`, `SHARE`, `SPIN_UP`, `BOUNCE`, `LONG`, `GORE`) |
 | die stehenden Blitze | `src/game/weapons/bonds.ts` (`HOLD`, `BEAT`, `BITE`, `MOST`) |
 | der Kugelblitz | `src/game/weapons/orbs.ts` (`REGROW`, `SPEED`, `LIFE`, `BEAT`), sein Schaden `ORB` in `relic.ts` |
+| Widder, Schlangen, Brandflecken | `src/game/weapons/rams.ts`, `serpents.ts`, `pyres.ts`, ihr Schaden `RAM`, `BITE`, `PYRE` in `relic.ts` |
+| die Blätter, die zurückkommen | `src/game/weapons/blades.ts` (`HOME_…`) |
 | Zeichnung | `src/art/waffen/relikt.ts` (alles zusammen, Magazingrößen), `relikt-teile.ts` (Leib, Hände), `relikt-koepfe.ts` (Köpfe), `relikt-erweckt.ts` (Stufe IV) |
 | Vorrat an Bildern | `src/art/waffen/relikt-vorrat.ts`, gezeichnet von einem Worker (`relikt-gehilfe.ts`): jede Gestalt erst, wenn sie gebraucht wird |
 | im Bild, Anzeige, Karten am Altar | `src/hud/relic.ts` |
@@ -110,12 +121,10 @@ Gezeichnet ist jede Gestalt in Lagen (Magazin, Ampullen, Kopf, Leib, Rosette, Gl
 2. **Alle Arenen:** Schalter umlegen, abstimmen (`npm run balance`, schwacher und starker Schütze, gegen `?waffen=alt`), dann das Alte
    löschen: MG, Uzis, Sonderwaffen, `art/arsenal.ts`, `art/uzi.ts`, `hud/arsenal.ts`, der Schalter `?waffen`. Szenarien und Grundlinie des
    Rauchtests nachziehen.
-3. **Die übrigen Tiere:** Spreng, Plasma, Säge und Brand haben noch keine Stufe IV. Jedes braucht einen Schädel und einen Schuss, den sonst
-   nichts hat (`TIERE` in `art/waffen/relikt-erweckt.ts`; alles Übrige richtet sich danach). Größer darf die Waffe dabei nicht werden: Ein
-   erster Entwurf (Rippen wie Flügel, das Magazin als Strahlenkranz) war dem Nutzer zu viel.
-4. **Weitere Kerne:** Frost, Geister, Sog und Splitter gibt es noch nicht als Kopf. Jeder braucht eine Zeichnung, einen Schuss und einen
-   Segen, der ihn vollendet.
-5. **Arenen mit eigenem Kern**, etwa Frost nur in der Frostwarte.
+3. **Weitere Kerne:** Frost, Geister, Sog und Splitter gibt es noch nicht als Kopf. Jeder braucht eine Zeichnung, einen Schuss, einen Segen, der
+   ihn vollendet, und ein Tier für Stufe IV (`TIERE` in `art/waffen/relikt-erweckt.ts`, `BEAST` in `relic.ts`). Größer als auf Stufe III darf
+   die Waffe dabei nicht werden: Ein erster Entwurf (Rippen wie Flügel, das Magazin als Strahlenkranz) war dem Nutzer zu viel.
+4. **Arenen mit eigenem Kern**, etwa Frost nur in der Frostwarte.
 
 | Risiko | Antwort |
 | --- | --- |

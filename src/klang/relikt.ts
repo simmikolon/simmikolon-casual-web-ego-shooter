@@ -16,6 +16,38 @@ function pipes({ t, out, tone }: Kit, n: number, v: number, dur = 0.16): void {
   }
 }
 
+/** Der Widder rennt los: vier Tritte, dicht hintereinander */
+export function gallop({ t, out, tone, burst }: Kit): void {
+  for (let i = 0; i < 4; i++) {
+    tone('sine', 92 - i * 6, 44, t + i * 0.105, 0.09, 0.3, out);
+    burst('lowpass', 700, 1, t + i * 0.105, 0.05, 0.22, out, 200);
+  }
+}
+
+/** Eine Schlange löst sich */
+export function hiss({ t, out, tone, burst }: Kit): void {
+  burst('highpass', 4200, 0.8, t, 0.34, 0.12, out, 7200);
+  tone('sine', 720, 1180, t, 0.2, 0.05, out, 0.04);
+}
+
+/** ... und beißt zu */
+export function bite({ t, out, tone, burst }: Kit): void {
+  burst('bandpass', 2600, 3, t, 0.03, 0.3, out);
+  tone('sawtooth', 640, 150, t, 0.1, 0.1, out);
+}
+
+/** Ein Sägeblatt kommt zurück und rastet ein */
+export function caught({ t, out, tone, burst }: Kit): void {
+  burst('bandpass', 3600, 4, t, 0.03, 0.24, out);
+  tone('triangle', 1480, 1460, t, 0.16, 0.06, out, 0.001);
+}
+
+/** Es brennt am Boden: ein leises Prasseln, `many` 0..1 */
+export function embers({ t, out, burst }: Kit, many: number): void {
+  burst('lowpass', 420, 0.7, t, 0.4, 0.05 + 0.08 * many, out, 300);
+  for (let i = 0; i < 3; i++) burst('bandpass', 1500 + Math.random() * 1800, 4, t + Math.random() * 0.36, 0.014, 0.08 + 0.06 * many, out);
+}
+
 /** `stream`: sie läuft, statt zu schießen (dann nur ein Hauch je Tick) – und `first`: eben setzt sie ein */
 export function shot(k: Kit, kern: Kern, stufe: number, stream: boolean, first: boolean, side: number): void {
   const { t, out, tone, burst } = k;
@@ -146,7 +178,10 @@ export function turn({ t, out, tone, burst }: Kit, stufe: number, master: boolea
   chord.forEach((n, i) => tone('triangle', midi(n + 12), midi(n + 12), t + 0.32 + i * 0.05, 0.7, 0.13, out, 0.02));
 }
 
-/** Sie erwacht: Das Glas springt, und dann ruft das Tier in ihr – der Hirsch röhrt aus der Tiefe herauf, der Stier brüllt */
+/**
+ * Sie erwacht: Das Glas springt, und dann ruft das Tier in ihr – der Hirsch röhrt aus der Tiefe herauf, der Stier brüllt, der Widder kracht mit
+ * den Hörnern zusammen, die Kobra zischt und rasselt, der Wolf heult, der Drache faucht
+ */
 export function wake({ t, out, tone, burst }: Kit, kern: Kern): void {
   burst('highpass', 5200, 0.8, t, 0.05, 0.4, out);
   [96, 101, 93, 98].forEach((n, i) => tone('sine', midi(n), midi(n) * 0.99, t + 0.02 + i * 0.045, 0.2, 0.07, out, 0.001));
@@ -156,6 +191,29 @@ export function wake({ t, out, tone, burst }: Kit, kern: Kern): void {
     tone('sawtooth', 330, 210, s + 0.48, 0.75, 0.1, out, 0.02);
     tone('triangle', 260, 420, s + 0.48, 0.6, 0.12, out, 0.04);
     burst('bandpass', 700, 1.2, s, 1, 0.14, out, 1300);
+  } else if (kern === 'blast') {
+    // (zwei Schläge, Horn auf Horn, dann ein heiseres Meckern)
+    for (const [d, v] of [[0, 1], [0.24, 0.7]]) {
+      burst('lowpass', 1400, 0.9, s + d, 0.16, 0.7 * v, out, 160);
+      tone('sine', 128, 36, s + d, 0.26, 0.6 * v, out);
+      tone('triangle', 640, 610, s + d, 0.18, 0.12 * v, out, 0.001);
+    }
+    for (let i = 0; i < 6; i++) tone('sawtooth', 210 - i * 8, 176 - i * 8, s + 0.5 + i * 0.09, 0.08, 0.11, out, 0.012);
+  } else if (kern === 'plasma') {
+    burst('highpass', 3600, 0.7, s, 1.1, 0.3, out, 6400);
+    burst('bandpass', 5200, 2.2, s + 0.1, 0.9, 0.16, out, 3000);
+    for (let i = 0; i < 18; i++) burst('bandpass', 3400 + (i & 1) * 700, 7, s + 0.12 + i * 0.045, 0.018, 0.2 * (1 - i / 24), out);
+  } else if (kern === 'saw') {
+    tone('triangle', 262, 523, s, 0.38, 0.2, out, 0.1);
+    tone('triangle', 523, 494, s + 0.36, 0.7, 0.2, out, 0.03);
+    tone('triangle', 494, 294, s + 1.02, 0.5, 0.15, out, 0.02);
+    tone('sine', 1046, 988, s + 0.36, 0.7, 0.035, out, 0.04);
+    burst('bandpass', 1000, 2, s + 0.2, 0.9, 0.05, out, 900);
+  } else if (kern === 'burn') {
+    tone('sawtooth', 48, 82, s, 0.45, 0.22, out, 0.08);
+    tone('sawtooth', 82, 40, s + 0.4, 1, 0.22, out, 0.03);
+    burst('lowpass', 700, 0.8, s, 1.4, 0.5, out, 2600);
+    burst('bandpass', 1500, 0.6, s + 0.35, 1, 0.24, out, 500);
   } else {
     tone('sawtooth', 62, 104, s, 0.4, 0.2, out, 0.06);
     tone('sawtooth', 104, 58, s + 0.38, 0.9, 0.2, out, 0.02);

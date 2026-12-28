@@ -317,6 +317,8 @@ function sensen(b: Bank, q: Ort, g: number, x: number, y: number, z: number): vo
 
 const KOEPFE = { leer: lauf, arc: gabel, blast: rohr, plasma: spulen, saw: saege, burn: korb, lead: mantel } satisfies Record<string, Bau>;
 export type Kern = keyof typeof KOEPFE;
+/** Ein Kopf für sich, wohin man ihn haben will (relikt-erweckt.ts); `n` trennt gleiche voneinander. Liefert seine Mündung */
+export const kopf = (b: Bank, q: Ort, kern: Kern, d: Kopf, x = 0, y = 0, n = 0): V3 => [x, y, KOEPFE[kern](nummer(b, n), { m: q.m, o: at(q, [x, y, 0]) }, d)];
 
 /** Wo die Köpfe sitzen: die beiden der zweiten Stufe so weit neben der Mitte, die drei der dritten ebenso, der dritte darüber und davor – und wie groß sie dann sind */
 interface Platz {

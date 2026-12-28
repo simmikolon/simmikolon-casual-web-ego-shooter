@@ -336,6 +336,9 @@ export class ArenaRules extends Rules {
   override lights(L: LightSet, time: number): void {
     this.relic?.orbs.lights(L);
     this.relic?.bonds.lights(L, CORES.arc.col);
+    this.relic?.rams.lights(L);
+    this.relic?.serpents.lights(L);
+    this.relic?.pyres.lights(L);
     this.portal.lights(L, time);
   }
 
@@ -343,6 +346,9 @@ export class ArenaRules extends Rules {
     this.relic?.lead.cases.draw(r, rx, rz);
     this.relic?.orbs.draw(r, cam, rx, rz);
     this.relic?.bonds.draw(r, cam, rx, rz, time, CORES.arc.col);
+    this.relic?.rams.draw(r, cam, rx, rz);
+    this.relic?.serpents.draw(r, cam, rx, rz);
+    this.relic?.pyres.draw(r, time, rx, rz);
     this.portal.draw(r, cam, time);
   }
 

@@ -161,7 +161,7 @@ export class Bonds {
 }
 
 /** Derselbe Punkt im Bild, nur näher: `k` ist, um wie viel, `d`, wie weit er wirklich weg ist */
-function closer(cam: Camera, x: number, y: number, z: number): { x: number; y: number; z: number; k: number; d: number } {
+export function closer(cam: Camera, x: number, y: number, z: number): { x: number; y: number; z: number; k: number; d: number } {
   const dx = x - cam.x,
     dy = y - cam.y,
     dz = z - cam.z;

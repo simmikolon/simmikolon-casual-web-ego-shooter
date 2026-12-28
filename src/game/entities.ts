@@ -399,6 +399,10 @@ export interface Blade {
   /** wen es wann zuletzt getroffen hat */
   hits: Map<Enemy, number>;
   seed: number;
+  /** Es kommt zurück (der Wolf, weapons/relic.ts): 1 noch auf dem Hinweg, 2 schon auf dem Rückweg */
+  home?: 0 | 1 | 2;
+  /** ... und seine Spur: x, y, z je Punkt, das Neueste zuerst */
+  trail?: number[];
 }
 /** Sog-Kern: ein offener Schlund */
 export interface Vortex {

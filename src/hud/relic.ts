@@ -9,7 +9,7 @@ import { CORES, stageAt } from '../game/data/arms';
 import { PERKS } from '../game/data/perks';
 import { DISCHARGE_LEVEL } from '../game/weapons/discharge';
 import { LEVEL_TIME } from '../game/notes';
-import { LOAD_IN, LOAD_LOCK, MASTER, type Piece, type Relic, type RelicCore, ROMAN, strength, TIP } from '../game/weapons/relic';
+import { BEAST, LOAD_IN, LOAD_LOCK, MASTER, type Piece, type Relic, type RelicCore, ROMAN, strength, TIP } from '../game/weapons/relic';
 import type { RGB } from '../gfx/renderer';
 import type { Frame } from './face';
 import { flash, flying, grid, hang, HOT, light, lit, place, smokes, sprite } from './hand';
@@ -305,7 +305,7 @@ export function coreCards(relic: Relic, core: string | null, owned: Record<strin
     const own = k === core;
     return {
       name: CORES[k].name + (own ? strength(n) : ''),
-      desc: relic.wakes(k) ? 'WECKT DAS TIER IN DEINEM RELIKT' : own ? 'DEIN KERN WIRD NOCH STÄRKER' : TIP[k],
+      desc: relic.wakes(k) ? BEAST[k].wakes : own ? 'DEIN KERN WIRD NOCH STÄRKER' : relic.wuchs > 3 ? BEAST[k].can : TIP[k],
       col: CORES[k].col,
       icon: 'corn_' + k,
       note: owned[m.perk] ? '= ' + m.name : '+ ' + PERKS[m.perk].name,

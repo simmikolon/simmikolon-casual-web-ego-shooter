@@ -4,8 +4,9 @@
 // Von außen: der Schuss und die Kern-Entladung werfen sie (throw), Game.draw() ruft lights und draw an ihrer Stelle.
 import type { Blade } from '../entities';
 import type { Game } from '../game';
-import type { LightSet, Renderer } from '../../gfx/renderer';
-import { clamp, rand } from '../../core/util';
+import type { Camera, LightSet, Renderer } from '../../gfx/renderer';
+import { angDiff, clamp, rand } from '../../core/util';
+import { caught } from '../../klang/relikt';
 import { S_DYING, SPARK, WHITE } from '../common';
 import { CORES } from '../data/arms';
 import { TANK_HP } from '../mechanics/lab';
@@ -22,6 +23,18 @@ const SAW_SPEED = 13,
   SAW_CUTS = 6;
 /** So hoch über dem Boden fliegt es */
 const SAW_Y = 0.45;
+/**
+ * Ein Blatt, das zurückkommt: So lange (s) fliegt es hinaus (oder bis zur ersten Mauer), dann wendet es in einem Bogen (rad/s), wird schneller und schneidet auf dem Rückweg noch einmal
+ * jeden, bis zu so viele. Wer es kommen lässt, dem fliegt es in die Waffe.
+ */
+const HOME_OUT = 1.05,
+  HOME_SPEED = 16,
+  HOME_BEND = 9,
+  HOME_LIFE = 2.4,
+  HOME_CUTS = 8;
+/** Dabei steigt es auf Brusthöhe, und so viele Punkte lang ist seine Spur */
+const HOME_Y = 1,
+  TRAIL = 7;
 
 export class Blades {
   list: Blade[] = [];
@@ -29,7 +42,7 @@ export class Blades {
   constructor(private readonly g: Game) {}
 
   /** Säge-Kern: wirft ein Sägeblatt in Richtung a. lat = seitlicher Versatz der feuernden Waffe; spec: was an ihm anders ist (das Relikt). */
-  throw(a: number, lat = 0, spec?: Pick<Blade, 'dmg' | 'cuts' | 'bounces' | 'heal'>): void {
+  throw(a: number, lat = 0, spec?: Pick<Blade, 'dmg' | 'cuts' | 'bounces' | 'heal' | 'home'>): void {
     const g = this.g;
     const dx = Math.cos(a),
       dz = Math.sin(a);
@@ -58,6 +71,8 @@ export class Blades {
         const h = Math.min(left, step);
         left -= h;
         b.t += h;
+        if (b.home === 1 && b.t > HOME_OUT) this.turnBack(b);
+        if (b.home === 2 && this.comes(b, h)) break;
         const nx = b.x + b.vx * h,
           nz = b.z + b.vz * h;
         let hit = false;
@@ -71,12 +86,18 @@ export class Blades {
         } else b.z = nz;
         if (hit) {
           // prallt ab – nach dem letzten Mal zerspringt es
-          if (--b.bounces < 0) b.life = b.t;
+          if (b.home === 1) this.turnBack(b);
+          else if (b.home !== 2 && --b.bounces < 0) b.life = b.t;
           g.parts.burst(b.x, b.y, b.z, 6, SPARK, 3.2, 0.3, 0.04, 1.5);
           g.sfx.sawBounce(1 / (1 + Math.hypot(g.x - b.x, g.z - b.z) * 0.12));
         }
         // folgt dem Gelände: Treppen hinauf, über Kanten hinab
         if (A.hasHeights) b.y += clamp(A.groundAt(b.x, b.z) + SAW_Y - b.y, -8 * h, 8 * h);
+        if (b.home === 2) b.y += clamp(A.groundAt(b.x, b.z) + HOME_Y - b.y, -9 * h, 9 * h);
+        if (b.trail && Math.hypot(b.x - b.trail[0], b.z - b.trail[2]) > 0.24) {
+          b.trail.unshift(b.x, b.y, b.z);
+          b.trail.length = Math.min(b.trail.length, 3 * TRAIL);
+        }
         const l = Math.hypot(b.vx, b.vz) || 1;
         for (const e of g.enemies) {
           if (!g.solidFoe(e)) continue;
@@ -91,8 +112,12 @@ export class Blades {
           b.hits.set(e, b.t);
           g.damage(e, b.dmg, (b.vx / l) * 0.45, (b.vz / l) * 0.45, b.x, b.y, b.z, true);
           if (b.heal && e.state === S_DYING) g.heal(b.heal);
-          // nach dem letzten Schnitt zerspringt es
+          // nach dem letzten Schnitt zerspringt es (oder kehrt um)
           if (--b.cuts <= 0) {
+            if (b.home === 1) {
+              this.turnBack(b);
+              continue;
+            }
             b.life = b.t;
             break;
           }
@@ -117,19 +142,57 @@ export class Blades {
     this.list = this.list.filter((b) => b.t < b.life);
   }
 
+  /** Es kehrt um: Ab jetzt schneidet es jeden noch einmal */
+  private turnBack(b: Blade): void {
+    b.home = 2;
+    b.cuts = HOME_CUTS;
+    b.life = b.t + HOME_LIFE;
+    b.trail = [b.x, b.y, b.z];
+    for (const [e] of b.hits) b.hits.set(e, b.t - SAW_REHIT * 0.7);
+  }
+
+  /** Auf dem Rückweg dreht es zum Spieler. true: Es ist da */
+  private comes(b: Blade, h: number): boolean {
+    const g = this.g;
+    const dx = g.x - b.x,
+      dz = g.z - b.z;
+    if (dx * dx + dz * dz < 0.36) {
+      b.life = b.t;
+      b.cuts = 1;
+      g.sfx.play(caught);
+      return true;
+    }
+    const a = Math.atan2(b.vz, b.vx);
+    // (je länger es unterwegs ist, desto enger, sonst kreiste es um ihn)
+    const bend = HOME_BEND * (1 + 2 * Math.max(0, 1 - (b.life - b.t) / HOME_LIFE)) * h;
+    const to = a + clamp(angDiff(Math.atan2(dz, dx), a), -bend, bend);
+    b.vx = Math.cos(to) * HOME_SPEED;
+    b.vz = Math.sin(to) * HOME_SPEED;
+    return false;
+  }
+
   /** Rotes Glimmen: nur jedes zweite Blatt wirft Licht, sonst sind die Lichter schnell aufgebraucht. */
   lights(L: LightSet): void {
     for (let i = 0; i < this.list.length; i += 2) L.add(this.list[i].x, this.list[i].y, this.list[i].z, 2.6, 0.9, 0.2, 0.22);
   }
 
   /** Das wirbelnde Blatt, sein Schein und sein Schatten. */
-  draw(r: Renderer, rx: number, rz: number): void {
+  draw(r: Renderer, cam: Camera, rx: number, rz: number): void {
     const A = this.g.arena;
     for (const b of this.list) {
       const c = CORES.saw.col;
       const sz = 0.46;
       r.world.billboard(r.rects[Math.floor(b.t * 26 + b.seed) & 1 ? 'saw1' : 'saw0'], rx, rz, b.x, b.y - sz * 0.5, b.z, sz, sz, WHITE);
-      r.add.disc(rx, rz, b.x, b.y, b.z, 0.34, c[0], c[1] * 0.6, c[2] * 0.6, 0.22);
+      // (das heimkehrende glänzt wie Stahl, nicht rot: So erkennt man, was zurückkommt)
+      const l = b.trail;
+      if (l) {
+        r.add.disc(rx, rz, b.x, b.y, b.z, 0.4, 0.7, 0.82, 1, 0.3);
+        for (let i = 0; i + 3 < l.length; i += 3) {
+          const k = 1 - i / (3 * TRAIL);
+          r.add.beam(l[i], l[i + 1], l[i + 2], l[i + 3], l[i + 4], l[i + 5], cam.x, cam.y, cam.z, 0.16 * k, 0.6, 0.78, 1, 0.45 * k);
+        }
+      }
+      else r.add.disc(rx, rz, b.x, b.y, b.z, 0.34, c[0], c[1] * 0.6, c[2] * 0.6, 0.22);
       r.shadows.floorDisc(b.x, A.groundAt(b.x, b.z) + 0.01, b.z, 0.17, 0, 0, 0, 0.4);
     }
   }
