@@ -1,7 +1,7 @@
 # Ein Waffensystem für das ganze Spiel (Plan)
 
-Stand: Schritt 1 ist gebaut und nach der ersten Spielprobe geändert (jeder Kern gehört in eine bestimmte Waffe, feineres Korn); er
-wartet auf das Urteil des Nutzers. Die Schritte 2 bis 6 sind Plan. Vor dem Umbau hatte das Spiel zwei Waffensysteme, die nichts voneinander wussten: das Arsenal der Gruft
+Stand: Schritt 1 ist gebaut und nach zwei Spielproben geändert (jeder Kern gehört in eine bestimmte Waffe, feineres Korn, Waffen so
+stark wie die alten); er wartet auf das Urteil des Nutzers. Die Schritte 2 bis 6 sind Plan. Vor dem Umbau hatte das Spiel zwei Waffensysteme, die nichts voneinander wussten: das Arsenal der Gruft
 (MG, Uzis, Sonderwaffen, Kerne, Rausch, Entladung) und den Gürtel im Turm (Adler, Keiler, Wespe mit Magazin und Munition). Daraus
 wird eines.
 
@@ -102,13 +102,11 @@ Probe überzeugt; `?waffen=neu` und `?waffen=alt` schalten überall um, damit ma
 4. **Rausch in vier Stufen**, dazu die zweite Waffe auf Zeit (kommt und geht, der Turm behält seine) und der Doppelschuss der Keiler.
 5. **Beute:** Keiler ab Welle 2, Wespe ab Welle 4; Gegner der Gruft lassen Munition für das fallen, was man trägt.
 6. **Anzeige:** Munition unten in der Mitte wie im Turm, darüber Rausch und Kern. Unten rechts verdeckt die Waffe sonst die Leiste.
-7. **Startwerte:** ein Schuss des Adlers fällt einen Ghul (3 Leben); Keiler etwa wie die alte Flinte. Feinabstimmung erst in Schritt 4.
+7. **Startwerte:** so stark wie das alte Arsenal, siehe unten.
 
 **Beim Bauen anders als geplant:**
 
-- „Überladen“ beginnt erst bei 0,8 statt 0,66, und ein Kill heizt nur 70 %: Mit den alten Werten war der starke Bot 76 % der Kampfzeit
-  überladen.
-- Der Klosterhof schickt dafür mehr: Kontingent x1,25, Nachschub x1,5, Gedränge x1,3 (`FORCE` in `rules/arena.ts`).
+- „Überladen“ beginnt bei 0,8, zwischen den alten Schwellen von x5 (0,66) und x6 (0,86). So ist man etwa so oft ganz oben wie vorher.
 - Das Mündungsfeuer trägt schon jetzt die Farbe des Kerns. Ohne sie war der Kern bei Keiler und Wespe kaum zu erkennen.
 
 **Nach der ersten Spielprobe geändert:**
@@ -119,6 +117,26 @@ Probe überzeugt; `?waffen=neu` und `?waffen=alt` schalten überall um, damit ma
   der Nutzer im Vergleich dreier Bilder. Der Turm behält sein Korn, bis die Probe entschieden ist.
 - Ein Bild im feinen Korn braucht viermal so viel Platz und rund dreimal so viel Zeit. Darum zeichnet sie ein Worker vor
   (`art/waffen/vorrat.ts`), und im Atlas haben sie einen eigenen Streifen, sonst verdrängten sie die Gegner.
+
+**Nach der zweiten Spielprobe geändert: die Stärke.** Der erste Startwert, „ein Schuss des Adlers fällt einen Ghul“, war falsch. Kalt machte
+der Adler damit 12 Schaden in der Sekunde, die MG vorher 3,6. Alles fiel sofort um, also merkte man weder den Rausch noch die Kerne, und
+mehr Gegner (Kontingent x1,25, Nachschub x1,5) halfen nicht. Jetzt gilt:
+
+- **Maß ist das alte Arsenal.** Wellen, Nachschub und Hitze je Kill sind wieder die ursprünglichen, die Waffen richten sich danach
+  (`POWER` in `weapons/rage.ts`), nicht umgekehrt.
+- Ein Ghul braucht in jeder Stufe zwei Schüsse des Adlers. Mit einem fällt er nur durch einen Kern.
+- Zwei Pistolen feuern 4-mal in der Sekunde statt 9- bis 10-mal. Ab „doppelt“ steigt die Wucht, nicht der Takt.
+- Der Adler durchschlägt erst überladen, wie früher die glühenden Läufe.
+- Gegner lassen mehr Munition fallen, weil eine Kugel weniger ausrichtet, und ein Kern hält 15 statt 10 s, weil er nur in eine Waffe passt.
+
+| Klosterhof, Autopilot | alt | neu |
+| --- | --- | --- |
+| schwacher Schütze: Zeit je Welle, Schaden je Minute | 126–131 s, 48–55 | 122–129 s, 45–46 |
+| starker Schütze: Zeit je Welle, Schaden je Minute | 87–89 s, 13–20 | 87–90 s, 13–15 |
+| Zeit mit geladenem Kern in der Hand, schwach und stark | 52–56 %, 86 % | 45 %, 75 % |
+
+Mit Kernen von 10 s starb der schwache Schütze häufiger als vorher (12 von 45 Partien gegen 3 von 47), mit 15 s nicht mehr auffällig (2 von
+15). Ihm fehlt die Kettensäge, die im alten Arsenal heilt; kommt sie dazu (Schritt 3), ist das neu zu messen.
 
 Fertig, wenn:
 - der Turm und die acht anderen Arenen sich im Rauchtest **nicht verändert** haben,
@@ -149,8 +167,8 @@ Umstellen, abstimmen (`npm run balance`, schwacher und starker Schütze, gegen d
 Uzis, Granatwerfer, `art/arsenal.ts`, `art/uzi.ts`, die alten Teile von `arms.ts` und `hud/arsenal.ts`, der Schalter `?waffen`.
 Szenarien und Grundlinie des Rauchtests, README und Hinweise im Spiel nachziehen.
 
-Fertig, wenn beide Schützen in jeder Arena ungefähr so weit kommen wie vorher. Kommen sie weiter, schickt die Gruft mehr; die Waffen
-werden nicht schwächer gemacht.
+Fertig, wenn beide Schützen in jeder Arena ungefähr so weit kommen wie vorher. Kommen sie weiter, werden die Waffen
+schwächer, nicht die Wellen voller.
 
 ### Schritt 5: Segen
 
@@ -170,7 +188,7 @@ Hell Cannon als Lohn für einen gefallenen Fürsten.
 | Risiko | Antwort |
 | --- | --- |
 | Nachladen bremst die Horde aus | Schritt 1 zeigt es. Ausweg: Der Adler lädt in den Arenen gar nicht, die übrigen behalten ihr Magazin |
-| Rausch mal Kern mal zweite Waffe wird zu stark | Kernkraft je Schuss begrenzt die Kerne; der Rest ist Nachschub, wie im Turm (`FORCE`) |
+| Rausch mal Kern mal zweite Waffe wird zu stark | Kernkraft je Schuss begrenzt die Kerne; und die Waffen sind auf das alte Arsenal geeicht. Mehr Nachschub ist kein Ausweg, das hat die zweite Probe gezeigt |
 | Der Bildschirm wird zu voll | Je Schuss nur eine Wirkung; Schritt 2 legt Licht darüber, keine weiteren Funken |
 | Alte Bestwerte passen nicht mehr | Der höchste Faktor bleibt x6. Ob sie trotzdem zurückgesetzt werden, entscheidet sich nach Schritt 4 |
 | Zwei Systeme nebeneinander während des Umbaus | Nur bis Schritt 4, und der Rauchtest hält das alte fest |

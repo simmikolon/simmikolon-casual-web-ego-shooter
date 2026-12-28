@@ -64,7 +64,7 @@ const BRINGS: Partial<Record<EType, [number, Fund]>> = {
 /** Wer eine Waffe fallen lässt, wenn sie dem Spieler noch fehlt – die erste zuerst. Brecher und Gardist tragen sie selbst, der Söldner hat eine ADLER im Holster. */
 const ARMED: Partial<Record<EType, readonly Sorte[]>> = { heavy: ['kaliber12', 'fuenfzig'], trooper: ['neun'], merc: ['fuenfzig'] };
 /** In der Gruft: so viele Kugeln je Punkt, den einer an Nachschub kostet – und ab so vielen Punkten trägt er eine Schachtel */
-const CRYPT_WORTH = 1.5,
+const CRYPT_WORTH = 2.7,
   CRYPT_BIG = 5;
 /** Was einer in die Kasse legt, und worin er es bei sich trägt (null: Kleinvieh trägt nichts, es zählt nur mit) */
 const brings = (e: Enemy): readonly [number, Fund | null] | undefined =>

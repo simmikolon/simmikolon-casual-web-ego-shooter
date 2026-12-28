@@ -50,7 +50,7 @@ const SPREAD = 0.014,
 const EAGER = 0.12;
 const FLASH: RGB = [1, 0.86, 0.5];
 /** Mit einem Kern zündet jede vierte Kugel */
-const CALIBER: Caliber = { power: 0.25, effect: { ...IMPACT, jumps: 5, zap: 1.2 }, shards: { off: [-0.06, 0.06], dmg: 0.4 } };
+const CALIBER: Caliber = { power: 0.25, effect: { ...IMPACT, jumps: 4, zap: 1 }, shards: { off: [-0.06, 0.06], dmg: 0.6 } };
 /** So viel schneller wirbelt er eine, die ihm nur der Rausch leiht */
 const LENT = 1.7;
 /** So viele Schüsse sind eine Garbe: danach hört man sie im Raum nachhallen */
@@ -355,7 +355,7 @@ export class Smg implements Weapon {
   private shoot(p: Held, duo: boolean): void {
     const g = this.g;
     const { heavy } = g.perks;
-    const { pace, pins, through, damage } = this.terms;
+    const { pace, pins, through } = this.terms;
     const slow = (heavy ? 1.12 : 1) / pace;
     this.eager = 0;
     p.cool = GAP * slow;
@@ -371,7 +371,7 @@ export class Smg implements Weapon {
     this.heat = Math.min(1, this.heat + (duo ? HEAT2 : HEAT));
     const from = MUZZLE[this.both ? 'both' : p.side];
     const shot = this.chamber.next();
-    const hit = shot.bullet(g.yaw + off, from, { dmg: DAMAGE * damage[this.sort] * (1 + 0.3 * heavy), range: 40, kick: 1, pierce: through, through });
+    const hit = shot.bullet(g.yaw + off, from, { dmg: DAMAGE * this.terms.power(this.sort) * (1 + 0.3 * heavy), range: 40, kick: 1, pierce: through, through });
     if (pins && hit && hit.state !== S_DYING) g.brood.stun(hit, PIN);
     shot.bang(from, 'wespe', 0.24, 0.9, 0.55, this.both ? 0 : p.side);
     g.sfx.play(sound.shot, p.ammo, p.side);

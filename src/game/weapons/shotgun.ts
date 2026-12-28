@@ -257,9 +257,9 @@ export class Shotgun implements Weapon {
   /** Was vorn herauskommt: das Schrot – und der Druck, der umwirft, wer dicht davor steht */
   private blast(): void {
     const g = this.g;
-    const { pins, through, damage } = this.terms;
+    const { pins, through } = this.terms;
     this.shotT = 0;
-    const dmg = DAMAGE * damage[this.sort] * (1 + 0.3 * g.perks.heavy);
+    const dmg = DAMAGE * this.terms.power(this.sort) * (1 + 0.3 * g.perks.heavy);
     const shot = this.chamber.next();
     shot.cone(g.yaw, MUZZLE, PELLETS, SPREAD, { dmg, range: RANGE, kick: KICK, pierce: true, through });
     if (pins) for (const e of before(g, BLAST, BLAST_CONE)) if (e.state !== S_DYING) g.brood.stun(e, BLAST_DAZE);

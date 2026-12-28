@@ -28,7 +28,7 @@ export interface Trigger {
 /** Unter welchen Bedingungen man sie trägt. Was mit dem Rausch steigt, fragen die Waffen in jedem Bild neu. */
 export interface Terms {
   /** So viel vom Schaden einer Waffe zählt hier */
-  readonly damage: Record<Sorte, number>;
+  power(s: Sorte): number;
   readonly trigger: Trigger;
   /** Lähmt jede Kugel, wen sie trifft? Im Turm hält das die Schützen nieder; in der Gruft stünde die ganze Brut still. */
   readonly pins: boolean;
@@ -39,6 +39,8 @@ export interface Terms {
   readonly pace: number;
   /** Eine zweite in der linken Hand: Soll sie jetzt da sein? null: Er findet sie und behält sie. Lange Waffen schießen stattdessen doppelt. */
   readonly twin: boolean | null;
+  /** Durchschlägt die Kugel der Pistole den ersten und trifft noch den dahinter? */
+  readonly pierces: boolean;
   /** Durchschlägt jede Kugel alles, was in ihrer Bahn steht? */
   readonly through: boolean;
   /** Kann er noch eine solche tragen? */
@@ -47,13 +49,14 @@ export interface Terms {
 
 /** Wie gezeichnet, ohne Rausch: So gilt es im Turm */
 export const PLAIN: Omit<Terms, 'wants'> = {
-  damage: { fuenfzig: 1, kaliber12: 1, neun: 1 },
+  power: () => 1,
   trigger: { click: 0.17, hold: 0.3, click2: 0.1, hold2: 0.17 },
   pins: true,
   endless: null,
   loads: 1,
   pace: 1,
   twin: null,
+  pierces: true,
   through: false,
 };
 

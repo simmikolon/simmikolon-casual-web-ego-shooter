@@ -177,11 +177,6 @@ export abstract class Rules {
     return 0;
   }
 
-  /** So viel von der Hitze eines Kills kommt an */
-  get warmth(): number {
-    return 1;
-  }
-
   /** Kühlt er gerade nicht ab, obwohl Gegner in Sicht sind? */
   get steady(): boolean {
     return false;
@@ -190,6 +185,11 @@ export abstract class Rules {
   /** Gibt es Kerne? */
   get cores(): boolean {
     return true;
+  }
+
+  /** So viel länger hält ein Kern */
+  get coreSpan(): number {
+    return 1;
   }
 
   /** Kommt dieser Kern jetzt schon vor? */

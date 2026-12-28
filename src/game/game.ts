@@ -581,7 +581,7 @@ export class Game {
 
   /** So lange hält ein frisch geladener Kern (Kernschmied verlängert) */
   get coreMax(): number {
-    return CORE_TIME * (1 + 0.5 * this.perks.core);
+    return CORE_TIME * this.rules.coreSpan * (1 + 0.5 * this.perks.core);
   }
 
   /**
@@ -1304,7 +1304,7 @@ export class Game {
 
   addHeat(v: number): void {
     if (!this.rules.rage) return;
-    this.heat = Math.min(1, this.heat + v * this.rules.warmth);
+    this.heat = Math.min(1, this.heat + v);
     this.sinceKill = 0;
     const { stages } = this.rules;
     const { level: lv, name, col } = stageOf(stages, this.heat);

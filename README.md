@@ -407,7 +407,7 @@ steht in [`docs/waffensystem.md`](docs/waffensystem.md). Zum Vergleichen schalte
 
 | Waffe | woher | wozu |
 | --- | --- | --- |
-| `ADLER .50` | von Anfang an, Munition endlos | auf jede Entfernung; ein Schuss fällt einen Ghul |
+| `ADLER .50` | von Anfang an, Munition endlos | auf jede Entfernung; zwei Schüsse fällen einen Ghul |
 | `KEILER 12` | liegt ab Welle 2 in einer Lichtsäule bereit | räumt den Nahbereich, wirft zurück |
 | `WESPE 9` | liegt ab Welle 4 bereit | Dauerfeuer für Gruppen und Brocken |
 
@@ -421,8 +421,8 @@ eine Stufe fällt, flackert die Leiste eine Sekunde – ein Kill in dieser Zeit 
 | --- | --- | --- |
 | kalt | x1 | wie sie ist |
 | `HEISS` | x2 | feuert und lädt schneller |
-| `DOPPELT!` | x4 | Adler und Wespe: eine zweite in der linken Hand, bis man abkühlt; der Keiler schießt doppelt und zahlt nur eine Patrone. Die Entladung ist bereit |
-| `ÜBERLADEN!!` | x6 | noch schneller, und jede Kugel durchschlägt alles |
+| `DOPPELT!` | x4 | Adler und Wespe: eine zweite in der linken Hand, bis man abkühlt; der Adler trifft dann härter, statt viel schneller zu feuern. Der Keiler schießt doppelt und zahlt nur eine Patrone. Die Entladung ist bereit |
+| `ÜBERLADEN!!` | x6 | trifft am härtesten, lädt am schnellsten, und jede Kugel durchschlägt alles |
 
 **Jeder Kern gehört in eine bestimmte Waffe.** Er ändert, was beim Treffer geschieht, und das muss zu ihr passen:
 
@@ -441,7 +441,9 @@ eine Stufe fällt, flackert die Leiste eine Sekunde – ein Kill in dieser Zeit 
 
 **Gezeichnet sind die Waffen hier doppelt so fein** wie im Turm. Zum Vergleichen: `?korn=2`.
 
-Weil diese Waffen schneller aufräumen, schickt die Gruft hier mehr, und jeder Kill heizt etwas weniger.
+Die Wellen sind dieselben wie mit dem alten Arsenal, und die Waffen sind darauf abgestimmt: Der Autopilot braucht mit beiden gleich
+lang für eine Welle und verliert gleich viel Leben. Ohne Kern fällt darum kaum etwas mit einem Schuss, mit Spreng jeder Ghul.
+Weil ein Kern nur in eine Waffe passt, hält er hier 15 statt 10 Sekunden.
 
 ### Wellen, Druck und Fährte
 

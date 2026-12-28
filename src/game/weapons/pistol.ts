@@ -37,7 +37,7 @@ const SPREAD = 0.004,
   WILD = 0.034;
 const FLASH: RGB = [1, 0.82, 0.42];
 /** Mit einem Kern zündet jeder Schuss */
-const CALIBER: Caliber = { power: 1, effect: { ...IMPACT, blast: [2.1, 2, 5] } };
+const CALIBER: Caliber = { power: 1, effect: { ...IMPACT, blast: [1.8, 1.5, 5] } };
 /** Der Schlag mit der leeren Waffe: Schaden, Pause (s) – und wie lange er benommen macht */
 const BLOW = 3,
   BLOW_PAUSE = 0.52,
@@ -290,7 +290,7 @@ export class Pistol implements Weapon {
 
   private shoot(p: Gun, both: boolean): void {
     const g = this.g;
-    const { trigger: T, pace, pins, through, damage } = this.terms;
+    const { trigger: T, pace, pins, pierces, through } = this.terms;
     const slow = (g.perks.heavy ? 1.2 : 1) / pace;
     p.cool = T.click * slow;
     this.cool = (both ? T.click2 : T.click) * slow;
@@ -303,7 +303,7 @@ export class Pistol implements Weapon {
     this.wild = Math.min(1, this.wild + 0.34);
     const from = MUZZLE[p.side];
     const shot = this.chamber.next();
-    shot.bullet(g.yaw + off, from, { dmg: DAMAGE * damage[this.sort] + g.perks.heavy, range: 40, kick: pins ? KICK : 1, pierce: true, through });
+    shot.bullet(g.yaw + off, from, { dmg: DAMAGE * this.terms.power(this.sort) + g.perks.heavy, range: 40, kick: pins ? KICK : 1, pierce: pierces, through });
     shot.bang(from, 'adler', 0.5, 1.7, 1.5, this.left ? p.side : 0);
     g.sfx.play(sound.shot);
   }

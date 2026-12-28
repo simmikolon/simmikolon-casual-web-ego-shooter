@@ -32,13 +32,6 @@ import { Souls } from './souls';
 /** Mit dieser Welle liegt sie bereit: erst die Flinte, dann die Maschinenpistole */
 const SHOTGUN_FROM = 2,
   SMG_FROM = 4;
-/**
- * Die gezeichneten Waffen räumen schneller auf als MG und Uzis. Schwächer werden sie darum nicht: die Gruft schickt mehr, dichter
- * hintereinander (Kontingent, Nachschub, Gedränge) – wie im Turm, wenn einer in jeder Hand eine hat.
- */
-const FORCE = { cost: 1.25, rate: 1.5, room: 1.3 };
-/** ... und wo mehr fällt, heizt jeder etwas weniger: sonst wäre man fast immer überladen */
-const WARMTH = 0.7;
 /** So lange (s) flackert die Waffe, ehe der Rausch eine Stufe fällt */
 const FLICKER = 1;
 /** So weit löst das Auto-Feuer mit der Flinte aus (weiter weg verliert sich das Schrot) */
@@ -103,8 +96,7 @@ export class ArenaRules extends Rules {
     this.called = false;
     this.callT = 0;
     g.pact.begin();
-    const base = W.wavePlan(g.wave, g.diff.ramp);
-    const plan = this.arsenal ? { ...base, cost: base.cost * FORCE.cost, rate: base.rate * FORCE.rate, room: base.room * FORCE.room } : base;
+    const plan = W.wavePlan(g.wave, g.diff.ramp);
     const lord = W.lordWave(g.wave);
     D.begin(plan, lord);
     const def = g.arena.def;
@@ -365,8 +357,9 @@ export class ArenaRules extends Rules {
     return this.arsenal ? FLICKER : 0;
   }
 
-  override get warmth(): number {
-    return this.arsenal ? WARMTH : 1;
+  /** Ein Kern, der nur in eine Waffe passt, wirkt seltener als einer für alle: Dafür hält er länger */
+  override get coreSpan(): number {
+    return this.arsenal ? 1.5 : 1;
   }
 
   /** Mit den gezeichneten Waffen gehört jeder Kern in eine bestimmte: Es kommen nur die, für die er die Waffe schon trägt */
