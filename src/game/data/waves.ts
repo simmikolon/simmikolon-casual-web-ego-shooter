@@ -204,6 +204,17 @@ export const HEART_PER = 20,
   LORD_HEARTS = 1,
   POWER_EVERY = 2;
 
+// ---------------------------------------------------------------- Das Ende
+
+/**
+ * So viele Wellen hat eine Arena (ArenaDef.waves kann es anders sagen). Am besten ein Vielfaches von LORD_EVERY: dann fällt
+ * am Ende ein Fürst, und mit ihm zerfällt, was noch steht. Zwölf dauern rund zwanzig Minuten – länger wird es nur noch
+ * voller, neue Arten kommen keine mehr.
+ */
+export const WAVES = 3 * LORD_EVERY;
+/** Bezwungen: so viel (Anteil am Punktestand) gibt es obendrauf – der letzte Fürst bringt dafür keinen Segen mehr */
+export const WON_SCORE = 0.1;
+
 // ---------------------------------------------------------------- Freischaltung
 
 /** Mit dieser Welle ist der zweite Fürst besiegt: wer sie schafft, öffnet die nächste Arena (ArenaDef.unlockWave) */

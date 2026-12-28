@@ -1,5 +1,5 @@
-// Ein Bild lang spielen: die Partie einen Schritt weiter rechnen – und wechseln, wenn pausiert wird, ein Fürst fällt
-// oder der Spieler stirbt.
+// Ein Bild lang spielen: die Partie einen Schritt weiter rechnen – und wechseln, wenn pausiert wird, ein Fürst fällt,
+// der Spieler durch das Tor geht oder stirbt.
 import type { App } from './app';
 import { humanControls, type Intent } from './controls';
 
@@ -42,7 +42,10 @@ export function play(app: App, dt: number, want: Intent): void {
   // in der Pause zwischen zwei Wellen kommt auch die Musik zur Ruhe
   audio.intensity = app.game.director.resting ? 0 : app.game.rules.drive;
   // (der Turm schaltet keine Arena frei)
-  if (!app.tower) progress.checkUnlock(app.game, app.shown);
+  if (!app.tower) {
+    progress.checkUnlock(app.game, app.shown);
+    if (app.game.rules.won) progress.record(app.game, app.shown, app.played);
+  }
   if (app.game.choice) {
     // der Fürst ist gefallen: das Spiel hält an, bis ein Segen gewählt ist
     app.choiceMenu.open(app.game.choice.length, 1);
@@ -54,14 +57,15 @@ export function play(app: App, dt: number, want: Intent): void {
     return;
   }
   if (app.game.rules.done) {
-    // Turmsturm: der Aufzug ist oben – weiter auf der nächsten Etage, oder der Turm ist bezwungen
-    app.climb();
+    // Turmsturm: der Aufzug ist oben – weiter auf der nächsten Etage, oder der Turm ist bezwungen. In den Arenen: durch das Tor
+    if (app.tower) app.climb();
+    else app.leave();
     return;
   }
   if (app.game.dead) {
     app.mode = 'dead';
     audio.playing = false;
-    // Bestwert und längste Zeit zählen je Arena und Schwierigkeitsgrad; die frisch freigeschaltete Arena ist gleich vorgewählt
+    // der Bestwert zählt je Arena und Schwierigkeitsgrad; die frisch freigeschaltete Arena ist gleich vorgewählt
     app.record();
   }
 }

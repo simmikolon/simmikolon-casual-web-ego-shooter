@@ -60,6 +60,8 @@ for (const a of ARENAS) {
   CASES.push({ name: `bild-${a}`, kind: 'render', frames: 90, url: `?arena=${a}&bot&boss&t=40${EVENTS[a] ?? ''}` });
 }
 CASES.push({ name: 'sim-gruft-maertyrer', kind: 'sim', url: '?arena=gruft&stufe=maertyrer&sim=1&simmax=300&verlauf=30' });
+// Das Ende einer Arena: das Tor am Altar steht offen, der Bot macht sich auf den Weg
+CASES.push({ name: 'bild-tor', kind: 'render', frames: 60, url: '?arena=krypta&bot&sieg=4' });
 CASES.push({ name: 'titel', kind: 'render', frames: 60, url: '?' });
 CASES.push({ name: 'zoo-gruft', kind: 'render', frames: 30, url: '?arena=gruft&zoo' });
 CASES.push({ name: 'zoo-neu', kind: 'render', frames: 30, url: '?arena=krypta&zoo=neu' });

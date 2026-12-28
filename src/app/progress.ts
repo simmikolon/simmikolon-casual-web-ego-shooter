@@ -1,4 +1,4 @@
-// Was man geschafft hat: Bestwerte und längste Zeiten (je Arena und Schwierigkeitsgrad) und freigeschaltete Arenen.
+// Was man geschafft hat: Bestwerte und schnellste Siege (je Arena und Schwierigkeitsgrad) und freigeschaltete Arenen.
 import type { Audio } from '../audio';
 import { ARENAS } from '../game/arenas';
 import { DIFFICULTIES } from '../game/difficulty';
@@ -10,14 +10,15 @@ import { keyOf, store } from './store';
 const OLD_GOAL = 180;
 
 /**
- * Die Schlüssel tragen eine neue Vorsilbe, seit Wellen Level mit Pausen sind: Punkte und Zeiten von davor sind damit
- * nicht zu vergleichen. Die alten (best, time) bleiben unangetastet im Speicher.
+ * Die Schlüssel tragen eine neue Vorsilbe, seit Arenen ein Ende haben: an die Punkte aus endlosen Partien käme keine
+ * mehr heran, und statt der längsten Zeit zählt die kürzeste. Die alten (wbest, wtime – und best, time aus der Zeit, ehe
+ * Wellen Level mit Pausen waren) bleiben unangetastet im Speicher.
  */
 export class Progress {
   /** Bestwerte je Arena und Schwierigkeitsgrad */
-  readonly best = ARENAS.map((_, i) => DIFFICULTIES.map((_d, d) => store.get(keyOf('wbest', i, d), 0)));
-  /** längste überlebte Zeit je Arena und Schwierigkeitsgrad in Sekunden */
-  readonly bestTime = ARENAS.map((_, i) => DIFFICULTIES.map((_d, d) => store.get(keyOf('wtime', i, d), 0)));
+  readonly best = ARENAS.map((_, i) => DIFFICULTIES.map((_d, d) => store.get(keyOf('abest', i, d), 0)));
+  /** schnellster Sieg je Arena und Schwierigkeitsgrad in Sekunden (0: noch nicht bezwungen) */
+  readonly bestTime = ARENAS.map((_, i) => DIFFICULTIES.map((_d, d) => store.get(keyOf('atime', i, d), 0)));
   /** welche Arenen offen sind */
   readonly open = ARENAS.map((a, i) => i === 0 || a.unlockWave <= 0 || params.has('unlock') || store.get('open.' + a.id, 0) !== 0);
   /** Turmsturm: Bestwert je Schwierigkeitsgrad – und ob der Turm darin schon bezwungen ist */
@@ -25,6 +26,8 @@ export class Progress {
   readonly towerWon = DIFFICULTIES.map((d) => store.get('turm.sieg@' + d.id, 0) !== 0);
   /** die laufende bzw. letzte Partie hat einen neuen Bestwert gebracht */
   newBest = false;
+  /** ... und eine neue Bestzeit */
+  newTime = false;
   /** in dieser Partie freigeschaltete Arena (-1 = keine) */
   earned = -1;
 
@@ -44,7 +47,8 @@ export class Progress {
     if (n >= ARENAS.length || this.open[n] || g.cleared < ARENAS[n].unlockWave) return;
     this.open[n] = true;
     this.earned = n;
-    g.notes.stage(ARENAS[n].name, 3.6, { over: 'NEUE ARENA FREIGESCHALTET' });
+    // (ist die Arena damit auch bezwungen, gehört das Bild dem Tor: dann sagen es die Zeile darüber und das Ergebnis)
+    if (!g.rules.won) g.notes.stage(ARENAS[n].name, 3.6, { over: 'NEUE ARENA FREIGESCHALTET' });
     this.audio.unlock();
     // der Autopilot spielt nur zur Probe – er schaltet nichts dauerhaft frei
     if (!this.bot) store.set('open.' + ARENAS[n].id, 1);
@@ -63,17 +67,24 @@ export class Progress {
     }
   }
 
-  /** Merkt Bestwert und längste Zeit der Partie (je Arena und Schwierigkeitsgrad). */
+  /**
+   * Merkt den Bestwert der Partie und, ist die Arena bezwungen, wie schnell das ging (je Arena und Schwierigkeitsgrad). Darf
+   * mehrmals gerufen werden: ein Sieg zählt sofort und nicht erst, wenn der Spieler durch das Tor geht.
+   */
   record(g: Game, shown: number, played: number): void {
     if (g.score > this.best[shown][played]) {
       this.best[shown][played] = g.score;
       this.newBest = true;
       // (was der Autopilot erspielt, steht nur da, bis die Seite neu lädt)
-      if (!this.bot) store.set(keyOf('wbest', shown, played), g.score);
+      if (!this.bot) store.set(keyOf('abest', shown, played), g.score);
     }
-    if (g.time > this.bestTime[shown][played]) {
-      this.bestTime[shown][played] = Math.floor(g.time);
-      if (!this.bot) store.set(keyOf('wtime', shown, played), this.bestTime[shown][played]);
+    // (eine Sekunde mindestens: 0 heißt „noch nicht bezwungen“)
+    const time = Math.max(1, Math.floor(g.rules.clock));
+    const was = this.bestTime[shown][played];
+    if (g.rules.won && (was === 0 || time < was)) {
+      this.bestTime[shown][played] = time;
+      this.newTime = true;
+      if (!this.bot) store.set(keyOf('atime', shown, played), time);
     }
   }
 }

@@ -227,7 +227,7 @@ export class Toad {
   /** Die Galle verätzt den Spieler. Wie die Glut kein Treffer von außen: keine Unverwundbarkeit, kein Richtungspfeil. */
   private corrode(): void {
     const g = this.g;
-    if (g.dead) return;
+    if (g.dead || g.rules.won) return;
     g.hp -= PUDDLE_DMG * g.toll;
     this.burns++;
     g.hurtFlash = Math.max(g.hurtFlash, 0.42);

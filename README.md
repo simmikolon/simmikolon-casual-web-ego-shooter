@@ -5,7 +5,8 @@ Düsterer Klosterhof, bunte Neonlichter, Monster als Pixel-Sprites, eine MG,
 die mit jedem Kill wächst – und in jeder Welle liegt irgendwo eine Flinte,
 eine Kettensäge oder ein Raketenwerfer bereit. Jede Welle ist ein Level mit Anfang,
 Ende und Pause danach. Wer acht schafft, schaltet die nächste Arena frei, und wer unter dem Blutmond
-den Fürsten stürzt, nimmt einen Segen mit. Vier Schwierigkeitsgrade vom
+den Fürsten stürzt, nimmt einen Segen mit. Nach der letzten – je nach Arena der achten oder zwölften, für geübte Spieler zehn
+bis zwanzig Minuten – ist die Arena bezwungen, und ein Tor führt hinaus. Vier Schwierigkeitsgrade vom
 gnädigen Novizen bis zum Märtyrer, jeder mit eigener Bestenliste.
 
 Dazu ein zweiter Modus als Probe, was die Engine sonst noch trägt: **Turmsturm** – ein Hochhaus bei
@@ -80,8 +81,8 @@ Desktop: `?touch` zeigt sie von Anfang an (bis zum ersten Klick oder Tastendruck
 `?touch=0` lässt sie auch auf dem Handy weg, bis man den Bildschirm berührt.
 
 **Schwierigkeitsgrade:** Vier Stufen, vorgewählt ist der Pilger. Die Wahl
-wird gemerkt; Bestwert und längste Zeit führt das Spiel je Arena **und** Stufe
-getrennt (im Titel und nach dem Tod steht jeweils der Wert der gewählten
+wird gemerkt; Bestwert und Bestzeit führt das Spiel je Arena **und** Stufe
+getrennt (im Titel und beim Ergebnis steht jeweils der Wert der gewählten
 Stufe). Arenen schaltet man auf jeder Stufe frei.
 
 | Stufe | Leben | Lebenslichter | Treffer | Brut | Beute | erster Segen am Altar |
@@ -408,11 +409,25 @@ in die nächste Welle mit.
 | Fürst | nur in jeder vierten Welle: sein Fall beendet sie |
 | Geschafft | `GESCHAFFT!` – vom Altar kommen Herzen geflogen, wenn Leben fehlt, nach jeder zweiten Welle eine Kraftgabe, und am Altar wartet ein Kern |
 | Pause | 30 Sekunden, nach einem Fürsten 45. Der Countdown steht oben |
+| Ende | nach der letzten Welle statt der Pause: die Arena ist bezwungen, am Altar öffnet sich das Tor |
 
 **In der Pause** ist Ruhe: kein Unwetter, keine Abriegelung, keine Flut. Rausch,
 Kern und Kraftgaben halten sich, und Beute verfällt nicht. Wer nicht warten mag,
 bleibt drei Sekunden am Altar stehen und ruft die nächste Welle – für jede
 Sekunde, auf die man verzichtet, gibt es Punkte.
+
+**Das Ende:** Eine Arena hat eine feste Zahl von Wellen: der Klosterhof acht, alle anderen zwölf. Oben steht,
+wie weit man ist (`WELLE 5/12`), und die letzte wird angekündigt (`LETZTE WELLE`). Sie endet immer mit einem Fürsten.
+Wer gut trifft, ist damit im Klosterhof nach gut zehn Minuten durch, sonst nach knapp zwanzig; wer die Wellen langsamer
+räumt, braucht bis zur Hälfte länger (gemessen mit dem Autopiloten).
+
+Mit dem Fall des letzten Fürsten ist die Arena **bezwungen**: die Uhr steht, Bestwert und Bestzeit sind sofort gemerkt,
+und nichts tut mehr weh. Statt eines Segens, den niemand mehr braucht, gibt es ein Zehntel der Punkte obendrauf. Dann
+steigt das **Tor** aus dem Altar: ein goldener Spitzbogen, fest im Raum. Seine Zeichen glühen auf, in ihm reißt der Blick
+in ein Wurmloch voller Sterne auf, und vorn wie hinten schiebt sich eine Stufe aus dem Boden. Es wendet sich dem Spieler zu.
+Über die Stufe geht man hinauf und hindurch – wann, ist jedem selbst überlassen. Dahinter steht das Ergebnis: Punkte, Zeit,
+Kills, Fürsten, Segen und die Bestwerte. Die nächste Arena ist schon gewählt, `WEITER` beginnt sie. Segen
+nimmt man nicht mit: jede Arena fängt von vorn an.
 
 **Die Rufserie:** Wer Welle um Welle selbst ruft, sammelt eine Serie. Jede gerufene
 Welle macht alle Punkte 5 % mehr wert, bis zu 50 % (gelb neben dem Punktestand). Lässt
@@ -433,7 +448,8 @@ Karte steht. Wer die Pause ablaufen lässt, bekommt keinen angeboten.
 | Male | 5 | mindestens jedes zweite Monster ist gezeichnet | ein Segen |
 
 Nach einem erfüllten schweren Pakt (Lohn: ein Segen) stehen drei Wellen lang nur leichte
-zur Wahl. Die Höchstzahl an Gegnern gilt auch unter einem Pakt.
+zur Wahl. Die Höchstzahl an Gegnern gilt auch unter einem Pakt. Für die letzte Welle zahlt der Altar in Punkten:
+5 % des Punktestands für einen leichten Pakt, 15 % für einen schweren.
 
 Die Leiste unter `WELLE 3` zeigt, wie viel schon gefallen ist; die Kerben sind die
 Schübe. Wellen beginnen kurz und werden länger, und sie sind **verschieden gebaut**:
@@ -1156,14 +1172,15 @@ zusätzlich zum Schwierigkeitsgrad. An den Wellen ändert es nichts: Länge, Zah
 und Pausen sind überall gleich.
 
 Die nächste Arena öffnet sich noch während der Partie, sobald der zweite Fürst
-gefallen und Welle 8 damit geschafft ist (Titel und Fanfare); bis dahin steht
+gefallen und Welle 8 damit geschafft ist (Titel und Fanfare; im Klosterhof ist er damit auch bezwungen); bis dahin steht
 das Ziel zu Beginn jeder Welle unter der Wellenanzeige. Nach dem Tod ist die neue Arena gleich
-vorgewählt. Bestwert und längste Zeit werden je Arena und Schwierigkeitsgrad
+vorgewählt. Bestwert und Bestzeit (der schnellste Sieg) werden je Arena und Schwierigkeitsgrad
 gemerkt, Freischaltungen bleiben im Browser gespeichert (`localStorage`).
 
-Seit Wellen Level mit Pausen sind, zählen Bestwert und Zeit neu (Schlüssel `wbest`
-und `wtime`): mit denen von davor sind sie nicht zu vergleichen. Die alten bleiben
-unter `best` und `time` liegen, und was damit freigeschaltet war, bleibt offen.
+Seit Arenen ein Ende haben, zählen Bestwert und Zeit neu (Schlüssel `abest`
+und `atime`): an die Punkte aus endlosen Partien käme keine mehr heran, und bei der Zeit gewinnt jetzt die kürzeste statt der
+längsten. Die alten bleiben unter `wbest` und `wtime` (und, noch älter, `best` und `time`) liegen, und was damit
+freigeschaltet war, bleibt offen.
 
 **Der Klosterhof:** Ein Kloster nach dem Regen. In der Mitte der Hof mit dem Altar, vier
 Beeten und vier großen Pfeilern, an drei Seiten der Kreuzgang. Im Norden steigt eine breite
@@ -1974,7 +1991,7 @@ Grundlinie nach einer gewollten Änderung neu schreibt, steht in `scripts/smoke.
 Für Umbauten gibt es dazu den Differenzlauf (siehe unten).
 
 Ob eine Änderung am Spiel gut ist, sagt der Rauchtest nicht – nach fast jeder weicht er ab. Dafür ist die
-**Balance-Messung** da: sie nennt je Arena, wie lange der Bot lebt, wie viele Wellen er schafft, wie oft er vor dem Ende der achten stirbt und
+**Balance-Messung** da: sie nennt je Arena, wie lange der Bot lebt, wie viele Wellen er schafft, wie oft er sie bezwingt, wie oft er vor dem Ende der achten stirbt und
 woran er Leben verliert. `npm run balance -- beinhaus --n=100 --gegen=<commit>` spielt 100 Partien auf dem
 Arbeitsstand und auf dem alten und nennt den Unterschied samt Unsicherheit. Weitere Schalter (starker Schütze,
 nur ein Kern …) stehen im Kopf von `scripts/balance.mjs`. Rund 100 Partien dauern auf vier Kernen knapp zwei Minuten.
@@ -2189,6 +2206,7 @@ src/
                    der Uzis und der Sonderwaffen und Rahmen und Glas des Helm-Visiers;
                    kloster.ts: die Kulisse des Klosterhofs (Fenster, Türme, Standbilder, Bäume, Gräber, Leuchter, Raben)
                    krypta.ts: ... und die der Glutkrypta (Könige, Thron, Wächter, Feuerschalen, Maßwerk, Urnen, Echsen)
+                   portal.ts: die Ansichten des goldenen Tors
                    beinhaus.ts, rose.ts: ... und die des Beinhauses (Leuchter, Organist, Riese, Baum, Kessel; die Rose mit ihren Blättern)
                    schaedel.ts: der Schädel – ein Körper, aus jeder Richtung und in jeder Größe gezeichnet
                    relief.ts: der Bildhauer dazu – Figuren aus Kugeln, Walzen und Quadern, beleuchtet wie Stein
@@ -2260,6 +2278,8 @@ src/
                    Laserschranken, Versuchstanks, Abriegelung, Schneidstrahl), torch.ts,
                    doors.ts, mist.ts (Nebelklamm: Taschenlampe, Steintüren, Nebel und Nebelflut),
                    scene.ts (Kulisse: Requisiten, Pinguine, die Gestalt unter dem Eis, Fußspuren),
+                   portal.ts (das Tor am Altar, wenn eine Arena bezwungen ist: Ablauf, Bogen, Stufen – das Wurmloch
+                   malt `GATE_FS` in gfx/shaders.ts),
                    yard.ts (Klosterhof: Raben; Ringe im Wasser), newts.ts (Glutkrypta: Glutechsen),
                    gaffer.ts (Beinhaus: Schädel, die sich umdrehen), orgel.ts (Beinhaus: Organist und Rose),
                    tower.ts (Turmsturm: Posten, Alarm, Schlösser, Lichtschalter, Stromausfall, Treppenhäuser, Aufzug und Fahrt),
@@ -2341,7 +2361,8 @@ Zahlen. `Pact` (`src/game/ai/pact.ts`) bietet an, schließt ab und zahlt aus; wa
 **Alle Werte der Wellen stehen in `src/game/data/waves.ts`**: Umfang und Tempo der ersten acht (`OPENING`) und das
 Wachstum danach (`LATE`), die Verläufe (`SHAPES`), die Höchstzahl (`HEADS_MAX`, `HEAD_OF`), der Zuschlag
 nach Größe der Arena (`WIDE`), der Nachschub für schnelle Spieler (`EAGER`), die Druckgrenze (`PRESS`), Pausen (`REST_TIME`, `REST_TIME_LORD`), Ruf am Altar (`CALL_*`) und Rufserie (`STREAK_*`), der Fürst und sein Gefolge
-(`LORD_*`, `ESCORT`), sein Zorn (`WRATH_PER_LORD`), Belohnung, Sonderwaffen, Rotten und die Freischaltung (`UNLOCK_WAVE`).
+(`LORD_*`, `ESCORT`), sein Zorn (`WRATH_PER_LORD`), Belohnung, Sonderwaffen, Rotten, die Freischaltung (`UNLOCK_WAVE`) und das Ende (`WAVES`, `WON_SCORE`; eine einzelne
+Arena weicht mit `ArenaDef.waves` davon ab – ein Vielfaches von vier, damit ein Fürst das Finale macht).
 
 Den Ablauf führt die Regie (`Director` in `src/game/ai/director.ts`) in drei Phasen: `herald`, `fight`, `rest`. Was in einer
 Welle steckt, wer nachrückt und was in der Pause geschieht, sagen ihr die Regeln (`src/game/rules/arena.ts`: `nextWave()`, `pick()`, `cleared()`, `rest()`).
@@ -2628,6 +2649,8 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
 - `&welle=8` – die Partie beginnt mit dieser Welle; `&pakt=glass` stellt jede Welle, für die der
   Altar ihn anbieten dürfte, unter diesen Pakt, samt Lohn (`haste`, `glass`, `dearth`, `host`, `brutes`, `marks`); `&grund=3` setzt die Grundschwierigkeit der Arena (alle drei nur mit
   `?bot` oder `?sim`)
+- `?sieg` – jede Partie beginnt damit, dass die Arena eben bezwungen ist: das Tor öffnet sich (`?sieg=4`: es ist schon vier
+  Sekunden her). Geht von Hand – gemerkt wird davon nichts – und mit `?bot`, der dann hindurchgeht
 - `?bot&boss` – der Fürst erwacht sofort; `?bot&segen` zeigt die Segenswahl;
   `&perk=vamp,ward` gibt der Partie diese Segen gleich mit
 - `&mut=dark` – die laufende Welle bekommt dieses Vorzeichen (`gold`, `swarm`,
@@ -2702,7 +2725,7 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   das Leben drei Sekunden vor dem Tod, den schwersten Treffer in dieser Zeit,
   die Monster im Umkreis von vier Schritt und das höchste Leben). In der
   Ausgabe stehen u. a.
-  `geschafft` (Wellen) und `wellen` (je Welle Dauer in Sekunden ohne die Pause : längste Zeit ohne Monster : meiste
+  `geschafft` (Wellen), `bezwungen` (alle, damit endet die Partie) und `wellen` (je Welle Dauer in Sekunden ohne die Pause : längste Zeit ohne Monster : meiste
   zugleich : wie viele die nächste noch erlebten – das muss 0 sein),
   `gedränge` (je fünf Minuten: Monster im Umkreis von 7 Schritt im Mittel, nach
   dem `^` das 95. Perzentil, nach dem `/` die mittlere Zahl Lebender), `zurück`
@@ -2733,7 +2756,7 @@ sorgt dafür, dass von den gut 130 Lichtern immer nur die nächsten brennen.
   der Feuerball) und
   `brut` (wie viele von jeder Art angetreten sind). Schaden geteilt durch Köpfe
   zeigt, ob eine Art ihren Preis wert ist. Richtwert für die Abstimmung im
-  Klosterhof (mit `&simmax=3600`): der Bot hält als Märtyrer rund 15 Minuten
+  Klosterhof (mit `&simmax=3600`, aus der Zeit, als Arenen noch kein Ende hatten): der Bot hält als Märtyrer rund 15 Minuten
   durch (9 Wellen), als Templer rund 28 (14), als Pilger über 50 (24). Er zielt besser als
   ein Mensch: mit `&turn=1.6&noise=0.3` schafft er als Templer
   gut 5 Wellen in 12 Minuten, als Pilger rund 15 in gut 30. (Das ist vor dem Rammen gemessen. Seitdem kommt er als

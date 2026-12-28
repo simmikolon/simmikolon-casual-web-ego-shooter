@@ -510,7 +510,7 @@ export class Hell {
   /** Flammen zehren am Spieler – wie die Glut kein Treffer von außen: keine Unverwundbarkeit, kein Richtungspfeil. */
   private flame(dmg: number): void {
     const g = this.g;
-    if (g.dead) return;
+    if (g.dead || g.rules.won) return;
     g.hp -= dmg * g.toll;
     g.hurtFlash = Math.max(g.hurtFlash, 0.42);
     g.shake = Math.min(2.5, g.shake + 0.3);

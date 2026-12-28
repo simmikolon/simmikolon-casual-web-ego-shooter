@@ -2747,6 +2747,41 @@ export class Audio {
     this.tone('square', midi(60), midi(60), t, 0.2, 0.08, this.sfxBus);
   }
 
+  /** Die Arena ist bezwungen, das Tor steigt aus dem Altar: es grollt, rastet ein – und wo es aufreißt, steigt ein heller Akkord auf */
+  portal(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.burst('lowpass', 160, 0.8, t, 1.6, 0.34, this.sfxBus, 420);
+    this.tone('sine', 40, 62, t, 1.55, 0.24, this.sfxBus, 0.12);
+    this.tone('sine', 74, 34, t + 1.5, 0.45, 0.42, this.sfxBus, 0.004);
+    this.burst('lowpass', 900, 0.8, t + 1.5, 0.22, 0.3, this.sfxBus, 160);
+    const open = t + 1.65;
+    this.burst('bandpass', 300, 0.8, open, 0.9, 0.22, this.sfxBus, 3600);
+    [50, 57, 62, 66, 69, 74, 78].forEach((n, i) => {
+      const at = open + 0.05 + i * 0.1;
+      this.tone('triangle', midi(n + this.key), midi(n + this.key), at, 2.2 - i * 0.12, 0.13, this.sfxBus, 0.03);
+      this.tone('sine', midi(n + 12 + this.key), midi(n + 12 + this.key), at, 1.6, 0.06, this.delay, 0.03);
+    });
+    this.burst('highpass', 5200, 0.5, open + 0.5, 1.2, 0.07, this.delay);
+  }
+
+  /** Die Stufe schiebt sich aus dem Boden: Stein auf Stein, dann sitzt sie */
+  portalStep(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.burst('bandpass', 240, 1.1, t, 0.66, 0.26, this.sfxBus, 380);
+    this.tone('sine', 92, 48, t + 0.66, 0.22, 0.34, this.sfxBus, 0.004);
+    this.burst('lowpass', 700, 0.9, t + 0.66, 0.12, 0.22, this.sfxBus, 200);
+  }
+
+  /** Das Tor zieht einen hinein */
+  portalPull(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone('sine', 180, 1100, t, 0.6, 0.16, this.delay, 0.05);
+    this.burst('bandpass', 500, 0.9, t, 0.6, 0.24, this.sfxBus, 4200);
+  }
+
   /** Neue Arena freigeschaltet: kleine Fanfare */
   unlock(): void {
     if (!this.ctx) return;
