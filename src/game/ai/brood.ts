@@ -340,7 +340,7 @@ export class Brood {
         if (e.senseT <= 0) {
           e.senseT += SENSE_EVERY;
           const steps = this.stepsAt(e.x, e.z, ground);
-          // (unter dem Vorzeichen Hetzjagd verliert niemand die Fährte – und die Bande im Turm hat Funk)
+          // (unter dem Vorzeichen Hetzjagd und in der Mondfinsternis verliert niemand die Fährte – und die Bande im Turm hat Funk)
           if ((steps >= 0 && steps <= SENSE_STEPS) || e.frenzy > 0 || d.human || g.mutator === 'hunt' || g.watch.eclipse.total || (dist < SIGHT && (see || A.los(e.x, e.z, px, pz, A.shot)))) e.track = Math.min(e.track, 0);
           else {
             e.track += SENSE_EVERY;
