@@ -201,10 +201,11 @@ export class Yard {
         const [tx, , tz] = g.arena.def.ravens![c.perch];
         left = (tx - c.fx) * rx + (tz - c.fz) * rz < 0;
       }
-      const rect = r.rects[name];
+      const rect = r.prop(name, Math.hypot(c.x - cam.x, c.z - cam.z));
       if (!rect) continue;
-      const w = rect.w / 32,
-        h = rect.h / 32;
+      const u = rect.ppu ?? 32;
+      const w = rect.w / u,
+        h = rect.h / u;
       L.sample(c.x, c.y + 0.3, c.z, tmpL, 0.45);
       r.world.billboard(rect, rx, rz, c.x, c.y - (fly ? 0.2 : 0), c.z, w, h, tmpL, WHITE, 1, 0, 0, left);
     }

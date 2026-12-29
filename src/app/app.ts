@@ -21,6 +21,7 @@ import { SettingsMenu } from './menus/settings';
 import { Progress } from './progress';
 import { Settings } from './settings';
 import { store } from './store';
+import { scenery } from '../art/deko';
 
 export class App {
   /** ?bot: der Autopilot spielt */
@@ -136,6 +137,7 @@ export class App {
     if (this.level !== def.id) {
       this.r.setLevel(this.game.arena.mesh, this.game.arena.lightMap, this.game.arena.w, this.game.arena.h);
       this.r.setBake(this.game.arena.bake);
+      this.r.setScenery(scenery(this.game.arena));
       this.level = def.id;
     }
     this.audio.setKey(def.musicKey ?? 0);

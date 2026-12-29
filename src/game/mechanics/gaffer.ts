@@ -75,7 +75,7 @@ export class Gaffer {
       // welche Seite zeigt er der Kamera? 0 = er schaut her, positiv = er schaut (vom Betrachter aus) nach rechts
       const side = wrap(Math.atan2(dz, dx) - s.yaw);
       const view = ((Math.round((side / TAU) * VIEWS) % VIEWS) + VIEWS) % VIEWS;
-      const rect = r.rects[(s.giant ? 'bh_riese' : 'bh_gaffer') + (s.awake ? 1 : 0) + view];
+      const rect = r.prop((s.giant ? 'bh_riese' : 'bh_gaffer') + (s.awake ? 1 : 0) + view, Math.hypot(dx, dz));
       if (!rect) continue;
       r.lights.sample(s.x, s.y + s.h * 0.5, s.z, tmpL, 0.4);
       r.world.billboard(rect, rx, rz, s.x, s.y - s.h * 0.07, s.z, (s.h * rect.w) / rect.h, s.h, tmpL, WHITE);

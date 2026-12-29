@@ -491,7 +491,8 @@ export class Scene {
         const rate = (p.rate ?? 4) * (p.wind ? 0.45 + 1.5 * gust : 1);
         name += Math.floor(time * rate + (p.phase ?? 0)) % p.frames;
       }
-      let rect = r.rects[name];
+      const d = Math.sqrt(d2);
+      let rect = r.prop(name, d, p.w);
       if (!rect) continue;
       // Stromausfall im Turm: was von selbst leuchtet, ist aus
       let tint = p.tint ?? WHITE;
@@ -511,7 +512,7 @@ export class Scene {
         const behind = dx * fz - dz * fx < 0;
         let s = 0.5 * p.w;
         if (behind && p.back) {
-          rect = r.rects[p.back] ?? rect;
+          rect = r.prop(p.back, d, p.w) ?? rect;
           s = -s;
         }
         const e = behind ? -0.4 : 0.4;
@@ -596,7 +597,7 @@ export class Scene {
       } else if (c.state !== C_IDLE) name = 'ping' + (1 + (Math.floor(c.anim) & 1));
       else if (c.call > 0) name = 'ping3';
       L.sample(c.x, c.y + 0.3, c.z, tmpL, 0.3);
-      r.world.billboard(r.rects[name], rx, rz, c.x, c.y, c.z, w, hh, tmpL, WHITE, 1, 0, 0, Math.cos(c.a) * rx + Math.sin(c.a) * rz < 0);
+      r.world.billboard(r.prop(name, Math.hypot(c.x - cam.x, c.z - cam.z), w)!, rx, rz, c.x, c.y, c.z, w, hh, tmpL, WHITE, 1, 0, 0, Math.cos(c.a) * rx + Math.sin(c.a) * rz < 0);
       r.shadows.floorDisc(c.x, c.y + 0.012, c.z, c.slide ? 0.3 : 0.2, 0, 0, 0, 0.35);
     }
 

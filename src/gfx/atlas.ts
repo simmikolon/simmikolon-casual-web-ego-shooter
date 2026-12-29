@@ -6,6 +6,8 @@ export interface Rect {
   y: number;
   w: number;
   h: number;
+  /** Kulisse: Bildpunkte je Schritt (fehlt = 32) */
+  ppu?: number;
 }
 
 export interface Atlas {

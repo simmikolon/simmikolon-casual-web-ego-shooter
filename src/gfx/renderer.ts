@@ -774,7 +774,11 @@ export class Renderer {
   /** der Platz für Bilder, die erst im Spiel dazukommen; ab welcher Zeile, welche schon da sind – und ob es zu viele wurden */
   private annex: Annex | null = null;
   private atlasFoot = 0;
+  /** ... und hier endet die Kulisse der geladenen Karte */
+  private sceneryFoot = 0;
   private guests: string[] = [];
+  /** die Kulisse der geladenen Karte (setScenery) */
+  private scenery: string[] = [];
   private crowded = false;
   /** ein eigener Streifen darunter für das, was der Spieler in Händen hält: große Bilder, viele nacheinander, jedes nur kurz */
   private strip: { annex: Annex; y: number; guests: string[] } | null = null;
@@ -942,7 +946,7 @@ export class Renderer {
   /** Das erste Bild, das dazukommt: der Atlas wird doppelt so hoch (wenn die Karte das kann). */
   private enlarge(): Annex {
     this.grow(this.atlasSize * 2);
-    return new Annex(this.atlasSize, this.atlasH, this.atlasFoot);
+    return new Annex(this.atlasSize, this.atlasH, this.sceneryFoot);
   }
 
   /** Der Atlas wird so hoch und behält, was darin ist. false: das kann die Karte nicht. */
@@ -978,10 +982,47 @@ export class Renderer {
     return tex;
   }
 
+  /**
+   * Lädt die Kulisse einer Karte: Bäume, Standbilder, Gebein. Sie ist so fein gezeichnet wie die Gegner; für alle Karten zusammen
+   * reichte der Atlas nicht, also liegt hinter den festen Bildern immer nur die der geladenen. Jedes Bild gibt es zweimal, in voller
+   * Größe für die Nähe und halb so groß für die Ferne (`name~`), wo es sonst flimmern würde. Was im Spiel gezeichnet wurde, fliegt hinaus.
+   */
+  setScenery(pics: Record<string, Pix>): void {
+    this.annex ??= this.enlarge();
+    for (const name of [...this.scenery, ...this.guests]) delete this.rects[name];
+    this.guests.length = 0;
+    this.scenery = Object.keys(pics).sort((a, b) => pics[b].h - pics[a].h);
+    const bottom = this.strip?.y ?? this.atlasH;
+    let foot = this.atlasFoot;
+    const shelves: { x: number; y: number; h: number }[] = [];
+    for (const name of this.scenery) {
+      const p = pics[name];
+      let s = shelves.find((q) => q.h >= p.h && q.x + p.w + 1 <= this.atlasSize);
+      if (!s) {
+        if (foot + p.h + 1 > bottom) continue;
+        shelves.push((s = { x: 1, y: foot, h: p.h }));
+        foot += p.h + 1;
+      }
+      this.paste(name, p, s);
+      this.rects[name].ppu = name.endsWith('~') ? 32 : 64;
+      s.x += p.w + 1;
+    }
+    this.sceneryFoot = foot;
+    this.annex = new Annex(this.atlasSize, bottom, foot);
+  }
+
+  /** Ein Bild der Kulisse, w Schritte breit und d entfernt: das volle, solange ein Bildpunkt davon noch auf dem Schirm Platz hat – sonst das halb so große. */
+  prop(name: string, d: number, w?: number): Rect | undefined {
+    const full = this.rects[name];
+    if (!full?.ppu) return full;
+    const fine = w ? full.w / w : full.ppu;
+    return (this.ks * 208) / Math.max(0.1, d) < fine * 0.8 ? (this.rects[name + '~'] ?? full) : full;
+  }
+
   setAtlas(atlas: Atlas): void {
     this.atlasTex = this.atlasTexture(atlas.size, atlas.size, atlas.data);
     this.atlasSize = this.atlasH = atlas.size;
-    this.atlasFoot = atlas.foot;
+    this.atlasFoot = this.sceneryFoot = atlas.foot;
     this.rects = atlas.rects;
     for (const b of [this.decals, this.world, this.hands, this.hud]) b.rects = atlas.rects;
   }
@@ -1337,7 +1378,7 @@ export class Renderer {
     if (this.crowded) {
       for (const name of this.guests) delete this.rects[name];
       this.guests.length = 0;
-      this.annex = new Annex(this.atlasSize, this.strip?.y ?? this.atlasH, this.atlasFoot);
+      this.annex = new Annex(this.atlasSize, this.strip?.y ?? this.atlasH, this.sceneryFoot);
       this.crowded = false;
     }
     const { strip } = this;

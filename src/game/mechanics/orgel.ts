@@ -78,9 +78,10 @@ export class Orgel {
     const L = r.lights;
     // ---- der Organist
     if ((o.x - cam.x) ** 2 + (o.z - cam.z) ** 2 < 900) {
-      const rect = r.rects['bh_organist' + (this.play > 0 ? 1 + (Math.floor(time * TEMPO * 4) & 3) : 0)];
+      const rect = r.prop('bh_organist' + (this.play > 0 ? 1 + (Math.floor(time * TEMPO * 4) & 3) : 0), Math.hypot(o.x - cam.x, o.z - cam.z))!;
+      const u = rect.ppu ?? 32;
       L.sample(o.x, o.y + 0.8, o.z, tmpL, 0.4);
-      r.world.billboard(rect, rx, rz, o.x, o.y, o.z, rect.w / 32, rect.h / 32, tmpL, WHITE);
+      r.world.billboard(rect, rx, rz, o.x, o.y, o.z, rect.w / u, rect.h / u, tmpL, WHITE);
     }
     // ---- die Rose: Glas in zwölf Blättern
     const { x, y, z, w } = o.rose;

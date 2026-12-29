@@ -54,6 +54,8 @@ interface Cast {
   lum: Float32Array;
   /** 0 Knochen, 1 Höhle, 2 Fuge zwischen Zähnen, 3 Tiefe der Augenhöhle */
   what: Uint8Array;
+  /** wo auf dem Schädel das ist */
+  at: Float32Array;
 }
 const casts = new Map<string, Cast>();
 
@@ -64,7 +66,7 @@ function cast(size: number, yaw: number, pitch: number, jaw: boolean): Cast {
   const s = size / (2 * REACH);
   const w = Math.ceil(size * 0.92),
     h = size;
-  const c: Cast = { w, h, lum: new Float32Array(w * h).fill(-1), what: new Uint8Array(w * h) };
+  const c: Cast = { w, h, lum: new Float32Array(w * h).fill(-1), what: new Uint8Array(w * h), at: new Float32Array(w * h * 3) };
   const cy = Math.cos(yaw),
     sy = Math.sin(yaw),
     cp = Math.cos(pitch),
@@ -110,6 +112,7 @@ function cast(size: number, yaw: number, pitch: number, jaw: boolean): Cast {
       const i = py * w + px;
       c.lum[i] = clamp(0.2 + 0.8 * Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]), 0, 1) * (0.35 + 0.65 * free);
       const [bx, by, bz] = turn(X, Y, z);
+      c.at.set([bx, by, bz], i * 3);
       const ax = Math.abs(bx);
       const eye = Math.hypot(ax - 0.155, by + 0.045, bz - 0.4);
       if (eye < 0.142 && bz > 0.1) c.what[i] = bz < 0.345 ? 3 : 1;
@@ -136,6 +139,8 @@ export interface SkullLook {
   jaw?: boolean;
   /** hebt oder senkt alles (Stufen der Rampe) */
   base?: number;
+  /** Zeichnung auf dem Knochen (Ort im Raum des Schädels): um so viele Stufen heller oder dunkler – für große Schädel, dann ohne Raster (art/deko) */
+  skin?: (x: number, y: number, z: number) => number;
 }
 
 export const GREEN_EYES: [Col, Col] = [GHOST, GHOST_HI];
@@ -153,7 +158,8 @@ export function drawSkull(p: Pix, cx: number, y: number, o: SkullLook): void {
       const k = j * c.w + i;
       if (c.lum[k] < 0) continue;
       const what = c.what[k];
-      let q = c.lum[k] * (top + 0.9) + 0.35 + (o.base ?? 0) + ((i + j) & 1 ? 0.2 : -0.2);
+      let q = c.lum[k] * (top + 0.9) + 0.35 + (o.base ?? 0) + (o.skin ? 0 : (i + j) & 1 ? 0.2 : -0.2);
+      if (o.skin && what === 0) q += o.skin(c.at[k * 3], c.at[k * 3 + 1], c.at[k * 3 + 2]);
       if (what === 1) q = Math.min(q * 0.3, 1);
       else if (what === 2) q -= 1.7;
       else if (what === 3) q = 0;

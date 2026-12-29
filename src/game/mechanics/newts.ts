@@ -168,10 +168,11 @@ export class Newts {
         left = ((lx - sx) * rx + (lz - sz) * rz) * s < 0;
         pose = n.state === 'dash' && n.t > n.dur * 0.8 ? 4 : 2 + (Math.floor(time * (n.state === 'dash' ? 16 : 7)) & 1);
       }
-      const rect = r.rects['kr_echse' + pose];
+      const rect = r.prop('kr_echse' + pose, Math.hypot(n.x - cam.x, n.z - cam.z));
       if (!rect) continue;
+      const u = rect.ppu ?? 32;
       r.lights.sample(n.x, g.arena.groundAt(n.x, n.z) + 0.2, n.z, tmpL, 0.4);
-      r.world.billboard(rect, rx, rz, n.x, g.arena.surfaceAt(n.x, n.z), n.z, rect.w / 32, rect.h / 32, tmpL, WHITE, 1, 0, 0, left);
+      r.world.billboard(rect, rx, rz, n.x, g.arena.surfaceAt(n.x, n.z), n.z, rect.w / u, rect.h / u, tmpL, WHITE, 1, 0, 0, left);
     }
   }
 }

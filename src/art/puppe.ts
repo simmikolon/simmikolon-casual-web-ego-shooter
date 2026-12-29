@@ -142,21 +142,22 @@ const LIGHT = norm([-0.48, 0.74, 0.5]);
 const SHEET = [112, 140, 224, 184],
   /** ... und die der Fürsten, wenn sie die Arme heben oder in Stücken davonfliegen (Puppet.big) */
   POSTER = [160, 216, 320, 284],
-  [, , W, H] = POSTER;
+  /** so viele Bildpunkte hat die größte, die sich jemand selbst nimmt (Puppet.sheet): der Baum aus Gebein im Beinhaus */
+  MOST = 520 * 400;
 
 const FIRE: Col[] = [0xb8380c, 0xff7a18, 0xffc24a, 0xfff4c0];
 
-const depth = new Float32Array(W * H);
-const part = new Int16Array(W * H);
-const sx = new Float32Array(W * H),
-  sy = new Float32Array(W * H),
-  sz = new Float32Array(W * H),
-  st = new Float32Array(W * H),
-  vx = new Float32Array(W * H),
-  vy = new Float32Array(W * H),
-  vz = new Float32Array(W * H);
-const out = new Int32Array(W * H);
-const swipe = new Int8Array(W * H);
+const depth = new Float32Array(MOST);
+const part = new Int16Array(MOST);
+const sx = new Float32Array(MOST),
+  sy = new Float32Array(MOST),
+  sz = new Float32Array(MOST),
+  st = new Float32Array(MOST),
+  vx = new Float32Array(MOST),
+  vy = new Float32Array(MOST),
+  vz = new Float32Array(MOST);
+const out = new Int32Array(MOST);
+const swipe = new Int8Array(MOST);
 
 /** belegter Bereich des laufenden Bilds */
 let bx0 = 0,
@@ -211,6 +212,8 @@ export class Puppet {
   floor = false;
   /** true = die große Leinwand: was über den Rand der kleinen hinausragt, wäre abgeschnitten */
   big = false;
+  /** eine eigene Leinwand (links, oben, breit, hoch um den Fußpunkt, in voller Größe) – für die Kulisse (art/deko) */
+  sheet: [number, number, number, number] | null = null;
   /** true = dicke Glieder in größeren Schritten: bei einem Riesen sieht man es nicht, und es spart etwas Zeit */
   coarse = false;
 
@@ -324,7 +327,7 @@ export class Puppet {
       U: V3 = [sa * ST, CT, -ca * ST],
       D: V3 = [-sa * CT, ST, ca * CT];
     const view = (p: V3): V3 => [dot(p, R) * s, dot(p, U) * s, dot(p, D) * s];
-    const [left, up, wide, high] = this.big ? POSTER : SHEET;
+    const [left, up, wide, high] = this.sheet ?? (this.big ? POSTER : SHEET);
     const w = Math.ceil(wide * s),
       h = Math.ceil(high * s),
       ox = Math.round(left * s),
