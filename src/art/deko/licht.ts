@@ -14,7 +14,7 @@ export interface Docht {
   ph: number;
 }
 
-/** Eine Flamme: unten rund, oben eine Spitze, die züngelt; F = vier Farben vom Rand zum Kern */
+/** Eine Flamme: unten rund, oben eine Spitze, die züngelt; F = vier Farben vom Rand zum Kern. Der Kern bleibt klein: im Spiel überstrahlt er, was daneben liegt */
 export function flamme(p: Pix, x: number, y: number, h: number, f: number, F: Col[]): void {
   const sway = [0, 1, -1][((f % 3) + 3) % 3],
     H = h + (f % 3 === 1 ? 1 : 0);
@@ -26,8 +26,8 @@ export function flamme(p: Pix, x: number, y: number, h: number, f: number, F: Co
     for (let X = Math.floor(mx - half - 1); X <= mx + half + 1; X++) {
       const d = Math.abs(X + 0.5 - mx) / Math.max(0.5, half);
       if (d > 1) continue;
-      const heat = 1 - d * 0.62 - Math.abs(t - 0.32) * 1.15;
-      p.set(X, Math.round(y - j), F[heat > 0.5 ? 3 : heat > 0.2 ? 2 : heat > -0.1 ? 1 : 0]);
+      const heat = 1 - d * 0.72 - Math.abs(t - 0.3) * 1.3;
+      p.set(X, Math.round(y - j), F[heat > 0.68 ? 3 : heat > 0.38 ? 2 : heat > 0.02 ? 1 : 0]);
     }
   }
 }
@@ -36,9 +36,11 @@ export function flamme(p: Pix, x: number, y: number, h: number, f: number, F: Co
 export function kerze(p: Bildwerk, c: V3, h: number, r: number, seed: number, o: { flame?: number; run?: number } = {}): Docht {
   const g = 40000 + Math.round(c[0] * 7 + c[1] * 13 + seed);
   const wax = (t: { l: number; nx: number }, w: V3): void => {
-    // Tränen: senkrechte Wülste
-    if (cloud(w[0] / 1.5 + 20, w[1] / 7, seed) > 0.6) t.l += 0.12;
-    t.l = Math.min(0.99, t.l * 0.8 + 0.2 + Math.max(0, (w[1] - c[1]) / h - 0.6) * 0.5);
+    // Tränen: lange, senkrechte Wülste, jede mit einem Schatten daneben
+    const n = cloud(w[0] / 2.2 + 20, w[1] / 16, seed);
+    t.l += n > 0.62 ? 0.12 : n < 0.3 ? -0.14 : 0;
+    // oben scheint die Flamme hindurch
+    t.l = Math.min(0.99, t.l * 0.86 + 0.1 + Math.max(0, (w[1] - c[1]) / h - 0.55) * 0.7);
   };
   p.bar(c, [c[0], c[1] + h, c[2]], r * 1.12, r, WACHS, wax, { group: g });
   p.orb(c, [r * 1.7, r * 0.8, r * 1.5], WACHS, wax, { group: g });

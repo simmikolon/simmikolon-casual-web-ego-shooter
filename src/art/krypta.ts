@@ -1,5 +1,5 @@
-// Kulisse der Glutkrypta: Feuerschalen, Ampeln und Totenlichter, Banner, Maßwerk, der Zackenkranz der Krone. Die Aschekönige, ihren Thron,
-// die Wächter, Urnen und Glutechsen zeichnet deko/krypta.ts. 32 Pixel sind ein Schritt.
+// Kulisse der Glutkrypta: Feuerschalen, Ampeln, Banner, Maßwerk, der Zackenkranz der Krone. Die Aschekönige, ihren Thron,
+// die Wächter, Urnen und Glutechsen zeichnet deko/krypta.ts, die Totenlichter deko/kerzen.ts. 32 Pixel sind ein Schritt.
 import { Pix, ramp, emi, hex, type Col } from '../gfx/pix';
 import { clamp, mulberry32 } from '../core/util';
 import { Relief } from './relief';
@@ -15,7 +15,7 @@ const ICE = ['#0f5a74', '#1f9ec0', '#6fe8ff', '#d8fbff'].map((c) => emi(c));
 // ---------------------------------------------------------------- Feuer
 
 /** Lodernde Flamme über (cx, y): `w` halbe Breite, `h` Höhe, `f` Bild (0..3) */
-function blaze(p: Pix, cx: number, y: number, w: number, h: number, f: number, R: Col[] = FLAME): void {
+export function blaze(p: Pix, cx: number, y: number, w: number, h: number, f: number, R: Col[] = FLAME): void {
   const ph = f * 1.571;
   for (let yy = 0; yy < h; yy++) {
     const t = yy / h;
@@ -236,23 +236,6 @@ function banner(f: number): Pix {
   return p;
 }
 
-/** Totenlichter in kaltem Feuer: kleine Schalen auf dem Rand der Zisterne */
-function lichter(f: number): Pix {
-  const p = new Pix(38, 22);
-  for (const [x, y, k] of [
-    [7, 20, 0],
-    [19, 21, 1],
-    [31, 19, 2],
-  ]) {
-    p.disc(x, y - 1, 5, 2.4, BRASS[1]);
-    p.rect(x - 5, y - 4, 10, 2, BRASS[3]);
-    p.rect(x - 5, y - 4, 10, 1, BRASS[4]);
-    blaze(p, x, y - 5, 4, 11 - k, f + k, ICE);
-  }
-  p.outline(OUT);
-  return p;
-}
-
 export function kryptaSprites(): Record<string, Pix> {
   const s: Record<string, Pix> = {};
   s.kr_krone = krone();
@@ -266,7 +249,6 @@ export function kryptaSprites(): Record<string, Pix> {
     s['kr_ampelh' + f] = ampel(f, 52);
     s['kr_gischt' + f] = gischt(f);
     s['kr_banner' + f] = banner(f);
-    s['kr_lichter' + f] = lichter(f);
     const p = new Pix(28, 30);
     blaze(p, 14, 29, 11, 26, f);
     s['kr_flamme' + f] = p;

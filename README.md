@@ -2273,7 +2273,7 @@ src/
                    blut.ts (reißen, klatschen, tropfen), kern.ts (was der Kern zum Schuss dazugibt)
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu die Modelle
                    der Uzis und der Sonderwaffen und Rahmen und Glas des Helm-Visiers;
-                   kloster.ts: Bauteile und Gerät des Klosterhofs (Fenster, Türme, Glocken, Leuchter, Banner, Brunnen)
+                   kloster.ts: Bauteile und Gerät des Klosterhofs (Fenster, Türme, Glocken, Banner, Brunnen)
                    krypta.ts: ... und der Glutkrypta (Feuerschalen, Maßwerk)
                    portal.ts: die Ansichten des goldenen Tors
                    beinhaus.ts, rose.ts: ... und des Beinhauses (Giebel, Gurte, Schädel des Riesen; die Rose mit ihren Blättern)
@@ -2300,7 +2300,7 @@ src/
     deko/          die Kulisse in der Feinheit der Gegner: was einen Körper hat, wächst oder verwest – für alle Karten
                    (kloster.ts, krypta.ts, beinhaus.ts, hoelle.ts, klamm.ts, frost.ts, turm.ts); index.ts sucht der
                    geladenen Karte ihre Bilder heraus; gebein.ts (Schädel, Rippen, Gerippe), gewaechs.ts (Bäume, Wedel, Laub),
-                   licht.ts (Kerzen, Flammen), werkzeug.ts (der Bildhauer: Puppe mit Rissen, Moos und Ruß)
+                   kerzen.ts (Opferkerzen, Leuchter, Totenlichter, das Lebenslicht), licht.ts (Wachs und Flamme), werkzeug.ts (der Bildhauer: Puppe mit Rissen, Moos und Ruß)
     waffen/        was der Spieler im Turm in Händen hält: bank.ts (Zeichner), fleisch.ts und hand.ts (Hände), waffe.ts
                    (Bewegungen), feuer.ts (Mündungsfeuer, Rauch, Hülse), adler.ts und adler-ablauf.ts (die Pistole),
                    adler-doppel.ts und wespe-doppel.ts (mit einer in jeder Hand; was sie teilen: doppel.ts), munition.ts (was man aufhebt);

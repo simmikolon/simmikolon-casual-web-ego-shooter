@@ -690,7 +690,7 @@ function planKlamm(): KlPlan {
   };
   /** Kerzen, die etwas Licht geben */
   const candles = (x: number, y: number, z: number, radius = 3): void => {
-    prop('klkerzen', x, y, z, 0.5, { frames: 2, rate: 6, phase: x * 3 + z, glow: 0.9 });
+    prop('klkerzen', x, y, z, 0.5, { frames: 2, rate: 6, phase: x * 3 + z, glow: 0.3 });
     if (radius > 0) glim(x, y + 0.45, z, radius, ORANGE, 0.75, true);
   };
 

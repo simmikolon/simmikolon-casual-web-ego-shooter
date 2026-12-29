@@ -73,7 +73,9 @@ export function drawLoot(g: Game, r: Renderer, cam: Camera, time: number, rx: nu
       r.add.disc(rx, rz, p.x, y + sz * 0.5, p.z, 0.45, FROST[0], FROST[1], FROST[2], 0.22 + 0.08 * Math.sin(p.t * 6));
     } else if (p.kind === 'life') {
       // die Kerze steht still, nur ihre Flamme flackert
-      r.world.billboard(r.rects['candle' + (Math.floor(p.t * 9) & 1)], rx, rz, p.x, y, p.z, (9 / 32) * 1.3, (15 / 32) * 1.3, WHITE);
+      const w = (9 / 32) * 1.3;
+      const pic = r.prop('candle' + (Math.floor(p.t * 9) & 1), Math.hypot(p.x - cam.x, p.z - cam.z), w);
+      if (pic) r.world.billboard(pic, rx, rz, p.x, y, p.z, w, (15 / 32) * 1.3, WHITE);
       r.add.disc(rx, rz, p.x, y + 0.5, p.z, 0.42, CANDLE[0], CANDLE[1], CANDLE[2], 0.24 + 0.1 * Math.sin(p.t * 11));
     } else if (p.kind === 'boon') {
       // der Segen: ein Stern, der pulsiert – von überall her an seiner Lichtsäule zu erkennen

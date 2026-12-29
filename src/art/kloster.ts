@@ -1,5 +1,5 @@
-// Kulisse des Klosterhofs: Kirchenfenster, Turmhelme und Glocken, Leuchter und Banner, der Brunnen. Standbilder, Bäume, Rosen, Gräber und
-// die Raben zeichnet deko/kloster.ts. Wie alle Grafiken entsteht auch das hier aus Code.
+// Kulisse des Klosterhofs: Kirchenfenster, Turmhelme und Glocken, Banner, der Brunnen. Standbilder, Bäume, Rosen, Gräber und
+// die Raben zeichnet deko/kloster.ts, Kerzen und Leuchter deko/kerzen.ts. Wie alle Grafiken entsteht auch das hier aus Code.
 //
 // 32 Pixel sind ein Schritt, wie bei den Kacheln. Was weit weg hängt (Rosette, Turmhelme), besteht aus groben Formen:
 // aus zwanzig Schritt Entfernung bleibt von vier Pixeln einer übrig.
@@ -502,111 +502,6 @@ function brunnen(frame: number): Pix {
 
 // ---------------------------------------------------------------- Licht
 
-/** Kerzenflamme; f = Bild der Animation */
-function flamme(p: Pix, x: number, y: number, f: number): void {
-  const s = [0, 1, -1][f % 3];
-  p.rect(x, y - 1, 2, 2, FLAME[2]);
-  p.rect(x, y - 3, 2, 2, FLAME[1]);
-  p.set(x + (s > 0 ? 1 : 0), y - 4, FLAME[1]);
-  p.set(x + (s < 0 ? 0 : 1), y - 5 + (f & 1), FLAME[0]);
-  p.set(x, y, FLAME[3]);
-  p.set(x + 1, y, FLAME[3]);
-}
-function kerze(p: Pix, x: number, y: number, h: number, f: number): void {
-  p.rect(x, y - h, 1, h, WAX[3]);
-  p.rect(x + 1, y - h, 1, h, WAX[2]);
-  p.rect(x + 2, y - h, 1, h, WAX[1]);
-  p.set(x - 1, y - h + 2, WAX[2]);
-  p.set(x - 1, y - h + 3, WAX[1]);
-  flamme(p, x + 0.5, y - h - 1, f);
-}
-
-/** Opferkerzen: heruntergebrannt, zusammengeschmolzen */
-function kerzen(f: number): Pix {
-  const p = new Pix(38, 24);
-  for (const [x, h, k] of [
-    [4, 5, 0],
-    [9, 9, 1],
-    [15, 14, 2],
-    [21, 7, 1],
-    [26, 11, 0],
-    [31, 4, 2],
-  ]) {
-    kerze(p, x, 22, h, f + k);
-  }
-  p.rect(2, 22, 34, 2, WAX[1]);
-  p.rect(4, 22, 12, 1, WAX[2]);
-  p.rect(22, 22, 9, 1, WAX[2]);
-  p.outline(OUT);
-  return p;
-}
-
-/** Standleuchter mit fünf Kerzen */
-function leuchter(f: number): Pix {
-  const p = new Pix(38, 62);
-  p.rect(18, 20, 3, 36, GOLD[2]);
-  p.rect(18, 20, 1, 36, GOLD[4]);
-  for (const y of [28, 40]) p.ball(19.5, y, 3.2, 2.6, GOLD);
-  p.line(19, 56, 10, 61, GOLD[2]);
-  p.line(20, 56, 29, 61, GOLD[1]);
-  p.line(19, 57, 11, 61, GOLD[3]);
-  p.rect(17, 56, 5, 3, GOLD[3]);
-  for (const s of [-1, 1]) {
-    // geschwungene Arme
-    for (let k = 0; k <= 15; k++) {
-      const y = 25 + Math.sin((k / 15) * Math.PI) * 5 - k * 0.45;
-      p.rect(19 + s * k, y, 2, 2, GOLD[k % 5 === 0 ? 4 : 2]);
-    }
-  }
-  [4, 11, 19, 26, 33].forEach((x, k) => {
-    const y = k === 2 ? 18 : k % 4 === 0 ? 17 : 20;
-    p.rect(x - 2, y, 6, 2, GOLD[3]);
-    kerze(p, x - 0.5, y, k === 2 ? 8 : 6, f + k);
-  });
-  p.outline(OUT);
-  return p;
-}
-
-/** Kronleuchter: ein eiserner Reif an drei Ketten (hängt: Oberkante = Decke) */
-function luester(f: number): Pix {
-  const W = 84,
-    H = 78;
-  const p = new Pix(W, H);
-  const cx = W / 2;
-  for (let y = 0; y < 22; y += 1) if (y % 4 !== 3) p.rect(cx - 1, y, 2, 1, IRON[y % 4 === 0 ? 5 : 3]);
-  p.ball(cx, 23, 3.4, 3, GOLD);
-  for (const x of [8, 25, 59, 76]) {
-    for (let k = 0; k <= 30; k++) {
-      const t = k / 30;
-      if (k % 3 !== 2) p.set(cx + (x - cx) * t, 25 + 32 * t, IRON[k % 3 === 0 ? 5 : 3]);
-    }
-  }
-  // der Reif, von schräg unten gesehen
-  for (let a = 0; a < 360; a += 1) {
-    const r = (a * Math.PI) / 180;
-    const x = cx + Math.cos(r) * 37,
-      y = 60 + Math.sin(r) * 7;
-    const near = Math.sin(r) > 0;
-    p.rect(x, y, 2, near ? 4 : 2, IRON[near ? 3 : 2]);
-    p.set(x, y, near ? GOLD[3] : IRON[4]);
-  }
-  [
-    [5, 59, 0],
-    [20, 65, 1],
-    [41, 67, 2],
-    [62, 65, 0],
-    [77, 59, 1],
-    [30, 54, 2],
-    [53, 54, 1],
-  ].forEach(([x, y, k]) => {
-    p.rect(x - 2, y - 1, 6, 2, GOLD[2]);
-    kerze(p, x - 0.5, y - 1, 6, f + k);
-  });
-  p.ball(cx, 72, 3, 3.4, GOLD);
-  p.outline(OUT);
-  return p;
-}
-
 /** Lesepult mit einem Buch, dessen Seiten leuchten */
 function pult(): Pix {
   const p = new Pix(38, 48);
@@ -732,9 +627,6 @@ export function klosterSprites(): Record<string, Pix> {
   s.kh_tor = tor();
   for (let f = 0; f < 3; f++) {
     s['kh_brunnen' + f] = brunnen(f);
-    s['kh_kerzen' + f] = kerzen(f);
-    s['kh_leuchter' + f] = leuchter(f);
-    s['kh_luester' + f] = luester(f);
   }
   for (let f = 0; f < 4; f++) s['kh_banner' + f] = banner(f);
   return s;

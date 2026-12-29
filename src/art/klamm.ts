@@ -1,16 +1,14 @@
-// Die Nebelklamm: Steintüren, Tropfsteine, Kerzen und Kristalle. Bäume, Pilze, Ranken, Grabmale und die Wächter zeichnet deko/klamm.ts.
+// Die Nebelklamm: Steintüren, Tropfsteine und Kristalle. Bäume, Pilze, Ranken, Grabmale und die Wächter zeichnet deko/klamm.ts, Kerzen deko/kerzen.ts.
 // Wie alle Grafiken entsteht auch das hier aus Code.
 import { Pix, ramp, emi, hex } from '../gfx/pix';
 import { mulberry32 } from '../core/util';
 
 const OUT = hex('#06080b');
-// nasser Fels der Klamm, Mauerstein, Moos, Eisen, Wachs
+// nasser Fels der Klamm, Mauerstein, Moos, Eisen
 const ROCK = ramp('#0a0f12', '#151d21', '#222e33', '#33444a', '#4a5f64', '#688286');
 const STONE = ramp('#15131c', '#262433', '#3b384d', '#555169', '#74708a', '#9a96ae');
 const MOSS = ramp('#12301f', '#1f5230', '#3a8442', '#6cb85a');
 const IRON = ramp('#0b0a0f', '#17161e', '#272631', '#3c3b49', '#59586e', '#7c7b92');
-const WAX = ramp('#5a4a2c', '#8f7a48', '#c9b377', '#efe2b0');
-const FLAME = [emi('#d9801c'), emi('#ffb52e'), emi('#fff1c4')];
 // Leuchtpilze: Türkis (Klamm), Gelbgrün (Pilzhof), Violett (Kristallgrotte)
 const GLOW_V = [emi('#4a2496'), emi('#9a56f6'), emi('#d2a6ff'), emi('#f4e6ff')];
 
@@ -127,36 +125,7 @@ function tropf(w: number, h: number, up: boolean, seed: number): Pix {
   return p;
 }
 
-// ---------------------------------------------------------------- Kerzen und Kristall
-
-/** Kerzen auf einem Wachsstock: drei Flammen, die in zwei Bildern flackern. */
-function kerzen(frame: number): Pix {
-  const p = new Pix(16, 16);
-  for (const [x, h, k] of [
-    [3, 6, 0],
-    [8, 9, 1],
-    [12, 5, 2],
-  ]) {
-    const top = 15 - h;
-    for (let y = top; y < 16; y++) {
-      p.set(x, y, WAX[3]);
-      p.set(x + 1, y, WAX[2]);
-      p.set(x + 2, y, WAX[1]);
-    }
-    // Wachsnasen
-    p.set(x, top + 2, WAX[3]);
-    p.set(x - 1, top + 3, WAX[2]);
-    const f = (frame + k) & 1;
-    p.set(x + 1, top - 1, FLAME[1]);
-    p.set(x + 1, top - 2, FLAME[2]);
-    p.set(x + 1, top - 3, FLAME[f ? 1 : 0]);
-    if (f) p.set(x + 2, top - 2, FLAME[0]);
-    else p.set(x, top - 2, FLAME[0]);
-  }
-  p.rect(1, 15, 14, 1, WAX[1]);
-  p.outline(OUT);
-  return p;
-}
+// ---------------------------------------------------------------- Kristall
 
 /** Kristallstock: violette Spitzen, die von innen leuchten. */
 function kristall(frame: number): Pix {
@@ -186,7 +155,6 @@ export function klammSprites(): Record<string, Pix> {
   s.door = door();
   s.doorrune = doorRune();
   for (let f = 0; f < 2; f++) {
-    s['klkerzen' + f] = kerzen(f);
     s['klkristall' + f] = kristall(f);
   }
   s.kltropf0 = tropf(10, 22, false, 1);
