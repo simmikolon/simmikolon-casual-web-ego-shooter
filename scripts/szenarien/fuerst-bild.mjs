@@ -146,7 +146,7 @@ export default [
   { name: 'fürst-bild: gefällt: kippt, wird gefressen, wird geholt', url, watch: W, steps: [START, RUHE, ['eval', tode('', '', ['todD', 'todK', 'todR'])], ...BILD] },
   { name: 'fürst-bild: ohne Krone gefällt', url: '?arena=krypta', watch: W, steps: [START, RUHE, ['eval', tode('', `e.hp = e.maxHp * 0.3; ${lauf(70)}`, ['todD', 'todK', 'todR'])], ...BILD] },
   { name: 'fürst-bild: mitten im Zauber gefällt: der Fluch geht nach innen los', url, watch: W, steps: [START, RUHE, ['eval', tode('', `e.act = i % 3; e.state = 2; e.t = 0; ${lauf(12)}`, ['todM'])], ...BILD] },
-  { name: 'fürst-bild: gesprengt, mit Krone und ohne', url: '?arena=totenuhr', watch: W, steps: [START, ...['', 'e.hp = e.maxHp * 0.3;'].flatMap((f) => [RUHE, ['eval', einer(f)], ['update', 80, 10], ['eval', treff(1e6, true)], TOT('todX'), ...LIEGT])] },
+  { name: 'fürst-bild: gesprengt, mit Krone und ohne', url: '?arena=sturmfeste', watch: W, steps: [START, ...['', 'e.hp = e.maxHp * 0.3;'].flatMap((f) => [RUHE, ['eval', einer(f)], ['update', 80, 10], ['eval', treff(1e6, true)], TOT('todX'), ...LIEGT])] },
   ...[['todR', 'krypta'], ['todK', 'frostwarte'], ['todD', 'sturmfeste'], ['todM', 'labor']].map(([m, a]) => ({
     name: `fürst-bild: ${m} aus der Nähe, bis er weg ist`,
     url: `?arena=${a}`,
