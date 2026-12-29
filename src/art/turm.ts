@@ -1,28 +1,14 @@
 // Turmsturm: die Kugeln der Bande, die Schiebetür von Aufzug und Treppenhaus und die Kulisse der Etagen. (Die Männer
 // selbst: figur.ts, schlaeger.ts, schuetze.ts, brecher.ts.) Wie alle Grafiken entsteht auch das hier aus Code.
-import { Pix, ramp, emi, hex, type Col } from '../gfx/pix';
+import { Pix, ramp, emi, hex } from '../gfx/pix';
 import { mulberry32 } from '../core/util';
 import { erdgeschossSprites } from './erdgeschoss';
 import { forumSprites } from './forum';
 import { verwaltungSprites } from './verwaltung';
 
 const OUT = hex('#07080c');
-const SKIN = ramp('#5a3626', '#8a5a40', '#b9805c', '#dba882');
-const BLACK = ramp('#07080b', '#12141a', '#1e222b', '#2d323e', '#414857');
 const STEEL = ramp('#10131a', '#1f242e', '#343b48', '#4e5868', '#717d8d', '#9da8b6');
-const BAR = ramp('#2a3038', '#56606c', '#8d99a6', '#c9d2da');
-const WOOD = ramp('#2e170d', '#472313', '#63351c', '#82492a');
-/** Kapuzenpulli des Schlägers, Panzerung des Brechers */
-const MAROON = ramp('#1c080b', '#340e12', '#52171c', '#742428', '#963a38');
-const ARMOR = ramp('#0e141d', '#1a2634', '#2a3b50', '#3f566f', '#5b7791', '#84a0b8');
-const DENIM = ramp('#0b101c', '#141d30', '#1f2c47', '#2c3d60');
-const GREY = ramp('#0e1014', '#1b1e25', '#2b2f39', '#3e4350');
-/** Was leuchtet: Augen im Sehschlitz, Visier, Mündungsfeuer */
-const EYE = emi('#f0f0e8');
-const VISOR = [emi('#8a1410'), emi('#ff3b30'), emi('#ffb0a0')];
 const FLASH = [emi('#ff7a18'), emi('#ffc24a'), emi('#fff4c0')];
-const HAZ = hex('#e0a020');
-const LEAF = ramp('#0b2414', '#14401f', '#1f602c', '#2f8a3c', '#52b356');
 
 /** Eine Kugel im Flug: ein Funke mit hellem Kern. */
 function bullet(frame: number): Pix {
@@ -74,33 +60,6 @@ function doorLamp(): Pix {
   const p = new Pix(16, 16);
   const W = emi('#ffffff');
   p.stamp(0, 0, ['................', '................', '................', '................', '....XXXXXXXX....', '...XXXXXXXXXX...', '...XX......XX...', '...XX.XXXX.XX...', '...XX.XXXX.XX...', '...XX......XX...', '...XXXXXXXXXX...', '....XXXXXXXX....', '................', '................', '................', '................'], { X: W });
-  return p;
-}
-
-/** Zimmerpflanze: ein Büschel langer Blätter, wie es in jedem Büro vor sich hin wächst. */
-function plant(): Pix {
-  const p = new Pix(24, 28);
-  const fan: [number, number, number][] = [
-    [-9, 8, 2],
-    [-6, 3, 3],
-    [-3, 0, 4],
-    [0, 1, 3],
-    [3, 0, 4],
-    [6, 4, 3],
-    [9, 9, 2],
-    [-10, 15, 1],
-    [10, 16, 1],
-  ];
-  for (const [dx, ty, tone] of fan) {
-    const x1 = 12 + dx,
-      mx = 12 + dx * 0.5;
-    for (let o = -1; o <= 1; o++) {
-      p.line(12 + o, 27, mx + o, (27 + ty) / 2, LEAF[Math.max(0, tone - 1)]);
-      p.line(mx + o, (27 + ty) / 2, x1, ty, LEAF[tone]);
-    }
-    p.set(x1, ty, LEAF[4]);
-  }
-  p.outline(OUT);
   return p;
 }
 
@@ -189,7 +148,6 @@ export function turmSprites(): Record<string, Pix> {
   s.kugel1 = bullet(1);
   s.twdoor = slideDoor();
   s.twdoorlamp = doorLamp();
-  s.twplant = plant();
   s.twmonitor0 = monitor(0);
   s.twmonitor1 = monitor(1);
   s.twlampe = deskLamp();

@@ -1,5 +1,5 @@
 // Turmsturm, Erdgeschoss: die Kulisse der Großen Halle – das Sonnentor, die Planetenuhr und die gläsernen Aufzüge, Leuchten
-// und Leuchtschriften, viel Botanik, Koffer, Zeitungen, Kuchen unter Glas, ein Papagei – und was auf der Straße steht.
+// und Leuchtschriften, Koffer, Zeitungen, Kuchen unter Glas – und was auf der Straße steht. Botanik, Statue und Papagei: deko/turm.ts.
 import { Pix, ramp, emi, hex, type Col } from '../gfx/pix';
 import { mulberry32 } from '../core/util';
 import { write } from './tiles/turm';
@@ -8,7 +8,6 @@ const OUT = hex('#06070b');
 const NERO = ramp('#0b0d12', '#151821', '#222734', '#343b4c', '#4d566b');
 const GOLD = ramp('#3a2408', '#6b4512', '#9c6c1f', '#c99a3a', '#ecc86a', '#fff0b4');
 const IVORY = ramp('#5b5240', '#8a7f64', '#b8ad8c', '#dcd2b2', '#f3ecd4');
-const ROSEW = ramp('#1c0a0c', '#35130f', '#521f17', '#743024', '#964434');
 const BURL = ramp('#2c180b', '#4e2c14', '#75451f', '#9b632f', '#bf8648');
 const OX = ramp('#24070d', '#470f19', '#6e1a26', '#962b36', '#bd4448');
 const CHROME = ramp('#1c2127', '#3d464f', '#68737e', '#98a4ae', '#cbd4da', '#f6fafb');
@@ -17,7 +16,6 @@ const NAVY = ramp('#080d1e', '#111a36', '#1d2a54', '#2f4176');
 const STONE = ramp('#20242c', '#363b46', '#525966', '#747c8a', '#9aa2ae');
 const LEAF = ramp('#081a0d', '#0f2f17', '#194822', '#28662d', '#3f8a3c', '#68b152', '#a0d878');
 const TEAL = ramp('#06231f', '#0c3d36', '#145c4f', '#22806b', '#3fa888');
-const BARK = ramp('#1f120a', '#3a2314', '#5a3820', '#7c5230');
 const TERRA = ramp('#4a1f10', '#7a361c', '#a8522c', '#cf7a48');
 const BLOOM: Record<string, Col[]> = {
   rosa: ramp('#8a1c44', '#d0386e', '#ff6f9e', '#ffc0d4'),
@@ -413,26 +411,6 @@ const tableLamp = (): Pix =>
     for (let y = 0; y < 9; y++) for (let x = -3 - y * 0.6; x < 4 + y * 0.6; x++) p.set(9 + x, 2 + y, [WARM[2], PINK[1], TEALN[1], WARM[1]][Math.abs(Math.floor(x * 0.6) + Math.floor(y / 3)) % 4]);
     p.rect(1, 11, 16, 1, GOLD[3]);
   });
-/** Statue auf dem Treppenpfosten: eine Gestalt, die eine Kugel aus Licht hebt */
-const statue = (): Pix =>
-  draw(32, 64, (p) => {
-    const R = [GOLD[0], GOLD[1], GOLD[2], GOLD[3], GOLD[4]];
-    p.capsule(15, 34, 13, 56, 4.4, 3, R);
-    p.capsule(17, 34, 20, 56, 4, 3, R);
-    p.capsule(16, 24, 16, 36, 4.6, 4, R);
-    p.ball(16, 17.5, 3.4, 4, R);
-    p.capsule(12, 24, 8, 14, 1.8, 1.5, R);
-    p.capsule(20, 24, 24, 14, 1.8, 1.5, R);
-    p.capsule(8, 14, 13, 9, 1.4, 1.2, R);
-    p.capsule(24, 14, 19, 9, 1.4, 1.2, R);
-    // das Gewand weht
-    for (let k = 0; k < 12; k++) p.line(20, 32 + k, 28 - k * 0.2, 46 + k * 0.8, GOLD[1 + (k % 3)]);
-    p.disc(16, 6, 6, 6, WARM[1]);
-    p.disc(16, 6, 5, 5, WARM[2]);
-    p.disc(15, 5, 2.6, 2.6, WARM[3]);
-    p.rect(8, 58, 16, 5, NERO[3]);
-    p.rect(8, 58, 16, 1, GOLD[4]);
-  });
 const lantern = (): Pix =>
   draw(26, 96, (p) => {
     p.rect(12, 26, 3, 66, STONE[1]);
@@ -586,322 +564,8 @@ const rosette = (): Pix =>
     p.rect(0, 58, 128, 2, GOLD[4]);
   }, false);
 
-// ---------------------------------------------------------------- Botanik
-
-/** Wedel: ein Bogen, von dem auf beiden Seiten Fiedern hängen */
-const frond = (p: Pix, x0: number, y0: number, a: number, len: number, droop: number, R: Col[], blade: number): void => {
-  let x = x0,
-    y = y0,
-    t = a;
-  for (let i = 0; i < len; i++) {
-    x += Math.cos(t);
-    y += Math.sin(t);
-    t += (Math.cos(t) >= 0 ? 1 : -1) * droop * (i / len);
-    p.set(x, y, R[5]);
-    const b = blade * Math.sin(Math.min(1, (i + 2) / len) * 2.6);
-    if (i % 2 === 0) {
-      for (let k = 1; k <= b; k++) {
-        p.set(x - Math.sin(t) * k * 0.5, y + k * 0.85, pick(R, 4 - k * 0.4 - (i % 4 ? 1 : 0)));
-        p.set(x + Math.sin(t) * k * 0.7, y - Math.abs(Math.cos(t)) * k * 0.5, pick(R, 4.4 - k * 0.3));
-      }
-    }
-  }
-};
-const pot = (p: Pix, x: number, y: number, w: number, h: number, R: Col[]): void => {
-  for (let j = 0; j < h; j++) {
-    const s = Math.floor((j / h) * 2);
-    for (let i = s; i < w - s; i++) p.set(x + i, y + j, pick(R, 1 + 2.6 * (1 - Math.abs((i - w * 0.35) / w) * 1.7)));
-  }
-  p.rect(x - 1, y, w + 2, 2, R[R.length - 1]);
-};
-const palm = (seed: number): Pix =>
-  draw(80, 112, (p) => {
-    const rng = mulberry32(seed);
-    let x = 40;
-    for (let y = 108; y > 40; y--) {
-      x += Math.sin(y * 0.05 + seed) * 0.14;
-      const w = 2.4 + (y - 40) * 0.02;
-      p.rect(x - w, y, w * 2, 1, BARK[y % 4 === 0 ? 0 : 2]);
-      p.set(x - w, y, BARK[3]);
-    }
-    for (let k = 0; k < 13; k++) {
-      const a = -Math.PI * (0.02 + (k / 12) * 0.96);
-      frond(p, x, 40, a, 30 + rng() * 8, 0.11 + rng() * 0.03, k % 3 === 0 ? TEAL.concat(LEAF.slice(4, 6)) : LEAF, 9);
-    }
-    p.disc(x, 41, 4, 4, BARK[1]);
-    for (let k = 0; k < 5; k++) p.disc(x - 4 + k * 2, 45 + (k & 1) * 2, 1.7, 1.7, TERRA[2 + (k & 1)]);
-  });
-const fern = (R: Col[]): Pix =>
-  draw(48, 34, (p) => {
-    for (let k = 0; k < 13; k++) frond(p, 24, 32, -Math.PI * (0.06 + (k / 12) * 0.88), 17 + ((k * 7) % 5), 0.15, R, 5);
-  });
-/** Große gelochte Blätter an Stielen */
-const monstera = (): Pix =>
-  draw(48, 56, (p) => {
-    const L = (cx: number, cy: number, r: number, s: number): void => {
-      p.line(24, 54, cx, cy + r * 0.5, LEAF[2]);
-      p.disc(cx, cy, r, r * 0.86, LEAF[2]);
-      p.disc(cx - 1, cy - 1, r * 0.86, r * 0.7, LEAF[3]);
-      p.line(cx, cy + r * 0.8, cx, cy - r * 0.7, LEAF[5]);
-      for (let k = 0; k < 4; k++) for (const m of [-1, 1]) {
-        const y = cy - r * 0.4 + k * r * 0.36;
-        p.line(cx, y, cx + m * r * 0.7, y - 2, LEAF[4]);
-        for (let q = 0; q < 3; q++) p.erase(Math.floor(cx + m * (r - q)), Math.floor(y + 1 + s));
-      }
-    };
-    L(12, 14, 9, 0);
-    L(35, 11, 10, 0);
-    L(8, 32, 7, 1);
-    L(40, 30, 7, 1);
-    L(24, 24, 10, 0);
-  });
-const banana = (): Pix =>
-  draw(64, 88, (p) => {
-    p.rect(29, 44, 6, 42, LEAF[2]);
-    p.rect(29, 44, 2, 42, LEAF[4]);
-    for (const [a, l] of [
-      [-0.35, 30],
-      [-0.75, 38],
-      [-1.15, 42],
-      [-1.95, 42],
-      [-2.4, 38],
-      [-2.8, 30],
-    ]) {
-      let x = 32,
-        y = 46,
-        t = a;
-      for (let i = 0; i < l; i++) {
-        x += Math.cos(t);
-        y += Math.sin(t);
-        t += (Math.cos(t) >= 0 ? 1 : -1) * 0.05 * (i / l) * 1.8;
-        const w = 5.4 * Math.sin(((i + 1) / l) * 3);
-        for (let k = -w; k <= w; k++) if (!(i % 9 === 0 && Math.abs(k) > 2)) p.set(x - Math.sin(t) * k, y + Math.cos(t) * k, k > 0 ? LEAF[3] : LEAF[i % 5 ? 4 : 5]);
-        p.set(x, y, LEAF[6]);
-      }
-    }
-    for (let k = 0; k < 4; k++) p.capsule(36 + k * 2, 52 + k * 2, 39 + k * 2, 56 + k * 2, 1.4, 1, BLOOM.gelb);
-  });
-/** Blüten an Stielen in einer Vase. kind: Orchideen, Lilien, Hortensien, Rosen, Paradiesvögel */
-const vase = (kind: number): Pix =>
-  draw(40, 60, (p) => {
-    const rng = mulberry32(8800 + kind);
-    const R = [NAVY, OX, JADE, GOLD, NERO][kind];
-    if (kind === 0) {
-      for (const [x1, y1, b] of [
-        [8, 10, -1],
-        [30, 6, 1],
-        [22, 18, 1],
-      ]) {
-        p.line(20, 42, x1 + 4, y1 + 12, LEAF[3]);
-        p.line(x1 + 4, y1 + 12, x1, y1, LEAF[3]);
-        for (let k = 0; k < 4; k++) {
-          const x = x1 + b * -1 * k * 1.4 + 2,
-            y = y1 + k * 5;
-          p.disc(x, y, 3.4, 2.4, BLOOM.lila[2]);
-          p.disc(x, y - 1, 1.8, 1.8, BLOOM.lila[3]);
-          p.set(x, y + 1, BLOOM.gelb[2]);
-          p.set(x, y, BLOOM.rosa[1]);
-        }
-      }
-      for (const s of [-1, 1]) p.capsule(20, 42, 20 + s * 11, 36, 2.4, 1, LEAF.slice(1, 5));
-    } else if (kind === 1) {
-      for (const [x, y] of [
-        [9, 14],
-        [20, 7],
-        [31, 13],
-        [14, 23],
-        [27, 24],
-      ]) {
-        p.line(20, 42, x, y + 3, LEAF[3]);
-        for (let q = 0; q < 5; q++) {
-          const a = -Math.PI * (0.05 + q * 0.225);
-          p.capsule(x, y + 3, x + Math.cos(a) * 6, y + 3 + Math.sin(a) * 6, 1.6, 0.8, BLOOM.weiss);
-        }
-        p.rect(x, y, 1, 3, BLOOM.gelb[2]);
-      }
-    } else if (kind === 2) {
-      for (const [x, y, c] of [
-        [11, 16, 'blau'],
-        [27, 13, 'lila'],
-        [20, 25, 'rosa'],
-      ] as [number, number, string][]) {
-        p.disc(x, y, 9, 8, BLOOM[c][0]);
-        for (let k = 0; k < 60; k++) {
-          const a = rng() * 6.283,
-            d = Math.sqrt(rng()) * 8;
-          p.rect(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.9, 2, 1, BLOOM[c][d < 4 ? 3 : 1 + Math.floor(rng() * 2)]);
-        }
-      }
-      for (const s of [-1, 1]) p.disc(20 + s * 11, 34, 6, 3, LEAF[3]);
-    } else if (kind === 3) {
-      for (let k = 0; k < 13; k++) {
-        const x = 7 + ((k * 11) % 27),
-          y = 8 + ((k * 7) % 26);
-        p.line(20, 42, x, y, LEAF[2]);
-        p.disc(x, y, 3.6, 3.4, BLOOM.rot[k % 3 ? 1 : 0]);
-        p.disc(x - 0.5, y - 0.5, 2.2, 2, BLOOM.rot[2]);
-        p.set(x - 1, y - 1, BLOOM.rot[3]);
-      }
-      for (let k = 0; k < 24; k++) p.set(6 + rng() * 28, 14 + rng() * 26, LEAF[3 + (k & 1)]);
-    } else {
-      for (const [x, y, s] of [
-        [8, 12, -1],
-        [32, 10, 1],
-        [20, 4, 1],
-      ]) {
-        p.line(20, 42, x, y + 4, LEAF[3]);
-        p.line(x, y + 4, x + s * 8, y + 2, LEAF[2]);
-        for (let q = 0; q < 3; q++) p.line(x, y + 4, x + s * (q * 2.4), y - 5 + q, BLOOM.gelb[1 + (q & 1)]);
-        p.line(x, y + 3, x + s * 7, y - 1, BLOOM.blau[1]);
-      }
-      for (let k = 0; k < 5; k++) p.capsule(20, 42, 6 + k * 7, 24 + (k & 1) * 6, 2, 0.8, LEAF.slice(1, 6));
-    }
-    pot(p, 13, 41, 14, 17, R);
-    p.rect(13, 47, 14, 1, GOLD[4]);
-    p.rect(13, 50, 14, 1, GOLD[3]);
-    for (let x = 14; x < 27; x += 3) p.set(x, 49 - (x & 1), GOLD[4]);
-  });
-/** Eimer aus Zink voller Schnittblumen */
-const bucket = (c: keyof typeof BLOOM): Pix =>
-  draw(24, 34, (p) => {
-    const rng = mulberry32(8900 + (BLOOM[c][1] & 255));
-    const R = BLOOM[c];
-    for (let k = 0; k < 30; k++) p.line(12, 22, 3 + rng() * 18, 6 + rng() * 14, LEAF[2 + Math.floor(rng() * 3)]);
-    for (let k = 0; k < 17; k++) {
-      const x = 3 + rng() * 17,
-        y = 2 + rng() * 14;
-      p.disc(x, y, 2.4, 2.2, R[1]);
-      p.disc(x - 0.4, y - 0.4, 1.4, 1.3, R[2]);
-      p.set(x - 1, y - 1, R[3]);
-    }
-    for (let y = 21; y < 33; y++) for (let x = 5 + (y > 27 ? 1 : 0); x < 19 - (y > 27 ? 1 : 0); x++) p.set(x, y, pick(CHROME, 3.6 - Math.abs(x - 9) * 0.3));
-    p.rect(4, 21, 16, 1, CHROME[5]);
-    p.rect(5, 26, 14, 1, CHROME[1]);
-  });
-const vines = (seed: number, flower: Col[] | null): Pix =>
-  draw(40, 52, (p) => {
-    const rng = mulberry32(seed);
-    p.rect(4, 0, 32, 3, LEAF[2]);
-    for (let k = 0; k < 11; k++) {
-      let x = 3 + k * 3.4;
-      const len = 16 + rng() * 34;
-      for (let y = 0; y < len; y++) {
-        x += (rng() - 0.5) * 0.7;
-        p.set(x, y, LEAF[2]);
-        if (y % 3 === k % 3) {
-          const s = rng() < 0.5 ? 1 : -1;
-          p.set(x + s, y, LEAF[4]);
-          p.set(x + s * 2, y + 1, LEAF[3 + Math.floor(rng() * 3)]);
-          p.set(x + s, y + 1, LEAF[3]);
-        }
-        if (flower && rng() < 0.09) {
-          p.rect(x - 1, y, 2, 2, flower[2]);
-          p.set(x - 1, y, flower[3]);
-        }
-      }
-    }
-  }, false);
-const cypress = (): Pix =>
-  draw(26, 64, (p) => {
-    const rng = mulberry32(8951);
-    for (let y = 2; y < 50; y++) {
-      const w = 1.5 + Math.min(8, (y - 2) * 0.3) - (y > 42 ? (y - 42) * 0.5 : 0);
-      for (let x = -w; x <= w; x++) p.set(13 + x, y, pick(LEAF, 2.6 - (x / w) * 1.2 + (rng() < 0.2 ? 1.4 : 0) - (rng() < 0.2 ? 1 : 0)));
-    }
-    p.rect(12, 48, 3, 5, BARK[2]);
-    pot(p, 5, 52, 16, 11, NERO);
-    p.rect(5, 56, 16, 1, GOLD[4]);
-  });
-const cactus = (): Pix =>
-  draw(26, 40, (p) => {
-    const R = LEAF.slice(1, 6);
-    p.capsule(13, 8, 13, 28, 4.4, 4.6, R);
-    p.capsule(6, 14, 6, 19, 2, 2, R);
-    p.capsule(6, 20, 11, 22, 2, 2, R);
-    p.capsule(20, 11, 20, 17, 2, 2, R);
-    p.capsule(20, 18, 15, 20, 2, 2, R);
-    for (let y = 6; y < 30; y += 3) for (const x of [10, 13, 16]) p.set(x, y + (x % 2), IVORY[4]);
-    p.disc(13, 3, 3, 2, BLOOM.rosa[2]);
-    p.set(12, 2, BLOOM.rosa[3]);
-    pot(p, 5, 29, 16, 10, TERRA);
-  });
-const reeds = (): Pix =>
-  draw(36, 48, (p) => {
-    const rng = mulberry32(8961);
-    for (let k = 0; k < 24; k++) {
-      const x = 4 + rng() * 28,
-        h = 20 + rng() * 26;
-      p.line(18 + (x - 18) * 0.6, 47, x, 47 - h, LEAF[2 + Math.floor(rng() * 4)]);
-      if (k % 4 === 0) {
-        p.rect(x - 1, 47 - h, 3, 8, BARK[2]);
-        p.rect(x - 1, 47 - h, 1, 8, BARK[3]);
-        p.rect(x, 44 - h, 1, 3, LEAF[4]);
-      }
-    }
-  });
-const topiary = (): Pix =>
-  draw(28, 60, (p) => {
-    p.rect(13, 14, 2, 36, BARK[2]);
-    const rng = mulberry32(8971);
-    for (const [y, r] of [
-      [9, 7],
-      [26, 9],
-      [42, 6],
-    ]) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (i * i + j * j < r * r) p.set(14 + i, y + j, pick(LEAF, 3 - (i + j) / r - (rng() < 0.25 ? 1 : 0) + (rng() < 0.15 ? 1 : 0)));
-    for (let k = 0; k < 9; k++) p.rect(7 + rng() * 14, 4 + rng() * 40, 2, 1, BLOOM.weiss[2]);
-    pot(p, 6, 48, 16, 11, OX);
-    p.rect(6, 52, 16, 1, GOLD[4]);
-  });
-const lily = (): Pix =>
-  draw(40, 40, (p) => {
-    for (const [x, y, r] of [
-      [12, 13, 9],
-      [28, 24, 10],
-      [11, 31, 6],
-    ]) {
-      p.disc(x, y, r, r, LEAF[2]);
-      p.disc(x, y, r - 1.4, r - 1.4, LEAF[4]);
-      p.tri(x, y, x + r, y - 3, x + r, y + 3, LEAF[0]);
-      for (let k = 0; k < 8; k++) p.line(x, y, x + Math.cos(k * 0.785 + 0.4) * (r - 2), y + Math.sin(k * 0.785 + 0.4) * (r - 2), LEAF[3]);
-    }
-    for (let k = 0; k < 8; k++) p.disc(27 + Math.cos(k * 0.785) * 3.4, 23 + Math.sin(k * 0.785) * 3.4, 2.2, 2.2, BLOOM.rosa[2 + (k & 1)]);
-    p.disc(27, 23, 1.8, 1.8, BLOOM.gelb[2]);
-  }, false);
-/** Kois, von oben */
-const koi = (k: number): Pix =>
-  draw(40, 28, (p) => {
-    for (const [x, y, s, R] of [
-      [10, 8, 1, [IVORY[4], BLOOM.rot[2]]],
-      [26, 18, -1, [BLOOM.gelb[2], BLOOM.gelb[1]]],
-    ] as [number, number, number, Col[]][]) {
-      const w = k ? 1 : -1;
-      p.disc(x, y, 6, 2.6, R[0]);
-      p.disc(x + s * 2, y - 0.4, 2.6, 1.7, R[1]);
-      p.tri(x - s * 6, y, x - s * 11, y - 3 + w, x - s * 11, y + 3 + w, R[1]);
-      p.set(x + s * 4, y - 1, OUT);
-      p.set(x + s * 4, y + 1, OUT);
-    }
-  }, false);
-
 // ---------------------------------------------------------------- Kleinkram
 
-/** Papagei auf der Stange: er dreht den Kopf */
-const parrot = (k: number): Pix =>
-  draw(26, 64, (p) => {
-    p.rect(12, 26, 2, 34, GOLD[3]);
-    p.rect(4, 26, 18, 2, GOLD[4]);
-    p.rect(7, 60, 12, 3, GOLD[2]);
-    for (const x of [4, 20]) p.rect(x, 23, 3, 4, CHROME[4]);
-    p.capsule(13, 14, 14, 23, 4, 3.4, ramp('#5a0c10', '#9a1818', '#d8302a', '#ff6a50'));
-    p.capsule(16, 15, 17, 25, 2.2, 1.6, BLOOM.blau);
-    p.rect(15, 20, 3, 3, BLOOM.gelb[2]);
-    for (let q = 0; q < 4; q++) p.line(14 + q, 26, 15 + q, 38 - q, [BLOOM.rot[1], BLOOM.blau[1], BLOOM.gelb[1], BLOOM.rot[2]][q]);
-    const hx = k ? 14 : 12;
-    p.disc(hx, 9, 4.2, 4.2, BLOOM.rot[2]);
-    p.disc(hx + (k ? 1 : -1), 9, 2.4, 2, IVORY[4]);
-    p.set(hx + (k ? 1 : -1), 8, OUT);
-    p.tri(hx + (k ? 3 : -3), 8, hx + (k ? 7 : -7), 10, hx + (k ? 3 : -3), 13, NERO[2]);
-  });
 const cart = (): Pix =>
   draw(40, 54, (p) => {
     // Gepäckwagen des Pagen: Messingbügel, darauf Koffer und eine Hutschachtel
@@ -1299,20 +963,6 @@ const garland = (): Pix =>
       if (x % 6 === 3) p.rect(x, y + 2, 2, 2, [WARM[2], PINK[1], TEALN[1]][Math.floor(x / 6) % 3]);
     }
   }, false);
-const manikin = (): Pix =>
-  draw(28, 60, (p) => {
-    // Rezeptionistin aus Bronze? Nein: die Garderobenpuppe im Pelz
-    p.disc(14, 6, 3.6, 4.2, IVORY[3]);
-    p.rect(9, 1, 10, 4, NERO[2]);
-    p.rect(12, 10, 4, 3, IVORY[2]);
-    p.tri(14, 11, 4, 40, 24, 40, BURL[1]);
-    p.capsule(9, 16, 7, 32, 3.4, 3, BURL);
-    p.capsule(19, 16, 21, 32, 3.4, 3, BURL);
-    p.capsule(14, 15, 14, 34, 5, 7, BURL);
-    p.rect(9, 40, 10, 4, OX[3]);
-    p.rect(13, 44, 2, 12, GOLD[3]);
-    p.rect(7, 56, 14, 3, GOLD[2]);
-  });
 
 export function erdgeschossSprites(): Record<string, Pix> {
   const s: Record<string, Pix> = {
@@ -1332,7 +982,6 @@ export function erdgeschossSprites(): Record<string, Pix> {
     e0pendel: pendant(),
     e0steh: torchiere(),
     e0lampe: tableLamp(),
-    e0statue: statue(),
     e0laterne: lantern(),
     e0name: bigName('ZENIT-TURM'),
     e0npresse: neon('PRESSE', PINK),
@@ -1351,22 +1000,6 @@ export function erdgeschossSprites(): Record<string, Pix> {
     e0rosette: rosette(),
     e0stern: floorStar(),
     e0pfuetze: drain(),
-    e0farn: fern(LEAF),
-    e0farn2: fern(TEAL.concat(LEAF.slice(4))),
-    e0monstera: monstera(),
-    e0banane: banana(),
-    e0ranke0: vines(8941, null),
-    e0ranke1: vines(8942, BLOOM.lila),
-    e0ranke2: vines(8943, BLOOM.rosa),
-    e0zypresse: cypress(),
-    e0kaktus: cactus(),
-    e0schilf: reeds(),
-    e0kugel: topiary(),
-    e0seerose: lily(),
-    e0koi0: koi(0),
-    e0koi1: koi(1),
-    e0papagei0: parrot(0),
-    e0papagei1: parrot(1),
     e0wagen: cart(),
     e0kasse: register(),
     e0bonbon: jars(),
@@ -1400,7 +1033,6 @@ export function erdgeschossSprites(): Record<string, Pix> {
     e0pfosten: post(),
     e0seile: cables(),
     e0girlande: garland(),
-    e0puppe: manikin(),
     e0planet0: planet(TERRA, false),
     e0planet1: planet(JADE, true),
     e0planet2: planet(OX, false),
@@ -1416,9 +1048,6 @@ export function erdgeschossSprites(): Record<string, Pix> {
     s['e0tafel' + k] = board(k);
   }
   for (let k = 0; k < 6; k++) s['e0zeiger' + k] = dial(k);
-  for (let k = 0; k < 2; k++) s['e0palme' + k] = palm(8921 + k * 7);
-  for (let k = 0; k < 5; k++) s['e0vase' + k] = vase(k);
-  Object.keys(BLOOM).forEach((c, k) => (s['e0eimer' + k] = bucket(c)));
   for (const [id, text, arrow] of [
     ['aufzug', 'AUFZÜGE', ''],
     ['warte', 'WARTESAAL', ''],

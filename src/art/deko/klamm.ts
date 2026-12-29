@@ -4,7 +4,7 @@ import { emi, hex, Pix, ramp, type Col } from '../../gfx/pix';
 import { mulberry32 } from '../../core/util';
 import { BONE, WOOD } from '../tiles/common';
 import { Gebein } from './gebein';
-import { astloch, geaest, wedel } from './gewaechs';
+import { astloch, geaest, seeblatt, seebluete, wedel } from './gewaechs';
 import { gown } from './kloster';
 import { add, Bildwerk, cloud, folds, leaf, mix, plate, rot, stalk, stone, sub, tafel, TAU, turn, type Deko, type Skin, type V3 } from './werkzeug';
 
@@ -116,34 +116,8 @@ function farn(seed: number): Pix {
 /** Seerosenblatt, liegt flach auf dem Wasser; manche tragen eine Blüte */
 function seerose(bloom: boolean): Pix {
   const p = new Pix(40, 40);
-  const blatt = (cx: number, cy: number, r: number, cut: number, k0: number, seed: number): void => {
-    for (let y = Math.floor(cy - r - 1); y <= cy + r + 1; y++) for (let x = Math.floor(cx - r - 1); x <= cx + r + 1; x++) {
-      const dx = x + 0.5 - cx,
-        dy = y + 0.5 - cy;
-      const d = Math.hypot(dx, dy),
-        a = Math.atan2(dy, dx) - cut;
-      const w = Math.atan2(Math.sin(a), Math.cos(a));
-      const edge = r * (0.95 + 0.05 * Math.sin(a * 7 + seed)) - (cloud(x / 2.4, y / 2.4, seed) > 0.72 ? 1.4 : 0);
-      if (d > edge || (Math.abs(w) < 0.24 && d > r * 0.12)) continue;
-      // Adern strahlen aus und gabeln sich, der Rand ist aufgebogen
-      const v = Math.abs(((w / TAU) * 13 + 40) % 1 - 0.5);
-      let q = k0 + (cloud(x / 4, y / 4, seed + 1) > 0.6 ? 0.7 : 0);
-      if (v < 0.07 + 0.3 / Math.max(3, d)) q += 1;
-      else if (d > r * 0.55 && Math.abs(v - 0.28) < 0.05) q += 0.8;
-      if (d > edge - 1.4) q = dx + dy < 0 ? 4 : 1;
-      if (Math.abs(w) < 0.34 && d > r * 0.12) q -= 1;
-      // ein paar Stellen sind braun
-      const rot0 = cloud(x / 3, y / 3, seed + 2) > 0.8;
-      p.set(x, y, rot0 ? DRY[1 + (q > 2 ? 1 : 0)] : LEAF[Math.max(0, Math.min(5, Math.round(q)))]);
-    }
-  };
-  blatt(19.6, 20, 17.4, 0.05, 2.2, 3);
-  if (bloom) {
-    const P = ramp('#4c4164', '#7c6f98', '#b0a4c8', '#dcd2ea', '#f8f4ff');
-    for (const [n, L, W, k, r] of [[9, 11, 3, 1, 0], [8, 8.6, 2.6, 2, 0.35], [6, 5.6, 2, 3, 0.1]]) for (let i = 0; i < n; i++) leaf(p, 17, 19, (i / n) * TAU + r, L, W, P, k, { rib: Math.max(0, k - 1) });
-    p.disc(17, 19, 2, 2, hex('#b8862a'));
-    for (let i = 0; i < 6; i++) p.set(17 + Math.cos(i) * 1.8, 19 + Math.sin(i) * 1.8, emi('#ffd75a'));
-  }
+  seeblatt(p, 19.6, 20, 17.4, 0.05, 2.2, 3, LEAF, DRY);
+  if (bloom) seebluete(p, 17, 19, 1, ramp('#4c4164', '#7c6f98', '#b0a4c8', '#dcd2ea', '#f8f4ff'), hex('#b8862a'), emi('#ffd75a'));
   return p;
 }
 

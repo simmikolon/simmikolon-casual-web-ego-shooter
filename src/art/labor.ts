@@ -22,7 +22,6 @@ const C1 = emi('#1fb4d2');
 const C2 = emi('#4df3ff');
 const C3 = emi('#d8fdff');
 const RED = emi('#ff3b30');
-const RED_LO = emi('#a8140e');
 const VOLT = emi('#ffe04a');
 const VOLT_HI = emi('#fffbd0');
 
@@ -433,30 +432,6 @@ function fass(): Pix {
   return p;
 }
 
-/** Was auf dem Seziertisch liegt: ein Stück Brut unter Gurten, am Tropf. */
-function kadaver(): Pix {
-  const p = new Pix(30, 13);
-  const SKIN = ramp('#1c0f24', '#3a1a3c', '#63284f', '#8f3e5f', '#b9647a');
-  p.ball(12, 8.5, 10, 4.2, SKIN);
-  p.ball(23.5, 8, 4.2, 3.6, SKIN);
-  p.set(24, 7, G2);
-  p.set(26, 7, G2);
-  p.rect(22, 10, 5, 1, hex('#12060f'));
-  // Rippen und der Schnitt
-  for (const x of [8, 11, 14]) p.line(x, 6, x + 1, 10, SKIN[0]);
-  p.line(6, 8, 17, 8, emi('#c2185b'));
-  // Gurte
-  for (const x of [4, 18]) {
-    p.rect(x, 4, 2, 9, DARK[3]);
-    p.set(x, 4, DARK[5]);
-  }
-  // Tropf
-  p.line(2, 0, 2, 7, GLASS[1]);
-  p.rect(1, 0, 3, 3, G1);
-  p.set(2, 1, G3);
-  return p;
-}
-
 export function laborSprites(): Record<string, Pix> {
   const s: Record<string, Pix> = {};
   for (let f = 0; f < 2; f++) {
@@ -478,6 +453,5 @@ export function laborSprites(): Record<string, Pix> {
   s.labbio = bioschild();
   s.labarm = arm();
   s.labfass = fass();
-  s.labkadaver = kadaver();
   return s;
 }

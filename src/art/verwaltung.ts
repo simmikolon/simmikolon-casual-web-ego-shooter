@@ -1,6 +1,6 @@
 // Turmsturm, Etage 3: die Kulisse des Achtzigerjahre-Büros – Türen aus Eiche und Mattglas, die Sicherheitstür mit
-// Kartenleser, die Schlüsselkarte, Bäume und Palmen für den Lichthof, beige Terminals und was sonst so herumsteht.
-import { Pix, ramp, emi, hex, type Col } from '../gfx/pix';
+// Kartenleser, die Schlüsselkarte, beige Terminals und was sonst so herumsteht. (Pflanzen: deko/turm.ts)
+import { Pix, ramp, emi, hex } from '../gfx/pix';
 import { mulberry32 } from '../core/util';
 import { write } from './tiles/turm';
 
@@ -9,10 +9,6 @@ const OAK = ramp('#2e190b', '#4f2d14', '#744620', '#98622f', '#b87e44', '#d59d61
 const STEEL = ramp('#10131a', '#1f242e', '#343b48', '#4e5868', '#717d8d', '#9da8b6');
 const PUTTY = ramp('#413c31', '#615a4a', '#857c67', '#a59b83', '#bdb39a', '#d5ccb4');
 const BRASS = ramp('#4a3412', '#7a5a22', '#a98538', '#d6b45c', '#f4dfa0');
-const LEAF = ramp('#0a2012', '#12381c', '#1c5428', '#2b7436', '#469a48', '#74bd62');
-const PALM = ramp('#10260f', '#1f4218', '#336322', '#4d8630', '#75aa48', '#a5cd6a');
-const BARK = ramp('#1e130b', '#3a2616', '#5a3e26', '#7c5a3a', '#9a7850');
-const TERRA = ramp('#4c1f10', '#7a3520', '#a34e30', '#c66e48');
 const PAPER = hex('#e9e4d4');
 const RED = hex('#a82a30');
 
@@ -147,146 +143,6 @@ function marker(frame: number): Pix {
     p.rect(2 + k, 4 + k + o, 3, 2, W);
     p.rect(11 - k, 4 + k + o, 3, 2, W);
   }
-  return p;
-}
-
-// ---------------------------------------------------------------- Bäume und Pflanzen
-
-/** Blätterwolke: ein schattierter Ballen, aus dessen Rand einzelne Blätter ragen. */
-function clump(p: Pix, rng: () => number, cx: number, cy: number, r: number, C: Col[]): void {
-  p.ball(cx, cy, r, r * 0.8, C, 0.6);
-  for (let k = 0; k < r * 9; k++) {
-    const a = rng() * 6.283,
-      d = r * (0.35 + rng() * 0.8);
-    const x = cx + Math.cos(a) * d,
-      y = cy + Math.sin(a) * d * 0.82;
-    // oben im Licht, unten im Schatten
-    const tone = Math.max(0, Math.min(5, Math.round(2.6 - ((y - cy) / r) * 2 + (rng() - 0.5) * 2)));
-    p.set(x, y, C[tone]);
-    p.set(x + 1, y, C[tone]);
-    if (rng() < 0.5) p.set(x, y + 1, C[Math.max(0, tone - 1)]);
-  }
-}
-
-/** Großer Ficus im Lichthof: gegabelter Stamm, eine lockere Krone in mehreren Etagen. */
-function ficusTree(seed: number): Pix {
-  const p = new Pix(72, 88);
-  const rng = mulberry32(seed);
-  const limb = (x0: number, y0: number, x1: number, y1: number, w0: number, w1: number): void => p.capsule(x0, y0, x1, y1, w0, w1, BARK, 0.5);
-  limb(36, 87, 35, 56, 3.4, 2.6);
-  limb(35, 58, 22, 36, 2.3, 1.2);
-  limb(35, 57, 50, 34, 2.3, 1.2);
-  limb(35, 58, 37, 24, 2, 1);
-  limb(27, 44, 13, 38, 1.2, 0.8);
-  limb(45, 43, 60, 40, 1.2, 0.8);
-  // hinten dunkel, vorn hell
-  const back = LEAF.slice(0, 4),
-    dark = [...back, LEAF[3], LEAF[3]];
-  for (const [x, y, r] of [
-    [36, 30, 17],
-    [18, 34, 11],
-    [54, 33, 11],
-    [36, 14, 12],
-  ]) clump(p, rng, x + (rng() - 0.5) * 3, y, r, dark);
-  for (const [x, y, r] of [
-    [12, 37, 8.5],
-    [60, 38, 8.5],
-    [24, 24, 10],
-    [48, 23, 10],
-    [36, 10, 8.5],
-    [29, 40, 7.5],
-    [45, 41, 7.5],
-    [36, 27, 9],
-  ]) clump(p, rng, x + (rng() - 0.5) * 3, y + (rng() - 0.5) * 2, r, LEAF);
-  p.outline(OUT);
-  return p;
-}
-
-/** Kentiapalme: schlanker geringelter Stamm, überhängende Wedel. */
-function palmTree(seed: number): Pix {
-  const p = new Pix(56, 80);
-  const rng = mulberry32(seed);
-  for (let y = 26; y < 80; y++) {
-    const x = 28 + Math.sin(y * 0.05) * 1.6,
-      w = 2 + (y - 26) * 0.022;
-    for (let i = -w; i <= w; i++) p.set(x + i, y, BARK[y % 4 === 0 ? 0 : i < -w * 0.3 ? 3 : i > w * 0.5 ? 1 : 2]);
-  }
-  const fronds: [number, number, number][] = [
-    [-25, 34, 1],
-    [25, 36, 1],
-    [-27, 21, 2],
-    [27, 22, 2],
-    [-20, 9, 3],
-    [20, 8, 3],
-    [-9, 1, 4],
-    [10, 2, 4],
-    [-14, 42, 1],
-    [15, 43, 1],
-  ];
-  for (const [dx, y1, tone] of fronds) {
-    // die Rippe als Bogen: erst hinauf, dann hängt sie über
-    const x0 = 28,
-      y0 = 25,
-      mx = 28 + dx * 0.55,
-      my = Math.min(y0, y1) - 7;
-    for (let k = 0; k <= 26; k++) {
-      const t = k / 26,
-        u = 1 - t;
-      const x = u * u * x0 + 2 * u * t * mx + t * t * (28 + dx),
-        y = u * u * y0 + 2 * u * t * my + t * t * y1;
-      p.set(x, y, PALM[Math.min(5, tone + 1)]);
-      const l = 7 * Math.sin(Math.PI * Math.min(1, t * 1.05 + 0.08));
-      if (k & 1) {
-        p.line(x, y, x + Math.sign(dx) * 2, y + l, PALM[Math.max(0, tone - (rng() < 0.4 ? 1 : 0))]);
-        p.line(x, y, x + Math.sign(dx) * 3, y - l * 0.35, PALM[Math.min(5, tone + (rng() < 0.4 ? 1 : 0))]);
-      }
-    }
-  }
-  p.outline(OUT);
-  return p;
-}
-
-/** Ficus im Terrakottatopf: steht in jedem zweiten Büro und bekommt zu viel Wasser. */
-function pottedFicus(): Pix {
-  const p = new Pix(32, 48);
-  const rng = mulberry32(6231);
-  p.capsule(16, 40, 15, 22, 1.3, 1, BARK);
-  p.capsule(15, 30, 21, 18, 0.9, 0.8, BARK);
-  for (const [x, y, r] of [
-    [16, 16, 9],
-    [9, 20, 6],
-    [23, 19, 6.5],
-    [16, 8, 6.5],
-    [12, 13, 5],
-    [21, 11, 5],
-  ]) clump(p, rng, x, y, r, LEAF);
-  for (let y = 38; y < 48; y++) {
-    const w = 7 - (y - 38) * 0.28;
-    for (let i = -w; i <= w; i++) p.set(16 + i, y, TERRA[i < -w * 0.4 ? 3 : i > w * 0.45 ? 0 : y < 40 ? 3 : 2]);
-  }
-  p.outline(OUT);
-  return p;
-}
-
-/** Farn: hängt buschig über den Rand. */
-function fern(): Pix {
-  const p = new Pix(28, 18);
-  const rng = mulberry32(6241);
-  for (let k = 0; k < 17; k++) {
-    const a = Math.PI * (0.04 + (k / 16) * 0.92),
-      l = 10 + rng() * 5;
-    const x1 = 14 - Math.cos(a) * l,
-      y1 = 13 - Math.sin(a) * l * 0.85 + Math.abs(Math.cos(a)) * 4;
-    const tone = 1 + Math.floor(rng() * 4);
-    p.line(14, 16, (14 + x1) / 2, (15 + y1) / 2 - 2, PALM[Math.max(0, tone - 1)]);
-    p.line((14 + x1) / 2, (15 + y1) / 2 - 2, x1, y1, PALM[tone]);
-    for (let j = 3; j < 9; j += 2) {
-      const t = j / 10;
-      p.set(14 + (x1 - 14) * t, 14 + (y1 - 14) * t + 1, PALM[tone]);
-      p.set(14 + (x1 - 14) * t, 14 + (y1 - 14) * t - 2, PALM[Math.min(5, tone + 1)]);
-    }
-  }
-  p.outline(OUT);
   return p;
 }
 
@@ -478,11 +334,6 @@ export function verwaltungSprites(): Record<string, Pix> {
     twkarte1: keyCard(1),
     twziel0: marker(0),
     twziel1: marker(1),
-    twbaum: ficusTree(6201),
-    twbaum2: ficusTree(6207),
-    twpalme: palmTree(6211),
-    twficus: pottedFicus(),
-    twfarn: fern(),
     twterm0: terminal(0, false),
     twterm1: terminal(1, false),
     twbern0: terminal(0, true),

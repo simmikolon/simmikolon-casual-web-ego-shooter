@@ -29,6 +29,7 @@ import { titleMenu } from './app/menus/title';
 import { Picture } from './app/picture';
 import { play } from './app/play';
 import { showArt } from './dev/art';
+import { allScenery } from './art/deko';
 import { simulate } from './dev/sim';
 import { dropGates, openWings, skipAhead, standAt } from './dev/switches';
 import { fillZoo } from './dev/zoo';
@@ -63,7 +64,7 @@ function boot(): void {
   // fliegt, füllt nur Lücken)
   const atlas = buildAtlas([{ ...buildSprites(), ...buildFont() }, { ...turmSprites(), ...slagSprites() }, klosterSprites(), kryptaSprites(), beinhausSprites(), portalSprites()], { ...goreSprites(), ...lettering() });
   if (params.get('debug') === 'art') {
-    showArt(canvas, tiles.list, atlas);
+    showArt(canvas, tiles.list, atlas, allScenery());
     return;
   }
   r.setTiles(tiles.data);

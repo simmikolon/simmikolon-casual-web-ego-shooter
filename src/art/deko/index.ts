@@ -8,9 +8,10 @@ import { hoelleDeko } from './hoelle';
 import { klammDeko } from './klamm';
 import { klosterDeko } from './kloster';
 import { kryptaDeko } from './krypta';
+import { turmDeko } from './turm';
 import { half, type Deko } from './werkzeug';
 
-const ALL: Deko = { ...klosterDeko, ...hoelleDeko, ...beinhausDeko, ...klammDeko, ...kryptaDeko, ...frostDeko };
+const ALL: Deko = { ...klosterDeko, ...hoelleDeko, ...beinhausDeko, ...klammDeko, ...kryptaDeko, ...frostDeko, ...turmDeko };
 const done = new Map<string, Pix>();
 
 const painted = (name: string): Pix => {

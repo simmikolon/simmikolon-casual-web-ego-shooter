@@ -1,7 +1,7 @@
 // Gewächs der Kulisse: das Astwerk alter Bäume, Farn- und Palmwedel, Blütenkerzen, Moosbärte. Klosterhof, Klamm und Turm nehmen es von hier.
 import { Pix, type Col } from '../../gfx/pix';
 import { mulberry32 } from '../../core/util';
-import { add, bark, Bildwerk, leaf, mix, mul, norm, TAU, type V3 } from './werkzeug';
+import { add, bark, Bildwerk, cloud, leaf, mix, mul, norm, TAU, type V3 } from './werkzeug';
 
 export interface Astwerk {
   seed: number;
@@ -102,9 +102,9 @@ export function astloch(p: Bildwerk, c: V3, r: number, R: Col[], dark: Col): voi
 
 /**
  * Ein Wedel: eine Rippe, die sich unter ihrem Gewicht biegt, daran Fiedern in zwei Reihen. a = Richtung am Ansatz, sag = so weit dreht
- * sie sich bis zur Spitze (Bogenmaß), fold = Winkel der Fiedern zur Rippe, k = Grundhelligkeit
+ * sie sich bis zur Spitze (Bogenmaß), fold = Winkel der Fiedern zur Rippe, hang = so stark zieht es die Fiedern nach unten, k = Grundhelligkeit
  */
-export function wedel(p: Pix, x: number, y: number, a: number, L: number, sag: number, o: { n: number; leaf: number; w: number; R: Col[]; k: number; fold?: number; stem?: Col[]; bare?: number; rip?: (i: number, side: number) => number }): void {
+export function wedel(p: Pix, x: number, y: number, a: number, L: number, sag: number, o: { n: number; leaf: number; w: number; R: Col[]; k: number; fold?: number; stem?: Col[]; bare?: number; rip?: (i: number, side: number) => number; hang?: number }): void {
   const steps = Math.ceil(L);
   let cx = x,
     cy = y;
@@ -125,7 +125,7 @@ export function wedel(p: Pix, x: number, y: number, a: number, L: number, sag: n
       const rip = o.rip?.(i, s) ?? 1;
       if (rip <= 0) continue;
       const fold = (o.fold ?? 1.05) * (1 - 0.45 * t);
-      const q = b + s * fold;
+      const q = o.hang ? Math.atan2(Math.sin(b + s * fold) + o.hang, Math.cos(b + s * fold)) : b + s * fold;
       // was nach unten hängt, liegt im Schatten
       const dark = Math.sin(q) > 0.2 ? -0.7 : 0.35;
       leaf(p, X, Y, q, o.leaf * shape * rip, o.w, o.R, o.k + dark, { curl: s * 0.2 + 0.3 * Math.cos(q), shape: (u) => Math.sin(Math.PI * Math.min(1, 0.12 + u * 0.88)) ** 0.7 });
@@ -136,5 +136,60 @@ export function wedel(p: Pix, x: number, y: number, a: number, L: number, sag: n
     const [X, Y] = pts[i];
     p.set(X, Y, S[Math.min(S.length - 1, Math.round(o.k + 1.3))]);
     if (i < steps * 0.55) p.set(X, Y + 1, S[Math.max(0, Math.round(o.k - 0.6))]);
+  }
+}
+
+/** Seerosenblatt von oben: rund mit einem Schnitt in Richtung cut, Adern strahlen aus und gabeln sich, der Rand ist aufgebogen; dry = welke Stellen */
+export function seeblatt(p: Pix, cx: number, cy: number, r: number, cut: number, k0: number, seed: number, R: Col[], dry?: Col[]): void {
+  for (let y = Math.floor(cy - r - 1); y <= cy + r + 1; y++) for (let x = Math.floor(cx - r - 1); x <= cx + r + 1; x++) {
+    const dx = x + 0.5 - cx,
+      dy = y + 0.5 - cy;
+    const d = Math.hypot(dx, dy),
+      a = Math.atan2(dy, dx) - cut;
+    const w = Math.atan2(Math.sin(a), Math.cos(a));
+    const edge = r * (0.95 + 0.05 * Math.sin(a * 7 + seed)) - (dry && cloud(x / 2.4, y / 2.4, seed) > 0.72 ? 1.4 : 0);
+    if (d > edge || (Math.abs(w) < 0.24 && d > r * 0.12)) continue;
+    const v = Math.abs((((w / TAU) * 13 + 40) % 1) - 0.5);
+    let q = k0 + (cloud(x / 4, y / 4, seed + 1) > 0.6 ? 0.7 : 0);
+    if (v < 0.07 + 0.3 / Math.max(3, d)) q += 1;
+    else if (d > r * 0.55 && Math.abs(v - 0.28) < 0.05) q += 0.8;
+    if (d > edge - 1.4) q = dx + dy < 0 ? 4 : 1;
+    if (Math.abs(w) < 0.34 && d > r * 0.12) q -= 1;
+    const brown = dry && cloud(x / 3, y / 3, seed + 2) > 0.8;
+    p.set(x, y, brown ? dry[1 + (q > 2 ? 1 : 0)] : R[Math.max(0, Math.min(5, Math.round(q)))]);
+  }
+}
+
+/** Seerosenblüte von oben: drei Kränze spitzer Blätter um ein gelbes Auge (s = 1: 22 Bildpunkte breit) */
+export function seebluete(p: Pix, x: number, y: number, s: number, P: Col[], eye: Col, dust: Col): void {
+  for (const [n, L, W, k, r] of [[9, 11, 3, 1, 0], [8, 8.6, 2.6, 2, 0.35], [6, 5.6, 2, 3, 0.1]]) for (let i = 0; i < n; i++) leaf(p, x, y, (i / n) * TAU + r, L * s, W * s, P, k, { rib: Math.max(0, k - 1) });
+  p.disc(x, y, 2 * s, 2 * s, eye);
+  for (let i = 0; i < 6; i++) p.set(x + Math.cos(i) * 1.8 * s, y + Math.sin(i) * 1.8 * s, dust);
+}
+
+/**
+ * Ein Laubbausch: Blatt über Blatt auf einer Kugel, oben links im Licht, unten im Dunkeln. L, W = Größe eines Blatts, k = Grundhelligkeit,
+ * dens = Blätter je Bildpunkt, hang = so stark hängen sie
+ */
+export function busch(p: Pix, cx: number, cy: number, r: number, R: Col[], seed: number, o: { L: number; W: number; k: number; dens?: number; flat?: number; hang?: number; bare?: boolean }): void {
+  const rng = mulberry32(seed);
+  const flat = o.flat ?? 0.9;
+  if (!o.bare) for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r); x <= cx + r; x++) {
+    const dx = (x + 0.5 - cx) / r,
+      dy = (y + 0.5 - cy) / (r * flat);
+    if (Math.hypot(dx, dy) < 0.78 + 0.2 * cloud(x / 4, y / 4, 0, seed)) p.set(x, y, R[dy + dx * 0.4 > -0.1 ? 0 : 1]);
+  }
+  const n = Math.round(r * r * flat * (o.dens ?? 0.13));
+  // von außen nach innen: was zum Betrachter zeigt, liegt obenauf
+  for (let i = n; i > 0; i--) {
+    const u = Math.sqrt(i / n) * 0.94,
+      a = i * 2.39996 + rng() * 0.5;
+    const nx = Math.cos(a) * u,
+      ny = Math.sin(a) * u,
+      nz = Math.sqrt(Math.max(0, 1 - u * u));
+    const light = -nx * 0.42 - ny * 0.78 + nz * 0.34;
+    // (es wächst durch seinen Ort hindurch, sonst bliebe die Mitte kahl)
+    const a1 = Math.atan2(ny + (o.hang ?? 0.55), nx + (rng() - 0.5) * 0.9);
+    leaf(p, cx + nx * r * 1.04 - Math.cos(a1) * o.L * 0.45, cy + ny * r * flat * 1.04 - Math.sin(a1) * o.L * 0.45, a1, o.L * (0.8 + rng() * 0.4), o.W, R, o.k + light * 1.9 + (rng() - 0.5) * 0.9, { curl: (rng() - 0.5) * 0.6 });
   }
 }

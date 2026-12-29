@@ -1,5 +1,5 @@
 // Turmsturm, Etage 4: die Kulisse des Forums – Türen, Kloschüsseln und Händetrockner, Fahnen und das Modell des Turms,
-// alles für Küche und Cafeteria, Jukebox und Fernseher, Flipchart und Projektor, und was hinter einer Bühne steht.
+// alles für Küche und Cafeteria, Jukebox und Fernseher, Flipchart und Projektor, und was hinter einer Bühne steht. (Pflanzen: deko/turm.ts)
 import { Pix, ramp, emi, hex, type Col } from '../gfx/pix';
 import { mulberry32 } from '../core/util';
 import { write } from './tiles/turm';
@@ -394,70 +394,6 @@ function banner(k: number): Pix {
   return p;
 }
 
-/** Hängende Ranken über dem Beckenrand. */
-function vine(seed: number): Pix {
-  const p = new Pix(40, 44);
-  const rng = mulberry32(seed);
-  for (let k = 0; k < 11; k++) {
-    let x = 3 + k * 3.4,
-      y = 0;
-    const len = 14 + rng() * 28;
-    while (y < len) {
-      p.set(x, y, LEAF[1]);
-      if (rng() < 0.6) {
-        const d = rng() < 0.5 ? -1 : 1;
-        p.rect(x + d, y, 2, 1, LEAF[3 + Math.floor(rng() * 3)]);
-        p.set(x + d * 2, y + 1, LEAF[2]);
-      }
-      x += (rng() - 0.5) * 0.9;
-      y++;
-    }
-  }
-  return p;
-}
-
-/** Seerosen: Blätter flach auf dem Wasser, eine Blüte. */
-function lily(): Pix {
-  const p = new Pix(32, 32);
-  for (const [x, y, r] of [
-    [9, 10, 6],
-    [22, 8, 5],
-    [18, 22, 7],
-    [6, 24, 4],
-  ]) {
-    p.disc(x, y, r, r, LEAF[2]);
-    p.disc(x, y, r - 1.2, r - 1.2, LEAF[4]);
-    p.tri(x, y, x + r + 1, y - 2, x + r + 1, y + 2, LEAF[2]);
-    p.line(x, y, x - r + 2, y, LEAF[5]);
-    for (let a = -2; a < 3; a++) for (let q = 0; q < r + 2; q++) if (Math.abs(a) <= q * 0.35) p.erase(x + q, y + a);
-  }
-  for (let k = 0; k < 8; k++) {
-    const a = (k / 8) * 6.283;
-    p.disc(10 + Math.cos(a) * 2.4, 9 + Math.sin(a) * 2.4, 1.4, 1.4, k & 1 ? PEACH[4] : hex('#ffe9ee'));
-  }
-  p.disc(10, 9, 1.4, 1.4, YELLOW[3]);
-  return p;
-}
-
-/** Hoher Strauß in einer Vase. */
-function bouquet(): Pix {
-  const p = new Pix(26, 34);
-  const rng = mulberry32(8301);
-  for (let k = 0; k < 16; k++) {
-    const x = 3 + rng() * 20,
-      y = 2 + rng() * 15;
-    p.line(13, 22, x, y, LEAF[2 + (k & 1)]);
-    if (k & 1) p.disc(x, y, 2.3, 2.3, [PEACH[3], hex('#f4e6ea'), BURG[4], ORANGE[3]][k % 4]);
-    p.set(x, y, k & 1 ? YELLOW[3] : LEAF[5]);
-  }
-  p.rect(9, 22, 8, 10, TURQ[2]);
-  p.rect(9, 22, 2, 10, TURQ[4]);
-  p.rect(15, 22, 2, 10, TURQ[1]);
-  p.rect(10, 21, 6, 1, TURQ[4]);
-  p.outline(OUT);
-  return p;
-}
-
 /** Kronleuchter aus Messingringen und Glaskugeln, zwei Meter breit. */
 function chandelier(): Pix {
   const p = new Pix(72, 52);
@@ -675,32 +611,6 @@ function crates(): Pix {
   box(2, 18, WALNUT.slice(1), [LEAF[4], LEAF[5], LEAF[3]]);
   box(13, 18, [TURQ[0], TURQ[2], TURQ[3]], [hex('#c8362a'), hex('#e0604a')]);
   box(7, 6, WALNUT.slice(1), [ORANGE[3], YELLOW[2], ORANGE[2]]);
-  p.outline(OUT);
-  return p;
-}
-
-/** Am Haken im Kühlraum: ein halbes Schwein oder ein paar Würste. */
-function meat(k: number): Pix {
-  const p = new Pix(20, 48);
-  p.rect(9, 0, 2, 7, INOX[4]);
-  p.line(10, 7, 13, 9, INOX[5]);
-  if (k) {
-    for (const [x, y, l] of [
-      [4, 10, 22],
-      [9, 9, 28],
-      [14, 10, 18],
-    ]) {
-      p.rect(x, y, 3, l, hex('#7c2a22'));
-      p.rect(x, y, 1, l, hex('#b45a48'));
-      for (let j = 6; j < l; j += 7) p.rect(x, y + j, 3, 1, hex('#e8d8b8'));
-    }
-  } else {
-    p.disc(10, 18, 5, 9, hex('#c0705e'));
-    p.disc(10, 31, 7, 12, hex('#b05848'));
-    p.disc(8, 30, 4, 10, hex('#d89a88'));
-    for (let y = 22; y < 40; y += 3) p.line(9, y, 15, y + 1, hex('#ecd8c4'));
-    p.disc(10, 9, 2, 2, hex('#e8d8c4'));
-  }
   p.outline(OUT);
   return p;
 }
@@ -1226,10 +1136,6 @@ export function forumSprites(): Record<string, Pix> {
     tw4staffelei: easel(),
     tw4banner0: banner(0),
     tw4banner1: banner(1),
-    tw4ranke0: vine(8311),
-    tw4ranke1: vine(8312),
-    tw4seerose: lily(),
-    tw4strauss: bouquet(),
     tw4luester: chandelier(),
     tw4karte: menu(),
     tw4neon: neon('KANTINE', '#ff6a5a', '#ffd8c8', 4),
@@ -1246,8 +1152,6 @@ export function forumSprites(): Record<string, Pix> {
     tw4muell: trash(),
     tw4haube: hood(),
     tw4kisten: crates(),
-    tw4fleisch0: meat(0),
-    tw4fleisch1: meat(1),
     tw4messer: knives(),
     tw4juke0: jukebox(0),
     tw4juke1: jukebox(1),

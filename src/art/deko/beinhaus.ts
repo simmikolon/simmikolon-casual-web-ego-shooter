@@ -617,6 +617,70 @@ function haufen(kind: number): Pix {
   return plate(p, 100, 48, { tilt: 8, ay: 44 });
 }
 
+/** Kesselrand von vorn: geschmiedetes Eisen mit Nieten, der Sud ist übergelaufen und festgebacken */
+function rand(p: Bildwerk, w: number, h: number, runs: number[][]): void {
+  const fe = iron(23, RUST, 0.34);
+  p.slab([0, h / 2 - 2, 0], [w, h / 2, 6], IRON, (t, q, up) => {
+    // der Bauch rundet sich weg: links Licht, rechts Schatten
+    t.l = 0.78 - ((q[0] + w) / (2 * w)) * 0.6 + (cloud(q[0] / 5, q[1] / 4, 0, 24) - 0.5) * 0.2;
+    return fe(t, q, up);
+  }, { group: 1 });
+  p.path([[-w, h - 2.6, 5], [0, h - 2.6, 9], [w, h - 2.6, 5]], [2.8, 2.8], IRON, (t, q, up) => ((t.l += 0.12 - ((q[0] + w) / (2 * w)) * 0.24), fe(t, q, up)), { group: 2, step: 9 });
+  for (let i = 0; i < Math.round(w / 9); i++) p.orb([-w + 5 + i * 18, h - 9, 6.4], [1.6, 1.6, 1.4], IRON, undefined, { group: 3 });
+  for (const [x, n] of runs) {
+    p.path([[x, h, 10], [x + 0.8, h - n * 0.5, 10], [x, h - n, 9]], [1.7, 1.2], BREW, () => BREW[1], { group: 4, step: 4 });
+    p.orb([x, h - n, 9.4], [2, 2.8, 2], BREW, (t) => BREW[t.x < 0 && t.y > 0 ? 3 : 1], { group: 4 });
+  }
+}
+/** Schaum: Blasen in drei Reihen, die mit f wachsen und platzen */
+function schaum(p: Bildwerk, w: number, y: number, r: number, f: number, seed: number): void {
+  const n = Math.round((w * 2) / (r * 1.15));
+  for (let lay = 0; lay < 3; lay++) for (let k = 0; k <= n; k++) {
+    const u = cloud(k * 1.7 + 0.5, lay * 3.1, 0, seed);
+    const q = r * (0.5 + 0.62 * Math.abs(Math.sin(k * 1.9 + lay * 1.3 + f * (Math.PI / 4) * (k & 1 ? 1 : -1))));
+    const x = -w + 2 + ((k + 0.5 * (lay & 1)) / (n + 0.5)) * (w * 2 - 4);
+    p.orb([x, y + (2 - lay) * r * 0.5 + u * 1.6, -8 + lay * 6], [q, q * 0.92, q], BREW, (t) => {
+      // eine Blase: dunkle Haut, heller Rand unten, ein Glanzpunkt
+      const e = Math.hypot(t.x, t.y) / q;
+      if (Math.hypot(t.x + q * 0.36, t.y - q * 0.4) < q * 0.24) return BREW[3];
+      return BREW[e > 0.8 ? (t.y > 0 && t.x < q * 0.3 ? 2 : 0) : e > 0.56 && t.y < 0 && t.x > 0 ? 2 : t.y > q * 0.1 - t.x * 0.5 ? 2 : 1];
+    }, { group: 10 + lay * 40 + k });
+  }
+}
+
+/** Der große Kessel: über dem Rand kocht es, daraus ragen ein Schädel und zwei Knochen */
+function kessel(f: number): Pix {
+  const p = new Bildwerk();
+  const B = new Gebein(p, BONE, 2.6, 181, { much: 0.5 });
+  const bob = f & 1 ? -1.6 : 0;
+  B.shaft([-34, 22, -9], [-61, 77, -9], 1.2);
+  B.shaft([31, 22, -9], [57, 71, -9], 1.2);
+  const m = rot(24, -12, 4),
+    s = 2.9;
+  B.schaedel(m, sub([-1, 69 + bob, 0], turn(m, [0, 10.7 * s, 0])), s, { gaps: [2, 5], hole: [3, 8, 2.4, 1.5] });
+  // der Sud läuft ihm aus den Augen
+  for (const [x, y, n] of [[-2, 47, 11], [12, 45, 8]]) p.path([[x, y + bob, 19], [x + 1, y - n * 0.6 + bob, 20], [x, y - n + bob, 19]], [1.4, 1.1], BREW, () => BREW[1], { group: 5, step: 3 });
+  schaum(p, 82, 25, 7.4, f, 25);
+  rand(p, 80, 25, [[-56, 16], [-18, 10], [28, 20], [60, 12]]);
+  const o = plate(p, 176, 88, { ay: 87 });
+  // Spritzer
+  for (let k = 0; k < 14; k++) {
+    const x = 20 + k * 10.4 + 4 * Math.sin(k * 5),
+      y = 46 - ((k * 11 + f * 7) % 26);
+    if (!o.has(x, y)) o.disc(x, y, 1.2, 1.2, BREW[k & 1 ? 2 : 1]);
+  }
+  return o;
+}
+/** ... und der kleine: darin steckt der Rührstock */
+function kochtopf(f: number): Pix {
+  const p = new Bildwerk();
+  p.path([[10, 12, -4], [17, 28, -4], [26, 43, -4]], [3.2, 3], OAK, bark(26, 3), { group: 5, step: 5 });
+  p.orb([26.4, 43.6, -4], [3.4, 3.2, 3.2], OAK, undefined, { group: 5 });
+  schaum(p, 38, 16, 5.4, f, 27);
+  rand(p, 38, 15, [[-20, 9], [9, 12]]);
+  return plate(p, 88, 52, { ay: 51 });
+}
+
 // ---------------------------------------------------------------- Schädel, die sich umdrehen
 
 /** doppelt so groß wie bisher, derselbe Körper wie in den Mauern (schaedel.ts), dazu Sprünge und Flecken, die mit ihm mitwandern */
@@ -657,6 +721,10 @@ export const beinhausDeko: Deko = {
     ['bh_baum' + k, () => baum(k)],
     ['bh_treiblicht' + k, () => treiblicht(k)],
     ['bh_bug' + k, () => bug(k)],
+  ])),
+  ...Object.fromEntries([0, 1, 2, 3].flatMap((k) => [
+    ['bh_kessel' + k, () => kessel(k)],
+    ['bh_topf' + k, () => kochtopf(k)],
   ])),
   bh_wirbel: wirbel,
   bh_haken0: () => haken(0),

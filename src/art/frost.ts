@@ -1,4 +1,4 @@
-// Kulisse der Frostwarte: was die Station zurückließ, was im Eis wächst – und was dort lebt.
+// Kulisse der Frostwarte: was die Station zurückließ und was im Eis wächst. Schneemann, Gräber, Rippen und Pinguine stehen in deko/frost.ts.
 // Wie alle Grafiken entsteht auch das hier aus Code.
 import { Pix, ramp, emi, hex, type Col } from '../gfx/pix';
 import { clamp, mulberry32 } from '../core/util';
@@ -10,11 +10,9 @@ const ICE = ramp('#0f2d4c', '#18476f', '#286896', '#4a93bf', '#8ecbe6', '#d6f2ff
 const WOOD = ramp('#1d1410', '#3a271c', '#5c3f2a', '#80603f', '#a8875c');
 const RED = ramp('#3a100e', '#611a14', '#8c281c', '#b53d28', '#d8623d', '#f09060');
 const STEEL = ramp('#0d0f1a', '#1f2738', '#3a4a63', '#6a82a0', '#a9c4d6', '#e6f6ff');
-const BONE = ramp('#2d2f3f', '#565a70', '#8a8fa3', '#bcc2cf', '#e6ebf2');
 const TENT = ramp('#4a1c08', '#7c300c', '#b24a12', '#de6f1e', '#f59a3c');
 const NAVY = ramp('#0a1326', '#132446', '#1d3a6a', '#2c5694');
 const COAL = hex('#0b0d14');
-const CARROT = hex('#f08a24');
 const WARM = emi('#ffd9a0');
 const WARM_LO = emi('#d9801c');
 const SIGNAL = emi('#ff9a2e');
@@ -167,41 +165,6 @@ function wegweiser(north: boolean): Pix {
 
 // ---------------------------------------------------------------- Lagerleben
 
-/** Den hat die Besatzung gebaut, als es noch etwas zu lachen gab. */
-function schneemann(): Pix {
-  const p = new Pix(26, 36);
-  p.ball(13, 27, 8.5, 8, SNOW, 0.6);
-  p.ball(13, 16, 6, 5.5, SNOW, 0.6);
-  p.ball(13, 8, 4.4, 4.2, SNOW, 0.6);
-  // Arme aus Zweigen
-  p.line(7, 15, 2, 10, WOOD[2]);
-  p.line(3, 11, 1, 12, WOOD[2]);
-  p.line(3, 11, 3, 8, WOOD[2]);
-  p.line(19, 15, 24, 12, WOOD[2]);
-  p.line(23, 12, 25, 10, WOOD[2]);
-  p.line(23, 12, 25, 14, WOOD[2]);
-  // Schal und Mütze der Station
-  p.rect(9, 11, 9, 2, RED[3]);
-  p.rect(9, 11, 9, 1, RED[4]);
-  p.rect(15, 13, 2, 5, RED[3]);
-  p.set(15, 18, RED[2]);
-  p.rect(9, 3, 9, 3, RED[3]);
-  p.rect(10, 1, 7, 2, RED[4]);
-  p.rect(9, 5, 9, 1, SNOW[4]);
-  p.rect(12, 0, 3, 1, SNOW[4]);
-  // Gesicht und Knöpfe aus Kohle
-  p.set(11, 8, COAL);
-  p.set(15, 8, COAL);
-  p.rect(13, 9, 4, 1, CARROT);
-  p.set(13, 10, CARROT);
-  for (const x of [10, 12, 14, 16]) p.set(x, x === 10 || x === 16 ? 11 : 12, COAL);
-  p.set(13, 15, COAL);
-  p.set(13, 18, COAL);
-  p.set(13, 23, COAL);
-  p.outline(OUT);
-  return p;
-}
-
 /** Nansenschlitten, beladen und verzurrt – niemand hat ihn mehr abgeholt. */
 function schlitten(): Pix {
   const p = new Pix(38, 20);
@@ -285,29 +248,6 @@ function zelt(): Pix {
   p.outline(OUT);
   for (let x = 0; x < 50; x++) p.set(x, 37, x % 4 === 2 ? SNOW[2] : SNOW[4]);
   for (let x = 3; x < 47; x++) if (x % 5 !== 0) p.set(x, 36, SNOW[4]);
-  return p;
-}
-
-/** Ein Grab im Eis: Kreuz aus zwei Skiern, daran Mütze und Schneebrille. */
-function grab(): Pix {
-  const p = new Pix(18, 28);
-  p.rect(8, 2, 2, 25, WOOD[3]);
-  p.rect(9, 2, 1, 25, WOOD[2]);
-  p.rect(2, 9, 14, 2, WOOD[3]);
-  p.rect(2, 10, 14, 1, WOOD[2]);
-  // Mütze über dem Kreuz, die Brille hängt daran
-  p.rect(6, 0, 6, 3, RED[3]);
-  p.rect(6, 0, 6, 1, RED[4]);
-  p.rect(5, 3, 8, 1, SNOW[4]);
-  p.rect(5, 12, 3, 2, COAL);
-  p.rect(10, 12, 3, 2, COAL);
-  p.set(6, 12, emi('#5fe6ff'));
-  p.set(11, 12, emi('#5fe6ff'));
-  p.set(8, 12, STEEL[2]);
-  p.set(9, 12, STEEL[2]);
-  dust(p, 12, 0.5, 8);
-  p.outline(OUT);
-  drift(p, 3, 5);
   return p;
 }
 
@@ -521,40 +461,6 @@ function stalag(seed: number): Pix {
   return p;
 }
 
-/** Rippenbogen eines Wals: ragt aus dem Schnee am Ufer, höher als ein Mann. */
-function rippen(): Pix {
-  const p = new Pix(64, 66);
-  for (const side of [-1, 1]) {
-    let px = 0,
-      py = 0;
-    for (let s = 0; s <= 26; s++) {
-      const t = s / 26;
-      const a = t * 1.48;
-      const x = 32 + side * (27 * Math.cos(a) - 2 * t),
-        y = 64 - 60 * Math.sin(a);
-      if (s > 0) p.capsule(px, py, x, y, 3.3 - 1.9 * t, 3.3 - 1.9 * t, BONE, 0.5);
-      px = x;
-      py = y;
-    }
-  }
-  // Risse und Flechten im alten Bein
-  const rng = mulberry32(44);
-  for (let i = 0; i < 40; i++) {
-    const x = Math.floor(rng() * 64),
-      y = Math.floor(rng() * 60);
-    if (p.has(x, y) && p.has(x + 1, y)) p.set(x, y, BONE[1]);
-  }
-  dust(p, 45, 0.55);
-  p.outline(OUT);
-  for (const cx of [4.5, 59.5]) {
-    for (let x = -5; x <= 5; x++) {
-      const top = 65 - Math.round(3.5 * Math.cos((x / 5) * 1.5));
-      for (let y = top; y < 66; y++) p.set(Math.round(cx + x), y, y === top ? SNOW[4] : SNOW[3]);
-    }
-  }
-  return p;
-}
-
 // ---------------------------------------------------------------- Schilder
 
 /** Blechschild mit Aufschrift. */
@@ -699,63 +605,6 @@ function auge(stage: number, blood: boolean): Pix {
   return p;
 }
 
-// ---------------------------------------------------------------- Pinguine
-
-/**
- * Adeliepinguin, von der Seite. pose: 0 = steht, 1/2 = watschelt, 3 = ruft (Kopf hoch, Flügel ab),
- * 4 = rutscht auf dem Bauch.
- */
-function pinguin(pose: number): Pix {
-  const black = ramp('#05070d', '#0f1422', '#1c2438', '#2e3a55');
-  const belly = [SNOW[2], SNOW[3], SNOW[4], SNOW[4]];
-  const beak = hex('#f08a24'),
-    foot = hex('#e0702a');
-  if (pose === 4) {
-    const p = new Pix(24, 12);
-    p.capsule(6, 6, 17, 6.5, 4.4, 3.6, black);
-    p.capsule(7, 8, 16, 8.5, 2.6, 2, belly);
-    p.ball(19, 5, 3, 2.8, black);
-    p.set(20, 4, SNOW[4]);
-    p.set(20, 5, COAL);
-    p.rect(22, 5, 2, 1, beak);
-    p.line(10, 4, 4, 2, black[1]);
-    p.rect(1, 6, 3, 1, foot);
-    p.rect(1, 8, 3, 1, foot);
-    p.outline(OUT);
-    return p;
-  }
-  const p = new Pix(16, 21);
-  const lean = pose === 1 ? -0.7 : pose === 2 ? 0.7 : 0;
-  const up = pose === 3 ? 1 : 0;
-  p.capsule(8 + lean, 8 - up, 8 - lean * 0.4, 15, 3.6, 4.6, black);
-  p.capsule(9 + lean * 0.6, 9 - up, 9, 15.5, 2.3, 3.4, belly);
-  p.ball(8.5 + lean, 4 - up, 3.2, 3.1, black);
-  // weißer Ring ums Auge, Schnabel
-  p.set(10 + Math.round(lean), 3 - up, SNOW[4]);
-  p.set(10 + Math.round(lean), 4 - up, COAL);
-  if (pose === 3) {
-    p.rect(12, 1, 1, 1, beak);
-    p.rect(11, 2, 2, 1, beak);
-    p.set(13, 0, beak);
-  } else p.rect(12 + Math.round(lean), 4, 2, 1, beak);
-  // Flügel: angelegt – oder abgespreizt, wenn er ruft
-  if (pose === 3) {
-    p.line(5, 9, 1, 6, black[2]);
-    p.line(5, 10, 1, 7, black[1]);
-    p.line(12, 9, 15, 6, black[2]);
-  } else {
-    p.line(5 + Math.round(lean), 9, 4, 14, black[2]);
-    p.line(6 + Math.round(lean), 9, 5, 14, black[1]);
-  }
-  // Füße: im Watschelgang abwechselnd vorn
-  const fa = pose === 1 ? 1 : 0,
-    fb = pose === 2 ? 1 : 0;
-  p.rect(5 + fa * 2, 19 - fa, 4, 1, foot);
-  p.rect(9 + fb * 2, 19 - fb, 4, 1, foot);
-  p.outline(OUT);
-  return p;
-}
-
 /** Abdruck einer Stiefelsohle im Schnee. */
 function tritt(): Pix {
   // quadratisch, weil Flecken am Boden Quadrate sind: der Abdruck steht in der Mitte, die Spitze oben
@@ -777,11 +626,9 @@ export function frostSprites(): Record<string, Pix> {
   }
   s.weiser_s = wegweiser(false);
   s.weiser_n = wegweiser(true);
-  s.schneemann = schneemann();
   s.schlitten = schlitten();
   s.ski = ski();
   s.zelt = zelt();
-  s.grab = grab();
   s.angel = angel();
   s.loch = loch();
   s.strahler = strahler();
@@ -795,7 +642,6 @@ export function frostSprites(): Record<string, Pix> {
   s.zapfen2 = zapfen(213, 22, 36);
   s.stalag0 = stalag(221);
   s.stalag1 = stalag(222);
-  s.rippen = rippen();
   s.schild_fw = plate('FROSTWARTE', hex('#ecf5ff'), hex('#132446'), hex('#b53d28'));
   s.schild_funk = plate('FUNK', hex('#ecf5ff'), hex('#132446'), hex('#6a82a0'), 2);
   s.schild_depot = plate('DEPOT', hex('#0b0d14'), hex('#e8b830'), hex('#0b0d14'), 2);
@@ -808,7 +654,6 @@ export function frostSprites(): Record<string, Pix> {
     s['auge' + k] = auge(k, false);
     s[`auge${k}r`] = auge(k, true);
   }
-  for (let k = 0; k < 5; k++) s['ping' + k] = pinguin(k);
   s.tritt = tritt();
   return s;
 }
