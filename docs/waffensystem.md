@@ -110,7 +110,7 @@ Spreng und Brand treffen Gruppen, darum steht bei ihnen hier weniger.
 | Schaden je Minute, schwach und stark | 50, 14 | 38, 17 |
 
 (65 bis 84 Partien je Wert mit dem Relikt, 40 bis 61 mit dem alten Arsenal; der Autopilot wählt Kerne und Segen blind. Auf Templer bezwingt der
-starke Schütze den Klosterhof in 93 von 100 Partien, mit dem alten Arsenal in 60 von 60.)
+starke Schütze den Klosterhof in 97 von 100 Partien, mit dem alten Arsenal in 60 von 60.)
 
 ## 2 Wie es dazu kam
 
