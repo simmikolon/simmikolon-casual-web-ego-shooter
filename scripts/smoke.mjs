@@ -44,6 +44,7 @@ const filter = args.filter((a) => !a.startsWith('--'));
 const ARENAS = ['gruft', 'krypta', 'beinhaus', 'totenuhr', 'sturmfeste', 'frostwarte', 'hoelle', 'labor', 'klamm'];
 /** was in der jeweiligen Arena zusätzlich gleich losgehen soll */
 const EVENTS = {
+  totenuhr: '&finsternis',
   sturmfeste: '&front',
   frostwarte: '&whiteout',
   hoelle: '&funkensturm',

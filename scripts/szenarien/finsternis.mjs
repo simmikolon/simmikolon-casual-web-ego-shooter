@@ -6,9 +6,10 @@ import { bis, gilt, halten, lage, LADEN, ruhe, trupp } from './lib/trupp.mjs';
 const E = 'g.watch.eclipse',
   P = 'g.watch.pendulum';
 const W = ['hp', 'dead', 'kills', 'score', 'watch.eclipse.phase', 'watch.eclipse.at', 'watch.eclipse.cover', 'watch.eclipse.dueIn', 'watch.eclipse.left', 'watch.eclipse.reached', 'watch.pendulum.hits', 'watch.pendulum.kills', 'enemies.length', 'pickups.length', 'notes.last'];
-const START = ['frames', 20, 20];
+const START = ['frames', 4, 4];
 const BILD = [['frames', 2, 1], ['shot']];
-const url = '?arena=totenuhr';
+/** (ohne Titelbild davor: so zeigen die Fotos das Spiel) */
+const url = '?arena=totenuhr&zoo=leer';
 const tu = (js) => ['eval', `(g, h) => { ${js} return 1; }`];
 /** der Schatten kommt: nach zwei Sekunden ist es finster, der Kristall liegt dann an diesem Altar */
 const schatten = (nr) => tu(`g.hp = g.maxHp = 1e6; ${E}.start(2, ${nr});`);
@@ -23,7 +24,7 @@ export default [
     url,
     watch: W,
     steps: [
-      START, ['eval', ruhe], schatten(nr), ['update', 60, 10], ...BILD, ['eval', bis(`${E}.phase === 2 && ${E}.at === ${nr}`, 120)], ['frames', 40, 10], ['shot'],
+      START, ['eval', ruhe], schatten(nr), ['update', 60, 10], ...BILD, ['eval', bis(`${E}.phase === 2 && ${E}.at === ${nr}`, 120)], ['update', 40, 10], ...BILD,
       amKristall, ['eval', trupp([['grunt', 4], ['grunt', 4, 1], ['brute', 5, 2], ['imp', 4, 3], ['spitter', 6, 4], ['skull', 5, 5], ['grunt', 6, 5.5], ['revenant', 5, 0.5]])],
       ['eval', bis(`${E}.phase === 0`, 30)], ['eval', gilt(`${E}.reached === 1 && g.rules.altar.x === ${E}.altar.x`)], ...BILD, ['update', 90, 10],
       ['eval', gilt('g.enemies.some((e) => e.daze > 0 || e.reel > 0 || e.state === 6 || e.proof > 0)', lage().replace('(g) => ', ''))], ['update', 300, 30], ['eval', lage()],
@@ -33,7 +34,7 @@ export default [
     name: 'finsternis: zu spät',
     url,
     watch: W,
-    steps: [START, ['eval', ruhe], schatten(2), ['eval', bis(`${E}.phase === 2`, 150)], ['frames', 60, 20], ['shot'], ['eval', bis(`${E}.phase === 0`, 1600)], ['eval', gilt(`${E}.reached === 0 && ${E}.at === 2`)], ['update', 120, 20], ['eval', gilt(`${E}.cover < 0.02`)]],
+    steps: [START, ['eval', ruhe], schatten(2), ['eval', bis(`${E}.phase === 2`, 150)], ['update', 60, 20], ...BILD, ['eval', bis(`${E}.phase === 0`, 1600)], ['eval', gilt(`${E}.reached === 0 && ${E}.at === 2`)], ['update', 120, 20], ['eval', gilt(`${E}.cover < 0.02`)]],
   },
   {
     name: 'finsternis: die Welle endet, ehe und während es finster ist',
@@ -53,7 +54,7 @@ export default [
       ['eval', bis(`${E}.phase === 2`, 300)], ['update', 60, 10], amKristall, ['eval', bis(`${E}.reached === 1`, 30)], ['update', 120, 10], ['eval', gilt('g.boss.hp < 5000', 'Math.round(g.boss.hp)')],
     ],
   },
-  { name: 'finsternis: in der Welle kommt sie von selbst', url: url + '&welle=2', watch: W, steps: [START, tu('g.hp = g.maxHp = 1e6;'), ['eval', bis(`${E}.phase === 1`, 2400)], ['update', 400, 20], ...BILD] },
+  { name: 'finsternis: in der Welle kommt sie von selbst', url: '?arena=totenuhr&bot&welle=2', watch: W, steps: [START, tu('g.hp = g.maxHp = 1e6;'), ['eval', bis(`${E}.phase === 1`, 2400)], ['update', 400, 20], ...BILD] },
   {
     name: 'beil: trifft, wer stehen bleibt',
     url,

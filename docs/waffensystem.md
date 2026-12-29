@@ -1,7 +1,7 @@
 # Eine Waffe, die mit dem Spieler wächst (Plan)
 
 Stand: Aussehen und Kerne der Spielprobe im Klosterhof passen. Auf Wunsch des Nutzers hängen die Stufen jetzt am Rausch, und jede Quelle hat genau
-eine Aufgabe; das wartet auf die nächste Partie. Die übrigen Arenen führen noch das alte Arsenal (MG, Uzis, Sonderwaffen). Adler, Keiler und
+eine Aufgabe; das wartet auf die nächste Partie. Auch die Totenuhr (Arena 4) führt es schon. Die übrigen Arenen führen noch das alte Arsenal (MG, Uzis, Sonderwaffen). Adler, Keiler und
 Wespe gehören dem Turm; mit den Arenen haben sie nichts mehr zu tun.
 
 **In einem Satz:** Man hat eine einzige Waffe, das Relikt, und jede Entscheidung im Spiel sieht man ihr an.

@@ -172,15 +172,16 @@ export class Eclipse {
     this.burst(al, ECLIPSE);
     this.flown = 0;
     g.sfx.play(klang.eclipse);
-    g.notes.stage('FINSTERNIS', 2.4, { look: 'glow', col: ECLIPSE, sub: 'LAUF ' + al.to, subCol: ECLIPSE, slight: true });
+    // (wohin man soll, steht gleich darüber in der Statuszeile)
+    g.notes.stage('FINSTERNIS', 2.4, { look: 'glow', col: ECLIPSE, slight: true });
     g.shake = Math.max(g.shake, 0.35);
   }
 
-  private burst(al: AltarDef, col: RGB): void {
+  private burst(al: AltarDef, col: RGB, bright = 1, ring = true): void {
     const { g } = this;
     g.parts.burst(al.x, al.y + 1.3, al.z, 26, col, 4.2, 0.9, 0.055, 2.5);
-    g.flashes.push({ x: al.x, y: al.y + 1.3, z: al.z, radius: 9, col, t: 0, life: 0.6, ball: 0.8 });
-    g.rings.push({ x: al.x, z: al.z, radius: 4, col, t: 0, life: 0.6, glow: 0.5 });
+    g.flashes.push({ x: al.x, y: al.y + 1.3, z: al.z, radius: 9, col: mix3([0, 0, 0], col, bright), t: 0, life: 0.6, ball: 0.8 * bright });
+    if (ring) g.rings.push({ x: al.x, z: al.z, radius: 4, col, t: 0, life: 0.6, glow: 0.5 });
   }
 
   /** Es wird hell. won: der Spieler steht am Kristall */
@@ -193,11 +194,12 @@ export class Eclipse {
     if (!won) return;
     this.reached++;
     const al = this.altar!;
-    this.burst(al, ECLIPSE);
+    // (nicht zu grell – man steht dicht davor –, und der Ring am Boden kommt gleich aus spread())
+    this.burst(al, ECLIPSE, 0.3, false);
     this.ring = 0;
     this.left0 = RING_MAX;
     this.met.clear();
-    g.screenFlash = Math.max(g.screenFlash, 0.4);
+    g.screenFlash = Math.max(g.screenFlash, 0.2);
     g.shake = Math.max(g.shake, 0.5);
     g.iframes = Math.max(g.iframes, 0.6);
     const bonus = 150 * g.wave;
@@ -294,7 +296,7 @@ export class Eclipse {
     }
     if (this.ring >= 0) {
       const al = this.altar!;
-      const k = 3 * (1 - this.ring / RING_R);
+      const k = 1.5 * (1 - this.ring / RING_R);
       L.add(al.x, al.y + 2, al.z, RING_R + 4, ECLIPSE[0] * k, ECLIPSE[1] * k, ECLIPSE[2] * k);
     }
   }
@@ -304,9 +306,9 @@ export class Eclipse {
       const al = this.altar!;
       const k = 1 - this.ring / RING_R;
       for (const [d, a] of [
-        [0, 0.9],
-        [0.35, 0.5],
-        [0.8, 0.25],
+        [0, 0.42],
+        [0.35, 0.22],
+        [0.8, 0.1],
       ])
         if (this.ring > d) r.add.ring(al.x, al.y + 0.08, al.z, this.ring - d, ECLIPSE[0], ECLIPSE[1], ECLIPSE[2], a * k);
     }

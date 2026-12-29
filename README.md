@@ -27,10 +27,10 @@ gesperrt, steht statt „Spiel starten“ das Schloss.
 | `W` `A` `S` `D` | laufen |
 | Maus | zielen (nur links/rechts, wie bei Doom) |
 | Linksklick halten (oder `J`) | feuern |
-| Rechtsklick (oder Leertaste) | Entladung – ab Feuerrate x3 (im Klosterhof ab `GLÜHEND!`) |
+| Rechtsklick (oder Leertaste) | Entladung – ab Feuerrate x3 (mit dem Relikt ab `GLÜHEND!`) |
 | `Shift` (oder mittlere Maustaste, `L`) | Schub: ein Satz in Laufrichtung, der rammt, was im Weg steht |
-| `Tab` (oder `R`, `X`, Mausrad) | Sonderwaffe schultern bzw. wieder ziehen (nicht im Klosterhof) |
-| `R` | im Klosterhof: nachladen |
+| `Tab` (oder `R`, `X`, Mausrad) | Sonderwaffe schultern bzw. wieder ziehen (nicht mit dem Relikt) |
+| `R` | mit dem Relikt (Klosterhof, Totenuhr): nachladen |
 | `1` `2` `3` / Maus + Klick | Segen wählen |
 | `P` / `Esc` | Pause |
 | `A` `D` / `←` `→` / Klick auf `<` `>` | Arena wählen (im Titel und nach dem Tod); im Turmsturm die Etage, auf der man beginnt |
@@ -101,7 +101,7 @@ Leben und der Rausch kühlt langsamer ab, beim Märtyrer ist es umgekehrt.
 **Der Kniff:** Die MG schießt anfangs langsam. Jeder Kill füllt die
 Feuerraten-Leiste (x1 bis x6) – wer am Stück tötet, feuert immer schneller.
 Ohne Kills kühlt sie wieder ab – aber nur, solange ein Gegner in Sicht ist
-(freie Sicht, bis 20 Schritt): Gibt es nichts zu schießen, hält sich der Rausch (nur [das Relikt](#das-relikt-probe-im-klosterhof) erkaltet auch dann).
+(freie Sicht, bis 20 Schritt): Gibt es nichts zu schießen, hält sich der Rausch (nur [das Relikt](#das-relikt-probe-im-klosterhof-und-in-der-totenuhr) erkaltet auch dann).
 Auch jeder Treffer auf den Fürsten heizt ein wenig.
 
 **Beute:** Die Brut lässt Herzen fallen (öfter, wenn es eng wird) und
@@ -130,8 +130,8 @@ holt, wählt wie nach einem Fürsten einen von dreien. So kommt man auch
 zwischen den Blutmonden zu Segen. Jeder weitere kostet mehr, und auf den
 härteren Stufen ist die Schale von vornherein tiefer.
 
-*Der Klosterhof ist zur Probe schon anders bewaffnet, siehe [Das Relikt](#das-relikt-probe-im-klosterhof). Was hier über MG, Uzis,
-Rotglut und Sonderwaffen steht, gilt für die acht anderen Arenen.*
+*Klosterhof und Totenuhr sind zur Probe schon anders bewaffnet, siehe [Das Relikt](#das-relikt-probe-im-klosterhof-und-in-der-totenuhr). Was hier über MG, Uzis,
+Rotglut und Sonderwaffen steht, gilt für die sieben anderen Arenen.*
 
 **Die Waffe wächst mit:** Mit dem Rausch steigt nicht nur die Feuerrate.
 
@@ -311,7 +311,7 @@ Jede Arena hat ihren eigenen:
 | Gruftfürst | Klosterhof | aschviolette Haut, Mantel aus Kirchenpurpur, Stierhörner |
 | Aschefürst | Glutkrypta | verkohlt, in den Rissen glimmt es; Widderhörner |
 | Gebeinfürst | Beinhaus | trägt die Knochen außen, auf jeder Schulter einen Schädel, der sich in ihm verbissen hat |
-| Flutfürst | Stufenstadt | ertrunken und wieder aufgetaucht: Hörner aus Koralle, Seepocken, ein Tau um den Leib und vor der Stirn ein Licht wie ein Tiefseefisch |
+| Stundenfürst | Totenuhr | nachtblau und vergoldet: Hörner aus Mondstein um eine schwarze Sonne, Rabenfedern um den Hals, Zahnräder in den Schultern. Das Gesicht auf seinem Bauch ist ein Zifferblatt, die Zeiger hat man ihm durch die Nase genagelt |
 | Sturmfürst | Sturmfeste | Hörner wie zwei Blitze, Fangstangen auf den Schultern; zaubert er, springt der Funke über |
 | Frostfürst | Frostwarte | weißes Fell, ein Geweih aus Eis, der Bart gefroren |
 | Höllenfürst | Hölle | rot und der massigste von allen; statt des Mantels hat er Schwingen, statt des Haars eine Mähne aus Feuer |
@@ -399,9 +399,9 @@ diese eine Welle und steht so lange neben der Wellenanzeige. Auf Welle 12,
 | Kernregen (ab Welle 6) | die Brut lässt Munitionskerne fallen |
 | Gezeichnete (ab Welle 6) | jedes dritte Monster trägt ein Mal |
 
-### Das Relikt (Probe im Klosterhof)
+### Das Relikt (Probe im Klosterhof und in der Totenuhr)
 
-Im Klosterhof trägt man statt MG, Uzis und Sonderwaffen eine einzige, eigene Waffe, die mit einem wächst. Überzeugt das, bekommen
+Im Klosterhof und in der Totenuhr trägt man statt MG, Uzis und Sonderwaffen eine einzige, eigene Waffe, die mit einem wächst. Überzeugt das, bekommen
 es alle Arenen; Plan und Zahlen stehen in [`docs/waffensystem.md`](docs/waffensystem.md). Zum Vergleichen schalten `?waffen=neu` und
 `?waffen=alt` in jeder Arena um.
 
@@ -472,7 +472,7 @@ in die nächste Welle mit.
 | Pause | 30 Sekunden, nach einem Fürsten 45. Der Countdown steht oben |
 | Ende | nach der letzten Welle statt der Pause: die Arena ist bezwungen, am Altar öffnet sich das Tor |
 
-**In der Pause** ist Ruhe: kein Unwetter, keine Abriegelung, keine Flut. Rausch,
+**In der Pause** ist Ruhe: kein Unwetter, keine Abriegelung, keine Finsternis. Rausch,
 Kern und Kraftgaben halten sich (nur das Relikt erkaltet), und Beute verfällt nicht. Wer nicht warten mag,
 bleibt drei Sekunden am Altar stehen und ruft die nächste Welle – für jede
 Sekunde, auf die man verzichtet, gibt es Punkte.
@@ -597,7 +597,7 @@ Monster: Ghul (Nahkampf, siehe unten), Irrlicht (schneller Schädelschwarm, sieh
 unten), Speier (Fernkampf, siehe unten), Blähling (explodiert – reißt andere mit, siehe unten),
 Koloss (dicker Brocken, siehe unten)
 und der Fürst (im Klosterhof der Gruftfürst, in der Krypta der Aschefürst, im
-Beinhaus der Gebeinfürst, in der Stufenstadt der Flutfürst, in der Sturmfeste
+Beinhaus der Gebeinfürst, in der Totenuhr der Stundenfürst, in der Sturmfeste
 der Sturmfürst, in der Frostwarte der Frostfürst, in der Hölle der
 Höllenfürst, im Tech-Labor der Maschinenfürst). Dazu kommt mit
 den Wellen die übrige Brut der Gruft – jede Art verlangt eine eigene Antwort:
@@ -1220,8 +1220,8 @@ zersprengt ist die Rotte erst, wenn auch der Haufen zerschlagen ist.
 | Der Klosterhof | von Anfang an offen |
 | Die Glutkrypta | Welle 8 im Klosterhof schaffen |
 | Das Beinhaus | Welle 8 in der Glutkrypta schaffen |
-| Die Stufenstadt | Welle 8 im Beinhaus schaffen |
-| Die Sturmfeste | Welle 8 in der Stufenstadt schaffen |
+| Die Totenuhr | Welle 8 im Beinhaus schaffen |
+| Die Sturmfeste | Welle 8 in der Totenuhr schaffen |
 | Die Frostwarte | Welle 8 in der Sturmfeste schaffen |
 | Die Hölle | Welle 8 in der Frostwarte schaffen |
 | Das Tech-Labor | Welle 8 in der Hölle schaffen |
@@ -1336,39 +1336,45 @@ unter freiem Himmel der Chor mit Knochenorgel und Leuchter. Ringsum hat jede Kam
 - **Der Gebeinfürst** gebietet über die Gitter: jedes Mal, wenn er Irrlichter
   ruft, wechseln sie außer der Reihe – mit kürzerer Vorwarnung.
 
-**Die Stufenstadt:** Eine weitläufige, helle Arena (52 x 47 Felder) – eine
-Stadt am Hang unter einem großen weißen Mond, auf drei Ebenen. Oben im Norden
-die Terrasse mit dem Wasserfall und seinem Becken; über ein Wehr stürzt das
-Wasser auf den Marktplatz hinab, fließt um die Altarinsel und weiter durch die
-Gracht der Unterstadt zum Abfluss. Zwei Freitreppen führen vom Platz auf die
-Terrasse, Stufen in die erhöhten Laubengänge im Westen und Osten. Dahinter,
-zwischen den Fachwerkhäusern, liegt ein verzweigtes Netz finsterer Gassen mit
-Torbögen, Hinterhöfen und eigenen Treppen – dort leuchten nur Fenster und
-vereinzelte Fackeln.
+**Die Totenuhr:** Ein Dom für die Zeit, und sein Uhrwerk läuft mit Menschen. Es ist die letzte Nacht im Herbst,
+alles nachtblau und golden, und über den Turm beugt sich der Tod. Die Arena ist größer als das Beinhaus
+(66 x 63 Felder), verwinkelt und auf vier Höhen gebaut. Vier Haupträume messen die Zeit, jeder auf seine Weise, und
+jeder hat seinen eigenen Altar:
 
-- Treppen läuft man einfach hinauf. Kanten sind zu hoch zum Steigen, aber
-  hinunter geht es überall: von der Terrasse, aus dem Laubengang, von der
-  Insel. Der Sprung nimmt eine halbe Etage mit – vom Platz in den Laubengang
-  oder übers Wasser auf die Altarinsel.
-- Gezielt wird weiter nur seitlich: die Höhe findet der Schuss von selbst,
-  solange kein Gelände dazwischenliegt. Wer hinter der Terrassenkante steht,
-  ist von unten gedeckt – das gilt für beide Seiten.
-- Ghule, Blählinge und Kolosse müssen die Treppen nehmen und schlagen nur zu,
-  wenn sie auf derselben Höhe stehen. Speier spucken hinauf und hinab,
-  Irrlichter fliegen über alles hinweg; von beiden gibt es hier etwas mehr.
-  Unken speien ihre Galle auf die Terrasse hinauf und von ihr herab, der
-  Häscher springt eine halbe Etage hoch – und jede Kante hinunter.
-- Wasser bremst: den Spieler auf gut drei Viertel seines Tempos, Läufer auf
-  60 %, Flieger gar nicht. Becken und Kanal sind also Abkürzung und Falle
-  zugleich – am besten lockt man die Brut hinein.
-- **Der Flutfürst** lässt statt des Fluchrings das Wasser steigen. Drei
-  Sekunden Vorwarnung (`DIE FLUT STEIGT IN 3`, das Pflaster beginnt zu
-  schimmern), dann stehen Marktplatz und Unterstadt für ein paar Sekunden
-  unter verfluchtem Wasser: wer darin steht, verliert rund 10 Leben pro
-  Sekunde und watet nur noch. Trocken bleiben Terrasse, Laubengänge, die
-  Gassen im Westen und Osten, die Altarinsel, der erhöhte Hinterhof der
-  Unterstadt und die oberen Stufen jeder Treppe. Im Sprung ist man über der
-  Flut; fällt der Fürst, läuft sie sofort ab.
+| Raum | Höhe | Zeichen | |
+| --- | --- | --- | --- |
+| Uhrhof (Mitte) | unten | Sonne | das Zifferblatt liegt im Pflaster, dahinter steht der Turm mit der großen Uhr. Man beginnt oben auf dem Altan |
+| Pendelhaus (Westen) | Mitte | Pendel | ein Beil, so breit wie ein Tor, schwingt durch eine Rinne voll Blut |
+| Sternwarte (Osten) | Mitte | Stern | eine offene Kuppel über poliertem Marmor, darin kreisen Köpfe um ein Auge |
+| Stundengarten (Nordwesten) | oben | Blatt | Galgenbäume, Hecken, Gräber und ein Teich, in dem noch welche treiben |
+
+Dazwischen liegen das Uhrwerk im Turm, das Uhrenkabinett, die Gassen der Uhrmacher, die Glockenhalle und die Sandkammer.
+Über jeder Tür steht das Zeichen des Raums, zu dem sie führt.
+
+- **Der Kristall wandert.** Einmal in jeder Welle schiebt sich ein Schatten vor den Mond. Gut fünf Sekunden läutet die Glocke
+  (`FINSTERNIS IN 5 - DER KRISTALL ZIEHT INS PENDELHAUS`), dann erlöschen alle Lichter, und der Kristall steht an einem
+  anderen der vier Altäre. Über ihm steht ein Lichtstrahl, Totenlichter laufen einem voraus und weisen den Weg.
+- **Wer ihn erreicht, bringt das Licht zurück.** Je nach Weg hat man dafür 12 bis 24 Sekunden. Das Licht wirft die Brut ringsum ins
+  Taumeln, trifft den Fürsten und bringt Punkte, Herzen und Munition. Wer es nicht schafft, steht so lange im Finstern, nur mit
+  der Taschenlampe. Der Kristall bleibt, wo er ist: Dort warten jetzt auch Kern, Segen und Ruf, und nach der letzten Welle das Tor.
+- **Das Beil** schwingt im Takt der Uhr durch das Pendelhaus, immer in seiner Rinne, und schneidet, wer darin steht. Es kostet
+  18 Leben und wirft einen zur Seite; im Schub ist man hindurch. Die Brut kennt es nicht: Lockt man sie hinein, bleibt wenig übrig, und auch
+  der Fürst spürt es.
+- **Die Uhr am Turm geht richtig.** Ihr Stundenzeiger steht auf der Welle, der Minutenzeiger zeigt, wie viel von ihr gefallen ist, und das
+  Auge in ihrer Mitte sieht einen an. Zu jeder Welle schlägt die Glocke, und der Tod wirft einen vom Turm, bis unter dem
+  Zifferblatt alle zwölf Stricke voll sind.
+- **Mit den Stunden schlägt das Wetter um:** Erst kriecht Nebel in den Hof, dann regnet es, in Welle 7 und 8 steht ein Gewitter über
+  dem Turm, danach reißt ein Sturm das Laub von den Bäumen, und zur zwölften ist es klar und still. Weh tut nichts davon.
+- In der Glockenhalle läuft flüssiges Gold aus der Wand um eine gestürzte Glocke. Es verbrennt wie die Glut in der Krypta; der
+  Teich im Garten bremst.
+- Treppen läuft man einfach hinauf. Kanten sind zu hoch zum Steigen, aber hinunter geht es überall: vom Altan in den Hof,
+  aus den Gassen in den Gang. Wer hinter einer Kante oben steht, ist von unten gedeckt – das gilt für beide Seiten.
+- Ghule, Blählinge und Kolosse müssen die Treppen nehmen und schlagen nur zu, wenn sie auf derselben Höhe stehen. Speier spucken
+  hinauf und hinab, Irrlichter fliegen über alles hinweg. Schemen und Wiedergänger gibt es hier etwas mehr.
+- Es spiegelt, was nass oder poliert ist: die Pfützen im Hof, das Blut in der Rinne, der Marmor der Sternwarte, der Teich und die Lachen
+  in den Gassen.
+- **Der Stundenfürst** ruft statt des Fluchrings die Finsternis, mit weniger Vorwarnung. Währt sie noch, bleibt es beim Ring.
+- Wie im Klosterhof trägt man [das Relikt](#das-relikt-probe-im-klosterhof-und-in-der-totenuhr).
 
 **Die Sturmfeste:** Eine weite Arena (60 x 51 Felder) – eine verfallene Festung
 auf der Klippe, über die ein Gewitter zieht. Drei Stufen den Fels hinauf: unten
@@ -1728,7 +1734,7 @@ sind es hier mehr (erst drei, dann fünf, zuletzt sechs zugleich unten).
   Viertelminute, ehe er sich zurückzieht. Nur die Hitze hält ihn fern: an
   Glutgraben, Rinne, Esse und Aschehof bleibt die Sicht frei – dort kämpft es
   sich so lange am besten.
-- Wasser bremst, Glut verbrennt (wie in Stufenstadt und Glutkrypta); über Bach
+- Wasser bremst: den Spieler auf gut drei Viertel seines Tempos, Läufer auf 60 %, Flieger gar nicht. Glut verbrennt wie in der Glutkrypta. Über Bach
   und Rinne führen Stege, und der Sprung trägt hinüber.
 - Hier gibt es mehr Schemen, Irrlichter, Häscher und Blutschwingen – was
   durch Mauern schwebt, fliegt oder springt, kommt in dem Gewinkel am besten
@@ -2137,16 +2143,16 @@ Worüber man stolpert:
 5. **„gleich“ heißt nur, dass beide Stände dasselbe tun** – auch wenn das Szenario an seinem Zweck
    vorbeiläuft. Neue Szenarien einmal mit `--zeigen` ansehen und die Gegenprobe machen: einen Wert ändern
    oder zwei Schritte vertauschen, der Lauf muss ANDERS melden.
-6. **Umbenannte Felder** in den Szenarien vorn ergänzen, die alten stehen lassen (`'flood.phase|floodPhase'`),
+6. **Umbenannte Felder** in den Szenarien vorn ergänzen, die alten stehen lassen (`'lord.kills|bossKills'`),
    dann laufen sie gegen alte wie neue Stände. Gibt es einen Pfad in `watch` nicht, steht auf beiden Seiten
    `undefined`, und die Messung sagt nichts.
 7. **Alte Rümpfe gegen neue vergleichen** (aus git, mit den Umbenennungen, per Skript): das findet auch, was
    kein Lauf erreicht. `tsc --noUnusedLocals` meldet vier bekannte Stellen (`audio.ts`, `art/labor.ts`,
    `mechanics/hell.ts`, `ai/toad.ts`); mehr heißt, dass beim Umzug etwas übrig geblieben ist.
 
-Das Muster im Code: Was eigenen Stand hat, ist eine Klasse und bekommt den Besitzer übergeben (`new Flood(game)`,
+Das Muster im Code: Was eigenen Stand hat, ist eine Klasse und bekommt den Besitzer übergeben (`new Eclipse(game)`,
 `new ChoiceMenu(app)`), der Rest ist eine Funktion `f(app, …)` bzw. `f(g, …)`. Zugegriffen wird direkt auf die
-Instanz (`game.flood.level`, `app.settings.visor`), ohne Weiterleitungen.
+Instanz (`game.watch.eclipse.cover`, `app.settings.visor`), ohne Weiterleitungen.
 
 ## Technik
 
@@ -2260,7 +2266,7 @@ src/
                    Anzeigen, Radar); arsenal.ts (Waffen in der Hand, Feuerrate, Entladung, Sonderwaffe, Kern);
                    dash.ts (der Schub: Leiste mit den Ladungen, Zähler am Fadenkreuz, Tempolinien);
                    notes.ts (was das Spiel sagt: Bühne, Zuruf, Ticker, Karte), lettering.ts (der Auftritt eines Titels);
-                   relic.ts (das Relikt des Klosterhofs und seine Karten am Altar), schubarm.ts (der Arm beim Schub nach vorn), belt.ts (die Waffen des Turms), darunter pistol.ts, shotgun.ts und smg.ts (je eine), hand.ts (was alle gemeinsam
+                   relic.ts (das Relikt und seine Karten am Altar), schubarm.ts (der Arm beim Schub nach vorn), belt.ts (die Waffen des Turms), darunter pistol.ts, shotgun.ts und smg.ts (je eine), hand.ts (was alle gemeinsam
                    haben: Feuer, Rauch, Hülsen), rounds.ts (Patronen und Vorrat); kit.ts (Farben, Kästen, Zeilen, Schriftzug)
   input.ts         Tastatur, Maus, Touch, Gamepad
   touchpad.ts      Touch-Steuerung für Mobilgeräte (Stick, Zielfläche, Knöpfe)
@@ -2270,13 +2276,14 @@ src/
                    wiedergaenger.ts, schinder.ts, gloeckner.ts, klageweib.ts, basilisk.ts, alb.ts, schemen.ts (samt Spieluhr), unke.ts, fuerst.ts,
                    marodeur.ts (Pfanne, Muskete, jeder Handgriff beim Laden, die Flasche), flaschenteufel.ts, gerippe.ts,
                    schub.ts (Rammstoß, Einschlag, wieder geladen), gnade.ts (einer taumelt, einen zerreißt es), herz.ts (der eigene Herzschlag),
-                   blut.ts (reißen, klatschen, tropfen), kern.ts (was der Kern zum Schuss dazugibt)
+                   blut.ts (reißen, klatschen, tropfen), kern.ts (was der Kern zum Schuss dazugibt), totenuhr.ts (Glocke, Beil, Räder, Stricke, Finsternis)
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu die Modelle
                    der Uzis und der Sonderwaffen und Rahmen und Glas des Helm-Visiers;
                    kloster.ts: die Kulisse des Klosterhofs (Fenster, Türme, Standbilder, Bäume, Gräber, Leuchter, Raben)
                    krypta.ts: ... und die der Glutkrypta (Könige, Thron, Wächter, Feuerschalen, Maßwerk, Urnen, Echsen)
                    portal.ts: die Ansichten des goldenen Tors
                    beinhaus.ts, rose.ts: ... und die des Beinhauses (Leuchter, Organist, Riese, Baum, Kessel; die Rose mit ihren Blättern)
+                   totenuhr.ts, galgen.ts, graus.ts: ... und die der Totenuhr (der Tod, Zifferblatt, Zahnräder, Beil; Galgenbäume und Gehängte; Leichen, Käfige, Folter)
                    schaedel.ts: der Schädel – ein Körper, aus jeder Richtung und in jeder Größe gezeichnet
                    relief.ts: der Bildhauer dazu – Figuren aus Kugeln, Walzen und Quadern, beleuchtet wie Stein
                    gore.ts: was beim Treffer fliegt (Schwall in zwei Größen, Brocken, Knochen);
@@ -2294,16 +2301,16 @@ src/
                    alb.ts (samt Sternenmantel, Wecker und Mütze), schemen.ts (drei Masken, jede Bewegung dreimal), unke.ts (eigenes Skelett: eine Hocke mit Händen; samt Galle und Brut),
                    marodeur.ts (zwei Röcke; Muskete, Gabel, Ladestock, Flasche), flaschenteufel.ts (drei Kopfbedeckungen),
                    gerippe.ts (offener Brustkorb aus einzelnen Rippen, Schädel mit Gebiss, Maschinengewehr mit Gurt; zerfällt in Stücke),
-                   fuerst.ts (die neun Fürsten: ein Leib, neun Gestalten, jede Bewegung neunmal; samt Flüchen), tuch.ts (Tücher, die der Leib ausbeult: Klageweib, Alb und Schemen),
+                   fuerst.ts (die neun Fürsten: ein Leib, neun Gestalten, jede Bewegung neunmal; samt Flüchen), stunde.ts (was nur der Stundenfürst trägt), tuch.ts (Tücher, die der Leib ausbeult: Klageweib, Alb und Schemen),
                    rippenmaul.ts (samt Schlacke): ... und die aus den Arenen;
                    vorlage.ts: die Vorlage für neue Figuren (nicht im Spiel)
     waffen/        was der Spieler im Turm in Händen hält: bank.ts (Zeichner), fleisch.ts und hand.ts (Hände), waffe.ts
                    (Bewegungen), feuer.ts (Mündungsfeuer, Rauch, Hülse), adler.ts und adler-ablauf.ts (die Pistole),
                    adler-doppel.ts und wespe-doppel.ts (mit einer in jeder Hand; was sie teilen: doppel.ts), munition.ts (was man aufhebt);
-                   und im Klosterhof: relikt.ts (das Relikt, in Lagen), relikt-teile.ts, relikt-koepfe.ts, relikt-erweckt.ts (Stufe IV), relikt-vorrat.ts;
+                   und in Klosterhof und Totenuhr: relikt.ts (das Relikt, in Lagen), relikt-teile.ts, relikt-koepfe.ts, relikt-erweckt.ts (Stufe IV), relikt-vorrat.ts;
                    schubarm.ts (der Arm, mit dem man rammt)
-    tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (abtei.ts: der Klosterhof; krypta.ts und koenige.ts: die Glutkrypta; beinhaus.ts und ossuar.ts: das Beinhaus; turm.ts, verwaltung.ts, forum.ts, erdgeschoss.ts: der Büroturm),
-                   Geteiltes in common.ts, die Kachelnummern in ids.ts
+    tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (abtei.ts: der Klosterhof; krypta.ts und koenige.ts: die Glutkrypta; beinhaus.ts und ossuar.ts: das Beinhaus; totenuhr.ts und schmelze.ts: die Totenuhr; turm.ts, verwaltung.ts, forum.ts, erdgeschoss.ts: der Büroturm),
+                   Geteiltes in common.ts und pflaster.ts (Sandstein, Pflaster, Wasser), die Kachelnummern in ids.ts
   gfx/             Renderer, Shader, Atlas; stains.ts (bringt, was an den Flächen klebt, zur Grafikkarte)
   game/
     arena.ts       Aufbau einer Arena aus ihrer Karte: Höhen und Treppen, Kollision,
@@ -2313,7 +2320,7 @@ src/
     bake.ts        festes Licht: einmal beim Laden mit Schatten in ein 3D-Raster gerechnet
     arena-def.ts   wie eine Arena beschrieben wird (ArenaDef und ihre Teile)
     arenas/        die Karten: je Arena eine Datei, ARENAS in index.ts,
-                   Lichtfarben und Fackeln in common.ts
+                   Lichtfarben und Fackeln in common.ts (die Kulisse der Totenuhr steht für sich: totenuhr-kulisse.ts)
     tower/         Turmsturm: die Etagen (etage0.ts bis etage4.ts; FLOORS in index.ts), der Baukasten
                    für Grundrisse (kit.ts; für die Große Halle halle.ts und zeichen.ts) und was die Etagen teilen (common.ts)
     data/          Tabellen: Monster, Fürsten, Male, Rotten (enemies.ts),
@@ -2334,7 +2341,7 @@ src/
                    als game.gun, game.arms …): gun.ts (MG und Uzis: Abzug, Schuss, Auto-Feuer),
                    arms.ts (Sonderwaffen: Auslegen, Aufnehmen, Flinte, Kettensäge), missiles.ts
                    (Granaten, Plasmabolzen, Raketen), discharge.ts (Entladung und Schockwelle);
-                   im Klosterhof relic.ts (das Relikt: Stufen, Kerne, Magazin, Schuss), lead.ts (sein MG: Leuchtspuren, Hülsen), dazu auf Stufe IV orbs.ts und bonds.ts (Kugelblitz, stehende Blitze), rams.ts (Widder), serpents.ts (Schlangen), pyres.ts (Feuer am Boden);
+                   in Klosterhof und Totenuhr relic.ts (das Relikt: Stufen, Kerne, Magazin, Schuss), lead.ts (sein MG: Leuchtspuren, Hülsen), dazu auf Stufe IV orbs.ts und bonds.ts (Kugelblitz, stehende Blitze), rams.ts (Widder), serpents.ts (Schlangen), pyres.ts (Feuer am Boden);
                    im Turm arsenal.ts (alles zusammen), shot.ts (ein Schuss: Kern und Kernkraft, die alle seine Kugeln teilen), pistol.ts, shotgun.ts und smg.ts (je eine Waffe), piece.ts (eine in einer Hand, wenn es zwei gibt), belt.ts (welche in der Hand liegt, Wechsel), blow.ts
                    (Zuschlagen), ammo.ts (Vorrat, was Gegner fallen lassen, was am Boden liegt) und casings.ts (leere
                    Hülsen und Magazine, in der Luft und am Boden)
@@ -2342,8 +2349,8 @@ src/
                    Was die Kerne anrichten: cores.ts (Kettenblitz, Eissplitter, Zünder),
                    wisps.ts (Geister), blades.ts (Sägeblätter), vortex.ts (Schlünde)
     mechanics/     die Arena-Mechaniken, je eine Klasse mit Zustand, Konstanten, Update,
-                   Lichtern und Zeichnen (Game hält sie als game.flood, game.storm …):
-                   flood.ts (Flut und Gischt), gates.ts (Fallgitter), seals.ts (Eissiegel),
+                   Lichtern und Zeichnen (Game hält sie als game.gates, game.storm …):
+                   water.ts (wie Wasser bremst, Gischt), gates.ts (Fallgitter), seals.ts (Eissiegel),
                    storm.ts (Unwetter: Regen, Blitze, Gewitterfront), snow.ts (Eis und Schnee:
                    Schneeböen, Whiteout, Eiszapfen), hell.ts (Funkenflug und Funkensturm,
                    Glutbrocken, Brandherde, Glut auf der Haut), lab.ts (Tech-Labor:
@@ -2354,6 +2361,8 @@ src/
                    malt `GATE_FS` in gfx/shaders.ts),
                    yard.ts (Klosterhof: Raben; Ringe im Wasser), newts.ts (Glutkrypta: Glutechsen),
                    gaffer.ts (Beinhaus: Schädel, die sich umdrehen), orgel.ts (Beinhaus: Organist und Rose),
+                   watch.ts (Totenuhr) mit eclipse.ts (Mondfinsternis und wandernder Kristall), pendulum.ts (das Beil), works.ts
+                   (Uhr, Tod, Gehängte, Räder, Türzeichen, Planeten) und autumn.ts (das Wetter der zwölf Stunden),
                    tower.ts (Turmsturm: Posten, Alarm, Schlösser, Lichtschalter, Stromausfall, Treppenhäuser, Aufzug und Fahrt),
                    foyer.ts (Große Halle: Drehtüren, gläserne Aufzüge, Planetenuhr, Lichtbrunnen, Lauflichter,
                    Suchscheinwerfer), rain.ts (Regen über freiem Himmel)
@@ -2391,7 +2400,7 @@ Farbstimmung (Nebel, Himmel, Glutschein) und Lichter. `unlockWave` legt
 fest, welche Welle man in der Arena davor schaffen muss. Eigene Zellentypen
 (`cells`) dürfen die Karte umdeuten – so kommt die Krypta zu Glut (`lava`),
 Brücken, Gewölbedecke und Sarkophagen, das Beinhaus zu seinen Durchgängen
-(`gate`), die Stufenstadt zu Treppen (`stair`), Wasser (`water`) und
+(`gate`), die Totenuhr zu Treppen (`stair`), Wasser (`water`) und
 finsteren Gassen (`shade`), die Sturmfeste zu ihren Blitzableitern (`rod`),
 die Frostwarte zu blankem Eis (`ice`) und Eissiegeln (`seal`) und die
 Nebelklamm zu Steintüren (`door`), Finsternis (`dark`) und Nebel (`mist`).
@@ -2581,17 +2590,22 @@ gerichtete Wegmaske (`walkMask`): Läufer kommen hinunter überall, hinauf nur
 über Treppen, und ihr Wegfeld (`flowWalk`) weiß das. Schüsse und Blicke
 prüfen das Gelände in drei Dimensionen (`sight`, `rayLevel`), Körper stehen
 auf dem höchsten Boden unter sich (`groundBox`). Arenen ohne Höhenkarte
-bleiben eben und rechnen wie zuvor. Spiegelgleiche Karten wie die Stufenstadt
-schreibt man nur zur Hälfte (`mirror`).
+bleiben eben und rechnen wie zuvor. Spiegelgleiche Karten schreibt man nur
+zur Hälfte (`mirror`).
 
 Wasser ist wie Glut ein abgesenkter Boden, nur harmlos: es bremst, schimmert
 über dieselbe Lichtkarte und fließt im Shader texelweise. `shade` regelt je
 Zelle das Himmelslicht – 1 unter freiem Himmel, 0 unter Dächern, darunter für
 Gassen, in die kaum Mondlicht fällt; die Übergänge weicht die Arena selbst
-auf, und Sprites bekommen denselben Wert auf der CPU. Die Flut ist eine
-zweite Bodenfläche, die in Arenen des Flutfürsten unsichtbar auf jedem tiefen
-Boden liegt: der Vertex-Shader hebt sie auf den Pegel (`uFlood`), der
-Fragment-Shader lässt sie am Saum gerastert auslaufen.
+auf, und Sprites bekommen denselben Wert auf der CPU.
+
+Alles, was in der Totenuhr geht und schlägt, beschreibt `ArenaDef.watch` (Altäre, Zifferblatt, Räder, Stricke, Türzeichen, Pendel) und
+führt `game.watch` aus: `Eclipse`, `Pendulum`, `Works` (Uhr, Tod, Gehängte, Räder) und `Autumn` (das Wetter). Hat eine Arena mehrere Altäre,
+fragt alles andere nur noch `rules.altar`; dort liegt gerade der Kristall. Den Weg zu ihm misst dasselbe Entfernungsfeld, dem die Läufer
+folgen, daran hängen die Frist und die Totenlichter am Boden. Der Mond ist hier eine Scheibe am Himmel (`Theme.sky.disc`), und `dark` sagt, wie
+weit sie bedeckt ist. Wie lange welches Wetter herrscht, steht als Tabelle in `autumn.ts`: eine Zeile je Stunde. Was die Glut ist und wie ihr Saum
+aussieht, darf eine Arena selbst bestimmen (`melt`) – hier ist sie Gold –, und die Bilder ihrer Kulisse werden mit `scenery` erst gezeichnet, wenn man
+sie betritt.
 
 Das Unwetter schaltet eine Arena mit `storm: true` ein. Wo es regnet und
 einschlägt, muss niemand eintragen: die Arena merkt sich jede begehbare Zelle
@@ -2716,7 +2730,7 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
 
 ### Hilfen zum Testen (URL-Parameter)
 
-- `?arena=2` (oder `?arena=krypta`, `?arena=beinhaus`, `?arena=stufenstadt`,
+- `?arena=2` (oder `?arena=krypta`, `?arena=beinhaus`, `?arena=totenuhr`,
   `?arena=sturmfeste`, `?arena=frostwarte`, `?arena=hoelle`, `?arena=labor`, `?arena=klamm`) – startet in dieser
   Arena, auch wenn sie noch gesperrt ist; `?unlock` öffnet für diesen Besuch
   alle Arenen
@@ -2748,7 +2762,8 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
   `&strahl` lässt den Maschinenfürsten – so einer da ist, etwa mit `?zoo=lord` –
   den Schneidstrahl zünden (`&strahl=heiss`: er brennt schon); `&nebel` lässt
   in der Nebelklamm gleich die Nebelflut steigen (`&nebel=30`: sie steht 30
-  Sekunden)
+  Sekunden); `&finsternis` verfinstert über der Totenuhr gleich den Mond (`&finsternis=2`: der Kristall zieht ins Pendelhaus,
+  `=3` in die Sternwarte, `=4` in den Garten)
 - `&nur=toad` – nur diese Art kommt als Nachschub (`leaper` = Häscher,
   `wraith` = Schemen, `toad` = Unke, `ringer` = Glöckner, `marauder` = Marodeur, `rattler` = Gerippe,
   `revenant` = Wiedergänger, `alb`, `basilisk`, `banshee` = Klageweib,
@@ -2764,8 +2779,8 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
 - `&waffe=rocket` – nur noch diese Sonderwaffe (`shotgun`, `chainsaw`,
   `launcher`, `plasma`, `rocket`); mit `?bot` und `?zoo` ist sie gleich in der
   Hand. `&waffe=aus`: es kommen keine Sonderwaffen
-- `?waffen=neu` – in jeder Arena [das Relikt](#das-relikt-probe-im-klosterhof), `?waffen=alt` in keiner; ohne den Schalter hat es nur der
-  Klosterhof. Ausprobieren lässt es sich auch ohne Bot: `&wuchs=4` (hält es auf dieser Stufe, 1 bis 4), `&kern=arc` (`arc`, `blast`, `plasma`, `saw`, `lead`,
+- `?waffen=neu` – in jeder Arena [das Relikt](#das-relikt-probe-im-klosterhof-und-in-der-totenuhr), `?waffen=alt` in keiner; ohne den Schalter haben es nur der
+  Klosterhof und die Totenuhr. Ausprobieren lässt es sich auch ohne Bot: `&wuchs=4` (hält es auf dieser Stufe, 1 bis 4), `&kern=arc` (`arc`, `blast`, `plasma`, `saw`, `lead`,
   `burn`) und `&perk=twin,calm`. `&waffe=` gilt nur mit dem alten Arsenal
 - `?zoo` – stellt alle Monster und jede Beute nebeneinander auf (`?zoo=neu`: Häscher, Schemen,
   Unke, Glöckner, der Marodeur mit seinen beiden Flaschenteufeln und der Langfinger; `?zoo=grauen`: Wiedergänger – einer
@@ -2790,7 +2805,7 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
   Turm ist bezwungen – sonst `gesichert`, wenn nur der Aufzug noch fehlte, oder `besetzt`)
   (`&cores=0` / `&alt=0` / `&dash=0`: der Bot ignoriert Kerne, die Entladung
   bzw. den Schub; `&rammen=0`: er benutzt ihn nur zum Ausweichen; `&arena=2` für die Glutkrypta, `&arena=3` fürs Beinhaus,
-  `&arena=4` für die Stufenstadt, `&arena=5` für die Sturmfeste, `&arena=6` für die Frostwarte, `&arena=7` für die Hölle, `&arena=8` für das Tech-Labor, `&arena=9` für die Nebelklamm; `&stufe=...` und `&perk=...` wie oben;
+  `&arena=4` für die Totenuhr, `&arena=5` für die Sturmfeste, `&arena=6` für die Frostwarte, `&arena=7` für die Hölle, `&arena=8` für das Tech-Labor, `&arena=9` für die Nebelklamm; `&stufe=...` und `&perk=...` wie oben;
   `&simmax=1800` lässt eine Partie höchstens so viele Sekunden dauern, sonst
   900; `&kern=frost` misst einen Kern allein, `&waffe=plasma` eine Sonderwaffe,
   `&waffe=aus` die Partie ohne; `&turn=1.6&noise=0.3` macht den Bot zu einem
@@ -2828,7 +2843,8 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
   Spieler), `brand` (Schläge durch Brandherde), `laser` (von Laserschranken
   zerschnittene Monster / Treffer am Spieler), `tanks` (geborstene Versuchstanks /
   was dabei fiel), `alarm` (Abriegelungen), `strahl` (vom Schneidstrahl
-  zerschnittene Monster / Treffer am Spieler), `nebel` (Nebelfluten), `lampe` (wie oft die
+  zerschnittene Monster / Treffer am Spieler), `nebel` (Nebelfluten), `finsternis` (Mondfinsternisse / wie oft der
+  Spieler das Licht zurückbrachte), `beil` (wen es traf / was dabei fiel), `lampe` (wie oft die
   Taschenlampe anging), `türen` (wie oft eine Steintür auffuhr), `siegel` (Sekunde, in der jedes Eissiegel
   brach), `rotten` (eingezogene / zersprengte Rotten), `grauen` (aufgestandene
   Wiedergänger / abgeschossene Klageschreie / Hakentreffer / gebrochene Blicke),
@@ -2850,7 +2866,7 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
   Partien streuen stark – erst ab rund hundert je Stufe ist das Mittel auf
   wenige Prozent genau.
 - `&debug` – legt die laufende Partie in der Konsole als `game` offen
-  (z. B. `game.flood.start()` in der Stufenstadt, `game.storm.start(3, 10)` oder
+  (z. B. `game.watch.eclipse.start(3)` in der Totenuhr, `game.storm.start(3, 10)` oder
   `game.storm.call(x, z, 1)` in der Sturmfeste, `game.snow.start(10)` oder
   `game.seals.openAll()` in der Frostwarte, `game.hell.start(3, 12)` oder
   `game.hell.call(x, z, 1.5)` in der Hölle, `game.lab.startLockdown(3, 10)` oder

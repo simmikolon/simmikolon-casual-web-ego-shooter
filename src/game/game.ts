@@ -1412,7 +1412,7 @@ export class Game {
     this.hell.end();
     this.lab.end();
     this.mist.end();
-    this.watch.end();
+    if (this.arena.def.watch) this.watch.end();
   }
 
   /** Zum Testen: lädt diesen Kern sofort – und lässt fortan nur noch ihn vorkommen. */

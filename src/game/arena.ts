@@ -1471,6 +1471,11 @@ export class Arena {
     return this.cellGround(cz * this.w + cx, x, z);
   }
 
+  /** Worauf liegen bleibt, was herunterfällt: der Boden – über Glut und Wasser aber die Höhe des Ufers, nicht der Grund darunter. */
+  restAt(x: number, z: number): number {
+    return Math.max(this.groundAt(x, z), 0);
+  }
+
   /** Höhe, auf der ein Körper mit Radius r steht: der höchste Boden unter ihm. */
   groundBox(x: number, z: number, r: number): number {
     let y = this.cellBox(x, z, r);

@@ -125,7 +125,7 @@ export class Vortices {
       const c = CORES.pull.col;
       const k = Math.min(1, v.t * 6, (v.life - v.t) * 5);
       const R = PULL_R * v.size;
-      const fy = A.groundAt(v.x, v.z) + 0.03;
+      const fy = A.restAt(v.x, v.z) + 0.03;
       // ein dunkler Grund, in den Ring um Ring hineinstürzt
       r.shadows.floorDisc(v.x, fy - 0.01, v.z, PULL_CORE * v.size * 1.5, 0, 0, 0, 0.75 * k);
       for (let i = 0; i < 3; i++) {
