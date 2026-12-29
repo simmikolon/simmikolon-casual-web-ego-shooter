@@ -2,14 +2,19 @@
 // gezeichnet werden sie erst, wenn eine Karte sie braucht (gfx/renderer.ts, packTiles).
 import type { Pix } from '../../../gfx/pix';
 import { beinhausFein } from './beinhaus';
+import { bodenFein } from './boden';
+import { chorFein } from './chor';
 import { gebeinFein } from './gebein';
 import { hoelleFein } from './hoelle';
 import { klammFein } from './klamm';
 import { klosterFein } from './kloster';
 import { kryptaFein } from './krypta';
+import { orgelFein } from './orgel';
+import { siedereiFein } from './siederei';
+import { maskeFein } from './totenmaske';
 import type { Fein } from './werk';
 
-const FEINE: Fein = { ...gebeinFein, ...beinhausFein, ...hoelleFein, ...klammFein, ...klosterFein, ...kryptaFein };
+const FEINE: Fein = { ...gebeinFein, ...beinhausFein, ...hoelleFein, ...klammFein, ...klosterFein, ...kryptaFein, ...maskeFein, ...orgelFein, ...bodenFein, ...chorFein, ...siedereiFein };
 
 const drawn = new Map<number, Pix>();
 

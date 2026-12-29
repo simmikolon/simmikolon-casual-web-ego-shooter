@@ -34,7 +34,7 @@ export function cloud(x: number, y: number, z = 0, seed = 0): number {
     w = ease(z - Z);
   const row = (j: number, k: number): number => cell(X, Y + j, Z + k, seed) * (1 - u) + cell(X + 1, Y + j, Z + k, seed) * u;
   const face = (k: number): number => row(0, k) * (1 - v) + row(1, k) * v;
-  return face(0) * (1 - w) + face(1) * w;
+  return w ? face(0) * (1 - w) + face(1) * w : face(0);
 }
 /** Zickzack zwischen -1 und 1 */
 export const zig = (x: number): number => Math.abs((((x % 2) + 2) % 2) - 1) * 2 - 1;

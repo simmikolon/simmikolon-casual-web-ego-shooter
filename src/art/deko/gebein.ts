@@ -20,6 +20,8 @@ export interface Kopf {
   gaps?: number[];
   /** ein Loch im Schädeldach: wo (x, y, z in Einheiten des Schädels) und wie groß */
   hole?: [number, number, number, number];
+  /** er liegt oder steht auf etwas, ohne Kiefer: unter den Zähnen bleibt kein schwarzer Schlund */
+  lose?: boolean;
 }
 
 /** Ein Rippenbogen von vorn nach hinten: Höhe vorn, halbe Breite, Tiefe vorn und hinten, wo er vorn anfängt */
@@ -109,7 +111,7 @@ export class Gebein {
     p.orb(h(0, 4, 1.5), H(2.7, 1.9, 2.6), R, B, f);
     p.slab(h(0, 3.4, 2.7), H(2.1, 0.9, 1.1), R, B, f);
     p.bar(h(0, 6.8, 3.7), h(0, 5, 4.2), 0.6 * s, 0.45 * s, R, (t) => void (t.l += 0.14), { front: m[2], group: g });
-    p.orb(h(0, 0.9, 0.4), H(2.2, 2, 2.6), DARK, black, { m, group: g + 1 });
+    if (!k.lose) p.orb(h(0, 0.9, 0.4), H(2.2, 2, 2.6), DARK, black, { m, group: g + 1 });
     // das Nasenloch ist ein umgedrehtes Herz
     for (const q of pair) p.orb(h(q * 0.46, 3.9, 3.8), H(0.56, 0.9, 0.5), DARK, black, { m, group: g + 2 });
     p.orb(h(0, 4.6, 3.95), H(0.5, 0.7, 0.4), DARK, black, { m, group: g + 2 });

@@ -116,16 +116,19 @@ export function fern(p: Pix): Pix {
   const o = new Pix(TILE, TILE);
   for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
     const sum = [0, 0, 0, 0, 0, 0, 0, 0];
+    // Wasser und blanker Stein tragen ihren Spiegel im Alphawert (POLISHED, WET in ids.ts)
+    let matt = 255;
     for (let k = 0; k < 4; k++) {
       const i = ((y * 2 + (k >> 1)) * p.w + x * 2 + (k & 1)) * 4,
         s = p.d[i + 3] === 128 ? 4 : 0;
       for (let c = 0; c < 3; c++) sum[s + c] += p.d[i + c];
       sum[s + 3]++;
+      if (!s) matt = p.d[i + 3] || 255;
     }
     const s = sum[7] >= 2 ? 4 : 0,
       j = (y * TILE + x) * 4;
     for (let c = 0; c < 3; c++) o.d[j + c] = Math.round(sum[s + c] / sum[s + 3]);
-    o.d[j + 3] = s ? 128 : 255;
+    o.d[j + 3] = s ? 128 : matt;
   }
   return o;
 }

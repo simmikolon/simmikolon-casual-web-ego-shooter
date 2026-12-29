@@ -2429,7 +2429,7 @@ in den Atlas, fehlt es im Spiel, und die Konsole meldet es (der Rauchtest schlä
 dann an). Am meisten braucht das Beinhaus: dort wächst der Atlas noch einmal,
 damit den Gegnern genug bleibt.
 
-Kacheln haben 32 × 32 Bildpunkte. Was in einer Wand ein Gesicht hat, aus Knochen
+Kacheln haben 32 × 32 Bildpunkte. Was in Wand oder Boden ein Gesicht hat, aus Knochen
 ist oder brennt (Klosterhof, Glutkrypta, Beinhaus, Hölle, Nebelklamm), steht
 stattdessen in `src/art/tiles/fein` mit 64 × 64 und ersetzt dort die Kachel seiner
 Nummer (`FEINE` in `index.ts`); in der groben Datei steht sie dann nicht mehr. Das

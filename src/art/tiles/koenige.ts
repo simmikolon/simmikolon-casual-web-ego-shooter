@@ -1,15 +1,14 @@
 // Kacheln der Glutkrypta, wie sie heute ist: Aschepflaster, die Insel aus Obsidian, die Arkaden am Glutsee, Urnenhalle,
 // Zisterne und die Halle der Aschekönige. Basalt, Glut, Roste und Sarkophage stehen in krypta.ts (Hölle und Nebelklamm
-// benutzen sie auch), Kerzennische und Maskenfries in fein/krypta.ts.
+// benutzen sie auch), Kerzennische und Maskenfries in fein/krypta.ts, die Totenmaske über dem Tor in fein/totenmaske.ts.
 //
 // Zwei Sätze gehören zusammen:
 //   KR_POOL0..15   das Becken der Zisterne: jedes Bit eine Seite mit Randstein (1 = Nord, 2 = Ost, 4 = Süd, 8 = West)
 //   KR_MASK + n    die Totenmaske über dem Tor: ein Bild aus MASK_W × MASK_H Kacheln, zeilenweise von oben links
 import { Pix, ramp, emi, hex, type Col } from '../../gfx/pix';
 import { clamp, mulberry32 } from '../../core/util';
-import { Relief } from '../relief';
 import { BASALT, CINDER, CYAN, HEAT, IRON, RUNES, arch, bricks, kerb, mul, shine, slabs, soot, tileNoise } from './common';
-import { MASK_H, MASK_W, POLISHED, T, TILE, WET } from './ids';
+import { POLISHED, T, TILE, WET } from './ids';
 
 /** Der Stein der Könige: heller als der Basalt der Mauern, damit sich die Schauseite vom Nachthimmel löst */
 export const KING = ramp('#150c10', '#291a1e', '#423033', '#604a49', '#86706a', '#b39c90');
@@ -18,7 +17,6 @@ export const KING_WARM = ramp('#1d0a08', '#43160c', '#772a10', '#ad4a18', '#dc7a
 export const OBSIDIAN = ramp('#060509', '#0b0910', '#13101b', '#1e1928', '#322a42', '#574a6e');
 export const BRASS = ramp('#2a1508', '#5a3010', '#93571a', '#cd8a2e', '#f2c765');
 const WATER = ramp('#04070b', '#07101a', '#0b1a28', '#12293a');
-const ICE = ['#0f5a74', '#22a8c8', '#8ff2ff'].map((c) => emi(c));
 const PITCH = hex('#0a0608');
 
 // ---------------------------------------------------------------- Böden
@@ -384,136 +382,6 @@ function face(kind: number): Pix {
   return p;
 }
 
-/**
- * Die Totenmaske des ersten Aschekönigs, zwölf Schritt breit und zehn hoch: sein Mund ist das Tor zur Halle, aus den
- * Augen stürzt die Glut (die beiden Fälle sind eigene Zellen – hier endet das Bild am unteren Lid).
- */
-function deathMask(): Pix {
-  const W = MASK_W * TILE,
-    H = MASK_H * TILE,
-    C = W / 2;
-  const m = new Relief(W, H, 0);
-  // linke Hälfte; mirror() setzt die rechte dazu. X zählt von der Mitte nach außen
-  const X = (d: number): number => C - d;
-  // das Kopftuch fällt in Falten bis auf die Schultern
-  m.poly([[X(150), 60], [X(0), 60], [X(0), H], [X(184), H], [X(186), 190], [X(172), 110]], 16, 7);
-  m.add(0, 60, C, H, (x, y) => (C - x > 110 ? Math.sin((y + (C - x) * 0.45) * 0.42) * 2.6 : 0));
-  // Gesicht: Schädel, Wangen, Kinn
-  m.ball(C, 160, 132, 150, 62, 48);
-  m.ball(X(74), 186, 44, 34, 66, 26);
-  m.ball(X(30), 70, 70, 34, 58, 18);
-  // Brauenwulst, nach innen gesenkt: er zürnt
-  m.rod(X(16), 104, X(64), 84, 13, 15, 80, 78).rod(X(64), 84, X(116), 98, 15, 8, 78, 62);
-  m.rod(X(0), 88, X(0), 112, 11, 12, 74, 84);
-  // Augenhöhlen
-  m.dent(X(80), 114, 38, 24, 34);
-  m.rod(X(46), 112, X(76), 98, 4, 5, 66).rod(X(76), 98, X(114), 116, 5, 4, 66, 60);
-  // Nase
-  m.rod(X(0), 108, X(0), 196, 9, 19, 84, 104).ball(X(20), 200, 15, 12, 92, 12).ball(C, 204, 18, 13, 104, 13);
-  m.dent(X(15), 209, 7, 5, 16);
-  // Falte von der Nase zum Mundwinkel
-  m.rod(X(34), 192, X(66), 232, 6, 5, 74, 66);
-  // Schnurrbart: gedrehte Strähnen über der Lippe
-  for (let k = 0; k < 4; k++) m.rod(X(2), 215 + k * 3.4, X(60), 219 + k * 5, 5, 5, 86 - k * 3, 76 - k * 2);
-  // Oberlippe
-  m.rod(X(0), 230, X(62), 234, 5, 5, 74, 68);
-  // Bart: Zöpfe links und rechts des Tors, von Ringen gehalten
-  for (let k = 0; k < 5; k++) {
-    const d = 104 + k * 15,
-      y0 = 226 - k * 17;
-    m.rod(X(d - 6), y0, X(d), H + 8, 9, 8.5, 58 - k * 4, 50 - k * 4);
-    m.add(X(d + 9), y0, X(d - 9), H, (x, y) => Math.sin((y + Math.abs(C - x - d) * 1.6) * 0.62) * 1.9);
-    m.rod(X(d + 7), 262 + k * 6, X(d - 7), 262 + k * 6, 4, 4, 64 - k * 4);
-  }
-  // Krone: ein breiter Reif, darüber stehende Platten bis an den Rand der Mauer
-  for (let k = 0; k < 7; k++) {
-    const d = k * 24;
-    m.poly([[X(d + 11), 40], [X(d + 9), -8], [X(d - 9), -8], [X(d - 11), 40]], 66 - k * 2.6, 4);
-  }
-  m.each(0, 34, C, 64, (x, y, h) => {
-    const d = C - x,
-      top = 36 + d * d * 0.0003,
-      bot = 60 + d * d * 0.0004;
-    if (d > 158 || y < top || y > bot) return h;
-    return Math.max(h, 76 - d * 0.09 - Math.max(0, 3 - Math.min(y - top, bot - y)));
-  });
-  m.mirror();
-  const p = m.carve(KING, { under: KING_WARM, seed: 1221, grain: 0.09, base: 0.1 });
-  // gebaut ist er aus Quadern: Fugen im Verband
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
-      const row = Math.floor(y / 40);
-      const joint = y % 40 === 39 || (x + (row & 1 ? 32 : 0)) % 64 === 63;
-      if (!joint || (x * 7 + y * 3) % 11 === 0) continue;
-      const i = (y * W + x) * 4;
-      p.set(x, y, (Math.round(p.d[i] * 0.55) << 16) | (Math.round(p.d[i + 1] * 0.52) << 8) | Math.round(p.d[i + 2] * 0.55));
-    }
-  }
-  const rng = mulberry32(1222);
-  // Edelsteine im Reif: abwechselnd kaltes und heißes Feuer
-  for (let k = -6; k <= 6; k++) {
-    const x = C + k * 24,
-      y = 48 + (k * 24) ** 2 * 0.00035;
-    const G = k & 1 ? ICE : [HEAT[1], HEAT[3], HEAT[5]];
-    const r = k === 0 ? 8 : 5.2;
-    p.disc(x, y, r + 1.6, r + 1.6, BRASS[1]);
-    p.disc(x, y, r, r, G[0]);
-    p.disc(x, y, r * 0.66, r * 0.66, G[1]);
-    p.disc(x - r * 0.25, y - r * 0.25, r * 0.28, r * 0.28, G[2]);
-  }
-  for (const s of [-1, 1]) {
-    const cx = C + s * 80;
-    // Augen: dahinter kocht die Glut und quillt über das Lid
-    for (let y = 98; y < 128; y++) {
-      for (let x = cx - 36; x < cx + 36; x++) {
-        const ex = ((x + 0.5 - cx) / 31) ** 2 + ((y + 0.5 - 115) / 13) ** 2;
-        const spill = y > 113 && Math.abs(x + 0.5 - cx) < 16 + (128 - y) * 0.9;
-        const lid = 105 + Math.abs(s * (x + 0.5 - C) - 104) * 0.13;
-        if ((ex > 1 && !spill) || y < lid) continue;
-        const k = 5.6 - Math.max(0, Math.sqrt(ex) * 2.6) + (rng() - 0.5) * 1.1 + (spill ? 0.8 : 0);
-        p.set(x, y, HEAT[clamp(Math.round(k), 1, 6)]);
-      }
-    }
-    // angesengte, glühende Ränder neben den Fällen
-    for (let y = 118; y < H; y++) {
-      for (const [edge, dir] of [
-        [cx - 16, -1],
-        [cx + 15, 1],
-      ]) {
-        const n = 2 + Math.floor(rng() * 4 + Math.sin(y * 0.21) * 1.4);
-        for (let k = 1; k <= n; k++) if (p.has(edge + dir * k, y)) p.set(edge + dir * k, y, k < 2 ? HEAT[2] : k < 3 ? HEAT[1] : rng() < 0.6 ? HEAT[0] : KING_WARM[2]);
-      }
-    }
-  }
-  // Zähne: der Sturz des Tors
-  for (let k = -4; k < 4; k++) {
-    const x0 = C + k * 16;
-    p.rect(x0, 233, 16, 7, PITCH);
-    for (let y = 0; y < 7; y++) for (let x = 1; x < 15; x++) if (y < 6 || (x > 1 && x < 14)) p.set(x0 + x, 233 + y, ramp('#4a3a2c', '#8c7658', '#c9b48c', '#ecdcb6')[clamp(3 - (x > 10 ? 1 : 0) - (y > 4 ? 1 : 0) - (y === 0 ? 2 : 0) - (k === -2 && x > 6 ? 2 : 0), 0, 3)]);
-  }
-  // Sprünge, in denen es glüht
-  for (const [x0, y0, a, n] of [
-    [128, 70, 1.9, 70],
-    [286, 150, 0.9, 62],
-    [226, 76, 1.2, 34],
-    [84, 176, 2.3, 44],
-  ]) {
-    let x = x0,
-      y = y0,
-      dir = a;
-    for (let i = 0; i < n; i++) {
-      const hot = 1 - Math.abs(i / n - 0.45) * 1.7;
-      p.set(x, y, HEAT[hot > 0.6 ? 4 : hot > 0.25 ? 2 : 0]);
-      p.set(x + 1, y, hot > 0.4 ? HEAT[1] : KING[0]);
-      p.set(x - 1, y, KING[0]);
-      x += Math.cos(dir) * 0.9;
-      y += Math.sin(dir) * 0.9;
-      dir = a + (rng() - 0.5) * 2.2;
-    }
-  }
-  return p;
-}
-
 // ---------------------------------------------------------------- Halle der Könige
 
 /** Wand der Halle: 0 = Sockel, 1 = hohe Felder mit Pfeilern, 2 = Fries unter der Decke (untere Hälfte) */
@@ -627,13 +495,5 @@ export function koenigeTiles(list: Pix[]): void {
   list[T.KR_SHAFT] = column(1);
   list[T.KR_CAPITAL] = column(2);
   list[T.KR_COFFER] = coffer();
-  const m = deathMask();
-  for (let k = 0; k < MASK_W * MASK_H; k++) {
-    const t = new Pix(TILE, TILE);
-    const x0 = (k % MASK_W) * TILE,
-      y0 = Math.floor(k / MASK_W) * TILE;
-    for (let y = 0; y < TILE; y++) t.d.set(m.d.subarray(((y0 + y) * m.w + x0) * 4, ((y0 + y) * m.w + x0 + TILE) * 4), y * TILE * 4);
-    list[T.KR_MASK + k] = t;
-  }
   soot(list[T.KR_FACE], 1215, 14);
 }

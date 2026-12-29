@@ -18,8 +18,8 @@ const PITCH = hex('#070908');
 const WACHS = ramp('#5c4a30', '#8f7a50', '#c4b07c', '#ece0b4');
 const FLAMME = ['#c9601a', '#ff9a34', '#ffc860', '#fff0b8'].map((c) => emi(c));
 /** was in den Höhlen glimmt: Totenlicht oder Glut */
-const GRUEN: [Col, Col] = [GHOST, GHOST_HI];
-const GLUT: [Col, Col] = [emi('#ff8a2a'), emi('#ffe6a0')];
+export const GRUEN: [Col, Col] = [GHOST, GHOST_HI];
+export const GLUT: [Col, Col] = [emi('#ff8a2a'), emi('#ffe6a0')];
 /** Schädel, die weiter hinten im Dunkeln liegen */
 const FERN = ramp('#0f0d09', '#17140e', '#201c13', '#2a2519', '#342e20', '#3d3626');
 const pair = [1, -1] as const;
@@ -28,7 +28,7 @@ const at = ort(FEIN);
 // ---------------------------------------------------------------- Knochen im Verband
 
 /** Reihen von Gelenkköpfen, je zwei Rollen nebeneinander, sechs in jeder Reihe; `frei` = dort liegt etwas anderes davor */
-function rollen(p: Bildwerk, seed: number, y0: number, y1: number, frei?: (x: number, y: number) => boolean): void {
+export function rollen(p: Bildwerk, seed: number, y0: number, y1: number, frei?: (x: number, y: number) => boolean): void {
   let row = 0;
   for (let y = y0 + 4; y < y1; y += 8, row++) for (let k = -1; k < 7; k++) {
     const h = mulberry32(seed + row * 13 + ((k + 6) % 6) * 7);
@@ -45,10 +45,10 @@ function rollen(p: Bildwerk, seed: number, y0: number, y1: number, frei?: (x: nu
   }
 }
 
-/** Ein Schädel; (x, y) = Mitte seiner Unterkante */
-function kopf(p: Bildwerk, x: number, y: number, s: number, o: { seed: number; R?: Col[]; yaw?: number; pitch?: number; roll?: number; jaw?: number; glow?: [Col, Col]; z?: number; gaps?: number[] }): void {
+/** Ein Schädel; (x, y) = Mitte seiner Unterkante, h = die Höhe des Bilds, in dem er steht */
+export function kopf(p: Bildwerk, x: number, y: number, s: number, o: { seed: number; R?: Col[]; yaw?: number; pitch?: number; roll?: number; jaw?: number; glow?: [Col, Col]; z?: number; gaps?: number[]; lose?: boolean; h?: number }): void {
   const G = new Gebein(p, o.R ?? BEIN, 1, o.seed, { dirt: o.R === ALT ? 1 : 0.4, much: s > 1.6 && o.seed % 3 === 0 ? 1.1 : 0 });
-  G.schaedel(rot(o.yaw ?? 0, o.pitch ?? 3, o.roll ?? 0), at(x, y - (o.jaw === undefined ? -1 : 1.9 + o.jaw * 1.4) * s, o.z ?? 0), s, { jaw: o.jaw, glow: o.glow, gaps: o.gaps ?? [o.seed % 9] });
+  G.schaedel(rot(o.yaw ?? 0, o.pitch ?? 3, o.roll ?? 0), ort(o.h ?? FEIN)(x, y - (o.jaw === undefined ? -1 : 1.9 + o.jaw * 1.4) * s, o.z ?? 0), s, { jaw: o.jaw, lose: o.lose, glow: o.glow, gaps: o.gaps ?? [o.seed % 9] });
 }
 
 /** Zwei Reihen großer Schädel auf Simsen aus Schenkelknochen; `lit`: in manchen glimmt es */

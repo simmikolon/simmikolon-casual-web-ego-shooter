@@ -8,19 +8,26 @@ const NONE = -1e3;
 
 export class Relief {
   readonly h: Float32Array;
+  readonly w: number;
+  readonly hh: number;
 
+  /** w × hh ist das Maß, in dem man arbeitet; das Bild hat davon das k-fache an Bildpunkten */
   constructor(
-    readonly w: number,
-    readonly hh: number,
+    w: number,
+    hh: number,
     ground = NONE,
+    readonly k = 1,
   ) {
-    this.h = new Float32Array(w * hh).fill(ground);
+    this.w = w * k;
+    this.hh = hh * k;
+    this.h = new Float32Array(this.w * this.hh).fill(ground);
   }
 
   /** Geht alle Pixel eines Rechtecks durch; fn bekommt die Mitte des Pixels und den bisherigen Stand, gibt den neuen zurück */
   each(x0: number, y0: number, x1: number, y1: number, fn: (x: number, y: number, h: number) => number): this {
-    for (let y = Math.max(0, Math.floor(y0)); y < Math.min(this.hh, Math.ceil(y1)); y++) {
-      for (let x = Math.max(0, Math.floor(x0)); x < Math.min(this.w, Math.ceil(x1)); x++) this.h[y * this.w + x] = fn(x + 0.5, y + 0.5, this.h[y * this.w + x]);
+    const k = this.k;
+    for (let y = Math.max(0, Math.floor(y0 * k)); y < Math.min(this.hh, Math.ceil(y1 * k)); y++) {
+      for (let x = Math.max(0, Math.floor(x0 * k)); x < Math.min(this.w, Math.ceil(x1 * k)); x++) this.h[y * this.w + x] = fn((x + 0.5) / k, (y + 0.5) / k, this.h[y * this.w + x]);
     }
     return this;
   }
@@ -99,40 +106,46 @@ export class Relief {
    * unten ein zweites Licht darauf – Feuerschein –, das ihn in diesen Tönen färbt. `base` hebt oder senkt alles.
    */
   carve(R: Col[], o: { under?: Col[]; base?: number; seed?: number; grain?: number; outline?: Col } = {}): Pix {
-    const { w, hh, h } = this;
+    const { w, hh, h, k } = this;
     const p = new Pix(w, hh);
     const rng = mulberry32(o.seed ?? 1);
     const at = (x: number, y: number, or: number): number => (this.solid(x, y) ? h[y * w + x] : or);
     // wie tief ein Pixel gegenüber seiner Umgebung liegt: in Falten und Höhlen ist es dunkel
-    const RAD = 5;
+    const RAD = 5 * k;
     const soft = new Float32Array(w * hh),
       tmp = new Float32Array(w * hh);
-    const blur = (src: Float32Array, dst: Float32Array, sx: number, sy: number): void => {
-      for (let y = 0; y < hh; y++) {
-        for (let x = 0; x < w; x++) {
-          let s = 0,
-            n = 0;
-          for (let k = -RAD; k <= RAD; k++) {
-            const X = x + k * sx,
-              Y = y + k * sy;
-            if (!this.solid(X, Y)) continue;
-            s += src[Y * w + X];
-            n++;
+    /** Mittel über RAD Punkte zu beiden Seiten; das Fenster wandert mit: vorn kommt ein Punkt dazu, hinten fällt einer weg */
+    const blur = (src: Float32Array, dst: Float32Array, step: number, n: number, lines: number, next: number): void => {
+      for (let l = 0; l < lines; l++) {
+        const o = l * next;
+        let s = 0,
+          count = 0;
+        for (let i = -RAD; i < n; i++) {
+          const a = i + RAD,
+            z = i - RAD - 1;
+          if (a < n && h[o + a * step] !== NONE) {
+            s += src[o + a * step];
+            count++;
           }
-          dst[y * w + x] = n ? s / n : 0;
+          if (z >= 0 && h[o + z * step] !== NONE) {
+            s -= src[o + z * step];
+            count--;
+          }
+          if (i >= 0) dst[o + i * step] = count ? s / count : 0;
         }
       }
     };
-    blur(h, tmp, 1, 0);
-    blur(tmp, soft, 0, 1);
+    blur(h, tmp, 1, w, hh, w);
+    blur(tmp, soft, w, hh, w, 1);
     for (let y = 0; y < hh; y++) {
       for (let x = 0; x < w; x++) {
         if (!this.solid(x, y)) continue;
         const c = h[y * w + x];
         const lim = (v: number): number => clamp(v, -3, 3);
         // außen fällt die Figur ab (nur nach unten nicht: dort steht sie auf etwas)
-        const gx = lim((at(x + 1, y, c - 2) - at(x - 1, y, c - 2)) * 0.5),
-          gy = lim((at(x, y + 1, y + 1 < hh ? c - 2 : c) - at(x, y - 1, c - 2)) * 0.5);
+        const out = c - 2 / k;
+        const gx = lim((at(x + 1, y, out) - at(x - 1, y, out)) * 0.5 * k),
+          gy = lim((at(x, y + 1, y + 1 < hh ? out : c) - at(x, y - 1, out)) * 0.5 * k);
         const l = Math.hypot(gx, gy, 1.15);
         const top = (gx * 0.5 + gy * 0.92 + 0.62 * 1.15) / l / 1.22;
         const low = (gx * -0.15 - gy * 0.95 + 0.12) / l;

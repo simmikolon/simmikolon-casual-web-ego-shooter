@@ -1,7 +1,7 @@
 // Kacheln der Hölle: Höllenfels, Obsidian, versengte Erde und Kohlebecken. Tor, Fratze und Gesichter im Fels: fein/hoelle.ts.
 import { Pix, ramp, hex, type Col } from '../../gfx/pix';
 import { clamp, mulberry32 } from '../../core/util';
-import { ASHES, BASALT, BONE, HEAT, IRON, RUNES, bigPillar, bricks, floor, lava, pillar, sarcSide, sarcTop, soot, tileNoise, trim } from './common';
+import { ASHES, BASALT, HEAT, IRON, RUNES, bigPillar, bricks, floor, lava, pillar, sarcSide, sarcTop, soot, tileNoise, trim } from './common';
 import { T, TILE } from './ids';
 
 // ---------------------------------------------------------------- Die Hölle
@@ -168,9 +168,9 @@ function hellPillar(top: boolean): Pix {
 
 /**
  * Verbrannte Erde: aufgerissener Boden – in manchen Rissen glimmt es. `glow`: wie viel der Risse
- * (0..1); `bones`: so viel Gebein liegt in der Asche.
+ * (0..1). Wo Gebein in der Asche liegt: fein/boden.ts.
  */
-function scorched(seed: number, glow: number, bones = 0): Pix {
+export function scorched(seed: number, glow: number): Pix {
   const p = new Pix(TILE, TILE);
   const rng = mulberry32(seed);
   const n1 = tileNoise(seed + 1, 4, 4),
@@ -203,25 +203,6 @@ function scorched(seed: number, glow: number, bones = 0): Pix {
   }
   // Ascheflocken
   for (let i = 0; i < 12; i++) p.set(Math.floor(rng() * TILE), Math.floor(rng() * TILE), ASHES[rng() < 0.6 ? 0 : 1]);
-  for (let i = 0; i < bones; i++) {
-    const x = 2 + Math.floor(rng() * 26),
-      y = 2 + Math.floor(rng() * 26);
-    if (i % 3 === 0) {
-      // Schädel von oben
-      p.rect(x, y, 4, 4, BONE[3]);
-      p.rect(x, y, 3, 3, BONE[4]);
-      p.set(x + 1, y + 3, BONE[0]);
-      p.set(x + 3, y + 3, BONE[0]);
-      p.set(x + 4, y + 1, BONE[2]);
-    } else {
-      // Langknochen, schräg
-      const dx = rng() < 0.5 ? 1 : -1,
-        len = 4 + Math.floor(rng() * 4);
-      for (let k = 0; k < len; k++) p.set(x + k * dx, y + (k >> 1), k === 0 || k === len - 1 ? BONE[5] : BONE[3]);
-      p.set(x, y + 1, BONE[4]);
-      p.set(x + (len - 1) * dx, y + ((len - 1) >> 1) - 1, BONE[4]);
-    }
-  }
   return p;
 }
 
@@ -471,8 +452,6 @@ export function hoelleTiles(list: Pix[]): void {
   list[T.HELL_ASH] = scorched(921, 0.22);
   list[T.HELL_ASH2] = scorched(923, 0);
   list[T.HELL_ASH3] = scorched(925, 0.5);
-  list[T.HELL_BONES] = scorched(927, 0, 7);
-  list[T.HELL_BONES2] = scorched(929, 0.15, 4);
   list[T.HELL_SLAB] = hellSlab(935);
   list[T.HELL_SLAB2] = hellSlab(936, true);
   list[T.HELL_RUNE] = hellRune();

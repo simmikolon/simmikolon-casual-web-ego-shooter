@@ -253,8 +253,8 @@ function klMossFloor(seed: number, amount: number, glow: Col[] | null = null, tu
   return p;
 }
 
-/** Graberde: dunkler, schwerer Boden mit dürrem Gras; hier und da ragt Gebein heraus. */
-function klEarth(seed: number, grass: number, bones: number): Pix {
+/** Graberde: dunkler, schwerer Boden mit dürrem Gras; wo Gebein herausragt: fein/boden.ts */
+export function klEarth(seed: number, grass: number): Pix {
   const p = new Pix(TILE, TILE);
   const rng = mulberry32(seed);
   const a = tileNoise(seed + 1, 4, 4),
@@ -281,23 +281,6 @@ function klEarth(seed: number, grass: number, bones: number): Pix {
     p.set(x, y - 1, GRASS[2]);
     p.set(x - 1, y, GRASS[0]);
     if (rng() < 0.5) p.set(x + 1, y - 1, GRASS[1]);
-  }
-  for (let k = 0; k < bones; k++) {
-    const x = 3 + Math.floor(rng() * (TILE - 10)),
-      y = 3 + Math.floor(rng() * (TILE - 8));
-    if (k % 3 === 2) {
-      // ein Schädeldach
-      p.disc(x + 2, y + 2, 2.6, 2.2, BONE[3]);
-      p.disc(x + 1.6, y + 1.6, 1.4, 1.1, BONE[5]);
-      p.set(x + 1, y + 3, BONE[0]);
-      p.set(x + 3, y + 3, BONE[0]);
-    } else {
-      const dy = rng() < 0.5 ? 1 : -1;
-      p.line(x, y, x + 4, y + dy, BONE[4]);
-      p.set(x, y, BONE[5]);
-      p.set(x + 4, y + dy, BONE[5]);
-      p.set(x + 2, y + (dy > 0 ? 1 : 0), BONE[2]);
-    }
   }
   return p;
 }
@@ -492,9 +475,8 @@ export function klammTiles(list: Pix[]): void {
   list[T.KL_MOSS_FLOOR3] = klMossFloor(2227, 0.72, null, 10);
   list[T.KL_SHROOM_FLOOR] = klMossFloor(2228, 0.55, LIMEGLOW);
   list[T.KL_SHROOM_FLOOR2] = klMossFloor(2229, 0.45, SPORE);
-  list[T.KL_EARTH] = klEarth(2231, 4, 0);
-  list[T.KL_EARTH2] = klEarth(2232, 12, 0);
-  list[T.KL_EARTH_BONES] = klEarth(2233, 5, 4);
+  list[T.KL_EARTH] = klEarth(2231, 4);
+  list[T.KL_EARTH2] = klEarth(2232, 12);
   list[T.KL_CREN] = klCren();
   list[T.KL_WELL] = lowWall(STONE, 2235);
   list[T.KL_WELL_TOP] = klWellTop();

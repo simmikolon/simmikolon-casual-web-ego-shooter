@@ -22,7 +22,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "9f6f9f94a631df65"
+      "bild": "aff8f934e9fd4381"
     },
     "bild-finsternis": {
       "stand": {
@@ -137,7 +137,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "e2f696080583ace1"
+      "bild": "c5c35b707b196d00"
     },
     "bild-klamm": {
       "stand": {
@@ -321,7 +321,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "1e939f43f8c8b61f"
+      "bild": "8bef34d5b80aa9c1"
     },
     "bild-turm0": {
       "stand": {
@@ -630,7 +630,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "9870171f7048f430"
+      "bild": "831bc5104223d3fd"
     },
     "zoo-feuerteufel": {
       "stand": {
@@ -699,7 +699,7 @@
         "pickups": 10,
         "boss": false
       },
-      "bild": "fe842532e07d4e33"
+      "bild": "4853e094652c30fb"
     },
     "zoo-grauen": {
       "stand": {
@@ -722,7 +722,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "c1e4f1dc5bc8a909"
+      "bild": "49e65692e65d5533"
     },
     "zoo-gruft": {
       "stand": {
@@ -883,7 +883,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "340f054529b10d4e"
+      "bild": "cee839376768ffd7"
     },
     "zoo-rippenmaul": {
       "stand": {
@@ -929,7 +929,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "beeb944df475e3ef"
+      "bild": "d187aa7b5d5162a5"
     },
     "zoo-speier": {
       "stand": {
@@ -975,7 +975,7 @@
         "pickups": 5,
         "boss": false
       },
-      "bild": "b9b6962daaf204a0"
+      "bild": "7fc3e447ad95ef8e"
     },
     "zoo-wicht": {
       "stand": {
@@ -1021,7 +1021,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "eacf61894e3ef290"
+      "bild": "175972fafaf25a40"
     }
   }
 }
