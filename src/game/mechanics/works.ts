@@ -216,8 +216,8 @@ export class Works {
       y = death.y + 0.07 * Math.sin(time * 0.8) + 0.8 * ec.cover;
     r.lights.sample(x, death.ledge + 1.5, dial.z + 2, tmpL, 0.5);
     const flash = g.watch.autumn.flash;
-    const k = 0.72 + 1.6 * flash;
-    const lit: RGB = [tmpL[0] * k + 0.1 + flash * 0.5, tmpL[1] * k + 0.1 + flash * 0.52, tmpL[2] * k + 0.14 + flash * 0.6];
+    const k = 0.72 + 0.5 * flash;
+    const lit: RGB = [tmpL[0] * k + 0.1 + flash * 0.3, tmpL[1] * k + 0.1 + flash * 0.34, tmpL[2] * k + 0.14 + flash * 0.44];
     r.world.billboard(rect, rx, rz, x, y, death.z, rect.w * s, rect.h * s, lit);
     // die Augen glühen, je näher der Schatten, desto heller
     const heat = 0.55 + 0.25 * Math.sin(time * 1.7) + 0.8 * Math.max(ec.cover, g.moon);

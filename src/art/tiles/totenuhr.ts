@@ -214,8 +214,9 @@ function puddle(bits: number): Pix {
       if (w < 0.36) continue;
       if (w < 0.5 && bits !== 15) p.set(x, y, mul(p, x, y, 0.62, 0.64, 0.7));
       else {
-        const m = 0.44 - 0.24 * clamp((w - 0.5) * 2.4, 0, 1);
-        p.set(x, y, w < 0.55 && bits !== 15 ? NACHT[4] : mul(p, x, y, m * 0.85, m * 0.95, m * 1.15));
+        // (der Himmel darüber ist schwarz: das Wasser behält so viel vom Stein, dass es nicht wie ein Loch aussieht)
+        const m = 0.62 - 0.2 * clamp((w - 0.5) * 2.4, 0, 1);
+        p.set(x, y, w < 0.55 && bits !== 15 ? NACHT[5] : mul(p, x, y, m * 0.78, m * 0.94, m * 1.2));
         shine(p, x, y, WET);
       }
     }

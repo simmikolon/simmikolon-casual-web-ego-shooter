@@ -789,7 +789,7 @@ export function props(a: Arena): PropDef[] {
   ]) {
     // Sand rieselt aus den Fugen der Decke
     const f = ground(x, z);
-    P.push({ sprite: 'tu_riesel', x, y: f, z, w: px(w), h: 5 - f, frames: 3, rate: 10, phase: x });
+    P.push({ sprite: 'tu_riesel', x, y: f, z, w: px(w), h: 5 - f, frames: 3, rate: 10, phase: x, tint: [0.62, 0.58, 0.52] });
   }
   put('tg_rippen', 57.2, 60.2, 104);
   put('tg_rippen', 52.4, 54.8, 88);

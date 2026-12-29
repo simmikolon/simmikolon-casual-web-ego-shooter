@@ -50,7 +50,7 @@ const BANKS = 16,
 /** Unter dem Blutmond */
 const BLOOD_CLOUD: RGB = [0.13, 0.008, 0.016],
   BLOOD_FLASH: RGB = [1, 0.4, 0.34];
-const FOG: RGB = [0.05, 0.075, 0.165];
+const FOG: RGB = [0.1, 0.135, 0.25];
 
 const tmpL: [number, number, number] = [1, 1, 1];
 
@@ -108,8 +108,8 @@ export class Autumn {
     const lift = (c: RGB, k: number): RGB => [c[0] + 0.62 * f * k, c[1] + 0.72 * f * k, c[2] + 1 * f * k];
     return {
       ...t,
-      fog: mix3(t.fog, FOG, 0.45 * thick),
-      fogDensity: t.fogDensity * (1 + 1.15 * thick + 0.25 * rain),
+      fog: mix3(t.fog, FOG, 0.62 * thick),
+      fogDensity: t.fogDensity * (1 + 1.5 * thick + 0.3 * rain),
       ambient: lift(t.ambient, 0.12),
       moonCol: lift(t.moonCol, 0.9),
       // (die Schleier dieses Himmels sind Wolken: uSky[2] ist ihre Farbe, uSky[3] die der Blitze)
@@ -154,7 +154,7 @@ export class Autumn {
         const near = clamp((d - 1.6) / 2, 0, 1) * clamp((BANK_R - d) / 3, 0, 1);
         if (near <= 0 || !A.openSky(cam.x + x, cam.z + z)) continue;
         const y = A.groundAt(cam.x + x, cam.z + z) + 0.3 + 0.12 * Math.sin(time * 0.4 + i);
-        r.add.disc(rx, rz, cam.x + x, y, cam.z + z, 1.7 + 0.5 * LEAVES[i * 7 + 1], 0.32, 0.42, 0.7, 0.055 * (m - 0.2) * near * (1 - 0.6 * g.dark));
+        r.add.disc(rx, rz, cam.x + x, y, cam.z + z, 1.7 + 0.5 * LEAVES[i * 7 + 1], 0.34, 0.44, 0.72, 0.1 * (m - 0.2) * near * (1 - 0.6 * g.dark));
       }
     }
   }

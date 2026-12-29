@@ -18,7 +18,7 @@ const HALF = 2.25,
   TIP = 1.15,
   THICK = 0.17;
 /** Schaden am Spieler, und wie es ihn wirft; an der Brut (alles Kleine fällt), am Fürsten (Anteil seines Lebens) */
-const DMG = 24,
+const DMG = 18,
   THROW = 9,
   CUT = 11,
   LORD_CUT = 0.03;

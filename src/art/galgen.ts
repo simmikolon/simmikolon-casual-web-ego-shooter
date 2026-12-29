@@ -391,12 +391,9 @@ function schilf(): Pix {
       lean = (rng() - 0.5) * 13,
       h = 22 + rng() * 25;
     if (k === 11) {
-      p.ball(18, 27, 7, 8, HAUT.slice(0, 3));
-      for (const e of [14, 20]) {
-        p.disc(e + 1, 26.5, 2.4, 1.8, SCHWARZ);
-        p.set(e, 26, FLAMME[2]);
-        p.set(e + 1, 26, FLAMME[1]);
-      }
+      // zwischen den Halmen treibt einer aufrecht im Wasser und sieht heraus
+      for (let j = 0; j < 20; j++) for (let i = -8; i < 8; i++) if (Math.abs(i) > 5 - j * 0.1 || j < 4) if (rauh(i * 0.9, j * 0.2, 7) > 0.3 && Math.hypot(i / 8, (j - 9) / 11) < 1.06) p.set(19 + i, 20 + j, LUMPEN[1][clamp(3 - ((i * 3 + j) & 1) - Math.floor(j / 8), 0, 4)]);
+      face(p, 12, 23, 1);
     }
     for (let j = 0; j < h; j++) p.set(x + lean * (j / h) ** 2.4, 47 - j, HALM[clamp(Math.round(0.8 + (j / h) * 2.8 - (k % 2) * 0.7), 0, 4)]);
     if (k % 4 === 0) {

@@ -53,12 +53,15 @@ export class Bot {
     const front = (g.storm.left > 0 || (g.storm.dueIn > 0 && g.storm.dueIn < 2) || g.hell.left > 0 || (g.hell.dueIn > 0 && g.hell.dueIn < 2)) && !A.openSky(g.x, g.z);
     // ... und im Labor läuft er in keine Laserschranke, die brennt oder gleich zündet
     const lab = g.lab.lasers.length > 0;
-    if (!A.hasLava && !tide && !front && !lab) return c;
+    // ... und in der Totenuhr nicht unter das Beil, wenn es gleich vorüberkommt
+    const blade = A.def.watch ? g.watch.pendulum : null;
+    const cut = (x: number, z: number, r: number): boolean => (lab && g.lab.laserNear(x, z, r)) || (blade !== null && blade.threat(x, z, r));
+    if (!A.hasLava && !tide && !front && !lab && !blade) return c;
     const fx = Math.cos(g.yaw + c.turn),
       fz = Math.sin(g.yaw + c.turn);
     const bad = (x: number, z: number): boolean =>
-      A.inLava(x, z) || (tide && !A.isSolid(x, z) && A.groundAt(x, z) < FLOOD_TOP) || (front && A.openSky(x, z)) || (lab && g.lab.laserNear(x, z, 0.75));
-    if (A.inLava(g.x, g.z) || (lab && g.lab.laserNear(g.x, g.z, 0.6))) {
+      A.inLava(x, z) || (tide && !A.isSolid(x, z) && A.groundAt(x, z) < FLOOD_TOP) || (front && A.openSky(x, z)) || cut(x, z, 0.75);
+    if (A.inLava(g.x, g.z) || cut(g.x, g.z, 0.6)) {
       // nichts wie raus: zum nächsten festen Boden (bzw. aus dem Strahl)
       // (eine Klippe, die er nicht hinaufkommt, zählt nicht – dafür sucht er dort weiter)
       const step = g.y + STEP_UP;
@@ -68,7 +71,7 @@ export class Bot {
             dz = Math.sin((k * Math.PI) / 4);
           const x = g.x + dx * d,
             z = g.z + dz * d;
-          if (A.inLava(x, z) || A.isSolid(x, z) || (lab && g.lab.laserNear(x, z, 0.75))) continue;
+          if (A.inLava(x, z) || A.isSolid(x, z) || cut(x, z, 0.75)) continue;
           if (A.hasHeights && A.groundAt(x, z) > step) continue;
           return { ...c, mx: -dx * fz + dz * fx, mz: dx * fx + dz * fz };
         }
