@@ -59,7 +59,7 @@ function field(seed: number, base = 4): Pix {
 
 /** Getretener Weg: Eis und Schmutz in den Spuren, da und dort liegt noch das Pflaster frei */
 function trodden(seed: number, stones: Pix): Pix {
-  const p = field(seed, 3);
+  const p = field(seed, 3.3);
   const rng = mulberry32(seed + 1);
   const bare = tileNoise(seed + 2, 4, 4),
     f = tileNoise(seed + 3, 9, 9);
@@ -68,8 +68,8 @@ function trodden(seed: number, stones: Pix): Pix {
       const u = (x + 0.5) / TILE,
         v = (y + 0.5) / TILE;
       const k = bare(u, v) * 0.75 + f(u, v) * 0.25;
-      if (k > 0.6) p.set(x, y, mul(stones, x, y, 0.95, 0.95, 1.05));
-      else if (k > 0.56) p.set(x, y, SNOW[1]);
+      if (k > 0.64) p.set(x, y, mul(stones, x, y, 1.15, 1.12, 1.2));
+      else if (k > 0.6) p.set(x, y, SNOW[1]);
       else if (rng() < 0.05) p.set(x, y, SNOW[1]);
     }
   }
@@ -139,6 +139,29 @@ function grimy(seed: number): Pix {
       else if (rng() < 0.17) p.set(x, y, SNOW[rng() < 0.5 ? 1 : 2]);
       else if (rng() < 0.04) p.set(x, y, BASALT[1]);
       if (k > 0.72 && rng() < 0.08) p.set(x, y, EMBER[1]);
+    }
+  }
+  return p;
+}
+
+/** Geht vom Schnee in etwas anderes über. `bits` = welche Ecken der Kachel schon darin liegen */
+function drifted(bits: number, ground: Pix): Pix {
+  if (bits === 15) return ground;
+  const p = field(1331 + (bits % 3));
+  const rim = tileNoise(1332, 5, 5),
+    fine = tileNoise(1333, 11, 11);
+  const c = [bits & 1, (bits >> 1) & 1, (bits >> 2) & 1, (bits >> 3) & 1];
+  for (let y = 0; y < TILE; y++) {
+    for (let x = 0; x < TILE; x++) {
+      const u = (x + 0.5) / TILE,
+        v = (y + 0.5) / TILE;
+      const w = (c[0] * (1 - u) + c[1] * u) * (1 - v) + (c[2] * (1 - u) + c[3] * u) * v + (rim(u, v) - 0.5) * 0.6 + (fine(u, v) - 0.5) * 0.3;
+      if (w < 0.42) continue;
+      if (w < 0.56) p.set(x, y, SNOW[w < 0.48 ? 3 : 2]);
+      else {
+        const i = (y * TILE + x) * 4;
+        p.d.set(ground.d.subarray(i, i + 4), i);
+      }
     }
   }
   return p;
@@ -663,14 +686,19 @@ function surge(): Pix {
 }
 
 export function rissTiles(list: Pix[]): void {
-  for (let k = 0; k < 5; k++) list[T.RS_SNOW0 + k] = field(1511 + k);
+  for (let k = 0; k < 8; k++) list[T.RS_SNOW0 + k] = field(1511 + k);
   for (let k = 0; k < 3; k++) {
-    list[T.RS_PATH0 + k] = trodden(1521 + k * 5, list[T.KH_PAVE0 + k]);
     list[T.RS_BLOOD0 + k] = bloody(1541 + k * 5, k);
     list[T.RS_GRIME0 + k] = grimy(1561 + k * 5);
     list[T.RS_FLOOR0 + k] = bonefloor(k);
   }
+  const way = [0, 1, 2].map((k) => trodden(1521 + k * 5, list[T.KH_PAVE0 + k]));
+  list[T.RS_PATH0 + 16] = way[1];
+  list[T.RS_PATH0 + 17] = way[2];
+  const thaw = grimy(1561);
   for (let k = 0; k < 16; k++) {
+    list[T.RS_PATH0 + k] = drifted(k, way[0]);
+    list[T.RS_THAW0 + k] = drifted(k, thaw);
     list[T.RS_POND0 + k] = pond(k);
     list[T.RS_MELT0 + k] = melt(k);
   }

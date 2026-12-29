@@ -34,7 +34,7 @@ export default [
     watch: [...W, 'hp', 'enemies.length', 'lives'],
     steps: [
       ['frames', 30, 30],
-      ['eval', '(g) => ((g.x = 9.5), (g.z = 27.5), (g.y = g.arena.groundAt(g.x, g.z)))'],
+      ['eval', '(g) => ((g.x = 18.5), (g.z = 37.5), (g.y = g.arena.groundAt(g.x, g.z)))'],
       ['eval', "(g, h) => { g.hp = g.maxHp = 1e5; g.enemies.length = 0; for (let i = 0; i < 4; i++) { const e = g.brood.spawn('grunt', g.x + 0.6 * (i - 1.5), g.z + 0.5); e.state = 1; } g.flood.start(); return g.enemies.length; }"],
       ['update', 330, 30], ['frames', 3, 1], ['shot'], ['update', 400, 20],
       ['eval', '(g) => [g.flood.phase, g.enemies.length, Math.round(g.hp)]'],

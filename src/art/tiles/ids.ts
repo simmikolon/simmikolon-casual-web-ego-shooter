@@ -1054,9 +1054,9 @@ export const T = {
   RS_SNOW2: 1223,
   RS_SNOW3: 1224,
   RS_SNOW4: 1225,
-  RS_PATH0: 1226,
-  RS_PATH1: 1227,
-  RS_PATH2: 1228,
+  RS_SNOW5: 1226,
+  RS_SNOW6: 1227,
+  RS_SNOW7: 1228,
   RS_BLOOD0: 1229,
   RS_BLOOD1: 1230,
   RS_BLOOD2: 1231,
@@ -1160,5 +1160,9 @@ export const T = {
   RS_SURGE: 1326,
   /** ... das Siegel der Insel: SEAL_N × SEAL_N Kacheln ab hier */
   RS_SEAL: 1327,
-  COUNT: 1391,
+  /** ... ausgetretener Weg: 16 Übergänge zum Schnee (Bits: welche Ecke liegt im Weg), dann zwei weitere Mitten */
+  RS_PATH0: 1391,
+  /** ... getauter Boden am Rand des Abgrunds: 16 Übergänge */
+  RS_THAW0: 1409,
+  COUNT: 1425,
 } as const;

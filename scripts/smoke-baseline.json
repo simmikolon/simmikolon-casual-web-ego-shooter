@@ -257,17 +257,17 @@
     "bild-riss": {
       "stand": {
         "t": 41.5,
-        "score": 1864,
-        "kills": 8,
+        "score": 1956,
+        "kills": 18,
         "wave": 1,
         "hp": 120,
         "pos": [
-          25.63263,
+          40.21064,
           1.5,
-          30.48246,
-          48.65565
+          40.18198,
+          50.88787
         ],
-        "level": 4,
+        "level": 5,
         "alive": 0,
         "dead": false,
         "gegner": 0,
@@ -275,7 +275,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "d40f327973e8c521"
+      "bild": "be3e0affaa77f9be"
     },
     "bild-stufenstadt": {
       "stand": {
@@ -486,7 +486,7 @@
       "sim": "SIM labor pilger\nrun 0: t=360s kills=445 score=66961 wave=8 geschafft=7 wellen=51:2:13:0,61:3:22:0,51:0:19:0,57:0:21:0 gedränge=[1.4^6/5 0.8^5/4] zurück=0 takt=1.3/2.6/2.9/1.1/3.5/1.9 0.0/0.0/0.0/0.0/0.0/0.0 fürstkampf=270s:87:5.2:43:5.4|0s:0:0.0:0:0.0 halt=38.0.0.0.0.0.30.8.24.5.7:0:0.93 11.4.0.0.0.0.34.0.52.3.7:26:1.32 0.0.0.0.0.0.0.0.100.0.0:0:0.00 18.0.0.0.0.1.24.0.57.5.7:0:0.84 40.7.0.0.0.1.31.0.21.11.3:0:0.90 9.2.0.0.0.0.2.0.86.2.0:0:1.44 23.17.0.0.0.0.14.0.46.5.6:0:1.96 34.17.0.0.0.0.16.0.33.9.5:0:1.67 0.0.0.0.0.0.2.0.98.0.0:0:7.00 48.0.0.0.0.1.51.0.1.7.8:0:1.54 40.2.0.0.0.0.15.0.43.7.0:0:1.58 3.0.0.0.0.0.0.0.97.0.1:0:2.17 verlauf=16/33/2.9/23/0/1/16 14/21/4.5/29/31/1/14 0/0/6.0/100/0/0/0 50/39/4.3/40/20/3/21 43/85/5.1/3/49/3/18 0/23/6.0/65/24/0/0 11/42/5.7/54/11/1/11 53/70/4.4/0/53/5/12 0/0/5.0/93/0/0/0 12/57/5.4/22/12/1/12 21/75/5.4/8/21/1/21 0/0/6.0/100/0/0/0 cores=14 kerne=split:2,arc:2,burn:2,frost:1,blast:2,ghost:2,saw:1,pull:2 waffen=shotgun:1,chainsaw:1,launcher:2,plasma:1,rocket:1 entl=5 nova=5 sprung=46 rammen=25/33/0/13 gnade=10/3/7/100/0 glut=0 fürst=1 altar=2 kraft=6 licht=1/0 segen=domino+vamp+axe multi=8 male=54 dieb=0/2 galle=0 eigentor=5 blitz=0/0 funken=0/0 brocken=0/0 brand=0 laser=23/0 tanks=13/6 alarm=4 strahl=0/0 nebel=0 lampe=0 türen=0 siegel=- rotten=3/0 grauen=2/0/1/0 feuer=23/3/2 sturz=7/0/5 marodeur=1/0/0/2 gerippe=4/4/0 maul=1/0/0 schaden=curse:75,spit:43,grunt:36,knall:16,techb:14,salve:12,skull:12,imp:11,haken:11 brut=revenant:15,grunt:98,spitter:26,pyro:23,thief:2,imp:118,bloater:8,leaper:23,wraith:16,lord:1,bat:20,toad:6,skull:77,alb:5,rattler:6,flayer:1,ringer:2,brute:3,marauder:1,familiar:2,maw:1,basilisk:1 mut=marked lv%=2/4/9/12/19/55 | 30s:hp104/n13/x3 60s:hp120/n0/x6 90s:hp120/n0/x6 120s:hp90/n15/x2 150s:hp96/n13/x6 180s:hp120/n0/x6 210s:hp120/n7/x2 240s:hp120/n0/x5 270s:hp120/n1/x5 300s:hp120/n10/x6 330s:hp120/n0/x6 360s:hp120/n3/x6"
     },
     "sim-riss": {
-      "sim": "SIM riss pilger\nrun 0: t=360s kills=611 score=83370 wave=7 geschafft=7 wellen=46:2:13:0,64:1:20:0,62:0:28:0,70:0:23:0 gedränge=[1.1^6/6 2.8^12/10] zurück=0 takt=1.9/1.5/3.8/1.8/1.7/1.8 0.0/0.0/0.0/0.0/0.0/0.0 fürstkampf=270s:120:4.3:33:8.5|0s:0:0.0:0:0.0 halt=36.0.0.0.0.0.42.0.22.5.5:0:0.85 9.0.0.0.0.0.31.0.60.2.0:23:0.79 0.0.0.0.0.0.0.0.100.0.0:0:0.00 38.0.0.0.0.1.23.0.37.6.8:0:0.88 38.0.0.0.0.7.32.0.23.10.5:0:1.08 3.0.0.0.0.0.6.0.92.2.1:0:1.05 25.1.0.0.0.3.31.0.40.11.9:0:0.76 43.1.0.0.0.13.30.1.13.16.4:0:0.83 0.0.0.0.0.0.0.0.100.1.7:0:0.54 18.0.0.0.0.1.53.0.28.7.3:0:1.30 41.2.0.0.0.0.42.0.15.14.1:0:0.84 25.0.0.0.0.0.7.0.67.5.5:0:1.28 verlauf=0/47/3.2/18/0/0/0 0/24/5.7/43/0/0/0 0/0/6.0/100/0/0/0 9/58/4.3/31/0/1/9 0/64/5.2/2/9/0/0 38/29/2.6/69/38/2/24 41/72/2.8/36/41/4/10 31/100/4.2/3/30/2/21 0/22/6.0/70/1/0/0 0/43/5.2/49/0/0/0 34/98/3.0/3/34/3/12 18/54/5.7/32/18/3/6 cores=13 kerne=split:1,arc:2,burn:2,frost:1,blast:2,ghost:2,saw:2,pull:1 waffen=shotgun:2,chainsaw:2,launcher:1,plasma:1,rocket:0 entl=7 nova=7 sprung=35 rammen=29/37/5/9 gnade=12/1/10/115/0 glut=0 fürst=1 altar=2 kraft=5 licht=1/0 segen=boom+axe+domino multi=8 male=43 dieb=1/2 galle=0 eigentor=1 blitz=0/0 funken=0/0 brocken=0/0 brand=0 laser=0/0 tanks=0/0 alarm=0 strahl=0/0 nebel=0 lampe=0 türen=0 siegel=- rotten=3/1 grauen=0/0/0/0 feuer=17/1/0 sturz=19/2/14 marodeur=4/0/1/4 gerippe=3/1/1 maul=1/0/0 schaden=skull:62,freikugel:24,bat:24,leaper:21,grunt:15,imp:9 brut=leaper:8,grunt:120,pyro:31,spitter:18,skull:132,imp:197,revenant:18,thief:2,bat:59,lord:1,bloater:8,wraith:7,toad:2,marauder:3,familiar:4,alb:4,rattler:3,brute:1,maw:1,basilisk:1 mut=gold lv%=3/18/7/15/11/46 | 30s:hp120/n10/x5 60s:hp120/n0/x6 90s:hp120/n0/x6 120s:hp111/n10/x5 150s:hp120/n12/x5 180s:hp120/n0/x2 210s:hp120/n6/x2 240s:hp119/n19/x6 270s:hp120/n0/x6 300s:hp120/n19/x6 330s:hp120/n5/x3 360s:hp120/n0/x6"
+      "sim": "SIM riss pilger\nrun 0: t=360s kills=578 score=95594 wave=8 geschafft=7 wellen=53:2:17:0,52:1:27:0,44:1:24:0,50:1:19:0 gedränge=[0.8^4/6 0.5^5/3] zurück=0 takt=0.7/1.5/2.0/1.4/0.7/0.7 0.0/0.0/0.0/0.0/0.0/0.0 fürstkampf=270s:108:5.8:41:5.7|0s:0:0.0:0:0.0 halt=27.0.0.0.0.0.50.0.23.7.5:0:0.72 13.0.0.0.0.0.39.0.48.5.1:20:0.77 0.0.0.0.0.0.0.0.100.0.0:0:0.00 27.0.0.0.0.0.12.0.61.3.0:0:1.30 37.0.0.0.0.1.30.0.32.11.1:0:0.75 0.0.0.0.0.0.0.0.100.0.0:0:1.00 39.0.0.0.0.1.28.0.31.11.8:0:0.87 31.0.0.0.0.0.9.0.60.6.0:0:1.15 21.0.0.0.0.1.30.0.49.2.2:0:1.90 58.0.0.0.0.0.29.0.13.9.8:0:1.39 6.0.0.0.0.0.1.0.93.0.8:0:1.92 35.0.0.0.0.0.11.4.50.6.2:0:1.46 verlauf=29/51/3.2/18/20/2/16 13/41/5.9/23/22/1/13 0/0/6.0/100/0/0/0 0/36/5.6/47/0/0/0 73/96/5.6/2/73/6/16 0/1/6.0/91/0/0/0 0/76/5.8/14/0/0/0 13/85/5.8/43/13/1/13 0/15/5.8/63/0/0/0 0/120/6.0/1/0/0/0 0/17/6.0/75/0/0/0 8/40/5.7/38/0/1/8 cores=14 kerne=split:2,arc:2,burn:2,frost:1,blast:2,ghost:2,saw:1,pull:2 waffen=shotgun:2,chainsaw:2,launcher:1,plasma:2,rocket:1 entl=1 nova=1 sprung=25 rammen=20/26/0/6 gnade=3/3/2/50/0 glut=1 fürst=1 altar=2 kraft=4 licht=1/0 segen=domino+echo+double multi=8 male=26 dieb=1/2 galle=0 eigentor=0 blitz=0/0 funken=0/0 brocken=0/0 brand=0 laser=0/0 tanks=0/0 alarm=0 strahl=0/0 nebel=0 lampe=0 türen=0 siegel=- rotten=4/2 grauen=0/1/0/0 feuer=27/3/0 sturz=8/1/5 gerippe=5/2/0 maul=1/1/0 schaden=fire:29,imp:29,grunt:16,revenant:16,rime:13,bat:13,skull:11 brut=revenant:18,pyro:34,imp:156,grunt:93,leaper:24,spitter:25,wraith:8,thief:2,alb:8,skull:153,lord:1,bat:44,bloater:14,marauder:2,rattler:7,toad:4,ringer:1,basilisk:1,brute:1,banshee:1,maw:3 mut=gold lv%=2/1/2/4/10/81 | 30s:hp111/n12/x6 60s:hp120/n0/x6 90s:hp120/n0/x6 120s:hp120/n14/x5 150s:hp120/n1/x6 180s:hp120/n0/x6 210s:hp120/n17/x5 240s:hp120/n0/x6 270s:hp120/n10/x6 300s:hp120/n9/x6 330s:hp120/n0/x6 360s:hp112/n18/x6"
     },
     "sim-stufenstadt": {
       "sim": "SIM stufenstadt pilger\nrun 0: t=360s kills=620 score=81584 wave=7 geschafft=7 wellen=53:2:17:0,64:2:20:0,53:0:25:0,81:0:24:0 gedränge=[1.4^6/6 3.2^9/11] zurück=0 takt=1.8/3.6/2.7/1.9/2.8/2.2 0.0/0.0/0.0/0.0/0.0/0.0 fürstkampf=270s:117:5.2:33:8.1|0s:0:0.0:0:0.0 halt=26.0.0.0.0.2.50.0.22.7.7:0:0.56 12.3.0.0.0.11.30.0.44.3.4:27:1.03 0.0.0.0.0.0.0.0.100.0.0:0:0.00 25.0.0.0.0.1.13.0.60.5.0:0:1.06 34.6.0.0.0.1.35.0.23.11.2:0:0.90 15.0.0.0.0.0.14.0.71.3.9:0:1.16 29.2.0.0.0.6.11.0.52.7.2:0:1.20 65.1.0.0.0.3.11.1.20.11.4:0:1.28 9.0.0.0.0.0.0.0.92.2.1:0:1.37 23.0.0.0.0.1.57.0.20.10.0:0:0.93 43.1.0.0.0.1.41.0.15.12.2:0:1.15 23.0.0.0.0.1.24.0.52.10.3:0:0.94 verlauf=24/68/2.8/12/20/3/11 21/25/5.4/28/25/1/21 0/0/6.0/100/0/0/0 0/29/5.1/51/0/0/0 0/68/5.4/15/0/0/0 16/38/5.3/48/16/1/16 14/46/5.7/59/14/1/14 19/117/4.4/0/19/2/11 0/26/6.0/70/0/0/0 0/46/4.2/37/0/0/0 0/91/5.9/0/0/0/0 23/66/4.9/14/23/2/14 cores=13 kerne=split:2,arc:1,burn:1,frost:2,blast:2,ghost:2,saw:2,pull:1 waffen=shotgun:2,chainsaw:1,launcher:1,plasma:1,rocket:1 entl=7 nova=7 sprung=30 rammen=23/21/0/0 gnade=2/2/1/25/0 glut=0 fürst=1 altar=2 kraft=6 licht=0/0 segen=calm+rob+ember multi=12 male=31 dieb=2/2 galle=0 eigentor=3 blitz=0/0 funken=0/0 brocken=0/0 brand=0 laser=0/0 tanks=0/0 alarm=0 strahl=0/0 nebel=0 lampe=0 türen=0 siegel=- rotten=3/1 grauen=3/0/0/0 feuer=32/3/3 sturz=19/1/9 gerippe=6/2/0 maul=1/1/1 schaden=grunt:25,imp:21,knall:21,spit:16,slag:14,bat:11,curse:10 brut=skull:139,imp:192,grunt:112,spitter:21,pyro:30,thief:2,revenant:15,bloater:14,lord:1,bat:40,leaper:18,wraith:9,rattler:8,maw:3,ringer:2,alb:7,toad:10,basilisk:1,brute:1,banshee:1 mut=brittle lv%=3/6/10/7/10/64 | 30s:hp116/n4/x5 60s:hp120/n0/x6 90s:hp120/n0/x6 120s:hp120/n13/x3 150s:hp120/n13/x6 180s:hp120/n0/x6 210s:hp120/n14/x2 240s:hp120/n14/x6 270s:hp120/n0/x6 300s:hp120/n16/x4 330s:hp120/n20/x6 360s:hp120/n0/x4"

@@ -1745,7 +1745,7 @@ Gerippe und Ketten in den Finstergängen, Käfige und Ambosse in der Esse,
 Schwefeldampf über der Glut – und durch den Schlot der Esse sieht man den
 Himmel.
 
-**Der Weltenriss:** Zwei Welten übereinander (50 x 48 Felder). Oben liegt ein Bergkloster im
+**Der Weltenriss:** Zwei Welten übereinander (80 x 68 Felder). Oben liegt ein Bergkloster im
 Schnee, an einem Winterabend, der nicht zu Ende geht: links der Friedhof, rechts ein toter Wald
 mit gefrorenem Teich, im Norden die Ruine der Kirche. Dann ist der Boden aufgerissen und die
 Kirche mit ihm: genau in dem Spalt zwischen ihren Hälften steht die tiefe Sonne, und darunter
@@ -1770,7 +1770,8 @@ dem Altar schon gepackt. Vor ihm kniet der Pilgerzug, der bis an den Rand kam un
 - Schnee fällt nur oben: über dem Riss schmilzt er, bevor er ankommt.
 
 Kulisse: Galgen, Richtrad, Scheiterhaufen, Gepfählte, Wegkreuze, erfrorene Pilger, Hände, die
-aus dem Schnee greifen – und Bekanntes aus den ersten drei Arenen, auf das es geschneit hat.
+aus dem Schnee greifen – und Bekanntes aus den ersten drei Arenen, auf das es geschneit hat. Sie
+steht in wenigen Gruppen, dazwischen liegt freier Schnee: hier trägt die Weite, nicht die Menge.
 
 ## Turmsturm (Testmodus)
 

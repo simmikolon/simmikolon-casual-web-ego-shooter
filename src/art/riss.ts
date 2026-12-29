@@ -677,21 +677,6 @@ function laterne(frame: number, kalt: boolean): Pix {
   return verschneit(p, 2151, 1);
 }
 
-/** Verwehung am Fuß einer Mauer */
-function wehe(seed: number): Pix {
-  const W = 84,
-    H = 22;
-  const p = new Pix(W, H);
-  const rng = mulberry32(seed);
-  const a = rng() * 6,
-    b = rng() * 6;
-  for (let x = 0; x < W; x++) {
-    const h = (0.62 + 0.24 * Math.sin(x * 0.09 + a) + 0.14 * Math.sin(x * 0.23 + b)) * H * Math.sin(((x + 0.5) / W) * Math.PI) ** 0.55;
-    for (let y = 0; y < h; y++) p.set(x, H - 1 - y, SNOW[y > h - 1.5 ? 5 : y > h - 4 ? 4 : clamp(3 - Math.floor((h - y) / 7) + (rng() < 0.15 ? 1 : 0), 1, 4)]);
-  }
-  return p;
-}
-
 // ---------------------------------------------------------------- Der Titan
 
 /** Sein Haupt: gehörnt, aus Fels und Knochen, bis zum Hals im Glutsee. Er brüllt, und die Glut rinnt ihm aus Augen und Maul. */
@@ -875,8 +860,8 @@ function rosenhaelfte(src: Pix, left: boolean): Pix {
 
 /** Bilder der anderen Arenen, auf die es hier geschneit hat, und wie viel. Name dort, Dicke des Schnees, Name hier. */
 const SNOWED: [string, number, string][] = [
-  ['kh_baum0', 1, 'rs_baum0'], ['kh_engel', 1.2, 'rs_engel'], ['kh_grab0', 1.2, 'rs_grab0'], ['kh_grab1', 1.2, 'rs_grab1'], ['kh_grab2', 1.2, 'rs_grab2'], ['kh_grab3', 1.2, 'rs_grab3'], ['kh_grab4', 1.2, 'rs_grab4'], ['kh_fiale', 0.8, 'rs_fiale'], ['kh_helm', 1, 'rs_helm'], ['kh_speier', 1.1, 'rs_speier'],
-  ['kh_lanz0', 0.7, 'rs_lanz0'], ['kh_lanz1', 0.7, 'rs_lanz1'], ['kh_lanz2', 0.7, 'rs_lanz2'], ['kr_waechter', 1.3, 'rs_waechter'], ['kr_koenig0', 1.2, 'rs_koenig0'], ['bh_riese00', 1.3, 'rs_riese'], ['hrippe', 1.1, 'rs_rippe'], ['hpfahl0', 1, 'rs_spiess0'], ['hpfahl1', 1, 'rs_spiess1'], ['hkaefig', 1, 'rs_kaefig'],
+  ['kh_baum0', 1, 'rs_baum0'], ['kh_engel', 1.2, 'rs_engel'], ['kh_grab0', 1.2, 'rs_grab0'], ['kh_grab1', 1.2, 'rs_grab1'], ['kh_grab2', 1.2, 'rs_grab2'], ['kh_grab3', 1.2, 'rs_grab3'], ['kh_grab4', 1.2, 'rs_grab4'], ['kh_fiale', 0.8, 'rs_fiale'], ['kh_helm', 1, 'rs_helm'],
+  ['kh_lanz0', 0.7, 'rs_lanz0'], ['kh_lanz1', 0.7, 'rs_lanz1'], ['kh_lanz2', 0.7, 'rs_lanz2'], ['kr_waechter', 1.3, 'rs_waechter'], ['kr_koenig0', 1.2, 'rs_koenig0'], ['bh_riese00', 1.3, 'rs_riese'], ['hrippe', 1.1, 'rs_rippe'], ['hkaefig', 1, 'rs_kaefig'],
 ];
 
 /** Nur was rissSprites() aus den fertigen Bildern braucht */
@@ -905,7 +890,6 @@ export function rissSprites(from: Record<string, Pix>): Record<string, Pix> {
     s['rs_wurzel' + k] = wurzel(k);
     s['rs_sarg' + k] = sarg(k);
     s['rs_block' + k] = block(k);
-    s['rs_wehe' + k] = wehe(2191 + k);
     s['rs_haupt' + k] = haupt(k);
   }
   s.rs_zapfen0 = zapfen(2121, 64, 34, false);

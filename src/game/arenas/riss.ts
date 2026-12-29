@@ -27,107 +27,151 @@ import { AMBER, CYAN, GHOST, VIOLET, torch } from './common';
  *   ~ Glutsee   O Ufer   P Pfeiler   , Halle unter dem Friedhof   u Glutloch darin   z Sarkophag   ; Schmelze   Y Eissäule
  */
 const MAP = [
-  '#wwwwwwwwwwwwwHHHHhhllssssssllhhhHHHwwwwwwwwwwwww#',
-  '#.............HmAAAmmmmvvvvmmmmAAAmH.............#',
-  '#.........S...HmmmmmmmmvvvvmmmmmmmmH...S.........#',
-  '#..n..........HmmCmmcmmvvvvmmmmmCmmH.........n...#',
-  '#.............EmmmmmmmmvvvvmmmmmmmmE.............#',
-  '#.............Emmmmmmmm====mmmmmmmmE.............#',
-  '#.....S.......Hmmmpppmm====mmpppmmmh.............#',
-  '#.............HmmmmmmmmvvvvmmmmmmmmH.....n.......#',
-  'w.............HmmCppmmmvvvvmmcmmCmmH.............w',
-  'w.............HmmmmmmmmvvvvmmmmmmmmH.............w',
-  'w.....f^^^f...TTTTeeJK.vvvv.kGeetttt...f^^^f.....w',
-  '#.....f^^^f...TTTTeeJK.vvvv.kGeetttt...f^^^f.....#',
-  '#.....f^^^f............vvvv............f^^^f.....#',
-  '#...n.f^^^f............====............f^^^f...n.#',
-  '#.....f^^^f............====............f^^^f.....#',
-  '#.....f^^^fff..........vvvv..........fff^^^f.....#',
-  '#.....f,,,,,POO~~~~^^^~~~~~~^^^~~~~OOP;;;;;f.....#',
-  '#.q...f,,,,,,OO~~~~^^^~~~~~~^^^~~~~OO;;;;;;f.n...#',
-  'w.q...fz,,,,,OO~~~~^^^~~~~~~^^^~~~~OO;;;;;;f.....w',
-  'w.....f,,P,,POO~~~~xxx~~~~~~xxx~~~~OOP;;Y;zf.....w',
-  'w...S.f,,,uu,OO~~~~xxx~~~~~~xxx~~~~OO;;;;;;f.....w',
-  'w.....f,,,uu,OO~~~~xxx~~~~~~xxx~~~~OO;;;;;;f....nw',
-  '#S....f,,,,,POO~~~aaaaaaaaaaaaaa~~~OOP;;;;;f.....#',
-  '#.....f,,,,,,OO~~~aaIaaaaaaaaIaa~~~OO;;;;;;f.iiii#',
-  '#...q.f,,P,,POO~~~aaaaaaaaaaaaaa~~~OOP;;Y;;f.iiii#',
-  '#...q.f,,,,,,OO>>>aaaaaaaaaaaaaa<<<OO;;;;;;f.iiii#',
-  '#.....f,,,,,,OO>>>aaaaaaBBaaaaaa<<<OO;;;;zzf.iiii#',
-  '#.....fzz,,,,OO>>>aaaaaaBBaaaaaa<<<OO;;;;;;f.iiii#',
-  '#.....f,,,,,,OO>>>aaaaaaaaaaaaaa<<<OO;;;;;;f.....#',
-  '#.n...f,,P,,POO~~~aaaaaaaaaaaaaa~~~OOP;;Y;;f.n...#',
-  'w.....f,,,,,,OO~~~aaIaaaaaaaaIaa~~~OO;;;;;;f.....w',
-  'w.....f,,,,,POO~~~aaaaaaaaaaaaaa~~~OOP;;;;;f.....w',
-  'w.....fuu,,,,OO~~~~~~~~xxxx~~~~~~~~OO;;z;;;f.....w',
-  'w.....fuu,z,,OO~~~~~~~~xxxx~~~~~~~~OO;;;;;;f.....w',
-  '#.....f,,P,,POO~~~~~~~~VVVV~~~~~~~~OOP;;Y;;f....n#',
-  '#.q...f,,,,,,OO~~~~~~~~VVVV~~~~~~~~OO;;;;;;f.....#',
-  '#.q...f,,,,,POO~~~~~~~~VVVV~~~~~~~~OOP;;;;;f.n...#',
-  '#.....fVVVfff........................fffVVVf.....#',
-  '#S....fVVVf.....S....S......S....S.....fVVVf.....#',
-  '#.....fVVVf............................fVVVf.....#',
-  '#...n.fVVVf............................fVVVf...n.#',
-  '#.....fVVVf............................fVVVf.....#',
-  '#.....fVVVf...n.................q......fVVVf.....#',
-  '#................q..............q...n............#',
-  '#................q...............................#',
-  '#...........S........................S...........#',
-  '#................................................#',
-  '##################################################',
+  '#wwwwwwwwwwwwwwwwwwwwwwwHHHHHHhhhllssssssssssllhhhHHHHHHwwwwwwwwwwwwwwwwwwwwwww#',
+  '#.......................HmmmAAAmmmmmmvvvvvvmmmmmmAAAmmmH.......................#',
+  '#.....n.................HmmmmmmmmmmmmvvvvvvmmmmmmmmmmmmH................n......#',
+  '#.......................HmmmmCmmmmmmmvvvvvvmmmmmmmCmmmmH....................n..#',
+  '#..n....................HmmmmmmmmmmmmvvvvvvmmmmmmmmmmmmH.......................#',
+  '#..................S....Emmmmmmmmmmmm======mmmmmmmmmmmmE....S..................#',
+  '#.......................EmmmmmmmmCmmm======mmmcmmmmmmmmE..................n....#',
+  '#.......................HmppmmmmmmmmmvvvvvvmmmmmmmmmppmH.......................#',
+  '#.......................hmmmmmmppmmmmvvvvvvmmmmmmmmmmmmh.......................#',
+  'w.......................HmmmmCmmmmmmmvvvvvvmmmmmmmCmmmmH.......................w',
+  'w.......................HmmmmmmmmmmmmvvvvvvmmmmmmmmmmmmH.......................w',
+  'w.......................HmmmmmmmmmmmmvvvvvvmmmmmmmmmmmmH.......................w',
+  'w.......................TTTTTeeeJJKK.vvvvvv.kkGGdddttttt.......................w',
+  'w.......................TTTTTeeeJJKK.vvvvvv.kkGGdddttttt.......................w',
+  'w....................................vvvvvv....................................w',
+  'w..............f^^^^f................vvvvvv................f^^^^f..............w',
+  '#..............f^^^^f................======................f^^^^f..............#',
+  '#..............f^^^^f................======................f^^^^f..............#',
+  '#..............f^^^^f................vvvvvv................f^^^^f..............#',
+  '#..............f^^^^f................vvvvvv................f^^^^f..............#',
+  '#............fff^^^^ff...............vvvvvv...............ff^^^^fff............#',
+  '#............f,,,,,,,POOOOO...~^^^^~~~~~~~~~~^^^^~...OOOOOP;;;;;;;f............#',
+  '#............f,,,,,,,,OOOOO~~~~^^^^~~~~~~~~~~^^^^~~~~OOOOO;;;;;;;;f.........n..#',
+  '#............f,,,,,,,,OOOO~~~~~^^^^~~~~~~~~~~^^^^~~~~~OOOO;;;;;;;;f............#',
+  'w............f,uu,,,,,OOO~~~~~~xxxx~~~~~~~~~~xxxx~~~~~~OOO;;;;;;;;f.....n......w',
+  'w...q...q....f,uu,,,,,OOO~~~~~~xxxx~~~~~~~~~~xxxx~~~~~~OOO;;;;;;;;f............w',
+  'w...q...q....f,,,,,,,POOOO~~~~~xxxx~~~~~~~~~~xxxx~~~~~OOOOP;;;;;;;f............w',
+  'w............f,,,,,,,,OOOOO~~~~xxxx~~~~~~~~~~xxxx~~~~OOOOO;;;;;;;;f..........n.w',
+  'w............f,,,P,,,,OOOOO~~~~xxxx~~~~~~~~~~xxxx~~~~OOOOO;;;;Y;;;f............w',
+  'w............f,,,,,,,,OOOO~~~~~aaaaaaaaaaaaaaaaaa~~~~~OOOO;;;;;;;;f............w',
+  'w............f,,,,,,,,OOO~~~~~~aaaaaaaaaaaaaaaaaa~~~~~~OOO;;;;;;;;f............w',
+  'w...q...q....f,,,,,,,POOO~~~~~aaaIaaaaaaaaaaaaIaaa~~~~~OOOP;;;;;zzf....iiiiii..w',
+  '#...q...q....f,,,,,,,,OOOO~~~~aaaaaaaaaaaaaaaaaaaa~~~~OOOO;;;;;;;;f....iiiiii..#',
+  '#............fzz,,,,,,OOOO~~~~aaaaaaaaaaaaaaaaaaaa~~~~OOOO;;;;;;;;f....iiiiii..#',
+  '#............f,,,,,,,,OOOOO>>>aaaaaaaaaaaaaaaaaaaa<<<OOOOO;;;;;;;;f....iiiiii..#',
+  '#............f,,,,,,,,OOOOO>>>aaaaaaaaaBBaaaaaaaaa<<<OOOOO;;;;;;;;f....iiiiii..#',
+  '#............f,,,,,,,,OOOOO>>>aaaaaaaaaBBaaaaaaaaa<<<OOOOO;;;;;;;;f....iiiiii..#',
+  '#...q........fzz,,,,,,OOOOO>>>aaaaaaaaaaaaaaaaaaaa<<<OOOOO;;;;;;;;f....iiiiii..#',
+  '#...q........f,,,,,,,,OOOO~~~~aaaaaaaaaaaaaaaaaaaa~~~~OOOO;;;;;;;;f....iiiiii..#',
+  '#............f,,,,,,,POOOO~~~~aaaaaaaaaaaaaaaaaaaa~~~~OOOOP;;;;;;;f............#',
+  '#............f,,,,,,,,OOOO~~~~aaaIaaaaaaaaaaaaIaaa~~~~OOOO;;;;;;zzf............#',
+  '#............f,,,,,,,,OOO~~~~~~aaaaaaaaaaaaaaaaaa~~~~~~OOO;;;;;;;;f............#',
+  'w.n..........f,,,P,,,,OOOO~~~~~~~aaaaaaaaaaaaaa~~~~~~~OOOO;;;;Y;;;f............w',
+  'w........S...f,,,,,,,,OOOOO~~~~~~~~~~xxxxxx~~~~~~~~~~OOOOO;;;;;;;;f..........n.w',
+  'w............f,,,,,,,POOOOO~~~~~~~~~~xxxxxx~~~~~~~~~~OOOOOP;;;;;;;f............w',
+  'w............f,,,,uu,,OOOO~~~~~~~~~~~xxxxxx~~~~~~~~~~~OOOO;;;;;;;;f.....n......w',
+  'w............f,,,,uu,,OOO~~~~~~~~~~~~xxxxxx~~~~~~~~~~~~OOO;;;;;;;;f............w',
+  'w............f,,,,,,,,OOOO~~~~~~~~~~~VVVVVV~~~~~~~~~~~OOOO;;;;;;;;f........n...w',
+  'w............f,,,,,,,,OOOOO~~~...~~~~VVVVVV~~~~~~~~~~OOOOO;;;;;;;;f............w',
+  '#............f,,,,,,,POOOOO~~.....~~~VVVVVV~~~~....~~OOOOOP;;;;;;;f............#',
+  '#............fffVVVVff....................................ffVVVVfff............#',
+  '#..............fVVVVf.............S..........S.............fVVVVf..............#',
+  '#..............fVVVVf......................................fVVVVf..............#',
+  '#..............fVVVVf......................................fVVVVf..............#',
+  '#..............fVVVVf...s..................................fVVVVf..............#',
+  '#..............fVVVVf...l..................................fVVVVf..............#',
+  '#..........S............l......................................................#',
+  '#.......................clllls.................................................#',
+  '#.............................................................q...q............#',
+  '#.............................................................q...q............#',
+  '#.................................................sllllc.......................#',
+  '#......................................................l.......................#',
+  '#...n..................................................l.......................#',
+  '#......................................................s.................n.....#',
+  '#........n.....................................................................#',
+  '#...................................................................n..........#',
+  '#..............................................................................#',
+  '################################################################################',
 ];
 const HEIGHTS = [
-  '<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<',
-  '<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<',
-  '<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<',
-  '<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<',
-  '<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<',
-  '<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<',
-  '<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<',
-  '<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<',
-  '<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<',
-  '<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<',
-  '<<<<<<<:::<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<:::<<<<<<<',
-  '<<<<<<<888<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<888<<<<<<<',
-  '<<<<<<<666<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<666<<<<<<<',
-  '<<<<<<<444<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<444<<<<<<<',
-  '<<<<<<<222<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<222<<<<<<<',
-  '<<<<<<<000<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<000<<<<<<<',
-  '<<<<<<<000000000000:::000000:::000000000000<<<<<<<',
-  '<<<<<<<000000000000888000000888000000000000<<<<<<<',
-  '<<<<<<<000000000000666000000666000000000000<<<<<<<',
-  '<<<<<<<000000000000666000000666000000000000<<<<<<<',
-  '<<<<<<<000000000000666000000666000000000000<<<<<<<',
-  '<<<<<<<000000000000666000000666000000000000<<<<<<<',
-  '<<<<<<<000000000006666666666666600000000000<<<<<<<',
-  '<<<<<<<000000000006666666666666600000000000<<<<<<<',
-  '<<<<<<<000000000006666666666666600000000000<<<<<<<',
-  '<<<<<<<000000000246666666666666642000000000<<<<<<<',
-  '<<<<<<<000000000246666666666666642000000000<<<<<<<',
-  '<<<<<<<000000000246666666666666642000000000<<<<<<<',
-  '<<<<<<<000000000246666666666666642000000000<<<<<<<',
-  '<<<<<<<000000000006666666666666600000000000<<<<<<<',
-  '<<<<<<<000000000006666666666666600000000000<<<<<<<',
-  '<<<<<<<000000000006666666666666600000000000<<<<<<<',
-  '<<<<<<<000000000000000066660000000000000000<<<<<<<',
-  '<<<<<<<000000000000000066660000000000000000<<<<<<<',
-  '<<<<<<<000000000000000066660000000000000000<<<<<<<',
-  '<<<<<<<000000000000000088880000000000000000<<<<<<<',
-  '<<<<<<<0000000000000000::::0000000000000000<<<<<<<',
-  '<<<<<<<000<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<000<<<<<<<',
-  '<<<<<<<222<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<222<<<<<<<',
-  '<<<<<<<444<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<444<<<<<<<',
-  '<<<<<<<666<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<666<<<<<<<',
-  '<<<<<<<888<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<888<<<<<<<',
-  '<<<<<<<:::<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<:::<<<<<<<',
-  '<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<',
-  '<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<',
-  '<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<',
-  '<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<',
-  '<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<<<::::<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<::::<<<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<<<8888<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<8888<<<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<<<6666<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<6666<<<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<<<4444<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<4444<<<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<<<2222<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<2222<<<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<<<0000<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<0000<<<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<0000000000000<<<0::::0000000000::::0<<<0000000000000<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<0000000000000000088880000000000888800000000000000000<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<0000000000000000066660000000000666600000000000000000<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<0000000000000000066660000000000666600000000000000000<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<0000000000000000066660000000000666600000000000000000<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<0000000000000000066660000000000666600000000000000000<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<0000000000000000066660000000000666600000000000000000<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<0000000000000000066660000000000666600000000000000000<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<0000000000000000066666666666666666600000000000000000<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<0000000000000000066666666666666666600000000000000000<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<0000000000000000666666666666666666660000000000000000<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<0000000000000000666666666666666666660000000000000000<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<0000000000000000666666666666666666660000000000000000<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<0000000000000024666666666666666666664200000000000000<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<0000000000000024666666666666666666664200000000000000<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<0000000000000024666666666666666666664200000000000000<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<0000000000000024666666666666666666664200000000000000<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<0000000000000000666666666666666666660000000000000000<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<0000000000000000666666666666666666660000000000000000<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<0000000000000000666666666666666666660000000000000000<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<0000000000000000066666666666666666600000000000000000<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<0000000000000000000666666666666660000000000000000000<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<0000000000000000000000066666600000000000000000000000<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<0000000000000000000000066666600000000000000000000000<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<0000000000000000000000066666600000000000000000000000<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<0000000000000000000000066666600000000000000000000000<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<0000000000000000000000066666600000000000000000000000<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<0000000000000000<<<000088888800000000000000000000000<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<000000000000000<<<<<000::::::0000<<<<000000000000000<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<<<0000<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<0000<<<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<<<2222<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<2222<<<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<<<4444<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<4444<<<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<<<6666<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<6666<<<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<<<8888<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<8888<<<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<<<::::<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<::::<<<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<',
+  '<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<',
 ];
-/** Mittelachse */
-const C = 25;
+/** Mittelachse, Altar, Vorderkante der Kirche, Kanten des Abgrunds im Norden und Süden */
+const C = 40,
+  ALTAR = 36,
+  FRONT = 14,
+  NORD = 21,
+  SUED = 50;
 /** Die beiden Welten und die Insel dazwischen */
 const UP = 3,
   MID = 1.5;
@@ -139,78 +183,84 @@ const high = (x: number, z: number): number => ((HEIGHTS[z]?.charCodeAt(x) ?? 60
 
 /** Wo oben Eis im Schnee liegt: Mitte und Halbmesser. Vor den Füßen, wo man beginnt – darin stehen Kirche und Sonne kopf –, auf der Terrasse, und der Teich im Wald */
 const PONDS: [number, number, number, number][] = [
-  [24.6, 40.4, 5, 1.9],
-  [29.4, 42.2, 2, 1.3],
-  [19.2, 39.4, 1.9, 1.2],
-  [18.4, 13.8, 2.6, 1.3],
-  [31.8, 13.6, 2.8, 1.4],
-  [46.9, 25.4, 2.4, 3],
-  [7.4, 4.8, 2.2, 1.6],
-  [41, 4.4, 2, 1.5],
+  [39.8, 54.7, 6.6, 2.3],
+  [49.4, 57.6, 2.4, 1.2],
+  [30.6, 17.6, 3.2, 1.6],
+  [50.6, 17.2, 3.4, 1.5],
+  [73.9, 35, 3.6, 4.6],
+  [9, 9.4, 2.6, 1.7],
+  [66.4, 9.8, 2.4, 1.6],
 ];
 /** Schmelzwasser in der Osthalle und an ihrem Ufer */
 const MELTS: [number, number, number, number][] = [
-  [40, 22, 2.3, 1.8],
-  [39.4, 30.4, 1.9, 2.6],
-  [41.4, 34.6, 1.9, 1.3],
-  [36, 27, 1.2, 2.4],
-  [41.6, 17.2, 1.6, 1],
+  [62.6, 25.4, 3, 2.2],
+  [61, 36, 2.4, 3.4],
+  [63.4, 45.6, 2.6, 1.7],
+  [55.6, 33, 1.5, 3],
 ];
 const inside = (list: [number, number, number, number][], x: number, z: number): boolean => list.some(([px, pz, rx, rz]) => ((x - px) / rx) ** 2 + ((z - pz) / rz) ** 2 < 1);
-const corners = (list: [number, number, number, number][], x: number, z: number): number =>
-  (inside(list, x, z) ? 1 : 0) | (inside(list, x + 1, z) ? 2 : 0) | (inside(list, x, z + 1) ? 4 : 0) | (inside(list, x + 1, z + 1) ? 8 : 0);
+/** Welche Ecken einer Zelle erfüllen es? (ein Bit je Ecke: die Übergangskacheln sind so nummeriert) */
+const corner = (test: (x: number, z: number) => boolean, x: number, z: number): number => (test(x, z) ? 1 : 0) | (test(x + 1, z) ? 2 : 0) | (test(x, z + 1) ? 4 : 0) | (test(x + 1, z + 1) ? 8 : 0);
 
 /** Wo Blut im Schnee liegt: 0 = Spritzer, 1 = Lache, 2 = eine Schleifspur (läuft nach Süden) */
 const BLOOD: Record<string, number> = {};
 for (const [x, z, k] of [
-  [22, 38, 0], [21, 39, 1], [27, 45, 0], [28, 44, 1],
-  // jemand ist vom Friedhof zur Grube geschleift worden
-  [3, 26, 1], [3, 27, 2], [3, 28, 2], [3, 29, 2], [3, 30, 2], [3, 31, 2], [3, 32, 0],
+  // jemand ist vom Friedhof zum Baum geschleift worden
+  [6, 34, 1], [6, 35, 2], [6, 36, 2], [6, 37, 2], [6, 38, 2], [6, 39, 2], [6, 40, 0],
   // unter dem Galgen, am Richtrad, vor den Pfählen
-  [5, 7, 1], [4, 7, 0], [8, 7, 0], [43, 6, 1], [44, 5, 0], [42, 7, 0],
-  [15, 14, 1], [16, 13, 0], [34, 14, 0], [35, 13, 1], [12, 12, 0],
-  [46, 32, 1], [46, 33, 2], [46, 34, 0], [47, 18, 0], [38, 41, 0], [12, 44, 1], [13, 43, 0], [36, 40, 1],
+  [10, 7, 1], [9, 8, 0], [66, 7, 1], [67, 8, 0], [27, 16, 1], [28, 17, 0],
+  [73, 41, 1], [33, 54, 0], [46, 62, 1], [47, 62, 0], [55, 53, 1], [57, 55, 0],
 ]) BLOOD[x + ',' + z] = k;
 
-/** Ausgetretene Wege durch den Schnee */
-const path = (x: number, z: number): boolean => {
-  if (x >= 23 && x <= 26 && z >= 37 && z <= 46) return true;
-  if ((z === 44 || z === 45) && x > 6 && x < 43) return true;
-  if ((x === 4 || x === 45) && z > 10 && z < 44) return h2(x, z) < 0.6;
-  return z === 13 && x > 10 && x < 39 && h2(x + 3, z) < 0.7;
-};
-/** Liegt gleich daneben der Abgrund? Dort taut es */
-const brink = (x: number, z: number): boolean => {
-  for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if ('~Ov'.includes(at(x + dx, z + dz)) || (high(x + dx, z + dz) < 2 && !',;PY'.includes(at(x + dx, z + dz)))) return true;
-  return false;
-};
-const drift = (x: number, z: number): number => T.RS_SNOW0 + Math.floor(h2(x + 5, z + 11) * 5);
+/** Ausgetretene Wege durch den Schnee: von Punkt zu Punkt */
+const WAYS: [number, number][][] = [
+  [[C, 67], [C, 57.4]],
+  [[8, 60], [20, 63], [31, 62.4], [C, 60.6], [48, 58.4], [58, 58.8], [70, 60.4]],
+  [[11, 61.6], [10.4, 45], [11.2, 26], [10.6, 12], [23, 17.6], [36, 18]],
+  [[69, 60], [69, 44], [68.4, 26], [69.2, 14], [57, 18.2], [43, 17.4]],
+];
+/** Liegt diese Ecke im Weg? */
+const onWay = (x: number, z: number): boolean =>
+  WAYS.some((w) =>
+    w.slice(1).some(([bx, bz], i) => {
+      const [ax, az] = w[i];
+      const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2)));
+      return Math.hypot(x - ax - (bx - ax) * t, z - az - (bz - az) * t) < 0.75 + h2(x, z) * 0.9;
+    }),
+  );
+/** Gähnt an dieser Ecke der Abgrund? Dort taut es */
+const abyss = (x: number, z: number): boolean => '~Ov'.includes(at(x, z)) || (high(x, z) < 2 && !',;PY'.includes(at(x, z)));
+const brink = (x: number, z: number): boolean => abyss(x, z) || abyss(x - 1, z) || abyss(x, z - 1) || abyss(x - 1, z - 1);
+const drift = (x: number, z: number): number => T.RS_SNOW0 + Math.floor(h2(x + 5, z + 11) * 8);
 const snow = (x: number, z: number): number => {
-  const ice = corners(PONDS, x, z);
+  const ice = corner((X, Z) => inside(PONDS, X, Z), x, z);
   if (ice) return T.RS_POND0 + ice;
   const blood = BLOOD[x + ',' + z];
   if (blood !== undefined) return T.RS_BLOOD0 + blood;
-  if (brink(x, z)) return T.RS_GRIME0 + Math.floor(h2(x + 1, z + 2) * 3);
-  return path(x, z) ? T.RS_PATH0 + Math.floor(h2(x + 9, z + 4) * 3) : drift(x, z);
+  const thaw = corner(brink, x, z);
+  if (thaw) return T.RS_THAW0 + thaw;
+  const way = corner(onWay, x, z);
+  if (way === 15) return T.RS_PATH0 + 15 + Math.floor(h2(x + 9, z + 4) * 3);
+  return way ? T.RS_PATH0 + way : drift(x, z);
 };
-const marble = (x: number, z: number): number => (x === 22 || x === 27 ? T.RS_GRIME0 + ((x + z) % 3) : (h2(x, z) < 0.45 ? T.RS_MARBLE0 : T.KH_MARBLE) + ((x + z) & 1));
+const marble = (x: number, z: number): number => (x === 36 || x === 43 ? T.RS_GRIME0 + ((x + z) % 3) : (h2(x, z) < 0.45 ? T.RS_MARBLE0 : T.KH_MARBLE) + ((x + z) & 1));
 /** Die Insel: in der Mitte das Siegel, ringsum Platten – im Westen bereift, im Osten durchglüht */
 const isle = (x: number, z: number): number => {
   const i = x - C + SEAL_N / 2,
-    j = z - 27 + SEAL_N / 2;
+    j = z - ALTAR + SEAL_N / 2;
   if (i >= 0 && j >= 0 && i < SEAL_N && j < SEAL_N) return T.RS_SEAL + j * SEAL_N + i;
   return (x < C ? T.RS_ISLE0 : T.RS_ISLE2) + (h2(x, z) < 0.5 ? 0 : 1);
 };
 const bones = (x: number, z: number): number => T.RS_FLOOR0 + Math.floor(h2(x + 7, z + 3) ** 1.6 * 3);
-const slush = (x: number, z: number): number => T.RS_MELT0 + corners(MELTS, x, z);
+const slush = (x: number, z: number): number => T.RS_MELT0 + corner((X, Z) => inside(MELTS, X, Z), x, z);
 /** Ringe zieht, wer unten im Schmelzwasser steht */
-const wet = (x: number, z: number): boolean => x > 34.5 && z > 16 && z < 37 && inside(MELTS, x, z);
+const wet = (x: number, z: number): boolean => x > 53 && z > NORD && z < SUED && inside(MELTS, x, z);
 
 // ---------------------------------------------------------------- Mauern
 
 const pick = (n: number, k: number) => (x: number, z: number): number => n + Math.floor(h2(x * 3 + k, z * 5 + k) * 4);
 /** Die Klippe: unten Fels, durch den es glüht, darüber die Gräber, oben Erde und Schnee – im Osten steckt Eis darin */
-const icy = (x: number, z: number): boolean => x > 34 && z > 14 && z < 38;
+const icy = (x: number, z: number): boolean => x > 52 && z > NORD - 2 && z < SUED + 1;
 const CLIFF: Seg[] = [
   { y0: -1, y1: 1, tex: pick(T.RS_HELL0, 1) },
   { y0: 1, y1: 2, tex: (x, z) => (icy(x, z) ? (h2(x * 3, z * 7) < 0.4 ? T.ICE_BROOD : h2(x, z * 3) < 0.4 ? T.ICE_BROOD2 : T.ICE_STRATA) : pick(T.RS_DEAD0, 2)(x, z)) },
@@ -231,11 +281,11 @@ const church = (h: number, from = 0, torn = false): Seg[] => {
       y0: Math.max(y, from),
       y1: Math.min(h, y + 1),
       tex: (x, z, dx, dz) => {
-        const nave = z === 0 || (x === 14 && dx === -1 && z < 10) || (x === 35 && dx === 1 && z < 10) || (z === 10 && dz === 1);
+        const nave = z === 0 || (x === 24 && dx === -1 && z < 12) || (x === 55 && dx === 1 && z < 12) || (z === 12 && dz === 1);
         if (nave && y < 3) return y === 0 ? T.RS_NAVE0 : T.RS_NAVE1;
         if (torn && (y === h - 1 || dx !== 0 || nave)) return y === h - 1 ? T.RS_TORN_TOP : T.RS_TORN;
         if (nave) return T.RS_NAVE2;
-        return y === h - 1 ? T.RS_FRIES : dz !== 0 && (x === 14 || x === 17 || x === 32) ? T.RS_LISENE : y & 1 ? T.RS_FACE2 : T.RS_FACE;
+        return y === h - 1 ? T.RS_FRIES : dz !== 0 && (x === 24 || x === 28 || x === 51) ? T.RS_LISENE : y & 1 ? T.RS_FACE2 : T.RS_FACE;
       },
     });
   }
@@ -253,19 +303,19 @@ const CELLS: Record<string, CellType> = {
   '#': { solid: true, height: 2, ceil: 0, segs: [{ y0: 0, y1: 1, tex: low }, { y0: 1, y1: 2, tex: T.RS_WALLTOP }], topTex: T.RS_CAP },
   w: block(1, T.RS_WALLTOP, T.RS_CAP),
   // ---- die Kirche
-  T: tower(8),
-  t: tower(5, true),
-  J: tower(7),
-  K: tower(5, true),
-  G: tower(5),
-  k: tower(4, true),
-  H: tower(4),
+  T: tower(11),
+  t: tower(7, true),
+  J: tower(9),
+  K: tower(7, true),
+  G: tower(7),
+  k: tower(5, true),
+  H: tower(5),
   h: tower(3, true),
   l: tower(1, true),
   s: block(0.5, T.RS_SOCKEL, T.RS_CAP),
-  e: door(6),
-  d: door(5),
-  E: { ...door(4), ceil: 2 },
+  e: door(8),
+  d: door(6),
+  E: door(5),
   C: { solid: true, height: 4, ceil: 0, segs: [{ y0: 0, y1: 1, tex: T.RS_COL }, { y0: 1, y1: 3, tex: T.RS_SHAFT }, { y0: 3, y1: 4, tex: T.RS_CAPITAL }], topTex: T.RS_CAP },
   c: { solid: true, height: 2, ceil: 0, segs: [{ y0: 0, y1: 1, tex: T.RS_COL }, { y0: 1, y1: 2, tex: T.RS_SHAFT }], topTex: T.RS_CAP },
   p: block(0.5, T.RS_PEW, T.RS_PEWTOP),
@@ -310,37 +360,35 @@ const FROST: RGB = [0.3, 0.62, 1];
 function lights(): LightDef[] {
   const L: LightDef[] = [];
   // Kristall über dem Altar
-  L.push({ x: C, y: MID + 1.5, z: 27, radius: 9, col: VIOLET, sprite: 'crystal', sx: C, sy: MID + 0.72, sz: 27, phase: 0 });
-  // Feuerschalen an den Ecken des Siegels: im Westen brennen sie kalt
-  for (const z of [22.6, 31.4]) L.push(shine(18.7, MID + 1.6, z, 5.5, CYAN, 0.9), shine(31.3, MID + 1.6, z, 5.5, GLUT, 1.1));
+  L.push({ x: C, y: MID + 1.5, z: ALTAR, radius: 11, col: VIOLET, sprite: 'crystal', sx: C, sy: MID + 0.72, sz: ALTAR, phase: 0 });
+  // Feuerschalen an den Ecken der Insel: im Westen brennen sie kalt
+  for (const z of [30.4, 41.6]) L.push(shine(32.4, MID + 1.6, z, 7.5, CYAN, 0.95), shine(47.6, MID + 1.6, z, 7.5, GLUT, 1.15));
   // Titan: was ihm aus den Augen rinnt, scheint auf die Insel
-  L.push(shine(C, 2.4, 20.8, 7.5, GLUT, 1));
+  L.push(shine(C, 2.6, 27.6, 9, GLUT, 1));
   // Schauseite der Kirche: Glutfackeln am linken Portal, kalte am rechten
-  L.push(torch(17.6, 12, 0, 1, 'o', UP + 1), torch(20.4, 12, 0, 1, 'o', UP + 1), torch(29.5, 12, 0, 1, 'c', UP + 1), torch(32.4, 12, 0, 1, 'c', UP + 1));
-  L.push(torch(35.4, 12, 0, 1, 'v', UP + 1));
+  L.push(torch(28.5, FRONT, 0, 1, 'o', UP + 1.2), torch(32.6, FRONT, 0, 1, 'o', UP + 1.2), torch(47.4, FRONT, 0, 1, 'c', UP + 1.2), torch(51.5, FRONT, 0, 1, 'c', UP + 1.2));
   // Kirche: Kerzen auf den Altären, Fackeln an den Seitenwänden
-  L.push(shine(17.5, UP + 1.2, 2.4, 5, AMBER, 0.75), shine(33.5, UP + 1.2, 2.4, 5, GHOST, 0.8));
-  L.push(torch(15, 6.5, 1, 0, 'o', UP + 0.9), torch(35, 6.5, -1, 0, 'c', UP + 0.9));
-  // Südplateau: Feuerbecken an der großen Treppe, der Scheiterhaufen, Laternen an den Wegen
-  L.push(shine(21.5, UP + 1.5, 38.5, 6, GLUT, 1.2), shine(28.5, UP + 1.5, 38.5, 6, GLUT, 1.2));
-  L.push(shine(14.6, UP + 1.4, 41.8, 7, GLUT, 0.4), shine(35.2, UP + 1.5, 43.5, 4.6, CYAN, 0.8), shine(19.9, UP + 1.5, 45.3, 4.4, AMBER, 0.9), shine(9.6, UP + 1.5, 45.6, 4.4, AMBER, 0.8), shine(40.6, UP + 1.5, 45.6, 4.4, CYAN, 0.8));
+  L.push(shine(29.5, UP + 1.4, 2.6, 6.5, AMBER, 0.8), shine(50.5, UP + 1.4, 2.6, 6.5, GHOST, 0.85));
+  L.push(torch(25, 8.5, 1, 0, 'o', UP + 1), torch(55, 8.5, -1, 0, 'c', UP + 1));
+  // Südfeld: Feuerbecken an der großen Treppe, der Scheiterhaufen, Laternen am Weg
+  L.push(shine(34.5, UP + 1.5, 51.5, 7.5, GLUT, 1.2), shine(45.5, UP + 1.5, 51.5, 7.5, GLUT, 1.2));
+  L.push(shine(20.6, UP + 1.5, 60.4, 8, GLUT, 0.45), shine(59.4, UP + 1.5, 62.6, 6, CYAN, 0.8), shine(8.2, UP + 1.5, 59.4, 6, AMBER, 0.85), shine(72.2, UP + 1.5, 57.6, 6, CYAN, 0.8));
   // Friedhof: Seelenlichter
-  L.push(shine(1.7, UP + 1.5, 16.2, 4.6, CYAN, 0.8), shine(5.2, UP + 1.5, 22.4, 4.6, CYAN, 0.8), shine(1.6, UP + 1.5, 34.4, 4.6, CYAN, 0.8), shine(2.4, UP + 0.8, 26, 3.6, GHOST, 0.7), shine(4.4, UP + 0.8, 40.2, 4, AMBER, 0.7));
-  // toter Wald: Seelenlichter am Teich, am Richtrad
-  L.push(shine(44.8, UP + 1.5, 21.6, 4.6, CYAN, 0.8), shine(48.2, UP + 1.5, 29.2, 4.6, CYAN, 0.8), shine(45, UP + 1.5, 36.8, 4.6, AMBER, 0.8), shine(47, UP + 0.4, 25.4, 5, FROST, 0.9));
+  L.push(shine(2.6, UP + 1.5, 29.4, 6, CYAN, 0.8), shine(11, UP + 1.5, 40.6, 6, CYAN, 0.8), shine(8.5, UP + 0.8, 26.9, 4, GHOST, 0.7));
+  // toter Wald: ein Seelenlicht am Teich, das Eis selbst
+  L.push(shine(69.4, UP + 1.5, 29.2, 6, CYAN, 0.8), shine(76.4, UP + 1.5, 41.4, 6, AMBER, 0.8), shine(73.8, UP + 0.4, 35, 6, FROST, 0.9));
   // die beiden Höfe: Galgen und Richtrad, je ein Feuer
-  L.push(shine(8.4, UP + 1.4, 8.4, 6.4, GLUT, 0.38), shine(1.7, UP + 1.5, 8, 4.4, CYAN, 0.7), shine(39.6, UP + 1.4, 8, 6.4, GLUT, 0.38), shine(48, UP + 1.5, 3, 4.4, CYAN, 0.7));
-  L.push(torch(14, 8.5, -1, 0, 'o', UP + 1), torch(36, 8.5, 1, 0, 'c', UP + 1));
+  L.push(shine(14.4, UP + 1.5, 10.4, 8, GLUT, 0.42), shine(63.6, UP + 1.5, 13.4, 6, CYAN, 0.8), torch(24, 9.5, -1, 0, 'o', UP + 1.2), torch(56, 9.5, 1, 0, 'c', UP + 1.2));
   // Westhalle, unter dem Friedhof: Glut, Totenlichter und Pech
-  L.push(torch(7, 18.5, 1, 0, 'g', 0.8), torch(7, 24.5, 1, 0, 'o', 0.8), torch(7, 30.5, 1, 0, 'g', 0.8), torch(7, 36.4, 1, 0, 'o', 0.8));
-  L.push(shine(10.5, 0.9, 21, 5, GLUT, 1), shine(8, 0.9, 33, 5, GLUT, 1), shine(11.2, 1.3, 27, 5, AMBER, 0.9));
-  for (const z of [17.5, 23.3, 30.3, 35.6]) L.push(shine(13.6, 1.2, z, 4.6, GLUT, 0.8));
+  L.push(torch(14, 28.5, 1, 0, 'g', 0.9), torch(14, 35.5, 1, 0, 'o', 0.9), torch(14, 43.5, 1, 0, 'g', 0.9));
+  L.push(shine(16, 0.9, 25, 6, GLUT, 1), shine(19, 0.9, 46, 6, GLUT, 1), shine(18, 1.6, 35, 6, AMBER, 0.8));
+  for (const z of [23.5, 35.5, 47]) L.push(shine(24.4, 1.2, z, 6, GLUT, 0.8));
   // Osthalle: das Eis leuchtet von innen
-  L.push(torch(43, 17.5, -1, 0, 'c', 0.8), torch(43, 25.5, -1, 0, 'v', 0.8), torch(43, 32.5, -1, 0, 'c', 0.8));
-  L.push(shine(41.9, 1, 21.9, 5, FROST, 1.15), shine(41.9, 1, 29.6, 5, FROST, 1.15), shine(39, 1.2, 27, 5.5, CYAN, 0.8), shine(41.6, 1, 35.6, 4.6, FROST, 1.1));
-  for (const z of [17.5, 23.3, 30.3, 35.6]) L.push(shine(36.4, 1.2, z, 4.6, FROST, 0.75));
+  L.push(torch(66, 24.5, -1, 0, 'c', 0.9), torch(66, 35.5, -1, 0, 'v', 0.9), torch(66, 45.5, -1, 0, 'c', 0.9));
+  L.push(shine(64.6, 1, 28.6, 6, FROST, 1.15), shine(64.6, 1, 43.4, 6, FROST, 1.1), shine(60.6, 1.2, 36, 6.5, CYAN, 0.8));
+  for (const z of [23.5, 35.5, 47]) L.push(shine(55.6, 1.2, z, 6, FROST, 0.8));
   // in den Gräben zwischen den Welten
-  for (const [x, z] of [[8.5, 11.4], [41.5, 11.4], [8.5, 40.6], [41.5, 40.6]]) L.push(shine(x, 2.6, z, 5, x < C ? GLUT : FROST, 0.8));
+  for (const [x, z] of [[18, 17], [62, 17], [18, 53.6], [62, 53.6]]) L.push(shine(x, 2.6, z, 6, x < C ? GLUT : FROST, 0.8));
   return L;
 }
 
@@ -352,18 +400,18 @@ function fixed(): FixedLight[] {
     L.push({ x, y, z, radius, col: dim(col, k), dir: [dx / l, dy / l, dz / l], cone });
   };
   // die Schauseite glüht von unten, außen ist sie schon kalt – sonst wäre die Kirche nur ein Schattenriss vor der Sonne
-  spot(20.4, UP + 0.2, 15.4, 0, 1, -0.8, 1.1, 10, GLUT, 1.7);
-  spot(29.6, UP + 0.2, 15.4, 0, 1, -0.8, 1.1, 9, GLUT, 1.6);
-  spot(15.6, UP + 0.2, 15.2, 0, 1, -0.75, 1.1, 12, [0.5, 0.3, 0.95], 0.8);
-  spot(34.4, UP + 0.2, 15.2, 0, 1, -0.75, 1.1, 9, [0.24, 0.42, 1], 1);
+  spot(33.4, UP + 0.2, 18.6, 0, 1, -0.75, 1.1, 14, GLUT, 1.9);
+  spot(46.6, UP + 0.2, 18.6, 0, 1, -0.75, 1.1, 12, GLUT, 1.8);
+  spot(26.4, UP + 0.2, 18.4, 0, 1, -0.7, 1.1, 17, [0.5, 0.3, 0.95], 0.95);
+  spot(53.4, UP + 0.2, 18.2, 0, 1, -0.7, 1.1, 13, [0.24, 0.42, 1], 1.1);
   // die Glut im Spalt leuchtet die Wände des Schiffs hinauf
-  for (const z of [3.5, 8.5]) spot(23.4, UP + 0.3, z, -1, 0.7, 0, 0.9, 11, GLUT, 0.7), spot(26.6, UP + 0.3, z, 1, 0.7, 0, 0.9, 11, GLUT, 0.7);
+  for (const z of [4, 10]) spot(37.5, UP + 0.3, z, -1, 0.7, 0, 0.9, 14, GLUT, 0.8), spot(42.5, UP + 0.3, z, 1, 0.7, 0, 0.9, 14, GLUT, 0.8);
   // was von der Rosette blieb, wirft sein Bild auf die Terrasse
-  spot(21.2, UP + 4, 12.6, -0.2, -1, 0.7, 0.7, 8, [0.8, 0.3, 1], 1.4);
-  spot(28.8, UP + 3, 12.6, 0.2, -1, 0.7, 0.7, 8, [0.3, 0.7, 1], 1.4);
+  spot(35, UP + 5, 14.8, -0.2, -1, 0.7, 0.7, 10, [0.8, 0.3, 1], 1.4);
+  spot(45, UP + 4, 14.8, 0.2, -1, 0.7, 0.7, 10, [0.3, 0.7, 1], 1.4);
   // unter der Insel hervor glüht es die Klippen hinauf
-  for (const x of [16, C, 34]) spot(x, 0.4, 34.5, 0, 0.7, 1, 1.1, 8, GLUT, 1.2);
-  for (const x of [15.5, 34.5]) spot(x, 0.4, 19, 0, 0.7, -1, 1.1, 8, GLUT, 1.2);
+  for (const x of [28, 34, 46, 52]) spot(x, 0.4, 46.6, 0, 0.7, 1, 1.1, 9, GLUT, 1.2);
+  for (const x of [28.6, 51.4]) spot(x, 0.4, 24.4, 0, 0.7, -1, 1.1, 9, GLUT, 1.2);
   return L;
 }
 
@@ -391,319 +439,189 @@ function props(): PropDef[] {
   /** Schwaden, Dampf, Tropfen: nur was aufsteigt oder fällt */
   const emit = (kind: PropDef['emit'], x: number, y: number, z: number, rate?: number): void => void P.push({ sprite: '', x, y, z, w: 1, emit: kind, rate, phase: x + z });
 
-  // ---- die Kirche von außen: Turmhelm, Fenster, die beiden Hälften der Rosette – die rechte ist mit ihrer Mauer abgesackt
-  put('rs_helm', 16, UP + 7.9, 11, 132, far);
-  wall('rs_rosel', 21.2, UP + 1.95, 12.04, 50, SOUTH, { ...far, glow: 0.3 });
-  wall('rs_roser', 28.8, UP + 0.95, 12.04, 50, SOUTH, { ...far, glow: 0.3 });
-  wall('rs_lanz0', 15, UP + 3.6, 12.03, 30, SOUTH, { ...far, glow: 0.2 });
-  wall('rs_lanz2', 17, UP + 3.6, 12.03, 30, SOUTH, { ...far, glow: 0.2 });
-  wall('kh_glocke', 16, UP + 5.6, 12.03, 66, SOUTH, { ...far, glow: 0.12 });
-  wall('rs_lanz1', 34, UP + 2.3, 12.03, 30, SOUTH, { ...far, glow: 0.2 });
-  put('rs_fiale', 14.3, UP + 7.9, 11.8, 20, far);
-  put('rs_fiale', 17.7, UP + 7.9, 11.8, 20, far);
-  put('rs_fiale', 20.4, UP + 6.9, 11, 20, far);
-  put('rs_opfer1', 33, UP + 4.9, 11, 44, far);
-  put('rs_opfer0', 34.7, UP + 4.9, 11, 44, far);
-  wall('rs_speier', 22.3, UP + 3.4, 11.4, 46, EAST, far);
-  put('rs_kaefig', 19.9, UP + 4.4, 12.7, 30, { ...hang, ...far });
-  put('rs_kaefig', 30.6, UP + 4.6, 12.7, 30, { ...hang, ...far });
-  put('rs_kaefig', 14.7, UP + 4.2, 12.7, 26, { ...hang, ...far });
-  wall('kr_banner', 18, UP + 3.7, 12.04, 34, SOUTH, { ...hang, frames: 4, rate: 3, wind: true });
-  wall('kr_banner', 32, UP + 3.7, 12.04, 34, SOUTH, { ...hang, frames: 4, rate: 3, phase: 2, wind: true });
+  // Weniger ist mehr: was hier steht, steht in Gruppen, und dazwischen liegt nur Schnee. In den Laufwegen steht nichts.
 
-  // ---- Terrasse: die Glocke, wo sie aufschlug, Pfähle beiderseits des Glutfalls
-  put('rs_glocke', 36.6, UP, 13.4, 76);
-  put('rs_opfer0', 15.3, UP, 14.8, 46);
-  put('rs_opfer1', 17.3, UP, 15.3, 46);
-  put('rs_opfer1', 32.9, UP, 15.3, 46);
-  put('rs_opfer0', 34.8, UP, 14.7, 46);
-  put('rs_leiche1', 16.2, UP, 13.4, 70);
-  put('rs_haende0', 13.2, UP, 14.6, 40);
-  put('rs_beter2', 21.6, UP, 14.6, 42);
-  put('rs_beter1', 28.4, UP, 14.7, 42);
-  put('rs_spiess0', 22.6, UP, 15.4, 16);
-  put('rs_spiess1', 27.4, UP, 15.4, 16);
+  // ---- die Kirche von außen: Turmhelm, Fenster, die beiden Hälften der Rosette – die rechte ist mit ihrer Mauer abgesackt
+  put('rs_helm', 26.5, UP + 10.9, 13, 168, far);
+  wall('rs_rosel', 34.6, UP + 3.3, FRONT + 0.04, 74, SOUTH, { ...far, glow: 0.3 });
+  wall('rs_roser', 45.4, UP + 1.9, FRONT + 0.04, 74, SOUTH, { ...far, glow: 0.3 });
+  wall('rs_lanz0', 25.6, UP + 4.4, FRONT + 0.03, 40, SOUTH, { ...far, glow: 0.2 });
+  wall('rs_lanz2', 27.6, UP + 4.4, FRONT + 0.03, 40, SOUTH, { ...far, glow: 0.2 });
+  wall('kh_glocke', 26.5, UP + 7.4, FRONT + 0.03, 84, SOUTH, { ...far, glow: 0.12 });
+  wall('rs_lanz1', 53.6, UP + 3.4, FRONT + 0.03, 40, SOUTH, { ...far, glow: 0.2 });
+  put('rs_fiale', 24.4, UP + 10.9, 13.7, 26, far);
+  put('rs_fiale', 28.6, UP + 10.9, 13.7, 26, far);
+  put('rs_fiale', 33, UP + 8.9, 13, 26, far);
+  put('rs_opfer1', 52.4, UP + 6.9, 13, 56, far);
+  put('rs_opfer0', 54.4, UP + 6.9, 13, 56, far);
+  put('rs_kaefig', 32.6, UP + 6, 14.7, 34, { ...hang, ...far });
+  wall('kr_banner', 28.9, UP + 4.4, FRONT + 0.04, 40, SOUTH, { ...hang, ...far, frames: 4, rate: 3, wind: true });
+  wall('kr_banner', 51.1, UP + 4.4, FRONT + 0.04, 40, SOUTH, { ...hang, ...far, frames: 4, rate: 3, phase: 2, wind: true });
+
+  // ---- Terrasse: die Glocke, wo sie aufschlug, und einer, der nicht weiterkam
+  put('rs_glocke', 54.6, UP, 16.4, 88);
+  put('rs_opfer0', 26.4, UP, 15.6, 48);
+  put('rs_leiche1', 28.2, UP, 17.2, 70);
 
   // ---- im Schiff: erfroren im Gebet, der Schädel auf dem einen Altar, der König auf dem andern
-  put('rs_riese', 17.5, UP + 0.5, 1.5, 74, far);
-  put('bh_lichtb', 16.3, UP + 0.5, 1.7, 44, candle(0));
-  put('bh_lichtc', 18.8, UP + 0.5, 1.7, 44, candle(1));
-  put('rs_koenig0', 33.5, UP + 0.5, 1.5, 70, far);
-  put('kr_lichter', 32.4, UP + 0.5, 1.8, 28, burn(1));
-  put('kr_lichter', 34.6, UP + 0.5, 1.8, 28, burn(2));
-  for (const [x, z, k] of [[16.5, 3.4, 0], [18.2, 3.3, 2], [21.3, 4.7, 0], [28.3, 4.4, 1], [31.1, 3.4, 0], [33.7, 3.6, 2], [19.6, 5.6, 1], [30.5, 5.5, 0]]) put('rs_beter' + k, x, UP, z, 42);
-  put('rs_leiche0', 18.6, UP, 9.2, 70);
-  put('rs_leiche1', 32.6, UP, 9.2, 70);
-  put('rs_haende1', 21.2, UP, 7.4, 40);
-  put('rs_haende0', 28.8, UP, 7.4, 40);
-  put('rs_speier', 20.5, UP + 2, 3.5, 50);
-  put('kh_leuchter', 15.6, UP, 2.7, 26, burn(0, 3));
-  put('kh_leuchter', 34.4, UP, 2.7, 26, burn(1, 3));
-  for (const [z, k] of [[2.6, 0], [4, 2], [7.6, 1]]) {
-    wall('rs_lanz' + k, 15.03, UP + 1.3, z, 30, EAST, { glow: 0.2 });
-    wall('rs_lanz' + ((k + 1) % 3), 34.97, UP + 1.3, z, 30, WEST, { glow: 0.2 });
+  put('rs_riese', 29.5, UP + 0.5, 1.5, 84, far);
+  put('bh_lichtb', 28.3, UP + 0.5, 1.7, 44, candle(0));
+  put('rs_koenig0', 50.5, UP + 0.5, 1.5, 80, far);
+  put('kr_lichter', 51.6, UP + 0.5, 1.7, 28, burn(1));
+  put('rs_beter0', 29.6, UP, 5.2, 42);
+  put('rs_beter2', 31.4, UP, 4.4, 42);
+  put('rs_beter1', 49.4, UP, 5, 42);
+  put('rs_leiche0', 34.4, UP, 9.6, 70);
+  for (const [z, k] of [[2.6, 0], [10.4, 1]]) {
+    wall('rs_lanz' + k, 25.03, UP + 1.4, z, 36, EAST, { glow: 0.2 });
+    wall('rs_lanz' + (k + 1), 54.97, UP + 1.4, z, 36, WEST, { glow: 0.2 });
   }
-  put('rs_kreuz1', 28.4, UP, 1.6, 54, far);
-  put('rs_kreuz0', 21.6, UP, 1.7, 54, far);
-  put('rs_wehe0', 15.9, UP, 9.7, 60);
-  put('rs_wehe1', 34, UP, 6.6, 60);
-  for (const z of [2.5, 6, 9.3]) emit('fume', 24 + (z % 2), UP - 0.2, z);
 
-  // ---- Nordwesthof: der Galgen, ein Feuer, der Engel ohne Gesicht
-  put('rs_galgen', 4.6, UP, 6.4, 124, { frames: 4, rate: 2.2, ...far });
-  put('rs_scheiter', 8.4, UP, 8.2, 66, { ...burn(0, 3), ...far });
-  put('rs_engel', 10.5, UP + 0.5, 2.5, 66, far);
-  put('rs_beter1', 6.5, UP + 0.5, 6.5, 40);
-  put('rs_fichte2', 3.5, UP + 0.1, 3.5, 100, far);
-  put('rs_fichte0', 1.5, UP, 1.6, 84, far);
-  put('rs_fichte1', 6.4, UP, 1.5, 92, far);
-  put('rs_seele', 1.7, UP, 8, 30, burn(1, 3));
-  put('rs_leiche0', 5.6, UP, 9.1, 70);
-  put('rs_haende0', 9.6, UP, 5.4, 40);
-  put('rs_spiess1', 12.6, UP, 9.4, 16);
-  put('rs_spiess0', 12.9, UP, 4.4, 16);
-  put('rs_grab2', 12.4, UP, 1.8, 28);
-  put('rs_wehe1', 11.8, UP, 1.4, 84);
+  // ---- Nordwesthof: der Galgen und sein Feuer
+  put('rs_galgen', 9.4, UP, 6.6, 132, { frames: 4, rate: 2.2, ...far });
+  put('rs_scheiter', 14.4, UP, 10.2, 70, { ...burn(0, 3), ...far });
+  put('rs_engel', 19.5, UP + 0.5, 5.5, 66, far);
+  put('rs_beter1', 11.8, UP, 8.4, 42);
+  put('rs_fichte2', 3.5, UP + 0.1, 4.5, 116, far);
+  put('rs_fichte0', 6.5, UP + 0.1, 2.5, 104, far);
 
-  // ---- Nordosthof: das Richtrad, der zweite Scheiterhaufen, Gerippe großer Tiere im Schnee
-  put('rs_rad', 43.4, UP, 5.2, 92, far);
-  put('rs_scheiter', 39.6, UP, 8, 66, { ...burn(2, 3), ...far });
-  put('rs_koenig0', 39.5, UP + 0.5, 2.5, 64, far);
-  put('rs_fichte1', 45.5, UP + 0.1, 3.5, 100, far);
-  put('rs_fichte0', 41.5, UP + 0.1, 7.5, 96, far);
-  put('rs_fichte2', 48.2, UP, 7.8, 88, far);
-  put('rs_seele', 48, UP, 3, 30, burn(0, 3));
-  put('rs_rippe', 37.3, UP, 5.8, 72, far);
-  put('rs_rippe', 38.3, UP, 5.2, 60, far);
-  put('rs_leiche1', 44.8, UP, 6.8, 70);
-  put('rs_opfer1', 47.4, UP, 5.4, 46);
-  put('rs_haende1', 42.2, UP, 2.8, 40);
-  put('rs_grab4', 46.4, UP, 1.6, 26);
-  put('rs_wehe0', 41.2, UP, 1.3, 84);
+  // ---- Nordosthof: das Richtrad und das Gerippe eines großen Tiers
+  put('rs_rad', 66.4, UP, 6.2, 100, far);
+  put('rs_koenig0', 60.5, UP + 0.5, 5.5, 68, far);
+  put('rs_rippe', 70.2, UP, 12.4, 84, far);
+  put('rs_rippe', 71.5, UP, 11.6, 68, far);
+  put('rs_seele', 63.6, UP, 13.4, 30, burn(0, 3));
+  put('rs_fichte1', 76.5, UP + 0.1, 3.5, 116, far);
+  put('rs_fichte2', 72.5, UP + 0.1, 2.5, 104, far);
+  put('rs_fichte0', 74.5, UP + 0.1, 6.5, 110, far);
 
-  // ---- der Friedhof: Grabmäler zu Häupten jeder Platte, dazwischen, was herauswill
-  for (let z = 10; z < 47; z++) for (let x = 1; x < 48; x++) if (at(x, z) === 'q' && at(x, z - 1) !== 'q') put('rs_grab' + ((x + z) % 5), x + 0.5, UP, z - 0.1, [28, 24, 26, 24, 22][(x + z) % 5]);
-  for (const [x, z, k] of [[1.5, 13.4, 1], [5.2, 13.2, 3], [1.4, 15.2, 0], [5.3, 17.4, 4], [1.5, 22.6, 2], [5.4, 27.6, 0], [1.4, 28.6, 3], [5.3, 31.2, 1], [1.5, 33, 4], [5.2, 34.4, 2], [1.6, 40.5, 0], [5.3, 40.8, 3], [3, 43.2, 1]]) put('rs_grab' + k, x, UP, z, [28, 24, 26, 24, 22][k]);
-  for (const [x, z, k] of [[2.4, 20.6, 0], [4.6, 27.2, 1], [1.6, 25.2, 1], [4, 33.4, 0], [4.7, 38.6, 1], [2.2, 44.6, 0]]) put('rs_haende' + k, x, UP, z, 40);
-  put('rs_engel', 4.5, UP + 0.5, 20.5, 60, far);
-  put('kh_moench', 1.5, UP + 0.5, 23.5, 34, { frames: 2, rate: 5 });
-  put('rs_kreuz1', 1.5, UP + 0.5, 38.5, 56, far);
-  put('rs_baum0', 4.5, UP + 0.1, 13.5, 124, far);
-  put('rs_fichte0', 2.5, UP + 0.1, 29.5, 96, far);
-  put('rs_fichte2', 4.5, UP + 0.1, 40.5, 100, far);
-  for (const [x, z] of [[1.7, 16.2], [5.2, 22.4], [1.6, 34.4]]) put('rs_seele', x, UP, z, 30, burn(z, 3));
-  put('bh_lichtc', 2.5, UP + 0.5, 25.6, 40, candle(2));
-  put('kh_kerzen', 4.4, UP, 39.4, 30, burn(1, 3));
-  put('rs_leiche0', 3, UP, 35.2, 66);
+  // ---- der Friedhof: zwei Reihen Gräber, dahinter der Baum
+  for (let z = NORD; z < 62; z++) for (let x = 1; x < 78; x++) if (at(x, z) === 'q' && at(x, z - 1) !== 'q') put('rs_grab' + ((x * 3 + z) % 5), x + 0.5, UP, z - 0.1, [30, 26, 28, 26, 24][(x * 3 + z) % 5]);
+  put('rs_baum0', 2.5, UP + 0.1, 42.5, 140, far);
+  put('rs_engel', 9.5, UP + 0.5, 43.5, 66, far);
+  put('rs_haende0', 8.6, UP, 28.4, 40);
+  put('rs_haende1', 4.4, UP, 35, 40);
+  put('rs_leiche0', 6.4, UP, 41.2, 66);
+  put('rs_seele', 2.6, UP, 29.4, 30, burn(1, 3));
+  put('rs_seele', 11, UP, 40.6, 30, burn(2, 3));
+  put('bh_lichtc', 8.5, UP + 0.5, 26.6, 40, candle(2));
 
-  // ---- der tote Wald: Fichten, der Teich, aus dem sie nicht herauskamen, ein Pfahl nach dem andern
-  for (let z = 10; z < 45; z++) for (let x = 44; x < 49; x++) if (at(x, z) === 'n') put('rs_fichte' + ((x + z) % 3), x + 0.5, UP + 0.1, z + 0.5, 96 + ((x * 7 + z) % 4) * 6, far);
-  for (const [x, z, k] of [[48.4, 11.2, 1], [44.6, 12.4, 0], [48.5, 15.4, 2], [44.5, 19.6, 1], [48.4, 21.4, 0], [48.5, 32.8, 1], [44.5, 39.4, 2], [48.4, 39, 0], [48.5, 44.6, 1]]) put('rs_fichte' + k, x, UP, z, 86 + k * 8, far);
-  put('rs_haende0', 46.4, UP, 24.4, 42);
-  put('rs_haende0', 47.6, UP, 26.6, 36);
-  put('rs_haende1', 46, UP, 27.4, 38);
-  put('stalag0', 45.2, UP, 23.1, 20);
-  put('stalag1', 48.5, UP, 24, 24);
-  put('stalag0', 48.4, UP, 28.2, 22);
-  put('rippen', 46.8, UP, 25.6, 70, far);
-  put('rs_seele', 44.8, UP, 21.6, 30, burn(0, 3));
-  put('rs_seele', 48.2, UP, 29.2, 30, burn(1, 3));
-  put('rs_laterne', 45, UP, 36.8, 30, burn(2, 3));
-  put('rs_opfer0', 46.6, UP, 31.2, 46);
-  put('rs_opfer1', 44.7, UP, 32.6, 46);
-  put('rs_opfer0', 47.3, UP, 13.6, 46);
-  put('rs_leiche1', 46.4, UP, 34.4, 70);
-  put('rs_leiche0', 47, UP, 18.6, 70);
-  put('rs_kreuz0', 48, UP, 41.6, 56, far);
-  put('rs_spiess1', 44.6, UP, 16.4, 16);
-  put('rs_spiess0', 44.7, UP, 28.8, 16);
-  for (const z of [24.2, 26.2]) emit('mist', 47, UP, z);
+  // ---- der tote Wald: ein paar Fichten um den Teich, aus dem etwas Großes nicht herauskam
+  for (let z = NORD; z < 67; z++) for (let x = 1; x < 79; x++) if (at(x, z) === 'n' && x !== 2) put('rs_fichte' + ((x + z) % 3), x + 0.5, UP + 0.1, z + 0.5, 106 + ((x * 7 + z) % 4) * 7, far);
+  put('rippen', 74, UP, 34.6, 84, far);
+  put('rs_haende0', 72.2, UP, 36.8, 42);
+  put('stalag1', 71.4, UP, 32.2, 26);
+  put('stalag0', 76.6, UP, 38.2, 24);
+  put('rs_seele', 69.4, UP, 29.2, 30, burn(0, 3));
+  put('rs_laterne', 76.4, UP, 41.4, 30, burn(2, 3));
+  put('rs_leiche1', 73.6, UP, 41.4, 70);
+  emit('mist', 73.6, UP, 33.4);
+  emit('mist', 74.4, UP, 37);
 
-  // ---- Südplateau: der Pilgerzug, der bis an den Rand kam und dort auf die Knie fiel
-  for (const [x, z, k] of [[22.3, 38.9, 0], [27.8, 38.8, 1], [21.9, 40.9, 2], [28.1, 41.2, 0], [22.4, 43, 0], [27.7, 43.3, 2], [21.7, 45, 1], [28.4, 45.4, 0], [20.4, 42.3, 0], [30.2, 42.6, 1], [19.7, 40.6, 1], [31, 40.2, 0]]) put('rs_beter' + k, x, UP, z, 42);
-  put('kr_becken', 21.5, UP + 0.5, 38.5, 52, burn(0));
-  put('kr_becken', 28.5, UP + 0.5, 38.5, 52, burn(2));
-  put('rs_engel', 16.5, UP + 0.5, 38.5, 62, far);
-  put('rs_waechter', 33.5, UP + 0.5, 38.5, 48, far);
-  put('rs_kreuz0', 12.5, UP + 0.5, 45.5, 60, far);
-  put('rs_kreuz1', 37.5, UP + 0.5, 45.5, 60, far);
-  put('rs_scheiter', 14.6, UP, 41.6, 70, { ...burn(1, 3), ...far });
-  put('rs_galgen', 36.4, UP, 41.4, 112, { frames: 4, rate: 2, phase: 1, ...far });
-  put('rs_fichte1', 14.5, UP + 0.1, 42.6, 92, far);
-  put('rs_fichte2', 33.5, UP + 0.1, 43.5, 96, far);
-  for (const [x, z, k] of [[18.4, 38.2, 0], [31.4, 38.1, 1], [14, 38.3, 1], [35.6, 38.2, 0]]) put('rs_opfer' + k, x, UP, z, 46);
-  for (const [x, z, k] of [[12, 38.4, 0], [13.1, 38.2, 1], [15.2, 38.1, 0], [34.4, 38.2, 1], [37, 38.3, 0]]) put('rs_spiess' + k, x, UP, z, 16);
-  put('rs_leiche1', 20.6, UP, 39.4, 70);
-  put('rs_leiche0', 26.8, UP, 45.7, 64);
-  put('rs_leiche1', 35.4, UP, 40.6, 70);
-  put('rs_leiche0', 12.9, UP, 43.9, 66);
-  put('rs_haende0', 24, UP, 39.6, 36);
-  put('rs_haende1', 26.3, UP, 40.6, 38);
-  put('rs_haende0', 18.6, UP, 44.4, 40);
-  put('rs_laterne', 19.9, UP, 45.3, 30, burn(0, 3));
-  put('rs_laterne', 9.6, UP, 45.6, 30, burn(1, 3));
-  put('rs_seele', 35.2, UP, 43.5, 30, burn(2, 3));
-  put('rs_seele', 40.6, UP, 45.6, 30, burn(0, 3));
-  put('grab', 23.1, UP, 46.4, 20);
-  put('rs_grab2', 30.6, UP, 46.3, 28);
-  for (const [x, z, k] of [[6.4, 46.5, 0], [16.6, 46.6, 1], [33.4, 46.6, 0], [43.6, 46.5, 1]]) put('rs_wehe' + k, x, UP, z, 84);
+  // ---- Südfeld: der Pilgerzug, der bis an den Rand kam und dort auf die Knie fiel
+  for (const [x, z, k] of [[33.9, 53.3, 0], [45.2, 54, 1], [31.8, 55.8, 2], [47.8, 56, 0]]) put('rs_beter' + k, x, UP, z, 42);
+  put('kr_becken', 34.5, UP + 0.5, 51.5, 56, burn(0));
+  put('kr_becken', 45.5, UP + 0.5, 51.5, 56, burn(2));
+  put('rs_scheiter', 20.6, UP, 60.2, 74, { ...burn(1, 3), ...far });
+  put('rs_kreuz0', 11.5, UP + 0.5, 56.5, 62, far);
+  put('rs_laterne', 8.2, UP, 59.4, 30, burn(1, 3));
+  put('rs_seele', 59.4, UP, 62.6, 30, burn(2, 3));
+  put('rs_seele', 72.2, UP, 57.6, 30, burn(0, 3));
+  put('rs_kreuz1', 64.4, UP, 57, 60, far);
+  // drei Pfähle am Ostrand des Feldes, weithin zu sehen
+  for (const [x, z, k] of [[55.4, 52.4, 0], [57.4, 54.2, 1], [55.8, 56.4, 1]]) put('rs_opfer' + k, x, UP, z, 48, far);
+  put('rs_leiche1', 46.4, UP, 62.6, 70);
 
   // ---- hinter der Mauer geht der Wald weiter
-  for (let i = 0; i < 26; i++) {
-    const r = h2(i * 3 + 1, i * 7 + 2),
-      z = 1 + i * 1.85;
-    put('rs_fichte' + (i % 3), -0.8 - r * 3, UP - 0.6, z, 110 + r * 46, far);
-    put('rs_fichte' + ((i + 1) % 3), 50.8 + h2(i, 5) * 3, UP - 0.6, z + 0.7, 110 + h2(i, 9) * 46, far);
-    if (i < 25) put('rs_fichte' + ((i * 2) % 3), 1.4 + i * 1.95, UP - 0.6, 49 + h2(i, 3) * 2, 110 + h2(i, 4) * 40, far);
+  for (let i = 0; i < 24; i++) {
+    const z = 1 + i * 2.8;
+    put('rs_fichte' + (i % 3), -0.8 - h2(i * 3 + 1, i * 7 + 2) * 3, UP - 0.6, z, 122 + h2(i, 7) * 50, far);
+    put('rs_fichte' + ((i + 1) % 3), 80.8 + h2(i, 5) * 3, UP - 0.6, z + 0.9, 122 + h2(i, 9) * 50, far);
+    put('rs_fichte' + ((i * 2) % 3), 2 + i * 3.3, UP - 0.6, 69 + h2(i, 3) * 2, 122 + h2(i, 4) * 44, far);
   }
 
   // ---- der Titan: er steigt unter dem Glutfall aus dem See und hat die Insel schon gepackt
-  put('rs_haupt', C, -0.55, 19.2, 190, { frames: 2, rate: 1.6, glow: 0.1, ...far });
-  put('rs_pranke', 21.9, MID - 1.3, 21.8, 62, far);
-  P.push({ sprite: 'rs_pranke', x: 28.1, y: MID - 1.3, z: 21.8, w: -px(62), h: px(62) * (110 / 132), far: true });
-  for (let k = 0; k < 4; k++) put('kr_gischt', 23.4 + k * 1.05, -0.2, 16.5, 48, burn(k));
+  put('rs_haupt', C, -0.75, 25.6, 256, { frames: 2, rate: 1.6, glow: 0.1, ...far });
+  put('rs_pranke', 36, MID - 1.7, 28.8, 82, far);
+  P.push({ sprite: 'rs_pranke', x: 44, y: MID - 1.7, z: 28.8, w: -px(82), h: px(82) * (110 / 132), far: true });
+  for (let k = 0; k < 4; k++) put('kr_gischt', 37.9 + k * 1.4, -0.2, 21.6, 60, burn(k));
 
-  // ---- die Insel: Wächter auf den Stelen, Feuer und Frost, Schädel um den Altar
-  for (const z of [23.5, 30.5]) {
-    put('rs_waechter', 20.5, MID + 1, z, 44, far);
-    put('kr_waechter', 29.5, MID + 1, z, 44, far);
+  // ---- die Insel: Wächter auf den Stelen, Feuer und Frost an den Ecken, sonst freier Boden
+  for (const z of [31.5, 40.5]) {
+    put('rs_waechter', 33.5, MID + 1, z, 48, far);
+    put('kr_waechter', 46.5, MID + 1, z, 48, far);
   }
-  for (const z of [22.6, 31.4]) {
-    put('kr_kalt', 18.7, MID, z, 36, burn(z));
-    put('kr_schale', 31.3, MID, z, 36, burn(z + 1));
+  for (const z of [30.4, 41.6]) {
+    put('kr_kalt', 32.4, MID, z, 38, burn(z));
+    put('kr_schale', 47.6, MID, z, 38, burn(z + 1));
   }
-  put('bh_lichtc', 22.4, MID, 25, 38, candle(0));
-  put('bh_lichtb', 27.9, MID, 28.9, 40, candle(1));
-  put('kr_lichter', 23.6, MID, 28.4, 28, burn(2));
-  put('bh_haufen0', 26.6, MID, 25.4, 46);
-  put('rs_leiche0', 19.6, MID, 28.2, 62);
-  put('hgerippe', 28.6, MID, 22.6, 24);
-  put('kr_asche1', 28.2, MID, 30.9, 40);
-  put('kr_asche0', 30.6, MID, 25.2, 40);
-  put('rs_haende0', 19.4, MID, 26.2, 38);
-  put('rs_beter1', 22.6, MID, 31.2, 40);
-  put('hpfahl0', 31.2, MID, 24.4, 16);
-  put('rs_spiess1', 18.8, MID, 24.4, 16);
-  put('rs_spiess0', 18.8, MID, 29.7, 16);
-  put('hpfahl1', 31.2, MID, 29.7, 16);
-  // Rippentore, wo man die Insel verlässt: Gebein nach Westen und Süden, Eis nach Osten
-  wall('bh_rippe0', 14.7, 0, 27, 158, EAST, far);
-  wall('bh_rippe1', 17.9, MID - 0.3, 27, 170, EAST, far);
-  wall('rippen', 35.3, 0, 27, 136, WEST, far);
-  wall('rippen', 32.1, MID - 0.3, 27, 150, WEST, far);
-  wall('bh_rippe0', C, MID - 0.4, 32.3, 160, SOUTH, far);
+  put('bh_lichtc', 38.5, MID, 34.2, 38, candle(0));
+  put('rs_leiche0', 34.6, MID, 38.6, 62);
 
   // ---- der Glutsee: was darin steckt und wieder herauswill
-  for (const [x, z, w] of [[15.6, 21.4, 74], [17.2, 30.8, 66], [33.6, 20.4, 70], [32.6, 33.6, 74], [20.6, 34.8, 60]]) put('hrippe', x, -0.4, z, w, far);
-  for (const [x, z] of [[16.6, 19.3], [22.9, 20.6], [27.4, 20.4], [33, 18.4], [16.3, 23.4], [34.1, 23.2], [33.8, 30], [16, 32.6], [20.9, 33.6], [28.6, 34.4], [31.4, 35.4], [18.4, 35.8], [22.1, 36.2]]) put('hhand', x, -0.22, z, 22, { frames: 2, rate: 1.6, phase: x * z });
-  put('hschaedel', 17.6, -0.6, 34.4, 84, { ...far, glow: 0.1 });
-  put('hgerippe', 32.6, -0.3, 23.2, 26);
-  put('hschaedel', 33.4, -0.7, 31.8, 70, { ...far, glow: 0.1 });
-  for (const [x, z] of [[15.8, 17], [34.4, 17.2], [17, 24.2], [33, 24.4], [17, 29.4], [33.6, 28.9], [21, 35], [29.6, 33.6], [C, 21.3]]) emit('fume', x, 0, z);
+  for (const [x, z, w] of [[28, 44.6, 92], [52.4, 25.6, 84], [50.8, 46.4, 76]]) put('hrippe', x, -0.4, z, w, far);
+  for (const [x, z] of [[27.6, 25.8], [35.8, 23.4], [51.4, 32], [33.6, 45.8], [45.6, 45.2], [28.4, 39.6]]) put('hhand', x, -0.22, z, 24, { frames: 2, rate: 1.6, phase: x * z });
+  put('hschaedel', 53, -0.8, 40.6, 96, { ...far, glow: 0.1 });
+  for (const [x, z] of [[27.6, 23.6], [52.2, 23.8], [28.4, 32.6], [51.6, 38.8], [34.8, 46.6], [46.8, 46.8], [C, 27.8]]) emit('fume', x, 0, z);
 
   // ---- die Klippen: Särge, die herausgebrochen sind, Wurzeln, Eis
-  for (const [x, k] of [[13.6, 0], [15.4, 1], [18.2, 0], [20.6, 1], [28.4, 0], [30.6, 1], [33, 0], [35.6, 1]]) wall('rs_sarg' + k, x, 0.75 + (x % 1) * 0.3, 36.97, 50, NORTH);
-  for (const x of [14.5, 16.8, 19.4, 22, 28, 29.6, 31.8, 34.4]) wall(x > 27 ? 'rs_zapfen' + (Math.floor(x) & 1) : 'rs_wurzel' + (Math.floor(x) & 1), x, UP + 0.03, 36.95, 56, NORTH, hang);
-  for (const x of [14.2, 17.2, 32.2, 35.4]) wall('rs_sarg' + (Math.floor(x) & 1), x, 0.9, 16.03, 50, SOUTH);
-  for (const x of [13.6, 15.8, 18.2, 22.5, 27.5, 31.8, 33.8, 35.8]) wall(x > 27 ? 'rs_zapfen' + (Math.floor(x) & 1) : 'rs_wurzel' + (Math.floor(x) & 1), x, UP + 0.03, 16.05, 54, SOUTH, hang);
+  for (const [x, k] of [[24.4, 0], [28, 1], [35.2, 0], [52, 1], [54.6, 0]]) wall('rs_sarg' + k, x, 0.8 + (x % 1) * 0.4, SUED - 0.03, 54, NORTH);
+  for (const x of [25.8, 34.6, 45, 53.2]) wall(x > C ? 'rs_zapfen' + (Math.floor(x) & 1) : 'rs_wurzel' + (Math.floor(x) & 1), x, UP + 0.03, SUED - 0.05, 60, NORTH, hang);
+  for (const [x, k] of [[24.6, 1], [55, 0]]) wall('rs_sarg' + k, x, 0.9, NORD + 0.03, 54, SOUTH);
+  for (const x of [23.6, 36, 44, 53.4]) wall(x > C ? 'rs_zapfen' + (Math.floor(x) & 1) : 'rs_wurzel' + (Math.floor(x) & 1), x, UP + 0.03, NORD + 0.05, 58, SOUTH, hang);
   // über die Dächer der Hallen hinab: im Westen Wurzeln und Eis, das schon schmilzt, im Osten nur Eis
-  for (let z = 17; z < 37; z += 2) {
-    wall((z >> 1) & 1 ? 'rs_zapfen2' : 'rs_wurzel' + ((z >> 2) & 1), 13.03, UP + 0.02, z + 0.5, 58, EAST, hang);
-    wall('rs_zapfen' + ((z >> 1) & 1), 36.97, UP + 0.02, z + 0.5, 62, WEST, hang);
+  for (let k = 0; k < 7; k++) {
+    const z = 23.5 + k * 4;
+    wall(k & 1 ? 'rs_zapfen2' : 'rs_wurzel' + ((k >> 1) & 1), 22.03, UP + 0.02, z, 62, EAST, hang);
+    wall('rs_zapfen' + (k & 1), 57.97, UP + 0.02, z, 66, WEST, hang);
   }
 
-  // ---- unter dem Friedhof: Särge in der Wand, Gehenkte an Haken, ein Kessel, Gebein
-  for (const [z, k] of [[17.5, 1], [21.5, 0], [23, 1], [26.5, 0], [28.6, 1], [32.4, 0], [34.6, 1]]) wall('rs_sarg' + k, 7.03, 0.95, z, 52, EAST);
-  for (const [x, z, k] of [[8.4, 18.4, 0], [11.2, 18, 1], [8.2, 22.6, 1], [11, 25.4, 0], [8.4, 27.4, 1], [10.6, 30, 0], [8.2, 31.4, 0], [11.2, 34.8, 1], [8.4, 35.6, 1]]) put('rs_wurzel' + k, x, 2.5, z, 58, hang);
-  for (const [x, z, k] of [[10.4, 18.8, 0], [9.6, 22.4, 1], [8.6, 25.8, 0], [10.8, 28.8, 1], [9.6, 31.8, 0], [10.4, 35.6, 1]]) put('bh_haken' + k, x, 2.48, z, 36, hang);
-  put('hkaefig', 11.4, 2.45, 23.6, 26, hang);
-  put('hkaefig', 8, 2.45, 29.8, 26, hang);
-  put('kr_ampel', 9.5, 2.5, 26.4, 26, { ...hang, ...burn(0) });
-  put('kr_ampel', 10.6, 2.5, 33.4, 26, { ...hang, ...burn(2) });
-  put('bh_kessel', 8, -0.1, 33, 74, { frames: 4, rate: 8 });
-  put('bh_pyramide', 11.3, 0, 26.6, 66, candle(1));
-  put('bh_haufen0', 8, 0, 19.7, 48);
-  put('bh_haufen1', 10.8, 0, 30.6, 48);
-  put('bh_haufen0', 10.6, 0, 36.2, 48);
-  put('bh_haufen1', 8, 0, 25, 44);
-  put('hhand', 10.6, -0.2, 21, 22, { frames: 2, rate: 1.5 });
-  put('hhand', 11.4, -0.2, 21.6, 20, { frames: 2, rate: 1.7, phase: 1 });
-  put('hamboss', 8.4, 0, 30.6, 34);
-  put('hrippe', 11.6, 0, 19.6, 52);
-  put('kr_urne0', 7.5, 0, 23.8, 20);
-  put('kr_urne2', 7.6, 0, 36.6, 20);
-  wall('bh_girlande4', 13, 2.5, 21.5, 124, EAST, hang);
-  wall('bh_girlande3', 13, 2.5, 26.5, 96, EAST, hang);
-  wall('bh_girlande4', 13, 2.5, 33.5, 124, EAST, hang);
+  // ---- unter dem Friedhof: Särge in der Wand, Gehenkte an Haken, ein Kessel
+  for (const [z, k] of [[26.5, 1], [31, 0], [40.5, 0], [47.6, 1]]) wall('rs_sarg' + k, 14.03, 0.95, z, 54, EAST);
+  for (const [x, z, k] of [[19.4, 23.6, 0], [15.6, 30.4, 1], [19.6, 38.4, 0], [16, 47, 1]]) put('rs_wurzel' + k, x, 2.5, z, 60, hang);
+  for (const [x, z, k] of [[18.6, 31, 0], [16.4, 40.6, 1]]) put('bh_haken' + k, x, 2.48, z, 36, hang);
+  put('kr_ampel', 18, 2.5, 35, 26, { ...hang, ...burn(0) });
+  put('bh_kessel', 19, -0.1, 46, 78, { frames: 4, rate: 8 });
+  put('hhand', 16, -0.2, 25, 22, { frames: 2, rate: 1.5 });
+  put('bh_pyramide', 20.2, 0, 41.2, 66, candle(1));
+  put('bh_haufen0', 14.9, 0, 22.4, 48);
   // am Westufer
-  put('bh_haufen1', 13.4, 0, 19.2, 48);
-  put('bh_haufen0', 14.4, 0, 24.3, 48);
-  put('hgerippe', 13.3, 0, 29.8, 26);
-  put('bh_pyramide', 13.6, 0, 34.8, 60, candle(2));
-  put('hpfahl1', 14.6, 0, 22.4, 16);
-  put('hpfahl0', 14.6, 0, 31.8, 16);
-  put('kr_asche1', 13.9, 0, 27.8, 40);
-  put('hkette', 12.6, 2.5, 20.6, 10, hang);
-  put('hkette', 12.6, 2.5, 32.6, 10, hang);
-  for (const [x, z] of [[10.9, 21], [8, 33.2]]) emit('fume', x, 0, z);
+  put('bh_haufen1', 23, 0, 28.6, 48);
+  put('hgerippe', 23.4, 0, 43, 26);
+  emit('fume', 16, 0, 25);
+  emit('fume', 19, 0, 46.2);
 
   // ---- die Schmelze: im Eis steht, was die Kälte vor den Mönchen geholt hat
-  for (const [x, z, k] of [[42.4, 18.9, 0], [42.5, 21.9, 1], [42.4, 24.4, 0], [42.5, 29.6, 1], [42.4, 31.3, 0], [42.5, 35.8, 1], [38.5, 19.4, 0], [38.6, 34.4, 0]]) put('rs_block' + k, x, 0, z, 50, { glow: 0.12 });
-  for (const [x, z, k] of [[39.4, 17.6, 1], [41.4, 19.6, 0], [38.8, 21.8, 0], [41, 23.4, 1], [39.2, 25.6, 1], [41.6, 27.2, 0], [38.8, 29.2, 0], [41, 31.6, 1], [39.4, 33, 1], [41.4, 35, 0]]) put('rs_zapfen' + k, x, 2.52, z, 52, hang);
-  for (const [x, z, k] of [[38.4, 17.4, 0], [42.4, 26.6, 1], [38.4, 26.2, 0], [41.8, 33.4, 1], [38.4, 31.6, 1], [40.4, 36.5, 0]]) put('stalag' + k, x, 0, z, 26);
-  put('rs_beter0', 39.2, 0, 23.6, 40);
-  put('rs_beter2', 39, 0, 28, 40);
-  put('rs_leiche0', 41.3, 0, 30, 66);
-  put('rs_leiche1', 40, 0, 20.4, 66);
-  put('rs_haende0', 40.4, 0, 22.4, 38);
-  put('rs_haende0', 39.8, 0, 31.6, 38);
-  put('rs_haende1', 41.4, 0, 17.4, 36);
-  put('rs_kaefig', 40, 2.48, 26.6, 28, hang);
-  put('rs_kaefig', 39.6, 2.48, 35.4, 28, hang);
-  put('bh_haken1', 41.4, 2.48, 21, 36, hang);
-  put('bh_haken0', 39.6, 2.48, 30.4, 36, hang);
-  put('kr_kalt', 39, 0, 26.9, 34, burn(0));
-  put('kr_lichter', 41.4, 0.5, 26.6, 26, burn(1));
+  for (const [x, z, k] of [[65.3, 28.4, 0], [65.3, 43.4, 1], [59, 41, 0]]) put('rs_block' + k, x, 0, z, 54, { glow: 0.12 });
+  for (const [x, z, k] of [[60.4, 23.6, 1], [63.8, 30.4, 0], [60, 38.6, 0]]) put('rs_zapfen' + k, x, 2.52, z, 58, hang);
+  for (const [x, z, k] of [[64.8, 22.4, 0], [59, 29.4, 1], [65, 36.6, 0]]) put('stalag' + k, x, 0, z, 28);
+  put('rs_beter0', 61.4, 0, 33.4, 40);
+  put('rs_kaefig', 64.6, 2.48, 46.4, 28, hang);
+  put('kr_kalt', 60.6, 0, 36, 36, burn(0));
   // am Ostufer
-  put('stalag1', 35.5, 0, 19, 24);
-  put('stalag0', 36.4, 0, 25, 22);
-  put('stalag1', 35.6, 0, 31.8, 26);
-  put('rs_leiche1', 36, 0, 22.6, 62);
-  put('rs_haende0', 36.3, 0, 28.4, 38);
-  put('rippen', 36, 0, 34.2, 66);
-  put('rs_spiess1', 35.4, 0, 28.9, 16);
-  put('kr_kalt', 35.7, 0, 17.4, 34, burn(2));
-  for (const [x, z] of [[40, 21.4], [39.4, 30], [41.4, 34.4], [36, 26.6], [41.6, 17.2], [40.6, 22.6], [38.9, 31.6]]) emit('drip', x, 2.4, z, 0.5 + (x % 1) * 0.4);
-  for (const [x, z] of [[40, 24.4], [41, 29], [39.5, 35.4], [36, 20.4]]) emit('mist', x, 0, z);
+  put('stalag1', 56.4, 0, 27.4, 28);
+  put('rs_leiche1', 56, 0, 41.4, 64);
+  for (const [x, z] of [[62.4, 25], [61, 35.4], [63.4, 45.2], [60.4, 37.6]]) emit('drip', x, 2.4, z, 0.6);
+  for (const [x, z] of [[62, 31], [55.6, 34]]) emit('mist', x, 0, z);
 
   // ---- Liegefiguren auf den Sarkophagen
-  for (let z = 16; z < 37; z++) {
-    for (let x = 7; x < 43; x++) {
-      if (at(x, z) !== 'z' || at(x - 1, z) === 'z') continue;
-      const two = at(x + 1, z) === 'z';
-      wall('kr_liegend', x + (two ? 1 : 0.5), 0.5, z + 0.5, two ? 62 : 32, SOUTH);
-    }
-  }
+  for (let z = NORD; z < SUED; z++) for (let x = 14; x < 66; x++) if (at(x, z) === 'z' && at(x - 1, z) !== 'z') wall('kr_liegend', x + 1, 0.5, z + 0.5, 62, SOUTH);
 
-  // ---- in den Gräben, die hinaufführen: Schädel in der Wand, Wurzeln, Eis
-  for (const [x, lo, hi, warm] of [[7, 10, 15, 1], [10, 10, 15, 1], [7, 37, 42, 1], [10, 37, 42, 1], [40, 10, 15, 0], [43, 10, 15, 0], [40, 37, 42, 0], [43, 37, 42, 0]]) {
-    const west = x === 7 || x === 40;
-    for (let z = lo + 1; z < hi; z += 2) wall(warm ? 'rs_wurzel' + (z & 1) : 'rs_zapfen' + ((z >> 1) & 1), x + (west ? 0.03 : -0.03), UP + 0.02, z + 0.5, 54, west ? EAST : WEST, hang);
-  }
-  for (const x of [6.5, 10.5, 39.5, 43.5]) {
-    put('rs_spiess' + (x < C ? 1 : 0), x, UP + 0.5, 10.5, 16);
-    put('rs_spiess' + (x < C ? 0 : 1), x, UP + 0.5, 42.5, 16);
+  // ---- in den Gräben, die hinaufführen: Wurzeln im Westen, Eis im Osten
+  for (const z of [18, 52.6]) {
+    wall('rs_wurzel0', 16.03, UP + 0.02, z, 58, EAST, hang);
+    wall('rs_zapfen1', 63.97, UP + 0.02, z, 58, WEST, hang);
   }
   return P;
 }
 
-/** Wo Raben sitzen: auf dem Galgen, am Richtrad, auf Grabsteinen, Brüstungen, Mauern */
+/** Wo Raben sitzen: auf dem Galgen, am Richtrad, auf Gräbern, Brüstungen, Mauern */
 const RAVENS: [number, number, number][] = [
-  [3.6, UP + 5.1, 6.4], [36, UP + 4.6, 41.4], [6.5, UP + 0.5, 20.5], [6.5, UP + 0.5, 31.5], [43.5, UP + 0.5, 18.5], [43.5, UP + 0.5, 34.5],
-  [22.5, UP + 0.5, 0.5], [27.5, UP + 0.5, 0.5], [1.5, UP + 0.5, 20.6], [12.5, UP + 0.5, 37.5], [37.5, UP + 0.5, 37.5], [19.5, UP + 0.5, 6.5], [30.5, UP + 0.5, 6.5], [0.6, UP + 1, 10.5], [49.4, UP + 1, 20.5], [32.5, UP + 0.5, 43.4],
+  [8.4, UP + 5.4, 6.6], [66.4, UP + 4.75, 6.2], [13.5, UP + 0.5, 28.5], [13.5, UP + 0.5, 43.5], [66.5, UP + 0.5, 26.5], [66.5, UP + 0.5, 42.5],
+  [37.5, UP + 0.5, 0.5], [41.5, UP + 0.5, 0.5], [4.5, UP + 0.5, 31.6], [15.5, UP + 0.5, 50.5], [64.5, UP + 0.5, 50.5], [28.5, UP + 1, 57.5], [53.5, UP + 1, 60.5], [0.6, UP + 1, 12.5], [79.4, UP + 1, 28.5], [62.5, UP + 0.5, 59.2],
 ];
 /** Glutechsen am Ufer */
-const NEWTS: [number, number][] = [[14.5, 19.5], [14.5, 30.5], [14.5, 35.5], [35.5, 21.5], [35.5, 33.5], [18.5, 25.4], [31.5, 28.6], [10.5, 22.5]];
+const NEWTS: [number, number][] = [[23.5, 24.5], [23.5, 36.5], [24.5, 47.5], [56.5, 30.5], [55.5, 45.5], [31.5, 35.4], [48.5, 37.6], [18.5, 27.5]];
 
 /** Zur Sonne: sie steht tief im Norden, ein wenig nach Osten versetzt */
 const SUN = ((): RGB => {
@@ -725,12 +643,12 @@ export const RISS: ArenaDef = {
   capTex: T.RS_CAP,
   flanks: true,
   stacked: true,
-  // am Südrand des Risses: über Eis und Treppe hinweg geht der Blick zur Insel, zum Glutfall und zur Sonne zwischen den Kirchenhälften
-  start: { x: C, z: 44.4, yaw: -Math.PI / 2 },
-  altar: { x: C, z: 27 },
-  spawnPath: 34,
-  lightBudget: 36,
-  lightReach: 27,
+  // am Südrand des Feldes: über Eis und Treppe hinweg geht der Blick zur Insel, zum Glutfall und zur Sonne zwischen den Kirchenhälften
+  start: { x: C, z: 59.6, yaw: -Math.PI / 2 },
+  altar: { x: C, z: ALTAR },
+  spawnPath: 38,
+  lightBudget: 40,
+  lightReach: 32,
   glowReach: 4.2,
   flare: 0.75,
   musicKey: -2,
@@ -741,19 +659,19 @@ export const RISS: ArenaDef = {
   snowline: 1.4,
   scenery: 'riss',
   magma: true,
-  sun: { dir: SUN, col: [1.12, 0.65, 0.235], top: 11 },
+  sun: { dir: SUN, col: [1.12, 0.65, 0.235], top: 13 },
   wet,
   ravens: RAVENS,
   newts: NEWTS,
   mirrors: [
-    { y: UP, x0: 0, z0: 37, x1: 50, z1: 48, k: 0.95, sky: true, deep: true },
-    { y: UP, x0: 0, z0: 0, x1: 50, z1: 16, k: 0.95, sky: true, deep: true },
-    { y: UP, x0: 43, z0: 14, x1: 50, z1: 40, k: 0.95, sky: true, deep: true },
-    { y: 0, x0: 34, z0: 15, x1: 44, z1: 38, k: 0.95, sky: true },
+    { y: UP, x0: 0, z0: SUED, x1: 80, z1: 68, k: 0.95, sky: true, deep: true },
+    { y: UP, x0: 0, z0: 0, x1: 80, z1: NORD, k: 0.95, sky: true, deep: true },
+    { y: UP, x0: 66, z0: NORD - 2, x1: 80, z1: SUED + 2, k: 0.95, sky: true, deep: true },
+    { y: 0, x0: 52, z0: NORD - 1, x1: 66, z1: SUED + 1, k: 0.95, sky: true },
   ],
   theme: {
     fog: [0.15, 0.085, 0.115],
-    fogDensity: 0.021,
+    fogDensity: 0.0155,
     ambient: [0.115, 0.1, 0.165],
     // kaltes Himmelslicht von Süden: sonst stünde alles, was man von vorn sieht, schwarz im Gegenlicht
     moonDir: [0.22, 0.72, 0.66],
