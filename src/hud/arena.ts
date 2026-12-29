@@ -9,7 +9,7 @@ import { PERKS } from '../game/data/perks';
 import { CALL_HOLD, CALL_LEAD } from '../game/data/waves';
 import { RIFT } from '../game/ai/rifts';
 import { arenaOf } from '../game/rules';
-import { MOON } from '../game/weapons/relic';
+import { MOON, OPEN } from '../game/weapons/relic';
 import type { RGB } from '../gfx/renderer';
 import type { Ui } from '../hud';
 import { drawArsenal, drawHands } from './arsenal';
@@ -47,11 +47,10 @@ function bossBar({ r, g, ui, W, cx }: Frame, y: number): void {
 
 /** Kniffe dort, wo man das Relikt trägt – und wo noch das alte Arsenal */
 const RELIC_TIPS = (ui: Ui): [string, RGB][] => [
-  ['JEDES BLATT DER ROSETTE MACHT DEIN RELIKT BESSER - KILLS FÜLLEN SIE', MOON],
+  ['KILLS HEIZEN DEIN RELIKT AUF: JE HEISSER, DESTO GRÖSSER UND SCHNELLER', MOON],
+  ['STEHT DER KAMPF STILL, KÜHLT ES AB UND FÄLLT STUFE UM STUFE ZURÜCK', CORES.burn.col],
+  ['STUFE III WIRD NACH WELLE ' + OPEN[2] + ' FREI, STUFE IV NACH DEM ERSTEN FÜRSTEN', YELLOW],
   ['NACH JEDER WELLE ZWEI KERNE AM ALTAR - EINER FORMT DEIN RELIKT', CORES.arc.col],
-  ['DERSELBE KERN NOCH EINMAL MACHT IHN STÄRKER', CORES.plasma.col],
-  ['BEHÄLTST DU DEINEN, WIRD DAS RELIKT GESCHLIFFEN: MEHR TEMPO', LAV],
-  ['STEHT DER KAMPF STILL, ERKALTET DEIN RELIKT - KILLS HEIZEN ES AUF', CORES.burn.col],
   ['JEDEN KERN VOLLENDET EIN SEGEN: SPRENG WIRD MIT SCHWEREM KALIBER ZUM MÖRSER', CORES.blast.col],
   ['DER ZWILLING LEGT EINE ZWEITE IN DEINE LINKE HAND', PERKS.twin.col],
   [ui.touch || ui.pad ? 'LEERES MAGAZIN? ES LÄDT VON SELBST - AMPULLEN LASSEN DIE TOTEN FALLEN' : 'R LÄDT NACH - AMPULLEN LASSEN DIE TOTEN FALLEN', LAV],

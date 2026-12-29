@@ -26,8 +26,8 @@ export const testPerks = (g: Game): void => {
 };
 /**
  * Zum Ausprobieren, auch ohne ?bot. Im Turm hat man von Anfang an in jeder Hand eine Pistole (?doppel), die Flinte (?flinte) oder
- * die Maschinenpistole (?mp, ?mp=2: in jeder Hand eine). In den Arenen ist das Relikt schon gewachsen (?wuchs=4: mit
- * einem Kern erwacht es), ein Kern steckt darin (?kern=arc), und mit ?perk=twin,calm kommen Segen dazu.
+ * die Maschinenpistole (?mp, ?mp=2: in jeder Hand eine). In den Arenen bleibt das Relikt auf einer Stufe, gleich wie heiß es ist
+ * (?wuchs=4: mit einem Kern erwacht es), ein Kern steckt darin (?kern=arc), und mit ?perk=twin,calm kommen Segen dazu.
  */
 export const testArms = (g: Game): void => {
   const A = g.rules.arsenal;

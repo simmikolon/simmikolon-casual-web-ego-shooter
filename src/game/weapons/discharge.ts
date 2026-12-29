@@ -44,10 +44,10 @@ export class Discharge {
 
   constructor(private readonly g: Game) {}
 
-  /** Heiß genug und wieder bereit? Danach fragen auch das HUD und der Bot. */
+  /** Heiß genug und wieder bereit? Danach fragen auch das HUD und der Bot. (Eine Stufe, die sich nur noch hält, zählt nicht: rules.clings) */
   get ready(): boolean {
     const g = this.g;
-    return !g.dead && g.level >= DISCHARGE_LEVEL && this.cool <= 0;
+    return !g.dead && g.level >= DISCHARGE_LEVEL && this.cool <= 0 && g.fading <= 0;
   }
 
   /**
@@ -70,7 +70,8 @@ export class Discharge {
     g.overdrive = 0;
     // Nachhall: der halbe Rausch bleibt stehen
     g.heat = g.perks.echo ? g.heat * 0.5 : 0;
-    g.level = stageOf(g.rules.stages, g.heat).level;
+    // (hält sich eine Stufe noch, fällt sie auch jetzt nur nach und nach)
+    if (!g.rules.clings) g.level = stageOf(g.rules.stages, g.heat).level;
     g.sinceKill = 0;
     this.cool = DISCHARGE_COOL;
     this.count++;

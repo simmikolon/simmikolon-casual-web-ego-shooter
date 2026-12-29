@@ -1,24 +1,23 @@
 # Eine Waffe, die mit dem Spieler wächst (Plan)
 
-Stand: Aussehen und Kerne der Spielprobe im Klosterhof passen. Die Stärke ist nach dem Urteil des Nutzers neu abgestimmt (schwächer und langsamer am
-Anfang, mehr Bandbreite, Erkalten im Stillstand, zähere Fürsten) und wartet auf die nächste Partie. Die übrigen Arenen führen noch das alte
-Arsenal (MG, Uzis, Sonderwaffen). Adler, Keiler und Wespe gehören dem Turm; mit den Arenen haben sie nichts mehr zu tun.
+Stand: Aussehen und Kerne der Spielprobe im Klosterhof passen. Auf Wunsch des Nutzers hängen die Stufen jetzt am Rausch, und jede Quelle hat genau
+eine Aufgabe; das wartet auf die nächste Partie. Die übrigen Arenen führen noch das alte Arsenal (MG, Uzis, Sonderwaffen). Adler, Keiler und
+Wespe gehören dem Turm; mit den Arenen haben sie nichts mehr zu tun.
 
 **In einem Satz:** Man hat eine einzige Waffe, das Relikt, und jede Entscheidung im Spiel sieht man ihr an.
 
 ## 1 Was gilt
 
-Das formt das Relikt, und jedes hat seine eigene Quelle:
+Drei Dinge formen das Relikt, und jedes hat seine eigene Quelle:
 
 | | Quelle | bewirkt | hält |
 | --- | --- | --- | --- |
-| Stufe I – III | Kills (45, dann 110) | je Stufe **eine Mündung mehr**, und aus jeder fliegt etwas | die ganze Partie |
-| Rosette | Kills, acht Blätter je Stufe | jedes Blatt ein wenig Tempo, Schaden oder Ladezeit | die ganze Partie |
-| Stufe IV | 200 weitere Kills, und irgendein Kern steckt darin | **es erwacht:** ein Tier und ein Schuss, den sonst nichts hat | solange der Kern steckt |
-| Form | Kern vom Altar | anderer Kopf, andere Farbe, anderer Schuss | bis man ihn tauscht |
-| Schliff | am Altar behalten, was man hat | +8 % Tempo, höchstens dreimal | die ganze Partie |
-| Ausbau | Segen | Schaden, Tempo; der passende **vollendet** den Kern, der Zwilling legt eine zweite in die Linke | die ganze Partie |
-| Glut | Rausch | schießt bis zu **2,5-mal** so schnell und lädt schneller | solange man tötet |
+| **Rausch** | Kills, und Treffer auf den Fürsten | die Stufe I – IV: je Stufe **eine Mündung mehr**, auf IV **erwacht** ein Tier. Dazu schießt und lädt es schneller | solange man tötet |
+| **Kern** | Altar | wie es schießt: anderer Kopf, andere Farbe, anderer Schuss, anderes Tier | bis man ihn tauscht |
+| **Segen** | Wahl nach der Welle, Seelenschale | was es kann: Der passende **vollendet** den Kern, der Zwilling legt eine zweite in die Linke | die ganze Partie |
+
+Mehr gibt es nicht. Verstärkte Kerne, Schliff, Kernschmied und die Boni der Rosette sind gestrichen: Sie machten es stärker, ohne dass man
+sah, warum.
 
 **Die Kerne.** Zu jedem gehört ein Segen, der ihn vollendet:
 
@@ -32,26 +31,34 @@ Das formt das Relikt, und jedes hat seine eigene Quelle:
 | `BRAND` | ein Feuerstoß auf kurze Entfernung | Glutsprung | `FLAMMENWERFER` |
 | `BLEI` | ein MG: ein Lauf, zwei Läufe, drei, die sich drehen | Schweres Kaliber | `SENSE`: Kugeln gehen durch die ganze Reihe |
 
-- **Altar:** Nach jeder Welle kreisen dort zwei Kerne (die ersten beiden schon mitten in Welle 1). Man nimmt einen, oder man behält
-  den alten: Dann wird das Relikt geschliffen (+8 % Tempo, höchstens dreimal, auch über einen Tausch hinaus) und man bekommt volle Magazine.
-  Derselbe noch einmal macht ihn stärker, höchstens zweimal.
-- **Der Rausch** macht den Unterschied. Kalt ist das Relikt schwer und langsam, mit jedem Kill wird es stufenlos schneller. Steht der Kampf still,
-  erkaltet es, auch in der Pause und wenn niemand in Sicht ist: `ÜBERLADEN` ist nach gut 4 s weg, ganz kalt ist es nach 16 s. Einen Boden gibt
-  es nicht. Wer lädt, kühlt langsamer ab. Wer die nächste Welle ruft, nimmt noch etwas Glut mit.
-- **Die Rosette:** Ihre Blätter gehen reihum an für Tempo, Laden, Tempo, Schaden. Mit allen 24 sind das 30 % Tempo, 16 % Schaden und 35 % schnelleres
-  Laden. Ein einzelnes merkt man kaum, eine Stufe schon; im Ticker steht, was es war. Ohne Kern sind es höchstens 16.
+- **Altar:** Nach jeder Welle kreisen dort zwei Kerne (die ersten beiden schon mitten in Welle 1), nie der, den man schon hat. Man nimmt einen,
+  oder man behält den alten: Dann sind alle Magazine voll.
+- **Stufen kommen und gehen.** Jeder Kill heizt auf, bei 12, 32 und 76 % beginnt die nächste Stufe (`RELIC_STAGES`). Das Tempo steigt dazwischen
+  stufenlos mit, bis zum Zweieinhalbfachen. Die vier Felder über der Munition sind diese Hitze, die Rosette am Ende der Waffe zeigt den Weg
+  zur nächsten Stufe.
+- **Sie werden nacheinander frei** (`OPEN`): anfangs bis II, ab Welle 3 bis III, IV erst nach dem ersten Fürsten. In der Anzeige tragen gesperrte
+  Felder ein Schloss, und wird eine Stufe frei, steht es im Bild. So hat man beim ersten Fürsten noch nicht alles.
+- **Abkühlen:** Eine Sekunde nach dem letzten Kill lässt das Tempo nach, auch in der Pause und wenn niemand in Sicht ist (`WANES`). Die Stufe hält
+  sich, wenn es für sie zu kalt ist, noch fünf Sekunden (`CLINGS`) und fällt dann um eine, nie um zwei; solange flackert sie in der Anzeige. Von
+  voller Hitze sind es im Stillstand gut 8 s bis Stufe III, 13 bis II, 18 bis I. Wer lädt, kühlt langsamer ab. Wer die nächste Welle ruft, nimmt noch
+  etwas Glut mit.
+- **Beim Fürsten** gibt es wenig zu töten. Darum heizt jeder Treffer auf ihn, gemessen an seinem Leben (`HEAT_LORD_RELIC`), und kälter als eine Stufe unter der
+  höchsten freien wird es dort nicht. Ohne diesen Boden blieb ein schwacher Schütze am zweiten Fürsten auf Stufe I hängen und starb.
+- **Die Entladung** (ab Stufe III) verbraucht die Hitze. Die Stufe fällt danach wie beim Abkühlen, eine nach der anderen, und solange sie sich nur
+  noch hält, gibt es keine zweite.
 - **Grenzen des Tempos** (`LEAST`): Ein Schuss je 0,2 s, der Zwilling einer je 0,24 s, sonst klingt er wie ein MG. Was die Waffe darüber hinaus
   schaffte, geht in den Schaden. Nur Blei und Plasma dürfen schneller.
 - **Blei ist das MG im Arsenal,** die einzige Form, die mit Kugeln schießt: genau, weit und ohne Trick, dafür mit dem größten Magazin. Jede
   vierte Kugel zieht ein langes, grünes Band, was auf Stein trifft, prallt als Querschläger in den Nachthimmel. Beim ersten Altar liegt es
   immer dabei, sonst sähe man es in mancher Partie nie. Die drei Läufe fahren gut eine halbe Sekunde hoch: Dafür hält man drauf.
-- **Wachsen:** Die Stufe zählt man an den Mündungen ab, im Bild wie beim Schuss, mit jedem Kern und auch beim Zwilling. Auf einen allein wird
-  das Relikt so nur mäßig stärker, auf Gruppen deutlich. Der Augenblick selbst gehört ihm: Es hebt sich, glüht weiß, eine Druckwelle ohne
-  Schaden macht Platz. Die Stufe steht dauerhaft in der Anzeige; ein verstärkter Kern trägt dort ein Plus, keine römische Zahl.
+- **Der Wechsel** darf nicht stören. Das erste Mal je Stufe gehört ihm der Augenblick: Es hebt sich, glüht weiß, eine Druckwelle ohne Schaden macht
+  Platz. Danach dauert er eine Viertelsekunde, man schießt und lädt dabei weiter, und das Magazin bleibt so voll, wie es war. Die Stufe zählt man an
+  den Mündungen ab, im Bild wie beim Schuss, mit jedem Kern und auch beim Zwilling.
+- **Jede Stufe trifft auch härter** (`POWER`: 1,2-, 1,5-, 1,65-fach), gleich mit welchem Kern. Sie hält ja nur, solange man tötet, und ersetzt, was
+  Verstärkung, Schliff und Rosette dauerhaft gaben.
 - **Erwachen (Stufe IV):** Leib, Hand und Magazin bleiben, wie sie auf Stufe III sind, und die Waffe nimmt nicht mehr Platz im Bild ein. Neu
-  sind das gesprungene Glas und davor der Schädel eines Tiers, in jedem Kern ein anderes. Die Belohnung ist vor allem das Aussehen: Die Wellen
-  gehen damit höchstens um 12 % schneller (Spreng), mit Säge und Blei kaum. Jeder schießt weiter wie auf Stufe III, dazu kommt, was das Tier tut (`AWAKE` in `relic.ts`
-  gleicht es aus).
+  sind das gesprungene Glas und davor der Schädel eines Tiers, in jedem Kern ein anderes. Jeder schießt weiter wie auf Stufe III, dazu kommt, was
+  das Tier tut (`AWAKE` in `relic.ts` gleicht es aus).
   - **Blitz ist der Hirsch.** Seine Blitze bleiben stehen: 2,4 s an jedem, den sie treffen, vom Geweih zum Ersten und weiter zum Nächsten. Das
     Netz geht mit ihnen mit und beißt; fällt einer, springt sein Blitz auf den Nächsten. An jedem hängt nur einer, wer weiterschießt, hält ihn
     nur. Dafür schlägt der erste Treffer nicht härter ein als auf Stufe III.
@@ -67,10 +74,11 @@ Das formt das Relikt, und jedes hat seine eigene Quelle:
     dem Rückweg jeden noch einmal. Das heimkehrende glänzt wie Stahl, nicht rot. Abprallen tut es dafür nicht mehr.
   - **Brand ist der Drache.** Jeder Stoß legt vier Brandflecken, einen vorn, drei dahinter; sie brennen gut drei Sekunden und zünden an, was
     durchläuft. Dem Spieler tun sie nichts. So entsteht eine Wand aus Feuer, hinter der man nachladen kann.
-  - Die Kills zählen mit jedem Kern, auch ganz ohne. Ohne Kern bleibt es Stufe III, bis einer hineinkommt. Ein Tausch bringt sofort das andere Tier.
-- **Segen:** Nur bei jeder zweiten Wahl ist einer eigens für die Waffe dabei, zuerst der Zwilling (ab Stufe II), dann der, der den Kern
+  - Ohne Kern bleibt es bei Stufe III, bis einer hineinkommt. Ein Tausch bringt sofort das andere Tier.
+- **Segen:** Nur bei jeder zweiten Wahl ist einer eigens für die Waffe dabei, zuerst der Zwilling, dann der, der den Kern
   vollendet. Einer gehört wie immer zum Schub, der Rest ist Zufall, und keiner kommt zweimal hintereinander. Auf der Karte steht, was
-  daraus würde. **Ist sie voll** (ab Stufe III und vollendet), stehen Kernschmied und Schweres Kaliber nicht mehr zur Wahl.
+  daraus würde. **Ist sie vollendet** und Stufe III frei, steht Schweres Kaliber nicht mehr zur Wahl. Kernschmied gibt es mit dem Relikt nicht: Kerne
+  halten ohnehin.
 - **Der Zwilling bleibt,** egal welcher Kern danach kommt. Nur Plasma fügt die beiden zu einer zusammen; tauscht man es, sind es
   wieder zwei. Das Verschmelzen sieht man, und Karte und Altar sagen es dazu. Das bleibt so: Es bringt Abwechslung ins Arsenal.
 - **Munition:** Ampullen im Magazin, die man leuchten sieht, beim MG ein Gurt. Wer schnell schießt, hat große Magazine (Plasma 24 bis 34,
@@ -78,7 +86,7 @@ Das formt das Relikt, und jedes hat seine eigene Quelle:
   leer, sammelt sich das Relikt langsam selbst ein halbes Magazin.
 - **Der Arm beim Schub:** Nach vorn rammt man mit dem linken Unterarm, und man sieht ihn. Rammbock, Glutsprung und Schutzsiegel verändern ihn.
   Zur Seite und nach hinten bleibt er weg.
-- **Keine Sonderwaffen** daneben. Kolosse tragen Ampullen, der Fürst einen Splitter, der den Kern stärkt.
+- **Keine Sonderwaffen** daneben. Kolosse und Fürsten tragen Ampullen.
 - **Fürsten kämpfen in drei Akten** (`LORD_RELIC`). Bei zwei Dritteln und bei einem Drittel des Lebens entzieht er sich mit einem Sprung, und 2,6 s
   prallt alles an ihm ab, zu sehen an der blauen Blase und der blauen Leiste. Kein Treffer reicht über das Ende eines Akts hinaus: So bleibt er
   auch gegen eine weit gewachsene Waffe ein Kampf. Der letzte Akt ist seine Raserei.
@@ -88,29 +96,35 @@ Das formt das Relikt, und jedes hat seine eigene Quelle:
 **Maß der Stärke ist das alte Arsenal** (`?waffen=alt`). Wellen und Nachschub bleiben, das Relikt richtet sich danach. Ohne Kern fällt
 ein Ghul nie auf einen Schuss.
 
-Auf ein einzelnes Ziel, ohne Nachladen, zu Beginn der Stufe, **Schuss/s · Schaden/s** (`npm run kampfzeit -- stand`):
+Auf ein einzelnes Ziel, ohne Nachladen, **Schuss/s · Schaden/s** (`npm run kampfzeit -- stand`). Bis IV steht der Anfang jeder Stufe da, zuletzt
+IV bei voller Hitze:
 
-| | kalt | voller Rausch | | I kalt | IV voller Rausch |
+| | I, kalt | II | III | IV | IV, voll heiß |
 | --- | --- | --- | --- | --- | --- |
-| ohne Kern I | 1,6 · 2,4 | 4,0 · 6,0 | Blitz | 1,3 · 1,9 | 4,4 · 15,5 |
-| ohne Kern II | 1,8 · 3,3 | 4,4 · 8,1 | Spreng | 0,8 · 2,5 | 2,3 · 10,5 |
-| ohne Kern III | 1,9 · 4,0 | 4,7 · 10,0 | Plasma | 3,8 · 3,3 | 12,4 · 16,1 |
-| ... mit Zwilling, III | 2,5 · 5,3 | 4,2 · 12,2 | Säge | 0,8 · 1,5 | 2,8 · 16,6 |
-| altes MG, x1 und x6 | 3,6 · 3,6 | 17 · 17 | Brand | 1,1 · 2,2 | 3,7 · 6,7 |
-| | | | Blei | 5,2 · 3,1 | 29,4 · 16,2 |
+| ohne Kern | 1,6 · 2,4 | 1,9 · 4,0 | 2,3 · 6,6 | – | (III) 3,4 · 9,8 |
+| ... mit Zwilling | 2,1 · 3,1 | 2,5 · 5,2 | 3,1 · 8,9 | – | (III) 4,2 · 12,2 |
+| Blitz | 1,3 · 1,9 | 1,6 · 3,9 | 2,0 · 8,2 | 2,9 · 15,5 | 3,4 · 17,7 |
+| Spreng | 0,8 · 2,5 | 0,8 · 4,3 | 1,0 · 4,5 | 1,5 · 10,4 | 1,7 · 11,5 |
+| Plasma | 3,8 · 3,4 | 4,5 · 5,6 | 5,7 · 10,0 | 8,2 · 15,6 | 9,5 · 17,6 |
+| Säge | 0,8 · 1,5 | 1,0 · 3,2 | 1,3 · 6,7 | 1,8 · 15,7 | 2,1 · 18,4 |
+| Brand | 1,1 · 2,4 | 1,3 · 3,5 | 1,7 · 6,1 | 2,5 · 9,8 | 2,8 · 10,7 |
+| Blei | 5,2 · 3,1 | 8,8 · 5,3 | 14,2 · 9,5 | 19,4 · 15,1 | 22,8 · 17,8 |
+| altes MG, x1 und x6 | 3,6 · 3,6 | | | | 17 · 17 |
 
 Spreng und Brand treffen Gruppen, darum steht bei ihnen hier weniger.
 
-| Klosterhof, Autopilot, Schwierigkeit Pilger | alt | Relikt |
-| --- | --- | --- |
-| Kampfzeit je Welle 1 – 8 in s, schwacher Schütze | 49 62 60 153 75 60 86 205 | 51 62 66 150 73 58 78 180 |
-| ... starker Schütze | 35 47 45 54 59 52 67 88 | 42 55 55 80 64 53 68 124 |
-| erster Fürst, erster Treffer bis Tod, schwach und stark | 71 – 94, 7 s | 82, 24 s |
-| zweiter Fürst | 117 – 124, 17 – 22 s | 82 – 122, 55 s |
-| Schaden je Minute, schwach und stark | 50, 14 | 38, 17 |
+| Klosterhof, Autopilot, Schwierigkeit Pilger | alt | Stufen für immer (vorher) | Stufen im Rausch (jetzt) |
+| --- | --- | --- | --- |
+| Kampfzeit je Welle 1 – 8 in s, schwacher Schütze | 49 62 60 153 75 60 86 205 | 52 63 66 152 72 59 80 190 | 53 62 67 142 77 65 85 202 |
+| ... starker Schütze | 35 47 45 54 59 52 67 88 | 42 55 55 80 64 53 68 124 | 41 55 56 84 65 56 72 121 |
+| erster Fürst, erster Treffer bis Tod, schwach und stark | 71 – 94, 7 s | 62 – 86, 25 s | 62, 25 s |
+| zweiter Fürst | 117 – 124, 17 – 22 s | 91 – 109, 50 s | 95 – 124, 35 – 49 s |
+| Schaden je Minute, schwach und stark | 50, 14 | 33 – 40, 17 | 43, 21 |
+| Stufe II, III, IV zum ersten Mal in Welle | | | 1, 3 und 5 |
+| Wechsel je Minute im Kampf | | | 2,1 hinauf, 0,7 – 1,2 hinab |
 
-(65 bis 84 Partien je Wert mit dem Relikt, 40 bis 61 mit dem alten Arsenal; der Autopilot wählt Kerne und Segen blind. Auf Templer bezwingt der
-starke Schütze den Klosterhof in 97 von 100 Partien, mit dem alten Arsenal in 60 von 60.)
+(48 und 60 Partien für den jetzigen Stand; der Autopilot wählt Kerne und Segen blind. Auf Templer bezwingt der starke Schütze den Klosterhof
+in 92 von 100 Partien, vorher in 97, mit dem alten Arsenal in 60 von 60.)
 
 ## 2 Wie es dazu kam
 
@@ -119,7 +133,7 @@ Zuerst trug man im Klosterhof die drei Waffen des Turms, mit Rausch und Kernen. 
 - **Ein Kern muss zur Waffe passen.** Ein Sägeblatt aus einer Pistole ergibt keinen Sinn. Darum formt der Kern jetzt die Waffe um.
 - **Zu starke Waffen** heilt man nicht mit mehr Gegnern. Fällt alles sofort um, merkt man weder den Rausch noch die Kerne.
 - **Zwei Waffen dürfen nicht wie eine MG klingen.** Der Zwilling schießt darum kalt nur um ein Drittel öfter als eine und im vollen
-  Rausch gar nicht mehr öfter, dafür trifft er härter.
+  Rausch kaum noch öfter (höchstens 4,2-mal in der Sekunde), dafür trifft er härter.
 - **Eine Stufe muss man sehen.** In der ersten Fassung hatten alle Stufen mit Kern denselben Kopf, der Zwilling sah immer gleich aus, und in der
   Anzeige stand nur der Kern: Niemand merkte, dass die Waffe wuchs.
 - **Nicht nur Waffensegen.** Ein fester Platz für einen passenden Segen bei jeder Wahl brachte immer dieselben und verdrängte die übrigen.
@@ -128,17 +142,22 @@ Zuerst trug man im Klosterhof die drei Waffen des Turms, mit Rausch und Kernen. 
 - **Bandbreite spürt man, Kampfzeit nicht.** Je Welle brauchte die erste Abstimmung so lange wie das alte Arsenal, und doch fühlte sie sich zu stark an.
   Der Grund steht nicht in der Kampfzeit: Wer traf, fällte kalt einen Ghul in 0,36 s (altes MG: 0,56 s), im vollen Rausch aber erst in 0,26 s
   (altes MG: 0,12 s). Sie fing also zu hoch an und kam nie höher. Dazu war ein guter Schütze ab Welle 4 zwei Drittel der Zeit `ÜBERLADEN`. Darum misst
-  `npm run kampfzeit` jetzt auch kalt gegen Rausch (`-- stand`) und den Zeitanteil je Rausch-Stufe.
-- **Neue Segen sind kein Ausbau, den man merkt:** Mehr als vier gibt es in einer Partie kaum. Darum steckt der Ausbau in Rosette und Schliff.
+  `npm run kampfzeit` jetzt auch jede Stufe für sich (`-- stand`) und den Zeitanteil je Stufe.
+- **Stärke braucht eine Quelle, die man sieht.** Eine Zeit lang blieben die Stufen für immer (nach 45, 110 und 200 Kills), und daneben machten
+  Verstärkung, Schliff, 24 Rosettenblätter und der Rausch die Waffe stärker. Der Nutzer konnte nicht mehr sagen, was wovon kommt („WIRD NOCH STÄRKER“,
+  und nichts ändert sich). Jetzt hat jede Quelle eine Aufgabe, und was Kills geben, sieht man an der Waffe.
+- **Eine Stufe, die kommt und geht, darf nicht zappeln.** Fiel sie genau mit der Hitze, wechselte sie sechs- bis siebenmal in der Minute. Darum hält sie
+  sich fünf Sekunden und fällt nur um eine: gut zweimal hinauf, etwa einmal hinab.
 - **Feines Korn:** ein Punkt der Zeichnung ist einen Bildpunkt breit, so fein wie Schrift und Anzeige.
 
 ## 3 Wo was liegt
 
 | | |
 | --- | --- |
-| Regeln, Schuss, Zahlen | `src/game/weapons/relic.ts` (`CAST`, `SIDE`, `GROWN`, `GROW`, `LOAD`, `RESERVE`, `VIAL`) |
-| Tempo: Rausch, Blätter, Schliff, Grenzen | `src/game/weapons/relic.ts` (`HOT`, `LEAF`, `LEAVES`, `HONE`, `LEAST`, zusammen in `beat`) |
-| Erkalten im Stillstand | `Rules.wanes` (`WANES` in `src/game/rules/arena.ts`), `Game.simmer` |
+| Regeln, Schuss, Zahlen | `src/game/weapons/relic.ts` (`CAST`, `SIDE`, `POWER`, `GROWN`, `LOAD`, `RESERVE`, `VIAL`) |
+| Tempo: Rausch, Grenzen | `src/game/weapons/relic.ts` (`HOT`, `HOT_LOAD`, `LEAST`, zusammen in `beat`) |
+| Stufen: ab welcher Hitze, ab welcher Welle, wie lange sie sich halten | `RELIC_STAGES` in `src/game/data/arms.ts`, `OPEN` und `CLINGS` in `relic.ts` |
+| Aufheizen und Abkühlen | `Game.addHeat`, `Game.simmer`; was der Klosterhof daran ändert, in `src/game/rules/arena.ts` (`wanes`, `clings`, `coldest`, `hottest`, `lordHeat`) |
 | Leben und Akte der Fürsten | `src/game/data/waves.ts` (`LORD_RELIC`, `LORD_PROOF`), `Lord.hit` in `src/game/ai/lord.ts` |
 | das MG: Takt, Drehen, Leuchtspuren, Querschläger, Hülsen | `src/game/weapons/lead.ts` (`PACE`, `SHARE`, `SPIN_UP`, `BOUNCE`, `LONG`, `GORE`) |
 | die stehenden Blitze | `src/game/weapons/bonds.ts` (`HOLD`, `BEAT`, `BITE`, `MOST`) |
@@ -157,7 +176,8 @@ Gezeichnet ist jede Gestalt in Lagen (Magazin, Ampullen, Kopf, Leib, Rosette, Gl
 
 ## 4 Wie es weitergeht
 
-1. **Die neue Stärke spielen.** Sie ist abgestimmt und gemessen, das Urteil des Nutzers steht aus.
+1. **Die Stufen im Rausch spielen.** Abgestimmt und gemessen, das Urteil des Nutzers steht aus. Danach entscheidet er, wie oft es Segen gibt
+   (heute vier je Partie).
 2. **Alle Arenen:** Schalter umlegen, abstimmen (`npm run balance`, schwacher und starker Schütze, gegen `?waffen=alt`), dann das Alte
    löschen: MG, Uzis, Sonderwaffen, `art/arsenal.ts`, `art/uzi.ts`, `hud/arsenal.ts`, der Schalter `?waffen`. Szenarien und Grundlinie des
    Rauchtests nachziehen.
@@ -170,5 +190,6 @@ Gezeichnet ist jede Gestalt in Lagen (Magazin, Ampullen, Kopf, Leib, Rosette, Gl
 | --- | --- |
 | Nachladen bremst die Horde aus | größere Magazine (`MAGAZIN`) oder kürzer laden (`LOAD`) |
 | Eine Form ist klar die beste | Zahlen in `CAST`; der Autopilot meldet Schaden je Sekunde und Form nur grob, das zeigt sich beim Spielen |
-| Vollendet, verstärkt, Stufe III und Rausch zugleich ist zu viel | die Verstärkung begrenzen (`BOOST`, `HONE`), nicht die Wellen füllen |
-| Kalt ist es zu zäh, gerade zu Beginn einer Welle | später erkalten lassen (`WANES`) oder kalt etwas schneller (`CAST`), nicht den Rausch schwächen |
+| Vollendet, Stufe IV und voller Rausch zugleich ist zu viel | die Stufe schwächen (`POWER`), nicht die Wellen füllen |
+| Kalt ist es zu zäh, gerade zu Beginn einer Welle | Stufen länger halten (`CLINGS`) oder kalt etwas schneller (`CAST`), nicht den Rausch schwächen |
+| Stufen wechseln zu oft | `CLINGS` erhöhen; `npm run kampfzeit` nennt die Wechsel je Minute |

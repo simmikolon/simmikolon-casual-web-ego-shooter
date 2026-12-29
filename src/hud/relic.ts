@@ -1,5 +1,5 @@
 // Das Relikt im Bild (game/weapons/relic.ts): die Waffe selbst mit allem, was sich an ihr bewegt, und ihre Anzeige unten rechts –
-// Schuss und Vorrat, der Kern, der Rausch mit der Entladung. Gezeichnet ist sie in Lagen (art/waffen/relikt.ts); hier werden sie
+// Schuss und Vorrat, der Kern, ihre Stufe (der Rausch) mit der Entladung. Gezeichnet ist sie in Lagen (art/waffen/relikt.ts); hier werden sie
 // jedes Bild neu übereinandergelegt: hinten das Magazin mit seinen Ampullen, der Kopf, der Leib, und darauf, was leuchtet.
 import { ampullen, type Gestalt, JE, type Lagen, schluessel } from '../art/waffen/relikt';
 import { type Bild, koerne } from '../art/waffen/bank';
@@ -9,7 +9,7 @@ import { CORES, stageAt } from '../game/data/arms';
 import { PERKS } from '../game/data/perks';
 import { DISCHARGE_LEVEL } from '../game/weapons/discharge';
 import { LEVEL_TIME } from '../game/notes';
-import { BEAST, HONE, HONE_MAX, LOAD_IN, LOAD_LOCK, MASTER, type Piece, type Relic, type RelicCore, ROMAN, strength, TIP } from '../game/weapons/relic';
+import { BEAST, LOAD_IN, LOAD_LOCK, MASTER, type Piece, type Relic, type RelicCore, ROMAN, TIP } from '../game/weapons/relic';
 import type { RGB } from '../gfx/renderer';
 import type { Frame } from './face';
 import { flash, flying, grid, hang, HOT, light, lit, place, smokes, sprite } from './hand';
@@ -53,14 +53,17 @@ function change(how: Relic['how'], old: boolean, t: number, side: number, clock:
     const dip = old ? k : 1 - k;
     return { dx: 0, dy: dip * dip * 128, white: 0, fresh: old ? 0 : 1 - k };
   }
+  // eine Stufe hinauf: ein Ruck nach oben, sie blitzt auf; hinab: sie sackt kurz weg und glimmt aus
+  if (how === 'rise') return { dx: 0, dy: -7 * (old ? k : (1 - k) ** 2), white: 0.22 * (old ? k : 1 - k), fresh: old ? 0 : 1 - k };
+  if (how === 'sink') return { dx: 0, dy: 9 * (old ? k : (1 - k) ** 2), white: 0, fresh: 0 };
   const tremble = Math.sin(clock * 95) * 1.6 * (old ? k : 0);
-  // sie wächst: hebt sich ins Bild, zittert, glüht weiß – und schlägt als neue Waffe wieder herunter
+  // zum ersten Mal so groß: hebt sich ins Bild, zittert, glüht weiß – und schlägt als neue Waffe wieder herunter
   if (how === 'grow') return { dx: tremble, dy: old ? -16 * k * (2 - k) : -16 * (1 - k) ** 3, white: old ? k * k : (1 - k) ** 2, fresh: old ? 0 : 1 - k };
   // zwei verschmelzen: Beide schieben sich zur Mitte, dort bleibt eine
   return { dx: old ? -side * 62 * k * k + tremble : 0, dy: old ? 0 : -8 * (1 - k) ** 2, white: old ? k ** 3 : (1 - k) ** 2, fresh: old ? 0 : 1 - k };
 }
 
-/** Was gleich gebraucht werden könnte, wird schon gezeichnet: die nächste Stufe und was am Altar zur Wahl steht */
+/** Was gleich gebraucht werden könnte, wird schon gezeichnet: jede Stufe, die frei ist – auch mit den Kernen, die am Altar zur Wahl stehen */
 function foresee({ g }: Frame): void {
   const relic = g.rules.relic!;
   // (nimmt er zum Plasma den Zwilling, sieht man kurz beide)
@@ -69,10 +72,15 @@ function foresee({ g }: Frame): void {
   };
   if (g.choice?.includes('twin')) fuse(g.core);
   foreseeArm(g);
-  if (relic.growth > 0.6 && relic.wuchs < relic.top) for (const next of relic.look(relic.kern, relic.wuchs + 1)) lagen(next);
+  const all = (k: Relic['kern']): void => {
+    for (let n = 1; n <= relic.limit; n++) for (const next of relic.look(k, n)) lagen(next);
+  };
+  all(relic.kern);
   for (const p of g.pickups) {
     if (!p.orbit || p.kind !== 'core') continue;
+    // (zuerst, was er gleich in der Hand hätte)
     for (const next of relic.look(p.core as RelicCore)) lagen(next);
+    all(p.core as RelicCore);
     if (g.perks.twin) fuse(p.core);
   }
 }
@@ -166,13 +174,12 @@ function hold(f: Frame, form: Gestalt, w: Piece, { dx: ox, dy: oy, white, fresh 
   const pic = look.kern === 'lead' ? leadPic(look.stufe, w, relic.lead.turned) : look.kern === 'saw' ? (w.since < NO_BLADE || (load >= 0 && load < LOAD_LOCK) ? 3 : beat % 3) : look.kern === 'plasma' ? (w.since < 0.08 ? 1 : (beat >> 2) & 1) : look.kern === 'arc' && look.stufe > 3 ? (beat % 3) + (relic.orbs.charge < 0.75 ? 3 : 0) : beat % frames;
   put('_kopf' + pic, L.kopf[pic]);
 
-  // ---- Leib, die Blätter der Rosette (so weit ist es zur nächsten Stufe), die Kammer
+  // ---- Leib, die Blätter der Rosette (so heiß ist sie auf dem Weg zur nächsten Stufe: Sie gehen mit den Kills an und wieder aus), die Kammer
   if (arm > 0 && L.frei) put('_frei', L.frei);
   else put('_leib', L.leib);
   const leaves = Math.floor(relic.growth * 8);
   for (let i = 0; i < 8; i++) {
-    // (das eben erst angegangene leuchtet auf)
-    if (i < leaves) put('_blatt' + i, L.blatt[i], 0, 0, i === leaves - 1 && relic.leaf < 0.7 ? 1 - relic.leaf : 0.35, 1, true);
+    if (i < leaves) put('_blatt' + i, L.blatt[i], 0, 0, 0.35, 1, true);
     else if (i === leaves) {
       // das nächste glimmt, je näher es ist, desto heller
       const k = (relic.growth * 8) % 1;
@@ -202,33 +209,38 @@ export function drawRelicPanel(f: Frame): void {
   const blink = (Math.floor(ui.clock * 6) & 1) === 1;
   const col = relic.color;
 
-  // ---- Rausch: vier Felder, eines je Stufe. Fällt er gleich eine, flackert die Leiste.
+  // ---- Stufe: ein Feld je Stufe, und die Hitze füllt sie. Was noch nicht frei ist, trägt ein Schloss. Fällt gleich eine, flackert sie.
   const y = H - 12;
   const od = g.overdrive > 0;
   const up = g.notes.levelT > 0 ? LEVEL_TIME - g.notes.levelT : -1;
-  const fades = g.fading > 0 && Math.floor(ui.clock * 14) & 1;
+  const fades = g.fading > 0 && Math.floor(ui.clock * 10) & 1;
   const pulse = od ? 0.6 + 0.4 * Math.sin(ui.clock * 14) : 1;
-  const c: RGB = fades ? OFF : [now.col[0] * pulse, now.col[1] * pulse, now.col[2] * pulse];
-  const bar = WIDE - 22;
-  hud.fill(x0 - 1, y - 1, bar + 2, 7, INK);
-  hud.fill(x0, y, bar, 5, TROUGH);
-  const full = Math.round(bar * g.heat);
-  if (full > 0) hud.fill(x0, y, full, 5, c, fades ? 0 : 0.12 + g.heat * 0.14);
-  for (const { at } of stages) if (at > 0) hud.fill(x0 + Math.round(bar * at), y, 1, 5, g.heat >= at ? INK : OFF);
+  const c: RGB = [now.col[0] * pulse, now.col[1] * pulse, now.col[2] * pulse];
+  const at = (heat: number): number => x0 + Math.round(WIDE * heat);
+  hud.fill(x0 - 1, y - 1, WIDE + 2, 7, INK);
+  hud.fill(x0, y, WIDE, 5, TROUGH);
+  const full = at(g.heat) - x0;
+  if (full > 0) hud.fill(x0, y, full, 5, c, 0.12 + g.heat * 0.14);
+  for (let i = relic.limit; i < stages.length; i++) {
+    const a = at(stages[i].at) + 1,
+      b = i + 1 < stages.length ? at(stages[i + 1].at) : x1;
+    hud.fill(a, y, b - a, 5, INK);
+    lock(hud, Math.round((a + b) / 2) - 2, y);
+  }
+  for (const s of stages) if (s.at > 0) hud.fill(at(s.at), y, 1, 5, g.heat >= s.at ? INK : OFF);
   if (up >= 0 && up < 0.5) {
-    const sx = Math.round((up / 0.3) * (bar + 12)) - 12;
+    const sx = Math.round((up / 0.3) * (WIDE + 12)) - 12;
     const a = Math.max(0, sx),
       b = Math.min(full, sx + 12);
     if (b > a) hud.fill(x0 + a, y, b - a, 5, WHITE, 1);
   }
-  hud.text('x' + g.level, x1, y - 5, 2, up >= 0 && up < 0.2 ? WHITE : fades ? OFF : now.col, 1, up >= 0 && up < 0.5 ? 0.9 : 0.15 + g.heat * 0.2);
 
   // ---- Entladung: ihr Zeichen leuchtet, sobald sie bereit ist (mit Touch-Steuerung leuchtet stattdessen deren Knopf)
   const ready = g.discharge.ready;
   const throb = 0.85 + 0.15 * Math.sin(ui.clock * 9);
   const base = g.core ? col : now.col;
   const dc: RGB = ready ? [(base[0] * 0.7 + 0.3) * throb, (base[1] * 0.7 + 0.3) * throb, (base[2] * 0.7 + 0.3) * throb] : OFF;
-  hud.fill(x0 + Math.round(bar * stages.find((s) => s.level >= DISCHARGE_LEVEL)!.at) - 1, y - 3, 3, 2, ready ? WHITE : OFF, ready ? 0.6 : 0);
+  hud.fill(at(stages.find((s) => s.level >= DISCHARGE_LEVEL)!.at) - 1, y - 3, 3, 2, ready ? WHITE : OFF, ready ? 0.6 : 0);
   if (!ui.touch) hud.sprite2d('waveicon', x1 - 14, y - 20, 1, dc, ready ? 0.6 : 0);
 
   // ---- Schuss und Vorrat: groß, was drinsteckt, daneben, was noch da ist
@@ -242,29 +254,17 @@ export function drawRelicPanel(f: Frame): void {
   hud.text('/' + spare, sx, ay + 6, 1, spare === 0 ? (blink ? HOT : OFF) : got > 0 ? WHITE : relic.low ? [1, 0.62, 0.3] : LAV, 0, got);
   if (relic.got.t < 1.1 && relic.got.n > 0) hud.text('+' + relic.got.n, x0 - 5, ay + 6 - Math.round(Math.min(1, relic.got.t * 4) * 4), 1, col, 1, 0.6);
 
-  // ---- Kern: Zeichen, Name, wie stark er ist – ohne Kern steht da, wie weit sie gewachsen ist
+  // ---- Kern: Zeichen und Name
   const ky = ay - 22;
   const name = relic.master ? MASTER[g.core as RelicCore].name : g.core ? CORES[g.core].name : 'RELIKT';
-  const grade = strength(relic.level);
-  hud.text(name + grade, x1, ky, 1, col, 1, 0.35);
-  if (g.core) hud.sprite2d('core_' + g.core + (Math.floor(ui.clock * 6) & 1), x1 - hud.textWidth(name + grade) - 20, ky - 5, 1, WHITE);
+  hud.text(name, x1, ky, 1, col, 1, 0.35);
+  if (g.core) hud.sprite2d('core_' + g.core + (Math.floor(ui.clock * 6) & 1), x1 - hud.textWidth(name) - 20, ky - 5, 1, WHITE);
 
-  // ---- Stufe: drei Felder – mit einem Kern, in dem ein Tier schläft, vier –, das nächste füllt sich mit jedem Kill
-  const gy = ay - 9;
-  const now3 = relic.how === 'grow' && relic.turning > 0;
-  const label = ROMAN[relic.stufe];
-  hud.text(label, x1, gy - 2, 1, now3 && blink ? WHITE : col, 1, now3 ? 1 : 0.5);
-  const fields = relic.top,
-    seg = fields > 3 ? 11 : 15;
-  for (let i = 0; i < fields; i++) {
-    const sx = x0 + i * (seg + 2);
-    hud.fill(sx - 1, gy - 1, seg + 2, 5, INK);
-    hud.fill(sx, gy, seg, 3, TROUGH);
-    const k = i < relic.stufe ? 1 : i === relic.stufe ? relic.growth : 0;
-    const w = Math.round(seg * k);
-    const flare = (now3 && i === relic.stufe - 1) || (i === relic.stufe && relic.leaf < 0.35);
-    if (w > 0) hud.fill(sx, gy, w, 3, flare ? WHITE : i < relic.stufe ? col : [col[0] * 0.7, col[1] * 0.7, col[2] * 0.7], flare ? 0.9 : i < relic.stufe ? 0.4 : 0.1);
-  }
+  // ---- ... und auf welcher Stufe sie gerade ist
+  const gy = ay - 11;
+  const fresh = up >= 0 && up < 0.25;
+  hud.text(ROMAN[relic.stufe], x1, gy, 1, fades ? OFF : fresh ? WHITE : now.col, 1, fresh ? 1 : 0.5);
+  hud.text('STUFE', x1 - hud.textWidth(ROMAN[relic.stufe]) - 5, gy, 1, LAV, 1, 0);
 
   // ---- was zu tun ist
   const say = (s: string, tint: RGB, glow = 0.3): void => hud.text(s, x1, ky - 12, 1, tint, 1, glow);
@@ -275,15 +275,25 @@ export function drawRelicPanel(f: Frame): void {
   calls(f, up, od, ready, now.col);
 }
 
-/** Am Fadenkreuz: der Ruf einer neuen Stufe des Rauschs, und die Tasten, solange man sie noch nicht kennt */
+/** Ein kleines Schloss: Diese Stufe ist noch nicht frei */
+function lock(hud: Frame['r']['hud'], x: number, y: number): void {
+  hud.fill(x + 1, y, 3, 1, DIM);
+  hud.fill(x + 1, y + 1, 1, 1, DIM);
+  hud.fill(x + 3, y + 1, 1, 1, DIM);
+  hud.fill(x, y + 2, 5, 3, DIM);
+  hud.fill(x + 2, y + 3, 1, 1, INK);
+}
+
+/** Am Fadenkreuz: der Ruf einer neuen Stufe, und die Tasten, solange man sie noch nicht kennt */
 function calls({ g, r, ui, cx, H }: Frame, up: number, od: boolean, ready: boolean, col: RGB): void {
   const { hud } = r;
-  const { stages } = g.rules;
-  const called = up >= 0 && g.level < stages[stages.length - 1].level;
+  const { stages, relic } = g.rules;
+  // (beim ersten Mal steht es groß auf der Bühne)
+  const called = up >= 0 && relic!.how !== 'grow';
   if (called) {
     const { name } = stageAt(stages, g.level);
     // (rechts neben der Waffe, sonst stünde es auf ihrem Kopf; zwischen zweien ist in der Mitte Platz)
-    const nx = g.rules.relic!.dual ? Math.round(cx - hud.textWidth(name) / 2) : cx + 64;
+    const nx = relic!.dual ? Math.round(cx - hud.textWidth(name) / 2) : cx + 64;
     for (let i = 0; i < name.length; i++) {
       const k = clamp(1 - Math.abs(up - 0.08 - i * 0.03) / 0.09, 0, 1);
       hud.text(name[i], nx + i * 6, H / 2 + 24 - Math.round(4 * k), 1, k > 0.3 || (up < 0.7 && Math.floor(up * 14) & 1) ? WHITE : col, 0, 0.6 + 0.4 * k);
@@ -303,11 +313,9 @@ function calls({ g, r, ui, cx, H }: Frame, up: number, od: boolean, ready: boole
 export function coreCards(relic: Relic, core: string | null, owned: Record<string, number>): { name: string; desc: string; col: RGB; icon?: string; note?: string; noteCol?: RGB }[] {
   const cards = relic.offer!.map((k) => {
     const m = MASTER[k];
-    const n = relic.would(k);
-    const own = k === core;
     return {
-      name: CORES[k].name + (own ? strength(n) : ''),
-      desc: relic.wakes(k) ? BEAST[k].wakes : own ? 'DEIN KERN WIRD NOCH STÄRKER' : relic.wuchs > 3 ? BEAST[k].can : TIP[k],
+      name: CORES[k].name,
+      desc: relic.wakes(k) ? BEAST[k].wakes : relic.limit > 3 ? BEAST[k].can : TIP[k],
       col: CORES[k].col,
       icon: 'corn_' + k,
       note: owned[m.perk] ? '= ' + m.name : '+ ' + PERKS[m.perk].name,
@@ -316,7 +324,7 @@ export function coreCards(relic: Relic, core: string | null, owned: Record<strin
   });
   return [...cards, {
     name: core ? 'BEHALTEN' : 'OHNE KERN',
-    ...(relic.honed < HONE_MAX ? { desc: '+' + Math.round(HONE * 100) + '% TEMPO UND VOLLE MAGAZINE', note: `SCHLIFF ${relic.honed + 1}/${HONE_MAX}`, noteCol: YELLOW } : { desc: 'DAFÜR SIND ALLE MAGAZINE VOLL' }),
+    desc: 'DAFÜR SIND ALLE MAGAZINE VOLL',
     col: LAV,
     icon: 'corn_vial',
   } as (typeof cards)[0]];

@@ -6,6 +6,8 @@ export const LEVEL_AT = [0, 0.12, 0.28, 0.46, 0.66, 0.86];
 export const HEAT_SIGHT = 20;
 /** So viel heizt ein Punkt Schaden am Fürsten: er fällt nicht so schnell, und bis dahin soll die Waffe nicht erkalten */
 export const HEAT_LORD = 0.008;
+/** ... und mit dem Relikt sein ganzes Leben, gleich wie viel er hat: Dessen Stufe hängt am Rausch, und vor dem Fürsten soll man nicht mit der kleinsten stehen */
+export const HEAT_LORD_RELIC = 5;
 export const LEVEL_NAMES = ['', '', 'WARMGELAUFEN', 'DOPPEL-UZIS!', 'RASEND!', 'ROTGLUT!', 'BLUTRAUSCH!!'];
 /** Farbe von Mündungsfeuer und Leuchtspur je Rausch-Level */
 export const LEVEL_COLORS: RGB[] = [
@@ -27,14 +29,14 @@ export interface Stage {
 }
 export const CRYPT_STAGES: readonly Stage[] = LEVEL_AT.map((at, i) => ({ level: i + 1, at, name: LEVEL_NAMES[i + 1], col: LEVEL_COLORS[i + 1] }));
 /**
- * Mit dem Relikt (weapons/relic.ts) sind es vier: kalt, heiß, glühend, überladen. `level` überspringt dabei, was wegfällt – so gilt
- * die Entladung für beide. Sie machen es nur schneller.
+ * Mit dem Relikt (weapons/relic.ts) sind es vier, und sie sind seine Stufen I bis IV. `level` überspringt dabei, was wegfällt – so gilt
+ * die Entladung für beide.
  */
 export const RELIC_STAGES: readonly Stage[] = [
-  { level: 1, at: 0, name: '', col: [1, 0.85, 0.45] },
-  { level: 2, at: 0.12, name: 'HEISS', col: [1, 0.72, 0.22] },
-  { level: 4, at: 0.28, name: 'GLÜHEND!', col: [1, 0.94, 0.74] },
-  { level: 6, at: 0.8, name: 'ÜBERLADEN!!', col: [0.7, 0.4, 1] },
+  { level: 1, at: 0, name: 'STUFE I', col: [1, 0.85, 0.45] },
+  { level: 2, at: 0.12, name: 'STUFE II', col: [1, 0.72, 0.22] },
+  { level: 4, at: 0.32, name: 'STUFE III', col: [1, 0.94, 0.74] },
+  { level: 6, at: 0.76, name: 'STUFE IV', col: [0.7, 0.4, 1] },
 ];
 /** Die Stufe zu dieser Hitze */
 export const stageOf = (stages: readonly Stage[], heat: number): Stage => stages.reduce((a, s) => (heat >= s.at ? s : a));

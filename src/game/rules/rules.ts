@@ -12,7 +12,7 @@
 // Welche Regeln gelten, bestimmt die Karte (rulesFor in index.ts).
 import type { Camera, LightSet, Renderer } from '../../gfx/renderer';
 import { damp } from '../../core/util';
-import { type CoreKind, CORES, CRYPT_STAGES, type Stage } from '../data/arms';
+import { type CoreKind, CORES, CRYPT_STAGES, HEAT_LORD, type Stage } from '../data/arms';
 import type { EType } from '../data/enemies';
 import { PERK_IDS, type PerkId, PERKS } from '../data/perks';
 import * as W from '../data/waves';
@@ -176,9 +176,24 @@ export abstract class Rules {
     return CRYPT_STAGES;
   }
 
-  /** So lange (s) flackert die Waffe, ehe der Rausch eine Stufe fällt (0: er fällt sofort) */
-  get flicker(): number {
+  /** So lange (s) hält sich eine Stufe noch, wenn es für sie schon zu kalt ist – danach fällt sie, immer nur um eine (0: gleich, so weit es geht) */
+  get clings(): number {
     return 0;
+  }
+
+  /** Unter diesen Wert kühlt er nicht von selbst ab – er steigt mit den Wellen leicht an */
+  get coldest(): number {
+    return Math.min(0.3, Math.max(0, this.g.wave - 1) * 0.03);
+  }
+
+  /** Heißer als so wird er nicht (0..1): Was darüber liegt, ist noch nicht frei */
+  get hottest(): number {
+    return 1;
+  }
+
+  /** So viel heizt ein Punkt Schaden an einem Fürsten, der so viel Leben hat */
+  lordHeat(_life: number): number {
+    return HEAT_LORD;
   }
 
   /** Kühlt er gerade nur so langsam ab wie gleich nach einem Kill? */
@@ -210,9 +225,6 @@ export abstract class Rules {
   offers(kind: CoreKind): boolean {
     return CORES[kind].from <= Math.max(2, this.g.wave);
   }
-
-  /** Er hat einen Kern aufgehoben (gerufen, ehe er geladen ist) */
-  loads(_kind: CoreKind): void {}
 
   /** Was ein Großer bei sich trägt, bleibt an dieser Stelle liegen: ein Kern */
   trove(x: number, z: number): void {

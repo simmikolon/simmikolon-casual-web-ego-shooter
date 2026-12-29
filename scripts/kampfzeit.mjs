@@ -1,18 +1,19 @@
 // Wie stark ist eine Waffe? Der Autopilot spielt im Zeitraffer ganze Partien im Klosterhof, und gemessen wird die Waffe selbst: wie
-// lange jede Welle dauert, wie viel Schaden sie macht – je Welle, je Rausch-Stufe, je Gestalt – und wie lange die Fürsten durchhalten.
+// lange jede Welle dauert, wie viel Schaden sie macht – je Welle, je Stufe, je Gestalt – und wie lange die Fürsten durchhalten.
 // (npm run balance fragt dagegen, ob man überlebt.)
 //
 //   npm run kampfzeit                         das Relikt gegen das alte Arsenal, schwacher und starker Schütze
 //   npm run kampfzeit -- neu                  nur das Relikt
 //   npm run kampfzeit -- blast:3 blast:4      das Relikt, mit diesem Kern (und nur dem) auf dieser Stufe festgehalten
-//   npm run kampfzeit -- blast                ... mit diesem Kern, und es wächst wie sonst
-//   npm run kampfzeit -- stand                Schuss/s und Schaden/s jeder Form auf ein einzelnes Ziel, kalt und im vollen Rausch, ohne Nachladen
+//   npm run kampfzeit -- blast                ... mit diesem Kern, und die Stufe folgt wie sonst dem Rausch
+//   npm run kampfzeit -- stand                Schuss/s und Schaden/s jeder Stufe auf ein einzelnes Ziel, ohne Nachladen: so heiß, dass sie eben beginnt, und kurz vor der nächsten
 //   npm run kampfzeit -- --schwach            nur ein Schütze (oder --stark)
 //   npm run kampfzeit -- --sek=90             so lange rechnet jede Messung (Vorgabe 45): mehr Partien, weniger Zufall
 //
 // In 45 Sekunden schafft eine Seite 12 bis 30 Partien. Unterschiede unter etwa 5 % sind dabei Zufall, und die Fürstenkämpfe streuen viel
-// stärker: Dafür mit --sek=100 messen. Höchstens vier Messungen laufen zugleich. Der Bot ist kein Mensch: Ob sich eine Waffe zu stark anfühlt, sagt vor allem, wie weit kalt und Rausch, Stufe I und IV
-// auseinanderliegen (stand) und wie lange sie heiß bleibt (Zeitanteil je Rausch-Stufe) – nicht die Kampfzeit allein.
+// stärker: Dafür mit --sek=100 messen. Höchstens vier Messungen laufen zugleich. Der Bot ist kein Mensch: Ob sich eine Waffe zu stark
+// anfühlt, sagt vor allem, wie weit Stufe I und IV auseinanderliegen (stand), wie lange sie sich auf jeder hält (Zeitanteil) und wie oft sie
+// wechselt – nicht die Kampfzeit allein.
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -43,8 +44,8 @@ const measure = async ({ core, stufe, skill, sek }) => {
   const DT = 1 / 60;
   const end = performance.now() + sek * 1000,
     left = () => performance.now() < end;
-  // je Welle, Rausch-Stufe, Gestalt: Schaden, Zeit im Kampf (s), Schüsse
-  const s = { games: 0, won: 0, dead: 0, waves: {}, lords: [], life: [], wave: {}, heat: {}, form: {}, hurt: 0, minutes: 0, load: 0, poor: 0 };
+  // je Welle, Stufe, Gestalt: Schaden, Zeit im Kampf (s), Schüsse
+  const s = { games: 0, won: 0, dead: 0, waves: {}, lords: [], life: [], wave: {}, heat: {}, form: {}, hurt: 0, minutes: 0, load: 0, poor: 0, up: 0, down: 0 };
   const add = (o, k, dmg, shots) => {
     const q = (o[k] ??= [0, 0, 0]);
     q[0] += dmg;
@@ -57,15 +58,12 @@ const measure = async ({ core, stufe, skill, sek }) => {
     Object.assign(bot.skill, skill);
     const { relic } = g.rules;
     if (core) g.giveCore(core);
-    // (festgehalten: Kills lassen es nicht weiter wachsen)
-    if (stufe) {
-      relic.growTo(stufe);
-      if (stufe < 4) Object.defineProperty(relic, 'wuchs', { get: () => stufe, set: () => {} });
-    }
+    if (stufe) relic.growTo(stufe);
     let since = -1,
       lord = 0,
       shots = 0,
       time = 0,
+      was = 1,
       { hp } = g;
     // (gezählt wird an den Lebenspunkten, nicht an den Treffern: So zählen auch Brand und alles andere, was nachwirkt)
     const life = new Map();
@@ -96,11 +94,15 @@ const measure = async ({ core, stufe, skill, sek }) => {
       }
       const n = relic ? relic.log.shots - shots : 0;
       shots += n;
+      const now = relic?.stufe ?? 1;
+      const step = now - was;
+      was = now;
       if (g.director.phase !== 'fight') continue;
+      if (step) s[step > 0 ? 'up' : 'down']++;
       time += DT;
       if (relic?.loading) s.load += DT;
       add(s.wave, g.wave, dmg, n);
-      add(s.heat, 'x' + g.level, dmg, n);
+      add(s.heat, relic ? 'Stufe ' + now : 'x' + g.level, dmg, n);
       if (relic) add(s.form, `${relic.kern} ${relic.stufe}`, dmg, n);
     }
     s.games++;
@@ -112,7 +114,7 @@ const measure = async ({ core, stufe, skill, sek }) => {
   return s;
 };
 
-/** Läuft in der Seite: Ein Ghul steht still vor ihm und fällt nie, das Magazin wird nie leer. Liefert je Stufe [Schuss/s, Schaden/s] kalt und im vollen Rausch, dazu mit Zwilling */
+/** Läuft in der Seite: Ein Ghul steht still vor ihm und fällt nie, das Magazin wird nie leer. Liefert je Stufe [Schuss/s, Schaden/s] an ihrem Anfang und kurz vor der nächsten, dazu mit Zwilling */
 const stand = ({ core }) => {
   const { arena, sfx, diff } = window.game,
     Game = window.game.constructor;
@@ -124,9 +126,10 @@ const stand = ({ core }) => {
   for (const twin of core === 'plasma' ? [0] : [0, 1])
     for (let stufe = 1; stufe <= (core === 'leer' ? 3 : 4); stufe++) {
       const row = { twin, stufe, bei: [] };
-      for (const heat of [0, 1]) {
+      for (const end of [0, 1]) {
         const g = new Game(arena.def, sfx, diff);
-        const { relic } = g.rules;
+        const { relic, stages } = g.rules;
+        const heat = stages[stufe - 1 + end]?.at ?? 1;
         if (core !== 'leer') g.giveCore(core);
         g.perks.twin = twin;
         relic.growTo(stufe);
@@ -138,7 +141,7 @@ const stand = ({ core }) => {
           from = 0;
         for (let t = 0; t < (WARM + TIME) * 60; t++) {
           if (t === WARM * 60) [dmg, from] = [0, relic.log.shots];
-          Object.assign(g, { x, z, heat, level: heat ? 6 : 1, sinceKill: 0, iframes: 9, enemies: [e], pickups: [] });
+          Object.assign(g, { x, z, heat, sinceKill: 0, iframes: 9, enemies: [e], pickups: [] });
           Object.assign(e, { x: tx, z: tz, kx: 0, kz: 0, state: 1, t: 1, hp: HP, maxHp: HP, reeled: true });
           for (const w of relic.pieces) Object.assign(w, { ammo: 99, load: -1 });
           g.update(DT, { mx: 0, mz: 0, turn: 0, fire: true, alt: false, jump: false, dash: false });
@@ -182,7 +185,7 @@ const run = async ({ was, shooter }) => {
     ]);
     if (still) {
       const say = ([shots, dmg]) => `${shots.toFixed(1)} · ${dmg.toFixed(1)}`;
-      console.log(`\n${was} (Schuss/s · Schaden/s)\n${s.map(({ twin, stufe, bei }) => `  ${stufe}${twin ? ' Zwilling' : '         '}  kalt ${say(bei[0])}   voll ${say(bei[1])}`).join('\n')}`);
+      console.log(`\n${was} (Schuss/s · Schaden/s)\n${s.map(({ twin, stufe, bei }) => `  ${stufe}${twin ? ' Zwilling' : '         '}  am Anfang ${say(bei[0])}   zuletzt ${say(bei[1])}`).join('\n')}`);
       return;
     }
     const relic = was !== 'alt';
@@ -191,8 +194,8 @@ const run = async ({ was, shooter }) => {
       `Kampfzeit je Welle (s)  ${Object.entries(s.waves).map(([w, t]) => `${w}: ${median(t).toFixed(0)}`).join('  ')}`,
       `Fürsten, erster Treffer bis Tod  ${s.lords.map((t, i) => `${i + 1}. (${s.life[i]} Leben): ${median(t).toFixed(0)} s, die mittlere Hälfte ${at(t, 0.25).toFixed(0)} bis ${at(t, 0.75).toFixed(0)}, aus ${t.length} Kämpfen`).join(', ') || '-'}`,
       `Schaden/s${relic ? ' und Schuss/s' : ''} je Welle  ${row(s.wave, relic)}`,
-      `... je Rausch-Stufe  ${row(s.heat, relic)}`,
-      `Zeitanteil je Rausch-Stufe  ${Object.entries(s.heat).sort(([a], [b]) => a.localeCompare(b)).map(([k, q]) => `${k}: ${((100 * q[1]) / fight).toFixed(0)}%`).join('  ')}${relic ? `; sie lädt ${((100 * s.load) / fight).toFixed(0)}% der Zeit, ganz leer ist sie ${(s.poor / s.games).toFixed(0)}-mal je Partie` : ''}`,
+      `... je Stufe  ${row(s.heat, relic)}`,
+      `Zeitanteil je Stufe  ${Object.entries(s.heat).sort(([a], [b]) => a.localeCompare(b)).map(([k, q]) => `${k}: ${((100 * q[1]) / fight).toFixed(0)}%`).join('  ')}${relic ? `; sie lädt ${((100 * s.load) / fight).toFixed(0)}% der Zeit, ganz leer ist sie ${(s.poor / s.games).toFixed(0)}-mal je Partie; je Minute geht es ${((60 * s.up) / fight).toFixed(1)}-mal hinauf und ${((60 * s.down) / fight).toFixed(1)}-mal hinab` : ''}`,
       `eingesteckt  ${(s.hurt / s.minutes).toFixed(0)} Schaden je Minute`,
       ...(relic ? [`... je Gestalt  ${row(s.form, relic)}`] : []),
     ];
