@@ -10,6 +10,7 @@ import { ARENAS } from '../game/arenas';
 import { DIFFICULTIES, DIFF_DEFAULT } from '../game/difficulty';
 import { Game } from '../game/game';
 import { Helm } from '../game/helm';
+import { SECTORS } from '../game/raid';
 import { FLOORS } from '../game/tower';
 import { MENU_START, PAUSE_RESUME, type Mode } from '../hud';
 import type { Input } from '../input';
@@ -21,6 +22,10 @@ import { SettingsMenu } from './menus/settings';
 import { Progress } from './progress';
 import { Settings } from './settings';
 import { store } from './store';
+
+/** Was gespielt wird: die Arenen, der Turm (Turmsturm) oder die Konzernzentrale (Überfall) – in dieser Reihenfolge im Titel */
+export type Kind = 'arena' | 'tower' | 'raid';
+const KINDS: readonly Kind[] = ['arena', 'tower', 'raid'];
 
 export class App {
   /** ?bot: der Autopilot spielt */
@@ -46,14 +51,16 @@ export class App {
   shown = -1;
   /** das Level (Arena oder Etage), dessen Geometrie gerade geladen ist */
   private level = '';
-  /** Modus Turmsturm statt der Arenen: im Titel gewählt, gilt für die laufende Partie */
-  tower = false;
+  /** Der Modus: im Titel gewählt, gilt für die laufende Partie */
+  kind: Kind = 'arena';
   /** Etage (ab 0), auf der der Turm beginnt – im Titel und nach dem Ende gewählt ... */
   floorSel = 0;
   /** ... die, auf der die laufende Partie steht, und die, auf der sie begonnen hat */
   floor = 0;
   private floorFrom = 0;
-  /** Turm oder Arena sind bezwungen: das Ergebnis nach der obersten Etage bzw. hinter dem Tor – und seit wann es steht (s) */
+  /** Abteil (ab 0), in dem der Überfall beginnt */
+  sectorSel = 0;
+  /** Bezwungen: das Ergebnis nach der obersten Etage, dem Reaktor bzw. hinter dem Tor – und seit wann es steht (s) */
   won = false;
   wonT = 0;
   /** Schwierigkeitsgrad der laufenden bzw. letzten Partie – für ihn zählen ihre Punkte */
@@ -96,10 +103,13 @@ export class App {
     }
 
     // ---- Modus: gemerkt wie die Arena – aber nicht, wenn die Adresse etwas testet. ?modus=turm (oder ?etage=2)
-    // wählt für diesen Besuch den Turm, ?arena=… die Arenen
-    this.tower = store.get('modus', 0) === 1 && want === null && !this.bot && !this.zoo && !params.has('sim');
-    const wantFloor = params.get('etage');
-    if (params.get('modus') === 'turm' || wantFloor !== null) this.tower = true;
+    // wählt für diesen Besuch den Turm, ?modus=ueberfall (oder ?abteil=3) den Überfall, ?arena=… die Arenen
+    if (want === null && !this.bot && !this.zoo && !params.has('sim')) this.kind = KINDS[store.get('modus', 0)] ?? 'arena';
+    const wantFloor = params.get('etage'),
+      wantSector = params.get('abteil');
+    if (params.get('modus') === 'turm' || wantFloor !== null) this.kind = 'tower';
+    if (params.get('modus') === 'ueberfall' || wantSector !== null) this.kind = 'raid';
+    if (wantSector !== null) this.sectorSel = clamp(Math.round(Number(wantSector) || 1) - 1, 0, SECTORS.length - 1);
     if (wantFloor !== null) this.floorSel = Math.max(0, FLOORS.findIndex((f) => f.tower!.no === Math.min(FLOORS.length - 1, Math.round(Number(wantFloor) || 0))));
 
     // (fresh baut sie gleich noch einmal; aber schon die erste zieht Zufallszahlen, und an deren Folge hängt der Rauchtest)
@@ -115,24 +125,35 @@ export class App {
     return this.mode === 'title' || (this.mode === 'settings' && this.settingsMenu.from === 'title');
   }
 
-  /** Wo die nächste Partie beginnt: in der gewählten Arena – im Turm auf der gewählten Etage */
+  /** Wo die nächste Partie beginnt: in der gewählten Arena, auf der gewählten Etage, im gewählten Abteil */
   get def(): ArenaDef {
-    return this.tower ? FLOORS[this.floorSel] : ARENAS[this.sel];
+    return this.levels[this.chosen];
   }
 
-  /** Darf die Partie beginnen? Eine Arena kann noch gesperrt sein; der Turm steht immer offen. */
+  /** Was in diesem Modus zur Wahl steht: Arenen, Etagen, Abteile ... */
+  private get levels(): readonly ArenaDef[] {
+    return this.kind === 'tower' ? FLOORS : this.kind === 'raid' ? SECTORS : ARENAS;
+  }
+
+  /** ... und was davon gewählt ist */
+  get chosen(): number {
+    return this.kind === 'tower' ? this.floorSel : this.kind === 'raid' ? this.sectorSel : this.sel;
+  }
+
+  /** Darf die Partie beginnen? Eine Arena kann noch gesperrt sein; Turm und Konzernzentrale stehen immer offen. */
   get canStart(): boolean {
-    return this.tower || this.progress.open[this.sel];
+    return this.kind !== 'arena' || this.progress.open[this.sel];
   }
 
-  /** So viele stehen zur Wahl: Arenen – im Turm Etagen, auf denen man beginnen kann */
+  /** So viele stehen zur Wahl */
   get choices(): number {
-    return this.tower ? FLOORS.length : ARENAS.length;
+    return this.levels.length;
   }
 
   /** Baut eine frische Partie in diesem Level und lädt dessen Geometrie, falls gerade ein anderes zu sehen ist. */
   private enter(def: ArenaDef): void {
     this.game = new Game(def, this.audio, DIFFICULTIES[this.dsel]);
+    if (def.sheet) this.r.addSheet(def.sheet.name, def.sheet.make);
     if (this.level !== def.id) {
       this.r.setLevel(this.game.arena.mesh, this.game.arena.lightMap, this.game.arena.w, this.game.arena.h);
       this.r.setBake(this.game.arena.bake);
@@ -162,18 +183,33 @@ export class App {
     }
   }
 
+  /** Überfall: baut eine frische Partie, die in Abteil n (ab 0) beginnt. */
+  loadSector(n: number): void {
+    this.enter(SECTORS[n]);
+    testArms(this.game);
+    this.played = this.dsel;
+  }
+
   /** Eine frische Partie dort, wo die nächste beginnt: als Bild hinter dem Titel und zum Start. */
   fresh(): void {
     this.won = false;
     this.wonT = 0;
-    if (this.tower) this.loadFloor(this.floorSel);
+    if (this.kind === 'tower') this.loadFloor(this.floorSel);
+    else if (this.kind === 'raid') this.loadSector(this.sectorSel);
     else this.load(this.sel);
+  }
+
+  /** Das Level ist geschafft (Rules.done): weiter auf der nächsten Etage, durch das Tor der Arena – oder der Reaktor steht. */
+  onward(): void {
+    if (this.kind === 'tower') this.climb();
+    else if (this.kind === 'raid') this.triumph();
+    else this.leave();
   }
 
   /**
    * Turmsturm: die Etage ist geschafft – der Aufzug hält auf der nächsten. Nach der obersten ist der Turm bezwungen.
    */
-  climb(): void {
+  private climb(): void {
     if (this.floor + 1 < FLOORS.length) {
       this.loadFloor(this.floor + 1, this.game);
       return;
@@ -182,7 +218,7 @@ export class App {
   }
 
   /** Arenen: durch das Tor, die Arena ist bezwungen. Die nächste ist gleich vorgewählt. */
-  leave(): void {
+  private leave(): void {
     this.triumph();
     const next = this.shown + 1;
     if (next >= ARENAS.length || !this.progress.open[next]) return;
@@ -203,7 +239,7 @@ export class App {
     this.record();
   }
 
-  /** Beginnt eine Partie in der gewählten Arena – im Turm auf der gewählten Etage. */
+  /** Beginnt eine Partie in der gewählten Arena, auf der gewählten Etage, im gewählten Abteil. */
   start(): void {
     if (!this.canStart) {
       this.denyT = 1;
@@ -225,27 +261,27 @@ export class App {
     this.input.requestLock();
   }
 
-  /** Wählt den Modus (im Titel): die Arenen oder den Turm. Der Hintergrund zeigt sofort, was gewählt ist. */
-  setTower(on: boolean): void {
-    if (on === this.tower) return;
-    this.tower = on;
+  /** Der nächste bzw. vorige Modus (im Titel). Der Hintergrund zeigt sofort, was gewählt ist. */
+  turnKind(dir: number): void {
+    const n = (KINDS.indexOf(this.kind) + dir + KINDS.length) % KINDS.length;
+    this.kind = KINDS[n];
     this.denyT = 0;
     this.audio.click();
-    if (!this.bot) store.set('modus', on ? 1 : 0);
+    if (!this.bot) store.set('modus', n);
     this.fresh();
   }
 
-  /** Ein Schritt in der Auswahl (im Titel und nach dem Ende): die nächste bzw. vorige Arena – im Turm die Etage, auf der es losgeht. */
+  /** Ein Schritt in der Auswahl (im Titel und nach dem Ende): die nächste bzw. vorige Arena – sonst Etage oder Abteil, wo es losgeht. */
   step(dir: number): void {
-    if (!this.tower) {
+    if (this.kind === 'arena') {
       this.select(this.sel + dir);
       return;
     }
-    const n = (this.floorSel + dir + FLOORS.length) % FLOORS.length;
-    if (n === this.floorSel) return;
-    this.floorSel = n;
+    const n = (this.chosen + dir + this.choices) % this.choices;
+    if (this.kind === 'tower') this.floorSel = n;
+    else this.sectorSel = n;
     this.audio.click();
-    if (this.mode === 'title') this.loadFloor(n);
+    if (this.mode === 'title') this.fresh();
   }
 
   /** Wählt eine Arena (im Titel und nach dem Tod). */
@@ -271,11 +307,9 @@ export class App {
 
   /** Merkt, was die Partie gebracht hat, und wählt eine frisch freigeschaltete Arena vor. */
   record(): void {
-    if (this.tower) {
-      // (bezwungen ist der Turm nur, wenn es ganz unten losging)
-      this.progress.recordTower(this.game, this.played, this.won && this.floorFrom === 0);
-      return;
-    }
+    // (bezwungen ist der Turm nur, wenn es ganz unten losging – und das Haus nur, wenn man vorn hereinkam)
+    if (this.kind === 'tower') return this.progress.recordHouse('turm', this.game, this.played, this.won && this.floorFrom === 0);
+    if (this.kind === 'raid') return this.progress.recordHouse('ueberfall', this.game, this.played, this.won && this.game.arena.def.raid!.from === 0);
     this.progress.record(this.game, this.shown, this.played);
     if (this.progress.earned >= 0) {
       this.sel = this.progress.earned;

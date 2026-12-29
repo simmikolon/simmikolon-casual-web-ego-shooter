@@ -113,6 +113,12 @@ export class Picture {
     if (app.inTitle) {
       const a = app.clock * 0.12;
       const al = app.game.rules.view;
+      if (al.deg !== undefined) {
+        // (eine Kamera auf dem Stativ: sie schwenkt und rollt dabei ein Stück zur Seite)
+        const yaw = (al.deg * Math.PI) / 180,
+          sway = Math.sin(app.clock * 0.17);
+        return { x: al.x - Math.sin(yaw) * sway * 0.5, y: app.game.arena.baseAt(al.x, al.z) + EYE + (al.up ?? 0), z: al.z + Math.cos(yaw) * sway * 0.5, yaw: yaw + sway * 0.3, roll: 0 };
+      }
       return { x: al.x + Math.cos(a) * 4.2, y: app.game.arena.baseAt(al.x, al.z) + EYE + 0.1, z: al.z + Math.sin(a) * 4.2, yaw: a + Math.PI + 0.35, roll: 0 };
     }
     return app.game.camera();

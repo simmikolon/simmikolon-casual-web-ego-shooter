@@ -70,7 +70,7 @@ export class Lamps {
           c = [lerp(l.col[0], 1.0, g.heat), lerp(l.col[1], 0.25, g.heat), lerp(l.col[2], 0.7, g.heat)];
         }
         k *= 1 - 0.45 * dk;
-      } else if (l.mode === 'blink') {
+      } else if (l.mode === 'blink' || l.mode === 'swell') {
         // Warnlicht: schwillt träge an und ab
         const s = 0.5 + 0.5 * Math.sin(time * 2.1 + l.phase);
         k = (0.1 + 0.9 * s * s * s) * (1 - 0.6 * dk);

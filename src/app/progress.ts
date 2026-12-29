@@ -9,6 +9,13 @@ import { keyOf, store } from './store';
 /** So lange (s) musste man früher durchhalten, um die nächste Arena zu öffnen: wer das geschafft hat, behält sie */
 const OLD_GOAL = 180;
 
+/** Die Häuser außerhalb der Arenenliste – so heißen auch ihre Schlüssel im Speicher */
+export type HouseId = 'turm' | 'ueberfall';
+const houseOf = (id: HouseId): { best: number[]; won: boolean[] } => ({
+  best: DIFFICULTIES.map((d) => store.get(id + '.best@' + d.id, 0)),
+  won: DIFFICULTIES.map((d) => store.get(id + '.sieg@' + d.id, 0) !== 0),
+});
+
 /**
  * Die Schlüssel tragen eine neue Vorsilbe, seit Arenen ein Ende haben: an die Punkte aus endlosen Partien käme keine
  * mehr heran, und statt der längsten Zeit zählt die kürzeste. Die alten (wbest, wtime – und best, time aus der Zeit, ehe
@@ -21,9 +28,8 @@ export class Progress {
   readonly bestTime = ARENAS.map((_, i) => DIFFICULTIES.map((_d, d) => store.get(keyOf('atime', i, d), 0)));
   /** welche Arenen offen sind */
   readonly open = ARENAS.map((a, i) => i === 0 || a.unlockWave <= 0 || params.has('unlock') || store.get('open.' + a.id, 0) !== 0);
-  /** Turmsturm: Bestwert je Schwierigkeitsgrad – und ob der Turm darin schon bezwungen ist */
-  readonly towerBest = DIFFICULTIES.map((d) => store.get('turm.best@' + d.id, 0));
-  readonly towerWon = DIFFICULTIES.map((d) => store.get('turm.sieg@' + d.id, 0) !== 0);
+  /** Turmsturm und Überfall: Bestwert je Schwierigkeitsgrad – und ob das Haus darin schon bezwungen ist */
+  readonly houses = { turm: houseOf('turm'), ueberfall: houseOf('ueberfall') };
   /** die laufende bzw. letzte Partie hat einen neuen Bestwert gebracht */
   newBest = false;
   /** ... und eine neue Bestzeit */
@@ -54,16 +60,17 @@ export class Progress {
     if (!this.bot) store.set('open.' + ARENAS[n].id, 1);
   }
 
-  /** Turmsturm: merkt den Bestwert der Partie (je Schwierigkeitsgrad) und ob der Turm bezwungen wurde. */
-  recordTower(g: Game, played: number, won: boolean): void {
-    if (g.score > this.towerBest[played]) {
-      this.towerBest[played] = g.score;
+  /** Turmsturm und Überfall: merkt den Bestwert der Partie (je Schwierigkeitsgrad) und ob das Haus bezwungen wurde. */
+  recordHouse(house: HouseId, g: Game, played: number, won: boolean): void {
+    const h = this.houses[house];
+    if (g.score > h.best[played]) {
+      h.best[played] = g.score;
       this.newBest = true;
-      if (!this.bot) store.set('turm.best@' + DIFFICULTIES[played].id, g.score);
+      if (!this.bot) store.set(house + '.best@' + DIFFICULTIES[played].id, g.score);
     }
-    if (won && !this.towerWon[played]) {
-      this.towerWon[played] = true;
-      if (!this.bot) store.set('turm.sieg@' + DIFFICULTIES[played].id, 1);
+    if (won && !h.won[played]) {
+      h.won[played] = true;
+      if (!this.bot) store.set(house + '.sieg@' + DIFFICULTIES[played].id, 1);
     }
   }
 

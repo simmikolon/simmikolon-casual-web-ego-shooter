@@ -10,6 +10,7 @@
 //     (Seelenschale, Pakt, Rufserie – Alarm, Schlösser, Aufzug), steht nur in dessen Datei.
 //
 // Welche Regeln gelten, bestimmt die Karte (rulesFor in index.ts).
+import type { TitleView } from '../arena-def';
 import type { Camera, LightSet, Renderer } from '../../gfx/renderer';
 import { damp } from '../../core/util';
 import { type CoreKind, CORES, CRYPT_STAGES, HEAT_LORD, type Stage } from '../data/arms';
@@ -354,8 +355,8 @@ export abstract class Rules {
   lights(_L: LightSet, _time: number): void {}
   draw(_r: Renderer, _time: number, _rx: number, _rz: number, _cam: Camera): void {}
 
-  /** Titelbild: um diese Stelle kreist die Kamera */
-  get view(): Spot {
+  /** Titelbild: um diese Stelle kreist die Kamera (oder sie steht dort, siehe TitleView) */
+  get view(): TitleView {
     return this.g.arena.def.altar;
   }
 

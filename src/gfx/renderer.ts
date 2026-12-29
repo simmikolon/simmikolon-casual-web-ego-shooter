@@ -777,7 +777,10 @@ export class Renderer {
   private guests: string[] = [];
   private crowded = false;
   /** ein eigener Streifen darunter für das, was der Spieler in Händen hält: große Bilder, viele nacheinander, jedes nur kurz */
-  private strip: { annex: Annex; y: number; guests: string[] } | null = null;
+  private strip: { annex: Annex; y: number; end: number; guests: string[] } | null = null;
+  /** bis zu dieser Zeile reicht der Platz der Gäste, und welche Bildersätze schon geladen sind */
+  private annexTop = 0;
+  private readonly sheets = new Set<string>();
   /** ... dorthin kommt es hierüber */
   readonly held = ((r: Renderer) => ({
     get rects() {
@@ -923,6 +926,38 @@ export class Renderer {
     this.rects[name] = { x: at.x, y: at.y, w: pix.w, h: pix.h };
   }
 
+  /**
+   * Der Bildersatz einer einzelnen Karte (ArenaDef.sheet): er kommt erst dazu, wenn sie zum ersten Mal geladen wird, in einen
+   * eigenen Streifen unter allem anderen – und bleibt. So kostet er die übrigen Karten nichts. `make` wird nur dann gerufen.
+   */
+  addSheet(name: string, make: () => Record<string, Pix>): void {
+    if (this.sheets.has(name)) return;
+    this.sheets.add(name);
+    const set = make();
+    const order = Object.keys(set).sort((a, b) => set[b].h - set[a].h);
+    // (gemessen wird mit demselben Packer, in einem Streifen ohne Ende)
+    const gauge = new Annex(this.atlasSize, 1e9, 0);
+    for (const k of order) gauge.place(set[k].w, set[k].h);
+    const need = 1e9 - gauge.left + 1;
+    this.annex ??= this.enlarge();
+    const y = this.atlasH;
+    let room: Annex;
+    if (this.grow(y + need)) {
+      room = new Annex(this.atlasSize, y + need, y);
+    } else {
+      // kleine Karten: der Satz bleibt oben im freien Rest stehen, die Gäste rücken darunter
+      for (const k of this.guests) delete this.rects[k];
+      this.guests.length = 0;
+      room = new Annex(this.atlasSize, this.annexTop, this.atlasFoot);
+      this.atlasFoot += need;
+      this.annex = new Annex(this.atlasSize, this.annexTop, this.atlasFoot);
+    }
+    for (const k of order) {
+      const at = room.place(set[k].w, set[k].h);
+      if (at) this.paste(k, set[k], at);
+    }
+  }
+
   /** Wie addSprite, aber in den Streifen für die Hände. Geleert wird er schon, wenn es dort eng wird (begin): so fehlt nie ein Bild. */
   private addHeld(name: string, pix: Pix): boolean {
     if (!this.strip) {
@@ -930,7 +965,7 @@ export class Renderer {
       const y = this.atlasH;
       // (gibt die Karte das nicht her, müssen sie sich den Platz mit den anderen teilen)
       if (!this.grow(y + STRIP)) return this.addSprite(name, pix);
-      this.strip = { annex: new Annex(this.atlasSize, this.atlasH, y), y, guests: [] };
+      this.strip = { annex: new Annex(this.atlasSize, this.atlasH, y), y, end: this.atlasH, guests: [] };
     }
     const at = this.strip.annex.place(pix.w, pix.h);
     if (!at) return false;
@@ -942,6 +977,7 @@ export class Renderer {
   /** Das erste Bild, das dazukommt: der Atlas wird doppelt so hoch (wenn die Karte das kann). */
   private enlarge(): Annex {
     this.grow(this.atlasSize * 2);
+    this.annexTop = this.atlasH;
     return new Annex(this.atlasSize, this.atlasH, this.atlasFoot);
   }
 
@@ -1337,14 +1373,14 @@ export class Renderer {
     if (this.crowded) {
       for (const name of this.guests) delete this.rects[name];
       this.guests.length = 0;
-      this.annex = new Annex(this.atlasSize, this.strip?.y ?? this.atlasH, this.atlasFoot);
+      this.annex = new Annex(this.atlasSize, this.annexTop, this.atlasFoot);
       this.crowded = false;
     }
     const { strip } = this;
     if (strip && strip.annex.left < STRIP_SPARE) {
       for (const name of strip.guests) delete this.rects[name];
       strip.guests.length = 0;
-      strip.annex = new Annex(this.atlasSize, this.atlasH, strip.y);
+      strip.annex = new Annex(this.atlasSize, strip.end, strip.y);
     }
     this.lights.clear();
     this.decals.clear();

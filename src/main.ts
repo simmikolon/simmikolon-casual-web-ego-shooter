@@ -5,6 +5,7 @@ import { NoWebGL2, Renderer } from './gfx/renderer';
 import { buildAtlas } from './gfx/atlas';
 import { buildTiles } from './art/tiles';
 import { buildSprites } from './art/sprites';
+import { acheronSprites } from './art/acheron';
 import { slagSprites } from './art/rippenmaul';
 import { turmSprites } from './art/turm';
 import { klosterSprites } from './art/kloster';
@@ -63,7 +64,8 @@ function boot(): void {
   // fliegt, füllt nur Lücken)
   const atlas = buildAtlas([{ ...buildSprites(), ...buildFont() }, { ...turmSprites(), ...slagSprites() }, klosterSprites(), kryptaSprites(), beinhausSprites(), portalSprites()], { ...goreSprites(), ...lettering() });
   if (params.get('debug') === 'art') {
-    showArt(canvas, tiles.list, atlas);
+    // (&spr=ac…: die Bilder des Überfalls, sie stehen nicht im gemeinsamen Atlas, siehe Renderer.addSheet)
+    showArt(canvas, tiles.list, params.get('spr')?.startsWith('ac') ? buildAtlas([acheronSprites()]) : atlas);
     return;
   }
   r.setTiles(tiles.data);

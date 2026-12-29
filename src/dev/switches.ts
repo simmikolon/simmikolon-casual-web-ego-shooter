@@ -8,7 +8,7 @@ import { PACTS, type PactId } from '../game/data/pacts';
 import { DIFFICULTIES, inArena } from '../game/difficulty';
 import type { Game } from '../game/game';
 import { ARENAS } from '../game/arenas';
-import { arenaOf, towerOf } from '../game/rules';
+import { arenaOf, raidOf, towerOf } from '../game/rules';
 import { RELIC_CORES } from '../game/weapons/relic';
 import { params } from '../params';
 
@@ -157,9 +157,9 @@ export const skipAhead = (g: Game, pilot: Bot): void => {
   if (params.has('segen')) g.choice = ['vamp', 'thorn', 'phoenix'];
 };
 
-/** Für Sichtprüfungen: &tueren=auf öffnet im Turm alle verriegelten Flügel (ohne ihre Posten) */
+/** Für Sichtprüfungen: &tueren=auf öffnet im Turm alle verriegelten Flügel, im Überfall alle Schotten (ohne die Posten dahinter) */
 export const openWings = (g: Game): void => {
-  if (params.get('tueren') === 'auf') towerOf(g)?.way.openAll();
+  if (params.get('tueren') === 'auf') (towerOf(g) ?? raidOf(g))?.way.openAll();
 };
 
 /** Für Sichtprüfungen: &at=16,27,-90 stellt den Spieler an diese Stelle (x, z, Blickrichtung in Grad) */

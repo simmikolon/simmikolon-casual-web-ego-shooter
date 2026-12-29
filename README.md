@@ -10,14 +10,16 @@ bis zwanzig Minuten – ist die Arena bezwungen, und ein Tor führt hinaus. Vier
 gnädigen Novizen bis zum Märtyrer, jeder mit eigener Bestenliste.
 
 Dazu ein zweiter Modus als Probe, was die Engine sonst noch trägt: **Turmsturm** – ein Hochhaus bei
-Nacht, Etage für Etage nach oben, jede Etage eine Arena (siehe [Turmsturm](#turmsturm-testmodus)).
+Nacht, Etage für Etage nach oben, jede Etage eine Arena (siehe [Turmsturm](#turmsturm-testmodus)). Und ein dritter:
+**Überfall** – mit einer einzigen Pistole durch die Zentrale eines Konzerns, der Seelen verheizt, Abteil für Abteil
+(siehe [Überfall](#überfall)).
 
 ## Spielen
 
 Der Titel ist ein kleines Menü: oben die Arena-Auswahl, darunter
 `SPIEL STARTEN`, `MODUS`, `SCHWIERIGKEIT` und `EINSTELLUNGEN`. `↑` `↓` (oder `W` `S`,
 Steuerkreuz, Mauszeiger) wählen den Eintrag, `←` `→` (oder `A` `D`) die Arena –
-auf der Zeile `MODUS` stattdessen den Modus (`ARENEN` oder `TURMSTURM`), auf der Zeile
+auf der Zeile `MODUS` stattdessen den Modus (`ARENEN`, `TURMSTURM` oder `ÜBERFALL`), auf der Zeile
 `SCHWIERIGKEIT` den Schwierigkeitsgrad –, `Enter`,
 Leertaste, `A` am Gamepad oder ein Klick führen aus. Ist die Arena noch
 gesperrt, steht statt „Spiel starten“ das Schloss.
@@ -33,8 +35,8 @@ gesperrt, steht statt „Spiel starten“ das Schloss.
 | `R` | im Klosterhof: nachladen |
 | `1` `2` `3` / Maus + Klick | Segen wählen |
 | `P` / `Esc` | Pause |
-| `A` `D` / `←` `→` / Klick auf `<` `>` | Arena wählen (im Titel und nach dem Tod); im Turmsturm die Etage, auf der man beginnt |
-| `←` `→` / `Enter` / Klick auf der Zeile `MODUS` | zwischen den Arenen und dem Turmsturm wechseln (im Titel) |
+| `A` `D` / `←` `→` / Klick auf `<` `>` | Arena wählen (im Titel und nach dem Tod); im Turmsturm die Etage, im Überfall das Abteil, in dem man beginnt |
+| `←` `→` / `Enter` / Klick auf der Zeile `MODUS` | zwischen Arenen, Turmsturm und Überfall wechseln (im Titel) |
 | `1` – `4` / Klick auf `<` `>` der Zeile | Schwierigkeitsgrad wählen (im Titel und nach dem Tod; nach dem Tod auch `W` `S` / `↑` `↓`) |
 | `M` · `C` · `V` · `F` · `+` `-` | Ton · CRT-Wölbung · Helm-Visier · Vollbild · Maus-Empfindlichkeit |
 | `O` / Menü im Titel, Knopf in der Pause | Einstellungen |
@@ -1751,7 +1753,7 @@ von der Straße, durch die Drehtüren, und kämpft sich Etage für Etage nach ob
 gesichert hat, fährt weiter. Bisher gibt es das Erdgeschoss mit der Großen Halle und vier Etagen: das
 Großraumbüro, die Chefetage, die Verwaltung und das Forum.
 
-Im Titel wählt die Zeile `MODUS` zwischen `ARENEN` und `TURMSTURM` (wird gemerkt); die Karte darüber wählt dann
+Im Titel wählt die Zeile `MODUS` zwischen `ARENEN`, `TURMSTURM` und `ÜBERFALL` (wird gemerkt); die Karte darüber wählt dann
 die Etage, auf der man beginnt. `?modus=turm` startet gleich im Turm (im Erdgeschoss, `&etage=0`), `&etage=4` auf der vierten Etage.
 
 So läuft eine Etage:
@@ -2037,6 +2039,42 @@ oder Depot nicht dort liegen, wo sie sollen. Zum Ansehen eines Raums: `&zoo=leer
 `forum.ts` und `erdgeschoss.ts`, die Sprites (Türen, Requisiten) in den gleichnamigen Dateien unter `src/art/`. Sie werden im Sprite-Atlas hinter alle übrigen gepackt
 (ein eigener Satz in `buildAtlas()`), damit kein Sprite des Grundspiels seinen Platz wechselt.
 
+## Überfall
+
+**ACHERON – WIR BRINGEN SIE HINÜBER.** Ein Konzern mit Glasfassade, Atrium und Empfangstresen. Im Keller verheizt er die
+Seelen seiner Kunden, und die Belegschaft hat ihren Vertrag nicht gelesen. Man kommt nachts über den Vorplatz und
+überlädt am Ende den Reaktor.
+
+Bewegung, Gegner und Pistole stammen aus dem Turmsturm, das Haus ist neu und **ein einziger zusammenhängender Grundriss**
+(82 x 94 Felder) statt gestapelter Etagen. Man hat nur die **ADLER**; ab dem dritten Abteil lässt ein Söldner eine zweite fallen.
+
+| Abteil | Licht | Was dort steht | Wellen |
+|---|---|---|---|
+| 1 Empfang | hell: Atrium unter Glasdach, Leuchtringe, Café in warmem Licht | der Baum im Wasserbecken, Hecken, lebende Wand, Tresen, Sperren | 2 |
+| 2 Großraum | dunkel: Mondlicht durch die Fenster, einzelne Röhren, Neon | Schreibtischinseln, Glaszimmer, Eckbüro, Teeküche | 3 |
+| 3 Biolabor | gleißend weiß; daneben die Hydroponik in Lila und die Sektion in kaltem Grün | Tanks, Werkbänke, fleischfressende Pflanzen, Kältekammer | 3 |
+| 4 Rechenzentrum | dunkelblau, eine leuchtende Bodenspur; die Leitwarte in Türkis | Gassen aus Serverschränken, Batterieraum | 3, die zweite ohne Strom |
+| 5 Reaktor | finster bis auf den Kern, der giftgrün strahlt | acht Meter hohe Halle, Kühlwasser, vier Stege, Leitstand | 4 |
+
+So läuft ein Abteil:
+
+- **Hinein.** Hinter dem Schott stehen Posten, die nichts ahnen, bis einer den Spieler sieht oder hört (wie im Turm).
+- **Abriegelung.** Ist man drin, fällt das Schott hinter einem zu, und die erste Welle rückt an. Nachschub kommt durch
+  Treppenhäuser und Aufzüge, möglichst nicht dort, wo man gerade steht.
+- **Terminal.** Nach der letzten Welle ist das Abteil geklärt. Am Terminal zieht man die Daten (2,4 bis 3 Sekunden
+  davorstehen; wer weggeht, verliert den Fortschritt nach und nach), wählt eine Verstärkung, und das nächste Schott geht auf.
+- **Finale.** Das Terminal im Reaktor überlädt den Kern. Das Licht geht aus, und die Seelen steigen auf.
+
+Schreibtische und Tresen versperren den Weg, aber keine Kugel. Hecken, Schränke und Säulen sind Deckung. Durch Glas sieht und
+schießt man hindurch, das können die anderen auch. Die Tanks im Labor bersten, wenn man sie trifft, und im Kühlwasser ist man langsam.
+Was in einem Abteil an Munition liegen bleibt, ist weg, sobald es abgeriegelt wird: jedes Abteil hat sein eigenes Depot.
+
+Der Aufbau: `src/game/raid/plan.ts` zeichnet Räume und Licht, `kulisse.ts` stellt hinein, was dort steht, hängt und liegt,
+`acheron.ts` beschreibt die Abteile (`SectorDef`: Bereich, Schotten, Posten, Zugänge, Wellen, Terminal, Depot, Titelblick).
+`check()` meldet beim Laden, wenn davon etwas in einer Wand steckt. Den Ablauf führt `src/game/mechanics/raid.ts`. Die Karte bringt
+ihre Sprites selbst mit (`sheet` in der `ArenaDef`): sie kommen erst beim Betreten in einen eigenen Atlas (`Renderer.addSheet()`),
+der Atlas des Grundspiels bleibt, wie er ist. Zum Ansehen: `?abteil=1&zoo=leer&nohud&tueren=auf&at=x,z,Grad`.
+
 ## Entwickeln
 
 ```bash
@@ -2067,26 +2105,29 @@ festgehaltener Stufe. `-- stand` nennt Schuss und Schaden je Sekunde jeder Stufe
 Deploy auf Vercel: Repo importieren, fertig – `vercel.json` setzt Vite als
 Framework und `dist` als Ausgabeordner.
 
-### Zwei Spiele, ein Kern
+### Drei Spiele, ein Kern
 
-Arenen und Turmsturm laufen auf demselben Kern: Welt, Bewegung, Schaden, Gegner, Licht, Klang, Menüs. Worin sie sich
+Arenen, Turmsturm und Überfall laufen auf demselben Kern: Welt, Bewegung, Schaden, Gegner, Licht, Klang, Menüs. Worin sie sich
 unterscheiden, steht an zwei Stellen, je Spiel eine Datei:
 
-| | gemeinsam | Arenen | Turm |
-|---|---|---|---|
-| **Regeln**: Wellen, Beute, Waffen, Ort der Gaben | `game/rules/rules.ts` (`Rules`, erreichbar als `game.rules`) | `game/rules/arena.ts` | `game/rules/tower.ts` |
-| **Gesicht**: Titel, Texte, Anzeigen, Radar, Waffen im Bild | `hud/face.ts` (`Face`, erreichbar als `ui.face`) | `hud/arena.ts` | `hud/tower.ts` |
+| | gemeinsam | Arenen | Turm | Überfall |
+|---|---|---|---|---|
+| **Regeln**: Wellen, Beute, Waffen, Ort der Gaben | `game/rules/rules.ts` (`Rules`, erreichbar als `game.rules`) | `game/rules/arena.ts` | `game/rules/tower.ts` | `game/rules/raid.ts` |
+| **Gesicht**: Titel, Texte, Anzeigen, Radar, Waffen im Bild | `hud/face.ts` (`Face`, erreichbar als `ui.face`) | `hud/arena.ts` | `hud/tower.ts` | `hud/raid.ts` |
+
+Was Turm und Überfall teilen (Pistole und Vorrat, die Bande, Posten, Nachschub), steht dazwischen: beide erben von `CrewRules` in
+`game/rules/crew.ts`.
 
 **Der Kern fragt nie, welches Spiel gerade läuft**, sondern seine Regeln: nicht „bin ich im Turm? dann das Depot, sonst der
 Altar“, sondern `game.rules.altar`. Welches Regelwerk gilt, entscheidet allein `rulesFor()` in `game/rules/index.ts` nach
-der Karte (hat sie `tower`, ist es der Turm), welches Gesicht, `app/ui.ts`. Was nur ein Spiel hat, hält dessen Regelwerk
+der Karte (hat sie `tower`, ist es der Turm, hat sie `raid`, der Überfall), welches Gesicht, `app/ui.ts`. Was nur ein Spiel hat, hält dessen Regelwerk
 selbst: die Arenen Seelenschale, Rufserie und Vorzeichen, der Turm Alarm, Schlösser und Aufzug (`way`, die Klasse in
-`mechanics/tower.ts`). Wer von außen daran muss, etwa Anzeige oder Testschalter, holt es mit `arenaOf(game)` bzw. `towerOf(game)`.
+`mechanics/tower.ts`). Wer von außen daran muss, etwa Anzeige oder Testschalter, holt es mit `arenaOf(game)`, `towerOf(game)` bzw. `raidOf(game)`.
 
 Wohin mit etwas Neuem:
 
 - **Beute des Turms**: eine zweite Klasse neben `rules/loot.ts`; `TowerRules.reward()` ruft dann sie statt `loot.falls()`.
-- **Waffen**: eigene Klassen in `weapons/` wie `pistol.ts`, zusammengefasst in `weapons/arsenal.ts`. Nur der Turm hat eines
+- **Waffen**: eigene Klassen in `weapons/` wie `pistol.ts`, zusammengefasst in `weapons/arsenal.ts`. Nur Turm und Überfall haben eines
   (`game.rules.arsenal`, sonst `null`); die Anzeige dazu ist `hud/belt.ts`. Im Klosterhof trägt man das Relikt (`game.rules.relic`,
   `weapons/relic.ts`, `hud/relic.ts`), in den übrigen Arenen noch das alte Arsenal (`Game.arsenal()`, `hud/arsenal.ts`).
 - **Klänge des Turms**: eine Datei je Sache in `klang/`; gespielt werden sie mit `sfx.play(klang)`, ohne `audio.ts` anzufassen.
@@ -2101,7 +2142,7 @@ sie weiter wächst (Karten, Kacheln und Sprites ausgenommen). Darüber liegen no
 
 Wer Code umzieht, ohne das Spiel zu ändern, hat zwei Netze:
 
-- **Rauchtest** (`npm run smoke`): 54 Fälle (zehn davon für den Turmsturm), die Partien als Zahlen, dazu Bilder. Weicht er nach einem
+- **Rauchtest** (`npm run smoke`): 61 Fälle (zehn davon für den Turmsturm, sieben für den Überfall), die Partien als Zahlen, dazu Bilder. Weicht er nach einem
   reinen Umbau ab, ist der Umbau falsch – die Grundlinie schreibt man nur nach einer gewollten Änderung
   am Spiel neu. Bilder vergleicht er nur auf dem Rechner, von dem die Grundlinie stammt („anderer Rechner“:
   dann zählen die Spielstände). Er nimmt auch Namen von Fällen (`npm run smoke -- sim-gruft bild-gruft`).
@@ -2269,7 +2310,7 @@ src/
                    rippenmaul.ts, speier.ts, blaehling.ts, irrlicht.ts, haescher.ts, wicht.ts, feuerteufel.ts, blutschwinge.ts,
                    wiedergaenger.ts, schinder.ts, gloeckner.ts, klageweib.ts, basilisk.ts, alb.ts, schemen.ts (samt Spieluhr), unke.ts, fuerst.ts,
                    marodeur.ts (Pfanne, Muskete, jeder Handgriff beim Laden, die Flasche), flaschenteufel.ts, gerippe.ts,
-                   schub.ts (Rammstoß, Einschlag, wieder geladen), gnade.ts (einer taumelt, einen zerreißt es), herz.ts (der eigene Herzschlag),
+                   konzern.ts (Überfall: Abriegelung, Durchsage, Daten, Kernschmelze), schub.ts (Rammstoß, Einschlag, wieder geladen), gnade.ts (einer taumelt, einen zerreißt es), herz.ts (der eigene Herzschlag),
                    blut.ts (reißen, klatschen, tropfen), kern.ts (was der Kern zum Schuss dazugibt)
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu die Modelle
                    der Uzis und der Sonderwaffen und Rahmen und Glas des Helm-Visiers;
@@ -2285,6 +2326,7 @@ src/
                    verwaltung.ts: ... die des Achtzigerjahre-Büros (Türen, Bäume, Terminals)
                    forum.ts: ... und die des Forums (Waschräume, Küche, Aufenthaltsraum, Bühne)
                    erdgeschoss.ts: ... und die der Großen Halle (Art déco, Leuchtschriften, Pflanzen, Straße)
+                   acheron.ts: ... und die des Überfalls (Schotten, Bäume, Proben, Hologramme, Belegschaft; eigener Atlas)
                    puppe.ts: Gliederpuppen, aus denen Pixelbilder werden; figur.ts: ihr Skelett, die Haltungen und
                    Bewegungen; schlaeger.ts, schuetze.ts, soeldner.ts, gardist.ts, brecher.ts: Kleidung, Waffe und Posen der Bande;
                    ghul.ts, koloss.ts, speier.ts, blaehling.ts, irrlicht.ts, haescher.ts (vier Beine, eigenes Skelett), wicht.ts,
@@ -2316,6 +2358,8 @@ src/
                    Lichtfarben und Fackeln in common.ts
     tower/         Turmsturm: die Etagen (etage0.ts bis etage4.ts; FLOORS in index.ts), der Baukasten
                    für Grundrisse (kit.ts; für die Große Halle halle.ts und zeichen.ts) und was die Etagen teilen (common.ts)
+    raid/          Überfall: der Grundriss samt Licht (plan.ts), die Kulisse (kulisse.ts), die Abteile (acheron.ts), der Baukasten
+                   (kit.ts, zeichen.ts)
     data/          Tabellen: Monster, Fürsten, Male, Rotten (enemies.ts),
                    Rausch-Stufen, Sonderwaffen, Kerne (arms.ts), Segen und
                    Mutatoren (perks.ts), Pakte (pacts.ts), Wellen (waves.ts), Hinweise zum Zusammenspiel der Brut (lessons.ts)
@@ -2326,9 +2370,9 @@ src/
     game.ts        Spieler (Segen, Lebenslichter), Rausch und geladener Kern, Schaden und
                    Tod der Monster, Explosionen; ruft Regeln, Waffen, Mechaniken und KI und führt in draw()
                    durch das Bild
-    rules/         die Regeln der beiden Spiele (Game hält sie als game.rules): rules.ts (was der Kern sie fragt, und
+    rules/         die Regeln der drei Spiele (Game hält sie als game.rules): rules.ts (was der Kern sie fragt, und
                    die Vorgaben), arena.ts (Wellen, Vorzeichen, Ruf und Rufserie, Lohn), tower.ts (Wellen einer Etage,
-                   Besetzung, Depot), loot.ts (was Gegner fallen lassen), souls.ts (Seelenschale)
+                   Besetzung, Depot), raid.ts (Überfall), crew.ts (was Turm und Überfall teilen), loot.ts (was Gegner fallen lassen), souls.ts (Seelenschale)
     common.ts      Werte, die Game, Waffen, Mechaniken und KI teilen (Farben, Zustände der Monster)
     weapons/       die Waffen, je eine Klasse mit Zustand, Konstanten und Verhalten (Game hält sie
                    als game.gun, game.arms …): gun.ts (MG und Uzis: Abzug, Schuss, Auto-Feuer),
@@ -2355,6 +2399,7 @@ src/
                    yard.ts (Klosterhof: Raben; Ringe im Wasser), newts.ts (Glutkrypta: Glutechsen),
                    gaffer.ts (Beinhaus: Schädel, die sich umdrehen), orgel.ts (Beinhaus: Organist und Rose),
                    tower.ts (Turmsturm: Posten, Alarm, Schlösser, Lichtschalter, Stromausfall, Treppenhäuser, Aufzug und Fahrt),
+                   raid.ts (Überfall: Schotten, Wellen je Abteil, Terminal, Finale), zugang.ts (woher Nachschub kommt),
                    foyer.ts (Große Halle: Drehtüren, gläserne Aufzüge, Planetenuhr, Lichtbrunnen, Lauflichter,
                    Suchscheinwerfer), rain.ts (Regen über freiem Himmel)
     ai/            die Gegner-KI, je Art eine Klasse mit Zustand, Konstanten und Verhalten
@@ -2408,8 +2453,8 @@ eigener Rückseite), von der Decke hängen (`hang`) oder flach am Boden liegen
 oder tropfen (`emit`) und Geräusche machen (`sound`). `strings` sind Lichterketten zwischen
 zwei Punkten, `beacon` ein kreisendes Leuchtfeuer, `critters` Getier ohne
 Anteil am Kampf, `ravens` Plätze, auf denen Raben hocken, `wet` sagt, wo man Ringe im Wasser zieht, `deep` die Runde dessen, was unter dem Eis schwimmt. Lichter
-kennen neben dem Flackern drei Betriebsarten (`mode`): `blink` (Warnlicht),
-`broken` (Wackelkontakt) und `steady`. Die Sprites der Frostwarte stehen in
+kennen neben dem Flackern vier Betriebsarten (`mode`): `blink` (Warnlicht),
+`swell` (schwillt genauso an und ab, ohne die sichtbare Lampe), `broken` (Wackelkontakt) und `steady`. Die Sprites der Frostwarte stehen in
 `src/art/frost.ts`, die der Hölle in `src/art/hell.ts`, die des Tech-Labors in
 `src/art/labor.ts`.
 Optional: Monster-Mischung (`mix`),
@@ -2726,6 +2771,8 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
   den Modus gleich mit), `&doppel` gibt einem gleich beide Pistolen, `&flinte` die Flinte, `&mp` die Maschinenpistole (`&mp=2`: beide). `?bot`, `&t=`, `?sim`, `&at=`, `?zoo=leer`, `&nohud` und `&debug` gelten dort wie in den
   Arenen (`game.rules.raise()` löst den Alarm aus); die Schalter für Wellen, Fürst, Vorzeichen, Rotten und Wetter
   sind für die Arenen gedacht
+- `?modus=ueberfall` – startet im Überfall; `?abteil=3` beginnt in diesem Abteil (und wählt den Modus gleich mit), `&tueren=auf` öffnet
+  alle Schotten. Sonst gilt, was für den Turm gilt; `?sim` nennt je Partie, wann welches Abteil geklärt war (`geklärt=`)
 - `?bot` – Autopilot spielt; `?bot&t=60` spult 60 Sekunden vor (was kommen darf –
   `&nur`, `&ohne`, `&kern`, `&waffe` – gilt dabei von Anfang an; Vorzeichen, Male,
   Rotte und Wetter kommen danach)

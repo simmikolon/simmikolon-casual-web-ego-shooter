@@ -1,4 +1,5 @@
 // Wie eine Arena beschrieben wird: Karte, Lichter, Requisiten und was sie sonst mitbringt.
+import type { Pix } from '../gfx/pix';
 import type { RGB, Theme } from '../gfx/renderer';
 import type { Arena, CellType } from './arena';
 import type { EType } from './data/enemies';
@@ -17,10 +18,11 @@ export interface LightDef {
   sz: number;
   phase: number;
   /**
-   * Statt des gewöhnlichen Flackerns: 'blink' = Warnlicht, das träge an- und abschwillt;
+   * Statt des gewöhnlichen Flackerns: 'blink' = Warnlicht, das träge an- und abschwillt; 'swell' = ebenso, aber ohne
+   * den Lichthof um die Lampe (das Licht kommt aus einem Schirm, einem Tank, einem Kern);
    * 'broken' = Wackelkontakt, fällt immer wieder aus; 'steady' = brennt ruhig.
    */
-  mode?: 'blink' | 'broken' | 'steady';
+  mode?: 'blink' | 'swell' | 'broken' | 'steady';
 }
 
 /** Ein Licht, das immer gleich brennt: es wird beim Laden einmal ausgerechnet, mit Schatten (siehe bake.ts) */
@@ -206,6 +208,8 @@ export interface FloorWave {
   tip?: string;
   /** Mitte des Depots, an dem in dieser Welle die Kerne liegen (Standard: der Altar der Karte) */
   depot?: { x: number; z: number };
+  /** Überfall: in dieser Welle kappen sie den Strom – das Abteil liegt im Dunkeln, bis sie überstanden ist */
+  dark?: boolean;
 }
 
 /** Der Sicherungskasten: ist Welle `after` überstanden, wird es dunkel auf der Etage – bis man hier genug Zeit verbracht hat. */
@@ -299,6 +303,63 @@ export interface DoorLook {
   lamp: boolean;
   /** ein Bild über die ganze Breite des Tors: seine Hälften fahren auseinander */
   whole?: boolean;
+}
+
+/** Ein Terminal im Überfall: davor (x, z) muss man so lange stehen (s), sein Bild steht bei `box` (untere Mitte) */
+export interface TermDef {
+  x: number;
+  z: number;
+  box: [number, number, number];
+  time: number;
+  /** was man dort tut, wie es im Bild steht – und was danach gemeldet wird */
+  name: string;
+  done: string;
+}
+
+/** Ein Abteil der Konzernzentrale (Modus Überfall, mechanics/raid.ts): man bricht ein, es riegelt ab, die Wellen kommen */
+export interface SectorDef {
+  name: string;
+  /** Zeile unter dem Banner, wenn man es betritt */
+  tip: string;
+  /** seine Fläche (x0, z0, x1, z1): wer ganz darin steht, wird eingeschlossen */
+  area: [number, number, number, number];
+  /** diese Türen sind zu, bis das Abteil an der Reihe ist: das Schott hinter dem vorigen, und das vor ihm (je eine Stelle darin) */
+  open: { x: number; z: number }[];
+  /** ... und diese fallen hinter einem ins Schloss, bis es gesichert ist */
+  seal: { x: number; z: number }[];
+  /** hier beginnt, wer gleich mit diesem Abteil anfängt */
+  start: { x: number; z: number; yaw: number };
+  /** eine freie Stelle mitten darin: dorthin geht, wer es klären will (Autopilot) */
+  mid: { x: number; z: number };
+  /** wer schon da steht, wenn man hereinkommt, und woher Verstärkung kommt */
+  posts: { type: EType; x: number; z: number }[];
+  entries: { x: number; z: number }[];
+  waves: FloorWave[];
+  /** das Terminal: ist die letzte Welle überstanden, stellt man sich davor, bis es getan ist – dann geht das nächste Schott auf */
+  term: TermDef;
+  /** von hier kommen Herzen und Munition */
+  depot: { x: number; z: number };
+  /** Titelbild */
+  view: TitleView;
+}
+
+/**
+ * Blick im Titel: ohne `deg` kreist die Kamera um die Stelle; mit `deg` steht sie dort, `up` höher als ein Mensch, sieht in diese
+ * Richtung (Grad) und schwenkt träge hin und her – für Räume, in denen auf einem Kreis etwas im Weg stünde.
+ */
+export interface TitleView {
+  x: number;
+  z: number;
+  deg?: number;
+  up?: number;
+}
+
+/** Der Überfall: alle Abteile einer Karte, und in welchem es losgeht (ab 0) */
+export interface RaidDef {
+  from: number;
+  sectors: SectorDef[];
+  /** die Mitte des Reaktors: von dort steigt auf, was sie darin verbrennen, wenn er steht */
+  core: { x: number; z: number };
 }
 
 export interface ArenaDef {
@@ -430,6 +491,10 @@ export interface ArenaDef {
   flanks?: boolean;
   /** Auf den Wänden steht Schrift (Kennungen, Schilder): dann spiegelt die Arena ihre Texturen auf keiner Seite. */
   readable?: boolean;
+  /** Überfall: die Abteile der Karte (siehe raid/) – mit ihnen gelten die Regeln aus rules/raid.ts */
+  raid?: RaidDef;
+  /** Bilder, die nur diese Karte braucht: sie kommen erst mit ihr in den Atlas (Renderer.addSheet) */
+  sheet?: { name: string; make: () => Record<string, Pix> };
   /** Versuchstanks und Laserschranken (Tech-Labor) */
   tanks?: TankDef[];
   lasers?: LaserDef[];

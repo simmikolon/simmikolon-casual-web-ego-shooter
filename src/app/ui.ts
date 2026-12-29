@@ -3,22 +3,26 @@ import { ARENAS } from '../game/arenas';
 import { DIFFICULTIES } from '../game/difficulty';
 import { diffHit, quitHit, selectorHit, type Ui } from '../hud';
 import { ARENA_FACE } from '../hud/arena';
+import type { Face } from '../hud/face';
+import { RAID_FACE } from '../hud/raid';
 import { TOWER_FACE } from '../hud/tower';
-import type { App } from './app';
+import type { App, Kind } from './app';
+
+const FACES: Record<Kind, Face> = { arena: ARENA_FACE, tower: TOWER_FACE, raid: RAID_FACE };
 
 /** helmOn: der Helm sitzt gerade auf (oder wird auf- bzw. abgesetzt) */
 export function uiState(app: App, helmOn: boolean): Ui {
   const { audio, input, progress, r, settings } = app;
-  // Turmsturm: Auswahl und Bestwert gelten dem Turm – gewählt wird die Etage, auf der es losgeht
-  const tw = app.tower;
+  // Turmsturm und Überfall: Auswahl und Bestwert gelten dem ganzen Haus – gewählt wird, wo es losgeht (Etage, Abteil)
+  const house = app.kind === 'tower' ? progress.houses.turm : app.kind === 'raid' ? progress.houses.ueberfall : null;
   // Ziel der laufenden Partie: die nächste Arena, solange sie noch gesperrt ist
-  const next = !tw && app.shown + 1 < ARENAS.length && !progress.open[app.shown + 1] ? ARENAS[app.shown + 1] : null;
+  const next = !house && app.shown + 1 < ARENAS.length && !progress.open[app.shown + 1] ? ARENAS[app.shown + 1] : null;
   return {
     mode: app.mode,
     clock: app.clock,
-    best: tw ? progress.towerBest[app.played] : progress.best[app.shown][app.played],
+    best: house ? house.best[app.played] : progress.best[app.shown][app.played],
     newBest: progress.newBest,
-    bestTime: tw ? 0 : progress.bestTime[app.shown][app.played],
+    bestTime: house ? 0 : progress.bestTime[app.shown][app.played],
     newTime: progress.newTime,
     muted: audio.muted,
     sliders: settings.sliders,
@@ -32,18 +36,18 @@ export function uiState(app: App, helmOn: boolean): Ui {
     helm: helmOn,
     touch: input.touch,
     pad: input.pad,
-    face: tw ? TOWER_FACE : ARENA_FACE,
-    beaten: tw && progress.towerWon[app.dsel],
+    face: FACES[app.kind],
+    beaten: house?.won[app.dsel] ?? false,
     won: app.won,
-    onward: app.won && !tw && app.sel === app.shown + 1,
+    onward: app.won && !house && app.sel === app.shown + 1,
     overT: app.won ? app.wonT : app.game.deadT,
     arenas: app.choices,
-    sel: tw ? app.floorSel : app.sel,
+    sel: app.chosen,
     selName: app.def.name,
     selOpen: app.canStart,
-    selNeed: !tw && app.sel > 0 ? 'SCHAFFE WELLE ' + ARENAS[app.sel].unlockWave + ' ' + ARENAS[app.sel - 1].where : '',
-    selBest: tw ? progress.towerBest[app.dsel] : progress.best[app.sel][app.dsel],
-    selTime: tw ? 0 : progress.bestTime[app.sel][app.dsel],
+    selNeed: !house && app.sel > 0 ? 'SCHAFFE WELLE ' + ARENAS[app.sel].unlockWave + ' ' + ARENAS[app.sel - 1].where : '',
+    selBest: house ? house.best[app.dsel] : progress.best[app.sel][app.dsel],
+    selTime: house ? 0 : progress.bestTime[app.sel][app.dsel],
     diff: DIFFICULTIES[app.dsel],
     goal: next ? next.unlockWave : 0,
     goalName: next ? next.name : '',

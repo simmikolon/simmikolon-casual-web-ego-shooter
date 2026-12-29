@@ -239,6 +239,8 @@ export class Doors {
     // schwer: es läuft langsam an und bremst ab
     const go = d.pos * d.pos * (3 - 2 * d.pos) * (1 - DOOR_REST * 0.6) * half;
     const px = rect.w / n;
+    // (von welcher Seite man auch davorsteht: Schrift läuft von links nach rechts)
+    const m = d.axis === 0 ? -side : side;
     for (const right of [false, true]) {
       // (Zelle für Zelle, damit das Licht über die Fläche wandert)
       for (let k = 0; k < n / 2; k++) {
@@ -246,8 +248,8 @@ export class Doors {
           u1 = right ? Math.min(rect.w - go, half + (k + 1) * px) : (k + 1) * px;
         if (u1 <= u0) continue;
         const o = right ? go : -go;
-        const a = ((u0 + o) / rect.w - 0.5) * 2 * d.half,
-          b = ((u1 + o) / rect.w - 0.5) * 2 * d.half;
+        const a = ((u0 + o) / rect.w - 0.5) * 2 * d.half * m,
+          b = ((u1 + o) / rect.w - 0.5) * 2 * d.half * m;
         const off = side * 0.3;
         if (d.axis === 0) {
           r.lights.sample(d.x + side * 0.9, base + 1, d.z + (a + b) / 2, tmpL, 0.07);

@@ -41,8 +41,8 @@ export function play(app: App, dt: number, want: Intent): void {
   audio.dread = app.game.boss !== null;
   // in der Pause zwischen zwei Wellen kommt auch die Musik zur Ruhe
   audio.intensity = app.game.director.resting ? 0 : app.game.rules.drive;
-  // (der Turm schaltet keine Arena frei)
-  if (!app.tower) {
+  // (Turm und Überfall schalten keine Arena frei)
+  if (app.kind === 'arena') {
     progress.checkUnlock(app.game, app.shown);
     if (app.game.rules.won) progress.record(app.game, app.shown, app.played);
   }
@@ -63,9 +63,7 @@ export function play(app: App, dt: number, want: Intent): void {
     return;
   }
   if (app.game.rules.done) {
-    // Turmsturm: der Aufzug ist oben – weiter auf der nächsten Etage, oder der Turm ist bezwungen. In den Arenen: durch das Tor
-    if (app.tower) app.climb();
-    else app.leave();
+    app.onward();
     return;
   }
   if (app.game.dead) {

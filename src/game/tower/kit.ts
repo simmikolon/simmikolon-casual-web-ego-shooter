@@ -45,6 +45,7 @@ import { T } from '../../art/tiles/ids';
 import type { RGB } from '../../gfx/renderer';
 import type { DoorLook, LightDef, PropDef } from '../arena-def';
 import { type CellType, type Seg, type Tex, h2 } from '../arena';
+import { SITE_CEIL } from '../raid/zeichen';
 import { HALL_CEIL } from './zeichen';
 
 /** Deckenhöhen: Büros und Gänge, Hallen – und die Türen */
@@ -82,7 +83,7 @@ export interface TwLamp {
 }
 
 /** Was unter einem Möbel liegt bzw. vor einer Wand: die Zeichen der Böden */
-const OPEN = '.:ctmnphlsDaAbefiwz0123456789~' + Object.keys(HALL_CEIL).join('');
+const OPEN = '.:ctmnphlsDaAbefiwz0123456789~' + Object.keys(HALL_CEIL).join('') + Object.keys(SITE_CEIL).join('');
 /** Böden der Verwaltung (Achtziger) – und die des Forums */
 const RETRO = 'aAbefiwz';
 const FORUM = '0123456789~';
@@ -90,7 +91,7 @@ const FORUM = '0123456789~';
 const BLINDS = RETRO + '45';
 const WOODEN = 'ph';
 /** Deckenhöhe über den Böden, die nicht unter der niedrigen Bürodecke liegen */
-const CEIL_OF: Record<string, number> = { ':': TW_HIGH, m: TW_HIGH, h: TW_HIGH, s: TW_HIGH, D: TW_DOOR, b: TW_HIGH, i: TW_DROP, w: TW_DROP, z: TW_DROP, '1': TW_HIGH, '2': TW_HIGH, '6': TW_HALL, '7': TW_HALL, '~': TW_LOBBY, ...HALL_CEIL };
+const CEIL_OF: Record<string, number> = { ':': TW_HIGH, m: TW_HIGH, h: TW_HIGH, s: TW_HIGH, D: TW_DOOR, b: TW_HIGH, i: TW_DROP, w: TW_DROP, z: TW_DROP, '1': TW_HIGH, '2': TW_HIGH, '6': TW_HALL, '7': TW_HALL, '~': TW_LOBBY, ...HALL_CEIL, ...SITE_CEIL };
 /** Verkleidung der Wände je nach Boden davor: unteres, mittleres, oberes Feld */
 const FINISH: Record<string, [number, number, number]> = {
   a: [T.W8_WALL, T.W8_WALL_UP, T.W8_WALL_TOP],
@@ -132,7 +133,7 @@ const SOFFITS: Record<string, [number, number]> = {
 };
 
 /** Türen, die nicht aus Stahl sind: Büro (Eiche), Glas im Eichenrahmen, Sicherheitstür mit Kartenleser */
-export type DoorKind = 'holz' | 'glas' | 'sperr' | 'weiss' | 'dienst' | 'schwing' | 'alu' | 'pforte' | 'saal' | 'messing' | 'fluegel' | 'sonnentor' | 'gold';
+export type DoorKind = 'holz' | 'glas' | 'sperr' | 'weiss' | 'dienst' | 'schwing' | 'alu' | 'pforte' | 'saal' | 'messing' | 'fluegel' | 'sonnentor' | 'gold' | 'acglas' | 'aclabor' | 'acstahl' | 'aclift' | 'acschott';
 /** Türen des Forums: weiß lackiert (als `dienst` mit Statuslicht), Schwingtür der Küche, Glas in Aluminium (als `pforte` mit Statuslicht), gepolstert */
 const LOOKS: Record<DoorKind, DoorLook> = {
   weiss: { sprite: 'tw4weiss', swing: true, lamp: false },
@@ -149,6 +150,12 @@ const LOOKS: Record<DoorKind, DoorLook> = {
   fluegel: { sprite: 'e0tuer', swing: true, lamp: true },
   sonnentor: { sprite: 'e0tor', swing: false, lamp: false, whole: true },
   gold: { sprite: 'e0lift', swing: false, lamp: true },
+  // (in der Konzernzentrale, siehe raid/: Glas, Labortür, Stahl, Aufzug – und das Schott zwischen zwei Abteilen)
+  acglas: { sprite: 'actuer', swing: false, lamp: false },
+  aclabor: { sprite: 'aclabor', swing: false, lamp: true },
+  acstahl: { sprite: 'acstahl', swing: false, lamp: true },
+  aclift: { sprite: 'aclift', swing: false, lamp: true },
+  acschott: { sprite: 'acschott', swing: false, lamp: true, whole: true },
 };
 const STEEL_LOOK: DoorLook = { sprite: 'twdoor', swing: false, lamp: true };
 /** Laibung und Schwelle der Türen, die nicht aus Eiche sind */

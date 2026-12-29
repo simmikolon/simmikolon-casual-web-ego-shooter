@@ -284,6 +284,11 @@ export class Ammo {
     return p;
   }
 
+  /** Was außerhalb dieser Fläche liegt, ist verloren (Überfall: das Schott ist hinter ihm zugefallen) */
+  leave(kept: (x: number, z: number) => boolean): void {
+    for (let i = this.lying.length - 1; i >= 0; i--) if (!kept(this.lying[i].x, this.lying[i].z)) this.lying.splice(i, 1);
+  }
+
   /** Nichts mehr da, auch nicht am Boden: am Depot steht eine Schachtel bereit */
   private help(): void {
     const g = this.g;

@@ -9,8 +9,8 @@ import type { App } from './app';
 import { store } from './store';
 
 export function arrive(app: App): void {
-  // (für Bot und Zoo geht es sofort los: an ihren Partien hängen Rauchtest und Balance; im Turm ist es ohnehin erst still)
-  if (app.bot || app.zoo || app.tower) return;
+  // (für Bot und Zoo geht es sofort los: an ihren Partien hängen Rauchtest und Balance; in Turm und Überfall ist es ohnehin erst still)
+  if (app.bot || app.zoo || app.kind !== 'arena') return;
   const times = store.get('ankunft', 0);
   if (times >= ARRIVAL_NEW) {
     app.game.rules.prelude(ARRIVAL_TIME, []);

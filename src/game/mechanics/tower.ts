@@ -22,6 +22,7 @@ import { rand } from '../../core/util';
 import { INTRO_TIME, S_CHASE, S_DYING, WHITE } from '../common';
 import { FLOORS } from '../tower';
 import type { EType } from '../data/enemies';
+import { muster } from './zugang';
 
 /** so lange dauert die Fahrt nach oben (s) */
 export const RIDE_TIME = 1.7;
@@ -30,8 +31,6 @@ const LOCKED: RGB = [1, 0.16, 0.1];
 export const OPEN: RGB = [0.3, 1, 0.5];
 /** ... und die Schlüsselkarte, samt der Tür, zu der sie passt */
 export const CARD: RGB = [1, 0.78, 0.25];
-/** so nah an einem Treppenhaus (oder mit freier Sicht darauf) kommt dort gerade keine Verstärkung */
-const ENTRY_NEAR = 6.5;
 /** Atempause zwischen zwei Wellen einer Etage – und die kurze, nachdem die Schlüsselkarte ein Schloss geöffnet hat (s) */
 const PAUSE = 6,
   PAUSE_CARD = 1.6;
@@ -517,35 +516,7 @@ export class Tower {
    * ihm alle zu nah, wartet sie – mit `force` nimmt sie das fernere.
    */
   entry(force: boolean): { x: number; z: number } | null {
-    const g = this.g;
-    const A = g.arena;
-    const f = this.floor;
-    let pick: { x: number; z: number } | null = null,
-      far: { x: number; z: number } | null = null;
-    let farD = -1,
-      n = 0;
-    for (const p of f.entries) {
-      // (aus einem Flügel, der noch verriegelt ist, kommt niemand)
-      if (!A.reachable(p.x, p.z)) continue;
-      const d = Math.hypot(p.x - g.x, p.z - g.z);
-      if (d > farD) {
-        farD = d;
-        far = p;
-      }
-      if (d < ENTRY_NEAR || A.los(p.x, p.z, g.x, g.z, A.shot)) continue;
-      // unter denen, die taugen, entscheidet der Zufall – so kommt sie nicht immer von derselben Seite
-      n++;
-      if (Math.random() * n < 1) pick = p;
-    }
-    const at = pick ?? (force ? far : null);
-    if (!at) return null;
-    // ein paar Schritte im Treppenhaus verteilt, damit sie nicht ineinander stehen
-    for (let tries = 0; tries < 6; tries++) {
-      const x = at.x + rand(-0.9, 0.9),
-        z = at.z + rand(-1.2, 1.2);
-      if (!A.collides(x, z, 0.42)) return { x, z };
-    }
-    return { x: at.x, z: at.z };
+    return muster(this.g, this.floor.entries, force);
   }
 
   /** Niemand ist mehr übrig: die Etage ist gesichert, der Aufzug frei. */

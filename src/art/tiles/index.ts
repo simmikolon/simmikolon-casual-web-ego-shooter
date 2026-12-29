@@ -1,6 +1,7 @@
 // Prozedural erzeugte 32x32-Texturen für Wände, Böden und Decken.
 import { Pix } from '../../gfx/pix';
 import { abteiTiles } from './abtei';
+import { acheronTiles } from './acheron';
 import { beinhausTiles } from './beinhaus';
 import { erdgeschossTiles } from './erdgeschoss';
 import { forumTiles } from './forum';
@@ -28,6 +29,7 @@ const MAINS = [
 const GLOSS = [
   T.E0_HALL, T.E0_HALL2, T.E0_HALL_DIA, T.E0_HALL_EDGE_Z, T.E0_HALL_EDGE_X, T.E0_ONYX_FLOOR, T.E0_ONYX_FLOOR2, T.E0_LIFT_FLOOR, T.E0_LIFT_FLOOR2,
   T.E0_ASPHALT, T.E0_ASPHALT2, T.E0_ASPHALT_LINE, T.E0_CROSSWALK, T.E0_MANHOLE, T.E0_PAVING, T.E0_PAVING2, T.E0_GRATE,
+  T.AC_TERRA, T.AC_TERRA2, T.AC_INLAY_X, T.AC_INLAY_Z, T.AC_PLAZA, T.AC_PLAZA2, T.AC_PLAZA_LED, T.AC_LABF, T.AC_LABF2, T.AC_DECK2,
 ];
 
 export function buildTiles(): { data: Uint8Array; list: Pix[] } {
@@ -48,6 +50,7 @@ export function buildTiles(): { data: Uint8Array; list: Pix[] } {
   abteiTiles(list);
   koenigeTiles(list);
   ossuarTiles(list);
+  acheronTiles(list);
 
   for (let i = 0; i < T.COUNT; i++) if (!list[i]) throw new Error('Kachel ' + i + ' fehlt');
   const data = new Uint8Array(T.COUNT * TILE * TILE * 4);
