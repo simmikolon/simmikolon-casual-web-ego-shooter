@@ -14,9 +14,7 @@ import {
   SCHWARZ,
   TALG,
   bleed,
-  eye,
   face,
-  flamme,
   gewendet,
   grasp,
   kerze,
@@ -624,33 +622,6 @@ function karren(): Pix {
   return p;
 }
 
-/** Ein Fass, aus dem Beine ragen */
-function fass(): Pix {
-  const p = new Pix(36, 52);
-  for (const [a, b, c, d, e, f] of [[14, 26, 11, 12, 7, 3], [20, 26, 23, 14, 29, 7]]) {
-    p.capsule(a, b, c, d, 2.8, 2.4, HAUT);
-    p.capsule(c, d, e, f, 2.4, 1.7, HAUT);
-    p.ball(e + (e < 18 ? -1.4 : 1.6), f - 0.6, 3, 1.7, HAUT.slice(1));
-  }
-  for (let y = 22; y < 52; y++) {
-    const w = 11.5 + 3.6 * Math.sin(((y - 22) / 30) * 3.1416);
-    for (let x = Math.ceil(18 - w); x < 18 + w; x++) {
-      const u = (x + 0.5 - 18) / w;
-      const stave = Math.floor((Math.asin(clamp(u, -1, 1)) + 1.6) * 3.2);
-      p.set(x, y, HOLZ[clamp(Math.round(3.6 - (u + 0.4) * 2 + (rauh(stave * 3.1, y * 0.13, 4) - 0.5) * 1.8 - (Math.abs((Math.asin(clamp(u, -1, 1)) + 1.6) * 3.2 - stave) < 0.14 ? 1.6 : 0)), 0, 5)]);
-    }
-  }
-  for (const y of [25, 34, 45]) {
-    const w = 12 + 3.6 * Math.sin(((y - 22) / 30) * 3.1416);
-    for (let x = Math.ceil(18 - w); x < 18 + w; x++) for (let j = 0; j < 2; j++) p.set(x, y + j, EISEN[clamp(Math.round(4 - ((x - 18) / w + 0.4) * 2.4 - j), 0, 5)]);
-  }
-  p.disc(18, 22.5, 11.4, 2, SCHWARZ);
-  run(p, 3471, 9, 23, 20, 3);
-  run(p, 3472, 22, 23, 12, 2);
-  p.outline(RAND);
-  return p;
-}
-
 // ---------------------------------------------------------------- Was von der Decke hängt
 
 /** Im Käfig: 0 nur noch Knochen, 1 er streckt den Arm heraus */
@@ -751,12 +722,10 @@ function ampel(f: number): Pix {
   return p;
 }
 
-/** Eine Kette mit einem Haken am Ende */
-function kettenhaken(): Pix {
-  const p = new Pix(14, 66);
-  kette(p, 6, 0, 54, EISEN);
-  for (let a = -1.2; a < 3.5; a += 0.08) for (const d of [0, 1]) p.set(6 + d + Math.sin(a) * 3.8, 58 - Math.cos(a) * 4.6, EISEN[d ? 2 : a < 1 ? 5 : 3]);
-  run(p, 3501, 5, 60, 4, 2);
+/** Ein Stück Kette, n Schritte lang: daran hängt, was die Decke nicht erreicht */
+function kettenstueck(n: number): Pix {
+  const p = new Pix(14, n * 32);
+  kette(p, 6, 0, n * 32 - 1, EISEN);
   p.outline(RAND);
   return p;
 }
@@ -808,22 +777,6 @@ function leine(): Pix {
   return p;
 }
 
-/** Spinnweben für die Winkel; darin zappelt nichts mehr */
-function netz(): Pix {
-  const p = new Pix(32, 32);
-  for (let k = 0; k < 6; k++) {
-    const a = (k / 5) * 1.5708,
-      l = 26 + (k % 2) * 5;
-    for (let j = 0; j < l; j++) if ((j + k) % 5) p.set(Math.cos(a) * j, Math.sin(a) * j, NACHT[j < 12 ? 5 : 4]);
-  }
-  for (let r = 7; r < 27; r += 5) for (let i = 0; i < 40; i++) {
-    const a = (i / 40) * 1.5708,
-      s = Math.abs(((a / 1.5708) * 5) % 1 - 0.5);
-    if ((i * 7 + r) % 9) p.set(Math.cos(a) * (r + s * 3 - 1), Math.sin(a) * (r + s * 3 - 1), NACHT[4]);
-  }
-  return p;
-}
-
 // ---------------------------------------------------------------- Lichter
 
 /** Kerzen auf Schädeln, das Wachs ist ihnen über die Augen gelaufen */
@@ -837,24 +790,6 @@ function kerzen(f: number): Pix {
     kerze(p, x - 1, y, h, w, f + x);
   }
   for (const [x, h] of [[3, 6], [18, 5], [30, 7], [45, 4]]) kerze(p, x - 1, 37, h, 2, f + x);
-  p.outline(RAND);
-  return p;
-}
-
-/** Diebeshand: abgehackt, getrocknet, an jedem Finger ein Licht */
-function diebeshand(f: number): Pix {
-  const p = new Pix(24, 48);
-  p.ball(12, 45, 8, 2.6, EISEN);
-  p.capsule(12, 43, 12, 27, 3.6, 3.2, HAUT);
-  p.disc(12, 43.5, 3.8, 1.6, BLUT[3]);
-  run(p, 3521, 8, 43, 3, 2);
-  p.ball(12, 24, 5.6, 5.6, HAUT.slice(1));
-  for (const [x, y, bx, by] of [[4, 16, 7, 24], [8, 9, 9, 21], [12, 7, 12, 20], [16, 9, 15, 21], [20, 14, 17, 23]]) {
-    p.capsule(bx, by, (x + bx) / 2 + (x < 12 ? -0.6 : 0.6), (y + by) / 2, 1.6, 1.5, HAUT.slice(1));
-    p.capsule((x + bx) / 2 + (x < 12 ? -0.6 : 0.6), (y + by) / 2, x, y, 1.5, 1.1, HAUT.slice(1));
-    flamme(p, x, y - 1, f + x, x === 12);
-  }
-  for (let y = 28; y < 42; y += 5) p.rect(9, y, 6, 1, HAUT[1]);
   p.outline(RAND);
   return p;
 }
@@ -948,38 +883,6 @@ function fensterleiche(): Pix {
   run(p, 3542, 20, 44, 19, 3);
   run(p, 3543, 12, 54, 9, 2);
   run(p, 3544, 30, 51, 11, 2);
-  p.outline(RAND);
-  return p;
-}
-
-/** Ladenschilder: 0 Fleischer (Beil und Hand), 1 Zahnreißer, 2 Augenmacher */
-function schild(kind: number): Pix {
-  const p = new Pix(32, 38);
-  p.rect(0, 1, 32, 2, EISEN[4]);
-  p.rect(0, 2, 32, 1, EISEN[2]);
-  for (const x of [6, 25]) kette(p, x, 3, 10, EISEN);
-  for (let y = 10; y < 37; y++) for (let x = 2; x < 30; x++) {
-    const e = Math.min(x - 2, 29 - x, y - 10, 36 - y);
-    if (rauh(x * 0.4, y * 0.4, 20 + kind) * 3 > e + 2.2) continue;
-    p.set(x, y, e < 2 ? HOLZ[e ? 3 : 4] : HOLZ[rauh(x * 0.12, y * 0.8, kind) > 0.55 ? 2 : 1]);
-  }
-  if (kind === 0) {
-    p.rect(7, 14, 11, 8, EISEN[4]);
-    p.rect(7, 14, 11, 1, EISEN[5]);
-    p.rect(7, 21, 11, 1, EISEN[5]);
-    p.rect(18, 15, 8, 3, HOLZ[4]);
-    limp(p, 11, 23);
-    run(p, 3551, 9, 22, 6, 2);
-  } else if (kind === 1) {
-    p.ball(16, 18, 7, 5, BONE.slice(1));
-    for (const s of [-1, 1]) p.capsule(16 + s * 4, 20, 16 + s * 3, 32, 2.6, 1.2, BONE.slice(1));
-    run(p, 3552, 12, 28, 6, 2);
-    run(p, 3553, 18, 30, 5, 2);
-  } else {
-    eye(p, 16, 23, 11, 6.4, HAUT.slice(1, 5), GOLD, 0.95, 0.2);
-    run(p, 3554, 12, 28, 7, 2);
-    run(p, 3555, 19, 28, 5, 1);
-  }
   p.outline(RAND);
   return p;
 }
@@ -1081,34 +984,6 @@ function muskelmann(kind: number): Pix {
   return p;
 }
 
-/** Gläser: ein Auge, ein Herz, eine Hand – alles sieht noch her */
-function glaeser(): Pix {
-  const p = new Pix(48, 28);
-  for (const [x, y, w, h, k] of [[2, 6, 13, 21, 0], [17, 2, 15, 25, 1], [34, 8, 12, 19, 2]]) {
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-      const e = Math.min(i, w - 1 - i, h - 1 - j);
-      p.set(x + i, y + j, e === 0 ? NACHT[4] : j < 4 ? NACHT[2] : j === 4 ? BLAU[1] & 0xffffff : NACHT[i < 3 ? 3 : 1 + ((i + j) & 1 ? 0 : 1)]);
-    }
-    p.rect(x + 1, y - 2, w - 2, 3, HOLZ[3]);
-    p.rect(x + 1, y - 2, w - 2, 1, HOLZ[5]);
-    p.rect(x + 2, y + 5, 1, h - 9, NACHT[5]);
-    const cx = x + w / 2,
-      cy = y + h / 2 + 2;
-    if (k === 0) {
-      p.ball(cx, cy, 4, 4, HAUT.slice(2));
-      p.disc(cx + 0.6, cy, 2, 2, GOLD[4]);
-      p.disc(cx + 0.8, cy, 1, 1, SCHWARZ);
-      p.line(cx, cy + 4, cx - 2, cy + 7, BLUT[3]);
-    } else if (k === 1) {
-      p.ball(cx - 1, cy, 4.6, 5, BLUT.slice(1));
-      p.ball(cx + 2.4, cy - 2, 3, 3, BLUT.slice(1));
-      p.capsule(cx, cy - 4, cx + 1, cy - 8, 1.4, 1.2, FLEISCH.slice(2));
-    } else grasp(p, x + 1, y + 6);
-  }
-  p.outline(RAND);
-  return p;
-}
-
 /** Ein Kopf auf dem Tisch, die Schädeldecke ab: darin greifen Räder ineinander */
 function kopfuhr(): Pix {
   const p = new Pix(30, 36);
@@ -1129,24 +1004,6 @@ function kopfuhr(): Pix {
   run(p, 3581, 10, 20, 10, 2);
   run(p, 3582, 18, 20, 7, 1);
   p.disc(14.5, 33.4, 9, 2, BLUT[2]);
-  p.outline(RAND);
-  return p;
-}
-
-/** Säge, Messer, Zange */
-function werkzeug(): Pix {
-  const p = new Pix(48, 16);
-  for (let x = 2; x < 27; x++) {
-    p.rect(x, 5 - (x > 20 ? 1 : 0), 1, 4, EISEN[4]);
-    p.set(x, 5, EISEN[5]);
-    if (x % 2) p.set(x, 9, EISEN[4]);
-  }
-  p.capsule(27, 6, 33, 5, 2.4, 2, HOLZ.slice(1));
-  p.capsule(10, 13, 20, 12, 1.4, 1.4, HOLZ.slice(1));
-  p.tri(20, 11, 20, 14, 33, 13, EISEN[5]);
-  p.capsule(36, 13, 45, 5, 1.2, 1, EISEN);
-  p.capsule(36, 6, 45, 12, 1.2, 1, EISEN);
-  for (const [x, y] of [[12, 8], [24, 7], [27, 13], [42, 8]]) pool(p, 3591 + x, x, y, 4, 3, 2);
   p.outline(RAND);
   return p;
 }
@@ -1293,15 +1150,10 @@ export function galgenSprites(): Record<string, Pix> {
     tg_galgen: galgen(),
     tg_rad: radpfahl(),
     tg_karren: karren(),
-    tg_fass: fass(),
-    tg_kette: kettenhaken(),
     tg_leine: leine(),
-    tg_netz: netz(),
     tg_fenster: fensterleiche(),
     tg_haut: hautrahmen(),
-    tg_glaeser: glaeser(),
     tg_kopfuhr: kopfuhr(),
-    tg_werkzeug: werkzeug(),
     tg_pult: pult(),
     tg_rippen: riesenrippen(),
   };
@@ -1321,14 +1173,13 @@ export function galgenSprites(): Record<string, Pix> {
   set('tg_haken', 3, haken);
   set('tg_ampel', 3, ampel);
   set('tg_kerzen', 3, kerzen);
-  set('tg_hand', 3, diebeshand);
   set('tg_leuchter', 3, rippenleuchter);
   set('tg_giebel', 2, giebel);
-  set('tg_schild', 3, schild);
   set('tg_muskel', 2, muskelmann);
   set('tg_sarg', 2, sarguhr);
   set('tg_sand', 2, versunken);
   set('tg_blut', 3, lache);
+  for (const n of [1, 2, 3]) s['tg_kette' + n] = kettenstueck(n);
   for (const k of [0, 1]) for (let f = 0; f < 3; f++) s[`tg_kopf${k}_${f}`] = spiess(k, f);
   return s;
 }

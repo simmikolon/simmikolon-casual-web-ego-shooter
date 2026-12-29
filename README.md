@@ -1338,7 +1338,7 @@ unter freiem Himmel der Chor mit Knochenorgel und Leuchter. Ringsum hat jede Kam
 
 **Die Totenuhr:** Ein Dom für die Zeit, und sein Uhrwerk läuft mit Menschen. Es ist die letzte Nacht im Herbst,
 alles nachtblau und golden, und über den Turm beugt sich der Tod. Die Arena ist größer als das Beinhaus
-(66 x 63 Felder), verwinkelt und auf vier Höhen gebaut. Vier Haupträume messen die Zeit, jeder auf seine Weise, und
+(66 x 64 Felder), verwinkelt und auf vier Höhen gebaut. Vier Haupträume messen die Zeit, jeder auf seine Weise, und
 jeder hat seinen eigenen Altar:
 
 | Raum | Höhe | Zeichen | |
