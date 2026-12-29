@@ -897,10 +897,11 @@ export class Game {
 
   /** Was von selbst abläuft, gleich mit welchen Waffen: Rausch, Kern, Raureif, die Pause der Entladung. */
   simmer(dt: number): void {
-    const { stages, flicker, steady } = this.rules;
+    const { stages, flicker, steady, wanes } = this.rules;
     // Der Rausch will gefüttert werden: er klingt ständig ab, ohne Kills schneller.
     this.sinceKill += dt;
-    // (gibt es gerade nichts zu töten – Pause zwischen zwei Wellen –, hält er sich, ebenso Kern und Kraftgaben)
+    // (gibt es gerade nichts zu töten – Pause zwischen zwei Wellen –, halten sich Kern und Kraftgaben, und der Rausch, solange die Regeln
+    // es so wollen: Mit dem Relikt erkaltet er auch im Stillstand, und zwar ganz)
     const idle = this.director.idle;
     this.lookT -= dt;
     if (this.lookT <= 0) {
@@ -908,13 +909,15 @@ export class Game {
       this.sighted = this.enemies.some((e) => e.state !== S_DYING && Math.hypot(e.x - this.x, e.z - this.z) < HEAT_SIGHT && this.arena.los(this.x, this.z, e.x, e.z, this.arena.shot));
     }
     if (!idle) this.overdrive = Math.max(0, this.overdrive - dt);
-    const cools = this.heat > this.heatFloor && this.mutator !== 'fever' && !idle && this.sighted && !steady;
+    const floor = wanes < Infinity ? 0 : this.heatFloor;
+    const still = idle || !this.sighted;
+    const cools = this.heat > floor && this.mutator !== 'fever' && (!still || this.sinceKill > wanes);
     if (this.overdrive > 0) {
       this.heat = 1;
     } else if (cools) {
       // der Boden bremst nur das Abkühlen – nach einer Entladung muss man sich wieder hochschießen
-      const rate = this.sinceKill < 0.9 ? 0.015 + 0.055 * this.heat : 0.035 + 0.12 * this.heat;
-      this.heat = Math.max(this.heatFloor, this.heat - dt * rate * Math.pow(0.5, this.perks.calm) * this.diff.cool);
+      const rate = this.sinceKill < 0.9 || steady ? 0.015 + 0.055 * this.heat : 0.035 + 0.12 * this.heat;
+      this.heat = Math.max(floor, this.heat - dt * rate * Math.pow(0.5, this.perks.calm) * this.diff.cool);
     }
     for (;;) {
       const i = stages.findIndex((s) => s.level === this.level);
@@ -923,8 +926,8 @@ export class Game {
         this.fading = 0;
         break;
       }
-      if (this.fading < flicker) {
-        // eben fällt er unter die Stufe: sie hält sich noch einen Augenblick, und ein Kill rettet sie
+      if (this.fading < (still ? 0 : flicker)) {
+        // eben fällt er unter die Stufe: sie hält sich noch einen Augenblick, und ein Kill rettet sie (ist keiner in Sicht, gibt es nichts zu retten)
         if (cools) this.fading += dt;
         this.heat = least - 1e-6;
         break;
@@ -1062,6 +1065,8 @@ export class Game {
     if (e.type === 'merc' && !breaker) dmg = this.gang.plated(e, dmg, hx, hy, hz);
     // (das Rippenmaul: solange seine Brust klafft, geht alles doppelt hinein)
     else if (e.type === 'maw') dmg = this.maw.hit(e, dmg, hx, hy, hz);
+    // (der Fürst: Kämpft er in Akten, nimmt ihm kein Treffer mehr, als der laufende noch hergibt)
+    else if (e.type === 'lord') dmg = this.lord.hit(e, dmg);
     e.hp -= dmg;
     e.flash = 1;
     // (wen eine Explosion erfasst, der fällt anders als unter Kugeln)

@@ -353,6 +353,8 @@ export class Gun {
       if (e.veil > 0.5 && Math.hypot(e.x - g.x, e.z - g.z) > 3) continue;
       const t = g.rayHit(e, dx, dz, e.type === 'bat' ? skyT : maxT);
       if (t < 0) continue;
+      // (am Fürsten, der sich gerade entzieht, prallt alles ab: Dafür ist die Munition zu schade)
+      if (e.type === 'lord' && e.proof > 0) continue;
       // wer taumelt, gehört dem Schub: ihn lässt es aus, und was hinter ihm steht, wartet so lange
       if (!e.reel) front = Math.min(front, t);
       else spare = Math.min(spare, t);

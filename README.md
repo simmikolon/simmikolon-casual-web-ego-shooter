@@ -101,7 +101,7 @@ Leben und der Rausch kühlt langsamer ab, beim Märtyrer ist es umgekehrt.
 **Der Kniff:** Die MG schießt anfangs langsam. Jeder Kill füllt die
 Feuerraten-Leiste (x1 bis x6) – wer am Stück tötet, feuert immer schneller.
 Ohne Kills kühlt sie wieder ab – aber nur, solange ein Gegner in Sicht ist
-(freie Sicht, bis 20 Schritt): Gibt es nichts zu schießen, hält sich der Rausch.
+(freie Sicht, bis 20 Schritt): Gibt es nichts zu schießen, hält sich der Rausch (nur [das Relikt](#das-relikt-probe-im-klosterhof) erkaltet auch dann).
 Auch jeder Treffer auf den Fürsten heizt ein wenig.
 
 **Beute:** Die Brut lässt Herzen fallen (öfter, wenn es eng wird) und
@@ -420,15 +420,19 @@ es alle Arenen; Plan und Zahlen stehen in [`docs/waffensystem.md`](docs/waffensy
 
   Ohne Kern ruht nichts in ihr, dann bleibt es bei Stufe III, bis man einen nimmt. Wer danach den Kern tauscht, bekommt sofort das andere Tier.
 - **Kerne formen sie um.** Nach jeder Welle kreisen zwei über dem Altar (die ersten beiden schon in Welle 1), einen darf man nehmen. Er
-  bleibt, bis man ihn tauscht; derselbe noch einmal macht ihn stärker. Wer keinen will, bekommt volle Magazine.
+  bleibt, bis man ihn tauscht; derselbe noch einmal macht ihn stärker. Wer behält, was er hat,
+  dem schleift der Altar das Relikt (8 % mehr Tempo, höchstens dreimal), und alle Magazine sind voll.
 - **Segen bauen sie aus.** Bei jeder zweiten Wahl ist einer eigens für sie dabei: zuerst der `ZWILLING`, sobald sie auf Stufe II ist, dann
   der, der ihren Kern vollendet. Der Zwilling legt eine zweite in die linke Hand, für den Rest der Partie; nur Plasma fügt beide zu einer
   zusammen. Kein Segen steht zweimal hintereinander zur Wahl. Ist sie ab Stufe III vollendet, bleiben `KERNSCHMIED` und
   `SCHWERES KALIBER` weg; den Zwilling gibt es noch, solange man ihn nicht hat.
 - **Magazin und Vorrat** begrenzen sie. Die Ampullen im Magazin sind die Schüsse; neue lassen Gegner fallen. Das MG hat stattdessen einen Gurt
   aus Patronen, 45 bis 130 Schuss. Ist alles leer, sammelt sie sich langsam selbst ein halbes Magazin. Solange man lädt, kühlt der Rausch
-  nicht ab.
-- **Der Rausch** (`HEISS` x2, `GLÜHEND!` x4, `ÜBERLADEN!!` x6) lässt sie schneller schießen und laden. Ab x4 ist die Entladung bereit.
+  langsamer ab.
+- **Der Rausch** (`HEISS` x2, `GLÜHEND!` x4, `ÜBERLADEN!!` x6) lässt sie bis zu zweieinhalbmal so schnell schießen, mit jedem Kill ein wenig mehr. Ab
+  x4 ist die Entladung bereit. Kalt ist sie schwer und langsam. Und anders als in den übrigen Arenen erkaltet sie auch, wenn niemand in Sicht oder
+  gerade Pause ist: nach gut 4 Sekunden ohne Kill ist `ÜBERLADEN` vorbei, nach 16 ist sie ganz kalt.
+- **Jedes Blatt der Rosette zählt:** acht je Stufe, und jedes bringt etwas Tempo, Schaden oder schnelleres Laden (der Ticker sagt, was).
 
 | Kern | Schuss | mit diesem Segen vollendet |
 | --- | --- | --- |
@@ -448,6 +452,9 @@ stößt er es als Fensterrose aus Licht vor sich her.
 
 Die Wellen sind dieselben wie mit dem alten Arsenal, und das Relikt ist darauf abgestimmt. Ohne Kern fällt darum kein Ghul mit einem Schuss.
 
+**Der Fürst** hält gegen diese Waffe mehr aus und kämpft in drei Akten. Am Ende der ersten beiden (Marken auf seiner Leiste) entzieht er sich, und gut
+zweieinhalb Sekunden prallt alles an ihm ab: Eine blaue Blase umgibt ihn. Zurück bleiben Ampullen. Im letzten Akt rast er.
+
 ### Wellen, Druck und Fährte
 
 Eine Welle ist ein Level. Sie hat ein festes **Kontingent** an Brut und ist
@@ -466,7 +473,7 @@ in die nächste Welle mit.
 | Ende | nach der letzten Welle statt der Pause: die Arena ist bezwungen, am Altar öffnet sich das Tor |
 
 **In der Pause** ist Ruhe: kein Unwetter, keine Abriegelung, keine Flut. Rausch,
-Kern und Kraftgaben halten sich, und Beute verfällt nicht. Wer nicht warten mag,
+Kern und Kraftgaben halten sich (nur das Relikt erkaltet), und Beute verfällt nicht. Wer nicht warten mag,
 bleibt drei Sekunden am Altar stehen und ruft die nächste Welle – für jede
 Sekunde, auf die man verzichtet, gibt es Punkte.
 
@@ -2055,7 +2062,7 @@ woran er Leben verliert. `npm run balance -- beinhaus --n=100 --gegen=<commit>` 
 Arbeitsstand und auf dem alten und nennt den Unterschied samt Unsicherheit. Weitere Schalter (starker Schütze,
 nur ein Kern …) stehen im Kopf von `scripts/balance.mjs`. Rund 100 Partien dauern auf vier Kernen knapp zwei Minuten.
 Wie stark die Waffe selbst ist, sagt `npm run kampfzeit`: das Relikt gegen das alte Arsenal, oder mit `-- blast:3 blast:4` ein Kern auf
-festgehaltener Stufe.
+festgehaltener Stufe. `-- stand` nennt Schuss und Schaden je Sekunde jeder Form auf ein einzelnes Ziel, kalt und im vollen Rausch.
 
 Deploy auf Vercel: Repo importieren, fertig – `vercel.json` setzt Vite als
 Framework und `dist` als Ausgabeordner.

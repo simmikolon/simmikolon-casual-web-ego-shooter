@@ -9,7 +9,7 @@ import { CORES, stageAt } from '../game/data/arms';
 import { PERKS } from '../game/data/perks';
 import { DISCHARGE_LEVEL } from '../game/weapons/discharge';
 import { LEVEL_TIME } from '../game/notes';
-import { BEAST, LOAD_IN, LOAD_LOCK, MASTER, type Piece, type Relic, type RelicCore, ROMAN, strength, TIP } from '../game/weapons/relic';
+import { BEAST, HONE, HONE_MAX, LOAD_IN, LOAD_LOCK, MASTER, type Piece, type Relic, type RelicCore, ROMAN, strength, TIP } from '../game/weapons/relic';
 import type { RGB } from '../gfx/renderer';
 import type { Frame } from './face';
 import { flash, flying, grid, hang, HOT, light, lit, place, smokes, sprite } from './hand';
@@ -279,7 +279,8 @@ export function drawRelicPanel(f: Frame): void {
 function calls({ g, r, ui, cx, H }: Frame, up: number, od: boolean, ready: boolean, col: RGB): void {
   const { hud } = r;
   const { stages } = g.rules;
-  if (up >= 0 && g.level < stages[stages.length - 1].level) {
+  const called = up >= 0 && g.level < stages[stages.length - 1].level;
+  if (called) {
     const { name } = stageAt(stages, g.level);
     // (rechts neben der Waffe, sonst stünde es auf ihrem Kopf; zwischen zweien ist in der Mitte Platz)
     const nx = g.rules.relic!.dual ? Math.round(cx - hud.textWidth(name) / 2) : cx + 64;
@@ -292,7 +293,8 @@ function calls({ g, r, ui, cx, H }: Frame, up: number, od: boolean, ready: boole
   if (cry.t < cry.time) return;
   if (g.dash.tipT > 0 && g.dash.count === 0) {
     if (Math.floor(ui.clock * 5) & 1) hud.text(ui.touch ? 'KNOPF RECHTS UNTEN: SCHUB!' : ui.pad ? 'A: SCHUB!' : 'SHIFT: SCHUB!', cx, H / 2 + 24, 1, CYAN, 0.5, 0.8);
-  } else if (g.discharge.tipT > 0 && ready && Math.floor(ui.clock * 3) % 3 !== 0) {
+  } else if (g.discharge.tipT > 0 && ready && !called && Math.floor(ui.clock * 3) % 3 !== 0) {
+    // (erst, wenn der Ruf der neuen Stufe verklungen ist, er steht auf derselben Zeile)
     hud.text(ui.touch ? 'KNOPF RECHTS: ENTLADUNG' : ui.pad ? 'B: ENTLADUNG' : 'RECHTSKLICK: ENTLADUNG', cx, H / 2 + 24, 1, od ? YELLOW : col, 0.5, 0.6);
   }
 }
@@ -312,7 +314,12 @@ export function coreCards(relic: Relic, core: string | null, owned: Record<strin
       noteCol: owned[m.perk] ? YELLOW : PERKS[m.perk].col,
     };
   });
-  return [...cards, { name: core ? 'BEHALTEN' : 'OHNE KERN', desc: 'DAFÜR SIND ALLE MAGAZINE VOLL', col: LAV, icon: 'corn_vial' } as (typeof cards)[0]];
+  return [...cards, {
+    name: core ? 'BEHALTEN' : 'OHNE KERN',
+    ...(relic.honed < HONE_MAX ? { desc: '+' + Math.round(HONE * 100) + '% TEMPO UND VOLLE MAGAZINE', note: `SCHLIFF ${relic.honed + 1}/${HONE_MAX}`, noteCol: YELLOW } : { desc: 'DAFÜR SIND ALLE MAGAZINE VOLL' }),
+    col: LAV,
+    icon: 'corn_vial',
+  } as (typeof cards)[0]];
 }
 
 const spot = { x: 0, y: 0 };

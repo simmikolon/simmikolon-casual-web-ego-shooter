@@ -103,7 +103,7 @@ export interface Enemy {
   reeled: boolean;
   /** ... so lange noch (s) – eine eigene Uhr: kein weiterer Stoß verlängert das */
   reelT: number;
-  /** > 0: dabei prallt noch alles an ihm ab */
+  /** > 0: dabei prallt noch alles an ihm ab (und am Fürsten zwischen zwei Akten: ai/lord.ts) */
   proof: number;
   /** Phase seines Pulsierens (rad) */
   throb: number;

@@ -39,7 +39,7 @@ import { SOELDNER } from '../../art/soeldner';
 import { SLIME, SPEIER } from '../../art/speier';
 import { BROTH, UNKE } from '../../art/unke';
 import { HOOK_WINDUP } from '../ai/flayer';
-import { ACT_BLINK, ACT_FAN, ACT_RING, ACT_SUMMON, BLINK_TIME, BOSS_RAGE } from '../ai/lord';
+import { ACT_BLINK, ACT_FAN, ACT_RING, ACT_SUMMON, BLINK_TIME } from '../ai/lord';
 import { ACT_CHOKE, MAW_OPEN } from '../ai/maw';
 import { FADE_TIME } from '../ai/wraith';
 import { WICHT } from '../../art/wicht';
@@ -931,7 +931,7 @@ export function animate(g: Game, e: Enemy, dt: number): void {
     if (toad && e.flash > 0) g.gang.bodies.push(depose(g, e));
   }
   if (prince) {
-    if (!f.bare && e.hp < e.maxHp * BOSS_RAGE) {
+    if (!f.bare && g.lord.rages(e)) {
       f.bare = true;
       g.gang.bodies.push(dethrone(g, e));
       f.wheel = 1;

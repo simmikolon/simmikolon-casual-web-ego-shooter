@@ -28,6 +28,8 @@ import { Souls } from './souls';
 
 /** So lange (s) flackert das Relikt, ehe der Rausch eine Stufe fällt */
 const FLICKER = 1;
+/** So lange (s) nach dem letzten Kill hält sich sein Rausch noch, wenn niemand in Sicht ist. Danach ist es in gut dreizehn Sekunden kalt */
+const WANES = 2.5;
 
 export class ArenaRules extends Rules {
   override readonly relic: Relic | null;
@@ -414,9 +416,19 @@ export class ArenaRules extends Rules {
     return { desc: id === 'core' ? 'DEIN KERN WIRD NOCH STÄRKER' : id === 'heavy' ? '+35% SCHADEN, ETWAS LANGSAMER' : words.desc, fits: form ? 'WIRD: ' + form : '' };
   }
 
-  /** Wer lädt, kann nicht schießen: solange kühlt nichts ab */
+  /** Wer lädt, kann nicht schießen: solange kühlt es langsamer ab */
   override get steady(): boolean {
     return !!this.relic?.loading;
+  }
+
+  /** Das Relikt will gefüttert werden: Steht der Kampf still, erkaltet es, auch in der Pause */
+  override get wanes(): number {
+    return this.relic ? WANES : super.wanes;
+  }
+
+  /** ... und gegen eine Waffe, die so weit wächst, muss auch der Fürst mehr aushalten */
+  override get lord(): { hp: number; step: number; acts: number } {
+    return this.relic ? W.LORD_RELIC : super.lord;
   }
 
   override get close(): boolean {

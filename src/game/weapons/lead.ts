@@ -16,14 +16,14 @@ import type { Game } from '../game';
 import { Casings } from './casings';
 import { IMPACT } from './gun';
 
-/** Pause zwischen zwei Kugeln (s) je Stufe, und so viel vom Schaden trägt dann jede */
-const PACE = [0.108, 0.076, 0.054, 0.048] as const,
+/** Pause zwischen zwei Kugeln (s) je Stufe, solange es kalt ist (Rausch und Blätter treiben es an: Relic.beat), und so viel vom Schaden trägt dann jede */
+const PACE = [0.19, 0.135, 0.104, 0.11] as const,
   SHARE = [1, 0.84, 0.74, 0.7] as const;
 /** Der Hornstoß: so viel mehr Schaden, so viel mehr Wucht */
 const GORE = 1.5,
   GORE_KICK = 2.4;
 /** Das Bündel: mit dieser Pause fängt es an, so lange (s) braucht es bis zur vollen Fahrt und wieder zurück */
-const SLOW = 0.13,
+const SLOW = 0.23,
   SPIN_UP = 0.6,
   SPIN_DOWN = 1.1;
 /** Bilder je Sekunde, in denen es sich in voller Fahrt dreht */

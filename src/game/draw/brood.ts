@@ -20,7 +20,7 @@ import { arc, calm, figureOf, look, muzzleOf, put } from './bande';
 import { standOut } from './kontrast';
 import { eyes } from './gerippe';
 import { MERCY } from '../mercy';
-import { ACT_BLINK, BLINK_TIME, BOSS_RAGE } from '../ai/lord';
+import { ACT_BLINK, BLINK_TIME } from '../ai/lord';
 import { FADE_TIME } from '../ai/wraith';
 
 /** Glöckner: Ton dessen, wer in Raserei ist (ai/ringer.ts) */
@@ -209,7 +209,7 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
     }
     if (lord) {
       // in Raserei pocht es rot unter seiner Haut
-      const rage = e.hp < e.maxHp * BOSS_RAGE ? 0.5 + 0.5 * Math.sin(time * 9) : 0;
+      const rage = g.lord.rages(e) ? 0.5 + 0.5 * Math.sin(time * 9) : 0;
       tmpTint[1] = 1 - 0.2 * rage;
       tmpTint[2] = 1 - 0.24 * rage;
       tint = tmpTint;
@@ -641,6 +641,13 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
         const ba = (0.42 + 0.5 * e.wardFlash) * alpha;
         r.world.billboard(r.rects.bubble, rx, rz, bx, y - d.h * 0.08, bz, d.w * 1.3, d.h * 1.2, WHITE, e.wardFlash > 0.5 ? WHITE : mc, ba, 0, 1);
       }
+    }
+    if (lord && e.proof > 0 && e.state !== S_DYING && !(e.state === S_WINDUP && e.act === ACT_BLINK)) {
+      // zwischen zwei Akten prallt alles an ihm ab: dieselbe Blase, sie flackert, ehe sie vergeht (weit genug vor ihm: Er ist dick)
+      const bx = e.x - Math.cos(cam.yaw) * 1.1,
+        bz = e.z - Math.sin(cam.yaw) * 1.1;
+      const ba = e.proof < 0.7 && Math.floor(e.proof * 14) & 1 ? 0.2 : 0.62;
+      r.world.billboard(r.rects.bubble, rx, rz, bx, y - d.h * 0.08, bz, d.w * 1.5, d.h * 1.2, WHITE, MARKS.shield.col, ba * alpha, 0, 1);
     }
     // der Schatten liegt auf dem Boden darunter – wer gerade von einer Kante fällt, hat ihn unter sich
     const fy = A.inLava(e.x, e.z) ? A.surfaceAt(e.x, e.z) + 0.01 : (e.vy !== 0 || d.fly > 0 ? A.groundAt(e.x, e.z) : e.y) + 0.01;

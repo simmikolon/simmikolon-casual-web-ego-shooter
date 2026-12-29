@@ -21,12 +21,16 @@ const at = { x: 0, y: 0 };
 /** So lange steht zu Beginn einer Welle da, welche es für die nächste Arena braucht (s) */
 const GOAL_TIME = 6;
 
+/** Seine Leiste, solange alles an ihm abprallt */
+const PROOF: RGB = [0.2, 0.62, 0.95];
+
 /** Der Fürst: Name und Lebensleiste; unter der Marke gerät er in Raserei */
 function bossBar({ r, g, ui, W, cx }: Frame, y: number): void {
   const hud = r.hud;
   const boss = g.boss!;
   const k = Math.max(0, boss.hp / boss.maxHp) * (boss.state === 0 ? Math.min(1, boss.t / Math.max(0.01, boss.spawnT)) : 1);
-  const raging = boss.hp < boss.maxHp * 0.4;
+  const raging = g.lord.rages(boss);
+  const { acts } = g.rules.lord;
   const fw = W >= 380 ? 150 : 118;
   const fx0 = Math.round(cx - fw / 2);
   const bc = g.lord.col;
@@ -35,15 +39,19 @@ function bossBar({ r, g, ui, W, cx }: Frame, y: number): void {
   y += 9;
   hud.fill(fx0 - 1, y - 1, fw + 2, 6, INK);
   hud.fill(fx0, y, fw, 4, [0.16, 0.05, 0.14]);
-  if (k > 0) hud.fill(fx0, y, Math.max(1, Math.round(fw * k)), 4, fc, 0.5 + boss.flash * 0.5);
-  hud.fill(fx0 + Math.round(fw * 0.4), y, 1, 4, raging ? INK : LAV);
+  // (zwischen zwei Akten prallt alles an ihm ab: Dann ist sie so blau wie ein Schild)
+  if (k > 0) hud.fill(fx0, y, Math.max(1, Math.round(fw * k)), 4, boss.proof > 0 ? PROOF : fc, boss.proof > 0 ? 0.15 : 0.5 + boss.flash * 0.5);
+  // hier beginnt die Raserei – und wo er in Akten kämpft, steht an jedem Ende eine Marke
+  for (let i = 1; i < Math.max(2, acts); i++) hud.fill(fx0 + Math.round(fw * g.lord.rageAt * i), y, 1, 4, acts > 1 || boss.hp < boss.maxHp * g.lord.rageAt * i ? INK : LAV);
 }
 
 /** Kniffe dort, wo man das Relikt trägt – und wo noch das alte Arsenal */
 const RELIC_TIPS = (ui: Ui): [string, RGB][] => [
-  ['DEIN RELIKT WÄCHST MIT DIR: KILLS FÜLLEN SEINE ROSETTE', MOON],
+  ['JEDES BLATT DER ROSETTE MACHT DEIN RELIKT BESSER - KILLS FÜLLEN SIE', MOON],
   ['NACH JEDER WELLE ZWEI KERNE AM ALTAR - EINER FORMT DEIN RELIKT', CORES.arc.col],
   ['DERSELBE KERN NOCH EINMAL MACHT IHN STÄRKER', CORES.plasma.col],
+  ['BEHÄLTST DU DEINEN, WIRD DAS RELIKT GESCHLIFFEN: MEHR TEMPO', LAV],
+  ['STEHT DER KAMPF STILL, ERKALTET DEIN RELIKT - KILLS HEIZEN ES AUF', CORES.burn.col],
   ['JEDEN KERN VOLLENDET EIN SEGEN: SPRENG WIRD MIT SCHWEREM KALIBER ZUM MÖRSER', CORES.blast.col],
   ['DER ZWILLING LEGT EINE ZWEITE IN DEINE LINKE HAND', PERKS.twin.col],
   [ui.touch || ui.pad ? 'LEERES MAGAZIN? ES LÄDT VON SELBST - AMPULLEN LASSEN DIE TOTEN FALLEN' : 'R LÄDT NACH - AMPULLEN LASSEN DIE TOTEN FALLEN', LAV],

@@ -181,9 +181,19 @@ export abstract class Rules {
     return 0;
   }
 
-  /** Kühlt er gerade nicht ab, obwohl Gegner in Sicht sind? */
+  /** Kühlt er gerade nur so langsam ab wie gleich nach einem Kill? */
   get steady(): boolean {
     return false;
+  }
+
+  /** Ist nichts in Sicht oder gerade Pause, hält sich der Rausch. Nach so vielen Sekunden ohne Kill erkaltet er trotzdem (Infinity: nie) */
+  get wanes(): number {
+    return Infinity;
+  }
+
+  /** Der Fürst (ai/lord.ts): Leben des ersten, so viel mehr hat jeder weitere (mal bossHp des Schwierigkeitsgrads), und in so vielen Akten kämpft er */
+  get lord(): { hp: number; step: number; acts: number } {
+    return W.LORD;
   }
 
   /** Gibt es Kerne? */

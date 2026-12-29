@@ -2,18 +2,20 @@
 // Bild in hud/relic.ts). Vier Dinge formen sie, und jedes hat seine eigene Quelle:
 //
 //   Kills    lassen sie wachsen, in drei Stufen: Mit jeder bekommt sie eine Mündung mehr, und aus jeder fliegt etwas (SIDE). Danach
-//            erwacht sie (Stufe IV) – sobald ein Kern in ihr steckt: In jedem schläft ein Tier (BEAST), ohne Kern keins
+//            erwacht sie (Stufe IV) – sobald ein Kern in ihr steckt: In jedem schläft ein Tier (BEAST), ohne Kern keins. Auf dem Weg
+//            dorthin geht an der Rosette ein Blatt nach dem anderen an, und jedes bringt ein wenig: Tempo, Schaden, Ladezeit (LEAVES)
 //   Kerne    vom Altar geben ihr einen anderen Kopf (Schuss: CAST unten). Einer bleibt drin, bis man ihn tauscht; derselbe noch
-//            einmal macht ihn stärker
+//            einmal macht ihn stärker, und wer behält, was er hat, dem schleift der Altar das Relikt: mehr Tempo (HONE)
 //   Segen    bauen sie aus: Der passende vollendet den Kern (MASTER), der Zwilling legt eine zweite in die linke Hand
-//   Rausch   lässt sie nur glühen und schneller schießen und laden – er ändert nichts an ihrer Form
+//   Rausch   lässt sie glühen und bis zu zweieinhalbmal so schnell schießen – er ändert nichts an ihrer Form. Kalt ist sie schwer und
+//            langsam, und kalt wird sie auch, wenn der Kampf stillsteht (Rules.wanes)
 //
 // Begrenzt ist sie durch ihr Magazin und den Vorrat: Ampullen fallen von dem, was sie erlegt, und nach jeder Welle bringt der Altar
 // welche. Ist alles leer, sammelt sie sich selbst ein halbes Magazin – das dauert, aber man steht nie mit leeren Händen da.
 //
 // Wie stark sie ist, richtet sich nach den Wellen, und die sind für das alte Arsenal gemacht (?waffen=alt): kalt 3,6 Schaden in
-// der Sekunde, im vollen Rausch um die 15. Ein Ghul (3 Leben) fällt ohne Kern nie auf einen Schuss, sonst merkte man von Kern
-// und Stufe nichts.
+// der Sekunde, im vollen Rausch um die 17. Sie fängt darunter an (2,4) und kommt am Ende ebenso weit: Dazwischen liegt, was man sich
+// erspielt. Ein Ghul (3 Leben) fällt ohne Kern nie auf einen Schuss, sonst merkte man von Kern und Stufe nichts.
 //
 // Von außen: die Regeln rufen update, falls und present, Game open und take, die Wahl am Altar choose.
 import { fasst, type Gestalt, hoechste, type Stufe } from '../../art/waffen/relikt';
@@ -72,7 +74,7 @@ export const strength = (level: number): string => (level > 1 ? ' ' + '+'.repeat
 
 type Kern = RelicCore | 'leer';
 interface Cast {
-  /** Pause zwischen zwei Schüssen (s) und Schaden – und dasselbe, wenn der Kern vollendet ist */
+  /** Pause zwischen zwei Schüssen (s), wenn sie kalt und noch kein Blatt an ist, und Schaden – und dasselbe, wenn der Kern vollendet ist */
   pace: number;
   dmg: number;
   masterPace: number;
@@ -81,44 +83,66 @@ interface Cast {
   kick: number;
 }
 const CAST: Record<Kern, Cast> = {
-  leer: { pace: 0.36, dmg: 1.5, masterPace: 0.36, masterDmg: 1.5, kick: 1 },
+  leer: { pace: 0.63, dmg: 1.5, masterPace: 0.63, masterDmg: 1.5, kick: 1 },
   // (Dauerstrahl und Flammenwerfer schießen nicht mehr, sie laufen: Das hier ist ein Tick)
-  arc: { pace: 0.42, dmg: 1.5, masterPace: 0.09, masterDmg: 0.44, kick: 0.9 },
-  blast: { pace: 0.8, dmg: 1.2, masterPace: 0.95, masterDmg: 1.6, kick: 2 },
-  plasma: { pace: 0.15, dmg: 0.86, masterPace: 0.11, masterDmg: 0.84, kick: 0.45 },
-  saw: { pace: 0.68, dmg: 1.9, masterPace: 0.6, masterDmg: 2.1, kick: 1.5 },
-  burn: { pace: 0.5, dmg: 1.3, masterPace: 0.08, masterDmg: 0.24, kick: 1.1 },
+  arc: { pace: 0.74, dmg: 1.5, masterPace: 0.158, masterDmg: 0.44, kick: 0.9 },
+  blast: { pace: 1.4, dmg: 1.2, masterPace: 1.66, masterDmg: 1.6, kick: 2 },
+  plasma: { pace: 0.262, dmg: 0.86, masterPace: 0.192, masterDmg: 0.84, kick: 0.45 },
+  saw: { pace: 1.19, dmg: 1.9, masterPace: 1.05, masterDmg: 2.1, kick: 1.5 },
+  burn: { pace: 0.88, dmg: 1.3, masterPace: 0.14, masterDmg: 0.24, kick: 1.1 },
   // (wie schnell es hämmert, hängt an der Stufe: lead.ts)
-  lead: { pace: 0.108, dmg: 0.6, masterPace: 0.108, masterDmg: 0.6, kick: 0.34 },
+  lead: { pace: 0.19, dmg: 0.6, masterPace: 0.19, masterDmg: 0.6, kick: 0.34 },
 };
-/** So lange (s) reicht im Dauerfeuer eine Ampulle */
-const STREAM = 0.3;
+/** So viele Ticks reicht im Dauerfeuer eine Ampulle */
+const STREAM = 5;
 /**
  * Aus so vielen Mündungen schießt sie wie sie Stufen hat: in welche Richtungen (Bogenmaß neben dem Fadenkreuz) und mit wie viel vom
  * Schaden jedes Geschoss. Auf einen allein wird sie so nur mäßig stärker, auf eine Gruppe deutlich. (Blitz und Feuer verteilen
  * sich selbst: lightning, flame. Das Blei schießt aus seinen Mündungen reihum, dafür schneller: lead.ts.)
  * Erwacht schießt sie wie auf der dritten Stufe, nur meist etwas schwächer (AWAKE), denn dazu kommt das Tier. (Die Blätter des Wolfs prallen
- * nicht mehr ab, sie kehren um: Dafür schneiden sie tiefer.)
+ * nicht mehr ab, sie kehren um und schneiden zweimal.)
  */
 const SIDE: Record<'blast' | 'plasma' | 'saw', { fan: readonly (readonly number[])[]; dmg: readonly number[] }> = {
   blast: { fan: [[0], [-0.03, 0.03], [-0.12, 0, 0.12]], dmg: [1, 0.72, 0.6] },
-  plasma: { fan: [[0], [-0.018, 0.018], [-0.07, 0, 0.07], [-0.09, -0.02, 0.02, 0.09]], dmg: [1, 0.64, 0.56, 0.5] },
+  plasma: { fan: [[0], [-0.018, 0.018], [-0.07, 0, 0.07], [-0.09, -0.02, 0.02, 0.09]], dmg: [1, 0.6, 0.46, 0.42] },
   saw: { fan: [[0], [-0.05, 0.05], [-0.12, 0, 0.12]], dmg: [1, 0.7, 0.6] },
 };
-const AWAKE = { blast: 0.96, plasma: 0.8, saw: 1.12, burn: 0.88 } as const;
+const AWAKE = { blast: 0.96, plasma: 0.88, saw: 0.93, burn: 0.88 } as const;
 /** Was das Tier macht, gemessen am Schaden eines Schusses (ohne den Anteil je Mündung): ein Tritt des Widders, ein Biss der Schlange, die Glut je Tick */
 const RAM = 1.05,
   BITE = 1.7,
   PYRE = 0.16;
 /** So viel mehr Schaden macht jede Stufe (ohne Kern, und Blitz und Feuer), jede Verstärkung des Kerns, das schwere Kaliber (das dafür bremst) */
-const GROWN = [1, 1.22, 1.42] as const,
+const GROWN = [1, 1.16, 1.28] as const,
   GROWN_SELF = [1, 1.12, 1.26, 1.22] as const,
   BOOST = 0.18,
   HEAVY = 1.35,
   HEAVY_PACE = 1.12;
-/** Zwei schießen abwechselnd: zusammen so viel öfter als eine – aber nie schneller als so (s), sonst klingt es wie eine MG (die eine ist, darf es) */
-const TWO = 0.76,
-  TWO_LEAST = 0.24;
+/** Zwei schießen abwechselnd: zusammen so viel öfter als eine */
+const TWO = 0.76;
+/**
+ * Schneller als so (s) schießt sie nie, und zu zweit erst recht nicht, sonst klingt es wie eine MG (die eine ist, darf es: so schnell, wie es
+ * Bilder gibt). Was sie darüber hinaus schaffte, geht nicht verloren: Dafür schlägt jeder Schuss härter ein.
+ */
+const LEAST: Record<Kern, number> = { leer: 0.2, arc: 0.2, blast: 0.2, plasma: 0.07, saw: 0.2, burn: 0.2, lead: 0.034 },
+  LEAST_TWO = 0.24,
+  LEAST_STREAM = 0.034;
+/** Mehr macht ein Schuss ohne Kern nie: Ein Ghul hat 3 Leben und braucht zwei */
+const LIGHT = 2.9;
+/**
+ * Was die acht Blätter der Rosette bringen, eines nach dem anderen, auf jeder Stufe wieder: Tempo, Schaden, Ladezeit. Mit allen 24 sind
+ * es 30 % Tempo, 16 % Schaden, und sie lädt um 35 % schneller.
+ */
+type Boon = 'pace' | 'dmg' | 'load';
+const LEAVES: readonly Boon[] = ['pace', 'load', 'pace', 'dmg', 'pace', 'load', 'pace', 'dmg'];
+const LEAF: Record<Boon, { more: number; says: string }> = {
+  pace: { more: 0.025, says: 'DEIN RELIKT WIRD SCHNELLER' },
+  dmg: { more: 0.027, says: 'DEIN RELIKT WIRD STÄRKER' },
+  load: { more: 0.058, says: 'DEIN RELIKT LÄDT SCHNELLER' },
+};
+/** Der Schliff: Wer am Altar behält, was er hat, bekommt so viel mehr Tempo, höchstens so oft */
+export const HONE = 0.08,
+  HONE_MAX = 3;
 /** Die Orgelpfeifen der Stufen II und III: in diesen Winkeln fliegen die kleinen Geschosse neben dem Schuss */
 const PIPES: readonly (readonly number[])[] = [[], [-0.1, 0.1], [-0.3, -0.2, -0.1, 0.1, 0.2, 0.3]];
 /** Kugelblitz: so viel vom Schaden eines Schusses macht er mit jedem Zucken */
@@ -152,8 +176,9 @@ const TURN = 0.6,
   /** ... und das Wachsen: Das soll man sehen. Solange hält eine Druckwelle ihm die Brut vom Leib. */
   TURN_GROW = 1.15,
   TURN_READY = 0.16;
-/** Der Rausch: so viel schneller schießt und lädt sie */
-const paceAt = (level: number): number => (level >= 6 ? 1.36 : level >= 4 ? 1.22 : level >= 2 ? 1.1 : 1);
+/** Der volle Rausch: so viel schneller schießt und lädt sie. Dazwischen steigt es mit jedem Kill, nicht erst mit der nächsten Stufe */
+const HOT = 1.5,
+  HOT_LOAD = 0.36;
 
 /** Eine Waffe in der Hand */
 export interface Piece {
@@ -167,7 +192,7 @@ export interface Piece {
   /** 0..1: so weit ist sie mit dem Laden (−1: sie lädt nicht) – und lädt sie sich selbst, weil nichts mehr da ist? */
   load: number;
   poor: boolean;
-  /** im Dauerfeuer: so lange (s) brennt die Ampulle schon */
+  /** im Dauerfeuer: so viele Ticks brennt die Ampulle schon */
   burnt: number;
 }
 
@@ -178,6 +203,8 @@ export class Relic {
   private grown = 0;
   /** 1..3: so oft hat derselbe Kern sie schon verstärkt */
   boost = 1;
+  /** 0..HONE_MAX: so oft hat der Altar sie geschliffen */
+  honed = 0;
   pieces: Piece[] = [];
   /** Wie sie gerade aussieht (je Hand eine), wie sie vorher aussah, und so viel (s) ist von der Verwandlung noch übrig */
   forms: Gestalt[] = [];
@@ -290,6 +317,21 @@ export class Relic {
     return this.wuchs >= this.top ? 1 : this.grown / GROW[this.wuchs - 1];
   }
 
+  /** 0..24: so viele Blätter sind an ihr schon angegangen (ohne Kern kommt sie über die dritte Stufe nicht hinaus) */
+  get leaves(): number {
+    return Math.min(8 * (this.top - 1), 8 * (this.wuchs - 1) + (this.wuchs < 4 ? Math.floor((8 * this.grown) / GROW[this.wuchs - 1]) : 0));
+  }
+
+  /** So viel machen sie zusammen aus (1: noch nichts) */
+  private gain(what: Boon): number {
+    const { leaves } = this;
+    let n = 0;
+    LEAVES.forEach((b, i) => {
+      if (b === what) n += Math.floor(leaves / 8) + (i < leaves % 8 ? 1 : 0);
+    });
+    return 1 + LEAF[what].more * n;
+  }
+
   /** So viele Schuss passen in eine */
   get size(): number {
     return fasst(this.kern, this.stufe, this.dual);
@@ -345,7 +387,7 @@ export class Relic {
       else if (w.ammo <= 0 && w.since > 0.16) this.reload(w);
     }
     if (load) this.reload([...this.pieces].filter((w) => w.load < 0).sort((a, b) => a.ammo - b.ammo)[0]);
-    const { pace } = this;
+    const { pace } = this.beat;
     this.cool -= dt;
     this.lead.update(dt, this.kern === 'lead' && fire && this.turn <= TURN_READY && this.ready() !== null, this.stufe);
     if (!fire || this.turn > TURN_READY) {
@@ -387,14 +429,17 @@ export class Relic {
     return null;
   }
 
-  /** Pause bis zum nächsten Schuss (s) */
-  private get pace(): number {
+  /** Pause bis zum nächsten Schuss (s) – und so viel mehr Schaden macht er, weil sie noch schneller könnte, aber nicht darf (LEAST) */
+  get beat(): { pace: number; more: number } {
     const c = CAST[this.kern];
-    const { level, perks } = this.g;
-    const stream = this.stream;
+    const { heat, perks } = this.g;
+    const { stream } = this;
     const lead = this.kern === 'lead';
-    const p = ((lead ? this.lead.pace(this.stufe) : this.master ? c.masterPace : c.pace) * (perks.heavy && !stream ? HEAVY_PACE : 1)) / paceAt(level);
-    return this.dual && !stream && this.pieces.every((w) => w.load < 0) ? Math.max(lead ? 0 : TWO_LEAST, p * TWO) : p;
+    const both = this.dual && !stream && this.pieces.every((w) => w.load < 0);
+    const cold = lead ? this.lead.pace(this.stufe) : this.master ? c.masterPace : c.pace;
+    const could = (cold * (perks.heavy && !stream ? HEAVY_PACE : 1) * (both ? TWO : 1)) / ((1 + HOT * heat) * this.gain('pace') * (1 + HONE * this.honed));
+    const pace = Math.max(could, stream ? LEAST_STREAM : this.dual && !lead ? LEAST_TWO : LEAST[this.kern]);
+    return { pace, more: pace / could };
   }
 
   /** Läuft sie, statt zu schießen? */
@@ -420,7 +465,7 @@ export class Relic {
   private fill(w: Piece, dt: number): void {
     const time = (this.dual ? LOAD_TWO : LOAD[this.stufe - 1]) * (w.poor ? LOAD_POOR : 1);
     const p = w.load;
-    w.load += (dt * paceAt(this.g.level)) / time;
+    w.load += (dt * (1 + HOT_LOAD * this.g.heat) * this.gain('load')) / time;
     if (p < LOAD_IN && w.load >= LOAD_IN) this.clack(1);
     if (p < LOAD_LOCK && w.load >= LOAD_LOCK) this.clack(2);
     if (w.load < 1) return;
@@ -517,7 +562,10 @@ export class Relic {
       const leaves = Math.floor(this.growth * 8);
       this.grown += (type === 'lord' ? 12 : type === 'brute' || type === 'flayer' || type === 'maw' ? 3 : def.minor ? 0.5 : 1) * (mark ? 2 : 1);
       if (this.grown >= GROW[this.wuchs - 1]) this.grow();
-      else if (Math.floor(this.growth * 8) > leaves) this.leaf = 0;
+      else if (Math.floor(this.growth * 8) > leaves) {
+        this.leaf = 0;
+        this.g.notes.tick(LEAF[LEAVES[leaves]].says, this.color);
+      }
     }
     // (Grabräuber und die Stufe der Schwierigkeit zählen auch hier; ist der Vorrat voll, bleibt liegen, was schon liegt)
     this.purse = Math.min(VIAL_HP * 1.2, this.purse + clamp(def.hp, 1, 20) * (0.7 + 0.3 * this.g.rules.loot.odds));
@@ -590,7 +638,7 @@ export class Relic {
     for (const p of there) p.ttl = 0;
   }
 
-  /** Er nimmt den i-ten – oder behält, was er hat: Dann füllt der Altar den Vorrat ganz */
+  /** Er nimmt den i-ten – oder behält, was er hat: Dann schleift der Altar das Relikt und füllt den Vorrat ganz */
   choose(i: number): void {
     const { g } = this;
     const kind = this.offer?.[i];
@@ -600,6 +648,10 @@ export class Relic {
     else {
       this.take(RESERVE_MAX);
       for (const w of this.pieces) if (w.load < 0) w.ammo = this.size;
+      if (this.honed < HONE_MAX) {
+        this.honed++;
+        g.notes.tick('GESCHLIFFEN: +' + Math.round(HONE * 100) + '% TEMPO', this.color, 2.6);
+      }
       g.notes.tick('ALLE MAGAZINE VOLL', this.color);
     }
     // die Wahl soll nicht mit einem Treffer enden
@@ -646,6 +698,7 @@ export class Relic {
   private shoot(w: Piece): void {
     const { g, kern, master, stream, level: lv, stufe: n } = this;
     const c = CAST[kern];
+    const { more } = this.beat;
     const first = w.since > 0.2;
     if (this.dual) this.turnOf = (this.pieces.indexOf(w) + 1) % 2;
     w.since = 0;
@@ -653,19 +706,18 @@ export class Relic {
     this.log.shots++;
     w.kick = stream ? Math.max(w.kick, 0.35) : c.kick;
     if (stream) {
-      w.burnt += this.pace;
-      if (w.burnt >= STREAM) {
-        w.burnt -= STREAM;
+      if (++w.burnt >= STREAM) {
+        w.burnt = 0;
         w.ammo--;
       }
     } else w.ammo--;
 
     const muzzle: V3 = [w.side * 0.17, w.side ? -0.13 : -0.1, 0.5];
-    const base = (master ? c.masterDmg : c.dmg) * (1 + BOOST * Math.max(0, lv - 1)) * (g.perks.heavy ? HEAVY : 1);
+    const base = (master ? c.masterDmg : c.dmg) * more * this.gain('dmg') * (1 + BOOST * Math.max(0, lv - 1)) * (g.perks.heavy ? HEAVY : 1);
     const a = g.yaw + (Math.random() - 0.5) * 0.02;
     const col = this.color;
     if (kern === 'leer') {
-      const dmg = base * GROWN[n - 1];
+      const dmg = Math.min(LIGHT, base * GROWN[n - 1]);
       const hit = g.gun.ray(a, col, null, muzzle, n > 2, dmg);
       // (wen der Schuss selbst trifft, den lassen die kleinen aus: So bleibt er für einen allein, was er ist, und räumt daneben auf)
       g.gun.spare = hit;
