@@ -1142,44 +1142,42 @@ function lache(kind: number): Pix {
   return p;
 }
 
-export function galgenSprites(): Record<string, Pix> {
-  const s: Record<string, Pix> = {
-    tg_stumpf: stumpf(),
-    tg_schilf: schilf(),
-    tg_laub: laubfleck(),
-    tg_galgen: galgen(),
-    tg_rad: radpfahl(),
-    tg_karren: karren(),
-    tg_leine: leine(),
-    tg_fenster: fensterleiche(),
-    tg_haut: hautrahmen(),
-    tg_kopfuhr: kopfuhr(),
-    tg_pult: pult(),
-    tg_rippen: riesenrippen(),
+/** Legt die Bilder in `s` und hält nach jedem an (wie totenuhrSprites) */
+export function* galgenSprites(s: Record<string, Pix>): Generator<Pix> {
+  yield (s.tg_stumpf = stumpf());
+  yield (s.tg_schilf = schilf());
+  yield (s.tg_laub = laubfleck());
+  yield (s.tg_galgen = galgen());
+  yield (s.tg_rad = radpfahl());
+  yield (s.tg_karren = karren());
+  yield (s.tg_leine = leine());
+  yield (s.tg_fenster = fensterleiche());
+  yield (s.tg_haut = hautrahmen());
+  yield (s.tg_kopfuhr = kopfuhr());
+  yield (s.tg_pult = pult());
+  yield (s.tg_rippen = riesenrippen());
+  const set = function* (name: string, n: number, fn: (k: number) => Pix): Generator<Pix> {
+    for (let k = 0; k < n; k++) yield (s[name + k] = fn(k));
   };
-  const set = (name: string, n: number, fn: (k: number) => Pix): void => {
-    for (let k = 0; k < n; k++) s[name + k] = fn(k);
-  };
-  set('tg_baum', 2, baum);
-  set('tg_gras', 2, gras);
-  set('tg_blume', 3, nachtschatten);
-  set('tg_dorn', 2, dornen);
-  set('tg_treibt', 2, treibt);
-  set('tg_treiblicht', 3, treiblicht);
-  set('tg_irrlicht', 3, irrlicht);
-  set('tg_pfahl', 2, gepfaehlt);
-  set('tg_haufen', 2, haufen);
-  set('tg_kaefig', 2, kaefig);
-  set('tg_haken', 3, haken);
-  set('tg_ampel', 3, ampel);
-  set('tg_kerzen', 3, kerzen);
-  set('tg_leuchter', 3, rippenleuchter);
-  set('tg_giebel', 2, giebel);
-  set('tg_muskel', 2, muskelmann);
-  set('tg_sarg', 2, sarguhr);
-  set('tg_sand', 2, versunken);
-  set('tg_blut', 3, lache);
-  for (const n of [1, 2, 3]) s['tg_kette' + n] = kettenstueck(n);
-  for (const k of [0, 1]) for (let f = 0; f < 3; f++) s[`tg_kopf${k}_${f}`] = spiess(k, f);
-  return s;
+  yield* set('tg_baum', 2, baum);
+  yield* set('tg_gras', 2, gras);
+  yield* set('tg_blume', 3, nachtschatten);
+  yield* set('tg_dorn', 2, dornen);
+  yield* set('tg_treibt', 2, treibt);
+  yield* set('tg_treiblicht', 3, treiblicht);
+  yield* set('tg_irrlicht', 3, irrlicht);
+  yield* set('tg_pfahl', 2, gepfaehlt);
+  yield* set('tg_haufen', 2, haufen);
+  yield* set('tg_kaefig', 2, kaefig);
+  yield* set('tg_haken', 3, haken);
+  yield* set('tg_ampel', 3, ampel);
+  yield* set('tg_kerzen', 3, kerzen);
+  yield* set('tg_leuchter', 3, rippenleuchter);
+  yield* set('tg_giebel', 2, giebel);
+  yield* set('tg_muskel', 2, muskelmann);
+  yield* set('tg_sarg', 2, sarguhr);
+  yield* set('tg_sand', 2, versunken);
+  yield* set('tg_blut', 3, lache);
+  for (const n of [1, 2, 3]) yield (s['tg_kette' + n] = kettenstueck(n));
+  for (const k of [0, 1]) for (let f = 0; f < 3; f++) yield (s[`tg_kopf${k}_${f}`] = spiess(k, f));
 }

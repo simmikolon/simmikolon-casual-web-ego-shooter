@@ -549,9 +549,17 @@ function build(): { map: string[]; cells: Record<string, CellType> } {
 }
 const { map, cells } = build();
 
-/** Die Bilder der Kulisse: gezeichnet beim ersten Betreten */
-let pics: Record<string, Pix> | null = null;
-const scenery = (): Record<string, Pix> => (pics ??= { ...totenuhrSprites(), ...galgenSprites() });
+/** Die Bilder der Kulisse: eines nach dem anderen, solange der Titel steht – was dann noch fehlt, beim Betreten */
+const pics: Record<string, Pix> = {};
+const rest = (function* () {
+  yield* totenuhrSprites(pics);
+  yield* galgenSprites(pics);
+})();
+const sketch = (): boolean => !rest.next().done;
+const scenery = (): Record<string, Pix> => {
+  while (sketch());
+  return pics;
+};
 
 export const TOTENUHR: ArenaDef = {
   id: 'totenuhr',
@@ -618,6 +626,7 @@ export const TOTENUHR: ArenaDef = {
   fixed,
   props,
   scenery,
+  sketch,
   strings: () => ROPES,
   ravens: RAVENS,
   watch: WATCH,

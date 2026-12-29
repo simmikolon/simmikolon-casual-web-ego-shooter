@@ -1075,60 +1075,59 @@ function blatt(k: number): Pix {
   return p;
 }
 
-export function totenuhrSprites(): Record<string, Pix> {
-  const s: Record<string, Pix> = {};
+/** Legt die Bilder in `s` und hält nach jedem an: so lässt sich die Arbeit verteilen (totenuhr.ts in arenas/, sketch) */
+export function* totenuhrSprites(s: Record<string, Pix>): Generator<Pix> {
   // (das Zifferblatt in zwei Hälften: am Stück wäre es höher als alles, was im Atlas noch frei ist)
   const uhr = dial();
-  s.tu_blatt0 = cut(uhr, 0, 0, DIAL.r * 2, DIAL.r);
-  s.tu_blatt1 = cut(uhr, 0, DIAL.r, DIAL.r * 2, DIAL.r);
-  s.tu_iris = iris();
-  s.tu_lid = lid();
-  s.tu_zeiger0 = hand('hour');
-  s.tu_zeiger1 = hand('minute');
-  s.tu_tod = tod();
-  s.tu_todhand0 = todhand();
-  s.tu_todhand1 = gewendet(s.tu_todhand0);
-  s.tu_rad0 = quarter(80, 9, 2, BRONZE, GOLD, 3);
-  s.tu_rad1 = quarter(52, 6, 2, EISEN, BRONZE, 4);
-  s.tu_rad2 = quarter(30, 4, 1, GOLD, EISEN, 5);
-  s.tu_radleib = radleib();
-  s.tu_seil = seil();
-  s.tu_schlinge = schlinge();
-  s.tu_auge = auge();
-  s.tu_stange = stange();
-  for (let k = 0; k < 5; k++) s['tu_trabant' + k] = trabant(k);
-  s.tu_beil = beil();
-  s.tu_beil_s = beilSchmal();
-  s.tu_wirbel = wirbelsaeule();
-  s.tu_chronos = chronos();
-  s.tu_nacht = nacht();
-  s.tu_fiale = fiale();
-  s.tu_glocke0 = glocke();
-  s.tu_glocke1 = sturzglocke();
-  s.tu_ofen = ofen();
-  s.tu_fernrohr = fernrohr();
-  s.tu_globus = globus();
-  s.tu_sanduhr = sanduhr();
+  yield (s.tu_blatt0 = cut(uhr, 0, 0, DIAL.r * 2, DIAL.r));
+  yield (s.tu_blatt1 = cut(uhr, 0, DIAL.r, DIAL.r * 2, DIAL.r));
+  yield (s.tu_iris = iris());
+  yield (s.tu_lid = lid());
+  yield (s.tu_zeiger0 = hand('hour'));
+  yield (s.tu_zeiger1 = hand('minute'));
+  yield (s.tu_tod = tod());
+  yield (s.tu_todhand0 = todhand());
+  yield (s.tu_todhand1 = gewendet(s.tu_todhand0));
+  yield (s.tu_rad0 = quarter(80, 9, 2, BRONZE, GOLD, 3));
+  yield (s.tu_rad1 = quarter(52, 6, 2, EISEN, BRONZE, 4));
+  yield (s.tu_rad2 = quarter(30, 4, 1, GOLD, EISEN, 5));
+  yield (s.tu_radleib = radleib());
+  yield (s.tu_seil = seil());
+  yield (s.tu_schlinge = schlinge());
+  yield (s.tu_auge = auge());
+  yield (s.tu_stange = stange());
+  for (let k = 0; k < 5; k++) yield (s['tu_trabant' + k] = trabant(k));
+  yield (s.tu_beil = beil());
+  yield (s.tu_beil_s = beilSchmal());
+  yield (s.tu_wirbel = wirbelsaeule());
+  yield (s.tu_chronos = chronos());
+  yield (s.tu_nacht = nacht());
+  yield (s.tu_fiale = fiale());
+  yield (s.tu_glocke0 = glocke());
+  yield (s.tu_glocke1 = sturzglocke());
+  yield (s.tu_ofen = ofen());
+  yield (s.tu_fernrohr = fernrohr());
+  yield (s.tu_globus = globus());
+  yield (s.tu_sanduhr = sanduhr());
   // die Gehängten am Turm: für jede Welle einer
   const haengt = [
     leib({ ...HAENGT, seed: 3901, cloth: LUMPEN[0], hair: LUMPEN[1], wounds: [[17, 27, 3]] }),
     leib({ ...HAENGT, seed: 3902, sack: true, wear: 'hemd', cloth: LUMPEN[2], lost: ['beinR'] }),
     leib({ ...HAENGT, seed: 3903, wear: 'kleid', cloth: LUMPEN[2], hair: LUMPEN[1], mane: 13 }),
   ];
-  haengt.forEach((b, k) => {
+  for (const [k, b] of haengt.entries()) {
     b.outline(RAND);
-    s['tu_gehaengt' + k] = b;
-  });
+    yield (s['tu_gehaengt' + k] = b);
+  }
   for (let k = 0; k < 3; k++) {
-    s['tu_fahne' + k] = fahne(k);
-    s['tu_korb' + k] = feuerkorb(k);
-    s['tu_laeuter' + k] = laeuter(k);
-    s['tu_sphaere' + k] = sphaere(k);
-    s['tu_riesel' + k] = riesel(k);
+    yield (s['tu_fahne' + k] = fahne(k));
+    yield (s['tu_korb' + k] = feuerkorb(k));
+    yield (s['tu_laeuter' + k] = laeuter(k));
+    yield (s['tu_sphaere' + k] = sphaere(k));
+    yield (s['tu_riesel' + k] = riesel(k));
   }
   for (let k = 0; k < 4; k++) {
-    s['tu_zeichen' + k] = badge(k);
-    s['tu_laub' + k] = blatt(k);
+    yield (s['tu_zeichen' + k] = badge(k));
+    yield (s['tu_laub' + k] = blatt(k));
   }
-  return s;
 }

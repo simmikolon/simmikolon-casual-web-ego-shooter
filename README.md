@@ -2612,7 +2612,7 @@ fragt alles andere nur noch `rules.altar`; dort liegt gerade der Kristall. Den W
 folgen, daran hängen die Frist und die Totenlichter am Boden. Der Mond ist hier eine Scheibe am Himmel (`Theme.sky.disc`), und `dark` sagt, wie
 weit sie bedeckt ist. Wie lange welches Wetter herrscht, steht als Tabelle in `autumn.ts`: eine Zeile je Stunde. Was die Glut ist und wie ihr Saum
 aussieht, darf eine Arena selbst bestimmen (`melt`) – hier ist sie Gold –, und die Bilder ihrer Kulisse werden mit `scenery` erst gezeichnet, wenn man
-sie betritt.
+sie betritt – oder schon im Titel, eines je Bild, sobald man sie selbst oder eine Nachbarin gewählt hat (`sketch`).
 
 Das Unwetter schaltet eine Arena mit `storm: true` ein. Wo es regnet und
 einschlägt, muss niemand eintragen: die Arena merkt sich jede begehbare Zelle

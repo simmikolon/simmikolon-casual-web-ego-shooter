@@ -420,6 +420,8 @@ export interface ArenaDef {
   props?: (a: Arena) => PropDef[];
   /** Bilder, die nur hier vorkommen: sie werden erst gezeichnet, wenn man die Arena betritt (Renderer.setScenery) */
   scenery?: () => Record<string, Pix>;
+  /** ... oder schon vorher, eines je Aufruf: das tut der Titel, wenn sie als nächste dran sein könnte (hud/arena.ts). false: es sind alle da */
+  sketch?: () => boolean;
   strings?: (a: Arena) => StringDef[];
   beacon?: BeaconDef;
   /** Getier und das, was unter dem Eis schwimmt */

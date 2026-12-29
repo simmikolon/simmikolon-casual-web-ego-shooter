@@ -73,6 +73,8 @@ export const ARENA_FACE: Face = {
   ],
   motto: 'ÜBERLEBE. BIS ZUM LETZTEN FÜRSTEN.',
   plate: false,
+  // (die Kulisse der Nachbarn: So stockt nichts, wenn man weiterblättert)
+  prepare: ({ sel }) => ARENAS.some((a, i) => Math.abs(i - sel) < 2 && a.sketch?.()),
   tips: (ui) => [
     ...(ARENAS[ui.sel]?.relic ? RELIC_TIPS(ui) : OLD_TIPS(ui)),
     ['KILLS FÜLLEN DIE SEELENSCHALE: SEGEN AM ALTAR', SOUL],
