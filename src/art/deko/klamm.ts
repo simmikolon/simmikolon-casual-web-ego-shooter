@@ -4,7 +4,7 @@ import { emi, hex, Pix, ramp, type Col } from '../../gfx/pix';
 import { mulberry32 } from '../../core/util';
 import { BONE, WOOD } from '../tiles/common';
 import { Gebein } from './gebein';
-import { astloch, geaest, seeblatt, seebluete, wedel } from './gewaechs';
+import { geaest, seeblatt, seebluete, wedel } from './gewaechs';
 import { gown } from './kloster';
 import { add, Bildwerk, cloud, folds, leaf, mix, plate, rot, stalk, stone, sub, tafel, TAU, turn, type Deko, type Skin, type V3 } from './werkzeug';
 
@@ -33,8 +33,7 @@ function baum(seed: number, lean: number): Pix {
   const W = 154,
     H = 210;
   const p = new Bildwerk();
-  geaest(p, { seed, R: BARK, moss: MOSS, wide: 74, high: 204, trunk: 62, r: 10.4, lean, gnarl: 1, fork: 2, root: 0.94 });
-  astloch(p, [lean * 40 - 1, 40, 10.4], 4.4, BARK, VOID);
+  geaest(p, { seed, R: BARK, moss: MOSS, wide: 74, high: 204, trunk: 62, r: 10.4, lean, gnarl: 1, fork: 2, root: 0.94, hole: { y: 40, r: 4.4, dark: VOID } });
   return plate(p, W, H, { ay: H - 2 });
 }
 

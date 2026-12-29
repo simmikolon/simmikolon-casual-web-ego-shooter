@@ -102,6 +102,8 @@ function koenig(kind: number): Pix {
   const robe = folds(5, 2 + kind, 0.12, S);
   // ---- Rückenlehne in drei Stufen, darauf ein Band aus Flammen; die Kanten sind bestoßen
   const wall: Skin = (t, w, up) => {
+    // die Lehne steht im Schatten: davor hebt sich der König ab
+    t.l -= 0.2;
     if (t.nz > 0.5 && w[1] < 196) {
       const x = Math.abs(w[0]);
       if (x > 54 && x < 68) t.l += Math.floor(x - 54) % 5 < 1 ? -0.2 : Math.floor(x - 54) % 5 === 1 ? 0.1 : 0;
@@ -274,7 +276,7 @@ function thron(): Pix {
   const glas: Skin = (t, w, up) => {
     const n = cloud(w[0] / 9 + w[1] / 21, w[1] / 13, w[2] / 9, 91);
     const e = Math.abs(((n * 5) % 1) - 0.5);
-    if (e < 0.07) t.l += 0.3;
+    if (e < 0.045) t.l += 0.18;
     else if (e > 0.42) t.l -= 0.1;
     if (up < -0.4) {
       t.ramp = KING_WARM;

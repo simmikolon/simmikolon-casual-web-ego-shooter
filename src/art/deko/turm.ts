@@ -119,17 +119,17 @@ function kentia(seed: number): Pix {
   const W = 112,
     H = 160;
   const o = new Pix(W, H);
-  const fronds: [number, number, number][] = [[-2.72, 56, 0.4], [-0.42, 58, 0.4], [-2.98, 50, 0.6], [-0.16, 50, 0.6], [-2.36, 60, 1.2], [-0.8, 60, 1.2], [-1.98, 56, 1.9], [-1.18, 56, 1.9], [-1.66, 50, 2.4], [-1.42, 47, 2.6]];
+  const fronds: [number, number, number][] = [[-3.02, 48, 0.6], [-0.12, 50, 0.6], [-2.66, 60, 0.9], [-0.5, 62, 0.9], [-2.3, 66, 1.7], [-0.86, 66, 1.7], [-1.94, 60, 2.4], [-1.24, 58, 2.5]];
   const rng = mulberry32(seed);
   const fan = (from: number, to: number): void => {
-    for (const [a, L, k] of fronds.slice(from, to)) schleier(o, PALM[0], (q) => wedel(q, 56, 52, a + (rng() - 0.5) * 0.08, L, Math.cos(a) * 1.7 + Math.sign(Math.cos(a)) * 0.45, { n: 15, leaf: 17, w: 1.15, R: PALM, k, fold: 0.8, bare: 0.16, hang: 0.5 }));
+    for (const [a, L, k] of fronds.slice(from, to)) schleier(o, PALM[0], (q) => wedel(q, 56, 52, a + (rng() - 0.5) * 0.08, L, Math.cos(a) * 1.3 + Math.sign(Math.cos(a)) * 1.05, { n: 13, leaf: 15, w: 1.2, R: PALM, k, fold: 0.72, bare: 0.2, hang: 0.7 }));
   };
   fan(0, 4);
   const p = new Bildwerk();
   p.path([[2, -1, 0], [1.4, 30, 0], [-1, 70, 0], [0, 104, 0]], (t) => 6.4 - 2.6 * t + (t < 0.06 ? 2 : 0), BARK, ringel(seed, 6.6), { group: 1, step: 8 });
   p.path([[0, 100, 0], [0, 112, 0]], [4.6, 2.4], PALM, (t) => void (t.l += zig(t.nx * 3) * 0.12), { group: 2, step: 2 });
   o.blit(plate(p, W, H, { ax: 56 }), 0, 0);
-  fan(4, 10);
+  fan(4, 8);
   o.outline(PALM[0]);
   return o;
 }
@@ -142,8 +142,8 @@ function palme(seed: number): Pix {
   const rng = mulberry32(seed);
   const bow = (seed & 7) - 3;
   const top: [number, number] = [80 + bow, 80];
-  const list = Array.from({ length: 13 }, (_, k) => ({ a: -Math.PI * (0.03 + (k / 12) * 0.94), L: 62 + rng() * 14, teal: k % 3 === 0 && k !== 6 }));
-  // erst die seitlichen und unteren, die mittleren liegen vorn
+  const list = Array.from({ length: 12 }, (_, k) => ({ a: -Math.PI * (0.02 + (k / 11) * 0.96), L: 78 + rng() * 12, teal: k % 3 === 0 }));
+  // erst die seitlichen, die mittleren liegen vorn
   list.sort((a, b) => Math.sin(b.a) - Math.sin(a.a));
   const p = new Bildwerk();
   p.path([[-bow, -1, 0], [-bow * 1.6, 40, 0], [bow * 0.2, 96, 0], [bow, 143, 0]], (t) => 7.4 - 2.4 * t + (t < 0.07 ? 2.6 : 0), BARK, ringel(seed, 7.4), { group: 1, step: 9 });
@@ -156,7 +156,7 @@ function palme(seed: number): Pix {
   list.forEach((f, i) => {
     if (i === 5) o.blit(stem, 0, 0);
     const R = f.teal ? TEAL : LEAF;
-    schleier(o, R[0], (q) => wedel(q, top[0], top[1], f.a, f.L, Math.cos(f.a) * 1.9 + Math.sign(Math.cos(f.a)) * 0.5, { n: 19, leaf: 21, w: 1.15, R, k: 1 + (i / 12) * 1.7, fold: 0.8, bare: 0.1, hang: 0.55 }));
+    schleier(o, R[0], (q) => wedel(q, top[0], top[1], f.a, f.L, Math.cos(f.a) * 1.25 + Math.sign(Math.cos(f.a)) * 1.1, { n: 16, leaf: 19, w: 1.3, R, k: 1.2 + (i / 11) * 1.9, fold: 0.72, bare: 0.14, hang: 0.7 }));
   });
   o.outline(LEAF[0]);
   return o;
@@ -427,10 +427,10 @@ function ranken(W: number, H: number, seed: number, flower: Col[] | null, strand
       if (y % 5 === lay) nodes.push([x, y, (Math.floor(y / 5) & 1 ? 1 : -1) * (0.7 + rng() * 0.5)]);
     }
     for (const [X, Y, side] of nodes.reverse()) {
-      leaf(p, X, Y, Math.PI / 2 - side, (6.6 - (Y / L) * 2.4) * (0.85 + rng() * 0.3), 1.9, LEAF, 1.5 + lay * 1.4 + (rng() - 0.5) * 0.8, { curl: side * 0.5 });
+      leaf(p, X, Y, Math.PI / 2 - side, (6.6 - (Y / L) * 2.4) * (0.85 + rng() * 0.3), 1.9, LEAF, 3 + lay * 1.2 + (rng() - 0.5) * 1.1, { curl: side * 0.5 });
       if (flower && rng() < 0.2) blume(p, X + side * 2, Y + 1, 2.2, flower, BLOOM.gelb[3]);
     }
-    leaf(p, x, Math.min(H - 6, L), Math.PI / 2, 5, 1.5, LEAF, 2.4 + lay);
+    leaf(p, x, Math.min(H - 6, L), Math.PI / 2, 5, 1.5, LEAF, 3.4 + lay);
   }
   if (ledge) for (let x = 6; x < W - 6; x++) for (let y = 0; y < 3 + 4 * cloud(x / 4, seed, 0, 3); y++) p.set(x, y, LEAF[clamp(Math.round(3.4 - y * 0.6 + (cloud(x / 2, y / 1.6, seed) - 0.5) * 3), 0, 6)]);
   p.outline(OUT);

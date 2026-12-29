@@ -999,7 +999,10 @@ export class Renderer {
       const p = pics[name];
       let s = shelves.find((q) => q.h >= p.h && q.x + p.w + 1 <= this.atlasSize);
       if (!s) {
-        if (foot + p.h + 1 > bottom) continue;
+        if (foot + p.h + 1 > bottom) {
+          console.error(`Kulisse: für ${name} ist im Atlas kein Platz mehr`);
+          continue;
+        }
         shelves.push((s = { x: 1, y: foot, h: p.h }));
         foot += p.h + 1;
       }
@@ -1008,7 +1011,9 @@ export class Renderer {
       s.x += p.w + 1;
     }
     this.sceneryFoot = foot;
-    this.annex = new Annex(this.atlasSize, bottom, foot);
+    // eine große Kulisse (das Beinhaus: gut tausend Zeilen) soll den Gegnern nicht den Platz nehmen: dann wächst der Atlas noch einmal
+    if (!this.strip && this.atlasH - foot < this.atlasSize * 0.9) this.grow(this.atlasH + this.atlasSize / 2);
+    this.annex = new Annex(this.atlasSize, this.strip?.y ?? this.atlasH, foot);
   }
 
   /** Ein Bild der Kulisse, w Schritte breit und d entfernt: das volle, solange ein Bildpunkt davon noch auf dem Schirm Platz hat – sonst das halb so große. */

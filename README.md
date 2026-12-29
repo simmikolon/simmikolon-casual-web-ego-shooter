@@ -2273,10 +2273,10 @@ src/
                    blut.ts (reißen, klatschen, tropfen), kern.ts (was der Kern zum Schuss dazugibt)
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu die Modelle
                    der Uzis und der Sonderwaffen und Rahmen und Glas des Helm-Visiers;
-                   kloster.ts: die Kulisse des Klosterhofs (Fenster, Türme, Standbilder, Bäume, Gräber, Leuchter, Raben)
-                   krypta.ts: ... und die der Glutkrypta (Könige, Thron, Wächter, Feuerschalen, Maßwerk, Urnen, Echsen)
+                   kloster.ts: Bauteile und Gerät des Klosterhofs (Fenster, Türme, Glocken, Leuchter, Banner, Brunnen)
+                   krypta.ts: ... und der Glutkrypta (Feuerschalen, Maßwerk)
                    portal.ts: die Ansichten des goldenen Tors
-                   beinhaus.ts, rose.ts: ... und die des Beinhauses (Leuchter, Organist, Riese, Baum, Kessel; die Rose mit ihren Blättern)
+                   beinhaus.ts, rose.ts: ... und des Beinhauses (Giebel, Gurte, Schädel des Riesen; die Rose mit ihren Blättern)
                    schaedel.ts: der Schädel – ein Körper, aus jeder Richtung und in jeder Größe gezeichnet
                    relief.ts: der Bildhauer dazu – Figuren aus Kugeln, Walzen und Quadern, beleuchtet wie Stein
                    gore.ts: was beim Treffer fliegt (Schwall in zwei Größen, Brocken, Knochen);
@@ -2297,6 +2297,10 @@ src/
                    fuerst.ts (die neun Fürsten: ein Leib, neun Gestalten, jede Bewegung neunmal; samt Flüchen), tuch.ts (Tücher, die der Leib ausbeult: Klageweib, Alb und Schemen),
                    rippenmaul.ts (samt Schlacke): ... und die aus den Arenen;
                    vorlage.ts: die Vorlage für neue Figuren (nicht im Spiel)
+    deko/          die Kulisse in der Feinheit der Gegner: was einen Körper hat, wächst oder verwest – für alle Karten
+                   (kloster.ts, krypta.ts, beinhaus.ts, hoelle.ts, klamm.ts, frost.ts, turm.ts); index.ts sucht der
+                   geladenen Karte ihre Bilder heraus; gebein.ts (Schädel, Rippen, Gerippe), gewaechs.ts (Bäume, Wedel, Laub),
+                   licht.ts (Kerzen, Flammen), werkzeug.ts (der Bildhauer: Puppe mit Rissen, Moos und Ruß)
     waffen/        was der Spieler im Turm in Händen hält: bank.ts (Zeichner), fleisch.ts und hand.ts (Hände), waffe.ts
                    (Bewegungen), feuer.ts (Mündungsfeuer, Rauch, Hülse), adler.ts und adler-ablauf.ts (die Pistole),
                    adler-doppel.ts und wespe-doppel.ts (mit einer in jeder Hand; was sie teilen: doppel.ts), munition.ts (was man aufhebt);
@@ -2409,9 +2413,21 @@ oder tropfen (`emit`) und Geräusche machen (`sound`). `strings` sind Lichterket
 zwei Punkten, `beacon` ein kreisendes Leuchtfeuer, `critters` Getier ohne
 Anteil am Kampf, `ravens` Plätze, auf denen Raben hocken, `wet` sagt, wo man Ringe im Wasser zieht, `deep` die Runde dessen, was unter dem Eis schwimmt. Lichter
 kennen neben dem Flackern drei Betriebsarten (`mode`): `blink` (Warnlicht),
-`broken` (Wackelkontakt) und `steady`. Die Sprites der Frostwarte stehen in
+`broken` (Wackelkontakt) und `steady`. Gerät und Bauteile der Frostwarte stehen in
 `src/art/frost.ts`, die der Hölle in `src/art/hell.ts`, die des Tech-Labors in
 `src/art/labor.ts`.
+
+Alles, was einen Körper hat, wächst oder verwest (Standbilder, Gerippe, Schädel,
+Bäume, Farne, Getier), steht in `src/art/deko` und hat dieselbe Feinheit wie die
+Gegner: 64 Bildpunkte je Schritt. Für alle Karten zusammen wäre das zu viel für
+den Atlas, darum legt `Renderer.setScenery()` beim Laden nur die Bilder der
+geladenen Karte hinein, jedes zweimal: voll für die Nähe und halb so groß
+(`name~`) für die Ferne, damit es dort nicht flimmert; `prop()` wählt. Ein neues
+Bild trägt man in seiner Datei unter dem Namen ein, den die `props` der Karte
+nennen; gezeichnet wird es erst, wenn eine Karte es braucht. Passt es nicht mehr
+in den Atlas, fehlt es im Spiel, und die Konsole meldet es (der Rauchtest schlägt
+dann an). Am meisten braucht das Beinhaus: dort wächst der Atlas noch einmal,
+damit den Gegnern genug bleibt.
 Optional: Monster-Mischung (`mix`),
 Tonart der Musik (`musicKey`), ein Hinweis zur ersten Welle (`tip`) sowie Name,
 Kampfweise und Gestalt des Fürsten (`boss`, `bossKind`; wie er aussieht, steht in `LOOKS` in
@@ -2681,7 +2697,8 @@ dahinter steigt es in Stufen an. Damit das von jedem Hof aus lückenlos
 aussieht, gibt es `CellType.over` („Fels über dem Dach“): eine überdachte
 Zelle zählt für die Flanken (`flanks`) als Mauer dieser Höhe. Jede Mauer zeigt
 dem Raum davor dessen Mauerwerk und darüber den Fels – die Textur wird je
-Blickrichtung gewählt. Die Sprites der Klamm stehen in `src/art/klamm.ts`.
+Blickrichtung gewählt. Die Sprites der Klamm stehen in `src/art/klamm.ts` und
+`src/art/deko/klamm.ts`.
 
 Finster ist eine Zelle mit `dark` (`Arena.darkAt()`): dorthin dringt kein
 Himmelslicht, und `Torch.update()` schaltet die Lampe ein. Ihre drei Köpfe

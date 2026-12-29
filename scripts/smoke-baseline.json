@@ -22,7 +22,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "aa58b8aa30ed8c93"
+      "bild": "05e8e3028c84f32d"
     },
     "bild-finsternis": {
       "stand": {
@@ -45,7 +45,7 @@
         "pickups": 1,
         "boss": false
       },
-      "bild": "5acdeb602687e7d8"
+      "bild": "06ace89fff050a38"
     },
     "bild-flinte": {
       "stand": {
@@ -91,7 +91,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "da10468413d64f5c"
+      "bild": "b13e46146852a9fc"
     },
     "bild-gruft": {
       "stand": {
@@ -114,7 +114,7 @@
         "pickups": 2,
         "boss": true
       },
-      "bild": "1d30d1c6f9e1d993"
+      "bild": "653b8d3000a58628"
     },
     "bild-hoelle": {
       "stand": {
@@ -137,7 +137,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "379789199471fef8"
+      "bild": "47e65cb0401342a5"
     },
     "bild-klamm": {
       "stand": {
@@ -160,7 +160,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "495d8cccb1056070"
+      "bild": "2b6586af4933a3b5"
     },
     "bild-krypta": {
       "stand": {
@@ -183,7 +183,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "bf707d27fbc383bf"
+      "bild": "dd0ff6e9026d62a4"
     },
     "bild-labor": {
       "stand": {
@@ -298,7 +298,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "264663b0a9ac9550"
+      "bild": "163dac172d8e93a5"
     },
     "bild-tor": {
       "stand": {
@@ -321,7 +321,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "2070e81148aa5243"
+      "bild": "d1181032bd078452"
     },
     "bild-turm0": {
       "stand": {
@@ -344,7 +344,7 @@
         "pickups": 3,
         "boss": false
       },
-      "bild": "52d3fdf8045c5600"
+      "bild": "5bfcadc1c70d3d98"
     },
     "bild-turm1": {
       "stand": {
@@ -367,7 +367,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "2dea537411689c79"
+      "bild": "d63ffd9e06e25790"
     },
     "bild-turm2": {
       "stand": {
@@ -413,7 +413,7 @@
         "pickups": 2,
         "boss": false
       },
-      "bild": "8b53bdc75d61c3cd"
+      "bild": "b6984bf7dbc65e5a"
     },
     "bild-turm4": {
       "stand": {
@@ -436,7 +436,7 @@
         "pickups": 2,
         "boss": false
       },
-      "bild": "9a010d07a6b5a4e3"
+      "bild": "8ed84e4bcb7f2ee3"
     },
     "sim-beinhaus": {
       "sim": "SIM beinhaus pilger\nrun 0: t=360s kills=545 score=81951 wave=7 geschafft=7 wellen=54:2:16:0,64:3:22:0,74:1:19:0,59:0:23:0 gedränge=[1.4^7/5 1.9^8/9] zurück=3 takt=1.6/2.3/3.6/2.1/3.9/1.1 0.0/0.0/0.0/0.0/0.0/0.0 fürstkampf=270s:99:4.4:40:6.3|0s:0:0.0:0:0.0 halt=32.0.0.0.0.3.42.0.22.6.2:0:0.74 9.0.0.0.0.5.44.0.42.5.4:26:0.46 0.0.0.0.0.0.0.0.100.0.0:0:0.00 15.0.0.0.0.1.19.3.62.2.8:0:1.18 39.1.0.0.0.4.32.0.24.10.5:0:0.94 13.0.0.0.0.0.16.0.71.4.8:0:0.77 24.7.0.0.0.2.13.0.54.5.7:0:1.31 40.36.0.0.0.0.4.0.20.9.9:0:1.47 5.0.0.0.11.0.0.0.85.4.6:0:2.49 0.0.0.0.0.0.6.0.93.0.1:0:6.54 50.0.0.0.0.1.49.0.0.11.1:0:0.85 43.9.0.0.0.0.12.0.36.7.1:0:1.47 verlauf=0/53/4.4/26/0/0/0 0/47/5.8/19/0/0/0 0/0/6.0/100/0/0/0 0/21/5.6/64/0/0/0 29/72/4.0/11/9/2/20 19/51/5.0/47/19/1/19 25/32/5.6/65/14/2/14 117/88/3.8/0/64/8/19 0/11/2.5/60/63/0/0 0/0/4.0/98/0/0/0 0/85/4.6/6/0/0/0 0/85/4.4/12/0/0/0 cores=24 kerne=split:3,arc:3,burn:3,frost:3,blast:3,ghost:3,saw:3,pull:3 waffen=shotgun:1,chainsaw:1,launcher:1,plasma:2,rocket:1 entl=9 nova=9 sprung=30 rammen=19/19/0/0 gnade=3/1/2/40/0 glut=0 fürst=1 altar=2 kraft=4 licht=0/0 segen=flow+greed+ward multi=8 male=32 dieb=2/2 galle=0 eigentor=0 blitz=0/0 funken=0/0 brocken=0/0 brand=0 laser=0/0 tanks=0/0 alarm=0 strahl=0/0 nebel=0 lampe=0 türen=0 siegel=- rotten=3/0 grauen=1/0/0/0 feuer=16/2/0 sturz=3/0/2 gerippe=4/3/1 maul=1/1/1 schaden=spit:57,skull:33,imp:19,wail:19,wraith:17,knall:14,curse:11 brut=grunt:94,imp:165,revenant:11,bloater:9,pyro:28,wraith:10,thief:2,skull:140,lord:1,leaper:17,alb:12,bat:25,spitter:25,rattler:3,toad:5,basilisk:1,banshee:3,maw:1,brute:1 mut=cores lv%=5/13/5/17/12/49 | 30s:hp120/n4/x6 60s:hp120/n0/x6 90s:hp120/n0/x6 120s:hp120/n10/x5 150s:hp100/n15/x6 180s:hp100/n0/x6 210s:hp89/n11/x4 240s:hp37/n7/x1 270s:hp100/n0/x4 300s:hp100/n2/x3 330s:hp100/n12/x5 360s:hp100/n0/x6"
@@ -492,7 +492,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "77d288ff0ea036a1"
+      "bild": "06f58540c095bcfb"
     },
     "titel-turm": {
       "stand": {
@@ -515,7 +515,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "ca84e4c1426e09ca"
+      "bild": "1caf127b6984bece"
     },
     "waffen-kerne": {
       "stand": {
@@ -538,7 +538,7 @@
         "pickups": 1,
         "boss": false
       },
-      "bild": "595e2e0d3444be46"
+      "bild": "e40d1f4dae4569c0"
     },
     "zoo-bande": {
       "stand": {
@@ -561,7 +561,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "1b6e05d392e4d977"
+      "bild": "c2eade9020bcb047"
     },
     "zoo-blaehling": {
       "stand": {
@@ -584,7 +584,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "d72bf5e5ab3762ab"
+      "bild": "39d513aed1c4d500"
     },
     "zoo-blitz": {
       "stand": {
@@ -630,7 +630,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "de00fe46f3e6a244"
+      "bild": "cd0c5840c2d0d38b"
     },
     "zoo-feuerteufel": {
       "stand": {
@@ -653,7 +653,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "01eeefbe10e2e515"
+      "bild": "12f96bbee26633e2"
     },
     "zoo-ghul": {
       "stand": {
@@ -676,7 +676,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "4bd5e80810b27e67"
+      "bild": "f3df918b8564784a"
     },
     "zoo-glut": {
       "stand": {
@@ -699,7 +699,7 @@
         "pickups": 10,
         "boss": false
       },
-      "bild": "f0c93d4fb3e5cdfd"
+      "bild": "a007b176c56bc46d"
     },
     "zoo-grauen": {
       "stand": {
@@ -722,7 +722,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "eaf866ec198ef76a"
+      "bild": "798cac2ccc47822f"
     },
     "zoo-gruft": {
       "stand": {
@@ -745,7 +745,7 @@
         "pickups": 12,
         "boss": false
       },
-      "bild": "f563646148c4e38e"
+      "bild": "007ac33bfa593504"
     },
     "zoo-haescher": {
       "stand": {
@@ -768,7 +768,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "60ae27e9cb081de9"
+      "bild": "5a871fe6c70ba304"
     },
     "zoo-irrlicht": {
       "stand": {
@@ -791,7 +791,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "ccb7118da64f6a5d"
+      "bild": "4e9b90e7dbe98007"
     },
     "zoo-koloss": {
       "stand": {
@@ -814,7 +814,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "b28aba06ad3a2a43"
+      "bild": "6894422f05336bd6"
     },
     "zoo-lord": {
       "stand": {
@@ -860,7 +860,7 @@
         "pickups": 12,
         "boss": false
       },
-      "bild": "07a3d7efe93149e5"
+      "bild": "1cc2cf050bd9c8a9"
     },
     "zoo-neu": {
       "stand": {
@@ -883,7 +883,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "76e4862b5427bd13"
+      "bild": "b0a14584de9bcd5e"
     },
     "zoo-rippenmaul": {
       "stand": {
@@ -906,7 +906,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "5b3f0d4c5e5abba7"
+      "bild": "2179743063bc9e6b"
     },
     "zoo-schwarm": {
       "stand": {
@@ -929,7 +929,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "171259003fe44eb5"
+      "bild": "95edb86cfd3d3b18"
     },
     "zoo-speier": {
       "stand": {
@@ -952,7 +952,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "770f4c544ba92010"
+      "bild": "74de566f243ef946"
     },
     "zoo-waffen": {
       "stand": {
@@ -975,7 +975,7 @@
         "pickups": 5,
         "boss": false
       },
-      "bild": "a39bed35d0b05a02"
+      "bild": "64dfbf4cb83234d0"
     },
     "zoo-wicht": {
       "stand": {
@@ -998,7 +998,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "6c1b2efe33eac315"
+      "bild": "e1fca27b999ae98c"
     },
     "zoo-wichte": {
       "stand": {
@@ -1021,7 +1021,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "8f0f09d2d14ed00f"
+      "bild": "79fa244ba5decd91"
     }
   }
 }

@@ -3,7 +3,7 @@
 import { hex, Pix, ramp, type Col } from '../../gfx/pix';
 import { clamp, mulberry32 } from '../../core/util';
 import { BARK, EYE, FLAME, GLASS, IRON, LEAF, OUT, PLUME, ROSE, STONE, TURF } from '../kloster';
-import { astloch, geaest } from './gewaechs';
+import { geaest } from './gewaechs';
 import { add, along, Bildwerk, cloud, folds, iron, leaf, mix, mul, norm, plate, rot, stalk, stone, sub, TAU, turn, zig, type Deko, type Skin, type V3 } from './werkzeug';
 
 const VOID: Col = hex('#07050c');
@@ -326,8 +326,7 @@ function baum(seed: number, bloom: number): Pix {
     H = 248;
   const p = new Bildwerk();
   const rng = mulberry32(seed + 900);
-  const tips = geaest(p, { seed, R: BARK, moss: MOSS, wide: bloom ? 104 : 113, high: 238, trunk: 66, r: 12.6, gnarl: 0.9 });
-  astloch(p, [seed & 1 ? -3 : 2, 50, 12.4], 5, BARK, VOID);
+  const tips = geaest(p, { seed, R: BARK, moss: MOSS, wide: bloom ? 106 : 113, high: 238, trunk: 66, r: 12.6, gnarl: 0.9, hole: { y: 50, r: 5, dark: VOID } });
   const o = plate(p, W, H, { ay: H - 3 });
   if (!bloom) return o;
   // ---- Blüten: fünf Blätter um einen hellen Kern, dazwischen fallen einzelne
@@ -732,7 +731,7 @@ export const klosterDeko: Deko = {
   kh_speier: speier,
   kh_maul: maul,
   kh_baum0: () => baum(3, 0),
-  kh_baum1: () => baum(7, 1),
+  kh_baum1: () => baum(17, 1),
   kh_rosen0: () => rosen(71, ROSE),
   kh_rosen1: () => rosen(72, GLASS.c),
   kh_gras0: () => gras(73),

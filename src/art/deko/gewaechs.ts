@@ -21,6 +21,8 @@ export interface Astwerk {
   fork?: number;
   /** Wurzeln: so weit greifen sie aus */
   root?: number;
+  /** ein Astloch im Stamm: in dieser Höhe, so groß */
+  hole?: { y: number; r: number; dark: Col };
 }
 
 /** Ein alter Baum ohne Laub: gewundener Stamm, Äste, die nach außen dünner und krummer werden, Stümpfe, Wurzeln. Gibt die Spitzen zurück. */
@@ -59,7 +61,12 @@ export function geaest(p: Bildwerk, o: Astwerk): V3[] {
     const r1 = Math.max(0.7, r * 0.66);
     const g = id++;
     const knots = [rng(), rng()];
-    p.path(pts, (t) => r + (r1 - r) * t + (r > 3 ? 0.04 * r * Math.sin(t * 9 + g) : 0), R, bark(o.seed + g, r, { moss, high: 30 * k0 + 4 }), { group: g, step: r > 2 ? 4 : 2 });
+    const line = p.path(pts, (t) => r + (r1 - r) * t + (r > 3 ? 0.04 * r * Math.sin(t * 9 + g) : 0), R, bark(o.seed + g, r, { moss, high: 30 * k0 + 4 }), { group: g, step: r > 2 ? 4 : 2 });
+    if (depth === deep && o.hole) {
+      const { y, r: q, dark } = o.hole;
+      const k = line.reduce((best, c, i) => (Math.abs(c[1] - y) < Math.abs(line[best][1] - y) ? i : best), 0);
+      astloch(p, add(line[k], [r * 0.12 * (o.seed & 1 ? -1 : 1), 0, (r + (r1 - r) * (k / line.length)) * 0.99]), q, R, dark);
+    }
     // ein abgebrochener Aststumpf, innen hell
     if (r > 3 * k0 && r < 9 * k0 && knots[0] < 0.6) {
       const q = norm(add(d, [knots[1] < 0.5 ? -1.4 : 1.4, 0.2, 0.7]));
