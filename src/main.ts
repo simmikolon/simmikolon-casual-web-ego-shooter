@@ -4,6 +4,7 @@
 import { NoWebGL2, Renderer } from './gfx/renderer';
 import { buildAtlas } from './gfx/atlas';
 import { buildTiles } from './art/tiles';
+import { fineTile } from './art/tiles/fein';
 import { buildSprites } from './art/sprites';
 import { slagSprites } from './art/rippenmaul';
 import { turmSprites } from './art/turm';
@@ -67,7 +68,7 @@ function boot(): void {
     showArt(canvas, tiles.list, atlas, allScenery());
     return;
   }
-  r.setTiles(tiles.data);
+  r.setTiles(tiles.data, fineTile);
   r.setAtlas(atlas);
   r.stains.setTones(JUICES);
 

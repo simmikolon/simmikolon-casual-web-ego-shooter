@@ -1,5 +1,5 @@
 // Kacheln des Klosterhofs, wie er heute ist: Pflaster nach dem Regen, Beete und Becken, Kreuzgang, Terrasse und die Kirche.
-// Bruchstein, Runen, Säulen und Altar stehen in kloster.ts (die Nebelklamm benutzt sie auch).
+// Bruchstein, Runen, Säulen und Altar stehen in kloster.ts (die Nebelklamm benutzt sie auch), Schädelnische und Liegefigur in fein/kloster.ts.
 //
 // Drei Böden setzen sich aus je 16 Kacheln zusammen:
 //   KH_WET0..15   Pfützen: jedes Bit eine Ecke, an der Wasser steht (1 = Nordwest, 2 = Nordost, 4 = Südwest, 8 = Südost)
@@ -21,7 +21,6 @@ const SLATE = ramp('#0a0b14', '#141725', '#1f2438', '#2d344e', '#404a69', '#5b66
 const NERO = ramp('#07070f', '#0c0d1a', '#131528', '#1d203a', '#2e3358', '#4a5285');
 const GOLD = ramp('#2a1a0c', '#553512', '#8a5c1e', '#c08a34', '#ecc56a');
 const CLOTH = ramp('#22061c', '#3d0c30', '#5e1445', '#84205c', '#ad3a78');
-const FLAME = ['#d9641c', '#ffa63c', '#fff0b8'].map((c) => emi(c));
 const PANE = ['#5a2c9c', '#9a4be8', '#e0a8ff'].map((c) => emi(c));
 const WARM = ['#8a3f14', '#d07a26', '#ffc25a', '#ffeaa8'].map((c) => emi(c));
 
@@ -179,36 +178,6 @@ function ivy(p: Pix, seed: number, dense: number, up = false): Pix {
         p.set(X, y + 1, LEAF[0]);
       }
     }
-  }
-  return p;
-}
-
-/** Nische im Bruchstein: ein Totenschädel, davor zwei brennende Kerzen */
-function niche(): Pix {
-  const p = bricks(961, STONE, 16, 8, 0.1, 1);
-  arch(p, 16, 9, 14, 26, [STONE[5], STONE[1]], (x, y) => (y > 22 ? DARK[1] : (x + y) % 5 === 0 ? DARK[1] : DARK[0]));
-  for (let x = 6; x < 26; x++) {
-    p.set(x, 26, STONE[5]);
-    p.set(x, 27, STONE[3]);
-    p.set(x, 28, STONE[0]);
-  }
-  const BONE = ramp('#3b3528', '#746a52', '#b0a482', '#e2d9ba');
-  p.ball(16, 19, 4, 3.8, BONE, 0.4);
-  p.rect(14, 22, 5, 3, BONE[2]);
-  p.rect(14, 24, 5, 1, BONE[1]);
-  for (const x of [14, 17]) p.rect(x, 19, 2, 2, hex('#0a0810'));
-  p.set(16, 21, hex('#0a0810'));
-  for (const [x, h] of [
-    [10, 4],
-    [21, 6],
-  ]) {
-    p.rect(x, 26 - h, 2, h, hex('#cbbf9a'));
-    p.set(x + 1, 25, hex('#8d8266'));
-    p.set(x, 25 - h, FLAME[1]);
-    p.set(x + 1, 25 - h, FLAME[1]);
-    p.set(x, 24 - h, FLAME[2]);
-    p.set(x + 1, 24 - h, FLAME[0]);
-    p.set(x, 23 - h, FLAME[0]);
   }
   return p;
 }
@@ -577,39 +546,6 @@ function tomb(): Pix {
   moss(p, 1062, 12);
   return p;
 }
-function effigy(part: number): Pix {
-  const p = new Pix(TILE, TILE);
-  const rng = mulberry32(1063 + part);
-  for (let y = 0; y < TILE; y++) {
-    for (let x = 0; x < TILE; x++) {
-      const e = Math.min(x, TILE - 1 - x, part === 0 ? y : TILE - 1 - y);
-      p.set(x, y, STONE[e === 0 ? 5 : e === 1 ? 3 : e === 2 ? 0 : 2 + (rng() < 0.12 ? -1 : 0)]);
-    }
-  }
-  const B = STONE.slice(1);
-  if (part === 0) {
-    // Kissen, Haupt, Schultern, gefaltete Hände
-    p.rect(9, 5, 14, 8, STONE[4]);
-    p.rect(9, 12, 14, 1, STONE[1]);
-    p.ball(16, 10, 4.2, 4.6, B, 0.3);
-    p.set(14, 10, STONE[0]);
-    p.set(17, 10, STONE[0]);
-    p.ball(16, 24, 8, 10, B, 0.4);
-    p.capsule(9, 21, 15, 27, 2, 1.6, B);
-    p.capsule(23, 21, 17, 27, 2, 1.6, B);
-    p.rect(15, 23, 3, 6, STONE[5]);
-  } else {
-    // das Gewand fällt in Falten bis zu den Füßen
-    for (let y = 0; y < 25; y++) {
-      const half = 7.5 - y * 0.06;
-      for (let x = Math.ceil(16 - half); x < 16 + half; x++) p.set(x, y, STONE[clamp(4 - Math.abs((x % 5) - 2), 1, 5)]);
-    }
-    p.ball(13, 26, 3, 2.6, B);
-    p.ball(19, 26, 3, 2.6, B);
-  }
-  return p;
-}
-
 export function abteiTiles(list: Pix[]): void {
   for (let k = 0; k < 5; k++) list[T.KH_PAVE0 + k] = slabs(901 + k, k, PAVE, 2, 60, k === 0 ? 3 : 1);
   for (let k = 0; k < 16; k++) {
@@ -639,7 +575,6 @@ export function abteiTiles(list: Pix[]): void {
   const green = bricks(962, STONE, 16, 8, 0.1, 1);
   moss(green, 963, 24);
   list[T.KH_IVY] = ivy(green, 964, 0.85);
-  list[T.KH_NICHE] = niche();
   list[T.KH_BLIND] = twin(965, STONE, 0);
   list[T.KH_LIT] = twin(966, STONE, 1);
   list[T.KH_STOREY] = twin(967, STONE, 0, 25);
@@ -662,6 +597,4 @@ export function abteiTiles(list: Pix[]): void {
   list[T.KH_SHRINE] = shrine(false);
   list[T.KH_SHRINETOP] = shrine(true);
   list[T.KH_GRAVE] = tomb();
-  list[T.KH_EFFIGY] = effigy(0);
-  list[T.KH_EFFIGY2] = effigy(1);
 }

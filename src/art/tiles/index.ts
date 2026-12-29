@@ -1,8 +1,9 @@
-// Prozedural erzeugte 32x32-Texturen für Wände, Böden und Decken.
+// Prozedural erzeugte 32x32-Texturen für Wände, Böden und Decken. Kacheln mit Gesichtern, Gebein und Kerzen sind 64x64 und stehen in fein/.
 import { Pix } from '../../gfx/pix';
 import { abteiTiles } from './abtei';
 import { beinhausTiles } from './beinhaus';
 import { erdgeschossTiles } from './erdgeschoss';
+import { isFine } from './fein';
 import { forumTiles } from './forum';
 import { frostTiles } from './frost';
 import { hoelleTiles } from './hoelle';
@@ -49,9 +50,9 @@ export function buildTiles(): { data: Uint8Array; list: Pix[] } {
   koenigeTiles(list);
   ossuarTiles(list);
 
-  for (let i = 0; i < T.COUNT; i++) if (!list[i]) throw new Error('Kachel ' + i + ' fehlt');
+  for (let i = 0; i < T.COUNT; i++) if (!list[i] && !isFine(i)) throw new Error('Kachel ' + i + ' fehlt');
   const data = new Uint8Array(T.COUNT * TILE * TILE * 4);
-  list.forEach((p, i) => data.set(p.d, i * TILE * TILE * 4));
+  list.forEach((p, i) => p && data.set(p.d, i * TILE * TILE * 4));
   // was im Turm am Stromnetz hängt, trägt ein eigenes Leuchten: es erlischt, wenn der Strom ausfällt
   for (const i of MAINS) for (let k = i * TILE * TILE * 4 + 3; k < (i + 1) * TILE * TILE * 4; k += 4) if (data[k] === 128) data[k] = 144;
   for (const i of GLOSS) for (let k = i * TILE * TILE * 4 + 3; k < (i + 1) * TILE * TILE * 4; k += 4) if (data[k] === 255) data[k] = POLISHED;

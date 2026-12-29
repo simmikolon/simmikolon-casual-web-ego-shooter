@@ -1,6 +1,6 @@
 // Kacheln der Glutkrypta, wie sie heute ist: Aschepflaster, die Insel aus Obsidian, die Arkaden am Glutsee, Urnenhalle,
 // Zisterne und die Halle der Aschekönige. Basalt, Glut, Roste und Sarkophage stehen in krypta.ts (Hölle und Nebelklamm
-// benutzen sie auch).
+// benutzen sie auch), Kerzennische und Maskenfries in fein/krypta.ts.
 //
 // Zwei Sätze gehören zusammen:
 //   KR_POOL0..15   das Becken der Zisterne: jedes Bit eine Seite mit Randstein (1 = Nord, 2 = Ost, 4 = Süd, 8 = West)
@@ -19,7 +19,6 @@ export const OBSIDIAN = ramp('#060509', '#0b0910', '#13101b', '#1e1928', '#322a4
 export const BRASS = ramp('#2a1508', '#5a3010', '#93571a', '#cd8a2e', '#f2c765');
 const WATER = ramp('#04070b', '#07101a', '#0b1a28', '#12293a');
 const ICE = ['#0f5a74', '#22a8c8', '#8ff2ff'].map((c) => emi(c));
-const FLAME = ['#c94f14', '#ff9a2e', '#ffe08a'].map((c) => emi(c));
 const PITCH = hex('#0a0608');
 
 // ---------------------------------------------------------------- Böden
@@ -217,66 +216,6 @@ function urns(seed: number, lit: number): Pix {
     }
     if (hot) p.set(cx - 0.5, y0 + 13 - tall, HEAT[4]);
     for (let x = -7; x < 7; x++) p.set(cx + x, y0 + 14, BASALT[x === 6 ? 2 : 4]);
-  }
-  return p;
-}
-
-/** Nische mit Kerzen vor einem Bild des Feuers */
-function flameNiche(): Pix {
-  const p = bricks(1161, BASALT, 16, 8, 0.1, 1);
-  arch(p, 16, 10, 13, 27, [BASALT[5], BASALT[2], PITCH], (x, y) => (y > 21 ? HEAT[0] : (x + y) % 5 === 0 ? BASALT[1] : PITCH));
-  for (let y = 6; y < 20; y++) {
-    const t = (20 - y) / 14;
-    const half = Math.sin(t * 2.7) * 4.4 * (1 - t * 0.5);
-    for (let x = 8; x < 24; x++) if (Math.abs(x - 15.5 - Math.sin(t * 5) * 1.2) < half) p.set(x, y, BRASS[Math.abs(x - 15.5) < half * 0.4 ? 3 : 2]);
-  }
-  [
-    [8, 4],
-    [11, 6],
-    [15, 3],
-    [19, 5],
-    [22, 7],
-  ].forEach(([x, h]) => {
-    p.rect(x, 27 - h, 2, h, hex('#cbbf9a'));
-    p.rect(x + 1, 27 - h, 1, h, hex('#8d8266'));
-    p.set(x, 26 - h, FLAME[1]);
-    p.set(x, 25 - h, FLAME[2]);
-    p.set(x + 1, 26 - h, FLAME[0]);
-    p.set(x, 24 - h, FLAME[0]);
-  });
-  for (let x = 4; x < 28; x++) {
-    p.set(x, 27, BASALT[5]);
-    p.set(x, 28, BASALT[3]);
-    p.set(x, 29, BASALT[0]);
-  }
-  return p;
-}
-
-/** Fries über den Arkaden: Königsmasken im Wechsel mit Feuerscharten (`lit`) */
-function attic(lit: boolean): Pix {
-  const p = bricks(1171, BASALT, 16, 8, 0.08, 0);
-  if (lit) {
-    for (const cx of [8, 24]) arch(p, cx, 4.5, 14, 26, [BASALT[5], BASALT[1]], (_x, y) => HEAT[clamp(Math.floor((y - 7) / 5), 0, 4)]);
-  } else {
-    const m = new Relief(32, 32);
-    m.ball(16, 15, 8, 11, 9).rod(16, 10, 16, 18, 1.2, 2, 12).rod(10, 10, 14, 11, 1.4, 1.2, 10).rod(22, 10, 18, 11, 1.2, 1.4, 10);
-    m.dent(12, 13, 2.6, 1.8, 4).dent(20, 13, 2.6, 1.8, 4).dent(16, 22, 3.5, 1.6, 3);
-    m.poly([[7, 6], [9, 0], [11, 5], [13.5, 0], [16, 5], [18.5, 0], [21, 5], [23, 0], [25, 6]], 10, 1);
-    const f = m.carve(BASALT, { seed: 1172, base: 0.3 });
-    p.blit(f, 0, 3);
-    p.set(11, 16, HEAT[2]);
-    p.set(12, 16, HEAT[3]);
-    p.set(19, 16, HEAT[3]);
-    p.set(20, 16, HEAT[2]);
-  }
-  for (let x = 0; x < TILE; x++) {
-    p.set(x, 0, BASALT[5]);
-    p.set(x, 1, BASALT[4]);
-    p.set(x, 2, BASALT[2]);
-    p.set(x, 3, BASALT[0]);
-    p.set(x, 29, BASALT[4]);
-    p.set(x, 30, BASALT[2]);
-    p.set(x, 31, BASALT[0]);
   }
   return p;
 }
@@ -666,9 +605,6 @@ export function koenigeTiles(list: Pix[]): void {
   list[T.KR_URNS] = urns(1155, 0);
   list[T.KR_URNS2] = urns(1156, 0b0110);
   list[T.KR_URNS3] = urns(1157, 0b1000);
-  list[T.KR_FLAME] = flameNiche();
-  list[T.KR_ATTIC] = attic(false);
-  list[T.KR_ATTIC_LIT] = attic(true);
   list[T.KR_BLIND] = blind(false);
   list[T.KR_BLIND_LIT] = blind(true);
   list[T.KR_RETAIN] = retain();

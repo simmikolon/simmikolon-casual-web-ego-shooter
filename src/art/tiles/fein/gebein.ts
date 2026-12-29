@@ -1,0 +1,111 @@
+// Feine Kacheln aus Gebein: die Schädel- und Knochenwände, der Sturz mit dem Schädel über den Fallgittern (Nebelklamm, Hölle).
+import { Pix, ramp } from '../../../gfx/pix';
+import { mulberry32 } from '../../../core/util';
+import { archStein } from '../beinhaus';
+import { Gebein } from '../../deko/gebein';
+import { Bildwerk, cloud, rot, type Skin } from '../../deko/werkzeug';
+import { GHOST, GHOST_HI } from '../common';
+import { T } from '../ids';
+import { FEIN, davor, grund, ohneSchlund, ort, tafelbild, vorn, type Fein } from './werk';
+
+/** Knochen, dunkel nach hell – dieselben Töne wie BONE, die Tiefe etwas schwärzer */
+export const BEIN = ramp('#14110c', '#3b3528', '#625944', '#8d8266', '#b9ad8b', '#e0d7b8');
+/** ... und älter: von Moder braun geworden */
+export const ALT = ramp('#120e0a', '#2f281d', '#514733', '#766a4f', '#9b8d6c', '#bfb28d');
+const at = ort(FEIN);
+
+/** Untergrund zwischen Knochen: fast schwarz, hier und da schimmert ein Splitter */
+export function tiefe(seed: number): Pix {
+  const p = new Pix(FEIN, FEIN);
+  for (let y = 0; y < FEIN; y++) for (let x = 0; x < FEIN; x++) p.set(x, y, cloud(x / 3, y / 3, 0, seed) > 0.78 ? BEIN[1] : BEIN[0]);
+  return p;
+}
+
+/** Schädelwand: vier Reihen, versetzt gestapelt, jeder sitzt auf den Scheiteln der Reihe darunter. `lit`: aus einigen Augenhöhlen glimmt es. */
+function schaedelwand(seed: number, lit: boolean): Pix {
+  const p = new Bildwerk();
+  for (let r = 0; r < 4; r++) for (let k = -1; k < 5; k++) {
+    const h = mulberry32(seed + r * 31 + ((k + 4) % 4) * 7);
+    h();
+    const old = h() < 0.3;
+    const yaw = (h() - 0.5) * 56,
+      pitch = -4 + h() * 16,
+      roll = (h() - 0.5) * 14;
+    const glow = lit && h() < 0.34;
+    const G = new Gebein(p, old ? ALT : BEIN, 1, seed + r * 4 + ((k + 4) % 4), { dirt: old ? 1 : 0.4, much: h() < 0.4 ? 1.3 : 0 });
+    G.schaedel(rot(yaw, pitch, roll), at(k * 16 + (r & 1 ? 16 : 8), r * 16 + 17.6, -r * 0.6), 1.6, {
+      glow: glow ? [GHOST, GHOST_HI] : undefined,
+      gaps: [Math.floor(h() * 6), h() < 0.5 ? 2 : 9],
+    });
+  }
+  const o = tiefe(seed);
+  o.blit(vorn(p, FEIN, FEIN), 0, 0);
+  return o;
+}
+
+/** Gestapelte Langknochen: abwechselnd liegende Schäfte und eine Reihe Gelenkköpfe, die einem ihre Rollen entgegenstrecken. */
+function knochenwand(seed: number): Pix {
+  const p = new Bildwerk();
+  for (let r = 0; r < 8; r++) {
+    const y = r * 8 + 4;
+    if (r & 1) {
+      for (let k = -1; k < 9; k++) {
+        const h = mulberry32(seed + r * 17 + ((k + 8) % 8) * 5);
+        h();
+        const R = h() < 0.3 ? ALT : BEIN;
+        const x = k * 8 + (r & 2 ? 6 : 2) + (h() - 0.5) * 1.2,
+          a = (h() - 0.5) * 0.9,
+          big = 0.94 + h() * 0.2;
+        const g = 500 + r * 20 + k;
+        const seam: Skin = (t, w) => void (t.l += cloud(w[0] / 3, w[1] / 3, 0, seed + r) > 0.64 ? -0.12 : 0);
+        // zwei Rollen, dazwischen eine Kerbe, darüber der Rand des Schafts
+        p.orb(at(x, y - 1.2, -2), [2.4 * big, 2.2 * big, 2], R, (t) => void (t.l -= 0.2), { group: g });
+        for (const s of [-1, 1]) p.orb(at(x + s * 1.45 * big, y + s * a + 0.4, 0), [1.7 * big, 2.9 * big, 2.4], R, seam, { group: g + s * 200 });
+      }
+    } else {
+      for (let k = -1; k < 3; k++) {
+        const h = mulberry32(seed + r * 23 + ((k + 2) % 2) * 11);
+        h();
+        const G = new Gebein(p, h() < 0.35 ? ALT : BEIN, 1, seed + r + ((k + 2) % 2), { dirt: 0.6, much: 0 });
+        const x = k * 32 + (r & 2 ? 16 : 0),
+          tilt = (h() - 0.5) * 1.6;
+        G.shaft(at(x + 3.4, y + tilt, 1), at(x + 28.4, y - tilt, 1), 2, [0, 0, 1]);
+      }
+    }
+  }
+  const o = tiefe(seed);
+  o.blit(vorn(p, FEIN, FEIN), 0, 0);
+  return o;
+}
+
+/**
+ * Sturz über einem Fallgitter, zwei Kacheln breit: oben Quader, unten der Fries mit den Gelenkköpfen und als Schlussstein ein großer Schädel.
+ * Seine Augenhöhlen sitzen dort, wo das Spiel sie je nach Zustand des Gitters glühen lässt (mechanics/gates.ts).
+ */
+function sturz(): Pix {
+  const o = grund(archStein());
+  const H = FEIN,
+    W = FEIN * 2,
+    q = ort(H);
+  // Gelenkköpfe im Fries, je einer über der alten Stelle
+  const f = new Bildwerk();
+  for (let k = 0; k < 8; k++) {
+    const x = 8.5 + k * 16;
+    if (Math.abs(x - 64) < 26) continue;
+    for (const s of [-1, 1]) f.orb(q(x + s * 2, 48.6, 0), [2.2, 3.2, 2.6], k % 3 ? BEIN : ALT, undefined, { group: 10 + k * 2 + (s > 0 ? 1 : 0) });
+  }
+  davor(o, vorn(f, W, H), 0, 0, { dx: 2, dy: 2 });
+  // der Schädel: in den Stein eingelassen, die Stirn schiebt sich unter den Quadern hervor
+  const p = new Bildwerk();
+  const G = new Gebein(p, BEIN, 1, 457, { dirt: 0.8, much: 1.4 });
+  G.schaedel(rot(0, -8, 0), q(64, 64.4, 4), 3.5, { gaps: [] });
+  davor(o, ohneSchlund(vorn(p, W, H), 54), 0, 0, { dx: 3, dy: 4, k: 0.45 });
+  return o;
+}
+
+export const gebeinFein: Fein = {
+  [T.OSS_SKULLS]: () => schaedelwand(411, false),
+  [T.OSS_SKULLS_LIT]: () => schaedelwand(412, true),
+  [T.OSS_BONES]: () => knochenwand(413),
+  ...tafelbild(T.OSS_ARCH_L, 2, 1, sturz),
+};

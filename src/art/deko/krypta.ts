@@ -378,15 +378,16 @@ function liegend(): Pix {
   return plate(p, 124, 40, { ay: 40 });
 }
 
-/** Totenmaske aus Messing für die Wände: getrieben, mit Beulen, unter den Lidern brennt es */
-function maske(): Pix {
+const MESSING: Skin = (t, w) => {
+  const n = cloud(w[0] / 5, w[1] / 5, w[2] / 5, 97);
+  t.l = t.l * 0.86 + (n > 0.68 ? 0.1 : n < 0.3 ? -0.12 : 0);
+  // Grünspan und Ruß laufen herab
+  if (cloud(w[0] / 2, w[1] / 13, 0, 98) > 0.74) t.l -= 0.2;
+};
+
+/** Totenmaske eines Königs, 60 × 72: hängt aus Messing getrieben an den Wänden und steht in Basalt gehauen im Fries (tiles/fein/krypta.ts). Unter den Lidern brennt es */
+export function koenigsmaske(BRASS: Col[], B: Skin): Bildwerk {
   const p = new Bildwerk();
-  const B: Skin = (t, w) => {
-    const n = cloud(w[0] / 5, w[1] / 5, w[2] / 5, 97);
-    t.l = t.l * 0.86 + (n > 0.68 ? 0.1 : n < 0.3 ? -0.12 : 0);
-    // Grünspan und Ruß laufen herab
-    if (cloud(w[0] / 2, w[1] / 13, 0, 98) > 0.74) t.l -= 0.2;
-  };
   const at = (x: number, y: number, z = 0): V3 => [2 * x - 30, 72 - 2 * y, z];
   p.orb(at(15, 20), [23, 28, 12], BRASS, B, { group: 1 });
   p.orb(at(15, 28, 3), [14, 13, 12], BRASS, B, { group: 1 });
@@ -407,7 +408,7 @@ function maske(): Pix {
   // ---- Zacken der Krone, das Band darunter mit Nieten
   for (let k = -2; k <= 2; k++) p.path([at(15 + k * 5, 11 + Math.abs(k) * 0.8, 6), at(15 + k * 5.3, 6 + Math.abs(k), 6), at(15 + k * 5.6, 1.4 + Math.abs(k) * 1.5, 4)], [4, 0.7], BRASS, (t, w, up) => (t.l += Math.abs(t.nx) < 0.2 ? 0.14 : 0, B(t, w, up)), { group: 10 + ((k + 4) & 1), step: 4 });
   p.path([at(3.6, 12.4, 3), at(15, 10.4, 12), at(26.4, 12.4, 3)], [3, 3], BRASS, (t, w, up) => (zig(w[0] * 0.3) > 0.8 ? void (t.l += 0.24) : B(t, w, up)), { group: 12, step: 6 });
-  return plate(p, 60, 72);
+  return p;
 }
 
 /** Urnen, wie man sie auf den Boden stellt: hoch, bauchig, zerbrochen */
@@ -551,7 +552,7 @@ export const kryptaDeko: Deko = {
   kr_waechter: waechter,
   kr_thron: thron,
   kr_liegend: liegend,
-  kr_maske: maske,
+  kr_maske: () => plate(koenigsmaske(BRASS, MESSING), 60, 72),
   ...Object.fromEntries([0, 1, 2].map((k) => ['kr_urne' + k, () => urne(k)])),
   kr_asche0: () => asche(0),
   kr_asche1: () => asche(1),

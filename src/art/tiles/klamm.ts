@@ -1,17 +1,17 @@
-// Kacheln der Nebelklamm: Fels, Moos, Graberde, Menhire und Kolosse.
+// Kacheln der Nebelklamm: Fels, Moos, Graberde und Menhire. Kolosse und Steinmasken: fein/klamm.ts.
 import { Pix, ramp, emi, type Col } from '../../gfx/pix';
 import { clamp, mulberry32 } from '../../core/util';
-import { AQUA, ASHES, BONE, CRUST, CRYPT, CYAN, DARK, FOAM, FOAM_HI, FORT, GHOST, GHOST_HI, GRASS, HEAT, MAGENTA, RUNES, STONE, TOWN, VIOLET, VIOLET_HI, bricks, floor, lavaFall, lowWall, runeWall, sarcSide, sarcTop, soot, tileNoise, waterFall } from './common';
+import { AQUA, ASHES, BONE, CRYPT, CYAN, DARK, FOAM, FORT, GHOST, GHOST_HI, GRASS, HEAT, MAGENTA, RUNES, STONE, TOWN, VIOLET, VIOLET_HI, bricks, floor, lowWall, runeWall, sarcSide, sarcTop, soot, tileNoise } from './common';
 import { T, TILE } from './ids';
 
 // ---------------------------------------------------------------- Nebelklamm
 
 // nasser Fels der Klamm, Moos, Graberde, glimmende Sporen
-const KLROCK = ramp('#080c0f', '#121a1e', '#1f2b30', '#2f4046', '#45595e', '#62797c');
-const KLMOSS = ramp('#0f2a1c', '#1b4a2c', '#2f7a3c', '#5aac4e', '#93d86a');
+export const KLROCK = ramp('#080c0f', '#121a1e', '#1f2b30', '#2f4046', '#45595e', '#62797c');
+export const KLMOSS = ramp('#0f2a1c', '#1b4a2c', '#2f7a3c', '#5aac4e', '#93d86a');
 const EARTH = ramp('#0c0a09', '#181411', '#27201a', '#392f25', '#4e4133', '#675845');
-const GLUTROCK = ramp('#0d0808', '#1b1011', '#2e1c1a', '#452c26', '#614236', '#85604c');
-const SPORE = ['#0e5f66', '#1fc2b4', '#6dffe6', '#e2fff8'].map((c) => emi(c));
+export const GLUTROCK = ramp('#0d0808', '#1b1011', '#2e1c1a', '#452c26', '#614236', '#85604c');
+export const SPORE = ['#0e5f66', '#1fc2b4', '#6dffe6', '#e2fff8'].map((c) => emi(c));
 const LIMEGLOW = ['#2f5a10', '#78c81e', '#c4ff5a', '#f4ffd0'].map((c) => emi(c));
 const MOONGLOW = ['#3a5a8c', '#7fb2e6', '#c9e6ff', '#f2fbff'].map((c) => emi(c));
 
@@ -19,7 +19,7 @@ const MOONGLOW = ['#3a5a8c', '#7fb2e6', '#c9e6ff', '#f2fbff'].map((c) => emi(c))
  * Klammfels: nasses, waagrecht geschichtetes Gestein. Jede Schicht springt als Sims vor (heller
  * Grat, darunter Schatten) und ist von Klüften in Blöcke geteilt; auf den Simsen sitzt Moos.
  */
-function klRock(seed: number, mossAmt = 0, R: Col[] = KLROCK): Pix {
+export function klRock(seed: number, mossAmt = 0, R: Col[] = KLROCK): Pix {
   const p = new Pix(TILE, TILE);
   const rng = mulberry32(seed);
   const a = tileNoise(seed + 1, 4, 4),
@@ -384,19 +384,6 @@ function klDoorArch(): Pix {
   return p;
 }
 
-const MASK = ['....AAAAAA....', '..AABBBBBBAA..', '.ABBBBBBBBBBC.', '.AAAABBBBAAAC.', 'ABDDDDBBDDDDBC', 'ABDeeDBBDeeDBC', 'ABBDDBBBBDDBBC', 'ABBBBBAnBBBBBC', '.ABBBBAnBBBBC.', '.ABBBAAnnBBBC.', '.ABBBBBBBBBBC.', '..ABmmmmmmBC..', '..ABmtmtmtBC..', '..ABmmmmmmBC..', '...ABBBBBBC...', '....CCCCCC....'];
-
-/** Mauer mit einer Nische, aus der eine steinerne Maske starrt; ihre Augen glimmen. */
-function klMask(seed: number, eye: Col, R: Col[] = STONE, D: Col[] = DARK): Pix {
-  const p = bricks(seed, R, 16, 8, 0.1, 1);
-  p.rect(7, 5, 18, 22, D[0]);
-  p.rect(8, 6, 16, 20, D[1]);
-  for (let x = 7; x < 25; x++) p.set(x, 27, R[4]);
-  for (let y = 5; y < 27; y++) p.set(25, y, R[4]);
-  p.stamp(9, 8, MASK, { A: R[5], B: R[3], C: R[1], D: D[0], e: eye, n: R[1], m: D[0], t: R[4] });
-  return p;
-}
-
 /** Mondstein: ein fahler Monolith, in den eine leuchtende Sichel gehauen ist. */
 function klMoonstone(upper: boolean): Pix {
   const p = klRock(upper ? 2342 : 2341, 0, TOWN);
@@ -468,193 +455,6 @@ function klBoulder(top: boolean): Pix {
   return klMossFoot(p, 2353, 20);
 }
 
-/**
- * Der Koloss: ein Riesengesicht, aus der Felswand gehauen, vier Kacheln breit und fünf hoch
- * (Reihe 0 ist die oberste). Aus seinem Maul stürzt Wasser (kind 0) oder Glut (kind 1) – die
- * beiden mittleren Kacheln der untersten Reihe ersetzt die Arena durch den strömenden Fall. Das
- * Bild ist spiegelgleich, damit es von jeder Seite stimmt.
- */
-function colossus(kind: number): Pix[] {
-  const W = TILE * 4,
-    H = TILE * 5;
-  const R = kind ? GLUTROCK : KLROCK;
-  const G = kind ? [HEAT[1], HEAT[3], HEAT[5], HEAT[6]] : SPORE;
-  const TOOTH = kind ? ramp('#3d2c25', '#5d4636', '#86694f', '#b29472') : ramp('#34464a', '#52666a', '#7b9092', '#a9bcb9');
-  const seed = kind ? 2420 : 2400;
-  const rng = mulberry32(seed);
-  const n1 = tileNoise(seed + 1, 8, 10),
-    n2 = tileNoise(seed + 2, 16, 20),
-    wob = tileNoise(seed + 3, 4, 10);
-  const rock = klRock(seed + 4, kind ? 0 : 0.25, R);
-  const fall = kind ? lavaFall() : waterFall();
-  const sm = (t: number): number => {
-    t = clamp(t, 0, 1);
-    return t * t * (3 - 2 * t);
-  };
-  // Oberkante des Mauls: ein flacher Bogen
-  const archY = (ax: number): number => 101 + (ax / 32) ** 2 * 13;
-  const height = (X: number, Y: number): number => {
-    const ax = Math.abs(X + 0.5 - 64),
-      y = Y + 0.5;
-    // Schädel: eine flache Kuppel
-    const e = (ax / 58) ** 2 + ((y - 78) / 86) ** 2;
-    let h = e < 1 ? 9 * Math.sqrt(1 - e) : -2;
-    // Stirnwulst: fällt zur Mitte hin ab – der Koloss blickt finster
-    if (ax > 3 && ax < 52) {
-      const by = 50 - clamp((ax - 6) / 40, 0, 1) * 9;
-      h += 6 * sm(1 - Math.abs(y - by) / 7) * sm((52 - ax) / 6);
-    }
-    // Augenhöhlen
-    {
-      const ex = (ax - 24) / 12.5,
-        ey = (y - 60 + (ax - 24) * 0.12) / 7.5;
-      const d = ex * ex + ey * ey;
-      if (d < 1) h -= 10 * sm(1 - d);
-    }
-    // Nase
-    if (y > 46 && y < 97) {
-      const t = (y - 46) / 51;
-      h += (4 + t * 8) * sm(1 - ax / (3.5 + t * 8)) * sm((97 - y) / 5);
-    }
-    // Nüstern
-    {
-      const d = Math.hypot(ax - 5.5, (y - 93) * 1.3);
-      if (d < 3.2) h -= 5 * sm(1 - d / 3.2);
-    }
-    // Wangenknochen
-    {
-      const d = Math.hypot((ax - 36) / 15, (y - 84) / 12);
-      if (d < 1) h += 4.5 * sm(1 - d);
-    }
-    // Oberlippe: ein Wulst über dem Maul
-    if (ax < 40) h += 4.5 * sm(1 - Math.abs(y - (archY(Math.min(ax, 34)) - 4.5)) / 5) * sm((40 - ax) / 5);
-    // Kiefer neben dem Maul
-    if (ax >= 32 && ax < 47 && y > 106) h += 3.5 * sm(1 - Math.abs(ax - 39) / 8);
-    // der Fels selbst
-    h += (n1(X / W, Y / H) - 0.5) * 3 + (n2(X / W, Y / H) - 0.5) * 1.6;
-    return h;
-  };
-  const p = new Pix(W, H);
-  for (let Y = 0; Y < H; Y++) {
-    for (let X = 0; X < W / 2; X++) {
-      const ax = Math.abs(X + 0.5 - 64),
-        y = Y + 0.5;
-      const e = (ax / 58) ** 2 + ((y - 78) / 86) ** 2;
-      let c: Col;
-      if (ax < 32 && y > archY(ax)) {
-        // das Maul: finster, unten quillt der Fall hervor
-        if (Y >= H - TILE) {
-          const i = ((Y % TILE) * TILE + (X % TILE)) * 4;
-          c = (fall.d[i] << 16) | (fall.d[i + 1] << 8) | fall.d[i + 2] | (fall.d[i + 3] < 200 ? 0x1000000 : 0);
-        } else if (Y >= H - TILE - 3) c = kind ? HEAT[rng() < 0.4 ? 6 : 5] : rng() < 0.45 ? FOAM_HI : rng() < 0.6 ? FOAM : AQUA[5];
-        else if (y < archY(ax) + 2.5) c = R[0];
-        else {
-          const t = (y - 101) / (H - TILE - 101);
-          if (kind) c = t > 0.8 ? HEAT[2] : t > 0.62 ? HEAT[1] : t > 0.4 ? HEAT[0] : rng() < t * 1.6 ? CRUST[1] : CRUST[0];
-          else c = t > 0.8 ? AQUA[2] : t > 0.55 ? AQUA[1] : rng() < t * 1.3 ? AQUA[0] : 0x04090b;
-        }
-      } else if (e >= 1.07) {
-        const i = ((Y % TILE) * TILE + (X % TILE)) * 4;
-        c = (rock.d[i] << 16) | (rock.d[i + 1] << 8) | rock.d[i + 2];
-      } else if (e >= 1) c = R[e > 1.035 ? 1 : 0];
-      else {
-        const h = height(X, Y);
-        const gy = height(X, Y + 1) - height(X, Y - 1),
-          gx = height(X + 1, Y) - height(X - 1, Y);
-        // Licht von oben; steile Flanken (Nase, Wangen) liegen im Schatten
-        let l = 0.43 + gy * 0.125 - Math.abs(gx) * 0.06 + (h - 4) * 0.024;
-        // Schichtfugen laufen quer über das Gesicht
-        const f = (((Y / H) * 15 + (wob(X / W, Y / H) - 0.5) * 0.6) % 1 + 1) % 1;
-        if (f < 0.09) l -= 0.17;
-        else if (f > 0.9) l += 0.06;
-        c = R[clamp(Math.floor(l * 6 + (rng() - 0.5) * 0.9), 0, 5)];
-        if (kind) {
-          // von unten her glüht die Glut die Unterseiten an
-          if (gy < -1.1 && Y > 30 && rng() < 0.5) c = gy < -2 ? 0x8a3312 : 0x5c2210;
-        } else if (gy > 1.2 && rng() < 0.38) c = KLMOSS[gy > 2 ? 3 : 2];
-        else if (gy < -1.6 && rng() < 0.2) c = KLMOSS[0];
-      }
-      p.set(X, Y, c);
-    }
-  }
-  // Augen: tief in den Höhlen glimmt es
-  for (let Y = 50; Y < 72; Y++) {
-    for (let X = 28; X < 52; X++) {
-      const d = Math.hypot((X + 0.5 - 40) / 5.6, (Y + 0.5 - 61.5) / 3.8);
-      if (d < 1) p.set(X, Y, G[d < 0.3 ? 3 : d < 0.58 ? 2 : d < 0.82 ? 1 : 0]);
-      else if (d < 1.25) p.set(X, Y, R[0]);
-    }
-  }
-  // Tränen: aus den Augen rinnt es über die Wangen
-  {
-    let x = 40;
-    for (let Y = 66; Y < 101; Y++) {
-      p.set(x, Y, G[Y % 6 === 0 ? 2 : Y % 2 ? 1 : 0]);
-      if (Y % 6 === 0) p.set(x - 1, Y, G[0]);
-      if (rng() < 0.3 && x > 36) x--;
-    }
-  }
-  // Zähne: Hauer, die von der Oberlippe ins Maul ragen
-  for (const [tx, tw, tl] of [
-    [5, 8, 15],
-    [15, 9, 22],
-    [25.5, 8, 12],
-  ]) {
-    for (let X = 32; X < 64; X++) {
-      const ax = 63.5 - X;
-      const k = Math.abs(ax - tx) / (tw / 2);
-      if (k >= 1) continue;
-      const y1 = archY(tx) + tl * (1 - k ** 1.6);
-      for (let Y = Math.floor(archY(ax)) - 1; Y < y1; Y++) {
-        if (Y >= H - TILE) break;
-        p.set(X, Y, k > 0.78 || Y > y1 - 1.2 ? TOOTH[0] : k < 0.3 ? TOOTH[3] : k < 0.55 ? TOOTH[2] : TOOTH[1]);
-      }
-    }
-  }
-  // Risse
-  for (let n = 0; n < 5; n++) {
-    let x = 6 + Math.floor(rng() * 50),
-      y = 6 + Math.floor(rng() * 80);
-    const len = 8 + Math.floor(rng() * 14);
-    for (let k = 0; k < len; k++) {
-      const e = ((63.5 - x) / 58) ** 2 + ((y + 0.5 - 78) / 86) ** 2;
-      if (e < 0.95 && Math.hypot((x - 40) / 9, (y - 61.5) / 7) > 1) p.set(x, y, kind && k % 4 === 1 ? HEAT[1] : R[0]);
-      y++;
-      if (rng() < 0.5) x += rng() < 0.5 ? -1 : 1;
-    }
-  }
-  // spiegeln
-  for (let Y = 0; Y < H; Y++) {
-    for (let X = 0; X < W / 2; X++) {
-      const i = (Y * W + X) * 4,
-        o = (Y * W + (W - 1 - X)) * 4;
-      for (let k = 0; k < 4; k++) p.d[o + k] = p.d[i + k];
-    }
-  }
-  // das Zeichen auf der Stirn
-  RUNES[2].forEach((row, ry) => {
-    for (let rx = 0; rx < row.length; rx++) {
-      if (row[rx] !== 'X') continue;
-      p.rect(57 + rx * 2, 14 + ry * 2, 2, 2, G[ry < 4 ? 2 : 1]);
-    }
-  });
-  const out: Pix[] = [];
-  for (let r = 0; r < 5; r++) {
-    for (let cidx = 0; cidx < 4; cidx++) {
-      const t = new Pix(TILE, TILE);
-      for (let y = 0; y < TILE; y++) {
-        for (let x = 0; x < TILE; x++) {
-          const i = ((r * TILE + y) * W + cidx * TILE + x) * 4,
-            o = (y * TILE + x) * 4;
-          for (let k = 0; k < 4; k++) t.d[o + k] = p.d[i + k];
-        }
-      }
-      out.push(t);
-    }
-  }
-  return out;
-}
-
 /** Glutfelskrone unter freiem Himmel: Asche liegt auf der Kante, Ruß rinnt daran herab. */
 function klAshTop(seed: number): Pix {
   const p = klRock(seed, 0, GLUTROCK);
@@ -700,8 +500,6 @@ export function klammTiles(list: Pix[]): void {
   list[T.KL_WELL_TOP] = klWellTop();
   list[T.KL_ARCH_PLAIN] = archPlain();
   list[T.KL_DOOR_ARCH] = klDoorArch();
-  list[T.KL_MASK] = klMask(2237, CYAN);
-  list[T.KL_MASK_G] = klMask(2238, GHOST, CRYPT, CRYPT);
   list[T.KL_MOONSTONE] = klMoonstone(false);
   list[T.KL_MOONSTONE2] = klMoonstone(true);
   list[T.KL_MENHIR] = klMenhir(false);
@@ -714,8 +512,6 @@ export function klammTiles(list: Pix[]): void {
   list[T.KL_BOULDER_TOP] = klBoulder(true);
   list[T.KL_ROCK_RUNE2] = klRune(2246, 1, VIOLET);
   list[T.KL_ROCK_VEIN_V] = klVein(klRock(2247, 0.1), 2248, ['#4a2496', '#9a56f6', '#d2a6ff', '#f4e6ff'].map((c) => emi(c)));
-  colossus(0).forEach((p, i) => (list[T.KL_FACE + i] = p));
-  colossus(1).forEach((p, i) => (list[T.KL_GLUTFACE + i] = p));
   list[T.KL_CREN_G] = klCren(CRYPT, GHOST, GHOST_HI);
   list[T.KL_CREN_M] = klCren(TOWN, MOONGLOW[1], MOONGLOW[2]);
   list[T.KL_CREN_V] = klCren(DARK, VIOLET, MAGENTA);

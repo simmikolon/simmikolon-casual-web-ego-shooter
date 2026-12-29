@@ -2,6 +2,8 @@
 // Archivs, die Siederei, der Chor mit der Knochenorgel, Totenwasser und Gartenerde. Die alten Kacheln (beinhaus.ts)
 // benutzen Höllenschlund und Nebelklamm weiter; Schwellen und Türpfosten der Fallgitter kommen auch hier von dort.
 //
+// Was ein Gesicht hat – Schädelmauern, Wandgräber, Mönche, Regale, Stürze –, ist doppelt so fein gezeichnet und steht in fein/beinhaus.ts.
+//
 // Was zusammengehört:
 //   BH_WET0..15    Pfützen: jedes Bit eine Ecke, an der Wasser steht (1 = Nordwest, 2 = Nordost, 4 = Südwest, 8 = Südost)
 //   BH_ORGEL + n   der Prospekt der Knochenorgel: ORGEL_W × ORGEL_H Kacheln, zeilenweise von oben links
@@ -10,8 +12,7 @@
 //   BH_MOENCH0..5  Nischen mit Mumien: je zwei Kacheln, erst die obere
 import { Pix, ramp, emi, hex, type Col } from '../../gfx/pix';
 import { clamp, mulberry32 } from '../../core/util';
-import { Relief } from '../relief';
-import { EMBER_EYES, GREEN_EYES, drawSkull } from '../schaedel';
+import { GREEN_EYES, drawSkull } from '../schaedel';
 import { BONE, CRYPT, HEAT, IRON, MOSS, TURF, arch, bricks, inArch, mul, shine, slabs, soot, tileNoise } from './common';
 import { ORGEL_H, ORGEL_W, POLISHED, T, TILE, WET } from './ids';
 
@@ -22,7 +23,7 @@ const JET = ramp('#05080a', '#090e11', '#10181c', '#1a262b', '#2a3b41', '#48606a
 const OLD = ramp('#15110c', '#2e251a', '#4f412c', '#746345', '#9c8a63', '#c4b48a');
 const SOIL = ramp('#0a0908', '#141110', '#201b17', '#2e2720', '#40372c');
 /** Altes, von Kerzenrauch geschwärztes Eichenholz */
-const WOOD = ramp('#0f0b09', '#1f1611', '#33251b', '#4b3828', '#6a5139', '#8d7050');
+export const WOOD = ramp('#0f0b09', '#1f1611', '#33251b', '#4b3828', '#6a5139', '#8d7050');
 const WAX = ramp('#5c4a30', '#8f7a50', '#c4b07c', '#ece0b4');
 const FLAME = ['#c9601a', '#ffa63c', '#fff0b8'].map((c) => emi(c));
 const BREW = ['#0f6a3c', '#1fc070', '#6dffb0', '#dcffe9'].map((c) => emi(c));
@@ -30,22 +31,6 @@ const PITCH = hex('#070908');
 
 // ---------------------------------------------------------------- Knochen im Verband
 
-/** Stirnseiten gestapelter Schienbeine: Reihen von Gelenkköpfen, je zwei Höcker nebeneinander */
-function knuckles(p: Pix, y0: number, y1: number, rng: () => number, R = BONE): void {
-  for (let y = y0; y < y1; y++) for (let x = 0; x < TILE; x++) p.set(x, y, R[0]);
-  let row = 0;
-  for (let y = y0; y + 3 < y1 + 1; y += 4, row++) {
-    for (let k = 0; k < 6; k++) {
-      const x = Math.round(k * 5.34 + (row & 1 ? 2.7 : 0));
-      const o = rng() < 0.3 ? 1 : 0;
-      const put = (dx: number, dy: number, i: number): void => p.set((x + dx) % TILE, y + dy, R[clamp(i - o, 0, 5)]);
-      put(0, 0, 4); put(1, 0, 5); put(2, 0, 3); put(3, 0, 4);
-      put(0, 1, 5); put(1, 1, 4); put(2, 1, 2); put(3, 1, 4); put(4, 1, 2);
-      put(0, 2, 3); put(1, 2, 3); put(2, 2, 2); put(3, 2, 3); put(4, 2, 1);
-      put(1, 3, 1); put(3, 3, 1);
-    }
-  }
-}
 /** Liegender Langknochen von x0 nach x1 */
 function shaft(p: Pix, x0: number, x1: number, y: number, o: number, R = BONE): void {
   for (let x = x0; x <= x1; x++) {
@@ -57,216 +42,6 @@ function shaft(p: Pix, x0: number, x1: number, y: number, o: number, R = BONE): 
     p.set(X, y + 2, R[end ? 2 : 1]);
     if (end && x !== x0 + 2 && x !== x1 - 2) p.set(X, y + 3, R[1]);
   }
-}
-
-/** Zwei Reihen großer Schädel auf Simsen; `lit`: in manchen glimmt es */
-function skullRows(seed: number, lit: number): Pix {
-  const rng = mulberry32(seed);
-  const p = new Pix(TILE, TILE);
-  for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) p.set(x, y, (x * 7 + y * 3) % 11 === 0 ? BONE[1] : BONE[0]);
-  for (let r = 0; r < 2; r++) {
-    for (let k = -1; k < 3; k++) {
-      const x = k * 16 + 8 + (r ? 8 : 0);
-      const h = mulberry32(seed + r * 9 + ((k + 2) % 2) * 5);
-      const o = { size: 16, yaw: (h() - 0.5) * 1.3, pitch: 0.05 + h() * 0.25, R: h() < 0.35 ? OLD : BONE, glow: h() < lit ? GREEN_EYES : undefined, jaw: h() < 0.7 };
-      drawSkull(p, x, r * 16 - 1, o);
-      if (r && (k === -1 || k === 2)) continue;
-    }
-    // der Sims: ein liegender Knochen
-    for (let x = 0; x < TILE; x++) {
-      const e = (x + r * 9) % 16;
-      p.set(x, r * 16 + 14, e < 2 || e > 13 ? BONE[5] : rng() < 0.1 ? BONE[3] : BONE[4]);
-      p.set(x, r * 16 + 15, e === 15 || e === 0 ? BONE[0] : BONE[2]);
-    }
-  }
-  return p;
-}
-
-/** Pariser Verband: Schienbeine, dazwischen ein Band aus Schädeln – oder ein Kreuz aus ihnen */
-function shins(seed: number, kind: number): Pix {
-  const rng = mulberry32(seed);
-  const p = new Pix(TILE, TILE);
-  knuckles(p, 0, TILE, rng);
-  if (kind === 0) {
-    p.rect(0, 9, TILE, 15, BONE[0]);
-    for (let k = 0; k < 3; k++) {
-      const h = mulberry32(seed + k * 3);
-      drawSkull(p, k * 10.67 + 5.3, 9, { size: 15, yaw: (h() - 0.5) * 1.1, pitch: 0.12, R: h() < 0.3 ? OLD : BONE, jaw: false });
-    }
-    p.rect(0, 21, TILE, 3, BONE[0]);
-    shaft(p, 1, 14, 21, 0);
-    shaft(p, 17, 30, 21, 1);
-  } else if (kind === 1) {
-    // gekreuzte Schenkel unter einem Schädel
-    p.disc(16, 16, 13, 13, BONE[0]);
-    p.capsule(6, 25, 26, 11, 1.6, 1.6, BONE);
-    p.capsule(6, 11, 26, 25, 1.6, 1.6, BONE);
-    for (const [x, y] of [[5, 25], [7, 27], [27, 11], [25, 9], [5, 11], [7, 9], [27, 25], [25, 27]]) p.ball(x, y, 2, 2, BONE);
-    drawSkull(p, 16, 5, { size: 20, pitch: 0.12, glow: GREEN_EYES });
-  } else {
-    // ein Kreuz aus Schädeln im Verband
-    for (const [x, y] of [[16, 0], [6, 10], [16, 10], [26, 10], [16, 20]]) {
-      p.disc(x, y + 5, 5.6, 6, BONE[0]);
-      drawSkull(p, x, y - 0.5, { size: 13, pitch: 0.1, jaw: false, base: 0.4 });
-    }
-  }
-  return p;
-}
-
-/** Wandgräber: ein offenes, in dem noch einer liegt, und ein verschlossenes mit Namen und Licht */
-function loculi(seed: number, open: boolean): Pix {
-  const p = bricks(seed, CRYPT, 32, 16, 0.08, 1);
-  const rng = mulberry32(seed + 1);
-  for (const y0 of [1, 17]) {
-    const o = y0 === 1 ? open : !open;
-    for (let y = 0; y < 14; y++) {
-      for (let x = 1; x < 31; x++) {
-        const e = Math.min(x - 1, 30 - x, y, 13 - y);
-        p.set(x, y0 + y, e === 0 ? CRYPT[y === 0 ? 1 : x < 3 || y === 13 ? 5 : 4] : o ? PITCH : CRYPT[e === 1 ? 2 : rng() < 0.12 ? 2 : 3]);
-      }
-    }
-    if (o) {
-      // Kopf, Rippen, Becken, Beine – auf einem vermoderten Tuch
-      for (let x = 3; x < 29; x++) p.set(x, y0 + 12, OLD[(x * 3) % 7 < 3 ? 1 : 2]);
-      drawSkull(p, 7, y0 + 3, { size: 10, yaw: 0.7, pitch: -0.2, jaw: false });
-      for (let k = 0; k < 4; k++) p.line(12 + k * 2, y0 + 7, 13 + k * 2, y0 + 11, BONE[k & 1 ? 3 : 4]);
-      p.rect(12, y0 + 7, 9, 1, BONE[4]);
-      p.rect(21, y0 + 9, 8, 1, BONE[4]);
-      p.rect(20, y0 + 11, 8, 1, BONE[3]);
-      p.rect(19, y0 + 8, 2, 3, BONE[3]);
-    } else {
-      // Namenszeilen, ein Kreuz, daneben brennt ein Licht
-      for (const [r, n] of [[4, 10], [7, 13], [10, 8]]) for (let x = 0; x < n; x++) if (rng() < 0.8) p.set(10 + x, y0 + r, CRYPT[1]);
-      p.rect(5, y0 + 3, 1, 7, CRYPT[1]);
-      p.rect(4, y0 + 5, 3, 1, CRYPT[1]);
-      p.rect(26, y0 + 9, 2, 3, WAX[2]);
-      p.set(26, y0 + 8, FLAME[1]);
-      p.set(26, y0 + 7, FLAME[2]);
-      p.set(27, y0 + 8, FLAME[0]);
-    }
-  }
-  return p;
-}
-
-/** Fries: Schädel zwischen zwei Wülsten; unter dem Himmel der Abschluss der Mauern */
-function frieze(seed: number, R: Col[]): Pix {
-  const p = bricks(seed, R, 16, 8, 0.08, 0);
-  for (let x = 0; x < TILE; x++) {
-    [5, 4, 2, 0].forEach((i, y) => p.set(x, y, R[i]));
-    for (let y = 9; y < 26; y++) p.set(x, y, R[(x + y * 3) % 13 === 0 ? 2 : 1]);
-    [5, 3, 1].forEach((i, k) => {
-      p.set(x, 7 + k, R[i]);
-      p.set(x, 26 + k, R[i]);
-    });
-  }
-  for (const x of [8, 24]) {
-    drawSkull(p, x, 10, { size: 16, pitch: 0.18, yaw: x === 8 ? 0.25 : -0.25 });
-    p.line(x + 8 - 3, 13, x + 8 + 2, 22, BONE[3]);
-    p.line(x + 8 + 2, 13, x + 8 - 3, 22, BONE[4]);
-    for (const [a, b] of [[-3, 13], [2, 13], [-3, 22], [2, 22]]) p.set((x + 8 + a) % TILE, b, BONE[5]);
-  }
-  return p;
-}
-
-// ---------------------------------------------------------------- Mumien und Regale
-
-const COWL = [ramp('#0c0807', '#1c130f', '#30211a', '#483327', '#644a38'), ramp('#0a0a0b', '#161718', '#262829', '#3a3d3e', '#53585a'), ramp('#100a06', '#241810', '#40301e', '#5f4a2f', '#816744')];
-
-/** Ein Mönch, aufrecht in seiner Nische, wie man sie dort an Nägeln aufgehängt hat; 32 × 64 Pixel */
-function monk(kind: number): [Pix, Pix] {
-  const p = new Pix(TILE, 64);
-  const up = bricks(1301 + kind, CRYPT, 16, 8, 0.1, 1);
-  p.blit(up, 0, 0);
-  p.blit(bricks(1304 + kind, CRYPT, 16, 8, 0.1, 0), 0, 32);
-  arch(p, 16, 12, 15, 59, [CRYPT[5], CRYPT[3], CRYPT[0]], (x, y) => ((x * 5 + y * 3) % 17 === 0 ? hex('#10100d') : PITCH));
-  const R = COWL[kind];
-  const m = new Relief(TILE, 64);
-  // Kutte: Schultern, Ärmel, Falten, der Saum zerfetzt
-  m.poly([[10, 22], [22, 22], [25, 34], [25, 58], [7, 58], [7, 34]], 12, 5);
-  m.ball(10, 26, 4, 5, 13, 4).ball(22, 26, 4, 5, 13, 4);
-  m.add(6, 30, 26, 60, (x, y) => Math.sin(x * 1.25 + y * 0.03) * 1.5);
-  if (kind === 0) m.rod(9, 27, 11, 38, 3, 2.6, 14, 16).rod(23, 27, 21, 38, 3, 2.6, 14, 16).rod(11, 38, 17, 40, 2.6, 2.4, 17).rod(21, 38, 15, 41, 2.6, 2.4, 17);
-  else if (kind === 1) m.rod(9, 27, 8, 44, 3, 2.4, 14, 14).rod(23, 27, 20, 36, 3, 2.6, 14, 17).rod(20, 36, 14, 33, 2.6, 2.2, 18);
-  else m.rod(9, 27, 8, 45, 3, 2.2, 14).rod(23, 27, 24, 45, 3, 2.2, 14);
-  // Kapuze
-  m.ball(16, 17, 8.5, 9.5, 11, 6);
-  const s = m.carve(R, { seed: 1310 + kind, base: 0.2 });
-  const rng = mulberry32(1320 + kind);
-  for (let x = 6; x < 27; x++) for (let y = 58 - Math.floor(rng() * 5); y < 64; y++) s.erase(x, y);
-  p.blit(s, 0, 0);
-  p.disc(16, 18, 5.6, 6.5, PITCH);
-  drawSkull(p, 16 + (kind - 1) * 1.2, 11, { size: 15, yaw: (kind - 1) * -0.5, pitch: 0.34, R: OLD, glow: kind === 1 ? EMBER_EYES : undefined, base: 0.3 });
-  // Hände, Strick, Zettel mit dem Namen, Füße
-  if (kind === 0) for (let k = 0; k < 4; k++) p.rect(13 + k * 1.6, 39 + (k & 1), 1, 4, OLD[4]);
-  if (kind === 1) p.rect(12, 32, 3, 2, OLD[4]);
-  if (kind === 2) for (const x of [7, 23]) p.rect(x, 45, 2, 4, OLD[4]);
-  for (let x = 8; x < 25; x++) p.set(x, 43 + (x % 3 === 0 ? 1 : 0), WAX[1]);
-  p.rect(18, 44, 1, 9, WAX[1]);
-  p.rect(12, 27, 7, 5, WAX[2]);
-  p.rect(13, 28, 5, 1, WAX[0]);
-  p.rect(13, 30, 4, 1, WAX[0]);
-  for (const x of [11, 19]) p.rect(x, 57, 3, 2, OLD[3]);
-  for (let x = 3; x < 29; x++) {
-    p.set(x, 59, CRYPT[5]);
-    p.set(x, 60, CRYPT[4]);
-    p.set(x, 61, CRYPT[2]);
-    p.set(x, 62, CRYPT[0]);
-  }
-  const cut = (y0: number): Pix => {
-    const h = new Pix(TILE, TILE);
-    h.d.set(p.d.subarray(y0 * TILE * 4, (y0 + TILE) * TILE * 4));
-    return h;
-  };
-  return [cut(0), cut(32)];
-}
-
-/** Regal im Archiv: bemalte Schädel mit Namen auf der Stirn, Zettel am Brett – kind 2: Verzeichnisse und Kästen */
-function shelf(seed: number, kind: number): Pix {
-  const p = new Pix(TILE, TILE);
-  const rng = mulberry32(seed);
-  for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) p.set(x, y, WOOD[(x * 5 + y) % 9 === 0 ? 1 : 0]);
-  const LEAF = ramp('#1f4a30', '#3a7a48'),
-    BLOOM = ramp('#8f2a34', '#c25a3a', '#3f6aa8', '#c9a23c');
-  for (const y0 of [0, 16]) {
-    if (kind === 2 && y0 === 0) {
-      for (let x = 2; x < 30; ) {
-        const w = 2 + Math.floor(rng() * 3),
-          h = 8 + Math.floor(rng() * 4);
-        const c = [ramp('#1d0f0c', '#4a2318', '#6e3a24'), ramp('#0f1512', '#26382c', '#3d5a45'), ramp('#17110a', '#43331d', '#6a5330')][Math.floor(rng() * 3)];
-        p.rect(x, 13 - h, w, h, c[1]);
-        p.rect(x, 13 - h, 1, h, c[2]);
-        p.rect(x + w - 1, 13 - h, 1, h, c[0]);
-        p.rect(x, 15 - h, w, 1, WAX[1]);
-        x += w + (rng() < 0.15 ? 2 : 0);
-      }
-    } else {
-      for (const x of [8, 24]) {
-        const h = mulberry32(seed + x + y0 * 3);
-        const yaw = (h() - 0.5) * 0.9;
-        drawSkull(p, x, y0 - 1, { size: 15, yaw, pitch: 0.12, R: h() < 0.4 ? OLD : BONE, glow: h() < 0.14 ? EMBER_EYES : undefined, jaw: h() < 0.5 });
-        // Kranz und Name auf der Stirn
-        const cx = Math.round(x + yaw * 2.4);
-        const c = BLOOM[Math.floor(h() * 4)];
-        for (const [dx, dy, q] of [[-3, 3, 0], [-2, 2, 1], [2, 2, 1], [3, 3, 0], [-1, 1, 1], [1, 1, 1]]) p.set(cx + dx, y0 + dy, LEAF[q]);
-        p.set(cx, y0 + 1, c);
-        p.set(cx - 2, y0 + 3, c);
-        p.set(cx + 2, y0 + 3, c);
-        p.rect(cx - 1, y0 + 4, 3, 1, OLD[1]);
-      }
-    }
-    // das Brett, mit Zetteln
-    for (let x = 0; x < TILE; x++) {
-      p.set(x, y0 + 13, WOOD[5]);
-      p.set(x, y0 + 14, WOOD[x % 11 === 0 ? 2 : 3]);
-      p.set(x, y0 + 15, WOOD[1]);
-    }
-    for (const x of [6, 22]) {
-      p.rect(x, y0 + 13, 5, 3, WAX[3]);
-      p.rect(x + 1, y0 + 14, 3, 1, WOOD[1]);
-    }
-  }
-  for (const x of [0, 31]) for (let y = 0; y < TILE; y++) p.set(x, y, WOOD[x ? 1 : 4]);
-  return p;
 }
 
 // ---------------------------------------------------------------- Siederei
@@ -466,54 +241,6 @@ function organ(): Pix {
 
 // ---------------------------------------------------------------- Pfeiler, Stürze, Gewölbe
 
-/** Pfeiler aus gebündelten Schenkelknochen: 0 = Sockel, 1 = Schaft mit einem Kranz aus Schädeln, 2 = Kapitell (untere Hälfte) */
-function pier(part: number): Pix {
-  const p = new Pix(TILE, TILE);
-  const rng = mulberry32(1391 + part);
-  const prof = [1, 3, 5, 4, 4, 2, 1, 0];
-  for (let y = 0; y < TILE; y++) {
-    for (let x = 0; x < TILE; x++) p.set(x, y, BONE[clamp(prof[x & 7] - (x > 23 ? 1 : 0) - (rng() < 0.07 ? 1 : 0), 0, 5)]);
-  }
-  /** Gelenke: wo ein Bündel auf dem nächsten steht */
-  const joint = (y: number): void => {
-    for (let k = 0; k < 4; k++) {
-      p.ball(k * 8 + 2.4, y, 2.5, 2.6, BONE);
-      p.ball(k * 8 + 5.6, y + 0.4, 2.3, 2.4, BONE.slice(0, 5));
-    }
-    for (let x = 0; x < TILE; x++) if (x % 8 === 7) p.rect(x, y - 2, 1, 5, BONE[0]);
-  };
-  const cord = (y: number): void => {
-    for (let x = 0; x < TILE; x++) {
-      p.set(x, y, IRON[x % 4 === 0 ? 4 : 3]);
-      p.set(x, y + 1, IRON[1]);
-    }
-  };
-  if (part === 0) {
-    joint(14);
-    cord(6);
-    for (let y = 20; y < TILE; y++) for (let x = 0; x < TILE; x++) p.set(x, y, CRYPT[y === 20 ? 5 : y === 21 ? 4 : y === 22 ? 1 : y === 31 ? 0 : (x * 5 + y * 3) % 19 === 0 ? 2 : 3]);
-    for (let x = 4; x < 28; x += 8) p.rect(x, 25, 5, 3, CRYPT[1]);
-  } else if (part === 1) {
-    joint(1);
-    joint(30);
-    p.rect(0, 8, TILE, 15, BONE[0]);
-    for (const x of [5.3, 16, 26.7]) drawSkull(p, x, 7, { size: 16, pitch: 0.12, yaw: (x - 16) * 0.03, glow: x === 16 ? GREEN_EYES : undefined });
-    cord(5);
-    cord(24);
-  } else {
-    // Kapitell: Schulterblätter, die sich nach oben öffnen
-    for (let y = 16; y < TILE; y++) {
-      for (let x = 0; x < TILE; x++) {
-        const d = Math.abs((x % 16) - 7.5),
-          h = (TILE - y) / 16;
-        p.set(x, y, BONE[d < 1 ? 5 : d < 2 + h * 6 ? (x % 16 < 8 ? 4 : 3) - (d > 1 + h * 4 ? 1 : 0) : 0]);
-      }
-    }
-    for (let x = 0; x < TILE; x++) [5, 4, 2, 0].forEach((i, k) => p.set(x, 16 + k, CRYPT[i]));
-  }
-  return p;
-}
-
 /** Winzige Buchstaben für die Inschrift: 3 × 5 Punkte */
 const GLYPH: Record<string, string> = {
   A: '010101111101101', B: '110101110101110', C: '011100100100011', D: '110101101101110', E: '111100110100111', G: '011100101101011', H: '101101111101101', I: '111010010010111',
@@ -530,29 +257,15 @@ function inscribe(p: Pix, x: number, y: number, s: string, c: Col, shade: Col): 
 }
 
 /**
- * Sturz über einem Fallgitter, `cells` Schritte breit. Oben eine Girlande aus Knochen, unten das Band mit dem großen
- * Schädel: seine Augenhöhlen (genau in der Mitte, 7 bis 12 Pixel über der Unterkante) lässt das Spiel glühen.
+ * Der Stein des Sturzes über einem Fallgitter, `cells` Schritte breit: oben Quader, unten das Band. Mit `text` steht links und rechts des
+ * Schädels die Inschrift. Girlande, Knochen und Schädel setzt fein/beinhaus.ts davor.
  */
-function gateArch(cells: number, text: boolean, R = CRYPT): Pix[] {
+export function sturzStein(cells: number, text: boolean, R = CRYPT): Pix {
   const W = cells * TILE,
     C = W / 2;
   const p = new Pix(W, TILE);
   const top = bricks(1401, R, 32, 16, 0.08, 1);
   for (let x = 0; x < cells; x++) p.blit(top, x * TILE, 0);
-  // Girlande: ein durchhängendes Seil, daran Wirbel und kleine Schädel
-  if (!text) {
-    for (let x = 0; x < W; x++) {
-      const t = (x % 32) / 32;
-      const y = Math.round(3 + Math.sin(t * Math.PI) * 7);
-      p.set(x, y, BONE[3]);
-      p.set(x, y + 1, BONE[1]);
-      if (x % 4 === 1) {
-        p.rect(x, y - 1, 2, 3, BONE[4]);
-        p.set(x, y - 1, BONE[5]);
-      }
-    }
-    for (let x = 0; x < W; x += 32) drawSkull(p, x + 16, 7, { size: 9, jaw: false });
-  }
   for (let x = 0; x < W; x++) {
     p.set(x, 15, R[0]);
     p.set(x, 16, R[5]);
@@ -573,33 +286,8 @@ function gateArch(cells: number, text: boolean, R = CRYPT): Pix[] {
     inscribe(p, 2, 25, 'HIER BEGINNT', ink, R[0]);
     inscribe(p, C + 20, 18, 'DAS REICH', ink, R[0]);
     inscribe(p, C + 20, 25, 'DES TODES', ink, R[0]);
-  } else {
-    for (let x = 6; x < W; x += 9) if (Math.abs(x - C) > 14) {
-      p.rect(x - 1, 22, 3, 3, BONE[2]);
-      p.rect(x - 1, 22, 2, 2, BONE[4]);
-    }
   }
-  // gekreuzte Knochen, davor der Schlussstein
-  p.capsule(C - 13, 17, C + 13, 28, 1.5, 1.5, BONE);
-  p.capsule(C - 13, 28, C + 13, 17, 1.5, 1.5, BONE);
-  p.ball(C, 20.5, 9, 7.5, BONE.slice(1), 0.6);
-  p.rect(C - 6, 25, 12, 5, BONE[3]);
-  for (let x = C - 5; x < C + 5; x++) {
-    p.set(x, 26, BONE[4]);
-    p.set(x, 29, BONE[1]);
-    if ((x & 1) === 1) p.rect(x, 27, 1, 2, BONE[0]);
-  }
-  for (const s of [-1, 1]) {
-    p.rect(C + (s < 0 ? -6 : 2), 20, 4, 5, BONE[0]);
-    p.rect(C + (s < 0 ? -7 : 6), 21, 1, 3, BONE[0]);
-    p.rect(C + (s < 0 ? -6 : 2), 19, 4, 1, BONE[5]);
-  }
-  p.rect(C - 1, 23, 2, 3, BONE[0]);
-  return Array.from({ length: cells }, (_, k) => {
-    const h = new Pix(TILE, TILE);
-    for (let y = 0; y < TILE; y++) h.d.set(p.d.subarray((y * W + k * TILE) * 4, (y * W + (k + 1) * TILE) * 4), y * TILE * 4);
-    return h;
-  });
+  return p;
 }
 
 /** Gewölbe: Stein zwischen Gurten aus Rippen, im Scheitel ein Kranz mit Schädel */
@@ -863,21 +551,6 @@ function balusters(): Pix {
   return p;
 }
 
-/** Sockel (untere Hälfte): eine Kiste aus Gebein in steinernem Rahmen */
-function box(): Pix {
-  const p = new Pix(TILE, TILE);
-  knuckles(p, 16, TILE, mulberry32(1531));
-  for (let x = 0; x < TILE; x++) {
-    [5, 4, 1].forEach((i, k) => p.set(x, 16 + k, CRYPT[i]));
-    [4, 2, 0].forEach((i, k) => p.set(x, 29 + k, CRYPT[i]));
-  }
-  for (const x of [0, 15, 30]) for (let y = 19; y < 29; y++) {
-    p.set(x, y, CRYPT[4]);
-    p.set(x + 1, y, CRYPT[1]);
-  }
-  return p;
-}
-
 /** Bordwand des Nachens (untere Hälfte) und der Blick hinein */
 function boatSide(): Pix {
   const p = new Pix(TILE, TILE);
@@ -922,32 +595,16 @@ export function ossuarTiles(list: Pix[]): void {
   list[T.BH_STEP] = rows(CHALK, 1581, (x, y, r) => (y % 8 === 0 ? 1 : y % 8 === 7 ? 5 : y % 8 > 1 && x % 16 === 15 ? 1 : 3) + (r < 0.1 ? 1 : r > 0.86 ? -1 : 0));
   list[T.BH_RISER] = rows(CHALK, 1582, (x, y, r) => (y % 4 === 0 ? 4 : y % 4 === 3 ? 0 : x % 16 === 15 ? 0 : 2 - (r < 0.14 ? 1 : 0)));
   list[T.BH_CAP] = rows(CHALK, 1583, (x, y, r) => (x === 0 || y === 0 ? 5 : x === 31 || y === 31 ? 1 : 3 + (r < 0.1 ? 1 : r > 0.88 ? -1 : 0)));
-  const retain = shins(1584, 0);
-  for (let x = 0; x < TILE; x++) [5, 4, 2, 0].forEach((i, y) => retain.set(x, y, CRYPT[i]));
-  list[T.BH_RETAIN] = retain;
-  for (let k = 0; k < 3; k++) list[T.BH_SKULLS0 + k] = skullRows(1591 + k * 20, k === 1 ? 0.35 : 0.06);
-  for (let k = 0; k < 3; k++) list[T.BH_SHINS0 + k] = shins(1601 + k, k);
-  list[T.BH_LOCULI] = loculi(1611, true);
-  list[T.BH_LOCULI2] = loculi(1612, false);
-  list[T.BH_FRIES] = frieze(1613, CRYPT);
-  list[T.BH_FRIESF] = frieze(1614, CHALK);
   list[T.BH_STONE] = bricks(1615, CRYPT, 32, 16, 0.1, 3);
-  for (let k = 0; k < 3; k++) [list[T.BH_MOENCH0 + k * 2], list[T.BH_MOENCH0 + k * 2 + 1]] = monk(k);
-  for (let k = 0; k < 3; k++) list[T.BH_REGAL0 + k] = shelf(1621 + k * 7, k);
   list[T.BH_HAKEN] = hooks();
   split(hearth(), T.BH_HERD, 4, 2);
   split(organ(), T.BH_ORGEL, ORGEL_W, ORGEL_H);
-  for (let k = 0; k < 3; k++) list[T.BH_PIER0 + k] = pier(k);
-  gateArch(2, false).forEach((p, k) => (list[T.BH_ARCH0 + k] = p));
-  gateArch(4, false, CHALK).forEach((p, k) => (list[T.BH_PORTAL0 + k] = p));
-  gateArch(4, true).forEach((p, k) => (list[T.BH_INSCR0 + k] = p));
   list[T.BH_VAULT] = vaulting();
   list[T.BH_BEAMS] = beams();
   list[T.BH_FACE] = face(false);
   list[T.BH_LISENE] = face(true);
   list[T.BH_BLIND] = blindArch();
   list[T.BH_BALU] = balusters();
-  list[T.BH_BOX] = box();
   list[T.BH_BOAT] = boatSide();
   list[T.BH_BOATTOP] = boatTop();
   list[T.BH_TABLE] = rows(WOOD, 1631, (x, y, r) => (y < 16 ? 0 : y < 19 ? 5 - (y - 16) : x % 28 < 4 ? 3 : y > 29 ? 2 : 0) - (r < 0.1 ? 1 : 0));

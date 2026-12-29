@@ -1,4 +1,4 @@
-// Kacheln der Hölle: Höllenfels, Obsidian, versengte Erde, Tore und Kohlebecken.
+// Kacheln der Hölle: Höllenfels, Obsidian, versengte Erde und Kohlebecken. Tor, Fratze und Gesichter im Fels: fein/hoelle.ts.
 import { Pix, ramp, hex, type Col } from '../../gfx/pix';
 import { clamp, mulberry32 } from '../../core/util';
 import { ASHES, BASALT, BONE, HEAT, IRON, RUNES, bigPillar, bricks, floor, lava, pillar, sarcSide, sarcTop, soot, tileNoise, trim } from './common';
@@ -7,9 +7,9 @@ import { T, TILE } from './ids';
 // ---------------------------------------------------------------- Die Hölle
 
 // verbrannter, blutroter Fels; Obsidian mit violettem Schimmer; versengte Erde
-const HELLR = ramp('#0e0607', '#1d0c0d', '#301514', '#48201b', '#653226', '#8a4d39');
+export const HELLR = ramp('#0e0607', '#1d0c0d', '#301514', '#48201b', '#653226', '#8a4d39');
 const OBSID = ramp('#07060b', '#110e19', '#1d192a', '#2d2840', '#453e5c', '#6f688d');
-const SCORCH = ramp('#0b0808', '#181011', '#281a19', '#3b2723', '#523830', '#6d4d40');
+export const SCORCH = ramp('#0b0808', '#181011', '#281a19', '#3b2723', '#523830', '#6d4d40');
 
 /** Glühender Riss: läuft von (x, y0) hinab bis y1 – zur Mitte hin breiter und heißer, mit kurzen Seitenästen. */
 function emberCrack(p: Pix, rng: () => number, x: number, y0: number, y1: number, dark: Col): void {
@@ -32,7 +32,7 @@ function emberCrack(p: Pix, rng: () => number, x: number, y0: number, y1: number
 }
 
 /** Höllenfels: in Säulen geklüftetes, verbranntes Gestein; mit `veins` ziehen sich glühende Risse hindurch. */
-function hellRock(seed: number, veins = 0, R: Col[] = HELLR): Pix {
+export function hellRock(seed: number, veins = 0, R: Col[] = HELLR): Pix {
   const p = new Pix(TILE, TILE);
   const rng = mulberry32(seed);
   const a = tileNoise(seed + 1, 4, 4),
@@ -52,25 +52,6 @@ function hellRock(seed: number, veins = 0, R: Col[] = HELLR): Pix {
     }
   }
   for (let k = 0; k < veins; k++) emberCrack(p, rng, 6 + Math.floor(rng() * 20), 1 + Math.floor(rng() * 5), 23 + Math.floor(rng() * 8), R[0]);
-  return p;
-}
-
-/** Ein schreiendes Gesicht, das aus dem Fels drängt. */
-const FACE = ['..AAAAA..', '.ABBBBBA.', 'ABBBBBBBC', 'AeeBBeeBC', 'AeeBBeeBC', 'ABBBnBBBC', '.ABBBBBC.', '.ABmmmBC.', '.ABmmmBC.', '..BmmmC..', '...CCC...'];
-
-/** Fels, aus dem die Verdammten schreien: in manchen Augenhöhlen glimmt es noch. */
-function hellFaces(seed: number): Pix {
-  const p = hellRock(seed);
-  const rng = mulberry32(seed * 3 + 1);
-  for (const [x0, y0] of [
-    [2, 2],
-    [18, 6],
-    [9, 18],
-  ]) {
-    const lit = rng() < 0.55;
-    const o = rng() < 0.4 ? 1 : 0;
-    p.stamp(x0 + Math.floor(rng() * 3), y0 + Math.floor(rng() * 2), FACE, { A: HELLR[5 - o], B: HELLR[4 - o], C: HELLR[2], n: HELLR[1], m: HELLR[0], e: lit ? HEAT[rng() < 0.5 ? 2 : 3] : HELLR[0] });
-  }
   return p;
 }
 
@@ -94,24 +75,9 @@ function hellCrown(seed: number): Pix {
 }
 
 /** Geschwärztes Mauerwerk der Hallen. */
-function hellBrick(seed: number): Pix {
+export function hellBrick(seed: number): Pix {
   const p = bricks(seed, SCORCH, 16, 8, 0.1, 2);
   soot(p, seed + 1, 22);
-  return p;
-}
-
-/** Relief: eine gehörnte Fratze, in deren Augen und Maul es glüht. */
-function hellRelief(): Pix {
-  const p = hellBrick(911);
-  p.rect(5, 4, 22, 24, SCORCH[0]);
-  p.rect(6, 5, 20, 22, SCORCH[1]);
-  p.stamp(7, 6, ['A................A', 'AA..............AA', '.AA............AA.', '.AAA..BBBBBB..AAA.', '..AAABBBBBBBBAAA..', '...ABBBBBBBBBBA...', '...BBBBBBBBBBBC...', '...BeeBBBBBBeeC...', '...BBeeBBBBeeBC...', '...BBBBBCCBBBBC...', '...BBBBBCCBBBBC...', '....BBBCCCCBBC....', '....BmBmBBmBmC....', '....BmmmmmmmmC....', '....BBmBmmBmBC....', '.....BBBBBBBC.....', '......BBBBCC......', '.......CCCC.......'], {
-    A: SCORCH[5],
-    B: SCORCH[4],
-    C: SCORCH[2],
-    e: HEAT[4],
-    m: HEAT[1],
-  });
   return p;
 }
 
@@ -438,84 +404,6 @@ function hellBrazier(top: boolean): Pix {
   return p;
 }
 
-/**
- * Das Höllentor: eiserne Torflügel mit Nieten und Bändern – unter ihnen dringt Licht hervor.
- * `top`: der Sturz darüber, von dem Fangzähne herabhängen.
- */
-function hellGate(top: boolean, upper = false): Pix {
-  const p = new Pix(TILE, TILE);
-  const rng = mulberry32(top ? 961 : upper ? 964 : 962);
-  for (let y = 0; y < TILE; y++) {
-    for (let x = 0; x < TILE; x++) {
-      const plank = x % 8;
-      let i = plank === 0 ? 0 : plank === 1 ? 3 : plank === 7 ? 1 : 2;
-      if (rng() < 0.07) i = Math.max(0, i - 1);
-      p.set(x, y, IRON[i]);
-    }
-  }
-  if (top) {
-    const r = hellBrick(963);
-    for (let y = 0; y < 16; y++) for (let x = 0; x < TILE; x++) p.d.set(r.d.subarray((y * TILE + x) * 4, (y * TILE + x) * 4 + 4), (y * TILE + x) * 4);
-    for (let x = 0; x < TILE; x++) {
-      p.set(x, 14, HEAT[x % 6 === 2 ? 3 : 1]);
-      p.set(x, 15, SCORCH[0]);
-      p.set(x, 16, SCORCH[5]);
-      p.set(x, 17, SCORCH[3]);
-      // Fangzähne
-      const lx = x % 8;
-      const len = 9 - Math.abs(lx - 3.5) * 2.3;
-      for (let y = 18; y < 18 + len; y++) p.set(x, y, BONE[lx < 3 ? 4 : lx > 4 ? 2 : 3]);
-    }
-    return p;
-  }
-  // Bänder mit Nieten
-  for (const y of [4, 15, 25]) {
-    for (let x = 0; x < TILE; x++) {
-      p.set(x, y, IRON[4]);
-      p.set(x, y + 1, IRON[2]);
-      p.set(x, y + 2, IRON[0]);
-    }
-    for (let x = 3; x < TILE; x += 8) p.set(x, y + 1, hex('#8a8aa6'));
-  }
-  if (upper) {
-    // der obere Torflügel: ein großer gehörnter Schädel aus Eisen, in dessen Augen es glüht
-    p.stamp(
-      6,
-      6,
-      [
-        'A..................A',
-        'AA................AA',
-        'AAB..............BAA',
-        '.AAB............BAA.',
-        '.AAABBBBBBBBBBBBAAA.',
-        '..ABBCCCCCCCCCCBBA..',
-        '..BCCCCCCCCCCCCCCB..',
-        '..BCeeeCCCCCCeeeCB..',
-        '..BCeEeeCCCCeeEeCB..',
-        '..BCCeeeCCCCeeeCCB..',
-        '..BCCCCCCmmCCCCCCB..',
-        '...BCCCCmmmmCCCCB...',
-        '...BCCCCCCCCCCCCB...',
-        '....BCmCmCCmCmCB....',
-        '....BCmCmCCmCmCB....',
-        '.....BBBBBBBBBB.....',
-      ],
-      { A: IRON[5], B: IRON[4], C: IRON[3], e: HEAT[2], E: HEAT[5], m: IRON[0] },
-    );
-    return p;
-  }
-  // Beschlag: ein gehörnter Schädel
-  p.stamp(11, 7, ['A........A', 'AA......AA', '.ABBBBBBA.', '.BeeBBeeB.', '.BBBCCBBB.', '..BmBBmB..', '...BBBB...'], { A: IRON[4], B: IRON[3], C: IRON[1], e: HEAT[2], m: IRON[0] });
-  // unter dem Tor dringt es hervor
-  for (let x = 0; x < TILE; x++) {
-    p.set(x, 28, IRON[0]);
-    p.set(x, 29, HEAT[0]);
-    p.set(x, 30, HEAT[rng() < 0.4 ? 3 : 2]);
-    p.set(x, 31, HEAT[rng() < 0.4 ? 5 : 4]);
-  }
-  return p;
-}
-
 /** Basaltsäulen im Glutsee: sechseckige Stängel von der Seite (unten leckt die Glut) bzw. von oben. */
 function hellColumn(top: boolean): Pix {
   const p = new Pix(TILE, TILE);
@@ -571,10 +459,8 @@ export function hoelleTiles(list: Pix[]): void {
   list[T.HELL_ROCK] = hellRock(901);
   list[T.HELL_ROCK2] = hellRock(905);
   list[T.HELL_VEIN] = hellRock(909, 2);
-  list[T.HELL_FACES] = hellFaces(907);
   list[T.HELL_CROWN] = hellCrown(903);
   list[T.HELL_BRICK] = hellBrick(919);
-  list[T.HELL_RELIEF] = hellRelief();
   list[T.HELL_CHAINS] = hellChains();
   list[T.HELL_CELL] = hellCell();
   list[T.HELL_FORGE] = hellForge();
@@ -601,9 +487,6 @@ export function hoelleTiles(list: Pix[]): void {
   list[T.HELL_SPIRE_TOP] = hellSpire(2);
   list[T.HELL_BRAZIER] = hellBrazier(false);
   list[T.HELL_BRAZIER_TOP] = hellBrazier(true);
-  list[T.HELL_GATE] = hellGate(false);
-  list[T.HELL_GATE_TOP] = hellGate(true);
-  list[T.HELL_GATE2] = hellGate(false, true);
   list[T.HELL_COLUMN] = hellColumn(false);
   list[T.HELL_COLUMN_TOP] = hellColumn(true);
   list[T.HELL_LOW] = hellLow();

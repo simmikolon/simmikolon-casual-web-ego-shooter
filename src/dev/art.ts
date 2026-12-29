@@ -1,4 +1,5 @@
 // Grafikschau (?debug=art): alle Kacheln und Sprites statt des Spiels.
+import { fineTile } from '../art/tiles/fein';
 import { TILE } from '../art/tiles/ids';
 import type { Atlas } from '../gfx/atlas';
 import type { Pix } from '../gfx/pix';
@@ -32,12 +33,18 @@ export function showArt(canvas: HTMLCanvasElement, tiles: Pix[], atlas: Atlas, s
   const PER_ROW = Number(params.get('je') ?? 13);
   // &ab=163 zeigt die Kacheln erst ab dieser Nummer
   for (let k0 = Number(params.get('ab') ?? 0); k0 < tiles.length; k0 += PER_ROW) {
-    const row = tiles.slice(k0, k0 + PER_ROW);
-    const strip = new Uint8Array(TILE * row.length * TILE * 4);
+    // manche sind doppelt so fein gezeichnet (art/tiles/fein): kommt eine vor, ist es die ganze Zeile
+    const row = Array.from({ length: Math.min(PER_ROW, tiles.length - k0) }, (_, k) => fineTile(k0 + k) ?? tiles[k0 + k]);
+    const S = Math.max(...row.map((t) => t.w));
+    const strip = new Uint8Array(S * row.length * S * 4);
     row.forEach((t, k) => {
-      for (let y = 0; y < TILE; y++) strip.set(t.d.subarray(y * TILE * 4, (y + 1) * TILE * 4), (y * TILE * row.length + k * TILE) * 4);
+      const f = t.w / S;
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        const i = (Math.floor(y * f) * t.w + Math.floor(x * f)) * 4;
+        strip.set(t.d.subarray(i, i + 4), (y * S * row.length + k * S + x) * 4);
+      }
     });
-    put(strip, TILE * row.length, TILE, zoom);
+    put(strip, S * row.length, S, (zoom * TILE) / S);
     document.body.appendChild(document.createElement('br'));
   }
   // &spr=ping zeigt nur die Sprites, deren Name so beginnt – jedes für sich, auf Nachtblau

@@ -494,7 +494,7 @@ function blaetter(seed: number): Pix {
 // ---------------------------------------------------------------- Gräber
 
 /** eine Zeile gemeißelter Schrift: Striche und Haken, die niemand mehr liest */
-function letters(p: Pix, x: number, y: number, w: number, rng: () => number, dark: Col, light: Col): void {
+export function letters(p: Pix, x: number, y: number, w: number, rng: () => number, dark: Col, light: Col): void {
   for (let X = x; X < x + w - 2; ) {
     const k = Math.floor(rng() * 6),
       n = k === 5 ? 1 : 2 + (k & 1);

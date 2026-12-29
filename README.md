@@ -2307,7 +2307,7 @@ src/
                    und im Klosterhof: relikt.ts (das Relikt, in Lagen), relikt-teile.ts, relikt-koepfe.ts, relikt-erweckt.ts (Stufe IV), relikt-vorrat.ts;
                    schubarm.ts (der Arm, mit dem man rammt)
     tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (abtei.ts: der Klosterhof; krypta.ts und koenige.ts: die Glutkrypta; beinhaus.ts und ossuar.ts: das Beinhaus; turm.ts, verwaltung.ts, forum.ts, erdgeschoss.ts: der Büroturm),
-                   Geteiltes in common.ts, die Kachelnummern in ids.ts
+                   Geteiltes in common.ts, die Kachelnummern in ids.ts; fein/: Gesichter, Gebein und Kerzen in den Wänden, doppelt so fein
   gfx/             Renderer, Shader, Atlas; stains.ts (bringt, was an den Flächen klebt, zur Grafikkarte)
   game/
     arena.ts       Aufbau einer Arena aus ihrer Karte: Höhen und Treppen, Kollision,
@@ -2428,6 +2428,16 @@ nennen; gezeichnet wird es erst, wenn eine Karte es braucht. Passt es nicht mehr
 in den Atlas, fehlt es im Spiel, und die Konsole meldet es (der Rauchtest schlägt
 dann an). Am meisten braucht das Beinhaus: dort wächst der Atlas noch einmal,
 damit den Gegnern genug bleibt.
+
+Kacheln haben 32 × 32 Bildpunkte. Was in einer Wand ein Gesicht hat, aus Knochen
+ist oder brennt (Klosterhof, Glutkrypta, Beinhaus, Hölle, Nebelklamm), steht
+stattdessen in `src/art/tiles/fein` mit 64 × 64 und ersetzt dort die Kachel seiner
+Nummer (`FEINE` in `index.ts`); in der groben Datei steht sie dann nicht mehr. Das
+Mauerwerk um die Figur bleibt die grobe Kachel (`grund()`), damit es ohne Bruch
+an die Nachbarn anschließt. Kommt in einer Karte eine feine Kachel vor, legt
+`Renderer` alle Lagen in 64 × 64 an, die groben einfach verdoppelt; aus der Ferne
+gilt eine Fassung mit 32 × 32, damit nichts flimmert.
+
 Optional: Monster-Mischung (`mix`),
 Tonart der Musik (`musicKey`), ein Hinweis zur ersten Welle (`tip`) sowie Name,
 Kampfweise und Gestalt des Fürsten (`boss`, `bossKind`; wie er aussieht, steht in `LOOKS` in

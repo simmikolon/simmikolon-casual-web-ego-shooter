@@ -26,6 +26,8 @@ const GATE_REST = 0.22;
 /** Schaden für den Spieler bzw. für Monster unter einem fallenden Gitter */
 const GATE_HURT = 20,
   GATE_CRUSH = 12;
+/** Glut in seinen Augenhöhlen, in 64steln eines Schritts: von der Mitte des Gitters nach außen, von seiner Oberkante nach oben */
+const EYE = [[5, 10, 16, 25], [4, 11, 18, 23]];
 /** Augen des Schädels im Sturz: Weg versperrt / wechselt gleich */
 export const GATE_SHUT: RGB = [1, 0.16, 0.12];
 export const GATE_DUE: RGB = [1, 0.82, 0.3];
@@ -215,10 +217,15 @@ export class Gates {
       if (due && Math.sin(time * 22) > 0) eye = GATE_DUE;
       for (const side of [-0.516, 0.516]) {
         for (const e of [-1, 1]) {
-          const a = (e * 2) / 32,
-            b = (e * 6) / 32;
-          if (gt.axis === 0) r.world.wallQuad(white, gt.x + side, gt.z + a, gt.x + side, gt.z + b, gt.y + top + 7 / 32, gt.y + top + 12 / 32, 1, 1, 3, 3, WHITE, eye, 1);
-          else r.world.wallQuad(white, gt.x + a, gt.z + side, gt.x + b, gt.z + side, gt.y + top + 7 / 32, gt.y + top + 12 / 32, 1, 1, 3, 3, WHITE, eye, 1);
+          // je Höhle zwei Rechtecke übereinander: zusammen ein rundes Licht, das ihren Rand frei lässt
+          for (const [x0, x1, y0, y1] of EYE) {
+            const a = (e * x0) / 64,
+              b = (e * x1) / 64,
+              lo = gt.y + top + y0 / 64,
+              hi = gt.y + top + y1 / 64;
+            if (gt.axis === 0) r.world.wallQuad(white, gt.x + side, gt.z + a, gt.x + side, gt.z + b, lo, hi, 1, 1, 3, 3, WHITE, eye, 1);
+            else r.world.wallQuad(white, gt.x + a, gt.z + side, gt.x + b, gt.z + side, lo, hi, 1, 1, 3, 3, WHITE, eye, 1);
+          }
         }
       }
     }
