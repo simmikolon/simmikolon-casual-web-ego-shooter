@@ -2039,6 +2039,7 @@ npm run build    # Typprüfung + Produktions-Build nach dist/
 npm run preview  # Build lokal ansehen
 npm run smoke    # Rauchtest: alle Arenen im Zeitraffer und im Bild, gegen eine Grundlinie
 npm run balance  # Balance: der Autopilot spielt in jeder Arena viele Partien im Zeitraffer
+npm run kampfzeit # Stärke der Waffe im Klosterhof: Zeit je Welle, Schaden und Schuss je Sekunde, Dauer der Fürstenkämpfe
 npm run figur    # Werkstatt für gezeichnete Gegner: anlegen, ansehen, filmen, prüfen (docs/gegner-bauen.md)
 npm run waffe    # Werkstatt für Waffen in der Hand: ansehen, filmen (docs/waffen-bauen.md)
 ```
@@ -2053,6 +2054,8 @@ Ob eine Änderung am Spiel gut ist, sagt der Rauchtest nicht – nach fast jeder
 woran er Leben verliert. `npm run balance -- beinhaus --n=100 --gegen=<commit>` spielt 100 Partien auf dem
 Arbeitsstand und auf dem alten und nennt den Unterschied samt Unsicherheit. Weitere Schalter (starker Schütze,
 nur ein Kern …) stehen im Kopf von `scripts/balance.mjs`. Rund 100 Partien dauern auf vier Kernen knapp zwei Minuten.
+Wie stark die Waffe selbst ist, sagt `npm run kampfzeit`: das Relikt gegen das alte Arsenal, oder mit `-- blast:3 blast:4` ein Kern auf
+festgehaltener Stufe.
 
 Deploy auf Vercel: Repo importieren, fertig – `vercel.json` setzt Vite als
 Framework und `dist` als Ausgabeordner.

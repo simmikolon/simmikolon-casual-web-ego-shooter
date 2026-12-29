@@ -117,7 +117,10 @@ Gezeichnet ist jede Gestalt in Lagen (Magazin, Ampullen, Kopf, Leib, Rosette, Gl
 
 ## 4 Wie es weitergeht
 
-1. **Urteil des Nutzers** über die Probe.
+1. **Stärke neu abstimmen.** Das Urteil über die Probe: Aussehen und Kerne passen, aber das Relikt startet zu stark, wird über die Upgrades zu wenig
+   schneller, bleibt auch bei Stillstand stark, und die Fürsten fallen zu schnell. Dazu passt: Kalt macht es 4,2 Schaden/s (das alte MG 3,6), und
+   der Rausch macht es nur bis 1,36-mal so schnell (`paceAt`), das alte MG gut viermal. Die Kampfzeit je Welle zeigt das nicht, messen lässt es sich
+   mit `npm run kampfzeit` (Schuss/s je Rausch-Stufe, Schaden/s je Gestalt, Fürstenkämpfe).
 2. **Alle Arenen:** Schalter umlegen, abstimmen (`npm run balance`, schwacher und starker Schütze, gegen `?waffen=alt`), dann das Alte
    löschen: MG, Uzis, Sonderwaffen, `art/arsenal.ts`, `art/uzi.ts`, `hud/arsenal.ts`, der Schalter `?waffen`. Szenarien und Grundlinie des
    Rauchtests nachziehen.
