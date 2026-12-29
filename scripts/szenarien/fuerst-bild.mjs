@@ -117,7 +117,7 @@ const arena = (id, nr) => ({
 });
 
 export default [
-  ...['gruft', 'krypta', 'beinhaus', 'stufenstadt', 'sturmfeste', 'frostwarte', 'hoelle', 'labor', 'klamm'].map(arena),
+  ...['gruft', 'krypta', 'beinhaus', 'totenuhr', 'sturmfeste', 'frostwarte', 'hoelle', 'labor', 'klamm'].map(arena),
   { name: 'fürst-bild: schreitet, umkreist und weicht, von allen Seiten', url, watch: W, steps: [START, RUHE, ['eval', einer()], ['update', 20, 10], ...[0, 1, 2, 3].flatMap(() => [['update', 24, 8], ...BILD]), ['eval', reigen(1800)], ...BILD] },
   { name: 'fürst-bild: zu nah: das Gesicht frisst ihn, und anderswo spuckt es ihn aus', url, watch: W, steps: [START, RUHE, ['eval', einer('', 2.6)], ['update', 10, 5], ['eval', HOLT(3)], ...[8, 8, 6].flatMap((n) => [['update', n, 4], ...BILD]), ['eval', bis(`${E}.state !== 2`)], ['eval', gilt(`Math.hypot(${E}.x - g.x, ${E}.z - g.z) > 3`)], ['eval', `(g) => { const e = ${E}; g.yaw = Math.atan2(e.z - g.z, e.x - g.x); return 0; }`], ...[4, 8, 12].flatMap((n) => [['update', n, 4], ...BILD])] },
   {
@@ -146,7 +146,7 @@ export default [
   { name: 'fürst-bild: gefällt: kippt, wird gefressen, wird geholt', url, watch: W, steps: [START, RUHE, ['eval', tode('', '', ['todD', 'todK', 'todR'])], ...BILD] },
   { name: 'fürst-bild: ohne Krone gefällt', url: '?arena=krypta', watch: W, steps: [START, RUHE, ['eval', tode('', `e.hp = e.maxHp * 0.3; ${lauf(70)}`, ['todD', 'todK', 'todR'])], ...BILD] },
   { name: 'fürst-bild: mitten im Zauber gefällt: der Fluch geht nach innen los', url, watch: W, steps: [START, RUHE, ['eval', tode('', `e.act = i % 3; e.state = 2; e.t = 0; ${lauf(12)}`, ['todM'])], ...BILD] },
-  { name: 'fürst-bild: gesprengt, mit Krone und ohne', url: '?arena=stufenstadt', watch: W, steps: [START, ...['', 'e.hp = e.maxHp * 0.3;'].flatMap((f) => [RUHE, ['eval', einer(f)], ['update', 80, 10], ['eval', treff(1e6, true)], TOT('todX'), ...LIEGT])] },
+  { name: 'fürst-bild: gesprengt, mit Krone und ohne', url: '?arena=totenuhr', watch: W, steps: [START, ...['', 'e.hp = e.maxHp * 0.3;'].flatMap((f) => [RUHE, ['eval', einer(f)], ['update', 80, 10], ['eval', treff(1e6, true)], TOT('todX'), ...LIEGT])] },
   ...[['todR', 'krypta'], ['todK', 'frostwarte'], ['todD', 'sturmfeste'], ['todM', 'labor']].map(([m, a]) => ({
     name: `fürst-bild: ${m} aus der Nähe, bis er weg ist`,
     url: `?arena=${a}`,

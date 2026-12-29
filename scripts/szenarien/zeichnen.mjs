@@ -16,7 +16,7 @@ const still = 'e.def = { ...e.def, speed: 0 };';
 const url = '?arena=gruft&waffen=alt&bot';
 
 const ARTEN = ['grunt', 'skull', 'spitter', 'bloater', 'brute', 'leaper', 'wraith', 'toad', 'ringer', 'marauder', 'familiar', 'rattler', 'thief', 'revenant', 'alb', 'basilisk', 'banshee', 'flayer', 'imp', 'pyro', 'bat', 'lord'];
-const ARENEN = ['gruft', 'krypta', 'beinhaus', 'stufenstadt', 'sturmfeste', 'frostwarte', 'hoelle', 'labor', 'klamm'];
+const ARENEN = ['gruft', 'krypta', 'beinhaus', 'totenuhr', 'sturmfeste', 'frostwarte', 'hoelle', 'labor', 'klamm'];
 
 /** jede Art × Zustand × Uhr × Beigabe, eine nach der anderen vor den Spieler gestellt */
 const brut = `(g, h) => {
@@ -315,7 +315,7 @@ export default [
       ...BILD,
     ],
   },
-  ...['gruft', 'krypta', 'stufenstadt', 'hoelle'].map((a) => ({ name: 'zeichnen: Schaukasten Brut, ' + a, url: `?arena=${a}&bot`, watch: W, steps: [START, ['eval', ruhe], ['eval', brut]] })),
+  ...['gruft', 'krypta', 'totenuhr', 'hoelle'].map((a) => ({ name: 'zeichnen: Schaukasten Brut, ' + a, url: `?arena=${a}&bot`, watch: W, steps: [START, ['eval', ruhe], ['eval', brut]] })),
   { name: 'zeichnen: Schaukasten Fürsten', url, watch: W, steps: [START, ['eval', ruhe], ...['ash', 'hell', 'tech', 'storm'].map((k) => ['eval', `(g, h) => { const L = typeof g.lord === 'object' ? g.lord : g; const von = L.${k}; L.${k} = true; const r = (${brut.replace(JSON.stringify(ARTEN), "['lord']")})(g, h); L.${k} = von; return r; }`])] },
   ...ARENEN.map((a) => ({ name: 'zeichnen: Schaukasten Dinge, ' + a, url: `?arena=${a}&bot`, watch: W, steps: [START, ['eval', ruhe], ...(a === 'labor' ? [['eval', zumTank(3)]] : []), ['eval', dinge], ['eval', '(g) => ((g.flood.level = 0.4), 0)'], ['eval', dinge]] })),
   ...ARENEN.map((a) => ({ name: 'zeichnen: Rundgang ' + a, url: `?arena=${a}&bot`, watch: W, steps: [START, ['eval', ruhe], ['eval', rundgang]] })),

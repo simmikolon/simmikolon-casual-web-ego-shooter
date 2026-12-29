@@ -57,8 +57,7 @@ export function drawLoot(g: Game, r: Renderer, cam: Camera, time: number, rx: nu
   for (const p of g.pickups) {
     if (p.ttl < 3.5 && Math.floor(p.t * 8) & 1) continue; // blinkt vor dem Verschwinden
     const spin = Math.max(0.2, Math.abs(Math.cos(p.t * 3.2)));
-    // in der Flut treibt die Beute oben
-    const y = (p.orbit ? p.y : Math.max(p.y, g.flood.level + 0.06)) + (p.orbit ? 0 : Math.sin(p.t * 4) * 0.07);
+    const y = p.y + (p.orbit ? 0 : Math.sin(p.t * 4) * 0.07);
     if (p.kind === 'heart') {
       // (die kleinen aus dem Gnadenstoß sind auch kleiner)
       const k = small(p) ? 0.72 : 1;
@@ -105,7 +104,7 @@ export function drawLoot(g: Game, r: Renderer, cam: Camera, time: number, rx: nu
       r.add.disc(rx, rz, p.x, y + 0.12, p.z, 0.75, c[0], c[1], c[2], 0.16 + 0.06 * k);
       r.add.beam(p.x, y + 0.3, p.z, p.x, y + 9, p.z, cam.x, cam.y, cam.z, 0.16, c[0], c[1], c[2], 0.1 * k);
       r.add.beam(p.x, y + 0.3, p.z, p.x, y + 9, p.z, cam.x, cam.y, cam.z, 0.045, c[0], c[1], c[2], 0.34 * k);
-      r.add.ring(p.x, Math.max(A.groundAt(p.x, p.z), g.flood.level) + 0.03, p.z, 0.5 + 0.12 * Math.sin(p.t * 3), c[0], c[1], c[2], 0.5);
+      r.add.ring(p.x, A.groundAt(p.x, p.z) + 0.03, p.z, 0.5 + 0.12 * Math.sin(p.t * 3), c[0], c[1], c[2], 0.5);
     } else {
       // Kerne drehen sich nicht, sie pulsieren – so bleibt das Symbol lesbar
       const c = CORES[p.core].col;

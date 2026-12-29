@@ -1,7 +1,7 @@
 // Die Schleife über die Brut: Raureif und Frosthauch, Eis, Glut, Wasser, Brand bis zum Tod, Fühlung und
 // Fährte bis zum Zurückholen, Gedränge (auch auf demselben Fleck), Benommenheit in jedem Zustand,
 // Auftritt unter Morsch und Pulverfass, alle Male, Eigentore.
-import { lage, trupp } from './lib/trupp.mjs';
+import { lage, stelle, trupp } from './lib/trupp.mjs';
 
 const W = ['hp', 'dead', 'score', 'kills', 'enemies.length', 'brood.lost|lost', 'brood.recalls|recalls', 'brood.ownGoals|ownGoals', 'notes.last|popup', 'notes.card.title|intro', 'director.budget|budget'];
 const START = ['frames', 30, 30];
@@ -16,7 +16,7 @@ export default [
   { name: 'schleife: Brand bis zum Tod', url, watch: W, steps: [START, ['eval', trupp(ARTEN.map((t, i) => [t, 6 + (i % 3), i * 0.3, 'e.burn = 3;']), { leben: 2 })], ['update', 40, 10], ['frames', 2, 1], ['shot'], ['update', 200, 10], ['eval', lage()]] },
   { name: 'schleife: auf dem Eis', url: '?arena=frostwarte', watch: W, steps: [START, ['eval', alle('let n = 0; for (let k = 0; k < 4000 && !n; k++) { const X = 1 + ((k * 7.3 + i * 3.1) % (A.w - 2)), Z = 1 + ((k * 3.7 + i) % (A.h - 2)); if (!A.isSolid(X, Z) && A.onIce(X, Z)) { e.x = X; e.z = Z; n = 1; } } e.kx = 4; e.kz = -3;')], ['update', 300, 10], ['eval', lage()]] },
   { name: 'schleife: in die Glut gestoßen', url: '?arena=krypta', watch: W, steps: [START, ['eval', alle('let n = 0; for (let k = 0; k < 4000 && !n; k++) { const X = 1 + ((k * 7.3 + i * 3.1) % (A.w - 2)), Z = 1 + ((k * 3.7 + i) % (A.h - 2)); if (!A.isSolid(X, Z) && !A.inLava(X, Z) && A.inLava(X + 0.8, Z)) { e.x = X; e.z = Z; n = 1; } } e.kx = 9;')], ['update', 100, 5], ['frames', 2, 1], ['shot'], ['update', 300, 20], ['eval', lage()]] },
-  { name: 'schleife: im Wasser, die Flut', url: '?arena=stufenstadt', watch: W, steps: [START, ['eval', alle('let n = 0; for (let k = 0; k < 4000 && !n; k++) { const X = 1 + ((k * 7.3 + i * 3.1) % (A.w - 2)), Z = 1 + ((k * 3.7 + i) % (A.h - 2)); if (!A.isSolid(X, Z) && A.inWater(X, Z) && Math.hypot(X - g.x, Z - g.z) < 20) { e.x = X; e.z = Z; n = 1; } } e.burn = 3;')], ['update', 200, 10], ['eval', "(g, h) => h.call('flood.start|startFlood')"], ['update', 500, 25], ['eval', lage()]] },
+  { name: 'schleife: im Wasser', url: '?arena=totenuhr', watch: W, steps: [START, ['eval', stelle(18.5, 21.5, 180)], ['eval', alle('let n = 0; for (let k = 0; k < 4000 && !n; k++) { const X = 1 + ((k * 7.3 + i * 3.1) % (A.w - 2)), Z = 1 + ((k * 3.7 + i) % (A.h - 2)); if (!A.isSolid(X, Z) && A.inWater(X, Z) && Math.hypot(X - g.x, Z - g.z) < 20) { e.x = X; e.z = Z; n = 1; } } e.burn = 3;')], ['update', 200, 10], ['update', 500, 25], ['eval', lage()]] },
   { name: 'schleife: Fährte verloren, zurückgeholt', url: '?arena=klamm', watch: W, steps: [START, ['eval', trupp([...Array(10)].map((_, i) => [ARTEN[(i * 7) % ARTEN.length], 8, i * 0.6, fern + (i === 3 ? " e.mark = 'shield';" : '') + ' e.track = i < 5 ? 5.9 : 1.9;']), { sicht: false })], ['update', 200, 10], ['eval', lage()], ['update', 600, 30], ['eval', lage()]] },
   { name: 'schleife: Hetzjagd', url: '?arena=klamm&mut=hunt', watch: W, steps: [START, ['eval', trupp([...Array(8)].map((_, i) => [ARTEN[(i * 7) % ARTEN.length], 8, i * 0.6, fern + ' e.track = 5.9;']), { sicht: false })], ['update', 300, 15], ['eval', lage()]] },
   { name: 'schleife: Gedränge', url, watch: W, steps: [START, ['eval', trupp(ARTEN.map((t, i) => [t, i < 14 ? 4 : 0.2, 0]))], ['update', 5, 1], ['frames', 2, 1], ['shot'], ['update', 120, 5], ['eval', lage()]] },

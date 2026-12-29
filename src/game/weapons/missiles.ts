@@ -141,7 +141,7 @@ export class Missiles {
             hit = true;
           } else m.z = nz;
           m.y += m.vy * h;
-          const gy = Math.max(A.groundAt(m.x, m.z), g.flood.level) + 0.1;
+          const gy = A.groundAt(m.x, m.z) + 0.1;
           if (m.y < gy) {
             m.y = gy;
             if (m.vy < -2) hit = true;

@@ -167,7 +167,7 @@ export default [
   },
   {
     name: 'kern: Sägeblätter über Treppen',
-    url: '?arena=stufenstadt&bot',
+    url: '?arena=totenuhr&waffen=alt&bot',
     watch: W,
     steps: [
       START,

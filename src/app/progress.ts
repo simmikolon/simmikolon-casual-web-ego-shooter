@@ -8,6 +8,9 @@ import { keyOf, store } from './store';
 
 /** So lange (s) musste man früher durchhalten, um die nächste Arena zu öffnen: wer das geschafft hat, behält sie */
 const OLD_GOAL = 180;
+/** Arenen, die an die Stelle einer anderen getreten sind: wer jene schon offen hatte, darf auch in diese */
+const HEIR: Record<string, string> = { totenuhr: 'stufenstadt' };
+const opened = (id: string): boolean => store.get('open.' + id, 0) !== 0 || (id in HEIR && opened(HEIR[id]));
 
 /**
  * Die Schlüssel tragen eine neue Vorsilbe, seit Arenen ein Ende haben: an die Punkte aus endlosen Partien käme keine
@@ -20,7 +23,7 @@ export class Progress {
   /** schnellster Sieg je Arena und Schwierigkeitsgrad in Sekunden (0: noch nicht bezwungen) */
   readonly bestTime = ARENAS.map((_, i) => DIFFICULTIES.map((_d, d) => store.get(keyOf('atime', i, d), 0)));
   /** welche Arenen offen sind */
-  readonly open = ARENAS.map((a, i) => i === 0 || a.unlockWave <= 0 || params.has('unlock') || store.get('open.' + a.id, 0) !== 0);
+  readonly open = ARENAS.map((a, i) => i === 0 || a.unlockWave <= 0 || params.has('unlock') || opened(a.id));
   /** Turmsturm: Bestwert je Schwierigkeitsgrad – und ob der Turm darin schon bezwungen ist */
   readonly towerBest = DIFFICULTIES.map((d) => store.get('turm.best@' + d.id, 0));
   readonly towerWon = DIFFICULTIES.map((d) => store.get('turm.sieg@' + d.id, 0) !== 0);

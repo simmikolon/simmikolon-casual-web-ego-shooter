@@ -29,7 +29,7 @@ export default [
   lauf('krypta', 11),
   lauf('beinhaus', 5),
   { name: 'regie: eine Welle in voller Länge', url: '?arena=gruft&waffen=alt', watch: W, steps: [START, ['eval', zaeh], ['eval', welle(8)], ['update', 1600, 40], ['eval', zaehlung]] },
-  { name: 'regie: späte Welle, gegen den Bot', url: '?arena=stufenstadt&bot', watch: W, steps: [START, ['eval', zaeh], ['eval', welle(16)], ['update', 1500, 50], ['eval', zaehlung]] },
+  { name: 'regie: späte Welle, gegen den Bot', url: '?arena=totenuhr&bot', watch: W, steps: [START, ['eval', zaeh], ['eval', welle(16)], ['update', 1500, 50], ['eval', zaehlung]] },
   {
     name: 'regie: welche Art',
     url: '?arena=gruft&waffen=alt',

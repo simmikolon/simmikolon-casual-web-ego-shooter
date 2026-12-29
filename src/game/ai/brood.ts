@@ -12,7 +12,7 @@ import { STEP_UP } from '../arena';
 import { REEL_PACE } from '../mercy';
 import { LAST_SPEED } from '../data/waves';
 import { BILE, BRASS, ENEMIES, type EType, type Mark, MARK_IDS, MARKS } from '../data/enemies';
-import { FLOOD_SLOW, WATER_SLOW_MOB } from '../mechanics/flood';
+import { WATER_SLOW_MOB } from '../mechanics/water';
 import { ICE_ACC, ICE_KDEC } from '../mechanics/snow';
 import { BAT_FALL, BAT_FIRST0, BAT_FIRST1, BAT_TIGHT } from './bat';
 import { tmpDir } from './common';
@@ -355,7 +355,7 @@ export class Brood {
       // Raserei (Mal), der Glockenschlag des Glöckners und Hetzjagd (Mutator) machen Beine
       const haste = e.mark === 'haste';
       const fast = haste || e.frenzy > 0;
-      const slow = !ground ? 1 : g.flood.deep(e.y) ? FLOOD_SLOW : inWater ? WATER_SLOW_MOB : 1;
+      const slow = ground && inWater ? WATER_SLOW_MOB : 1;
       // der Langfinger rennt immer gleich schnell – er soll einzuholen bleiben
       const spd = d.speed * (e.type === 'thief' ? 1 : g.director.speedMul * (g.director.lastFew ? LAST_SPEED : 1) * (haste ? 1.45 : fast ? 1.4 : 1) * (g.mutator === 'hunt' ? 1.25 : 1)) * slow * trail;
       if (fast && Math.random() < dt * 18) {

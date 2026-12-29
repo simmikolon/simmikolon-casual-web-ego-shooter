@@ -15,7 +15,7 @@ export default [
   { name: 'blutschwingen: kreisen, stürzen, beißen', url, watch: W, steps: [START, schwarm(6), ['update', 200, 10], ['frames', 2, 1], ['shot'], ['update', 700, 20], ['eval', hoehe]] },
   { name: 'blutschwingen: verfehlt, benommen, abgefangen', url, watch: W, steps: [START, schwarm(6), ['eval', bis(STUERZT)], ['eval', weg], ['update', 120, 5], ['eval', "(g, h) => { h.call('brood.stun|stun', g.enemies[0], 1.5); h.call('brood.stun|stun', g.enemies[1], 1.5); return 1; }"], ['update', 60, 5], ['eval', bis(STUERZT)], ['eval', faellt('bat', 'e.state === 5')], ['update', 60, 3], ['eval', faellt('bat')], ['update', 60, 3], ['eval', hoehe]] },
   { name: 'blutschwingen: unter der Decke', url: '?arena=krypta', watch: W, steps: [START, schwarm(5), ['update', 900, 20], ['eval', hoehe], ['frames', 2, 1], ['shot']] },
-  { name: 'blutschwingen: über Stufen', url: '?arena=stufenstadt', watch: W, steps: [START, schwarm(7, '', { sicht: false }), ['update', 900, 20], ['eval', hoehe]] },
+  { name: 'blutschwingen: über Stufen', url: '?arena=totenuhr', watch: W, steps: [START, schwarm(7, '', { sicht: false }), ['update', 900, 20], ['eval', hoehe]] },
   { name: 'blutschwingen: spät, zwei und drei zugleich', url, watch: W, steps: [START, ['eval', '(g) => (g.wave = 9)'], schwarm(6), ['update', 400, 20], ['eval', '(g) => (g.wave = 17)'], ['update', 500, 20], ['eval', hoehe]] },
   { name: 'blutschwingen: Raserei', url, watch: W, steps: [START, schwarm(6, "if (i & 1) e.mark = 'haste'; else e.frenzy = 30;"), ['update', 600, 20], ['eval', hoehe]] },
   { name: 'blutschwingen: dicht über ihm, über dem Bildrand', url, watch: W, steps: [START, schwarm(2.8, 'e.y += 3; e.cool = 0;'), ['update', 300, 10], ['eval', hoehe]] },

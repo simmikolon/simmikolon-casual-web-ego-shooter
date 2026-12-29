@@ -28,7 +28,7 @@ export const CRYPT = ramp('#0d1312', '#19231f', '#28362f', '#3b4d43', '#536a5c',
 export const GHOST = emi('#3dffa6');
 export const GHOST_HI = emi('#d4ffe9');
 
-// Stufenstadt: heller Sandstein im Mondlicht, Fachwerk, nasses Pflaster, Wasser
+// Heller Sandstein im Mondlicht, Wasser und Gischt, erleuchtete Fenster (Klamm, Sturmfeste, Frostwarte, Turm)
 export const TOWN = ramp('#1a1d2b', '#2f3447', '#4a5068', '#697089', '#8d94aa', '#b4bacb');
 export const AQUA = ramp('#0a2230', '#0f3344', '#16485c', '#1f6076', '#2b7d92', '#49a3b4');
 export const FOAM = emi('#9fe8f2');

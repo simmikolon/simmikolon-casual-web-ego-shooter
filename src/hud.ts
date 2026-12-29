@@ -7,7 +7,6 @@ import { INFERNO, MARKS, WINE } from './game/data/enemies';
 import { MERCY_TEXT } from './game/mercy';
 import { PACTS } from './game/data/pacts';
 import { MUTATORS, PERKS, type PerkId } from './game/data/perks';
-import { FLOOD_TOP } from './game/arena';
 import { CANDLE, FROST, LOW_HP, RIME, SOUL } from './game/common';
 import { DISCHARGE_LEVEL } from './game/weapons/discharge';
 import { AUTO_RANGE } from './game/weapons/gun';
@@ -171,7 +170,6 @@ export interface Ui {
 
 /** Warnmarke für den Blick des Basilisken */
 const GAZE: RGB = [1, 0.6, 0.15];
-const TIDE_DUE: RGB = [0.45, 0.95, 1];
 /** Warnung vor der Gewitterfront: Schwefelgelb */
 const VOLT_DUE: RGB = [1, 0.9, 0.35];
 /** Warnung vor dem Funkensturm der Hölle */
@@ -1023,9 +1021,7 @@ function warning(g: Game, clock: number): { text: string; col: RGB; on: boolean 
   const say = (text: string, col: RGB, rate: number): { text: string; col: RGB; on: boolean } => ({ text, col, on: (Math.floor(clock * rate) & 1) === 1 });
   // (ist die Arena bezwungen, tut nichts mehr weh)
   if (g.rules.won) return null;
-  const { flood, storm, hell, lab, mist, seals, watch } = g;
-  if (flood.dueIn > 0) return say('DIE FLUT STEIGT IN ' + Math.ceil(flood.dueIn) + ' - NACH OBEN', TIDE_DUE, 6);
-  if (flood.up && g.y < FLOOD_TOP) return say('RAUS AUS DEM WASSER', BLOOD, 8);
+  const { storm, hell, lab, mist, seals, watch } = g;
   if (storm.dueIn > 0) return say('GEWITTERFRONT IN ' + Math.ceil(storm.dueIn) + ' - UNTER EIN DACH', VOLT_DUE, 6);
   if (storm.left > 0 && g.exposed) return say('BLITZE! UNTER EIN DACH ODER ZUM ABLEITER', BLOOD, 8);
   if (hell.dueIn > 0) return say('FUNKENSTURM IN ' + Math.ceil(hell.dueIn) + ' - UNTER EIN DACH', CINDER_DUE, 6);

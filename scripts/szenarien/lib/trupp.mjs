@@ -31,6 +31,9 @@ export const trupp = (liste, { hp = 1e6, leeren = true, wach = true, sicht = tru
   return out;
 }`;
 
+/** Der Spieler steht an dieser Stelle (x, z) und sieht dorthin (Grad; 0 = Osten, 90 = Süden) */
+export const stelle = (x, z, grad = 0) => `(g) => { g.place(${x}, ${z}, ${(grad * Math.PI) / 180}); return [g.x, g.z, g.y]; }`;
+
 /** Zustand aller Monster einer Art (oder aller): Zustand, Uhr, Abklingzeit, Lebenspunkte */
 export const lage = (art = '') => `(g) => g.enemies${art ? `.filter((e) => e.type === '${art}')` : ''}.map((e) => [e.type, e.state, Math.round(e.t * 1000), Math.round(e.cool * 1000), Math.round(e.hp * 100)])`;
 

@@ -362,14 +362,14 @@ export interface ArenaDef {
   /**
    * 'ash' = der Aschefürst: Glutgeschosse und Glutsäulen statt Flüchen.
    * 'bone' = der Gebeinfürst: wenn er Irrlichter ruft, wechseln die Fallgitter außer der Reihe.
-   * 'tide' = der Flutfürst: statt des Fluchrings lässt er das Wasser steigen.
+   * 'hour' = der Stundenfürst: statt des Fluchrings verfinstert er den Mond, und der Kristall zieht in einen anderen Raum (watch).
    * 'storm' = der Sturmfürst: statt des Fluchrings ruft er Blitze und die Gewitterfront herbei.
    * 'frost' = der Frostfürst: er schleudert Reifkugeln, lässt Eiszapfen fallen und ruft den Whiteout.
    * 'hell' = der Höllenfürst: Höllenfeuer, das den Spieler in Brand setzt, und der Funkensturm.
    * 'tech' = der Maschinenfürst: Plasmabolzen, die Abriegelung und der Schneidstrahl.
    * 'mist' = der Nebelfürst: statt des Fluchrings ruft er die Nebelflut.
    */
-  bossKind?: 'ash' | 'bone' | 'tide' | 'storm' | 'frost' | 'hell' | 'tech' | 'mist';
+  bossKind?: 'ash' | 'bone' | 'hour' | 'storm' | 'frost' | 'hell' | 'tech' | 'mist';
   /** Farbe des Lichts an offenen Fallgittern (Standard: fahles Grün) */
   gateCol?: RGB;
   /** Wasserfälle der Arena */

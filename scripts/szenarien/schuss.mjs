@@ -102,7 +102,7 @@ export default [
   },
   {
     name: 'schuss: über Stufen und Kanten',
-    url: '?arena=stufenstadt&bot',
+    url: '?arena=totenuhr&waffen=alt&bot',
     watch: W,
     steps: [
       START,

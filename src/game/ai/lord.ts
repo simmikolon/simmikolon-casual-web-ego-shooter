@@ -3,7 +3,7 @@
 // solange einer lebt – ihn lesen auch Anzeige, Ton und Mechaniken.
 //
 // Was die Fürsten der Arenen rufen, liegt bei deren Mechaniken: storm.lordCall/lordVolley,
-// snow.lordVolley, hell.lordCall/lordVolley, lab.lordCall/sweep, mist.lordCall, gates.lordShift, flood.start.
+// snow.lordVolley, hell.lordCall/lordVolley, lab.lordCall/sweep, mist.lordCall, gates.lordShift, watch.eclipse.lordCall.
 // Game.draw() ruft lights und draw (Glutsäulen) an ihrer Stelle. Ihn selbst zeichnen draw/bande.ts und draw/brood.ts und
 // lesen dafür, was er vorhat (ACT_…, windup), BLINK_TIME und rages; seine Bilder: art/fuerst.ts.
 import type { Enemy, Omen, PickupKind } from '../entities';
@@ -15,7 +15,7 @@ import { clamp, rand } from '../../core/util';
 import { BLOOD, BURN_TIME, EYE, FLAME, LIFE_COOL, PLAYER_R, RIME, S_CHASE, S_DYING, S_RECOVER, S_SPAWN, S_WINDUP, WHITE } from '../common';
 import { ASH_LORD, ENEMIES, HELL_LORD, INFERNO, MARKS, TECH_LORD } from '../data/enemies';
 import type { CoreKind } from '../data/arms';
-import { TIDE } from '../mechanics/flood';
+import { ECLIPSE } from '../mechanics/eclipse';
 import { LORD_PROOF } from '../data/waves';
 import { MIST_COL } from '../mechanics/mist';
 import { LASER_COL } from '../mechanics/lab';
@@ -33,8 +33,8 @@ export const ACT_BLINK = 3,
   ACT_FAN = 0,
   ACT_RING = 1,
   ACT_SUMMON = 2;
-// nur der Flutfürst: das Wasser steigt
-const ACT_FLOOD = 4,
+// nur der Stundenfürst: er ruft die Finsternis, und der Kristall zieht weiter
+const ACT_ECLIPSE = 4,
   // nur der Sturmfürst: er ruft die Gewitterfront
   ACT_STORM = 5,
   // nur der Frostfürst: er ruft den Whiteout
@@ -54,8 +54,8 @@ export class Lord {
   readonly ash: boolean;
   /** ... den Gebeinfürsten, der über die Fallgitter gebietet */
   readonly bone: boolean;
-  /** ... den Flutfürsten, der das Wasser steigen lässt */
-  readonly tide: boolean;
+  /** ... den Stundenfürsten, der den Mond verfinstert */
+  readonly hour: boolean;
   /** ... den Sturmfürsten, der Blitze und die Gewitterfront ruft */
   readonly storm: boolean;
   /** ... den Frostfürsten: Reifkugeln, Eiszapfen und der Whiteout */
@@ -78,7 +78,7 @@ export class Lord {
   ) {
     this.ash = kind === 'ash';
     this.bone = kind === 'bone';
-    this.tide = kind === 'tide';
+    this.hour = kind === 'hour';
     this.storm = kind === 'storm';
     this.frost = kind === 'frost';
     this.hell = kind === 'hell';
@@ -218,8 +218,8 @@ export class Lord {
         let skulls = 0;
         for (const o of g.enemies) if (o.type === 'skull' && o.state !== S_DYING) skulls++;
         if (e.act === ACT_SUMMON && skulls >= 8) e.act = ACT_FAN;
-        // der Flutfürst ruft statt des Rings das Wasser – steht es noch, bleibt es beim Ring
-        if (e.act === ACT_RING && this.tide && g.flood.phase === 0 && g.flood.cool <= 0) e.act = ACT_FLOOD;
+        // der Stundenfürst ruft statt des Rings die Finsternis – währt sie noch, bleibt es beim Ring
+        if (e.act === ACT_RING && this.hour && g.watch.eclipse.phase === 0 && g.watch.eclipse.cool <= 0) e.act = ACT_ECLIPSE;
         // der Sturmfürst ruft statt des Rings die Gewitterfront – tobt sie schon, schleudert er Blitze (siehe volley)
         if (e.act === ACT_RING && this.storm && g.storm.phase === 0 && g.storm.cool <= 0) e.act = ACT_STORM;
         // der Frostfürst ruft statt des Rings den Whiteout – tobt er schon, lässt er Eiszapfen fallen (siehe volley)
@@ -265,9 +265,9 @@ export class Lord {
         g.parts.spawn(e.x + Math.cos(a) * r, cy + rand(-0.7, 0.7), e.z + Math.sin(a) * r, -Math.cos(a) * r * 2.6, 0, -Math.sin(a) * r * 2.6, 0.34, 0.05, col, 0, 1);
       }
       if (e.t < this.windup(e)) return;
-      if (e.act === ACT_FLOOD) {
-        g.flood.start();
-        g.flashes.push({ x: e.x, y: cy, z: e.z, radius: 9, col: TIDE, t: 0, life: 0.4, ball: 0 });
+      if (e.act === ACT_ECLIPSE) {
+        g.watch.eclipse.lordCall();
+        g.flashes.push({ x: e.x, y: cy, z: e.z, radius: 9, col: ECLIPSE, t: 0, life: 0.4, ball: 0 });
       } else if (e.act === ACT_STORM) {
         g.storm.lordCall(5.5 + Math.min(3, this.count) + (rage ? 1.5 : 0));
         g.flashes.push({ x: e.x, y: cy, z: e.z, radius: 9, col: VOLT, t: 0, life: 0.4, ball: 0 });
@@ -507,7 +507,6 @@ export class Lord {
     g.rings.push({ x: e.x, z: e.z, radius: 9, col: this.col, t: 0, life: 0.7, glow: 1.4 });
     g.addDecal(e.x, e.z, 2.6, this.ash || this.hell ? [0.2, 0.07, 0.03] : this.tech ? [0.03, 0.1, 0.07] : [0.12, 0.02, 0.05]);
     g.gore.lord(e, e.x, cy, e.z, true);
-    g.flood.end();
     g.shake = 2.5;
     g.feel.blast(e.x, e.z, 1.6);
     g.screenFlash = Math.max(g.screenFlash, 0.3);

@@ -19,7 +19,7 @@ const wellen = (arena) => ({
 
 export default [
   wellen('gruft'),
-  wellen('stufenstadt'),
+  wellen('totenuhr'),
   wellen('klamm'),
   wellen('frostwarte'),
   {
@@ -53,5 +53,5 @@ export default [
     steps: [START, ['eval', welle(9)], ['eval', "(g) => { const A = g.arena; let n = 0; for (let i = 0; i < A.flowWalk.length; i++) if (A.flowWalk[i] >= 0) { A.flowWalk[i] = -1; n++; } g.flowT = 1e9; g.arena.computeFlow = () => {}; return n; }"], ['update', 60, 10], ['eval', pforten], ['eval', "(g) => { g.arena.flow.fill(-1); return 0; }"], ['eval', welle(9)], ['update', 60, 10], ['eval', pforten]],
   },
   { name: 'pforten: im abgeriegelten Labor', url: '?arena=labor', watch: W, steps: [START, ['eval', welle(9)], ['eval', "(g, h) => (h.call('lab.lordCall', 8), g.lab.lockPhase)"], ['update', 300, 20], ['eval', antritt(4, false)], ['eval', "(g, h) => [...Array(3)].map(() => { const p = h.call('bat.swoopIn|swoopIn'); return [Math.round(p.x * 100), Math.round(p.z * 100)]; })"], ['eval', pforten]] },
-  { name: 'pforten: der Schwarm von oben', url: '?arena=stufenstadt', watch: W, steps: [START, ['eval', welle(9)], ['eval', "(g, h) => [...Array(6)].map((_, i) => { g.yaw = i; const p = h.call('bat.swoopIn|swoopIn'); return [Math.round(p.x * 100), Math.round(p.z * 100)]; })"], ['update', 300, 20]] },
+  { name: 'pforten: der Schwarm von oben', url: '?arena=totenuhr', watch: W, steps: [START, ['eval', welle(9)], ['eval', "(g, h) => [...Array(6)].map((_, i) => { g.yaw = i; const p = h.call('bat.swoopIn|swoopIn'); return [Math.round(p.x * 100), Math.round(p.z * 100)]; })"], ['update', 300, 20]] },
 ];

@@ -1205,7 +1205,7 @@ export function buildSprites(): Record<string, Pix> {
   s.lamp1 = lamp(1);
   s.rod0 = rodTip(0);
   s.rod1 = rodTip(1);
-  // dieselbe Laterne mit warmem Kerzenlicht (Stufenstadt)
+  // dieselbe Laterne mit warmem Kerzenlicht (Sturmfeste, Frostwarte)
   s.lantern0 = lamp(0, emi('#d9801c'), E.orange, emi('#fff1c4'));
   s.lantern1 = lamp(1, emi('#d9801c'), E.orange, emi('#fff1c4'));
   s.crystal0 = crystal(0);

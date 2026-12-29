@@ -590,7 +590,7 @@ export const TOTENUHR: ArenaDef = {
   mix: { wraith: 1.2, revenant: 1.3 },
   musicKey: -1,
   boss: 'DER STUNDENFÜRST',
-  bossKind: 'tide',
+  bossKind: 'hour',
   theme: {
     fog: [0.016, 0.028, 0.08],
     fogDensity: 0.024,

@@ -25,7 +25,7 @@ export default [
   { name: 'geschosse: Mauer, Boden, Ende', url, watch: W, steps: [START, ['eval', schuss(weg)], ['update', 20, 5], ['frames', 2, 1], ['shot'], ['update', 260, 10]] },
   { name: 'geschosse: Reifkugeln', url: '?arena=frostwarte', watch: W, steps: [START, ['eval', schuss([[4, 0, 3, 5, 0.001, 0.6], [4, 2, 4, 5, 0.001, 0.6]])], ['update', 120, 5]] },
   { name: 'geschosse: Pechschädel', url: '?arena=hoelle', watch: W, steps: [START, ['eval', schuss([[5, 0, 3, 5, 0.001, 0.6], [5, 2, 4, 5, 0.001, 0.6]])], ['update', 200, 10]] },
-  { name: 'geschosse: ungezielt über Kanten', url: '?arena=stufenstadt', watch: W, steps: [START, ['eval', schuss([...Array(16)].map((_, i) => [i % 7, i * 0.4, 1.2, i & 1 ? -5 : -8, 0, i & 2 ? 0.66 : 2]))], ['update', 260, 10], ['eval', schuss(weg)], ['update', 200, 10]] },
+  { name: 'geschosse: ungezielt über Kanten', url: '?arena=totenuhr', watch: W, steps: [START, ['eval', schuss([...Array(16)].map((_, i) => [i % 7, i * 0.4, 1.2, i & 1 ? -5 : -8, 0, i & 2 ? 0.66 : 2]))], ['update', 260, 10], ['eval', schuss(weg)], ['update', 200, 10]] },
   { name: 'geschosse: Raureif', url, watch: W, steps: [START, ['eval', schuss(treffer)], ['eval', '(g) => (g.frost = 3)'], ['update', 300, 10]] },
   {
     name: 'geschosse: Versuchstanks im Weg',

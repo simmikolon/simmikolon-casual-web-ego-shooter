@@ -1,6 +1,6 @@
 // Unke und Galle: Abstand halten, speien (im Freien, unter Gewölben, an Mauern, in Glut und Wasser);
 // die Pfütze verätzt den Spieler (auch tödlich) und die Brut; zu viele Pfützen; Raureif; Raserei; der Bot weicht aus.
-import { faellt, lage, trupp } from './lib/trupp.mjs';
+import { faellt, lage, stelle, trupp } from './lib/trupp.mjs';
 
 const W = ['hp', 'dead', 'toad.globs.length|globs.length', 'toad.puddles.length|puddles.length', 'toad.bileT|bileT', 'toad.burns|acidBurns', 'brood.ownGoals|ownGoals', 'hurtLog.galle'];
 const START = ['frames', 30, 30];
@@ -9,7 +9,7 @@ const lache = (n, r = 0) => `(g, h) => { let k = 0; for (let i = 0; i < ${n}; i+
 export default [
   { name: 'unke: Abstand halten, speien', url: '?arena=gruft', watch: W, steps: [START, ['eval', trupp([['toad', 11], ['toad', 3, 1.5], ['toad', 6.5, 3]])], ['update', 160, 10], ['frames', 2, 1], ['shot'], ['update', 600, 20], ['eval', lage()], ['frames', 2, 1], ['shot']] },
   { name: 'unke: unter Gewölben, durch Mauern, in die Glut', url: '?arena=krypta', watch: W, steps: [START, ['eval', trupp([['toad', 6], ['toad', 8, 1.2], ['toad', 6, 2.4], ['toad', 8, 3.6], ['toad', 6, 4.8]])], ['update', 700, 20], ['eval', lage()]] },
-  { name: 'unke: im Wasser und auf Stufen', url: '?arena=stufenstadt', watch: W, steps: [START, ['eval', trupp([['toad', 6], ['toad', 8, 2], ['toad', 6, 4]], { sicht: false })], ['update', 700, 20], ['eval', lage()]] },
+  { name: 'unke: im Wasser und auf Stufen', url: '?arena=totenuhr', watch: W, steps: [START, ['eval', stelle(18.5, 21.5, 180)], ['eval', trupp([['toad', 6], ['toad', 8, 2], ['toad', 6, 4]], { sicht: false })], ['update', 700, 20], ['eval', lage()]] },
   { name: 'unke: Raserei und Raureif', url: '?arena=gruft', watch: W, steps: [START, ['eval', trupp([['toad', 7, 0, "e.mark = 'haste';"], ['toad', 7, 2, 'e.frenzy = 20;']])], ['update', 200, 20], ['eval', '(g) => (g.frost = 2)'], ['update', 300, 20], ['eval', lage()]] },
   {
     name: 'galle: ätzt die Brut',

@@ -8,7 +8,14 @@ import { DOOR_H, ossBase, ossFloor } from './beinhaus';
 import { AMBER, AQUA, CYAN, GHOST, LIME, MAGENTA, ORANGE, VIOLET, torch } from './common';
 import { HELLFIRE, hellAsh, hellBones } from './hoelle';
 import { EMBER, ashMix, basaltBase, basaltMid } from './krypta';
-import { cobble, flags, lane } from './stufenstadt';
+
+/** Bodenmischungen der Ruinen: Pflaster, Platten, nasses Gassenpflaster */
+const cobble = (x: number, z: number): number => {
+  const r = h2(x + 3, z + 17);
+  return r < 0.55 ? T.COBBLE : r < 0.85 ? T.COBBLE2 : T.COBBLE3;
+};
+const flags = (x: number, z: number): number => (h2(x + 9, z + 4) < 0.7 ? T.FLAGS : T.FLAGS2);
+const lane = (x: number, z: number): number => (h2(x + 21, z + 2) < 0.62 ? T.ALLEY_FLOOR : T.ALLEY_FLOOR2);
 
 // ---------------------------------------------------------------- Die Nebelklamm
 

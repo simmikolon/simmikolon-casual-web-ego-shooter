@@ -14,6 +14,7 @@
 import { emi, ramp, type Col } from '../gfx/pix';
 import { at, between, bones, eight, Figur, film, LEATHER, loop, pose, spray, TAU, toss, type Arm, type Bones, type Build, type Key, type Move, type MoveName, type Part, type Pose } from './figur';
 import { add, cross, dot, joint, len, mix, mul, noise, norm, Puppet, rot, sub, times, turn, type M3, type Spot, type V3 } from './puppe';
+import { blackSun, dial, feathers, gilded, hourglass, LEAF, moonstone, nailed, pendulum, shoulders, stitched } from './stunde';
 import { low, outside, type Body } from './tuch';
 
 /** Maßstab gegenüber dem Schützen: Er ist der Größte von allen */
@@ -27,10 +28,10 @@ const upTo = (n: number): number[] => Array.from({ length: n }, (_, i) => i);
 
 // ---------------------------------------------------------------- Neun Fürsten
 
-export const KINDS = ['gruft', 'ash', 'bone', 'tide', 'storm', 'frost', 'hell', 'tech', 'mist'] as const;
+export const KINDS = ['gruft', 'ash', 'bone', 'hour', 'storm', 'frost', 'hell', 'tech', 'mist'] as const;
 const ASCHE = 1,
   GEBEIN = 2,
-  FLUT = 3,
+  STUNDE = 3,
   STURM = 4,
   FROST = 5,
   HOELLE = 6,
@@ -55,13 +56,14 @@ interface Look {
 }
 const glow = (...c: string[]): Col[] => c.map((q) => emi(q));
 /** In diesem Schein steht er im Spiel: die Farbe seiner Glut, je Arena */
-export const SHINE: [number, number, number][] = [[0.8, 0.36, 1], [1, 0.5, 0.14], [0.66, 0.4, 1], [0.24, 0.9, 0.95], [1, 0.86, 0.3], [0.56, 0.86, 1], [1, 0.36, 0.08], [0.35, 1, 0.55], [0.7, 0.5, 1]];
+export const SHINE: [number, number, number][] = [[0.8, 0.36, 1], [1, 0.5, 0.14], [0.66, 0.4, 1], [1, 0.7, 0.3], [1, 0.86, 0.3], [0.56, 0.86, 1], [1, 0.36, 0.08], [0.35, 1, 0.55], [0.7, 0.5, 1]];
 /** Was aus dem Maschinenfürsten läuft, ist kein Blut (Farben der Lache: poolSprite) */
 export const OIL: Col[] = ramp('#020303', '#05080a', '#0a1012', '#101a1c', '#1a2a2c', '#3c5a54');
-/** Bullenhörner, Widderhörner, Schraube, Blitz, Geweih, Antenne, Ast: so läuft das linke */
+/** Bullenhörner, Widderhörner, Schwung, Mondsichel, Schraube, Geweih, Antenne, weit ausladend: so läuft das linke */
 const BULL: V3[] = [[3.4, 8.6, 1.4], [8, 11, 0], [12.4, 12.8, 0.6], [15, 17, 3], [14.4, 22.4, 6.4]];
 const RAM: V3[] = [[3.4, 8.8, 0.6], [7.4, 13, -2.6], [12.4, 12.4, -5], [15, 7.4, -3], [13.6, 2.8, 2.4], [15.4, 3.4, 7.6]];
 const SWEEP: V3[] = [[3.2, 8.8, 1], [7.6, 13.4, -2.4], [10.6, 18.6, -4.4], [11, 24.4, -2.4], [8.4, 28.6, 2]];
+const MOON: V3[] = [[2.8, 8.6, 0.8], [8.8, 10.2, -0.8], [12.8, 14.8, -1.8], [13.6, 20.8, -1.8], [11, 26.4, -1], [6.4, 29.6, 0]];
 const TWIST: V3[] = [[3, 9, 0.6], [6.6, 13, -1.4], [5, 17.4, 0.6], [9, 20.6, -0.4], [7.4, 25, 1.4], [11, 28.8, 1]];
 const STAG: V3[] = [[3, 9, 0.6], [6.4, 13.6, -2.2], [11, 17.6, -3.4], [13.6, 22.6, -1.6], [13, 27.6, 1.8]];
 const LANCE: V3[] = [[3.6, 9, 0.6], [6.4, 14.4, -0.6], [9.2, 20, -1.2], [12, 26, -1]];
@@ -107,18 +109,18 @@ const LOOKS: Look[] = [
     horns: SWEEP,
     thick: 2.8,
   },
-  // Stufenstadt: ertrunken und wieder aufgetaucht
+  // Totenuhr: vergoldet, und unter dem Gold ist er blau angelaufen (stunde.ts)
   {
-    hide: ramp('#051214', '#0c2528', '#173e42', '#275a5c', '#417a78', '#6a9e98'),
-    fur: ramp('#060e0a', '#0f1d13', '#1b3220', '#2d4c2e', '#466a3e'),
-    horn: ramp('#260c10', '#501c1e', '#86342e', '#b85644', '#dc8264', '#f0b08c'),
-    coat: ramp('#04101a', '#0a2232', '#13384e', '#1f526c', '#35728a', '#5a98a8'),
-    lining: ramp('#030c12', '#081a24', '#102e3a', '#1c4652'),
-    pelt: ramp('#24382e', '#44604e', '#6c8c70', '#98b492', '#c0d4b0'),
-    face: ramp('#16242a', '#2f464c', '#526e72', '#7c9a98', '#a2bcb4', '#c4d6c8'),
-    glow: glow('#96ece2', '#28a4ac', '#126068', '#073034'),
-    horns: BULL,
-    thick: 2.5,
+    hide: ramp('#0b0d18', '#1a1f34', '#2e3654', '#495376', '#6b7698', '#98a3bd'),
+    fur: ramp('#05060d', '#0d1020', '#191e34', '#29304c', '#3f4868'),
+    horn: ramp('#23263a', '#4b5068', '#7e859e', '#b0b6c8', '#d9dde6', '#fafbff'),
+    coat: ramp('#05050d', '#0d0f20', '#191c38', '#282d56', '#3f4678', '#626ba2'),
+    lining: ramp('#05050c', '#0c0d1a', '#171a2e', '#262b46'),
+    pelt: ramp('#05060d', '#10141f', '#1e2536', '#323c52', '#53607a'),
+    face: ramp('#2c2830', '#625a62', '#9a9090', '#c8bdb0', '#e6dcc9', '#f8f1e0'),
+    glow: glow('#ffe9b0', '#eaa630', '#8c5a10', '#3c2606'),
+    horns: MOON,
+    thick: 3.5,
   },
   // Sturmfeste: schieferblau, zwei Hörner wie Blitze
   {
@@ -234,6 +236,8 @@ const hide =
       s.l -= 0.04;
       return;
     }
+    // (vergoldet sind Kopf und Glieder; um das Zifferblatt herum bleibt die Haut dunkel)
+    if (kind === STUNDE && (seed < 4 || seed === 6 || seed > 9) && !(q.worn && !q.off && Math.min(n, m) < 0.3) && gilded(s, seed)) return;
     if (n > 0.74) s.l -= 0.1;
     else if (n < 0.2) s.l += 0.05;
     if (m > 0.9) s.l += 0.1;
@@ -241,7 +245,6 @@ const hide =
     // Adern
     if (Math.abs(Math.sin(s.x * 0.2 + Math.sin(s.y * 0.16 + seed) * 1.6 + seed)) < 0.09) s.l -= 0.13;
     if (kind === FROST && m > 0.8 && s.ny > 0.1) s.ramp = LOOKS[FROST].pelt;
-    if (kind === FLUT && n > 0.8) s.ramp = LOOKS[FLUT].fur;
     if (kind === NEBEL && (n > 0.7 || (s.ny > 0.35 && m > 0.35))) s.ramp = LOOKS[NEBEL].pelt;
     if ((kind === ASCHE || q.worn) && !(q.off && kind !== ASCHE)) return crack(s, seed, LOOKS[kind].glow, q.worn ? 1.25 : 0.85);
   };
@@ -292,7 +295,7 @@ function hoof(p: Puppet, q: Pose, T: M3, a: V3, g: number): void {
     hot = q.off ? 0 : q.lr[2];
   const steel = q.stowed === MASCHINE;
   p.ball(T, a, v(0, 0.5, -0.3), v(2.9, 2.2, 3), L.fur, { group: g, tex: shag(g) });
-  for (const x of [-1.35, 1.35]) p.ball(T, a, v(x, -1.5, 1.4), v(1.75, 2.7, 3.3), steel ? L.horn : HOOF, {
+  for (const x of [-1.35, 1.35]) p.ball(T, a, v(x, -1.5, 1.4), v(1.75, 2.7, 3.3), steel ? L.horn : q.stowed === STUNDE ? LEAF : HOOF, {
     group: g + 1 + (x > 0 ? 1 : 0),
     clip: (_x, y) => y > -2.45 * K,
     tex: (s) => {
@@ -355,7 +358,8 @@ const mouth = (open: number): { y: number; w: number; h: number } => ({ y: BELLY
 /** Der Bauch und was darauf sitzt: der Fürst selbst. Schmerz oben, Zähne unten */
 /** torn = nur noch das Gesicht, als Schale. gutted = unten abgerissen: Man sieht hinein. flayed = hinten ist nur noch Fleisch, weil es alles andere schon geschluckt hat */
 function visage(p: Puppet, q: Pose, C: M3, o: V3, torn = false, gutted = false, flayed = false): void {
-  const L = LOOKS[q.stowed],
+  const kind = q.stowed,
+    L = LOOKS[kind],
     G = L.glow;
   const open = clamp01(q.slide),
     wide = clamp01(q.lp[1]),
@@ -387,6 +391,7 @@ function visage(p: Puppet, q: Pose, C: M3, o: V3, torn = false, gutted = false, 
       }
       const F = (x / 7) ** 2 + ((y + 0.3) / 7.9) ** 2;
       if (s.z < 0 || F > 1.22) return skin(s);
+      if (kind === STUNDE && F <= 0.9 && nailed(s, x, y)) return;
       if (F > 0.9) {
         // die Naht: rohes Fleisch, darüber alle paar Zoll eine Klammer
         const a = (Math.atan2(y, x) / TAU) * 19 + 40;
@@ -397,12 +402,14 @@ function visage(p: Puppet, q: Pose, C: M3, o: V3, torn = false, gutted = false, 
         return;
       }
       s.ramp = L.face;
-      s.l += 0.05;
+      s.l += kind === STUNDE ? 0.16 : 0.05;
+      // (ein Zifferblatt hat keine Falten: Der Stundenfürst hat es glattgezogen)
+      const taut = kind === STUNDE;
       const n = noise(Math.floor(s.x * 0.4 + 60), Math.floor(s.y * 0.4 + 60));
-      if (n > 0.88) s.l -= 0.09;
+      if (n > 0.88 && !taut) s.l -= 0.09;
       // Kummerfalten auf der Stirn, zwei tiefe Furchen von der Nase zum Mund, eingefallene Wangen
-      if (y > 4.6 && Math.sin(y * 4.4 - Math.abs(x) * (0.5 - glad)) > 0.55 && ax < 4.4) s.l -= 0.2;
-      if (Math.abs(ax - (1.7 + (0.4 - y) * 0.62)) < 0.4 && y < 0.6 && y > -3.6) s.l -= 0.24;
+      if (!taut && y > 4.6 && Math.sin(y * 4.4 - Math.abs(x) * (0.5 - glad)) > 0.55 && ax < 4.4) s.l -= 0.2;
+      if (Math.abs(ax - (1.7 + (0.4 - y) * 0.62)) < 0.4 && y < 0.6 && y > -3.6) s.l -= taut ? 0.12 : 0.24;
       if (Math.hypot((ax - 4.4) / 1.5, (y + 1.6) / 2.2) < 1) s.l -= 0.12;
       // er weint: erst nur nass, und wenn die Nähte reißen, kommt anderes
       if (wide > 0.2 && Math.abs(ax - 3.3 - 0.2 * Math.sin(y * 1.7)) < 0.62 && y < 2 && y > 2 - 5.4 * wide) {
@@ -507,6 +514,8 @@ function visage(p: Puppet, q: Pose, C: M3, o: V3, torn = false, gutted = false, 
       });
     }
   }
+  // (reißt er ihm das Maul auf, dehnt sich das Zifferblatt mit)
+  if (kind === STUNDE) dial(p, q, C, (x, y, d) => w(x, y, Math.max(3.4 + 4.8 * clamp01((1.5 - y) / 5), front(x * 0.95, BELLY[1] + (y - BELLY[1]) * 0.93)) + d), Math.max(1, (4.9 - cy) / 8));
 }
 /** Äderchen */
 const s2 = (t: Spot): void => {
@@ -534,7 +543,7 @@ function chains(p: Puppet, q: Pose, B: Bones, C: M3, o: V3): void {
     for (let i = 1; i <= n; i++) {
       const t = i / n;
       const e = low(add(mix(a, E, t), add(turn(C, v(s * sag * 0.7 * Math.sin(t * Math.PI), 0, 0.8 * sag * Math.sin(t * Math.PI))), v(0.25 * si(q.wave, t), -sag * Math.sin(t * Math.PI), 0))), 0.8);
-      p.limb(z, e, (i & 1 ? 0.95 : 0.6) * K, (i & 1 ? 0.95 : 0.6) * K, C[2], IRON, { group: 31 + (i & 1), tex: (t2) => (q.fire >= 2 && !q.off && i < 4 && t2.l > 0.55 ? L.glow[i < 3 ? 1 : 2] : void (t2.l += i & 1 ? 0.12 : 0)) });
+      p.limb(z, e, (i & 1 ? 0.95 : 0.6) * K, (i & 1 ? 0.95 : 0.6) * K, C[2], IRON, { group: 31 + (i & 1), tex: (t2) => (q.fire >= 2 && !q.off && i < 4 && t2.l > 0.55 ? L.glow[i < 3 ? 1 : 2] : void (t2.l += (i & 1 ? 0.12 : 0) - (q.stowed === STUNDE ? 0.34 : 0))) });
       z = e;
     }
   }
@@ -575,6 +584,7 @@ function horn(p: Puppet, q: Pose, N: M3, o: V3, s: number, from = 0, to = 1, gro
         if (kind === ASCHE && t > 0.55 && noise(Math.floor(t * 40), Math.floor(Math.atan2(x.nx, x.nz) * 3)) < (t - 0.5) * 1.3 && !q.off) return L.glow[t > 0.85 ? 1 : 2];
         if (kind === STURM && hot >= 1 && t > 0.8) return L.glow[1];
         if (kind === FROST || kind === MASCHINE) return void (x.l += Math.sin(t * 60) > 0.7 ? 0.16 : 0.04);
+        if (kind === STUNDE) return moonstone(x, t);
         // Wülste ringsum, zur Spitze hin glatt
         if (t < 0.72) x.l += Math.sin(t * 74) > 0.2 ? 0.1 : -0.13;
         else x.l += 0.14;
@@ -595,11 +605,6 @@ function horn(p: Puppet, q: Pose, N: M3, o: V3, s: number, from = 0, to = 1, gro
     // ein Geweih: vier Enden, bei dem einen aus Eis, beim andern hängen Flechten daran
     const tips = [twig(0.2, [0.3, 0.5, 1], 7, 1.2, 1), twig(0.42, [0.9, 0.5, -0.5], 8, 1.1, 0), twig(0.6, [-0.5, 0.9, 0.7], 7, 1, 1), twig(0.78, [0.9, 0.6, 0.3], 6, 0.8, 0)];
     if (kind === NEBEL) for (const [i, c] of tips.entries()) if (from < 0.1 || i > 1) lock(p, q, c, [0, -1, 0], 6 + i, 0.7, L.pelt, 67, i);
-  }
-  if (kind === FLUT) for (let i = 0; i < 6; i++) {
-    // Koralle: lauter kurze Finger
-    const c = twig(0.18 + i * 0.13, [Math.sin(i * 2.1), 0.8, Math.cos(i * 2.1)], 4.6 - 0.3 * i, 0.95, i);
-    p.ball(N, c, [0, 0, 0], v(0.75, 0.75, 0.75), L.horn, { group: 66, tex: (x) => void (x.l += 0.2) });
   }
   if (kind === MASCHINE && to === 1) p.ball(N, w(1), [0, 0, 0], v(1.3, 1.3, 1.3), L.horn, { group: 66, tex: (x) => (q.off ? void 0 : x.f > 0.6 ? L.glow[0] : L.glow[1]) });
 }
@@ -660,7 +665,7 @@ function beast(p: Puppet, q: Pose, N: M3, o: V3): void {
     mad = q.worn > 0;
   const bone = kind === GEBEIN,
     steel = kind === MASCHINE,
-    fish = kind === FLUT;
+    hour = kind === STUNDE;
   const S = kind === FROST || kind === MASCHINE || bone ? L.horn : kind === ASCHE ? L.pelt : SKULL;
   const old = (s: Spot): void => void (noise(Math.floor(s.x * 0.3 + 30), Math.floor(s.y * 0.3 + 30)) > 0.8 ? (s.l -= 0.14) : 0);
   const R = bone ? L.horn : L.hide,
@@ -702,16 +707,8 @@ function beast(p: Puppet, q: Pose, N: M3, o: V3): void {
       }
       return skin(t);
     } });
-    // Ohren: lang, zerrissen, mit Ringen – bei dem aus dem Wasser sind es Flossen
-    if (fish) {
-      const a = w(s * 4.8, 7, -0.6),
-        c = w(s * 4.6, 2.4, -1);
-      for (let i = 0; i < 3; i++) {
-        const d = (k: number): V3 => w(s * (11.5 - Math.abs(k - 1.3) * 1.4), 11 - k * 4.2 - 1.4 * jaw, -4 - si(q.wave, 0.1 * k) * 0.8);
-        p.limb(mix(a, c, i / 3), d(i), 0.6 * KH, 0.18 * KH, N[2], L.horn, { group: 65 });
-        p.skin(mix(a, c, i / 3), d(i), mix(a, c, (i + 1) / 3), d(i + 1), [0, 0, 0], 0.3, L.coat, { group: 66, tex: (t) => void (t.l += 0.14 * Math.sin(t.y * 9)) });
-      }
-    } else if (!steel) {
+    // Ohren: lang, zerrissen, mit Ringen
+    if (!steel) {
       const e1 = w(s * 8.4, 6.4 - 1.4 * jaw, -1.6),
         e2 = w(s * 12.6, 4 - 2.8 * jaw + 0.6 * si(q.wave, s * 0.2), -2);
       p.limb(w(s * 4.8, 6.8, -0.6), e1, 1.4 * KH, 1.7 * KH, N[2], bone ? L.hide : R, { group: 65, tex: (t) => void (t.nz > 0.2 ? ((t.ramp = MAW), (t.l += 0.1)) : 0) });
@@ -755,7 +752,7 @@ function beast(p: Puppet, q: Pose, N: M3, o: V3): void {
     hinge = w(0, 2.4, 1),
     jw = (x: number, y: number, z: number): V3 => at(J, hinge, vh(x, y, z));
   p.ball(times(N, rot(0, 2 + jaw * 19, 0)), w(0, 1.6 - 1.6 * jaw, 6.2), [0, 0, 0], vh(2.8, 1.1 + 2 * jaw, 5.6), MAW, { group: 69, tex: (s) => (hot >= 2 && jaw > 0.3 ? (Math.hypot(s.x, s.y) < 1.4 * KH ? G[1] : G[2]) : void (s.l -= 0.1)) });
-  p.limb(jw(0, -1.7, 1), jw(0, -2.1, fish ? 11 : 9.6), 3.6 * KH, 2.1 * KH, J[1], R, {
+  p.limb(jw(0, -1.7, 1), jw(0, -2.1, 9.6), 3.6 * KH, 2.1 * KH, J[1], R, {
     group: 75,
     tex: (s): Col | void => {
       if (s.t + 0.2 * noise(Math.floor(s.x), 7) > 0.62) return void ((s.ramp = S), old(s));
@@ -775,26 +772,18 @@ function beast(p: Puppet, q: Pose, N: M3, o: V3): void {
     for (let i = 0; i < 6; i++) {
       const z = 11.9 - i * 1.55,
         x = i ? 2.05 + i * 0.22 : 1.1,
-        l = ([2.5, 3.5, 2, 2.6, 1.8, 1.5][i] * (fish ? 1.45 : 1));
-      p.limb(w(s * x, 2, z), w(s * (x + 0.1), 2 - l, z - 0.2), (fish ? 0.55 : 0.78) * KH, 0.14 * KH, N[2], FANG, { group: 77 + (i & 1), tex: (t) => void (t.l += 0.05) });
-      if (i < 5) p.limb(jw(s * (x + 0.35), -0.9, z - 1.5), jw(s * (x + 0.5), 0.8 + (i & 1) * 0.6 + (fish ? 1.3 : 0), z - 1.3), (fish ? 0.5 : 0.66) * KH, 0.12 * KH, J[2], FANG, { group: 77 + (i & 1) });
+        l = [2.5, 3.5, 2, 2.6, 1.8, 1.5][i];
+      p.limb(w(s * x, 2, z), w(s * (x + 0.1), 2 - l, z - 0.2), 0.78 * KH, 0.14 * KH, N[2], hour && i === 1 ? GOLD : FANG, { group: 77 + (i & 1), tex: (t) => void (t.l += 0.05) });
+      if (i < 5) p.limb(jw(s * (x + 0.35), -0.9, z - 1.5), jw(s * (x + 0.5), 0.8 + (i & 1) * 0.6, z - 1.3), 0.66 * KH, 0.12 * KH, J[2], FANG, { group: 77 + (i & 1) });
     }
   }
-  // Bart und Mähne: Fell, Eiszapfen, Fangarme – und beim Höllenfürsten Feuer
+  // Bart und Mähne: Fell, Eiszapfen – und beim Höllenfürsten Feuer (der Stundenfürst trägt ihn kurz: sonst sähe man das Zifferblatt nicht)
   for (let i = 0; i < 7; i++) {
     const x = (i - 3) * 0.95,
       b = jw(x, -3, 7.8 - Math.abs(x) * 0.9);
-    const l = (7.6 - Math.abs(x) * 1.3) * (0.85 + 0.3 * noise(i, 2));
+    const l = (7.6 - Math.abs(x) * 1.3) * (0.85 + 0.3 * noise(i, 2)) * (hour ? 0.5 : 1);
     if (kind === FROST) p.limb(b, add(b, v(0, -l * 0.95, 0.6)), 0.9 * K, 0.15 * K, N[2], L.horn, { group: 78 + (i & 1), tex: (t) => void (t.l += 0.12) });
-    else if (fish) {
-      // sie tasten
-      let a = b;
-      for (let k = 0; k < 5; k++) {
-        const e = add(a, v(0.9 * Math.sin(q.wave * TAU + i * 1.3 + k * 0.9) + x * 0.14, -2.3 + 0.2 * k, 0.5 + 0.8 * Math.cos(q.wave * TAU + i + k * 0.8)));
-        p.limb(a, e, (1.15 - 0.2 * k) * K, (0.95 - 0.2 * k) * K, N[2], L.hide, { group: 78 + (i & 1), tex: (t) => void (t.nz > 0.3 && Math.floor(t.t * 4) % 2 ? ((t.ramp = L.face), (t.l += 0.1)) : 0) });
-        a = e;
-      }
-    } else lock(p, q, b, norm([x * 0.06, -1, 0.24]), l, 1.05, L.fur, 78 + (i & 1), i);
+    else lock(p, q, b, norm([x * 0.06, -1, 0.24]), l, 1.05, L.fur, 78 + (i & 1), i);
   }
   for (let i = 0; i < 14; i++) {
     const a = (i / 13 - 0.5) * 3,
@@ -816,8 +805,8 @@ function beast(p: Puppet, q: Pose, N: M3, o: V3): void {
     const { M, c } = hung(N, o, kind);
     crown(p, M, c, 8);
   }
-  if (fish) lure(p, q, N, o);
-  else torch(p, q, N, o);
+  if (!hour) torch(p, q, N, o);
+  else if (lit && q.lp[0] > 0.05) blackSun(p, q, N, at(N, o, v(0, 20.4, -0.6)), G, q.lp[0]);
   // zwischen den Blitzhörnern springt es über
   if (kind === STURM && hot >= 1) {
     let a = at(N, o, v(-LOOKS[STURM].horns[5][0], LOOKS[STURM].horns[5][1], 1));
@@ -829,22 +818,6 @@ function beast(p: Puppet, q: Pose, N: M3, o: V3): void {
     }
   }
 }
-/** Der aus dem Wasser trägt sein Licht an einer Angel vor sich her. Es ist hübsch. Dafür ist es da */
-function lure(p: Puppet, q: Pose, N: M3, o: V3): void {
-  const G = LOOKS[FLUT].glow,
-    F = q.off ? 0 : q.lp[0];
-  let a = at(N, o, vh(0, 10, 4));
-  const P: V3[] = [[0, 15, 5.4], [0, 18.4, 9], [0.4 * si(q.wave), 18, 13.4], [0.9 * si(q.wave), 14.6 + 0.6 * si(q.wave, 0.2), 16.4]];
-  P.forEach((c, i) => {
-    const b = at(N, o, vh(...c));
-    p.limb(a, b, (0.95 - i * 0.14) * K, (0.85 - i * 0.14) * K, N[2], LOOKS[FLUT].hide, { group: 73, tex: (s) => void (s.l += 0.1) });
-    a = b;
-  });
-  const r = 1.3 + 1.5 * F;
-  p.ball(N, a, vh(0, -0.8, 0), v(r, r, r), G, { group: 74, tex: (s) => (F < 0.06 ? DEAD[1] : G[s.f > 0.82 ? 0 : s.f > 0.5 ? 1 : 2]) });
-  for (let i = 0; i < 3; i++) p.limb(add(a, vh(0, -1, 0)), add(a, vh(0.9 * Math.sin(i * 2.1 + q.wave * TAU), -3.4 - F, 0.9 * Math.cos(i * 2.1))), 0.34 * K, 0.12 * K, N[2], G, { group: 75, tex: () => (F < 0.06 ? DEAD[1] : G[2]) });
-}
-
 // ---------------------------------------------------------------- Rumpf, Arme
 
 /** loins = mit den Lenden (abgerissen hat er keine mehr) */
@@ -952,7 +925,7 @@ function tail(p: Puppet, q: Pose, H: M3, hip: V3): void {
   for (let i = 0; i < n; i++) {
     const a = i / n,
       b = (i + 1) / n;
-    p.limb(path(a), path(b), thick(a) * K, thick(b) * K, [0, 1, 0], L.hide, { group: 26, tex: (s) => void (kind === MASCHINE ? (s.l += s.t > 0.5 ? 0.12 : -0.14) : (s.l += (s.t > 0.62 ? 0.12 : -0.04) + (s.nz > 0.5 ? 0.06 : 0))) });
+    p.limb(path(a), path(b), thick(a) * K, thick(b) * K, [0, 1, 0], L.hide, { group: 26, tex: (s) => void (kind === MASCHINE ? (s.l += s.t > 0.5 ? 0.12 : -0.14) : kind === STUNDE && s.t > 0.7 ? ((s.ramp = GOLD), (s.l -= 0.1)) : (s.l += (s.t > 0.62 ? 0.12 : -0.04) + (s.nz > 0.5 ? 0.06 : 0))) });
     // Dornen den Rücken entlang
     if (i > 1 && i % 2) p.limb(path(b), add(path(b), v(0, 3 - 1.4 * b, 0)), 0.9 * (1.2 - b) * K, 0.12 * K, [0, 0, 1], L.horn, { group: 27, tex: (s) => void (s.l += 0.12) });
   }
@@ -960,6 +933,7 @@ function tail(p: Puppet, q: Pose, H: M3, hip: V3): void {
     d = norm(sub(e, path(0.9))),
     x = norm(cross(d, [0, 0, 1])),
     M: M3 = [x, d, cross(x, d)];
+  if (kind === STUNDE) return pendulum(p, M, e, false);
   // (flach wie ein Spatenblatt, mit zwei Widerhaken)
   p.ball(M, e, v(0, 3.2, 0), v(4.6, 7.4, 1.1), L.horn, {
     group: 28,
@@ -1003,6 +977,7 @@ function trophies(p: Puppet, q: Pose, H: M3, hip: V3, S: Shank[]): void {
     // was unten noch dranhängt
     p.limb(add(c, mul(d, 2.4 * K)), low(add(c, mul(d, 4.6 * K)), 0.8), 0.9 * K, 0.2 * K, out, GORE, { group: 37 });
   });
+  if (q.stowed === STUNDE) hourglass(p, q, at(H, hip, v(0, -1, 8.8)), H[0], LOOKS[STUNDE].glow);
 }
 
 // ---------------------------------------------------------------- Der Mantel, und wer die Schleppe trägt
@@ -1097,12 +1072,15 @@ function mantle(p: Puppet, q: Pose, C: M3, o: V3, A: Arm[], S: Body): V3[] {
         if (s.z < 0) return souls(s, u, w, q);
         const f = Math.sin(w * 2.9 + 0.3 * u) + 0.35 * Math.sin(u * 1.2 + w);
         s.l += f > 0.72 ? 0.18 : f < -0.62 ? -0.2 : -0.02;
-        // gestickt: eine Borte, und auf dem Rücken sein Wappen, das Gehörn
+        // gestickt: eine Borte, und auf dem Rücken sein Wappen, das Gehörn (beim Stundenfürsten ein Zifferblatt)
         const x = w - m / 2;
         if (u > n - 1.7 && u < n - 1.25) return void ((s.ramp = GOLD), (s.l -= 0.12));
         const hx = Math.abs(x),
           hy = u - 3.3;
-        if (hy > -1.5 && hy < 1.7 && hx < 2.6) {
+        if (q.stowed === STUNDE) {
+          const c = stitched(s, x, u, GOLD, L.horn);
+          if (c !== false) return c === true ? undefined : c;
+        } else if (hy > -1.5 && hy < 1.7 && hx < 2.6) {
           const arc = Math.hypot(hx - 1, hy + 0.5);
           if ((hx < 0.62 && hy > -0.1 && hy < 1.5 - hx * 0.9) || (arc > 0.8 && arc < 1.24 && (hx > 1 || hy > 0) && hy < 0.7)) {
             if (hx > 0.12 && hx < 0.42 && hy > 0.3 && hy < 0.62) return THREAD;
@@ -1135,6 +1113,7 @@ function mantle(p: Puppet, q: Pose, C: M3, o: V3, A: Arm[], S: Body): V3[] {
     });
     if (j % 2) lock(p, q, a, norm(add(sub(a, spine), [0, -9 * K, 0])), 3.6, 1.4, L.pelt, 121, j);
   }
+  if (q.stowed === STUNDE) feathers(p, q, line, spine, C, L.pelt, 114);
   // die Schließen
   // (zwei goldene Totenköpfe, die sich ansehen)
   for (const j of [0, m]) {
@@ -1229,18 +1208,8 @@ function finery(p: Puppet, q: Pose, C: M3, o: V3, N: M3, no: V3, A: Arm[]): void
     }
     // Wirbel den Rücken hinab
     for (let i = 0; i < 6; i++) p.ball(C, o, v(0, 16.4 - i * 3, -10 + 0.35 * i), v(1.7, 1.2, 1.7), L.horn, { group: 142 + (i & 1) });
-  } else if (kind === FLUT) {
-    // Seepocken auf Schultern und Brust, Tang an den Armen, und um den Leib ein Tau
-    for (let i = 0; i < 16; i++) {
-      const s = i & 1 ? 1 : -1,
-        A1 = A[s > 0 ? 0 : 1];
-      const a = noise(i, 1) * 3 - 0.6,
-        b = noise(i, 2) * TAU;
-      const d = norm([Math.cos(b) * 0.8 * s, Math.sin(a), Math.sin(b)]);
-      const c = add(A1.sh, turn(C, mul(d, 5.8 * K)));
-      p.ball(C, c, [0, 0, 0], v(1.2 + noise(i, 3), 1.2 + noise(i, 3), 1.2 + noise(i, 3)), L.pelt, { group: 143 + (i & 1), tex: (t) => (dot([t.nx, t.ny, t.nz], d) > 0.86 ? THREAD : void 0) });
-    }
-    for (const A1 of A) for (let i = 0; i < 4; i++) lock(p, q, mix(A1.sh, A1.e, 0.2 + i * 0.22), [0, -1, 0.1], 9 - i, 0.9, L.fur, 145, i);
+  } else if (kind === STUNDE) {
+    for (const A1 of A) shoulders(p, q, C, A1.sh, A1.s);
   } else if (kind === STURM) {
     // Fangstangen auf den Schultern
     for (const s of [1, -1]) for (let i = 0; i < 3; i++) {

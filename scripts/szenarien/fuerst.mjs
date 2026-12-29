@@ -30,7 +30,7 @@ export default [
   arena('gruft'),
   arena('krypta'),
   arena('beinhaus'),
-  arena('stufenstadt'),
+  arena('totenuhr'),
   arena('sturmfeste'),
   arena('frostwarte'),
   arena('hoelle'),

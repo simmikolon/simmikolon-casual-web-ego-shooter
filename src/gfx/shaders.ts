@@ -402,7 +402,6 @@ layout(location=5) in float aFoot;
 layout(location=6) in float aPatch; // zu welchem Fleck der Haut die Fläche gehört (gfx/stains.ts)
 uniform mat4 uViewProj;
 uniform vec2 uFlip; // Spiegelbild im polierten Boden: x = seine Höhe, y = 1: die Welt steht kopf
-uniform vec2 uFlood; // x = Textur-Layer der Flut, y = ihr Pegel
 // Tiefen-Vordurchgang und Farbdurchgang teilen sich diesen Shader: beide müssen bitgleiche Tiefen liefern
 invariant gl_Position;
 out vec3 vWorld;
@@ -420,17 +419,6 @@ void main(){
   vNormal = aNormal;
   vSky = aSky;
   vFoot = aFoot;
-  if (abs(aLayer - uFlood.x) < 0.5) {
-    // die Flut liegt als Fläche auf jedem tiefen Boden und steigt mit dem Pegel; wo sie den
-    // Boden nicht erreicht, fällt das Dreieck in sich zusammen
-    vFoot = aPos.y;
-    if (uFlood.y <= max(aPos.y, 0.0) + 0.012) {
-      vWorld = aPos;
-      gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
-      return;
-    }
-    pos.y = uFlood.y;
-  }
   vWorld = pos;
   if (uFlip.y > 0.5) pos.y = 2.0 * uFlip.x - pos.y;
   gl_Position = uViewProj * vec4(pos, 1.0);
@@ -490,23 +478,11 @@ Stain stained(vec3 tp, vec3 n, float dth){
 }`;
 
 // Tiefen-Vordurchgang: schreibt nur die Tiefe des Levels, damit der teure Farb-Shader danach jeden
-// sichtbaren Bildpunkt genau einmal rechnet (verdeckte Flächen fallen am Tiefentest heraus). Er muss
-// genau dort Löcher lassen, wo der Farb-Shader verwirft: am gerasterten Saum der steigenden Flut.
+// sichtbaren Bildpunkt genau einmal rechnet (verdeckte Flächen fallen am Tiefentest heraus). Wo der Farb-Shader
+// Löcher lässt, im polierten Boden, muss auch er welche lassen: Dafür gibt es ihn dort noch einmal, siehe unten.
 export const LEVEL_DEPTH_FS = `${HEAD}
-in vec3 vWorld;
-flat in float vLayer;
-flat in vec3 vNormal;
-flat in float vFoot;
-uniform vec2 uFlood;
 out vec4 o;
-${BAYER}
 void main(){
-  if (abs(vLayer - uFlood.x) < 0.5) {
-    vec3 n = vNormal;
-    vec3 tp = floor((vWorld - n * (0.5 / 32.0)) * 32.0);
-    ivec2 dc = abs(n.y) > 0.5 ? ivec2(tp.xz) : ivec2(int(tp.x + tp.z), int(tp.y));
-    if ((uFlood.y - vFoot) * 9.0 < bayer(dc) + 0.1) discard;
-  }
   o = vec4(0.0);
 }`;
 
@@ -584,7 +560,6 @@ uniform vec2 uFlow; // Textur-Layer, die fließen: x = Glut (Boden), y = Glutfal
 uniform vec2 uWater; // ... x = Wasser (Boden), y = Wasserfall (Wand)
 uniform float uStream; // so schnell fließt das Wasser nach Süden
 uniform float uOutage; // Stromausfall: 1 = alles, was am Netz hängt, ist aus
-uniform vec2 uFlood; // x = Textur-Layer der Flut, y = ihr Pegel
 uniform sampler3D uBake; // festes Licht (siehe game/bake.ts)
 uniform vec4 uBakeK; // x = Stärke (0 = keins), y = Höhe des Gitters, z = halbe Schicht, w = größter Wert
 out vec4 o;
@@ -606,13 +581,11 @@ void main(){
   bool lava = abs(vLayer - uFlow.x) < 0.5;
   bool wfall = abs(vLayer - uWater.y) < 0.5;
   bool water = abs(vLayer - uWater.x) < 0.5;
-  bool flood = abs(vLayer - uFlood.x) < 0.5;
   if (fall) uv.y -= floor(uTime * 30.0) / 32.0;
   else if (lava) uv += vec2(floor(uTime * 2.0), floor(uTime * 1.25)) / 32.0;
-  // Wasser fließt nach Süden – vom Fall durch den Kanal zum Abfluss; die Flut wogt quer dazu
+  // Wasser fließt nach Süden – vom Fall durch den Kanal zum Abfluss
   else if (wfall) uv.y -= floor(uTime * 42.0) / 32.0;
   else if (water) uv -= vec2(floor(sin(uTime * 0.7) * 1.5 + 0.5), floor(uTime * 7.0 * uStream)) / 32.0;
-  else if (flood) uv += vec2(floor(uTime * 5.0), floor(sin(uTime * 1.3) * 2.0 + 0.5)) / 32.0;
   vec4 tex = texture(uTiles, vec3(uv, vLayer));
   vec3 n = vNormal;
   // Beleuchtung pro Textur-Texel statt pro Bildschirmpixel -> klobiger Pixel-Look
@@ -623,8 +596,6 @@ void main(){
   float fog = exp(-distance(p, uCamPos) * uFogDensity);
   if (uFlip.y > 0.5 ? sunken(n) : pierced(n, tex.a)) discard;
   float back = uFlip.y > 0.5 ? 0.8 : 1.0;
-  // die Flut ist am Saum durchbrochen: sie kriecht gerastert über den Boden, bevor sie ihn bedeckt
-  if (flood && (uFlood.y - vFoot) * 9.0 < dth + 0.1) discard;
   // Nebelschwaden zwischen Auge und Fläche (gerastert wie alles andere)
   vec4 mi = uMistA.a > 0.0 ? mistTo(uCamPos, p, bayer(ivec2(gl_FragCoord.xy))) : vec4(0.0, 0.0, 0.0, 1.0);
 
@@ -640,7 +611,7 @@ void main(){
     float pulse = 0.82 + 0.18 * sin(uTime * 2.4 + p.x * 0.9 + p.z * 1.3);
     // große Glutflächen speisen den Bloom schwächer, sonst überstrahlen sie das ganze Bild;
     // Gischt und Glanzlichter des Wassers leuchten nur schwach nach
-    float bloom = (fall || lava) ? 0.32 : ((water || wfall) ? 0.12 : (flood ? 0.4 : 0.85));
+    float bloom = (fall || lava) ? 0.32 : ((water || wfall) ? 0.12 : 0.85);
     // was selbst leuchtet, schimmert auch durch dichten Nebel
     float thru = max(mi.a, 0.3);
     // was am Netz hängt (Alpha knapp über der Hälfte, siehe tiles/index.ts), erlischt mit ihm

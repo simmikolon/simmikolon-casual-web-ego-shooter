@@ -300,7 +300,6 @@ export class Eclipse {
   }
 
   draw(r: Renderer, cam: Camera, time: number, rx: number, rz: number): void {
-    const { g } = this;
     if (this.ring >= 0) {
       const al = this.altar!;
       const k = 1 - this.ring / RING_R;
@@ -324,7 +323,6 @@ export class Eclipse {
       this.trail(r, time, rx, rz);
     }
     this.flock(r, cam, time, rx, rz);
-    void g;
   }
 
   /** Totenlichter am Boden: sie laufen dem Spieler voraus, den Weg entlang, der zum Kristall führt. */

@@ -41,7 +41,7 @@ const update = args.includes('--update');
 const cover = args.includes('--abdeckung');
 const filter = args.filter((a) => !a.startsWith('--'));
 
-const ARENAS = ['gruft', 'krypta', 'beinhaus', 'stufenstadt', 'sturmfeste', 'frostwarte', 'hoelle', 'labor', 'klamm'];
+const ARENAS = ['gruft', 'krypta', 'beinhaus', 'totenuhr', 'sturmfeste', 'frostwarte', 'hoelle', 'labor', 'klamm'];
 /** was in der jeweiligen Arena zusätzlich gleich losgehen soll */
 const EVENTS = {
   sturmfeste: '&front',
@@ -68,7 +68,7 @@ CASES.push({ name: 'titel', kind: 'render', frames: 60, url: '?' });
 CASES.push({ name: 'zoo-gruft', kind: 'render', frames: 30, url: '?arena=gruft&zoo' });
 CASES.push({ name: 'zoo-neu', kind: 'render', frames: 30, url: '?arena=krypta&zoo=neu' });
 CASES.push({ name: 'zoo-waffen', kind: 'render', frames: 30, url: '?arena=beinhaus&zoo=waffen' });
-CASES.push({ name: 'zoo-lord', kind: 'render', frames: 60, url: '?arena=stufenstadt&zoo=lord' });
+CASES.push({ name: 'zoo-lord', kind: 'render', frames: 60, url: '?arena=totenuhr&zoo=lord' });
 CASES.push({ name: 'zoo-male', kind: 'render', frames: 30, url: '?arena=gruft&zoo=male' });
 CASES.push({ name: 'zoo-glut', kind: 'render', frames: 30, url: '?arena=krypta&zoo=glut' });
 CASES.push({ name: 'zoo-blitz', kind: 'render', frames: 30, url: '?arena=sturmfeste&zoo=blitz' });

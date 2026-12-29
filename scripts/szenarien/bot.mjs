@@ -16,7 +16,7 @@ export default [
   // (zwei Partien: das Fluchtziel der ersten gilt in der zweiten nicht mehr)
   sim('&arena=gruft&flucht=20&simmax=34', 2),
   sim('&arena=krypta&flucht=30&simmax=60&stufe=novize'),
-  sim('&arena=stufenstadt&flucht=12&simmax=120&turn=1.2&noise=0.45'),
+  sim('&arena=totenuhr&flucht=12&simmax=120&turn=1.2&noise=0.45'),
   sim('&arena=labor&flucht=15&simmax=60'),
   sim('&arena=labor&cores=0&alt=0&dash=0&simmax=100'),
   sim('&arena=hoelle&dash=0&noise=0.3&simmax=100'),

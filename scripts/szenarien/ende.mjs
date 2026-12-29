@@ -62,7 +62,7 @@ export default [
     name: 'ende: unverwundbar',
     url: '?arena=krypta',
     watch,
-    steps: [START, tu('g.wave = 12; g.rules.win(); g.hp = 5; g.lives = 0; g.iframes = 0;'), tu('g.hurt(50, g.x + 1, g.z); g.scorch(); g.toad.corrode(); g.flood.drown(); g.hell.flame(50);'), ist('g.hp === 5 && !g.dead', 'g.hp')],
+    steps: [START, tu('g.wave = 12; g.rules.win(); g.hp = 5; g.lives = 0; g.iframes = 0;'), tu('g.hurt(50, g.x + 1, g.z); g.scorch(); g.toad.corrode(); g.hell.flame(50);'), ist('g.hp === 5 && !g.dead', 'g.hp')],
   },
   // das Tor: der Bogen steigt herauf, das Wurmloch reißt auf, die Stufen kommen – erst dann kann man hinauf. Es holt nur, wer oben
   // vor der Schwelle steht; auf der Stufe wartet man, so lange man will, und von der Seite kommt niemand auf den Altar
@@ -86,7 +86,7 @@ export default [
     steps: [START, seite, tu('g.director.off = true; g.wave = 12; g.rules.win(); g.x = g.altar.x + 1.4;'), ['update', 260, 26], ist('g.y === 0.25 && !g.rules.done', 'g.y'), ...BILD, ['eval', bis('g.rules.done', 90, 'mz: 1')]],
   },
   // in jeder Arena ist es zu Fuß zu erreichen: der Bot findet hin
-  ...['gruft', 'krypta', 'beinhaus', 'stufenstadt', 'sturmfeste', 'frostwarte', 'hoelle', 'labor', 'klamm'].map((a) => ({
+  ...['gruft', 'krypta', 'beinhaus', 'totenuhr', 'sturmfeste', 'frostwarte', 'hoelle', 'labor', 'klamm'].map((a) => ({
     name: `ende: der Weg zum Tor, ${a}`,
     url: `?arena=${a}&bot&sieg`,
     watch,

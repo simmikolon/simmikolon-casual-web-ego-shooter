@@ -1326,7 +1326,6 @@ export class Audio {
     this.burst('lowpass', 900, 0.7, t, 0.12, 0.16 + 0.2 * power, this.sfxBus, 200);
   }
 
-  /** Der Flutfürst ruft das Wasser: ein Grollen aus der Tiefe, darüber ein schiefer Ruf */
   /**
    * Unwetter: Regen und Wind als Dauerschleifen. `rain` = Lautstärke (0 = aus), `roof` = wie sehr
    * man unter Dach steht (0 = im Freien, 1 = tief im Gemäuer: dort prasselt es nur noch dumpf),
@@ -1462,37 +1461,6 @@ export class Audio {
       this.tone('triangle', f * 2, f * 1.97, t, d, 0.08 * v, this.delay, 0.002);
     }
     this.burst('bandpass', 3400, 4, t, 0.35, 0.2 * v, this.sfxBus, 1200);
-  }
-
-  floodWarn(): void {
-    if (!this.ctx) return;
-    const t = this.ctx.currentTime;
-    this.tone('sawtooth', 44, 62, t, 2.6, 0.2, this.sfxBus, 0.5);
-    this.burst('lowpass', 260, 1.2, t, 2.8, 0.28, this.sfxBus, 900);
-    for (let i = 0; i < 3; i++) {
-      this.tone('triangle', midi(63 + this.key), midi(62 + this.key), t + i * 0.8, 0.5, 0.13, this.delay, 0.02);
-      this.tone('square', midi(51 + this.key), midi(50 + this.key), t + i * 0.8, 0.4, 0.05, this.sfxBus, 0.02);
-    }
-  }
-
-  /** Die Flut steigt: eine Woge rollt heran und bricht */
-  floodRise(): void {
-    if (!this.ctx) return;
-    const t = this.ctx.currentTime;
-    this.burst('lowpass', 300, 0.8, t, 1.3, 0.6, this.sfxBus, 2600);
-    this.burst('bandpass', 700, 0.7, t + 0.25, 1.2, 0.3, this.sfxBus, 3200);
-    this.tone('sine', 70, 38, t, 1.0, 0.45, this.sfxBus, 0.05);
-    this.burst('highpass', 3800, 0.5, t + 0.6, 0.9, 0.16, this.sfxBus, 6500);
-  }
-
-  /** Die Flut zehrt am Spieler: dumpfes Gurgeln */
-  drown(): void {
-    if (!this.ctx) return;
-    const t = this.ctx.currentTime;
-    this.tone('sine', 240, 90, t, 0.2, 0.28, this.sfxBus);
-    this.tone('sine', 330, 140, t + 0.07, 0.16, 0.16, this.sfxBus);
-    this.burst('bandpass', 600, 2, t, 0.22, 0.24, this.sfxBus, 220);
-    this.tone('sawtooth', 130, 64, t, 0.16, 0.2, this.sfxBus);
   }
 
   // ---------------------------------------------------------------- Die Hölle

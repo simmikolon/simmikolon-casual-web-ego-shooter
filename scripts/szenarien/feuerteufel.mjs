@@ -15,7 +15,7 @@ export default [
     steps: [START, ['eval', trupp([['pyro', 8], ['brute', 5, 0], ['grunt', 4, 0.15, 'e.hp = 2;'], ['pyro', 8, 2], ['grunt', 5, 2, 'e.ward = 1;'], ['pyro', 8, 4], ['alb', 5, 4]])], ['update', 400, 10], ['eval', lage()]],
   },
   { name: 'feuerteufel: Raserei', url: '?arena=gruft', watch: W, steps: [START, ['eval', trupp([['pyro', 7, 0, "e.mark = 'haste';"], ['pyro', 7, 2, 'e.frenzy = 20;']])], ['update', 500, 20], ['eval', lage()]] },
-  { name: 'feuerteufel: auf Stufen', url: '?arena=stufenstadt', watch: W, steps: [START, ['eval', trupp([['pyro', 7], ['pyro', 9, 2], ['pyro', 7, 4]], { sicht: false })], ['update', 700, 20], ['eval', lage()]] },
+  { name: 'feuerteufel: auf Stufen', url: '?arena=totenuhr', watch: W, steps: [START, ['eval', trupp([['pyro', 7], ['pyro', 9, 2], ['pyro', 7, 4]], { sicht: false })], ['update', 700, 20], ['eval', lage()]] },
   { name: 'feuerteufel: der Spieler fällt', url: '?arena=gruft', watch: W, steps: [START, ['eval', trupp([['pyro', 6], ['pyro', 6, 2]], { hp: 1 })], ['eval', '(g) => ((g.lives = 0), 0)'], ['update', 500, 20], ['eval', lage()]] },
   { name: 'feuerteufel: gegen den Bot', url: '?arena=krypta&bot', watch: W, steps: [['frames', 60, 30], ['eval', trupp([['pyro', 8], ['pyro', 8, 2], ['pyro', 8, 4], ['grunt', 5, 1]], { hp: 0, leben: 40 })], ['frames', 500, 25], ['shot']] },
 ];

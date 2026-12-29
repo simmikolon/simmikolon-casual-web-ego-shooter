@@ -1,6 +1,6 @@
 // Der Autopilot (?bot): spielt für Tests und Bildschirmfotos (main.ts), im Rauchtest und in den Balance-Läufen (?sim).
 // Er liest das Spiel und liefert dieselbe Eingabe wie ein Mensch (controls); was er kann, steht in skill.
-import { FLOOD_TOP, STEP_UP } from './game/arena';
+import { STEP_UP } from './game/arena';
 import type { Controls, Enemy } from './game/entities';
 import type { Game } from './game/game';
 import { METEOR_R } from './game/mechanics/hell';
@@ -46,8 +46,6 @@ export class Bot {
   /** Der Bot läuft nicht freiwillig in die Glut: er probiert Ausweichrichtungen, sonst bleibt er stehen. */
   private safe(g: Game, c: Controls): Controls {
     const A = g.arena;
-    // ... und wer vor der Flut im Trockenen steht, steigt nicht wieder zu ihr hinab
-    const tide = (g.flood.dueIn > 0 || g.flood.up) && g.y >= FLOOD_TOP;
     // ... und wer vor der Gewitterfront unter Dach steht, tritt nicht hinaus ins Freie
     // ... und ebenso wenig in den Funkensturm der Hölle
     const front = (g.storm.left > 0 || (g.storm.dueIn > 0 && g.storm.dueIn < 2) || g.hell.left > 0 || (g.hell.dueIn > 0 && g.hell.dueIn < 2)) && !A.openSky(g.x, g.z);
@@ -56,11 +54,10 @@ export class Bot {
     // ... und in der Totenuhr nicht unter das Beil, wenn es gleich vorüberkommt
     const blade = A.def.watch ? g.watch.pendulum : null;
     const cut = (x: number, z: number, r: number): boolean => (lab && g.lab.laserNear(x, z, r)) || (blade !== null && blade.threat(x, z, r));
-    if (!A.hasLava && !tide && !front && !lab && !blade) return c;
+    if (!A.hasLava && !front && !lab && !blade) return c;
     const fx = Math.cos(g.yaw + c.turn),
       fz = Math.sin(g.yaw + c.turn);
-    const bad = (x: number, z: number): boolean =>
-      A.inLava(x, z) || (tide && !A.isSolid(x, z) && A.groundAt(x, z) < FLOOD_TOP) || (front && A.openSky(x, z)) || cut(x, z, 0.75);
+    const bad = (x: number, z: number): boolean => A.inLava(x, z) || (front && A.openSky(x, z)) || cut(x, z, 0.75);
     if (A.inLava(g.x, g.z) || cut(g.x, g.z, 0.6)) {
       // nichts wie raus: zum nächsten festen Boden (bzw. aus dem Strahl)
       // (eine Klippe, die er nicht hinaufkommt, zählt nicht – dafür sucht er dort weiter)
@@ -170,8 +167,6 @@ export class Bot {
     for (const d of [2.6, 3.3, 3.8]) if (A.inLava(g.x + wx * d, g.z + wz * d)) return { ...c, dash: false };
     // ... und nicht mitten in einer Laserschranke (hindurch schon: der Sprung trägt)
     if (g.lab.lasers.length) for (const d of [2.9, 3.3, 3.7]) if (g.lab.laserNear(g.x + wx * d, g.z + wz * d, 0.65)) return { ...c, dash: false };
-    // ... und nicht aus dem Trockenen in die Flut
-    if ((g.flood.dueIn > 0 || g.flood.up) && g.y >= FLOOD_TOP) for (const d of [1.5, 2.6, 3.8]) if (A.groundAt(g.x + wx * d, g.z + wz * d) < FLOOD_TOP) return { ...c, dash: false };
     // ... und nicht aus dem Schutz des Dachs hinaus in die Gewitterfront
     if ((g.storm.left > 0 || g.hell.left > 0) && !A.openSky(g.x, g.z)) for (const d of [1.5, 2.6, 3.8]) if (A.openSky(g.x + wx * d, g.z + wz * d)) return { ...c, dash: false };
     // ... und nicht gegen eine Kante, an der er hängen bliebe
@@ -411,19 +406,6 @@ export class Bot {
         fmx = -tx * fz + tz * fx;
         flee = true;
         if (this.skill.dash && g.dash.charges > 0) dash = true;
-      }
-    }
-    // die Flut: hinauf auf die nächste trockene Stelle, solange sie sich ankündigt oder steht
-    if ((g.flood.dueIn > 0 || g.flood.up) && g.y < FLOOD_TOP + 0.03) {
-      const dry = g.arena.nearestAbove(g.x, g.z, FLOOD_TOP + 0.03);
-      if (dry) {
-        this.path(g, dry.x, dry.z);
-        const fx = Math.cos(g.yaw),
-          fz = Math.sin(g.yaw);
-        fmz = this.dir.x * fx + this.dir.z * fz;
-        fmx = -this.dir.x * fz + this.dir.z * fx;
-        flee = true;
-        dash = false;
       }
     }
     // die Gewitterfront: unter das nächste Dach, kurz bevor sie losbricht und solange sie tobt –
