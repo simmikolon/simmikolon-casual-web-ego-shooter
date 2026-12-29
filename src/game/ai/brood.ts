@@ -248,6 +248,8 @@ export class Brood {
         }
         e.burn = BURN_TIME;
       }
+      // die Glutflut: wer unten steht, brennt, solange sie steht
+      if (ground && e.state !== S_DYING && g.flood.scalds(e.y)) e.burn = Math.max(e.burn, 0.5);
       e.sink = damp(e.sink, inLava || inWater ? 1 : 0, 12, dt);
       if (e.burn > 0 && e.state !== S_DYING) {
         // Brand frisst sich durch: große Monster verlieren entsprechend mehr (der Fürst nicht mehr als ein Koloss)

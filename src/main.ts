@@ -3,6 +3,7 @@
 // Den gemeinsamen Stand hält app/app.ts, jeder Zustand hat dort seine eigene Datei.
 import { NoWebGL2, Renderer } from './gfx/renderer';
 import { buildAtlas } from './gfx/atlas';
+import type { Pix } from './gfx/pix';
 import { buildTiles } from './art/tiles';
 import { buildSprites } from './art/sprites';
 import { slagSprites } from './art/rippenmaul';
@@ -11,6 +12,7 @@ import { klosterSprites } from './art/kloster';
 import { beinhausSprites } from './art/beinhaus';
 import { goreSprites } from './art/gore';
 import { kryptaSprites } from './art/krypta';
+import { rissSources, rissSprites } from './art/riss';
 import { portalSprites } from './art/portal';
 import { buildFont } from './art/font';
 import { lettering } from './art/lettering';
@@ -61,9 +63,13 @@ function boot(): void {
   // (was nach und nach dazukam – der Turm mit der Schlacke des Rippenmauls, die Kulisse des Klosterhofs –, kommt je in
   // einem eigenen Satz hinter alles andere: so behalten die bisherigen Bilder ihren Platz in der Textur. Was beim Treffer
   // fliegt, füllt nur Lücken)
-  const atlas = buildAtlas([{ ...buildSprites(), ...buildFont() }, { ...turmSprites(), ...slagSprites() }, klosterSprites(), kryptaSprites(), beinhausSprites(), portalSprites()], { ...goreSprites(), ...lettering() });
+  const sets = [{ ...buildSprites(), ...buildFont() }, { ...turmSprites(), ...slagSprites() }, klosterSprites(), kryptaSprites(), beinhausSprites(), portalSprites()];
+  const atlas = buildAtlas(sets, { ...goreSprites(), ...lettering() });
+  // (die Kulisse des Weltenrisses entsteht erst mit seiner Karte: hier wird nur beiseitegelegt, worauf es dort schneit)
+  const bare = rissSources(Object.assign({}, ...sets) as Record<string, Pix>);
+  r.scenery.riss = () => rissSprites(bare);
   if (params.get('debug') === 'art') {
-    showArt(canvas, tiles.list, atlas);
+    showArt(canvas, tiles.list, params.get('spr')?.startsWith('rs_') ? buildAtlas([rissSprites(bare)]) : atlas);
     return;
   }
   r.setTiles(tiles.data);

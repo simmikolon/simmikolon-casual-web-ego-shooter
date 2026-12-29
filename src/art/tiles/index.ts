@@ -13,6 +13,7 @@ import { koenigeTiles } from './koenige';
 import { kryptaTiles } from './krypta';
 import { laborTiles } from './labor';
 import { ossuarTiles } from './ossuar';
+import { rissTiles } from './riss';
 import { stadtTiles } from './stadt';
 import { sturmTiles } from './sturm';
 import { turmTiles } from './turm';
@@ -48,6 +49,8 @@ export function buildTiles(): { data: Uint8Array; list: Pix[] } {
   abteiTiles(list);
   koenigeTiles(list);
   ossuarTiles(list);
+  // (zuletzt: sie lässt es auf fertige Kacheln der anderen schneien)
+  rissTiles(list);
 
   for (let i = 0; i < T.COUNT; i++) if (!list[i]) throw new Error('Kachel ' + i + ' fehlt');
   const data = new Uint8Array(T.COUNT * TILE * TILE * 4);

@@ -89,6 +89,11 @@ export interface CellType {
    * über ihr ihre Flanke. Für überdachte Zellen und für niedrige Blöcke unter einem Dach.
    */
   over?: number;
+  /**
+   * ... und oben drauf liegt diese Fläche: von höherem Boden aus sieht man auf das Dach wie auf ein Feld (betreten kann
+   * man es nicht). Darüber ist wieder freier Himmel – das feste Licht und die Blicke gehen darüber hinweg, aber nicht hindurch.
+   */
+  overTex?: Tex;
 }
 
 /** Eine Tür: versperrt Weg, Schuss und Blick, solange sie zu ist (siehe CellType.door). */
@@ -265,6 +270,9 @@ export class Arena {
   readonly base: Float32Array;
   /** Höhe der begehbaren Fläche: wie `base`, aber Glut und Wasser liegen tiefer */
   readonly floor: Float32Array;
+  /** Oberseite der Dächer, auf die man hinabsieht (CellType.overTex) – 0, wo keins ist */
+  readonly lid: Float32Array;
+  private hasLids = false;
   /** Treppen: 0 = keine, sonst 1 + Index (in DIRS) der Richtung, in die sie ansteigt */
   readonly stair: Uint8Array;
   /** Himmelslicht je Zelle (siehe CellType.shade) – beleuchtet die Sprites wie der Shader die Wände */
@@ -394,6 +402,7 @@ export class Arena {
     this.top = new Float32Array(n);
     this.base = new Float32Array(n);
     this.floor = new Float32Array(n);
+    this.lid = new Float32Array(n);
     this.stair = new Uint8Array(n);
     this.shade = new Float32Array(n);
     this.walkMask = new Uint8Array(n);
@@ -403,7 +412,7 @@ export class Arena {
     this.lightMap = new Uint8Array(n * 4);
     this.flow = new Int16Array(n);
     this.queue = new Int32Array(n);
-    this.hasFlood = def.bossKind === 'tide';
+    this.hasFlood = def.bossKind === 'tide' || def.magma === true;
     this.hasStorm = def.storm === true;
     this.hasSnow = def.snow === true;
     this.hasEmbers = def.embers === true;
@@ -447,6 +456,10 @@ export class Arena {
         if (b !== 0 || this.stair[i]) heights = true;
         // die Decke hängt über dem oberen Ende einer Treppe
         this.ceilY[i] = !c.solid && c.ceil > 0 ? b + (this.stair[i] ? STAIR_RISE : 0) + c.ceil : 0;
+        if (c.over !== undefined && c.overTex !== undefined) {
+          this.lid[i] = b + (this.stair[i] ? STAIR_RISE : 0) + c.over;
+          this.hasLids = true;
+        }
         this.tall[i] = c.solid || (c.ceil > 0 && c.ceil < TALL_CEIL) ? 1 : 0;
         this.ceil[i] = c.ceil;
         this.top[i] = c.solid && c.height <= FLY_OVER ? b + c.height : 1e9;
@@ -532,10 +545,10 @@ export class Arena {
   // ---- Festes Licht, polierter Boden
 
   /** Welcher Boden sich spiegelt, wenn die Kamera hier steht, und wie stark – zum Rand seines Rechtecks hin verliert es sich */
-  mirrorAt(x: number, z: number): { y: number; k: number; sky: boolean } | null {
+  mirrorAt(x: number, z: number): { y: number; k: number; sky: boolean; deep: boolean } | null {
     for (const m of this.def.mirrors ?? []) {
       const d = Math.min(x - m.x0, m.x1 - x, z - m.z0, m.z1 - z);
-      if (d > 0) return { y: m.y, k: m.k * Math.min(1, d / 1.2), sky: m.sky === true };
+      if (d > 0) return { y: m.y, k: m.k * Math.min(1, d / 1.2), sky: m.sky === true, deep: m.deep === true };
     }
     return null;
   }
@@ -557,6 +570,7 @@ export class Arena {
       const roof = typeof c.roofY === 'number' ? c.roofY : c.roofY ? c.roofY(cx, cz) : 0;
       return roof > 0 && y > roof;
     }
+    if (this.lid[i] > 0 && y > this.lid[i]) return false;
     return c.door === true || y < this.floor[i] || (this.ceilY[i] > 0 && y > this.ceilY[i]);
   }
 
@@ -1128,6 +1142,19 @@ export class Arena {
     const lintelTex = this.def.lintelTex ?? T.TRIM;
     const rimTex = this.def.rimTex ?? T.BLOCKS;
     const bankTex = this.def.bankTex ?? rimTex;
+    const strata = this.def.cliff;
+    /** Wie wall(), nur zeigt eine gewöhnliche Kante die Schichten der Klippe (ArenaDef.cliff), wenn die Arena welche nennt */
+    const bluff = (x: number, z: number, dx: number, dz: number, y0: number, y1: number, layer: number, sky: number, foot: number, vref: number, e0 = 0, e1 = 1): void => {
+      if (!strata || layer !== rimTex) {
+        wall(x, z, dx, dz, y0, y1, layer, sky, foot, vref, e0, e1);
+        return;
+      }
+      for (const s of strata) {
+        const a = Math.max(y0, s.y0),
+          b = Math.min(y1, s.y1);
+        if (a < b - 1e-4) wall(x, z, dx, dz, a, b, texOf(s.tex, x + dx, z + dz, dx, dz), sky, foot, 0, e0, e1);
+      }
+    };
     /** So hoch steht das Mauerwerk in dieser Zelle: eine hohe Mauer – oder Fels über einem Dach (-1 = keins) */
     const massTop = (x: number, z: number): number => {
       const c = this.cell(x, z);
@@ -1172,6 +1199,29 @@ export class Arena {
         const y0 = Math.max(s.y0, low),
           y1 = Math.min(s.y1, top);
         if (y0 < y1) wall(x, z, dx, dz, y0, y1, texOf(s.tex, x + dx, z + dz, dx, dz), sky, foot, 0);
+      }
+    };
+    /** Ein Dach, auf das man hinabsieht (CellType.overTex): seine Oberseite – und was daneben höher steht, zeigt sich auch von dort */
+    const roofTop = (x: number, z: number, i: number, c: CellType): void => {
+      const y = this.lid[i];
+      flat(x, z, y, texOf(c.overTex!, x, z), 1, 1);
+      for (const [dx, dz] of DIRS) {
+        const nx = x + dx,
+          nz = z + dz;
+        if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue;
+        const nb = this.cell(nx, nz);
+        const ni = nz * w + nx;
+        if (!nb.solid) {
+          if (floor[ni] > y + 1e-4) bluff(x, z, dx, dz, y, floor[ni], nb.riserTex ?? rimTex, 1, y, floor[ni]);
+          continue;
+        }
+        // (hohe Mauern zeigen dort schon ihre Flanke)
+        if (nb.height > 2 && this.def.flanks) continue;
+        for (const s of nb.segs ?? []) {
+          const y0 = Math.max(base[ni] + s.y0, y),
+            y1 = base[ni] + s.y1;
+          if (y0 < y1) wall(x, z, dx, dz, y0, y1, texOf(s.tex, nx, nz, dx, dz), 1, y, base[ni]);
+        }
       }
     };
     for (let z = 0; z < h; z++) {
@@ -1222,6 +1272,7 @@ export class Arena {
             }
           }
           if (c.over !== undefined) overFlanks(x, z, c);
+          if (this.lid[i] > 0) roofTop(x, z, i, c);
           if (!this.def.stacked) continue;
           // Stirn zu einem niedrigen Block daneben: was über ihn hinausragt, sieht man von dort aus
           const top = base[i] + c.height;
@@ -1314,10 +1365,11 @@ export class Arena {
           }
         } else flat(x, z, fy, ftex, 1, sky);
         // die Flut des Flutfürsten: liegt unsichtbar auf dem Boden, bis der Shader sie anhebt
-        if (this.hasFlood && fy < FLOOD_TOP) flat(x, z, fy, T.FLOOD, 1, sky);
+        if (this.hasFlood && fy < FLOOD_TOP) flat(x, z, fy, this.def.magma ? T.RS_SURGE : T.FLOOD, 1, sky);
         // Decke
         const cy = ceilY[i];
         if (cy > 0) flat(x, z, cy, texOf(c.ceilTex ?? T.CEIL, x, z), -1, Math.min(sky, 0));
+        if (this.lid[i] > 0) roofTop(x, z, i, c);
         if (c.over !== undefined) overFlanks(x, z, c);
         for (let k = 0; k < 4; k++) {
           const [dx, dz] = DIRS[k];
@@ -1345,10 +1397,10 @@ export class Arena {
               const ft = nb.footTex ?? (c.lava ? T.LAVARIM : c.water ? bankTex : rimTex);
               // die Glut frisst nur den Saum an: steht die Mauer auf einer Stufe darüber, ist der Rest gewöhnlicher Fels
               const lip = c.lava && nb.footTex === undefined ? Math.min(base[i], st) : st;
-              if (lip >= st) wall(x, z, dx, dz, fy, st, ft, sky, foot, nbBase);
+              if (lip >= st) bluff(x, z, dx, dz, fy, st, ft, sky, foot, nbBase);
               else {
                 wall(x, z, dx, dz, fy, lip, ft, sky, foot, lip);
-                wall(x, z, dx, dz, lip, st, rimTex, sky, foot, nbBase);
+                bluff(x, z, dx, dz, lip, st, rimTex, sky, foot, nbBase);
               }
             }
           } else {
@@ -1360,13 +1412,13 @@ export class Arena {
               let e = q + 1;
               while (e < STEPS && pa[e] === pa[q] && pn[e] === pn[q]) e++;
               if (pn[q] > pa[q] + 1e-4) {
-                if (!c.lava) wall(x, z, dx, dz, pa[q], pn[q], rt, sky, pa[q], pn[q], q / STEPS, e / STEPS);
+                if (!c.lava) bluff(x, z, dx, dz, pa[q], pn[q], rt, sky, pa[q], pn[q], q / STEPS, e / STEPS);
                 else {
                   // Rand der Glutrinne: glühender Saum bis zum Ufer – darüber, wenn es eine Klippe ist, deren Fels
                   // (oder was der Nachbar als Stirn zeigt: ein Glutfall stürzt in voller Höhe herab)
                   const lip = nb.riserTex !== undefined ? pa[q] : Math.min(base[i], pn[q]);
                   if (lip > pa[q]) wall(x, z, dx, dz, pa[q], lip, T.LAVARIM, sky, foot, lip, q / STEPS, e / STEPS);
-                  if (pn[q] > lip + 1e-4) wall(x, z, dx, dz, lip, pn[q], rt, sky, foot, pn[q], q / STEPS, e / STEPS);
+                  if (pn[q] > lip + 1e-4) bluff(x, z, dx, dz, lip, pn[q], rt, sky, foot, pn[q], q / STEPS, e / STEPS);
                 }
               }
               q = e;
@@ -1703,14 +1755,18 @@ export class Arena {
       tdz = uz !== 0 ? Math.abs(1 / uz) : 1e9;
     let tx = ux > 0 ? (cx + 1 - ax) * tdx : ux < 0 ? (ax - cx) * tdx : 1e9;
     let tz = uz > 0 ? (cz + 1 - az) * tdz : uz < 0 ? (az - cz) * tdz : 1e9;
+    let was = ay;
     for (let n = 0; n < 200; n++) {
       const t = Math.min(tx, tz);
-      if (t >= d) return true;
+      if (t >= d) return !this.hasLids || !this.throughLid(cz * w + cx, was, by);
       // an der Zellgrenze muss die Linie über dem Boden beider Zellen liegen
       const px = ax + ux * t,
         pz = az + uz * t;
       const y = ay + ((by - ay) * t) / d + 0.02;
       if (this.cellGround(cz * w + cx, px, pz) > y) return false;
+      // ein Dach, auf das man auch von oben sieht: hinüber geht der Blick, hindurch nicht
+      if (this.hasLids && this.throughLid(cz * w + cx, was, y)) return false;
+      was = y;
       if (tx < tz) {
         tx += tdx;
         cx += sx;
@@ -1721,6 +1777,13 @@ export class Arena {
       if (this.cellGround(cz * w + cx, px, pz) > y) return false;
     }
     return true;
+  }
+
+  /** Geht es in dieser Zelle zwischen den Höhen y0 und y1 durch ein Dach (CellType.overTex)? */
+  private throughLid(i: number, y0: number, y1: number): boolean {
+    if (!(this.lid[i] > 0)) return false;
+    const mid = (this.lid[i] + this.ceilY[i]) / 2;
+    return y0 > mid !== y1 > mid;
   }
 
   /**

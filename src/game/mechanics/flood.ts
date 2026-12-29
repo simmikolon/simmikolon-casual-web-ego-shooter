@@ -4,10 +4,14 @@
 // ihr steht, wird langsam (Spieler wie Brut) und verliert im Takt Leben. Den Pegel lesen auch der
 // Renderer (Wasserfläche), der Bot (bot.ts) und das HUD (Warnung), dazu Game überall dort, wo etwas
 // auf dem Boden liegt oder landet.
+//
+// Wo ArenaDef.magma gilt (Weltenriss), ist sie aus Glut: sie kommt von selbst, immer wieder – und wenn der Glutfürst sie
+// ruft –, lässt mehr Zeit zur Flucht nach oben, und auch die Brut verbrennt in ihr.
 import { FLOOD_TOP } from '../arena';
 import type { Game } from '../game';
 import type { RGB } from '../../gfx/renderer';
 import { lerp, rand } from '../../core/util';
+import { EMBER_COLS } from '../common';
 
 /** Wasser bremst – den Spieler wenig, Läufer deutlich; Flieger gar nicht */
 export const WATER_SLOW = 0.76,
@@ -26,8 +30,13 @@ const FLOOD_DMG = 5,
 export const FLOOD_SLOW = 0.62;
 /** So tief muss man in ihr stehen, damit sie zählt */
 const FLOOD_DEEP = 0.14;
+/** Die Glutflut: Vorwarnung (der Weg hinauf ist weit), die erste nach so vielen Sekunden Kampf und dann in diesem Abstand */
+const MAGMA_WARN = 5.5,
+  MAGMA_FIRST = 48,
+  MAGMA_EVERY: [number, number] = [44, 62];
 export const SPRAY: RGB = [0.62, 0.9, 0.95];
 export const TIDE: RGB = [0.72, 0.36, 1.0];
+const GOLD: RGB = [1.0, 0.74, 0.3];
 
 export class Flood {
   /** Pegel der Flut über Höhe null (0 = keine) */
@@ -42,8 +51,24 @@ export class Flood {
   soakT = 0;
   /** Wie oft die Flut den Spieler erwischt hat. */
   drownings = 0;
+  /** Glutflut: Kampfzeit bis zur nächsten */
+  private magmaIn = MAGMA_FIRST;
 
   constructor(private readonly g: Game) {}
+
+  /** Ist sie aus Glut? */
+  get hot(): boolean {
+    return this.g.arena.def.magma === true;
+  }
+
+  private get warn(): number {
+    return this.hot ? MAGMA_WARN : FLOOD_WARN;
+  }
+
+  /** Verbrennt sich, wer (von der Brut) auf dieser Höhe steht? */
+  scalds(y: number): boolean {
+    return this.hot && this.deep(y);
+  }
 
   /** Der Flutfürst ruft das Wasser: erst sickert es über das Pflaster, dann steigt es. */
   start(): void {
@@ -51,6 +76,7 @@ export class Flood {
     this.phase = 1;
     this.t = 0;
     this.g.sfx.floodWarn();
+    if (this.hot) this.g.notes.stage('DIE GLUT STEIGT', 2, { look: 'glow', col: GOLD, slight: true });
   }
 
   /** Lässt die Flut sofort ablaufen (der Fürst ist gefallen). */
@@ -63,7 +89,7 @@ export class Flood {
 
   /** Sekunden, bis die Flut steigt (0 = keine Warnung läuft) */
   get dueIn(): number {
-    return this.phase === 1 ? FLOOD_WARN - this.t : 0;
+    return this.phase === 1 ? this.warn - this.t : 0;
   }
 
   /** Steht die Flut hoch genug, um zu schaden (oder ist sie auf dem Weg dorthin)? */
@@ -77,15 +103,19 @@ export class Flood {
   }
 
   update(dt: number): void {
-    if (this.phase === 0 && this.cool <= 0) return;
     const g = this.g;
+    if (this.hot && this.phase === 0 && !g.dead && !g.director.resting && (this.magmaIn -= dt) <= 0) {
+      this.magmaIn = rand(...MAGMA_EVERY);
+      this.start();
+    }
+    if (this.phase === 0 && this.cool <= 0) return;
     this.cool = Math.max(0, this.cool - dt);
     if (this.phase === 0) return;
     this.t += dt;
     const t = this.t;
     if (this.phase === 1) {
-      this.level = FLOOD_SEEP * Math.min(1, t / (FLOOD_WARN * 0.6));
-      if (t >= FLOOD_WARN) {
+      this.level = FLOOD_SEEP * Math.min(1, t / (this.warn * 0.6));
+      if (t >= this.warn) {
         this.phase = 2;
         this.t = 0;
         g.shake = Math.min(2.5, g.shake + 0.7);
@@ -121,7 +151,7 @@ export class Flood {
       const x = g.x + Math.cos(a) * d,
         z = g.z + Math.sin(a) * d;
       if (!g.arena.isSolid(x, z) && g.arena.groundAt(x, z) < this.level) {
-        g.parts.spawn(x, this.level + 0.02, z, rand(-0.2, 0.2), rand(0.5, 1.5), rand(-0.2, 0.2), rand(0.3, 0.7), 0.04, TIDE, -0.4, 1);
+        g.parts.spawn(x, this.level + 0.02, z, rand(-0.2, 0.2), rand(0.5, 1.5), rand(-0.2, 0.2), rand(0.3, 0.7), 0.04, this.hot ? EMBER_COLS[(Math.random() * 3) | 0] : TIDE, -0.4, 1);
       }
     }
   }
@@ -147,9 +177,10 @@ export class Flood {
     g.shake = Math.min(2.5, g.shake + 0.35);
     for (let i = 0; i < 10; i++) {
       const a = Math.random() * 6.283;
-      g.parts.spawn(g.x + Math.cos(a) * 0.3, this.level + 0.03, g.z + Math.sin(a) * 0.3, Math.cos(a) * rand(0.3, 1.2), rand(1.2, 2.8), Math.sin(a) * rand(0.3, 1.2), rand(0.3, 0.6), 0.05, TIDE, 5, 1);
+      g.parts.spawn(g.x + Math.cos(a) * 0.3, this.level + 0.03, g.z + Math.sin(a) * 0.3, Math.cos(a) * rand(0.3, 1.2), rand(1.2, 2.8), Math.sin(a) * rand(0.3, 1.2), rand(0.3, 0.6), 0.05, this.hot ? EMBER_COLS[i % 3] : TIDE, 5, 1);
     }
-    g.sfx.drown();
+    if (this.hot) g.sfx.sizzle(true);
+    else g.sfx.drown();
     if (g.hp <= 0) g.die();
   }
 

@@ -1,4 +1,5 @@
 // Zeichnet ein Bild: Kamera, Welt, Helm-Visier, HUD, Touch-Ebene und die Nachbearbeitung.
+import { T } from '../art/tiles/ids';
 import { buildVisor } from '../art/visor';
 import { clamp } from '../core/util';
 import type { Camera, RGB } from '../gfx/renderer';
@@ -99,6 +100,7 @@ export class Picture {
       // ohne Helm verwischt ein eigener Durchgang die Welt (mit Helm tut es der Visier-Shader)
       blur: !helmOn && live && settings.sliders.blur > 0 ? helm.blur(r.H) : null,
       flood: inTitle ? 0 : app.game.flood.level,
+      floodTile: app.game.flood.hot ? T.RS_SURGE : undefined,
       outage: app.game.rules.outage,
       mirror: app.game.arena.mirrorAt(cam.x, cam.z),
       bake: 1 - 0.85 * app.game.dark,

@@ -96,7 +96,7 @@ export class SkinMap {
       const f = [lo[d < 2 ? 0 : d < 4 ? 1 : 2], lo[au], hi[au], lo[av], hi[av]];
       flat.push(f);
       const layer = mesh[o + 5];
-      if (layer === T.FLOOD) continue;
+      if (layer === T.FLOOD || layer === T.RS_SURGE) continue;
       const cx = Math.floor((lo[0] + hi[0]) / 2 + nx * 0.01),
         cz = Math.floor((lo[2] + hi[2]) / 2 + nz * 0.01);
       if (cx < 0 || cz < 0 || cx >= w || cz >= h) continue;

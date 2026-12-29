@@ -1,6 +1,6 @@
 // Wie eine Arena beschrieben wird: Karte, Lichter, Requisiten und was sie sonst mitbringt.
 import type { RGB, Theme } from '../gfx/renderer';
-import type { Arena, CellType } from './arena';
+import type { Arena, CellType, Seg } from './arena';
 import type { EType } from './data/enemies';
 
 export interface LightDef {
@@ -35,6 +35,15 @@ export interface FixedLight {
   cone?: number;
 }
 
+/** Die tiefe Sonne: ein Licht aus unendlicher Ferne, beim Laden mit Schatten ausgerechnet (siehe bake.ts) */
+export interface SunDef {
+  /** dorthin steht sie (Einheitsvektor vom Boden zur Sonne) */
+  dir: RGB;
+  col: RGB;
+  /** so hoch reicht das Lichtgitter (Zellen über null): was höher ragt, wirft von dort oben keinen Schatten mehr */
+  top: number;
+}
+
 /**
  * Polierter Boden: steht die Kamera in diesem Rechteck, spiegeln sich in glänzenden Kacheln (GLOSS in art/tiles/index.ts),
  * die auf Höhe `y` liegen, Wände, Lichter und alles, was darüber steht. Zum Rand hin verliert sich der Glanz.
@@ -49,6 +58,8 @@ export interface MirrorDef {
   k: number;
   /** auch der Himmel spiegelt sich darin (Pfützen und Becken im Freien) */
   sky?: boolean;
+  /** unter ihm geht die Welt weiter (ein Abgrund neben dem Eis): ohne diese Angabe sähe man durch ihn hindurch dort hinab */
+  deep?: boolean;
 }
 
 /**
@@ -332,6 +343,11 @@ export interface ArenaDef {
   bankTex?: number;
   /** Textur der Oberseite niedriger Mauern, auf die man von weiter oben hinabsieht */
   capTex?: number;
+  /**
+   * Klippen aus Schichten: an jeder Kante, die sonst `rimTex` zeigt, liegen stattdessen diese Bänder übereinander –
+   * gezählt vom Nullpunkt der Karte (unten der Fels der Hölle, darüber Erde, oben der Schneerand).
+   */
+  cliff?: Seg[];
   /** So weit (in Zellen) scheinen Glut bzw. Wasser auf Boden und Wände (Standard: 3,4) */
   glowReach?: number;
   start: { x: number; z: number; yaw: number };
@@ -356,6 +372,8 @@ export interface ArenaDef {
   musicKey?: number;
   /** Name des Fürsten, der hier zum Blutmond erwacht (Standard: DER GRUFTFÜRST) */
   boss?: string;
+  /** Zwei Fürsten teilen sich die Arena: jeder zweite, der erscheint, ist dieser (statt `boss`/`bossKind`) */
+  rival?: { name: string; kind: ArenaDef['bossKind'] };
   /**
    * 'ash' = der Aschefürst: Glutgeschosse und Glutsäulen statt Flüchen.
    * 'bone' = der Gebeinfürst: wenn er Irrlichter ruft, wechseln die Fallgitter außer der Reihe.
@@ -375,6 +393,10 @@ export interface ArenaDef {
   storm?: boolean;
   /** Schneefall: unter freiem Himmel treiben Flocken im Wind (kein Gewitter) */
   snow?: boolean;
+  /** Unter dieser Höhe hält sich kein Schnee: Flocken schmelzen auf dem Weg hinab, und Füße hinterlassen keine Spur */
+  snowline?: number;
+  /** eigene Kulisse, die erst mit dieser Karte in den Atlas kommt: ihr Name in Renderer.scenery */
+  scenery?: string;
   /**
    * Funkenflug: unter freiem Himmel treibt Glut durch die Luft – und immer wieder zieht der
    * Funkensturm auf, der dort Glutbrocken regnen lässt und alles in Brand setzt, was kein Dach findet.
@@ -411,6 +433,13 @@ export interface ArenaDef {
   organ?: OrganDef;
   /** Es regnet, wo kein Dach ist – ohne Gewitter */
   rain?: boolean;
+  /** Tiefe Sonne: wirft lange Schatten */
+  sun?: SunDef;
+  /**
+   * Glutflut: immer wieder steigt die Glut über ihr Ufer und steht dann kniehoch auf allem, was auf Höhe null liegt –
+   * wer unten ist, muss hinauf, und die Brut, die dort steht, fängt Feuer (siehe mechanics/flood.ts).
+   */
+  magma?: boolean;
   /** Kulisse: Requisiten, Lichterketten, ein Leuchtfeuer */
   props?: (a: Arena) => PropDef[];
   strings?: (a: Arena) => StringDef[];

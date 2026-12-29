@@ -317,6 +317,7 @@ Jede Arena hat ihren eigenen:
 | Höllenfürst | Hölle | rot und der massigste von allen; statt des Mantels hat er Schwingen, statt des Haars eine Mähne aus Feuer |
 | Maschinenfürst | Tech-Labor | nachgebaut: Platten statt Haut, ein einziges Auge, das Gesicht schwimmt in Nährlösung hinter Glas |
 | Nebelfürst | Klamm | überwachsen: Moos, Pilze, Efeu, und von den Ästen auf seinem Kopf hängen Flechten |
+| Firnfürst, Glutfürst | Weltenriss | zwei Welten, zwei Herren: der erste, dritte … kommt in Gestalt und mit den Künsten des Frostfürsten, jeder zweite in denen des Aschefürsten |
 
 **Der Aschefürst:** In der Glutkrypta kämpft der Fürst anders. Statt Flüchen
 wirft er Glutgeschosse, und statt des Fluchrings lässt er Glutsäulen aus dem
@@ -1226,6 +1227,7 @@ zersprengt ist die Rotte erst, wenn auch der Haufen zerschlagen ist.
 | Die Hölle | Welle 8 in der Frostwarte schaffen |
 | Das Tech-Labor | Welle 8 in der Hölle schaffen |
 | Die Nebelklamm | Welle 8 im Tech-Labor schaffen |
+| Der Weltenriss | Welle 8 in der Nebelklamm schaffen |
 
 **Grundschwierigkeit:** Spätere Arenen sind von sich aus härter: Treffer schmerzen mehr, die
 Brut ist etwas schneller, und gefährliche Arten kommen ein bis vier Wellen früher. Das gilt
@@ -1742,6 +1744,33 @@ Höhlendecken, Grabsteine (keiner wie der andere), Kerzen auf den Sarkophagen,
 Gerippe und Ketten in den Finstergängen, Käfige und Ambosse in der Esse,
 Schwefeldampf über der Glut – und durch den Schlot der Esse sieht man den
 Himmel.
+
+**Der Weltenriss:** Zwei Welten übereinander (50 x 48 Felder). Oben liegt ein Bergkloster im
+Schnee, an einem Winterabend, der nicht zu Ende geht: links der Friedhof, rechts ein toter Wald
+mit gefrorenem Teich, im Norden die Ruine der Kirche. Dann ist der Boden aufgerissen und die
+Kirche mit ihm: genau in dem Spalt zwischen ihren Hälften steht die tiefe Sonne, und darunter
+stürzt die Glut in die Hölle hinab. Aus dem Glutsee steigt ein **Titan** und hat die Insel mit
+dem Altar schon gepackt. Vor ihm kniet der Pilgerzug, der bis an den Rand kam und dort erfror.
+
+- **Drei Höhen:** der Schnee oben, die Hölle drei Schritte tiefer, genau dazwischen die Insel mit
+  dem Siegel – im Westen bereift, im Osten durchglüht. Von ihr führt im Süden die große Treppe
+  hinauf, im Norden steigen zwei Stege beiderseits des Titans zur Kirche, nach Westen und Osten
+  geht es hinab ans Ufer.
+- **Unter dem Schnee liegen Hallen,** ihr Dach sieht man oben hinter den Brüstungen: im Westen das, was
+  unter dem Friedhof ist (Särge, die aus der Wand brechen, Wurzeln, ein Kessel), im Osten die Schmelze, wo
+  das Eis der Oberwelt hinabreicht und im Eis noch steht, was darin erfroren ist. Aus jeder führt
+  vorn und hinten ein Graben wieder in den Schnee.
+- **Die Glutflut:** Nach einer knappen Minute Kampf und dann immer wieder steigt der See über die
+  Ufer. `DIE GLUT STEIGT` steht fünfeinhalb Sekunden vorher da, mit Zeit für den Weg nach oben:
+  Insel und Schnee bleiben frei, Hallen und Ufer stehen unter Glut. Wer drinbleibt, verliert 10
+  Leben je Sekunde – und die Brut verbrennt darin genauso. In den Pausen bleibt es ruhig.
+- **Zwei Fürsten im Wechsel:** Der **Firnfürst** gehört der Oberwelt (Reifkugeln, Eiszapfen), jeder
+  zweite ist der **Glutfürst**: der wirft Glut, und statt der Glutsäulen ruft er mitunter die Glutflut.
+- Glut verbrennt wie in der Glutkrypta. Wer in den See fällt, kommt an beiden Ufern heraus.
+- Schnee fällt nur oben: über dem Riss schmilzt er, bevor er ankommt.
+
+Kulisse: Galgen, Richtrad, Scheiterhaufen, Gepfählte, Wegkreuze, erfrorene Pilger, Hände, die
+aus dem Schnee greifen – und Bekanntes aus den ersten drei Arenen, auf das es geschneit hat.
 
 ## Turmsturm (Testmodus)
 
@@ -2281,6 +2310,7 @@ src/
                    relief.ts: der Bildhauer dazu – Figuren aus Kugeln, Walzen und Quadern, beleuchtet wie Stein
                    gore.ts: was beim Treffer fliegt (Schwall in zwei Größen, Brocken, Knochen);
                    lettering.ts: die Lettern der Bühne
+                   riss.ts: die Kulisse des Weltenrisses (Pilger, Galgen, der Titan; Schnee auf fertigen Bildern)
                    turm.ts: die Sprites des Turmsturms (Kugeln, Schiebetür, Requisiten)
                    verwaltung.ts: ... die des Achtzigerjahre-Büros (Türen, Bäume, Terminals)
                    forum.ts: ... und die des Forums (Waschräume, Küche, Aufenthaltsraum, Bühne)
@@ -2302,7 +2332,7 @@ src/
                    adler-doppel.ts und wespe-doppel.ts (mit einer in jeder Hand; was sie teilen: doppel.ts), munition.ts (was man aufhebt);
                    und im Klosterhof: relikt.ts (das Relikt, in Lagen), relikt-teile.ts, relikt-koepfe.ts, relikt-erweckt.ts (Stufe IV), relikt-vorrat.ts;
                    schubarm.ts (der Arm, mit dem man rammt)
-    tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (abtei.ts: der Klosterhof; krypta.ts und koenige.ts: die Glutkrypta; beinhaus.ts und ossuar.ts: das Beinhaus; turm.ts, verwaltung.ts, forum.ts, erdgeschoss.ts: der Büroturm),
+    tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (abtei.ts: der Klosterhof; krypta.ts und koenige.ts: die Glutkrypta; beinhaus.ts und ossuar.ts: das Beinhaus; riss.ts: der Weltenriss; turm.ts, verwaltung.ts, forum.ts, erdgeschoss.ts: der Büroturm),
                    Geteiltes in common.ts, die Kachelnummern in ids.ts
   gfx/             Renderer, Shader, Atlas; stains.ts (bringt, was an den Flächen klebt, zur Grafikkarte)
   game/
@@ -2310,7 +2340,7 @@ src/
                    Wegfindung, Fallgitter und Eissiegel, Türen, freier Himmel,
                    Blitzableiter, blankes Eis, Finsternis und Nebel, Kulisse
                    (Requisiten, Lichterketten, Leuchtfeuer)
-    bake.ts        festes Licht: einmal beim Laden mit Schatten in ein 3D-Raster gerechnet
+    bake.ts        festes Licht und tiefe Sonne: einmal beim Laden mit Schatten in ein 3D-Raster gerechnet
     arena-def.ts   wie eine Arena beschrieben wird (ArenaDef und ihre Teile)
     arenas/        die Karten: je Arena eine Datei, ARENAS in index.ts,
                    Lichtfarben und Fackeln in common.ts
@@ -2343,7 +2373,7 @@ src/
                    wisps.ts (Geister), blades.ts (Sägeblätter), vortex.ts (Schlünde)
     mechanics/     die Arena-Mechaniken, je eine Klasse mit Zustand, Konstanten, Update,
                    Lichtern und Zeichnen (Game hält sie als game.flood, game.storm …):
-                   flood.ts (Flut und Gischt), gates.ts (Fallgitter), seals.ts (Eissiegel),
+                   flood.ts (Flut, Glutflut und Gischt), gates.ts (Fallgitter), seals.ts (Eissiegel),
                    storm.ts (Unwetter: Regen, Blitze, Gewitterfront), snow.ts (Eis und Schnee:
                    Schneeböen, Whiteout, Eiszapfen), hell.ts (Funkenflug und Funkensturm,
                    Glutbrocken, Brandherde, Glut auf der Haut), lab.ts (Tech-Labor:
@@ -2415,7 +2445,21 @@ kennen neben dem Flackern drei Betriebsarten (`mode`): `blink` (Warnlicht),
 Optional: Monster-Mischung (`mix`),
 Tonart der Musik (`musicKey`), ein Hinweis zur ersten Welle (`tip`) sowie Name,
 Kampfweise und Gestalt des Fürsten (`boss`, `bossKind`; wie er aussieht, steht in `LOOKS` in
-`src/art/fuerst.ts`).
+`src/art/fuerst.ts`). Mit `rival` ist jeder zweite Fürst ein anderer.
+
+Eine Zelle hat genau einen Boden. Zwei Welten übereinander wie im Weltenriss gehen trotzdem: Eine überdachte Zelle
+mit `over` und `overTex` zeigt oben ihr Dach als Stück der Landschaft. Betreten kann man es nicht (`Arena.lid`), aber von
+oben sieht und schießt man darüber hinweg, und der Schnee bleibt darauf liegen. `cliff` sind die Schichten einer Klippe: überall,
+wo sonst `rimTex` die Kante eines höheren Bodens zeigt. `snowline` sagt, unter welcher Höhe Schnee schmilzt, `magma`,
+dass die Flut aus Glut ist und von selbst kommt (`mechanics/flood.ts`).
+
+Eine tiefe Sonne ist `sun`: ein Licht aus unendlicher Ferne, das `bake.ts` beim Laden mit Schatten ausrechnet; dazu malt
+`theme.sky.dusk` den Abendhimmel im Norden (Sonnenscheibe, Strahlen, von unten beleuchtete Wolken, Alpenglühen – `dusk()` in
+`SKY_FS`). Liegt unter spiegelndem Eis noch ein Stück Welt, braucht der Spiegel `deep: true`, sonst sieht man hindurch.
+
+Braucht eine Arena viele eigene Sprites, müssen sie nicht in den Atlas, der beim Start entsteht: `scenery` nennt eine Kulisse
+aus `Renderer.scenery` (angemeldet in `main.ts`), die erst mit der Karte gezeichnet und dahinter gepackt wird
+(`Renderer.stage()`). Der Weltenriss macht es so (`src/art/riss.ts`; `verschneit()` legt dort Schnee auf jedes fertige Bild).
 
 Der Blutmond ist keine zweite Farbstimmung, sondern eine Überblendung:
 `Game.theme()` mischt Himmel, Nebel und Mond der Arena je nach Stand des
@@ -2717,7 +2761,7 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
 ### Hilfen zum Testen (URL-Parameter)
 
 - `?arena=2` (oder `?arena=krypta`, `?arena=beinhaus`, `?arena=stufenstadt`,
-  `?arena=sturmfeste`, `?arena=frostwarte`, `?arena=hoelle`, `?arena=labor`, `?arena=klamm`) – startet in dieser
+  `?arena=sturmfeste`, `?arena=frostwarte`, `?arena=hoelle`, `?arena=labor`, `?arena=klamm`, `?arena=riss`) – startet in dieser
   Arena, auch wenn sie noch gesperrt ist; `?unlock` öffnet für diesen Besuch
   alle Arenen
 - `?stufe=1` (oder `?stufe=novize`, `pilger`, `templer`, `maertyrer`) – wählt
@@ -2748,7 +2792,7 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
   `&strahl` lässt den Maschinenfürsten – so einer da ist, etwa mit `?zoo=lord` –
   den Schneidstrahl zünden (`&strahl=heiss`: er brennt schon); `&nebel` lässt
   in der Nebelklamm gleich die Nebelflut steigen (`&nebel=30`: sie steht 30
-  Sekunden)
+  Sekunden), `&glutflut` kündigt im Weltenriss gleich die Glutflut an
 - `&nur=toad` – nur diese Art kommt als Nachschub (`leaper` = Häscher,
   `wraith` = Schemen, `toad` = Unke, `ringer` = Glöckner, `marauder` = Marodeur, `rattler` = Gerippe,
   `revenant` = Wiedergänger, `alb`, `basilisk`, `banshee` = Klageweib,
@@ -2790,7 +2834,7 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
   Turm ist bezwungen – sonst `gesichert`, wenn nur der Aufzug noch fehlte, oder `besetzt`)
   (`&cores=0` / `&alt=0` / `&dash=0`: der Bot ignoriert Kerne, die Entladung
   bzw. den Schub; `&rammen=0`: er benutzt ihn nur zum Ausweichen; `&arena=2` für die Glutkrypta, `&arena=3` fürs Beinhaus,
-  `&arena=4` für die Stufenstadt, `&arena=5` für die Sturmfeste, `&arena=6` für die Frostwarte, `&arena=7` für die Hölle, `&arena=8` für das Tech-Labor, `&arena=9` für die Nebelklamm; `&stufe=...` und `&perk=...` wie oben;
+  `&arena=4` für die Stufenstadt, `&arena=5` für die Sturmfeste, `&arena=6` für die Frostwarte, `&arena=7` für die Hölle, `&arena=8` für das Tech-Labor, `&arena=9` für die Nebelklamm, `&arena=10` für den Weltenriss; `&stufe=...` und `&perk=...` wie oben;
   `&simmax=1800` lässt eine Partie höchstens so viele Sekunden dauern, sonst
   900; `&kern=frost` misst einen Kern allein, `&waffe=plasma` eine Sonderwaffe,
   `&waffe=aus` die Partie ohne; `&turn=1.6&noise=0.3` macht den Bot zu einem
@@ -2850,7 +2894,7 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
   Partien streuen stark – erst ab rund hundert je Stufe ist das Mittel auf
   wenige Prozent genau.
 - `&debug` – legt die laufende Partie in der Konsole als `game` offen
-  (z. B. `game.flood.start()` in der Stufenstadt, `game.storm.start(3, 10)` oder
+  (z. B. `game.flood.start()` in der Stufenstadt oder im Weltenriss, `game.storm.start(3, 10)` oder
   `game.storm.call(x, z, 1)` in der Sturmfeste, `game.snow.start(10)` oder
   `game.seals.openAll()` in der Frostwarte, `game.hell.start(3, 12)` oder
   `game.hell.call(x, z, 1.5)` in der Hölle, `game.lab.startLockdown(3, 10)` oder

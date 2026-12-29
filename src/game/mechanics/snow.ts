@@ -234,6 +234,7 @@ export class Snow {
         ridge: mix3(s.ridge, veil, 0.6 * w),
         peaks: s.peaks,
         hell: s.hell,
+        dusk: s.dusk,
       },
       storm: t.storm,
       mist: t.mist,
@@ -253,6 +254,7 @@ export class Snow {
     const n = Math.round(SNOW_N * (0.68 + 0.32 * Math.min(1, wh * 1.5)));
     const top = cam.y + 4.3;
     const box = SNOW_R * 2;
+    const line = A.def.snowline;
     for (let i = 0; i < n; i++) {
       const s = FLAKES[i * 4 + 3];
       const fall = 1.2 + 1.5 * s;
@@ -268,10 +270,13 @@ export class Snow {
         cz = Math.floor(z);
       if (cx < 0 || cz < 0 || cx >= w || cz >= h) continue;
       const ci = cz * w + cx;
-      if (!A.sky[ci] || y < A.floor[ci]) continue;
+      if (A.sky[ci] ? y < A.floor[ci] : !(A.lid[ci] > 0 && y > A.lid[ci])) continue;
+      // über der Hölle schmelzen sie, ehe sie unten ankommen
+      const melt = line === undefined ? 1 : clamp((y - line) / 1.3, 0, 1);
+      if (melt === 0) continue;
       // dicht vor dem Auge wären sie Kleckse: dort blasser
       const d = Math.hypot(x - cam.x, z - cam.z, y - cam.y);
-      const a = (0.34 + 0.4 * s) * clamp(d / 1.6, 0.2, 1);
+      const a = (0.34 + 0.4 * s) * clamp(d / 1.6, 0.2, 1) * melt;
       const size = 0.019 + 0.022 * s;
       if (ws > 2.6) {
         // im Wind ziehen sie Striche
@@ -295,7 +300,7 @@ export class Snow {
         cz = Math.floor(z);
       if (cx < 0 || cz < 0 || cx >= w || cz >= h) continue;
       const ci = cz * w + cx;
-      if (!A.sky[ci] || A.solid[ci]) continue;
+      if (!A.sky[ci] || A.solid[ci] || (line !== undefined && A.floor[ci] < line)) continue;
       const d = Math.hypot(x - cam.x, z - cam.z);
       // zum Rand des Kastens hin blenden sie aus, damit keine auftaucht oder verschwindet
       const a = (0.05 + 0.1 * s) * sweep * clamp((SNOW_R - d) / 2.5, 0, 1) * clamp(d / 1.2, 0, 1);

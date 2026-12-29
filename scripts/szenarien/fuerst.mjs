@@ -36,6 +36,14 @@ export default [
   arena('hoelle'),
   arena('labor'),
   arena('klamm'),
+  arena('riss'),
+  {
+    // im Weltenriss kommt jeder zweite Fürst aus der andern Welt: der Glutfürst ruft die Glutflut
+    name: 'fürst: riss, der Glutfürst',
+    url: '?arena=riss',
+    watch: [...W, 'flood.level', 'flood.phase', 'lord.name'],
+    steps: [START, ['eval', erscheint(1e6, 2)], ['update', 1200, 40], ['frames', 2, 1], ['shot'], ['eval', faellt], ['update', 200, 20], ['eval', lage()]],
+  },
   {
     name: 'fürst: Glutsäulen treffen',
     url: '?arena=krypta',

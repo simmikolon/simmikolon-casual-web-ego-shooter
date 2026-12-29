@@ -95,6 +95,11 @@ export class Annex {
     private y: number,
   ) {}
 
+  /** Ab dieser Zeile ist noch alles frei */
+  get foot(): number {
+    return this.y;
+  }
+
   /** So viele Zeilen sind noch ganz frei */
   get left(): number {
     return this.height - this.y;

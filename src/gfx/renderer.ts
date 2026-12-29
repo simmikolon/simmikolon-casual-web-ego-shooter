@@ -594,6 +594,12 @@ export interface Sky {
    * aufsteigen, und hinter den Mauern ein Meer aus Feuer statt der See.
    */
   hell?: number;
+  /**
+   * > 0: Abendhimmel – im Norden, wo sonst der Mond steht, hängt tief und groß die Sonne (`moon` ihr Kern, `moonDark` ihr
+   * Rand, `halo` ihr Schein). Zu ihr hin geht `horizon` in `auroraA` über, `auroraB` ist das Licht unter den Wolken;
+   * unter ihr klafft ein Riss im Gebirge, aus dem es glüht. Nur zusammen mit `peaks`.
+   */
+  dusk?: number;
 }
 
 export interface Theme {
@@ -691,10 +697,12 @@ export interface PostParams {
   blur?: { x: number; y: number; zoom: number } | null;
   /** Pegel der Flut über Höhe null (0 = keine) */
   flood?: number;
+  /** ihre Kachel (Standard: das verfluchte Wasser) */
+  floodTile?: number;
   /** 0..1: Stromausfall – so weit sind die Kacheln, die am Netz hängen (Leuchten, Röhren, Automaten), erloschen */
   outage?: number;
   /** polierter Boden: auf dieser Höhe spiegelt sich die Welt – so stark (0 = gar nicht), auf Wunsch samt dem Himmel */
-  mirror?: { y: number; k: number; sky: boolean } | null;
+  mirror?: { y: number; k: number; sky: boolean; deep?: boolean } | null;
   /** festes Licht der Karte: so hell (0 = aus) */
   bake?: number;
   /** Helm-Visier: gesetzt, solange der Helm im Bild ist (und `setVisor` das Bildformat kennt) */
@@ -912,6 +920,32 @@ export class Renderer {
     this.paste(name, pix, at);
     this.guests.push(name);
     return true;
+  }
+
+  /** Kulissen, die nur eine Karte braucht (ArenaDef.scenery): entstehen mit ihr und bleiben dann */
+  readonly scenery: Record<string, () => Record<string, Pix>> = {};
+
+  /** Holt eine Kulisse in den Atlas, hinter alles, was fest darin ist. Was im Spiel dazukam, macht Platz und entsteht neu. */
+  stage(name: string): void {
+    const make = this.scenery[name];
+    if (!make) return;
+    delete this.scenery[name];
+    if (!this.annex) this.enlarge();
+    this.evict();
+    const pics = make();
+    const room = new Annex(this.atlasSize, this.strip?.y ?? this.atlasH, this.atlasFoot);
+    for (const k of Object.keys(pics).sort((a, b) => pics[b].h - pics[a].h)) {
+      const at = room.place(pics[k].w, pics[k].h);
+      if (at) this.paste(k, pics[k], at);
+    }
+    this.atlasFoot = room.foot;
+    this.annex = new Annex(this.atlasSize, this.strip?.y ?? this.atlasH, this.atlasFoot);
+  }
+
+  /** Alle Bilder hinaus, die im Spiel dazukamen: was noch zu sehen ist, wird einfach neu gezeichnet */
+  private evict(): void {
+    for (const name of this.guests) delete this.rects[name];
+    this.guests.length = 0;
   }
 
   private paste(name: string, pix: Pix, at: { x: number; y: number }): void {
@@ -1335,8 +1369,7 @@ export class Renderer {
   /** Leert alle Sammelpuffer – am Anfang jedes Frames aufrufen. */
   begin(): void {
     if (this.crowded) {
-      for (const name of this.guests) delete this.rects[name];
-      this.guests.length = 0;
+      this.evict();
       this.annex = new Annex(this.atlasSize, this.strip?.y ?? this.atlasH, this.atlasFoot);
       this.crowded = false;
     }
@@ -1457,6 +1490,7 @@ export class Renderer {
       gl.uniform2f(sky.u('uCamXZ'), cam.x, cam.z);
       gl.uniform1f(sky.u('uPeaks'), sc.peaks ?? 0);
       gl.uniform1f(sky.u('uHell'), sc.hell ?? 0);
+      gl.uniform1f(sky.u('uDusk'), sc.dusk ?? 0);
       gl.uniform1f(sky.u('uMirror'), mir?.sky ? 1 : 0);
       this.fullscreen();
     };
@@ -1480,11 +1514,11 @@ export class Renderer {
         // ... a) nur Tiefe (gleicher Vertex-Shader, darum dieselben Tiefen); die Flut lässt Löcher wie im Farbdurchgang
         gl.colorMask(false, false, false, false);
         if (mir) {
-          // spiegelt der Boden, ist er durchbrochen; in den Löchern liegt die Tiefe des Spiegelbilds (Spiegel und Flut
-          // zugleich gibt es nicht)
+          // spiegelt der Boden, ist er durchbrochen; in den Löchern liegt die Tiefe des Spiegelbilds
           const lz = this.pLevelZG.use();
           gl.uniformMatrix4fv(lz.u('uViewProj'), false, this.mVP);
-          gl.uniform2f(lz.u('uFlood'), -9, 0);
+          gl.uniform2f(lz.u('uFlood'), this.layerOf(post.floodTile ?? T.FLOOD), post.flood ?? 0);
+          gl.uniform1f(lz.u('uDeep'), mir.deep ? mir.y : 0);
           gl.uniform3f(lz.u('uCamPos'), cam.x, cam.y, cam.z);
           gl.activeTexture(gl.TEXTURE1);
           gl.bindTexture(gl.TEXTURE_2D, this.occTex);
@@ -1500,7 +1534,7 @@ export class Renderer {
         } else {
           const lz = this.pLevelZ.use();
           gl.uniformMatrix4fv(lz.u('uViewProj'), false, this.mVP);
-          gl.uniform2f(lz.u('uFlood'), this.layerOf(T.FLOOD), post.flood ?? 0);
+          gl.uniform2f(lz.u('uFlood'), this.layerOf(post.floodTile ?? T.FLOOD), post.flood ?? 0);
           gl.drawArrays(gl.TRIANGLES, 0, this.levelVerts);
         }
         gl.colorMask(true, true, true, true);
@@ -1535,7 +1569,7 @@ export class Renderer {
       gl.uniform3fv(lv.u('uGlowCol2'), theme.glow2 ?? BLACK);
       gl.uniform2f(lv.u('uFlow'), this.layerOf(T.LAVA), this.layerOf(T.LAVAFALL));
       gl.uniform2f(lv.u('uWater'), this.layerOf(T.WATER), this.layerOf(T.WATERFALL));
-      gl.uniform2f(lv.u('uFlood'), this.layerOf(T.FLOOD), post.flood ?? 0);
+      gl.uniform2f(lv.u('uFlood'), this.layerOf(post.floodTile ?? T.FLOOD), post.flood ?? 0);
       gl.uniform1f(lv.u('uStream'), theme.stream ?? 1);
       gl.uniform1f(lv.u('uOutage'), post.outage ?? 0);
       const bk = this.bakeSize;
@@ -1546,6 +1580,7 @@ export class Renderer {
       gl.uniform2f(lv.u('uFlip'), 0, 0);
       // (die Löcher im spiegelnden Boden stehen nach dem Vordurchgang schon in der Tiefe)
       gl.uniform2f(lv.u('uGloss'), mir ? mir.y : 0, mir && !pre ? mir.k : 0);
+      gl.uniform1f(lv.u('uDeep'), mir?.deep ? mir.y : 0);
       this.mistUniforms(lv, theme, time);
       this.stains.bind(lv);
       // ... c) die Farbe: nur, was im Vordurchgang vorn lag (Tiefe ist schon geschrieben; in den Löchern des Spiegels
@@ -1596,6 +1631,7 @@ export class Renderer {
       gl.uniform3f(sp.u('uCamPos'), cam.x, cam.y, cam.z);
     }
     gl.uniform2f(sp.u('uFlip'), 0, 0);
+    gl.uniform1f(sp.u('uDeep'), mir?.deep ? mir.y : 0);
     gl.depthMask(false);
     gl.enable(gl.POLYGON_OFFSET_FILL);
     gl.polygonOffset(-1, -2);

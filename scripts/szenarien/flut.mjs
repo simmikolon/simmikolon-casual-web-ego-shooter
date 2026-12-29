@@ -28,4 +28,18 @@ export default [
       ['frames', 900, 60], ['eval', (g, h) => h.call('flood.start|startFlood')], ['frames', 300, 10], ['shot'], ['eval', (g, h) => h.call('flood.end|endFlood')], ['eval', (g, h) => h.call('flood.end|endFlood')], ['frames', 90, 10], ['shot'],
     ],
   },
+  {
+    name: 'flut: aus Glut, der Spieler steht darin, die Brut verbrennt',
+    url: '?arena=riss',
+    watch: [...W, 'hp', 'enemies.length', 'lives'],
+    steps: [
+      ['frames', 30, 30],
+      ['eval', '(g) => ((g.x = 9.5), (g.z = 27.5), (g.y = g.arena.groundAt(g.x, g.z)))'],
+      ['eval', "(g, h) => { g.hp = g.maxHp = 1e5; g.enemies.length = 0; for (let i = 0; i < 4; i++) { const e = g.brood.spawn('grunt', g.x + 0.6 * (i - 1.5), g.z + 0.5); e.state = 1; } g.flood.start(); return g.enemies.length; }"],
+      ['update', 330, 30], ['frames', 3, 1], ['shot'], ['update', 400, 20],
+      ['eval', '(g) => [g.flood.phase, g.enemies.length, Math.round(g.hp)]'],
+    ],
+  },
+  // von allein kommt sie nur, solange gekämpft wird
+  { name: 'flut: aus Glut, von selbst', url: '?arena=riss&bot', watch: W, steps: [['frames', 30, 30], ['eval', '(g) => ((g.hp = g.maxHp = 1e5), 0)'], ['update', 4200, 60]] },
 ];

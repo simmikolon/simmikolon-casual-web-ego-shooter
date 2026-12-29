@@ -39,7 +39,8 @@ export function bakeLights(a: Arena, list: FixedLight[]): Bake {
   if (old) return old;
   const w = a.w * RES,
     d = a.h * RES;
-  const top = Math.min(9, Math.max(...a.roofs(), 2));
+  const sun = a.def.sun;
+  const top = sun ? sun.top : Math.min(9, Math.max(...a.roofs(), 2));
   const layers = Math.ceil(top * RES);
   const n = w * d * layers;
   const sum = new Float32Array(n * 18);
@@ -105,6 +106,42 @@ export function bakeLights(a: Arena, list: FixedLight[]): Bake {
             sum[i * 18 + f * 3 + 2] += l.col[2] * v;
           }
           for (let c = 0; c < 3; c++) soft[i * 3 + c] += l.col[c] * k * 0.8;
+        }
+      }
+    }
+  }
+
+  // die Sonne: aus unendlicher Ferne, von jedem Punkt aus in dieselbe Richtung – wer das Gitter verlässt, steht im Licht
+  if (sun) {
+    const [ux, uy, uz] = sun.dir;
+    // jeder Punkt tastet mit drei Strahlen, die ein wenig auseinandergehen: so haben die Schatten einen weichen Rand
+    const fan: [number, number, number][] = [
+      [ux, uy, uz],
+      [ux + 0.045, uy + 0.02, uz],
+      [ux - 0.045, uy - 0.02, uz],
+    ];
+    const face = [ux, -ux, uy, -uy, uz, -uz];
+    for (let z = 0; z < d; z++) {
+      for (let y = 0; y < layers; y++) {
+        for (let x = 0; x < w; x++) {
+          const i = at(x, y, z);
+          if (solid[i]) continue;
+          let k = 0;
+          for (const [rx, ry, rz] of fan) {
+            for (let s = 1.6; ; s += 0.8) {
+              const X = Math.floor(x + 0.5 + rx * s),
+                Y = Math.floor(y + 0.5 + ry * s),
+                Z = Math.floor(z + 0.5 + rz * s);
+              if (X < 0 || Z < 0 || Y < 0 || X >= w || Z >= d || Y >= layers) {
+                k += 1 / fan.length;
+                break;
+              }
+              if (solid[at(X, Y, Z)]) break;
+            }
+          }
+          if (k === 0) continue;
+          for (let f = 0; f < 6; f++) for (let c = 0; c < 3; c++) sum[i * 18 + f * 3 + c] += sun.col[c] * k * (0.1 + 0.9 * Math.max(0, face[f]));
+          for (let c = 0; c < 3; c++) soft[i * 3 + c] += sun.col[c] * k * 0.55;
         }
       }
     }

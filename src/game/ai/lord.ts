@@ -51,21 +51,21 @@ const OMEN_BURN = 0.45;
 
 export class Lord {
   /** die Arena hat ihren eigenen Fürsten: den Aschefürsten mit seinen Glutsäulen */
-  readonly ash: boolean;
+  ash = false;
   /** ... den Gebeinfürsten, der über die Fallgitter gebietet */
-  readonly bone: boolean;
+  bone = false;
   /** ... den Flutfürsten, der das Wasser steigen lässt */
-  readonly tide: boolean;
+  tide = false;
   /** ... den Sturmfürsten, der Blitze und die Gewitterfront ruft */
-  readonly storm: boolean;
+  storm = false;
   /** ... den Frostfürsten: Reifkugeln, Eiszapfen und der Whiteout */
-  readonly frost: boolean;
+  frost = false;
   /** ... den Höllenfürsten: Pechschädel, Glutbrocken und der Funkensturm */
-  readonly hell: boolean;
+  hell = false;
   /** ... den Maschinenfürsten: Schneidstrahl und Abriegelung */
-  readonly tech: boolean;
+  tech = false;
   /** ... oder den Nebelfürsten, der die Nebelflut ruft – ist nichts davon gesetzt, herrscht der Gruftfürst */
-  readonly mist: boolean;
+  mist = false;
   /** Male der Glutsäulen, die der Asche- und der Höllenfürst aus dem Boden brechen lassen */
   omens: Omen[] = [];
   /** der wievielte Fürst zuletzt erschienen ist – und wie viele gefallen sind */
@@ -74,8 +74,14 @@ export class Lord {
 
   constructor(
     private readonly g: Game,
-    kind: ArenaDef['bossKind'],
+    private ruler: ArenaDef['bossKind'],
   ) {
+    this.crown(ruler);
+  }
+
+  /** Dieser Fürst herrscht jetzt (in den meisten Arenen immer derselbe, sonst wechselt er sich mit ArenaDef.rival ab) */
+  private crown(kind: ArenaDef['bossKind']): void {
+    this.ruler = kind;
     this.ash = kind === 'ash';
     this.bone = kind === 'bone';
     this.tide = kind === 'tide';
@@ -93,19 +99,21 @@ export class Lord {
 
   /** der wievielte der neun er ist (art/fuerst.ts) */
   get kind(): number {
-    return Math.max(0, KINDS.indexOf(this.g.arena.def.bossKind ?? 'gruft'));
+    return Math.max(0, KINDS.indexOf(this.ruler ?? 'gruft'));
   }
 
   /** Name des Fürsten dieser Arena */
   get name(): string {
-    const g = this.g;
-    return g.arena.def.boss ?? 'DER GRUFTFÜRST';
+    const { boss, rival } = this.g.arena.def;
+    return (rival && this.count > 0 && this.count % 2 === 0 ? rival.name : boss) ?? 'DER GRUFTFÜRST';
   }
 
   /** Der Fürst erscheint – möglichst mit freier Sicht auf den Spieler, damit man ihn kommen sieht. */
   appear(): void {
     const g = this.g;
     const n = ++this.count;
+    const { bossKind, rival } = g.arena.def;
+    if (rival) this.crown(n % 2 === 0 ? rival.kind : bossKind);
     const p = g.arena.randomTall(g.x, g.z, 5.5, 9);
     const e = g.brood.spawn('lord', p.x, p.z);
     if (this.ash) e.def = ASH_LORD;
@@ -219,7 +227,7 @@ export class Lord {
         for (const o of g.enemies) if (o.type === 'skull' && o.state !== S_DYING) skulls++;
         if (e.act === ACT_SUMMON && skulls >= 8) e.act = ACT_FAN;
         // der Flutfürst ruft statt des Rings das Wasser – steht es noch, bleibt es beim Ring
-        if (e.act === ACT_RING && this.tide && g.flood.phase === 0 && g.flood.cool <= 0) e.act = ACT_FLOOD;
+        if (e.act === ACT_RING && (this.tide || (this.ash && g.flood.hot)) && g.flood.phase === 0 && g.flood.cool <= 0) e.act = ACT_FLOOD;
         // der Sturmfürst ruft statt des Rings die Gewitterfront – tobt sie schon, schleudert er Blitze (siehe volley)
         if (e.act === ACT_RING && this.storm && g.storm.phase === 0 && g.storm.cool <= 0) e.act = ACT_STORM;
         // der Frostfürst ruft statt des Rings den Whiteout – tobt er schon, lässt er Eiszapfen fallen (siehe volley)
@@ -267,7 +275,7 @@ export class Lord {
       if (e.t < this.windup(e)) return;
       if (e.act === ACT_FLOOD) {
         g.flood.start();
-        g.flashes.push({ x: e.x, y: cy, z: e.z, radius: 9, col: TIDE, t: 0, life: 0.4, ball: 0 });
+        g.flashes.push({ x: e.x, y: cy, z: e.z, radius: 9, col: g.flood.hot ? INFERNO : TIDE, t: 0, life: 0.4, ball: 0 });
       } else if (e.act === ACT_STORM) {
         g.storm.lordCall(5.5 + Math.min(3, this.count) + (rage ? 1.5 : 0));
         g.flashes.push({ x: e.x, y: cy, z: e.z, radius: 9, col: VOLT, t: 0, life: 0.4, ball: 0 });

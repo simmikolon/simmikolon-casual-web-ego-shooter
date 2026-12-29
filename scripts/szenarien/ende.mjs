@@ -86,7 +86,7 @@ export default [
     steps: [START, seite, tu('g.director.off = true; g.wave = 12; g.rules.win(); g.x = g.altar.x + 1.4;'), ['update', 260, 26], ist('g.y === 0.25 && !g.rules.done', 'g.y'), ...BILD, ['eval', bis('g.rules.done', 90, 'mz: 1')]],
   },
   // in jeder Arena ist es zu Fuß zu erreichen: der Bot findet hin
-  ...['gruft', 'krypta', 'beinhaus', 'stufenstadt', 'sturmfeste', 'frostwarte', 'hoelle', 'labor', 'klamm'].map((a) => ({
+  ...['gruft', 'krypta', 'beinhaus', 'stufenstadt', 'sturmfeste', 'frostwarte', 'hoelle', 'labor', 'klamm', 'riss'].map((a) => ({
     name: `ende: der Weg zum Tor, ${a}`,
     url: `?arena=${a}&bot&sieg`,
     watch,

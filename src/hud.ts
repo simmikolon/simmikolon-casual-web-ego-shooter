@@ -1023,6 +1023,9 @@ function warning(g: Game, clock: number): { text: string; col: RGB; on: boolean 
   // (ist die Arena bezwungen, tut nichts mehr weh)
   if (g.rules.won) return null;
   const { flood, storm, hell, lab, mist, seals } = g;
+  if (flood.hot && flood.dueIn > 0 && g.y < 1.4) return say('DIE GLUT STEIGT IN ' + Math.ceil(flood.dueIn) + ' - HINAUF', CINDER_DUE, 6);
+  if (flood.hot && flood.up && g.y < FLOOD_TOP) return say('RAUS AUS DER GLUT', BLOOD, 8);
+  if (flood.hot) return null;
   if (flood.dueIn > 0) return say('DIE FLUT STEIGT IN ' + Math.ceil(flood.dueIn) + ' - NACH OBEN', TIDE_DUE, 6);
   if (flood.up && g.y < FLOOD_TOP) return say('RAUS AUS DEM WASSER', BLOOD, 8);
   if (storm.dueIn > 0) return say('GEWITTERFRONT IN ' + Math.ceil(storm.dueIn) + ' - UNTER EIN DACH', VOLT_DUE, 6);

@@ -116,6 +116,8 @@ uniform float uPeaks;
 // > 0: Höllenhimmel – Vulkane, schwarze Sonne, Funkenflug, Feuermeer; über 1 hinaus: so sehr
 // tobt der Funkensturm (die Vulkane speien, die Funken fliegen dichter)
 uniform float uHell;
+// > 0: Abendhimmel – tief im Norden die große Sonne, unter ihr der Riss im Gebirge
+uniform float uDusk;
 // > 0: unter dem Horizont steht der Himmel noch einmal, auf dem Kopf – so sieht ihn, wer in eine Pfütze blickt
 uniform float uMirror;
 out vec4 o;
@@ -126,6 +128,112 @@ float vn(vec2 p){
   vec2 i = floor(p), f = fract(p);
   f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+// Der Abendhimmel (Weltenriss): Farbe und Leuchten an der Stelle su, sv des Panoramas. du = Abstand zur Sonne.
+vec4 dusk(float su, float sv, float a, float du, float dth){
+  float near = exp(-du * du / 30000.0);
+  float close = exp(-du * du / 5200.0);
+  // Verlauf: vom kalten Zenit in den Dunst, zur Sonne hin in Gold
+  float t = clamp(sv / 62.0, 0.0, 1.0);
+  float g = pow(1.0 - t, 1.7);
+  g = floor(g * 12.0 + dth) / 12.0;
+  float w = clamp(near * (0.35 + 0.65 * (1.0 - t)) + 0.35 * close * (1.0 - t), 0.0, 1.0);
+  w = floor(w * 10.0 + dth) / 10.0;
+  vec3 c = mix(uSky[0], mix(uSky[1], uSky[2], w), g);
+  float glow = 0.0;
+  // die ersten Sterne, oben, wo es schon Nacht ist
+  float st = hash(vec2(su, sv));
+  if (st > 0.9945 && sv > 36.0) c += vec3(0.6, 0.62, 0.8) * (0.55 + 0.45 * sin(uTime * 2.0 + st * 900.0)) * (sv - 36.0) / 60.0;
+
+  // die Sonne: groß, tief, von Dunstbändern zerschnitten
+  float sy = sv - 21.0;
+  float dm = length(vec2(du * 0.7, sy));
+  float R = 9.5;
+  if (dm < R) {
+    float k = clamp((sy + R) / (2.0 * R), 0.0, 1.0);
+    vec3 core = mix(uSky[5], uSky[4], floor(k * 4.0 + dth) / 4.0);
+    float band = step(0.62, vn(vec2(su * 0.05, sv * 0.9 + 3.0))) * step(sy, 1.0);
+    c = mix(core, mix(uSky[1], uSky[2], 0.7), band * 0.55);
+    glow = 0.42 * (1.0 - 0.6 * band);
+  } else {
+    float halo = max(0.0, 1.0 - (dm - R) / 46.0);
+    // Strahlen, die langsam um sie wandern
+    float ra = atan(sy, du * 0.7);
+    float ray = 0.72 + 0.28 * sin(ra * 11.0 + uTime * 0.05) * sin(ra * 5.0 - uTime * 0.03 + 1.0);
+    halo = floor(halo * halo * ray * 9.0 + dth) / 9.0;
+    c += uSky[6] * halo;
+    glow = halo * 0.1;
+  }
+
+  // Wolkenbänke, von unten beschienen: zur Sonne hin brennen ihre Bäuche, gegenüber sind sie blaue Schatten
+  if (sv > -1.0) {
+    vec2 cp = vec2(cos(a), sin(a)) * (150.0 / (sv + 9.0)) + vec2(uTime * 0.05, uTime * 0.02);
+    float n = vn(cp * vec2(0.42, 0.9)) * 0.6 + vn(cp * vec2(1.3, 2.4) + 7.0) * 0.28 + vn(cp * 4.6 + 3.0) * 0.12;
+    float lo = vn((cp + vec2(cos(a), sin(a)) * 0.8) * vec2(0.42, 0.9)) * 0.6 + vn((cp + vec2(cos(a), sin(a)) * 0.8) * vec2(1.3, 2.4) + 7.0) * 0.4;
+    float dens = smoothstep(0.5, 0.74, n) * smoothstep(3.0, 14.0, sv);
+    dens = floor(dens * 4.0 + dth) / 4.0;
+    float belly = clamp((n - lo) * 2.6 + 0.42, 0.0, 1.0);
+    vec3 dark = mix(uSky[0] * 1.3 + uSky[1] * 0.18, uSky[1] * 0.42, near);
+    vec3 cloud = mix(dark, uSky[3], floor(belly * (0.16 + 0.84 * near) * 5.0 + dth) / 5.0);
+    c = mix(c, cloud, dens * (dm < R ? 0.25 : 0.86));
+    glow *= 1.0 - 0.7 * dens;
+  }
+
+  // Rauchsäulen verbrannter Dörfer: sie steigen hinter dem Gebirge auf und kippen mit dem Wind
+  for (int k = 0; k < 4; k++) {
+    float at = k == 0 ? 652.0 : (k == 1 ? 905.0 : (k == 2 ? 300.0 : 120.0));
+    float up = max(sv - 6.0, 0.0);
+    float lean = up * 0.42 + up * up * 0.012 + 3.0 * sin(up * 0.16 - uTime * 0.25 + at);
+    float dx = mod(su - at - lean + 512.0, 1024.0) - 512.0;
+    float wide = 2.5 + up * 0.32;
+    float puff = vn(vec2(dx * 0.22 + at, sv * 0.16 - uTime * 0.16));
+    float s = smoothstep(wide, wide * 0.35, abs(dx) + (puff - 0.5) * wide) * exp(-up / 42.0);
+    s = floor(s * 4.0 + dth) / 4.0;
+    vec3 soot = mix(uSky[0] * 0.9 + uSky[1] * 0.1, uSky[1] * 0.3, near) + uSky[2] * 0.55 * exp(-up / 6.0);
+    c = mix(c, soot, s * 0.8);
+    glow *= 1.0 - 0.8 * s;
+  }
+
+  // Gebirge: im Gegenlicht schwarzblaue Schatten mit goldenem Grat, gegenüber glühen die Schneefelder nach
+  float m = 5.0 + 10.0 * (1.0 - abs(sin(a * 3.0 + 0.2))) + 6.0 * (1.0 - abs(sin(a * 8.0 + 2.3))) + 3.0 * (1.0 - abs(sin(a * 19.0 + 0.7))) + 1.5 * hash(vec2(floor(su / 2.0), 7.0));
+  // ... und genau unter der Sonne ist es entzweigebrochen
+  float jag = 2.5 * vn(vec2(sv * 0.55, 4.0)) - 1.2;
+  float gap = abs(du - jag) - 1.5 - max(sv, 0.0) * 0.32;
+  m = max(m, 15.0 * exp(-du * du / 1500.0) + 3.0 * (1.0 - abs(sin(a * 23.0))));
+  if (gap < 0.0) {
+    if (sv < 16.0) {
+      float hot = exp(-max(sv, 0.0) / 7.0) * (0.85 + 0.15 * sin(uTime * 1.3 + sv));
+      hot = floor(hot * 5.0 + dth) / 5.0;
+      c = mix(c, uSky[2] * 1.15, hot);
+      glow = max(glow, hot * 0.4);
+    }
+  } else if (sv < m) {
+    float d = m - sv;
+    float cap = step(d, 1.5 + 0.3 * m * hash(vec2(floor(su / 3.0), 11.0)));
+    float gully = step(0.8, hash(vec2(floor(su / 2.0), floor((sv + su * 0.5) / 3.0))));
+    float lit = 1.0 - near;
+    vec3 shade = mix(uSky[7] * 0.2, uSky[0] * 1.4 + uSky[1] * 0.12, near);
+    c = mix(shade, uSky[7] * (0.35 + 0.65 * lit), cap > 0.5 ? 0.25 + 0.75 * lit : (gully > 0.5 ? 0.35 * lit + 0.08 : 0.0));
+    // der Grat fängt die Sonne, die Bruchkante den Schein aus dem Riss
+    c += uSky[2] * step(d, 1.2) * near * 0.75;
+    c += uSky[2] * exp(-gap / 3.0) * 0.5;
+    // am Fuß verschwimmt es im Dunst
+    c = mix(c, mix(uSky[1] * 0.55, uSky[2] * 0.6, close), floor(clamp(1.0 - sv / 9.0, 0.0, 1.0) * 6.0 + dth) / 6.0 * 0.75);
+    glow = 0.0;
+  }
+  // ein Rabenschwarm zieht vor der Sonne vorbei
+  for (int k = 0; k < 6; k++) {
+    float f = float(k);
+    float bx = mod(uTime * (3.2 + 0.4 * f) + f * 37.0, 260.0) - 130.0;
+    float by = 27.0 + 5.0 * sin(uTime * 0.3 + f * 1.9) + f * 1.7;
+    vec2 q = floor(vec2(du - bx, sv - by));
+    float flap = step(0.0, sin(uTime * 7.0 + f * 2.0));
+    if (abs(q.x) < 3.0 && q.y == floor(abs(q.x) * (flap > 0.5 ? 0.7 : -0.5))) {
+      c = uSky[0] * 0.5;
+      glow = 0.0;
+    }
+  }
+  return vec4(c, glow);
 }
 void main(){
   vec2 fc = floor(gl_FragCoord.xy / uScale) + 0.5;
@@ -138,6 +246,11 @@ void main(){
   if (below) sv = -1.0 - sv;
   float a = su / 1024.0 * 6.2831853;
   float dth = bayer(ivec2(int(su), int(sv) + 64));
+  if (uDusk > 0.0) {
+    o = dusk(su, sv, a, mod(su - 768.0 + 512.0, 1024.0) - 512.0, dth);
+    if (below) o *= vec4(0.85, 0.85, 0.85, 0.7);
+    return;
+  }
 
   // Verlauf: fast schwarzer Zenit, violett glimmender Horizont
   float t = clamp(sv / 62.0, 0.0, 1.0);
@@ -474,7 +587,17 @@ void main(){
 
 // Wo der polierte Boden durchbrochen ist, damit das Spiegelbild hindurchscheint – und was vom Spiegelbild wegfällt.
 // Farb- und Vordurchgang müssen darin übereinstimmen, darum steht es nur hier.
+// (behind(): liegt unter dem Spiegel nicht der Erdboden, sondern noch ein Stück Welt – MirrorDef.deep –, sähe man durch die
+// Löcher hindurch dort hinab. Was hinter dem spiegelnden Boden liegt, fällt darum weg.)
+const BEHIND = `
+uniform float uDeep; // Höhe eines Spiegels, unter dem die Welt weitergeht (0 = keiner)
+bool behind(vec3 w){
+  if (uDeep <= 0.0 || w.y > uDeep - 0.3) return false;
+  vec2 q = mix(uCamPos.xz, w.xz, clamp((uCamPos.y - uDeep) / max(uCamPos.y - w.y, 0.001), 0.0, 1.0));
+  return abs(texelFetch(uOcc, ivec2(clamp(q, vec2(0.0), vec2(textureSize(uOcc, 0)) - 1.0)), 0).a * 12.75 - uDeep) < 0.1;
+}`;
 const GLOSS = `
+${BEHIND}
 uniform vec2 uFlip; // Spiegelbild: siehe LEVEL_VS
 uniform vec2 uGloss; // polierter Boden: x = seine Höhe, y = wie blank er ist (0 = nirgends)
 // im Spiegel steht nur, was über dem Boden ist
@@ -500,9 +623,11 @@ in vec3 vWorld;
 in vec2 vUV;
 flat in float vLayer;
 flat in vec3 vNormal;
+flat in float vFoot;
 uniform sampler2DArray uTiles;
 uniform sampler2D uOcc;
 uniform vec3 uCamPos;
+uniform vec2 uFlood;
 out vec4 o;
 ${BAYER}
 ${GLOSS}
@@ -512,7 +637,12 @@ void main(){
   }
   // (kein „vNormal.y > 0.5 &&“ davor, auch wenn es Arbeit spart – pierced() prüft das selbst: daran hängt sich der
   // Direct3D-Compiler auf, und auf der Xbox und unter Windows startet das Spiel nicht mehr)
-  else if (pierced(vNormal, texture(uTiles, vec3(vUV, vLayer)).a)) discard;
+  else if (pierced(vNormal, texture(uTiles, vec3(vUV, vLayer)).a) || behind(vWorld)) discard;
+  // (die Flut: wie in LEVEL_DEPTH_FS)
+  if (abs(vLayer - uFlood.x) < 0.5) {
+    vec3 tp = floor((vWorld - vNormal * (0.5 / 32.0)) * 32.0);
+    if ((uFlood.y - vFoot) * 9.0 < bayer(ivec2(tp.xz)) + 0.1) discard;
+  }
   o = vec4(0.0);
 }`;
 
@@ -583,7 +713,7 @@ void main(){
   ivec2 dc = abs(n.y) > 0.5 ? ivec2(tp.xz) : ivec2(int(tp.x + tp.z), int(tp.y));
   float dth = bayer(dc);
   float fog = exp(-distance(p, uCamPos) * uFogDensity);
-  if (uFlip.y > 0.5 ? sunken(n) : pierced(n, tex.a)) discard;
+  if (uFlip.y > 0.5 ? sunken(n) : (pierced(n, tex.a) || behind(vWorld))) discard;
   float back = uFlip.y > 0.5 ? 0.8 : 1.0;
   // die Flut ist am Saum durchbrochen: sie kriecht gerastert über den Boden, bevor sie ihn bedeckt
   if (flood && (uFlood.y - vFoot) * 9.0 < dth + 0.1) discard;
@@ -733,7 +863,9 @@ uniform float uFogDensity;
 uniform float uLayer;
 uniform vec3 uRim; // Farbe des Saums (siehe rimColor)
 uniform vec2 uFlip;
+uniform sampler2D uOcc;
 out vec4 o;
+${BEHIND}
 ${BAYER}
 ${MIST}
 // 1, wo der Umriss nach oben oder zur Seite endet (unten nicht: dort steht er im Schatten). Von weitem ist ein Bildpunkt
@@ -759,7 +891,7 @@ void main(){
   vec3 wx = dFdx(vWorld), wy = dFdy(vWorld);
   float lamp = floor(vFx.x * 0.5 + 0.001), alpha = vFx.x - 2.0 * lamp;
   vec4 t = texture(uAtlas, vUV * uAtlasInv);
-  if (t.a < 0.25 || (uFlip.y > 0.5 && vWorld.y < uFlip.x)) discard;
+  if (t.a < 0.25 || (uFlip.y > 0.5 ? vWorld.y < uFlip.x : behind(vWorld))) discard;
   if (alpha < 0.999 && hash(floor(vUV)) > alpha) discard;
   float glow = max(t.a < 0.75 ? 1.0 : 0.0, vFx.z);
   vec3 light = vLight;

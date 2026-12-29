@@ -248,7 +248,7 @@ export class Scene {
         const a = Math.atan2(sz, sx);
         const x = g.x - Math.sin(a) * 0.11 * this.stepSide,
           z = g.z + Math.cos(a) * 0.11 * this.stepSide;
-        if (A.openSky(x, z) && !A.onIce(x, z)) {
+        if (A.openSky(x, z) && !A.onIce(x, z) && g.y >= (A.def.snowline ?? -9)) {
           const y = A.levelAt(x, z, 0.16);
           if (!Number.isNaN(y)) {
             if (this.steps.length >= STEP_MAX) this.steps.shift();
