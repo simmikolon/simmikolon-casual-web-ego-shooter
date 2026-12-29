@@ -83,6 +83,28 @@ function pack(sets: Record<string, Pix>[], gaps: Record<string, Pix>, size: numb
 }
 
 /**
+ * Legt einen Satz ab Zeile y in Regale, die höchsten Bilder zuerst; foot ist die erste Zeile darunter. Dasselbe Bild unter
+ * zwei Namen (ein Pendel, das zweimal durch die Mitte geht) bekommt nur einen Platz.
+ */
+export function shelve(set: Record<string, Pix>, width: number, y: number): { at: Map<Pix, { x: number; y: number }>; foot: number } {
+  const at = new Map<Pix, { x: number; y: number }>();
+  let x = 1,
+    shelf = 0;
+  for (const s of Object.values(set).sort((a, b) => b.h - a.h)) {
+    if (at.has(s)) continue;
+    if (x + s.w + 1 > width) {
+      x = 1;
+      y += shelf + 1;
+      shelf = 0;
+    }
+    at.set(s, { x, y });
+    x += s.w + 1;
+    shelf = Math.max(shelf, s.h);
+  }
+  return { at, foot: y + shelf + 1 };
+}
+
+/**
  * Der freie Rest des Atlas: Platz für Bilder, die erst im Spiel gezeichnet werden (die Bande im Turm). Regale nach
  * Höhe: ein Bild kommt in das niedrigste, in das es passt; ein neues gibt es, wenn es sonst zu viel verschenken würde.
  */

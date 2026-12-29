@@ -2,7 +2,7 @@
 // (Pixel-Look) und schickt sie dann durch Bloom und CRT-Shader auf den Schirm.
 import * as S from './shaders';
 import { MAX_LIGHTS, MAX_SPOTS, VISOR_K } from './shaders';
-import { Annex, type Atlas, type Rect } from './atlas';
+import { Annex, type Atlas, type Rect, shelve } from './atlas';
 import { Stains } from './stains';
 import type { Pix } from './pix';
 import { HELM_SHELL, VISOR_BEND, type VisorArt } from '../art/visor';
@@ -776,6 +776,9 @@ export class Renderer {
   private atlasFoot = 0;
   private guests: string[] = [];
   private crowded = false;
+  /** die Bilder, die nur die geladene Karte braucht, und ab welcher Zeile es darunter frei ist */
+  private scenery: Record<string, Pix> | null = null;
+  private sceneryFoot = 0;
   /** ein eigener Streifen darunter für das, was der Spieler in Händen hält: große Bilder, viele nacheinander, jedes nur kurz */
   private strip: { annex: Annex; y: number; guests: string[] } | null = null;
   /** ... dorthin kommt es hierüber */
@@ -981,9 +984,37 @@ export class Renderer {
   setAtlas(atlas: Atlas): void {
     this.atlasTex = this.atlasTexture(atlas.size, atlas.size, atlas.data);
     this.atlasSize = this.atlasH = atlas.size;
-    this.atlasFoot = atlas.foot;
+    this.atlasFoot = this.sceneryFoot = atlas.foot;
     this.rects = atlas.rects;
     for (const b of [this.decals, this.world, this.hands, this.hud]) b.rects = atlas.rects;
+  }
+
+  /**
+   * Bilder, die nur diese Karte braucht (null: sie braucht keine). Sie stehen am Anfang des freien Teils, solange die Karte
+   * geladen ist: alle anderen behalten ihn so ganz, und gezeichnet werden sie erst, wenn man die Arena zum ersten Mal betritt.
+   */
+  setScenery(set: Record<string, Pix> | null): void {
+    if (set === this.scenery) return;
+    for (const name in this.scenery) delete this.rects[name];
+    this.scenery = set;
+    this.sceneryFoot = this.atlasFoot;
+    if (set) {
+      this.annex ??= this.enlarge();
+      const { at, foot } = shelve(set, this.atlasSize, this.atlasFoot);
+      const end = this.strip?.y ?? this.atlasH;
+      // (kann die Grafikkarte keinen so hohen Atlas, fehlt, was nicht mehr hineinpasst)
+      for (const name in set) if (at.get(set[name])!.y + set[name].h < end) this.paste(name, set[name], at.get(set[name])!);
+      this.sceneryFoot = Math.min(foot, end);
+    }
+    this.clearGuests();
+  }
+
+  /** Wirft alle Bilder hinaus, die erst im Spiel dazukamen */
+  private clearGuests(): void {
+    for (const name of this.guests) delete this.rects[name];
+    this.guests.length = 0;
+    this.annex = new Annex(this.atlasSize, this.strip?.y ?? this.atlasH, this.sceneryFoot);
+    this.crowded = false;
   }
 
   /** Alle Kacheln des Spiels. In die Textur kommen erst mit jeder Karte die, die sie benutzt (setLevel). */
@@ -1334,12 +1365,7 @@ export class Renderer {
 
   /** Leert alle Sammelpuffer – am Anfang jedes Frames aufrufen. */
   begin(): void {
-    if (this.crowded) {
-      for (const name of this.guests) delete this.rects[name];
-      this.guests.length = 0;
-      this.annex = new Annex(this.atlasSize, this.strip?.y ?? this.atlasH, this.atlasFoot);
-      this.crowded = false;
-    }
+    if (this.crowded) this.clearGuests();
     const { strip } = this;
     if (strip && strip.annex.left < STRIP_SPARE) {
       for (const name of strip.guests) delete this.rects[name];

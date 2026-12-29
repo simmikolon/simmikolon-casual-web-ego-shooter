@@ -4,8 +4,8 @@ import type { Atlas } from '../gfx/atlas';
 import type { Pix } from '../gfx/pix';
 import { params } from '../params';
 
-/** Zeigt alle erzeugten Grafiken vergrößert an (?debug=art) – nur zum Entwickeln. */
-export function showArt(canvas: HTMLCanvasElement, tiles: Pix[], atlas: Atlas): void {
+/** Zeigt alle erzeugten Grafiken vergrößert an (?debug=art) – nur zum Entwickeln. scenery: die Bilder, die einzelne Arenen mitbringen */
+export function showArt(canvas: HTMLCanvasElement, tiles: Pix[], atlas: Atlas, scenery: Record<string, Pix>): void {
   canvas.style.display = 'none';
   document.body.style.overflow = 'auto';
   document.documentElement.style.overflow = 'auto';
@@ -45,8 +45,12 @@ export function showArt(canvas: HTMLCanvasElement, tiles: Pix[], atlas: Atlas): 
   if (only !== null) {
     document.body.replaceChildren();
     document.body.style.background = '#16263a';
-    for (const name of Object.keys(atlas.rects).sort()) {
+    for (const name of [...Object.keys(atlas.rects), ...Object.keys(scenery)].sort()) {
       if (!name.startsWith(only)) continue;
+      if (scenery[name]) {
+        put(scenery[name].d, scenery[name].w, scenery[name].h, zoom);
+        continue;
+      }
       const r = atlas.rects[name];
       const d = new Uint8Array(r.w * r.h * 4);
       for (let y = 0; y < r.h; y++) d.set(atlas.data.subarray(((r.y + y) * atlas.size + r.x) * 4, ((r.y + y) * atlas.size + r.x + r.w) * 4), y * r.w * 4);
@@ -55,4 +59,5 @@ export function showArt(canvas: HTMLCanvasElement, tiles: Pix[], atlas: Atlas): 
     return;
   }
   put(atlas.data, atlas.size, atlas.size, zoom);
+  for (const p of new Set(Object.values(scenery))) put(p.d, p.w, p.h, zoom);
 }

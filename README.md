@@ -1370,21 +1370,35 @@ vereinzelte Fackeln.
   Unterstadt und die oberen Stufen jeder Treppe. Im Sprung ist man über der
   Flut; fällt der Fürst, läuft sie sofort ab.
 
-**Die Sturmfeste:** Eine weite Arena (60 x 51 Felder) – eine verfallene Festung
-auf der Klippe, über die ein Gewitter zieht. Drei Stufen den Fels hinauf: unten
-im Süden die Vorburg, ein weites, aufgeweichtes Feld mit Lachen, Mauerresten,
-einem Unterstand und zwei Wachstuben. Durch das Torhaus oder eine der beiden
-Breschen daneben geht es hinauf in den Burghof mit dem Altar, über zwei
-Freitreppen weiter auf die Seeterrasse, hinter deren Zinnen die See liegt; vom
-Regenbecken dort oben stürzt das Wasser über ein Wehr in den Hof. Links und
-rechts des Hofs liegen unter Dach die Arkaden und dahinter die Kasematten: ein
-Gewirr aus Gängen mit Waffenkammer, Lichthof und eigenen Treppen, das Vorburg,
-Hof und Terrasse ein zweites Mal verbindet. Wolken jagen über den Himmel, es
-regnet in Strömen, Böen legen den Regen schräg, und alle paar Sekunden zuckt
-Wetterleuchten – der Donner kommt mit Verzug.
+**Die Sturmfeste:** Eine weite Arena (72 x 57 Felder) – eine verfallene
+Seefestung auf der Klippe, über die ein Gewitter zieht. In der Mitte liegt der
+**Burghof** mit dem Altar, eine große freie Fläche mit einer Lache, in der sich
+Leuchtturm und Mond spiegeln. Alles Enge liegt an seinen Rändern, und von jeder
+Seite führt ein Rundweg zurück:
 
-- **Regen** fällt nur unter freiem Himmel. Unter Arkaden, in Kasematten, Hallen
-  und im Tor ist es trocken, und das Prasseln klingt gedämpft.
+- **Norden:** Zwei Freitreppen führen auf die Seeterrasse, dazwischen stürzt das
+  Regenbecken über einen Überlauf in den Hof. Dort oben steht der Leuchtturm.
+  Er brennt noch, und in der Laterne hängt sein Wärter. Hinter den Zinnen liegt
+  die See, und wenn eine Woge an den Fels schlägt, steigt die Gischt darüber
+  auf. An den Enden liegen die Wetterhalle und die alte Batterie.
+- **Westen:** Hinter der Arkade beginnt der Kerker, ein Gewirr aus Gängen mit
+  Folterkammer, Zisterne und Zellen. In seiner Mitte liegt die Blitzkammer, ein
+  offener Schacht: hier kettete man Gefangene an den Blitzableiter.
+- **Osten:** Der Sturm hat ein Schiff über die Klippe geworfen. Der Bug mit der
+  Galionsfigur ragt in den Hof, das Heck liegt in der Wrackbucht mit ihrem Steg,
+  und man geht mitten durch den Laderaum. Über der Bucht führt der Wehrgang zur
+  Terrasse hinauf.
+- **Süden:** Durch das Torhaus oder eine der beiden Breschen daneben geht es
+  hinab aufs Galgenfeld: Räder, Galgen und kahle Bäume auf aufgeweichter Erde,
+  dazu eine Wachstube und die Ruine der Kapelle, in der die Ertrunkenen liegen.
+
+Wolken jagen über den Himmel, es regnet in Strömen, Böen legen den Regen schräg
+und zerren an Bannern, Gehenkten und Glocken, und alle paar Sekunden zuckt
+Wetterleuchten – der Donner kommt mit Verzug. Feuer brennt nur in ein paar
+Glutbecken und im Kerker, auf Masten und Türmen sitzt Elmsfeuer.
+
+- **Regen** fällt nur unter freiem Himmel. Unter Arkaden, im Kerker, im Laderaum,
+  in den Hallen und im Tor ist es trocken, und das Prasseln klingt gedämpft.
 - **Blitze** schlagen nur unter freiem Himmel ein. Jeder kündigt sich an: ein
   gelber Ring zieht sich am Boden zusammen, ein Faden tastet sich vom Himmel
   herab, die Luft knistert – nach gut einer Sekunde schlägt es ein. Wer dann
@@ -1394,7 +1408,7 @@ Wetterleuchten – der Donner kommt mit Verzug.
   doppelte Punkte), alles andere taumelt gut eine Sekunde, und Schilde
   zerspringen. Unter Dach sind auch die Monster sicher – wer sie vom Blitz
   erschlagen sehen will, lockt sie ins Freie.
-- **Blitzableiter:** Sechs kupferne Fangtürme stehen auf den Freiflächen. In
+- **Blitzableiter:** Sieben kupferne Fangtürme stehen unter freiem Himmel. In
   ihrem Schutzkreis (ein fahler gelber Ring am Boden) schlägt kein Blitz in den
   Boden – er fährt in die Fangstange, und die Ladung springt auf bis zu vier
   Monster über, die im Umkreis unter freiem Himmel stehen. Der Kreis ist die
@@ -2277,6 +2291,7 @@ src/
                    krypta.ts: ... und die der Glutkrypta (Könige, Thron, Wächter, Feuerschalen, Maßwerk, Urnen, Echsen)
                    portal.ts: die Ansichten des goldenen Tors
                    beinhaus.ts, rose.ts: ... und die des Beinhauses (Leuchter, Organist, Riese, Baum, Kessel; die Rose mit ihren Blättern)
+                   sturm.ts: ... und die der Sturmfeste (Leuchtturm, Schiff, Galgen, Glocken, Wächter, Gischt)
                    schaedel.ts: der Schädel – ein Körper, aus jeder Richtung und in jeder Größe gezeichnet
                    relief.ts: der Bildhauer dazu – Figuren aus Kugeln, Walzen und Quadern, beleuchtet wie Stein
                    gore.ts: was beim Treffer fliegt (Schwall in zwei Größen, Brocken, Knochen);
@@ -2302,7 +2317,7 @@ src/
                    adler-doppel.ts und wespe-doppel.ts (mit einer in jeder Hand; was sie teilen: doppel.ts), munition.ts (was man aufhebt);
                    und im Klosterhof: relikt.ts (das Relikt, in Lagen), relikt-teile.ts, relikt-koepfe.ts, relikt-erweckt.ts (Stufe IV), relikt-vorrat.ts;
                    schubarm.ts (der Arm, mit dem man rammt)
-    tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (abtei.ts: der Klosterhof; krypta.ts und koenige.ts: die Glutkrypta; beinhaus.ts und ossuar.ts: das Beinhaus; turm.ts, verwaltung.ts, forum.ts, erdgeschoss.ts: der Büroturm),
+    tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (abtei.ts: der Klosterhof; krypta.ts und koenige.ts: die Glutkrypta; beinhaus.ts und ossuar.ts: das Beinhaus; sturm.ts und wrack.ts: die Sturmfeste; turm.ts, verwaltung.ts, forum.ts, erdgeschoss.ts: der Büroturm),
                    Geteiltes in common.ts, die Kachelnummern in ids.ts
   gfx/             Renderer, Shader, Atlas; stains.ts (bringt, was an den Flächen klebt, zur Grafikkarte)
   game/
@@ -2411,7 +2426,12 @@ Anteil am Kampf, `ravens` Plätze, auf denen Raben hocken, `wet` sagt, wo man Ri
 kennen neben dem Flackern drei Betriebsarten (`mode`): `blink` (Warnlicht),
 `broken` (Wackelkontakt) und `steady`. Die Sprites der Frostwarte stehen in
 `src/art/frost.ts`, die der Hölle in `src/art/hell.ts`, die des Tech-Labors in
-`src/art/labor.ts`.
+`src/art/labor.ts`, die der Sturmfeste in `src/art/sturm.ts`.
+Mit `scenery` bringt eine Arena Bilder mit, die es nur dort gibt (bisher die
+Sturmfeste): sie werden gemalt, wenn man sie zum ersten Mal betritt, und stehen
+nur so lange im freien Teil des Atlas, wie sie geladen ist
+(`Renderer.setScenery`). Der Atlas selbst ist fast voll – neue Kulissen kommen
+am besten auf diesem Weg dazu.
 Optional: Monster-Mischung (`mix`),
 Tonart der Musik (`musicKey`), ein Hinweis zur ersten Welle (`tip`) sowie Name,
 Kampfweise und Gestalt des Fürsten (`boss`, `bossKind`; wie er aussieht, steht in `LOOKS` in

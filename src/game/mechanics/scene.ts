@@ -67,6 +67,8 @@ export class Scene {
   private deepPath: number[] = [];
   private deepS = 0;
   private deepCool = 6;
+  /** Uhr für alles, was im Gewitter flattert: läuft mit jeder Böe schneller */
+  private blow = 0;
   /** Fußspuren des Spielers im Schnee */
   private steps: Footstep[] = [];
   private stepX = 0;
@@ -171,6 +173,7 @@ export class Scene {
   update(dt: number): void {
     const g = this.g;
     const A = g.arena;
+    if (A.hasStorm) this.blow += dt * (0.45 + 1.5 * g.gust);
     // Eiskristalle klingen, wenn man sie streift – jeder in seinem Ton
     A.lights.forEach((l, i) => {
       if (l.sprite === 'shard') {
@@ -489,7 +492,7 @@ export class Scene {
         glow *= 0.3 + 0.35 * this.eyeK + 0.06 * Math.sin(time * 2.3);
       } else if (p.frames) {
         const rate = (p.rate ?? 4) * (p.wind ? 0.45 + 1.5 * gust : 1);
-        name += Math.floor(time * rate + (p.phase ?? 0)) % p.frames;
+        name += Math.floor((p.wind && A.hasStorm ? this.blow * (p.rate ?? 4) : time * rate) + (p.phase ?? 0)) % p.frames;
       }
       let rect = r.rects[name];
       if (!rect) continue;

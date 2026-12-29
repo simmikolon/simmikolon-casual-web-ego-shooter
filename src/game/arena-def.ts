@@ -1,4 +1,5 @@
 // Wie eine Arena beschrieben wird: Karte, Lichter, Requisiten und was sie sonst mitbringt.
+import type { Pix } from '../gfx/pix';
 import type { RGB, Theme } from '../gfx/renderer';
 import type { Arena, CellType } from './arena';
 import type { EType } from './data/enemies';
@@ -413,6 +414,8 @@ export interface ArenaDef {
   rain?: boolean;
   /** Kulisse: Requisiten, Lichterketten, ein Leuchtfeuer */
   props?: (a: Arena) => PropDef[];
+  /** Bilder für diese Requisiten, die es nur hier gibt: sie kommen erst mit der Arena in den Atlas (Renderer.setScenery) */
+  scenery?: () => Record<string, Pix>;
   strings?: (a: Arena) => StringDef[];
   beacon?: BeaconDef;
   /** Getier und das, was unter dem Eis schwimmt */

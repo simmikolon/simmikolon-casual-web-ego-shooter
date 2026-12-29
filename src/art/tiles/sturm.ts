@@ -4,8 +4,8 @@ import { clamp, mulberry32 } from '../../core/util';
 import { COPPER, CYAN, FORT, GRASS, IRON, MOSS, VOLT, VOLT_LO, bricks, floor, lowWall, moss, pillar, runeFloor, tileNoise, trim, vault } from './common';
 import { T, TILE } from './ids';
 
-const FORT_DARK = ramp('#0a0e12', '#151c22', '#232e36', '#35434d', '#4c5d68', '#687b86');
-const PATINA = ramp('#0e2925', '#184a40', '#28705d', '#429a7d', '#6ec4a2');
+export const FORT_DARK = ramp('#0a0e12', '#151c22', '#232e36', '#35434d', '#4c5d68', '#687b86');
+export const PATINA = ramp('#0e2925', '#184a40', '#28705d', '#429a7d', '#6ec4a2');
 const MUD = ramp('#0c0d0e', '#17181a', '#252624', '#36372f', '#4a4a3c', '#63624f');
 const CLOTH = ramp('#170a26', '#2b1247', '#45206e', '#63329a');
 const VOLT_HI = emi('#fffbd2');
@@ -14,7 +14,7 @@ const VOLT_HI = emi('#fffbd2');
 // ---------------------------------------------------------------- Sturmfeste
 
 /** Regen läuft an der Mauer herab: dunkle Bahnen, am Fuß Flechten. */
-function drenched(p: Pix, seed: number, runs: number, R: Col[], lichen: number): Pix {
+export function drenched(p: Pix, seed: number, runs: number, R: Col[], lichen: number): Pix {
   const rng = mulberry32(seed);
   for (let k = 0; k < runs; k++) {
     let x = Math.floor(rng() * TILE);

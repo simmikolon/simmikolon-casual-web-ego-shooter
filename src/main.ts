@@ -22,6 +22,7 @@ import { ambience } from './app/ambience';
 import { App } from './app/app';
 import { globalKeys, listen, readIntent } from './app/controls';
 import { LoreLog } from './app/lore';
+import { ARENAS } from './game/arenas';
 import { JUICES } from './game/gore/juice';
 import { deadScreen } from './app/menus/dead';
 import { pauseMenu } from './app/menus/paused';
@@ -63,7 +64,7 @@ function boot(): void {
   // fliegt, füllt nur Lücken)
   const atlas = buildAtlas([{ ...buildSprites(), ...buildFont() }, { ...turmSprites(), ...slagSprites() }, klosterSprites(), kryptaSprites(), beinhausSprites(), portalSprites()], { ...goreSprites(), ...lettering() });
   if (params.get('debug') === 'art') {
-    showArt(canvas, tiles.list, atlas);
+    showArt(canvas, tiles.list, atlas, Object.assign({}, ...ARENAS.map((a) => a.scenery?.())));
     return;
   }
   r.setTiles(tiles.data);
