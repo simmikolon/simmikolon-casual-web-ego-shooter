@@ -5,7 +5,7 @@
 // Was die Fürsten der Arenen rufen, liegt bei deren Mechaniken: storm.lordCall/lordVolley,
 // snow.lordVolley, hell.lordCall/lordVolley, lab.lordCall/sweep, mist.lordCall, gates.lordShift, flood.start.
 // Game.draw() ruft lights und draw (Glutsäulen) an ihrer Stelle. Ihn selbst zeichnen draw/bande.ts und draw/brood.ts und
-// lesen dafür, was er vorhat (ACT_…, windup), BLINK_TIME und BOSS_RAGE; seine Bilder: art/fuerst.ts.
+// lesen dafür, was er vorhat (ACT_…, windup), BLINK_TIME und rages; seine Bilder: art/fuerst.ts.
 import type { Enemy, Omen, PickupKind } from '../entities';
 import type { ArenaDef } from '../arena-def';
 import type { Game } from '../game';
@@ -13,10 +13,10 @@ import type { Camera, LightSet, Renderer, RGB } from '../../gfx/renderer';
 import { KINDS, SHINE } from '../../art/fuerst';
 import { clamp, rand } from '../../core/util';
 import { BLOOD, BURN_TIME, EYE, FLAME, LIFE_COOL, PLAYER_R, RIME, S_CHASE, S_DYING, S_RECOVER, S_SPAWN, S_WINDUP, WHITE } from '../common';
-import { ASH_LORD, ENEMIES, HELL_LORD, INFERNO, TECH_LORD } from '../data/enemies';
+import { ASH_LORD, ENEMIES, HELL_LORD, INFERNO, MARKS, TECH_LORD } from '../data/enemies';
 import type { CoreKind } from '../data/arms';
 import { TIDE } from '../mechanics/flood';
-import { LORD_HP, LORD_HP_STEP } from '../data/waves';
+import { LORD_PROOF } from '../data/waves';
 import { MIST_COL } from '../mechanics/mist';
 import { LASER_COL } from '../mechanics/lab';
 import { VOLT } from '../mechanics/storm';
@@ -26,8 +26,8 @@ import { tmpDir } from './common';
 
 const BOSS_SPAWN = 1.3;
 const BOSS_DIE = 1.5;
-/** Unter diesem Anteil seiner Leben gerät er in Raserei: schnellere, dichtere Zauber */
-export const BOSS_RAGE = 0.4;
+/** Unter diesem Anteil seiner Leben gerät er in Raserei: schnellere, dichtere Zauber (kämpft er in Akten, ist es der letzte) */
+const BOSS_RAGE = 0.4;
 // seine Zauber: Fächer, Ring und Beschwörung reihum, der Sprung durch den Raum nach Bedarf
 export const ACT_BLINK = 3,
   ACT_FAN = 0,
@@ -111,7 +111,8 @@ export class Lord {
     if (this.ash) e.def = ASH_LORD;
     if (this.hell) e.def = HELL_LORD;
     if (this.tech) e.def = TECH_LORD;
-    e.hp = e.maxHp = Math.round((LORD_HP + LORD_HP_STEP * (n - 1)) * g.diff.bossHp);
+    const { hp, step } = g.rules.lord;
+    e.hp = e.maxHp = Math.round((hp + step * (n - 1)) * g.diff.bossHp);
     e.spawnT = BOSS_SPAWN;
     e.dieT = BOSS_DIE;
     e.cool = 0.7;
@@ -123,12 +124,49 @@ export class Lord {
     g.sfx.bossSpawn();
   }
 
+  /** Unter diesem Anteil seiner Leben rast er */
+  get rageAt(): number {
+    const { acts } = this.g.rules.lord;
+    return acts > 1 ? 1 / acts : BOSS_RAGE;
+  }
+
+  rages(e: Enemy): boolean {
+    // (genau am Ende des vorletzten Akts beginnt der letzte)
+    return e.hp < e.maxHp * this.rageAt + (this.g.rules.lord.acts > 1 ? 1e-3 : 0);
+  }
+
+  /** Er wird getroffen. Liefert, was davon durchgeht: Mehr, als der laufende Akt noch hat, nimmt ihm keiner auf einmal. */
+  hit(e: Enemy, dmg: number): number {
+    const g = this.g;
+    const act = e.maxHp / g.rules.lord.acts;
+    // (so viel hat er noch, wenn dieser Akt vorbei ist)
+    const rest = (Math.ceil(e.hp / act - 1e-3) - 1) * act;
+    if (rest <= 0 || e.hp - dmg > rest) return dmg;
+    const SHIELD = MARKS.shield.col;
+    // er löst sich auf und steht gleich anderswo; so lange prallt alles an ihm ab
+    e.act = ACT_BLINK;
+    e.state = S_WINDUP;
+    e.t = 0;
+    e.proof = LORD_PROOF;
+    const y = e.y + e.def.fly + e.def.h * 0.55;
+    g.parts.burst(e.x, y, e.z, 34, SHIELD, 5, 0.7, 0.06, 2);
+    g.parts.burst(e.x, y, e.z, 10, WHITE, 3.4, 0.5, 0.045, 2);
+    g.flashes.push({ x: e.x, y, z: e.z, radius: 9, col: SHIELD, t: 0, life: 0.45, ball: 0.5 });
+    g.rings.push({ x: e.x, z: e.z, radius: 4, col: SHIELD, t: 0, life: 0.5, glow: 0.7 });
+    g.shake = Math.min(2, g.shake + 0.5);
+    g.sfx.shatter();
+    g.notes.tick(this.name + ' ENTZIEHT SICH', SHIELD, 2.6);
+    // (der Kampf ist lang: Was er dabei verliert, bringt einen durch den nächsten Akt)
+    g.rules.trove(e.x, e.z);
+    return e.hp - rest;
+  }
+
   /**
    * Der erste Fürst lässt sich Zeit, jeder weitere zaubert etwas schneller – in Raserei erst recht
    * (und je nach Schwierigkeitsgrad gemächlicher oder hastiger).
    */
   private tempo(e: Enemy): number {
-    return ((e.hp < e.maxHp * BOSS_RAGE ? 0.62 : 1) * Math.max(0.7, 1.14 - (this.count - 1) * 0.07)) / this.g.diff.speed;
+    return ((this.rages(e) ? 0.62 : 1) * Math.max(0.7, 1.14 - (this.count - 1) * 0.07)) / this.g.diff.speed;
   }
 
   /** So lange holt er zu dem Zauber aus, den er gerade vorhat (Sekunden). */
@@ -151,7 +189,7 @@ export class Lord {
     const g = this.g;
     const A = g.arena;
     const d = e.def;
-    const rage = e.hp < e.maxHp * BOSS_RAGE;
+    const rage = this.rages(e);
     const tempo = this.tempo(e);
     e.blind = A.sight(e.x, e.y + 1.2, e.z, g.x, g.y + EYE, g.z) ? 0 : e.blind + dt;
     e.near = dist < 3 ? e.near + dt : 0;
@@ -380,8 +418,9 @@ export class Lord {
   }
 
   update(dt: number): void {
-    if (!this.omens.length) return;
     const g = this.g;
+    if (g.boss) g.boss.proof = Math.max(0, g.boss.proof - dt);
+    if (!this.omens.length) return;
     const A = g.arena;
     // wo es Höhenstufen gibt, liegt das Mal auf dem Boden dort – und trifft nur, wer auf dieser Höhe steht
     const level = A.hasHeights;

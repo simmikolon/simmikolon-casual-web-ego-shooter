@@ -19,6 +19,7 @@ import type { RGB } from '../gfx/renderer';
 import { rand } from '../core/util';
 import { reap, reel } from '../klang/gnade';
 import { PLAYER_R, S_DOWN, S_DYING, S_FADE, S_SPAWN, WHITE } from './common';
+import { MARKS } from './data/enemies';
 
 /** Das Blau der Taumelnden: satter als Schild, Frost und Schub, damit man es nicht verwechselt */
 export const MERCY: RGB = [0.08, 0.25, 1];
@@ -117,10 +118,10 @@ export class Mercy {
     this.hit.add(e);
   }
 
-  /** Prallt gerade alles an ihm ab? Dann stiebt es blau. */
+  /** Prallt gerade alles an ihm ab? Dann stiebt es blau. (Auch am Fürsten, wenn er sich zwischen zwei Akten entzieht: lord.hit) */
   deflects(e: Enemy, x: number, y: number, z: number): boolean {
     if (e.proof <= 0) return false;
-    this.g.parts.burst(x, y, z, 3, MERCY, 2.6, 0.3, 0.045, 1);
+    this.g.parts.burst(x, y, z, 3, e.type === 'lord' ? MARKS.shield.col : MERCY, 2.6, 0.3, 0.045, 1);
     return true;
   }
 

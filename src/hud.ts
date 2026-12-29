@@ -571,7 +571,8 @@ function drawPause(r: Renderer, g: Game, ui: Ui): void {
   }
   // unten die Steuerung, die man im Eifer vergisst, und die Schalter
   const F = ui.face;
-  const dl = F.rausch ? F.alt + ' AB x' + DISCHARGE_LEVEL : F.alt;
+  // (mit dem Relikt heißen die Stufen, wie sie im Bild stehen)
+  const dl = !F.rausch ? F.alt : F.alt + ' AB ' + (g.rules.relic ? g.rules.stages.find((s) => s.level >= DISCHARGE_LEVEL)!.name : 'x' + DISCHARGE_LEVEL);
   const swap = (key: string): [string, string][] => (F.rausch || g.rules.canSwap ? [[key, 'WAFFE']] : []);
   const load: [string, string][] = g.rules.relic ? [['R', 'LADEN']] : [];
   if (ui.touch) footer(r, [[['KNOPF RECHTS', dl]], [['KNOPF DARUNTER', 'SCHUB'], ...swap('ANZEIGE ANTIPPEN')]]);
@@ -930,7 +931,8 @@ function drawDead(r: Renderer, g: Game, ui: Ui): void {
     let cy = y + L.stats;
     keyLine(r, [['ZEIT', mmss(g.rules.clock)], ['KILLS', '' + g.kills], ui.face.reached(g)], cx, cy, DIM, LAV);
     // der größte Multikill und die gestürzten Fürsten stehen dabei, sobald es sie gab
-    const rausch: [string, string, RGB][] = ui.face.rausch ? [['RAUSCH', 'x' + g.bestLevel, stageAt(g.rules.stages, g.bestLevel).col]] : [];
+    const best = stageAt(g.rules.stages, g.bestLevel);
+    const rausch: [string, string, RGB][] = !ui.face.rausch ? [] : g.rules.relic ? [['RELIKT BIS', best.name, best.col]] : [['RAUSCH', 'x' + g.bestLevel, best.col]];
     if (g.bestMulti >= 3) rausch.push(['MULTIKILL', 'x' + g.bestMulti, LAV]);
     keyLine(r, rausch, cx, (cy += 10), DIM, LAV);
     const more: [string, string, RGB][] = ui.face.rausch

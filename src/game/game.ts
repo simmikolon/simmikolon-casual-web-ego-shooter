@@ -18,7 +18,7 @@ import { Particles } from './particles';
 import type { Audio } from '../audio';
 import type { Camera, Renderer, RGB, Theme } from '../gfx/renderer';
 import { clamp, damp, lerp, rand } from '../core/util';
-import { CORES, CORE_KINDS, type CoreKind, HEAT_LORD, HEAT_SIGHT, stageOf } from './data/arms';
+import { CORES, CORE_KINDS, type CoreKind, HEAT_SIGHT, stageOf } from './data/arms';
 import { DREAD_ORDER, type EType, GOLD, GORY, INTRO_ORDER, INTROS, type Mark, MARKS, WINE } from './data/enemies';
 import { type Lesson, LESSON_ORDER, LESSONS, LORE } from './data/lessons';
 import { type MutId, PERKS, PERK_IDS, type PerkId } from './data/perks';
@@ -241,7 +241,7 @@ export class Game {
   // Rausch und die Waffe, die mit ihm wächst
   heat = 0;
   level = 1;
-  /** So lange (s) flackert die Waffe schon, weil der Rausch gleich eine Stufe fällt (rules.flicker) */
+  /** So lange (s) ist es für diese Stufe schon zu kalt (rules.clings) */
   fading = 0;
   sinceKill = 99;
   /** Ist ein Gegner in Sicht (alle paar Bilder nachgesehen)? Solange nicht, hält sich der Rausch. */
@@ -636,11 +636,6 @@ export class Game {
     return false;
   }
 
-  /** Unter diesen Wert kühlt der Rausch nicht von selbst ab – er steigt mit den Wellen leicht an */
-  private get heatFloor(): number {
-    return Math.min(0.3, Math.max(0, this.wave - 1) * 0.03);
-  }
-
   get alive(): number {
     let n = 0;
     for (const e of this.enemies) if (e.state !== S_DYING) n++;
@@ -897,10 +892,11 @@ export class Game {
 
   /** Was von selbst abläuft, gleich mit welchen Waffen: Rausch, Kern, Raureif, die Pause der Entladung. */
   simmer(dt: number): void {
-    const { stages, flicker, steady } = this.rules;
+    const { stages, clings, coldest: floor, hottest, steady, wanes } = this.rules;
     // Der Rausch will gefüttert werden: er klingt ständig ab, ohne Kills schneller.
     this.sinceKill += dt;
-    // (gibt es gerade nichts zu töten – Pause zwischen zwei Wellen –, hält er sich, ebenso Kern und Kraftgaben)
+    // (gibt es gerade nichts zu töten – Pause zwischen zwei Wellen –, halten sich Kern und Kraftgaben, und der Rausch, solange die Regeln
+    // es so wollen: Mit dem Relikt erkaltet er auch im Stillstand, und zwar ganz)
     const idle = this.director.idle;
     this.lookT -= dt;
     if (this.lookT <= 0) {
@@ -908,29 +904,27 @@ export class Game {
       this.sighted = this.enemies.some((e) => e.state !== S_DYING && Math.hypot(e.x - this.x, e.z - this.z) < HEAT_SIGHT && this.arena.los(this.x, this.z, e.x, e.z, this.arena.shot));
     }
     if (!idle) this.overdrive = Math.max(0, this.overdrive - dt);
-    const cools = this.heat > this.heatFloor && this.mutator !== 'fever' && !idle && this.sighted && !steady;
+    const still = idle || !this.sighted;
+    const cools = this.heat > floor && this.mutator !== 'fever' && (!still || this.sinceKill > wanes);
     if (this.overdrive > 0) {
-      this.heat = 1;
+      this.heat = hottest;
     } else if (cools) {
       // der Boden bremst nur das Abkühlen – nach einer Entladung muss man sich wieder hochschießen
-      const rate = this.sinceKill < 0.9 ? 0.015 + 0.055 * this.heat : 0.035 + 0.12 * this.heat;
-      this.heat = Math.max(this.heatFloor, this.heat - dt * rate * Math.pow(0.5, this.perks.calm) * this.diff.cool);
+      const rate = this.sinceKill < 0.9 || steady ? 0.015 + 0.055 * this.heat : 0.035 + 0.12 * this.heat;
+      this.heat = Math.max(floor, this.heat - dt * rate * Math.pow(0.5, this.perks.calm) * this.diff.cool);
     }
     for (;;) {
       const i = stages.findIndex((s) => s.level === this.level);
-      const least = i > 0 ? stages[i].at - LEVEL_HYST : 0;
-      if (this.heat >= least) {
+      if (i < 1 || this.heat >= stages[i].at - LEVEL_HYST) {
         this.fading = 0;
         break;
       }
-      if (this.fading < flicker) {
-        // eben fällt er unter die Stufe: sie hält sich noch einen Augenblick, und ein Kill rettet sie
-        if (cools) this.fading += dt;
-        this.heat = least - 1e-6;
-        break;
-      }
+      // für diese Stufe ist es zu kalt: Sie hält sich noch einen Augenblick (langsamer schießt man schon jetzt), dann fällt sie, und nur um eine
+      this.fading += dt;
+      if (this.fading < clings) break;
       this.level = stages[i - 1].level;
       this.fading = 0;
+      if (clings) break;
     }
 
     // der Kern ruht, solange eine Sonderwaffe in der Hand liegt
@@ -1057,11 +1051,13 @@ export class Game {
       this.mercy.note(e);
     }
     // der Fürst heizt mit jedem Treffer, nicht erst, wenn er fällt (Schaden der Entladung nicht: sie kostet den Rausch)
-    if (byPlayer && e.type === 'lord' && !this.discharge.killMul) this.addHeat(HEAT_LORD * Math.min(dmg, e.hp));
+    if (byPlayer && e.type === 'lord' && !this.discharge.killMul) this.addHeat(this.rules.lordHeat(e.maxHp) * Math.min(dmg, e.hp));
     // (der Söldner: solange seine Weste hält, schluckt sie die Hälfte – nur Explosionen nicht)
     if (e.type === 'merc' && !breaker) dmg = this.gang.plated(e, dmg, hx, hy, hz);
     // (das Rippenmaul: solange seine Brust klafft, geht alles doppelt hinein)
     else if (e.type === 'maw') dmg = this.maw.hit(e, dmg, hx, hy, hz);
+    // (der Fürst: Kämpft er in Akten, nimmt ihm kein Treffer mehr, als der laufende noch hergibt)
+    else if (e.type === 'lord') dmg = this.lord.hit(e, dmg);
     e.hp -= dmg;
     e.flash = 1;
     // (wen eine Explosion erfasst, der fällt anders als unter Kugeln)
@@ -1312,7 +1308,7 @@ export class Game {
 
   addHeat(v: number): void {
     if (!this.rules.rage) return;
-    this.heat = Math.min(1, this.heat + v);
+    this.heat = Math.min(this.rules.hottest, this.heat + v);
     this.sinceKill = 0;
     const { stages } = this.rules;
     const { level: lv, name, col } = stageOf(stages, this.heat);
@@ -1325,8 +1321,9 @@ export class Game {
       }
       if (this.discharge.quiet) return;
       this.notes.level();
-      // (die höchste Stufe gehört auf die Bühne)
-      if (lv === stages[stages.length - 1].level) this.notes.stage(name, 1.9, { look: 'blood', col, slight: true });
+      // die höchste Stufe gehört auf die Bühne
+      // (das Relikt feiert selbst, und nur beim ersten Mal)
+      if (lv === stages[stages.length - 1].level && !this.rules.relic) this.notes.stage(name, 1.9, { look: 'blood', col, slight: true });
       this.screenFlash = Math.max(this.screenFlash, 0.1);
       this.sfx.levelUp(lv);
     }
@@ -1429,7 +1426,6 @@ export class Game {
   loadCore(kind: CoreKind, x: number, z: number): void {
     const c = CORES[kind];
     const words = this.rules.coreWords(kind);
-    this.rules.loads(kind);
     this.core = kind;
     this.coreT = this.coreMax;
     this.coreRefill = true;
@@ -1715,12 +1711,10 @@ export class Game {
         } else {
           this.powerPicks++;
           this.overdrive = 8;
-          this.heat = 1;
+          this.heat = this.rules.hottest;
           this.sinceKill = 0;
-          if (this.level < 6) {
-            this.level = 6;
-            this.bestLevel = 6;
-          }
+          this.level = Math.max(this.level, stageOf(this.rules.stages, this.heat).level);
+          this.bestLevel = Math.max(this.bestLevel, this.level);
           if (!this.discharge.tipShown) {
             this.discharge.tipShown = true;
             this.discharge.tipT = 5;

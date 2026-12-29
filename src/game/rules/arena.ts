@@ -12,7 +12,7 @@ import type { Game } from '../game';
 import type { Camera, LightSet, Renderer, RGB } from '../../gfx/renderer';
 import { rand } from '../../core/util';
 import { BLOOD, WHITE } from '../common';
-import { type CoreKind, CORES, RELIC_STAGES, type Stage } from '../data/arms';
+import { type CoreKind, CORES, HEAT_LORD_RELIC, RELIC_STAGES, type Stage } from '../data/arms';
 import { ENEMIES, GOLD, SOUL_OF, type EType } from '../data/enemies';
 import { WAGE_POINTS, WAGE_SOULS, type WageId } from '../data/pacts';
 import { MUT_IDS, MUTATORS, type MutId, type PerkId, RELIC_PERKS } from '../data/perks';
@@ -21,13 +21,13 @@ import { BAT_FROM } from '../ai/bat';
 import { Pact } from '../ai/pact';
 import { THIEF_FROM } from '../ai/thief';
 import { Portal } from '../mechanics/portal';
-import { Relic, RELIC_CORES, type RelicCore, strength, TIP } from '../weapons/relic';
+import { CLINGS, Relic, RELIC_CORES, type RelicCore, TIP } from '../weapons/relic';
 import type { Hint } from '../notes';
 import { Rules, type Spot } from './rules';
 import { Souls } from './souls';
 
-/** So lange (s) flackert das Relikt, ehe der Rausch eine Stufe fällt */
-const FLICKER = 1;
+/** So lange (s) nach dem letzten Kill hält sich die Hitze des Relikts noch, wenn niemand in Sicht ist. (Seine Stufe hält sich länger: CLINGS) */
+const WANES = 1;
 
 export class ArenaRules extends Rules {
   override readonly relic: Relic | null;
@@ -366,8 +366,24 @@ export class ArenaRules extends Rules {
     return this.relic ? RELIC_STAGES : super.stages;
   }
 
-  override get flicker(): number {
-    return this.relic ? FLICKER : 0;
+  override get clings(): number {
+    return this.relic ? CLINGS : super.clings;
+  }
+
+  /** Das Relikt wird ganz kalt – nur vor einem Fürsten nicht: Wer da ausweichen muss, fiele sonst immer weiter zurück */
+  override get coldest(): number {
+    const { relic, g } = this;
+    return !relic ? super.coldest : g.boss ? RELIC_STAGES[relic.limit - 2].at : 0;
+  }
+
+  /** Das Relikt wird nur so heiß, wie es schon wachsen darf: bis dicht vor die erste Stufe, die noch nicht frei ist */
+  override get hottest(): number {
+    const { relic } = this;
+    return relic && relic.limit < RELIC_STAGES.length ? RELIC_STAGES[relic.limit].at - 0.01 : super.hottest;
+  }
+
+  override lordHeat(life: number): number {
+    return this.relic ? HEAT_LORD_RELIC / life : super.lordHeat(life);
   }
 
   /** Im Relikt bleibt ein Kern, bis man ihn tauscht */
@@ -379,10 +395,6 @@ export class ArenaRules extends Rules {
     return this.relic ? RELIC_CORES.includes(kind as RelicCore) : super.offers(kind);
   }
 
-  override loads(kind: CoreKind): void {
-    this.relic?.loads(kind);
-  }
-
   override trove(x: number, z: number): void {
     if (this.relic) this.relic.trove(x, z);
     else super.trove(x, z);
@@ -390,9 +402,8 @@ export class ArenaRules extends Rules {
 
   override coreWords(kind: CoreKind): { name: string; loaded: string; tip: string } {
     if (!this.relic) return super.coreWords(kind);
-    const n = this.relic.would(kind);
     const { name } = CORES[kind];
-    return { name, loaded: name + '-KERN' + strength(n), tip: TIP[kind as RelicCore] };
+    return { name, loaded: name + '-KERN', tip: TIP[kind as RelicCore] };
   }
 
   override get perks(): readonly PerkId[] {
@@ -404,19 +415,30 @@ export class ArenaRules extends Rules {
     return this.relic?.fitting(pool) ?? null;
   }
 
-  /** Mit dem Relikt halten Kerne ohnehin ewig: dort macht der Kernschmied sie stärker */
+  /** Auf der Karte steht, was der Segen mit dem Relikt macht */
   override perkWords(id: PerkId): { desc: string; fits: string } {
     const words = super.perkWords(id);
     if (!this.relic) return words;
     const form = this.relic.completes(id);
     // (Plasma fügt die beiden Zwillinge zusammen: Das muss auf der Karte stehen, sonst wartet man auf zwei)
     if (id === 'twin' && this.g.core === 'plasma') return { desc: 'PLASMA FÜGT BEIDE ZU EINER', fits: 'WIRD: ' + form };
-    return { desc: id === 'core' ? 'DEIN KERN WIRD NOCH STÄRKER' : id === 'heavy' ? '+35% SCHADEN, ETWAS LANGSAMER' : words.desc, fits: form ? 'WIRD: ' + form : '' };
+    const own: Partial<Record<PerkId, string>> = { heavy: '+35% SCHADEN, ETWAS LANGSAMER', calm: 'DEIN RELIKT KÜHLT LANGSAMER AB', echo: 'ENTLADUNG LÄSST DIE HALBE HITZE' };
+    return { desc: own[id] ?? words.desc, fits: form ? 'WIRD: ' + form : '' };
   }
 
-  /** Wer lädt, kann nicht schießen: solange kühlt nichts ab */
+  /** Wer lädt, kann nicht schießen: solange kühlt es langsamer ab */
   override get steady(): boolean {
     return !!this.relic?.loading;
+  }
+
+  /** Das Relikt will gefüttert werden: Steht der Kampf still, erkaltet es, auch in der Pause */
+  override get wanes(): number {
+    return this.relic ? WANES : super.wanes;
+  }
+
+  /** ... und gegen eine Waffe, die so weit wächst, muss auch der Fürst mehr aushalten */
+  override get lord(): { hp: number; step: number; acts: number } {
+    return this.relic ? W.LORD_RELIC : super.lord;
   }
 
   override get close(): boolean {

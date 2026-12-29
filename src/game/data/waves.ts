@@ -161,9 +161,14 @@ export const LORD_HEADS = 4,
   LORD_WAIT = 14;
 /** So lange nach dem Banner erscheint er – Zeit, sich umzusehen */
 export const LORD_DELAY = 2.6;
-/** Leben des ersten Fürsten, und so viel mehr hält jeder weitere aus (mal bossHp des Schwierigkeitsgrads) */
-export const LORD_HP = 55,
-  LORD_HP_STEP = 100;
+/**
+ * Leben des ersten Fürsten, und so viel mehr hält jeder weitere aus (mal bossHp des Schwierigkeitsgrads). `acts`: Mit dem Relikt kämpft er
+ * in drei Akten. Am Ende eines jeden entzieht er sich, und so lange (s) prallt alles an ihm ab: So überspringt keine Waffe einen,
+ * wie weit sie auch gewachsen ist. Der letzte ist seine Raserei.
+ */
+export const LORD = { hp: 55, step: 100, acts: 1 },
+  LORD_RELIC = { hp: 100, step: 222, acts: 3 },
+  LORD_PROOF = 2.6;
 /** So viel Zorn der Gruft bringt jeder gefallene Fürst (er macht die Brut härter, schneller, zahlreicher; siehe Game.wrath) */
 export const WRATH_PER_LORD = 2;
 /**

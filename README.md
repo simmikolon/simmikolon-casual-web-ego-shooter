@@ -101,7 +101,7 @@ Leben und der Rausch kühlt langsamer ab, beim Märtyrer ist es umgekehrt.
 **Der Kniff:** Die MG schießt anfangs langsam. Jeder Kill füllt die
 Feuerraten-Leiste (x1 bis x6) – wer am Stück tötet, feuert immer schneller.
 Ohne Kills kühlt sie wieder ab – aber nur, solange ein Gegner in Sicht ist
-(freie Sicht, bis 20 Schritt): Gibt es nichts zu schießen, hält sich der Rausch.
+(freie Sicht, bis 20 Schritt): Gibt es nichts zu schießen, hält sich der Rausch (nur [das Relikt](#das-relikt-probe-im-klosterhof) erkaltet auch dann).
 Auch jeder Treffer auf den Fürsten heizt ein wenig.
 
 **Beute:** Die Brut lässt Herzen fallen (öfter, wenn es eng wird) und
@@ -405,10 +405,15 @@ Im Klosterhof trägt man statt MG, Uzis und Sonderwaffen eine einzige, eigene Wa
 es alle Arenen; Plan und Zahlen stehen in [`docs/waffensystem.md`](docs/waffensystem.md). Zum Vergleichen schalten `?waffen=neu` und
 `?waffen=alt` in jeder Arena um.
 
-- **Kills lassen sie wachsen**, von I über II nach III (nach 45 Kills, dann nach 110 weiteren). Mit jeder Stufe bekommt sie eine Mündung
-  mehr, und aus jeder fliegt etwas: zwei, dann drei Bolzen, Blitze, Blätter oder Explosionen. Den Weg dorthin zeigen die Felder über
-  der Munition und die Rosette am Ende der Waffe. Ist es so weit, glüht sie weiß, und eine Druckwelle hält die Brut auf Abstand.
-- **Zuletzt erwacht sie** (Stufe IV, nach 200 weiteren Kills, meist in Welle 6): Das Glas springt, und davor sitzt der Schädel eines Tiers.
+- **Der Rausch lässt sie wachsen:** Jeder Kill heizt sie auf, und je heißer, desto größer, von Stufe I bis IV. Mit jeder bekommt sie eine Mündung
+  mehr, und aus jeder fliegt etwas: zwei, dann drei Bolzen, Blitze, Blätter oder Explosionen. Dazu schießt sie mit jedem Kill ein wenig schneller,
+  bis zu zweieinhalbmal so schnell. Die vier Felder über der Munition zeigen, wie heiß sie ist. Zum ersten Mal auf einer Stufe glüht sie weiß, und eine
+  Druckwelle hält die Brut auf Abstand; danach geht der Wechsel nebenbei, und man schießt weiter.
+- **Steht der Kampf still, kühlt sie ab**, auch in der Pause und wenn niemand in Sicht ist. Langsamer wird sie gleich, die Stufe hält sich
+  noch fünf Sekunden und fällt dann, immer nur um eine: aus voller Hitze nach gut 8 Sekunden auf III, nach 18 auf I. Wer lädt, kühlt langsamer ab.
+- **Nicht jede Stufe ist gleich frei:** anfangs bis II, ab Welle 3 bis III, und IV gibt es erst nach dem ersten Fürsten. Bis dahin hängt in der
+  Anzeige ein Schloss davor. Beim Fürsten heizt jeder Treffer.
+- **Auf Stufe IV erwacht sie:** Das Glas springt, und davor sitzt der Schädel eines Tiers.
   Größer wird sie dabei nicht. In jedem Kern ruht ein anderes, und jedes kann etwas, das es sonst nicht gibt:
   - `BLITZ`, der **Hirsch**: Seine Blitze bleiben gut zwei Sekunden an den Gegnern hängen, gehen mit ihnen mit und springen weiter, wenn
     einer fällt. Dazu fliegt alle zwei Sekunden ein Kugelblitz aus dem Geweih, schwebt über den Köpfen und zuckt nach allen darunter.
@@ -419,16 +424,15 @@ es alle Arenen; Plan und Zahlen stehen in [`docs/waffensystem.md`](docs/waffensy
   - `BLEI`, der **Stier**: vier Läufe, und jede vierte Kugel stößt durch die ganze Reihe und wirft zurück, wen sie trifft.
 
   Ohne Kern ruht nichts in ihr, dann bleibt es bei Stufe III, bis man einen nimmt. Wer danach den Kern tauscht, bekommt sofort das andere Tier.
-- **Kerne formen sie um.** Nach jeder Welle kreisen zwei über dem Altar (die ersten beiden schon in Welle 1), einen darf man nehmen. Er
-  bleibt, bis man ihn tauscht; derselbe noch einmal macht ihn stärker. Wer keinen will, bekommt volle Magazine.
-- **Segen bauen sie aus.** Bei jeder zweiten Wahl ist einer eigens für sie dabei: zuerst der `ZWILLING`, sobald sie auf Stufe II ist, dann
-  der, der ihren Kern vollendet. Der Zwilling legt eine zweite in die linke Hand, für den Rest der Partie; nur Plasma fügt beide zu einer
-  zusammen. Kein Segen steht zweimal hintereinander zur Wahl. Ist sie ab Stufe III vollendet, bleiben `KERNSCHMIED` und
-  `SCHWERES KALIBER` weg; den Zwilling gibt es noch, solange man ihn nicht hat.
+- **Kerne bestimmen, wie sie schießt.** Nach jeder Welle kreisen zwei über dem Altar (die ersten beiden schon in Welle 1), einen darf man nehmen. Er
+  bleibt, bis man ihn tauscht. Wer behält, was er hat, bekommt volle Magazine.
+- **Segen bestimmen, was sie kann**, und das bleibt die ganze Partie. Bei jeder zweiten Wahl ist einer eigens für sie dabei: zuerst der `ZWILLING`, dann
+  der, der ihren Kern vollendet. Der Zwilling legt eine zweite in die linke Hand; nur Plasma fügt beide zu einer
+  zusammen. Kein Segen steht zweimal hintereinander zur Wahl. `KERNSCHMIED` gibt es hier nicht, und `SCHWERES KALIBER` bleibt weg, sobald sie
+  vollendet ist.
 - **Magazin und Vorrat** begrenzen sie. Die Ampullen im Magazin sind die Schüsse; neue lassen Gegner fallen. Das MG hat stattdessen einen Gurt
-  aus Patronen, 45 bis 130 Schuss. Ist alles leer, sammelt sie sich langsam selbst ein halbes Magazin. Solange man lädt, kühlt der Rausch
-  nicht ab.
-- **Der Rausch** (`HEISS` x2, `GLÜHEND!` x4, `ÜBERLADEN!!` x6) lässt sie schneller schießen und laden. Ab x4 ist die Entladung bereit.
+  aus Patronen, 45 bis 130 Schuss. Ist alles leer, sammelt sie sich langsam selbst ein halbes Magazin.
+- **Entladen** kann man ab Stufe III. Das kostet die Hitze, und die Stufe fällt danach wie beim Abkühlen.
 
 | Kern | Schuss | mit diesem Segen vollendet |
 | --- | --- | --- |
@@ -448,6 +452,9 @@ stößt er es als Fensterrose aus Licht vor sich her.
 
 Die Wellen sind dieselben wie mit dem alten Arsenal, und das Relikt ist darauf abgestimmt. Ohne Kern fällt darum kein Ghul mit einem Schuss.
 
+**Der Fürst** hält gegen diese Waffe mehr aus und kämpft in drei Akten. Am Ende der ersten beiden (Marken auf seiner Leiste) entzieht er sich, und gut
+zweieinhalb Sekunden prallt alles an ihm ab: Eine blaue Blase umgibt ihn. Zurück bleiben Ampullen. Im letzten Akt rast er.
+
 ### Wellen, Druck und Fährte
 
 Eine Welle ist ein Level. Sie hat ein festes **Kontingent** an Brut und ist
@@ -466,7 +473,7 @@ in die nächste Welle mit.
 | Ende | nach der letzten Welle statt der Pause: die Arena ist bezwungen, am Altar öffnet sich das Tor |
 
 **In der Pause** ist Ruhe: kein Unwetter, keine Abriegelung, keine Flut. Rausch,
-Kern und Kraftgaben halten sich, und Beute verfällt nicht. Wer nicht warten mag,
+Kern und Kraftgaben halten sich (nur das Relikt erkaltet), und Beute verfällt nicht. Wer nicht warten mag,
 bleibt drei Sekunden am Altar stehen und ruft die nächste Welle – für jede
 Sekunde, auf die man verzichtet, gibt es Punkte.
 
@@ -2055,7 +2062,7 @@ woran er Leben verliert. `npm run balance -- beinhaus --n=100 --gegen=<commit>` 
 Arbeitsstand und auf dem alten und nennt den Unterschied samt Unsicherheit. Weitere Schalter (starker Schütze,
 nur ein Kern …) stehen im Kopf von `scripts/balance.mjs`. Rund 100 Partien dauern auf vier Kernen knapp zwei Minuten.
 Wie stark die Waffe selbst ist, sagt `npm run kampfzeit`: das Relikt gegen das alte Arsenal, oder mit `-- blast:3 blast:4` ein Kern auf
-festgehaltener Stufe.
+festgehaltener Stufe. `-- stand` nennt Schuss und Schaden je Sekunde jeder Stufe auf ein einzelnes Ziel, an ihrem Anfang und kurz vor der nächsten.
 
 Deploy auf Vercel: Repo importieren, fertig – `vercel.json` setzt Vite als
 Framework und `dist` als Ausgabeordner.
@@ -2758,7 +2765,7 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
   `launcher`, `plasma`, `rocket`); mit `?bot` und `?zoo` ist sie gleich in der
   Hand. `&waffe=aus`: es kommen keine Sonderwaffen
 - `?waffen=neu` – in jeder Arena [das Relikt](#das-relikt-probe-im-klosterhof), `?waffen=alt` in keiner; ohne den Schalter hat es nur der
-  Klosterhof. Ausprobieren lässt es sich auch ohne Bot: `&wuchs=4` (so weit gewachsen, bis 4), `&kern=arc` (`arc`, `blast`, `plasma`, `saw`, `lead`,
+  Klosterhof. Ausprobieren lässt es sich auch ohne Bot: `&wuchs=4` (hält es auf dieser Stufe, 1 bis 4), `&kern=arc` (`arc`, `blast`, `plasma`, `saw`, `lead`,
   `burn`) und `&perk=twin,calm`. `&waffe=` gilt nur mit dem alten Arsenal
 - `?zoo` – stellt alle Monster und jede Beute nebeneinander auf (`?zoo=neu`: Häscher, Schemen,
   Unke, Glöckner, der Marodeur mit seinen beiden Flaschenteufeln und der Langfinger; `?zoo=grauen`: Wiedergänger – einer

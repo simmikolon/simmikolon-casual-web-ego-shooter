@@ -178,6 +178,14 @@ export function turn({ t, out, tone, burst }: Kit, stufe: number, master: boolea
   chord.forEach((n, i) => tone('triangle', midi(n + 12), midi(n + 12), t + 0.32 + i * 0.05, 0.7, 0.13, out, 0.02));
 }
 
+/** Eine Stufe hinauf oder hinab, im Vorbeigehen: ein Klicken, und eine Pfeife steigt oder sinkt */
+export function step({ t, out, tone, burst }: Kit, stufe: number, up: boolean): void {
+  const n = midi(PIPES[Math.min(PIPES.length, up ? stufe : stufe + 1) - 1] + 12);
+  burst('bandpass', up ? 2300 : 1300, 3, t, 0.03, 0.26, out);
+  tone('triangle', up ? n * 0.75 : n, up ? n : n * 0.67, t + 0.02, up ? 0.2 : 0.34, up ? 0.13 : 0.09, out, 0.01);
+  burst('bandpass', 2300, 3, t + 0.2, 0.03, up ? 0.22 : 0.12, out);
+}
+
 /**
  * Sie erwacht: Das Glas springt, und dann ruft das Tier in ihr – der Hirsch röhrt aus der Tiefe herauf, der Stier brüllt, der Widder kracht mit
  * den Hörnern zusammen, die Kobra zischt und rasselt, der Wolf heult, der Drache faucht
