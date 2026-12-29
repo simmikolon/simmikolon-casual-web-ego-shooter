@@ -694,6 +694,8 @@ export interface PostParams {
    * sie in Pixeln (x, y) und zum Rand hin wachsend (zoom, Anteil des Abstands zur Mitte)
    */
   blur?: { x: number; y: number; zoom: number } | null;
+  /** Pegel der Flut über Höhe null (0 = keine) */
+  flood?: number;
   /** 0..1: Stromausfall – so weit sind die Kacheln, die am Netz hängen (Leuchten, Röhren, Automaten), erloschen */
   outage?: number;
   /** polierter Boden: auf dieser Höhe spiegelt sich die Welt – so stark (0 = gar nicht), auf Wunsch samt dem Himmel */
@@ -1513,12 +1515,14 @@ export class Renderer {
     if (this.levelVao) {
       gl.bindVertexArray(this.levelVao);
       if (pre) {
-        // ... a) nur Tiefe (gleicher Vertex-Shader, darum dieselben Tiefen)
+        // ... a) nur Tiefe (gleicher Vertex-Shader, darum dieselben Tiefen); die Flut lässt Löcher wie im Farbdurchgang
         gl.colorMask(false, false, false, false);
         if (mir) {
-          // spiegelt der Boden, ist er durchbrochen; in den Löchern liegt die Tiefe des Spiegelbilds
+          // spiegelt der Boden, ist er durchbrochen; in den Löchern liegt die Tiefe des Spiegelbilds (Spiegel und Flut
+          // zugleich gibt es nicht)
           const lz = this.pLevelZG.use();
           gl.uniformMatrix4fv(lz.u('uViewProj'), false, this.mVP);
+          gl.uniform2f(lz.u('uFlood'), -9, 0);
           gl.uniform3f(lz.u('uCamPos'), cam.x, cam.y, cam.z);
           gl.activeTexture(gl.TEXTURE1);
           gl.bindTexture(gl.TEXTURE_2D, this.occTex);
@@ -1534,6 +1538,7 @@ export class Renderer {
         } else {
           const lz = this.pLevelZ.use();
           gl.uniformMatrix4fv(lz.u('uViewProj'), false, this.mVP);
+          gl.uniform2f(lz.u('uFlood'), this.layerOf(T.FLOOD), post.flood ?? 0);
           gl.drawArrays(gl.TRIANGLES, 0, this.levelVerts);
         }
         gl.colorMask(true, true, true, true);
@@ -1568,6 +1573,7 @@ export class Renderer {
       gl.uniform3fv(lv.u('uGlowCol2'), theme.glow2 ?? BLACK);
       gl.uniform2f(lv.u('uFlow'), this.layerOf(this.melt[0]), this.layerOf(this.melt[1]));
       gl.uniform2f(lv.u('uWater'), this.layerOf(T.WATER), this.layerOf(T.WATERFALL));
+      gl.uniform2f(lv.u('uFlood'), this.layerOf(T.FLOOD), post.flood ?? 0);
       gl.uniform1f(lv.u('uStream'), theme.stream ?? 1);
       gl.uniform1f(lv.u('uOutage'), post.outage ?? 0);
       const bk = this.bakeSize;

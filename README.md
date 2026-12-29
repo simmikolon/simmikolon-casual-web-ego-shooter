@@ -2353,7 +2353,7 @@ src/
                    wisps.ts (Geister), blades.ts (Sägeblätter), vortex.ts (Schlünde)
     mechanics/     die Arena-Mechaniken, je eine Klasse mit Zustand, Konstanten, Update,
                    Lichtern und Zeichnen (Game hält sie als game.gates, game.storm …):
-                   water.ts (wie Wasser bremst, Gischt), gates.ts (Fallgitter), seals.ts (Eissiegel),
+                   flood.ts (Flut, Gischt, wie Wasser bremst), gates.ts (Fallgitter), seals.ts (Eissiegel),
                    storm.ts (Unwetter: Regen, Blitze, Gewitterfront), snow.ts (Eis und Schnee:
                    Schneeböen, Whiteout, Eiszapfen), hell.ts (Funkenflug und Funkensturm,
                    Glutbrocken, Brandherde, Glut auf der Haut), lab.ts (Tech-Labor:
@@ -2600,7 +2600,11 @@ Wasser ist wie Glut ein abgesenkter Boden, nur harmlos: es bremst, schimmert
 über dieselbe Lichtkarte und fließt im Shader texelweise. `shade` regelt je
 Zelle das Himmelslicht – 1 unter freiem Himmel, 0 unter Dächern, darunter für
 Gassen, in die kaum Mondlicht fällt; die Übergänge weicht die Arena selbst
-auf, und Sprites bekommen denselben Wert auf der CPU.
+auf, und Sprites bekommen denselben Wert auf der CPU. Die Flut ist eine
+zweite Bodenfläche, die in Arenen mit `flood: true` unsichtbar auf jedem tiefen
+Boden liegt: der Vertex-Shader hebt sie auf den Pegel (`uFlood`), der
+Fragment-Shader lässt sie am Saum gerastert auslaufen. Derzeit nutzt sie keine Arena;
+`game.flood.start()` ruft sie.
 
 Alles, was in der Totenuhr geht und schlägt, beschreibt `ArenaDef.watch` (Altäre, Zifferblatt, Räder, Stricke, Türzeichen, Pendel) und
 führt `game.watch` aus: `Eclipse`, `Pendulum`, `Works` (Uhr, Tod, Gehängte, Räder) und `Autumn` (das Wetter). Hat eine Arena mehrere Altäre,

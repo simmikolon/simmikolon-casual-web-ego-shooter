@@ -144,7 +144,7 @@ export function drawRings(g: Game, r: Renderer): void {
     if (ring.t < 0) continue;
     const k = ring.t / ring.life;
     const rad = ring.radius * (0.25 + 0.75 * (1 - (1 - k) * (1 - k)));
-    r.add.ring(ring.x, A.restAt(ring.x, ring.z) + 0.03, ring.z, rad, ring.col[0], ring.col[1], ring.col[2], (1 - k) * 1.3);
+    r.add.ring(ring.x, Math.max(A.groundAt(ring.x, ring.z), g.flood.level) + 0.03, ring.z, rad, ring.col[0], ring.col[1], ring.col[2], (1 - k) * 1.3);
   }
 }
 

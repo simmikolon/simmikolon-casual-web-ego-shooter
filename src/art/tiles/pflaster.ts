@@ -7,6 +7,8 @@ import { T, TILE } from './ids';
 const TOWN_DARK = ramp('#12141f', '#212534', '#343a4e', '#4b526a', '#666e88', '#8890a8');
 const COB = ramp('#151722', '#262b3a', '#3b4254', '#545d71', '#707a8f', '#929cae');
 const WET = ramp('#0a0c12', '#141822', '#1f2531', '#2c3442', '#3d4757', '#536072');
+const CURSED = ramp('#160828', '#27104a', '#3d1870', '#57239a');
+const CURSED_GLOW = ['#8a3fe0', '#c45cff', '#f0c8ff'].map((c) => emi(c));
 
 /** Tritt einer Treppe: Platten im Stufenraster, damit jede Stufe ihre eigene Reihe zeigt. */
 function step(): Pix {
@@ -129,6 +131,7 @@ export function pflasterTiles(list: Pix[]): void {
   list[T.WATERRIM] = waterRim();
   list[T.WATER] = water(591, AQUA, [FOAM, FOAM_HI], 0.9);
   list[T.WATERFALL] = waterFall();
+  list[T.FLOOD] = water(641, CURSED, CURSED_GLOW, 0.62);
   list[T.BRIDGE] = bridge();
   list[T.TOWN_PILLAR] = pillar(false, TOWN);
   list[T.TOWN_PILLAR_TOP] = pillar(true, TOWN);

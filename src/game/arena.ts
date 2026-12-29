@@ -165,6 +165,8 @@ const STEPS = 4;
 const STEP_H = STAIR_RISE / STEPS;
 /** Bis zu dieser Höhe steigt man im Gehen hinauf; alles darüber ist eine Kante */
 export const STEP_UP = 0.3;
+/** So hoch steigt die Flut (über Höhe null) */
+export const FLOOD_TOP = 0.42;
 /** So weit (in Zellen) scheint die Glut auf Boden und Wände */
 const GLOW_REACH = 3.4;
 /** Unter niedrigeren Decken hat der Fürst keinen Platz */
@@ -268,6 +270,8 @@ export class Arena {
   /** Himmelslicht je Zelle (siehe CellType.shade) – beleuchtet die Sprites wie der Shader die Wände */
   readonly shade: Float32Array;
   readonly hasShade: boolean;
+  /** Die Flut kann steigen (ArenaDef.flood) */
+  readonly hasFlood: boolean;
   /** Unwetter über der Arena (siehe ArenaDef.storm) */
   readonly hasStorm: boolean;
   /** Schneefall statt Regen (siehe ArenaDef.snow) */
@@ -399,6 +403,7 @@ export class Arena {
     this.lightMap = new Uint8Array(n * 4);
     this.flow = new Int16Array(n);
     this.queue = new Int32Array(n);
+    this.hasFlood = def.flood === true;
     this.hasStorm = def.storm === true;
     this.hasSnow = def.snow === true;
     this.hasEmbers = def.embers === true;
@@ -1309,6 +1314,8 @@ export class Arena {
             );
           }
         } else flat(x, z, fy, ftex, 1, sky);
+        // die Flut: liegt unsichtbar auf dem Boden, bis der Shader sie anhebt
+        if (this.hasFlood && fy < FLOOD_TOP) flat(x, z, fy, T.FLOOD, 1, sky);
         // Decke
         const cy = ceilY[i];
         if (cy > 0) flat(x, z, cy, texOf(c.ceilTex ?? T.CEIL, x, z), -1, Math.min(sky, 0));
@@ -1469,11 +1476,6 @@ export class Arena {
       cz = Math.floor(z);
     if (cx < 0 || cz < 0 || cx >= this.w || cz >= this.h) return 0;
     return this.cellGround(cz * this.w + cx, x, z);
-  }
-
-  /** Worauf liegen bleibt, was herunterfällt: der Boden – über Glut und Wasser aber die Höhe des Ufers, nicht der Grund darunter. */
-  restAt(x: number, z: number): number {
-    return Math.max(this.groundAt(x, z), 0);
   }
 
   /** Höhe, auf der ein Körper mit Radius r steht: der höchste Boden unter ihm. */
@@ -1931,6 +1933,39 @@ export class Arena {
         }
       }
     }
+  }
+
+  /**
+   * Nächste freie Zelle (Mittelpunkt), die von (px,pz) aus zu Fuß erreichbar ist und deren Boden
+   * mindestens auf `level` liegt – dorthin flieht, wer der Flut entkommen will.
+   */
+  nearestAbove(px: number, pz: number, level: number): { x: number; z: number } | null {
+    const { w, h, queue, solid, walkMask, stair, floor } = this;
+    const sx = Math.floor(px),
+      sz = Math.floor(pz);
+    if (sx < 0 || sz < 0 || sx >= w || sz >= h) return null;
+    const seen = new Uint8Array(w * h);
+    let head = 0,
+      tail = 0;
+    queue[tail++] = sz * w + sx;
+    seen[sz * w + sx] = 1;
+    while (head < tail) {
+      const i = queue[head++];
+      if (!stair[i] && floor[i] >= level) return { x: (i % w) + 0.5, z: ((i / w) | 0) + 0.5 };
+      const x = i % w,
+        z = (i / w) | 0;
+      for (let k = 0; k < 4; k++) {
+        const nx = x + DIRS[k][0],
+          nz = z + DIRS[k][1];
+        if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue;
+        const ni = nz * w + nx;
+        if (solid[ni] || seen[ni]) continue;
+        if (this.hasHeights && !(walkMask[i] & (1 << k))) continue;
+        seen[ni] = 1;
+        queue[tail++] = ni;
+      }
+    }
+    return null;
   }
 
   /**

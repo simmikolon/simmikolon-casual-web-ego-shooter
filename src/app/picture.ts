@@ -98,6 +98,7 @@ export class Picture {
       ...settings.fx,
       // ohne Helm verwischt ein eigener Durchgang die Welt (mit Helm tut es der Visier-Shader)
       blur: !helmOn && live && settings.sliders.blur > 0 ? helm.blur(r.H) : null,
+      flood: inTitle ? 0 : app.game.flood.level,
       outage: app.game.rules.outage,
       mirror: app.game.arena.mirrorAt(cam.x, cam.z),
       bake: 1 - 0.85 * app.game.dark,

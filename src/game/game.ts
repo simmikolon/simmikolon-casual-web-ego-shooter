@@ -24,7 +24,7 @@ import { type Lesson, LESSON_ORDER, LESSONS, LORE } from './data/lessons';
 import { type MutId, PERKS, PERK_IDS, type PerkId } from './data/perks';
 import type { Arc, Blast, Controls, Decal, Enemy, FlashLight, Pickup, PickupKind, Ring, Spatter, Tracer } from './entities';
 import { ALTAR_Y, BLOOD, BURN_TIME, CANDLE, EMBER_COLS, EYE, FLAME, FROST, GRAVITY, HEART_HEAL, INTRO_TIME, PLAYER_R, S_DOWN, S_DYING, S_FADE, S_LEAP, S_SPAWN, S_WINDUP, SOUL, SPEED, WHITE } from './common';
-import { SPRAY, spray, WATER_SLOW } from './mechanics/water';
+import { FLOOD_SLOW, Flood, SPRAY, WATER_SLOW } from './mechanics/flood';
 import { Gates } from './mechanics/gates';
 import { Doors } from './mechanics/doors';
 import { Mist } from './mechanics/mist';
@@ -101,7 +101,7 @@ const LAVA_TICK = 0.45;
 const WADE_DIP = 0.2;
 
 // ---------------------------------------------------------------- Gelände
-// (Wasser: mechanics/water.ts)
+// (Wasser und Flut: mechanics/flood.ts)
 
 /** So schnell folgt die Kamera einer Stufe hinauf bzw. hinab (Einheiten je Sekunde) – Treppen laufen sich weich */
 const EYE_UP = 4.5,
@@ -338,6 +338,8 @@ export class Game {
 
   /** wer hier herrscht, was er zaubert und wie er fällt (ai/lord.ts) */
   readonly lord: Lord;
+  /** die Flut (mechanics/flood.ts) */
+  readonly flood = new Flood(this);
 
   // Unwetter
   /** Regen, Blitze und Gewitterfront (mechanics/storm.ts) */
@@ -690,7 +692,8 @@ export class Game {
     this.torch.update(dt);
     if (A.hasMist) this.mist.update(dt);
     if (A.def.watch) this.watch.update(dt);
-    if (A.hasWater) spray(this, dt);
+    this.flood.update(dt);
+    if (A.hasWater) this.flood.spray(dt);
     this.flowT -= dt;
     if (this.flowT <= 0) {
       this.flowT = 0.15;
@@ -776,7 +779,9 @@ export class Game {
     }
     const A = this.arena;
     const terrain = A.hasHeights || A.hasWater || A.decks.length > 0;
-    const speed = SPEED * (1 + 0.12 * this.perks.swift) * (this.wet ? WATER_SLOW : 1) * (this.snow.numb > 0 ? NUMB_SLOW : 1);
+    // Wasser bremst, die Flut erst recht – im Sprung ist man darüber hinweg
+    const flooded = this.dash.t <= 0 && this.flood.deep(this.y);
+    const speed = SPEED * (1 + 0.12 * this.perks.swift) * (flooded ? FLOOD_SLOW : this.wet ? WATER_SLOW : 1) * (this.snow.numb > 0 ? NUMB_SLOW : 1);
     const wx = (fx * mz - fz * mx) * speed,
       wz = (fz * mz + fx * mx) * speed;
 
@@ -804,6 +809,8 @@ export class Game {
       this.dip = damp(this.dip, 0, 9, dt);
       this.wading(dt, Math.hypot(this.pvx, this.pvz));
     }
+    // die Flut: wer in ihr steht, den zehrt sie aus
+    this.flood.soak(dt, flooded);
 
     // Glut: begehbar, aber sie kostet Leben – der Notausgang, wenn die Stege versperrt sind.
     // Im Sprung ist man darüber hinweg.
@@ -1407,6 +1414,7 @@ export class Game {
 
   /** Was in der Arena tobt, legt sich: der Fürst ist gefallen, die Welle geschafft. Male am Boden verlöschen. */
   settleArena(): void {
+    this.flood.end();
     this.storm.end();
     this.snow.end();
     this.hell.end();
@@ -1574,6 +1582,7 @@ export class Game {
     this.shake = 2.2;
     // was gerade an einem zehrt, lässt kurz los
     this.lavaT = -1;
+    this.flood.soakT = -1;
     this.hell.blazeT = -1;
     this.hell.sear = 0;
     this.hell.ablaze = false;

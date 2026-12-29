@@ -188,7 +188,7 @@ export class Feel {
     this.dust.ground = g.parts.ground;
     this.dust.update(dt);
 
-    // der rote Rand folgt hurtFlash und hält länger. Was keine Richtung hat (Glut, Galle), färbt ihn rundum
+    // der rote Rand folgt hurtFlash und hält länger. Was keine Richtung hat (Glut, Flut, Galle), färbt ihn rundum
     this.hurt = Math.max(g.hurtFlash, this.hurt - dt * HURT_FADE, 0);
     if (this.struck) this.side[2] = 1;
     else if (g.hurtFlash > this.flash) this.side[2] = 0;

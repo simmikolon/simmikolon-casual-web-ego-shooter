@@ -1106,5 +1106,7 @@ export const T = {
   TU_TEICH: 1464, // 3 Kacheln
   TU_UFER: 1467,
   TU_LACHE: 1468, // 2 Kacheln
-  COUNT: 1470,
+  /** die Flut (mechanics/flood.ts) */
+  FLOOD: 1470,
+  COUNT: 1471,
 } as const;
