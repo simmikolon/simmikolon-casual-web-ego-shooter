@@ -17,8 +17,9 @@ npm run waffe -- szene --doppel                 # ... mit einer Pistole in jeder
 
 Daran sind frühere Fassungen gescheitert. Sie gelten für jede Waffe.
 
-**Gleiche Pixel wie der Rest.** Ein Punkt der Zeichnung ist im Spiel `KORN` = 2 Bildpunkte breit, so grob wie ein Gegner, der
-vor einem steht. Waffe, Hände, Mündungsfeuer, Rauch, Hülsen und die Patronen der Anzeige haben alle dieses Korn, und
+**Gleiche Pixel wie der Rest.** Ein Punkt der Zeichnung ist im Spiel `korn` Bildpunkte breit: im Turm zwei, so grob wie ein Gegner,
+der vor einem steht, beim Relikt der Arenen einer, so fein wie Schrift und Anzeige (es steht in [`waffensystem.md`](waffensystem.md);
+diese Anleitung gilt den Waffen des Turms). Waffe, Hände, Mündungsfeuer, Rauch und Hülsen haben alle dasselbe Korn, und
 Abstände rasten darauf ein (`grid` in `hud/hand.ts`). Fein gezeichnet wirkt eine Waffe wie ein Modell, das vor dem Spiel
 klebt – egal, wie schön sie für sich aussieht. Deshalb: eine ebene Fläche hat genau einen Ton. Keine Verläufe, keine
 Spiegelungen, keine Schrift, keine Muster unter zwei Punkten. Einzelheiten sind Linien von einem Punkt Breite (`strich`).
@@ -54,10 +55,11 @@ Werte       Flächen + Fleisch     Pixelbild          Atlas, beim ersten Mal   O
 
 | Datei in `src/art/waffen/` | Aufgabe | anfassen? |
 | --- | --- | --- |
-| `bank.ts` | der Zeichner: Flächen, Linien, Fleisch, Licht in Stufen, Schatten, Kontur; `KORN`, `zielen` | selten |
+| `bank.ts` | der Zeichner: Flächen, Linien, Fleisch, Licht in Stufen, Schatten, Kontur; `korn`, `zielen` | selten |
 | `fleisch.ts` | Hände als Abstandsfeld: Knochen, die weich ineinander übergehen | selten |
 | `hand.ts` | Skelett der Hand, Nägel, Arm, Ärmel, Armbanduhr | für andere Hände oder Handschuhe |
-| `waffe.ts` | aus Haltungen werden Bewegungen, aus Bewegungen Bilder auf Vorrat | nein |
+| `waffe.ts` | aus Haltungen werden Bewegungen, aus Bewegungen Bilder | nein |
+| `vorrat.ts`, `gehilfe.ts` | zeichnen alle Bilder, bevor man sie braucht; im feinen Korn ein Worker | **neue Waffe in `WAFFEN` eintragen** |
 | `feuer.ts` | Mündungsfeuer, Rauch, fliegende Hülse | für anderes Feuer |
 | `munition.ts` | was man aufhebt: lose Patronen, Magazin, Schachtel, die Waffe selbst, je mit Drehbildern für den Flug | **je Waffe eine Sorte** |
 | `adler.ts` | die Teile der Pistole und die Griffe der Hände | **je Waffe eine solche Datei** |
@@ -105,6 +107,10 @@ Raum der Waffe in cm: **x rechts, y oben, z zur Mündung**, Ursprung hinten auf 
 - **Gruppen**: gleiche Nummer = keine Trennlinie. Die Waffe hat Nummern unter 100, die rechte Hand 100, die linke 120.
 - **Schräge Kanten** oben an Schlitten und Lauf fangen das Licht: Sie machen aus einem Kasten Metall.
 - Zwischen Rillen mindestens 1,1 cm lassen, sonst verschmieren sie.
+
+**Ein Lauf wirkt krumm,** sobald etwas seine Kante bricht, denn von hinten sieht man ihn stark verkürzt: Kühlrippen, dicke Reife und ein Trichter an
+der Mündung werden zu Gelenken. Also ein glattes Rohr, gleich dick bis vorn, Schmuck längs statt quer, höchstens ein schmaler Reif. Ein Bündel,
+das sich dreht, bleibt immer mit einem Lauf oben stehen (`Lead.update`), sonst sieht es verbogen aus.
 
 ## 4 Die Hände
 

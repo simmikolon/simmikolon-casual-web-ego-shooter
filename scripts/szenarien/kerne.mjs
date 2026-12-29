@@ -21,7 +21,7 @@ const ZIELE = (extra = '', opt) => ['eval', trupp([['grunt', 4], ['grunt', 5.2, 
 /** der gemeinsame Teil: feuern auf feste Ziele (kalt und mit glühenden Läufen), dann spielt der Bot */
 const schuss = (k, pruef, wert) => ({
   name: 'kern: ' + k,
-  url: '?arena=gruft&bot',
+  url: '?arena=gruft&waffen=alt&bot',
   watch: W,
   steps: [
     START,
@@ -71,7 +71,7 @@ export default [
   },
   {
     name: 'kern: Frost, die Kette der Splitter',
-    url: '?arena=gruft&bot',
+    url: '?arena=gruft&waffen=alt&bot',
     watch: W,
     steps: [
       START,
@@ -113,7 +113,7 @@ export default [
   },
   {
     name: 'kern: mehr Geister als erlaubt, ohne Ziel, Ziel stirbt',
-    url: '?arena=gruft&bot',
+    url: '?arena=gruft&waffen=alt&bot',
     watch: W,
     steps: [
       START,
@@ -140,7 +140,7 @@ export default [
   },
   {
     name: 'kern: Sägeblätter an der Mauer, stumpf und zweimal am selben',
-    url: '?arena=gruft&bot',
+    url: '?arena=gruft&waffen=alt&bot',
     watch: W,
     steps: [
       START,
@@ -187,7 +187,7 @@ export default [
   },
   {
     name: 'kern: Schlünde füttern, der Fürst darin, das Ende',
-    url: '?arena=gruft&bot',
+    url: '?arena=gruft&waffen=alt&bot',
     watch: W,
     steps: [
       START,
@@ -206,7 +206,7 @@ export default [
   },
   {
     name: 'kern: läuft ab, ruht neben der Sonderwaffe, Kills laden nach',
-    url: '?arena=gruft&bot',
+    url: '?arena=gruft&waffen=alt&bot',
     watch: [...W, 'arms.kind|arm', 'arms.ammo|armAmmo'],
     steps: [
       START,

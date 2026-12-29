@@ -3,7 +3,8 @@
 // Kamera, mit echter Perspektive – jede Haltung lässt sich also aus denselben Teilen zeichnen.
 //
 // Damit das wie gezeichnete Pixelgrafik aussieht und nicht wie ein kleingerechnetes Modell:
-//   - Grobes Korn: ein Punkt der Zeichnung ist im Spiel KORN Bildpunkte breit, so grob wie ein Gegner, der vor einem steht.
+//   - Grobes Korn: ein Punkt der Zeichnung ist im Spiel `korn` Bildpunkte breit. Im Turm zwei, so grob wie ein Gegner, der vor
+//     einem steht; in der Gruft einer, so fein wie Schrift und Anzeige (hud/belt.ts stellt es ein).
 //   - Eine ebene Fläche hat genau einen Ton. Keine Verläufe, keine Spiegelungen, keine Schrift.
 //   - Einzelheiten sind gezogene Linien (strich): genau ein Punkt breit, ohne Lücken und Treppenfehler, egal wie die Waffe
 //     gerade steht. Was kleiner wäre als ein Punkt, lässt man weg.
@@ -15,11 +16,14 @@ import { EMI, Pix, type Col } from '../../gfx/pix';
 import { add, blend, cross, dot, len, mix, norm, rot, sub, times, turn, along, type M3, type Spot, type Tex, type V3 } from '../puppe';
 import type { Fleisch } from './fleisch';
 
-/** So viele Bildpunkte ist ein Punkt der Zeichnung breit */
-export const KORN = 2;
 /** Brennweite in Bildpunkten: enger als die Welt, sonst zöge der weite Winkel die Waffe zu einem Strich in die Tiefe */
 export const F = 300;
-const f0 = F / KORN;
+
+export type Korn = 1 | 2;
+/** So viele Bildpunkte ist ein Punkt der Zeichnung breit */
+export let korn: Korn = 2;
+/** Brennweite in Punkten der Zeichnung */
+let f0 = F / korn;
 
 /** Ein Ort mit Achsen: daran hängen die Teile einer Baugruppe */
 export interface Ort {
@@ -65,6 +69,8 @@ export interface TeilOpt {
   tex?: Tex;
   /** Teile einer Gruppe werfen keine Kante aufeinander */
   group?: number;
+  /** farbiger Schein (Schein.farbe) färbt es nicht */
+  kalt?: boolean;
 }
 
 interface Teil {
@@ -72,6 +78,7 @@ interface Teil {
   q: Ort;
   tex?: Tex;
   group: number;
+  kalt?: boolean;
 }
 interface Flaeche {
   k: number;
@@ -95,6 +102,8 @@ export interface Schein {
   at: V3;
   /** Reichweite (cm) */
   r: number;
+  /** eigene Farbe (Licht aus einer Kammer statt Feuer): färbt nur, wird nie so grell wie ein Schuss */
+  farbe?: Col;
 }
 
 /** Ein gezeichnetes Bild; (x, y) = seine linke obere Ecke ab der Bildmitte, alles in Punkten der Zeichnung */
@@ -105,11 +114,34 @@ export interface Bild {
 }
 
 // ---- Leinwand: ein Ausschnitt des Bildschirms, unten etwas darüber hinaus (die Waffe wippt)
-const X0 = -100,
+let X0 = -100,
   Y0 = -60,
   W = 224,
   H = 128;
-const N = W * H;
+/** (Platz auch für das feinste Korn) */
+const N = W * 2 * H * 2;
+
+/** Ab jetzt so fein */
+export function koerne(k: Korn): void {
+  if (k === korn) return;
+  korn = k;
+  f0 = F / k;
+  X0 = -200 / k;
+  Y0 = -120 / k;
+  W = 448 / k;
+  H = 256 / k;
+}
+
+/** ... und nur für dieses eine Bild. `links`: so weit links der Mitte beginnt die Leinwand (Bildpunkte), wenn etwas vom Rand hereinkommt */
+export function mitKorn<T>(k: Korn, zeichne: () => T, links = 200): T {
+  const vorher = korn;
+  koerne(k);
+  X0 = -links / k;
+  const b = zeichne();
+  X0 = -200 / k;
+  koerne(vorher);
+  return b;
+}
 const depth = new Float32Array(N),
   part = new Int16Array(N),
   lx = new Float32Array(N),
@@ -155,7 +187,7 @@ export class Bank {
 
   /** Neues Teil an einem Ort; was danach mit seiner Nummer gebaut wird, gehört dazu */
   teil(q: Ort, stoff: Stoff, opt: TeilOpt = {}): number {
-    this.teile.push({ q, stoff, tex: opt.tex, group: opt.group ?? this.teile.length + 1000 });
+    this.teile.push({ q, stoff, tex: opt.tex, kalt: opt.kalt, group: opt.group ?? this.teile.length + 1000 });
     return this.teile.length - 1;
   }
 
@@ -236,8 +268,8 @@ export class Bank {
 
   zeichne(): Bild {
     LIGHT[0] = -this.von * Math.abs(LIGHT[0]);
-    depth.fill(1e9);
-    part.fill(-1);
+    depth.fill(1e9, 0, W * H);
+    part.fill(-1, 0, W * H);
     bx0 = W;
     by0 = H;
     bx1 = by1 = -1;
@@ -519,7 +551,10 @@ export class Bank {
       if (part[i] < 0) continue;
       let c = stufe[i] < 0 ? out[i] : rampe[i][stufe[i]];
       const g = nx[i];
-      if (g > 0 && !(c & EMI)) {
+      const farbe = this.schein?.farbe;
+      if (farbe !== undefined) {
+        if (g > 0.16 && !(c & EMI) && !this.teile[part[i]].kalt) c = blend(c, farbe, g > 0.6 ? 0.46 : g > 0.34 ? 0.3 : 0.15);
+      } else if (g > 0 && !(c & EMI)) {
         if (g > 0.6) c = blend(c, 0xffe6a8, 0.62);
         else if (g > 0.36) c = blend(c, 0xffa848, 0.46);
         else if (g > 0.18) c = blend(c, 0xe0601c, 0.26);

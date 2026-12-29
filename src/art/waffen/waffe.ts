@@ -9,7 +9,7 @@
 // Gezeichnet wird jedes Bild erst, wenn man es braucht – oder auf Vorrat, eines nach dem anderen (vorrat).
 import type { Pix } from '../../gfx/pix';
 import type { V3 } from '../puppe';
-import type { Bild } from './bank';
+import { type Bild, type Korn, korn } from './bank';
 
 /** So geht es zum nächsten Wert: weich, gleichmäßig, beschleunigt (fällt), gebremst (schnellt), oder erst dort sprunghaft */
 export type Weg = 'weich' | 'gleich' | 'an' | 'ab' | 'halt';
@@ -66,7 +66,8 @@ export class Handwaffe<H extends object, Name extends string> {
   private fertig = new Map<string, Bild>();
   /** Gleiche Haltung, gleiches Bild – auch wenn sie in zwei Abläufen vorkommt */
   private zeichen = new Map<string, string>();
-  private rest: [Name, number][];
+  /** Was in diesem Korn noch zu zeichnen ist */
+  private rest: Record<Korn, [Name, number][]>;
 
   constructor(
     readonly name: string,
@@ -74,7 +75,8 @@ export class Handwaffe<H extends object, Name extends string> {
     readonly ablauf: Record<Name, Ablauf<H>>,
     private readonly zeichne: (h: H) => Bild,
   ) {
-    this.rest = (Object.keys(ablauf) as Name[]).flatMap((n) => ablauf[n].bilder.map((_, i): [Name, number] => [n, i]));
+    const alle = (Object.keys(ablauf) as Name[]).flatMap((n) => ablauf[n].bilder.map((_, i): [Name, number] => [n, i]));
+    this.rest = { 1: alle, 2: [...alle] };
   }
 
   /** Welches Bild der Ablauf zur Zeit t zeigt */
@@ -86,7 +88,7 @@ export class Handwaffe<H extends object, Name extends string> {
   }
 
   bild(n: Name, i: number): Bild {
-    const key = this.key(n, i);
+    const key = korn + this.key(n, i);
     let b = this.fertig.get(key);
     if (!b) this.fertig.set(key, (b = this.zeichne(this.stand(n, i))));
     return b;
@@ -106,15 +108,32 @@ export class Handwaffe<H extends object, Name extends string> {
   /** Dasselbe als Bild im Atlas: sein Name dort und die linke obere Ecke ab der Bildmitte */
   sprite(w: Wirt, n: Name, i: number): { name: string; x: number; y: number } | null {
     const b = this.bild(n, i);
-    const name = this.name + this.key(n, i);
+    const name = this.name + korn + this.key(n, i);
     if (!w.rects[name] && !w.addSprite(name, b.pix)) return null;
     return { name, x: b.x, y: b.y };
   }
 
+  /** Zeichnet alle Bilder und reicht jedes einmal weiter (für den Gehilfen, siehe vorrat.ts) */
+  alle(gib: (key: string, b: Bild) => void): void {
+    const da = new Set<string>();
+    for (const [n, i] of this.rest[korn]) {
+      const key = korn + this.key(n, i);
+      if (da.has(key)) continue;
+      da.add(key);
+      gib(key, this.zeichne(this.stand(n, i)));
+    }
+  }
+
+  /** ... und nimmt eines entgegen, das er gezeichnet hat */
+  nimm(key: string, b: Bild): void {
+    if (!this.fertig.has(key)) this.fertig.set(key, b);
+  }
+
   /** Zeichnet ein Bild, das noch fehlt. false: es fehlt keines mehr. */
   vorrat(): boolean {
-    const next = this.rest.shift();
+    const rest = this.rest[korn];
+    const next = rest.shift();
     if (next) this.bild(...next);
-    return this.rest.length > 0;
+    return rest.length > 0;
   }
 }

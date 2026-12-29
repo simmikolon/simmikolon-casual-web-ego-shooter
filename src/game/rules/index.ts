@@ -6,7 +6,7 @@ import { ArenaRules } from './arena';
 import type { Rules } from './rules';
 import { TowerRules } from './tower';
 
-export const rulesFor = (g: Game, def: ArenaDef): Rules => (def.tower ? new TowerRules(g, def.tower) : new ArenaRules(g));
+export const rulesFor = (g: Game, def: ArenaDef): Rules => (def.tower ? new TowerRules(g, def.tower) : new ArenaRules(g, !!def.relic));
 
 export const arenaOf = (g: Game): ArenaRules | null => (g.rules instanceof ArenaRules ? g.rules : null);
 export const towerOf = (g: Game): TowerRules | null => (g.rules instanceof TowerRules ? g.rules : null);

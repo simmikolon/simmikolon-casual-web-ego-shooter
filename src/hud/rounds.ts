@@ -2,13 +2,12 @@
 // Name – oder was gerade wichtiger ist. Dort liegt weder eine Waffe noch eine Hand, auch nicht beim Rückstoß. So sieht es für
 // jede Waffe aus (single); mit einer in jeder Hand liegen links und rechts ihre Patronen, dazwischen der Vorrat (duo).
 import type { Sorte } from '../art/waffen/munition';
-import { type Bild, KORN } from '../art/waffen/bank';
-import { towerOf } from '../game/rules';
+import type { Bild } from '../art/waffen/bank';
 import { BRASS } from '../game/weapons/ammo';
 import type { Weapon } from '../game/weapons/belt';
 import type { RGB } from '../gfx/renderer';
 import type { Frame, Shift } from './face';
-import { HOT, nose, sprite } from './hand';
+import { HOT, icon, nose, sprite } from './hand';
 import { DIM, INK, LAV, OFF, WHITE } from './kit';
 
 /** Wie die Patronen einer Waffe aussehen, voll und leer, wie breit jede steht – und in wie vielen Reihen (sonst eine) */
@@ -33,6 +32,15 @@ export interface State {
 const blinks = (f: Frame): boolean => (Math.floor(f.ui.clock * 6) & 1) === 1;
 export const topOf = ({ H, ui }: Frame): number => H - 24 - nose(ui);
 
+/** Ein Vorrat, der nie ausgeht */
+const ENDLESS = ['.www...www.', 'w...w.w...w', 'w....w....w', 'w...w.w...w', '.www...www.'];
+export function endless(f: Frame, x: number, y: number, col: RGB, size = 1): void {
+  const s = sprite(f.r, 'endlos', () => icon(ENDLESS, { w: '#ffffff' }));
+  if (!s) return;
+  f.r.hud.sprite2d(s.name, x + 1, y + 1, size, INK);
+  f.r.hud.sprite2d(s.name, x, y, size, col);
+}
+
 /** Die Patronen, von x aus nach rechts (dir 1) oder links (−1): die letzte ist die, die zuerst fehlt */
 export function rounds(f: Frame, name: string, { mag, step, rows = 1, art }: Look, s: State, x: number, dir: 1 | -1 = 1): void {
   const { hud } = f.r;
@@ -47,8 +55,8 @@ export function rounds(f: Frame, name: string, { mag, step, rows = 1, art }: Loo
     const col = Math.floor(i / rows) * step;
     const at = dir > 0 ? x + col : x - col - (step - 2);
     const y = top + (i % rows) * 8;
-    hud.sprite2d(p.name, at + 1, y + 1, KORN, INK);
-    hud.sprite2d(p.name, at, y + jump, KORN, full && s.loading ? [0.75, 0.75, 0.75] : WHITE, full && s.low && blinks(f) ? 0.4 : 0);
+    hud.sprite2d(p.name, at + 1, y + 1, 2, INK);
+    hud.sprite2d(p.name, at, y + jump, 2, full && s.loading ? [0.75, 0.75, 0.75] : WHITE, full && s.low && blinks(f) ? 0.4 : 0);
   }
 }
 
@@ -56,7 +64,8 @@ export function rounds(f: Frame, name: string, { mag, step, rows = 1, art }: Loo
 export function stock(f: Frame, sort: Sorte, rest: number, few: number, x: number, center = false): void {
   const { hud } = f.r;
   const top = topOf(f);
-  const { got } = towerOf(f.g)!.ammo;
+  if (rest === Infinity) return endless(f, center ? x - 6 : x, top + 4, LAV);
+  const { got } = f.g.rules.arsenal!.ammo;
   const t = got.sort === sort ? got.t : 9;
   const fresh = Math.max(0, 1 - t / 0.5);
   hud.text('' + rest, x, top, 2, rest === 0 ? (blinks(f) ? HOT : OFF) : fresh > 0 ? BRASS : rest <= few ? [1, 0.62, 0.3] : LAV, center ? 0.5 : 0, fresh * 0.8);
@@ -67,7 +76,7 @@ export function stock(f: Frame, sort: Sorte, rest: number, few: number, x: numbe
 export function say(f: Frame, w: Weapon, s: State, last: string, x: number, y: number, name: string | null): boolean {
   const { r, g, ui } = f;
   const blink = blinks(f);
-  const { ammo } = towerOf(g)!;
+  const { ammo } = g.rules.arsenal!;
   const line = (text: string, col: RGB, glow = 0): true => {
     r.hud.text(text, x, y, 1, col, 0.5, glow);
     return true;

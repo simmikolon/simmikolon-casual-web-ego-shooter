@@ -1,12 +1,12 @@
 // Der Zoo (?zoo, ?zoo=neu, …): stellt Monster und Beute für Sichtprüfungen vor den Spieler.
 import { IDLE } from '../app/controls';
-import { CORE_KINDS, WEAPON_KINDS } from '../game/data/arms';
+import { CORE_KINDS, relicOnly, WEAPON_KINDS } from '../game/data/arms';
 import { figureOf } from '../game/draw/bande';
 import type { MoveName } from '../art/figur';
 import type { Game } from '../game/game';
 import { METEOR_R } from '../game/mechanics/hell';
 import { params } from '../params';
-import { armTest, testBrood, testCore, testWave } from './switches';
+import { armTest, coreFor, testBrood, testWave } from './switches';
 
 /** Wer im Zoo was vorführt */
 const STAGE: Record<string, { type: 'thug' | 'gunner' | 'merc' | 'trooper' | 'heavy' | 'grunt' | 'brute' | 'maw' | 'spitter' | 'bloater' | 'skull' | 'leaper' | 'imp' | 'pyro' | 'bat' | 'revenant' | 'flayer' | 'ringer' | 'banshee' | 'basilisk' | 'alb' | 'wraith' | 'toad' | 'lord' | 'marauder' | 'familiar' | 'rattler'; back: MoveName[]; front: MoveName[] }> = {
@@ -84,7 +84,7 @@ export function fillZoo(g: Game): void {
     g.drop('ward', s.x - 2, s.z - 1.5);
     g.drop('life', s.x, s.z - 1.5);
     g.drop('frost', s.x + 2, s.z - 1.5);
-    CORE_KINDS.forEach((k, i) => g.drop('core', s.x - 2.8 + i * 0.8, s.z - 2.4, k));
+    CORE_KINDS.filter((k) => !relicOnly(k) || g.rules.relic).forEach((k, i) => g.drop('core', s.x - 2.8 + i * 0.8, s.z - 2.4, k));
   }
   // ?zoo=lord: dazu der Fürst, ein Stück dahinter; ?zoo=male: jedes Monster trägt ein anderes Mal
   if (params.get('zoo') === 'lord') g.lord.appear();
@@ -167,7 +167,8 @@ export function fillZoo(g: Game): void {
   }
   testBrood(g);
   testWave(g);
-  if (testCore) g.giveCore(testCore);
+  const core = coreFor(g);
+  if (core) g.giveCore(core);
   armTest(g, true);
   // der Zoo steht still: die Waffe ist gleich oben
   if (g.arms.kind) g.arms.up = 1;

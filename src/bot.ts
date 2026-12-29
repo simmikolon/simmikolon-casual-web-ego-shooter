@@ -444,7 +444,7 @@ export class Bot {
     }
     // solange niemand da ist, kümmert er sich um seine Waffen
     const care = aim ? null : g.rules.care;
-    const calm = { alt: alt || care === 'reload', dash, ...(typeof care === 'number' && care > 0 ? { slot: care } : null) };
+    const calm = { alt, dash, ...(care === 'reload' ? { load: true } : typeof care === 'number' && care > 0 ? { slot: care } : null) };
     // (auf der Suche im Turm blickt er dorthin, wohin er geht)
     if (!aim && hunt) {
       const d = angDiff(Math.atan2(this.dir.z, this.dir.x), g.yaw);
@@ -518,8 +518,10 @@ export class Bot {
     return this.dash(g, this.safe(g, { mx: 0, mz: Math.abs(diff) < 1.2 ? 1 : 0.3, turn: clamp(diff, -6 * dt, 6 * dt), fire: false, alt: false, dash: g.dash.charges > 0 && Math.abs(diff) < 0.4 }));
   }
 
-  /** Der Bot nimmt irgendeinen der angebotenen Segen. */
+  /** Der Bot nimmt irgendeinen der angebotenen Segen, Pakte und Kerne. */
   pick(g: Game): void {
+    const { relic } = g.rules;
+    if (relic?.offer) relic.choose(Math.floor(Math.random() * (relic.offer.length + (g.core ? 1 : 0))));
     if (g.pact.offer) g.pact.sign(g.pact.offer[Math.floor(Math.random() * g.pact.offer.length)]);
     if (g.choice) g.takePerk(g.choice[Math.floor(Math.random() * g.choice.length)]);
   }

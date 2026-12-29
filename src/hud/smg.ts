@@ -1,13 +1,12 @@
 // Die Maschinenpistole im Bild, oder beide: Hände, das Flackern vor der Mündung – und unten in der Mitte ihr Magazin, zweireihig wie
 // in echt. Gezeichnet ist sie in art/waffen/wespe*.ts, was sie tut, steht in game/weapons/smg.ts; was allen gemeinsam ist, in hand.ts.
-import { towerOf } from '../game/rules';
 import type { Piece } from '../game/weapons/piece';
 import { SMG } from '../game/weapons/smg';
-import { type Bild, KORN } from '../art/waffen/bank';
+import { type Bild, korn } from '../art/waffen/bank';
 import { SCHUESSE, type Zug } from '../art/waffen/wespe-ablauf';
 import { griffVon } from '../art/waffen/wespe-doppel';
 import type { Frame } from './face';
-import { flash, grid, hang, icon, lit, smokes } from './hand';
+import { flash, grid, hang, icon, lit, place, smokes } from './hand';
 import { WHITE } from './kit';
 import { duo, type Look, single, type State, topOf } from './rounds';
 
@@ -17,7 +16,7 @@ const round = (full: boolean): Bild => icon(ROUND, full ? { o: '#e08a4c', B: '#f
 const LOOK: Look = { mag: SMG.mag, step: 4, wide: (SMG.mag / 2) * 4 - 2, rows: 2, art: round };
 
 export function drawSmg(f: Frame): void {
-  const { guns } = towerOf(f.g)!.smg;
+  const { guns } = f.g.rules.arsenal!.smg;
   // (die rechte liegt vorn – es sei denn, die linke holt zum Schlag aus)
   const front = guns.length > 1 && guns[1].clip === 'hieb' ? 1 : 0;
   guns.forEach((p, i) => i !== front && drawOne(f, p));
@@ -26,25 +25,25 @@ export function drawSmg(f: Frame): void {
 
 function drawOne(f: Frame, p: Piece<Zug>): void {
   const { r, g } = f;
-  const { smg: w } = towerOf(g)!;
+  const { smg: w } = g.rules.arsenal!;
   const { art, muendung, muendungIm } = griffVon(p.side, w.both);
   const { x, y } = hang(f, p.side);
   const n = art.nummer(p.clip, p.t);
-  const s = art.sprite(r, p.clip, n);
+  const s = art.sprite(place(r), p.clip, n);
   if (!s) return;
   const fires = SCHUESSE.includes(p.clip);
   // im Dauerfeuer steigt sie langsam hoch und zittert
   const up = y - (fires ? grid(w.heat * 5 + (p.ammo % 3) * w.heat) : 0);
   const [mx, my] = (fires ? muendungIm(p.clip, n) : muendung).map(grid);
   if (fires) flash(f, p.t, w.shots, x + mx, up + my, 16);
-  r.hands.sprite2d(s.name, x + s.x * KORN, up + s.y * KORN, KORN, WHITE, 0, 1, lit);
+  r.hands.sprite2d(s.name, x + s.x * korn, up + s.y * korn, korn, WHITE, 0, 1, lit);
   if (g.dead || w.shots === 0 || (!fires && p.clip !== 'ruhe')) return;
   smokes(f, p.since, x + mx, up + my, p.side, 0.8);
 }
 
 /** Liefert, wo darüber Platz für die anderen Waffen ist (null: dort steht gerade Wichtigeres) */
 export function drawSmgAmmo(f: Frame): { x: number; y: number } | null {
-  const { smg: w } = towerOf(f.g)!;
+  const { smg: w } = f.g.rules.arsenal!;
   const { guns, right, left } = w;
   const of = (p: Piece<Zug>): State => ({
     // (beim Laden rutschen sie eine nach der anderen nach)

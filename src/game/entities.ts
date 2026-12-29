@@ -235,7 +235,7 @@ export interface Hook {
  * Beute: Herz, Overdrive und Munitionskern – dazu die Kraftgaben Schutzsiegel (`ward`) und
  * Raureif (`frost`), das Lebenslicht (`life`) und der Segen, der über dem Altar wartet (`boon`).
  */
-export type PickupKind = 'heart' | 'over' | 'core' | 'ward' | 'frost' | 'life' | 'boon' | 'arm';
+export type PickupKind = 'heart' | 'over' | 'core' | 'ward' | 'frost' | 'life' | 'boon' | 'arm' | 'vial';
 export interface Pickup {
   x: number;
   y: number;
@@ -244,6 +244,8 @@ export interface Pickup {
   core: CoreKind;
   /** bei `arm`: welche Sonderwaffe hier liegt */
   arm?: WeaponKind;
+  /** bei `vial`: so viele Magazine für das Relikt */
+  mags?: number;
   /** Alter (für die Animation) */
   t: number;
   /** Restlebenszeit */
@@ -278,6 +280,8 @@ export interface Tracer {
   col: RGB;
   /** halbe Breite */
   w: number;
+  /** eine Kugel, die ein leuchtendes Band zieht: kurz (1) oder lang, dann steht es noch in der Luft (2) */
+  band?: 1 | 2;
 }
 export interface Blast {
   x: number;
@@ -390,9 +394,15 @@ export interface Blade {
   /** so viele Schnitte hält es noch aus */
   cuts: number;
   dmg: number;
+  /** so viel heilt es den Spieler, wenn unter ihm einer fällt */
+  heal: number;
   /** wen es wann zuletzt getroffen hat */
   hits: Map<Enemy, number>;
   seed: number;
+  /** Es kommt zurück (der Wolf, weapons/relic.ts): 1 noch auf dem Hinweg, 2 schon auf dem Rückweg */
+  home?: 0 | 1 | 2;
+  /** ... und seine Spur: x, y, z je Punkt, das Neueste zuerst */
+  trail?: number[];
 }
 /** Sog-Kern: ein offener Schlund */
 export interface Vortex {
@@ -437,10 +447,12 @@ export interface Controls {
   dash: boolean;
   /** Auto-Feuer: feuert von selbst, solange das Fadenkreuz auf einem Monster in Reichweite liegt */
   auto?: boolean;
-  /** Wechsel zwischen Sonderwaffe und MG bzw. Uzis, im Turm zur nächsten Waffe (einmaliger Tastendruck) */
+  /** Zur nächsten Waffe, mit dem alten Arsenal zwischen Sonderwaffe und MG bzw. Uzis (einmaliger Tastendruck) */
   swap?: boolean;
-  /** Im Turm: gleich zu dieser Waffe (1, 2 …) */
+  /** Gleich zu dieser Waffe (1, 2 …) */
   slot?: number;
+  /** Nachladen (einmaliger Tastendruck) */
+  load?: boolean;
 }
 /**
  * Mündungen im Kameraraum (x rechts, y oben, z nach vorn) – deckungsgleich mit den
@@ -468,6 +480,9 @@ export interface Missile {
   /** das Monster, in das es eingeschlagen ist */
   hit: Enemy | null;
   seed: number;
+  /** Bolzen aus dem Relikt: sein Schaden und seine Farbe (sonst die des Plasmawerfers) */
+  dmg?: number;
+  col?: RGB;
 }
 
 /** Getier, das mit dem Kampf nichts zu tun hat: ein Pinguin */

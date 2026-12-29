@@ -38,7 +38,10 @@ export function lootLights(g: Game, L: LightSet): void {
     else if (p.kind === 'frost') L.add(p.x, p.y + 0.22, p.z, 3.2, 0.5, 0.85, 1.1);
     else if (p.kind === 'life') L.add(p.x, p.y + 0.3, p.z, 3.4, 1.1, 0.7, 0.25);
     else if (p.kind === 'boon') L.add(p.x, p.y + 0.25, p.z, 3.8, SOUL[0] * 1.2, SOUL[1] * 1.2, SOUL[2] * 1.2);
-    else if (p.kind === 'arm') {
+    else if (p.kind === 'vial') {
+      const c = CORES[p.core].col;
+      L.add(p.x, p.y + 0.22, p.z, 2.4, c[0] * 0.6, c[1] * 0.6, c[2] * 0.6);
+    } else if (p.kind === 'arm') {
       const c = WEAPONS[p.arm ?? 'shotgun'].col;
       L.add(p.x, p.y + 0.3, p.z, 4.2, c[0] * 1.3, c[1] * 1.3, c[2] * 1.3);
     } else if (!p.orbit) {
@@ -82,6 +85,15 @@ export function drawLoot(g: Game, r: Renderer, cam: Camera, time: number, rx: nu
         r.add.beam(p.x, y + 0.3, p.z, p.x, y + 9, p.z, cam.x, cam.y, cam.z, 0.14, SOUL[0], SOUL[1], SOUL[2], 0.1 * k);
         r.add.beam(p.x, y + 0.3, p.z, p.x, y + 9, p.z, cam.x, cam.y, cam.z, 0.04, SOUL[0], SOUL[1], SOUL[2], 0.34 * k);
       }
+    } else if (p.kind === 'vial') {
+      // Ampullen für das Relikt, in der Farbe seines Kerns
+      const big = (p.mags ?? 1) > 2 ? 1.35 : 1.05;
+      const w = (11 / 32) * big,
+        h = (13 / 32) * big;
+      const c = CORES[p.core].col;
+      r.world.billboard(r.rects.vials, rx, rz, p.x, y, p.z, w * spin, h, WHITE);
+      r.world.billboard(r.rects.vials_glass, rx, rz, p.x, y + h / 13, p.z, w * (9 / 11) * spin, h * (11 / 13), WHITE, c, 1, 0, 0.8);
+      r.add.disc(rx, rz, p.x, y + h * 0.5, p.z, 0.36 * big, c[0], c[1], c[2], 0.2 + 0.06 * Math.sin(p.t * 5));
     } else if (p.kind === 'arm') {
       // Sonderwaffe: schwebt in ihrer Lichtsäule, von überall im Hof zu sehen
       const c = WEAPONS[p.arm ?? 'shotgun'].col;

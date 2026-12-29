@@ -27,9 +27,10 @@ gesperrt, steht statt „Spiel starten“ das Schloss.
 | `W` `A` `S` `D` | laufen |
 | Maus | zielen (nur links/rechts, wie bei Doom) |
 | Linksklick halten (oder `J`) | feuern |
-| Rechtsklick (oder Leertaste) | Entladung – ab Feuerrate x3 |
+| Rechtsklick (oder Leertaste) | Entladung – ab Feuerrate x3 (im Klosterhof ab `GLÜHEND!`) |
 | `Shift` (oder mittlere Maustaste, `L`) | Schub: ein Satz in Laufrichtung, der rammt, was im Weg steht |
-| `Tab` (oder `R`, `X`, Mausrad) | Sonderwaffe schultern bzw. wieder ziehen |
+| `Tab` (oder `R`, `X`, Mausrad) | Sonderwaffe schultern bzw. wieder ziehen (nicht im Klosterhof) |
+| `R` | im Klosterhof: nachladen |
 | `1` `2` `3` / Maus + Klick | Segen wählen |
 | `P` / `Esc` | Pause |
 | `A` `D` / `←` `→` / Klick auf `<` `>` | Arena wählen (im Titel und nach dem Tod); im Turmsturm die Etage, auf der man beginnt |
@@ -128,6 +129,9 @@ Langfinger 5, Wicht 0,2, Feuerteufel 1, Blutschwinge 0,3, Rippenmaul 3 – Gezei
 holt, wählt wie nach einem Fürsten einen von dreien. So kommt man auch
 zwischen den Blutmonden zu Segen. Jeder weitere kostet mehr, und auf den
 härteren Stufen ist die Schale von vornherein tiefer.
+
+*Der Klosterhof ist zur Probe schon anders bewaffnet, siehe [Das Relikt](#das-relikt-probe-im-klosterhof). Was hier über MG, Uzis,
+Rotglut und Sonderwaffen steht, gilt für die acht anderen Arenen.*
 
 **Die Waffe wächst mit:** Mit dem Rausch steigt nicht nur die Feuerrate.
 
@@ -394,6 +398,55 @@ diese eine Welle und steht so lange neben der Wellenanzeige. Auf Welle 12,
 | Pulverfass (ab Welle 6) | Blählinge in Dreierrotten, so dünnhäutig, dass einer alle mitreißt |
 | Kernregen (ab Welle 6) | die Brut lässt Munitionskerne fallen |
 | Gezeichnete (ab Welle 6) | jedes dritte Monster trägt ein Mal |
+
+### Das Relikt (Probe im Klosterhof)
+
+Im Klosterhof trägt man statt MG, Uzis und Sonderwaffen eine einzige, eigene Waffe, die mit einem wächst. Überzeugt das, bekommen
+es alle Arenen; Plan und Zahlen stehen in [`docs/waffensystem.md`](docs/waffensystem.md). Zum Vergleichen schalten `?waffen=neu` und
+`?waffen=alt` in jeder Arena um.
+
+- **Kills lassen sie wachsen**, von I über II nach III (nach 45 Kills, dann nach 110 weiteren). Mit jeder Stufe bekommt sie eine Mündung
+  mehr, und aus jeder fliegt etwas: zwei, dann drei Bolzen, Blitze, Blätter oder Explosionen. Den Weg dorthin zeigen die Felder über
+  der Munition und die Rosette am Ende der Waffe. Ist es so weit, glüht sie weiß, und eine Druckwelle hält die Brut auf Abstand.
+- **Zuletzt erwacht sie** (Stufe IV, nach 200 weiteren Kills, meist in Welle 6): Das Glas springt, und davor sitzt der Schädel eines Tiers.
+  Größer wird sie dabei nicht. In jedem Kern ruht ein anderes, und jedes kann etwas, das es sonst nicht gibt:
+  - `BLITZ`, der **Hirsch**: Seine Blitze bleiben gut zwei Sekunden an den Gegnern hängen, gehen mit ihnen mit und springen weiter, wenn
+    einer fällt. Dazu fliegt alle zwei Sekunden ein Kugelblitz aus dem Geweih, schwebt über den Köpfen und zuckt nach allen darunter.
+  - `SPRENG`, der **Widder**: Wo der mittlere Schuss einschlägt, rennt er geradeaus weiter und sprengt sich mit vier Tritten durch die Meute.
+  - `PLASMA`, die **Kobra**: Alle zwei Sekunden löst sich eine Schlange, sucht sich selbst vier Gegner und beißt jeden einmal.
+  - `SÄGE`, der **Wolf**: Die Blätter prallen nicht mehr ab, sondern kehren zu ihm zurück und schneiden unterwegs alle noch einmal.
+  - `BRAND`, der **Drache**: Wo seine Flamme hinging, brennt der Boden gut drei Sekunden weiter. Ihm selbst tut das nichts.
+  - `BLEI`, der **Stier**: vier Läufe, und jede vierte Kugel stößt durch die ganze Reihe und wirft zurück, wen sie trifft.
+
+  Ohne Kern ruht nichts in ihr, dann bleibt es bei Stufe III, bis man einen nimmt. Wer danach den Kern tauscht, bekommt sofort das andere Tier.
+- **Kerne formen sie um.** Nach jeder Welle kreisen zwei über dem Altar (die ersten beiden schon in Welle 1), einen darf man nehmen. Er
+  bleibt, bis man ihn tauscht; derselbe noch einmal macht ihn stärker. Wer keinen will, bekommt volle Magazine.
+- **Segen bauen sie aus.** Bei jeder zweiten Wahl ist einer eigens für sie dabei: zuerst der `ZWILLING`, sobald sie auf Stufe II ist, dann
+  der, der ihren Kern vollendet. Der Zwilling legt eine zweite in die linke Hand, für den Rest der Partie; nur Plasma fügt beide zu einer
+  zusammen. Kein Segen steht zweimal hintereinander zur Wahl. Ist sie ab Stufe III vollendet, bleiben `KERNSCHMIED` und
+  `SCHWERES KALIBER` weg; den Zwilling gibt es noch, solange man ihn nicht hat.
+- **Magazin und Vorrat** begrenzen sie. Die Ampullen im Magazin sind die Schüsse; neue lassen Gegner fallen. Das MG hat stattdessen einen Gurt
+  aus Patronen, 45 bis 130 Schuss. Ist alles leer, sammelt sie sich langsam selbst ein halbes Magazin. Solange man lädt, kühlt der Rausch
+  nicht ab.
+- **Der Rausch** (`HEISS` x2, `GLÜHEND!` x4, `ÜBERLADEN!!` x6) lässt sie schneller schießen und laden. Ab x4 ist die Entladung bereit.
+
+| Kern | Schuss | mit diesem Segen vollendet |
+| --- | --- | --- |
+| `BLITZ` | springt von Gegner zu Gegner | `LANGER ATEM`: Dauerstrahl |
+| `SPRENG` | langsam, aber jeder Schuss explodiert | `SCHWERES KALIBER`: Mörser |
+| `PLASMA` | Dauerfeuer, das Schilde bricht | `ZWILLING`: Doppelplasma, aus zwei Waffen wird eine schnelle |
+| `SÄGE` | Blätter, die alles durchschlagen und abprallen | `BLUTDURST`: Blutsäge, die heilt |
+| `BRAND` | Feuerstoß auf kurze Entfernung | `GLUTSPRUNG`: Flammenwerfer |
+| `BLEI` | ein MG: schnell, genau, weit. Leuchtspuren, Querschläger und Hülsen; auf Stufe II zwei Läufe, auf III drei, die sich drehen und dafür erst hochfahren | `SCHWERES KALIBER`: Sense, deren Kugeln durch die ganze Reihe gehen |
+
+Beim ersten Altar einer Partie liegt `BLEI` immer unter den beiden Kernen.
+
+**Beim Schub nach vorn** schießt der linke Unterarm quer ins Bild, die Faust geballt; die Waffe weicht zur Seite, und bei jedem Aufprall
+ruckt er. Seine Schiene ist aus dem Stoff der Waffe: Glas mit Licht darin, von Rippen gehalten, die in Dornen auslaufen. Was man an Segen
+hat, sieht man ihm an: `RAMMBOCK` gibt ihm Hörner und längere Dornen, `GLUTSPRUNG` lässt ihn brennen, und solange ein `SCHUTZSIEGEL` hält,
+stößt er es als Fensterrose aus Licht vor sich her.
+
+Die Wellen sind dieselben wie mit dem alten Arsenal, und das Relikt ist darauf abgestimmt. Ohne Kern fällt darum kein Ghul mit einem Schuss.
 
 ### Wellen, Druck und Fährte
 
@@ -1986,6 +2039,7 @@ npm run build    # Typprüfung + Produktions-Build nach dist/
 npm run preview  # Build lokal ansehen
 npm run smoke    # Rauchtest: alle Arenen im Zeitraffer und im Bild, gegen eine Grundlinie
 npm run balance  # Balance: der Autopilot spielt in jeder Arena viele Partien im Zeitraffer
+npm run kampfzeit # Stärke der Waffe im Klosterhof: Zeit je Welle, Schaden und Schuss je Sekunde, Dauer der Fürstenkämpfe
 npm run figur    # Werkstatt für gezeichnete Gegner: anlegen, ansehen, filmen, prüfen (docs/gegner-bauen.md)
 npm run waffe    # Werkstatt für Waffen in der Hand: ansehen, filmen (docs/waffen-bauen.md)
 ```
@@ -2000,6 +2054,8 @@ Ob eine Änderung am Spiel gut ist, sagt der Rauchtest nicht – nach fast jeder
 woran er Leben verliert. `npm run balance -- beinhaus --n=100 --gegen=<commit>` spielt 100 Partien auf dem
 Arbeitsstand und auf dem alten und nennt den Unterschied samt Unsicherheit. Weitere Schalter (starker Schütze,
 nur ein Kern …) stehen im Kopf von `scripts/balance.mjs`. Rund 100 Partien dauern auf vier Kernen knapp zwei Minuten.
+Wie stark die Waffe selbst ist, sagt `npm run kampfzeit`: das Relikt gegen das alte Arsenal, oder mit `-- blast:3 blast:4` ein Kern auf
+festgehaltener Stufe.
 
 Deploy auf Vercel: Repo importieren, fertig – `vercel.json` setzt Vite als
 Framework und `dist` als Ausgabeordner.
@@ -2023,10 +2079,11 @@ selbst: die Arenen Seelenschale, Rufserie und Vorzeichen, der Turm Alarm, Schlö
 Wohin mit etwas Neuem:
 
 - **Beute des Turms**: eine zweite Klasse neben `rules/loot.ts`; `TowerRules.reward()` ruft dann sie statt `loot.falls()`.
-- **Waffen des Turms**: eigene Klassen in `weapons/` wie `pistol.ts`; `TowerRules.wield()` führt sie statt des Arsenals der
-  Gruft (`Game.arsenal()`), und `hud/tower.ts` zeigt sie unter `weapon` und `arsenal` (`hud/belt.ts`) statt `hud/arsenal.ts`.
+- **Waffen**: eigene Klassen in `weapons/` wie `pistol.ts`, zusammengefasst in `weapons/arsenal.ts`. Nur der Turm hat eines
+  (`game.rules.arsenal`, sonst `null`); die Anzeige dazu ist `hud/belt.ts`. Im Klosterhof trägt man das Relikt (`game.rules.relic`,
+  `weapons/relic.ts`, `hud/relic.ts`), in den übrigen Arenen noch das alte Arsenal (`Game.arsenal()`, `hud/arsenal.ts`).
 - **Klänge des Turms**: eine Datei je Sache in `klang/`; gespielt werden sie mit `sfx.play(klang)`, ohne `audio.ts` anzufassen.
-- **Ohne die Gruft**: Rausch, Kerne und Entladung hängen an `Rules.crypt`; im Turm ist es `false`.
+- **Ohne die Gruft**: Rausch und Entladung hängen an `Rules.rage`, Kerne an `Rules.cores`; im Turm sind beide `false`.
 - **Etwas, das beide Spiele verschieden machen**, bekommt einen Namen in `Rules` bzw. `Face` und dort eine Vorgabe.
 
 Faustregel für die Größe: Neues kommt in eigene Dateien, und wächst eine über rund 1000 Zeilen, wird sie geteilt, bevor
@@ -2196,7 +2253,7 @@ src/
                    Anzeigen, Radar); arsenal.ts (Waffen in der Hand, Feuerrate, Entladung, Sonderwaffe, Kern);
                    dash.ts (der Schub: Leiste mit den Ladungen, Zähler am Fadenkreuz, Tempolinien);
                    notes.ts (was das Spiel sagt: Bühne, Zuruf, Ticker, Karte), lettering.ts (der Auftritt eines Titels);
-                   belt.ts (die Waffen des Turms), darunter pistol.ts, shotgun.ts und smg.ts (je eine), hand.ts (was alle gemeinsam
+                   relic.ts (das Relikt des Klosterhofs und seine Karten am Altar), schubarm.ts (der Arm beim Schub nach vorn), belt.ts (die Waffen des Turms), darunter pistol.ts, shotgun.ts und smg.ts (je eine), hand.ts (was alle gemeinsam
                    haben: Feuer, Rauch, Hülsen), rounds.ts (Patronen und Vorrat); kit.ts (Farben, Kästen, Zeilen, Schriftzug)
   input.ts         Tastatur, Maus, Touch, Gamepad
   touchpad.ts      Touch-Steuerung für Mobilgeräte (Stick, Zielfläche, Knöpfe)
@@ -2206,7 +2263,7 @@ src/
                    wiedergaenger.ts, schinder.ts, gloeckner.ts, klageweib.ts, basilisk.ts, alb.ts, schemen.ts (samt Spieluhr), unke.ts, fuerst.ts,
                    marodeur.ts (Pfanne, Muskete, jeder Handgriff beim Laden, die Flasche), flaschenteufel.ts, gerippe.ts,
                    schub.ts (Rammstoß, Einschlag, wieder geladen), gnade.ts (einer taumelt, einen zerreißt es), herz.ts (der eigene Herzschlag),
-                   blut.ts (reißen, klatschen, tropfen)
+                   blut.ts (reißen, klatschen, tropfen), kern.ts (was der Kern zum Schuss dazugibt)
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu die Modelle
                    der Uzis und der Sonderwaffen und Rahmen und Glas des Helm-Visiers;
                    kloster.ts: die Kulisse des Klosterhofs (Fenster, Türme, Standbilder, Bäume, Gräber, Leuchter, Raben)
@@ -2235,7 +2292,9 @@ src/
                    vorlage.ts: die Vorlage für neue Figuren (nicht im Spiel)
     waffen/        was der Spieler im Turm in Händen hält: bank.ts (Zeichner), fleisch.ts und hand.ts (Hände), waffe.ts
                    (Bewegungen), feuer.ts (Mündungsfeuer, Rauch, Hülse), adler.ts und adler-ablauf.ts (die Pistole),
-                   adler-doppel.ts und wespe-doppel.ts (mit einer in jeder Hand; was sie teilen: doppel.ts), munition.ts (was man aufhebt)
+                   adler-doppel.ts und wespe-doppel.ts (mit einer in jeder Hand; was sie teilen: doppel.ts), munition.ts (was man aufhebt);
+                   und im Klosterhof: relikt.ts (das Relikt, in Lagen), relikt-teile.ts, relikt-koepfe.ts, relikt-erweckt.ts (Stufe IV), relikt-vorrat.ts;
+                   schubarm.ts (der Arm, mit dem man rammt)
     tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (abtei.ts: der Klosterhof; krypta.ts und koenige.ts: die Glutkrypta; beinhaus.ts und ossuar.ts: das Beinhaus; turm.ts, verwaltung.ts, forum.ts, erdgeschoss.ts: der Büroturm),
                    Geteiltes in common.ts, die Kachelnummern in ids.ts
   gfx/             Renderer, Shader, Atlas; stains.ts (bringt, was an den Flächen klebt, zur Grafikkarte)
@@ -2268,7 +2327,8 @@ src/
                    als game.gun, game.arms …): gun.ts (MG und Uzis: Abzug, Schuss, Auto-Feuer),
                    arms.ts (Sonderwaffen: Auslegen, Aufnehmen, Flinte, Kettensäge), missiles.ts
                    (Granaten, Plasmabolzen, Raketen), discharge.ts (Entladung und Schockwelle);
-                   im Turm pistol.ts, shotgun.ts und smg.ts (je eine Waffe), piece.ts (eine in einer Hand, wenn es zwei gibt), belt.ts (welche in der Hand liegt, Wechsel), blow.ts
+                   im Klosterhof relic.ts (das Relikt: Stufen, Kerne, Magazin, Schuss), lead.ts (sein MG: Leuchtspuren, Hülsen), dazu auf Stufe IV orbs.ts und bonds.ts (Kugelblitz, stehende Blitze), rams.ts (Widder), serpents.ts (Schlangen), pyres.ts (Feuer am Boden);
+                   im Turm arsenal.ts (alles zusammen), shot.ts (ein Schuss: Kern und Kernkraft, die alle seine Kugeln teilen), pistol.ts, shotgun.ts und smg.ts (je eine Waffe), piece.ts (eine in einer Hand, wenn es zwei gibt), belt.ts (welche in der Hand liegt, Wechsel), blow.ts
                    (Zuschlagen), ammo.ts (Vorrat, was Gegner fallen lassen, was am Boden liegt) und casings.ts (leere
                    Hülsen und Magazine, in der Luft und am Boden)
                    flare.ts (das Mündungslicht der Arenen)
@@ -2697,6 +2757,9 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
 - `&waffe=rocket` – nur noch diese Sonderwaffe (`shotgun`, `chainsaw`,
   `launcher`, `plasma`, `rocket`); mit `?bot` und `?zoo` ist sie gleich in der
   Hand. `&waffe=aus`: es kommen keine Sonderwaffen
+- `?waffen=neu` – in jeder Arena [das Relikt](#das-relikt-probe-im-klosterhof), `?waffen=alt` in keiner; ohne den Schalter hat es nur der
+  Klosterhof. Ausprobieren lässt es sich auch ohne Bot: `&wuchs=4` (so weit gewachsen, bis 4), `&kern=arc` (`arc`, `blast`, `plasma`, `saw`, `lead`,
+  `burn`) und `&perk=twin,calm`. `&waffe=` gilt nur mit dem alten Arsenal
 - `?zoo` – stellt alle Monster und jede Beute nebeneinander auf (`?zoo=neu`: Häscher, Schemen,
   Unke, Glöckner, der Marodeur mit seinen beiden Flaschenteufeln und der Langfinger; `?zoo=grauen`: Wiedergänger – einer
   davon als Haufen Gebein –, Alb (enttarnt), Basilisk, Klageweib und Schinder; `?zoo=wichte`: ein

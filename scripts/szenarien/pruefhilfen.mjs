@@ -34,15 +34,15 @@ export default [
   fall('?arena=gruft&zoo&perk=vamp', '!g.perks.vamp'),
   fall('?arena=gruft&bot&kern=saw', "g.onlyCore === 'saw' && g.core === 'saw'", '[g.core, g.coreT]'),
   fall('?arena=gruft&zoo&kern=blast', "g.onlyCore === 'blast' && g.core === 'blast'", '[g.core, g.coreT]'),
-  fall('?arena=gruft&bot&kern=quatsch&waffe=quatsch', '!g.onlyCore && g.arms.kind === null && g.arms.only === null'),
-  fall('?arena=gruft&bot&waffe=plasma', "g.arms.kind === 'plasma' && g.arms.only === 'plasma'"),
-  fall('?arena=gruft&zoo=leer&waffe=chainsaw', "g.arms.kind === 'chainsaw' && g.arms.up === 1"),
-  fall('?arena=gruft&bot&waffe=aus&t=3', 'g.arms.none && g.arms.kind === null'),
+  fall('?arena=gruft&waffen=alt&bot&kern=quatsch&waffe=quatsch', '!g.onlyCore && g.arms.kind === null && g.arms.only === null'),
+  fall('?arena=gruft&waffen=alt&bot&waffe=plasma', "g.arms.kind === 'plasma' && g.arms.only === 'plasma'"),
+  fall('?arena=gruft&waffen=alt&zoo=leer&waffe=chainsaw', "g.arms.kind === 'chainsaw' && g.arms.up === 1"),
+  fall('?arena=gruft&waffen=alt&bot&waffe=aus&t=3', 'g.arms.none && g.arms.kind === null'),
 
   // ... und was kommen darf, gilt schon beim Vorspulen
-  fall('?arena=gruft&bot&t=60&kern=arc&waffe=rocket&nur=imp', "Object.keys(g.coreLog).join() === 'arc' && Object.keys(g.arms.log).join() === 'rocket' && Object.keys(g.brood.spawnLog).join() === 'imp'", '[JSON.stringify(g.coreLog), JSON.stringify(g.arms.log), JSON.stringify(g.brood.spawnLog)]'),
+  fall('?arena=gruft&waffen=alt&bot&t=60&kern=arc&waffe=rocket&nur=imp', "Object.keys(g.coreLog).join() === 'arc' && Object.keys(g.arms.log).join() === 'rocket' && Object.keys(g.brood.spawnLog).join() === 'imp'", '[JSON.stringify(g.coreLog), JSON.stringify(g.arms.log), JSON.stringify(g.brood.spawnLog)]'),
   // (in einer Schwarm-Welle kommen immer Schädel, darum andere Arten)
-  fall('?arena=gruft&bot&t=60&ohne=imp,leaper&waffe=aus', 'g.kills > 0 && !g.brood.spawnLog.imp && !g.brood.spawnLog.leaper && Object.keys(g.arms.log).length === 0', 'JSON.stringify(g.brood.spawnLog)'),
+  fall('?arena=gruft&waffen=alt&bot&t=60&ohne=imp,leaper&waffe=aus', 'g.kills > 0 && !g.brood.spawnLog.imp && !g.brood.spawnLog.leaper && Object.keys(g.arms.log).length === 0', 'JSON.stringify(g.brood.spawnLog)'),
 
   // ---- Brut und Welle
   fall('?arena=gruft&bot&nur=toad&t=2', "g.director.only === 'toad'", ARTEN, [['update', 600, 200], ist("g.enemies.some((e) => e.type === 'toad')", ARTEN)]),

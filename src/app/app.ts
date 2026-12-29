@@ -145,6 +145,7 @@ export class App {
   load(i: number): void {
     this.enter(ARENAS[i]);
     testOmen(this.game);
+    testArms(this.game);
     this.played = this.dsel;
     this.shown = i;
   }

@@ -1,29 +1,55 @@
 // Testschalter in der Adresse (README, „Hilfen zum Testen“): was ?bot, ?zoo und ?sim einer Partie mitgeben.
 import type { Bot } from '../bot';
 import { IDLE } from '../app/controls';
-import { CORES, WEAPONS, type CoreKind, type WeaponKind } from '../game/data/arms';
+import { CORES, relicOnly, WEAPONS, type CoreKind, type WeaponKind } from '../game/data/arms';
 import { ENEMIES, MARKS, SQUADS, type EType, type Mark } from '../game/data/enemies';
 import { MUTATORS, PERKS, type MutId, type PerkId } from '../game/data/perks';
 import { PACTS, type PactId } from '../game/data/pacts';
 import { DIFFICULTIES, inArena } from '../game/difficulty';
 import type { Game } from '../game/game';
+import { ARENAS } from '../game/arenas';
 import { arenaOf, towerOf } from '../game/rules';
+import { RELIC_CORES } from '../game/weapons/relic';
 import { params } from '../params';
 
+// ?waffen=neu: in jeder Arena trägt man das Relikt, ?waffen=alt: in keiner – zum Vergleichen, solange beide nebeneinander
+// bestehen (docs/waffensystem.md)
+const waffen = params.get('waffen');
+if (waffen === 'neu' || waffen === 'alt') for (const d of ARENAS) d.relic = waffen === 'neu';
+
 /** Zum Testen: ?perk=vamp,ward gibt der Partie diese Segen gleich mit. */
+const given = new WeakSet<Game>();
 export const testPerks = (g: Game): void => {
+  if (given.has(g)) return;
+  given.add(g);
   for (const id of (params.get('perk') ?? '').split(',')) if (id in PERKS) g.takePerk(id as PerkId);
 };
-/** Zum Ausprobieren, auch ohne ?bot: im Turm hat man von Anfang an in jeder Hand eine Pistole (?doppel), die Flinte (?flinte) oder die Maschinenpistole (?mp, ?mp=2: in jeder Hand eine). */
+/**
+ * Zum Ausprobieren, auch ohne ?bot. Im Turm hat man von Anfang an in jeder Hand eine Pistole (?doppel), die Flinte (?flinte) oder
+ * die Maschinenpistole (?mp, ?mp=2: in jeder Hand eine). In den Arenen ist das Relikt schon gewachsen (?wuchs=4: mit
+ * einem Kern erwacht es), ein Kern steckt darin (?kern=arc), und mit ?perk=twin,calm kommen Segen dazu.
+ */
 export const testArms = (g: Game): void => {
-  const T = towerOf(g);
-  if (params.has('doppel')) T?.pistol.pair(true);
-  if (params.has('flinte')) T?.arm('kaliber12');
-  if (params.has('mp')) T?.arm('neun');
-  if (params.get('mp') === '2') T?.arm('neun');
+  const A = g.rules.arsenal;
+  if (params.has('doppel')) A?.pistol.pair(true);
+  if (params.has('flinte')) A?.arm('kaliber12');
+  if (params.has('mp')) A?.arm('neun');
+  if (params.get('mp') === '2') A?.arm('neun');
+  const { relic } = g.rules;
+  if (!relic) return;
+  testPerks(g);
+  if (params.has('wuchs')) relic.growTo(Number(params.get('wuchs')) || 3);
+  const core = coreFor(g);
+  if (core) {
+    g.giveCore(core);
+    // (&kern allein legt ihn nur hinein – am Altar kommen trotzdem alle)
+    g.onlyCore = null;
+  }
 };
 /** Zum Testen: ?kern=saw – es gibt nur noch diesen Kern (null: alle im Wechsel). */
-export const testCore = ((k) => (k in CORES ? (k as CoreKind) : null))(params.get('kern') ?? '');
+const testCore = ((k) => (k in CORES ? (k as CoreKind) : null))(params.get('kern') ?? '');
+/** ... sofern er in das passt, was man in dieser Partie trägt */
+export const coreFor = (g: Game): CoreKind | null => (testCore && (g.rules.relic ? RELIC_CORES.some((k) => k === testCore) : !relicOnly(testCore)) ? testCore : null);
 // ?waffe=rocket: diese Sonderwaffe liegt gleich in der Hand, und es kommt keine andere; ?waffe=aus: gar keine
 const testArm = ((k) => (k in WEAPONS ? (k as WeaponKind) : null))(params.get('waffe') ?? '');
 const noArms = params.get('waffe') === 'aus';
@@ -86,7 +112,7 @@ export const testLimits = (g: Game): void => {
   // ?grund=3: Grundschwierigkeit der Arena, statt der aus ARENA_GRADE
   if (params.has('grund')) g.diff = inArena(DIFFICULTIES.find((d) => d.id === g.diff.id)!, Number(params.get('grund')) || 0);
   testBrood(g);
-  g.onlyCore = testCore;
+  g.onlyCore = coreFor(g);
   armTest(g, false);
 };
 
@@ -123,7 +149,8 @@ export const skipAhead = (g: Game, pilot: Bot): void => {
   if (params.has('hurt')) g.hurt(20, g.x + 1, g.z);
   testWave(g);
   // ?kern=pull: dieser Kern ist geladen, und es kommt kein anderer mehr
-  if (testCore) g.giveCore(testCore);
+  const core = coreFor(g);
+  if (core) g.giveCore(core);
   armTest(g, true);
   testWin(g);
   // ?segen: zeigt die Segenswahl, ohne dass der Bot sie gleich trifft

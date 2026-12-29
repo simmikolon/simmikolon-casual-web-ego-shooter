@@ -25,28 +25,28 @@ const lauf = (arena, von) => ({
 });
 
 export default [
-  lauf('gruft', 1),
+  lauf('gruft&waffen=alt', 1),
   lauf('krypta', 11),
   lauf('beinhaus', 5),
-  { name: 'regie: eine Welle in voller Länge', url: '?arena=gruft', watch: W, steps: [START, ['eval', zaeh], ['eval', welle(8)], ['update', 1600, 40], ['eval', zaehlung]] },
+  { name: 'regie: eine Welle in voller Länge', url: '?arena=gruft&waffen=alt', watch: W, steps: [START, ['eval', zaeh], ['eval', welle(8)], ['update', 1600, 40], ['eval', zaehlung]] },
   { name: 'regie: späte Welle, gegen den Bot', url: '?arena=stufenstadt&bot', watch: W, steps: [START, ['eval', zaeh], ['eval', welle(16)], ['update', 1500, 50], ['eval', zaehlung]] },
   {
     name: 'regie: welche Art',
-    url: '?arena=gruft',
+    url: '?arena=gruft&waffen=alt',
     watch: W,
     steps: [START, ...[1, 2, 4, 5, 6, 7, 8, 9, 10, 14, 18, 30].flatMap((w) => [['eval', `(g) => ((g.wave = ${w}), (g.enemies.length = 0))`], ['eval', arten(400)]]), ['eval', "(g, h) => { for (const t of ['alb', 'alb', 'alb', 'alb', 'basilisk', 'basilisk', 'banshee', 'banshee', 'flayer', 'flayer', 'ringer', 'ringer', 'toad', 'toad', 'toad', 'brute', 'brute', 'brute', 'brute', 'brute', 'brute', 'pyro', 'pyro', 'pyro', 'pyro', 'pyro']) h.call('brood.spawn|spawn', t, g.x + 5, g.z); return g.enemies.length; }"], ['eval', arten(400)]],
   },
   { name: 'regie: welche Art, andere Mischung', url: '?arena=klamm', watch: W, steps: [START, ...[3, 9, 18].flatMap((w) => [['eval', `(g) => ((g.wave = ${w}), (g.enemies.length = 0))`], ['eval', arten(400)]])] },
   {
     name: 'regie: jedes Vorzeichen',
-    url: '?arena=gruft',
+    url: '?arena=gruft&waffen=alt',
     watch: W,
     steps: [START, ['eval', zaeh], ['eval', '(g) => (g.wave = 10)'], ...['brittle', 'swarm', 'fever', 'powder', 'gold', 'hunt', 'dark', 'marked', 'cores'].flatMap((m) => [['eval', `(g, h) => { h.call('rules.setMutator|director.setMutator|setMutator', '${m}'); return g.mutator; }`], ['update', 120, 40]]), ['eval', arten(50)], ['eval', "(g, h) => (h.call('rules.setMutator|director.setMutator|setMutator', null), g.mutator)"], ['update', 60, 30], ['eval', "(g, h) => [...Array(40)].map(() => h.call('rules.pickMutator|director.pickMutator|pickMutator'))"]],
   },
 {
     // die Welle hält ihre Zusagen: fester Umfang, leere Arena am Ende, eine halbe Minute Pause, keine Altlast
     name: 'regie: eine Welle ist ein Level',
-    url: '?arena=gruft',
+    url: '?arena=gruft&waffen=alt',
     watch: W,
     steps: [
       START, ['eval', zaeh], ['eval', welle(5)], ['update', 5, 1],
@@ -61,7 +61,7 @@ export default [
   },
   {
     name: 'regie: am Altar gerufen',
-    url: '?arena=gruft',
+    url: '?arena=gruft&waffen=alt',
     watch: W,
     steps: [
       START, ['eval', zaeh], ['eval', welle(2)], ['update', 5, 1], ['eval', raeume("g.director.phase === 'rest'")], ['eval', weg], ['update', 330, 30],
@@ -79,7 +79,7 @@ export default [
     // je Pakt: die Last wirkt in seiner Welle und nur dort, der Lohn kommt danach
     // (der Segen, den ein schwerer Pakt bringt, ist gewürfelt: die Steinhaut senkt g.toll und zählt hier nicht mit)
     name: 'regie: Pakte, Last und Lohn',
-    url: '?arena=gruft&stufe=templer',
+    url: '?arena=gruft&waffen=alt&stufe=templer',
     watch: [...W, 'toll', 'rules.souls.now|souls', 'pact.kept', 'markChance'],
     steps: [
       START, ['eval', zaeh],
@@ -104,7 +104,7 @@ export default [
   },
   {
     name: 'regie: Rufserie',
-    url: '?arena=gruft',
+    url: '?arena=gruft&waffen=alt',
     watch: [...W, 'rules.streak|director.streak', 'greed'],
     steps: [
       START, ['eval', zaeh],
@@ -126,7 +126,7 @@ export default [
   },
   {
     name: 'regie: der Fürst beendet seine Welle',
-    url: '?arena=gruft',
+    url: '?arena=gruft&waffen=alt',
     watch: W,
     steps: [
       START, ['eval', zaeh], ['eval', welle(4)], ['update', 5, 1], ['eval', gilt("!g.boss && g.director.bossIn === 0")],
@@ -140,14 +140,14 @@ export default [
   {
     // so viele, wie die Welle hergibt – aber nie mehr zugleich, als die Arena fasst; Rotten eingerechnet
     name: 'regie: die Höchstzahl hält',
-    url: '?arena=gruft&stufe=templer',
+    url: '?arena=gruft&waffen=alt&stufe=templer',
     watch: W,
     steps: [START, ['eval', zaeh], ...[9, 14, 22].flatMap((w) => [['eval', welle(w, true)], ['eval', "(g) => { const idle = { mx: 0, mz: 0, turn: 0, fire: false, alt: false, dash: false }; let m = 0; for (let k = 0; k < 3600; k++) { g.update(1 / 60, idle); m = Math.max(m, g.director.heads); if (g.wave !== " + w + ") break; } if (m > Math.ceil(g.director.crowd)) throw new Error('zu viele: ' + m); if (m < 8) throw new Error('zu wenige: ' + m); return [m, g.director.crowd]; }"]])],
   },
   {
     // wer schnell räumt, bekommt mehr: die Welle wächst – aber höchstens um 60 %, und nicht mit wenig Leben
     name: 'regie: der Nachschub hält mit',
-    url: '?arena=gruft&stufe=templer',
+    url: '?arena=gruft&waffen=alt&stufe=templer',
     watch: [...W, 'director.total', 'director.growth'],
     steps: [
       START, ['eval', zaeh], ['eval', welle(5, true)], ['update', 2, 1], ['eval', '(g) => (g.merk = g.director.total)'],
@@ -166,7 +166,7 @@ export default [
   },
   {
     name: 'regie: Rausch hält sich ohne Gegner in Sicht',
-    url: '?arena=gruft&stufe=templer',
+    url: '?arena=gruft&waffen=alt&stufe=templer',
     watch: [...W, 'heat', 'level'],
     steps: [
       START, ['eval', ruhe], ['eval', trupp([['brute', 6, 0]])], ['eval', '(g) => ((g.heat = 0.8), (g.merk = g.heat))'], ['update', 120, 20],
@@ -181,11 +181,11 @@ export default [
   },
   {
     name: 'regie: Langfinger und Rotte warten, solange ein Fürst da ist',
-    url: '?arena=gruft',
+    url: '?arena=gruft&waffen=alt',
     watch: W,
     steps: [START, ['eval', zaeh], ['eval', '(g) => (g.wave = 7)'], ['eval', "(g, h) => (h.call('lord.appear|spawnBoss'), !!g.boss)"], ...[0, 1].flatMap((ohne) => [['eval', `(g) => { ${ohne ? 'g.boss = null; g.enemies.length = 0;' : ''} if (typeof g.thief === 'object') g.thief.due = 0.3; else g.thiefIn = 0.3; if (typeof g.squads === 'object') { g.squads.due = 0.3; g.squads.left = 2; } else { g.squadIn = 0.3; g.squadLeft = 2; } return !!g.boss; }`], ['update', 60, 10], ['eval', zaehlung]])],
   },
   { name: 'regie: abgehängt', url: '?arena=klamm', watch: W, steps: [START, ['eval', zaeh], ['eval', '(g) => (g.wave = 6)'], ['update', 400, 50], ['eval', '(g) => { for (const e of g.enemies) e.track = 3; return g.enemies.length; }'], ['update', 60, 5], ['eval', "(g) => { const A = g.arena; let b = null; for (let Z = 1.5; Z < A.h; Z++) for (let X = 1.5; X < A.w; X++) { if (A.isSolid(X, Z) || !A.reachable(X, Z)) continue; const d = Math.hypot(X - g.x, Z - g.z); if (!b || d > b[2]) b = [X, Z, d]; } g.x = b[0]; g.z = b[1]; g.y = A.groundAt(g.x, g.z); g.flowT = 0; return b.map(Math.round); }"], ['update', 900, 45], ['eval', lage()]] },
-  { name: 'regie: nur Wichte, dann nur Schwärme', url: '?arena=gruft', watch: W, steps: [START, ['eval', zaeh], ['eval', `(g) => ((g.wave = 6), (${D}.only = 'imp'))`], ['update', 300, 30], ['eval', `(g) => ((g.enemies.length = 0), (${D}.only = 'bat'))`], ['update', 300, 30], ['eval', zaehlung], ['eval', `(g) => ((g.enemies.length = 0), (${D}.only = 'skull'))`], ['update', 200, 40], ['eval', zaehlung]] },
-  { name: 'regie: Druck, Feld, Köpfe', url: '?arena=gruft', watch: W, steps: [START, ['eval', zaeh], ['eval', '(g) => (g.wave = 4)'], ...[['grunt', 40, 3], ['brute', 12, 30], ['imp', 60, 12], ['skull', 47, 25]].flatMap(([t, n, d]) => [['eval', `(g, h) => { g.enemies.length = 0; for (let i = 0; i < ${n}; i++) { const e = h.call('brood.spawn|spawn', '${t}', g.x, g.z); e.state = 6; e.x = g.x + Math.cos(i) * ${d}; e.z = g.z + Math.sin(i) * ${d}; e.hp = 1e6; } return g.enemies.length; }`], ['update', 40, 2]])] },
+  { name: 'regie: nur Wichte, dann nur Schwärme', url: '?arena=gruft&waffen=alt', watch: W, steps: [START, ['eval', zaeh], ['eval', `(g) => ((g.wave = 6), (${D}.only = 'imp'))`], ['update', 300, 30], ['eval', `(g) => ((g.enemies.length = 0), (${D}.only = 'bat'))`], ['update', 300, 30], ['eval', zaehlung], ['eval', `(g) => ((g.enemies.length = 0), (${D}.only = 'skull'))`], ['update', 200, 40], ['eval', zaehlung]] },
+  { name: 'regie: Druck, Feld, Köpfe', url: '?arena=gruft&waffen=alt', watch: W, steps: [START, ['eval', zaeh], ['eval', '(g) => (g.wave = 4)'], ...[['grunt', 40, 3], ['brute', 12, 30], ['imp', 60, 12], ['skull', 47, 25]].flatMap(([t, n, d]) => [['eval', `(g, h) => { g.enemies.length = 0; for (let i = 0; i < ${n}; i++) { const e = h.call('brood.spawn|spawn', '${t}', g.x, g.z); e.state = 6; e.x = g.x + Math.cos(i) * ${d}; e.z = g.z + Math.sin(i) * ${d}; e.hp = 1e6; } return g.enemies.length; }`], ['update', 40, 2]])] },
 ];

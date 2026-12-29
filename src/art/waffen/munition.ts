@@ -7,7 +7,7 @@
 import { hex, ramp } from '../../gfx/pix';
 import { rot, type M3, type Tex, type V3 } from '../puppe';
 import { magazin, MESSING, waffe } from './adler';
-import { Bank, hang, type Bild, type Ort, type Stoff } from './bank';
+import { Bank, hang, mitKorn, type Bild, type Ort, type Stoff } from './bank';
 import { flinte, patrone as schrot } from './keiler';
 import { magazin as stange, mp } from './wespe';
 
@@ -164,7 +164,8 @@ const fertig = new Map<string, Bild>();
 export function fund(s: Sorte, f: Fund, n: number): Bild {
   const key = s + f + n;
   let b = fertig.get(key);
-  if (!b) fertig.set(key, (b = zeichne(s, f, n)));
+  // (sie liegen in der Welt, neben den Gegnern: immer in deren grobem Korn)
+  if (!b) fertig.set(key, (b = mitKorn(2, () => zeichne(s, f, n))));
   return b;
 }
 

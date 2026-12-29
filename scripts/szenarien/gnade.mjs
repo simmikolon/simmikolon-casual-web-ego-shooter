@@ -21,7 +21,7 @@ const leben = (hp, max = 100) => tu(`g.maxHp = ${max}; g.hp = ${hp};`);
 const taumelt = (art) => ist(`${E(art)}.reel && ${E(art)}.daze > 0`);
 const taumeltNicht = (art) => ist(`!${E(art)}.reel`);
 const segen = (...ids) => tu(ids.map((id) => `g.takePerk('${id}');`).join(' '));
-const fall = (name, steps, url = '?arena=gruft&bot') => ({ name: `gnade: ${name}`, url, watch, steps: [START, ['eval', ruhe], BAHN, leben(100), ...steps] });
+const fall = (name, steps, url = '?arena=gruft&waffen=alt&bot') => ({ name: `gnade: ${name}`, url, watch, steps: [START, ['eval', ruhe], BAHN, leben(100), ...steps] });
 
 export default [
   // die Großen: immer, sobald nur noch ein Viertel da ist – gleich, der wievielte Treffer es war

@@ -6,26 +6,20 @@
 // Der Weg durch die Etage – Posten, Alarm, Schlösser, Stromausfall, Lichtschalter, Aufzug – steht in mechanics/tower.ts
 // (hier: way), die Etagen selbst in game/tower/, die Bande in ai/gang.ts.
 //
-// Das Arsenal der Gruft gibt es hier nicht (crypt): man trägt eine Pistole (weapons/pistol.ts), dazu die Flinte (weapons/shotgun.ts)
-// und die Maschinenpistole (weapons/smg.ts), Pistole und Maschinenpistole später in jeder Hand; welche in der Hand liegt, weiß der Gürtel (weapons/belt.ts), im Bild sind sie in hud/belt.ts.
-// Ihre Munition ist knapp; Gegner lassen welche fallen, der Rest kommt vom Depot und aus verschlossenen Räumen
-// (weapons/ammo.ts). Eine neue Waffe kommt unten im Konstruktor dazu, als letzte in guns: ihr Platz dort ist ihre Ziffer.
-import type { Sorte } from '../../art/waffen/munition';
+// Rausch, Kerne und Entladung gibt es hier nicht: man trägt eine Pistole, dazu Flinte und Maschinenpistole, Pistole und
+// Maschinenpistole später in jeder Hand (weapons/arsenal.ts, im Bild hud/belt.ts). Ihre Munition ist knapp; Gegner lassen welche
+// fallen, der Rest kommt vom Depot und aus verschlossenen Räumen (weapons/ammo.ts).
 import type { FloorDef, FloorWave } from '../arena-def';
 import type { Enemy } from '../entities';
 import type { Game } from '../game';
-import type { LightSet, Renderer } from '../../gfx/renderer';
+import type { Camera, LightSet, Renderer } from '../../gfx/renderer';
 import { BLOOD, PLAYER_R, S_DYING, WHITE } from '../common';
 import type { EType } from '../data/enemies';
 import { PERK_IDS, type PerkId } from '../data/perks';
 import { Tower } from '../mechanics/tower';
 import { floorName } from '../tower';
-import { Ammo } from '../weapons/ammo';
-import { Belt, type Weapon } from '../weapons/belt';
-import { Casings } from '../weapons/casings';
-import { Pistol, PISTOL } from '../weapons/pistol';
-import { Shotgun } from '../weapons/shotgun';
-import { Smg } from '../weapons/smg';
+import { Arsenal, PLAIN } from '../weapons/arsenal';
+import type { Weapon } from '../weapons/belt';
 import { Rules, type Spot } from './rules';
 
 /** Sind nur noch ahnungslose Posten übrig, machen sie sich nach so vielen Sekunden selbst auf die Suche */
@@ -46,14 +40,7 @@ const TOWER_PERKS = PERK_IDS.filter((id) => !CRYPT_PERKS.includes(id));
 export class TowerRules extends Rules {
   /** der Weg durch die Etage */
   readonly way: Tower;
-  readonly pistol: Pistol;
-  readonly shotgun: Shotgun;
-  readonly smg: Smg;
-  /** alle, der Reihe nach */
-  private readonly guns: readonly Weapon[];
-  readonly belt: Belt;
-  readonly ammo: Ammo;
-  readonly cases: Casings;
+  override readonly arsenal: Arsenal;
   /** So sehr nehmen sie ihn in dieser Welle ernst */
   private force = FORCE[0];
   /** so lange (s) ist außer ahnungslosen Posten niemand mehr übrig */
@@ -64,32 +51,15 @@ export class TowerRules extends Rules {
     readonly floor: FloorDef,
   ) {
     super(g);
-    this.way = new Tower(g, floor, (x, z) => this.ammo.gift(x, z));
-    this.ammo = new Ammo(g, {
-      sorts: () => this.guns.filter((w) => w.owned).map((w) => w.sort),
-      loaded: (s) => this.gun(s).ammo,
-      pair: (s) => this.gun(s).twin,
-      wants: (s) => this.wants(s),
-      arm: (s) => this.arm(s),
-    });
-    this.cases = new Casings(g);
-    this.pistol = new Pistol(g, this.ammo, this.cases);
-    this.shotgun = new Shotgun(g, this.ammo, this.cases);
-    this.smg = new Smg(g, this.ammo, this.cases);
-    this.guns = [this.pistol, this.shotgun, this.smg];
-    this.belt = new Belt(g, this.guns);
+    this.way = new Tower(g, floor, (x, z) => this.arsenal.ammo.gift(x, z));
+    this.arsenal = new Arsenal(g, { ...PLAIN, wants: (w) => this.wants(w) });
   }
 
-  /** Die Waffe zu dieser Munition */
-  private gun(s: Sorte): Weapon {
-    return this.guns.find((w) => w.sort === s)!;
-  }
-
-  /** Kann er noch eine solche tragen? Die zweite Maschinenpistole gibt es erst, wenn er zwei Pistolen hat: immer eins nach dem anderen */
-  private wants(s: Sorte): boolean {
-    const w = this.gun(s);
+  /** Die zweite Maschinenpistole gibt es erst, wenn er zwei Pistolen hat: immer eins nach dem anderen */
+  private wants(w: Weapon): boolean {
+    const { pistol, smg } = this.arsenal;
     if (!w.owned) return true;
-    return !w.twin && (w === this.pistol || (w === this.smg && this.pistol.twin));
+    return !w.twin && (w === pistol || (w === smg && pistol.twin));
   }
 
   get place(): string {
@@ -107,11 +77,7 @@ export class TowerRules extends Rules {
     const from = prev.rules;
     const at = this.floor.arrive;
     if (!(from instanceof TowerRules)) return;
-    this.pistol.inherit(from.pistol);
-    this.shotgun.inherit(from.shotgun);
-    this.smg.inherit(from.smg);
-    this.belt.inherit(from.belt);
-    this.ammo.inherit(from.ammo);
+    this.arsenal.inherit(from.arsenal);
     if (!at) return;
     const out = from.floor.exit;
     const x = prev.x - out.x + at.x,
@@ -120,15 +86,17 @@ export class TowerRules extends Rules {
   }
 
   override update(dt: number): void {
-    this.belt.hand.settle(dt);
-    this.cases.update(dt);
-    this.ammo.update(dt, this.way.stage === 0);
+    this.arsenal.update(dt, this.way.stage === 0);
     this.way.update(dt);
   }
 
   // ---------------------------------------------------------------- Waffen
 
-  override get crypt(): boolean {
+  override get rage(): boolean {
+    return false;
+  }
+
+  override get cores(): boolean {
     return false;
   }
 
@@ -145,34 +113,15 @@ export class TowerRules extends Rules {
     return TOWER_PERKS;
   }
 
-  /** Er hat eine Waffe aufgehoben: sie kommt gleich in die Hand, eine zweite zur ersten */
-  arm(s: Sorte): void {
-    const w = this.gun(s);
-    w.give();
-    this.belt.take(w);
-  }
-
   /** Die zweite Taste lädt nach */
-  override wield(dt: number, fire: boolean, alt: boolean, swap: boolean, slot = 0): void {
+  override wield(dt: number, fire: boolean, alt: boolean, swap: boolean, slot = 0, load = false): void {
     const g = this.g;
     if (!g.director.idle) g.frost = Math.max(0, g.frost - dt);
-    this.belt.update(dt, fire, alt, swap, slot);
+    this.arsenal.belt.update(dt, fire, alt || load, swap, slot);
   }
 
   override get altReady(): boolean {
-    return this.belt.hand.canReload;
-  }
-
-  override get canSwap(): boolean {
-    return this.belt.others.length > 0;
-  }
-
-  override get care(): 'reload' | number {
-    return this.belt.care;
-  }
-
-  override better(e: Enemy, d: number): number {
-    return this.belt.better(d, e.def.hp >= 10);
+    return this.arsenal.belt.hand.canReload;
   }
 
   /** Unentdeckt schleicht sie, nach dem Alarm treibt sie – umso mehr, je mehr hinter einem her sind */
@@ -184,13 +133,7 @@ export class TowerRules extends Rules {
   /** Herzen und Kraftgaben wie überall – dazu Munition */
   override reward(e: Enemy): void {
     super.reward(e);
-    this.ammo.falls(e);
-  }
-
-  /** Eine Waffe holt man sich; wer knapp an Munition ist, macht einen Umweg dafür; wer noch hat, nimmt mit, was am Weg liegt */
-  override get need(): Spot | null {
-    const n = this.ammo.best;
-    return this.ammo.weapon ?? this.ammo.nearest(n <= 12 ? 1e9 : n <= 40 ? 7 : 3);
+    this.arsenal.ammo.falls(e);
   }
 
   // ---------------------------------------------------------------- Die Welle
@@ -213,7 +156,7 @@ export class TowerRules extends Rules {
     g.wave = w.grade;
     this.quietT = 0;
     const { plan } = w;
-    this.force = FORCE[this.guns.filter((w) => w.twin).length];
+    this.force = FORCE[this.arsenal.guns.filter((w) => w.twin).length];
     const { cost: k, rate, room, max } = this.force;
     const more = max ? { ...plan, cost: plan.cost * k, rate: plan.rate * rate, room: Math.min(1, plan.room * room) } : plan;
     D.begin(more, false);
@@ -266,7 +209,7 @@ export class TowerRules extends Rules {
 
   /** Eine kurze Atempause bis zur nächsten Welle – nach der letzten ist die Etage gesichert, und der Aufzug gibt die Fahrt frei. */
   cleared(): number {
-    this.ammo.supply();
+    this.arsenal.ammo.supply();
     return this.way.waveDone();
   }
 
@@ -320,12 +263,11 @@ export class TowerRules extends Rules {
 
   override lights(L: LightSet, time: number): void {
     this.way.lights(L, time);
-    this.ammo.lights(L);
+    this.arsenal.lights(L);
   }
 
-  override draw(r: Renderer, time: number, rx: number, rz: number): void {
-    this.cases.draw(r, rx, rz);
-    this.ammo.draw(r, rx, rz);
+  override draw(r: Renderer, time: number, rx: number, rz: number, cam: Camera): void {
+    this.arsenal.draw(r, rx, rz, cam);
     this.way.draw(r, time, rx, rz);
   }
 

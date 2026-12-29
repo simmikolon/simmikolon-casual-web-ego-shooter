@@ -51,6 +51,12 @@ export function play(app: App, dt: number, want: Intent): void {
     app.choiceMenu.open(app.game.choice.length, 1);
     return;
   }
+  const cores = app.game.rules.relic?.offer;
+  if (cores) {
+    // am Altar kreisen zwei Kerne für das Relikt: einer davon – oder behalten, was man hat
+    app.choiceMenu.open(cores.length + 1, 0);
+    return;
+  }
   if (app.game.pact.offer) {
     // am Altar gerufen: erst ist zu entscheiden, unter welchem Pakt die Welle kommt (vorgewählt: unter keinem)
     app.choiceMenu.open(app.game.pact.offer.length + 1, 0);

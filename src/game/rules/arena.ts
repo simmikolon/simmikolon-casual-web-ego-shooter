@@ -3,24 +3,34 @@
 // (Rufserie, Pakt). Kills füllen die Seelenschale. Die Brut kommt aus den Brutpforten (ai/rifts.ts). Mit der letzten Welle
 // ist die Arena bezwungen, und am Altar öffnet sich das Tor (mechanics/portal.ts).
 //
+// Was man trägt, hängt noch an der Arena (def.relic): das Relikt, eine Waffe, die mit dem Spieler wächst (weapons/relic.ts) – oder
+// das alte Arsenal, MG, Uzis und Sonderwaffen (Game.arsenal). Der Plan dazu steht in docs/waffensystem.md.
+//
 // Wie viel, wie schnell und wie lange steht in data/waves.ts; durch die Welle selbst führt die Regie (ai/director.ts).
 import type { Enemy } from '../entities';
-import type { Camera, LightSet, Renderer } from '../../gfx/renderer';
+import type { Game } from '../game';
+import type { Camera, LightSet, Renderer, RGB } from '../../gfx/renderer';
 import { rand } from '../../core/util';
 import { BLOOD, WHITE } from '../common';
+import { type CoreKind, CORES, RELIC_STAGES, type Stage } from '../data/arms';
 import { ENEMIES, GOLD, SOUL_OF, type EType } from '../data/enemies';
 import { WAGE_POINTS, WAGE_SOULS, type WageId } from '../data/pacts';
-import { MUT_IDS, MUTATORS, type MutId } from '../data/perks';
+import { MUT_IDS, MUTATORS, type MutId, type PerkId, RELIC_PERKS } from '../data/perks';
 import * as W from '../data/waves';
 import { BAT_FROM } from '../ai/bat';
 import { Pact } from '../ai/pact';
 import { THIEF_FROM } from '../ai/thief';
 import { Portal } from '../mechanics/portal';
+import { Relic, RELIC_CORES, type RelicCore, strength, TIP } from '../weapons/relic';
 import type { Hint } from '../notes';
 import { Rules, type Spot } from './rules';
 import { Souls } from './souls';
 
+/** So lange (s) flackert das Relikt, ehe der Rausch eine Stufe fällt */
+const FLICKER = 1;
+
 export class ArenaRules extends Rules {
+  override readonly relic: Relic | null;
   /** Seelenschale: Kills füllen sie, voll bringt sie einen Segen */
   readonly souls = new Souls(this.g);
   /** Das Tor hinaus: es öffnet sich, wenn die Arena bezwungen ist */
@@ -41,6 +51,16 @@ export class ArenaRules extends Rules {
   private lastMut: MutId | null = null;
   /** alle Vorzeichen der Partie, in der Reihenfolge ihres Auftretens (für die Auswertung) */
   mutLog: MutId[] = [];
+
+  constructor(g: Game, relic: boolean) {
+    super(g);
+    this.relic = relic ? new Relic(g) : null;
+  }
+
+  override init(): void {
+    // (wer das Relikt trägt, braucht keine Sonderwaffen)
+    if (this.relic) this.g.arms.none = true;
+  }
 
   get place(): string {
     return 'ALTAR';
@@ -129,7 +149,9 @@ export class ArenaRules extends Rules {
     this.pactBrutes();
     // aus neuer Richtung: eine der Pforten zieht um
     if (list.length) list[n % list.length].life = 0;
-    super.surged(n);
+    if (!this.relic) super.surged(n);
+    // die ersten beiden Kerne kommen schon mitten in der ersten Welle: bis dahin kennt man das nackte Relikt
+    else if (this.g.wave === 1 && n === 1) this.g.notes.tick('ZWEI KERNE AM ALTAR', this.relic.present(), 3.2);
   }
 
   /** Der Pakt der Kolosse: sie kommen zu jedem Schub obendrauf (nicht aus dem Kontingent), so viele hineinpassen. */
@@ -205,7 +227,8 @@ export class ArenaRules extends Rules {
   /** Ein Vorzeichen, das zu dieser Welle passt – nie dasselbe zweimal hintereinander. */
   private pickMutator(): MutId {
     const g = this.g;
-    const pool = MUT_IDS.filter((id) => MUTATORS[id].from <= g.wave && id !== this.lastMut);
+    // (Kerne regnen nicht, wo man den einen, den man trägt, am Altar wählt)
+    const pool = MUT_IDS.filter((id) => MUTATORS[id].from <= g.wave && id !== this.lastMut && !(this.relic && id === 'cores'));
     return pool[Math.floor(Math.random() * pool.length)];
   }
 
@@ -244,8 +267,17 @@ export class ArenaRules extends Rules {
     g.sfx.waveDone();
     g.waveReward(g.wave % W.POWER_EVERY === 0);
     // (was am Altar wartet, färbt die Zeile)
-    const core = g.altarCore();
-    g.notes.stage('GESCHAFFT!', 3.2, { look: 'glow', col: GOLD, sub: 'KERN AM ALTAR: ' + core.name, subCol: core.col });
+    let sub = 'ZWEI KERNE AM ALTAR - WÄHLE EINEN',
+      subCol: RGB;
+    if (this.relic) {
+      this.relic.supply();
+      subCol = this.relic.present();
+    } else {
+      const core = g.altarCore();
+      sub = 'KERN AM ALTAR: ' + core.name;
+      subCol = core.col;
+    }
+    g.notes.stage('GESCHAFFT!', 3.2, { look: 'glow', col: GOLD, sub, subCol });
     const deal = g.pact.settle();
     if (deal) {
       this.pay(deal.wage);
@@ -297,15 +329,121 @@ export class ArenaRules extends Rules {
   }
 
   override update(dt: number): void {
+    this.relic?.settle(dt);
     this.portal.update(dt);
   }
 
   override lights(L: LightSet, time: number): void {
+    this.relic?.orbs.lights(L);
+    this.relic?.bonds.lights(L, CORES.arc.col);
+    this.relic?.rams.lights(L);
+    this.relic?.serpents.lights(L);
+    this.relic?.pyres.lights(L);
     this.portal.lights(L, time);
   }
 
-  override draw(r: Renderer, time: number, _rx: number, _rz: number, cam: Camera): void {
+  override draw(r: Renderer, time: number, rx: number, rz: number, cam: Camera): void {
+    this.relic?.lead.cases.draw(r, rx, rz);
+    this.relic?.orbs.draw(r, cam, rx, rz);
+    this.relic?.bonds.draw(r, cam, rx, rz, time, CORES.arc.col);
+    this.relic?.rams.draw(r, cam, rx, rz);
+    this.relic?.serpents.draw(r, cam, rx, rz);
+    this.relic?.pyres.draw(r, time, rx, rz);
     this.portal.draw(r, cam, time);
+  }
+
+  // ---------------------------------------------------------------- Waffen
+
+  /** Mit dem Relikt: die zweite Taste zündet die Entladung, R lädt nach. */
+  override wield(dt: number, fire: boolean, alt: boolean, swap: boolean, _slot = 0, load = false): void {
+    if (!this.relic) return super.wield(dt, fire, alt, swap);
+    this.g.simmer(dt);
+    if (alt) this.g.discharge.fire();
+    this.relic.update(dt, fire, load);
+  }
+
+  override get stages(): readonly Stage[] {
+    return this.relic ? RELIC_STAGES : super.stages;
+  }
+
+  override get flicker(): number {
+    return this.relic ? FLICKER : 0;
+  }
+
+  /** Im Relikt bleibt ein Kern, bis man ihn tauscht */
+  override get coreSpan(): number {
+    return this.relic ? Infinity : 1;
+  }
+
+  override offers(kind: CoreKind): boolean {
+    return this.relic ? RELIC_CORES.includes(kind as RelicCore) : super.offers(kind);
+  }
+
+  override loads(kind: CoreKind): void {
+    this.relic?.loads(kind);
+  }
+
+  override trove(x: number, z: number): void {
+    if (this.relic) this.relic.trove(x, z);
+    else super.trove(x, z);
+  }
+
+  override coreWords(kind: CoreKind): { name: string; loaded: string; tip: string } {
+    if (!this.relic) return super.coreWords(kind);
+    const n = this.relic.would(kind);
+    const { name } = CORES[kind];
+    return { name, loaded: name + '-KERN' + strength(n), tip: TIP[kind as RelicCore] };
+  }
+
+  override get perks(): readonly PerkId[] {
+    const { relic } = this;
+    return relic ? RELIC_PERKS.filter((id) => relic.useful(id)) : super.perks;
+  }
+
+  override fitting(pool: readonly PerkId[]): PerkId | null {
+    return this.relic?.fitting(pool) ?? null;
+  }
+
+  /** Mit dem Relikt halten Kerne ohnehin ewig: dort macht der Kernschmied sie stärker */
+  override perkWords(id: PerkId): { desc: string; fits: string } {
+    const words = super.perkWords(id);
+    if (!this.relic) return words;
+    const form = this.relic.completes(id);
+    // (Plasma fügt die beiden Zwillinge zusammen: Das muss auf der Karte stehen, sonst wartet man auf zwei)
+    if (id === 'twin' && this.g.core === 'plasma') return { desc: 'PLASMA FÜGT BEIDE ZU EINER', fits: 'WIRD: ' + form };
+    return { desc: id === 'core' ? 'DEIN KERN WIRD NOCH STÄRKER' : id === 'heavy' ? '+35% SCHADEN, ETWAS LANGSAMER' : words.desc, fits: form ? 'WIRD: ' + form : '' };
+  }
+
+  /** Wer lädt, kann nicht schießen: solange kühlt nichts ab */
+  override get steady(): boolean {
+    return !!this.relic?.loading;
+  }
+
+  override get close(): boolean {
+    return this.relic ? this.relic.reach !== null : super.close;
+  }
+
+  override get reach(): number | null {
+    return this.relic?.reach ?? null;
+  }
+
+  override get care(): 'reload' | number {
+    return this.relic?.canLoad ? 'reload' : 0;
+  }
+
+  /** Knapp an Ampullen: die nächsten, die herumliegen (sonst nimmt er mit, was am Weg liegt) */
+  override get need(): Spot | null {
+    const { relic, g } = this;
+    if (!relic) return null;
+    let best: Spot | null = null,
+      far = relic.low ? 1e9 : 4;
+    for (const p of g.pickups) {
+      const d = p.kind === 'vial' ? Math.hypot(p.x - g.x, p.z - g.z) : 1e9;
+      if (d >= far) continue;
+      far = d;
+      best = p;
+    }
+    return best;
   }
 
   /** Ein Pakt ist erfüllt: der Lohn kommt – ein Segen, sobald keine andere Wahl ansteht, alles übrige sofort. */
@@ -361,6 +499,7 @@ export class ArenaRules extends Rules {
   override reward(e: Enemy): void {
     this.souls.add(SOUL_OF[e.type] * (e.mark !== null ? 2 : 1));
     super.reward(e);
+    this.relic?.falls(e);
   }
 
   /** Rufserie: so viel mehr sind alle Punkte wert (0 … STREAK_MAX) */

@@ -2,12 +2,6 @@
 import type { RGB } from '../../gfx/renderer';
 
 export const LEVEL_AT = [0, 0.12, 0.28, 0.46, 0.66, 0.86];
-/** Das Rausch-Level zu dieser Hitze (0..1) */
-export const levelOf = (heat: number): number => {
-  let l = 1;
-  for (let i = 1; i < LEVEL_AT.length; i++) if (heat >= LEVEL_AT[i]) l = i + 1;
-  return l;
-};
 /** So weit (in Zellen) muss ein Gegner in Sicht sein, damit der Rausch abkühlt: gibt es nichts zu schießen, hält er sich */
 export const HEAT_SIGHT = 20;
 /** So viel heizt ein Punkt Schaden am Fürsten: er fällt nicht so schnell, und bis dahin soll die Waffe nicht erkalten */
@@ -23,6 +17,29 @@ export const LEVEL_COLORS: RGB[] = [
   [1, 0.3, 0.9],
   [0.75, 0.5, 1],
 ];
+
+/** Eine Stufe des Rauschs: ab dieser Hitze gilt sie, so viel zählen die Punkte (`level`); ihr Ruf und ihre Farbe */
+export interface Stage {
+  level: number;
+  at: number;
+  name: string;
+  col: RGB;
+}
+export const CRYPT_STAGES: readonly Stage[] = LEVEL_AT.map((at, i) => ({ level: i + 1, at, name: LEVEL_NAMES[i + 1], col: LEVEL_COLORS[i + 1] }));
+/**
+ * Mit dem Relikt (weapons/relic.ts) sind es vier: kalt, heiß, glühend, überladen. `level` überspringt dabei, was wegfällt – so gilt
+ * die Entladung für beide. Sie machen es nur schneller.
+ */
+export const RELIC_STAGES: readonly Stage[] = [
+  { level: 1, at: 0, name: '', col: [1, 0.85, 0.45] },
+  { level: 2, at: 0.12, name: 'HEISS', col: [1, 0.72, 0.22] },
+  { level: 4, at: 0.28, name: 'GLÜHEND!', col: [1, 0.94, 0.74] },
+  { level: 6, at: 0.8, name: 'ÜBERLADEN!!', col: [0.7, 0.4, 1] },
+];
+/** Die Stufe zu dieser Hitze */
+export const stageOf = (stages: readonly Stage[], heat: number): Stage => stages.reduce((a, s) => (heat >= s.at ? s : a));
+/** ... und die mit diesem Level */
+export const stageAt = (stages: readonly Stage[], level: number): Stage => stages.find((s) => s.level === level) ?? stages[0];
 
 // ---------------------------------------------------------------- Waffenformen
 
@@ -51,7 +68,7 @@ export const WEAPON_KINDS = Object.keys(WEAPONS) as WeaponKind[];
 
 // ---------------------------------------------------------------- Munitionskerne
 
-export type CoreKind = 'split' | 'arc' | 'burn' | 'frost' | 'blast' | 'ghost' | 'saw' | 'pull';
+export type CoreKind = 'split' | 'arc' | 'burn' | 'frost' | 'blast' | 'ghost' | 'saw' | 'pull' | 'plasma' | 'lead';
 /**
  * Laden die Waffe für kurze Zeit mit anderer Munition – jeder Kern macht aus ihr eine andere Waffe.
  * `desc`: der Rat, der beim ersten Aufsammeln eingeblendet wird. `from`: ab dieser Welle kommt er vor.
@@ -75,5 +92,11 @@ export const CORES: Record<CoreKind, { name: string; desc: string; col: RGB; fro
   saw: { name: 'SÄGE', desc: 'SÄGEBLÄTTER DURCHSCHLAGEN ALLES UND PRALLEN AB', col: [1, 0.22, 0.26], from: 3, rate: 0.4, nova: 'SÄGENKRANZ' },
   // reißt einen Schlund auf, der die Brut zusammenzieht und zermalmt
   pull: { name: 'SOG', desc: 'EIN SCHLUND, DER DIE BRUT ZU SICH ZIEHT', col: [0.66, 0.42, 1], from: 3, rate: 0.36, nova: 'MAHLSTROM' },
+  // nur im Relikt: schnelle Bolzen (weapons/relic.ts)
+  plasma: { name: 'PLASMA', desc: 'DAUERFEUER, DAS SCHILDE BRICHT', col: [1, 0.36, 0.9], from: Infinity, rate: 1, nova: 'PLASMASTURM' },
+  // ... und Kugeln mit Leuchtspur (weapons/lead.ts)
+  lead: { name: 'BLEI', desc: 'KUGELHAGEL MIT LEUCHTSPUR', col: [0.66, 1, 0.26], from: Infinity, rate: 1, nova: 'KUGELHAGEL' },
 };
+/** Kerne, die es nur im Relikt gibt */
+export const relicOnly = (k: CoreKind): boolean => CORES[k].from === Infinity;
 export const CORE_KINDS = Object.keys(CORES) as CoreKind[];

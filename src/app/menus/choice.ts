@@ -1,5 +1,5 @@
 // Die Wahl: ist ein Fürst gefallen, hält das Spiel an, bis einer der angebotenen Segen gewählt ist – und wer am Altar
-// die nächste Welle ruft, wählt ebenso, ob sie unter einem Pakt steht (Zeile 1: ohne).
+// die nächste Welle ruft, wählt ebenso, ob sie unter einem Pakt steht (Zeile 1: ohne). Mit dem Relikt wählt man dort auch den Kern.
 import { clamp } from '../../core/util';
 import { choiceHit } from '../../hud';
 import { params } from '../../params';
@@ -29,7 +29,9 @@ export class ChoiceMenu {
     const { app } = this;
     const { audio, input, r } = app;
     const { choice, pact } = app.game;
-    const n = choice ? choice.length : pact.offer ? pact.offer.length + 1 : 0;
+    const { relic } = app.game.rules;
+    const cores = relic?.offer;
+    const n = choice ? choice.length : cores ? cores.length + 1 : pact.offer ? pact.offer.length + 1 : 0;
     if (n === 0) {
       app.mode = 'playing';
       return;
@@ -59,6 +61,7 @@ export class ChoiceMenu {
     }
     if (take >= 0) {
       if (choice) app.game.takePerk(choice[take]);
+      else if (cores) relic!.choose(take);
       else pact.sign(take > 0 ? pact.offer![take - 1] : null);
       app.mode = 'playing';
       app.hadLock = input.locked;

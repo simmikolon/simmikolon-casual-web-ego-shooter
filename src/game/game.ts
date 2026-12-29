@@ -18,7 +18,7 @@ import { Particles } from './particles';
 import type { Audio } from '../audio';
 import type { Camera, Renderer, RGB, Theme } from '../gfx/renderer';
 import { clamp, damp, lerp, rand } from '../core/util';
-import { CORES, CORE_KINDS, type CoreKind, HEAT_LORD, HEAT_SIGHT, LEVEL_AT, LEVEL_COLORS, LEVEL_NAMES, levelOf } from './data/arms';
+import { CORES, CORE_KINDS, type CoreKind, HEAT_LORD, HEAT_SIGHT, stageOf } from './data/arms';
 import { DREAD_ORDER, type EType, GOLD, GORY, INTRO_ORDER, INTROS, type Mark, MARKS, WINE } from './data/enemies';
 import { type Lesson, LESSON_ORDER, LESSONS, LORE } from './data/lessons';
 import { type MutId, PERKS, PERK_IDS, type PerkId } from './data/perks';
@@ -241,6 +241,8 @@ export class Game {
   // Rausch und die Waffe, die mit ihm wächst
   heat = 0;
   level = 1;
+  /** So lange (s) flackert die Waffe schon, weil der Rausch gleich eine Stufe fällt (rules.flicker) */
+  fading = 0;
   sinceKill = 99;
   /** Ist ein Gegner in Sicht (alle paar Bilder nachgesehen)? Solange nicht, hält sich der Rausch. */
   private sighted = false;
@@ -304,11 +306,13 @@ export class Game {
   revives = 0;
 
   // Segen
-  perks: Record<PerkId, number> = { vamp: 0, heart: 0, calm: 0, core: 0, swift: 0, echo: 0, thorn: 0, heavy: 0, ward: 0, greed: 0, phoenix: 0, magnet: 0, ember: 0, skin: 0, rob: 0, chill: 0, double: 0, ram: 0, boom: 0, domino: 0, flow: 0, axe: 0, feast: 0 };
+  perks: Record<PerkId, number> = { vamp: 0, heart: 0, calm: 0, core: 0, swift: 0, echo: 0, thorn: 0, heavy: 0, ward: 0, greed: 0, phoenix: 0, magnet: 0, ember: 0, skin: 0, rob: 0, chill: 0, double: 0, ram: 0, boom: 0, domino: 0, flow: 0, axe: 0, feast: 0, twin: 0 };
   /** in der Reihenfolge, in der sie gewählt wurden (jede Art einmal) */
   perkList: PerkId[] = [];
   /** drei Segen zur Wahl – solange das gesetzt ist, hält die Hauptschleife das Spiel an */
   choice: PerkId[] | null = null;
+  /** ... und die drei der letzten Wahl */
+  private offered: PerkId[] = [];
   /** woher die Wahl kommt: vom gefallenen Fürsten, von der vollen Seelenschale, aus einem erfüllten Pakt – oder im Aufzug des Turms */
   choiceWhy: 'lord' | 'altar' | 'pact' | 'lift' = 'lord';
   /** > 0: gleich darf gewählt werden */
@@ -579,7 +583,7 @@ export class Game {
 
   /** So lange hält ein frisch geladener Kern (Kernschmied verlängert) */
   get coreMax(): number {
-    return CORE_TIME * (1 + 0.5 * this.perks.core);
+    return CORE_TIME * this.rules.coreSpan * (1 + 0.5 * this.perks.core);
   }
 
   /**
@@ -654,7 +658,7 @@ export class Game {
       // Auto-Feuer prüft nach der Drehung dieses Frames, damit es genau dorthin schießt, wo das Fadenkreuz jetzt liegt
       this.gun.autoLock = !!c.auto && this.gun.inSights();
       this.rules.loot.cool(dt);
-      this.rules.wield(dt, c.fire || this.gun.autoLock, c.alt, !!c.swap, c.slot);
+      this.rules.wield(dt, c.fire || this.gun.autoLock, c.alt, !!c.swap, c.slot, c.load);
       this.director.update(dt);
       if (this.multiT > 0) {
         this.multiT -= dt;
@@ -882,8 +886,18 @@ export class Game {
     if (vol > 0) this.sfx.splash(vol);
   }
 
-  /** Das Arsenal der Gruft, ein Bild lang: Rausch, Kern, Entladung, Sonderwaffe, MG und Uzis (gerufen von den Regeln: wield). */
+  /** Das alte Arsenal der Gruft, ein Bild lang: Rausch, Kern, Entladung, Sonderwaffe, MG und Uzis (gerufen von den Regeln: wield). */
   arsenal(dt: number, fire: boolean, alt: boolean, swap: boolean): void {
+    this.simmer(dt);
+    if (alt) this.discharge.fire();
+    if (swap) this.arms.swap();
+    this.arms.update(dt, fire);
+    this.gun.update(dt, fire);
+  }
+
+  /** Was von selbst abläuft, gleich mit welchen Waffen: Rausch, Kern, Raureif, die Pause der Entladung. */
+  simmer(dt: number): void {
+    const { stages, flicker, steady } = this.rules;
     // Der Rausch will gefüttert werden: er klingt ständig ab, ohne Kills schneller.
     this.sinceKill += dt;
     // (gibt es gerade nichts zu töten – Pause zwischen zwei Wellen –, hält er sich, ebenso Kern und Kraftgaben)
@@ -894,14 +908,30 @@ export class Game {
       this.sighted = this.enemies.some((e) => e.state !== S_DYING && Math.hypot(e.x - this.x, e.z - this.z) < HEAT_SIGHT && this.arena.los(this.x, this.z, e.x, e.z, this.arena.shot));
     }
     if (!idle) this.overdrive = Math.max(0, this.overdrive - dt);
+    const cools = this.heat > this.heatFloor && this.mutator !== 'fever' && !idle && this.sighted && !steady;
     if (this.overdrive > 0) {
       this.heat = 1;
-    } else if (this.heat > this.heatFloor && this.mutator !== 'fever' && !idle && this.sighted) {
+    } else if (cools) {
       // der Boden bremst nur das Abkühlen – nach einer Entladung muss man sich wieder hochschießen
       const rate = this.sinceKill < 0.9 ? 0.015 + 0.055 * this.heat : 0.035 + 0.12 * this.heat;
       this.heat = Math.max(this.heatFloor, this.heat - dt * rate * Math.pow(0.5, this.perks.calm) * this.diff.cool);
     }
-    while (this.level > 1 && this.heat < LEVEL_AT[this.level - 1] - LEVEL_HYST) this.level--;
+    for (;;) {
+      const i = stages.findIndex((s) => s.level === this.level);
+      const least = i > 0 ? stages[i].at - LEVEL_HYST : 0;
+      if (this.heat >= least) {
+        this.fading = 0;
+        break;
+      }
+      if (this.fading < flicker) {
+        // eben fällt er unter die Stufe: sie hält sich noch einen Augenblick, und ein Kill rettet sie
+        if (cools) this.fading += dt;
+        this.heat = least - 1e-6;
+        break;
+      }
+      this.level = stages[i - 1].level;
+      this.fading = 0;
+    }
 
     // der Kern ruht, solange eine Sonderwaffe in der Hand liegt
     if (this.core && !this.arms.armed && !idle) {
@@ -914,10 +944,6 @@ export class Game {
     }
     this.discharge.cool = Math.max(0, this.discharge.cool - dt);
     if (!idle) this.frost = Math.max(0, this.frost - dt);
-    if (alt) this.discharge.fire();
-    if (swap) this.arms.swap();
-    this.arms.update(dt, fire);
-    this.gun.update(dt, fire);
   }
 
   /**
@@ -1169,9 +1195,8 @@ export class Game {
       this.multiLv = Math.max(this.multiLv, mul);
       // Blutdurst: ein Kill heilt – aber nicht öfter als einmal (zweite Stufe: zweimal) je Sekunde
       if (this.perks.vamp && this.vampCool <= 0 && this.hp < this.maxHp) {
-        this.hp = Math.min(this.maxHp, this.hp + 1);
+        this.heal(1);
         this.vampCool = ((1 + VAMP_COOL_WAVE * this.wave) * this.drought) / this.perks.vamp;
-        this.healFlash = 1;
       }
       // Kills durch die Entladung heizen nur halb so stark auf – sie soll etwas kosten
       this.addHeat((this.discharge.killMul ? d.heat * 0.5 : d.heat) * (elite ? 2 : 1) * (this.mutator === 'hunt' ? 2 : 1));
@@ -1245,12 +1270,19 @@ export class Game {
       const j = Math.floor(Math.random() * (i + 1));
       [pool[i], pool[j]] = [pool[j], pool[i]];
     }
+    // mit dem Relikt kommt keiner zweimal hintereinander, solange es andere gibt
+    if (this.rules.relic) pool.sort((a, b) => +this.offered.includes(a) - +this.offered.includes(b));
     this.choice = pool.length > 0 ? pool.slice(0, 3) : null;
+    // einer passt immer zu dem, was der Spieler in Händen hält – wo das die Regeln wissen
+    const fit = this.rules.fitting(pool);
+    if (this.choice && fit && !this.choice.includes(fit)) this.choice[Math.floor(Math.random() * this.choice.length)] = fit;
     // einer davon gehört immer zum Schub, solange dort noch einer offen ist – an welcher Stelle, ist Zufall
     if (this.choice && !this.choice.some((id) => PERKS[id].dash)) {
       const more = pool.find((id) => PERKS[id].dash);
-      if (more) this.choice[Math.floor(Math.random() * this.choice.length)] = more;
+      const spots = this.choice.flatMap((id, i) => (id === fit ? [] : [i]));
+      if (more && spots.length) this.choice[spots[Math.floor(Math.random() * spots.length)]] = more;
     }
+    this.offered = this.choice ? [...this.choice] : [];
   }
 
   /** Nimmt einen Segen an (aus der Auswahl – oder zum Testen direkt). */
@@ -1279,10 +1311,11 @@ export class Game {
   }
 
   addHeat(v: number): void {
-    if (!this.rules.crypt) return;
+    if (!this.rules.rage) return;
     this.heat = Math.min(1, this.heat + v);
     this.sinceKill = 0;
-    const lv = levelOf(this.heat);
+    const { stages } = this.rules;
+    const { level: lv, name, col } = stageOf(stages, this.heat);
     if (lv > this.level) {
       this.level = lv;
       this.bestLevel = Math.max(this.bestLevel, lv);
@@ -1293,10 +1326,17 @@ export class Game {
       if (this.discharge.quiet) return;
       this.notes.level();
       // (die höchste Stufe gehört auf die Bühne)
-      if (lv === LEVEL_NAMES.length - 1) this.notes.stage(LEVEL_NAMES[lv], 1.9, { look: 'blood', col: LEVEL_COLORS[lv], slight: true });
+      if (lv === stages[stages.length - 1].level) this.notes.stage(name, 1.9, { look: 'blood', col, slight: true });
       this.screenFlash = Math.max(this.screenFlash, 0.1);
       this.sfx.levelUp(lv);
     }
+  }
+
+  /** Was der Spieler tut, heilt ihn (Blutdurst, die Blutsäge) */
+  heal(n: number): void {
+    if (this.dead || this.hp >= this.maxHp) return;
+    this.hp = Math.min(this.maxHp, this.hp + n);
+    this.healFlash = 1;
   }
 
   // ---------------------------------------------------------------- Beute
@@ -1314,7 +1354,7 @@ export class Game {
   nextCore(): CoreKind {
     if (this.onlyCore) return this.onlyCore;
     for (const k of CORE_KINDS) {
-      if (this.coreKnown.has(k) || CORES[k].from > Math.max(2, this.wave)) continue;
+      if (this.coreKnown.has(k) || !this.rules.offers(k)) continue;
       this.coreKnown.add(k);
       this.coreBag.splice(Math.floor(Math.random() * (this.coreBag.length + 1)), 0, k);
     }
@@ -1354,7 +1394,7 @@ export class Game {
     this.flashes.push({ x: al.x, y: ay + 1.1, z: al.z, radius: 9, col: c.col, t: 0, life: 0.7, ball: 0.8 });
     this.parts.burst(al.x, ay + 1.1, al.z, 26, c.col, 3.5, 0.8, 0.05, 2.5);
     this.sfx.coreSpawn();
-    return c;
+    return { name: this.rules.coreWords(kind).name, col: c.col };
   }
 
   /** Die Welle ist geschafft: vom Altar kommen Herzen geflogen, je nachdem, wie viel Leben fehlt – und mit `power` eine Kraftgabe. */
@@ -1385,8 +1425,11 @@ export class Game {
     this.loadCore(kind, this.x, this.z);
   }
 
-  private loadCore(kind: CoreKind, x: number, z: number): void {
+  /** Ein Kern kommt in die Waffe: aufgehoben – oder am Altar gewählt */
+  loadCore(kind: CoreKind, x: number, z: number): void {
     const c = CORES[kind];
+    const words = this.rules.coreWords(kind);
+    this.rules.loads(kind);
     this.core = kind;
     this.coreT = this.coreMax;
     this.coreRefill = true;
@@ -1400,10 +1443,10 @@ export class Game {
       if (((LORE.cores >> bit) & 3) < CORE_HINTS) {
         LORE.cores += 1 << bit;
         told = true;
-        this.notes.hint({ title: c.name + '-KERN', tip: c.desc, col: c.col, time: INTRO_TIME });
+        this.notes.hint({ title: c.name + '-KERN', tip: words.tip, col: c.col, time: INTRO_TIME });
       }
     }
-    if (!told) this.notes.tick(c.name + '-KERN', c.col);
+    if (!told) this.notes.tick(words.loaded, c.col);
     this.screenFlash = Math.max(this.screenFlash, 0.14);
     this.parts.burst(x, this.y + 0.5, z, 18, c.col, 3, 0.6, 0.05, 2);
     this.flashes.push({ x, y: this.y + 0.6, z, radius: 6, col: c.col, t: 0, life: 0.35, ball: 0 });
@@ -1594,6 +1637,11 @@ export class Game {
         p.z = al.z + Math.sin(a) * 0.72;
         p.y = alY + ALTAR_Y + (boon ? 0.3 : 0) + Math.sin(p.t * 2.3) * 0.05;
         if (!this.dead && Math.hypot(this.x - al.x, this.z - al.z) < ALTAR_REACH) {
+          // (für das Relikt kreisen dort zwei: die fliegen nicht, da wird gewählt)
+          if (p.kind === 'core' && this.rules.relic) {
+            this.rules.relic.open();
+            continue;
+          }
           p.orbit = false;
           p.homing = true;
           p.ttl = 8;
@@ -1629,6 +1677,9 @@ export class Game {
           this.sfx.pickup(false);
         } else if (p.kind === 'core') {
           this.loadCore(p.core, p.x, p.z);
+        } else if (p.kind === 'vial') {
+          this.rules.relic?.take(p.mags ?? 1);
+          this.parts.burst(p.x, this.y + 0.5, p.z, 8, CORES[p.core].col, 2, 0.4, 0.045, 2);
         } else if (p.kind === 'arm') {
           this.arms.take(p.arm ?? 'shotgun', p.x, p.z);
         } else if (p.kind === 'boon') {
@@ -1860,7 +1911,7 @@ export class Game {
     drawLoot(this, r, cam, time, rx, rz);
 
     // ---- was die Kerne in die Welt setzen und die Sonderwaffen verschießen
-    this.blades.draw(r, rx, rz);
+    this.blades.draw(r, cam, rx, rz);
     this.missiles.draw(r, rx, rz);
     this.wisps.draw(r, rx, rz);
     this.vortices.draw(r, time, rx, rz);

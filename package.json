@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "smoke": "node scripts/smoke.mjs",
     "balance": "node scripts/balance.mjs",
+    "kampfzeit": "node scripts/kampfzeit.mjs",
     "figur": "node scripts/figur.mjs",
     "waffe": "node scripts/waffe.mjs"
   },

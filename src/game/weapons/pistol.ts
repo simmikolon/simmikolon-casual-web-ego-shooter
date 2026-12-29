@@ -1,9 +1,9 @@
-// Die Pistole: Standardwaffe des Turms. Halbautomatisch – wer klickt, schießt so schnell, wie er drückt; wer die Taste
+// Die Pistole: Mit ihr fängt man an, im Turm wie in der Gruft. Halbautomatisch – wer klickt, schießt so schnell, wie er drückt; wer die Taste
 // hält, schießt ruhig weiter. Acht Schuss, dann bleibt der Schlitten hinten stehen, und das Magazin wird gewechselt
 // (von selbst, oder vorher mit R bzw. rechts geklickt). Was hineinkommt, gibt der Vorrat her (ammo.ts). Ist auch der leer,
 // klickt es nur noch – und wer dann jemanden dicht vor sich hat, schlägt mit ihr zu.
 //
-// Findet man eine zweite (pair), liegt sie in der linken Hand. Dann schießen beide im Wechsel, fast doppelt so schnell, dafür
+// Findet man eine zweite (pair), liegt sie in der linken Hand – in der Gruft leiht sie der Rausch, auf Zeit (lend). Dann schießen beide im Wechsel, fast doppelt so schnell, dafür
 // streut es mehr. Jede hat ihr eigenes Magazin und lädt für sich: ist eine leer, schießt die andere weiter.
 //
 // Was eine Waffe gerade tut (clip, t), steht in piece.ts; wie es aussieht, in art/waffen/adler-ablauf.ts und adler-doppel.ts; auf
@@ -17,19 +17,16 @@ import type { Game } from '../game';
 import type { RGB } from '../../gfx/renderer';
 import * as sound from '../../klang/pistole';
 import type { Ammo } from './ammo';
+import type { Terms } from './arsenal';
 import type { Weapon } from './belt';
 import { foe, strike } from './blow';
 import type { Casings } from './casings';
+import { IMPACT } from './gun';
 import { type Moves, Piece, turnOf } from './piece';
+import { type Caliber, Chamber } from './shot';
 
 export const PISTOL = { name: 'ADLER .50', mag: 8, sort: 'fuenfzig' as Sorte };
 const DAMAGE = 5;
-/** Pause (s) zwischen zwei Schüssen: höchstens so schnell geklickt, so ruhig bei gehaltener Taste */
-const CLICK = 0.17,
-  HOLD = 0.3;
-/** ... und mit zweien, von der einen zur anderen */
-const CLICK2 = 0.1,
-  HOLD2 = 0.17;
 /** Wer kurz vor der Zeit klickt, dessen Schuss kommt trotzdem */
 const EAGER = 0.14;
 /** Wucht: > 1 wirft zurück und lässt taumeln (Gun.ray) */
@@ -39,6 +36,8 @@ const SPREAD = 0.004,
   SPREAD2 = 0.009,
   WILD = 0.034;
 const FLASH: RGB = [1, 0.82, 0.42];
+/** Mit einem Kern zündet jeder Schuss */
+const CALIBER: Caliber = { power: 1, effect: { ...IMPACT, blast: [1.8, 1.5, 5] } };
 /** Der Schlag mit der leeren Waffe: Schaden, Pause (s) – und wie lange er benommen macht */
 const BLOW = 3,
   BLOW_PAUSE = 0.52,
@@ -83,6 +82,8 @@ const MOVES: Moves<Zug> = {
   loads: ['laden', 'ladenLeer', 'wechsel', 'wechselLeer'],
   busy: ['ziehen', 'heben', 'her', 'weg', 'hieb'],
 };
+/** So viel schneller hebt er eine, die ihm nur der Rausch leiht: sie bleibt ja nicht lange */
+const LENT = 1.5;
 /** Laden beide zugleich, folgt die zweite so viel später (s): man hört und sieht beide */
 const AFTER = 0.09;
 
@@ -106,11 +107,16 @@ export class Pistol implements Weapon {
   /** Diese war zuletzt dran */
   private last: Seite = -1;
 
+  private readonly chamber: Chamber;
+
   constructor(
     readonly g: Game,
     readonly store: Ammo,
     readonly cases: Casings,
-  ) {}
+    private readonly terms: Terms,
+  ) {
+    this.chamber = new Chamber(g, CALIBER, FLASH);
+  }
 
   /** Eine Etage höher: was in den Händen liegt und in den Magazinen steckt, bleibt */
   inherit(prev: Pistol): void {
@@ -138,6 +144,19 @@ export class Pistol implements Weapon {
 
   give(): void {
     this.pair();
+  }
+
+  /** Im Rausch liegt eine zweite in der linken Hand, geladen; kühlt er ab, steckt er sie wieder weg. */
+  private lend(): void {
+    const { twin } = this.terms;
+    if (twin === null) return;
+    const { left } = this;
+    const leaving = left?.clip === 'weg';
+    if (twin && (!left || leaving)) {
+      this.left = null;
+      this.pair();
+    } else if (!twin && left && !leaving) left.start('weg', left.reloading ? -0.05 : 0);
+    else if (leaving && left.t >= HAND[-1].art.ablauf.weg.ende) this.left = null;
   }
 
   /** Für alles gut, auf jede Entfernung */
@@ -192,6 +211,10 @@ export class Pistol implements Weapon {
   }
 
   draw(): void {
+    // (inzwischen kann der Rausch ein anderer sein)
+    const { twin } = this.terms;
+    if (twin === false) this.left = null;
+    else if (twin) this.left ??= new Piece<Zug>(-1, MOVES, 'weg');
     this.held = false;
     this.guns.forEach((p, i) => p.start('her', i * 0.04));
   }
@@ -201,9 +224,15 @@ export class Pistol implements Weapon {
     else p.start(p.ammo > 0 ? 'laden' : 'ladenLeer');
   }
 
+  get loading(): boolean {
+    return this.guns.every((p) => p.reloading);
+  }
+
   /** Der Abzug, einmal je Bild, solange der Spieler lebt */
   update(dt: number, fire: boolean, reload: boolean): void {
+    this.lend();
     const { guns } = this;
+    const { trigger: T, pace } = this.terms;
     this.cool -= dt;
     for (const p of guns) p.cool -= dt;
     this.wild = Math.max(0, this.wild - dt * 2.6);
@@ -211,7 +240,7 @@ export class Pistol implements Weapon {
     const next = turnOf(guns, this.last);
     // (schießen beide, geht es auch bei gehaltener Taste schneller)
     const both = guns.length > 1 && guns.every((p) => p.free && p.ammo > 0);
-    const slow = both ? HOLD2 - CLICK2 : HOLD - CLICK;
+    const slow = (both ? T.hold2 - T.click2 : T.hold - T.click) / pace;
     const shoots = next !== null && ((this.eager > 0 && this.cool <= 0) || (fire && this.held && this.cool <= -slow));
     if (shoots) {
       this.eager = 0;
@@ -249,7 +278,7 @@ export class Pistol implements Weapon {
       // (die zweite kommt erst, wenn die linke Hand nichts mehr an der ersten zu tun hat)
       if (p.clip === 'heben' && p.t <= 0 && HELPED.includes(this.right.clip)) continue;
       const was = p.t;
-      p.t += dt;
+      p.t += dt * (p.reloading ? this.terms.loads : this.terms.twin !== null && p.clip === 'heben' ? LENT : 1);
       p.since += dt;
       for (const [at, act] of BEATS[p.clip] ?? []) if (at >= was && at < p.t) act(this, p);
       if (p.t >= HAND[p.side].art.ablauf[p.clip].ende && !['ruhe', 'leer', 'weg'].includes(p.clip)) {
@@ -261,9 +290,10 @@ export class Pistol implements Weapon {
 
   private shoot(p: Gun, both: boolean): void {
     const g = this.g;
-    const heavy = g.perks.heavy ? 1.2 : 1;
-    p.cool = CLICK * heavy;
-    this.cool = (both ? CLICK2 : CLICK) * heavy;
+    const { trigger: T, pace, pins, pierces, through } = this.terms;
+    const slow = (g.perks.heavy ? 1.2 : 1) / pace;
+    p.cool = T.click * slow;
+    this.cool = (both ? T.click2 : T.click) * slow;
     this.last = p.side;
     p.ammo--;
     this.shots++;
@@ -272,11 +302,9 @@ export class Pistol implements Weapon {
     const off = (Math.random() - 0.5) * 2 * ((this.left ? SPREAD2 : SPREAD) + WILD * this.wild * this.wild);
     this.wild = Math.min(1, this.wild + 0.34);
     const from = MUZZLE[p.side];
-    g.gun.ray(g.yaw + off, FLASH, null, from, true, DAMAGE + g.perks.heavy, 40, KICK);
-    // (Gun trägt das Licht vor der Mündung – und daran hören die Posten den Schuss)
-    g.gun.muzzle = 1;
-    g.gun.muzzleLat = from[0];
-    g.shake = Math.min(1.7, g.shake + 0.5);
+    const shot = this.chamber.next();
+    shot.bullet(g.yaw + off, from, { dmg: DAMAGE * this.terms.power(this.sort) + g.perks.heavy, range: 40, kick: pins ? KICK : 1, pierce: pierces, through });
+    shot.bang(from, 'adler', 0.5, 1.7, 1.5, this.left ? p.side : 0);
     g.sfx.play(sound.shot);
   }
 }

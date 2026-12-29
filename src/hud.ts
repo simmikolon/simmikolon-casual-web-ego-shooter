@@ -2,7 +2,7 @@
 // wie die Welt und bekommt dadurch Bloom und Röhren-Look gratis dazu.
 import { lordWave } from './game/data/waves';
 import { FROST_TIME, type Game } from './game/game';
-import { CORES, LEVEL_COLORS, WEAPONS } from './game/data/arms';
+import { CORES, stageAt, WEAPONS } from './game/data/arms';
 import { INFERNO, MARKS, WINE } from './game/data/enemies';
 import { MERCY_TEXT } from './game/mercy';
 import { PACTS } from './game/data/pacts';
@@ -21,6 +21,7 @@ import { visorInset } from './art/visor';
 import type { Renderer, RGB } from './gfx/renderer';
 import { angDiff, clamp } from './core/util';
 import { dashBar, dashCount, dashLines } from './hud/dash';
+import { coreCards } from './hud/relic';
 import type { Face, Frame, Shift } from './hud/face';
 import { drawBonus, drawCard, drawCry, drawStage, drawTicker } from './hud/notes';
 import { BLOOD, box, cardTab, COL_W, CURSE, CYAN, DIM, dim, EMBER, headline, INK, keyLine, LAV, mmss, OFF, PANEL, perkRow, PINK, RED, tagline, title, WHITE, YELLOW } from './hud/kit';
@@ -572,9 +573,10 @@ function drawPause(r: Renderer, g: Game, ui: Ui): void {
   const F = ui.face;
   const dl = F.rausch ? F.alt + ' AB x' + DISCHARGE_LEVEL : F.alt;
   const swap = (key: string): [string, string][] => (F.rausch || g.rules.canSwap ? [[key, 'WAFFE']] : []);
+  const load: [string, string][] = g.rules.relic ? [['R', 'LADEN']] : [];
   if (ui.touch) footer(r, [[['KNOPF RECHTS', dl]], [['KNOPF DARUNTER', 'SCHUB'], ...swap('ANZEIGE ANTIPPEN')]]);
   else if (ui.pad) footer(r, [[['B / RB', dl]], [['A / LB', 'SCHUB'], ['RT', 'FEUERN'], ...swap('STICK-KLICK')], null, toggles(ui)]);
-  else footer(r, [[[F.rausch ? 'RECHTSKLICK / LEERTASTE' : 'R / RECHTSKLICK', dl]], [['SHIFT / MITTLERE MAUSTASTE', 'SCHUB'], ...swap('TAB')], null, toggles(ui)]);
+  else footer(r, [[[F.rausch ? 'RECHTSKLICK / LEERTASTE' : 'R / RECHTSKLICK', dl]], [['SHIFT / MITTLERE MAUSTASTE', 'SCHUB'], ...swap('TAB'), ...load], null, toggles(ui)]);
 }
 
 /** Eine Karte zur Wahl: Symbol (falls es eins gibt), Name, Wirkung und rechts oben ein kurzer Zusatz */
@@ -615,7 +617,12 @@ function pickCards(r: Renderer, ui: Ui, cards: readonly Pick[], touchHint: strin
     }
     hud.text(p.name, tx, y + 5, 2, on ? WHITE : p.col, 0, on ? 0.4 : 0.15);
     hud.text(p.desc, tx, y + 22, 1, on ? LAV : DIM);
-    if (p.note) hud.text(p.note, x1 - 6, y + 5, 1, p.noteCol ?? (on ? p.col : DIM), 1);
+    if (!p.note) return;
+    // reicht der Name bis unter den Vermerk, sitzt der als Schild oben auf dem Rahmen
+    const w = hud.textWidth(p.note);
+    const tight = tx + hud.textWidth(p.name, 2) + 6 > x1 - 6 - w;
+    if (tight) hud.fill(x1 - 9 - w, y - 6, w + 5, 9, INK);
+    hud.text(p.note, x1 - 6, tight ? y - 5 : y + 5, 1, p.noteCol ?? (on ? p.col : DIM), 1);
   });
   const yh = PICK_Y + cards.length * (PICK_H + PICK_GAP) + 2;
   if (ui.touch) hud.text(touchHint, cx, yh, 1, DIM, 0.5);
@@ -639,6 +646,17 @@ function drawPact(r: Renderer, g: Game, ui: Ui, offer: readonly Deal[]): void {
   pickCards(r, ui, cards, 'ANTIPPEN ZUM WÄHLEN');
 }
 
+/** Am Altar kreisen zwei Kerne für das Relikt: einer davon – oder behalten, was man hat */
+function drawCores(r: Renderer, g: Game, ui: Ui): void {
+  dim(r);
+  dim(r);
+  title(r, 'KERN', 14, 4, WHITE, [0.12, 0.42, 0.85], ui.clock);
+  // (wer den Zwilling hat und Plasma trägt, soll wissen, wie er wieder zwei in die Hände bekommt)
+  const split = g.perks.twin > 0 && g.core === 'plasma';
+  tagline(r, split ? [['MIT JEDEM ANDEREN KERN WIEDER', LAV], ['LINKS UND RECHTS', WHITE]] : g.core ? [['DER ALTE GEHT VERLOREN', LAV]] : [['ER FORMT DEIN RELIKT', LAV]], 48);
+  pickCards(r, ui, coreCards(g.rules.relic!, g.core, g.perks), 'KERN ANTIPPEN ZUM NEHMEN');
+}
+
 /**
  * Segenswahl: Schriftzug, darunter woher der Segen kommt; bis zu drei Karten (bei mehrstufigen Segen mit der Stufe).
  * Darunter eine Karte mit den Segen, die man schon hat.
@@ -653,8 +671,9 @@ function drawChoice(r: Renderer, g: Game, ui: Ui, choice: readonly PerkId[]): vo
   tagline(r, from.why, 48);
   const cards = choice.map((id): Pick => {
     const p = PERKS[id];
-    // mehrstufige Segen zeigen, die wievielte Stufe das wäre
-    return { name: p.name, desc: p.desc, col: p.col, icon: 'perk_' + id, note: p.max > 1 ? g.perks[id] + 1 + '/' + p.max : undefined };
+    const { desc, fits } = g.rules.perkWords(id);
+    // was er gerade jetzt bewirken würde; mehrstufige Segen zeigen sonst, die wievielte Stufe das wäre
+    return { name: p.name, desc, col: p.col, icon: 'perk_' + id, note: fits || (p.max > 1 ? g.perks[id] + 1 + '/' + p.max : undefined), noteCol: fits ? YELLOW : undefined };
   });
   const yh = pickCards(r, ui, cards, 'SEGEN ANTIPPEN ZUM NEHMEN');
   // die Segen, die man schon hat
@@ -911,7 +930,7 @@ function drawDead(r: Renderer, g: Game, ui: Ui): void {
     let cy = y + L.stats;
     keyLine(r, [['ZEIT', mmss(g.rules.clock)], ['KILLS', '' + g.kills], ui.face.reached(g)], cx, cy, DIM, LAV);
     // der größte Multikill und die gestürzten Fürsten stehen dabei, sobald es sie gab
-    const rausch: [string, string, RGB][] = ui.face.rausch ? [['RAUSCH', 'x' + g.bestLevel, LEVEL_COLORS[g.bestLevel]]] : [];
+    const rausch: [string, string, RGB][] = ui.face.rausch ? [['RAUSCH', 'x' + g.bestLevel, stageAt(g.rules.stages, g.bestLevel).col]] : [];
     if (g.bestMulti >= 3) rausch.push(['MULTIKILL', 'x' + g.bestMulti, LAV]);
     keyLine(r, rausch, cx, (cy += 10), DIM, LAV);
     const more: [string, string, RGB][] = ui.face.rausch
@@ -1033,7 +1052,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     dim(r);
     if (!ui.selOpen) dim(r);
     const F = ui.face;
-    F.prepare?.();
+    F.prepare?.(ui);
     title(r, F.title, TITLE_Y, 4, F.titleCol[0], F.titleCol[1], ui.clock);
     tagline(r, [[F.motto, LAV]], TITLE_SUB_Y);
     // (die Tafel ist so breit wie der längste Kniff)
@@ -1068,6 +1087,10 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
   }
   if (ui.mode === 'choice' && g.choice) {
     drawChoice(r, g, ui, g.choice);
+    return;
+  }
+  if (ui.mode === 'choice' && g.rules.relic?.offer) {
+    drawCores(r, g, ui);
     return;
   }
   if (ui.mode === 'choice' && g.pact.offer) {

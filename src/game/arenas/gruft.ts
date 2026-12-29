@@ -601,6 +601,8 @@ export const GRUFT: ArenaDef = {
   unlockWave: 0,
   // (zum Einstieg kürzer: mit dem zweiten Fürsten ist sie bezwungen, und die Glutkrypta steht offen)
   waves: UNLOCK_WAVE,
+  // Spielprobe: hier trägt man als Erstes das Relikt (docs/waffensystem.md)
+  relic: true,
   cells: CELLS,
   map: MAP,
   heights: HEIGHTS,
