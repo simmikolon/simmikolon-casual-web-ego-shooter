@@ -6,7 +6,7 @@
 // Schultern stehen ihm Räder, und was in der Sanduhr zwischen seinen Beinen rinnt, war einmal jemandes Zeit.
 //
 // Maße in Einheiten des Schützen, wie in fuerst.ts (K = Maßstab); `wave` läuft je Bewegung einmal von 0 bis 1, alles hier geht darin auf.
-import { emi, ramp, type Col } from '../gfx/pix';
+import { ramp, type Col } from '../gfx/pix';
 import { at, TAU, type Pose } from './figur';
 import { add, cross, mix, mul, noise, norm, Puppet, rot, sub, times, turn, type M3, type Spot, type V3 } from './puppe';
 

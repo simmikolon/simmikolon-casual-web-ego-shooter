@@ -185,7 +185,7 @@ export const ARENA_FACE: Face = {
   /**
    * Brutpforten: ein kleines Kreuz dort, woher der Nachschub kommt – so sieht man, wo die Front steht und wo der Rücken frei
    * ist. Ist die Arena bezwungen, blinkt dort das Tor. In der Totenuhr zieht der Kristall umher: ein goldener Punkt zeigt, wo er
-   * liegt – und in der Finsternis blinkt er dort, wohin man laufen soll.
+   * liegt. Er flackert, wenn sich die Finsternis ankündigt, und blinkt dann dort, wohin man laufen soll.
    */
   radar(f, cx, cy) {
     const { r, g, ui } = f;
@@ -197,10 +197,10 @@ export const ARENA_FACE: Face = {
     }
     const { eclipse } = g.watch;
     if (eclipse.altar && !g.rules.won) {
-      const { x, z } = eclipse.goal!;
-      radarSpot(g, x, z, at);
-      const big = eclipse.phase === 0 ? 2 : Math.floor(ui.clock * 5) & 1 ? 5 : 3;
-      r.hud.fill(Math.round(cx + at.x - big / 2), Math.round(cy + at.y - big / 2), big, big, GOLD, eclipse.phase === 0 ? 0.4 : 0.9);
+      radarSpot(g, eclipse.altar.x, eclipse.altar.z, at);
+      const beat = Math.floor(ui.clock * 5) & 1;
+      const big = !eclipse.total ? 2 : beat ? 5 : 3;
+      r.hud.fill(Math.round(cx + at.x - big / 2), Math.round(cy + at.y - big / 2), big, big, GOLD, eclipse.total ? 0.9 : eclipse.phase === 1 && beat ? 0.12 : 0.4);
     }
     for (const p of g.rifts.list) {
       radarSpot(g, p.x, p.z, at);

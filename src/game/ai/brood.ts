@@ -341,7 +341,7 @@ export class Brood {
           e.senseT += SENSE_EVERY;
           const steps = this.stepsAt(e.x, e.z, ground);
           // (unter dem Vorzeichen Hetzjagd verliert niemand die Fährte – und die Bande im Turm hat Funk)
-          if ((steps >= 0 && steps <= SENSE_STEPS) || e.frenzy > 0 || d.human || g.mutator === 'hunt' || (dist < SIGHT && (see || A.los(e.x, e.z, px, pz, A.shot)))) e.track = Math.min(e.track, 0);
+          if ((steps >= 0 && steps <= SENSE_STEPS) || e.frenzy > 0 || d.human || g.mutator === 'hunt' || g.watch.eclipse.total || (dist < SIGHT && (see || A.los(e.x, e.z, px, pz, A.shot)))) e.track = Math.min(e.track, 0);
           else {
             e.track += SENSE_EVERY;
             if (e.track > RECALL_AFTER && (steps < 0 || steps > RECALL_STEPS) && this.recall(e, dist)) continue;
@@ -352,12 +352,12 @@ export class Brood {
           lost++;
         }
       }
-      // Raserei (Mal), der Glockenschlag des Glöckners und Hetzjagd (Mutator) machen Beine
+      // Raserei (Mal), der Glockenschlag des Glöckners, Hetzjagd (Mutator) und die Mondfinsternis machen Beine
       const haste = e.mark === 'haste';
       const fast = haste || e.frenzy > 0;
       const slow = ground && inWater ? WATER_SLOW_MOB : 1;
       // der Langfinger rennt immer gleich schnell – er soll einzuholen bleiben
-      const spd = d.speed * (e.type === 'thief' ? 1 : g.director.speedMul * (g.director.lastFew ? LAST_SPEED : 1) * (haste ? 1.45 : fast ? 1.4 : 1) * (g.mutator === 'hunt' ? 1.25 : 1)) * slow * trail;
+      const spd = d.speed * (e.type === 'thief' ? 1 : g.director.speedMul * (g.director.lastFew ? LAST_SPEED : 1) * (haste ? 1.45 : fast ? 1.4 : 1) * (g.mutator === 'hunt' ? 1.25 : 1) * g.watch.eclipse.rush) * slow * trail;
       if (fast && Math.random() < dt * 18) {
         g.parts.spawn(e.x + rand(-0.25, 0.25) * d.w, e.y + d.fly + d.h * rand(0.1, 0.75), e.z + rand(-0.25, 0.25) * d.w, 0, rand(0.2, 0.9), 0, 0.32, 0.05, haste ? MARKS.haste.col : BRASS, 0, 1);
       }

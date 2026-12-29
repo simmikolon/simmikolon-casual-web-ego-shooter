@@ -6,8 +6,8 @@
 // Licht aus einer bestimmten Richtung.
 import { Pix, emi, hex, ramp, type Col } from '../gfx/pix';
 import { clamp, mulberry32 } from '../core/util';
-import { EISEN, HAENGT, HOLZ, KOPFUEBER, balken, gedreht, pfosten } from './galgen';
-import { BLUT, FLAMME, FLEISCH, HAUT, LUMPEN, RAND, SCHWARZ, bleed, claw, face, fingers, gewendet, grasp, kette, klein, leib, limp, pool, rauh, run, strick } from './graus';
+import { EISEN, HAENGT, HOLZ, KOPFUEBER, balken, gedreht } from './galgen';
+import { BLUT, FLAMME, FLEISCH, HAUT, LUMPEN, RAND, SCHWARZ, bleed, face, fingers, gewendet, grasp, klein, leib, pool, rauh, run, strick } from './graus';
 import { Relief } from './relief';
 import { drawSkull } from './schaedel';
 import { BONE, tileNoise } from './tiles/common';

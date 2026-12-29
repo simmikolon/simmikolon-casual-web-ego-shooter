@@ -463,7 +463,7 @@ export interface ArenaDef {
   tower?: FloorDef;
 }
 
-/** Ein Altar der Totenuhr: Mitte, Boden davor, und wie man dorthin gerufen wird („LAUF …“, „DER KRISTALL ZIEHT …“) */
+/** Ein Altar der Totenuhr: Mitte, Boden davor, und wie man dorthin gerufen wird („LAUF …“) */
 export interface AltarDef {
   x: number;
   y: number;

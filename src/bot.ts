@@ -228,8 +228,8 @@ export class Bot {
       gmx = -this.dir.x * fz + this.dir.z * fx;
       seek = true;
     }
-    // Finsternis in der Totenuhr: zum Kristall, dann wird es wieder hell (angekündigt läuft er schon los)
-    const dark = g.watch.eclipse.phase > 0 ? g.watch.eclipse.goal : null;
+    // Finsternis in der Totenuhr: zum Kristall, dann wird es wieder hell
+    const dark = g.watch.eclipse.total ? g.watch.eclipse.altar : null;
     if (dark && !seek && bd > 2.2) {
       this.path(g, dark.x, dark.z);
       const fx = Math.cos(g.yaw),

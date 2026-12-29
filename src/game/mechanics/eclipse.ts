@@ -1,9 +1,10 @@
 // Mondfinsternis (Totenuhr). Einmal in jeder Welle – und auf Geheiß des Stundenfürsten – schiebt sich eine schwarze Scheibe vor
 // den Mond. Die Glocke schlägt an, Raben sammeln sich über dem Kristall; ist der Mond bedeckt, erlöschen alle Lichter, und der
-// Kristall erscheint an einem anderen Altar: ein Lichtstrahl steht über ihm, Totenlichter weisen den Weg. Wer ihn erreicht, bringt das
-// Licht zurück – es wirft die Brut ringsum ins Taumeln, trifft den Fürsten und bringt Herzen und Munition. Wer es nicht
-// schafft, muss die Finsternis überstehen. So oder so bleibt der Kristall, wo er ist, bis der nächste Schatten kommt: Kerne, Segen
-// und Ruf der nächsten Welle warten jetzt dort. Mit den Stunden zieht der Kampf so durch das ganze Bauwerk.
+// Kristall erscheint an einem anderen Altar. Erst jetzt erfährt man, an welchem: ein Lichtstrahl steht über ihm, Totenlichter weisen
+// den Weg. Laufen muss man im Finstern, und solange es finster ist, rennt auch die Brut und verliert niemandes Fährte.
+// Wer den Kristall erreicht, bringt das Licht zurück: Es wirft die Brut ringsum ins Taumeln, trifft den Fürsten und bringt Munition.
+// Wer es nicht schafft, muss die Finsternis überstehen. So oder so bleibt der Kristall, wo er ist, bis der nächste Schatten kommt:
+// Kerne, Segen und Ruf der nächsten Welle warten jetzt dort. Mit den Stunden zieht der Kampf so durch das ganze Bauwerk.
 //
 // Von außen: ArenaRules fragt altar, total und quest; HUD, Bot, Ton und dev/ lesen dueIn und left; ai/lord.ts ruft lordCall().
 import type { AltarDef } from '../arena-def';
@@ -18,8 +19,8 @@ import { mix3, S_DYING, WHITE } from '../common';
 const WARN = 5.5,
   WARN_LORD = 3.6;
 const FIRST: [number, number] = [20, 30];
-/** Pause, bis der Fürst ihn wieder rufen kann */
-const LORD_COOL = 16;
+/** Pause, bis der Fürst ihn wieder rufen kann: zwei-, dreimal je Kampf, nicht öfter */
+const LORD_COOL = 34;
 /** So nah muss man an den Altar */
 const REACH = 2.7;
 /** So lange dauert sie: der Fußweg, reichlich bemessen (Schritte je Sekunde), mindestens und höchstens so lange (s) */
@@ -34,7 +35,9 @@ const RING_SPEED = 17,
   RING_R = 12,
   RING_MAX = 6,
   RING_DAZE = 1.7,
-  LORD_HIT = 0.06;
+  LORD_HIT = 0.03;
+/** So viel schneller ist die Brut, solange es finster ist – und sie verliert die Fährte nicht (ai/brood.ts) */
+const RUSH = 1.2;
 /** Raben, die mit dem Kristall ziehen: Zahl, Tempo, so lange sieht man sie (s) */
 const FLOCK = 9,
   FLY = 11,
@@ -47,8 +50,8 @@ const tmpL: [number, number, number] = [1, 1, 1];
 export class Eclipse {
   /** an diesem Altar liegt der Kristall */
   at = 0;
-  /** ... und dorthin zieht er */
-  to = 0;
+  /** ... und dorthin zieht er: das zeigt sich erst, wenn es finster ist (-1: er sucht es sich dann aus) */
+  to = -1;
   /** 0 = der Mond scheint, 1 = der Schatten kommt, 2 = Finsternis */
   phase = 0;
   private t = 0;
@@ -92,6 +95,11 @@ export class Eclipse {
     return this.phase === 2;
   }
 
+  /** Tempo der Brut */
+  get rush(): number {
+    return this.phase === 2 ? RUSH : 1;
+  }
+
   /** Kündigt sie sich an? Dann die Sekunden bis dahin (sonst 0). */
   get dueIn(): number {
     return this.phase === 1 ? Math.max(0.01, this.warn - this.t) : 0;
@@ -102,14 +110,9 @@ export class Eclipse {
     return this.phase === 2 ? Math.max(0.01, this.secs - this.t) : 0;
   }
 
-  /** Wohin man laufen soll: sobald der Schatten kommt, dorthin, wo der Kristall gleich liegt */
-  get goal(): AltarDef | null {
-    return this.altars[this.phase === 1 ? this.to : this.at] ?? null;
-  }
-
-  /** ... und wie es im Bild steht */
+  /** Wohin man laufen soll, wie es im Bild steht */
   get where(): string {
-    return this.goal?.to ?? '';
+    return this.altar?.to ?? '';
   }
 
   /** So viele Schritte sind es vom Spieler bis zu diesem Altar (-1: kein Weg) */
@@ -124,14 +127,7 @@ export class Eclipse {
   start(warn: number, to = -1): void {
     const { g } = this;
     if (this.phase !== 0 || this.altars.length < 2 || g.rules.won) return;
-    // weiter zieht er dorthin, wo er am längsten nicht war – aber nicht ans andere Ende der Welt
-    const ways = this.altars.map((_, i) => (i === this.at ? -1 : this.way(i)));
-    const open = ways.map((w, i) => ({ w, i })).filter((o) => o.w > 0);
-    if (!open.length) return;
-    const near = open.filter((o) => o.w <= FAR);
-    const age = (i: number): number => (this.turn[i] ?? -1) + Math.random() * 0.5;
-    if (to >= 0 && to < this.altars.length && to !== this.at) this.to = to;
-    else this.to = near.length ? near.map((o) => ({ ...o, a: age(o.i) })).sort((a, b) => a.a - b.a)[0].i : open.sort((a, b) => a.w - b.w)[0].i;
+    this.to = to;
     this.phase = 1;
     this.t = 0;
     this.warn = warn;
@@ -141,6 +137,14 @@ export class Eclipse {
     this.flown = -1;
     g.sfx.caw(0.9);
     g.learn('finsternis');
+  }
+
+  /** Wohin zieht er? Dorthin, wo er am längsten nicht war – aber nicht ans andere Ende der Welt */
+  private pick(): number {
+    if (this.altars[this.to] && this.to !== this.at) return this.to;
+    const open = this.altars.map((_, i) => ({ i, way: i === this.at ? -1 : this.way(i), last: (this.turn[i] ?? -1) + Math.random() * 0.5 })).filter((o) => o.way > 0);
+    const near = open.filter((o) => o.way <= FAR).sort((a, b) => a.last - b.last);
+    return (near[0] ?? open.sort((a, b) => a.way - b.way)[0])?.i ?? this.at;
   }
 
   /** Der Stundenfürst löscht den Mond: weniger Vorwarnung, danach eine Pause. */
@@ -156,7 +160,7 @@ export class Eclipse {
     const from = this.altar!;
     this.burst(from, BLUE);
     this.turn[this.at] = this.count;
-    this.at = this.to;
+    this.at = this.to = this.pick();
     const al = this.altar!;
     this.phase = 2;
     this.t = 0;
@@ -173,7 +177,7 @@ export class Eclipse {
     this.flown = 0;
     g.sfx.play(klang.eclipse);
     // (wohin man soll, steht gleich darüber in der Statuszeile)
-    g.notes.stage('FINSTERNIS', 2.4, { look: 'glow', col: ECLIPSE, slight: true });
+    g.notes.stage('FINSTERNIS', 2.4, { look: 'glow', col: ECLIPSE, sub: 'DIE BRUT RENNT - RENN SCHNELLER!', slight: true });
     g.shake = Math.max(g.shake, 0.35);
   }
 
@@ -206,7 +210,7 @@ export class Eclipse {
     g.score += bonus;
     g.notes.stage('DAS LICHT KEHRT ZURÜCK', 2, { look: 'glow', col: ECLIPSE, slight: true });
     g.notes.award(bonus);
-    g.waveReward(false, 3);
+    // (Herzen bringt es nicht: die stecken in denen, die jetzt taumeln)
     g.rules.relic?.supply();
   }
 

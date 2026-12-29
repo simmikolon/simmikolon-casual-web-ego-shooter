@@ -2,7 +2,7 @@
 // Haken, Köpfe als Laternen, Kerzen auf Schädeln, Blumen, die aus Leichen wachsen, Leichenkarren, die Werkstatt des Häuters.
 // Die Uhr selbst, der Tod über ihr und alles, was sich dreht, steht in totenuhr.ts; Leichen und Blut kommen aus graus.ts.
 // 32 Pixel sind ein Schritt.
-import { Pix, emi, ramp, type Col } from '../gfx/pix';
+import { Pix, emi, ramp } from '../gfx/pix';
 import { clamp, mulberry32 } from '../core/util';
 import {
   BLUT,

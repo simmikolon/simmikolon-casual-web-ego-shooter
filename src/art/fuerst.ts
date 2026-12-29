@@ -13,7 +13,7 @@
 // Haut. shells = seit so vielen Bildern, solo = was von ihm zu sehen ist (siehe dress), trail = bei solo 6 die untere Hälfte.
 import { emi, ramp, type Col } from '../gfx/pix';
 import { at, between, bones, eight, Figur, film, LEATHER, loop, pose, spray, TAU, toss, type Arm, type Bones, type Build, type Key, type Move, type MoveName, type Part, type Pose } from './figur';
-import { add, cross, dot, joint, len, mix, mul, noise, norm, Puppet, rot, sub, times, turn, type M3, type Spot, type V3 } from './puppe';
+import { add, cross, joint, len, mix, mul, noise, norm, Puppet, rot, sub, times, turn, type M3, type Spot, type V3 } from './puppe';
 import { blackSun, dial, feathers, gilded, hourglass, LEAF, moonstone, nailed, pendulum, shoulders, stitched } from './stunde';
 import { low, outside, type Body } from './tuch';
 

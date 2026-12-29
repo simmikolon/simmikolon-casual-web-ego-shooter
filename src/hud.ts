@@ -1029,7 +1029,7 @@ function warning(g: Game, clock: number): { text: string; col: RGB; on: boolean 
   if (lab.lockIn > 0) return say('ABRIEGELUNG IN ' + Math.ceil(lab.lockIn) + ' - ALLE SCHRANKEN ZÜNDEN', LOCK_DUE, 6);
   // (die läuft lange: sie steht still, damit man sie lesen kann)
   if (lab.lockLeft > 0) return { text: 'ABGERIEGELT: ' + Math.ceil(lab.lockLeft) + ' - SPRING DURCH DIE STRAHLEN', col: BLOOD, on: true };
-  if (watch.eclipse.dueIn > 0) return say('FINSTERNIS IN ' + Math.ceil(watch.eclipse.dueIn) + ' - DER KRISTALL ZIEHT ' + watch.eclipse.where, ECLIPSE, 6);
+  if (watch.eclipse.dueIn > 0) return say('FINSTERNIS IN ' + Math.ceil(watch.eclipse.dueIn) + ' - DER KRISTALL ZIEHT WEITER', ECLIPSE, 6);
   if (watch.eclipse.left > 0) return { text: 'LAUF ' + watch.eclipse.where + ' - NOCH ' + Math.ceil(watch.eclipse.left), col: ECLIPSE, on: true };
   if (mist.dueIn > 0) return say('NEBELFLUT IN ' + Math.ceil(mist.dueIn) + ' - AN DER GLUT BLEIBT ES KLAR', MIST_DUE, 6);
   if (g.arena.sealed && seals.now > 0 && seals.breakIn > 0) return say('DAS EIS BRICHT: ' + seals.name, RIME, 6);

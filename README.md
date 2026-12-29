@@ -1352,11 +1352,14 @@ Dazwischen liegen das Uhrwerk im Turm, das Uhrenkabinett, die Gassen der Uhrmach
 Über jeder Tür steht das Zeichen des Raums, zu dem sie führt.
 
 - **Der Kristall wandert.** Einmal in jeder Welle schiebt sich ein Schatten vor den Mond. Gut fünf Sekunden läutet die Glocke
-  (`FINSTERNIS IN 5 - DER KRISTALL ZIEHT INS PENDELHAUS`), dann erlöschen alle Lichter, und der Kristall steht an einem
-  anderen der vier Altäre. Über ihm steht ein Lichtstrahl, Totenlichter laufen einem voraus und weisen den Weg.
-- **Wer ihn erreicht, bringt das Licht zurück.** Je nach Weg hat man dafür 12 bis 24 Sekunden. Das Licht wirft die Brut ringsum ins
-  Taumeln, trifft den Fürsten und bringt Punkte, Herzen und Munition. Wer es nicht schafft, steht so lange im Finstern, nur mit
-  der Taschenlampe. Der Kristall bleibt, wo er ist: Dort warten jetzt auch Kern, Segen und Ruf, und nach der letzten Welle das Tor.
+  (`FINSTERNIS IN 5 - DER KRISTALL ZIEHT WEITER`), dann erlöschen alle Lichter, und der Kristall steht an einem anderen der vier
+  Altäre. An welchem, erfährt man erst jetzt (`LAUF INS PENDELHAUS - NOCH 17`): Über ihm steht ein Lichtstrahl, sein Zeichen brennt
+  über den Türen, und Totenlichter laufen einem voraus und weisen den Weg.
+- **Solange es finster ist, rennt die Brut** und verliert niemandes Fährte. Man selbst sieht nur, was die Taschenlampe trifft.
+- **Wer den Kristall erreicht, bringt das Licht zurück.** Je nach Weg hat man dafür 12 bis 24 Sekunden. Das Licht trifft den Fürsten,
+  bringt Punkte und Munition und wirft die Brut ringsum ins Taumeln: Wer sie jetzt rammt (Gnadenstoß), holt sich Leben. Wer es nicht
+  schafft, muss die Finsternis überstehen. Der Kristall bleibt, wo er ist: Dort warten jetzt auch Kern, Segen und Ruf, und nach der
+  letzten Welle das Tor.
 - **Das Beil** schwingt im Takt der Uhr durch das Pendelhaus, immer in seiner Rinne, und schneidet, wer darin steht. Es kostet
   18 Leben und wirft einen zur Seite; im Schub ist man hindurch. Die Brut kennt es nicht: Lockt man sie hinein, bleibt wenig übrig, und auch
   der Fürst spürt es.

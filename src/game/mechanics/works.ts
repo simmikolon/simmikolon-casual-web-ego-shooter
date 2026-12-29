@@ -11,7 +11,6 @@ import type { Rect } from '../../gfx/atlas';
 import type { Camera, Renderer, RGB } from '../../gfx/renderer';
 import { DIAL, HANDS } from '../../art/totenuhr';
 import { clamp, damp, lerp, rand } from '../../core/util';
-import * as W from '../data/waves';
 import * as klang from '../../klang/totenuhr';
 import { BLOOD, WHITE } from '../common';
 
@@ -373,18 +372,19 @@ export class Works {
     y: [[1, 0, 0], [0, 0, -1], [0, 1, 0]],
   };
 
-  /** Die Zeichen über den Türen: eins glüht, dort liegt der Kristall */
+  /** Die Zeichen über den Türen: es glüht, was zu dem Raum führt, in dem der Kristall liegt */
   private drawSigns(r: Renderer, cam: Camera, time: number): void {
     const { g } = this;
     const { signs } = g.arena.def.watch!;
     const ec = g.watch.eclipse;
-    const goal = ec.phase === 1 ? ec.to : ec.at;
     const S = 1.15;
     for (const o of signs) {
       if ((o.x - cam.x) ** 2 + (o.z - cam.z) ** 2 > FAR * FAR) continue;
       const rect = r.rects['tu_zeichen' + o.to];
-      const on = o.to === goal;
-      const k = !on ? 0.34 : ec.phase === 0 ? 0.85 + 0.12 * Math.sin(time * 2.2) : 1 + 0.4 * Math.sin(time * 9);
+      // (zieht der Schatten auf, flackern sie alle: Noch weiß man nicht, welches brennen wird)
+      const coming = ec.phase === 1;
+      const on = o.to === ec.at || coming;
+      const k = !on ? 0.34 : coming ? 0.55 + 0.45 * Math.sin(time * 7 + o.to * 2.1) : ec.phase === 0 ? 0.85 + 0.12 * Math.sin(time * 2.2) : 1 + 0.4 * Math.sin(time * 9);
       const [fx, fz] = o.face;
       const nx = -fz * 0.03,
         nz = fx * 0.03;
