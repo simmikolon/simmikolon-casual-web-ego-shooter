@@ -27,7 +27,7 @@ export interface CellType {
    * Bodenmonster meiden sie, Flieger schweben darüber hinweg.
    */
   lava?: boolean;
-  /** Textur des Wandfußes unter Bodenhöhe, wo die Wand in der Glut steht (Standard: T.LAVARIM) */
+  /** Textur des Wandfußes unter Bodenhöhe, wo die Wand in der Glut steht (Standard: der Saum der Glut) */
   footTex?: number;
   /**
    * Durchgang mit Fallgitter: begehbar, solange das Gitter oben ist. Benachbarte Zellen bilden
@@ -1128,6 +1128,7 @@ export class Arena {
     const lintelTex = this.def.lintelTex ?? T.TRIM;
     const rimTex = this.def.rimTex ?? T.BLOCKS;
     const bankTex = this.def.bankTex ?? rimTex;
+    const lavaRim = this.def.melt?.rim ?? T.LAVARIM;
     /** So hoch steht das Mauerwerk in dieser Zelle: eine hohe Mauer – oder Fels über einem Dach (-1 = keins) */
     const massTop = (x: number, z: number): number => {
       const c = this.cell(x, z);
@@ -1342,7 +1343,7 @@ export class Arena {
             // Sockel: der Wandfuß unter der Mauer, wo sie in Glut oder Wasser steht oder der Boden davor tiefer liegt
             if (fy < nbBase) {
               const st = Math.min(nbBase, top);
-              const ft = nb.footTex ?? (c.lava ? T.LAVARIM : c.water ? bankTex : rimTex);
+              const ft = nb.footTex ?? (c.lava ? lavaRim : c.water ? bankTex : rimTex);
               // die Glut frisst nur den Saum an: steht die Mauer auf einer Stufe darüber, ist der Rest gewöhnlicher Fels
               const lip = c.lava && nb.footTex === undefined ? Math.min(base[i], st) : st;
               if (lip >= st) wall(x, z, dx, dz, fy, st, ft, sky, foot, nbBase);
@@ -1365,7 +1366,7 @@ export class Arena {
                   // Rand der Glutrinne: glühender Saum bis zum Ufer – darüber, wenn es eine Klippe ist, deren Fels
                   // (oder was der Nachbar als Stirn zeigt: ein Glutfall stürzt in voller Höhe herab)
                   const lip = nb.riserTex !== undefined ? pa[q] : Math.min(base[i], pn[q]);
-                  if (lip > pa[q]) wall(x, z, dx, dz, pa[q], lip, T.LAVARIM, sky, foot, lip, q / STEPS, e / STEPS);
+                  if (lip > pa[q]) wall(x, z, dx, dz, pa[q], lip, lavaRim, sky, foot, lip, q / STEPS, e / STEPS);
                   if (pn[q] > lip + 1e-4) wall(x, z, dx, dz, lip, pn[q], rt, sky, foot, pn[q], q / STEPS, e / STEPS);
                 }
               }

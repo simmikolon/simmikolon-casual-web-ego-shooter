@@ -83,6 +83,39 @@ function pack(sets: Record<string, Pix>[], gaps: Record<string, Pix>, size: numb
 }
 
 /**
+ * Legt Bilder dicht an dicht in einen Streifen fester Breite (die Kulisse einer Arena, siehe Renderer.setScenery): jedes dorthin,
+ * wo der Rand des schon Belegten am tiefsten liegt. h = so viele Zeilen brauchen sie.
+ */
+export function stack(pics: Record<string, Pix>, width: number): { at: Record<string, { x: number; y: number }>; h: number } {
+  const at: Record<string, { x: number; y: number }> = {};
+  /** der Rand: von x aus w breit ist bis zur Zeile y alles belegt */
+  let edge = [{ x: 1, w: width - 1, y: 0 }];
+  let h = 0;
+  for (const name of Object.keys(pics).sort((a, b) => pics[b].h - pics[a].h || pics[b].w - pics[a].w)) {
+    const w = pics[name].w + 1;
+    let best = -1,
+      top = 0,
+      score = 1e9;
+    for (let i = 0; i < edge.length && edge[i].x + w <= width; i++) {
+      const end = edge[i].x + w;
+      let y = 0,
+        lost = 0;
+      for (let k = i; k < edge.length && edge[k].x < end; k++) y = Math.max(y, edge[k].y);
+      for (let k = i; k < edge.length && edge[k].x < end; k++) lost += (y - edge[k].y) * (Math.min(end, edge[k].x + edge[k].w) - edge[k].x);
+      const v = y + lost / w;
+      if (v < score) [best, top, score] = [i, y, v];
+    }
+    const x = edge[best].x,
+      end = x + w;
+    at[name] = { x, y: top };
+    const rest = edge.filter((e) => e.x + e.w > end && e.x >= x).map((e) => ({ x: Math.max(e.x, end), w: e.x + e.w - Math.max(e.x, end), y: e.y }));
+    edge = [...edge.slice(0, best), { x, w, y: top + pics[name].h + 1 }, ...rest];
+    h = Math.max(h, top + pics[name].h + 1);
+  }
+  return { at, h };
+}
+
+/**
  * Der freie Rest des Atlas: Platz für Bilder, die erst im Spiel gezeichnet werden (die Bande im Turm). Regale nach
  * Höhe: ein Bild kommt in das niedrigste, in das es passt; ein neues gibt es, wenn es sonst zu viel verschenken würde.
  */

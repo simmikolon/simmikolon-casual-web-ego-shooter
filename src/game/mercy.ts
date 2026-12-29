@@ -151,6 +151,13 @@ export class Mercy {
     return this.gap <= 0 && left <= LOW[axe] && (this.need || (hp >= MID_HP && (first || axe > 0)));
   }
 
+  /** Bringt ihn ins Taumeln, wenn er das überhaupt (noch) kann – gleich wie viel Leben ihm geblieben ist. */
+  reel(e: Enemy): boolean {
+    if (!this.able(e)) return false;
+    this.begin(e);
+    return true;
+  }
+
   /** Er beginnt zu taumeln. */
   begin(e: Enemy): void {
     const g = this.g;

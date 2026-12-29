@@ -396,7 +396,7 @@ export class Scene {
     const A = g.arena;
     const L = r.lights;
     const dk = g.dark;
-    const gust = A.hasSnow || A.hasEmbers ? g.gust : 0.3;
+    const gust = A.hasSnow || A.hasEmbers || A.def.watch ? g.gust : 0.3;
     const wx = Math.cos(g.windA),
       wz = Math.sin(g.windA);
     for (const p of A.props) {
@@ -504,7 +504,14 @@ export class Scene {
       const y0 = p.hang ? p.y - hh : p.y;
       if (p.flat) {
         L.sample(p.x, p.y + 0.2, p.z, tmpL, 0.3);
-        r.decals.floorQuad(rect, p.x, p.y, p.z, p.w, p.rot ?? 0, tmpL, tint, 1, glow);
+        if (p.h === undefined || p.h === p.w) r.decals.floorQuad(rect, p.x, p.y, p.z, p.w, p.rot ?? 0, tmpL, tint, 1, glow);
+        else {
+          // länger als breit: eine Schleifspur
+          const c = Math.cos(p.rot ?? 0) * 0.5,
+            s = Math.sin(p.rot ?? 0) * 0.5;
+          const [ax, az, bx, bz] = [c * p.w, s * p.w, -s * p.h, c * p.h];
+          r.decals.quad(rect, [p.x - ax - bx, p.y, p.z - az - bz], [p.x + ax - bx, p.y, p.z + az - bz], [p.x + ax + bx, p.y, p.z + az + bz], [p.x - ax + bx, p.y, p.z - az + bz], 0, 0, rect.w, rect.h, tmpL, tint, glow);
+        }
       } else if (p.face) {
         const [fx, fz] = p.face;
         // die Vorderseite zeigt nach (-fz, fx); wer dahinter steht, sieht die Rückseite – ungespiegelt, wenn es eine gibt

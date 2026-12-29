@@ -2,7 +2,7 @@
 // (Pixel-Look) und schickt sie dann durch Bloom und CRT-Shader auf den Schirm.
 import * as S from './shaders';
 import { MAX_LIGHTS, MAX_SPOTS, VISOR_K } from './shaders';
-import { Annex, type Atlas, type Rect } from './atlas';
+import { Annex, stack, type Atlas, type Rect } from './atlas';
 import { Stains } from './stains';
 import type { Pix } from './pix';
 import { HELM_SHELL, VISOR_BEND, type VisorArt } from '../art/visor';
@@ -594,6 +594,11 @@ export interface Sky {
    * aufsteigen, und hinter den Mauern ein Meer aus Feuer statt der See.
    */
   hell?: number;
+  /**
+   * Ein großer Mond statt des gewöhnlichen: `u` = Richtung (0..1 = einmal rundum, 0,75 = Norden), `v` = wie hoch er steht (46 =
+   * gut 20 Grad), `r` = Halbmesser (der gewöhnliche hat 8,5), `dark` = so weit ist er verfinstert (0..1)
+   */
+  disc?: { u: number; v: number; r: number; dark: number };
 }
 
 export interface Theme {
@@ -611,9 +616,9 @@ export interface Theme {
   sky: Sky;
   /**
    * Gewitterhimmel: `cover` = Wolkendecke (0..1), `flash` = Wetterleuchten (0 = keines),
-   * `dir` = Richtung, in der es aufleuchtet (Winkel wie die Blickrichtung)
+   * `dir` = Richtung, in der es aufleuchtet (Winkel wie die Blickrichtung); `inland`: hinter den Mauern liegt keine See
    */
-  storm?: { cover: number; flash: number; dir: number };
+  storm?: { cover: number; flash: number; dir: number; inland?: boolean };
   /**
    * Nebelschwaden (siehe Renderer.setMist): `a` und `b` sind ihre beiden Farben – welche wo gilt,
    * steht in der Nebelkarte –, `k` ihre Dichte (0 = kein Nebel).
@@ -774,6 +779,10 @@ export class Renderer {
   /** der Platz für Bilder, die erst im Spiel dazukommen; ab welcher Zeile, welche schon da sind – und ob es zu viele wurden */
   private annex: Annex | null = null;
   private atlasFoot = 0;
+  /** Kulisse, die nur die geladene Arena braucht (setScenery): sie liegt gleich unter dem, was immer da ist */
+  private scenery: Record<string, Pix> | null = null;
+  /** ab dieser Zeile liegt, was im Spiel dazukommt */
+  private guestsFrom = 0;
   private guests: string[] = [];
   private crowded = false;
   /** ein eigener Streifen darunter für das, was der Spieler in Händen hält: große Bilder, viele nacheinander, jedes nur kurz */
@@ -789,6 +798,8 @@ export class Renderer {
   /** alle Kacheln – und welche Lage der Textur jede von ihnen in der geladenen Karte hat (fehlt sie: -9) */
   private tileData: Uint8Array = new Uint8Array(0);
   private tileLayer = new Map<number, number>();
+  /** ... und welche davon als Glut fließen: Fläche und Fall */
+  private melt: [number, number] = [T.LAVA, T.LAVAFALL];
   private occTex!: WebGLTexture;
   /** festes Licht der Karte – oder ein leerer Punkt (der Shader braucht immer eine Textur) */
   private bakeTex: WebGLTexture | null = null;
@@ -942,7 +953,30 @@ export class Renderer {
   /** Das erste Bild, das dazukommt: der Atlas wird doppelt so hoch (wenn die Karte das kann). */
   private enlarge(): Annex {
     this.grow(this.atlasSize * 2);
-    return new Annex(this.atlasSize, this.atlasH, this.atlasFoot);
+    return new Annex(this.atlasSize, this.atlasH, this.guestsFrom);
+  }
+
+  /**
+   * Bilder, die nur diese Arena braucht (ArenaDef.scenery): sie kommen in den Atlas, wenn sie geladen wird, und gehen mit der
+   * nächsten wieder. So kostet eine reiche Kulisse weder beim Start Zeit noch in den anderen Arenen Platz.
+   */
+  setScenery(pics: Record<string, Pix> | null): void {
+    if (pics === this.scenery) return;
+    // (was im Spiel dazukam, liegt darunter und muss Platz machen – was davon noch zu sehen ist, wird neu gezeichnet)
+    for (const name of [...Object.keys(this.scenery ?? {}), ...this.guests]) delete this.rects[name];
+    this.guests.length = 0;
+    this.scenery = pics;
+    let foot = this.atlasFoot;
+    if (pics) {
+      if (!this.annex) this.grow(this.atlasSize * 2);
+      const { at, h } = stack(pics, this.atlasSize);
+      const end = this.strip?.y ?? this.atlasH;
+      for (const name in at) if (foot + at[name].y + pics[name].h <= end) this.paste(name, pics[name], { x: at[name].x, y: foot + at[name].y });
+      foot += h;
+    }
+    this.guestsFrom = foot;
+    if (this.annex || pics) this.annex = new Annex(this.atlasSize, this.strip?.y ?? this.atlasH, foot);
+    this.crowded = false;
   }
 
   /** Der Atlas wird so hoch und behält, was darin ist. false: das kann die Karte nicht. */
@@ -981,7 +1015,7 @@ export class Renderer {
   setAtlas(atlas: Atlas): void {
     this.atlasTex = this.atlasTexture(atlas.size, atlas.size, atlas.data);
     this.atlasSize = this.atlasH = atlas.size;
-    this.atlasFoot = atlas.foot;
+    this.atlasFoot = this.guestsFrom = atlas.foot;
     this.rects = atlas.rects;
     for (const b of [this.decals, this.world, this.hands, this.hud]) b.rects = atlas.rects;
   }
@@ -1027,10 +1061,12 @@ export class Renderer {
 
   /**
    * Lädt die statische Geometrie einer Arena (11 Floats pro Vertex) und ihre Lichtkarte
-   * (vier Bytes je Zelle: Verdeckung, Glutschein, zweiter Schein, ungenutzt).
+   * (vier Bytes je Zelle: Verdeckung, Glutschein, zweiter Schein, ungenutzt). `melt` = die Kacheln, die hier statt der Glut
+   * fließen: Fläche und Fall.
    */
-  setLevel(mesh: Float32Array, lightMap: Uint8Array, mapW: number, mapH: number): void {
+  setLevel(mesh: Float32Array, lightMap: Uint8Array, mapW: number, mapH: number, melt?: { pool: number; fall: number }): void {
     const gl = this.gl;
+    this.melt = [melt?.pool ?? T.LAVA, melt?.fall ?? T.LAVAFALL];
     mesh = this.packTiles(mesh);
     if (this.levelVao) gl.deleteVertexArray(this.levelVao);
     if (this.levelBuf) gl.deleteBuffer(this.levelBuf);
@@ -1337,7 +1373,7 @@ export class Renderer {
     if (this.crowded) {
       for (const name of this.guests) delete this.rects[name];
       this.guests.length = 0;
-      this.annex = new Annex(this.atlasSize, this.strip?.y ?? this.atlasH, this.atlasFoot);
+      this.annex = new Annex(this.atlasSize, this.strip?.y ?? this.atlasH, this.guestsFrom);
       this.crowded = false;
     }
     const { strip } = this;
@@ -1453,11 +1489,13 @@ export class Renderer {
       gl.uniform3fv(sky.u('uSky[0]'), this.skyCols);
       const st = theme.storm;
       // die See liegt ein gutes Stück unter der Klippe
-      gl.uniform4f(sky.u('uStorm'), st ? st.cover : 0, st ? st.flash : 0, st ? st.dir : 0, st ? cam.y + 7 : 0);
+      gl.uniform4f(sky.u('uStorm'), st ? st.cover : 0, st ? st.flash : 0, st ? st.dir : 0, st && !st.inland ? cam.y + 7 : 0);
       gl.uniform2f(sky.u('uCamXZ'), cam.x, cam.z);
       gl.uniform1f(sky.u('uPeaks'), sc.peaks ?? 0);
       gl.uniform1f(sky.u('uHell'), sc.hell ?? 0);
       gl.uniform1f(sky.u('uMirror'), mir?.sky ? 1 : 0);
+      const md = sc.disc;
+      gl.uniform4f(sky.u('uMoon'), md ? md.u * 1024 : 768, md ? md.v : 46, md ? md.r : 8.5, md ? md.dark : 0);
       this.fullscreen();
     };
     if (!pre) {
@@ -1533,7 +1571,7 @@ export class Renderer {
       gl.uniform1f(lv.u('uTime'), time);
       gl.uniform3fv(lv.u('uGlowCol'), theme.glow);
       gl.uniform3fv(lv.u('uGlowCol2'), theme.glow2 ?? BLACK);
-      gl.uniform2f(lv.u('uFlow'), this.layerOf(T.LAVA), this.layerOf(T.LAVAFALL));
+      gl.uniform2f(lv.u('uFlow'), this.layerOf(this.melt[0]), this.layerOf(this.melt[1]));
       gl.uniform2f(lv.u('uWater'), this.layerOf(T.WATER), this.layerOf(T.WATERFALL));
       gl.uniform2f(lv.u('uFlood'), this.layerOf(T.FLOOD), post.flood ?? 0);
       gl.uniform1f(lv.u('uStream'), theme.stream ?? 1);

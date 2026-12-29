@@ -15,6 +15,8 @@ import { laborTiles } from './labor';
 import { ossuarTiles } from './ossuar';
 import { stadtTiles } from './stadt';
 import { sturmTiles } from './sturm';
+import { schmelzeTiles } from './schmelze';
+import { totenuhrTiles } from './totenuhr';
 import { turmTiles } from './turm';
 import { verwaltungTiles } from './verwaltung';
 
@@ -48,6 +50,8 @@ export function buildTiles(): { data: Uint8Array; list: Pix[] } {
   abteiTiles(list);
   koenigeTiles(list);
   ossuarTiles(list);
+  totenuhrTiles(list);
+  schmelzeTiles(list);
 
   for (let i = 0; i < T.COUNT; i++) if (!list[i]) throw new Error('Kachel ' + i + ' fehlt');
   const data = new Uint8Array(T.COUNT * TILE * TILE * 4);

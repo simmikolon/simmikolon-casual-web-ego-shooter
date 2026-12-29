@@ -58,7 +58,9 @@ export class Lamps {
       }
       if (l.sprite === 'crystal' || l.sprite === 'depot') {
         if (g.rules.won) continue;
-        if (l.sprite === 'depot' && (l.x !== g.altar.x || l.z !== g.altar.z)) {
+        if (l.x !== g.altar.x || l.z !== g.altar.z) {
+          // (in der Totenuhr zieht der Kristall umher: nur an einem ihrer Altäre schwebt er)
+          if (l.sprite === 'crystal') continue;
           // (im Turm: ein Depot, an dem in dieser Welle nichts liegt)
           k = 0.4;
         } else if (altar || boon) {
@@ -100,7 +102,7 @@ export class Lamps {
     for (const l of A.lights) {
       if (l.sprite === 'crystal') {
         // (ist die Arena bezwungen, steht an seiner Stelle das Tor)
-        if (g.rules.won) continue;
+        if (g.rules.won || l.x !== g.altar.x || l.z !== g.altar.z) continue;
         const rect = r.rects['crystal' + (Math.floor(time * 3) & 1)];
         r.world.billboard(rect, rx, rz, l.sx, l.sy + Math.sin(time * 1.4) * 0.07, l.sz, 0.5, 1.125, WHITE);
       } else if (l.sprite === 'depot') {

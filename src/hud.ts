@@ -13,6 +13,7 @@ import { DISCHARGE_LEVEL } from './game/weapons/discharge';
 import { AUTO_RANGE } from './game/weapons/gun';
 import { TRACK_LOST } from './game/ai/brood';
 import { type Deal, Pact } from './game/ai/pact';
+import { ECLIPSE } from './game/mechanics/eclipse';
 import { GATE_DUE, GATE_FREE, GATE_SHUT } from './game/mechanics/gates';
 import { SEAR_OUT } from './game/mechanics/hell';
 import { LASER_COL, TANKS } from './game/mechanics/lab';
@@ -1022,7 +1023,7 @@ function warning(g: Game, clock: number): { text: string; col: RGB; on: boolean 
   const say = (text: string, col: RGB, rate: number): { text: string; col: RGB; on: boolean } => ({ text, col, on: (Math.floor(clock * rate) & 1) === 1 });
   // (ist die Arena bezwungen, tut nichts mehr weh)
   if (g.rules.won) return null;
-  const { flood, storm, hell, lab, mist, seals } = g;
+  const { flood, storm, hell, lab, mist, seals, watch } = g;
   if (flood.dueIn > 0) return say('DIE FLUT STEIGT IN ' + Math.ceil(flood.dueIn) + ' - NACH OBEN', TIDE_DUE, 6);
   if (flood.up && g.y < FLOOD_TOP) return say('RAUS AUS DEM WASSER', BLOOD, 8);
   if (storm.dueIn > 0) return say('GEWITTERFRONT IN ' + Math.ceil(storm.dueIn) + ' - UNTER EIN DACH', VOLT_DUE, 6);
@@ -1032,6 +1033,8 @@ function warning(g: Game, clock: number): { text: string; col: RGB; on: boolean 
   if (lab.lockIn > 0) return say('ABRIEGELUNG IN ' + Math.ceil(lab.lockIn) + ' - ALLE SCHRANKEN ZÜNDEN', LOCK_DUE, 6);
   // (die läuft lange: sie steht still, damit man sie lesen kann)
   if (lab.lockLeft > 0) return { text: 'ABGERIEGELT: ' + Math.ceil(lab.lockLeft) + ' - SPRING DURCH DIE STRAHLEN', col: BLOOD, on: true };
+  if (watch.eclipse.dueIn > 0) return say('FINSTERNIS IN ' + Math.ceil(watch.eclipse.dueIn) + ' - DER KRISTALL ZIEHT ' + watch.eclipse.where, ECLIPSE, 6);
+  if (watch.eclipse.left > 0) return { text: 'LAUF ' + watch.eclipse.where + ' - NOCH ' + Math.ceil(watch.eclipse.left), col: ECLIPSE, on: true };
   if (mist.dueIn > 0) return say('NEBELFLUT IN ' + Math.ceil(mist.dueIn) + ' - AN DER GLUT BLEIBT ES KLAR', MIST_DUE, 6);
   if (g.arena.sealed && seals.now > 0 && seals.breakIn > 0) return say('DAS EIS BRICHT: ' + seals.name, RIME, 6);
   if (g.gates.shiftIn > 0 && g.arena.gates.some((gt) => g.gates.due(gt))) return say('GITTERWECHSEL IN ' + Math.ceil(g.gates.shiftIn), GATE_DUE, 5);

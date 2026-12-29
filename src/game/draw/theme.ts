@@ -24,7 +24,7 @@ const BLOOD_MOON = {
 
 /** Farbstimmung der Arena – unter dem Blutmond ins Rote verschoben, in der Finsternis fast schwarz. */
 export function themeOf(g: Game): Theme {
-  const t = g.mist.theme(g.lab.theme(g.hell.theme(g.snow.theme(g.storm.theme(moonTheme(g))))));
+  const t = g.watch.theme(g.mist.theme(g.lab.theme(g.hell.theme(g.snow.theme(g.storm.theme(moonTheme(g)))))));
   const dk = g.dark;
   if (dk < 0.004) return t;
   // Finsternis: Himmel, Nebel und Grundlicht versinken; nur was selbst leuchtet, bleibt
@@ -43,12 +43,14 @@ export function themeOf(g: Game): Theme {
       horizon: dim(s.horizon, 0.9),
       auroraA: dim(s.auroraA, 0.93),
       auroraB: dim(s.auroraB, 0.93),
-      moon: dim(s.moon, 0.55),
+      // (steht vor dem Mond die schwarze Scheibe, brennt ihr Kranz auch in der Finsternis)
+      moon: s.disc?.dark ? s.moon : dim(s.moon, 0.55),
       moonDark: dim(s.moonDark, 0.7),
       halo: dim(s.halo, 0.85),
       ridge: dim(s.ridge, 0.6),
       peaks: s.peaks,
       hell: s.hell,
+      disc: s.disc,
     },
     storm: t.storm,
     mist: t.mist,
@@ -80,6 +82,7 @@ function moonTheme(g: Game): Theme {
       ridge: mix3(s.ridge, B.ridge, k),
       peaks: s.peaks,
       hell: s.hell,
+      disc: s.disc,
     },
     storm: base.storm,
     mist: base.mist,

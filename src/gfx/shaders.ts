@@ -118,6 +118,8 @@ uniform float uPeaks;
 uniform float uHell;
 // > 0: unter dem Horizont steht der Himmel noch einmal, auf dem Kopf – so sieht ihn, wer in eine Pfütze blickt
 uniform float uMirror;
+// Mond: x, y = wo er steht, z = Halbmesser (über 10: der große Mond der Totenuhr), w = so weit ist er verfinstert (0..1)
+uniform vec4 uMoon;
 out vec4 o;
 ${BAYER}
 float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -169,9 +171,45 @@ void main(){
   }
 
   // Mond mit Hof
-  float du = mod(su - 768.0 + 512.0, 1024.0) - 512.0;
-  float dm = length(vec2(du * 0.7, sv - 46.0));
-  if (dm < 8.5) {
+  float du = mod(su - uMoon.x + 512.0, 1024.0) - 512.0;
+  float dm = length(vec2(du * 0.7, sv - uMoon.y));
+  if (uMoon.z > 10.0) {
+    // der große Mond: Meere und Krater, zum Rand hin dunkler, dünne Wolken ziehen vor ihm vorbei
+    float r = uMoon.z, ec = uMoon.w;
+    vec2 q = vec2(du * 0.7, sv - uMoon.y) / r;
+    // die Finsternis: eine schwarze Scheibe schiebt sich davor
+    bool shut = ec > 0.0 && length(q - vec2(1.0, 0.4) * 2.0 * (1.0 - ec)) < 1.03;
+    if (dm < r) {
+      float sea = vn(q * 1.9 + 14.0) * 0.62 + vn(q * 4.6 + 9.0) * 0.38;
+      float tone = 1.02 - 0.34 * dot(q, q) - 0.46 * smoothstep(0.46, 0.6, sea);
+      for (int k = 0; k < 6; k++) {
+        vec2 cc = vec2(hash(vec2(float(k), 1.0)), hash(vec2(float(k), 2.0))) * 1.5 - 0.75;
+        float cr = 0.07 + 0.13 * hash(vec2(float(k), 3.0));
+        float cd = length(q - cc);
+        if (cd < cr) tone -= 0.2;
+        else if (cd < cr + 0.07) tone += dot(q - cc, vec2(-0.6, 0.8)) / cd * 0.2;
+      }
+      tone = clamp(floor(tone * 6.0 + dth * 0.7) / 6.0, 0.0, 1.0);
+      c = shut ? uSky[0] * 0.35 : mix(uSky[5] * 0.62, uSky[4], tone);
+      glow = shut ? 0.0 : 0.05 + 0.05 * tone;
+    } else {
+      float halo = max(0.0, 1.0 - (dm - r) / (r * 1.7));
+      halo = floor(halo * halo * 8.0 + dth) / 8.0;
+      c += uSky[6] * halo * 0.62 * (1.0 - 0.7 * ec);
+    }
+    float haze = smoothstep(0.52, 0.8, vn(vec2(su * 0.035 + uTime * 0.06, sv * 0.19)));
+    haze = floor(haze * 4.0 + dth) / 4.0;
+    if (dm < r * 1.5) c = mix(c, uSky[1] * 0.7, haze * 0.62 * (1.0 - ec));
+    if (ec > 0.6 && dm >= r * 0.97) {
+      // der Kranz: goldene Strahlen um die schwarze Scheibe
+      float ra = atan(q.y, q.x);
+      float ray = 0.5 + 0.5 * sin(ra * 11.0 + uTime * 0.4) * sin(ra * 5.0 - uTime * 0.23);
+      float cor = max(0.0, 1.0 - (dm - r) / (r * (0.3 + 1.5 * ray)));
+      cor = floor(cor * cor * 7.0 + dth) / 7.0 * smoothstep(0.6, 1.0, ec);
+      c += mix(uSky[6], uSky[4], cor) * cor * 1.25;
+      glow = max(glow, cor * 0.42);
+    }
+  } else if (dm < 8.5) {
     float cr = hash(floor(vec2(du * 0.7, sv) / 2.0) + 3.0);
     c = mix(uSky[4], uSky[5], step(0.62, cr));
     if (uHell > 0.0) {

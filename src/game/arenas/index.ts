@@ -7,7 +7,7 @@ import { HOELLE } from './hoelle';
 import { NEBELKLAMM } from './klamm';
 import { KRYPTA } from './krypta';
 import { LABOR } from './labor';
-import { STUFENSTADT } from './stufenstadt';
+import { TOTENUHR } from './totenuhr';
 import { STURMFESTE } from './sturmfeste';
 
-export const ARENAS: ArenaDef[] = [GRUFT, KRYPTA, BEINHAUS, STUFENSTADT, STURMFESTE, FROSTWARTE, HOELLE, LABOR, NEBELKLAMM];
+export const ARENAS: ArenaDef[] = [GRUFT, KRYPTA, BEINHAUS, TOTENUHR, STURMFESTE, FROSTWARTE, HOELLE, LABOR, NEBELKLAMM];

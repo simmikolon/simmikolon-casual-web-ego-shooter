@@ -325,7 +325,16 @@ export class ArenaRules extends Rules {
   }
 
   override get quest(): Spot | null {
-    return this.won ? this.portal.way : null;
+    return this.won ? this.portal.way : this.g.watch.eclipse.total ? this.altar : null;
+  }
+
+  // (in der Totenuhr zieht der Kristall umher, und solange der Mond verfinstert ist, sind alle Lichter aus)
+  override get altar(): Spot {
+    return this.g.watch.eclipse.altar ?? super.altar;
+  }
+
+  override get gloomy(): boolean {
+    return super.gloomy || this.g.watch.eclipse.total;
   }
 
   override update(dt: number): void {

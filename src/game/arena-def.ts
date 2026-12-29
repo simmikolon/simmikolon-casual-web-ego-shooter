@@ -1,4 +1,5 @@
 // Wie eine Arena beschrieben wird: Karte, Lichter, Requisiten und was sie sonst mitbringt.
+import type { Pix } from '../gfx/pix';
 import type { RGB, Theme } from '../gfx/renderer';
 import type { Arena, CellType } from './arena';
 import type { EType } from './data/enemies';
@@ -79,7 +80,7 @@ export interface PropDef {
   face?: [number, number];
   /** nur mit `face`: dieses Sprite sieht, wer von hinten draufschaut (sonst dasselbe, gespiegelt) */
   back?: string;
-  /** liegt flach auf dem Boden (Eisloch); `w` ist die Kantenlänge, `rot` die Drehung */
+  /** liegt flach auf dem Boden (Eisloch); `w` ist die Kantenlänge (mit `h`: Breite und Länge), `rot` die Drehung */
   flat?: boolean;
   rot?: number;
   /** leuchtet von selbst (0..1) */
@@ -332,6 +333,8 @@ export interface ArenaDef {
   bankTex?: number;
   /** Textur der Oberseite niedriger Mauern, auf die man von weiter oben hinabsieht */
   capTex?: number;
+  /** Eigene Schmelze statt der Glut: ihre Fläche, ihr Fall und der Saum, den sie an Ufer und Mauern frisst (die ersten beiden fließen) */
+  melt?: { pool: number; fall: number; rim: number };
   /** So weit (in Zellen) scheinen Glut bzw. Wasser auf Boden und Wände (Standard: 3,4) */
   glowReach?: number;
   start: { x: number; z: number; yaw: number };
@@ -411,8 +414,12 @@ export interface ArenaDef {
   organ?: OrganDef;
   /** Es regnet, wo kein Dach ist – ohne Gewitter */
   rain?: boolean;
+  /** Die Totenuhr: ihr Kristall wandert mit jeder Mondfinsternis, ihr Pendel schneidet, ihr Wetter wechselt mit den Stunden */
+  watch?: WatchDef;
   /** Kulisse: Requisiten, Lichterketten, ein Leuchtfeuer */
   props?: (a: Arena) => PropDef[];
+  /** Bilder, die nur hier vorkommen: sie werden erst gezeichnet, wenn man die Arena betritt (Renderer.setScenery) */
+  scenery?: () => Record<string, Pix>;
   strings?: (a: Arena) => StringDef[];
   beacon?: BeaconDef;
   /** Getier und das, was unter dem Eis schwimmt */
@@ -454,6 +461,52 @@ export interface ArenaDef {
   doorLook?: (x: number, z: number) => DoorLook;
   /** Modus Turmsturm: diese Karte ist eine Etage des Turms – was dort steht, nachrückt und wo es weitergeht */
   tower?: FloorDef;
+}
+
+/** Ein Altar der Totenuhr: Mitte, Boden davor, und wie man dorthin gerufen wird („LAUF …“, „DER KRISTALL ZIEHT …“) */
+export interface AltarDef {
+  x: number;
+  y: number;
+  z: number;
+  to: string;
+}
+/** Ein Zahnrad: Mitte, Bild (0 = groß, Bronze, 1 = Eisen, 2 = klein, Messing), Ebene, in der es steht, Zähne je Schlag (mit Vorzeichen) */
+export interface GearDef {
+  x: number;
+  y: number;
+  z: number;
+  kind: 0 | 1 | 2;
+  plane: 'x' | 'y' | 'z';
+  step: number;
+  /** so weit ist es anfangs gedreht (rad), damit die Zähne ineinandergreifen */
+  phase?: number;
+  /** einer ist daraufgebunden */
+  rack?: boolean;
+}
+/** Ein Zeichen über einer Tür: untere Mitte, Richtung wie bei PropDef.face, und zu welchem Altar sie führt */
+export interface SignDef {
+  x: number;
+  y: number;
+  z: number;
+  face: [number, number];
+  to: number;
+}
+/** Was in der Totenuhr geht und schlägt (mechanics/watch.ts) */
+export interface WatchDef {
+  /** wo der Kristall liegen kann – anfangs beim ersten (muss ArenaDef.altar sein) */
+  altars: AltarDef[];
+  /** das Zifferblatt: Mitte, Ebene und Halbmesser; man sieht es von Süden */
+  dial: { x: number; y: number; z: number; r: number };
+  /** der Tod dahinter: Fuß seines Bilds, und die Brüstung, über die seine Hände greifen */
+  death: { x: number; y: number; z: number; ledge: number };
+  /** Haken der Gehängten, je Welle einer: Ort und Länge des Seils */
+  ropes: { x: number; y: number; z: number; len: number }[];
+  gears: GearDef[];
+  /** das Pendel: Achse, Länge bis zur Schneide, Ausschlag (Bogenmaß) und Dauer eines Hin und Her (s); es schwingt entlang z */
+  pendulum: { x: number; y: number; z: number; len: number; swing: number; time: number };
+  signs: SignDef[];
+  /** Köpfe, die um ein Auge kreisen: Mitte und äußerste Bahn */
+  orrery: { x: number; y: number; z: number; r: number };
 }
 
 /** Knochenorgel und Rose (Beinhaus) */

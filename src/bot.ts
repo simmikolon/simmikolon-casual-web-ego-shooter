@@ -230,6 +230,16 @@ export class Bot {
       gmx = -this.dir.x * fz + this.dir.z * fx;
       seek = true;
     }
+    // Finsternis in der Totenuhr: zum Kristall, dann wird es wieder hell (angekündigt läuft er schon los)
+    const dark = g.watch.eclipse.phase > 0 ? g.watch.eclipse.goal : null;
+    if (dark && !seek && bd > 2.2) {
+      this.path(g, dark.x, dark.z);
+      const fx = Math.cos(g.yaw),
+        fz = Math.sin(g.yaw);
+      gmz = this.dir.x * fx + this.dir.z * fz;
+      gmx = -this.dir.x * fz + this.dir.z * fx;
+      seek = true;
+    }
     // was dem Spiel nach gerade fehlt (im Turm: Munition)
     const need = !seek && bd > 2.6 ? g.rules.need : null;
     if (need) {

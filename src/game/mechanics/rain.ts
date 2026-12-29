@@ -1,7 +1,8 @@
 // Landregen (ArenaDef.rain): er fällt, wo kein Dach ist, macht Ringe in die Pfützen – und ist, anders als das Unwetter der
 // Sturmfeste (storm.ts), nur Stimmung: kein Blitz, kein Wind, der etwas umwirft.
 //
-// Von außen: Game ruft update und draw; den Klang setzt app/ambience.ts.
+// Von außen: Game ruft update und draw – über der Totenuhr ihr Wetter (autumn.ts), es bestimmt auch, wie dicht er fällt;
+// den Klang setzt app/ambience.ts.
 import type { Game } from '../game';
 import type { Camera, Renderer } from '../../gfx/renderer';
 import type { RGB } from '../../gfx/renderer';
@@ -21,6 +22,8 @@ const RINGS = 26,
 
 export class Rain {
   private rings: { x: number; y: number; z: number; t: number }[] = [];
+  /** 0..1: so dicht fällt er */
+  force = 1;
 
   constructor(private readonly g: Game) {}
 
@@ -29,7 +32,7 @@ export class Rain {
     const A = g.arena;
     for (const q of this.rings) q.t += dt;
     this.rings = this.rings.filter((q) => q.t < RING_LIFE);
-    let n = dt * 90;
+    let n = dt * 90 * this.force;
     while (n > 0 && Math.random() < n--) {
       const a = Math.random() * 6.283,
         d = Math.sqrt(Math.random()) * 9;
@@ -46,7 +49,7 @@ export class Rain {
     const A = this.g.arena;
     const box = REACH * 2;
     const top = cam.y + 6;
-    for (let i = 0; i < N; i++) {
+    for (let i = 0; i < N * this.force; i++) {
       const sp = 0.8 + 0.4 * DROPS[i * 4 + 3];
       const k = (DROPS[i * 4 + 2] + (time * sp * FALL) / HIGH) % 1;
       const y = top - k * HIGH;

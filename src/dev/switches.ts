@@ -100,6 +100,8 @@ export const testWave = (g: Game): void => {
   if (params.has('strahl')) g.lab.castSweep(params.get('strahl') === 'heiss');
   // &nebel: in der Nebelklamm kündigt sich gleich die Nebelflut an (&nebel=N: sie steht N Sekunden)
   if (params.has('nebel')) g.mist.start(2.5, Number(params.get('nebel')) || 15);
+  // &finsternis: über der Totenuhr verfinstert sich gleich der Mond, der Kristall zieht weiter (&finsternis=2: ins Pendelhaus, 3: in die Sternwarte …)
+  if (params.has('finsternis') && g.arena.def.watch) g.watch.eclipse.start(2.5, Number(params.get('finsternis')) - 1);
 };
 
 /** Was kommen darf (?kern, ?waffe, ?nur, ?ohne), gilt von der ersten Sekunde an – in die Hand gibt das noch nichts. */

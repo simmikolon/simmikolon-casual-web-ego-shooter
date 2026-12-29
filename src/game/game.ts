@@ -32,6 +32,7 @@ import { Foyer } from './mechanics/foyer';
 import { Rain } from './mechanics/rain';
 import { Seals } from './mechanics/seals';
 import { Torch } from './mechanics/torch';
+import { Watch } from './mechanics/watch';
 import { Lab } from './mechanics/lab';
 import { Scene } from './mechanics/scene';
 // Unwetter, Schnee und Hölle würfeln beim Laden Regen, Flocken und Funken – in dieser Reihenfolge (README, „Umbauen“)
@@ -377,6 +378,10 @@ export class Game {
   /** Nebel und Nebelflut (mechanics/mist.ts) */
   readonly mist = new Mist(this);
 
+  // Die Totenuhr
+  /** Mondfinsternis, Pendel, Räderwerk und Wetter (mechanics/watch.ts) */
+  readonly watch = new Watch(this);
+
   // Das Tech-Labor
   /** Laserschranken, Abriegelung, Versuchstanks und Schneidstrahl (mechanics/lab.ts) */
   readonly lab = new Lab(this);
@@ -568,7 +573,7 @@ export class Game {
 
   /** Unwetter: wie tief man unter Dach steht (0 = im Freien, 1 = im Gemäuer) – dämpft den Regen */
   get stormRoof(): number {
-    return this.arena.hasStorm || this.arena.hasSnow || this.arena.hasEmbers || this.arena.def.rain ? 1 - clamp(this.arena.shadeAt(this.x, this.z), 0, 1) : 0;
+    return this.arena.hasStorm || this.arena.hasSnow || this.arena.hasEmbers || this.arena.def.rain || this.arena.def.watch ? 1 - clamp(this.arena.shadeAt(this.x, this.z), 0, 1) : 0;
   }
 
   /**
@@ -686,6 +691,7 @@ export class Game {
     this.rules.update(dt);
     this.torch.update(dt);
     if (A.hasMist) this.mist.update(dt);
+    if (A.def.watch) this.watch.update(dt);
     this.flood.update(dt);
     if (A.hasWater) this.flood.spray(dt);
     this.flowT -= dt;
@@ -1414,6 +1420,7 @@ export class Game {
     this.hell.end();
     this.lab.end();
     this.mist.end();
+    this.watch.end();
   }
 
   /** Zum Testen: lädt diesen Kern sofort – und lässt fortan nur noch ihn vorkommen. */
@@ -1870,6 +1877,7 @@ export class Game {
     const reach = this.lamps.reach(cam);
     this.lamps.lights(L, cam, time, dk, reach, altar, boon);
     if (A.hasScene) this.scene.lights(r, cam, time);
+    if (A.def.watch) this.watch.lights(r, cam, time);
     if (this.foyer.on) this.foyer.lights(r, cam, time);
     if (A.sealed) this.seals.lights(L, cam, time, dk, reach);
     if (!A.sealed) this.gates.lights(L, time, dk);
@@ -1883,6 +1891,7 @@ export class Game {
     // ---- Kulisse und Mechaniken der Arena
     this.lamps.draw(r, cam, time, rx, rz, dk, reach);
     if (A.hasScene) this.scene.draw(r, cam, time, rx, rz);
+    if (A.def.watch) this.watch.draw(r, cam, time, rx, rz);
     if (this.foyer.on) this.foyer.draw(r, cam, time, rx, rz);
     if (this.lab.lasers.length || this.lab.tanks.length) this.lab.draw(r, cam, time, rx, rz);
     if (A.doors.length > 0) this.doors.draw(r, cam, time);

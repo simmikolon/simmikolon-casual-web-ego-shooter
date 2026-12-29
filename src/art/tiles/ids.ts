@@ -1046,5 +1046,74 @@ export const T = {
   BH_HERD: 1163,
   /** ... die Knochenorgel: ORGEL_W × ORGEL_H Kacheln ab hier */
   BH_ORGEL: 1171,
-  COUNT: 1221,
+  // Totenuhr (tiles/totenuhr.ts); wo mehrere Kacheln zusammengehören, steht nur die erste hier
+  TU_PFL: 1221, // 4 Kacheln
+  /** die Blutrinnen vom Altar zum Ring: West-, Ost-, Nord- und Südhälfte */
+  TU_GOSSE: 1225,
+  TU_WET: 1229, // 16 Kacheln
+  /** das Zifferblatt im Pflaster: nur die Zellen, durch die sein Ring läuft (siehe RING_CELLS in tiles/totenuhr.ts) */
+  TU_RING: 1245,
+  TU_WALL: 1317, // 3 Kacheln
+  TU_SOCKEL: 1320, // 3 Kacheln
+  TU_LISENE: 1323, // 2 Kacheln
+  TU_BLIND: 1325, // 3 Kacheln
+  /** Lanzettfenster: oben und unten, erst erleuchtet, dann dunkel */
+  TU_LICHT: 1328,
+  TU_FRIES: 1332, // 3 Kacheln
+  TU_STONE: 1335,
+  TU_CAP: 1336,
+  TU_RETAIN: 1337,
+  TU_STEP: 1338, // 2 Kacheln
+  TU_RISER: 1340, // 2 Kacheln
+  TU_BALU: 1342,
+  TU_PORTAL: 1343, // 4 Kacheln
+  TU_TOR: 1347, // 6 Kacheln
+  TU_ARCH: 1353, // 2 Kacheln
+  TU_BOG: 1355, // 3 Kacheln
+  TU_HIMMEL: 1358, // 2 Kacheln
+  TU_PFEIL: 1360, // 3 Kacheln
+  TU_HALLE: 1363, // 4 Kacheln
+  TU_WERK: 1367, // 2 Kacheln
+  TU_EISEN: 1369,
+  TU_GETRIEBE: 1370, // 3 Kacheln
+  TU_ROST: 1373, // 2 Kacheln
+  TU_ZIEGEL: 1375, // 4 Kacheln
+  TU_DIELE: 1379, // 3 Kacheln
+  TU_RINNE: 1382, // 2 Kacheln
+  TU_KISTE: 1384, // 2 Kacheln
+  TU_MARM: 1386, // 6 Kacheln
+  TU_TAFEL: 1392, // 3 Kacheln
+  TU_KUPPEL: 1395, // 2 Kacheln
+  TU_SAEUL: 1397, // 3 Kacheln
+  TU_GRAS: 1400, // 3 Kacheln
+  TU_LAUB: 1403, // 3 Kacheln
+  TU_KIES: 1406, // 2 Kacheln
+  TU_HECKE: 1408, // 2 Kacheln
+  TU_GARTEN: 1410, // 2 Kacheln
+  TU_GARTENF: 1412,
+  TU_STEIN: 1413, // 2 Kacheln
+  TU_GASSE: 1415, // 3 Kacheln
+  TU_HAUS: 1418, // 5 Kacheln
+  TU_STOCK: 1423, // 4 Kacheln
+  TU_DACH: 1427,
+  TU_BRUNN: 1428, // 2 Kacheln
+  TU_BUCH: 1430, // 3 Kacheln
+  TU_UHREN: 1433, // 3 Kacheln
+  TU_PANEEL: 1436,
+  TU_PARKETT: 1437, // 2 Kacheln
+  TU_BALKEN: 1439,
+  TU_TISCH: 1440, // 2 Kacheln
+  TU_NISCHE: 1442, // 3 Kacheln
+  TU_SAND: 1445, // 3 Kacheln
+  TU_SANDW: 1448, // 2 Kacheln
+  /** die vier Altäre: je Seite, dann 2 × 2 Deckplatten (Hof, Pendelhaus, Sternwarte, Garten) */
+  TU_ALT: 1450,
+  // ... und was darin fließt und steht (tiles/schmelze.ts)
+  TU_GLUT: 1470,
+  TU_GUSS: 1471,
+  TU_SAUM: 1472,
+  TU_TEICH: 1473, // 3 Kacheln
+  TU_UFER: 1476,
+  TU_LACHE: 1477, // 2 Kacheln
+  COUNT: 1479,
 } as const;

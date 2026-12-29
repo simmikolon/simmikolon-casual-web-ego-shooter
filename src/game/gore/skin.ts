@@ -16,7 +16,7 @@ import { STAMP_WRAP, STAIN_PAGES as PAGES, STAIN_ROW as ROW, type StainSource } 
 const STRIDE = 11,
   CORNERS = 6;
 /** Flächen, auf denen nichts haftet – und die eine, die gar keine ist: die Flut liegt überall bereit, auch wo sie nie hinkommt */
-const LIQUID = new Set<number>([T.WATER, T.WATERFALL, T.LAVA, T.LAVAFALL]);
+const LIQUID = new Set<number>([T.WATER, T.WATERFALL, T.LAVA, T.LAVAFALL, T.TU_GLUT, T.TU_GUSS, T.TU_TEICH, T.TU_TEICH + 1, T.TU_TEICH + 2]);
 const NO_PATCH = -1e6;
 
 /** So lange (halbe Sekunden) bleibt etwas nass; der Kehraus sieht jede Seite mindestens so oft (s) an */
