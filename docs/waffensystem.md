@@ -118,7 +118,8 @@ Zuerst trug man im Klosterhof die drei Waffen des Turms, mit Rausch und Kernen. 
 
 - **Ein Kern muss zur Waffe passen.** Ein Sägeblatt aus einer Pistole ergibt keinen Sinn. Darum formt der Kern jetzt die Waffe um.
 - **Zu starke Waffen** heilt man nicht mit mehr Gegnern. Fällt alles sofort um, merkt man weder den Rausch noch die Kerne.
-- **Zwei Waffen dürfen nicht wie eine MG klingen.** Der Zwilling schießt darum nur um ein Drittel öfter als eine.
+- **Zwei Waffen dürfen nicht wie eine MG klingen.** Der Zwilling schießt darum kalt nur um ein Drittel öfter als eine und im vollen
+  Rausch gar nicht mehr öfter, dafür trifft er härter.
 - **Eine Stufe muss man sehen.** In der ersten Fassung hatten alle Stufen mit Kern denselben Kopf, der Zwilling sah immer gleich aus, und in der
   Anzeige stand nur der Kern: Niemand merkte, dass die Waffe wuchs.
 - **Nicht nur Waffensegen.** Ein fester Platz für einen passenden Segen bei jeder Wahl brachte immer dieselben und verdrängte die übrigen.
