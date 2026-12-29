@@ -1,6 +1,6 @@
-// Kacheln des Beinhauses: Boden, Mauern, Bögen. Die Schädelwände und der Schädel im Sturz sind doppelt so fein: fein/gebein.ts.
+// Kacheln des Beinhauses: Boden, Mauern, Bögen. Schädelwände, Knochenpfeiler und der Schädel im Sturz sind doppelt so fein: fein/gebein.ts.
 import { Pix, ramp, type Col } from '../../gfx/pix';
-import { BONE, CRYPT, GHOST, IRON, bricks, floor, pillar, runeFloor, sarcSide, sarcTop, vault } from './common';
+import { BONE, CRYPT, GHOST, IRON, bricks, floor, runeFloor, sarcSide, sarcTop, vault } from './common';
 import { T, TILE } from './ids';
 
 const FLAG = ramp('#0b1113', '#141e21', '#1f2d31', '#2e4045', '#41585c', '#5a7478');
@@ -75,8 +75,6 @@ export function beinhausTiles(list: Pix[]): void {
   list[T.OSS_RUNE] = runeFloor(floor(431, 0, FLAG, chips), FLAG);
   list[T.OSS_VAULT] = vault(CRYPT, BONE, 58);
   list[T.OSS_JAMB] = jamb();
-  list[T.OSS_PILLAR] = pillar(false, BONE);
-  list[T.OSS_PILLAR_TOP] = pillar(true, BONE);
   list[T.OSS_BOX] = sarcSide(CRYPT, GHOST, 471);
   list[T.OSS_BOXTOP] = sarcTop(CRYPT, GHOST, 472);
   list[T.OSS_SILL_H] = sill(true);

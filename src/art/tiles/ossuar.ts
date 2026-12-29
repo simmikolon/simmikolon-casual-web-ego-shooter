@@ -4,7 +4,7 @@
 //
 // Hier stehen nur noch Stein, Holz, Erde und Wasser. Was ein Gesicht hat oder aus Knochen ist, ist doppelt so fein gezeichnet: Mauern, Mönche,
 // Regale und Stürze in fein/beinhaus.ts, die Orgel in fein/orgel.ts, Chor, Gewölbe und Nachen in fein/chor.ts, die Siederei in fein/siederei.ts,
-// Böden mit Gebein in fein/boden.ts.
+// Grabplatten, der Stern im Chor und Böden mit Gebein in fein/boden.ts.
 //
 // Was zusammengehört:
 //   BH_WET0..15    Pfützen: jedes Bit eine Ecke, an der Wasser steht (1 = Nordwest, 2 = Nordost, 4 = Südwest, 8 = Südost)
@@ -21,7 +21,8 @@ import { POLISHED, T, TILE, WET } from './ids';
 export const CHALK = ramp('#10161a', '#20292d', '#354145', '#526063', '#7b8a87', '#acb8ae');
 const FLAG = ramp('#0b1113', '#141e21', '#1f2d31', '#2e4045', '#41585c', '#5a7478');
 const JET = ramp('#05080a', '#090e11', '#10181c', '#1a262b', '#2a3b41', '#48606a');
-const OLD = ramp('#15110c', '#2e251a', '#4f412c', '#746345', '#9c8a63', '#c4b48a');
+/** Altes Elfenbein und Gebein, in den Boden eingelegt */
+export const OLD = ramp('#15110c', '#2e251a', '#4f412c', '#746345', '#9c8a63', '#c4b48a');
 const SOIL = ramp('#0a0908', '#141110', '#201b17', '#2e2720', '#40372c');
 /** Altes, von Kerzenrauch geschwärztes Eichenholz */
 export const WOOD = ramp('#0f0b09', '#1f1611', '#33251b', '#4b3828', '#6a5139', '#8d7050');
@@ -129,35 +130,15 @@ function flag(seed: number, layout: number): Pix {
   return p;
 }
 
-/** Grabplatte im Boden: Kreuz, Schädel mit Gebein oder Stundenglas, vom Laufen glatt getreten */
+/** Der Stein einer Grabplatte im Boden, vom Laufen glatt getreten; was darin eingehauen ist, steht in fein/boden.ts */
 export function grave(kind: number): Pix {
   const p = slabs(1451 + kind, 0, CHALK, 2, 0, 3);
-  const cut = (x: number, y: number): void => {
-    p.set(x, y, CHALK[0]);
-    p.set(x + 1, y + 1, CHALK[4]);
-  };
-  const row = (x0: number, y: number, n: number): void => {
-    for (let x = 0; x < n; x++) if ((x * 7 + y * 3) % 5) cut(x0 + x, y);
-  };
   for (let i = 3; i < 28; i++) for (const [x, y] of [[i, 3], [i, 27], [3, i], [27, i]]) p.set(x, y, CHALK[1]);
-  if (kind === 0) {
-    for (let y = 6; y < 20; y++) for (const x of [15, 16]) cut(x, y);
-    for (let x = 10; x < 22; x++) for (const y of [10, 11]) cut(x, y);
-    row(8, 22, 15);
-    row(10, 24, 11);
-  } else if (kind === 2) {
-    for (let k = 0; k < 7; k++) for (const s of [-1, 1]) for (const q of [6 + k, 20 - k]) cut(16 + s * (6 - k), q);
-    for (let x = 9; x < 23; x++) {
-      cut(x, 5);
-      cut(x, 21);
-    }
-    row(8, 24, 16);
-  }
   return p;
 }
 
-/** Boden des Chors: schwarzer Schiefer und Elfenbein, poliert; bei `inlay` ein Stern aus Schenkelknochen */
-function choir(seed: number, inlay: boolean): Pix {
+/** Boden des Chors: schwarzer Schiefer, poliert. Den Stern aus Schenkelknochen legt fein/boden.ts hinein */
+export function choir(seed: number): Pix {
   const p = new Pix(TILE, TILE);
   const n = tileNoise(seed, 4, 4);
   for (let y = 0; y < TILE; y++) {
@@ -166,15 +147,6 @@ function choir(seed: number, inlay: boolean): Pix {
       let c: Col = JET[1 + (v > 0.6 ? 1 : 0) + (Math.abs(v - 0.45) < 0.02 ? 2 : 0)];
       if (x === 0 || y === 0) c = JET[4];
       if (x === 31 || y === 31) c = JET[0];
-      if (inlay) {
-        const dx = x - 15.5,
-          dy = y - 15.5;
-        const r = Math.hypot(dx, dy),
-          a = ((Math.atan2(dy, dx) / Math.PI) * 4 + 8) % 1;
-        if (r < 12.5 && r > 4 && (0.5 - Math.abs(a - 0.5)) * r * 0.78 < (r > 10 ? 1.7 : 0.8)) c = OLD[r > 10 ? 4 : 3];
-        if (r < 3.4) c = OLD[r < 2 ? 1 : 4];
-        if (r > 13.6 && r < 14.6) c = OLD[2];
-      }
       p.set(x, y, c);
       shine(p, x, y, POLISHED);
     }
@@ -239,7 +211,7 @@ export function deadWater(): Pix {
 
 /** Runen im Altarhof: der alte Kreis, in Schiefer eingelegt */
 function rune(): Pix {
-  const p = choir(1491, false);
+  const p = choir(1491);
   const V = [emi('#6d2fb8'), emi('#b56bff'), emi('#e6c8ff')];
   for (let y = 0; y < TILE; y++) {
     for (let x = 0; x < TILE; x++) {
@@ -262,10 +234,8 @@ export const rows = (R: Col[], seed: number, fn: (x: number, y: number, r: numbe
 export function ossuarTiles(list: Pix[]): void {
   for (let k = 0; k < 4; k++) list[T.BH_FLAG0 + k] = flag(1551 + k, 1 + k);
   for (let k = 0; k < 16; k++) list[T.BH_WET0 + k] = puddle(k);
-  for (const k of [0, 2]) list[T.BH_GRAVE0 + k] = grave(k);
   list[T.BH_RUNE] = rune();
-  list[T.BH_CHOIR] = choir(1561, false);
-  list[T.BH_CHOIR2] = choir(1562, true);
+  list[T.BH_CHOIR] = choir(1561);
   list[T.BH_RUN_L] = runner(-1);
   list[T.BH_RUN_R] = runner(1);
   list[T.BH_WATER] = deadWater();
