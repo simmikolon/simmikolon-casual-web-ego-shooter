@@ -22,7 +22,7 @@
         "pickups": 0,
         "boss": true
       },
-      "bild": "dfeb010c9fb515ee"
+      "bild": "f435063601cc024f"
     },
     "bild-finsternis": {
       "stand": {
@@ -275,7 +275,7 @@
         "pickups": 4,
         "boss": false
       },
-      "bild": "15478ce6efd15e8a"
+      "bild": "87cfa1a6165c4fce"
     },
     "kern-saw": {
       "stand": {
@@ -500,7 +500,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "e397236e12cca322"
+      "bild": "f8f855bda9ff6700"
     },
     "zoo-gruft": {
       "stand": {
