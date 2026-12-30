@@ -154,6 +154,7 @@ export class Gun {
       life: clamp(endT / 70, 0.05, 0.14) * (core === 'burn' || impact ? 1.6 : 1),
       col,
       w: core === 'burn' || impact ? 0.032 : pierce ? 0.02 : 0.016,
+      bolt: core === 'arc',
     });
     if (impact) {
       // ein Stück vor der Mauer, damit die Wirkung nicht in ihr steckt
@@ -174,12 +175,14 @@ export class Gun {
           rand(0, 3),
           -dz * rand(0.5, 3) + rand(-1.5, 1.5),
           rand(0.15, 0.4),
-          0.04,
+          0.024,
           sc,
           9,
           1,
+          true,
         );
       }
+      g.fumes.struck(hx, hy, hz, dx, dz, sc);
     }
     return hit;
   }

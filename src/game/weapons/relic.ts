@@ -817,7 +817,13 @@ export class Relic {
       // (aus jeder Düse eine Zunge)
       const b = a + (n > 1 ? ((i % n) / (n - 1) - 0.5) * 1.5 * fan + rand(-0.4, 0.4) * fan : rand(-1, 1) * fan),
         v = (reach / 0.42) * rand(0.35, 1.05);
-      g.parts.spawn(x, g.eyeY + EYE + m[1], z, Math.cos(b) * v, rand(-0.5, 1.1), Math.sin(b) * v, rand(0.26, 0.46), rand(0.07, 0.13), FLAME[i % 3], -2.2, 1);
+      const y = g.eyeY + EYE + m[1],
+        up = rand(-0.5, 1.1),
+        life = rand(0.26, 0.46),
+        size = rand(0.07, 0.13);
+      // (jede vierte ist ein Feuerballen, die anderen sind Funken, die er mitreißt)
+      if (i % 4 === 0) g.fumes.fire(x, y, z, Math.cos(b) * v * 1.35, up, Math.sin(b) * v * 1.35, life * 1.3, size * (stream ? 7.5 : 9), 1.5);
+      else g.parts.spawn(x, y, z, Math.cos(b) * v, up, Math.sin(b) * v, life, size * 0.3, FLAME[i % 3], -2.2, 1, true);
     }
   }
 }

@@ -1,8 +1,10 @@
 // Der Rammstoß: Ist das Relikt mit dem Spreng erwacht (Stufe IV, relic.ts), steckt im mittleren Schuss der Widder. Wo der einschlägt, rennt
-// er weiter, geradeaus, zwei Hörner aus Licht, und mit jedem Tritt geht eine Ladung hoch, die alles vor ihm herschleudert. An einer Mauer
+// er weiter, geradeaus, ein Geist aus Glut, und mit jedem Tritt geht eine Ladung hoch, die alles vor ihm herschleudert. An einer Mauer
 // oder nach so vielen Tritten ist er weg.
 import type { Camera, LightSet, Renderer, RGB } from '../../gfx/renderer';
+import { GEIST } from '../../art/deko/geister';
 import * as klang from '../../klang/relikt';
+import { WHITE } from '../common';
 import type { Game } from '../game';
 
 interface Ram {
@@ -58,7 +60,7 @@ export class Rams {
       o.next += STRIDE;
       o.left--;
       // (vor ihm her geschleudert, nicht zur Seite: Die Ladung zündet ein Stück hinter seinen Hörnern)
-      g.explode(o.x - o.dx * 0.5, o.y, o.z - o.dz * 0.5, RADIUS, o.dmg, PUSH);
+      g.explode(o.x - o.dx * 0.5, o.y, o.z - o.dz * 0.5, RADIUS, o.dmg, PUSH, true);
       return o.left > 0 && !wall;
     });
   }
@@ -67,32 +69,22 @@ export class Rams {
     for (const o of this.list) L.add(o.x, o.y, o.z, 4.5, ...o.col);
   }
 
-  /** Zwei gerollte Hörner, von hinten gesehen; sie wippen im Galopp */
-  draw(r: Renderer, cam: Camera, rx: number, rz: number): void {
+  /** Der Widder selbst, von hinten gesehen, denn er rennt fort (art/deko/geister.ts) */
+  draw(r: Renderer, rx: number, rz: number, cam: Camera): void {
     for (const o of this.list) {
-      // (dicht vor dem Gesicht sähe man nur Licht: Erst ein paar Schritte weiter ist er ganz da)
+      // (dicht vor dem Gesicht sähe man nur ihn: Erst ein paar Schritte weiter ist er ganz da)
       const far = Math.hypot(o.x - cam.x, o.z - cam.z),
         k = Math.min(1, 0.4 + o.t / 0.12, far / 4.5),
-        a = Math.min(1, Math.max(0, (far - 1.2) / 2.4)),
-        hub = 0.12 * Math.abs(Math.sin(o.t * 26));
-      for (const s of [-1, 1]) {
-        let p: [number, number] | null = null;
-        const n = 13;
-        for (let i = 0; i <= n; i++) {
-          const t = i / n,
-            w = (128 - 430 * t) * (Math.PI / 180),
-            R = 0.36 * (1 - 0.66 * t) * k;
-          const q: [number, number] = [s * (0.42 * k + R * Math.cos(w)), 0.35 + hub + R * Math.sin(w)];
-          if (p) {
-            const b = 0.13 * (1 - 0.75 * t) * k;
-            const at = ([u, v]: [number, number]): [number, number, number] => [o.x + rx * u, o.y + v, o.z + rz * u];
-            r.add.beam(...at(p), ...at(q), cam.x, cam.y, cam.z, b, ...o.col, 0.6 * a);
-            r.add.beam(...at(p), ...at(q), cam.x, cam.y, cam.z, b * 0.3, 1, 0.92, 0.6, 0.6 * a);
-          }
-          p = q;
-        }
-      }
-      r.add.disc(rx, rz, o.x, o.y + 0.2, o.z, 0.55 * k, ...o.col, 0.14 * a);
+        a = Math.min(1, Math.max(0, (far - 1.2) / 2.4));
+      // (ein Stück näher gezeichnet, als er ist, und entsprechend kleiner: So steht er im Bild an derselben Stelle, aber vor dem Feuer, aus dem er kommt)
+      const q = Math.max(0.4, 1 - 1.6 / Math.max(0.1, far)),
+        at = (from: number, to: number): number => from + (to - from) * q;
+      const w = 1.5 * k * q,
+        h = (w * 72) / 84,
+        x = at(cam.x, o.x),
+        z = at(cam.z, o.z);
+      r.world.billboard(r.prop('g_widder' + (Math.floor(o.t * 18) % GEIST), far * q, w)!, rx, rz, x, at(cam.y, o.y - LOW - 0.02), z, w, h, WHITE, WHITE, a);
+      r.add.disc(rx, rz, x, at(cam.y, o.y + 0.1), z, 0.7 * k * q, ...o.col, 0.06 * a);
     }
   }
 }

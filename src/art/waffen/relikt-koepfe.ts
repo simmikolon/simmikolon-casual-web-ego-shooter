@@ -10,7 +10,8 @@ import { hex } from '../../gfx/pix';
 import { noise, type Tex, type V3 } from '../puppe';
 import { at, type Bank, type Ort, type Stoff, type TeilOpt } from './bank';
 import { EISEN, MESSING } from './faust';
-import { achteck, dorn, kant, KNOCHEN, krone, type Licht, orgel, type P2, SCHWARZ, schaedel, STAHL } from './relikt-teile';
+import { schaedel } from './relikt-schaedel';
+import { achteck, dorn, kant, KNOCHEN, krone, type Licht, orgel, type P2, SCHWARZ, STAHL } from './relikt-teile';
 
 export interface Kopf {
   c: Licht;
@@ -41,7 +42,7 @@ const lauf: Bau = (b, q, { c, z0, k, stufe }) => {
   const z = z1 + L;
   krone(b, q, c, z, r * 0.92, r * (stufe === 3 ? 1.27 : 1.21), 1.6 + stufe * 0.2, 0.7 + stufe * 0.5);
   dorn(b, q, c, z - 0.3, r, 1.2 + 0.2 * stufe);
-  if (stufe === 3) schaedel(b, q, c, z0 + 1, 3 * k, 4.2 * k);
+  if (stufe === 3) schaedel(b, q, 'leer', c, z0 + 1, 3.4 * k, 3.9 * k);
   return z + 3;
 };
 
@@ -238,6 +239,8 @@ const schlitze = (c: Licht, z0: number, je: number): Tex => (s) => {
   const d = Math.hypot(w / 0.2, Math.max(0, Math.abs(v - n - 0.4) - 0.16) / 0.14);
   if (d < 1) return d < 0.62 ? c[2] : hex('#07080c');
 };
+/** Läufe sind blank: Flecken brächen die geraden Linien */
+const BLANK: Stoff = { ...EISEN, alt: undefined };
 /** Blei: ein Lauf im gelochten Kühlmantel, vorn ein Feuerdämpfer, so dick wie der Mantel (ein Trichter ließe ihn krumm aussehen). Bild 1: er ist
  * zurückgelaufen */
 const mantel: Bau = (b, q, { c, z0, k: g, bild }) => {
@@ -249,7 +252,7 @@ const mantel: Bau = (b, q, { c, z0, k: g, bild }) => {
     lauf = bild === 1 ? -1.6 * g : 0;
   kant(b, k, z0, Z(1.6), 2.7 * g, 2.6 * g);
   b.rohr(m, [0, 0, Z(1.6)], [0, 0, Z(2.4)], 2.4 * g, 2.4 * g, 16);
-  b.rohr(b.teil(q, EISEN, { group: 43, kalt: true, tex: loecher(c, Z(2.8), 3.7 * g) }), [0, 0, Z(2.4)], [0, 0, Z(14.2)], r, r, 16);
+  b.rohr(b.teil(q, BLANK, { group: 43, kalt: true, tex: loecher(c, Z(2.8), 3.7 * g) }), [0, 0, Z(2.4)], [0, 0, Z(14.2)], r, r, 16);
   b.rohr(m, [0, 0, Z(14)], [0, 0, Z(15)], r * 1.1, r * 1.1, 16);
   // der Lauf selbst, vorn heraus, und sein Dämpfer mit Schlitzen
   b.rohr(dunkel, [0, 0, Z(15)], [0, 0, Z(17.5)], r * 0.8, r * 0.8, 12);
@@ -278,7 +281,7 @@ export function drehlauf(b: Bank, q: Ort, { c, z0, k: g, bild }: Kopf, laeufe = 
   kant(b, k, z0 - 0.4, Z(1.2), 2.4 * g, 2.6 * g, 0, Y);
   b.rohr(welle, [0, Y, Z(1.2)], [0, Y, Z(17)], 1.1 * g, 1.1 * g, 10);
   orte.forEach(([x, y], i) => {
-    const e = b.teil(q, EISEN, { group: 1000 * (i + 1) + 43, kalt: true, tex: schlitze(c, Z(4.2), 4.3 * g) }),
+    const e = b.teil(q, BLANK, { group: 1000 * (i + 1) + 43, kalt: true, tex: schlitze(c, Z(4.2), 4.3 * g) }),
       mu = b.teil(q, MESSING, { group: 1000 * (i + 1) + 44, kalt: true });
     // (hinten rund geschlossen, dann ein glattes Rohr mit einer Glanzkante bis ganz nach vorn)
     b.rohr(e, [x, y, Z(0.2)], [x, y, Z(2.2)], r * 0.62, r, 14);
@@ -363,7 +366,7 @@ export function setze(b: Bank, q: Ort, kern: Kern, d: Kopf): V3[] {
     return drehlauf(b, q, { ...d, z0: d.z0 + 0.6, k: d.k * 0.95 });
   }
   // (auf dem mittleren sitzt der Schädel: Der gehört zur dritten Stufe, mit Kern und ohne)
-  schaedel(b, q, d.c, d.z0 - 0.9, 2.5 * d.k, 4 * d.k);
+  schaedel(b, q, kern, d.c, d.z0 - 0.9, 3.3 * d.k, 3.8 * d.k);
   return [eine(2, 0, drei[2], 0.6 + drei[3], drei[4]), eine(1, drei[0], 0, 0.6, drei[1]), eine(0, -drei[0], 0, 0.6, drei[1])];
 }
 /** So viele Bilder hat jeder */

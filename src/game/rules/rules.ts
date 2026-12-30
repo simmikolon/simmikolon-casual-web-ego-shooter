@@ -348,7 +348,7 @@ export class Rules {
     relic.lead.cases.draw(r, rx, rz);
     relic.orbs.draw(r, cam, rx, rz);
     relic.bonds.draw(r, cam, rx, rz, time, CORES.arc.col);
-    relic.rams.draw(r, cam, rx, rz);
+    relic.rams.draw(r, rx, rz, cam);
     relic.serpents.draw(r, cam, rx, rz);
     relic.pyres.draw(r, time, rx, rz);
     this.portal.draw(r, cam, time);

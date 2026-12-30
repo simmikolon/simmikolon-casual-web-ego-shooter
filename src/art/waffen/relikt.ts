@@ -17,8 +17,9 @@ import { rot, type V3 } from '../puppe';
 import { at, Bank, bild as imBild, type Bild, mitKorn, type Ort, zielen } from './bank';
 import { EISEN, MESSING } from './faust';
 import { TIERE, tierBilder, tierKopf, tierSchaedel } from './relikt-erweckt';
+import { GURT, gurtkasten, gurtweg, patrone } from './relikt-gurt';
 import { bilder, type Kern, setze } from './relikt-koepfe';
-import { amGriff, AMPULLE, anStange, BLATT, DUNKEL, GLAS, glas, GURT, gurtkasten, gurtweg, KNOCHEN, leitung, LICHT, type Licht, magazin, type P2, patrone, rippe, rueckplatte } from './relikt-teile';
+import { amGriff, AMPULLE, anStange, BLATT, DUNKEL, GLAS, glas, KNOCHEN, leitung, LICHT, type Licht, magazin, type P2, rippe, rueckplatte } from './relikt-teile';
 
 /** Die vierte erreicht sie nur mit einem Kern, in dem ein Tier steckt (relikt-erweckt.ts) */
 export type Stufe = 1 | 2 | 3 | 4;
@@ -117,7 +118,10 @@ function leib(b: Bank, q: Ort, c: Licht, d: Leib, seite: 1 | -1, meister: boolea
   const um = (u: number, k = 1): P2[] => [[-w * 0.7 * k, 0.9], [w * 0.7 * k, 0.9], [w * k, 0.1], [w * k, u], [w * 0.76 * k, u - 0.5], [-w * 0.76 * k, u - 0.5], [-w * k, u], [-w * k, 0.1]];
   b.strang(kasten, [{ z: 0, q: um(-2.2) }, { z: l, q: um(-1.7, 0.94) }]);
   b.strich(kasten, [-w * 0.7, 0.9, 0.4], [-w * 0.66, 0.9, l], 1);
-  if (meister) strahlen(b, q, c, d);
+  if (meister) {
+    strahlen(b, q, c, d);
+    fassung(b, q, d);
+  }
   rueckplatte(b, q, c, ...d.platte, d.fialen);
   const kammer = b.teil(q, EISEN, { group: 30, tex: glas(d.r, d.h, d.riss) });
   b.rohr(kammer, [0, d.h, 1.0], [0, d.h, l - 0.9], d.r, d.r, 14);
@@ -134,7 +138,8 @@ function leib(b: Bank, q: Ort, c: Licht, d: Leib, seite: 1 | -1, meister: boolea
 /** Vollendet: hinter der Rückplatte steht ein Kranz aus Strahlen, wie um eine Monstranz */
 function strahlen(b: Bank, q: Ort, c: Licht, d: Leib): void {
   const m = b.teil(q, MESSING, { group: 26 }),
-    hell = b.teil(q, EISEN, { group: 27, tex: () => c[2] });
+    // (gedämpft: Zwischen den Rippen sähe man sonst nur grelle Dreiecke)
+    hell = b.teil(q, EISEN, { group: 27, tex: () => c[1] });
   const [w, u, o] = d.platte;
   const y = u + (o - u) * 0.56;
   for (let i = 0; i < 9; i++) {
@@ -142,6 +147,24 @@ function strahlen(b: Bank, q: Ort, c: Licht, d: Leib): void {
       lang = i % 2 ? 1.95 : 1.62;
     const p = (r: number, v: number, z: number): V3 => [Math.sin(a + v) * r * w * 1.02, y + Math.cos(a + v) * r * w, z];
     b.koerper(i % 2 ? m : hell, [p(1, -0.16, 0.4), p(1, 0.16, 0.4), p(1, 0.16, 0.8), p(1, -0.16, 0.8)], [0, 0, 0, 0].map(() => p(lang, 0, 0.6)));
+  }
+}
+
+/** ... und das Glas liegt in Messing: Reife halten es, und von jedem greifen Krallen nach vorn */
+function fassung(b: Bank, q: Ort, { l, r, h }: Leib): void {
+  const m = b.teil(q, MESSING, { group: 33, kalt: true });
+  const vorn = l - 1.1,
+    n = 2;
+  for (let i = 0; i < n; i++) {
+    const z = 2.6 + ((vorn - 2.6) * i) / n;
+    b.rohr(m, [0, h, z], [0, h, z + 0.55], r * 1.1, r * 1.1, 16);
+    for (const w of [-62, 0, 62]) {
+      const p = (a: number, z: number, d: number): V3 => {
+        const u = ((w + a) * Math.PI) / 180;
+        return [Math.sin(u) * r * d, h + Math.cos(u) * r * d, z];
+      };
+      b.koerper(m, [p(-13, z + 0.5, 1.02), p(13, z + 0.5, 1.02), p(13, z + 0.5, 1.12), p(-13, z + 0.5, 1.12)], [0, 0, 0, 0].map(() => p(0, z + (w ? 1.7 : 2.3), 1.05)));
+    }
   }
 }
 
@@ -241,7 +264,7 @@ function zerlegt(g: Gestalt): Lagen {
     leib(b, q, c, d, seite, g.meister);
     amGriff(b, q, seite);
     if (beide) anStange(b, q, [0, 12.4, 14.6, 13.4][g.stufe - 1], d.w, leer);
-    if (wach) tierSchaedel(b, q, g.kern, c, d.l, d.kopf);
+    if (wach) tierSchaedel(b, q, g.kern, c, d.l, d.kopf, g.meister);
     return b.zeichne();
   };
   const ganz = vorn(false);

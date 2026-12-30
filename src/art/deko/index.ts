@@ -22,13 +22,15 @@ import { klosterGlas } from './kloster-glas';
 import { kryptaDeko } from './krypta';
 import { kryptaFeuer } from './krypta-feuer';
 import { kryptaZier } from './krypta-zier';
+import { geisterDeko } from './geister';
 import { gitterDeko } from './gitter';
 import { rieseDeko } from './riese';
+import { schussDeko } from './schuss';
 import { torDeko } from './tor';
 import { half, type Deko } from './werkzeug';
 
-/** Was in jeder Karte vorkommen kann: Geschosse, Flecken, Brocken – und Beute, auch das Lebenslicht */
-const ueberall: Deko = { candle0: kerzenDeko.candle0, candle1: kerzenDeko.candle1, ...geschossDeko, ...fleckenDeko, ...goreDeko, ...beuteDeko };
+/** Was in jeder Karte vorkommen kann: Geschosse, Feuer und Rauch, Flecken, Brocken – und Beute, auch das Lebenslicht */
+const ueberall: Deko = { candle0: kerzenDeko.candle0, candle1: kerzenDeko.candle1, ...geschossDeko, ...schussDeko, ...geisterDeko, ...fleckenDeko, ...goreDeko, ...beuteDeko };
 const ALL: Deko = { ...klosterDeko, ...klosterGlas, ...klosterBau, ...hoelleDeko, ...hoelleOrteDeko, ...beinhausDeko, ...beinhausFront, ...rieseDeko, ...gitterDeko, ...klammDeko, ...klammStein, ...klammTuer, ...kryptaDeko, ...kryptaFeuer, ...kryptaZier, ...kerzenDeko, ...fackelDeko, ...glutDeko, ...beuteDeko, ...torDeko, ...ueberall };
 const done = new Map<string, Pix>();
 

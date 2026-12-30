@@ -12,9 +12,9 @@
 // Ohne Kern schläft in ihr nichts: Da bleibt sie auf der dritten Stufe.
 //
 // (Ein erster Entwurf hatte Rippen wie Flügel und das Magazin als Strahlenkranz um die Waffe. Das war zu viel und verdeckte die Gegner.)
-import { hex } from '../../gfx/pix';
-import { add, mix, mul, noise, norm, sub, type V3 } from '../puppe';
-import { at, type Bank, type Ort } from './bank';
+import { type Col, hex, ramp } from '../../gfx/pix';
+import { add, mix, mul, noise, norm, type Spot, sub, type V3 } from '../puppe';
+import { at, type Bank, type Ort, type Stoff } from './bank';
 import { EISEN, MESSING } from './faust';
 import { bilder, drehlauf, type Kern, type Kopf, kopf } from './relikt-koepfe';
 import { KNOCHEN, type Licht, type P2, STAHL } from './relikt-teile';
@@ -26,6 +26,8 @@ interface Tier {
   quer: [y: number, w: number, vor: number][];
   auge: [number, number, number, number];
   nase: [number, number, number];
+  /** was nur dieses Tier hat (x, y wie oben) */
+  haut?: (x: number, y: number, s: Spot) => Col | void;
 }
 const HIRSCH: Tier = {
   quer: [[7.3, 1.3, -1.4], [6.6, 2.1, -0.5], [5, 2.6, 0], [4, 2.75, 0.2], [3, 1.9, 0.2], [1.2, 1.3, 0.7], [0, 1.15, 0.9], [-0.6, 0.8, 0.4]],
@@ -48,9 +50,16 @@ const KOBRA: Tier = {
   nase: [0.85, 0.3, 0.55],
 };
 const WOLF: Tier = {
-  quer: [[6.4, 1.3, -1.3], [5.8, 2.5, -0.5], [4.8, 3.1, 0], [3.8, 2.9, 0.3], [2.7, 1.6, 0.9], [1.3, 1.25, 1.6], [0.2, 1.2, 1.8], [-0.5, 0.95, 1.4]],
-  auge: [1.65, 3.85, 1.05, 0.78],
-  nase: [0.75, 0.1, 0.36],
+  // (die Schnauze ragt weit vor: Der Spieler sieht auf ihren Rücken)
+  quer: [[6.6, 1.2, -1.5], [6, 2.4, -0.6], [5, 3, 0], [4.1, 2.75, 0.4], [3.2, 1.75, 1.2], [2, 1.3, 2.4], [0.8, 1.15, 3.4], [-0.3, 1.2, 3.9], [-1, 0.9, 3.4]],
+  auge: [1.6, 4.25, 1, 0.74],
+  nase: [0.2, -0.45, 0.4],
+  // (er knurrt: Falten auf dem Nasenrücken, die Lefzen hochgezogen über den Zähnen)
+  haut: (x, y, s) => {
+    const X = Math.abs(x);
+    if (y > 0.9 && y < 3.4 && Math.abs(((y * 1.15 - X * 0.9 + 9) % 1) - 0.5) < 0.16 && X > 0.18) s.l -= 0.26;
+    if (y < -0.45) return Math.abs(((x * 1.7 + 9.5) % 1) - 0.5) < 0.17 ? hex('#0f0a12') : void (s.l += 0.2);
+  },
 };
 const DRACHE: Tier = {
   quer: [[6.7, 1.5, -1.5], [6.1, 2.6, -0.6], [5, 3.1, 0], [4, 3, 0.4], [2.9, 2, 1], [1.6, 1.6, 1.7], [0.4, 1.85, 2.1], [-0.5, 1.5, 1.8]],
@@ -61,13 +70,16 @@ const DRACHE: Tier = {
 export const TIERE: Partial<Record<Kern, Tier>> = { arc: HIRSCH, lead: STIER, blast: WIDDER, plasma: KOBRA, saw: WOLF, burn: DRACHE };
 
 /** Der Schädel, vor der Kammer, die bis `z` reicht; `k` ist die Größe des Kopfs wie sonst (relikt.ts) */
-export function tierSchaedel(b: Bank, q: Ort, kern: Kern, c: Licht, z: number, k: number): void {
+export function tierSchaedel(b: Bank, q: Ort, kern: Kern, c: Licht, z: number, k: number, meister: boolean): void {
   const g = k * 0.57,
     // (wer Fänge zeigt, sitzt höher, sonst steht die Kammer davor)
-    y = k * (kern === 'plasma' ? 3.5 : kern === 'saw' ? 3.35 : 2.45);
-  schaedel(b, q, c, z + 0.6, y, g, TIERE[kern]!);
+    y = k * (kern === 'plasma' ? 3.5 : kern === 'saw' ? 4.2 : 2.45);
+  schaedel(b, q, c, z + 0.6, y, g, TIERE[kern]!, meister);
   if (kern === 'plasma') faenge(b, q, z + 0.6, y, g, 1.3, 2.5, 0.6);
-  if (kern === 'saw') faenge(b, q, z + 0.4, y, g, 0.95, 1.9, 0.5);
+  if (kern === 'saw') {
+    faenge(b, q, z + 0.4 - 2.4 * g, y - 0.6 * g, g, 1.05, 2.3, 0.6);
+    faenge(b, q, z + 0.4 - 2.7 * g, y - 0.7 * g, g, 0.35, 0.9, 0.3);
+  }
 }
 /** ... und was darüber hinausragt. Liefert die Mündungen wie setze (relikt-koepfe.ts) */
 export function tierKopf(b: Bank, q: Ort, kern: Kern, d: Kopf): V3[] {
@@ -84,8 +96,33 @@ export function tierKopf(b: Bank, q: Ort, kern: Kern, d: Kopf): V3[] {
 /** Blitz: drei mit dem ganzen Kugelblitz, dann dieselben drei, solange er nachwächst. Blei: vier bis zum nächsten Lauf. Sonst wie der Kopf ohne Tier */
 export const tierBilder = (kern: Kern): number => (kern === 'arc' ? 6 : bilder(kern, 3));
 
-function schaedel(b: Bank, q: Ort, c: Licht, z: number, y: number, g: number, { quer, auge: [ax, ay, aw, ah], nase: [no, nu, nx] }: Tier): void {
-  const loch = hex('#0f0a12');
+function schaedel(b: Bank, q: Ort, c: Licht, z: number, y: number, g: number, { quer, auge: [ax, ay, aw, ah], nase: [no, nu, nx], haut }: Tier, meister: boolean): void {
+  const loch = hex('#0f0a12'),
+    oben = quer[0][0];
+  // Vollendet trägt er eine Stirnplatte aus Messing: oben breit wie eine Krone, zwischen den Augen läuft sie spitz aus. In ihrer Mitte brennt ein
+  // Stein, und ein Riemen aus Messing hält ihm das Maul zu
+  const beschlag = (x: number, Y: number, s: Spot): Col | void => {
+    const X = Math.abs(x);
+    const rand = 0.4 + (Y - ay + 0.4) * 0.5 - X;
+    if (Y > no + 0.1 && rand > 0) {
+      const st = Math.hypot(X / 0.42, (Y - ay - 1.25) / 0.62);
+      if (st < 1) return c[st < 0.55 ? 3 : 2];
+      if (st < 1.5) return loch;
+      s.ramp = MESSING.ramp;
+      s.l += rand < 0.24 ? 0.3 : -0.06;
+      if (Y > oben - 0.5 && Math.abs(((x * 1.1 + 9.5) % 1) - 0.5) < 0.2) return MESSING.ramp[1];
+      return;
+    }
+    if (rand > -0.2 && Y > ay - 1.4) return loch;
+    const riemen = Math.abs(Y - no - 0.42);
+    if (riemen < 0.3) {
+      s.ramp = MESSING.ramp;
+      s.l += 0.1;
+      if (Math.abs(X - 0.8) < 0.14) return MESSING.ramp[4];
+      return;
+    }
+    if (riemen < 0.46) return loch;
+  };
   const k = b.teil(q, KNOCHEN, { group: 48, kalt: true, tex: (s) => {
     const X = Math.abs(s.x) / g,
       Y = (s.y - y) / g;
@@ -94,6 +131,10 @@ function schaedel(b: Bank, q: Ort, c: Licht, z: number, y: number, g: number, { 
       v = (Y - ay - (X - ax) * 0.45) / ah;
     const r = Math.hypot(u, v);
     if (r < 1) return Math.hypot(u, v * 1.3 - 0.1) < 0.5 ? c[3] : loch;
+    if (meister) {
+      const m = beschlag(s.x / g, Y, s);
+      if (m !== undefined || s.ramp === MESSING.ramp) return m;
+    }
     if (r < 1.5 && v > 0.4) s.l += 0.18;
     if (Y < no && Y > nu && Math.abs(X - nx * (0.75 + (no - Y) * 0.2)) < 0.26 + (no - Y) * 0.12) return loch;
     // (die Naht über der Stirn, daneben ein Riss; die Schläfen sind eingefallen)
@@ -101,6 +142,7 @@ function schaedel(b: Bank, q: Ort, c: Licht, z: number, y: number, g: number, { 
     const zz = ay + 1.3 + (s.x / g - 0.2) * 1.1 + (Math.floor(s.x / g / 0.42) & 1 ? 0.25 : 0);
     if (s.x > 0.2 && X < ax + 0.5 && Math.abs(Y - zz) < 0.14) return hex('#5c4a40');
     if (X > ax + aw * 0.75 && Y > ay + 0.5) s.l -= 0.14;
+    return haut?.(s.x / g, Y, s);
   } });
   const ring = ([h, w, vor]: [number, number, number]): V3[] =>
     ([[-w, h, 1.4], [-w * 0.84, h, -vor], [0, h, -vor - 0.4], [w * 0.84, h, -vor], [w, h, 1.4], [0, h, 2]] as V3[]).map(([a, e, t]) => [a * g, y + e * g, z + t * g]);
@@ -249,12 +291,13 @@ function kobra(b: Bank, q: Ort, d: Kopf): V3[] {
   return meister ? [[-1.5 * g, m[1], m[2]], [1.5 * g, m[1], m[2]]] : [m];
 }
 
-/** Der Wolf: Ohren aus Stahl, und hinter ihm steht das Blatt wie ein Heiligenschein. Bild 3: es ist unterwegs. Vollendet hat es längere Zähne */
-function wolf(b: Bank, q: Ort, { c, z0, k: g, meister, bild }: Kopf): V3[] {
-  const st = b.teil(q, STAHL, { group: 34, kalt: true }),
-    e = b.teil(q, EISEN, { group: 40 }),
+const FELL: Stoff = { ramp: ramp('#0c0a0d', '#1c181b', '#332c2d', '#50453f', '#75675a', '#a08f7c'), blank: 0.3, tief: 0.06 };
+/** Der Wolf: zerfetzte Ohren, ein struppiger Backenbart, und hinter ihm steht das Blatt wie ein Heiligenschein. Bild 3: es ist unterwegs. Vollendet hat es längere Zähne */
+function wolf(b: Bank, q: Ort, { z0, k: g, meister, bild }: Kopf): V3[] {
+  const e = b.teil(q, EISEN, { group: 40 }),
     m = b.teil(q, MESSING, { group: 42 }),
-    innen = b.teil(q, EISEN, { group: 91, tex: () => c[1] });
+    ohr = b.teil(q, FELL, { group: 34, kalt: true }),
+    innen = b.teil(q, FELL, { group: 35, kalt: true, tex: () => hex('#24141a') });
   const Y = 4.7 * g,
     Z = z0 + 3.4 * g,
     R = 4.35 * g;
@@ -285,11 +328,16 @@ function wolf(b: Bank, q: Ort, { c, z0, k: g, meister, bild }: Kopf): V3[] {
   b.rohr(m, [0, Y, Z - 0.7], [0, Y, Z + 0.9], 1.7 * g, 1.7 * g, 14);
   for (const s of [-1, 1]) {
     const p = (x: number, y: number, z: number): V3 => [s * x * g, y * g, z0 + z * g];
-    // Ohren: ein Dreieck aus Stahl, innen glimmt es
-    b.koerper(st, [p(0.9, 7.3, 1.1), p(3.1, 6.5, 1.3), p(3, 6.5, 2.1), p(1, 7.3, 1.9)], [0, 0, 0, 0].map(() => p(3.35, 10.6, 1.9)));
-    b.koerper(innen, [p(1.4, 7.3, 0.85), p(2.7, 6.8, 0.95), p(2.7, 6.8, 1.3), p(1.4, 7.3, 1.2)], [0, 0, 0, 0].map(() => p(3.05, 9.5, 1.4)));
-    // ... und das Fell als Zotteln aus Knochen an den Wangen
-    for (const [x, y, u, v] of [[2.6, 5, 4.9, 4.2], [2.3, 4, 4.3, 2.7], [1.8, 3.1, 3.4, 1.4]]) zug(b, kn(b, q), kn(b, q), [p(x, y, 1.1), p((x + u) / 2 + 0.3, (y + v) / 2 + 0.2, 1.2), p(u, v, 1.6)], 0.55 * g);
+    // Ohren: Fetzen von Fell, vom Kampf eingerissen; dem einen fehlt die halbe Spitze
+    const ganz = s < 0;
+    const fetzen = (a: P2, e: P2, spitze: P2, hinten: number): void => b.koerper(ohr, [p(...a, 1), p(...e, 1.2), p(...e, 1.9), p(...a, 1.7)], [0, 0, 0, 0].map(() => p(...spitze, hinten)));
+    fetzen([0.8, 7.2], [2.2, 7], ganz ? [2.6, 9.4] : [1.6, 8.7], 1.7);
+    fetzen([1.6, 7.2], [3.5, 6.2], ganz ? [3.8, 10.4] : [3, 8.9], 1.9);
+    fetzen([2.7, 6.6], [3.9, 5.6], ganz ? [4.9, 8.9] : [4.9, 9.3], 1.9);
+    b.koerper(innen, [p(1.7, 7.2, 0.8), p(3, 6.6, 0.9), p(3, 6.6, 1.2), p(1.7, 7.2, 1.1)], [0, 0, 0, 0].map(() => (ganz ? p(3.4, 9.6, 1.4) : p(2.7, 8.2, 1.3))));
+    // Backenbart: Zotteln, die von den Wangen herabstehen, dahinter dichtes Fell
+    b.koerper(ohr, [p(0.4, 6.6, 1.9), p(2.9, 6.2, 1.9), p(3.2, 4.7, 1.9), p(2.7, 3, 1.9), p(1.4, 1.6, 1.9), p(0.4, 1.6, 1.9)], [0, 0, 0, 0, 0, 0].map(() => p(1.6, 4.4, 1.5)));
+    for (const [x, y, u, v, r] of [[2.8, 5.7, 4.6, 5.3, 0.7], [2.7, 4.8, 4.9, 3.7, 0.84], [2.4, 3.9, 4.5, 2.1, 0.84], [1.9, 3, 3.5, 0.7, 0.72]]) zug(b, ohr, ohr, [p(x, y, 1.1), p((x + u) / 2 + 0.1, (y + v) / 2 + 0.25, 0.9), p(u, v, 1.5)], r * g);
   }
   return [[0, Y, Z + 1], [-2.6 * g, Y, Z + 1], [2.6 * g, Y, Z + 1]];
 }

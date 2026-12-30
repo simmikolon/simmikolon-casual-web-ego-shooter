@@ -162,7 +162,8 @@ Zuerst trug man im Klosterhof die drei Waffen des Turms, mit Rausch und Kernen. 
 | der Kugelblitz | `src/game/weapons/orbs.ts` (`REGROW`, `SPEED`, `LIFE`, `BEAT`), sein Schaden `ORB` in `relic.ts` |
 | Widder, Schlangen, Brandflecken | `src/game/weapons/rams.ts`, `serpents.ts`, `pyres.ts`, ihr Schaden `RAM`, `BITE`, `PYRE` in `relic.ts` |
 | die Blätter, die zurückkommen | `src/game/weapons/blades.ts` (`HOME_…`) |
-| Zeichnung | `src/art/waffen/relikt.ts` (alles zusammen, Magazingrößen), `relikt-teile.ts` (Leib, Hände), `relikt-koepfe.ts` (Köpfe), `relikt-erweckt.ts` (Stufe IV) |
+| Zeichnung | `src/art/waffen/relikt.ts` (alles zusammen, Magazingrößen), `relikt-teile.ts` (Leib, Hände), `relikt-koepfe.ts` (Köpfe), `relikt-schaedel.ts` (der Schädel der Stufe III, je Kern), `relikt-erweckt.ts` (Stufe IV), `relikt-gurt.ts` (Gurt und Kasten), `alter.ts` (Ruß, Rost, Risse, Nieten) |
+| Feuer, Explosion, Blitz, Einschlag | gezeichnet in `src/art/deko/schuss.ts` und `geister.ts`, bewegt von `src/game/draw/fumes.ts` (eigener Zufall: rechnet nichts am Spiel) und `drawBolt` in `draw/effects.ts` |
 | Vorrat an Bildern | `src/art/waffen/relikt-vorrat.ts`, gezeichnet von einem Worker (`relikt-gehilfe.ts`): jede Gestalt erst, wenn sie gebraucht wird |
 | im Bild, Anzeige, Karten am Altar | `src/hud/relic.ts` |
 | Arm beim Schub | `src/art/waffen/schubarm.ts` (Zeichnung), `src/hud/schubarm.ts` (Bewegung) |
@@ -181,7 +182,7 @@ Gezeichnet ist jede Gestalt in Lagen (Magazin, Ampullen, Kopf, Leib, Rosette, Gl
    je 20 Partien) scheitert in den anderen vor dem Ende der achten Welle nun öfter als mit dem alten Arsenal: Krypta
    30 statt 5 %, Beinhaus 35 statt 5 %, Hölle 55 statt 30 %, Klamm 50 statt 5 %. Der Klosterhof ist gleich geblieben (0 %).
 3. **Weitere Kerne:** Frost, Geister, Sog und Splitter gibt es noch nicht als Kopf. Jeder braucht eine Zeichnung, einen Schuss, einen Segen, der
-   ihn vollendet, und ein Tier für Stufe IV (`TIERE` in `art/waffen/relikt-erweckt.ts`, `BEAST` in `relic.ts`). Größer als auf Stufe III darf
+   ihn vollendet, eine Wunde für den Schädel (`WUNDE` in `art/waffen/relikt-schaedel.ts`) und ein Tier für Stufe IV (`TIERE` in `art/waffen/relikt-erweckt.ts`, `BEAST` in `relic.ts`). Größer als auf Stufe III darf
    die Waffe dabei nicht werden: Ein erster Entwurf (Rippen wie Flügel, das Magazin als Strahlenkranz) war dem Nutzer zu viel.
 4. **Arenen mit eigenem Kern**, etwa einer, den es nur in der Hölle gibt.
 

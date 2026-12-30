@@ -61,6 +61,8 @@ export interface Stoff {
   blank: number;
   /** so viel Licht schluckt er (0..1) */
   tief?: number;
+  /** was die Zeit aus ihm gemacht hat (alter.ts): kommt vor allem, was auf das Teil gezeichnet ist */
+  alt?: Tex;
 }
 
 export interface TeilOpt {
@@ -93,6 +95,8 @@ interface Strich {
   /** so viele Stufen heller oder dunkler als die Fläche darunter – oder eine feste Farbe */
   stufe: number;
   farbe?: Col;
+  /** so weit (cm) darf die Fläche von ihr weg sein */
+  tol: number;
 }
 
 /** Mündungsfeuer: leuchtet an, was ihm zugewandt ist */
@@ -250,10 +254,11 @@ export class Bank {
     }
   }
 
-  /** Linie auf der Oberfläche des Teils, einen Punkt breit: `stufe` Stufen heller (+) oder dunkler (−) als das, worauf sie liegt */
-  strich(k: number, a: V3, b: V3, stufe: number, farbe?: Col): void {
+  /** Linie auf der Oberfläche des Teils, einen Punkt breit: `stufe` Stufen heller (+) oder dunkler (−) als das, worauf sie liegt. Auf Haut weiß man
+   * nicht genau, wo sie liegt: `tol` = so weit (cm) darf man danebenliegen */
+  strich(k: number, a: V3, b: V3, stufe: number, farbe?: Col, tol = 1): void {
     const { q } = this.teile[k];
-    this.striche.push({ k, a: at(q, a), b: at(q, b), stufe, farbe });
+    this.striche.push({ k, a: at(q, a), b: at(q, b), stufe, farbe, tol });
   }
 
   /** Hand und Arm (Raum der Kamera); jeder Finger trennt sich vom nächsten */
@@ -473,7 +478,8 @@ export class Bank {
         nx[i] = g;
       } else nx[i] = 0;
       spot.l = l;
-      const col = p.tex ? p.tex(spot) : undefined;
+      const fleck = p.stoff.alt?.(spot);
+      const col = p.tex?.(spot) ?? fleck;
       if (typeof col === 'number') {
         stufe[i] = -1;
         out[i] = col;
@@ -535,7 +541,7 @@ export class Bank {
       if (x < 0 || y < 0 || x >= W || y >= H) continue;
       const i = y * W + x,
         z = 1 / (aw + (bw - aw) * t);
-      if (part[i] < 0 || this.teile[part[i]].group !== own || Math.abs(depth[i] - z) > 1) continue;
+      if (part[i] < 0 || this.teile[part[i]].group !== own || Math.abs(depth[i] - z) > s.tol) continue;
       if (s.farbe !== undefined) {
         stufe[i] = -1;
         out[i] = s.farbe;

@@ -207,42 +207,47 @@ function bolzen(f: number): Pix {
 
 const STAHL = ramp('#0d0f15', '#1b1f29', '#2e3441', '#485162', '#6c788b', '#a3afbf');
 
-/** Sägeblatt im Flug: gewalzter Stahl mit vier Schlitzen, acht schräge Zähne, die Schneiden glühen */
+/** Sägeblatt im Flug: gewalzter Stahl mit vier Schlitzen, acht schräge Zähne; die Schneiden sind heiß gelaufen, an ihnen klebt, was sie trafen */
 function saege(f: number): Pix {
-  const N = 30,
+  const N = 34,
     p = new Pix(N, N);
   // je Bild einen halben Zahn weiter; nach vieren steht auch das Loch wieder am selben Ort
   const dreh = f * (Math.PI / 8);
-  const zahn = (a: number): number => {
-    const u = ((((a + dreh) / TAU) * 8) % 1 + 1) % 1;
-    return 8.9 + 5.2 * u ** 1.3;
-  };
+  /** wo auf dem Zahn: 0 = Grund hinter dem letzten, 1 = Spitze */
+  const zahn = (a: number): number => ((((a + dreh) / TAU) * 8) % 1 + 1) % 1;
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const dx = x + 0.5 - N / 2,
       dy = y + 0.5 - N / 2,
       d = Math.hypot(dx, dy),
-      a = Math.atan2(dy, dx);
-    const R = zahn(a);
+      a = Math.atan2(dy, dx),
+      u = zahn(a);
+    const R = 10 + 6 * u ** 1.5;
     if (d > R) continue;
     const w = a + dreh;
     // Loch in der Mitte, vier Schlitze ringsum
-    if (d < 1.7) continue;
-    if (d > 5 && d < 7.2 && Math.cos(4 * w) > 0.72) {
+    if (d < 2) continue;
+    if (d > 5.6 && d < 8 && Math.cos(4 * w + (d - 6.8) * 0.5) > 0.74) {
       p.set(x, y, hex('#07070a'));
       continue;
     }
-    const rand = R - d;
-    if (d > 9 || rand < 1.2) {
-      // die Schneide: außen weißglühend, zum Blatt hin läuft sie dunkel an
-      p.set(x, y, rand < 1.2 ? emi('#ff5a62') : rand < 2.4 ? hex('#c81e2a') : hex('#6e1018'));
+    const rand = R - d,
+      hell = Math.cos(2 * (a + 2.35));
+    if (d > 9.6 && u > 0.12) {
+      // der Zahn: vorn die geschliffene Kante, nur ihre Spitze glüht; dahinter dunkel angelaufener Stahl
+      if (rand < 1.1) p.set(x, y, u > 0.8 ? emi('#ff8468') : hell > -0.2 ? hex('#ffd9c8') : hex('#c8948a'));
+      else if (rand < 2.2) p.set(x, y, hex(hell > 0 ? '#b4bccb' : '#7d8799'));
+      else p.set(x, y, cell(Math.floor((w / TAU) * 32 + 64) % 32, 1, 0, 709) > 0.55 ? hex('#7a1a1e') : STAHL[hell > 0 ? 3 : 2]);
       continue;
     }
     // Schliff in Ringen; zwei helle Sektoren stehen still, denn das Licht dreht sich nicht mit
-    let q = 2.5 + 1.7 * Math.cos(2 * (a + 2.35)) + (Math.floor(d * 1.25) & 1 ? 0.35 : -0.35);
-    if (d < 3.2) q = d < 2.4 ? 1 : 4 - (dx + dy) * 0.5;
-    else if (d < 4) q -= 1.4;
-    else if (d > 8.2) q -= 0.8;
-    p.set(x, y, STAHL[clamp(Math.round(q), 0, 5)]);
+    let q = 2.4 + 1.8 * hell + (Math.floor(d * 1.4) & 1 ? 0.35 : -0.35);
+    if (d < 3.6) q = d < 2.8 ? 1 : 4 - (dx + dy) * 0.45;
+    else if (d < 4.5) q -= 1.4;
+    else if (d > 9) q -= 0.8;
+    // Kratzer und Spritzer drehen sich mit
+    const kr = cloud(Math.cos(w) * d * 0.55 + 20, Math.sin(w) * d * 0.55 + 20, 0, 710);
+    if (kr > 0.7 && d > 4.6) p.set(x, y, hex(q > 2.4 ? '#8c1c20' : '#4a0c12'));
+    else p.set(x, y, STAHL[clamp(Math.round(q), 0, 5)]);
   }
   p.outline(hex('#0a0612'));
   return p;

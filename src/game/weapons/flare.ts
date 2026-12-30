@@ -33,6 +33,11 @@ export class Flare {
     this.on = Math.max(0, this.on - dt / LIFE);
   }
 
+  /** So stark überstrahlt es (0..1), was in dieser Entfernung vor dem Auge steht */
+  glare(d: number): number {
+    return this.on * clamp(1.2 - d / 9, 0, 1);
+  }
+
   lights(L: LightSet): void {
     if (this.on <= 0) return;
     const g = this.g;

@@ -85,7 +85,7 @@ export class Bolts {
       }
       if (m.t >= m.life) this.ends(m);
       else if (Math.random() < dt * 22) {
-        g.parts.spawn(m.x, m.y, m.z, rand(-0.5, 0.5), rand(-0.3, 0.6), rand(-0.5, 0.5), rand(0.12, 0.22), 0.035, m.col, 0, 1);
+        g.parts.spawn(m.x, m.y, m.z, rand(-0.5, 0.5), rand(-0.3, 0.6), rand(-0.5, 0.5), rand(0.12, 0.22), 0.024, m.col, 0, 1, true);
       }
     }
     this.list = this.list.filter((m) => m.t < m.life);
@@ -96,8 +96,9 @@ export class Bolts {
     const g = this.g;
     const { col } = m;
     if (m.hit) g.damage(m.hit, m.dmg, (m.vx / SPEED) * 0.3, (m.vz / SPEED) * 0.3, m.x, m.y, m.z, true, true);
-    g.parts.burst(m.x, m.y, m.z, 6, col, 3.2, 0.3, 0.045, 1.2);
-    g.flashes.push({ x: m.x, y: m.y, z: m.z, radius: 2.6, col, t: 0, life: 0.12, ball: 0.22 });
+    g.parts.burst(m.x, m.y, m.z, 6, col, 3.2, 0.3, 0.026, 1.2, 1, true);
+    g.fumes.spark(m.x, m.y, m.z, col, 0.6);
+    g.flashes.push({ x: m.x, y: m.y, z: m.z, radius: 2.6, col, t: 0, life: 0.12, ball: 0.12 });
     g.sfx.plasmaHit(1 / (1 + Math.hypot(g.x - m.x, g.z - m.z) * 0.1));
   }
 

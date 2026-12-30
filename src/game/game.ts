@@ -47,6 +47,7 @@ import { DOWN_GRACE, Foot } from './ai/foot';
 import { Dash } from './dash';
 import { Mercy } from './mercy';
 import { Feel } from './feel';
+import { Fumes } from './draw/fumes';
 import { Gang } from './ai/gang';
 import { Maw } from './ai/maw';
 import { Rattler } from './ai/rattler';
@@ -234,6 +235,8 @@ export class Game {
   readonly feel = new Feel(this);
   /** Blut: was spritzt, klebt, läuft und tropft (gore/gore.ts; ebenso nur fürs Auge) */
   readonly gore = new Gore(this);
+  /** Feuer, Rauch und Splitter der Schüsse (draw/fumes.ts; ebenso nur fürs Auge) */
+  readonly fumes = new Fumes(this);
 
   // Der Kern im Relikt: er bleibt, bis man ihn am Altar tauscht
   core: CoreKind | null = null;
@@ -832,9 +835,9 @@ export class Game {
 
   /**
    * Eine Sprengladung geht hoch (Spreng-Kern, Widder): Schaden und Rückstoß für alles im Umkreis,
-   * Schilde zerspringen. Den Spieler trifft sie nicht.
+   * Schilde zerspringen. Den Spieler trifft sie nicht. tread = ein Tritt des Widders: Es sieht kleiner aus, sonst sähe man ihn nicht.
    */
-  explode(x: number, y: number, z: number, R: number, dmg: number, push: number): void {
+  explode(x: number, y: number, z: number, R: number, dmg: number, push: number, tread = false): void {
     const A = this.arena;
     const { col } = CORES.blast;
     for (const e of this.enemies) {
@@ -859,11 +862,13 @@ export class Game {
     // bei Dauerfeuer überlagern sich die Ladungen: jede weitere fällt leiser und sparsamer aus
     const calm = this.boomCool > 0;
     this.boomCool = 0.09;
-    this.parts.burst(x, y, z, calm ? 9 : 16, col, 5.5, 0.45, 0.06, 2.5);
-    this.parts.burst(x, y, z, calm ? 4 : 8, FLAME[1], 3.5, 0.6, 0.07, 3);
+    this.parts.burst(x, y, z, calm ? 9 : 16, col, 5.5, 0.45, 0.028, 2.5, 1, true);
+    this.parts.burst(x, y, z, calm ? 4 : 8, FLAME[1], 3.5, 0.6, 0.028, 3, 1, true);
+    if (tread) this.fumes.tread(x, z);
+    else this.fumes.blast(x, y, z, R, calm);
     // direkt vor der Kamera würde der Feuerball blenden
-    this.flashes.push({ x, y, z, radius: 5, col: [1, 0.68, 0.22], t: 0, life: 0.22, ball: clamp(0.15 + dp * 0.07, 0.25, 0.6), far: 1.6 });
-    this.rings.push({ x, z, radius: R, col, t: 0, life: 0.26, glow: 0 });
+    this.flashes.push({ x, y, z, radius: 5, col: [1, 0.68, 0.22], t: 0, life: 0.22, ball: tread ? 0.06 : clamp(0.05 + dp * 0.025, 0.08, 0.2), far: 1.6 });
+    this.rings.push({ x, z, radius: R, col: [col[0] * 0.4, col[1] * 0.36, col[2] * 0.3], t: 0, life: 0.26, glow: 0 });
     if (!calm) this.sootMark(x, z, 1.1, [0.2, 0.1, 0.05]);
     this.shake = Math.min(1.8, this.shake + (calm ? 0.2 : 0.45) / (1 + dp * 0.3));
     this.feel.blast(x, z, calm ? 0.2 : 0.5);
@@ -1556,9 +1561,10 @@ export class Game {
       if (this.shots.list.length) this.gun.quell(b.x, b.z, R);
       const dp = Math.hypot(this.x - b.x, this.z - b.z);
       if (dp < R) this.hurt(8 + 24 * (1 - dp / R), b.x, b.z, 'knall');
-      this.parts.burst(b.x, b.y + 0.6, b.z, 46, [1, 0.6, 0.15], 7, 0.8, 0.08, 3);
-      this.parts.burst(b.x, b.y + 0.6, b.z, 20, [1, 0.95, 0.6], 4, 0.5, 0.06, 3);
-      this.flashes.push({ x: b.x, y: b.y + 0.8, z: b.z, radius: 10, col: [1, 0.6, 0.2], t: 0, life: 0.4, ball: 1.7, far: 1.5 });
+      this.parts.burst(b.x, b.y + 0.6, b.z, 46, [1, 0.6, 0.15], 7, 0.8, 0.045, 3, 1, true);
+      this.parts.burst(b.x, b.y + 0.6, b.z, 20, [1, 0.95, 0.6], 4, 0.5, 0.035, 3, 1, true);
+      this.fumes.blast(b.x, b.y + 0.9, b.z, 2.6, false);
+      this.flashes.push({ x: b.x, y: b.y + 0.8, z: b.z, radius: 10, col: [1, 0.6, 0.2], t: 0, life: 0.4, ball: 0.7, far: 1.5 });
       this.sootMark(b.x, b.z, 2.2, [0.25, 0.1, 0.05], !this.gore.on);
       this.gore.blast(b.x, b.y + 0.6, b.z);
       this.shake = Math.min(2.5, this.shake + 1.6 / (1 + dp * 0.25));
@@ -1675,6 +1681,7 @@ export class Game {
     this.parts.draw(r.world, rx, rz, cam.x, cam.z);
     this.gore.draw(r, rx, rz, cam);
     this.feel.draw(r.world, rx, rz, cam);
+    this.fumes.draw(r, rx, rz, cam);
     drawTracers(this, r, cam);
     if (A.hasEmbers) this.hell.draw(r, cam, time, rx, rz);
     drawArcs(this, r, cam, rx, rz);

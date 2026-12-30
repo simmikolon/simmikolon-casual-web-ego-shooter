@@ -1,19 +1,27 @@
-// Die Hände des Spielers an seiner eigenen Waffe (relikt.ts): bloße Haut, um die Mittelhand ein Lederband, am Unterarm eine Stulpe
-// aus Eisen.
+// Die Hände des Spielers an seiner eigenen Waffe (relikt.ts): bloße Haut, um die Mittelhand ein genietetes Lederband, am Unterarm eine
+// Stulpe aus Eisen. Sie haben gegraben, geschossen und zugeschlagen: Ruß in den Falten, aufgeschürfte Knöchel, eine schlecht vernähte
+// Narbe, an einem Finger ein abgegriffener Ring.
 //
 // Was eine Hand echt aussehen lässt, ist ihr Skelett. Jeder Finger hat drei Glieder mit echten Längen, an den Gelenken ist er dicker als
 // dazwischen, und gebeugt wird er nur dort. Die vier Knöchel liegen auf einem Bogen, der mittlere am höchsten und am weitesten vorn. Eine
 // Haltung (Griff) sagt nur, wo die Hand liegt und wie weit jeder Finger gebeugt ist; aus dem Umfassen folgt der Rest.
 //
 // Raum der Hand (cm): x zur Daumenseite, y zu den Fingern, z zum Handrücken; Ursprung = Handgelenk.
-import { ramp } from '../../gfx/pix';
-import { add, cross, dot, mix, mul, norm, sub, type M3, type Tex, type V3 } from '../puppe';
+import { type Col, hex, ramp } from '../../gfx/pix';
+import { add, cross, dot, mix, mul, noise, norm, sub, type M3, type Spot, type Tex, type V3 } from '../puppe';
+import { altesEisen, altesLeder, altesMessing, niete, wolke } from './alter';
 import type { Bank, Ort, Stoff } from './bank';
 import type { Fleisch } from './fleisch';
 
-export const HAUT: Stoff = { ramp: ramp('#34151a', '#65302b', '#955041', '#bd7858', '#dda07a', '#f3c8a2'), blank: 0.12, tief: 0.13 };
-export const LEDER: Stoff = { ramp: ramp('#0e0a0c', '#1f1715', '#362822', '#533e31', '#7a5d46'), blank: 0.2, tief: 0.04 };
-const NAGEL = ramp('#7c4638', '#b57a66', '#e0ab95', '#ffe2d2');
+export const HAUT: Stoff = { ramp: ramp('#2e1519', '#5a2f2b', '#87503f', '#ae7455', '#cd9872', '#e4bb93'), blank: 0.12, tief: 0.13 };
+export const LEDER: Stoff = { ramp: ramp('#0e0a0c', '#1f1715', '#362822', '#533e31', '#7a5d46'), blank: 0.2, tief: 0.04, alt: altesLeder };
+const NAGEL = ramp('#4a2c25', '#85604f', '#b08d78', '#d6b8a0');
+/** wulstiges Narbengewebe */
+const WULST = hex('#dfb3a0');
+/** Haut unter Ruß und Erde; verschorft; das Metall des Rings */
+const RUSS = ramp('#1d1214', '#3d2926', '#5f4339', '#80604d', '#9d7c63', '#b99a7d'),
+  SCHORF = ramp('#1a0a0c', '#331417', '#532422', '#74392f'),
+  RING = ramp('#120d0c', '#33291f', '#665339', '#a08657', '#dcc48c');
 
 /** Beugung je Gelenk (Grad): Knöchel, Mitte, Ende; und zur Seite gespreizt */
 export type Beugung = [knoechel: number, mitte: number, ende: number, spreizen?: number];
@@ -45,9 +53,10 @@ const FINGER: Finger[] = [
 ];
 const DAUMEN = { w: [1.9, 1.6, -0.7] as V3, l: [4.4, 3.4, 2.5] as V3 };
 
-/** Auch im Schatten bleibt Haut warm: das Blut darunter scheint durch */
+/** Auch im Schatten bleibt Haut warm: das Blut darunter scheint durch. In Flecken klebt Ruß */
 const haut = (tex?: Tex): Tex => (s) => {
   s.l = 0.17 + s.l * 0.76;
+  if (wolke(s.x * 0.8 + 4, s.y * 0.62 + s.z * 0.5 + 7) < 0.46) s.ramp = RUSS;
   return tex?.(s);
 };
 const nagel = (r: number, L: number): Tex => (s) => {
@@ -55,24 +64,44 @@ const nagel = (r: number, L: number): Tex => (s) => {
   if (s.nz < 0.45 || Math.abs(s.x) > r * 0.68) return;
   if (v > 0.42 && v < 1.15) {
     s.ramp = NAGEL;
-    s.l += 0.06;
+    s.l += v > 1 ? -0.4 : 0.06;
   } else if (v > 0.2 && v <= 0.42) s.l -= 0.12;
 };
 /** Falten quer über dem Gelenk */
 const falte: Tex = (s) => {
   if (s.nz > 0.3 && (s.t < 0.1 || (s.t > 0.2 && s.t < 0.27))) s.l -= 0.13;
 };
+/** Der Knöchel ist aufgeschürft und wieder verschorft (`cm`: so weit ist es bis zu ihm) */
+const wund = (s: Spot, cm: number): void => {
+  if (s.nz > 0.2 && Math.hypot(s.x * 1.1, cm) < 0.5 + 0.35 * noise(Math.floor(s.x * 4), Math.floor(cm * 4))) s.ramp = SCHORF;
+};
+/** Ein Ring, so lange getragen, dass er dünn geworden ist */
+const ring = (von: number, bis: number): Tex => (s) => {
+  if (s.y < von - 0.12 || s.y > bis + 0.12) return;
+  if (s.y < von || s.y > bis) return RING[0];
+  s.ramp = RING;
+  s.l = s.l * 0.9 - 0.04;
+};
 /** Handrücken: Sehnen zu den Knöcheln, dazwischen Mulden; quer darüber das Lederband mit einer Naht an jedem Rand */
-const ruecken = (r: number, band: boolean): Tex => (s) => {
+const ruecken = (r: number, band: boolean, wunde = false): Tex => (s) => {
   if (band && s.y > 2.1 && s.y < 5.3) {
+    // (rissig, an den Rändern eine Naht, auf jedem Strahl der Hand eine Niete)
     s.ramp = LEDER.ramp;
-    if (s.y < 2.5 || s.y > 4.9) s.l -= 0.2;
+    const niet = Math.hypot(s.x, s.y - 3.7);
+    if (niet < 0.32 && s.nz > 0.3) {
+      s.ramp = EISEN.ramp;
+      s.l = s.x + s.y - 3.7 > 0.1 ? 0.55 : 0.9;
+    } else if (niet < 0.52 && s.nz > 0.3) s.l -= 0.25;
+    else if (s.y < 2.36 || s.y > 5.04) s.l -= 0.24;
+    else if ((s.y < 2.7 || s.y > 4.7) && ((s.x + 9) * 1.5) % 1 < 0.55) s.l += 0.2;
+    else altesLeder(s);
     return;
   }
   if (s.nz < 0.2 || s.y < 2) return;
   const x = Math.abs(s.x) / r;
   if (x > 0.72) s.l -= 0.14;
   else if (x < 0.2 && s.y > 5.4) s.l += 0.07;
+  if (wunde) wund(s, (1 - s.t) * 8);
 };
 
 /** `seite`: 1 = rechte Hand, −1 = linke. Liefert das Handgelenk (Raum der Kamera) und die Achsen der Hand. */
@@ -90,7 +119,7 @@ export function faust(f: Fleisch, q: Ort, seite: 1 | -1, h: Griff): Ort {
   f.kette();
   f.glied(p([1.0, -1.4, 0]), p([1.0, 2.0, 0]), 1.6, 1.5, 1.2, z, HAUT, haut());
   f.glied(p([-1.0, -1.4, 0]), p([-1.0, 2.0, 0]), 1.55, 1.45, 1.2, z, HAUT, haut());
-  for (const g of FINGER) f.glied(p(g.w), p(mix(g.w, g.k, 0.97)), 1.25, g.r * 1.06, 0.6, z, HAUT, haut(ruecken(g.r, true)));
+  FINGER.forEach((g, i) => f.glied(p(g.w), p(mix(g.w, g.k, 0.97)), 1.25, g.r * 1.06, 0.6, z, HAUT, haut(ruecken(g.r, true, i !== 2))));
   // Handkante, Polster unter den Fingern
   f.glied(p([-2.3, 2, -0.8]), p([-2.8, 6.6, -0.8]), 1.3, 1.0, 1.1, z, HAUT, haut(ruecken(9, true)));
   f.glied(p([0, 3, -0.8]), p([0.2, 7.4, -0.6]), 1.2, 1.1, 1.2, z, HAUT, haut(ruecken(9, false)));
@@ -121,8 +150,8 @@ export function faust(f: Fleisch, q: Ort, seite: 1 | -1, h: Griff): Ort {
     const rr = (t: number): number => g.r + (g.e - g.r) * t;
     f.kette(0.55);
     // (der Knöchel selbst steht ein wenig vor)
-    f.glied(p(add(k0, [0, -0.2, 0.14])), p(mix(k0, k1, 0.45)), g.r * 1.1, g.r * 0.95, 0.35, oben(a), HAUT, haut());
-    f.glied(p(mix(k0, k1, 0.45)), p(k1), g.r * 0.95, rr(0.3) * 1.06, 0.3, oben(a), HAUT, haut());
+    f.glied(p(add(k0, [0, -0.2, 0.14])), p(mix(k0, k1, 0.45)), g.r * 1.1, g.r * 0.95, 0.35, oben(a), HAUT, haut(i === 2 ? undefined : (s) => wund(s, s.y - 0.2)));
+    f.glied(p(mix(k0, k1, 0.45)), p(k1), g.r * 0.95, rr(0.3) * 1.06, 0.3, oben(a), HAUT, haut(i === 2 && seite < 0 ? ring(0.2, 0.85) : undefined));
     f.glied(p(k1), p(mix(k1, k2, 0.5)), rr(0.3) * 1.07, rr(0.5) * 0.98, 0.25, oben(a + b), HAUT, haut(falte));
     f.glied(p(mix(k1, k2, 0.5)), p(k2), rr(0.5) * 0.98, rr(0.7) * 1.05, 0.25, oben(a + b), HAUT, haut());
     f.glied(p(k2), p(k3), rr(0.7) * 1.05, rr(1), 0.25, oben(a + b + c), HAUT, haut(nagel(rr(0.9), g.l[2] - 0.5)));
@@ -131,7 +160,7 @@ export function faust(f: Fleisch, q: Ort, seite: 1 | -1, h: Griff): Ort {
   const weg = d(norm(h.nagel));
   f.kette(0.8);
   f.glied(p(mix(t0, t1, 0.6)), p(t1), 1.2, 1.12, 0.4, weg, HAUT, haut());
-  f.glied(p(t1), p(t2), 1.12, 0.94, 0.4, weg, HAUT, haut());
+  f.glied(p(t1), p(t2), 1.12, 0.94, 0.4, weg, HAUT, haut(seite > 0 ? ring(1.1, 1.8) : undefined));
   f.glied(p(t2), p(t3), 1.02, 0.76, 0.3, weg, HAUT, haut((s) => {
     falte(s);
     nagel(0.96, DAUMEN.l[2] - 0.6)(s);
@@ -139,8 +168,8 @@ export function faust(f: Fleisch, q: Ort, seite: 1 | -1, h: Griff): Ort {
   return { m, o };
 }
 
-export const EISEN: Stoff = { ramp: ramp('#07070e', '#141624', '#25293c', '#3c435c', '#5d6785', '#94a0bc'), blank: 0.4, tief: 0.17 };
-export const MESSING: Stoff = { ramp: ramp('#241407', '#553210', '#8d5b1c', '#c98f35', '#f5cf74'), blank: 0.5 };
+export const EISEN: Stoff = { ramp: ramp('#07070e', '#141624', '#25293c', '#3c435c', '#5d6785', '#94a0bc'), blank: 0.4, tief: 0.17, alt: altesEisen };
+export const MESSING: Stoff = { ramp: ramp('#241407', '#553210', '#8d5b1c', '#c98f35', '#f5cf74'), blank: 0.5, alt: altesMessing };
 export const TUCH: Stoff = { ramp: ramp('#0b0a14', '#171527', '#26233d', '#393558', '#524d78'), blank: 0.1, tief: 0.05 };
 
 /** Unterarm vom Handgelenk zum Ellbogen (Raum der Kamera): Riemen, eine Stulpe aus drei Eisenringen mit Messingrand, dahinter der Ärmel (`lang` cm weit ab dem Handgelenk) */
@@ -158,4 +187,36 @@ export function stulpe(b: Bank, f: Fleisch, h: Ort, bis: V3, gruppe: number, lan
   b.rohr(ring, p(3.0), p(7.5), 3.75, 4.3, 14);
   b.rohr(ring, p(7.2), p(12), 4.5, 5.0, 14);
   b.rohr(tuch, p(11.5), p(lang), 5.2, 6.6, 14);
+  // Was man von ihr sieht, ist die Seite zum Auge hin: `um` = Grad daneben
+  const achse = norm(sub(bis, von)),
+    auge = norm(sub(mul(von, -1), mul(achse, -dot(von, achse)))),
+    quer = cross(achse, auge);
+  const an = (cm: number, um: number, r: number): V3 => {
+    const w = (um * Math.PI) / 180;
+    return add(p(cm), add(mul(auge, Math.cos(w) * r), mul(quer, Math.sin(w) * r)));
+  };
+  for (const um of [-66, -22, 22, 66]) niete(b, rand, an(4.1, um, 3.88), sub(an(4.1, um, 5), an(4.1, um, 4)), 0.3);
+  for (let um = -80; um < 80; um += 20) b.strich(ring, an(5.6, um, 4.05), an(5.6, um + 20, 4.05), -2);
+  // (ein Hieb hat sie getroffen, die Kante ist eingekerbt)
+  b.strich(ring, an(4.9, -44, 4), an(7, -8, 4.2), 2);
+  b.strich(ring, an(5.1, -46, 4), an(7.2, -10, 4.2), -2);
+  b.strich(rand, an(2.3, 38, 4.13), an(3, 42, 4.13), -3);
+  b.strich(rand, an(2.3, -30, 4.13), an(3, -34, 4.13), -2);
+}
+
+/** Über das Gelenk läuft eine lange Narbe mit den Stichen, die sie hielten. `gruppe` wie bei Bank.fleisch; der Arm ist seine siebte Kette. */
+export function narben(b: Bank, h: Ort, gruppe: number): void {
+  const zug = [[2, 1.6], [0.9, 0.5], [0.5, -0.9], [-0.7, -2.1], [-1, -3.4]];
+  const z = 1.6;
+  for (const g of [gruppe, gruppe + 6]) {
+    const k = b.teil(h, HAUT, { group: g });
+    const strich = (x0: number, y0: number, x1: number, y1: number, stufe: number, farbe?: Col): void => b.strich(k, [x0, y0, z], [x1, y1, z], stufe, farbe, 5);
+    for (let i = 0; i + 1 < zug.length; i++) {
+      const [[x0, y0], [x1, y1]] = [zug[i], zug[i + 1]];
+      strich(x0 - 0.15, y0 - 0.12, x1 - 0.15, y1 - 0.12, -2);
+      strich(x0, y0, x1, y1, 0, WULST);
+      const [x, y] = [(x0 + x1) / 2, (y0 + y1) / 2];
+      strich(x - 0.45, y + 0.3, x + 0.35, y - 0.25, -2);
+    }
+  }
 }

@@ -1,4 +1,4 @@
-// Woraus das Relikt gebaut ist (relikt.ts): seine Stoffe, das Licht der Kammer, Rosette, Rippen, Magazin, Krone, Orgelpfeifen, Schädel –
+// Woraus das Relikt gebaut ist (relikt.ts): seine Stoffe, das Licht der Kammer, Rosette, Rippen, Magazin, Krone, Orgelpfeifen –
 // und die Hände, die es halten.
 //
 // Was an der Waffe an- und ausgeht – die Blätter der Rosette, die Ampullen, das Glas –, wird nicht gefärbt, sondern markiert (marke): Beim
@@ -6,12 +6,13 @@
 //
 // Raum der Waffe (cm): x rechts, y oben, z zur Mündung; Ursprung hinten auf der Laufachse.
 import { emi, hex, ramp, type Col } from '../../gfx/pix';
-import { noise, type Tex, type V3 } from '../puppe';
+import { noise, type Spot, type Tex, type V3 } from '../puppe';
+import { alterKnochen, FUENF, niete, schramme, strichliste } from './alter';
 import { at, type Bank, type Ort, type Stoff } from './bank';
-import { EISEN, LEDER, MESSING, faust, stulpe, type Griff } from './faust';
+import { EISEN, LEDER, MESSING, faust, narben, stulpe, type Griff } from './faust';
 import { Fleisch } from './fleisch';
 
-export const KNOCHEN: Stoff = { ramp: ramp('#1c1413', '#463630', '#7a6757', '#ae9b80', '#d9cbab', '#f7efd6'), blank: 0.35, tief: 0.12 };
+export const KNOCHEN: Stoff = { ramp: ramp('#1c1413', '#463630', '#7a6757', '#ae9b80', '#d9cbab', '#f7efd6'), blank: 0.35, tief: 0.12, alt: alterKnochen };
 export const STAHL: Stoff = { ramp: ramp('#1c212c', '#3e4859', '#6e7b90', '#a3b1c4', '#dbe5ef', '#ffffff'), blank: 0.4 };
 export const SCHWARZ: Stoff = { ramp: ramp('#040307', '#0a0911', '#13111d', '#201d2e'), blank: 0.1, tief: 0.25 };
 
@@ -73,20 +74,44 @@ export const glas = (r: number, y: number, riss = false): Tex => (s) => {
   return c(k > 0.88 ? 3 : k > 0.58 ? 2 : k > 0.28 ? 1 : 0);
 };
 
+/** Abstand zum Rand eines nach außen gewölbten Umrisses, innen positiv */
+const randweit = (um: P2[], x: number, y: number): number => {
+  let d = 9;
+  for (let i = 0; i < um.length; i++) {
+    const [a, b] = [um[i], um[(i + 1) % um.length]];
+    const [ex, ey] = [b[0] - a[0], b[1] - a[1]];
+    d = Math.min(d, ((y - a[1]) * -ex + (x - a[0]) * ey) / Math.hypot(ex, ey));
+  }
+  return d;
+};
+/** Das Eisen um die Rosette: am Rand Scharten von Hieben, innen eine gravierte Linie, um den Reif Strahlen wie um ein Heiligenbild */
+const gravur = (s: Spot, um: P2[], r: number, w: number): Col | void => {
+  const d = randweit(um, s.x, s.y);
+  s.l += 0.07;
+  if (d < 0.32 && noise(Math.floor(s.x * 1.7 + 40), Math.floor(s.y * 1.9 + 40)) > 0.8) return EISEN.ramp[0];
+  if (d > 0.36 && d < 0.52) s.l -= 0.2;
+  else if (d >= 0.52 && d < 0.68) s.l += 0.17;
+  else if (d > 0.7 && r > 1.36 && (w * 3) % 1 < 0.3) s.l -= 0.18;
+};
 /** Rosette in der Rückplatte, wie das Fenster einer Kirche */
-const rosette = (c: Licht, cy: number, R: number): Tex => (s) => {
+const rosette = (c: Licht, cy: number, R: number, um: P2[]): Tex => (s) => {
   if (s.nz > -0.9) return;
   const x = s.x,
     y = s.y - cy,
     r = Math.hypot(x, y) / R;
-  if (r > 1.26) return;
+  const w = ((Math.atan2(x, y) / 6.2832 + 1 + 1 / 16) % 1) * 8;
+  if (r > 1.28) return gravur(s, um, r, w);
   if (r > 1) {
+    // (der Reif: ein Perlstab, zwischen den Perlen sitzt der Schmutz; an einer Stelle hat ihn ein Hieb getroffen)
+    const p = (w * 2.5) % 1;
     s.ramp = MESSING.ramp;
-    s.l = 0.5 + (y - x) * 0.2;
+    s.l = 0.5 + (y - x) * 0.2 + (r < 1.08 ? -0.2 : 0);
+    if (p < 0.24) s.l -= 0.34;
+    else if (p > 0.45 && p < 0.7 && r > 1.08 && r < 1.2) s.l += 0.14;
+    if (Math.abs(w - 1.15) < 0.12) return EISEN.ramp[0];
     return;
   }
   if (r < 0.27) return c[3];
-  const w = ((Math.atan2(x, y) / 6.2832 + 1 + 1 / 16) % 1) * 8;
   const n = Math.floor(w),
     q = Math.abs(w - n - 0.5);
   // (die Stege zwischen den Blättern)
@@ -120,25 +145,38 @@ export function leitung(b: Bank, k: number, p: V3[], r: number): void {
 export function rueckplatte(b: Bank, q: Ort, c: Licht, w: number, u: number, o: number, fialen: number): void {
   const cy = u + (o - u) * 0.5,
     R = Math.min(w * 0.58, (o - u) * 0.31);
-  const k = b.teil(q, EISEN, { group: 22, tex: rosette(c, cy, R) });
   const s = o - (o - u) * 0.36;
   const um: P2[] = [[-w, u], [-w, s], [-w * 0.62, o - (o - u) * 0.13], [0, o], [w * 0.62, o - (o - u) * 0.13], [w, s], [w, u]];
+  const k = b.teil(q, EISEN, { group: 22, tex: rosette(c, cy, R, um) });
   b.strang(k, [{ z: -0.9, q: um }, { z: 0.3, q: um }]);
   // (eine Fase aus Licht am Bogen, Nieten in den Ecken)
   for (let i = 1; i < 5; i++) b.strich(k, [um[i][0] * 0.98, um[i][1] - 0.03, -0.92], [um[i + 1][0] * 0.98, um[i + 1][1] - 0.03, -0.92], i < 3 ? 2 : 1);
+  const ni = b.teil(q, MESSING, { group: 23 });
+  for (const x of [-1, 1]) for (const [X, Y] of [[w * 0.8, u + 0.45], [w * 0.8, s - 0.1], [w * 0.4, o - (o - u) * 0.12]]) niete(b, ni, [x * X, Y, -0.9], [0, 0, -1], 0.22);
+  // (Hiebe, die sie abgefangen hat)
+  schramme(b, k, [-w * 0.92, cy + R * 1.05, -0.92], [-w * 0.5, cy + R * 1.62, -0.92]);
+  schramme(b, k, [w * 0.55, u + 0.75, -0.92], [w * 0.95, u + 1.5, -0.92]);
   if (!fialen) return;
   const f = b.teil(q, EISEN, { group: 24 }),
     kn = b.teil(q, KNOCHEN, { group: 25 });
   for (const x of [-1, 1]) {
     const X = x * (w + 0.45);
     b.strang(f, [-0.8, 0.2].map((z) => ({ z, q: [[X - 0.5, u + 0.4], [X - 0.5, s + 0.2], [X + 0.5, s + 0.2], [X + 0.5, u + 0.4]] as P2[] })));
+    // (zwei Kehlen laufen herab, oben hält ihn eine Niete)
+    b.strich(f, [X - 0.16, s - 0.4, -0.8], [X - 0.16, u + 0.5, -0.8], 2);
+    b.strich(f, [X + 0.22, s - 0.4, -0.8], [X + 0.22, u + 0.5, -0.8], 1);
+    niete(b, ni, [X, s - 0.12, -0.8], [0, 0, -1], 0.2);
     b.koerper(kn, [[X - 0.5, s + 0.2, -0.8], [X + 0.5, s + 0.2, -0.8], [X + 0.5, s + 0.2, 0.2], [X - 0.5, s + 0.2, 0.2]], [0, 0, 0, 0].map((): V3 => [X + x * 0.15, s + 0.2 + fialen, -0.3]));
   }
 }
 
 /** Magazin außen: ein Kasten mit `n` Ampullen in einer Rinne, jede `ab` breit */
 export function magazin(b: Bank, q: Ort, seite: 1 | -1, x0: number, z0: number, n: number, ab: number, t = 3): void {
-  const k = b.teil(q, EISEN, { group: 50 }),
+  const k = b.teil(q, EISEN, { group: 50, tex: (s) => {
+      // (vorn eine eingelassene Tafel; ihr oberer Rand wirft Schatten)
+      if (s.nz > -0.8 || s.y > 0 || s.y < -1.24) return;
+      s.l += s.y > -0.16 ? -0.2 : -0.06;
+    } }),
     kappe = b.teil(q, MESSING, { group: 52 }),
     amp = b.teil(q, SCHWARZ, { group: 54, tex: (s) => {
       const i = Math.floor((Math.abs(s.x) - x0 - 0.35) / ab),
@@ -156,7 +194,14 @@ export function magazin(b: Bank, q: Ort, seite: 1 | -1, x0: number, z0: number, 
   b.quader(kappe, Math.min(X(x1), X(x1 + 0.7)), Math.max(X(x1), X(x1 + 0.7)), -1.95, 0.6, z0 - 0.2, z0 + t + 0.2);
   b.strich(k, [a, 0.35, z0], [e, 0.35, z0], 1);
   b.strich(k, [a, -1.3, z0], [e, -1.3, z0], 2);
-  for (let x = x0 + 0.9; x < x1 - 0.3; x += 1.25) b.strich(k, [X(x), -0.35, z0], [X(x), -0.95, z0], 1);
+  // Nieten auf der unteren Leiste, und in die Tafel hat er gezählt
+  for (let x = x0 + 0.55; x < x1; x += 1.3) niete(b, k, [X(x), -1.52, z0], [0, 0, -1], 0.15);
+  const mal = Math.max(1, Math.floor((x1 - x0 - 0.2) / FUENF));
+  strichliste(b, k, X((x0 + x1) / 2) - (mal * FUENF) / 2 + 0.7, -0.3, z0, 0.8, mal * 5 - (mal > 1 ? 2 : 0));
+  // die Kappe: zwei Nieten, dazwischen Kerben
+  const xk = X(x1 + 0.35);
+  for (const y of [0.22, -1.56]) niete(b, kappe, [xk, y, z0 - 0.2], [0, 0, -1], 0.17);
+  for (const y of [-0.45, -0.85]) b.strich(kappe, [xk - 0.34, y - 0.1, z0 - 0.2], [xk + 0.34, y + 0.1, z0 - 0.2], -2);
 }
 
 /** Mündung wie eine Krone: Das Eisen weitet sich, ein Messingreif hält es, davor stehen Zacken nach außen */
@@ -205,93 +250,6 @@ export function orgel(b: Bank, q: Ort, c: Licht, n: number, x0: number, y0: numb
   }
 }
 
-/** Ein kleiner Schädel auf dem Kragen, dem Spieler zugewandt; in den Augen das Licht der Kammer */
-const SCHAEDEL = [
-  '....5554444....',
-  '..55554444443..',
-  '.5555444444433.',
-  '.5554444444333.',
-  '.5444444444333.',
-  '.4oo4444444oo3.',
-  '.4oooo444oooo2.',
-  '.4oLLo444oLLo2.',
-  '.34oo44o44oo32.',
-  '..3444ooo4432..',
-  '...44444433....',
-  '...4o4o4o3o....',
-  '...4o4o3o3o....',
-  '...33333222....',
-];
-export function schaedel(b: Bank, q: Ort, c: Licht, z: number, y: number, w: number): void {
-  const [n, m] = [SCHAEDEL.length, 15];
-  const h = (w * n) / m;
-  const k = b.teil(q, KNOCHEN, { group: 48, kalt: true, tex: (s) => {
-    if (s.nz > -0.5) {
-      s.l = 0.86;
-      return;
-    }
-    const f = SCHAEDEL[Math.max(0, Math.min(n - 1, Math.floor(((y + h - s.y) / h) * n)))][Math.max(0, Math.min(m - 1, Math.floor((s.x / w + 0.5) * m)))];
-    if (f === 'L') return c[2];
-    if (f === 'o') return hex('#0f0a12');
-    if (f === '.') return hex('#1c1413');
-    s.l = (Number(f) + 0.5) / 6;
-  } });
-  const p = (u: number, v: number): P2 => [(u / m - 0.5) * w, y + h - (v / n) * h];
-  const um = [p(4, 0), p(11, 0), p(14, 2.5), p(14, 9), p(11, 14), p(4, 14), p(1, 9), p(1, 2.5)];
-  b.strang(k, [{ z, q: um }, { z: z + 1.4, q: um.map(([x, v]): P2 => [x * 0.8, y + (v - y) * 0.82]) }]);
-}
-
-/** Der Kasten für den Gurt: Blech mit Sicken und Messingrand, oben offen. Er hängt außen neben der Waffe, der Gurt läuft oben heraus
- * (gurtweg). Vorn trägt er ein Kreuz – ganz gewachsen den Schädel, der sonst auf dem Lauf sitzt. */
-export function gurtkasten(b: Bank, q: Ort, c: Licht, seite: 1 | -1, x0: number, z0: number, gross: number, stufe: number): void {
-  const k = b.teil(q, EISEN, { group: 50, kalt: true }),
-    m = b.teil(q, MESSING, { group: 52, kalt: true }),
-    innen = b.teil(q, SCHWARZ, { group: 53 });
-  const w = 4.3 * gross,
-    o = -1.9,
-    u = o - 4.4 * gross,
-    t = 4.6;
-  const [a, e] = [Math.min(seite * x0, seite * (x0 + w)), Math.max(seite * x0, seite * (x0 + w))];
-  b.quader(k, a, e, u, o - 0.05, z0, z0 + t);
-  b.quader(innen, a + 0.5, e - 0.5, o - 0.4, o + 0.06, z0 + 0.6, z0 + t - 0.5);
-  // der Rand, außen herum
-  b.quader(m, a - 0.15, e + 0.15, o - 0.5, o, z0 - 0.15, z0 + 0.5);
-  b.quader(m, a - 0.15, e + 0.15, o - 0.5, o, z0 + t - 0.4, z0 + t + 0.15);
-  b.quader(m, a - 0.15, a + 0.4, o - 0.5, o, z0 + 0.5, z0 + t - 0.4);
-  b.quader(m, e - 0.4, e + 0.15, o - 0.5, o, z0 + 0.5, z0 + t - 0.4);
-  const M = (a + e) / 2;
-  if (stufe < 3) {
-    b.quader(m, M - 0.28, M + 0.28, u + 0.7, o - 1, z0 - 0.12, z0);
-    b.quader(m, M - 0.95, M + 0.95, o - 2.2, o - 1.7, z0 - 0.12, z0);
-  } else schaedel(b, { m: q.m, o: at(q, [M, 0, 0]) }, c, z0 - 0.5, u + 0.5, 3.6 * gross);
-  b.strich(k, [a + 0.05, o - 0.6, z0], [a + 0.05, u, z0], 2);
-}
-
-/** So viele Patronen des Gurts sieht man */
-export const GURT = 8;
-/** Wo sie liegen: aus dem Kasten herauf, in einem Bogen hinüber und in die Waffe hinein. 0 ist die nächste, `weit` = so weit außen steht der Kasten */
-export const gurtweg = (x0: number, weit: number, i: number): P2 => {
-  const t = i / (GURT - 1);
-  const w = Math.PI * (0.94 - 0.94 * t);
-  const M = (x0 + weit) / 2,
-    r = (weit - x0) / 2;
-  return [M + Math.cos(w) * r, 0.7 - 2.5 * t + Math.sin(w) * r * 1.02];
-};
-/** Eine Patrone im Gurt: Messing, der Boden zum Spieler, vorn die Spitze, die nachher leuchtet */
-export function patrone(b: Bank, q: Ort, c: Licht, [x, y]: P2, z0: number): void {
-  const m = b.teil(q, MESSING, { group: 54, kalt: true, tex: (s) => {
-      // (der Boden: ein Rand, eine Rille, in der Mitte das Zündhütchen)
-      if (s.nz > -0.8) return;
-      const r = Math.hypot(s.x - x, s.y - y);
-      s.l = r < 0.2 ? 0.98 : r < 0.38 ? 0.34 : 0.74;
-    } }),
-    spitze = b.teil(q, EISEN, { group: 55, tex: () => c[3] }),
-    glied = b.teil(q, EISEN, { group: 56, kalt: true });
-  b.rohr(m, [x, y, z0], [x, y, z0 + 2.4], 0.66, 0.6, 12);
-  b.rohr(glied, [x, y, z0 + 1], [x, y, z0 + 1.6], 0.72, 0.72, 12);
-  b.rohr(spitze, [x, y, z0 + 2.4], [x, y, z0 + 3.8], 0.44, 0.1, 8);
-}
-
 // ---------------------------------------------------------------- Hände
 
 /** Rechte Hand am Griff: von hinten sieht man die Gabel zwischen Daumen und Zeigefinger, den Daumen links, den Handrücken rechts */
@@ -325,8 +283,11 @@ export function amGriff(b: Bank, q: Ort, seite: 1 | -1 = 1): void {
   griff(b, q);
   const um = ([x, y, z]: V3): V3 => [seite * x, y, z];
   const h: Griff = { ...AM_GRIFF, k: um(AM_GRIFF.k), hin: um(AM_GRIFF.hin), ruecken: um(AM_GRIFF.ruecken) };
-  stulpe(b, f, faust(f, q, seite, h), [q.o[0] + seite * 10, -44, 18], 60);
-  b.fleisch(f, seite > 0 ? 100 : 120);
+  const hand = faust(f, q, seite, h),
+    gruppe = seite > 0 ? 100 : 120;
+  stulpe(b, f, hand, [q.o[0] + seite * 10, -44, 18], 60);
+  b.fleisch(f, gruppe);
+  narben(b, hand, gruppe);
 }
 /** Die linke Hand an der Stange (`leer`: nur die Stange, die Hand ist gerade woanders) */
 export function anStange(b: Bank, q: Ort, z: number, w: number, leer = false): void {
@@ -341,6 +302,8 @@ export function anStange(b: Bank, q: Ort, z: number, w: number, leer = false): v
   b.rohr(kn, [-w - 0.4, -0.9, z], [-w - 1.1, -0.9, z], 1.6, 1.6, 12);
   b.rohr(kn, [x0 - 4.6, -0.9, z], [x0 - 5.8, -0.9, z], 1.65, 1.35, 12);
   if (leer) return;
-  stulpe(b, f, faust(f, { m: q.m, o: at(q, [x0, -0.9, z]) }, -1, AN_STANGE), [-30, -46, 22], 80);
+  const hand = faust(f, { m: q.m, o: at(q, [x0, -0.9, z]) }, -1, AN_STANGE);
+  stulpe(b, f, hand, [-30, -46, 22], 80);
   b.fleisch(f, 120);
+  narben(b, hand, 120);
 }

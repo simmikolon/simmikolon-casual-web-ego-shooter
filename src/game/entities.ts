@@ -277,6 +277,8 @@ export interface Tracer {
   w: number;
   /** eine Kugel, die ein leuchtendes Band zieht: kurz (1) oder lang, dann steht es noch in der Luft (2) */
   band?: 1 | 2;
+  /** ein Blitz: gezackt und verästelt statt gerade */
+  bolt?: boolean;
 }
 export interface Blast {
   x: number;

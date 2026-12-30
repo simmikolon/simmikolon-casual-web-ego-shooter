@@ -417,6 +417,11 @@ stehen in [`docs/waffensystem.md`](docs/waffensystem.md).
 
 Beim ersten Altar einer Partie liegt `BLEI` immer unter den beiden Kernen.
 
+**Man sieht ihr an, was sie kann.** Auf Stufe III sitzt ein Schädel auf dem Lauf, und der Kern hat ihn zugerichtet: vom Blitz gezeichnet,
+aufgesprengt, halb geschmolzen, durchgesägt und geklammert, verkohlt oder durchschossen. Ist die Waffe vollendet, liegt ihr Glas in Messing, und
+das Tier der Stufe IV trägt eine Stirnplatte mit einem brennenden Stein. Alt ist alles daran: Ruß und Rost auf dem Eisen, eine Strichliste im
+Magazin, an den Händen Narben und Dreck.
+
 **Beim Schub nach vorn** schießt der linke Unterarm quer ins Bild, die Faust geballt; die Waffe weicht zur Seite, und bei jedem Aufprall
 ruckt er. Seine Schiene ist aus dem Stoff der Waffe: Glas mit Licht darin, von Rippen gehalten, die in Dornen auslaufen. Was man an Segen
 hat, sieht man ihm an: `RAMMBOCK` gibt ihm Hörner und längere Dornen, `GLUTSPRUNG` lässt ihn brennen, und solange ein `SCHUTZSIEGEL` hält,
@@ -1592,7 +1597,8 @@ Instanz (`game.mist.fog`, `app.settings.visor`), ohne Weiterleitungen.
 - **Mündungslicht** (`src/game/weapons/flare.ts`): Es steht ein Stück vor dem
   Lauf und reicht 11 bis 13 Schritt; jede Gestalt des Relikts hat ihre Stärke, Dauer und Farbe. Im Rausch glüht es durch,
   statt zu flackern, und dicht vor einer Mauer wird es matter. Wo es ohnehin hell ist, dämpft es die Arena (`flare` in
-  `ArenaDef`: Beinhaus).
+  `ArenaDef`: Beinhaus). Ein Sägeblatt, das eben erst die Mündung verlässt, wird in diesem Licht dunkler gezeichnet
+  (`glare`), sonst wäre es nur ein weißer Fleck.
 - **Blut** (`src/game/gore/`) klebt dort, wo es hinfliegt. Aus jedem Treffer fliegen Tropfen in Schussrichtung, bei Explosionen
   nach allen Seiten; jeder fliegt seine Bahn und klatscht auf die Fläche, die er trifft – flach geflogen als Strich, steil als
   Klecks. An Wänden laufen Rinnsale stockend herunter und sammeln sich am Fuß, von niedrigen Decken tropft es nach, auf den
@@ -1703,9 +1709,11 @@ src/
                    kerzen.ts (Opferkerzen, Leuchter, Totenlichter, das Lebenslicht), licht.ts (Wachs und Flamme),
                    beute.ts (Herz, Rausch, Schutzsiegel, Eisstern, Segen, Kerne, Ampullen), tor.ts (das Tor am Altar: Bogen, Zeichen, Sockel, Stufe),
                    geschosse.ts (Speichel, Fluch, Schlacke, Kugeln, Plasma, Sägeblatt, Kettenglieder), flecken.ts (Lachen, Brandstellen, Unkengalle: grau, das Spiel färbt sie),
-                   gore.ts (was beim Treffer fliegt: Schwall in zwei Größen, Brocken, Knochen), werkzeug.ts (der Bildhauer: Puppe mit Rissen, Moos und Ruß)
-    waffen/        was der Spieler in Händen hält: bank.ts (Zeichner), fleisch.ts und faust.ts (Hände), feuer.ts (Mündungsfeuer);
-                   relikt.ts (das Relikt, in Lagen), relikt-teile.ts, relikt-koepfe.ts, relikt-erweckt.ts (Stufe IV), relikt-vorrat.ts;
+                   gore.ts (was beim Treffer fliegt: Schwall in zwei Größen, Brocken, Knochen), schuss.ts (Feuer, Rauch, Explosion, Einschlag, Splitter),
+                   geister.ts (die Geistertiere der Stufe IV: Kugelblitz, Schlange, Widder), werkzeug.ts (der Bildhauer: Puppe mit Rissen, Moos und Ruß)
+    waffen/        was der Spieler in Händen hält: bank.ts (Zeichner), alter.ts (Ruß, Rost, Risse, Schrammen, Nieten), fleisch.ts und faust.ts (Hände),
+                   feuer.ts (Mündungsfeuer); relikt.ts (das Relikt, in Lagen), relikt-teile.ts, relikt-koepfe.ts, relikt-schaedel.ts (Stufe III),
+                   relikt-erweckt.ts (Stufe IV), relikt-gurt.ts (Kasten und Patronen beim Blei), relikt-vorrat.ts;
                    schubarm.ts (der Arm, mit dem man rammt)
     tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (abtei.ts: der Klosterhof; krypta.ts und koenige.ts: die Glutkrypta; beinhaus.ts und ossuar.ts: das Beinhaus; stadt.ts: Pflaster, Wasser und Mauerwerk der Klamm),
                    Geteiltes in common.ts, die Kachelnummern in ids.ts; fein/: Gesichter, Gebein und Kerzen in den Wänden, dazu Klosterhof, Glutkrypta, Beinhaus und Nebelklamm ganz, doppelt so fein
@@ -1763,8 +1771,8 @@ src/
                    rifts.ts (Brutpforten), director.ts (Regie: führt durch eine Welle, Nachschub)
     draw/          Zeichnen, was in keine der Klassen oben gehört: brood.ts (die Monster samt Fürst:
                    Haltung, Schein, Mal, Schatten), loot.ts (Beute und Lichtsäulen), lamps.ts (Fackeln,
-                   Laternen, Kristalle), effects.ts (flache Flecken, Leuchtspuren, Kettenblitze, Ringe,
-                   Feuerbälle), theme.ts (Farbstimmung samt Blutmond und Finsternis),
+                   Laternen, Kristalle), effects.ts (flache Flecken, Leuchtspuren, Blitze, Ringe,
+                   Feuerbälle), fumes.ts (Feuer, Rauch, Explosionen und Einschläge als gezeichnete Bilder, mit eigenem Zufall), theme.ts (Farbstimmung samt Blutmond und Finsternis),
                    bande.ts (gezeichnete Figuren – Ghul, Koloss, Speier, Blähling, Irrlicht, Häscher, Wicht,
                    Feuerteufel und Rippenmaul: welches Bild einer zeigt, Schritt, Streife, die Toten, der Feuerball im Flug),
                    marodeur.ts (dasselbe für den Marodeur und seine Flaschenteufel), gerippe.ts (... und für das Gerippe, samt seinen Augen)
