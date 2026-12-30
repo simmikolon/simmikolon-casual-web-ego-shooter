@@ -1,24 +1,19 @@
-# NEONGRUFT
+# HELLSPAM
 
 Schneller Arena-Shooter für zwischendurch – läuft komplett im Browser.
-Düsterer Klosterhof, bunte Neonlichter, Monster als Pixel-Sprites, eine MG,
-die mit jedem Kill wächst – und in jeder Welle liegt irgendwo eine Flinte,
-eine Kettensäge oder ein Raketenwerfer bereit. Jede Welle ist ein Level mit Anfang,
+Düsterer Klosterhof, bunte Neonlichter, Monster als Pixel-Sprites und eine einzige Waffe,
+das [Relikt](#das-relikt), die mit jedem Kill wächst. Jede Welle ist ein Level mit Anfang,
 Ende und Pause danach. Wer acht schafft, schaltet die nächste Arena frei, und wer unter dem Blutmond
 den Fürsten stürzt, nimmt einen Segen mit. Nach der letzten – je nach Arena der achten oder zwölften, für geübte Spieler zehn
-bis zwanzig Minuten – ist die Arena bezwungen, und ein Tor führt hinaus. Vier Schwierigkeitsgrade vom
+bis zwanzig Minuten – ist die Arena bezwungen, und ein Tor führt hinaus. Fünf Arenen, vier Schwierigkeitsgrade vom
 gnädigen Novizen bis zum Märtyrer, jeder mit eigener Bestenliste.
-
-Dazu ein zweiter Modus als Probe, was die Engine sonst noch trägt: **Turmsturm** – ein Hochhaus bei
-Nacht, Etage für Etage nach oben, jede Etage eine Arena (siehe [Turmsturm](#turmsturm-testmodus)).
 
 ## Spielen
 
 Der Titel ist ein kleines Menü: oben die Arena-Auswahl, darunter
-`SPIEL STARTEN`, `MODUS`, `SCHWIERIGKEIT` und `EINSTELLUNGEN`. `↑` `↓` (oder `W` `S`,
+`SPIEL STARTEN`, `SCHWIERIGKEIT` und `EINSTELLUNGEN`. `↑` `↓` (oder `W` `S`,
 Steuerkreuz, Mauszeiger) wählen den Eintrag, `←` `→` (oder `A` `D`) die Arena –
-auf der Zeile `MODUS` stattdessen den Modus (`ARENEN` oder `TURMSTURM`), auf der Zeile
-`SCHWIERIGKEIT` den Schwierigkeitsgrad –, `Enter`,
+auf der Zeile `SCHWIERIGKEIT` stattdessen den Schwierigkeitsgrad –, `Enter`,
 Leertaste, `A` am Gamepad oder ein Klick führen aus. Ist die Arena noch
 gesperrt, steht statt „Spiel starten“ das Schloss.
 
@@ -27,22 +22,19 @@ gesperrt, steht statt „Spiel starten“ das Schloss.
 | `W` `A` `S` `D` | laufen |
 | Maus | zielen (nur links/rechts, wie bei Doom) |
 | Linksklick halten (oder `J`) | feuern |
-| Rechtsklick (oder Leertaste) | Entladung – ab Feuerrate x3 (im Klosterhof ab `GLÜHEND!`) |
+| Rechtsklick (oder Leertaste) | Entladung – ab Stufe III des Relikts |
 | `Shift` (oder mittlere Maustaste, `L`) | Schub: ein Satz in Laufrichtung, der rammt, was im Weg steht |
-| `Tab` (oder `R`, `X`, Mausrad) | Sonderwaffe schultern bzw. wieder ziehen (nicht im Klosterhof) |
-| `R` | im Klosterhof: nachladen |
+| `R` | nachladen |
 | `1` `2` `3` / Maus + Klick | Segen wählen |
 | `P` / `Esc` | Pause |
-| `A` `D` / `←` `→` / Klick auf `<` `>` | Arena wählen (im Titel und nach dem Tod); im Turmsturm die Etage, auf der man beginnt |
-| `←` `→` / `Enter` / Klick auf der Zeile `MODUS` | zwischen den Arenen und dem Turmsturm wechseln (im Titel) |
+| `A` `D` / `←` `→` / Klick auf `<` `>` | Arena wählen (im Titel und nach dem Tod) |
 | `1` – `4` / Klick auf `<` `>` der Zeile | Schwierigkeitsgrad wählen (im Titel und nach dem Tod; nach dem Tod auch `W` `S` / `↑` `↓`) |
 | `M` · `C` · `V` · `F` · `+` `-` | Ton · CRT-Wölbung · Helm-Visier · Vollbild · Maus-Empfindlichkeit |
 | `O` / Menü im Titel, Knopf in der Pause | Einstellungen |
 
 **Gamepad** (Standardbelegung, wird erkannt, sobald man einen Knopf drückt):
 linker Stick läuft, rechter Stick zielt, `RT` (oder `X`) feuert, `A` (oder
-`LB`) gibt Schub, `B` (oder `RB`, `LT`) zündet die Entladung, ein Klick auf
-einen der Sticks wechselt zwischen Sonderwaffe und MG, `Start` pausiert.
+`LB`) gibt Schub, `B` (oder `RB`, `LT`) zündet die Entladung, `Start` pausiert.
 In den Menüs wählen Steuerkreuz oder Stick, `A` bestätigt. Treffer,
 Rammstöße und Entladungen rumpeln im Pad, wenn Browser und Pad das können. Die Hinweise im
 Bild nennen jeweils das Gerät, das zuletzt benutzt wurde.
@@ -55,7 +47,7 @@ einem Klick ändern, `Esc` führt zurück. Alles wird im Browser gemerkt.
 | Einstellung | Wirkung |
 | --- | --- |
 | Maus-Empfindlichkeit | 0,2 bis 3,0 (auch mit `+` `-`); gilt auch für den rechten Stick |
-| Auto-Feuer | die Waffe feuert von selbst, solange das Fadenkreuz auf einem Monster in Reichweite (16 Schritt; mit dem Splitter-Kern oder einer Sonderwaffe deren eigene) liegt und keine Wand dazwischen ist – zwei Klammern neben dem Fadenkreuz leuchten dann auf. Selbst feuern geht weiterhin. |
+| Auto-Feuer | die Waffe feuert von selbst, solange das Fadenkreuz auf einem Monster in Reichweite (16 Schritt; mit dem Kern Brand weniger) liegt und keine Wand dazwischen ist – zwei Klammern neben dem Fadenkreuz leuchten dann auf. Selbst feuern geht weiterhin. |
 | Wackeln | wie stark die Kamera bei Treffern, Rückstoß, Rammstößen und Explosionen ruckt und die Taschenlampe schaukelt: aus bis 150 % (Grundeinstellung 100 %). Der rote Bildrand bleibt davon unberührt. |
 | Blut | wie viel spritzt, an Boden, Wänden und Decke klebt und von dort heruntertropft: aus bis 200 % (Grundeinstellung 100 % – das ist schon viel). „Aus“ heißt: nur die bunten Funken und die flachen Flecken unter den Toten. Am Spiel selbst ändert es nichts. |
 | CRT-Wölbung | (auch mit `C`; zunächst aus) wölbt das Bild wie eine alte Bildröhre, mit runden Ecken. |
@@ -71,8 +63,7 @@ auf dem Desktop bleibt sie unsichtbar:
 | --- | --- |
 | links: Stick | laufen – der Stick springt dorthin, wo der Daumen in der linken Hälfte aufsetzt |
 | rechts: Zielfläche | waagerecht wischen zielt, solange der Finger liegt, wird gefeuert – auch sie springt unter den Finger |
-| unten, links der Mitte: Munitionsanzeige | antippen schultert die Sonderwaffe bzw. zieht sie wieder |
-| rechter Rand, oben | Entladung (leuchtet ab x3) |
+| rechter Rand, oben | Entladung (leuchtet ab Stufe III) |
 | rechter Rand, unten | Schub (ein Ring zeigt, wie weit er wieder bereit ist; mit Doppelschub steht dabei, wie viele geladen sind) |
 | oben rechts | Pause und Vollbild (Vollbild hält das Bild, wo der Browser es kann, quer fest) |
 
@@ -98,10 +89,9 @@ Der Templer ist die Gruft, wie sie vor den Stufen war – Bestwerte aus dieser
 Zeit gehören ihm. Auf den leichteren Stufen hat der Fürst außerdem weniger
 Leben und der Rausch kühlt langsamer ab, beim Märtyrer ist es umgekehrt.
 
-**Der Kniff:** Die MG schießt anfangs langsam. Jeder Kill füllt die
-Feuerraten-Leiste (x1 bis x6) – wer am Stück tötet, feuert immer schneller.
-Ohne Kills kühlt sie wieder ab – aber nur, solange ein Gegner in Sicht ist
-(freie Sicht, bis 20 Schritt): Gibt es nichts zu schießen, hält sich der Rausch (nur [das Relikt](#das-relikt-probe-im-klosterhof) erkaltet auch dann).
+**Der Kniff:** Man trägt eine einzige Waffe, [das Relikt](#das-relikt). Kalt schießt es langsam. Jeder Kill
+heizt es auf (der Rausch), und je heißer, desto schneller schießt es und desto größer wird es: Wer am Stück
+tötet, trägt bald eine andere Waffe. Ohne Kills kühlt es wieder ab, auch wenn niemand in Sicht ist.
 Auch jeder Treffer auf den Fürsten heizt ein wenig.
 
 **Beute:** Die Brut lässt Herzen fallen (öfter, wenn es eng wird) und
@@ -109,7 +99,7 @@ gelegentlich eine Kraftgabe – reihum eine der drei:
 
 | Kraftgabe | Wirkung |
 | --- | --- |
-| Overdrive (gelber Doppelpfeil) | 8 Sekunden volle Feuerrate |
+| Overdrive (gelber Doppelpfeil) | 8 Sekunden voller Rausch |
 | Raureif (Eiskristall) | die Brut erstarrt für 5 Sekunden fast völlig – sie bewegt sich, schlägt und spuckt in Zeitlupe, ihre Geschosse ebenso. Der Fürst lässt sich nur bremsen. Eine Leiste über dem Leben zeigt, wie lange noch. |
 | Schutzsiegel (blauer Schild) | fängt den nächsten Treffer ab; man trägt bis zu drei |
 
@@ -130,92 +120,25 @@ holt, wählt wie nach einem Fürsten einen von dreien. So kommt man auch
 zwischen den Blutmonden zu Segen. Jeder weitere kostet mehr, und auf den
 härteren Stufen ist die Schale von vornherein tiefer.
 
-*Der Klosterhof ist zur Probe schon anders bewaffnet, siehe [Das Relikt](#das-relikt-probe-im-klosterhof). Was hier über MG, Uzis,
-Rotglut und Sonderwaffen steht, gilt für die acht anderen Arenen.*
+**Kerne:** Nach jeder geschafften Welle kreisen zwei Kerne über dem Altar (die ersten beiden schon in Welle 1); wer an
+den Altar tritt, nimmt einen davon. Er bestimmt, wie das Relikt schießt, und bleibt, bis man ihn tauscht. Wer einen
+Kern die ersten Male lädt, bekommt in einer Zeile gesagt, was er tut.
 
-**Die Waffe wächst mit:** Mit dem Rausch steigt nicht nur die Feuerrate.
+**Entladung:** Ab Stufe III lässt sich der Rausch als Schockwelle zünden. Auf Stufe IV ist sie größer und stärker; für
+einen Augenblick ist man unverwundbar. Danach ist die Hitze weg, die Stufe fällt nach und nach, und die nächste
+Entladung ist frühestens nach 4 Sekunden bereit. Kills durch die Welle heizen gleich wieder etwas auf.
 
-| Rausch | Waffe |
+**Kern-Entladung:** Mit einem Kern nimmt die Entladung seine Farbe und sein Wesen an. Das kommt zur Schockwelle
+hinzu: Die bleibt, was sie ist, der Notausgang.
+
+| Kern | Kern-Entladung |
 | --- | --- |
-| x1 – x2 | die MG |
-| x3 – x4 | Doppel-Uzis: die MG weicht zwei Uzis, eine in jeder Hand, die abwechselnd feuern |
-| x5 – x6 | Rotglut: die Läufe glühen, jeder Schuss durchschlägt ein Monster und trifft das dahinter mit |
-
-Fällt der Rausch unter x3, kommt die MG zurück.
-
-**Munitionskerne:** Nach jeder geschafften Welle und mit jedem neuen Schub
-erscheint über dem Altar in der Hofmitte ein Kern; wer an den Altar tritt, lädt
-ihn für 10 Sekunden in die Waffe. Jeder Kill lädt den Kern um eine halbe Sekunde
-nach (im HUD steht dann ein `+` hinter dem Namen) – solange du tötest, bleibt er.
-Sobald am Altar der nächste wartet, lädt der alte nicht mehr nach und läuft aus.
-In der Pause zwischen zwei Wellen steht seine Uhr. Kolosse lassen ebenfalls einen
-Kern fallen. Ein neuer Kern ersetzt den alten, und Kerne wirken in jeder
-Waffenform.
-
-Acht Kerne gibt es, und jeder macht aus der Waffe eine andere. Sie kommen
-reihum, nie zweimal derselbe hintereinander: Der erste Kern einer Partie ist
-einer der vier einfachen, ab Welle 3 mischen sich die vier anderen dazu. Wer
-einen Kern die ersten Male lädt, bekommt in einer Zeile gesagt, was er tut.
-
-| Kern | ab Welle | Wirkung | Kern-Entladung |
-| --- | --- | --- | --- |
-| Splitter (magenta) | 2 | Fächer aus 5 Projektilen, kurze Reichweite, etwas langsamere Salven | **Splitterkranz:** Splitter nach allen Seiten, weit über die Welle hinaus |
-| Blitz (cyan) | 2 | Treffer springt auf bis zu 3 Monster in der Nähe über | **Gewitter:** Blitze schlagen in die Nächsten ein, die noch stehen, und springen weiter |
-| Brand (orange) | 2 | Schüsse durchschlagen alles und setzen Monster in Brand | **Feuersturm:** alles ringsum fängt Feuer |
-| Frost (eisblau) | 2 | Treffer lassen kurz erstarren. Was erstarrt fällt, zersplittert: Eissplitter treffen die vier Nächsten und lassen sie erstarren – wer dann fällt, zersplittert wieder | **Frostnova:** alles ringsum erstarrt für 2,5 Sekunden, auch jenseits der Welle |
-| Spreng (gelb) | 3 | jeder Schuss explodiert am Einschlag: Flächenschaden und Rückstoß, Schilde zerspringen. Deutlich langsamere Salven; dem Schützen selbst tut die Explosion nichts | **Sperrfeuer:** ein Kranz aus Sprengladungen geht reihum hoch |
-| Geister (grün) | 3 | was die Waffe erlegt, kehrt als Geist zurück, sucht sich die nächste Brut – durch Mauern hindurch – und schlägt zu | **Geistersturm:** eine Schar Geister fährt aus |
-| Säge (rot) | 3 | statt Kugeln fliegen Sägeblätter: langsam geworfen, aber sie durchschlagen alles, prallen dreimal von den Mauern ab und treffen auf dem Rückweg noch einmal; nach sechs Schnitten zerspringt ein Blatt | **Sägenkranz:** Blätter nach allen Seiten |
-| Sog (violett) | 3 | der Einschlag reißt einen Schlund auf, der die Brut zu sich zieht, zermalmt und zum Schluss auseinanderwirft – der Fürst hält stand. Weitere Schüsse hinein füttern ihn. Die langsamsten Salven | **Mahlstrom:** drei große Schlünde ringsum |
-
-Die Kerne ergänzen sich mit dem Gelände: Sägeblätter sind in engen Gängen am
-stärksten, der Sog macht aus einer verstreuten Welle ein Ziel für die
-Entladung, Geister holen die Brut hinter der Deckung hervor.
-
-**Entladung:** Ab x3 lässt sich der Rausch als Schockwelle zünden. Je höher das
-Level, desto größer und stärker; für einen Augenblick ist man unverwundbar.
-Danach beginnt die Feuerrate wieder bei x1 – die Uzis sind also erst einmal
-weg – und die nächste Entladung ist frühestens nach 4 Sekunden bereit.
-Kills durch die Welle heizen gleich wieder etwas auf.
-
-**Kern-Entladung:** Ist ein Kern geladen, nimmt die Entladung seine Farbe und
-sein Wesen an (rechte Spalte der Tabelle; das Symbol im HUD trägt dann die
-Farbe des Kerns). Das kommt zur Schockwelle hinzu – der Kern bleibt geladen,
-und die Welle bleibt, was sie ist: der Notausgang.
-
-**Sonderwaffen:** Ganz andere Kaliber als die MG – eigene Waffen mit eigenem
-Vorrat, unabhängig von den Kernen. Ab Welle 2
-erscheint ein paar Sekunden nach Wellenbeginn irgendwo in der Arena eine, ab
-Welle 6 nach dem ersten Schub noch eine zweite
-(`FLINTE LIEGT BEREIT!`): eine Lichtsäule in ihrer Farbe zeigt, wo, das Radar
-ebenfalls. Sie liegt 45 Sekunden, dann ist sie weg; kommt die nächste, bevor
-die alte geholt wurde, ersetzt sie sie. Die erste einer Partie ist immer die
-Flinte, danach kommen sie reihum, nie zweimal dieselbe hintereinander.
-
-| Sonderwaffe | ab Welle | Vorrat | Wirkung |
-| --- | --- | --- | --- |
-| Flinte (bernstein) | 2 | 18 Patronen | zehn Schrote in einem Kegel, kurze Reichweite. Jedes Schrot durchschlägt, was es trifft, und lässt es kurz taumeln – aus nächster Nähe räumt ein Schuss eine ganze Reihe ab. Nach jedem Schuss wird durchgeladen |
-| Kettensäge (rot-orange) | 2 | ein Tank (100 %) | Feuer halten und hinein: die Kette schneidet bis zu vier Monster im Bogen direkt vor dir, und was sie erwischt, kommt nicht zum Zug. Jedes Monster, das sie fällt, gibt 4 Leben zurück. Sprit verbraucht sie nur, solange der Abzug gehalten wird |
-| Granatwerfer (giftgrün) | 4 | 12 Granaten | wirft im Bogen; Granaten prallen von Mauern und Boden ab und gehen nach gut einer Sekunde hoch – oder sofort, wenn sie ein Monster treffen. Gut um die Ecke, über Kanten und in Rudel hinein |
-| Plasmawerfer (türkis) | 4 | 90 Ladungen | Dauerfeuer aus glühenden Bolzen, schnell und genau. Bolzen zerschlagen Schilde |
-| Raketenwerfer (orange) | 6 | 6 Raketen | eine Rakete, ein Krater: der größte Knall im Spiel, mit Extraschaden für das, was sie direkt trifft. Dafür wird nach jedem Schuss nachgeladen |
-
-Die Sonderwaffe ersetzt die MG, solange sie in der Hand ist, und bleibt, bis
-sie leer ist – unten links der Mitte stehen ihr Bild und ihr Vorrat. `Tab`
-(oder `R`, `X`, Mausrad, Stick-Klick) schultert sie und holt MG oder Uzis
-zurück, ein zweites Mal zieht sie wieder: Raketen für das Rudel aufsparen,
-den Rest mit der MG erledigen. Dieselbe Waffe noch einmal aufzuheben füllt
-sie auf (bis zum Anderthalbfachen), eine andere ersetzt sie.
-
-Rausch und Kerne laufen weiter: Kills mit der Sonderwaffe heizen auf wie alle
-anderen, und der Rausch lässt auch sie schneller feuern (bis zu 35 %; nur die
-Säge sägt immer gleich schnell). Ein geladener Kern ruht, solange die
-Sonderwaffe in der Hand ist – seine Zeit läuft erst weiter, wenn die MG
-wieder dran ist –, und die Entladung bleibt jederzeit verfügbar. Der Segen
-„Schweres Kaliber“ wirkt auch hier: ein Viertel mehr Schaden, etwas
-langsamere Schüsse. Die eigenen Granaten und Raketen tun dem Schützen
-nichts. Wer eine Sonderwaffe die ersten Male aufhebt, bekommt in einer Zeile
-gesagt, was sie kann.
+| `BLITZ` (cyan) | **Gewitter:** Blitze schlagen in die Nächsten ein, die noch stehen, und springen weiter |
+| `SPRENG` (gelb) | **Sperrfeuer:** ein Kranz aus Sprengladungen geht reihum hoch |
+| `PLASMA` (rosa) | **Plasmasturm:** Bolzen nach allen Seiten |
+| `SÄGE` (rot) | **Sägenkranz:** Blätter nach allen Seiten |
+| `BRAND` (orange) | **Feuersturm:** alles ringsum fängt Feuer |
+| `BLEI` (grün) | **Kugelhagel:** Leuchtspuren nach allen Seiten, jede durch alles hindurch |
 
 **Schub** (anderswo in diesem Text auch „Sprung“): Ein kurzer Satz in Laufrichtung (ohne Richtung: nach vorn), alle
 1,6 Sekunden bereit – die Leiste über dem Leben zeigt es an. Im Schub ist man
@@ -225,9 +148,9 @@ in der Krypta quer über einen Glutgraben.
 **Rammen:** Der Schub ist auch eine Waffe. Was im Weg steht, bekommt ihn ab (4 Schaden):
 
 - **Leichte** (Ghul, Speier, Häscher, Wicht, …) **erschlägt** er, sie fliegen davon.
-- **Mittlere** (Gerippe, Unke, Gardist, …) **wirft** er **um**: Sie überschlagen sich, bleiben gut eine Sekunde liegen
+- **Mittlere** (Gerippe, Unke, …) **wirft** er **um**: Sie überschlagen sich, bleiben gut eine Sekunde liegen
   und rappeln sich wieder auf. Wer dabei ausholte, zielte oder jemanden am Haken hatte, tut es nicht mehr.
-- **Schwere** (Koloss, Brecher, Schinder, Fürst) bleiben stehen und verlieren nur Leben.
+- **Schwere** (Koloss, Schinder, Fürst) bleiben stehen und verlieren nur Leben.
 
 Die volle Wucht reicht für drei, jeden weiteren wirft er nur noch um. Kleinvieh zählt dabei nicht mit, und wer hinter
 einem steht, bekommt nichts ab: Zum Weglaufen taugt der Schub wie eh und je. Wen man in die Glut rammt, der verbrennt.
@@ -239,7 +162,7 @@ blaues Herz, und auf dem Radar blinkt er. Vier Sekunden lang schleppt er sich nu
 an, danach läuft und kämpft er weiter wie zuvor. Rammt man ihn vorher, zerreißt es ihn, auch einen Koloss, und das lohnt sich:
 
 - **Leben:** Kleine Herzen fliegen einem zu, von Großen zusammen 25, von allen anderen 10; unter 40 % Leben anderthalbmal so viel.
-  Im Turm sind es 10 und 4, denn dort kommen die Großen viel öfter. Danach fällt eine Weile kein gewöhnliches Herz.
+  Danach fällt eine Weile kein gewöhnliches Herz.
 - **Schub:** Er ist sofort wieder geladen, und eine halbe Sekunde lang trifft einen nichts.
 
 Der Schub zieht zu ihm hin, auch wenn er etwas zu weit weg oder etwas daneben steht; sobald er ihn erreicht, pulsiert der Taumelnde
@@ -250,8 +173,8 @@ Es trifft nur wenige, und jeden höchstens einmal:
 
 | Gegner | taumelt |
 | --- | --- |
-| Große (Koloss, Schinder, Rippenmaul, Brecher, Söldner) | immer, sobald ihnen ein Viertel ihres Lebens bleibt |
-| Mittlere (Unke, Gerippe, Blähling, Schemen, Gardist, …) | wenn schon der erste Treffer sie unter ein Drittel bringt |
+| Große (Koloss, Schinder, Rippenmaul) | immer, sobald ihnen ein Viertel ihres Lebens bleibt |
+| Mittlere (Unke, Gerippe, Blähling, Schemen, …) | wenn schon der erste Treffer sie unter ein Drittel bringt |
 | Leichte und Mittlere, wenn man selbst unter 40 % Leben hat | sobald sie unter ein Drittel fallen |
 
 Zwischen zweien, die nicht zu den Großen gehören, liegen mindestens acht Sekunden. Der Fürst, der Langfinger und Kleinvieh
@@ -271,7 +194,7 @@ Ab fünfen steht das Wort groß auf der Bühne und tropft, darunter nur im Ticke
 | Fadenkreuz | was einem gerade selbst geschieht (`AM HAKEN!`, `DU BRENNST!`) – sonst dort nichts |
 | Ticker (unter dem Radar) | was nebenbei gelingt, herunterfällt oder bereitliegt (`EIGENTOR`, `KERN AM ALTAR`); Gleiches zählt mit, statt sich zu wiederholen |
 | Karte (links) | Erklärungen (`NEU: SCHEMEN`); sie wartet, bis man die Bühne gelesen hat |
-| Leiste des Rauschs (unten rechts) | eine neue Stufe (`DOPPEL-UZIS!`) |
+| Leiste des Rauschs (unten rechts) | eine neue Stufe (`STUFE III`) |
 | Punktestand (oben links) | Extrapunkte; darunter Zeit und Bestwert |
 
 **Blutmond:** Jede vierte Welle (4, 8, 12, …) endet mit dem Fürsten der Arena:
@@ -311,11 +234,7 @@ Jede Arena hat ihren eigenen:
 | Gruftfürst | Klosterhof | aschviolette Haut, Mantel aus Kirchenpurpur, Stierhörner |
 | Aschefürst | Glutkrypta | verkohlt, in den Rissen glimmt es; Widderhörner |
 | Gebeinfürst | Beinhaus | trägt die Knochen außen, auf jeder Schulter einen Schädel, der sich in ihm verbissen hat |
-| Flutfürst | Stufenstadt | ertrunken und wieder aufgetaucht: Hörner aus Koralle, Seepocken, ein Tau um den Leib und vor der Stirn ein Licht wie ein Tiefseefisch |
-| Sturmfürst | Sturmfeste | Hörner wie zwei Blitze, Fangstangen auf den Schultern; zaubert er, springt der Funke über |
-| Frostfürst | Frostwarte | weißes Fell, ein Geweih aus Eis, der Bart gefroren |
 | Höllenfürst | Hölle | rot und der massigste von allen; statt des Mantels hat er Schwingen, statt des Haars eine Mähne aus Feuer |
-| Maschinenfürst | Tech-Labor | nachgebaut: Platten statt Haut, ein einziges Auge, das Gesicht schwimmt in Nährlösung hinter Glas |
 | Nebelfürst | Klamm | überwachsen: Moos, Pilze, Efeu, und von den Ästen auf seinem Kopf hängen Flechten |
 
 **Der Aschefürst:** In der Glutkrypta kämpft der Fürst anders. Statt Flüchen
@@ -331,15 +250,15 @@ Bodenmonster, die in einem Glutkreis stehen, fangen Feuer.
 | --- | --- |
 | Blutdurst (2 Stufen) | Kills heilen – anfangs höchstens 1 Leben je Sekunde und Stufe; mit den Wellen und im späten Zorn wird er wie die Herzen geiziger (Welle 20: alle 2 Sekunden) |
 | Eisenherz (3) | +30 maximales Leben und voll geheilt |
-| Langer Atem (2) | der Rausch kühlt langsamer ab |
-| Kernschmied (2) | Kerne halten 50 % länger |
+| Langer Atem (2) | das Relikt kühlt langsamer ab |
 | Windläufer (2) | schneller laufen, der Schub lädt eher nach |
 | Nachhall | nach der Entladung bleibt der halbe Rausch stehen |
 | Vergeltung (2) | jeder Treffer, den man einsteckt, schlägt als Druckwelle zurück |
-| Schweres Kaliber | +1 Schaden je Schuss, etwas langsamere Salven |
+| Schweres Kaliber | 35 % mehr Schaden, etwas langsamere Schüsse |
 | Schutzsiegel (2) | fängt einen Treffer ab und ist mit jedem Nachschub einer Welle wieder frisch |
 | Gier (2) | Punkte x1,5 – dafür 20 maximales Leben weniger |
 | Phönix | einmal dem Tod entkommen, mit halbem Leben und einer Schockwelle |
+| Zwilling | ein zweites Relikt in der linken Hand |
 | Seelensog | Beute fliegt aus der Ferne zu, Herzen heilen 10 mehr |
 | Steinhaut (2) | Treffer schmerzen je Stufe 15 % weniger |
 | Grabräuber (2) | die Brut lässt je Stufe 40 % mehr Beute fallen |
@@ -396,14 +315,12 @@ diese eine Welle und steht so lange neben der Wellenanzeige. Auf Welle 12,
 | Fieber (ab Welle 6) | der Rausch kühlt nicht ab – dafür kommen mehr |
 | Hetzjagd (ab Welle 6) | die Brut rennt, Kills heizen doppelt |
 | Pulverfass (ab Welle 6) | Blählinge in Dreierrotten, so dünnhäutig, dass einer alle mitreißt |
-| Kernregen (ab Welle 6) | die Brut lässt Munitionskerne fallen |
 | Gezeichnete (ab Welle 6) | jedes dritte Monster trägt ein Mal |
 
-### Das Relikt (Probe im Klosterhof)
+### Das Relikt
 
-Im Klosterhof trägt man statt MG, Uzis und Sonderwaffen eine einzige, eigene Waffe, die mit einem wächst. Überzeugt das, bekommen
-es alle Arenen; Plan und Zahlen stehen in [`docs/waffensystem.md`](docs/waffensystem.md). Zum Vergleichen schalten `?waffen=neu` und
-`?waffen=alt` in jeder Arena um.
+In jeder Arena trägt man eine einzige, eigene Waffe, die mit einem wächst. Warum sie so ist, wie sie ist, und alle Zahlen
+stehen in [`docs/waffensystem.md`](docs/waffensystem.md).
 
 - **Der Rausch lässt sie wachsen:** Jeder Kill heizt sie auf, und je heißer, desto größer, von Stufe I bis IV. Mit jeder bekommt sie eine Mündung
   mehr, und aus jeder fliegt etwas: zwei, dann drei Bolzen, Blitze, Blätter oder Explosionen. Dazu schießt sie mit jedem Kill ein wenig schneller,
@@ -428,9 +345,9 @@ es alle Arenen; Plan und Zahlen stehen in [`docs/waffensystem.md`](docs/waffensy
   bleibt, bis man ihn tauscht. Wer behält, was er hat, bekommt volle Magazine.
 - **Segen bestimmen, was sie kann**, und das bleibt die ganze Partie. Bei jeder zweiten Wahl ist einer eigens für sie dabei: zuerst der `ZWILLING`, dann
   der, der ihren Kern vollendet. Der Zwilling legt eine zweite in die linke Hand; nur Plasma fügt beide zu einer
-  zusammen. Kein Segen steht zweimal hintereinander zur Wahl. `KERNSCHMIED` gibt es hier nicht, und `SCHWERES KALIBER` bleibt weg, sobald sie
+  zusammen. Kein Segen steht zweimal hintereinander zur Wahl. `SCHWERES KALIBER` bleibt weg, sobald sie
   vollendet ist.
-- **Magazin und Vorrat** begrenzen sie. Die Ampullen im Magazin sind die Schüsse; neue lassen Gegner fallen. Das MG hat stattdessen einen Gurt
+- **Magazin und Vorrat** begrenzen sie. Die Ampullen im Magazin sind die Schüsse; neue lassen Gegner fallen. `BLEI` hat stattdessen einen Gurt
   aus Patronen, 45 bis 130 Schuss. Ist alles leer, sammelt sie sich langsam selbst ein halbes Magazin.
 - **Entladen** kann man ab Stufe III. Das kostet die Hitze, und die Stufe fällt danach wie beim Abkühlen.
 
@@ -450,7 +367,7 @@ ruckt er. Seine Schiene ist aus dem Stoff der Waffe: Glas mit Licht darin, von R
 hat, sieht man ihm an: `RAMMBOCK` gibt ihm Hörner und längere Dornen, `GLUTSPRUNG` lässt ihn brennen, und solange ein `SCHUTZSIEGEL` hält,
 stößt er es als Fensterrose aus Licht vor sich her.
 
-Die Wellen sind dieselben wie mit dem alten Arsenal, und das Relikt ist darauf abgestimmt. Ohne Kern fällt darum kein Ghul mit einem Schuss.
+Ohne Kern fällt kein Ghul mit einem Schuss.
 
 **Der Fürst** hält gegen diese Waffe mehr aus und kämpft in drei Akten. Am Ende der ersten beiden (Marken auf seiner Leiste) entzieht er sich, und gut
 zweieinhalb Sekunden prallt alles an ihm ab: Eine blaue Blase umgibt ihn. Zurück bleiben Ampullen. Im letzten Akt rast er.
@@ -465,15 +382,15 @@ in die nächste Welle mit.
 | --- | --- |
 | Ankunft | nur zu Beginn einer Partie: fünf Sekunden Stille (`DIE BRUT KOMMT IN 5`), im Bild stehen der Name der Arena und was an ihr anders ist. In den ersten drei Partien sind es acht Sekunden, und Hinweise zeigen Steuerung, Sprung und den violetten Dunst der Brutpforten. Bot, Zoo und `?sim` überspringen sie |
 | Auftakt | der Titel (`WELLE 3`), zweieinhalb Sekunden Zeit, dann treten die Ersten an |
-| Schübe | das Kontingent kommt in zwei oder drei Schüben, dazwischen ein Tal von ein paar Sekunden, in dem nichts nachkommt. Jeder neue Schub bringt einen Kern an den Altar und frische Schutzsiegel |
+| Schübe | das Kontingent kommt in zwei oder drei Schüben, dazwischen ein Tal von ein paar Sekunden, in dem nichts nachkommt. Jeder neue Schub bringt frische Schutzsiegel, und eine der Pforten zieht um; der erste der ersten Welle bringt die ersten beiden Kerne an den Altar |
 | Ausklang | der Nachschub ist versiegt. Die letzten drei stehen hell auf dem Radar (`NOCH 2 GEGNER`), verlieren die Fährte nicht und laufen schneller; wer sich trotzdem nicht blicken lässt, tritt nach 14 Sekunden an einer Pforte in der Nähe neu an |
 | Fürst | nur in jeder vierten Welle: sein Fall beendet sie |
-| Geschafft | `GESCHAFFT!` – vom Altar kommen Herzen geflogen, wenn Leben fehlt, nach jeder zweiten Welle eine Kraftgabe, und am Altar wartet ein Kern |
+| Geschafft | `GESCHAFFT!` – vom Altar kommen Herzen geflogen, wenn Leben fehlt, nach jeder zweiten Welle eine Kraftgabe, und am Altar kreisen zwei Kerne |
 | Pause | 30 Sekunden, nach einem Fürsten 45. Der Countdown steht oben |
 | Ende | nach der letzten Welle statt der Pause: die Arena ist bezwungen, am Altar öffnet sich das Tor |
 
-**In der Pause** ist Ruhe: kein Unwetter, keine Abriegelung, keine Flut. Rausch,
-Kern und Kraftgaben halten sich (nur das Relikt erkaltet), und Beute verfällt nicht. Wer nicht warten mag,
+**In der Pause** ist Ruhe: kein Funkensturm, keine Nebelflut. Die Kerne
+und die Kraftgaben halten sich (nur das Relikt erkaltet), und Beute verfällt nicht. Wer nicht warten mag,
 bleibt drei Sekunden am Altar stehen und ruft die nächste Welle – für jede
 Sekunde, auf die man verzichtet, gibt es Punkte.
 
@@ -527,7 +444,7 @@ Wie voll es wird, begrenzen zwei Dinge:
 - **Höchstzahl:** In der Arena ist Platz für 18 Monster zugleich (Novize 15,
   Pilger 17, Märtyrer 21) – in jeder Welle, gleich wie groß ihr Kontingent ist.
   Je weitläufiger die Arena, desto mehr: in der Hölle sind es 40 % mehr als in
-  der engen Frostwarte (bevor deren Tore auftauen), in den ersten drei Arenen 12 bis 17 %. Dort öffnen sich die Pforten auch eher vor einem als im Rücken.
+  einer engen, in den ersten drei Arenen 12 bis 17 %. Dort öffnen sich die Pforten auch eher vor einem als im Rücken.
   Kleinvieh (Irrlichter, Wichte, Blutschwingen) braucht nur einen
   halben Platz, ein Marodeur zwei: Er bringt ja zwei mit. Das gilt für alles, auch für Rotten und Beschworenes. Die ersten
   Wellen nutzen davon nur einen Teil: Welle 1 gut ein Viertel, Welle 4 gut die
@@ -597,9 +514,7 @@ Monster: Ghul (Nahkampf, siehe unten), Irrlicht (schneller Schädelschwarm, sieh
 unten), Speier (Fernkampf, siehe unten), Blähling (explodiert – reißt andere mit, siehe unten),
 Koloss (dicker Brocken, siehe unten)
 und der Fürst (im Klosterhof der Gruftfürst, in der Krypta der Aschefürst, im
-Beinhaus der Gebeinfürst, in der Stufenstadt der Flutfürst, in der Sturmfeste
-der Sturmfürst, in der Frostwarte der Frostfürst, in der Hölle der
-Höllenfürst, im Tech-Labor der Maschinenfürst). Dazu kommt mit
+Beinhaus der Gebeinfürst, in der Hölle der Höllenfürst, in der Klamm der Nebelfürst). Dazu kommt mit
 den Wellen die übrige Brut der Gruft – jede Art verlangt eine eigene Antwort:
 
 | Monster | ab Welle | Eigenheit | Antwort |
@@ -663,7 +578,7 @@ oben kommt:
   für den Kern). Aber sie haben sich vollgesogen: ab und zu lässt eine ein
   Herz fallen – halb so oft wie ein Ghul.
 
-Achtzehn aus der Brut sind gezeichnet wie die Bande im Turm: Man sieht sie von allen
+Achtzehn aus der Brut sind gezeichnete Figuren: Man sieht sie von allen
 Seiten, und wer fällt, bleibt liegen. Der erste ist **der Ghul**, das
 gewöhnliche Fußvolk ab Welle 1 (`?zoo=ghul`): ein Leichenfresser ohne Haut, mit
 blanken Rippen, einem Schädel, dessen Kiefer viel zu weit aufgeht, und Fetzen
@@ -680,8 +595,7 @@ hindurch.
 - **Er merkt zu spät, dass er tot ist:** Im Lauf schlägt er lang hin und streckt
   noch einmal die Klaue aus, oder der Kopf ist ab, und die Beine laufen drei
   Schritte weiter. Eine Explosion reißt ihn in der Mitte durch: Oben fliegt er
-  davon, unten bleiben die Beine kurz stehen. Was am Frost-Kern erstarrt fällt,
-  zersplittert ohne Rest.
+  davon, unten bleiben die Beine kurz stehen.
 - **Seine Toten räumen das Feld:** Sie liegen acht Sekunden, und direkt vor den
   Füßen scheinen sie durch, damit sie weder Pfützen noch Warnringe verdecken.
 
@@ -1099,7 +1013,7 @@ Der zwanzigste ist **das Rippenmaul**:
 
 - **Man sieht ihm an, wie es um es steht:** Ist die Hälfte seiner 20 Leben weg,
   ist ein Horn abgebrochen und die Maske gesprungen.
-- **Betäubt** (zersprengte Rotte, fallender Glöckner, Flinte, Kettensäge, Blitz)
+- **Betäubt** (zersprengte Rotte, fallender Glöckner, Druckwelle)
   vergisst es, was es speien wollte, und klappt die Brust wieder zu.
 - **Es fällt so, wie es getroffen wurde:** in die Knie, rücklings, herumgerissen,
   von einer Explosion durch die Luft geschleudert – oder mit zerrissener Brust.
@@ -1159,14 +1073,12 @@ Monster einen Teil der Arbeit tun:
   Sippe trifft er nicht.
 
 Stirbt ein Monster an der Galle, unter einem Häscher, im Blick eines
-Basilisken, am Feuerball eines Feuerteufels oder an der Kugel eines Marodeurs (ebenso am Blitz der
-Sturmfeste oder unter einem Glutbrocken der Hölle), ist das ein
+Basilisken, am Feuerball eines Feuerteufels oder an der Kugel eines Marodeurs (ebenso unter
+einem Glutbrocken der Hölle), ist das ein
 `EIGENTOR`: der Kill zählt für den Spieler, mit doppelten Punkten. Geschieht
 etwas davon zum ersten Mal vor den eigenen Augen, steht einmal auf der
 Karte links, was da gerade passiert ist (`GALLE ÄTZT AUCH DIE BRUT`) – wie
-die Ersthinweise nur die ersten beiden Male. Was im Tech-Labor in eine
-Laserschranke läuft, ist dagegen kein Eigentor, sondern ein schlichter Kill
-(siehe dort).
+die Ersthinweise nur die ersten beiden Male.
 
 ### Rotten
 
@@ -1220,12 +1132,8 @@ zersprengt ist die Rotte erst, wenn auch der Haufen zerschlagen ist.
 | Der Klosterhof | von Anfang an offen |
 | Die Glutkrypta | Welle 8 im Klosterhof schaffen |
 | Das Beinhaus | Welle 8 in der Glutkrypta schaffen |
-| Die Stufenstadt | Welle 8 im Beinhaus schaffen |
-| Die Sturmfeste | Welle 8 in der Stufenstadt schaffen |
-| Die Frostwarte | Welle 8 in der Sturmfeste schaffen |
-| Die Hölle | Welle 8 in der Frostwarte schaffen |
-| Das Tech-Labor | Welle 8 in der Hölle schaffen |
-| Die Nebelklamm | Welle 8 im Tech-Labor schaffen |
+| Die Hölle | Welle 8 im Beinhaus schaffen |
+| Die Nebelklamm | Welle 8 in der Hölle schaffen |
 
 **Grundschwierigkeit:** Spätere Arenen sind von sich aus härter: Treffer schmerzen mehr, die
 Brut ist etwas schneller, und gefährliche Arten kommen ein bis vier Wellen früher. Das gilt
@@ -1339,188 +1247,6 @@ unter freiem Himmel der Chor mit Knochenorgel und Leuchter. Ringsum hat jede Kam
 - **Der Gebeinfürst** gebietet über die Gitter: jedes Mal, wenn er Irrlichter
   ruft, wechseln sie außer der Reihe – mit kürzerer Vorwarnung.
 
-**Die Stufenstadt:** Eine weitläufige, helle Arena (52 x 47 Felder) – eine
-Stadt am Hang unter einem großen weißen Mond, auf drei Ebenen. Oben im Norden
-die Terrasse mit dem Wasserfall und seinem Becken; über ein Wehr stürzt das
-Wasser auf den Marktplatz hinab, fließt um die Altarinsel und weiter durch die
-Gracht der Unterstadt zum Abfluss. Zwei Freitreppen führen vom Platz auf die
-Terrasse, Stufen in die erhöhten Laubengänge im Westen und Osten. Dahinter,
-zwischen den Fachwerkhäusern, liegt ein verzweigtes Netz finsterer Gassen mit
-Torbögen, Hinterhöfen und eigenen Treppen – dort leuchten nur Fenster und
-vereinzelte Fackeln.
-
-- Treppen läuft man einfach hinauf. Kanten sind zu hoch zum Steigen, aber
-  hinunter geht es überall: von der Terrasse, aus dem Laubengang, von der
-  Insel. Der Sprung nimmt eine halbe Etage mit – vom Platz in den Laubengang
-  oder übers Wasser auf die Altarinsel.
-- Gezielt wird weiter nur seitlich: die Höhe findet der Schuss von selbst,
-  solange kein Gelände dazwischenliegt. Wer hinter der Terrassenkante steht,
-  ist von unten gedeckt – das gilt für beide Seiten.
-- Ghule, Blählinge und Kolosse müssen die Treppen nehmen und schlagen nur zu,
-  wenn sie auf derselben Höhe stehen. Speier spucken hinauf und hinab,
-  Irrlichter fliegen über alles hinweg; von beiden gibt es hier etwas mehr.
-  Unken speien ihre Galle auf die Terrasse hinauf und von ihr herab, der
-  Häscher springt eine halbe Etage hoch – und jede Kante hinunter.
-- Wasser bremst: den Spieler auf gut drei Viertel seines Tempos, Läufer auf
-  60 %, Flieger gar nicht. Becken und Kanal sind also Abkürzung und Falle
-  zugleich – am besten lockt man die Brut hinein.
-- **Der Flutfürst** lässt statt des Fluchrings das Wasser steigen. Drei
-  Sekunden Vorwarnung (`DIE FLUT STEIGT IN 3`, das Pflaster beginnt zu
-  schimmern), dann stehen Marktplatz und Unterstadt für ein paar Sekunden
-  unter verfluchtem Wasser: wer darin steht, verliert rund 10 Leben pro
-  Sekunde und watet nur noch. Trocken bleiben Terrasse, Laubengänge, die
-  Gassen im Westen und Osten, die Altarinsel, der erhöhte Hinterhof der
-  Unterstadt und die oberen Stufen jeder Treppe. Im Sprung ist man über der
-  Flut; fällt der Fürst, läuft sie sofort ab.
-
-**Die Sturmfeste:** Eine weite Arena (60 x 51 Felder) – eine verfallene Festung
-auf der Klippe, über die ein Gewitter zieht. Drei Stufen den Fels hinauf: unten
-im Süden die Vorburg, ein weites, aufgeweichtes Feld mit Lachen, Mauerresten,
-einem Unterstand und zwei Wachstuben. Durch das Torhaus oder eine der beiden
-Breschen daneben geht es hinauf in den Burghof mit dem Altar, über zwei
-Freitreppen weiter auf die Seeterrasse, hinter deren Zinnen die See liegt; vom
-Regenbecken dort oben stürzt das Wasser über ein Wehr in den Hof. Links und
-rechts des Hofs liegen unter Dach die Arkaden und dahinter die Kasematten: ein
-Gewirr aus Gängen mit Waffenkammer, Lichthof und eigenen Treppen, das Vorburg,
-Hof und Terrasse ein zweites Mal verbindet. Wolken jagen über den Himmel, es
-regnet in Strömen, Böen legen den Regen schräg, und alle paar Sekunden zuckt
-Wetterleuchten – der Donner kommt mit Verzug.
-
-- **Regen** fällt nur unter freiem Himmel. Unter Arkaden, in Kasematten, Hallen
-  und im Tor ist es trocken, und das Prasseln klingt gedämpft.
-- **Blitze** schlagen nur unter freiem Himmel ein. Jeder kündigt sich an: ein
-  gelber Ring zieht sich am Boden zusammen, ein Faden tastet sich vom Himmel
-  herab, die Luft knistert – nach gut einer Sekunde schlägt es ein. Wer dann
-  im Mal steht, verliert 22 Leben; der Sprung trägt hindurch. Ein Einschlag
-  erhellt für einen Augenblick alles, was unter freiem Himmel liegt.
-- **Der Blitz trifft auch die Brut.** Kleines Volk erschlägt er (`EIGENTOR!`,
-  doppelte Punkte), alles andere taumelt gut eine Sekunde, und Schilde
-  zerspringen. Unter Dach sind auch die Monster sicher – wer sie vom Blitz
-  erschlagen sehen will, lockt sie ins Freie.
-- **Blitzableiter:** Sechs kupferne Fangtürme stehen auf den Freiflächen. In
-  ihrem Schutzkreis (ein fahler gelber Ring am Boden) schlägt kein Blitz in den
-  Boden – er fährt in die Fangstange, und die Ladung springt auf bis zu vier
-  Monster über, die im Umkreis unter freiem Himmel stehen. Der Kreis ist die
-  Zuflucht mitten auf dem Platz.
-- **Wasser leitet.** Schlägt der Blitz in eine Lache oder ein Becken, zuckt die
-  Ladung durch das ganze Wasser: wer darin steht, bekommt seinen Teil ab –
-  Spieler wie Brut, nur Flieger und Springende nicht. Die Lache flimmert schon,
-  solange das Mal noch glimmt.
-- **Die Gewitterfront:** Ab der zweiten Welle zieht alle Dreiviertelminute eine
-  Front auf. Fünf Sekunden Vorwarnung (`GEWITTERFRONT IN 5 - UNTER EIN DACH`, es
-  wird finsterer, der Wind dreht auf), dann schlägt es gut neun Sekunden lang
-  Blitz auf Blitz ein – die Hälfte davon dicht bei dem, der noch im Freien
-  steht, und mit kürzerer Vorwarnung. Dann heißt es: unter ein Dach oder in den
-  Kreis eines Ableiters. Die Brut drängt hinterher – und muss dafür durchs
-  Gewitter.
-- Hier gibt es etwas mehr Irrlichter, Häscher und Blutschwingen, und die Marodeure liegen hier in Garnison. Der Blitz
-  zündet ihnen das Pulver am Bandelier – in der Lache nicht, da ist es nass.
-- **Der Sturmfürst** ruft statt des Fluchrings die Gewitterfront, mit nur drei
-  Sekunden Vorwarnung. Steht man unter freiem Himmel, schleudert er statt des
-  Rings Blitze: erst ein Kranz von Malen rings um den Spieler (das erste dort,
-  wo man gleich steht), als Nachsalve eine Spur von ihm her. Unter Dach und im
-  Kreis der Ableiter verpuffen sie – dort bleibt ihm nur der Ring aus
-  Kugelblitzen. Fällt er, legt sich die Front sofort.
-- Unter dem Blutmond färbt sich das Unwetter mit: die Wolken werden
-  dunkelrot, es regnet rot, und rot fahren die Blitze herab – samt ihren
-  Malen und dem Schein, den sie werfen. Die Schutzkreise der Ableiter
-  werden dabei weiß, damit man sie im roten Licht noch findet.
-
-**Die Frostwarte:** Eine der beiden großen Arenen (84 x 68 Felder) – eine
-verlassene Forschungsstation in der Antarktis, eingegraben in den Gletscher.
-Polarnacht, Südlicht über dem Gebirge am Horizont, und es schneit. Man beginnt
-im **Stationshof**: Altar im Runenring, rote Wohncontainer, ein Funkmast, ein
-zugefrorener Tümpel – und vier Tore im Gletschereis, jedes mit einem Pfropf aus
-Eis versiegelt. Dahinter liegen sieben weitere Bereiche, die erst nach und nach
-aufgehen:
-
-| Siegel | Bereich | Was dort wartet |
-| --- | --- | --- |
-| 1 | Der gefrorene See (Osten) | die größte Freifläche: blankes Eis, Eisberge und ein eingefrorenes Wrack, auf dessen Deck man über zwei Treppen kommt |
-| 2 | Die Gletscherspalte (Westen) | verwinkelte Schluchten zwischen Eiswänden, dazwischen gefrorene Rinnen als Rutschbahn |
-| 3 | Das Funkfeld (Norden) | ein Schneefeld, darüber über zwei Treppen eine weite Terrasse mit Sendemasten, Schneewällen und einem Ausguck |
-| 4 | Das Depot (Süden) | Lagergänge zwischen Containerstapeln unter Wellblech, in der Mitte der offene Ladehof |
-| 5 | Der Kristalldom (hinter der Spalte) | eine Höhle im Gletscher mit Eissäulen; durch das Loch in der Kuppel schneit es auf den Eisspiegel |
-| 6 | Die Gruft im Eis (hinter dem See) | was die Station ausgegraben hat: Pfeilerhallen und eingefrorene Sarkophage um einen kleinen Lichthof |
-| 7 | Die Nordpassage | zwei Stollen verbinden Dom, Funkfeld und Gruft |
-| 8 | Die Südpassage | zwei Stollen verbinden Spalte, Depot und See – damit ist der Ring um den Hof geschlossen |
-
-- **Eissiegel:** Abschüsse laden das nächste Siegel; oben in der Mitte steht,
-  welches und wie weit (`EISSIEGEL 9/30 - DIE GLETSCHERSPALTE`). Ist es voll,
-  reißt das Eis gut drei Sekunden lang – es knackt immer schneller, Splitter
-  rieseln, der Pfropf glüht (`DAS EIS BRICHT`) – und birst dann. Die Splitter
-  treffen und schleudern jede Brut, die davorsteht; dem Spieler tun sie nichts.
-  Eine Karte nennt den neuen Bereich und die Richtung. Als Templer
-  bricht das erste Siegel nach 14 Abschüssen, jedes weitere verlangt mehr (das
-  letzte 95); die Zahlen folgen dem Nachschub der Stufe – als Novize sind es
-  weniger, als Märtyrer mehr. Was beim Bersten stirbt, zählt schon für das
-  nächste Siegel.
-- Versiegeltes Eis hält alles auf: Spieler, Läufer, Irrlichter, Kugeln und
-  Blicke – nur Schemen schweben hindurch. Die Brut erscheint nur in Bereichen,
-  die schon offen sind; mit jedem Siegel wird die Arena größer und die Wege
-  länger.
-- Auf dem Radar sind geschlossene Siegel fahle Punkte; das Siegel, das gerade
-  lädt, leuchtet und bleibt als Richtungsmarke am Radarrand hängen, wenn es
-  außer Reichweite liegt.
-- **Blankes Eis** (See, Rinnen der Spalte, Eisspiegel im Dom, der Tümpel im
-  Hof) ist glatt: man wird etwas schneller, lenkt aber träge und rutscht aus,
-  wenn man loslässt – unter den Sohlen stiebt der Reif. Läufer schlittern
-  genauso, und Rückstoß trägt sie auf dem Eis weit: Entladung, Flinte und
-  platzende Blählinge fegen ganze Rotten über den See. Flieger kümmert das
-  Eis nicht. Schnee, Pfade, Höhlenboden und das Wrackdeck sind griffig.
-- **Schnee** fällt nur unter freiem Himmel – in Dom, Gruft, Depot und in den
-  Containern ist es still, der Wind klingt gedämpft. Der Wind dreht langsam
-  und trägt die Flocken mit. Etwa jede Dreiviertelminute zieht für ein paar
-  Sekunden eine **Schneebö** durch: dichteres Treiben, kürzere Sicht, sonst
-  harmlos.
-- Hier gibt es etwas mehr Irrlichter, Häscher, Schemen und Klageweiber.
-- **Der Frostfürst** schleudert Reifkugeln: wer getroffen wird, hat
-  **Frostbiss** – anderthalb Sekunden lang nur noch gut 60 % Tempo. Statt des
-  Fluchrings ruft er den **Whiteout** (`WHITEOUT!`): rund acht Sekunden sieht
-  man nur wenige Schritte weit, die Flocken jagen als Striche quer durchs Bild,
-  und unter freiem Himmel schiebt der Sturm den Spieler vor sich her – unter
-  einem Dach steht man ruhig. Tobt der Whiteout schon, bricht der Fürst
-  **Eiszapfen** los: fahle Kreise am Boden, über denen es rieselt, erst ein
-  Kranz um den Spieler (der erste dort, wo man gleich steht – auf dem Eis
-  rutscht man ihm entgegen), als Nachsalve eine Reihe von ihm her. Nach etwa
-  einer Sekunde schlagen sie ein: Schaden und Frostbiss. Brut, die darunter
-  steht, wird ebenfalls getroffen und erstarrt. Fällt der Fürst, legt sich der
-  Whiteout sofort.
-- Unter dem Blutmond schneit es rot, und auch der Whiteout färbt sich.
-
-Die Station ist verlassen, aber nicht leer – jeder Bereich erzählt, was hier
-geschah:
-
-| Bereich | Kulisse |
-| --- | --- |
-| Stationshof | Wimpel säumen die vier Wege, in deren Mitte die Kufenspuren der Schlitten liegen; Stationsflagge, ein Wegweiser (SEE, SPALTE, FUNK, DEPOT), ein Schneemann, ein Zelt, in dem noch Licht brennt, Schlitten und Skier. Vom Funkmast hängen bunte Lichterketten, über dem Hangar steht `FROSTWARTE`, aus einem Container steigt Dampf. Am Tümpel: ein Eisloch samt Angel – und zwei Pinguine. |
-| Der gefrorene See | ein Tor aus Walrippen am Ufer, drei Gräber vor dem Tor zur Gruft, ein zweites Eisloch. Das Wrack heißt »SÜDLICHT«: Rettungsringe am Deckshaus, Fässer an Deck, Positionslichter am Mast, am Bug eine zerschlissene Flagge. Im Eis sieht man hier und da einen eingefrorenen Fisch. |
-| Die Gletscherspalte | das letzte Lager der Expedition: Zelt, Schlitten – und der Erfrorene, der mit seiner Laterne in einem Eisblock steht. Leitern und Seile an den Wänden, gefrorene Wasserfälle, Wimpel an den Abzweigen, zwei Gräber im Süden. In den Wänden friert die Brut im Eis. |
-| Das Funkfeld | auf dem Ausguck steht **die Warte**: ein rot-weiß geringelter Turm, dessen Leuchtfeuer über das Feld kreist – man sieht es vom Hof aus. Am Fuß der Terrasse eine eingeschneite Pistenraupe; die Funkbude raucht noch und sendet Morsezeichen, die niemand mehr hört. Zwischen den Masten blinken Warnlichter. |
-| Das Depot | blaue und gelbe Frachtcontainer mit Kennungen und Warnschildern, Fässer in den Gängen, ein Stern aus Lichterketten über dem Ladehof. Eine Lampe hat einen Wackelkontakt und sprüht Funken. Ein Pinguin hat sich in den Hof verirrt. |
-| Der Kristalldom | Eiszapfen an der Kuppel, Stalagmiten am Boden; durch das Loch fällt ein Schacht aus Polarlicht auf den Eisspiegel, über dem Frostnebel steht. |
-| Die Gruft im Eis | die Grabung: zwei Strahler (einer flackert) beleuchten, was die Station in der Nordwand freigelegt hat – **ein Auge im Eis**. Es ist zu, solange man fern bleibt, blinzelt, wenn man näher kommt, und sieht einen an (`ES SIEHT DICH AN`); unter dem Blutmond ist es rot und weit offen. Ein Sarkophag ist aufgebrochen. |
-
-- **Schneewehen:** an Mauern und mitten im Feld liegt der Schnee eine
-  Viertelstufe höher. Man läuft einfach darüber; Wege, Tore und Treppen bleiben
-  eben.
-- **Pinguine** stehen herum, watscheln ein paar Schritte und rufen. Kommt
-  ihnen der Spieler oder die Brut zu nahe, nehmen sie Reißaus – auf blankem
-  Eis werfen sie sich auf den Bauch und rutschen. Sie sind reine Kulisse:
-  nichts trifft sie, nichts hält an ihnen an.
-- **Unter dem Eis des Sees** zieht etwas Großes seine Runden: ein langer
-  Schatten mit schimmernden Lichtern an den Flanken. Kommt es nah, ächzt das
-  Eis; steht man direkt darüber, stiebt der Reif.
-- **Eiskristalle** klingen, wenn man sie streift – jeder in seinem Ton,
-  passend zur Musik.
-- Im Schnee bleiben die **Fußspuren** des Spielers eine Weile stehen, dicht
-  über dem Boden treibt der Wind Schlieren vor sich her (Schneefegen), Wimpel
-  und Flaggen flattern mit den Böen.
-- Requisiten sind Kulisse: man läuft und schießt durch Wimpel, Schilder und
-  Zapfen hindurch. Deckung geben nur Blöcke in der Karte – neu sind Fässer,
-  die Pistenraupe, der Turm und der Eisblock des Erfrorenen; Zelt, Schlitten
-  und Schneemann stehen auf niedrigen Schneehügeln, um die man herumläuft.
-
 **Die Hölle:** Die größte aller Arenen (104 x 92 Felder) – ein Krater voller
 Glut unter einer schwarzen Sonne, deren Flammenkranz durch Aschewolken brennt;
 am Horizont speien Vulkane. Man beginnt im Süden in der **Torhalle** vor dem
@@ -1611,83 +1337,6 @@ spannen sich von den Nadeln der Insel zu den Feuerschalen der Pyramide. Farbe
 tragen Knochen, Schwarz, Schwefelgelb und das Blau der Seelen; rot ist nur, was
 brennt.
 
-**Das Tech-Labor:** Kein Gemäuer mehr, sondern Stahl, Glas und Neonröhren –
-ein verlassenes Forschungslabor (96 x 76 Felder), in dem die Versuche
-weiterlaufen. In der Mitte liegt die **Kernhalle** mit vier Reaktorsäulen und
-einem Lichthof unter offenem Nachthimmel; dort steht der Altar. Von ihr führen
-vier **Hauptkorridore**, vier Felder breit und schnurgerade, zu den großen
-Hallen: im Norden die **Brutkammer** (Brutbehälter in der Wand, Seziertische),
-im Süden die **Schleuse** vor dem Schott (hier beginnt man), im Westen das
-**Rechenzentrum** zwischen Schrankreihen, im Osten die **Generatorhalle** mit
-ihren Teslaspulen. Außen herum verbindet ein Ring aus schmaleren
-**Ringkorridoren** die Hallen, mit einer Lagernische an jeder Ecke; neben den
-Hauptkorridoren nach Norden und Süden liegen vier **Nebenlabore**, jedes mit
-einer Tür zum Korridor und einem Durchgang zur Kernhalle. Schilder an den
-Mündungen nennen, wohin ein Gang führt (`BRUT`, `TOR`, `NETZ`, `VOLT`), und
-jede Halle hat ihre eigene Lichtfarbe.
-
-- **Laserschranken:** 26 Schwellen liegen quer in den Korridoren. Jede läuft
-  in ihrem eigenen Takt: gut dreieinhalb Sekunden Pause, eine Sekunde Warnung
-  (die Linsen glimmen, dünne Fäden flackern), dann brennen knapp zwei Sekunden
-  lang vier Strahlen von Wand zu Wand. Wer hineinläuft, verliert 14 Leben –
-  und gleich noch einmal, wenn er darin stehen bleibt. **Der Sprung trägt
-  hindurch.** Warnschilder und Streifen am Boden zeigen jede Schwelle; auf dem
-  Radar sind brennende Schranken rote Linien (blinkend, solange sie warnen).
-- **Der Laser schneidet auch die Brut.** Sie kennt die Schranken nicht und
-  läuft hinein: Irrlichter und Ghule überleben das selten, Schilde
-  zerspringen. Blutschwingen ziehen über den obersten Strahl hinweg, wo die
-  Decke hoch genug ist – im Sturz und danach erwischt er auch sie. Solche Kills zählen für den Spieler (`ZERSCHNITTEN!`) und
-  bringen ihre einfachen Punkte – aber weder Rausch noch Beute noch Seelen:
-  die Arbeit hat ja das Labor getan. Nur der Langfinger lässt seinen Sack auch
-  dort fallen.
-- **Versuchstanks:** In Hallen, Nebenlaboren und Nischen stehen zwanzig
-  Glaszylinder auf Sockeln. Ein paar Treffer (vier mit der MG) lassen sie
-  bersten, ebenso jede Explosion und Druckwelle in der Nähe, die Kettensäge
-  oder ein Sägeblatt – und was in ihnen steckt, bricht aus. Dem Spieler tut
-  nichts davon etwas: wer die Brut an einen Tank lockt, hat eine Falle. Solange
-  das Glas heil ist, fängt es außerdem feindliche Geschosse ab. Nach einer
-  knappen halben Minute ist ein geborstener Tank nachgefüllt. Auf dem Radar
-  sind heile Tanks kleine Marken in ihrer Farbe.
-
-  | Tank | Wirkung |
-  | --- | --- |
-  | Kryo (eisblau) | Kältewelle: alles im Umkreis erstarrt für gut vier Sekunden und nimmt etwas Schaden |
-  | Tesla (gelb) | Blitze fahren in die sechs Nächsten: kleines Volk fällt, der Rest taumelt |
-  | Plasma (orange) | ein Feuerball – was die Explosion überlebt, brennt |
-  | Sog (violett) | ein Schlund tut sich auf und reißt die Brut zusammen (wie beim Sog-Kern) |
-
-- **Die Abriegelung:** Ab der zweiten Welle heult immer wieder der Alarm –
-  dazwischen liegt etwa eine Dreiviertelminute Ruhe. Fünf Sekunden Vorwarnung
-  (`ABRIEGELUNG IN 5 - ALLE SCHRANKEN ZÜNDEN`: Sirene, das Licht kippt ins Rot,
-  alle Schranken flackern), dann brennen gut acht Sekunden lang (mit den Wellen
-  bis zu zwölf) **alle** Schranken zugleich (`ABGERIEGELT: 8 - SPRING DURCH DIE
-  STRAHLEN`). Das Labor ist dann in Sektoren zerschnitten – und der Nachschub
-  (auch jede Rotte) tritt so lange im Sektor des Spielers aus dem Licht: man
-  ist mit der Brut eingeschlossen. Nur in einem kurzen Gangstück zwischen zwei
-  Schranken ist dafür kein Platz – dort muss die Brut durch die Strahlen. Wer
-  hinauswill, springt durch einen Strahl. Es lohnt sich
-  also, beim Alarm dorthin zu gehen, wo man kämpfen will – am besten neben
-  einen vollen Tank.
-- Hier gibt es weniger Irrlichter (die holen die Schranken ohnehin aus der
-  Luft), dafür mehr Speier, Häscher, Glöckner, Kolosse und Schemen.
-- **Der Maschinenfürst** – ein nachgebauter Teufel mit einem einzigen Auge –
-  feuert **Plasmabolzen**. Statt des Fluchrings löst er die Abriegelung aus,
-  mit nur gut drei Sekunden Vorwarnung (solange er da ist, kommt sie nur von
-  ihm). Läuft sie schon oder ist sie eben erst vorbei, zündet er den
-  **Schneidstrahl**: zwei Arme aus Licht fahren aus ihm heraus (in Raserei
-  drei), glimmen eine Sekunde lang als dünne Fäden und brennen dann knapp drei
-  Sekunden, während sie sich um ihn drehen – er selbst steht so lange still.
-  Mauern, Säulen und Schränke halten die Arme auf; wer im Freien steht,
-  springt hindurch oder läuft mit (16 Leben pro Treffer). Seine eigene Brut
-  schont der Strahl nicht, und Tanks, über die er streicht, bersten. Fällt der
-  Fürst, erlischt der Strahl, und die Abriegelung ist aufgehoben.
-
-Kulisse: Brutbehälter mit grüner Nährlösung in der Nordwand, Kadaver und
-Roboterarme auf den Seziertischen, blubbernde Kolben, Hologramme über den
-Schränken des Rechenzentrums, Teslaspulen auf den Generatoren, Fässer und ein
-Warnlicht am Schott, Dampf aus den Gitterrosten – und ein paar Leuchten mit
-Wackelkontakt.
-
 **Die Nebelklamm:** Zurück ins Gemäuer – Mauerwerk, Kreuzgänge, Neonfackeln und
 Fallgitter wie in Klosterhof, Glutkrypta und Beinhaus, nur liegt das alles
 diesmal in einer Felsenklamm und ist die größte Arena des Spiels (128 x 104
@@ -1740,7 +1389,7 @@ sind es hier mehr (erst drei, dann fünf, zuletzt sechs zugleich unten).
   Viertelminute, ehe er sich zurückzieht. Nur die Hitze hält ihn fern: an
   Glutgraben, Rinne, Esse und Aschehof bleibt die Sicht frei – dort kämpft es
   sich so lange am besten.
-- Wasser bremst, Glut verbrennt (wie in Stufenstadt und Glutkrypta); über Bach
+- Wasser bremst, Glut verbrennt (wie in der Glutkrypta); über Bach
   und Rinne führen Stege, und der Sprung trägt hinüber.
 - Hier gibt es mehr Schemen, Irrlichter, Häscher und Blutschwingen – was
   durch Mauern schwebt, fliegt oder springt, kommt in dem Gewinkel am besten
@@ -1755,300 +1404,6 @@ Gerippe und Ketten in den Finstergängen, Käfige und Ambosse in der Esse,
 Schwefeldampf über der Glut – und durch den Schlot der Esse sieht man den
 Himmel.
 
-## Turmsturm (Testmodus)
-
-Ein zweiter Modus neben den Arenen – eine Probe, ob die Engine auch ein anderes Spiel trägt als Wellen in einer
-Gruft. Der Zenit-Turm, ein Bürohochhaus bei Nacht, ist von einer bewaffneten Bande besetzt; man kommt im Regen
-von der Straße, durch die Drehtüren, und kämpft sich Etage für Etage nach oben. **Jede Etage ist eine Arena mit Anfang und Ende**: wer sie
-gesichert hat, fährt weiter. Bisher gibt es das Erdgeschoss mit der Großen Halle und vier Etagen: das
-Großraumbüro, die Chefetage, die Verwaltung und das Forum.
-
-Im Titel wählt die Zeile `MODUS` zwischen `ARENEN` und `TURMSTURM` (wird gemerkt); die Karte darüber wählt dann
-die Etage, auf der man beginnt. `?modus=turm` startet gleich im Turm (im Erdgeschoss, `&etage=0`), `&etage=4` auf der vierten Etage.
-
-So läuft eine Etage:
-
-- **Ankunft.** Die Aufzugtür fährt auf (im Erdgeschoss steht man auf der Straße vor dem Haus). Auf der Etage stehen
-  **Posten** (zwölf im Erdgeschoss, elf auf der ersten Etage, fünfzehn auf der zweiten, je zehn im offenen Teil der
-  dritten und vierten). Sie ahnen nichts, bis einer den Spieler sieht (bis 13 Schritt, auch über Möbel hinweg), ihn schießen
-  hört (bis 15 Schritt), getroffen wird oder ihn auf gut 4 Schritt bei sich hat. Wer aufschreckt, ruft die
-  Kameraden im Umkreis von 8,5 Schritt. Unter der Etagennummer steht `UNENTDECKT` bzw. wie viele Posten noch
-  nichts ahnen – man kann sich also aussuchen, wo der Kampf beginnt.
-- **Alarm.** Mit dem ersten Posten, der etwas merkt, heißt es `ALARM!`. Von da an rückt **Verstärkung** nach, in
-  Schüben, bis das Kontingent der Welle erschöpft ist (die Leiste unter der Etagennummer zeigt, wie viel noch
-  aussteht). Sie kommt durch die Treppenhäuser (rotes Warnlicht, nach dem Alarm ein Kreuz auf dem Radar) –
-  möglichst nicht durch eines, vor dem man gerade steht (näher als 6,5 Schritt oder mit freier Sicht darauf).
-- **Wellen.** Eine Etage hat so viele Wellen, wie ihre Nummer sagt: die erste eine, die vierte
-  vier (`ETAGE 4 - WELLE 2/4` oben im Bild); das Erdgeschoss hat drei. Ist eine überstanden, fliegen Herzen heran, und nach sechs Sekunden
-  rückt die nächste an – sofort mit Alarm (`VERSTÄRKUNG!`), wenn kein neuer Posten mehr auf der Etage steht.
-- **Verriegelte Flügel** (im Erdgeschoss und ab Etage 3). Manche Türen sind Sicherheitstüren mit rotem Licht. Wer davor steht,
-  erfährt, was ihnen fehlt. Es gibt fünf Arten: sie öffnen **nach einer Welle**, **nach einer Zahl von
-  Abschüssen** (der Zähler steht unter der Etagennummer), **mit einer Schlüsselkarte**, die der Letzte einer
-  Welle fallen lässt, **wenn der Strom zurück ist** oder **wenn alle Lichtschalter umgelegt sind** (siehe unten). Karte und passende Tür tragen einen Pfeil und blinken auf dem Radar; die nächste Welle
-  beginnt erst, wenn die Karte benutzt ist. Hinter einer Tür, die aufgeht, stehen frische Posten – und aus einem
-  Flügel, der noch zu ist, kommt weder Verstärkung noch liegt dort Beute.
-- **Lichtschalter** (Erdgeschoss). Nach der zweiten Welle blinken drei Schaltkästen auf dem Radar: grün im
-  Wintergarten, rosa im Automatenrestaurant, blau in der Wache. Man steht zweieinhalb Sekunden davor, dann leuchtet
-  ein Drittel der Strahlen über dem Sonnentor auf – und drei Mann kommen nachsehen. Brennen alle drei, fährt das Tor
-  zur Aufzughalle auf.
-- **Stromausfall** (Etage 4). Nach der zweiten Welle erlöschen die Leuchten der ganzen Etage: es bleiben die
-  Taschenlampe (sie geht von selbst an), das Licht der Stadt und die Notschilder. Im Technikraum hinter der Küche
-  hängt der **Sicherungskasten**. Neun Sekunden muss man davor stehen (`SICHERUNGEN 40% - HALTE DIE STELLUNG`);
-  wer weggeht, verliert langsam wieder, was er geschafft hat. Der Lärm lockt sechs Mann an, die einer nach dem
-  anderen durch die Treppenhäuser kommen. Dann geht das Licht an – und mit ihm die Türen des Tagungsflügels.
-- **Gesichert.** Ist nach der letzten Welle niemand mehr übrig, heißt es `ETAGE GESICHERT`, und vom Depot fliegen Herzen heran. Der
-  Aufzug nach oben, bis dahin verriegelt (rotes Licht über der Tür), ist jetzt frei: grünes Licht, ein Pfeil vor
-  der Tür, ein blinkender Punkt auf dem Radar. Posten, die bis zuletzt nichts gemerkt haben, kommen nach neun
-  Sekunden von selbst (`SIE SUCHEN DICH!`) – suchen muss man niemanden.
-- **Aufzug.** Wer einsteigt, hinter dem schließt die Tür; die Kabine fährt, und unterwegs wählt man eine von drei
-  **Verstärkungen** (die Segen des Grundspiels). Oben geht die Tür zur nächsten Etage auf: Leben, Lebenslichter,
-  Punkte, Magazin und Verstärkungen fahren mit. Nach der obersten Etage: `GESCHAFFT!`.
-
-**Waffe.** Man trägt eine schwere Selbstladepistole, die `ADLER .50`: acht Schuss, wer klickt, schießt so schnell, wie er drückt,
-wer die Taste hält, schießt ruhig weiter. Eine Kugel wirft einen Schläger oder Schützen um und geht durch ihn hindurch.
-Nach dem achten Schuss bleibt der Schlitten offen, und sie lädt von selbst nach; `R` oder die rechte Maustaste
-laden früher nach (schneller, weil noch eine Patrone im Lauf steckt). Das Arsenal der Gruft gibt es hier nicht: keine MG, keine Sonderwaffen, keine Kerne, keine
-Entladung und keinen Rausch.
-
-**Die Flinte.** Der erste Brecher, der fällt, lässt sie fallen (`HOL DIR SEINE FLINTE!`): die `KEILER 12`, eine Vorderschaft-Flinte mit
-sechs Schuss und vier roten Patronen im Halter am Kasten. Sonst liegt sie im ersten verschlossenen Raum. Sie leuchtet, blinkt auf dem
-Radar und bleibt liegen, bis man sie holt; danach trägt man sie bei sich.
-
-- **Wechseln:** `Tab`, `X` oder Mausrad, `1` für die Pistole, `2` für die Flinte und `3` für die Maschinenpistole, am Gamepad
-  Stick-Klick, auf dem Handy die Anzeige antippen. Welche man noch dabeihat und wie viel Schuss sie haben, steht klein über den
-  Patronen. Ist eine ganz leer, greift man von selbst zu einer anderen.
-- **Schuss:** Zwölf Körner in einem breiten Kegel, das reicht aus der Nähe für mehrere auf einmal; auf Entfernung verliert es sich. Wen
-  der Druck vor der Mündung erfasst, der taumelt, ob getroffen oder nicht. Die Pistole fällt einen nach dem anderen, die Flinte
-  schafft Platz.
-- **Durchladen** nach jedem Schuss: Der Vorderschaft läuft zurück, die rote Hülse fliegt heraus.
-- **Laden** Patrone für Patrone. Wer dabei abdrückt, schiebt noch die eine hinein und schießt mit dem, was drin ist.
-
-**Die Maschinenpistole.** Der erste Gardist, der fällt, lässt eine von seinen beiden fallen (`HOL DIR SEINE MP!`): die `WESPE 9`,
-verchromt, mit goldener Naht und Griffschalen aus Perlmutt. Hat man die Flinte schon, liegt sie auch in verschlossenen Räumen. Beim
-ersten Griff wirbelt man sie einmal um den Finger, wie ihr alter Besitzer.
-
-- **Dauerfeuer:** 32 Schuss, gut dreizehn in der Sekunde, solange man die Taste hält. Eine Kugel tut halb so viel wie die der Pistole
-  und bleibt im ersten stecken, den sie trifft.
-- **Niederhalten:** Wen eine trifft, der kommt einen Augenblick lang nicht zum Zielen. Wer die Garbe über eine Gruppe zieht, hält
-  sie alle nieder.
-- **Auswandern:** Kurze Feuerstöße sitzen; nach einem Dutzend Schüssen am Stück streut sie weit. Ein kurzes Absetzen genügt.
-- **Laden:** Das lange Magazin fällt heraus, das neue kommt mit dem Handballen hinein. War sie leer, reißt man noch den goldenen
-  Knopf zurück.
-
-**Zwei Pistolen.** Der nächste Brecher oder Söldner, der fällt, hat eine zweite `ADLER` dabei (`EINE ZWEITE ADLER!`), und auch in
-verschlossenen Räumen liegt eine neben der Schachtel, wenn man die Flinte schon hat. Danach hat man in
-jeder Hand eine (`DOPPEL-ADLER!`), bis zum Ende der Partie, auch auf den nächsten Etagen:
-
-- Sie schießen im Wechsel, fast doppelt so schnell, dafür streuen sie mehr, vor allem im Dauerfeuer.
-- Jede hat ihr eigenes Magazin und lädt für sich. Ist eine leer, schießt die andere weiter. Beide Hände sind voll, also lassen sie
-  ihre Magazine fallen, tauchen ab und kommen geladen wieder hoch.
-- Im Vorrat ist Platz für 80 statt 56 Patronen. Links und rechts unten stehen die Patronen der einen und der anderen, dazwischen
-  der Vorrat, darüber das Leben.
-- Die Bande merkt es: Ab der nächsten Welle kommen mehr, und sie kommen dichter.
-
-**Zwei Maschinenpistolen.** Wer zwei Pistolen hat, dem lässt der nächste Gardist auch seine zweite da (`HOL DIR DIE ZWEITE WESPE!`),
-oder sie liegt in einem verschlossenen Raum. Die linke Hand lässt die erste los, beide wirbeln einmal um den Finger, und ab jetzt
-heißt es `DOPPEL-WESPE!`:
-
-- Sie feuern im Wechsel, zusammen gut zwanzig Schuss in der Sekunde, und die Hülsen fliegen nach beiden Seiten. Dafür stützt keine
-  Hand mehr: Schon der erste Schuss streut etwas, und es reißt sie höher.
-- **Im Feuern laden:** Wer den Abzug hält und dabei `R` drückt, lädt nur die leerere; die andere hält weiter drauf. Danach leeren sie
-  sich nicht mehr zugleich, und die Garbe reißt nicht ab, solange Patronen da sind.
-- Im Vorrat ist Platz für 144 statt 96 Patronen.
-- Die Bande schickt noch einmal mehr Leute als gegen zwei Pistolen.
-- Ist eine Welle geschafft und alles still, wirbeln beide zweimal um den Finger. Wer schießt, unterbricht das.
-
-`&doppel` in der Adresse gibt einem gleich zu Beginn zwei Pistolen, `&flinte` die Flinte, `&mp` die Maschinenpistole, `&mp=2` beide.
-
-**Munition.** Jede Waffe hat ihre eigene. Für die `ADLER .50` hat man zu Beginn 24 Patronen im Vorrat und trägt höchstens 56, dazu
-die im Magazin; für die `KEILER 12` höchstens 24, für die `WESPE 9` höchstens 96 (mit zweien mehr, siehe oben). Unten in der Mitte stehen Magazin und Vorrat nebeneinander. Nachschub gibt es
-
-- **von Gegnern:** Wer fällt, dem fliegt oft etwas aus der Hand. Schläger haben vier lose Patronen dabei, Schützen, Gardisten und
-  Söldner ein volles Magazin (8), Brecher eine Schachtel (16). Wer die Flinte trägt, findet dazu Schrot: zwei lose Patronen, einen
-  Halter (4) oder die grüne Schachtel (8); wer die Maschinenpistole trägt, 9 mm: acht lose, ein langes Magazin (20) oder die blaue
-  Schachtel (40). Das ist kein Würfelspiel: Jeder Gefallene bringt etwa so viel ein,
-  wie er an Kugeln kostet, und wer knapp ist, findet mehr. Jede Sorte zählt für sich. Nach hundert Sekunden ist es weg, kurz davor blinkt es;
-- **vom Depot:** Nach jeder Welle fliegt für jede Waffe eine Schachtel oder ein Magazin heran, wenn man es brauchen kann;
-- **in verschlossenen Räumen**, neben den Herzen (dort liegt auch eine Waffe, siehe oben).
-
-Auf dem Radar sind Funde messingfarben. Mit acht Schuss oder weniger zeigt es auch einen, der weit weg liegt.
-Ist alles verschossen, klickt der Abzug nur noch, und wer jemanden dicht vor sich hat, **schlägt mit ihr zu** (Pistole und
-Maschinenpistole machen 3 Schaden, die Flinte 5; alles macht benommen, und niemand hört es). Liegt nirgends mehr etwas, steht am Depot eine Schachtel bereit (`MUNITION AM DEPOT!`).
-
-Die Bande – Menschen statt Brut, mit Schusswaffen statt Zaubern:
-
-| Gegner | Leben | Verhalten |
-| --- | --- | --- |
-| Schläger | 4 | rennt heran und schlägt mit dem Baseballschläger zu, mal von oben, mal von der Seite (9 Schaden) |
-| Schütze | 5 | hält Abstand: rückt ab 9,5 Schritt auf, weicht unter 3,6 zurück, geht dazwischen seitwärts. Er legt an – ein roter Laser zeigt, wohin; den ersten Teil des Zielens folgt er dem Spieler, dann rastet er ein – und gibt einen Feuerstoß von drei Kugeln ab (je 8 Schaden), der nur träge nachwandert. Wer in Bewegung bleibt oder aus der Linie tritt, wird verfehlt |
-| Söldner | 14 | geht stur auf einen zu, nicht schnell, aber ohne auszuweichen; ab 7,6 Schritt mit der Flinte an der Schulter und langsamer. Bis 6,4 Schritt legt er knapp eine Sekunde an (man hört ihn die Hähne spannen, an der Mündung glimmt es) und feuert **beide Läufe auf einmal**: zehn Schrote im Fächer, einer davon genügt für 34 Schaden aus der Nähe und 18 auf Reichweite. Danach **steht er rund zwei Sekunden still und lädt nach** – das ist der Augenblick für den Gegenangriff. Wer ihm auf die Pelle rückt, bekommt den Stiefel (10) und fliegt zurück. Solange seine Weste hält (bis zur Hälfte des Lebens), kommt von Kugeln nur die Hälfte durch; Explosionen kümmert sie nicht |
-| Gardist | 7 | rennt heran, bis er freie Sicht hat, und tänzelt dann seitwärts um einen herum. Er legt eine halbe Sekunde an und feuert **aus zwei Uzis eine Garbe von 18 Kugeln** (je 7 Schaden), ohne stehen zu bleiben. Sie setzt neben dem Spieler an und wandert ihm nach: wer weiterläuft, ist ihr voraus, wer stehen bleibt, bekommt sie ab. Schießt man auf ihn oder kommt ihm zu nah, **rollt er sich zur Seite ab** – danach fast drei Sekunden lang nicht wieder. Nach jeder Garbe steht er anderthalb Sekunden und lädt nach |
-| Brecher | 30 | gepanzert und langsam. Bis 7,5 Schritt feuert er die Schrotflinte ab (fünf Schrote zu je 12 im Fächer, danach lädt er durch); wer ihm zu nahe kommt, bekommt den Kolben (16) |
-
-Ihre Kugeln sind Geschosse wie alle anderen: man sieht die Leuchtspur kommen und kann ausweichen. **Niedrige
-Möbel halten keine Kugel auf** – Schreibtische, Tresen, Sofas, Kisten, weder die eigenen noch die der Bande;
-**hohe sind Deckung**: Stellwände, Schränke, Kopierer, Automaten und die Säulen.
-
-Alle fünf sind voll durchanimiert, und man sieht sie aus acht Richtungen – also auch von hinten. Der Schritt folgt dem
-Weg, den einer zurücklegt: kein Fuß rutscht. Wer Posten steht, geht Streife und sieht sich um. Was sie tragen und tun:
-
-- **Schläger** (`?zoo=schlaeger`): Kapuzenpulli, Sturmhaube mit aufgemalten Zähnen, Lederweste mit dem Doppelwinkel der
-  Bande auf dem Rücken, bandagierte Fäuste, zerrissene Jeans, rot-weiße Turnschuhe, Baseballschläger mit Nägeln. Er
-  stürmt mit erhobenem Schläger heran und schlägt abwechselnd von oben und von der Seite; ein gerasterter Schweif zeigt
-  den Bogen. Tode: es reißt ihm die Beine weg, er dreht sich um sich selbst, eine Explosion überschlägt ihn – und wen es
-  im vollen Lauf trifft, der schlägt lang hin und rutscht dem Spieler noch entgegen.
-- **Schütze** (`?zoo=schuetze`): Mütze, Nachtsichtgerät, rotes Halstuch, Weste mit Magazinen, Funkgerät, Rucksack,
-  Knieschoner, Maschinenpistole. Er weicht seitwärts und rückwärts aus, ohne den Blick vom Spieler zu nehmen, legt in vier
-  Bildern an, feuert mit Rückstoß, Hülsen und Mündungslicht auf der eigenen Kleidung und stirbt auf vier Arten.
-- **Söldner** (`?zoo=soeldner`): langer Staubmantel aus Leder, dessen Schöße bei jedem Schritt schwingen und beim
-  Schuss auffliegen, breitkrempiger Hut mit zwei Patronen im Band, Augenklappe, grauer Bart, glimmende Zigarre, unter
-  dem Mantel eine Plattenweste, an der Schulter Stahl, an den Stiefeln Sporen (man hört sie, bevor man ihn sieht). Nach
-  dem Schuss klappt er die Doppelflinte auf, zwei rauchende Hülsen springen über die Schulter, zwei neue Patronen kommen
-  vom Gürtel in die Läufe, und sie schnappt zu. **Bricht die Weste, fliegt ihm der Hut vom Kopf** und bleibt liegen; er
-  kommt barhäuptig weiter, mit Loch in der Platte und Einschüssen im Mantel. Tode: auf ein Knie, auf die Flinte gestützt,
-  ein letzter Blick, dann rutscht er daran ab; rücklings auf den Mantel; herumgerissen; oder von einer Explosion überschlagen.
-- **Gardist** (`?zoo=gardist`): ein Möchtegern-Soldat in Paradeuniform. Weinrotes Barett mit goldenem Abzeichen,
-  Pilotenbrille, gewichster Schnurrbart, blauer Rock mit Silberknöpfen, Schulterstücken und Fangschnur, eine Reihe Orden
-  zu viel, weiße Handschuhe, rote Biese, Lackstiefel, Frackschöße mit rotem Futter – und zwei verchromte Uzis mit
-  Perlmuttgriff. Auf Posten schreitet er mit den Händen auf dem Rücken auf und ab und salutiert, obwohl keiner da ist. Im Kampf setzt er die
-  Füße über Kreuz, breitet die Arme aus, bevor er anlegt, feuert abwechselnd rechts und links und rollt sich über die
-  Schulter ab. Zum Nachladen lässt er die Magazine fallen, rammt die Waffen auf die neuen am Gürtel und wirbelt sie um den
-  Finger. Tode: **er steht noch einmal stramm, salutiert und kippt um wie ein Baum**; er stürzt rücklings und feuert dabei
-  in die Decke; es reißt ihn herum; oder eine Explosion überschlägt ihn.
-- **Brecher** (`?zoo=brecher`): Stahlplatten von Kopf bis Fuß, Schweißerhelm mit glühendem Sehschlitz, Atemmaske mit
-  Filtern und Schläuchen, ein Gurt roter Schrotpatronen, auf dem Rücken Vorschlaghammer und Sprengladungen. Er stapft
-  (man hört ihn kommen), legt an, wird vom Rückstoß herumgerissen und lädt durch, dass die Patrone fliegt; aus der Nähe
-  rammt er den Kolben. Unter Kugeln zuckt er kaum, es springen Funken. **Ist die Hälfte seines Lebens weg, sieht man es:**
-  das Visier ist halb herausgebrochen, dahinter ein Auge, in den Platten sind Löcher. Tode: auf die Knie, ein Augenblick,
-  dann vornüber; rückwärts taumelnd auf sein Werkzeug; oder von einer Explosion umgeworfen.
-
-Welchen Tod einer stirbt, hängt davon ab, was ihn traf, von wo, und was er gerade tat. Tote bleiben 22 Sekunden liegen;
-sind es mehr als 24, verblassen die ältesten früher.
-
-Gezeichnet sind sie nicht von Hand, sondern als Gliederpuppen (`src/art/puppe.ts`, Skelett und Haltungen: `figur.ts`):
-Posen aus Gelenken, in groben Pixeln schattiert, mit Umriss und Schlagschatten. Das ergibt rund 3000 Bilder, jedes in zwei
-Größen. Eins entsteht erst, wenn man es zum ersten Mal sieht (rund 1 ms), und kommt in den freien Teil des Atlas
-(`Renderer.addSprite`; beim ersten Mal verdoppelt der seine Höhe) – der Start wird nicht langsamer, und das Grundspiel
-merkt davon nichts. **Wie man die nächste Figur baut, steht Schritt für Schritt in
-[`docs/gegner-bauen.md`](docs/gegner-bauen.md)**; `npm run figur` ist die Werkstatt dazu (Vorlage, Bilderbögen, GIFs, Szenen
-aus dem Spiel, Prüfung). Wie viel Detail ein Gegner mindestens haben muss, steht in
-[`.claude/rules/gegner-qualitaet.md`](.claude/rules/gegner-qualitaet.md); Claude Code lädt die Datei von selbst, sobald es an Figuren arbeitet.
-
-Auch die Waffen und die Hände des Spielers sind gebaut, nicht gemalt (`src/art/waffen/`): Flächen und ein Handskelett, in
-denselben groben Pixeln. Wie man die nächste Waffe baut, steht in **[`docs/waffen-bauen.md`](docs/waffen-bauen.md)**;
-`npm run waffe` ist die Werkstatt dazu.
-
-Statt des Altars hat jede Etage ein **Depot** (ein Stapel Kisten; ab Etage 3 zieht es mit jeder Welle in den
-Flügel um, der gerade aufgegangen ist): von dort kommen nach jeder Welle die Herzen. Was es im Turm sonst
-nicht gibt: Seelenschale und Altarsegen, Pakte, Vorzeichen, Male, Rotten, Langfinger, Brutpforten und den Fürsten.
-Bestwert und Sieg merkt sich das Spiel je Schwierigkeitsgrad, getrennt von den Arenen; freigeschaltet wird im
-Turm nichts.
-
-Die Etagen:
-
-- **Erdgeschoss, Große Halle** (Art déco: schwarzer Marmor, Messing, Glas; das größte Geschoss, 64 × 79): Man steht im
-  Regen auf der Straße, zwischen Taxi, Lieferwagen und Leuchtreklamen, vor sich das Vordach des Zenit-Turms. Durch die
-  Drehtüren kommt man in die Vorhalle und auf eine Empore; von dort führt die Freitreppe zwei Einheiten hinab in die
-  Halle, sechseinhalb Einheiten hoch. **Welle 1:** Säulen mit Strahlern, Lichtbrunnen in wandernden Farben, zwei Kioske
-  (Presse, Tabak), Warteinseln, in der Mitte die Auskunft mit der Uhr und darüber eine Planetenuhr, die sich dreht;
-  im Westen Garderobe und Fernsprecher, dahinter der Wintergarten mit Becken, Kois und Palmen. **Welle 2:** der
-  Ostflügel mit Automatenrestaurant, Wartesaal und Wache. **Welle 3** (Lichtschalter): die Aufzughalle hinter dem
-  Sonnentor, mit ziselierten Aufzugtüren und einem Schacht, der offen steht. Links und rechts des Tors fahren zwei
-  gläserne Aufzüge auf und ab. Nach vierzehn Abschüssen öffnet der Blumenladen an der Empore (zwei
-  Herzen, eine Schachtel Munition).
-
-  Die Höhen: Straße, Empore und Wache liegen auf 2, die Aufzughalle auf 1, alles andere auf 0.
-
-- **Etage 1, Großraumbüro** (kühles Licht, Teppich): im Norden die Halle mit Schreibtischreihen und Stellwänden,
-  im Süden die Empfangshalle aus Marmor mit dem Depot, dazwischen der Kern mit Aufzügen und Treppenhäusern, links
-  und rechts davon Einzelbüros, Teeküche und Kopierraum. Man kommt an der Südseite des Kerns an, der Aufzug nach
-  oben liegt an seiner Nordseite – der Weg führt einmal um den Kern herum.
-- **Etage 2, Chefetage** (warmes Licht, Holz, Marmor, Parkett): im Norden die Galerie zwischen zwei Eckbüros, rund
-  um den Kern ein Marmorgang, im Westen zwei Büros, im Osten Besprechungszimmer und Archiv, im Süden der
-  Sitzungssaal mit dem langen Tisch und dem Depot, flankiert von Bibliothek und Bar. Mehr Posten, mehr
-  Verstärkung, mehr Brecher. Man kommt dort an, wo der Aufzug der ersten Etage abgefahren ist; weiter nach oben
-  geht es im Sitzungssaal.
-
-- **Etage 3, Verwaltung** (ein amerikanisches Büro der späten Achtziger): Tapete in Mandel über Eiche, Teppich in
-  Altrosa, beige Terminals, Stellwände, Lamellen vor den Fenstern. Rund um den Kern liegen drei Flügel, die man
-  nacheinander aufschließt. **Welle 1:** Empfang mit einem Baum unter der Lichtdecke, Großraumbüro als Irrgarten
-  aus Stellwänden, Personalbüro, Pausenraum, Poststelle. **Welle 2:** die Buchhaltung im Osten – Sekretariat,
-  Rechenzentrum mit Bandlaufwerken, Kopierraum, zwei Büros, Sitzungszimmer, Archiv. **Welle 3** (Schlüsselkarte):
-  der Lichthof, drei Einheiten hoch unter einem Glasdach, mit Bäumen und Palmen, dazu die Direktion; dort fährt
-  auch der Aufzug ab. Nach vierzehn Abschüssen öffnet außerdem der Sicherheitsraum hinter dem Personalbüro: darin
-  liegen zwei Herzen und eine Schachtel Munition.
-
-  Die **Deckenhöhe** wechselt mit jedem Raum: 1,25 im Flur, 1,5 im Büro, 2 im Großraum und am Empfang, 3 im
-  Lichthof und unter der Lichtdecke. Die Bürotüren sind aus Holz oder Glas und schwingen auf. Durch die
-  Innenfenster (Brüstung, darüber eine Scheibe) sieht man – und schießt man – in beide Richtungen.
-
-- **Etage 4, Forum** (das Geschoss für Besucher): Aus dem Aufzug tritt man in einen niedrigen Vorraum und von dort
-  unter ein Glasdach, vier Einheiten hoch. **Welle 1:** die Lobby aus rosa Granit und Messing mit Wasserbecken,
-  Wasserfall, Palmeninsel, Kronleuchter und Empfang; dazu die Waschräume für Damen und Herren – weiße Kacheln,
-  Spiegel, Kabinen (manche besetzt), Urinale – und die Umkleide mit Duschen. **Welle 2:** die Cafeteria mit Ausgabe,
-  Durchreiche und Küche, dahinter der Technikraum. **Welle 3** (Strom): der Tagungsflügel mit Foyer, zwei
-  Sitzungszimmern, Seminarraum und dem Aufenthaltsraum – Bar, Billard, Spielautomaten, Aquarium, Jukebox.
-  **Welle 4** (Schlüsselkarte): der Präsentationssaal mit ansteigenden Reihen, Bühne, Leinwand und laufendem
-  Projektor, dazu Regie und Hinterbühne; dort fährt der Aufzug ab. Nach zweiundzwanzig Abschüssen öffnet der
-  Kühlraum neben der Küche (zwei Herzen, eine Schachtel Munition).
-
-  Hier ist der Boden nicht überall eben: Die Bühne liegt einen halben Schritt hoch, die Ränge steigen in Vierteln
-  auf 1,25 an. Hinauf kommt man vorn und über die Treppe in der Mitte, hinunter überall.
-
-Abstimmung (Zeitraffer, nur grob gemessen; das Erdgeschoss kam später dazu und ist nur mit einzelnen Läufen geprüft):
-Der Bot schafft die ersten drei Etagen als Templer in jeder von 12 Partien,
-in knapp vier Minuten. Als mäßiger Schütze (`&turn=1.2&noise=0.45`) schafft er sie als Pilger in 17 von 18 Partien
-(knapp sechs Minuten, im Mittel 238 Schaden eingesteckt); beginnt er gleich auf Etage 3, sind es 10 von 12.
-Etage 4 für sich allein: 8 von 8, als Templer in knapp drei Minuten, als mäßiger Pilger in gut vier (dabei rund 420
-Schaden eingesteckt).
-
-**Was die Probe gezeigt hat.** Die Engine trägt das andere Spiel: Renderer, Licht, Kacheln und Sprites,
-Kollision und Wegfindung, Geschosse, Waffen, Kerne, Segen und der Zeitraffer laufen, wie sie sind. Anzufassen
-waren nur die Stellen, an denen „endlose Wellen in einer Arena“ fest verdrahtet war:
-
-- **Regie.** Eine Etage hat für den `Director` eine feste Zahl von Wellen (`FloorDef.waves`), jede mit eigenem
-  Umfang (`plan`), eigener Besetzung (`cast`) und Posten, die nicht zum Nachschub zählen; was nach einer Welle
-  geschieht, entscheidet `Tower.waveDone()` – nach der letzten `Tower.secure()`.
-- **Mehrere Karten in einer Partie.** Bisher war eine Partie eine Arena. Der Wechsel der Etage baut eine neue
-  `Game` und übernimmt, was der Spieler mitnimmt (`Game.inherit()`); die App lädt dazu Kacheln und Klang der
-  neuen Karte (`App.climb()`).
-- **Gegner mit Schusswaffen und Wachposten** (`ai/gang.ts`): ein Zustand „Posten“ vor der Jagd, Zielen mit
-  Vorwarnung, Kugeln als neue Geschossart.
-- **Türen**: verriegelbar (`Arena.lockDoor()` – eine verriegelte Tür zählt für Wege, Beute und Verstärkung als
-  Wand) und als Schiebetür (`ArenaDef.doorSlide`) oder Flügeltür (`ArenaDef.doorLook`) gezeichnet.
-- **Kacheln**: Alle Arenen und Etagen zusammen brauchen gut tausend; in die Textur der Grafikkarte kommen mit jeder
-  Karte nur noch die, die sie benutzt (`Renderer.setLevel()`). Kacheln, die am Stromnetz hängen (`MAINS` in
-  `tiles/index.ts`), tragen ein eigenes Leuchten und gehen mit ihm aus.
-- **Innenräume**: Möbel unter einer Decke brauchten eine Angabe, wie hoch die Decke über ihnen hängt
-  (`CellType.roofY`), sobald ein Möbel keinen freien Nachbarn hat (der lange Tisch im Sitzungssaal). Dieselbe
-  Angabe setzt die Stürze, wo eine hohe Decke über einem Möbel an eine niedrige stößt – und mit `lintel` das
-  Gesims über einer Brüstung, die in einer Arkade steht.
-- **Festes Licht** (`bake.ts`): Das Erdgeschoss hat weit über hundert Lampen, die immer gleich brennen. Sie werden beim
-  Laden einmal mit Schatten in ein grobes 3D-Raster gerechnet (`ArenaDef.fixed`), das der Shader als Textur liest; in
-  die Liste der bewegten Lichter kommt nur, was sich regt (Brunnen, Aufzüge, Planeten, Blinklichter).
-- **Spiegelnde Böden** (`ArenaDef.mirrors`): Wo der Boden poliert oder nass ist, zeichnet der Renderer die Karte ein
-  zweites Mal, an der Bodenhöhe gespiegelt; welche Kachel wie stark spiegelt, steht in `GLOSS` (`tiles/index.ts`).
-  Karten ohne Spiegel zeichnen wie zuvor. Klosterhof, Glutkrypta und Beinhaus nutzen das im Freien (siehe [Technik](#technik)).
-- **Bot**: In den Arenen kommt jeder Gegner von selbst zu ihm. Im Turm muss er Posten suchen und am Ende zum
-  Aufzug gehen – dafür folgt er dem Wegfeld der Karte (`bot.ts`), und der Zeitraffer hängt die Etagen aneinander
-  (`dev/sim.ts`).
-
-Was noch nach Gruft klingt, weil es unverändert übernommen ist: die Namen der Segen und Kerne, die Titel der
-Schwierigkeitsgrade, die Musik.
-
-Eine neue Etage ist eine Datei in `src/game/tower/` (Vorbild: `etage1.ts`) und ein Eintrag in `FLOORS`
-(`tower/index.ts`). Den Grundriss setzt man aus Rechtecken zusammen (`FloorPlan` in `tower/kit.ts`, für die
-Große Halle erweitert als `HallPlan` in `tower/halle.ts`: `box()` für
-Räume und Wände, `roof()` für Deckenhöhen, `raise()` für höher liegende Böden, `put()`, `stamp()`, `desk()`, `plant()`, `bed()` für Möbel und Beete,
-`door()`, `leaf()` und `pane()` für Türen und Innenfenster, `lamp()` und `grid()` für Leuchten); dazu kommt
-`tower` (`FloorDef`): Nummer, die Wellen mit Umfang und Besetzung, die Posten, die Treppenhäuser, die Kabinen der
-beiden Aufzüge und, wenn es welche gibt, die verriegelten Flügel (`locks`: Türen, Bedingung `wave`, `kills`, `card`,
-`fuse` oder `levers`, die Posten dahinter). `checkFloor()` meldet beim Laden, wenn Start, Posten, Treppenhaus, Aufzug, Schloss
-oder Depot nicht dort liegen, wo sie sollen. Zum Ansehen eines Raums: `&zoo=leer&at=x,z,Grad`, dazu
-`&tueren=auf` für die verriegelten Flügel. Die Kacheln stehen in `src/art/tiles/turm.ts`, `verwaltung.ts`,
-`forum.ts` und `erdgeschoss.ts`, die Sprites (Türen, Requisiten) in den gleichnamigen Dateien unter `src/art/`. Sie werden im Sprite-Atlas hinter alle übrigen gepackt
-(ein eigener Satz in `buildAtlas()`), damit kein Sprite des Grundspiels seinen Platz wechselt.
-
 ## Entwickeln
 
 ```bash
@@ -2058,9 +1413,8 @@ npm run build    # Typprüfung + Produktions-Build nach dist/
 npm run preview  # Build lokal ansehen
 npm run smoke    # Rauchtest: alle Arenen im Zeitraffer und im Bild, gegen eine Grundlinie
 npm run balance  # Balance: der Autopilot spielt in jeder Arena viele Partien im Zeitraffer
-npm run kampfzeit # Stärke der Waffe im Klosterhof: Zeit je Welle, Schaden und Schuss je Sekunde, Dauer der Fürstenkämpfe
+npm run kampfzeit # Stärke des Relikts: Zeit je Welle, Schaden und Schuss je Sekunde, Dauer der Fürstenkämpfe
 npm run figur    # Werkstatt für gezeichnete Gegner: anlegen, ansehen, filmen, prüfen (docs/gegner-bauen.md)
-npm run waffe    # Werkstatt für Waffen in der Hand: ansehen, filmen (docs/waffen-bauen.md)
 ```
 
 Der Rauchtest braucht Playwright mit Chromium (`npm i -D playwright && npx playwright
@@ -2073,47 +1427,28 @@ Ob eine Änderung am Spiel gut ist, sagt der Rauchtest nicht – nach fast jeder
 woran er Leben verliert. `npm run balance -- beinhaus --n=100 --gegen=<commit>` spielt 100 Partien auf dem
 Arbeitsstand und auf dem alten und nennt den Unterschied samt Unsicherheit. Weitere Schalter (starker Schütze,
 nur ein Kern …) stehen im Kopf von `scripts/balance.mjs`. Rund 100 Partien dauern auf vier Kernen knapp zwei Minuten.
-Wie stark die Waffe selbst ist, sagt `npm run kampfzeit`: das Relikt gegen das alte Arsenal, oder mit `-- blast:3 blast:4` ein Kern auf
+Wie stark die Waffe selbst ist, sagt `npm run kampfzeit`: schwacher und starker Schütze, oder mit `-- blast:3 blast:4` ein Kern auf
 festgehaltener Stufe. `-- stand` nennt Schuss und Schaden je Sekunde jeder Stufe auf ein einzelnes Ziel, an ihrem Anfang und kurz vor der nächsten.
 
 Deploy auf Vercel: Repo importieren, fertig – `vercel.json` setzt Vite als
 Framework und `dist` als Ausgabeordner.
 
-### Zwei Spiele, ein Kern
+### Wohin mit etwas Neuem
 
-Arenen und Turmsturm laufen auf demselben Kern: Welt, Bewegung, Schaden, Gegner, Licht, Klang, Menüs. Worin sie sich
-unterscheiden, steht an zwei Stellen, je Spiel eine Datei:
-
-| | gemeinsam | Arenen | Turm |
-|---|---|---|---|
-| **Regeln**: Wellen, Beute, Waffen, Ort der Gaben | `game/rules/rules.ts` (`Rules`, erreichbar als `game.rules`) | `game/rules/arena.ts` | `game/rules/tower.ts` |
-| **Gesicht**: Titel, Texte, Anzeigen, Radar, Waffen im Bild | `hud/face.ts` (`Face`, erreichbar als `ui.face`) | `hud/arena.ts` | `hud/tower.ts` |
-
-**Der Kern fragt nie, welches Spiel gerade läuft**, sondern seine Regeln: nicht „bin ich im Turm? dann das Depot, sonst der
-Altar“, sondern `game.rules.altar`. Welches Regelwerk gilt, entscheidet allein `rulesFor()` in `game/rules/index.ts` nach
-der Karte (hat sie `tower`, ist es der Turm), welches Gesicht, `app/ui.ts`. Was nur ein Spiel hat, hält dessen Regelwerk
-selbst: die Arenen Seelenschale, Rufserie und Vorzeichen, der Turm Alarm, Schlösser und Aufzug (`way`, die Klasse in
-`mechanics/tower.ts`). Wer von außen daran muss, etwa Anzeige oder Testschalter, holt es mit `arenaOf(game)` bzw. `towerOf(game)`.
-
-Wohin mit etwas Neuem:
-
-- **Beute des Turms**: eine zweite Klasse neben `rules/loot.ts`; `TowerRules.reward()` ruft dann sie statt `loot.falls()`.
-- **Waffen**: eigene Klassen in `weapons/` wie `pistol.ts`, zusammengefasst in `weapons/arsenal.ts`. Nur der Turm hat eines
-  (`game.rules.arsenal`, sonst `null`); die Anzeige dazu ist `hud/belt.ts`. Im Klosterhof trägt man das Relikt (`game.rules.relic`,
-  `weapons/relic.ts`, `hud/relic.ts`), in den übrigen Arenen noch das alte Arsenal (`Game.arsenal()`, `hud/arsenal.ts`).
-- **Klänge des Turms**: eine Datei je Sache in `klang/`; gespielt werden sie mit `sfx.play(klang)`, ohne `audio.ts` anzufassen.
-- **Ohne die Gruft**: Rausch und Entladung hängen an `Rules.rage`, Kerne an `Rules.cores`; im Turm sind beide `false`.
-- **Etwas, das beide Spiele verschieden machen**, bekommt einen Namen in `Rules` bzw. `Face` und dort eine Vorgabe.
+- **Regeln** (Wellen, Beute, Ort der Gaben, Lohn) stehen in `game/rules/rules.ts` (`Rules`, erreichbar als `game.rules`), die
+  Beute in `rules/loot.ts`, die Seelenschale in `rules/souls.ts`.
+- **Texte und Anzeigen** des Titels und der Partie stehen in `hud/arena.ts`, die Waffe im Bild in `hud/relic.ts`.
+- **Was das Relikt kann**, steht in `weapons/relic.ts`; ein Kern oder ein Tier der Stufe IV bekommt eine eigene Klasse daneben.
+- **Klänge**: eine Datei je Sache in `klang/`; gespielt werden sie mit `sfx.play(klang)`, ohne `audio.ts` anzufassen.
 
 Faustregel für die Größe: Neues kommt in eigene Dateien, und wächst eine über rund 1000 Zeilen, wird sie geteilt, bevor
 sie weiter wächst (Karten, Kacheln und Sprites ausgenommen). Darüber liegen noch `audio.ts`, `game/arena.ts`, `game/game.ts`,
-`gfx/renderer.ts` und `hud.ts`; dort nichts mehr anbauen, was auch daneben stehen kann (Klänge des Turms also in `klang/`).
-
+`gfx/renderer.ts` und `hud.ts`; dort nichts mehr anbauen, was auch daneben stehen kann.
 ### Umbauen
 
 Wer Code umzieht, ohne das Spiel zu ändern, hat zwei Netze:
 
-- **Rauchtest** (`npm run smoke`): 54 Fälle (zehn davon für den Turmsturm), die Partien als Zahlen, dazu Bilder. Weicht er nach einem
+- **Rauchtest** (`npm run smoke`): 39 Fälle, die Partien als Zahlen, dazu Bilder. Weicht er nach einem
   reinen Umbau ab, ist der Umbau falsch – die Grundlinie schreibt man nur nach einer gewollten Änderung
   am Spiel neu. Bilder vergleicht er nur auf dem Rechner, von dem die Grundlinie stammt („anderer Rechner“:
   dann zählen die Spielstände). Er nimmt auch Namen von Fällen (`npm run smoke -- sim-gruft bild-gruft`).
@@ -2121,7 +1456,7 @@ Wer Code umzieht, ohne das Spiel zu ändern, hat zwei Netze:
   einem alten Git-Stand und auf dem Arbeitsstand und vergleicht jede Messung: Spielstand, Zufallsfolge,
   Töne, jeden Zeichenaufruf und jedes Licht, was im Speicher landet und was die Touch-Ebene bekommt. Die
   Szenarien liegen in `scripts/szenarien/`: je Arena-Mechanik und je Gegner eines, dazu die Waffen, das
-  Zeichnen, die Menüs mit Tasten, Klicks und Berührungen (`menues`), jede Etage des Turms (`turm`), der Autopilot (`bot`) und die Schalter
+  Zeichnen, die Menüs mit Tasten, Klicks und Berührungen (`menues`), der Autopilot (`bot`) und die Schalter
   der Adresse (`pruefhilfen`). Aufbau und Schalter stehen im Kopf der Datei. Alle auf einmal (derweil nichts
   in `src/` und `scripts/` ändern, der Arbeitsstand wird live ausgeliefert):
 
@@ -2137,9 +1472,8 @@ Worüber man stolpert:
 1. **Reihenfolge des Zufalls.** Code verschieben ist harmlos, ihn in anderer Reihenfolge ausführen nicht:
    jeder `Math.random`-Aufruf mehr, weniger oder früher ändert die ganze Partie danach. Darum entstehen
    beim Start auch zwei Partien nacheinander (`App`).
-2. **Zufall beim Laden.** `mechanics/storm.ts`, `snow.ts` und `hell.ts` würfeln Regen, Flocken und Funken
-   schon beim Laden, in dieser Reihenfolge. `game.ts` importiert sie als letzte Mechaniken und vor KI,
-   Waffen und `draw/`; `main.ts` importiert `game.ts` vor allem aus `app/`, `dev/` und `hud.ts`. Das muss
+2. **Zufall beim Laden.** `mechanics/hell.ts` würfelt die Funken schon beim Laden. `game.ts` importiert es als letzte
+   Mechanik und vor KI, Waffen und `draw/`; `main.ts` importiert `game.ts` vor allem aus `app/`, `dev/` und `hud.ts`. Das muss
    so bleiben, und kein anderes Modul darf beim Laden würfeln.
 3. **Reihenfolge der Lichter.** Sie werden nach Wichtigkeit gesammelt, und das Limit schneidet hinten ab.
    Wer Lichter an anderer Stelle einsammelt, ändert Bilder.
@@ -2149,16 +1483,16 @@ Worüber man stolpert:
 5. **„gleich“ heißt nur, dass beide Stände dasselbe tun** – auch wenn das Szenario an seinem Zweck
    vorbeiläuft. Neue Szenarien einmal mit `--zeigen` ansehen und die Gegenprobe machen: einen Wert ändern
    oder zwei Schritte vertauschen, der Lauf muss ANDERS melden.
-6. **Umbenannte Felder** in den Szenarien vorn ergänzen, die alten stehen lassen (`'flood.phase|floodPhase'`),
+6. **Umbenannte Felder** in den Szenarien vorn ergänzen, die alten stehen lassen (`'shots.wailsShot|wailsShot'`),
    dann laufen sie gegen alte wie neue Stände. Gibt es einen Pfad in `watch` nicht, steht auf beiden Seiten
    `undefined`, und die Messung sagt nichts.
 7. **Alte Rümpfe gegen neue vergleichen** (aus git, mit den Umbenennungen, per Skript): das findet auch, was
-   kein Lauf erreicht. `tsc --noUnusedLocals` meldet vier bekannte Stellen (`audio.ts`, `art/labor.ts`,
-   `mechanics/hell.ts`, `ai/toad.ts`); mehr heißt, dass beim Umzug etwas übrig geblieben ist.
+   kein Lauf erreicht. `tsc --noUnusedLocals` meldet 18 bekannte, harmlose Stellen
+   (Importe und Zwischenwerte); mehr heißt, dass beim Umzug etwas übrig geblieben ist.
 
-Das Muster im Code: Was eigenen Stand hat, ist eine Klasse und bekommt den Besitzer übergeben (`new Flood(game)`,
+Das Muster im Code: Was eigenen Stand hat, ist eine Klasse und bekommt den Besitzer übergeben (`new Mist(game)`,
 `new ChoiceMenu(app)`), der Rest ist eine Funktion `f(app, …)` bzw. `f(g, …)`. Zugegriffen wird direkt auf die
-Instanz (`game.flood.level`, `app.settings.visor`), ohne Weiterleitungen.
+Instanz (`game.mist.fog`, `app.settings.visor`), ohne Weiterleitungen.
 
 ## Technik
 
@@ -2176,7 +1510,7 @@ Instanz (`game.flood.level`, `app.settings.visor`), ohne Weiterleitungen.
   dessen Rechteck die Kamera steht.
 - Sämtliche Grafiken (Monster, Waffen, Texturen, Schrift) entstehen beim Start
   aus Code (`src/art`), der Sound aus der WebAudio-API (`src/audio.ts`).
-- **Was man am eigenen Leib spürt** (`src/game/feel.ts`, nur in den Arenen: `Rules.feel`): Ein Treffer stößt den Kopf von
+- **Was man am eigenen Leib spürt** (`src/game/feel.ts`): Ein Treffer stößt den Kopf von
   der Seite weg, aus der er kam, und er federt in drei Zehntelsekunden zurück – bei 12 Schaden hebt oder neigt sich das Bild um
   5 bis 6 der 240 Zeilen, nie um mehr als 10 (`PITCH_MAX`). Waffen schlagen je nach Gewicht zurück, ein Rammstoß reißt nach
   vorn, nahe Explosionen drücken das Bild kurz nach außen und wirbeln Staub auf. Alle übrigen Erschütterungen setzen wie
@@ -2195,11 +1529,10 @@ Instanz (`game.flood.level`, `app.settings.visor`), ohne Weiterleitungen.
   - *Ihr Auftritt* (`src/hud/lettering.ts`) folgt allein aus der Zeit, die der Titel schon steht: Die Lettern schlagen eine nach der
     anderen ein, Funken oder Blut spritzen, ein Glanz läuft darüber, am Ende zerläuft das Wort Spalte für Spalte (`blood`) oder
     zerfällt in Streifen.
-- **Mündungslicht:** Im Turm werfen enge, helle Flure das Licht vor dem Lauf zurück (`Gun.lights()`), in den offenen, dunklen
-  Höfen verpuffte dasselbe Licht. Die Arenen haben darum ein eigenes (`src/game/weapons/flare.ts`): Es steht weiter vor dem
-  Lauf, reicht 11 bis 13 Schritt, und jede Waffe hat ihre Stärke, Dauer und Farbe (`FLARES`). Im Rausch glüht es durch,
+- **Mündungslicht** (`src/game/weapons/flare.ts`): Es steht ein Stück vor dem
+  Lauf und reicht 11 bis 13 Schritt; jede Gestalt des Relikts hat ihre Stärke, Dauer und Farbe. Im Rausch glüht es durch,
   statt zu flackern, und dicht vor einer Mauer wird es matter. Wo es ohnehin hell ist, dämpft es die Arena (`flare` in
-  `ArenaDef`: Frostwarte, Beinhaus).
+  `ArenaDef`: Beinhaus).
 - **Blut** (`src/game/gore/`) klebt dort, wo es hinfliegt. Aus jedem Treffer fliegen Tropfen in Schussrichtung, bei Explosionen
   nach allen Seiten; jeder fliegt seine Bahn und klatscht auf die Fläche, die er trifft – flach geflogen als Strich, steil als
   Klecks. An Wänden laufen Rinnsale stockend herunter und sammeln sich am Fuß, von niedrigen Decken tropft es nach, auf den
@@ -2212,7 +1545,7 @@ Instanz (`game.flood.level`, `app.settings.visor`), ohne Weiterleitungen.
     gut zwanzig Sekunden ist es dunkel angetrocknet, und so bleibt es. Nur feine Spritzer verblassen, und dickes Blut erst,
     wenn die Seiten knapp werden – das älteste zuerst.
   - *Jeder blutet auf seine Art* (`juice.ts`): Fleisch rot, der Speier grün, der Blähling rot mit Eiter, die Unke Laich, der
-    Alb violette Träume, das Klageweib Tränen, der Feuerteufel Glut, der Fürst im Labor Öl; Wiedergänger und Gerippe stauben nur
+    Alb violette Träume, das Klageweib Tränen, der Feuerteufel Glut; Wiedergänger und Gerippe stauben nur
     und verlieren Knochen. Wer nirgends steht, blutet rot.
   - *Nur fürs Auge*: Es würfelt mit eigenem Zufall und rechnet nur, wenn jemand zusieht – im Zeitraffer und beim Vorspulen gar
     nicht. Mit dem Regler auf „Aus“ zeichnet das Spiel Bildpunkt für Bildpunkt dasselbe wie vor diesem System.
@@ -2237,16 +1570,6 @@ Instanz (`game.flood.level`, `app.settings.visor`), ohne Weiterleitungen.
   Kopfes Versatz, Neigung und die Länge der Bewegungsspur macht. Das Spiel
   meldet nur, wo es gespritzt hat (`Game.spatter`) – dort lässt sich das
   Visier später ins Spielgeschehen einhängen.
-- Die Uzis sind ein kleines Klötzchenmodell (`src/art/uzi.ts`), das beim Start
-  mit der Perspektive der Spielwelt zu Sprites gerendert wird – deshalb zeigen
-  die Läufe aus den Bildecken wirklich auf das Fadenkreuz.
-- Die Sonderwaffen samt Händen sind kleine 3D-Modelle aus Quadern, Zylindern
-  und Kugeln (`src/art/arsenal.ts`), die ein winziger Raytracer
-  (`src/art/model.ts`) beim Start zu Pixel-Sprites rendert – gestuft
-  schattiert und mit Umriss, damit sie zum Rest passen. Was sich bewegt
-  (Vorderschaft, Kette, Trommel, Spulen, Rakete im Rohr), sind einfach mehrere
-  Bilder desselben Modells; aus der Seitenansicht entsteht das Bildchen fürs
-  HUD und für die Waffe am Boden.
 
 ```
 src/
@@ -2259,7 +1582,7 @@ src/
     menus/         die übrigen Zustände, je eine Datei: title.ts, paused.ts, choice.ts (Segenswahl),
                    settings.ts (Einstellungen), dead.ts – gezeichnet werden sie in hud.ts
     picture.ts     ein Bild zeichnen: Kamera, Welt, Helm, HUD (Werte dafür: ui.ts), Nachbearbeitung
-    ambience.ts    der Klang der Arena: Wasser, Sturm, Glut, Labor, Nebel
+    ambience.ts    der Klang der Arena: Wasser, Wind, Glut, Nebel
     settings.ts    Einstellungen: Regler und Schalter
     progress.ts    Bestwerte und freigeschaltete Arenen; lore.ts: welche Ersthinweise schon kamen; arrival.ts: die Ankunft
     store.ts       was der Browser sich merkt (localStorage)
@@ -2267,24 +1590,22 @@ src/
   dev/             Hilfen zum Testen: switches.ts (Schalter der Adresse, die an der Partie drehen),
                    sim.ts (?sim), zoo.ts (?zoo), art.ts (?debug=art)
   params.ts        die Schalter in der Adresse
-  hud.ts           HUD und Menüs zeichnen, soweit beide Spiele sie teilen
-  hud/             was sie unterscheidet: face.ts (die Schnittstelle), arena.ts und tower.ts (je Spiel Titel, Texte,
-                   Anzeigen, Radar); arsenal.ts (Waffen in der Hand, Feuerrate, Entladung, Sonderwaffe, Kern);
+  hud.ts           HUD und Menüs zeichnen
+  hud/             arena.ts (Titel, Texte, Anzeigen, Radar);
                    dash.ts (der Schub: Leiste mit den Ladungen, Zähler am Fadenkreuz, Tempolinien);
                    notes.ts (was das Spiel sagt: Bühne, Zuruf, Ticker, Karte), lettering.ts (der Auftritt eines Titels);
-                   relic.ts (das Relikt des Klosterhofs und seine Karten am Altar), schubarm.ts (der Arm beim Schub nach vorn), belt.ts (die Waffen des Turms), darunter pistol.ts, shotgun.ts und smg.ts (je eine), hand.ts (was alle gemeinsam
-                   haben: Feuer, Rauch, Hülsen), rounds.ts (Patronen und Vorrat); kit.ts (Farben, Kästen, Zeilen, Schriftzug)
+                   relic.ts (das Relikt, seine Anzeige und seine Karten am Altar), hand.ts (Wiegen, Licht und Feuer der Waffe),
+                   schubarm.ts (der Arm beim Schub nach vorn), frame.ts (was ein Bild ausmacht); kit.ts (Farben, Kästen, Zeilen, Schriftzug)
   input.ts         Tastatur, Maus, Touch, Gamepad
   touchpad.ts      Touch-Steuerung für Mobilgeräte (Stick, Zielfläche, Knöpfe)
   audio.ts         Effekte + adaptive Musik
-  klang/           Klänge, die eine eigene Datei haben: pistole.ts, flinte.ts, mp.ts, munition.ts, ghul.ts, koloss.ts,
+  klang/           Klänge, die eine eigene Datei haben: relikt.ts (Schuss, Laden, Wechsel), ghul.ts, koloss.ts,
                    rippenmaul.ts, speier.ts, blaehling.ts, irrlicht.ts, haescher.ts, wicht.ts, feuerteufel.ts, blutschwinge.ts,
                    wiedergaenger.ts, schinder.ts, gloeckner.ts, klageweib.ts, basilisk.ts, alb.ts, schemen.ts (samt Spieluhr), unke.ts, fuerst.ts,
                    marodeur.ts (Pfanne, Muskete, jeder Handgriff beim Laden, die Flasche), flaschenteufel.ts, gerippe.ts,
                    schub.ts (Rammstoß, Einschlag, wieder geladen), gnade.ts (einer taumelt, einen zerreißt es), herz.ts (der eigene Herzschlag),
-                   blut.ts (reißen, klatschen, tropfen), kern.ts (was der Kern zum Schuss dazugibt)
-  art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu die Modelle
-                   der Uzis und der Sonderwaffen und Rahmen und Glas des Helm-Visiers;
+                   blut.ts (reißen, klatschen, tropfen)
+  art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu Rahmen und Glas des Helm-Visiers;
                    kloster.ts: Bauteile und Gerät des Klosterhofs (Fenster, Türme, Glocken, Banner, Brunnen)
                    krypta.ts: ... und der Glutkrypta (Feuerschalen, Maßwerk)
                    portal.ts: die Ansichten des goldenen Tors
@@ -2293,12 +1614,8 @@ src/
                    relief.ts: der Bildhauer dazu – Figuren aus Kugeln, Walzen und Quadern, beleuchtet wie Stein
                    gore.ts: was beim Treffer fliegt (Schwall in zwei Größen, Brocken, Knochen);
                    lettering.ts: die Lettern der Bühne
-                   turm.ts: die Sprites des Turmsturms (Kugeln, Schiebetür, Requisiten)
-                   verwaltung.ts: ... die des Achtzigerjahre-Büros (Türen, Bäume, Terminals)
-                   forum.ts: ... und die des Forums (Waschräume, Küche, Aufenthaltsraum, Bühne)
-                   erdgeschoss.ts: ... und die der Großen Halle (Art déco, Leuchtschriften, Pflanzen, Straße)
                    puppe.ts: Gliederpuppen, aus denen Pixelbilder werden; figur.ts: ihr Skelett, die Haltungen und
-                   Bewegungen; schlaeger.ts, schuetze.ts, soeldner.ts, gardist.ts, brecher.ts: Kleidung, Waffe und Posen der Bande;
+                   Bewegungen;
                    ghul.ts, koloss.ts, speier.ts, blaehling.ts, irrlicht.ts, haescher.ts (vier Beine, eigenes Skelett), wicht.ts,
                    feuerteufel.ts (samt Feuerball), blutschwinge.ts (Flughaut, eigenes Skelett), wiedergaenger.ts (zerfällt in Stücke),
                    schinder.ts (samt Haken und Balg), gloeckner.ts (samt Glocke, Dach und Krähe),
@@ -2306,75 +1623,58 @@ src/
                    alb.ts (samt Sternenmantel, Wecker und Mütze), schemen.ts (drei Masken, jede Bewegung dreimal), unke.ts (eigenes Skelett: eine Hocke mit Händen; samt Galle und Brut),
                    marodeur.ts (zwei Röcke; Muskete, Gabel, Ladestock, Flasche), flaschenteufel.ts (drei Kopfbedeckungen),
                    gerippe.ts (offener Brustkorb aus einzelnen Rippen, Schädel mit Gebiss, Maschinengewehr mit Gurt; zerfällt in Stücke),
-                   fuerst.ts (die neun Fürsten: ein Leib, neun Gestalten, jede Bewegung neunmal; samt Flüchen), tuch.ts (Tücher, die der Leib ausbeult: Klageweib, Alb und Schemen),
-                   rippenmaul.ts (samt Schlacke): ... und die aus den Arenen;
+                   fuerst.ts (die fünf Fürsten: ein Leib, fünf Gestalten, jede Bewegung fünfmal; samt Flüchen), tuch.ts (Tücher, die der Leib ausbeult: Klageweib, Alb und Schemen),
+                   rippenmaul.ts (samt Schlacke);
                    vorlage.ts: die Vorlage für neue Figuren (nicht im Spiel)
     deko/          die Kulisse in der Feinheit der Gegner: was einen Körper hat, wächst oder verwest – für alle Karten
-                   (kloster.ts, krypta.ts, beinhaus.ts, hoelle.ts, klamm.ts, frost.ts, turm.ts); index.ts sucht der
+                   (kloster.ts, krypta.ts, beinhaus.ts, hoelle.ts, klamm.ts); index.ts sucht der
                    geladenen Karte ihre Bilder heraus; gebein.ts (Schädel, Rippen, Gerippe), gewaechs.ts (Bäume, Wedel, Laub),
                    hoelle-orte.ts (was in der Hölle Ort für Ort steht), feuer.ts (Fackeln der feinen Karten, Feuer- und Seelenflammen),
                    kerzen.ts (Opferkerzen, Leuchter, Totenlichter, das Lebenslicht), licht.ts (Wachs und Flamme), werkzeug.ts (der Bildhauer: Puppe mit Rissen, Moos und Ruß)
-    waffen/        was der Spieler im Turm in Händen hält: bank.ts (Zeichner), fleisch.ts und hand.ts (Hände), waffe.ts
-                   (Bewegungen), feuer.ts (Mündungsfeuer, Rauch, Hülse), adler.ts und adler-ablauf.ts (die Pistole),
-                   adler-doppel.ts und wespe-doppel.ts (mit einer in jeder Hand; was sie teilen: doppel.ts), munition.ts (was man aufhebt);
-                   und im Klosterhof: relikt.ts (das Relikt, in Lagen), relikt-teile.ts, relikt-koepfe.ts, relikt-erweckt.ts (Stufe IV), relikt-vorrat.ts;
+    waffen/        was der Spieler in Händen hält: bank.ts (Zeichner), fleisch.ts und faust.ts (Hände), feuer.ts (Mündungsfeuer);
+                   relikt.ts (das Relikt, in Lagen), relikt-teile.ts, relikt-koepfe.ts, relikt-erweckt.ts (Stufe IV), relikt-vorrat.ts;
                    schubarm.ts (der Arm, mit dem man rammt)
-    tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (abtei.ts: der Klosterhof; krypta.ts und koenige.ts: die Glutkrypta; beinhaus.ts und ossuar.ts: das Beinhaus; turm.ts, verwaltung.ts, forum.ts, erdgeschoss.ts: der Büroturm),
+    tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (abtei.ts: der Klosterhof; krypta.ts und koenige.ts: die Glutkrypta; beinhaus.ts und ossuar.ts: das Beinhaus; stadt.ts: Pflaster, Wasser und Mauerwerk der Klamm),
                    Geteiltes in common.ts, die Kachelnummern in ids.ts; fein/: Gesichter, Gebein und Kerzen in den Wänden, doppelt so fein
   gfx/             Renderer, Shader, Atlas; stains.ts (bringt, was an den Flächen klebt, zur Grafikkarte), glut.ts (malt Glut und Glutfälle)
   game/
     arena.ts       Aufbau einer Arena aus ihrer Karte: Höhen und Treppen, Kollision,
-                   Wegfindung, Fallgitter und Eissiegel, Türen, freier Himmel,
-                   Blitzableiter, blankes Eis, Finsternis und Nebel, Kulisse
-                   (Requisiten, Lichterketten, Leuchtfeuer)
+                   Wegfindung, Fallgitter, Türen, freier Himmel,
+                   Finsternis und Nebel, Kulisse (Requisiten, Lichterketten)
     bake.ts        festes Licht: einmal beim Laden mit Schatten in ein 3D-Raster gerechnet
     arena-def.ts   wie eine Arena beschrieben wird (ArenaDef und ihre Teile)
     formen.ts      Blöcke, die keine Würfel sind (Felsbrocken, Knochenhaufen, Feuerschalen, Obelisken, Basalt), und die Hände des Titanen
     arenas/        die Karten: je Arena eine Datei, ARENAS in index.ts,
                    Lichtfarben und Fackeln in common.ts
-    tower/         Turmsturm: die Etagen (etage0.ts bis etage4.ts; FLOORS in index.ts), der Baukasten
-                   für Grundrisse (kit.ts; für die Große Halle halle.ts und zeichen.ts) und was die Etagen teilen (common.ts)
     data/          Tabellen: Monster, Fürsten, Male, Rotten (enemies.ts),
-                   Rausch-Stufen, Sonderwaffen, Kerne (arms.ts), Segen und
+                   Rausch-Stufen, Kerne (arms.ts), Segen und
                    Mutatoren (perks.ts), Pakte (pacts.ts), Wellen (waves.ts), Hinweise zum Zusammenspiel der Brut (lessons.ts)
     entities.ts    Datenformen von Monstern, Geschossen, Pickups und Effekten
     difficulty.ts  Schwierigkeitsgrade: je Stufe eine Zeile Zahlen
     dash.ts        der Schub: Ladungen, wen er rammt und wie der fliegt, und seine Segen (Game hält ihn als game.dash)
     mercy.ts       der Gnadenstoß: wer taumelt, wie lange, wohin es den Schub zieht und was es dafür gibt (game.mercy)
-    game.ts        Spieler (Segen, Lebenslichter), Rausch und geladener Kern, Schaden und
+    game.ts        Spieler (Segen, Lebenslichter), Rausch und Kern, Schaden und
                    Tod der Monster, Explosionen; ruft Regeln, Waffen, Mechaniken und KI und führt in draw()
                    durch das Bild
-    rules/         die Regeln der beiden Spiele (Game hält sie als game.rules): rules.ts (was der Kern sie fragt, und
-                   die Vorgaben), arena.ts (Wellen, Vorzeichen, Ruf und Rufserie, Lohn), tower.ts (Wellen einer Etage,
-                   Besetzung, Depot), loot.ts (was Gegner fallen lassen), souls.ts (Seelenschale)
+    rules/         die Regeln (Game hält sie als game.rules): rules.ts (Wellen, Vorzeichen, Ruf und Rufserie, Lohn),
+                   loot.ts (was Gegner fallen lassen), souls.ts (Seelenschale)
     common.ts      Werte, die Game, Waffen, Mechaniken und KI teilen (Farben, Zustände der Monster)
-    weapons/       die Waffen, je eine Klasse mit Zustand, Konstanten und Verhalten (Game hält sie
-                   als game.gun, game.arms …): gun.ts (MG und Uzis: Abzug, Schuss, Auto-Feuer),
-                   arms.ts (Sonderwaffen: Auslegen, Aufnehmen, Flinte, Kettensäge), missiles.ts
-                   (Granaten, Plasmabolzen, Raketen), discharge.ts (Entladung und Schockwelle);
-                   im Klosterhof relic.ts (das Relikt: Stufen, Kerne, Magazin, Schuss), lead.ts (sein MG: Leuchtspuren, Hülsen), dazu auf Stufe IV orbs.ts und bonds.ts (Kugelblitz, stehende Blitze), rams.ts (Widder), serpents.ts (Schlangen), pyres.ts (Feuer am Boden);
-                   im Turm arsenal.ts (alles zusammen), shot.ts (ein Schuss: Kern und Kernkraft, die alle seine Kugeln teilen), pistol.ts, shotgun.ts und smg.ts (je eine Waffe), piece.ts (eine in einer Hand, wenn es zwei gibt), belt.ts (welche in der Hand liegt, Wechsel), blow.ts
-                   (Zuschlagen), ammo.ts (Vorrat, was Gegner fallen lassen, was am Boden liegt) und casings.ts (leere
-                   Hülsen und Magazine, in der Luft und am Boden)
-                   flare.ts (das Mündungslicht der Arenen)
-                   Was die Kerne anrichten: cores.ts (Kettenblitz, Eissplitter, Zünder),
-                   wisps.ts (Geister), blades.ts (Sägeblätter), vortex.ts (Schlünde)
+    weapons/       die Waffe, je Sache eine Klasse mit Zustand, Konstanten und Verhalten: relic.ts (das Relikt: Stufen, Kerne,
+                   Magazin, Schuss; game.rules.relic), gun.ts (Strahl, Auto-Feuer; game.gun), lead.ts (der Kern Blei: Leuchtspuren,
+                   Hülsen), bolts.ts (Bolzen), blades.ts (Sägeblätter), cores.ts (Kettenblitz, Zünder), discharge.ts (Entladung und
+                   Schockwelle); auf Stufe IV orbs.ts und bonds.ts (Kugelblitz, stehende Blitze), rams.ts (Widder),
+                   serpents.ts (Schlangen), pyres.ts (Feuer am Boden); casings.ts (leere Hülsen, in der Luft und am Boden),
+                   flare.ts (das Mündungslicht)
     mechanics/     die Arena-Mechaniken, je eine Klasse mit Zustand, Konstanten, Update,
-                   Lichtern und Zeichnen (Game hält sie als game.flood, game.storm …):
-                   flood.ts (Flut und Gischt), gates.ts (Fallgitter), seals.ts (Eissiegel),
-                   storm.ts (Unwetter: Regen, Blitze, Gewitterfront), snow.ts (Eis und Schnee:
-                   Schneeböen, Whiteout, Eiszapfen), hell.ts (Funkenflug und Funkensturm,
-                   Glutbrocken, Brandherde, Glut auf der Haut), lab.ts (Tech-Labor:
-                   Laserschranken, Versuchstanks, Abriegelung, Schneidstrahl), torch.ts,
-                   doors.ts, mist.ts (Taschenlampe in allen Spielen; Nebelklamm: Steintüren, Nebel und Nebelflut),
-                   scene.ts (Kulisse: Requisiten, Pinguine, die Gestalt unter dem Eis, Fußspuren),
+                   Lichtern und Zeichnen (Game hält sie als game.hell, game.mist …):
+                   gates.ts (Fallgitter), hell.ts (Funkenflug und Funkensturm,
+                   Glutbrocken, Brandherde, Glut auf der Haut), water.ts (Wasser), torch.ts (Taschenlampe),
+                   doors.ts, mist.ts (Nebelklamm: Steintüren, Nebel und Nebelflut),
+                   scene.ts (Kulisse: Requisiten),
                    portal.ts (das Tor am Altar, wenn eine Arena bezwungen ist: Ablauf, Bogen, Stufen – das Wurmloch
                    malt `GATE_FS` in gfx/shaders.ts),
                    yard.ts (Klosterhof: Raben; Ringe im Wasser), newts.ts (Glutkrypta und Hölle: Glutechsen), glut.ts (was auf der Glut lebt),
-                   gaffer.ts (Beinhaus: Schädel, die sich umdrehen), orgel.ts (Beinhaus: Organist und Rose),
-                   tower.ts (Turmsturm: Posten, Alarm, Schlösser, Lichtschalter, Stromausfall, Treppenhäuser, Aufzug und Fahrt),
-                   foyer.ts (Große Halle: Drehtüren, gläserne Aufzüge, Planetenuhr, Lichtbrunnen, Lauflichter,
-                   Suchscheinwerfer), rain.ts (Regen über freiem Himmel)
+                   gaffer.ts (Beinhaus: Schädel, die sich umdrehen), orgel.ts (Beinhaus: Organist und Rose)
     ai/            die Gegner-KI, je Art eine Klasse mit Zustand, Konstanten und Verhalten
                    (Game hält sie als game.alb, game.lord …): foot.ts (Fußvolk: Ghul, Koloss,
                    Wiedergänger, Wicht, Irrlicht, Speier, Blähling), leaper.ts (Häscher), marauder.ts (Marodeur und Flaschenteufel),
@@ -2382,7 +1682,7 @@ src/
                    wraith.ts (Schemen), toad.ts (Unke, ihre Galle und deren Pfützen), ringer.ts
                    (Glöckner), thief.ts (Langfinger), alb.ts, basilisk.ts, banshee.ts (Klageweib),
                    flayer.ts (Schinder und Haken), pyro.ts (Feuerteufel), bat.ts (Blutschwingen), maw.ts (Rippenmaul),
-                   lord.ts (Fürst des Blutmonds), gang.ts (die Bande im Turm: Posten, Schütze, Söldner, Gardist, Brecher)
+                   lord.ts (Fürst des Blutmonds), gang.ts (die gezeichneten Figuren und ihre Toten)
                    Was alle betrifft: brood.ts (die Schleife über die Brut: Erscheinen, Fühlung,
                    Tempo, Gedränge), shots.ts (Geschosse der Brut), squads.ts (Rotten),
                    rifts.ts (Brutpforten), director.ts (Regie: führt durch eine Welle, Nachschub)
@@ -2390,7 +1690,7 @@ src/
                    Haltung, Schein, Mal, Schatten), loot.ts (Beute und Lichtsäulen), lamps.ts (Fackeln,
                    Laternen, Kristalle), effects.ts (flache Flecken, Leuchtspuren, Kettenblitze, Ringe,
                    Feuerbälle), theme.ts (Farbstimmung samt Blutmond und Finsternis),
-                   bande.ts (gezeichnete Figuren – die Bande im Turm, Ghul, Koloss, Speier, Blähling, Irrlicht, Häscher, Wicht,
+                   bande.ts (gezeichnete Figuren – Ghul, Koloss, Speier, Blähling, Irrlicht, Häscher, Wicht,
                    Feuerteufel und Rippenmaul: welches Bild einer zeigt, Schritt, Streife, die Toten, der Feuerball im Flug),
                    marodeur.ts (dasselbe für den Marodeur und seine Flaschenteufel), gerippe.ts (... und für das Gerippe, samt seinen Augen)
     gore/          Blut: gore.ts (Tropfen, Rinnsale, Fontänen, Brocken, Lachen, Fußspuren), skin.ts (was wo klebt und wie es
@@ -2409,14 +1709,11 @@ Farbstimmung (Nebel, Himmel, Glutschein) und Lichter. `unlockWave` legt
 fest, welche Welle man in der Arena davor schaffen muss. Eigene Zellentypen
 (`cells`) dürfen die Karte umdeuten – so kommt die Krypta zu Glut (`lava`),
 Brücken, Gewölbedecke und Sarkophagen, das Beinhaus zu seinen Durchgängen
-(`gate`), die Stufenstadt zu Treppen (`stair`), Wasser (`water`) und
-finsteren Gassen (`shade`), die Sturmfeste zu ihren Blitzableitern (`rod`),
-die Frostwarte zu blankem Eis (`ice`) und Eissiegeln (`seal`) und die
-Nebelklamm zu Steintüren (`door`), Finsternis (`dark`) und Nebel (`mist`).
-Texturen dürfen je Zelle gewählt werden – bei Wänden auch je Blickrichtung
-(so hat der Turm seine Tür nur auf einer Seite). Mit `stacked` bekommen hohe
-Blöcke auch zu einem niedrigeren Nachbarblock hin eine Wandfläche (Fahrerhaus
-hinter der Pritsche), mit `readable` wird keine Wandtextur gespiegelt, damit
+(`gate`), die Klamm zu Treppen (`stair`), Wasser (`water`),
+Steintüren (`door`), Finsternis (`dark`) und Nebel (`mist`).
+Texturen dürfen je Zelle gewählt werden – bei Wänden auch je Blickrichtung.
+Mit `stacked` bekommen hohe Blöcke auch zu einem niedrigeren Nachbarblock hin
+eine Wandfläche, mit `readable` wird keine Wandtextur gespiegelt, damit
 Kennungen lesbar bleiben.
 
 Kulisse steht ebenfalls in der Arena: `props` sind Requisiten – Sprites, die
@@ -2424,13 +1721,10 @@ sich zur Kamera drehen, fest an einer Wand hängen (`face`, auf Wunsch mit
 eigener Rückseite), von der Decke hängen (`hang`) oder flach am Boden liegen
 (`flat`); sie können flattern (`frames`, `wind`), leuchten (`glow`), dampfen
 oder tropfen (`emit`) und Geräusche machen (`sound`). `strings` sind Lichterketten zwischen
-zwei Punkten, `beacon` ein kreisendes Leuchtfeuer, `critters` Getier ohne
-Anteil am Kampf, `ravens` Plätze, auf denen Raben hocken, `wet` sagt, wo man Ringe im Wasser zieht, `deep` die Runde dessen, was unter dem Eis schwimmt. Lichter
+zwei Punkten, `ravens` Plätze, auf denen Raben hocken, `wet` sagt, wo man Ringe im Wasser zieht. Lichter
 kennen neben dem Flackern drei Betriebsarten (`mode`): `blink` (Warnlicht),
 `broken` (Wackelkontakt) und `steady`; mit `far` brennen sie auch jenseits von
-`lightReach` (nur für Wahrzeichen). Gerät und Bauteile der Frostwarte stehen in
-`src/art/frost.ts`, die der Hölle in `src/art/hell.ts`, die des Tech-Labors in
-`src/art/labor.ts`.
+`lightReach` (nur für Wahrzeichen). Gerät und Bauteile der Hölle stehen in `src/art/hell.ts`, die der Klamm in `src/art/klamm.ts`.
 
 Alles, was einen Körper hat, wächst oder verwest (Standbilder, Gerippe, Schädel,
 Bäume, Farne, Getier), steht in `src/art/deko` und hat dieselbe Feinheit wie die
@@ -2505,11 +1799,11 @@ Zahlen. `Pact` (`src/game/ai/pact.ts`) bietet an, schließt ab und zahlt aus; wa
 **Alle Werte der Wellen stehen in `src/game/data/waves.ts`**: Umfang und Tempo der ersten acht (`OPENING`) und das
 Wachstum danach (`LATE`), die Verläufe (`SHAPES`), die Höchstzahl (`HEADS_MAX`, `HEAD_OF`), der Zuschlag
 nach Größe der Arena (`WIDE`), der Nachschub für schnelle Spieler (`EAGER`), die Druckgrenze (`PRESS`), Pausen (`REST_TIME`, `REST_TIME_LORD`), Ruf am Altar (`CALL_*`) und Rufserie (`STREAK_*`), der Fürst und sein Gefolge
-(`LORD_*`, `ESCORT`), sein Zorn (`WRATH_PER_LORD`), Belohnung, Sonderwaffen, Rotten, die Freischaltung (`UNLOCK_WAVE`) und das Ende (`WAVES`, `WON_SCORE`; eine einzelne
+(`LORD_*`, `ESCORT`), sein Zorn (`WRATH_PER_LORD`), Belohnung, Rotten, die Freischaltung (`UNLOCK_WAVE`) und das Ende (`WAVES`, `WON_SCORE`; eine einzelne
 Arena weicht mit `ArenaDef.waves` davon ab – ein Vielfaches von vier, damit ein Fürst das Finale macht).
 
 Den Ablauf führt die Regie (`Director` in `src/game/ai/director.ts`) in drei Phasen: `herald`, `fight`, `rest`. Was in einer
-Welle steckt, wer nachrückt und was in der Pause geschieht, sagen ihr die Regeln (`src/game/rules/arena.ts`: `nextWave()`, `pick()`, `cleared()`, `rest()`).
+Welle steckt, wer nachrückt und was in der Pause geschieht, sagen ihr die Regeln (`src/game/rules/rules.ts`: `nextWave()`, `pick()`, `cleared()`, `rest()`).
 `supply()` füttert die Arena: der Zufluss (`rate` der Welle mal `pace` des Schubs, mehr bei leerer Arena: `EAGER`)
 füllt einen kleinen Vorrat (`STOCK`); ausgegeben wird er nur, solange das Kontingent (`left`) reicht, Platz ist, der Druck unter der Grenze
 liegt (`PRESS`: die Kosten aller Monster mit Fühlung im Umkreis `PRESS_R`), nicht zu viel insgesamt unterwegs ist
@@ -2523,7 +1817,7 @@ Sicht und abseits seiner Laufrichtung. Sie bilden einen Fächer (`FAN`: Mindest-
 und Höchstwinkel zwischen zwei Pforten), anfangs eher vor ihm (`AHEAD`) und fern
 (`FAR` bis Welle `FAR_WAVES`), der sich je Welle weitet. `entry()` nimmt reihum die, die am
 längsten geruht hat (`Rift.used`); große Rudel teilt `Director.supply()` auf zwei auf
-(`PACK_SPLIT`, nur wo `Rules.splitPacks` gilt – im Turm nicht). Ist der Spieler
+(`PACK_SPLIT`). Ist der Spieler
 zu Fuß nicht zu erreichen, zählt ersatzweise der Weg durch die Luft bzw. durchs
 Gitter (`Rift.loose`). Die Fühlung jedes
 Monsters steht in `Enemy.track` (Sekunden ohne Sicht und Witterung; negativ,
@@ -2603,9 +1897,8 @@ kürzer durch (260 s statt 273 s): nicht die Bisse machten es schwerer, sondern
 die fehlende Beute. Mit ihr hält er im Klosterhof etwa so lange durch wie
 zuvor: als Märtyrer 274 s gegen 273 s, als Templer 549 s gegen 557 s (je 960
 Läufe, beides innerhalb der Streuung), als Pilger 1572 s gegen 1523 s (je
-1120 Läufe, +3 % – am Rand der Streuung). Zwei Arenen macht der Schwarm
-messbar härter (Templer, je 480 Läufe): die Hölle (391 s gegen 425 s) und die
-Frostwarte (452 s gegen 481 s) – beides Arenen, in denen schon die Umgebung
+1120 Läufe, +3 % – am Rand der Streuung). Messbar härter macht der Schwarm
+die Hölle (Templer, je 480 Läufe: 391 s gegen 425 s), in der schon die Umgebung
 viel austeilt. Seine Bisse, knapp 3 Leben je Minute, kommen dort zum übrigen
 Schaden hinzu. In der Krypta (454 s gegen 460 s) und den anderen Arenen
 bleibt der Unterschied innerhalb der Streuung. Von rund 33 Stößen je
@@ -2615,15 +1908,14 @@ Sturz ab; ohne den Sprung trifft etwa jeder sechste. Ihre Klänge stehen in
 `src/klang/blutschwinge.ts` (schlucken, aufschlagen, platzen).
 
 Der Marodeur macht das Spiel weder schwerer noch leichter als der Gegner, dessen Platz er einnahm: je Stand 624 Partien in
-Gruft, Krypta, Beinhaus, Sturmfeste und Hölle, mit dem schwachen und dem starken Schützen von `npm run balance`, und nach dem
+Gruft, Krypta, Beinhaus, Hölle und einer früheren Arena, mit dem schwachen und dem starken Schützen von `npm run balance`, und nach dem
 Umbau der ersten drei Arenen dort noch einmal je 648 mit dem schwachen. Bei der längsten Messreihe jeder Arena lag der Unterschied
 innerhalb der Streuung; kürzere (48 bis 72 Partien) schlugen mal nach oben, mal nach unten aus. Der Bot hört allerdings das
 Zischen nicht: Er stößt sich erst zur Seite, wenn die Kugel schon fliegt. Die Werte stehen in `ENEMIES` (`src/game/data/enemies.ts`), die Kugel, das Laden und das Pulver oben in `src/game/ai/marauder.ts`.
 
-Das Gerippe kommt zusätzlich und macht das Spiel trotzdem nicht messbar schwerer. Über alle neun Arenen schaffte der schwache
+Das Gerippe kommt zusätzlich und macht das Spiel trotzdem nicht messbar schwerer. Über die damals neun Arenen schaffte der schwache
 Schütze 7,8 Wellen ohne und 7,7 mit ihm (je 432 Partien), der starke 11,0 und 10,7 (je 288). Der Anteil der Partien, die vor
-dem Ende der achten Welle endeten, stieg von 53 auf 55 % (±3) und von 8 auf 11 % (±2), beides innerhalb der Streuung. Klamm und
-Frostwarte, die dabei am weitesten auseinanderlagen, unterschieden sich in einer zweiten Messung gar nicht mehr (je 72 Partien).
+dem Ende der achten Welle endeten, stieg von 53 auf 55 % (±3) und von 8 auf 11 % (±2), beides innerhalb der Streuung.
 Auch hier hört der Bot nicht, wenn es durchspannt. Die Werte stehen in `ENEMIES`, Feuerstoß und Rolle oben in `src/game/ai/rattler.ts`.
 
 Ein Schwierigkeitsgrad ist eine Zeile in `DIFFICULTIES`
@@ -2637,7 +1929,7 @@ die Schlüssel aus der Zeit vor den Stufen.
 Dazu kommt die Grundschwierigkeit der Arena, eine Zahl je Arena in `ARENA_GRADE` (dieselbe Datei; `GRADE` sagt, was ein
 Punkt ausmacht). `inArena()` verrechnet sie beim Start der Partie mit der Stufe, danach kennt das Spiel nur noch
 `g.diff`. Die Zahlen sind nach Bot-Messungen gesetzt und steigen nicht der Reihe nach, weil die Arenen verschieden viel
-Auslauf bieten. `&grund=N` probiert eine andere aus, auch mit `npm run balance -- labor --mit='grund=4'`.
+Auslauf bieten. `&grund=N` probiert eine andere aus, auch mit `npm run balance -- klamm --mit='grund=4'`.
 
 Glut ist Teil des Gitters: Läufer bekommen ein eigenes Wegfeld, das sie nie
 betritt (`flowWalk`), Flieger nehmen das direkte (`flow`). Den Glutschein
@@ -2653,32 +1945,13 @@ gerichtete Wegmaske (`walkMask`): Läufer kommen hinunter überall, hinauf nur
 über Treppen, und ihr Wegfeld (`flowWalk`) weiß das. Schüsse und Blicke
 prüfen das Gelände in drei Dimensionen (`sight`, `rayLevel`), Körper stehen
 auf dem höchsten Boden unter sich (`groundBox`). Arenen ohne Höhenkarte
-bleiben eben und rechnen wie zuvor. Spiegelgleiche Karten wie die Stufenstadt
-schreibt man nur zur Hälfte (`mirror`).
+bleiben eben und rechnen wie zuvor.
 
 Wasser ist wie Glut ein abgesenkter Boden, nur harmlos: es bremst, schimmert
 über dieselbe Lichtkarte und fließt im Shader texelweise. `shade` regelt je
 Zelle das Himmelslicht – 1 unter freiem Himmel, 0 unter Dächern, darunter für
 Gassen, in die kaum Mondlicht fällt; die Übergänge weicht die Arena selbst
-auf, und Sprites bekommen denselben Wert auf der CPU. Die Flut ist eine
-zweite Bodenfläche, die in Arenen des Flutfürsten unsichtbar auf jedem tiefen
-Boden liegt: der Vertex-Shader hebt sie auf den Pegel (`uFlood`), der
-Fragment-Shader lässt sie am Saum gerastert auslaufen.
-
-Das Unwetter schaltet eine Arena mit `storm: true` ein. Wo es regnet und
-einschlägt, muss niemand eintragen: die Arena merkt sich jede begehbare Zelle
-ohne Decke (`Arena.sky`) – dort fällt Regen, nur dort kündigt `Storm.call()`
-einen Blitz an, und nur wer dort steht, wird getroffen. Zellen mit `rod` sind
-Blitzableiter (`Arena.rods`), zusammenhängendes Wasser findet `Arena.pool()`.
-Der Regen ist ein Kasten aus Fäden, der mit der Kamera wandert, aber an der
-Welt hängt; über überdachten Zellen fällt keiner. Den Schein eines Einschlags
-gibt `Game.theme()` als Mondlicht weiter – das lässt der Level-Shader ohnehin
-nur auf Flächen unter freiem Himmel, Dächer werfen also von selbst Schatten.
-Der Himmel bekommt mit `Theme.storm` eine Wolkendecke (gerastertes Rauschen
-auf einer Ebene über der Kamera, vom Wind getrieben), Wetterleuchten aus einer
-Richtung und – wo die Karte an eine Klippe grenzt – statt des Gebirgskamms die
-See. Die Farben dafür stehen in den Feldern des Nordlichts.
-
+auf, und Sprites bekommen denselben Wert auf der CPU.
 Fallgitter brauchen keine eigene Karte: Zellen mit `gate` sind Durchgänge,
 benachbarte bilden ein Gitter, und die Arena findet selbst heraus, welche
 Räume es verbindet. `Arena.planGates()` zieht für jeden Wechsel einen
@@ -2689,62 +1962,25 @@ Blicke gehen durch); `hard` kennt nur die Mauern, und danach richten sich die
 Irrlichter (`flowSlip`). Gezeichnet werden die Gitter nicht im Level-Mesh,
 sondern jedes Bild neu als senkrechte Sprite-Flächen (`SpriteBatch.wallQuad`).
 
-Eissiegel sind dieselben Durchgänge, nur mit einer Nummer (`seal: 3` an der
-Zelle): alle Tore mit derselben Nummer gehören zu einem Siegel und bersten
-gemeinsam. Die Reihenfolge, die Namen und die nötigen Abschüsse stehen in
-`ArenaDef.seals`; `Seals.charge()` zählt mit, `Seals.burst()` öffnet. Anders
-als ein Fallgitter ist ein Siegel massiv – es steht auch in `shot` und `hard`.
-Solange Siegel zu sind, flutet die Arena vom Startpunkt aus, was erreichbar
-ist (`Arena.reachable`), und nur dort erscheint Brut; mit jedem Siegel wird
-neu geflutet. Gezeichnet wird der Pfropf wie ein Gitter als Sprite-Fläche, in
-drei Stadien vom glatten bis zum gesprungenen Eis.
-
-Schnee schaltet eine Arena mit `snow: true` ein und nutzt dieselbe Himmelskarte
-wie der Regen: ein Kasten aus Flocken, der mit der Kamera wandert, an der Welt
-hängt und mit dem Wind driftet; je stärker der Wind, desto mehr werden aus den
-Punkten Striche. Schneebö und Whiteout sind ein einziger Wert (`Snow.white`),
-den `Game.theme()` in Nebel und Himmel mischt. Blankes Eis ist nur ein
-Zellenmerkmal (`ice`): auf solchen Zellen bekommen Spieler und Läufer weniger
-Haftung und der Rückstoß klingt langsamer ab – mehr steckt nicht dahinter.
-`Theme.sky.peaks` tauscht den gotischen Kamm am Horizont gegen ein
-verschneites Gebirge, und `lightReach` lässt in sehr großen Arenen ferne
-Lichter früher ausblenden, damit die 64 Lichter für die Umgebung reichen.
-
-Der Funkenflug der Hölle (`embers: true`) nutzt wieder dieselbe Himmelskarte:
+Der Funkenflug der Hölle (`embers: true`) braucht keine eigene Karte: Die Arena merkt sich jede begehbare
+Zelle ohne Decke (`Arena.sky`). Zu sehen ist
 ein Kasten aus Funken um die Kamera, die bei ruhigem Himmel träge aufsteigen
 und im Sturm als Striche mit dem Wind herabjagen. Der Funkensturm ist ein
 einziger Wert (`Hell.fury`), den `Game.theme()` in Nebel, Grundlicht und
 Himmel mischt; `Theme.sky.hell` schaltet den Höllenhimmel ein (schwarze Sonne
 mit Flammenkranz, Aschewolken, Vulkane am Horizont, Funken) und lässt ihn über
 1 hinaus wüten (Ausbrüche, Lavabomben). Glutbrocken (`Hell.call()`)
-fallen wie die Blitze nur auf Zellen unter freiem Himmel und treffen nur, wer
+fallen nur auf Zellen unter freiem Himmel und treffen nur, wer
 dort steht; die Glut auf der Haut ist `Hell.sear`. Anders als in der Krypta
 liegt die Lava hier auf mehreren Höhenstufen – ihre Oberfläche kennt
 `Arena.surfaceAt()`. Mit `flanks` zeigen hohe Mauern, die auf verschieden
 hohen Sockeln nebeneinanderstehen (die Kraterwand über drei Terrassen), ihre
 Flanke zur niedrigeren Nachbarin, statt dort durchsichtig zu sein.
 
-Das Tech-Labor tippt seine Karte nicht als ASCII, sondern setzt sie aus
-Rechtecken zusammen (`planLab()` in `src/game/arenas/labor.ts`): Hallen, Korridore
-und Nebenräume werden als Kästen eingetragen und an beiden Achsen gespiegelt;
-dabei fallen die Versuchstanks (`ArenaDef.tanks`), die Laserschranken
-(`ArenaDef.lasers`), Deckenleuchten und Sektorschilder gleich mit ab.
-`CellType.roofTex` gibt niedrigen Blöcken (Sockel, Tische) eine eigene
-Deckfläche. Die Schranken stehen nicht im Gitter: `Lab.update()` schaltet
-sie reihum, prüft Spieler und Brut gegen die Strecke von Sender zu Sender und
-zeichnet die Strahlen jedes Bild neu als additive Bänder (`FxBatch.beam`) –
-ebenso den Schneidstrahl des Fürsten, dessen Arme jedes Bild neu bis zur
-nächsten Mauer vermessen werden. Für die Abriegelung flutet das Spiel einmal
-alle Zellen, ohne eine Schwelle zu überschreiten (`Lab.sector`): daraus
-ergibt sich, in welchem Sektor der Spieler steht und wo sein Nachschub
-erscheint. Der Alarm ist wie Whiteout und Funkensturm ein einziger Wert
-(`Lab.alarm`), den `Game.theme()` in Nebel und Grundlicht mischt; die
-Deckenleuchten färben sich über denselben Wert rot. `Lab.laserNear()` sagt
-Bot und Radar, wo es brennt oder gleich brennen wird. In den
-Kachelstapel der Grafikkarte kommen mit jeder Karte nur die Kacheln, die sie
+In den Kachelstapel der Grafikkarte kommen mit jeder Karte nur die Kacheln, die sie
 benutzt (`Renderer.setLevel()`): zugesichert sind dort nur 256 Lagen.
 
-Auch die Nebelklamm entsteht aus Rechtecken und Ovalen (`planKlamm()`), dazu
+Die Nebelklamm ist nicht als ASCII getippt, sondern aus Rechtecken und Ovalen gebaut (`planKlamm()`), dazu
 bekommt jede Zelle einen Bereich (`KZ`), der Mauerwerk, Boden, Decke und
 Mauerhöhe vorgibt. Am Ende rechnet der Plan ein Höhenfeld für alles, worüber
 kein Himmel steht – Fels, aber auch Höhlen, Gänge und Arkaden: am Rand eines
@@ -2789,19 +2025,14 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
 
 ### Hilfen zum Testen (URL-Parameter)
 
-- `?arena=2` (oder `?arena=krypta`, `?arena=beinhaus`, `?arena=stufenstadt`,
-  `?arena=sturmfeste`, `?arena=frostwarte`, `?arena=hoelle`, `?arena=labor`, `?arena=klamm`) – startet in dieser
+- `?arena=2` (oder `?arena=krypta`, `?arena=gruft`, `?arena=beinhaus`, `?arena=hoelle`, `?arena=klamm`) – startet in dieser
   Arena, auch wenn sie noch gesperrt ist; `?unlock` öffnet für diesen Besuch
   alle Arenen
 - `?stufe=1` (oder `?stufe=novize`, `pilger`, `templer`, `maertyrer`) – wählt
   für diesen Besuch den Schwierigkeitsgrad
-- `?modus=turm` – startet im Turmsturm (ohne etwas zu merken); `&etage=2` beginnt auf dieser Etage (und wählt
-  den Modus gleich mit), `&doppel` gibt einem gleich beide Pistolen, `&flinte` die Flinte, `&mp` die Maschinenpistole (`&mp=2`: beide). `?bot`, `&t=`, `?sim`, `&at=`, `?zoo=leer`, `&nohud` und `&debug` gelten dort wie in den
-  Arenen (`game.rules.raise()` löst den Alarm aus); die Schalter für Wellen, Fürst, Vorzeichen, Rotten und Wetter
-  sind für die Arenen gedacht
 - `?bot` – Autopilot spielt; `?bot&t=60` spult 60 Sekunden vor (was kommen darf –
-  `&nur`, `&ohne`, `&kern`, `&waffe` – gilt dabei von Anfang an; Vorzeichen, Male,
-  Rotte und Wetter kommen danach)
+  `&nur`, `&ohne`, `&kern` – gilt dabei von Anfang an; Vorzeichen, Male,
+  Rotte, Funkensturm und Nebelflut kommen danach)
 - `&welle=8` – die Partie beginnt mit dieser Welle; `&pakt=glass` stellt jede Welle, für die der
   Altar ihn anbieten dürfte, unter diesen Pakt, samt Lohn (`haste`, `glass`, `dearth`, `host`, `brutes`, `marks`); `&grund=3` setzt die Grundschwierigkeit der Arena (alle drei nur mit
   `?bot` oder `?sim`)
@@ -2810,16 +2041,10 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
 - `?bot&boss` – der Fürst erwacht sofort; `?bot&segen` zeigt die Segenswahl;
   `&perk=vamp,ward` gibt der Partie diese Segen gleich mit
 - `?mut=dark` – jede Welle steht unter diesem Vorzeichen, auch wenn man selbst spielt; mit `&t=` erst nach dem Vorspulen (`gold`, `swarm`,
-  `dark`, `brittle`, `fever`, `hunt`, `powder`, `cores`, `marked`); `&elite`
+  `dark`, `brittle`, `fever`, `hunt`, `powder`, `marked`); `&elite`
   zeichnet alle Monster, die gerade da sind (`&elite=shield` mit einem
-  bestimmten Mal); `&taumel` lässt sie alle taumeln, bereit für den Gnadenstoß; `&front` lässt in der Sturmfeste gleich die Gewitterfront
-  aufziehen (`&front=20`: sie tobt 20 Sekunden), `&whiteout` in der Frostwarte
-  den Whiteout (`&whiteout=20` ebenso); `&siegel=auf` bricht dort alle
-  Eissiegel sofort; `&funkensturm` lässt in der Hölle gleich den Funkensturm
-  losbrechen (`&funkensturm=20`: er tobt 20 Sekunden); `&alarm` löst im
-  Tech-Labor gleich die Abriegelung aus (`&alarm=20`: sie dauert 20 Sekunden),
-  `&strahl` lässt den Maschinenfürsten – so einer da ist, etwa mit `?zoo=lord` –
-  den Schneidstrahl zünden (`&strahl=heiss`: er brennt schon); `&nebel` lässt
+  bestimmten Mal); `&taumel` lässt sie alle taumeln, bereit für den Gnadenstoß; `&funkensturm` lässt in der Hölle gleich den
+  Funkensturm losbrechen (`&funkensturm=20`: er tobt 20 Sekunden); `&nebel` lässt
   in der Nebelklamm gleich die Nebelflut steigen (`&nebel=30`: sie steht 30
   Sekunden)
 - `&nur=toad` – nur diese Art kommt als Nachschub (`leaper` = Häscher,
@@ -2832,41 +2057,29 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
   Langfinger, `&rotte=wache` eine Rotte (`meute`, `wache`, `spuk`, `gelaeut`,
   `haufen`, `zug`, `grab`, `albdruck`, `tanz`, `gericht`, `gewimmel`, `brand`,
   `schwarm`, `schlachtbank`, `trommel`; ohne Namen irgendeine)
-- `&kern=saw` – nur noch dieser Kern (`split`, `arc`, `burn`, `frost`, `blast`,
-  `ghost`, `saw`, `pull`); mit `?bot` und `?zoo` ist er gleich geladen
-- `&waffe=rocket` – nur noch diese Sonderwaffe (`shotgun`, `chainsaw`,
-  `launcher`, `plasma`, `rocket`); mit `?bot` und `?zoo` ist sie gleich in der
-  Hand. `&waffe=aus`: es kommen keine Sonderwaffen
-- `?waffen=neu` – in jeder Arena [das Relikt](#das-relikt-probe-im-klosterhof), `?waffen=alt` in keiner; ohne den Schalter hat es nur der
-  Klosterhof. Ausprobieren lässt es sich auch ohne Bot: `&wuchs=4` (hält es auf dieser Stufe, 1 bis 4), `&kern=arc` (`arc`, `blast`, `plasma`, `saw`, `lead`,
-  `burn`) und `&perk=twin,calm`. `&waffe=` gilt nur mit dem alten Arsenal
+- `&kern=saw` – nur noch dieser Kern (`arc`, `blast`, `plasma`, `saw`, `burn`, `lead`); mit `?bot` und `?zoo` ist er gleich
+  geladen. `&wuchs=4` hält [das Relikt](#das-relikt) auf dieser Stufe (1 bis 4), auch ohne Bot
 - `?zoo` – stellt alle Monster und jede Beute nebeneinander auf (`?zoo=neu`: Häscher, Schemen,
   Unke, Glöckner, der Marodeur mit seinen beiden Flaschenteufeln und der Langfinger; `?zoo=grauen`: Wiedergänger – einer
   davon als Haufen Gebein –, Alb (enttarnt), Basilisk, Klageweib und Schinder; `?zoo=wichte`: ein
   Rudel Wichte und zwei Feuerteufel; `?zoo=schwarm`: sechs Blutschwingen – drei im Kreisen,
   eine im Schrei, eine im Sturz, eine benommen; `?zoo=ghul`, `?zoo=koloss`, `?zoo=speier`, `?zoo=blaehling`, `?zoo=irrlicht`, `?zoo=haescher`, `?zoo=wicht`, `?zoo=feuerteufel`, `?zoo=blutschwinge`, `?zoo=wiedergaenger`, `?zoo=schinder`, `?zoo=gloeckner`, `?zoo=klageweib`, `?zoo=basilisk`, `?zoo=alb`, `?zoo=schemen`, `?zoo=unke`, `?zoo=marodeur`, `?zoo=flaschenteufel`, `?zoo=gerippe`, `?zoo=rippenmaul`: einer davon in allen
-  Bewegungen; `?zoo=fuerst`: ebenso der Fürst, alle paar Sekunden ein anderer der neun; `?zoo=lord`: zum Zoo dazu der Fürst,
+  Bewegungen; `?zoo=fuerst`: ebenso der Fürst, alle paar Sekunden ein anderer der fünf; `?zoo=lord`: zum Zoo dazu der Fürst,
   `?zoo=male`: jedes mit einem Mal, `?zoo=glut`: Glutsäulen in vier Stadien,
-  `?zoo=blitz`: die Male der Blitze in vier Stadien,
   `?zoo=brocken`: Glutbrocken der Hölle in vier Stadien samt zwei Brandherden (ohne Monster),
-  `?zoo=waffen`: die fünf Sonderwaffen am Boden, `?zoo=bande`: Schläger, Schütze, Söldner, Gardist und Brecher des
-  Turmsturms im Gang und im Angriff, `?zoo=schlaeger`, `?zoo=schuetze`, `?zoo=soeldner`, `?zoo=gardist`, `?zoo=brecher`:
-  einer von ihnen in allen Bewegungen (am besten mit `&modus=turm&etage=0`), `?zoo=leer`: nur die Arena)
+  `?zoo=leer`: nur die Arena)
 - `&at=16,27,-90` – stellt den Spieler an diese Stelle (x, z, Blickrichtung in
   Grad); `&gitter=zu` lässt alle Fallgitter herab; `&nohud` blendet das HUD
   aus (für Bilder). In der Nebelklamm laufen nach `&at` noch ein paar
   Schritte Spielzeit, damit die Lampe brennt und Türen offen stehen
 - `&visier` – schaltet für diesen Besuch das Helm-Visier ein (`&visier=0`:
   aus), gleich was eingestellt ist
-- `?sim=5` – spielt 5 Partien im Zeitraffer, Ergebnis in der Konsole (mit `?modus=turm` den Turm von der
-  gewählten Etage an bis oben; dort steht am Ende jeder Zeile `etage=2/oben`: bis hierhin kam der Bot, und der
-  Turm ist bezwungen – sonst `gesichert`, wenn nur der Aufzug noch fehlte, oder `besetzt`)
+- `?sim=5` – spielt 5 Partien im Zeitraffer, Ergebnis in der Konsole
   (`&cores=0` / `&alt=0` / `&dash=0`: der Bot ignoriert Kerne, die Entladung
   bzw. den Schub; `&rammen=0`: er benutzt ihn nur zum Ausweichen; `&arena=2` für die Glutkrypta, `&arena=3` fürs Beinhaus,
-  `&arena=4` für die Stufenstadt, `&arena=5` für die Sturmfeste, `&arena=6` für die Frostwarte, `&arena=7` für die Hölle, `&arena=8` für das Tech-Labor, `&arena=9` für die Nebelklamm; `&stufe=...` und `&perk=...` wie oben;
+  `&arena=4` für die Hölle, `&arena=5` für die Nebelklamm; `&stufe=...` und `&perk=...` wie oben;
   `&simmax=1800` lässt eine Partie höchstens so viele Sekunden dauern, sonst
-  900; `&kern=frost` misst einen Kern allein, `&waffe=plasma` eine Sonderwaffe,
-  `&waffe=aus` die Partie ohne; `&turn=1.6&noise=0.3` macht den Bot zu einem
+  900; `&kern=burn` misst einen Kern allein; `&turn=1.6&noise=0.3` macht den Bot zu einem
   mäßigen Schützen – Drehtempo in rad/s und Streuung beim Zielen;
   `&flucht=300` ist die Fluchtprobe: ab Sekunde 300 hört er zwölf Sekunden
   lang auf zu schießen und rennt zu einer fernen Stelle, `flucht` nennt dann
@@ -2889,21 +2102,17 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
   `gedränge` (je fünf Minuten: Monster im Umkreis von 7 Schritt im Mittel, nach
   dem `^` das 95. Perzentil, nach dem `/` die mittlere Zahl Lebender), `zurück`
   (abgehängte Monster, die die Gruft zurückgeholt hat),
-  `kerne` (geladene Kerne je Art), `waffen` (aufgehobene Sonderwaffen je Art), `nova` (Kern-Entladungen), `sprung` (Schübe), `rammen` (Gerammte /
+  `kerne` (geladene Kerne je Art), `nova` (Kern-Entladungen), `sprung` (Schübe), `rammen` (Gerammte /
   dabei Getötete / Einschläge / vom Domino Umgerissene), `gnade` (Taumelnde / davon Große /
   Gnadenstöße / Leben dafür / vom Schlachtfest Angesteckte), `altar` (Segen aus der Seelenschale),
   `kraft` (aufgesammelte Kraftgaben), `licht` (gefundene Lebenslichter /
   abgewendete Tode), `dieb` (erlegte / gesichtete Langfinger), `galle`
   (Schläge durch Pfützen der Unken), `eigentor` (Monster, die an Galle,
-  unter einem Häscher, am Blitz oder unter einem Glutbrocken starben), `blitz` (vom Blitz erschlagene
-  Monster / Treffer am Spieler), `funken` (Funkenstürme / wie oft der Spieler
+  unter einem Häscher oder unter einem Glutbrocken starben), `funken` (Funkenstürme / wie oft der Spieler
   Feuer fing), `brocken` (vom Glutbrocken erschlagene Monster / Treffer am
-  Spieler), `brand` (Schläge durch Brandherde), `laser` (von Laserschranken
-  zerschnittene Monster / Treffer am Spieler), `tanks` (geborstene Versuchstanks /
-  was dabei fiel), `alarm` (Abriegelungen), `strahl` (vom Schneidstrahl
-  zerschnittene Monster / Treffer am Spieler), `nebel` (Nebelfluten), `lampe` (wie oft die
-  Taschenlampe anging), `türen` (wie oft eine Steintür auffuhr), `siegel` (Sekunde, in der jedes Eissiegel
-  brach), `rotten` (eingezogene / zersprengte Rotten), `grauen` (aufgestandene
+  Spieler), `brand` (Schläge durch Brandherde), `nebel` (Nebelfluten), `lampe` (wie oft die
+  Taschenlampe anging), `türen` (wie oft eine Steintür auffuhr),
+  `rotten` (eingezogene / zersprengte Rotten), `grauen` (aufgestandene
   Wiedergänger / abgeschossene Klageschreie / Hakentreffer / gebrochene Blicke),
   `feuer` (geworfene Feuerbälle / davon in die Brut gegangen / Monster, die
   einer auf der Stelle erschlug), `sturz` (Sturzflüge der Blutschwingen / Bisse
@@ -2923,12 +2132,7 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
   Partien streuen stark – erst ab rund hundert je Stufe ist das Mittel auf
   wenige Prozent genau.
 - `&debug` – legt die laufende Partie in der Konsole als `game` offen
-  (z. B. `game.flood.start()` in der Stufenstadt, `game.storm.start(3, 10)` oder
-  `game.storm.call(x, z, 1)` in der Sturmfeste, `game.snow.start(10)` oder
-  `game.seals.openAll()` in der Frostwarte, `game.hell.start(3, 12)` oder
-  `game.hell.call(x, z, 1.5)` in der Hölle, `game.lab.startLockdown(3, 10)` oder
-  `game.lab.castSweep()` im Tech-Labor, `game.mist.start(3, 15)` in der Nebelklamm)
-- `?debug=art` – zeigt alle erzeugten Grafiken (`&fein`: jede Kachel in ihrer feinen Fassung); `&ab=163` beginnt bei dieser
+  (z. B. `game.hell.start(3, 12)` oder `game.hell.call(x, z, 1.5)` in der Hölle, `game.mist.start(3, 15)` in der Nebelklamm)
   Kachel, `&je=4` setzt vier Kacheln lückenlos in eine Zeile (für Bilder aus
-  mehreren Kacheln), `&spr=ping` zeigt nur die Sprites, deren Name so anfängt –
+  mehreren Kacheln), `&spr=heart` zeigt nur die Sprites, deren Name so anfängt –
   jedes einzeln; `&zoom=3` vergrößert

@@ -120,6 +120,6 @@ export class Lead {
   /** Eine Hülse springt heraus: rechts aus der rechten, links aus der linken. Das Bündel wirft so viele, dass man nur jede zweite sieht. */
   eject(side: 0 | 1 | -1, stufe: number): void {
     if (stufe > 2 && this.count & 1) return;
-    this.cases.eject([side * 12.5 + (side < 0 ? -3 : 3), side ? -11 : -10.5, 46], 'small', side < 0 ? -1.3 : 1.3);
+    this.cases.eject([side * 12.5 + (side < 0 ? -3 : 3), side ? -11 : -10.5, 46], side < 0 ? -1.3 : 1.3);
   }
 }

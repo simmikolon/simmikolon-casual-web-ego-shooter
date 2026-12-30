@@ -1,8 +1,8 @@
 // Entladung: zündet den Rausch als Schockwelle – mit geladenem Kern in dessen Farbe und Wesen.
 //
 // Die Schockwelle selbst (shock) brauchen auch Vergeltung, Phönix und Lebenslicht; sie bleiben in Game,
-// weil sie am Treffer und am Tod des Spielers hängen. Was ein Kern hinzutut, gehört den Kernen: Geister,
-// Sägeblätter, Schlünde, Zünder und Kettenblitz ruft nova nur herbei.
+// weil sie am Treffer und am Tod des Spielers hängen. Was ein Kern hinzutut, gehört den Kernen:
+// Sägeblätter, Bolzen, Zünder und Kettenblitz ruft nova nur herbei.
 //
 // Von außen: das HUD und der Bot fragen, ob sie bereit ist (ready), das HUD zeigt den Hinweis (tipT) und
 // die Zahl der Entladungen; Game zählt Punkte mit killMul, solange die Welle läuft, und stellt den Hinweis,
@@ -11,8 +11,8 @@ import type { Enemy } from '../entities';
 import type { Game } from '../game';
 import type { RGB } from '../../gfx/renderer';
 import { rand } from '../../core/util';
-import { BURN_TIME, FLAME, FROST, ICE, S_CHASE, S_DYING, S_LEAP, S_WINDUP, WHITE } from '../common';
-import { type CoreKind, CORES, stageAt, stageOf } from '../data/arms';
+import { BURN_TIME, FLAME, FROST, S_CHASE, S_DYING, S_LEAP, S_WINDUP, WHITE } from '../common';
+import { type CoreKind, CORES, stageAt } from '../data/arms';
 import { BILE } from '../data/enemies';
 
 /** Ab diesem Rausch-Level lässt sich die Entladung zünden */
@@ -23,8 +23,6 @@ const DISCHARGE_COOL = 4;
 const dischargeRadius = (level: number): number => 3 + 0.9 * (level - 2);
 /** Frosthauch (Segen): so lange erstarrt, was die Entladung trifft */
 const CHILL_TIME = 3;
-/** Frostnova: so lange erstarrt, was die Entladung mit geladenem Frost-Kern erfasst */
-const NOVA_CHILL = 2.5;
 
 export class Discharge {
   /** Pause bis zur nächsten */
@@ -44,7 +42,7 @@ export class Discharge {
 
   constructor(private readonly g: Game) {}
 
-  /** Heiß genug und wieder bereit? Danach fragen auch das HUD und der Bot. (Eine Stufe, die sich nur noch hält, zählt nicht: rules.clings) */
+  /** Heiß genug und wieder bereit? Danach fragen auch das HUD und der Bot. (Eine Stufe, die sich nur noch hält, zählt nicht: CLINGS) */
   get ready(): boolean {
     const g = this.g;
     return !g.dead && g.level >= DISCHARGE_LEVEL && this.cool <= 0 && g.fading <= 0;
@@ -65,13 +63,12 @@ export class Discharge {
     const lv = g.level;
     // mit geladenem Kern nimmt die Entladung dessen Farbe und Wesen an
     const core = g.core;
-    const col = core ? CORES[core].col : stageAt(g.rules.stages, lv).col;
+    const col = core ? CORES[core].col : stageAt(lv).col;
 
     g.overdrive = 0;
     // Nachhall: der halbe Rausch bleibt stehen
     g.heat = g.perks.echo ? g.heat * 0.5 : 0;
-    // (hält sich eine Stufe noch, fällt sie auch jetzt nur nach und nach)
-    if (!g.rules.clings) g.level = stageOf(g.rules.stages, g.heat).level;
+    // (die Stufe fällt auch jetzt nur nach und nach: CLINGS)
     g.sinceKill = 0;
     this.cool = DISCHARGE_COOL;
     this.count++;
@@ -82,9 +79,9 @@ export class Discharge {
     // Punkte zählen noch mit dem alten Level; Level-Einblendungen bleiben stumm
     this.quiet = true;
     this.killMul = lv;
-    // Frosthauch: was die Welle erfasst, erstarrt – mit dem Frost-Kern erst recht
+    // Frosthauch: was die Welle erfasst, erstarrt
     const R = dischargeRadius(lv);
-    this.shock(R, DISCHARGE_DMG[lv], 8 + lv * 1.6, col, 70, Math.max(g.perks.chill ? CHILL_TIME : 0, core === 'frost' ? NOVA_CHILL : 0));
+    this.shock(R, DISCHARGE_DMG[lv], 8 + lv * 1.6, col, 70, g.perks.chill ? CHILL_TIME : 0);
     if (core) {
       this.nova(core, lv, R);
       this.novas++;
@@ -95,7 +92,6 @@ export class Discharge {
     g.shake = Math.min(2.5, g.shake + 1.2 + lv * 0.2);
     g.screenFlash = Math.max(g.screenFlash, 0.08 + lv * 0.015);
     g.feel.blast(g.x, g.z, 0.45 + lv * 0.08);
-    g.gun.kicks[0] = g.gun.kicks[1] = 2.4;
     g.gun.muzzle = 0;
     // (die Entladung selbst sieht man – nur, was ein Kern aus ihr macht, hat einen Namen)
     if (core) g.notes.tick(CORES[core].nova, col);
@@ -120,12 +116,6 @@ export class Discharge {
     };
     const reach = (e: Enemy, d: number): boolean => g.solidFoe(e) && Math.hypot(e.x - g.x, e.z - g.z) < d && A.los(g.x, g.z, e.x, e.z, A.shot);
     switch (core) {
-      case 'split': {
-        // Splitterkranz: Splitter nach allen Seiten, weit über die Welle hinaus
-        const n = 14 + lv * 2;
-        for (let i = 0; i < n; i++) this.lance(a0 + (i / n) * 6.283, R + 5, 2 + g.perks.heavy, col);
-        break;
-      }
       case 'arc': {
         // Gewitter: Blitze schlagen in die Nächsten ein, die die Welle überlebt haben, und springen weiter
         const hit = g.enemies.filter((e) => reach(e, R + 6)).sort((p, q) => Math.hypot(p.x - g.x, p.z - g.z) - Math.hypot(q.x - g.x, q.z - g.z));
@@ -150,13 +140,6 @@ export class Discharge {
         }
         break;
       }
-      case 'frost': {
-        // Frostnova: auch wer jenseits der Welle steht, erstarrt – und zersplittert, wenn er so fällt
-        for (const e of g.enemies) if (reach(e, R + 3.5)) e.chill = Math.max(e.chill, NOVA_CHILL);
-        g.rings.push({ x: g.x, z: g.z, radius: R + 3.5, col: ICE, t: -0.05, life: 0.5, glow: 0.6 });
-        g.sfx.frost();
-        break;
-      }
       case 'blast': {
         // Sperrfeuer: ein Kranz aus Sprengladungen knapp jenseits der Welle, reihum gezündet
         const n = 5 + lv;
@@ -166,10 +149,6 @@ export class Discharge {
         }
         break;
       }
-      case 'ghost':
-        // Geistersturm: eine Schar Geister fährt aus – zu denen, die die Welle ohnehin freisetzt
-        for (let i = 0; i < 3 + lv; i++) g.wisps.haunt(g.x, g.y + 0.7, g.z, 4.5);
-        break;
       case 'saw': {
         // Sägenkranz: Blätter nach allen Seiten
         const n = 6 + lv;
@@ -178,24 +157,17 @@ export class Discharge {
       }
       case 'plasma':
         // Plasmasturm: Bolzen nach allen Seiten, zwei Kränze ineinander
-        for (let i = 0; i < 16 + 2 * lv; i++) g.missiles.bolt(a0 + (i / (16 + 2 * lv)) * 6.283, [0, -0.15, 0], 2.4, col);
+        for (let i = 0; i < 16 + 2 * lv; i++) g.bolts.fire(a0 + (i / (16 + 2 * lv)) * 6.283, [0, -0.15, 0], 2.4, col);
         break;
       case 'lead':
         // Kugelhagel: Leuchtspuren nach allen Seiten, jede durch alles hindurch
-        for (let i = 0; i < 18 + 3 * lv; i++) this.lance(a0 + (i / (18 + 3 * lv)) * 6.283, R + 9, 2, col, 2);
-        break;
-      case 'pull':
-        // Mahlstrom: drei große Schlünde ringsum reißen fort, was nachrückt
-        for (let i = 0; i < 3; i++) {
-          const [x, z] = spot(a0 + i * 2.094, R + 0.8);
-          g.vortices.open(x, z, 1.3);
-        }
+        for (let i = 0; i < 18 + 3 * lv; i++) this.lance(a0 + (i / (18 + 3 * lv)) * 6.283, R + 9, 2, col);
         break;
     }
   }
 
-  /** Ein Strahl vom Spieler aus, der alles auf seiner Bahn trifft (für Splitterkranz und Kugelhagel). */
-  private lance(a: number, range: number, dmg: number, col: RGB, band?: 2): void {
+  /** Ein Strahl vom Spieler aus, der alles auf seiner Bahn trifft (für den Kugelhagel). */
+  private lance(a: number, range: number, dmg: number, col: RGB): void {
     const g = this.g;
     const A = g.arena;
     const dx = Math.cos(a),
@@ -207,7 +179,7 @@ export class Discharge {
       const t = g.rayHit(e, dx, dz, farT);
       if (t >= 0) g.damage(e, dmg, dx, dz, g.x + dx * t, e.y + e.def.fly + e.def.h * 0.5, g.z + dz * t, true);
     }
-    g.tracers.push({ ax: g.x + dx * 0.3, ay: y, az: g.z + dz * 0.3, bx: g.x + dx * wallT, by: y, bz: g.z + dz * wallT, t: 0, life: band ? 0.34 : 0.16, col, w: 0.024, band });
+    g.tracers.push({ ax: g.x + dx * 0.3, ay: y, az: g.z + dz * 0.3, bx: g.x + dx * wallT, by: y, bz: g.z + dz * wallT, t: 0, life: 0.34, col, w: 0.024, band: 2 });
   }
 
   /**
@@ -237,7 +209,7 @@ export class Discharge {
           e.cool = e.type === 'leaper' ? 1.2 : 0.5;
         }
       }
-      // erst erstarrt es, dann trifft die Welle: so zersplittert mit dem Frost-Kern auch, was sie erschlägt
+      // erst erstarrt es, dann trifft die Welle: was sie erschlägt, fällt schon erstarrt
       if (chill > 0) e.chill = Math.max(e.chill, chill);
       g.damage(e, dmg, 0, 0, e.x, e.y + e.def.fly + e.def.h * 0.5, e.z, true, true);
       // alle Getroffenen blitzen gleichzeitig – gedämpft, sonst wird das Bild weiß
@@ -252,8 +224,6 @@ export class Discharge {
       s.done = true;
       g.parts.burst(s.x, s.y, s.z, 10, BILE, 3, 0.4, 0.05, 1);
     }
-    // ... und die Versuchstanks ringsum bersten
-    if (g.lab.tanks.length) g.lab.burstTanks(g.x, g.z, R);
 
     // Wucht
     g.rings.push({ x: g.x, z: g.z, radius: R, col, t: 0, life: 0.45, glow: 1.25 });

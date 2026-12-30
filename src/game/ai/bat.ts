@@ -341,8 +341,6 @@ export class Bat {
    */
   swoopIn(): { x: number; z: number } {
     const g = this.g;
-    const sec = g.lab.sectorSpawn();
-    if (sec) return sec;
     const A = g.arena;
     const path = A.def.spawnPath ?? 0;
     const fx = Math.cos(g.yaw),

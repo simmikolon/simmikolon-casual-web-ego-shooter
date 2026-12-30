@@ -1,6 +1,6 @@
-// Die neun Fürsten, gezeichnet (ihre Regeln: fuerst.mjs): Jeder steigt in seiner Arena aus dem Boden und schreit, stampft, wirft den Mantel und ruft; seine
-// Flüche haben sein Gesicht. Er schreitet, umkreist, flieht. Rückt man ihm auf den Leib, frisst das Gesicht ihn auf. Bei zwei Fünfteln bricht das Horn, und er tobt.
-// Jeder Tod: gekippt, gefressen, geholt, mitten im Zauber zerrissen, gesprengt; erstarrt, über der Glut; der Zoo.
+// Die fünf Fürsten, gezeichnet (ihre Regeln: fuerst.mjs): Jeder steigt in seiner Arena aus dem Boden und schreit, stampft, wirft den Mantel und ruft; seine
+// Flüche haben sein Gesicht. Er schreitet, umkreist, flieht. Rückt man ihm auf den Leib, frisst das Gesicht ihn auf. Bei einem Drittel bricht das Horn, und er tobt.
+// Jeder Tod: gekippt, gefressen, geholt, mitten im Zauber zerrissen, gesprengt; über der Glut; der Zoo.
 import { bis, gilt, ruhe } from './lib/trupp.mjs';
 
 const W = ['hp', 'dead', 'enemies.length', 'gang.bodies.length', 'shots.list.length', 'boss.act', 'boss.state'];
@@ -30,7 +30,8 @@ const einer = (f = '', d = 6, leben = 500) => `(g, h) => {
 }`;
 /** er hebt an: 0 = Fächer, 1 = Ring, 2 = Schädel, 3 = er verschwindet */
 const HOLT = (a) => `(g) => { const e = g.boss; e.act = ${a}; e.state = 2; e.t = 0; e.vx = e.vz = 0; return e.act; }`;
-const treff = (dmg, breaker = false) => `(g) => { const e = g.boss; const x = e.x - g.x, z = e.z - g.z, l = Math.hypot(x, z) || 1; e.ward = 0; g.damage(e, ${dmg}, x / l, z / l, e.x, e.y + 1, e.z, true, ${breaker}); return [e.state, Math.round(e.hp * 100)]; }`;
+/** (ab 1e6 soll er fallen: dann ist der letzte Akt fast vorbei, sonst rettet er sich in den nächsten) */
+const treff = (dmg, breaker = false) => `(g) => { const e = g.boss; const x = e.x - g.x, z = e.z - g.z, l = Math.hypot(x, z) || 1; e.ward = 0; ${dmg < 1e6 ? '' : 'e.hp = 1;'} g.damage(e, ${dmg}, x / l, z / l, e.x, e.y + 1, e.z, true, ${breaker}); return [e.state, Math.round(e.hp * 100)]; }`;
 const lauf = (n) => `for (let n = 0; n < ${n}; n++) g.update(1 / 60, idle);`;
 /** zwei Dutzend nacheinander, jeder aus einem anderen Keim, auf dieselbe Art gefällt: welche Tode kamen vor? */
 const tode = (f, davor, soll) => `(g, h) => {
@@ -43,7 +44,6 @@ const tode = (f, davor, soll) => `(g, h) => {
     delete e.fig;
     ${lauf(12)}
     ${davor}
-    e.hp = 1;
     (${treff(1e6)})(g);
     const b = g.gang.bodies.at(-1);
     if (!b || e.state !== 4) throw new Error('er steht noch: ' + e.state);
@@ -105,7 +105,7 @@ const arena = (id, nr) => ({
       ...BILD,
       ['eval', bis(`${E}.state === 3`)],
       // (seine Flüche haben sein Gesicht; was der Maschinenfürst wirft, ist ein Strahl)
-      ...(a === 0 && id !== 'labor' ? [['eval', gilt(`g.shots.list.length > 4 && g.shots.list.every((s) => s.face === ${nr})`)]] : []),
+      ...(a === 0 ? [['eval', gilt(`g.shots.list.length > 4 && g.shots.list.every((s) => s.face === ${nr})`)]] : []),
       ['frames', 5, 2],
       ['shot'],
       ['frames', 14, 7],
@@ -117,7 +117,7 @@ const arena = (id, nr) => ({
 });
 
 export default [
-  ...['gruft', 'krypta', 'beinhaus', 'stufenstadt', 'sturmfeste', 'frostwarte', 'hoelle', 'labor', 'klamm'].map(arena),
+  ...['gruft', 'krypta', 'beinhaus', 'hoelle', 'klamm'].map(arena),
   { name: 'fürst-bild: schreitet, umkreist und weicht, von allen Seiten', url, watch: W, steps: [START, RUHE, ['eval', einer()], ['update', 20, 10], ...[0, 1, 2, 3].flatMap(() => [['update', 24, 8], ...BILD]), ['eval', reigen(1800)], ...BILD] },
   { name: 'fürst-bild: zu nah: das Gesicht frisst ihn, und anderswo spuckt es ihn aus', url, watch: W, steps: [START, RUHE, ['eval', einer('', 2.6)], ['update', 10, 5], ['eval', HOLT(3)], ...[8, 8, 6].flatMap((n) => [['update', n, 4], ...BILD]), ['eval', bis(`${E}.state !== 2`)], ['eval', gilt(`Math.hypot(${E}.x - g.x, ${E}.z - g.z) > 3`)], ['eval', `(g) => { const e = ${E}; g.yaw = Math.atan2(e.z - g.z, e.x - g.x); return 0; }`], ...[4, 8, 12].flatMap((n) => [['update', n, 4], ...BILD])] },
   {
@@ -130,7 +130,7 @@ export default [
       ['eval', einer('', 5, 1000)],
       ['update', 30, 10],
       ['eval', gilt(`!${E}.fig.bare`)],
-      ['eval', `(g) => (${E}.hp = 401)`],
+      ['eval', `(g) => (${E}.hp = 333)`],
       ['eval', treff(4)],
       ['update', 3, 1],
       ['eval', gilt(`${E}.fig.bare && ${HUT} === 1 && ${E}.fig.rump >= 0`)],
@@ -146,14 +146,13 @@ export default [
   { name: 'fürst-bild: gefällt: kippt, wird gefressen, wird geholt', url, watch: W, steps: [START, RUHE, ['eval', tode('', '', ['todD', 'todK', 'todR'])], ...BILD] },
   { name: 'fürst-bild: ohne Krone gefällt', url: '?arena=krypta', watch: W, steps: [START, RUHE, ['eval', tode('', `e.hp = e.maxHp * 0.3; ${lauf(70)}`, ['todD', 'todK', 'todR'])], ...BILD] },
   { name: 'fürst-bild: mitten im Zauber gefällt: der Fluch geht nach innen los', url, watch: W, steps: [START, RUHE, ['eval', tode('', `e.act = i % 3; e.state = 2; e.t = 0; ${lauf(12)}`, ['todM'])], ...BILD] },
-  { name: 'fürst-bild: gesprengt, mit Krone und ohne', url: '?arena=stufenstadt', watch: W, steps: [START, ...['', 'e.hp = e.maxHp * 0.3;'].flatMap((f) => [RUHE, ['eval', einer(f)], ['update', 80, 10], ['eval', treff(1e6, true)], TOT('todX'), ...LIEGT])] },
-  ...[['todR', 'krypta'], ['todK', 'frostwarte'], ['todD', 'sturmfeste'], ['todM', 'labor']].map(([m, a]) => ({
+  { name: 'fürst-bild: gesprengt, mit Krone und ohne', url: '?arena=klamm', watch: W, steps: [START, ...['', 'e.hp = e.maxHp * 0.3;'].flatMap((f) => [RUHE, ['eval', einer(f)], ['update', 80, 10], ['eval', treff(1e6, true)], TOT('todX'), ...LIEGT])] },
+  ...[['todR', 'krypta'], ['todK', 'beinhaus'], ['todD', 'hoelle'], ['todM', 'klamm']].map(([m, a]) => ({
     name: `fürst-bild: ${m} aus der Nähe, bis er weg ist`,
     url: `?arena=${a}`,
     watch: W,
     steps: [START, RUHE, ['eval', einer('', 4.5)], ['update', 30, 10], ['eval', treff(1e6)], ['eval', `(g) => { const b = g.gang.bodies.at(-1); b.move = '${m}'; b.t = 0; return Math.round(b.end * 100); }`], ...LIEGT, ['update', 1100, 110], ['eval', gilt('g.gang.bodies.length === 0')]],
   })),
-  { name: 'fürst-bild: erstarrt gefällt', url, watch: W, steps: [START, RUHE, ['eval', "(g) => (g.giveCore('frost'), g.core)"], ['eval', einer('e.chill = 5;')], ['update', 10, 5], ['eval', treff(1e6)], ['update', 20, 10], ...BILD, ['update', 80, 10], KEINE_WAHL] },
   { name: 'fürst-bild: kalt und brennend', url: '?arena=klamm', watch: W, steps: [START, ...['e.chill = 5;', 'e.burn = 3;'].flatMap((f) => [RUHE, ['eval', einer(f)], ['update', 30, 10], ...BILD])] },
   { name: 'fürst-bild: führen im Zoo alles vor', url: '?arena=gruft&zoo=fuerst&nohud', watch: ['enemies.length'], steps: [['frames', 300, 50], ['shot']] },
 ];

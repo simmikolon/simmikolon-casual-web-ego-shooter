@@ -7,7 +7,7 @@
 //
 // Alles nur fürs Auge: Es steht neben der Partie, rechnet in der Zeit des Bildes und würfelt mit eigenem Zufall – die
 // Partie läuft auf die Kommastelle gleich, ob jemand zusieht oder nicht. Der Blick neigt und hebt sich, aber er dreht
-// sich nie: Geschossen wird immer dorthin, wo das Fadenkreuz steht. Welches Spiel das will, sagt rules.feel.
+// sich nie: Geschossen wird immer dorthin, wo das Fadenkreuz steht.
 import type { Camera, RGB, SpriteBatch } from '../gfx/renderer';
 import { angDiff, clamp, damp, mulberry32 } from '../core/util';
 import { herz } from '../klang/herz';
@@ -97,7 +97,6 @@ export class Feel {
 
   /** Ein Treffer aus dieser Richtung (Winkel in der Welt): der Kopf fliegt von ihm weg. */
   hit(dmg: number, from: number): void {
-    if (!this.g.rules.feel) return;
     this.from = from;
     this.struck = true;
     this.jolt(Math.min(PITCH_MAX, 3.2 + dmg * 0.16), from);
@@ -105,7 +104,7 @@ export class Feel {
 
   /** ... und einer, den das Schutzsiegel fängt */
   block(from: number): void {
-    if (this.g.rules.feel) this.jolt(3, from);
+    this.jolt(3, from);
   }
 
   private jolt(px: number, from: number): void {
@@ -129,7 +128,6 @@ export class Feel {
   /** Eine Explosion bei (x, z): je näher, desto mehr. power: 1 = Granate */
   blast(x: number, z: number, power = 1): void {
     const g = this.g;
-    if (!g.rules.feel) return;
     const dx = g.x - x,
       dz = g.z - z;
     const d = Math.hypot(dx, dz);
@@ -143,7 +141,6 @@ export class Feel {
 
   /** Ein Rammstoß: ein Ruck nach vorn, der Kopf nickt. weight: 0..1 */
   ram(weight: number): void {
-    if (!this.g.rules.feel) return;
     this.ahead.kick(0.11 * weight);
     this.pitch.kick(-3.5 * weight);
     this.push.kick(0.045 * weight);
@@ -180,7 +177,6 @@ export class Feel {
   /** Einmal je Bild, in der Zeit des Bildes: auch während es beim Rammen stockt, federt der Kopf. */
   update(dt: number): void {
     const g = this.g;
-    if (!g.rules.feel) return;
     this.clock += dt;
     for (let left = Math.min(dt, 0.1); left > 0; left -= 0.008) for (const s of this.springs) s.step(Math.min(left, 0.008));
     this.blur = Math.max(0, this.blur - dt * 0.32);
@@ -188,7 +184,7 @@ export class Feel {
     this.dust.ground = g.parts.ground;
     this.dust.update(dt);
 
-    // der rote Rand folgt hurtFlash und hält länger. Was keine Richtung hat (Glut, Flut, Galle), färbt ihn rundum
+    // der rote Rand folgt hurtFlash und hält länger. Was keine Richtung hat (Glut, Galle), färbt ihn rundum
     this.hurt = Math.max(g.hurtFlash, this.hurt - dt * HURT_FADE, 0);
     if (this.struck) this.side[2] = 1;
     else if (g.hurtFlash > this.flash) this.side[2] = 0;
@@ -227,7 +223,7 @@ export class Feel {
   /** Die Kamera des Spielers, durchgeschüttelt. In Ruhe ist es dieselbe. */
   view(cam: Camera): Camera {
     const k = this.amount;
-    if (!this.g.rules.feel || k <= 0) return cam;
+    if (k <= 0) return cam;
     // das Beben: zwei ungleiche Schwingungen je Achse, weich genug, dass man die Bewegung sieht statt eines Flimmerns
     const q = QUAKE * Math.pow(Math.min(2.5, this.quake), 1.3),
       t = this.clock;

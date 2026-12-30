@@ -1,22 +1,22 @@
 // Was beim Zeichnen sonst nie vorkommt: das Gebein, in dem es zuckt, und das letzte Aufstehen; der Langfinger, der
-// entwischt; der Funke des Sturmfürsten; der Blick des Basilisken im Augenblick des Schlags; Lebenslicht und Segen
-// als Beute und über dem Altar; Wimpel, Schildblase und ein Fundstück ohne Waffenangabe. Jeder dieser Fälle prüft
+// entwischt; der Blick des Basilisken im Augenblick des Schlags; Lebenslicht und Segen
+// als Beute und über dem Altar; Wimpel und Schildblase. Jeder dieser Fälle prüft
 // am Bild selbst (zeigt), ob es zu sehen ist.
 //
 // Dazu Schaukästen: jede Art in jedem Zustand mit allen Beigaben, jede Beute, jedes Geschoss, jede Lampe – von Hand
 // hingestellt und ohne Spielschritt gezeichnet. Was sie zeigen, muss im Spiel nicht vorkommen; es geht nur darum,
 // dass jeder Zweig von draw() mit jedem Wert dasselbe an den Renderer gibt – und dass, wenn alles zugleich da ist, die
 // Gruppen in derselben Reihenfolge drankommen.
-import { bis, licht, ruhe, trupp, zeigt, zumTank } from './lib/trupp.mjs';
+import { bis, licht, ruhe, trupp, zeigt } from './lib/trupp.mjs';
 
 const W = ['hp', 'dark', 'moon', 'enemies.length', 'pickups.length', 'shots.list.length|shots.length'];
 const START = ['frames', 20, 20];
 const BILD = [['frames', 1, 1], ['shot']];
 const still = 'e.def = { ...e.def, speed: 0 };';
-const url = '?arena=gruft&waffen=alt&bot';
+const url = '?arena=gruft&bot';
 
 const ARTEN = ['grunt', 'skull', 'spitter', 'bloater', 'brute', 'leaper', 'wraith', 'toad', 'ringer', 'marauder', 'familiar', 'rattler', 'thief', 'revenant', 'alb', 'basilisk', 'banshee', 'flayer', 'imp', 'pyro', 'bat', 'lord'];
-const ARENEN = ['gruft', 'krypta', 'beinhaus', 'stufenstadt', 'sturmfeste', 'frostwarte', 'hoelle', 'labor', 'klamm'];
+const ARENEN = ['gruft', 'krypta', 'beinhaus', 'hoelle', 'klamm'];
 
 /** jede Art × Zustand × Uhr × Beigabe, eine nach der anderen vor den Spieler gestellt */
 const brut = `(g, h) => {
@@ -90,29 +90,24 @@ const dinge = `(g, h) => {
   if (glut) zeig(globs, [0.1, 1.4].map((t) => ({ x, y: y + 1, z, vx: 0, vy: 0, vz: 0, g: 9, ...glut, T: 1.5, t, dmg: 1, done: false })));
   zeig(puddles, ALTER.map((t) => [{ x, y: g.y, z, r: 1.1, t, life: 3.2, rot: t * 2 }, { x: x + 1, y: g.y, z, r: 0.8, t: t / 2, life: 3, rot: 1 }, { x: x - 1, y: g.y, z, r: 0.6, t: 0, life: 3, rot: 2 }]));
   zeig(omens, ALTER.map((t) => [{ x, z, r: 1, t, at: 0.85, dmg: 1 }, { x: x + 1, z, r: 1.15, t, at: 3, dmg: 1 }]));
-  // was der Himmel schickt, wo es ihn gibt: Glutbrocken und Brandherde, Blitze – und die Lampe in der Klamm
+  // was der Himmel schickt, wo es ihn gibt: Glutbrocken und Brandherde – und die Lampe in der Klamm
   if (A.hasEmbers) {
     zeig(g.hell.meteors, ALTER.map((t) => ({ x, z, y: g.y, r: 1.35, t, at: 1.5, dmg: 1, ox: 3, oz: 2, seed: t })));
     zeig(g.hell.blazes, ALTER.map((t) => ({ x: x + 1, y: g.y, z, r: 1, t, life: 3.2, seed: t })));
   }
-  const cell = Math.floor(z) * A.w + Math.floor(x);
-  if (A.hasStorm) zeig(g.storm.bolts, [0.1, 0.8, 1.05, 1.2].map((t) => ({ x, z, y: g.y, t, at: 1, rod: null, pool: t > 1.1 ? [cell, cell + 1] : [], pts: t < 1 ? null : [[x, g.y, z, x + 0.3, g.y + 3, z, x, g.y + 6, z]], seed: 1 })));
   if (A.hasDark) for (const l of [g.torch, ...(g.torch.lamps ?? [])]) l.glow = 1;
   const dieb = h.call('brood.spawn|spawn', 'thief', x, z + 1);
   dieb.state = 1;
   const o = h.call('brood.spawn|spawn', 'flayer', x, z);
   g.enemies.length = 0;
   zeig(hooks, [0, 1, 2].flatMap((state) => [0.5, 2, 6].map((d) => ({ owner: o, x: x - vx * d, y, z: z - vz * d, vx: 0, vz: 0, state, t: 0.2, blind: 0 }))));
-  // Beute: jede Art, jung und kurz vor dem Verschwinden, am Boden, kreisend, zufliegend; jeder Kern, jede Waffe
-  const p = (kind, zu = {}) => ({ x, y, z, kind, core: 'split', t: 0.3, ttl: 9, orbit: false, homing: false, ...zu });
-  const arten = [...['heart', 'over', 'ward', 'frost', 'life', 'boon', 'arm'].map((k) => [k, {}]), ...['split', 'arc', 'burn', 'frost', 'blast', 'ghost', 'saw', 'pull'].map((core) => ['core', { core }]), ...['shotgun', 'chainsaw', 'launcher', 'plasma', 'rocket'].map((arm) => ['arm', { arm }])];
+  // Beute: jede Art, jung und kurz vor dem Verschwinden, am Boden, kreisend, zufliegend; jeder Kern
+  const p = (kind, zu = {}) => ({ x, y, z, kind, core: 'arc', t: 0.3, ttl: 9, orbit: false, homing: false, ...zu });
+  const arten = [...['heart', 'over', 'ward', 'frost', 'life', 'boon'].map((k) => [k, {}]), ...['arc', 'burn', 'blast', 'saw', 'plasma', 'lead'].map((core) => ['core', { core }])];
   zeig(g.pickups, arten.flatMap(([k, zu]) => [p(k, zu), p(k, { ...zu, t: 1.21, orbit: true }), p(k, { ...zu, t: 2.17, ttl: 3 }), p(k, { ...zu, t: 2.3, ttl: 3, homing: true })]));
-  zeig(g.pickups, [[p('boon', { orbit: true }), p('core', { orbit: true, core: 'saw' })], [p('core', { orbit: true, core: 'pull' }), p('boon', { orbit: true })]]);
+  zeig(g.pickups, [[p('boon', { orbit: true }), p('core', { orbit: true, core: 'saw' })], [p('core', { orbit: true, core: 'lead' }), p('boon', { orbit: true })]]);
   // was der Spieler verschießt und was die Kerne hinterlassen
-  zeig(list('missiles'), [0, 1, 2].flatMap((kind) => ALTER.map((t) => [0, 1, 2, 3].map((d) => ({ x: x + d * 0.2, y, z, vx: 1, vy: 0, vz: 0, t: t + d * 0.05, life: 3, kind, bounces: 0, seed: d, target: null })))));
   zeig(list('blades'), ALTER.map((t) => [0, 1, 2].map((d) => ({ x: x + d * 0.3, y, z, vx: 1, vz: 0, t, life: 9, bounces: 1, cuts: 3, dmg: 1, hits: new Map(), seed: d }))));
-  zeig(list('wisps'), ALTER.map((t) => [0, 1, 2, 3].map((d) => ({ x: x + d * 0.3, y, z, vx: 0, vy: 0, vz: 0, t, target: null, seed: d }))));
-  zeig(list('vortices'), ALTER.map((t) => [{ x, y: g.y, z, t, life: 3.2, size: 1, seed: 0.4 }, { x: x + 2, y: g.y, z, t: t / 2, life: 1.6, size: 1.6, seed: 2 }]));
   // Spuren und Blitze
   const col = [0.9, 0.5, 0.2];
   zeig(g.decals, [0.01, 0.1, 5, 27, 29.5].map((t) => [0, 1, 2].map((spr) => ({ x: x + spr, y: g.y, z, size: 1 + spr, rot: spr, spr, col, t }))));
@@ -155,7 +150,7 @@ const dinge = `(g, h) => {
 const rundgang = `(g, h) => {
   const A = g.arena;
   const von = { x: g.x, z: g.z, y: g.y, eyeY: g.eyeY, yaw: g.yaw, heat: g.heat, dark: g.dark, moon: g.moon, wade: g.wade };
-  const alarm = g.lab.alarm, fury = g.hell.fury, zeit = g.time;
+  const fury = g.hell.fury, zeit = g.time;
   const beute = g.pickups.splice(0);
   const al = A.def.altar;
   const oben = (kind) => ({ x: al.x, y: A.baseAt(al.x, al.z) + 0.8, z: al.z, kind, core: 'arc', t: 0.4, ttl: 1e9, orbit: true, homing: false });
@@ -174,7 +169,6 @@ const rundgang = `(g, h) => {
     g.dark = [0, 0.3, 1, 0][k % 4];
     g.moon = [0, 0, 0.5, 1, 0][k % 5];
     g.wade = k % 6 === 5 ? 0.6 : 0;
-    g.lab.alarm = [0, 0.002, 0.6, 1][k % 4];
     g.hell.fury = [0, 0.5, 1][k % 3];
     g.pickups.length = 0;
     if (k % 3 === 1) g.pickups.push(oben('core'));
@@ -185,7 +179,6 @@ const rundgang = `(g, h) => {
   g.pickups.splice(0, g.pickups.length, ...beute);
   g.place(von.x, von.z, von.yaw);
   Object.assign(g, von);
-  g.lab.alarm = alarm;
   g.hell.fury = fury;
   g.time = zeit;
   h.paint();
@@ -234,22 +227,6 @@ export default [
     ],
   },
   {
-    name: 'zeichnen: der Funke des Sturmfürsten',
-    url: '?arena=sturmfeste&bot',
-    watch: W,
-    steps: [
-      START,
-      ['eval', ruhe],
-      ['eval', trupp([['grunt', 5]])],
-      ['eval', "(g, h) => { h.call('lord.appear|spawnBoss'); const b = g.boss, e = g.enemies[0]; b.x = e.x; b.z = e.z; b.y = e.y; g.enemies = g.enemies.filter((o) => o === b); b.state = 1; b.t = b.cool = 0; return !!(typeof g.lord === 'object' ? g.lord.storm : 1); }"],
-      ['eval', bis('(g.shots.list ?? g.shots).some((s) => s.kind === 3)', 1500)],
-      // (das Licht hat die Farbe des Fürsten, der ihn wirft; früher hatte es eine eigene)
-      ['eval', zeigt(`(${licht(3.2, [0.9, 0.86 * 0.9, 0.3 * 0.9])}) || (${licht(3.2, [0.9, 0.78, 0.2])})`)],
-      ...BILD,
-      ['update', 90, 5],
-    ],
-  },
-  {
     name: 'zeichnen: der Basilisk schlägt zu',
     url,
     watch: W,
@@ -288,8 +265,8 @@ export default [
       ['eval', zeigt(licht(3.8, [0.86, 0.6, 1]))],
       ...BILD,
       ['update', 60, 10],
-      // dazu ein Kern: der Kristall wechselt zu dessen Farbe, zwei Lichtsäulen
-      ['eval', '(g) => { g.altarCore(); return g.pickups.map((p) => p.kind); }'],
+      // dazu die beiden Kerne: der Kristall wechselt zu ihrer Farbe
+      ['eval', '(g) => { g.rules.relic.present(); return g.pickups.map((p) => p.kind); }'],
       ['update', 30, 5],
       ...BILD,
       ['eval', '(g) => { const al = g.arena.def.altar; g.place(g.x + (al.x - g.x) * 0.55, g.z + (al.z - g.z) * 0.55, g.yaw); return 1; }'],
@@ -297,7 +274,7 @@ export default [
     ],
   },
   {
-    name: 'zeichnen: Wimpel, Schildblase, Fundstück ohne Waffe',
+    name: 'zeichnen: Wimpel, Schildblase',
     url,
     watch: W,
     steps: [
@@ -310,13 +287,10 @@ export default [
       ...BILD,
       ['update', 20, 2],
       ['eval', zeigt("g.enemies[2].wardFlash < 0.5 && h.drawn('bubble') === 1")],
-      ['eval', "(g) => { g.drop('arm', g.x + Math.cos(g.yaw + 0.2) * 3, g.z + Math.sin(g.yaw + 0.2) * 3); return g.pickups.length; }"],
-      ['eval', zeigt("h.drawn('wi_shotgun') === 1")],
-      ...BILD,
     ],
   },
-  ...['gruft', 'krypta', 'stufenstadt', 'hoelle'].map((a) => ({ name: 'zeichnen: Schaukasten Brut, ' + a, url: `?arena=${a}&bot`, watch: W, steps: [START, ['eval', ruhe], ['eval', brut]] })),
-  { name: 'zeichnen: Schaukasten Fürsten', url, watch: W, steps: [START, ['eval', ruhe], ...['ash', 'hell', 'tech', 'storm'].map((k) => ['eval', `(g, h) => { const L = typeof g.lord === 'object' ? g.lord : g; const von = L.${k}; L.${k} = true; const r = (${brut.replace(JSON.stringify(ARTEN), "['lord']")})(g, h); L.${k} = von; return r; }`])] },
-  ...ARENEN.map((a) => ({ name: 'zeichnen: Schaukasten Dinge, ' + a, url: `?arena=${a}&bot`, watch: W, steps: [START, ['eval', ruhe], ...(a === 'labor' ? [['eval', zumTank(3)]] : []), ['eval', dinge], ['eval', '(g) => ((g.flood.level = 0.4), 0)'], ['eval', dinge]] })),
+  ...['gruft', 'krypta', 'klamm', 'hoelle'].map((a) => ({ name: 'zeichnen: Schaukasten Brut, ' + a, url: `?arena=${a}&bot`, watch: W, steps: [START, ['eval', ruhe], ['eval', brut]] })),
+  { name: 'zeichnen: Schaukasten Fürsten', url, watch: W, steps: [START, ['eval', ruhe], ...['ash', 'hell'].map((k) => ['eval', `(g, h) => { const L = typeof g.lord === 'object' ? g.lord : g; const von = L.${k}; L.${k} = true; const r = (${brut.replace(JSON.stringify(ARTEN), "['lord']")})(g, h); L.${k} = von; return r; }`])] },
+  ...ARENEN.map((a) => ({ name: 'zeichnen: Schaukasten Dinge, ' + a, url: `?arena=${a}&bot`, watch: W, steps: [START, ['eval', ruhe], ['eval', dinge]] })),
   ...ARENEN.map((a) => ({ name: 'zeichnen: Rundgang ' + a, url: `?arena=${a}&bot`, watch: W, steps: [START, ['eval', ruhe], ['eval', rundgang]] })),
 ];

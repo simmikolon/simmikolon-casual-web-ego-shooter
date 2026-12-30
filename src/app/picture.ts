@@ -31,7 +31,7 @@ export class Picture {
     const live = app.mode === 'playing' || app.mode === 'dead';
     // was der Spieler spürt (Treffer, Rückstoß, Explosionen), rüttelt an der Kamera – im Titel und in den Menüs nicht.
     // Der Helm bekommt die ruhige: er misst an ihr, wie sich der Kopf bewegt
-    const { feel, gore, rules } = app.game;
+    const { feel, gore } = app.game;
     feel.amount = settings.sliders.shake;
     if (live) feel.update(dt);
     gore.amount = settings.sliders.gore;
@@ -75,17 +75,14 @@ export class Picture {
       dashK: 1 - app.game.dash.cool / app.game.dash.wait,
       dashN: app.game.dash.charges,
       dashMax: app.game.dash.max,
-      altReady: app.game.rules.altReady,
-      ...(app.game.rules.rage ? null : { altName: 'LADEN' }),
+      altReady: app.game.discharge.ready,
     });
 
     const rage = inTitle ? 0 : clamp((app.game.heat - 0.4) / 0.6, 0, 1);
     this.rageSmooth += (rage - this.rageSmooth) * Math.min(1, dt * 4);
-    // (wo man nichts spürt, ruckelt wenigstens das Bild)
-    const sh = live && !rules.feel ? app.game.shake * settings.sliders.shake : 0;
     this.perf.gpuBegin();
     r.render(cam, theme, app.clock, {
-      hurt: inTitle ? 0 : rules.feel ? feel.hurt : app.game.hurtFlash,
+      hurt: inTitle ? 0 : feel.hurt,
       hurtSide: feel.side,
       low: inTitle ? 0 : feel.low,
       pulse: feel.pulse,
@@ -93,13 +90,9 @@ export class Picture {
       rage: this.rageSmooth * (app.game.overdrive > 0 ? 0.8 + 0.2 * Math.sin(app.clock * 12) : 0.75) + (app.mode === 'playing' ? 0.9 * app.game.dash.rush : 0),
       dead: app.mode === 'dead' ? Math.min(1, app.game.deadT * 1.5) : 0,
       flash: inTitle ? 0 : app.game.screenFlash,
-      shakeX: (Math.random() - 0.5) * sh * 2.6,
-      shakeY: (Math.random() - 0.5) * sh * 2.6,
       ...settings.fx,
       // ohne Helm verwischt ein eigener Durchgang die Welt (mit Helm tut es der Visier-Shader)
       blur: !helmOn && live && settings.sliders.blur > 0 ? helm.blur(r.H) : null,
-      flood: inTitle ? 0 : app.game.flood.level,
-      outage: app.game.rules.outage,
       mirror: app.game.arena.mirrorAt(cam.x, cam.z),
       bake: 1 - 0.85 * app.game.dark,
       visor: helmOn ? helm.params(app.mode !== 'playing', this.helmTint(cam), clamp(app.game.gun.muzzle * 0.5 + app.game.screenFlash, 0, 1)) : null,
@@ -112,7 +105,7 @@ export class Picture {
     const { app } = this;
     if (app.inTitle) {
       const a = app.clock * 0.12;
-      const al = app.game.rules.view;
+      const al = app.game.arena.def.altar;
       return { x: al.x + Math.cos(a) * 4.2, y: app.game.arena.baseAt(al.x, al.z) + EYE + 0.1, z: al.z + Math.sin(a) * 4.2, yaw: a + Math.PI + 0.35, roll: 0 };
     }
     return app.game.camera();

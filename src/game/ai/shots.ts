@@ -8,27 +8,29 @@ import type { Enemy, Shot } from '../entities';
 import type { Game } from '../game';
 import type { Camera, LightSet, Renderer, RGB } from '../../gfx/renderer';
 import { angDiff, clamp, rand } from '../../core/util';
-import { FLAME, FROST_SLOW, RIME, S_DOWN, S_DYING, S_FADE, S_SPAWN, WHITE } from '../common';
-import { ASH, BLAZE, CURSE, ENEMIES, INFERNO, KEEN, PLASM, SPIRIT, SULFUR } from '../data/enemies';
-import { TANK_Y1 } from '../mechanics/lab';
+import { FLAME, FROST_SLOW, S_DOWN, S_DYING, S_FADE, S_SPAWN, WHITE } from '../common';
+import { ASH, BLAZE, CURSE, ENEMIES, INFERNO, KEEN, SPIRIT, SULFUR } from '../data/enemies';
 import { slag } from '../../klang/rippenmaul';
-import { VOLT } from '../mechanics/storm';
 import { SHINE } from '../../art/fuerst';
 import { drawBall, drawCurse, drawWail } from '../draw/bande';
 import { gloat } from '../draw/marodeur';
 import { PITCH_SEAR } from '../mechanics/hell';
 import { WAIL, WAIL_TURN } from './banshee';
-import { BULLET } from './gang';
 import { FREIKUGEL } from './marauder';
 import { SLAG } from './maw';
 import { SALVO } from './rattler';
 import { BALL_R, FIREBALL } from './pyro';
 
-/** Leuchtspur der Kugeln (die Bande im Turm, das Gerippe) */
+/** Leuchtspur der Kugeln (das Gerippe) */
 const TRACER: RGB = [1, 0.8, 0.38];
 /** Farben der Geschosse je Art (Shot.kind) */
-const SHOT_COLS: RGB[] = [ENEMIES.spitter.gore, CURSE, ASH, VOLT, RIME, INFERNO, PLASM, KEEN, BLAZE, TRACER, SULFUR, SPIRIT, TRACER];
-const SHOT_SPRITES = ['spit', 'curse', 'glut', 'volt', 'rime', 'pech', 'techb', 'wail', 'fire', 'kugel', 'slag', 'freikugel', 'salve'];
+const SHOT_COLS: RGB[] = [ENEMIES.spitter.gore, CURSE, ASH, INFERNO, KEEN, BLAZE, SULFUR, SPIRIT, TRACER];
+/** ... und ihre Namen: so heißen sie in der Auswertung, und so die Bilder von Speichel und Fluch */
+const SHOT_NAMES = ['spit', 'curse', 'glut', 'pech', 'wail', 'fire', 'slag', 'freikugel', 'salve'];
+/** Shot.kind der Flüche: der gewöhnliche, das Glutgeschoss des Aschefürsten, der Pechschädel des Höllenfürsten */
+export const CURSED = 1,
+  GLOWING = 2,
+  PITCH = 3;
 
 export class Shots {
   /** was gerade fliegt */
@@ -81,14 +83,6 @@ export class Shots {
         if (s.vy === 0 && s.y > g + 0.66) s.y = Math.max(g + 0.66, s.y - 2.6 * dt);
         if (s.y < g + 0.1) wall = true;
       }
-      // ein heiler Versuchstank fängt Geschosse ab: Deckung, solange das Glas hält
-      if (!wall && g.lab.tanks.length && s.y < TANK_Y1) {
-        const tk = g.lab.tankAt(s.x, s.z, 0.08);
-        if (tk) {
-          wall = true;
-          tk.flash = Math.max(tk.flash, 0.6);
-        }
-      }
       const ball = s.kind === FIREBALL;
       // der Feuerball ist geworfen, nicht geschossen: hinter seinem Ziel schlägt er auf dem Boden auf
       // (und die Schlacke klatscht hin, wo sie niemanden trifft)
@@ -117,13 +111,11 @@ export class Shots {
       }
       if (!g.dead && dp < (ball ? BALL_R : 0.42) && s.life > 0 && s.y > g.y - 0.2 && s.y < g.y + 1.3) {
         const hp = g.hp;
-        g.hurt(s.dmg, s.x - s.vx, s.z - s.vz, SHOT_SPRITES[s.kind]);
+        g.hurt(s.dmg, s.x - s.vx, s.z - s.vz, SHOT_NAMES[s.kind]);
         // (und der Marodeur reckt die Muskete, wenn er trifft)
         if (s.kind === FREIKUGEL && g.hp < hp) gloat(s.owner!);
-        // Reifkugeln des Frostfürsten: wen sie verwunden, dem werden die Beine taub
-        if (s.kind === 4 && g.hp < hp && !g.dead) g.snow.frostbite();
         // Pechschädel des Höllenfürsten: wen sie verwunden, an dem bleibt die Glut kleben
-        if (s.kind === 5 && g.hp < hp && !g.dead) g.hell.addSear(PITCH_SEAR);
+        if (s.kind === PITCH && g.hp < hp && !g.dead) g.hell.addSear(PITCH_SEAR);
         s.life = 0;
       }
       if (wall || s.life <= 0) {
@@ -155,7 +147,7 @@ export class Shots {
           if (wall && dp > 0.6) g.sfx.ricochet(g.volAt(s.x, s.z));
           continue;
         }
-        if (s.kind === BULLET || s.kind === SALVO) {
+        if (s.kind === SALVO) {
           // Kugeln schlagen ein: ein paar Funken, mehr nicht
           g.parts.burst(s.x - s.vx * dt, s.y, s.z - s.vz * dt, 3, col, 2.2, 0.25, 0.035, 2);
           if (wall && Math.random() < 0.5) g.sfx.ricochet(g.volAt(s.x, s.z));
@@ -166,7 +158,7 @@ export class Shots {
       } else if (ball) {
         // er zieht eine Fahne aus Flammen hinter sich her
         if (Math.random() < dt * 34) g.parts.spawn(s.x + rand(-0.1, 0.1), s.y + rand(-0.1, 0.1), s.z + rand(-0.1, 0.1), rand(-0.3, 0.3), rand(0.3, 1.1), rand(-0.3, 0.3), rand(0.2, 0.4), 0.06, FLAME[Math.floor(Math.random() * 3)], -1.2, 1);
-      } else if (s.kind !== BULLET && s.kind !== SALVO && Math.random() < dt * (s.kind ? 10 : 24)) {
+      } else if (s.kind !== SALVO && Math.random() < dt * (s.kind ? 10 : 24)) {
         g.parts.spawn(s.x, s.y, s.z, rand(-0.4, 0.4), rand(-0.2, 0.5), rand(-0.4, 0.4), 0.3, 0.04, col, 0, 1);
       }
     }
@@ -179,7 +171,7 @@ export class Shots {
       bullets = 0,
       slags = 0;
     for (const s of this.list) {
-      if (s.kind === BULLET || s.kind === SALVO) {
+      if (s.kind === SALVO) {
         // (Kugeln kommen im Dutzend: nur jede dritte wirft einen Schein)
         if (bullets++ % 3 === 0) L.add(s.x, s.y, s.z, 2.2, 0.7, 0.5, 0.18);
       } else if (s.kind === FREIKUGEL) L.add(s.x, s.y, s.z, 2.8, 0.5, 0.9, 0.2);
@@ -193,12 +185,7 @@ export class Shots {
         if (s.face !== undefined) {
           const c = SHINE[s.face];
           L.add(s.x, s.y, s.z, 3.2, c[0] * 0.9, c[1] * 0.9, c[2] * 0.9);
-        } else if (s.kind === 2) L.add(s.x, s.y, s.z, 3.2, 0.9, 0.42, 0.1);
-        else if (s.kind === 3) L.add(s.x, s.y, s.z, 3.2, 0.9, 0.78, 0.2);
-        else if (s.kind === 4) L.add(s.x, s.y, s.z, 3.2, 0.3, 0.8, 0.95);
-        else if (s.kind === 5) L.add(s.x, s.y, s.z, 3.2, 1.0, 0.36, 0.06);
-        else if (s.kind === 6) L.add(s.x, s.y, s.z, 3.2, 0.3, 1.0, 0.5);
-        else L.add(s.x, s.y, s.z, 3.2, 0.8, 0.22, 0.75);
+        } else L.add(s.x, s.y, s.z, 3.2, 0.8, 0.22, 0.75);
       }
     }
   }
@@ -206,7 +193,7 @@ export class Shots {
   /** Jedes nach seiner Art; Klageschrei und Feuerball mit einem Schein. */
   draw(r: Renderer, cam: Camera, time: number, rx: number, rz: number): void {
     for (const s of this.list) {
-      if (s.kind === BULLET || s.kind === SALVO) {
+      if (s.kind === SALVO) {
         // Kugeln: ein heller Kern mit kurzer Leuchtspur, die sich nach hinten verjüngt. Vor dem Gesicht wird der Kern
         // nicht mehr größer – sonst verdeckte er den, der schießt
         const v = Math.hypot(s.vx, s.vz) || 1,
@@ -262,9 +249,7 @@ export class Shots {
         r.add.disc(rx, rz, s.x, s.y + (s.rise ?? 0), s.z, 0.5, c[0], c[1], c[2], 0.07 + 0.02 * Math.sin(time * 33 + s.life * 9));
         continue;
       }
-      // (Pechschädel und Plasmabolzen sind eine Spur größer)
-      const sz = s.kind >= 5 ? 0.4375 : 0.375;
-      r.world.billboard(r.rects[SHOT_SPRITES[s.kind] + (Math.floor(time * 14) & 1)], rx, rz, s.x, s.y - (s.kind >= 5 ? 0.22 : 0.19), s.z, sz, sz, WHITE);
+      r.world.billboard(r.rects[SHOT_NAMES[s.kind] + (Math.floor(time * 14) & 1)], rx, rz, s.x, s.y - 0.19, s.z, 0.375, 0.375, WHITE);
     }
   }
 }

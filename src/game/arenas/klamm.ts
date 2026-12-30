@@ -1,4 +1,4 @@
-// Arena 9: die Nebelklamm.
+// Arena 5: die Nebelklamm.
 import { UNLOCK_WAVE } from '../data/waves';
 import { T } from '../../art/tiles/ids';
 import type { RGB } from '../../gfx/renderer';
@@ -8,7 +8,6 @@ import { DOOR_H, ossBase, ossFloor } from './beinhaus';
 import { AMBER, AQUA, CYAN, GHOST, LIME, MAGENTA, ORANGE, VIOLET, torch } from './common';
 import { HELLFIRE, hellAsh, hellBones } from './hoelle';
 import { EMBER, ashMix, basaltBase, basaltMid } from './krypta';
-import { cobble, flags, lane } from './stufenstadt';
 
 // ---------------------------------------------------------------- Die Nebelklamm
 
@@ -70,6 +69,14 @@ interface KlZone {
   shade?: number;
   dark?: boolean;
 }
+
+/** Pflaster, Platten und Gassen der verlassenen Stadt */
+const cobble = (x: number, z: number): number => {
+  const r = h2(x + 3, z + 17);
+  return r < 0.55 ? T.COBBLE : r < 0.85 ? T.COBBLE2 : T.COBBLE3;
+};
+const flags = (x: number, z: number): number => (h2(x + 9, z + 4) < 0.7 ? T.FLAGS : T.FLAGS2);
+const lane = (x: number, z: number): number => (h2(x + 21, z + 2) < 0.62 ? T.ALLEY_FLOOR : T.ALLEY_FLOOR2);
 
 /** Grauer Fels der Klamm: Bänder und Fugen, am Fuß Moos, hier und da eine Ader – und Rinnsale */
 const klRock = (r: number, top: boolean, x: number, z: number): number => {
@@ -485,7 +492,7 @@ const klJag = (x: number, z: number): number => {
 const klWallAt = (zn: number, x: number, z: number): number => KL_ZONES[zn].wall + Math.round(klJag(x, z) * KL_ZONES[zn].jag);
 
 /**
- * Der Grundriss der Nebelklamm entsteht – wie der des Labors – aus Rechtecken und Ovalen statt aus
+ * Der Grundriss der Nebelklamm entsteht aus Rechtecken und Ovalen statt aus
  * getippten Zeilen; dazu kommt hier für jede Zelle ihr Bereich (KZ). Am Ende wird daraus die Karte:
  * jede Mauer bekommt die Höhe, die der Raum davor verlangt, und zeigt ihm sein Mauerwerk; das
  * Gebirge dahinter steigt in Stufen an.

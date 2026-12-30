@@ -1,13 +1,9 @@
-// Alle Sprites des Spiels: Monster, Waffe, Pickups, Effekte, HUD-Symbole.
+// Alle Sprites des Spiels: Monster, Pickups, Effekte, HUD-Symbole.
 // Jede Figur wird aus schattierten Grundformen plus handgesetzten Pixeln gebaut.
 import { Pix, ramp, emi, hex, type Col } from '../gfx/pix';
 import { clamp, lerp, mulberry32 } from '../core/util';
-import { UZIS } from './uzi';
-import { arsenalSprites } from './arsenal';
-import { frostSprites } from './frost';
 import { TORCH_COLORS } from './deko/feuer';
 import { hellSprites } from './hell';
-import { laborSprites } from './labor';
 import { klammSprites } from './klamm';
 import { grauenSprites } from './grauen';
 
@@ -18,9 +14,6 @@ const WHITE = hex('#ffffff');
 const R = {
   bone: ramp('#2d2438', '#5b4d63', '#9a8c8f', '#d1c4ae', '#f2ead3'),
   metal: ramp('#0d0f1a', '#1f2738', '#3a4a63', '#6a82a0', '#a9c4d6', '#e6f6ff'),
-  gun: ramp('#0a0b14', '#171c2b', '#2a3448', '#465672', '#6f86a3', '#a9c4d6'),
-  brass: ramp('#5a3a10', '#a8741c', '#e8b830', '#fff08a'),
-  glove: ramp('#120a1a', '#24142f', '#3a2148', '#56306a'),
   eye: ramp('#5d7d86', '#a9cfc6', '#e8fff2', '#ffffff'),
   imp: ramp('#17142a', '#2e2850', '#4d4480', '#7468ad', '#a59bd6'),
   sack: ramp('#2e1c0e', '#553318', '#80502a', '#aa733f'),
@@ -201,6 +194,15 @@ const BANNER: string[][] = [
 
 // ---------------------------------------------------------------- Objekte
 
+/** Eine Kugel im Flug: ein Funke mit hellem Kern. */
+function bullet(frame: number): Pix {
+  const p = new Pix(8, 8);
+  p.disc(4, 4, frame ? 3.2 : 2.7, frame ? 3.2 : 2.7, emi('#ff7a18'));
+  p.disc(4, 4, 2, 2, emi('#ffc24a'));
+  p.disc(4, 4, 1.1, 1.1, emi('#fff4c0'));
+  return p;
+}
+
 function orb(frame: number, a: Col, b: Col): Pix {
   const p = new Pix(12, 12);
   const r = frame ? 4.6 : 3.9;
@@ -355,15 +357,12 @@ function boon(frame: number): Pix {
 }
 
 /** Farben der Munitionskerne: [Rand, Symbol, dunkles Inneres] */
-export const CORE_COLORS: Record<string, [string, string, string]> = {
+const CORE_COLORS: Record<string, [string, string, string]> = {
   split: ['#ff3df0', '#ffb8fb', '#2a0630'],
   arc: ['#2fd6ff', '#c8faff', '#06202e'],
   burn: ['#ff7a1e', '#ffd166', '#2e1006'],
-  frost: ['#6f9bff', '#e6f2ff', '#081430'],
   blast: ['#ffe14d', '#ffc83a', '#302406'],
-  ghost: ['#5dff7e', '#d2ffd9', '#06260e'],
   saw: ['#ff3a44', '#ffc2c6', '#30060a'],
-  pull: ['#a86bff', '#e3cfff', '#160630'],
   plasma: ['#ff5be6', '#ffd2f8', '#300628'],
   lead: ['#9be83a', '#efffc4', '#142a06'],
 };
@@ -386,27 +385,15 @@ function drawn(size: number, at: (dx: number, dy: number) => string): string[] {
 }
 
 const CORE_SYMBOLS: Record<string, string[]> = {
-  // Fächer aus drei Splittern
   split: ['X...X...X', 'X...X...X', '.X..X..X.', '.X..X..X.', '..X.X.X..', '..X.X.X..', '...XXX...', '....X....', '....X....'],
   // Blitz
   arc: ['.....XX..', '....XX...', '...XX....', '..XXXXX..', '....XX...', '...XX....', '..XX.....', '.XX......', '.X.......'],
   // Flamme
   burn: ['....X....', '....XX...', '...XXX...', '..XXXX.X.', '..XXXXXX.', '.XXXOXXX.', '.XXOOOXX.', '.XXOOOXX.', '..XXXXX..'],
-  // Eiskristall
-  frost: ['....X....', '.X..X..X.', '..X.X.X..', '...XXX...', 'XXXXOXXXX', '...XXX...', '..X.X.X..', '.X..X..X.', '....X....'],
   // Bombe mit brennender Lunte
   blast: ['......O..', '.....OOO.', '.....XO..', '..XXXX...', '.XXXXXX..', '.XX.XXX..', '.XXXXXX..', '.XXXXXX..', '..XXXX...'],
-  // Geist
-  ghost: ['..XXXXX..', '.XXXXXXX.', '.XX.X.XX.', '.XX.X.XX.', '.XXXXXXX.', '.XXXXXXX.', '.XXXXXXX.', '.XXXXXXX.', '.X.X.X.X.'],
   // Sägeblatt mit schrägen Zähnen
   saw: drawn(9, (dx, dy) => (Math.hypot(dx, dy) < 0.9 ? '.' : onSaw(dx, dy, 2.5, 6, 0.3, 2) ? 'X' : '.')),
-  // Strudel mit zwei Armen
-  pull: drawn(9, (dx, dy) => {
-    const d = Math.hypot(dx, dy);
-    if (d < 0.8) return 'O';
-    const ph = (Math.atan2(dy, dx) - d * 0.8) / Math.PI;
-    return d <= 4.4 && ph - Math.floor(ph) < 0.44 ? 'X' : '.';
-  }),
   // zwei Bolzen hintereinander
   plasma: ['......XX.', '.....XOOX', '.X...XOOX', '..X...XX.', '...X.....', '.XX...X..', 'XOOX...X.', 'XOOX.....', '.XX......'],
   // drei Patronen nebeneinander
@@ -455,22 +442,9 @@ function sawBlade(frame: number): Pix {
   return p;
 }
 
-/** Geist eines Gefallenen (Geister-Kern): ein kleiner Schemen mit wehendem Saum. */
-/** Granate im Flug: dunkles Ei mit Zünderkappe; in jedem zweiten Bild blinkt die Lampe. */
-function grenade(frame: number): Pix {
-  const p = new Pix(9, 9);
-  const g = ramp('#141c10', '#26341c', '#3c5028', '#587238', '#7c9a50');
-  p.ball(4.5, 4.8, 3.3, 3.3, g, 1.2);
-  p.rect(3, 0, 3, 2, hex('#2b3850'));
-  p.set(4, 0, hex('#93adc8'));
-  p.rect(2, 4, 5, 1, hex('#e0b01c'));
-  p.set(4, 5, frame ? emi('#ff4a3a') : hex('#5a1410'));
-  p.outline(hex('#06080a'));
-  return p;
-}
-
 /** Plasmabolzen: ein gleißender Tropfen. */
-function plasmaBolt(frame: number, [rim, mid, heart] = ['#1fae92', '#3dffd0', '#eafffa']): Pix {
+function plasmaBolt(frame: number): Pix {
+  const [rim, mid, heart] = ['#a01c8c', '#ff5be6', '#ffeafc'];
   const p = new Pix(11, 11);
   p.disc(5.5, 5.5, frame ? 4.6 : 4.1, frame ? 4.1 : 4.6, emi(rim));
   p.disc(5.5, 5.5, 3.2, 3.2, emi(mid));
@@ -482,29 +456,6 @@ function plasmaBolt(frame: number, [rim, mid, heart] = ['#1fae92', '#3dffd0', '#
     p.set(9, 1, emi(mid));
     p.set(1, 9, emi(mid));
   }
-  return p;
-}
-
-/** Rakete von hinten: Leitwerk, Rumpf und das flackernde Triebwerk. */
-function rocketBack(frame: number): Pix {
-  const p = new Pix(13, 13);
-  const g = ramp('#141c10', '#26341c', '#3c5028', '#587238');
-  // Leitwerk
-  p.rect(6, 0, 1, 13, hex('#2b3850'));
-  p.rect(0, 6, 13, 1, hex('#2b3850'));
-  p.ball(6.5, 6.5, 4.2, 4.2, g, 1.2);
-  p.disc(6.5, 6.5, frame ? 2.9 : 2.4, frame ? 2.9 : 2.4, emi('#ff8a2a'));
-  p.disc(6.5, 6.5, frame ? 1.7 : 1.3, frame ? 1.7 : 1.3, emi('#fff0b0'));
-  p.outline(hex('#06080a'));
-  return p;
-}
-
-function wisp(frame: number): Pix {
-  const p = new Pix(11, 14);
-  const body = ['...XXXXX...', '..XOOOOOX..', '.XOOOOOOOX.', '.XO.OOO.OX.', '.XO.OOO.OX.', '.XOOOOOOOX.', '.XOOOOOOOX.', '.XXOOOOOXX.', '..XOOOOOX..'];
-  const tail = frame ? ['..XXOOOXX..', '...XXOXX...', '...X.XX....', '.....X.....'] : ['..XXOOOXX..', '...XXOXX...', '....XX.X...', '.....X.....'];
-  p.stamp(0, 0, [...body, ...tail], { X: emi('#3fe06a'), O: emi('#d8ffdf') });
-  p.outline(hex('#06260e'));
   return p;
 }
 
@@ -574,118 +525,7 @@ function gate(): Pix {
   return p;
 }
 
-/**
- * Eispfropf in einem Tor der Frostwarte, eine Zelle breit und zweieinhalb hoch: massives Eis, darin
- * das Frostsiegel. stage 0 = unversehrt, 1 = erste Sprünge, 2 = kurz vor dem Bersten. Kachelt
- * seitlich nahtlos.
- */
-function iceGate(stage: number): Pix {
-  const W = 32,
-    H = 80;
-  const p = new Pix(W, H);
-  const ice = ramp('#081a30', '#0f2d4c', '#18476f', '#286896', '#4a93bf', '#8ecbe6');
-  const snow = ramp('#566d93', '#7c95b8', '#a3bad6', '#c8dbee', '#ecf5ff');
-  const rng = mulberry32(311);
-  const k1 = (6.283 * 3) / W,
-    k2 = (6.283 * 2) / W;
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
-      // senkrechte Schlieren, quer dazu die Schichten des Gletschers
-      let i = 2 + (Math.sin(x * k1 + Math.sin(y * 0.13) * 1.5) > 0.3 ? 1 : 0) + (Math.sin(y * 0.4 + Math.sin(x * k2) * 2) > 0.72 ? 1 : 0);
-      if ((y + Math.round(Math.sin(x * k2) * 2)) % 13 === 0) i--;
-      if (rng() < 0.06) i += rng() < 0.5 ? -1 : 1;
-      p.set(x, y, ice[clamp(i, 0, 5)]);
-    }
-  }
-  // Reif an der Oberkante, eine Schneewehe am Fuß
-  for (let x = 0; x < W; x++) {
-    const top = 2 + Math.round(Math.sin(x * k2 + 1) * 1.2);
-    for (let y = 0; y < top; y++) p.set(x, y, snow[3]);
-    const foot = 4 + Math.round(Math.sin(x * k1 + 2) * 1.5 + Math.sin(x * k2) * 1);
-    for (let y = H - foot; y < H; y++) p.set(x, y, snow[y === H - foot ? 4 : rng() < 0.2 ? 2 : 3]);
-  }
-  // das Siegel: ein Schneestern, der mit jedem Sprung heller glüht
-  const lo = emi('#1f8fc9'),
-    mid = emi('#5fe6ff'),
-    hi = emi('#e2fdff');
-  const ray = stage === 0 ? lo : mid,
-    core = stage === 2 ? hi : stage === 1 ? mid : lo;
-  const cx = 15.5,
-    cy = 42.5;
-  for (let a = 0; a < 6; a++) {
-    const ang = (a / 6) * 6.283 + 0.5236;
-    const dx = Math.cos(ang),
-      dy = Math.sin(ang);
-    for (let r = 1; r <= 11; r++) {
-      p.set(Math.round(cx + dx * r), Math.round(cy + dy * r), r < 5 ? core : ray);
-      if (r === 6 || r === 9) {
-        for (const sd of [-1, 1]) {
-          for (let b = 1; b <= 2; b++) p.set(Math.round(cx + dx * r + Math.cos(ang + sd * 1.05) * b), Math.round(cy + dy * r + Math.sin(ang + sd * 1.05) * b), ray);
-        }
-      }
-    }
-  }
-  p.rect(14, 41, 4, 4, core);
-  p.rect(15, 42, 2, 2, stage > 0 ? hi : mid);
-  // Sprünge laufen vom Siegel aus durch den Pfropf
-  const walks = stage === 0 ? 0 : stage === 1 ? 4 : 10;
-  const crack = mulberry32(977);
-  for (let k = 0; k < walks; k++) {
-    let a = crack() * 6.283;
-    let x = cx + Math.cos(a) * 6,
-      y = cy + Math.sin(a) * 6;
-    const len = stage === 1 ? 12 + crack() * 10 : 22 + crack() * 26;
-    for (let s = 0; s < len; s++) {
-      const px = ((Math.round(x) % W) + W) % W,
-        py = Math.round(y);
-      p.set(px, py, stage === 2 && s < len * 0.55 ? (s % 3 === 0 ? hi : mid) : snow[4]);
-      if (stage === 2) p.set(px + 1, py, ice[0]);
-      a += (crack() - 0.5) * 1.1;
-      x += Math.cos(a);
-      y += Math.sin(a) * 1.25;
-    }
-  }
-  return p;
-}
-
-/** Eiskristalle, die aus dem Boden der Höhle wachsen: ein Büschel kalter, leuchtender Spitzen. */
-function shard(frame: number): Pix {
-  const p = new Pix(20, 28);
-  const a = emi('#1f8fc9'),
-    b = emi('#5fe6ff'),
-    c = emi('#e2fdff');
-  // [Fußpunkt x, Spitze x, Spitze y, halbe Breite]
-  const spikes = [
-    [5, 2, 10, 2.2],
-    [15, 18, 8, 2.2],
-    [8, 6, 4, 2.6],
-    [12, 14, 1, 3],
-    [10, 10, 12, 3.4],
-  ];
-  for (const [fx, tx, ty, hw] of spikes) {
-    for (let y = ty; y < 28; y++) {
-      const t = (y - ty) / (27 - ty);
-      const mx = tx + (fx - tx) * t;
-      const w = 0.5 + hw * Math.min(1, t * 1.6);
-      for (let x = Math.ceil(mx - w); x <= Math.floor(mx + w); x++) {
-        const nx = (x - mx) / w;
-        p.set(x, y, nx < -0.3 ? c : nx < 0.35 ? b : a);
-      }
-    }
-  }
-  if (frame) {
-    p.set(13, 5, E.white);
-    p.set(14, 4, E.white);
-    p.set(5, 13, E.white);
-  } else {
-    p.set(7, 8, E.white);
-    p.set(16, 12, E.white);
-  }
-  p.outline(emi('#0f4f86'));
-  return p;
-}
-
-function lamp(frame: number, glass = emi('#7dd62a'), core: number = E.lime, hot = emi('#f4ffd0')): Pix {
+function lamp(frame: number): Pix {
   const p = new Pix(10, 14);
   const m = R.metal;
   p.rect(4, 0, 2, 4, m[2]); // Kette
@@ -693,53 +533,12 @@ function lamp(frame: number, glass = emi('#7dd62a'), core: number = E.lime, hot 
   p.set(5, 3, m[0]);
   p.rect(2, 4, 6, 1, m[4]);
   p.rect(1, 5, 8, 6, m[1]);
-  p.rect(2, 5, 6, 6, glass);
-  p.rect(3, 6, 4, 4, core);
-  p.rect(4, 7 + (frame ? 0 : 1), 2, 2, hot);
+  p.rect(2, 5, 6, 6, emi('#7dd62a'));
+  p.rect(3, 6, 4, 4, E.lime);
+  p.rect(4, 7 + (frame ? 0 : 1), 2, 2, emi('#f4ffd0'));
   p.rect(4, 5, 1, 6, m[1]);
   p.rect(2, 11, 6, 1, m[4]);
   p.rect(4, 12, 2, 1, m[2]);
-  return p;
-}
-
-/** Fangstange auf einem Blitzableiter: Kupferspitze über einem Kranz aus Zinken, an der Spitze das Elmsfeuer. */
-function rodTip(frame: number): Pix {
-  const p = new Pix(12, 30);
-  const cu = [hex('#38190e'), hex('#874520'), hex('#da984e')];
-  const pat = hex('#429a7d');
-  // Stange, nach oben verjüngt
-  p.rect(5, 6, 2, 24, cu[1]);
-  p.rect(5, 6, 1, 24, cu[2]);
-  p.rect(5, 2, 1, 5, cu[2]);
-  p.set(6, 5, cu[1]);
-  // Kranz: vier Zinken, vom Grünspan angelaufen
-  p.rect(2, 20, 8, 1, cu[2]);
-  p.rect(2, 21, 8, 1, cu[0]);
-  for (const x of [1, 4, 7, 10]) {
-    p.rect(x, 15, 1, 6, x === 4 || x === 7 ? cu[1] : pat);
-    p.set(x, 14, cu[2]);
-  }
-  p.rect(3, 27, 6, 3, cu[0]);
-  p.rect(3, 27, 6, 1, cu[2]);
-  p.set(4, 24, pat);
-  p.set(6, 12, pat);
-  // Elmsfeuer: ein Büschel an der Spitze, es zuckt
-  const hot = emi('#fffbd2'),
-    glow = emi('#ffe04a');
-  p.set(5, 1, hot);
-  p.set(5, 0, glow);
-  if (frame === 0) {
-    p.set(4, 1, glow);
-    p.set(6, 0, glow);
-    p.set(1, 13, glow);
-    p.set(10, 13, hot);
-  } else {
-    p.set(6, 1, glow);
-    p.set(4, 0, glow);
-    p.set(1, 13, hot);
-    p.set(10, 13, glow);
-    p.set(7, 13, glow);
-  }
   return p;
 }
 
@@ -791,209 +590,6 @@ function splat(seed: number): Pix {
 }
 
 // ---------------------------------------------------------------- Waffe
-
-/** Das MG aus der Ich-Perspektive (von hinten oben). frame 1 = Schussbild. */
-function weapon(frame: number): Pix {
-  const p = new Pix(128, 96);
-  const cx = 64;
-  const g = R.gun,
-    m = R.metal;
-  const box = ramp('#141a12', '#26331c', '#3d5226', '#5a7534', '#86a04c');
-
-  const cyl = (y0: number, y1: number, hw0: number, hw1: number, rmp: Col[], dither: number): void => {
-    for (let y = y0; y < y1; y++) {
-      const hw = lerp(hw0, hw1, (y - y0) / Math.max(1, y1 - y0 - 1));
-      for (let x = Math.ceil(cx - hw - 0.5); x <= Math.floor(cx + hw - 0.5); x++) {
-        const nx = (x + 0.5 - cx) / hw;
-        const nz = Math.sqrt(Math.max(0, 1 - nx * nx));
-        let t = (nx * -0.55 + nz * 0.83 + 0.3) / 1.3;
-        if (dither > 0) t += ((((x + y) & 1) ? 0.5 : -0.5) * dither) / rmp.length;
-        p.set(x, y, rmp[clamp(Math.floor(t * rmp.length), 0, rmp.length - 1)]);
-      }
-    }
-  };
-
-  // Munitionskasten links
-  for (let y = 68; y < 96; y++) {
-    for (let x = 12; x < 40; x++) {
-      let c = box[2];
-      if (x < 14 || y < 70) c = box[4];
-      else if (x > 36) c = box[1];
-      else if (((x + y) & 1) === 0 && x > 26) c = box[1];
-      p.set(x, y, c);
-    }
-  }
-  p.rect(17, 78, 12, 2, hex('#e8b830'));
-  p.rect(17, 82, 7, 2, hex('#e8b830'));
-  p.rect(12, 74, 28, 1, box[0]);
-
-  // Patronengurt: im Bogen vom Kasten ins Gehäuse
-  const sh = frame ? 2.5 : 0;
-  for (let i = 0; i < 6; i++) {
-    const t = clamp((i * 5 + sh) / 27, 0, 1);
-    const bx = lerp(19, 45, t);
-    const by = 66 - Math.sin(t * Math.PI) * 7 - t * 5;
-    p.rect(bx - 2, by + 1, 5, 2, g[1]); // Gurtglied
-    p.capsule(bx, by - 2, bx, by + 5, 2.1, 2.1, R.brass);
-    p.disc(bx, by - 4.5, 1.5, 2.2, hex('#d9703a'));
-  }
-
-  // Gehäuse: kantiger Kasten, flächig schattiert
-  for (let y = 54; y < 96; y++) {
-    const hw = lerp(21, 27, (y - 54) / 41);
-    for (let x = Math.ceil(cx - hw - 0.5); x <= Math.floor(cx + hw - 0.5); x++) {
-      const nx = (x + 0.5 - cx) / hw;
-      let c = g[3];
-      if (nx < -0.86) c = g[5];
-      else if (nx < -0.76) c = g[4];
-      else if (nx > 0.8) c = g[1];
-      else if (nx > 0.68) c = g[2];
-      else if (nx > 0.25 && ((x + y) & 1)) c = g[2];
-      if (y === 54) c = g[5];
-      else if (y === 55) c = g[4];
-      p.set(x, y, c);
-    }
-  }
-  // Deckel mit Rippen
-  p.rect(cx - 14, 60, 28, 24, g[2]);
-  p.rect(cx - 14, 60, 28, 1, g[5]);
-  p.rect(cx - 14, 60, 1, 24, g[4]);
-  p.rect(cx + 13, 60, 1, 24, g[0]);
-  p.rect(cx - 14, 83, 28, 1, g[0]);
-  for (let y = 64; y < 81; y += 4) {
-    p.rect(cx - 10, y, 20, 1, g[0]);
-    p.rect(cx - 10, y + 1, 20, 1, g[4]);
-  }
-  for (const sx of [-1, 1]) {
-    p.set(cx + sx * 12 - (sx > 0 ? 1 : 0), 62, g[5]);
-    p.set(cx + sx * 12 - (sx > 0 ? 1 : 0), 81, g[5]);
-  }
-  // Kernkammer im Deckel: leer dunkel, mit geladenem Kern leuchtet sie (HUD legt 'socket' darüber)
-  p.disc(cx, 72, 6.2, 6.2, g[0]);
-  p.disc(cx, 72, 5.2, 5.2, m[3]);
-  p.disc(cx, 71.4, 5.2, 4.6, m[5]);
-  p.disc(cx, 72.4, 4.6, 4.6, m[2]);
-  p.disc(cx, 72, 3.6, 3.6, hex('#05050c'));
-  p.set(cx - 2, 70, g[2]);
-  // Kimme
-  for (const sx of [-1, 1]) {
-    const x0 = sx < 0 ? cx - 6 : cx + 2;
-    p.rect(x0, 87, 4, 6, g[4]);
-    p.rect(x0, 87, 4, 1, g[5]);
-    p.rect(x0 + 3, 88, 1, 5, g[1]);
-  }
-  // Spannhebel rechts
-  p.rect(cx + 23, 66, 8, 4, g[3]);
-  p.rect(cx + 23, 66, 8, 1, g[5]);
-  p.rect(cx + 29, 64, 4, 8, g[4]);
-  p.rect(cx + 29, 64, 4, 1, g[5]);
-  p.rect(cx + 32, 65, 1, 7, g[1]);
-
-  // Laufmantel mit Kühllöchern (das macht es zum MG)
-  cyl(17, 51, 8, 11.5, [g[1], g[2], g[2], g[3], g[3], g[4]], 0.5);
-  // schmaler Glanzstreifen
-  for (let y = 19; y < 50; y++) p.set(cx - Math.round(lerp(3, 4.5, (y - 17) / 33)), y, g[5]);
-  const rows = [21, 26, 32, 38, 45];
-  rows.forEach((vy, k) => {
-    const hw = lerp(8, 11.5, (vy - 17) / 33);
-    for (const fx of [-0.52, 0, 0.52]) {
-      const vx = Math.round(cx + fx * hw);
-      const sz = k < 2 ? 2 : 3;
-      p.rect(vx - 1, vy - 1, sz, sz, hex('#04040a'));
-      p.rect(vx - 1, vy - 1 + sz, sz, 1, g[5]);
-    }
-  });
-  // Manschette zwischen Lauf und Gehäuse
-  p.rect(cx - 14, 50, 28, 5, m[3]);
-  p.rect(cx - 14, 50, 28, 1, m[5]);
-  p.rect(cx - 14, 54, 28, 1, g[0]);
-  p.rect(cx - 14, 51, 2, 3, m[5]);
-  p.rect(cx + 11, 51, 3, 3, m[1]);
-  for (let x = cx - 9; x < cx + 10; x += 4) p.rect(x, 51, 1, 3, m[1]);
-
-  // Mündung (Mündungsfeuerdämpfer)
-  p.disc(cx, 15.5, 10, 5, m[4]);
-  p.disc(cx, 14.6, 10, 4.2, m[5]);
-  p.disc(cx, 15.5, 8, 3.9, g[1]);
-  p.disc(cx, 15.5, 5, 2.4, frame ? emi('#ff9a2e') : hex('#04040a'));
-  p.disc(cx, 15.5, 3, 1.4, frame ? E.yellow : hex('#000000'));
-
-  // Korn mit Leuchtpunkt
-  p.rect(cx - 1, 5, 2, 7, g[3]);
-  p.rect(cx - 1, 3, 2, 2, E.lime);
-
-  // Handschuhe an den Griffen
-  for (const sx of [-1, 1]) {
-    p.capsule(cx + sx * 19, 92, cx + sx * 19, 99, 4, 4, g.slice(0, 4));
-    p.ball(cx + sx * 25, 93, 9.5, 8, R.glove, 0.5);
-    for (let k = 0; k < 3; k++) p.rect(cx + sx * (21 + k * 4) - 1, 87, 2, 1, R.glove[3]);
-  }
-
-  p.outline(OUT);
-  return p;
-}
-
-interface FlashStyle {
-  /** Farben von innen nach außen */
-  pal: [Col, Col, Col];
-  spikes: number;
-  /** höher = dünnere Zacken */
-  sharp: number;
-  /** Größe des runden Kerns */
-  base: number;
-  /** Mindestlänge der Zacken (0..1) */
-  min: number;
-}
-
-const FLASH_STYLES: Record<string, FlashStyle> = {
-  mg: { pal: [E.white, E.yellow, E.orange], spikes: 9, sharp: 1.6, base: 0.26, min: 0.45 },
-  // breiter Fächer aus vielen kurzen Zacken
-  split: { pal: [E.white, emi('#ffb8fb'), E.magenta], spikes: 14, sharp: 1.2, base: 0.3, min: 0.7 },
-  // wenige lange, dünne Funken
-  arc: { pal: [E.white, emi('#c8faff'), emi('#2fd6ff')], spikes: 6, sharp: 3.4, base: 0.17, min: 0.6 },
-  // runder Feuerball
-  burn: { pal: [emi('#fff3c0'), emi('#ffb52e'), emi('#ff4a12')], spikes: 7, sharp: 0.7, base: 0.36, min: 0.35 },
-  // Eisstern: acht dünne, gleichmäßige Nadeln
-  frost: { pal: [E.white, emi('#d8ecff'), emi('#6f9bff')], spikes: 8, sharp: 2.6, base: 0.2, min: 0.7 },
-  // dicker, runder Mündungsknall
-  blast: { pal: [emi('#fffbe0'), emi('#ffe14d'), emi('#ff7a1e')], spikes: 10, sharp: 0.9, base: 0.42, min: 0.5 },
-  // fahle, breite Zungen
-  ghost: { pal: [E.white, emi('#c9ffd2'), emi('#3fe06a')], spikes: 5, sharp: 1.3, base: 0.24, min: 0.5 },
-  // vier scharfe Klingen
-  saw: { pal: [E.white, emi('#ffc2c6'), emi('#ff3a44')], spikes: 4, sharp: 2.2, base: 0.2, min: 0.85 },
-  // fast rund, mit kurzen Zacken
-  pull: { pal: [emi('#f4eaff'), emi('#c9a2ff'), emi('#7a3df0')], spikes: 12, sharp: 0.6, base: 0.36, min: 0.3 },
-  // ein Kreuz aus vier kurzen, dicken Zungen
-  plasma: { pal: [E.white, emi('#ffb8f4'), emi('#e02fc6')], spikes: 4, sharp: 1.1, base: 0.32, min: 0.6 },
-  // kurz und zackig
-  lead: { pal: [E.white, emi('#e8ffa0'), emi('#86cc26')], spikes: 6, sharp: 1.6, base: 0.26, min: 0.6 },
-};
-
-function muzzleFlash(seed: number, style: FlashStyle = FLASH_STYLES.mg): Pix {
-  const rng = mulberry32(seed);
-  const S = 76;
-  const p = new Pix(S, S);
-  const N = style.spikes;
-  const len: number[] = [];
-  for (let i = 0; i < N; i++) len.push(style.min + rng() * (1 - style.min));
-  const rot = rng() * 6.283;
-  for (let y = 0; y < S; y++) {
-    for (let x = 0; x < S; x++) {
-      const dx = (x + 0.5 - S / 2) / (S / 2),
-        dy = (y + 0.5 - S / 2) / (S / 2);
-      const r = Math.hypot(dx, dy);
-      const a = (((Math.atan2(dy, dx) + rot) / 6.283) * N + N * 4) % N;
-      const i = Math.floor(a),
-        fr = a - i;
-      const spike = Math.pow(1 - Math.abs(fr - 0.5) * 2, style.sharp);
-      const edge = style.base + spike * len[i] * (0.98 - style.base);
-      if (r < edge * 0.36) p.set(x, y, style.pal[0]);
-      else if (r < edge * 0.66) p.set(x, y, style.pal[1]);
-      else if (r < edge) p.set(x, y, style.pal[2]);
-    }
-  }
-  return p;
-}
 
 // ---------------------------------------------------------------- HUD
 
@@ -1053,13 +649,6 @@ function arrow(): Pix {
   return p;
 }
 
-/** Leuchtender Kern in der Kernkammer der Waffe (wird eingefärbt). */
-function socket(): Pix {
-  const p = new Pix(8, 8);
-  p.disc(4, 4, 3.6, 3.6, E.white);
-  return p;
-}
-
 /** Symbol der Entladung: Schockwellen-Ringe. */
 function waveIcon(): Pix {
   const p = new Pix(11, 11);
@@ -1081,13 +670,6 @@ function waveIcon(): Pix {
     ],
     { X: WHITE },
   );
-  return p;
-}
-
-/** Maus mit hervorgehobener rechter Taste. */
-function mouseIcon(): Pix {
-  const p = new Pix(7, 10);
-  p.stamp(0, 0, ['.XXXXX.', 'X..XXXX', 'X..XXXX', 'X..XXXX', 'XXXXXXX', 'X.....X', 'X.....X', 'X.....X', 'X.....X', '.XXXXX.'], { X: WHITE });
   return p;
 }
 
@@ -1120,6 +702,8 @@ export function buildSprites(): Record<string, Pix> {
   // die Kette des Schinders
   Object.assign(s, grauenSprites());
 
+  s.kugel0 = bullet(0);
+  s.kugel1 = bullet(1);
   s.spit0 = orb(0, emi('#3fbf2a'), E.lime);
   s.spit1 = orb(1, emi('#3fbf2a'), E.lime);
   // Flüche des Fürsten
@@ -1131,9 +715,6 @@ export function buildSprites(): Record<string, Pix> {
   s.bubble = bubble();
   s.curse0 = orb(0, emi('#b01fc4'), E.magenta);
   s.curse1 = orb(1, emi('#b01fc4'), E.magenta);
-  // Funken des Sturmfürsten
-  s.volt0 = orb(0, emi('#c98a1c'), E.yellow);
-  s.volt1 = orb(1, emi('#c98a1c'), E.yellow);
   s.heart = heart();
   s.over = over();
   // Ampullen für das Relikt: drei in einer Klammer aus Messing; das Glas ist ein eigenes Bild und bekommt die Farbe des Kerns
@@ -1153,59 +734,22 @@ export function buildSprites(): Record<string, Pix> {
     for (let f = 0; f < 3; f++) s[`torch_${k}${f}`] = torch(f, emi(a), emi(b));
   }
   s.gate = gate();
-  // Frostwarte: der Eispfropf in drei Stadien, Eiskristalle, die Eissplitter des Frostfürsten
-  for (let f = 0; f < 3; f++) s['icegate' + f] = iceGate(f);
-  s.shard0 = shard(0);
-  s.shard1 = shard(1);
-  s.rime0 = orb(0, emi('#1f8fc9'), emi('#c4f6ff'));
-  s.rime1 = orb(1, emi('#1f8fc9'), emi('#c4f6ff'));
-  // ... und ihre Kulisse: Wimpel, Wegweiser, Eiszapfen, Pinguine, das Auge im Eis
-  Object.assign(s, frostSprites());
   // Die Hölle: ihr Fürst, Höllenfeuer und Glutbrocken, Seelenlaternen, die Rippen des Titanen
   Object.assign(s, hellSprites());
-  // Das Tech-Labor: der Maschinenfürst, Versuchstanks, Spulen und Hologramme
-  Object.assign(s, laborSprites());
   // Die Nebelklamm: Steintüren, Leuchtpilze, Tropfsteine, Grabmale
   Object.assign(s, klammSprites());
   s.lamp0 = lamp(0);
   s.lamp1 = lamp(1);
-  s.rod0 = rodTip(0);
-  s.rod1 = rodTip(1);
-  // dieselbe Laterne mit warmem Kerzenlicht (Stufenstadt)
-  s.lantern0 = lamp(0, emi('#d9801c'), E.orange, emi('#fff1c4'));
-  s.lantern1 = lamp(1, emi('#d9801c'), E.orange, emi('#fff1c4'));
   s.crystal0 = crystal(0);
   s.crystal1 = crystal(1);
   s.splat0 = splat(5);
   s.splat1 = splat(9);
   s.splat2 = splat(14);
 
-  s.gun0 = weapon(0);
-  s.gun1 = weapon(1);
-  UZIS.forEach((u, i) => {
-    s['uzi' + i] = u.pix;
-    s[`uzi${i}_hot`] = u.hot;
-    s[`uzi${i}_core`] = u.core;
-  });
-  s.flash0 = muzzleFlash(3);
-  s.flash1 = muzzleFlash(8);
-  s.flash2 = muzzleFlash(21);
-  for (const k of Object.keys(CORE_COLORS)) {
-    s[`flash_${k}0`] = muzzleFlash(5, FLASH_STYLES[k]);
-    s[`flash_${k}1`] = muzzleFlash(17, FLASH_STYLES[k]);
-  }
-  // Sonderwaffen: Sichtfeld, Bildchen und was sie verschießen
-  Object.assign(s, arsenalSprites());
+  // was die Kerne verschießen: Plasmabolzen und Sägeblätter
   for (let f = 0; f < 2; f++) {
-    s['nade' + f] = grenade(f);
     s['bolt' + f] = plasmaBolt(f);
-    s['boltp' + f] = plasmaBolt(f, ['#a01c8c', '#ff5be6', '#ffeafc']);
-    s['rkt' + f] = rocketBack(f);
-  }
-  // was die Kerne verschießen: Sägeblätter und Geister
-  for (let f = 0; f < 2; f++) {
     s['saw' + f] = sawBlade(f);
-    s['wisp' + f] = wisp(f);
   }
 
   const white = new Pix(4, 4);
@@ -1218,9 +762,7 @@ export function buildSprites(): Record<string, Pix> {
   s.dither = dither();
   s.arrow = arrow();
   s.arrowR = rot90(s.arrow);
-  s.socket = socket();
   s.waveicon = waveIcon();
-  s.mouse = mouseIcon();
   s.lock = lockIcon();
   for (const k of Object.keys(PERK_ICONS)) s['perk_' + k] = icon(PERK_ICONS[k]);
   // ... und die der Kerne ohne ihre Kugel, für die Karten am Altar

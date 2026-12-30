@@ -3,7 +3,7 @@
 import { clamp } from '../core/util';
 import { DIFFICULTIES } from '../game/difficulty';
 import type { Controls } from '../game/entities';
-import { MENU_DIFF, MENU_MODE, MENU_START, diffHit, menuHit, quitHit, selectorHit, settingsButtonHit } from '../hud';
+import { MENU_DIFF, MENU_START, diffHit, menuHit, quitHit, selectorHit, settingsButtonHit } from '../hud';
 import type { App } from './app';
 
 /** nichts */
@@ -34,9 +34,6 @@ export function listen(app: App): void {
   window.addEventListener('blur', () => app.pause());
 }
 
-/** Mit den Ziffern greift man gleich zu einer Waffe */
-const SLOTS = [1, 2, 3, 4];
-
 /** Tastatur, Maus, Finger und Gamepad zu dem, was der Spieler in diesem Bild tut */
 export function humanControls(app: App, dt: number): Controls {
   const { input, settings } = app;
@@ -51,9 +48,6 @@ export function humanControls(app: App, dt: number): Controls {
   let turn = input.lookDX * 0.0022 * settings.sliders.sens + input.touchDX * 0.00528 * settings.sliders.touchLook + input.padLook * 3.6 * settings.sliders.padLook * dt;
   if (input.down('ArrowRight', 'KeyE')) turn += 2.8 * dt;
   if (input.down('ArrowLeft', 'KeyQ')) turn -= 2.8 * dt;
-  // R lädt nach – mit dem alten Arsenal gibt es nichts zu laden, dort wechselt es die Waffe wie Tab
-  const r = input.pressed.has('KeyR');
-  const { arsenal, relic } = app.game.rules;
   return {
     mx: clamp(mx, -1, 1),
     mz: clamp(mz, -1, 1),
@@ -62,9 +56,7 @@ export function humanControls(app: App, dt: number): Controls {
     auto: settings.autoFire,
     alt: input.altPressed || input.pressed.has('Space') || input.pressed.has('KeyK'),
     dash: input.dashPressed || input.pressed.has('ShiftLeft') || input.pressed.has('ShiftRight') || input.pressed.has('KeyL'),
-    swap: input.swapPressed || input.pressed.has('Tab') || input.pressed.has('KeyX') || (r && !arsenal && !relic),
-    ...(relic ? { load: r } : null),
-    ...(!arsenal ? null : { load: r, slot: SLOTS.find((n) => input.pressed.has('Digit' + n) || input.pressed.has('Numpad' + n)) }),
+    load: input.pressed.has('KeyR'),
   };
 }
 
@@ -92,8 +84,6 @@ export interface Intent {
   pick: number;
   /** Schritt des Schwierigkeitsgrades */
   dpick: number;
-  /** Wechsel des Modus (Arenen oder Turm) – nur im Titel */
-  mpick: number;
 }
 
 export function readIntent(app: App): Intent {
@@ -109,25 +99,22 @@ export function readIntent(app: App): Intent {
   // Schwierigkeitsgrad: im Titel dieselben Tasten, solange seine Menüzeile markiert ist; nach dem
   // Tod hoch/runter; überall ein Klick/Tap auf seine Pfeile oder gleich die Ziffer der Stufe.
   let pick = 0,
-    dpick = 0,
-    mpick = 0;
+    dpick = 0;
   if (app.mode === 'title' || app.mode === 'dead') {
     const side = input.pressed.has('ArrowLeft') || input.pressed.has('KeyA') ? -1 : input.pressed.has('ArrowRight') || input.pressed.has('KeyD') ? 1 : 0;
     if (app.mode === 'title' && app.menuSel === MENU_DIFF) dpick = side;
-    else if (app.mode === 'title' && app.menuSel === MENU_MODE) mpick = side;
-    else if (app.choices > 1) pick = side;
-    if (!pick && !dpick && !mpick && input.clicked && input.clickFree) {
-      if (app.choices > 1) pick = selectorHit(r.W, r.H, input.clickX, input.clickY, app.mode);
+    else pick = side;
+    if (!pick && !dpick && input.clicked && input.clickFree) {
+      pick = selectorHit(r.W, r.H, input.clickX, input.clickY, app.mode);
       if (!pick) dpick = diffHit(r.W, r.H, input.clickX, input.clickY, app.mode);
-      // (ein Klick auf die Zeile des Modus wechselt ihn: das erledigt das Hauptmenü selbst)
     }
     if (app.mode === 'dead' && !pick && !dpick) {
       if (input.pressed.has('ArrowUp') || input.pressed.has('KeyW')) dpick = 1;
       else if (input.pressed.has('ArrowDown') || input.pressed.has('KeyS')) dpick = -1;
     }
-    if (!pick && !dpick && !mpick) {
+    if (!pick && !dpick) {
       for (let d = 0; d < DIFFICULTIES.length; d++) if (input.pressed.has('Digit' + (d + 1)) || input.pressed.has('Numpad' + (d + 1))) dpick = d - app.dsel;
     }
   }
-  return { toSettings, go, pick, dpick, mpick };
+  return { toSettings, go, pick, dpick };
 }

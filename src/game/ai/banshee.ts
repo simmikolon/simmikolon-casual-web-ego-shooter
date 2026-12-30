@@ -11,7 +11,7 @@ import { KEEN } from '../data/enemies';
 import { tmpDir } from './common';
 
 /** Klageschrei: die Art des Geschosses (Shot.kind) */
-export const WAIL = 7;
+export const WAIL = 4;
 /** ... seine Wendigkeit (rad/s) und der Trefferradius für die Kugeln des Spielers */
 export const WAIL_TURN = 2.1,
   WAIL_R = 0.36;

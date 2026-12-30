@@ -14,7 +14,7 @@ export default [
   },
   { name: 'schemen: Raserei', url: '?arena=gruft', watch: W, steps: [START, ['eval', trupp([['wraith', 9, 0, "e.mark = 'haste';"], ['wraith', 6, 2, 'e.frenzy = 20;']])], ['eval', '(g) => (g.heat = 0.5)'], ['update', 500, 20], ['eval', lage()]] },
   { name: 'schemen: durch Mauern', url: '?arena=krypta', watch: W, steps: [START, ['eval', trupp([['wraith', 14], ['wraith', 12, 1.5], ['wraith', 14, 3], ['wraith', 12, 4.5]], { sicht: false })], ['update', 700, 20], ['eval', lage()]] },
-  { name: 'schemen: auf Stufen', url: '?arena=stufenstadt', watch: W, steps: [START, ['eval', trupp([['wraith', 10], ['wraith', 10, 2], ['wraith', 10, 4]], { sicht: false })], ['update', 700, 20], ['eval', lage()], ['frames', 2, 1], ['shot']] },
+  { name: 'schemen: auf Stufen', url: '?arena=klamm', watch: W, steps: [START, ['eval', trupp([['wraith', 10], ['wraith', 10, 2], ['wraith', 10, 4]], { sicht: false })], ['update', 700, 20], ['eval', lage()], ['frames', 2, 1], ['shot']] },
   { name: 'schemen: der Spieler fällt', url: '?arena=gruft', watch: W, steps: [START, ['eval', trupp([['wraith', 2], ['wraith', 6, 2]], { hp: 1 })], ['eval', '(g) => ((g.lives = 0), 0)'], ['update', 500, 20], ['eval', lage()]] },
   { name: 'schemen: gegen den Bot', url: '?arena=beinhaus&bot', watch: W, steps: [['frames', 60, 30], ['eval', trupp([['wraith', 8], ['wraith', 8, 2], ['wraith', 8, 4]], { hp: 0, leben: 20 })], ['frames', 500, 25], ['shot']] },
 ];

@@ -8,6 +8,11 @@ import { keyOf, store } from './store';
 
 /** So lange (s) musste man früher durchhalten, um die nächste Arena zu öffnen: wer das geschafft hat, behält sie */
 const OLD_GOAL = 180;
+/** Diese Arenen gibt es nicht mehr; an ihrer Stelle folgt die daneben */
+const FOLLOWS = [
+  ['stufenstadt', 'hoelle'],
+  ['labor', 'klamm'],
+] as const;
 
 /**
  * Die Schlüssel tragen eine neue Vorsilbe, seit Arenen ein Ende haben: an die Punkte aus endlosen Partien käme keine
@@ -21,9 +26,6 @@ export class Progress {
   readonly bestTime = ARENAS.map((_, i) => DIFFICULTIES.map((_d, d) => store.get(keyOf('atime', i, d), 0)));
   /** welche Arenen offen sind */
   readonly open = ARENAS.map((a, i) => i === 0 || a.unlockWave <= 0 || params.has('unlock') || store.get('open.' + a.id, 0) !== 0);
-  /** Turmsturm: Bestwert je Schwierigkeitsgrad – und ob der Turm darin schon bezwungen ist */
-  readonly towerBest = DIFFICULTIES.map((d) => store.get('turm.best@' + d.id, 0));
-  readonly towerWon = DIFFICULTIES.map((d) => store.get('turm.sieg@' + d.id, 0) !== 0);
   /** die laufende bzw. letzte Partie hat einen neuen Bestwert gebracht */
   newBest = false;
   /** ... und eine neue Bestzeit */
@@ -38,6 +40,8 @@ export class Progress {
   ) {
     // wer früher lange genug überlebt hat – gleich in welchem Schwierigkeitsgrad –, hat die Arena, auch wenn der Merker dazu fehlt
     const old = (i: number): number => Math.max(...DIFFICULTIES.map((_d, d) => store.get(keyOf('time', i, d), 0)));
+    // (Hölle und Nebelklamm folgten früher auf andere Arenen, die es nicht mehr gibt: Wer sich bis dorthin gespielt hat, behält sie)
+    for (const [gone, id] of FOLLOWS) if (store.get('open.' + gone, 0)) this.open[ARENAS.findIndex((a) => a.id === id)] = true;
     for (let i = 1; i < ARENAS.length; i++) if (this.open[i - 1] && old(i - 1) >= OLD_GOAL) this.open[i] = true;
   }
 
@@ -52,19 +56,6 @@ export class Progress {
     this.audio.unlock();
     // der Autopilot spielt nur zur Probe – er schaltet nichts dauerhaft frei
     if (!this.bot) store.set('open.' + ARENAS[n].id, 1);
-  }
-
-  /** Turmsturm: merkt den Bestwert der Partie (je Schwierigkeitsgrad) und ob der Turm bezwungen wurde. */
-  recordTower(g: Game, played: number, won: boolean): void {
-    if (g.score > this.towerBest[played]) {
-      this.towerBest[played] = g.score;
-      this.newBest = true;
-      if (!this.bot) store.set('turm.best@' + DIFFICULTIES[played].id, g.score);
-    }
-    if (won && !this.towerWon[played]) {
-      this.towerWon[played] = true;
-      if (!this.bot) store.set('turm.sieg@' + DIFFICULTIES[played].id, 1);
-    }
   }
 
   /**

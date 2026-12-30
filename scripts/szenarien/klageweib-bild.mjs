@@ -1,7 +1,7 @@
 // Klageweib, gezeichnet (seine Regeln: klageweib.mjs): treibt heran, seitwärts um den Spieler und von ihm fort und sieht ihn dabei an; will sie
 // andersherum, dreht sie sich im Totentanz; sie steht und ringt die Hände; sie holt Luft und schreit, mal so, mal so. Bei halbem Leben verliert sie
 // Schleier und Kinnbinde, schlägt die Hände vors Gesicht und schreit fortan mit blankem Haar. Jeder ihrer Tode: im Luftholen; von vorn; von hinten;
-// verbrannt; gesprengt; erstarrt; über der Glut; ihr Schrei; der Zoo.
+// verbrannt; gesprengt; über der Glut; ihr Schrei; der Zoo.
 import { bis, gilt, lage, ruhe, trupp } from './lib/trupp.mjs';
 
 const W = ['hp', 'dead', 'enemies.length', 'gang.bodies.length', 'kills', 'notes.last|popup'];
@@ -63,7 +63,7 @@ const gaenge = (n, soll, zuNah) => `(g) => {
 }`;
 const BILD = [['frames', 2, 1], ['shot']];
 const E = 'g.enemies[0]';
-const SCHREI = 'g.shots.list.some((s) => s.kind === 7)';
+const SCHREI = 'g.shots.list.some((s) => s.kind === 4)';
 const HUT = "g.gang.bodies.filter((b) => b.move === 'hut').length";
 const TOT = (m) => ['eval', gilt(`g.gang.bodies.at(-1).move === '${m}'`)];
 const RING = `(g) => (${E}.fig.whirl = 0, ${E}.fig.gait)`;
@@ -122,7 +122,6 @@ export default [
   { name: 'klageweib-bild: verbrannt', url, watch: W, steps: [START, ['eval', tode('', 'e.burn = 2;', ['todK'])], ...BILD] },
   { name: 'klageweib-bild: gesprengt, mit Schleier und ohne', url, watch: W, steps: [START, ...['', 'e.hp = 1;'].flatMap((f) => [RUHE, eine(f, 5, 9), ['update', 30, 10], ['eval', treff(1e6, true)], TOT('todX'), ['update', 16, 4], ...BILD, ['update', 60, 10], ...BILD])] },
   { name: 'klageweib-bild: jeder Tod aus der Nähe, bis sie weg ist', url, watch: W, steps: [START, ...['todS', 'todK', 'todR', 'todD'].flatMap((m) => [RUHE, eine('', 5, 9), ['update', 30, 10], ['eval', treff(1e6)], ['eval', `(g) => { const b = g.gang.bodies.at(-1); b.move = '${m}'; b.t = 0; return Math.round(b.end * 100); }`], ...LIEGT, ['update', 760, 95], ['eval', gilt('g.gang.bodies.length === 0')]])] },
-  { name: 'klageweib-bild: erstarrt gefällt', url, watch: W, steps: [START, ['eval', "(g) => (g.giveCore('frost'), g.core)"], eine('e.chill = 5;', 5, 0), ['update', 10, 5], ['eval', treff(1e6)], ['eval', gilt('g.gang.bodies.length === 0 && g.cores.shatters.length === 1')], ['update', 60, 10]] },
   { name: 'klageweib-bild: eine Tote über der Glut', url: '?arena=hoelle', watch: W, steps: [START, eine('', 5, 0), ['eval', "(g) => { const A = g.arena, e = g.enemies[0]; let best = null; for (let z = 1; z < A.h - 1; z++) for (let x = 1; x < A.w - 1; x++) if (A.inLava(x + 0.5, z + 0.5)) { const d = Math.hypot(x - g.x, z - g.z); if (!best || d < best[0]) best = [d, x + 0.5, z + 0.5]; } [, e.x, e.z] = best; e.y = A.groundAt(e.x, e.z); g.damage(e, 1e6, 0, 0, e.x, e.y + 0.4, e.z, true); return best; }"], ['update', 60, 10], ['eval', gilt("g.gang.bodies.filter((b) => b.move !== 'hut').length === 1 && g.gang.bodies.at(-1).end < 2")], ['update', 150, 10], ['eval', gilt("!g.gang.bodies.some((b) => b.move !== 'hut')")]] },
   { name: 'klageweib-bild: betäubt im Luftholen, kalt, brennend', url, watch: W, steps: [START, ['eval', trupp([['banshee', 5], ['banshee', 5, 0.7, 'e.chill = 5;'], ['banshee', 6, -0.6, 'e.burn = 3;']])], ['eval', bis('g.enemies.some((e) => e.type === "banshee" && e.state === 2 && e.t > 0.2)')], ['eval', '(g, h) => { for (const e of g.enemies) if (e.type === "banshee") h.call("brood.stun", e, 0.8); return g.enemies.map((e) => e.state); }'], ...BILD, ['update', 90, 15], ...BILD] },
   { name: 'klageweib-bild: führt im Zoo alles vor', url: '?arena=gruft&zoo=klageweib&nohud', watch: ['enemies.length'], steps: [['frames', 400, 50], ['shot']] },

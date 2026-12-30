@@ -1,15 +1,15 @@
 // Der Schub in der Anzeige: die Leiste über dem Leben (je Ladung ein Stück), der Zähler am Fadenkreuz, solange eine Kette
-// läuft, und die Striche am Bildrand, wenn man losstößt. Benutzt von hud.ts, in beiden Spielen gleich.
+// läuft, und die Striche am Bildrand, wenn man losstößt. Benutzt von hud.ts.
 import type { RGB } from '../gfx/renderer';
-import type { Frame, Shift } from './face';
+import type { Frame } from './frame';
 import { CYAN, INK, LAV, OFF, WHITE, YELLOW } from './kit';
 
 const TROUGH: RGB = [0.14, 0.09, 0.22];
 const FILLING: RGB = [0.3, 0.5, 0.6];
 const HOT: RGB = [1, 0.62, 0.22];
 
-/** Symbol und Leiste: jede Ladung ein Stück, das nächste füllt sich. moved: so weit ist sie zur Waffe gerückt (im Turm mit zweien) */
-export function dashBar({ g, r, ui, H }: Frame, moved: Shift | undefined): void {
+/** Symbol und Leiste: jede Ladung ein Stück, das nächste füllt sich */
+export function dashBar({ g, r, ui, H }: Frame): void {
   const { hud } = r;
   const D = g.dash;
   const n = D.max;
@@ -30,7 +30,7 @@ export function dashBar({ g, r, ui, H }: Frame, moved: Shift | undefined): void 
     }
   }
   // in den ersten Sekunden steht die Taste dabei
-  if (g.time < 14 + g.director.lead && D.count === 0) hud.text(ui.pad ? 'A' : 'SHIFT', moved ? 21 : 56, moved ? H - 48 : H - 40, 1, Math.floor(ui.clock * 2) & 1 ? CYAN : LAV, 0, 0.3);
+  if (g.time < 14 + g.director.lead && D.count === 0) hud.text(ui.pad ? 'A' : 'SHIFT', 56, H - 40, 1, Math.floor(ui.clock * 2) & 1 ? CYAN : LAV, 0, 0.3);
 }
 
 /** Neben dem Fadenkreuz: so viele hat die Kette schon erwischt (ab zweien) */

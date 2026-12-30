@@ -318,18 +318,6 @@ export class Gore {
     if (last) this.pool(e.x, e.y, e.z, main, 46);
   }
 
-  /** Die Säge frisst sich hinein: ein steter Sprühregen, der auch dem Spieler entgegenkommt */
-  spray(e: Enemy, x: number, y: number, z: number): void {
-    if (!this.on) return;
-    const g = this.g;
-    const a = Math.atan2(z - g.z, x - g.x);
-    for (let i = this.share(7); i > 0; i--) {
-      const to = a + (this.rng() < 0.4 ? Math.PI : 0) + this.rand(-1.1, 1.1);
-      const v = this.rand(1.5, 5.5);
-      this.drop(x, y, z, Math.cos(to) * v, this.rand(0.6, 5), Math.sin(to) * v, this.rand(0.5, 1.5), this.juice(e));
-    }
-  }
-
   /** Der Spieler blutet: der Schlag kam aus Richtung `from`. */
   own(dmg: number, from: number): void {
     if (!this.on) return;

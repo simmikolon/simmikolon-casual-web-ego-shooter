@@ -56,7 +56,7 @@ export class Squads {
     g.sfx.rotte();
     let lead: Enemy | null = null;
     const path = A.def.spawnPath ?? 0;
-    // die Rotte zieht durch eine der Pforten ein (im abgeriegelten Labor im Sektor des Spielers)
+    // die Rotte zieht durch eine der Pforten ein
     // (der Spuk kommt von allen Seiten – er braucht keine Pforte)
     const p = q.spread ? { x: g.x, z: g.z } : g.rules.entry(true)!;
     const turn = Math.random() * 6.283;

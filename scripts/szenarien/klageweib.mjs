@@ -4,7 +4,7 @@ import { bis, lage, trupp } from './lib/trupp.mjs';
 
 const W = ['hp', 'dead', 'shots.list.length|shots.length', 'hurtLog.banshee', 'shots.wailsShot|wailsShot'];
 const START = ['frames', 30, 30];
-const SCHREI = "(g.shots.list ?? g.shots).some((s) => s.kind === 7)";
+const SCHREI = "(g.shots.list ?? g.shots).some((s) => s.kind === 4)";
 
 export default [
   {

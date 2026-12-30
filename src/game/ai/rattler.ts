@@ -18,7 +18,7 @@ import { rattled } from '../draw/gerippe';
 import { tmpDir } from './common';
 
 /** Shot.kind seiner Kugeln */
-export const SALVO = 12;
+export const SALVO = 8;
 /** Was e.act heißt: Es rennt, es legt an oder feuert, es rollt sich ab, es steht mit rauchendem Lauf da */
 export const DO_RUN = 0,
   DO_GUN = 1,

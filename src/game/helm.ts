@@ -279,11 +279,6 @@ export class Helm {
       const near = 1 - dist / SPLASH_RANGE;
       const x = this.w * (0.5 + clamp(nx, -1, 1) * 0.42),
         y = this.h * (0.5 + clamp(ny, -1, 1) * 0.36);
-      if (s.fine) {
-        // die Kettensäge: ein feiner Sprühnebel, kaum ein Tropfen läuft
-        this.spray(x, y, 2 + Math.round(4 * near * s.amt), 26, s.col);
-        continue;
-      }
       const size = clamp((1.6 + 6.5 * near) * Math.sqrt(s.amt), 1.4, 10);
       this.splat(x + rand(-8, 8), y + rand(-10, 10), size, s.col);
       // was groß war und nah, hinterlässt mehr als einen Fleck
@@ -358,20 +353,6 @@ export class Helm {
         next: rand(0.3, 0.9),
         wide: size > 5 && Math.random() < 0.5,
       });
-    }
-  }
-
-  /** Feiner Sprühnebel: n Tröpfchen im Umkreis von r Pixeln. */
-  spray(cx: number, cy: number, n: number, r: number, col: RGB): void {
-    for (let i = 0; i < n; i++) {
-      const a = Math.random() * 6.283,
-        d = r * Math.sqrt(Math.random());
-      const x = cx + Math.cos(a) * d,
-        y = cy + Math.sin(a) * d * 0.8;
-      this.blob(x, y, rand(0.6, 1.7), col, 170 + Math.random() * 85);
-      if (Math.random() < 0.06 && this.drips.length < MAX_DRIPS) {
-        this.drips.push({ x: Math.round(x), y: Math.round(y), f: 0, v: 0, vt: rand(8, 22), m: rand(8, 26), col, hold: rand(0.2, 1.4), next: rand(0.3, 0.9), wide: false });
-      }
     }
   }
 

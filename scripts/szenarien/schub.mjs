@@ -17,7 +17,7 @@ const c = (dash) => `{ mx: 0, mz: 1, turn: 0, fire: false, alt: false, dash: ${d
 const schub = tu(`g.update(1 / 60, ${c(true)});`);
 const laufen = (n) => ['update', n, 3];
 const perk = (...ids) => tu(ids.map((id) => `g.takePerk('${id}');`).join(' '));
-const fall = (name, steps, url = '?arena=gruft&waffen=alt&bot') => ({ name: `schub: ${name}`, url, watch, steps: [START, ['eval', ruhe], BAHN, ...steps] });
+const fall = (name, steps, url = '?arena=gruft&bot') => ({ name: `schub: ${name}`, url, watch, steps: [START, ['eval', ruhe], BAHN, ...steps] });
 const E = (art) => `g.enemies.find((e) => e.type === '${art}')`;
 
 export default [
@@ -44,12 +44,10 @@ export default [
   fall('Glutsprung', [perk('ember'), steht(['toad', 2]), schub, laufen(10), ist(`${E('toad')}.burn > 0`), ...BILD, laufen(60)]),
   // in der Glut liegt er schlecht
   { ...fall('in die Glut', [], '?arena=krypta&bot'), steps: [START, ['eval', ruhe], ['eval', '(g) => { const A = g.arena; for (let z = 2; z < A.h - 2; z += 0.5) for (let x = 2; x < A.w - 2; x += 0.5) for (let k = 0; k < 8; k++) { const c = Math.cos(k * 0.785), s = Math.sin(k * 0.785); if ([0, 0.5, 1, 1.5, 2].every((d) => !A.collides(x + c * d, z + s * d, 0.4) && !A.inLava(x + c * d, z + s * d)) && [2.8, 3.2, 3.6].every((d) => A.inLava(x + c * d, z + s * d))) { g.place(x, z, k * 0.785); return [x, z, k]; } } throw new Error("keine Stelle"); }'], steht(['rattler', 1.5]), schub, ['update', 90, 6], ['frames', 1, 1], ['shot']] },
-  // am Turm dasselbe
-  { name: 'schub: im Turm', url: '?modus=turm&etage=1&bot', watch, steps: [START, tu('g.hp = g.maxHp = 1e6; g.enemies.length = 0;'), BAHN, steht(['thug', 1.6], ['gunner', 2.6], ['heavy', 3.8]), schub, laufen(12), ist('g.dash.hits >= 2 && g.dash.kills >= 1', '[g.dash.hits, g.dash.kills]'), ...BILD, laufen(60), ...BILD] },
   // bei jeder Wahl ist einer für den Schub dabei, solange noch einer offen ist
   {
     name: 'schub: Segenswahl',
-    url: '?arena=gruft&waffen=alt&bot',
+    url: '?arena=gruft&bot',
     watch,
     steps: [
       START,

@@ -8,7 +8,7 @@ import { PERKS } from '../game/data/perks';
 import type { Dash } from '../game/dash';
 import type { Game } from '../game/game';
 import { emi } from '../gfx/pix';
-import type { Frame } from './face';
+import type { Frame } from './frame';
 import { grid, hang, lit, place, sprite } from './hand';
 import { WHITE } from './kit';
 

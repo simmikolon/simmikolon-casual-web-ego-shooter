@@ -2,8 +2,7 @@
 // lange jede Welle dauert, wie viel Schaden sie macht – je Welle, je Stufe, je Gestalt – und wie lange die Fürsten durchhalten.
 // (npm run balance fragt dagegen, ob man überlebt.)
 //
-//   npm run kampfzeit                         das Relikt gegen das alte Arsenal, schwacher und starker Schütze
-//   npm run kampfzeit -- neu                  nur das Relikt
+//   npm run kampfzeit                         das Relikt, schwacher und starker Schütze
 //   npm run kampfzeit -- blast:3 blast:4      das Relikt, mit diesem Kern (und nur dem) auf dieser Stufe festgehalten
 //   npm run kampfzeit -- blast                ... mit diesem Kern, und die Stufe folgt wie sonst dem Rausch
 //   npm run kampfzeit -- stand                Schuss/s und Schaden/s jeder Stufe auf ein einzelnes Ziel, ohne Nachladen: so heiß, dass sie eben beginnt, und kurz vor der nächsten
@@ -28,13 +27,13 @@ const SHOOTERS = { schwach: { turn: 1.2, noise: 0.45 }, stark: { turn: 3.5, nois
 const args = process.argv.slice(2);
 const wanted = args.filter((a) => !a.startsWith('--'));
 const sek = Number(args.find((a) => a.startsWith('--sek='))?.slice(6) ?? 45);
-const odd = [...wanted.filter((a) => !(['alt', 'neu', 'stand'].includes(a) || new RegExp(`^(${CORES.join('|')})(:[1-4])?$`).test(a))), ...args.filter((a) => a.startsWith('--') && !/^--(schwach|stark|sek=\d+)$/.test(a))];
+const odd = [...wanted.filter((a) => !(a === 'stand' || new RegExp(`^(${CORES.join('|')})(:[1-4])?$`).test(a))), ...args.filter((a) => a.startsWith('--') && !/^--(schwach|stark|sek=\d+)$/.test(a))];
 if (odd.length || !(sek > 0)) {
-  console.error(`unbekannt: ${odd.join(' ')}\nnode scripts/kampfzeit.mjs [alt] [neu] [stand] [${CORES.join('|')}[:<Stufe>]] [--schwach|--stark] [--sek=<Sekunden>]`);
+  console.error(`unbekannt: ${odd.join(' ')}\nnode scripts/kampfzeit.mjs [stand] [${CORES.join('|')}[:<Stufe>]] [--schwach|--stark] [--sek=<Sekunden>]`);
   process.exit(2);
 }
 const shooters = Object.keys(SHOOTERS).filter((s) => args.includes('--' + s));
-const jobs = (wanted.length ? wanted : ['alt', 'neu']).flatMap((was) => (was === 'stand' ? ['leer', ...CORES] : [was]).map((w) => [was, w])).flatMap(([job, was]) => (job === 'stand' ? ['stand'] : shooters.length ? shooters : Object.keys(SHOOTERS)).map((shooter) => ({ was, shooter })));
+const jobs = (wanted.length ? wanted : ['relikt']).flatMap((was) => (was === 'stand' ? ['leer', ...CORES] : [was]).map((w) => [was, w])).flatMap(([job, was]) => (job === 'stand' ? ['stand'] : shooters.length ? shooters : Object.keys(SHOOTERS)).map((shooter) => ({ was, shooter })));
 
 /** Läuft in der Seite: Partien, bis die Zeit um ist. Liefert Summen. */
 const measure = async ({ core, stufe, skill, sek }) => {
@@ -92,22 +91,22 @@ const measure = async ({ core, stufe, skill, sek }) => {
           since = -1;
         }
       }
-      const n = relic ? relic.log.shots - shots : 0;
+      const n = relic.log.shots - shots;
       shots += n;
-      const now = relic?.stufe ?? 1;
+      const now = relic.stufe;
       const step = now - was;
       was = now;
       if (g.director.phase !== 'fight') continue;
       if (step) s[step > 0 ? 'up' : 'down']++;
       time += DT;
-      if (relic?.loading) s.load += DT;
+      if (relic.loading) s.load += DT;
       add(s.wave, g.wave, dmg, n);
-      add(s.heat, relic ? 'Stufe ' + now : 'x' + g.level, dmg, n);
-      if (relic) add(s.form, `${relic.kern} ${relic.stufe}`, dmg, n);
+      add(s.heat, 'Stufe ' + now, dmg, n);
+      add(s.form, `${relic.kern} ${relic.stufe}`, dmg, n);
     }
     s.games++;
     s.minutes += g.time / 60;
-    s.poor += relic?.log.poor ?? 0;
+    s.poor += relic.log.poor;
     if (g.rules.won) s.won++;
     if (g.dead) s.dead++;
   }
@@ -115,7 +114,8 @@ const measure = async ({ core, stufe, skill, sek }) => {
 };
 
 /** Läuft in der Seite: Ein Ghul steht still vor ihm und fällt nie, das Magazin wird nie leer. Liefert je Stufe [Schuss/s, Schaden/s] an ihrem Anfang und kurz vor der nächsten, dazu mit Zwilling */
-const stand = ({ core }) => {
+const stand = async ({ core }) => {
+  const { STAGES } = await import('/src/game/data/arms.ts');
   const { arena, sfx, diff } = window.game,
     Game = window.game.constructor;
   const DT = 1 / 60,
@@ -128,8 +128,8 @@ const stand = ({ core }) => {
       const row = { twin, stufe, bei: [] };
       for (const end of [0, 1]) {
         const g = new Game(arena.def, sfx, diff);
-        const { relic, stages } = g.rules;
-        const heat = stages[stufe - 1 + end]?.at ?? 1;
+        const { relic } = g.rules;
+        const heat = STAGES[stufe - 1 + end]?.at ?? 1;
         if (core !== 'leer') g.giveCore(core);
         g.perks.twin = twin;
         relic.growTo(stufe);
@@ -157,11 +157,11 @@ const stand = ({ core }) => {
 /** Der Wert, unter dem dieser Anteil liegt */
 const at = (v, k) => [...v].sort((a, b) => a - b)[Math.floor((v.length - 1) * k)];
 const median = (v) => at(v, 0.5);
-const row = (o, relic) =>
+const row = (o) =>
   Object.entries(o)
     .filter(([, q]) => q[1] > 20)
     .sort(([a], [b]) => a.localeCompare(b))
-    .map(([k, q]) => `${k}: ${(q[0] / q[1]).toFixed(1)}${relic ? '/' + (q[2] / q[1]).toFixed(1) : ''}`)
+    .map(([k, q]) => `${k}: ${(q[0] / q[1]).toFixed(1)}/${(q[2] / q[1]).toFixed(1)}`)
     .join('  ');
 
 const server = await createServer({ root, logLevel: 'error', server: { port: 5341, strictPort: false, watch: null } });
@@ -171,9 +171,9 @@ let failed = 0;
 const run = async ({ was, shooter }) => {
   const page = await browser.newPage({ viewport: { width: 320, height: 200 } });
   const still = shooter === 'stand';
-  const [core, stufe] = was === 'alt' || was === 'neu' ? [] : was.split(':');
+  const [core, stufe] = was === 'relikt' ? [] : was.split(':');
   try {
-    const url = `${server.resolvedUrls.local[0]}?arena=1&stufe=pilger&waffen=${was === 'alt' ? 'alt' : 'neu'}&zoo=leer&debug`;
+    const url = `${server.resolvedUrls.local[0]}?arena=gruft&stufe=pilger&zoo=leer&debug`;
     const broken = new Promise((_, fail) => page.on('pageerror', fail));
     const s = await Promise.race([
       broken,
@@ -188,16 +188,15 @@ const run = async ({ was, shooter }) => {
       console.log(`\n${was} (Schuss/s · Schaden/s)\n${s.map(({ twin, stufe, bei }) => `  ${stufe}${twin ? ' Zwilling' : '         '}  am Anfang ${say(bei[0])}   zuletzt ${say(bei[1])}`).join('\n')}`);
       return;
     }
-    const relic = was !== 'alt';
     const fight = Object.values(s.heat).reduce((n, q) => n + q[1], 0);
     const lines = [
       `Kampfzeit je Welle (s)  ${Object.entries(s.waves).map(([w, t]) => `${w}: ${median(t).toFixed(0)}`).join('  ')}`,
       `Fürsten, erster Treffer bis Tod  ${s.lords.map((t, i) => `${i + 1}. (${s.life[i]} Leben): ${median(t).toFixed(0)} s, die mittlere Hälfte ${at(t, 0.25).toFixed(0)} bis ${at(t, 0.75).toFixed(0)}, aus ${t.length} Kämpfen`).join(', ') || '-'}`,
-      `Schaden/s${relic ? ' und Schuss/s' : ''} je Welle  ${row(s.wave, relic)}`,
-      `... je Stufe  ${row(s.heat, relic)}`,
-      `Zeitanteil je Stufe  ${Object.entries(s.heat).sort(([a], [b]) => a.localeCompare(b)).map(([k, q]) => `${k}: ${((100 * q[1]) / fight).toFixed(0)}%`).join('  ')}${relic ? `; sie lädt ${((100 * s.load) / fight).toFixed(0)}% der Zeit, ganz leer ist sie ${(s.poor / s.games).toFixed(0)}-mal je Partie; je Minute geht es ${((60 * s.up) / fight).toFixed(1)}-mal hinauf und ${((60 * s.down) / fight).toFixed(1)}-mal hinab` : ''}`,
+      `Schaden/s und Schuss/s je Welle  ${row(s.wave)}`,
+      `... je Stufe  ${row(s.heat)}`,
+      `Zeitanteil je Stufe  ${Object.entries(s.heat).sort(([a], [b]) => a.localeCompare(b)).map(([k, q]) => `${k}: ${((100 * q[1]) / fight).toFixed(0)}%`).join('  ')}; sie lädt ${((100 * s.load) / fight).toFixed(0)}% der Zeit, ganz leer ist sie ${(s.poor / s.games).toFixed(0)}-mal je Partie; je Minute geht es ${((60 * s.up) / fight).toFixed(1)}-mal hinauf und ${((60 * s.down) / fight).toFixed(1)}-mal hinab`,
       `eingesteckt  ${(s.hurt / s.minutes).toFixed(0)} Schaden je Minute`,
-      ...(relic ? [`... je Gestalt  ${row(s.form, relic)}`] : []),
+      `... je Gestalt  ${row(s.form)}`,
     ];
     console.log(`\n${was}, ${shooter}er Schütze: ${s.games} Partien (${s.won} bezwungen, ${s.dead} gestorben)\n  ${lines.join('\n  ')}`);
   } catch (e) {

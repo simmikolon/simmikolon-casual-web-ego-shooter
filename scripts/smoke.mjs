@@ -4,7 +4,7 @@
 //
 //   npm run smoke            prüft gegen scripts/smoke-baseline.json
 //   npm run smoke -- --update  schreibt die Grundlinie neu (nur nach einer gewollten Verhaltensänderung!)
-//   npm run smoke -- labor   nur Fälle, deren Name „labor“ enthält
+//   npm run smoke -- klamm   nur Fälle, deren Name „klamm“ enthält
 //   npm run smoke -- --abdeckung  dazu: welche Zeilen in keinem Fall laufen (smoke-out/abdeckung.txt)
 //
 // Geprüft wird:
@@ -41,13 +41,10 @@ const update = args.includes('--update');
 const cover = args.includes('--abdeckung');
 const filter = args.filter((a) => !a.startsWith('--'));
 
-const ARENAS = ['gruft', 'krypta', 'beinhaus', 'stufenstadt', 'sturmfeste', 'frostwarte', 'hoelle', 'labor', 'klamm'];
+const ARENAS = ['gruft', 'krypta', 'beinhaus', 'hoelle', 'klamm'];
 /** was in der jeweiligen Arena zusätzlich gleich losgehen soll */
 const EVENTS = {
-  sturmfeste: '&front',
-  frostwarte: '&whiteout',
   hoelle: '&funkensturm',
-  labor: '&alarm&strahl',
   klamm: '&nebel',
 };
 
@@ -67,11 +64,9 @@ CASES.push({ name: 'bild-tor', kind: 'render', frames: 60, url: '?arena=krypta&b
 CASES.push({ name: 'titel', kind: 'render', frames: 60, url: '?' });
 CASES.push({ name: 'zoo-gruft', kind: 'render', frames: 30, url: '?arena=gruft&zoo' });
 CASES.push({ name: 'zoo-neu', kind: 'render', frames: 30, url: '?arena=krypta&zoo=neu' });
-CASES.push({ name: 'zoo-waffen', kind: 'render', frames: 30, url: '?arena=beinhaus&zoo=waffen' });
-CASES.push({ name: 'zoo-lord', kind: 'render', frames: 60, url: '?arena=stufenstadt&zoo=lord' });
+CASES.push({ name: 'zoo-lord', kind: 'render', frames: 60, url: '?arena=klamm&zoo=lord' });
 CASES.push({ name: 'zoo-male', kind: 'render', frames: 30, url: '?arena=gruft&zoo=male' });
 CASES.push({ name: 'zoo-glut', kind: 'render', frames: 30, url: '?arena=krypta&zoo=glut' });
-CASES.push({ name: 'zoo-blitz', kind: 'render', frames: 30, url: '?arena=sturmfeste&zoo=blitz' });
 CASES.push({ name: 'zoo-brocken', kind: 'render', frames: 30, url: '?arena=hoelle&zoo=brocken' });
 CASES.push({ name: 'zoo-grauen', kind: 'render', frames: 30, url: '?arena=beinhaus&zoo=grauen' });
 CASES.push({ name: 'zoo-wichte', kind: 'render', frames: 30, url: '?arena=krypta&zoo=wichte' });
@@ -85,20 +80,9 @@ CASES.push({ name: 'zoo-irrlicht', kind: 'render', frames: 30, url: '?arena=gruf
 CASES.push({ name: 'zoo-haescher', kind: 'render', frames: 30, url: '?arena=gruft&zoo=haescher' });
 CASES.push({ name: 'zoo-wicht', kind: 'render', frames: 30, url: '?arena=gruft&zoo=wicht' });
 CASES.push({ name: 'zoo-feuerteufel', kind: 'render', frames: 30, url: '?arena=gruft&zoo=feuerteufel' });
-CASES.push({ name: 'waffen-kerne', kind: 'render', frames: 90, url: '?arena=frostwarte&bot&t=20&waffe=rocket&kern=pull&perk=vamp,thorn&mut=swarm&elite&rotte' });
-// Turmsturm, der zweite Modus: alle Etagen im Zeitraffer (samt Aufzug, Verstärkung und Schlössern), je ein Bild aus dem Kampf,
-// sein Titel und die Bande im Zoo
-CASES.push({ name: 'sim-turm', kind: 'sim', url: '?modus=turm&sim=1&simmax=540&verlauf=30' });
-CASES.push({ name: 'bild-turm0', kind: 'render', frames: 90, url: '?modus=turm&etage=0&bot&t=16' });
-CASES.push({ name: 'bild-turm1', kind: 'render', frames: 90, url: '?modus=turm&etage=1&bot&t=14' });
-CASES.push({ name: 'bild-turm2', kind: 'render', frames: 90, url: '?modus=turm&etage=2&bot&t=16' });
-CASES.push({ name: 'bild-turm3', kind: 'render', frames: 90, url: '?modus=turm&etage=3&bot&t=16' });
-CASES.push({ name: 'bild-turm4', kind: 'render', frames: 90, url: '?modus=turm&etage=4&bot&t=16' });
-CASES.push({ name: 'bild-flinte', kind: 'render', frames: 90, url: '?modus=turm&etage=1&bot&flinte&t=7' });
-CASES.push({ name: 'bild-mp', kind: 'render', frames: 90, url: '?modus=turm&etage=1&bot&mp&t=3' });
-CASES.push({ name: 'bild-mps', kind: 'render', frames: 90, url: '?modus=turm&etage=1&bot&mp=2&t=3' });
-CASES.push({ name: 'titel-turm', kind: 'render', frames: 60, url: '?modus=turm' });
-CASES.push({ name: 'zoo-bande', kind: 'render', frames: 30, url: '?arena=gruft&zoo=bande' });
+// Das Relikt: jeder Kern voll erwacht im Kampf, über die Arenen verteilt, dazu alles zugleich
+for (const [i, k] of ['arc', 'blast', 'plasma', 'saw', 'burn', 'lead'].entries()) CASES.push({ name: `kern-${k}`, kind: 'render', frames: 90, url: `?arena=${ARENAS[i % ARENAS.length]}&bot&t=14&welle=6&kern=${k}&wuchs=4` });
+CASES.push({ name: 'relikt-allerlei', kind: 'render', frames: 90, url: '?arena=krypta&bot&t=20&kern=lead&perk=vamp,thorn,twin&mut=swarm&elite&rotte' });
 
 const SEED = 0x5eed;
 

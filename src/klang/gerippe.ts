@@ -1,5 +1,5 @@
 // Wie das Gerippe klingt: trocken. Man hört Knochen auf Stein klappern, wenn es rennt, und das ist nie weit weg. Bevor es schießt, spannt es durch –
-// zwei harte Schläge, der zweite tiefer: Wer die hört, läuft. Das Maschinengewehr hämmert dunkler und langsamer als jede Waffe der Bande.
+// zwei harte Schläge, der zweite tiefer: Wer die hört, läuft. Das Maschinengewehr hämmert dunkel und langsam.
 // Und wenn es zerfällt, klingt es wie ein umgekippter Korb voll Holz. Die Bausteine leiht audio.ts. vol: 0..1 je nach Nähe.
 import type { Kit } from '../audio';
 

@@ -1,7 +1,7 @@
 // Speier: schwebt heran, hält Abstand, die Galle steigt ihm in den Hals, er speit. Ist die Hälfte seines Lebens weg, bricht ihm der
 // linke Flügel ab, und der andere schlägt für beide; unter „Morsch“ kommt er schon so. Jeder seiner Tode: im Flug (er zerschellt oder
-// landet noch einmal auf seinem Sims), im Ausholen (es sprengt ihm den Kopf ab), in den Rücken; Explosion; brennend; Frost-Kern (da
-// bleibt nichts liegen); mehrere Tote; einer über der Glut; Male, Raserei, betäubt mitten im Ausholen; der Zoo.
+// landet noch einmal auf seinem Sims), im Ausholen (es sprengt ihm den Kopf ab), in den Rücken; Explosion; brennend;
+// mehrere Tote; einer über der Glut; Male, Raserei, betäubt mitten im Ausholen; der Zoo.
 import { bis, gilt, lage, trupp } from './lib/trupp.mjs';
 
 const W = ['hp', 'dead', 'shots.list.length', 'gang.bodies.length', 'hurtLog.spitter', 'kills'];
@@ -41,7 +41,6 @@ export default [
   { name: 'speier: von hinten gefällt', url, watch: W, steps: [START, ['eval', tode('e.state === 1', ['todK'], -1)]] },
   { name: 'speier: gesprengt', url, watch: W, steps: [START, einer(), ['update', 40, 10], ['eval', treff(1e6, true)], ['eval', gilt("g.gang.bodies[0].move === 'todX'")], ['update', 16, 4], ['frames', 2, 1], ['shot'], ['update', 60, 10], ['frames', 2, 1], ['shot']] },
   { name: 'speier: brennt', url, watch: W, steps: [START, einer('e.burn = 5; e.cool = 9;'), ['update', 20, 10], ['eval', treff(1e6)], ['eval', gilt("g.gang.bodies.at(-1).move === 'todK'")], ['update', 90, 10], ['frames', 2, 1], ['shot']] },
-  { name: 'speier: erstarrt gefällt', url, watch: W, steps: [START, ['eval', "(g) => (g.giveCore('frost'), g.core)"], einer('e.chill = 5;'), ['update', 10, 5], ['eval', treff(1e6)], ['eval', gilt('g.gang.bodies.length === 0 && g.cores.shatters.length === 1')], ['update', 60, 10]] },
   { name: 'speier: Morsch', url, watch: W, steps: [START, ['eval', "(g) => (g.mutator = 'brittle')"], einer(), ['update', 30, 10], ['eval', gilt('g.enemies[0].hp === 1 && g.enemies[0].fig.bare && g.gang.bodies.length === 0')], ['frames', 2, 1], ['shot']] },
   { name: 'speier: eine ganze Schar', url, watch: W, steps: [START, ['eval', trupp([['spitter', 5, -0.5], ['spitter', 5, 0.5], ['spitter', 7], ['spitter', 6, 0.25], ['grunt', 4, 0.2]], { leben: 0 })], ['update', 40, 10], ['frames', 2, 1], ['shot'], ['eval', '(g) => { for (const e of [...g.enemies]) g.kill(e, false); return g.gang.bodies.length; }'], ['update', 90, 10], ['frames', 2, 1], ['shot'], ['update', 600, 50], ['eval', gilt('g.gang.bodies.length === 0')]] },
   { name: 'speier: ein Toter über der Glut', url: '?arena=hoelle', watch: W, steps: [START, einer(), ['eval', "(g) => { const A = g.arena, e = g.enemies[0]; let best = null; for (let z = 1; z < A.h - 1; z++) for (let x = 1; x < A.w - 1; x++) if (A.inLava(x + 0.5, z + 0.5)) { const d = Math.hypot(x - g.x, z - g.z); if (!best || d < best[0]) best = [d, x + 0.5, z + 0.5]; } [, e.x, e.z] = best; e.y = A.groundAt(e.x, e.z); g.damage(e, 1e6, 0, 0, e.x, e.y + 0.5, e.z, true); return best; }"], ['update', 60, 10], ['eval', gilt('g.gang.bodies.length === 1 && g.gang.bodies[0].end < 2')], ['update', 150, 10], ['eval', gilt('g.gang.bodies.length === 0')]] },

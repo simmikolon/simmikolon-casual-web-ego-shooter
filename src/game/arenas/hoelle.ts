@@ -1,4 +1,4 @@
-// Arena 7: die Hölle.
+// Arena 4: die Hölle.
 import { UNLOCK_WAVE } from '../data/waves';
 import { T } from '../../art/tiles/ids';
 import type { RGB } from '../../gfx/renderer';
@@ -7,7 +7,7 @@ import { type CellType, LAVA_DEPTH, type Seg, h2 } from '../arena';
 import { basalt, body, type Form, felsbrocken, feuerschale, haufen, splitter, titanenhand } from '../formen';
 import { VIOLET, mirror, torch } from './common';
 
-// ---------------------------------------------------------------- Arena 7: Die Hölle
+// ---------------------------------------------------------------- Die Hölle
 
 /** Die Kraterwand ragt fünf Einheiten auf; Baldachine sind zwei hoch (samt Dachstein 3,5), Hallen drei */
 const HELL_H = 5;
@@ -545,7 +545,7 @@ export const HOELLE: ArenaDef = {
       ridge: [0.036, 0.011, 0.011],
       hell: 1,
     },
-    storm: { cover: 0.6, flash: 0, dir: 0 },
+    clouds: 0.6,
   },
   lights: (a) => {
     const L: LightDef[] = [];

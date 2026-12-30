@@ -3,8 +3,8 @@
 // Kamera, mit echter Perspektive – jede Haltung lässt sich also aus denselben Teilen zeichnen.
 //
 // Damit das wie gezeichnete Pixelgrafik aussieht und nicht wie ein kleingerechnetes Modell:
-//   - Grobes Korn: ein Punkt der Zeichnung ist im Spiel `korn` Bildpunkte breit. Im Turm zwei, so grob wie ein Gegner, der vor
-//     einem steht; in der Gruft einer, so fein wie Schrift und Anzeige (hud/belt.ts stellt es ein).
+//   - Ein Korn für alles: ein Punkt der Zeichnung ist im Spiel `korn` Bildpunkte breit, beim
+//     Relikt einer, so fein wie Schrift und Anzeige.
 //   - Eine ebene Fläche hat genau einen Ton. Keine Verläufe, keine Spiegelungen, keine Schrift.
 //   - Einzelheiten sind gezogene Linien (strich): genau ein Punkt breit, ohne Lücken und Treppenfehler, egal wie die Waffe
 //     gerade steht. Was kleiner wäre als ein Punkt, lässt man weg.
@@ -13,7 +13,7 @@
 //
 // Raum: x rechts, y oben, z nach vorn, das Auge im Ursprung, Einheit = 1 cm.
 import { EMI, Pix, type Col } from '../../gfx/pix';
-import { add, blend, cross, dot, len, mix, norm, rot, sub, times, turn, along, type M3, type Spot, type Tex, type V3 } from '../puppe';
+import { add, blend, cross, dot, len, mix, norm, rot, sub, turn, along, type M3, type Spot, type Tex, type V3 } from '../puppe';
 import type { Fleisch } from './fleisch';
 
 /** Brennweite in Bildpunkten: enger als die Welt, sonst zöge der weite Winkel die Waffe zu einem Strich in die Tiefe */
@@ -31,8 +31,6 @@ export interface Ort {
   o: V3;
 }
 export const at = (q: Ort, p: V3): V3 => add(q.o, turn(q.m, p));
-/** Baugruppe an einer Baugruppe: erst verschoben, dann (um den eigenen Ursprung) gedreht */
-export const hang = (q: Ort, p: V3, m?: M3): Ort => ({ o: at(q, p), m: m ? times(q.m, m) : q.m });
 
 /** So weit vorn (cm) kreuzt der Lauf die Blickrichtung */
 const WEIT = 400;

@@ -3,9 +3,9 @@
 //   Auftakt (Banner) → Schübe mit Tälern dazwischen → Ausklang: nichts kommt mehr nach → (jede vierte: der Fürst)
 //   → der Letzte fällt: GESCHAFFT, Belohnung → Pause → nächste Welle
 //
-// Die Regie führt durch eine Welle, gleich in welchem Spiel: wann Nachschub antritt, wie dicht, wann der Fürst an der
-// Reihe ist, wann die Welle geschafft ist. Was das Spiel ausmacht, sagen ihr die Regeln (Game.rules, rules/): was in der
-// Welle steckt (nextWave ruft begin und fund), wer kommt (pick) und woher (entry), was dazugehört (during, surged), was
+// Die Regie führt durch eine Welle: wann Nachschub antritt, wie dicht, wann der Fürst an der
+// Reihe ist, wann die Welle geschafft ist. Was in ihr steckt, sagen ihr die Regeln (Game.rules, rules/rules.ts): das
+// Kontingent (nextWave ruft begin und fund), wer kommt (pick) und woher (entry), was dazugehört (during, surged), was
 // es am Ende gibt (cleared) und was in der Pause geschieht (rest). Wie viel, wie schnell und wie lange: data/waves.ts.
 //
 // Welle und Vorzeichen selbst (g.wave, g.cleared, g.mutator) sind Stand der Partie und bleiben in Game, ebenso der
@@ -24,8 +24,10 @@ import { IMP_PACK } from './foot';
  * nachschiebt – sonst füllt das billige Kanonenfutter die Reihen langsamer wieder auf als ein Auftritt, der mehr kostet.
  */
 const FODDER_BEAT = 0.25;
-/** Ab so vielen Köpfen teilt sich ein Rudel auf zwei Pforten auf (Game.rules.splitPacks) */
+/** Ab so vielen Köpfen teilt sich ein Rudel auf zwei Pforten auf */
 const PACK_SPLIT = 4;
+/** So weit (m) steht ein Rudel auseinander, wenn es antritt */
+const PACK_SPREAD = 1.2;
 /** Pulverfass: Blählinge kommen zu dritt und platzen schon bei einem Streifschuss der Nachbarn */
 const POWDER_PACK = 3;
 /** Der Zorn (g.wrath) macht die Brut schneller, ihren Nachschub dichter und hebt die Druckgrenze – aber nur bis hierhin. */
@@ -47,7 +49,6 @@ export class Director {
   /** Ankunft: so lange (s) war es still, ehe die erste Welle begann (0: sie begann sofort) */
   lead = 0;
 
-  /** Sekunden seit Beginn der Welle */
   /** so lange läuft die Welle schon (s) */
   waveT = 0;
   private plan = W.wavePlan(1);
@@ -81,9 +82,6 @@ export class Director {
   alive = 0;
   heads = 0;
   private field = 0;
-  /** so viele Posten ahnen noch nichts – und was sie kosten; sie stehen nicht im Gedränge */
-  posted = 0;
-  private postedCost = 0;
   /** Druck auf den Spieler und seine Grenze, wie der Regisseur sie zuletzt gemessen hat (für die Auswertung) */
   press = 0;
   pressCap = 0;
@@ -119,7 +117,7 @@ export class Director {
     return !this.off && (this.phase !== 'fight' || this.alive === 0);
   }
 
-  /** Die Ereignisse der Arena (Front, Funkensturm, Abriegelung …) ruhen: Pause, oder ein Fürst kommt bzw. wütet */
+  /** Die Ereignisse der Arena (Funkensturm, Nebelflut …) ruhen: Pause, oder ein Fürst kommt bzw. wütet */
   get hush(): boolean {
     return this.resting || this.bossIn > 0 || this.g.boss !== null;
   }
@@ -135,7 +133,7 @@ export class Director {
     return W.SHAPES[this.plan.shape].slice(0, -1).map((s) => (at += s.share));
   }
 
-  /** 0..1: wie weitläufig die Arena ist (siehe WIDE) – je Welle neu, denn Siegel geben Teile erst nach und nach frei */
+  /** 0..1: wie weitläufig die Arena ist (siehe WIDE) */
   wide = 0;
 
   /** So viel Platz hat die Brut in dieser Arena (siehe HEADS_MAX) */
@@ -146,7 +144,7 @@ export class Director {
   /** So viel Platz ist noch, bis die Arena voll ist */
   get free(): number {
     let used = 0;
-    for (const e of this.g.enemies) if (e.state !== S_DYING && !e.post) used += W.HEAD_OF[e.type] ?? 1;
+    for (const e of this.g.enemies) if (e.state !== S_DYING) used += W.HEAD_OF[e.type] ?? 1;
     // (für die beiden, die gleich aus der Flasche eines Marodeurs kommen, bleibt Platz)
     used += this.g.marauder.hatching * (W.HEAD_OF.familiar ?? 1);
     return this.crowd - used;
@@ -207,7 +205,7 @@ export class Director {
       return;
     }
     this.count();
-    if (g.arena.gates.length > 0 && !g.arena.sealed) g.gates.direct();
+    if (g.arena.gates.length > 0) g.gates.direct();
     if (this.phase === 'rest') {
       this.hold = 8;
       if (!g.rules.rest(dt)) return;
@@ -226,7 +224,7 @@ export class Director {
       this.hold = 8;
       return;
     }
-    this.progress = Math.max(this.progress, Math.min(1, 1 - (this.left + this.field + this.postedCost) / Math.max(1, this.total)));
+    this.progress = Math.max(this.progress, Math.min(1, 1 - (this.left + this.field) / Math.max(1, this.total)));
     if (this.left <= 0) {
       this.dryT += dt;
       this.finale(dt);
@@ -238,16 +236,10 @@ export class Director {
   /** Zählt, was lebt: Köpfe, Platz, Kosten – und was davon dem Spieler auf den Fersen ist. */
   private count(): void {
     const g = this.g;
-    this.alive = this.heads = this.field = this.press = this.posted = this.postedCost = 0;
+    this.alive = this.heads = this.field = this.press = 0;
     for (const e of g.enemies) {
       if (e.state === S_DYING || e.type === 'thief') continue;
       this.alive++;
-      if (e.post) {
-        // (wer noch auf Posten steht, kämpft nicht mit: er zählt weder zum Gedränge noch zum Druck)
-        this.posted++;
-        this.postedCost += e.def.cost;
-        continue;
-      }
       this.heads += W.HEAD_OF[e.type] ?? 1;
       this.field += e.def.cost;
       if (e.track <= TRACK_LOST && Math.hypot(e.x - g.x, e.z - g.z) < W.PRESS_R) this.press += e.def.cost;
@@ -271,10 +263,6 @@ export class Director {
       if (!g.marauder.hatching) this.clear();
       return;
     }
-    if (this.posted > 0) {
-      g.rules.unaware(dt, this.alive === this.posted);
-      return;
-    }
     if (g.kills !== this.killsWas || this.alive > W.LAST_FEW) this.stallT = 0;
     else this.stallT += dt;
     this.killsWas = g.kills;
@@ -287,7 +275,7 @@ export class Director {
     const g = this.g;
     this.stallT = 0;
     for (const e of g.enemies) {
-      if ((e.state !== S_CHASE && e.state !== S_DOWN) || e.type === 'thief' || e.post) continue;
+      if ((e.state !== S_CHASE && e.state !== S_DOWN) || e.type === 'thief') continue;
       if (Math.hypot(e.x - g.x, e.z - g.z) < 12 && g.arena.los(e.x, e.z, g.x, g.z, g.arena.shot)) continue;
       const p = e.type === 'bat' ? g.bat.swoopIn() : g.rules.entry(true)!;
       e.x = p.x;
@@ -300,7 +288,7 @@ export class Director {
     }
   }
 
-  /** Der laufende Schub ist verbraucht: der nächste beginnt – mit einem Tal davor, neuer Beute und frischen Siegeln. */
+  /** Der laufende Schub ist verbraucht: der nächste beginnt – mit einem Tal davor und frischen Schutzsiegeln. */
   private nextSurge(): void {
     const g = this.g;
     const surges = W.SHAPES[this.plan.shape];
@@ -309,7 +297,7 @@ export class Director {
     this.budget = Math.min(this.budget, 0);
     g.rules.surged(this.surge);
     g.wards = Math.max(g.wards, g.perks.ward);
-    if (g.arena.gates.length > 0 && !g.arena.sealed) g.gates.shift();
+    if (g.arena.gates.length > 0) g.gates.shift();
   }
 
   /** Füttert die Arena mit Nachschub, solange das Kontingent reicht, Platz ist und der Spieler Luft hat. */
@@ -318,10 +306,6 @@ export class Director {
     const D = g.diff;
     const w = g.wave;
     const lord = g.boss !== null || this.bossIn > 0;
-    if (g.rules.held) {
-      this.hold = 8;
-      return;
-    }
     // (steht ein Fürst, zieht sein Gefolge ein – es zählt nicht zum Kontingent; nach seinem Banner erst mit ihm)
     if (g.boss ? g.boss.state === S_DYING || this.escortLeft <= 0 : this.left <= 0) {
       this.hold = 8;
@@ -335,7 +319,7 @@ export class Director {
     }
     if (this.gapT > 0) {
       // das Tal: Zeit, aufzuräumen – ist alles gefallen, geht es früher weiter
-      this.gapT -= dt * (this.alive - this.posted === 0 ? 1.5 : 1);
+      this.gapT -= dt * (this.alive === 0 ? 1.5 : 1);
       this.hold = 8;
       return;
     }
@@ -359,7 +343,7 @@ export class Director {
       this.total += more;
     }
     this.spawnT -= dt;
-    this.emptyT = this.alive - this.posted === 0 ? this.emptyT + dt : 0;
+    this.emptyT = this.alive === 0 ? this.emptyT + dt : 0;
     const P = W.PRESS;
     const cap =
       Math.min(P.max, P.base + P.wave * Math.min(w, P.knee) + P.late * D.ramp * Math.max(0, w - P.knee) + Math.min(WRATH_PRESS_MAX, WRATH_PRESS * g.wrath)) *
@@ -414,7 +398,7 @@ export class Director {
     const p = this.budget >= cost || empty ? (type === 'bat' ? g.bat.swoopIn() : g.rules.entry(false)) : null;
     if (p) {
       // (der Schwarm bleibt beisammen: er fällt von oben ein)
-      const side = g.rules.splitPacks && n >= PACK_SPLIT && type !== 'bat' ? g.rules.entry(false) : null;
+      const side = n >= PACK_SPLIT && type !== 'bat' ? g.rules.entry(false) : null;
       const here = side ? Math.ceil(n / 2) : n;
       this.spawnPack(type, here, p);
       if (side) this.spawnPack(type, n - here, side);
@@ -438,7 +422,7 @@ export class Director {
     this.budget = Math.min(this.budget, 0);
   }
 
-  /** Geschafft: das Unwetter legt sich, die Belohnung kommt, die Pause beginnt. */
+  /** Geschafft: der Sturm legt sich, die Belohnung kommt, die Pause beginnt. */
   private clear(): void {
     const g = this.g;
     this.phase = 'rest';
@@ -464,7 +448,7 @@ export class Director {
         z = p.z;
       if (i > 0) {
         // (die Blählinge des Pulverfasses stehen dicht: einer soll alle mitreißen)
-        const far = bat ? 1.3 : type === 'bloater' ? 0.3 : g.rules.packSpread;
+        const far = bat ? 1.3 : type === 'bloater' ? 0.3 : PACK_SPREAD;
         x += rand(-far, far);
         z += rand(-far, far);
         // wer locker steht, darf nicht in der Mauer landen, nicht dahinter und nicht in der Glut

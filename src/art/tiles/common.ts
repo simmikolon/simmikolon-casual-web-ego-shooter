@@ -1,7 +1,6 @@
 // Kacheln: Farbrampen und Bausteine, die mehrere Arenen teilen.
 import { Pix, ramp, emi, type Col } from '../../gfx/pix';
 import { clamp, mulberry32 } from '../../core/util';
-import { buildFont } from '../font';
 import { TILE } from './ids';
 
 export const STONE = ramp('#17131f', '#2a2638', '#423d55', '#5e5975', '#7f7a96', '#a5a1ba');
@@ -28,20 +27,15 @@ export const CRYPT = ramp('#0d1312', '#19231f', '#28362f', '#3b4d43', '#536a5c',
 export const GHOST = emi('#3dffa6');
 export const GHOST_HI = emi('#d4ffe9');
 
-// Stufenstadt: heller Sandstein im Mondlicht, Fachwerk, nasses Pflaster, Wasser
+// Klamm: heller Sandstein im Mondlicht, Fachwerk, nasses Pflaster, Wasser
 export const TOWN = ramp('#1a1d2b', '#2f3447', '#4a5068', '#697089', '#8d94aa', '#b4bacb');
 export const AQUA = ramp('#0a2230', '#0f3344', '#16485c', '#1f6076', '#2b7d92', '#49a3b4');
 export const FOAM = emi('#9fe8f2');
 export const FOAM_HI = emi('#ecffff');
-export const WINDOW = ['#b8621a', '#f09a2e', '#ffc45a', '#ffe9a8'].map((c) => emi(c));
 
-// Sturmfeste: kalter, nasser Granit, Kupfer mit Grünspan, schwefelgelbes Elmsfeuer
+// kalter, nasser Granit und Gras
 export const FORT = ramp('#0f1418', '#1e272e', '#323f49', '#4b5b67', '#6a7c89', '#93a4ae');
-export const COPPER = ramp('#1c0e09', '#38190e', '#5c2c14', '#874520', '#b36a30', '#da984e');
 export const GRASS = ramp('#13231c', '#1f3d2a', '#31603a');
-export const VOLT = emi('#ffe04a');
-export const VOLT_LO = emi('#c98a1c');
-export const BEACON = emi('#ff3b30');
 
 export const CYAN = emi('#4df3ff');
 export const MAGENTA = emi('#ff3df0');
@@ -593,5 +587,3 @@ export function kerb(p: Pix, sides: number, w: number, R: Col[], seed: number): 
   }
   return p;
 }
-
-export const FONT = buildFont();

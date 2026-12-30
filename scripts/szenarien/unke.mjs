@@ -9,7 +9,7 @@ const lache = (n, r = 0) => `(g, h) => { let k = 0; for (let i = 0; i < ${n}; i+
 export default [
   { name: 'unke: Abstand halten, speien', url: '?arena=gruft', watch: W, steps: [START, ['eval', trupp([['toad', 11], ['toad', 3, 1.5], ['toad', 6.5, 3]])], ['update', 160, 10], ['frames', 2, 1], ['shot'], ['update', 600, 20], ['eval', lage()], ['frames', 2, 1], ['shot']] },
   { name: 'unke: unter Gewölben, durch Mauern, in die Glut', url: '?arena=krypta', watch: W, steps: [START, ['eval', trupp([['toad', 6], ['toad', 8, 1.2], ['toad', 6, 2.4], ['toad', 8, 3.6], ['toad', 6, 4.8]])], ['update', 700, 20], ['eval', lage()]] },
-  { name: 'unke: im Wasser und auf Stufen', url: '?arena=stufenstadt', watch: W, steps: [START, ['eval', trupp([['toad', 6], ['toad', 8, 2], ['toad', 6, 4]], { sicht: false })], ['update', 700, 20], ['eval', lage()]] },
+  { name: 'unke: im Wasser und auf Stufen', url: '?arena=klamm', watch: W, steps: [START, ['eval', trupp([['toad', 6], ['toad', 8, 2], ['toad', 6, 4]], { sicht: false })], ['update', 700, 20], ['eval', lage()]] },
   { name: 'unke: Raserei und Raureif', url: '?arena=gruft', watch: W, steps: [START, ['eval', trupp([['toad', 7, 0, "e.mark = 'haste';"], ['toad', 7, 2, 'e.frenzy = 20;']])], ['update', 200, 20], ['eval', '(g) => (g.frost = 2)'], ['update', 300, 20], ['eval', lage()]] },
   {
     name: 'galle: ätzt die Brut',

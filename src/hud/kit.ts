@@ -1,9 +1,9 @@
 // Womit HUD und Menüs zeichnen, gleich in welchem Spiel: Farben, Schriftzug, Kästen, Zeilen aus Taste und Wirkung,
-// die Reihe der Segen. Benutzt von hud.ts und den Gesichtern der beiden Spiele (arena.ts, tower.ts).
+// die Reihe der Segen. Benutzt von hud.ts und arena.ts.
 import type { Game } from '../game/game';
 import { PERKS } from '../game/data/perks';
 import type { Renderer, RGB, SpriteBatch } from '../gfx/renderer';
-import type { Frame } from './face';
+import type { Frame } from './frame';
 
 export const WHITE: RGB = [1, 1, 1];
 export const DIM: RGB = [0.55, 0.5, 0.7];

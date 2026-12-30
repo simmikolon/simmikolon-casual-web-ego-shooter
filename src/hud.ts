@@ -2,27 +2,26 @@
 // wie die Welt und bekommt dadurch Bloom und Röhren-Look gratis dazu.
 import { lordWave } from './game/data/waves';
 import { FROST_TIME, type Game } from './game/game';
-import { CORES, stageAt, WEAPONS } from './game/data/arms';
-import { INFERNO, MARKS, WINE } from './game/data/enemies';
+import { CORES, stageAt, STAGES } from './game/data/arms';
+import { GOLD, INFERNO, MARKS, WINE } from './game/data/enemies';
 import { MERCY_TEXT } from './game/mercy';
 import { PACTS } from './game/data/pacts';
 import { MUTATORS, PERKS, type PerkId } from './game/data/perks';
-import { FLOOD_TOP } from './game/arena';
-import { CANDLE, FROST, LOW_HP, RIME, SOUL } from './game/common';
+import { CANDLE, FROST, LOW_HP, SOUL } from './game/common';
 import { DISCHARGE_LEVEL } from './game/weapons/discharge';
 import { AUTO_RANGE } from './game/weapons/gun';
 import { TRACK_LOST } from './game/ai/brood';
 import { type Deal, Pact } from './game/ai/pact';
 import { GATE_DUE, GATE_FREE, GATE_SHUT } from './game/mechanics/gates';
 import { SEAR_OUT } from './game/mechanics/hell';
-import { LASER_COL, TANKS } from './game/mechanics/lab';
 import type { Difficulty } from './game/difficulty';
 import { visorInset } from './art/visor';
 import type { Renderer, RGB } from './gfx/renderer';
 import { angDiff, clamp } from './core/util';
 import { dashBar, dashCount, dashLines } from './hud/dash';
-import { coreCards } from './hud/relic';
-import type { Face, Frame, Shift } from './hud/face';
+import { coreCards, drawRelic, drawRelicPanel } from './hud/relic';
+import * as arena from './hud/arena';
+import type { Frame } from './hud/frame';
 import { drawBonus, drawCard, drawCry, drawStage, drawTicker } from './hud/notes';
 import { BLOOD, box, cardTab, COL_W, CURSE, CYAN, DIM, dim, EMBER, headline, INK, keyLine, LAV, mmss, OFF, PANEL, perkRow, PINK, RED, tagline, title, WHITE, YELLOW } from './hud/kit';
 
@@ -117,17 +116,13 @@ export interface Ui {
   touch: boolean;
   /** zuletzt wurde ein Gamepad benutzt: Hinweise nennen dessen Knöpfe */
   pad: boolean;
-  /** das Spiel, das im Titel gewählt ist und in der laufenden Partie gilt: seine Namen und Anzeigen (hud/arena.ts, hud/tower.ts) */
-  face: Face;
-  /** es ist im gewählten Schwierigkeitsgrad schon einmal gewonnen */
-  beaten: boolean;
   /** gewonnen: das Ergebnis steht da wie nach dem Tod, nur mit besserem Ausgang */
   won: boolean;
   /** ... und gewählt ist die Arena, die auf die eben bezwungene folgt */
   onward: boolean;
   /** so lange steht das Ergebnis schon da (s) */
   overT: number;
-  // ---- Auswahl (Titel und nach dem Tod): die Arena – im Turm die Etage, auf der es losgeht
+  // ---- Auswahl (Titel und nach dem Tod): die Arena
   /** so viele stehen zur Wahl */
   arenas: number;
   /** gewählt ist die ... (ab 0) */
@@ -170,13 +165,8 @@ export interface Ui {
 
 /** Warnmarke für den Blick des Basilisken */
 const GAZE: RGB = [1, 0.6, 0.15];
-const TIDE_DUE: RGB = [0.45, 0.95, 1];
-/** Warnung vor der Gewitterfront: Schwefelgelb */
-const VOLT_DUE: RGB = [1, 0.9, 0.35];
 /** Warnung vor dem Funkensturm der Hölle */
 const CINDER_DUE: RGB = [1, 0.62, 0.22];
-/** Warnung vor der Abriegelung des Tech-Labors: Alarmrot, das ins Orange spielt */
-const LOCK_DUE: RGB = [1, 0.42, 0.2];
 /** Warnung vor der Nebelflut der Nebelklamm: fahles Nebelgrün */
 const MIST_DUE: RGB = [0.62, 0.95, 0.86];
 /** Schein der Taschenlampe */
@@ -185,8 +175,6 @@ const LAMP: RGB = [1, 0.93, 0.7];
 const WHITE_HOT: RGB = [1, 0.86, 0.5];
 /** Seelenlicht: so leuchten die Laternen unter den Dächern der Hölle – und so zeigt das Radar das nächste Dach */
 const SHELTER: RGB = [0.46, 0.9, 1];
-/** Stand des Eissiegels, solange es noch lädt */
-const SEAL_DIM: RGB = [0.36, 0.7, 0.82];
 /** Karte der Arena im Titel: Oberkante und Höhe; so breit ist links und rechts die Zone der Pfeile */
 const CARD_Y = 60,
   CARD_H = 40,
@@ -211,18 +199,17 @@ const SET_LEFT = 104,
 /** Hauptmenü im Titel: Oberkante der ersten Zeile, Höhe der Zeilen (der Start ist größer), Abstand */
 const MENU_Y = 108,
   MENU_GAP = 3;
-const MENU_ROW_H = [20, 13, 13, 13] as const;
+const MENU_ROW_H = [20, 13, 13] as const;
 const menuTop = (i: number): number => {
   let y = MENU_Y;
   for (let k = 0; k < i; k++) y += MENU_ROW_H[k] + MENU_GAP;
   return y;
 };
-/** Einträge des Hauptmenüs: Spiel starten, Modus (Arenen oder Turm), Schwierigkeitsgrad, Einstellungen */
-export const MENU_ITEMS = 4;
+/** Einträge des Hauptmenüs: Spiel starten, Schwierigkeitsgrad, Einstellungen */
+export const MENU_ITEMS = 3;
 export const MENU_START = 0,
-  MENU_MODE = 1,
-  MENU_DIFF = 2,
-  MENU_SETTINGS = 3;
+  MENU_DIFF = 1,
+  MENU_SETTINGS = 2;
 /** Schriftzug und Unterzeile des Titels: Oberkanten */
 const TITLE_Y = 10,
   TITLE_SUB_Y = 43;
@@ -261,7 +248,6 @@ const PAUSE_NAMED = 8;
 const FOOT_Y = 197;
 /** ... im Einstellungsmenü ein Stück tiefer: seine Liste ist lang */
 const SET_FOOT = FOOT_Y + 6;
-const FOOT_W = 344;
 
 /**
  * Trifft ein Klick/Tap einen der Pfeile der Arena-Auswahl? (fx, fy) in Anteilen des Bildes.
@@ -399,7 +385,7 @@ function arenaCard(r: Renderer, ui: Ui): void {
   const edge: RGB = ui.selOpen ? OFF : warn ? RED : [0.45, 0.1, 0.2];
   box(r, x0, y, COL_W, CARD_H, edge, PANEL);
   // Reiter: sitzt mittig auf der Oberkante
-  cardTab(r, cx, y, [[ui.face.tab(ui), DIM]], edge);
+  cardTab(r, cx, y, [['ARENA ' + (ui.sel + 1) + ' VON ' + ui.arenas, DIM]], edge);
   // Name samt Pfeilen
   const ny = y + 10;
   hud.text(ui.selName, cx, ny, 2, ui.selOpen ? YELLOW : LAV, 0.5, ui.selOpen ? 0.4 : 0);
@@ -410,7 +396,7 @@ function arenaCard(r: Renderer, ui: Ui): void {
     hud.text('>', x1 - 17 + nudge, ny, 2, WHITE, 0, 0.5);
   }
   const sy = y + CARD_H - 12;
-  const record = ui.face.record(ui);
+  const record = arena.record(ui);
   if (!ui.selOpen) {
     const col: RGB = warn ? WHITE : PINK;
     const w = hud.textWidth(ui.selNeed) + 13;
@@ -456,14 +442,6 @@ function mainMenu(r: Renderer, ui: Ui): void {
         hud.sprite2d('lock', cx - w / 2 - 14, y + 5, 1, col, 0.4);
         hud.sprite2d('lock', cx + w / 2 + 6, y + 5, 1, col, 0.4);
       }
-    } else if (i === MENU_MODE) {
-      // links die Beschriftung, rechts der Modus zwischen seinen Pfeilen
-      hud.text('MODUS', x0 + 10, ty, 1, label, 0, on ? 0.3 : 0);
-      const vx = x1 - MENU_VALUE_W;
-      const n = on ? nudge : 0;
-      hud.text('<', vx - n, ty, 1, on ? WHITE : DIM, 0, on ? 0.5 : 0);
-      hud.text('>', x1 - 15 + n, ty, 1, on ? WHITE : DIM, 0, on ? 0.5 : 0);
-      hud.text(ui.face.name, (vx + 5 + x1 - 15) / 2, ty, 1, ui.face.col, 0.5, on ? 0.6 : 0.3);
     } else if (i === MENU_DIFF) {
       // links die Beschriftung, rechts der Name in der Farbe der Stufe zwischen seinen Pfeilen
       const d = ui.diff;
@@ -481,9 +459,8 @@ function mainMenu(r: Renderer, ui: Ui): void {
   }
   const hy = menuTop(MENU_ITEMS) + 2;
   if (ui.menuSel === MENU_DIFF) hud.text(ui.diff.desc, cx, hy, 1, ui.diff.col, 0.5, 0.3);
-  else if (ui.menuSel === MENU_MODE) hud.text(ui.face.about, cx, hy, 1, ui.face.col, 0.5, 0.3);
   else if (ui.touch) hud.text('ANTIPPEN ZUM AUSWÄHLEN', cx, hy, 1, DIM, 0.5);
-  else keyLine(r, [[ui.pad ? 'STEUERKREUZ' : 'PFEILE', 'WÄHLEN UND ' + ui.face.level], [ui.pad ? 'A' : 'ENTER', 'OK']], cx, hy);
+  else keyLine(r, [[ui.pad ? 'STEUERKREUZ' : 'PFEILE', 'WÄHLEN UND ARENA'], [ui.pad ? 'A' : 'ENTER', 'OK']], cx, hy);
 }
 
 /** Fußzeile unter einer feinen Linie: Zeilen aus Taste/Wirkung-Paaren; eine Zeile mit Abstand davor bekommt null davor. */
@@ -552,9 +529,8 @@ function drawPause(r: Renderer, g: Game, ui: Ui): void {
   const rows = Math.ceil(n / 2);
   const ch = n === 0 ? 22 : n <= PAUSE_NAMED ? 9 + rows * 11 + 1 : 26;
   box(r, x0, cy, COL_W, ch, OFF, PANEL);
-  const what = ui.face.perks;
-  cardTab(r, cx, cy, n > 0 ? [[what, DIM], ['' + n, LAV]] : [[what, DIM]], OFF);
-  if (n === 0) hud.text(ui.face.perksFrom, cx, cy + 9, 1, DIM, 0.5);
+  cardTab(r, cx, cy, n > 0 ? [['SEGEN', DIM], ['' + n, LAV]] : [['SEGEN', DIM]], OFF);
+  if (n === 0) hud.text('KILLS FÜLLEN DIE SEELENSCHALE', cx, cy + 9, 1, DIM, 0.5);
   else if (n > PAUSE_NAMED) perkRow(r, g, cx, cy + 9, 16, true);
   else {
     g.perkList.forEach((id, i) => {
@@ -570,14 +546,10 @@ function drawPause(r: Renderer, g: Game, ui: Ui): void {
     });
   }
   // unten die Steuerung, die man im Eifer vergisst, und die Schalter
-  const F = ui.face;
-  // (mit dem Relikt heißen die Stufen, wie sie im Bild stehen)
-  const dl = !F.rausch ? F.alt : F.alt + ' AB ' + (g.rules.relic ? g.rules.stages.find((s) => s.level >= DISCHARGE_LEVEL)!.name : 'x' + DISCHARGE_LEVEL);
-  const swap = (key: string): [string, string][] => (F.rausch || g.rules.canSwap ? [[key, 'WAFFE']] : []);
-  const load: [string, string][] = g.rules.relic ? [['R', 'LADEN']] : [];
-  if (ui.touch) footer(r, [[['KNOPF RECHTS', dl]], [['KNOPF DARUNTER', 'SCHUB'], ...swap('ANZEIGE ANTIPPEN')]]);
-  else if (ui.pad) footer(r, [[['B / RB', dl]], [['A / LB', 'SCHUB'], ['RT', 'FEUERN'], ...swap('STICK-KLICK')], null, toggles(ui)]);
-  else footer(r, [[[F.rausch ? 'RECHTSKLICK / LEERTASTE' : 'R / RECHTSKLICK', dl]], [['SHIFT / MITTLERE MAUSTASTE', 'SCHUB'], ...swap('TAB'), ...load], null, toggles(ui)]);
+  const dl = 'ENTLADUNG AB ' + STAGES.find((s) => s.level >= DISCHARGE_LEVEL)!.name;
+  if (ui.touch) footer(r, [[['KNOPF RECHTS', dl]], [['KNOPF DARUNTER', 'SCHUB']]]);
+  else if (ui.pad) footer(r, [[['B / RB', dl]], [['A / LB', 'SCHUB'], ['RT', 'FEUERN']], null, toggles(ui)]);
+  else footer(r, [[['RECHTSKLICK / LEERTASTE', dl]], [['SHIFT / MITTLERE MAUSTASTE', 'SCHUB'], ['R', 'LADEN']], null, toggles(ui)]);
 }
 
 /** Eine Karte zur Wahl: Symbol (falls es eins gibt), Name, Wirkung und rechts oben ein kurzer Zusatz */
@@ -655,7 +627,7 @@ function drawCores(r: Renderer, g: Game, ui: Ui): void {
   // (wer den Zwilling hat und Plasma trägt, soll wissen, wie er wieder zwei in die Hände bekommt)
   const split = g.perks.twin > 0 && g.core === 'plasma';
   tagline(r, split ? [['MIT JEDEM ANDEREN KERN WIEDER', LAV], ['LINKS UND RECHTS', WHITE]] : g.core ? [['DER ALTE GEHT VERLOREN', LAV]] : [['ER FORMT DEIN RELIKT', LAV]], 48);
-  pickCards(r, ui, coreCards(g.rules.relic!, g.core, g.perks), 'KERN ANTIPPEN ZUM NEHMEN');
+  pickCards(r, ui, coreCards(g.rules.relic, g.core, g.perks), 'KERN ANTIPPEN ZUM NEHMEN');
 }
 
 /**
@@ -667,9 +639,8 @@ function drawChoice(r: Renderer, g: Game, ui: Ui, choice: readonly PerkId[]): vo
   const x0 = Math.round(cx - PICK_W / 2);
   dim(r);
   dim(r);
-  const from = ui.face.choice(g);
-  title(r, from.title, from.y, from.scale, WHITE, from.edge, ui.clock);
-  tagline(r, from.why, 48);
+  title(r, 'SEGEN', 14, 4, WHITE, [0.85, 0.12, 0.75], ui.clock);
+  tagline(r, arena.boonFrom(g), 48);
   const cards = choice.map((id): Pick => {
     const p = PERKS[id];
     const { desc, fits } = g.rules.perkWords(id);
@@ -905,7 +876,7 @@ function drawDead(r: Renderer, g: Game, ui: Ui): void {
   const x0 = Math.round(cx - COL_W / 2),
     x1 = x0 + COL_W;
   const t = ui.overT;
-  const won = ui.won ? ui.face.won : null;
+  const won = ui.won;
   const L = resultLayout(g, ui);
   const ch = L.h;
   // Schriftzug + Abstand mit Reiter (14) + Karte, mittig zwischen 6 und der ersten Zeile unten;
@@ -915,7 +886,7 @@ function drawDead(r: Renderer, g: Game, ui: Ui): void {
   const top = Math.max(6, Math.round(6 + (room - (ts * 7 + 14 + ch)) / 2));
   if (t > 0.5) {
     dim(r);
-    if (won) title(r, 'GESCHAFFT!', top, ts, won.col, won.edge, ui.clock);
+    if (won) title(r, 'GESCHAFFT!', top, ts, GOLD, [0.62, 0.34, 0.04], ui.clock);
     else title(r, 'ERWISCHT!', top, ts, PINK, [0.5, 0.05, 0.3], ui.clock);
   }
   if (t > 0.8) {
@@ -929,25 +900,23 @@ function drawDead(r: Renderer, g: Game, ui: Ui): void {
     } else if (L.best >= 0) keyLine(r, [['BESTWERT', '' + ui.best], ...(ui.bestTime > 0 ? [['BESTZEIT', mmss(ui.bestTime)] as const] : [])], cx, y + L.best, DIM, LAV);
     hud.fill(x0 + 16, y + L.rule, COL_W - 32, 1, OFF);
     let cy = y + L.stats;
-    keyLine(r, [['ZEIT', mmss(g.rules.clock)], ['KILLS', '' + g.kills], ui.face.reached(g)], cx, cy, DIM, LAV);
+    keyLine(r, [['ZEIT', mmss(g.rules.clock)], ['KILLS', '' + g.kills], ['WELLE', g.wave + '/' + g.rules.waves]], cx, cy, DIM, LAV);
     // der größte Multikill und die gestürzten Fürsten stehen dabei, sobald es sie gab
-    const best = stageAt(g.rules.stages, g.bestLevel);
-    const rausch: [string, string, RGB][] = !ui.face.rausch ? [] : g.rules.relic ? [['RELIKT BIS', best.name, best.col]] : [['RAUSCH', 'x' + g.bestLevel, best.col]];
+    const best = stageAt(g.bestLevel);
+    const rausch: [string, string, RGB][] = [['RELIKT BIS', best.name, best.col]];
     if (g.bestMulti >= 3) rausch.push(['MULTIKILL', 'x' + g.bestMulti, LAV]);
     keyLine(r, rausch, cx, (cy += 10), DIM, LAV);
-    const more: [string, string, RGB][] = ui.face.rausch
-      ? [
-          ['KERNE', '' + g.corePicks, LAV],
-          ['ENTLADUNGEN', '' + g.discharge.count, LAV],
-        ]
-      : [];
+    const more: [string, string, RGB][] = [
+      ['KERNE', '' + g.corePicks, LAV],
+      ['ENTLADUNGEN', '' + g.discharge.count, LAV],
+    ];
     if (g.lord.kills > 0) more.push(['FÜRSTEN', '' + g.lord.kills, CURSE]);
     keyLine(r, more, cx, (cy += 10), DIM, LAV);
     if (L.perks >= 0) perkRow(r, g, cx, y + L.perks, 16, true);
     // Freischaltung: geschafft – oder wie viel noch fehlt
     if (ui.earned) {
       if (Math.floor(ui.clock * 5) & 1) hud.text('FREIGESCHALTET: ' + ui.earned, cx, y + L.unlock, 1, YELLOW, 0.5, 0.8);
-    } else if (won) hud.text(won.line(g), cx, y + L.unlock, 1, won.col, 0.5, 0.4);
+    } else if (won) hud.text(g.arena.def.name + ' IST BEZWUNGEN', cx, y + L.unlock, 1, GOLD, 0.5, 0.4);
     else if (ui.goal > 0) {
       const n = Math.max(1, ui.goal - g.cleared);
       hud.text('NOCH ' + (n === 1 ? 'EINE WELLE' : n + ' WELLEN') + ' FÜR ' + ui.goalName, cx, y + L.unlock, 1, EMBER, 0.5, 0.3);
@@ -992,8 +961,8 @@ function drawDead(r: Renderer, g: Game, ui: Ui): void {
     // Arena bzw. Schwierigkeit: links die Beschriftung, rechts der Name zwischen seinen Pfeilen
     const on = i === 1 ? ui.selHover : ui.diffHover;
     box(r, x0, y, COL_W, h, on ? CYAN : OFF, on ? [0.06, 0.1, 0.16] : PANEL, on ? 0.5 : 0);
-    hud.text(i === 1 ? ui.face.from : 'SCHWIERIGKEIT', x0 + 10, ty, 1, on ? WHITE : LAV, 0, on ? 0.3 : 0);
-    const name = i === 1 ? ui.face.picked(ui) : ui.diff.name;
+    hud.text(i === 1 ? 'ARENA' : 'SCHWIERIGKEIT', x0 + 10, ty, 1, on ? WHITE : LAV, 0, on ? 0.3 : 0);
+    const name = i === 1 ? ui.selName : ui.diff.name;
     const col: RGB = i === 1 ? (ui.selOpen ? YELLOW : PINK) : ui.diff.col;
     const vx = x1 - DEAD_VALUE_W;
     const n = Math.round(Math.sin(ui.clock * 5 + i * 1.5) * 1.5);
@@ -1010,8 +979,8 @@ function drawDead(r: Renderer, g: Game, ui: Ui): void {
     hud.sprite2d('lock', cx - w / 2, hy - 1, 1, col, 0.4);
     hud.text(ui.selNeed, cx - w / 2 + 13, hy, 1, col, 0, 0.3);
   } else if (ui.touch) hud.text('PFEILE ANTIPPEN ZUM WECHSELN', cx, hy, 1, DIM, 0.5);
-  else if (ui.pad) keyLine(r, [['STEUERKREUZ', ui.face.level + ' UND SCHWIERIGKEIT']], cx, hy);
-  else keyLine(r, [['A/D', ui.face.level], ['W/S', 'SCHWIERIGKEIT']], cx, hy);
+  else if (ui.pad) keyLine(r, [['STEUERKREUZ', 'ARENA UND SCHWIERIGKEIT']], cx, hy);
+  else keyLine(r, [['A/D', 'ARENA'], ['W/S', 'SCHWIERIGKEIT']], cx, hy);
 }
 
 /** Die eine Statuszeile unter der Welle */
@@ -1022,18 +991,10 @@ function warning(g: Game, clock: number): { text: string; col: RGB; on: boolean 
   const say = (text: string, col: RGB, rate: number): { text: string; col: RGB; on: boolean } => ({ text, col, on: (Math.floor(clock * rate) & 1) === 1 });
   // (ist die Arena bezwungen, tut nichts mehr weh)
   if (g.rules.won) return null;
-  const { flood, storm, hell, lab, mist, seals } = g;
-  if (flood.dueIn > 0) return say('DIE FLUT STEIGT IN ' + Math.ceil(flood.dueIn) + ' - NACH OBEN', TIDE_DUE, 6);
-  if (flood.up && g.y < FLOOD_TOP) return say('RAUS AUS DEM WASSER', BLOOD, 8);
-  if (storm.dueIn > 0) return say('GEWITTERFRONT IN ' + Math.ceil(storm.dueIn) + ' - UNTER EIN DACH', VOLT_DUE, 6);
-  if (storm.left > 0 && g.exposed) return say('BLITZE! UNTER EIN DACH ODER ZUM ABLEITER', BLOOD, 8);
+  const { hell, mist } = g;
   if (hell.dueIn > 0) return say('FUNKENSTURM IN ' + Math.ceil(hell.dueIn) + ' - UNTER EIN DACH', CINDER_DUE, 6);
   if ((hell.left > 0 || hell.ablaze) && g.exposed) return say(hell.ablaze ? 'DU BRENNST! UNTER EIN DACH' : 'FUNKENSTURM! UNTER EIN DACH', BLOOD, 8);
-  if (lab.lockIn > 0) return say('ABRIEGELUNG IN ' + Math.ceil(lab.lockIn) + ' - ALLE SCHRANKEN ZÜNDEN', LOCK_DUE, 6);
-  // (die läuft lange: sie steht still, damit man sie lesen kann)
-  if (lab.lockLeft > 0) return { text: 'ABGERIEGELT: ' + Math.ceil(lab.lockLeft) + ' - SPRING DURCH DIE STRAHLEN', col: BLOOD, on: true };
   if (mist.dueIn > 0) return say('NEBELFLUT IN ' + Math.ceil(mist.dueIn) + ' - AN DER GLUT BLEIBT ES KLAR', MIST_DUE, 6);
-  if (g.arena.sealed && seals.now > 0 && seals.breakIn > 0) return say('DAS EIS BRICHT: ' + seals.name, RIME, 6);
   if (g.gates.shiftIn > 0 && g.arena.gates.some((gt) => g.gates.due(gt))) return say('GITTERWECHSEL IN ' + Math.ceil(g.gates.shiftIn), GATE_DUE, 5);
   return null;
 }
@@ -1053,27 +1014,23 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     // die Welt tritt zurück; eine gesperrte Arena sieht man noch dunkler, wie durch ein Gitter
     dim(r);
     if (!ui.selOpen) dim(r);
-    const F = ui.face;
-    F.prepare?.(ui);
-    title(r, F.title, TITLE_Y, 4, F.titleCol[0], F.titleCol[1], ui.clock);
-    tagline(r, [[F.motto, LAV]], TITLE_SUB_Y);
-    // (die Tafel ist so breit wie der längste Kniff)
-    if (F.plate) box(r, Math.round(cx - FOOT_W / 2), menuTop(MENU_ITEMS) - 1, FOOT_W, FOOT_Y + 35 - menuTop(MENU_ITEMS), OFF, PANEL);
+    title(r, 'HELLSPAM', TITLE_Y, 4, [0.75, 1, 1], [0.85, 0.12, 0.75], ui.clock);
+    tagline(r, [['ÜBERLEBE. BIS ZUM LETZTEN FÜRSTEN.', LAV]], TITLE_SUB_Y);
     arenaCard(r, ui);
     mainMenu(r, ui);
     // Fußzeile: die Steuerung, darunter abwechselnd ein Kniff des Spiels
-    if (ui.touch) footer(r, [[['LINKS', 'LAUFEN'], ['RECHTS', 'ZIELEN + FEUERN']], [['KNÖPFE RECHTS', F.alt + ' UND SCHUB']]]);
+    if (ui.touch) footer(r, [[['LINKS', 'LAUFEN'], ['RECHTS', 'ZIELEN + FEUERN']], [['KNÖPFE RECHTS', 'ENTLADUNG UND SCHUB']]]);
     else if (ui.pad)
       footer(r, [
         [['STICKS', 'LAUFEN UND ZIELEN'], ['RT', 'FEUERN']],
-        [['A', 'SCHUB'], ['B', F.alt], ['START', 'PAUSE']],
+        [['A', 'SCHUB'], ['B', 'ENTLADUNG'], ['START', 'PAUSE']],
       ]);
     else
       footer(r, [
         [['WASD', 'LAUFEN'], ['MAUS', 'ZIELEN'], ['SHIFT', 'SCHUB']],
-        [['LINKSKLICK', 'FEUERN'], ['RECHTSKLICK', F.alt]],
+        [['LINKSKLICK', 'FEUERN'], ['RECHTSKLICK', 'ENTLADUNG']],
       ]);
-    const tips = F.tips(ui);
+    const tips = arena.tips(ui);
     const tp = (ui.clock / 4) % tips.length;
     const [tipText, tipCol] = tips[Math.floor(tp)];
     // kurzes Ein- und Ausblenden über das Flackern der Zeile
@@ -1091,7 +1048,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     drawChoice(r, g, ui, g.choice);
     return;
   }
-  if (ui.mode === 'choice' && g.rules.relic?.offer) {
+  if (ui.mode === 'choice' && g.rules.relic.offer) {
     drawCores(r, g, ui);
     return;
   }
@@ -1100,11 +1057,10 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     return;
   }
 
-  const F = ui.face;
   // (wer fällt, lässt sie sinken – danach ist das Bild frei fürs Ergebnis)
   // (hinter dem Tor einer Arena ebenso)
   const over = g.dead || (ui.mode === 'dead' && g.rules.won);
-  if (!over || (g.dead && g.deadT < 0.6)) F.weapon({ r, g, ui, W, H, cx });
+  if (!over || (g.dead && g.deadT < 0.6)) drawRelic({ r, g, ui, W, H, cx });
   if (!over) {
     if (ui.helm) {
       // Helm-Visier: die Anzeigen stehen im Glas – also rückt alles vom Bildrand ab, hinter den Rahmen
@@ -1185,13 +1141,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       }
     }
 
-    // ---- Leben (unten links – es sei denn, da ist eine Waffe im Bild)
-    const moved = F.vitals?.(f);
-    const shift = (s: Shift | undefined, k = 1): void => {
-      hud.ox += s ? k * Math.round(cx + s.fromMid) : 0;
-      hud.oy += s ? k * s.y : 0;
-    };
-    shift(moved?.life);
+    // ---- Leben (unten links)
     const low = g.hp <= g.maxHp * LOW_HP;
     const heal = g.healFlash;
     const hpBase: RGB = low ? (Math.floor(ui.clock * 6) & 1 ? RED : [1, 0.6, 0.6]) : g.hp <= g.maxHp * 0.6 ? YELLOW : [0.45, 1, 0.5];
@@ -1227,14 +1177,10 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     }
 
     // ---- Schub (über dem Leben): Symbol und Leiste, je Ladung ein Stück (hud/dash.ts)
-    shift(moved?.life, -1);
-    shift(moved?.dash);
     // mit Touch-Steuerung zeigt deren Schub-Knopf, wie weit er wieder bereit ist
-    if (!ui.touch && ui.mode !== 'choice') dashBar(f, moved?.dash);
+    if (!ui.touch && ui.mode !== 'choice') dashBar(f);
 
     // ---- Raureif (über dem Schub): so lange ist die Brut noch erstarrt
-    shift(moved?.dash, -1);
-    shift(moved?.life);
     if (g.frost > 0 && (g.frost > 1.2 || Math.floor(ui.clock * 10) & 1)) {
       const fy = ui.touch ? H - 40 : H - 53;
       hud.sprite2d('frosticon', 9, fy + 1, 1, INK);
@@ -1270,9 +1216,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       hud.text('LAMPE', 24, ly + 1, 1, lc, 0, 0.3 * g.torch.glow);
     }
 
-    shift(moved?.life, -1);
-
-    F.arsenal(f);
+    drawRelicPanel(f);
 
     const D = g.director;
     // ---- Punkte, Zeit (oben links)
@@ -1286,12 +1230,12 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     const time = mmss(g.rules.clock);
     hud.text(time, 8, 25, 1, LAV);
     hud.text(ui.best > 0 ? 'BEST ' + Math.max(ui.best, g.score) : 'KILLS ' + g.kills, 16 + hud.textWidth(time), 25, 1, DIM);
-    const gaugeY = F.gauge(f);
+    const gaugeY = arena.gauge(f);
     perkRow(r, g, 8, gaugeY, 7);
     drawCard(f, gaugeY + Math.ceil(g.perkList.length / 7) * 14 + 6);
 
     // ---- Kopfzeile (oben Mitte): wo man ist, das Vorzeichen (in seiner Farbe) und der Zorn: so viele Fürsten sind gefallen
-    const wTxt = F.where(g),
+    const wTxt = arena.where(g),
       mTxt = g.mutator ? '  ' + MUTATORS[g.mutator].name : '',
       zTxt = g.lord.kills > 0 ? '   ZORN ' + g.lord.kills : '';
     const wx0 = Math.round(cx - hud.textWidth(wTxt + mTxt + zTxt) / 2);
@@ -1307,18 +1251,16 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       hud.fill(bx0, 16, Math.round(bw * D.progress), 1, CYAN, 0.5);
       for (const m of D.marks) hud.fill(bx0 + Math.round(bw * m), 15, 1, 3, D.progress >= m ? CYAN : DIM);
     }
-    // darunter genau eine Zeile: droht etwas in der Arena, geht das vor; sonst, was im Spiel ansteht; sonst, wie weit das
-    // nächste Eissiegel ist. (Nur neben einem Fürsten hat die Warnung ihre eigene Zeile unter seiner Leiste.)
+    // darunter genau eine Zeile: droht etwas in der Arena, geht das vor; sonst, was im Spiel ansteht.
+    // (Nur neben einem Fürsten hat die Warnung ihre eigene Zeile unter seiner Leiste.)
     const alert = warning(g, ui.clock);
     // (links und rechts stehen Punkte und Radar; unter der Leiste des Fürsten ist mehr Platz)
     const room = W - 236;
     if (alert && !g.boss) {
       if (alert.on) headline(f, alert.text, STATUS_Y, room, alert.col, 0.7);
     } else {
-      const used = F.status(f, STATUS_Y);
-      if (alert) {
-        if (alert.on) headline(f, alert.text, STATUS_Y + 18, W - 120, alert.col, 0.7);
-      } else if (!used && g.arena.sealed && g.seals.now > 0) headline(f, 'EISSIEGEL ' + Math.min(g.seals.kills, g.seals.need) + '/' + g.seals.need + ' - ' + g.seals.name, STATUS_Y, room, SEAL_DIM, 0.2);
+      arena.status(f, STATUS_Y);
+      if (alert?.on) headline(f, alert.text, STATUS_Y + 18, W - 120, alert.col, 0.7);
     }
 
     // ---- Radar (oben rechts)
@@ -1328,58 +1270,20 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     const fx = Math.cos(g.yaw),
       fz = Math.sin(g.yaw);
     const sc = 20 / 15;
-    // Tech-Labor: Laserschranken als rote Striche (brennt) bzw. blinkend (zündet gleich), heile Versuchstanks als Punkt in ihrer Farbe
-    for (const l of g.lab.lasers) {
-      if (l.state === 0 || (l.state === 1 && !(Math.floor(ui.clock * 8) & 1))) continue;
-      const n = Math.max(2, Math.round(l.len * sc * 0.8));
-      for (let i = 0; i <= n; i++) {
-        const dx = l.ax + (l.bx - l.ax) * (i / n) - g.x,
-          dz = l.az + (l.bz - l.az) * (i / n) - g.z;
-        const px = (-fz * dx + fx * dz) * sc,
-          py = -(fx * dx + fz * dz) * sc;
-        if (Math.hypot(px, py) > 18) continue;
-        hud.fill(Math.round(rcx + px - 0.5), Math.round(rcy + py - 0.5), 1, 1, LASER_COL, l.state === 2 ? 1 : 0.6);
-      }
-    }
-    for (const t of g.lab.tanks) {
-      if (t.down > 0) continue;
-      const dx = t.x - g.x,
-        dz = t.z - g.z;
-      const px = (-fz * dx + fx * dz) * sc,
-        py = -(fx * dx + fz * dz) * sc;
-      if (Math.hypot(px, py) > 18) continue;
-      hud.fill(Math.round(rcx + px - 0.5), Math.round(rcy + py - 1), 1, 2, TANKS[t.kind].col, 0.9);
-    }
     const gates = g.arena.gates;
     // Fallgitter: rot = unten, gelb blinkend = wechselt gleich, ein matter Punkt = offen
     for (const gt of gates) {
       const dx = gt.x - g.x,
         dz = gt.z - g.z;
-      let px = (-fz * dx + fx * dz) * sc,
+      const px = (-fz * dx + fx * dz) * sc,
         py = -(fx * dx + fz * dz) * sc;
-      if (gt.seal > 0) {
-        // Eissiegel: das, was gerade lädt, zeigt auch aus der Ferne die Richtung (am Rand des Radars);
-        // die übrigen sind matte Punkte, gebrochene verschwinden
-        if (!gt.closed) continue;
-        const due = g.seals.due(gt);
-        const l = Math.hypot(px, py);
-        if (l > 19) {
-          if (!due) continue;
-          px *= 19 / l;
-          py *= 19 / l;
-        }
-        if (due) {
-          if (g.seals.breakIn <= 0 || Math.floor(ui.clock * 8) & 1) hud.fill(Math.round(rcx + px - 1.5), Math.round(rcy + py - 1.5), 3, 3, g.seals.breakIn > 0 ? WHITE : RIME, 1);
-        } else hud.fill(Math.round(rcx + px - 1), Math.round(rcy + py - 1), 2, 2, RIME, 0.35);
-        continue;
-      }
       if (Math.hypot(px, py) > 18) continue;
       const due = g.gates.due(gt);
       if (due && Math.floor(ui.clock * 6) & 1) hud.fill(Math.round(rcx + px - 1.5), Math.round(rcy + py - 1.5), 3, 3, GATE_DUE, 1);
       else if (g.gates.down(gt)) hud.fill(Math.round(rcx + px - 1.5), Math.round(rcy + py - 1.5), 3, 3, GATE_SHUT, 0.6);
       else hud.fill(Math.round(rcx + px - 0.5), Math.round(rcy + py - 0.5), 1, 1, GATE_FREE, 0.2);
     }
-    F.radar(f, rcx, rcy);
+    arena.radar(f, rcx, rcy);
     for (const e of g.enemies) {
       // ein Alb, der sich verbirgt, steht auch nicht auf dem Radar – nur sein Mal verriete ihn
       if (e.veil > 0.5 && !e.mark && !g.director.lastFew) continue;
@@ -1410,7 +1314,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       let px = (-fz * dx + fx * dz) * sc,
         py = -(fx * dx + fz * dz) * sc;
       const l = Math.hypot(px, py);
-      if (p.kind === 'core' || p.kind === 'boon' || p.kind === 'life' || p.kind === 'arm') {
+      if (p.kind === 'core' || p.kind === 'boon' || p.kind === 'life') {
         // Kerne bleiben auch am Radarrand sichtbar: sie sind das Ziel der Welle – ebenso der Segen
         // am Altar und ein Lebenslicht
         if (l > 19) {
@@ -1418,7 +1322,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
           py *= 19 / l;
         }
         const big = Math.floor(ui.clock * 5) & 1 ? 3 : 2;
-        hud.fill(Math.round(rcx + px - big / 2), Math.round(rcy + py - big / 2), big, big, p.kind === 'core' ? CORES[p.core].col : p.kind === 'boon' ? SOUL : p.kind === 'arm' ? WEAPONS[p.arm ?? 'shotgun'].col : CANDLE, 1);
+        hud.fill(Math.round(rcx + px - big / 2), Math.round(rcy + py - big / 2), big, big, p.kind === 'core' ? CORES[p.core!].col : p.kind === 'boon' ? SOUL : CANDLE, 1);
       } else if (l < 19 && Math.floor(ui.clock * 5) & 1) hud.fill(Math.round(rcx + px), Math.round(rcy + py), 1, 1, WHITE, 1);
     }
     // die Hölle: droht oder tobt der Funkensturm, blinkt das nächste Dach als kleiner Giebel –

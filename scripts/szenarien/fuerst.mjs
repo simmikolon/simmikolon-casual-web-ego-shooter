@@ -30,11 +30,7 @@ export default [
   arena('gruft'),
   arena('krypta'),
   arena('beinhaus'),
-  arena('stufenstadt'),
-  arena('sturmfeste'),
-  arena('frostwarte'),
   arena('hoelle'),
-  arena('labor'),
   arena('klamm'),
   {
     name: 'fürst: Glutsäulen treffen',

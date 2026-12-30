@@ -12,7 +12,7 @@ import { ALB_SHOWN } from './alb';
 import { tmpDir } from './common';
 
 /** Feuerball: die Art des Geschosses (Shot.kind) */
-export const FIREBALL = 8;
+export const FIREBALL = 5;
 /**
  * Bis hierhin rückt er heran, ab hier weicht er zurück; so hoch über seinen Füßen
  * verlässt der Feuerball die Hand – und so viel vom Weg des Spielers hält er mindestens und

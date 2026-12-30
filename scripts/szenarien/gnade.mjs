@@ -21,7 +21,7 @@ const leben = (hp, max = 100) => tu(`g.maxHp = ${max}; g.hp = ${hp};`);
 const taumelt = (art) => ist(`${E(art)}.reel && ${E(art)}.daze > 0`);
 const taumeltNicht = (art) => ist(`!${E(art)}.reel`);
 const segen = (...ids) => tu(ids.map((id) => `g.takePerk('${id}');`).join(' '));
-const fall = (name, steps, url = '?arena=gruft&waffen=alt&bot') => ({ name: `gnade: ${name}`, url, watch, steps: [START, ['eval', ruhe], BAHN, leben(100), ...steps] });
+const fall = (name, steps, url = '?arena=gruft&bot') => ({ name: `gnade: ${name}`, url, watch, steps: [START, ['eval', ruhe], BAHN, leben(100), ...steps] });
 
 export default [
   // die Großen: immer, sobald nur noch ein Viertel da ist – gleich, der wievielte Treffer es war
@@ -79,8 +79,4 @@ export default [
   fall('Schlachtfest, Kette', [segen('feast'), steht(['maw', 2.8], ['toad', 5.6, 0.1], ['basilisk', 9.8, -0.05], ['rattler', 9.6, 0.15]), treffer('basilisk', 1), treffer('maw', 16), leben(40), schub, laufen(50), ist('g.mercy.spread === 1', 'g.mercy.spread'), tu('g.yaw = Math.atan2(g.enemies.find((e) => e.reel).z - g.z, g.enemies.find((e) => e.reel).x - g.x);'), schub, laufen(50), ist('g.mercy.reaped === 2 && g.mercy.spread === 2', 'g.mercy.spread'), taumelt('basilisk'), taumeltNicht('rattler')]),
   // Domino verletzt auch den, der noch heil war: dann springt es auch auf ihn über
   ...[true, false].map((an) => fall(an ? 'Schlachtfest mit Domino' : 'Schlachtfest, alle heil', [segen('feast', ...(an ? ['domino'] : [])), steht(['maw', 2.8], ['toad', 4.6, 0.12], ['toad', 4.6, -0.12]), treffer('maw', 16), tu('g.mercy.caught.add(g.enemies[0]);'), schub, laufen(40), ist(an ? 'g.dash.dominoes > 0 && g.mercy.spread > 0' : 'g.mercy.reaped === 1 && g.mercy.spread === 0', 'g.mercy.spread')])),
-  // im Turm dasselbe
-  { ...fall('im Turm', [], '?modus=turm&etage=1&bot'), steps: [START, tu('g.enemies.length = 0;'), BAHN, steht(['heavy', 3.4]), treffer('heavy', 24), taumelt('heavy'), ...BILD, schub, laufen(14), ist('g.mercy.reaped === 1'), ...BILD] },
-  // ... und wen das Schlachtfest dort ansteckt, der war vielleicht noch ein ahnungsloser Posten: dann ist er jetzt wach und taumelt
-  { ...fall('Posten', [], '?modus=turm&etage=1&bot'), steps: [START, tu('g.enemies.length = 0;'), BAHN, segen('feast'), steht(['heavy', 2.8], ['trooper', 4.8, 0.5]), tu(`${E('trooper')}.post = true; g.gang.waits = () => true;`), treffer('heavy', 24), schub, laufen(40), ist(`g.mercy.spread === 1 && ${E('trooper')}.reel && !${E('trooper')}.post`), laufen(240), taumeltNicht('trooper')] },
 ];

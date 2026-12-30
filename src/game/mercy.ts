@@ -26,7 +26,7 @@ export const MERCY: RGB = [0.08, 0.25, 1];
 
 // ---------------------------------------------------------------- Wer taumelt
 
-/** Ab so viel Leben von Haus aus zählt einer zu den Großen (Koloss, Schinder, Rippenmaul, Brecher, Söldner) bzw. den Mittleren */
+/** Ab so viel Leben von Haus aus zählt einer zu den Großen (Koloss, Schinder, Rippenmaul) bzw. den Mittleren */
 const BIG_HP = 14,
   MID_HP = 5;
 /** So wenig (Anteil) muss ihm noch bleiben: den Großen, allen anderen – ohne den Henker, mit einer Stufe, mit zweien */
@@ -56,7 +56,7 @@ const BEAT = 6,
 const LURE = 4.8,
   LURE_COS = 0.82,
   LURE_OFF = 8;
-/** Leben für einen Großen, für jeden anderen – und in Not so viel mal mehr (im Turm gibt es weniger: Rules.mercy) */
+/** Leben für einen Großen, für jeden anderen – und in Not so viel mal mehr */
 const HEAL_BIG = 25,
   HEAL = 10,
   HEAL_NEED = 1.5;
@@ -104,15 +104,6 @@ export class Mercy {
 
   constructor(private readonly g: Game) {}
 
-  /** Turmsturm: was in die nächste Etage mitkommt (Game.inherit). */
-  inherit(prev: Mercy): void {
-    this.reeled = prev.reeled;
-    this.big = prev.big;
-    this.reaped = prev.reaped;
-    this.healed = prev.healed;
-    this.spread = prev.spread;
-  }
-
   /** Der Spieler hat ihn getroffen. */
   note(e: Enemy): void {
     this.hit.add(e);
@@ -159,8 +150,6 @@ export class Mercy {
     e.proof = PROOF;
     e.throb = Math.PI / 2;
     e.burn = 0;
-    // (ein Posten, der noch nichts ahnte, weiß jetzt Bescheid – sonst drehte er leuchtend weiter seine Runde)
-    if (e.post) g.gang.wake(e);
     e.reelT = REEL[g.perks.axe];
     g.brood.stun(e, e.reelT);
     if (!big) this.gap = GAP[g.perks.axe];
@@ -241,7 +230,7 @@ export class Mercy {
     const y = e.y + e.def.fly + e.def.h * 0.5;
     this.reaped++;
     // (unter der Dürre lässt niemand Herzen fallen, auch er nicht)
-    if (!g.pact.load.dearth) this.hearts(e, y, Math.round((big ? HEAL_BIG : HEAL) * (this.need ? HEAL_NEED : 1) * g.rules.mercy), big ? HEARTS_BIG : HEARTS);
+    if (!g.pact.load.dearth) this.hearts(e, y, Math.round((big ? HEAL_BIG : HEAL) * (this.need ? HEAL_NEED : 1)), big ? HEARTS_BIG : HEARTS);
     g.rules.loot.pause();
     g.dash.recharge();
     g.iframes = Math.max(g.iframes, SAFE);
@@ -296,7 +285,7 @@ export class Mercy {
       }
       // (so geteilt, dass die Summe stimmt)
       const part = Math.floor(((i + 1) * heal) / n) - Math.floor((i * heal) / n);
-      g.pickups.push({ x, y, z, kind: 'heart', core: 'split', t: 0, ttl: 16, orbit: false, homing: true, heal: part, wait: 0.22 + i * 0.09 });
+      g.pickups.push({ x, y, z, kind: 'heart', t: 0, ttl: 16, orbit: false, homing: true, heal: part, wait: 0.22 + i * 0.09 });
     }
   }
 }

@@ -1,5 +1,5 @@
 {
-  "name": "neongruft",
+  "name": "hellspam",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -10,8 +10,7 @@
     "smoke": "node scripts/smoke.mjs",
     "balance": "node scripts/balance.mjs",
     "kampfzeit": "node scripts/kampfzeit.mjs",
-    "figur": "node scripts/figur.mjs",
-    "waffe": "node scripts/waffe.mjs"
+    "figur": "node scripts/figur.mjs"
   },
   "devDependencies": {
     "typescript": "^7.0.2",

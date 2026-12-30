@@ -1,8 +1,7 @@
-# Eine Waffe, die mit dem Spieler wächst (Plan)
+# Eine Waffe, die mit dem Spieler wächst
 
-Stand: Aussehen und Kerne der Spielprobe im Klosterhof passen. Auf Wunsch des Nutzers hängen die Stufen jetzt am Rausch, und jede Quelle hat genau
-eine Aufgabe; das wartet auf die nächste Partie. Die übrigen Arenen führen noch das alte Arsenal (MG, Uzis, Sonderwaffen). Adler, Keiler und
-Wespe gehören dem Turm; mit den Arenen haben sie nichts mehr zu tun.
+Stand: Das Relikt begann als Spielprobe im Klosterhof und ist jetzt die einzige Waffe in allen fünf Arenen. Das alte Arsenal (MG, Uzis,
+Sonderwaffen) und die Waffen des Turms sind gelöscht. Wo hier noch Zahlen dazu stehen, sind es Messungen von damals: Daran ist das Relikt abgestimmt.
 
 **In einem Satz:** Man hat eine einzige Waffe, das Relikt, und jede Entscheidung im Spiel sieht man ihr an.
 
@@ -33,7 +32,7 @@ sah, warum.
 
 - **Altar:** Nach jeder Welle kreisen dort zwei Kerne (die ersten beiden schon mitten in Welle 1), nie der, den man schon hat. Man nimmt einen,
   oder man behält den alten: Dann sind alle Magazine voll.
-- **Stufen kommen und gehen.** Jeder Kill heizt auf, bei 12, 32 und 76 % beginnt die nächste Stufe (`RELIC_STAGES`). Das Tempo steigt dazwischen
+- **Stufen kommen und gehen.** Jeder Kill heizt auf, bei 12, 32 und 76 % beginnt die nächste Stufe (`STAGES`). Das Tempo steigt dazwischen
   stufenlos mit, bis zum Zweieinhalbfachen. Die vier Felder über der Munition sind diese Hitze, die Rosette am Ende der Waffe zeigt den Weg
   zur nächsten Stufe.
 - **Sie werden nacheinander frei** (`OPEN`): anfangs bis II, ab Welle 3 bis III, IV erst nach dem ersten Fürsten. In der Anzeige tragen gesperrte
@@ -42,7 +41,7 @@ sah, warum.
   sich, wenn es für sie zu kalt ist, noch fünf Sekunden (`CLINGS`) und fällt dann um eine, nie um zwei; solange flackert sie in der Anzeige. Von
   voller Hitze sind es im Stillstand gut 8 s bis Stufe III, 13 bis II, 18 bis I. Wer lädt, kühlt langsamer ab. Wer die nächste Welle ruft, nimmt noch
   etwas Glut mit.
-- **Beim Fürsten** gibt es wenig zu töten. Darum heizt jeder Treffer auf ihn, gemessen an seinem Leben (`HEAT_LORD_RELIC`), und kälter als eine Stufe unter der
+- **Beim Fürsten** gibt es wenig zu töten. Darum heizt jeder Treffer auf ihn, gemessen an seinem Leben (`HEAT_LORD`), und kälter als eine Stufe unter der
   höchsten freien wird es dort nicht. Ohne diesen Boden blieb ein schwacher Schütze am zweiten Fürsten auf Stufe I hängen und starb.
 - **Die Entladung** (ab Stufe III) verbraucht die Hitze. Die Stufe fällt danach wie beim Abkühlen, eine nach der anderen, und solange sie sich nur
   noch hält, gibt es keine zweite.
@@ -77,8 +76,7 @@ sah, warum.
   - Ohne Kern bleibt es bei Stufe III, bis einer hineinkommt. Ein Tausch bringt sofort das andere Tier.
 - **Segen:** Nur bei jeder zweiten Wahl ist einer eigens für die Waffe dabei, zuerst der Zwilling, dann der, der den Kern
   vollendet. Einer gehört wie immer zum Schub, der Rest ist Zufall, und keiner kommt zweimal hintereinander. Auf der Karte steht, was
-  daraus würde. **Ist sie vollendet** und Stufe III frei, steht Schweres Kaliber nicht mehr zur Wahl. Kernschmied gibt es mit dem Relikt nicht: Kerne
-  halten ohnehin.
+  daraus würde. **Ist sie vollendet** und Stufe III frei, steht Schweres Kaliber nicht mehr zur Wahl.
 - **Der Zwilling bleibt,** egal welcher Kern danach kommt. Nur Plasma fügt die beiden zu einer zusammen; tauscht man es, sind es
   wieder zwei. Das Verschmelzen sieht man, und Karte und Altar sagen es dazu. Das bleibt so: Es bringt Abwechslung ins Arsenal.
 - **Munition:** Ampullen im Magazin, die man leuchten sieht, beim MG ein Gurt. Wer schnell schießt, hat große Magazine (Plasma 24 bis 34,
@@ -87,14 +85,14 @@ sah, warum.
 - **Der Arm beim Schub:** Nach vorn rammt man mit dem linken Unterarm, und man sieht ihn. Rammbock, Glutsprung und Schutzsiegel verändern ihn.
   Zur Seite und nach hinten bleibt er weg.
 - **Keine Sonderwaffen** daneben. Kolosse und Fürsten tragen Ampullen.
-- **Fürsten kämpfen in drei Akten** (`LORD_RELIC`). Bei zwei Dritteln und bei einem Drittel des Lebens entzieht er sich mit einem Sprung, und 2,6 s
+- **Fürsten kämpfen in drei Akten** (`LORD`, `LORD_PROOF`). Bei zwei Dritteln und bei einem Drittel des Lebens entzieht er sich mit einem Sprung, und 2,6 s
   prallt alles an ihm ab, zu sehen an der blauen Blase und der blauen Leiste. Kein Treffer reicht über das Ende eines Akts hinaus: So bleibt er
   auch gegen eine weit gewachsene Waffe ein Kampf. Der letzte Akt ist seine Raserei.
   Jedes Mal lässt er eine Kiste Ampullen zurück, sonst ginge im langen Kampf die Munition aus. Auto-Feuer wartet, bis er wieder zu treffen ist.
 - **Kein neues Rot.** Ohne Kern leuchtet es wie der Mond.
 
-**Maß der Stärke ist das alte Arsenal** (`?waffen=alt`). Wellen und Nachschub bleiben, das Relikt richtet sich danach. Ohne Kern fällt
-ein Ghul nie auf einen Schuss.
+**Maß der Stärke war das alte Arsenal.** Wellen und Nachschub blieben, das Relikt richtet sich danach. Ohne Kern fällt ein Ghul nie auf
+einen Schuss.
 
 Auf ein einzelnes Ziel, ohne Nachladen, **Schuss/s · Schaden/s** (`npm run kampfzeit -- stand`). Bis IV steht der Anfang jeder Stufe da, zuletzt
 IV bei voller Hitze:
@@ -156,9 +154,9 @@ Zuerst trug man im Klosterhof die drei Waffen des Turms, mit Rausch und Kernen. 
 | --- | --- |
 | Regeln, Schuss, Zahlen | `src/game/weapons/relic.ts` (`CAST`, `SIDE`, `POWER`, `GROWN`, `LOAD`, `RESERVE`, `VIAL`) |
 | Tempo: Rausch, Grenzen | `src/game/weapons/relic.ts` (`HOT`, `HOT_LOAD`, `LEAST`, zusammen in `beat`) |
-| Stufen: ab welcher Hitze, ab welcher Welle, wie lange sie sich halten | `RELIC_STAGES` in `src/game/data/arms.ts`, `OPEN` und `CLINGS` in `relic.ts` |
-| Aufheizen und Abkühlen | `Game.addHeat`, `Game.simmer`; was der Klosterhof daran ändert, in `src/game/rules/arena.ts` (`wanes`, `clings`, `coldest`, `hottest`, `lordHeat`) |
-| Leben und Akte der Fürsten | `src/game/data/waves.ts` (`LORD_RELIC`, `LORD_PROOF`), `Lord.hit` in `src/game/ai/lord.ts` |
+| Stufen: ab welcher Hitze, ab welcher Welle, wie lange sie sich halten | `STAGES` in `src/game/data/arms.ts`, `OPEN` und `CLINGS` in `relic.ts` |
+| Aufheizen und Abkühlen | `Game.addHeat`, `Game.simmer`; die Regeln dazu in `src/game/rules/rules.ts` (`wanes`, `clings`, `coldest`, `hottest`, `lordHeat`) |
+| Leben und Akte der Fürsten | `src/game/data/waves.ts` (`LORD`, `LORD_PROOF`), `Lord.hit` in `src/game/ai/lord.ts` |
 | das MG: Takt, Drehen, Leuchtspuren, Querschläger, Hülsen | `src/game/weapons/lead.ts` (`PACE`, `SHARE`, `SPIN_UP`, `BOUNCE`, `LONG`, `GORE`) |
 | die stehenden Blitze | `src/game/weapons/bonds.ts` (`HOLD`, `BEAT`, `BITE`, `MOST`) |
 | der Kugelblitz | `src/game/weapons/orbs.ts` (`REGROW`, `SPEED`, `LIFE`, `BEAT`), sein Schaden `ORB` in `relic.ts` |
@@ -169,7 +167,7 @@ Zuerst trug man im Klosterhof die drei Waffen des Turms, mit Rausch und Kernen. 
 | im Bild, Anzeige, Karten am Altar | `src/hud/relic.ts` |
 | Arm beim Schub | `src/art/waffen/schubarm.ts` (Zeichnung), `src/hud/schubarm.ts` (Bewegung) |
 | Klang | `src/klang/relikt.ts` |
-| Einbau | `src/game/rules/arena.ts` (`relic`), Schalter `relic: true` in der Arena |
+| Einbau | `src/game/rules/rules.ts` (`relic`) |
 
 Gezeichnet ist jede Gestalt in Lagen (Magazin, Ampullen, Kopf, Leib, Rosette, Glut), die `hud/relic.ts` jedes Bild neu
 übereinanderlegt. So kostet Bewegung keine neuen Bilder.
@@ -178,13 +176,14 @@ Gezeichnet ist jede Gestalt in Lagen (Magazin, Ampullen, Kopf, Leib, Rosette, Gl
 
 1. **Die Stufen im Rausch spielen.** Abgestimmt und gemessen, das Urteil des Nutzers steht aus. Danach entscheidet er, wie oft es Segen gibt
    (heute vier je Partie).
-2. **Alle Arenen:** Schalter umlegen, abstimmen (`npm run balance`, schwacher und starker Schütze, gegen `?waffen=alt`), dann das Alte
-   löschen: MG, Uzis, Sonderwaffen, `art/arsenal.ts`, `art/uzi.ts`, `hud/arsenal.ts`, der Schalter `?waffen`. Szenarien und Grundlinie des
-   Rauchtests nachziehen.
+2. **Die übrigen Arenen abstimmen:** Krypta, Beinhaus, Hölle und Nebelklamm führen das Relikt mit denselben Zahlen wie der Klosterhof. Abgestimmt
+   ist es bisher nur dort. Der starke Schütze (`npm run balance -- --stark`,
+   je 20 Partien) scheitert in den anderen vor dem Ende der achten Welle nun öfter als mit dem alten Arsenal: Krypta
+   30 statt 5 %, Beinhaus 35 statt 5 %, Hölle 55 statt 30 %, Klamm 50 statt 5 %. Der Klosterhof ist gleich geblieben (0 %).
 3. **Weitere Kerne:** Frost, Geister, Sog und Splitter gibt es noch nicht als Kopf. Jeder braucht eine Zeichnung, einen Schuss, einen Segen, der
    ihn vollendet, und ein Tier für Stufe IV (`TIERE` in `art/waffen/relikt-erweckt.ts`, `BEAST` in `relic.ts`). Größer als auf Stufe III darf
    die Waffe dabei nicht werden: Ein erster Entwurf (Rippen wie Flügel, das Magazin als Strahlenkranz) war dem Nutzer zu viel.
-4. **Arenen mit eigenem Kern**, etwa Frost nur in der Frostwarte.
+4. **Arenen mit eigenem Kern**, etwa einer, den es nur in der Hölle gibt.
 
 | Risiko | Antwort |
 | --- | --- |

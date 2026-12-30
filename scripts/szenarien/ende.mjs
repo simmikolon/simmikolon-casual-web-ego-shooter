@@ -1,4 +1,4 @@
-// Das Ende einer Arena (rules/arena.ts, mechanics/portal.ts): mit der letzten Welle ist sie bezwungen, die Uhr steht, nichts tut
+// Das Ende einer Arena (rules/rules.ts, mechanics/portal.ts): mit der letzten Welle ist sie bezwungen, die Uhr steht, nichts tut
 // mehr weh, am Altar öffnet sich das Tor – und dahinter steht das Ergebnis mit der nächsten Arena. Erst ab dem Stand
 // vergleichbar, seit dem es mechanics/portal.ts gibt; davor nur mit --selbst.
 import { bis, gilt, halten } from './lib/trupp.mjs';
@@ -15,7 +15,7 @@ const welle = (n) => tu(`g.wave = ${n - 1}; g.enemies.length = 0; g.director.pha
 /** Alles, was erscheint, fällt gleich wieder, auch der Fürst – bis die Bedingung gilt (höchstens drei Minuten) */
 const raeume = (wenn) => ['eval', `(g) => { const c = { mx: 0, mz: 0, turn: 0, fire: false, alt: false, dash: false }; let k = 0; while (k < 10800 && !(${wenn})) { g.update(1 / 60, c); k++; if (k % 90 === 0) for (const e of [...g.enemies]) if (e.state !== 0 && e.state !== 4) g.damage(e, 1e6, 1, 0, e.x, e.y + 0.5, e.z, false); if (g.choice) g.takePerk(g.choice[0]); } if (!(${wenn})) throw new Error('trat nicht ein: ' + ${JSON.stringify(wenn)}); return k; }`];
 /** d Schritte vor den Altar, mit dem Blick zu ihm */
-const vor = (d) => tu(`const a = g.altar, A = g.arena; for (let k = 0; k < 64; k++) { const w = Math.PI / 2 + Math.ceil(k / 2) * 0.1 * (k & 1 ? 1 : -1), x = a.x + Math.cos(w) * ${d}, z = a.z + Math.sin(w) * ${d}; if (!A.collides(x, z, 0.3) && A.reachable(x, z)) { g.place(x, z, w + Math.PI); return 0; } } throw new Error('kein Platz');`);
+const vor = (d) => tu(`const a = g.altar, A = g.arena; for (let k = 0; k < 64; k++) { const w = Math.PI / 2 + Math.ceil(k / 2) * 0.1 * (k & 1 ? 1 : -1), x = a.x + Math.cos(w) * ${d}, z = a.z + Math.sin(w) * ${d}; if (!A.collides(x, z, 0.3)) { g.place(x, z, w + Math.PI); return 0; } } throw new Error('kein Platz');`);
 /** ... drei Schritte neben ihn, die lange Seite entlang */
 const seite = tu('g.place(g.altar.x + 3, g.altar.z, Math.PI);');
 /** Zeit und Punkte, wie sie nach so einer Partie dastehen */
@@ -62,7 +62,7 @@ export default [
     name: 'ende: unverwundbar',
     url: '?arena=krypta',
     watch,
-    steps: [START, tu('g.wave = 12; g.rules.win(); g.hp = 5; g.lives = 0; g.iframes = 0;'), tu('g.hurt(50, g.x + 1, g.z); g.scorch(); g.toad.corrode(); g.flood.drown(); g.hell.flame(50);'), ist('g.hp === 5 && !g.dead', 'g.hp')],
+    steps: [START, tu('g.wave = 12; g.rules.win(); g.hp = 5; g.lives = 0; g.iframes = 0;'), tu('g.hurt(50, g.x + 1, g.z); g.scorch(); g.toad.corrode(); g.hell.flame(50);'), ist('g.hp === 5 && !g.dead', 'g.hp')],
   },
   // das Tor: der Bogen steigt herauf, das Wurmloch reißt auf, die Stufen kommen – erst dann kann man hinauf. Es holt nur, wer oben
   // vor der Schwelle steht; auf der Stufe wartet man, so lange man will, und von der Seite kommt niemand auf den Altar
@@ -81,12 +81,12 @@ export default [
   // wer dort steht, wo die Stufe kommt, wird mit ihr gehoben; wer von der anderen Achse kommt, für den dreht sich das Tor
   {
     name: 'ende: auf der Stufe',
-    url: '?arena=labor',
+    url: '?arena=klamm',
     watch,
     steps: [START, seite, tu('g.director.off = true; g.wave = 12; g.rules.win(); g.x = g.altar.x + 1.4;'), ['update', 260, 26], ist('g.y === 0.25 && !g.rules.done', 'g.y'), ...BILD, ['eval', bis('g.rules.done', 90, 'mz: 1')]],
   },
   // in jeder Arena ist es zu Fuß zu erreichen: der Bot findet hin
-  ...['gruft', 'krypta', 'beinhaus', 'stufenstadt', 'sturmfeste', 'frostwarte', 'hoelle', 'labor', 'klamm'].map((a) => ({
+  ...['gruft', 'krypta', 'beinhaus', 'hoelle', 'klamm'].map((a) => ({
     name: `ende: der Weg zum Tor, ${a}`,
     url: `?arena=${a}&bot&sieg`,
     watch,
@@ -99,7 +99,7 @@ export default [
     steps: [
       ...los, stand(40000, 700.9), sieg, ['frames', 2, 1],
       ist("h.stored('abest@pilger') === '44000' && h.stored('atime@pilger') === '700' && h.stored('open.krypta') === '1' && h.mode() === 'playing'", "[h.stored('abest@pilger'), h.stored('atime@pilger')]"),
-      ['frames', 270, 90], vor(3), ['eval', bis('g.rules.done', 120, 'mz: 1')], ['frames', 3, 1], ist("h.mode() === 'dead' && h.stored('arena') === '1'"), ['frames', 90, 30], ['shot'],
+      ['frames', 270, 90], vor(3), ['eval', bis('g.rules.done', 120, 'mz: 1')], ['frames', 3, 1], ist("h.mode() === 'dead' && h.stored('wahl') === '1'"), ['frames', 90, 30], ['shot'],
       t('KeyA'), ...BILD, t('KeyD'), t('KeyR'), ist("h.mode() === 'playing' && g.arena.def.id === 'krypta' && g.wave === 0 && !g.rules.won && g.perkList.length === 0"),
     ],
   },

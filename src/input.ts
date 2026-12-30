@@ -34,11 +34,6 @@ export class Input {
   altPressed = false;
   /** mittlere Maustaste bzw. Tap auf den Sprung-Knopf seit dem letzten Frame (Shift läuft über `pressed`) */
   dashPressed = false;
-  /** Mausrad, Stick-Klick bzw. Tap auf das Waffenbild seit dem letzten Frame: Waffenwechsel */
-  swapPressed = false;
-  /** Fläche um Bild und Vorrat der Sonderwaffe (unten, links der Mitte) – zählt nur, solange es dort etwas zu wechseln gibt (`swapZone`) */
-  static readonly SWAP_ZONE = [0.26, 0.8, 0.47, 1] as const;
-  swapZone = false;
 
   /** wird bei jeder echten Nutzergeste aufgerufen (z. B. um Audio freizuschalten) */
   onGesture: (() => void) | null = null;
@@ -97,9 +92,6 @@ export class Input {
     return touchScreen && (coarse || ua);
   }
 
-  private wheelHeld = false;
-  private wheelTimer = 0;
-
   constructor(private canvas: HTMLCanvasElement) {
     window.addEventListener('keydown', (e) => {
       if (e.code === 'Tab' || e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
@@ -139,18 +131,7 @@ export class Input {
       if (e.button === 0) this.mouseFire = false;
     });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-    canvas.addEventListener(
-      'wheel',
-      (e) => {
-        e.preventDefault();
-        if (!this.wheelHeld) this.swapPressed = true;
-        // ein Dreh am Rad ist ein Wechsel, egal wie viele Rasten er hat
-        this.wheelHeld = true;
-        window.clearTimeout(this.wheelTimer);
-        this.wheelTimer = window.setTimeout(() => (this.wheelHeld = false), 160);
-      },
-      { passive: false },
-    );
+    canvas.addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
     window.addEventListener('mousemove', (e) => {
       // auch ohne Pointer Lock nutzbar (z. B. in eingebetteten Vorschauen)
       this.lookDX += clamp(e.movementX || 0, -250, 250);
@@ -170,8 +151,7 @@ export class Input {
       else this.ptrX = this.ptrY = -1;
     });
 
-    // Touch: linke Bildschirmhälfte = Stick, rechte = Zielen + Dauerfeuer, Tipp auf die Munitionsanzeige
-    // = Waffenwechsel. Die Knöpfe (Entladung, Sprung, Pause) sind eigene Elemente der Touch-Steuerung und melden
+    // Touch: linke Bildschirmhälfte = Stick, rechte = Zielen + Dauerfeuer. Die Knöpfe (Entladung, Sprung, Pause) sind eigene Elemente der Touch-Steuerung und melden
     // sich über press().
     canvas.addEventListener(
       'touchstart',
@@ -180,17 +160,12 @@ export class Input {
         this.touch = true;
         this.clicked = true;
         this.onGesture?.();
-        const [sx0, sy0, sx1, sy1] = Input.SWAP_ZONE;
         if (e.changedTouches.length > 0) {
           this.clickFree = true;
           this.setClick(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
         }
         for (const t of Array.from(e.changedTouches)) {
-          const u = t.clientX / window.innerWidth,
-            v = t.clientY / window.innerHeight;
-          if (this.swapZone && u >= sx0 && u <= sx1 && v >= sy0 && v <= sy1) {
-            this.swapPressed = true;
-          } else if (t.clientX < window.innerWidth * 0.45 && this.moveId < 0) {
+          if (t.clientX < window.innerWidth * 0.45 && this.moveId < 0) {
             this.moveId = t.identifier;
             this.moveOX = this.moveX = t.clientX;
             this.moveOY = this.moveY = t.clientY;
@@ -297,7 +272,7 @@ export class Input {
       return !!x && (x.pressed || x.value > 0.35);
     };
     this.padFire = b(7) || b(2);
-    const now = [b(0), b(1), b(4), b(5), b(6), b(9), b(12) || this.padY < -0.6, b(13) || this.padY > 0.6, b(14) || this.padX < -0.6, b(15) || this.padX > 0.6, b(3) || b(8), b(10) || b(11)];
+    const now = [b(0), b(1), b(4), b(5), b(6), b(9), b(12) || this.padY < -0.6, b(13) || this.padY > 0.6, b(14) || this.padX < -0.6, b(15) || this.padX > 0.6, b(3) || b(8)];
     const hit = (i: number): boolean => now[i] && !this.padPrev[i];
     if (hit(0)) {
       this.dashPressed = true;
@@ -305,7 +280,6 @@ export class Input {
     }
     if (hit(1) || hit(3) || hit(4)) this.altPressed = true;
     if (hit(2)) this.dashPressed = true;
-    if (hit(11)) this.swapPressed = true;
     if (hit(5)) this.pressed.add('KeyP');
     if (hit(10)) this.pressed.add('KeyO');
     ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].forEach((code, i) => {
@@ -344,6 +318,5 @@ export class Input {
     this.ptrMoved = false;
     this.altPressed = false;
     this.dashPressed = false;
-    this.swapPressed = false;
   }
 }

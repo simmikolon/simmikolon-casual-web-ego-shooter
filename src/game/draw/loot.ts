@@ -1,4 +1,4 @@
-// Die Beute (Game.pickups): Herzen, Kräfte, Lebenslichter, Kerne, Sonderwaffen, der Segen – und was davon über
+// Die Beute (Game.pickups): Herzen, Kräfte, Lebenslichter, Ampullen, Kerne, der Segen – und was davon über
 // dem Altar kreist (orbit), bis der Spieler es holt.
 //
 // Von außen: Game.draw() ruft jede Funktion an ihrer Stelle; altarLoot sagt zuvor, was am Altar wartet – danach
@@ -7,7 +7,7 @@ import type { Pickup } from '../entities';
 import type { Game } from '../game';
 import type { Camera, LightSet, Renderer } from '../../gfx/renderer';
 import { CANDLE, FROST, HEART_HEAL, SOUL, WHITE } from '../common';
-import { CORES, WEAPONS } from '../data/arms';
+import { CORES } from '../data/arms';
 
 /** Was über dem Altar wartet: ein Kern (altar), ein Segen (boon) */
 export function altarLoot(g: Game): { altar: Pickup | null; boon: Pickup | null } {
@@ -39,26 +39,22 @@ export function lootLights(g: Game, L: LightSet): void {
     else if (p.kind === 'life') L.add(p.x, p.y + 0.3, p.z, 3.4, 1.1, 0.7, 0.25);
     else if (p.kind === 'boon') L.add(p.x, p.y + 0.25, p.z, 3.8, SOUL[0] * 1.2, SOUL[1] * 1.2, SOUL[2] * 1.2);
     else if (p.kind === 'vial') {
-      const c = CORES[p.core].col;
+      const c = CORES[p.core!].col;
       L.add(p.x, p.y + 0.22, p.z, 2.4, c[0] * 0.6, c[1] * 0.6, c[2] * 0.6);
-    } else if (p.kind === 'arm') {
-      const c = WEAPONS[p.arm ?? 'shotgun'].col;
-      L.add(p.x, p.y + 0.3, p.z, 4.2, c[0] * 1.3, c[1] * 1.3, c[2] * 1.3);
     } else if (!p.orbit) {
-      const c = CORES[p.core].col;
+      const c = CORES[p.core!].col;
       L.add(p.x, p.y + 0.25, p.z, 3.6, c[0] * 1.3, c[1] * 1.3, c[2] * 1.3);
     }
   }
 }
 
-/** Jedes nach seiner Art; Segen und Sonderwaffe stehen in ihrer Lichtsäule. */
+/** Jedes nach seiner Art; der Segen steht in seiner Lichtsäule. */
 export function drawLoot(g: Game, r: Renderer, cam: Camera, time: number, rx: number, rz: number): void {
   const A = g.arena;
   for (const p of g.pickups) {
     if (p.ttl < 3.5 && Math.floor(p.t * 8) & 1) continue; // blinkt vor dem Verschwinden
     const spin = Math.max(0.2, Math.abs(Math.cos(p.t * 3.2)));
-    // in der Flut treibt die Beute oben
-    const y = (p.orbit ? p.y : Math.max(p.y, g.flood.level + 0.06)) + (p.orbit ? 0 : Math.sin(p.t * 4) * 0.07);
+    const y = (p.orbit ? p.y : Math.max(p.y, 0.06)) + (p.orbit ? 0 : Math.sin(p.t * 4) * 0.07);
     if (p.kind === 'heart') {
       // (die kleinen aus dem Gnadenstoß sind auch kleiner)
       const k = small(p) ? 0.72 : 1;
@@ -92,25 +88,13 @@ export function drawLoot(g: Game, r: Renderer, cam: Camera, time: number, rx: nu
       const big = (p.mags ?? 1) > 2 ? 1.35 : 1.05;
       const w = (11 / 32) * big,
         h = (13 / 32) * big;
-      const c = CORES[p.core].col;
+      const c = CORES[p.core!].col;
       r.world.billboard(r.rects.vials, rx, rz, p.x, y, p.z, w * spin, h, WHITE);
       r.world.billboard(r.rects.vials_glass, rx, rz, p.x, y + h / 13, p.z, w * (9 / 11) * spin, h * (11 / 13), WHITE, c, 1, 0, 0.8);
       r.add.disc(rx, rz, p.x, y + h * 0.5, p.z, 0.36 * big, c[0], c[1], c[2], 0.2 + 0.06 * Math.sin(p.t * 5));
-    } else if (p.kind === 'arm') {
-      // Sonderwaffe: schwebt in ihrer Lichtsäule, von überall im Hof zu sehen
-      const c = WEAPONS[p.arm ?? 'shotgun'].col;
-      const rect = r.rects['wi_' + (p.arm ?? 'shotgun')];
-      const w = rect.w / 42,
-        h = rect.h / 42;
-      const k = 0.75 + 0.25 * Math.sin(time * 5 + 2);
-      r.world.billboard(rect, rx, rz, p.x, y - h * 0.5 + 0.12, p.z, w, h, WHITE);
-      r.add.disc(rx, rz, p.x, y + 0.12, p.z, 0.75, c[0], c[1], c[2], 0.16 + 0.06 * k);
-      r.add.beam(p.x, y + 0.3, p.z, p.x, y + 9, p.z, cam.x, cam.y, cam.z, 0.16, c[0], c[1], c[2], 0.1 * k);
-      r.add.beam(p.x, y + 0.3, p.z, p.x, y + 9, p.z, cam.x, cam.y, cam.z, 0.045, c[0], c[1], c[2], 0.34 * k);
-      r.add.ring(p.x, Math.max(A.groundAt(p.x, p.z), g.flood.level) + 0.03, p.z, 0.5 + 0.12 * Math.sin(p.t * 3), c[0], c[1], c[2], 0.5);
     } else {
       // Kerne drehen sich nicht, sie pulsieren – so bleibt das Symbol lesbar
-      const c = CORES[p.core].col;
+      const c = CORES[p.core!].col;
       const sz = (17 / 32) * (1.12 + 0.1 * Math.sin(p.t * 7));
       r.world.billboard(r.rects['core_' + p.core + (Math.floor(p.t * 6) & 1)], rx, rz, p.x, y, p.z, sz, sz, WHITE);
       r.add.disc(rx, rz, p.x, y + sz * 0.5, p.z, 0.5, c[0], c[1], c[2], 0.3 + 0.1 * Math.sin(p.t * 7));
@@ -122,7 +106,7 @@ export function drawLoot(g: Game, r: Renderer, cam: Camera, time: number, rx: nu
 /** Lichtsäule über dem Altar, an dem ein Kern wartet: von überall im Hof zu sehen */
 export function drawAltarBeam(g: Game, r: Renderer, cam: Camera, time: number, altar: Pickup): void {
   const A = g.arena;
-  const c = CORES[altar.core].col;
+  const c = CORES[altar.core!].col;
   const al = g.altar;
   const k = 0.75 + 0.25 * Math.sin(time * 6);
   const ay = A.baseAt(al.x, al.z);

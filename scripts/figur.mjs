@@ -9,13 +9,13 @@
 //   npm run figur -- blick <gegner> …          was man im Kampf von ihm sieht: Richtungen, Bewegungen, verschiedene Bilder
 //       --arena gruft  --sek 30  --start "js"   (e = jeder der drei: etwa e.lives = 0 für einen Wiedergänger, der schon einmal lag)
 //   npm run figur -- szene <gegner> [kampf|treffer|tod]   im Spiel gefilmt: GIF und Kontaktbogen
-//       (die Bande wird im Turm gefilmt, alles andere in einer Arena: --arena gruft)
+//       (in der Gruft; anderswo mit --arena hoelle)
 //       --oben 0 (Bildausschnitt ab dem oberen Rand: für alles, was fliegt)
-//       --sek 6  --etage 2  --at 34.5,32,-90  --start "js"  --bild "js"   (g = Spiel, e = der Gegner, t = Sekunden, treff(schaden, explosion))
+//       --sek 6  --at 34.5,32,-90  --start "js"  --bild "js"   (g = Spiel, e = der Gegner, t = Sekunden, treff(schaden, explosion))
 //   npm run figur -- pruefen [figur …]         vollständig? eingebaut? alle Bilder wie zuletzt festgehalten?
 //       --update   hält den jetzigen Stand fest (scripts/figur-baseline.json) – nur nach gewollten Änderungen
 //
-// <figur> ist Kennung oder Dateiname (gd, gardist), <gegner> der Typ im Spiel (trooper). Alles landet in figur-out/.
+// <figur> ist Kennung oder Dateiname (gh, ghul), <gegner> der Typ im Spiel (grunt). Alles landet in figur-out/.
 // Für szene braucht es Playwright, wie beim Rauchtest.
 
 import { createHash } from 'node:crypto';
@@ -283,7 +283,7 @@ function masked(F) {
   })));
   return cells;
 }
-/** Die Fürsten: neun Gestalten, in jeder Zelle nach 3,2 s eine andere */
+/** Die Fürsten: fünf Gestalten, in jeder Zelle nach 3,2 s eine andere */
 function princely(F) {
   const n = (m, k, from = 0, to = F.span(m)) => Math.min(to - 1, from + Math.floor(Math.max(0, k) * (to - from)));
   const cell = (first, fn) => (t) => {
@@ -463,9 +463,7 @@ async function szene(type, act = 'kampf') {
   await server.listen();
   const { ENEMIES } = await server.ssrLoadModule('/src/game/data/enemies.ts');
   if (!ENEMIES[type]?.drawn) stop(`„${type}“ ist keine gezeichnete Figur. Bekannt: ${Object.keys(ENEMIES).filter((k) => ENEMIES[k].drawn).join(', ')}`);
-  // die Bande gehört in den Turm, die Brut in eine Arena – dort steht der Spieler am Anfang, wo ihn die Arena hinstellt
-  const turm = ENEMIES[type].human && !opt.arena;
-  const where = turm ? `modus=turm&etage=${opt.etage ?? 2}&at=${opt.at ?? '34.5,32,-90'}` : `arena=${opt.arena ?? 'gruft'}${opt.at ? `&at=${opt.at}` : ''}`;
+  const where = `arena=${opt.arena ?? 'gruft'}${opt.at ? `&at=${opt.at}` : ''}`;
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 960, height: 600 } });
   let errors = 0;
@@ -480,8 +478,8 @@ async function szene(type, act = 'kampf') {
   await page.evaluate(`(() => {
     const g = window.game, dt = ${STEP};
     let e, t = 0, yaw = -Math.PI / 2;
-    const px = g.x, pz = g.z, far = ${turm ? 2.4 : type === 'lord' ? (act === 'kampf' ? 6.5 : 4.4) : act === 'kampf' ? 5 : 3.2};
-    if (${!turm && !opt.at}) {
+    const px = g.x, pz = g.z, far = ${type === 'lord' ? (act === 'kampf' ? 6.5 : 4.4) : act === 'kampf' ? 5 : 3.2};
+    if (${!opt.at}) {
       // in der Arena steht ihm oft etwas im Weg: gefilmt wird dorthin, wo der Boden am weitesten frei und eben ist
       const A = g.arena, y = A.groundAt(px, pz);
       let best = 0;

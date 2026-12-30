@@ -51,19 +51,6 @@ export default [
     ],
   },
   {
-    name: 'reste: Haken gegen den Versuchstank',
-    url: '?arena=labor',
-    watch: W,
-    steps: [
-      START,
-      ['eval', ruhe],
-      ['eval', trupp([['flayer', 6]], { sicht: false })],
-      ['eval', "(g, h) => { const e = g.enemies[0]; const f = typeof g.flayer === 'object' ? g.flayer : g; const out = []; for (const t of g.lab.tanks.slice(0, 6)) for (const [vx, vz] of [[9, 0], [0, 9]]) f.hooks.push({ owner: { ...e, x: t.x - vx * 0.2, z: t.z - vz * 0.2 }, x: t.x - vx * 0.12, y: g.arena.groundAt(t.x, t.z) + 0.8, z: t.z - vz * 0.12, vx, vz, state: 0, t: 0, blind: 0 }); return f.hooks.length; }"],
-      ...[...Array(20)].flatMap(() => [['update', 1, 1], ['eval', "(g) => (typeof g.flayer === 'object' ? g.flayer : g).hooks.map((k) => [k.state, Math.round(k.x * 100), Math.round(k.z * 100)])"]]),
-      ['update', 60, 10],
-    ],
-  },
-  {
     name: 'reste: Gebein unter Morsch',
     url,
     watch: W,

@@ -1,18 +1,13 @@
 // Was alle Waffen in der Hand im Bild gemeinsam haben: wo sie gerade hängen (Gehen, Schwenken, Atmen), wie das Licht am Ort des
-// Spielers auf sie fällt, Mündungsfeuer, Rauch und die Hülsen, die vor der Kamera fliegen. Jede Waffe hat dazu ihre eigene Datei
-// (pistol.ts, shotgun.ts, smg.ts); welche dran ist, entscheidet belt.ts.
+// Spielers auf sie fällt, Mündungsfeuer, Rauch und die Hülsen, die vor der Kamera fliegen. Die Waffe selbst
+// steht in relic.ts, der Arm beim Schub in schubarm.ts.
 import { EYE } from '../game/common';
-import type { Case, Casings } from '../game/weapons/casings';
-import { casePhase } from '../game/weapons/casings';
-import { MESSING } from '../art/waffen/adler';
+import { type Casings, casePhase } from '../game/weapons/casings';
 import { feuer, FEUER_ARTEN, glutIn, huelse, rauch, RAUCH_BILDER } from '../art/waffen/feuer';
-import { PAPPROT } from '../art/waffen/keiler';
-import { type Bild, F, korn } from '../art/waffen/bank';
-import type { Wirt } from '../art/waffen/waffe';
-import { hex, Pix } from '../gfx/pix';
+import { type Bild, F, korn, type Stoff } from '../art/waffen/bank';
+import { Pix, ramp } from '../gfx/pix';
 import type { Renderer, RGB } from '../gfx/renderer';
-import type { Ui } from '../hud';
-import type { Frame } from './face';
+import type { Frame } from './frame';
 import { WHITE } from './kit';
 
 export const HOT: RGB = [1, 0.36, 0.2];
@@ -26,27 +21,18 @@ export function sprite(r: Wirt, name: string, make: () => Bild): { name: string;
   return { name, x: b.x, y: b.y };
 }
 const mid = (pix: Pix): Bild => ({ pix, x: -Math.round(pix.w / 2), y: -Math.round(pix.h / 2) });
+/** Wer Bilder in den Atlas nimmt (der Renderer) */
+interface Wirt {
+  rects: Record<string, unknown>;
+  addSprite(name: string, pix: Pix): boolean;
+}
 /** Was fein gezeichnet ist, kommt im Atlas in den Streifen für die Hände: dort ist Platz dafür */
 export const place = (r: Renderer): Wirt => (korn === 1 ? r.held : r);
 const smoke = (r: Renderer, n: number) => sprite(place(r), `rauch${n}_${korn}`, () => mid(rauch(n, 2 / korn)));
-const CASE: Record<Case, (n: number) => Bild> = {
-  case: (n) => huelse(MESSING, n, 36),
-  shell: (n) => huelse(PAPPROT, n, 40, 6.2, 1.15, MESSING),
-  small: (n) => huelse(MESSING, n, 42, 2.7, 0.62),
-};
-
-/** Ein kleines Bild aus Zeichen, je Farbe eines */
-export function icon(rows: string[], ink: Record<string, string>): Bild {
-  const p = new Pix(rows[0].length, rows.length);
-  rows.forEach((s, y) => [...s].forEach((c, x) => ink[c] && p.set(x, y, hex(ink[c]))));
-  return { pix: p, x: 0, y: 0 };
-}
+const MESSING: Stoff = { ramp: ramp('#4a2508', '#8f5212', '#cc8a22', '#f2c048', '#ffeea6'), blank: 0.4 };
 
 /** Alles, was der Spieler in Händen hält, hat dasselbe Korn: Abstände rasten darauf ein */
 export const grid = (v: number): number => Math.round(v / korn) * korn;
-
-/** Im Helm ragt unten in der Mitte der Nasenbügel ins Bild: dort rückt alles um so viel höher */
-export const nose = (ui: Ui): number => (ui.helm ? 14 : 0);
 
 /** Das Licht auf Waffe und Händen: wie am Ort des Spielers – aber blankes Metall darf nie ausbrennen, und kräftige Farben färben es nur halb */
 export const lit: [number, number, number] = [1, 1, 1];
@@ -108,7 +94,7 @@ export function flying(f: Frame, cases: Casings): void {
   const { x, y, bobX, bobY } = hang(f);
   for (const c of cases.flight) {
     const n = casePhase(c.phase);
-    const s = sprite(place(f.r), `huelse_${c.kind}${n}_${korn}`, () => CASE[c.kind](n));
+    const s = sprite(place(f.r), `huelse_${n}_${korn}`, () => huelse(MESSING, n, 42, 2.7, 0.62));
     if (s) f.r.hands.sprite2d(s.name, x + grid((c.p[0] / c.p[2]) * F - bobX) + s.x * korn, y - grid((c.p[1] / c.p[2]) * F + bobY) + s.y * korn, korn, WHITE, 0.06, 1, lit);
   }
 }

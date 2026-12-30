@@ -152,13 +152,6 @@ export class Notes {
     this.levelT = this.bonus.t = 0;
   }
 
-  /** In die nächste Partie kommt mit, was eben noch im Ticker stand (im Turm: die Verstärkung, die man gerade gewählt hat) */
-  inherit(prev: Notes, score: number): void {
-    this.ticks.push(...prev.ticks);
-    this.last = prev.last;
-    this.score = score;
-  }
-
   update(dt: number, score: number): void {
     // ---- Bühne
     const now = this.title;

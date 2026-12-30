@@ -1,7 +1,7 @@
 // Alb, gezeichnet (seine Regeln: alb.mjs): schleicht verborgen heran, eine Schulter voran, seitwärts um den Spieler und aus dessen Blick; ertappt
 // rennt er, und danach schlägt er sich in seinen Mantel; er richtet sich auf, breitet den Mantel aus oder lockt und schlägt von unten. Bei halbem
 // Leben fliegt die Mütze; geblendet hält er sich die Augen zu. Jeder seiner Tode: im Ausholen (nur das Grinsen bleibt); im Schleichen; ertappt, von
-// vorn und von hinten; verbrannt; gesprengt; erstarrt; über der Glut; der Zoo.
+// vorn und von hinten; verbrannt; gesprengt; über der Glut; der Zoo.
 import { bis, gilt, lage, ruhe, trupp } from './lib/trupp.mjs';
 
 const W = ['hp', 'dead', 'enemies.length', 'gang.bodies.length', 'kills', 'notes.last|popup'];
@@ -142,7 +142,6 @@ export default [
   { name: 'alb-bild: verbrannt', url, watch: W, steps: [START, ['eval', tode('', 'e.burn = 2;', ['todD'])], ...BILD] },
   { name: 'alb-bild: gesprengt, mit Mütze und ohne', url, watch: W, steps: [START, ...['', 'e.hp = 1;'].flatMap((f) => [RUHE, einer(f, 5, 4), ['update', 30, 10], ['eval', treff(1e6, true)], TOT('todX'), ['update', 16, 4], ...BILD, ['update', 60, 10], ...BILD])] },
   { name: 'alb-bild: jeder Tod aus der Nähe, bis er weg ist', url, watch: W, steps: [START, ...['todS', 'todK', 'todR', 'todD'].flatMap((m) => [RUHE, einer(ERTAPPT, 5, 4), ['update', 30, 10], ['eval', treff(1e6)], ['eval', `(g) => { const b = g.gang.bodies.at(-1); b.move = '${m}'; b.t = 0; return Math.round(b.end * 100); }`], ...LIEGT, ['update', 760, 95], ['eval', gilt('g.gang.bodies.length === 0')]])] },
-  { name: 'alb-bild: erstarrt gefällt', url, watch: W, steps: [START, ['eval', "(g) => (g.giveCore('frost'), g.core)"], einer('e.chill = 5;', 5, 0), ['update', 10, 5], ['eval', treff(1e6)], ['eval', gilt('g.gang.bodies.length === 0 && g.cores.shatters.length === 1')], ['update', 60, 10]] },
   { name: 'alb-bild: ein Toter über der Glut', url: '?arena=hoelle', watch: W, steps: [START, einer('', 5, 0), ['eval', "(g) => { const A = g.arena, e = g.enemies[0]; let best = null; for (let z = 1; z < A.h - 1; z++) for (let x = 1; x < A.w - 1; x++) if (A.inLava(x + 0.5, z + 0.5)) { const d = Math.hypot(x - g.x, z - g.z); if (!best || d < best[0]) best = [d, x + 0.5, z + 0.5]; } [, e.x, e.z] = best; e.y = A.groundAt(e.x, e.z); g.damage(e, 1e6, 0, 0, e.x, e.y + 0.4, e.z, true); return best; }"], ['update', 60, 10], ['eval', gilt("g.gang.bodies.filter((b) => b.move !== 'hut').length === 1 && g.gang.bodies.at(-1).end < 2")], ['update', 150, 10], ['eval', gilt("!g.gang.bodies.some((b) => b.move !== 'hut')")]] },
   { name: 'alb-bild: geblendet, kalt, brennend', url, watch: W, steps: [START, ['eval', trupp([['alb', 5, 0, 'e.cool = 9;'], ['alb', 5, 0.7, 'e.chill = 5; e.cool = 9;'], ['alb', 6, -0.6, 'e.burn = 3; e.cool = 9;']])], ['update', 40, 10], ['eval', '(g, h) => { for (const e of g.enemies) if (e.type === "alb") h.call("brood.stun", e, 0.8); return g.enemies.map((e) => e.state); }'], ...[0, 1].flatMap(() => [['update', 10, 5], ...BILD]), ['update', 90, 15], ...BILD] },
   { name: 'alb-bild: führt im Zoo alles vor', url: '?arena=gruft&zoo=alb&nohud', watch: ['enemies.length'], steps: [['frames', 400, 50], ['shot']] },
