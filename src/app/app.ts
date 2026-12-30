@@ -10,7 +10,7 @@ import { ARENAS } from '../game/arenas';
 import { DIFFICULTIES, DIFF_DEFAULT } from '../game/difficulty';
 import { Game } from '../game/game';
 import { Helm } from '../game/helm';
-import { PAUSE_RESUME, type Mode } from '../hud';
+import { DEAD_GO, PAUSE_RESUME, type Mode } from '../hud';
 import type { GateUi } from '../hud/pforte';
 import { type Page, START_PLAY } from '../hud/titel';
 import type { Input } from '../input';
@@ -82,6 +82,8 @@ export class App {
   menuSel = START_PLAY;
   /** markierte Zeile der Pause: Weiterspielen, Einstellungen, Hauptmenü */
   pauseSel = PAUSE_RESUME;
+  /** markierte Zeile nach dem Tod: Nochmal, Arena, Schwierigkeit, Hauptmenü */
+  deadSel = DEAD_GO;
 
   constructor(
     readonly r: Renderer,

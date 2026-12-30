@@ -18,7 +18,7 @@ const merkt = (k, v) => ist(`h.stored('${k}') === ${v === null ? 'null' : `'${v}
 const tu = (js) => ['eval', `(g, h) => { ${js} return 0; }`];
 
 // ---- Stellen
-const TITEL = { start: [0, 144], einstellungen: [0, 182], daneben: [170, 174] };
+const TITEL = { start: [0, 144], einstellungen: [0, 168], daneben: [170, 174] };
 const ARENEN = { zurueck: [-134, 33], vor: [134, 33], grab: (i) => [(i - 2) * 27, 95], stufe: (i) => [0, 129 + 13 * i], heim: [-91, 206], kampf: [35, 206], daneben: [170, 150] };
 const PAUSE = { weiter: [0, 79], einstellungen: [0, 104], titel: [0, 122], daneben: [170, 79] };
 const TOD = { nochmal: [0, 163], arena: [80, 186], arenaZurueck: [0, 186], grad: [80, 202], leichter: [0, 202], titel: [0, 218] };
@@ -504,8 +504,15 @@ export default [
       t('Enter'), t('KeyQ'), t('KeyD'), modus('dead'),
       ['frames', 70, 10],
       ...BILD,
-      t('KeyD'), liest('DIE GLUTKRYPTA'), t('Enter'), ist("h.mode() === 'dead' && h.did('ton.denied') === 1"), t('ArrowLeft'),
-      t('KeyW'), merkt('diff', '2'), t('ArrowUp'), t('KeyS'), t('ArrowDown'), t('ArrowDown'), merkt('diff', '0'), t('Digit3'), t('Numpad2'), merkt('diff', '1'),
+      // links/rechts ändert nur die markierte Zeile – auf „Nochmal“ und „Hauptmenü“ gibt es nichts zu ändern
+      t('KeyD'), t('ArrowLeft'), t('KeyA'), merkt('wahl', null), merkt('diff', null),
+      t('KeyS'), ...BILD, t('KeyD'), liest('DIE GLUTKRYPTA', 'GESPERRT'), t('KeyW'), ...BILD, t('Enter'), ist("h.mode() === 'dead' && h.did('ton.denied') === 1"),
+      t('ArrowDown'), t('ArrowLeft'), ist("!h.reads('GESPERRT')"), t('Space'), liest('GESPERRT'), t('KeyA'), merkt('diff', null),
+      t('ArrowDown'), t('KeyD'), merkt('diff', '2'), t('ArrowRight'), t('ArrowRight'), merkt('diff', '0'), t('KeyA'), merkt('diff', '3'), t('Enter'), merkt('diff', '0'), ...BILD,
+      // die Ziffern gelten überall und versetzen die Marke nicht
+      t('KeyS'), ...BILD, t('KeyD'), t('Digit3'), t('Numpad2'), merkt('diff', '1'), modus('dead'),
+      // rundherum, und mit der Marke ins Hauptmenü
+      t('KeyS'), t('ArrowUp'), t('Enter'), modus('title'), ...LOS, ['frames', 20, 10], stirb(20, 5), ['frames', 75, 25],
       ...BILD,
       t('KeyR'), modus('playing'), ['frames', 5, 5],
       // schlechter: kein neuer Bestwert
@@ -725,8 +732,9 @@ export default [
       tu('g.cleared = 4; g.addHeat(1); g.discharge.cool = 0;'), ['frames', 2, 1], tu('druck(1);'), ['frames', 1, 1], tu('druck();'), ist("g.discharge.count === 1 && h.did('rumms') === 2"), ['frames', 10, 5],
       tu(`${LADEN} druck(4);`), ['frames', 1, 1], tu('druck();'), ['frames', 15, 5],
       tu('druck(9);'), ['frames', 1, 1], modus('paused'), ...BILD, tu('druck();'), ['frames', 1, 1], tu('druck(9);'), ['frames', 1, 1], modus('playing'), tu('druck();'), ['frames', 3, 3],
-      // nach dem Tod führt B ins Hauptmenü
-      stirb(8, 8), ['frames', 75, 25], ...BILD, tu('druck(1);'), ['frames', 1, 1], modus('title'), tu('druck();'), ['frames', 3, 3],
+      // nach dem Tod wandert die Marke mit dem Steuerkreuz; nur B führt ins Hauptmenü, nicht die Knöpfe der Entladung
+      stirb(8, 8), ['frames', 75, 25], ...BILD, ...[[13], [13], [15], [6], [5], [13]].map((b) => [tu(`druck(${b});`), ['frames', 1, 1], modus('dead'), tu('druck();'), ['frames', 1, 1]]).flat(), merkt('diff', '2'), ...BILD,
+      tu('druck(1);'), ['frames', 1, 1], modus('title'), tu('druck();'), ['frames', 3, 3],
     ],
   },
 ];

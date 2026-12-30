@@ -26,10 +26,12 @@ export const START_PLAY = 0,
   START_SETTINGS = 1,
   START_ITEMS = 2;
 const START_NAMES = ['SPIEL STARTEN', 'EINSTELLUNGEN'] as const;
-/** ... Oberkante des ersten, Höhe, Abstand */
-const BAR_Y = 130,
-  BAR_H = 28,
-  BAR_GAP = 10;
+/** ... Breite, Höhe, Abstand. Sie stehen mittig zwischen den Klingen des Logos (Zeile 110) und den Kniffen: Bis zu vier passen dorthin */
+const BAR_W = 184,
+  BAR_H = 19,
+  BAR_GAP = 5,
+  BAR_MID = 156;
+const BAR_Y = Math.round(BAR_MID - (START_ITEMS * (BAR_H + BAR_GAP) - BAR_GAP) / 2);
 /** Kniffe: Oberkante der ersten Zeile, so viele Zeichen gehen in eine, so lange steht einer da (s) */
 const TIP_Y = 206,
   TIP_CHARS = 50,
@@ -39,7 +41,7 @@ const barTop = (i: number): number => BAR_Y + i * (BAR_H + BAR_GAP);
 /** Trifft (fx, fy), in Anteilen des Bildes, einen Eintrag der Startseite? Seine Nummer oder -1 */
 export function startHit(W: number, H: number, fx: number, fy: number): number {
   const y = fy * H;
-  if (Math.abs(fx * W - W / 2) > COL_W / 2 + 4) return -1;
+  if (Math.abs(fx * W - W / 2) > BAR_W / 2 + 4) return -1;
   for (let i = 0; i < START_ITEMS; i++) if (y >= barTop(i) - BAR_GAP / 2 && y < barTop(i) + BAR_H + BAR_GAP / 2) return i;
   return -1;
 }
@@ -48,12 +50,12 @@ export function startHit(W: number, H: number, fx: number, fy: number): number {
 const ledge =
   (W: number, H: number) =>
   (x: number): number =>
-    Math.abs(x + 0.5 - W / 2) < COL_W / 2 + 1 ? BAR_Y - 1 : H;
+    Math.abs(x + 0.5 - W / 2) < BAR_W / 2 + 1 ? BAR_Y - 1 : H;
 
 function drawStart(r: Renderer, ui: Ui): void {
   const { hud } = r;
   const cx = r.W / 2;
-  const x0 = Math.round(cx - COL_W / 2);
+  const x0 = Math.round(cx - BAR_W / 2);
   const t = ui.pageT;
   drawLogo(r, ui.clock, ui.sliders.gore, LOGO_Y, ledge(r.W, r.H));
   tagline(r, [['ÜBERLEBE. BIS ZUM LETZTEN FÜRSTEN.', BONE]], LOGO_Y + LOGO.foot + 9);
@@ -61,14 +63,14 @@ function drawStart(r: Renderer, ui: Ui): void {
     const y = barTop(i);
     const on = i === ui.menuSel;
     // sie schießen von beiden Seiten herein
-    const x = x0 + Math.round((i & 1 ? 1 : -1) * (1 - ease((t - 0.08 * i) / 0.26)) * (cx + COL_W / 2));
-    row(r, x, y, COL_W, BAR_H, on, ui.clock);
-    word(hud, START_NAMES[i], x + COL_W / 2, y + 3, on ? HOT_INK : STEEL_INK, on ? 0.35 : 0);
+    const x = x0 + Math.round((i & 1 ? 1 : -1) * (1 - ease((t - 0.08 * i) / 0.26)) * (cx + BAR_W / 2));
+    row(r, x, y, BAR_W, BAR_H, on, ui.clock);
+    word(hud, START_NAMES[i], x + BAR_W / 2, y + 3, on ? HOT_INK : STEEL_INK, on ? 0.35 : 0, true);
   }
   if (t < 0.3) return;
   drawSpill(r);
-  pointers(r, x0, barTop(ui.menuSel), COL_W, BAR_H, ui.clock);
-  if (ui.pad) badge(r, 'A', x0 + COL_W - 3, barTop(ui.menuSel) + BAR_H / 2);
+  pointers(r, x0, barTop(ui.menuSel), BAR_W, BAR_H, ui.clock);
+  if (ui.pad) badge(r, 'A', x0 + BAR_W - 3, barTop(ui.menuSel) + BAR_H / 2);
   drawLegal(r, ui.legal);
   // unten, ganz leise, abwechselnd ein Kniff des Spiels
   const tips = arena.tips(ui);

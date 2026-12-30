@@ -36,8 +36,9 @@ zurück zur Startseite.
 | `R` | nachladen |
 | `1` `2` `3` / Maus + Klick | Segen wählen |
 | `P` / `Esc` | Pause |
-| `A` `D` / `←` `→` / Klick auf die Pfeile | Arena wählen (auf der Seite der Arenen und nach dem Tod) |
+| `A` `D` / `←` `→` / Klick auf die Pfeile | Arena wählen (auf der Seite der Arenen) |
 | `W` `S` / `↑` `↓` / `1` – `4` / Klick auf die Zeile | Schwierigkeitsgrad wählen (ebenso) |
+| `W` `S`, dann `A` `D` | nach dem Tod: Zeile wählen, dann Arena oder Schwierigkeitsgrad ändern – wie in den Einstellungen; `Enter` führt die Zeile aus, `R` beginnt sofort noch einmal, `Q` führt ins Hauptmenü |
 | `M` · `C` · `V` · `F` · `+` `-` | Ton · CRT-Wölbung · Helm-Visier · Vollbild · Maus-Empfindlichkeit |
 | `O` / Eintrag der Startseite, Knopf in der Pause | Einstellungen (auf der Seite `SPIEL` steht auch, welche Taste was tut) |
 
@@ -1653,7 +1654,7 @@ src/
                    schaedel.ts: der Schädel – ein Körper, aus jeder Richtung und in jeder Größe gezeichnet
                    relief.ts: der Bildhauer dazu – Figuren aus Kugeln, Walzen und Quadern, beleuchtet wie Stein
                    gore.ts: was beim Treffer fliegt (Schwall in zwei Größen, Brocken, Knochen);
-                   lettering.ts: die Lettern der Bühne
+                   lettering.ts: die Lettern der Bühne, dazu kleine für die Zeilen der Startseite
                    logo.ts: das Logo (Lettern, Schädel, Hörner; das Blut fließt in hud/logoblut.ts) und das Zeichen; als Bilddateien schreibt es `npm run logo` nach docs/logo/
                    menue.ts: die Bilder der Menüs (Platten, Nieten, Zeiger, Grabsteine); pforte.ts: Ziffern und Ketten des Tors;
                    knoepfe.ts: Knöpfe und Tasten, der Controller; schraege.ts: aus einer Form eine Platte mit Schrägen

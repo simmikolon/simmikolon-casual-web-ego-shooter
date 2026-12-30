@@ -43,10 +43,11 @@ function pack(sets: Record<string, Pix>[], gaps: Record<string, Pix>[], size: nu
   let x = PAD,
     y = PAD,
     shelf = 0;
-  /** volle Regale: ab x ist noch etwas frei */
-  const done: { x: number; y: number; h: number }[] = [];
+  /** volle Regale: von x bis end ist noch etwas frei */
+  type Free = { x: number; end: number; y: number; h: number };
+  const done: Free[] = [];
   const next = (): void => {
-    done.push({ x, y, h: shelf });
+    done.push({ x, end: size, y, h: shelf });
     x = PAD;
     y += shelf + PAD;
     shelf = 0;
@@ -71,20 +72,28 @@ function pack(sets: Record<string, Pix>[], gaps: Record<string, Pix>[], size: nu
     }
   }
   if (x > PAD) next();
-  for (const set of gaps)
+  for (const set of gaps) {
+    // unter einem niedrigen Bild bleibt im hohen Regal etwas frei – dort hinein darf erst der nächste Satz
+    const under: Free[] = [];
     for (const name of Object.keys(set).sort((a, b) => set[b].h - set[a].h)) {
       const s = set[name];
       // das niedrigste Regal, in das es noch passt – sonst eben ein neues
-      let best: { x: number; y: number; h: number } | null = null;
-      for (const r of done) if (r.h >= s.h && r.x + s.w + PAD <= size && (!best || r.h < best.h)) best = r;
+      let best: Free | null = null;
+      for (const r of done) if (r.h >= s.h && r.x + s.w + PAD <= r.end && (!best || r.h < best.h)) best = r;
       if (!best) {
         if (y + s.h + PAD > size) return null;
-        done.push((best = { x: PAD, y, h: s.h }));
+        done.push((best = { x: PAD, end: size, y, h: s.h }));
         y += s.h + PAD;
       }
       put(name, s, best.x, best.y);
-      best.x += s.w + PAD;
+      const end = best.x + s.w + PAD;
+      const last = under.at(-1);
+      if (last && last.end === best.x && last.y === best.y + s.h + PAD) last.end = end;
+      else if (best.h > s.h + PAD) under.push({ x: best.x, end, y: best.y + s.h + PAD, h: best.h - s.h - PAD });
+      best.x = end;
     }
+    done.push(...under);
+  }
   return { size, data, rects, foot: y };
 }
 

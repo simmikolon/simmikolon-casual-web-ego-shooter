@@ -1,10 +1,10 @@
 // Womit die Menüs zeichnen: Platten aus Eisen, die markierte im Feuer; Worte aus gemeißelten Lettern; die Schädel, die auf die
 // gewählte Zeile starren. Die Bilder dazu stehen in art/menue.ts.
-import { LETTERS, LETTER_TOP } from '../art/lettering';
+import { LETTERS, LETTER_TOP, SMALL_LETTERS, SMALL_TOP } from '../art/lettering';
 import { GRAVE, NIGHT, PLATE, POINTER } from '../art/menue';
 import { clamp } from '../core/util';
 import type { Renderer, RGB, SpriteBatch } from '../gfx/renderer';
-import { type Ink, wordWidth } from './lettering';
+import { type Ink, SPACE_SMALL, wordWidth } from './lettering';
 
 /** Schrift auf kaltem Eisen, Beiwerk, das Markierte, seine Glut, der Rand einer Karte, Kohle */
 export const BONE: RGB = [0.8, 0.75, 0.66];
@@ -88,27 +88,29 @@ export function ticks(r: Renderer, x: number, y: number, w: number, h: number, c
   }
 }
 
-/** Ein Wort in Lettern, mittig um cx, Oberkante der Großbuchstaben bei y. Fehlt eine Letter, steht es in der einfachen Schrift da */
-export function word(hud: SpriteBatch, text: string, cx: number, y: number, ink: Ink, glow = 0): void {
-  const w = wordWidth(text);
+/** Ein Wort in Lettern (small: in den kleinen), mittig um cx, Oberkante der Großbuchstaben bei y. Fehlt eine Letter, steht es in der einfachen Schrift da */
+export function word(hud: SpriteBatch, text: string, cx: number, y: number, ink: Ink, glow = 0, small = false): void {
+  const w = wordWidth(text, small);
   if (w === null) {
-    hud.text(text, cx, y + 3, 2, ink.face, 0.5, glow);
+    hud.text(text, cx, y + (small ? 2 : 3), small ? 1 : 2, ink.face, 0.5, glow);
     return;
   }
   const x0 = Math.round(cx - w / 2);
+  const book = small ? SMALL_LETTERS : LETTERS;
+  const up = (small ? SMALL_TOP : LETTER_TOP) + 1;
   for (const [layer, col, k] of [
-    ['K_', ink.edge, 0.5],
-    ['L_', ink.face, 1],
-    ['G_', ink.gloss, 0.6],
+    ['K', ink.edge, 0.5],
+    ['L', ink.face, 1],
+    ['G', ink.gloss, 0.6],
   ] as const) {
     let x = x0;
     for (const ch of text) {
       if (ch === ' ') {
-        x += 10;
+        x += small ? SPACE_SMALL + 2 : 10;
         continue;
       }
-      hud.sprite2d(layer + ch, x - 1, y - LETTER_TOP - 1, 1, col, glow * k);
-      x += LETTERS[ch].w + 2;
+      hud.sprite2d(layer + (small ? 'K_' : '_') + ch, x - 1, y - up, 1, col, glow * k);
+      x += book[ch].w + 2;
     }
   }
 }

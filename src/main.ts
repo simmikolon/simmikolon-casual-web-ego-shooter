@@ -11,7 +11,7 @@ import { beinhausSprites } from './art/beinhaus';
 import { goreSprites } from './art/gore';
 import { portalSprites } from './art/portal';
 import { buildFont } from './art/font';
-import { lettering } from './art/lettering';
+import { lettering, smallLettering } from './art/lettering';
 import { keySprites } from './art/knoepfe';
 import { menuSprites } from './art/menue';
 // (game.ts muss hier stehen, vor allem aus app/, dev/ und hud.ts: es legt fest, in welcher Folge die
@@ -71,7 +71,7 @@ function boot(): void {
   // (was nach und nach dazukam – die Schlacke des Rippenmauls, die Kulisse des Klosterhofs –, kommt je in
   // einem eigenen Satz hinter alles andere: so behalten die bisherigen Bilder ihren Platz in der Textur. Was beim Treffer
   // fliegt, füllt nur Lücken)
-  const atlas = buildAtlas([{ ...buildSprites(), ...buildFont() }, slagSprites(), beinhausSprites(), portalSprites()], [{ ...goreSprites(), ...lettering() }, menuSprites(ARENAS.length), keySprites()]);
+  const atlas = buildAtlas([{ ...buildSprites(), ...buildFont() }, slagSprites(), beinhausSprites(), portalSprites()], [{ ...goreSprites(), ...lettering() }, menuSprites(ARENAS.length), keySprites(), smallLettering()]);
   if (params.get('debug') === 'art') {
     showArt(canvas, tiles, atlas, allScenery());
     loaded();
@@ -153,7 +153,7 @@ function boot(): void {
           break;
 
         case 'dead':
-          deadScreen(app, dt, want);
+          deadScreen(app, dt);
           break;
       }
     }

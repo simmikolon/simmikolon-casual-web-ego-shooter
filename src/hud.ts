@@ -109,8 +109,8 @@ export interface Ui {
   setFrom: 'title' | 'paused';
   /** markierte Zeile der Pause: 0 = Weiterspielen, 1 = Einstellungen, 2 = Hauptmenü */
   pauseSel: number;
-  /** der Zeiger steht über der Zeile „Hauptmenü“ (nach dem Tod) */
-  quitHover: boolean;
+  /** markierte Zeile nach dem Tod: 0 = Nochmal, 1 = Arena, 2 = Schwierigkeit, 3 = Hauptmenü */
+  deadSel: number;
   // ---- Titel
   /** die Pforte davor: wer nicht 18 ist, kommt nicht hinein (null: sie steht offen) */
   gate: GateUi | null;
@@ -125,10 +125,6 @@ export interface Ui {
   menuSel: number;
   /** worüber der Zeiger auf der Arenen-Seite steht */
   spot: ArenaSpot;
-  /** der Zeiger steht über der Zeile des Schwierigkeitsgrads (nach dem Tod) */
-  diffHover: boolean;
-  /** ... bzw. über der Zeile der Arena */
-  selHover: boolean;
 }
 
 /** Warnmarke für den Blick des Basilisken */
@@ -149,15 +145,17 @@ const PICK_Y = 62,
   PICK_GAP = 4,
   PICK_W = COL_W;
 /** Nach dem Tod: Zeilen Nochmal, Arena, Schwierigkeit, Hauptmenü – dieselben Platten wie auf der Startseite, enger gesetzt */
+export const DEAD_ROWS = 4;
+export const DEAD_GO = 0,
+  DEAD_ARENA = 1,
+  DEAD_DIFF = 2,
+  DEAD_QUIT = 3;
 const DEAD_Y = 150,
   DEAD_GAP = 3,
-  DEAD_ROWS = 4,
   DEAD_VALUE_W = 122;
 const DEAD_ROW_H = [27, 13, 13, 13] as const;
 /** ... und der Schriftzug darüber: so hoch sind seine Lettern samt Klingen */
 const DEAD_WORD = 23;
-/** ... die Zeile, die ins Hauptmenü führt */
-const DEAD_QUIT = 3;
 const deadTop = (i: number): number => {
   let y = DEAD_Y;
   for (let k = 0; k < i; k++) y += DEAD_ROW_H[k] + DEAD_GAP;
@@ -179,23 +177,20 @@ const pauseTop = (i: number): number => {
 const PAUSE_CARD_Y = pauseTop(PAUSE_ROWS) - PAUSE_GAP + 14;
 /** so viele Segen stehen auf der Karte der Pause mit Namen, mehr nur als Symbole */
 const PAUSE_NAMED = 8;
-/** Nach dem Tod: trifft ein Klick/Tap die Zeile der Arena? (fx, fy) in Anteilen des Bildes. Liefert -1 (vorherige), 1 (nächste) oder 0. */
-export function selectorHit(W: number, H: number, fx: number, fy: number, mode: Mode): number {
-  return mode === 'dead' ? deadRowHit(W, fx * W, fy * H, 1) : 0;
-}
-
-/** Nach dem Tod: trifft (x, y) die Zeile row (1 = Arena, 2 = Schwierigkeit, 3 = Hauptmenü)? Links auf dem Pfeil -1, sonst 1, daneben 0. */
-function deadRowHit(W: number, x: number, y: number, row: number): number {
-  const y0 = deadTop(row);
-  if (y < y0 - DEAD_GAP / 2 || y >= y0 + DEAD_ROW_H[row] + DEAD_GAP / 2 || Math.abs(x - W / 2) > COL_W / 2 + 2) return 0;
-  if (row === DEAD_QUIT) return 1;
+/**
+ * Nach dem Tod: Welche Zeile liegt unter (fx, fy), in Anteilen des Bildes? row: ihre Nummer (DEAD_GO …) oder -1; dir: auf dem
+ * linken Pfeil von Arena und Schwierigkeit -1, überall sonst 1.
+ */
+export function deadHit(W: number, H: number, fx: number, fy: number): { row: number; dir: number } {
+  const x = fx * W,
+    y = fy * H;
+  if (Math.abs(x - W / 2) > COL_W / 2 + 2) return { row: -1, dir: 1 };
   const vx = Math.round(W / 2 - COL_W / 2) + COL_W - DEAD_VALUE_W;
-  return x >= vx - 6 && x < vx + 14 ? -1 : 1;
-}
-
-/** ... oder die des Schwierigkeitsgrads? Liefert -1 (leichter), 1 (härter) oder 0. */
-export function diffHit(W: number, H: number, fx: number, fy: number, mode: Mode): number {
-  return mode === 'dead' ? deadRowHit(W, fx * W, fy * H, 2) : 0;
+  for (let row = 0; row < DEAD_ROWS; row++) {
+    const y0 = deadTop(row);
+    if (y >= y0 - DEAD_GAP / 2 && y < y0 + DEAD_ROW_H[row] + DEAD_GAP / 2) return { row, dir: x >= vx - 6 && x < vx + 14 ? -1 : 1 };
+  }
+  return { row: -1, dir: 1 };
 }
 
 /** Trifft ein Klick/Tap eine Zeile der Pause? Liefert ihre Nummer (PAUSE_RESUME …) oder -1. */
@@ -213,13 +208,6 @@ export function pauseHit(W: number, H: number, fx: number, fy: number): number {
 /** Liegt (fx, fy) auf dem Knopf „Einstellungen“ in der Pause? */
 export function settingsButtonHit(W: number, H: number, fx: number, fy: number, mode: Mode): boolean {
   return mode === 'paused' && pauseHit(W, H, fx, fy) === PAUSE_SETTINGS;
-}
-
-/** Liegt (fx, fy) auf der Zeile „Hauptmenü“ – in der Pause oder nach dem Tod? */
-export function quitHit(W: number, H: number, fx: number, fy: number, mode: Mode): boolean {
-  if (mode === 'paused') return pauseHit(W, H, fx, fy) === PAUSE_QUIT;
-  if (mode === 'dead') return deadRowHit(W, fx * W, fy * H, DEAD_QUIT) !== 0;
-  return false;
 }
 
 /**
@@ -411,8 +399,8 @@ function resultLayout(g: Game, ui: Ui): { best: number; rule: number; stats: num
 }
 
 /**
- * Nach dem Tod: oben der Schriftzug und die Ergebniskarte, gemeinsam mittig im freien Raum; unten
- * Zeilen Nochmal, Arena, Schwierigkeit, Hauptmenü – darunter ein Hinweis.
+ * Nach dem Tod: oben der Schriftzug und die Ergebniskarte, gemeinsam mittig im freien Raum; unten die Zeilen Nochmal, Arena,
+ * Schwierigkeit und Hauptmenü, die markierte leuchtet. Ist die gewählte Arena gesperrt, steht darunter, was noch fehlt.
  */
 function drawDead(r: Renderer, g: Game, ui: Ui): void {
   const hud = r.hud;
@@ -466,40 +454,38 @@ function drawDead(r: Renderer, g: Game, ui: Ui): void {
     }
   }
   if (t <= 1.1) return;
-  const nudge = Math.round(Math.sin(ui.clock * 6) * 1.5);
   for (let i = 0; i < DEAD_ROWS; i++) {
     const y = deadTop(i),
       h = DEAD_ROW_H[i];
     const ty = y + Math.round((h - 7) / 2);
-    if (i === 0) {
-      // Nochmal: der Knopf, der ohnehin gilt – er leuchtet immer
+    const on = i === ui.deadSel;
+    if (i === DEAD_GO) {
       const locked = !ui.selOpen;
       const warn = locked && ui.denyT > 0 && Math.floor(ui.clock * 14) & 1;
-      bar(r, x0, y, COL_W, h, !locked, ui.clock);
-      if (!locked) pointers(r, x0, y, COL_W, h, ui.clock);
-      word(hud, locked ? 'GESPERRT' : ui.onward ? 'WEITER' : 'NOCHMAL', cx, y + 3, locked ? (warn ? STEEL_INK : DULL_INK) : HOT_INK, locked ? 0 : 0.35);
-      if (ui.pad && !locked) badge(r, 'A', x1 - 4, y + h / 2);
+      const hot = on && !locked;
+      bar(r, x0, y, COL_W, h, hot, ui.clock);
+      if (on) pointers(r, x0, y, COL_W, h, ui.clock);
+      word(hud, locked ? 'GESPERRT' : ui.onward ? 'WEITER' : 'NOCHMAL', cx, y + 3, hot ? HOT_INK : locked && !warn ? DULL_INK : STEEL_INK, hot ? 0.35 : 0);
+      if (ui.pad && hot) badge(r, 'A', x1 - 4, y + h / 2);
       continue;
     }
-    if (i === DEAD_QUIT) {
-      // zurück ins Hauptmenü: Bestwert und Freischaltungen sind schon gemerkt
-      const on = ui.quitHover;
-      bar(r, x0, y, COL_W, h, on, ui.clock);
-      hud.text('HAUPTMENÜ', x0 + 12, ty, 1, on ? WHITE : BONE, 0, on ? 0.3 : 0);
-      if (ui.pad) badge(r, 'B', x1 - 4, y + h / 2);
-      continue;
-    }
-    // Arena bzw. Schwierigkeit: links die Beschriftung, rechts der Name zwischen seinen Pfeilen
-    const on = i === 1 ? ui.selHover : ui.diffHover;
     bar(r, x0, y, COL_W, h, on, ui.clock);
-    hud.text(i === 1 ? 'ARENA' : 'SCHWIERIGKEIT', x0 + 12, ty, 1, on ? WHITE : BONE, 0, on ? 0.3 : 0);
-    const name = i === 1 ? ui.selName : ui.diff.name;
-    const col: RGB = i === 1 ? (ui.selOpen ? HOT : GLOW) : ui.diff.col;
+    if (on) ticks(r, x0, y, COL_W, h, ui.clock);
+    hud.text(i === DEAD_ARENA ? 'ARENA' : i === DEAD_DIFF ? 'SCHWIERIGKEIT' : 'HAUPTMENÜ', x0 + 12, ty, 1, on ? WHITE : BONE, 0, on ? 0.3 : 0);
+    if (i === DEAD_QUIT) {
+      // (Bestwert und Freischaltungen sind da schon gemerkt)
+      if (ui.pad) badge(r, on ? 'A' : 'B', x1 - 4, y + h / 2);
+      continue;
+    }
+    // Arena bzw. Schwierigkeit: rechts der Name zwischen seinen Pfeilen; die der markierten Zeile locken
+    const name = i === DEAD_ARENA ? ui.selName : ui.diff.name;
+    const col: RGB = i === DEAD_ARENA ? (ui.selOpen ? HOT : GLOW) : ui.diff.col;
     const vx = x1 - DEAD_VALUE_W;
-    const n = Math.round(Math.sin(ui.clock * 5 + i * 1.5) * 1.5);
-    hud.text('<', vx - n, ty, 1, WHITE, 0, 0.5);
-    hud.text('>', x1 - 15 + n, ty, 1, WHITE, 0, 0.5);
-    hud.text(name, (vx + 5 + x1 - 15) / 2, ty, 1, col, 0.5, 0.4);
+    const n = on ? Math.round(Math.sin(ui.clock * 5) * 1.5) : 0;
+    const arrow = on ? WHITE : ASH;
+    hud.text('<', vx - n, ty, 1, arrow, 0, on ? 0.5 : 0);
+    hud.text('>', x1 - 15 + n, ty, 1, arrow, 0, on ? 0.5 : 0);
+    hud.text(name, (vx + 5 + x1 - 15) / 2, ty, 1, col, 0.5, on ? 0.4 : 0.15);
   }
   // darunter: bei gesperrter Arena die Bedingung
   const hy = deadTop(DEAD_ROWS) - DEAD_GAP + 2;

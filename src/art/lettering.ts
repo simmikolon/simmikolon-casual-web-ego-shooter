@@ -4,6 +4,9 @@
 // eine Klinge aus. Jede Letter besteht aus drei Lagen, die das Spiel übereinanderlegt und einzeln färbt
 // (hud/lettering.ts): `K_` die dunkle Kante mit der Tiefe darunter, `L_` das Gesicht (in Grau, oben hell, unten dunkel),
 // `G_` der Glanz auf den Kanten, die zum Licht zeigen. Die Pixel sind so groß wie die der übrigen Anzeige.
+//
+// Dieselben Lettern gibt es noch einmal klein (`LK_`, `KK_`, `GK_`), eigens gezeichnet: für Zeilen im Menü, von denen mehrere
+// untereinander stehen.
 import { Pix, type Col } from '../gfx/pix';
 
 /** Höhe der Großbuchstaben */
@@ -11,12 +14,28 @@ export const LETTER_H = 20;
 /** Darüber ist Platz für die Punkte der Umlaute, darunter für Klinge und Tiefe; ringsum für die Kante */
 export const LETTER_TOP = 7;
 const FOOT = 6,
-  RIM = 1,
-  CELL = LETTER_TOP + LETTER_H + FOOT;
+  RIM = 1;
 /** Stämme, Balken, gewöhnliche Breite */
 const S = 5,
   B = 4,
   W = 14;
+
+/** Die kleinen: Höhe der Großbuchstaben, Platz darüber, Stamm, gewöhnliche Breite */
+export const SMALL_H = 12;
+export const SMALL_TOP = 4;
+const SS = 3,
+  SW = 9;
+
+/** Maße eines Satzes: Höhe, Platz darüber und darunter, Stamm, Länge der Klingen */
+interface Cast {
+  h: number;
+  top: number;
+  foot: number;
+  stem: number;
+  blade: number;
+}
+const BIG: Cast = { h: LETTER_H, top: LETTER_TOP, foot: FOOT, stem: S, blade: 3 };
+const SMALL: Cast = { h: SMALL_H, top: SMALL_TOP, foot: 4, stem: SS, blade: 2 };
 
 /** Je Letter: ihre Breite (ohne Kante) und die Spalten, in denen Blut von ihr tropfen kann, samt der Zeile, in der sie dort endet */
 export interface Letter {
@@ -24,26 +43,33 @@ export interface Letter {
   drips: { x: number; y: number }[];
 }
 export const LETTERS: Record<string, Letter> = {};
+export const SMALL_LETTERS: Record<string, Letter> = {};
 
 /** Eine Letter im Rohbau: gesetzt oder nicht */
 class Slab {
   readonly m: Uint8Array;
-  constructor(readonly w: number) {
-    this.m = new Uint8Array(w * CELL);
+  /** Zeilen insgesamt */
+  readonly rows: number;
+  constructor(
+    readonly w: number,
+    readonly cast: Cast = BIG,
+  ) {
+    this.rows = cast.top + cast.h + cast.foot;
+    this.m = new Uint8Array(w * this.rows);
   }
   at(x: number, y: number): boolean {
-    return x >= 0 && x < this.w && y >= 0 && y < CELL && this.m[y * this.w + x] > 0;
+    return x >= 0 && x < this.w && y >= 0 && y < this.rows && this.m[y * this.w + x] > 0;
   }
   put(x: number, y: number, on = 1): void {
-    if (x >= 0 && x < this.w && y >= 0 && y < CELL) this.m[y * this.w + x] = on;
+    if (x >= 0 && x < this.w && y >= 0 && y < this.rows) this.m[y * this.w + x] = on;
   }
   /** Balken; y zählt ab der Oberkante der Großbuchstaben */
   bar(x: number, y: number, w: number, h: number, on = 1): this {
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.put(x + i, LETTER_TOP + y + j, on);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.put(x + i, this.cast.top + y + j, on);
     return this;
   }
   /** Schräge von (x0, y0) nach (x1, y1), waagerecht w breit */
-  slope(x0: number, y0: number, x1: number, y1: number, w = S): this {
+  slope(x0: number, y0: number, x1: number, y1: number, w = this.cast.stem): this {
     for (let y = y0; y < y1; y++) {
       const x = Math.round(x0 + ((x1 - x0) * (y - y0)) / Math.max(1, y1 - y0 - 1));
       this.bar(x, y, w, 1);
@@ -52,26 +78,28 @@ class Slab {
   }
   /** Schlägt Ecken ab: lo, ro, lu, ru – n Pixel tief */
   cut(where: string, n = 3): this {
+    const { top, h } = this.cast;
     for (let j = 0; j < n; j++)
       for (let i = 0; i < n - j; i++) {
-        if (where.includes('lo')) this.put(i, LETTER_TOP + j, 0);
-        if (where.includes('ro')) this.put(this.w - 1 - i, LETTER_TOP + j, 0);
-        if (where.includes('lu')) this.put(i, LETTER_TOP + LETTER_H - 1 - j, 0);
-        if (where.includes('ru')) this.put(this.w - 1 - i, LETTER_TOP + LETTER_H - 1 - j, 0);
+        if (where.includes('lo')) this.put(i, top + j, 0);
+        if (where.includes('ro')) this.put(this.w - 1 - i, top + j, 0);
+        if (where.includes('lu')) this.put(i, top + h - 1 - j, 0);
+        if (where.includes('ru')) this.put(this.w - 1 - i, top + h - 1 - j, 0);
       }
     return this;
   }
   /** Was unten als Stamm frei endet, läuft in eine Klinge aus – die Schneide zeigt nach außen */
   blades(): this {
-    const y = LETTER_TOP + LETTER_H - 1;
+    const { top, h, stem, blade } = this.cast;
+    const y = top + h - 1;
     for (let x = 0; x < this.w; x++) {
       if (!this.at(x, y) || this.at(x - 1, y)) continue;
       let n = 1;
       while (this.at(x + n, y)) n++;
-      if (n > S + 1) continue;
+      if (n > stem + 1) continue;
       const left = x + n / 2 < this.w / 2;
-      for (let k = 1; k <= 3; k++) {
-        const c = Math.round((k * n) / 3.4);
+      for (let k = 1; k <= blade; k++) {
+        const c = Math.round((k * n) / (blade + 0.4));
         for (let i = c; i < n; i++) this.put(left ? x + n - 1 - i : x + i, y + k);
       }
     }
@@ -144,15 +172,57 @@ for (const [umlaut, plain] of [['Ä', 'A'], ['Ö', 'O'], ['Ü', 'U']])
     return s;
   };
 
+/** Die kleinen, aus denselben Teilen: Balken oben (t), in der Mitte (m), unten (u), Stamm links (l) und rechts (r) */
+const l = (s: Slab): Slab => s.bar(0, 0, SS, SMALL_H);
+const r = (s: Slab): Slab => s.bar(s.w - SS, 0, SS, SMALL_H);
+const t = (s: Slab): Slab => s.bar(0, 0, s.w, 3);
+const m = (s: Slab, w = s.w, y = 5): Slab => s.bar(0, y, w, 2);
+const u = (s: Slab): Slab => s.bar(0, SMALL_H - 3, s.w, 3);
+const DRAW_SMALL: Record<string, (s: Slab) => Slab> = {
+  A: (s) => m(t(r(l(s))), SW, 6).cut('lo ro', 2).blades(),
+  B: (s) => u(m(t(r(l(s))))).cut('ro ru', 2).bar(SW - 1, 5, 1, 2, 0),
+  C: (s) => u(t(l(s))).bar(SW - SS, 0, SS, 4).bar(SW - SS, 8, SS, 4).cut('lo ro lu ru', 2),
+  D: (s) => u(t(r(l(s)))).cut('ro ru', 3),
+  E: (s) => u(m(t(l(s)), 7)).cut('ru', 1),
+  F: (s) => m(t(l(s)), 7).blades(),
+  G: (s) => u(t(l(s))).bar(SW - SS, 0, SS, 4).bar(SW - SS, 6, SS, 6).bar(5, 6, 4, 2).cut('lo ro lu ru', 2),
+  H: (s) => m(r(l(s))).blades(),
+  I: (s) => l(s).blades(),
+  J: (s) => u(r(s)).bar(0, 8, SS, 4).cut('lu ru', 2),
+  K: (s) => l(s).slope(SW - SS, 0, 2, 6).slope(2, 5, SW - SS, SMALL_H).blades(),
+  L: (s) => u(l(s)).bar(SW - 2, 8, 2, 4).cut('ru', 1),
+  M: (s) => r(l(s)).slope(1, 0, 4, 7, 4).slope(s.w - 5, 0, s.w - 8, 7, 4).blades(),
+  N: (s) => r(l(s)).slope(1, 0, s.w - SS - 1, SMALL_H).blades(),
+  O: (s) => u(t(r(l(s)))).cut('lo ro lu ru', 2),
+  P: (s) => m(t(l(s)), SW, 6).bar(SW - SS, 0, SS, 8).cut('ro', 2).bar(SW - 1, 7, 1, 1, 0).blades(),
+  Q: (s) => u(t(r(l(s)))).cut('lo ro lu', 2).slope(4, 7, SW - SS, SMALL_H).blades(),
+  R: (s) => m(t(l(s)), SW, 5).bar(SW - SS, 0, SS, 7).slope(3, 6, SW - SS, SMALL_H).cut('ro', 2).blades(),
+  S: (s) => u(m(t(s))).bar(0, 0, SS, 7).bar(SW - SS, 5, SS, 7).bar(SW - SS, 0, SS, 4).bar(0, 8, SS, 4).cut('lo ro lu ru', 2),
+  T: (s) => t(s).bar(3, 0, SS, SMALL_H).bar(0, 3, 2, 1).bar(SW - 2, 3, 2, 1).blades(),
+  U: (s) => u(r(l(s))).cut('lu ru', 2),
+  V: (s) => s.slope(0, 0, 4, SMALL_H + 1).slope(s.w - SS, 0, s.w - SS - 4, SMALL_H + 1),
+  W: (s) => u(r(l(s))).bar(5, 3, SS, SMALL_H - 3).cut('lu ru', 2),
+  X: (s) => s.slope(0, 0, SW - SS, SMALL_H).slope(SW - SS, 0, 0, SMALL_H).blades(),
+  Y: (s) => s.slope(0, 0, 3, 6).slope(SW - SS, 0, 3, 6).bar(3, 5, SS, 7).blades(),
+  Z: (s) => u(t(s)).slope(SW - SS, 2, 0, SMALL_H - 2),
+};
+const WIDTH_SMALL: Record<string, number> = { I: SS, M: 13, N: 10, V: 11, W: 13 };
+for (const [umlaut, plain] of [['Ä', 'A'], ['Ö', 'O'], ['Ü', 'U']])
+  DRAW_SMALL[umlaut] = (s) => {
+    DRAW_SMALL[plain](s);
+    for (const x of [1, SW - 4]) s.bar(x, -4, SS, 2).bar(x + 1, -2, 1, 1);
+    return s;
+  };
+
 const grey = (v: number): Col => {
   const c = Math.max(0, Math.min(255, Math.round(v * 255)));
   return (c << 16) | (c << 8) | c;
 };
 const WHITE: Col = 0xffffff;
 
-/** So hell ist das Gesicht in Zeile y: Himmel, Horizont, Boden – wie poliertes Metall */
-function sheen(y: number, x: number): number {
-  const k = y / (LETTER_H - 1);
+/** So hell ist das Gesicht einer h hohen Letter in Zeile y: Himmel, Horizont, Boden – wie poliertes Metall */
+function sheen(y: number, x: number, h: number): number {
+  const k = y / (h - 1);
   const v = k < 0.52 ? 1 - 0.42 * (k / 0.52) ** 1.3 : 0.98 - 0.62 * ((k - 0.52) / 0.48) ** 0.8;
   // (in vier Stufen, an den Übergängen gerastert)
   const n = 7;
@@ -160,11 +230,16 @@ function sheen(y: number, x: number): number {
 }
 
 /** Alle Lettern als Bilder; füllt nebenbei LETTERS */
-export function lettering(): Record<string, Pix> {
+export const lettering = (): Record<string, Pix> => carve(DRAW, WIDTH, W, BIG, '', LETTERS);
+/** ... und die kleinen, samt SMALL_LETTERS */
+export const smallLettering = (): Record<string, Pix> => carve(DRAW_SMALL, WIDTH_SMALL, SW, SMALL, 'K', SMALL_LETTERS);
+
+function carve(draw: typeof DRAW, widths: Record<string, number>, usual: number, cast: Cast, tag: string, book: Record<string, Letter>): Record<string, Pix> {
   const out: Record<string, Pix> = {};
-  for (const ch of Object.keys(DRAW)) {
-    const w = WIDTH[ch] ?? W;
-    const s = DRAW[ch](new Slab(w));
+  for (const ch of Object.keys(draw)) {
+    const w = widths[ch] ?? usual;
+    const s = draw[ch](new Slab(w, cast));
+    const CELL = s.rows;
     const face = new Pix(w + 2 * RIM, CELL + 2 * RIM),
       edge = new Pix(w + 2 * RIM, CELL + 2 * RIM),
       gloss = new Pix(w + 2 * RIM, CELL + 2 * RIM);
@@ -174,7 +249,7 @@ export function lettering(): Record<string, Pix> {
           py = y + RIM;
         if (s.at(x, y)) {
           const inner = s.at(x + 1, y) && s.at(x, y + 1);
-          face.set(px, py, grey(sheen(y - LETTER_TOP, x) * (inner ? 1 : 0.66)));
+          face.set(px, py, grey(sheen(y - cast.top, x, cast.h) * (inner ? 1 : 0.66)));
           if (!s.at(x, y - 1) || !s.at(x - 1, y)) gloss.set(px, py, WHITE);
         } else {
           // die Tiefe unter der Letter (zwei Pixel) bleibt etwas heller als die Kante ringsum
@@ -183,16 +258,16 @@ export function lettering(): Record<string, Pix> {
           else if (s.at(x - 1, y) || s.at(x + 1, y) || s.at(x, y + 1) || s.at(x, y - 3) || s.at(x - 1, y - 1) || s.at(x + 1, y - 1) || s.at(x - 1, y - 2) || s.at(x + 1, y - 2)) edge.set(px, py, grey(0.22));
         }
       }
-    out['L_' + ch] = face;
-    out['K_' + ch] = edge;
-    out['G_' + ch] = gloss;
+    out['L' + tag + '_' + ch] = face;
+    out['K' + tag + '_' + ch] = edge;
+    out['G' + tag + '_' + ch] = gloss;
     const drips: Letter['drips'] = [];
     for (let x = 1; x < w - 1; x++) {
       let y = CELL - 1;
       while (y > 0 && !s.at(x, y)) y--;
-      if (y > LETTER_TOP + 12) drips.push({ x, y: y + 1 - LETTER_TOP });
+      if (y > cast.top + cast.h * 0.6) drips.push({ x, y: y + 1 - cast.top });
     }
-    LETTERS[ch] = { w, drips };
+    book[ch] = { w, drips };
   }
   return out;
 }

@@ -3,7 +3,7 @@
 //
 // Alles folgt allein aus t (so lange steht der Titel schon) und left (so lange noch): Es gibt keinen Zustand und keinen
 // Zufall, der irgendwo gewürfelt würde.
-import { LETTER_H, LETTERS, LETTER_TOP } from '../art/lettering';
+import { LETTER_H, LETTERS, LETTER_TOP, SMALL_LETTERS } from '../art/lettering';
 import { clamp } from '../core/util';
 import type { Rect } from '../gfx/atlas';
 import type { RGB, SpriteBatch } from '../gfx/renderer';
@@ -18,6 +18,7 @@ export interface Ink {
 
 const GAP = 2,
   SPACE = 8;
+export const SPACE_SMALL = 5;
 /** Abstand zwischen zwei Einschlägen; so lange fliegt eine Letter heran; so lange glüht sie nach (s) */
 const STEP = 0.032,
   FLY = 0.09,
@@ -43,12 +44,13 @@ export const inkOf = (col: RGB, blood = false): Ink => ({
   blood,
 });
 
-/** Breite des Wortes – null, wenn eine Letter fehlt */
-export function wordWidth(text: string): number | null {
+/** Breite des Wortes (small: in den kleinen Lettern) – null, wenn eine Letter fehlt */
+export function wordWidth(text: string, small = false): number | null {
+  const book = small ? SMALL_LETTERS : LETTERS;
   let w = -GAP;
   for (const ch of text) {
-    if (ch !== ' ' && !LETTERS[ch]) return null;
-    w += (ch === ' ' ? SPACE : LETTERS[ch].w) + GAP;
+    if (ch !== ' ' && !book[ch]) return null;
+    w += (ch === ' ' ? (small ? SPACE_SMALL : SPACE) : book[ch].w) + GAP;
   }
   return w;
 }

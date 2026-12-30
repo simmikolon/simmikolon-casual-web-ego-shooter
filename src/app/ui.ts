@@ -2,7 +2,7 @@
 import { ARENAS } from '../game/arenas';
 import { WAVES } from '../game/data/waves';
 import { DIFFICULTIES } from '../game/difficulty';
-import { diffHit, quitHit, selectorHit, type Ui } from '../hud';
+import type { Ui } from '../hud';
 import { arenaHit } from '../hud/titel';
 import type { App } from './app';
 
@@ -61,8 +61,6 @@ export function uiState(app: App, helmOn: boolean): Ui {
     menuSel: app.menuSel,
     spot: arenaHit(r.W, r.H, input.ptrX, input.ptrY, ARENAS.length),
     pauseSel: app.pauseSel,
-    quitHover: app.mode === 'dead' && input.ptrX >= 0 && quitHit(r.W, r.H, input.ptrX, input.ptrY, app.mode),
-    diffHover: app.mode === 'dead' && input.ptrX >= 0 && diffHit(r.W, r.H, input.ptrX, input.ptrY, app.mode) !== 0,
-    selHover: app.mode === 'dead' && input.ptrX >= 0 && selectorHit(r.W, r.H, input.ptrX, input.ptrY, app.mode) !== 0,
+    deadSel: app.deadSel,
   };
 }
