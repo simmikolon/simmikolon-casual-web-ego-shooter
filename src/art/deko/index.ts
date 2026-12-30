@@ -6,7 +6,10 @@ import { beinhausDeko } from './beinhaus';
 import { beinhausFront } from './beinhaus-front';
 import { beuteDeko } from './beute';
 import { fackelDeko } from './fackel';
+import { fleckenDeko } from './flecken';
+import { geschossDeko } from './geschosse';
 import { glutDeko } from './glut';
+import { goreDeko } from './gore';
 import { hoelleDeko } from './hoelle';
 import { hoelleOrteDeko } from './hoelle-orte';
 import { kerzenDeko } from './kerzen';
@@ -19,10 +22,14 @@ import { klosterGlas } from './kloster-glas';
 import { kryptaDeko } from './krypta';
 import { kryptaFeuer } from './krypta-feuer';
 import { kryptaZier } from './krypta-zier';
+import { gitterDeko } from './gitter';
+import { rieseDeko } from './riese';
 import { torDeko } from './tor';
 import { half, type Deko } from './werkzeug';
 
-const ALL: Deko = { ...klosterDeko, ...klosterGlas, ...klosterBau, ...hoelleDeko, ...hoelleOrteDeko, ...beinhausDeko, ...beinhausFront, ...klammDeko, ...klammStein, ...klammTuer, ...kryptaDeko, ...kryptaFeuer, ...kryptaZier, ...kerzenDeko, ...fackelDeko, ...glutDeko, ...beuteDeko, ...torDeko };
+/** Was in jeder Karte vorkommen kann: Geschosse, Flecken, Brocken – und Beute, auch das Lebenslicht */
+const ueberall: Deko = { candle0: kerzenDeko.candle0, candle1: kerzenDeko.candle1, ...geschossDeko, ...fleckenDeko, ...goreDeko, ...beuteDeko };
+const ALL: Deko = { ...klosterDeko, ...klosterGlas, ...klosterBau, ...hoelleDeko, ...hoelleOrteDeko, ...beinhausDeko, ...beinhausFront, ...rieseDeko, ...gitterDeko, ...klammDeko, ...klammStein, ...klammTuer, ...kryptaDeko, ...kryptaFeuer, ...kryptaZier, ...kerzenDeko, ...fackelDeko, ...glutDeko, ...beuteDeko, ...torDeko, ...ueberall };
 const done = new Map<string, Pix>();
 
 const painted = (name: string): Pix => {
@@ -40,15 +47,15 @@ export function scenery(A: Arena): Record<string, Pix> {
   // Laternen, Schalen und Fackeln; zu denen gehört, was an der Wand sitzt (draw/lamps.ts)
   for (const l of A.lights) if (l.sprite) stems.add(l.sprite);
   if (A.lights.some((l) => l.wall)) for (const n of ['fackel', 'fackel_wand', 'fackel_arm']) stems.add(n);
-  // Beute kann überall liegen, auch das Lebenslicht
-  for (const n of ['candle', ...Object.keys(beuteDeko)]) stems.add(n);
+  for (const n of Object.keys(ueberall)) stems.add(n);
   // und in jeder Arena öffnet sich am Ende das Tor
   for (const n of Object.keys(torDeko)) stems.add(n);
   const d = A.def;
   if (d.ravens) stems.add('kh_rabe');
   if (d.newts) stems.add('kr_echse');
   if (d.organ) for (const n of ['bh_organist', 'bh_blatt']) stems.add(n);
-  if (d.gazers) stems.add('bh_gaffer');
+  if (d.gazers) for (const n of ['bh_gaffer', 'bh_riese']) stems.add(n);
+  if (A.gates.length > 0) stems.add('gate');
   if (A.doors.length > 0) for (const n of ['kl_tuer', 'kl_tuerrune']) stems.add(n);
   if (A.hasLava) for (const n of Object.keys(glutDeko)) stems.add(n);
   const out: Record<string, Pix> = {};

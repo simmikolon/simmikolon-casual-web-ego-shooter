@@ -6,7 +6,7 @@
 // schwingen nach. Ist die Hälfte seines Lebens weg, ist auch ein Horn ab (Pose.worn).
 //
 // Skelett und Posen: figur.ts; hier stehen Leib und Bewegungen. Er trägt keine Waffe: seine Hände sind immer frei.
-import { emi, hex, Pix, ramp, type Col } from '../gfx/pix';
+import { emi, ramp, type Col } from '../gfx/pix';
 import {
   at, between, BLAST, BLOOD, bones, eight, Figur, film, kneeAxes, LIMP, loop, pose, RUN, SPIN, spray, TAU, WALK,
   type Build, type Key, type Move, type MoveName, type Part, type Pose,
@@ -446,24 +446,3 @@ function moves(): Partial<Record<MoveName, Move>> {
 }
 
 export const RIPPENMAUL = new Figur('rm', { rennen: 1.94, gehen: 0.6, seit: 0.93, vor: 0.6 }, moves, dress);
-
-// ---------------------------------------------------------------- Schlacke
-
-/** Was es speit: ein Klumpen, außen schon verkrustet, innen noch flüssig; er dreht sich, Tropfen reißen ab */
-function slag(turned: boolean): Pix {
-  const p = new Pix(14, 14);
-  p.disc(7, 7, 4.9, 4.5, GLOW[0]);
-  p.disc(7, 7, 4.1, 3.7, GLOW[1]);
-  p.disc(turned ? 7.4 : 6.6, 6.7, 3, 2.7, GLOW[2]);
-  p.disc(turned ? 7.6 : 6.4, 6.4, 1.8, 1.6, GLOW[3]);
-  // Schollen aus Kruste treiben auf der Glut
-  const crust = turned
-    ? [[3, 4, 2, 3], [4, 8, 2, 2], [8, 9, 3, 2], [6, 3, 3, 1], [10, 5, 1, 3]]
-    : [[9, 3, 2, 3], [8, 9, 3, 2], [2, 6, 2, 3], [5, 2, 3, 1], [5, 10, 2, 1]];
-  for (const [x, y, w, h] of crust) p.rect(x, y, w, h, hex('#3a1408'));
-  for (const [x, y] of turned ? [[1, 3], [12, 11], [2, 11], [11, 2]] : [[12, 3], [1, 10], [10, 12], [3, 1]]) p.set(x, y, GLOW[2]);
-  p.outline(hex('#120604'));
-  return p;
-}
-
-export const slagSprites = (): Record<string, Pix> => ({ slag0: slag(false), slag1: slag(true) });

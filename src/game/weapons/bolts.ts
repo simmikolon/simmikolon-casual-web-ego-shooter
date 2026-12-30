@@ -5,7 +5,8 @@ import type { Bolt, Enemy, V3 } from '../entities';
 import type { Game } from '../game';
 import type { LightSet, Renderer, RGB } from '../../gfx/renderer';
 import { rand } from '../../core/util';
-import { EYE, WHITE } from '../common';
+import { FLUG_BILDER } from '../../art/deko/geschosse';
+import { away, EYE, WHITE } from '../common';
 
 const SPEED = 28,
   LIFE = 1.3;
@@ -137,9 +138,11 @@ export class Bolts {
 
   draw(r: Renderer, rx: number, rz: number): void {
     for (const m of this.list) {
-      const f = Math.floor(m.t * 16 + m.seed) & 1;
-      r.world.billboard(r.rects['bolt' + f], rx, rz, m.x, m.y - 0.16, m.z, 0.32, 0.32, WHITE);
-      r.add.disc(rx, rz, m.x, m.y, m.z, 0.42, m.col[0], m.col[1], m.col[2], 0.3);
+      const f = Math.floor(m.t * 16 + m.seed) % FLUG_BILDER,
+        d = Math.hypot(m.x - this.g.x, m.z - this.g.z),
+        k = away(d);
+      r.world.billboard(r.prop('bolt' + f, d)!, rx, rz, m.x, m.y - 0.16, m.z, 0.32, 0.32, WHITE, WHITE, 1, 0, 0.7 * k);
+      r.add.disc(rx, rz, m.x, m.y, m.z, 0.42, m.col[0], m.col[1], m.col[2], 0.12 + 0.18 * k);
     }
   }
 }

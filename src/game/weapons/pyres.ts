@@ -81,7 +81,7 @@ export class Pyres {
     this.list.forEach((p, i) => {
       // (sie schlagen hoch und sinken am Ende zusammen)
       const k = Math.min(1, p.t * 6, p.left / 0.9);
-      r.decals.floorQuad(r.rects['splat' + (i % 3)], p.x, p.y + 0.012, p.z, RADIUS * 2.3, p.seed, WHITE, [0.09, 0.05, 0.04], 0.6 * Math.min(1, p.left), 0);
+      r.decals.floorQuad(r.prop('brand' + (i % 3), 1.6 * Math.hypot(p.x - this.g.x, p.z - this.g.z), RADIUS * 2.3)!, p.x, p.y + 0.012, p.z, RADIUS * 2.3, p.seed, WHITE, [0.09, 0.05, 0.04], 0.6 * Math.min(1, p.left), 0);
       r.add.floorDisc(p.x, p.y + 0.02, p.z, RADIUS * 1.1, GLOW[0], GLOW[1] * 0.8, GLOW[2], 0.26 * k);
       for (let j = 0; j < 3; j++) {
         const w = p.seed + j * 2.1,

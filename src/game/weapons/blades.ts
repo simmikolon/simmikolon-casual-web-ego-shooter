@@ -7,7 +7,8 @@ import type { Game } from '../game';
 import type { Camera, LightSet, Renderer } from '../../gfx/renderer';
 import { angDiff, clamp, rand } from '../../core/util';
 import { caught } from '../../klang/relikt';
-import { S_DYING, SPARK, WHITE } from '../common';
+import { FLUG_BILDER } from '../../art/deko/geschosse';
+import { away, S_DYING, SPARK, WHITE } from '../common';
 import { CORES } from '../data/arms';
 
 /**
@@ -172,8 +173,9 @@ export class Blades {
     const A = this.g.arena;
     for (const b of this.list) {
       const c = CORES.saw.col;
-      const sz = 0.46;
-      r.world.billboard(r.rects[Math.floor(b.t * 26 + b.seed) & 1 ? 'saw1' : 'saw0'], rx, rz, b.x, b.y - sz * 0.5, b.z, sz, sz, WHITE);
+      const sz = 0.46,
+        d = Math.hypot(b.x - cam.x, b.z - cam.z);
+      r.world.billboard(r.prop('saw' + (Math.floor(b.t * 26 + b.seed) % FLUG_BILDER), d)!, rx, rz, b.x, b.y - sz * 0.5, b.z, sz, sz, WHITE);
       // (das heimkehrende glänzt wie Stahl, nicht rot: So erkennt man, was zurückkommt)
       const l = b.trail;
       if (l) {
@@ -183,7 +185,7 @@ export class Blades {
           r.add.beam(l[i], l[i + 1], l[i + 2], l[i + 3], l[i + 4], l[i + 5], cam.x, cam.y, cam.z, 0.16 * k, 0.6, 0.78, 1, 0.45 * k);
         }
       }
-      else r.add.disc(rx, rz, b.x, b.y, b.z, 0.34, c[0], c[1] * 0.6, c[2] * 0.6, 0.22);
+      else r.add.disc(rx, rz, b.x, b.y, b.z, 0.34, c[0], c[1] * 0.6, c[2] * 0.6, 0.05 + 0.17 * away(d));
       r.shadows.floorDisc(b.x, A.groundAt(b.x, b.z) + 0.01, b.z, 0.17, 0, 0, 0, 0.4);
     }
   }

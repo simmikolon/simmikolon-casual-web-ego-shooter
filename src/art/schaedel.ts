@@ -18,12 +18,14 @@ const ball = (x: number, y: number, z: number, cx: number, cy: number, cz: numbe
   const g = Math.sqrt((a / rx) ** 2 + (b / ry) ** 2 + (c / rz) ** 2);
   return g > 0 ? (k * (k - 1)) / g : -Math.min(rx, ry, rz);
 };
+/** (Math.hypot rechnet genauer und ein Vielfaches langsamer; gerufen wird das hier millionenfach) */
+const len = (x: number, y: number, z: number): number => Math.sqrt(x * x + y * y + z * z);
 const rod = (x: number, y: number, z: number, a: number[], b: number[], r: number): number => {
   const dx = b[0] - a[0],
     dy = b[1] - a[1],
     dz = b[2] - a[2];
   const t = clamp(((x - a[0]) * dx + (y - a[1]) * dy + (z - a[2]) * dz) / (dx * dx + dy * dy + dz * dz), 0, 1);
-  return Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t, z - a[2] - dz * t) - r;
+  return len(x - a[0] - dx * t, y - a[1] - dy * t, z - a[2] - dz * t) - r;
 };
 const blend = (a: number, b: number, k: number): number => {
   const h = clamp(0.5 + (0.5 * (b - a)) / k, 0, 1);
@@ -42,13 +44,13 @@ function bone(x: number, y: number, z: number, jaw: boolean): number {
   d = blend(d, ball(x, y, z, 0, -0.36, 0.23, 0.17, 0.13, 0.17), 0.05);
   if (jaw) d = Math.min(d, blend(rod(x, y, z, JAW[0], JAW[1], 0.05), rod(x, y, z, JAW[1], JAW[2], 0.075), 0.04));
   // ausgehöhlt: Augen, Nase, Schläfen
-  d = Math.max(d, -(Math.hypot(x - 0.155, (y + 0.045) * 1.05, z - 0.4) - 0.128));
+  d = Math.max(d, -(len(x - 0.155, (y + 0.045) * 1.05, z - 0.4) - 0.128));
   d = Math.max(d, -ball(x, y, z, 0, -0.22, 0.45, 0.055, 0.1, 0.13));
-  return Math.max(d, -(Math.hypot(x - 0.49, y - 0.01, z - 0.17) - 0.14));
+  return Math.max(d, -(len(x - 0.49, y - 0.01, z - 0.17) - 0.14));
 }
 
 /** Was an einem Pixel zu sehen ist: Helligkeit (−1 = nichts), und ob es Augenhöhle oder Zahn ist */
-interface Cast {
+export interface Cast {
   w: number;
   h: number;
   lum: Float32Array;
@@ -59,8 +61,14 @@ interface Cast {
 }
 const casts = new Map<string, Cast>();
 
-function cast(size: number, yaw: number, pitch: number, jaw: boolean): Cast {
-  const key = [size, yaw.toFixed(2), pitch.toFixed(2), jaw].join();
+/** Relief auf dem Knochen, so hoch wie die Funktion sagt (Ort im Raum des Schädels): es wirkt nur auf das Licht, nicht auf den Umriss */
+export interface Relief {
+  name: string;
+  h: (x: number, y: number, z: number) => number;
+}
+
+export function cast(size: number, yaw: number, pitch: number, jaw: boolean, relief?: Relief): Cast {
+  const key = [size, yaw.toFixed(2), pitch.toFixed(2), jaw, relief?.name].join();
   const old = casts.get(key);
   if (old) return old;
   const s = size / (2 * REACH);
@@ -79,38 +87,127 @@ function cast(size: number, yaw: number, pitch: number, jaw: boolean): Cast {
   };
   const L = [-0.46, 0.72, 0.52];
   const e = 0.012;
+  /** tastet sich von z aus vor: wo er ankommt, oder nichts und wie knapp er vorbeiging */
+  const strahl = (X: number, Y: number, z: number): { z: number; hit: boolean; knapp: number } => {
+    let knapp = 9;
+    const xc = X * cy + Y * sp * sy,
+      yc = Y * cp,
+      zc = X * sy - Y * sp * cy;
+    for (let k = 0; k < 40; k++) {
+      const r = bone(xc - z * cp * sy, yc + z * sp, zc + z * cp * cy, jaw);
+      if (r < 0.006) return { z, hit: true, knapp: 0 };
+      knapp = Math.min(knapp, r);
+      z -= r * 0.85;
+      if (z < -0.75) break;
+    }
+    return { z, hit: false, knapp };
+  };
+  // Große Schädel: erst ein grobes Netz, dann fängt jeder Strahl kurz davor an – oder gar nicht erst
+  const M = size > 100 ? 6 : 0,
+    netz = new Map<number, { z: number; hit: boolean; knapp: number }>();
+  const knoten = (i: number, j: number): { z: number; hit: boolean; knapp: number } => {
+    let n = netz.get(j * 999 + i);
+    if (!n) netz.set(j * 999 + i, (n = strahl((i * M - w / 2) / s, REACH - 0.09 - (j * M) / s, 0.75)));
+    return n;
+  };
+  /** ab hier lohnt es, im Feld (i, j) zu suchen; -9 = da ist nichts */
+  const felder = new Map<number, number>();
+  const feld = (i: number, j: number): number => {
+    let ab = felder.get(j * 999 + i);
+    if (ab === undefined) {
+      const N = [knoten(i, j), knoten(i + 1, j), knoten(i, j + 1), knoten(i + 1, j + 1)];
+      const nah = Math.max(...N.map((n) => n.z));
+      // liegen alle vier Ecken auf derselben Fläche, wölbt sie sich dazwischen kaum vor; springt sie, fängt er weiter vorn an
+      ab = N.every((n) => !n.hit && n.knapp > (M * 1.5) / s) ? -9 : N.every((n) => n.hit) ? Math.min(0.75, nah + (N.every((n) => nah - n.z < 0.1) ? 0.018 : (M * 2) / s)) : 0.75;
+      felder.set(j * 999 + i, ab);
+    }
+    return ab;
+  };
+  // erst wo jeder Strahl ankommt und wie hoch das Relief dort steht, dann das Licht: das Gefälle des Reliefs ergibt sich aus den Nachbarn
+  const tief = new Float32Array(w * h).fill(NaN),
+    hoch = new Float32Array(relief ? w * h : 0);
   for (let py = 0; py < h; py++) {
     for (let px = 0; px < w; px++) {
       const X = (px + 0.5 - w / 2) / s,
         Y = REACH - 0.09 - (py + 0.5) / s;
-      let z = 0.75;
-      let hit = false;
-      for (let k = 0; k < 40; k++) {
-        const [a, b, d] = turn(X, Y, z);
-        const r = bone(a, b, d, jaw);
-        if (r < 0.006) {
-          hit = true;
-          break;
-        }
-        z -= r * 0.85;
-        if (z < -0.75) break;
+      let ab = 0.75;
+      if (M) {
+        const i = Math.floor(px / M),
+          j = Math.floor(py / M);
+        ab = feld(i, j);
+        if (ab < -1) continue;
       }
+      const { z, hit } = strahl(X, Y, ab);
       if (!hit) continue;
-      const at = (x: number, y: number, q: number): number => {
-        const v = turn(x, y, q);
-        return bone(v[0], v[1], v[2], jaw);
-      };
-      let nx = at(X + e, Y, z) - at(X - e, Y, z),
-        ny = at(X, Y + e, z) - at(X, Y - e, z),
-        nz = at(X, Y, z + e) - at(X, Y, z - e);
-      const l = Math.hypot(nx, ny, nz) || 1;
-      nx /= l;
-      ny /= l;
-      nz /= l;
-      // wie frei liegt die Stelle? In Höhlen und Winkeln bleibt es dunkel
-      const free = clamp(at(X + nx * 0.14, Y + ny * 0.14, z + nz * 0.14) / 0.14, 0, 1);
+      tief[py * w + px] = z;
+      if (relief) hoch[py * w + px] = relief.h(...turn(X, Y, z));
+    }
+  }
+  /** Gefälle zwischen zwei Nachbarn von i, die n auseinanderliegen; am Rand und wo der Knochen dahinter zurückspringt, gilt nur, was auf derselben Fläche liegt */
+  const gefaelle = (i: number, n: number): number => {
+    const a = Math.abs(tief[i - n] - tief[i]) < 0.05 ? i - n : i,
+      b = Math.abs(tief[i + n] - tief[i]) < 0.05 ? i + n : i;
+    return a === b ? 0 : ((hoch[a] - hoch[b]) * s) / ((b - a) / n);
+  };
+  const at = (x: number, y: number, z: number): number => {
+    const Z = z * cp - y * sp;
+    return bone(x * cy - Z * sy, y * cp + z * sp, Z * cy + x * sy, jaw);
+  };
+  /** Wohin schaut die Fläche, und wie frei liegt sie? In Höhlen und Winkeln bleibt es dunkel */
+  const licht = (px: number, py: number): number[] => {
+    const X = (px + 0.5 - w / 2) / s,
+      Y = REACH - 0.09 - (py + 0.5) / s,
+      z = tief[py * w + px];
+    let nx = at(X + e, Y, z) - at(X - e, Y, z),
+      ny = at(X, Y + e, z) - at(X, Y - e, z),
+      nz = at(X, Y, z + e) - at(X, Y, z - e);
+    const l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+    nx /= l;
+    ny /= l;
+    nz /= l;
+    return [nx, ny, nz, clamp(at(X + nx * 0.14, Y + ny * 0.14, z + nz * 0.14) / 0.14, 0, 1)];
+  };
+  // Große Schädel: nur in jedem vierten Punkt gerechnet, dazwischen gemittelt – außer an Kanten, dort jeder für sich
+  const ecken = new Map<number, number[]>();
+  const ecke = (i: number): number[] => {
+    let o = ecken.get(i);
+    if (!o) ecken.set(i, (o = licht(i % w, Math.floor(i / w))));
+    return o;
+  };
+  const licht4 = (px: number, py: number): number[] => {
+    const i = py * w + px,
+      a = i - (px % 2) - (py % 2) * w;
+    if (a === i) return ecke(i);
+    const N = [a, a + 2, a + 2 * w, a + 2 * w + 2];
+    for (const n of N) if (!(Math.abs(tief[n] - tief[i]) < 0.04)) return licht(px, py);
+    const u = (px % 2) / 2,
+      v = (py % 2) / 2;
+    const [A, B, C, D] = N.map(ecke);
+    if (A[0] * D[0] + A[1] * D[1] + A[2] * D[2] < 0.9 || B[0] * C[0] + B[1] * C[1] + B[2] * C[2] < 0.9) return licht(px, py);
+    return A.map((q, k) => (q * (1 - u) + B[k] * u) * (1 - v) + (C[k] * (1 - u) + D[k] * u) * v);
+  };
+  for (let py = 0; py < h; py++) {
+    for (let px = 0; px < w; px++) {
+      const X = (px + 0.5 - w / 2) / s,
+        Y = REACH - 0.09 - (py + 0.5) / s,
+        z = tief[py * w + px];
+      if (Number.isNaN(z)) continue;
+      const o = M ? licht4(px, py) : licht(px, py);
+      let nx = o[0],
+        ny = o[1],
+        nz = o[2];
+      if (relief) {
+        // (streift der Blick die Fläche, liegen die Nachbarn weit auseinander: dort zählt es weniger)
+        const g = clamp(nz * 1.7, 0, 1);
+        nx += gefaelle(py * w + px, 1) * g;
+        ny -= gefaelle(py * w + px, w) * g;
+        const m = Math.hypot(nx, ny, nz);
+        nx /= m;
+        ny /= m;
+        nz /= m;
+      }
       const i = py * w + px;
-      c.lum[i] = clamp(0.2 + 0.8 * Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]), 0, 1) * (0.35 + 0.65 * free);
+      c.lum[i] = clamp(0.2 + 0.8 * Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]), 0, 1) * (0.35 + 0.65 * o[3]);
       const [bx, by, bz] = turn(X, Y, z);
       c.at.set([bx, by, bz], i * 3);
       const ax = Math.abs(bx);

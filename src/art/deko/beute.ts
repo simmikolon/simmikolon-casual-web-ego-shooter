@@ -13,15 +13,15 @@ const WEISS = emi('#ffffff');
  * Ein Metall, ein Glas: seine Töne vom Schatten zum Licht. Von selbst leuchten nur die hellsten (ab `glut`), sonst ginge aus der Nähe die
  * ganze Zeichnung im Schein unter; dass Beute von weitem im Ganzen leuchtet, macht draw/loot.ts.
  */
-type Stoff = { R: Col[]; glut: number };
-const stoff = (glut: number, ...c: string[]): Stoff => ({ R: ramp(...c), glut });
+export type Stoff = { R: Col[]; glut: number };
+export const stoff = (glut: number, ...c: string[]): Stoff => ({ R: ramp(...c), glut });
 /** Ton l (0 = der dunkelste) */
-const ton = (s: Stoff, l: number): Col => {
+export const ton = (s: Stoff, l: number): Col => {
   const i = clamp(Math.round(l), 0, s.R.length - 1);
   return i >= s.glut ? emi(s.R[i]) : s.R[i];
 };
 
-type Form = (x: number, y: number) => boolean;
+export type Form = (x: number, y: number) => boolean;
 
 /** Wie weit es von jedem Punkt bis zum Rand der Form ist (0 = draußen) */
 function tiefe(w: number, h: number, drin: Form): Float32Array {
@@ -36,7 +36,7 @@ function tiefe(w: number, h: number, drin: Form): Float32Array {
 const licht = (gx: number, gy: number): number => (gx * 0.55 + gy * 0.72 + 0.42) / Math.hypot(gx, gy, 1);
 
 /** Bläht eine Form auf, bis sie rund ist (rund = so viele Punkte vom Rand bis zum Scheitel), und lässt sich zu jedem Punkt Licht und Tiefe sagen */
-function prall(p: Pix, drin: Form, rund: number, malt: (x: number, y: number, l: number, d: number) => Col | void): void {
+export function prall(p: Pix, drin: Form, rund: number, malt: (x: number, y: number, l: number, d: number) => Col | void): void {
   const { w, h } = p;
   const D = tiefe(w, h, drin);
   const H = D.map((d) => (d ? rund * Math.sqrt(1 - (1 - Math.min(1, (d - 0.4) / rund)) ** 2) : 0));
@@ -50,7 +50,7 @@ function prall(p: Pix, drin: Form, rund: number, malt: (x: number, y: number, l:
 }
 
 /** Abstand eines Punkts zu der Strecke von a nach b, und wo auf ihr (0..1) */
-const strecke = (x: number, y: number, ax: number, ay: number, bx: number, by: number): [number, number] => {
+export const strecke = (x: number, y: number, ax: number, ay: number, bx: number, by: number): [number, number] => {
   const dx = bx - ax,
     dy = by - ay;
   const t = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1);

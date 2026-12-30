@@ -2,8 +2,9 @@
 // Fackel hält; er ist ein eigenes Bild, das von der Wand absteht, damit man ihn von der Seite sieht. Die Fackel selbst dreht sich zur Kamera:
 // ein Schaft, um den Kopf mit Pech getränkte Lumpen, ein Korb aus eisernen Krallen. Das Feuer ist wieder ein eigenes Bild, denn in der
 // Finsternis geht es aus und das Eisen bleibt (game/draw/lamps.ts).
-import { emi, hex, Pix, ramp, type Col } from '../../gfx/pix';
+import { emi, hex, Pix, ramp } from '../../gfx/pix';
 import { clamp } from '../../core/util';
+import { woge } from './feuer';
 import { Bildwerk, cell, cloud, iron, plate, TAU, type Deko, type Skin, type V3 } from './werkzeug';
 
 /** Bilder je Umlauf des Feuers */
@@ -111,17 +112,6 @@ function koerper(): Pix {
 }
 
 // ---------------------------------------------------------------- Feuer
-
-/** Rauschen, das sich in y nach P Einheiten wiederholt: so schließt der Umlauf des Feuers */
-function woge(x: number, y: number, P: number, s: number): number {
-  const X = Math.floor(x),
-    Y = Math.floor(y);
-  const e = (t: number): number => t * t * (3 - 2 * t);
-  const u = e(x - X),
-    v = e(y - Y);
-  const c = (i: number, j: number): number => cell(X + i, (((Y + j) % P) + P) % P, 0, s);
-  return (c(0, 0) * (1 - u) + c(1, 0) * u) * (1 - v) + (c(0, 1) * (1 - u) + c(1, 1) * u) * v;
-}
 
 /** Wie heiß es v Punkte über dem Fuß einer Zunge ist, u neben ihrer Mitte; hoch und halb = ihre Maße, ph = Umlauf 0..1 */
 function hitze(u: number, v: number, hoch: number, halb: number, ph: number, s: number): number {

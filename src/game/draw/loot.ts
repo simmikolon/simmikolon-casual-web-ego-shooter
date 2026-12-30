@@ -6,9 +6,8 @@
 import type { Pickup } from '../entities';
 import type { Game } from '../game';
 import type { Camera, LightSet, Renderer, RGB } from '../../gfx/renderer';
-import { CANDLE, FROST, HEART_HEAL, SOUL, WHITE } from '../common';
+import { away, CANDLE, FROST, HEART_HEAL, SOUL, WHITE } from '../common';
 import { CORES } from '../data/arms';
-import { clamp } from '../../core/util';
 
 /** Was über dem Altar wartet: ein Kern (altar), ein Segen (boon) */
 export function altarLoot(g: Game): { altar: Pickup | null; boon: Pickup | null } {
@@ -58,10 +57,9 @@ export function drawLoot(g: Game, r: Renderer, cam: Camera, time: number, rx: nu
     const y = (p.orbit ? p.y : Math.max(p.y, 0.06)) + (p.orbit ? 0 : Math.sin(p.t * 4) * 0.07);
     // (die Bilder sind so fein wie die Kulisse und liegen dort: art/deko/beute.ts)
     const far = Math.hypot(p.x - cam.x, p.z - cam.z);
-    // von weitem leuchtet Beute im Ganzen, so findet man sie; steht man davor, tritt der Schein zurück, und man sieht, was es ist
-    const away = clamp((far - 1.5) / 4.5, 0, 1),
-      veil = 0.4 + 0.6 * away;
-    const show = (name: string, w: number, h: number, turn = 1, glow = 0.1 + 0.65 * away, tint: RGB = WHITE, lift = 0): void => {
+    const schein = away(far),
+      veil = 0.4 + 0.6 * schein;
+    const show = (name: string, w: number, h: number, turn = 1, glow = 0.1 + 0.65 * schein, tint: RGB = WHITE, lift = 0): void => {
       // (ohne Breite: was pulsiert, spränge sonst auf der Grenze zwischen seinem nahen und seinem fernen Bild hin und her)
       const pic = r.prop(name, far);
       if (pic) r.world.billboard(pic, rx, rz, p.x, y + lift, p.z, w * turn, h, WHITE, tint, 1, 0, glow);
@@ -99,13 +97,13 @@ export function drawLoot(g: Game, r: Renderer, cam: Camera, time: number, rx: nu
         h = (13 / 32) * big;
       const c = CORES[p.core!].col;
       show('b_ampullen', w, h, spin);
-      show('b_ampullen_glas', w * (9 / 11), h * (11 / 13), spin, 0.1 + 0.7 * away, c, h / 13);
+      show('b_ampullen_glas', w * (9 / 11), h * (11 / 13), spin, 0.1 + 0.7 * schein, c, h / 13);
       r.add.disc(rx, rz, p.x, y + h * 0.5, p.z, 0.36 * big, c[0], c[1], c[2], (0.2 + 0.06 * Math.sin(p.t * 5)) * veil);
     } else {
       // Kerne drehen sich nicht, sie pulsieren – so bleibt das Symbol lesbar (und auch von weitem muss es vor dunklem Glas stehen)
       const c = CORES[p.core!].col;
       const sz = (17 / 32) * (1.12 + 0.1 * Math.sin(p.t * 7));
-      show(`b_kern_${p.core}${Math.floor(p.t * 6) & 1}`, sz, sz, 1, 0.1 + 0.25 * away);
+      show(`b_kern_${p.core}${Math.floor(p.t * 6) & 1}`, sz, sz, 1, 0.1 + 0.25 * schein);
       r.add.disc(rx, rz, p.x, y + sz * 0.5, p.z, 0.5, c[0], c[1], c[2], (0.3 + 0.1 * Math.sin(p.t * 7)) * veil);
     }
     if (!p.orbit) r.shadows.floorDisc(p.x, A.surfaceAt(p.x, p.z) + 0.01, p.z, 0.2, 0, 0, 0, 0.4);

@@ -6,9 +6,6 @@ import { buildAtlas } from './gfx/atlas';
 import { buildTiles } from './art/tiles';
 import { fineTile } from './art/tiles/fein';
 import { buildSprites } from './art/sprites';
-import { slagSprites } from './art/rippenmaul';
-import { beinhausSprites } from './art/beinhaus';
-import { goreSprites } from './art/gore';
 import { buildFont } from './art/font';
 import { lettering } from './art/lettering';
 // (game.ts muss hier stehen, vor allem aus app/, dev/ und hud.ts: es legt fest, in welcher Folge die
@@ -56,10 +53,7 @@ function boot(): void {
   const perf = new Perf(r);
 
   const tiles = buildTiles();
-  // (was nach und nach dazukam – die Schlacke des Rippenmauls, die Kulisse des Klosterhofs –, kommt je in
-  // einem eigenen Satz hinter alles andere: so behalten die bisherigen Bilder ihren Platz in der Textur. Was beim Treffer
-  // fliegt, füllt nur Lücken)
-  const atlas = buildAtlas([{ ...buildSprites(), ...buildFont() }, slagSprites(), beinhausSprites()], { ...goreSprites(), ...lettering() });
+  const atlas = buildAtlas([{ ...buildSprites(), ...buildFont() }], lettering());
   if (params.get('debug') === 'art') {
     showArt(canvas, tiles, atlas, allScenery());
     return;

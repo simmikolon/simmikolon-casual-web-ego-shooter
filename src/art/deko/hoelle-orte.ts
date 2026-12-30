@@ -750,18 +750,95 @@ const riesig = (seed: number, high: number): Skin => (t, w) => {
   if (w[1] < high * (0.7 + 0.6 * cloud(w[0] / 6, 0, 0, seed))) t.l -= 0.16;
 };
 
-/** Aschewehe, in der etwas steckt: ein Zug, keine Perlenschnur; Lagen, oben vom Wind geriffelt */
-function wehe(p: Bildwerk, w: number, z: number, high: number, seed: number, mitte = 0): void {
-  const n = Math.round(w / 5);
-  for (let i = 1; i < n; i++) {
-    const x = -w + (2 * w * i) / n,
-      u = x / w;
-    const h = 1.6 + high * (0.35 + 0.9 * cloud(i * 0.7, 1, 0, seed)) * (1 - u * u) ** 0.8;
-    p.orb([mitte + x, -1, z + 4 * (cloud(i * 0.9, 5, 0, seed) - 0.5)], [w / n + 5, h, 6], ASCHE, (t, q) => {
-      const s = cloud(q[0] / 9 + 0.9 * cloud(q[0] / 5, q[1] / 2.2, 0, seed + 4), q[1] / 1.9 + 1.4 * cloud(q[0] / 6, 0, 0, seed), 0, seed + 2);
-      t.l += s > 0.62 ? 0.14 : s < 0.34 ? -0.14 : 0;
-      if (cloud(q[0] / 1.8, q[1] / 1.4, 0, seed + 3) > 0.84) t.l += 0.2;
-    }, { group: 200 + mitte });
+/**
+ * Aufgeworfene Asche, in der etwas steckt; mitte und fuss = wo im Bild ihr vorderer Rand liegt, w = halb so breit, high = so hoch reicht sie an
+ * dem, was darin steckt. Sie wird über das fertige Bild gemalt: Schollen und Krümel, jede mit einer Lichtkante, oben ist sie zerrissen, nach den
+ * Seiten läuft sie flach in den Boden aus – ein Rand ringsum machte daraus einen Teigwulst.
+ */
+function aufwurf(p: Pix, mitte: number, fuss: number, w: number, high: number, seed: number): void {
+  /** Kamm: ein paar Buckel, zerrissen von Schollen, zu den Enden hin nichts mehr */
+  const kamm = (x: number): number => {
+    const u = x / w;
+    return high * Math.max(0, 1 - Math.abs(u) ** 1.5) * (0.5 + 0.8 * cloud(x / 9 + 50, 1, 0, seed)) + 2.4 * (cloud(x / 2.2 + 50, 2, 0, seed) - 0.5) * (1 - u * u);
+  };
+  const rand = (x: number): number => 5 * Math.sqrt(Math.max(0, 1 - (x / w) ** 2)) * (0.5 + cloud(x / 6 + 50, 3, 0, seed)) + 1.4 * (cloud(x / 1.8 + 50, 4, 0, seed) - 0.5);
+  /** Schollen: flache Zellen, zum Betrachter hin größer. Welche es ist, wo in ihr der Punkt liegt (nach links oben > 0) und wie weit es bis zur Fuge ist */
+  const scholle = (x: number, y: number): { id: number; hell: number; fuge: number } => {
+    const G = 4.6,
+      F = 3;
+    const X = x / G + 0.5 * cloud(x / 4 + 30, y / 3 + 30, 0, seed + 9),
+      Y = y / F;
+    let a = 9,
+      b = 9,
+      id = 0,
+      hell = 0;
+    for (let j = Math.floor(Y) - 1; j <= Math.floor(Y) + 1; j++) for (let i = Math.floor(X) - 1; i <= Math.floor(X) + 1; i++) {
+      const dx = X - i - cell(i, j, 1, seed),
+        dy = Y - j - cell(i, j, 2, seed);
+      const d = Math.hypot(dx, dy);
+      if (d < a) {
+        b = a;
+        a = d;
+        id = cell(i, j, 3, seed);
+        hell = -dx * 0.7 - dy;
+      } else if (d < b) b = d;
+    }
+    return { id, hell, fuge: b - a };
+  };
+  const vorher = new Pix(p.w, p.h);
+  vorher.blit(p, 0, 0);
+  for (let x = Math.max(0, Math.floor(mitte - w)); x < Math.min(p.w, mitte + w); x++) {
+    const X = x + 0.5 - mitte;
+    const oben = fuss - kamm(X),
+      unten = Math.min(p.h - 1, fuss + rand(X));
+    const hang = kamm(X + 2) - kamm(X - 2);
+    // was tiefer steckt, sieht man nicht
+    for (let y = Math.max(0, Math.ceil(oben)); y < p.h; y++) p.erase(x, y);
+    for (let y = Math.max(0, Math.floor(oben) - 3); y < Math.min(p.h, unten + 1.5); y++) {
+      if (y < oben) {
+        // was darin steckt, steht im Schatten; Krümel liegen noch darauf
+        if (!vorher.has(x, y)) continue;
+        if (cell(x, y, 4, seed) > 0.86) p.set(x, y, ASCHE[3]);
+        else if (y > oben - 2.4) {
+          const i = (y * p.w + x) * 4,
+            k = y > oben - 1.2 ? 0.45 : 0.72;
+          p.set(x, y, (Math.round(p.d[i] * k) << 16) | (Math.round(p.d[i + 1] * k) << 8) | Math.round(p.d[i + 2] * k));
+        }
+        continue;
+      }
+      const v = (y - oben) / Math.max(1, unten - oben);
+      const s = scholle(X, y);
+      // am Rand liegen die Schollen einzeln, dazwischen sieht man den Boden
+      const lose = Math.max(Math.abs(X) / w - 0.72, (v - 0.8) * 0.9) * 3.4;
+      if (y > unten || (lose > 0 && s.id < lose) || (lose > 0.1 && s.fuge < 0.16)) continue;
+      let l = 0.44 + (s.id - 0.5) * 0.24 + s.hell * 0.42 - clamp(hang * 0.07, -0.16, 0.2) - v * 0.12;
+      if (s.fuge < 0.13) l -= 0.3;
+      // feiner Staub hat sich in Lagen darübergelegt
+      const n = cloud(X / 8 + 20, y / 1.7 + X * 0.05 + 20, 0, seed + 3);
+      if (n > 0.66) l += 0.1;
+      else if (n < 0.3) l -= 0.1;
+      if (y - oben < 1.1) l += 0.16;
+      p.set(x, y, ASCHE[clamp(Math.round(l * 4.6), 0, 4)]);
+    }
+  }
+  // Splitter vom Knochen und Steine, die mit hochkamen
+  for (let k = 0; k < Math.round(w / 6); k++) {
+    const X = (cell(k, 1, 5, seed) - 0.5) * 1.6 * w,
+      y = Math.round(fuss - kamm(X) * (0.75 * cell(k, 2, 5, seed)) + 1),
+      x = Math.round(mitte + X);
+    if (k % 3 === 0) {
+      const L = 2 + Math.floor(cell(k, 3, 5, seed) * 3),
+        d = cell(k, 4, 5, seed) > 0.5 ? 1 : -1;
+      for (let i = 0; i < L; i++) {
+        p.set(x + i * d, y - Math.floor(i * 0.6), ALTBEIN[i === L - 1 ? 5 : 4]);
+        p.set(x + i * d, y - Math.floor(i * 0.6) + 1, ALTBEIN[1]);
+      }
+    } else {
+      p.rect(x, y, 3, 2, STEIN[2]);
+      p.set(x, y, STEIN[4]);
+      p.set(x + 1, y, STEIN[3]);
+      p.rect(x, y + 2, 3, 1, ASCHE[0]);
+    }
   }
 }
 
@@ -838,8 +915,9 @@ function titanwirbel(kind: number): Pix {
   dorn([[12, 25, -10], [27, 25, -14], [45, 37, -22]], 3.4, 6.6, 9, kind ? 1 : 1);
   dorn([[-12, 25, -10], [-27, 25, -14], [-45, 37, -22]], 3.4, 6.6, 10, kind ? 1 : 0.5);
   dorn([[0, 32, -14], [0, 46, -24], [0, 62, -47]], 3.8, 9.4, 11, kind ? 0.54 : 1);
-  wehe(p, 44, 20, 8, 307 + kind);
-  return plate(p, 120, 100, { tilt: 7, ay: 92 });
+  const o = plate(p, 120, 100, { tilt: 7, ay: 92 });
+  aufwurf(o, 60, 94, 56, 12, 307 + kind);
+  return o;
 }
 
 /** Die Hand des Titanen im Feld: die Finger haben sich in die Asche gegraben */
@@ -869,10 +947,11 @@ function titanhand(): Pix {
   p.path([[62, 24, -8], [84, 14, -10], [100, -4, -12]], [7.4, 9], ALTBEIN, S, g(110));
   p.path([[62, 20, 4], [82, 8, 6], [96, -6, 6]], [6, 7], ALTBEIN, S, g(111));
   // wo die Finger eingeschlagen sind, hat es die Asche aufgeworfen; rechts liegt sie über dem Arm
-  wehe(p, 26, 22, 6, 315, -42);
-  wehe(p, 20, 46, 5, 316, 4);
-  wehe(p, 34, 14, 15, 317, 86);
-  return plate(p, 194, 76, { tilt: 11, ax: 72, ay: 64 });
+  const o = plate(p, 194, 76, { tilt: 11, ax: 72, ay: 64 });
+  aufwurf(o, 158, 69, 35, 17, 317);
+  aufwurf(o, 30, 69, 29, 7, 315);
+  aufwurf(o, 76, 72, 23, 6, 316);
+  return o;
 }
 
 /** Leichen am Weg: 0 = verbrannt, mit angezogenen Armen; 1 = sitzt, ein Speer hält ihn; 2 = kroch noch ein Stück */
