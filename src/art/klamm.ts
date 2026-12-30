@@ -1,16 +1,14 @@
-// Die Nebelklamm: Steintüren, Tropfsteine und Kristalle. Bäume, Pilze, Ranken, Grabmale und die Wächter zeichnet deko/klamm.ts, Kerzen deko/kerzen.ts.
+// Die Steintüren der Nebelklamm. Bäume, Pilze, Ranken, Grabmale und die Wächter zeichnet deko/klamm.ts, Tropfsteine und Kristalle
+// deko/klamm-stein.ts, Kerzen deko/kerzen.ts.
 // Wie alle Grafiken entsteht auch das hier aus Code.
 import { Pix, ramp, emi, hex } from '../gfx/pix';
 import { mulberry32 } from '../core/util';
 
 const OUT = hex('#06080b');
-// nasser Fels der Klamm, Mauerstein, Moos, Eisen
-const ROCK = ramp('#0a0f12', '#151d21', '#222e33', '#33444a', '#4a5f64', '#688286');
+// Mauerstein, Moos, Eisen
 const STONE = ramp('#15131c', '#262433', '#3b384d', '#555169', '#74708a', '#9a96ae');
 const MOSS = ramp('#12301f', '#1f5230', '#3a8442', '#6cb85a');
 const IRON = ramp('#0b0a0f', '#17161e', '#272631', '#3c3b49', '#59586e', '#7c7b92');
-// Leuchtpilze: Türkis (Klamm), Gelbgrün (Pilzhof), Violett (Kristallgrotte)
-const GLOW_V = [emi('#4a2496'), emi('#9a56f6'), emi('#d2a6ff'), emi('#f4e6ff')];
 
 // ---------------------------------------------------------------- Steintür
 
@@ -99,68 +97,9 @@ function doorRune(): Pix {
   return p;
 }
 
-// ---------------------------------------------------------------- Fels
-
-/** Tropfstein: hängt von der Decke (`up` = false) oder wächst aus dem Boden. An der Spitze glänzt ein Tropfen. */
-function tropf(w: number, h: number, up: boolean, seed: number): Pix {
-  const p = new Pix(w, h);
-  const rng = mulberry32(seed);
-  for (let y = 0; y < h; y++) {
-    // t = 0 am Ansatz, 1 an der Spitze
-    const t = up ? 1 - y / (h - 1) : y / (h - 1);
-    const r = (w / 2 - 0.5) * (1 - t) ** 0.8 + 0.4;
-    const cx = w / 2 + Math.sin(t * 3 + seed) * 0.8 * t;
-    for (let x = Math.floor(cx - r); x <= cx + r; x++) {
-      const k = (x + 0.5 - cx) / Math.max(0.5, r);
-      let i = k < -0.45 ? 4 : k < 0.15 ? 3 : k < 0.6 ? 2 : 1;
-      // Sinterringe
-      if (Math.floor(t * 7 + rng() * 0.4) % 2 === 0) i--;
-      if (rng() < 0.1) i++;
-      p.set(x, y, ROCK[Math.max(1, Math.min(5, i))]);
-    }
-  }
-  const tip = up ? 0 : h - 1;
-  p.set(Math.floor(w / 2), tip, hex('#bfe8ea'));
-  p.outline(OUT);
-  return p;
-}
-
-// ---------------------------------------------------------------- Kristall
-
-/** Kristallstock: violette Spitzen, die von innen leuchten. */
-function kristall(frame: number): Pix {
-  const p = new Pix(20, 22);
-  const spike = (bx: number, tx: number, ty: number, w: number): void => {
-    for (let y = ty; y < 22; y++) {
-      const t = (y - ty) / (21 - ty);
-      const cx = tx + (bx - tx) * t;
-      const half = 0.4 + w * Math.min(1, t * 2.2);
-      for (let x = Math.floor(cx - half); x <= cx + half; x++) {
-        const k = (x + 0.5 - cx) / Math.max(0.6, half);
-        p.set(x, y, k < -0.3 ? GLOW_V[frame ? 3 : 2] : k < 0.35 ? GLOW_V[1] : GLOW_V[0]);
-      }
-    }
-  };
-  spike(5, 3, 8, 2.2);
-  spike(15, 17, 6, 2);
-  spike(10, 10, 0, 3);
-  p.rect(1, 20, 18, 2, ROCK[2]);
-  p.rect(1, 20, 18, 1, ROCK[4]);
-  p.outline(OUT);
-  return p;
-}
-
 export function klammSprites(): Record<string, Pix> {
   const s: Record<string, Pix> = {};
   s.door = door();
   s.doorrune = doorRune();
-  for (let f = 0; f < 2; f++) {
-    s['klkristall' + f] = kristall(f);
-  }
-  s.kltropf0 = tropf(10, 22, false, 1);
-  s.kltropf1 = tropf(14, 30, false, 2);
-  s.kltropf2 = tropf(8, 14, false, 3);
-  s.klstalag0 = tropf(12, 18, true, 4);
-  s.klstalag1 = tropf(16, 28, true, 5);
   return s;
 }

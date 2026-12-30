@@ -3,19 +3,23 @@
 import type { Pix } from '../../gfx/pix';
 import type { Arena } from '../../game/arena';
 import { beinhausDeko } from './beinhaus';
+import { beinhausFront } from './beinhaus-front';
 import { feuerDeko } from './feuer';
 import { glutDeko } from './glut';
 import { hoelleDeko } from './hoelle';
 import { hoelleOrteDeko } from './hoelle-orte';
 import { kerzenDeko } from './kerzen';
 import { klammDeko } from './klamm';
+import { klammStein } from './klamm-stein';
 import { klosterDeko } from './kloster';
+import { klosterBau } from './kloster-bau';
+import { klosterGlas } from './kloster-glas';
 import { kryptaDeko } from './krypta';
 import { kryptaFeuer } from './krypta-feuer';
 import { kryptaZier } from './krypta-zier';
 import { half, type Deko } from './werkzeug';
 
-const ALL: Deko = { ...klosterDeko, ...hoelleDeko, ...hoelleOrteDeko, ...beinhausDeko, ...klammDeko, ...kryptaDeko, ...kryptaFeuer, ...kryptaZier, ...kerzenDeko, ...feuerDeko, ...glutDeko };
+const ALL: Deko = { ...klosterDeko, ...klosterGlas, ...klosterBau, ...hoelleDeko, ...hoelleOrteDeko, ...beinhausDeko, ...beinhausFront, ...klammDeko, ...klammStein, ...kryptaDeko, ...kryptaFeuer, ...kryptaZier, ...kerzenDeko, ...feuerDeko, ...glutDeko };
 const done = new Map<string, Pix>();
 
 const painted = (name: string): Pix => {
@@ -38,7 +42,7 @@ export function scenery(A: Arena): Record<string, Pix> {
   const d = A.def;
   if (d.ravens) stems.add('kh_rabe');
   if (d.newts) stems.add('kr_echse');
-  if (d.organ) stems.add('bh_organist');
+  if (d.organ) for (const n of ['bh_organist', 'bh_blatt']) stems.add(n);
   if (d.gazers) stems.add('bh_gaffer');
   if (A.hasLava) for (const n of Object.keys(glutDeko)) stems.add(n);
   const out: Record<string, Pix> = {};

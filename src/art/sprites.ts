@@ -525,23 +525,6 @@ function gate(): Pix {
   return p;
 }
 
-function lamp(frame: number): Pix {
-  const p = new Pix(10, 14);
-  const m = R.metal;
-  p.rect(4, 0, 2, 4, m[2]); // Kette
-  p.set(4, 1, m[0]);
-  p.set(5, 3, m[0]);
-  p.rect(2, 4, 6, 1, m[4]);
-  p.rect(1, 5, 8, 6, m[1]);
-  p.rect(2, 5, 6, 6, emi('#7dd62a'));
-  p.rect(3, 6, 4, 4, E.lime);
-  p.rect(4, 7 + (frame ? 0 : 1), 2, 2, emi('#f4ffd0'));
-  p.rect(4, 5, 1, 6, m[1]);
-  p.rect(2, 11, 6, 1, m[4]);
-  p.rect(4, 12, 2, 1, m[2]);
-  return p;
-}
-
 function splat(seed: number): Pix {
   const rng = mulberry32(seed);
   const p = new Pix(16, 16);
@@ -708,8 +691,6 @@ export function buildSprites(): Record<string, Pix> {
   Object.assign(s, hellSprites());
   // Die Nebelklamm: Steintüren, Leuchtpilze, Tropfsteine, Grabmale
   Object.assign(s, klammSprites());
-  s.lamp0 = lamp(0);
-  s.lamp1 = lamp(1);
   s.splat0 = splat(5);
   s.splat1 = splat(9);
   s.splat2 = splat(14);

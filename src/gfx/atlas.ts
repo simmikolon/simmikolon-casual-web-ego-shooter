@@ -18,15 +18,18 @@ export interface Atlas {
   foot: number;
 }
 
+/** Schmaler darf der Atlas nicht sein: Hinter den festen Bildern liegt noch die Kulisse der Karte, und die des Beinhauses braucht allein 1500 Zeilen */
+const BREIT = 2048;
+
 /**
- * Packt in die kleinste quadratische Textur (Zweierpotenz ab 512), in die alles passt. Jeder Satz kommt in einem eigenen
+ * Packt in die kleinste quadratische Textur (Zweierpotenz ab BREIT), in die alles passt. Jeder Satz kommt in einem eigenen
  * Durchgang hinter die vorigen: was neu dazukommt, verschiebt so keines der bisherigen Bilder. An deren Platz in der
  * Textur hängt bis aufs Pixel, wie die kleinsten von ihnen gezeichnet werden – und damit der Rauchtest.
  * `gaps` kommt zuletzt und in die Lücken am Ende der Regale: so bleibt unten alles frei für die Bilder, die erst im
  * Spiel entstehen (Annex) – wird es dort eng, fehlt schon einmal einer für ein Bild.
  */
 export function buildAtlas(sets: Record<string, Pix>[], gaps: Record<string, Pix> = {}): Atlas {
-  for (let size = 512; size < 4096; size *= 2) {
+  for (let size = BREIT; size <= 4096; size *= 2) {
     const atlas = pack(sets, gaps, size);
     if (atlas) return atlas;
   }

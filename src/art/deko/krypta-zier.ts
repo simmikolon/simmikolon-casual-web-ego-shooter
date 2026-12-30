@@ -6,6 +6,7 @@ import { HEAT } from '../tiles/common';
 import { BRASS, KING, KING_WARM } from '../tiles/koenige';
 import { bruch, Meissel, rauschen } from '../tiles/fein/meissel';
 import { EIS, FLAMME } from './krypta-feuer';
+import { abstand } from './masswerk';
 import { cloud, zig, type Deko } from './werkzeug';
 
 const OUT = hex('#0a0507');
@@ -108,26 +109,6 @@ function banner(f: number): Pix {
 
 // ---------------------------------------------------------------- Maßwerk
 
-/** Abstand (bis R Punkte) jedes Punkts zur nächsten Öffnung */
-function abstand(w: number, h: number, offen: (x: number, y: number) => boolean, R: number): { frei: Uint8Array; d: Float32Array; nach: Float32Array } {
-  const frei = new Uint8Array(w * h),
-    d = new Float32Array(w * h).fill(R + 1),
-    /** liegt die nächste Öffnung darunter (> 0) oder darüber? */
-    nach = new Float32Array(w * h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) frei[y * w + x] = offen(x + 0.5, y + 0.5) ? 1 : 0;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    if (frei[y * w + x]) continue;
-    for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
-      const X = x + i,
-        Y = y + j;
-      if (X < 0 || Y < 0 || X >= w || Y >= h || !frei[Y * w + X]) continue;
-      const q = Math.hypot(i, j);
-      if (q < d[y * w + x]) (d[y * w + x] = q), (nach[y * w + x] = j / q);
-    }
-  }
-  return { frei, d, nach };
-}
-
 /** Maßwerk eines Bogens von `cells` Schritten: ein flacher Spitzbogen mit Nasen, in den Zwickeln Vierpässe und Fischblasen; von unten strahlt es die Glut an */
 function masswerk(cells: number, seed: number): Pix {
   const w = cells * 64,
@@ -156,7 +137,7 @@ function masswerk(cells: number, seed: number): Pix {
     const t = (u - (C - 24.5)) / 9.5;
     return t > 0 && t < 1 && Math.abs(y - 6.2 - t * 1.4 + Math.sin(t * 3) * 0.7) < 1.9 * Math.sin(Math.PI * t ** 1.6) ** 0.8;
   };
-  const { frei, d, nach } = abstand(w, h, offen, 8);
+  const { frei, d, dy: nach } = abstand(w, h, offen, 8);
   const m = new Meissel([KING, KING_WARM], w, h);
   const flach = bruch(seed, 9),
     korn = rauschen(seed + 1, 24),

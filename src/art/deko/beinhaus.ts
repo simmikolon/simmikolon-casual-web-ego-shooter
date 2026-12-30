@@ -1,5 +1,5 @@
 // Kulisse des Beinhauses in voller Feinheit: der Organist, der Baum aus Gebein, der Leuchter, Schädelpyramiden, Totenlichter, Girlanden, was am
-// Haken hängt, Grabzeichen, der Nachen und das Gerippe des Riesen. Rose, Giebel, Gurtbögen und Kessel stehen in art/beinhaus.ts.
+// Haken hängt, Grabzeichen, der Nachen und das Gerippe des Riesen. Rose, Giebel und Gurtbögen stehen in beinhaus-front.ts.
 import { emi, hex, Pix, ramp, type Col } from '../../gfx/pix';
 import { mulberry32 } from '../../core/util';
 import { drawSkull, GREEN_EYES } from '../schaedel';

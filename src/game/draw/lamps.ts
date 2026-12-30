@@ -86,7 +86,7 @@ export class Lamps {
         r.world.billboard(rect, rx, rz, l.sx, l.sy + Math.sin(time * 1.4) * 0.07, l.sz, 0.5, 1.125, WHITE);
       } else if (l.sprite === 'lamp') {
         // erloschene Lichter zerfallen ins Raster, bis nur noch ein Glimmen bleibt
-        const rect = r.rects[l.sprite + (Math.floor(time * 4 + l.phase) & 1)];
+        const rect = r.prop('lamp' + (Math.floor(time * 4 + l.phase) & 1), Math.hypot(l.sx - cam.x, l.sz - cam.z))!;
         r.world.billboard(rect, rx, rz, l.sx, l.sy, l.sz, 10 / 32, 14 / 32, WHITE, WHITE, 1 - 0.8 * dk);
       } else if (l.sprite === 'hfire') {
         // Höllenfeuer in den Feuerschalen: es leuchtet aus sich heraus und ist von weitem zu sehen;
