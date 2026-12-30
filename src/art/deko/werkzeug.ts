@@ -17,7 +17,8 @@ export const TAU = Math.PI * 2;
 
 // ---------------------------------------------------------------- Rauschen
 
-const cell = (x: number, y: number, z: number, s: number): number => {
+/** Würfelwurf 0..1 für eine Zelle des Raums (ganze Zahlen) */
+export const cell = (x: number, y: number, z: number, s: number): number => {
   let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 2147483647) ^ Math.imul(s, 1274126177);
   h = Math.imul(h ^ (h >>> 13), 1103515245);
   h ^= h >>> 16;

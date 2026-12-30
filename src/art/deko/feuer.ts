@@ -19,7 +19,7 @@ export interface Zunge {
 }
 
 /** Wie heiß es in dieser Zunge ist (0 = kein Feuer, 1 = Kern); x zählt von ihrer Mitte, y vom Fuß nach oben, f = Bild */
-function hitze(z: Zunge, x: number, y: number, f: number): number {
+export function hitze(z: Zunge, x: number, y: number, f: number): number {
   const t = y / z.h;
   if (t < 0 || t > 1.08) return 0;
   const s = z.seed ?? 1;
