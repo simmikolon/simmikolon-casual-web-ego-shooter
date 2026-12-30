@@ -1631,7 +1631,7 @@ src/
                    krypta-feuer.ts und krypta-zier.ts (was in der Glutkrypta brennt; Banner, Maßwerk, Zackenkranz, dazu der Kristall über jedem Altar),
                    kloster-glas.ts und kloster-bau.ts (Fenster und Maßwerk des Klosterhofs; Turmhelme, Glocken, Tor, Brunnen, Banner, dazu die Laternen),
                    beinhaus-front.ts (Giebel, Gurte, Rose), klamm-stein.ts (Kristalle und Tropfsteine), masswerk.ts (das Profil um jede Öffnung in durchbrochenem Stein),
-                   hoelle-orte.ts (was in der Hölle Ort für Ort steht), feuer.ts (Fackeln der feinen Karten, Feuer- und Seelenflammen),
+                   hoelle-orte.ts (was in der Hölle Ort für Ort steht), fackel.ts (Wandfackeln: Platte, Arm, Korb, Feuer), feuer.ts (Feuer- und Seelenflammen),
                    kerzen.ts (Opferkerzen, Leuchter, Totenlichter, das Lebenslicht), licht.ts (Wachs und Flamme), werkzeug.ts (der Bildhauer: Puppe mit Rissen, Moos und Ruß)
     waffen/        was der Spieler in Händen hält: bank.ts (Zeichner), fleisch.ts und faust.ts (Hände), feuer.ts (Mündungsfeuer);
                    relikt.ts (das Relikt, in Lagen), relikt-teile.ts, relikt-koepfe.ts, relikt-erweckt.ts (Stufe IV), relikt-vorrat.ts;
@@ -1753,7 +1753,7 @@ Beides steht in `src/art/tiles/fein`:
 - *Nur fein* gibt es die Kacheln einiger Orte der Hölle (`hoelle-orte.ts`): Sie haben eine
   Nummer, aber keine grobe Fassung, und taugen darum nur für Karten mit `fein: true`.
 - *Gemeißelt* sind der Klosterhof und die Glutkrypta: Keine ihrer Kacheln ist hochgerechnet, auch
-  Mauern, Böden und Decken nicht (`kloster-` und `krypta-mauern.ts`, `-pfeiler.ts`, `-boeden.ts`). Statt Farben setzt
+  Mauern, Böden und Decken nicht (`kloster-` und `krypta-mauern.ts`, `-pfeiler.ts`, `-boeden.ts`, dazu `kloster-saeulen.ts`). Statt Farben setzt
   `meissel.ts` Höhen – Quader, Fugen, Risse, Zeichen –, und das Licht von links oben sucht die
   Farbstufe. Fugen und Gesimse liegen, wo sie in der groben Kachel liegen. Einige dieser Kacheln
   (Basalt, Gewölbe, Rost, Altar; aus dem Klosterhof Bruchstein, Pfeiler, Bohlendecke, Gesims) stehen

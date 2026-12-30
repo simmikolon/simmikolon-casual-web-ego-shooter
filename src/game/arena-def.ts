@@ -15,6 +15,8 @@ export interface LightDef {
   sx: number;
   sy: number;
   sz: number;
+  /** Fackel an einer Wand: so weit steht sie davon ab (x, z) – dazwischen sitzt ihr Halter */
+  wall?: [number, number];
   phase: number;
   /**
    * Statt des gewöhnlichen Flackerns: 'steady' = brennt ruhig.

@@ -13,6 +13,8 @@ const PALE: RGB = [0.56, 0.46, 1.0];
 export const AMBER: RGB = [1.0, 0.62, 0.22];
 export const AQUA: RGB = [0.4, 0.88, 1.0];
 
+/** so weit steht eine Fackel von der Wand ab */
+const ARM = 0.17;
 /** Fackel an einer Wandfläche; (dx,dz) zeigt von der Wand weg in den Raum. */
 export function torch(x: number, z: number, dx: number, dz: number, kind: 'm' | 'c' | 'o' | 'g' | 'v', y = 0.82): LightDef {
   const col = kind === 'm' ? MAGENTA : kind === 'c' ? CYAN : kind === 'g' ? GHOST : kind === 'v' ? PALE : ORANGE;
@@ -23,9 +25,10 @@ export function torch(x: number, z: number, dx: number, dz: number, kind: 'm' | 
     radius: 5.6,
     col: [col[0] * 1.25, col[1] * 1.25, col[2] * 1.25],
     sprite: 'torch_' + kind,
-    sx: x + dx * 0.09,
+    sx: x + dx * ARM,
     sy: y,
-    sz: z + dz * 0.09,
+    sz: z + dz * ARM,
+    wall: [dx * ARM, dz * ARM],
     phase: (x * 3.7 + z * 1.3) % 6.28,
   };
 }

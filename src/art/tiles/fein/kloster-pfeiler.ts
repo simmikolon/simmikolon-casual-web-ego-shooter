@@ -1,5 +1,5 @@
-// Feine Kacheln des Klosterhofs, zweiter Teil: was steht – die Pfeiler der Kreuzgänge und des Hofs, die Bündelpfeiler der Kirche, Schrein,
-// Grab und Bänke, dazu die beiden Runensteine in der Mauer. Ringe, Sockel und Nischen liegen, wo sie in den groben Kacheln liegen.
+// Feine Kacheln des Klosterhofs, zweiter Teil: was steht – die Bündelpfeiler der Kirche, Schrein, Grab und Bänke, dazu die beiden Runensteine in
+// der Mauer (die Pfeiler der Kreuzgänge und des Hofs: kloster-saeulen.ts). Ringe, Sockel und Nischen liegen, wo sie in den groben Kacheln liegen.
 import { emi, hex, Pix, ramp, type Col } from '../../../gfx/pix';
 import { clamp } from '../../../core/util';
 import { cell, cloud } from '../../deko/werkzeug';
@@ -12,7 +12,6 @@ import { FEIN, schein, type Fein } from './werk';
 /** Stein der Bündelpfeiler, etwas heller als die Wand dahinter */
 const BUENDEL = ramp('#15121f', '#282339', '#3f3854', '#5a5274', '#7d7499', '#aaa0c4');
 const TUCH = ramp('#22061c', '#3d0c30', '#5e1445', '#84205c', '#ad3a78');
-const BAND = ['#8a3f14', '#d0701e', '#ff9a2e', '#ffd48a'].map((c) => emi(c));
 const GRUEN = ['#0f5a3c', '#1fa068', '#3dffa6', '#d4ffe8'].map((c) => emi(c));
 
 /** Ein Rundstab: Höhe im Abstand u von seiner Mitte, Halbmesser r; daneben tief */
@@ -31,69 +30,6 @@ function schaft(m: Meissel, seed: number, h: (x: number) => number, ton: (x: num
     m.ton[i] = ton(x) + (fleck(x, y) > 0.66 ? 0.5 : fleck(x, y) < 0.32 ? -0.5 : 0);
   });
   m.fahnen(seed + 3, -0.6, 0, 999, 0.3);
-}
-
-// ---------------------------------------------------------------- Pfeiler der Kreuzgänge
-
-/** Vier Rundstäbe; 0 = mit Zierring und Sockel, 1 = mit dem Kapitell unter dem Gesims */
-function pfeiler(oben: boolean): Pix {
-  const m = new Meissel([STONE]);
-  const rand = (x: number): number => rundung((((x % 16) + 16) % 16) - 8, 6.6) - (x < 4 || x > 60 ? 0.6 : 0);
-  schaft(m, oben ? 8710 : 8700, (x) => 2.6 + stab((((x % 16) + 16) % 16) - 8, 6.6) * 0.82, rand);
-  if (oben) {
-    m.riss(24, 4, 1.5, 22, 8713);
-    m.riss(55, 44, 1.7, 18, 8714);
-    // Kapitell: Platte, darunter hängende Zungen, darunter ein Ring
-    m.profil(32, [4.4, 6.6, 7.4, 7.2, 6.2], { ton: 0.7, seed: 51 });
-    m.feld(0, 37, 64, 10, (x, y, i) => {
-      const u = ((x + 64) % 8) - 4,
-        v = y - 37;
-      const d = 3.5 - Math.max(0, v - 4) * 0.62 - Math.abs(u);
-      const fehlt = Math.floor(x / 8) === 5 && v > 3.4;
-      if (d > 0 && !fehlt) (m.h[i] = 6.6 - v * 0.24 + Math.min(1, d) - (Math.abs(u) < 0.6 ? 0.9 : 0)), (m.ton[i] = 0.4 + (cell(Math.floor(x / 8), 2, 0, 8715) - 0.5));
-      else if (v < 8) (m.h[i] = Math.min(m.h[i], 2)), (m.ton[i] -= 0.4);
-    });
-    return m.bild({ ref: 5.6, base: 2.6 });
-  }
-  m.riss(10, 34, 1.4, 18, 8703);
-  m.riss(39, 2, 1.7, 20, 8704);
-  m.profil(23, [3.4, 5.8, 7.2, 7.4, 6.6, 4.6, 1.8], { ton: 0.6, seed: 52 });
-  // Sockel: Wulst, Kehle, Platte; eine Ecke ist abgeschlagen
-  m.profil(50, [4, 6.6, 7.2, 6.4, 4.4, 5.8, 7.8, 8, 8, 8, 8, 7.6, 5.4, 2], { ton: 0.5, seed: 53, rau: 1.1 });
-  m.feld(0, 55, 64, 8, (x, y, i) => {
-    if (Math.abs(((x + 64) % 32) - 31) < 0.8) m.h[i] -= 2.6;
-    if (Math.hypot(x - 23, y - 55) < 4.4 + (cloud(x / 2, y / 2, 0, 8705) - 0.5) * 3) (m.h[i] -= 3), (m.ton[i] -= 0.5);
-  });
-  return moos(m, m.bild({ ref: 5.6, base: 2.6 }), 8706, 0.06, 46);
-}
-
-/** Die dicken Pfeiler im Hof: 0 = unten, mit Sockel und Moos, 1 = oben, darum läuft ein Reif aus Licht */
-function hofpfeiler(oben: boolean): Pix {
-  const m = new Meissel([DARK]).quader(Meissel.verband(32, 32), oben ? 8721 : 8720, { rau: 1.1, platten: 6, scharten: 2 }).fahnen(8722, -0.6, 0, 999, 0.32);
-  if (oben) {
-    m.riss(20, 34, 1.3, 24, 8723);
-    m.riss(50, 4, 1.8, 18, 8724);
-    // der Reif: zwei eiserne Leisten, dazwischen Schlitz an Schlitz das Licht
-    m.profil(24, [3.6, 5.2, 4.6, 1], { ton: -0.2, seed: 54 });
-    m.profil(31, [1, 4.4, 5.2, 3.4, 1.4], { ton: -0.4, seed: 55 });
-    m.feld(0, 28, 64, 3, (x, y, i) => {
-      const u = ((x + 64) % 8) - 4;
-      if (Math.abs(u) > 3) return void ((m.h[i] = 4.6), (m.ton[i] = 0.2));
-      m.h[i] = 0.4;
-      m.fest[i] = BAND[clamp(Math.floor(2.7 - Math.abs(u) * 0.42 - (y < 29 ? 0.7 : 0) + (cloud(x / 3, 0, 0, 8725) - 0.4)), 0, 3)];
-    });
-    const o = m.bild({ base: 1.55 });
-    schein(o, 32, 29.5, 44, [1.2, 1, 0.8], (_x, y) => Math.abs(y - 29.5) < 7);
-    return o;
-  }
-  m.riss(12, 4, 1.5, 26, 8726);
-  m.riss(44, 16, 1.2, 26, 8727);
-  m.profil(47, [4, 5.8, 6.4, 6, 4.8, 5.4, 5.8, 5.8, 5.8, 5.8, 5.8, 5.8, 5.8, 5.4, 4.2, 1.4], { ton: 0.6, seed: 56, rau: 1.2 });
-  m.feld(0, 52, 64, 11, (x, y, i) => {
-    if (Math.abs(((x + 64) % 32) - 15) < 0.8) m.h[i] -= 2.6;
-    if (Math.hypot(x - 50, y - 52) < 4.8 + (cloud(x / 2, y / 2, 0, 8728) - 0.5) * 3) (m.h[i] -= 2.6), (m.ton[i] -= 0.5);
-  });
-  return moos(m, m.bild({ base: 1.75 }), 8729, 0.1, 34);
 }
 
 // ---------------------------------------------------------------- Bündelpfeiler der Kirche
@@ -346,10 +282,6 @@ function runenstein(seed: number, n: number, F: Col[]): Pix {
 }
 
 export const klosterPfeiler: Fein = {
-  [T.PILLAR]: () => pfeiler(false),
-  [T.PILLAR_TOP]: () => pfeiler(true),
-  [T.BIGPILLAR]: () => hofpfeiler(false),
-  [T.BIGPILLAR2]: () => hofpfeiler(true),
   [T.KH_COL]: () => buendel(0),
   [T.KH_SHAFT]: () => buendel(1),
   [T.KH_CAPITAL]: () => buendel(2),

@@ -1,8 +1,8 @@
-// Feuer in voller Feinheit: Lohen, wie sie in Schalen, auf dem Boden und an Fackeln brennen. Die Flamme einer Kerze ist klein und ruhig
-// (licht.ts); das hier züngelt. Gezeichnet wird nach Hitze: jede Zunge ist unten breit und heiß, oben zerfasert sie in ein Rauschen, das von
-// Bild zu Bild aufsteigt.
-import { emi, Pix, ramp, type Col } from '../../gfx/pix';
-import { cloud, type Deko } from './werkzeug';
+// Feuer in voller Feinheit: Lohen, wie sie in Schalen und auf dem Boden brennen (die Fackeln an den Wänden: fackel.ts). Die Flamme einer Kerze
+// ist klein und ruhig (licht.ts); das hier züngelt. Gezeichnet wird nach Hitze: jede Zunge ist unten breit und heiß, oben zerfasert sie in ein
+// Rauschen, das von Bild zu Bild aufsteigt.
+import { emi, Pix, type Col } from '../../gfx/pix';
+import { cloud } from './werkzeug';
 
 /** Höllenfeuer, von der Glut am Rand bis zum weißen Kern */
 export const LOHE = ['#8a1206', '#d8320a', '#ff7a18', '#ffc23a', '#fff3b0'].map(emi);
@@ -54,57 +54,3 @@ export function funken(p: Pix, n: number, seed: number, f: number, x0: number, x
     if (t < 0.4 && k & 1) p.set(x, y + 1, F[1]);
   }
 }
-
-// ---------------------------------------------------------------- Fackeln
-
-const HOLZ = ramp('#0d0807', '#20130e', '#3a2217', '#563422', '#764a30');
-const EISEN = ramp('#08080b', '#1a1a21', '#30313c', '#4b4d5c', '#74778a');
-
-/** Fackel im eisernen Halter: Schaft, Pechkranz, darüber die Lohe in ihrer Farbe (a = Rand, b = Mitte) */
-function fackel(f: number, a: string, b: string): Pix {
-  const p = new Pix(24, 36);
-  const F = [emi(misch(a, '#000000', 0.42)), emi(a), emi(b), emi(misch(b, '#ffffff', 0.45)), emi('#ffffff')];
-  // Schaft: läuft nach unten schmal zu, mit Maserung und Brandspuren
-  for (let y = 17; y < 36; y++) {
-    const w = y < 32 ? 2.4 - (y - 17) * 0.05 : 1.6 - (y - 32) * 0.3;
-    for (let x = 8; x < 16; x++) {
-      const u = (x + 0.5 - 12) / w;
-      if (Math.abs(u) > 1) continue;
-      const n = cloud(x / 1.2, y / 6, 0, 7);
-      p.set(x, y, HOLZ[Math.max(0, Math.min(4, Math.round(2.4 - u * 1.5 + (n > 0.62 ? 0.8 : n < 0.34 ? -0.9 : 0) - (y < 21 ? 1.4 : 0))))]);
-    }
-  }
-  // Pechkranz, darüber der Korb aus Eisen
-  for (let x = 7; x < 17; x++) for (let y = 14; y < 19; y++) {
-    const u = (x + 0.5 - 12) / 5;
-    if (Math.abs(u) > 1 - Math.max(0, y - 16) * 0.16) continue;
-    p.set(x, y, HOLZ[cloud(x / 1.4, y / 1.4, 0, 9) > 0.5 ? 1 : 0]);
-  }
-  for (const [y, w] of [[13, 5.4], [18, 4]]) for (let x = 0; x < 24; x++) {
-    const u = (x + 0.5 - 12) / w;
-    if (Math.abs(u) <= 1) p.set(x, y, EISEN[u < -0.5 ? 4 : u < 0.2 ? 3 : 2]);
-  }
-  for (const x of [7, 10, 13, 16]) for (let y = 13; y < 19; y++) p.set(x + (y > 15 ? Math.sign(12 - x) : 0), y, EISEN[x < 11 ? 3 : 2]);
-  // Halter: Ring mit Dorn zur Wand
-  for (let x = 8; x < 16; x++) for (let y = 26; y < 29; y++) p.set(x, y, EISEN[y === 26 ? 4 : y === 27 ? 2 : 1]);
-  p.outline(HOLZ[0]);
-  lohe(p, 15, [{ x: 12, w: 13, h: 15.6, seed: 3, sway: [0, 0.5, -0.5][f] }, { x: 8.4, w: 6, h: 8, seed: 5 }, { x: 15.6, w: 6, h: 9, seed: 6 }], f, F);
-  return p;
-}
-const misch = (a: string, b: string, k: number): string => {
-  const [x, y] = [a, b].map((s) => parseInt(s.slice(1), 16));
-  return '#' + [16, 8, 0].map((q) => Math.round(((x >> q) & 255) * (1 - k) + ((y >> q) & 255) * k).toString(16).padStart(2, '0')).join('');
-};
-
-/** Rand und Mitte je Farbe; auch die kleinen Fackeln (art/sprites.ts) nehmen sie von hier */
-export const TORCH_COLORS: Record<string, [string, string]> = {
-  m: ['#ff3df0', '#ffa8f8'],
-  c: ['#2fd6ff', '#b8f6ff'],
-  o: ['#ff7a1e', '#ffd166'],
-  // Totenlicht im Beinhaus
-  g: ['#2fe89a', '#c4ffe4'],
-  // Totenlicht der Klamm
-  v: ['#7a5cff', '#dcd4ff'],
-};
-
-export const feuerDeko: Deko = Object.fromEntries(Object.entries(TORCH_COLORS).flatMap(([k, [a, b]]) => [0, 1, 2].map((f) => [`ftorch_${k}${f}`, () => fackel(f, a, b)])));
