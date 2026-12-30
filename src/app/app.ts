@@ -95,6 +95,8 @@ export class App {
   kinAt = 0;
   /** markierte Zeile auf seiner Tafel */
   broodSel = BROOD_KILL;
+  /** Der Finger liegt hier am Abzug – und nicht noch von der Taste, mit der man hereinkam */
+  broodHeld = false;
   /** markierte Zeile der Pause: Weiterspielen, Einstellungen, Hauptmenü */
   pauseSel = PAUSE_RESUME;
   /** markierte Zeile nach dem Tod: Nochmal, Arena, Schwierigkeit, Hauptmenü */
@@ -260,6 +262,7 @@ export class App {
     this.mode = 'brut';
     this.trial = null;
     this.broodSel = BROOD_KILL;
+    this.broodHeld = false;
     this.kinAt = this.clock;
     this.enter(schauDef());
     this.show = new Show(this.game, this.kin);

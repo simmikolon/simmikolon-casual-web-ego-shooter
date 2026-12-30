@@ -34,13 +34,15 @@ export function broodMenu(app: App, dt: number): void {
     tan = Math.tan(r.fovY / 2);
   const at = (x: number, y: number): { x: number; y: number } => show.aim(x * 2 - 1, 1 - y * 2, wide, tan);
 
+  const press = input.clicked || pressed.has('Enter') || pressed.has('Space');
+  app.broodHeld = press || (app.broodHeld && (input.mouseFire || input.down('Space', 'Enter')));
   let act = -1;
   if (input.clicked && input.clickFree) {
     const spot = broodHit(r.W, r.H, input.clickX, input.clickY);
     if (spot.pick) turn(spot.pick);
     else if (spot.row >= 0) act = app.broodSel = spot.row;
     else if (spot.foe) show.shoot(at(input.clickX, input.clickY));
-  } else if (input.clicked || pressed.has('Enter') || pressed.has('Space')) act = app.broodSel;
+  } else if (press) act = app.broodSel;
   if (act === BROOD_BACK) {
     app.leaveBrood();
     return;
@@ -53,7 +55,9 @@ export function broodMenu(app: App, dt: number): void {
   if (act === BROOD_KILL) show.shoot();
   // wer den Finger am Abzug lässt, schießt weiter
   else if (input.padFire) show.shoot();
-  else if (app.broodSel === BROOD_KILL && input.down('Space', 'Enter')) show.shoot();
+  else if (!app.broodHeld) {
+    // (die Taste ist noch von der Startseite her unten: Sie gilt hier nicht)
+  } else if (app.broodSel === BROOD_KILL && input.down('Space', 'Enter')) show.shoot();
   else if (input.mouseFire && input.ptrX >= 0 && broodHit(r.W, r.H, input.ptrX, input.ptrY).foe) show.shoot(at(input.ptrX, input.ptrY));
 
   show.update(Math.min(dt, 0.05));

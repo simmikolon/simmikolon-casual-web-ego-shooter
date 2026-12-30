@@ -24,6 +24,8 @@ const TITEL = { start: [0, 132], brut: [0, 156], einstellungen: [0, 180], danebe
 const ARENEN = { zurueck: [-134, 33], vor: [134, 33], grab: (i) => [(i - 2) * 27, 95], stufe: (i) => [0, 129 + 13 * i], heim: [-91, 206], kampf: [35, 206], daneben: [170, 150] };
 /** Der Raum der Brut: Pfeile links und rechts von ihm, er selbst, die Zeilen unter der Tafel */
 const BRUT = { zurueck: [-193, 122], vor: [-20, 122], ihn: [-107, 130], toeten: [93, 173], kampf: [93, 197], heim: [93, 221], daneben: [93, 100] };
+/** Der elfte in der Reihe: Er zerplatzt, statt zu fallen */
+const LANGFINGER = 10;
 const PAUSE = { weiter: [0, 79], einstellungen: [0, 104], titel: [0, 122], daneben: [170, 79] };
 const TOD = { nochmal: [0, 163], arena: [80, 186], arenaZurueck: [0, 186], grad: [80, 202], leichter: [0, 202], titel: [0, 218] };
 const SEGEN = (i) => [0, 78 + 37 * i];
@@ -213,14 +215,15 @@ export default [
     fang: true,
     store: { 'erlegt.grunt': 1284 },
     steps: [
-      START, t('KeyS'), t('Enter'), modus('brut'), STEHT,
+      // (die Taste, mit der man hereinkommt, schießt noch nicht, auch wenn man sie hält)
+      START, t('KeyS'), ['halte', 'Enter'], modus('brut'), STEHT, ist('g.enemies[0].hp === g.enemies[0].maxHp'), ['lasse', 'Enter'],
       liest('GHUL', 'LEICHENFRESSER OHNE BAUCH', 'AB WELLE 1', 'IM KAMPF ERLEGT', '1.284', 'TÖTEN', 'KÄMPFEN', 'ZURÜCK', '1/27'), ist("h.did('fang') === 0"), ...BILD,
       // links/rechts blättert, über beide Enden
       t('ArrowRight'), STEHT, liest('IRRLICHT', '2/27'), t('KeyA'), t('ArrowLeft'), STEHT, liest('NEBELFÜRST', '27/27'), ...BILD, t('KeyD'), STEHT, liest('GHUL'),
-      // drei Schüsse, und er liegt da; dann kommt der Nächste. Gezählt wird das nicht
-      ...Array.from({ length: 3 }, () => [t('Space'), ['frames', 12, 6]]).flat(), ist('g.gang.bodies.length === 1 && g.kills === 0'), ...BILD, ['frames', 150, 50], ist('g.enemies.length === 1'), merkt('erlegt.grunt', '1284'),
+      // drei Schüsse, und er liegt da (und sein Arm daneben); dann kommt der Nächste. Gezählt wird das nicht
+      ...Array.from({ length: 3 }, () => [t('Space'), ['frames', 12, 6]]).flat(), ist('g.gang.bodies.length === 2 && g.kills === 0'), ...BILD, ['frames', 150, 50], ist('g.enemies.length === 1'), merkt('erlegt.grunt', '1284'),
       // wer die Taste hält, schießt weiter – auch auf den Nächsten
-      ['halte', 'Enter'], ['frames', 240, 40], ['lasse', 'Enter'], ist('g.gang.bodies.length > 1'), ...BILD,
+      ['halte', 'Enter'], ['frames', 240, 40], ['lasse', 'Enter'], ist('g.gang.bodies.length > 2'), ...BILD,
       // hinauf und hinab, über beide Enden; dann der Kampf: er lebt, und man ist bewaffnet
       t('KeyW'), t('ArrowUp'), t('KeyS'), t('ArrowDown'), t('KeyS'), t('Enter'), modus('playing'), ist("h.did('fang') === 1 && g.enemies.length === 0"), ['frames', 90, 30], ist('g.enemies.length === 1'), liest('GHUL', 'ERLEGT 0'), ...BILD,
       // sterben kann man hier nicht, und auch das zählt nicht
@@ -236,7 +239,7 @@ export default [
     START, auf(TITEL.brut), modus('brut'), STEHT, liest('GHUL'),
     auf(BRUT.vor), auf(BRUT.vor), STEHT, liest('WICHT', '3/27'), auf(BRUT.zurueck), auf(BRUT.zurueck), STEHT, liest('GHUL', '1/27'), auf(BRUT.daneben), modus('brut'), ist('g.gang.bodies.length === 0'),
     // auf ihn, und auf den Knopf
-    auf(BRUT.ihn), ['frames', 12, 12], auf(BRUT.toeten), ['frames', 12, 12], auf(BRUT.ihn), ['frames', 12, 12], ist('g.gang.bodies.length === 1'), ...BILD,
+    auf(BRUT.ihn), ['frames', 12, 12], auf(BRUT.toeten), ['frames', 12, 12], auf(BRUT.ihn), ['frames', 12, 12], ist('g.gang.bodies.length === 2'), ...BILD,
     ...(art === 'klick' ? [['zeiger', ...BRUT.kampf], ...BILD, ['zeiger', ...BRUT.vor], ...BILD, ['zeiger', ...BRUT.heim]] : []),
     ist("h.did('fang') === 0"),
     auf(BRUT.kampf), modus('playing'), ist(`h.did('fang') === ${art === 'klick' ? 1 : 0}`), ['frames', 90, 30], liest('ERLEGT 0'), ...BILD,
@@ -244,11 +247,11 @@ export default [
     auf(BRUT.heim), modus('title'), ['frames', 5, 5],
   ]),
   {
-    // einmal durch alle siebenundzwanzig: jeder steht auf, geht, holt aus – und fällt
+    // einmal durch alle siebenundzwanzig: jeder steht auf, geht, holt aus – und fällt (nur vom Langfinger bleibt nichts liegen)
     name: 'brut: alle der Reihe nach',
     url: '?brut',
     watch: BRUT_WERTE,
-    steps: [START, modus('brut'), ...Array.from({ length: 27 }, (_, i) => [['frames', 20, 20], liest(`${i + 1}/27`), ist('g.enemies.length === 1 && g.enemies[0].posed'), ['halte', 'Space'], ['frames', 130, 65], ['lasse', 'Space'], ist('g.gang.bodies.length > 0'), t('KeyD')]).flat(), liest('GHUL')],
+    steps: [START, modus('brut'), ...Array.from({ length: 27 }, (_, i) => [['frames', 20, 20], liest(`${i + 1}/27`), ist('g.enemies.length === 1 && g.enemies[0].posed'), ['halte', 'Space'], ['frames', 130, 65], ['lasse', 'Space'], ist(i === LANGFINGER ? 'h.mode() === \'brut\'' : 'g.gang.bodies.length > 0'), t('KeyD')]).flat(), liest('GHUL')],
   },
   {
     // ohne Blut wird auch hier keines vergossen
@@ -256,7 +259,7 @@ export default [
     url: '?brut=koloss',
     watch: BRUT_WERTE,
     store: { blut: 0 },
-    steps: [START, liest('KOLOSS'), ['halte', 'Space'], ['frames', 180, 60], ['lasse', 'Space'], ist('g.gang.bodies.length > 0'), ...BILD],
+    steps: [START, STEHT, liest('KOLOSS'), ['halte', 'Space'], ['frames', 180, 60], ['lasse', 'Space'], ist('g.gang.bodies.length > 0'), ...BILD],
   },
   {
     // was man in der Partie erlegt, steht danach auf der Tafel – aufgegeben oder gestorben, gleich

@@ -16,8 +16,8 @@ Beim ersten Besuch steht man vor einem verriegelten Tor: Das Spiel ist erst **ab
 
 Dann wird das Logo geschmiedet: Zwei Augen glimmen im Dunkeln auf, danach schlägt Letter um Letter glühend ein. Jede
 Taste und jeder Klick überspringt das. (Töne darf ein Browser erst nach einem Klick oder Tastendruck spielen. Wer gerade am Tor
-geantwortet hat, hört den Vorspann also, bei späteren Besuchen bleibt er stumm.) Danach steht die **Startseite** da, mit nur zwei
-Einträgen: `SPIEL STARTEN` und `EINSTELLUNGEN` (`↑` `↓`, `W` `S`, Steuerkreuz oder Mauszeiger wählen, `Enter`, Leertaste, `A` am
+geantwortet hat, hört den Vorspann also, bei späteren Besuchen bleibt er stumm.) Danach steht die **Startseite** da, mit nur drei
+Einträgen: `SPIEL STARTEN`, `DIE BRUT` und `EINSTELLUNGEN` (`↑` `↓`, `W` `S`, Steuerkreuz oder Mauszeiger wählen, `Enter`, Leertaste, `A` am
 Gamepad oder ein Klick führen aus).
 
 `SPIEL STARTEN` führt zu den **Arenen**: `←` `→` (oder `A` `D`, ein Klick auf die Pfeile oder einen Grabstein) wählt die Arena,
@@ -25,6 +25,9 @@ Gamepad oder ein Klick führen aus).
 welche Bestzeit man dort hat. Ein Grabstein in Ketten heißt: noch gesperrt (dann steht unter dem Namen, was fehlt); auf dem einer
 bezwungenen Arena liegt ein Schädel. `Enter`, Leertaste, `A` oder `KAMPF` beginnt die Partie, `Esc`, `Q`, `B` oder `ZURÜCK` führt
 zurück zur Startseite.
+
+`DIE BRUT` führt in einen schwarzen Raum ohne Ende. Dort steht auf blankem Obsidian einer der Gegner, daneben eine Tafel mit seinem
+Namen, seinen Werten und einem Rat (mehr unter [Der Raum der Brut](#der-raum-der-brut)).
 
 | Eingabe | Aktion |
 | --- | --- |
@@ -87,6 +90,23 @@ daran, das Gerät quer zu halten. Wird eine Tastatur, Maus oder ein Gamepad
 benutzt, verschwindet die Steuerung bis zur nächsten Berührung. Zum Testen am
 Desktop: `?touch` zeigt sie von Anfang an (bis zum ersten Klick oder Tastendruck),
 `?touch=0` lässt sie auch auf dem Handy weg, bis man den Bildschirm berührt.
+
+### Der Raum der Brut
+
+Vom Titel aus sieht man sich an, was einem unten begegnet: alle 22 Arten in der Reihenfolge, in der sie dazukommen, und zuletzt
+die fünf Fürsten. Der Himmel ist schwarz, der Boden ist der blanke Obsidian aus der Glutkrypta und spiegelt alles. Wer dran ist,
+geht, rennt, holt aus und schlägt zu und dreht sich dabei einmal um sich selbst. Auf der Tafel daneben stehen Leben, Tempo und
+Schaden, ab welcher Welle er kommt, wie viele man in Partien schon erlegt hat und wie man ihn übersteht.
+
+`←` `→` (oder `A` `D`, ein Klick auf die Pfeile) blättert, `↑` `↓` bewegt die Marke:
+
+- **`TÖTEN`** ist vorgewählt: Leertaste, `Enter`, `RT` oder ein Klick auf ihn selbst schießt, gehalten feuert man weiter. Er blutet,
+  verliert unterwegs Teile, fällt jedes Mal anders, und jeden dritten zerreißt es. Dann steht der nächste auf.
+- **`KÄMPFEN`** macht ihn lebendig. Man steht ihm im selben Raum mit dem Relikt gegenüber; ist er gefallen, kommt einer mehr. Sterben
+  kann man dort nicht. `Esc` und `ZUR TAFEL` führen zurück.
+- **`ZURÜCK`** (auch `Esc`, `Q`, `B`) führt auf die Startseite.
+
+Was hier fällt, zählt nirgends mit. Der Zähler `IM KAMPF ERLEGT` steigt nur in echten Partien (gemerkt je Art unter `erlegt.…`).
 
 ### Altersabfrage
 
@@ -1475,6 +1495,8 @@ Framework und `dist` als Ausgabeordner.
   Beute in `rules/loot.ts`, die Seelenschale in `rules/souls.ts`.
 - **Seiten des Titels** zeichnet `hud/titel.ts`, bedient werden sie in `app/menus/title.ts`; Platten, Zeiger und Lettern für jedes
   Menü kommen aus `hud/eisen.ts`.
+- **Ein neuer Gegner** gehört auch in den Raum der Brut: eine Zeile in `BROOD` (`game/data/brut.ts`), dazu seine Größe in `SIZES`
+  (`game/schau.ts`).
 - **Texte und Anzeigen** der Partie und die Kniffe auf der Startseite stehen in `hud/arena.ts`, die Waffe im Bild in `hud/relic.ts`.
 - **Was das Relikt kann**, steht in `weapons/relic.ts`; ein Kern oder ein Tier der Stufe IV bekommt eine eigene Klasse daneben.
 - **Klänge**: eine Datei je Sache in `klang/`; gespielt werden sie mit `sfx.play(klang)`, ohne `audio.ts` anzufassen.
@@ -1617,12 +1639,13 @@ src/
                    zurück in den Titel); Eingaben, Menüs, Bild und Klang bekommen die App übergeben
     controls.ts    Eingaben: der Mensch am Steuer, globale Tasten, was sie in den Menüs bedeuten
     play.ts        ein Bild lang spielen
-    menus/         die übrigen Zustände, je eine Datei: title.ts, paused.ts, choice.ts (Segenswahl),
+    menus/         die übrigen Zustände, je eine Datei: title.ts, brut.ts (Raum der Brut), paused.ts, choice.ts (Segenswahl),
                    settings.ts (Einstellungen), dead.ts – gezeichnet werden sie in hud.ts und hud/
     pforte.ts      das Tor vor allem anderen (ab 18); recht.ts: die Links zu Impressum und Datenschutz
     picture.ts     ein Bild zeichnen: Kamera, Welt, Helm, HUD (Werte dafür: ui.ts), Nachbearbeitung
     ambience.ts    der Klang der Arena: Wasser, Wind, Glut, Nebel
     settings.ts    Einstellungen: Regler und Schalter; vollbild.ts: Vollbild, sobald der Browser es erlaubt
+    strecke.ts     wie viele man von jeder Art erlegt hat (steht im Raum der Brut)
     progress.ts    Bestwerte und freigeschaltete Arenen; lore.ts: welche Ersthinweise schon kamen; arrival.ts: die Ankunft
     store.ts       was der Browser sich merkt (localStorage)
   bot.ts           der Autopilot (?bot, ?sim)
@@ -1630,7 +1653,7 @@ src/
                    sim.ts (?sim), zoo.ts (?zoo), art.ts (?debug=art)
   params.ts        die Schalter in der Adresse
   hud.ts           HUD und Menüs zeichnen
-  hud/             pforte.ts (das Tor: ab 18), titel.ts (der Titel: Startseite und Arenen), einstellungen.ts (ihre vier Seiten),
+  hud/             pforte.ts (das Tor: ab 18), titel.ts (der Titel: Startseite und Arenen), brut.ts (die Tafel im Raum der Brut), einstellungen.ts (ihre vier Seiten),
                    knoepfe.ts (Knöpfe auf den Schaltflächen, der gezeichnete Controller), eisen.ts (womit alle Menüs zeichnen: Eisenplatten, Glut, Lettern,
                    Schädel als Zeiger); arena.ts (Texte, Anzeigen, Radar);
                    dash.ts (der Schub: Leiste mit den Ladungen, Zähler am Fadenkreuz, Tempolinien);
@@ -1693,10 +1716,12 @@ src/
     arena-def.ts   wie eine Arena beschrieben wird (ArenaDef und ihre Teile)
     formen.ts      Blöcke, die keine Würfel sind (Felsbrocken, Knochenhaufen, Feuerschalen, Obelisken, Basalt), und die Hände des Titanen
     arenas/        die Karten: je Arena eine Datei, ARENAS in index.ts,
-                   Lichtfarben und Fackeln in common.ts
+                   Lichtfarben und Fackeln in common.ts; schau.ts: der Raum der Brut (steht nicht in ARENAS)
+    schau.ts       der Raum der Brut: Vorführung (Show) und Kampf (Trial)
     data/          Tabellen: Monster, Fürsten, Male, Rotten (enemies.ts),
                    Rausch-Stufen, Kerne (arms.ts), Segen und
-                   Mutatoren (perks.ts), Pakte (pacts.ts), Wellen (waves.ts), Hinweise zum Zusammenspiel der Brut (lessons.ts)
+                   Mutatoren (perks.ts), Pakte (pacts.ts), Wellen (waves.ts), Hinweise zum Zusammenspiel der Brut (lessons.ts),
+                   die Tafeln im Raum der Brut (brut.ts)
     entities.ts    Datenformen von Monstern, Geschossen, Pickups und Effekten
     difficulty.ts  Schwierigkeitsgrade: je Stufe eine Zeile Zahlen
     dash.ts        der Schub: Ladungen, wen er rammt und wie der fliegt, und seine Segen (Game hält ihn als game.dash)
@@ -2122,6 +2147,7 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
   `schwarm`, `schlachtbank`, `trommel`; ohne Namen irgendeine)
 - `&kern=saw` – nur noch dieser Kern (`arc`, `blast`, `plasma`, `saw`, `burn`, `lead`); mit `?bot` und `?zoo` ist er gleich
   geladen. `&wuchs=4` hält [das Relikt](#das-relikt) auf dieser Stufe (1 bis 4), auch ohne Bot
+- `?brut` – führt gleich in den Raum der Brut; `?brut=koloss`, `?brut=lord.ash` oder `?brut=7` schlägt diesen Gegner auf
 - `?zoo` – stellt alle Monster und jede Beute nebeneinander auf (`?zoo=neu`: Häscher, Schemen,
   Unke, Glöckner, der Marodeur mit seinen beiden Flaschenteufeln und der Langfinger; `?zoo=grauen`: Wiedergänger – einer
   davon als Haufen Gebein –, Alb (enttarnt), Basilisk, Klageweib und Schinder; `?zoo=wichte`: ein
