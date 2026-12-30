@@ -35,9 +35,9 @@ export const platten = (n: number): Quader[] => PLATTEN[n].map(([x, y, w, h]) =>
 export const GEPFLASTERT: Hieb = { rau: 0.42, platten: 6, kante: 1.8, hoch: 3, scharten: 2.4, ton: 0.55, wackel: 2.4, fuge: 1.8 };
 
 /** Aschepflaster: große Platten, abgetreten, Asche in den Senken; mit `glut` steht in manchen Fugen noch Feuer */
-function pflaster(n: number, glut: boolean): Pix {
+export function pflaster(n: number, glut: boolean, seed = 9600 + n * 7, base = glut ? 2.4 : 2.75): Pix {
   const m = new Meissel([CINDER, ramp('#241b1d', '#3a2e2f', '#574745', '#77645f', '#94807a')]);
-  m.quader(platten(n), 9600 + n * 7, GEPFLASTERT);
+  m.quader(platten(n), seed, GEPFLASTERT);
   const blank = rauschen(9641 + n, 7),
     asche = rauschen(9651, 5),
     korn = rauschen(9652, 26),
@@ -77,7 +77,7 @@ function pflaster(n: number, glut: boolean): Pix {
     if (nah) (m.stoff[i] = 2), (m.ton[i] = nah === 2 ? 0.4 : -0.3);
   });
   if (glut) m.rampen.push(ramp('#170807', '#2e0f0a', '#4c1a10', '#6e2b1a', '#914328'));
-  return m.bild({ base: glut ? 2.4 : 2.75 });
+  return m.bild({ base });
 }
 
 /** Vorhof und Brücke: hellere Platten der Könige; kind 0 und 1 der Hof, 2 die Brücke mit Spuren von Rädern und Ketten */

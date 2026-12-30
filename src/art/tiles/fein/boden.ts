@@ -5,10 +5,9 @@ import { Gebein } from '../../deko/gebein';
 import { Bildwerk, cloud, rot } from '../../deko/werkzeug';
 import { clamp } from '../../../core/util';
 import { POLISHED, T, WET } from '../ids';
-import { scorched } from '../hoelle';
-import { klEarth } from '../klamm';
 import { CHALK, OLD, choir, deadWater, earth, grave } from '../ossuar';
 import { ALT, BEIN } from './gebein';
+import { brandboden, graberde } from './klamm-boeden';
 import { ERDE, GLATT, STEIN } from './verfeinern';
 import { FEIN, davor, dunkler, grund, ort, vorn, type Fein } from './werk';
 
@@ -222,7 +221,7 @@ export const bodenFein: Fein = {
   [T.BH_CHOIR2]: stern,
   [T.BH_WATER2]: () => gesicht(1572, 38, 30, 24, 12),
   [T.BH_WATER3]: () => gesicht(1575, 28, 32, -18, -20),
-  [T.HELL_BONES]: () => fund(grund(scorched(927, 0), ERDE, 927), 927, { kopf: [[35, 40, 1.12, 20, 22], [53, 44, 1.06, -24, -14], [45, 57, 1, 10, -30]], bein: [[31, 21, -0.4, 8], [9, 46, 0.2, 5], [18, 54, 1.1, 6]] }, 0.35),
-  [T.HELL_BONES2]: () => fund(grund(scorched(929, 0.15), ERDE, 929), 929, { kopf: [[10, 21, 1.1, 26, -12], [48, 30, 1.12, -20, 18]], bein: [[22, 36, -0.5, 7], [26, 52, 0.2, 5]] }, 0.35),
-  [T.KL_EARTH_BONES]: () => fund(grund(klEarth(2233, 5), ERDE, 2233), 2233, { kopf: [[33, 33, 1.2, 16, -20]], bein: [[20, 15, 0.3, 6], [19, 21, -0.3, 6], [36, 47, 0.2, 5]] }, 0.5),
+  [T.HELL_BONES]: () => fund(brandboden(927, 0), 927, { kopf: [[35, 40, 1.12, 20, 22], [53, 44, 1.06, -24, -14], [45, 57, 1, 10, -30]], bein: [[31, 21, -0.4, 8], [9, 46, 0.2, 5], [18, 54, 1.1, 6]] }, 0.35),
+  [T.HELL_BONES2]: () => fund(brandboden(929, 0.15), 929, { kopf: [[10, 21, 1.1, 26, -12], [48, 30, 1.12, -20, 18]], bein: [[22, 36, -0.5, 7], [26, 52, 0.2, 5]] }, 0.35),
+  [T.KL_EARTH_BONES]: () => fund(graberde(2233, 5), 2233, { kopf: [[33, 33, 1.2, 16, -20]], bein: [[20, 15, 0.3, 6], [19, 21, -0.3, 6], [36, 47, 0.2, 5]] }, 0.5),
 };

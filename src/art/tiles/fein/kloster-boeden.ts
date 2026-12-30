@@ -12,7 +12,7 @@ import { bruch, Meissel, rauschen, zellen, type Hieb } from './meissel';
 import { FEIN, type Fein } from './werk';
 
 const PAVE = ramp('#0f1119', '#1c212d', '#2d3544', '#414c5d', '#596678', '#79879d');
-const SLATE = ramp('#10121a', '#1d222e', '#2e3645', '#424d5e', '#5a677a', '#7a889e');
+export const SLATE = ramp('#10121a', '#1d222e', '#2e3645', '#424d5e', '#5a677a', '#7a889e');
 const WASSER = ramp('#04050b', '#070a14', '#0c1120', '#131b30', '#1d2947');
 const TUERKIS = ramp('#051217', '#0a2830', '#0f3a45', '#16505d', '#206d7c');
 const LILAGRUND = ramp('#0d0719', '#1c1030', '#2a1748', '#3c2264', '#523086');
@@ -23,7 +23,7 @@ const STOFF = ramp('#22061c', '#3d0c30', '#5e1445', '#84205c', '#ad3a78');
 const NACHTBLAU = ramp('#04050f', '#070919', '#0b0e24', '#111637', '#1a204c');
 
 /** einmal zeichnen, mehrfach verwenden (Pfützen liegen auf dem Pflaster, Beete auf derselben Erde) */
-const einmal = <K,>(f: (k: K) => Pix): ((k: K) => Pix) => {
+export const einmal = <K,>(f: (k: K) => Pix): ((k: K) => Pix) => {
   const hab = new Map<K, Pix>();
   return (k) => {
     let p = hab.get(k);
@@ -39,13 +39,13 @@ const kopie = (p: Pix): Pix => {
 const mal = (p: Pix, i: number, r: number, g: number, b: number): Col => hex('#000000') | (clamp(Math.round(p.d[i] * r), 0, 255) << 16) | (clamp(Math.round(p.d[i + 1] * g), 0, 255) << 8) | clamp(Math.round(p.d[i + 2] * b), 0, 255);
 
 /** Ein Halm: dunkler Fuß, helle Spitze; er neigt sich nach a (-1..1) */
-function halm(o: Pix, x: number, y: number, h: number, a: number, k: number): void {
+export function halm(o: Pix, x: number, y: number, h: number, a: number, k: number, R: Col[] = TURF): void {
   for (let j = 0; j < h; j++) {
     const t = j / h,
       X = Math.round(x + a * t * t * h * 0.7),
       Y = Math.round(y - j);
     if (X < 0 || Y < 0 || X >= FEIN || Y >= FEIN) return;
-    o.set(X, Y, TURF[clamp(Math.floor(k + t * 2.6), 0, 4)]);
+    o.set(X, Y, R[clamp(Math.floor(k + t * 2.6), 0, 4)]);
   }
 }
 
@@ -60,7 +60,7 @@ interface Belag {
 }
 
 /** Plattenbelag: abgetreten, fleckig, gesprungen; in den Fugen Mörtel, Dreck und totes Gras */
-function belag(n: number, R: Col[], seed: number, o: Belag): Pix {
+export function belag(n: number, R: Col[], seed: number, o: Belag): Pix {
   const m = new Meissel([R]).quader(platten(n), seed, { ...GEPFLASTERT, rau: 0.5, ton: 0.6, ...o.hieb });
   const blank = rauschen(seed + 21, 5),
     nass = rauschen(seed + 22, 6, 5),
@@ -330,8 +330,8 @@ function laeufer(seite: number): Pix {
 // ---------------------------------------------------------------- Pflaster mit Rune
 
 /** Schieferplatten, darin eingelassen eine Raute aus Licht: eine gemeißelte Rinne, auf deren Grund es glimmt */
-function runenboden(): Pix {
-  const m = new Meissel([SLATE]).quader(Meissel.verband(32, 32), 8711, { ...GEPFLASTERT, rau: 0.5, ton: 0.5 });
+export function runenboden(R: Col[] = SLATE, seed = 8711, base = 2.15): Pix {
+  const m = new Meissel([R]).quader(Meissel.verband(32, 32), seed, { ...GEPFLASTERT, rau: 0.5, ton: 0.5 });
   const korn = rauschen(8712, 16);
   m.riss(8, 10, 0.9, 16, 8713);
   m.riss(56, 46, 2.4, 14, 8714);
@@ -349,7 +349,7 @@ function runenboden(): Pix {
     else if (d < 4.6) m.fest[i] = LILA[clamp(Math.floor(3.7 - d * 0.5), 1, 3)];
     else if (zunge && d > 14.6 && d < 18 && Math.min(X, Y) < 1.2) m.fest[i] = LILA[d > 16.4 ? 2 : 1];
   });
-  return m.bild({ base: 2.15 });
+  return m.bild({ base });
 }
 
 // ---------------------------------------------------------------- Decken
@@ -453,7 +453,7 @@ export const klosterBoeden: Fein = {
   [T.KH_RUG]: () => laeufer(0),
   [T.KH_RUG_L]: () => laeufer(-1),
   [T.KH_RUG_R]: () => laeufer(1),
-  [T.RUNEFLOOR]: runenboden,
+  [T.RUNEFLOOR]: () => runenboden(),
   [T.CEIL]: bohlendecke,
   [T.KH_VAULT]: sterngewoelbe,
 };
