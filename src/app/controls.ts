@@ -7,6 +7,7 @@ import type { Controls } from '../game/entities';
 import { diffHit, quitHit, selectorHit, settingsButtonHit } from '../hud';
 import { arenaHit } from '../hud/titel';
 import type { App } from './app';
+import { retryFullscreen, toggleFullscreen } from './vollbild';
 
 /** nichts */
 export const IDLE: Controls = { mx: 0, mz: 0, turn: 0, fire: false, alt: false, dash: false };
@@ -15,19 +16,21 @@ export const IDLE: Controls = { mx: 0, mz: 0, turn: 0, fire: false, alt: false, 
 export function listen(app: App): void {
   const { audio, input, r } = app;
   // Audio und Vollbild dürfen nur direkt aus einer Nutzergeste heraus starten
-  input.onGesture = () => audio.init();
+  input.onGesture = () => {
+    audio.init();
+    retryFullscreen(input.touch);
+  };
   // Klicks auf die Arena-Auswahl (oder auf eine gesperrte Arena) fangen die Maus nicht ein
   // ... ebenso der Knopf zu den Einstellungen und alles im Einstellungsmenü; im Titel fängt nur „Kampf“ die Maus ein
   input.keepCursor = (x, y) => {
+    if (app.gate) return true;
     if (app.mode === 'settings' || settingsButtonHit(r.W, r.H, x, y, app.mode) || quitHit(r.W, r.H, x, y, app.mode)) return true;
     if (app.mode === 'title') return !(app.page === 'arenen' && app.canStart && arenaHit(r.W, r.H, x, y, ARENAS.length).go);
     if (app.mode === 'dead') return !app.canStart || selectorHit(r.W, r.H, x, y, app.mode) !== 0 || diffHit(r.W, r.H, x, y, app.mode) !== 0;
     return false;
   };
   window.addEventListener('keydown', (e) => {
-    if (e.code !== 'KeyF' || e.repeat) return;
-    if (document.fullscreenElement) void document.exitFullscreen();
-    else void document.documentElement.requestFullscreen?.().catch(() => undefined);
+    if (e.code === 'KeyF' && !e.repeat) toggleFullscreen();
   });
 
   document.addEventListener('visibilitychange', () => {
@@ -64,8 +67,8 @@ export function humanControls(app: App, dt: number): Controls {
 
 /** Tasten, die in jedem Zustand gelten: Ton, Wölbung der Röhre, Visier, Empfindlichkeit der Maus */
 export function globalKeys(app: App): void {
-  const { audio, input, settings } = app;
-  if (input.pressed.has('KeyM')) audio.toggleMute();
+  const { input, settings } = app;
+  if (input.pressed.has('KeyM')) settings.change('sound', 1);
   if (input.pressed.has('KeyC')) settings.change('curve', 1);
   if (input.pressed.has('KeyV')) settings.change('visor', 1);
   for (const [codes, d] of [

@@ -11,6 +11,7 @@ import { DIFFICULTIES, DIFF_DEFAULT } from '../game/difficulty';
 import { Game } from '../game/game';
 import { Helm } from '../game/helm';
 import { PAUSE_RESUME, type Mode } from '../hud';
+import type { GateUi } from '../hud/pforte';
 import { type Page, START_PLAY } from '../hud/titel';
 import type { Input } from '../input';
 import { testArms, testOmen, testWin, testWon } from '../dev/switches';
@@ -18,7 +19,9 @@ import { params } from '../params';
 import { arrive } from './arrival';
 import { ChoiceMenu } from './menus/choice';
 import { SettingsMenu } from './menus/settings';
+import { gateFor } from './pforte';
 import { Progress } from './progress';
+import { LegalLinks } from './recht';
 import { Settings } from './settings';
 import { store } from './store';
 import { scenery } from '../art/deko';
@@ -63,8 +66,14 @@ export class App {
   clock = 0;
   /** > 0 nach dem Versuch, eine gesperrte Arena zu starten */
   denyT = 0;
+  /** Mit einem Schalter geöffnet, der nur beim Entwickeln gebraucht wird */
+  private readonly testing = this.staged || ['nohud', 'arena', 'debug'].some((k) => params.has(k));
+  /** Die Pforte vor allem anderen: Wer 18 ist, darf hinein (null: sie steht offen) */
+  gate: GateUi | null = gateFor(this.testing);
   /** So lange läuft der Vorspann schon (s; -1: er ist vorbei). Ohne ihn: wo niemand spielt, beim Entwickeln und mit ?vorspann=0 (?vorspann erzwingt ihn) */
-  intro = this.staged || (params.has('vorspann') ? params.get('vorspann') === '0' : ['nohud', 'arena', 'debug'].some((k) => params.has(k))) ? -1 : 0;
+  intro = this.staged || (params.has('vorspann') ? params.get('vorspann') === '0' : this.testing) ? -1 : 0;
+  /** Impressum und Datenschutz */
+  readonly legal = new LegalLinks();
   /** Seite des Titels, und wann sie aufging bzw. die Arena zuletzt wechselte (clock) */
   page: Page = 'start';
   pageAt = 0;

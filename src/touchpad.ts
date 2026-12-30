@@ -7,6 +7,7 @@
 // Stick und Zielfläche sind reine Anzeige (pointer-events: none): die Finger landen weiter auf dem
 // Canvas, wo Input sie auswertet – so funktionieren auch die Menüs mit denselben Berührungen. Nur
 // die Knöpfe fangen ihre Berührungen selbst ab.
+import { toggleFullscreen } from './app/vollbild';
 import type { Input } from './input';
 
 /** Was die Ebene je Bild vom Spiel wissen muss. */
@@ -208,7 +209,7 @@ export class TouchLayer {
         e.stopPropagation();
         b.classList.add('down');
         if (what) this.input.press(what);
-        else this.toggleFullscreen();
+        else toggleFullscreen({ turn: true });
       };
       const up = (): void => b.classList.remove('down');
       b.addEventListener('touchstart', down, { passive: false });
@@ -231,20 +232,5 @@ export class TouchLayer {
     document.body.appendChild(root);
     this.root = root;
     return root;
-  }
-
-  private toggleFullscreen(): void {
-    if (document.fullscreenElement) {
-      void document.exitFullscreen().catch(() => undefined);
-      return;
-    }
-    void document.documentElement
-      .requestFullscreen?.({ navigationUI: 'hide' })
-      .then(() => {
-        // im Vollbild lässt sich das Bild quer festhalten (wo der Browser das kann)
-        const o = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
-        return o?.lock?.('landscape');
-      })
-      .catch(() => undefined);
   }
 }

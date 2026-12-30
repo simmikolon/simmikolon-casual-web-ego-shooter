@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#07040f" />
-    <meta name="description" content="HELLSPAM – ein schneller Arena-Shooter im Browser. Überlebe, so lange du kannst." />
+    <meta name="description" content="HELLSPAM – ein schneller Arena-Shooter im Browser. Ab 18: viel Blut, drastische Gewalt, Horror." />
     <title>HELLSPAM</title>
     <link
       rel="icon"
@@ -49,6 +49,16 @@
           opacity: 0.85;
         }
       }
+      /* Impressum und Datenschutz: Das Spiel zeichnet die Worte, die Links liegen unsichtbar darüber (src/app/recht.ts) */
+      #recht a {
+        display: none;
+        position: fixed;
+        overflow: hidden;
+        color: transparent;
+        outline: none;
+        font-size: 1px;
+        -webkit-tap-highlight-color: transparent;
+      }
       #fail {
         display: none;
         position: fixed;
@@ -68,6 +78,10 @@
       document.getElementById('laden').src = document.querySelector('link[rel=icon]').href;
     </script>
     <canvas id="game" tabindex="0"></canvas>
+    <nav id="recht">
+      <a href="/impressum.html" target="_blank" rel="noopener">Impressum</a>
+      <a href="/datenschutz.html" target="_blank" rel="noopener">Datenschutz</a>
+    </nav>
     <div id="fail">Dieses Spiel braucht WebGL2.<br />Bitte einen aktuellen Browser verwenden.</div>
     <script type="module" src="/src/main.ts"></script>
   </body>

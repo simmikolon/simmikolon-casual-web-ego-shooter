@@ -3,7 +3,8 @@
 // Der Differenzlauf misst dabei den ganzen Ablauf der Hauptschleife (Zeile „title ~…“ am Ende jeder Messung).
 //
 // `ist(…)` schlägt fehl, wenn das Szenario nicht dort ist, wo es sein soll. Stellen im HUD: Abstand von der Bildmitte,
-// Zeile (0–240) – sie stehen so in hud/titel.ts (BAR_Y, NAME_Y, GRAVE_Y, TABLE_Y, GO_Y) und hud.ts (DEAD_Y, PAUSE_Y, PICK_Y, SET_Y …).
+// Zeile (0–240) – sie stehen so in hud/titel.ts (BAR_Y, NAME_Y, GRAVE_Y, TABLE_Y, GO_Y), hud/pforte.ts (ANSWER_Y), hud/einstellungen.ts
+// (TAB_Y, SET_Y) und hud.ts (DEAD_Y, PAUSE_Y, PICK_Y).
 import { gilt, LADEN, schrei, SCHUB } from './lib/trupp.mjs';
 
 const START = ['frames', 10, 10];
@@ -19,14 +20,15 @@ const tu = (js) => ['eval', `(g, h) => { ${js} return 0; }`];
 // ---- Stellen
 const TITEL = { start: [0, 144], einstellungen: [0, 182], daneben: [170, 174] };
 const ARENEN = { zurueck: [-134, 33], vor: [134, 33], grab: (i) => [(i - 2) * 27, 95], stufe: (i) => [0, 129 + 13 * i], heim: [-91, 206], kampf: [35, 206], daneben: [170, 150] };
-const PAUSE = { weiter: [0, 67], einstellungen: [0, 92], titel: [0, 110], daneben: [170, 67] };
+const PAUSE = { weiter: [0, 79], einstellungen: [0, 104], titel: [0, 122], daneben: [170, 79] };
 const TOD = { nochmal: [0, 163], arena: [80, 186], arenaZurueck: [0, 186], grad: [80, 202], leichter: [0, 202], titel: [0, 218] };
 const SEGEN = (i) => [0, 78 + 37 * i];
-const REITER = (i) => [-79 + 78 * i, 51];
+const PFORTE = { ja: [0, 158], nein: [0, 194], daneben: [170, 120] };
+const REITER = (i) => [[-92, -26, 38, 89][i], 53];
 /** Zeile i des Einstellungsmenüs (ab 1): links/rechts die Pfeile, dazwischen die Leiste, links außen der Name */
-const ZEILE = (i) => ({ links: [15, 68 + (i - 1) * 13], rechts: [107, 68 + (i - 1) * 13], leiste: (k) => [25 + 45 * k, 68 + (i - 1) * 13], name: [-80, 68 + (i - 1) * 13] });
-/** Zeilen je Seite, die Reiterleiste eingerechnet (Steuerung: Maus, Controller, Touch) */
-const SEITEN = [5, 9, 9];
+const ZEILE = (i) => ({ links: [15, 73 + (i - 1) * 14], rechts: [107, 73 + (i - 1) * 14], leiste: (k) => [25 + 45 * k, 73 + (i - 1) * 14], name: [-80, 73 + (i - 1) * 14] });
+/** Zeilen je Seite, die Reiterleiste eingerechnet (Spiel mit der Maus, mit dem Finger eine mehr; Controller, Bild, Shader) */
+const SEITEN = [5, 4, 10, 9];
 
 /** von der Startseite über die Arenen in die Partie: mit Tasten bzw. mit Klick oder Finger */
 const LOS = [t('Enter'), t('Enter')];
@@ -53,7 +55,41 @@ const beide = (name, rest, bau) =>
 /** alle Zeilen der Einstellungen mit Tasten: jede einmal vor und zurück, dann bestätigen */
 const zeilen = (n) => Array.from({ length: n - 2 }, () => [t('KeyS'), t('KeyD'), t('ArrowLeft'), t('KeyA'), t('ArrowRight'), t('Enter'), t('Space')]).flat();
 
+/** die Antwort liegt im Reiter, nicht im Speicher */
+const abgewiesen = (ja) => ist(`(sessionStorage.getItem('neongruft.pforte') !== null) === ${ja}`);
+
 export default [
+  // ---------------------------------------------------------------- Pforte (beim Testen steht sie offen; ?pforte schließt sie)
+  {
+    name: 'pforte: Tasten, ja',
+    url: '?pforte&vorspann',
+    watch,
+    steps: [
+      START, modus('title'), liest('DIESES SPIEL IST ERST AB 18 JAHREN.', 'ICH BIN 18', 'NOCH NICHT', 'IMPRESSUM', 'DATENSCHUTZ'), ist("!h.reads('SPIEL STARTEN')"), ...BILD,
+      // die ersten Augenblicke gilt noch keine Antwort, und keine Taste führt an ihr vorbei
+      t('Enter'), merkt('alter', null), ['frames', 20, 20],
+      t('KeyO'), t('KeyP'), t('KeyQ'), t('Escape'), modus('title'), liest('ICH BIN 18'), merkt('alter', null),
+      t('KeyS'), t('ArrowDown'), t('KeyW'), t('ArrowUp'), t('Enter'), merkt('alter', '18'), abgewiesen(false),
+      // sie geht auf, dahinter läuft der Vorspann
+      ['frames', 30, 10], ...BILD, ist("!h.reads('ICH BIN 18') && !h.reads('IMPRESSUM')"), ['frames', 60, 20], ist("!h.reads('SPIEL STARTEN')"), ['frames', 240, 40], liest('SPIEL STARTEN', 'IMPRESSUM'),
+    ],
+  },
+  {
+    name: 'pforte: Tasten, noch nicht',
+    url: '?pforte',
+    watch,
+    steps: [
+      START, ['frames', 20, 20], t('KeyS'), t('Space'), merkt('alter', null), abgewiesen(true), ['frames', 60, 20], liest('KEHR UM', 'IMPRESSUM'), ...BILD,
+      ...['Enter', 'Space', 'KeyW', 'KeyO', 'Escape', 'KeyQ'].map((k) => t(k)), ['frames', 60, 30], liest('KEHR UM'), ist("!h.reads('SPIEL STARTEN')"), merkt('alter', null),
+    ],
+  },
+  ...beide('pforte', { url: '?pforte' }, (auf, art) => [
+    START, ['frames', 20, 20],
+    auf(PFORTE.daneben), merkt('alter', null),
+    ...(art === 'klick' ? [['zeiger', ...PFORTE.nein], ...BILD, ['zeiger', ...PFORTE.ja], auf(PFORTE.ja), merkt('alter', '18'), ['frames', 100, 50], liest('SPIEL STARTEN')] : [auf(PFORTE.nein), merkt('alter', null), ['frames', 60, 30], auf(PFORTE.ja), auf(PFORTE.nein), liest('KEHR UM')]),
+    ist("h.did('fang') === 0"),
+  ]),
+
   // ---------------------------------------------------------------- Vorspann
   {
     name: 'vorspann: läuft durch',
@@ -167,7 +203,7 @@ export default [
 
   // ---------------------------------------------------------------- Einstellungen
   {
-    name: 'einstellungen: Tasten, alle Seiten und Geräte',
+    name: 'einstellungen: Tasten, alle Seiten',
     url: '?',
     watch,
     steps: [
@@ -175,10 +211,9 @@ export default [
       t('KeyO'),
       modus('settings'),
       ...BILD,
-      // Seite Steuerung, für Maus, Controller und Touch (die zweite Zeile wählt das Gerät: nach dem Hin und Her eines weiter)
-      ...[0, 1, 2].flatMap((d) => [...zeilen(d === 0 ? 5 : 6), t('KeyS'), t('KeyD'), ['frames', 1, 1], t('KeyS'), t('ArrowDown'), t('KeyD'), t('KeyW')]),
-      // ... die beiden übrigen Seiten; über den oberen Rand hinaus steht man auf „Zurück“
-      ...[1, 2].flatMap((s) => [t('KeyD'), ...BILD, ...zeilen(SEITEN[s]), t('KeyS'), t('KeyS')]),
+      // jede Seite; über den oberen Rand hinaus steht man auf „Zurück“
+      ...SEITEN.flatMap((n, s) => [...(s ? [t('KeyD'), ...BILD] : []), ...zeilen(n), t('KeyS'), t('KeyD'), t('KeyS')]),
+      ist("h.did('vollbild') === 3 && h.did('fenster') === 3"),
       t('KeyA', 4),
       t('KeyW'),
       t('Enter'),
@@ -188,39 +223,52 @@ export default [
       t('KeyO'), ...BILD, t('KeyP'), modus('title'), t('KeyO'), t('Escape'), modus('title'),
     ],
   },
-  ...beide('einstellungen', { url: '?' }, (auf, art) => [
-    START,
-    auf(TITEL.einstellungen),
-    modus('settings'),
-    ...BILD,
-    // Steuerung: Gerät wechseln, jeden Regler über Pfeile, Leiste und (wirkungslos) den Namen
-    ...[0, 1, 2].flatMap((k) => {
-      const d = art === 'tipp' ? (2 + k) % 3 : k;
-      const regler = d === 0 ? [2] : [2, 3];
-      return [
-        ...regler.flatMap((i) => [auf(ZEILE(i).rechts), auf(ZEILE(i).links), auf(ZEILE(i).links), auf(ZEILE(i).leiste(0.02)), auf(ZEILE(i).leiste(0.8)), auf(ZEILE(i).name)]),
-        auf(ZEILE(regler.length + 2).rechts), auf(ZEILE(regler.length + 2).name),
-        auf(ZEILE(1).links), auf(ZEILE(1).rechts), auf(ZEILE(1).name),
-        ['frames', 1, 1],
-      ];
-    }),
-    // Bild und Shader: Reiter, dann jede Zeile
-    ...[1, 2].flatMap((s) => [
-      auf(REITER(s)),
-      auf(REITER(s)),
+  ...beide('einstellungen', { url: '?' }, (auf, art) => {
+    /** Regler: Pfeile, Leiste und (wirkungslos) der Name */
+    const regler = (i) => [auf(ZEILE(i).rechts), auf(ZEILE(i).links), auf(ZEILE(i).links), auf(ZEILE(i).leiste(0.02)), auf(ZEILE(i).leiste(0.8)), auf(ZEILE(i).name)];
+    return [
+      START,
+      auf(TITEL.einstellungen),
+      modus('settings'),
       ...BILD,
-      ...[1, 2, 3, 4, 5, 6, 7].flatMap((i) => [auf(ZEILE(i).links), auf(ZEILE(i).name), auf(ZEILE(i).rechts), ...(s === 1 && i >= 2 && i <= 5 ? [auf(ZEILE(i).leiste(0)), ...(i === 5 ? [merkt('blut', '0')] : []), auf(ZEILE(i).leiste(1))] : [])]),
-    ]),
-    auf([170, 100]),
-    modus('settings'),
-    ...(art === 'klick' ? [['zeiger', ...ZEILE(2).name], ['zeiger', ...REITER(0)], ['zeiger', 170, 100], ...BILD, ['klick', 0, 20, 'right'], modus('title'), auf(TITEL.einstellungen)] : []),
-    auf(ZEILE(8).name),
-    modus('title'),
-    // kein Klick in den Menüs darf die Maus einfangen
-    ist("h.did('fang') === 0"),
-    ...los(auf),
-    ['frames', 20, 10],
-  ]),
+      // Spiel: Ton, Auto-Feuer und die Regler dessen, womit man gerade spielt
+      auf(ZEILE(1).rechts), merkt('ton', '0'), auf(ZEILE(1).name), merkt('ton', '1'),
+      auf(ZEILE(2).rechts), merkt('auto', '1'), auf(ZEILE(2).name), merkt('auto', '0'),
+      ...regler(3),
+      ...(art === 'tipp' ? regler(4) : []),
+      // Controller
+      auf(REITER(1)), auf(REITER(1)), ...BILD, ...regler(1), ...regler(2),
+      // Bild und Shader: Reiter, dann jede Zeile
+      ...[2, 3].flatMap((s) => [
+        auf(REITER(s)),
+        ...BILD,
+        ...Array.from({ length: SEITEN[s] - 2 }, (_, k) => k + 1).flatMap((i) => [auf(ZEILE(i).links), auf(ZEILE(i).name), auf(ZEILE(i).rechts), ...(s === 2 && i >= 3 && i <= 6 ? [auf(ZEILE(i).leiste(0)), ...(i === 6 ? [merkt('blut', '0')] : []), auf(ZEILE(i).leiste(1))] : [])]),
+      ]),
+      ist("h.did('vollbild') === 2 && h.did('fenster') === 1"),
+      auf([170, 100]),
+      modus('settings'),
+      ...(art === 'klick' ? [['zeiger', ...ZEILE(2).name], ['zeiger', ...REITER(0)], ['zeiger', 170, 100], ...BILD, ['klick', 0, 20, 'right'], modus('title'), auf(TITEL.einstellungen)] : []),
+      auf(ZEILE(8).name),
+      modus('title'),
+      // kein Klick in den Menüs darf die Maus einfangen
+      ist("h.did('fang') === 0"),
+      ...los(auf),
+      ['frames', 20, 10],
+    ];
+  }),
+  {
+    // der Browser erlaubt Vollbild erst, wenn der Finger sich hebt: Der Wunsch gilt noch für die nächste Geste – aber nicht ewig
+    name: 'einstellungen: Vollbild erst bei der nächsten Geste',
+    url: '?',
+    watch,
+    steps: [
+      START, t('KeyO'), t('KeyD', 2), t('KeyS'),
+      tu("window.nein = 1; const go = Element.prototype.requestFullscreen; Element.prototype.requestFullscreen = function () { window.gefragt = (window.gefragt ?? 0) + 1; return window.nein ? Promise.reject(new Error('ohne Geste')) : go.call(this); };"),
+      t('Enter'), ['frames', 3, 3], ist('window.gefragt === 1 && !document.fullscreenElement'),
+      tu('window.nein = 0;'), t('ShiftLeft'), ['frames', 2, 2], ist('window.gefragt === 2 && !!document.fullscreenElement'),
+      t('Enter'), ist('!document.fullscreenElement'), tu('window.nein = 1;'), t('Enter'), ['frames', 90, 45], t('ShiftLeft'), ist('window.gefragt === 3'),
+    ],
+  },
   {
     // was gespeichert ist, gilt beim Start: Regler (die alte Empfindlichkeit auch für Stick und Finger), Schalter, Stufe, Arena
     name: 'einstellungen: gespeicherte Werte',
@@ -236,7 +284,7 @@ export default [
     watch,
     store: { sens: 99, padDead: 'x', touchMove: 0, wahl: 77, diff: -4, res: 4, blur: -1 },
     // (der Regler der Maus steht nach dem Laden am Anschlag: dort klickt er nicht mehr)
-    steps: [START, ...ZU_DEN_ARENEN, liest('DER KLOSTERHOF'), t('KeyO'), ['frames', 2, 1], t('KeyS', 2), t('KeyD', 2), merkt('sens', '3'), t('KeyA'), merkt('sens', '2.9'), t('Escape'), t('Enter'), ['frames', 10, 5]],
+    steps: [START, ...ZU_DEN_ARENEN, liest('DER KLOSTERHOF'), t('KeyO'), ['frames', 2, 1], t('KeyS', 3), t('KeyD', 2), merkt('sens', '3'), t('KeyA'), merkt('sens', '2.9'), t('Escape'), t('Enter'), ['frames', 10, 5]],
   },
   // wer die Zeit geschafft hat, hat die Arena – auch ohne Merker, und eine nach der anderen; ?arena und ?stufe gehen vor
   ...[
@@ -342,7 +390,7 @@ export default [
       modus('paused'),
       ...BILD,
       ...(art === 'klick' ? [['zeiger', ...PAUSE.einstellungen], ['zeiger', ...PAUSE.titel], ['zeiger', ...PAUSE.daneben]] : []),
-      auf(PAUSE.einstellungen), modus('settings'), auf(REITER(1)), auf(ZEILE(1).name), auf(ZEILE(8).name), modus('paused'),
+      auf(PAUSE.einstellungen), modus('settings'), auf(REITER(3)), auf(ZEILE(1).name), auf(ZEILE(8).name), modus('paused'),
       auf(PAUSE.weiter), modus('playing'), ['frames', 5, 5],
       ...halt, auf(PAUSE.daneben), modus('playing'), ['frames', 5, 5],
       tu('g.score = 55; g.time = 7.9;'),
@@ -541,7 +589,7 @@ export default [
       ...[['title', []], ['playing', [...LOS, ['frames', 10, 10], ruhig]], ['paused', [t('KeyP')]], ['settings', [t('KeyO')]]].flatMap(([m, hin]) => [
         ...hin,
         modus(m),
-        t('KeyM'), t('KeyM'), t('KeyC'), merkt('curve', '1'), ['frames', 1, 1], t('KeyC'), merkt('curve', '0'),
+        t('KeyM'), merkt('ton', '0'), t('KeyM'), merkt('ton', '1'), t('KeyC'), merkt('curve', '1'), ['frames', 1, 1], t('KeyC'), merkt('curve', '0'),
         t('KeyV'), merkt('visier', '1'), ['frames', 40, 20], t('KeyV'), ['frames', 30, 15],
         t('Equal'), t('NumpadAdd'), t('BracketRight'), merkt('sens', '1.3'), t('Minus'), t('NumpadSubtract'), t('BracketLeft'), t('Slash', 2), t('Equal', 2), merkt('sens', '1'),
         t('KeyF'), t('KeyF'),
@@ -660,11 +708,16 @@ export default [
       tu("window.pad = { connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), vibrationActuator: { playEffect: (t, p) => (window.__spy.mark('rumms', t, p), Promise.resolve()) } }; navigator.getGamepads = () => [window.pad]; window.druck = (...b) => window.pad.buttons.forEach((x, i) => (x.pressed = b.includes(i)));"),
       START,
       // Steuerkreuz durch die Startseite, A zu den Arenen, B zurück und wieder hin; dort Stufe und Arena, Y öffnet die
-      // Einstellungen (gleich mit den Reglern des Controllers), B schließt sie
+      // Einstellungen, B schließt sie
       ...[[13], [], [12], [], [0], [], [1], [], [0], [], [13], [], [12], [], [15], [], [14], [], [3], []].map((b) => [tu(`druck(${b});`), ['frames', 1, 1]]).flat(),
       modus('settings'), ...BILD,
       ...[[13], [], [13], [], [15], [], [1], []].map((b) => [tu(`druck(${b});`), ['frames', 1, 1]]).flat(),
-      modus('title'), ...BILD,
+      modus('title'), merkt('auto', '1'), ...BILD,
+      // auf der Seite des Controllers probiert man ihn aus: Jeder Knopf glüht auf, zurück führt nur B
+      ...[[3], [], [15], []].map((b) => [tu(`druck(${b});`), ['frames', 1, 1]]).flat(), liest('ENTLADUNG', 'SCHUB', 'FEUERN', 'TOTZONE'),
+      ...[2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((b) => [tu(`druck(${b});`), ['frames', 1, 1], modus('settings'), tu('druck();'), ['frames', 1, 1]]).flat(),
+      tu('druck(0, 3, 6); pad.axes = [0, 0, 0.9, -0.4];'), ['frames', 2, 1], ...BILD, tu('druck(); pad.axes = [0, 0, 0, 0];'), ['frames', 1, 1],
+      tu('druck(1);'), ['frames', 1, 1], modus('title'), tu('druck();'), ['frames', 1, 1],
       tu('druck(0);'), ['frames', 1, 1], modus('playing'), tu('druck();'), ['frames', 20, 10], ruhig,
       tu('pad.axes = [0.6, -0.8, 0.5, 0];'), ['frames', 10, 5], tu('pad.axes = [0.05, 0.05, -1, 0]; druck(7);'), ['frames', 10, 5], tu('pad.axes = [0, 0, 0, 0]; druck();'), ['frames', 3, 3],
       // Rumpeln: Treffer und Entladung

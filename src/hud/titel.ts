@@ -7,6 +7,8 @@ import { GOLD } from '../game/data/enemies';
 import type { Renderer, RGB } from '../gfx/renderer';
 import type { Ui } from '../hud';
 import * as arena from './arena';
+import { badge } from './knoepfe';
+import { drawLegal } from './pforte';
 import { ASH, barb, BONE, DULL_INK, ease, ember, GLOW, grave, HOT, HOT_INK, plate, pointers, row, STEEL_INK, tally, ticks, word } from './eisen';
 import { COL_W, dim, inked, keyLine, mmss, tagline, WHITE, wrap } from './kit';
 import { drawWord } from './lettering';
@@ -29,7 +31,7 @@ const BAR_Y = 130,
   BAR_H = 28,
   BAR_GAP = 10;
 /** Kniffe: Oberkante der ersten Zeile, so viele Zeichen gehen in eine, so lange steht einer da (s) */
-const TIP_Y = 214,
+const TIP_Y = 206,
   TIP_CHARS = 50,
   TIP_TIME = 6;
 const barTop = (i: number): number => BAR_Y + i * (BAR_H + BAR_GAP);
@@ -66,6 +68,8 @@ function drawStart(r: Renderer, ui: Ui): void {
   if (t < 0.3) return;
   drawSpill(r);
   pointers(r, x0, barTop(ui.menuSel), COL_W, BAR_H, ui.clock);
+  if (ui.pad) badge(r, 'A', x0 + COL_W - 3, barTop(ui.menuSel) + BAR_H / 2);
+  drawLegal(r, ui.legal);
   // unten, ganz leise, abwechselnd ein Kniff des Spiels
   const tips = arena.tips(ui);
   const at = ui.clock / TIP_TIME;
@@ -96,7 +100,6 @@ const GO_Y = TABLE_Y + TABLE_H + 5,
   GO_H = 27,
   BACK_W = 66,
   GO_GAP = 5;
-const HINT_Y = GO_Y + GO_H + 5;
 
 /** Was auf der Arenen-Seite getroffen ist: ein Pfeil (-1/1), eine Arena bzw. eine Stufe (ihre Nummer, sonst -1), los, zurück */
 export interface ArenaSpot {
@@ -181,15 +184,14 @@ function drawArenas(r: Renderer, ui: Ui): void {
   // zurück, und der Knopf, der ohnehin gilt: er glüht immer
   const by = GO_Y + drop;
   plate(r, x0, by, BACK_W, GO_H, ui.spot.back ? ember(clock) : 0);
-  hud.text('ZURÜCK', x0 + BACK_W / 2, by + 10, 1, ui.spot.back ? HOT : BONE, 0.5, ui.spot.back ? 0.3 : 0);
+  hud.text('ZURÜCK', x0 + BACK_W / 2 - (ui.pad ? 7 : 0), by + 10, 1, ui.spot.back ? HOT : BONE, 0.5, ui.spot.back ? 0.3 : 0);
   const gx = x0 + BACK_W + GO_GAP,
     gw = TABLE_W - BACK_W - GO_GAP;
   row(r, gx, by, gw, GO_H, ui.selOpen, clock);
   word(hud, ui.selOpen ? 'KAMPF' : 'GESPERRT', gx + gw / 2, by + 3, ui.selOpen ? HOT_INK : warn ? STEEL_INK : DULL_INK, ui.selOpen ? 0.35 : 0);
-  if (drop) return;
-  if (ui.touch) hud.text('ANTIPPEN ZUM AUSWÄHLEN', cx, HINT_Y, 1, ASH, 0.5);
-  else if (ui.pad) keyLine(r, [['STEUERKREUZ', 'WÄHLEN'], ['A', 'KAMPF'], ['B', 'ZURÜCK']], cx, HINT_Y, BONE, ASH);
-  else keyLine(r, [['A/D', 'ARENA'], ['W/S', 'STUFE'], ['ENTER', 'KAMPF'], ['ESC', 'ZURÜCK']], cx, HINT_Y, BONE, ASH);
+  if (!ui.pad) return;
+  badge(r, 'B', x0 + BACK_W - 4, by + GO_H / 2);
+  if (ui.selOpen) badge(r, 'A', gx + gw - 4, by + GO_H / 2);
 }
 
 export function drawTitle(r: Renderer, ui: Ui): void {

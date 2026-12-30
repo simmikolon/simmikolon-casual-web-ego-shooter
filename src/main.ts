@@ -13,6 +13,7 @@ import { goreSprites } from './art/gore';
 import { portalSprites } from './art/portal';
 import { buildFont } from './art/font';
 import { lettering } from './art/lettering';
+import { keySprites } from './art/knoepfe';
 import { menuSprites } from './art/menue';
 // (game.ts muss hier stehen, vor allem aus app/, dev/ und hud.ts: es legt fest, in welcher Folge die
 // Dateien geladen werden, und manche würfelt dabei schon – daran hängen die Partien des Rauchtests)
@@ -22,6 +23,7 @@ import { Audio } from './audio';
 import { ambience } from './app/ambience';
 import { App } from './app/app';
 import { globalKeys, listen, readIntent } from './app/controls';
+import { gateScreen } from './app/pforte';
 import { LoreLog } from './app/lore';
 import { JUICES } from './game/gore/juice';
 import { deadScreen } from './app/menus/dead';
@@ -70,7 +72,7 @@ function boot(): void {
   // (was nach und nach dazukam – die Schlacke des Rippenmauls, die Kulisse des Klosterhofs –, kommt je in
   // einem eigenen Satz hinter alles andere: so behalten die bisherigen Bilder ihren Platz in der Textur. Was beim Treffer
   // fliegt, füllt nur Lücken)
-  const atlas = buildAtlas([{ ...buildSprites(), ...buildFont() }, slagSprites(), klosterSprites(), beinhausSprites(), portalSprites()], [{ ...goreSprites(), ...lettering() }, menuSprites(ARENAS.length)]);
+  const atlas = buildAtlas([{ ...buildSprites(), ...buildFont() }, slagSprites(), klosterSprites(), beinhausSprites(), portalSprites()], [{ ...goreSprites(), ...lettering() }, menuSprites(ARENAS.length), keySprites()]);
   if (params.get('debug') === 'art') {
     showArt(canvas, tiles, atlas, allScenery());
     loaded();
@@ -127,33 +129,37 @@ function boot(): void {
     globalKeys(app);
     const want = readIntent(app);
 
-    // ---- Zustände
-    switch (app.mode) {
-      case 'title':
-        titleMenu(app, dt, want);
-        break;
+    // ---- Zustände (vor der Pforte steht noch alles still)
+    if (app.gate) gateScreen(app, dt);
+    else {
+      switch (app.mode) {
+        case 'title':
+          titleMenu(app, dt, want);
+          break;
 
-      case 'playing':
-        play(app, dt, want);
-        break;
+        case 'playing':
+          play(app, dt, want);
+          break;
 
-      case 'paused':
-        pauseMenu(app, want);
-        break;
+        case 'paused':
+          pauseMenu(app, want);
+          break;
 
-      case 'choice':
-        app.choiceMenu.update(dt, want);
-        break;
+        case 'choice':
+          app.choiceMenu.update(dt, want);
+          break;
 
-      case 'settings':
-        app.settingsMenu.update();
-        break;
+        case 'settings':
+          app.settingsMenu.update();
+          break;
 
-      case 'dead':
-        deadScreen(app, dt, want);
-        break;
+        case 'dead':
+          deadScreen(app, dt, want);
+          break;
+      }
     }
 
+    app.legal.update(app);
     picture.draw(dt);
     loaded();
     ambience(app);

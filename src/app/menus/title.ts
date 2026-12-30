@@ -2,7 +2,8 @@
 // wählen und hinein in den Kampf. Gezeichnet wird er in hud/titel.ts.
 import { ARENAS } from '../../game/arenas';
 import { arenaHit, START_ITEMS, START_PLAY, startHit } from '../../hud/titel';
-import { INTRO_TIME } from '../../hud/logo';
+import { CUES, INTRO_TIME } from '../../hud/logo';
+import * as sound from '../../klang/vorspann';
 import type { App } from '../app';
 import type { Intent } from '../controls';
 
@@ -15,8 +16,10 @@ export function titleMenu(app: App, dt: number, want: Intent): void {
 
 /** Der Vorspann; jede Taste, jeder Klick überspringt ihn (und bewirkt sonst nichts) */
 function prologue(app: App, dt: number): void {
-  const { input } = app;
+  const { audio, input } = app;
+  const was = app.intro;
   app.intro += dt;
+  for (const c of CUES) if (was < c.at && app.intro >= c.at) audio.play(sound[c.what], c.i);
   if (app.intro < INTRO_TIME && !input.pressed.size && !input.clicked && !input.altPressed && !input.dashPressed) return;
   app.intro = -1;
   app.open('start');

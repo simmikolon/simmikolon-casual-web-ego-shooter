@@ -131,8 +131,8 @@ const EYES = 0.35,
   BEAT = 0.13,
   FLY = 0.1;
 /** Der letzte Schlag; dann rückt es hinauf */
-const CRASH = WORD + BEAT * (LETTER_COUNT - 1) + FLY,
-  RISE = CRASH + 0.5,
+export const CRASH = WORD + BEAT * (LETTER_COUNT - 1) + FLY;
+const RISE = CRASH + 0.5,
   RISE_TIME = 0.45;
 /** So lange dauert der ganze Vorspann */
 export const INTRO_TIME = RISE + RISE_TIME * 0.7;
@@ -140,6 +140,14 @@ export const INTRO_TIME = RISE + RISE_TIME * 0.7;
 const COOL = 0.75;
 /** Der Blitz beim letzten Schlag: so hell ist das ganze Bild (für die Nachbearbeitung) */
 export const introFlash = (t: number): number => (t < CRASH ? 0 : 0.85 * clamp(1 - (t - CRASH) / 0.4, 0, 1) ** 2);
+
+/** Was zu hören ist, und wann (klang/vorspann.ts); bei den Schlägen: die wievielte Letter */
+export const CUES: readonly { at: number; what: 'eyes' | 'skull' | 'blow' | 'crash'; i: number }[] = [
+  { at: EYES, what: 'eyes', i: 0 },
+  { at: SKULL, what: 'skull', i: 0 },
+  ...Array.from({ length: LETTER_COUNT - 1 }, (_, i) => ({ at: WORD + BEAT * i + FLY, what: 'blow' as const, i })),
+  { at: CRASH, what: 'crash', i: LETTER_COUNT - 1 },
+];
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 /** Immer dieselbe Zahl (0..1) für dieselbe Stelle */

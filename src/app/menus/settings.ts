@@ -1,6 +1,6 @@
-// Einstellungsmenü: Seite, Steuerungsart und markierte Zeile, das Öffnen und Schließen und was Tasten, Klicks und
-// Berührungen darin bewirken. Die Werte selbst liegen in ../settings.ts, gezeichnet wird es in hud.ts.
-import { DEV_MOUSE, DEV_PAD, DEV_TOUCH, PAGES, PAGE_CONTROLS, SLIDERS, settingRows, settingsHit, type SetRow, type SliderId } from '../../hud';
+// Einstellungsmenü: Seite und markierte Zeile, das Öffnen und Schließen und was Tasten, Klicks und Berührungen darin
+// bewirken. Die Werte selbst liegen in ../settings.ts, gezeichnet wird es in hud/einstellungen.ts.
+import { DEV_MOUSE, DEV_PAD, DEV_TOUCH, PAGES, PAGE_GAME, PAGE_PAD, SLIDERS, settingRows, settingsHit, type SetRow, type SliderId } from '../../hud/einstellungen';
 import type { App } from '../app';
 
 export class SettingsMenu {
@@ -8,10 +8,10 @@ export class SettingsMenu {
   sel = 0;
   /** Zustand, aus dem das Menü geöffnet wurde */
   from: 'title' | 'paused' = 'title';
-  /** Steuerungsart, deren Regler das Einstellungsmenü zeigt – beim Öffnen die, mit der man gerade spielt */
+  /** Womit es geöffnet wurde: Deren Regler zeigt die Seite „Spiel“ */
   dev = DEV_MOUSE;
-  /** Seite des Einstellungsmenüs (Steuerung, Bild, Shader) – bleibt beim nächsten Öffnen dieselbe */
-  page = PAGE_CONTROLS;
+  /** Seite des Einstellungsmenüs (Spiel, Controller, Bild, Shader) – bleibt beim nächsten Öffnen dieselbe */
+  page = PAGE_GAME;
 
   constructor(private readonly app: App) {}
 
@@ -40,9 +40,6 @@ export class SettingsMenu {
     if (row === 'page') {
       this.page = (this.page + dir + PAGES.length) % PAGES.length;
       this.app.audio.click();
-    } else if (row === 'dev') {
-      this.dev = (this.dev + dir + 3) % 3;
-      this.app.audio.click();
     } else this.app.settings.change(row, dir);
   }
 
@@ -50,7 +47,7 @@ export class SettingsMenu {
   update(): void {
     const { app } = this;
     const { audio, input, r } = app;
-    // die Zeilen hängen von der Seite und der gewählten Steuerungsart ab; die erste ist die Reiterleiste
+    // die Zeilen hängen von der Seite ab und davon, womit man spielt; die erste ist die Reiterleiste
     const rows = settingRows(this.page, this.dev);
     const last = rows.length - 1;
     this.sel = Math.min(this.sel, last);
@@ -71,7 +68,9 @@ export class SettingsMenu {
     if (input.pressed.has('ArrowLeft') || input.pressed.has('KeyA')) dir = -1;
     if (input.pressed.has('ArrowRight') || input.pressed.has('KeyD')) dir = 1;
     if (dir && this.sel < last) this.change(rows[this.sel], dir);
-    const back = input.pressed.has('Escape') || input.pressed.has('KeyO') || input.pressed.has('KeyP') || input.altPressed;
+    // (auf der Seite des Controllers probiert man seine Knöpfe aus: Dort führt nur B zurück, und A blättert nicht weiter)
+    const trying = input.pad && this.page === PAGE_PAD;
+    const back = trying ? input.padBack : input.pressed.has('Escape') || input.pressed.has('KeyO') || input.pressed.has('KeyP') || input.altPressed;
     const confirm = (row: SetRow): void => {
       if (row === 'back') this.close();
       else if (!(row in SLIDERS)) this.change(row, 1);
@@ -94,6 +93,6 @@ export class SettingsMenu {
         else confirm(row);
       }
     } else if (back) this.close();
-    else if (input.pressed.has('Enter') || input.pressed.has('Space')) confirm(rows[this.sel]);
+    else if ((input.pressed.has('Enter') || input.pressed.has('Space')) && !(trying && this.sel === 0)) confirm(rows[this.sel]);
   }
 }
