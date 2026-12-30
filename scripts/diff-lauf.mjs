@@ -268,11 +268,11 @@ const HELPERS = async (watch) => {
   let count = {};
   let sprites = new Map();
   let texts = [];
-  // auch die gemeißelten Worte (src/art/lettering.ts) sind zu lesen: Letter an Letter, von links nach rechts
+  // auch die gemeißelten Worte (src/art/lettering.ts; L_ die großen, LK_ die kleinen) sind zu lesen: Letter an Letter, von links nach rechts
   let glyphs = null;
   let line = null;
   const spell = (rects, [what, x, y]) => {
-    glyphs ??= new Map(Object.entries(rects).filter(([n]) => n.startsWith('L_')).flatMap(([n, r]) => [[n, [n.slice(2), r]], [r, [n.slice(2), r]]]));
+    glyphs ??= new Map(Object.entries(rects).filter(([n]) => /^LK?_/.test(n)).flatMap(([n, r]) => [n, r].map((k) => [k, [n.slice(n.indexOf('_') + 1), r]])));
     const hit = glyphs.get(what);
     if (!hit) return;
     const gap = line ? x - line.end : NaN;

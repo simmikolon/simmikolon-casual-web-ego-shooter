@@ -34,8 +34,8 @@ function menu(app: App, t: number): void {
   let act = -1;
   let dir = key('ArrowLeft', 'KeyA') ? -1 : key('ArrowRight', 'KeyD') ? 1 : 0;
   if (input.clicked) {
-    // (ein Klick ohne Stelle: die Maus ist noch gefangen)
-    const hit = input.clickFree ? deadHit(r.W, r.H, input.clickX, input.clickY) : { row: DEAD_GO, dir: 1 };
+    // (ein Klick ohne Stelle – die Maus ist noch gefangen – gilt wie Enter)
+    const hit = input.clickFree ? deadHit(r.W, r.H, input.clickX, input.clickY) : { row: app.deadSel, dir: 1 };
     act = app.deadSel = Math.max(DEAD_GO, hit.row);
     dir = hit.dir;
   } else if (key('Enter', 'Space')) {

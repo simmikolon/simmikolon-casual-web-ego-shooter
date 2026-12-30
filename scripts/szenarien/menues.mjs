@@ -522,6 +522,18 @@ export default [
       stirb(5000, 5), ['frames', 75, 25], merkt('abest@pilger', '5000'), merkt('atime@pilger', null), t('KeyQ'), modus('title'), ...ZU_DEN_ARENEN, liest('5000'), ['frames', 5, 5],
     ],
   },
+  {
+    // wer nach dem Tod noch mit gefangener Maus klickt, hat keinen Zeiger: Es gilt die markierte Zeile
+    name: 'tod: Klick mit gefangener Maus',
+    url: '?',
+    watch,
+    fang: true,
+    steps: [
+      START, ...los((p) => ['klick', ...p]), ['frames', 20, 10], stirb(9, 9), ['frames', 75, 25], ist('!!document.pointerLockElement'),
+      t('KeyS'), ['klick', ...TOD.nochmal], modus('dead'), liest('GESPERRT'), t('KeyA'), t('KeyW'), ['klick', ...TOD.titel], modus('playing'), ['frames', 20, 10],
+      stirb(9, 9), ['frames', 75, 25], ist('!!document.pointerLockElement'), t('KeyW'), ['klick', ...TOD.nochmal], modus('title'), ...BILD,
+    ],
+  },
   ...beide('tod', { url: '?' }, (auf, art) => [
     START,
     ...los(auf),
