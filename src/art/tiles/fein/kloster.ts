@@ -4,9 +4,10 @@ import { Gebein } from '../../deko/gebein';
 import { gown } from '../../deko/kloster';
 import { flamme, kerze, type Docht } from '../../deko/licht';
 import { Bildwerk, cloud, folds, rot, stone, zig, type Skin, type V3 } from '../../deko/werkzeug';
-import { DARK, MOSS, STONE, bricks, inArch } from '../common';
+import { DARK, MOSS, STONE, inArch } from '../common';
 import { T } from '../ids';
-import { FEIN, bogen, davor, grund, ohneSchlund, ort, schein, tafelbild, vorn, type Fein } from './werk';
+import { bruchgrund } from './kloster-mauern';
+import { FEIN, bogen, davor, ohneSchlund, ort, schein, tafelbild, vorn, type Fein } from './werk';
 
 const VOID: Col = hex('#0a0810');
 const DUNKEL: Col[] = [VOID, VOID];
@@ -18,7 +19,7 @@ const FLAMME = ['#c9601a', '#ff9a34', '#ffc860', '#fff0b8'].map((c) => emi(c));
 
 /** Nische im Bruchstein: ein Totenschädel, davor zwei brennende Kerzen */
 function nische(): Pix {
-  const o = grund(bricks(961, STONE, 16, 8, 0.1, 1));
+  const o = bruchgrund(8505);
   bogen(o, 32, 18, 28, 52, [STONE[5], STONE[4], STONE[2], STONE[0]], (x, y) => {
     // roh behauene Rückwand, unten steht der Schein der Kerzen darin
     const n = cloud(x / 4, y / 3, 0, 961) + (y - 24) / 60;

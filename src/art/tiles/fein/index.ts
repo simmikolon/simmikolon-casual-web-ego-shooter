@@ -11,6 +11,7 @@ import { hoelleFein } from './hoelle';
 import { hoelleOrteFein } from './hoelle-orte';
 import { klammFein } from './klamm';
 import { klosterFein } from './kloster';
+import { klosterMauern } from './kloster-mauern';
 import { kryptaFein } from './krypta';
 import { kryptaBoeden } from './krypta-boeden';
 import { kryptaMauern } from './krypta-mauern';
@@ -24,7 +25,7 @@ import { verfeinern } from './verfeinern';
 import { fern, type Fein } from './werk';
 import { TILE } from '../ids';
 
-const FEINE: Fein = { ...gebeinFein, ...beinhausFein, ...hoelleFein, ...hoelleOrteFein, ...klammFein, ...klosterFein, ...kryptaFein, ...kryptaMauern, ...kryptaBoeden, ...kryptaPfeiler, ...maskeFein, ...orgelFein, ...bodenFein, ...chorFein, ...siedereiFein, ...flussFein };
+const FEINE: Fein = { ...gebeinFein, ...beinhausFein, ...hoelleFein, ...hoelleOrteFein, ...klammFein, ...klosterFein, ...klosterMauern, ...kryptaFein, ...kryptaMauern, ...kryptaBoeden, ...kryptaPfeiler, ...maskeFein, ...orgelFein, ...bodenFein, ...chorFein, ...siedereiFein, ...flussFein };
 
 const drawn = new Map<number, Pix>();
 
