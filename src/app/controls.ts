@@ -1,9 +1,11 @@
 // Eingaben: was das Fenster meldet (listen), was der Spieler im Spiel tut (humanControls), die Tasten, die überall
 // gelten (globalKeys), und was Tasten, Klicks und Berührungen in den Menüs bedeuten (readIntent).
 import { clamp } from '../core/util';
+import { ARENAS } from '../game/arenas';
 import { DIFFICULTIES } from '../game/difficulty';
 import type { Controls } from '../game/entities';
-import { MENU_DIFF, MENU_START, diffHit, menuHit, quitHit, selectorHit, settingsButtonHit } from '../hud';
+import { diffHit, quitHit, selectorHit, settingsButtonHit } from '../hud';
+import { arenaHit } from '../hud/titel';
 import type { App } from './app';
 
 /** nichts */
@@ -15,10 +17,10 @@ export function listen(app: App): void {
   // Audio und Vollbild dürfen nur direkt aus einer Nutzergeste heraus starten
   input.onGesture = () => audio.init();
   // Klicks auf die Arena-Auswahl (oder auf eine gesperrte Arena) fangen die Maus nicht ein
-  // ... ebenso der Knopf zu den Einstellungen und alles im Einstellungsmenü; im Titel fängt nur „Spiel starten“ die Maus ein
+  // ... ebenso der Knopf zu den Einstellungen und alles im Einstellungsmenü; im Titel fängt nur „Kampf“ die Maus ein
   input.keepCursor = (x, y) => {
     if (app.mode === 'settings' || settingsButtonHit(r.W, r.H, x, y, app.mode) || quitHit(r.W, r.H, x, y, app.mode)) return true;
-    if (app.mode === 'title') return !(app.canStart && menuHit(r.W, r.H, x, y) === MENU_START);
+    if (app.mode === 'title') return !(app.page === 'arenen' && app.canStart && arenaHit(r.W, r.H, x, y, ARENAS.length).go);
     if (app.mode === 'dead') return !app.canStart || selectorHit(r.W, r.H, x, y, app.mode) !== 0 || diffHit(r.W, r.H, x, y, app.mode) !== 0;
     return false;
   };
@@ -95,22 +97,28 @@ export function readIntent(app: App): Intent {
       (input.clicked && input.clickFree && settingsButtonHit(r.W, r.H, input.clickX, input.clickY, app.mode)));
 
   const go = input.clicked || input.pressed.has('Enter') || input.pressed.has('Space');
-  // Arena-Auswahl: Tasten oder Klick/Tap auf die Pfeile neben dem Namen.
-  // Schwierigkeitsgrad: im Titel dieselben Tasten, solange seine Menüzeile markiert ist; nach dem
-  // Tod hoch/runter; überall ein Klick/Tap auf seine Pfeile oder gleich die Ziffer der Stufe.
+  // Arena: links/rechts, oder Klick/Tap auf die Pfeile neben dem Namen – im Titel auch gleich auf ihren Grabstein.
+  // Schwierigkeitsgrad: hoch/runter, Klick/Tap auf seine Zeile (nach dem Tod auf die Pfeile darin) oder die Ziffer der Stufe.
+  // Im Titel steht die leichteste Stufe oben; nach dem Tod heißt hinauf: härter.
   let pick = 0,
     dpick = 0;
-  if (app.mode === 'title' || app.mode === 'dead') {
-    const side = input.pressed.has('ArrowLeft') || input.pressed.has('KeyA') ? -1 : input.pressed.has('ArrowRight') || input.pressed.has('KeyD') ? 1 : 0;
-    if (app.mode === 'title' && app.menuSel === MENU_DIFF) dpick = side;
-    else pick = side;
-    if (!pick && !dpick && input.clicked && input.clickFree) {
-      pick = selectorHit(r.W, r.H, input.clickX, input.clickY, app.mode);
-      if (!pick) dpick = diffHit(r.W, r.H, input.clickX, input.clickY, app.mode);
+  const list = app.mode === 'title' && app.page === 'arenen';
+  if (list || app.mode === 'dead') {
+    pick = input.pressed.has('ArrowLeft') || input.pressed.has('KeyA') ? -1 : input.pressed.has('ArrowRight') || input.pressed.has('KeyD') ? 1 : 0;
+    if (!pick && input.clicked && input.clickFree) {
+      if (list) {
+        const spot = arenaHit(r.W, r.H, input.clickX, input.clickY, ARENAS.length);
+        pick = spot.arena >= 0 ? spot.arena - app.sel : spot.pick;
+        if (spot.diff >= 0) dpick = spot.diff - app.dsel;
+      } else {
+        pick = selectorHit(r.W, r.H, input.clickX, input.clickY, app.mode);
+        if (!pick) dpick = diffHit(r.W, r.H, input.clickX, input.clickY, app.mode);
+      }
     }
-    if (app.mode === 'dead' && !pick && !dpick) {
-      if (input.pressed.has('ArrowUp') || input.pressed.has('KeyW')) dpick = 1;
-      else if (input.pressed.has('ArrowDown') || input.pressed.has('KeyS')) dpick = -1;
+    if (!pick && !dpick) {
+      const up = list ? -1 : 1;
+      if (input.pressed.has('ArrowUp') || input.pressed.has('KeyW')) dpick = up;
+      else if (input.pressed.has('ArrowDown') || input.pressed.has('KeyS')) dpick = -up;
     }
     if (!pick && !dpick) {
       for (let d = 0; d < DIFFICULTIES.length; d++) if (input.pressed.has('Digit' + (d + 1)) || input.pressed.has('Numpad' + (d + 1))) dpick = d - app.dsel;

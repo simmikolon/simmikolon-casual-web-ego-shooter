@@ -20,17 +20,17 @@ export const LOGO = { w: Math.round(W * K), h: Math.round(H * K), foot: Math.rou
 /** Der Schädel: Nasenwurzel und Größe */
 const SKULL = { x: CX, y: 23, size: 42 };
 
-const INK: Col = 0x07030a;
-const STEEL = ramp('#0b0812', '#1a1626', '#302c44', '#4c4b68', '#727793', '#9ca8bb', '#ccd8df', '#f6fcff');
-const FIRE = ramp('#1a0508', '#3d0b0a', '#74180a', '#b5350a', '#ea6a12', '#ffa62e', '#ffdc70', '#fff8d8');
+export const INK: Col = 0x07030a;
+export const STEEL = ramp('#0b0812', '#1a1626', '#302c44', '#4c4b68', '#727793', '#9ca8bb', '#ccd8df', '#f6fcff');
+export const FIRE = ramp('#1a0508', '#3d0b0a', '#74180a', '#b5350a', '#ea6a12', '#ffa62e', '#ffdc70', '#fff8d8');
 const SIDE = ramp('#070308', '#15070d', '#2c0c10', '#4e1510', '#8f2f0e');
-const BONE = ramp('#120b10', '#30231f', '#574436', '#867052', '#b8a27c', '#e2d3ae', '#fffbe8');
+export const BONE = ramp('#120b10', '#30231f', '#574436', '#867052', '#b8a27c', '#e2d3ae', '#fffbe8');
 const HORN = ramp('#0a070b', '#1d1517', '#382a26', '#5b473a', '#8a7055', '#c0a67e', '#f0dfb8');
 
 /** Raster 4 × 4: an den Übergängen zweier Töne wechseln sich die Punkte ab */
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const grid = (x: number, y: number): number => (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16 - 0.5;
-const tone = (R: Col[], v: number, x: number, y: number, dither = 0.7): Col => R[clamp(Math.round(v * (R.length - 1) + grid(x, y) * dither), 0, R.length - 1)];
+export const tone = (R: Col[], v: number, x: number, y: number, dither = 0.7): Col => R[clamp(Math.round(v * (R.length - 1) + grid(x, y) * dither), 0, R.length - 1)];
 
 // ---------------------------------------------------------------- Lettern
 
@@ -173,7 +173,7 @@ function probe(o: Placed, x: number, y: number, out: { d: number; nx: number; ny
 }
 
 /** Rauschen aus zufälligen Stützstellen, dazwischen weich */
-function cloud(seed: number): (x: number, y: number) => number {
+export function cloud(seed: number): (x: number, y: number) => number {
   const rng = mulberry32(seed);
   const N = 64;
   const v = Float32Array.from({ length: N * N }, () => rng());
@@ -229,14 +229,14 @@ export const AIR = 0,
   FLANK = 2,
   SKIN = 3;
 
-/** Die Lettern: erst die Tiefe, dann das Gesicht. In surf steht danach, wo sie sind */
-function drawWord(p: Pix, surf: Uint8Array): void {
+/** Die Lettern: erst die Tiefe, dann das Gesicht. In surf steht danach, wo sie sind, in who, die wievielte es ist (ab 1) */
+function drawWord(p: Pix, surf: Uint8Array, who: Uint8Array): void {
   const word = setWord();
   const rough = cloud(1993);
   const q = { d: 0, nx: 0, ny: 0 };
   const { w, h } = p;
   const face = new Pix(w, h);
-  const mask = new Uint8Array(w * h);
+  const mask = who.slice();
   /** ein Bildpunkt */
   const px = 1 / K;
   word.forEach((o, id) => {
@@ -301,10 +301,12 @@ function drawWord(p: Pix, surf: Uint8Array): void {
         if (y - s < 0 || X < 0 || X >= w || !mask[(y - s) * w + X]) continue;
         p.set(x, y, tone(SIDE, s === 1 ? 1 : 0.62 * (1 - s / deep) + 0.1, x, y, 0.8));
         surf[y * w + x] = FLANK;
+        who[y * w + x] = mask[(y - s) * w + X];
         break;
       }
     }
   p.blit(face, 0, 0);
+  for (let i = 0; i < mask.length; i++) if (mask[i]) who[i] = mask[i];
 }
 
 // ---------------------------------------------------------------- Schädel
@@ -569,35 +571,43 @@ export interface LogoArt {
   /** woran Blut haftet (AIR, FACE, FLANK, SKIN), je Bildpunkt */
   surf: Uint8Array;
   springs: Spring[];
+  /** dasselbe in Lagen, für den Vorspann: der Fleck an der Wand, die Hörner, die Lettern (und zu welcher ein Punkt gehört, ab 1), der Schädel */
+  layers: { wall: Pix; horns: Pix; word: Pix; who: Uint8Array; skull: Pix };
 }
+/** So viele Lettern hat der Schriftzug */
+export const LETTER_COUNT = WORD.length;
 
 /** Das ganze Logo, noch ohne frisches Blut */
 export function buildLogo(): LogoArt {
   const { w, h } = LOGO;
-  const p = new Pix(w, h);
-  const surf = new Uint8Array(w * h);
-  const word = new Pix(w, h);
-  drawWord(word, surf);
+  const surf = new Uint8Array(w * h),
+    who = new Uint8Array(w * h);
+  const [wall, horns, word, skull] = [new Pix(w, h), new Pix(w, h), new Pix(w, h), new Pix(w, h)];
+  drawWord(word, surf, who);
+  ringed(word);
+  // (der dunkle Rand gehört zur Letter daneben)
+  for (let i = 0; i < who.length; i++) if (word.d[i * 4 + 3] && !who[i]) who[i] = who[i - 1] || who[i + 1] || who[i - w] || who[i + w] || 0;
 
-  splash(p);
+  splash(wall);
   for (const m of [-1, 1]) {
     const f = (x: number, y: number): P => [CX + m * x, y];
-    drawHorn(p, K, [f(9, 14), f(20, 8), f(38, 9), f(58, 17), f(80, 20), f(98, 13), f(106, 1.5)], 7.4);
+    drawHorn(horns, K, [f(9, 14), f(20, 8), f(38, 9), f(58, 17), f(80, 20), f(98, 13), f(106, 1.5)], 7.4);
   }
-  p.blit(ringed(word), 0, 0);
 
   const springs: Spring[] = [];
   const at = (v: number): number => Math.round(v * K);
   for (const [x, x1] of EDGES) springs.push({ x: at(x), x1: at(x1), y: -1, kind: 'edge' });
   for (const [x, y] of SHOTS) springs.push({ x: at(x - 0.5), x1: at(x - 0.5), y: at(y + 1), kind: 'hole' });
   const { x: sx, y: sy, size } = SKULL;
-  drawSkull(p, sx * K, sy * K, size * K, surf);
+  drawSkull(skull, sx * K, sy * K, size * K, surf);
   springs.push({ x: Math.floor((sx + HOLE.x * size) * K), x1: Math.floor((sx + HOLE.x * size) * K), y: at(sy - (HOLE.y - 0.05) * size), kind: 'hole' });
   springs.push({ x: at(sx - 0.17 * size), x1: at(sx + 0.17 * size), y: at(sy + 0.5 * size), kind: 'maw' });
 
+  const logo = new Pix(w, h);
+  for (const layer of [wall, horns, word, skull]) logo.blit(layer, 0, 0);
   const eyes = new Pix(w, h);
-  for (let i = 0; i < p.d.length; i += 4) if (p.d[i + 3] === 128) eyes.d.set(p.d.subarray(i, i + 4), i);
-  return { logo: p, eyes, surf, springs };
+  for (let i = 0; i < logo.d.length; i += 4) if (logo.d[i + 3] === 128) eyes.d.set(logo.d.subarray(i, i + 4), i);
+  return { logo, eyes, surf, springs, layers: { wall, horns, word, who, skull } };
 }
 
 /** Das Zeichen: der Schädel allein, die Hörner steil hinauf – für Reiter im Browser und Symbole. size = Kantenlänge in Bildpunkten */

@@ -13,7 +13,7 @@ import type { RGB } from '../gfx/renderer';
 import type { Ui } from '../hud';
 import type { Frame } from './frame';
 import { radarVials } from './relic';
-import { BLOOD, CYAN, DIM, INK, inked, LAV, mmss, radarSpot, YELLOW } from './kit';
+import { BLOOD, CYAN, DIM, INK, inked, LAV, radarSpot, YELLOW } from './kit';
 
 const at = { x: 0, y: 0 };
 /** So lange steht zu Beginn einer Welle da, welche es für die nächste Arena braucht (s) */
@@ -42,7 +42,7 @@ function bossBar({ r, g, ui, W, cx }: Frame, y: number): void {
   for (let i = 1; i < LORD.acts; i++) hud.fill(fx0 + Math.round((fw * i) / LORD.acts), y, 1, 4, INK);
 }
 
-/** Kniffe, die im Titel reihum unter der Steuerung stehen */
+/** Kniffe, die auf der Startseite reihum unten stehen */
 export const tips = (ui: Ui): [string, RGB][] => [
   ['KILLS HEIZEN DEIN RELIKT AUF: JE HEISSER, DESTO GRÖSSER UND SCHNELLER', MOON],
   ['STEHT DER KAMPF STILL, KÜHLT ES AB UND FÄLLT STUFE UM STUFE ZURÜCK', CORES.burn.col],
@@ -56,10 +56,6 @@ export const tips = (ui: Ui): [string, RGB][] => [
   ['LEBENSLICHTER: ERST ERLISCHT DIE KERZE, DANN DU', CANDLE],
   ['LETZTE WELLE GESCHAFFT? DAS TOR AM ALTAR FÜHRT HINAUS', GOLD],
 ];
-
-/** Karte im Titel: was unter dem Namen steht, wenn dort schon gespielt wurde (sonst null) */
-export const record = (ui: Ui): (readonly [string, string, RGB?])[] | null =>
-  ui.selBest > 0 || ui.selTime > 0 ? [['BESTWERT', '' + ui.selBest], ...(ui.selTime > 0 ? [['BEZWUNGEN IN', mmss(ui.selTime), GOLD] as const] : [])] : null;
 
 /** Die Wahl eines Segens: Er kommt vom gefallenen Fürsten, aus der vollen Seelenschale oder aus einem Pakt */
 export const boonFrom = (g: Game): [string, RGB][] =>

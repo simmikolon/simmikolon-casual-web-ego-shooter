@@ -131,6 +131,9 @@ export default [
       START,
       // (ohne AudioContext: die Musik läuft nach der echten Uhr)
       ['eval', "() => { window.AudioContext = undefined; dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter' })); dispatchEvent(new KeyboardEvent('keyup', { code: 'Enter' })); return 0; }"],
+      // (erst zu den Arenen, dann in die Partie)
+      ['frames', 2, 2],
+      ['taste', 'Enter'],
       ['frames', 90, 30],
       ['eval', ruhe],
       ...BILD,

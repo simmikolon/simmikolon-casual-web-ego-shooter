@@ -22,8 +22,9 @@ import { dashBar, dashCount, dashLines } from './hud/dash';
 import { coreCards, drawRelic, drawRelicPanel } from './hud/relic';
 import * as arena from './hud/arena';
 import type { Frame } from './hud/frame';
-import { drawLogo, drawSpill } from './hud/logo';
-import { LOGO } from './art/logo';
+import { type ArenaSpot, drawTitle, type Page } from './hud/titel';
+import { ASH, BONE, DULL_INK, ember, GLOW, HOT, HOT_INK, IRON, plate, pointers, row as bar, STEEL_INK, ticks, word } from './hud/eisen';
+import { drawWord, inkOf } from './hud/lettering';
 import { drawBonus, drawCard, drawCry, drawStage, drawTicker } from './hud/notes';
 import { BLOOD, box, cardTab, COL_W, CURSE, CYAN, DIM, dim, EMBER, headline, INK, keyLine, LAV, mmss, OFF, PANEL, perkRow, PINK, RED, tagline, title, WHITE, YELLOW } from './hud/kit';
 
@@ -133,10 +134,17 @@ export interface Ui {
   selOpen: boolean;
   /** Bedingung, falls sie noch gesperrt ist, z. B. „SCHAFFE WELLE 8 IM KLOSTERHOF“ */
   selNeed: string;
-  selBest: number;
-  /** schnellster Sieg in der gewählten Arena (s, 0: noch nicht bezwungen) */
-  selTime: number;
-  /** gewählter Schwierigkeitsgrad – Bestwert und Zeit oben gelten für ihn */
+  /** so viele Wellen hat sie, und wer am Ende wartet */
+  selWaves: number;
+  selLord: string;
+  /** so lange ist sie schon gewählt (s) */
+  selT: number;
+  /** je Schwierigkeitsgrad: Bestwert und schnellster Sieg dort (s; 0: noch keiner) */
+  ranks: readonly { score: number; time: number }[];
+  /** welche Arenen offen und welche schon bezwungen sind, gleich auf welcher Stufe */
+  open: readonly boolean[];
+  beaten: readonly boolean[];
+  /** gewählter Schwierigkeitsgrad */
   diff: Difficulty;
   // ---- Freischaltung in der laufenden Partie
   /** diese Welle muss man schaffen, um die nächste Arena freizuschalten (0 = nichts mehr offen) */
@@ -157,8 +165,16 @@ export interface Ui {
   pauseSel: number;
   /** der Zeiger steht über der Zeile „Hauptmenü“ (nach dem Tod) */
   quitHover: boolean;
-  /** markierter Eintrag im Hauptmenü des Titels */
+  // ---- Titel
+  /** so lange läuft der Vorspann schon (s; -1: er ist vorbei) */
+  intro: number;
+  /** seine Seite, und seit wann sie offen ist (s) */
+  page: Page;
+  pageT: number;
+  /** markierter Eintrag der Startseite */
   menuSel: number;
+  /** worüber der Zeiger auf der Arenen-Seite steht */
+  spot: ArenaSpot;
   /** der Zeiger steht über der Zeile des Schwierigkeitsgrads (nach dem Tod) */
   diffHover: boolean;
   /** ... bzw. über der Zeile der Arena */
@@ -177,12 +193,6 @@ const LAMP: RGB = [1, 0.93, 0.7];
 const WHITE_HOT: RGB = [1, 0.86, 0.5];
 /** Seelenlicht: so leuchten die Laternen unter den Dächern der Hölle – und so zeigt das Radar das nächste Dach */
 const SHELTER: RGB = [0.46, 0.9, 1];
-/** Karte der Arena im Titel: Oberkante und Höhe; so breit ist links und rechts die Zone der Pfeile */
-const CARD_Y = 84,
-  CARD_H = 40,
-  CARD_ARROW_W = 44,
-  /** halbe Breite des Reiters darauf („ARENA 1 VON 5“) */
-  TAB_HALF = 46;
 /** Segenswahl: Oberkante der ersten Zeile, Zeilenhöhe, Abstand, Breite */
 const PICK_Y = 62,
   PICK_H = 33,
@@ -200,30 +210,14 @@ const SET_Y = 62,
 const SET_LEFT = 104,
   SET_BAR0 = 91,
   SET_BAR_W = 45;
-/** Hauptmenü im Titel: Oberkante der ersten Zeile, Höhe der Zeilen (der Start ist größer), Abstand */
-const MENU_Y = 132,
-  MENU_GAP = 3;
-const MENU_ROW_H = [20, 13, 13] as const;
-const menuTop = (i: number): number => {
-  let y = MENU_Y;
-  for (let k = 0; k < i; k++) y += MENU_ROW_H[k] + MENU_GAP;
-  return y;
-};
-/** Einträge des Hauptmenüs: Spiel starten, Schwierigkeitsgrad, Einstellungen */
-export const MENU_ITEMS = 3;
-export const MENU_START = 0,
-  MENU_DIFF = 1,
-  MENU_SETTINGS = 2;
-/** Unterzeile des Titels, unter dem Logo: Oberkante */
-const TITLE_SUB_Y = LOGO.foot + 3;
-/** Zeile des Schwierigkeitsgrads: so breit ist rechts der Bereich mit Pfeilen und Name */
-const MENU_VALUE_W = 82;
-/** Nach dem Tod: Zeilen Nochmal, Arena, Schwierigkeit, Hauptmenü – wie die des Hauptmenüs, nur etwas enger gesetzt */
-const DEAD_Y = 156,
+/** Nach dem Tod: Zeilen Nochmal, Arena, Schwierigkeit, Hauptmenü – dieselben Platten wie auf der Startseite, enger gesetzt */
+const DEAD_Y = 150,
   DEAD_GAP = 3,
   DEAD_ROWS = 4,
   DEAD_VALUE_W = 122;
-const DEAD_ROW_H = [20, 13, 13, 13] as const;
+const DEAD_ROW_H = [27, 13, 13, 13] as const;
+/** ... und der Schriftzug darüber: so hoch sind seine Lettern samt Klingen */
+const DEAD_WORD = 23;
 /** ... die Zeile, die ins Hauptmenü führt */
 const DEAD_QUIT = 3;
 const deadTop = (i: number): number => {
@@ -231,14 +225,14 @@ const deadTop = (i: number): number => {
   for (let k = 0; k < i; k++) y += DEAD_ROW_H[k] + DEAD_GAP;
   return y;
 };
-/** Pause: Zeilen Weiterspielen (groß), Einstellungen und Hauptmenü wie im Hauptmenü; darunter die Karte der Segen */
-const PAUSE_Y = 62;
+/** Pause: Zeilen Weiterspielen (groß), Einstellungen und Hauptmenü; darunter die Karte der Segen */
+const PAUSE_Y = 54;
 export const PAUSE_ROWS = 3;
 export const PAUSE_RESUME = 0,
   PAUSE_SETTINGS = 1,
   PAUSE_QUIT = 2;
 const PAUSE_GAP = 4;
-const PAUSE_ROW_H = [20, 14, 14] as const;
+const PAUSE_ROW_H = [27, 14, 14] as const;
 const pauseTop = (i: number): number => {
   let y = PAUSE_Y;
   for (let k = 0; k < i; k++) y += PAUSE_ROW_H[k] + PAUSE_GAP;
@@ -249,27 +243,12 @@ const PAUSE_CARD_Y = pauseTop(PAUSE_ROWS) - PAUSE_GAP + 14;
 const PAUSE_NAMED = 8;
 /** Oberkante der ersten Zeile der Fußzeile (Pause, Einstellungen, Titel) */
 const FOOT_Y = 197;
-/** ... im Titel tiefer: über dem Menü steht das Logo */
-const TITLE_FOOT = FOOT_Y + 7;
 /** ... im Einstellungsmenü ein Stück tiefer: seine Liste ist lang */
 const SET_FOOT = FOOT_Y + 6;
 
-/**
- * Trifft ein Klick/Tap einen der Pfeile der Arena-Auswahl? (fx, fy) in Anteilen des Bildes.
- * Liefert -1 (vorherige), 1 (nächste) oder 0.
- */
+/** Nach dem Tod: trifft ein Klick/Tap die Zeile der Arena? (fx, fy) in Anteilen des Bildes. Liefert -1 (vorherige), 1 (nächste) oder 0. */
 export function selectorHit(W: number, H: number, fx: number, fy: number, mode: Mode): number {
-  if (mode !== 'title' && mode !== 'dead') return 0;
-  const x = fx * W,
-    y = fy * H;
-  if (mode === 'title') {
-    // im Titel: die äußeren Streifen der Karte, in denen die Pfeile stehen
-    if (y < CARD_Y - 2 || y > CARD_Y + CARD_H + 2) return 0;
-    const d = x - W / 2;
-    if (Math.abs(d) > COL_W / 2 + 6 || Math.abs(d) < COL_W / 2 - CARD_ARROW_W) return 0;
-    return d < 0 ? -1 : 1;
-  }
-  return deadRowHit(W, x, y, 1);
+  return mode === 'dead' ? deadRowHit(W, fx * W, fy * H, 1) : 0;
 }
 
 /** Nach dem Tod: trifft (x, y) die Zeile row (1 = Arena, 2 = Schwierigkeit, 3 = Hauptmenü)? Links auf dem Pfeil -1, sonst 1, daneben 0. */
@@ -281,34 +260,9 @@ function deadRowHit(W: number, x: number, y: number, row: number): number {
   return x >= vx - 6 && x < vx + 14 ? -1 : 1;
 }
 
-/**
- * Trifft ein Klick/Tap die Wahl des Schwierigkeitsgrads? Im Titel ist das die zweite Zeile des
- * Hauptmenüs, nach dem Tod eine eigene Zeile unter der Arena-Auswahl. Liefert -1 (leichter),
- * 1 (härter) oder 0.
- */
+/** ... oder die des Schwierigkeitsgrads? Liefert -1 (leichter), 1 (härter) oder 0. */
 export function diffHit(W: number, H: number, fx: number, fy: number, mode: Mode): number {
-  const x = fx * W,
-    y = fy * H;
-  if (mode === 'title') {
-    if (menuHit(W, H, fx, fy) !== MENU_DIFF) return 0;
-    // links vom Namen: leichter; auf dem Namen, rechts davon oder auf der Beschriftung: härter
-    const x1 = Math.round(W / 2 - COL_W / 2) + COL_W;
-    return x >= x1 - MENU_VALUE_W - 6 && x < x1 - MENU_VALUE_W + 14 ? -1 : 1;
-  }
-  if (mode !== 'dead') return 0;
-  return deadRowHit(W, x, y, 2);
-}
-
-/** Trifft ein Klick/Tap einen Eintrag des Hauptmenüs im Titel? Liefert seine Nummer oder -1. */
-export function menuHit(W: number, H: number, fx: number, fy: number): number {
-  const x = fx * W,
-    y = fy * H;
-  if (Math.abs(x - W / 2) > COL_W / 2 + 2) return -1;
-  for (let i = 0; i < MENU_ITEMS; i++) {
-    const y0 = menuTop(i);
-    if (y >= y0 - MENU_GAP / 2 && y < y0 + MENU_ROW_H[i] + MENU_GAP / 2) return i;
-  }
-  return -1;
+  return mode === 'dead' ? deadRowHit(W, fx * W, fy * H, 2) : 0;
 }
 
 /** Trifft ein Klick/Tap eine Zeile der Pause? Liefert ihre Nummer (PAUSE_RESUME …) oder -1. */
@@ -376,110 +330,10 @@ export function settingsHit(W: number, H: number, fx: number, fy: number, rows: 
   return out;
 }
 
-/** Die Oberkante der Karte samt ihrem Reiter, je Spalte des Bildes – daneben geht es hinab bis H */
-const cardTop =
-  (W: number, H: number) =>
-  (x: number): number => {
-    const d = Math.abs(x + 0.5 - W / 2);
-    return d < TAB_HALF ? CARD_Y - 6 : d < COL_W / 2 + 1 ? CARD_Y - 1 : H;
-  };
-
-/**
- * Karte der Arena im Titel: oben auf der Kante ein Reiter mit der Nummer, darin der Name zwischen zwei
- * Pfeilen und darunter die Bestwerte im gewählten Schwierigkeitsgrad bzw. die Bedingung zum Freischalten.
- */
-function arenaCard(r: Renderer, ui: Ui): void {
-  const hud = r.hud;
-  const cx = r.W / 2;
-  const x0 = Math.round(cx - COL_W / 2),
-    x1 = x0 + COL_W;
-  const y = CARD_Y;
-  const warn = !ui.selOpen && ui.denyT > 0 && Math.floor(ui.clock * 14) & 1;
-  const edge: RGB = ui.selOpen ? OFF : warn ? RED : [0.45, 0.1, 0.2];
-  box(r, x0, y, COL_W, CARD_H, edge, PANEL);
-  // Reiter: sitzt mittig auf der Oberkante
-  cardTab(r, cx, y, [['ARENA ' + (ui.sel + 1) + ' VON ' + ui.arenas, DIM]], edge);
-  // Name samt Pfeilen
-  const ny = y + 10;
-  hud.text(ui.selName, cx, ny, 2, ui.selOpen ? YELLOW : LAV, 0.5, ui.selOpen ? 0.4 : 0);
-  if (ui.arenas > 1) {
-    // die Pfeile wippen, damit man sie als Schaltflächen erkennt
-    const nudge = Math.round(Math.sin(ui.clock * 5) * 1.5);
-    hud.text('<', x0 + 8 - nudge, ny, 2, WHITE, 0, 0.5);
-    hud.text('>', x1 - 17 + nudge, ny, 2, WHITE, 0, 0.5);
-  }
-  const sy = y + CARD_H - 12;
-  const record = arena.record(ui);
-  if (!ui.selOpen) {
-    const col: RGB = warn ? WHITE : PINK;
-    const w = hud.textWidth(ui.selNeed) + 13;
-    hud.sprite2d('lock', cx - w / 2, sy - 1, 1, col, 0.4);
-    hud.text(ui.selNeed, cx - w / 2 + 13, sy, 1, col, 0, 0.3);
-  } else if (record) keyLine(r, record, cx, sy, DIM, LAV);
-  else hud.text('NOCH NICHT GESPIELT', cx, sy, 1, DIM, 0.5);
-}
-
-/**
- * Hauptmenü im Titel: Spiel starten (bei gesperrter Arena das Schloss), Schwierigkeitsgrad und
- * Einstellungen. Alle Zeilen sind gleich breit; der Start ist höher und trägt die große Schrift.
- * Die markierte Zeile leuchtet, außen neben ihr wippen zwei Zeiger. Darunter steht, was die
- * markierte Stufe bedeutet – sonst, wie man sich im Menü bewegt.
- */
-function mainMenu(r: Renderer, ui: Ui): void {
-  const hud = r.hud;
-  const cx = r.W / 2;
-  const x0 = Math.round(cx - COL_W / 2),
-    x1 = x0 + COL_W;
-  const nudge = Math.round(Math.sin(ui.clock * 6) * 1.5);
-  for (let i = 0; i < MENU_ITEMS; i++) {
-    const y = menuTop(i),
-      h = MENU_ROW_H[i];
-    const on = i === ui.menuSel;
-    const locked = i === MENU_START && !ui.selOpen;
-    const warn = locked && ui.denyT > 0 && Math.floor(ui.clock * 14) & 1;
-    const accent: RGB = locked ? RED : CYAN;
-    const glow = on ? 0.55 + 0.25 * Math.sin(ui.clock * 7) : 0;
-    box(r, x0, y, COL_W, h, on ? accent : OFF, on ? (locked ? [0.16, 0.03, 0.06] : [0.06, 0.1, 0.16]) : PANEL, glow);
-    const ty = y + Math.round((h - 7) / 2);
-    if (on) {
-      hud.text('>', x0 - 10 + nudge, ty, 1, accent, 0, 0.5);
-      hud.text('<', x1 + 5 - nudge, ty, 1, accent, 0, 0.5);
-    }
-    const label: RGB = on ? WHITE : LAV;
-    if (i === MENU_START) {
-      const text = locked ? 'GESPERRT' : 'SPIEL STARTEN';
-      const col: RGB = locked ? (warn ? WHITE : on ? RED : PINK) : on ? YELLOW : LAV;
-      hud.text(text, cx, y + 3, 2, col, 0.5, on ? 0.5 : 0);
-      if (locked) {
-        const w = hud.textWidth(text, 2);
-        hud.sprite2d('lock', cx - w / 2 - 14, y + 5, 1, col, 0.4);
-        hud.sprite2d('lock', cx + w / 2 + 6, y + 5, 1, col, 0.4);
-      }
-    } else if (i === MENU_DIFF) {
-      // links die Beschriftung, rechts der Name in der Farbe der Stufe zwischen seinen Pfeilen
-      const d = ui.diff;
-      hud.text('SCHWIERIGKEIT', x0 + 10, ty, 1, label, 0, on ? 0.3 : 0);
-      const vx = x1 - MENU_VALUE_W;
-      const n = on ? nudge : 0;
-      hud.text('<', vx - n, ty, 1, on ? WHITE : DIM, 0, on ? 0.5 : 0);
-      hud.text('>', x1 - 15 + n, ty, 1, on ? WHITE : DIM, 0, on ? 0.5 : 0);
-      hud.text(d.name, (vx + 5 + x1 - 15) / 2, ty, 1, d.col, 0.5, on ? 0.6 : 0.3);
-    } else {
-      hud.text('EINSTELLUNGEN', x0 + 10, ty, 1, label, 0, on ? 0.3 : 0);
-      const key = ui.touch ? '' : ui.pad ? 'Y' : '[O]';
-      if (key) hud.text(key, x1 - 10, ty, 1, on ? LAV : OFF, 1);
-    }
-  }
-  const hy = menuTop(MENU_ITEMS) + 2;
-  if (ui.menuSel === MENU_DIFF) hud.text(ui.diff.desc, cx, hy, 1, ui.diff.col, 0.5, 0.3);
-  else if (ui.touch) hud.text('ANTIPPEN ZUM AUSWÄHLEN', cx, hy, 1, DIM, 0.5);
-  else keyLine(r, [[ui.pad ? 'STEUERKREUZ' : 'PFEILE', 'WÄHLEN UND ARENA'], [ui.pad ? 'A' : 'ENTER', 'OK']], cx, hy);
-}
-
 /** Fußzeile unter einer feinen Linie: Zeilen aus Taste/Wirkung-Paaren; eine Zeile mit Abstand davor bekommt null davor. */
 function footer(r: Renderer, lines: readonly (readonly (readonly [string, string])[] | null)[], at = FOOT_Y): void {
   const cx = r.W / 2;
-  r.hud.fill(Math.round(cx - COL_W / 2), at - 6, COL_W, 1, OFF);
+  r.hud.fill(Math.round(cx - COL_W / 2), at - 6, COL_W, 1, IRON);
   let y = at;
   for (const l of lines) {
     if (l === null) {
@@ -499,8 +353,8 @@ const toggles = (ui: Ui): [string, string][] => [
 ];
 
 /**
- * Pause: Schriftzug, darunter Arena und Schwierigkeit der Partie; die Zeilen Weiterspielen und
- * Einstellungen wie im Hauptmenü, darunter eine Karte mit den Segen der Partie und unten die Steuerung.
+ * Pause: Schriftzug, darunter Arena und Schwierigkeit der Partie; die Zeilen Weiterspielen,
+ * Einstellungen und Hauptmenü, darunter eine Karte mit den Segen der Partie und unten die Steuerung.
  */
 function drawPause(r: Renderer, g: Game, ui: Ui): void {
   const hud = r.hud;
@@ -510,40 +364,35 @@ function drawPause(r: Renderer, g: Game, ui: Ui): void {
   // zweimal: das Spiel tritt weiter zurück als im Titel
   dim(r);
   dim(r);
-  title(r, 'PAUSE', 14, 4, WHITE, [0.85, 0.12, 0.75], ui.clock);
-  tagline(r, [[g.arena.def.name, LAV], ['-', DIM], [g.diff.name, g.diff.col]], 48);
-  const nudge = Math.round(Math.sin(ui.clock * 6) * 1.5);
+  title(r, 'PAUSE', 11);
+  tagline(r, [[g.arena.def.name, BONE], ['-', ASH], [g.diff.name, g.diff.col]], 39);
   // Weiterspielen (ein Klick irgendwohin genügt), Einstellungen, Hauptmenü – die markierte Zeile leuchtet
   for (let i = 0; i < PAUSE_ROWS; i++) {
     const y = pauseTop(i),
       h = PAUSE_ROW_H[i];
     const ty = y + Math.round((h - 7) / 2);
     const on = i === ui.pauseSel;
-    box(r, x0, y, COL_W, h, on ? CYAN : OFF, on ? [0.06, 0.1, 0.16] : PANEL, on ? 0.55 + 0.25 * Math.sin(ui.clock * 7) : 0);
-    if (on) {
-      hud.text('>', x0 - 10 + nudge, ty, 1, CYAN, 0, 0.5);
-      hud.text('<', x1 + 5 - nudge, ty, 1, CYAN, 0, 0.5);
-    }
+    bar(r, x0, y, COL_W, h, on, ui.clock);
     if (i === PAUSE_RESUME) {
+      if (on) pointers(r, x0, y, COL_W, h, ui.clock);
+      word(hud, 'WEITER', cx, y + 3, on ? HOT_INK : STEEL_INK, on ? 0.35 : 0);
       const key = ui.touch ? '' : ui.pad ? 'START' : '[P]';
-      // die Schrift steht in der Mitte – und rückt nach links, wenn die Taste daneben ihr zu nahe käme
-      const room = x1 - 18 - hud.textWidth(key) - hud.textWidth('WEITERSPIELEN', 2) / 2;
-      hud.text('WEITERSPIELEN', Math.min(cx, room), y + 3, 2, on ? YELLOW : LAV, 0.5, on ? 0.5 : 0);
-      if (key) hud.text(key, x1 - 10, ty, 1, on ? LAV : OFF, 1);
+      if (key) hud.text(key, x1 - 12, ty, 1, on ? HOT : ASH, 1);
       continue;
     }
-    hud.text(i === PAUSE_SETTINGS ? 'EINSTELLUNGEN' : 'HAUPTMENÜ', x0 + 10, ty, 1, on ? WHITE : LAV, 0, on ? 0.3 : 0);
+    if (on) ticks(r, x0, y, COL_W, h, ui.clock);
+    hud.text(i === PAUSE_SETTINGS ? 'EINSTELLUNGEN' : 'HAUPTMENÜ', x0 + 12, ty, 1, on ? WHITE : BONE, 0, on ? 0.3 : 0);
     const key = ui.touch ? '' : i === PAUSE_SETTINGS ? (ui.pad ? 'Y' : '[O]') : ui.pad ? '' : '[Q]';
-    if (key) hud.text(key, x1 - 10, ty, 1, on ? LAV : OFF, 1);
+    if (key) hud.text(key, x1 - 12, ty, 1, on ? HOT : ASH, 1);
   }
   // Karte mit den Segen der Partie: bis acht mit Namen in zwei Spalten, mehr nur als Symbole
   const n = g.perkList.length;
   const cy = PAUSE_CARD_Y;
   const rows = Math.ceil(n / 2);
   const ch = n === 0 ? 22 : n <= PAUSE_NAMED ? 9 + rows * 11 + 1 : 26;
-  box(r, x0, cy, COL_W, ch, OFF, PANEL);
-  cardTab(r, cx, cy, n > 0 ? [['SEGEN', DIM], ['' + n, LAV]] : [['SEGEN', DIM]], OFF);
-  if (n === 0) hud.text('KILLS FÜLLEN DIE SEELENSCHALE', cx, cy + 9, 1, DIM, 0.5);
+  plate(r, x0, cy, COL_W, ch);
+  cardTab(r, cx, cy, n > 0 ? [['SEGEN', ASH], ['' + n, BONE]] : [['SEGEN', ASH]]);
+  if (n === 0) hud.text('KILLS FÜLLEN DIE SEELENSCHALE', cx, cy + 9, 1, ASH, 0.5);
   else if (n > PAUSE_NAMED) perkRow(r, g, cx, cy + 9, 16, true);
   else {
     g.perkList.forEach((id, i) => {
@@ -555,7 +404,7 @@ function drawPause(r: Renderer, g: Game, ui: Ui): void {
       hud.sprite2d('perk_' + id, px + 1, py + 1, 1, INK);
       hud.sprite2d('perk_' + id, px, py, 1, spent ? OFF : p.col, spent ? 0 : 0.35);
       hud.text(p.name, px + 13, py + 1, 1, spent ? OFF : p.col, 0, 0.15);
-      if (g.perks[id] > 1) hud.text('x' + g.perks[id], px + 14 + hud.textWidth(p.name) + 4, py + 1, 1, DIM);
+      if (g.perks[id] > 1) hud.text('x' + g.perks[id], px + 14 + hud.textWidth(p.name) + 4, py + 1, 1, ASH);
     });
   }
   // unten die Steuerung, die man im Eifer vergisst, und die Schalter
@@ -589,9 +438,9 @@ function pickCards(r: Renderer, ui: Ui, cards: readonly Pick[], touchHint: strin
   cards.forEach((p, i) => {
     const y = PICK_Y + i * (PICK_H + PICK_GAP);
     const on = i === ui.pick;
-    const glow = on ? 0.55 + 0.25 * Math.sin(ui.clock * 7) : 0;
-    // Rahmen in der Farbe der Karte, die markierte leuchtet und trägt außen die Zeiger
-    box(r, x0, y, PICK_W, PICK_H, on ? p.col : OFF, on ? [p.col[0] * 0.16 + 0.03, p.col[1] * 0.16 + 0.02, p.col[2] * 0.16 + 0.05] : PANEL, glow);
+    // Eisen wie überall; die markierte trägt einen Rahmen in ihrer Farbe, der leuchtet, und außen die Zeiger
+    if (on) box(r, x0, y, PICK_W, PICK_H, p.col, [p.col[0] * 0.16 + 0.03, p.col[1] * 0.16 + 0.02, p.col[2] * 0.16 + 0.05], 0.55 + 0.25 * Math.sin(ui.clock * 7));
+    else plate(r, x0, y, PICK_W, PICK_H);
     if (on) {
       hud.text('>', x0 - 10 + nudge, y + 13, 1, p.col, 0, 0.5);
       hud.text('<', x1 + 5 - nudge, y + 13, 1, p.col, 0, 0.5);
@@ -602,16 +451,16 @@ function pickCards(r: Renderer, ui: Ui, cards: readonly Pick[], touchHint: strin
       hud.sprite2d(p.icon, x0 + 6, y + 7, 2, p.col, on ? 0.7 : 0.25);
     }
     hud.text(p.name, tx, y + 5, 2, on ? WHITE : p.col, 0, on ? 0.4 : 0.15);
-    hud.text(p.desc, tx, y + 22, 1, on ? LAV : DIM);
+    hud.text(p.desc, tx, y + 22, 1, on ? BONE : ASH);
     if (!p.note) return;
     // reicht der Name bis unter den Vermerk, sitzt der als Schild oben auf dem Rahmen
     const w = hud.textWidth(p.note);
     const tight = tx + hud.textWidth(p.name, 2) + 6 > x1 - 6 - w;
     if (tight) hud.fill(x1 - 9 - w, y - 6, w + 5, 9, INK);
-    hud.text(p.note, x1 - 6, tight ? y - 5 : y + 5, 1, p.noteCol ?? (on ? p.col : DIM), 1);
+    hud.text(p.note, x1 - 6, tight ? y - 5 : y + 5, 1, p.noteCol ?? (on ? p.col : ASH), 1);
   });
   const yh = PICK_Y + cards.length * (PICK_H + PICK_GAP) + 2;
-  if (ui.touch) hud.text(touchHint, cx, yh, 1, DIM, 0.5);
+  if (ui.touch) hud.text(touchHint, cx, yh, 1, ASH, 0.5);
   else if (ui.pad) keyLine(r, [['STICK', 'WÄHLEN'], ['A', 'NEHMEN']], cx, yh);
   else keyLine(r, [['MAUS', 'WÄHLEN'], ['KLICK', 'NEHMEN'], ['1 2 3', 'DIREKT']], cx, yh);
   return yh;
@@ -621,9 +470,9 @@ function pickCards(r: Renderer, ui: Ui, cards: readonly Pick[], touchHint: strin
 function drawPact(r: Renderer, g: Game, ui: Ui, offer: readonly Deal[]): void {
   dim(r);
   dim(r);
-  title(r, 'PAKT', 14, 4, WHITE, [0.95, 0.55, 0.1], ui.clock);
+  title(r, 'PAKT', 16, [0.6, 0.3, 0.05]);
   const wave = g.wave + 1;
-  tagline(r, lordWave(wave) ? [['WELLE ' + wave, LAV], ['MIT FÜRST', BLOOD]] : [['WELLE ' + wave + ' IST GERUFEN', LAV]], 48);
+  tagline(r, lordWave(wave) ? [['WELLE ' + wave, BONE], ['MIT FÜRST', BLOOD]] : [['WELLE ' + wave + ' IST GERUFEN', BONE]], 48);
   const cards: Pick[] = [{ name: 'OHNE PAKT', desc: 'DIE WELLE KOMMT, WIE SIE IST', col: CYAN }];
   for (const d of offer) {
     const p = PACTS[d.id];
@@ -636,10 +485,10 @@ function drawPact(r: Renderer, g: Game, ui: Ui, offer: readonly Deal[]): void {
 function drawCores(r: Renderer, g: Game, ui: Ui): void {
   dim(r);
   dim(r);
-  title(r, 'KERN', 14, 4, WHITE, [0.12, 0.42, 0.85], ui.clock);
+  title(r, 'KERN', 16, [0.08, 0.26, 0.55]);
   // (wer den Zwilling hat und Plasma trägt, soll wissen, wie er wieder zwei in die Hände bekommt)
   const split = g.perks.twin > 0 && g.core === 'plasma';
-  tagline(r, split ? [['MIT JEDEM ANDEREN KERN WIEDER', LAV], ['LINKS UND RECHTS', WHITE]] : g.core ? [['DER ALTE GEHT VERLOREN', LAV]] : [['ER FORMT DEIN RELIKT', LAV]], 48);
+  tagline(r, split ? [['MIT JEDEM ANDEREN KERN WIEDER', BONE], ['LINKS UND RECHTS', WHITE]] : g.core ? [['DER ALTE GEHT VERLOREN', BONE]] : [['ER FORMT DEIN RELIKT', BONE]], 48);
   pickCards(r, ui, coreCards(g.rules.relic, g.core, g.perks), 'KERN ANTIPPEN ZUM NEHMEN');
 }
 
@@ -652,7 +501,7 @@ function drawChoice(r: Renderer, g: Game, ui: Ui, choice: readonly PerkId[]): vo
   const x0 = Math.round(cx - PICK_W / 2);
   dim(r);
   dim(r);
-  title(r, 'SEGEN', 14, 4, WHITE, [0.85, 0.12, 0.75], ui.clock);
+  title(r, 'SEGEN', 16, [0.45, 0.08, 0.42]);
   tagline(r, arena.boonFrom(g), 48);
   const cards = choice.map((id): Pick => {
     const p = PERKS[id];
@@ -664,13 +513,32 @@ function drawChoice(r: Renderer, g: Game, ui: Ui, choice: readonly PerkId[]): vo
   // die Segen, die man schon hat
   if (g.perkList.length > 0) {
     const cy = yh + 16;
-    box(r, x0, cy, PICK_W, 24, OFF, PANEL);
-    cardTab(r, cx, cy, [['BISHER', DIM], ['' + g.perkList.length, LAV]], OFF);
+    plate(r, x0, cy, PICK_W, 24);
+    cardTab(r, cx, cy, [['BISHER', ASH], ['' + g.perkList.length, BONE]]);
     perkRow(r, g, cx, cy + 8, 16, true);
   }
 }
 
 /** Beschriftung jeder Zeile des Einstellungsmenüs */
+/** Was man im Spiel drückt, je Steuerungsart (Maus, Controller, Touch) */
+type KeyLines = readonly (readonly (readonly [string, string])[])[];
+const KEYS: readonly KeyLines[] = [
+  [
+    [['WASD', 'LAUFEN'], ['MAUS', 'ZIELEN'], ['R', 'LADEN']],
+    [['KLICK', 'FEUERN'], ['RECHTSKLICK', 'ENTLADUNG']],
+    [['SHIFT', 'SCHUB'], ['P', 'PAUSE'], ['V', 'HELM-VISIER']],
+  ],
+  [
+    [['STICKS', 'LAUFEN UND ZIELEN'], ['RT', 'FEUERN']],
+    [['A / LB', 'SCHUB'], ['B / RB', 'ENTLADUNG']],
+    [['START', 'PAUSE']],
+  ],
+  [
+    [['LINKS', 'LAUFEN'], ['RECHTS', 'ZIELEN + FEUERN']],
+    [['KNOPF RECHTS', 'ENTLADUNG']],
+    [['KNOPF DARUNTER', 'SCHUB']],
+  ],
+];
 const SET_NAMES: Record<Exclude<SetRow, 'back'>, string> = {
   page: 'SEITE',
   dev: 'GERÄT',
@@ -761,47 +629,38 @@ function drawSettings(r: Renderer, ui: Ui): void {
   const cx = r.W / 2;
   dim(r);
   if (ui.setFrom === 'paused') dim(r);
-  // der Schriftzug ist lang: eine Stufe kleiner – und etwas höher, darunter stehen die Reiter
-  title(r, 'EINSTELLUNGEN', 18, 3, WHITE, [0.85, 0.12, 0.75], ui.clock);
+  title(r, 'EINSTELLUNGEN', 14);
   const x0 = Math.round(cx - SET_W / 2),
     x1 = x0 + SET_W;
-  const nudge = Math.round(Math.sin(ui.clock * 6) * 1.5);
   const rows = settingRows(ui.setPage, ui.setDev);
   const sel = Math.min(ui.setSel, rows.length - 1);
   const nameOf = (row: SetRow): string => (row === 'back' ? (ui.setFrom === 'paused' ? 'ZURÜCK ZUR PAUSE' : 'ZURÜCK') : SET_NAMES[row]);
-  const glow = 0.55 + 0.25 * Math.sin(ui.clock * 7);
   // Reiterleiste: der Reiter der offenen Seite ist hell; ist die Leiste markiert, leuchtet er und trägt die Zeiger
   const barOn = sel === 0;
   for (let i = 0; i < PAGES.length; i++) {
     const [tx, tw] = tabBox(r.W, i);
     const open = i === ui.setPage;
-    box(r, tx, TAB_Y, tw, TAB_H, open ? (barOn ? CYAN : LAV) : OFF, open ? [0.06, 0.1, 0.16] : PANEL, open && barOn ? glow : 0);
-    hud.text(PAGES[i], tx + tw / 2, TAB_Y + 2, 1, open ? (barOn ? WHITE : YELLOW) : DIM, 0.5, open ? 0.3 : 0);
+    plate(r, tx, TAB_Y, tw, TAB_H, open ? (barOn ? ember(ui.clock) : 0.5) : 0);
+    hud.text(PAGES[i], tx + tw / 2, TAB_Y + 1, 1, open ? (barOn ? WHITE : HOT) : ASH, 0.5, open ? 0.3 : 0);
   }
-  if (barOn) {
-    hud.text('>', x0 - 10 + nudge, TAB_Y + 2, 1, CYAN, 0, 0.5);
-    hud.text('<', x1 + 5 - nudge, TAB_Y + 2, 1, CYAN, 0, 0.5);
-  }
+  if (barOn) ticks(r, x0, TAB_Y, SET_W, TAB_H, ui.clock);
   for (let i = 1; i < rows.length; i++) {
     const row = rows[i];
     const y = setTop(i);
     const on = i === sel;
-    box(r, x0, y, SET_W, SET_H, on ? CYAN : OFF, on ? [0.06, 0.1, 0.16] : PANEL, on ? glow : 0);
-    const ty = y + Math.round((SET_H - 7) / 2);
-    if (on) {
-      hud.text('>', x0 - 10 + nudge, ty, 1, CYAN, 0, 0.5);
-      hud.text('<', x1 + 5 - nudge, ty, 1, CYAN, 0, 0.5);
-    }
+    plate(r, x0, y, SET_W, SET_H, on ? ember(ui.clock) : 0);
+    const ty = y + Math.floor((SET_H - 7) / 2);
+    if (on) ticks(r, x0, y, SET_W, SET_H, ui.clock);
     // die Regler einer Steuerungsart sind eingerückt: sie gehören zur Zeile darüber
     const sub = ui.setPage === PAGE_CONTROLS && isSlider(row) ? 4 : 0;
-    hud.text(nameOf(row), x0 + 10 + sub, ty, 1, on ? WHITE : row === 'dev' ? CYAN : LAV, 0, on ? 0.3 : 0);
+    hud.text(nameOf(row), x0 + 10 + sub, ty, 1, on ? WHITE : row === 'dev' ? GLOW : BONE, 0, on ? 0.3 : 0);
     if (row === 'back') {
       const key = ui.touch ? '' : ui.pad ? 'B' : '[ESC]';
-      if (key) hud.text(key, x1 - 10, ty, 1, on ? LAV : OFF, 1);
+      if (key) hud.text(key, x1 - 10, ty, 1, on ? HOT : ASH, 1);
       continue;
     }
     // Wert rechts, zwischen zwei Pfeilen
-    const arrow = on ? WHITE : DIM;
+    const arrow = on ? HOT : ASH;
     hud.text('<', x1 - SET_LEFT, ty, 1, arrow, 0, on ? 0.5 : 0);
     hud.text('>', x1 - 15, ty, 1, arrow, 0, on ? 0.5 : 0);
     const mid = x1 - (SET_LEFT + 15) / 2 + 3;
@@ -811,38 +670,44 @@ function drawSettings(r: Renderer, ui: Ui): void {
       const k = (v - S.min) / (S.max - S.min);
       const bx = x1 - SET_BAR0;
       hud.fill(bx - 1, ty + 1, SET_BAR_W + 2, 5, INK);
-      hud.fill(bx, ty + 2, SET_BAR_W, 3, [0.14, 0.09, 0.22]);
+      hud.fill(bx, ty + 2, SET_BAR_W, 3, [0.13, 0.11, 0.16]);
       const w = Math.max(1, Math.round(SET_BAR_W * k));
-      hud.fill(bx, ty + 2, w, 3, on ? CYAN : LAV, on ? 0.5 : 0.1);
+      hud.fill(bx, ty + 2, w, 3, on ? HOT : [0.7, 0.42, 0.18], on ? 0.5 : 0.1);
       // die Grundeinstellung ist markiert
-      hud.fill(bx + Math.round((SET_BAR_W * (S.def - S.min)) / (S.max - S.min)), ty + 1, 1, 5, DIM);
-      hud.text(S.fmt(v), x1 - 21, ty, 1, on ? WHITE : LAV, 1, on ? 0.3 : 0);
+      hud.fill(bx + Math.round((SET_BAR_W * (S.def - S.min)) / (S.max - S.min)), ty + 1, 1, 5, ASH);
+      hud.text(S.fmt(v), x1 - 21, ty, 1, on ? WHITE : BONE, 1, on ? 0.3 : 0);
     } else if (row === 'dev') {
-      hud.text(DEVICES[ui.setDev], mid, ty, 1, YELLOW, 0.5, on ? 0.5 : 0.2);
+      hud.text(DEVICES[ui.setDev], mid, ty, 1, HOT, 0.5, on ? 0.5 : 0.2);
     } else if (row === 'contrast') {
       const n = ui.contrast;
-      hud.text(CONTRASTS[n], mid, ty, 1, n ? CYAN : DIM, 0.5, n * 0.3);
+      hud.text(CONTRASTS[n], mid, ty, 1, n ? HOT : ASH, 0.5, n * 0.3);
     } else if (row !== 'page') {
       const val = ui.flags[row];
       // das Detail ist eine Wahl zwischen zwei Stufen, kein An/Aus
-      if (row === 'detail') hud.text(val ? 'HIGH' : 'LOW', mid, ty, 1, val ? CYAN : LAV, 0.5, val ? 0.6 : 0.2);
-      else hud.text(val ? 'AN' : 'AUS', mid, ty, 1, val ? CYAN : DIM, 0.5, val ? 0.6 : 0);
+      if (row === 'detail') hud.text(val ? 'HIGH' : 'LOW', mid, ty, 1, val ? HOT : BONE, 0.5, val ? 0.4 : 0.2);
+      else hud.text(val ? 'AN' : 'AUS', mid, ty, 1, val ? HOT : ASH, 0.5, val ? 0.4 : 0);
     }
+  }
+  // Steuerung: die Regler lassen Platz – dort steht, was welche Taste tut
+  if (ui.setPage === PAGE_CONTROLS) {
+    const ky = Math.round((setTop(rows.length) + setTop(SET_MAX_ROWS + 1)) / 2) - 17;
+    plate(r, x0, ky, SET_W, 33);
+    KEYS[ui.setDev].forEach((l, i) => keyLine(r, l, cx, ky + 3 + i * 10));
   }
   // Karte mit der Erklärung zur markierten Zeile; ihr Reiter nennt die Zeile. Sie steht immer unter der
   // längsten Liste, damit sie beim Wechsel der Seite nicht springt.
   const cy = setTop(SET_MAX_ROWS + 1) + 5;
   const lines = settingHelp(rows[sel], ui);
-  box(r, x0, cy, SET_W, 25, OFF, PANEL);
-  cardTab(r, cx, cy, [[sel === 0 ? PAGES[ui.setPage] : nameOf(rows[sel]), DIM]], OFF);
+  plate(r, x0, cy, SET_W, 25);
+  cardTab(r, cx, cy, [[sel === 0 ? PAGES[ui.setPage] : nameOf(rows[sel]), ASH]]);
   let ly = cy + (lines.length > 1 ? 7 : 11);
   for (const l of lines) {
-    hud.text(l, cx, ly, 1, LAV, 0.5);
+    hud.text(l, cx, ly, 1, BONE, 0.5);
     ly += 9;
   }
   if (ui.touch) {
-    r.hud.fill(x0, SET_FOOT - 6, COL_W, 1, OFF);
-    hud.text('ZEILE ANTIPPEN ZUM ÄNDERN', cx, SET_FOOT, 1, DIM, 0.5);
+    r.hud.fill(x0, SET_FOOT - 6, COL_W, 1, IRON);
+    hud.text('ZEILE ANTIPPEN ZUM ÄNDERN', cx, SET_FOOT, 1, ASH, 0.5);
   } else if (ui.pad) footer(r, [[['STEUERKREUZ', 'WÄHLEN UND ÄNDERN'], ['B', 'ZURÜCK']], null, toggles(ui)], SET_FOOT);
   else footer(r, [[['W/S', 'WÄHLEN'], ['A/D', 'ÄNDERN'], ['ESC', 'ZURÜCK']], null, toggles(ui)], SET_FOOT);
 }
@@ -881,7 +746,7 @@ function resultLayout(g: Game, ui: Ui): { best: number; rule: number; stats: num
 
 /**
  * Nach dem Tod: oben der Schriftzug und die Ergebniskarte, gemeinsam mittig im freien Raum; unten
- * Zeilen wie im Hauptmenü: Nochmal, Arena, Schwierigkeit, Hauptmenü – darunter ein Hinweis.
+ * Zeilen Nochmal, Arena, Schwierigkeit, Hauptmenü – darunter ein Hinweis.
  */
 function drawDead(r: Renderer, g: Game, ui: Ui): void {
   const hud = r.hud;
@@ -892,39 +757,38 @@ function drawDead(r: Renderer, g: Game, ui: Ui): void {
   const won = ui.won;
   const L = resultLayout(g, ui);
   const ch = L.h;
-  // Schriftzug + Abstand mit Reiter (14) + Karte, mittig zwischen 6 und der ersten Zeile unten;
-  // wird es eng (viele Segen und Zahlen), tritt der Schriftzug eine Stufe zurück
-  const room = deadTop(0) - 8 - 6;
-  const ts = 28 + 14 + ch <= room ? 4 : 3;
-  const top = Math.max(6, Math.round(6 + (room - (ts * 7 + 14 + ch)) / 2));
+  // Schriftzug + Abstand mit Reiter (14) + Karte, mittig zwischen 6 und der ersten Zeile unten
+  const room = deadTop(0) - 6 - 6;
+  const top = Math.max(7, Math.round(6 + (room - (DEAD_WORD + 14 + ch)) / 2));
   if (t > 0.5) {
     dim(r);
-    if (won) title(r, 'GESCHAFFT!', top, ts, GOLD, [0.62, 0.34, 0.04], ui.clock);
-    else title(r, 'ERWISCHT!', top, ts, PINK, [0.5, 0.05, 0.3], ui.clock);
+    // die Lettern schlagen eine nach der anderen ein; wer gefallen ist, von dessen Namen tropft es
+    if (won) drawWord(hud, 'GESCHAFFT!', cx, top, inkOf(GOLD), t - 0.5, 9, 1, 8);
+    else drawWord(hud, 'ERWISCHT!', cx, top, inkOf(PINK, true), t - 0.5, 9, 1, 9);
   }
   if (t > 0.8) {
-    const y = top + ts * 7 + 14;
-    box(r, x0, y, COL_W, ch, OFF, PANEL);
-    cardTab(r, cx, y, [['PUNKTE', DIM], [g.diff.name, g.diff.col]], OFF);
+    const y = top + DEAD_WORD + 14;
+    plate(r, x0, y, COL_W, ch);
+    cardTab(r, cx, y, [['PUNKTE', ASH], [g.diff.name, g.diff.col]]);
     hud.text(String(g.score), cx, y + 9, 3, WHITE, 0.5, 0.3);
     if (ui.newBest || ui.newTime) {
       const what = ui.newBest && ui.newTime ? 'NEUER BESTWERT UND BESTZEIT!' : ui.newTime ? 'NEUE BESTZEIT!' : 'NEUER BESTWERT!';
       if (Math.floor(ui.clock * 5) & 1) hud.text(what, cx, y + L.best, 1, YELLOW, 0.5, 0.8);
-    } else if (L.best >= 0) keyLine(r, [['BESTWERT', '' + ui.best], ...(ui.bestTime > 0 ? [['BESTZEIT', mmss(ui.bestTime)] as const] : [])], cx, y + L.best, DIM, LAV);
-    hud.fill(x0 + 16, y + L.rule, COL_W - 32, 1, OFF);
+    } else if (L.best >= 0) keyLine(r, [['BESTWERT', '' + ui.best], ...(ui.bestTime > 0 ? [['BESTZEIT', mmss(ui.bestTime)] as const] : [])], cx, y + L.best, ASH, BONE);
+    hud.fill(x0 + 16, y + L.rule, COL_W - 32, 1, IRON);
     let cy = y + L.stats;
-    keyLine(r, [['ZEIT', mmss(g.rules.clock)], ['KILLS', '' + g.kills], ['WELLE', g.wave + '/' + g.rules.waves]], cx, cy, DIM, LAV);
+    keyLine(r, [['ZEIT', mmss(g.rules.clock)], ['KILLS', '' + g.kills], ['WELLE', g.wave + '/' + g.rules.waves]], cx, cy, ASH, BONE);
     // der größte Multikill und die gestürzten Fürsten stehen dabei, sobald es sie gab
     const best = stageAt(g.bestLevel);
     const rausch: [string, string, RGB][] = [['RELIKT BIS', best.name, best.col]];
-    if (g.bestMulti >= 3) rausch.push(['MULTIKILL', 'x' + g.bestMulti, LAV]);
-    keyLine(r, rausch, cx, (cy += 10), DIM, LAV);
+    if (g.bestMulti >= 3) rausch.push(['MULTIKILL', 'x' + g.bestMulti, BONE]);
+    keyLine(r, rausch, cx, (cy += 10), ASH, BONE);
     const more: [string, string, RGB][] = [
-      ['KERNE', '' + g.corePicks, LAV],
-      ['ENTLADUNGEN', '' + g.discharge.count, LAV],
+      ['KERNE', '' + g.corePicks, BONE],
+      ['ENTLADUNGEN', '' + g.discharge.count, BONE],
     ];
     if (g.lord.kills > 0) more.push(['FÜRSTEN', '' + g.lord.kills, CURSE]);
-    keyLine(r, more, cx, (cy += 10), DIM, LAV);
+    keyLine(r, more, cx, (cy += 10), ASH, BONE);
     if (L.perks >= 0) perkRow(r, g, cx, y + L.perks, 16, true);
     // Freischaltung: geschafft – oder wie viel noch fehlt
     if (ui.earned) {
@@ -945,38 +809,28 @@ function drawDead(r: Renderer, g: Game, ui: Ui): void {
       // Nochmal: der Knopf, der ohnehin gilt – er leuchtet immer
       const locked = !ui.selOpen;
       const warn = locked && ui.denyT > 0 && Math.floor(ui.clock * 14) & 1;
-      const accent: RGB = locked ? RED : CYAN;
-      box(r, x0, y, COL_W, h, accent, locked ? [0.16, 0.03, 0.06] : [0.06, 0.1, 0.16], 0.55 + 0.25 * Math.sin(ui.clock * 7));
-      hud.text('>', x0 - 10 + nudge, ty, 1, accent, 0, 0.5);
-      hud.text('<', x1 + 5 - nudge, ty, 1, accent, 0, 0.5);
-      const text = locked ? 'GESPERRT' : ui.onward ? 'WEITER' : 'NOCHMAL';
-      const col: RGB = locked ? (warn ? WHITE : RED) : YELLOW;
-      hud.text(text, cx, y + 3, 2, col, 0.5, 0.5);
-      if (locked) {
-        const w = hud.textWidth(text, 2);
-        hud.sprite2d('lock', cx - w / 2 - 14, y + 5, 1, col, 0.4);
-        hud.sprite2d('lock', cx + w / 2 + 6, y + 5, 1, col, 0.4);
-      } else {
-        const key = ui.touch ? '' : ui.pad ? 'A' : '[R]';
-        if (key) hud.text(key, x1 - 10, ty, 1, LAV, 1);
-      }
+      bar(r, x0, y, COL_W, h, !locked, ui.clock);
+      if (!locked) pointers(r, x0, y, COL_W, h, ui.clock);
+      word(hud, locked ? 'GESPERRT' : ui.onward ? 'WEITER' : 'NOCHMAL', cx, y + 3, locked ? (warn ? STEEL_INK : DULL_INK) : HOT_INK, locked ? 0 : 0.35);
+      const key = locked || ui.touch ? '' : ui.pad ? 'A' : '[R]';
+      if (key) hud.text(key, x1 - 12, ty, 1, HOT, 1);
       continue;
     }
     if (i === DEAD_QUIT) {
       // zurück ins Hauptmenü: Bestwert und Freischaltungen sind schon gemerkt
       const on = ui.quitHover;
-      box(r, x0, y, COL_W, h, on ? CYAN : OFF, on ? [0.06, 0.1, 0.16] : PANEL, on ? 0.5 : 0);
-      hud.text('HAUPTMENÜ', x0 + 10, ty, 1, on ? WHITE : LAV, 0, on ? 0.3 : 0);
+      bar(r, x0, y, COL_W, h, on, ui.clock);
+      hud.text('HAUPTMENÜ', x0 + 12, ty, 1, on ? WHITE : BONE, 0, on ? 0.3 : 0);
       const key = ui.touch ? '' : ui.pad ? 'B' : '[Q]';
-      if (key) hud.text(key, x1 - 10, ty, 1, on ? LAV : OFF, 1);
+      if (key) hud.text(key, x1 - 12, ty, 1, on ? HOT : ASH, 1);
       continue;
     }
     // Arena bzw. Schwierigkeit: links die Beschriftung, rechts der Name zwischen seinen Pfeilen
     const on = i === 1 ? ui.selHover : ui.diffHover;
-    box(r, x0, y, COL_W, h, on ? CYAN : OFF, on ? [0.06, 0.1, 0.16] : PANEL, on ? 0.5 : 0);
-    hud.text(i === 1 ? 'ARENA' : 'SCHWIERIGKEIT', x0 + 10, ty, 1, on ? WHITE : LAV, 0, on ? 0.3 : 0);
+    bar(r, x0, y, COL_W, h, on, ui.clock);
+    hud.text(i === 1 ? 'ARENA' : 'SCHWIERIGKEIT', x0 + 12, ty, 1, on ? WHITE : BONE, 0, on ? 0.3 : 0);
     const name = i === 1 ? ui.selName : ui.diff.name;
-    const col: RGB = i === 1 ? (ui.selOpen ? YELLOW : PINK) : ui.diff.col;
+    const col: RGB = i === 1 ? (ui.selOpen ? HOT : GLOW) : ui.diff.col;
     const vx = x1 - DEAD_VALUE_W;
     const n = Math.round(Math.sin(ui.clock * 5 + i * 1.5) * 1.5);
     hud.text('<', vx - n, ty, 1, WHITE, 0, 0.5);
@@ -991,7 +845,7 @@ function drawDead(r: Renderer, g: Game, ui: Ui): void {
     const w = hud.textWidth(ui.selNeed) + 13;
     hud.sprite2d('lock', cx - w / 2, hy - 1, 1, col, 0.4);
     hud.text(ui.selNeed, cx - w / 2 + 13, hy, 1, col, 0, 0.3);
-  } else if (ui.touch) hud.text('PFEILE ANTIPPEN ZUM WECHSELN', cx, hy, 1, DIM, 0.5);
+  } else if (ui.touch) hud.text('PFEILE ANTIPPEN ZUM WECHSELN', cx, hy, 1, ASH, 0.5);
   else if (ui.pad) keyLine(r, [['STEUERKREUZ', 'ARENA UND SCHWIERIGKEIT']], cx, hy);
   else keyLine(r, [['A/D', 'ARENA'], ['W/S', 'SCHWIERIGKEIT']], cx, hy);
 }
@@ -1024,32 +878,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
   }
 
   if (ui.mode === 'title') {
-    // die Welt tritt zurück; eine gesperrte Arena sieht man noch dunkler, wie durch ein Gitter
-    dim(r);
-    if (!ui.selOpen) dim(r);
-    drawLogo(r, ui.clock, ui.sliders.gore, cardTop(r.W, H));
-    tagline(r, [['ÜBERLEBE. BIS ZUM LETZTEN FÜRSTEN.', LAV]], TITLE_SUB_Y);
-    arenaCard(r, ui);
-    drawSpill(r);
-    mainMenu(r, ui);
-    // Fußzeile: die Steuerung, darunter abwechselnd ein Kniff des Spiels
-    if (ui.touch) footer(r, [[['LINKS', 'LAUFEN'], ['RECHTS', 'ZIELEN + FEUERN']], [['KNÖPFE RECHTS', 'ENTLADUNG UND SCHUB']]], TITLE_FOOT);
-    else if (ui.pad)
-      footer(r, [
-        [['STICKS', 'LAUFEN UND ZIELEN'], ['RT', 'FEUERN']],
-        [['A', 'SCHUB'], ['B', 'ENTLADUNG'], ['START', 'PAUSE']],
-      ], TITLE_FOOT);
-    else
-      footer(r, [
-        [['WASD', 'LAUFEN'], ['MAUS', 'ZIELEN'], ['SHIFT', 'SCHUB']],
-        [['LINKSKLICK', 'FEUERN'], ['RECHTSKLICK', 'ENTLADUNG']],
-      ], TITLE_FOOT);
-    const tips = arena.tips(ui);
-    const tp = (ui.clock / 4) % tips.length;
-    const [tipText, tipCol] = tips[Math.floor(tp)];
-    // kurzes Ein- und Ausblenden über das Flackern der Zeile
-    const edge = tp % 1;
-    if (edge > 0.06 && edge < 0.96) hud.text(tipText, cx, TITLE_FOOT + 23, 1, tipCol, 0.5, 0.2);
+    drawTitle(r, ui);
     return;
   }
 

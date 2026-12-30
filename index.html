@@ -30,6 +30,25 @@
         -webkit-user-select: none;
         user-select: none;
       }
+      /* Ladebild: das Zeichen aus dem Reiter, so grob wie im Spiel (240 Zeilen), dort, wo im Vorspann der Schädel erscheint */
+      #laden {
+        position: fixed;
+        left: 50%;
+        top: 38%;
+        width: 13.33vh;
+        height: 13.33vh;
+        margin: -6.67vh 0 0 -6.67vh;
+        image-rendering: pixelated;
+        animation: glimmen 1.1s steps(6) infinite alternate;
+      }
+      @keyframes glimmen {
+        from {
+          opacity: 0.12;
+        }
+        to {
+          opacity: 0.85;
+        }
+      }
       #fail {
         display: none;
         position: fixed;
@@ -44,6 +63,10 @@
     </style>
   </head>
   <body>
+    <img id="laden" alt="" />
+    <script>
+      document.getElementById('laden').src = document.querySelector('link[rel=icon]').href;
+    </script>
     <canvas id="game" tabindex="0"></canvas>
     <div id="fail">Dieses Spiel braucht WebGL2.<br />Bitte einen aktuellen Browser verwenden.</div>
     <script type="module" src="/src/main.ts"></script>

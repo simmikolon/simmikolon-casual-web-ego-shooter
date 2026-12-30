@@ -4,6 +4,7 @@ import { clamp } from '../core/util';
 import type { Camera, RGB } from '../gfx/renderer';
 import { EYE } from '../game/common';
 import { drawHud } from '../hud';
+import { introFlash } from '../hud/logo';
 import { params } from '../params';
 import type { Perf } from '../perf';
 import type { TouchLayer } from '../touchpad';
@@ -89,7 +90,7 @@ export class Picture {
       // im Schub reißen die Farbsäume kurz auf, wie im Rausch
       rage: this.rageSmooth * (app.game.overdrive > 0 ? 0.8 + 0.2 * Math.sin(app.clock * 12) : 0.75) + (app.mode === 'playing' ? 0.9 * app.game.dash.rush : 0),
       dead: app.mode === 'dead' ? Math.min(1, app.game.deadT * 1.5) : 0,
-      flash: inTitle ? 0 : app.game.screenFlash,
+      flash: inTitle ? introFlash(app.intro) : app.game.screenFlash,
       ...settings.fx,
       // ohne Helm verwischt ein eigener Durchgang die Welt (mit Helm tut es der Visier-Shader)
       blur: !helmOn && live && settings.sliders.blur > 0 ? helm.blur(r.H) : null,

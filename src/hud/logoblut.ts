@@ -108,6 +108,15 @@ export class LogoBlood {
     this.landed.length = 0;
   }
 
+  /** Mit einem Schlag fängt es an: aus allen Löchern schießt es, und über den Lettern spritzt es auf */
+  burst(): void {
+    for (const { s } of this.wells) {
+      const n = s.kind === 'hole' ? 9 : 5;
+      for (let i = 0; i < n; i++)
+        this.drops.push({ x: this.rand(s.x, s.x1 + 1), y: s.y < 0 ? this.rand(20, 34) : s.y, vx: this.rand(-70, 70), vy: this.rand(-110, -30), big: i < 3, stick: this.rand(0.2, 0.7), life: 3, free: false });
+    }
+  }
+
   // ---------------------------------------------------------------- Fließen
 
   /** Ein Tropfen Blut auf der Fläche, um (x, y), Halbmesser r; dick in der Mitte */

@@ -22,7 +22,7 @@ const seite = tu('g.place(g.altar.x + 3, g.altar.z, Math.PI);');
 const stand = (punkte, zeit) => tu(`g.score = ${punkte}; g.time = ${zeit}; g.kills = 612;`);
 const menschlich = { url: '?arena=gruft', store: { ankunft: 9 }, watch, fang: true };
 /** eine Partie beginnen, ohne dass noch etwas kommt */
-const los = [START, t('Enter'), ['frames', 5, 5], tu('g.director.off = true; g.enemies.length = 0; g.wave = g.cleared = 8;')];
+const los = [START, t('Enter'), t('Enter'), ['frames', 5, 5], tu('g.director.off = true; g.enemies.length = 0; g.wave = g.cleared = 8;')];
 const sieg = tu('g.director.off = false; g.rules.win();');
 
 export default [

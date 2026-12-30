@@ -1351,6 +1351,35 @@ void main(){
 }`;
 
 
+// ---------------------------------------------------------------- Zerlaufen
+// Das vorige Bild zerläuft über dem neuen: Spalte für Spalte sackt es ab, jede ein wenig später als die andere, und
+// an der Kante glüht es nach. uDead: so tot sah es aus (das legt sonst erst der letzte Durchgang darüber).
+export const MELT_FS = `${HEAD}
+in vec2 vUV;
+uniform sampler2D uTex;
+uniform vec2 uRes;   // in Spielpixeln
+uniform float uT;    // Sekunden seit dem Anfang
+uniform float uDead;
+out vec4 o;
+float hash(float n){ return fract(sin(n * 127.1) * 43758.5453); }
+void main(){
+  float x = floor(vUV.x * uRes.x / 2.0);
+  float a = x / 7.0, i = floor(a);
+  float wait = 0.3 * mix(hash(i), hash(i + 1.0), smoothstep(0.0, 1.0, a - i)) + 0.03 * hash(x + 0.5);
+  float t = max(0.0, uT - wait);
+  float drop = floor(t < 0.12 ? 60.0 * t : 7.2 + 520.0 * (t - 0.12));
+  float y = vUV.y + drop / uRes.y;
+  if (y >= 1.0) discard;
+  vec4 c = texture(uTex, vec2(vUV.x, y));
+  float gray = dot(c.rgb, vec3(0.3, 0.55, 0.15));
+  c.rgb = mix(c.rgb, vec3(gray * 1.15, gray * 0.28, gray * 0.4), uDead * 0.85);
+  float rim = (1.0 - y) * uRes.y;
+  if (drop > 0.0 && rim < 2.0 + 5.0 * hash(x + 9.0)) c = rim < 1.0 ? vec4(1.0, 0.66, 0.24, 0.6) : rim < 3.0 ? vec4(0.72, 0.29, 0.06, 0.8) : vec4(c.rgb * 0.35 + vec3(0.2, 0.06, 0.01), 1.0);
+  o = c;
+}`;
+/** So lange dauert es (s) */
+export const MELT_TIME = 1;
+
 // ---------------------------------------------------------------- Bewegungsunschärfe
 // Ohne Helm: verwischt die Welt (vor Waffen und HUD) entlang der Bewegung – wie der Visier-Shader,
 // mit denselben neun Proben: gleich weit beim Drehen, Seitwärtslaufen und Fallen, zum Rand hin

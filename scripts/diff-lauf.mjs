@@ -65,7 +65,7 @@
 // Am Ende jedes Laufs der ganze Inhalt des Speichers und was in der Konsole stand (?sim). Er zählt vom ersten Zugriff an,
 // Töne und Schritte ab dem Augenblick, in dem boot() __neongruft anlegt (also vor ?sim, ?bot und ?zoo).
 // Im Szenario: h.mode(), h.did('touch') = wie oft kam dieser Schritt (Namen: siehe SPY), h.stored('arena'),
-// h.reads('PAUSE') = steht das im HUD, h.texts() = alles, was dort steht.
+// h.reads('PAUSE') = steht das im HUD (auch in Lettern, sobald sie eingeschlagen sind), h.texts() = alles, was dort steht.
 
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -268,6 +268,23 @@ const HELPERS = async (watch) => {
   let count = {};
   let sprites = new Map();
   let texts = [];
+  // auch die gemeißelten Worte (src/art/lettering.ts) sind zu lesen: Letter an Letter, von links nach rechts
+  let glyphs = null;
+  let line = null;
+  const spell = (rects, [what, x, y]) => {
+    glyphs ??= new Map(Object.entries(rects).filter(([n]) => n.startsWith('L_')).flatMap(([n, r]) => [[n, [n.slice(2), r]], [r, [n.slice(2), r]]]));
+    const hit = glyphs.get(what);
+    if (!hit) return;
+    const gap = line ? x - line.end : NaN;
+    if (gap > -4 && gap < 16 && Math.abs(y - line.y) < 3) line.word += (gap > 5 ? ' ' : '') + hit[0];
+    else {
+      line = { word: hit[0], at: texts.length };
+      texts.push('');
+    }
+    line.end = x + hit[1].w;
+    line.y = y;
+    texts[line.at] = line.word;
+  };
   let inside = 0;
   const hook = (proto, skip) => {
     for (const [k, d] of Object.entries(Object.getOwnPropertyDescriptors(proto))) {
@@ -281,6 +298,7 @@ const HELPERS = async (watch) => {
           mix(a.length);
           for (const v of a) eat(v);
           if (k === 'text') texts.push(String(a[0]));
+          else if (k === 'sprite2d' || k === 'rect2d') spell(this.rects, a);
           if (b === 'W' || b === 'D') sprites.set(a[0], (sprites.get(a[0]) ?? 0) + 1);
         }
         inside++;
@@ -307,6 +325,7 @@ const HELPERS = async (watch) => {
     count = {};
     sprites = new Map();
     texts = [];
+    line = null;
     begin.call(this);
   };
   R.render = function (...a) {

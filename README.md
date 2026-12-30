@@ -12,12 +12,16 @@ gnädigen Novizen bis zum Märtyrer, jeder mit eigener Bestenliste.
 
 ## Spielen
 
-Der Titel ist ein kleines Menü: unter dem Logo die Arena-Auswahl, darunter
-`SPIEL STARTEN`, `SCHWIERIGKEIT` und `EINSTELLUNGEN`. `↑` `↓` (oder `W` `S`,
-Steuerkreuz, Mauszeiger) wählen den Eintrag, `←` `→` (oder `A` `D`) die Arena –
-auf der Zeile `SCHWIERIGKEIT` stattdessen den Schwierigkeitsgrad –, `Enter`,
-Leertaste, `A` am Gamepad oder ein Klick führen aus. Ist die Arena noch
-gesperrt, steht statt „Spiel starten“ das Schloss.
+Zu Beginn wird das Logo geschmiedet: Zwei Augen glimmen im Dunkeln auf, dann schlägt Letter um Letter glühend ein. Jede
+Taste und jeder Klick überspringt das. Danach steht die **Startseite** da, mit nur zwei Einträgen: `SPIEL STARTEN` und
+`EINSTELLUNGEN` (`↑` `↓`, `W` `S`, Steuerkreuz oder Mauszeiger wählen, `Enter`, Leertaste, `A` am Gamepad oder ein Klick
+führen aus).
+
+`SPIEL STARTEN` führt zu den **Arenen**: `←` `→` (oder `A` `D`, ein Klick auf die Pfeile oder einen Grabstein) wählt die Arena,
+`↑` `↓` (oder `W` `S`, ein Klick auf die Zeile) den Schwierigkeitsgrad. In der Tafel steht zu jeder Stufe, welchen Bestwert und
+welche Bestzeit man dort hat. Ein Grabstein in Ketten heißt: noch gesperrt (dann steht unter dem Namen, was fehlt); auf dem einer
+bezwungenen Arena liegt ein Schädel. `Enter`, Leertaste, `A` oder `KAMPF` beginnt die Partie, `Esc`, `Q`, `B` oder `ZURÜCK` führt
+zurück zur Startseite.
 
 | Eingabe | Aktion |
 | --- | --- |
@@ -29,10 +33,10 @@ gesperrt, steht statt „Spiel starten“ das Schloss.
 | `R` | nachladen |
 | `1` `2` `3` / Maus + Klick | Segen wählen |
 | `P` / `Esc` | Pause |
-| `A` `D` / `←` `→` / Klick auf `<` `>` | Arena wählen (im Titel und nach dem Tod) |
-| `1` – `4` / Klick auf `<` `>` der Zeile | Schwierigkeitsgrad wählen (im Titel und nach dem Tod; nach dem Tod auch `W` `S` / `↑` `↓`) |
+| `A` `D` / `←` `→` / Klick auf die Pfeile | Arena wählen (auf der Seite der Arenen und nach dem Tod) |
+| `W` `S` / `↑` `↓` / `1` – `4` / Klick auf die Zeile | Schwierigkeitsgrad wählen (ebenso) |
 | `M` · `C` · `V` · `F` · `+` `-` | Ton · CRT-Wölbung · Helm-Visier · Vollbild · Maus-Empfindlichkeit |
-| `O` / Menü im Titel, Knopf in der Pause | Einstellungen |
+| `O` / Eintrag der Startseite, Knopf in der Pause | Einstellungen (auf der Seite `STEUERUNG` steht auch, welche Taste was tut) |
 
 **Gamepad** (Standardbelegung, wird erkannt, sobald man einen Knopf drückt):
 linker Stick läuft, rechter Stick zielt, `RT` (oder `X`) feuert, `A` (oder
@@ -41,8 +45,8 @@ In den Menüs wählen Steuerkreuz oder Stick, `A` bestätigt. Treffer,
 Rammstöße und Entladungen rumpeln im Pad, wenn Browser und Pad das können. Die Hinweise im
 Bild nennen jeweils das Gerät, das zuletzt benutzt wurde.
 
-**Einstellungen** (`O`, am Gamepad `Y` oder `Select`, der Menüeintrag im
-Titel oder der Knopf `EINSTELLUNGEN` in der Pause; aus dem Spiel heraus wird dabei
+**Einstellungen** (`O`, am Gamepad `Y` oder `Select`, der Eintrag der
+Startseite oder der Knopf `EINSTELLUNGEN` in der Pause; aus dem Spiel heraus wird dabei
 pausiert): Zeile mit `W` `S` bzw. Maus wählen, mit `A` `D`, den Pfeilen oder
 einem Klick ändern, `Esc` führt zurück. Alles wird im Browser gemerkt.
 
@@ -77,8 +81,8 @@ Desktop: `?touch` zeigt sie von Anfang an (bis zum ersten Klick oder Tastendruck
 
 **Schwierigkeitsgrade:** Vier Stufen, vorgewählt ist der Pilger. Die Wahl
 wird gemerkt; Bestwert und Bestzeit führt das Spiel je Arena **und** Stufe
-getrennt (im Titel und beim Ergebnis steht jeweils der Wert der gewählten
-Stufe). Arenen schaltet man auf jeder Stufe frei.
+getrennt (auf der Seite der Arenen stehen alle vier untereinander, beim Ergebnis
+der Wert der gespielten Stufe). Arenen schaltet man auf jeder Stufe frei.
 
 | Stufe | Leben | Lebenslichter | Treffer | Brut | Beute | erster Segen am Altar |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -1440,7 +1444,9 @@ Framework und `dist` als Ausgabeordner.
 
 - **Regeln** (Wellen, Beute, Ort der Gaben, Lohn) stehen in `game/rules/rules.ts` (`Rules`, erreichbar als `game.rules`), die
   Beute in `rules/loot.ts`, die Seelenschale in `rules/souls.ts`.
-- **Texte und Anzeigen** des Titels und der Partie stehen in `hud/arena.ts`, die Waffe im Bild in `hud/relic.ts`.
+- **Seiten des Titels** zeichnet `hud/titel.ts`, bedient werden sie in `app/menus/title.ts`; Platten, Zeiger und Lettern für jedes
+  Menü kommen aus `hud/eisen.ts`.
+- **Texte und Anzeigen** der Partie und die Kniffe auf der Startseite stehen in `hud/arena.ts`, die Waffe im Bild in `hud/relic.ts`.
 - **Was das Relikt kann**, steht in `weapons/relic.ts`; ein Kern oder ein Tier der Stufe IV bekommt eine eigene Klasse daneben.
 - **Klänge**: eine Datei je Sache in `klang/`; gespielt werden sie mit `sfx.play(klang)`, ohne `audio.ts` anzufassen.
 
@@ -1594,11 +1600,12 @@ src/
                    sim.ts (?sim), zoo.ts (?zoo), art.ts (?debug=art)
   params.ts        die Schalter in der Adresse
   hud.ts           HUD und Menüs zeichnen
-  hud/             arena.ts (Titel, Texte, Anzeigen, Radar);
+  hud/             titel.ts (der Titel: Startseite und Arenen), eisen.ts (womit alle Menüs zeichnen: Eisenplatten, Glut, Lettern,
+                   Schädel als Zeiger); arena.ts (Texte, Anzeigen, Radar);
                    dash.ts (der Schub: Leiste mit den Ladungen, Zähler am Fadenkreuz, Tempolinien);
                    notes.ts (was das Spiel sagt: Bühne, Zuruf, Ticker, Karte), lettering.ts (der Auftritt eines Titels);
                    relic.ts (das Relikt, seine Anzeige und seine Karten am Altar), hand.ts (Wiegen, Licht und Feuer der Waffe),
-                   logo.ts (das Logo im Titel), logoblut.ts (das Blut daran: quillt, läuft, tropft, trocknet);
+                   logo.ts (das Logo im Titel und der Vorspann, in dem es geschmiedet wird), logoblut.ts (das Blut daran: quillt, läuft, tropft, trocknet);
                    schubarm.ts (der Arm beim Schub nach vorn), frame.ts (was ein Bild ausmacht); kit.ts (Farben, Kästen, Zeilen, Schriftzug)
   input.ts         Tastatur, Maus, Touch, Gamepad
   touchpad.ts      Touch-Steuerung für Mobilgeräte (Stick, Zielfläche, Knöpfe)
@@ -1618,6 +1625,7 @@ src/
                    gore.ts: was beim Treffer fliegt (Schwall in zwei Größen, Brocken, Knochen);
                    lettering.ts: die Lettern der Bühne
                    logo.ts: das Logo (Lettern, Schädel, Hörner; das Blut fließt in hud/logoblut.ts) und das Zeichen; als Bilddateien schreibt es `npm run logo` nach docs/logo/
+                   menue.ts: die Bilder der Menüs (Platten, Nieten, Zeiger, Grabsteine)
                    puppe.ts: Gliederpuppen, aus denen Pixelbilder werden; figur.ts: ihr Skelett, die Haltungen und
                    Bewegungen;
                    ghul.ts, koloss.ts, speier.ts, blaehling.ts, irrlicht.ts, haescher.ts (vier Beine, eigenes Skelett), wicht.ts,
@@ -2040,6 +2048,8 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
   alle Arenen
 - `?stufe=1` (oder `?stufe=novize`, `pilger`, `templer`, `maertyrer`) – wählt
   für diesen Besuch den Schwierigkeitsgrad
+- `?vorspann=0` – ohne den Vorspann gleich auf die Startseite; `?vorspann` zeigt ihn auch dort, wo er sonst entfällt
+  (mit `?arena`, `?debug`, `?nohud`)
 - `?bot` – Autopilot spielt; `?bot&t=60` spult 60 Sekunden vor (was kommen darf –
   `&nur`, `&ohne`, `&kern` – gilt dabei von Anfang an; Vorzeichen, Male,
   Rotte, Funkensturm und Nebelflut kommen danach)

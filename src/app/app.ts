@@ -10,7 +10,8 @@ import { ARENAS } from '../game/arenas';
 import { DIFFICULTIES, DIFF_DEFAULT } from '../game/difficulty';
 import { Game } from '../game/game';
 import { Helm } from '../game/helm';
-import { MENU_START, PAUSE_RESUME, type Mode } from '../hud';
+import { PAUSE_RESUME, type Mode } from '../hud';
+import { type Page, START_PLAY } from '../hud/titel';
 import type { Input } from '../input';
 import { testArms, testOmen, testWin, testWon } from '../dev/switches';
 import { params } from '../params';
@@ -39,6 +40,9 @@ export class App {
   /** der Helm (sein Visier ist eine Einstellung) */
   readonly helm: Helm;
 
+  /** Hier spielt niemand (Autopilot, Simulation, Zoo): ohne Vorspann und Übergänge */
+  private readonly staged = ['bot', 'sim', 'zoo'].some((k) => params.has(k));
+
   mode: Mode = 'title';
   game: Game;
   /** gewählte Arena */
@@ -59,8 +63,14 @@ export class App {
   clock = 0;
   /** > 0 nach dem Versuch, eine gesperrte Arena zu starten */
   denyT = 0;
-  /** markierter Eintrag im Hauptmenü des Titels: 0 = Spiel starten, 1 = Einstellungen */
-  menuSel = 0;
+  /** So lange läuft der Vorspann schon (s; -1: er ist vorbei). Ohne ihn: wo niemand spielt, beim Entwickeln und mit ?vorspann=0 (?vorspann erzwingt ihn) */
+  intro = this.staged || (params.has('vorspann') ? params.get('vorspann') === '0' : ['nohud', 'arena', 'debug'].some((k) => params.has(k))) ? -1 : 0;
+  /** Seite des Titels, und wann sie aufging bzw. die Arena zuletzt wechselte (clock) */
+  page: Page = 'start';
+  pageAt = 0;
+  selAt = 0;
+  /** markierter Eintrag der Startseite */
+  menuSel = START_PLAY;
   /** markierte Zeile der Pause: Weiterspielen, Einstellungen, Hauptmenü */
   pauseSel = PAUSE_RESUME;
 
@@ -167,6 +177,7 @@ export class App {
       this.audio.denied();
       return;
     }
+    if (!this.staged) this.r.melt();
     this.fresh();
     arrive(this);
     // (dem Autopiloten sagt es skipAhead, nach dem Vorspulen)
@@ -182,11 +193,18 @@ export class App {
     this.input.requestLock();
   }
 
+  /** Schlägt eine Seite des Titels auf. */
+  open(page: Page): void {
+    this.page = page;
+    this.pageAt = this.selAt = this.clock;
+  }
+
   /** Wählt eine Arena (im Titel und nach dem Tod). */
   select(i: number): void {
     i = (i + ARENAS.length) % ARENAS.length;
     if (i === this.sel) return;
     this.sel = i;
+    this.selAt = this.clock;
     this.denyT = 0;
     this.audio.click();
     if (this.progress.open[this.sel]) store.set('wahl', this.sel);
@@ -216,13 +234,15 @@ export class App {
   toTitle(): void {
     // wer aus der Pause aufgibt, behält, was er bis dahin geschafft hat
     if (this.mode === 'paused') this.record();
+    this.r.melt();
     this.audio.click();
     this.audio.playing = false;
     this.audio.intensity = 0;
     this.audio.dread = false;
     this.audio.resume();
     this.mode = 'title';
-    this.menuSel = MENU_START;
+    this.open('start');
+    this.menuSel = START_PLAY;
     this.denyT = 0;
     this.progress.earned = -1;
     // frische Arena als Hintergrund der Kamerafahrt – ohne die Reste der letzten Partie

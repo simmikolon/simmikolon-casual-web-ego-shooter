@@ -13,9 +13,11 @@ import { goreSprites } from './art/gore';
 import { portalSprites } from './art/portal';
 import { buildFont } from './art/font';
 import { lettering } from './art/lettering';
+import { menuSprites } from './art/menue';
 // (game.ts muss hier stehen, vor allem aus app/, dev/ und hud.ts: es legt fest, in welcher Folge die
 // Dateien geladen werden, und manche würfelt dabei schon – daran hängen die Partien des Rauchtests)
 import './game/game';
+import { ARENAS } from './game/arenas';
 import { Audio } from './audio';
 import { ambience } from './app/ambience';
 import { App } from './app/app';
@@ -38,6 +40,12 @@ import { TouchLayer } from './touchpad';
 import { params } from './params';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
+/** das Ladebild aus index.html: Es weicht dem ersten Bild */
+let loading = document.getElementById('laden');
+const loaded = (): void => {
+  loading?.remove();
+  loading = null;
+};
 
 function boot(): void {
   let r: Renderer;
@@ -46,6 +54,7 @@ function boot(): void {
   } catch (e) {
     console.error(e);
     canvas.style.display = 'none';
+    loaded();
     const fail = document.getElementById('fail')!;
     // WebGL2 ist da, aber die Grafik kommt nicht hoch: dann steht der wahre Grund da (auf der Xbox gibt es keine Konsole)
     if (!(e instanceof NoWebGL2)) fail.textContent = 'Die Grafik ließ sich nicht starten. ' + String(e).slice(0, 600);
@@ -61,9 +70,10 @@ function boot(): void {
   // (was nach und nach dazukam – die Schlacke des Rippenmauls, die Kulisse des Klosterhofs –, kommt je in
   // einem eigenen Satz hinter alles andere: so behalten die bisherigen Bilder ihren Platz in der Textur. Was beim Treffer
   // fliegt, füllt nur Lücken)
-  const atlas = buildAtlas([{ ...buildSprites(), ...buildFont() }, slagSprites(), klosterSprites(), beinhausSprites(), portalSprites()], { ...goreSprites(), ...lettering() });
+  const atlas = buildAtlas([{ ...buildSprites(), ...buildFont() }, slagSprites(), klosterSprites(), beinhausSprites(), portalSprites()], [{ ...goreSprites(), ...lettering() }, menuSprites(ARENAS.length)]);
   if (params.get('debug') === 'art') {
     showArt(canvas, tiles, atlas, allScenery());
+    loaded();
     return;
   }
   r.setTiles(tiles.data, fineTile);
@@ -120,7 +130,7 @@ function boot(): void {
     // ---- Zustände
     switch (app.mode) {
       case 'title':
-        titleMenu(app, want);
+        titleMenu(app, dt, want);
         break;
 
       case 'playing':
@@ -145,6 +155,7 @@ function boot(): void {
     }
 
     picture.draw(dt);
+    loaded();
     ambience(app);
     input.endFrame();
     perf.end();
