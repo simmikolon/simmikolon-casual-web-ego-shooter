@@ -1,5 +1,7 @@
 # HELLSPAM
 
+![HELLSPAM: gemeißelter Schriftzug mit gehörntem Schädel und Blut](docs/logo/hellspam-logo.png)
+
 Schneller Arena-Shooter für zwischendurch – läuft komplett im Browser.
 Düsterer Klosterhof, bunte Neonlichter, Monster als Pixel-Sprites und eine einzige Waffe,
 das [Relikt](#das-relikt), die mit jedem Kill wächst. Jede Welle ist ein Level mit Anfang,
@@ -10,7 +12,7 @@ gnädigen Novizen bis zum Märtyrer, jeder mit eigener Bestenliste.
 
 ## Spielen
 
-Der Titel ist ein kleines Menü: oben die Arena-Auswahl, darunter
+Der Titel ist ein kleines Menü: unter dem Logo die Arena-Auswahl, darunter
 `SPIEL STARTEN`, `SCHWIERIGKEIT` und `EINSTELLUNGEN`. `↑` `↓` (oder `W` `S`,
 Steuerkreuz, Mauszeiger) wählen den Eintrag, `←` `→` (oder `A` `D`) die Arena –
 auf der Zeile `SCHWIERIGKEIT` stattdessen den Schwierigkeitsgrad –, `Enter`,
@@ -1415,6 +1417,7 @@ npm run smoke    # Rauchtest: alle Arenen im Zeitraffer und im Bild, gegen eine 
 npm run balance  # Balance: der Autopilot spielt in jeder Arena viele Partien im Zeitraffer
 npm run kampfzeit # Stärke des Relikts: Zeit je Welle, Schaden und Schuss je Sekunde, Dauer der Fürstenkämpfe
 npm run figur    # Werkstatt für gezeichnete Gegner: anlegen, ansehen, filmen, prüfen (docs/gegner-bauen.md)
+npm run logo     # schreibt das Logo als Bilddateien nach docs/logo/ und das Zeichen als Symbol in index.html
 ```
 
 Der Rauchtest braucht Playwright mit Chromium (`npm i -D playwright && npx playwright
@@ -1595,6 +1598,7 @@ src/
                    dash.ts (der Schub: Leiste mit den Ladungen, Zähler am Fadenkreuz, Tempolinien);
                    notes.ts (was das Spiel sagt: Bühne, Zuruf, Ticker, Karte), lettering.ts (der Auftritt eines Titels);
                    relic.ts (das Relikt, seine Anzeige und seine Karten am Altar), hand.ts (Wiegen, Licht und Feuer der Waffe),
+                   logo.ts (das Logo im Titel: glimmende Augen, fallende Tropfen);
                    schubarm.ts (der Arm beim Schub nach vorn), frame.ts (was ein Bild ausmacht); kit.ts (Farben, Kästen, Zeilen, Schriftzug)
   input.ts         Tastatur, Maus, Touch, Gamepad
   touchpad.ts      Touch-Steuerung für Mobilgeräte (Stick, Zielfläche, Knöpfe)
@@ -1613,6 +1617,7 @@ src/
                    relief.ts: der Bildhauer dazu – Figuren aus Kugeln, Walzen und Quadern, beleuchtet wie Stein
                    gore.ts: was beim Treffer fliegt (Schwall in zwei Größen, Brocken, Knochen);
                    lettering.ts: die Lettern der Bühne
+                   logo.ts: das Logo (Lettern, Schädel, Hörner, Blut) und das Zeichen; als Bilddateien schreibt es `npm run logo` nach docs/logo/
                    puppe.ts: Gliederpuppen, aus denen Pixelbilder werden; figur.ts: ihr Skelett, die Haltungen und
                    Bewegungen;
                    ghul.ts, koloss.ts, speier.ts, blaehling.ts, irrlicht.ts, haescher.ts (vier Beine, eigenes Skelett), wicht.ts,

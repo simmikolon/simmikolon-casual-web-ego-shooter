@@ -22,6 +22,7 @@ import { dashBar, dashCount, dashLines } from './hud/dash';
 import { coreCards, drawRelic, drawRelicPanel } from './hud/relic';
 import * as arena from './hud/arena';
 import type { Frame } from './hud/frame';
+import { drawLogo, LOGO_FOOT } from './hud/logo';
 import { drawBonus, drawCard, drawCry, drawStage, drawTicker } from './hud/notes';
 import { BLOOD, box, cardTab, COL_W, CURSE, CYAN, DIM, dim, EMBER, headline, INK, keyLine, LAV, mmss, OFF, PANEL, perkRow, PINK, RED, tagline, title, WHITE, YELLOW } from './hud/kit';
 
@@ -176,7 +177,7 @@ const WHITE_HOT: RGB = [1, 0.86, 0.5];
 /** Seelenlicht: so leuchten die Laternen unter den Dächern der Hölle – und so zeigt das Radar das nächste Dach */
 const SHELTER: RGB = [0.46, 0.9, 1];
 /** Karte der Arena im Titel: Oberkante und Höhe; so breit ist links und rechts die Zone der Pfeile */
-const CARD_Y = 60,
+const CARD_Y = 84,
   CARD_H = 40,
   CARD_ARROW_W = 44;
 /** Segenswahl: Oberkante der ersten Zeile, Zeilenhöhe, Abstand, Breite */
@@ -197,7 +198,7 @@ const SET_LEFT = 104,
   SET_BAR0 = 91,
   SET_BAR_W = 45;
 /** Hauptmenü im Titel: Oberkante der ersten Zeile, Höhe der Zeilen (der Start ist größer), Abstand */
-const MENU_Y = 108,
+const MENU_Y = 132,
   MENU_GAP = 3;
 const MENU_ROW_H = [20, 13, 13] as const;
 const menuTop = (i: number): number => {
@@ -210,9 +211,9 @@ export const MENU_ITEMS = 3;
 export const MENU_START = 0,
   MENU_DIFF = 1,
   MENU_SETTINGS = 2;
-/** Schriftzug und Unterzeile des Titels: Oberkanten */
-const TITLE_Y = 10,
-  TITLE_SUB_Y = 43;
+/** Logo und Unterzeile des Titels: Oberkanten */
+const TITLE_Y = 0,
+  TITLE_SUB_Y = TITLE_Y + LOGO_FOOT + 4;
 /** Zeile des Schwierigkeitsgrads: so breit ist rechts der Bereich mit Pfeilen und Name */
 const MENU_VALUE_W = 82;
 /** Nach dem Tod: Zeilen Nochmal, Arena, Schwierigkeit, Hauptmenü – wie die des Hauptmenüs, nur etwas enger gesetzt */
@@ -246,6 +247,8 @@ const PAUSE_CARD_Y = pauseTop(PAUSE_ROWS) - PAUSE_GAP + 14;
 const PAUSE_NAMED = 8;
 /** Oberkante der ersten Zeile der Fußzeile (Pause, Einstellungen, Titel) */
 const FOOT_Y = 197;
+/** ... im Titel tiefer: über dem Menü steht das Logo */
+const TITLE_FOOT = FOOT_Y + 7;
 /** ... im Einstellungsmenü ein Stück tiefer: seine Liste ist lang */
 const SET_FOOT = FOOT_Y + 6;
 
@@ -1014,28 +1017,28 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     // die Welt tritt zurück; eine gesperrte Arena sieht man noch dunkler, wie durch ein Gitter
     dim(r);
     if (!ui.selOpen) dim(r);
-    title(r, 'HELLSPAM', TITLE_Y, 4, [0.75, 1, 1], [0.85, 0.12, 0.75], ui.clock);
+    drawLogo(r, TITLE_Y, ui.clock);
     tagline(r, [['ÜBERLEBE. BIS ZUM LETZTEN FÜRSTEN.', LAV]], TITLE_SUB_Y);
     arenaCard(r, ui);
     mainMenu(r, ui);
     // Fußzeile: die Steuerung, darunter abwechselnd ein Kniff des Spiels
-    if (ui.touch) footer(r, [[['LINKS', 'LAUFEN'], ['RECHTS', 'ZIELEN + FEUERN']], [['KNÖPFE RECHTS', 'ENTLADUNG UND SCHUB']]]);
+    if (ui.touch) footer(r, [[['LINKS', 'LAUFEN'], ['RECHTS', 'ZIELEN + FEUERN']], [['KNÖPFE RECHTS', 'ENTLADUNG UND SCHUB']]], TITLE_FOOT);
     else if (ui.pad)
       footer(r, [
         [['STICKS', 'LAUFEN UND ZIELEN'], ['RT', 'FEUERN']],
         [['A', 'SCHUB'], ['B', 'ENTLADUNG'], ['START', 'PAUSE']],
-      ]);
+      ], TITLE_FOOT);
     else
       footer(r, [
         [['WASD', 'LAUFEN'], ['MAUS', 'ZIELEN'], ['SHIFT', 'SCHUB']],
         [['LINKSKLICK', 'FEUERN'], ['RECHTSKLICK', 'ENTLADUNG']],
-      ]);
+      ], TITLE_FOOT);
     const tips = arena.tips(ui);
     const tp = (ui.clock / 4) % tips.length;
     const [tipText, tipCol] = tips[Math.floor(tp)];
     // kurzes Ein- und Ausblenden über das Flackern der Zeile
     const edge = tp % 1;
-    if (edge > 0.06 && edge < 0.96) hud.text(tipText, cx, FOOT_Y + 25, 1, tipCol, 0.5, 0.2);
+    if (edge > 0.06 && edge < 0.96) hud.text(tipText, cx, TITLE_FOOT + 23, 1, tipCol, 0.5, 0.2);
     return;
   }
 

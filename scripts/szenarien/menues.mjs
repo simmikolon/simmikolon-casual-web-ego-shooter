@@ -17,7 +17,7 @@ const merkt = (k, v) => ist(`h.stored('${k}') === ${v === null ? 'null' : `'${v}
 const tu = (js) => ['eval', `(g, h) => { ${js} return 0; }`];
 
 // ---- Stellen
-const TITEL = { zurueck: [-105, 80], vor: [105, 80], start: [0, 118], grad: [80, 137], leichter: [38, 137], einstellungen: [0, 153], daneben: [170, 150] };
+const TITEL = { zurueck: [-105, 104], vor: [105, 104], start: [0, 142], grad: [80, 161], leichter: [38, 161], einstellungen: [0, 177], daneben: [170, 174] };
 const PAUSE = { weiter: [0, 72], einstellungen: [0, 93], titel: [0, 111], daneben: [170, 72] };
 const TOD = { nochmal: [0, 166], arena: [80, 185], arenaZurueck: [0, 185], grad: [80, 201], leichter: [0, 201], titel: [0, 217] };
 const SEGEN = (i) => [0, 78 + 37 * i];

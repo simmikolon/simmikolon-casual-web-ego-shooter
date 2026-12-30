@@ -33,7 +33,8 @@ const CRC = Int32Array.from({ length: 256 }, (_, n) => {
   for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1;
   return n;
 });
-export function png({ w, h, d }) {
+/** n = Bytes je Punkt: 3, oder 4 mit Deckkraft */
+export function png({ w, h, d }, n = 3) {
   const chunk = (type, body) => {
     const b = Buffer.alloc(body.length + 12);
     b.writeUInt32BE(body.length, 0);
@@ -47,9 +48,9 @@ export function png({ w, h, d }) {
   const head = Buffer.alloc(13);
   head.writeUInt32BE(w, 0);
   head.writeUInt32BE(h, 4);
-  head.set([8, 2, 0, 0, 0], 8);
-  const raw = Buffer.alloc(h * (w * 3 + 1));
-  for (let y = 0; y < h; y++) d.copy(raw, y * (w * 3 + 1) + 1, y * w * 3, (y + 1) * w * 3);
+  head.set([8, n === 4 ? 6 : 2, 0, 0, 0], 8);
+  const raw = Buffer.alloc(h * (w * n + 1));
+  for (let y = 0; y < h; y++) d.copy(raw, y * (w * n + 1) + 1, y * w * n, (y + 1) * w * n);
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
 }
 

@@ -10,7 +10,8 @@
     "smoke": "node scripts/smoke.mjs",
     "balance": "node scripts/balance.mjs",
     "kampfzeit": "node scripts/kampfzeit.mjs",
-    "figur": "node scripts/figur.mjs"
+    "figur": "node scripts/figur.mjs",
+    "logo": "node scripts/logo.mjs"
   },
   "devDependencies": {
     "typescript": "^7.0.2",
