@@ -270,19 +270,19 @@ function runenring(): Pix {
     const n = cloud(x / 3.4, y / 3.4, 0, 10053);
     const rinne = (c: number, w: number, heiss: number): void => {
       const q = Math.abs(d - c);
-      if (q < w) m.fest[i] = n < 0.3 ? OBSID[0] : HEAT[clamp(Math.floor((1 - q / w) * 1.6 + (n - 0.4) * 3.4 + heiss), 0, 3)];
+      if (q < w) m.fest[i] = n < 0.3 ? OBSID[0] : HEAT[clamp(Math.floor((1 - q / w) * 1.6 + (n - 0.4) * 3.4 + heiss), 1, 5)];
       else if (q < w + 1.5) m.h[i] -= 1.7;
     };
-    rinne(25, 1.7, 0.5);
-    rinne(14, 1, -0.4);
+    rinne(25, 1.7, 2.8);
+    rinne(14, 1, 1.8);
     // Kerben quer zum Band, an jeder Ecke der Raute ein Punkt
     const s = X * Math.sign(Y || 1) - Y * Math.sign(X || 1),
       u = Math.abs(((s + 90) % 8) - 4);
     if (d > 16.6 && d < 22 && Math.min(Math.abs(X), Math.abs(Y)) > 2.4 && u < 1.2) m.h[i] -= 2.4;
-    if (Math.min(Math.hypot(Math.abs(X) - 19.4, Y), Math.hypot(X, Math.abs(Y) - 19.4)) < 1.6) m.fest[i] = HEAT[1];
+    if (Math.min(Math.hypot(Math.abs(X) - 19.4, Y), Math.hypot(X, Math.abs(Y) - 19.4)) < 1.6) m.fest[i] = HEAT[3];
     // das Loch in der Mitte: ein Kragen, darin die Glut
     if (r < 7) m.h[i] = r > 5.6 ? 3 : r > 4 ? 4.6 : 0;
-    if (r < 4.2) m.fest[i] = HEAT[clamp(Math.floor(4.8 - r * 0.7 + (n - 0.5) * 2.4), 1, 5)];
+    if (r < 4.2) m.fest[i] = HEAT[clamp(Math.floor(6.4 - r * 0.7 + (n - 0.5) * 2.4), 2, 5)];
   });
   m.riss(9, 8, 0.7, 14, 10054, { tief: 1.8 });
   m.riss(56, 50, 2.6, 13, 10055, { tief: 1.8 });

@@ -101,8 +101,8 @@ function basaltbruch(): Pix {
   return m.bild({ base: 2.5 });
 }
 
-/** Die Siegel der Sarkophage: tief im Stein, außen nur noch rot, im Grund heiß */
-const SIEGELGLUT = [HEAT[0], HEAT[1], HEAT[1], HEAT[3]];
+/** Die Siegel der Sarkophage: tief im Stein, außen orange, im Grund gelb vor Hitze */
+const SIEGELGLUT = [HEAT[1], HEAT[2], HEAT[3], HEAT[4]];
 /** Ein Dreizack, der nach unten in einem Kreuz endet */
 const DREIZACK: Strich[] = [[2.5, 0, 2.5, 5.6], [0.3, 0.2, 0.3, 1.8], [0.3, 1.8, 2.5, 3], [4.7, 0.2, 4.7, 1.8], [4.7, 1.8, 2.5, 3], [1.1, 4.5, 3.9, 4.5]];
 /** Ihr Schein auf dem Stein */
