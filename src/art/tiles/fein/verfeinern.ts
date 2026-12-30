@@ -34,8 +34,6 @@ export const FELS: Stoff = { kante: 1.5, korn: 1.1, fleck: 1.1, risse: false };
 export const ERDE: Stoff = { kante: 1.6, korn: 1.5, fleck: 0.7, risse: false };
 /** Behauener Stein: Gesimse, Pfeiler, Fenster, Schrift. Die Linien bleiben gerade, nur hier und da ist eine angestoßen */
 export const ZIER: Stoff = { kante: 0.58, korn: 0.8, fleck: 0.6, risse: false };
-/** ... mit Rissen darin */
-export const ZIER_ALT: Stoff = { ...ZIER, risse: true };
 /** Eisen, Gold, Glas, Schliff, Tuch */
 export const GLATT: Stoff = { kante: 0, korn: 0.3, fleck: 0.25, risse: false };
 /** Stein, in den Buchstaben gehauen sind */

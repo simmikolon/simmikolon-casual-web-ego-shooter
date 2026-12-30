@@ -30,7 +30,7 @@ export function randgleich(gemein: number, eigen: number, nx: number, ny = nx): 
     b = rauschen(eigen, nx, ny);
   return (x, y) => {
     const g = mitte(x, y);
-    return a(x, y) * (1 - g) + b(x, y) * g;
+    return g <= 0 ? a(x, y) : g >= 1 ? b(x, y) : a(x, y) * (1 - g) + b(x, y) * g;
   };
 }
 /** Bruchflächen: gibt [Ton der Fläche -1..1, Abstand zu ihrer Kante in Zellen]. Am Rand gleich, innen eigen – umgesprungen wird entlang einer

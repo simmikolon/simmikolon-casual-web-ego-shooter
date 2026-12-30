@@ -1,7 +1,7 @@
-// Von Hand nachgezeichnet, wo verfeinern.ts nicht reicht: Kohlen und Ketten. Jeder Eintrag bekommt die schon verfeinerte Kachel.
+// Von Hand nachgezeichnet, wo verfeinern.ts nicht reicht: Esse und Ketten. Jeder Eintrag bekommt die schon verfeinerte Kachel.
 import { Pix, type Col } from '../../../gfx/pix';
 import { clamp } from '../../../core/util';
-import { CRUST, HEAT, IRON } from '../common';
+import { CRUST, IRON } from '../common';
 import { hellBrick } from '../hoelle';
 import { T } from '../ids';
 import { lava } from './fluss';
@@ -18,15 +18,10 @@ const kopie = (o: Pix, von: Pix, x: number, y: number): void => {
   o.d.set(von.d.subarray(i, i + 4), i);
 };
 
-/**
- * Ersetzt in einem Feld, was glüht, durch die feine Glut an derselben Stelle; mit `kohle` wird auch deren Kruste zu
- * glimmender Kohle
- */
-function glut(o: Pix, von: Pix, wo: (x: number, y: number) => boolean, kohle = false): Pix {
+/** Ersetzt in einem Feld, was glüht, durch die feine Glut an derselben Stelle */
+function glut(o: Pix, von: Pix, wo: (x: number, y: number) => boolean): Pix {
   for (let y = 0; y < FEIN; y++) for (let x = 0; x < FEIN; x++) {
-    if (!wo(x, y) || !(gluehend(o, x, y) || (!kohle && CRUST.includes(farbe(o, x, y))))) continue;
-    kopie(o, von, x, y);
-    if (kohle && !gluehend(o, x, y)) o.set(x, y, HEAT[clamp(CRUST.indexOf(farbe(o, x, y)) - 1, 0, 1)]);
+    if (wo(x, y) && (gluehend(o, x, y) || CRUST.includes(farbe(o, x, y)))) kopie(o, von, x, y);
   }
   return o;
 }
@@ -65,7 +60,5 @@ function ketten(): Pix {
 /** Nummer → was mit der verfeinerten Kachel noch geschieht */
 export const NACHTRAG: Record<number, (o: Pix) => Pix> = {
   [T.HELL_CHAINS]: ketten,
-  [T.HELL_BRAZIER]: (o) => glut(o, lava(), () => true, true),
-  [T.HELL_BRAZIER_TOP]: (o) => glut(o, lava(), () => true, true),
   [T.HELL_FORGE]: (o) => glut(o, lava(), (x, y) => y >= 40 && y < 58 && x > 13 && x < 50),
 };

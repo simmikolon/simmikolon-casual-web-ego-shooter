@@ -30,11 +30,9 @@ export function bruch(seed: number, n: number, ny = n): (x: number, y: number) =
 
 /** Zellen (n × ny je Kachel): Abstand zur nächsten Mitte und zur zweitnächsten, in Zellen, welche es ist und wo darin man steht. Nahtlos */
 export function zellen(seed: number, n: number, ny = n): (x: number, y: number) => [number, number, number, number, number] {
-  const at = (i: number, j: number): [number, number] => {
-    const I = ((i % n) + n) % n,
-      J = ((j % ny) + ny) % ny;
-    return [i + 0.15 + 0.7 * cell(I, J, 1, seed), j + 0.15 + 0.7 * cell(I, J, 2, seed)];
-  };
+  // wo die Mitten liegen, einmal ausgerechnet: jeder Punkt fragt neun davon ab
+  const P = new Float64Array(n * ny * 2);
+  for (let J = 0; J < ny; J++) for (let I = 0; I < n; I++) (P[(J * n + I) * 2] = 0.15 + 0.7 * cell(I, J, 1, seed)), (P[(J * n + I) * 2 + 1] = 0.15 + 0.7 * cell(I, J, 2, seed));
   return (x, y) => {
     const u = (x / FEIN) * n,
       v = (y / FEIN) * ny,
@@ -46,8 +44,10 @@ export function zellen(seed: number, n: number, ny = n): (x: number, y: number) 
       dx = 0,
       dy = 0;
     for (let j = Y - 1; j <= Y + 1; j++) for (let i = X - 1; i <= X + 1; i++) {
-      const [p, q] = at(i, j),
-        d = Math.hypot(p - u, q - v);
+      const o = ((((j % ny) + ny) % ny) * n + (((i % n) + n) % n)) * 2,
+        p = i + P[o],
+        q = j + P[o + 1],
+        d = Math.sqrt((p - u) * (p - u) + (q - v) * (q - v));
       if (d < a) {
         b = a;
         a = d;

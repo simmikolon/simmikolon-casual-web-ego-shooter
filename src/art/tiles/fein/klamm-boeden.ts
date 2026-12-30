@@ -30,6 +30,10 @@ export const FLIESE = ramp('#0b1113', '#141e21', '#1f2d31', '#2e4045', '#41585c'
  * jede an jede. Gibt [Abstand zur Mitte der Zelle, Abstand zu ihrem Rand, ihren Wurf (für cell), dx, dy], alles in Zellen
  */
 function schollen(gemein: number, eigen: number, n: number, ny = n): (x: number, y: number) => [number, number, (k: number) => number, number, number] {
+  const eigner = (I: number, J: number): number => (I > 0 && J > 0 && I < n - 1 && J < ny - 1 ? eigen : gemein);
+  // wo die Mitten liegen, einmal ausgerechnet
+  const P = new Float64Array(n * ny * 2);
+  for (let J = 0; J < ny; J++) for (let I = 0; I < n; I++) for (const k of [0, 1]) P[(J * n + I) * 2 + k] = 0.12 + 0.76 * cell(I, J, k + 1, eigner(I, J));
   return (x, y) => {
     const u = (x / FEIN) * n,
       v = (y / FEIN) * ny;
@@ -42,14 +46,13 @@ function schollen(gemein: number, eigen: number, n: number, ny = n): (x: number,
     for (let j = Math.floor(v) - 1; j <= v + 1; j++) for (let i = Math.floor(u) - 1; i <= u + 1; i++) {
       const I = ((i % n) + n) % n,
         J = ((j % ny) + ny) % ny,
-        s = I > 0 && J > 0 && I < n - 1 && J < ny - 1 ? eigen : gemein;
-      const p = u - i - 0.12 - 0.76 * cell(I, J, 1, s),
-        q = v - j - 0.12 - 0.76 * cell(I, J, 2, s),
-        d = Math.hypot(p, q);
+        p = u - i - P[(J * n + I) * 2],
+        q = v - j - P[(J * n + I) * 2 + 1],
+        d = Math.sqrt(p * p + q * q);
       if (d < a) (b = a), (a = d), (I0 = I), (J0 = J), (dx = p), (dy = q);
       else if (d < b) b = d;
     }
-    const s = I0 > 0 && J0 > 0 && I0 < n - 1 && J0 < ny - 1 ? eigen : gemein;
+    const s = eigner(I0, J0);
     return [a, b - a, (k) => cell(I0, J0, k + 3, s), dx, dy];
   };
 }
@@ -420,9 +423,9 @@ export const klammBoeden: Fein = {
   [T.ASH]: () => aschepflaster(2, 9881, 0),
   [T.ASH2]: () => aschepflaster(4, 9891, 0),
   [T.ASH3]: () => aschepflaster(0, 9901, 5),
-  [T.HELL_ASH]: () => brandboden(9911, 0.2),
+  [T.HELL_ASH]: () => brandboden(9911, 0.06),
   [T.HELL_ASH2]: () => brandboden(9921, 0),
-  [T.HELL_ASH3]: () => brandboden(9931, 0.5),
+  [T.HELL_ASH3]: () => brandboden(9931, 0.44),
   [T.ASH_RUNE]: () => runenboden(CINDER, 9941, 2),
   [T.TOWN_RUNE]: () => runenboden(TOWN_DARK, 9951, 1.75),
   [T.FLOOR]: () => hof(0),

@@ -1752,17 +1752,21 @@ Beides steht in `src/art/tiles/fein`:
   Kachel (`grund()`), damit es ohne Bruch an die Nachbarn anschließt.
 - *Nur fein* gibt es die Kacheln einiger Orte der Hölle (`hoelle-orte.ts`): Sie haben eine
   Nummer, aber keine grobe Fassung, und taugen darum nur für Karten mit `fein: true`.
-- *Gemeißelt* sind der Klosterhof und die Glutkrypta: Keine ihrer Kacheln ist hochgerechnet, auch
-  Mauern, Böden und Decken nicht (`kloster-` und `krypta-mauern.ts`, `-pfeiler.ts`, `-boeden.ts`, dazu `kloster-saeulen.ts`). Statt Farben setzt
+- *Gemeißelt* sind der Klosterhof, die Glutkrypta und die Nebelklamm: Keine ihrer Kacheln ist hochgerechnet, auch
+  Mauern, Böden und Decken nicht (`kloster-` und `krypta-mauern.ts`, `-pfeiler.ts`, `-boeden.ts`, dazu `kloster-saeulen.ts`;
+  `klamm-fels.ts`, `klamm-boeden.ts`, `klamm-mauern.ts` und `gruft.ts` für die Gebeinhallen). Statt Farben setzt
   `meissel.ts` Höhen – Quader, Fugen, Risse, Zeichen –, und das Licht von links oben sucht die
   Farbstufe. Fugen und Gesimse liegen, wo sie in der groben Kachel liegen. Einige dieser Kacheln
-  (Basalt, Gewölbe, Rost, Altar; aus dem Klosterhof Bruchstein, Pfeiler, Bohlendecke, Gesims) stehen
-  auch in den anderen Arenen.
-- *Alles andere* – im Beinhaus, in der Hölle und in der Klamm Mauern, Böden, Pfeiler, Decken – macht `verfeinern.ts` beim Laden aus
+  (Basalt, Gewölbe, Rost, Altar; aus dem Klosterhof Bruchstein, Pfeiler, Bohlendecke, Gesims; aus der Klamm
+  der Stein der Gruft, ihr Gewölbe auf Rückgraten und die Asche) stehen auch in den anderen Arenen. Was gewachsen ist – Fels, Moos, Erde –,
+  hat keine Fugen, an denen es aufhören könnte: Darum läuft es am Rand jeder Kachel nach demselben Rauschen und nur
+  in der Mitte nach dem eigenen (`randgleich()` in `klamm-fels.ts`, `schollen()` in `klamm-boeden.ts`). So passt jede
+  Kachel an jede, in beliebiger Reihenfolge.
+- *Alles andere* – im Beinhaus und in der Hölle Mauern, Böden, Pfeiler, Decken – macht `verfeinern.ts` beim Laden aus
   der groben Kachel: gleiche Steine und Fugen, aber gebrochene Kanten, Haarrisse,
   Abplatzer und Korn. Woraus eine Kachel ist, sagt `stoff.ts` (Stein, Fels, Erde, Holz,
   Zier …); ohne Eintrag ist sie Stein. Wo das nicht reicht, zeichnet `nachtrag.ts` nach
-  (Ketten, Kohlen).
+  (Ketten, Esse).
 
 Wer eine Kachel ändert, sieht also zuerst nach, ob ihre Nummer unter `FEINE` steht; sonst
 ändert man die grobe. Eine neue Arena wird mit `fein: true` fein und braucht höchstens Einträge in `stoff.ts`. Kommt in einer Karte eine feine Kachel
