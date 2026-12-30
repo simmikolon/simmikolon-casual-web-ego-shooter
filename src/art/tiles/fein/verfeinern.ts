@@ -138,14 +138,27 @@ export function verfeinern(src: Uint8Array, stoff: Stoff, seed: number): Pix {
     for (const s of [1, -1]) for (let k = 1; k < 8 && L[at(x + dx * k * s, y + dy * k * s)] <= L[c] + 2; k++) n++;
     return n;
   };
-  /** Schachbrett aus zwei Farben, wenigstens drei mal zwei Felder: ein Zwischenton. Er bleibt einer, nur mit kleineren Feldern. Gibt die andere Farbe zurück, sonst -1 */
-  const muster = (x: number, y: number): number => {
+  // Schachbrett aus zwei Farben: ein Zwischenton. Er bleibt einer, nur mit kleineren Feldern. Es zählt nur als Fläche; wo sich in einem Zeichen
+  // oder einer Ader zufällig ein paar Punkte abwechseln, sind sie Zeichnung.
+  const partner = new Int16Array(N * N).fill(-1);
+  const kern = new Map<number, number>();
+  const paar = (c: number, d: number): number => Math.min(c, d) * 4096 + Math.max(c, d);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const c = at(x, y);
+    let sides = 0;
+    // je Seite: wechseln sich dort drei mal zwei Felder ab?
     for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const d = at(x + i, y + j);
-      if (d !== c && at(x + j, y + i) === d && at(x - j, y - i) === d && at(x + i + j, y + j + i) === c && at(x + i - j, y + j - i) === c) return d;
+      if (d === c || at(x + j, y + i) !== d || at(x - j, y - i) !== d || at(x + i + j, y + j + i) !== c || at(x + i - j, y + j - i) !== c) continue;
+      partner[y * N + x] = d;
+      sides++;
     }
-    return -1;
+    if (sides === 4) kern.set(paar(c, partner[y * N + x]), (kern.get(paar(c, partner[y * N + x])) ?? 0) + 1);
+  }
+  /** die andere Farbe des Schachbretts, zu dem dieser Punkt gehört, sonst -1 */
+  const muster = (x: number, y: number): number => {
+    const d = partner[y * N + x];
+    return d >= 0 && (kern.get(paar(at(x, y), d)) ?? 0) >= 4 ? d : -1;
   };
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const c = at(x, y);
