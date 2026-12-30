@@ -2,8 +2,7 @@
 // (omens), sein Fall und die Beute. Wann er kommt, bestimmt die Regie; g.boss ist der Fürst,
 // solange einer lebt – ihn lesen auch Anzeige, Ton und Mechaniken.
 //
-// Was die Fürsten der Arenen rufen, liegt bei deren Mechaniken: storm.lordCall/lordVolley,
-// snow.lordVolley, hell.lordCall/lordVolley, lab.lordCall/sweep, mist.lordCall, gates.lordShift, flood.start.
+// Was die Fürsten der Arenen rufen, liegt bei deren Mechaniken: hell.lordCall/lordVolley, mist.lordCall, gates.lordShift.
 // Game.draw() ruft lights und draw (Glutsäulen) an ihrer Stelle. Ihn selbst zeichnen draw/bande.ts und draw/brood.ts und
 // lesen dafür, was er vorhat (ACT_…, windup), BLINK_TIME und rages; seine Bilder: art/fuerst.ts.
 import type { Enemy, Omen, PickupKind } from '../entities';
@@ -12,39 +11,25 @@ import type { Game } from '../game';
 import type { Camera, LightSet, Renderer, RGB } from '../../gfx/renderer';
 import { KINDS, SHINE } from '../../art/fuerst';
 import { clamp, rand } from '../../core/util';
-import { BLOOD, BURN_TIME, EYE, FLAME, LIFE_COOL, PLAYER_R, RIME, S_CHASE, S_DYING, S_RECOVER, S_SPAWN, S_WINDUP, WHITE } from '../common';
-import { ASH_LORD, ENEMIES, HELL_LORD, INFERNO, MARKS, TECH_LORD } from '../data/enemies';
-import type { CoreKind } from '../data/arms';
-import { TIDE } from '../mechanics/flood';
-import { LORD_PROOF } from '../data/waves';
+import { BLOOD, BURN_TIME, EYE, FLAME, LIFE_COOL, PLAYER_R, S_CHASE, S_DYING, S_RECOVER, S_SPAWN, S_WINDUP, WHITE } from '../common';
+import { ASH_LORD, ENEMIES, HELL_LORD, INFERNO, MARKS } from '../data/enemies';
+import { LORD, LORD_PROOF } from '../data/waves';
 import { MIST_COL } from '../mechanics/mist';
-import { LASER_COL } from '../mechanics/lab';
-import { VOLT } from '../mechanics/storm';
-import { WHITE_TIME } from '../mechanics/snow';
 import { METEOR_SEAR } from '../mechanics/hell';
 import { tmpDir } from './common';
+import { CURSED, GLOWING, PITCH } from './shots';
 
 const BOSS_SPAWN = 1.3;
 const BOSS_DIE = 1.5;
-/** Unter diesem Anteil seiner Leben gerät er in Raserei: schnellere, dichtere Zauber (kämpft er in Akten, ist es der letzte) */
-const BOSS_RAGE = 0.4;
 // seine Zauber: Fächer, Ring und Beschwörung reihum, der Sprung durch den Raum nach Bedarf
 export const ACT_BLINK = 3,
   ACT_FAN = 0,
   ACT_RING = 1,
   ACT_SUMMON = 2;
-// nur der Flutfürst: das Wasser steigt
-const ACT_FLOOD = 4,
-  // nur der Sturmfürst: er ruft die Gewitterfront
-  ACT_STORM = 5,
-  // nur der Frostfürst: er ruft den Whiteout
-  ACT_WHITE = 6,
-  // nur der Höllenfürst: er ruft den Funkensturm
-  ACT_CINDER = 7,
-  // nur der Maschinenfürst: er löst die Abriegelung aus
-  ACT_LOCK = 8,
+// nur der Höllenfürst: er ruft den Funkensturm
+const ACT_CINDER = 4,
   // nur der Nebelfürst: er ruft die Nebelflut
-  ACT_MIST = 9;
+  ACT_MIST = 5;
 export const BLINK_TIME = 0.32;
 /** So lange steht eine Glutsäule nach dem Ausbruch (nur Schau – getroffen wird im ersten Augenblick) */
 const OMEN_BURN = 0.45;
@@ -54,16 +39,8 @@ export class Lord {
   readonly ash: boolean;
   /** ... den Gebeinfürsten, der über die Fallgitter gebietet */
   readonly bone: boolean;
-  /** ... den Flutfürsten, der das Wasser steigen lässt */
-  readonly tide: boolean;
-  /** ... den Sturmfürsten, der Blitze und die Gewitterfront ruft */
-  readonly storm: boolean;
-  /** ... den Frostfürsten: Reifkugeln, Eiszapfen und der Whiteout */
-  readonly frost: boolean;
   /** ... den Höllenfürsten: Pechschädel, Glutbrocken und der Funkensturm */
   readonly hell: boolean;
-  /** ... den Maschinenfürsten: Schneidstrahl und Abriegelung */
-  readonly tech: boolean;
   /** ... oder den Nebelfürsten, der die Nebelflut ruft – ist nichts davon gesetzt, herrscht der Gruftfürst */
   readonly mist: boolean;
   /** Male der Glutsäulen, die der Asche- und der Höllenfürst aus dem Boden brechen lassen */
@@ -78,11 +55,7 @@ export class Lord {
   ) {
     this.ash = kind === 'ash';
     this.bone = kind === 'bone';
-    this.tide = kind === 'tide';
-    this.storm = kind === 'storm';
-    this.frost = kind === 'frost';
     this.hell = kind === 'hell';
-    this.tech = kind === 'tech';
     this.mist = kind === 'mist';
   }
 
@@ -91,7 +64,7 @@ export class Lord {
     return SHINE[this.kind];
   }
 
-  /** der wievielte der neun er ist (art/fuerst.ts) */
+  /** der wievielte der fünf er ist (art/fuerst.ts) */
   get kind(): number {
     return Math.max(0, KINDS.indexOf(this.g.arena.def.bossKind ?? 'gruft'));
   }
@@ -110,9 +83,7 @@ export class Lord {
     const e = g.brood.spawn('lord', p.x, p.z);
     if (this.ash) e.def = ASH_LORD;
     if (this.hell) e.def = HELL_LORD;
-    if (this.tech) e.def = TECH_LORD;
-    const { hp, step } = g.rules.lord;
-    e.hp = e.maxHp = Math.round((hp + step * (n - 1)) * g.diff.bossHp);
+    e.hp = e.maxHp = Math.round((LORD.hp + LORD.step * (n - 1)) * g.diff.bossHp);
     e.spawnT = BOSS_SPAWN;
     e.dieT = BOSS_DIE;
     e.cool = 0.7;
@@ -124,21 +95,15 @@ export class Lord {
     g.sfx.bossSpawn();
   }
 
-  /** Unter diesem Anteil seiner Leben rast er */
-  get rageAt(): number {
-    const { acts } = this.g.rules.lord;
-    return acts > 1 ? 1 / acts : BOSS_RAGE;
-  }
-
+  /** Im letzten Akt rast er: schnellere, dichtere Zauber (der Akt beginnt genau am Ende des vorletzten) */
   rages(e: Enemy): boolean {
-    // (genau am Ende des vorletzten Akts beginnt der letzte)
-    return e.hp < e.maxHp * this.rageAt + (this.g.rules.lord.acts > 1 ? 1e-3 : 0);
+    return e.hp < e.maxHp / LORD.acts + 1e-3;
   }
 
   /** Er wird getroffen. Liefert, was davon durchgeht: Mehr, als der laufende Akt noch hat, nimmt ihm keiner auf einmal. */
   hit(e: Enemy, dmg: number): number {
     const g = this.g;
-    const act = e.maxHp / g.rules.lord.acts;
+    const act = e.maxHp / LORD.acts;
     // (so viel hat er noch, wenn dieser Akt vorbei ist)
     const rest = (Math.ceil(e.hp / act - 1e-3) - 1) * act;
     if (rest <= 0 || e.hp - dmg > rest) return dmg;
@@ -157,7 +122,7 @@ export class Lord {
     g.sfx.shatter();
     g.notes.tick(this.name + ' ENTZIEHT SICH', SHIELD, 2.6);
     // (der Kampf ist lang: Was er dabei verliert, bringt einen durch den nächsten Akt)
-    g.rules.trove(e.x, e.z);
+    g.rules.relic.trove(e.x, e.z);
     return e.hp - rest;
   }
 
@@ -218,16 +183,8 @@ export class Lord {
         let skulls = 0;
         for (const o of g.enemies) if (o.type === 'skull' && o.state !== S_DYING) skulls++;
         if (e.act === ACT_SUMMON && skulls >= 8) e.act = ACT_FAN;
-        // der Flutfürst ruft statt des Rings das Wasser – steht es noch, bleibt es beim Ring
-        if (e.act === ACT_RING && this.tide && g.flood.phase === 0 && g.flood.cool <= 0) e.act = ACT_FLOOD;
-        // der Sturmfürst ruft statt des Rings die Gewitterfront – tobt sie schon, schleudert er Blitze (siehe volley)
-        if (e.act === ACT_RING && this.storm && g.storm.phase === 0 && g.storm.cool <= 0) e.act = ACT_STORM;
-        // der Frostfürst ruft statt des Rings den Whiteout – tobt er schon, lässt er Eiszapfen fallen (siehe volley)
-        if (e.act === ACT_RING && this.frost && g.snow.force < 1 && g.snow.cool <= 0) e.act = ACT_WHITE;
         // der Höllenfürst ruft statt des Rings den Funkensturm – tobt er schon, lässt er Glutbrocken regnen (siehe volley)
         if (e.act === ACT_RING && this.hell && g.hell.phase === 0 && g.hell.cool <= 0) e.act = ACT_CINDER;
-        // der Maschinenfürst löst statt des Rings die Abriegelung aus – läuft sie schon, zündet er den Schneidstrahl (siehe volley)
-        if (e.act === ACT_RING && this.tech && g.lab.lockPhase === 0 && g.lab.lockCool <= 0) e.act = ACT_LOCK;
         // der Nebelfürst ruft statt des Rings die Nebelflut – steht sie schon, bleibt es beim Ring
         if (e.act === ACT_RING && this.mist && g.mist.phase === 0 && g.mist.cool <= 0) e.act = ACT_MIST;
       }
@@ -265,21 +222,9 @@ export class Lord {
         g.parts.spawn(e.x + Math.cos(a) * r, cy + rand(-0.7, 0.7), e.z + Math.sin(a) * r, -Math.cos(a) * r * 2.6, 0, -Math.sin(a) * r * 2.6, 0.34, 0.05, col, 0, 1);
       }
       if (e.t < this.windup(e)) return;
-      if (e.act === ACT_FLOOD) {
-        g.flood.start();
-        g.flashes.push({ x: e.x, y: cy, z: e.z, radius: 9, col: TIDE, t: 0, life: 0.4, ball: 0 });
-      } else if (e.act === ACT_STORM) {
-        g.storm.lordCall(5.5 + Math.min(3, this.count) + (rage ? 1.5 : 0));
-        g.flashes.push({ x: e.x, y: cy, z: e.z, radius: 9, col: VOLT, t: 0, life: 0.4, ball: 0 });
-      } else if (e.act === ACT_WHITE) {
-        g.snow.start(WHITE_TIME + Math.min(3, this.count) + (rage ? 1.5 : 0));
-        g.flashes.push({ x: e.x, y: cy, z: e.z, radius: 9, col: RIME, t: 0, life: 0.4, ball: 0 });
-      } else if (e.act === ACT_CINDER) {
+      if (e.act === ACT_CINDER) {
         g.hell.lordCall(6 + Math.min(3, this.count) + (rage ? 1.5 : 0));
         g.flashes.push({ x: e.x, y: cy, z: e.z, radius: 9, col: INFERNO, t: 0, life: 0.4, ball: 0 });
-      } else if (e.act === ACT_LOCK) {
-        g.lab.lordCall(6 + Math.min(3, this.count) + (rage ? 1.5 : 0));
-        g.flashes.push({ x: e.x, y: cy, z: e.z, radius: 9, col: LASER_COL, t: 0, life: 0.4, ball: 0 });
       } else if (e.act === ACT_MIST) {
         g.mist.lordCall(9 + Math.min(3, this.count) + (rage ? 1.5 : 0));
         g.flashes.push({ x: e.x, y: cy, z: e.z, radius: 9, col: MIST_COL, t: 0, life: 0.4, ball: 0 });
@@ -310,8 +255,7 @@ export class Lord {
       e.volley--;
       this.volley(e, rage, dist, true);
     }
-    // solange sein Schneidstrahl brennt, steht er still und hält ihn
-    if (e.t >= d.recover && e.volley <= 0 && !g.lab.cutter) {
+    if (e.t >= d.recover && e.volley <= 0) {
       e.state = S_CHASE;
       e.t = 0;
       e.cool = rand(1.0, 1.6) * tempo;
@@ -328,28 +272,13 @@ export class Lord {
       this.erupt(e, second);
       return;
     }
-    // der Sturmfürst lässt es um den Spieler einschlagen – steht der unter Dach, bleibt ihm nur der Ring
-    if (e.act !== ACT_FAN && this.storm && g.arena.openSky(g.x, g.z)) {
-      g.storm.lordVolley(e, second);
-      return;
-    }
-    // der Frostfürst bricht Eiszapfen los: sie stürzen auf den Spieler herab, wo immer er steht
-    if (e.act !== ACT_FAN && this.frost) {
-      g.snow.lordVolley(e, second);
-      return;
-    }
     // der Höllenfürst lässt Glutbrocken regnen – wer unter einem Dach steht, unter dem bricht stattdessen die Glut hervor
     if (e.act !== ACT_FAN && this.hell) {
       if (g.arena.openSky(g.x, g.z)) g.hell.lordVolley(e, second);
       else this.erupt(e, second);
       return;
     }
-    // der Maschinenfürst zündet den Schneidstrahl – einmal je Zauber, auch wenn eine Nachsalve fällig wäre
-    if (e.act !== ACT_FAN && this.tech) {
-      if (!second) g.lab.sweep(e, rage);
-      return;
-    }
-    const kind = this.ash ? 2 : this.storm ? 3 : this.frost ? 4 : this.hell ? 5 : this.tech ? 6 : 1;
+    const kind = this.ash ? GLOWING : this.hell ? PITCH : CURSED;
     if (e.act === ACT_FAN) {
       const n = 5 + (rage ? 2 : 0);
       // leicht vorgehalten, wie beim Speier; die Nachsalve zielt neu
@@ -364,13 +293,13 @@ export class Lord {
       // Ring: langsam, mit Lücken zum Durchschlüpfen; die Nachsalve steht auf Lücke
       const n = Math.min(20, 12 + 2 * this.count);
       const off = e.aim + (second ? Math.PI / n : 0);
-      for (let i = 0; i < n; i++) this.curse(e, off + (i / n) * 6.283, 4.4, dmg - 2, this.storm ? 3 : 1);
+      for (let i = 0; i < n; i++) this.curse(e, off + (i / n) * 6.283, 4.4, dmg - 2);
     }
     g.flashes.push({ x: e.x, y: e.y + 1, z: e.z, radius: 7, col: this.col, t: 0, life: 0.25, ball: 0 });
     g.sfx.spit();
   }
 
-  curse(e: Enemy, a: number, speed: number, dmg: number, kind = 1, vy = 0): void {
+  curse(e: Enemy, a: number, speed: number, dmg: number, kind = CURSED, vy = 0): void {
     const g = this.g;
     const dx = Math.cos(a),
       dz = Math.sin(a);
@@ -505,9 +434,8 @@ export class Lord {
     g.parts.burst(e.x, cy, e.z, 120, this.col, 8, 1.2, 0.09, 3.5);
     g.parts.burst(e.x, cy, e.z, 40, WHITE, 5, 0.6, 0.06, 3);
     g.rings.push({ x: e.x, z: e.z, radius: 9, col: this.col, t: 0, life: 0.7, glow: 1.4 });
-    g.addDecal(e.x, e.z, 2.6, this.ash || this.hell ? [0.2, 0.07, 0.03] : this.tech ? [0.03, 0.1, 0.07] : [0.12, 0.02, 0.05]);
+    g.addDecal(e.x, e.z, 2.6, this.ash || this.hell ? [0.2, 0.07, 0.03] : [0.12, 0.02, 0.05]);
     g.gore.lord(e, e.x, cy, e.z, true);
-    g.flood.end();
     g.shake = 2.5;
     g.feel.blast(e.x, e.z, 1.6);
     g.screenFlash = Math.max(g.screenFlash, 0.3);
@@ -515,8 +443,7 @@ export class Lord {
     // Beute: fliegt dem Spieler zu, wo immer er steht
     this.bring('heart', e.x + 0.5, e.z);
     this.bring('heart', e.x - 0.5, e.z);
-    if (g.rules.relic) g.rules.relic.trove(e.x, e.z + 0.5, true);
-    else this.bring('core', e.x, e.z + 0.5, g.nextCore());
+    g.rules.relic.trove(e.x, e.z + 0.5, true);
     // ... und ein erloschenes Lebenslicht entzündet sich neu – solange die Gruft noch welche hergibt
     if (g.lives < g.diff.lives && g.rules.loot.lifeStock > 0) {
       this.bring('life', e.x, e.z - 0.5);
@@ -524,14 +451,14 @@ export class Lord {
       g.rules.loot.lifeCool = LIFE_COOL;
     }
     g.boss = null;
-    // (nach der letzten Welle nützt kein Segen mehr: dann gibt es Punkte, siehe ArenaRules.win)
+    // (nach der letzten Welle nützt kein Segen mehr: dann gibt es Punkte, siehe Rules.win)
     if (!g.rules.last) g.choiceT = 1.1;
   }
 
   /** Wie drop(), aber die Beute findet von selbst zum Spieler. */
-  private bring(kind: PickupKind, x: number, z: number, core: CoreKind = 'split'): void {
+  private bring(kind: PickupKind, x: number, z: number): void {
     const g = this.g;
-    g.pickups.push({ x, y: g.arena.groundAt(x, z) + 1, z, kind, core, t: 0, ttl: 12, orbit: false, homing: true });
+    g.pickups.push({ x, y: g.arena.groundAt(x, z) + 1, z, kind, t: 0, ttl: 12, orbit: false, homing: true });
   }
 
   /** Sein eigenes Leuchten und das seiner Glutsäulen. */

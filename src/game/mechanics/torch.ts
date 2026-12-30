@@ -1,4 +1,4 @@
-// Taschenlampe: wo es finster ist (finstere Zellen, Vorzeichen Finsternis, Stromausfall im Turm), geht sie von selbst
+// Taschenlampe: wo es finster ist (finstere Zellen, Vorzeichen Finsternis), geht sie von selbst
 // an – und brennt, solange es finster bleibt (sie wird nie leer). Zurück im Licht, glimmt sie einen Augenblick nach.
 //
 // Es sind drei Köpfe an einem Geschirr (HEADS): der Strahler auf der rechten Schulter wirft weit und schmal, mit
@@ -112,7 +112,7 @@ export class Torch {
 
   update(dt: number): void {
     const g = this.g;
-    const want = !g.dead && (g.arena.darkAt(g.x, g.z) || (g.rules.gloomy && g.dark > TORCH_DUSK));
+    const want = !g.dead && (g.arena.darkAt(g.x, g.z) || (g.mutator === 'dark' && g.dark > TORCH_DUSK));
     if (want) this.hold = TORCH_HOLD;
     else this.hold = Math.max(0, this.hold - dt);
     const on = !g.dead && this.hold > 0;

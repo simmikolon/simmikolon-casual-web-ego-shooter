@@ -1,6 +1,6 @@
 // Ghul: rennt heran, reißt die Klauen hoch und schlägt zu, beim nächsten Mal beißt er. Ist die Hälfte seines Lebens weg, fliegt
 // der linke Arm; unter „Morsch“ kommt er schon einarmig. Jeder seiner Tode, einmal von vorn, einmal in den Rücken; Explosion;
-// Frost-Kern (da bleibt nichts liegen); mehr Tote, als liegen dürfen; einer in der Glut; Male, Raserei; der Zoo.
+// mehr Tote, als liegen dürfen; einer in der Glut; Male, Raserei; der Zoo.
 import { bis, gilt, lage, trupp } from './lib/trupp.mjs';
 
 const W = ['hp', 'dead', 'gang.bodies.length', 'hurtLog.grunt', 'kills'];
@@ -37,7 +37,6 @@ export default [
   { name: 'ghul: von hinten gefällt', url, watch: W, steps: [START, ['eval', tode(40, ['todS', 'todK'], -1)]] },
   { name: 'ghul: gesprengt', url, watch: W, steps: [START, einer(), ['update', 50, 10], ['eval', treff(1e6, true)], ['eval', gilt("g.gang.bodies[0].move === 'todX'")], ['update', 16, 4], ['frames', 2, 1], ['shot'], ['update', 60, 10], ['frames', 2, 1], ['shot']] },
   { name: 'ghul: brennt', url, watch: W, steps: [START, einer('e.burn = 5;'), ['update', 20, 10], ['eval', treff(1e6)], ['eval', gilt("['todK', 'todD'].includes(g.gang.bodies.at(-1).move)")], ['update', 90, 10]] },
-  { name: 'ghul: erstarrt gefällt', url, watch: W, steps: [START, ['eval', "(g) => (g.giveCore('frost'), g.core)"], einer('e.chill = 5;'), ['update', 10, 5], ['eval', treff(1e6)], ['eval', gilt('g.gang.bodies.length === 0 && g.cores.shatters.length === 1')], ['update', 60, 10]] },
   { name: 'ghul: Morsch', url, watch: W, steps: [START, ['eval', "(g) => (g.mutator = 'brittle')"], einer(), ['eval', gilt('g.enemies[0].hp === 1')], ['update', 30, 10], ['eval', gilt('g.enemies[0].fig.bare && g.gang.bodies.length === 0')], ['frames', 2, 1], ['shot']] },
   { name: 'ghul: mehr Tote, als liegen dürfen', url, watch: W, steps: [START, ...[0, 1].flatMap(() => [['eval', trupp(Array.from({ length: 20 }, (_, i) => ['grunt', 4 + (i % 4), i * 0.31]), { leben: 0 })], ['update', 30, 10], ['eval', '(g) => { for (const e of [...g.enemies]) g.kill(e, false); return g.gang.bodies.length; }'], ['update', 10, 5]]), ['eval', gilt('g.gang.bodies.length === 40')], ['frames', 2, 1], ['shot'], ['update', 120, 20], ['eval', gilt('g.gang.bodies.length === 24')], ['update', 700, 100], ['eval', gilt('g.gang.bodies.length === 0')]] },
   { name: 'ghul: ein Toter in der Glut', url: '?arena=hoelle', watch: W, steps: [START, einer(), ['eval', "(g) => { const A = g.arena, e = g.enemies[0]; let best = null; for (let z = 1; z < A.h - 1; z++) for (let x = 1; x < A.w - 1; x++) if (A.inLava(x + 0.5, z + 0.5)) { const d = Math.hypot(x - g.x, z - g.z); if (!best || d < best[0]) best = [d, x + 0.5, z + 0.5]; } [, e.x, e.z] = best; e.y = A.groundAt(e.x, e.z); g.damage(e, 1e6, 0, 0, e.x, e.y + 0.5, e.z, true); return best; }"], ['update', 60, 10], ['eval', gilt('g.gang.bodies.length === 1 && g.gang.bodies[0].end < 1')], ['update', 90, 10], ['eval', gilt('g.gang.bodies.length === 0')]] },

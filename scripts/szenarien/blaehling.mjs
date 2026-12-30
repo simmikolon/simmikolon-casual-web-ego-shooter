@@ -1,7 +1,7 @@
 // Blähling: watschelt heran, bläht sich auf, der Strick reißt, er platzt – und tut dem weh, der danebensteht. Ist die Hälfte seines
 // Lebens weg, fliegt ihm der Spund aus der Seite; unter „Morsch“ kommt er schon so. Jeder seiner Tode: im Gehen (die
-// Beine bleiben stehen, oder er setzt sich hin), im Aufblähen (nur die Sandalen), in den Rücken; Explosion; brennend; Frost-Kern (da
-// bleibt nichts liegen); einer reißt den anderen mit; einer über der Glut; Male, Raserei, betäubt mitten im Aufblähen; der Zoo.
+// Beine bleiben stehen, oder er setzt sich hin), im Aufblähen (nur die Sandalen), in den Rücken; Explosion; brennend;
+// einer reißt den anderen mit; einer über der Glut; Male, Raserei, betäubt mitten im Aufblähen; der Zoo.
 import { bis, gilt, lage, trupp } from './lib/trupp.mjs';
 
 const W = ['hp', 'dead', 'blasts.length', 'gang.bodies.length', 'hurtLog.knall', 'kills'];
@@ -41,7 +41,6 @@ export default [
   { name: 'blaehling: von hinten gefällt', url, watch: W, steps: [START, ['eval', tode('e.state === 1', ['todK'], -1)]] },
   { name: 'blaehling: gesprengt', url, watch: W, steps: [START, einer(), ['update', 40, 10], ['eval', treff(1e6, true)], ['eval', gilt("g.gang.bodies[0].move === 'todX'")], ['update', 16, 4], ['frames', 2, 1], ['shot'], ['update', 60, 10], ['frames', 2, 1], ['shot']] },
   { name: 'blaehling: brennt', url, watch: W, steps: [START, einer('e.burn = 5;'), ['update', 20, 10], ['eval', treff(1e6)], ['eval', gilt("g.gang.bodies.at(-1).move === 'todK'")], ['update', 90, 10], ['frames', 2, 1], ['shot']] },
-  { name: 'blaehling: erstarrt gefällt', url, watch: W, steps: [START, ['eval', "(g) => (g.giveCore('frost'), g.core)"], einer('e.chill = 5;'), ['update', 10, 5], ['eval', treff(1e6)], ['eval', gilt('g.gang.bodies.length === 0 && g.cores.shatters.length === 1 && g.blasts.length === 1')], ['update', 60, 10]] },
   { name: 'blaehling: Morsch', url, watch: W, steps: [START, ['eval', "(g) => (g.mutator = 'brittle')"], einer(), ['update', 30, 10], ['eval', gilt('g.enemies[0].hp === 1 && g.enemies[0].fig.bare && g.gang.bodies.length === 0')], ['frames', 2, 1], ['shot']] },
   { name: 'blaehling: Pulverfass, einer reißt die anderen mit', url, watch: W, steps: [START, ['eval', "(g) => (g.mutator = 'powder')"], ['eval', trupp([['bloater', 6], ['bloater', 6.4, 0.2], ['bloater', 6.4, -0.2], ['bloater', 8, 0.1], ['grunt', 7, 0.05]], { leben: 0 })], ['update', 30, 10], ['frames', 2, 1], ['shot'], ['eval', treff(1e6)], ['update', 24, 4], ['frames', 2, 1], ['shot'], ['update', 60, 10], ['eval', gilt("g.gang.bodies.filter((b) => b.move === 'todX').length >= 3")], ['frames', 2, 1], ['shot'], ['eval', '(g) => { for (const e of [...g.enemies]) g.kill(e, false); return g.gang.bodies.length; }'], ['update', 640, 50], ['eval', gilt('g.gang.bodies.length === 0')]] },
   { name: 'blaehling: ein Toter über der Glut', url: '?arena=hoelle', watch: W, steps: [START, einer(), ['eval', "(g) => { const A = g.arena, e = g.enemies[0]; let best = null; for (let z = 1; z < A.h - 1; z++) for (let x = 1; x < A.w - 1; x++) if (A.inLava(x + 0.5, z + 0.5)) { const d = Math.hypot(x - g.x, z - g.z); if (!best || d < best[0]) best = [d, x + 0.5, z + 0.5]; } [, e.x, e.z] = best; e.y = A.groundAt(e.x, e.z); g.damage(e, 1e6, 0, 0, e.x, e.y + 0.5, e.z, true); return best; }"], ['update', 60, 10], ['eval', gilt('g.gang.bodies.length === 1 && g.gang.bodies[0].end < 2')], ['update', 150, 10], ['eval', gilt('g.gang.bodies.length === 0')]] },

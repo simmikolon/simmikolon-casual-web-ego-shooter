@@ -589,11 +589,9 @@ export interface Sky {
   halo: RGB;
   /** Silhouette der Türme am Horizont */
   ridge: RGB;
-  /** > 0: statt gotischer Türme steht ein verschneites Gebirge am Horizont (`ridge` ist die Farbe seines Schnees) */
-  peaks?: number;
   /**
    * > 0: Höllenhimmel – Vulkane am Horizont, eine schwarze Sonne mit brennendem Kranz, Funken, die
-   * aufsteigen, und hinter den Mauern ein Meer aus Feuer statt der See.
+   * aufsteigen, und hinter den Mauern ein Meer aus Feuer.
    */
   hell?: number;
 }
@@ -611,11 +609,8 @@ export interface Theme {
   /** So schnell fließt das Wasser nach Süden (Standard 1; unter null: nach Norden) */
   stream?: number;
   sky: Sky;
-  /**
-   * Gewitterhimmel: `cover` = Wolkendecke (0..1), `flash` = Wetterleuchten (0 = keines),
-   * `dir` = Richtung, in der es aufleuchtet (Winkel wie die Blickrichtung)
-   */
-  storm?: { cover: number; flash: number; dir: number };
+  /** Aschewolken über der Hölle: so dicht ist die Decke (0..1); hinter den Mauern liegt dann das Feuermeer */
+  clouds?: number;
   /**
    * Nebelschwaden (siehe Renderer.setMist): `a` und `b` sind ihre beiden Farben – welche wo gilt,
    * steht in der Nebelkarte –, `k` ihre Dichte (0 = kein Nebel).
@@ -677,8 +672,6 @@ export interface PostParams {
   rage: number;
   dead: number;
   flash: number;
-  shakeX: number;
-  shakeY: number;
   /** Shader, die sich abschalten lassen: Wölbung der Bildröhre, Bildzeilen samt Lochmaske, Leuchten (Bloom), Farbsäume, Körnung, Vignette */
   curve: boolean;
   lines: boolean;
@@ -691,10 +684,6 @@ export interface PostParams {
    * sie in Pixeln (x, y) und zum Rand hin wachsend (zoom, Anteil des Abstands zur Mitte)
    */
   blur?: { x: number; y: number; zoom: number } | null;
-  /** Pegel der Flut über Höhe null (0 = keine) */
-  flood?: number;
-  /** 0..1: Stromausfall – so weit sind die Kacheln, die am Netz hängen (Leuchten, Röhren, Automaten), erloschen */
-  outage?: number;
   /** polierter Boden: auf dieser Höhe spiegelt sich die Welt – so stark (0 = gar nicht), auf Wunsch samt dem Himmel */
   mirror?: { y: number; k: number; sky: boolean } | null;
   /** festes Licht der Karte: so hell (0 = aus) */
@@ -1531,11 +1520,9 @@ export class Renderer {
       const sc = theme.sky;
       [sc.top, sc.horizon, sc.auroraA, sc.auroraB, sc.moon, sc.moonDark, sc.halo, sc.ridge].forEach((c, i) => this.skyCols.set(c, i * 3));
       gl.uniform3fv(sky.u('uSky[0]'), this.skyCols);
-      const st = theme.storm;
-      // die See liegt ein gutes Stück unter der Klippe
-      gl.uniform4f(sky.u('uStorm'), st ? st.cover : 0, st ? st.flash : 0, st ? st.dir : 0, st ? cam.y + 7 : 0);
+      // das Feuermeer liegt ein gutes Stück unter den Mauern
+      gl.uniform2f(sky.u('uClouds'), theme.clouds ?? 0, theme.clouds ? cam.y + 7 : 0);
       gl.uniform2f(sky.u('uCamXZ'), cam.x, cam.z);
-      gl.uniform1f(sky.u('uPeaks'), sc.peaks ?? 0);
       gl.uniform1f(sky.u('uHell'), sc.hell ?? 0);
       gl.uniform1f(sky.u('uMirror'), mir?.sky ? 1 : 0);
       this.fullscreen();
@@ -1557,14 +1544,12 @@ export class Renderer {
     if (this.levelVao) {
       gl.bindVertexArray(this.levelVao);
       if (pre) {
-        // ... a) nur Tiefe (gleicher Vertex-Shader, darum dieselben Tiefen); die Flut lässt Löcher wie im Farbdurchgang
+        // ... a) nur Tiefe (gleicher Vertex-Shader, darum dieselben Tiefen)
         gl.colorMask(false, false, false, false);
         if (mir) {
-          // spiegelt der Boden, ist er durchbrochen; in den Löchern liegt die Tiefe des Spiegelbilds (Spiegel und Flut
-          // zugleich gibt es nicht)
+          // spiegelt der Boden, ist er durchbrochen; in den Löchern liegt die Tiefe des Spiegelbilds
           const lz = this.pLevelZG.use();
           gl.uniformMatrix4fv(lz.u('uViewProj'), false, this.mVP);
-          gl.uniform2f(lz.u('uFlood'), -9, 0);
           gl.uniform3f(lz.u('uCamPos'), cam.x, cam.y, cam.z);
           gl.activeTexture(gl.TEXTURE1);
           gl.bindTexture(gl.TEXTURE_2D, this.occTex);
@@ -1580,7 +1565,6 @@ export class Renderer {
         } else {
           const lz = this.pLevelZ.use();
           gl.uniformMatrix4fv(lz.u('uViewProj'), false, this.mVP);
-          gl.uniform2f(lz.u('uFlood'), this.layerOf(T.FLOOD), post.flood ?? 0);
           gl.drawArrays(gl.TRIANGLES, 0, this.levelVerts);
         }
         gl.colorMask(true, true, true, true);
@@ -1615,9 +1599,7 @@ export class Renderer {
       gl.uniform3fv(lv.u('uGlowCol2'), theme.glow2 ?? BLACK);
       gl.uniform3f(lv.u('uFlow'), this.layerOf(T.LAVA), this.layerOf(T.LAVAFALL), this.layerOf(T.LAVARIM));
       gl.uniform2f(lv.u('uWater'), this.layerOf(T.WATER), this.layerOf(T.WATERFALL));
-      gl.uniform2f(lv.u('uFlood'), this.layerOf(T.FLOOD), post.flood ?? 0);
       gl.uniform1f(lv.u('uStream'), theme.stream ?? 1);
-      gl.uniform1f(lv.u('uOutage'), post.outage ?? 0);
       const bk = this.bakeSize;
       gl.activeTexture(gl.TEXTURE3);
       gl.bindTexture(gl.TEXTURE_3D, this.bakeTex);
@@ -1790,7 +1772,6 @@ export class Renderer {
     gl.uniform2f(crt.u('uSrcRes'), SW, SH);
     gl.uniform2f(crt.u('uLogRes'), W, H);
     gl.uniform2f(crt.u('uOutRes'), this.canvas.width, this.canvas.height);
-    gl.uniform2f(crt.u('uShake'), post.shakeX, post.shakeY);
     gl.uniform1f(crt.u('uTime'), time % 1000);
     gl.uniform1f(crt.u('uHurt'), post.hurt);
     gl.uniform3fv(crt.u('uHurtSide'), post.hurtSide ?? BLACK);

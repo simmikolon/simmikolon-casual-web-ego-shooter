@@ -54,7 +54,7 @@ export default [
       ['shot'],
     ],
   },
-  { name: 'alb: im Wasser', url: '?arena=stufenstadt', watch: W, steps: [['frames', 30, 30], ['eval', '(g) => { const A = g.arena; for (let z = 1; z < A.h; z++) for (let x = 1; x < A.w; x++) if (A.inWater(x + 0.5, z + 0.5) && !A.isSolid(x + 0.5, z + 0.5)) { g.place(x + 0.5, z + 0.5, 0); return [x, z]; } return null; }'], ['eval', albs(5, 5)], ['update', 400, 20], ['eval', veils], ['frames', 2, 1], ['shot']] },
+  { name: 'alb: im Wasser', url: '?arena=klamm', watch: W, steps: [['frames', 30, 30], ['eval', '(g) => { const A = g.arena; for (let z = 1; z < A.h; z++) for (let x = 1; x < A.w; x++) if (A.inWater(x + 0.5, z + 0.5) && !A.isSolid(x + 0.5, z + 0.5)) { g.place(x + 0.5, z + 0.5, 0); return [x, z]; } return null; }'], ['eval', albs(5, 5)], ['update', 400, 20], ['eval', veils], ['frames', 2, 1], ['shot']] },
   { name: 'alb: gegen den Bot', url: '?arena=krypta&bot&nur=alb', watch: W, steps: [['frames', 60, 30], ['eval', albs(4, 5)], ['frames', 90, 15], ['shot'], ['frames', 150, 15], ['eval', veils], ['shot']] },
   {
     name: 'alb: der Spieler fällt',

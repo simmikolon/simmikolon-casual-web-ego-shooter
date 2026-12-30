@@ -21,7 +21,7 @@ import { ALB_SHOWN } from './alb';
 import { glide, tmpDir } from './common';
 
 /** Shot.kind der Freikugel */
-export const FREIKUGEL = 11;
+export const FREIKUGEL = 7;
 /** Was e.actN heißt: Er zielt und schießt, schlägt mit dem Kolben, tritt mit dem Huf, lädt – und e.act = 1: die Muskete ist leer */
 export const JOB_SHOT = 0,
   JOB_CLUB = 1,

@@ -236,3 +236,11 @@ export function crackle({ t, out, tone, burst }: Kit, many: number): void {
   tone('sawtooth', f, f * 0.97, t, 0.17, 0.022 + 0.03 * many, out, 0.03);
   burst('highpass', 5200 + Math.random() * 2400, 0.8, t + Math.random() * 0.08, 0.025, 0.045 + 0.05 * many, out);
 }
+
+/** Eine kleine Hülse springt über den Boden */
+export function tink(k: Kit, vol: number, pitch: number): void {
+  const { t, out } = k;
+  const f = 4700 * pitch;
+  k.tone('sine', f, f * 0.985, t, 0.08, 0.045 * vol, out, 0.001);
+  k.tone('triangle', f * 0.61, f * 0.59, t, 0.03, 0.03 * vol, out, 0.001);
+}

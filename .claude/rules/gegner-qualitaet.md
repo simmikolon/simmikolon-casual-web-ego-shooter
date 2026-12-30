@@ -7,7 +7,7 @@ paths:
 
 # Gegner: So viel Detail ist Pflicht
 
-Gilt für jeden neuen und jeden neu gezeichneten Gegner, in den Arenen wie im Turm. Wer in `src/art/` an etwas anderem arbeitet (Kacheln, Waffen,
+Gilt für jeden neuen und jeden neu gezeichneten Gegner. Wer in `src/art/` an etwas anderem arbeitet (Kacheln, Waffen,
 alte Sprites), kann das hier übergehen.
 
 **Ein Gegner, der diese Regeln nicht erfüllt, ist nicht fertig, auch wenn alle Tests grün sind.** Die Tests prüfen, ob er vollständig ist und sich
@@ -56,7 +56,7 @@ Gezählt mit `npm run figur -- liste <kennung>`, je Gestalt (wer drei Masken hat
 | `seit` | 8 Richtungen, 16 Bilder | für jeden, der um den Spieler herumläuft: Beine dorthin, Blick und Waffe zum Spieler |
 
 Die Zahlen sind die Untergrenze und nicht das Ziel. Ein flacher Körper wird durch mehr Bilder nicht besser: erst die Zeichnung, dann die Menge. Die älteren
-Figuren (die Bande im Turm, Ghul, Koloss, Speier, Blähling, Wicht) haben 475 bis 700 Bilder; daran misst man sich im Umfang nicht mehr.
+Figuren (Ghul, Koloss, Speier, Blähling, Wicht) haben 475 bis 700 Bilder; daran misst man sich im Umfang nicht mehr.
 
 ## 4 So stellst du es sicher
 
@@ -92,6 +92,6 @@ Figuren (die Bande im Turm, Ghul, Koloss, Speier, Blähling, Wicht) haben 475 bi
 | eigenes Motiv auf dem Rücken | `schinder.ts` (Gesicht im Balg), `unke.ts` (Brut) |
 | Kopf, den man von jeder Seite erkennt | `wiedergaenger.ts` (Helmbusch, Rostflecken), `marodeur.ts` (Helm, Hörner, Feder) |
 | Schusswaffe von vorn | `marodeur.ts` (Messingtrichter, brennende Lunte, Gabel) |
-| Dauerfeuer, bei dem jeder Schuss anders aussieht; Rolle | `gardist.ts` |
+| Dauerfeuer, bei dem jeder Schuss anders aussieht; Rolle | `gerippe.ts` |
 | Material mit Alter: Rost, Beulen, Flicken | `wiedergaenger.ts`, `marodeur.ts` |
-| Stoff und Anhängsel, die nachschwingen | `soeldner.ts`, `alb.ts`, `klageweib.ts` |
+| Stoff und Anhängsel, die nachschwingen | `alb.ts`, `klageweib.ts` |

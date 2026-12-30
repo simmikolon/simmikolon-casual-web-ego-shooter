@@ -1,20 +1,15 @@
 // Der Zoo (?zoo, ?zoo=neu, …): stellt Monster und Beute für Sichtprüfungen vor den Spieler.
 import { IDLE } from '../app/controls';
-import { CORE_KINDS, relicOnly, WEAPON_KINDS } from '../game/data/arms';
+import { CORE_KINDS } from '../game/data/arms';
 import { figureOf } from '../game/draw/bande';
 import type { MoveName } from '../art/figur';
 import type { Game } from '../game/game';
 import { METEOR_R } from '../game/mechanics/hell';
 import { params } from '../params';
-import { armTest, coreFor, testBrood, testWave } from './switches';
+import { testBrood, testCore, testWave } from './switches';
 
 /** Wer im Zoo was vorführt */
-const STAGE: Record<string, { type: 'thug' | 'gunner' | 'merc' | 'trooper' | 'heavy' | 'grunt' | 'brute' | 'maw' | 'spitter' | 'bloater' | 'skull' | 'leaper' | 'imp' | 'pyro' | 'bat' | 'revenant' | 'flayer' | 'ringer' | 'banshee' | 'basilisk' | 'alb' | 'wraith' | 'toad' | 'lord' | 'marauder' | 'familiar' | 'rattler'; back: MoveName[]; front: MoveName[] }> = {
-  schuetze: { type: 'gunner', back: ['wache', 'gehen', 'rennen', 'seit', 'vor'], front: ['feuer', 'treffer', 'todR', 'todK', 'todD', 'todX'] },
-  schlaeger: { type: 'thug', back: ['wache', 'gehen', 'rennen'], front: ['hoch', 'quer', 'treffer', 'todR', 'todS', 'todD', 'todX'] },
-  soeldner: { type: 'merc', back: ['wache', 'gehen', 'rennen', 'vor'], front: ['feuer', 'hoch', 'treffer', 'todK', 'todR', 'todD', 'todX'] },
-  gardist: { type: 'trooper', back: ['wache', 'gehen', 'rennen', 'seit', 'vor'], front: ['feuer', 'rolle', 'treffer', 'todK', 'todR', 'todD', 'todX'] },
-  brecher: { type: 'heavy', back: ['wache', 'gehen', 'rennen'], front: ['feuer', 'hoch', 'treffer', 'todK', 'todR', 'todX'] },
+const STAGE: Record<string, { type: 'grunt' | 'brute' | 'maw' | 'spitter' | 'bloater' | 'skull' | 'leaper' | 'imp' | 'pyro' | 'bat' | 'revenant' | 'flayer' | 'ringer' | 'banshee' | 'basilisk' | 'alb' | 'wraith' | 'toad' | 'lord' | 'marauder' | 'familiar' | 'rattler'; back: MoveName[]; front: MoveName[] }> = {
   ghul: { type: 'grunt', back: ['wache', 'gehen', 'rennen'], front: ['hoch', 'quer', 'treffer', 'todR', 'todK', 'todS', 'todM', 'todX'] },
   koloss: { type: 'brute', back: ['wache', 'gehen', 'rennen', 'treffer'], front: ['hoch', 'quer', 'todR', 'todK', 'todM', 'todX'] },
   rippenmaul: { type: 'maw', back: ['wache', 'gehen', 'rennen', 'seit'], front: ['feuer', 'wuergen', 'hoch', 'quer', 'todK', 'todM', 'todX'] },
@@ -54,18 +49,15 @@ export function fillZoo(g: Game): void {
   } else if (params.get('zoo') === 'schwarm') {
     // ?zoo=schwarm: sechs Blutschwingen – drei im Kreisen, eine im Schrei, eine im Sturz, eine benommen
     for (let i = 0; i < 6; i++) g.brood.spawn('bat', s.x - 3.5 + i * 1.4, s.z - 4.4);
-  } else if (params.get('zoo') === 'bande') {
-    // ?zoo=bande: die Besatzung des Turms – alle fünf im Lauf, davor dieselben im Anschlag
-    (['thug', 'gunner', 'merc', 'trooper', 'heavy', 'thug', 'gunner', 'merc', 'trooper', 'heavy'] as const).forEach((t, i) => g.brood.spawn(t, s.x + ((i % 5) - 2) * (i > 4 ? 1.5 : 1.9), s.z - (i > 4 ? 3.7 : 5.8)));
   } else if (params.get('zoo')! in STAGE) {
-    // ?zoo=schuetze, schlaeger, soeldner, gardist, brecher, ghul, koloss, rippenmaul, speier, blaehling, irrlicht, haescher, wicht, feuerteufel, blutschwinge, wiedergaenger, schinder, gloeckner, klageweib, basilisk, alb, schemen, unke, fuerst, marodeur, flaschenteufel, gerippe: einer von ihnen führt alles vor, was er kann – hinten Wache und Gang, vorn Schlag oder Feuer, Treffer und seine Tode
+    // ?zoo=ghul, koloss, rippenmaul, speier, blaehling, irrlicht, haescher, wicht, feuerteufel, blutschwinge, wiedergaenger, schinder, gloeckner, klageweib, basilisk, alb, schemen, unke, fuerst, marodeur, flaschenteufel, gerippe: einer von ihnen führt alles vor, was er kann – hinten Wache und Gang, vorn Schlag oder Feuer, Treffer und seine Tode
     const { type, back, front } = STAGE[params.get('zoo')!];
     // (Rippenmaul, Koloss, Speier, Blähling und Häscher brauchen mehr Platz: Hörner und lange Arme, der Stein, die Flügel, der Bauch, vier Beine, und am meisten der Schinder mit seinem Haken und der Glöckner, wenn sein Dach zerbricht, und das Klageweib mit seinem Haar, und der Basilisk, wenn er lang ausgestreckt gleitet, und der Alb mit seinem Mantel, und der Schemen, wenn seine Handschuhe davonfliegen, und die Unke, breit wie sie ist; Irrlicht und Wicht sind klein und stehen näher)
     const wide = (type === 'skull' || type === 'imp' ? 5.4 : type === 'maw' ? 6.9 : type === 'brute' || type === 'spitter' || type === 'bloater' || type === 'leaper' ? 7.4 : type === 'flayer' || type === 'ringer' || type === 'banshee' ? 7.8 : type === 'lord' ? 15 : type === 'basilisk' || type === 'alb' || type === 'wraith' || type === 'toad' ? 8.6 : 6.5) / (front.length - 1);
     [...back, ...front].forEach((m, i) => {
       const hind = i < back.length;
       const n = hind ? i - (back.length - 1) / 2 : i - back.length - (front.length - 1) / 2;
-      const e = g.brood.spawn(type, s.x + n * (hind ? wide * (type === 'pyro' || type === 'bat' ? 1.4 : type === 'flayer' || type === 'ringer' || type === 'banshee' || type === 'basilisk' || type === 'alb' || type === 'wraith' || type === 'toad' ? 1.35 : 1.7) : wide), s.z - (hind ? 5.6 : 3.9) - (type === 'lord' ? (hind ? 3.4 : 1.6) : type === 'flayer' || type === 'ringer' || type === 'banshee' || type === 'basilisk' || type === 'alb' || type === 'wraith' || type === 'toad' ? (hind ? 1.5 : 0.5) : type === 'heavy' ? 0.5 : type === 'brute' || type === 'spitter' || type === 'bloater' ? 0.4 : type === 'skull' || type === 'imp' ? -0.7 : 0));
+      const e = g.brood.spawn(type, s.x + n * (hind ? wide * (type === 'pyro' || type === 'bat' ? 1.4 : type === 'flayer' || type === 'ringer' || type === 'banshee' || type === 'basilisk' || type === 'alb' || type === 'wraith' || type === 'toad' ? 1.35 : 1.7) : wide), s.z - (hind ? 5.6 : 3.9) - (type === 'lord' ? (hind ? 3.4 : 1.6) : type === 'flayer' || type === 'ringer' || type === 'banshee' || type === 'basilisk' || type === 'alb' || type === 'wraith' || type === 'toad' ? (hind ? 1.5 : 0.5) : type === 'brute' || type === 'spitter' || type === 'bloater' ? 0.4 : type === 'skull' || type === 'imp' ? -0.7 : 0));
       figureOf(e).demo = m;
       e.seed = i * 0.4;
       // (der Alb zeigt sich fürs Bild: sonst sähe man zwanzigmal nichts)
@@ -74,9 +66,6 @@ export function fillZoo(g: Game): void {
         e.veil = 0;
       }
     });
-  } else if (params.get('zoo') === 'waffen') {
-    // ?zoo=waffen: die fünf Sonderwaffen liegen nebeneinander bereit
-    WEAPON_KINDS.forEach((k, i) => g.pickups.push({ x: s.x - 3.2 + i * 1.6, y: 0.45, z: s.z - 3.6, kind: 'arm', core: 'split', arm: k, t: i * 0.7, ttl: 1e9, orbit: false, homing: false }));
   } else if (params.get('zoo') !== 'leer' && params.get('zoo') !== 'brocken') {
     (['grunt', 'spitter', 'brute', 'bloater', 'skull'] as const).forEach((t, i) => g.brood.spawn(t, s.x - 3.4 + i * 1.7, s.z - 3.3 - (i === 2 ? 0.6 : 0)));
     g.drop('heart', s.x - 1, s.z - 1.5);
@@ -84,7 +73,11 @@ export function fillZoo(g: Game): void {
     g.drop('ward', s.x - 2, s.z - 1.5);
     g.drop('life', s.x, s.z - 1.5);
     g.drop('frost', s.x + 2, s.z - 1.5);
-    CORE_KINDS.filter((k) => !relicOnly(k) || g.rules.relic).forEach((k, i) => g.drop('core', s.x - 2.8 + i * 0.8, s.z - 2.4, k));
+    CORE_KINDS.forEach((k, i) => {
+      const x = s.x - 2.8 + i * 0.8,
+        z = s.z - 2.4;
+      g.pickups.push({ x, y: g.arena.groundAt(x, z) + 0.28, z, kind: 'core', core: k, t: 0, ttl: 16, orbit: false, homing: false });
+    });
   }
   // ?zoo=lord: dazu der Fürst, ein Stück dahinter; ?zoo=male: jedes Monster trägt ein anderes Mal
   if (params.get('zoo') === 'lord') g.lord.appear();
@@ -92,8 +85,8 @@ export function fillZoo(g: Game): void {
   // die neue Brut hält für das Bild still: zurück in die Reihe, nachdem sie erschienen ist
   const grauen = params.get('zoo') === 'grauen',
     schwarm = params.get('zoo') === 'schwarm',
-    bande = params.get('zoo') === 'bande' || params.get('zoo')! in STAGE;
-  const row = params.get('zoo') === 'neu' || params.get('zoo') === 'wichte' || grauen || schwarm || bande ? g.enemies.map((e) => ({ e, x: e.x, z: e.z })) : [];
+    solo = params.get('zoo')! in STAGE;
+  const row = params.get('zoo') === 'neu' || params.get('zoo') === 'wichte' || grauen || schwarm || solo ? g.enemies.map((e) => ({ e, x: e.x, z: e.z })) : [];
   // ... und wo keine Monster stehen sollen, schickt die Regie auch im Vorlauf keine
   if (params.get('zoo') === 'leer' || params.get('zoo') === 'brocken') g.director.off = true;
   for (let i = 0; i < 60; i++) g.update(1 / 60, IDLE);
@@ -122,23 +115,6 @@ export function fillZoo(g: Game): void {
       }
     });
   }
-  if (params.get('zoo') === 'bande') {
-    // fürs Bild: die zweite Reihe holt aus bzw. zielt – der Schütze hat den Laser schon fest, Söldner, Gardist und Brecher legen an
-    row.forEach((o, i) => {
-      const e = o.e;
-      e.vx = e.vz = 0;
-      e.anim = 0.01;
-      e.cool = 99;
-      if (i < 5) return;
-      e.state = 2;
-      e.t = i > 5 && i < 9 ? 0.5 : 0.2;
-      e.act = i > 6 ? 1 : 0;
-      const l = Math.hypot(g.x - e.x, g.z - e.z) || 1;
-      e.leapX = (g.x - e.x) / l + 0.12;
-      e.leapZ = (g.z - e.z) / l;
-      e.aim = Math.atan2(e.leapZ, e.leapX);
-    });
-  }
   if (grauen && row.length > 2) {
     // der zweite Wiedergänger liegt schon als Gebein da, und der Alb zeigt sich fürs Bild
     const heap = row[1].e;
@@ -152,8 +128,6 @@ export function fillZoo(g: Game): void {
   g.time = 0;
   // ?zoo=glut: Glutsäulen in vier Stadien, vom frischen Mal bis zur zusammenfallenden Säule
   if (params.get('zoo') === 'glut') [0.25, 0.9, 1.06, 1.3].forEach((k, i) => g.lord.omens.push({ x: s.x - 2.4 + i * 1.6, z: s.z - 2.2, r: 1.15, t: k, at: 1, dmg: 0 }));
-  // ?zoo=blitz: die Male der Blitze in vier Stadien, vom ersten Knistern bis kurz vor dem Einschlag
-  if (params.get('zoo') === 'blitz') [0.2, 0.5, 0.8, 0.97].forEach((k, i) => g.storm.bolts.push({ x: s.x - 4.2 + i * 2.8, z: s.z - 4.2, y: 0, t: k, at: 1, rod: null, pool: [], pts: null, seed: i * 7 }));
   // ?zoo=brocken: Glutbrocken der Hölle in vier Stadien – frisches Mal, glühendes Mal, im Sturz, Brandherd
   if (params.get('zoo') === 'brocken') {
     const A = g.arena;
@@ -167,9 +141,5 @@ export function fillZoo(g: Game): void {
   }
   testBrood(g);
   testWave(g);
-  const core = coreFor(g);
-  if (core) g.giveCore(core);
-  armTest(g, true);
-  // der Zoo steht still: die Waffe ist gleich oben
-  if (g.arms.kind) g.arms.up = 1;
+  if (testCore) g.giveCore(testCore);
 }

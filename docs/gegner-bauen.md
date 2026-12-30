@@ -1,11 +1,8 @@
 # Neue Gegner bauen
 
-So entstehen die gezeichneten Figuren: die Bande des Turmsturms (Schläger, Schütze, Söldner, Gardist, Brecher), der
-Ghul, der Koloss, der Speier, der Blähling, das Irrlicht, der Häscher, der Wicht, der Feuerteufel, die Blutschwinge, der Wiedergänger, der Schinder, der Glöckner, das Klageweib, der Basilisk, der Alb, der Schemen, die Unke, der Marodeur mit seinen Flaschenteufeln, das Gerippe, das Rippenmaul und die neun Fürsten der Arenen – und so baut man die nächste. Niemand malt hier Einzelbilder: Eine Figur ist eine **Gliederpuppe** mit Skelett, Kleidung und einer Liste von
+So entstehen die gezeichneten Figuren: der
+Ghul, der Koloss, der Speier, der Blähling, das Irrlicht, der Häscher, der Wicht, der Feuerteufel, die Blutschwinge, der Wiedergänger, der Schinder, der Glöckner, das Klageweib, der Basilisk, der Alb, der Schemen, die Unke, der Marodeur mit seinen Flaschenteufeln, das Gerippe, das Rippenmaul und die fünf Fürsten der Arenen – und so baut man die nächste. Niemand malt hier Einzelbilder: Eine Figur ist eine **Gliederpuppe** mit Skelett, Kleidung und einer Liste von
 Haltungen. Der Zeichner macht daraus Pixelbilder aus allen Richtungen, rund 500 bis 600 je Figur.
-
-Der Text geht vom Turm aus. Was bei einem Monster für die Arenen anders ist, steht gesammelt in
-[Abschnitt 10](#10-andere-wesen-anderes-spiel).
 
 **Wann eine Figur gut genug ist, steht in [`.claude/rules/gegner-qualitaet.md`](../.claude/rules/gegner-qualitaet.md)**, und das ist Pflicht: was man von
 jeder Seite sehen muss, wie viele Bilder und Bewegungen es mindestens sind (die ersten Figuren kamen mit 500 bis 600 Bildern aus, heute sind es
@@ -17,7 +14,7 @@ Kurz gefasst:
 npm run figur -- neu sanitaeter sa          # Kopie der Vorlage: ein Mann, der schon alles kann
 npm run figur -- bogen sa                   # ansehen, umziehen, wieder ansehen …
 npm run figur -- gif sa                     # alle Bewegungen nebeneinander
-npm run figur -- blick trooper              # was man im Kampf wirklich von ihm sieht: Richtungen, Bewegungen, verschiedene Bilder
+npm run figur -- blick rattler              # was man im Kampf wirklich von ihm sieht: Richtungen, Bewegungen, verschiedene Bilder
 # … einbauen (Abschnitt 6) …
 npm run figur -- szene medic kampf          # im Spiel gefilmt
 npm run figur -- pruefen                    # vollständig? eingebaut? die anderen unverändert?
@@ -43,7 +40,7 @@ wie er steht      wo alles sitzt       Körper + Stoff     eine Richtung        
 | `src/art/vorlage.ts` | die Vorlage: ein schlichter Mann mit allen Bewegungen (nicht im Spiel, nicht im Build) | kopieren |
 | `src/art/<figur>.ts` | Farben, Körperbau, Kleidung, Waffe, Bewegungen einer Figur | **hier passiert die Arbeit** |
 | `src/game/draw/bande.ts` | welche Bewegung er wann zeigt, Schritt, Blick, Hülsen, Stürze, die Toten | je Figur ein paar Zeilen |
-| `src/game/ai/gang.ts` | wie er sich verhält (ein Monster der Arenen: eine eigene Datei daneben, etwa `ai/maw.ts`) | je Fernkämpfer eine Methode |
+| `src/game/ai/<typ>.ts` | wie er sich verhält, etwa `ai/maw.ts` | je Gegner eine Datei |
 | `scripts/figur.mjs` | die Werkstatt: `npm run figur` | – |
 
 Bilder entstehen erst, wenn man sie zum ersten Mal sieht (etwa 1 bis 2 ms, bei den großen Fürsten 7; zwei Größen: nah und fern). Eine weitere Figur kostet
@@ -58,7 +55,7 @@ beim Start also nichts. Ist der Atlas voll, fliegen die Bilder hinaus und werden
 4. **Bewegen:** Haltung für Haltung, erst Stand und Lauf, dann Angriff, Treffer, Tode. `gif` zeigt, ob es fließt.
    Dann neben zwei fertige Gegner halten und nachbessern, mindestens drei Runden (Abschnitt 4 der Qualitätsregeln). Erst wenn er dort besteht, geht es weiter.
 5. **Einbauen** (Abschnitt 6) und mit `szene` filmen. `tsc` meckert über vieles, was fehlt; über den Rest `pruefen`.
-6. **Verteilen:** in die Wellen und auf Posten der Etagen (`src/game/tower/etage*.ts`).
+6. **Verteilen:** in die Wellen (`pick()` in `src/game/rules/rules.ts`), in Rotten und in die Arenen (`mix`).
 7. **Abschließen** (Abschnitt 9): Rauchtest, Grundlinien, README.
 
 ### Die Werkstatt
@@ -71,7 +68,7 @@ beim Start also nichts. Ist der Atlas voll, fliegen die Bilder hinaus und werden
 | `… --fern`, `--angeschlagen`, `--hell`, `--name x` | kleine Fassung, beschädigt, heller Grund, eigener Dateiname |
 | `… -- gif sa` | alle Bewegungen als GIF, 6,4 Sekunden in Schleife |
 | `… -- szene medic kampf` (`treffer`, `tod`) | im Spiel gefilmt: GIF und dazu ein Bogen aus Einzelbildern |
-| `… --arena hoelle` | in dieser Arena statt im Turm; Vorgabe für alles, was nicht zur Bande gehört: `gruft` |
+| `… --arena hoelle` | in dieser Arena statt in der Gruft |
 | `… --oben 0` | Bildausschnitt ab dem oberen Rand: für alles, was fliegt |
 | `… -- blick medic --start "e.lives = 0"` | was man im Kampf von ihm sieht, auf Wunsch in einem bestimmten Zustand oder mit anderen daneben (gezählt wird nur er); `e` = jeder der drei |
 | `… --sek 9 --start "…" --bild "…"` | eigene Szene; `g` Spiel, `e` Gegner, `t` Sekunden, `treff(schaden, explosion)` |
@@ -80,29 +77,28 @@ beim Start also nichts. Ist der Atlas voll, fliegen die Bilder hinaus und werden
 Alles landet in `figur-out/` (nicht im Git). Neue Dateien in `src/art/` findet die Werkstatt von selbst. `szene` braucht
 Playwright wie der Rauchtest.
 
-Im Spiel selbst: `?modus=turm&etage=0&zoo=<name>` lässt einen alles vorführen, `&zoo=bande` stellt alle nebeneinander.
-Ein Monster der Arenen: `?arena=gruft&zoo=<name>`.
+Im Spiel selbst: `?arena=gruft&zoo=<name>` lässt einen alles vorführen.
 
 ## 3 Entwurf
 
-Was bei den bisherigen fünf gut funktioniert hat:
+Was bei den bisherigen gut funktioniert hat:
 
 - **Umriss zuerst.** Auf zehn Schritt sieht man keine Orden, sondern Kopf, Schultern, Waffe. Jeder hat dort etwas Eigenes:
-  Kapuze und Schläger, Mütze und Nachtsichtgerät, breiter Hut und Mantel, Barett und zwei Pistolen, Schweißerhelm und Masse.
-- **Eine Leitfarbe**, die sonst keiner hat (rot, oliv, lederbraun, blau-weinrot, stahlgrau), und ein kräftiger Akzent.
-- **Etwas, das nachschwingt:** Halstuch, Mantelschöße, Bänder. Das macht aus Haltungen Bewegung.
-- **Zwei, drei Eigenheiten:** eine auf Wache (`wache` Bild 4 und 5), eine im Kampf (Uzis um den Finger wirbeln), eine im Tod
-  (noch einmal salutieren; auf die Flinte gestützt sterben).
+  Grabstein auf dem Rücken, brennender Pfahl, Schild und Helmbusch, eine Glocke als Haus, Trichterbüchse und Gabel.
+- **Eine Leitfarbe**, die sonst keiner hat (fahles Grün, Schwefelgelb, Messing, Weinrot, Knochenweiß), und ein kräftiger Akzent.
+- **Etwas, das nachschwingt:** Schleier, Mantelschöße, Ketten, ein Patronengurt. Das macht aus Haltungen Bewegung.
+- **Zwei, drei Eigenheiten:** eine auf Wache (`wache` Bild 4 und 5), eine im Kampf (das Gerippe klappert und reißt am Spannhebel),
+  eine im Tod (die Mütze des Albs fliegt davon; dem Glöckner fällt sein Turm vom Rücken).
 - **Eine Regel im Kampf,** die ein anderer nicht hat, mit **Ankündigung** (man sieht und hört es kommen) und **Lücke** (danach
-  ist er dran). Die Regel muss auf eine Karte passen: „ER FEUERT BEIDE LÄUFE AUF EINMAL – SCHLAG ZU, WENN ER NACHLÄDT“.
+  ist er dran). Die Regel muss auf eine Karte passen: „DREI GERIPPE – LAUF WEITER!“.
 
 | | Leben | Tempo | Kosten | Regel | Lücke |
 | --- | --- | --- | --- | --- | --- |
-| Schläger `thug` | 4 | 3,0 | 1 | rennt heran, schlägt | Ausholen 0,3 s |
-| Schütze `gunner` | 5 | 2,3 | 2,2 | Laser, rastet ein, drei Schuss | aus der Linie treten |
-| Gardist `trooper` | 7 | 2,7 | 3 | wandernde Garbe, rollt sich ab | lädt 1,5 s nach |
-| Söldner `merc` | 14 | 2,0 | 3,6 | beide Läufe auf einmal, Weste | lädt 2,3 s nach |
-| Brecher `heavy` | 30 | 1,5 | 6 | gepanzert, Schrot und Kolben | langsam |
+| Ghul `grunt` | 3 | 2,7 | 1 | rennt heran, schlägt | Ausholen 0,24 s |
+| Speier `spitter` | 4 | 2,0 | 2,2 | spuckt Galle aus der Entfernung | aus der Linie treten |
+| Marodeur `marauder` | 10 | 2,1 | 3,5 | ein schwerer Schuss aus der Muskete | lädt in vierzehn Bildern nach |
+| Gerippe `rattler` | 6 | 3,3 | 3 | wandernde Garbe, rollt sich ab | steht nach jedem zweiten Feuerstoß mit rauchendem Lauf |
+| Koloss `brute` | 30 | 1,55 | 7 | wirft und stampft | langsam |
 
 `cost` ist der Preis im Budget einer Welle. Der Spieler läuft 5,4 und ist nach einem Treffer 0,35 s unverwundbar: von einer
 Salve zählt also nur eine Kugel, von einer langen Garbe drei bis vier.
@@ -140,15 +136,15 @@ Richtungen eines Bilds: 0 = er schaut den Betrachter an, dann je 45° weiter; 2 
 | `al`, `ar` | 1 = die Hand hält die Waffe, 0 = sie ist frei | |
 | `hl`, `hd`, `hm` | Ort der freien linken und rechten Hand. `hm` 0 = im Raum, 1 = am Oberkörper | |
 | `fm` | 1 = die Füße hängen am Becken (Rolle, Luft, Umfallen) | |
-| `lp`, `lr`, `stowed` | zweite Waffe in der Linken (`Build.pair`); beide im Holster | nur Gardist |
+| `lp`, `lr`, `stowed` | was sonst noch an ihm hängt: Schild, abgeschlagener Kopf, Flügel | bei jeder Figur etwas anderes, siehe `Pose` in `figur.ts` |
 | `wind`, `wave` | Zug an allem Tuch, Phase des Flatterns | Lauf: `[0, 0.3, -1.5]` |
 | `fire` | Mündungsfeuer in Gestalt 1–3 (4–6: aus der Linken) | |
 | `hurt`, `spray` | Größe der Wunde, Blut in der Luft (0–1,4) | |
 | `off` | 1 = tot, Leuchten aus | steckt in `LIMP` |
-| `slide`, `shells`, `solo`, `worn`, `trail` | Sonderfälle: Nachladen, Patronen in der Hand, nur der Hut, angeschlagen, Schweif eines Schlags | siehe Söldner, Schläger |
+| `slide`, `shells`, `solo`, `worn`, `trail` | Sonderfälle: offenes Maul, Zittern, nur das abgerissene Stück, angeschlagen, Schweif eines Schlags | siehe Ghul, Koloss, Gerippe |
 
 `bones(q, BUILD)` rechnet daraus alle Gelenke aus. Man setzt nur Hände und Füße, Knie und Ellbogen findet es selbst.
-`BUILD` bestimmt die Gestalt: `k` Größe (Brecher 1,34, Koloss 1,5), `arm` Länge der Arme (Ghul 1,22, Rippenmaul 1,32), `hip`, `shoulder` die Breite, `left`, `right` wo die Hände an der
+`BUILD` bestimmt die Gestalt: `k` Größe (Koloss 1,5), `arm` Länge der Arme (Ghul 1,22, Rippenmaul 1,32), `hip`, `shoulder` die Breite, `left`, `right` wo die Hände an der
 Waffe greifen (in deren Raum, der Lauf zeigt nach +z).
 
 Bausteine: `between(a, b, 0.5)` mischt zwei Haltungen. `loop(RUN, ph)` und `loop(WALK, ph)` liefern die Fußbahn, der andere Fuß
@@ -204,7 +200,7 @@ Fester Aufbau, wie in der Vorlage: Beine, Rumpf, Kopf, Waffe, Arme, Wunden. Die 
 | `seit`, `vor` | 3 | 8 | wer sich im Anschlag bewegt (bei Marodeur und Gerippe `seit` in 8 Richtungen und 16 Bildern: 0–7 Spieler links von ihm, 8–15 rechts) |
 | `zielen`, `feuer`, `laden` | 3 | 4, 4–16, 4–8 | Schusswaffen (Marodeur 6, 7 und 14: Jeder Handgriff an der Muskete hat sein Bild; Gerippe 7 und 20: Jeder der zehn Schüsse hat ein Bild mit Feuer und eins ohne, und die Mündung wird dabei heißer) |
 | `sturz` | 8 | 8: Überschlag 0–4, Landung 5, aufrappeln 6–7 | wer durch die Luft purzelt (Flaschenteufel, aus der Flasche und nach dem Stich zurück) |
-| `quer`, `schwung`, `todS`, `rolle`, `hut` | | Sonderstücke | Schläger, Gardist, Söldner |
+| `quer`, `schwung`, `todS`, `rolle`, `hut` | | Sonderstücke: zweiter Schlag und sein Ausholen, in der Mitte entzwei, Rolle (Gerippe), abgerissenes Stück | fast alle Nahkämpfer |
 | `maehen` | 3 | 8: ausholen 0–2, schlagen 3–7 | ein dritter Schlag (Wiedergänger, Schinder; bei Alb, Schemen und Unke 14 Bilder: 0–7 ausholen, 8–13 schlagen) |
 | `zerfall`, `haufen`, `aufstehen`, `toben` | 8 | 10, 12, 10, 8 | wer noch einmal aufsteht (Wiedergänger; `toben` auch: der Basilisk, dem das Eisen abplatzt, der Alb, dem die Mütze davonfliegt, der Schemen, dem die Maske springt, die Unke, der die Krone abreißt, und der Fürst, dem das Horn bricht). Beim Schemen heißen Auflösen und Wiederkommen `zerfall` (64, wie `gehen`) und `aufstehen` (8), beim Fürsten `zerfall` (8) und `aufstehen` (10); sein `haufen` (3 Richtungen, 18 Bilder) ist das Erscheinen aus dem Boden |
 | `schleuder`, `drehung`, `wurf`, `ziehen`, `einholen` | 8, 8, 5, 8, 5 | 8, 5, 3, 8, 6 | wer etwas an einer Leine wirft und wieder einholt (Schinder) |
@@ -214,8 +210,8 @@ Fester Aufbau, wie in der Vorlage: Beine, Rumpf, Kopf, Waffe, Arme, Wunden. Die 
 | `flucht` | 8 | 16: 0–7 Spieler links, 8–15 rechts | wer wegrennt und zurückschaut (der Marodeur nicht: 8 Bilder; Feuerteufel, Glöckner, Klageweib, Basilisk, Alb, Fürst) |
 | `ruf` | 3 | 16: anheben 0–7, halten 8–15 | wer etwas vom Himmel holt (Fürst); beim Marodeur 8: Er jubelt, weil er getroffen hat; beim Gerippe 6 in 8 Richtungen: Es klappert und reißt am Spannhebel |
 
-Eine Figur in mehreren Gestalten (Schemen: drei Masken, Fürst: neun Arenen, Marodeur: zwei Röcke, Flaschenteufel: drei Kopfbedeckungen) hat jede Bewegung so oft hintereinander, wie es Gestalten gibt: das letzte Argument von
-`new Figur(…)`, dazu eine Funktion wie `ninefold`. Bild n der Gestalt j ist dann `j * F.span(move) + n`; in `Body` steht sie als `face`.
+Eine Figur in mehreren Gestalten (Schemen: drei Masken, Fürst: fünf Arenen, Marodeur: zwei Röcke, Flaschenteufel: drei Kopfbedeckungen) hat jede Bewegung so oft hintereinander, wie es Gestalten gibt: das letzte Argument von
+`new Figur(…)`, dazu eine Funktion wie `fivefold` in `fuerst.ts`. Bild n der Gestalt j ist dann `j * F.span(move) + n`; in `Body` steht sie als `face`.
 
 Acht Richtungen für alles, was man von hinten sieht; drei für alles, wobei er den Spieler ansieht; fünf (gespiegelt) für
 Stürze. Eine neue Art Bewegung bekommt einen Namen in `MoveName` (`figur.ts`).
@@ -235,28 +231,34 @@ Typ im Spiel (englisch, `medic`) und Figur (`sanitaeter`, Kennung `sa`) sind zwe
 
 | Ort | was | wenn es fehlt |
 | --- | --- | --- |
-| `game/data/enemies.ts` | Typ in `EType`, Eintrag in `ENEMIES` (mit `drawn: true`, `frames: ['', '']`, `attack: ''`; Menschen dazu `human: true`), `SOUL_OF` | tsc |
+| `game/data/enemies.ts` | Typ in `EType`, Eintrag in `ENEMIES` (mit `drawn: true`, `frames: ['', '']`, `attack: ''`), `SOUL_OF` | tsc |
 | `game/draw/bande.ts` `CAST` | Typ → Figur | **Absturz**, sobald er erscheint |
 | … `FALLS` | je Tod: Bilder je Sekunde, Bild des Aufschlags, Lage der Lache | **Absturz**, sobald er fällt |
 | … `HURT` | wie lange ihn ein Treffer herumreißt (0,15–0,26 s) | er zuckt nie |
 | … `STEPS` | Endzeiten der Bilder von `hoch`, `hieb`, `zielen`, `laden` … – auch für alles, was in `CHAIN` steht (Marodeur und Flaschenteufel haben sie in `draw/marodeur.ts`, das Gerippe in `draw/gerippe.ts`, der Fürst rechnet sie aus) | **Absturz** beim Angriff oder im Zoo |
 | … `animate()` | wohin er schaut, in welchem Gang | Vorgabe: rennt, sieht den Spieler an |
 | … `look()` | welche Bewegung in welchem Zustand | Vorgabe: Nahkämpfer (`hoch`, `hieb`) |
-| … `fall()` | welcher Tod wann | Vorgabe: die Wahl des Schützen (`todR`, `todK`, `todD`, `todX`) |
+| … `fall()` | welcher Tod wann | Vorgabe: eine Wahl aus `todR`, `todK`, `todD`, `todX` |
 | … `CHAIN` | was im Zoo zusammengehört | er führt nur Einzelnes vor |
 | `game/ai/brood.ts` | `case` im `switch` des Verhaltens; Wartezeit `cool` beim Erscheinen | er steht nur da |
-| `game/ai/gang.ts` | seine Methode (Abschnitt 7); `present()` für den Hinweis | – |
-| `game/draw/brood.ts` | nur Schusswaffen: Stärke des Mündungslichts, Glimmen beim Anlegen, Größe des Hofs | Werte des Schützen |
-| `audio.ts` | neue Geräusche im Abschnitt Turmsturm (vorher nachsehen, ob der Name frei ist) | tsc |
-| `dev/zoo.ts` | Zeile in `STAGE`; Platz in der Reihe von `?zoo=bande` | kein Zoo |
-| `game/tower/etage0–4.ts` | Wellen `{ type, weight, max }`, Posten `{ type, x, z }`, `raid` | er kommt nie |
-| `README.md` | Tabelle und Liste der Bande, Zoo-Schalter, Dateiübersicht | – |
+| `game/ai/<typ>.ts` | eine eigene Klasse mit `step()` (Abschnitt 7), in `game.ts` angelegt (`readonly maw = new Maw(this)`), im `switch` von `brood.ts` gerufen | – |
+| `game/draw/brood.ts` | nur Schusswaffen: Stärke des Mündungslichts, Glimmen beim Anlegen, Größe des Hofs | Vorgabewerte |
+| `klang/<name>.ts` | seine Klänge, gespielt mit `sfx.play(…)` | – |
+| `game/ai/shots.ts` | eigenes Geschoss: Art (`Shot.kind`, auch in `entities.ts`), Farbe, Sprite, Aufschlag, Licht | – |
+| `dev/zoo.ts` | Zeile in `STAGE` | kein Zoo |
+| `game/rules/rules.ts` `pick()` | ab welcher Welle, wie oft, höchstens wie viele zugleich | er kommt nie |
+| `game/arenas/*.ts` `mix` | wo er öfter vorkommt | überall gleich oft |
+| `game/data/enemies.ts` | `INTROS` und `DREAD_ORDER` (hinten anfügen) für den Hinweis beim ersten Mal; `SQUADS` für eine Rotte | – |
+| `game/gore/juice.ts` `FLOWS` | was aus ihm spritzt und an den Wänden klebt; eine neue Sorte kommt mit ihren Farben in `JUICES` | rotes Blut |
+| `dev/sim.ts` | was die Auswertung über seine Regel wissen soll | – |
+| `README.md` | Tabelle der Gegner, Zoo-Schalter, Dateiübersicht | – |
 
-**Ein Nahkämpfer** braucht am wenigsten: in `brood.ts` neben `case 'thug':` eintragen, dazu `CAST`, `FALLS`, `HURT`, `STEPS`.
+**Ein Nahkämpfer** braucht am wenigsten: in `brood.ts` neben `case 'grunt':` eintragen, dazu `CAST`, `FALLS`, `HURT`, `STEPS`.
 Tempo, Reichweite, Schaden, Ausholen und Erholung kommen aus `ENEMIES`.
 
-**Ein Fernkämpfer** braucht zusätzlich eine Methode in `gang.ts` und seine Zweige in `animate()` und `look()`. Am besten die
-Stellen eines Verwandten suchen und danebenschreiben: `grep -rn "'trooper'" src` zeigt alle.
+**Ein Fernkämpfer** braucht zusätzlich eine Klasse in `ai/` und seine Zweige in `animate()` und `look()`. Am besten die
+Stellen eines Verwandten suchen und danebenschreiben: `grep -rn "'rattler'" src` zeigt alle. Vorzeichen „Morsch“ (`brood.ts` und
+`rules/rules.ts`): Wer viel aushält, steht dort neben Koloss und Schinder.
 
 Alles in `draw/` ist nur Schau: dort **nie `Math.random`**, sondern `dice(e.seed, n)`. Sonst verläuft eine Partie mit Bild anders
 als ohne, und der Rauchtest vergleicht Unvergleichliches.
@@ -275,16 +277,16 @@ als ohne, und der Rauchtest vergleicht Unvergleichliches.
 Was sich bewährt hat:
 
 - `nx, nz` ist der Weg zum Spieler (um Hindernisse herum), `ux, uz` die gerade Richtung zu ihm, `dist` der Abstand.
-- `this.clear(e)` = freie Schussbahn. Geschossen wird nur damit, sonst läuft er weiter (`e.act = 0`).
+- `see` = freie Schussbahn. Geschossen wird nur damit, sonst läuft er weiter (`e.act = 0`).
 - `e.act` unterscheidet Spielarten eines Zustands (rennt/umkreist, Schuss/Tritt/Rolle). `look()` und `animate()` lesen es mit.
 - `e.wheel` (±1) und `e.wheelT`: zu welcher Seite er ausweicht und wie lange noch. `e.cool`: Pause bis zum nächsten Angriff.
 - `e.aim`, `e.volley`, `e.leapT`: Schussrichtung, Kugeln übrig, Zeit bis zur nächsten. `e.fuse`: so lange steht das Feuer noch.
-  `e.leapX/leapZ/leapD` sind bei der Bande frei verwendbar (`leapD` beginnt mit 1).
+  `e.leapX/leapZ/leapD` sind frei verwendbar (`leapD` beginnt mit 1); was sie bei wem heißen, steht in `entities.ts`.
 - `this.bullet(e, winkel, tempo, lebensdauer, schaden)` schießt; danach `fired(g, e)` für Hülse und Zähler, dann der Ton.
 - Kugeln fliegen 9 bis 12,5 schnell: schnell genug, um zu drohen, langsam genug zum Ausweichen. Wer mitzielt, tut es
   **träge** (0,05–0,07 je Kugel), damit Bewegung schützt.
 - `fast` (Raserei) verkürzt Zeiten, `g.dead` beendet Angriffe, `level` = steht auf gleicher Höhe.
-- Alle Zahlen als benannte Konstanten oben in `gang.ts`, mit einem Satz, was sie bewirken.
+- Alle Zahlen als benannte Konstanten oben in seiner Datei, mit einem Satz, was sie bewirken.
 
 ## 8 Fallstricke
 
@@ -309,11 +311,11 @@ Jeder davon hat schon einmal Zeit gekostet:
 
 - **Das Licht der Arena bleicht aus.** Was auf dem Bogen kräftig aussieht, ist im Spiel hell und blass: Lampen und der Schein um
   den Spieler heben jede Stufe an. Die Rampe dunkler anlegen, als es auf dem Bogen schön ist (die hellste Stufe höchstens bei
-  etwa 200 von 255), und im Film nachsehen – in der Gruft (violett), der Hölle (rot) und der Frostwarte (blau).
+  etwa 200 von 255), und im Film nachsehen – in der Gruft (violett), der Hölle (rot) und der Nebelklamm (blau).
 - **Hände in den Hüften.** Zeigen die Ellbogen zur Seite (`el: [1, 0, 0]`) und die Hände sind nah am Leib, stemmt er von vorn die
   Arme in die Seiten. Wer greift oder angreift, braucht Ellbogen nach unten (`[0.5, -1, -0.3]`) und Hände weit vorn und außen.
-- **Neue feste Bilder verschieben die alten.** Ein Geschoss oder Teilchen mit eigenem Sprite gehört in `main.ts` in den *zweiten*
-  Satz von `buildAtlas` (bei `turmSprites()`), nicht in `buildSprites()`. Sonst rückt in der Textur alles weiter, und der
+- **Neue feste Bilder verschieben die alten.** Ein Geschoss oder Teilchen mit eigenem Sprite gehört in `main.ts` in einen der *hinteren*
+  Sätze von `buildAtlas` (etwa zu `slagSprites()`), nicht in `buildSprites()`. Sonst rückt in der Textur alles weiter, und der
   Rauchtest meldet Bilder als verändert, an denen niemand etwas getan hat.
 - **Der Zoo geht eigene Wege.** `parade()` spielt `CHAIN` über `STEPS` ab, `look()` rechnet manches selbst. Beides laufen lassen:
   Kampf im Film, dann der Zoo mit offener Konsole.
@@ -419,7 +421,7 @@ Jeder davon hat schon einmal Zeit gekostet:
   knapp darüber, damit beim Aufschlag nichts springt.
 - **Liegt er wirklich?** Wer auf die Seite kippt, bei dem steht ein Flügel (Arm, Horn, Schwanz) senkrecht nach oben, bis er verschwindet. Auf
   den Rücken oder den Bauch drehen und das letzte Stück nachsinken lassen.
-- **Felder am Gegner haben mehrere Bedeutungen.** `e.fuse` ist bei der Bande das Mündungsfeuer und bei der Blutschwinge, um wie viel enger sie
+- **Felder am Gegner haben mehrere Bedeutungen.** `e.fuse` ist bei Schusswaffen das Mündungsfeuer und bei der Blutschwinge, um wie viel enger sie
   kreist. Sie flog deshalb mit einem goldenen Schein vor dem Gesicht herum. Für jede Abfrage in `draw/`, die nicht nach dem Typ fragt, in
   `entities.ts` nachsehen, was das Feld bei diesem Gegner heißt.
 - **Zeichnen darf nichts am Spiel ändern.** Ob eine Explosion traf, stand erst in `e.struck`. Das Feld sagt aber beim Häscher und bei der
@@ -619,47 +621,25 @@ Jeder davon hat schon einmal Zeit gekostet:
 - [ ] `szene <typ> kampf`, `treffer`, `tod` ohne Fehlermeldung, Füße rutschen nicht
 - [ ] `npm run figur -- pruefen`: neue Figur vollständig und eingebaut, **alle anderen ok**; dann `pruefen --update`
 - [ ] `npm run build`
-- [ ] `npm run smoke`: das Grundspiel ist unverändert. Abweichen dürfen nur `sim-turm`, `bild-turm*`, `titel-turm`, `zoo-bande`; diese
-      danach mit `npm run smoke -- --update sim-turm bild-turm titel-turm zoo-bande` neu festhalten
-- [ ] für ein Monster der Arenen umgekehrt: erst alles einbauen, *ohne* es in `rules/arena.ts` und `SQUADS` einzutragen. Dann muss der
-      ganze Rauchtest „ok“ sein. Danach eintragen; abweichen dürfen nur noch `sim-*` und `bild-*` der Arenen
+- [ ] `npm run smoke`: erst alles einbauen, *ohne* ihn in `rules/rules.ts` und `SQUADS` einzutragen. Dann muss der ganze Rauchtest „ok“
+      sein. Danach eintragen; abweichen dürfen nur noch `sim-*` und `bild-*`. Diese mit `npm run smoke -- --update <Fälle>` neu festhalten
 - [ ] `npm run figur -- blick <typ>`: Kommt im Kampf auch vor, was gezeichnet ist?
 - [ ] Szenario in `scripts/szenarien/` (Muster: `rippenmaul.mjs`, `ghul.mjs`, `koloss.mjs`, `speier.mjs`, `blaehling.mjs`, `irrlicht.mjs`, `haescher-bild.mjs`, `wicht.mjs`, `feuerteufel-bild.mjs`, `blutschwinge-bild.mjs`, `wiedergaenger-bild.mjs`, `schinder-bild.mjs`, `gloeckner-bild.mjs`, `klageweib-bild.mjs`, `basilisk-bild.mjs`, `alb-bild.mjs`, `schemen-bild.mjs`, `unke-bild.mjs`, `fuerst-bild.mjs`, `marodeur.mjs`, `marodeur-bild.mjs`, `gerippe.mjs`): Regel, Lücke, betäubt mitten im Angriff, jeder Tod, Zoo
 - [ ] README ergänzt
-- [ ] einmal selbst gespielt und **gehört**: `?modus=turm&etage=0`
+- [ ] einmal selbst gespielt und **gehört**: `?arena=gruft`
 
-`smoke` dauert ein paar Minuten; schneller geht es in drei Teilen nebeneinander: `-- sim-`, `-- bild- titel`, `-- zoo- waffen`.
+`smoke` dauert ein paar Minuten; schneller geht es in drei Teilen nebeneinander: `-- sim-`, `-- bild- titel`, `-- zoo- kern- relikt`.
 `--update` aber immer nur in einem Lauf: Zwei zugleich schreiben dieselbe Datei, und der zweite macht dem ersten alles rückgängig.
 
 ## 10 Andere Wesen, anderes Spiel
 
 - **Andere Menschenartige** (Roboter, Zombie, Riese, Kind der Hölle): dasselbe Skelett, andere `BUILD`, Farben und Kleidung.
-  Hörner, Klauen, Rüstung sind nur weitere Körper. Sollen es Funken statt Blut sein: `p.blood` und `p.sparks` wie beim Brecher.
+  Hörner, Klauen, Rüstung sind nur weitere Körper. Sollen es Funken statt Blut sein: `p.blood` und `p.sparks`.
 - **Andere Gestalt** (Vierbeiner, Drohne): `puppe.ts` zeichnet alles, was aus Gliedern besteht. `Pose` und `bones()` sind auf zwei
   Beine ausgelegt; dafür braucht es ein eigenes Gegenstück und eine `Figur`, die mit dessen Haltungen umgeht. Zeichner,
   Atlas, `Move` und die Werkstatt bleiben.
-- **Ein Monster für die Arenen** (Muster: das Rippenmaul, `art/rippenmaul.ts`, `ai/maw.ts`; mit Schusswaffe: das Gerippe, `art/gerippe.ts`, `ai/rattler.ts`, `draw/gerippe.ts`). Zwei Schalter in `ENEMIES`:
-
-  | | bedeutet |
-  | --- | --- |
-  | `drawn` | gezeichnete Figur: Bilder aus `art/`, Schritt und Blick aus `bande.ts`, wer fällt, bleibt liegen |
-  | `human` | gehört zur Bande: kommt durch die Tür statt aus dem Licht, trägt kein Mal, hört Schüsse, flucht im Funk |
-
-  Ein Monster hat nur `drawn`. Es steigt dann aus dem Licht wie die übrige Brut, kann Male und Banner tragen und wird betäubt,
-  verbrannt und eingefroren wie sie. Anders als in Abschnitt 6 kommt hinzu:
-
-  | Ort | was |
-  | --- | --- |
-  | `game/ai/<typ>.ts` | eine eigene Klasse mit `step()`, in `game.ts` angelegt (`readonly maw = new Maw(this)`), im `switch` von `brood.ts` gerufen |
-  | `game/ai/shots.ts` | eigenes Geschoss: Art (`Shot.kind`, auch in `entities.ts`), Farbe, Sprite, Aufschlag, Licht |
-  | `game/data/enemies.ts` | `INTROS` und `DREAD_ORDER` (hinten anfügen) für den Hinweis beim ersten Mal; `SQUADS` für eine Rotte |
-  | `game/rules/arena.ts` `pick()` | ab welcher Welle, wie oft, höchstens wie viele zugleich |
-  | `game/arenas/*.ts` `mix` | wo es öfter vorkommt |
-  | `klang/<name>.ts` | seine Klänge, gespielt mit `sfx.play(…)` |
-  | `game/gore/juice.ts` `FLOWS` | was aus ihm spritzt und an den Wänden klebt (ohne Eintrag: rotes Blut); eine neue Sorte kommt mit ihren Farben in `JUICES` |
-  | `dev/sim.ts` | was die Auswertung über seine Regel wissen soll |
-
-  Vorzeichen „Morsch“ (`brood.ts` und `rules/arena.ts`): Wer viel aushält, steht dort neben Koloss und Schinder.
+- **Mit Schusswaffe:** Muster ist das Gerippe (`art/gerippe.ts`, `ai/rattler.ts`, `draw/gerippe.ts`), ohne das Rippenmaul (`art/rippenmaul.ts`,
+  `ai/maw.ts`). Wie alle steigt der Neue aus dem Licht, kann Male und Banner tragen und wird betäubt und verbrannt.
 - **Einen alten Gegner ersetzen** (Muster: der Ghul, `art/ghul.ts`, Typ `grunt`, der Koloss, `art/koloss.ts`, Typ `brute`, der Speier, `art/speier.ts`, Typ `spitter`, der Blähling, `art/blaehling.ts`, Typ `bloater`, das Irrlicht, `art/irrlicht.ts`, Typ `skull`, der Häscher, `art/haescher.ts`, Typ `leaper`, der Wicht, `art/wicht.ts`, Typ `imp`, der Feuerteufel, `art/feuerteufel.ts`, Typ `pyro`, die Blutschwinge, `art/blutschwinge.ts`, Typ `bat`, der Wiedergänger, `art/wiedergaenger.ts`, Typ `revenant`, der Schinder, `art/schinder.ts`, Typ `flayer`, der Glöckner, `art/gloeckner.ts`, Typ `ringer`, das Klageweib, `art/klageweib.ts`, Typ `banshee`, der Basilisk, `art/basilisk.ts`, Typ `basilisk`, der Alb, `art/alb.ts`, Typ `alb`, der Schemen, `art/schemen.ts`, Typ `wraith`, und die Unke, `art/unke.ts`, Typ `toad`). Viele Arten der Brut haben noch feste Bilder aus
   `art/sprites.ts`. Wer nur ihr Aussehen erneuern will, lässt Typ, Zahlen und Verhalten stehen und tauscht das Bild:
 
@@ -673,7 +653,7 @@ Jeder davon hat schon einmal Zeit gekostet:
      sonst sieht man nicht mehr, was woher kommt. Dazu kippen einzelne Randpunkte, wo ein Bildschirmpunkt genau auf die Grenze
      zweier Spritepunkte fällt. Wer sichergehen will: beide Stände in Kopien ohne den Würfel zeichnen (`shaders.ts`,
      `hash(floor(vUV)) > vFx.x`) und um 0,013 versetzt abtasten (`vUV + 0.013`). Dann müssen die Bilder gleich sein.
-  5. Nachsehen, wo er sonst noch vorkommt: Kacheln (im Eis der Frostwarte steckte sein alter Umriss), `scripts/szenarien/zeichnen.mjs`, README.
+  5. Nachsehen, wo er sonst noch vorkommt: Kacheln, `scripts/szenarien/zeichnen.mjs`, README.
 - **Einen alten Gegner durch einen anderen ersetzen**, samt Typ und Regeln (Muster: der Marodeur, `ai/marauder.ts`, `draw/marodeur.ts`, statt des Gallerts). `grep -rni <typ> src scripts README.md`
   zeigt, was alles an ihm hing: Rotte, Lehrsätze, Reihenfolge der Vorstellung, Zoo, Klänge, Sonderfälle bei anderen (die Unke machte ihn giftig). Dann verlaufen Partien anders, und
   der Rauchtest beweist nichts mehr. Es bleiben die Szenarien, in denen er nicht vorkommt: Sie müssen gleich sein, solange die alten Sprites noch im Atlas liegen

@@ -4,11 +4,11 @@
 // Leben verliert.
 //
 //   npm run balance                       alle Arenen, schwacher Schütze
-//   npm run balance -- beinhaus labor     nur diese Arenen
+//   npm run balance -- beinhaus hoelle    nur diese Arenen
 //   npm run balance -- --stark            starker Schütze
 //   npm run balance -- --n=100            so viele Partien je Arena (Vorgabe 24)
 //   npm run balance -- --gegen=<commit>   dazu dasselbe auf einem alten Git-Stand, mit dem Unterschied
-//   npm run balance -- --mit='kern=frost&perk=vamp'   weitere Schalter der Adresse; sie gehen dem Schützen vor
+//   npm run balance -- --mit='kern=burn&perk=vamp'   weitere Schalter der Adresse; sie gehen dem Schützen vor
 //
 // Die beiden Schützen sind geeicht. Der schwache (Pilger, höchstens 30 Minuten) stirbt oft genug, dass man
 // Unterschiede sieht – mit turn=1.6&noise=0.3 kommt er fast überall durch. Der starke (Templer, höchstens 30 Minuten)
@@ -27,7 +27,7 @@ import { oldStand } from './alter-stand.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const ALL = ['gruft', 'krypta', 'beinhaus', 'stufenstadt', 'sturmfeste', 'frostwarte', 'hoelle', 'labor', 'klamm'];
+const ALL = ['gruft', 'krypta', 'beinhaus', 'hoelle', 'klamm'];
 /** diese Welle muss man für die nächste Arena schaffen (UNLOCK_WAVE in src/game/data/waves.ts) */
 const GOAL = 8;
 /** ... auf alten Ständen, die keine geschafften Wellen kennen, waren es so viele Sekunden */

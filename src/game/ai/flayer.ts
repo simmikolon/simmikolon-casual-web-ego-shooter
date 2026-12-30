@@ -9,7 +9,6 @@ import { damp, lerp, rand } from '../../core/util';
 import { FROST_SLOW, PLAYER_R, S_CHASE, S_DYING, S_RECOVER, S_WINDUP, SPARK, WHITE } from '../common';
 import { GORY } from '../data/enemies';
 import { chainHand, drawHook } from '../draw/bande';
-import { TANK_Y1 } from '../mechanics/lab';
 import { tmpDir } from './common';
 
 /**
@@ -153,8 +152,7 @@ export class Flayer {
             cx >= A.w ||
             cz >= A.h ||
             A.shot[cz * A.w + cx] === 1 ||
-            (A.hasHeights && A.groundAt(h.x, h.z) > h.y - 0.15) ||
-            (g.lab.tanks.length > 0 && h.y < TANK_Y1 && g.lab.tankAt(h.x, h.z, 0.08) !== null);
+            (A.hasHeights && A.groundAt(h.x, h.z) > h.y - 0.15);
           if (wall) {
             g.parts.burst(h.x - h.vx * s, h.y, h.z - h.vz * s, 7, SPARK, 3, 0.3, 0.04, 1.5);
             g.sfx.chainClank(g.volAt(h.x, h.z));

@@ -19,9 +19,8 @@ export interface PadState {
   /** ... und mit Doppelschub: so viele Ladungen sind da, von so vielen */
   dashN: number;
   dashMax: number;
-  /** Entladung bereit (ab x3) – oder was die zweite Taste sonst bewirkt; dann steht dabei, wie es heißt */
+  /** Entladung bereit */
   altReady: boolean;
-  altName?: string;
 }
 
 const CSS = `
@@ -168,9 +167,6 @@ export class TouchLayer {
     this.cross.style.transform = `translateX(${cx}px)`;
 
     this.alt.classList.toggle('ready', s.altReady);
-    const name = this.alt.querySelector('.lbl')!,
-      says = s.altName ?? 'ENTLADUNG';
-    if (name.textContent !== says) name.textContent = says;
     this.dash.classList.toggle('ready', s.dashReady);
     this.dash.style.setProperty('--k', String(Math.max(0, Math.min(1, s.dashK))));
     const says2 = s.dashMax > 1 ? 'SCHUB ' + s.dashN + '/' + s.dashMax : 'SCHUB',

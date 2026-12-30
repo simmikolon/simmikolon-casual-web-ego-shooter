@@ -1,4 +1,4 @@
-// Bilder schreiben für die Werkstätten (figur.mjs, waffe.mjs): Leinwand, PNG und GIF, ohne fremde Hilfe – und die Uhr, mit
+// Bilder schreiben für die Werkstatt (figur.mjs): Leinwand, PNG und GIF, ohne fremde Hilfe – und die Uhr, mit
 // der sich das Spiel Bild für Bild filmen lässt.
 import { deflateSync } from 'node:zlib';
 

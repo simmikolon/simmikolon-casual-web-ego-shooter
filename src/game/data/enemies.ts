@@ -27,18 +27,13 @@ export type EType =
   | 'bat'
   | 'maw'
   | 'rattler'
-  | 'thug'
-  | 'gunner'
-  | 'merc'
-  | 'trooper'
-  | 'heavy'
   | 'lord';
 
 export interface EnemyDef {
   hp: number;
   speed: number;
   radius: number;
-  /** Trefferradius für die MG (etwas großzügig, es gibt kein Hoch/Runter) */
+  /** Trefferradius für Schüsse (etwas großzügig, es gibt kein Hoch/Runter) */
   hitR: number;
   w: number;
   h: number;
@@ -59,13 +54,8 @@ export interface EnemyDef {
   /** Kleinvieh (Irrlicht, Wicht, Blutschwinge): zählt im Multikill halb, trägt nie ein Mal und – bis auf die Blutschwinge (BAT_HEART) – nie Beute */
   minor?: boolean;
   /**
-   * Turmsturm: ein Mensch, kein Monster – er tritt nicht aus dem Licht, er kommt zur Tür herein; er trägt kein Mal,
-   * und fällt er, sackt er zusammen, statt zu zerfallen
-   */
-  human?: boolean;
-  /**
    * Eine gezeichnete Figur (art/figur.ts, draw/bande.ts) statt fester Bilder: von allen Seiten zu sehen, und wer fällt,
-   * bleibt eine Weile liegen. Alle Menschen sind das – und aus der Brut alle bis auf den Langfinger.
+   * bleibt eine Weile liegen. Das sind alle bis auf den Langfinger.
    */
   drawn?: boolean;
 }
@@ -682,139 +672,6 @@ export const ENEMIES: Record<EType, EnemyDef> = {
     windup: 0.64,
     recover: 0.95,
   },
-  // ---- Turmsturm: die Bande, die den Turm besetzt hält (ai/gang.ts)
-  // Schläger: rennt heran und schlägt mit dem Brecheisen zu
-  thug: {
-    hp: 4,
-    speed: 3.0,
-    radius: 0.3,
-    hitR: 0.4,
-    w: 1,
-    h: 1,
-    fly: 0,
-    // (wie alle fünf eine gezeichnete Figur mit eigenen Bildern: art/schlaeger.ts, draw/bande.ts)
-    frames: ['', ''],
-    attack: '',
-    animRate: 7,
-    gore: [0.5, 0.03, 0.03],
-    score: 12,
-    heat: 0.05,
-    cost: 1,
-    knock: 3,
-    damage: 9,
-    reach: 0.95,
-    windup: 0.3,
-    recover: 0.42,
-    human: true,
-    drawn: true,
-  },
-  // Schütze: hält Abstand, legt an (windup) und feuert dann eine kurze Salve (reach = so weit schießt er,
-  // damage = je Kugel, recover = so lange steht er nach der Salve)
-  gunner: {
-    hp: 5,
-    speed: 2.3,
-    radius: 0.3,
-    hitR: 0.4,
-    w: 1,
-    h: 1,
-    fly: 0,
-    // (art/schuetze.ts)
-    frames: ['', ''],
-    attack: '',
-    animRate: 6,
-    gore: [0.5, 0.03, 0.03],
-    score: 22,
-    heat: 0.07,
-    cost: 2.2,
-    knock: 2.6,
-    damage: 8,
-    reach: 11,
-    windup: 0.6,
-    recover: 0.45,
-    human: true,
-    drawn: true,
-  },
-  // Söldner: ein alter Hase im Staubmantel, unter dem eine Weste steckt. Er geht stur auf einen zu, legt lange an
-  // (windup) und feuert beide Läufe der Doppelflinte auf einmal; danach muss er nachladen (recover) und steht still.
-  // Wer ihm dazwischen zu nahe kommt, bekommt den Stiefel (reach, damage; alles Übrige: ai/gang.ts)
-  merc: {
-    hp: 14,
-    speed: 2,
-    radius: 0.33,
-    hitR: 0.44,
-    w: 1.1,
-    h: 1.1,
-    fly: 0,
-    // (art/soeldner.ts)
-    frames: ['', ''],
-    attack: '',
-    animRate: 5,
-    gore: [0.5, 0.03, 0.03],
-    score: 45,
-    heat: 0.12,
-    cost: 3.6,
-    knock: 1.3,
-    damage: 10,
-    reach: 1.3,
-    windup: 0.9,
-    recover: 2.25,
-    human: true,
-    drawn: true,
-  },
-  // Gardist: ein Möchtegern-Soldat in Paradeuniform mit zwei Uzis. Er bleibt in Bewegung, feuert im Seitwärtsgehen
-  // eine lange Garbe, die dem Spieler nachwandert, und rollt sich ab, wenn man auf ihn schießt; danach lädt er nach
-  // (recover). damage = je Kugel; alles Übrige: ai/gang.ts
-  trooper: {
-    hp: 7,
-    speed: 2.7,
-    radius: 0.3,
-    hitR: 0.4,
-    w: 1.05,
-    h: 1.05,
-    fly: 0,
-    // (art/gardist.ts)
-    frames: ['', ''],
-    attack: '',
-    animRate: 6,
-    gore: [0.5, 0.03, 0.03],
-    score: 32,
-    heat: 0.09,
-    cost: 3,
-    knock: 2.4,
-    damage: 7,
-    reach: 9.5,
-    windup: 0.55,
-    recover: 1.5,
-    human: true,
-    drawn: true,
-  },
-  // Brecher: gepanzert und langsam. Aus kurzer Entfernung feuert er die Flinte ab; wer ihm zu nahe kommt, bekommt
-  // den Kolben (reach, windup, damage = der Kolben; die Flinte: ai/gang.ts)
-  heavy: {
-    hp: 30,
-    speed: 1.5,
-    radius: 0.42,
-    hitR: 0.52,
-    w: 1.3,
-    h: 1.3,
-    fly: 0,
-    // (art/brecher.ts)
-    frames: ['', ''],
-    attack: '',
-    animRate: 4,
-    // von den Platten springen Funken
-    gore: [0.85, 0.5, 0.2],
-    score: 90,
-    heat: 0.2,
-    cost: 6,
-    knock: 0.6,
-    damage: 16,
-    reach: 1.25,
-    windup: 0.5,
-    recover: 0.6,
-    human: true,
-    drawn: true,
-  },
   // Der Fürst erscheint nur zum Blutmond (siehe lord()); Leben und Zauber wachsen mit jedem Auftritt
   lord: {
     hp: 130,
@@ -827,7 +684,7 @@ export const ENEMIES: Record<EType, EnemyDef> = {
     frames: ['', ''],
     attack: '',
     animRate: 2.6,
-    // (er blutet wie alles andere – nur der aus Asche, der aus Glut und der aus Drähten haben etwas anderes in sich)
+    // (er blutet wie alles andere – nur der aus Asche und der aus Glut haben etwas anderes in sich)
     gore: [0.5, 0.03, 0.03],
     score: 600,
     heat: 0.3,
@@ -848,11 +705,6 @@ export const ASH_LORD: EnemyDef = { ...ENEMIES.lord, gore: ASH };
 export const INFERNO: RGB = [1, 0.34, 0.06];
 /** ... und er ist größer als die anderen Fürsten */
 export const HELL_LORD: EnemyDef = { ...ENEMIES.lord, gore: [1, 0.36, 0.08], w: 2.5, h: 2.5, hitR: 0.85 };
-/** Der Maschinenfürst des Tech-Labors: Farbe seiner Plasmabolzen und des Schneidstrahls */
-export const PLASM: RGB = [0.35, 1, 0.55];
-/** ... und er ist so groß wie der Höllenfürst */
-export const TECH_LORD: EnemyDef = { ...ENEMIES.lord, gore: [0.4, 1, 0.6], w: 2.5, h: 2.5, hitR: 0.85 };
-
 /**
  * Male der Gezeichneten: Monster, die der Zorn der Gruft gezeichnet hat. Jedes Mal verlangt
  * eine eigene Antwort – und entlädt sich, wenn sein Träger fällt.
@@ -892,10 +744,5 @@ export const SOUL_OF: Record<EType, number> = {
   bat: 0.3,
   maw: 3,
   rattler: 1.5,
-  thug: 1,
-  gunner: 2,
-  merc: 3.5,
-  trooper: 3,
-  heavy: 6,
   lord: 0,
 };

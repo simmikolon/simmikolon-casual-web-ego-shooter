@@ -1,10 +1,10 @@
 // Der Autopilot (?bot): spielt für Tests und Bildschirmfotos (main.ts), im Rauchtest und in den Balance-Läufen (?sim).
 // Er liest das Spiel und liefert dieselbe Eingabe wie ein Mensch (controls); was er kann, steht in skill.
-import { FLOOD_TOP, STEP_UP } from './game/arena';
+import { STEP_UP } from './game/arena';
 import type { Controls, Enemy } from './game/entities';
 import type { Game } from './game/game';
 import { METEOR_R } from './game/mechanics/hell';
-import { BOLT_R } from './game/mechanics/storm';
+import { WAIL } from './game/ai/banshee';
 import { angDiff, clamp } from './core/util';
 
 export class Bot {
@@ -14,18 +14,17 @@ export class Bot {
   fleeGoal: { x: number; z: number } | null = null;
   private noise = 0;
   private noiseT = 0;
-  private swapT = 0;
   // Wegfeld zu seinem Ziel (um Glut und Fallgitter herum); gilt, solange Ziel, Arena und Gitter dieselben bleiben
   private field: Int16Array | null = null;
   private goal = '';
   private readonly dir = { x: 0, z: 0 };
 
-  /** Richtung (Welt, normiert) zum Ziel – in Arenen mit Glut, Treppen oder Fallgittern und im verwinkelten Labor auf dem Fußweg dorthin. */
+  /** Richtung (Welt, normiert) zum Ziel – in Arenen mit Glut, Treppen, Türen oder Fallgittern auf dem Fußweg dorthin. */
   private path(g: Game, gx: number, gz: number): void {
     const A = g.arena;
     // (über die Stufe am Tor führt kein Fußweg der Karte: das letzte Stück geht er geradeaus)
     const up = A.decks.length > 0 && Math.hypot(gx - g.x, gz - g.z) < 3;
-    if (up || (!A.hasLava && !A.hasHeights && A.gates.length === 0 && g.lab.lasers.length === 0 && A.doors.length === 0)) {
+    if (up || (!A.hasLava && !A.hasHeights && A.gates.length === 0 && A.doors.length === 0)) {
       const l = Math.hypot(gx - g.x, gz - g.z) || 1;
       this.dir.x = (gx - g.x) / l;
       this.dir.z = (gz - g.z) / l;
@@ -46,20 +45,14 @@ export class Bot {
   /** Der Bot läuft nicht freiwillig in die Glut: er probiert Ausweichrichtungen, sonst bleibt er stehen. */
   private safe(g: Game, c: Controls): Controls {
     const A = g.arena;
-    // ... und wer vor der Flut im Trockenen steht, steigt nicht wieder zu ihr hinab
-    const tide = (g.flood.dueIn > 0 || g.flood.up) && g.y >= FLOOD_TOP;
-    // ... und wer vor der Gewitterfront unter Dach steht, tritt nicht hinaus ins Freie
-    // ... und ebenso wenig in den Funkensturm der Hölle
-    const front = (g.storm.left > 0 || (g.storm.dueIn > 0 && g.storm.dueIn < 2) || g.hell.left > 0 || (g.hell.dueIn > 0 && g.hell.dueIn < 2)) && !A.openSky(g.x, g.z);
-    // ... und im Labor läuft er in keine Laserschranke, die brennt oder gleich zündet
-    const lab = g.lab.lasers.length > 0;
-    if (!A.hasLava && !tide && !front && !lab) return c;
+    // ... und wer vor dem Funkensturm der Hölle unter Dach steht, tritt nicht hinaus ins Freie
+    const front = (g.hell.left > 0 || (g.hell.dueIn > 0 && g.hell.dueIn < 2)) && !A.openSky(g.x, g.z);
+    if (!A.hasLava && !front) return c;
     const fx = Math.cos(g.yaw + c.turn),
       fz = Math.sin(g.yaw + c.turn);
-    const bad = (x: number, z: number): boolean =>
-      A.inLava(x, z) || (tide && !A.isSolid(x, z) && A.groundAt(x, z) < FLOOD_TOP) || (front && A.openSky(x, z)) || (lab && g.lab.laserNear(x, z, 0.75));
-    if (A.inLava(g.x, g.z) || (lab && g.lab.laserNear(g.x, g.z, 0.6))) {
-      // nichts wie raus: zum nächsten festen Boden (bzw. aus dem Strahl)
+    const bad = (x: number, z: number): boolean => A.inLava(x, z) || (front && A.openSky(x, z));
+    if (A.inLava(g.x, g.z)) {
+      // nichts wie raus: zum nächsten festen Boden
       // (eine Klippe, die er nicht hinaufkommt, zählt nicht – dafür sucht er dort weiter)
       const step = g.y + STEP_UP;
       for (let d = 0.6; d < (A.hasHeights ? 8 : 4); d += 0.6) {
@@ -68,7 +61,7 @@ export class Bot {
             dz = Math.sin((k * Math.PI) / 4);
           const x = g.x + dx * d,
             z = g.z + dz * d;
-          if (A.inLava(x, z) || A.isSolid(x, z) || (lab && g.lab.laserNear(x, z, 0.75))) continue;
+          if (A.inLava(x, z) || A.isSolid(x, z)) continue;
           if (A.hasHeights && A.groundAt(x, z) > step) continue;
           return { ...c, mx: -dx * fz + dz * fx, mz: dx * fx + dz * fz };
         }
@@ -165,12 +158,8 @@ export class Bot {
       wz = ml > 0.3 ? (fz * c.mz + fx * c.mx) / ml : fz;
     for (const d of [1.2, 2.3, 3.4]) if (A.isSolid(g.x + wx * d, g.z + wz * d)) return { ...c, dash: false };
     for (const d of [2.6, 3.3, 3.8]) if (A.inLava(g.x + wx * d, g.z + wz * d)) return { ...c, dash: false };
-    // ... und nicht mitten in einer Laserschranke (hindurch schon: der Sprung trägt)
-    if (g.lab.lasers.length) for (const d of [2.9, 3.3, 3.7]) if (g.lab.laserNear(g.x + wx * d, g.z + wz * d, 0.65)) return { ...c, dash: false };
-    // ... und nicht aus dem Trockenen in die Flut
-    if ((g.flood.dueIn > 0 || g.flood.up) && g.y >= FLOOD_TOP) for (const d of [1.5, 2.6, 3.8]) if (A.groundAt(g.x + wx * d, g.z + wz * d) < FLOOD_TOP) return { ...c, dash: false };
-    // ... und nicht aus dem Schutz des Dachs hinaus in die Gewitterfront
-    if ((g.storm.left > 0 || g.hell.left > 0) && !A.openSky(g.x, g.z)) for (const d of [1.5, 2.6, 3.8]) if (A.openSky(g.x + wx * d, g.z + wz * d)) return { ...c, dash: false };
+    // ... und nicht aus dem Schutz des Dachs hinaus in den Funkensturm
+    if (g.hell.left > 0 && !A.openSky(g.x, g.z)) for (const d of [1.5, 2.6, 3.8]) if (A.openSky(g.x + wx * d, g.z + wz * d)) return { ...c, dash: false };
     // ... und nicht gegen eine Kante, an der er hängen bliebe
     if (A.hasHeights) for (const d of [0.8, 1.6, 2.4, 3.2]) if (A.groundAt(g.x + wx * d, g.z + wz * d) > g.y + 0.55) return { ...c, dash: false };
     return c;
@@ -211,7 +200,7 @@ export class Bot {
       seek = false;
     if (this.skill.cores && bd > 2.6) {
       for (const p of g.pickups) {
-        if (p.kind !== 'core' && p.kind !== 'boon' && p.kind !== 'arm') continue;
+        if (p.kind !== 'core' && p.kind !== 'boon') continue;
         const goal = p.orbit ? g.altar : p;
         this.path(g, goal.x, goal.z);
         const fx = Math.cos(g.yaw),
@@ -230,7 +219,7 @@ export class Bot {
       gmx = -this.dir.x * fz + this.dir.z * fx;
       seek = true;
     }
-    // was dem Spiel nach gerade fehlt (im Turm: Munition)
+    // was dem Spiel nach gerade fehlt: Ampullen
     const need = !seek && bd > 2.6 ? g.rules.need : null;
     if (need) {
       this.path(g, need.x, need.z);
@@ -240,8 +229,7 @@ export class Bot {
       gmx = -this.dir.x * fz + this.dir.z * fx;
       seek = true;
     }
-    // Turm: ist niemand in Sicht, sucht er den Nächsten auf (durch Türen und Flure) oder bringt die Schlüsselkarte
-    // zu ihrer Tür – und ist die Etage gesichert, steigt er in den Aufzug
+    // ist die Arena bezwungen, geht er durch das Tor
     let hunt = false;
     if (!seek && !target) {
       const goal = g.rules.quest;
@@ -300,7 +288,7 @@ export class Bot {
     let aim: { x: number; z: number } | null = target;
     let wd = Math.min(7, bd > 2.5 ? 1e9 : bd);
     for (const s of g.shots.list) {
-      if (s.kind !== 7) continue;
+      if (s.kind !== WAIL) continue;
       const d = Math.hypot(s.x - g.x, s.z - g.z);
       if (d < wd && g.arena.los(g.x, g.z, s.x, s.z, g.arena.shot)) {
         wd = d;
@@ -343,21 +331,6 @@ export class Bot {
       flee = true;
       if (this.skill.dash && g.dash.charges > 0 && o.at - o.t < 0.3) dash = true;
     }
-    // Blitze: runter vom Mal, bevor es einschlägt – und raus aus der Lache, in die einer fährt
-    for (const b of g.storm.bolts) {
-      if (b.t >= b.at || b.rod) continue;
-      const dx = g.x - b.x,
-        dz = g.z - b.z;
-      const d = Math.hypot(dx, dz) || 0.01;
-      const wet = b.pool.length > 0 && g.arena.inWater(g.x, g.z) && b.pool.includes(Math.floor(g.z) * g.arena.w + Math.floor(g.x));
-      if (d > BOLT_R + 0.6 && !wet) continue;
-      const fx = Math.cos(g.yaw),
-        fz = Math.sin(g.yaw);
-      fmz = (dx / d) * fx + (dz / d) * fz;
-      fmx = -(dx / d) * fz + (dz / d) * fx;
-      flee = true;
-      if (this.skill.dash && g.dash.charges > 0 && b.at - b.t < 0.3) dash = true;
-    }
     // Galle der Unken: weg von dort, wo sie gleich aufschlägt, und heraus aus ihren Pfützen
     const away = (x: number, z: number, r: number): boolean => {
       const dx = g.x - x,
@@ -376,46 +349,8 @@ export class Bot {
     for (const b of g.hell.blazes) if (b.t < b.life - 0.6 && Math.abs(g.y - b.y) < 1) away(b.x, b.z, b.r + 0.4);
     for (const m of g.hell.meteors) if (m.t < m.at && Math.abs(g.y - m.y) < 1.3 && away(m.x, m.z, METEOR_R + 0.6) && this.skill.dash && g.dash.charges > 0 && m.at - m.t < 0.3) dash = true;
     for (const s of g.toad.globs) if (away(s.tx, s.tz, 1.6) && this.skill.dash && g.dash.charges > 0 && s.T - s.t < 0.25) dash = true;
-    // Schneidstrahl des Maschinenfürsten: kurz bevor ein Arm über einen hinwegstreicht, ihm entgegen hindurchspringen
-    const cut = g.lab.cutter,
-      cl = g.boss;
-    if (cut && cl && cut.t >= cut.warn - 0.1) {
-      const bx = g.x - cl.x,
-        bz = g.z - cl.z;
-      const bl = Math.hypot(bx, bz) || 0.01;
-      const turnDir = Math.sign(cut.w);
-      for (let i = 0; i < cut.arms; i++) {
-        if (bl < 0.9 || bl > cut.reach[i] + 0.5) continue;
-        // so weit (rad) muss der Arm noch drehen, bis er einen trifft; er ist so breit wie `wide`
-        const gap = angDiff(Math.atan2(bz, bx), cut.a + (i / cut.arms) * 6.283) * turnDir;
-        const wide = 0.5 / bl;
-        if (gap < -wide || gap > Math.abs(cut.w) * 0.2 + wide) continue;
-        const tx = (bz / bl) * turnDir,
-          tz = (-bx / bl) * turnDir;
-        const fx = Math.cos(g.yaw),
-          fz = Math.sin(g.yaw);
-        fmz = tx * fx + tz * fz;
-        fmx = -tx * fz + tz * fx;
-        flee = true;
-        if (this.skill.dash && g.dash.charges > 0) dash = true;
-      }
-    }
-    // die Flut: hinauf auf die nächste trockene Stelle, solange sie sich ankündigt oder steht
-    if ((g.flood.dueIn > 0 || g.flood.up) && g.y < FLOOD_TOP + 0.03) {
-      const dry = g.arena.nearestAbove(g.x, g.z, FLOOD_TOP + 0.03);
-      if (dry) {
-        this.path(g, dry.x, dry.z);
-        const fx = Math.cos(g.yaw),
-          fz = Math.sin(g.yaw);
-        fmz = this.dir.x * fx + this.dir.z * fz;
-        fmx = -this.dir.x * fz + this.dir.z * fx;
-        flee = true;
-        dash = false;
-      }
-    }
-    // die Gewitterfront: unter das nächste Dach, kurz bevor sie losbricht und solange sie tobt –
-    // und genauso vor dem Funkensturm der Hölle (dort auch, solange man noch brennt)
-    if ((g.storm.left > 0 || (g.storm.dueIn > 0 && g.storm.dueIn < 3.2) || g.hell.left > 0 || (g.hell.dueIn > 0 && g.hell.dueIn < 3.6) || g.hell.ablaze) && g.exposed) {
+    // der Funkensturm der Hölle: unter das nächste Dach, kurz bevor er losbricht, solange er tobt und solange man noch brennt
+    if ((g.hell.left > 0 || (g.hell.dueIn > 0 && g.hell.dueIn < 3.6) || g.hell.ablaze) && g.exposed) {
       const roof = g.arena.nearestRoof(g.x, g.z);
       if (roof) {
         this.path(g, roof.x, roof.z);
@@ -442,10 +377,9 @@ export class Bot {
         if (c.dash) return c;
       }
     }
-    // solange niemand da ist, kümmert er sich um seine Waffen
-    const care = aim ? null : g.rules.care;
-    const calm = { alt, dash, ...(care === 'reload' ? { load: true } : typeof care === 'number' && care > 0 ? { slot: care } : null) };
-    // (auf der Suche im Turm blickt er dorthin, wohin er geht)
+    // solange niemand da ist, lädt er nach
+    const calm = { alt, dash, load: !aim && g.rules.relic.canLoad };
+    // (auf dem Weg zum Tor blickt er dorthin, wohin er geht)
     if (!aim && hunt) {
       const d = angDiff(Math.atan2(this.dir.z, this.dir.x), g.yaw);
       const turn = clamp(d, -this.skill.turn * dt, this.skill.turn * dt);
@@ -456,24 +390,9 @@ export class Bot {
     if (!aim) return this.dash(g, this.safe(g, { mx: flee ? fmx : seek ? gmx : 0, mz: flee ? fmz : seek ? gmz : 0.6, turn: 1.8 * dt, fire: false, ...calm }));
     const diff = angDiff(Math.atan2(aim.z - g.z, aim.x - g.x) + this.noise, g.yaw);
     const side = Math.sin(g.time * 0.6) > 0 ? 1 : -1;
-    // mit der Kettensäge geht es hinein statt auf Abstand, mit der Flinte nah heran
-    const arm = g.arms.armed;
-    // die Säge nur, wenn etwas nah ist und noch Leben da ist – sonst wieder die MG
-    this.swapT -= dt;
-    let swap = false;
-    if (g.arms.kind === 'chainsaw' && g.arms.ammo > 0 && this.swapT <= 0 && g.arms.out !== (g.arms.out ? bd < 5.5 && g.hp > 30 : bd < 3.2 && g.hp > 45)) {
-      swap = true;
-      this.swapT = 0.8;
-    }
-    // (im Turm greift er gleich zu der, die für dieses Ziel am besten taugt)
-    const slot = this.swapT <= 0 && target ? g.rules.better(target, bd) : 0;
-    if (slot > 0) this.swapT = 1.2;
-    if (arm === 'chainsaw' && !flee) {
-      // (erst hindrehen, dann laufen – sonst zieht ein träger Schütze Kreise um seine Beute)
-      return this.dash(g, this.safe(g, { mx: dodge ? side : 0, mz: Math.abs(diff) > 1 ? 0 : bd > 1.2 ? 1 : 0.2, turn: clamp(diff, -this.skill.turn * dt, this.skill.turn * dt), fire: bd < 2.6 && Math.abs(diff) < 0.7, alt, dash: dodge, swap }));
-    }
-    const short = g.rules.close;
-    const nearT = short ? 3.5 : arm === 'rocket' || arm === 'launcher' ? 5 : 4,
+    // (mit kurzer Reichweite muss er näher heran)
+    const short = g.rules.relic.reach !== null;
+    const nearT = short ? 3.5 : 4,
       farT = short ? 7 : 9;
     return this.dash(
       g,
@@ -484,8 +403,6 @@ export class Bot {
         fire: Math.abs(diff) < 0.1 + this.skill.noise * 1.5,
         alt,
         dash,
-        swap,
-        ...(slot > 0 ? { slot } : null),
       }),
     );
   }
@@ -521,7 +438,7 @@ export class Bot {
   /** Der Bot nimmt irgendeinen der angebotenen Segen, Pakte und Kerne. */
   pick(g: Game): void {
     const { relic } = g.rules;
-    if (relic?.offer) relic.choose(Math.floor(Math.random() * (relic.offer.length + (g.core ? 1 : 0))));
+    if (relic.offer) relic.choose(Math.floor(Math.random() * (relic.offer.length + (g.core ? 1 : 0))));
     if (g.pact.offer) g.pact.sign(g.pact.offer[Math.floor(Math.random() * g.pact.offer.length)]);
     if (g.choice) g.takePerk(g.choice[Math.floor(Math.random() * g.choice.length)]);
   }

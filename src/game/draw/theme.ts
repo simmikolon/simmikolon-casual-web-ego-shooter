@@ -1,5 +1,5 @@
 // Die Farbstimmung eines Bildes: Himmel, Nebel, Mond- und Grundlicht der Arena (ArenaDef.theme), darüber der
-// Blutmond, dann, was die Mechaniken der Arenen daran drehen (Gewitter, Whiteout, Funkensturm, Alarm, Nebelflut),
+// Blutmond, dann, was die Mechaniken der Arenen daran drehen (Funkensturm, Nebelflut),
 // zuletzt die Finsternis.
 //
 // Von außen: Game.theme(); app/picture.ts reicht das Ergebnis an den Renderer und an Game.draw() weiter.
@@ -24,7 +24,7 @@ const BLOOD_MOON = {
 
 /** Farbstimmung der Arena – unter dem Blutmond ins Rote verschoben, in der Finsternis fast schwarz. */
 export function themeOf(g: Game): Theme {
-  const t = g.mist.theme(g.lab.theme(g.hell.theme(g.snow.theme(g.storm.theme(moonTheme(g))))));
+  const t = g.mist.theme(g.hell.theme(moonTheme(g)));
   const dk = g.dark;
   if (dk < 0.004) return t;
   // Finsternis: Himmel, Nebel und Grundlicht versinken; nur was selbst leuchtet, bleibt
@@ -47,10 +47,9 @@ export function themeOf(g: Game): Theme {
       moonDark: dim(s.moonDark, 0.7),
       halo: dim(s.halo, 0.85),
       ridge: dim(s.ridge, 0.6),
-      peaks: s.peaks,
       hell: s.hell,
     },
-    storm: t.storm,
+    clouds: t.clouds,
     mist: t.mist,
   };
 }
@@ -78,10 +77,9 @@ function moonTheme(g: Game): Theme {
       moonDark: mix3(s.moonDark, B.moonDark, k),
       halo: mix3(s.halo, B.halo, k),
       ridge: mix3(s.ridge, B.ridge, k),
-      peaks: s.peaks,
       hell: s.hell,
     },
-    storm: base.storm,
+    clouds: base.clouds,
     mist: base.mist,
   };
 }

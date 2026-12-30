@@ -2,8 +2,7 @@
 // wechselt. Kurz vorher rasseln die, die sich gleich bewegen; der Gebeinfürst lässt sie außer der
 // Reihe wechseln. Wer unter einem fallenden Gitter steht, wird hinausgedrückt und verletzt.
 //
-// Die Gitter selbst (Lage, offen/zu, Plan des nächsten Wechsels) hält die Arena. Die Eissiegel der
-// Frostwarte sind ebenfalls Gitter der Arena, laufen aber nicht hierüber (A.sealed).
+// Die Gitter selbst (Lage, offen/zu, Plan des nächsten Wechsels) hält die Arena.
 // Von außen lesen das HUD (Ankündigung, Karte) und Game (Licht, Bild).
 import type { Gate } from '../arena';
 import type { Game } from '../game';

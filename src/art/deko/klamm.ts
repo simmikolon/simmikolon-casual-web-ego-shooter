@@ -6,7 +6,7 @@ import { BONE, WOOD } from '../tiles/common';
 import { Gebein } from './gebein';
 import { geaest, seeblatt, seebluete, wedel } from './gewaechs';
 import { gown } from './kloster';
-import { add, Bildwerk, cloud, folds, leaf, mix, plate, rot, stalk, stone, sub, tafel, TAU, turn, type Deko, type Skin, type V3 } from './werkzeug';
+import { add, Bildwerk, cloud, crack, folds, leaf, mix, plate, rot, stalk, stone, sub, tafel, TAU, turn, type Deko, type Skin, type V3 } from './werkzeug';
 
 const OUT = hex('#06080b');
 const VOID: Col = hex('#050608');
@@ -325,7 +325,48 @@ function schaedel(): Pix {
   return plate(p, 44, 28, { tilt: 6, ay: 26 });
 }
 
+const RIPPE = ramp('#22242f', '#454959', '#6f7489', '#9ca2b4', '#c6ccd8', '#eef2f7');
+const REIF = ramp('#4c6288', '#7089ae', '#98b0cf', '#bfd3e8', '#e0ecf8', '#fbfdff');
+
+/** Reif: weiche Dellen, an der Lichtseite glitzern Kristalle */
+const reif =
+  (seed: number): Skin =>
+  (t, w) => {
+    const n = cloud(w[0] / 5, w[1] / 4, w[2] / 5, seed);
+    t.l = t.l * 0.86 + 0.1 + (n > 0.64 ? 0.08 : n < 0.32 ? -0.1 : 0);
+    if (t.l > 0.62 && cloud(w[0] / 1.1, w[1] / 1.1, w[2] / 1.1, seed + 1) > 0.86) t.l = 0.99;
+  };
+
+/** Rippenbogen eines großen Tiers, halb im Boden: rissig, Reif liegt auf dem Rücken */
+function rippen(): Pix {
+  const p = new Bildwerk();
+  const S = reif(12);
+  for (const s of [-1, 1]) {
+    const pts = Array.from({ length: 24 }, (_, i): V3 => {
+      const t = i / 23,
+        a = t * (s < 0 ? 1.48 : 1.44);
+      return [s * (54 * Math.cos(a) - 4 * t), 4 + 121 * Math.sin(a), s];
+    });
+    p.path(pts, (t) => 6.9 - 4 * t + 0.4 * Math.sin(t * 21), RIPPE, (t, w, up) => {
+      if (up > 0.55 && w[1] > 60 && cloud(w[0] / 5, w[1] / 8, 0, 21) > 0.3) {
+        t.ramp = REIF;
+        t.l = Math.max(0.6, t.l);
+        return;
+      }
+      const g = cloud(Math.atan2(t.nx, t.nz) * 3 + 20, w[1] / 26 + w[0] / 26, 0, 22);
+      t.l += Math.abs(g - 0.5) < 0.05 ? -0.16 : g > 0.74 ? 0.07 : 0;
+      const c = crack(w, 23, 18, 1.6);
+      if (c > 0) return RIPPE[c > 1 ? 0 : 1];
+      if (c < 0) t.l += 0.1;
+      if (cloud(w[0] / 5, w[1] / 7, w[2] / 5, 24) < 0.26) t.l -= 0.12;
+    }, { group: 1 + s, step: 2 });
+    for (let i = 0; i < 6; i++) p.orb([s * 54 + (i - 2.5) * 3.6, 0.6, 2 + (i & 1) * 4], [5, 4 + (i % 3), 5], REIF, S, { group: 5 + s });
+  }
+  return plate(p, 128, 132, { ay: 131 });
+}
+
 export const klammDeko: Deko = {
+  rippen,
   klbaum0: () => baum(33, -0.1),
   klbaum1: () => baum(47, 0.12),
   klranke0: () => ranke(11),

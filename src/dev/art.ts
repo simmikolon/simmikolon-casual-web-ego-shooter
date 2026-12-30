@@ -2,7 +2,7 @@
 import { fineTile } from '../art/tiles/fein';
 import { TILE } from '../art/tiles/ids';
 import type { Atlas } from '../gfx/atlas';
-import type { Pix } from '../gfx/pix';
+import { Pix } from '../gfx/pix';
 import { params } from '../params';
 
 /** Zeigt alle erzeugten Grafiken vergrößert an (?debug=art) – nur zum Entwickeln. scenery = die Kulisse, die sonst erst mit ihrer Karte geladen wird */
@@ -31,10 +31,12 @@ export function showArt(canvas: HTMLCanvasElement, { list: tiles, data }: { list
   const zoom = Number(params.get('zoom') ?? 4);
   // Kacheln in Zeilen zu je 13, damit auch viele auf den Schirm passen (&je=4: zu je vier, für Bilder aus mehreren Kacheln)
   const PER_ROW = Number(params.get('je') ?? 13);
+  // (eine freie Nummer bleibt leer, damit man die übrigen weiter abzählen kann)
+  const hole = new Pix(TILE, TILE);
   // &ab=163 zeigt die Kacheln erst ab dieser Nummer
   for (let k0 = Number(params.get('ab') ?? 0); k0 < tiles.length; k0 += PER_ROW) {
     // manche sind doppelt so fein gezeichnet (art/tiles/fein; mit &fein alle): kommt eine vor, ist es die ganze Zeile
-    const row = Array.from({ length: Math.min(PER_ROW, tiles.length - k0) }, (_, k) => fineTile(k0 + k, params.has('fein') ? data : undefined) ?? tiles[k0 + k]);
+    const row = Array.from({ length: Math.min(PER_ROW, tiles.length - k0) }, (_, k) => fineTile(k0 + k, params.has('fein') ? data : undefined) ?? tiles[k0 + k] ?? hole);
     const S = Math.max(...row.map((t) => t.w));
     const strip = new Uint8Array(S * row.length * S * 4);
     row.forEach((t, k) => {

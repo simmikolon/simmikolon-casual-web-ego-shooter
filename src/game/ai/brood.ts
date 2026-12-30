@@ -12,8 +12,7 @@ import { STEP_UP } from '../arena';
 import { REEL_PACE } from '../mercy';
 import { LAST_SPEED } from '../data/waves';
 import { BILE, BRASS, ENEMIES, type EType, type Mark, MARK_IDS, MARKS } from '../data/enemies';
-import { FLOOD_SLOW, WATER_SLOW_MOB } from '../mechanics/flood';
-import { ICE_ACC, ICE_KDEC } from '../mechanics/snow';
+import { WATER_SLOW_MOB } from '../mechanics/water';
 import { BAT_FALL, BAT_FIRST0, BAT_FIRST1, BAT_TIGHT } from './bat';
 import { tmpDir } from './common';
 import { ESCORT_NEAR, ESCORT_TIME } from './squads';
@@ -41,12 +40,8 @@ const RECALL_AFTER = 6,
 /** Raureif: so langsam ist der Fürst dann – er gibt weniger nach als die übrigen (FROST_SLOW) */
 const FROST_LORD = 0.6;
 const DIE_TIME = 0.28;
-/**
- * Menschen (die Bande im Turm): so schnell stehen sie in der Tür – und so lange sackt zusammen, wer gezeichnet ist (der Ghul
- * nicht: er zählt nur so lange mit wie das übrige Fußvolk, sein Bild fällt trotzdem zu Ende)
- */
-const MAN_ENTER = 0.3;
-export const MAN_FALL = 0.5;
+/** Das Rippenmaul sackt langsamer zusammen als das übrige Fußvolk: so lange zählt es noch mit */
+const MAW_FALL = 0.5;
 /** Pulverfass: Blählinge platzen schon bei einem Streifschuss der Nachbarn */
 const POWDER_HP = 3;
 
@@ -101,21 +96,17 @@ export class Brood {
                         ? rand(0.6, 1.5)
                       : type === 'bat'
                         ? rand(BAT_FIRST0, BAT_FIRST1)
-                        : type === 'gunner' || type === 'trooper'
-                          ? rand(0.5, 1.3)
-                          : type === 'heavy' || type === 'merc'
-                            ? rand(0.8, 1.6)
-                            : type === 'maw' || type === 'rattler'
-                              ? rand(0.3, 1)
-                              : 0,
+                        : type === 'maw' || type === 'rattler'
+                          ? rand(0.3, 1)
+                          : 0,
       burn: 0,
       sink: 0,
       detour: 0,
       chill: 0,
       seed: Math.random() * 6.283,
       gone: false,
-      spawnT: def.human ? MAN_ENTER : SPAWN_TIME,
-      dieT: type === 'bat' ? BAT_FALL : def.drawn && type !== 'grunt' && type !== 'brute' && type !== 'spitter' && type !== 'bloater' && type !== 'skull' && type !== 'leaper' && type !== 'imp' && type !== 'pyro' && type !== 'revenant' && type !== 'flayer' && type !== 'ringer' && type !== 'banshee' && type !== 'basilisk' && type !== 'alb' && type !== 'wraith' && type !== 'toad' && type !== 'marauder' && type !== 'familiar' && type !== 'rattler' ? MAN_FALL : DIE_TIME,
+      spawnT: SPAWN_TIME,
+      dieT: type === 'bat' ? BAT_FALL : type === 'maw' ? MAW_FALL : DIE_TIME,
       dashHit: 0,
       toss: 0,
       tossLen: 0,
@@ -155,14 +146,12 @@ export class Brood {
       packT: 0,
       lead: null,
       escort: false,
-      laserT: 0,
       track: -FRESH_SCENT,
       senseT: Math.random() * SENSE_EVERY,
       lives: type === 'revenant' ? 1 : 0,
       veil: 0,
       wheel: Math.random() < 0.5 ? 1 : -1,
       wheelT: 0,
-      post: false,
     };
     // Morsch: alles zerfällt beim ersten Treffer – nur Koloss, Schinder und Rippenmaul (und der Langfinger) halten ein paar mehr aus
     if (g.mutator === 'brittle' && type !== 'lord') e.hp = type === 'brute' || type === 'flayer' || type === 'maw' ? Math.ceil(def.hp / 5) : type === 'thief' ? 3 : 1;
@@ -171,8 +160,6 @@ export class Brood {
     g.enemies.push(e);
     // (Blutschwingen erscheinen hoch oben und senken sich herab)
     if (type === 'bat') g.bat.roost(e);
-    // (die Bande im Turm tritt nicht aus dem Licht: sie kommt durch die Tür)
-    if (def.human) return e;
     g.parts.burst(x, e.y + def.fly + def.h * 0.5, z, 8, def.gore, 1.6, 0.5, 0.05, 2.2);
     // (ein Rudel Wichte kündigt sich nicht mit Grollen an – es keckert; ein Schwarm flattert)
     // (und was aus einer Flasche fällt, klirrt schon)
@@ -186,7 +173,7 @@ export class Brood {
   /** Zeichnet ein Monster: es trägt fortan ein Mal (zufällig, wenn keins genannt ist). */
   brand(e: Enemy, mark: Mark = MARK_IDS[Math.floor(Math.random() * MARK_IDS.length)]): void {
     const g = this.g;
-    if (e.type === 'lord' || e.type === 'thief' || e.def.minor || e.def.human) return;
+    if (e.type === 'lord' || e.type === 'thief' || e.def.minor) return;
     e.mark = mark;
     // der Schild wächst mit dem Zorn; ein Koloss trägt einen dickeren
     if (mark === 'shield') e.ward = 4 + Math.min(4, g.lord.kills) + (e.type === 'brute' ? 6 : 0);
@@ -218,10 +205,8 @@ export class Brood {
       // zaubern langsamer. Wer schon zerfällt, zerfällt im gewohnten Tempo.
       const slowed = e.state === S_DYING ? 1 : this.slowOf(e);
       const dt = real * slowed;
-      // auf blankem Eis kommen Läufer nur träge in Fahrt – und schlittern weit, wenn man sie trifft
-      const slick = d.fly === 0 && A.hasIce && A.onIce(e.x, e.z);
-      const acc = 1 - Math.exp(-(slick ? ICE_ACC : 8) * dt);
-      const kdec = Math.exp(-(slick ? ICE_KDEC : 7) * dt);
+      const acc = 1 - Math.exp(-8 * dt);
+      const kdec = Math.exp(-7 * dt);
       if (slowed < 1 && Math.random() < real * 7) {
         g.parts.spawn(e.x + rand(-0.3, 0.3) * d.w, e.y + d.fly + d.h * rand(0.2, 0.95), e.z + rand(-0.3, 0.3) * d.w, 0, rand(-0.5, -0.1), 0, rand(0.3, 0.5), 0.04, FROST, 0, 1);
       }
@@ -292,11 +277,6 @@ export class Brood {
         g.foot.lie(e, dt);
         continue;
       }
-      // Posten (Turm): rührt sich nicht, bis er den Spieler bemerkt
-      if (e.post && g.gang.waits(e, Math.hypot(px - e.x, pz - e.z), dt)) {
-        e.vx = e.vz = 0;
-        continue;
-      }
       e.cool -= dt;
       e.frenzy = Math.max(0, e.frenzy - dt);
       e.jolt = Math.max(0, e.jolt - dt);
@@ -340,8 +320,8 @@ export class Brood {
         if (e.senseT <= 0) {
           e.senseT += SENSE_EVERY;
           const steps = this.stepsAt(e.x, e.z, ground);
-          // (unter dem Vorzeichen Hetzjagd verliert niemand die Fährte – und die Bande im Turm hat Funk)
-          if ((steps >= 0 && steps <= SENSE_STEPS) || e.frenzy > 0 || d.human || g.mutator === 'hunt' || (dist < SIGHT && (see || A.los(e.x, e.z, px, pz, A.shot)))) e.track = Math.min(e.track, 0);
+          // (unter dem Vorzeichen Hetzjagd verliert niemand die Fährte)
+          if ((steps >= 0 && steps <= SENSE_STEPS) || e.frenzy > 0 || g.mutator === 'hunt' || (dist < SIGHT && (see || A.los(e.x, e.z, px, pz, A.shot)))) e.track = Math.min(e.track, 0);
           else {
             e.track += SENSE_EVERY;
             if (e.track > RECALL_AFTER && (steps < 0 || steps > RECALL_STEPS) && this.recall(e, dist)) continue;
@@ -355,7 +335,7 @@ export class Brood {
       // Raserei (Mal), der Glockenschlag des Glöckners und Hetzjagd (Mutator) machen Beine
       const haste = e.mark === 'haste';
       const fast = haste || e.frenzy > 0;
-      const slow = !ground ? 1 : g.flood.deep(e.y) ? FLOOD_SLOW : inWater ? WATER_SLOW_MOB : 1;
+      const slow = !ground ? 1 : inWater ? WATER_SLOW_MOB : 1;
       // der Langfinger rennt immer gleich schnell – er soll einzuholen bleiben
       const spd = d.speed * (e.type === 'thief' ? 1 : g.director.speedMul * (g.director.lastFew ? LAST_SPEED : 1) * (haste ? 1.45 : fast ? 1.4 : 1) * (g.mutator === 'hunt' ? 1.25 : 1)) * slow * trail;
       if (fast && Math.random() < dt * 18) {
@@ -379,24 +359,7 @@ export class Brood {
         case 'brute':
         case 'revenant':
         case 'imp':
-        case 'thug':
           g.foot.step(e, dist, ux, uz, nx, nz, spd, see, level, fast);
-          break;
-
-        case 'gunner':
-          g.gang.gunner(e, dt, dist, ux, uz, nx, nz, spd, fast);
-          break;
-
-        case 'merc':
-          g.gang.merc(e, dt, dist, ux, uz, nx, nz, spd, level, fast);
-          break;
-
-        case 'trooper':
-          g.gang.trooper(e, dt, dist, ux, uz, nx, nz, spd, fast);
-          break;
-
-        case 'heavy':
-          g.gang.heavy(e, dt, dist, ux, uz, nx, nz, spd, level, fast);
           break;
 
         case 'skull':

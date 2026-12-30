@@ -25,7 +25,7 @@ export function ringLights(g: Game, L: LightSet): void {
 export function flashLights(g: Game, L: LightSet): void {
   for (const f of g.flashes) {
     const k = (1 - f.t / f.life) * 2.2;
-    L.add(f.x, f.y, f.z, f.radius * ((g.rules.feel && f.far) || 1), f.col[0] * k, f.col[1] * k, f.col[2] * k);
+    L.add(f.x, f.y, f.z, f.radius * (f.far || 1), f.col[0] * k, f.col[1] * k, f.col[2] * k);
   }
 }
 
@@ -144,7 +144,7 @@ export function drawRings(g: Game, r: Renderer): void {
     if (ring.t < 0) continue;
     const k = ring.t / ring.life;
     const rad = ring.radius * (0.25 + 0.75 * (1 - (1 - k) * (1 - k)));
-    r.add.ring(ring.x, Math.max(A.groundAt(ring.x, ring.z), g.flood.level) + 0.03, ring.z, rad, ring.col[0], ring.col[1], ring.col[2], (1 - k) * 1.3);
+    r.add.ring(ring.x, Math.max(A.groundAt(ring.x, ring.z), 0) + 0.03, ring.z, rad, ring.col[0], ring.col[1], ring.col[2], (1 - k) * 1.3);
   }
 }
 

@@ -162,12 +162,11 @@ export const LORD_HEADS = 4,
 /** So lange nach dem Banner erscheint er – Zeit, sich umzusehen */
 export const LORD_DELAY = 2.6;
 /**
- * Leben des ersten Fürsten, und so viel mehr hält jeder weitere aus (mal bossHp des Schwierigkeitsgrads). `acts`: Mit dem Relikt kämpft er
+ * Leben des ersten Fürsten, und so viel mehr hält jeder weitere aus (mal bossHp des Schwierigkeitsgrads). `acts`: Er kämpft
  * in drei Akten. Am Ende eines jeden entzieht er sich, und so lange (s) prallt alles an ihm ab: So überspringt keine Waffe einen,
  * wie weit sie auch gewachsen ist. Der letzte ist seine Raserei.
  */
-export const LORD = { hp: 55, step: 100, acts: 1 },
-  LORD_RELIC = { hp: 100, step: 222, acts: 3 },
+export const LORD = { hp: 100, step: 222, acts: 3 },
   LORD_PROOF = 2.6;
 /** So viel Zorn der Gruft bringt jeder gefallene Fürst (er macht die Brut härter, schneller, zahlreicher; siehe Game.wrath) */
 export const WRATH_PER_LORD = 2;
@@ -184,10 +183,6 @@ export const ESCORT = { share: 0.22, step: 0.13, max: 0.6, cost: 0.6, press: 0.7
 export const MUT_EVERY = 3;
 /** So viel mehr (und dichter) kommt unter einem Vorzeichen: was beim ersten Treffer zerfällt, darf zahlreicher sein */
 export const MUT_FLOW: Partial<Record<MutId, number>> = { brittle: 1.6, swarm: 1.2, fever: 1.2, powder: 1.3 };
-/** Sonderwaffen: ab dieser Welle liegt in jeder eine bereit (s nach Beginn), ab ARM_MID_FROM nach dem ersten Schub noch eine */
-export const ARM_FROM = 2,
-  ARM_DELAY = 3.5,
-  ARM_MID_FROM = 6;
 /** Rotten: ab diesen Wellen ziehen eine, zwei, drei je Welle ein – die erste nach `first`, jede weitere nach `next` Sekunden */
 export const SQUADS_AT = [5, 9, 14];
 export const SQUAD_PAUSE = { first: [8, 16], next: [20, 30] } as const;

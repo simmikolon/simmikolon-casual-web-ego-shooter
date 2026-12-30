@@ -1,5 +1,5 @@
 // Säge-Kern: statt einer Kugel fliegt ein Sägeblatt. Es durchschlägt, was ihm im Weg steht, prallt von
-// Mauern ab, folgt dem Gelände und zerspringt, wenn es stumpf ist. (Die Kettensäge: arms.ts.)
+// Mauern ab, folgt dem Gelände und zerspringt, wenn es stumpf ist.
 //
 // Von außen: der Schuss und die Kern-Entladung werfen sie (throw), Game.draw() ruft lights und draw an ihrer Stelle.
 import type { Blade } from '../entities';
@@ -9,7 +9,6 @@ import { angDiff, clamp, rand } from '../../core/util';
 import { caught } from '../../klang/relikt';
 import { S_DYING, SPARK, WHITE } from '../common';
 import { CORES } from '../data/arms';
-import { TANK_HP } from '../mechanics/lab';
 
 /**
  * Säge: Tempo, Flugzeit und Schaden eines Blatts; so oft prallt es ab, frühestens nach dieser
@@ -120,14 +119,6 @@ export class Blades {
             }
             b.life = b.t;
             break;
-          }
-        }
-        // am Glas eines Versuchstanks zerspringt es – und der Tank gleich mit
-        if (b.t < b.life && g.lab.tanks.length) {
-          const tk = g.lab.tankAt(b.x, b.z, 0.2);
-          if (tk) {
-            g.lab.hitTank(tk, TANK_HP);
-            b.life = b.t;
           }
         }
       }

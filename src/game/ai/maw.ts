@@ -16,7 +16,7 @@ import { choke, gape, roar, spew } from '../../klang/rippenmaul';
 import { tmpDir } from './common';
 
 /** Shot.kind der Schlacke */
-export const SLAG = 10;
+export const SLAG = 6;
 /** In dieser Höhe sitzt das Maul */
 export const MAW_Y = 0.68;
 /** So lange klappt die Brust auf, ehe es speit – und im letzten Teil (ab MAW_LOCK) steht fest, wohin */

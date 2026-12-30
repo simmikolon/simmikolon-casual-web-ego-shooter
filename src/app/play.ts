@@ -41,17 +41,14 @@ export function play(app: App, dt: number, want: Intent): void {
   audio.dread = app.game.boss !== null;
   // in der Pause zwischen zwei Wellen kommt auch die Musik zur Ruhe
   audio.intensity = app.game.director.resting ? 0 : app.game.rules.drive;
-  // (der Turm schaltet keine Arena frei)
-  if (!app.tower) {
-    progress.checkUnlock(app.game, app.shown);
-    if (app.game.rules.won) progress.record(app.game, app.shown, app.played);
-  }
+  progress.checkUnlock(app.game, app.shown);
+  if (app.game.rules.won) progress.record(app.game, app.shown, app.played);
   if (app.game.choice) {
     // der Fürst ist gefallen: das Spiel hält an, bis ein Segen gewählt ist
     app.choiceMenu.open(app.game.choice.length, 1);
     return;
   }
-  const cores = app.game.rules.relic?.offer;
+  const cores = app.game.rules.relic.offer;
   if (cores) {
     // am Altar kreisen zwei Kerne für das Relikt: einer davon – oder behalten, was man hat
     app.choiceMenu.open(cores.length + 1, 0);
@@ -63,9 +60,7 @@ export function play(app: App, dt: number, want: Intent): void {
     return;
   }
   if (app.game.rules.done) {
-    // Turmsturm: der Aufzug ist oben – weiter auf der nächsten Etage, oder der Turm ist bezwungen. In den Arenen: durch das Tor
-    if (app.tower) app.climb();
-    else app.leave();
+    app.leave();
     return;
   }
   if (app.game.dead) {

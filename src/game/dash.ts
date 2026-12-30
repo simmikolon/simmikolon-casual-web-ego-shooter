@@ -36,12 +36,12 @@ const CHAIN = 0.45;
 /** So weit von Rand zu Rand reicht der Rammstoß zur Seite; der Glutsprung greift etwas weiter */
 const REACH = PLAYER_R + 0.3,
   REACH_EMBER = 0.22;
-/** Schaden mit voller Wucht, je Stufe des Rammbocks – 4 erschlägt alles Leichte, 7 auch Gerippe, Unke und Gardist, 10 den Marodeur */
+/** Schaden mit voller Wucht, je Stufe des Rammbocks – 4 erschlägt alles Leichte, 7 auch Gerippe, Unke, 10 den Marodeur */
 const DMG = [4, 7, 10];
 /** So viele trifft die volle Wucht ohne Rammbock (Kleinvieh zählt nicht mit), jeden weiteren streift er nur */
 const FULL = 3;
 const GRAZE = 1;
-/** Ab so wenig Rückstoß (Enemy.def.knock) gilt einer als schwer: Koloss, Brecher, Schinder, Fürst. Ihn wirft nichts um. */
+/** Ab so wenig Rückstoß (Enemy.def.knock) gilt einer als schwer: Koloss, Schinder, Fürst. Ihn wirft nichts um. */
 const HEAVY = 1;
 /** So hart fliegt, wen es erwischt – weit genug, dass er nicht vor der Nase landet, wenn der Schub endet –, und so lange liegt er (s) */
 const THROW = 21;
@@ -161,7 +161,7 @@ export class Dash {
     return this.charges > 0 && this.t <= 0;
   }
 
-  /** Doppelschub gewählt oder im Turm eine Etage weiter: alles ist geladen. */
+  /** Doppelschub gewählt: alles ist geladen. */
   refill(): void {
     this.charges = this.max;
     this.cool = 0;
@@ -173,16 +173,6 @@ export class Dash {
     this.charges++;
     this.fresh = 1;
     if (this.charges >= this.max) this.cool = 0;
-  }
-
-  /** Turmsturm: was in die nächste Etage mitkommt (Game.inherit). */
-  inherit(prev: Dash): void {
-    this.count = prev.count;
-    this.hits = prev.hits;
-    this.kills = prev.kills;
-    this.booms = prev.booms;
-    this.dominoes = prev.dominoes;
-    this.refill();
   }
 
   /** Vor dem Schritt: die Ladungen füllen sich, und ist die Taste gedrückt (oder war es eben noch), geht es in Richtung (dx, dz) los. */
@@ -228,8 +218,6 @@ export class Dash {
     this.full = g.perks.ram ? Infinity : FULL;
     this.struck = this.saved = this.held = 0;
     g.iframes = Math.max(g.iframes, this.len + AFTER);
-    g.gun.kicks[0] = Math.max(g.gun.kicks[0], 1.4);
-    g.gun.kicks[1] = Math.max(g.gun.kicks[1], 1.4);
     g.sfx.dash();
   }
 

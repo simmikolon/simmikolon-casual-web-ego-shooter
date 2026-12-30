@@ -1,7 +1,7 @@
 // Schemen, gezeichnet (seine Regeln: schemen.mjs): tanzt im Walzer heran, der Leib dreht sich und die Maske bleibt beim Spieler; löst sich in Flicken auf und
 // kommt mit einem anderen Gesicht wieder; dicht vor ihm lässt er die Dame stehen. Drei Griffe, immer mit gelüfteter Maske. Bei halbem Leben springt sie;
 // geblendet verrutscht sie ihm. Jeder seiner Tode: im Ausholen (die Fäden reißen), im Walzer, dicht davor, beim Auflösen, beim Erscheinen, verbrannt,
-// gesprengt, mitten in einer Mauer, erstarrt, über der Glut; der Zoo.
+// gesprengt, mitten in einer Mauer, über der Glut; der Zoo.
 import { bis, gilt, lage, ruhe, trupp } from './lib/trupp.mjs';
 
 const W = ['hp', 'dead', 'enemies.length', 'gang.bodies.length', 'kills', 'notes.last|popup'];
@@ -162,7 +162,6 @@ export default [
       ...BILD,
     ],
   },
-  { name: 'schemen-bild: erstarrt gefällt', url, watch: W, steps: [START, ['eval', "(g) => (g.giveCore('frost'), g.core)"], einer('e.chill = 5;', 5, 0), ['update', 10, 5], ['eval', treff(1e6)], ['eval', gilt('g.gang.bodies.length === 0 && g.cores.shatters.length === 1')], ['update', 60, 10]] },
   { name: 'schemen-bild: ein Toter über der Glut', url: '?arena=hoelle', watch: W, steps: [START, einer('', 5, 0), ['eval', "(g) => { const A = g.arena, e = g.enemies[0]; let best = null; for (let z = 1; z < A.h - 1; z++) for (let x = 1; x < A.w - 1; x++) if (A.inLava(x + 0.5, z + 0.5)) { const d = Math.hypot(x - g.x, z - g.z); if (!best || d < best[0]) best = [d, x + 0.5, z + 0.5]; } [, e.x, e.z] = best; e.y = A.groundAt(e.x, e.z); g.damage(e, 1e6, 0, 0, e.x, e.y + 0.4, e.z, true); return best; }"], ['update', 60, 10], ['eval', gilt("g.gang.bodies.filter((b) => b.move !== 'hut').length === 1 && g.gang.bodies.at(-1).end < 2")], ['update', 150, 10], ['eval', gilt("!g.gang.bodies.some((b) => b.move !== 'hut')")]] },
   { name: 'schemen-bild: geblendet, kalt, brennend, rasend', url, watch: W, steps: [START, ['eval', trupp([['wraith', 5, 0, 'e.cool = e.fuse = 9;'], ['wraith', 5, 0.7, 'e.chill = 5; e.cool = e.fuse = 9;'], ['wraith', 6, -0.6, 'e.burn = 3; e.cool = e.fuse = 9;'], ['wraith', 7, 0.3, "e.mark = 'haste'; e.cool = e.fuse = 9;"]])], ['update', 40, 10], ['eval', '(g, h) => { for (const e of g.enemies) if (e.type === "wraith") h.call("brood.stun", e, 0.8); return g.enemies.map((e) => e.state); }'], ...[0, 1].flatMap(() => [['update', 10, 5], ...BILD]), ['update', 90, 15], ...BILD] },
   { name: 'schemen-bild: führt im Zoo alles vor', url: '?arena=gruft&zoo=schemen&nohud', watch: ['enemies.length'], steps: [['frames', 400, 50], ['shot']] },

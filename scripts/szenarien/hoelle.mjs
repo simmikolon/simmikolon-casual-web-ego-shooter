@@ -8,7 +8,7 @@ const outside = `(g) => {
   const A = g.arena; let best = null;
   for (let z = 2; z < A.h - 2; z++) for (let x = 2; x < A.w - 2; x++) {
     const px = x + 0.5, pz = z + 0.5;
-    if (A.isSolid(px, pz) || !A.reachable(px, pz) || A.inLava(px, pz) || A.inWater(px, pz)) continue;
+    if (A.isSolid(px, pz) || A.inLava(px, pz) || A.inWater(px, pz)) continue;
     let open = true;
     for (let dz = -3; dz <= 3 && open; dz++) for (let dx = -3; dx <= 3 && open; dx++) if (!A.openSky(px + dx, pz + dz)) open = false;
     if (!open) continue;

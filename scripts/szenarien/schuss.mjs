@@ -1,15 +1,13 @@
-// MG und Uzis: Feuer auf jeder Rausch-Stufe, Wechsel der Waffe, ein langes Bild; die Kugel gegen das vorderste
-// und das dahinter (glühende Läufe), gegen Klageschrei, Versuchstank, Schild, Blutschwinge, sich auflösenden
-// Schemen, Gebein und über Geländekanten; Auto-Feuer (inSights): Ziel, Mauer, zu weit, Reichweite von Kern und
-// Sonderwaffe, verborgener Alb, Schrei, Blutschwinge, tot.
-import { bis, gilt, halten, lage, ruhe, schrei, SCHREIE, trupp, zumTank, zurMauer } from './lib/trupp.mjs';
+// Der Schuss des Relikts, unabhängig vom Kern: gegen Klageschrei, Blutschwinge, sich auflösenden Schemen, Gebein und über
+// Geländekanten; Auto-Feuer (inSights): Ziel, Mauer, zu weit, verborgener Alb, Schrei, Blutschwinge, tot.
+import { bis, gilt, halten, lage, ruhe, schrei, SCHREIE, trupp, zurMauer } from './lib/trupp.mjs';
 
-const W = ['gun.cool|fireCool', 'gun.muzzle|muzzle', 'gun.flashIdx|flashIdx', 'gun.kicks.0|kicks.0', 'gun.kicks.1|kicks.1', 'gun.side|side', 'gun.twin|twin', 'gun.autoLock|autoLock', 'heat', 'level', 'hp', 'shake', 'tracers.length', 'shots.wailsShot|wailsShot', 'gun.rate|fireRate'];
+const W = ['rules.relic.stufe', 'rules.relic.log.shots', 'gun.muzzle', 'gun.autoLock', 'heat', 'level', 'hp', 'tracers.length', 'shots.wailsShot'];
 const START = ['frames', 20, 20];
 const BILD = [['frames', 1, 1], ['shot']];
 const still = "e.def = { ...e.def, speed: 0 };";
-const url = '?arena=gruft&waffen=alt&bot';
-const rausch = (lv) => ['eval', `(g, h) => { g.heat = ${[0, 0, 0.13, 0.3, 0.5, 0.7, 1][lv]}; g.level = ${lv}; return h.get('gun.rate|fireRate'); }`];
+const url = '?arena=gruft&bot';
+const rausch = (lv) => ['eval', `(g, h) => { g.heat = ${{ 2: 0.13, 4: 0.5, 6: 1 }[lv]}; g.level = ${lv}; return h.get('gun.rate|fireRate'); }`];
 const SICHT = "h.call('gun.inSights|inSights')";
 const WAILS = "h.get('shots.wailsShot|wailsShot')";
 const auto = (n) => ['eval', halten(n, 'auto: true')];
@@ -17,28 +15,7 @@ const weg = ['eval', '(g) => ((g.enemies.length = 0), ((g.shots.list ?? g.shots)
 
 export default [
   {
-    name: 'schuss: jede Stufe, MG und Uzis',
-    url,
-    watch: W,
-    steps: [
-      START,
-      ['eval', ruhe],
-      ['eval', trupp([['grunt', 4], ['grunt', 5.5], ['brute', 7], ['grunt', 5, 0.4]].map(([t, d, a = 0]) => [t, d, a, still]))],
-      ...[1, 2, 3, 4, 5, 6].flatMap((lv) => [rausch(lv), ...Array.from({ length: 5 }, () => ['eval', halten(5)]), ...BILD, ['update', 10, 5]]),
-      // glühende Läufe durchschlagen das vorderste: zwei genau hintereinander (der Bot hat sich für die Bilder gedreht)
-      ['eval', "(g, h) => { [4, 5.5].forEach((d, i) => { const e = g.enemies[i]; e.hp = 500; e.kx = e.kz = 0; e.x = g.x + Math.cos(g.yaw) * d; e.z = g.z + Math.sin(g.yaw) * d; }); return h.get('gun.hot|hot'); }"],
-      ['eval', halten(12)],
-      ['eval', gilt('g.enemies[0].hp < 500 && g.enemies[1].hp < 500', 'g.enemies.map((e) => e.hp)')],
-      ['eval', "(g) => (g.takePerk('heavy'), 0)"],
-      ['eval', halten(20)],
-      // ein sehr langes Bild: höchstens ein paar Schüsse, der Rückstand verfällt
-      ['eval', '(g) => { const c = { mx: 0, mz: 0, turn: 0, fire: true, alt: false, dash: false }; g.update(0.3, c); g.update(0.3, c); g.update(0.01, c); return g.tracers.length; }'],
-      ['update', 120, 20],
-      ['eval', lage()],
-    ],
-  },
-  {
-    name: 'schuss: Klageschrei fängt die Kugel, glühende Läufe gehen durch',
+    name: 'schuss: Klageschrei fängt den Schuss',
     url,
     watch: W,
     steps: [
@@ -49,36 +26,9 @@ export default [
       ['eval', bis(WAILS + ' === 1', 60, 'fire: true')],
       ['eval', gilt('g.enemies[0].hp === 500', SCHREIE)],
       ...BILD,
-      ['eval', bis(WAILS + ' === 3', 120, 'fire: true')],
-      rausch(6),
-      ['eval', `(g) => { ${schrei(3)} return ${SCHREIE}; }`],
-      ['eval', bis(WAILS + ' === 4', 60, 'fire: true')],
-      ['eval', gilt('g.enemies[0].hp < 500', 'g.enemies[0].hp')],
+      ['eval', bis(WAILS + ' === 3', 300, 'fire: true')],
+      ['eval', bis('g.enemies[0].hp < 500', 300, 'fire: true')],
       ['update', 40, 10],
-    ],
-  },
-  {
-    name: 'schuss: Versuchstank, Schild, Mauer aus der Nähe',
-    url: '?arena=labor&bot',
-    watch: [...W, 'lab.tankBursts|tankBursts'],
-    steps: [
-      START,
-      ['eval', ruhe],
-      ['eval', zumTank(4)],
-      // hinter dem Tank steht einer: das Glas fängt ab
-      ['eval', "(g, h) => { const e = h.call('brood.spawn|spawn', 'grunt', g.x + Math.cos(g.yaw) * 5, g.z + Math.sin(g.yaw) * 5); e.state = 1; e.def = { ...e.def, speed: 0 }; return e.hp; }"],
-      ['eval', bis('g.lab.tanks.some((t) => t.hp < 4)', 60, 'fire: true')],
-      ...BILD,
-      ['eval', bis("h.get('lab.tankBursts|tankBursts') > 0", 200, 'fire: true')],
-      weg,
-      ['eval', trupp([['grunt', 2.5, 0, still + ' e.ward = 2;']])],
-      ['eval', bis('g.enemies[0].ward === 0', 90, 'fire: true')],
-      ['eval', bis('g.enemies[0].hp < 500', 60, 'fire: true')],
-      weg,
-      ['eval', zurMauer(0.32, 0)],
-      ['eval', halten(30)],
-      ...BILD,
-      ['update', 30, 10],
     ],
   },
   {
@@ -102,7 +52,7 @@ export default [
   },
   {
     name: 'schuss: über Stufen und Kanten',
-    url: '?arena=stufenstadt&bot',
+    url: '?arena=klamm&bot',
     watch: W,
     steps: [
       START,
@@ -133,21 +83,15 @@ export default [
       auto(20),
       ['eval', gilt(`!${SICHT}`)],
       ['eval', '(g) => ((g.yaw -= 0.5), 0)'],
-      // zu weit für die gewählte Reichweite
-      ['eval', gilt("!h.call('gun.inSights|inSights', 3) && h.call('gun.inSights|inSights', 9)")],
+      // zu weit für den Feuerstoß des Kerns Brand, nicht für die Kugeln von Blei
+      ['eval', '(g) => { const e = g.enemies[0]; const d = Math.hypot(e.x - g.x, e.z - g.z); e.x = g.x + ((e.x - g.x) / d) * 9; e.z = g.z + ((e.z - g.z) / d) * 9; g.giveCore("burn"); return 0; }'],
+      ['eval', gilt(`!${SICHT}`)],
+      ['eval', '(g) => (g.giveCore("lead"), 0)'],
+      ['eval', gilt(SICHT)],
       // hinter einer Mauer
       ['eval', zurMauer(2, 0)],
       ['eval', '(g) => { const e = g.enemies[0]; e.x = g.x + Math.cos(g.yaw) * 3.2; e.z = g.z + Math.sin(g.yaw) * 3.2; return g.arena.los(g.x, g.z, e.x, e.z, g.arena.shot); }'],
       ['eval', gilt(`!${SICHT}`)],
-      // der Splitter-Kern reicht 7,5 Schritt weit
-      ['eval', '(g) => { g.enemies.length = 0; const s = g.arena.def.start; g.place(s.x, s.z, s.yaw); return 0; }'],
-      ['eval', trupp([['grunt', 9, 0, still]])],
-      ['eval', gilt(SICHT)],
-      ['eval', "(g) => (g.giveCore('split'), 0)"],
-      ['eval', gilt(`!${SICHT}`)],
-      ['eval', '(g) => ((g.core = null), 0)'],
-      // die Flinte ebenso weit wie ihr Schrot, die Säge nur bis vor die Füße
-      ...['shotgun', 'chainsaw', 'launcher', 'plasma', 'rocket'].flatMap((k) => [['eval', `(g, h) => { h.call('arms.take|takeArm', '${k}'); const e = g.enemies[0]; const out = []; const x = e.x, z = e.z; for (const d of [1.5, 2.6, 5, 8.5, 9.4, 13]) { e.x = g.x + Math.cos(g.yaw) * d; e.z = g.z + Math.sin(g.yaw) * d; out.push(h.call('gun.inSights|inSights')); } e.x = x; e.z = z; return out; }`], auto(12)]),
       ['update', 60, 20],
     ],
   },
@@ -180,7 +124,7 @@ export default [
   {
     // ohne Bot, wie im Spiel: die Klammern am Fadenkreuz leuchten, solange eines im Visier steht; dazu der Helm
     name: 'schuss: Auto-Feuer aus den Einstellungen, Anzeige und Helm',
-    url: '?arena=gruft&waffen=alt&visier=1',
+    url: '?arena=gruft&visier=1',
     store: { auto: 1 },
     watch: W,
     steps: [

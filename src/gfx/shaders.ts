@@ -108,12 +108,9 @@ uniform float uTime;
 uniform float uRage;
 // Farben der Arena: 0 Zenit, 1 Horizont, 2/3 Polarlicht, 4/5 Mond, 6 Hof, 7 Silhouette
 uniform vec3 uSky[8];
-// Gewitter: x = Wolkendecke (0 = klarer Himmel), y = Wetterleuchten, z = dessen Richtung,
-// w = Höhe des Auges über der See (0 = keine See hinter den Mauern)
-uniform vec4 uStorm;
+// Aschewolken: x = Wolkendecke (0 = klarer Himmel), y = Höhe des Auges über dem Feuermeer (0 = keines hinter den Mauern)
+uniform vec2 uClouds;
 uniform vec2 uCamXZ;
-// > 0: Gebirge statt Türmen am Horizont
-uniform float uPeaks;
 // > 0: Höllenhimmel – Vulkane, schwarze Sonne, Funkenflug, Feuermeer; über 1 hinaus: so sehr
 // tobt der Funkensturm (die Vulkane speien, die Funken fliegen dichter)
 uniform float uHell;
@@ -155,7 +152,7 @@ void main(){
   au *= 0.5 + 0.5 * sin(a * 5.0 + uTime * 0.21 + 1.0);
   au = floor(au * 5.0 + dth) / 5.0;
   vec3 auCol = mix(uSky[2], uSky[3], clamp(h / 20.0 + uRage * 0.5, 0.0, 1.0));
-  float cover = uStorm.x;
+  float cover = uClouds.x;
   // unter einer Wolkendecke gibt es kein Polarlicht: dort sind uSky[2] und [3] die Farben der Wolken
   if (cover > 0.0) au = 0.0;
   c += auCol * au * 0.42;
@@ -200,8 +197,7 @@ void main(){
     }
   }
 
-  // Gewitterhimmel: eine Wolkendecke zieht über die Arena, in ihr zuckt das Wetterleuchten
-  float lit = 0.0;
+  // eine Wolkendecke zieht über die Arena
   if (cover > 0.0) {
     // die Decke als Ebene über dem Betrachter: zum Horizont hin staucht sie sich
     vec2 cp = vec2(cos(a), sin(a)) * (150.0 / (max(sv, 0.0) + 7.0));
@@ -213,17 +209,6 @@ void main(){
     float rim = dens * (1.0 - dens) * 4.0;
     c = mix(c, uSky[2], dens * 0.92) + uSky[1] * rim * 0.32;
     if (uHell > 0.0) glow *= 1.0 - 0.85 * dens;
-    // Wetterleuchten: von innen erhellt, am hellsten in seiner Richtung; dünne Stellen strahlen,
-    // dicke stehen als Schattenriss davor
-    if (uStorm.y > 0.0) {
-      float da = abs(mod(a - uStorm.z + 3.14159265, 6.2831853) - 3.14159265);
-      float fl = uStorm.y * (0.16 + 0.84 * exp(-da * da * 1.5)) * (0.25 + 0.75 * n) * (1.0 - 0.72 * dens) * (0.35 + 0.65 * exp(-max(sv, 0.0) / 46.0));
-      // fein gestuft: ein schwaches Leuchten soll den Himmel nicht mit einem Raster überziehen
-      fl = floor(min(max(fl - 0.03, 0.0), 1.6) * 12.0 + dth * 0.7 + 0.15) / 12.0;
-      c += uSky[3] * fl;
-      lit = fl;
-      glow = max(glow, fl * 0.3);
-    }
   }
 
   if (uHell > 0.0 && sv > -1.0) {
@@ -280,55 +265,28 @@ void main(){
       }
     }
   }
-  if (uStorm.w > 0.0) {
-    // die Feste steht an der Klippe: nach Norden liegt die See, dort gibt es keine Türme
+  if (uClouds.y > 0.0) {
+    // nach Norden liegt das Feuermeer, dort gibt es keine Berge
     float land = smoothstep(150.0, 230.0, abs(du));
     hh *= land;
     spire *= land;
     if (sv < 0.0) {
-      // die See: eine Ebene unter dem Betrachter, Wellenkämme rollen auf die Klippe zu
-      float dist = uStorm.w * 114.0 / (0.5 - sv);
+      // eine Ebene unter dem Betrachter: schwarze Schollen treiben auf der Glut, in den Rissen dazwischen leuchtet sie
+      float dist = uClouds.y * 114.0 / (0.5 - sv);
       vec2 sp = vec2(cos(a), sin(a)) * dist + uCamXZ;
       float swell = vn(sp * 0.07 + vec2(0.0, uTime * 0.21));
-      if (uHell > 0.0) {
-        // das Feuermeer: schwarze Schollen treiben auf der Glut, in den Rissen dazwischen leuchtet sie
-        float crust = vn(sp * 0.085 + vec2(uTime * 0.05, uTime * 0.03)) * 0.62 + vn(sp * 0.26 - vec2(uTime * 0.04, 0.0)) * 0.38;
-        float heat = smoothstep(0.44, 0.6, crust);
-        heat = floor(heat * 4.0 + dth) / 4.0;
-        float near = exp(-dist / 210.0);
-        vec3 fire = mix(uSky[1] * 0.85, uSky[3] * 1.1, heat * (0.55 + 0.45 * swell));
-        c = mix(uSky[1] * 0.8, mix(uSky[7] * 1.5, fire, 0.2 + 0.8 * heat), near) + uSky[3] * uStorm.y * 0.12;
-        glow = heat * near * 0.28;
-      } else {
-        float w = fract(sp.y * 0.16 + swell * 2.2 + uTime * 0.3);
-        float crest = step(w, 0.13) * step(0.42, vn(sp * vec2(0.5, 0.11) + vec2(uTime * 0.2, 3.0)));
-        float near = exp(-dist / 150.0);
-        float da = abs(mod(a - uStorm.z + 3.14159265, 6.2831853) - 3.14159265);
-        float fl = uStorm.y * (0.2 + 0.8 * exp(-da * da * 1.5));
-        vec3 sea = mix(uSky[1] * 0.7, uSky[7] + uSky[1] * (0.16 + 0.2 * swell), near);
-        sea += (uSky[1] * 0.9 + uSky[4] * 0.35 * exp(-du * du / 2600.0)) * crest * near;
-        sea += uSky[3] * fl * (0.1 + 0.5 * crest * near + 0.2 * swell);
-        c = sea;
-        glow = crest * near * fl * 0.25;
-      }
+      float crust = vn(sp * 0.085 + vec2(uTime * 0.05, uTime * 0.03)) * 0.62 + vn(sp * 0.26 - vec2(uTime * 0.04, 0.0)) * 0.38;
+      float heat = smoothstep(0.44, 0.6, crust);
+      heat = floor(heat * 4.0 + dth) / 4.0;
+      float near = exp(-dist / 210.0);
+      vec3 fire = mix(uSky[1] * 0.85, uSky[3] * 1.1, heat * (0.55 + 0.45 * swell));
+      c = mix(uSky[1] * 0.8, mix(uSky[7] * 1.5, fire, 0.2 + 0.8 * heat), near);
+      glow = heat * near * 0.28;
       hh = spire = -99.0;
     }
   }
-  if (uPeaks > 0.0) {
-    // Polargebirge: zackige Grate rings um den Horizont. Oben liegt Schnee im Mondlicht, die
-    // Flanken stehen im Schatten, durchzogen von Rinnen voll Firn.
-    float m = 5.0 + 9.0 * (1.0 - abs(sin(a * 3.0 + 1.0))) + 6.0 * (1.0 - abs(sin(a * 8.0 + 2.3))) + 3.0 * (1.0 - abs(sin(a * 19.0 + 0.7))) + 1.5 * hash(vec2(floor(su / 2.0), 7.0));
-    if (sv < m) {
-      float d = m - sv;
-      float cap = step(d, 1.5 + 0.22 * m * hash(vec2(floor(su / 3.0), 11.0)));
-      float gully = step(0.82, hash(vec2(floor(su / 2.0), floor((sv + su * 0.5) / 3.0))));
-      c = uSky[7] * (cap > 0.5 ? 1.0 : gully > 0.5 ? 0.5 : 0.24) * (1.0 + lit * 1.5);
-      // am Fuß verschwimmt es im Dunst
-      c = mix(c, uSky[1] * 0.6, clamp(1.0 - sv / 5.0, 0.0, 1.0) * 0.7);
-      glow = 0.0;
-    }
-  } else if (sv < max(hh, spire)) {
-    c = uSky[7] * (1.0 + lit * 1.5);
+  if (sv < max(hh, spire)) {
+    c = uSky[7];
     glow = 0.0;
     if (uHell > 0.0) {
       // der Fels steht im Widerschein der Glut: zum Fuß hin heller
@@ -365,7 +323,6 @@ layout(location=5) in float aFoot;
 layout(location=6) in float aPatch; // zu welchem Fleck der Haut die Fläche gehört (gfx/stains.ts)
 uniform mat4 uViewProj;
 uniform vec2 uFlip; // Spiegelbild im polierten Boden: x = seine Höhe, y = 1: die Welt steht kopf
-uniform vec2 uFlood; // x = Textur-Layer der Flut, y = ihr Pegel
 // Tiefen-Vordurchgang und Farbdurchgang teilen sich diesen Shader: beide müssen bitgleiche Tiefen liefern
 invariant gl_Position;
 out vec3 vWorld;
@@ -383,17 +340,6 @@ void main(){
   vNormal = aNormal;
   vSky = aSky;
   vFoot = aFoot;
-  if (abs(aLayer - uFlood.x) < 0.5) {
-    // die Flut liegt als Fläche auf jedem tiefen Boden und steigt mit dem Pegel; wo sie den
-    // Boden nicht erreicht, fällt das Dreieck in sich zusammen
-    vFoot = aPos.y;
-    if (uFlood.y <= max(aPos.y, 0.0) + 0.012) {
-      vWorld = aPos;
-      gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
-      return;
-    }
-    pos.y = uFlood.y;
-  }
   vWorld = pos;
   if (uFlip.y > 0.5) pos.y = 2.0 * uFlip.x - pos.y;
   gl_Position = uViewProj * vec4(pos, 1.0);
@@ -453,23 +399,10 @@ Stain stained(vec3 tp, vec3 n, float dth){
 }`;
 
 // Tiefen-Vordurchgang: schreibt nur die Tiefe des Levels, damit der teure Farb-Shader danach jeden
-// sichtbaren Bildpunkt genau einmal rechnet (verdeckte Flächen fallen am Tiefentest heraus). Er muss
-// genau dort Löcher lassen, wo der Farb-Shader verwirft: am gerasterten Saum der steigenden Flut.
+// sichtbaren Bildpunkt genau einmal rechnet (verdeckte Flächen fallen am Tiefentest heraus).
 export const LEVEL_DEPTH_FS = `${HEAD}
-in vec3 vWorld;
-flat in float vLayer;
-flat in vec3 vNormal;
-flat in float vFoot;
-uniform vec2 uFlood;
 out vec4 o;
-${BAYER}
 void main(){
-  if (abs(vLayer - uFlood.x) < 0.5) {
-    vec3 n = vNormal;
-    vec3 tp = floor((vWorld - n * (0.5 / 32.0)) * 32.0);
-    ivec2 dc = abs(n.y) > 0.5 ? ivec2(tp.xz) : ivec2(int(tp.x + tp.z), int(tp.y));
-    if ((uFlood.y - vFoot) * 9.0 < bayer(dc) + 0.1) discard;
-  }
   o = vec4(0.0);
 }`;
 
@@ -546,8 +479,6 @@ uniform vec3 uGlowCol2; // zweiter Schein: Wasser, wo die Arena auch Glut hat
 uniform vec3 uFlow; // Textur-Layer der Glut: x = Fläche (Boden), y = Fall (Wand), z = Saum am Fuß der Wände
 uniform vec2 uWater; // ... x = Wasser (Boden), y = Wasserfall (Wand)
 uniform float uStream; // so schnell fließt das Wasser nach Süden
-uniform float uOutage; // Stromausfall: 1 = alles, was am Netz hängt, ist aus
-uniform vec2 uFlood; // x = Textur-Layer der Flut, y = ihr Pegel
 uniform sampler3D uBake; // festes Licht (siehe game/bake.ts)
 uniform vec4 uBakeK; // x = Stärke (0 = keins), y = Höhe des Gitters, z = halbe Schicht, w = größter Wert
 out vec4 o;
@@ -570,17 +501,15 @@ void main(){
   bool lava = abs(vLayer - uFlow.x) < 0.5;
   bool wfall = abs(vLayer - uWater.y) < 0.5;
   bool water = abs(vLayer - uWater.x) < 0.5;
-  bool flood = abs(vLayer - uFlood.x) < 0.5;
   // am Saum züngelt der glühende Teil, der Stein darüber steht
   if (abs(vLayer - uFlow.z) < 0.5 && fract(uv.y) > 0.13) {
     float a = floor(uv.x * 64.0);
     uv += vec2(floor(uTime * 5.0), floor(1.4 * sin(a * 0.35 + uTime * 2.7) + 0.9 * sin(a * 0.9 - uTime * 4.1) + 0.5)) / 64.0;
     uv.y = floor(vUV.y) + clamp(uv.y - floor(vUV.y), 0.13, 0.99);
   }
-  // Wasser fließt nach Süden – vom Fall durch den Kanal zum Abfluss; die Flut wogt quer dazu
+  // Wasser fließt nach Süden – vom Fall durch den Kanal zum Abfluss
   if (wfall) uv.y -= floor(uTime * 84.0) / 64.0;
   else if (water) uv -= vec2(floor(sin(uTime * 0.7) * 3.0 + 0.5), floor(uTime * 14.0 * uStream)) / 64.0;
-  else if (flood) uv += vec2(floor(uTime * 5.0), floor(sin(uTime * 1.3) * 2.0 + 0.5)) / 32.0;
   vec4 tex = texture(uTiles, vec3(uv, vLayer));
   vec3 n = vNormal;
   float hot = 0.0;
@@ -604,8 +533,6 @@ void main(){
   float fog = exp(-distance(p, uCamPos) * uFogDensity);
   if (uFlip.y > 0.5 ? sunken(n) : pierced(n, tex.a)) discard;
   float back = uFlip.y > 0.5 ? 0.8 : 1.0;
-  // die Flut ist am Saum durchbrochen: sie kriecht gerastert über den Boden, bevor sie ihn bedeckt
-  if (flood && (uFlood.y - vFoot) * 9.0 < dth + 0.1) discard;
   // Nebelschwaden zwischen Auge und Fläche (gerastert wie alles andere)
   vec4 mi = uMistA.a > 0.0 ? mistTo(uCamPos, p, bayer(ivec2(gl_FragCoord.xy))) : vec4(0.0, 0.0, 0.0, 1.0);
 
@@ -621,15 +548,9 @@ void main(){
     float pulse = 0.82 + 0.18 * sin(uTime * 2.4 + p.x * 0.9 + p.z * 1.3);
     // große Glutflächen speisen den Bloom schwächer, sonst überstrahlen sie das ganze Bild;
     // Gischt und Glanzlichter des Wassers leuchten nur schwach nach
-    float bloom = (fall || lava || strom) ? 0.08 + 0.26 * hot : ((water || wfall) ? 0.12 : (flood ? 0.4 : 0.85));
+    float bloom = (fall || lava || strom) ? 0.08 + 0.26 * hot : ((water || wfall) ? 0.12 : 0.85);
     // was selbst leuchtet, schimmert auch durch dichten Nebel
     float thru = max(mi.a, 0.3);
-    // was am Netz hängt (Alpha knapp über der Hälfte, siehe tiles/index.ts), erlischt mit ihm
-    if (tex.a > 0.53) {
-      float on = 1.0 - 0.94 * uOutage;
-      tex.rgb *= on;
-      bloom *= on;
-    }
     o = vec4((mix(uFogColor, tex.rgb * pulse, max(fog, 0.4)) * thru + mi.rgb) * back, bloom * thru * back * back);
     return;
   }
@@ -1332,9 +1253,8 @@ in vec2 vUV;
 uniform sampler2D uScene;
 uniform sampler2D uBloom;
 uniform vec2 uSrcRes;  // Größe des Bildes (bei feinerer Auflösung ein Vielfaches ...)
-uniform vec2 uLogRes;  // ... der Spielpixel: in ihrem Raster laufen Bildzeilen und Wackeln
+uniform vec2 uLogRes;  // ... der Spielpixel: in ihrem Raster laufen die Bildzeilen
 uniform vec2 uOutRes;
-uniform vec2 uShake;
 uniform float uTime;
 uniform float uHurt;
 uniform vec3 uHurtSide; // xy = von dort kam der Treffer (im Bild), z = so einseitig ist der rote Rand
@@ -1365,7 +1285,7 @@ void main(){
     c.x *= 1.0 + pow(abs(c.y) / 4.6, 2.0);
     c.y *= 1.0 + pow(abs(c.x) / 3.6, 2.0);
   }
-  vec2 uv = c * 0.5 + 0.5 + uShake / uLogRes;
+  vec2 uv = c * 0.5 + 0.5;
 
   // Farbsäume: wachsen zum Rand, bei Treffern und im Rausch
   float r2 = dot(c, c);

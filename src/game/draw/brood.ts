@@ -12,7 +12,6 @@ import { S_DOWN, S_DYING, S_FADE, S_LEAP, S_RECOVER, S_SPAWN, S_WINDUP, WHITE } 
 import { BILE, BLAZE, GAZE, GOLD, GRAVE, KEEN, MARKS, SULFUR, WINE, WISP } from '../data/enemies';
 import { ALB_EYES, ALB_FAINT, ALB_NEAR } from '../ai/alb';
 import { DOWN_STIR, DOWN_TIME } from '../ai/foot';
-import { AIM_LOCK, GUN_Y, HEAVY_AIM } from '../ai/gang';
 import { JOB_SHOT } from '../ai/marauder';
 import { ACT_CHOKE, MAW_OPEN, MAW_Y } from '../ai/maw';
 import { SHINE } from '../../art/fuerst';
@@ -27,9 +26,7 @@ import { FADE_TIME } from '../ai/wraith';
 const FRENZY_TINT: RGB = [1.1, 0.74, 0.5];
 /** Von Raureif überzogen: Ton dessen, was erstarrt ist (brood.slowOf) */
 const FROST_TINT: RGB = [0.6, 0.82, 1.15];
-/** Der Flügelschlag der Blutschwinge: oben, gestreckt, unten, gestreckt */
-/** Laservisier der Schützen im Turm, Mündungsfeuer */
-const LASER: RGB = [1, 0.1, 0.08];
+/** Mündungsfeuer */
 const MUZZLE: RGB = [1, 0.74, 0.3];
 /** Das Herz über einem, der taumelt (mercy.ts) */
 const MERCY_HEART: RGB = [0.04, 0.2, 0.85];
@@ -99,10 +96,6 @@ export function broodLights(g: Game, L: LightSet, time: number): void {
       // der Blähling wird zum Lampion: gleich platzt er
       const k = Math.min(1, e.t / e.def.windup);
       L.add(e.x, e.y + 0.55, e.z, 2.6 + 1.6 * k, EMBER[0] * k, EMBER[1] * k, EMBER[2] * k);
-    } else if (e.def.human && e.fuse > 0 && e.state !== S_DYING) {
-      // die Bande im Turm: Mündungsfeuer erhellt den Raum
-      const k = e.type === 'heavy' ? 1.5 : e.type === 'merc' ? 1.9 : e.type === 'trooper' ? 0.75 : 1;
-      L.add(e.x, e.y + GUN_Y, e.z, 4.2 * k, MUZZLE[0] * k, MUZZLE[1] * k, MUZZLE[2] * k);
     }
   }
 }
@@ -171,9 +164,6 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       const k = Math.min(1, e.t / e.spawnT);
       glow = 0.25 * (1 - k);
       r.add.disc(rx, rz, e.x, e.y + d.h * 0.35, e.z, d.w * (0.9 - k * 0.3), GRAVE[0], GRAVE[1], GRAVE[2], (1 - k) * 0.32);
-    } else if (e.state === S_SPAWN && d.human) {
-      // ein Mensch tritt nicht aus dem Licht: er steht einfach in der Tür
-      alpha = Math.min(1, e.t / e.spawnT);
     } else if (e.state === S_SPAWN && e.type === 'wraith') {
       // der Schemen setzt sich aus Flicken zusammen (die Bilder: bande.ts): nur ein Schein, damit man sieht, wo
       const k = Math.min(1, e.t / e.spawnT);
@@ -405,36 +395,9 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       tmpL[1] += (0.17 + 0.1 * k) * far;
       tmpL[2] += (0.17 + 0.06 * k) * far;
     }
-    // die Bande im Turm und wer aus der Brut schon neu gezeichnet ist: Figuren mit eigenen Bildern (draw/bande.ts)
+    // Figuren mit eigenen Bildern (draw/bande.ts)
     const man = d.drawn ? look(r, cam, e, time, rx, rz) : null;
-    if (man && e.state === S_WINDUP && (e.type === 'gunner' || ((e.type === 'heavy' || e.type === 'merc' || e.type === 'trooper') && e.act === 1))) {
-      // er legt an: beim Schützen ein Laservisier, das dem Spieler folgt und dann einrastet – der
-      // Brecher, der Söldner und der Gardist heben die Waffe, an ihrer Mündung glimmt es auf
-      const k = Math.min(1, e.t / (e.type === 'heavy' ? HEAVY_AIM : d.windup));
-      const locked = k >= AIM_LOCK;
-      const { x: mx, y: my, z: mz } = muzzleOf(cam, man, rx, rz, e.x, y, e.z);
-      if (e.type === 'gunner') {
-        let len = A.ray(e.x, e.z, e.leapX, e.leapZ, 24, A.shot),
-          ty = y + GUN_Y * d.h;
-        // läuft der Strich auf die Kamera zu, endet er kurz davor auf der Brust (sonst füllte er das Bild)
-        const along = (cam.x - e.x) * e.leapX + (cam.z - e.z) * e.leapZ;
-        const off = Math.abs((cam.x - e.x) * e.leapZ - (cam.z - e.z) * e.leapX);
-        const onMe = along > 0 && along < len && off < 0.45;
-        if (onMe) {
-          len = Math.max(0.5, along - 0.5);
-          ty = cam.y - 0.3;
-        }
-        const fl = locked ? 0.75 + 0.25 * Math.sin(time * 70) : 1;
-        const bx = e.x + e.leapX * len,
-          bz = e.z + e.leapZ * len;
-        // auf dem Schirm überall gleich dünn: am Ende so viel schmaler, wie es näher ist
-        const wide = (locked ? 0.0042 : 0.0024) * (r.resScale > 1 ? 1 : 1.6);
-        r.add.beam(mx, my, mz, bx, ty, bz, cam.x, cam.y, cam.z, wide * Math.hypot(cam.x - mx, cam.z - mz), LASER[0], LASER[1], LASER[2], (locked ? 0.8 : 0.25 + 0.35 * k) * fl, wide * Math.max(0.4, Math.hypot(cam.x - bx, cam.z - bz)));
-        // (wer hineinsieht, den blendet er)
-        if (onMe) r.add.disc(rx, rz, mx, my, mz, locked ? 0.2 : 0.11, LASER[0], LASER[1], LASER[2], (locked ? 0.45 : 0.25) * fl);
-        r.add.disc(rx, rz, mx, my, mz, locked ? 0.09 : 0.05, LASER[0], LASER[1], LASER[2], (locked ? 0.9 : 0.5) * fl);
-      } else r.add.disc(rx, rz, mx, my, mz, 0.06 + 0.1 * k, MUZZLE[0], MUZZLE[1], MUZZLE[2], (0.25 + 0.5 * k) * (locked ? 0.7 + 0.3 * Math.sin(time * 60) : 1));
-    } else if (man && e.type === 'maw') {
+    if (man && e.type === 'maw') {
       // die Glut in der offenen Brust: je weiter sie klafft, desto heller der Hof – jetzt hineinschießen!
       if (e.act > 0 && (e.state === S_WINDUP || e.fuse > 0)) {
         const k = e.state === S_WINDUP ? Math.min(1, e.t / MAW_OPEN) : 1;
@@ -565,11 +528,6 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
         const m = muzzleOf(cam, man, rx, rz, e.x, y + lift, e.z);
         r.add.disc(rx, rz, m.x, m.y, m.z, 0.14 + 0.14 * k, WINE[0], WINE[1], WINE[2], (0.08 + 0.1 * k) * (0.75 + 0.25 * Math.sin(time * 50 + e.seed)));
       }
-    } else if (man && d.human && e.fuse > 0) {
-      // Mündungsfeuer: das Feuer steht im Bild, hier nur sein Hof
-      const m = muzzleOf(cam, man, rx, rz, e.x, y, e.z);
-      // (die Uzis rattern: ein kleiner, matter Hof, sonst sähe man vom Gardisten nur noch Feuer)
-      r.add.disc(rx, rz, m.x, m.y, m.z, e.type === 'heavy' ? 0.5 : e.type === 'merc' ? 0.62 : e.type === 'trooper' ? 0.2 : 0.34, MUZZLE[0], MUZZLE[1], MUZZLE[2], e.type === 'trooper' ? 0.2 : 0.34);
     }
     // (er blitzt nur halb so hell auf wie die Brut: man soll sehen, wie es ihn reißt – nur der Blähling blinkt weithin, ehe er platzt)
     const quad = r.world.n;
@@ -589,7 +547,7 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
         for (let i = 0; i < 3; i++) tmpL[i] = tmpL[i] * (1 - 0.6 * k) + MERCY[i] * 2.3 * k;
         r.add.disc(rx, rz, e.x, y + d.h * 0.5, e.z, d.h * 0.85, MERCY[0], MERCY[1], MERCY[2], 0.5 * k * body);
       }
-      put(r, cam, man, rx, rz, e.x, y + lift, e.z, tmpL, tint, body, flash * (e.type === 'heavy' ? 0.3 : e.type === 'bloater' && e.state === S_WINDUP ? 0.55 : 0.45), glow);
+      put(r, cam, man, rx, rz, e.x, y + lift, e.z, tmpL, tint, body, flash * (e.type === 'bloater' && e.state === S_WINDUP ? 0.55 : 0.45), glow);
     } else r.world.billboard(r.rects[name], rx, rz, e.x, y + lift, e.z, d.w * sw, d.h * sh, tmpL, tint, body, flash, glow, flip);
     r.world.lamp = r.world.rim = 0;
     if (down) r.world.tip(quad, down.a, rx, rz, e.x + rx * down.side, y + down.mid, e.z + rz * down.side);

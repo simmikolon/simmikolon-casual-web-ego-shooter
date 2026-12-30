@@ -63,7 +63,7 @@ const FLOWS: Partial<Record<EType, Mix>> = {
 const FLESH: Mix = [BLUT];
 
 export function mixOf(g: Game, e: Enemy): Mix {
-  if (e.type === 'lord') return g.lord.ash || g.lord.hell ? [GLUT, BLUT, 0.4] : g.lord.tech ? [OEL, BLUT, 0.35] : FLESH;
+  if (e.type === 'lord') return g.lord.ash || g.lord.hell ? [GLUT, BLUT, 0.4] : FLESH;
   return FLOWS[e.type] ?? FLESH;
 }
 

@@ -7,7 +7,6 @@ import { buildTiles } from './art/tiles';
 import { fineTile } from './art/tiles/fein';
 import { buildSprites } from './art/sprites';
 import { slagSprites } from './art/rippenmaul';
-import { turmSprites } from './art/turm';
 import { klosterSprites } from './art/kloster';
 import { beinhausSprites } from './art/beinhaus';
 import { goreSprites } from './art/gore';
@@ -15,8 +14,8 @@ import { kryptaSprites } from './art/krypta';
 import { portalSprites } from './art/portal';
 import { buildFont } from './art/font';
 import { lettering } from './art/lettering';
-// (game.ts muss hier stehen, vor allem aus app/, dev/ und hud.ts: es legt fest, in welcher Folge Unwetter, Schnee und
-// Hölle beim Laden würfeln – daran hängen die Partien des Rauchtests)
+// (game.ts muss hier stehen, vor allem aus app/, dev/ und hud.ts: es legt fest, in welcher Folge die
+// Dateien geladen werden, und manche würfelt dabei schon – daran hängen die Partien des Rauchtests)
 import './game/game';
 import { Audio } from './audio';
 import { ambience } from './app/ambience';
@@ -32,7 +31,7 @@ import { play } from './app/play';
 import { showArt } from './dev/art';
 import { allScenery } from './art/deko';
 import { simulate } from './dev/sim';
-import { dropGates, openWings, skipAhead, standAt } from './dev/switches';
+import { dropGates, skipAhead, standAt } from './dev/switches';
 import { fillZoo } from './dev/zoo';
 import { Input } from './input';
 import { Perf } from './perf';
@@ -60,10 +59,10 @@ function boot(): void {
   const perf = new Perf(r);
 
   const tiles = buildTiles();
-  // (was nach und nach dazukam – der Turm mit der Schlacke des Rippenmauls, die Kulisse des Klosterhofs –, kommt je in
+  // (was nach und nach dazukam – die Schlacke des Rippenmauls, die Kulisse des Klosterhofs –, kommt je in
   // einem eigenen Satz hinter alles andere: so behalten die bisherigen Bilder ihren Platz in der Textur. Was beim Treffer
   // fliegt, füllt nur Lücken)
-  const atlas = buildAtlas([{ ...buildSprites(), ...buildFont() }, { ...turmSprites(), ...slagSprites() }, klosterSprites(), kryptaSprites(), beinhausSprites(), portalSprites()], { ...goreSprites(), ...lettering() });
+  const atlas = buildAtlas([{ ...buildSprites(), ...buildFont() }, slagSprites(), klosterSprites(), kryptaSprites(), beinhausSprites(), portalSprites()], { ...goreSprites(), ...lettering() });
   if (params.get('debug') === 'art') {
     showArt(canvas, tiles, atlas, allScenery());
     return;
@@ -100,7 +99,6 @@ function boot(): void {
 
   // Für Tests in der Konsole: ?debug legt die laufende Partie als window.game offen
   if (params.has('debug')) Object.defineProperty(window, 'game', { get: () => app.game });
-  openWings(app.game);
   standAt(app.game);
   dropGates(app.game);
 
@@ -114,7 +112,6 @@ function boot(): void {
     app.clock += dt;
     app.denyT = Math.max(0, app.denyT - dt);
     lore.save();
-    input.swapZone = app.game.rules.canSwap;
     r.resize();
     input.pollPad();
 

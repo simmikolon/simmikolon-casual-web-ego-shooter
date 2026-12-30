@@ -1,7 +1,7 @@
-// Die Seelenschale der Arenen: jeder Kill füllt sie. Ist sie voll, wartet über dem Altar ein Segen – so kommt man
+// Die Seelenschale: jeder Kill füllt sie. Ist sie voll, wartet über dem Altar ein Segen – so kommt man
 // auch zwischen den Fürsten zu Segen. Jeder weitere kostet mehr.
 //
-// Von außen: die Regeln der Arena füllen sie (add), das HUD zeigt now und goal, Game nimmt den Segen auf.
+// Von außen: die Regeln füllen sie (add), das HUD zeigt now und goal, Game nimmt den Segen auf.
 import type { ArenaDifficulty } from '../difficulty';
 import type { Game } from '../game';
 import { ALTAR_Y, SOUL } from '../common';
@@ -40,7 +40,7 @@ export class Souls {
     this.goal = soulCost(this.due, g.diff);
     const al = g.altar;
     const ay = g.arena.baseAt(al.x, al.z);
-    g.pickups.push({ x: al.x, y: ay + ALTAR_Y + 0.3, z: al.z, kind: 'boon', core: 'split', t: 0, ttl: 1e9, orbit: true, homing: false });
+    g.pickups.push({ x: al.x, y: ay + ALTAR_Y + 0.3, z: al.z, kind: 'boon', t: 0, ttl: 1e9, orbit: true, homing: false });
     g.notes.tick('SEGEN AM ALTAR', SOUL, 3.2);
     g.flashes.push({ x: al.x, y: ay + 1.4, z: al.z, radius: 9, col: SOUL, t: 0, life: 0.7, ball: 0.8 });
     g.parts.burst(al.x, ay + 1.4, al.z, 30, SOUL, 3.5, 0.9, 0.05, 2.5);

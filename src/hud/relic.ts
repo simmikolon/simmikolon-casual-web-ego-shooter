@@ -5,13 +5,13 @@ import { ampullen, type Gestalt, JE, type Lagen, schluessel } from '../art/waffe
 import { type Bild, koerne } from '../art/waffen/bank';
 import { lagen } from '../art/waffen/relikt-vorrat';
 import { clamp } from '../core/util';
-import { CORES, stageAt } from '../game/data/arms';
+import { CORES, type CoreKind, stageAt, STAGES } from '../game/data/arms';
 import { PERKS } from '../game/data/perks';
 import { DISCHARGE_LEVEL } from '../game/weapons/discharge';
 import { LEVEL_TIME } from '../game/notes';
-import { BEAST, LOAD_IN, LOAD_LOCK, MASTER, type Piece, type Relic, type RelicCore, ROMAN, TIP } from '../game/weapons/relic';
+import { BEAST, LOAD_IN, LOAD_LOCK, MASTER, type Piece, type Relic, ROMAN } from '../game/weapons/relic';
 import type { RGB } from '../gfx/renderer';
-import type { Frame } from './face';
+import type { Frame } from './frame';
 import { flash, flying, grid, hang, HOT, light, lit, place, smokes, sprite } from './hand';
 import { drawArm, foreseeArm, raised } from './schubarm';
 import { CYAN, DIM, INK, LAV, OFF, radarSpot, RADAR_SCALE, WHITE, YELLOW } from './kit';
@@ -24,7 +24,7 @@ const SPEED = { leer: 0, arc: 14, blast: 0, plasma: 9, saw: 16, burn: 10, lead: 
 const NO_BLADE = 0.3;
 
 export function drawRelic(f: Frame): void {
-  const relic = f.g.rules.relic!;
+  const relic = f.g.rules.relic;
   koerne(1);
   light(f);
   foresee(f);
@@ -65,7 +65,7 @@ function change(how: Relic['how'], old: boolean, t: number, side: number, clock:
 
 /** Was gleich gebraucht werden könnte, wird schon gezeichnet: jede Stufe, die frei ist – auch mit den Kernen, die am Altar zur Wahl stehen */
 function foresee({ g }: Frame): void {
-  const relic = g.rules.relic!;
+  const relic = g.rules.relic;
   // (nimmt er zum Plasma den Zwilling, sieht man kurz beide)
   const fuse = (k: string | null): void => {
     if (k === 'plasma') for (const seite of [1, -1] as const) lagen({ stufe: relic.stufe, kern: 'plasma', seite, meister: false });
@@ -79,9 +79,9 @@ function foresee({ g }: Frame): void {
   for (const p of g.pickups) {
     if (!p.orbit || p.kind !== 'core') continue;
     // (zuerst, was er gleich in der Hand hätte)
-    for (const next of relic.look(p.core as RelicCore)) lagen(next);
-    all(p.core as RelicCore);
-    if (g.perks.twin) fuse(p.core);
+    for (const next of relic.look(p.core!)) lagen(next);
+    all(p.core!);
+    if (g.perks.twin) fuse(p.core!);
   }
 }
 
@@ -90,7 +90,7 @@ const leadPic = (stufe: number, w: Piece, turned: number): number => (stufe > 2 
 
 function hold(f: Frame, form: Gestalt, w: Piece, { dx: ox, dy: oy, white, fresh }: Change): void {
   const { r, g } = f;
-  const relic = g.rules.relic!;
+  const relic = g.rules.relic;
   const before = shown.get(form.seite);
   const found = lagen(form, !before);
   // (beim Wachsen ist die neue Form noch die alte Zeichnung, bis der Gehilfe fertig ist: Dann sieht man eben sie noch einen Augenblick)
@@ -201,9 +201,8 @@ const WIDE = 72;
 export function drawRelicPanel(f: Frame): void {
   const { r, g, ui, cx, W, H } = f;
   const { hud } = r;
-  const relic = g.rules.relic!;
-  const { stages } = g.rules;
-  const now = stageAt(stages, g.level);
+  const relic = g.rules.relic;
+  const now = stageAt(g.level);
   const x1 = W - 8,
     x0 = x1 - WIDE;
   const blink = (Math.floor(ui.clock * 6) & 1) === 1;
@@ -221,13 +220,13 @@ export function drawRelicPanel(f: Frame): void {
   hud.fill(x0, y, WIDE, 5, TROUGH);
   const full = at(g.heat) - x0;
   if (full > 0) hud.fill(x0, y, full, 5, c, 0.12 + g.heat * 0.14);
-  for (let i = relic.limit; i < stages.length; i++) {
-    const a = at(stages[i].at) + 1,
-      b = i + 1 < stages.length ? at(stages[i + 1].at) : x1;
+  for (let i = relic.limit; i < STAGES.length; i++) {
+    const a = at(STAGES[i].at) + 1,
+      b = i + 1 < STAGES.length ? at(STAGES[i + 1].at) : x1;
     hud.fill(a, y, b - a, 5, INK);
     lock(hud, Math.round((a + b) / 2) - 2, y);
   }
-  for (const s of stages) if (s.at > 0) hud.fill(at(s.at), y, 1, 5, g.heat >= s.at ? INK : OFF);
+  for (const s of STAGES) if (s.at > 0) hud.fill(at(s.at), y, 1, 5, g.heat >= s.at ? INK : OFF);
   if (up >= 0 && up < 0.5) {
     const sx = Math.round((up / 0.3) * (WIDE + 12)) - 12;
     const a = Math.max(0, sx),
@@ -240,7 +239,7 @@ export function drawRelicPanel(f: Frame): void {
   const throb = 0.85 + 0.15 * Math.sin(ui.clock * 9);
   const base = g.core ? col : now.col;
   const dc: RGB = ready ? [(base[0] * 0.7 + 0.3) * throb, (base[1] * 0.7 + 0.3) * throb, (base[2] * 0.7 + 0.3) * throb] : OFF;
-  hud.fill(at(stages.find((s) => s.level >= DISCHARGE_LEVEL)!.at) - 1, y - 3, 3, 2, ready ? WHITE : OFF, ready ? 0.6 : 0);
+  hud.fill(at(STAGES.find((s) => s.level >= DISCHARGE_LEVEL)!.at) - 1, y - 3, 3, 2, ready ? WHITE : OFF, ready ? 0.6 : 0);
   if (!ui.touch) hud.sprite2d('waveicon', x1 - 14, y - 20, 1, dc, ready ? 0.6 : 0);
 
   // ---- Schuss und Vorrat: groß, was drinsteckt, daneben, was noch da ist
@@ -256,7 +255,7 @@ export function drawRelicPanel(f: Frame): void {
 
   // ---- Kern: Zeichen und Name
   const ky = ay - 22;
-  const name = relic.master ? MASTER[g.core as RelicCore].name : g.core ? CORES[g.core].name : 'RELIKT';
+  const name = relic.master ? MASTER[g.core!].name : g.core ? CORES[g.core].name : 'RELIKT';
   hud.text(name, x1, ky, 1, col, 1, 0.35);
   if (g.core) hud.sprite2d('core_' + g.core + (Math.floor(ui.clock * 6) & 1), x1 - hud.textWidth(name) - 20, ky - 5, 1, WHITE);
 
@@ -287,13 +286,13 @@ function lock(hud: Frame['r']['hud'], x: number, y: number): void {
 /** Am Fadenkreuz: der Ruf einer neuen Stufe, und die Tasten, solange man sie noch nicht kennt */
 function calls({ g, r, ui, cx, H }: Frame, up: number, od: boolean, ready: boolean, col: RGB): void {
   const { hud } = r;
-  const { stages, relic } = g.rules;
+  const { relic } = g.rules;
   // (beim ersten Mal steht es groß auf der Bühne)
-  const called = up >= 0 && relic!.how !== 'grow';
+  const called = up >= 0 && relic.how !== 'grow';
   if (called) {
-    const { name } = stageAt(stages, g.level);
+    const { name } = stageAt(g.level);
     // (rechts neben der Waffe, sonst stünde es auf ihrem Kopf; zwischen zweien ist in der Mitte Platz)
-    const nx = relic!.dual ? Math.round(cx - hud.textWidth(name) / 2) : cx + 64;
+    const nx = relic.dual ? Math.round(cx - hud.textWidth(name) / 2) : cx + 64;
     for (let i = 0; i < name.length; i++) {
       const k = clamp(1 - Math.abs(up - 0.08 - i * 0.03) / 0.09, 0, 1);
       hud.text(name[i], nx + i * 6, H / 2 + 24 - Math.round(4 * k), 1, k > 0.3 || (up < 0.7 && Math.floor(up * 14) & 1) ? WHITE : col, 0, 0.6 + 0.4 * k);
@@ -310,12 +309,12 @@ function calls({ g, r, ui, cx, H }: Frame, up: number, od: boolean, ready: boole
 }
 
 /** Die Wahl am Altar: zwei Kerne – oder behalten, was man hat. Rechts oben steht, was sie vollendet. */
-export function coreCards(relic: Relic, core: string | null, owned: Record<string, number>): { name: string; desc: string; col: RGB; icon?: string; note?: string; noteCol?: RGB }[] {
+export function coreCards(relic: Relic, core: CoreKind | null, owned: Record<string, number>): { name: string; desc: string; col: RGB; icon?: string; note?: string; noteCol?: RGB }[] {
   const cards = relic.offer!.map((k) => {
     const m = MASTER[k];
     return {
       name: CORES[k].name,
-      desc: relic.wakes(k) ? BEAST[k].wakes : relic.limit > 3 ? BEAST[k].can : TIP[k],
+      desc: relic.wakes(k) ? BEAST[k].wakes : relic.limit > 3 ? BEAST[k].can : CORES[k].desc,
       col: CORES[k].col,
       icon: 'corn_' + k,
       note: owned[m.perk] ? '= ' + m.name : '+ ' + PERKS[m.perk].name,
@@ -333,11 +332,11 @@ export function coreCards(relic: Relic, core: string | null, owned: Record<strin
 const spot = { x: 0, y: 0 };
 /** Ampullen auf dem Radar; wer knapp ist, sieht die nächsten auch von weit her */
 export function radarVials({ g, r, ui }: Frame, cx: number, cy: number): void {
-  const { low } = g.rules.relic!;
+  const { low } = g.rules.relic;
   for (const p of g.pickups) {
     if (p.kind !== 'vial' || (!low && Math.hypot(p.x - g.x, p.z - g.z) * RADAR_SCALE > 18)) continue;
     radarSpot(g, p.x, p.z, spot);
     const big = low && Math.floor(ui.clock * 5) & 1 ? 3 : 2;
-    r.hud.fill(Math.round(cx + spot.x - big / 2), Math.round(cy + spot.y - big / 2), big, big, CORES[p.core].col, 0.7);
+    r.hud.fill(Math.round(cx + spot.x - big / 2), Math.round(cy + spot.y - big / 2), big, big, CORES[p.core!].col, 0.7);
   }
 }

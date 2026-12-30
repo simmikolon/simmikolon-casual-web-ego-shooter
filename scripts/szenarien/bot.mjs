@@ -16,16 +16,15 @@ export default [
   // (zwei Partien: das Fluchtziel der ersten gilt in der zweiten nicht mehr)
   sim('&arena=gruft&flucht=20&simmax=34', 2),
   sim('&arena=krypta&flucht=30&simmax=60&stufe=novize'),
-  sim('&arena=stufenstadt&flucht=12&simmax=120&turn=1.2&noise=0.45'),
-  sim('&arena=labor&flucht=15&simmax=60'),
-  sim('&arena=labor&cores=0&alt=0&dash=0&simmax=100'),
+  sim('&arena=klamm&flucht=12&simmax=120&turn=1.2&noise=0.45'),
+  sim('&arena=klamm&flucht=15&simmax=60'),
+  sim('&arena=beinhaus&cores=0&alt=0&dash=0&simmax=100'),
   sim('&arena=hoelle&dash=0&noise=0.3&simmax=100'),
   sim('&arena=beinhaus&stufe=maertyrer&alt=0&turn=6&noise=0&simmax=100'),
-  ...['shotgun', 'chainsaw', 'launcher', 'plasma', 'rocket'].map((k) => sim(`&arena=gruft&waffe=${k}&simmax=45`)),
   {
     // am Haken des Schinders: der Sprung reißt die Kette, sobald er wieder bereit ist
     name: 'bot: am Haken',
-    url: '?arena=gruft&waffen=alt&bot',
+    url: '?arena=gruft&bot',
     watch,
     steps: [START, ['eval', ruhe], ['eval', trupp([['flayer', 7, 0, 'e.fuse = 0;']])], tu(sperren('1e9')), ['eval', bis('g.flayer.hooked', 900)], tu(LADEN), ['frames', 3, 1], ['eval', gilt(`${SCHUEBE} > 0`)], ['frames', 60, 20]],
   },
@@ -61,42 +60,9 @@ export default [
     ],
   },
   {
-    // aus dem Gedränge will er springen, aber nicht in eine Schranke (hier steht überall eine, wo er landen würde)
-    name: 'bot: kein Sprung in die Schranke',
-    url: '?arena=labor&bot',
-    watch,
-    steps: [
-      START,
-      ['eval', ruhe],
-      ['eval', gilt('g.lab.lasers.length > 0')],
-      tu(`${LADEN} const L = g.lab; const echt = L.laserNear; L.laserNear = function (x, z, r) { return r === 0.65 || echt.call(this, x, z, r); };`),
-      eng(4, 1.4),
-      ['frames', 3, 1],
-      ['eval', gilt(`${SCHUEBE} === 0 || ${SCHUB} <= 0`)],
-      tu('delete g.lab.laserNear;'),
-      ['frames', 20, 10],
-    ],
-  },
-  {
-    // steht er in einer Schranke, die brennt, geht er auf dem kürzesten Weg hinaus
-    name: 'bot: aus der Schranke heraus',
-    url: '?arena=labor&bot',
-    watch,
-    steps: [
-      START,
-      ['eval', ruhe],
-      ['eval', bis('g.lab.lasers.some((l) => l.state === 2 && l.t < 5)', 1200)],
-      ['eval', '(g) => { const l = g.lab.lasers.find((l) => l.state === 2 && l.t < 5); g.hp = g.maxHp = 1e6; g.place(l.x, l.z, Math.atan2(l.uz, l.ux)); return [l.x, l.z]; }'],
-      ['eval', gilt('g.lab.laserNear(g.x, g.z, 0.6)')],
-      ['frames', 20, 2],
-      ['eval', gilt('!g.lab.laserNear(g.x, g.z, 0.6)')],
-      ['frames', 30, 15],
-    ],
-  },
-  {
     // Entladung: fünf ringsum – oder zwei, wenn das Leben knapp ist
     name: 'bot: Entladung, wenn es eng wird',
-    url: '?arena=gruft&waffen=alt&bot',
+    url: '?arena=gruft&bot',
     watch,
     steps: [
       START,
@@ -105,7 +71,7 @@ export default [
         [6, 2.6, 120, 1],
         [2, 1.5, 120, 1],
         [2, 1.5, 40, 2],
-      ].flatMap(([n, d, hp, count]) => [tu(`g.addHeat(2); g.discharge.cool = 0; g.hp = ${hp}; ${sperren('9')}`), eng(n, d), ['frames', 2, 1], ['eval', gilt(`g.discharge.count === ${count}`)], ['frames', 10, 5], ['eval', ruhe]]),
+      ].flatMap(([n, d, hp, count]) => [tu(`g.cleared = 4; g.addHeat(2); g.discharge.cool = 0; g.hp = ${hp}; ${sperren('9')}`), eng(n, d), ['frames', 2, 1], ['eval', gilt(`g.discharge.count === ${count}`)], ['frames', 10, 5], ['eval', ruhe]]),
     ],
   },
 ];

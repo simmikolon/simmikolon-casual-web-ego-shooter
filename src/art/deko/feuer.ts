@@ -103,7 +103,7 @@ export const TORCH_COLORS: Record<string, [string, string]> = {
   o: ['#ff7a1e', '#ffd166'],
   // Totenlicht im Beinhaus
   g: ['#2fe89a', '#c4ffe4'],
-  // Elmsfeuer der Sturmfeste
+  // Totenlicht der Klamm
   v: ['#7a5cff', '#dcd4ff'],
 };
 

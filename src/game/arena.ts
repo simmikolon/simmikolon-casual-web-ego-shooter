@@ -1,7 +1,7 @@
 // Arenen: Geometrie-Aufbau, Kollision, Sichtlinien und Wegfindung. Die Karten selbst stehen in arenas/.
 import type { Form } from './formen';
 import { T } from '../art/tiles/ids';
-import type { ArenaDef, FallDef, LightDef, PropDef, Rod, StringDef } from './arena-def';
+import type { ArenaDef, FallDef, LightDef, PropDef, StringDef } from './arena-def';
 import { type Bake, bakeLights } from './bake';
 
 /** Textur – fest oder je Zelle gewählt; bei Wänden nennt (dx, dz) die Richtung, in der man auf sie blickt */
@@ -51,14 +51,8 @@ export interface CellType {
   shade?: number;
   /** Stirnseite dieser Zelle, vom tieferen Nachbarn aus gesehen (Standard: rimTex der Arena) */
   riserTex?: Tex;
-  /** Blitzableiter (nur für solide Zellen) */
-  rod?: boolean;
-  /** Blankes Eis: wer darüber läuft, kommt ins Rutschen – der Spieler wie die Brut */
-  ice?: boolean;
-  /** Torzelle unter einem Eissiegel: die Nummer des Siegels (ab 1, siehe ArenaDef.seals) */
-  seal?: number;
   /**
-   * Nur für niedrige Blöcke unter einem Dach (Labortisch, Sockel, Serverschrank): Textur der Decke
+   * Nur für niedrige Blöcke unter einem Dach (Sarkophag, Sockel, Brüstung): Textur der Decke
    * über ihnen. Sie hängt so hoch wie über den offenen Zellen daneben – ohne sie klaffte dort ein
    * Loch im Dach. Bei solchen Blöcken gilt `shade` für ihre Oberseite.
    */
@@ -118,11 +112,8 @@ export interface Door {
   moving: number;
   /** so lange bleibt sie noch offen, nachdem der Letzte gegangen ist */
   hold: number;
-  /** verriegelt: sie öffnet sich für niemanden (der Aufzug im Turm, solange die Etage nicht gesichert ist) */
-  locked?: boolean;
 }
 
-/** Ein Fallgitter: sperrt einen Durchgang zwischen zwei Räumen, solange es unten ist. */
 /** Eine Fläche, die erst im Spiel dazukommt und auf der man steht (die Stufe am Tor, der Altar dahinter): Rechteck und Höhe */
 export interface Deck {
   x0: number;
@@ -132,6 +123,7 @@ export interface Deck {
   y: number;
 }
 
+/** Ein Fallgitter: sperrt einen Durchgang zwischen zwei Räumen, solange es unten ist. */
 export interface Gate {
   /** Zellen des Durchgangs */
   cells: number[];
@@ -157,8 +149,6 @@ export interface Gate {
   pos: number;
   /** -1 = fällt, 1 = wird hochgezogen, 0 = ruht */
   moving: number;
-  /** Eissiegel, das diesen Durchgang versperrt (ab 1); 0 = ein gewöhnliches Fallgitter */
-  seal: number;
 }
 
 /** So tief liegt die Glut unter dem Boden */
@@ -171,8 +161,6 @@ const STEPS = 4;
 const STEP_H = STAIR_RISE / STEPS;
 /** Bis zu dieser Höhe steigt man im Gehen hinauf; alles darüber ist eine Kante */
 export const STEP_UP = 0.3;
-/** So hoch steigt die Flut des Flutfürsten (über Höhe null) */
-export const FLOOD_TOP = 0.42;
 /** So weit (in Zellen) scheint die Glut auf Boden und Wände */
 const GLOW_REACH = 3.4;
 /** Unter niedrigeren Decken hat der Fürst keinen Platz */
@@ -276,27 +264,10 @@ export class Arena {
   /** Himmelslicht je Zelle (siehe CellType.shade) – beleuchtet die Sprites wie der Shader die Wände */
   readonly shade: Float32Array;
   readonly hasShade: boolean;
-  /** Die Flut kann steigen (Arena des Flutfürsten) */
-  readonly hasFlood: boolean;
-  /** Unwetter über der Arena (siehe ArenaDef.storm) */
-  readonly hasStorm: boolean;
-  /** Schneefall statt Regen (siehe ArenaDef.snow) */
-  readonly hasSnow: boolean;
   /** Funkenflug und Funkensturm (siehe ArenaDef.embers) */
   readonly hasEmbers: boolean;
-  /** Blankes Eis (siehe CellType.ice) */
-  readonly ice: Uint8Array;
-  readonly hasIce: boolean;
-  /**
-   * Eissiegel statt Fallgitter: was zu ist, ist massiv – kein Schuss, kein Blick und kein Irrlicht
-   * kommt hindurch, und dahinter erscheint nichts.
-   */
-  readonly sealed: boolean;
-  /** Begehbarer Boden unter freiem Himmel: dort regnet es, dort schlagen Blitze ein */
+  /** Begehbarer Boden unter freiem Himmel: dort fällt die Glut */
   readonly sky: Uint8Array;
-  private skyCells: number[] = [];
-  /** Blitzableiter der Arena */
-  readonly rods: Rod[] = [];
   /** Je Zelle vier Bits: in diese Richtungen (DIRS) kommt man zu Fuß weiter, ohne zu klettern */
   private readonly walkMask: Uint8Array;
   /** Deckenhöhe je Zelle über null (0 = offener Himmel) */
@@ -332,7 +303,7 @@ export class Arena {
   readonly bake: Bake | null;
   readonly props: PropDef[];
   readonly strings: StringDef[];
-  /** Hat die Arena Kulisse – Requisiten, Lichterketten, Getier, Lichter mit eigener Betriebsart? */
+  /** Hat die Arena Kulisse – Requisiten, Lichterketten, Lichter mit eigener Betriebsart? */
   readonly hasScene: boolean;
   readonly falls: FallDef[];
   /** Fluss-Feld: Schritt-Entfernung jeder Zelle zum Spieler (Luftweg über die Glut hinweg) */
@@ -362,24 +333,17 @@ export class Arena {
   readonly doors: Door[];
   /** je Zelle: 1 + Index der Tür, zu der sie gehört (0 = keine) */
   readonly doorAt: Uint8Array;
-  /** ... und 1, wo eine Tür steht, die sich öffnet (0 auch bei einer verriegelten: für den Weg ist sie eine Wand) */
-  private readonly doorFree: Uint8Array;
   /** Flächen, die erst im Spiel dazukamen (das Tor legt sie, wenn die Arena bezwungen ist) */
   readonly decks: Deck[] = [];
   /** Fallgitter der Arena (leer, wenn sie keine hat) */
   readonly gates: Gate[];
-  /** zählt jede Änderung an Gittern und Schlössern – wer Wege zwischenspeichert, erkennt daran, dass sie veraltet sind */
+  /** zählt jede Änderung an Gittern – wer Wege zwischenspeichert, erkennt daran, dass sie veraltet sind */
   gateRev = 0;
   private rooms = 0;
   private cells: Record<string, CellType>;
   private open: number[] = [];
   /** freie Zellen unter hoher Decke oder offenem Himmel, nie über der Glut */
   private tallOpen: number[] = [];
-  /** Mit Eissiegeln oder Schlössern: alle freien Zellen der Karte – `open` und `tallOpen` nennen dann nur, was schon zugänglich ist */
-  private allOpen: number[] = [];
-  private allTall: number[] = [];
-  /** ... und was vom Start aus zu erreichen ist */
-  private reach: Uint8Array | null = null;
   private lavaCells: number[] = [];
   private waterCells: number[] = [];
   private queue: Int32Array;
@@ -411,11 +375,7 @@ export class Arena {
     this.lightMap = new Uint8Array(n * 4);
     this.flow = new Int16Array(n);
     this.queue = new Int32Array(n);
-    this.hasFlood = def.bossKind === 'tide';
-    this.hasStorm = def.storm === true;
-    this.hasSnow = def.snow === true;
     this.hasEmbers = def.embers === true;
-    this.ice = new Uint8Array(n);
     this.sky = new Uint8Array(n);
     this.dark = new Uint8Array(n);
     this.mist = new Float32Array(n);
@@ -425,14 +385,12 @@ export class Arena {
     this.mistDist = new Int16Array(n).fill(-1);
     this.mistDry = new Float32Array(n);
     this.doorAt = new Uint8Array(n);
-    this.doorFree = new Uint8Array(n);
     this.falls = def.falls ?? [];
 
     const hm = def.heights;
     if (hm && hm.length !== this.h) throw new Error(`Arena ${def.id}: Höhenkarte hat ${hm.length} statt ${this.h} Zeilen`);
     let heights = false,
       shaded = false,
-      icy = false,
       dim = false,
       misty = false;
     for (let z = 0; z < this.h; z++) {
@@ -445,8 +403,6 @@ export class Arena {
         this.shot[i] = c.solid && c.height >= 0.9 ? 1 : 0;
         this.lava[i] = !c.solid && c.lava ? 1 : 0;
         this.water[i] = !c.solid && c.water ? 1 : 0;
-        this.ice[i] = !c.solid && c.ice ? 1 : 0;
-        if (this.ice[i]) icy = true;
         this.walkBlock[i] = this.solid[i] | this.lava[i];
         const b = hm ? (hm[z].charCodeAt(x) - 48) * 0.25 : 0;
         this.base[i] = b;
@@ -472,11 +428,7 @@ export class Arena {
           this.mistTint[i] = c.mistTint ?? 0;
           misty = true;
         }
-        if (!c.solid && c.ceil === 0) {
-          this.sky[i] = 1;
-          this.skyCells.push(i);
-        }
-        if (c.solid && c.rod) this.rods.push({ x: x + 0.5, z: z + 0.5, top: b + c.height, hot: 0 });
+        if (!c.solid && c.ceil === 0) this.sky[i] = 1;
         if (this.lava[i]) this.lavaCells.push(i);
         else if (!c.solid && !c.gate && !c.door) {
           if (this.water[i]) this.waterCells.push(i);
@@ -495,17 +447,10 @@ export class Arena {
     this.hasGlow2 = this.hasLava && this.hasWater && def.theme.glow2 !== undefined;
     this.hasHeights = heights;
     this.hasShade = shaded;
-    this.hasIce = icy;
     this.hasDark = dim;
     this.hasMist = misty;
     this.flowWalk = this.hasLava || this.hasHeights ? new Int16Array(n) : this.flow;
     this.gates = this.findGates();
-    this.sealed = this.gates.some((g) => g.seal > 0);
-    if (this.sealed) {
-      this.allOpen = this.open;
-      this.allTall = this.tallOpen;
-      this.reach = new Uint8Array(n);
-    }
     this.hard = this.gates.length > 0 ? this.solid.slice() : this.solid;
     this.flowSlip = this.gates.length > 0 ? new Int16Array(n) : this.flow;
     if (this.hasShade) this.softenShade();
@@ -528,7 +473,7 @@ export class Arena {
     this.bake = def.fixed ? bakeLights(this, def.fixed(this)) : null;
     this.props = def.props ? def.props(this) : [];
     this.strings = def.strings ? def.strings(this) : [];
-    this.hasScene = this.props.length > 0 || this.strings.length > 0 || !!def.beacon || !!def.critters || !!def.deep || this.lights.some((l) => l.mode !== undefined);
+    this.hasScene = this.props.length > 0 || this.strings.length > 0 || this.lights.some((l) => l.mode !== undefined);
   }
 
   private cell(x: number, z: number): CellType {
@@ -620,7 +565,7 @@ export class Arena {
       const a = room[cells[0] - step],
         b = room[cells[0] + step];
       if (a < 0 || b < 0) throw new Error(`Arena ${this.def.id}: Fallgitter bei ${x0},${z0} verbindet keine zwei Räume`);
-      return { cells, x: x / cells.length, z: z / cells.length, axis, half: cells.length / 2, height: this.ceil[cells[0]], y: this.base[cells[0]], a, b, closed: false, next: false, pos: 1, moving: 0, seal: this.cell(x0, z0).seal ?? 0 };
+      return { cells, x: x / cells.length, z: z / cells.length, axis, half: cells.length / 2, height: this.ceil[cells[0]], y: this.base[cells[0]], a, b, closed: false, next: false, pos: 1, moving: 0 };
     });
   }
 
@@ -665,55 +610,8 @@ export class Arena {
     for (const i of g.cells) {
       this.solid[i] = closed ? 1 : 0;
       this.walkBlock[i] = this.solid[i] | this.lava[i];
-      if (this.sealed) {
-        // ein Eissiegel ist ein massiver Pfropf, kein Gitter
-        this.hard[i] = this.shot[i] = this.wall[i] = this.solid[i];
-        this.tall[i] = closed || (this.ceil[i] > 0 && this.ceil[i] < TALL_CEIL) ? 1 : 0;
-      }
     }
     this.gateRev++;
-    if (this.sealed) this.findReach();
-  }
-
-  /**
-   * Mit Eissiegeln und Schlössern: bestimmt neu, was vom Start aus zugänglich ist. Nur dort erscheinen
-   * Brut, Beute und der Fürst – hinter einem Siegel (oder einer verriegelten Tür) bleibt es still, bis
-   * es bricht.
-   */
-  private findReach(): void {
-    const { w, h, solid, queue, doorFree } = this;
-    const reach = this.reach!;
-    reach.fill(0);
-    const s = Math.floor(this.def.start.z) * w + Math.floor(this.def.start.x);
-    let head = 0,
-      tail = 0;
-    queue[tail++] = s;
-    reach[s] = 1;
-    while (head < tail) {
-      const i = queue[head++];
-      const x = i % w,
-        z = (i / w) | 0;
-      for (const [dx, dz] of DIRS) {
-        const nx = x + dx,
-          nz = z + dz;
-        if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue;
-        const ni = nz * w + nx;
-        if ((solid[ni] && !doorFree[ni]) || reach[ni]) continue;
-        reach[ni] = 1;
-        queue[tail++] = ni;
-      }
-    }
-    this.open = this.allOpen.filter((i) => reach[i] === 1);
-    this.tallOpen = this.allTall.filter((i) => reach[i] === 1);
-  }
-
-  /** Ist diese Stelle schon zugänglich? (Ohne Eissiegel und Schlösser: immer.) */
-  reachable(x: number, z: number): boolean {
-    if (!this.reach) return true;
-    const cx = Math.floor(x),
-      cz = Math.floor(z);
-    if (cx < 0 || cz < 0 || cx >= this.w || cz >= this.h) return false;
-    return this.reach[cz * this.w + cx] === 1;
   }
 
   // ---- Türen
@@ -734,7 +632,6 @@ export class Arena {
           const i = (axis === 0 ? z + k : z) * w + (axis === 0 ? x : x + k);
           cells.push(i);
           this.doorAt[i] = out.length + 1;
-          this.doorFree[i] = 1;
         }
         const n = cells.length;
         if (!(axis === 0 ? free(x - 1, z) && free(x + 1, z) : free(x, z - 1) && free(x, z + 1))) throw new Error(`Arena ${this.def.id}: Tür bei ${x},${z} führt nirgendwohin`);
@@ -764,22 +661,6 @@ export class Arena {
       this.walkBlock[i] = this.solid[i] | this.lava[i];
       this.tall[i] = shut || (this.ceil[i] > 0 && this.ceil[i] < TALL_CEIL) ? 1 : 0;
     }
-  }
-
-  /**
-   * Verriegelt eine Tür bzw. schließt sie auf (Turm). Verriegelt ist sie für den Weg eine Wand: niemand
-   * sucht ihn hindurch, und was nur hinter ihr liegt, gilt als unzugänglich.
-   */
-  lockDoor(d: Door, locked: boolean): void {
-    d.locked = locked;
-    for (const i of d.cells) this.doorFree[i] = locked ? 0 : 1;
-    if (!this.reach) {
-      this.allOpen = this.open;
-      this.allTall = this.tallOpen;
-      this.reach = new Uint8Array(this.w * this.h);
-    }
-    this.findReach();
-    this.gateRev++;
   }
 
   // ---- Finsternis und Nebel
@@ -866,14 +747,6 @@ export class Arena {
       this.mist[i] = m / c;
       mistDist[i] = dist;
     }
-  }
-
-  /** Steht man hier auf blankem Eis? */
-  onIce(x: number, z: number): boolean {
-    const cx = Math.floor(x),
-      cz = Math.floor(z);
-    if (cx < 0 || cz < 0 || cx >= this.w || cz >= this.h) return false;
-    return this.ice[cz * this.w + cx] === 1;
   }
 
   /** Mauern übernehmen das Himmelslicht der Zellen davor, damit es sich weich überblenden lässt. */
@@ -1344,8 +1217,6 @@ export class Arena {
             );
           }
         } else flat(x, z, fy, ftex, 1, sky);
-        // die Flut des Flutfürsten: liegt unsichtbar auf dem Boden, bis der Shader sie anhebt
-        if (this.hasFlood && fy < FLOOD_TOP) flat(x, z, fy, T.FLOOD, 1, sky);
         // Decke
         const cy = ceilY[i];
         if (cy > 0) flat(x, z, cy, texOf(c.ceilTex ?? T.CEIL, x, z), -1, Math.min(sky, 0));
@@ -1933,8 +1804,8 @@ export class Arena {
   fillField(field: Int16Array, px: number, pz: number, ground: boolean, solid: Uint8Array = this.solid): void {
     const { w, h, queue, lava, walkMask } = this;
     const climb = ground && this.hasHeights;
-    // Türen gehen von selbst auf: für den Weg zählen sie als offen – solange sie nicht verriegelt sind
-    const door = this.doors.length > 0 ? this.doorFree : null;
+    // Türen gehen von selbst auf: für den Weg zählen sie als offen
+    const door = this.doors.length > 0 ? this.doorAt : null;
     field.fill(-1);
     const sx = Math.floor(px),
       sz = Math.floor(pz);
@@ -1967,39 +1838,6 @@ export class Arena {
         }
       }
     }
-  }
-
-  /**
-   * Nächste freie Zelle (Mittelpunkt), die von (px,pz) aus zu Fuß erreichbar ist und deren Boden
-   * mindestens auf `level` liegt – dorthin flieht, wer der Flut entkommen will.
-   */
-  nearestAbove(px: number, pz: number, level: number): { x: number; z: number } | null {
-    const { w, h, queue, solid, walkMask, stair, floor } = this;
-    const sx = Math.floor(px),
-      sz = Math.floor(pz);
-    if (sx < 0 || sz < 0 || sx >= w || sz >= h) return null;
-    const seen = new Uint8Array(w * h);
-    let head = 0,
-      tail = 0;
-    queue[tail++] = sz * w + sx;
-    seen[sz * w + sx] = 1;
-    while (head < tail) {
-      const i = queue[head++];
-      if (!stair[i] && floor[i] >= level) return { x: (i % w) + 0.5, z: ((i / w) | 0) + 0.5 };
-      const x = i % w,
-        z = (i / w) | 0;
-      for (let k = 0; k < 4; k++) {
-        const nx = x + DIRS[k][0],
-          nz = z + DIRS[k][1];
-        if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue;
-        const ni = nz * w + nx;
-        if (solid[ni] || seen[ni]) continue;
-        if (this.hasHeights && !(walkMask[i] & (1 << k))) continue;
-        seen[ni] = 1;
-        queue[tail++] = ni;
-      }
-    }
-    return null;
   }
 
   /**
@@ -2078,7 +1916,7 @@ export class Arena {
     return { x: (i % this.w) + 0.5, z: ((i / this.w) | 0) + 0.5 };
   }
 
-  /** Alle freien, zugänglichen Zellen (nie in der Glut) – als Indizes ins Gitter, zum Durchsuchen */
+  /** Alle freien Zellen (nie in der Glut) – als Indizes ins Gitter, zum Durchsuchen */
   get openCells(): readonly number[] {
     return this.open;
   }
@@ -2107,7 +1945,7 @@ export class Arena {
     return at(fallback >= 0 ? fallback : cells[Math.floor(Math.random() * cells.length)]);
   }
 
-  // ---- Unwetter
+  // ---- Freier Himmel
 
   /** Steht man hier unter freiem Himmel? */
   openSky(x: number, z: number): boolean {
@@ -2129,7 +1967,7 @@ export class Arena {
     return null;
   }
 
-  /** Die nächste Stelle unter einem Dach, zu Fuß erreichbar – dorthin flieht, wer vor dem Gewitter Schutz sucht. */
+  /** Die nächste Stelle unter einem Dach, zu Fuß erreichbar – dorthin flieht, wer vor dem Funkensturm Schutz sucht. */
   nearestRoof(px: number, pz: number): { x: number; z: number } | null {
     const { w, h, queue, solid, walkMask, stair, sky } = this;
     const sx = Math.floor(px),
@@ -2159,61 +1997,6 @@ export class Arena {
       }
     }
     return null;
-  }
-
-  /** Der Blitzableiter, in dessen Schutz die Stelle liegt (der nächste, falls es mehrere sind). */
-  rodNear(x: number, z: number, reach: number): Rod | null {
-    let best: Rod | null = null,
-      bd = reach;
-    for (const r of this.rods) {
-      const d = Math.hypot(r.x - x, r.z - z);
-      if (d < bd) {
-        bd = d;
-        best = r;
-      }
-    }
-    return best;
-  }
-
-  /**
-   * Die Lache, in der oder an deren Rand die Stelle liegt: ihre zusammenhängenden Wasserzellen,
-   * höchstens `max` (leer, wenn dort kein Wasser ist). Wasser leitet den Blitz.
-   */
-  pool(x: number, z: number, max: number): number[] {
-    if (!this.hasWater) return [];
-    const { w, h, water } = this;
-    const cx = Math.floor(x),
-      cz = Math.floor(z);
-    let start = -1;
-    if (cx >= 0 && cz >= 0 && cx < w && cz < h && water[cz * w + cx]) start = cz * w + cx;
-    // sonst die Lache, an deren Rand der Blitz einschlägt
-    for (let dz = -1; dz <= 1 && start < 0; dz++) {
-      for (let dx = -1; dx <= 1 && start < 0; dx++) {
-        const nx = cx + dx,
-          nz = cz + dz;
-        if (nx < 0 || nz < 0 || nx >= w || nz >= h || !water[nz * w + nx]) continue;
-        if (Math.hypot(Math.max(nx - x, 0, x - nx - 1), Math.max(nz - z, 0, z - nz - 1)) < 0.6) start = nz * w + nx;
-      }
-    }
-    if (start < 0) return [];
-    const out = [start];
-    const seen = new Set<number>(out);
-    for (let k = 0; k < out.length && out.length < max; k++) {
-      const ox = out[k] % w,
-        oz = (out[k] / w) | 0;
-      // nur auf gleicher Höhe: über das Wehr hinweg springt der Funke nicht
-      for (const [dx, dz] of DIRS) {
-        const nx = ox + dx,
-          nz = oz + dz;
-        if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue;
-        const ni = nz * w + nx;
-        if (!water[ni] || seen.has(ni) || this.base[ni] !== this.base[out[k]]) continue;
-        seen.add(ni);
-        out.push(ni);
-        if (out.length >= max) break;
-      }
-    }
-    return out;
   }
 
   /**

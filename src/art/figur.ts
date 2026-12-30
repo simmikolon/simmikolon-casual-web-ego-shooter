@@ -1,8 +1,8 @@
-// Was die Männer der Bande im Turm gemeinsam haben (schuetze.ts, schlaeger.ts, soeldner.ts, gardist.ts, brecher.ts): dasselbe Skelett,
+// Was alle gezeichneten Figuren gemeinsam haben (ghul.ts, koloss.ts, marodeur.ts ...): dasselbe Skelett,
 // dieselbe Art, eine Haltung zu beschreiben, Schrittfolgen, der Ablauf eines Sturzes – und der Weg vom Bild in den Atlas.
 //
-// Ein Mann ist eine Gliederpuppe (puppe.ts). `Pose` sagt, wie er steht; `bones` rechnet daraus aus, wo jedes Gelenk
-// sitzt; seine eigene Datei hängt Kleidung und Waffe daran und nennt seine Bewegungen. `Figur` macht daraus Bilder, aber
+// Eine Figur ist eine Gliederpuppe (puppe.ts). `Pose` sagt, wie sie steht; `bones` rechnet daraus aus, wo jedes Gelenk
+// sitzt; ihre eigene Datei hängt Kleidung und Waffe daran und nennt ihre Bewegungen. `Figur` macht daraus Bilder, aber
 // jedes erst, wenn man es braucht. Jedes gibt es zweimal: in voller Größe für die Nähe und halb so groß für die Ferne,
 // wo es sonst flimmern würde. Welches wann zu sehen ist, steht in game/draw/bande.ts.
 import { Pix, ramp, type Col } from '../gfx/pix';
@@ -18,8 +18,6 @@ export const LEATHER = ramp('#0c0908', '#1a1310', '#2b201a', '#423228', '#5e4a3a
 export const STEEL = ramp('#0a0c11', '#161a21', '#242a34', '#363e4a', '#4f5965', '#737e8a', '#a7b1ba');
 export const BRASS: Col[] = ramp('#4a3010', '#8a6020', '#d09a38', '#f6d77a');
 export const BLOOD = ramp('#1a0306', '#35060a', '#570a0e', '#7c0e12', '#a31817', '#cf3426');
-/** Glas eines Leuchtmittels, das aus ist */
-export const GLASS = ramp('#0b1a12', '#14301f', '#3e6a52');
 
 // ---------------------------------------------------------------- Die Haltung
 
@@ -42,10 +40,10 @@ export interface Pose {
   gp: V3;
   gr: V3;
   gm: number;
-  /** ... und die zweite Waffe in der Linken, im selben Raum (nur wer zwei trägt: Build.pair; Speier: die Winkel seiner Flügel; Feuerteufel: was an ihm brennt; Wiedergänger: lr dreht den Schild, lp ist der Schwung, mit dem ihm der eigene Kopf in der Hand hängt; Schinder: lp ist der Ort, an dem der Haken gerade ist, lr = wohin seine Spitze zeigt, wo auf dem Kreis über dem Kopf er ist und wie weit die Kette durchhängt; Glöckner: lr = wie weit die Glocke vor und zurück schwingt, wie sie sich dreht, wie weit der Klöppel ausschlägt; lp ist seine Linke, wenn er blind ist – oder der Ort der Glocke, wenn sie nicht mehr im Joch hängt, und lr, wie sie dort liegt; Klageweib: lp = wohin es ihr Haar und Schleier zieht, lr = wie weit das Haar sich auffächert, wie sehr es sich schlängelt und wie weit der Schleier aus dem Gesicht geweht ist – und in gp und gr, was sonst noch weht) */
+  /** Was sonst noch an ihm hängt, im selben Raum (Speier: die Winkel seiner Flügel; Feuerteufel: was an ihm brennt; Wiedergänger: lr dreht den Schild, lp ist der Schwung, mit dem ihm der eigene Kopf in der Hand hängt; Schinder: lp ist der Ort, an dem der Haken gerade ist, lr = wohin seine Spitze zeigt, wo auf dem Kreis über dem Kopf er ist und wie weit die Kette durchhängt; Glöckner: lr = wie weit die Glocke vor und zurück schwingt, wie sie sich dreht, wie weit der Klöppel ausschlägt; lp ist seine Linke, wenn er blind ist – oder der Ort der Glocke, wenn sie nicht mehr im Joch hängt, und lr, wie sie dort liegt; Klageweib: lp = wohin es ihr Haar und Schleier zieht, lr = wie weit das Haar sich auffächert, wie sehr es sich schlängelt und wie weit der Schleier aus dem Gesicht geweht ist – und in gp und gr, was sonst noch weht) */
   lp: V3;
   lr: V3;
-  /** 1 = beide stecken in den Holstern; Ghul: der Kopf ist ab (er fliegt dort, wo sonst die Waffe ist: gp, gr); Koloss: der Grabstein ist entzwei (obere Hälfte: lp, lr); Wiedergänger: 1 = der Helm ist ab (er liegt bei lp, lr), 2 = der Schild hängt am toten Arm, 4 = der Schlag kommt von links; Schinder: der Haken hängt an der Hand (0), ist unterwegs (1: den zeichnet das Spiel), ist bei lp (2) oder fehlt (3); Speier und Blähling: was ihm fehlt, Irrlicht, Wicht und Feuerteufel: was entzwei ist, Glöckner: was von seinem Turm fehlt, Klageweib: Schleier, Binde und Taschentuch (Summe, siehe dort) */
+  /** Ghul: der Kopf ist ab (er fliegt dort, wo sonst die Waffe ist: gp, gr); Koloss: der Grabstein ist entzwei (obere Hälfte: lp, lr); Wiedergänger: 1 = der Helm ist ab (er liegt bei lp, lr), 2 = der Schild hängt am toten Arm, 4 = der Schlag kommt von links; Schinder: der Haken hängt an der Hand (0), ist unterwegs (1: den zeichnet das Spiel), ist bei lp (2) oder fehlt (3); Speier und Blähling: was ihm fehlt, Irrlicht, Wicht und Feuerteufel: was entzwei ist, Glöckner: was von seinem Turm fehlt, Klageweib: Schleier, Binde und Taschentuch (Summe, siehe dort) */
   stowed: number;
   /** freie Hände (hm: 0 = im Raum der Figur, 1 = am Oberkörper) und wie weit sie an der Waffe sind (1 = greifen zu) */
   hl: V3;
@@ -65,11 +63,11 @@ export interface Pose {
   spray: number;
   /** 1 = tot: was an ihm leuchtet, ist aus */
   off: number;
-  /** Flinte: wie weit der Vorderschaft zurückgezogen ist – bzw. wie weit sie aufgeklappt ist (0..1); Uzis: 1 = die Magazine sind heraus; Rippenmaul: so weit klafft die Brust; Ghul und Koloss: der Kiefer; Speier: so hoch steht ihm die Galle; Feuerteufel: so groß ist sein Feuerball; Blähling: so prall ist er; Häscher und Wicht: so weit ist das Maul offen; Irrlicht: so weit ist der Rachen offen; Wiedergänger: der Kiefer – und wo solo ≥ 3 ist, wie weit er zerfallen oder wieder aufgestanden ist; Schinder ebenso: das Maul, und wo es ihn zerreißt, wie weit; Klageweib: so weit hängt der Kiefer */
+  /** Rippenmaul: so weit klafft die Brust; Ghul und Koloss: der Kiefer; Speier: so hoch steht ihm die Galle; Feuerteufel: so groß ist sein Feuerball; Blähling: so prall ist er; Häscher und Wicht: so weit ist das Maul offen; Irrlicht: so weit ist der Rachen offen; Wiedergänger: der Kiefer – und wo solo ≥ 3 ist, wie weit er zerfallen oder wieder aufgestanden ist; Schinder ebenso: das Maul, und wo es ihn zerreißt, wie weit; Klageweib: so weit hängt der Kiefer */
   slide: number;
   /** 1 = angeschlagen: die Rüstung ist zerschossen, ein Horn, ein Arm, ein Flügel, ein Reifen, der Spund, der Maulkorb oder der Pfahl ab; Wicht: seine zweite Wuchsform (einäugig, welkes Laub); Wiedergänger: zum zweiten Mal aufgestanden, den Kopf in der Hand; Schinder: der Balg ist weg; Glöckner: die Glocke sitzt ihm auf dem Kopf; Klageweib: ohne Schleier und Kinnbinde */
   worn: number;
-  /** Doppelflinte: zwei frische Patronen in der Linken; Koloss: 1 = der Stein steckt in der Erde; Wiedergänger: so sehr zittert sein Gebein; Schinder: 1 = er hat das Beil zwischen den Zähnen; Glöckner: die Krähe schlägt mit den Flügeln, und wenn er fällt: seit so vielen Bildern (ebenso Klageweib) */
+  /** Koloss: 1 = der Stein steckt in der Erde; Wiedergänger: so sehr zittert sein Gebein; Schinder: 1 = er hat das Beil zwischen den Zähnen; Glöckner: die Krähe schlägt mit den Flügeln, und wenn er fällt: seit so vielen Bildern (ebenso Klageweib) */
   shells: number;
   /** 1 = nur sein Hut: der fliegt davon (Ghul: sein linker Arm, Koloss: ein Fassreifen, Speier: ein Flügel, Blähling: der Spund, Häscher: der Maulkorb, Feuerteufel: das brennende Ende vom Pfahl – und 2: sein Feuerball); sonst 2 = in der Mitte durchgerissen, die untere Hälfte steht wie trail. Wiedergänger: 1 = was liegen bleibt, 3 = er zerfällt (oder liegt schon), 4 = er steht wieder auf, 5 = es sprengt ihn, 6 = es sprengt sein Gebein. Schinder: 1 = der Balg, 2 = nur der Haken, 5 = es zerreißt ihn. Glöckner: 1 = nur das Dach, 3 = es sprengt ihn, 4 = die Glocke zerspringt. Klageweib: 1 = nur der Schleier, 2 = ihr Schrei, 3 = es sprengt sie, 4 = sie zerfließt, 5 = es zieht sie in ihren eigenen Mund */
   solo: number;
@@ -146,8 +144,6 @@ export interface Build {
   /** so hoch bleiben Knie, Ellbogen und Hände über dem Boden, wenn er liegt */
   knee: number;
   hand: number;
-  /** in jeder Hand eine Waffe */
-  pair?: boolean;
   /** so viel länger als beim Menschen sind die Arme (sonst 1) */
   arm?: number;
 }
@@ -181,9 +177,6 @@ export interface Bones {
   neck: V3;
   G: M3;
   g: V3;
-  /** die zweite Waffe (sonst dieselbe) */
-  L: M3;
-  l: V3;
   legs: Leg[];
   arms: Arm[];
 }
@@ -205,8 +198,6 @@ export function bones(q: Pose, b: Build): Bones {
     grip = (o: V3): V3 => (q.gm === 2 ? up(o) : at(C, waist, up(o)));
   const G = hold(q.gr),
     g = grip(q.gp);
-  const L = b.pair ? hold(q.lr) : G,
-    l = b.pair ? grip(q.lp) : g;
 
   const legs = ([1, -1] as const).map((s): Leg => {
     const left = s > 0;
@@ -229,7 +220,7 @@ export function bones(q: Pose, b: Build): Bones {
   const arms = ([1, -1] as const).map((s): Arm => {
     const left = s > 0;
     const sh = at(C, waist, [b.shoulder[0] * s, b.shoulder[1], b.shoulder[2]]);
-    const on = !left ? at(G, g, b.right) : b.pair ? at(L, l, b.left) : at(G, g, [b.left[0], b.left[1], b.left[2] - 5.4 * q.slide]);
+    const on = !left ? at(G, g, b.right) : at(G, g, [b.left[0], b.left[1], b.left[2] - 5.4 * q.slide]);
     const h = mix(free(left ? q.hl : q.hd), on, left ? q.al : q.ar);
     if (h[1] < b.hand) h[1] = b.hand;
     const pole = turn(C, norm(left ? q.el : q.er));
@@ -241,7 +232,7 @@ export function bones(q: Pose, b: Build): Bones {
     const hand = d > far ? add(e, mul([h[0] - e[0], h[1] - e[1], h[2] - e[2]], far / d)) : h;
     return { s, left, sh, e, hand, M: armAxes(e, hand, turn(C, [0, 0, 1])) };
   });
-  return { H, hip, C, waist, N, neck, G, g, L, l, legs, arms };
+  return { H, hip, C, waist, N, neck, G, g, legs, arms };
 }
 
 /** Tropfen fliegen vom Einschlag weg, je weiter (k), desto kleiner. */
@@ -527,7 +518,7 @@ export class Figur {
 
   /**
    * Das Bild für diese Bewegung, Richtung und Phase. Beim ersten Mal wird es gezeichnet und kommt in den Atlas (gut eine
-   * halbe Millisekunde): so kostet die Bande beim Start nichts, und wer nie in den Turm geht, bezahlt nicht für sie.
+   * halbe Millisekunde): so kosten die Figuren beim Start nichts, und wer eine nie trifft, bezahlt nicht für sie.
    */
   frame(h: Host, move: MoveName, dir: number, f: number, far: boolean, worn = false): Frame {
     const key = this.key(move, dir, f, far, worn);

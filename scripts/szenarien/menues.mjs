@@ -8,7 +8,7 @@ import { gilt, LADEN, schrei, SCHUB } from './lib/trupp.mjs';
 
 const START = ['frames', 10, 10];
 const BILD = [['frames', 1, 1], ['shot']];
-const watch = ['core', 'perkList.length', 'boons', 'arms.kind', 'arms.out', 'dash.t|dashT', 'discharge.count'];
+const watch = ['core', 'perkList.length', 'boons', 'dash.t|dashT', 'discharge.count'];
 const t = (code, n) => ['taste', code, n];
 const ist = (wenn) => ['eval', gilt(wenn, 'h.texts()')];
 const modus = (m) => ist(`h.mode() === '${m}'`);
@@ -17,7 +17,7 @@ const merkt = (k, v) => ist(`h.stored('${k}') === ${v === null ? 'null' : `'${v}
 const tu = (js) => ['eval', `(g, h) => { ${js} return 0; }`];
 
 // ---- Stellen
-const TITEL = { zurueck: [-105, 80], vor: [105, 80], start: [0, 118], modus: [80, 137], grad: [80, 153], leichter: [38, 153], einstellungen: [0, 169], daneben: [170, 150] };
+const TITEL = { zurueck: [-105, 80], vor: [105, 80], start: [0, 118], grad: [80, 137], leichter: [38, 137], einstellungen: [0, 153], daneben: [170, 150] };
 const PAUSE = { weiter: [0, 72], einstellungen: [0, 93], titel: [0, 111], daneben: [170, 72] };
 const TOD = { nochmal: [0, 166], arena: [80, 185], arenaZurueck: [0, 185], grad: [80, 201], leichter: [0, 201], titel: [0, 217] };
 const SEGEN = (i) => [0, 78 + 37 * i];
@@ -61,29 +61,27 @@ export default [
       // die nächste Arena ist gesperrt: Vorgeschmack, kein Start, nichts gemerkt
       t('ArrowRight'),
       liest('DIE GLUTKRYPTA', 'ÜBERLEBE'),
-      merkt('arena', null),
+      merkt('wahl', null),
       t('Enter'),
       ist("h.mode() === 'title' && h.did('ton.denied') === 1"),
       ['frames', 70, 10],
       ...BILD,
       t('Space'),
       t('KeyA'),
-      merkt('arena', '0'),
+      merkt('wahl', '0'),
       // rückwärts über den Anfang hinaus, und wieder vor
       t('ArrowLeft'),
       liest('DIE NEBELKLAMM'),
       t('KeyD'),
       liest('DER KLOSTERHOF'),
-      // Modus: seine Zeile markiert, dann dieselben Tasten – in den Turm und zurück in die Arenen
-      t('KeyS'), t('KeyD'), liest('TURMSTURM', 'GROSSE HALLE'), merkt('modus', '1'), ...BILD, t('ArrowLeft'), liest('NEONGRUFT', 'DER KLOSTERHOF'), merkt('modus', '0'),
-      // Schwierigkeitsgrad: ebenso; Ziffern gelten immer
+      // Schwierigkeitsgrad: seine Zeile markiert, dann dieselben Tasten; Ziffern gelten immer
       t('KeyS'), t('KeyD'), merkt('diff', '2'), t('ArrowRight'), t('ArrowRight'), merkt('diff', '0'), t('KeyA'), merkt('diff', '3'), t('Enter'), t('Space'), merkt('diff', '1'),
       t('Digit4'), merkt('diff', '3'), t('Numpad1'), merkt('diff', '0'), t('Digit1'), t('Digit2'), t('Digit3'),
       ...BILD,
       // Einstellungen und zurück, dann das Spiel
       t('KeyS'), t('Enter'), modus('settings'), t('Escape'), modus('title'),
       t('KeyO'), modus('settings'), t('KeyO'), modus('title'),
-      t('KeyW', 3), t('Enter'), modus('playing'),
+      t('KeyW', 2), t('Enter'), modus('playing'),
       ist("h.did('fang') === 1 && h.did('helm.reset') === 1"),
       ['frames', 20, 10],
     ],
@@ -92,14 +90,13 @@ export default [
     START,
     auf(TITEL.vor), liest('DIE GLUTKRYPTA'),
     auf(TITEL.start), ist("h.mode() === 'title' && h.did('ton.denied') === 1"), ['frames', 5, 5],
-    auf(TITEL.zurueck), merkt('arena', '0'),
+    auf(TITEL.zurueck), merkt('wahl', '0'),
     auf(TITEL.zurueck), liest('DIE NEBELKLAMM'), auf(TITEL.vor), liest('DER KLOSTERHOF'),
-    auf(TITEL.modus), liest('TURMSTURM'), merkt('modus', '1'), auf(TITEL.modus), liest('NEONGRUFT'), merkt('modus', '0'),
     auf(TITEL.grad), merkt('diff', '2'), auf(TITEL.leichter), auf(TITEL.leichter), merkt('diff', '0'),
     auf(TITEL.daneben), modus('title'),
     auf(TITEL.einstellungen), modus('settings'), auf(ZEILE(SEITEN[0] - 1 + (art === 'tipp' ? 1 : 0)).name), modus('title'),
     ...BILD,
-    ...(art === 'klick' ? [['zeiger', ...TITEL.start], ['zeiger', ...TITEL.modus], ['zeiger', ...TITEL.grad], ['zeiger', ...TITEL.einstellungen], ...BILD, ['zeiger', ...TITEL.daneben], ['zeiger', ...TITEL.start]] : []),
+    ...(art === 'klick' ? [['zeiger', ...TITEL.start], ['zeiger', ...TITEL.grad], ['zeiger', ...TITEL.einstellungen], ...BILD, ['zeiger', ...TITEL.daneben], ['zeiger', ...TITEL.start]] : []),
     auf(TITEL.start), modus('playing'),
     ist(`h.did('fang') === ${art === 'klick' ? 1 : 0}`),
     ['frames', 20, 10],
@@ -110,7 +107,7 @@ export default [
     name: 'titel: alle Arenen offen (?unlock)',
     url: '?unlock',
     watch,
-    steps: [START, ...Array.from({ length: 9 }, (_, i) => [t('KeyD'), ['frames', 30, 15], merkt('arena', String((i + 1) % 9))]).flat(), t('KeyA'), ...BILD, t('Enter'), modus('playing'), ['frames', 20, 10]],
+    steps: [START, ...Array.from({ length: 5 }, (_, i) => [t('KeyD'), ['frames', 30, 15], merkt('wahl', String((i + 1) % 5))]).flat(), t('KeyA'), ...BILD, t('Enter'), modus('playing'), ['frames', 20, 10]],
   },
   {
     // die Maus ist im Titel noch gefangen: ein Klick hat dann keine Stelle und führt die markierte Zeile aus
@@ -118,7 +115,7 @@ export default [
     url: '?',
     watch,
     fang: true,
-    steps: [START, t('KeyS', 2), tu("document.getElementById('game').requestPointerLock();"), ['frames', 2, 1], ['klick', 0, 20], merkt('diff', '2'), t('KeyW', 2), ['maus', 5, 3], ['klick', 0, 20], modus('playing'), ['frames', 5, 5]],
+    steps: [START, t('KeyS'), tu("document.getElementById('game').requestPointerLock();"), ['frames', 2, 1], ['klick', 0, 20], merkt('diff', '2'), t('KeyW'), ['maus', 5, 3], ['klick', 0, 20], modus('playing'), ['frames', 5, 5]],
   },
 
   // ---------------------------------------------------------------- Einstellungen
@@ -182,7 +179,7 @@ export default [
     name: 'einstellungen: gespeicherte Werte',
     url: '?',
     watch,
-    store: { sens: 1.7, padDead: 0.9, touchMove: 1.5, fov: 75, blur: 0.5, auto: 1, res: 1, curve: 1, lines: 0, bloom: 0, fringe: 0, grain: 0, vignette: 0, visier: 1, fps: 1, diff: 3, arena: 1, 'open.krypta': 1, 'abest.krypta@maertyrer': 4711, 'atime.krypta@maertyrer': 95 },
+    store: { sens: 1.7, padDead: 0.9, touchMove: 1.5, fov: 75, blur: 0.5, auto: 1, res: 1, curve: 1, lines: 0, bloom: 0, fringe: 0, grain: 0, vignette: 0, visier: 1, fps: 1, diff: 3, wahl: 1, 'open.krypta': 1, 'abest.krypta@maertyrer': 4711, 'atime.krypta@maertyrer': 95 },
     steps: [START, liest('DIE GLUTKRYPTA', '4711'), t('KeyO'), ['frames', 2, 1], t('KeyD'), t('KeyD'), t('KeyO'), t('Enter'), modus('playing'), ['frames', 60, 15], t('KeyP'), ['frames', 10, 5], t('KeyO'), ['frames', 5, 5], t('Escape'), t('Enter'), ['frames', 10, 5]],
   },
   {
@@ -190,15 +187,17 @@ export default [
     name: 'einstellungen: krumme Werte im Speicher',
     url: '?',
     watch,
-    store: { sens: 99, padDead: 'x', touchMove: 0, arena: 77, diff: -4, res: 4, blur: -1 },
+    store: { sens: 99, padDead: 'x', touchMove: 0, wahl: 77, diff: -4, res: 4, blur: -1 },
     // (der Regler der Maus steht nach dem Laden am Anschlag: dort klickt er nicht mehr)
     steps: [START, liest('DER KLOSTERHOF'), t('KeyO'), ['frames', 2, 1], t('KeyS', 2), t('KeyD', 2), merkt('sens', '3'), t('KeyA'), merkt('sens', '2.9'), t('Escape'), t('Enter'), ['frames', 10, 5]],
   },
   // wer die Zeit geschafft hat, hat die Arena – auch ohne Merker, und eine nach der anderen; ?arena und ?stufe gehen vor
   ...[
-    ['?', { arena: 2, time: 200, 'time.krypta@novize': 181 }, 'DAS BEINHAUS'],
-    ['?', { arena: 2, 'open.krypta': 1 }, 'DER KLOSTERHOF'],
-    ['?arena=labor&stufe=novize', { diff: 3 }, 'DAS TECH-LABOR'],
+    ['?', { wahl: 2, time: 200, 'time.krypta@novize': 181 }, 'DAS BEINHAUS'],
+    // (die Nummern von früher, als es neun Arenen gab)
+    ['?', { arena: 6, 'open.hoelle': 1 }, 'DIE HÖLLE'],
+    ['?', { wahl: 2, 'open.krypta': 1 }, 'DER KLOSTERHOF'],
+    ['?arena=klamm&stufe=novize', { diff: 3 }, 'DIE NEBELKLAMM'],
     ['?arena=2&stufe=4', {}, 'DIE GLUTKRYPTA'],
     ['?arena=mond&stufe=held', {}, 'DER KLOSTERHOF'],
     ['?visier=0&fps', { visier: 1 }, 'DER KLOSTERHOF'],
@@ -213,7 +212,7 @@ export default [
     url: '?',
     watch,
     vorher: "for (const k of ['getItem', 'setItem']) Storage.prototype[k] = () => { window.__spy.mark('verweigert', k); throw new Error('privat'); };",
-    steps: [START, liest('DER KLOSTERHOF'), t('Digit4'), t('KeyC'), t('KeyO'), t('KeyD'), t('KeyS'), t('KeyD'), t('Escape'), t('Enter'), ['frames', 10, 5], stirb(9, 9), ['frames', 75, 25], ist("h.mode() === 'dead' && h.did('verweigert') > 100")],
+    steps: [START, liest('DER KLOSTERHOF'), t('Digit4'), t('KeyC'), t('KeyO'), t('KeyD'), t('KeyS'), t('KeyD'), t('Escape'), t('Enter'), ['frames', 10, 5], stirb(9, 9), ['frames', 75, 25], ist("h.mode() === 'dead' && h.did('verweigert') > 50")],
   },
   {
     name: 'start: Browser ohne WebGL2',
@@ -305,12 +304,12 @@ export default [
     ];
   }),
   {
-    // in jeder Arena schweigen Wetter, Glut, Labor und Nebel, solange man nicht spielt
+    // in jeder Arena schweigen Wetter, Glut und Nebel, solange man nicht spielt
     name: 'pause: in Arenen mit eigenem Klang',
     url: '?unlock',
     watch,
-    store: { arena: 3 },
-    steps: [START, ...Array.from({ length: 6 }, () => [t('Enter'), ['frames', 20, 10], t('KeyP'), ['frames', 3, 1], t('KeyO'), ['frames', 3, 1], t('Escape'), t('KeyQ'), modus('title'), ['frames', 3, 3], t('KeyD')]).flat()],
+    store: { wahl: 3 },
+    steps: [START, ...Array.from({ length: 2 }, () => [t('Enter'), ['frames', 20, 10], t('KeyP'), ['frames', 3, 1], t('KeyO'), ['frames', 3, 1], t('Escape'), t('KeyQ'), modus('title'), ['frames', 3, 3], t('KeyD')]).flat()],
   },
 
   // ---------------------------------------------------------------- Segenswahl
@@ -457,10 +456,10 @@ export default [
       ...BILD,
       // die Meldung steht sechs Sekunden da
       ['frames', 360, 40],
-      tu('g.lives = 0; g.die();'), ['frames', 1, 1], merkt('arena', '1'), ['frames', 75, 25], liest('DIE GLUTKRYPTA'), ...BILD,
+      tu('g.lives = 0; g.die();'), ['frames', 1, 1], merkt('wahl', '1'), ['frames', 75, 25], liest('DIE GLUTKRYPTA'), ...BILD,
       // ... und die nächste, diesmal aus der Pause heraus aufgegeben
       t('Enter'), ['frames', 10, 10], ruhig, tu('g.time = 180; g.cleared = 8;'), ['frames', 2, 1], merkt('open.beinhaus', '1'),
-      t('KeyP'), t('KeyQ'), ist("h.mode() === 'title' && h.stored('arena') === '2' && h.stored('atime.krypta@pilger') === null"), liest('DAS BEINHAUS'),
+      t('KeyP'), t('KeyQ'), ist("h.mode() === 'title' && h.stored('wahl') === '2' && h.stored('atime.krypta@pilger') === null"), liest('DAS BEINHAUS'),
       ['frames', 380, 95],
     ],
   },
@@ -468,7 +467,7 @@ export default [
     name: 'freischalten: die letzte Arena, und was schon offen ist',
     url: '?unlock',
     watch,
-    store: { arena: 8 },
+    store: { wahl: 4 },
     steps: [START, t('Enter'), ['frames', 5, 5], ruhig, tu('g.time = 181; g.cleared = 8;'), ['frames', 3, 1], ist("h.did('ton.unlock') === 0"), t('KeyP'), t('KeyQ'), t('KeyD'), t('Enter'), ruhig, tu('g.time = 181; g.cleared = 8;'), ['frames', 3, 1], ist("h.did('ton.unlock') === 0")],
   },
   {
@@ -511,28 +510,27 @@ export default [
   {
     // die Ersthinweise zählen im Speicher mit – jede Zahl für sich
     name: 'hinweise: gemerkt, sobald sie gezeigt wurden',
-    url: '?waffen=alt',
+    url: '?',
     watch,
-    store: { brut: 5, lehren: 3, kerne: 2, waffen: 1, grauen: 4 },
+    store: { 'brut-2': 5, 'lehren-2': 3, 'kerne-2': 2, grauen: 4 },
     steps: [
       START,
       t('Enter'),
       ['frames', 10, 10],
       tu("g.brood.spawn('grunt', g.x + 4, g.z); g.giveCore('saw');"), ['frames', 80, 20],
-      tu("g.arms.take('rocket');"), ['frames', 30, 10],
       tu("const e = g.brood.spawn('alb', g.x + 3, g.z); e.state = 1; e.veil = 0; e.fuse = 30;"), ['frames', 80, 20],
-      // alle fünf in einem Bild, damit auch ihre Folge zählt
-      tu("for (const k of ['leaper', 'toad', 'ringer', 'basilisk']) g.meet(k); for (const k of ['bann', 'satz', 'pulver', 'tuer', 'faehrte', 'blick', 'feuer']) g.learn(k); g.giveCore('burn'); g.arms.take('plasma');"),
+      // alle vier in einem Bild, damit auch ihre Folge zählt
+      tu("for (const k of ['leaper', 'toad', 'ringer', 'basilisk']) g.meet(k); for (const k of ['bann', 'satz', 'pulver', 'tuer', 'faehrte', 'blick', 'feuer']) g.learn(k); g.giveCore('burn');"),
       ['frames', 3, 1],
-      ist("['brut', 'lehren', 'kerne', 'waffen', 'grauen'].every((k, i) => Number(h.stored(k)) > [5, 3, 2, 1, 4][i])"),
-      ...['brut', 'lehren', 'kerne', 'waffen', 'grauen'].map((k) => ['eval', `(g, h) => h.stored('${k}')`]),
+      ist("['brut-2', 'lehren-2', 'kerne-2', 'grauen'].every((k, i) => Number(h.stored(k)) > [5, 3, 2, 4][i])"),
+      ...['brut-2', 'lehren-2', 'kerne-2', 'grauen'].map((k) => ['eval', `(g, h) => h.stored('${k}')`]),
     ],
   },
 
   // ---------------------------------------------------------------- Steuerung
   {
     name: 'steuerung: Tasten',
-    url: '?waffen=alt',
+    url: '?',
     watch,
     steps: [
       START,
@@ -543,17 +541,16 @@ export default [
       // schräg laufen und dabei drehen und schießen; entgegengesetzte Tasten heben sich auf
       ['halte', 'KeyW'], ['halte', 'KeyD'], ['halte', 'KeyE'], ['halte', 'KeyJ'], ['frames', 20, 5], ['halte', 'KeyS'], ['frames', 10, 5],
       ['lasse', 'KeyW'], ['lasse', 'KeyD'], ['lasse', 'KeyE'], ['lasse', 'KeyJ'], ['lasse', 'KeyS'],
-      // Sprung, Entladung, Waffenwechsel: je auf allen Tasten
+      // Sprung, Entladung, Nachladen: je auf allen Tasten
       ...['ShiftLeft', 'ShiftRight', 'KeyL'].flatMap((k) => [tu(LADEN), t(k), ist(`${SCHUB} > 0`), ['frames', 15, 5]]),
-      ...['Space', 'KeyK'].flatMap((k, i) => [tu('g.addHeat(1);'), tu('g.discharge.cool = 0;'), ['frames', 2, 1], t(k), ist(`g.discharge.count === ${i + 1}`), ['frames', 10, 5]]),
+      ...['Space', 'KeyK'].flatMap((k, i) => [tu('g.cleared = 4; g.addHeat(1);'), tu('g.discharge.cool = 0;'), ['frames', 2, 1], t(k), ist(`g.discharge.count === ${i + 1}`), ['frames', 10, 5]]),
       tu('g.overdrive = 0.5;'), ['frames', 40, 10],
-      tu("g.arms.take('shotgun');"), ['frames', 40, 20],
-      ...['Tab', 'KeyR', 'KeyX'].flatMap((k) => [['eval', '(g) => { window.war = g.arms.out; return window.war; }'], t(k), ist('g.arms.out !== window.war'), ['frames', 40, 20]]),
+      tu('g.rules.relic.pieces[0].ammo = 1;'), t('KeyR'), ist('g.rules.relic.loading'), ['frames', 40, 20],
     ],
   },
   {
     name: 'steuerung: Maus',
-    url: '?waffen=alt',
+    url: '?',
     watch,
     fang: true,
     store: { sens: 1.4 },
@@ -568,9 +565,7 @@ export default [
       ['eval', "() => { document.getElementById('game').dispatchEvent(new MouseEvent('mousedown', { button: 0, bubbles: true })); return 0; }"], ['frames', 12, 4],
       ['eval', "() => { document.getElementById('game').dispatchEvent(new MouseEvent('mouseup', { button: 0, bubbles: true })); return 0; }"], ['frames', 5, 5],
       tu(LADEN), ['klick', 0, 120, 'middle'], ist(`${SCHUB} > 0`), ['frames', 15, 5],
-      tu('g.addHeat(1); g.discharge.cool = 0;'), ['frames', 2, 1], ['klick', 0, 120, 'right'], ist('g.discharge.count === 1'), ['frames', 10, 5],
-      tu("g.arms.take('plasma'); window.war = g.arms.out;"), ['frames', 40, 20],
-      ['eval', "() => { document.getElementById('game').dispatchEvent(new WheelEvent('wheel', { deltaY: 100, cancelable: true })); return 0; }"], ['frames', 40, 20],
+      tu('g.cleared = 4; g.addHeat(1); g.discharge.cool = 0;'), ['frames', 2, 1], ['klick', 0, 120, 'right'], ist('g.discharge.count === 1'), ['frames', 10, 5],
       // die Maus kommt frei: Pause; ein Klick ins Spiel fängt sie wieder
       tu('document.exitPointerLock();'), ['frames', 2, 1], modus('paused'), ['klick', ...PAUSE.weiter], ['frames', 3, 1], modus('playing'), ist('document.pointerLockElement !== null'),
     ],
@@ -584,7 +579,7 @@ export default [
   },
   {
     name: 'steuerung: Finger (Stick, Zielfläche, Knöpfe)',
-    url: '?waffen=alt',
+    url: '?',
     watch,
     touch: true,
     store: { touchLook: 1.6, touchMove: 0.7 },
@@ -600,9 +595,7 @@ export default [
       ['finger', 2, 0.7, 0.6], ['frames', 4, 2], ['finger', 2, 0.78, 0.6], ['finger', 2, 0.66, 0.62], ['frames', 8, 4], ...BILD,
       ['finger', 1], ['frames', 5, 5], ['finger', 2], ['frames', 5, 5],
       tu(LADEN), ['knopf', '#pad .dash'], ist(`${SCHUB} > 0`), ['frames', 15, 5],
-      tu('g.addHeat(1); g.discharge.cool = 0;'), ['frames', 2, 1], ...BILD, ['knopf', '#pad .alt'], ist('g.discharge.count === 1'), ['frames', 10, 5],
-      // die Munitionsanzeige wechselt die Waffe, sobald es eine zweite gibt; sonst ist dort der Stick
-      tu("g.arms.take('launcher'); window.war = g.arms.out;"), ['frames', 40, 20], ['finger', 3, 0.4, 0.9], ['finger', 3], ist('g.arms.out !== window.war'), ['frames', 30, 15],
+      tu('g.cleared = 4; g.addHeat(1); g.discharge.cool = 0;'), ['frames', 2, 1], ...BILD, ['knopf', '#pad .alt'], ist('g.discharge.count === 1'), ['frames', 10, 5],
       tu('g.hurt(5, g.x + 1, g.z);'), ['frames', 3, 1],
       ['knopf', '#pad .small.play'], modus('paused'), ['frames', 3, 3],
       // eine Tastatur übernimmt: die Ebene verschwindet; eine Berührung holt sie zurück
@@ -612,15 +605,15 @@ export default [
   {
     // Gamepad: ein gestelltes, wie der Browser es meldet
     name: 'steuerung: Gamepad',
-    url: '?waffen=alt',
+    url: '?',
     watch,
     store: { padLook: 1.5, padDead: 0.1 },
     steps: [
       tu("window.pad = { connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), vibrationActuator: { playEffect: (t, p) => (window.__spy.mark('rumms', t, p), Promise.resolve()) } }; navigator.getGamepads = () => [window.pad]; window.druck = (...b) => window.pad.buttons.forEach((x, i) => (x.pressed = b.includes(i)));"),
       START,
-      // Steuerkreuz durch den Titel (zwei Zeilen hinab zur Stufe, über die Zeile MODUS hinweg), Y öffnet die Einstellungen
+      // Steuerkreuz durch den Titel (eine Zeile hinab zur Stufe), Y öffnet die Einstellungen
       // (gleich mit den Reglern des Controllers), B schließt sie
-      ...[[13], [], [13], [], [15], [], [12], [], [12], [], [15], [], [14], [], [3], []].map((b) => [tu(`druck(${b});`), ['frames', 1, 1]]).flat(),
+      ...[[13], [], [15], [], [12], [], [15], [], [14], [], [3], []].map((b) => [tu(`druck(${b});`), ['frames', 1, 1]]).flat(),
       modus('settings'), ...BILD,
       ...[[13], [], [13], [], [15], [], [1], []].map((b) => [tu(`druck(${b});`), ['frames', 1, 1]]).flat(),
       modus('title'), ...BILD,
@@ -628,9 +621,8 @@ export default [
       tu('pad.axes = [0.6, -0.8, 0.5, 0];'), ['frames', 10, 5], tu('pad.axes = [0.05, 0.05, -1, 0]; druck(7);'), ['frames', 10, 5], tu('pad.axes = [0, 0, 0, 0]; druck();'), ['frames', 3, 3],
       // Rumpeln: Treffer und Entladung
       tu(schrei(0.3)), ['frames', 6, 1], ist("h.did('rumms') === 1"),
-      tu('g.addHeat(1); g.discharge.cool = 0;'), ['frames', 2, 1], tu('druck(1);'), ['frames', 1, 1], tu('druck();'), ist("g.discharge.count === 1 && h.did('rumms') === 2"), ['frames', 10, 5],
+      tu('g.cleared = 4; g.addHeat(1); g.discharge.cool = 0;'), ['frames', 2, 1], tu('druck(1);'), ['frames', 1, 1], tu('druck();'), ist("g.discharge.count === 1 && h.did('rumms') === 2"), ['frames', 10, 5],
       tu(`${LADEN} druck(4);`), ['frames', 1, 1], tu('druck();'), ['frames', 15, 5],
-      tu("g.arms.take('shotgun');"), ['frames', 40, 20], tu('druck(10);'), ['frames', 1, 1], tu('druck();'), ['frames', 20, 10],
       tu('druck(9);'), ['frames', 1, 1], modus('paused'), ...BILD, tu('druck();'), ['frames', 1, 1], tu('druck(9);'), ['frames', 1, 1], modus('playing'), tu('druck();'), ['frames', 3, 3],
       // nach dem Tod führt B ins Hauptmenü
       stirb(8, 8), ['frames', 75, 25], ...BILD, tu('druck(1);'), ['frames', 1, 1], modus('title'), tu('druck();'), ['frames', 3, 3],

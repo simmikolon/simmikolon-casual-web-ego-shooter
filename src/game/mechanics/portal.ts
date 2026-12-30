@@ -3,7 +3,7 @@
 // Wurmloch voller Sterne auf, und zuletzt schiebt sich vorn wie hinten eine Stufe aus dem Boden: über sie geht man hinauf
 // und hindurch, dann hat man die Arena hinter sich. Es drängt nicht – solange er will, darf der Spieler noch bleiben.
 //
-// ArenaRules (rules/arena.ts) öffnet es, führt es jedes Bild nach und fragt, ob er hindurch ist (through). Die Ansichten
+// Rules (rules/rules.ts) öffnet es, führt es jedes Bild nach und fragt, ob er hindurch ist (through). Die Ansichten
 // des Bogens stehen in art/portal.ts, das Wurmloch malt der Renderer (Renderer.gate, GATE_FS).
 import type { Deck } from '../arena';
 import type { Game } from '../game';

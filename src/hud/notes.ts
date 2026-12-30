@@ -4,10 +4,12 @@ import { LETTER_H } from '../art/lettering';
 import { clamp } from '../core/util';
 import { CARD_OUT, BONUS_TIME, TICK_OUT, TITLE_OUT } from '../game/notes';
 import type { RGB, SpriteBatch } from '../gfx/renderer';
-import type { Frame } from './face';
+import type { Frame } from './frame';
 import { DIM, INK, inked, PANEL, WHITE, wrap, YELLOW } from './kit';
-import { drawWord, inkOf, landed, wordWidth } from './lettering';
+import { drawWord, type Ink, inkOf, landed, wordWidth } from './lettering';
 
+/** Der große Titel in den Farben des Schriftzugs HELLSPAM */
+const NEON: Ink = { face: [0.5625, 1, 1], edge: [0.85, 0.12, 0.75], gloss: WHITE, blood: false };
 /** Oberkante der Bühne: unter der Kopfzeile, über dem Fadenkreuz */
 const STAGE_Y = 47;
 /** Der Ticker beginnt unter dem Radar – in schmalen Bildern (und im Visier) tiefer: dort reicht die Bühne bis zu ihm herüber */
@@ -46,15 +48,14 @@ function unfold(hud: SpriteBatch, text: string, cx: number, y: number, col: RGB,
 }
 
 /** Die Bühne: der Titel, darüber und darunter je eine Zeile */
-export function drawStage({ r, g, ui, W, cx }: Frame): void {
+export function drawStage({ r, g, W, cx }: Frame): void {
   const T = g.notes.title;
   if (!T) return;
   const { hud } = r;
   const left = T.end - T.t;
   const y = STAGE_Y + (T.over ? 9 : 0) + (g.boss ? 6 : 0);
   const w = wordWidth(T.text);
-  const [a, b] = ui.face.titleCol;
-  const ink = T.look === 'neon' ? { face: [a[0] * a[0], a[1], a[2]] as RGB, edge: b, gloss: WHITE, blood: false } : inkOf(T.col, T.look === 'blood');
+  const ink = T.look === 'neon' ? NEON : inkOf(T.col, T.look === 'blood');
   if (w !== null && w <= W - 12) drawWord(hud, T.text, cx, y, ink, T.t, left, TITLE_OUT, T.sub ? 6 : 17);
   else if (left > 0.4 || Math.floor(left * 18) & 1) {
     // (passt das Wort nicht ins Bild, steht es in der gewöhnlichen Schrift)

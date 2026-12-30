@@ -1,4 +1,4 @@
-// Das Relikt: die eine Waffe, die der Spieler in den Arenen trägt (gezeichnet in art/waffen/relikt.ts, im Bild in hud/relic.ts). Drei
+// Das Relikt: die eine Waffe, die der Spieler trägt (gezeichnet in art/waffen/relikt.ts, im Bild in hud/relic.ts). Drei
 // Dinge formen sie, und jedes hat seine eigene Quelle:
 //
 //   Rausch   Kills heizen sie auf, und je heißer, desto größer: vier Stufen, mit jeder eine Mündung mehr, und aus jeder fliegt etwas (SIDE).
@@ -12,8 +12,8 @@
 // Begrenzt ist sie durch ihr Magazin und den Vorrat: Ampullen fallen von dem, was sie erlegt, und nach jeder Welle bringt der Altar
 // welche. Ist alles leer, sammelt sie sich selbst ein halbes Magazin – das dauert, aber man steht nie mit leeren Händen da.
 //
-// Wie stark sie ist, richtet sich nach den Wellen, und die sind für das alte Arsenal gemacht (?waffen=alt): kalt 3,6 Schaden in
-// der Sekunde, im vollen Rausch um die 17. Sie fängt darunter an (2,4) und kommt am Ende ebenso weit. Ein Ghul (3 Leben) fällt ohne Kern
+// Wie stark sie ist, richtet sich nach den Wellen, und die rechnen mit 3,6 Schaden in der Sekunde, wenn sie
+// kalt ist, im vollen Rausch mit 17. Sie fängt darunter an (2,4) und kommt am Ende ebenso weit. Ein Ghul (3 Leben) fällt ohne Kern
 // nie auf einen Schuss, sonst merkte man von Kern und Stufe nichts.
 //
 // Von außen: die Regeln rufen update, falls und present, Game open und take, die Wahl am Altar choose.
@@ -22,7 +22,7 @@ import { angDiff, clamp, rand } from '../../core/util';
 import type { RGB } from '../../gfx/renderer';
 import * as klang from '../../klang/relikt';
 import { ALTAR_Y, BURN_TIME, EYE, FLAME } from '../common';
-import { type CoreKind, CORES } from '../data/arms';
+import { CORE_KINDS, type CoreKind, CORES, STAGES } from '../data/arms';
 import type { PerkId } from '../data/perks';
 import { LORD_EVERY } from '../data/waves';
 import type { Enemy, V3 } from '../entities';
@@ -35,13 +35,10 @@ import { Pyres } from './pyres';
 import { Rams } from './rams';
 import { Serpents } from './serpents';
 
-/** Diese Kerne passen hinein */
-export type RelicCore = Extract<CoreKind, 'arc' | 'blast' | 'plasma' | 'saw' | 'burn' | 'lead'>;
-export const RELIC_CORES: readonly RelicCore[] = ['arc', 'blast', 'plasma', 'saw', 'burn', 'lead'];
 /** Ohne Kern leuchtet sie wie der Mond */
 export const MOON: RGB = [0.56, 0.68, 1];
 /** Welcher Segen einen Kern vollendet, und wie sie dann heißt */
-export const MASTER: Record<RelicCore, { perk: PerkId; name: string }> = {
+export const MASTER: Record<CoreKind, { perk: PerkId; name: string }> = {
   arc: { perk: 'calm', name: 'DAUERSTRAHL' },
   blast: { perk: 'heavy', name: 'MÖRSER' },
   plasma: { perk: 'twin', name: 'DOPPELPLASMA' },
@@ -50,17 +47,8 @@ export const MASTER: Record<RelicCore, { perk: PerkId; name: string }> = {
   // (Kugeln, die durch die ganze Reihe gehen; auch sie mögen schweres Kaliber)
   lead: { perk: 'heavy', name: 'SENSE' },
 };
-/** Was sie mit ihm tut, in einer Zeile */
-export const TIP: Record<RelicCore, string> = {
-  arc: 'SPRINGT VON GEGNER ZU GEGNER',
-  blast: 'SCHWER: JEDER SCHUSS EXPLODIERT',
-  plasma: 'DAUERFEUER, DAS SCHILDE BRICHT',
-  saw: 'DURCHSCHLÄGT ALLES, PRALLT AB',
-  burn: 'FÜR NAH: SETZT ALLES IN BRAND',
-  lead: 'MG: SCHNELL, GENAU, WEIT',
-};
 /** Welches Tier in ihm erwacht (Stufe IV), und was es kann */
-export const BEAST: Record<RelicCore, { wakes: string; can: string }> = {
+export const BEAST: Record<CoreKind, { wakes: string; can: string }> = {
   arc: { wakes: 'WECKT DEN HIRSCH, DER DARIN RUHT', can: 'BLITZE BLEIBEN AM GEGNER HÄNGEN' },
   blast: { wakes: 'WECKT DEN WIDDER, DER DARIN RUHT', can: 'DER WIDDER RENNT DURCH DIE MEUTE' },
   plasma: { wakes: 'WECKT DIE KOBRA, DIE DARIN RUHT', can: 'SCHLANGEN JAGEN VON SELBST' },
@@ -72,10 +60,7 @@ export const BEAST: Record<RelicCore, { wakes: string; can: string }> = {
 export const ROMAN = ['', 'I', 'II', 'III', 'IV'] as const;
 /** So viele Wellen müssen geschafft sein, bis sie so weit wachsen darf (I bis IV): die letzte Stufe gibt es für den ersten Fürsten */
 export const OPEN = [0, 0, 2, LORD_EVERY] as const;
-/** So lange (s) hält sich eine Stufe noch, wenn es für sie schon zu kalt ist */
-export const CLINGS = 5;
-
-type Kern = RelicCore | 'leer';
+type Kern = CoreKind | 'leer';
 interface Cast {
   /** Pause zwischen zwei Schüssen (s), wenn sie kalt ist, und Schaden – und dasselbe, wenn der Kern vollendet ist */
   pace: number;
@@ -206,7 +191,7 @@ export class Relic {
   /** Vorrat, in Magazinen */
   rest = RESERVE;
   /** Was am Altar zur Wahl steht, solange das Spiel dafür anhält */
-  offer: RelicCore[] | null = null;
+  offer: CoreKind[] | null = null;
   /** Zeit seit dem letzten Fund (s) und wie viel es war */
   got = { t: 9, n: 0 };
   /** für die Auswertung: verschossen, gefunden, so oft alles leer, wann sie zum ersten Mal so groß war, welche Kerne gewählt wurden */
@@ -236,13 +221,13 @@ export class Relic {
   // ---------------------------------------------------------------- Was sie gerade ist
 
   get kern(): Kern {
-    return (this.g.core as RelicCore | null) ?? 'leer';
+    return this.g.core ?? 'leer';
   }
 
   /** Ihre Stufe: die des Rauschs */
   get stufe(): Stufe {
-    const { rules, level } = this.g;
-    return Math.min(this.held ?? rules.stages.findIndex((s) => s.level === level) + 1, this.top) as Stufe;
+    const { level } = this.g;
+    return Math.min(this.held ?? STAGES.findIndex((s) => s.level === level) + 1, this.top) as Stufe;
   }
 
   /** So weit kann sie mit diesem Kern wachsen */
@@ -264,12 +249,12 @@ export class Relic {
 
   /** Könnte sie mit diesem Kern erwachen, und jetzt noch nicht? */
   wakes(kind: CoreKind): boolean {
-    return this.free > this.top && hoechste(kind as RelicCore) > this.top;
+    return this.free > this.top && hoechste(kind) > this.top;
   }
 
   get master(): boolean {
     const { core, perks } = this.g;
-    return core !== null && perks[MASTER[core as RelicCore].perk] > 0;
+    return core !== null && perks[MASTER[core].perk] > 0;
   }
 
   /** Eine in jeder Hand? Der Plasma-Kern fügt beide zu einer zusammen. */
@@ -287,10 +272,7 @@ export class Relic {
    * bleibt: Den gibt es ohnehin nur einmal, und er legt ja eine zweite dazu).
    */
   useful(id: PerkId): boolean {
-    // (Kerne halten ohnehin ewig)
-    if (id === 'core') return false;
-    if (id === 'heavy') return !this.full;
-    return true;
+    return id !== 'heavy' || !this.full;
   }
 
   get color(): RGB {
@@ -305,11 +287,11 @@ export class Relic {
 
   /** 0..1: so heiß ist sie auf dem Weg von dieser Stufe zur nächsten (1: Höher geht es gerade nicht) */
   get growth(): number {
-    const { heat, rules } = this.g;
-    const { stages, hottest } = rules;
+    const { heat } = this.g;
+    const { hottest } = this.g.rules;
     const n = this.stufe;
-    const from = stages[n - 1].at,
-      to = n < this.limit ? stages[n].at : hottest;
+    const from = STAGES[n - 1].at,
+      to = n < this.limit ? STAGES[n].at : hottest;
     return clamp((heat - from) / (to - from), 0, 1);
   }
 
@@ -502,12 +484,12 @@ export class Relic {
     g.flashes.push({ x: g.x + Math.cos(g.yaw) * 0.7, y: g.eyeY + EYE - 0.2, z: g.z + Math.sin(g.yaw) * 0.7, radius: this.how === 'swap' ? 7 : 11, col, t: -this.turn / 2, life: 0.4, ball: 0 });
     // was eben noch keine Meisterform war, ist jetzt eine
     const { core } = g;
-    if (core && this.master && !(now[0].meister && now[0].kern === this.kern)) g.notes.stage(MASTER[core as RelicCore].name, 2.4, { look: 'glow', col, sub: this.how === 'merge' ? 'PLASMA VERSCHMILZT DEINE ZWEI ZU EINER' : 'DEIN RELIKT IST VOLLENDET', subCol: col, slight: true });
+    if (core && this.master && !(now[0].meister && now[0].kern === this.kern)) g.notes.stage(MASTER[core].name, 2.4, { look: 'glow', col, sub: this.how === 'merge' ? 'PLASMA VERSCHMILZT DEINE ZWEI ZU EINER' : 'DEIN RELIKT IST VOLLENDET', subCol: col, slight: true });
     g.sfx.play(klang.turn, this.stufe, this.master);
     // (ein anderer Kern, ein anderes Tier: Auch das meldet sich)
     if (core && !grown && this.stufe > 3 && now[0].kern !== this.kern) {
       g.sfx.play(klang.wake, this.kern);
-      g.notes.tick(BEAST[core as RelicCore].can, col, 3.2);
+      g.notes.tick(BEAST[core].can, col, 3.2);
     }
   }
 
@@ -528,7 +510,7 @@ export class Relic {
       burn: ['ZWEI DÜSEN, BREITERE FLAMME', 'DREI DÜSEN, EINE WAND AUS FEUER'],
       lead: ['ZWEI LÄUFE, DOPPELTER HAGEL', 'DREI LÄUFE, DIE SICH DREHEN'],
     };
-    g.notes.stage('STUFE ' + ROMAN[this.stufe], 2.8, { look: 'glow', col, over: awake ? 'DEIN RELIKT ERWACHT' : 'DEIN RELIKT WÄCHST', sub: awake ? BEAST[this.kern as RelicCore].can : what[this.kern][this.stufe - 2], subCol: col, slight: true });
+    g.notes.stage('STUFE ' + ROMAN[this.stufe], 2.8, { look: 'glow', col, over: awake ? 'DEIN RELIKT ERWACHT' : 'DEIN RELIKT WÄCHST', sub: awake ? BEAST[this.kern as CoreKind].can : what[this.kern][this.stufe - 2], subCol: col, slight: true });
     g.discharge.shock(awake ? 7 : 5.5, 0, 8, col, 40);
     if (awake) g.sfx.play(klang.wake, this.kern);
     g.iframes = Math.max(g.iframes, TURN_GROW);
@@ -539,7 +521,7 @@ export class Relic {
   private unlock(): void {
     const { g, free } = this;
     if (this.told) {
-      const { col } = g.rules.stages[free - 1];
+      const { col } = STAGES[free - 1];
       g.notes.stage('STUFE ' + ROMAN[free] + ' IST FREI', 3, { look: 'glow', col, sub: free > 3 && !g.core ? 'MIT EINEM KERN ERWACHT DEIN RELIKT' : 'JE HEISSER DEIN RELIKT, DESTO GRÖSSER WIRD ES', subCol: col, slight: true });
       g.sfx.play(klang.turn, free, false);
     }
@@ -595,14 +577,14 @@ export class Relic {
     const { g } = this;
     const al = g.altar;
     g.pickups = g.pickups.filter((p) => !(p.orbit && p.kind === 'core'));
-    const pool: RelicCore[] = RELIC_CORES.filter((k) => k !== g.core);
+    const pool: CoreKind[] = CORE_KINDS.filter((k) => k !== g.core);
     for (let i = pool.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [pool[i], pool[j]] = [pool[j], pool[i]];
     }
     // (den ersten darf man sich nicht entgehen lassen: Beim ersten Mal liegt Blei immer dabei, links oder rechts)
     if (!g.core && !this.log.picks.length) pool.splice(Math.random() < 0.5 ? 0 : 1, 0, ...pool.splice(pool.indexOf('lead'), 1));
-    const two = g.onlyCore ? [g.onlyCore as RelicCore] : pool.slice(0, 2);
+    const two = g.onlyCore ? [g.onlyCore] : pool.slice(0, 2);
     const ay = g.arena.baseAt(al.x, al.z);
     // (dem Segen gegenüber, auf zwei Seiten)
     two.forEach((core, i) => g.pickups.push({ x: al.x, y: ay + ALTAR_Y, z: al.z, kind: 'core', core, t: 0.7 + i * 2.8, ttl: 1e9, orbit: true, homing: false }));
@@ -618,7 +600,7 @@ export class Relic {
     const { g } = this;
     if (this.offer || g.choice || g.pact.offer) return;
     const there = g.pickups.filter((p) => p.orbit && p.kind === 'core');
-    this.offer = there.map((p) => p.core as RelicCore);
+    this.offer = there.map((p) => p.core!);
     for (const p of there) p.ttl = 0;
   }
 
@@ -642,7 +624,7 @@ export class Relic {
   completes(id: PerkId): string | null {
     const { core, perks } = this.g;
     if (!core) return null;
-    const m = MASTER[core as RelicCore];
+    const m = MASTER[core];
     return m.perk === id && !perks[id] ? m.name : null;
   }
 
@@ -714,7 +696,7 @@ export class Relic {
       fan[i].forEach((da, k) => {
         const lat = (k - (fan[i].length - 1) / 2) * 0.09;
         const mz: V3 = [muzzle[0] + lat, muzzle[1], muzzle[2]];
-        if (kern === 'plasma') g.missiles.bolt(a + da, mz, dmg, col);
+        if (kern === 'plasma') g.bolts.fire(a + da, mz, dmg, col);
         else if (kern === 'saw') g.blades.throw(a + da, mz[0], { dmg, cuts: 4 + m, bounces: m + (master ? 2 : 0), heal: master ? 2 : 0, home: n > 3 ? 1 : 0 });
         else {
           const r = 1.6 + 0.08 * m + (master ? 0.4 : 0);
@@ -733,10 +715,9 @@ export class Relic {
     }
 
     g.gun.muzzle = 1;
-    g.gun.muzzleLat = muzzle[0];
     g.shake = Math.min(1.5, g.shake + (stream ? 0.03 : kern === 'lead' ? 0.045 : 0.1 + 0.1 * c.kick));
     g.feel.fire(stream ? 0.12 : kern === 'lead' ? 0.22 : c.kick, w.side);
-    g.flare.fire('relikt', muzzle[0], kern === 'lead' ? POWDER : col);
+    g.flare.fire(muzzle[0], kern === 'lead' ? POWDER : col);
     g.sfx.play(klang.shot, kern, n, stream, first, w.side);
   }
 
@@ -827,7 +808,6 @@ export class Relic {
       const push = stream ? 0.12 : 0.7;
       g.damage(e, dmg * (1 - 0.35 * (d / reach)), (ex / (d || 1)) * push, (ez / (d || 1)) * push, e.x, cy, e.z, true);
     }
-    for (const tk of g.lab.tanks) if (g.lab.tankOnRay(tk, dx, dz, reach) >= 0) g.lab.hitTank(tk, dmg);
     if (g.shots.list.length) g.gun.quell(g.x + dx * reach * 0.6, g.z + dz * reach * 0.6, reach * 0.4);
     const fx = Math.cos(g.yaw),
       fz = Math.sin(g.yaw);

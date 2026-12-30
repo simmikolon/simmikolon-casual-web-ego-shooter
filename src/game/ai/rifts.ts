@@ -194,14 +194,11 @@ export class Rifts {
   }
 
   /**
-   * Eine Stelle, an der Nachschub antritt: bei einer der Pforten, reihum (im abgeriegelten Labor: mitten im
-   * Sektor des Spielers). Liegt gerade keine Pforte recht, gibt es mit `force` sofort eine neue –
+   * Eine Stelle, an der Nachschub antritt: bei einer der Pforten, reihum. Liegt gerade keine Pforte recht, gibt es mit `force` sofort eine neue –
    * sonst null: der Nachschub wartet.
    */
   entry(force: boolean): { x: number; z: number } | null {
     const g = this.g;
-    const sec = g.lab.sectorSpawn();
-    if (sec) return sec;
     const A = g.arena;
     if (!this.list.length) this.update(0);
     // reihum: aus der, die am längsten geruht hat

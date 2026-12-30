@@ -20,7 +20,7 @@
 //
 // Das Szenario ist ein Modul mit `export default` (ein Szenario oder eine Liste):
 //
-//   { name: 'flut', url: '?arena=stufenstadt&bot&perk=phoenix', watch: ['flood.level|flood'],
+//   { name: 'glut', url: '?arena=krypta&bot&perk=phoenix', watch: ['surge.level|surge'],
 //     store: { auto: 1 },     // gespeicherte Einstellungen, mit denen das Spiel startet (nach Bedarf)
 //     touch: true,            // ein Handy: Touchscreen, grober Zeiger (nach Bedarf)
 //     fang: true,             // das Spiel darf die Maus einfangen (Vorgabe: der Browser lehnt ab wie ohne echte Geste)
@@ -28,7 +28,7 @@
 //     bereit: 'document…',    // worauf zu warten ist, wenn gar kein Spiel entsteht (?debug=art); dann nur 'shot' und 'eval'
 //     fehler: true,           // Fehler in der Konsole gehören zu diesem Fall: sie werden verglichen statt gemeldet
 //     steps: [
-//       ['eval', (g, h) => { h.call('flood.start|startFlood'); }],  // im Browser, g = window.game
+//       ['eval', (g, h) => { h.call('surge.start|startSurge'); }],  // im Browser, g = window.game
 //       ['update', 600, 20],  // 600 Schritte g.update(1/60) ohne Eingabe, alle 20 eine Messung
 //       ['frames', 90, 30],   // 90 Bilder der echten Schleife (mit &bot steuert der Bot), alle 30 eine Messung
 //       ['shot'],             // Bildschirmfoto (Hash)

@@ -85,7 +85,7 @@ function pack(sets: Record<string, Pix>[], gaps: Record<string, Pix>, size: numb
 }
 
 /**
- * Der freie Rest des Atlas: Platz für Bilder, die erst im Spiel gezeichnet werden (die Bande im Turm). Regale nach
+ * Der freie Rest des Atlas: Platz für Bilder, die erst im Spiel gezeichnet werden (die Figuren). Regale nach
  * Höhe: ein Bild kommt in das niedrigste, in das es passt; ein neues gibt es, wenn es sonst zu viel verschenken würde.
  */
 export class Annex {

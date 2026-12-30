@@ -11,6 +11,8 @@ const url = '?arena=gruft';
 const schau = '?arena=gruft&zoo=leer&nohud';
 const IDLE = '{ mx: 0, mz: 0, turn: 0, fire: false, alt: false, dash: false }';
 const E = 'g.enemies[0]';
+/** von hier an ein bestimmter Zufall: Ob es sofort losrennt und Platz zum Rollen hat, hängt davon ab */
+const WURF = '() => (window.__seed(7919), 0)';
 const BILD = [['frames', 2, 1], ['shot']];
 const einer = (f = '', d = 6, leben = 500) => ['eval', trupp([['rattler', d, 0, f]], { leben })];
 /** es legt an / feuert / rollt / steht da */
@@ -83,6 +85,7 @@ export default [
     steps: [
       START,
       RUHE,
+      ['eval', WURF],
       einer('e.cool = 0.6; e.leapD = 0;', 7),
       ['eval', bis(`${E}.fig?.gait === 'rennen'`)],
       ['eval', bis(LEGT_AN)],
@@ -111,7 +114,7 @@ export default [
   { name: 'gerippe: wer im Feuerstoß umkehrt, läuft hinein', url, watch: W, steps: [START, RUHE, ['eval', salven('mx: w', 'mx: e.volley > 6 ? w : -w', 8, 24)]] },
   { name: 'gerippe: es rollt aus dem Fadenkreuz und ist dabei zu treffen', url, watch: W, steps: [START, RUHE, ...[-0.04, 0.04].flatMap((off) => [einer('e.leapD = 0;'), ['eval', bis(`${E}.volley === 1`)], ['eval', `(g) => { const e = ${E}; g.yaw = Math.atan2(e.z - g.z, e.x - g.x) + ${off}; return 0; }`], ['eval', bis(ROLLT)], ['update', 20, 5], ['eval', gilt(`(() => { const e = ${E}; const w = Math.atan2(e.z - g.z, e.x - g.x) - g.yaw; return Math.sign(Math.atan2(Math.sin(w), Math.cos(w))) === ${-Math.sign(off)} && Math.abs(Math.atan2(Math.sin(w), Math.cos(w))) > 0.12; })()`)], ['eval', treff(1)], ['eval', gilt(`${E}.hp === 499 && ${ROLLT}`)], ...BILD])] },
   { name: 'gerippe: mehrere legen nie zugleich an', url, watch: W, steps: [START, RUHE, ['eval', trupp([['rattler', 6], ['rattler', 7, 0.8], ['rattler', 6, -0.8], ['rattler', 7, 2]])], ['eval', `(g) => { const was = new Map(); let last = -9, n = 0, enger = 9; for (let k = 0; k < 2400; k++) { g.update(1 / 60, ${IDLE}); for (const e of g.enemies) { const legt = e.state === 2 && e.act === 1; if (legt && !was.get(e)) { enger = Math.min(enger, g.time - last); last = g.time; n++; } was.set(e, legt); } } if (n < 12 || enger < 0.45) throw new Error(n + ' mal angelegt, engster Abstand ' + enger); return [n, Math.round(enger * 100)]; }`], ['eval', lage()]] },
-  { name: 'gerippe: auf Stufen und im Wasser', url: '?arena=stufenstadt', watch: W, steps: [START, ['eval', trupp([['rattler', 6], ['rattler', 8, 2], ['rattler', 7, 4]], { sicht: false })], ['update', 1200, 40], ['eval', gilt('g.rattler.bursts > 2 && g.enemies.every((e) => !Number.isNaN(e.x + e.y + e.z))')], ['eval', lage()]] },
+  { name: 'gerippe: auf Stufen und im Wasser', url: '?arena=klamm', watch: W, steps: [START, ['eval', trupp([['rattler', 6], ['rattler', 8, 2], ['rattler', 7, 4]], { sicht: false })], ['update', 1200, 40], ['eval', gilt('g.rattler.bursts > 2 && g.enemies.every((e) => !Number.isNaN(e.x + e.y + e.z))')], ['eval', lage()]] },
   { name: 'gerippe: rollt nicht in Mauern und nicht in die Glut', url: '?arena=hoelle', watch: W, steps: [START, ['eval', trupp([['rattler', 5, 0, 'e.leapD = 0;'], ['rattler', 6, 1.2, 'e.leapD = 0;'], ['rattler', 6, 2.4, 'e.leapD = 0;'], ['rattler', 7, 3.6, 'e.leapD = 0;']])], ['eval', `(g) => { for (let k = 0; k < 2400; k++) { g.update(1 / 60, ${IDLE}); for (const e of g.enemies) { if (e.type !== 'rattler') continue; e.leapD = Math.min(e.leapD, 0.5); if (g.arena.isSolid(e.x, e.z) || (e.state === 2 && e.act === 2 && g.arena.inLava(e.x, e.z))) throw new Error('steckt fest: ' + e.x + ' ' + e.z); } } return g.rattler.rolls; }`], ['eval', gilt('g.rattler.rolls > 5')], ['eval', lage('rattler')]] },
   { name: 'gerippe: wo zum Rollen kein Platz ist, bleibt es stehen', url: '?arena=krypta', watch: W, steps: [START, ['eval', trupp([['rattler', 5, 0, 'e.leapD = 0;'], ['rattler', 6, 1.2, 'e.leapD = 0;'], ['rattler', 6, 2.4, 'e.leapD = 0;'], ['rattler', 7, 3.6, 'e.leapD = 0;']])], ['eval', `(g) => { for (let k = 0; k < 2400; k++) { g.update(1 / 60, ${IDLE}); for (const e of g.enemies) { if (e.type !== 'rattler') continue; e.leapD = Math.min(e.leapD, 0.5); if (g.arena.isSolid(e.x, e.z) || (e.state === 2 && e.act === 2 && g.arena.inLava(e.x, e.z))) throw new Error('steckt fest: ' + e.x + ' ' + e.z); } } return g.rattler.rolls; }`], ['eval', gilt('g.rattler.lulls > 20 && g.rattler.rolls < g.rattler.lulls / 4')], ['eval', lage('rattler')]] },
   { name: 'gerippe: betäubt beim Anlegen, im Feuerstoß, in der Rolle, in der Lücke', url, watch: W, steps: [START, RUHE, ...[LEGT_AN, FEUERT, ROLLT].flatMap(benommen), ...benommen(STEHT).map((s, i) => (i ? s : einer('e.leapD = 99;')))] },
@@ -122,7 +125,7 @@ export default [
   // ---- das Bild
   {
     name: 'gerippe: läuft, und man sieht es von allen Seiten',
-    url: '?arena=sturmfeste&zoo=leer&nohud',
+    url: '?arena=gruft&zoo=leer&nohud',
     watch: W,
     steps: [START, RUHE, einer('e.cool = 1e3;'), ...[0, 1, 2, 3].flatMap(() => [['update', 24, 8], ...BILD]), ['eval', `(g) => { const seiten = new Set(); for (let i = 0; i < 1500; i++) { const e = ${E}, f = e.fig; if (i % 150 === 0) { const a = Math.atan2(e.z - g.z, e.x - g.x), r = [2.4, 6, 10, 3.4][(i / 150) % 4]; f.px = e.x = g.x + Math.cos(a) * r; f.pz = e.z = g.z + Math.sin(a) * r; e.wheel = -e.wheel; } if (i % 150 === 75) { f.px = e.x = 2 * g.x - e.x; f.pz = e.z = 2 * g.z - e.z; } g.update(1 / 60, ${IDLE}); const a = Math.atan2(g.z - e.z, g.x - e.x) - f.yaw; seiten.add(((Math.round((a / Math.PI) * 4) % 8) + 8) % 8); } if (seiten.size < 7) throw new Error('Seiten: ' + [...seiten].sort()); return seiten.size; }`], ...BILD],
   },
@@ -146,6 +149,5 @@ export default [
   { name: 'gerippe: ohne Fleisch gefällt, brennend gefällt', url: schau, watch: W, steps: [START, ['eval', tode(`(${treff(4)})(g); for (let n = 0; n < 40; n++) g.update(1 / 60, idle);`, ['todD', 'todK', 'todM', 'todR', 'todS'])], ['eval', tode('e.burn = 2;', ['todK', 'todS'])], ...BILD] },
   { name: 'gerippe: gesprengt', url: schau, watch: W, steps: [START, RUHE, einer('e.cool = 1e3;', 5, 6), ['update', 30, 10], ['eval', treff(1e6, true)], TOT('todX'), ...[0, 1, 2, 3].flatMap(() => [['update', 12, 4], ...BILD])] },
   { name: 'gerippe: jeder Tod aus der Nähe, bis er weg ist', url: schau, watch: W, steps: [START, ...['todR', 'todK', 'todD', 'todS', 'todM'].flatMap((m) => [RUHE, einer('e.cool = 1e3;', 4, 6), ['update', 30, 10], ['eval', treff(1e6)], ['eval', `(g) => { const b = g.gang.bodies.at(-1); b.move = '${m}'; b.t = 0; return Math.round(b.end * 100); }`], ...[0, 1, 2].flatMap(() => [['update', 24, 8], ...BILD]), ['update', 620, 62], ['eval', gilt('g.gang.bodies.length === 0')]])] },
-  { name: 'gerippe: erstarrt gefällt', url: schau, watch: W, steps: [START, ['eval', "(g) => (g.giveCore('frost'), g.core)"], einer('e.chill = 5;', 5, 0), ['update', 10, 5], ['eval', treff(1e6)], ['eval', gilt('g.gang.bodies.length === 0 && g.cores.shatters.length === 1')], ['update', 60, 10]] },
   { name: 'gerippe: führt im Zoo alles vor', url: '?arena=gruft&zoo=gerippe&nohud', watch: ['enemies.length'], steps: [['frames', 600, 50], ['shot']] },
 ];

@@ -1,8 +1,8 @@
-// Was Gegner fallen lassen: Herzen, Kraftgaben, Kerne, Lebenslichter – wie oft, und wie lange danach nichts mehr.
+// Was Gegner fallen lassen: Herzen, Kraftgaben, Lebenslichter – wie oft, und wie lange danach nichts mehr.
 //
 // Von außen: die Regeln rufen falls(), wenn der Spieler einen erlegt hat; Game ruft cool() jedes Bild. Was am Altar
-// erscheint, legt Game aus (altarCore, waveReward), die Beute des Fürsten er selbst (ai/lord.ts). Gezeichnet wird
-// in draw/loot.ts. Bekommt ein Spiel seine eigene Beute, ist das eine zweite Klasse wie diese.
+// erscheint, legen Game (waveReward) und das Relikt aus (weapons/relic.ts, das auch seine Ampullen verteilt), die Beute
+// des Fürsten er selbst (ai/lord.ts). Gezeichnet wird in draw/loot.ts.
 import type { Enemy, PickupKind } from '../entities';
 import type { Game } from '../game';
 import { BAT_HEART } from '../ai/bat';
@@ -21,8 +21,6 @@ const HEART_COOL_WAVE = 0.2;
 const POWER_CHANCE = 0.016,
   POWER_COOL = 28;
 const POWER_KINDS: PickupKind[] = ['over', 'frost', 'ward'];
-/** ... ohne Rausch kein Overdrive */
-const POWER_PLAIN: PickupKind[] = ['frost', 'ward'];
 /** So viele Schutzsiegel trägt man höchstens */
 export const WARD_MAX = 3;
 /**
@@ -35,16 +33,12 @@ export const WARD_MAX = 3;
 const LIFE_CHANCE = 0.003,
   LIFE_CHANCE_BIG = 0.08,
   LIFE_FIRST = 60;
-/** Kernregen: so oft lässt ein Kill einen Kern fallen, frühestens nach dieser Pause (s) */
-const CORE_RAIN = 0.22,
-  CORE_RAIN_COOL = 2.5;
 
 export class Loot {
-  /** > 0: so lange (s) fällt kein Herz, keine Kraftgabe, kein Lebenslicht, kein Kern aus dem Kernregen */
+  /** > 0: so lange (s) fällt kein Herz, keine Kraftgabe, kein Lebenslicht */
   private heartCool = 0;
   private powerCool = 0;
   lifeCool = LIFE_FIRST;
-  private coreRain = 0;
   private powerBag: PickupKind[] = [];
   /** so viele Lebenslichter gibt es in dieser Partie noch */
   lifeStock: number;
@@ -53,17 +47,10 @@ export class Loot {
     this.lifeStock = g.livesMax;
   }
 
-  /** Der Spieler kommt aus einer anderen Partie herüber: was schon ausgegeben ist, kommt nicht wieder. */
-  inherit(prev: Loot): void {
-    this.lifeStock = prev.lifeStock;
-    this.lifeCool = prev.lifeCool;
-  }
-
   cool(dt: number): void {
     this.heartCool = Math.max(0, this.heartCool - dt);
     this.powerCool = Math.max(0, this.powerCool - dt);
     this.lifeCool = Math.max(0, this.lifeCool - dt);
-    this.coreRain = Math.max(0, this.coreRain - dt);
   }
 
   /** So lange (s) fällt nach einem Herzen keins mehr */
@@ -97,7 +84,7 @@ export class Loot {
     if (lord) {
       // seine Beute fällt erst, wenn er zerborsten ist (siehe lord.dying)
     } else if (big) {
-      if (g.rules.cores) g.rules.trove(e.x, e.z);
+      g.rules.relic.trove(e.x, e.z);
       if (this.heartCool <= 0) {
         g.drop('heart', e.x + 0.5, e.z + 0.3);
         this.heartCool = heartCool;
@@ -113,8 +100,8 @@ export class Loot {
         this.heartCool = heartCool;
       }
     } else if (thief) {
-      // sein Sack: ein Kern, ein Herz – und oft eine Kraftgabe
-      g.rules.trove(e.x, e.z);
+      // sein Sack: Ampullen, ein Herz – und oft eine Kraftgabe
+      g.rules.relic.trove(e.x, e.z);
       g.drop('heart', e.x + 0.45, e.z + 0.25);
       this.heartCool = heartCool;
       if (Math.random() < 0.6) {
@@ -135,18 +122,13 @@ export class Loot {
       this.lifeCool = LIFE_COOL;
       this.lifeStock--;
     }
-    // Kernregen: die Brut trägt Kerne in sich
-    if (g.mutator === 'cores' && !big && !d.minor && !thief && this.coreRain <= 0 && Math.random() < CORE_RAIN) {
-      g.drop('core', e.x, e.z, g.nextCore());
-      this.coreRain = CORE_RAIN_COOL;
-    }
   }
 
   /** Kraftgaben reihum, damit man alle zu sehen bekommt; ein Siegel nur, solange noch eins Platz hat. */
   nextPower(): PickupKind {
     for (let tries = 0; tries < 4; tries++) {
       if (this.powerBag.length === 0) {
-        const bag = (this.g.rules.rage ? POWER_KINDS : POWER_PLAIN).slice();
+        const bag = POWER_KINDS.slice();
         for (let i = bag.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
           [bag[i], bag[j]] = [bag[j], bag[i]];
@@ -156,6 +138,6 @@ export class Loot {
       const kind = this.powerBag.pop()!;
       if (kind !== 'ward' || this.g.wards < WARD_MAX) return kind;
     }
-    return this.g.rules.rage ? 'over' : 'frost';
+    return 'over';
   }
 }

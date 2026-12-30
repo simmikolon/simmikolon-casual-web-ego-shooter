@@ -1,5 +1,5 @@
 // Festes Licht: Leuchten, die immer gleich brennen, werden beim Laden der Karte einmal ausgerechnet statt in jedem Bild.
-// Der Shader verkraftet 64 Lichter zugleich; eine Halle wie das Erdgeschoss des Turms hat zweihundert, in allen Farben –
+// Der Shader verkraftet 64 Lichter zugleich; eine große Halle hat zweihundert, in allen Farben –
 // und wer oben auf der Treppe steht, sieht sie alle.
 //
 // Das Ergebnis ist ein Gitter aus halben Schritten über die ganze Karte. Jeder Punkt merkt sich für sechs Blickrichtungen
