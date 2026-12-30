@@ -768,6 +768,7 @@ export const BEINHAUS: ArenaDef = {
   id: 'beinhaus',
   name: 'DAS BEINHAUS',
   where: 'IM BEINHAUS',
+  fein: true,
   unlockWave: UNLOCK_WAVE,
   cells: CELLS,
   map: MAP,

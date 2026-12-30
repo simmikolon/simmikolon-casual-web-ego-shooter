@@ -9,6 +9,7 @@ import { T } from '../ids';
 import { WOOD, rows } from '../ossuar';
 import { GRUEN, kopf } from './beinhaus';
 import { ALT, BEIN } from './gebein';
+import { HOLZ, STEIN } from './verfeinern';
 import { FEIN, davor, dunkler, grund, ort, schein, tafelbild, vorn, type Fein } from './werk';
 
 const PITCH = hex('#070908');
@@ -25,7 +26,7 @@ function feuerstelle(): Pix {
     C = W / 2;
   const at = ort(H);
   const o = new Pix(W, H);
-  for (let y = 0; y < 2; y++) for (let x = 0; x < 4; x++) o.blit(grund(bricks(1351 + x + y * 4, CRYPT, 16, 16, 0.12, 2)), x * FEIN, y * FEIN);
+  for (let y = 0; y < 2; y++) for (let x = 0; x < 4; x++) o.blit(grund(bricks(1351 + x + y * 4, CRYPT, 16, 16, 0.12, 2), STEIN, 1351 + x + y * 4), x * FEIN, y * FEIN);
   /** Unterkante des Bogens über x */
   const scheitel = (x: number): number => 44 + ((x - C) / 100) ** 2 * 32;
   for (let y = 26; y < H; y++) for (let x = C - 104; x < C + 104; x++) {
@@ -160,7 +161,7 @@ function haken(): Pix {
 
 /** Die Tischplatte von oben: Kerben im Holz, darauf liegt, was noch in den Kessel soll */
 function tisch(): Pix {
-  const o = grund(rows(WOOD, 1632, (x, y, r) => (y % 11 === 0 ? 1 : 3 + (r < 0.12 ? 1 : r > 0.85 ? -1 : 0) + (x === 0 ? 1 : 0))));
+  const o = grund(rows(WOOD, 1632, (x, y, r) => (y % 11 === 0 ? 1 : 3 + (r < 0.12 ? 1 : r > 0.85 ? -1 : 0) + (x === 0 ? 1 : 0))), HOLZ);
   const at = ort(FEIN);
   // Hiebe des Beils, dunkle Ringe von Töpfen
   for (let k = 0; k < 9; k++) {

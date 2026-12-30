@@ -1,23 +1,25 @@
 // Werkzeug für die feinen Kacheln: 64 Bildpunkte je Schritt statt 32, so fein wie Gegner und Kulisse.
 //
-// Fein ist nur, was ein Gesicht hat, Gebein oder Kerzen. Das Mauerwerk darum herum bleibt das alte (`grund`): so geht es ohne Bruch in die
-// Nachbarkacheln über. Auch Gesimse und Bänder liegen genau dort, wo sie an den groben Kacheln daneben liegen.
+// Von Hand gezeichnet ist, was ein Gesicht hat, Gebein oder Kerzen, was fließt oder brennt. Das Mauerwerk darum herum kommt aus der groben Kachel
+// (`grund`), verfeinert wie die Nachbarn (verfeinern.ts): so geht es ohne Bruch in sie über. Auch Gesimse und Bänder liegen, wo sie nebenan liegen.
 import { Pix, type Col } from '../../../gfx/pix';
 import { Bildwerk, cloud, plate, type V3 } from '../../deko/werkzeug';
 import { inArch } from '../common';
 import { TILE } from '../ids';
+import { STEIN, verfeinern, type Stoff } from './verfeinern';
 
 export const FEIN = 64;
 
 /** Wer eine feine Kachel zeichnet, nach ihrer Nummer – erst, wenn eine Karte sie braucht */
 export type Fein = Record<number, () => Pix>;
 
-/** Eine grobe Kachel als Untergrund einer feinen: jeder Bildpunkt wird zu vieren */
-export function grund(p: Pix): Pix {
+/** Grobe Kacheln (eine oder mehrere in einem Bild) als Untergrund einer feinen, verfeinert wie die Mauer nebenan */
+export function grund(p: Pix, stoff: Stoff = STEIN, seed = 77): Pix {
   const o = new Pix(p.w * 2, p.h * 2);
-  for (let y = 0; y < o.h; y++) for (let x = 0; x < o.w; x++) {
-    const i = ((y >> 1) * p.w + (x >> 1)) * 4;
-    o.d.set(p.d.subarray(i, i + 4), (y * o.w + x) * 4);
+  for (let y0 = 0; y0 < p.h; y0 += TILE) for (let x0 = 0; x0 < p.w; x0 += TILE) {
+    const t = new Uint8Array(TILE * TILE * 4);
+    for (let y = 0; y < TILE; y++) t.set(p.d.subarray(((y0 + y) * p.w + x0) * 4, ((y0 + y) * p.w + x0 + TILE) * 4), y * TILE * 4);
+    o.blit(verfeinern(t, stoff, seed + x0 + y0 * 3), x0 * 2, y0 * 2);
   }
   return o;
 }

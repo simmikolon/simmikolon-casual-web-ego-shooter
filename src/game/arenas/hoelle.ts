@@ -406,6 +406,7 @@ export const HOELLE: ArenaDef = {
   id: 'hoelle',
   name: 'DIE HÖLLE',
   where: 'IN DER HÖLLE',
+  fein: true,
   unlockWave: UNLOCK_WAVE,
   cells: HELL_CELLS,
   map: HELL_MAP,

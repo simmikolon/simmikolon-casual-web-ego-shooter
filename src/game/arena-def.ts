@@ -394,6 +394,8 @@ export interface ArenaDef {
   lightBudget?: number;
   /** Festes Licht: beliebig viele Leuchten, die immer gleich brennen (siehe bake.ts) */
   fixed?: (a: Arena) => FixedLight[];
+  /** Alle Kacheln doppelt so fein (art/tiles/fein/verfeinern.ts), nicht nur die, die eigens so gezeichnet sind. Ganz oder gar nicht: feine neben groben Mauern sähen falsch aus */
+  fein?: boolean;
   /** Polierte Böden, in denen sich der Raum spiegelt */
   mirrors?: MirrorDef[];
   /** Hier steht Wasser auf dem Boden (nur knöcheltief, ohne Wirkung): wer hindurchläuft, zieht Ringe – siehe mechanics/yard.ts */

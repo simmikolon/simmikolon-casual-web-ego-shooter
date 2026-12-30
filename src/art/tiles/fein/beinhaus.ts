@@ -10,6 +10,7 @@ import { CRYPT, GHOST, GHOST_HI, IRON, bricks } from '../common';
 import { T } from '../ids';
 import { CHALK, WOOD, sturzStein } from '../ossuar';
 import { ALT, BEIN, tiefe } from './gebein';
+import { SCHRIFT, STEIN } from './verfeinern';
 import { FEIN, bogen, davor, dunkler, grund, ohneSchlund, ort, schein, tafelbild, vorn, zeile, type Fein } from './werk';
 
 const TUCH = ramp('#15110c', '#2a2118', '#44382a', '#64543d', '#85714f');
@@ -118,7 +119,7 @@ function stuetze(): Pix {
 
 /** Fries: Schädel über gekreuzten Knochen zwischen zwei Wülsten; unter dem Himmel der Abschluss der Mauern */
 function fries(seed: number, R: Col[]): Pix {
-  const o = grund(bricks(seed, R, 16, 8, 0.08, 0));
+  const o = grund(bricks(seed, R, 16, 8, 0.08, 0), STEIN, seed);
   [5, 4, 2, 0].forEach((i, y) => zeile(o, y, R[i]));
   for (let y = 14; y < 58; y++) for (let x = 0; x < FEIN; x++) o.set(x, y, R[cloud(x / 5, y / 5, 0, seed) > 0.7 ? 2 : 1]);
   [5, 3, 1].forEach((i, k) => {
@@ -170,7 +171,7 @@ function toter(kind: number, y0: number): Pix {
 
 /** Wandgräber: ein offenes, in dem noch einer liegt, und ein verschlossenes mit Namen und Licht. `open`: das obere ist offen */
 function wandgrab(seed: number, open: boolean): Pix {
-  const p = grund(bricks(seed, CRYPT, 32, 16, 0.08, 1));
+  const p = grund(bricks(seed, CRYPT, 32, 16, 0.08, 1), STEIN, seed);
   const rng = mulberry32(seed + 1);
   for (const y0 of [2, 34]) {
     const o = (y0 === 2) === open;
@@ -224,8 +225,8 @@ function mumie(kind: number): Pix {
   const W = FEIN,
     H = FEIN * 2;
   const o = new Pix(W, H);
-  o.blit(grund(bricks(1301 + kind, CRYPT, 16, 8, 0.1, 1)), 0, 0);
-  o.blit(grund(bricks(1304 + kind, CRYPT, 16, 8, 0.1, 0)), 0, FEIN);
+  o.blit(grund(bricks(1301 + kind, CRYPT, 16, 8, 0.1, 1), STEIN, 1301 + kind), 0, 0);
+  o.blit(grund(bricks(1304 + kind, CRYPT, 16, 8, 0.1, 0), STEIN, 1304 + kind), 0, FEIN);
   bogen(o, 32, 24, 30, 118, [CRYPT[5], CRYPT[5], CRYPT[4], CRYPT[3], CRYPT[1], CRYPT[0]], (x, y) => (cloud(x / 5, y / 6, 0, 1301) > 0.68 ? hex('#12130f') : PITCH));
   const q = ort(H);
   const p = new Bildwerk();
@@ -492,7 +493,7 @@ function kiste(): Pix {
 function torsturz(cells: number, text: boolean, R = CRYPT): Pix {
   const W = cells * FEIN,
     C = W / 2;
-  const o = grund(sturzStein(cells, text, R));
+  const o = grund(sturzStein(cells, text, R), text ? SCHRIFT : STEIN);
   const p = new Bildwerk();
   if (!text) {
     // Girlande: ein durchhängendes Seil, daran Wirbel, in der Mitte jeder Kachel ein kleiner Schädel

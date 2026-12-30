@@ -9,6 +9,7 @@ import { scorched } from '../hoelle';
 import { klEarth } from '../klamm';
 import { CHALK, OLD, choir, deadWater, earth, grave } from '../ossuar';
 import { ALT, BEIN } from './gebein';
+import { ERDE, GLATT, STEIN } from './verfeinern';
 import { FEIN, davor, dunkler, grund, ort, vorn, type Fein } from './werk';
 
 const at = ort(FEIN);
@@ -42,7 +43,7 @@ function fund(o: Pix, seed: number, f: Fund, tief: number): Pix {
 
 /** Grabplatte mit Totenkopf: tief ins Relief gehauen, von Schritten blank gelaufen */
 function totenplatte(): Pix {
-  const o = grund(grave(1));
+  const o = grund(grave(1), STEIN, 1452);
   const p = new Bildwerk();
   const G = new Gebein(p, CHALK, 1, 1452, { dirt: 0.5, much: 0.8 });
   G.shaft(at(17, 50, -4), at(47, 40, -4), 1.7);
@@ -56,7 +57,7 @@ function totenplatte(): Pix {
  * im Schatten, die gegenüber fängt es. Unzählige Schritte haben die Kanten verschliffen, stellenweise ist kaum noch etwas da.
  */
 function gehauen(kind: number, tief: (x: number, y: number) => number): Pix {
-  const o = grund(grave(kind));
+  const o = grund(grave(kind), STEIN, 1461 + kind);
   const T0 = (x: number, y: number): number => {
     const t = tief(x + 0.5, y + 0.5);
     return t > 0 ? t * (cloud(x / 9, y / 9, 0, 1461 + kind) > 0.68 ? 0.45 : 1) + (cloud(x / 1.6, y / 1.6, 0, 1463 + kind) - 0.5) * 0.3 : 0;
@@ -133,7 +134,7 @@ function stundenplatte(): Pix {
 
 /** Der Stern im Chor: acht Schenkelknochen, bündig in den Schiefer eingelegt, die Köpfe nach außen, in der Mitte ein durchgesägter Knochen, ringsum ein Reif */
 function stern(): Pix {
-  const o = grund(choir(1562));
+  const o = grund(choir(1562), GLATT);
   /** Umriss eines Knochens, u von der Mitte nach außen, v quer: > 0 ist innen */
   const femur = (u: number, v: number): number =>
     Math.max(
@@ -193,7 +194,7 @@ function stern(): Pix {
 
 /** Totenwasser, in dem ein Gesicht liegt: bleich, mit offenem Mund, von Schlieren überzogen */
 function gesicht(seed: number, x: number, y: number, yaw: number, roll: number): Pix {
-  const o = grund(deadWater());
+  const o = grund(deadWater(), GLATT);
   const R = ramp('#020506', '#050c0d', '#0a1716', '#10241f', '#17332a', '#214538');
   const p = new Bildwerk();
   const G = new Gebein(p, R, 1, seed, { dirt: 0.8, much: 0 });
@@ -212,16 +213,16 @@ function gesicht(seed: number, x: number, y: number, yaw: number, roll: number):
 }
 
 export const bodenFein: Fein = {
-  [T.BH_EARTH0]: () => fund(grund(earth(1569, 0)), 1569, { kopf: [[37, 28, 1.4, 24, -16]], bein: [[25, 24, 0.5, 5], [50, 52, -1.3, 6], [12, 50, 0.9, 5]] }, 0.6),
-  [T.BH_EARTH1]: () => fund(grund(earth(1570, 0.07)), 1570, { bein: [[15, 16, 0.5, 6], [22, 52, 1.9, 5.4], [50, 50, 1.5, 6]] }, 0.6),
-  [T.BH_EARTH2]: () => fund(grund(earth(1571, 0.14)), 1571, { bein: [[32, 16, -0.3, 6], [29, 36, 0.1, 6], [50, 50, 1.3, 6]] }, 0.6),
+  [T.BH_EARTH0]: () => fund(grund(earth(1569, 0), ERDE, 1569), 1569, { kopf: [[37, 28, 1.4, 24, -16]], bein: [[25, 24, 0.5, 5], [50, 52, -1.3, 6], [12, 50, 0.9, 5]] }, 0.6),
+  [T.BH_EARTH1]: () => fund(grund(earth(1570, 0.07), ERDE, 1570), 1570, { bein: [[15, 16, 0.5, 6], [22, 52, 1.9, 5.4], [50, 50, 1.5, 6]] }, 0.6),
+  [T.BH_EARTH2]: () => fund(grund(earth(1571, 0.14), ERDE, 1571), 1571, { bein: [[32, 16, -0.3, 6], [29, 36, 0.1, 6], [50, 50, 1.3, 6]] }, 0.6),
   [T.BH_GRAVE0]: kreuzplatte,
   [T.BH_GRAVE1]: totenplatte,
   [T.BH_GRAVE2]: stundenplatte,
   [T.BH_CHOIR2]: stern,
   [T.BH_WATER2]: () => gesicht(1572, 38, 30, 24, 12),
   [T.BH_WATER3]: () => gesicht(1575, 28, 32, -18, -20),
-  [T.HELL_BONES]: () => fund(grund(scorched(927, 0)), 927, { kopf: [[35, 40, 1.12, 20, 22], [53, 44, 1.06, -24, -14], [45, 57, 1, 10, -30]], bein: [[31, 21, -0.4, 8], [9, 46, 0.2, 5], [18, 54, 1.1, 6]] }, 0.35),
-  [T.HELL_BONES2]: () => fund(grund(scorched(929, 0.15)), 929, { kopf: [[10, 21, 1.1, 26, -12], [48, 30, 1.12, -20, 18]], bein: [[22, 36, -0.5, 7], [26, 52, 0.2, 5]] }, 0.35),
-  [T.KL_EARTH_BONES]: () => fund(grund(klEarth(2233, 5)), 2233, { kopf: [[33, 33, 1.2, 16, -20]], bein: [[20, 15, 0.3, 6], [19, 21, -0.3, 6], [36, 47, 0.2, 5]] }, 0.5),
+  [T.HELL_BONES]: () => fund(grund(scorched(927, 0), ERDE, 927), 927, { kopf: [[35, 40, 1.12, 20, 22], [53, 44, 1.06, -24, -14], [45, 57, 1, 10, -30]], bein: [[31, 21, -0.4, 8], [9, 46, 0.2, 5], [18, 54, 1.1, 6]] }, 0.35),
+  [T.HELL_BONES2]: () => fund(grund(scorched(929, 0.15), ERDE, 929), 929, { kopf: [[10, 21, 1.1, 26, -12], [48, 30, 1.12, -20, 18]], bein: [[22, 36, -0.5, 7], [26, 52, 0.2, 5]] }, 0.35),
+  [T.KL_EARTH_BONES]: () => fund(grund(klEarth(2233, 5), ERDE, 2233), 2233, { kopf: [[33, 33, 1.2, 16, -20]], bein: [[20, 15, 0.3, 6], [19, 21, -0.3, 6], [36, 47, 0.2, 5]] }, 0.5),
 };

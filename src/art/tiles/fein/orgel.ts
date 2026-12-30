@@ -7,6 +7,7 @@ import { CRYPT, GHOST, GHOST_HI, bricks } from '../common';
 import { ORGEL_H, ORGEL_W, T } from '../ids';
 import { GRUEN } from './beinhaus';
 import { ALT, BEIN } from './gebein';
+import { STEIN } from './verfeinern';
 import { FEIN, davor, dunkler, grund, ort, tafelbild, vorn, type Fein } from './werk';
 
 const HOLZ = ramp('#0a0808', '#17110f', '#271c17', '#3a2a20', '#54402e', '#75593c', '#94734e');
@@ -99,7 +100,7 @@ function totenbild(p: Bildwerk, cx: number, s: number, seed: number, glow: boole
 
 function orgel(): Pix {
   const o = new Pix(W, H);
-  for (let y = 0; y < ORGEL_H; y++) for (let x = 0; x < ORGEL_W; x++) o.blit(grund(bricks(1371 + ((x * 3 + y * 5) % 7), CRYPT, 16, 16, 0.1, 1)), x * FEIN, y * FEIN);
+  for (let y = 0; y < ORGEL_H; y++) for (let x = 0; x < ORGEL_W; x++) o.blit(grund(bricks(1371 + ((x * 3 + y * 5) % 7), CRYPT, 16, 16, 0.1, 1), STEIN, 1371 + ((x * 3 + y * 5) % 7)), x * FEIN, y * FEIN);
   // ---- Schatten des Gehäuses auf der Mauer, das Gehäuse
   for (let y = 0; y < H; y++) for (let x = 14; x < W - 8; x++) if (y >= krone(x - 6) - 6) dunkler(o, x, y, 0.55);
   for (let x = 20; x < W - 20; x++) {

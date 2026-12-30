@@ -65,7 +65,7 @@ function boot(): void {
   // fliegt, füllt nur Lücken)
   const atlas = buildAtlas([{ ...buildSprites(), ...buildFont() }, { ...turmSprites(), ...slagSprites() }, klosterSprites(), kryptaSprites(), beinhausSprites(), portalSprites()], { ...goreSprites(), ...lettering() });
   if (params.get('debug') === 'art') {
-    showArt(canvas, tiles.list, atlas, allScenery());
+    showArt(canvas, tiles, atlas, allScenery());
     return;
   }
   r.setTiles(tiles.data, fineTile);

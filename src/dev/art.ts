@@ -6,7 +6,7 @@ import type { Pix } from '../gfx/pix';
 import { params } from '../params';
 
 /** Zeigt alle erzeugten Grafiken vergrößert an (?debug=art) – nur zum Entwickeln. scenery = die Kulisse, die sonst erst mit ihrer Karte geladen wird */
-export function showArt(canvas: HTMLCanvasElement, tiles: Pix[], atlas: Atlas, scenery: Record<string, Pix>): void {
+export function showArt(canvas: HTMLCanvasElement, { list: tiles, data }: { list: Pix[]; data: Uint8Array }, atlas: Atlas, scenery: Record<string, Pix>): void {
   canvas.style.display = 'none';
   document.body.style.overflow = 'auto';
   document.documentElement.style.overflow = 'auto';
@@ -33,8 +33,8 @@ export function showArt(canvas: HTMLCanvasElement, tiles: Pix[], atlas: Atlas, s
   const PER_ROW = Number(params.get('je') ?? 13);
   // &ab=163 zeigt die Kacheln erst ab dieser Nummer
   for (let k0 = Number(params.get('ab') ?? 0); k0 < tiles.length; k0 += PER_ROW) {
-    // manche sind doppelt so fein gezeichnet (art/tiles/fein): kommt eine vor, ist es die ganze Zeile
-    const row = Array.from({ length: Math.min(PER_ROW, tiles.length - k0) }, (_, k) => fineTile(k0 + k) ?? tiles[k0 + k]);
+    // manche sind doppelt so fein gezeichnet (art/tiles/fein; mit &fein alle): kommt eine vor, ist es die ganze Zeile
+    const row = Array.from({ length: Math.min(PER_ROW, tiles.length - k0) }, (_, k) => fineTile(k0 + k, params.has('fein') ? data : undefined) ?? tiles[k0 + k]);
     const S = Math.max(...row.map((t) => t.w));
     const strip = new Uint8Array(S * row.length * S * 4);
     row.forEach((t, k) => {

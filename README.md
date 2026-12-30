@@ -2429,13 +2429,24 @@ in den Atlas, fehlt es im Spiel, und die Konsole meldet es (der Rauchtest schlä
 dann an). Am meisten braucht das Beinhaus: dort wächst der Atlas noch einmal,
 damit den Gegnern genug bleibt.
 
-Kacheln haben 32 × 32 Bildpunkte. Was in Wand oder Boden ein Gesicht hat, aus Knochen
-ist oder brennt (Klosterhof, Glutkrypta, Beinhaus, Hölle, Nebelklamm), steht
-stattdessen in `src/art/tiles/fein` mit 64 × 64 und ersetzt dort die Kachel seiner
-Nummer (`FEINE` in `index.ts`); in der groben Datei steht sie dann nicht mehr. Das
-Mauerwerk um die Figur bleibt die grobe Kachel (`grund()`), damit es ohne Bruch
-an die Nachbarn anschließt. Kommt in einer Karte eine feine Kachel vor, legt
-`Renderer` alle Lagen in 64 × 64 an, die groben einfach verdoppelt; aus der Ferne
+Kacheln haben 32 × 32 Bildpunkte. Klosterhof, Glutkrypta, Beinhaus, Hölle und
+Nebelklamm zeigen sie doppelt so fein, mit 64 × 64 (`fein: true` in der Karte).
+Beides steht in `src/art/tiles/fein`:
+
+- *Von Hand gezeichnet* ist, was ein Gesicht hat, aus Knochen ist, brennt oder fließt.
+  Es ersetzt die Kachel seiner Nummer (`FEINE` in `index.ts`) in jeder Karte, auch in
+  denen ohne `fein` – das trifft nur Wasser und Glut (`fluss.ts`). Die Figuren stehen in
+  der groben Datei nicht mehr. Das Mauerwerk um sie herum kommt aus der groben
+  Kachel (`grund()`), damit es ohne Bruch an die Nachbarn anschließt.
+- *Alles andere* – Mauern, Böden, Pfeiler, Decken – macht `verfeinern.ts` beim Laden aus
+  der groben Kachel: gleiche Steine und Fugen, aber gebrochene Kanten, Haarrisse,
+  Abplatzer und Korn. Woraus eine Kachel ist, sagt `stoff.ts` (Stein, Fels, Erde, Holz,
+  Zier …); ohne Eintrag ist sie Stein. Wo das nicht reicht, zeichnet `nachtrag.ts` nach
+  (Ketten, Kohlen, Flammen).
+
+Wer eine Kachel ändert, ändert also die grobe; eine neue Arena wird mit `fein: true`
+fein und braucht höchstens Einträge in `stoff.ts`. Kommt in einer Karte eine feine Kachel
+vor, legt `Renderer` alle Lagen in 64 × 64 an, grobe einfach verdoppelt; aus der Ferne
 gilt eine Fassung mit 32 × 32, damit nichts flimmert.
 
 Optional: Monster-Mischung (`mix`),
@@ -2882,7 +2893,7 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
   `game.seals.openAll()` in der Frostwarte, `game.hell.start(3, 12)` oder
   `game.hell.call(x, z, 1.5)` in der Hölle, `game.lab.startLockdown(3, 10)` oder
   `game.lab.castSweep()` im Tech-Labor, `game.mist.start(3, 15)` in der Nebelklamm)
-- `?debug=art` – zeigt alle erzeugten Grafiken; `&ab=163` beginnt bei dieser
+- `?debug=art` – zeigt alle erzeugten Grafiken (`&fein`: jede Kachel in ihrer feinen Fassung); `&ab=163` beginnt bei dieser
   Kachel, `&je=4` setzt vier Kacheln lückenlos in eine Zeile (für Bilder aus
   mehreren Kacheln), `&spr=ping` zeigt nur die Sprites, deren Name so anfängt –
   jedes einzeln; `&zoom=3` vergrößert

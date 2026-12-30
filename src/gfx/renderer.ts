@@ -7,7 +7,7 @@ import { Stains } from './stains';
 import type { Pix } from './pix';
 import { HELM_SHELL, VISOR_BEND, type VisorArt } from '../art/visor';
 import { GLYPH_W } from '../art/font';
-import { fern } from '../art/tiles/fein/werk';
+import { fernTile } from '../art/tiles/fein';
 import { T, TILE } from '../art/tiles/ids';
 import { clamp, mul, ortho2d, perspective, viewYaw } from '../core/util';
 
@@ -793,7 +793,7 @@ export class Renderer {
   private tilesTex: WebGLTexture | null = null;
   /** alle Kacheln – und welche Lage der Textur jede von ihnen in der geladenen Karte hat (fehlt sie: -9) */
   private tileData: Uint8Array = new Uint8Array(0);
-  private fineTile: (id: number) => Pix | undefined = () => undefined;
+  private fineTile: (id: number, grob?: Uint8Array) => Pix | undefined = () => undefined;
   private tileLayer = new Map<number, number>();
   private occTex!: WebGLTexture;
   /** festes Licht der Karte – oder ein leerer Punkt (der Shader braucht immer eine Textur) */
@@ -1034,8 +1034,8 @@ export class Renderer {
     for (const b of [this.decals, this.world, this.hands, this.hud]) b.rects = atlas.rects;
   }
 
-  /** Alle Kacheln des Spiels, dazu die doppelt so feinen (art/tiles/fein). In die Textur kommen erst mit jeder Karte die, die sie benutzt (setLevel). */
-  setTiles(data: Uint8Array, fine: (id: number) => Pix | undefined): void {
+  /** Alle Kacheln des Spiels, dazu, wer die doppelt so feinen zeichnet (art/tiles/fein). In die Textur kommen erst mit jeder Karte die, die sie benutzt (setLevel). */
+  setTiles(data: Uint8Array, fine: (id: number, grob?: Uint8Array) => Pix | undefined): void {
     this.tileData = data;
     this.fineTile = fine;
   }
@@ -1047,7 +1047,7 @@ export class Renderer {
    * zu vieren, sie sehen also aus wie zuvor. Die zweite Stufe hat die alte Größe und gilt in der Ferne, sonst flimmerten
    * die feinen dort.
    */
-  private packTiles(mesh: Float32Array): Float32Array {
+  private packTiles(mesh: Float32Array, ganz: boolean): Float32Array {
     const gl = this.gl;
     const lay = this.tileLayer;
     lay.clear();
@@ -1062,9 +1062,9 @@ export class Renderer {
     const data = new Uint8Array(n * size);
     const fine = new Map<number, Pix>();
     for (const [id, k] of lay) {
-      const p = this.fineTile(id);
+      const p = this.fineTile(id, ganz ? this.tileData : undefined);
       if (p) fine.set(k, p);
-      data.set(p ? fern(p).d : this.tileData.subarray(id * size, (id + 1) * size), k * size);
+      data.set((p && fernTile(id, p)) ?? this.tileData.subarray(id * size, (id + 1) * size), k * size);
     }
     if (this.tilesTex) gl.deleteTexture(this.tilesTex);
     this.tilesTex = gl.createTexture()!;
@@ -1098,11 +1098,11 @@ export class Renderer {
 
   /**
    * Lädt die statische Geometrie einer Arena (11 Floats pro Vertex) und ihre Lichtkarte
-   * (vier Bytes je Zelle: Verdeckung, Glutschein, zweiter Schein, ungenutzt).
+   * (vier Bytes je Zelle: Verdeckung, Glutschein, zweiter Schein, ungenutzt). fein = jede Kachel in ihrer feinen Fassung (ArenaDef.fein).
    */
-  setLevel(mesh: Float32Array, lightMap: Uint8Array, mapW: number, mapH: number): void {
+  setLevel(mesh: Float32Array, lightMap: Uint8Array, mapW: number, mapH: number, fein = false): void {
     const gl = this.gl;
-    mesh = this.packTiles(mesh);
+    mesh = this.packTiles(mesh, fein);
     if (this.levelVao) gl.deleteVertexArray(this.levelVao);
     if (this.levelBuf) gl.deleteBuffer(this.levelBuf);
     this.levelVao = gl.createVertexArray()!;

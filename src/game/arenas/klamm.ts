@@ -1571,6 +1571,7 @@ export const NEBELKLAMM: ArenaDef = {
   id: 'klamm',
   name: 'DIE NEBELKLAMM',
   where: 'IN DER NEBELKLAMM',
+  fein: true,
   unlockWave: UNLOCK_WAVE,
   cells: KLAMM.cells,
   map: KLAMM.map,

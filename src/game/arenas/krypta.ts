@@ -647,6 +647,7 @@ export const KRYPTA: ArenaDef = {
   id: 'krypta',
   name: 'DIE GLUTKRYPTA',
   where: 'IN DER GLUTKRYPTA',
+  fein: true,
   unlockWave: UNLOCK_WAVE,
   cells: CELLS,
   map: MAP,

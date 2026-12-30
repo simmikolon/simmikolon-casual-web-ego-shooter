@@ -2,9 +2,11 @@
 import { Pix, hex, ramp, type Col } from '../../../gfx/pix';
 import { clamp } from '../../../core/util';
 import { Bildwerk, cloud, crack, stone, type Skin } from '../../deko/werkzeug';
-import { AQUA, CRUST, CRYPT, CYAN, DARK, FOAM, FOAM_HI, GHOST, GHOST_HI, HEAT, RUNES, STONE, bricks, lavaFall, waterFall } from '../common';
+import { AQUA, CRUST, CRYPT, CYAN, DARK, FOAM, FOAM_HI, GHOST, GHOST_HI, HEAT, RUNES, STONE, bricks } from '../common';
 import { T, TILE } from '../ids';
 import { GLUTROCK, KLMOSS, KLROCK, SPORE, klRock } from '../klamm';
+import { glutfall, wasserfall } from './fluss';
+import { FELS, STEIN } from './verfeinern';
 import { FEIN, davor, grund, ort, tafelbild, vorn, type Fein } from './werk';
 
 const VOID: Col = hex('#050407');
@@ -16,7 +18,7 @@ const at = ort(FEIN);
 
 /** Mauer mit einer Nische, aus der eine steinerne Maske starrt; ihre Augen glimmen. */
 function maske(seed: number, eye: [Col, Col], R: Col[], D: Col[], moss?: Col[]): Pix {
-  const o = grund(bricks(seed, R, 16, 8, 0.1, 1));
+  const o = grund(bricks(seed, R, 16, 8, 0.1, 1), STEIN, seed);
   // die Nische: links und oben im Schatten, rechts und unten fängt ihre Kante Licht
   for (let y = 10; y < 56; y++) for (let x = 14; x < 52; x++) {
     const l = x - 14,
@@ -89,8 +91,8 @@ function koloss(kind: number): Pix {
   const G = kind ? [HEAT[1], HEAT[3], HEAT[5], HEAT[6]] : SPORE;
   const TOOTH = kind ? ramp('#251915', '#3d2c25', '#5d4636', '#86694f', '#b29472', '#d3b993') : ramp('#1e2b2f', '#34464a', '#52666a', '#7b9092', '#a9bcb9', '#cfdcd6');
   const seed = kind ? 2420 : 2400;
-  const rock = grund(klRock(seed + 4, kind ? 0 : 0.25, R));
-  const fall = grund(kind ? lavaFall() : waterFall());
+  const rock = grund(klRock(seed + 4, kind ? 0 : 0.25, R), FELS, seed);
+  const fall = kind ? glutfall() : wasserfall();
   const sm = (t: number): number => {
     t = clamp(t, 0, 1);
     return t * t * (3 - 2 * t);

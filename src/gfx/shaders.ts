@@ -569,11 +569,11 @@ void main(){
   bool wfall = abs(vLayer - uWater.y) < 0.5;
   bool water = abs(vLayer - uWater.x) < 0.5;
   bool flood = abs(vLayer - uFlood.x) < 0.5;
-  if (fall) uv.y -= floor(uTime * 30.0) / 32.0;
-  else if (lava) uv += vec2(floor(uTime * 2.0), floor(uTime * 1.25)) / 32.0;
+  if (fall) uv.y -= floor(uTime * 60.0) / 64.0;
+  else if (lava) uv += vec2(floor(uTime * 4.0), floor(uTime * 2.5)) / 64.0;
   // Wasser fließt nach Süden – vom Fall durch den Kanal zum Abfluss; die Flut wogt quer dazu
-  else if (wfall) uv.y -= floor(uTime * 42.0) / 32.0;
-  else if (water) uv -= vec2(floor(sin(uTime * 0.7) * 1.5 + 0.5), floor(uTime * 7.0 * uStream)) / 32.0;
+  else if (wfall) uv.y -= floor(uTime * 84.0) / 64.0;
+  else if (water) uv -= vec2(floor(sin(uTime * 0.7) * 3.0 + 0.5), floor(uTime * 14.0 * uStream)) / 64.0;
   else if (flood) uv += vec2(floor(uTime * 5.0), floor(sin(uTime * 1.3) * 2.0 + 0.5)) / 32.0;
   vec4 tex = texture(uTiles, vec3(uv, vLayer));
   vec3 n = vNormal;
