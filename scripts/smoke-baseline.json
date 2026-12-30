@@ -321,7 +321,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "63d99da1a7336abd"
+      "bild": "8384af9cca736beb"
     },
     "bild-turm0": {
       "stand": {
@@ -883,7 +883,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "de9a65fb0aab85b0"
+      "bild": "bb70251d8f28959b"
     },
     "zoo-rippenmaul": {
       "stand": {
@@ -1021,7 +1021,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "430ff3f879e44c55"
+      "bild": "30f3a7145d78c15a"
     }
   }
 }

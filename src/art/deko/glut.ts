@@ -622,7 +622,7 @@ function treibgut(kind: number): Pix {
   const p = new Bildwerk();
   if (kind === 0) {
     const G = knochen(p, 1, 804);
-    G.schaedel(rot(-22, -12, 17), [3, -1, 0], 2.3, { lose: true, gaps: [2, 6], glow: [HEAT[2], HEAT[5]] });
+    G.schaedel(rot(-22, -12, 17), [3, -4, 0], 2.3, { lose: true, gaps: [2, 6], glow: [HEAT[2], HEAT[5]] });
     return versunken(plate(p, 50, 40, { tilt: 8, ay: 37, ax: 26 }), 802, 2, 1, true);
   }
   if (kind === 1) {
