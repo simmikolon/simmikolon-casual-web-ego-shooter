@@ -62,7 +62,8 @@ export function drawLoot(g: Game, r: Renderer, cam: Camera, time: number, rx: nu
     const away = clamp((far - 1.5) / 4.5, 0, 1),
       veil = 0.4 + 0.6 * away;
     const show = (name: string, w: number, h: number, turn = 1, glow = 0.1 + 0.65 * away, tint: RGB = WHITE, lift = 0): void => {
-      const pic = r.prop(name, far, w);
+      // (ohne Breite: was pulsiert, spränge sonst auf der Grenze zwischen seinem nahen und seinem fernen Bild hin und her)
+      const pic = r.prop(name, far);
       if (pic) r.world.billboard(pic, rx, rz, p.x, y + lift, p.z, w * turn, h, WHITE, tint, 1, 0, glow);
     };
     if (p.kind === 'heart') {

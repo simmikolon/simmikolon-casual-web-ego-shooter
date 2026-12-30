@@ -187,8 +187,8 @@ const rundgang = `(g, h) => {
 
 const gebein = "g.enemies.find((e) => e.type === 'revenant')";
 const fallen = "(g) => { for (const e of [...g.enemies]) g.damage(e, 1e6, 1, 0, e.x, e.y + 0.5, e.z, false); return g.enemies.map((e) => [e.state, e.lives]); }";
-/** Bilder der nächsten Schritte: beide müssen vorkommen (es flackert) */
-const beide = (a, b, n = 20) => `(g, h) => { const idle = { mx: 0, mz: 0, turn: 0, fire: false, alt: false, dash: false }; let p = 0, q = 0; for (let k = 0; k < ${n}; k++) { g.update(1 / 60, idle); h.paint(); if (h.drawn('${a}')) p++; if (h.drawn('${b}')) q++; } if (!p || !q) throw new Error('nur eines von beiden Bildern: ${a} ' + p + ', ${b} ' + q); return [p, q]; }`;
+/** Bilder der nächsten Schritte: beide müssen vorkommen (es flackert), gleich ob in voller Größe oder in der halben für die Ferne (~) */
+const beide = (a, b, n = 20) => `(g, h) => { const idle = { mx: 0, mz: 0, turn: 0, fire: false, alt: false, dash: false }; let p = 0, q = 0; for (let k = 0; k < ${n}; k++) { g.update(1 / 60, idle); h.paint(); if (h.drawn('${a}') + h.drawn('${a}~')) p++; if (h.drawn('${b}') + h.drawn('${b}~')) q++; } if (!p || !q) throw new Error('nur eines von beiden Bildern: ${a} ' + p + ', ${b} ' + q); return [p, q]; }`;
 
 export default [
   {
