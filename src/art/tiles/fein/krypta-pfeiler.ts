@@ -304,8 +304,8 @@ function sockel(): Pix {
 /** Siegel auf den Sarkophagen: Hörner über einem Rückgrat, von dem Rippen abgehen */
 const SIEGEL: Strich[] = [[0, 1.3, 1, 0], [1, 0, 2.5, 1.8], [2.5, 1.8, 4, 0], [4, 0, 5, 1.3], [2.5, 1.8, 2.5, 5.4], [2.5, 2.4, 0.5, 3.4], [0.5, 3.4, 1.3, 4.6], [2.5, 2.4, 4.5, 3.4], [4.5, 3.4, 3.7, 4.6]];
 
-/** Sarkophag von der Seite (untere Hälfte): der Deckel steht über, darunter zwei Felder mit kalt leuchtendem Siegel zwischen kleinen Säulen */
-export function sarg(seed = 9501, R: Col[] = BASALT, D: Col[] = CINDER, F: Col[] = EIS): Pix {
+/** Sarkophag von der Seite (untere Hälfte): der Deckel steht über, darunter zwei Felder mit leuchtendem Siegel zwischen kleinen Säulen; hof = dessen Schein auf dem Stein */
+export function sarg(seed = 9501, R: Col[] = BASALT, D: Col[] = CINDER, F: Col[] = EIS, hof: [number, number, number] = F === EIS ? [0.86, 1.3, 1.45] : [0.84, 1.3, 1.04], siegel = SIEGEL): Pix {
   const m = new Meissel([R, D]);
   m.quader([{ x: 0, y: 0, w: 64, h: 64 }], seed, { rau: 0.9, ton: 0 });
   const korn = rauschen(seed + 1, 24),
@@ -331,14 +331,14 @@ export function sarg(seed = 9501, R: Col[] = BASALT, D: Col[] = CINDER, F: Col[]
   // Risse im Deckel; eine Ecke fehlt
   m.riss(20, 32, 1.5, 9, seed + 3, { ast: 0 });
   m.riss(45, 33, 1.8, 24, seed + 4);
-  for (const cx of [16, 48]) m.zeichen(cx - 5, 44.6, SIEGEL, 2, F, { r: 1.05, hof: 0.8 });
+  for (const cx of [16, 48]) m.zeichen(cx - 5, 44.6, siegel, 2, F, { r: 1.05, hof: 0.8 });
   const o = m.bild();
-  for (const cx of [16, 48]) schein(o, cx, 50, 12, F === EIS ? [0.86, 1.3, 1.45] : [0.84, 1.3, 1.04]);
+  for (const cx of [16, 48]) schein(o, cx, 50, 12, hof);
   return o;
 }
 
 /** Deckplatte des Sarkophags: ein erhabenes Kreuz auf Stufen, in der Vierung ein Stein */
-export function sargdeckel(seed = 9511, R: Col[] = BASALT, F: Col[] = EIS): Pix {
+export function sargdeckel(seed = 9511, R: Col[] = BASALT, F: Col[] = EIS, hof: [number, number, number] = F === EIS ? [0.86, 1.24, 1.36] : [0.86, 1.26, 1.04]): Pix {
   const m = new Meissel([R]);
   m.quader([{ x: 0, y: 0, w: 64, h: 64 }], seed, { rau: 0.9, ton: 0, kante: 3, scharten: 2.6 });
   const korn = rauschen(seed + 1, 24);
@@ -370,7 +370,7 @@ export function sargdeckel(seed = 9511, R: Col[] = BASALT, F: Col[] = EIS): Pix 
     if (d < 3.6) o.set(x, y, d < 1.2 ? F[3] : F[u + v < 0 ? 2 : d > 2.7 ? 0 : 1]);
     else if (d < 4.8) o.set(x, y, R[u + v < 0 ? 5 : 1]);
   }
-  schein(o, 31, 24, 13, F === EIS ? [0.86, 1.24, 1.36] : [0.86, 1.26, 1.04]);
+  schein(o, 31, 24, 13, hof);
   return o;
 }
 

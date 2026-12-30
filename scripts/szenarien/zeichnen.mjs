@@ -187,8 +187,8 @@ const rundgang = `(g, h) => {
 
 const gebein = "g.enemies.find((e) => e.type === 'revenant')";
 const fallen = "(g) => { for (const e of [...g.enemies]) g.damage(e, 1e6, 1, 0, e.x, e.y + 0.5, e.z, false); return g.enemies.map((e) => [e.state, e.lives]); }";
-/** Bilder der nächsten Schritte: beide müssen vorkommen (es flackert) */
-const beide = (a, b, n = 20) => `(g, h) => { const idle = { mx: 0, mz: 0, turn: 0, fire: false, alt: false, dash: false }; let p = 0, q = 0; for (let k = 0; k < ${n}; k++) { g.update(1 / 60, idle); h.paint(); if (h.drawn('${a}')) p++; if (h.drawn('${b}')) q++; } if (!p || !q) throw new Error('nur eines von beiden Bildern: ${a} ' + p + ', ${b} ' + q); return [p, q]; }`;
+/** Bilder der nächsten Schritte: beide müssen vorkommen (es flackert), gleich ob in voller Größe oder in der halben für die Ferne (~) */
+const beide = (a, b, n = 20) => `(g, h) => { const idle = { mx: 0, mz: 0, turn: 0, fire: false, alt: false, dash: false }; let p = 0, q = 0; for (let k = 0; k < ${n}; k++) { g.update(1 / 60, idle); h.paint(); if (h.drawn('${a}') + h.drawn('${a}~')) p++; if (h.drawn('${b}') + h.drawn('${b}~')) q++; } if (!p || !q) throw new Error('nur eines von beiden Bildern: ${a} ' + p + ', ${b} ' + q); return [p, q]; }`;
 
 export default [
   {
@@ -261,7 +261,7 @@ export default [
       ['eval', zeigt(licht(3.4, [1.1, 0.7, 0.25]))],
       // der Segen über dem Altar: sein Licht, der Kristall nimmt seine Farbe an, die Lichtsäule
       ['eval', '(g) => { if (g.rules) { const s = g.rules.souls; s.now = s.goal; s.check(); } else { g.souls = g.soulGoal; g.checkBoon(); } return g.pickups.map((p) => p.kind); }'],
-      ['eval', beide('boon0', 'boon1', 30)],
+      ['eval', beide('b_segen0', 'b_segen1', 30)],
       ['eval', zeigt(licht(3.8, [0.86, 0.6, 1]))],
       ...BILD,
       ['update', 60, 10],

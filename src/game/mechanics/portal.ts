@@ -3,11 +3,12 @@
 // Wurmloch voller Sterne auf, und zuletzt schiebt sich vorn wie hinten eine Stufe aus dem Boden: über sie geht man hinauf
 // und hindurch, dann hat man die Arena hinter sich. Es drängt nicht – solange er will, darf der Spieler noch bleiben.
 //
-// Rules (rules/rules.ts) öffnet es, führt es jedes Bild nach und fragt, ob er hindurch ist (through). Die Ansichten
-// des Bogens stehen in art/portal.ts, das Wurmloch malt der Renderer (Renderer.gate, GATE_FS).
+// Rules (rules/rules.ts) öffnet es, führt es jedes Bild nach und fragt, ob er hindurch ist (through). Die Maße des Bogens
+// stehen in art/portal.ts, seine Ansichten in art/deko/tor.ts, das Wurmloch malt der Renderer (Renderer.gate, GATE_FS).
 import type { Deck } from '../arena';
 import type { Game } from '../game';
 import type { Spot } from '../rules/rules';
+import type { Rect } from '../../gfx/atlas';
 import type { Camera, LightSet, Renderer, RGB } from '../../gfx/renderer';
 import { GATE_BAND, GATE_H, GATE_HALF, GATE_R, GATE_SIDE, GATE_SPRING, GATE_W } from '../../art/portal';
 import { clamp, rand } from '../../core/util';
@@ -67,6 +68,21 @@ const INNER = edgeLine(0.5),
 const gilt = (v: number): number => Math.min(0.74, v);
 
 const tmpL: [number, number, number] = [1, 1, 1];
+
+type P3 = [number, number, number];
+/** Eine Ansicht: so breit und hoch ist sie in Pixeln. Gezeichnet ist sie doppelt so fein; von weitem kommt die halb so große Fassung (Renderer.prop) */
+interface View {
+  w: number;
+  h: number;
+  /** bespannt ein Viereck mit ihr, der Ausschnitt in Pixeln */
+  quad: (a: P3, b: P3, c: P3, d: P3, u0: number, v0: number, u1: number, v1: number, light: RGB) => void;
+}
+const NOTHING: Rect = { x: 0, y: 0, w: 0, h: 0 };
+function view(r: Renderer, name: string, far: number): View {
+  const c = r.prop(name, far) ?? NOTHING;
+  const k = (c.ppu ?? 32) / 32;
+  return { w: c.w / k, h: c.h / k, quad: (p, q, s, t, u0, v0, u1, v1, light) => void (c.w && r.world.quad(c, p, q, s, t, u0 * k, v0 * k, u1 * k, v1 * k, light)) };
+}
 
 export class Portal {
   /** So lange ist es schon im Gang (s, NaN: noch ist die Arena nicht bezwungen; unter 0: gleich) */
@@ -249,8 +265,9 @@ export class Portal {
     const { x, z } = this.g.altar;
     const y = this.foot + ALTAR;
     const up = ease(this.t / RISEN);
-    this.drawArch(r, y, up);
-    this.drawSteps(r);
+    const far = Math.hypot(cam.x - x, cam.z - z);
+    this.drawArch(r, y, up, far);
+    this.drawSteps(r, far);
     const open = this.open;
     if (open > 0) r.gate = { x, y, z, nx: this.nx, nz: this.nz, open };
     // die Lichtsäule: von überall her zu sehen
@@ -266,11 +283,11 @@ export class Portal {
    * Der Bogen, up = 0..1 aus dem Altar heraus. Alle Maße in Pixeln vom Fuß der Mitte aus: u quer, v hoch, n in die Tiefe.
    * Was noch im Altar steckt, wird unten abgeschnitten – unter ihm liegt in mancher Arena ein spiegelnder Boden.
    */
-  private drawArch(r: Renderer, y: number, up: number): void {
+  private drawArch(r: Renderer, y: number, up: number, far: number): void {
     const L = r.lights;
     const sunk = (1 - up) * (GATE_H + 14);
-    const b = r.world;
-    const P = (u: number, v: number, n: number): [number, number, number] => {
+    const V = (name: string): View => view(r, name, far);
+    const P = (u: number, v: number, n: number): P3 => {
       const p = this.at(n * PX, u * PX);
       return [p.x, y + (v - sunk) * PX, p.z];
     };
@@ -288,32 +305,40 @@ export class Portal {
     const lid: RGB = [face[1][0] * 1.1, face[1][1] * 1.1, face[1][2] * 1.1];
 
     /** Ansicht von vorn (s = 1) oder hinten (s = -1), so weit vorn wie n; die linke Seite ist vom Betrachter aus immer links */
-    const front = (name: string, u: number, v: number, n: number, s: number, light: RGB, tint: RGB = WHITE, shown = 1): void => {
-      const c = r.rects[name];
+    const front = (name: string, u: number, v: number, n: number, s: number, light: RGB, shown = 1): void => {
+      const c = V(name);
       const cut = Math.max(0, sunk - v);
       if (cut >= c.h) return;
       const top = v + c.h * shown;
       const v0 = c.h * (1 - shown);
       if (v0 >= c.h - cut) return;
-      b.quad(c, P(u - (s * c.w) / 2, top, n * s), P(u + (s * c.w) / 2, top, n * s), P(u + (s * c.w) / 2, v + cut, n * s), P(u - (s * c.w) / 2, v + cut, n * s), 0, v0, c.w, c.h - cut, light, tint);
+      c.quad(P(u - (s * c.w) / 2, top, n * s), P(u + (s * c.w) / 2, top, n * s), P(u + (s * c.w) / 2, v + cut, n * s), P(u - (s * c.w) / 2, v + cut, n * s), 0, v0, c.w, c.h - cut, light);
     };
     /** Fläche, die zur Seite zeigt (s = 1: nach +u) */
     const flat = (name: string, u: number, v: number, deep: number, s: number, light: RGB): void => {
-      const c = r.rects[name];
+      const c = V(name);
       const cut = Math.max(0, sunk - v);
       if (cut >= c.h) return;
-      b.quad(c, P(u, v + c.h, deep * s), P(u, v + c.h, -deep * s), P(u, v + cut, -deep * s), P(u, v + cut, deep * s), 0, 0, c.w, c.h - cut, light);
+      c.quad(P(u, v + c.h, deep * s), P(u, v + c.h, -deep * s), P(u, v + cut, -deep * s), P(u, v + cut, deep * s), 0, 0, c.w, c.h - cut, light);
     };
     /** Quader um einen Pfosten: vier Seiten und der Deckel */
     const block = (name: string, u: number, v: number): void => {
-      const c = r.rects[name];
+      const c = V(name);
       for (const s of [-1, 1]) {
         front(name, u, v, PROUD, s, face[s < 0 ? 0 : 1]);
         flat(name + '2', u + (s * c.w) / 2, v, PROUD, s, flank[s < 0 ? 0 : 1]);
       }
       if (v + c.h < sunk) return;
       const w = c.w / 2;
-      for (const h of [v, v + c.h]) if (h >= sunk) b.quad(r.rects.tordeckel, P(u - w, h, PROUD), P(u + w, h, PROUD), P(u + w, h, -PROUD), P(u - w, h, -PROUD), 0, 0, 14, 20, h === v ? reveal : lid);
+      for (const h of [v, v + c.h]) if (h >= sunk) V('tordeckel').quad(P(u - w, h, PROUD), P(u + w, h, PROUD), P(u + w, h, -PROUD), P(u - w, h, -PROUD), 0, 0, 14, 20, h === v ? reveal : lid);
+    };
+
+    /** Spitze auf Pfosten und Scheitel: vierkantig, aus zwei gekreuzten Flächen */
+    const spire = (u: number, v: number, light: RGB): void => {
+      if (v < sunk) return;
+      const c = V('torspitze');
+      const q = (c.w / 2) * 0.7;
+      for (const n of [q, -q]) c.quad(P(u - q, v + c.h, -n), P(u + q, v + c.h, n), P(u + q, v, n), P(u - q, v, -n), 0, 0, c.w, c.h, light);
     };
 
     for (const s of [-1, 1]) {
@@ -321,7 +346,7 @@ export class Portal {
       front('tor', 0, 0, DEEP, s, light);
       // die Zeichen glühen eines nach dem anderen auf, von unten nach oben
       const k = clamp((this.t - RISEN + 0.15) / 0.6, 0, 1);
-      if (k > 0) front('torrune', 0, 0, DEEP + 0.3, s, WHITE, WHITE, k);
+      if (k > 0) front('torrune', 0, 0, DEEP + 0.3, s, WHITE, k);
       front('torstein', 0, 56, DEEP + 3, s, light);
       // ... samt den vier schrägen Seiten des Schlusssteins
       const stone: [number, number][] = [
@@ -333,14 +358,14 @@ export class Portal {
       for (let i = 0; i < 4; i++) {
         const [u0, v0] = stone[i],
           [u1, v1] = stone[(i + 1) % 4];
-        if (Math.min(v0, v1) >= sunk) b.quad(r.rects.torflanke, P(u0, v0, (DEEP + 3) * s), P(u1, v1, (DEEP + 3) * s), P(u1, v1, DEEP * s), P(u0, v0, DEEP * s), 2, 2, 14, 5, i === 0 || i === 3 ? lid : reveal);
+        if (Math.min(v0, v1) >= sunk) V('torflanke').quad(P(u0, v0, (DEEP + 3) * s), P(u1, v1, (DEEP + 3) * s), P(u1, v1, DEEP * s), P(u0, v0, DEEP * s), 2, 2, 14, 5, i === 0 || i === 3 ? lid : reveal);
       }
       // was in die Tiefe geht: innen die Laibung, außen die Flanke
       for (const [line, name, light2] of [
         [INNER, 'torlaibung', reveal],
         [OUTER, 'torflanke', flank[s < 0 ? 0 : 1]],
       ] as const) {
-        const c = r.rects[name];
+        const c = V(name);
         for (let i = 0; i + 1 < line.length; i++) {
           let [u0, v0, l0] = line[i];
           const [u1, v1, l1] = line[i + 1];
@@ -353,32 +378,20 @@ export class Portal {
           }
           // oben am Bogen fällt mehr Licht auf die Außenseite
           const rise = name === 'torflanke' ? 1 + (0.5 * i) / ARC : 1;
-          b.quad(c, P(s * u1, v1, DEEP), P(s * u1, v1, -DEEP), P(s * u0, v0, -DEEP), P(s * u0, v0, DEEP), 0, c.h - (l1 % c.h || c.h), c.w, c.h - (l0 % c.h), [light2[0] * rise, light2[1] * rise, light2[2] * rise]);
+          c.quad(P(s * u1, v1, DEEP), P(s * u1, v1, -DEEP), P(s * u0, v0, -DEEP), P(s * u0, v0, DEEP), 0, c.h - (l1 % c.h || c.h), c.w, c.h - (l0 % c.h), [light2[0] * rise, light2[1] * rise, light2[2] * rise]);
         }
       }
       block('torsockel', s * POST, 0);
       block('torkapitell', s * POST, GATE_SPRING - 2);
-      this.spire(r, P, s * (POST + 3.5), GATE_SPRING + 4, sunk, light);
+      spire(s * (POST + 3.5), GATE_SPRING + 4, light);
     }
-    this.spire(r, P, 0, GATE_H - 8, sunk, face[1]);
+    spire(0, GATE_H - 8, face[1]);
   }
 
-  /** Spitze auf Pfosten und Scheitel: vierkantig, aus zwei gekreuzten Flächen */
-  private spire(r: Renderer, P: (u: number, v: number, n: number) => [number, number, number], u: number, v: number, sunk: number, light: RGB): void {
-    if (v < sunk) return;
-    const c = r.rects.torspitze;
-    const w = c.w / 2;
-    for (const [du, dn] of [
-      [w * 0.7, w * 0.7],
-      [w * 0.7, -w * 0.7],
-    ]) r.world.quad(c, P(u - du, v + c.h, -dn), P(u + du, v + c.h, dn), P(u + du, v, dn), P(u - du, v, -dn), 0, 0, c.w, c.h, light);
-  }
-
-  private drawSteps(r: Renderer): void {
+  private drawSteps(r: Renderer, far: number): void {
     const foot = this.foot;
-    const b = r.world;
-    const front = r.rects.torstufe,
-      top = r.rects.torplatte;
+    const front = view(r, 'torstufe', far),
+      top = view(r, 'torplatte', far);
     for (const d of this.steps) {
       const h = d.y - foot;
       if (h < 0.004) continue;
@@ -390,15 +403,15 @@ export class Portal {
         r.lights.sample(p.x, foot + 0.3, p.z, tmpL, 0.16);
         return [gilt(tmpL[0]) * k, gilt(tmpL[1]) * k, gilt(tmpL[2]) * k];
       };
-      const C = (n: number, u: number, y: number): [number, number, number] => {
+      const C = (n: number, u: number, y: number): P3 => {
         const p = this.at(s * n, s * u);
         return [p.x, y, p.z];
       };
       const out = EDGE + STEP_D;
       const v = h / PX;
-      b.quad(front, C(out, -EDGE, d.y), C(out, EDGE, d.y), C(out, EDGE, foot), C(out, -EDGE, foot), 0, 0, 64, v, sample(out + 0.3, 0, 1));
-      for (const u of [-1, 1]) b.quad(front, C(out, u * EDGE, d.y), C(EDGE, u * EDGE, d.y), C(EDGE, u * EDGE, foot), C(out, u * EDGE, foot), 0, 0, STEP_D / PX, v, sample(EDGE + 0.4, s * u * 1.3, 0.8));
-      b.quad(top, C(EDGE, -EDGE, d.y), C(EDGE, EDGE, d.y), C(out, EDGE, d.y), C(out, -EDGE, d.y), 0, 0, 64, 24, sample(EDGE + STEP_D / 2, 0, 1.05));
+      front.quad(C(out, -EDGE, d.y), C(out, EDGE, d.y), C(out, EDGE, foot), C(out, -EDGE, foot), 0, 0, 64, v, sample(out + 0.3, 0, 1));
+      for (const u of [-1, 1]) front.quad(C(out, u * EDGE, d.y), C(EDGE, u * EDGE, d.y), C(EDGE, u * EDGE, foot), C(out, u * EDGE, foot), 0, 0, STEP_D / PX, v, sample(EDGE + 0.4, s * u * 1.3, 0.8));
+      top.quad(C(EDGE, -EDGE, d.y), C(EDGE, EDGE, d.y), C(out, EDGE, d.y), C(out, -EDGE, d.y), 0, 0, 64, 24, sample(EDGE + STEP_D / 2, 0, 1.05));
     }
   }
 }

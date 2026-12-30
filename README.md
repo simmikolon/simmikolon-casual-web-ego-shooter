@@ -1649,7 +1649,7 @@ src/
                    blut.ts (reißen, klatschen, tropfen), pforte.ts (Riegel, Flügel, Ketten), vorspann.ts (Augen, Schädel, Hammerschläge)
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu Rahmen und Glas des Helm-Visiers;
                    kloster.ts: die Farben des Klosterhofs (gezeichnet wird er in deko/ und tiles/)
-                   portal.ts: die Ansichten des goldenen Tors
+                   portal.ts: die Maße des goldenen Tors (gezeichnet wird es in deko/tor.ts)
                    beinhaus.ts, rose.ts: aus dem Beinhaus der Schädel des Riesen und die Rose mit ihren Blättern
                    schaedel.ts: der Schädel – ein Körper, aus jeder Richtung und in jeder Größe gezeichnet
                    relief.ts: der Bildhauer dazu – Figuren aus Kugeln, Walzen und Quadern, beleuchtet wie Stein
@@ -1677,7 +1677,8 @@ src/
                    kloster-glas.ts und kloster-bau.ts (Fenster und Maßwerk des Klosterhofs; Turmhelme, Glocken, Tor, Brunnen, Banner, dazu die Laternen),
                    beinhaus-front.ts (Giebel, Gurte, Rose), klamm-stein.ts (Kristalle und Tropfsteine), masswerk.ts (das Profil um jede Öffnung in durchbrochenem Stein),
                    hoelle-orte.ts (was in der Hölle Ort für Ort steht), fackel.ts (Wandfackeln: Platte, Arm, Korb, Feuer), feuer.ts (Feuer- und Seelenflammen),
-                   kerzen.ts (Opferkerzen, Leuchter, Totenlichter, das Lebenslicht), licht.ts (Wachs und Flamme), werkzeug.ts (der Bildhauer: Puppe mit Rissen, Moos und Ruß)
+                   kerzen.ts (Opferkerzen, Leuchter, Totenlichter, das Lebenslicht), licht.ts (Wachs und Flamme),
+                   beute.ts (Herz, Rausch, Schutzsiegel, Eisstern, Segen, Kerne, Ampullen), tor.ts (das Tor am Altar: Bogen, Zeichen, Sockel, Stufe), werkzeug.ts (der Bildhauer: Puppe mit Rissen, Moos und Ruß)
     waffen/        was der Spieler in Händen hält: bank.ts (Zeichner), fleisch.ts und faust.ts (Hände), feuer.ts (Mündungsfeuer);
                    relikt.ts (das Relikt, in Lagen), relikt-teile.ts, relikt-koepfe.ts, relikt-erweckt.ts (Stufe IV), relikt-vorrat.ts;
                    schubarm.ts (der Arm, mit dem man rammt)
@@ -1794,13 +1795,15 @@ Beides steht in `src/art/tiles/fein`:
   Es ersetzt die Kachel seiner Nummer (`FEINE` in `index.ts`) in jeder Karte, auch in
   denen ohne `fein` – das trifft nur das Wasser (`fluss.ts`). Die Figuren stehen in
   der groben Datei nicht mehr. Das Mauerwerk um sie herum ist aus demselben Stein
-  wie das daneben: gemeißelt, in der Hölle aus der groben Kachel (`grund()`).
+  wie das daneben: gemeißelt.
 - *Nur fein* gibt es die Kacheln einiger Orte der Hölle (`hoelle-orte.ts`): Sie haben eine
   Nummer, aber keine grobe Fassung, und taugen darum nur für Karten mit `fein: true`.
-- *Gemeißelt* sind der Klosterhof, die Glutkrypta, das Beinhaus und die Nebelklamm: Keine ihrer Kacheln ist hochgerechnet, auch
+- *Gemeißelt* ist in allen fünf Arenen der Stein: Keine ihrer Kacheln ist hochgerechnet, auch
   Mauern, Böden und Decken nicht (`kloster-` und `krypta-mauern.ts`, `-pfeiler.ts`, `-boeden.ts`, dazu `kloster-saeulen.ts`;
   `klamm-fels.ts`, `klamm-boeden.ts`, `klamm-mauern.ts` und `gruft.ts` für die Gebeinhallen; `beinhaus-mauern.ts`,
-  `beinhaus-boeden.ts` und `siederei.ts` für Stein, Böden und Holz des Beinhauses). Statt Farben setzt
+  `beinhaus-boeden.ts` und `siederei.ts` für Stein, Böden und Holz des Beinhauses; `hoelle-fels.ts` für den Krater,
+  `hoelle-obsidian.ts` für Pfeiler, Nadeln, Dächer und Pyramide, `hoelle-bau.ts` für Pflaster, Torhalle, Sarkophage und
+  Basalt der Hölle). Statt Farben setzt
   `meissel.ts` Höhen – Quader, Fugen, Risse, Zeichen –, und das Licht von links oben sucht die
   Farbstufe. Fugen und Gesimse liegen, wo sie in der groben Kachel liegen. Einige dieser Kacheln
   (Basalt, Gewölbe, Rost, Altar; aus dem Klosterhof Bruchstein, Pfeiler, Bohlendecke, Gesims; aus der Klamm
@@ -1808,14 +1811,12 @@ Beides steht in `src/art/tiles/fein`:
   hat keine Fugen, an denen es aufhören könnte: Darum läuft es am Rand jeder Kachel nach demselben Rauschen und nur
   in der Mitte nach dem eigenen (`randgleich()` in `klamm-fels.ts`, `schollen()` in `klamm-boeden.ts`). So passt jede
   Kachel an jede, in beliebiger Reihenfolge.
-- *Alles andere* – in der Hölle Mauern, Böden, Pfeiler, Decken – macht `verfeinern.ts` beim Laden aus
-  der groben Kachel: gleiche Steine und Fugen, aber gebrochene Kanten, Haarrisse,
-  Abplatzer und Korn. Woraus eine Kachel ist, sagt `stoff.ts` (Stein, Fels, Erde, Holz,
-  Zier …); ohne Eintrag ist sie Stein. Wo das nicht reicht, zeichnet `nachtrag.ts` nach
-  (Ketten, Esse).
+- *Fehlt eine*, macht `verfeinern.ts` sie beim Laden aus der groben: gleiche Steine und Fugen, aber
+  gebrochene Kanten, Haarrisse, Abplatzer und Korn. Das ist nur der Notbehelf für neue Kacheln, in den fünf
+  Arenen braucht ihn keine mehr.
 
-Wer eine Kachel ändert, sieht also zuerst nach, ob ihre Nummer unter `FEINE` steht; sonst
-ändert man die grobe. Eine neue Arena wird mit `fein: true` fein und braucht höchstens Einträge in `stoff.ts`. Kommt in einer Karte eine feine Kachel
+Wer eine Kachel ändert, ändert also ihre feine Fassung (unter ihrer Nummer in `FEINE`); die grobe zeigt nur noch, wo Steine und
+Fugen einmal lagen. Eine neue Arena wird mit `fein: true` fein. Kommt in einer Karte eine feine Kachel
 vor, legt `Renderer` alle Lagen in 64 × 64 an, grobe einfach verdoppelt; aus der Ferne
 gilt eine Fassung mit 32 × 32, damit nichts flimmert.
 

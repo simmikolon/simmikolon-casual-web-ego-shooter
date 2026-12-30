@@ -32,7 +32,7 @@ function emberCrack(p: Pix, rng: () => number, x: number, y0: number, y1: number
 }
 
 /** Höllenfels: in Säulen geklüftetes, verbranntes Gestein; mit `veins` ziehen sich glühende Risse hindurch. */
-export function hellRock(seed: number, veins = 0, R: Col[] = HELLR): Pix {
+function hellRock(seed: number, veins = 0, R: Col[] = HELLR): Pix {
   const p = new Pix(TILE, TILE);
   const rng = mulberry32(seed);
   const a = tileNoise(seed + 1, 4, 4),
@@ -75,7 +75,7 @@ function hellCrown(seed: number): Pix {
 }
 
 /** Geschwärztes Mauerwerk der Hallen. */
-export function hellBrick(seed: number): Pix {
+function hellBrick(seed: number): Pix {
   const p = bricks(seed, SCORCH, 16, 8, 0.1, 2);
   soot(p, seed + 1, 22);
   return p;

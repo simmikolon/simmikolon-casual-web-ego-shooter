@@ -3,10 +3,11 @@ import { Pix, hex, ramp, type Col } from '../../../gfx/pix';
 import { clamp } from '../../../core/util';
 import { Bildwerk, cloud, crack, zig, type Skin, type V3 } from '../../deko/werkzeug';
 import { BONE, HEAT } from '../common';
-import { HELLR, SCORCH, hellBrick, hellRock } from '../hoelle';
+import { HELLR, SCORCH } from '../hoelle';
 import { T } from '../ids';
-import { FELS, STEIN } from './verfeinern';
-import { FEIN, davor, grund, ort, rund, vorn, type Fein } from './werk';
+import { HALLE, hallenmauer } from './hoelle-bau';
+import { kraterfels, kraterlicht } from './hoelle-fels';
+import { FEIN, davor, ort, rund, vorn, type Fein } from './werk';
 
 const VOID: Col = hex('#060303');
 const DARK: Col[] = [VOID, VOID];
@@ -21,7 +22,7 @@ export const ROST = ramp('#0d0807', '#1f110c', '#371d13', '#54301d', '#774a2c', 
 
 /** Fels, aus dem die Verdammten schreien: Der Stein spannt sich über ihre Gesichter; in manchen Augenhöhlen glimmt es noch. */
 function gesichter(seed: number): Pix {
-  const o = grund(hellRock(seed), FELS, seed);
+  const o = kraterlicht(kraterfels(seed));
   const sm = (t: number): number => ((t = clamp(t, 0, 1)), t * t * (3 - 2 * t));
   for (const [cx, cy, tilt, s, lit, side] of [
     [15, 16, -0.2, 1.04, 0, 0.25],
@@ -96,7 +97,7 @@ function gesichter(seed: number): Pix {
 
 /** Relief: eine gehörnte Fratze, in deren Augen und Maul es glüht. */
 function fratze(): Pix {
-  const o = grund(hellBrick(911), STEIN, 911);
+  const o = hallenmauer(9112).bild({ base: HALLE });
   for (let y = 8; y < 56; y++) for (let x = 10; x < 54; x++) {
     const e = Math.min(x - 10, y - 8, 53 - x, 55 - y);
     const lit = e === 53 - x || e === 55 - y;
@@ -248,7 +249,7 @@ function eisenschaedel(p: Bildwerk, cx: number, cy: number, s: number, big: bool
 function tor(teil: number): Pix {
   const o = bohlen(962 + teil);
   if (teil === 2) {
-    const r = grund(hellBrick(963));
+    const r = hallenmauer(9632).bild({ base: HALLE });
     for (let y = 0; y < 28; y++) o.d.set(r.d.subarray(y * FEIN * 4, (y + 1) * FEIN * 4), y * FEIN * 4);
     for (let x = 0; x < FEIN; x++) {
       for (let y = 36; y < 41; y++) o.set(x, y, EISEN[0]);
