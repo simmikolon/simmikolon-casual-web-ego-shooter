@@ -214,7 +214,7 @@ export class Brood {
       // Flieger schweben über die Glut hinweg; wer läuft, muss außen herum – oder brennt
       const ground = d.fly === 0;
       // (Blutschwingen fliegen in ihrer eigenen Höhe)
-      if (e.type === 'bat') g.bat.soar(e, dt);
+      if (e.type === 'bat' && !(e.posed && e.state !== S_DYING)) g.bat.soar(e, dt);
       else if (terrain) this.settle(e, ground, dt);
       // Wasser: Läufer waten hindurch und werden langsam; was brennt, erlischt
       const inWater = terrain && ground && e.state !== S_DYING && e.vy === 0 && A.inWater(e.x, e.z);
@@ -277,6 +277,7 @@ export class Brood {
         g.foot.lie(e, dt);
         continue;
       }
+      if (e.posed) continue;
       e.cool -= dt;
       e.frenzy = Math.max(0, e.frenzy - dt);
       e.jolt = Math.max(0, e.jolt - dt);

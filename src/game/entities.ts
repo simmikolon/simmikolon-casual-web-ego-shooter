@@ -130,6 +130,8 @@ export interface Enemy {
   lives: number;
   /** Alb: 0 = zu sehen … 1 = so gut wie unsichtbar */
   veil: number;
+  /** Er steht Modell (schau.ts): Bild und Geräusche wie sonst, aber was er tut, bestimmt der Raum der Brut */
+  posed?: boolean;
   // ---- der Schwarm
   /**
    * Blutschwinge: der Drehsinn ihrer Bahn um den Spieler (+1/-1) – und so lange dreht sie nach

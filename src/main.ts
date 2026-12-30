@@ -17,6 +17,7 @@ import { menuSprites } from './art/menue';
 // Dateien geladen werden, und manche würfelt dabei schon – daran hängen die Partien des Rauchtests)
 import './game/game';
 import { ARENAS } from './game/arenas';
+import { BROOD } from './game/data/brut';
 import { Audio } from './audio';
 import { ambience } from './app/ambience';
 import { App } from './app/app';
@@ -24,6 +25,7 @@ import { globalKeys, listen, readIntent } from './app/controls';
 import { gateScreen } from './app/pforte';
 import { LoreLog } from './app/lore';
 import { JUICES } from './game/gore/juice';
+import { broodMenu } from './app/menus/brut';
 import { deadScreen } from './app/menus/dead';
 import { pauseMenu } from './app/menus/paused';
 import { titleMenu } from './app/menus/title';
@@ -89,7 +91,7 @@ function boot(): void {
   const { settings, helm } = app;
   let last = performance.now();
   listen(app);
-  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__neongruft = { audio, game: () => app.game, mode: () => app.mode, helm, r };
+  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__neongruft = { audio, game: () => app.game, mode: () => app.mode, show: () => app.show, helm, r };
 
   // Für die Balance: ?sim=N spielt N Partien im Zeitraffer und meldet die Ergebnisse
   if (params.has('sim')) simulate(app);
@@ -104,6 +106,13 @@ function boot(): void {
   if (app.zoo) {
     app.start();
     fillZoo(app.game);
+  }
+
+  // Für Sichtprüfungen: ?brut (oder ?brut=koloss, ?brut=lord.ash, ?brut=7) führt gleich in den Raum der Brut
+  if (params.has('brut')) {
+    const want = (params.get('brut') ?? '').toUpperCase();
+    app.kin = Math.max(0, BROOD.findIndex((k, i) => k.name === want || k.key.toUpperCase() === want || String(i + 1) === want));
+    app.toBrood();
   }
 
   // Für Tests in der Konsole: ?debug legt die laufende Partie als window.game offen
@@ -149,6 +158,10 @@ function boot(): void {
 
         case 'settings':
           app.settingsMenu.update();
+          break;
+
+        case 'brut':
+          broodMenu(app, dt);
           break;
 
         case 'dead':

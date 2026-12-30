@@ -27,11 +27,12 @@ import { drawGate, type GateUi } from './hud/pforte';
 import { type ArenaSpot, drawTitle, type Page } from './hud/titel';
 import type { PadState } from './input';
 import { ASH, BONE, DULL_INK, ember, GLOW, HOT, HOT_INK, IRON, plate, pointers, row as bar, STEEL_INK, ticks, word } from './hud/eisen';
+import { type BroodUi, drawBrood, drawTrial } from './hud/brut';
 import { drawWord, inkOf } from './hud/lettering';
 import { drawBonus, drawCard, drawCry, drawStage, drawTicker } from './hud/notes';
 import { BLOOD, box, cardTab, COL_W, CURSE, CYAN, DIM, dim, EMBER, headline, INK, keyLine, LAV, mmss, OFF, PANEL, perkRow, PINK, RED, tagline, title, WHITE, YELLOW } from './hud/kit';
 
-export type Mode = 'title' | 'playing' | 'paused' | 'choice' | 'dead' | 'settings';
+export type Mode = 'title' | 'playing' | 'paused' | 'choice' | 'dead' | 'settings' | 'brut';
 
 export interface Ui {
   mode: Mode;
@@ -125,6 +126,11 @@ export interface Ui {
   menuSel: number;
   /** worüber der Zeiger auf der Arenen-Seite steht */
   spot: ArenaSpot;
+  // ---- Der Raum der Brut
+  /** die Tafel (null: man ist nicht dort) */
+  brut: BroodUi | null;
+  /** ... oder der Kampf darin: gegen wen, und wie viele schon gefallen sind */
+  trial: { name: string; kills: number } | null;
 }
 
 /** Warnmarke für den Blick des Basilisken */
@@ -223,7 +229,7 @@ function drawPause(r: Renderer, g: Game, ui: Ui): void {
   dim(r);
   dim(r);
   title(r, 'PAUSE', 23);
-  tagline(r, [[g.arena.def.name, BONE], ['-', ASH], [g.diff.name, g.diff.col]], 51);
+  tagline(r, [[ui.trial?.name ?? g.arena.def.name, BONE], ['-', ASH], [g.diff.name, g.diff.col]], 51);
   // Weiterspielen (ein Klick irgendwohin genügt), Einstellungen, Hauptmenü – die markierte Zeile leuchtet
   for (let i = 0; i < PAUSE_ROWS; i++) {
     const y = pauseTop(i),
@@ -238,9 +244,11 @@ function drawPause(r: Renderer, g: Game, ui: Ui): void {
       continue;
     }
     if (on) ticks(r, x0, y, COL_W, h, ui.clock);
-    hud.text(i === PAUSE_SETTINGS ? 'EINSTELLUNGEN' : 'HAUPTMENÜ', x0 + 12, ty, 1, on ? WHITE : BONE, 0, on ? 0.3 : 0);
+    hud.text(i === PAUSE_SETTINGS ? 'EINSTELLUNGEN' : ui.trial ? 'ZUR TAFEL' : 'HAUPTMENÜ', x0 + 12, ty, 1, on ? WHITE : BONE, 0, on ? 0.3 : 0);
     if (ui.pad && (on || i === PAUSE_SETTINGS)) badge(r, on ? 'A' : 'Y', x1 - 4, y + h / 2);
   }
+  // (im Raum der Brut gibt es keine Segen)
+  if (ui.trial) return;
   // Karte mit den Segen der Partie: bis acht mit Namen in zwei Spalten, mehr nur als Symbole
   const n = g.perkList.length;
   const cy = PAUSE_CARD_Y;
@@ -535,6 +543,11 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     return;
   }
 
+  if (ui.brut) {
+    drawBrood(r, ui, ui.brut);
+    return;
+  }
+
   // Pause und Segenswahl sind eigene Bilder: Waffe und Anzeigen treten ganz zurück
   if (ui.mode === 'paused') {
     drawPause(r, g, ui);
@@ -713,6 +726,13 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     }
 
     drawRelicPanel(f);
+
+    // (im Raum der Brut gibt es weder Punkte noch Wellen noch ein Radar)
+    if (ui.trial) {
+      drawTrial(r, cx, ui.trial.name, ui.trial.kills);
+      hud.ox = hud.oy = 0;
+      return;
+    }
 
     const D = g.director;
     // ---- Punkte, Zeit (oben links)

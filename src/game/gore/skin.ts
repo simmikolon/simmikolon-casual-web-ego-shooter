@@ -24,7 +24,11 @@ export const WET = 44;
 const SWEEP = 9;
 /** Was dünner ist als das, verschwindet mit der Zeit ganz; je Durchgang wird es um so viel dünner */
 const THIN = 96,
-  FADE = 12;
+  FADE = 12,
+  DRY = 30;
+/** Beim Ausspülen geht der Kehraus so viel öfter durch, und so viel nimmt er jedes Mal mit */
+const RINSE = 60,
+  WASH = 46;
 /** Sind nur noch so viele Seiten frei, wird auch Dickes dünner – die ältesten zuerst */
 const SCARCE = 220;
 
@@ -327,14 +331,20 @@ export class Skin implements StainSource {
     this.clock += dt * 2;
     this.now = 1 + (Math.floor(this.clock) % STAMP_WRAP);
     // der Kehraus geht reihum durch alle Seiten
-    this.sweepT += (dt * PAGES) / SWEEP;
-    for (let n = Math.min(64, Math.floor(this.sweepT)); n > 0; n--) {
+    this.sweepT += ((dt * PAGES) / SWEEP) * (this.rinse > 0 ? RINSE : 1);
+    this.rinse = Math.max(0, this.rinse - dt);
+    for (let n = Math.min(this.rinse > 0 ? 400 : 64, Math.floor(this.sweepT)); n > 0; n--) {
       this.sweepT--;
       const p = this.broom;
       this.broom = (p + 1) % PAGES;
       if (this.owner[p] >= 0) this.sweep(p);
     }
   }
+
+  /** Alles wird dünner, gleich wie dick es ist ... */
+  dries = false;
+  /** > 0: ... und so lange noch (s) rasch, auch was nass ist: Gleich ist alles sauber */
+  rinse = 0;
 
   private sweep(p: number): void {
     const d = this.px;
@@ -349,13 +359,16 @@ export class Skin implements StainSource {
       const a = d[j + 1];
       if (a === 0) continue;
       const s = d[j + 2];
-      if (s !== 0) {
+      if (this.rinse > 0) {
+        d[j + 1] = Math.max(0, a - WASH);
+        changed = true;
+      } else if (s !== 0) {
         if ((this.now - s + STAMP_WRAP) % STAMP_WRAP > WET) {
           d[j + 2] = 0;
           changed = true;
         }
       } else {
-        const less = (a < THIN ? FADE : 0) + drain;
+        const less = (a < THIN ? FADE : 0) + drain + (this.dries ? DRY : 0);
         if (less > 0) {
           d[j + 1] = Math.max(0, a - less);
           changed = true;

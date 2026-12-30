@@ -1,4 +1,4 @@
-// Der Titel und seine Seiten: vorn die Startseite – nur das Logo und zwei Zeilen –, dahinter die Arenen mit ihren
+// Der Titel und seine Seiten: vorn die Startseite – nur das Logo und drei Zeilen –, dahinter die Arenen mit ihren
 // Schwierigkeitsgraden und Bestwerten. Was Tasten und Klicks darauf bewirken, steht in app/menus/title.ts.
 import { GRAVE } from '../art/menue';
 import { LOGO } from '../art/logo';
@@ -23,9 +23,10 @@ export type Page = 'start' | 'arenen';
 const LOGO_Y = 14;
 /** Einträge der Startseite */
 export const START_PLAY = 0,
-  START_SETTINGS = 1,
-  START_ITEMS = 2;
-const START_NAMES = ['SPIEL STARTEN', 'EINSTELLUNGEN'] as const;
+  START_BROOD = 1,
+  START_SETTINGS = 2,
+  START_ITEMS = 3;
+const START_NAMES = ['SPIEL STARTEN', 'DIE BRUT', 'EINSTELLUNGEN'] as const;
 /** ... Breite, Höhe, Abstand. Sie stehen mittig zwischen den Klingen des Logos (Zeile 110) und den Kniffen: Bis zu vier passen dorthin */
 const BAR_W = 184,
   BAR_H = 19,

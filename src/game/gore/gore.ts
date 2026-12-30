@@ -163,6 +163,8 @@ interface Feet {
 export class Gore {
   /** Wie viel (Einstellung „Blut“): 0 = keins, 1 = wie gedacht */
   amount = 1;
+  /** Auch dicke Lachen trocknen mit der Zeit weg (im Raum der Brut: schau.ts) */
+  dries = false;
   private skin: Skin | null = null;
   private readonly rng: Dice = mulberry32(4711);
 
@@ -318,6 +320,25 @@ export class Gore {
     if (last) this.pool(e.x, e.y, e.z, main, 46);
   }
 
+  /** Im Raum der Brut (schau.ts) darf es mehr sein: n Tropfen über das hinaus, was ein Treffer ohnehin kostet, und unter ihm wächst eine Lache (Texel) */
+  flood(e: Enemy, x: number, y: number, z: number, n: number, pool: number): void {
+    if (!this.on) return;
+    const juice = (): number => this.juice(e);
+    this.shower(x, y, z, n, 1.15, 0.5, 0.16, juice);
+    this.puff(x, y, z, 'gush', this.rand(0.7, 1.1), juice());
+    // (Blut darf stehen; was leuchtet oder nach Galle aussieht, färbte sonst den ganzen Boden bunt)
+    const kind = mixOf(this.g, e)[0];
+    this.pool(e.x + this.rand(-0.35, 0.35), e.y, e.z + this.rand(-0.35, 0.35), kind, kind === BLUT ? pool : pool * 0.5);
+  }
+
+  /** Der Nächste soll auf blankem Boden stehen: Was klebt, verschwindet in einem Atemzug, was herumliegt, mit ihm */
+  rinse(): void {
+    if (!this.skin) return;
+    this.skin.rinse = 1.1;
+    this.pools.length = this.jets.length = this.runs.length = 0;
+    for (const b of this.gibs) b.t = Math.max(b.t, GIB_LIE - 0.3);
+  }
+
   /** Der Spieler blutet: der Schlag kam aus Richtung `from`. */
   own(dmg: number, from: number): void {
     if (!this.on) return;
@@ -437,6 +458,7 @@ export class Gore {
     this.frame++;
     this.hush -= dt;
     this.hushBig -= dt;
+    this.skin.dries = this.dries;
     this.skin.update(dt);
     this.fly(dt);
     this.tumble(dt);

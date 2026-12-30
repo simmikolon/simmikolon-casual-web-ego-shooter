@@ -3,6 +3,7 @@ import { ARENAS } from '../game/arenas';
 import { WAVES } from '../game/data/waves';
 import { DIFFICULTIES } from '../game/difficulty';
 import type { Ui } from '../hud';
+import { broodHit } from '../hud/brut';
 import { arenaHit } from '../hud/titel';
 import type { App } from './app';
 
@@ -60,6 +61,17 @@ export function uiState(app: App, helmOn: boolean): Ui {
     pageT: app.clock - app.pageAt,
     menuSel: app.menuSel,
     spot: arenaHit(r.W, r.H, input.ptrX, input.ptrY, ARENAS.length),
+    brut: app.show
+      ? {
+          at: app.show.at,
+          kills: app.bag.count(app.show.kin.key),
+          left: app.show.left,
+          sel: app.broodSel,
+          pick: input.ptrX >= 0 ? broodHit(r.W, r.H, input.ptrX, input.ptrY).pick : 0,
+          t: app.clock - app.kinAt,
+        }
+      : null,
+    trial: app.trial ? { name: app.trial.kin.name, kills: app.trial.kills } : null,
     pauseSel: app.pauseSel,
     deadSel: app.deadSel,
   };

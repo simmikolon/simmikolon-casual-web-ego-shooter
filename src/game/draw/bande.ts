@@ -2825,6 +2825,21 @@ export function look(r: Renderer, cam: Camera, e: Enemy, time: number, rx: numbe
 /** So weit rückt put() ein Bild zur Kamera hin, das unter seinen Fußpunkt reicht (d = so weit ist sie weg) */
 export const standing = (F: Frame, d: number): number => Math.max(0, Math.min((Math.max(0, F.h - F.ay - 1) / F.ppu) * TILT_IN, d - 0.7));
 
+/**
+ * Im Raum der Brut steht man so dicht vor ihnen, dass man sähe, wie put() sie heranrückt: Wer sich umdreht und seine Schleppe zur Kamera
+ * wirft, wäre plötzlich doppelt so groß. Dort schrumpft das Bild mit, und zwar genau so weit, dass es bleibt, wie groß es am Fußpunkt wäre.
+ */
+let close = false;
+export const upClose = (on: boolean): void => {
+  close = on;
+};
+/** So sehr schrumpft es dabei (1: gar nicht); eye = so hoch steht das Auge über dem Fußpunkt */
+export function shrink(F: Frame, eye: number): number {
+  const low = Math.max(0, F.h - F.ay - 1) / F.ppu;
+  eye = Math.max(0.2, eye);
+  return close ? eye / (eye + low) : 1;
+}
+
 /** Stellt das Bild auf: der Fußpunkt steht auf (x, y, z). Was vor den Füßen liegt, rückt es zur Kamera hin. */
 export function put(r: Renderer, cam: Camera, q: Look, rx: number, rz: number, x: number, y: number, z: number, light: RGB, tint: RGB, alpha: number, flash: number, glow: number): void {
   const F = q.frame;
@@ -2838,6 +2853,12 @@ export function put(r: Renderer, cam: Camera, q: Look, rx: number, rz: number, x
   const low = Math.max(0, F.h - F.ay - 1) * k;
   // (wer in der Luft hängt – oder sein Hut –, dessen Bild endet über dem Fußpunkt)
   const high = Math.max(0, F.ay + 1 - F.h) * k;
+  const s = shrink(F, cam.y - y);
+  if (s < 1) {
+    const near = d * (1 - s);
+    r.world.billboard(rect, rx, rz, x + rx * side * s + (vx / d) * near, y, z + rz * side * s + (vz / d) * near, F.w * k * s, F.h * k * s, light, tint, alpha, flash, glow, q.flip);
+    return;
+  }
   const near = standing(F, d);
   const y0 = y + high - (near > 0 ? 0 : low);
   r.world.billboard(rect, rx, rz, x + rx * side + (vx / d) * near, y0, z + rz * side + (vz / d) * near, F.w * k, F.h * k, light, tint, alpha, flash, glow, q.flip);
