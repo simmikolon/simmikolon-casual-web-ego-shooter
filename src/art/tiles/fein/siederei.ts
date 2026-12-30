@@ -16,7 +16,7 @@ import { bruch, Meissel, rauschen, zellen } from './meissel';
 import { FEIN, davor, dunkler, ort, schein, tafelbild, vorn, type Fein } from './werk';
 
 const PITCH = hex('#070908');
-const ROST = ramp('#120a07', '#26160f', '#3e2618', '#5a3a24', '#785236');
+const ROST = ramp('#120a07', '#22140e', '#362217', '#4e3423', '#6a4a33');
 const WACHS = ramp('#5c4a30', '#8f7a50', '#c4b07c', '#ece0b4');
 const FLAMME = ['#c9601a', '#ff9a34', '#ffc860', '#fff0b8'].map((c) => emi(c));
 /** Knochen im Feuer: verkohlt, wo sie liegen, grau, wo sie schon ausgeglüht sind */

@@ -3,7 +3,7 @@
 import { emi, Pix, ramp, type Col } from '../../../gfx/pix';
 import { clamp } from '../../../core/util';
 import { Gebein } from '../../deko/gebein';
-import { Bildwerk, cell, cloud, rot } from '../../deko/werkzeug';
+import { Bildwerk, cloud, rot } from '../../deko/werkzeug';
 import { DARK, STONE } from '../common';
 import { T } from '../ids';
 import { imBogen, moos } from './kloster-mauern';

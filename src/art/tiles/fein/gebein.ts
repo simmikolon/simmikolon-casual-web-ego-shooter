@@ -6,7 +6,7 @@ import { friesstein } from './gruft';
 import { Bildwerk, cloud, rot, type Skin } from '../../deko/werkzeug';
 import { GHOST, GHOST_HI } from '../common';
 import { T } from '../ids';
-import { FEIN, davor, dunkler, grund, ohneSchlund, ort, tafelbild, vorn, type Fein } from './werk';
+import { FEIN, davor, dunkler, ohneSchlund, ort, tafelbild, vorn, type Fein } from './werk';
 
 /** Knochen, dunkel nach hell – dieselben Töne wie BONE, die Tiefe etwas schwärzer */
 export const BEIN = ramp('#14110c', '#3b3528', '#625944', '#8d8266', '#b9ad8b', '#e0d7b8');

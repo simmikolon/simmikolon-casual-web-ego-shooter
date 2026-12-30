@@ -1,7 +1,8 @@
 // Werkzeug für die feinen Kacheln: 64 Bildpunkte je Schritt statt 32, so fein wie Gegner und Kulisse.
 //
-// Von Hand gezeichnet ist, was ein Gesicht hat, Gebein oder Kerzen, was fließt oder brennt. Das Mauerwerk darum herum kommt aus der groben Kachel
-// (`grund`), verfeinert wie die Nachbarn (verfeinern.ts): so geht es ohne Bruch in sie über. Auch Gesimse und Bänder liegen, wo sie nebenan liegen.
+// Von Hand gezeichnet ist, was ein Gesicht hat, Gebein oder Kerzen, was fließt oder brennt. Das Mauerwerk darum herum kommt aus dem Meißel (meissel.ts)
+// wie das der Nachbarn, in der Hölle noch aus der groben Kachel (`grund`), verfeinert (verfeinern.ts): so geht es ohne Bruch in sie über. Auch
+// Gesimse und Bänder liegen, wo sie nebenan liegen.
 import { Pix, type Col } from '../../../gfx/pix';
 import { Bildwerk, cloud, plate, type V3 } from '../../deko/werkzeug';
 import { inArch } from '../common';

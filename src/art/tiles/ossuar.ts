@@ -2,9 +2,9 @@
 // Archivs, die Siederei, der Chor mit der Knochenorgel, Totenwasser und Gartenerde. Die alten Kacheln (beinhaus.ts)
 // benutzen Höllenschlund und Nebelklamm weiter; Schwellen und Türpfosten der Fallgitter kommen auch hier von dort.
 //
-// Hier stehen nur noch Stein, Holz, Erde und Wasser. Was ein Gesicht hat oder aus Knochen ist, ist doppelt so fein gezeichnet: Mauern, Mönche,
-// Regale und Stürze in fein/beinhaus.ts, die Orgel in fein/orgel.ts, Chor, Gewölbe und Nachen in fein/chor.ts, die Siederei in fein/siederei.ts,
-// Grabplatten, der Stern im Chor und Böden mit Gebein in fein/boden.ts.
+// Hier stehen nur die groben Fassungen von Stein, Holz und Wasser, 32 × 32. Das Spiel zeigt das ganze Beinhaus doppelt so fein: Stein und Böden in
+// fein/beinhaus-mauern.ts und fein/beinhaus-boeden.ts, Schädelmauern, Mönche, Regale und Stürze in fein/beinhaus.ts, die Orgel in fein/orgel.ts,
+// Chor, Gewölbe und Nachen in fein/chor.ts, Siederei und Balkendecke in fein/siederei.ts, Grabplatten, Gartenerde und der Stern in fein/boden.ts.
 //
 // Was zusammengehört:
 //   BH_WET0..15    Pfützen: jedes Bit eine Ecke, an der Wasser steht (1 = Nordwest, 2 = Nordost, 4 = Südwest, 8 = Südost)
@@ -23,61 +23,11 @@ const FLAG = ramp('#0b1113', '#141e21', '#1f2d31', '#2e4045', '#41585c', '#5a747
 const JET = ramp('#05080a', '#090e11', '#10181c', '#1a262b', '#2a3b41', '#48606a');
 /** Altes Elfenbein und Gebein, in den Boden eingelegt */
 export const OLD = ramp('#15110c', '#2e251a', '#4f412c', '#746345', '#9c8a63', '#c4b48a');
-const SOIL = ramp('#0a0908', '#141110', '#201b17', '#2e2720', '#40372c');
 /** Altes, von Kerzenrauch geschwärztes Eichenholz */
 export const WOOD = ramp('#0f0b09', '#1f1611', '#33251b', '#4b3828', '#6a5139', '#8d7050');
 const BREW = ['#0f6a3c', '#1fc070', '#6dffb0', '#dcffe9'].map((c) => emi(c));
 
-// ---------------------------------------------------------------- Pfeiler, Stürze, Gewölbe
-
-/** Winzige Buchstaben für die Inschrift: 3 × 5 Punkte */
-const GLYPH: Record<string, string> = {
-  A: '010101111101101', B: '110101110101110', C: '011100100100011', D: '110101101101110', E: '111100110100111', G: '011100101101011', H: '101101111101101', I: '111010010010111',
-  L: '100100100100111', N: '110101101101101', O: '010101101101010', R: '110101110101101', S: '011100010001110', T: '111010010010010', '!': '010010010000010', ' ': '000000000000000',
-};
-function inscribe(p: Pix, x: number, y: number, s: string, c: Col, shade: Col): void {
-  [...s].forEach((ch, k) => {
-    const g = GLYPH[ch];
-    for (let i = 0; i < 15; i++) if (g[i] === '1') {
-      p.set(x + k * 4 + (i % 3), y + Math.floor(i / 3) + 1, shade);
-    }
-    for (let i = 0; i < 15; i++) if (g[i] === '1') p.set(x + k * 4 + (i % 3), y + Math.floor(i / 3), c);
-  });
-}
-
-/**
- * Der Stein des Sturzes über einem Fallgitter, `cells` Schritte breit: oben Quader, unten das Band. Mit `text` steht links und rechts des
- * Schädels die Inschrift. Girlande, Knochen und Schädel setzt fein/beinhaus.ts davor.
- */
-export function sturzStein(cells: number, text: boolean, R = CRYPT): Pix {
-  const W = cells * TILE,
-    C = W / 2;
-  const p = new Pix(W, TILE);
-  const top = bricks(1401, R, 32, 16, 0.08, 1);
-  for (let x = 0; x < cells; x++) p.blit(top, x * TILE, 0);
-  for (let x = 0; x < W; x++) {
-    p.set(x, 15, R[0]);
-    p.set(x, 16, R[5]);
-    p.set(x, 17, R[3]);
-    p.set(x, 18, R[0]);
-    for (let y = 19; y < 28; y++) p.set(x, y, R[(x + y) % 9 === 0 ? 1 : 2]);
-    p.set(x, 28, R[0]);
-    p.set(x, 29, R[5]);
-    p.set(x, 30, R[3]);
-    p.set(x, 31, R[0]);
-  }
-  if (text) {
-    // HALT! HIER BEGINNT DAS REICH DES TODES – links und rechts des Schädels, je zwei Zeilen. Vom Gewölbe aus sieht man
-    // nur die untere Hälfte des Sturzes, darum sitzen sie so tief
-    for (let y = 16; y < 32; y++) for (const x0 of [1, C + 14]) for (let x = 0; x < C - 15; x++) p.set(x0 + x, y, R[y === 16 || x === 0 ? 1 : y === 31 || x === C - 16 ? 5 : 2]);
-    const ink = BONE[5];
-    inscribe(p, 16, 18, 'HALT!', ink, R[0]);
-    inscribe(p, 2, 25, 'HIER BEGINNT', ink, R[0]);
-    inscribe(p, C + 20, 18, 'DAS REICH', ink, R[0]);
-    inscribe(p, C + 20, 25, 'DES TODES', ink, R[0]);
-  }
-  return p;
-}
+// ---------------------------------------------------------------- Decke
 
 /** Balkendecke über Archiv und Siederei */
 function beams(): Pix {
@@ -130,15 +80,8 @@ function flag(seed: number, layout: number): Pix {
   return p;
 }
 
-/** Der Stein einer Grabplatte im Boden, vom Laufen glatt getreten; was darin eingehauen ist, steht in fein/boden.ts */
-export function grave(kind: number): Pix {
-  const p = slabs(1451 + kind, 0, CHALK, 2, 0, 3);
-  for (let i = 3; i < 28; i++) for (const [x, y] of [[i, 3], [i, 27], [3, i], [27, i]]) p.set(x, y, CHALK[1]);
-  return p;
-}
-
-/** Boden des Chors: schwarzer Schiefer, poliert. Den Stern aus Schenkelknochen legt fein/boden.ts hinein */
-export function choir(seed: number): Pix {
+/** Boden des Chors: schwarzer Schiefer, poliert */
+function choir(seed: number): Pix {
   const p = new Pix(TILE, TILE);
   const n = tileNoise(seed, 4, 4);
   for (let y = 0; y < TILE; y++) {
@@ -175,32 +118,8 @@ function runner(side: number): Pix {
   return p;
 }
 
-/** Graberde mit Moos; was sie wieder hergibt, legt fein/boden.ts darauf */
-export function earth(seed: number, moss: number): Pix {
-  const rng = mulberry32(seed);
-  const p = new Pix(TILE, TILE);
-  const n = tileNoise(1471, 4, 4),
-    m = tileNoise(1472, 9, 9);
-  for (let y = 0; y < TILE; y++) {
-    for (let x = 0; x < TILE; x++) {
-      const u = (x + 0.5) / TILE,
-        v = (y + 0.5) / TILE;
-      const g = n(u, v) * 0.6 + m(u, v) * 0.4 + moss;
-      const i = 1 + Math.floor(m(v, u) * 2.6) + (rng() < 0.15 ? 1 : 0);
-      p.set(x, y, (g > 0.56 ? TURF : SOIL)[clamp(i, 0, 4)]);
-    }
-  }
-  for (let k = 0; k < 8 + moss * 60; k++) {
-    const x = Math.floor(rng() * TILE),
-      y = Math.floor(rng() * TILE);
-    p.set(x, y, TURF[1]);
-    p.set(x, (y + TILE - 1) % TILE, rng() < 0.3 ? MOSS[1] : TURF[3]);
-  }
-  return p;
-}
-
-/** Totenwasser: handbreit über schwarzem Grund; die Gesichter darin zeichnet fein/boden.ts */
-export function deadWater(): Pix {
+/** Totenwasser: handbreit über schwarzem Grund */
+function deadWater(): Pix {
   const R = ramp('#020506', '#050a0c', '#081114', '#0d1a1e', '#142a2e');
   const p = new Pix(TILE, TILE);
   const n = tileNoise(1481, 5, 5);
@@ -224,7 +143,7 @@ function rune(): Pix {
   return p;
 }
 
-export const rows = (R: Col[], seed: number, fn: (x: number, y: number, r: number) => number): Pix => {
+const rows = (R: Col[], seed: number, fn: (x: number, y: number, r: number) => number): Pix => {
   const rng = mulberry32(seed);
   const p = new Pix(TILE, TILE);
   for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) p.set(x, y, R[clamp(Math.round(fn(x, y, rng())), 0, R.length - 1)]);

@@ -1637,7 +1637,7 @@ src/
                    relikt.ts (das Relikt, in Lagen), relikt-teile.ts, relikt-koepfe.ts, relikt-erweckt.ts (Stufe IV), relikt-vorrat.ts;
                    schubarm.ts (der Arm, mit dem man rammt)
     tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (abtei.ts: der Klosterhof; krypta.ts und koenige.ts: die Glutkrypta; beinhaus.ts und ossuar.ts: das Beinhaus; stadt.ts: Pflaster, Wasser und Mauerwerk der Klamm),
-                   Geteiltes in common.ts, die Kachelnummern in ids.ts; fein/: Gesichter, Gebein und Kerzen in den Wänden, dazu der ganze Klosterhof und die ganze Glutkrypta, doppelt so fein
+                   Geteiltes in common.ts, die Kachelnummern in ids.ts; fein/: Gesichter, Gebein und Kerzen in den Wänden, dazu Klosterhof, Glutkrypta, Beinhaus und Nebelklamm ganz, doppelt so fein
   gfx/             Renderer, Shader, Atlas; stains.ts (bringt, was an den Flächen klebt, zur Grafikkarte), glut.ts (malt Glut und Glutfälle)
   game/
     arena.ts       Aufbau einer Arena aus ihrer Karte: Höhen und Treppen, Kollision,
@@ -1748,13 +1748,14 @@ Beides steht in `src/art/tiles/fein`:
 - *Von Hand gezeichnet* ist, was ein Gesicht hat, aus Knochen ist, brennt oder fließt.
   Es ersetzt die Kachel seiner Nummer (`FEINE` in `index.ts`) in jeder Karte, auch in
   denen ohne `fein` – das trifft nur das Wasser (`fluss.ts`). Die Figuren stehen in
-  der groben Datei nicht mehr. Das Mauerwerk um sie herum kommt aus der groben
-  Kachel (`grund()`), damit es ohne Bruch an die Nachbarn anschließt.
+  der groben Datei nicht mehr. Das Mauerwerk um sie herum ist aus demselben Stein
+  wie das daneben: gemeißelt, in der Hölle aus der groben Kachel (`grund()`).
 - *Nur fein* gibt es die Kacheln einiger Orte der Hölle (`hoelle-orte.ts`): Sie haben eine
   Nummer, aber keine grobe Fassung, und taugen darum nur für Karten mit `fein: true`.
-- *Gemeißelt* sind der Klosterhof, die Glutkrypta und die Nebelklamm: Keine ihrer Kacheln ist hochgerechnet, auch
+- *Gemeißelt* sind der Klosterhof, die Glutkrypta, das Beinhaus und die Nebelklamm: Keine ihrer Kacheln ist hochgerechnet, auch
   Mauern, Böden und Decken nicht (`kloster-` und `krypta-mauern.ts`, `-pfeiler.ts`, `-boeden.ts`, dazu `kloster-saeulen.ts`;
-  `klamm-fels.ts`, `klamm-boeden.ts`, `klamm-mauern.ts` und `gruft.ts` für die Gebeinhallen). Statt Farben setzt
+  `klamm-fels.ts`, `klamm-boeden.ts`, `klamm-mauern.ts` und `gruft.ts` für die Gebeinhallen; `beinhaus-mauern.ts`,
+  `beinhaus-boeden.ts` und `siederei.ts` für Stein, Böden und Holz des Beinhauses). Statt Farben setzt
   `meissel.ts` Höhen – Quader, Fugen, Risse, Zeichen –, und das Licht von links oben sucht die
   Farbstufe. Fugen und Gesimse liegen, wo sie in der groben Kachel liegen. Einige dieser Kacheln
   (Basalt, Gewölbe, Rost, Altar; aus dem Klosterhof Bruchstein, Pfeiler, Bohlendecke, Gesims; aus der Klamm
@@ -1762,7 +1763,7 @@ Beides steht in `src/art/tiles/fein`:
   hat keine Fugen, an denen es aufhören könnte: Darum läuft es am Rand jeder Kachel nach demselben Rauschen und nur
   in der Mitte nach dem eigenen (`randgleich()` in `klamm-fels.ts`, `schollen()` in `klamm-boeden.ts`). So passt jede
   Kachel an jede, in beliebiger Reihenfolge.
-- *Alles andere* – im Beinhaus und in der Hölle Mauern, Böden, Pfeiler, Decken – macht `verfeinern.ts` beim Laden aus
+- *Alles andere* – in der Hölle Mauern, Böden, Pfeiler, Decken – macht `verfeinern.ts` beim Laden aus
   der groben Kachel: gleiche Steine und Fugen, aber gebrochene Kanten, Haarrisse,
   Abplatzer und Korn. Woraus eine Kachel ist, sagt `stoff.ts` (Stein, Fels, Erde, Holz,
   Zier …); ohne Eintrag ist sie Stein. Wo das nicht reicht, zeichnet `nachtrag.ts` nach

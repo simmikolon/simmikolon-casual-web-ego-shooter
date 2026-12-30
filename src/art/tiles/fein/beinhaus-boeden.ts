@@ -21,7 +21,7 @@ const LILA = ['#4a2290', '#7d43d0', '#b56bff', '#e6c8ff'].map((c) => emi(c));
 // ---------------------------------------------------------------- Platten und Pfützen
 
 /** Gruftplatten: abgetreten, gesprungen, und immer liegen Splitter darin */
-const platten = einmal((k: number) => splitter(belag(1 + k, FLIESE, 10801 + k * 40, { base: 2.55, risse: 2, tief: 1.6 }), 10961 + k, [4, 6, 9, 5][k]));
+const platten = einmal((k: number) => splitter(belag(1 + k, FLIESE, 10801 + k * 40, { base: 2.7, risse: 2, tief: 1.6 }), 10961 + k, [4, 6, 9, 5][k]));
 
 // ---------------------------------------------------------------- Graberde
 

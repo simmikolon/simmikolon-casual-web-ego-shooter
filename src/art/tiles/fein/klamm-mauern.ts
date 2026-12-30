@@ -13,7 +13,7 @@ import { rundung, runenstein, schaft, stab } from './kloster-pfeiler';
 import { hofpfeiler } from './kloster-saeulen';
 import { raute } from './krypta-mauern';
 import { bruch, Meissel, rauschen, zellen, ZEICHEN, type Hieb } from './meissel';
-import { FEIN, schein, type Fein } from './werk';
+import { schein, type Fein } from './werk';
 
 const TOWN_DARK = ramp('#12141f', '#212534', '#343a4e', '#4b526a', '#666e88', '#8890a8');
 const ROST = ramp('#0e0706', '#1d0e0a', '#331a12', '#4d291b', '#693c28');

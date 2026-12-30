@@ -19,7 +19,7 @@ export const GRUFT = 1.9,
   KIRCHE = 1.4;
 
 /** Läuferreihen aus kleinen Quadern (32 × 16), b Punkte hoch; Wasser und Moder ziehen Fahnen darüber */
-export function reihenwerk(seed: number, R: Col[], b = FEIN, o: Hieb = LAEUFER): Meissel {
+function reihenwerk(seed: number, R: Col[], b = FEIN, o: Hieb = LAEUFER): Meissel {
   const m = new Meissel([R], FEIN, b).quader(Meissel.verband(32, 16, b), seed, o).fahnen(seed + 40, -0.6, 0, 999, 0.32);
   const fleck = rauschen(seed + 41, 6);
   return m.alle((x, y, i) => {
