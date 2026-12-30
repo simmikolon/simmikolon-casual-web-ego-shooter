@@ -1,6 +1,6 @@
 // Feine Kacheln der Glutkrypta, dritter Teil: worauf man geht und was darüber hängt – Aschepflaster, Vorhof, Treppen, die Insel aus
 // Obsidian, der Boden der Königshalle, das Becken der Zisterne, dazu Gewölbe und Kassettendecke.
-import { emi, hex, Pix, ramp } from '../../../gfx/pix';
+import { emi, hex, Pix, ramp, type Col } from '../../../gfx/pix';
 import { clamp, mulberry32 } from '../../../core/util';
 import { cloud, zig } from '../../deko/werkzeug';
 import { BASALT, CINDER, HEAT, IRON } from '../common';
@@ -12,7 +12,7 @@ import { FEIN, type Fein } from './werk';
 
 const PITCH = hex('#0a0608');
 /** Was nicht leuchtet, wird Spiegel (siehe POLISHED und WET in ids.ts); wo = nur dort */
-const spiegel = (p: Pix, wie: number, wo: (x: number, y: number) => boolean = () => true): Pix => {
+export const spiegel = (p: Pix, wie: number, wo: (x: number, y: number) => boolean = () => true): Pix => {
   for (let y = 0; y < FEIN; y++) for (let x = 0; x < FEIN; x++) {
     const i = (y * FEIN + x) * 4 + 3;
     if (p.d[i] === 255 && wo(x, y)) p.d[i] = wie;
@@ -30,14 +30,14 @@ const PLATTEN: [number, number, number, number][][] = [
   [[0, 0, 32, 13], [0, 13, 15, 19], [15, 13, 17, 19]],
   [[0, 0, 13, 17], [13, 0, 19, 17], [0, 17, 21, 15], [21, 17, 11, 15]],
 ];
-const platten = (n: number): Quader[] => PLATTEN[n].map(([x, y, w, h]) => ({ x: x * 2, y: y * 2, w: w * 2, h: h * 2 }));
+export const platten = (n: number): Quader[] => PLATTEN[n].map(([x, y, w, h]) => ({ x: x * 2, y: y * 2, w: w * 2, h: h * 2 }));
 /** Liegt der Punkt in einer Fuge? Dort bröselt der Mörtel, liegt Asche – oder glimmt es */
-const GEPFLASTERT: Hieb = { rau: 0.42, platten: 6, kante: 1.8, hoch: 3, scharten: 2.4, ton: 0.55, wackel: 2.4, fuge: 1.8 };
+export const GEPFLASTERT: Hieb = { rau: 0.42, platten: 6, kante: 1.8, hoch: 3, scharten: 2.4, ton: 0.55, wackel: 2.4, fuge: 1.8 };
 
 /** Aschepflaster: große Platten, abgetreten, Asche in den Senken; mit `glut` steht in manchen Fugen noch Feuer */
-function pflaster(n: number, glut: boolean): Pix {
+export function pflaster(n: number, glut: boolean, seed = 9600 + n * 7, base = glut ? 2.4 : 2.75): Pix {
   const m = new Meissel([CINDER, ramp('#241b1d', '#3a2e2f', '#574745', '#77645f', '#94807a')]);
-  m.quader(platten(n), 9600 + n * 7, GEPFLASTERT);
+  m.quader(platten(n), seed, GEPFLASTERT);
   const blank = rauschen(9641 + n, 7),
     asche = rauschen(9651, 5),
     korn = rauschen(9652, 26),
@@ -77,7 +77,7 @@ function pflaster(n: number, glut: boolean): Pix {
     if (nah) (m.stoff[i] = 2), (m.ton[i] = nah === 2 ? 0.4 : -0.3);
   });
   if (glut) m.rampen.push(ramp('#170807', '#2e0f0a', '#4c1a10', '#6e2b1a', '#914328'));
-  return m.bild({ base: glut ? 2.4 : 2.75 });
+  return m.bild({ base });
 }
 
 /** Vorhof und Brücke: hellere Platten der Könige; kind 0 und 1 der Hof, 2 die Brücke mit Spuren von Rädern und Ketten */
@@ -100,8 +100,8 @@ function hof(n: number, seed: number, kind: number): Pix {
 // ---------------------------------------------------------------- Treppen
 
 /** Trittfläche: viertelhohe Stufen, vorn rund getreten; die Kante ist hell, darunter liegt Schatten */
-function stufe(): Pix {
-  const m = new Meissel([KING]);
+export function stufe(R: Col[] = KING, base = 2.6): Pix {
+  const m = new Meissel([R]);
   const flach = bruch(9681, 9, 8),
     korn = rauschen(9682, 24),
     kerb = rauschen(9683, 12, 4),
@@ -119,12 +119,12 @@ function stufe(): Pix {
   m.riss(20, 18, 1.4, 11, 9686);
   m.riss(46, 34, 1.7, 12, 9687);
   m.riss(9, 50, 1.2, 12, 9688);
-  return m.bild({ ref: 2.8, base: 2.6 });
+  return m.bild({ ref: 2.8, base });
 }
 
-/** Stirn der Stufen: unter jeder Kante Schatten, in den untersten Fugen glimmt es */
-function stirn(): Pix {
-  const m = new Meissel([KING]);
+/** Stirn der Stufen: unter jeder Kante Schatten; mit `glut` glimmt es in den untersten Fugen */
+export function stirn(R: Col[] = KING, base = 2.4, glut = true): Pix {
+  const m = new Meissel([R]);
   const flach = bruch(9691, 10, 10),
     korn = rauschen(9692, 26),
     kerb = rauschen(9693, 14, 8),
@@ -137,9 +137,9 @@ function stirn(): Pix {
     m.h[i] = v < 2 ? (stoss ? 2.6 : 4.8 - v * 0.4) : v < 3 ? 1.6 : v < 7 ? 2.4 + flach(x, y) * 0.18 - (korn(x, y) > 0.87 ? 1 : 0) : 0;
     if (fuge) m.h[i] -= 1.8;
     m.ton[i] = (cloud(Math.floor((x + (reihe & 1) * 16) / 32) * 3.1 + 0.5, reihe * 1.9 + 0.5, 0, 9695) - 0.5) * 1 - (v > 2 ? 0.6 : 0);
-    if (v > 7 && y > 48 && glimm(x, y) > 0.6) m.fest[i] = HEAT[glimm(x, y) > 0.74 ? 1 : 0];
+    if (glut && v > 7 && y > 48 && glimm(x, y) > 0.6) m.fest[i] = HEAT[glimm(x, y) > 0.74 ? 1 : 0];
   });
-  return m.bild({ ref: 3.4, base: 2.4 });
+  return m.bild({ ref: 3.4, base });
 }
 
 // ---------------------------------------------------------------- Obsidian
@@ -402,15 +402,12 @@ function rost(): Pix {
 
 // ---------------------------------------------------------------- Decken
 
-/**
- * Kreuzgewölbe, ein Joch je Kachel: von den Ecken laufen Rippen zum Schlussstein. In den vier Kappen dazwischen sind die Steine in Reihen gemauert,
- * die zur Mitte hin steigen; an den Rändern der Kachel stößt Joch an Joch. (Diese Decke hängt auch in anderen Arenen.)
- */
-function gewoelbe(): Pix {
-  const m = new Meissel([CINDER, BASALT]);
-  const flach = bruch(9801, 9),
-    korn = rauschen(9802, 24),
-    fleck = rauschen(9803, 6),
+/** Die Kappen eines Kreuzgewölbes: die Steine liegen in Reihen, die von den Rändern der Kachel zur Mitte hin steigen */
+export function kappen(rampen: Col[][], seed: number): Meissel {
+  const m = new Meissel(rampen);
+  const flach = bruch(seed, 9),
+    korn = rauschen(seed + 1, 24),
+    fleck = rauschen(seed + 2, 6),
     wx = rauschen(9804, 11),
     wy = rauschen(9805, 11);
   m.alle((x, y, i) => {
@@ -435,9 +432,19 @@ function gewoelbe(): Pix {
     m.h[i] = d < 0 ? 0.6 : Math.min(3, 1 + d * 1.2) + flach(x, y) * 0.22 - (korn(x, y) > 0.86 ? 0.9 : 0);
     m.ton[i] = (cloud(id * 1.7 + 0.5, id * 0.61 + 0.5, 0, 9806) - 0.5) * 1.5 + (fleck(x, y) > 0.66 ? 0.5 : fleck(x, y) < 0.36 ? -0.6 : 0) - 0.1;
   });
-  m.riss(8, 30, 0.4, 18, 9807);
-  m.riss(38, 6, 1.4, 14, 9808);
-  m.riss(56, 44, 2.6, 14, 9809);
+  m.riss(8, 30, 0.4, 18, seed + 6);
+  m.riss(38, 6, 1.4, 14, seed + 7);
+  m.riss(56, 44, 2.6, 14, seed + 8);
+  return m;
+}
+
+/**
+ * Kreuzgewölbe, ein Joch je Kachel: von den Ecken laufen Rippen zum Schlussstein. In den vier Kappen dazwischen sind die Steine in Reihen gemauert,
+ * die zur Mitte hin steigen; an den Rändern der Kachel stößt Joch an Joch. (Diese Decke hängt auch in anderen Arenen.)
+ */
+export function gewoelbe(slab: Col[] = CINDER, rib: Col[] = BASALT, seed = 9801, wirbel = false): Pix {
+  const m = kappen([slab, rib], seed),
+    korn = rauschen(seed + 1, 24);
   // ---- Rippen: Kehle, Plättchen, Rundstab; alle paar Punkte eine Fuge
   m.alle((x, y, i) => {
     const X = Math.abs(x - 32),
@@ -445,6 +452,24 @@ function gewoelbe(): Pix {
     const q = Math.abs(X - Y) / Math.SQRT2,
       l = (X + Y) / Math.SQRT2;
     const r = Math.hypot(X, Y);
+    if (wirbel && r > 8 && q < 6.4) {
+      // ein Rückgrat: je Wirbel ein Körper, dahinter der Dorn, seitlich zwei Fortsätze, die nach außen zeigen
+      const k = Math.floor((l - 0.9) / 7.4),
+        v = (l - 0.9) / 7.4 - k,
+        t = Math.abs(v - 0.42) / 0.36;
+      const breit = 3 - (1 - Math.min(1, t)) * 0.7,
+        ast = Math.abs(v * 7.4 - 2.2 - q * 0.42) < 1.15 && q < 6 - (k & 1) * 0.6;
+      const alt = cloud(k * 3.1 + (x > 32 ? 7 : 0) + (y > 32 ? 13 : 0) + 0.5, 2, 0, seed + 9) - 0.5;
+      if (t < 1 && q < breit) {
+        m.stoff[i] = 1;
+        m.h[i] = 5.4 + Math.sqrt(1 - (q / breit) ** 2) * 2.2 + (q < 0.9 && v > 0.3 ? 1.2 : 0) - (korn(x, y) > 0.84 ? 1.1 : 0);
+        m.ton[i] = alt * 1.8 - 0.2;
+        return;
+      }
+      if (ast) (m.stoff[i] = 1), (m.h[i] = 4.8 - q * 0.2), (m.ton[i] = alt * 1.8 - 0.7);
+      else if (q < 3.2) (m.h[i] = 0), (m.ton[i] = -1);
+      return;
+    }
     if (q < 4.2 && r > 5) {
       m.stoff[i] = 1;
       const fuge = l % 11 > 10.1;
@@ -519,7 +544,7 @@ export const kryptaBoeden: Fein = {
   [T.KR_FORE2]: () => hof(4, 9711, 1),
   [T.KR_BRIDGE]: () => hof(3, 9721, 2),
   [T.KR_DAIS]: () => platte(9731, KING, { ton: 0.6, risse: [[50, 4, 1.9, 30], [10, 40, 0.5, 18]] }),
-  [T.KR_STEP]: stufe,
+  [T.KR_STEP]: () => stufe(),
   [T.KR_RISER]: stirn,
   [T.KR_OBS]: () => obsidian(9735, false),
   [T.KR_OBS2]: () => obsidian(9745, true),
@@ -531,6 +556,6 @@ export const kryptaBoeden: Fein = {
   [T.KR_PATH_R]: () => prunkweg(1),
   ...Object.fromEntries(Array.from({ length: 16 }, (_, n) => [T.KR_POOL0 + n, () => becken(n)])),
   [T.GRATE]: rost,
-  [T.VAULT]: gewoelbe,
+  [T.VAULT]: () => gewoelbe(),
   [T.KR_COFFER]: kassette,
 };

@@ -1,5 +1,5 @@
 // Kulisse der Nebelklamm in voller Feinheit: tote Bäume, Schilf, Farn, Ranken und Seerosen, Leuchtpilze, die verhüllten Wächter, Grabmale und
-// Schädel. Steintür, Kristall und Tropfstein stehen in art/klamm.ts.
+// Schädel. Kristall und Tropfstein stehen in klamm-stein.ts, die Steintür in klamm-tuer.ts.
 import { emi, hex, Pix, ramp, type Col } from '../../gfx/pix';
 import { mulberry32 } from '../../core/util';
 import { BONE, WOOD } from '../tiles/common';

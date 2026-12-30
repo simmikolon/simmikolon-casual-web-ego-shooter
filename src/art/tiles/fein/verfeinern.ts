@@ -23,7 +23,7 @@ export interface Stoff {
   risse: boolean;
   /** Maserung: so viel länger als breit ist das Korn; > 0 waagrecht, < 0 senkrecht */
   zug?: number;
-  /** Ecken bleiben eckig: Mosaik, Gitter */
+  /** Ecken bleiben eckig */
   eckig?: boolean;
   /** Buchstaben: keine Linie wird dünner */
   schrift?: boolean;
@@ -34,16 +34,10 @@ export const FELS: Stoff = { kante: 1.5, korn: 1.1, fleck: 1.1, risse: false };
 export const ERDE: Stoff = { kante: 1.6, korn: 1.5, fleck: 0.7, risse: false };
 /** Behauener Stein: Gesimse, Pfeiler, Fenster, Schrift. Die Linien bleiben gerade, nur hier und da ist eine angestoßen */
 export const ZIER: Stoff = { kante: 0.58, korn: 0.8, fleck: 0.6, risse: false };
-/** ... mit Rissen darin */
-export const ZIER_ALT: Stoff = { ...ZIER, risse: true };
 /** Eisen, Gold, Glas, Schliff, Tuch */
 export const GLATT: Stoff = { kante: 0, korn: 0.3, fleck: 0.25, risse: false };
-/** Eisen, das über Kreuz liegt */
-export const GITTER: Stoff = { ...GLATT, eckig: true };
 /** Stein, in den Buchstaben gehauen sind */
 export const SCHRIFT: Stoff = { ...ZIER, kante: 0, eckig: true, schrift: true };
-/** Steinchen in Mörtel, jedes ein wenig anders */
-export const MOSAIK: Stoff = { kante: 0.7, korn: 0.9, fleck: 0.4, risse: false, eckig: true };
 export const HOLZ: Stoff = { kante: 0.3, korn: 1, fleck: 0.5, risse: false, zug: 5 };
 export const HOLZ_HOCH: Stoff = { ...HOLZ, zug: -5 };
 

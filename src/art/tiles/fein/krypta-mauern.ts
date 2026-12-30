@@ -328,7 +328,7 @@ function feuerfries(): Pix {
 }
 
 /** Geschliffene Steine in Rautenform, gefasst: vier Facetten, die obere linke am hellsten. F = vom dunkelsten zum hellsten */
-function raute(o: Pix, X: number[], cy: number, r: number, F: Col[] | ((k: number) => Col[]), R: Col[]): void {
+export function raute(o: Pix, X: number[], cy: number, r: number, F: Col[] | ((k: number) => Col[]), R: Col[]): void {
   X.forEach((cx, k) => {
     const G = typeof F === 'function' ? F(k) : F;
     for (let y = Math.floor(cy - r - 2); y <= cy + r + 2; y++) for (let x = Math.floor(cx - r - 2); x <= cx + r + 2; x++) {

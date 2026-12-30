@@ -2,9 +2,7 @@
 // Jede Figur wird aus schattierten Grundformen plus handgesetzten Pixeln gebaut.
 import { Pix, ramp, emi, hex, type Col } from '../gfx/pix';
 import { clamp, mulberry32 } from '../core/util';
-import { TORCH_COLORS } from './deko/feuer';
 import { hellSprites } from './hell';
-import { klammSprites } from './klamm';
 import { grauenSprites } from './grauen';
 
 const OUT = hex('#0a0612');
@@ -459,28 +457,6 @@ function plasmaBolt(frame: number): Pix {
   return p;
 }
 
-function torch(frame: number, outer: Col, mid: Col): Pix {
-  const p = new Pix(12, 18);
-  const sway = [0, 1, -1][frame];
-  // Flamme
-  p.disc(6, 7.5, 3.6, 4.2, outer);
-  p.tri(3.5, 6, 8.5, 6, 6 + sway * 1.6, 0.5, outer);
-  p.disc(6, 8.5, 2.3, 2.9, mid);
-  p.disc(6, 9.3, 1.2, 1.7, E.white);
-  p.set(6 + sway * 2, 1, mid);
-  if (frame === 1) p.set(2, 3, outer);
-  if (frame === 2) p.set(9, 2, outer);
-  // Halterung
-  const m = R.metal;
-  p.stamp(
-    0,
-    11,
-    ['..ABBBBBBC..', '..BCCCCCCD..', '...BCCCCD...', '....BCCD....', '.....BD.....', '.....BD.....', '.....BD.....'],
-    { A: m[5], B: m[4], C: m[2], D: m[1] },
-  );
-  return p;
-}
-
 /**
  * Fallgitter, eine Zelle breit und zwei hoch: Eisenstäbe mit Querbändern, unten Dornen.
  * Kachelt seitlich nahtlos; wird es hochgezogen, verschwindet der obere Teil im Sturz.
@@ -522,23 +498,6 @@ function gate(): Pix {
       p.set(4 + k * 8, y + 2, m[1]);
     }
   }
-  return p;
-}
-
-function lamp(frame: number): Pix {
-  const p = new Pix(10, 14);
-  const m = R.metal;
-  p.rect(4, 0, 2, 4, m[2]); // Kette
-  p.set(4, 1, m[0]);
-  p.set(5, 3, m[0]);
-  p.rect(2, 4, 6, 1, m[4]);
-  p.rect(1, 5, 8, 6, m[1]);
-  p.rect(2, 5, 6, 6, emi('#7dd62a'));
-  p.rect(3, 6, 4, 4, E.lime);
-  p.rect(4, 7 + (frame ? 0 : 1), 2, 2, emi('#f4ffd0'));
-  p.rect(4, 5, 1, 6, m[1]);
-  p.rect(2, 11, 6, 1, m[4]);
-  p.rect(4, 12, 2, 1, m[2]);
   return p;
 }
 
@@ -699,17 +658,10 @@ export function buildSprites(): Record<string, Pix> {
     s[`core_${k}0`] = core(k, 0);
     s[`core_${k}1`] = core(k, 1);
   }
-  for (const k of Object.keys(TORCH_COLORS)) {
-    const [a, b] = TORCH_COLORS[k];
-    for (let f = 0; f < 3; f++) s[`torch_${k}${f}`] = torch(f, emi(a), emi(b));
-  }
   s.gate = gate();
   // Die Hölle: ihr Fürst, Höllenfeuer und Glutbrocken, Seelenlaternen, die Rippen des Titanen
   Object.assign(s, hellSprites());
   // Die Nebelklamm: Steintüren, Leuchtpilze, Tropfsteine, Grabmale
-  Object.assign(s, klammSprites());
-  s.lamp0 = lamp(0);
-  s.lamp1 = lamp(1);
   s.splat0 = splat(5);
   s.splat1 = splat(9);
   s.splat2 = splat(14);

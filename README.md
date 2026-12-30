@@ -1617,9 +1617,9 @@ src/
                    schub.ts (Rammstoß, Einschlag, wieder geladen), gnade.ts (einer taumelt, einen zerreißt es), herz.ts (der eigene Herzschlag),
                    blut.ts (reißen, klatschen, tropfen)
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu Rahmen und Glas des Helm-Visiers;
-                   kloster.ts: Bauteile und Gerät des Klosterhofs (Fenster, Türme, Glocken, Banner, Brunnen)
+                   kloster.ts: die Farben des Klosterhofs (gezeichnet wird er in deko/ und tiles/)
                    portal.ts: die Ansichten des goldenen Tors
-                   beinhaus.ts, rose.ts: ... und des Beinhauses (Giebel, Gurte, Schädel des Riesen; die Rose mit ihren Blättern)
+                   beinhaus.ts, rose.ts: aus dem Beinhaus der Schädel des Riesen und die Rose mit ihren Blättern
                    schaedel.ts: der Schädel – ein Körper, aus jeder Richtung und in jeder Größe gezeichnet
                    relief.ts: der Bildhauer dazu – Figuren aus Kugeln, Walzen und Quadern, beleuchtet wie Stein
                    gore.ts: was beim Treffer fliegt (Schwall in zwei Größen, Brocken, Knochen);
@@ -1642,13 +1642,15 @@ src/
                    (kloster.ts, krypta.ts, beinhaus.ts, hoelle.ts, klamm.ts); index.ts sucht der
                    geladenen Karte ihre Bilder heraus; gebein.ts (Schädel, Rippen, Gerippe), gewaechs.ts (Bäume, Wedel, Laub),
                    krypta-feuer.ts und krypta-zier.ts (was in der Glutkrypta brennt; Banner, Maßwerk, Zackenkranz, dazu der Kristall über jedem Altar),
-                   hoelle-orte.ts (was in der Hölle Ort für Ort steht), feuer.ts (Fackeln der feinen Karten, Feuer- und Seelenflammen),
+                   kloster-glas.ts und kloster-bau.ts (Fenster und Maßwerk des Klosterhofs; Turmhelme, Glocken, Tor, Brunnen, Banner, dazu die Laternen),
+                   beinhaus-front.ts (Giebel, Gurte, Rose), klamm-stein.ts (Kristalle und Tropfsteine), masswerk.ts (das Profil um jede Öffnung in durchbrochenem Stein),
+                   hoelle-orte.ts (was in der Hölle Ort für Ort steht), fackel.ts (Wandfackeln: Platte, Arm, Korb, Feuer), feuer.ts (Feuer- und Seelenflammen),
                    kerzen.ts (Opferkerzen, Leuchter, Totenlichter, das Lebenslicht), licht.ts (Wachs und Flamme), werkzeug.ts (der Bildhauer: Puppe mit Rissen, Moos und Ruß)
     waffen/        was der Spieler in Händen hält: bank.ts (Zeichner), fleisch.ts und faust.ts (Hände), feuer.ts (Mündungsfeuer);
                    relikt.ts (das Relikt, in Lagen), relikt-teile.ts, relikt-koepfe.ts, relikt-erweckt.ts (Stufe IV), relikt-vorrat.ts;
                    schubarm.ts (der Arm, mit dem man rammt)
     tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (abtei.ts: der Klosterhof; krypta.ts und koenige.ts: die Glutkrypta; beinhaus.ts und ossuar.ts: das Beinhaus; stadt.ts: Pflaster, Wasser und Mauerwerk der Klamm),
-                   Geteiltes in common.ts, die Kachelnummern in ids.ts; fein/: Gesichter, Gebein und Kerzen in den Wänden und die ganze Glutkrypta, doppelt so fein
+                   Geteiltes in common.ts, die Kachelnummern in ids.ts; fein/: Gesichter, Gebein und Kerzen in den Wänden, dazu Klosterhof, Glutkrypta, Beinhaus und Nebelklamm ganz, doppelt so fein
   gfx/             Renderer, Shader, Atlas; stains.ts (bringt, was an den Flächen klebt, zur Grafikkarte), glut.ts (malt Glut und Glutfälle)
   game/
     arena.ts       Aufbau einer Arena aus ihrer Karte: Höhen und Treppen, Kollision,
@@ -1737,7 +1739,7 @@ oder tropfen (`emit`) und Geräusche machen (`sound`). `strings` sind Lichterket
 zwei Punkten, `ravens` Plätze, auf denen Raben hocken, `wet` sagt, wo man Ringe im Wasser zieht. Lichter
 kennen neben dem Flackern drei Betriebsarten (`mode`): `blink` (Warnlicht),
 `broken` (Wackelkontakt) und `steady`; mit `far` brennen sie auch jenseits von
-`lightReach` (nur für Wahrzeichen). Gerät und Bauteile der Hölle stehen in `src/art/hell.ts`, die der Klamm in `src/art/klamm.ts`.
+`lightReach` (nur für Wahrzeichen). Gerät und Bauteile der Hölle stehen in `src/art/hell.ts`, die der übrigen Karten in `src/art/deko`.
 
 Alles, was einen Körper hat, wächst oder verwest (Standbilder, Gerippe, Schädel,
 Bäume, Farne, Getier), steht in `src/art/deko` und hat dieselbe Feinheit wie die
@@ -1748,8 +1750,9 @@ geladenen Karte hinein, jedes zweimal: voll für die Nähe und halb so groß
 Bild trägt man in seiner Datei unter dem Namen ein, den die `props` der Karte
 nennen; gezeichnet wird es erst, wenn eine Karte es braucht. Passt es nicht mehr
 in den Atlas, fehlt es im Spiel, und die Konsole meldet es (der Rauchtest schlägt
-dann an). Am meisten braucht das Beinhaus: dort wächst der Atlas noch einmal,
-damit den Gegnern genug bleibt.
+dann an). Am meisten braucht das Beinhaus: dort kann der Atlas nach unten noch
+einmal wachsen, damit den Gegnern genug bleibt. In die Breite wächst er nicht, darum
+ist er von Anfang an 2048 breit (`BREIT` in `atlas.ts`).
 
 Kacheln haben 32 × 32 Bildpunkte. Klosterhof, Glutkrypta, Beinhaus, Hölle und
 Nebelklamm zeigen sie doppelt so fein, mit 64 × 64 (`fein: true` in der Karte).
@@ -1758,20 +1761,26 @@ Beides steht in `src/art/tiles/fein`:
 - *Von Hand gezeichnet* ist, was ein Gesicht hat, aus Knochen ist, brennt oder fließt.
   Es ersetzt die Kachel seiner Nummer (`FEINE` in `index.ts`) in jeder Karte, auch in
   denen ohne `fein` – das trifft nur das Wasser (`fluss.ts`). Die Figuren stehen in
-  der groben Datei nicht mehr. Das Mauerwerk um sie herum kommt aus der groben
-  Kachel (`grund()`), damit es ohne Bruch an die Nachbarn anschließt.
+  der groben Datei nicht mehr. Das Mauerwerk um sie herum ist aus demselben Stein
+  wie das daneben: gemeißelt, in der Hölle aus der groben Kachel (`grund()`).
 - *Nur fein* gibt es die Kacheln einiger Orte der Hölle (`hoelle-orte.ts`): Sie haben eine
   Nummer, aber keine grobe Fassung, und taugen darum nur für Karten mit `fein: true`.
-- *Gemeißelt* ist die Glutkrypta: Keine ihrer Kacheln ist hochgerechnet, auch Mauern, Böden und
-  Decken nicht (`krypta-mauern.ts`, `krypta-pfeiler.ts`, `krypta-boeden.ts`). Statt Farben setzt
+- *Gemeißelt* sind der Klosterhof, die Glutkrypta, das Beinhaus und die Nebelklamm: Keine ihrer Kacheln ist hochgerechnet, auch
+  Mauern, Böden und Decken nicht (`kloster-` und `krypta-mauern.ts`, `-pfeiler.ts`, `-boeden.ts`, dazu `kloster-saeulen.ts`;
+  `klamm-fels.ts`, `klamm-boeden.ts`, `klamm-mauern.ts` und `gruft.ts` für die Gebeinhallen; `beinhaus-mauern.ts`,
+  `beinhaus-boeden.ts` und `siederei.ts` für Stein, Böden und Holz des Beinhauses). Statt Farben setzt
   `meissel.ts` Höhen – Quader, Fugen, Risse, Zeichen –, und das Licht von links oben sucht die
   Farbstufe. Fugen und Gesimse liegen, wo sie in der groben Kachel liegen. Einige dieser Kacheln
-  (Basalt, Gewölbe, Rost, Altar) stehen auch in den anderen Arenen.
-- *Alles andere* – Mauern, Böden, Pfeiler, Decken – macht `verfeinern.ts` beim Laden aus
+  (Basalt, Gewölbe, Rost, Altar; aus dem Klosterhof Bruchstein, Pfeiler, Bohlendecke, Gesims; aus der Klamm
+  der Stein der Gruft, ihr Gewölbe auf Rückgraten und die Asche) stehen auch in den anderen Arenen. Was gewachsen ist – Fels, Moos, Erde –,
+  hat keine Fugen, an denen es aufhören könnte: Darum läuft es am Rand jeder Kachel nach demselben Rauschen und nur
+  in der Mitte nach dem eigenen (`randgleich()` in `klamm-fels.ts`, `schollen()` in `klamm-boeden.ts`). So passt jede
+  Kachel an jede, in beliebiger Reihenfolge.
+- *Alles andere* – in der Hölle Mauern, Böden, Pfeiler, Decken – macht `verfeinern.ts` beim Laden aus
   der groben Kachel: gleiche Steine und Fugen, aber gebrochene Kanten, Haarrisse,
   Abplatzer und Korn. Woraus eine Kachel ist, sagt `stoff.ts` (Stein, Fels, Erde, Holz,
   Zier …); ohne Eintrag ist sie Stein. Wo das nicht reicht, zeichnet `nachtrag.ts` nach
-  (Ketten, Kohlen).
+  (Ketten, Esse).
 
 Wer eine Kachel ändert, sieht also zuerst nach, ob ihre Nummer unter `FEINE` steht; sonst
 ändert man die grobe. Eine neue Arena wird mit `fein: true` fein und braucht höchstens Einträge in `stoff.ts`. Kommt in einer Karte eine feine Kachel
@@ -2007,8 +2016,8 @@ dahinter steigt es in Stufen an. Damit das von jedem Hof aus lückenlos
 aussieht, gibt es `CellType.over` („Fels über dem Dach“): eine überdachte
 Zelle zählt für die Flanken (`flanks`) als Mauer dieser Höhe. Jede Mauer zeigt
 dem Raum davor dessen Mauerwerk und darüber den Fels – die Textur wird je
-Blickrichtung gewählt. Die Sprites der Klamm stehen in `src/art/klamm.ts` und
-`src/art/deko/klamm.ts`.
+Blickrichtung gewählt. Die Sprites der Klamm stehen in `src/art/deko/klamm.ts` und
+`src/art/deko/klamm-stein.ts`, ihre Steintür in `src/art/deko/klamm-tuer.ts`.
 
 Finster ist eine Zelle mit `dark` (`Arena.darkAt()`): dorthin dringt kein
 Himmelslicht, und `Torch.update()` schaltet die Lampe ein. Ihre drei Köpfe

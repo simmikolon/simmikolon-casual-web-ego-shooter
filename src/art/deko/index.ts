@@ -3,19 +3,24 @@
 import type { Pix } from '../../gfx/pix';
 import type { Arena } from '../../game/arena';
 import { beinhausDeko } from './beinhaus';
-import { feuerDeko } from './feuer';
+import { beinhausFront } from './beinhaus-front';
+import { fackelDeko } from './fackel';
 import { glutDeko } from './glut';
 import { hoelleDeko } from './hoelle';
 import { hoelleOrteDeko } from './hoelle-orte';
 import { kerzenDeko } from './kerzen';
 import { klammDeko } from './klamm';
+import { klammStein } from './klamm-stein';
+import { klammTuer } from './klamm-tuer';
 import { klosterDeko } from './kloster';
+import { klosterBau } from './kloster-bau';
+import { klosterGlas } from './kloster-glas';
 import { kryptaDeko } from './krypta';
 import { kryptaFeuer } from './krypta-feuer';
 import { kryptaZier } from './krypta-zier';
 import { half, type Deko } from './werkzeug';
 
-const ALL: Deko = { ...klosterDeko, ...hoelleDeko, ...hoelleOrteDeko, ...beinhausDeko, ...klammDeko, ...kryptaDeko, ...kryptaFeuer, ...kryptaZier, ...kerzenDeko, ...feuerDeko, ...glutDeko };
+const ALL: Deko = { ...klosterDeko, ...klosterGlas, ...klosterBau, ...hoelleDeko, ...hoelleOrteDeko, ...beinhausDeko, ...beinhausFront, ...klammDeko, ...klammStein, ...klammTuer, ...kryptaDeko, ...kryptaFeuer, ...kryptaZier, ...kerzenDeko, ...fackelDeko, ...glutDeko };
 const done = new Map<string, Pix>();
 
 const painted = (name: string): Pix => {
@@ -30,16 +35,17 @@ const family = (stem: string): string[] => Object.keys(ALL).filter((n) => n.star
 export function scenery(A: Arena): Record<string, Pix> {
   const stems = new Set<string>();
   for (const p of A.props) if (p.sprite) stems.add(p.sprite);
-  // Laternen und Schalen; die Fackeln an der Wand nur in Karten, die auch sonst fein sind (draw/lamps.ts)
-  for (const l of A.lights) if (l.sprite) stems.add(l.sprite.startsWith('torch_') ? (A.def.fein ? 'f' + l.sprite : '') : l.sprite);
-  stems.delete('');
+  // Laternen, Schalen und Fackeln; zu denen gehört, was an der Wand sitzt (draw/lamps.ts)
+  for (const l of A.lights) if (l.sprite) stems.add(l.sprite);
+  if (A.lights.some((l) => l.wall)) for (const n of ['fackel', 'fackel_wand', 'fackel_arm']) stems.add(n);
   // das Lebenslicht kann überall liegen
   stems.add('candle');
   const d = A.def;
   if (d.ravens) stems.add('kh_rabe');
   if (d.newts) stems.add('kr_echse');
-  if (d.organ) stems.add('bh_organist');
+  if (d.organ) for (const n of ['bh_organist', 'bh_blatt']) stems.add(n);
   if (d.gazers) stems.add('bh_gaffer');
+  if (A.doors.length > 0) for (const n of ['kl_tuer', 'kl_tuerrune']) stems.add(n);
   if (A.hasLava) for (const n of Object.keys(glutDeko)) stems.add(n);
   const out: Record<string, Pix> = {};
   for (const s of stems) for (const n of family(s)) {

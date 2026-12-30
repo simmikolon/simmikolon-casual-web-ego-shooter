@@ -9,7 +9,7 @@ import type { Game } from '../game';
 import type { Gate } from '../arena';
 import type { Camera, Renderer, RGB } from '../../gfx/renderer';
 import { clamp, rand } from '../../core/util';
-import { PETALS, ROSE, rosePetal } from '../../art/rose';
+import { PETALS, ROSE, rosePetal, type Petal } from '../../art/rose';
 import { WHITE } from '../common';
 import { GATE_DUE, GATE_FREE, GATE_SHUT } from './gates';
 
@@ -28,7 +28,7 @@ export class Orgel {
   /** Gitter zu den Blättern der Rose, oben (Norden) beginnend im Uhrzeigersinn */
   private petals: Gate[] = [];
   /** Lage der Blätter im Bild */
-  private at: { x: number; y: number }[] = [];
+  private at: Petal[] = [];
   /** > 0: es wird noch gespielt (s) */
   private play = 0;
   private beat = 0;
@@ -85,9 +85,10 @@ export class Orgel {
     }
     // ---- die Rose: Glas in zwölf Blättern
     const { x, y, z, w } = o.rose;
-    const s = w / ROSE;
+    const s = w / ROSE,
+      far = Math.hypot(x - cam.x, z - cam.z);
     this.petals.forEach((gt, k) => {
-      const rect = r.rects['bh_blatt' + k];
+      const rect = r.prop('bh_blatt' + k, far)!;
       const p = this.at[k];
       const due = g.gates.due(gt);
       let c: RGB = g.gates.down(gt) ? GATE_SHUT : GATE_FREE;
@@ -99,7 +100,7 @@ export class Orgel {
       tmpC[2] = c[2] * m;
       const x0 = x - w / 2 + p.x * s,
         y1 = y + w / 2 - p.y * s;
-      r.world.wallQuad(rect, x0, z, x0 + rect.w * s, z, y1 - rect.h * s, y1, 0, 0, rect.w, rect.h, WHITE, tmpC, 0.45);
+      r.world.wallQuad(rect, x0, z, x0 + p.pix.w * s, z, y1 - p.pix.h * s, y1, 0, 0, rect.w, rect.h, WHITE, tmpC, 0.45);
     });
   }
 }

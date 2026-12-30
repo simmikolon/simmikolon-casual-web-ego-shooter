@@ -2,12 +2,14 @@
 import { Pix, hex, ramp, type Col } from '../../../gfx/pix';
 import { clamp } from '../../../core/util';
 import { Bildwerk, cloud, crack, stone, type Skin } from '../../deko/werkzeug';
-import { AQUA, CRUST, CRYPT, CYAN, DARK, FOAM, FOAM_HI, GHOST, GHOST_HI, HEAT, RUNES, STONE, bricks } from '../common';
+import { AQUA, CRUST, CRYPT, CYAN, DARK, FOAM, FOAM_HI, GHOST, GHOST_HI, HEAT, STONE } from '../common';
 import { GLUTFLUSS, T, TILE } from '../ids';
-import { GLUTROCK, KLMOSS, KLROCK, SPORE, klRock } from '../klamm';
+import { GLUTROCK, KLROCK, SPORE } from '../klamm';
 import { glutfall, wasserfall } from './fluss';
-import { FELS, STEIN } from './verfeinern';
-import { FEIN, davor, grund, ort, tafelbild, vorn, type Fein } from './werk';
+import { glutfels, KLAMMOOS, klammfels } from './klamm-fels';
+import { laeufer, moos } from './kloster-mauern';
+import { rauschen, ZEICHEN } from './meissel';
+import { FEIN, davor, ort, tafelbild, vorn, type Fein } from './werk';
 
 const VOID: Col = hex('#050407');
 const black: Skin = () => VOID;
@@ -18,7 +20,18 @@ const at = ort(FEIN);
 
 /** Mauer mit einer Nische, aus der eine steinerne Maske starrt; ihre Augen glimmen. */
 function maske(seed: number, eye: [Col, Col], R: Col[], D: Col[], moss?: Col[]): Pix {
-  const o = grund(bricks(seed, R, 16, 8, 0.1, 1), STEIN, seed);
+  const m = laeufer(seed, [R]);
+  // ein Rahmen aus einem Stück, darin die Nische
+  const korn = rauschen(seed + 1, 22);
+  m.feld(10, 6, 46, 54, (x, y, i) => {
+    const e = Math.min(x - 10, 56 - x, y - 6, 60 - y);
+    m.fuge[i] = 0;
+    m.h[i] = e < 0.9 ? 0.4 : 4 + Math.sin(Math.min(1, (e - 0.9) / 3) * Math.PI) * 1.2 - (korn(x, y) > 0.84 ? 1.1 : 0) - (korn(x * 0.4, y * 0.4) > 0.7 ? 1.6 : 0);
+    m.ton[i] = (cloud(x / 6, y / 6, 0, seed + 2) - 0.5) * 1.4 + (e > 3 ? -0.4 : 0.2);
+  });
+  m.riss(50, 8, 2.2, 18, seed + 3);
+  m.riss(12, 46, 0.9, 16, seed + 4);
+  const o = moos(m, m.bild({ base: 2.05 }), seed + 5, moss ? 0.07 : -0.02, 24, KLAMMOOS);
   // die Nische: links und oben im Schatten, rechts und unten fängt ihre Kante Licht
   for (let y = 10; y < 56; y++) for (let x = 14; x < 52; x++) {
     const l = x - 14,
@@ -91,7 +104,7 @@ function koloss(kind: number): Pix {
   const G = kind ? [HEAT[1], HEAT[3], HEAT[5], HEAT[6]] : SPORE;
   const TOOTH = kind ? ramp('#251915', '#3d2c25', '#5d4636', '#86694f', '#b29472', '#d3b993') : ramp('#1e2b2f', '#34464a', '#52666a', '#7b9092', '#a9bcb9', '#cfdcd6');
   const seed = kind ? 2420 : 2400;
-  const rock = grund(klRock(seed + 4, kind ? 0 : 0.25, R), FELS, seed);
+  const rock = kind ? glutfels(seed, 0) : klammfels(seed, 0.14);
   const fall = kind ? glutfall() : wasserfall();
   const sm = (t: number): number => {
     t = clamp(t, 0, 1);
@@ -214,8 +227,8 @@ function koloss(kind: number): Pix {
       // Moos sitzt in Polstern auf allem, was nach oben schaut, und hängt in Bärten darunter
       const m = clamp(gy, -0.6, 2) * 0.36 + n(ax, y, 5, 12) * 0.9 + n(ax * 2.4, y * 0.6, 3, 13) * 0.34;
       if (e > 0.97) col = R[Math.min(2, R.indexOf(col))];
-      else if (m > 0.42) col = KLMOSS[m > 0.78 ? 4 : m > 0.62 ? 3 : m > 0.5 ? 2 : 1];
-      else if (m > 0.37) col = KLMOSS[0];
+      else if (m > 0.42) col = KLAMMOOS[m > 0.78 ? 4 : m > 0.62 ? 3 : m > 0.5 ? 2 : 1];
+      else if (m > 0.37) col = KLAMMOOS[0];
     }
     p.set(X, Y, col);
   }
@@ -265,21 +278,30 @@ function koloss(kind: number): Pix {
   // ---- spiegeln
   for (let Y = 0; Y < H; Y++) for (let X = 0; X < N; X++) p.d.copyWithin((Y * W + (W - 1 - X)) * 4, (Y * W + X) * 4, (Y * W + X) * 4 + 4);
   // ---- das Zeichen auf der Stirn: gemeißelt, in der Kerbe glimmt es
-  const on = (X: number, Y: number): boolean => RUNES[2][Math.floor((Y - 28) / 4)]?.[Math.floor((X - 114) / 4)] === 'X';
-  for (let Y = 26; Y < 28 + 4 * RUNES[2].length + 2; Y++) for (let X = 112; X < 144; X++) {
-    if (on(X, Y)) {
-      const rim = !on(X - 1, Y) || !on(X, Y - 1),
-        low = !on(X + 1, Y) || !on(X, Y + 1);
-      p.set(X, Y, G[rim ? 0 : low ? 1 : 2]);
-    } else if (on(X + 1, Y) || on(X, Y + 1)) p.set(X, Y, R[0]);
-    else if (on(X - 1, Y) || on(X, Y - 1)) p.set(X, Y, R[5]);
+  const strich = (X: number, Y: number): number => {
+    let d = 99;
+    for (const [ax, ay, bx, by] of ZEICHEN[2]) {
+      const px = 116 + ax * 4,
+        py = 29 + ay * 4,
+        dx = (bx - ax) * 4,
+        dy = (by - ay) * 4;
+      const t = clamp(((X - px) * dx + (Y - py) * dy) / (dx * dx + dy * dy), 0, 1);
+      // zu den Enden hin läuft der Schnitt schmal aus
+      d = Math.min(d, Math.hypot(X - px - dx * t, Y - py - dy * t) + (t > 0.85 || t < 0.15 ? 0.6 : 0));
+    }
+    return d + (cloud(X / 2.2, Y / 2.2, 0, seed + 21) - 0.5) * 0.9;
+  };
+  for (let Y = 24; Y < 68; Y++) for (let X = 110; X < 146; X++) {
+    const d = strich(X + 0.5, Y + 0.5);
+    if (d < 2.3) p.set(X, Y, G[d < 0.7 ? 2 : d < 1.5 ? 1 : 0]);
+    else if (d < 3.6) p.set(X, Y, R[strich(X + 1.5, Y + 1.5) < d ? 0 : 4]);
   }
   return p;
 }
 
 export const klammFein: Fein = {
   [T.KL_MASK]: () => maske(2237, [CYAN, FOAM_HI], STONE, DARK),
-  [T.KL_MASK_G]: () => maske(2238, [GHOST, GHOST_HI], CRYPT, CRYPT, KLMOSS),
+  [T.KL_MASK_G]: () => maske(2238, [GHOST, GHOST_HI], CRYPT, CRYPT, KLAMMOOS),
   ...tafelbild(T.KL_FACE, 4, 5, () => koloss(0)),
   ...tafelbild(T.KL_GLUTFACE, 4, 5, () => koloss(1)),
 };
