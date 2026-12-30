@@ -235,14 +235,24 @@ export function bark(seed: number, r: number, o: { moss?: Col[]; high?: number }
   };
 }
 
-/** Schmiedeeisen: blanke Kanten, Rostflecken mit festem Rand */
+/**
+ * Schmiedeeisen: blanke Kanten, vom Hammer uneben. Der Rost blüht aus Narben auf (innen hell und löchrig, außen ein dunkler Saum, davor ist
+ * das Eisen angelaufen), sitzt lieber an Unterkanten und läuft in dünnen Fahnen nach unten. Ein einziger flacher Ton sähe aus wie Tarnfarbe.
+ */
 export function iron(seed: number, rust: Col[], much = 0.4): Skin {
-  return (s, w) => {
+  const lim = 0.5 + (0.5 - much) * 0.62;
+  return (s, w, up) => {
     s.l = 0.16 + s.l * 0.84;
-    if (cloud(w[0] / 5, w[1] / 7, w[2] / 5, seed) > 1 - much) {
+    const fine = cloud(w[0] / 1.7, w[1] / 2.2, w[2] / 1.7, seed + 11);
+    const n = cloud(w[0] / 5, w[1] / 7, w[2] / 5, seed) * 0.68 + fine * 0.32 + (up < -0.35 ? 0.08 : up > 0.5 ? -0.04 : 0);
+    if (n > lim) {
       s.ramp = rust;
-      s.l += 0.06;
-    }
+      s.l += n > lim + 0.13 ? (fine > 0.74 ? -0.24 : 0.12) : n > lim + 0.045 ? 0 : -0.2;
+    } else if (n > lim - 0.16 && Math.abs(up) < 0.6 && cloud(w[0] / 1.2, w[1] / 15, w[2] / 1.2, seed + 12) > 0.74) {
+      s.ramp = rust;
+      s.l -= 0.12;
+    } else if (n > lim - 0.05) s.l -= 0.13;
+    else s.l += (fine - 0.5) * 0.14;
   };
 }
 

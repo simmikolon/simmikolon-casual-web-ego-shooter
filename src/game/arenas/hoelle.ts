@@ -480,8 +480,8 @@ const HELL_CELLS: Record<string, CellType> = {
 
 /** Breite der Requisiten in Schritten (64 Bildpunkte je Schritt; was vom Titanen ist, ist größer): ganze Familien, darunter die Ausnahmen */
 const BREIT: Record<string, number> = {
-  hgalgen: 1.75, hrad: 1.5, hkreuz: 1.31, hblock: 1.38, hopfer: 0.94, hbalg: 1.56, hform: 1.5, hbottich: 1.03, hbank: 2.28, hjungfer: 0.81, hstuhl: 0.88, hgeruest: 1.9, hrest: 1.38,
-  htot: 2.34, hwirbel: 2.3, htitanhand: 4.2, hleiche: 1.38, hwaffen: 1.06, hschwefel: 1,
+  hgalgen: 1.75, hrad: 1.5, hkreuz: 1.31, hblock: 1.69, hopfer: 0.94, hbalg: 1.56, hform: 1.56, hbottich: 1.03, hbank: 2.47, hjungfer: 0.81, hstuhl: 0.94, hgeruest: 1.9, hrest: 1.38,
+  htot: 2.34, hwirbel: 2.56, htitanhand: 4.2, hleiche: 1.5, hwaffen: 1.06, hschwefel: 1.31,
   hjungfer1: 1.19, hgeruest1: 1.38, hleiche1: 1.06, hleiche2: 1.5,
 };
 /** Eisen, das dicht an Fackeln hängt, bliebe sonst nicht dunkel */
@@ -726,7 +726,7 @@ export const HOELLE: ArenaDef = {
       P.push({ sprite: 'hrippe', x: 49.07, y: top(47.5, z + 0.5), z: z + 0.5, w: 4.2, face: [1, 0], far: true });
       P.push({ sprite: 'hrippe', x: W - 49.07, y: top(47.5, z + 0.5), z: z + 0.5, w: 4.2, face: [-1, 0], far: true });
     }
-    one('hschaedel', 35, 74.5, 3.6, { y: 0.16, far: true, glow: 0.12 });
+    one('hschaedel', 35, 74.5, 4, { y: 0.16, far: true, glow: 0.12 });
     // im Osten stecken an seiner Stelle Pfähle im Knochenhaufen
     one('hpfahl1', 68.6, 74.5, 0.5);
     one('hpfahl0', 69.4, 74.4, 0.5);
@@ -833,7 +833,7 @@ export const HOELLE: ArenaDef = {
 
     // ---- die Seelenschmiede im Westen: Hier werden aus Seelen Waffen. Blasebälge am Glutfall, Gussformen, Löschbottiche – und die, an denen
     // gerade gearbeitet wird, hängen über den Ambossen
-    for (const [x, z] of AMBOSSE) one('hamboss', x, z, 1.0, { tint: KALT });
+    for (const [x, z] of AMBOSSE) one('hamboss', x, z, 1.06, { tint: KALT });
     for (const [x, z] of GEHAENGTE) P.push({ sprite: 'hhalb', x, y: a.baseAt(x, z) + PFUHL_H, z, w: 0.875, hang: true, frames: 3, rate: 5, phase: x + z, tint: KALT });
     for (const [sprite, x, z] of [
       ['hbalg', 2.5, 40.5], ['hbalg', 2.5, 47.2], ['hform', 9.4, 40.6], ['hform', 9, 51.5], ['hbottich', 8.6, 27.7], ['hbottich', 9.7, 36.8], ['hbottich', 5.3, 52.3],

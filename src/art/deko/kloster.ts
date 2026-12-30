@@ -120,10 +120,10 @@ function engel(): Pix {
     for (let i = 0; i < 4; i++) p.path([[s * (3.4 + i * 1.9), 104.6 + i * 0.2, 17.6], [s * (2.4 + i * 2.1), 109.6 - i * 0.2, 17.4], [s * (1.9 + i * 2.2), 114.4 - Math.abs(i - 1) * 1, 15.2 - i * 0.7]], [1.35, 1.05], STONE, (t, q, up) => (t.l += 0.06, S(t, q, up)), { group: 220 + i + s * 6, step: 2 });
     p.bar([s * 3.6, 100.6, 17], [s * 1.2, 106, 17], 1.5, 1.1, STONE, S, { group: 228 + s });
   }
-  const o = plate(p, 132, 148, { tilt: 3 });
+  const o = plate(p, 160, 148, { tilt: 3 });
   // zwischen den Fingern rinnt es leuchtend herab
   const T = GLASS.c;
-  for (const [x, y, n] of [[62, 40, 22], [70, 41, 34]]) for (let k = 0; k < n; k++) {
+  for (const [x, y, n] of [[76, 40, 22], [84, 41, 34]]) for (let k = 0; k < n; k++) {
     const q = k % 9;
     if (q > 6) continue;
     const X = x + Math.round(Math.sin(k * 0.22 + x) * 0.8);
@@ -190,12 +190,12 @@ function moench(frame: number): Pix {
     return f < 1.9 && y < 14 ? F[1] : F[0];
   }, { group: 213 });
   for (const x of [-5.6, 0, 5.6]) p.bar(add(L, [x, -9, 4]), add(L, [x, 8.4, 4]), 0.75, 0.75, IRON, metal, { group: 214 });
-  const o = plate(p, 68, 132, { ax: 31, tilt: 3 });
+  const o = plate(p, 68, 136, { ax: 31, tilt: 3 });
   // zwei Lichter in der Kapuze
   for (const x of [28, 36]) {
-    o.rect(x - 1, 27, 4, 2, EYE);
-    o.rect(x - 1, 29, 3, 1, GLASS.c[1]);
-    o.rect(x, 27, 2, 1, GLASS.c[3]);
+    o.rect(x - 1, 31, 4, 2, EYE);
+    o.rect(x - 1, 33, 3, 1, GLASS.c[1]);
+    o.rect(x, 31, 2, 1, GLASS.c[3]);
   }
   return o;
 }
@@ -271,13 +271,13 @@ function speier(): Pix {
     p.path([[s * 7, 75, 7], [s * 13, 82, 5], [s * 16, 89, 6], [s * 15, 95, 9]], [3.2, 0.8], STONE, (t, q, up) => (zig(q[1] * 0.62) > 0.55 ? void (t.l -= 0.2) : S(t, q, up)), { group: 378 + s });
     p.skin([s * 11, 70, 6], [s * 25, 77, 2], [s * 11, 61, 6], [s * 24, 75, 2], [0, 0, 1], 0, STONE, { group: 381 + s, tex: (t) => void (t.l -= t.y > 0.3 && t.y < 0.7 ? 0.24 : 0) });
   }
-  const o = plate(p, 116, 96, { ay: 90, tilt: 4 });
+  const o = plate(p, 132, 106, { ay: 100, tilt: 4 });
   // in den Höhlen glimmt es
   for (const s of pair) {
-    const x = 58 + s * 6 - 1;
-    o.rect(x - 1, 23, 4, 2, ROSE[1]);
-    o.rect(x, 23, 2, 2, ROSE[2]);
-    o.set(x + (s > 0 ? 0 : 1), 23, ROSE[3]);
+    const x = 66 + s * 6 - 1;
+    o.rect(x - 1, 33, 4, 2, ROSE[1]);
+    o.rect(x, 33, 2, 2, ROSE[2]);
+    o.set(x + (s > 0 ? 0 : 1), 33, ROSE[3]);
   }
   return o;
 }

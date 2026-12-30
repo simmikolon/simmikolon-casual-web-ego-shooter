@@ -2,12 +2,12 @@
 // liegt. (Die beiden Hände des Titanen über dem Kraterrand sind keine Bilder, sondern Körper: game/formen.ts.) Farben: Knochen, Schwarz, Stahl, Schwefel; Blau trägt nur, was unter einem Dach steht (dort heißt
 // kaltes Licht Schutz), und Rot kommt hier nicht dazu.
 import { emi, hex, Pix, ramp, type Col } from '../../gfx/pix';
-import { mulberry32 } from '../../core/util';
+import { clamp, mulberry32 } from '../../core/util';
 import { Gebein, lumpen } from './gebein';
 import { geaest } from './gewaechs';
 import { ALTBEIN, chain } from './hoelle';
 import { SEELE } from './feuer';
-import { add, bark, Bildwerk, cloud, crack, iron, mix, plate, rot, sub, TAU, turn, zig, type Deko, type Skin, type V3 } from './werkzeug';
+import { add, along, bark, Bildwerk, cell, cloud, crack, iron, len, mix, mul, plate, rot, sub, TAU, turn, zig, type Deko, type Fit, type M3, type Skin, type Spot, type V3 } from './werkzeug';
 
 const VOID: Col = hex('#070305');
 const DARK: Col[] = [VOID, VOID];
@@ -113,34 +113,58 @@ function kreuz(): Pix {
   return plate(p, 84, 122, { tilt: 3 });
 }
 
-/** Richtblock: das Beil steckt, daneben ein Korb, in dem sie gesammelt wurden */
+/** Richtblock: das Beil steckt noch, daneben der Korb, aus dem sie über den Rand sehen; einer ist danebengefallen */
 function richtblock(): Pix {
   const p = new Bildwerk();
   const wood = bark(131, 15);
-  p.tube(rot(0, 90, 0), [-14, 12, 0], [0, 0, 0], 17, 12, HOLZ, { group: 1, tex: (t) => {
+  const X = -14;
+  p.tube(rot(0, 90, 0), [X, 12, 0], [0, 0, 0], 17, 12, HOLZ, { group: 1, tex: (t) => {
     if (Math.abs(t.nz) > 0.6) {
       const d = Math.hypot(t.x, t.y);
-      t.l = 0.62 + 0.14 * zig(d * 0.62) - (Math.abs(t.x + 3) < 1 ? 0.4 : 0);
-      if (cloud(t.x / 5, t.y / 5, 0, 132) > 0.56) t.ramp = NASS;
+      // Jahresringe, darin die Kerben von allen, die vorher dran waren
+      t.l = 0.62 + 0.14 * zig(d * 0.62);
+      for (const [a, b, l] of [[-6, 0.5, 9], [3, -0.3, 7], [7, 0.9, 6]] as const) if (Math.abs(t.x - a - t.y * b) < 0.8 && Math.abs(t.y) < l) t.l -= 0.5;
+      if (cloud(t.x / 5, t.y / 5, 0, 132) > 0.54) t.ramp = NASS;
       return;
     }
     const w: V3 = [t.x, 12 - t.z, t.y];
     t.nz = -t.ny;
-    if (cloud(t.x / 3, 1, 0, 133) > 0.6 && w[1] > 6) t.ramp = NASS;
+    // es ist in Bahnen am Stamm herabgelaufen
+    if (cloud(t.x / 2.2, 1, 0, 133) > 0.56 && w[1] > 5 + 12 * cloud(t.x / 1.6, 4, 0, 133)) t.ramp = NASS;
     return wood(t, w, 0);
   } });
-  // das Beil: breites Blatt, langer Stiel
-  const fe = iron(134, RUST, 0.22);
-  p.bar([-12, 27, 6], [22, 47, 0], 1.7, 1.9, HOLZ, bark(135, 2), { group: 2 });
-  p.slab([-13.4, 27.6, 6], [2.8, 4.4, 2.2], IRON, fe, { group: 3, m: rot(0, 0, 30) });
-  p.slab([-17.4, 24, 6], [5.4, 7.6, 0.9], IRON, (t, w, up) => ((t.l += t.x < -3.4 ? 0.4 : 0), fe(t, w, up)), { group: 4, m: rot(0, 0, 30), clip: (x, y) => Math.abs(y) < 5.4 + Math.max(0, -x) * 0.5 });
-  // der Korb mit den Köpfen
-  p.lathe(rot(0, 0, 0), [22, 0, 5], [0, 0, 0], [[0, 9], [7, 11.4], [14, 12.6]], LEDER, { group: 5, tex: (t) => void (t.l += (zig(t.t * 9) > 0 ? 0.12 : -0.1) + (zig(Math.atan2(t.x, t.z) * 9) > 0.2 ? 0.1 : -0.12)) });
-  const G = new Gebein(p, ALTBEIN, 1, 136, { much: 0.6, dirt: 0.8 });
-  for (const [x, y, z, a, b] of [[16, 11, 10, -20, -12], [28, 10, 9, 26, 10], [22, 16, 3, 4, 2]] as const) G.schaedel(rot(a, 10, b), [x, y - 4, z], 1.45, { lose: true, gaps: [2], hole: a > 20 ? [0, 9.6, 2, 1.5] : undefined });
-  G.schaedel(rot(-34, 0, 62), [-36, 4, 12], 1.45, { lose: true, gaps: [4] });
-  schutt(p, 38, 9, ASCHE, 6);
-  return plate(p, 88, 54, { tilt: 9, ay: 51 });
+  // das Beil: breites Blatt, die Schneide blank, der Stiel lang und mit Leder umwickelt
+  const fe = iron(134, RUST, 0.3);
+  p.bar([X + 2, 27, 6], [X + 36, 47, 0], 1.7, 1.9, HOLZ, bark(135, 2), { group: 2 });
+  p.bar([X + 25, 40.5, 2], [X + 34, 45.8, 0.4], 2.1, 2.1, LEDER, (t) => void (t.l += zig(t.y * 0.9) * 0.24), { group: 2 });
+  p.slab([X + 0.6, 27.6, 6], [2.8, 4.4, 2.2], IRON, fe, { group: 3, m: rot(0, 0, 30) });
+  p.slab([X - 3.4, 24, 6], [5.4, 8.4, 0.9], IRON, (t, w, up) => {
+    if (t.x < -3) return IRON[t.x < -4.2 ? 5 : 4];
+    if (cloud(w[0] / 2, w[1] / 3, 0, 136) > 0.62) t.ramp = NASS;
+    return fe(t, w, up);
+  }, { group: 4, m: rot(0, 0, 30), clip: (x, y) => Math.abs(y) < 4.6 + Math.max(0, -x) * 0.8 });
+  // ---- der Korb: geflochten, unten durchgeweicht; die Köpfe liegen darin, wie sie fielen
+  const K: V3 = [29, 0, 3];
+  p.lathe(rot(0, 0, 0), K, [0, 0, 0], [[0, 11.4], [5, 13.6], [10, 14.6]], LEDER, { group: 5, tex: (t) => {
+    const a = Math.atan2(t.x, t.z) * 5.4,
+      row = Math.floor(t.y / 2.5);
+    const u = a + (row & 1);
+    t.l += Math.abs(zig(u)) > 0.86 ? -0.34 : zig(u) > 0 ? 0.16 : -0.04;
+    if (Math.abs(t.y / 2.5 - row - 0.06) < 0.14) t.l -= 0.3;
+    if (t.y < 3 + 5 * cloud(t.x / 3, 0, 0, 137)) t.ramp = NASS;
+  } });
+  p.path(Array.from({ length: 17 }, (_, i): V3 => add(K, [Math.sin((i / 16) * TAU) * 14.6, 10.6, Math.cos((i / 16) * TAU) * 14.6])), [1.5, 1.5], LEDER, (t, w) => void (t.l += 0.1 + zig((w[0] + w[2]) * 0.5) * 0.2), { group: 6, step: 1 });
+  p.orb(add(K, [0, 9.4, 0]), [13.4, 1.4, 13.4], DARK, black, { group: 7 });
+  const FAHL = ramp('#1c1416', '#33272a', '#574741', '#7d6b5e', '#a8957c', '#cfbd9e');
+  const kopf = (R: Col[], seed: number, c: V3, m: ReturnType<typeof rot>, s: number, o: Parameters<Gebein['schaedel']>[3]): void => new Gebein(p, R, 1, seed, { much: 0.7, dirt: 0.9 }).schaedel(m, sub(c, turn(m, [0, 7 * s, 0])), s, o);
+  kopf(FAHL, 141, add(K, [1, 20, -6]), rot(12, -10, -10), 1.4, { lose: true, gaps: [3] });
+  kopf(ALTBEIN, 142, add(K, [-7.6, 14, 4]), rot(-26, 8, 20), 1.4, { lose: true, gaps: [2, 5] });
+  kopf(ALTBEIN, 143, add(K, [8, 13, 5]), rot(30, 4, -26), 1.4, { lose: true, gaps: [1], hole: [-1, 9.6, 2.4, 1.5] });
+  // der danebenfiel, liegt in seiner Lache
+  p.orb([-39, 0.4, 13], [9, 0.8, 5], NASS, (t) => void (t.l = 0.3 + (cloud(t.x / 3, t.z / 2, 0, 139) > 0.6 ? 0.4 : 0)), { group: 8 });
+  kopf(ALTBEIN, 144, [-40, 7.4, 11], rot(24, 6, 70), 1.4, { lose: true, gaps: [4] });
+  schutt(p, 46, 10, ASCHE, 6);
+  return plate(p, 108, 56, { tilt: 9, ay: 52 });
 }
 
 /** Opferschale: schwarzer Stein auf drei Klauen, randvoll; ein Schädel schwimmt darin */
@@ -214,38 +238,72 @@ function balg(): Pix {
   return plate(p, 100, 80, { tilt: 5, ax: 52 });
 }
 
-/** Gussformen: Steinplatten auf Böcken, darin Gesichter und eine Klinge; in einer steht das Metall noch heiß */
+/** Gussform für Gesichter: eine Steinplatte auf Böcken, zum Betrachter gekippt. Die linke Mulde ist frisch gegossen, die zweite leer, daneben die Form einer Klinge */
 function gussform(): Pix {
   const p = new Bildwerk();
-  for (const x of [-30, 30]) for (const s of pair) balken(p, [x + s * 6, 0, 3], [x, 19, 2], 2.2, 171 + x + s);
-  p.slab([0, 23, 0], [42, 4, 13], STEIN, (t, w) => {
+  for (const x of [-32, 32]) for (const s of pair) balken(p, [x + s * 6, 0, 3 + s], [x, 17, 0], 2.2, 171 + x + s);
+  balken(p, [-38, 13, -4], [38, 13, -4], 2, 177);
+  /** Totenmaske, u und v von -1 bis 1: wie tief die Mulde dort ist; unter 0 = Rand der Platte */
+  const maske = (u: number, v: number): number => {
+    const w = v < -0.1 ? 0.8 * Math.sqrt(Math.max(0, 1 - ((v + 0.1) / 0.9) ** 2)) ** 0.8 : 0.8 - 0.42 * ((v + 0.1) / 1.1) ** 1.5;
+    const e = Math.min(1 - Math.abs(v), w - Math.abs(u));
+    if (e < 0) return -1;
+    const x = Math.abs(u);
+    // schräge, eingefallene Augen; ein Mund, der bis zum Kinn aufgerissen ist; Nase und Jochbein stehen heraus
+    const eye = Math.hypot((x - 0.36 + 0.24 * (v + 0.2)) / 0.21, (v + 0.2 - 0.3 * (x - 0.36)) / 0.15);
+    const mouth = Math.hypot(u / (0.2 + 0.06 * v), (v - 0.56) / 0.27);
+    if (eye < 1 || mouth < 1) return 0;
+    if (x < 0.07 + Math.max(0, v + 0.3) * 0.2 && v > -0.4 && v < 0.2) return 0.35;
+    if (Math.abs(v + 0.42 - 0.34 * (x - 0.3)) < 0.09 && x > 0.1) return 0.45;
+    if (Math.abs(v - 0.1 - 0.9 * (0.62 - x)) < 0.1 && x > 0.26) return 0.95;
+    return e < 0.1 ? 0.5 : 0.75;
+  };
+  const M = rot(0, 44, 0);
+  p.slab([0, 25, 2], [44, 5, 15], STEIN, (t, w) => {
     t.l += (cloud(w[0] / 5, w[1] / 5, w[2] / 4, 172) - 0.5) * 0.3;
-    if (t.nz > 0.5 && crack(w, 173, 14, 1.4) > 0) return STEIN[0];
-    if (t.ny < 0.5) return;
-    t.l = 0.62;
-    // auf der Platte: zwei Gesichter und die Klinge als Mulden
-    for (const [cx, hot] of [[-29, 1], [-8, 0]] as const) {
-      const u = (t.x - cx) / 8.6,
-        v = t.z / 10.6;
-      const d = Math.hypot(u, v);
-      if (d > 1) continue;
-      const eye = Math.min(Math.hypot((u - 0.36) / 0.22, (v + 0.24) / 0.22), Math.hypot((u + 0.36) / 0.22, (v + 0.24) / 0.22)),
-        mouth = Math.hypot(u / 0.3, (v - 0.46) / 0.24);
-      if (hot) return eye < 1 || mouth < 1 ? STEIN[1] : emi(d > 0.86 ? '#8a5a10' : cloud(t.x / 3, t.z / 2, 0, 174) > 0.5 ? '#ffe28a' : '#f0b040');
-      return eye < 1 || mouth < 1 ? STEIN[3] : STEIN[d > 0.84 ? 0 : 1];
+    if (t.ny < 0.5) {
+      if (crack(w, 173, 17, 1.4) > 0) return STEIN[0];
+      // vorn über die Kante gelaufen und erstarrt
+      if (t.nz > 0.5) {
+        const d = 5 - t.y;
+        const r = 3.4 + 7 * cloud(t.x / 2, 0, 0, 178);
+        if (t.x > -40 && t.x < -16 && d < r && cloud(t.x / 2, 0, 0, 178) > 0.42) return d < r - 3 ? NAHT[1] : NAHT[0];
+      }
+      return;
     }
-    if (t.x > 4 && t.x < 38 && Math.abs(t.z) < (t.x < 11 ? 1.6 : t.x < 13 ? 6 : 3.4 - Math.max(0, t.x - 30) * 0.4)) return STEIN[Math.abs(t.z) < 1 ? 1 : 0];
-  }, { group: 1 });
-  // Kelle mit langem Stiel, angelehnt
+    t.l = 0.56 + (cloud(w[0] / 2, w[2] / 2, 0, 179) - 0.5) * 0.2 + (Math.abs(t.x) > 42.4 || Math.abs(t.z) > 13.6 ? 0.24 : 0);
+    for (const [cx, hot] of [[-28, 1], [-5, 0]] as const) {
+      const u = (t.x - cx) / 13,
+        v = t.z / 13;
+      const d = maske(u, v);
+      if (d < 0) {
+        // die Kante der Mulde: unten rechts fängt sie Licht, um die heiße herum ist der Stein versengt
+        if (maske(u * 0.9, v * 0.9) >= 0) return hot ? NAHT[0] : STEIN[u + v > 0.2 ? 5 : 2];
+        if (hot && maske(u * 0.76, v * 0.76) >= 0) t.l -= 0.26;
+        continue;
+      }
+      if (hot) {
+        const n = d + (cloud(t.x / 3, t.z / 3, 0, 174) - 0.5) * 0.4;
+        return d === 0 ? STEIN[0] : NAHT[n > 0.8 ? 3 : n > 0.52 ? 2 : n > 0.3 ? 1 : 0];
+      }
+      // leer: wohin das Licht von oben links nicht reicht, ist es schwarz
+      const rand = maske(u - 0.14, v - 0.14) < 0 ? -1 : maske(u + 0.14, v + 0.14) < 0 ? 1 : 0;
+      return STEIN[rand < 0 || d === 0 ? 0 : rand > 0 || d === 0.35 ? 4 : d === 0.45 ? 3 : d > 0.9 ? 1 : 2];
+    }
+    // die Klinge: Angel, Parierstange, Blatt mit Hohlkehle
+    if (t.x > 12 && t.x < 41 && Math.abs(t.z) < (t.x < 19 ? 1.5 : t.x < 21.4 ? 7 : 3.6 - Math.max(0, t.x - 34) * 0.52)) return STEIN[t.z > 1.4 ? 3 : Math.abs(t.z) < 0.7 && t.x > 21 ? 2 : 0];
+    if (t.x > 11 && t.x < 42 && Math.abs(t.z) < 4.6 && t.x > 21) t.l += t.z > 0 ? 0.14 : -0.1;
+  }, { group: 1, m: M });
+  // Kelle mit langem Stiel, angelehnt; am Rand klebt noch ein Rest
   const fe = iron(175, RUST, 0.4);
-  p.bar([24, 0, 14], [42, 46, 6], 1.3, 1.3, IRON, fe, { group: 2 });
-  p.orb([23, 2, 15], [5.4, 4.4, 4.4], IRON, (t, w, up) => (t.ny > 0.4 ? VOID : fe(t, w, up)), { group: 3 });
-  // was nichts wurde, liegt darunter
+  p.bar([26, 1, 22], [45, 48, 2], 1.3, 1.3, IRON, fe, { group: 2 });
+  p.orb([24, 3.4, 22], [6, 5, 5], IRON, (t, w, up) => (t.ny > 0.5 ? VOID : t.ny > 0.34 ? NAHT[1] : fe(t, w, up)), { group: 3 });
+  // was nichts wurde, liegt darunter: Masken aus Eisen, die keiner trägt
   const G = new Gebein(p, IRON, 1, 176, { much: 0 });
-  G.schaedel(rot(-20, 8, 30), [-14, 1, 12], 1.35, { lose: true });
-  G.schaedel(rot(30, 4, -40), [6, 1, 12], 1.35, { lose: true, gaps: [0, 1, 2] });
-  schutt(p, 38, 9, KOHLE, 7);
-  return plate(p, 96, 52, { tilt: 24, ay: 48 });
+  G.schaedel(rot(-20, 8, 30), [-12, 1, 12], 1.4, { lose: true });
+  G.schaedel(rot(30, 4, -40), [8, 1, 12], 1.4, { lose: true, gaps: [0, 1, 2] });
+  schutt(p, 40, 10, KOHLE, 7);
+  return plate(p, 100, 60, { tilt: 12, ay: 54 });
 }
 
 /** Werkzeug an der Wand: Zangen, Haken, Säge, Hammer an einem eisernen Rechen */
@@ -262,10 +320,10 @@ function werkzeugrechen(): Pix {
   p.path([[-25, 37, 5], [-24, 29, 5], [-28, 22, 5], [-32, 26, 5], [-31, 31, 5]], (t) => 1.7 - 1.4 * t ** 3, IRON, fe, { group: 13, step: 4 });
   // Säge: grobe Zähne, an den Spitzen dunkel
   p.slab([-8, 34, 4], [5, 17, 0.7], IRON, (t, w, up) => {
-    if (t.x < -2.4 && zig(w[1] * 0.62) > (t.x + 5) * 0.7) t.l -= 0.5;
+    if (t.x < -1.8 + zig(w[1] * 0.62)) t.l += 0.2;
     if (t.x < -1.6 && cloud(w[0], w[1] / 6, 0, 183) > 0.5) t.ramp = NASS;
     return fe(t, w, up);
-  }, { group: 14 });
+  }, { group: 14, clip: (x, y) => x > -5 + 1.6 * (zig(y * 0.62) + 1) });
   p.slab([-8, 54.4, 4], [3, 4.4, 1.6], HOLZ, bark(184, 3), { group: 15 });
   // Hammer
   p.bar([9, 16, 4], [9, 50, 4], 1.7, 1.7, HOLZ, bark(185, 2), { group: 16 });
@@ -276,59 +334,115 @@ function werkzeugrechen(): Pix {
   p.bar([26, 26, 4], [26, 13, 4], 1.2, 1, IRON, fe, { group: 19 });
   // Eisenmaske, die noch keinen Kopf hat
   p.orb([43, 42, 5], [7.4, 10, 5], IRON, (t, w, up) => {
-    for (const s of pair) if (Math.hypot((t.x - s * 2.8) / 2, (t.y - 1.6) / 1.2) < 1) return VOID;
-    if (Math.abs(t.y + 5) < 1.4 && Math.abs(t.x) < 3.4) return zig(t.x * 1.2) > 0 ? VOID : IRON[4];
+    const x = Math.abs(t.x);
+    // schmale Schlitze unter einem schweren Brauenwulst, Nasengrat, vor dem Mund ein Rost
+    if (Math.abs(t.y - 1.4 - (x - 3) * 0.3) < 0.9 && x > 1.2 && x < 5) return VOID;
+    if (Math.abs(t.y - 3.4 - (x - 3) * 0.3) < 1 && x < 5.4) t.l += 0.24;
+    else if (x < 0.8 && t.y > -2.6 && t.y < 3) t.l += 0.3;
+    if (t.y < -3 && t.y > -7.6 && x < 4.2) return Math.floor(t.x + 60) % 2 ? VOID : IRON[4];
+    if (Math.abs(t.y + 2.4) < 0.6 && x < 5) t.l -= 0.3;
     return fe(t, w, up);
-  }, { group: 20 });
+  }, { group: 20, clip: (x, y) => Math.abs(x) < 7.4 + Math.min(0, y + 2) * 0.42 });
   p.bar([43, 52, 4], [43, 58, 4], 1, 1, IRON, fe, { group: 21 });
   return plate(p, 108, 68, { ay: 67, tilt: 0 });
 }
 
-/** Halb geschmiedete Seele: unten schon Eisen, oben noch Licht, das schreit – sie hängt an zwei Ketten über der Arbeit */
+/** Geist, so dicht wie Fleisch: erst die Tiefe, dann das Gebein, das hindurchscheint */
+const GEIST = [emi('#0b3150'), emi('#12557f'), emi('#1f7fb0'), emi('#4ab8e4'), emi('#8fe0ff'), emi('#e6fbff')];
+/** glühende Naht, von schwarzrot bis weiß */
+const NAHT = [emi('#8a2a06'), emi('#d85a0a'), emi('#ff9a28'), emi('#ffd870')];
+
+/**
+ * Halb geschmiedete Seele: Sie hängt an zwei Ketten über der Arbeit. Oben ist sie noch Licht, ausgemergelt bis auf die Rippen, und schreit; von den
+ * Füßen her haben sie ihr Platten aufgeschmiedet, und wo Eisen auf Seele trifft, glüht die Naht.
+ */
 function halbseele(f: number): Pix {
   const W = 56,
     H = 116;
   const back = new Bildwerk();
-  const fe = iron(191, RUST, 0.24);
-  for (const s of pair) chain(back, [s * 19, 84, 0], [s * 15, 122, 0], 1.8, IRON, fe);
-  const licht = SEELE;
+  const fe = iron(191, RUST, 0.26);
+  for (const s of pair) chain(back, [s * 21, 88, 0], [s * 16, 122, 0], 1.8, IRON, fe);
+  const lean = [0, 0.8, -0.6][f];
+  // ---- das Fleisch: nur noch ein Schleier um die Knochen, der nach außen in Fetzen ausfranst
+  const haut = new Bildwerk();
+  const fetzen = (seed: number): Fit => ({ group: 1, clip: (x, y, z) => cloud(x / 2.4 + 20, y / 4 - f * 1.3, z / 3, seed) > 0.3 });
+  const schleier: Skin = (t, w) => GEIST[Math.min(2, Math.floor(t.f * 1.5 + cloud(w[0] / 4, w[1] / 6 - f * 1.7, w[2] / 4, 192) * 1.1))];
+  haut.path([[0, 40, 0], [0, 50, 0], [lean * 0.6, 60, 1], [lean, 68, 0]], (t) => 6.4 + 5.4 * t ** 1.6 - 2.4 * Math.sin(Math.PI * t), GEIST, schleier, { ...fetzen(194), step: 3 });
+  for (const s of pair) haut.path([[s * 9 + lean, 71, -1], [s * 14.6, 72, 0], [s * 18.6, 79, 0], [s * 20.6, 88, 0]], (t) => 3.4 - 1.2 * t, GEIST, schleier, { ...fetzen(195 + s), step: 4 });
+  // ---- das Gebein darin
+  const geist = new Bildwerk();
+  const G = new Gebein(geist, GEIST, 1.18, 193, { much: 0, dirt: 0 });
+  G.ganz({ hip: [0, 34.6, 0], hr: [0, 0, 0], cr: [lean, -4, lean * 2], nr: [lean * 5, -16, 6 + lean * 5], hl: [17.4, 74, 1], hd: [-17.4, 74, 1], el: [1, -0.5, 0.6], er: [-1, -0.5, 0.6] }, { head: 1.3, jaw: f === 2 ? 0.86 : 1.15, curl: 0.75, wide: 1.2, gaps: [2, 6], without: ['beinL', 'beinR'] });
+  // ---- Eisen
   const p = new Bildwerk();
-  // der Geist: Rumpf, Arme nach oben in die Schellen gezogen, der Kopf im Nacken; die Ränder lösen sich auf
-  const geist: Skin = (t, w) => {
-    const n = cloud(w[0] / 5, w[1] / 7 - f * 1.9, w[2] / 5, 192);
-    const q = 0.25 + t.f * 0.62 + (n - 0.5) * 0.7;
-    return licht[q > 0.98 ? 4 : q > 0.74 ? 3 : q > 0.48 ? 2 : q > 0.24 ? 1 : 0];
-  };
-  p.orb([0, 62, 0], [10.4, 13, 6.4], licht, geist, { group: 1 });
-  p.orb([0, 49, 0], [7.4, 8, 5.4], licht, geist, { group: 1 });
-  for (const s of pair) p.path([[s * 9, 70, 0], [s * 17, 66, 3], [s * 19, 76, 2], [s * 19, 85, 0]], [4, 2.2], licht, geist, { group: 1, step: 4 });
-  p.bar([0, 72, 0], [0, 79, 1], 3.4, 3.2, licht, geist, { group: 1 });
-  const c: V3 = [f === 1 ? 1 : 0, 86, 2];
-  p.orb(c, [7.4, 9.4, 7.4], licht, geist, { group: 2 });
-  for (const s of pair) p.orb(add(c, [s * 3, 2.4, 6]), [1.9, 1.5, 2], DARK, () => hex('#04121e'), { group: 3 });
-  p.orb(add(c, [0, -4.4, 6]), [2.2, f === 2 ? 3 : 3.8, 2], DARK, () => hex('#04121e'), { group: 3 });
-  // das Eisen: Platten auf Hüfte, Schenkel, linker Brust und Schulter, genietet
-  const platte = (o: V3, h: V3, g: number): void => p.orb(o, h, IRON, (t, w, up) => {
-    if (zig(Math.atan2(t.nx, t.nz) * 4) > 0.72 && Math.abs(t.ny) > 0.44 && Math.abs(t.ny) < 0.66) t.l += 0.4;
+  /** eine Platte: Kante oben hell, Nieten am Rand, gehämmert; hot = dort oben ist sie noch nicht fertig und glüht (Höhe der Naht) */
+  const blech = (hot?: number): Skin => (t, w, up) => {
+    if (hot !== undefined) {
+      const d = hot + 2.4 * zig(w[0] * 0.34 + 0.4) + 1.6 * (cloud(w[0] / 2, f * 1.4, 0, 196) - 0.5) - w[1];
+      if (d < 3.6) return NAHT[d < 0.9 ? 3 : d < 1.8 ? 2 : d < 2.8 ? 1 : 0];
+      if (d < 5.2) t.l -= 0.2;
+    }
+    t.l += (cloud(w[0] / 2.2, w[1] / 2.2, w[2] / 2.2, 197) - 0.5) * 0.24;
     return fe(t, w, up);
-  }, { group: g });
-  platte([0, 41, 0], [9.4, 6.4, 7.4], 10);
+  };
+  const niete = (c: V3): void => p.orb(c, [1, 1, 0.8], IRON, (t) => void (t.l = t.l * 0.6 + 0.42), { group: 90 });
+  // Hüftreif und Schurz aus drei Lagen
+  p.orb([0, 42, 0], [9.8, 6.4, 7.6], IRON, blech(47), { group: 10, clip: (x, y) => y < 5 + 2.4 * zig(x * 0.34 + 0.4) });
   for (const s of pair) {
-    p.path([[s * 5, 38, 0], [s * 6.4, 26, 2], [s * 5.6, 17, 0]], [5.4, 4.2], IRON, fe, { group: 11 + s, step: 4 });
-    platte([s * 5.6, 17, 2], [4.6, 4.2, 5], 13 + s);
-    p.path([[s * 5.6, 15, 0], [s * 5, 6, -1], [s * 4.6, 0, 1]], [4, 2.8], IRON, fe, { group: 15 + s, step: 4 });
+    p.slab([s * 5.6, 35.4, 4.6], [4.9, 5.6, 1.6], IRON, (t, w, up) => {
+      if (t.nz > 0.5) t.l = 0.56 - t.x * s * 0.03 + (t.y > 4.2 ? 0.2 : 0) - (Math.abs(((t.y + 9) % 4) - 0.6) < 0.7 ? 0.32 : 0);
+      return fe(t, w, up);
+    }, { group: 20 + s, m: rot(s * 24, 6, s * 7), clip: (x, y) => y > -5 + Math.abs(x) * 0.5 });
+    // Oberschenkel, Kniebuckel mit Flügel, Schiene mit Grat, spitzer Schuh
+    p.path([[s * 5.2, 36, 0], [s * 6.6, 28, 1.6], [s * 6, 20.6, 0.6]], [4.8, 3.7], IRON, blech(), { group: 30 + s, step: 4 });
+    p.orb([s * 6, 19.4, 2.4], [4.3, 3.7, 4.4], IRON, (t, w, up) => ((t.l += Math.abs(t.x) < 0.7 ? 0.2 : 0), fe(t, w, up)), { group: 40 + s });
+    p.orb([s * 10, 19.6, 1], [2.6, 3.4, 1.2], IRON, fe, { group: 42 + s, m: rot(s * 40, 0, s * -20) });
+    p.path([[s * 6, 17, 0.4], [s * 6.4, 12, -0.8], [s * 5.6, 4.6, 0]], (t) => 3.9 - 1.5 * t + 0.6 * Math.sin(Math.PI * t), IRON, (t, w, up) => {
+      if (Math.abs(t.nx) < 0.2 && t.nz > 0) t.l += 0.24;
+      return fe(t, w, up);
+    }, { group: 50 + s, step: 4 });
+    p.path([[s * 5.6, 4.6, 0.4], [s * 5.9, 0.6, 2.6], [s * 6.3, -3.4, 4.4]], [2.7, 0.7], IRON, (t, w, up) => ((t.l -= zig(w[1] * 0.9) > 0.5 ? 0.26 : 0), fe(t, w, up)), { group: 60 + s, step: 4 });
+    for (const y of [33, 25]) niete([s * (8 - (33 - y) * 0.05), y, 4.6]);
   }
-  platte([5.4, 63, 3], [6.4, 7.4, 5.4], 20);
-  platte([10.4, 71, 1], [5.4, 4.4, 5.4], 21);
-  // was herabtropft, war einmal er
+  // halber Brustpanzer: mit Nägeln in die Rippen getrieben, der Rand gezackt und heiß
+  p.orb([4.6 + lean, 60.6, 2.4], [7.6, 10, 7.4], IRON, (t, w, up) => {
+    const d = w[0] - lean - 0.8 - 1.8 * zig(w[1] * 0.3) - 1.2 * (cloud(w[1] / 2, f * 1.4, 0, 198) - 0.5);
+    if (d < 2.2) return NAHT[d < 0.6 ? 3 : d < 1.3 ? 2 : 1];
+    if (d < 3.4) t.l -= 0.2;
+    if (Math.abs(t.y + 3.4) < 0.7) t.l -= 0.3;
+    return blech()(t, w, up);
+  }, { group: 70, clip: (x, y) => x > -3.8 + 1.8 * zig((y + 60.6) * 0.3) });
+  for (const [x, y] of [[4.4, 66.6], [9, 65], [4.6, 55], [8.8, 55.6]] as const) niete([x + lean, y, 9]);
+  // Schulterstück: drei Lagen, ein Dorn
+  for (let i = 0; i < 3; i++) p.orb([11 + i * 1.5 + lean, 71.4 - i * 2.8, 1], [5.4 - i * 0.7, 3.4, 5.6 - i * 0.6], IRON, (t, w, up) => ((t.l += t.ny > 0.2 ? 0.08 : -0.12), fe(t, w, up)), { group: 80 - i });
+  p.bar([13 + lean, 73.4, 2], [17 + lean, 81, 3], 1.6, 0.3, IRON, (t) => void (t.l += 0.1), { group: 84 });
+  // Schellen
+  for (const s of pair) {
+    p.tube(rot(0, 90, 0), [s * 20.6, 86.4, 1], [0, 0, 0], 3.2, 1.7, IRON, { group: 88 + s, tex: (t) => fe(t, [t.x + 40, t.z, t.y], 0) });
+  }
   const o = plate(back, W, H, { ay: H - 1, tilt: 0 });
-  o.blit(plate(p, W, H, { ay: H - 4, tilt: 0 }), 0, 0);
-  for (let i = 0; i < 9; i++) {
+  const TIEF = hex('#04121e');
+  const seele = plate(haut, W, H, { ay: H - 6, tilt: 0 });
+  seele.blit(plate(geist, W, H, { ay: H - 6, tilt: 0 }), 0, 0);
+  // schwarze Tiefe zwischen den Rippen wird nachtblau: Hier ist kein Leib mehr, der Schatten wirft
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const k = (y * W + x) * 4;
+    if (seele.d[k + 3] === 255 && seele.d[k] + seele.d[k + 1] + seele.d[k + 2] < 60) seele.set(x, y, TIEF);
+  }
+  o.blit(seele, 0, 0);
+  o.blit(plate(p, W, H, { ay: H - 6, tilt: 0 }), 0, 0);
+  // was sich von ihr löst: Fäden, die nach oben ziehen, und Tropfen von der Naht
+  for (let i = 0; i < 7; i++) {
     const a = cloud(i * 3.7, 1, 0, 193),
       t = (cloud(i * 3.7, 2, 0, 194) + f / 3) % 1;
-    const x = 12 + a * 32,
-      y = 24 - t * 22;
-    if (!o.has(Math.floor(x), Math.floor(y))) o.set(x, y, licht[t < 0.5 ? 2 : 1]);
+    const x = Math.round(14 + a * 28),
+      y = Math.round(30 - t * 26);
+    for (let j = 0; j < 3 - Math.floor(t * 2); j++) if (!o.has(x + (j & 1), y + j)) o.set(x + (j & 1), y + j, GEIST[t < 0.5 ? 3 : 2]);
+  }
+  for (const [x, q] of [[20, 0], [36, 0.5], [30, 0.25]] as const) {
+    const t = (q + f / 3) % 1,
+      y = Math.round(76 + t * 34);
+    if (!o.has(x, y)) o.rect(x, y, 1, t < 0.6 ? 2 : 1, NAHT[t < 0.4 ? 2 : 1]);
   }
   return o;
 }
@@ -388,93 +502,169 @@ function streckbank(): Pix {
     strick(p, [-33, 31, z], [-60, 33, z * 0.9], 1, 320 + z);
   }
   // was abriss, liegt darunter
-  G.hand(rot(70, 80, 0), [22, 2, 16], 1, 0.6, 1.2);
-  G.shaft([22, 2, 16], [8, 2, 15], 0.9);
-  return plate(p, 146, 58, { tilt: 24, ay: 50 });
+  p.orb([14, 0.2, 21], [24, 0.8, 6], NASS, (t) => void (t.l = 0.3 + (cloud(t.x / 4, t.z / 2, 0, 214) > 0.6 ? 0.4 : 0)), { group: 40 });
+  G.hand(rot(-80, 84, 0), [22, 2, 22], 1, 0.5, 1.4, 1.1);
+  for (const z of [21, 23]) G.shaft([21, 1.6, z], [4, 1.4, z + 1], 0.7);
+  for (let i = 0; i < 3; i++) p.path([[-12 + i * 13, 22, 13], [-12 + i * 13, 17 - i * 2, 14]], [1.2, 0.7], NASS, (t) => void (t.l += 0.2), { group: 41 + i, step: 2 });
+  return plate(p, 158, 62, { tilt: 24, ay: 50 });
 }
 
-/** Eiserne Jungfrau. offen: die Tür steht auf, drinnen lehnt, wen die Dornen hielten */
+/** Eiserne Jungfrau. offen: die Tür steht auf, drinnen hängt noch, wen die Dornen hielten */
 function jungfrau(offen: boolean): Pix {
   const p = new Bildwerk();
-  const fe = iron(221, RUST, 0.34);
+  const fe = iron(221, RUST, 0.36);
   const X = offen ? -11 : 0;
   const umriss = (y: number): number => (y < 14 ? 19 : y < 78 ? 19 - 3.4 * Math.sin(((y - 14) / 64) * Math.PI) : 19 - ((y - 78) / 22) ** 2 * 10);
-  const korpus = (z: number, d: number, g: number, tex: Skin, cx = X, m = rot(0, 0, 0)): void => p.slab([cx, 50, z], [20, 50, d], IRON, tex, { group: g, m, clip: (x, y) => Math.abs(x) < umriss(y + 50) });
+  const korpus = (z: number, d: number, g: number, tex: Skin): void => p.slab([X, 50, z], [20, 50, d], IRON, tex, { group: g, clip: (x, y) => Math.abs(x) < umriss(y + 50) });
+  /** ein getriebenes Blech ist rund: links Licht, rechts Schatten, an der Kante umgebördelt */
+  const rund = (x: number, wide: number): number => {
+    const u = x / wide;
+    return 0.6 - 0.24 * u - 0.24 * u * u + (u < -0.9 ? 0.16 : 0);
+  };
+  /** Dorn: unten breit, die Spitze dunkel von dem, was daran klebt */
+  const dorn = (a: V3, b: V3, g: number, r = 2.1): void => p.bar(a, b, r, 0.3, IRON, (t, w, up) => {
+    t.l += 0.12;
+    if (t.t > 0.5 + 0.2 * cloud(w[0], w[1], 0, 226)) t.ramp = NASS;
+    else return fe(t, w, up);
+  }, { group: g });
   if (offen) {
     korpus(-6, 7, 1, (t, w, up) => {
       const e = umriss(w[1]) - Math.abs(t.x);
       if (t.nz > 0.5) {
-        if (e > 3) return VOID;
+        // drinnen: eine Rückwand, kaum zu sehen, mit Läufern
+        if (e > 3) return cloud(t.x / 1.6, w[1] / 18, 0, 227) > 0.62 ? NASS[1] : e < 6 || cloud(t.x / 5, w[1] / 8, 0, 228) < 0.44 ? VOID : IRON[0];
         t.l = e < 1 ? 0.85 : 0.5;
       }
       return fe(t, w, up);
     });
-    const G = new Gebein(p, ALTBEIN, 0.94, 222, { much: 0.5, dirt: 0.8 });
-    G.ganz({ hip: [X / 0.94, 33, -1], hr: [6, 0, 5], cr: [-4, 10, -9], nr: [10, 30, -16], fl: [X / 0.94 + 4.6, 9, 2], fr: [X / 0.94 - 4.4, 9, 1], hl: [X / 0.94 + 10, 30, 5], hd: [X / 0.94 - 9, 34, 6], kl: [0.4, 0, 1], kr: [-0.2, 0, 1] }, { head: 1.36, jaw: 0.8, gone: [12, 3], curl: 0.8 });
-    for (const [x, y] of [[-8, 74], [8, 72], [-7, 58], [7, 56], [0, 46], [-6, 88], [7, 88]] as const) p.path([[X + x, y, -8], [X + x * 0.94, y - 1, 14]], [1.6, 0.3], IRON, (t, w, up) => ((w[2] > 5 ? (t.ramp = NASS) : 0), fe(t, w, up)), { group: 60 + y });
+    for (const [x, y] of [[-12, 80], [12, 77], [-12.6, 62], [12, 58], [-12, 44], [12, 40], [-13, 24], [12.6, 20]] as const) dorn([X + x, y, 0], [X + x * 0.5, y - 1, 9], 60 + y);
+    // er steht nicht, er hängt: auf Dornen, die vorn aus der Brust wieder herauskommen
+    const k = 1.12;
+    const G = new Gebein(p, ALTBEIN, k, 222, { much: 0.5, dirt: 0.8 });
+    G.ganz({ hip: [X / k + 0.6, 33, 0], hr: [6, 0, 5], cr: [-4, 8, -7], nr: [8, 22, -16], fl: [X / k + 5, 5, 3], fr: [X / k - 4, 6, 1], hl: [X / k + 9.6, 27, 6], hd: [X / k - 8, 33, 7], kl: [0.4, 0, 1], kr: [-0.2, 0, 1], tl: [10, 50, 0], tr: [-10, 40, 0] }, { head: 1.3, jaw: 0.9, gone: [12, 3], curl: 0.8, gaps: [3] });
+    for (const [x, y] of [[-4, 56], [5, 51], [1, 41]] as const) dorn([X + x, y + 1, 4], [X + x * 1.2, y, 14], 80 + y, 1.8);
+    lumpen(p, [X - 7, 38, 6], [X + 7, 37, 5], 18, FETZEN, 229, { flare: 1.2, belly: 3 });
     // die Tür: nach rechts aufgeschlagen, innen Dorn an Dorn
-    const M = rot(-58, 0, 0),
-      c: V3 = [22, 50, 7];
-    p.slab(c, [18, 50, 2], IRON, (t, w, up) => ((t.nz > 0 ? (t.l -= 0.1) : 0), fe(t, w, up)), { group: 2, m: M, clip: (x, y) => Math.abs(x) < umriss(y + 50) - 1 });
-    for (let j = 0; j < 7; j++) for (const u of [-9, 0, 9]) {
-      const a = add(c, turn(M, [u, -34 + j * 11.4, 1.6])),
-        b = add(c, turn(M, [u, -35 + j * 11.4, 11]));
-      p.bar(a, b, 1.6, 0.3, IRON, (t, w, up) => ((t.t > 0.55 && (j + u) % 2 === 0 ? (t.ramp = NASS) : 0), fe(t, w, up)), { group: 100 + j * 3 + u });
-    }
+    const M = rot(-52, 0, 0),
+      c: V3 = [23, 50, 8];
+    p.slab(c, [18, 50, 2], IRON, (t, w, up) => {
+      const e = umriss(t.y + 50) - 1 - Math.abs(t.x);
+      if (t.nz > 0.5) {
+        t.l = rund(t.x, 20) - 0.16 + (e < 2 ? 0.26 : e < 3.4 ? -0.2 : 0);
+        if (cloud(t.x / 1.7, t.y / 20, 0, 230) > 0.66) t.ramp = NASS;
+        for (const y of [-38, -10, 16]) if (Math.abs(t.y - y) < 2.4) t.l += t.y > y + 1 ? 0.2 : t.y < y - 1.4 ? -0.24 : 0.04;
+      }
+      return fe(t, w, up);
+    }, { group: 2, m: M, clip: (x, y) => Math.abs(x) < umriss(y + 50) - 1 });
+    for (let j = 0; j < 7; j++) for (const u of j & 1 ? [-9, 7] : [-1, 12]) dorn(add(c, turn(M, [u, -36 + j * 11.4, 1.6])), add(c, turn(M, [u - 2, -37.6 + j * 11.4, 14])), 100 + j * 30 + u, 2.3);
+    p.orb([X, 0.4, 10], [15, 1, 6], NASS, (t) => void (t.l = 0.3 + (cloud(t.x / 4, t.z / 3, 0, 225) > 0.6 ? 0.4 : 0)), { group: 6 });
   } else {
     korpus(0, 10, 1, (t, w, up) => {
-      const x = Math.abs(t.x);
+      const x = Math.abs(t.x),
+        y = w[1];
       if (t.nz > 0.5) {
-        t.l = 0.62 - (t.x / 20) * 0.2;
-        if (x < 0.7) return VOID;
-        // Bänder und Nieten, Sehschlitze, aus der Fuge ist es gelaufen
-        for (const y of [12, 40, 66]) if (Math.abs(w[1] - y) < 3) return zig(t.x * 0.62) > 0.7 ? IRON[5] : fe(((t.l += w[1] > y ? 0.2 : -0.1), t), w, up);
-        if (x < 2.6 + cloud(1, w[1] / 7, 0, 223) * 3 && w[1] < 62) t.ramp = NASS;
+        t.l = rund(t.x, umriss(y));
+        if (x < 0.7 && y < 64) return VOID;
+        // der Mantel: Falten, die von den Schultern zu den Füßen auseinanderlaufen
+        if (y < 66) {
+          const f = zig((t.x / umriss(y)) * 5.4 + 0.5);
+          t.l += f > 0.6 ? 0.14 : f < -0.62 ? -0.26 : 0;
+        }
+        // aus der Fuge ist es gelaufen
+        if (x < 1.6 + cloud(1, y / 7, 0, 223) * 4 * (1 - y / 80) && y < 58) t.ramp = NASS;
       }
       return fe(t, w, up);
     });
-    // das Gesicht der Jungfrau: geschlossene Lider, darunter ist es herausgelaufen, der Mund steht einen Spalt offen
-    p.orb([X, 82, 7], [12, 14, 8], IRON, (t, w, up) => {
-      const x = Math.abs(t.x);
-      t.l += 0.1;
-      if (Math.abs(t.y - 1.6 + (x - 4.6) ** 2 * 0.09) < 0.9 && Math.abs(x - 4.6) < 3.2) return VOID;
-      if (t.y > 2.4 && t.y < 3.8 && Math.abs(x - 4.6) < 3.6) t.l += 0.3;
-      if (Math.abs(t.y - 6.4 + (x - 5) * 0.2) < 0.8 && Math.abs(x - 5) < 3) t.l -= 0.4;
-      if (Math.hypot(t.x / 3.4, (t.y + 7.4) / 1.5) < 1) return VOID;
-      if (Math.abs(x - 4.4) < 1.1 && t.y < 0.8 && t.y > -9 - 3 * Math.sign(t.x)) return NASS[2];
+    // Bänder mit Nieten, in der Mitte ein Riegel
+    for (const [y, w] of [[10, 19.6], [38, 16.8]] as const) {
+      p.slab([X, y, 10], [w, 2.6, 1.2], IRON, (t, q, up) => ((t.nz > 0.5 ? (t.l = rund(t.x, w) + (t.y > 1.4 ? 0.2 : t.y < -1.4 ? -0.2 : 0.04)) : 0), fe(t, q, up)), { group: 20 + y });
+      for (let i = 0; i < 6; i++) p.orb([X + (i - 2.5) * (w / 3), y, 11.4], [1.1, 1.1, 0.8], IRON, (t) => void (t.l = t.l * 0.5 + 0.5), { group: 21 + y });
+      p.slab([X, y, 12], [4, 3.8, 1.4], IRON, (t, q, up) => ((t.nz > 0.5 ? (t.l = t.y > 2.6 || t.x < -3 ? 0.86 : t.y < -2.8 || t.x > 3 ? 0.24 : 0.5) : 0), Math.hypot(t.x, t.y) < 1.2 ? VOID : fe(t, q, up)), { group: 22 + y });
+    }
+    // Dornen, die von außen durchgeschlagen sind: man sieht die Köpfe, darunter läuft es
+    for (const [x, y] of [[-9, 52], [9, 50], [-10, 26], [10, 24]] as const) {
+      p.path([[x, y, 10.6], [x + 0.3, y - 7, 10.6]], [1, 0.5], NASS, (t) => void (t.l += 0.2), { group: 40 + y, step: 2 });
+      p.orb([x, y, 11], [2.3, 2.3, 1.6], IRON, fe, { group: 41 + y });
+    }
+    // ---- die Jungfrau: ein Schleier aus Eisen um ein eingefallenes Gesicht
+    p.orb([X, 80, 4], [15, 17, 10], IRON, (t, w, up) => {
+      const f = zig(Math.atan2(t.x, t.y + 6) * 3.4);
+      t.l += f > 0.5 ? 0.12 : f < -0.6 ? -0.22 : 0;
       return fe(t, w, up);
-    }, { group: 3 });
-    p.path([[X, 87, 14.4], [X, 80.4, 16.6], [X, 78.8, 15.8]], [1, 1.8], IRON, (t) => void (t.l += 0.1), { group: 4, step: 3 });
-    p.orb([X, 1.4, 14], [15, 1.4, 6], NASS, (t) => void (t.l = 0.3 + (cloud(t.x / 4, t.z / 3, 0, 225) > 0.6 ? 0.4 : 0)), { group: 6 });
+    }, { group: 3, clip: (x, y) => y > -14 + Math.abs(x) * 0.3 });
+    p.orb([X, 79, 9], [10, 13.4, 7], DARK, black, { group: 4 });
+    p.orb([X, 79, 10], [8, 11.8, 7.6], IRON, (t, w, up) => {
+      const x = Math.abs(t.x);
+      t.l += 0.06;
+      // leere, nach außen abfallende Augen unter einer Braue, darunter die Bahn der Tränen
+      const lid = Math.hypot((x - 3.6) / 2.3, (t.y - 1.4 + (x - 3.6) * 0.3) / 1.7);
+      if (lid < 1) return VOID;
+      if (Math.abs(t.y - 4.2 + (x - 3.6) * 0.3) < 0.9 && x > 0.8 && x < 6.4) t.l += 0.24;
+      if (Math.abs(x - 3.6) < 1 && t.y < 0.6 && t.y > -8 - 3 * Math.sign(t.x)) return NASS[2];
+      // hohle Wangen, der Mund steht offen
+      if (Math.abs(x - 5 - t.y * 0.24) < 1.2 && t.y < -2 && t.y > -8) t.l -= 0.2;
+      if (Math.hypot(t.x / 2.3, (t.y + 6.6) / 2.4) < 1) return VOID;
+      if (Math.hypot(t.x / 3.3, (t.y + 6.6) / 3.4) < 1) t.l += t.y < -7 ? 0.2 : -0.12;
+      return fe(t, w, up);
+    }, { group: 5, clip: (x, y) => Math.abs(x) < 8 + Math.min(0, y + 2) * 0.34 });
+    p.path([[X, 80, 17.4], [X, 76.6, 18.6]], [0.8, 1.3], IRON, (t) => void (t.l += 0.06), { group: 5, step: 3 });
+    p.orb([X, 0.6, 14], [16, 1.4, 7], NASS, (t) => void (t.l = 0.3 + (cloud(t.x / 4, t.z / 3, 0, 225) > 0.6 ? 0.4 : 0)), { group: 6 });
   }
   schutt(p, 22, 6, STEIN, 4);
   return plate(p, offen ? 76 : 52, 112, { tilt: 5, ax: offen ? 36 : 26, ay: 108 });
 }
 
-/** Dornenstuhl: er sitzt noch, in Riemen geschnallt, eine eiserne Haube auf dem Kopf */
+/** Dornenstuhl: er sitzt noch darin, in Riemen geschnallt, den Kopf in einer eisernen Haube, deren Schrauben sich in die Schläfen drehen */
 function stuhl(): Pix {
   const p = new Bildwerk();
   const fe = iron(231, RUST, 0.4);
   for (const s of pair) {
-    balken(p, [s * 17, 0, 14], [s * 17, 44, 14], 3, 232 + s);
-    balken(p, [s * 17, 0, -10], [s * 17, 86, -13], 3, 235 + s);
-    balken(p, [s * 17, 43, -10], [s * 17, 43, 17], 2.8, 238 + s);
+    balken(p, [s * 20, 0, 14], [s * 20, 40, 14], 2.8, 232 + s);
+    balken(p, [s * 20, 0, -10], [s * 20, 92, -13], 2.8, 235 + s);
+    balken(p, [s * 20, 40, -10], [s * 20, 40, 18], 2.6, 238 + s);
+    p.orb([s * 20, 94, -13], [3.4, 3.4, 3.4], HOLZ, bark(244, 3), { group: 235 + s });
   }
-  p.slab([0, 26, 2], [16, 2, 13], HOLZ, bark(241, 6), { group: 10 });
-  p.slab([0, 56, -12], [16, 28, 1.6], HOLZ, bark(242, 7), { group: 11 });
-  for (let j = 0; j < 4; j++) for (const x of [-9, 0, 9]) p.bar([x, 40 + j * 11, -11], [x, 40 + j * 11, -2], 1.5, 0.3, IRON, fe, { group: 12 });
-  for (const x of [-12, -4, 4, 12]) p.bar([x, 27, 14], [x, 33, 15], 1.4, 0.3, IRON, fe, { group: 13 });
-  const k = 0.96,
-    G = new Gebein(p, ALTBEIN, k, 243, { much: 0.5, dirt: 0.8 });
-  G.ganz({ hip: [0, 34, -3], hr: [0, -4, 0], cr: [0, 12, 4], nr: [-6, 16, 10], fl: [7, 5, 17], fr: [-7, 5, 17], kl: [0.4, 0.6, 1], kr: [-0.4, 0.6, 1], hl: [17, 48, 15], hd: [-17, 48, 15], el: [1, 0, -0.4], er: [-1, 0, -0.4] }, { head: 1.36, jaw: 1, curl: 0.95, gone: [1, 13], gaps: [4] });
-  for (const s of pair) p.path([[s * 13, 46.4, 14], [s * 17, 49, 17], [s * 21, 46, 14]], [1.6, 1.6], LEDER, undefined, { group: 40, step: 3 });
-  p.path([[-16, 56, -8], [-6, 53, 8], [6, 53, 8], [16, 56, -8]], [1.8, 1.8], LEDER, (t) => void (t.l += 0.06), { group: 41, step: 4 });
-  // die Haube: Reif und Bügel, mit Schrauben, die sich in die Schläfen drehen
-  p.path(Array.from({ length: 13 }, (_, i): V3 => [Math.sin((i / 12) * TAU) * 7.6 - 1, 69, Math.cos((i / 12) * TAU) * 7.6 + 3]), [1.4, 1.4], IRON, fe, { group: 50, step: 1 });
-  p.path([[-8.6, 69, 3], [-1, 78, 3], [6.6, 69, 3]], [1.3, 1.3], IRON, fe, { group: 51, step: 5 });
-  for (const e of pair) p.bar([e * 8 - 1, 69, 3], [e * 14 - 1, 69.6, 3], 1.2, 1.8, IRON, fe, { group: 52 });
-  schutt(p, 20, 5, STEIN, 12);
-  return plate(p, 56, 100, { tilt: 9, ay: 92 });
+  /** Bretter, die im Schatten liegen, darin eingetrocknet, was herablief */
+  const brett = (seed: number, l: number): Skin => (t, w, up) => {
+    t.l -= l;
+    if (Math.abs(((t.x + 40.4) % 8) - 4) > 3.5) return VOID;
+    if (cloud(w[0] / 2, w[1] / 16, 0, seed) > 0.6) t.ramp = NASS;
+    return bark(seed, 5)(t, w, up);
+  };
+  p.slab([0, 25, 2], [18.4, 2, 13], HOLZ, brett(241, 0.06), { group: 10 });
+  p.slab([0, 58, -13], [18.4, 30, 1.6], HOLZ, brett(242, 0.24), { group: 11 });
+  p.slab([0, 86, -12], [18.4, 3.4, 2.4], HOLZ, bark(245, 4), { group: 14 });
+  // Dornen: neben ihm sieht man sie, unter ihm stecken sie
+  for (let j = 0; j < 5; j++) for (const x of [-15, 15]) p.bar([x, 36 + j * 10, -11], [x * 0.92, 36.6 + j * 10, 0], 1.9, 0.3, IRON, (t, w, up) => ((t.l += 0.1), t.t > 0.6 ? (t.ramp = NASS) : 0, fe(t, w, up)), { group: 12 });
+  for (const x of [-15, -10, 10, 15]) p.bar([x, 27, 13], [x, 34, 14], 1.7, 0.3, IRON, (t, w, up) => ((t.l += 0.1), fe(t, w, up)), { group: 13 });
+  const k = 1.12,
+    G = new Gebein(p, ALTBEIN, k, 243, { much: 0.5, dirt: 0.7 });
+  G.ganz({ hip: [0, 27, -4], hr: [0, -6, 0], cr: [0, 8, 3], nr: [-4, -6, 7], fl: [8.4, 4, 16], fr: [-8.4, 4, 16], kl: [0.5, 0.6, 1], kr: [-0.5, 0.6, 1], hl: [17.4, 38.4, 15], hd: [-17.4, 38.4, 15], el: [1, 0, -0.4], er: [-1, 0, -0.4] }, { head: 1.34, jaw: 1, curl: 0.95, gone: [1, 13], gaps: [4] });
+  // Riemen mit Schnallen: Handgelenke, Fußknöchel, quer über die Brust
+  const riemen = (pts: V3[], g: number): void => {
+    p.path(pts, [1.9, 1.9], LEDER, (t) => void (t.l += 0.06 + (Math.abs(t.nx) > 0.6 ? -0.2 : 0)), { group: g, step: 3 });
+    p.slab(add(pts[pts.length >> 1], [2.4, 0, 1.6]), [1.8, 1.9, 0.7], IRON, (t) => (Math.abs(t.x) < 0.8 && Math.abs(t.y) < 0.9 ? VOID : void (t.l += 0.2)), { group: g + 1 });
+  };
+  for (const s of pair) {
+    riemen([[s * 15, 41, 15], [s * 20, 44.6, 18], [s * 25, 41, 15]], 40 + s * 3);
+    riemen([[s * 4.6, 6, 18], [s * 9, 6.6, 22.6], [s * 13, 6, 18]], 50 + s * 3);
+  }
+  riemen([[-19, 50, -8], [-9, 45, 8], [0, 43.4, 9.6], [9, 45, 8], [19, 50, -8]], 60);
+  // ---- die Haube: Reif und zwei Bügel, Schrauben mit Flügeln, am Pfosten gehalten
+  const y = 70.6,
+    z = 3;
+  const reif = (h: number, r: number, g: number): void => void p.path(Array.from({ length: 17 }, (_, i): V3 => [Math.sin((i / 16) * TAU) * r, h, Math.cos((i / 16) * TAU) * r + z]), [1.5, 1.5], IRON, (t, w, up) => ((t.l += 0.1), fe(t, w, up)), { group: g, step: 1 });
+  reif(y, 8.4, 70);
+  p.path([[-8.4, y, z], [-6, y + 7, z], [0, y + 9.6, z], [6, y + 7, z], [8.4, y, z]], [1.4, 1.4], IRON, fe, { group: 71, step: 3 });
+  p.path([[0, y, z + 8.4], [0, y + 7, z + 6], [0, y + 9.6, z]], [1.4, 1.4], IRON, (t, w, up) => ((t.l += 0.14), fe(t, w, up)), { group: 72, step: 3 });
+  for (const e of pair) {
+    p.bar([e * 7, y - 2, z], [e * 16, y - 2, z], 1.1, 1.1, IRON, (t) => void (t.l += zig(t.y * 0.9) * 0.24), { group: 73 + e });
+    p.bar([e * 16.4, y - 5, z], [e * 16.4, y + 1, z], 1.5, 1.5, IRON, fe, { group: 76 + e });
+    p.path([[e * 7.4, y - 3, z + 3], [e * 7, y - 9, z + 4], [e * 5.4, y - 14, z + 5]], [0.8, 0.5], NASS, (t) => void (t.l += 0.24), { group: 79 + e, step: 3 });
+  }
+  p.orb([0, 0.3, 14], [15, 1, 7], NASS, (t) => void (t.l = 0.3 + (cloud(t.x / 4, t.z / 3, 0, 246) > 0.6 ? 0.4 : 0)), { group: 90 });
+  schutt(p, 24, 6, STEIN, 6);
+  return plate(p, 60, 112, { tilt: 9, ay: 103 });
 }
 
 // ---------------------------------------------------------------- Pyramide
@@ -536,10 +726,15 @@ function totenbaum(kind: number): Pix {
   const W = 150,
     H = 200;
   const p = new Bildwerk();
-  geaest(p, { seed: kind ? 91 : 58, R: KOHLE, wide: 72, high: 194, trunk: kind ? 58 : 48, r: 9.4, lean: kind ? 0.16 : -0.14, gnarl: 1.15, fork: 3, depth: 4, root: 1.1, hole: { y: kind ? 34 : 44, r: 4.6, dark: VOID } });
-  if (kind) for (const [x, y, L] of [[-34, 118, 26], [30, 126, 34]] as const) {
-    strick(p, [x, y, 5], [x + 1, y - L, 5], 1.1, 5000 + x);
-    p.path([[x + 1, y - L, 5], [x - 4, y - L - 8, 5], [x, y - L - 15, 6], [x + 5, y - L - 9, 5], [x + 1.4, y - L, 5]], [1, 1], HANF, undefined, { group: 5100 + x, step: 4 });
+  const spitzen = geaest(p, { seed: kind ? 91 : 58, R: KOHLE, wide: 72, high: 194, trunk: kind ? 58 : 48, r: 9.4, lean: kind ? 0.16 : -0.14, gnarl: 1.15, fork: 3, depth: 4, root: 1.1, hole: { y: kind ? 34 : 44, r: 4.6, dark: VOID } });
+  if (kind) for (const [wo, L] of [[-44, 30], [38, 42]] as const) {
+    // an dem Ast, der dort am tiefsten hängt: der Strick ist zweimal herumgeschlungen
+    const nah = spitzen.filter((q) => Math.abs(q[0] - wo) < 20).sort((a, b) => a[1] - b[1])[0];
+    const [x, y, z] = nah;
+    for (const d of [-1.4, 1]) p.orb([x + d, y, z], [1.3, 3, 3], HANF, (t) => void (t.l += 0.1), { group: 5200 + wo + Math.round(d) });
+    strick(p, [x, y - 1, z + 2], [x + 1, y - L, z + 2], 1.1, 5000 + wo);
+    p.bar([x + 1, y - L + 5, z + 2], [x + 1, y - L - 1, z + 2], 1.9, 1.9, HANF, (t) => void (t.l += zig(t.y * 1.2) * 0.3), { group: 5150 + wo });
+    p.path([[x + 1, y - L, z + 2], [x - 4.6, y - L - 9, z + 2], [x + 0.4, y - L - 17, z + 3], [x + 6, y - L - 9, z + 2], [x + 1.4, y - L, z + 2]], [1.1, 1.1], HANF, (t, w) => void (t.l += zig((w[1] + w[0]) * 0.8) * 0.2 + 0.1), { group: 5100 + wo, step: 4 });
   }
   return plate(p, W, H, { ay: H - 3 });
 }
@@ -555,34 +750,96 @@ const riesig = (seed: number, high: number): Skin => (t, w) => {
   if (w[1] < high * (0.7 + 0.6 * cloud(w[0] / 6, 0, 0, seed))) t.l -= 0.16;
 };
 
-/** Wirbel des Titanen, tief in der Asche: 0 aufrecht, 1 umgestürzt */
+/** Aschewehe, in der etwas steckt: ein Zug, keine Perlenschnur; Lagen, oben vom Wind geriffelt */
+function wehe(p: Bildwerk, w: number, z: number, high: number, seed: number, mitte = 0): void {
+  const n = Math.round(w / 5);
+  for (let i = 1; i < n; i++) {
+    const x = -w + (2 * w * i) / n,
+      u = x / w;
+    const h = 1.6 + high * (0.35 + 0.9 * cloud(i * 0.7, 1, 0, seed)) * (1 - u * u) ** 0.8;
+    p.orb([mitte + x, -1, z + 4 * (cloud(i * 0.9, 5, 0, seed) - 0.5)], [w / n + 5, h, 6], ASCHE, (t, q) => {
+      const s = cloud(q[0] / 9 + 0.9 * cloud(q[0] / 5, q[1] / 2.2, 0, seed + 4), q[1] / 1.9 + 1.4 * cloud(q[0] / 6, 0, 0, seed), 0, seed + 2);
+      t.l += s > 0.62 ? 0.14 : s < 0.34 ? -0.14 : 0;
+      if (cloud(q[0] / 1.8, q[1] / 1.4, 0, seed + 3) > 0.84) t.l += 0.2;
+    }, { group: 200 + mitte });
+  }
+}
+
+/** Wirbel des Titanen, tief in der Asche: 0 aufrecht, 1 umgestürzt. Vorn der Körper mit der ausgehöhlten Endplatte, dahinter der Bogen um das Loch fürs Mark, daran Dornen wie Klingen – einer ist abgebrochen */
 function titanwirbel(kind: number): Pix {
   const p = new Bildwerk();
   const S = riesig(301 + kind, 14);
-  const M = kind ? rot(-30, 20, 74) : rot(34, 6, -7),
-    c: V3 = kind ? [4, 15, 0] : [0, 13, 0];
+  const M = kind ? rot(-34, 10, 74) : rot(36, 6, -7),
+    c: V3 = kind ? [14, 16, 2] : [8, 14, 4];
   const q = (x: number, y: number, z: number): V3 => add(c, turn(M, [x, y, z]));
-  // der Körper: eine Trommel mit Wülsten am Rand; die Stirn ist hohl und zeigt Ringe
-  const stirn: Skin = (t, w, up) => {
+  // ---- der Körper: die Taille eingezogen, der Rand der Endplatte ausgebrochen; innen ist er hohl und schwammig
+  const koerper = (t: Spot, w: V3, up: number, tief: number): Col | void => {
     if (Math.abs(t.nz) > 0.6) {
-      const d = Math.hypot(t.x / 21, t.y / 18);
-      t.l = d > 0.86 ? 0.86 : 0.34 + 0.34 * d + 0.07 * zig(d * 9);
-      if (cloud(t.x / 3, t.y / 3, 0, 303) > 0.72) t.l -= 0.2;
-    } else if (Math.abs(t.z) < 7) t.l -= 0.12;
+      const a = Math.atan2(t.y, t.x);
+      const d = Math.hypot(t.x / 21, t.y / 21) + 0.1 * (cloud(Math.cos(a) * 2.6 + 5, Math.sin(a) * 2.6 + 5, 0, 303) - 0.5);
+      if (d > 0.83) t.l = 0.66 + 0.2 * clamp((w[1] - c[1]) / 12, -1, 1);
+      else {
+        // zur Mitte hin tiefer: oben liegt der Schatten des Rands, unten fängt der Grund Licht
+        t.l = 0.5 - ((w[1] - c[1]) / 21) * 0.26 + 0.1 * zig(d * 7) - (d > 0.74 && w[1] > c[1] ? 0.22 : 0);
+        const n = cloud(t.x / 2.1, t.y / 2.1, 0, 304);
+        if (n > 0.7) return ALTBEIN[0];
+        if (n > 0.62) return ALTBEIN[1];
+      }
+    } else {
+      t.l -= 0.2 * (1 - Math.abs(tief) / 12);
+      // Adern haben Löcher in die Taille gebohrt
+      if (Math.abs(tief) < 6 && cloud(w[0] / 2.6, w[1] / 2.6, w[2] / 2.6, 305) > 0.79) return ALTBEIN[0];
+    }
     return S(t, w, up);
   };
-  for (const [z, r] of [[-9, 21], [-4.5, 18.6], [0, 17.6], [4.5, 18.6], [9, 21]] as const) p.tube(M, c, [0, 0, z], r, 2.6, ALTBEIN, { group: 1, tex: (t) => stirn(t, add(c, turn(M, [t.x, t.y, t.z])), M[1][1] * t.ny) });
-  // der Bogen um das Rückenmark, dahinter das Loch
-  p.orb(q(0, 25, -2), [7.4, 8, 5], DARK, black, { group: 3, m: M });
+  const A = q(0, 0, -11),
+    L = along(A, q(0, 0, 11), [0, 1, 0]);
+  p.lathe(L, A, [0, 0, 0], [0, 2, 5, 8, 11, 14, 17, 20, 22].map((y) => [y, 15.8 + 4.8 * (Math.abs(y - 11) / 11) ** 1.6]), ALTBEIN, { group: 1, tex: (t) => koerper(t, add(A, turn(L, [t.x, t.y, t.z])), L[0][1] * t.nx + L[1][1] * t.ny + L[2][1] * t.nz, t.y - 11) });
+  for (const z of [-10.6, 10.6]) p.tube(M, c, [0, 0, z], 20.8, 1.7, ALTBEIN, { group: 1, tex: (t) => koerper(t, q(t.x, t.y, z), M[1][0] * t.nx + M[1][1] * t.ny + M[1][2] * t.nz, z) });
+  // ---- das Loch fürs Mark und der Bogen darum
+  p.orb(q(0, 23, -8), [8.4, 8, 7], DARK, black, { group: 3, m: M });
+  /** ein Dorn: flach wie eine Klinge, mit einem Grat; dick = quer, hoch = die Klinge; bis = so weit reicht er, dann ist er abgebrochen */
+  const dorn = (pts: V3[], dick: number, hoch: number, g: number, bis = 1): void => {
+    const line = pts.map((v) => q(...v));
+    const n = 13;
+    const at = (t: number): V3 => {
+      const u = 1 - t;
+      return [0, 1, 2].map((k) => u * u * line[0][k] + 2 * u * t * line[1][k] + t * t * line[2][k]) as V3;
+    };
+    const breit = (t: number): number => (1 - t) ** 0.8 + 0.1;
+    for (let i = 0; i < n * bis; i++) {
+      const a = at(i / n),
+        b = at((i + 1) / n);
+      p.bar(a, b, hoch * breit(i / n), hoch * breit((i + 1) / n), ALTBEIN, (t, w, up) => {
+        // Grat, Hohlkehle daneben, Kerben quer
+        const e = t.x / (hoch * breit(i / n));
+        t.l += Math.abs(e - 0.1) < 0.14 ? 0.16 : e > 0.24 && e < 0.62 ? -0.16 : 0;
+        if (cloud(i * 0.9 + t.y * 0.1, 2, 0, 307 + g) > 0.72) t.l -= 0.12;
+        return S(t, w, up);
+      }, { group: g, clip: (_x, _y, z) => Math.abs(z) < dick * breit(i / n) + 0.8 });
+    }
+    if (bis < 1) {
+      // Splitter stehen aus dem Bruch
+      const e = at(bis),
+        v = sub(at(bis + 0.06), at(bis - 0.02)),
+        l = len(v);
+      for (let i = 0; i < 6; i++) {
+        const o: V3 = [(cell(i, 1, 0, 308) - 0.5) * hoch * 1.1, (cell(i, 2, 0, 308) - 0.5) * hoch * 1.1, (cell(i, 3, 0, 308) - 0.5) * dick];
+        const a = add(e, o);
+        p.bar(a, add(a, mul(v, (2.5 + 5 * cell(i, 4, 0, 308)) / l)), 1.7, 0.3, ALTBEIN, (t) => void (t.l = i % 2 ? 0.34 : 0.62), { group: g + 40 });
+      }
+    }
+  };
   for (const s of pair) {
-    p.path([q(s * 11, 14, -3), q(s * 13, 24, -4), q(s * 9, 33, -5), q(0, 36, -6)], [5.4, 5], ALTBEIN, S, { group: 4, step: 3 });
-    p.path([q(s * 12, 27, -4), q(s * 24, 31, -7), q(s * 36, 30, -9)], (t) => 5.6 - 2.4 * t + 3 * t ** 4, ALTBEIN, S, { group: 6 + s, step: 4 });
-    p.path([q(s * 9, 32, -2), q(s * 11, 40, 3), q(s * 10, 44, 6)], (t) => 4.4 - 0.6 * t, ALTBEIN, S, { group: 9 + s, step: 3 });
+    p.path([q(s * 13, 13, -8), q(s * 14, 21, -10), q(s * 10, 30, -13), q(0, 34, -15)], (t) => 5.6 - 1.2 * Math.sin(Math.PI * t), ALTBEIN, S, { group: 4, step: 4 });
+    // Gelenkhöcker: stumpf, innen glatt geschliffen
+    p.orb(q(s * 11, 34, -5), [4.8, 7.4, 4.4], ALTBEIN, (t, w, up) => (t.nz > 0.5 ? void (t.l = 0.5 - t.y * 0.05) : S(t, w, up)), { group: 4, m: M });
   }
-  // der Dorn: ein langes, flaches Blatt, die Spitze ist abgebrochen
-  p.path([q(0, 35, -7), q(-1, 48, -14), q(1, 60, -20)], (t) => 6 - 1.8 * t, ALTBEIN, S, { group: 12, step: 4 });
-  for (let i = 0; i < 11; i++) p.orb([-46 + i * 9.4, -1, 17 + (i % 3) * 3], [8, 4 + (i % 4) * 1.4, 5], ASCHE, (t, w) => void (t.l += cloud(w[0] / 3, w[1] / 2, 0, i) > 0.6 ? 0.12 : -0.02), { group: 200 + i });
-  return plate(p, 108, 96, { tilt: 7, ay: 89 });
+  dorn([[12, 25, -10], [27, 25, -14], [45, 37, -22]], 3.4, 6.6, 9, kind ? 1 : 1);
+  dorn([[-12, 25, -10], [-27, 25, -14], [-45, 37, -22]], 3.4, 6.6, 10, kind ? 1 : 0.5);
+  dorn([[0, 32, -14], [0, 46, -24], [0, 62, -47]], 3.8, 9.4, 11, kind ? 0.54 : 1);
+  wehe(p, 44, 20, 8, 307 + kind);
+  return plate(p, 120, 100, { tilt: 7, ay: 92 });
 }
 
 /** Die Hand des Titanen im Feld: die Finger haben sich in die Asche gegraben */
@@ -611,8 +868,10 @@ function titanhand(): Pix {
   for (const [x, y, z] of [[56, 24, -10], [60, 22, 2], [54, 18, 8], [64, 26, -6]] as const) p.orb([x, y, z], [8, 7.4, 7.4], ALTBEIN, S, { group: 100 + x });
   p.path([[62, 24, -8], [84, 14, -10], [100, -4, -12]], [7.4, 9], ALTBEIN, S, g(110));
   p.path([[62, 20, 4], [82, 8, 6], [96, -6, 6]], [6, 7], ALTBEIN, S, g(111));
-  for (let i = 0; i < 16; i++) p.orb([-58 + i * 10, 0.4, 14 + (i % 3) * 6], [8.4, 2.6 + (i % 4), 5], ASCHE, (t, w) => void (t.l += cloud(w[0] / 3, w[1] / 2, 0, i) > 0.6 ? 0.12 : -0.02), { group: 200 + i });
-  for (const [x, r, h] of [[78, 15, 9], [92, 17, 12], [106, 13, 8]] as const) p.orb([x, 0, 12], [r, h, 9], ASCHE, (t, w) => void (t.l += cloud(w[0] / 5, w[1] / 3, w[2] / 5, 312) > 0.6 ? 0.12 : -0.03), { group: 300 });
+  // wo die Finger eingeschlagen sind, hat es die Asche aufgeworfen; rechts liegt sie über dem Arm
+  wehe(p, 26, 22, 6, 315, -42);
+  wehe(p, 20, 46, 5, 316, 4);
+  wehe(p, 34, 14, 15, 317, 86);
   return plate(p, 194, 76, { tilt: 11, ax: 72, ay: 64 });
 }
 
@@ -620,10 +879,24 @@ function titanhand(): Pix {
 function leiche(kind: number): Pix {
   const p = new Bildwerk();
   if (kind === 0) {
-    const G = new Gebein(p, KOHLE, 1, 321, { much: 1, dirt: 0.4 });
-    G.ganz({ hip: [-10, 6, 0], hr: [0, -52, -86], cr: [0, 22, 0], nr: [0, -14, 10], fl: [-28, 5, 12], fr: [-32, 4, 0], kl: [0, 1, 0.8], kr: [0, 1, 0.4], hl: [16, 22, 12], hd: [10, 20, 16], el: [0.4, 0.4, 1], er: [-0.6, 0.6, 1] }, { head: 1.42, jaw: 1, curl: 1, gaps: [2] });
-    p.orb([0, 0.3, 4], [38, 1, 11], KOHLE, (t) => void (t.l = 0.2 + (cloud(t.x / 5, t.z / 3, 0, 322) > 0.6 ? 0.2 : 0)), { group: 1 });
-    return plate(p, 88, 40, { tilt: 18, ay: 32 });
+    // auf dem Rücken, Knie und Fäuste angezogen, wie es das Feuer macht; das Fleisch ist Kohle, in den Rissen glimmt es noch
+    const ruß: Skin = (t, w, up) => {
+      t.l = t.l * 0.9 + (cloud(w[0] / 1.6, w[1] / 1.6, w[2] / 1.6, 325) - 0.5) * 0.5 + Math.max(0, up) * 0.12;
+      const c = Math.abs(cloud(w[0] / 3.4, w[1] / 3.4, w[2] / 3.4, 322) - 0.5);
+      if (c < 0.035 && cloud(w[0] / 11, w[1] / 11, w[2] / 11, 323) > 0.42) return c < 0.014 ? NAHT[1] : NAHT[0];
+      if (c < 0.07) t.l -= 0.3;
+    };
+    const G = new Gebein(p, ramp('#0a0808', '#1c1816', '#38302c', '#5a4f48', '#857a70', '#b4a99c'), 1.12, 321, { much: 0.8, dirt: 0.5 });
+    const b = G.ganz({ hip: [-6, 6, -2], hr: [0, -72, -90], cr: [0, -14, 0], nr: [0, -30, 20], fl: [-22, 3, 7], fr: [-29, 3, -6], kl: [0, 1, 0.2], kr: [0, 1, 0], hl: [17, 17, 12], hd: [23, 19, 1], el: [-1, 0.5, 0.5], er: [-1, 1, -0.4], tl: [-40, -60, 0], tr: [-40, -60, 0] }, { head: 1.45, jaw: 1.2, curl: 1.15, gaps: [2] });
+    // was an den Knochen hängen blieb: Schenkel, Waden, Bauch, Oberarme
+    for (const l of b.legs) {
+      p.path([l.j, mix(l.j, l.k, 0.5), l.k], (t) => 4.6 - 1.4 * t, KOHLE, ruß, { group: 700 + (l.left ? 1 : 0), step: 3 });
+      p.path([mix(l.k, l.a, 0.1), mix(l.k, l.a, 0.55)], (t) => 3.6 - 2 * t, KOHLE, ruß, { group: 702 + (l.left ? 1 : 0), step: 3 });
+    }
+    for (const a of b.arms) p.path([a.sh, mix(a.sh, a.e, 0.8)], (t) => 3.6 - 1.4 * t, KOHLE, ruß, { group: 704 + (a.left ? 1 : 0), step: 3 });
+    p.path([b.hip, mix(b.hip, b.waist, 0.8)], [5.4, 4.6], KOHLE, ruß, { group: 706, step: 3 });
+    p.orb([2, 0.3, 4], [42, 1, 13], KOHLE, (t, w) => void (t.l = 0.16 + (cloud(t.x / 5, t.z / 3, 0, 324) > 0.56 ? 0.24 : 0) + (cloud(w[0] / 2, w[2] / 2, 0, 326) > 0.74 ? 0.2 : 0)), { group: 1 });
+    return plate(p, 96, 50, { tilt: 20, ax: 46, ay: 41 });
   }
   const G = new Gebein(p, ALTBEIN, 1, 323 + kind, { much: 0.6, dirt: 0.8 });
   if (kind === 1) {
@@ -685,30 +958,48 @@ function waffen(kind: number): Pix {
   return plate(p, 68, 68, { tilt: 6, ay: 63 });
 }
 
-/** Schwefel: gelbe Kristalle, die aus einem Spalt gewachsen sind, unten eine Kruste */
+/** Schwefel: ein Stock aus gelben Kristallen, der aus einem Spalt gewachsen ist – gedrungene Säulen mit harten Flächen, am Fuß Kruste und Bröckchen */
 function schwefel(kind: number): Pix {
   const p = new Bildwerk();
   const rng = mulberry32(341 + kind);
-  const n = kind ? 9 : 13;
-  for (let i = 0; i < n; i++) {
-    const u = (i + 0.5) / n - 0.5,
-      a = u * 1.5 + (rng() - 0.5) * 0.9;
-    const L = (kind ? 40 : 25) * (1 - Math.abs(u) * 1.2) * (0.3 + rng() * 0.8) + 4,
-      r = 1.7 + rng() * 2.6;
-    const x = u * 42 + (rng() - 0.5) * 4,
-      z = (rng() - 0.5) * 12;
-    const b: V3 = [x + Math.sin(a) * L, Math.cos(a) * L, z + 2];
-    const face: Skin = (t, w) => {
-      // Kristallflächen: harte Stufen statt Rundung
-      const k = Math.floor(((Math.atan2(t.nx, t.nz) + Math.PI) / TAU) * 6);
-      t.l = [0.14, 0.2, 0.56, 0.8, 0.36, 0.16][((k % 6) + 6) % 6] + (w[1] / 50) * 0.2 - (w[1] < 7 ? 0.24 : 0);
-      if (cloud(w[0] / 3, w[1] / 3, w[2] / 3, 342 + i) > 0.72) t.l += 0.14;
-    };
-    p.bar([x, -2, z], b, r, r * 0.86, SCHWEFEL, face, { group: 10 + i });
-    p.bar(b, add(b, [Math.sin(a) * r * 1.5, Math.cos(a) * r * 1.5, 0]), r * 0.86, 0.3, SCHWEFEL, face, { group: 10 + i });
-  }
-  for (let i = 0; i < 10; i++) p.orb([-24 + i * 5.4, 0.2, 7 + (i % 3) * 2], [4.4, 1.5 + (i % 3) * 0.8, 3], i % 3 ? SCHWEFEL.slice(0, 4) : ASCHE, (t, w) => void (t.l = t.l * 0.7 + (cloud(w[0] / 2, w[1] / 2, 0, i) > 0.6 ? 0.14 : 0)), { group: 60 + i });
-  return plate(p, 64, kind ? 60 : 42, { tilt: 8, ay: kind ? 55 : 37 });
+  /** sechs Flächen, jede mit ihrer Helligkeit, an der Kante ein Lichtstrich; nach unten hin trüb und voller Dreck */
+  const face = (g: number, L: number): Skin => (t, w) => {
+    const a = ((Math.atan2(t.nx, t.nz) + Math.PI) / TAU) * 6 + g * 0.17,
+      k = ((Math.floor(a) % 6) + 6) % 6,
+      e = a - Math.floor(a);
+    t.l = [0.16, 0.24, 0.6, 0.84, 0.44, 0.2][k];
+    if (e < 0.09 && k > 1 && k < 5) t.l += 0.3;
+    // Wachstumsstreifen quer, trübe Einschlüsse
+    if (zig(t.y * 0.36 + g) > 0.86) t.l -= 0.16;
+    if (cloud(w[0] / 2.6, w[1] / 4, w[2] / 2.6, 342 + g) > 0.7) t.l -= 0.2;
+    const tief = 1 - w[1] / (L * 0.7);
+    if (tief > cloud(w[0] / 2, w[1] / 2, 0, 343) * 0.9 + 0.1) t.l -= 0.26;
+  };
+  const stock: [number, number, number, number, number][] = kind
+    ? [[-24, 13, 4.4, -0.62, 4], [-15, 25, 5.4, -0.26, -3], [-5, 16, 4.6, -0.42, 8], [3, 43, 7, 0.07, -4], [12, 21, 5, 0.3, 7], [19, 30, 5.6, 0.34, -3], [28, 12, 4, 0.7, 4]]
+    : [[-27, 9, 3.6, -0.7, 3], [-18, 17, 4.8, -0.42, -2], [-8, 25, 6, -0.12, -4], [-3, 11, 4, -0.3, 9], [7, 20, 5.4, 0.2, 1], [16, 13, 4.4, 0.46, 6], [25, 9, 3.6, 0.76, 3]];
+  stock.forEach(([x, L, r, a, z], i) => {
+    const d: V3 = [Math.sin(a), Math.cos(a), (rng() - 0.3) * 0.2],
+      at = (t: number): V3 => [x + d[0] * t, d[1] * t - 2, z + d[2] * t];
+    p.bar(at(0), at(L), r, r * 0.94, SCHWEFEL, face(i, L), { group: 10 + i });
+    // die Spitze ist stumpf und sitzt schief
+    p.bar(at(L), add(at(L + r * 1.25), [(rng() - 0.5) * r, 0, 0]), r * 0.94, r * 0.16, SCHWEFEL, (t, w) => (face(i, 1)(t, [w[0], 99, w[2]], 0), void (t.l += 0.1)), { group: 10 + i });
+    // kleine, die am Fuß mitwachsen
+    for (const s of pair) {
+      const l = 3 + rng() * 6,
+        b = a + s * (0.5 + rng() * 0.5),
+        o: V3 = [x + s * r * 0.9, -1, z + 5];
+      p.bar(o, add(o, [Math.sin(b) * l, Math.cos(b) * l, 1]), 1.9, 1.6, SCHWEFEL, face(i + 3, 6), { group: 40 + i * 2 + (s > 0 ? 1 : 0) });
+      p.bar(add(o, [Math.sin(b) * l, Math.cos(b) * l, 1]), add(o, [Math.sin(b) * (l + 2.6), Math.cos(b) * (l + 2.6), 1]), 1.6, 0.3, SCHWEFEL, (t) => void (t.l += 0.1), { group: 40 + i * 2 + (s > 0 ? 1 : 0) });
+    }
+  });
+  // Kruste: Stein, auf dem es gelb ausgeblüht ist
+  for (let i = 0; i < 12; i++) p.orb([-33 + i * 6, -0.4, 9 + 3 * cloud(i, 2, 0, 344)], [6, 2 + 2 * cloud(i * 0.8, 1, 0, 344), 4], ASCHE, (t, w) => {
+    const n = cloud(w[0] / 3, w[1] / 2, w[2] / 3, 345);
+    if (n > 0.52) t.ramp = SCHWEFEL.slice(0, 5);
+    t.l = t.l * 0.8 + (n > 0.66 ? 0.16 : n > 0.52 ? -0.06 : 0);
+  }, { group: 60 });
+  return plate(p, 84, kind ? 64 : 46, { tilt: 8, ay: kind ? 58 : 40 });
 }
 
 /** Was oben aus den Knochenhaufen ragt: Schädel, Rippen, lange Knochen */

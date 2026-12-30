@@ -45,7 +45,7 @@
         "pickups": 1,
         "boss": false
       },
-      "bild": "6f98ac82d1957e5a"
+      "bild": "e450ac5eb43bc70a"
     },
     "bild-flinte": {
       "stand": {
@@ -114,7 +114,7 @@
         "pickups": 2,
         "boss": true
       },
-      "bild": "e4f4a4ff0bb62991"
+      "bild": "1caa64575c638c4f"
     },
     "bild-hoelle": {
       "stand": {
@@ -137,7 +137,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "1abc326331c55a98"
+      "bild": "194013894b7f428c"
     },
     "bild-klamm": {
       "stand": {
@@ -321,7 +321,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "8384af9cca736beb"
+      "bild": "fb41305c40de8dd6"
     },
     "bild-turm0": {
       "stand": {
@@ -492,7 +492,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "fc95e03a6c14f52b"
+      "bild": "783310379b00beb9"
     },
     "titel-turm": {
       "stand": {
@@ -561,7 +561,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "91314b1863ec2bc7"
+      "bild": "bd14e96988f8acf5"
     },
     "zoo-blaehling": {
       "stand": {
@@ -584,7 +584,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "b179dfdf04b920ad"
+      "bild": "71ce158d2b289eb2"
     },
     "zoo-blitz": {
       "stand": {
@@ -630,7 +630,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "38c3c3001ba9d0af"
+      "bild": "7bacaf3b3281ba12"
     },
     "zoo-feuerteufel": {
       "stand": {
@@ -653,7 +653,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "4f8d3a49818a29b6"
+      "bild": "e20f634a85d93e9e"
     },
     "zoo-ghul": {
       "stand": {
@@ -676,7 +676,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "281797c8ff2ce59f"
+      "bild": "76fe476bf1622353"
     },
     "zoo-glut": {
       "stand": {
@@ -699,7 +699,7 @@
         "pickups": 10,
         "boss": false
       },
-      "bild": "7206aee35ead1e0a"
+      "bild": "7cb7d8bff8f33e96"
     },
     "zoo-grauen": {
       "stand": {
@@ -745,7 +745,7 @@
         "pickups": 12,
         "boss": false
       },
-      "bild": "b8faa1466135cebb"
+      "bild": "cfaac2d5dd21423c"
     },
     "zoo-haescher": {
       "stand": {
@@ -768,7 +768,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "2ba78f86aeb5576f"
+      "bild": "89a8c4426ee96a26"
     },
     "zoo-irrlicht": {
       "stand": {
@@ -791,7 +791,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "181e17fe35ffabd7"
+      "bild": "b3213293a5c1f205"
     },
     "zoo-koloss": {
       "stand": {
@@ -814,7 +814,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "30e03ca957a2fdb7"
+      "bild": "14fc6720c4309308"
     },
     "zoo-lord": {
       "stand": {
@@ -860,7 +860,7 @@
         "pickups": 12,
         "boss": false
       },
-      "bild": "6e58098b3b5c9bcd"
+      "bild": "34f29e061be0e0de"
     },
     "zoo-neu": {
       "stand": {
@@ -883,7 +883,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "bb70251d8f28959b"
+      "bild": "a521398861bded9d"
     },
     "zoo-rippenmaul": {
       "stand": {
@@ -906,7 +906,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "6a9459f33ad240db"
+      "bild": "2160f3fd7319a29d"
     },
     "zoo-schwarm": {
       "stand": {
@@ -929,7 +929,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "1faa475f97c1285a"
+      "bild": "d8387e8d5fba4381"
     },
     "zoo-speier": {
       "stand": {
@@ -952,7 +952,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "e635d6b4e877deae"
+      "bild": "5b59a46ab5cafcd2"
     },
     "zoo-waffen": {
       "stand": {
@@ -998,7 +998,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "def22cee060c0f3b"
+      "bild": "f5d11aa5a9022d4b"
     },
     "zoo-wichte": {
       "stand": {
@@ -1021,7 +1021,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "30f3a7145d78c15a"
+      "bild": "32d836169cc7d823"
     }
   }
 }

@@ -322,7 +322,7 @@ function schaedel(): Pix {
   G.shaft([5, 1.8, 13], [20, 1.4, 9], 0.9);
   G.shaft([-6, 4, 11], [7, 2.4, 14], 0.8);
   for (const [x, s] of [[-17, 1], [17, -1]]) p.path([[x, 1, 2], [x + s * 1.4, 8, 1], [x + s * 5, 11, 2]], [1, 0.6], BONE, G.B, { group: 60 + x, step: 3 });
-  return plate(p, 44, 24, { tilt: 6, ay: 22 });
+  return plate(p, 44, 28, { tilt: 6, ay: 26 });
 }
 
 export const klammDeko: Deko = {

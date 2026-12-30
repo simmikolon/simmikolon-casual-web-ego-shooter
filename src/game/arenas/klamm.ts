@@ -1148,8 +1148,8 @@ function planKlamm(): KlPlan {
   puts(72, 96, 73, 96, KB.SARC);
   puts(51, 78, 51, 79, KB.SARC);
   puts(76, 78, 76, 79, KB.SARC);
-  prop('hamboss', 54.5, 0, 74.6, 1.0, { tint: [0.62, 0.62, 0.68] });
-  prop('hamboss', 73.5, 0, 74.6, 1.0, { tint: [0.62, 0.62, 0.68] });
+  prop('hamboss', 54.5, 0, 74.6, 1.06, { tint: [0.62, 0.62, 0.68] });
+  prop('hamboss', 73.5, 0, 74.6, 1.06, { tint: [0.62, 0.62, 0.68] });
   for (const [x, z] of [
     [57.5, 73.5],
     [70.5, 73.5],
@@ -1194,7 +1194,7 @@ function planKlamm(): KlPlan {
   tor(106.5, 80, 0, 1, 'o');
   tor(109.5, 80, 0, 1, 'o');
   props.push({ sprite: 'rippen', x: 104.5, y: 0, z: 82.6, w: 3.0, face: [1, 0] });
-  prop('hschaedel', 116.2, 0, 96.2, 2.2, { glow: 0.12 });
+  prop('hschaedel', 116.2, 0, 96.2, 2.45, { glow: 0.12 });
   on('hgerippe', 120, 0.5, 86.5, 0.8, 'w');
   on('hgerippe', 96, 0.5, 91.5, 0.8, 'e');
   for (const [x, z] of [

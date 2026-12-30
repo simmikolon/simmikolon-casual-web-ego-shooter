@@ -380,7 +380,7 @@ function props(): PropDef[] {
 
     // ---- Terrasse: Mönche an der Treppe, Engel vor der Mauer, Banner, Efeu über der Brüstung
     put('kh_moench', m(17.5), UP + 0.5, 18.5, 34, { frames: 2, rate: 5, phase: s });
-    put('kh_engel', m(7.5), UP + 0.5, 14.5, 66);
+    put('kh_engel', m(7.5), UP + 0.5, 14.5, 80);
     wall('kh_banner', m(9.7), UP + 2.95, 14.04, 34, SOUTH, { hang: true, frames: 4, rate: 3, phase: s, wind: true });
     wall('kh_banner', m(5.3), UP + 2.95, 14.04, 34, SOUTH, { hang: true, frames: 4, rate: 3, phase: s + 2, wind: true });
     wall('kh_efeu1', m(11.9), UP + 0.52, 19.05, 60, SOUTH, { hang: true });
@@ -390,7 +390,7 @@ function props(): PropDef[] {
 
     // ---- der Hof: auf jedem großen Pfeiler ein Wasserspeier, an den Schauseiten die Banner des Ordens
     for (const z of [26, 37]) {
-      put('kh_speier', m(16), 2.5, z, 58);
+      put('kh_speier', m(16), 2.5, z, 66);
       wall('kh_banner', m(16), 2.42, z + 1.04, 34, SOUTH, { hang: true, frames: 4, rate: 3, phase: s + z, wind: true });
       wall('kh_banner', m(16), 2.42, z - 1.04, 34, NORTH, { hang: true, frames: 4, rate: 3, phase: s + z + 1, wind: true });
     }
@@ -499,7 +499,7 @@ function props(): PropDef[] {
   }
   put('kh_baum0', 1.6, 0.22, 26.5, 118);
   put('kh_baum0', 6.4, 0.22, 34.5, 118);
-  put('kh_engel', 1.5, 0.5, 45.5, 66);
+  put('kh_engel', 1.5, 0.5, 45.5, 80);
   put('kh_kerzen', 1.5, 0.5, 30.7, 38, { frames: 3, rate: 8 });
   put('kh_kerzen', 6.5, 0.5, 31.4, 38, { frames: 3, rate: 8, phase: 1 });
   put('kh_kerzen', 4.6, 0, 43.8, 38, { frames: 3, rate: 8, phase: 2 });
@@ -533,8 +533,8 @@ function props(): PropDef[] {
   ]) {
     P.push({ sprite: '', x, y: 0, z, w: 0, emit: 'mist' });
   }
-  put('kh_engel', 39.5, 0.5, 43.5, 66);
-  put('kh_engel', 44.5, 0.5, 43.5, 66);
+  put('kh_engel', 39.5, 0.5, 43.5, 80);
+  put('kh_engel', 44.5, 0.5, 43.5, 80);
   put('kh_leuchter', 42, 0, 42.4, 38, { frames: 3, rate: 8 });
   for (const [x, z, k] of [
     [39.4, 22.4, 0],
