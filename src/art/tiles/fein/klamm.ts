@@ -3,7 +3,7 @@ import { Pix, hex, ramp, type Col } from '../../../gfx/pix';
 import { clamp } from '../../../core/util';
 import { Bildwerk, cloud, crack, stone, type Skin } from '../../deko/werkzeug';
 import { AQUA, CRUST, CRYPT, CYAN, DARK, FOAM, FOAM_HI, GHOST, GHOST_HI, HEAT, RUNES, STONE, bricks } from '../common';
-import { T, TILE } from '../ids';
+import { GLUTFLUSS, T, TILE } from '../ids';
 import { GLUTROCK, KLMOSS, KLROCK, SPORE, klRock } from '../klamm';
 import { glutfall, wasserfall } from './fluss';
 import { FELS, STEIN } from './verfeinern';
@@ -171,8 +171,10 @@ function koloss(kind: number): Pix {
     const e = (ax / 58) ** 2 + ((y - 78) / 86) ** 2;
     if (ax < 32 && y > lip(ax)) {
       // das Maul: finster, unten quillt der Fall hervor
-      if (Y >= H - FEIN) take(fall, X, Y);
-      else if (Y >= H - FEIN - 5 - 2 * cloud(X / 5, 0, 0, seed)) {
+      if (Y >= H - FEIN) {
+        take(fall, X, Y);
+        if (kind) p.d[(Y * W + X) * 4 + 3] = GLUTFLUSS;
+      } else if (Y >= H - FEIN - 5 - 2 * cloud(X / 5, 0, 0, seed)) {
         const u = cloud(X / 2.4, Y / 3, 0, seed + 7);
         p.set(X, Y, kind ? HEAT[u > 0.6 ? 6 : u > 0.36 ? 5 : 4] : u > 0.62 ? FOAM_HI : u > 0.4 ? FOAM : AQUA[5]);
       } else if (y < lip(ax) + 2) p.set(X, Y, R[0]);

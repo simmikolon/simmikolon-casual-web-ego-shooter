@@ -3,6 +3,7 @@
 import * as S from './shaders';
 import { MAX_LIGHTS, MAX_SPOTS, VISOR_K } from './shaders';
 import { Annex, type Atlas, type Rect } from './atlas';
+import { Glut } from './glut';
 import { Stains } from './stains';
 import type { Pix } from './pix';
 import { HELM_SHELL, VISOR_BEND, type VisorArt } from '../art/visor';
@@ -746,6 +747,7 @@ export class Renderer {
   rects: Record<string, Rect> = {};
   /** Was an der Arena klebt (Blut und Schlimmeres) */
   readonly stains: Stains;
+  private readonly glut: Glut;
   /** Gegnerkontrast (Einstellung): Monster bekommen Saum und Mindestlicht – 0 aus, 1 normal, 2 stark, siehe game/draw/kontrast.ts */
   contrast = 1;
 
@@ -866,6 +868,8 @@ export class Renderer {
     this.pMotion = new Program(gl, S.FULLSCREEN_VS, S.MOTION_FS);
 
     this.stains = new Stains(gl);
+    // (0 bis 6 sind im Level-Shader vergeben)
+    this.glut = new Glut(gl, 7);
     this.emptyVao = gl.createVertexArray()!;
     this.mistTex = gl.createTexture()!;
     this.setMist(null, 1, 1);
@@ -1134,6 +1138,11 @@ export class Renderer {
     this.mapH = mapH;
     // der Nebel der vorigen Arena gilt hier nicht mehr
     this.setMist(null, 1, 1);
+  }
+
+  /** Lädt, was die Glut der Karte braucht (Arena.glutMap) – null: es gibt keine. */
+  setGlut(map: Uint8Array | null, w: number, h: number): void {
+    this.glut.load(map, w, h);
   }
 
   /** Lädt das feste Licht der Karte (siehe game/bake.ts) – null: sie hat keines. */
@@ -1604,7 +1613,7 @@ export class Renderer {
       gl.uniform1f(lv.u('uTime'), time);
       gl.uniform3fv(lv.u('uGlowCol'), theme.glow);
       gl.uniform3fv(lv.u('uGlowCol2'), theme.glow2 ?? BLACK);
-      gl.uniform2f(lv.u('uFlow'), this.layerOf(T.LAVA), this.layerOf(T.LAVAFALL));
+      gl.uniform3f(lv.u('uFlow'), this.layerOf(T.LAVA), this.layerOf(T.LAVAFALL), this.layerOf(T.LAVARIM));
       gl.uniform2f(lv.u('uWater'), this.layerOf(T.WATER), this.layerOf(T.WATERFALL));
       gl.uniform2f(lv.u('uFlood'), this.layerOf(T.FLOOD), post.flood ?? 0);
       gl.uniform1f(lv.u('uStream'), theme.stream ?? 1);
@@ -1619,6 +1628,7 @@ export class Renderer {
       gl.uniform2f(lv.u('uGloss'), mir ? mir.y : 0, mir && !pre ? mir.k : 0);
       this.mistUniforms(lv, theme, time);
       this.stains.bind(lv);
+      this.glut.bind(lv);
       // ... c) die Farbe: nur, was im Vordurchgang vorn lag (Tiefe ist schon geschrieben; in den Löchern des Spiegels
       // liegt sie tiefer als der Boden, darum muss sie genau stimmen)
       if (pre && mir) gl.depthFunc(gl.EQUAL);

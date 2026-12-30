@@ -2216,6 +2216,35 @@ export class Arena {
     return out;
   }
 
+  /**
+   * Was der Shader über die Glut wissen muss, vier Bytes je Zelle (gfx/glut.ts): r = an welchen der acht Nachbarn sie auf ein Ufer trifft
+   * (W, O, N, S, NW, NO, SW, SO), g = von welchen der vier ein Glutfall herabkommt, a = 255, wo Glut liegt. null: die Karte hat keine.
+   */
+  glutMap(): Uint8Array | null {
+    if (!this.hasLava) return null;
+    const { w, h, lava, base } = this;
+    const out = new Uint8Array(w * h * 4);
+    const N = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]];
+    for (let i = 0; i < w * h; i++) {
+      const x = i % w,
+        z = (i / w) | 0;
+      // auch unter einem eigenen Körper, der in der Glut steht, liegt welche
+      if (!lava[i] && !(this.cell(x, z).form && N.some(([dx, dz]) => this.inLava(x + dx + 0.5, z + dz + 0.5)))) continue;
+      out[i * 4 + 3] = 255;
+      N.forEach(([dx, dz], k) => {
+        const X = x + dx,
+          Z = z + dz;
+        const c = this.cell(X, Z),
+          j = Z * w + X;
+        const glut = X >= 0 && Z >= 0 && X < w && Z < h && lava[j] === 1;
+        if (k < 4 && (glut ? base[j] > base[i] + 1e-3 && c.riserTex === T.LAVAFALL : c.solid && c.footTex === T.LAVAFALL)) out[i * 4 + 1] |= 1 << k;
+        // (ein eigener Körper steht mitten in der Glut: sein Umriss ist nicht der seiner Zelle)
+        else if (!glut && !(c.solid && c.form)) out[i * 4] |= 1 << k;
+      });
+    }
+    return out;
+  }
+
   /** Zufällige Glut-Zelle (Mittelpunkt) – für aufsteigende Funken. */
   randomLava(): { x: number; z: number } | null {
     if (!this.hasLava) return null;

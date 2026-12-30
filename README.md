@@ -1281,6 +1281,9 @@ Halle der Könige mit dem leeren Thron.
   Stege und vier versunkene Treppen, je zwei im Westen und im Osten.
 - Glut verbrennt: wer hindurchwatet, verliert rund 13 Leben pro Sekunde –
   als Abkürzung in der Not taugt sie trotzdem.
+- Die Glut lebt, hier wie in der Hölle und der Klamm: Blasen wölben sich auf und platzen, Flammen
+  schlagen aus den Rissen, Schlacke und Gebein treiben vorbei – und ab und zu kommt eine verbrannte
+  Seele hoch, schreit und versinkt wieder. Das alles ist Kulisse: es trifft niemanden und warnt vor nichts.
 - Ghule, Wichte, Blählinge, Kolosse, Marodeure und Glöckner meiden die Glut und
   müssen außen herum über die Brücken. Irrlichter, Speier, Schemen und
   Blutschwingen fliegen einfach drüber, Häscher setzen mit einem Satz über die
@@ -2318,7 +2321,7 @@ src/
                    schubarm.ts (der Arm, mit dem man rammt)
     tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (abtei.ts: der Klosterhof; krypta.ts und koenige.ts: die Glutkrypta; beinhaus.ts und ossuar.ts: das Beinhaus; turm.ts, verwaltung.ts, forum.ts, erdgeschoss.ts: der Büroturm),
                    Geteiltes in common.ts, die Kachelnummern in ids.ts; fein/: Gesichter, Gebein und Kerzen in den Wänden, doppelt so fein
-  gfx/             Renderer, Shader, Atlas; stains.ts (bringt, was an den Flächen klebt, zur Grafikkarte)
+  gfx/             Renderer, Shader, Atlas; stains.ts (bringt, was an den Flächen klebt, zur Grafikkarte), glut.ts (malt Glut und Glutfälle)
   game/
     arena.ts       Aufbau einer Arena aus ihrer Karte: Höhen und Treppen, Kollision,
                    Wegfindung, Fallgitter und Eissiegel, Türen, freier Himmel,
@@ -2367,7 +2370,7 @@ src/
                    scene.ts (Kulisse: Requisiten, Pinguine, die Gestalt unter dem Eis, Fußspuren),
                    portal.ts (das Tor am Altar, wenn eine Arena bezwungen ist: Ablauf, Bogen, Stufen – das Wurmloch
                    malt `GATE_FS` in gfx/shaders.ts),
-                   yard.ts (Klosterhof: Raben; Ringe im Wasser), newts.ts (Glutkrypta und Hölle: Glutechsen),
+                   yard.ts (Klosterhof: Raben; Ringe im Wasser), newts.ts (Glutkrypta und Hölle: Glutechsen), glut.ts (was auf der Glut lebt),
                    gaffer.ts (Beinhaus: Schädel, die sich umdrehen), orgel.ts (Beinhaus: Organist und Rose),
                    tower.ts (Turmsturm: Posten, Alarm, Schlösser, Lichtschalter, Stromausfall, Treppenhäuser, Aufzug und Fahrt),
                    foyer.ts (Große Halle: Drehtüren, gläserne Aufzüge, Planetenuhr, Lichtbrunnen, Lauflichter,
@@ -2447,7 +2450,7 @@ Beides steht in `src/art/tiles/fein`:
 
 - *Von Hand gezeichnet* ist, was ein Gesicht hat, aus Knochen ist, brennt oder fließt.
   Es ersetzt die Kachel seiner Nummer (`FEINE` in `index.ts`) in jeder Karte, auch in
-  denen ohne `fein` – das trifft nur Wasser und Glut (`fluss.ts`). Die Figuren stehen in
+  denen ohne `fein` – das trifft nur das Wasser (`fluss.ts`). Die Figuren stehen in
   der groben Datei nicht mehr. Das Mauerwerk um sie herum kommt aus der groben
   Kachel (`grund()`), damit es ohne Bruch an die Nachbarn anschließt.
 - *Nur fein* gibt es die Kacheln einiger Orte der Hölle (`hoelle-orte.ts`): Sie haben eine
@@ -2462,6 +2465,16 @@ Wer eine Kachel ändert, ändert also die grobe; eine neue Arena wird mit `fein:
 fein und braucht höchstens Einträge in `stoff.ts`. Kommt in einer Karte eine feine Kachel
 vor, legt `Renderer` alle Lagen in 64 × 64 an, grobe einfach verdoppelt; aus der Ferne
 gilt eine Fassung mit 32 × 32, damit nichts flimmert.
+
+**Glut** ist keine Kachel mehr, sondern wird in jedem Bild gemalt. `src/art/glut.ts` liefert ein Muster aus
+Zahlen (Adern, Relief der Kruste, Haarrisse, Schlieren; vier mal vier Felder groß), `src/gfx/glut.ts`
+macht daraus im Shader Farbe: Darum wandert die Hitze, Adern schwellen an und Risse gehen auf und zu, und
+alles bleibt trotzdem in ganzen Bildpunkten und festen Farbstufen. Wo Ufer ist und wo ein Fall aufschlägt,
+sagt `Arena.glutMap()` je Zelle – eine Karte braucht dafür nichts weiter als `lava: true` und `T.LAVAFALL`.
+Läuft Glut durch eine gezeichnete Kachel (die Lippe über einem Fall, das Maul in der Klamm), bekommen diese
+Bildpunkte den Alphawert `GLUTFLUSS`, dann fließt sie dort mit.
+Was darauf lebt, zeichnet `src/art/deko/glut.ts`; wann und wo es geschieht, bestimmt `src/game/mechanics/glut.ts`
+allein aus Zeit und Zelle. Es zieht nie aus dem Zufall des Spiels: Sonst verschöbe jede Blase die Partie.
 
 Ein fester Block muss kein Würfel sein: Mit `form` bekommt er statt seiner Wände einen
 eigenen Körper aus `src/game/formen.ts` (Ringe um eine Achse, dazwischen Vierecke mit

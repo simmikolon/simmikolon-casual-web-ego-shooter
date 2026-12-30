@@ -37,6 +37,7 @@ import { Scene } from './mechanics/scene';
 // Unwetter, Schnee und Hölle würfeln beim Laden Regen, Flocken und Funken – in dieser Reihenfolge (README, „Umbauen“)
 import { ROD_REACH, Storm } from './mechanics/storm';
 import { ICE_GLIDE, ICE_GRIP, ICE_SPEED, NUMB_SLOW, Snow } from './mechanics/snow';
+import { Glutleben } from './mechanics/glut';
 import { Hell, LAVA_SEAR } from './mechanics/hell';
 // Die Gegner-KI erst danach: so bleibt es bei dieser Reihenfolge, auch wenn eine von ihnen eine Mechanik importiert
 import { Alb, ALB_SHOWN } from './ai/alb';
@@ -368,6 +369,8 @@ export class Game {
   // Die Hölle
   /** Funkenflug, Funkensturm, Glutbrocken, Brandherde und Glut auf der Haut (mechanics/hell.ts) */
   readonly hell = new Hell(this);
+  /** Blasen, Lohen, Gischt, Treibgut und Seelen auf der Glut (mechanics/glut.ts) */
+  private readonly glut = new Glutleben(this);
 
   // Die Nebelklamm
   /** Taschenlampe (mechanics/torch.ts) */
@@ -484,6 +487,7 @@ export class Game {
     if (this.arena.hasHeights || this.arena.hasWater) this.parts.ground = (x, z) => this.arena.groundAt(x, z);
     this.yaw = def.start.yaw;
     this.scene.init();
+    this.glut.init();
     this.foyer.init();
     if (this.arena.gates.length > 0) {
       if (this.arena.sealed) this.seals.init();
@@ -1893,6 +1897,7 @@ export class Game {
 
     // ---- was am Boden liegt, darauf die Monster
     drawDecals(this, r);
+    if (A.hasLava) this.glut.draw(r, cam, time, rx, rz);
     this.toad.drawPuddles(r, time);
     if (this.gang.bodies.length) drawBodies(r, cam, this.gang.bodies, rx, rz, this.gore.paints);
     drawBrood(this, r, cam, time, rx, rz);

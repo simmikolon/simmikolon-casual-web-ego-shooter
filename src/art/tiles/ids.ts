@@ -9,6 +9,8 @@ export const TILE = 32;
  */
 export const POLISHED = 220,
   WET = 236;
+/** Alphawert für Texel, über die ein Glutfall läuft: dort malt der Shader die Strähnen selbst, damit sie mit dem Fall darunter weiterfließen (gfx/glut.ts) */
+export const GLUTFLUSS = 100;
 
 /** Maße der Totenmaske in der Glutkrypta, in Kacheln (siehe T.KR_MASK) */
 export const MASK_W = 12,

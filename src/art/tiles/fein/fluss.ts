@@ -1,5 +1,7 @@
-// Was fließt, doppelt so fein: Glut und Wasser, ihre Fälle und Ränder. Bewegt wird es im Shader (gfx/shaders.ts), darum kacheln Flächen in beide
-// Richtungen und Fälle nach oben und unten. Adern und Wellenkämme liegen dort, wo sie auf den groben Kacheln lagen (common.ts, stadt.ts, krypta.ts).
+// Was fließt, doppelt so fein: Wasser, seine Fälle und Ränder, und der Saum der Glut. Bewegt wird es im Shader (gfx/shaders.ts), darum kacheln
+// Flächen in beide Richtungen und Fälle nach oben und unten. Adern und Wellenkämme liegen dort, wo sie auf den groben Kacheln lagen (common.ts,
+// stadt.ts, krypta.ts). Die Fläche der Glut und ihre Fälle malt im Spiel der Shader allein (gfx/glut.ts); lava() und glutfall() stehen hier noch
+// für die Kohlen in Schalen und Essen und für die Lippe über einem Fall (nachtrag.ts, klamm.ts).
 import { Pix, ramp, type Col } from '../../../gfx/pix';
 import { clamp } from '../../../core/util';
 import { AQUA, BASALT, CRUST, FOAM, FOAM_HI, HEAT, MOSS, TOWN, tileNoise } from '../common';

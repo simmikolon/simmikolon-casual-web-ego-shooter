@@ -5,7 +5,7 @@
 import { Pix, type Col } from '../../../gfx/pix';
 import { Bildwerk, cloud, plate, type V3 } from '../../deko/werkzeug';
 import { inArch } from '../common';
-import { TILE } from '../ids';
+import { GLUTFLUSS, TILE } from '../ids';
 import { STEIN, verfeinern, type Stoff } from './verfeinern';
 
 export const FEIN = 64;
@@ -119,18 +119,20 @@ export function fern(p: Pix): Pix {
   for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
     const sum = [0, 0, 0, 0, 0, 0, 0, 0];
     // Wasser und blanker Stein tragen ihren Spiegel im Alphawert (POLISHED, WET in ids.ts)
-    let matt = 255;
+    let matt = 255,
+      strom = 0;
     for (let k = 0; k < 4; k++) {
       const i = ((y * 2 + (k >> 1)) * p.w + x * 2 + (k & 1)) * 4,
-        s = p.d[i + 3] === 128 ? 4 : 0;
+        s = p.d[i + 3] === 128 || p.d[i + 3] === GLUTFLUSS ? 4 : 0;
       for (let c = 0; c < 3; c++) sum[s + c] += p.d[i + c];
       sum[s + 3]++;
       if (!s) matt = p.d[i + 3] || 255;
+      if (p.d[i + 3] === GLUTFLUSS) strom++;
     }
     const s = sum[7] >= 2 ? 4 : 0,
       j = (y * TILE + x) * 4;
     for (let c = 0; c < 3; c++) o.d[j + c] = Math.round(sum[s + c] / sum[s + 3]);
-    o.d[j + 3] = s ? 128 : matt;
+    o.d[j + 3] = s ? (strom >= 2 ? GLUTFLUSS : 128) : matt;
   }
   return o;
 }

@@ -1,6 +1,7 @@
 // Alle GLSL-Shader (WebGL2 / GLSL ES 3.00).
 import { GATE_HALF, GATE_R, GATE_SPRING } from '../art/portal';
 import { LENS_EDGE } from '../art/visor';
+import { GLUT_GLSL } from './glut';
 import { STAIN_COLS, STAIN_ROW } from './stains';
 
 export const MAX_LIGHTS = 64;
@@ -542,7 +543,7 @@ uniform float uFogDensity;
 uniform float uTime;
 uniform vec3 uGlowCol;
 uniform vec3 uGlowCol2; // zweiter Schein: Wasser, wo die Arena auch Glut hat
-uniform vec2 uFlow; // Textur-Layer, die fließen: x = Glut (Boden), y = Glutfall (Wand)
+uniform vec3 uFlow; // Textur-Layer der Glut: x = Fläche (Boden), y = Fall (Wand), z = Saum am Fuß der Wände
 uniform vec2 uWater; // ... x = Wasser (Boden), y = Wasserfall (Wand)
 uniform float uStream; // so schnell fließt das Wasser nach Süden
 uniform float uOutage; // Stromausfall: 1 = alles, was am Netz hängt, ist aus
@@ -554,6 +555,7 @@ ${BAYER}
 ${GLOSS}
 ${MIST}
 ${STAIN}
+${GLUT_GLSL}
 // Festes Licht: sechs Blickrichtungen liegen in der Höhe übereinander
 vec3 baked(vec3 p, vec3 n){
   float slab = n.x > 0.5 ? 0.0 : n.x < -0.5 ? 1.0 : n.y > 0.5 ? 2.0 : n.y < -0.5 ? 3.0 : n.z > 0.5 ? 4.0 : 5.0;
@@ -562,21 +564,38 @@ vec3 baked(vec3 p, vec3 n){
   return s * s * uBakeK.w;
 }
 void main(){
-  // Glut wandert in ganzen Texeln (Pixel-Look): der Fall stürzt, die Fläche kriecht
+  // was fließt, wandert in ganzen Texeln (Pixel-Look); die Glut malt sich selbst (gfx/glut.ts)
   vec2 uv = vUV;
   bool fall = abs(vLayer - uFlow.y) < 0.5;
   bool lava = abs(vLayer - uFlow.x) < 0.5;
   bool wfall = abs(vLayer - uWater.y) < 0.5;
   bool water = abs(vLayer - uWater.x) < 0.5;
   bool flood = abs(vLayer - uFlood.x) < 0.5;
-  if (fall) uv.y -= floor(uTime * 60.0) / 64.0;
-  else if (lava) uv += vec2(floor(uTime * 4.0), floor(uTime * 2.5)) / 64.0;
+  // am Saum züngelt der glühende Teil, der Stein darüber steht
+  if (abs(vLayer - uFlow.z) < 0.5 && fract(uv.y) > 0.13) {
+    float a = floor(uv.x * 64.0);
+    uv += vec2(floor(uTime * 5.0), floor(1.4 * sin(a * 0.35 + uTime * 2.7) + 0.9 * sin(a * 0.9 - uTime * 4.1) + 0.5)) / 64.0;
+    uv.y = floor(vUV.y) + clamp(uv.y - floor(vUV.y), 0.13, 0.99);
+  }
   // Wasser fließt nach Süden – vom Fall durch den Kanal zum Abfluss; die Flut wogt quer dazu
-  else if (wfall) uv.y -= floor(uTime * 84.0) / 64.0;
+  if (wfall) uv.y -= floor(uTime * 84.0) / 64.0;
   else if (water) uv -= vec2(floor(sin(uTime * 0.7) * 3.0 + 0.5), floor(uTime * 14.0 * uStream)) / 64.0;
   else if (flood) uv += vec2(floor(uTime * 5.0), floor(sin(uTime * 1.3) * 2.0 + 0.5)) / 32.0;
   vec4 tex = texture(uTiles, vec3(uv, vLayer));
   vec3 n = vNormal;
+  float hot = 0.0;
+  // (die Ableitungen müssen vor der Verzweigung stehen; das Mittel aus beiden Richtungen hält die Fläche auch flach gesehen scharf)
+  float fein = 64.0 * sqrt(length(dFdx(vWorld)) * length(dFdy(vWorld)));
+  // (auch in manchen Kacheln läuft Glut herab: GLUTFLUSS in art/tiles/ids.ts)
+  bool strom = tex.a > 0.33 && tex.a < 0.45;
+  if (lava || fall || strom) {
+    int lod = clamp(int(floor(log2(max(fein, 1.0)) + 0.35)), 0, 4);
+    tex = lava ? glutFlaeche(vWorld.xz, lod) : glutFall(abs(n.x) > 0.5 ? vWorld.z : vWorld.x, vWorld.y, strom ? 9.0 : vWorld.y - vFoot, lod);
+    if (tex.a < 0.75) {
+      hot = tex.a * 2.0;
+      tex.a = 0.5;
+    }
+  }
   // Beleuchtung pro Textur-Texel statt pro Bildschirmpixel -> klobiger Pixel-Look
   vec3 tp = floor((vWorld - n * (0.5 / 32.0)) * 32.0);
   vec3 p = (tp + 0.5) / 32.0;
@@ -602,7 +621,7 @@ void main(){
     float pulse = 0.82 + 0.18 * sin(uTime * 2.4 + p.x * 0.9 + p.z * 1.3);
     // große Glutflächen speisen den Bloom schwächer, sonst überstrahlen sie das ganze Bild;
     // Gischt und Glanzlichter des Wassers leuchten nur schwach nach
-    float bloom = (fall || lava) ? 0.32 : ((water || wfall) ? 0.12 : (flood ? 0.4 : 0.85));
+    float bloom = (fall || lava || strom) ? 0.08 + 0.26 * hot : ((water || wfall) ? 0.12 : (flood ? 0.4 : 0.85));
     // was selbst leuchtet, schimmert auch durch dichten Nebel
     float thru = max(mi.a, 0.3);
     // was am Netz hängt (Alpha knapp über der Hälfte, siehe tiles/index.ts), erlischt mit ihm

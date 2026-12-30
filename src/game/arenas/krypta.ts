@@ -262,9 +262,10 @@ const CELLS: Record<string, CellType> = {
     ceil: 0,
     footTex: T.LAVAFALL,
     segs: [
-      { y0: 0, y1: 1.5, tex: T.LAVAFALL },
-      { y0: 1.5, y1: 2.5, tex: T.FALLMOUTH },
-      { y0: 2.5, y1: RING_H, tex: T.BASALT2 },
+      // (die Lippe ist eine ganze Kachel: sie muss auf einer ganzen Höhe beginnen)
+      { y0: 0, y1: 2, tex: T.LAVAFALL },
+      { y0: 2, y1: 3, tex: T.FALLMOUTH },
+      { y0: 3, y1: RING_H, tex: T.BASALT2 },
     ],
   },
   // ---- Schauseite

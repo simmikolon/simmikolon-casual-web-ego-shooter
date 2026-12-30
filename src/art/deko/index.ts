@@ -5,6 +5,7 @@ import type { Arena } from '../../game/arena';
 import { beinhausDeko } from './beinhaus';
 import { feuerDeko } from './feuer';
 import { frostDeko } from './frost';
+import { glutDeko } from './glut';
 import { hoelleDeko } from './hoelle';
 import { hoelleOrteDeko } from './hoelle-orte';
 import { kerzenDeko } from './kerzen';
@@ -14,7 +15,7 @@ import { kryptaDeko } from './krypta';
 import { turmDeko } from './turm';
 import { half, type Deko } from './werkzeug';
 
-const ALL: Deko = { ...klosterDeko, ...hoelleDeko, ...hoelleOrteDeko, ...beinhausDeko, ...klammDeko, ...kryptaDeko, ...frostDeko, ...turmDeko, ...kerzenDeko, ...feuerDeko };
+const ALL: Deko = { ...klosterDeko, ...hoelleDeko, ...hoelleOrteDeko, ...beinhausDeko, ...klammDeko, ...kryptaDeko, ...frostDeko, ...turmDeko, ...kerzenDeko, ...feuerDeko, ...glutDeko };
 const done = new Map<string, Pix>();
 
 const painted = (name: string): Pix => {
@@ -43,6 +44,7 @@ export function scenery(A: Arena): Record<string, Pix> {
   if (d.organ) stems.add('bh_organist');
   if (d.gazers) stems.add('bh_gaffer');
   if (d.critters) stems.add('ping');
+  if (A.hasLava) for (const n of Object.keys(glutDeko)) stems.add(n);
   const out: Record<string, Pix> = {};
   for (const s of stems) for (const n of family(s)) {
     out[n] = painted(n);

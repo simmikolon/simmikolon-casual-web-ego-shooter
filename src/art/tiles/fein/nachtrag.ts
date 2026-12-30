@@ -4,7 +4,7 @@ import { clamp } from '../../../core/util';
 import { flamme } from '../../deko/licht';
 import { CRUST, HEAT, IRON } from '../common';
 import { hellBrick } from '../hoelle';
-import { POLISHED, T } from '../ids';
+import { GLUTFLUSS, POLISHED, T } from '../ids';
 import { glutfall, lava } from './fluss';
 import { STEIN, verfeinern } from './verfeinern';
 import { FEIN, davor, rund } from './werk';
@@ -21,11 +21,15 @@ const kopie = (o: Pix, von: Pix, x: number, y: number): void => {
   o.d.set(von.d.subarray(i, i + 4), i);
 };
 
-/** Ersetzt in einem Feld, was glüht, durch die feine Glut an derselben Stelle; mit `kohle` wird auch deren Kruste zu glimmender Kohle */
-function glut(o: Pix, von: Pix, wo: (x: number, y: number) => boolean, kohle = false): Pix {
+/**
+ * Ersetzt in einem Feld, was glüht, durch die feine Glut an derselben Stelle; mit `kohle` wird auch deren Kruste zu
+ * glimmender Kohle, mit `strom` läuft sie im Spiel herab
+ */
+function glut(o: Pix, von: Pix, wo: (x: number, y: number) => boolean, kohle = false, strom = false): Pix {
   for (let y = 0; y < FEIN; y++) for (let x = 0; x < FEIN; x++) {
     if (!wo(x, y) || !(gluehend(o, x, y) || (!kohle && CRUST.includes(farbe(o, x, y))))) continue;
     kopie(o, von, x, y);
+    if (strom) o.d[(y * FEIN + x) * 4 + 3] = GLUTFLUSS;
     if (kohle && !gluehend(o, x, y)) o.set(x, y, HEAT[clamp(CRUST.indexOf(farbe(o, x, y)) - 1, 0, 1)]);
   }
   return o;
@@ -115,5 +119,5 @@ export const NACHTRAG: Record<number, (o: Pix) => Pix> = {
   [T.HELL_BRAZIER]: (o) => glut(o, lava(), () => true, true),
   [T.HELL_BRAZIER_TOP]: (o) => glut(o, lava(), () => true, true),
   [T.HELL_FORGE]: (o) => glut(o, lava(), (x, y) => y >= 40 && y < 58 && x > 13 && x < 50),
-  [T.FALLMOUTH]: (o) => glut(o, glutfall(), (x, y) => y > 42 + Math.max(0, Math.abs(x - 31.5) - 18) * 1.4),
+  [T.FALLMOUTH]: (o) => glut(o, glutfall(), (x, y) => y > 42 + Math.max(0, Math.abs(x - 31.5) - 18) * 1.4, false, true),
 };
