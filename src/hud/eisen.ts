@@ -36,23 +36,24 @@ function slice(out: number[], n: number, src: number): void {
 /** Eine Platte, so groß wie nötig; der dunkle Rand liegt außen herum (wie bei kit.box). heat: 0 = kalt, sonst wie hell sie glüht */
 export function plate(r: Renderer, x: number, y: number, w: number, h: number, heat = 0): void {
   const { hud } = r;
-  const { cap } = PLATE;
+  const { band } = PLATE;
   const name = heat > 0 ? 'm_glut' : 'm_platte';
   const tint: RGB = heat > 0 ? [heat, heat, heat] : [1, 1, 1];
   slice(cuts, w + 2, PLATE.w);
   slice(rows, h + 2, PLATE.h);
-  for (let j = 0; j < rows.length; j += 3) {
-    // (welcher der drei Streifen, und wo er in der Platte anfängt)
-    const top = rows[j] < cap ? 0 : rows[j] < PLATE.h - cap ? cap : PLATE.h - cap;
-    const src = hud.rects[name + (top === 0 ? 0 : top === cap ? 1 : 2)];
-    for (let i = 0; i < cuts.length; i += 3) {
-      part.x = src.x + cuts[i];
-      part.y = src.y + rows[j] - top;
-      part.w = cuts[i + 2];
-      part.h = rows[j + 2];
-      hud.rect2d(part, x - 1 + cuts[i + 1], y - 1 + rows[j + 1], part.w, part.h, tint);
+  for (let j = 0; j < rows.length; j += 3)
+    // (ein Stück reicht oft über mehrere Streifen)
+    for (let at = 0; at < rows[j + 2]; at += part.h) {
+      const v = rows[j] + at;
+      const src = hud.rects[name + Math.floor(v / band)];
+      part.y = src.y + (v % band);
+      part.h = Math.min(band - (v % band), rows[j + 2] - at);
+      for (let i = 0; i < cuts.length; i += 3) {
+        part.x = src.x + cuts[i];
+        part.w = cuts[i + 2];
+        hud.rect2d(part, x - 1 + cuts[i + 1], y - 1 + rows[j + 1] + at, part.w, part.h, tint);
+      }
     }
-  }
 }
 
 /** So flackert die Glut in der markierten Zeile */

@@ -7,10 +7,10 @@ import { BONE, buildIcon, cloud, FIRE, INK, STEEL, tone } from './logo';
 
 /**
  * Eine Platte im Rohmaß: Ränder von `cap` Punkten bleiben, wie sie sind, die Mitte wiederholt sich (hud/eisen.ts). Im Atlas liegt
- * sie in drei Streifen (oben, Mitte, unten). Alles hier ist höchstens 30 Punkte hoch: So passt es in eine Lücke, und die
+ * sie in Streifen von `band` Zeilen. Alles hier ist höchstens 30 Punkte hoch: So passt es in eine Lücke, und die
  * Kulisse der Karten behält ihren Platz – daran hängt der Rauchtest (gfx/atlas.ts).
  */
-export const PLATE = { w: 96, h: 48, cap: 16 };
+export const PLATE = { w: 96, h: 48, cap: 16, band: 8 };
 /** Kantenlänge des Schädels, der die gewählte Zeile zeigt */
 export const POINTER = 28;
 /** Ein Stück Nacht (Kantenlänge) */
@@ -179,17 +179,11 @@ function grave(i: number, look: number): Pix {
   return p;
 }
 
-/** Eine Platte in ihren drei Streifen */
+/** Eine Platte in ihren Streifen */
 function bands(name: string, p: Pix): Record<string, Pix> {
-  const { w, h, cap } = PLATE;
-  const row = w * 4;
-  return Object.fromEntries(
-    [
-      [0, cap],
-      [cap, h - cap],
-      [h - cap, h],
-    ].map(([a, b], i) => [name + i, new Pix(w, b - a, p.d.slice(a * row, b * row))]),
-  );
+  const { w, h, band } = PLATE;
+  const size = w * 4 * band;
+  return Object.fromEntries(Array.from({ length: h / band }, (_, i) => [name + i, new Pix(w, band, p.d.slice(i * size, (i + 1) * size))]));
 }
 
 /** Alle Bilder der Menüs */

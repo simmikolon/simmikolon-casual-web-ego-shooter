@@ -12,10 +12,13 @@ gnädigen Novizen bis zum Märtyrer, jeder mit eigener Bestenliste.
 
 ## Spielen
 
-Zu Beginn wird das Logo geschmiedet: Zwei Augen glimmen im Dunkeln auf, dann schlägt Letter um Letter glühend ein. Jede
-Taste und jeder Klick überspringt das. Danach steht die **Startseite** da, mit nur zwei Einträgen: `SPIEL STARTEN` und
-`EINSTELLUNGEN` (`↑` `↓`, `W` `S`, Steuerkreuz oder Mauszeiger wählen, `Enter`, Leertaste, `A` am Gamepad oder ein Klick
-führen aus).
+Beim ersten Besuch steht man vor einem verriegelten Tor: Das Spiel ist erst **ab 18** (siehe [Altersabfrage](#altersabfrage)).
+
+Dann wird das Logo geschmiedet: Zwei Augen glimmen im Dunkeln auf, danach schlägt Letter um Letter glühend ein. Jede
+Taste und jeder Klick überspringt das. (Töne darf ein Browser erst nach einem Klick oder Tastendruck spielen. Wer gerade am Tor
+geantwortet hat, hört den Vorspann also, bei späteren Besuchen bleibt er stumm.) Danach steht die **Startseite** da, mit nur zwei
+Einträgen: `SPIEL STARTEN` und `EINSTELLUNGEN` (`↑` `↓`, `W` `S`, Steuerkreuz oder Mauszeiger wählen, `Enter`, Leertaste, `A` am
+Gamepad oder ein Klick führen aus).
 
 `SPIEL STARTEN` führt zu den **Arenen**: `←` `→` (oder `A` `D`, ein Klick auf die Pfeile oder einen Grabstein) wählt die Arena,
 `↑` `↓` (oder `W` `S`, ein Klick auf die Zeile) den Schwierigkeitsgrad. In der Tafel steht zu jeder Stufe, welchen Bestwert und
@@ -36,22 +39,27 @@ zurück zur Startseite.
 | `A` `D` / `←` `→` / Klick auf die Pfeile | Arena wählen (auf der Seite der Arenen und nach dem Tod) |
 | `W` `S` / `↑` `↓` / `1` – `4` / Klick auf die Zeile | Schwierigkeitsgrad wählen (ebenso) |
 | `M` · `C` · `V` · `F` · `+` `-` | Ton · CRT-Wölbung · Helm-Visier · Vollbild · Maus-Empfindlichkeit |
-| `O` / Eintrag der Startseite, Knopf in der Pause | Einstellungen (auf der Seite `STEUERUNG` steht auch, welche Taste was tut) |
+| `O` / Eintrag der Startseite, Knopf in der Pause | Einstellungen (auf der Seite `SPIEL` steht auch, welche Taste was tut) |
 
 **Gamepad** (Standardbelegung, wird erkannt, sobald man einen Knopf drückt):
 linker Stick läuft, rechter Stick zielt, `RT` (oder `X`) feuert, `A` (oder
 `LB`) gibt Schub, `B` (oder `RB`, `LT`) zündet die Entladung, `Start` pausiert.
-In den Menüs wählen Steuerkreuz oder Stick, `A` bestätigt. Treffer,
-Rammstöße und Entladungen rumpeln im Pad, wenn Browser und Pad das können. Die Hinweise im
-Bild nennen jeweils das Gerät, das zuletzt benutzt wurde.
+In den Menüs wählen Steuerkreuz oder Stick, `A` bestätigt, `B` führt zurück. Treffer,
+Rammstöße und Entladungen rumpeln im Pad, wenn Browser und Pad das können. Unter den Menüs steht nirgends, welche Taste
+was tut; solange man ein Gamepad benutzt, tragen die Schaltflächen aber dessen Knöpfe. Die Seite `CONTROLLER` der
+Einstellungen zeigt ihn gezeichnet und beschriftet: Was man drückt, glüht auf, und die Sticks bewegen sich mit. Darum führt
+dort nur `B` zurück.
 
 **Einstellungen** (`O`, am Gamepad `Y` oder `Select`, der Eintrag der
 Startseite oder der Knopf `EINSTELLUNGEN` in der Pause; aus dem Spiel heraus wird dabei
 pausiert): Zeile mit `W` `S` bzw. Maus wählen, mit `A` `D`, den Pfeilen oder
-einem Klick ändern, `Esc` führt zurück. Alles wird im Browser gemerkt.
+einem Klick ändern, `Esc` führt zurück. Vier Seiten: `SPIEL` (Ton, Auto-Feuer, Empfindlichkeit für das Gerät, das man gerade
+benutzt), `CONTROLLER`, `BILD` und `SHADER`. Alles bis auf das Vollbild wird im Browser gemerkt.
 
 | Einstellung | Wirkung |
 | --- | --- |
+| Ton | (auch mit `M`) Effekte und Musik an oder aus |
+| Vollbild | (auch mit `F`) Der Browser erlaubt es nur nach einem Klick oder Tastendruck, mit dem Gamepad allein geht es nicht: Dann gilt der Wunsch noch gut eine Sekunde lang für die nächste Taste. Wo der Browser kein Vollbild kennt, fehlt die Zeile. |
 | Maus-Empfindlichkeit | 0,2 bis 3,0 (auch mit `+` `-`); gilt auch für den rechten Stick |
 | Auto-Feuer | die Waffe feuert von selbst, solange das Fadenkreuz auf einem Monster in Reichweite (16 Schritt; mit dem Kern Brand weniger) liegt und keine Wand dazwischen ist – zwei Klammern neben dem Fadenkreuz leuchten dann auf. Selbst feuern geht weiterhin. |
 | Wackeln | wie stark die Kamera bei Treffern, Rückstoß, Rammstößen und Explosionen ruckt und die Taschenlampe schaukelt: aus bis 150 % (Grundeinstellung 100 %). Der rote Bildrand bleibt davon unberührt. |
@@ -78,6 +86,24 @@ daran, das Gerät quer zu halten. Wird eine Tastatur, Maus oder ein Gamepad
 benutzt, verschwindet die Steuerung bis zur nächsten Berührung. Zum Testen am
 Desktop: `?touch` zeigt sie von Anfang an (bis zum ersten Klick oder Tastendruck),
 `?touch=0` lässt sie auch auf dem Handy weg, bis man den Bildschirm berührt.
+
+### Altersabfrage
+
+Das Spiel zeigt viel Blut und Gewalt, Horror und Lichtblitze. Darum steht vor allem anderen ein eisernes Tor mit einer großen
+18 und zwei Antworten:
+
+- `ICH BIN 18` öffnet es. Der Browser merkt sich das (`neongruft.alter`), beim nächsten Mal geht es gleich mit dem Vorspann los.
+- `NOCH NICHT` legt Ketten davor. Das gilt, bis der Reiter geschlossen wird, auch nach dem Neuladen.
+
+Beim Entwickeln (`npm run dev`) entfällt das Tor mit den Schaltern zum Testen (`?arena`, `?bot`, `?sim`, `?zoo`, `?debug`,
+`?nohud`), im fertig gebauten Spiel nie. `?pforte` stellt es auch dann hin, wenn man schon geantwortet hat. Gezeichnet wird es in
+`hud/pforte.ts`, die Regeln stehen in `app/pforte.ts`.
+
+Am Tor und auf der Startseite führen Links zu `public/impressum.html` und `public/datenschutz.html`. **Beide sind Entwürfe:** Was
+gelb markiert ist (Name, Anschrift, Hosting-Anbieter …), muss vor der Veröffentlichung eingetragen werden, danach den Kasten
+„Entwurf“ und die Zeile mit `noindex` entfernen. Eine solche Abfrage ist eine Selbstauskunft und keine Altersprüfung. Ob sie
+reicht und welche Einstufung stimmt, sollte vorher jemand vom Fach ansehen. Eine Kennzeichnung für Jugendschutzprogramme
+(`age-de.xml`) fehlt noch. Sie gehört nach `public/`.
 
 **Schwierigkeitsgrade:** Vier Stufen, vorgewählt ist der Pilger. Die Wahl
 wird gemerkt; Bestwert und Bestzeit führt das Spiel je Arena **und** Stufe
@@ -1589,10 +1615,11 @@ src/
     controls.ts    Eingaben: der Mensch am Steuer, globale Tasten, was sie in den Menüs bedeuten
     play.ts        ein Bild lang spielen
     menus/         die übrigen Zustände, je eine Datei: title.ts, paused.ts, choice.ts (Segenswahl),
-                   settings.ts (Einstellungen), dead.ts – gezeichnet werden sie in hud.ts
+                   settings.ts (Einstellungen), dead.ts – gezeichnet werden sie in hud.ts und hud/
+    pforte.ts      das Tor vor allem anderen (ab 18); recht.ts: die Links zu Impressum und Datenschutz
     picture.ts     ein Bild zeichnen: Kamera, Welt, Helm, HUD (Werte dafür: ui.ts), Nachbearbeitung
     ambience.ts    der Klang der Arena: Wasser, Wind, Glut, Nebel
-    settings.ts    Einstellungen: Regler und Schalter
+    settings.ts    Einstellungen: Regler und Schalter; vollbild.ts: Vollbild, sobald der Browser es erlaubt
     progress.ts    Bestwerte und freigeschaltete Arenen; lore.ts: welche Ersthinweise schon kamen; arrival.ts: die Ankunft
     store.ts       was der Browser sich merkt (localStorage)
   bot.ts           der Autopilot (?bot, ?sim)
@@ -1600,7 +1627,8 @@ src/
                    sim.ts (?sim), zoo.ts (?zoo), art.ts (?debug=art)
   params.ts        die Schalter in der Adresse
   hud.ts           HUD und Menüs zeichnen
-  hud/             titel.ts (der Titel: Startseite und Arenen), eisen.ts (womit alle Menüs zeichnen: Eisenplatten, Glut, Lettern,
+  hud/             pforte.ts (das Tor: ab 18), titel.ts (der Titel: Startseite und Arenen), einstellungen.ts (ihre vier Seiten),
+                   knoepfe.ts (Knöpfe auf den Schaltflächen, der gezeichnete Controller), eisen.ts (womit alle Menüs zeichnen: Eisenplatten, Glut, Lettern,
                    Schädel als Zeiger); arena.ts (Texte, Anzeigen, Radar);
                    dash.ts (der Schub: Leiste mit den Ladungen, Zähler am Fadenkreuz, Tempolinien);
                    notes.ts (was das Spiel sagt: Bühne, Zuruf, Ticker, Karte), lettering.ts (der Auftritt eines Titels);
@@ -1615,7 +1643,7 @@ src/
                    wiedergaenger.ts, schinder.ts, gloeckner.ts, klageweib.ts, basilisk.ts, alb.ts, schemen.ts (samt Spieluhr), unke.ts, fuerst.ts,
                    marodeur.ts (Pfanne, Muskete, jeder Handgriff beim Laden, die Flasche), flaschenteufel.ts, gerippe.ts,
                    schub.ts (Rammstoß, Einschlag, wieder geladen), gnade.ts (einer taumelt, einen zerreißt es), herz.ts (der eigene Herzschlag),
-                   blut.ts (reißen, klatschen, tropfen)
+                   blut.ts (reißen, klatschen, tropfen), pforte.ts (Riegel, Flügel, Ketten), vorspann.ts (Augen, Schädel, Hammerschläge)
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu Rahmen und Glas des Helm-Visiers;
                    kloster.ts: die Farben des Klosterhofs (gezeichnet wird er in deko/ und tiles/)
                    portal.ts: die Ansichten des goldenen Tors
@@ -1625,7 +1653,8 @@ src/
                    gore.ts: was beim Treffer fliegt (Schwall in zwei Größen, Brocken, Knochen);
                    lettering.ts: die Lettern der Bühne
                    logo.ts: das Logo (Lettern, Schädel, Hörner; das Blut fließt in hud/logoblut.ts) und das Zeichen; als Bilddateien schreibt es `npm run logo` nach docs/logo/
-                   menue.ts: die Bilder der Menüs (Platten, Nieten, Zeiger, Grabsteine)
+                   menue.ts: die Bilder der Menüs (Platten, Nieten, Zeiger, Grabsteine); pforte.ts: Ziffern und Ketten des Tors;
+                   knoepfe.ts: Knöpfe und Tasten, der Controller; schraege.ts: aus einer Form eine Platte mit Schrägen
                    puppe.ts: Gliederpuppen, aus denen Pixelbilder werden; figur.ts: ihr Skelett, die Haltungen und
                    Bewegungen;
                    ghul.ts, koloss.ts, speier.ts, blaehling.ts, irrlicht.ts, haescher.ts (vier Beine, eigenes Skelett), wicht.ts,
@@ -2057,6 +2086,7 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
   alle Arenen
 - `?stufe=1` (oder `?stufe=novize`, `pilger`, `templer`, `maertyrer`) – wählt
   für diesen Besuch den Schwierigkeitsgrad
+- `?pforte` – stellt das Tor mit der Altersabfrage hin, auch wenn schon geantwortet ist oder es beim Testen sonst entfällt
 - `?vorspann=0` – ohne den Vorspann gleich auf die Startseite; `?vorspann` zeigt ihn auch dort, wo er sonst entfällt
   (mit `?arena`, `?debug`, `?nohud`)
 - `?bot` – Autopilot spielt; `?bot&t=60` spult 60 Sekunden vor (was kommen darf –
