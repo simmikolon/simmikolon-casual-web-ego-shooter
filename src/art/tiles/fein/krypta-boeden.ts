@@ -1,6 +1,6 @@
 // Feine Kacheln der Glutkrypta, dritter Teil: worauf man geht und was darüber hängt – Aschepflaster, Vorhof, Treppen, die Insel aus
 // Obsidian, der Boden der Königshalle, das Becken der Zisterne, dazu Gewölbe und Kassettendecke.
-import { emi, hex, Pix, ramp } from '../../../gfx/pix';
+import { emi, hex, Pix, ramp, type Col } from '../../../gfx/pix';
 import { clamp, mulberry32 } from '../../../core/util';
 import { cloud, zig } from '../../deko/werkzeug';
 import { BASALT, CINDER, HEAT, IRON } from '../common';
@@ -12,7 +12,7 @@ import { FEIN, type Fein } from './werk';
 
 const PITCH = hex('#0a0608');
 /** Was nicht leuchtet, wird Spiegel (siehe POLISHED und WET in ids.ts); wo = nur dort */
-const spiegel = (p: Pix, wie: number, wo: (x: number, y: number) => boolean = () => true): Pix => {
+export const spiegel = (p: Pix, wie: number, wo: (x: number, y: number) => boolean = () => true): Pix => {
   for (let y = 0; y < FEIN; y++) for (let x = 0; x < FEIN; x++) {
     const i = (y * FEIN + x) * 4 + 3;
     if (p.d[i] === 255 && wo(x, y)) p.d[i] = wie;
@@ -30,9 +30,9 @@ const PLATTEN: [number, number, number, number][][] = [
   [[0, 0, 32, 13], [0, 13, 15, 19], [15, 13, 17, 19]],
   [[0, 0, 13, 17], [13, 0, 19, 17], [0, 17, 21, 15], [21, 17, 11, 15]],
 ];
-const platten = (n: number): Quader[] => PLATTEN[n].map(([x, y, w, h]) => ({ x: x * 2, y: y * 2, w: w * 2, h: h * 2 }));
+export const platten = (n: number): Quader[] => PLATTEN[n].map(([x, y, w, h]) => ({ x: x * 2, y: y * 2, w: w * 2, h: h * 2 }));
 /** Liegt der Punkt in einer Fuge? Dort bröselt der Mörtel, liegt Asche – oder glimmt es */
-const GEPFLASTERT: Hieb = { rau: 0.42, platten: 6, kante: 1.8, hoch: 3, scharten: 2.4, ton: 0.55, wackel: 2.4, fuge: 1.8 };
+export const GEPFLASTERT: Hieb = { rau: 0.42, platten: 6, kante: 1.8, hoch: 3, scharten: 2.4, ton: 0.55, wackel: 2.4, fuge: 1.8 };
 
 /** Aschepflaster: große Platten, abgetreten, Asche in den Senken; mit `glut` steht in manchen Fugen noch Feuer */
 function pflaster(n: number, glut: boolean): Pix {
@@ -100,8 +100,8 @@ function hof(n: number, seed: number, kind: number): Pix {
 // ---------------------------------------------------------------- Treppen
 
 /** Trittfläche: viertelhohe Stufen, vorn rund getreten; die Kante ist hell, darunter liegt Schatten */
-function stufe(): Pix {
-  const m = new Meissel([KING]);
+export function stufe(R: Col[] = KING, base = 2.6): Pix {
+  const m = new Meissel([R]);
   const flach = bruch(9681, 9, 8),
     korn = rauschen(9682, 24),
     kerb = rauschen(9683, 12, 4),
@@ -119,7 +119,7 @@ function stufe(): Pix {
   m.riss(20, 18, 1.4, 11, 9686);
   m.riss(46, 34, 1.7, 12, 9687);
   m.riss(9, 50, 1.2, 12, 9688);
-  return m.bild({ ref: 2.8, base: 2.6 });
+  return m.bild({ ref: 2.8, base });
 }
 
 /** Stirn der Stufen: unter jeder Kante Schatten, in den untersten Fugen glimmt es */
@@ -519,7 +519,7 @@ export const kryptaBoeden: Fein = {
   [T.KR_FORE2]: () => hof(4, 9711, 1),
   [T.KR_BRIDGE]: () => hof(3, 9721, 2),
   [T.KR_DAIS]: () => platte(9731, KING, { ton: 0.6, risse: [[50, 4, 1.9, 30], [10, 40, 0.5, 18]] }),
-  [T.KR_STEP]: stufe,
+  [T.KR_STEP]: () => stufe(),
   [T.KR_RISER]: stirn,
   [T.KR_OBS]: () => obsidian(9735, false),
   [T.KR_OBS2]: () => obsidian(9745, true),
