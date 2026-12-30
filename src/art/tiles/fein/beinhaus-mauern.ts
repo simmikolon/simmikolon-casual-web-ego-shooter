@@ -44,7 +44,8 @@ export function blockwerk(seed: number, R: Col[], base: number, cols: number, ro
  * Gibt zurück, wie tief ein Punkt darin liegt (> 0 = im Dunkeln hinter dem Gewände)
  */
 export function gewaende(m: Meissel, cx: number, half: number, ys: number, unten: number, seed: number, H: number[] = [3.4, 5.4, 6, 5.2, 3, 0.8]): (x: number, y: number) => number {
-  const korn = rauschen(seed, 22);
+  const korn = rauschen(seed, 22),
+    kerb = rauschen(seed + 1, 9);
   const breit = H.length;
   m.alle((x, y, i) => {
     if (y >= unten) return;
@@ -55,7 +56,7 @@ export function gewaende(m: Meissel, cx: number, half: number, ys: number, unten
     const fuge = y < ys ? Math.abs(zig(a * 9)) > 0.9 : (y - ys) % 13 > 11.9;
     m.fuge[i] = 0;
     m.stoff[i] = 0;
-    m.h[i] = H[Math.min(breit - 1, Math.floor(d))] - (fuge ? 1.9 : 0) - (korn(x, y) > 0.84 ? 1.1 : 0) - (korn(y, x) > 0.78 && d < 2 ? 1.4 : 0);
+    m.h[i] = H[Math.min(breit - 1, Math.floor(d))] - (fuge ? 1.9 : 0) - (korn(x, y) > 0.88 ? 0.6 : 0) - (kerb(x, y) > 0.78 && d < 2.6 ? 1.5 : 0);
     m.ton[i] = 0.5 + (cell(n, x > cx ? 1 : 2, 0, seed) - 0.5) * 1.3;
   });
   return (x, y) => (y >= unten ? 0 : imBogen(x, y, cx, half, ys) - breit);
@@ -264,10 +265,9 @@ export function lisenengrund(seed: number): Pix {
 
 /** Blendbogen der Kirche, noch leer: gibt den Stein und was im Bogen liegt (> 0) */
 export function blendnische(seed: number, innen: (x: number, y: number) => Col): [Pix, (x: number, y: number) => number] {
-  const m = reihenwerk(seed, CHALK);
+  const m = quaderwerk(seed, CHALK);
   const tief = gewaende(m, 32, 22, 28, 62, seed + 11, [3.6, 5.6, 6, 4.6, 1.4]);
   m.alle((x, y, i) => void (tief(x, y) > 0 && (m.fest[i] = innen(Math.floor(x), Math.floor(y)))));
-  m.riss(6, 22, 1.5, 26, seed + 12);
   return [m.bild({ base: KIRCHE }), tief];
 }
 
