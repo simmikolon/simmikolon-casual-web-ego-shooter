@@ -24,7 +24,7 @@ const BLOOD_MOON = {
 
 /** Farbstimmung der Arena – unter dem Blutmond ins Rote verschoben, in der Finsternis fast schwarz. */
 export function themeOf(g: Game): Theme {
-  const t = g.mist.theme(g.lab.theme(g.hell.theme(g.snow.theme(g.storm.theme(moonTheme(g))))));
+  const t = g.fanal.theme(g.mist.theme(g.lab.theme(g.hell.theme(g.snow.theme(g.storm.theme(moonTheme(g)))))));
   const dk = g.dark;
   if (dk < 0.004) return t;
   // Finsternis: Himmel, Nebel und Grundlicht versinken; nur was selbst leuchtet, bleibt

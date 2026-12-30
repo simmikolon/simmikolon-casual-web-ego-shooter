@@ -16,7 +16,7 @@ const still = 'e.def = { ...e.def, speed: 0 };';
 const url = '?arena=gruft&waffen=alt&bot';
 
 const ARTEN = ['grunt', 'skull', 'spitter', 'bloater', 'brute', 'leaper', 'wraith', 'toad', 'ringer', 'marauder', 'familiar', 'rattler', 'thief', 'revenant', 'alb', 'basilisk', 'banshee', 'flayer', 'imp', 'pyro', 'bat', 'lord'];
-const ARENEN = ['gruft', 'krypta', 'beinhaus', 'stufenstadt', 'sturmfeste', 'frostwarte', 'hoelle', 'labor', 'klamm'];
+const ARENEN = ['gruft', 'krypta', 'beinhaus', 'stufenstadt', 'sturmfeste', 'frostwarte', 'hoelle', 'labor', 'klamm', 'walstatt'];
 
 /** jede Art × Zustand × Uhr × Beigabe, eine nach der anderen vor den Spieler gestellt */
 const brut = `(g, h) => {

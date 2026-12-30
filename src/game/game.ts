@@ -24,6 +24,7 @@ import { type Lesson, LESSON_ORDER, LESSONS, LORE } from './data/lessons';
 import { type MutId, PERKS, PERK_IDS, type PerkId } from './data/perks';
 import type { Arc, Blast, Controls, Decal, Enemy, FlashLight, Pickup, PickupKind, Ring, Spatter, Tracer } from './entities';
 import { ALTAR_Y, BLOOD, BURN_TIME, CANDLE, EMBER_COLS, EYE, FLAME, FROST, GRAVITY, HEART_HEAL, INTRO_TIME, PLAYER_R, S_DOWN, S_DYING, S_FADE, S_LEAP, S_SPAWN, S_WINDUP, SOUL, SPEED, WHITE } from './common';
+import { Fanal } from './mechanics/fanal';
 import { FLOOD_SLOW, Flood, SPRAY, WATER_SLOW } from './mechanics/flood';
 import { Gates } from './mechanics/gates';
 import { Doors } from './mechanics/doors';
@@ -377,6 +378,10 @@ export class Game {
   /** Nebel und Nebelflut (mechanics/mist.ts) */
   readonly mist = new Mist(this);
 
+  // Die Walstatt
+  /** Das Totenlicht des Leuchtturms (mechanics/fanal.ts) */
+  readonly fanal = new Fanal(this);
+
   // Das Tech-Labor
   /** Laserschranken, Abriegelung, Versuchstanks und Schneidstrahl (mechanics/lab.ts) */
   readonly lab = new Lab(this);
@@ -491,6 +496,7 @@ export class Game {
     }
     this.lab.init();
     this.mist.init();
+    this.fanal.init();
     this.rules.init();
     this.torch.yaw = this.yaw;
     this.arena.computeFlow(this.x, this.z);
@@ -568,7 +574,7 @@ export class Game {
 
   /** Unwetter: wie tief man unter Dach steht (0 = im Freien, 1 = im Gemäuer) – dämpft den Regen */
   get stormRoof(): number {
-    return this.arena.hasStorm || this.arena.hasSnow || this.arena.hasEmbers || this.arena.def.rain ? 1 - clamp(this.arena.shadeAt(this.x, this.z), 0, 1) : 0;
+    return this.arena.hasStorm || this.arena.hasSnow || this.arena.hasEmbers || this.arena.def.rain || this.arena.fanal ? 1 - clamp(this.arena.shadeAt(this.x, this.z), 0, 1) : 0;
   }
 
   /**
@@ -713,6 +719,7 @@ export class Game {
     if (A.hasStorm) this.storm.update(dt);
     if (A.hasSnow) this.snow.update(dt);
     if (A.hasEmbers) this.hell.update(dt);
+    if (A.fanal) this.fanal.update(dt);
     if (this.lab.lasers.length || this.lab.tanks.length) this.lab.update(dt);
     this.snow.updateIcicles(dt);
     if (A.hasScene) this.scene.update(dt);
@@ -1414,6 +1421,7 @@ export class Game {
     this.hell.end();
     this.lab.end();
     this.mist.end();
+    this.fanal.end();
   }
 
   /** Zum Testen: lädt diesen Kern sofort – und lässt fortan nur noch ihn vorkommen. */
@@ -1860,6 +1868,7 @@ export class Game {
     flashLights(this, L);
     this.lord.lights(L, time);
     if (A.hasEmbers) this.hell.lights(r, cam, time);
+    if (A.fanal) this.fanal.lights(r, cam, time);
     if (this.lab.lasers.length || this.lab.tanks.length) this.lab.lights(r, cam, time);
     this.storm.lights(L);
     this.toad.lights(L, time);
@@ -1920,6 +1929,7 @@ export class Game {
     if (A.def.rain) this.rain.draw(r, cam, time);
     if (A.hasSnow) this.snow.draw(r, cam, time, rx, rz);
     if (A.hasEmbers) this.hell.draw(r, cam, time, rx, rz);
+    if (A.fanal) this.fanal.draw(r, cam, time, rx, rz);
     drawArcs(this, r, cam, rx, rz);
     drawRings(this, r);
     drawFlashes(this, r, rx, rz);

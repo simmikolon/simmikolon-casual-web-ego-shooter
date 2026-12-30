@@ -12,9 +12,10 @@ import { klammDeko } from './klamm';
 import { klosterDeko } from './kloster';
 import { kryptaDeko } from './krypta';
 import { turmDeko } from './turm';
+import { walstattDeko } from './walstatt';
 import { half, type Deko } from './werkzeug';
 
-const ALL: Deko = { ...klosterDeko, ...hoelleDeko, ...hoelleOrteDeko, ...beinhausDeko, ...klammDeko, ...kryptaDeko, ...frostDeko, ...turmDeko, ...kerzenDeko, ...feuerDeko };
+const ALL: Deko = { ...klosterDeko, ...hoelleDeko, ...hoelleOrteDeko, ...beinhausDeko, ...klammDeko, ...kryptaDeko, ...frostDeko, ...turmDeko, ...kerzenDeko, ...feuerDeko, ...walstattDeko };
 const done = new Map<string, Pix>();
 
 const painted = (name: string): Pix => {

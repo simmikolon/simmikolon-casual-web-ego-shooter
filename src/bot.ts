@@ -53,11 +53,13 @@ export class Bot {
     const front = (g.storm.left > 0 || (g.storm.dueIn > 0 && g.storm.dueIn < 2) || g.hell.left > 0 || (g.hell.dueIn > 0 && g.hell.dueIn < 2)) && !A.openSky(g.x, g.z);
     // ... und im Labor läuft er in keine Laserschranke, die brennt oder gleich zündet
     const lab = g.lab.lasers.length > 0;
-    if (!A.hasLava && !tide && !front && !lab) return c;
+    // ... und solange auf der Walstatt die Lampe sucht, bleibt er im Schatten, in dem er steht
+    const lamp = (g.fanal.left > 0 || (g.fanal.dueIn > 0 && g.fanal.dueIn < 2)) && !g.fanal.bare(g.x, g.z, g.y);
+    if (!A.hasLava && !tide && !front && !lab && !lamp) return c;
     const fx = Math.cos(g.yaw + c.turn),
       fz = Math.sin(g.yaw + c.turn);
     const bad = (x: number, z: number): boolean =>
-      A.inLava(x, z) || (tide && !A.isSolid(x, z) && A.groundAt(x, z) < FLOOD_TOP) || (front && A.openSky(x, z)) || (lab && g.lab.laserNear(x, z, 0.75));
+      A.inLava(x, z) || (tide && !A.isSolid(x, z) && A.groundAt(x, z) < FLOOD_TOP) || (front && A.openSky(x, z)) || (lab && g.lab.laserNear(x, z, 0.75)) || (lamp && !A.isSolid(x, z) && g.fanal.bare(x, z));
     if (A.inLava(g.x, g.z) || (lab && g.lab.laserNear(g.x, g.z, 0.6))) {
       // nichts wie raus: zum nächsten festen Boden (bzw. aus dem Strahl)
       // (eine Klippe, die er nicht hinaufkommt, zählt nicht – dafür sucht er dort weiter)
@@ -424,6 +426,24 @@ export class Bot {
         fmz = this.dir.x * fx + this.dir.z * fz;
         fmx = -this.dir.x * fz + this.dir.z * fx;
         flee = true;
+      }
+    }
+    // das Totenlicht: sucht die Lampe, in den nächsten Schatten; kreist sie nur, springt er im letzten Augenblick hindurch
+    if (g.arena.fanal) {
+      const { fanal } = g;
+      const to = fanal.dueIn < 3.2 || fanal.left > 0 ? fanal.shelter : null;
+      const fx = Math.cos(g.yaw),
+        fz = Math.sin(g.yaw);
+      if (to) {
+        this.path(g, to.x, to.z);
+        fmz = this.dir.x * fx + this.dir.z * fz;
+        fmx = -this.dir.x * fz + this.dir.z * fx;
+        flee = true;
+      } else if (this.skill.dash && fanal.phase === 0 && fanal.live && g.dash.charges > 0 && fanal.comesIn(g.x, g.z) < 0.24 && fanal.bare(g.x, g.z, g.y)) {
+        const a = Math.atan2(g.z - g.arena.def.fanal!.z, g.x - g.arena.def.fanal!.x);
+        fmz = Math.sin(a) * fx - Math.cos(a) * fz;
+        fmx = -Math.sin(a) * fz - Math.cos(a) * fx;
+        flee = dash = true;
       }
     }
     // Pause: er wartet abseits des Altars – wer dort stehen bleibt, ruft die nächste Welle

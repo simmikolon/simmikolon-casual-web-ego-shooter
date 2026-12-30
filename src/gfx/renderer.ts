@@ -49,10 +49,15 @@ export class LightSet {
   spotPos = new Float32Array(MAX_SPOTS * 4);
   spotDir = new Float32Array(MAX_SPOTS * 4);
   spotCol = new Float32Array(MAX_SPOTS * 4);
+  /** Leuchtfeuer: Ort und Reichweite, Richtung mit Sinus der halben Breite und Stärke, Farbe (siehe FANAL in shaders.ts; Reichweite 0 = keins) */
+  readonly fanalPos = new Float32Array(4);
+  readonly fanalDir = new Float32Array(4);
+  readonly fanalCol = new Float32Array(4);
 
   clear(): void {
     this.n = 0;
     this.spots = 0;
+    this.fanalPos[3] = 0;
   }
 
   /** Ein Kegel der Taschenlampe: Ort, Richtung (normiert), Reichweite, halber Öffnungswinkel außen und innen, Farbe. */
@@ -798,6 +803,8 @@ export class Renderer {
   private occTex!: WebGLTexture;
   /** festes Licht der Karte – oder ein leerer Punkt (der Shader braucht immer eine Textur) */
   private bakeTex: WebGLTexture | null = null;
+  /** Schattenkarte des Leuchtfeuers; ihr Kehrwert in Zellen (0 = keine) */
+  private fanalTex: WebGLTexture | null = null;
   private bakeSize: { top: number; layers: number } | null = null;
   private mapW = 1;
   private mapH = 1;
@@ -1150,6 +1157,21 @@ export class Renderer {
     gl.activeTexture(gl.TEXTURE0);
   }
 
+  /** Lädt die Schattenkarte des Leuchtfeuers (siehe game/fanalkarte.ts) – null: hier steht keines. */
+  setFanal(k: { w: number; d: number; data: Uint8Array } | null): void {
+    const gl = this.gl;
+    gl.activeTexture(gl.TEXTURE7);
+    if (this.fanalTex) gl.deleteTexture(this.fanalTex);
+    this.fanalTex = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, this.fanalTex);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, k ? k.w : 1, k ? k.d : 1, 0, gl.RG, gl.UNSIGNED_BYTE, k ? k.data : new Uint8Array(2));
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    for (const f of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, f, gl.LINEAR);
+    for (const f of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, f, gl.CLAMP_TO_EDGE);
+    gl.activeTexture(gl.TEXTURE0);
+  }
+
   /**
    * Lädt die Nebelkarte: je Zelle vier Bytes – Dichte, Mischung der beiden Nebelfarben, Höhe der
    * Schwaden, ihr Eigenlicht. Das Spiel ruft das auf, sooft sich der Nebel bewegt hat. null = kein Nebel.
@@ -1271,6 +1293,13 @@ export class Renderer {
       gl.uniform4fv(p.u('uSpotPos[0]'), L.spotPos);
       gl.uniform4fv(p.u('uSpotDir[0]'), L.spotDir);
       gl.uniform4fv(p.u('uSpotCol[0]'), L.spotCol);
+    }
+    gl.uniform1i(p.u('uFanalMap'), 7);
+    gl.uniform4fv(p.u('uFanalPos'), L.fanalPos);
+    if (L.fanalPos[3] > 0) {
+      gl.uniform4fv(p.u('uFanalDir'), L.fanalDir);
+      gl.uniform4fv(p.u('uFanalCol'), L.fanalCol);
+      gl.uniform2f(p.u('uFanalInv'), 1 / this.mapW, 1 / this.mapH);
     }
     gl.uniform1i(p.u('uMist'), 2);
     const m = theme.mist;
@@ -1719,6 +1748,7 @@ export class Renderer {
     gl.uniform1f(sp.u('uFogDensity'), 0);
     // das HUD steht vor allem Nebel
     gl.uniform4f(sp.u('uMistA'), 0, 0, 0, 0);
+    gl.uniform4f(sp.u('uFanalPos'), 0, 0, 0, 0);
     // Waffen und HUD rasten auf die Spielpixel ein, auch wenn die Welt feiner ist
     gl.uniform1f(sp.u('uSnap'), 1);
     if (!vis) {

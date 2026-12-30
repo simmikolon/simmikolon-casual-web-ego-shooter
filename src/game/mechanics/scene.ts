@@ -396,7 +396,7 @@ export class Scene {
     const A = g.arena;
     const L = r.lights;
     const dk = g.dark;
-    const gust = A.hasSnow || A.hasEmbers ? g.gust : 0.3;
+    const gust = A.hasSnow || A.hasEmbers || A.fanal ? g.gust : 0.3;
     const wx = Math.cos(g.windA),
       wz = Math.sin(g.windA);
     for (const p of A.props) {

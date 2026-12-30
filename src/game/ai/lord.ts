@@ -17,6 +17,7 @@ import { ASH_LORD, ENEMIES, HELL_LORD, INFERNO, MARKS, TECH_LORD } from '../data
 import type { CoreKind } from '../data/arms';
 import { TIDE } from '../mechanics/flood';
 import { LORD_PROOF } from '../data/waves';
+import { SALT } from '../mechanics/fanal';
 import { MIST_COL } from '../mechanics/mist';
 import { LASER_COL } from '../mechanics/lab';
 import { VOLT } from '../mechanics/storm';
@@ -44,7 +45,9 @@ const ACT_FLOOD = 4,
   // nur der Maschinenfürst: er löst die Abriegelung aus
   ACT_LOCK = 8,
   // nur der Nebelfürst: er ruft die Nebelflut
-  ACT_MIST = 9;
+  ACT_MIST = 9,
+  // nur der Salzfürst: er hetzt das Totenlicht auf den Spieler
+  ACT_LIGHT = 10;
 export const BLINK_TIME = 0.32;
 /** So lange steht eine Glutsäule nach dem Ausbruch (nur Schau – getroffen wird im ersten Augenblick) */
 const OMEN_BURN = 0.45;
@@ -64,8 +67,10 @@ export class Lord {
   readonly hell: boolean;
   /** ... den Maschinenfürsten: Schneidstrahl und Abriegelung */
   readonly tech: boolean;
-  /** ... oder den Nebelfürsten, der die Nebelflut ruft – ist nichts davon gesetzt, herrscht der Gruftfürst */
+  /** ... den Nebelfürsten, der die Nebelflut ruft */
   readonly mist: boolean;
+  /** ... oder den Salzfürsten, der das Totenlicht hetzt – ist nichts davon gesetzt, herrscht der Gruftfürst */
+  readonly salt: boolean;
   /** Male der Glutsäulen, die der Asche- und der Höllenfürst aus dem Boden brechen lassen */
   omens: Omen[] = [];
   /** der wievielte Fürst zuletzt erschienen ist – und wie viele gefallen sind */
@@ -84,6 +89,7 @@ export class Lord {
     this.hell = kind === 'hell';
     this.tech = kind === 'tech';
     this.mist = kind === 'mist';
+    this.salt = kind === 'salt';
   }
 
   /** Farbe der Zauber des Fürsten dieser Arena */
@@ -91,7 +97,7 @@ export class Lord {
     return SHINE[this.kind];
   }
 
-  /** der wievielte der neun er ist (art/fuerst.ts) */
+  /** der wievielte der zehn er ist (art/fuerst.ts) */
   get kind(): number {
     return Math.max(0, KINDS.indexOf(this.g.arena.def.bossKind ?? 'gruft'));
   }
@@ -230,6 +236,8 @@ export class Lord {
         if (e.act === ACT_RING && this.tech && g.lab.lockPhase === 0 && g.lab.lockCool <= 0) e.act = ACT_LOCK;
         // der Nebelfürst ruft statt des Rings die Nebelflut – steht sie schon, bleibt es beim Ring
         if (e.act === ACT_RING && this.mist && g.mist.phase === 0 && g.mist.cool <= 0) e.act = ACT_MIST;
+        // der Salzfürst ruft statt des Rings das Totenlicht – sucht es schon, bleibt es beim Ring
+        if (e.act === ACT_RING && this.salt && g.fanal.phase === 0 && g.fanal.cool <= 0) e.act = ACT_LIGHT;
       }
       e.state = S_WINDUP;
       e.t = 0;
@@ -283,6 +291,9 @@ export class Lord {
       } else if (e.act === ACT_MIST) {
         g.mist.lordCall(9 + Math.min(3, this.count) + (rage ? 1.5 : 0));
         g.flashes.push({ x: e.x, y: cy, z: e.z, radius: 9, col: MIST_COL, t: 0, life: 0.4, ball: 0 });
+      } else if (e.act === ACT_LIGHT) {
+        g.fanal.lordCall(5 + Math.min(3, this.count) + (rage ? 1.5 : 0));
+        g.flashes.push({ x: e.x, y: cy, z: e.z, radius: 9, col: SALT, t: 0, life: 0.4, ball: 0 });
       } else if (e.act === ACT_SUMMON) {
         const n = g.director.fit('skull', (rage ? 5 : 3) + Math.min(2, this.count - 1));
         for (let i = 0; i < n; i++) {

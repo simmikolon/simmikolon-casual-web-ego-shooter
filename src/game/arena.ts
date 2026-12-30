@@ -3,6 +3,7 @@ import type { Form } from './formen';
 import { T } from '../art/tiles/ids';
 import type { ArenaDef, FallDef, LightDef, PropDef, Rod, StringDef } from './arena-def';
 import { type Bake, bakeLights } from './bake';
+import { type FanalKarte, fanalKarte } from './fanalkarte';
 
 /** Textur – fest oder je Zelle gewählt; bei Wänden nennt (dx, dz) die Richtung, in der man auf sie blickt */
 export type Tex = number | ((x: number, z: number, dx: number, dz: number) => number);
@@ -330,6 +331,8 @@ export class Arena {
   readonly lights: LightDef[];
   /** Festes Licht der Karte (ArenaDef.fixed) – null, wenn sie keines hat */
   readonly bake: Bake | null;
+  /** Schattenkarte des Leuchtfeuers (ArenaDef.fanal) */
+  readonly fanal: FanalKarte | null;
   readonly props: PropDef[];
   readonly strings: StringDef[];
   /** Hat die Arena Kulisse – Requisiten, Lichterketten, Getier, Lichter mit eigener Betriebsart? */
@@ -526,6 +529,7 @@ export class Arena {
     for (const d of this.doors) this.setDoor(d, true);
     this.lights = def.lights(this);
     this.bake = def.fixed ? bakeLights(this, def.fixed(this)) : null;
+    this.fanal = def.fanal ? fanalKarte(this, def.fanal) : null;
     this.props = def.props ? def.props(this) : [];
     this.strings = def.strings ? def.strings(this) : [];
     this.hasScene = this.props.length > 0 || this.strings.length > 0 || !!def.beacon || !!def.critters || !!def.deep || this.lights.some((l) => l.mode !== undefined);
@@ -552,6 +556,14 @@ export class Arena {
   /** Die Deckenhöhen, die auf der Karte vorkommen */
   roofs(): Set<number> {
     return new Set(this.ceilY);
+  }
+
+  /** Oberkante dessen, was in dieser Zelle steht: Mauer, Block oder Dach – sonst der Boden */
+  crown(x: number, z: number): number {
+    const c = this.cell(x, z),
+      i = z * this.w + x;
+    if (c.over !== undefined) return this.base[i] + c.over;
+    return c.solid ? this.base[i] + c.height : this.ceilY[i] > 0 ? this.ceilY[i] + LINTEL : this.floor[i];
   }
 
   /** Steckt der Punkt in einer Wand, einem Möbel, über einer Decke oder in einer (geschlossenen) Tür? */
@@ -2129,8 +2141,11 @@ export class Arena {
     return null;
   }
 
-  /** Die nächste Stelle unter einem Dach, zu Fuß erreichbar – dorthin flieht, wer vor dem Gewitter Schutz sucht. */
-  nearestRoof(px: number, pz: number): { x: number; z: number } | null {
+  /**
+   * Die nächste Stelle unter einem Dach, zu Fuß erreichbar – dorthin flieht, wer vor dem Gewitter Schutz sucht.
+   * Mit `safe` (je Zelle 1 = dort ist Schutz) gilt das statt eines Dachs.
+   */
+  nearestRoof(px: number, pz: number, safe?: Uint8Array): { x: number; z: number } | null {
     const { w, h, queue, solid, walkMask, stair, sky } = this;
     const sx = Math.floor(px),
       sz = Math.floor(pz);
@@ -2142,7 +2157,7 @@ export class Arena {
     seen[sz * w + sx] = 1;
     while (head < tail) {
       const i = queue[head++];
-      if (!sky[i] && !stair[i]) return { x: (i % w) + 0.5, z: ((i / w) | 0) + 0.5 };
+      if (safe ? safe[i] : !sky[i] && !stair[i]) return { x: (i % w) + 0.5, z: ((i / w) | 0) + 0.5 };
       const x = i % w,
         z = (i / w) | 0;
       for (let k = 0; k < 4; k++) {

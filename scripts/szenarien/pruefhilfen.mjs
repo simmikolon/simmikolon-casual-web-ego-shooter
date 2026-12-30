@@ -69,7 +69,8 @@ export default [
   fall('?arena=hoelle&bot&funkensturm', 'g.hell.dueIn > 0', '[g.hell.dueIn, g.hell.left]', [['frames', 160, 40]]),
   fall('?arena=labor&bot&alarm', 'g.lab.lockPhase > 0', 'g.lab.lockPhase', [['frames', 160, 40]]),
   fall('?arena=klamm&bot&nebel', 'g.mist.phase > 0 && g.mist.holdSecs === 15', 'g.mist.warnSecs', [['frames', 160, 40]]),
-  fall('?arena=gruft&bot&front&whiteout&funkensturm&siegel=zu', '!(g.storm.dueIn > 0) && !(g.hell.dueIn > 0)'),
+  fall('?arena=walstatt&bot&totenlicht', 'g.fanal.dueIn > 0', '[g.fanal.dueIn, g.fanal.left]', [['frames', 160, 40]]),
+  fall('?arena=gruft&bot&front&whiteout&funkensturm&totenlicht&siegel=zu', '!(g.storm.dueIn > 0) && !(g.hell.dueIn > 0) && !(g.fanal.dueIn > 0)'),
   fall('?arena=frostwarte&bot&siegel=auf', 'g.arena.gates.length > 0', '[g.seals.now, g.arena.gates.map((t) => t.closed).join()]'),
 
   // ---- Segenswahl, Fürst, Vorspulen

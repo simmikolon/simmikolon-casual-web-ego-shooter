@@ -18,10 +18,11 @@ import { siedereiFein } from './siederei';
 import { maskeFein } from './totenmaske';
 import { stoffVon } from './stoff';
 import { verfeinern } from './verfeinern';
+import { walstattFein } from './walstatt';
 import { fern, type Fein } from './werk';
 import { TILE } from '../ids';
 
-const FEINE: Fein = { ...gebeinFein, ...beinhausFein, ...hoelleFein, ...hoelleOrteFein, ...klammFein, ...klosterFein, ...kryptaFein, ...maskeFein, ...orgelFein, ...bodenFein, ...chorFein, ...siedereiFein, ...flussFein };
+const FEINE: Fein = { ...gebeinFein, ...beinhausFein, ...hoelleFein, ...hoelleOrteFein, ...klammFein, ...klosterFein, ...kryptaFein, ...maskeFein, ...orgelFein, ...bodenFein, ...chorFein, ...siedereiFein, ...flussFein, ...walstattFein };
 
 const drawn = new Map<number, Pix>();
 

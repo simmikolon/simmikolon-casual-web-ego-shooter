@@ -9,5 +9,6 @@ import { KRYPTA } from './krypta';
 import { LABOR } from './labor';
 import { STUFENSTADT } from './stufenstadt';
 import { STURMFESTE } from './sturmfeste';
+import { WALSTATT } from './walstatt';
 
-export const ARENAS: ArenaDef[] = [GRUFT, KRYPTA, BEINHAUS, STUFENSTADT, STURMFESTE, FROSTWARTE, HOELLE, LABOR, NEBELKLAMM];
+export const ARENAS: ArenaDef[] = [GRUFT, KRYPTA, BEINHAUS, STUFENSTADT, STURMFESTE, FROSTWARTE, HOELLE, LABOR, NEBELKLAMM, WALSTATT];

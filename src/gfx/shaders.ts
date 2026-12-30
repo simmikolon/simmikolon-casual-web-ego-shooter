@@ -48,6 +48,26 @@ vec3 spotAt(int i, vec3 q){
   return uSpotCol[i].rgb * (att * att * (cone * (0.72 + 0.5 * core) + spill * 0.1));
 }
 
+// Das Totenlicht (game/mechanics/fanal.ts): ein schmaler Fächer aus Licht, der vom Leuchtturm aus über die Karte streicht. Wohin er nie kommt,
+// steht in der Schattenkarte (game/fanalkarte.ts): rot = ab dieser Höhe sieht man die Lampe, grün = was dünnes Gestänge am Boden durchlässt
+uniform sampler2D uFanalMap;
+uniform vec4 uFanalPos; // xyz = Ort der Lampe, w = Reichweite (0 = hier gibt es keine)
+uniform vec4 uFanalDir; // xy = Richtung, z = Sinus der halben Breite, w = Stärke
+uniform vec4 uFanalCol; // rgb = Farbe, w = Höhe, die 1 in der Karte bedeutet
+uniform vec2 uFanalInv; // 1 / Größe der Karte in Zellen
+vec3 fanalAt(vec3 q, float thin){
+  if (uFanalPos.w <= 0.0) return vec3(0.0);
+  vec2 d = q.xz - uFanalPos.xz;
+  float r = length(d) + 0.0001;
+  float s = abs(d.x * uFanalDir.y - d.y * uFanalDir.x) / (r * uFanalDir.z + 0.3);
+  if (dot(d, uFanalDir.xy) <= 0.0 || r > uFanalPos.w || s >= 1.0) return vec3(0.0);
+  vec2 m = textureLod(uFanalMap, q.xz * uFanalInv, 0.0).rg;
+  float lit = m.r < 0.003 ? 1.0 : smoothstep(-0.04, 0.08, q.y - m.r * uFanalCol.w);
+  // in der Mitte am hellsten, der Rand ist scharf genug, dass man ihn kommen sieht
+  float k = (1.0 - smoothstep(0.62, 1.0, s)) * (0.62 + 0.38 * (1.0 - s * s));
+  return uFanalCol.rgb * (uFanalDir.w * k * lit * mix(1.0, m.g, thin) * (1.0 - 0.6 * r / uFanalPos.w) * smoothstep(1.5, 5.0, r));
+}
+
 float mhash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float mnoise(vec2 p){
   vec2 i = floor(p), f = fract(p);
@@ -65,24 +85,29 @@ vec4 mistTo(vec3 cam, vec3 p, float jit){
   vec3 q = cam + stp * jit;
   vec2 drift = vec2(uMistB.a * 0.09, uMistB.a * 0.06);
   float t = 1.0;
-  vec3 acc = vec3(0.0);
+  vec3 acc = vec3(0.0), beam = vec3(0.0);
   for (int i = 0; i < MIST_STEPS; i++) {
     vec4 m = texture(uMist, q.xz / uMistMap);
     if (m.r > 0.004) {
       // die Schwaden liegen am Boden und dünnen nach oben aus
       float top = 0.4 + m.b * 5.0;
       float hgt = clamp((top - q.y) / 0.8, 0.0, 1.0);
-      float n = mnoise(q.xz * 0.42 + drift + q.y * 0.35) * 0.65 + mnoise(q.xz * 1.3 - drift * 1.7) * 0.35;
+      float n = mnoise(q.xz * 0.42 + drift + q.y * 0.35) * 0.65;
+      // (in dünnem Dunst sieht man die feinen Schwaden nicht: das spart die halbe Arbeit)
+      if (uMistA.a > 0.1) n += mnoise(q.xz * 1.3 - drift * 1.7) * 0.35;
+      else n += 0.175;
       float dens = m.r * hgt * (0.5 + 1.0 * n) * uMistA.a;
       float a = 1.0 - exp(-dens * sl);
       vec3 col = mix(uMistA.rgb, uMistB.rgb, m.g) * m.a;
       for (int s = 0; s < uNumSpots; s++) col += spotAt(s, q) * 0.5;
       acc += t * a * col;
+      beam += t * a * fanalAt(q, 0.0) * 0.62;
       t *= 1.0 - a;
     }
     q += stp;
   }
-  return vec4(acc, t);
+  // (wer durch den Strahl hindurchsieht, sieht ihn stehen – und dahinter noch, was da ist: er sättigt)
+  return vec4(acc + beam / (1.0 + 6.0 * max(beam.r, max(beam.g, beam.b))), t);
 }
 `;
 
@@ -588,7 +613,8 @@ void main(){
   // die Flut ist am Saum durchbrochen: sie kriecht gerastert über den Boden, bevor sie ihn bedeckt
   if (flood && (uFlood.y - vFoot) * 9.0 < dth + 0.1) discard;
   // Nebelschwaden zwischen Auge und Fläche (gerastert wie alles andere)
-  vec4 mi = uMistA.a > 0.0 ? mistTo(uCamPos, p, bayer(ivec2(gl_FragCoord.xy))) : vec4(0.0, 0.0, 0.0, 1.0);
+  // (das Spiegelbild bleibt klar: sein Auge liegt unter dem Boden, wo aller Nebel wäre)
+  vec4 mi = uMistA.a * (1.0 - uFlip.y) > 0.0 ? mistTo(uCamPos, p, bayer(ivec2(gl_FragCoord.xy))) : vec4(0.0, 0.0, 0.0, 1.0);
 
   // was hier klebt, liegt über der Kachel – auch über einer, die leuchtet
   Stain st = Stain(0.0, vec3(0.0), vec3(0.0), 0.0, 0.0, n);
@@ -647,6 +673,11 @@ void main(){
     float ndl = max(dot(n, d * inversesqrt(d2 + 0.0001)), 0.0);
     // dicht vor der Lampe blendet sie nicht
     light += spotAt(i, p) * (0.3 + 0.7 * ndl) * min(1.0, 0.22 + d2 * 0.055);
+  }
+  // Leuchtfeuer: streift flach über den Boden, Wände trifft es voll
+  if (uFanalPos.w > 0.0) {
+    float ndl = max(dot(n, normalize(uFanalPos.xyz - p)), 0.0);
+    light += fanalAt(p + n * 0.14, n.y > 0.5 ? 1.0 : 0.0) * (n.y > 0.5 ? 0.5 + 0.5 * ndl : ndl);
   }
 
   // billige Umgebungsverdeckung: Wandfuß und Boden an Wänden dunkler
@@ -772,6 +803,13 @@ void main(){
     light *= light;
     // wo sie voll hintrifft, bleichen die Farben aus: ein weißer Schein
     t.rgb = mix(t.rgb, vec3(max(t.r, max(t.g, t.b))), 0.32 * smoothstep(0.35, 1.5, max(s.r, max(s.g, s.b))));
+  }
+  if (uFanalPos.w > 0.0) {
+    vec3 s = fanalAt(vWorld, 0.0) * 0.85;
+    if (s.r + s.g + s.b > 0.01) {
+      light = floor(sqrt(light + s) * 8.0 + bayer(ivec2(vUV))) / 8.0;
+      light *= light;
+    }
   }
   vec3 c = t.rgb * vTint * mix(light, vec3(1.0), glow);
   if (vFx.w != 0.0) {

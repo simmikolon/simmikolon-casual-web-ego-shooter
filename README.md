@@ -317,6 +317,7 @@ Jede Arena hat ihren eigenen:
 | Höllenfürst | Hölle | rot und der massigste von allen; statt des Mantels hat er Schwingen, statt des Haars eine Mähne aus Feuer |
 | Maschinenfürst | Tech-Labor | nachgebaut: Platten statt Haut, ein einziges Auge, das Gesicht schwimmt in Nährlösung hinter Glas |
 | Nebelfürst | Klamm | überwachsen: Moos, Pilze, Efeu, und von den Ästen auf seinem Kopf hängen Flechten |
+| Salzfürst | Walstatt | im Totenlicht verkrustet, zwischen den Hörnern aus Walrippe eine Tranlampe; im Rücken stecken noch die Harpunen, sein Mantel ist ein Segel |
 
 **Der Aschefürst:** In der Glutkrypta kämpft der Fürst anders. Statt Flüchen
 wirft er Glutgeschosse, und statt des Fluchrings lässt er Glutsäulen aus dem
@@ -1226,6 +1227,7 @@ zersprengt ist die Rotte erst, wenn auch der Haufen zerschlagen ist.
 | Die Hölle | Welle 8 in der Frostwarte schaffen |
 | Das Tech-Labor | Welle 8 in der Hölle schaffen |
 | Die Nebelklamm | Welle 8 im Tech-Labor schaffen |
+| Die Walstatt | Welle 8 in der Nebelklamm schaffen |
 
 **Grundschwierigkeit:** Spätere Arenen sind von sich aus härter: Treffer schmerzen mehr, die
 Brut ist etwas schneller, und gefährliche Arten kommen ein bis vier Wellen früher. Das gilt
@@ -1751,6 +1753,44 @@ Höhlendecken, Grabsteine (keiner wie der andere), Kerzen auf den Sarkophagen,
 Gerippe und Ketten in den Finstergängen, Käfige und Ambosse in der Esse,
 Schwefeldampf über der Glut – und durch den Schlot der Esse sieht man den
 Himmel.
+
+**Die Walstatt:** Ein schwarzer Strand bei Nacht (96 x 84 Felder). Das Meer hat sich
+zurückgezogen, und was es liegen ließ, haben sich die Tranleute geholt: erst den Leviathan,
+dann, wen das Licht des Leuchtturms auf den Strand gelockt hat. Es ist die Arena mit dem
+meisten freien Himmel – und genau davor muss man sich hüten.
+
+| Bereich | Was dort wartet |
+| --- | --- |
+| Der Spülsaum (Süden) | hier geht es los: Gezeitentümpel, in denen Schädel und Mond kopfstehen, Buhnen aus Pfählen, ein Stück Vorschiff der *Heimkehr* |
+| Der Leviathan (Mitte) | vom Maul bis zur Fluke 65 Schritt lang und von vorn bis hinten begehbar: zwischen den Kiefern hinein, durch den Bauch – ein Dach aus Haut, zwei Löcher in der Decke, zwei in den Flanken – und unter den Rippen wieder ins Freie |
+| Die Salzpfanne | in der Mitte der Altar, ringsum fünf aufgestellte Rippen als Pranger. Wer hier zum Turm hinübersah, steht noch da, aus Salz |
+| Die Tranburg (Westen) | das Flensdeck mit zwei Dreiböcken, der Speckschuppen, die Siederei mit fünf Kesseln. Nicht alles, was dort an den Haken hängt, war Wal |
+| Die Düne der Namenlosen (Nordwesten) | Kreuze aus Planken, Rudern und Rippen, eine Totenglocke, eine Kapelle, deren Dach ein Rumpf kieloben ist |
+| Die Wracks (Osten) | die *Barmherzigkeit* und die *Gottvertrauen*, beide durch ihre Lecks begehbar, und ein Schiff, von dem nur die Spanten stehen |
+| Der Turmfels (Nordosten) | zwei Stufen aus Granit, vom Priel umflossen; drei Treppen, das Haus des Wärters, obenauf der Leuchtturm |
+| Die Grotte (Südwesten) | hier spült es die Ertrunkenen an; Licht geben nur eine Laterne und die Anemonen |
+
+- **Das Totenlicht:** Der Strahl des Leuchtturms kreist über den Strand, eine Runde in 16
+  Sekunden. Was er unter freiem Himmel trifft, überzieht er mit Salz. **Die Brut erstarrt**
+  für gut zwei Sekunden – wer hinter dem Strahl herläuft, hat leichtes Spiel mit ihr. Den
+  Spieler kostet es 5 Leben, und eine Sekunde lang werden ihm die Beine schwer. Ein Schub
+  trägt heil hindurch, unter jedem Dach und in jedem Schatten ist man sicher. Den werfen
+  Rümpfe, Mauern, Buhnen und Felsen; Masten und Rippen zeichnen nur Streifen in den Sand,
+  dahinter passt keiner.
+- **Die Jagd:** Ab der dritten Welle heult immer wieder das Nebelhorn (`DAS TOTENLICHT SUCHT DICH IN 4 - IN DECKUNG`,
+  vier Sekunden Vorwarnung). Dann bleibt die Lampe stehen und dreht sich dem Spieler nach,
+  sieben bis zehn Sekunden lang. Solange sie ihn hat, brennt es immer wieder. Dicht am Turm läuft man ihr
+  davon, weiter draußen hilft nur Deckung; der blinkende Punkt auf dem Radar ist die nächste.
+- Zwischen den Wellen glimmt die Lampe nur und tut niemandem etwas.
+- Wasser bremst; über den Priel führen drei Stege.
+- Hier gibt es mehr Unken, Schemen, Blählinge, Albe und Irrlichter.
+- **Der Salzfürst** ruft statt des Fluchrings die Jagd, mit drei Sekunden Vorwarnung; sucht
+  die Lampe schon, bleibt es beim Ring. Ihm selbst tut das Licht nichts: er ist schon Salz.
+
+Kulisse: Gehenkte an den Masten, Ertrunkene in Netzen, Harpunen, Anker und Boote (in einem
+rudern sie noch), Treibholzbäume, Tang und Dünengras, Laternen auf Pfählen aus Wirbeln,
+Segelfetzen im Wind, Elmsfeuer auf allem, was in den Himmel ragt, Raben – und in den Augenhöhlen des
+Leviathans brennt Tran.
 
 ## Turmsturm (Testmodus)
 
@@ -2303,11 +2343,11 @@ src/
                    alb.ts (samt Sternenmantel, Wecker und Mütze), schemen.ts (drei Masken, jede Bewegung dreimal), unke.ts (eigenes Skelett: eine Hocke mit Händen; samt Galle und Brut),
                    marodeur.ts (zwei Röcke; Muskete, Gabel, Ladestock, Flasche), flaschenteufel.ts (drei Kopfbedeckungen),
                    gerippe.ts (offener Brustkorb aus einzelnen Rippen, Schädel mit Gebiss, Maschinengewehr mit Gurt; zerfällt in Stücke),
-                   fuerst.ts (die neun Fürsten: ein Leib, neun Gestalten, jede Bewegung neunmal; samt Flüchen), tuch.ts (Tücher, die der Leib ausbeult: Klageweib, Alb und Schemen),
+                   fuerst.ts (die zehn Fürsten: ein Leib, zehn Gestalten, jede Bewegung zehnmal; samt Flüchen), tuch.ts (Tücher, die der Leib ausbeult: Klageweib, Alb und Schemen),
                    rippenmaul.ts (samt Schlacke): ... und die aus den Arenen;
                    vorlage.ts: die Vorlage für neue Figuren (nicht im Spiel)
     deko/          die Kulisse in der Feinheit der Gegner: was einen Körper hat, wächst oder verwest – für alle Karten
-                   (kloster.ts, krypta.ts, beinhaus.ts, hoelle.ts, klamm.ts, frost.ts, turm.ts); index.ts sucht der
+                   (kloster.ts, krypta.ts, beinhaus.ts, hoelle.ts, klamm.ts, frost.ts, walstatt.ts, turm.ts); index.ts sucht der
                    geladenen Karte ihre Bilder heraus; gebein.ts (Schädel, Rippen, Gerippe), gewaechs.ts (Bäume, Wedel, Laub),
                    hoelle-orte.ts (was in der Hölle Ort für Ort steht), feuer.ts (Fackeln der feinen Karten, Feuer- und Seelenflammen),
                    kerzen.ts (Opferkerzen, Leuchter, Totenlichter, das Lebenslicht), licht.ts (Wachs und Flamme), werkzeug.ts (der Bildhauer: Puppe mit Rissen, Moos und Ruß)
@@ -2364,6 +2404,7 @@ src/
                    Glutbrocken, Brandherde, Glut auf der Haut), lab.ts (Tech-Labor:
                    Laserschranken, Versuchstanks, Abriegelung, Schneidstrahl), torch.ts,
                    doors.ts, mist.ts (Taschenlampe in allen Spielen; Nebelklamm: Steintüren, Nebel und Nebelflut),
+                   fanal.ts (Walstatt: das Totenlicht des Leuchtturms und seine Jagd; wohin es nie fällt, rechnet game/fanalkarte.ts),
                    scene.ts (Kulisse: Requisiten, Pinguine, die Gestalt unter dem Eis, Fußspuren),
                    portal.ts (das Tor am Altar, wenn eine Arena bezwungen ist: Ablauf, Bogen, Stufen – das Wurmloch
                    malt `GATE_FS` in gfx/shaders.ts),
@@ -2410,6 +2451,7 @@ Brücken, Gewölbedecke und Sarkophagen, das Beinhaus zu seinen Durchgängen
 finsteren Gassen (`shade`), die Sturmfeste zu ihren Blitzableitern (`rod`),
 die Frostwarte zu blankem Eis (`ice`) und Eissiegeln (`seal`) und die
 Nebelklamm zu Steintüren (`door`), Finsternis (`dark`) und Nebel (`mist`).
+Die Walstatt braucht keine neue Zelle, nur ihren Leuchtturm (`fanal`).
 Texturen dürfen je Zelle gewählt werden – bei Wänden auch je Blickrichtung
 (so hat der Turm seine Tür nur auf einer Seite). Mit `stacked` bekommen hohe
 Blöcke auch zu einem niedrigeren Nachbarblock hin eine Wandfläche (Fahrerhaus
@@ -2441,8 +2483,8 @@ in den Atlas, fehlt es im Spiel, und die Konsole meldet es (der Rauchtest schlä
 dann an). Am meisten braucht das Beinhaus: dort wächst der Atlas noch einmal,
 damit den Gegnern genug bleibt.
 
-Kacheln haben 32 × 32 Bildpunkte. Klosterhof, Glutkrypta, Beinhaus, Hölle und
-Nebelklamm zeigen sie doppelt so fein, mit 64 × 64 (`fein: true` in der Karte).
+Kacheln haben 32 × 32 Bildpunkte. Klosterhof, Glutkrypta, Beinhaus, Hölle,
+Nebelklamm und Walstatt zeigen sie doppelt so fein, mit 64 × 64 (`fein: true` in der Karte).
 Beides steht in `src/art/tiles/fein`:
 
 - *Von Hand gezeichnet* ist, was ein Gesicht hat, aus Knochen ist, brennt oder fließt.
@@ -2743,6 +2785,19 @@ dem Raum davor dessen Mauerwerk und darüber den Fels – die Textur wird je
 Blickrichtung gewählt. Die Sprites der Klamm stehen in `src/art/klamm.ts` und
 `src/art/deko/klamm.ts`.
 
+Auch die Walstatt entsteht in Code (`arenas/walstatt.ts`: Boden, Höhen, Bauten;
+`walstatt-koerper.ts`: Leviathan, Schiffe und Turm als Flächennetze über den
+Zellen, nur zum Ansehen; `walstatt-kulisse.ts`: was herumsteht und hängt). Die
+Spitze des Leuchtturms ist eine Lampe mit Schatten (`ArenaDef.fanal`): Weil sie
+stillsteht und nur ihr Strahl sich dreht, rechnet `fanalkarte.ts` einmal beim
+Laden aus, bis in welche Höhe jeder Punkt der Karte im Schatten liegt – vier
+Texel je Zelle, im zweiten Kanal der dünne Schatten von Rippen und Masten
+(`rods`). Der Shader fragt diese Karte je Pixel (`fanalAt` in
+`src/gfx/shaders.ts`: Wände, Böden, Figuren und der Dunst in der Luft), das Spiel
+fragt sie mit `Fanal.lit()`, der Bot und das Radar mit `Fanal.shelter`: Was man
+im Licht stehen sieht, steht auch für die Regeln im Licht (nur die dünnen
+Schatten aus dem zweiten Kanal schützen niemanden).
+
 Finster ist eine Zelle mit `dark` (`Arena.darkAt()`): dorthin dringt kein
 Himmelslicht, und `Torch.update()` schaltet die Lampe ein. Ihre drei Köpfe
 (`HEADS` in `mechanics/torch.ts`: Platz, Richtung, Kegel, Farbe, Feder) sind die
@@ -2777,8 +2832,8 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
 ### Hilfen zum Testen (URL-Parameter)
 
 - `?arena=2` (oder `?arena=krypta`, `?arena=beinhaus`, `?arena=stufenstadt`,
-  `?arena=sturmfeste`, `?arena=frostwarte`, `?arena=hoelle`, `?arena=labor`, `?arena=klamm`) – startet in dieser
-  Arena, auch wenn sie noch gesperrt ist; `?unlock` öffnet für diesen Besuch
+  `?arena=sturmfeste`, `?arena=frostwarte`, `?arena=hoelle`, `?arena=labor`, `?arena=klamm`,
+  `?arena=walstatt`) – startet in dieser Arena, auch wenn sie noch gesperrt ist; `?unlock` öffnet für diesen Besuch
   alle Arenen
 - `?stufe=1` (oder `?stufe=novize`, `pilger`, `templer`, `maertyrer`) – wählt
   für diesen Besuch den Schwierigkeitsgrad
@@ -2808,7 +2863,8 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
   `&strahl` lässt den Maschinenfürsten – so einer da ist, etwa mit `?zoo=lord` –
   den Schneidstrahl zünden (`&strahl=heiss`: er brennt schon); `&nebel` lässt
   in der Nebelklamm gleich die Nebelflut steigen (`&nebel=30`: sie steht 30
-  Sekunden)
+  Sekunden); `&totenlicht` lässt auf der Walstatt gleich das Horn heulen
+  (`&totenlicht=20`: die Lampe sucht 20 Sekunden lang)
 - `&nur=toad` – nur diese Art kommt als Nachschub (`leaper` = Häscher,
   `wraith` = Schemen, `toad` = Unke, `ringer` = Glöckner, `marauder` = Marodeur, `rattler` = Gerippe,
   `revenant` = Wiedergänger, `alb`, `basilisk`, `banshee` = Klageweib,
@@ -2832,7 +2888,7 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
   davon als Haufen Gebein –, Alb (enttarnt), Basilisk, Klageweib und Schinder; `?zoo=wichte`: ein
   Rudel Wichte und zwei Feuerteufel; `?zoo=schwarm`: sechs Blutschwingen – drei im Kreisen,
   eine im Schrei, eine im Sturz, eine benommen; `?zoo=ghul`, `?zoo=koloss`, `?zoo=speier`, `?zoo=blaehling`, `?zoo=irrlicht`, `?zoo=haescher`, `?zoo=wicht`, `?zoo=feuerteufel`, `?zoo=blutschwinge`, `?zoo=wiedergaenger`, `?zoo=schinder`, `?zoo=gloeckner`, `?zoo=klageweib`, `?zoo=basilisk`, `?zoo=alb`, `?zoo=schemen`, `?zoo=unke`, `?zoo=marodeur`, `?zoo=flaschenteufel`, `?zoo=gerippe`, `?zoo=rippenmaul`: einer davon in allen
-  Bewegungen; `?zoo=fuerst`: ebenso der Fürst, alle paar Sekunden ein anderer der neun; `?zoo=lord`: zum Zoo dazu der Fürst,
+  Bewegungen; `?zoo=fuerst`: ebenso der Fürst, alle paar Sekunden ein anderer der zehn; `?zoo=lord`: zum Zoo dazu der Fürst,
   `?zoo=male`: jedes mit einem Mal, `?zoo=glut`: Glutsäulen in vier Stadien,
   `?zoo=blitz`: die Male der Blitze in vier Stadien,
   `?zoo=brocken`: Glutbrocken der Hölle in vier Stadien samt zwei Brandherden (ohne Monster),
@@ -2850,7 +2906,7 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
   Turm ist bezwungen – sonst `gesichert`, wenn nur der Aufzug noch fehlte, oder `besetzt`)
   (`&cores=0` / `&alt=0` / `&dash=0`: der Bot ignoriert Kerne, die Entladung
   bzw. den Schub; `&rammen=0`: er benutzt ihn nur zum Ausweichen; `&arena=2` für die Glutkrypta, `&arena=3` fürs Beinhaus,
-  `&arena=4` für die Stufenstadt, `&arena=5` für die Sturmfeste, `&arena=6` für die Frostwarte, `&arena=7` für die Hölle, `&arena=8` für das Tech-Labor, `&arena=9` für die Nebelklamm; `&stufe=...` und `&perk=...` wie oben;
+  `&arena=4` für die Stufenstadt, `&arena=5` für die Sturmfeste, `&arena=6` für die Frostwarte, `&arena=7` für die Hölle, `&arena=8` für das Tech-Labor, `&arena=9` für die Nebelklamm, `&arena=10` für die Walstatt; `&stufe=...` und `&perk=...` wie oben;
   `&simmax=1800` lässt eine Partie höchstens so viele Sekunden dauern, sonst
   900; `&kern=frost` misst einen Kern allein, `&waffe=plasma` eine Sonderwaffe,
   `&waffe=aus` die Partie ohne; `&turn=1.6&noise=0.3` macht den Bot zu einem
@@ -2914,7 +2970,8 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
   `game.storm.call(x, z, 1)` in der Sturmfeste, `game.snow.start(10)` oder
   `game.seals.openAll()` in der Frostwarte, `game.hell.start(3, 12)` oder
   `game.hell.call(x, z, 1.5)` in der Hölle, `game.lab.startLockdown(3, 10)` oder
-  `game.lab.castSweep()` im Tech-Labor, `game.mist.start(3, 15)` in der Nebelklamm)
+  `game.lab.castSweep()` im Tech-Labor, `game.mist.start(3, 15)` in der Nebelklamm,
+  `game.fanal.start(4, 8)` auf der Walstatt)
 - `?debug=art` – zeigt alle erzeugten Grafiken (`&fein`: jede Kachel in ihrer feinen Fassung); `&ab=163` beginnt bei dieser
   Kachel, `&je=4` setzt vier Kacheln lückenlos in eine Zeile (für Bilder aus
   mehreren Kacheln), `&spr=ping` zeigt nur die Sprites, deren Name so anfängt –

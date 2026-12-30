@@ -137,6 +137,7 @@ export class App {
     if (this.level !== def.id) {
       this.r.setLevel(this.game.arena.mesh, this.game.arena.lightMap, this.game.arena.w, this.game.arena.h, def.fein);
       this.r.setBake(this.game.arena.bake);
+      this.r.setFanal(this.game.arena.fanal);
       this.r.setScenery(scenery(this.game.arena));
       this.level = def.id;
     }

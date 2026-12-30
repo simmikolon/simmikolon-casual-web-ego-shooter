@@ -27,6 +27,8 @@ import { FADE_TIME } from '../ai/wraith';
 const FRENZY_TINT: RGB = [1.1, 0.74, 0.5];
 /** Von Raureif überzogen: Ton dessen, was erstarrt ist (brood.slowOf) */
 const FROST_TINT: RGB = [0.6, 0.82, 1.15];
+/** ... auf der Walstatt ist es Salz, das sie überzieht */
+const SALT_TINT: RGB = [1.25, 1.3, 1.12];
 /** Der Flügelschlag der Blutschwinge: oben, gestreckt, unten, gestreckt */
 /** Laservisier der Schützen im Turm, Mündungsfeuer */
 const LASER: RGB = [1, 0.1, 0.08];
@@ -224,7 +226,7 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       sh *= 1 - 0.04 * k * Math.sin(time * 9 + e.seed);
     }
     // erstarrt: von Raureif überzogen
-    if (e.state !== S_DYING && g.brood.slowOf(e) < 1) tint = FROST_TINT;
+    if (e.state !== S_DYING && g.brood.slowOf(e) < 1) tint = g.arena.fanal ? SALT_TINT : FROST_TINT;
     // nie ganz weiß: mit Splitter, Blitz und Entladung blitzen oft viele Monster zugleich,
     // und nah an der Kamera würde es sonst blenden
     const camDist = Math.hypot(e.x - cam.x, e.z - cam.z);

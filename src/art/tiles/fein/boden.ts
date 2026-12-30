@@ -21,7 +21,7 @@ interface Fund {
 }
 
 /** Legt Gebein auf den Boden; ein Teil steckt noch darin (tief = 0..1): die Knochen stellenweise, die Schädel mit ihrer Unterseite */
-function fund(o: Pix, seed: number, f: Fund, tief: number): Pix {
+export function fund(o: Pix, seed: number, f: Fund, tief: number): Pix {
   const p = new Bildwerk();
   for (const [k, [x, y, a, L]] of (f.bein ?? []).entries()) {
     const G = new Gebein(p, k % 2 ? ALT : BEIN, 1, seed + k, { dirt: 0.9, much: 0 });

@@ -72,7 +72,7 @@ async function withFigures(fn) {
 }
 const find = (list, who) => list.find((q) => q.F.id === who || q.datei === who) ?? stop(`Figur „${who}“ gibt es nicht. Bekannt: ${list.map((q) => `${q.F.id} (${q.datei})`).join(', ')}`);
 /** Jedes Bild einer Figur: fn(bewegung, richtung, bild) */
-// (die Fürsten sind neun: Dort kommt jedes Bild einmal dran, reihum mit einem anderen von ihnen – alle zusammen wären vierzehntausend)
+// (die Fürsten sind zehn: Dort kommt jedes Bild einmal dran, reihum mit einem anderen von ihnen – alle zusammen wären sechzehntausend)
 const every = (F, fn) => {
   for (const m of Object.keys(F.all)) for (let d = 0; d < F.dirs(m); d++) for (let i = 0; i < F.length(m); i++) {
     if (F.faces > 4 && (i + d * 2) % F.faces !== Math.floor(i / F.span(m))) continue;
@@ -283,7 +283,7 @@ function masked(F) {
   })));
   return cells;
 }
-/** Die Fürsten: neun Gestalten, in jeder Zelle nach 3,2 s eine andere */
+/** Die Fürsten: zehn Gestalten, in jeder Zelle nach 3,2 s eine andere */
 function princely(F) {
   const n = (m, k, from = 0, to = F.span(m)) => Math.min(to - 1, from + Math.floor(Math.max(0, k) * (to - from)));
   const cell = (first, fn) => (t) => {

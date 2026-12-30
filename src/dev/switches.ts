@@ -100,6 +100,8 @@ export const testWave = (g: Game): void => {
   if (params.has('strahl')) g.lab.castSweep(params.get('strahl') === 'heiss');
   // &nebel: in der Nebelklamm kündigt sich gleich die Nebelflut an (&nebel=N: sie steht N Sekunden)
   if (params.has('nebel')) g.mist.start(2.5, Number(params.get('nebel')) || 15);
+  // &totenlicht: auf der Walstatt heult gleich das Horn, dann sucht die Lampe (&totenlicht=N: N Sekunden lang)
+  if (params.has('totenlicht') && g.arena.fanal) g.fanal.start(2.5, Number(params.get('totenlicht')) || 8);
 };
 
 /** Was kommen darf (?kern, ?waffe, ?nur, ?ohne), gilt von der ersten Sekunde an – in die Hand gibt das noch nichts. */

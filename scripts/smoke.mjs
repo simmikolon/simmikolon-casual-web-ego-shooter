@@ -41,7 +41,7 @@ const update = args.includes('--update');
 const cover = args.includes('--abdeckung');
 const filter = args.filter((a) => !a.startsWith('--'));
 
-const ARENAS = ['gruft', 'krypta', 'beinhaus', 'stufenstadt', 'sturmfeste', 'frostwarte', 'hoelle', 'labor', 'klamm'];
+const ARENAS = ['gruft', 'krypta', 'beinhaus', 'stufenstadt', 'sturmfeste', 'frostwarte', 'hoelle', 'labor', 'klamm', 'walstatt'];
 /** was in der jeweiligen Arena zusätzlich gleich losgehen soll */
 const EVENTS = {
   sturmfeste: '&front',
@@ -49,6 +49,7 @@ const EVENTS = {
   hoelle: '&funkensturm',
   labor: '&alarm&strahl',
   klamm: '&nebel',
+  walstatt: '&totenlicht',
 };
 
 /** @type {{ name: string; url: string; kind: 'sim' | 'render'; frames?: number }[]} */

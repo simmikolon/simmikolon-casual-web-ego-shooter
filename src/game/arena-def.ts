@@ -137,6 +137,35 @@ export interface BeaconDef {
   col: RGB;
 }
 
+/** Etwas Dünnes, das im Licht des Leuchtfeuers einen Schatten auf den Boden wirft, ohne eine Zelle zu füllen: eine Stange von a nach b */
+export interface FanalRod {
+  a: [number, number, number];
+  b: [number, number, number];
+  /** Halbmesser */
+  r: number;
+}
+
+/**
+ * Das Totenlicht: Der Strahl eines Leuchtturms kreist über die Karte und lässt zu Salz erstarren, wen er trifft. Hinter Mauern, Rümpfen und
+ * Rippen ist man sicher – siehe fanalkarte.ts (wohin sein Licht nie kommt) und mechanics/fanal.ts.
+ */
+export interface FanalDef {
+  /** Ort der Lampe */
+  x: number;
+  y: number;
+  z: number;
+  /** Sekunden je Umlauf */
+  period: number;
+  /** halbe Breite des Strahls (Bogenmaß) */
+  half: number;
+  /** so weit reicht er */
+  reach: number;
+  col: RGB;
+  rods?: (a: Arena) => FanalRod[];
+  /** Seenebel, in dem der Strahl zu sehen ist: Dichte je Zelle (0..1) und Höhe der Schwaden (0..1) */
+  haze?: (x: number, z: number) => [number, number];
+}
+
 /** Wo Getier lebt, das mit dem Kampf nichts zu tun hat (Pinguine) */
 export interface CritterDef {
   x: number;
@@ -368,8 +397,9 @@ export interface ArenaDef {
    * 'hell' = der Höllenfürst: Höllenfeuer, das den Spieler in Brand setzt, und der Funkensturm.
    * 'tech' = der Maschinenfürst: Plasmabolzen, die Abriegelung und der Schneidstrahl.
    * 'mist' = der Nebelfürst: statt des Fluchrings ruft er die Nebelflut.
+   * 'salt' = der Salzfürst: statt des Fluchrings hetzt er das Totenlicht auf den Spieler.
    */
-  bossKind?: 'ash' | 'bone' | 'tide' | 'storm' | 'frost' | 'hell' | 'tech' | 'mist';
+  bossKind?: 'ash' | 'bone' | 'tide' | 'storm' | 'frost' | 'hell' | 'tech' | 'mist' | 'salt';
   /** Farbe des Lichts an offenen Fallgittern (Standard: fahles Grün) */
   gateCol?: RGB;
   /** Wasserfälle der Arena */
@@ -422,6 +452,8 @@ export interface ArenaDef {
   /** Körper im Netz der Karte, die zu keiner Zelle gehören (formen.ts) – nur zum Ansehen: Weg, Schuss und Blick wissen nichts von ihnen */
   bodies?: (a: Arena, emit: Emit) => void;
   beacon?: BeaconDef;
+  /** Leuchtfeuer, dessen Strahl trifft (Walstatt) */
+  fanal?: FanalDef;
   /** Getier und das, was unter dem Eis schwimmt */
   critters?: CritterDef[];
   deep?: DeepDef;

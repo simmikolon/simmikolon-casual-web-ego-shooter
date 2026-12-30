@@ -3,8 +3,8 @@
 // was vom Fürsten übrig ist, sitzt ihm auf dem Bauch: ein Gesicht, mit Klammern festgemacht, die Lider zugenäht, damit es nicht sieht, was es tut.
 // Zaubern kann nämlich nur das Gesicht. Zwei Ketten hängen in seinen Mundwinkeln; daran reißt ihm der Teufel das Maul auf, und was es dann schreit, sind Flüche.
 //
-// Neun Arenen, neun Fürsten, ein Leib: LOOKS nennt je Arena Haut, Fell, Hörner, Mantel und Glut, `finery` hängt an, was nur dieser eine hat (Pose.stowed
-// = der wievielte, die Reihenfolge steht in KINDS). Jede Bewegung gibt es darum neunmal hintereinander (`ninefold`).
+// Zehn Arenen, zehn Fürsten, ein Leib: LOOKS nennt je Arena Haut, Fell, Hörner, Mantel und Glut, `finery` hängt an, was nur dieser eine hat (Pose.stowed
+// = der wievielte, die Reihenfolge steht in KINDS). Jede Bewegung gibt es darum zehnmal hintereinander (`tenfold`).
 //
 // Skelett und Posen: figur.ts, nur die Beine rechnet er selbst: Er geht auf Hufen (`shanks`). Die Felder heißen hier: slide = so weit ist das Maul am Bauch
 // offen (0..1), fire = so hell steht der Fluch darin (0..3), lp = [Flamme zwischen den Hörnern (0..1,6), Lider am Bauch offen (0..1), sein eigenes Maul (0..1)],
@@ -25,9 +25,9 @@ const ease = (x: number): number => ((x = clamp01(x)), x * x * (3 - 2 * x));
 const si = (ph: number, o = 0): number => Math.sin((ph + o) * TAU);
 const upTo = (n: number): number[] => Array.from({ length: n }, (_, i) => i);
 
-// ---------------------------------------------------------------- Neun Fürsten
+// ---------------------------------------------------------------- Zehn Fürsten
 
-export const KINDS = ['gruft', 'ash', 'bone', 'tide', 'storm', 'frost', 'hell', 'tech', 'mist'] as const;
+export const KINDS = ['gruft', 'ash', 'bone', 'tide', 'storm', 'frost', 'hell', 'tech', 'mist', 'salt'] as const;
 const ASCHE = 1,
   GEBEIN = 2,
   FLUT = 3,
@@ -35,7 +35,8 @@ const ASCHE = 1,
   FROST = 5,
   HOELLE = 6,
   MASCHINE = 7,
-  NEBEL = 8;
+  NEBEL = 8,
+  SALZ = 9;
 
 interface Look {
   hide: Col[];
@@ -55,7 +56,7 @@ interface Look {
 }
 const glow = (...c: string[]): Col[] => c.map((q) => emi(q));
 /** In diesem Schein steht er im Spiel: die Farbe seiner Glut, je Arena */
-export const SHINE: [number, number, number][] = [[0.8, 0.36, 1], [1, 0.5, 0.14], [0.66, 0.4, 1], [0.24, 0.9, 0.95], [1, 0.86, 0.3], [0.56, 0.86, 1], [1, 0.36, 0.08], [0.35, 1, 0.55], [0.7, 0.5, 1]];
+export const SHINE: [number, number, number][] = [[0.8, 0.36, 1], [1, 0.5, 0.14], [0.66, 0.4, 1], [0.24, 0.9, 0.95], [1, 0.86, 0.3], [0.56, 0.86, 1], [1, 0.36, 0.08], [0.35, 1, 0.55], [0.7, 0.5, 1], [0.86, 1, 0.62]];
 /** Was aus dem Maschinenfürsten läuft, ist kein Blut (Farben der Lache: poolSprite) */
 export const OIL: Col[] = ramp('#020303', '#05080a', '#0a1012', '#101a1c', '#1a2a2c', '#3c5a54');
 /** Bullenhörner, Widderhörner, Schraube, Blitz, Geweih, Antenne, Ast: so läuft das linke */
@@ -65,6 +66,8 @@ const SWEEP: V3[] = [[3.2, 8.8, 1], [7.6, 13.4, -2.4], [10.6, 18.6, -4.4], [11, 
 const TWIST: V3[] = [[3, 9, 0.6], [6.6, 13, -1.4], [5, 17.4, 0.6], [9, 20.6, -0.4], [7.4, 25, 1.4], [11, 28.8, 1]];
 const STAG: V3[] = [[3, 9, 0.6], [6.4, 13.6, -2.2], [11, 17.6, -3.4], [13.6, 22.6, -1.6], [13, 27.6, 1.8]];
 const LANCE: V3[] = [[3.6, 9, 0.6], [6.4, 14.4, -0.6], [9.2, 20, -1.2], [12, 26, -1]];
+/** Walrippen: sie biegen sich über ihm zusammen, dazwischen hängt die Lampe */
+const RIBS: V3[] = [[3.4, 8.4, 0.4], [9, 12.4, -1.4], [12.6, 18.4, -1.6], [11.6, 25, 0.2], [6.6, 29.4, 2.4]];
 const VAST: V3[] = [[3.6, 8.4, 1.8], [9.4, 10.4, 0.4], [15, 11.8, 1.6], [18.4, 16.4, 5.4], [17.6, 22, 10.4]];
 
 const LOOKS: Look[] = [
@@ -185,6 +188,19 @@ const LOOKS: Look[] = [
     horns: STAG,
     thick: 2.6,
   },
+  // Walstatt: ertrunken, gepökelt, wieder aufgestanden – Segeltuch statt Purpur, Tang statt Fell
+  {
+    hide: ramp('#0a1214', '#172428', '#2a3b3f', '#435659', '#667a79', '#93a29b'),
+    fur: ramp('#080807', '#15140e', '#262216', '#3b3421', '#574c30'),
+    horn: ramp('#1e1a14', '#433c2e', '#6f6650', '#9e9474', '#c8be9c', '#e8e0c4'),
+    coat: ramp('#0e0f0d', '#22231d', '#3c3d32', '#5d5d4b', '#828069', '#a8a58a'),
+    lining: ramp('#090a09', '#151714', '#282a24', '#3f4138'),
+    pelt: ramp('#5a665e', '#8a978a', '#b8c3b0', '#dbe2cb', '#f4f7e6'),
+    face: ramp('#1c2826', '#3c4c46', '#687a6c', '#98a68e', '#c2caac', '#e0e4c8'),
+    glow: glow('#f2ffc4', '#b4d85a', '#5e7c1e', '#28380a'),
+    horns: RIBS,
+    thick: 2.7,
+  },
 ];
 const HOOF = ramp('#070506', '#141012', '#26201f', '#3e3531', '#5c5048', '#82746a');
 const IRON = ramp('#08090c', '#15181d', '#282d34', '#40474f', '#5f6871', '#8b949b', '#bcc3c5');
@@ -197,6 +213,9 @@ const GORE = ramp('#130204', '#2c0508', '#4c0a0d', '#741314', '#9c241e', '#c4402
 const LIP = ramp('#1c0a14', '#381624', '#5a2838', '#7e4450', '#a26a6c');
 const DEAD = ramp('#1a201f', '#36413c', '#5d695d', '#8a937f', '#b5b99f', '#dad8bf');
 const SOIL = ramp('#0a0706', '#18110d', '#2a1e16', '#402f22', '#5a4532');
+const RUSTY = ramp('#0c0807', '#1f1511', '#382519', '#573a26', '#7a5536', '#9c7850');
+const TIMBER = ramp('#120c08', '#2a1d13', '#48331f', '#6a4e30', '#8e6e46');
+const ROPE = ramp('#1a1610', '#3a3224', '#5f543c', '#8a7c58', '#b2a27a');
 const THREAD: Col = 0x0a0608;
 const EYEWHITE = ramp('#5a4038', '#94786a', '#c8b4a0', '#ece2d0');
 
@@ -242,6 +261,12 @@ const hide =
     if (Math.abs(Math.sin(s.x * 0.2 + Math.sin(s.y * 0.16 + seed) * 1.6 + seed)) < 0.09) s.l -= 0.13;
     if (kind === FROST && m > 0.8 && s.ny > 0.1) s.ramp = LOOKS[FROST].pelt;
     if (kind === FLUT && n > 0.8) s.ramp = LOOKS[FLUT].fur;
+    // Salz: es blüht in Krusten aus der Haut, am Rand jeder Kruste liegt ein Schatten
+    if (kind === SALZ && !q.off) {
+      const c = n + 0.34 * Math.max(0, s.ny) + 0.16 * m;
+      if (c > 0.86) return void ((s.ramp = LOOKS[SALZ].pelt), (s.l += m > 0.6 ? 0.12 : -0.04));
+      if (c > 0.8) s.l -= 0.2;
+    }
     if (kind === NEBEL && (n > 0.7 || (s.ny > 0.35 && m > 0.35))) s.ramp = LOOKS[NEBEL].pelt;
     if ((kind === ASCHE || q.worn) && !(q.off && kind !== ASCHE)) return crack(s, seed, LOOKS[kind].glow, q.worn ? 1.25 : 0.85);
   };
@@ -574,6 +599,12 @@ function horn(p: Puppet, q: Pose, N: M3, o: V3, s: number, from = 0, to = 1, gro
         if (to < 1 && i === n - 1 && x.t > 0.9) return q.off ? L.horn[1] : L.glow[noise(Math.floor(x.x), Math.floor(x.z)) > 0.5 ? 1 : 2];
         if (kind === ASCHE && t > 0.55 && noise(Math.floor(t * 40), Math.floor(Math.atan2(x.nx, x.nz) * 3)) < (t - 0.5) * 1.3 && !q.off) return L.glow[t > 0.85 ? 1 : 2];
         if (kind === STURM && hot >= 1 && t > 0.8) return L.glow[1];
+        if (kind === SALZ) {
+          // Walbein: längs gemasert, an der Wurzel voll Seepocken, Harpunenkerben darin
+          if (t < 0.3 && noise(Math.floor(t * 60), Math.floor(Math.atan2(x.nx, x.nz) * 2.4) + 9) > 0.62) return void ((x.ramp = L.pelt), (x.l += 0.02));
+          if (Math.abs(t - 0.47) < 0.014 || Math.abs(t - 0.66) < 0.012) return THREAD;
+          return void (x.l += Math.sin(Math.atan2(x.nx, x.nz) * 7) > 0.55 ? -0.13 : 0.05);
+        }
         if (kind === FROST || kind === MASCHINE) return void (x.l += Math.sin(t * 60) > 0.7 ? 0.16 : 0.04);
         // Wülste ringsum, zur Spitze hin glatt
         if (t < 0.72) x.l += Math.sin(t * 74) > 0.2 ? 0.1 : -0.13;
@@ -817,6 +848,7 @@ function beast(p: Puppet, q: Pose, N: M3, o: V3): void {
     crown(p, M, c, 8);
   }
   if (fish) lure(p, q, N, o);
+  else if (kind === SALZ) lamp(p, q, N, o);
   else torch(p, q, N, o);
   // zwischen den Blitzhörnern springt es über
   if (kind === STURM && hot >= 1) {
@@ -843,6 +875,41 @@ function lure(p: Puppet, q: Pose, N: M3, o: V3): void {
   const r = 1.3 + 1.5 * F;
   p.ball(N, a, vh(0, -0.8, 0), v(r, r, r), G, { group: 74, tex: (s) => (F < 0.06 ? DEAD[1] : G[s.f > 0.82 ? 0 : s.f > 0.5 ? 1 : 2]) });
   for (let i = 0; i < 3; i++) p.limb(add(a, vh(0, -1, 0)), add(a, vh(0.9 * Math.sin(i * 2.1 + q.wave * TAU), -3.4 - F, 0.9 * Math.cos(i * 2.1))), 0.34 * K, 0.12 * K, N[2], G, { group: 75, tex: () => (F < 0.06 ? DEAD[1] : G[2]) });
+}
+
+/** Zwischen den Walrippen hängt eine Leuchtturmlampe an ihrer Kette: ein Käfig aus Eisen, darin das Totenlicht */
+function lamp(p: Puppet, q: Pose, N: M3, o: V3): void {
+  const G = LOOKS[SALZ].glow,
+    F = q.off ? 0 : q.lp[0];
+  const sway = 0.9 * si(q.wave) + 0.6 * q.wind[0];
+  const c = at(N, o, vh(sway, 16.4, 2.8)),
+    J = times(N, rot(0, 0, sway * 7));
+  // die Kette, von Rippe zu Rippe geschlungen (ist das linke Horn ab, hängt sie an einem Ende)
+  for (const s of q.worn ? [-1] : [-1, 1]) {
+    const from = at(N, o, vh(10 * s, 23, 0)),
+      to = add(c, turn(J, vh(0, 5.6, 0)));
+    let a = from;
+    for (let i = 1; i <= 5; i++) {
+      const e = add(mix(from, to, i / 5), v(0, -1.1 * Math.sin((i / 5) * Math.PI), 0));
+      p.limb(a, e, (i & 1 ? 0.85 : 0.55) * K, (i & 1 ? 0.85 : 0.55) * K, N[2], IRON, { group: 73 + (i & 1), tex: (t) => void (t.l += i & 1 ? 0.05 : -0.08) });
+      a = e;
+    }
+  }
+  const w = (x: number, y: number, z: number): V3 => at(J, c, vh(x, y, z));
+  p.limb(w(0, 3.5, 0), w(0, 5.6, 0), 3.5 * KH, 0.7 * KH, J[2], RUSTY, { group: 86, tex: (t) => void (t.l += Math.floor(Math.atan2(t.nx, t.nz) * 3) & 1 ? 0.06 : -0.1) });
+  p.ball(J, w(0, -3.5, 0), [0, 0, 0], vh(3.4, 1, 3.4), RUSTY, { group: 86, tex: (t) => void (t.l -= 0.02) });
+  // das Glas: Ringe wie in einer Leuchtturmlinse, zur Mitte hin gleißend
+  p.ball(J, w(0, 0, 0), [0, 0, 0], vh(3.1, 3.5, 3.1), G, { group: 87, tex: (t) => {
+    const y = t.y / KH,
+      d = Math.hypot(t.x / KH, y);
+    const ring = Math.floor(y * 1.1 + 20.5) & 1;
+    if (F < 0.06) return DEAD[ring ? 1 : 2];
+    return d < 1.1 + 0.8 * F ? G[0] : G[ring ? 1 : F > 0.8 ? 1 : 2];
+  } });
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * TAU + 0.62;
+    p.limb(w(Math.sin(a) * 3.3, -3.4, Math.cos(a) * 3.3), w(Math.sin(a) * 3.3, 3.5, Math.cos(a) * 3.3), 0.5 * KH, 0.5 * KH, J[2], RUSTY, { group: 88 });
+  }
 }
 
 // ---------------------------------------------------------------- Rumpf, Arme
@@ -1026,6 +1093,30 @@ function souls(s: Spot, u: number, w: number, q: Pose): Col | void {
   s.l = 0.3 + 0.34 * s.l + (h - 0.5) * 0.14 - 0.12 * y;
 }
 
+/** Der Salzfürst trägt ein Segel: Bahnen, mit grobem Faden vernäht, Flicken, ein Anker aus Teer – und bis zu den Knien hat das Meer seinen Rand aus Salz hinterlassen */
+function sail(s: Spot, u: number, x: number, n: number): Col | void {
+  const hx = Math.abs(x),
+    hy = u - 1.7;
+  const crust = n - 1.9 + 0.55 * noise(Math.floor(x * 3) + 40, 5) - 0.3 * noise(Math.floor(x * 7) + 60, 8);
+  if (u > crust) return void ((s.ramp = LOOKS[SALZ].pelt), (s.l += u < crust + 0.22 ? 0.12 : noise(Math.floor(u * 9), Math.floor(x * 5) + 50) > 0.6 ? 0.02 : -0.16));
+  // der Anker, kopfüber gemalt, und wie der Teer herabgelaufen ist
+  const ring = Math.hypot(x, hy - 3.7);
+  const drip = hx < 2.1 && noise(Math.floor(x * 4) + 30, 3) > 0.55 && hy > 0.4 && hy < 0.9 + 2.2 * noise(Math.floor(x * 4) + 30, 7) && hx > 0.9;
+  const arms = Math.hypot(x, hy - 1.5);
+  if ((hx < 0.27 && hy > -0.3 && hy < 3.2) || (ring > 0.3 && ring < 0.62) || (hx < 1.05 && Math.abs(hy - 2.75) < 0.17) || (arms > 1.5 && arms < 2 && hy < 1.5) || (hx > 1.35 && hx < 2.3 && Math.abs(hy - 1.5 - (hx - 1.75) * 0.7) < 0.24) || drip) return THREAD;
+  // zwei Flicken aus dunklerem Tuch
+  for (const [px, py, r] of [[-3.6, 3.4, 0.9], [3.2, 5, 0.75], [4.4, 1.8, 0.7]]) {
+    const d = Math.max(Math.abs(x - px), Math.abs(u - py) * 0.9);
+    if (d < r) return void (s.l -= d > r - 0.18 ? 0.36 : 0.16);
+    if (d < r + 0.14 && Math.floor((x + u) * 5) & 1) return THREAD;
+  }
+  // die Nähte der Bahnen, quer darüber die Reffbändsel
+  const seam = Math.abs(((x + 20) / 1.9) % 1 - 0.5);
+  if (seam < 0.05) return void (s.l -= 0.3);
+  if (seam < 0.11 && Math.floor(u * 4) & 1) return void (s.l += 0.16);
+  if (Math.abs(u - 4.7) < 0.12) return void (s.l += 0.16);
+}
+
 /** So weit reicht er: hinten schleift er am Boden nach, an der Seite endet er überm Knie, vorn hängt nur noch ein Fetzen */
 const hemline = (u: number, wide: number): number => (u < 0.4 ? 9 : 9 - 30 * ease((u - 0.4) / 0.35) + 8 * ease((u - 0.75) / 0.25) + 12 * wide * ease((u - 0.4) / 0.3));
 function mantle(p: Puppet, q: Pose, C: M3, o: V3, A: Arm[], S: Body): V3[] {
@@ -1097,6 +1188,7 @@ function mantle(p: Puppet, q: Pose, C: M3, o: V3, A: Arm[], S: Body): V3[] {
         if (s.z < 0) return souls(s, u, w, q);
         const f = Math.sin(w * 2.9 + 0.3 * u) + 0.35 * Math.sin(u * 1.2 + w);
         s.l += f > 0.72 ? 0.18 : f < -0.62 ? -0.2 : -0.02;
+        if (q.stowed === SALZ) return sail(s, u, w - m / 2, n);
         // gestickt: eine Borte, und auf dem Rücken sein Wappen, das Gehörn
         const x = w - m / 2;
         if (u > n - 1.7 && u < n - 1.25) return void ((s.ramp = GOLD), (s.l -= 0.12));
@@ -1208,6 +1300,41 @@ function wings(p: Puppet, q: Pose, C: M3, o: V3): void {
 
 // ---------------------------------------------------------------- Was nur einer hat
 
+/** Den Salzfürsten hat man gejagt wie einen Wal: Harpunen stecken in ihm, ihre Leinen schleifen nach. Wo sie eindrangen, blüht das Salz in Würfeln */
+function salted(p: Puppet, q: Pose, C: M3, o: V3, A: Arm[]): void {
+  const L = LOOKS[SALZ],
+    G = L.glow,
+    lit = !q.off;
+  const w = (x: number, y: number, z: number): V3 => at(C, o, v(x, y, z));
+  // Kristalle: auf den Schultern und den Rücken hinab
+  for (let i = 0; i < 17; i++) {
+    const s = i & 1 ? 1 : -1,
+      back = i > 9;
+    const c = back ? w(s * (1.6 + 4.6 * noise(i, 1)), 17.6 - (i - 10) * 1.9, -8.6 + 0.3 * i * 0.4) : add(A[s > 0 ? 0 : 1].sh, turn(C, v(s * (noise(i, 1) * 5.4 - 1.6), 4.7 - 1.6 * noise(i, 2), noise(i, 3) * 8 - 3.4)));
+    const r = 1.2 + 1.5 * noise(i, 4);
+    p.box(times(C, rot(90 * noise(i, 5), 50 * noise(i, 6) - 25, 60 * noise(i, 7) - 30)), c, [0, 0, 0], v(r, r * (1 + 0.5 * noise(i, 8)), r), L.pelt, {
+      group: 156 + (i % 3),
+      tex: (t) => (lit && q.fire >= 1 && noise(i, 9) > 0.45 && t.ny < 0.4 && t.nz > 0 ? G[q.fire >= 2 ? 1 : 2] : void (t.l += t.ny > 0.5 ? 0.16 : t.nx > 0.5 ? -0.16 : 0)),
+    });
+  }
+  // drei Harpunen: zwei ragen ihm über die Schultern, eine steckt in der Flanke
+  const spears: [V3, V3, number][] = [[[-8.8, 17.4, -7], [-21, 33, -15], 0], [[4.6, 14, -9], [17.4, 34, -21], 1], [[-3, 6, -11], [-9.4, 13, -26], 2]];
+  for (const [a, b, i] of spears) {
+    const from = w(...a),
+      to = w(...b);
+    p.limb(from, mix(from, to, 0.3), 0.7 * K, 0.7 * K, C[2], IRON, { group: 160, tex: (t) => void (t.l += t.t < 0.2 ? -0.1 : 0.16) });
+    p.limb(mix(from, to, 0.26), to, 1.35 * K, 1.1 * K, C[2], TIMBER, { group: 161, tex: (t) => void (t.l += Math.floor(t.t * 7) === 1 || Math.floor(t.t * 7) === 2 ? 0.24 : Math.sin(t.t * 31 + i) > 0.6 ? -0.12 : 0) });
+    p.ball(C, from, [0, 0, 0], v(1.7, 1.7, 1.4), GORE, { group: 162, tex: (t) => void (t.l += 0.08) });
+    // die Leine: sie hängt vom Schaft und schwingt nach
+    let c = mix(from, to, 0.42);
+    for (let k = 0; k < 6; k++) {
+      const e = low(add(c, add(v(0.8 * Math.sin(q.wave * TAU + k * 0.8 + i * 2), -2.9, 0.5 * Math.cos(q.wave * TAU + k + i)), mul(q.wind, 0.7 * k * 0.4 * K))), 0.8);
+      p.limb(c, e, 0.62 * K, 0.62 * K, C[2], ROPE, { group: 163, tex: (t) => void (t.l += Math.floor(t.t * 4) & 1 ? 0.14 : -0.06) });
+      c = e;
+    }
+  }
+}
+
 function finery(p: Puppet, q: Pose, C: M3, o: V3, N: M3, no: V3, A: Arm[]): void {
   const kind = q.stowed,
     L = LOOKS[kind],
@@ -1288,6 +1415,8 @@ function finery(p: Puppet, q: Pose, C: M3, o: V3, N: M3, no: V3, A: Arm[]): void
       p.limb(a, b, 0.6 * K, 0.5 * K, C[2], TOOTH, { group: 153 });
       p.ball(C, b, v(0, 0.3, 0), v(1.7 + noise(i, 5), 1.1, 1.7 + noise(i, 5)), L.coat, { group: 154 + (i & 1), clip: (_x, y) => y > -0.4 * K, tex: (t) => (lit && noise(Math.floor(t.x * 0.7), Math.floor(t.z * 0.7) + i) > 0.74 ? G[q.fire >= 1 ? 1 : 2] : void (t.l += 0.12)) });
     }
+  } else if (kind === SALZ) {
+    salted(p, q, C, o, A);
   } else if (kind === ASCHE && lit) {
     // Glut rieselt von ihm ab
     for (let i = 0; i < 12; i++) {
@@ -1952,11 +2081,11 @@ function riven(i: number): Pose {
   });
 }
 
-/** Jede Bewegung mit jedem der neun Fürsten */
-const ninefold = (poses: Pose[]): Pose[] => KINDS.flatMap((_, j) => poses.map((q) => ({ ...q, stowed: j })));
+/** Jede Bewegung mit jedem der zehn Fürsten */
+const tenfold = (poses: Pose[]): Pose[] => KINDS.flatMap((_, j) => poses.map((q) => ({ ...q, stowed: j })));
 
 function moves(): Partial<Record<MoveName, Move>> {
-  const all = (poses: Pose[], dirs: 8 | 5 | 3 = 8): Move => ({ dirs, poses: ninefold(poses) });
+  const all = (poses: Pose[], dirs: 8 | 5 | 3 = 8): Move => ({ dirs, poses: tenfold(poses) });
   const still = st();
   return {
     wache: all(upTo(6).map(waits)),

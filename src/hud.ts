@@ -179,6 +179,7 @@ const CINDER_DUE: RGB = [1, 0.62, 0.22];
 const LOCK_DUE: RGB = [1, 0.42, 0.2];
 /** Warnung vor der Nebelflut der Nebelklamm: fahles Nebelgrün */
 const MIST_DUE: RGB = [0.62, 0.95, 0.86];
+const SALT_DUE: RGB = [0.9, 1, 0.62];
 /** Schein der Taschenlampe */
 const LAMP: RGB = [1, 0.93, 0.7];
 /** Glut auf der Haut, kurz vor dem Entflammen */
@@ -1022,7 +1023,7 @@ function warning(g: Game, clock: number): { text: string; col: RGB; on: boolean 
   const say = (text: string, col: RGB, rate: number): { text: string; col: RGB; on: boolean } => ({ text, col, on: (Math.floor(clock * rate) & 1) === 1 });
   // (ist die Arena bezwungen, tut nichts mehr weh)
   if (g.rules.won) return null;
-  const { flood, storm, hell, lab, mist, seals } = g;
+  const { flood, storm, hell, lab, mist, seals, fanal } = g;
   if (flood.dueIn > 0) return say('DIE FLUT STEIGT IN ' + Math.ceil(flood.dueIn) + ' - NACH OBEN', TIDE_DUE, 6);
   if (flood.up && g.y < FLOOD_TOP) return say('RAUS AUS DEM WASSER', BLOOD, 8);
   if (storm.dueIn > 0) return say('GEWITTERFRONT IN ' + Math.ceil(storm.dueIn) + ' - UNTER EIN DACH', VOLT_DUE, 6);
@@ -1033,6 +1034,8 @@ function warning(g: Game, clock: number): { text: string; col: RGB; on: boolean 
   // (die läuft lange: sie steht still, damit man sie lesen kann)
   if (lab.lockLeft > 0) return { text: 'ABGERIEGELT: ' + Math.ceil(lab.lockLeft) + ' - SPRING DURCH DIE STRAHLEN', col: BLOOD, on: true };
   if (mist.dueIn > 0) return say('NEBELFLUT IN ' + Math.ceil(mist.dueIn) + ' - AN DER GLUT BLEIBT ES KLAR', MIST_DUE, 6);
+  if (fanal.dueIn > 0) return say('DAS TOTENLICHT SUCHT DICH IN ' + Math.ceil(fanal.dueIn) + ' - IN DECKUNG', SALT_DUE, 6);
+  if (fanal.left > 0 && fanal.shelter) return say(fanal.glare > 0.4 ? 'ES HAT DICH! HINTER EINE MAUER' : 'DAS TOTENLICHT SUCHT - IN DECKUNG', SALT_DUE, 8);
   if (g.arena.sealed && seals.now > 0 && seals.breakIn > 0) return say('DAS EIS BRICHT: ' + seals.name, RIME, 6);
   if (g.gates.shiftIn > 0 && g.arena.gates.some((gt) => g.gates.due(gt))) return say('GITTERWECHSEL IN ' + Math.ceil(g.gates.shiftIn), GATE_DUE, 5);
   return null;
@@ -1421,9 +1424,9 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
         hud.fill(Math.round(rcx + px - big / 2), Math.round(rcy + py - big / 2), big, big, p.kind === 'core' ? CORES[p.core].col : p.kind === 'boon' ? SOUL : p.kind === 'arm' ? WEAPONS[p.arm ?? 'shotgun'].col : CANDLE, 1);
       } else if (l < 19 && Math.floor(ui.clock * 5) & 1) hud.fill(Math.round(rcx + px), Math.round(rcy + py), 1, 1, WHITE, 1);
     }
-    // die Hölle: droht oder tobt der Funkensturm, blinkt das nächste Dach als kleiner Giebel –
+    // die Hölle: droht oder tobt der Funkensturm, blinkt das nächste Dach als kleiner Giebel (auf der Walstatt die nächste Deckung vor dem Totenlicht) –
     // außer Reichweite bleibt er als Richtungsmarke am Radarrand hängen
-    const roof = g.hell.shelter;
+    const roof = g.hell.shelter ?? g.fanal.shelter;
     if (roof) {
       const dx = roof.x - g.x,
         dz = roof.z - g.z;

@@ -21,6 +21,7 @@ export default [
   wellen('gruft'),
   wellen('stufenstadt'),
   wellen('klamm'),
+  wellen('walstatt'),
   wellen('frostwarte'),
   {
     name: 'pforten: zu nahe, davongelaufen',
