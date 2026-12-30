@@ -22,8 +22,8 @@ export const MOOS = ramp('#12201c', '#1a3228', '#254c33', '#35683a', '#548a45');
 const VIOLETT = ['#3a1a6c', '#5a2c9c', '#9a4be8', '#e0a8ff'].map((c) => emi(c));
 const KERZE = ['#5c2a10', '#8a3f14', '#d07a26', '#ffc25a', '#ffeaa8'].map((c) => emi(c));
 export const NACHT = hex('#0a0812');
-export const EIS = [emi('#0f5a74'), emi('#1f9ec0'), CYAN, emi('#d8fbff')];
-export const PINK = [emi('#6c0f66'), emi('#b71fb0'), MAGENTA, emi('#ffd0fb')];
+export const EIS = [emi('#0f5a74'), emi('#1f9ec0'), CYAN, emi('#9cf6ff')];
+export const PINK = [emi('#6c0f66'), emi('#b71fb0'), MAGENTA, emi('#ff8cf6')];
 export const LILA = [emi('#4a2290'), emi('#7d43d0'), VIOLET, emi('#e6c8ff')];
 
 /** Lage im Spitzbogen: Punkte bis zu seinem Rand (> 0 = darin). Mitte cx, halbe Breite, Kämpferhöhe ys */

@@ -1,6 +1,6 @@
 // Woraus welche Kachel ist: danach richtet sich, wie verfeinern.ts sie behandelt. Was hier nicht steht, ist grober Stein – Mauern, Pflaster, Stufen.
 import { T } from '../ids';
-import { ERDE, FELS, GITTER, GLATT, HOLZ, HOLZ_HOCH, MOSAIK, STEIN, ZIER, ZIER_ALT, type Stoff } from './verfeinern';
+import { ERDE, FELS, GLATT, HOLZ, HOLZ_HOCH, STEIN, ZIER, ZIER_ALT, type Stoff } from './verfeinern';
 
 const STOFFE = new Map<number, Stoff>();
 const aus = (s: Stoff, ...ids: number[]): void => ids.forEach((i) => STOFFE.set(i, s));
@@ -8,17 +8,9 @@ const aus = (s: Stoff, ...ids: number[]): void => ids.forEach((i) => STOFFE.set(
 const ab = (id: number, n: number): number[] => Array.from({ length: n }, (_, k) => id + k);
 
 // ---- überall
-aus(ZIER, T.PILLAR, T.PILLAR_TOP, T.TRIM, T.ALTAR, T.SARC, T.SARCTOP, T.EMBER_TRIM, T.TOWN_PILLAR, T.TOWN_PILLAR_TOP, T.TOWN_TRIM);
-aus(ZIER_ALT, T.VAULT, T.OSS_VAULT, T.OSS_JAMB, T.OSS_SILL_H, T.OSS_SILL_V);
-aus(GITTER, T.GRATE);
-aus(HOLZ, T.CEIL);
+aus(ZIER, T.TOWN_PILLAR, T.TOWN_PILLAR_TOP, T.TOWN_TRIM);
+aus(ZIER_ALT, T.OSS_VAULT, T.OSS_JAMB, T.OSS_SILL_H, T.OSS_SILL_V);
 aus(HOLZ_HOCH, T.BRIDGE);
-// ---- Klosterhof
-aus(ERDE, ...ab(T.KH_BED0, 16), T.KH_TURF, T.KH_TURF2, T.KH_TURF3);
-aus(MOSAIK, ...ab(T.KH_POOL0, 16));
-aus(ZIER, T.KH_RISER, T.KH_RETAIN, T.KH_BALU, T.KH_SOCKEL, T.KH_BLIND, T.KH_LIT, T.KH_STOREY, T.KH_STOREY_LIT, T.KH_FRIES, T.KH_NAVE, T.KH_NAVE3, T.KH_LISENE, T.KH_COL, T.KH_SHAFT, T.KH_CAPITAL, T.KH_SHRINE, T.KH_GRAVE);
-aus(GLATT, T.KH_MARBLE, T.KH_MARBLE2, T.KH_RUG, T.KH_RUG_L, T.KH_RUG_R, T.KH_VAULT, T.KH_SHRINETOP);
-aus(HOLZ, T.KH_PEW, T.KH_PEWTOP);
 // ---- Beinhaus
 aus(ZIER, T.OSS_BOX, T.OSS_BOXTOP, T.BH_RISER);
 aus(GLATT, T.BH_CHOIR, T.BH_RUNE, T.BH_RUN_L, T.BH_RUN_R, T.BH_POT, T.BH_WATER);

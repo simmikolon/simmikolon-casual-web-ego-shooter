@@ -7,7 +7,7 @@ const OUT = hex('#06080b');
 const ROCK = ramp('#0a0f12', '#151d21', '#222e33', '#33444a', '#4a5f64', '#688286', '#8fa9aa');
 const NASS: Col = hex('#bfe8ea');
 /** Amethyst, der von innen leuchtet; die oberste Stufe nur für Kanten und Funkeln */
-const VIOLETT = ['#22104e', '#3c1d80', '#5e30b4', '#8a4ae4', '#b888ff', '#ecdcff'].map((c) => emi(c));
+const VIOLETT = ['#150a32', '#28135a', '#432182', '#6434ae', '#8e5ad8', '#cdaaff'].map((c) => emi(c));
 
 /** Eine Druse: drei große Spitzen, zwischen ihnen Splitter, der Fuß aus Fels. Im zweiten Bild schlägt das Licht im Innern höher */
 function kristall(f: number): Pix {
