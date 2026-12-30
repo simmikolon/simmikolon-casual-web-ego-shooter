@@ -48,6 +48,10 @@ const ruhig = tu('const D = g.director; D.off = true; g.enemies.length = 0; g.pi
 /** ein Leben, dann der Tod (mit Punkten und Zeit) */
 const stirb = (punkte, zeit) => tu(`g.score = ${punkte}; g.time = ${zeit}; g.lives = 0; g.die();`);
 const segen = tu("g.choice = ['vamp', 'thorn', 'phoenix'];");
+/** ein gestelltes Gamepad, wie der Browser es meldet: druck(0, 12) hält A und Steuerkreuz hoch, druck() lässt alles los */
+const GAMEPAD = tu("window.pad = { connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), vibrationActuator: { playEffect: (t, p) => (window.__spy.mark('rumms', t, p), Promise.resolve()) } }; navigator.getGamepads = () => [window.pad]; window.druck = (...b) => window.pad.buttons.forEach((x, i) => (x.pressed = b.includes(i)));");
+/** ... drücken und wieder loslassen */
+const knoepfe = (...b) => b.flatMap((x) => [tu(`druck(${x});`), ['frames', 1, 1], tu('druck();'), ['frames', 1, 1]]);
 /** der Altar bietet Pakte an: Eile und Übermacht */
 const pakt = tu("g.pact.offer = [{ id: 'haste', wage: 'life' }, { id: 'host', wage: 'boon' }];");
 
@@ -246,6 +250,19 @@ export default [
     ...(art === 'klick' ? [t('KeyP')] : [['knopf', '#pad .small.play']]), ['frames', 1, 1], modus('paused'), auf(PAUSE.titel), modus('brut'), STEHT,
     auf(BRUT.heim), modus('title'), ['frames', 5, 5],
   ]),
+  {
+    // Steuerkreuz blättert und bewegt die Marke, RT feuert, solange er gedrückt ist, A führt aus, B geht zurück
+    name: 'brut: Controller',
+    url: '?',
+    watch: BRUT_WERTE,
+    steps: [
+      GAMEPAD, START, ...knoepfe(13, 0), modus('brut'), STEHT, liest('GHUL'), ist('g.enemies[0].hp === g.enemies[0].maxHp'),
+      ...knoepfe(15), STEHT, liest('2/27'), ...knoepfe(14, 14), STEHT, liest('27/27'), ...knoepfe(15), STEHT, liest('1/27'),
+      tu('druck(7);'), ['frames', 60, 20], tu('druck();'), ist('g.gang.bodies.length === 2'), ...BILD, ['frames', 100, 50],
+      ...knoepfe(13), ...BILD, ...knoepfe(0), modus('playing'), ['frames', 90, 30], liest('ERLEGT 0'), tu('druck(7);'), ['frames', 30, 10], tu('druck();'),
+      ...knoepfe(9), modus('paused'), ...BILD, ...knoepfe(13, 13, 0), modus('brut'), STEHT, ...knoepfe(1), modus('title'),
+    ],
+  },
   {
     // einmal durch alle siebenundzwanzig: jeder steht auf, geht, holt aus – und fällt (nur vom Langfinger bleibt nichts liegen)
     name: 'brut: alle der Reihe nach',
@@ -797,7 +814,7 @@ export default [
     watch,
     store: { padLook: 1.5, padDead: 0.1 },
     steps: [
-      tu("window.pad = { connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), vibrationActuator: { playEffect: (t, p) => (window.__spy.mark('rumms', t, p), Promise.resolve()) } }; navigator.getGamepads = () => [window.pad]; window.druck = (...b) => window.pad.buttons.forEach((x, i) => (x.pressed = b.includes(i)));"),
+      GAMEPAD,
       START,
       // Steuerkreuz durch die Startseite, A zu den Arenen, B zurück und wieder hin; dort Stufe und Arena, Y öffnet die
       // Einstellungen, B schließt sie
