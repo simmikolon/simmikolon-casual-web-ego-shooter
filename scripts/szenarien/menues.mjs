@@ -268,7 +268,7 @@ export default [
     name: 'brut: alle der Reihe nach',
     url: '?brut',
     watch: BRUT_WERTE,
-    steps: [START, modus('brut'), ...Array.from({ length: 27 }, (_, i) => [['frames', 20, 20], liest(`${i + 1}/27`), ist('g.enemies.length === 1 && g.enemies[0].posed'), ['halte', 'Space'], ['frames', 130, 65], ['lasse', 'Space'], ist(i === LANGFINGER ? 'h.mode() === \'brut\'' : 'g.gang.bodies.length > 0'), t('KeyD')]).flat(), liest('GHUL')],
+    steps: [START, modus('brut'), ...Array.from({ length: 27 }, (_, i) => [['frames', 20, 20], liest(`${i + 1}/27`), ist('g.enemies.length === 1 && g.enemies[0].posed'), ['halte', 'Space'], ['frames', 130, 65], ['lasse', 'Space'], ist(i === LANGFINGER ? 'h.mode() === \'brut\'' : 'g.gang.bodies.length > 0'), t('KeyD')]).flat(), STEHT, liest('GHUL')],
   },
   {
     // ohne Blut wird auch hier keines vergossen
