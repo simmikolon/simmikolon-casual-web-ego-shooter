@@ -423,7 +423,7 @@ export class Dash {
       const a = (i / 16) * 6.283;
       g.parts.spawn(g.x + Math.cos(a) * 0.6, g.y + 0.1, g.z + Math.sin(a) * 0.6, Math.cos(a) * rand(2, 4), rand(2, 5), Math.sin(a) * rand(2, 4), rand(0.4, 0.8), 0.07, DUST, 9, 0.2);
     }
-    g.addDecal(g.x, g.z, R * 0.55, [0.12, 0.1, 0.1]);
+    g.sootMark(g.x, g.z, R * 0.55, [0.12, 0.1, 0.1]);
     g.shake = Math.min(2.4, g.shake + 0.9 + n * 0.08);
     g.feel.blast(g.x, g.z, 0.8);
     g.screenFlash = Math.max(g.screenFlash, 0.12);

@@ -257,7 +257,8 @@ export class Toad {
       const fade = Math.min(1, p.t * 6) * k;
       const rad = p.r * (0.6 + 0.4 * k);
       const pulse = 0.85 + 0.15 * Math.sin(time * 7 + p.rot * 3);
-      r.decals.floorQuad(r.rects['splat' + (i % 3)], p.x, p.y + 0.014, p.z, rad * 2.4, p.rot, WHITE, BILE, fade * 0.7, 1);
+      const pic = r.prop('galle' + (i % 3), 1.6 * Math.hypot(p.x - this.g.x, p.z - this.g.z), p.r * 2.4)!;
+      r.decals.floorQuad(pic, p.x, p.y + 0.014, p.z, rad * 2.4, p.rot, WHITE, BILE, fade, 0.3);
       r.add.floorDisc(p.x, p.y + 0.02, p.z, rad, 0.04, 0.5, 0.36, 0.2 * fade * pulse);
       r.add.ring(p.x, p.y + 0.022, p.z, rad, BILE[0], BILE[1], BILE[2], 0.3 * fade * pulse);
     }

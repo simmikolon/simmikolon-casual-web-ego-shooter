@@ -7,9 +7,10 @@ import type { Pickup } from '../entities';
 import type { Game } from '../game';
 import type { Camera, LightSet, Renderer } from '../../gfx/renderer';
 import { clamp, lerp } from '../../core/util';
-import { SOUL, WHITE } from '../common';
+import { away, SOUL, WHITE } from '../common';
 import { CORES } from '../data/arms';
 import { FACKEL_BILDER } from '../../art/deko/fackel';
+import { FEUER_BILDER } from '../../art/deko/hoelle';
 
 const tmpL: [number, number, number] = [1, 1, 1];
 /** Fackeln: so weit reicht der Schaft unter den Punkt, an dem sie hängen; bis dahin zeichnen wir ihren Halter */
@@ -95,11 +96,12 @@ export class Lamps {
       } else if (l.sprite === 'hfire') {
         // Höllenfeuer in den Feuerschalen: es leuchtet aus sich heraus und ist von weitem zu sehen;
         // im Funkensturm lodert es höher
-        const rect = r.prop('hfire' + (Math.floor(time * 9 + l.phase) % 3), Math.hypot(l.sx - cam.x, l.sz - cam.z))!;
+        const d = Math.hypot(l.sx - cam.x, l.sz - cam.z);
+        const rect = r.prop('hfire' + (Math.floor(time * 11 + l.phase) % FEUER_BILDER), d)!;
         const k = 1 - 0.75 * dk;
         const up = 1 + 0.4 * g.hell.fury + 0.06 * Math.sin(time * 7 + l.phase);
-        r.world.billboard(rect, rx, rz, l.sx, l.sy, l.sz, 22 / 32, (30 / 32) * up, WHITE, k < 1 ? [k, k, k] : WHITE, 1, 0, 1);
-        if (Math.hypot(l.sx - cam.x, l.sz - cam.z) < 40) r.add.disc(rx, rz, l.sx, l.sy + 0.45, l.sz, 0.85, 1, 0.36, 0.07, 0.15 * k);
+        r.world.billboard(rect, rx, rz, l.sx, l.sy, l.sz, 22 / 32, (30 / 32) * up, WHITE, k < 1 ? [k, k, k] : WHITE, 1, 0, away(d));
+        if (d < 40) r.add.disc(rx, rz, l.sx, l.sy + 0.45, l.sz, 0.85, 1, 0.36, 0.07, (0.06 + 0.09 * away(d)) * k);
       } else if (l.sprite === 'hseele') {
         // Seelenlaternen: fahles Licht, das leise atmet
         const rect = r.prop('hseele' + (Math.floor(time * 5 + l.phase) % 3), Math.hypot(l.sx - cam.x, l.sz - cam.z))!;

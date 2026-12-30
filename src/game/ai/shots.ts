@@ -8,10 +8,11 @@ import type { Enemy, Shot } from '../entities';
 import type { Game } from '../game';
 import type { Camera, LightSet, Renderer, RGB } from '../../gfx/renderer';
 import { angDiff, clamp, rand } from '../../core/util';
-import { FLAME, FROST_SLOW, S_DOWN, S_DYING, S_FADE, S_SPAWN, WHITE } from '../common';
+import { away, FLAME, FROST_SLOW, S_DOWN, S_DYING, S_FADE, S_SPAWN, WHITE } from '../common';
 import { ASH, BLAZE, CURSE, ENEMIES, INFERNO, KEEN, SPIRIT, SULFUR } from '../data/enemies';
 import { slag } from '../../klang/rippenmaul';
 import { SHINE } from '../../art/fuerst';
+import { FLUG_BILDER } from '../../art/deko/geschosse';
 import { drawBall, drawCurse, drawWail } from '../draw/bande';
 import { gloat } from '../draw/marodeur';
 import { PITCH_SEAR } from '../mechanics/hell';
@@ -25,7 +26,7 @@ import { BALL_R, FIREBALL } from './pyro';
 const TRACER: RGB = [1, 0.8, 0.38];
 /** Farben der Geschosse je Art (Shot.kind) */
 const SHOT_COLS: RGB[] = [ENEMIES.spitter.gore, CURSE, ASH, INFERNO, KEEN, BLAZE, SULFUR, SPIRIT, TRACER];
-/** ... und ihre Namen: so heißen sie in der Auswertung, und so die Bilder von Speichel und Fluch */
+/** ... und ihre Namen: so heißen sie in der Auswertung, und so die Bilder von Speichel, Fluch und Schlacke (art/deko/geschosse.ts) */
 const SHOT_NAMES = ['spit', 'curse', 'glut', 'pech', 'wail', 'fire', 'slag', 'freikugel', 'salve'];
 /** Shot.kind der Flüche: der gewöhnliche, das Glutgeschoss des Aschefürsten, der Pechschädel des Höllenfürsten */
 export const CURSED = 1,
@@ -137,7 +138,7 @@ export class Shots {
           const back = wall || dp > 0.42 ? dt : 0.09;
           g.parts.burst(s.x - s.vx * back, s.y, s.z - s.vz * back, 9, col, 2.6, 0.5, 0.055, 1.8);
           g.flashes.push({ x: s.x - s.vx * back, y: s.y, z: s.z - s.vz * back, radius: 2.4, col, t: 0, life: 0.16, ball: 0 });
-          if (Math.random() < 0.4) g.addDecal(s.x, s.z, 0.4, [0.16, 0.1, 0.03]);
+          if (Math.random() < 0.4) g.sootMark(s.x, s.z, 0.4, [0.16, 0.1, 0.03]);
           g.sfx.play(slag(g.volAt(s.x, s.z)));
           continue;
         }
@@ -205,7 +206,7 @@ export class Shots {
         // (eben erst aus dem Lauf: die Spur ist noch kurz)
         const k = Math.max(0.06, 0.55 - 3.5 * side) / v;
         r.add.beam(x - s.vx * k, y - s.vy * k, z - s.vz * k, x, y, z, cam.x, cam.y, cam.z, 0.004, TRACER[0], TRACER[1], TRACER[2], 0.75, size * 0.22);
-        r.world.billboard(r.rects['kugel' + (Math.floor(time * 20) & 1)], rx, rz, x, y - size / 2, z, size, size, WHITE);
+        r.world.billboard(r.prop('kugel' + (Math.floor(time * 20) & 1), Math.hypot(cam.x - x, cam.z - z))!, rx, rz, x, y - size / 2, z, size, size, WHITE);
         continue;
       }
       if (s.kind === FREIKUGEL) {
@@ -226,7 +227,7 @@ export class Shots {
           py = qy;
           pz = qz;
         }
-        r.world.billboard(r.rects['kugel' + (Math.floor(time * 20) & 1)], rx, rz, s.x, s.y - size / 2, s.z, size, size, WHITE, SPIRIT);
+        r.world.billboard(r.prop('kugel' + (Math.floor(time * 20) & 1), Math.hypot(cam.x - s.x, cam.z - s.z))!, rx, rz, s.x, s.y - size / 2, s.z, size, size, WHITE, SPIRIT);
         r.add.disc(rx, rz, s.x, s.y, s.z, size * 1.6, SPIRIT[0], SPIRIT[1], SPIRIT[2], 0.34);
         continue;
       }
@@ -249,7 +250,9 @@ export class Shots {
         r.add.disc(rx, rz, s.x, s.y + (s.rise ?? 0), s.z, 0.5, c[0], c[1], c[2], 0.07 + 0.02 * Math.sin(time * 33 + s.life * 9));
         continue;
       }
-      r.world.billboard(r.rects[SHOT_NAMES[s.kind] + (Math.floor(time * 14) & 1)], rx, rz, s.x, s.y - 0.19, s.z, 0.375, 0.375, WHITE);
+      const d = Math.hypot(cam.x - s.x, cam.z - s.z),
+        pic = r.prop(SHOT_NAMES[s.kind] + (Math.floor(time * 14 + s.life * 3) % FLUG_BILDER), d);
+      if (pic) r.world.billboard(pic, rx, rz, s.x, s.y - 0.19, s.z, 0.375, 0.375, WHITE, WHITE, 1, 0, 0.6 * away(d));
     }
   }
 }

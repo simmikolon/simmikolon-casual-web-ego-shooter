@@ -1,7 +1,10 @@
 // Was Game und die Mechaniken der Arenen (mechanics/) gemeinsam brauchen: der Körper des
 // Spielers, die Zustände der Brut, Grundfarben und kleine Helfer dazu – kein Zufall.
 import type { RGB } from '../gfx/renderer';
-import { lerp } from '../core/util';
+import { clamp, lerp } from '../core/util';
+
+/** Was leuchtet, leuchtet von weitem im Ganzen, so findet man es; steht man davor, tritt der Schein zurück, und man sieht, was es ist. 0..1 */
+export const away = (d: number): number => clamp((d - 1.5) / 4.5, 0, 1);
 
 export const PLAYER_R = 0.28;
 /** Augenhöhe des Spielers über seinen Füßen */

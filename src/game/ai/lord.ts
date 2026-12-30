@@ -384,7 +384,7 @@ export class Lord {
           d = Math.sqrt(Math.random()) * o.r * 0.8;
         g.parts.spawn(o.x + Math.cos(a) * d, oy + 0.1, o.z + Math.sin(a) * d, Math.cos(a) * rand(0, 1.2), rand(3, 8), Math.sin(a) * rand(0, 1.2), rand(0.35, 0.75), 0.08, FLAME[i % 3], 6, 1);
       }
-      g.addDecal(o.x, o.z, 1.7, [0.22, 0.09, 0.04]);
+      g.sootMark(o.x, o.z, 1.7, [0.22, 0.09, 0.04]);
       g.shake = Math.min(2.5, g.shake + 0.9 / (1 + dp * 0.4));
       g.sfx.erupt();
     }
@@ -435,7 +435,8 @@ export class Lord {
     g.parts.burst(e.x, cy, e.z, 120, this.col, 8, 1.2, 0.09, 3.5);
     g.parts.burst(e.x, cy, e.z, 40, WHITE, 5, 0.6, 0.06, 3);
     g.rings.push({ x: e.x, z: e.z, radius: 9 * near, col: this.col, t: 0, life: 0.7 * near, glow: 1.4 * near });
-    g.addDecal(e.x, e.z, 2.6, this.ash || this.hell ? [0.2, 0.07, 0.03] : [0.12, 0.02, 0.05]);
+    if (this.ash || this.hell) g.sootMark(e.x, e.z, 2.6, [0.2, 0.07, 0.03]);
+    else g.addDecal(e.x, e.z, 2.6, [0.12, 0.02, 0.05]);
     g.gore.lord(e, e.x, cy, e.z, true);
     g.shake = 2.5;
     g.feel.blast(e.x, e.z, 1.6);

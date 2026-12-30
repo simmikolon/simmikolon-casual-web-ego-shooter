@@ -390,7 +390,7 @@ export class Hell {
     g.feel.blast(m.x, m.z, 1.3);
     if (dp < 7) g.screenFlash = Math.max(g.screenFlash, 0.16 * (1 - dp / 7));
     g.sfx.meteor(clamp(1 - dp / 30, 0.08, 1));
-    if (!lava) g.addDecal(m.x, m.z, 2.1, [0.07, 0.035, 0.03]);
+    if (!lava) g.sootMark(m.x, m.z, 2.1, [0.07, 0.035, 0.03]);
 
     // getroffen wird nur, wer unter freiem Himmel steht: ein Dach schützt, auch an seiner Kante
     if (!g.dead && dp < m.r + PLAYER_R * 0.5 && Math.abs(g.y - m.y) < 1.3 && A.openSky(g.x, g.z)) {

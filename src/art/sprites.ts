@@ -1,9 +1,7 @@
 // Alle Sprites des Spiels: Monster, Pickups, Effekte, HUD-Symbole.
 // Jede Figur wird aus schattierten Grundformen plus handgesetzten Pixeln gebaut.
-import { Pix, ramp, emi, hex, type Col } from '../gfx/pix';
-import { clamp, mulberry32 } from '../core/util';
+import { Pix, ramp, emi, hex } from '../gfx/pix';
 import { hellSprites } from './hell';
-import { grauenSprites } from './grauen';
 
 const OUT = hex('#0a0612');
 const DARKMOUTH = hex('#1a0514');
@@ -178,31 +176,6 @@ const BANNER: string[][] = [
 
 // ---------------------------------------------------------------- Objekte
 
-/** Eine Kugel im Flug: ein Funke mit hellem Kern. */
-function bullet(frame: number): Pix {
-  const p = new Pix(8, 8);
-  p.disc(4, 4, frame ? 3.2 : 2.7, frame ? 3.2 : 2.7, emi('#ff7a18'));
-  p.disc(4, 4, 2, 2, emi('#ffc24a'));
-  p.disc(4, 4, 1.1, 1.1, emi('#fff4c0'));
-  return p;
-}
-
-function orb(frame: number, a: Col, b: Col): Pix {
-  const p = new Pix(12, 12);
-  const r = frame ? 4.6 : 3.9;
-  p.disc(6, 6, r + 1, r + 1, a);
-  p.disc(6, 6, r - 0.6, r - 0.6, b);
-  p.disc(6, 6, r - 2.4, r - 2.4, E.white);
-  if (frame) {
-    p.set(1, 1, a);
-    p.set(10, 9, a);
-  } else {
-    p.set(10, 2, a);
-    p.set(1, 9, a);
-  }
-  return p;
-}
-
 /** Farben der Munitionskerne: [Rand, Symbol, dunkles Inneres] */
 const CORE_COLORS: Record<string, [string, string, string]> = {
   split: ['#ff3df0', '#ffb8fb', '#2a0630'],
@@ -262,108 +235,6 @@ function core(kind: string, frame: number): Pix {
   // Funkeln
   const sp: [number, number][] = frame ? [[1, 2], [15, 13], [13, 1]] : [[15, 3], [1, 13], [3, 15]];
   for (const [x, y] of sp) p.set(x, y, emi(sym));
-  return p;
-}
-
-/** Sägeblatt im Flug (Säge-Kern): Stahl mit glühenden Zähnen; frame dreht es um einen halben Zahn weiter. */
-function sawBlade(frame: number): Pix {
-  const S = 15;
-  const p = new Pix(S, S);
-  const steel = ramp('#2b303d', '#474f61', '#6d788d', '#a3aec2');
-  const rot = frame * (Math.PI / 8);
-  for (let y = 0; y < S; y++) {
-    for (let x = 0; x < S; x++) {
-      const dx = x + 0.5 - S / 2,
-        dy = y + 0.5 - S / 2;
-      if (!onSaw(dx, dy, 4.4, 8, rot, 2.4)) continue;
-      const d = Math.hypot(dx, dy);
-      let c: Col;
-      if (d < 1.3) c = hex('#1c0a0e');
-      else if (d > 4.1) c = emi(d > 5.6 ? '#ff9aa0' : '#ff2a36');
-      // Schliff: zwei helle Sektoren, die mit dem Blatt umlaufen
-      else c = steel[clamp(Math.floor(1.6 + 1.5 * Math.sin(Math.atan2(dy, dx) * 2 + rot * 2 + 0.6) - (d > 3 ? 0 : 0.8)), 0, 3)];
-      p.set(x, y, c);
-    }
-  }
-  p.outline(OUT);
-  return p;
-}
-
-/** Plasmabolzen: ein gleißender Tropfen. */
-function plasmaBolt(frame: number): Pix {
-  const [rim, mid, heart] = ['#a01c8c', '#ff5be6', '#ffeafc'];
-  const p = new Pix(11, 11);
-  p.disc(5.5, 5.5, frame ? 4.6 : 4.1, frame ? 4.1 : 4.6, emi(rim));
-  p.disc(5.5, 5.5, 3.2, 3.2, emi(mid));
-  p.disc(5.5, 5.5, 1.9, 1.9, emi(heart));
-  if (frame) {
-    p.set(1, 1, emi(mid));
-    p.set(9, 9, emi(mid));
-  } else {
-    p.set(9, 1, emi(mid));
-    p.set(1, 9, emi(mid));
-  }
-  return p;
-}
-
-/**
- * Fallgitter, eine Zelle breit und zwei hoch: Eisenstäbe mit Querbändern, unten Dornen.
- * Kachelt seitlich nahtlos; wird es hochgezogen, verschwindet der obere Teil im Sturz.
- */
-function gate(): Pix {
-  const p = new Pix(32, 64);
-  const m = ramp('#0a0b10', '#191c25', '#2c313e', '#474f60', '#6c788b', '#9ca9ba');
-  const rust = hex('#5a3524');
-  const rng = mulberry32(77);
-  for (let k = 0; k < 4; k++) {
-    const x = 3 + k * 8;
-    for (let y = 0; y < 60; y++) {
-      p.set(x, y, m[4]);
-      p.set(x + 1, y, m[3]);
-      p.set(x + 2, y, m[1]);
-      if (rng() < 0.07) p.set(x + 1, y, rust);
-      if (rng() < 0.05) p.set(x, y, m[5]);
-    }
-    // Dorn
-    p.set(x, 60, m[3]);
-    p.set(x + 1, 60, m[3]);
-    p.set(x + 2, 60, m[1]);
-    p.set(x + 1, 61, m[4]);
-    p.set(x + 2, 61, m[1]);
-    p.set(x + 1, 62, m[5]);
-    p.set(x + 1, 63, m[5]);
-  }
-  for (const y of [5, 21, 37, 53]) {
-    for (let x = 0; x < 32; x++) {
-      p.set(x, y, m[5]);
-      p.set(x, y + 1, m[3]);
-      p.set(x, y + 2, m[2]);
-      p.set(x, y + 3, m[0]);
-      if (rng() < 0.1) p.set(x, y + 1, rust);
-    }
-    // Nieten an den Kreuzungen
-    for (let k = 0; k < 4; k++) {
-      p.set(4 + k * 8, y + 1, m[5]);
-      p.set(4 + k * 8, y + 2, m[1]);
-    }
-  }
-  return p;
-}
-
-function splat(seed: number): Pix {
-  const rng = mulberry32(seed);
-  const p = new Pix(16, 16);
-  for (let i = 0; i < 5; i++) {
-    const a = rng() * 6.283,
-      d = rng() * 3.2;
-    const r = 1.4 + rng() * 2.4;
-    p.disc(8 + Math.cos(a) * d, 8 + Math.sin(a) * d, r, r, WHITE);
-  }
-  for (let i = 0; i < 7; i++) {
-    const a = rng() * 6.283,
-      d = 4.5 + rng() * 3;
-    p.set(8 + Math.cos(a) * d, 8 + Math.sin(a) * d, WHITE);
-  }
   return p;
 }
 
@@ -477,41 +348,17 @@ export function buildSprites(): Record<string, Pix> {
   const s: Record<string, Pix> = {};
   s.thief0 = thief(0);
   s.thief1 = thief(1);
-  // die Kette des Schinders
-  Object.assign(s, grauenSprites());
-
-  s.kugel0 = bullet(0);
-  s.kugel1 = bullet(1);
-  s.spit0 = orb(0, emi('#3fbf2a'), E.lime);
-  s.spit1 = orb(1, emi('#3fbf2a'), E.lime);
-  // Flüche des Fürsten
-  s.glut0 = orb(0, emi('#c8320f'), E.orange);
-  s.glut1 = orb(1, emi('#c8320f'), E.orange);
   for (const k of Object.keys(MARK_ICONS)) s['mark_' + k] = icon(MARK_ICONS[k]);
   s.banner0 = icon(BANNER[0]);
   s.banner1 = icon(BANNER[1]);
   s.bubble = bubble();
-  s.curse0 = orb(0, emi('#b01fc4'), E.magenta);
-  s.curse1 = orb(1, emi('#b01fc4'), E.magenta);
   // der Kern neben dem Namen der Waffe, unten in der Anzeige (hud/relic.ts); was in der Arena liegt, ist feiner: deko/beute.ts
   for (const k of Object.keys(CORE_COLORS)) {
     s[`core_${k}0`] = core(k, 0);
     s[`core_${k}1`] = core(k, 1);
   }
-  s.gate = gate();
   // Die Hölle: ihr Fürst, Höllenfeuer und Glutbrocken, Seelenlaternen, die Rippen des Titanen
   Object.assign(s, hellSprites());
-  // Die Nebelklamm: Steintüren, Leuchtpilze, Tropfsteine, Grabmale
-  s.splat0 = splat(5);
-  s.splat1 = splat(9);
-  s.splat2 = splat(14);
-
-  // was die Kerne verschießen: Plasmabolzen und Sägeblätter
-  for (let f = 0; f < 2; f++) {
-    s['bolt' + f] = plasmaBolt(f);
-    s['saw' + f] = sawBlade(f);
-  }
-
   const white = new Pix(4, 4);
   white.rect(0, 0, 4, 4, WHITE);
   s.white = white;

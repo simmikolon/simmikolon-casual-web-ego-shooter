@@ -29,13 +29,15 @@ export function flashLights(g: Game, L: LightSet): void {
   }
 }
 
-/** Blutflecken */
+/** Lachen und Brandstellen (art/deko/flecken.ts) */
 export function drawDecals(g: Game, r: Renderer): void {
   const L = r.lights;
   for (const d of g.decals) {
     L.sample(d.x, d.y + 0.1, d.z, tmpL);
     const fade = d.t > 26 ? 1 - (d.t - 26) / 4 : Math.min(1, d.t * 8);
-    r.decals.floorQuad(r.rects['splat' + d.spr], d.x, d.y + 0.012, d.z, d.size, d.rot, tmpL, d.col, fade, 0.3);
+    // (flach am Boden sieht man sie schräg: das kleine Bild kommt früher)
+    const pic = r.prop((d.soot ? 'brand' : 'splat') + d.spr, 1.6 * Math.hypot(d.x - g.x, d.z - g.z), d.size)!;
+    r.decals.floorQuad(pic, d.x, d.y + 0.012, d.z, d.size, d.rot, tmpL, d.col, fade, 0.3);
   }
 }
 

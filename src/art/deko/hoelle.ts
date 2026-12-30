@@ -2,7 +2,7 @@
 // Boden greifen, Schädel und Rippen des Titanen, dazu Schalenfeuer, Laternen und Banner. Was der Funkensturm wirft, steht in art/hell.ts.
 import { emi, hex, Pix, ramp, type Col } from '../../gfx/pix';
 import { mulberry32 } from '../../core/util';
-import { funken, lohe, SEELE } from './feuer';
+import { lodern, SEELE, stieben } from './feuer';
 import { Gebein, lumpen, sehne } from './gebein';
 import { add, bark, Bildwerk, cloud, crack, iron, mix, plate, rot, TAU, turn, zig, type Deko, type Skin, type V3 } from './werkzeug';
 
@@ -279,15 +279,29 @@ function rippe(): Pix {
 
 // ---------------------------------------------------------------- Feuer und Licht: Schale, Seelenlaterne (beide auch in der Klamm)
 
-/** Höllenfeuer in einer Schale: eine große Lohe, zwei Nebenzungen, Funken */
+/** Farben des Schalenfeuers: dieselben wie die der Lohe, nur satter, und am Rand leuchtet es nicht – sonst ist es aus der Nähe ein weißer Fleck */
+const SCHALE = ['#6a1004', '#b82c08', '#ee5c0e', '#ff9a22', '#ffd870'].map((c, i) => (i > 2 ? emi(c) : hex(c)));
+/** Bilder je Umlauf des Schalenfeuers */
+export const FEUER_BILDER = 8;
+/** Höllenfeuer in einer Schale: eine große Lohe, vier Nebenzungen, Funken; am Fuß liegen Brocken, durch die es glimmt */
 function schalenfeuer(f: number): Pix {
-  const p = new Pix(44, 60);
-  lohe(p, 59, [
-    { x: 22, w: 31, h: 50 + (f === 0 ? 3 : 0), seed: 2, sway: [0, 0.6, -0.6][f] },
-    { x: 11 + (f === 1 ? 2 : 0), w: 17, h: 27 + (f === 2 ? 7 : 0), seed: 5, sway: [0, -0.6, 0.6][f] },
-    { x: 33 - (f === 2 ? 2 : 0), w: 17, h: 25 + (f === 1 ? 8 : 0), seed: 9, sway: [0, 0.6, -0.6][f] },
-  ], f);
-  funken(p, 9, 3, f, 3, 41, 1, 34);
+  const p = new Pix(44, 60),
+    ph = f / FEUER_BILDER;
+  lodern(p, 58, [
+    { x: 21, w: 19, h: 57, seed: 2 },
+    { x: 13, w: 14, h: 39, seed: 5, sway: -0.2 },
+    { x: 30, w: 15, h: 46, seed: 9, sway: 0.2 },
+    { x: 6.5, w: 9, h: 19, seed: 11, sway: 0.4 },
+    { x: 37.5, w: 9, h: 22, seed: 14, sway: -0.4 },
+  ], ph, SCHALE);
+  stieben(p, 11, 343, ph, 5, 39, 0, 36, SCHALE);
+  // Kohlen: sie atmen
+  for (let y = 54; y < 60; y++) for (let x = 3; x < 41; x++) {
+    const u = (x + 0.5 - 22) / 19.5;
+    if (y < 60 - 5.6 * Math.sqrt(1 - u * u) - (cloud(x / 2.4, 3, 0, 344) - 0.5) * 3) continue;
+    const n = Math.abs(cloud(x / 4.6, y / 2.6, 0, 345) - 0.5) + 0.02 * Math.sin(ph * TAU + x * 0.7);
+    p.set(x, y, n < 0.05 ? SCHALE[3] : n < 0.1 ? SCHALE[2] : n < 0.16 ? SCHALE[0] : hex(n > 0.3 ? '#2a1210' : '#140808'));
+  }
   return p;
 }
 
@@ -466,8 +480,8 @@ function amboss(): Pix {
 }
 
 export const hoelleDeko: Deko = {
+  ...Object.fromEntries(Array.from({ length: FEUER_BILDER }, (_, f) => ['hfire' + f, () => schalenfeuer(f)])),
   ...Object.fromEntries([0, 1, 2].flatMap((f) => [
-    ['hfire' + f, () => schalenfeuer(f)],
     ['hseele' + f, () => seele(f)],
     ['hfahne' + f, () => fahne(f)],
   ])),

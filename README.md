@@ -1673,10 +1673,9 @@ src/
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu Rahmen und Glas des Helm-Visiers;
                    kloster.ts: die Farben des Klosterhofs (gezeichnet wird er in deko/ und tiles/)
                    portal.ts: die Maße des goldenen Tors (gezeichnet wird es in deko/tor.ts)
-                   beinhaus.ts, rose.ts: aus dem Beinhaus der Schädel des Riesen und die Rose mit ihren Blättern
+                   rose.ts: aus dem Beinhaus die Rose mit ihren Blättern
                    schaedel.ts: der Schädel – ein Körper, aus jeder Richtung und in jeder Größe gezeichnet
                    relief.ts: der Bildhauer dazu – Figuren aus Kugeln, Walzen und Quadern, beleuchtet wie Stein
-                   gore.ts: was beim Treffer fliegt (Schwall in zwei Größen, Brocken, Knochen);
                    lettering.ts: die Lettern der Bühne, dazu kleine für die Zeilen der Startseite
                    logo.ts: das Logo (Lettern, Schädel, Hörner; das Blut fließt in hud/logoblut.ts) und das Zeichen; als Bilddateien schreibt es `npm run logo` nach docs/logo/
                    menue.ts: die Bilder der Menüs (Platten, Nieten, Zeiger, Grabsteine); pforte.ts: Ziffern und Ketten des Tors;
@@ -1691,7 +1690,7 @@ src/
                    marodeur.ts (zwei Röcke; Muskete, Gabel, Ladestock, Flasche), flaschenteufel.ts (drei Kopfbedeckungen),
                    gerippe.ts (offener Brustkorb aus einzelnen Rippen, Schädel mit Gebiss, Maschinengewehr mit Gurt; zerfällt in Stücke),
                    fuerst.ts (die fünf Fürsten: ein Leib, fünf Gestalten, jede Bewegung fünfmal; samt Flüchen), tuch.ts (Tücher, die der Leib ausbeult: Klageweib, Alb und Schemen),
-                   rippenmaul.ts (samt Schlacke);
+                   rippenmaul.ts;
                    vorlage.ts: die Vorlage für neue Figuren (nicht im Spiel)
     deko/          die Kulisse in der Feinheit der Gegner: was einen Körper hat, wächst oder verwest – für alle Karten
                    (kloster.ts, krypta.ts, beinhaus.ts, hoelle.ts, klamm.ts); index.ts sucht der
@@ -1699,9 +1698,12 @@ src/
                    krypta-feuer.ts und krypta-zier.ts (was in der Glutkrypta brennt; Banner, Maßwerk, Zackenkranz, dazu der Kristall über jedem Altar),
                    kloster-glas.ts und kloster-bau.ts (Fenster und Maßwerk des Klosterhofs; Turmhelme, Glocken, Tor, Brunnen, Banner, dazu die Laternen),
                    beinhaus-front.ts (Giebel, Gurte, Rose), klamm-stein.ts (Kristalle und Tropfsteine), masswerk.ts (das Profil um jede Öffnung in durchbrochenem Stein),
-                   hoelle-orte.ts (was in der Hölle Ort für Ort steht), fackel.ts (Wandfackeln: Platte, Arm, Korb, Feuer), feuer.ts (Feuer- und Seelenflammen),
+                   hoelle-orte.ts (was in der Hölle Ort für Ort steht), fackel.ts (Wandfackeln: Platte, Arm, Korb, Feuer), feuer.ts (Feuer- und Seelenflammen,
+                   dazu lodern(): Feuer, dessen Umlauf sich schließt), riese.ts (der Schädel des Riesen im Beinhaus, der sich umdreht), gitter.ts (das Fallgitter),
                    kerzen.ts (Opferkerzen, Leuchter, Totenlichter, das Lebenslicht), licht.ts (Wachs und Flamme),
-                   beute.ts (Herz, Rausch, Schutzsiegel, Eisstern, Segen, Kerne, Ampullen), tor.ts (das Tor am Altar: Bogen, Zeichen, Sockel, Stufe), werkzeug.ts (der Bildhauer: Puppe mit Rissen, Moos und Ruß)
+                   beute.ts (Herz, Rausch, Schutzsiegel, Eisstern, Segen, Kerne, Ampullen), tor.ts (das Tor am Altar: Bogen, Zeichen, Sockel, Stufe),
+                   geschosse.ts (Speichel, Fluch, Schlacke, Kugeln, Plasma, Sägeblatt, Kettenglieder), flecken.ts (Lachen, Brandstellen, Unkengalle: grau, das Spiel färbt sie),
+                   gore.ts (was beim Treffer fliegt: Schwall in zwei Größen, Brocken, Knochen), werkzeug.ts (der Bildhauer: Puppe mit Rissen, Moos und Ruß)
     waffen/        was der Spieler in Händen hält: bank.ts (Zeichner), fleisch.ts und faust.ts (Hände), feuer.ts (Mündungsfeuer);
                    relikt.ts (das Relikt, in Lagen), relikt-teile.ts, relikt-koepfe.ts, relikt-erweckt.ts (Stufe IV), relikt-vorrat.ts;
                    schubarm.ts (der Arm, mit dem man rammt)
@@ -1806,7 +1808,8 @@ den Atlas, darum legt `Renderer.setScenery()` beim Laden nur die Bilder der
 geladenen Karte hinein, jedes zweimal: voll für die Nähe und halb so groß
 (`name~`) für die Ferne, damit es dort nicht flimmert; `prop()` wählt. Ein neues
 Bild trägt man in seiner Datei unter dem Namen ein, den die `props` der Karte
-nennen; gezeichnet wird es erst, wenn eine Karte es braucht. Passt es nicht mehr
+nennen; gezeichnet wird es erst, wenn eine Karte es braucht. Was in jeder Karte
+vorkommen kann (Geschosse, Flecken, Brocken, Beute), steht in `ueberall`. Passt es nicht mehr
 in den Atlas, fehlt es im Spiel, und die Konsole meldet es (der Rauchtest schlägt
 dann an). Am meisten braucht das Beinhaus: dort kann der Atlas nach unten noch
 einmal wachsen, damit den Gegnern genug bleibt. In die Breite wächst er nicht, darum
@@ -1932,7 +1935,7 @@ Klageschrei ist ein gewöhnliches Geschoss mit Besitzerin, das die Kugeln des
 Spielers über `wailRay()` treffen. Die Haken der Schinder stehen in
 `Game.flayer.hooks` (`ai/flayer.ts`); hängt der Spieler an einem (`hooked`),
 zieht ihn `drag()`. Die Kettenglieder dazu stehen in
-`src/art/grauen.ts`. Gezeichnet ist der Basilisk (`src/art/basilisk.ts`): Der Strahl beginnt zwischen den
+`src/art/deko/geschosse.ts`. Gezeichnet ist der Basilisk (`src/art/basilisk.ts`): Der Strahl beginnt zwischen den
 Augen des Bilds, das gerade zu sehen ist (`drawBrood()` in `src/game/draw/brood.ts`). Das Klageweib ist gezeichnet (`src/art/klageweib.ts`), ihr Schrei
 auch: Er ist ihre Bewegung `ball`, und `drawWail()` malt ihn. Gezeichnet ist auch der
 Schinder (`src/art/schinder.ts`); wo die Kette anfängt, sagt `chainHand()` (die Hand auf

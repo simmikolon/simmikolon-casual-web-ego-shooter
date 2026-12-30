@@ -6,7 +6,7 @@
 // Von außen lesen das HUD (Ankündigung, Karte) und Game (Licht, Bild).
 import type { Gate } from '../arena';
 import type { Game } from '../game';
-import type { LightSet, Renderer, RGB } from '../../gfx/renderer';
+import type { Camera, LightSet, Renderer, RGB } from '../../gfx/renderer';
 import { clamp, rand } from '../../core/util';
 import { DUST, PLAYER_R, SPARK, S_DYING, WHITE } from '../common';
 
@@ -193,14 +193,15 @@ export class Gates {
     }
   }
 
-  draw(r: Renderer, time: number): void {
+  draw(r: Renderer, cam: Camera, time: number): void {
     const A = this.g.arena;
     const L = r.lights;
-    const rect = r.rects.gate,
-      white = r.rects.white;
+    const white = r.rects.white;
     for (const gt of A.gates) {
       const due = this.due(gt);
       const top = gt.height;
+      const rect = r.prop('gate', Math.hypot(gt.x - cam.x, gt.z - cam.z))!;
+      const ppu = rect.ppu ?? 32;
       // was gleich wechselt, rüttelt in seiner Führung
       const raise = clamp(gt.pos * (top - GATE_REST) + (due ? 0.016 + Math.sin(time * 47 + gt.x * 3) * 0.016 : 0), 0, top - GATE_REST);
       for (const i of gt.cells) {
@@ -208,8 +209,8 @@ export class Gates {
           cz = (i / A.w) | 0;
         L.sample(cx + 0.5, gt.y + 0.9, cz + 0.5, tmpL, 0.14);
         // quer im Durchgang, in der Mitte der Zelle; der obere Teil steckt im Sturz
-        if (gt.axis === 0) r.world.wallQuad(rect, cx + 0.5, cz, cx + 0.5, cz + 1, gt.y + raise, gt.y + top, 0, raise * 32, 32, top * 32, tmpL);
-        else r.world.wallQuad(rect, cx, cz + 0.5, cx + 1, cz + 0.5, gt.y + raise, gt.y + top, 0, raise * 32, 32, top * 32, tmpL);
+        if (gt.axis === 0) r.world.wallQuad(rect, cx + 0.5, cz, cx + 0.5, cz + 1, gt.y + raise, gt.y + top, 0, raise * ppu, ppu, top * ppu, tmpL);
+        else r.world.wallQuad(rect, cx, cz + 0.5, cx + 1, cz + 0.5, gt.y + raise, gt.y + top, 0, raise * ppu, ppu, top * ppu, tmpL);
       }
       // die Augenhöhlen des Schädels im Sturz glühen: rot = Weg versperrt, grün = frei
       let eye: RGB = this.down(gt) ? GATE_SHUT : GATE_FREE;

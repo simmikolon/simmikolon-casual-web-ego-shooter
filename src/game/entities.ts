@@ -260,6 +260,8 @@ export interface Decal {
   spr: number;
   col: RGB;
   t: number;
+  /** eine Brandstelle, keine Lache */
+  soot?: boolean;
 }
 export interface Tracer {
   ax: number;

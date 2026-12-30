@@ -11,7 +11,7 @@
 // Zufall – die Partie läuft auf die Kommastelle gleich, ob jemand zusieht oder nicht. Im Zeitraffer (?sim) und beim
 // Vorspulen sieht niemand zu: dann geschieht hier gar nichts (`on`).
 import type { Camera, LightSet, Renderer, RGB } from '../../gfx/renderer';
-import { SPURT_FRAMES } from '../../art/gore';
+import { SPURT_FRAMES } from '../../art/deko/gore';
 import { TILE } from '../../art/tiles/ids';
 import { clamp, mulberry32 } from '../../core/util';
 import { gush, plip, slap } from '../../klang/blut';
@@ -876,10 +876,12 @@ export class Gore {
         L.sample(b.x, b.y + 0.1, b.z, b.light, 0.18);
         dull(b.light);
       }
-      const q = W.rects[b.sprite + (((Math.round(b.rot) % 4) + 4) % 4)];
-      const w = (q.w / TILE) * GIB_SIZE,
-        h = (q.h / TILE) * GIB_SIZE;
       const near = Math.hypot(b.x - cam.x, b.z - cam.z);
+      const name = b.sprite + (((Math.round(b.rot) % 4) + 4) % 4);
+      const full = W.rects[name],
+        w = (full.w / full.ppu!) * GIB_SIZE,
+        h = (full.h / full.ppu!) * GIB_SIZE;
+      const q = r.prop(name, near, w)!;
       if (near < 0.25) continue;
       const k = near < 1.2 ? 0.45 + (0.55 * near) / 1.2 : 1;
       W.billboard(q, rx, rz, b.x, b.y - (b.rest ? 0.03 : h * 0.5 * k), b.z, w * k, h * k, b.light, b.tint ?? [1, 1, 1], b.t > GIB_LIE ? 1 - (b.t - GIB_LIE) / GIB_FADE : 1, 0, b.tint ? JUICES[b.kind].glow * 0.5 : 0);
@@ -889,11 +891,11 @@ export class Gore {
         L.sample(p.x, p.y, p.z, p.light, 0.3);
         dull(p.light);
       }
-      const q = W.rects[p.sprite + Math.min(SPURT_FRAMES - 1, Math.floor(p.t))];
       // ein Stück zur Kamera gezogen, sonst steckt er im Leib des Getroffenen – und dicht vor den Augen nur noch klein
       const dx = cam.x - p.x,
         dz = cam.z - p.z,
         d = Math.hypot(dx, dz) || 1;
+      const q = r.prop(p.sprite + Math.min(SPURT_FRAMES - 1, Math.floor(p.t)), d, p.w)!;
       const k = clamp((d - 0.2) / 2.6, 0.2, 1),
         w = p.w * k;
       const pull = Math.min(0.3, d * 0.3);

@@ -1,9 +1,8 @@
-// Die Hölle: was der Funkensturm wirft und was brennt – Glutbrocken und ihr Mal, Brandherde, die Pechschädel des Fürsten, Flammen am Bildrand.
+// Die Hölle: was der Funkensturm wirft und was brennt – Glutbrocken und ihr Mal, Brandherde, Flammen am Bildrand.
 // Alles, was in der Karte steht (Schalenfeuer, Laternen, Banner, Ketten, Gebein), ist Kulisse: deko/hoelle.ts.
-import { Pix, ramp, emi, hex } from '../gfx/pix';
+import { Pix, ramp, hex } from '../gfx/pix';
 import { funken, LOHE, lohe } from './deko/feuer';
-import { Gebein } from './deko/gebein';
-import { Bildwerk, cloud, plate, rot, type Skin } from './deko/werkzeug';
+import { Bildwerk, cloud, plate, type Skin } from './deko/werkzeug';
 
 const ROCK = ramp('#0b0506', '#180b0c', '#2a1313', '#421e1a', '#5e3026', '#7c4632');
 const SWAY = [0, 0.7, -0.7];
@@ -26,19 +25,6 @@ function brand(f: number): Pix {
     { x: 40, w: 12, h: [24, 17, 19][f], seed: 13 },
   ], f);
   funken(p, 8, 17, f, 4, 56, 0, 30);
-  return p;
-}
-
-/** Höllenfeuer des Fürsten: ein brennender Schädel als Geschoss, die Augen schwarz, das Maul aufgerissen */
-function feuerball(f: number): Pix {
-  const p = new Pix(28, 28);
-  lohe(p, 26, [{ x: 14, w: 27, h: 28, seed: 21 + f, sway: f ? 0.5 : -0.5 }, { x: 6, w: 11, h: 18, seed: 23 + f }, { x: 22, w: 11, h: 17, seed: 25 + f }], f * 1.4);
-  kappe(p, 14, 14.6, 12.4);
-  const b = new Bildwerk();
-  const heiss = [emi('#c8300a'), emi('#ff6a14'), emi('#ff9a28'), emi('#ffc84a'), emi('#ffe890'), emi('#fffbe0')];
-  const G = new Gebein(b, heiss, 1, 5, { much: 0, dirt: 0 });
-  G.schaedel(rot(f ? 7 : -7, 6, f ? -5 : 5), [0, 6.4, 0], 1.3, { jaw: f ? 0.95 : 0.7, gaps: [2] });
-  p.blit(plate(b, 28, 28, { ay: 27, tilt: 0 }), 0, 0);
   return p;
 }
 
@@ -138,7 +124,6 @@ export function hellSprites(): Record<string, Pix> {
     s['hsaum' + f] = saum(f);
   }
   for (let f = 0; f < 2; f++) {
-    s['pech' + f] = feuerball(f);
     s['hbrocken' + f] = brocken(f);
   }
   s.hmal = mal();

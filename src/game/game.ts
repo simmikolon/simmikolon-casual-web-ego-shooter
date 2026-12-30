@@ -864,7 +864,7 @@ export class Game {
     // direkt vor der Kamera würde der Feuerball blenden
     this.flashes.push({ x, y, z, radius: 5, col: [1, 0.68, 0.22], t: 0, life: 0.22, ball: clamp(0.15 + dp * 0.07, 0.25, 0.6), far: 1.6 });
     this.rings.push({ x, z, radius: R, col, t: 0, life: 0.26, glow: 0 });
-    if (!calm) this.addDecal(x, z, 1.1, [0.2, 0.1, 0.05]);
+    if (!calm) this.sootMark(x, z, 1.1, [0.2, 0.1, 0.05]);
     this.shake = Math.min(1.8, this.shake + (calm ? 0.2 : 0.45) / (1 + dp * 0.3));
     this.feel.blast(x, z, calm ? 0.2 : 0.5);
     this.sfx.boom(1 / (1 + dp * 0.1));
@@ -965,7 +965,7 @@ export class Game {
     this.parts.burst(e.x, cy, e.z, big ? 14 : 5, WHITE, 3, 0.35, 0.05, 2);
     const splats = big ? 5 : d.minor ? 1 : 2;
     for (let i = 0; i < splats; i++) {
-      this.addDecal(e.x + rand(-0.5, 0.5) * d.w, e.z + rand(-0.5, 0.5) * d.w, rand(0.45, 0.95) * (big ? 1.5 : 1), e.type === 'pyro' ? SOOT : e.type === 'revenant' || e.type === 'rattler' ? GRIT : e.type === 'banshee' ? WEPT : e.type === 'alb' ? DREAMT : e.type === 'toad' ? DREGS : d.drawn && e.type !== 'spitter' && e.type !== 'bloater' && e.type !== 'skull' && e.type !== 'wraith' && e.type !== 'familiar' ? STAIN : d.gore, !this.gore.on);
+      this.addDecal(e.x + rand(-0.5, 0.5) * d.w, e.z + rand(-0.5, 0.5) * d.w, rand(0.45, 0.95) * (big ? 1.5 : 1), e.type === 'pyro' ? SOOT : e.type === 'revenant' || e.type === 'rattler' ? GRIT : e.type === 'banshee' ? WEPT : e.type === 'alb' ? DREAMT : e.type === 'toad' ? DREGS : d.drawn && e.type !== 'spitter' && e.type !== 'bloater' && e.type !== 'skull' && e.type !== 'wraith' && e.type !== 'familiar' ? STAIN : d.gore, !this.gore.on, e.type === 'pyro');
     }
     this.flashes.push({ x: e.x, y: cy, z: e.z, radius: big ? 7 : 3.6, col: d.gore, t: 0, life: big ? 0.45 : 0.22, ball: 0 });
     this.spurt(e.x, cy, e.z, big ? 2.2 : d.minor ? 0.45 : 1, d.gore);
@@ -1229,16 +1229,21 @@ export class Game {
   }
 
   /** Ein Fleck am Boden. shown: false = er wird nur gewürfelt (was dort liegt, malt schon gore) – die Partie soll nicht davon abhängen, wer zusieht. */
-  addDecal(x: number, z: number, size: number, col: RGB, shown = true): void {
+  addDecal(x: number, z: number, size: number, col: RGB, shown = true, soot = false): void {
     // in der Glut bleibt kein Fleck liegen
     if (this.arena.isSolid(x, z) || this.arena.inLava(x, z)) return;
     // ... im Wasser auch nicht, und über Stufen und Kanten hinge er in der Luft
     const y = this.arena.levelAt(x, z, size * 0.4);
     if (Number.isNaN(y)) return;
-    const d: Decal = { x, y, z, size, rot: Math.random() * 6.283, spr: Math.floor(Math.random() * 3), col, t: 0 };
+    const d: Decal = { x, y, z, size, rot: Math.random() * 6.283, spr: Math.floor(Math.random() * 3), col, t: 0, soot };
     if (!shown) return;
     if (this.decals.length >= 150) this.decals.shift();
     this.decals.push(d);
+  }
+
+  /** ... und eine Brandstelle: wo etwas hochging oder brennend einschlug */
+  sootMark(x: number, z: number, size: number, col: RGB, shown = true): void {
+    this.addDecal(x, z, size, col, shown, true);
   }
 
   hurt(dmg: number, fromX: number, fromZ: number, by = 'sonst'): void {
@@ -1554,7 +1559,7 @@ export class Game {
       this.parts.burst(b.x, b.y + 0.6, b.z, 46, [1, 0.6, 0.15], 7, 0.8, 0.08, 3);
       this.parts.burst(b.x, b.y + 0.6, b.z, 20, [1, 0.95, 0.6], 4, 0.5, 0.06, 3);
       this.flashes.push({ x: b.x, y: b.y + 0.8, z: b.z, radius: 10, col: [1, 0.6, 0.2], t: 0, life: 0.4, ball: 1.7, far: 1.5 });
-      this.addDecal(b.x, b.z, 2.2, [0.25, 0.1, 0.05], !this.gore.on);
+      this.sootMark(b.x, b.z, 2.2, [0.25, 0.1, 0.05], !this.gore.on);
       this.gore.blast(b.x, b.y + 0.6, b.z);
       this.shake = Math.min(2.5, this.shake + 1.6 / (1 + dp * 0.25));
       this.feel.blast(b.x, b.z, 1.4);
@@ -1644,7 +1649,7 @@ export class Game {
     if (A.doors.length > 0) this.doors.draw(r, cam, time);
     this.rules.draw(r, time, rx, rz, cam);
     if (A.hasMist) this.mist.draw(r, cam, time, rx, rz);
-    if (A.gates.length > 0) this.gates.draw(r, time);
+    if (A.gates.length > 0) this.gates.draw(r, cam, time);
 
     // ---- was am Boden liegt, darauf die Monster
     drawDecals(this, r);

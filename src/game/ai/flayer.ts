@@ -277,7 +277,8 @@ export class Flayer {
           z = lerp(az, bz, k);
         // (fliegt der Haken am Spieler vorbei, läuft die Kette durch sein Auge: was dichter davor hängt, füllte das ganze Bild)
         if (Math.hypot(x - cam.x, y - cam.y, z - cam.z) < CHAIN_NEAR) continue;
-        r.world.billboard(r.rects[i & 1 ? 'link1' : 'link0'], rx, rz, x, y, z, 0.1875, 0.1875, tmpL, WHITE);
+        const pic = r.prop('link' + (i & 1), Math.hypot(x - cam.x, z - cam.z))!;
+        r.world.billboard(pic, rx, rz, x, y, z, 18 / 64, 14 / 64, tmpL, WHITE);
       }
       if (h.state !== 1 && Math.hypot(h.x - cam.x, h.y - cam.y, h.z - cam.z) > CHAIN_NEAR) drawHook(r, cam, h.x, h.y, h.z, h.vx, h.vz, h.state === 0 ? h.t * 22 : 0, rx, rz, tmpL);
     }
