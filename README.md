@@ -1,6 +1,6 @@
 # HELLSPAM
 
-![HELLSPAM: gemeißelter Schriftzug mit gehörntem Schädel und Blut](docs/logo/hellspam-logo.png)
+![HELLSPAM: gemeißelter Schriftzug mit gehörntem Schädel, von dem Blut tropft](docs/logo/hellspam-logo.gif)
 
 Schneller Arena-Shooter für zwischendurch – läuft komplett im Browser.
 Düsterer Klosterhof, bunte Neonlichter, Monster als Pixel-Sprites und eine einzige Waffe,
@@ -51,7 +51,7 @@ einem Klick ändern, `Esc` führt zurück. Alles wird im Browser gemerkt.
 | Maus-Empfindlichkeit | 0,2 bis 3,0 (auch mit `+` `-`); gilt auch für den rechten Stick |
 | Auto-Feuer | die Waffe feuert von selbst, solange das Fadenkreuz auf einem Monster in Reichweite (16 Schritt; mit dem Kern Brand weniger) liegt und keine Wand dazwischen ist – zwei Klammern neben dem Fadenkreuz leuchten dann auf. Selbst feuern geht weiterhin. |
 | Wackeln | wie stark die Kamera bei Treffern, Rückstoß, Rammstößen und Explosionen ruckt und die Taschenlampe schaukelt: aus bis 150 % (Grundeinstellung 100 %). Der rote Bildrand bleibt davon unberührt. |
-| Blut | wie viel spritzt, an Boden, Wänden und Decke klebt und von dort heruntertropft: aus bis 200 % (Grundeinstellung 100 % – das ist schon viel). „Aus“ heißt: nur die bunten Funken und die flachen Flecken unter den Toten. Am Spiel selbst ändert es nichts. |
+| Blut | wie viel spritzt, an Boden, Wänden und Decke klebt und von dort heruntertropft: aus bis 200 % (Grundeinstellung 100 % – das ist schon viel). „Aus“ heißt: nur die bunten Funken und die flachen Flecken unter den Toten. Gilt auch für das Logo im Titel. Am Spiel selbst ändert es nichts. |
 | CRT-Wölbung | (auch mit `C`; zunächst aus) wölbt das Bild wie eine alte Bildröhre, mit runden Ecken. |
 | Interlaced | (zunächst an) Bildzeilen und Lochmaske wie auf dem Röhrenfernseher – unabhängig von der Wölbung. |
 | Gegnerkontrast | Aus, Normal (zunächst) oder Stark: Monster bekommen einen feinen Saum um den Umriss und von weitem etwas mehr Licht, damit sie sich vom Hintergrund abheben. Stark: Saum und Licht deutlich kräftiger, auch aus der Nähe. Aus: sie stehen nur im Licht der Arena. |
@@ -1598,7 +1598,7 @@ src/
                    dash.ts (der Schub: Leiste mit den Ladungen, Zähler am Fadenkreuz, Tempolinien);
                    notes.ts (was das Spiel sagt: Bühne, Zuruf, Ticker, Karte), lettering.ts (der Auftritt eines Titels);
                    relic.ts (das Relikt, seine Anzeige und seine Karten am Altar), hand.ts (Wiegen, Licht und Feuer der Waffe),
-                   logo.ts (das Logo im Titel: glimmende Augen, fallende Tropfen);
+                   logo.ts (das Logo im Titel), logoblut.ts (das Blut daran: quillt, läuft, tropft, trocknet);
                    schubarm.ts (der Arm beim Schub nach vorn), frame.ts (was ein Bild ausmacht); kit.ts (Farben, Kästen, Zeilen, Schriftzug)
   input.ts         Tastatur, Maus, Touch, Gamepad
   touchpad.ts      Touch-Steuerung für Mobilgeräte (Stick, Zielfläche, Knöpfe)
@@ -1617,7 +1617,7 @@ src/
                    relief.ts: der Bildhauer dazu – Figuren aus Kugeln, Walzen und Quadern, beleuchtet wie Stein
                    gore.ts: was beim Treffer fliegt (Schwall in zwei Größen, Brocken, Knochen);
                    lettering.ts: die Lettern der Bühne
-                   logo.ts: das Logo (Lettern, Schädel, Hörner, Blut) und das Zeichen; als Bilddateien schreibt es `npm run logo` nach docs/logo/
+                   logo.ts: das Logo (Lettern, Schädel, Hörner; das Blut fließt in hud/logoblut.ts) und das Zeichen; als Bilddateien schreibt es `npm run logo` nach docs/logo/
                    puppe.ts: Gliederpuppen, aus denen Pixelbilder werden; figur.ts: ihr Skelett, die Haltungen und
                    Bewegungen;
                    ghul.ts, koloss.ts, speier.ts, blaehling.ts, irrlicht.ts, haescher.ts (vier Beine, eigenes Skelett), wicht.ts,

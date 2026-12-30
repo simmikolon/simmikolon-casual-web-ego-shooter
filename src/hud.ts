@@ -22,7 +22,8 @@ import { dashBar, dashCount, dashLines } from './hud/dash';
 import { coreCards, drawRelic, drawRelicPanel } from './hud/relic';
 import * as arena from './hud/arena';
 import type { Frame } from './hud/frame';
-import { drawLogo, LOGO_FOOT } from './hud/logo';
+import { drawLogo, drawSpill } from './hud/logo';
+import { LOGO } from './art/logo';
 import { drawBonus, drawCard, drawCry, drawStage, drawTicker } from './hud/notes';
 import { BLOOD, box, cardTab, COL_W, CURSE, CYAN, DIM, dim, EMBER, headline, INK, keyLine, LAV, mmss, OFF, PANEL, perkRow, PINK, RED, tagline, title, WHITE, YELLOW } from './hud/kit';
 
@@ -179,7 +180,9 @@ const SHELTER: RGB = [0.46, 0.9, 1];
 /** Karte der Arena im Titel: Oberkante und Höhe; so breit ist links und rechts die Zone der Pfeile */
 const CARD_Y = 84,
   CARD_H = 40,
-  CARD_ARROW_W = 44;
+  CARD_ARROW_W = 44,
+  /** halbe Breite des Reiters darauf („ARENA 1 VON 5“) */
+  TAB_HALF = 46;
 /** Segenswahl: Oberkante der ersten Zeile, Zeilenhöhe, Abstand, Breite */
 const PICK_Y = 62,
   PICK_H = 33,
@@ -211,9 +214,8 @@ export const MENU_ITEMS = 3;
 export const MENU_START = 0,
   MENU_DIFF = 1,
   MENU_SETTINGS = 2;
-/** Logo und Unterzeile des Titels: Oberkanten */
-const TITLE_Y = 0,
-  TITLE_SUB_Y = TITLE_Y + LOGO_FOOT + 4;
+/** Unterzeile des Titels, unter dem Logo: Oberkante */
+const TITLE_SUB_Y = LOGO.foot + 3;
 /** Zeile des Schwierigkeitsgrads: so breit ist rechts der Bereich mit Pfeilen und Name */
 const MENU_VALUE_W = 82;
 /** Nach dem Tod: Zeilen Nochmal, Arena, Schwierigkeit, Hauptmenü – wie die des Hauptmenüs, nur etwas enger gesetzt */
@@ -373,6 +375,14 @@ export function settingsHit(W: number, H: number, fx: number, fy: number, rows: 
   }
   return out;
 }
+
+/** Die Oberkante der Karte samt ihrem Reiter, je Spalte des Bildes – daneben geht es hinab bis H */
+const cardTop =
+  (W: number, H: number) =>
+  (x: number): number => {
+    const d = Math.abs(x + 0.5 - W / 2);
+    return d < TAB_HALF ? CARD_Y - 6 : d < COL_W / 2 + 1 ? CARD_Y - 1 : H;
+  };
 
 /**
  * Karte der Arena im Titel: oben auf der Kante ein Reiter mit der Nummer, darin der Name zwischen zwei
@@ -1017,9 +1027,10 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     // die Welt tritt zurück; eine gesperrte Arena sieht man noch dunkler, wie durch ein Gitter
     dim(r);
     if (!ui.selOpen) dim(r);
-    drawLogo(r, TITLE_Y, ui.clock);
+    drawLogo(r, ui.clock, ui.sliders.gore, cardTop(r.W, H));
     tagline(r, [['ÜBERLEBE. BIS ZUM LETZTEN FÜRSTEN.', LAV]], TITLE_SUB_Y);
     arenaCard(r, ui);
+    drawSpill(r);
     mainMenu(r, ui);
     // Fußzeile: die Steuerung, darunter abwechselnd ein Kniff des Spiels
     if (ui.touch) footer(r, [[['LINKS', 'LAUFEN'], ['RECHTS', 'ZIELEN + FEUERN']], [['KNÖPFE RECHTS', 'ENTLADUNG UND SCHUB']]], TITLE_FOOT);

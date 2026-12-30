@@ -913,6 +913,14 @@ export class Renderer {
     return true;
   }
 
+  /** Malt ein Bild, das schon im Atlas ist, an seinem Platz neu (gleiche Größe). false: es ist nicht (mehr) da. */
+  repaint(name: string, pix: Pix): boolean {
+    const at = this.rects[name];
+    if (!at || at.w !== pix.w || at.h !== pix.h) return false;
+    this.paste(name, pix, at);
+    return true;
+  }
+
   private paste(name: string, pix: Pix, at: { x: number; y: number }): void {
     const gl = this.gl;
     gl.activeTexture(gl.TEXTURE0);

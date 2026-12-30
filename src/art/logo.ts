@@ -1,24 +1,29 @@
 // Das Logo: HELLSPAM, in Stahl gemeißelt. Von oben fällt kaltes Licht darauf, von unten der Schein der Hölle; auf den
-// Lettern hockt ein gehörnter Schädel, und von dort läuft das Blut.
+// Lettern hockt ein gehörnter Schädel. Jemand hat darauf geschossen, und seitdem blutet es.
 //
-// Gemessen wird in Spielpixeln (Maße: LOGO); `k` sagt, wie viele Bildpunkte einer davon bekommt. So gibt es dasselbe Logo
-// grob (k = 1), fein für den Titel (k = 2) und für die Bilddateien (scripts/logo.mjs).
+// Hier entsteht alles, was still steht. Das Blut fließt (hud/logoblut.ts) – dafür kommt zum Bild eine Karte mit, wo etwas
+// ist, woran es haften kann. Gezeichnet wird so grob wie Schrift und Anzeige: ein Bildpunkt ist ein Spielpixel, wie beim
+// Zeichen (buildIcon). Die Maße in dieser Datei sind feiner; `K` rechnet sie um.
 import { Pix, ramp, emi, type Col } from '../gfx/pix';
 import { clamp, mulberry32 } from '../core/util';
 
 type P = [number, number];
 
-/** Größe des Logos in Spielpixeln; der Schriftzug sitzt mittig, unter `foot` ragen nur noch Klingen und Tropfen */
-export const LOGO = { w: 320, h: 120, foot: 78 };
-const CX = LOGO.w / 2;
+/** Bildpunkte je Maß */
+const K = 0.82;
+/** Die Maße, in denen hier gezeichnet wird */
+const W = 320,
+  H = 120;
+const CX = W / 2;
+/** Das Logo in Bildpunkten; der Schriftzug sitzt mittig, unter `foot` ragen nur noch die Klingen hinunter */
+export const LOGO = { w: Math.round(W * K), h: Math.round(H * K), foot: Math.round(78 * K) };
 /** Der Schädel: Nasenwurzel und Größe */
-const SKULL = { x: CX, y: 21.5, size: 38 };
+const SKULL = { x: CX, y: 23, size: 42 };
 
 const INK: Col = 0x07030a;
 const STEEL = ramp('#0b0812', '#1a1626', '#302c44', '#4c4b68', '#727793', '#9ca8bb', '#ccd8df', '#f6fcff');
 const FIRE = ramp('#1a0508', '#3d0b0a', '#74180a', '#b5350a', '#ea6a12', '#ffa62e', '#ffdc70', '#fff8d8');
 const SIDE = ramp('#070308', '#15070d', '#2c0c10', '#4e1510', '#8f2f0e');
-const GORE = ramp('#240206', '#4c0509', '#7d0910', '#b01116', '#dc2622', '#ff7a66', '#fff2ea');
 const BONE = ramp('#120b10', '#30231f', '#574436', '#867052', '#b8a27c', '#e2d3ae', '#fffbe8');
 const HORN = ramp('#0a070b', '#1d1517', '#382a26', '#5b473a', '#8a7055', '#c0a67e', '#f0dfb8');
 
@@ -35,7 +40,7 @@ interface Letter {
   wide: number;
   rings: P[][];
 }
-const H: Letter = {
+const Ha: Letter = {
   w: 100,
   wide: 47,
   rings: [
@@ -85,7 +90,7 @@ const M: Letter = {
   ],
 };
 /** Der Schriftzug und der Abstand hinter jeder Letter */
-const WORD: [Letter, number][] = [[H, 3.5], [E, 3], [L, 2.5], [L, 8], [S, 3], [Pe, 1], [A, 2.5], [M, 0]];
+const WORD: [Letter, number][] = [[Ha, 3.5], [E, 3], [L, 2.5], [L, 9], [S, 2.5], [Pe, 1], [A, 2.5], [M, 0]];
 
 /** Ober- und Grundlinie: zur Mitte hin duckt sich der Schriftzug unter den Schädel */
 const bend = (x: number): number => Math.abs((x - CX) / 138) ** 1.6;
@@ -184,71 +189,118 @@ function cloud(seed: number): (x: number, y: number) => number {
   };
 }
 
-/** Breite der Schräge vom Rand bis zum Grat */
-const BEVEL = 4.6;
+/** Breite der Schräge vom Rand bis zur ebenen Fläche */
+const BEVEL = 4.9;
 /** Tiefe der Lettern nach unten */
-const DEPTH = 5;
+const DEPTH = 6;
 
-/** Die Lettern: erst die Tiefe, dann das Gesicht. mask bekommt je Punkt 1, wo ein Gesicht ist */
-function drawWord(p: Pix, k: number, mask: Uint8Array): void {
+/** Einschusslöcher in den Lettern: wo, wie groß */
+const SHOTS: [number, number, number][] = [[18, 47, 2.5], [120.5, 63, 2.3], [183, 62.5, 2.2], [209, 55, 2.4], [296, 42, 2.6]];
+/** Risse */
+const CRACKS: P[][] = [
+  [[18, 47], [22, 53], [20, 58], [24, 65]],
+  [[50, 38], [47, 45], [50, 50]],
+  [[62, 60], [66, 65], [64, 71]],
+  [[98, 47], [102, 53], [99, 58]],
+  [[136, 52], [139, 57], [137, 63], [140, 68]],
+  [[209, 55], [206, 61], [208, 67]],
+  [[233, 56], [230, 62], [232, 66]],
+  [[270, 40], [266, 47], [269, 53], [266, 58]],
+  [[296, 42], [299, 50], [297, 57], [301, 64], [299, 70]],
+];
+
+/** Abstand von (x, y) zum nächsten Riss */
+function cracked(x: number, y: number): number {
+  let best = 1e9;
+  for (const c of CRACKS)
+    for (let i = 1; i < c.length; i++) {
+      const [ax, ay] = c[i - 1],
+        dx = c[i][0] - ax,
+        dy = c[i][1] - ay;
+      const t = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy), 0, 1);
+      best = Math.min(best, Math.hypot(x - ax - dx * t, y - ay - dy * t));
+    }
+  return best;
+}
+
+/** Woran Blut haftet: nichts, das Gesicht einer Letter, ihre Seite, der Schädel */
+export const AIR = 0,
+  FACE = 1,
+  FLANK = 2,
+  SKIN = 3;
+
+/** Die Lettern: erst die Tiefe, dann das Gesicht. In surf steht danach, wo sie sind */
+function drawWord(p: Pix, surf: Uint8Array): void {
   const word = setWord();
-  const rough = cloud(1993),
-    fine = cloud(666);
+  const rough = cloud(1993);
   const q = { d: 0, nx: 0, ny: 0 };
   const { w, h } = p;
   const face = new Pix(w, h);
+  const mask = new Uint8Array(w * h);
+  /** ein Bildpunkt */
+  const px = 1 / K;
   word.forEach((o, id) => {
-    for (let y = Math.max(0, Math.floor(o.y0 * k)); y < Math.min(h, Math.ceil(o.y1 * k)); y++) {
-      for (let x = Math.max(0, Math.floor(o.x0 * k)); x < Math.min(w, Math.ceil(o.x1 * k)); x++) {
-        const X = (x + 0.5) / k,
-          Y = (y + 0.5) / k;
+    for (let y = Math.max(0, Math.floor(o.y0 * K)); y < Math.min(h, Math.ceil(o.y1 * K)); y++) {
+      for (let x = Math.max(0, Math.floor(o.x0 * K)); x < Math.min(w, Math.ceil(o.x1 * K)); x++) {
+        const X = (x + 0.5) / K,
+          Y = (y + 0.5) / K;
         if (!probe(o, X, Y, q)) continue;
         // Scharten: hier und da ist die Kante ausgebrochen
-        const n = rough(X * 0.42, Y * 0.42);
-        if (n > 0.74 && q.d < (n - 0.74) * 9) continue;
-        const slope = clamp(1 - Math.max(0, q.d - BEVEL + 0.8) / 0.8, 0, 1);
-        const grain = fine(X * 0.9, Y * 0.9) - 0.5;
-        const s = 0.8 * slope;
-        const nx = q.nx * s + grain * 0.2,
-          ny = q.ny * s + (fine(Y * 0.8 + 9, X * 0.8) - 0.5) * 0.12,
-          nz = Math.sqrt(Math.max(0.05, 1 - s * s));
+        const n = rough(X * 0.3, Y * 0.3);
+        if (n > 0.72 && q.d < (n - 0.72) * 11 && Y > topAt(X) && Y < footAt(X) + 3) continue;
+        const s = q.d < BEVEL ? 0.8 : 0;
+        const nx = q.nx * s,
+          ny = q.ny * s,
+          nz = Math.sqrt(1 - s * s);
         const t = clamp((Y - topAt(X)) / (footAt(X) - topAt(X)), 0, 1);
-        // Mond von links oben, Feuer von unten – je tiefer, desto mehr davon
-        let cold = 0.12 + 0.95 * Math.max(0, nx * -0.42 + ny * -0.72 + nz * 0.42) * (1.1 - 0.4 * t);
-        let hot = Math.max(0, nx * 0.42 * t + ny * 0.88 + nz * 0.2 * t * t) * (0.5 + 0.44 * t) + 0.12 * t;
-        if (q.d < 0.75 && ny < -0.2) cold += 0.22;
-        if (q.d < 0.75 && ny > 0.3) hot += 0.16;
-        // Narben
-        const pit = rough(X * 0.7 + 20, Y * 0.7 + 7);
-        if (pit > 0.8) {
-          cold -= 0.2;
-          hot -= 0.16;
+        // Mond von links oben, Feuer von unten – je tiefer, desto mehr davon. Große, ruhige Flecken wie auf altem Eisen
+        const age = (rough(X * 0.11 + 5, Y * 0.13 + 9) - 0.5) * 0.3;
+        let cold = 0.1 + 0.95 * Math.max(0, nx * -0.44 + ny * -0.72 + nz * 0.4) * (1.15 - 0.45 * t) + age * (s ? 0.5 : 1);
+        let hot = Math.max(0, nx * 0.42 * t + ny * 0.88 + nz * 0.24 * t * t) * (0.5 + 0.44 * t) + 0.1 * t + age * 0.35;
+        // die Kante: oben und links ein heller Grat, unten glüht sie
+        if (q.d < px) {
+          if (ny < -0.2 || nx < -0.5) cold += 0.2;
+          else if (ny > 0.3) hot += 0.14;
+          else cold -= 0.1;
         }
-        face.set(x, y, hot > cold + 0.06 ? tone(FIRE, hot, x, y) : tone(STEEL, cold, x, y));
+        // Risse: ein dunkler Strich, daneben eine helle Lippe
+        const c = cracked(X, Y);
+        const lip = cracked(X - px, Y - px * 0.4);
+        if (c < px * 0.56) cold = hot = -1;
+        else if (lip < px * 0.56) cold += 0.2;
+        // Einschüsse: das Loch, ringsum aufgeworfenes Blech
+        for (const [sx, sy, r] of SHOTS) {
+          const d = Math.hypot(X - sx, Y - sy);
+          if (d < r) cold = hot = -1;
+          else if (d < r + px * 1.15) {
+            cold += X - sx + Y - sy > 0 ? 0.36 : 0.12;
+            hot -= 0.2;
+          }
+        }
+        face.set(x, y, cold < 0 && hot < 0 ? INK : hot > cold + 0.06 ? tone(FIRE, hot, x, y) : tone(STEEL, cold, x, y));
         mask[y * w + x] = id + 1;
+        surf[y * w + x] = FACE;
       }
     }
   });
   // wo zwei Lettern sich berühren, trennt sie eine dunkle Fuge
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
-      const m = mask[y * w + x];
-      for (let i = 1; m && i <= k; i++) {
-        const a = x + i < w ? mask[y * w + x + i] : 0,
-          b = y + i < h ? mask[(y + i) * w + x] : 0;
-        if ((a && a !== m) || (b && b !== m)) face.set(x, y, INK);
-      }
+      const m = mask[y * w + x],
+        a = x + 1 < w ? mask[y * w + x + 1] : 0,
+        b = y + 1 < h ? mask[(y + 1) * w + x] : 0;
+      if (m && ((a && a !== m) || (b && b !== m))) face.set(x, y, INK);
     }
-  const deep = DEPTH * k;
+  const deep = Math.round(DEPTH * K);
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
       if (mask[y * w + x]) continue;
       for (let s = 1; s <= deep; s++) {
         // (die Tiefe flieht zur Mitte)
-        const X = Math.round(x + ((x / k - CX) / 150) * s * 0.5);
+        const X = Math.round(x + ((x / K - CX) / 150) * s * 0.5);
         if (y - s < 0 || X < 0 || X >= w || !mask[(y - s) * w + X]) continue;
-        const v = s <= k * 0.9 ? 1 : 0.62 * (1 - s / deep) + 0.1;
-        p.set(x, y, tone(SIDE, v, x, y, 0.8));
+        p.set(x, y, tone(SIDE, s === 1 ? 1 : 0.62 * (1 - s / deep) + 0.1, x, y, 0.8));
+        surf[y * w + x] = FLANK;
         break;
       }
     }
@@ -312,8 +364,8 @@ function bone(x: number, y: number, z: number): number {
   return d;
 }
 
-/** Der Schädel: (cx, cy) ist die Nasenwurzel, s die Bildpunkte je Einheit (er ist rund 1,2 hoch) */
-function drawSkull(p: Pix, cx: number, cy: number, s: number): void {
+/** Der Schädel: (cx, cy) ist die Nasenwurzel, s die Bildpunkte je Einheit (er ist rund 1,2 hoch). Mit surf: dort steht danach, wo er ist */
+function drawSkull(p: Pix, cx: number, cy: number, s: number, surf?: Uint8Array): void {
   const pitch = 0.12;
   const cp = Math.cos(pitch),
     sp = Math.sin(pitch);
@@ -379,6 +431,7 @@ function drawSkull(p: Pix, cx: number, cy: number, s: number): void {
         const r = Math.hypot(u, v);
         if (r < 1 && skull.has(x, y)) skull.set(x, y, HEAT[clamp(Math.floor((1 - r) * 6.2), 0, 4)]);
       }
+  if (surf) for (let i = 0; i < surf.length; i++) if (skull.d[i * 4 + 3]) surf[i] = SKIN;
   p.blit(ringed(skull), 0, 0);
 }
 /** Zieht einen dunklen Rand ringsum, n Punkte breit */
@@ -438,63 +491,28 @@ function drawHorn(p: Pix, k: number, pts: P[], r0: number): void {
   p.blit(ringed(horn), 0, 0);
 }
 
-// ---------------------------------------------------------------- Blut
+// ---------------------------------------------------------------- Der Fleck an der Wand
 
-/** Blut als Höhenfeld: Tropfen, die ineinanderlaufen */
+/** Höhenfeld aus Tropfen, die ineinanderlaufen */
 class Blood {
   readonly f: Float32Array;
   constructor(
     readonly w: number,
     readonly h: number,
-    readonly k: number,
   ) {
     this.f = new Float32Array(w * h).fill(-9);
   }
   drop(x: number, y: number, r: number): void {
-    const { k, w, h } = this;
+    const { w, h } = this;
     const R = r + 1.4;
-    for (let j = Math.max(0, Math.floor((y - R) * k)); j < Math.min(h, (y + R) * k); j++)
-      for (let i = Math.max(0, Math.floor((x - R) * k)); i < Math.min(w, (x + R) * k); i++) {
-        const d = r - Math.hypot((i + 0.5) / k - x, (j + 0.5) / k - y);
+    for (let j = Math.max(0, Math.floor((y - R) * K)); j < Math.min(h, (y + R) * K); j++)
+      for (let i = Math.max(0, Math.floor((x - R) * K)); i < Math.min(w, (x + R) * K); i++) {
+        const d = r - Math.hypot((i + 0.5) / K - x, (j + 0.5) / K - y);
         const q = j * w + i;
         // weiches Maximum: wo zwei sich berühren, wächst eine Brücke
         const a = this.f[q];
         const t = clamp(0.5 + (0.5 * (d - a)) / 0.9, 0, 1);
         this.f[q] = a + (d - a) * t + 0.9 * t * (1 - t);
-      }
-  }
-  /** Ein Rinnsal von (x, y) hinab bis y1: oben breit, dann schmal, unten der Tropfen */
-  run(x: number, y: number, y1: number, r: number, rng: () => number): void {
-    const n = Math.ceil((y1 - y) * 1.6);
-    let X = x,
-      v = 0;
-    for (let i = 0; i <= n; i++) {
-      const t = i / n;
-      v = v * 0.8 + (rng() - 0.5) * 0.12;
-      X += v;
-      this.drop(X, y + (y1 - y) * t, r * (t < 0.2 ? 1.25 - t * 2.2 : 0.8 - 0.22 * Math.sin(t * 3)));
-    }
-    this.drop(X, y1 - 0.2, r * 1.2);
-    this.drop(X, y1 + r * 0.45, r * 1.02);
-  }
-  paint(p: Pix): void {
-    const { f, w, h, k } = this;
-    const at = (x: number, y: number): number => Math.max(-0.4, f[clamp(y, 0, h - 1) * w + clamp(x, 0, w - 1)]);
-    for (let y = 0; y < h; y++)
-      for (let x = 0; x < w; x++) {
-        const v = f[y * w + x];
-        if (v <= 0) continue;
-        const gx = (at(x + 1, y) - at(x - 1, y)) * 0.5 * k,
-          gy = (at(x, y + 1) - at(x, y - 1)) * 0.5 * k;
-        const flat = clamp(v / 1.6, 0, 1);
-        const nz = 0.35 + flat;
-        const l = Math.hypot(gx, gy, nz);
-        // (das Feld steigt zur Mitte an: sein Gefälle zeigt nach außen)
-        const lit = (gx * 0.45 + gy * 0.7 + nz * 0.5) / l;
-        const spec = Math.max(0, (gx * 0.42 + gy * 0.62 + nz * 0.66) / l) ** 14;
-        let c = 0.16 + 0.5 * Math.max(0, lit);
-        if (v < 0.75 / k) c -= 0.16;
-        p.set(x, y, spec > 0.62 && v > 0.5 ? GORE[spec > 0.86 ? 6 : 5] : tone(GORE, c, x, y, 0.5));
       }
   }
 }
@@ -503,16 +521,16 @@ class Blood {
 const HITS: [number, number, number][] = [[CX - 4, 56, 19], [CX - 90, 56, 15], [CX + 80, 60, 16], [CX - 44, 68, 11], [CX + 136, 52, 9], [CX + 42, 48, 12], [CX - 130, 66, 8]];
 
 /** Ein Treffer an der Wand: ein Klecks, aus dem Zungen schießen, jede mit einem Tropfen am Ende – und was davon abriss */
-function splash(p: Pix, k: number): void {
+function splash(p: Pix): void {
   const rng = mulberry32(6);
-  const b = new Blood(p.w, p.h, k);
+  const b = new Blood(p.w, p.h);
   for (const [cx, cy, R] of HITS) {
     for (let i = 0; i < 7; i++) b.drop(cx + (rng() - 0.5) * R * 1.4, cy + (rng() - 0.5) * R * 0.9, R * (0.35 + rng() * 0.3));
     const n = 13;
     for (let i = 0; i < n; i++) {
       const a = ((i + rng() * 0.8) / n) * Math.PI * 2;
       const far = R * (0.9 + rng() ** 2 * 1.5);
-      const r = 0.8 + rng() * R * 0.09;
+      const r = 1.2 + rng() * R * 0.1;
       const c = Math.cos(a) * 1.25,
         s = Math.sin(a);
       for (let t = 0.4; t <= 1; t += 0.4 / far) b.drop(cx + c * far * t, cy + s * far * t, r * (1.7 - 1.35 * t));
@@ -529,89 +547,57 @@ function splash(p: Pix, k: number): void {
   for (let y = 0; y < p.h; y++)
     for (let x = 0; x < p.w; x++) {
       const v = b.f[y * p.w + x];
-      if (v > 0) p.set(x, y, tone(DARK, v < 0.8 / k ? 0.95 : clamp(0.62 - v * 0.05 + (wet((x / k) * 0.2, (y / k) * 0.2) - 0.5) * 0.5, 0.1, 0.7), x, y, 0.8));
+      if (v > 0) p.set(x, y, tone(DARK, v < 0.9 ? 0.95 : clamp(0.62 - v * 0.05 + (wet((x / K) * 0.2, (y / K) * 0.2) - 0.5) * 0.5, 0.1, 0.7), x, y, 0.8));
     }
 }
 
-/** Wo Blut auf dem Schriftzug liegt: von x bis x, wie dick, wie viele Rinnsale und wie weit sie reichen */
-const POOLS: [number, number, number, number, number][] = [
-  [CX - 146, CX - 136, 2, 3, 40],
-  [CX - 88, CX - 69, 2.2, 4, 28],
-  [CX - 29, CX - 19, 2, 3, 30],
-  [CX - 10, CX - 1, 1.8, 3, 26],
-  [CX + 27, CX + 34, 1.7, 2, 24],
-  [CX + 47, CX + 60, 2, 4, 26],
-  [CX + 79, CX + 86, 1.6, 2, 18],
-  [CX + 104, CX + 115, 1.8, 3, 20],
-  [CX + 130, CX + 142, 2.2, 3, 42],
-];
-
-/** Hier lösen sich im Titel Tropfen (hud/logo.ts): unter dem Maul und an den Spitzen der Klingen */
-export const LOGO_DRIPS: [number, number][] = [[154, 83], [203, 88], [7, 113], [312, 113]];
+/** Woher es fließt, in Bildpunkten. Über eine Kante quillt es auf ganzer Breite (x bis x1), aus einem Loch an einer Stelle */
+export interface Spring {
+  x: number;
+  x1: number;
+  y: number;
+  kind: 'edge' | 'hole' | 'maw';
+}
+/** Kanten, über die es quillt: von x bis x */
+const EDGES: P[] = [[CX - 145, CX - 135], [CX - 87, CX - 70], [CX - 29, CX - 19], [CX + 47, CX + 60], [CX + 79, CX + 86], [CX + 104, CX + 116], [CX + 130, CX + 142]];
 
 export interface LogoArt {
+  /** alles, was still steht */
   logo: Pix;
   /** nur die Glut in den Augen, im selben Feld */
   eyes: Pix;
+  /** woran Blut haftet (AIR, FACE, FLANK, SKIN), je Bildpunkt */
+  surf: Uint8Array;
+  springs: Spring[];
 }
 
-/** Das ganze Logo; k = Bildpunkte je Spielpixel (gebrochene gehen auch) */
-export function buildLogo(k: number): LogoArt {
-  const w = Math.round(LOGO.w * k),
-    h = Math.round(LOGO.h * k);
+/** Das ganze Logo, noch ohne frisches Blut */
+export function buildLogo(): LogoArt {
+  const { w, h } = LOGO;
   const p = new Pix(w, h);
-  const mask = new Uint8Array(w * h);
+  const surf = new Uint8Array(w * h);
   const word = new Pix(w, h);
-  drawWord(word, k, mask);
+  drawWord(word, surf);
 
-  splash(p, k);
+  splash(p);
   for (const m of [-1, 1]) {
     const f = (x: number, y: number): P => [CX + m * x, y];
-    drawHorn(p, k, [f(9, 14), f(20, 8), f(38, 9), f(58, 17), f(80, 20), f(98, 13), f(106, 1.5)], 7.4);
+    drawHorn(p, K, [f(9, 14), f(20, 8), f(38, 9), f(58, 17), f(80, 20), f(98, 13), f(106, 1.5)], 7.4);
   }
-  p.blit(ringed(word, k), 0, 0);
+  p.blit(ringed(word), 0, 0);
 
-  const rng = mulberry32(77);
-  const blood = new Blood(w, h, k);
-  const solid = (x: number, y: number): boolean => mask[clamp(Math.floor(y * k), 0, h - 1) * w + clamp(Math.floor(x * k), 0, w - 1)] > 0;
-  /** erste Zeile von oben, in der bei x eine Letter steht */
-  const roof = (x: number): number => {
-    for (let y = 0; y < LOGO.h; y += 1 / k) if (solid(x, y)) return y;
-    return -1;
-  };
-  for (const [x0, x1, thick, n, reach] of POOLS) {
-    for (let x = x0; x <= x1; x += 0.7) {
-      const y = roof(x);
-      const edge = Math.min(1, (x - x0) / 3, (x1 - x) / 3);
-      if (y >= 0) blood.drop(x, y + thick * 0.4, thick * (0.45 + 0.55 * edge) + rng() * 0.5);
-    }
-    for (let i = 0; i < n; i++) {
-      const x = x0 + ((i + 0.25 + rng() * 0.5) / n) * (x1 - x0);
-      const y = roof(x);
-      if (y < 0) continue;
-      let end = y + reach * (0.3 + 0.7 * rng() ** 1.4);
-      // (im Freien hängt ein Tropfen höchstens ein Stück unter der Kante)
-      let last = end;
-      while (last > y && !solid(x, last)) last -= 0.5;
-      end = Math.min(end, last + 3 + rng() * 5);
-      blood.run(x, y + 1, end, 1 + rng() * 0.9, rng);
-    }
-  }
-  blood.paint(p);
-
+  const springs: Spring[] = [];
+  const at = (v: number): number => Math.round(v * K);
+  for (const [x, x1] of EDGES) springs.push({ x: at(x), x1: at(x1), y: -1, kind: 'edge' });
+  for (const [x, y] of SHOTS) springs.push({ x: at(x - 0.5), x1: at(x - 0.5), y: at(y + 1), kind: 'hole' });
   const { x: sx, y: sy, size } = SKULL;
-  drawSkull(p, sx * k, sy * k, size * k);
-  // aus dem Loch in der Stirn, und was ihm aus dem Maul läuft
-  const wound = new Blood(w, h, k);
-  wound.drop(sx + HOLE.x * size, sy - (HOLE.y - 0.04) * size, 1);
-  wound.run(sx + HOLE.x * size, sy - (HOLE.y - 0.05) * size, sy - 0.02 * size, 0.75, rng);
-  for (let i = -7; i <= 7; i++) wound.drop(sx + i * 1.05, sy + size * (0.57 + 0.03 * Math.sin(i * 1.7)) + rng() * 0.8, 0.8 + rng() * 0.6);
-  for (const [x, y, len, r] of [[-6.2, 0.62, 13, 1], [-3, 0.58, 6, 0.8], [0.8, 0.58, 17, 1.1], [3.6, 0.58, 4, 0.8], [6.3, 0.62, 10, 1]]) wound.run(sx + x, sy + y * size, sy + y * size + len, r, rng);
-  wound.paint(p);
+  drawSkull(p, sx * K, sy * K, size * K, surf);
+  springs.push({ x: Math.floor((sx + HOLE.x * size) * K), x1: Math.floor((sx + HOLE.x * size) * K), y: at(sy - (HOLE.y - 0.05) * size), kind: 'hole' });
+  springs.push({ x: at(sx - 0.17 * size), x1: at(sx + 0.17 * size), y: at(sy + 0.5 * size), kind: 'maw' });
 
   const eyes = new Pix(w, h);
   for (let i = 0; i < p.d.length; i += 4) if (p.d[i + 3] === 128) eyes.d.set(p.d.subarray(i, i + 4), i);
-  return { logo: p, eyes };
+  return { logo: p, eyes, surf, springs };
 }
 
 /** Das Zeichen: der Schädel allein, die Hörner steil hinauf – für Reiter im Browser und Symbole. size = Kantenlänge in Bildpunkten */
