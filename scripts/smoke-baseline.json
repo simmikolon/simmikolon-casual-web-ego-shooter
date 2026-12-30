@@ -91,7 +91,7 @@
         "pickups": 1,
         "boss": true
       },
-      "bild": "64f398d406befde3"
+      "bild": "18b165070278645a"
     },
     "bild-klamm": {
       "stand": {
@@ -298,7 +298,7 @@
         "pickups": 1,
         "boss": false
       },
-      "bild": "8c857bedc6ac162f"
+      "bild": "2f909db54304fead"
     },
     "relikt-allerlei": {
       "stand": {
@@ -408,7 +408,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "f5602277e2a033c0"
+      "bild": "7da1620fe5988354"
     },
     "zoo-feuerteufel": {
       "stand": {
@@ -707,7 +707,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "e374980971b8f528"
+      "bild": "5270b3962da8f896"
     },
     "zoo-speier": {
       "stand": {

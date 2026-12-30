@@ -6,12 +6,17 @@ import { clamp } from '../../../core/util';
 import { Gebein } from '../../deko/gebein';
 import { ALTBEIN, chain } from '../../deko/hoelle';
 import { Bildwerk, cloud, crack, iron, rot, type Skin } from '../../deko/werkzeug';
-import { bricks, floor, HEAT, pillar } from '../common';
-import { hellRock, OBSID } from '../hoelle';
+import { flamme } from '../../deko/licht';
+import { HEAT } from '../common';
+import { OBSID } from '../hoelle';
 import { T } from '../ids';
 import { EISEN, ROST } from './hoelle';
-import { FELS, STEIN, ZIER } from './verfeinern';
-import { FEIN, davor, dunkler, grund, ohneSchlund, ort, rund, vorn, type Fein } from './werk';
+import { HALLE, hallenmauer } from './hoelle-bau';
+import { kraterfels, kraterlicht } from './hoelle-fels';
+import { obsidianpfeiler } from './hoelle-obsidian';
+import { GEPFLASTERT } from './krypta-boeden';
+import { Meissel, rauschen, zellen, type Strich } from './meissel';
+import { FEIN, davor, dunkler, ohneSchlund, ort, rund, schein, vorn, type Fein } from './werk';
 
 const SCHLACKE = ramp('#0a0807', '#161110', '#261f1b', '#3a2f29', '#544439', '#735e4d');
 const KERKER = ramp('#08090c', '#12151a', '#1f242a', '#30373e', '#475057', '#657176');
@@ -55,10 +60,30 @@ function niete(p: Pix, x: number, y: number): void {
   p.set(x + 1, y + 1, EISEN[6]);
 }
 
-/** Eisen der Feuerschalen */
+/** Eisen der Feuerschalen: getriebenes Blech, Delle an Delle vom Hammer, zwei Bahnen übereinander genietet; in den Dellen sitzt der Rost */
 function eisen(): Pix {
-  const p = new Pix(FEIN, FEIN);
-  blech(p, 0, 0, FEIN, FEIN, 1221, { q: 2, rost: 0.34 });
+  const m = new Meissel([EISEN, ROST]);
+  const delle = zellen(1221, 10),
+    rost = rauschen(1222, 5, 4),
+    frass = rauschen(1248, 16),
+    korn = rauschen(1249, 28);
+  m.alle((x, y, i) => {
+    const v = y % 32;
+    const [a, b, k] = delle(x, y);
+    m.h[i] = 3 + Math.min(1, a * a * 2.4) - (b - a < 0.08 ? -0.3 : 0);
+    m.ton[i] = (cloud(k * 1.7 + 0.5, 0.5, 0, 1250) - 0.5) * 0.9;
+    // der Rand der oberen Bahn liegt über der unteren
+    if (v < 9) m.h[i] += 1;
+    if (v < 1) (m.h[i] = 1), (m.ton[i] = -1);
+    else if (v > 8 && v < 10) (m.h[i] -= 1.2), (m.ton[i] -= 0.8);
+    const q = rost(x, y) * 0.6 + frass(x, y) * 0.4 + (v > 9 && v < 15 ? 0.06 : 0) + (a < 0.3 ? 0.04 : 0);
+    if (q > 0.51) {
+      m.stoff[i] = 1;
+      m.h[i] -= 0.3 + (korn(x, y) > 0.6 ? 0.8 : 0);
+      m.ton[i] -= q > 0.6 ? 0.1 : 0.7;
+    }
+  });
+  const p = m.bild({ base: 2.4 });
   for (let x = 2; x < FEIN; x += 8) for (const y of [3, 35]) niete(p, x, y);
   return p;
 }
@@ -111,31 +136,34 @@ function kohle(): Pix {
  * Gewölbes läuft von Pfeiler zu Pfeiler – ein Wirbel nach dem anderen.
  */
 function decke(R: Col[], seed: number, art?: 'kopf' | 'grat'): Pix {
-  const p = new Pix(FEIN, FEIN);
-  for (let y = 0; y < FEIN; y++) for (let x = 0; x < FEIN; x++) {
-    const n = beide(x, y, 9, seed),
-      s = beide(x, y, 21, seed + 1),
-      f = beide(x, y, 3, seed + 2);
-    let q = 1.4 + (n > 0.62 ? 0.7 : n < 0.36 ? -0.7 : 0) - (s > 0.58 ? 0.8 : 0) + (f > 0.76 ? 0.7 : 0);
-    // Platten im Verband, ein Schritt breit, einen halben lang
-    const v = y % 32,
-      u = (x + (y < 32 ? 0 : 32)) % 64;
-    if (v === 0 || u === 0) q = 0;
-    else if (v === 1 || u === 1) q += 0.8;
-    p.set(x, y, stufe(R, q));
-  }
-  if (art === 'grat') for (let y = 0; y < FEIN; y++) for (let x = 14; x < 50; x++) {
-    const k = Math.floor(y / 10.667),
-      t = y / 10.667 - k,
-      a = x + 0.5 - 32,
-      d = Math.abs(a);
-    // Wirbelkörper in der Mitte, zu beiden Seiten die Querfortsätze
-    const wide = t < 0.12 || t > 0.9 ? 4.6 : 6.6 + 1.4 * Math.sin(Math.PI * t) ** 2;
-    const fort = Math.abs(t - 0.5) < 0.2 - (d - wide) * 0.011 && d < 15.4;
-    if (d < wide || fort) {
-      const lit = d < wide ? (-a * 0.8) / wide + (0.5 - t) * 1.5 : (0.5 - t) * 5 - 0.5;
-      p.set(x, y, stufe(ALTBEIN, 1.6 + lit - (d < 1.2 ? 0.7 : 0) + (beide(x, y, 4, seed + 3) - 0.5) * 1.6));
-    } else if (d < wide + 2.4 || (Math.abs(t - 0.62) < 0.24 && d < 17)) dunkler(p, x, y, 0.45);
+  const m = new Meissel([R]).quader(Meissel.verband(64, 32), seed, { rau: 0.7, platten: 5, kante: 2.4, scharten: 3.4, ton: 0.4, wackel: 1.6 });
+  const russ = rauschen(seed + 1, 4),
+    zehr = rauschen(seed + 2, 15),
+    korn = rauschen(seed + 3, 26);
+  m.riss(14, 6, 0.8, 26, seed + 4);
+  m.riss(50, 40, 2.4, 28, seed + 5);
+  m.alle((x, y, i) => {
+    // Ruß in Wolken; wo er am dicksten liegt, sieht man vom Stein nichts mehr
+    const v = russ(x, y) * 0.7 + zehr(x, y) * 0.3;
+    if (v > 0.6) (m.ton[i] -= 0.8), (m.h[i] = m.h[i] * 0.7 + 0.9);
+    else if (v < 0.4) m.ton[i] += 0.4;
+    if (korn(x, y) > 0.88) m.h[i] -= 0.8;
+  });
+  const p = m.bild({ base: 1.6 });
+  if (art === 'grat') {
+    // Wirbel an Wirbel: Körper, zwei Querfortsätze, in der Mitte der Dorn
+    const b = new Bildwerk(),
+      R = riese(seed + 6),
+      S: Skin = (t, q, up) => ((t.l = t.l * 0.86 - 0.06), R(t, q, up)),
+      H = FEIN / 6;
+    for (let k = -1; k < 7; k++) {
+      const y = (k + 0.5) * H,
+        w = (n: number): number => cloud(((k + 6) % 6) * 3.1 + 0.5, n, 0, seed + 7) - 0.5;
+      b.orb(at(32, y, 0), [6.6, 4.9, 5], PFEILERBEIN, S, { group: 100 + k * 4 });
+      for (const s of pair) b.path([at(32 + s * 4, y - 1, 1), at(32 + s * 10, y + w(1 + s) * 2, 2), at(32 + s * (15 + w(4 + s) * 5), y + 1 + w(8 + s) * 3, 0)], (t) => 2.3 - 1.3 * t, PFEILERBEIN, (t, q, up) => ((t.l -= 0.2), S(t, q, up)), { group: 101 + k * 4 + (s > 0 ? 1 : 0), step: 3 });
+      b.path([at(32, y - 3, 4), at(32 + w(3), y + 4, 8)], [2, 1.1], PFEILERBEIN, S, { group: 103 + k * 4, step: 2 });
+    }
+    return davor(p, vorn(b, FEIN, FEIN), 0, 0, { dx: 3, dy: 3, k: 0.45 });
   }
   if (art !== 'kopf') return p;
   const b = new Bildwerk();
@@ -148,37 +176,64 @@ function decke(R: Col[], seed: number, art?: 'kopf' | 'grat'): Pix {
 
 /** Bein von nahem: Fasern der Länge nach, Poren, ein Netz feiner Risse. 'russ': vom Feuermeer schwarz gebrannt, 'horn': die Krallen, Ring um Ring gewachsen */
 function titan(art: 'bein' | 'russ' | 'horn'): Pix {
-  const p = new Pix(FEIN, FEIN);
   const R = art === 'bein' ? ALTBEIN : art === 'russ' ? ramp('#080606', '#130f0e', '#221b18', '#372c26', '#54453a', '#75624f') : ramp('#070607', '#121013', '#201d21', '#343035', '#514b4e', '#756c69');
-  for (let y = 0; y < FEIN; y++) for (let x = 0; x < FEIN; x++) {
-    const faser = beide(x * 3, y, 9, 401),
-      gross = beide(x, y, 17, 402),
-      pore = beide(x, y * 0.5, 2.6, 403);
+  const m = new Meissel([R]);
+  const faser = rauschen(1251, 26, 3),
+    strang = rauschen(1252, 11, 2),
+    zug = rauschen(1253, 4),
+    fleck = rauschen(1254, 6, 3),
+    pore = zellen(1255, 14, 6),
+    platte = zellen(1256, 4, 2);
+  m.alle((x, y, i) => {
+    const X = x + (zug(x, y) - 0.5) * 9,
+      Y = y + (zug(y, x) - 0.5) * 9;
+    const [a, , k] = pore(X, y),
+      [, , l] = platte(X, Y),
+      w = cloud(l * 1.9 + 0.5, 0.5, 0, 1257);
     if (art === 'horn') {
-      // Jahresringe, ungleich breit; keine Fasern, sonst sähe es gemauert aus
-      const r = y + 5 * beide(x, y, 21, 404) + 2 * beide(x, y, 5, 407),
-        k = ((r % 16) + 16) % 16;
-      p.set(x, y, stufe(R, 2.1 + (gross - 0.5) * 2.4 + (k < 1 || (k > 9 && k < 10) ? -0.9 : k < 3 ? 0.6 : 0) - (pore > 0.84 ? 0.8 : 0)));
-      continue;
+      // Jahresringe, ungleich breit, jeder schiebt sich über den nächsten
+      const r = (((Y + strang(x, y) * 3) % 64) + 64) % 64,
+        B = [0, 9, 14, 25, 33, 38, 49, 57, 64],
+        n = B.findIndex((q) => r < q) - 1,
+        t = (r - B[n]) / (B[n + 1] - B[n]);
+      m.h[i] = 2.4 + t * 2.2 + (faser(X, y) - 0.5) * 1.2 - (a < 0.2 ? 1 : 0);
+      m.ton[i] = (cloud(n * 2.3 + 0.5, 0.5, 0, 1258) - 0.5) * 1.2 + (fleck(x, y) > 0.64 ? 0.4 : fleck(x, y) < 0.36 ? -0.5 : 0) - 0.3;
+      return;
     }
-    let q = (art === 'bein' ? 2.7 : 2) + (faser > 0.62 ? 0.7 : faser < 0.36 ? -0.8 : 0) + (gross > 0.6 ? 0.25 : gross < 0.36 ? -0.25 : 0);
-    if (pore > 0.8) q -= 1.4;
-    // Risse, wo zwei Wolken gleich hoch stehen
-    const e = Math.abs(beide(x, y, 15, 405) - 0.5),
-      o = beide(x, y, 26, 406);
-    if (o > 0.5 && e < 0.022) q = art === 'russ' ? 0 : 0.6;
-    else if (o > 0.5 && e < 0.05) q += 0.7;
-    p.set(x, y, stufe(R, q));
-  }
-  return p;
+    // Stränge laufen der Länge nach, Wulst neben Furche, darauf die feinen Fasern
+    const S = strang(X, y);
+    m.h[i] = 3 + (S - 0.5) * 6 + (faser(X, y) - 0.5) * 2;
+    if (Math.abs(S - 0.46) < 0.035 && fleck(y, x) > 0.4) m.h[i] -= 1.6;
+    // Poren sind längliche Löcher
+    const loch = cloud(k * 1.3 + 0.5, 0.5, 0, 1259);
+    if (loch > 0.5 && a < loch * 0.26) m.h[i] -= 1.8;
+    m.ton[i] = (w - 0.5) * 0.7 + (fleck(x, y) > 0.62 ? 0.3 : fleck(x, y) < 0.38 ? -0.5 : 0) - (S < 0.4 ? 0.5 : 0);
+  });
+  // Risse laufen mit den Fasern, nie quer
+  if (art !== 'horn') for (const [x, y, L] of [[14, 6, 40], [41, 30, 28]]) m.riss(x, y, 1.6, L, 1260 + x, { tief: 2.6, ast: 0.04, krumm: 0.35 });
+  return m.bild({ base: art === 'bein' ? 2.8 : 2.3, k: 1 });
 }
 
 // ---------------------------------------------------------------- Seelenschmiede
 
-/** Mauer aus Schlackesteinen, mit eisernen Bändern zusammengehalten; Ruß läuft daran herab */
-function schmiede(seed: number): Pix {
-  const p = grund(bricks(seed, SCHLACKE, 16, 8, 0.12, 2), STEIN, seed);
-  for (let y = 0; y < FEIN; y++) for (let x = 0; x < FEIN; x++) if (rund(x, 5, 0, seed + 3) > 0.56 + 0.2 * beide(x, y, 16, seed + 4)) dunkler(p, x, y, 0.62);
+/** Mauer aus Schlackesteinen, löchrig wie erkalteter Schaum */
+function schlackemauer(seed: number, w = 32, hh = 16): Meissel {
+  const m = new Meissel([SCHLACKE]).quader(Meissel.verband(w, hh), seed, { rau: 1.1, platten: 8, scharten: 2 });
+  const blase = zellen(seed + 5, 17),
+    wo = rauschen(seed + 6, 6);
+  m.alle((x, y, i) => {
+    const [a, , k] = blase(x, y),
+      r = (cloud(k * 1.3 + 0.5, 0.5, 0, seed + 7) - 0.45) * 0.8;
+    if (!m.fuge[i] && wo(x, y) > 0.42 && a < r) m.h[i] -= 1.8;
+    // Ruß: am dicksten, wo er in Schwaden stand
+    if (wo(y, x) > 0.6) m.ton[i] -= 0.7;
+  });
+  m.riss(26, 6, 1.4, 24, seed + 8);
+  return m.fahnen(seed + 9, -0.7, 0, 999, 0.34);
+}
+/** ... mit eisernen Bändern zusammengehalten; m = eine Mauer, in die schon etwas gebrochen ist */
+function schmiede(seed: number, m = schlackemauer(seed)): Pix {
+  const p = m.bild({ base: 2.3 });
   // Schlacke: erstarrte Tropfen, die aus den Fugen quollen, glasig
   for (let k = 0; k < 5; k++) {
     const x0 = 14 + Math.floor(cloud(k * 3.3, seed, 0, 55) * 44),
@@ -192,6 +247,62 @@ function schmiede(seed: number): Pix {
   blech(p, 0, 0, 10, FEIN, seed + 7, { q: 2, rost: 0.4 });
   for (let y = 0; y < FEIN; y++) dunkler(p, 10, y, 0.4), dunkler(p, 11, y, 0.66);
   for (let y = 5; y < FEIN; y += 16) niete(p, 3, y);
+  return p;
+}
+
+/** Esse: ein Maul in der Mauer, aus Keilsteinen gemauert, mit eisernen Zähnen; dahinter liegen Kohlen, und in ihnen steht das Feuer */
+function esse(): Pix {
+  const m = schlackemauer(1226);
+  const n = rauschen(1241, 9);
+  const CX = 34,
+    R = 16,
+    YS = 33,
+    UNTEN = 58;
+  const drin = (x: number, y: number): number => (y > UNTEN ? UNTEN - y : R - (y < YS ? Math.hypot(x - CX, (y - YS) * 1.06) : Math.abs(x - CX)));
+  m.alle((x, y, i) => {
+    const d = drin(x, y) + (n(x, y) - 0.5) * 0.8;
+    if (d < -6.4) return;
+    m.ton[i] = 0;
+    m.fest[i] = -1;
+    if (d > 0) return void ((m.h[i] = -2), (m.fest[i] = VOID));
+    if (y > UNTEN) {
+      // Schwelle
+      m.h[i] = y < UNTEN + 4 ? 5.4 : 0.6;
+      m.ton[i] = 0.5;
+      return;
+    }
+    // Keilsteine: ihre Fugen zeigen zur Mitte
+    const u = y < YS ? (Math.atan2(YS - y, x - CX) / Math.PI) * 9 : (y - YS) / 6.3 + (x < CX ? 0.5 : 0),
+      f = Math.abs(u - Math.round(u)) * 6;
+    m.h[i] = d < -5.6 ? 0.6 : 5 - (f < 0.6 ? 2.4 : 0) + Math.min(0, d + 1) * 0.1 + (n(y, x) - 0.5) * 1.4;
+    m.ton[i] = 0.4 + (cloud(Math.round(u + 0.5) * 1.7 + (x < CX ? 20 : 0), y < YS ? 1 : 5, 0, 1242) - 0.5) * 1.4 - (d > -2 ? 0.7 : 0);
+  });
+  const p = schmiede(1226, m);
+  // ---- Kohlen, darüber die Glut an der Rückwand
+  const K = kohle();
+  for (let y = 0; y < FEIN; y++) for (let x = 0; x < FEIN; x++) {
+    if (drin(x + 0.5, y + 0.5) + (n(x + 0.5, y + 0.5) - 0.5) * 0.8 <= 0) continue;
+    const oben = 47 + (rund(x, 7, 0, 1243) - 0.5) * 7,
+      j = (y * FEIN + x) * 4;
+    if (y > oben) p.d.set(K.d.subarray(j, j + 4), j);
+    else {
+      const t = 1 - (oben - y) / 15 + (beide(x, y, 6, 1244) - 0.5) * 0.7;
+      if (t > 0.2) p.set(x, y, HEAT[clamp(Math.floor(t * 2.6 - 0.4), 0, 2)]);
+    }
+  }
+  const FEUER = [HEAT[1], HEAT[2], HEAT[3], HEAT[5]];
+  for (const [x, h, f] of [[25, 11, 1], [43, 13, 2], [34, 18, 0], [29, 8, 2], [39, 9, 1]]) flamme(p, x, 52, h, f, FEUER);
+  // ---- Zähne: oben fünf, unten vier, geschmiedet und verrostet
+  const b = new Bildwerk(),
+    fe = iron(1245, ROST.slice(0, 5), 0.4),
+    E = EISEN.slice(0, 6);
+  for (const [k, x] of [22, 28, 34, 40, 46].entries()) {
+    const y0 = YS - Math.sqrt(Math.max(0, R * R - (x - CX) ** 2)) * 0.94;
+    b.path([at(x, y0 - 2, 2), at(x + (k & 1 ? 0.6 : -0.6), y0 + 10 - Math.abs(k - 2), 4)], (t) => 2.5 * (1 - t) + 0.3, E, fe, { step: 3, group: 10 + k });
+  }
+  for (const [k, x] of [24, 31, 38, 45].entries()) b.path([at(x, 60, 2), at(x + (k & 1 ? -0.6 : 0.6), 51 - (k & 1), 4)], (t) => 2.4 * (1 - t) + 0.3, E, fe, { step: 3, group: 20 + k });
+  davor(p, vorn(b, FEIN, FEIN), 0, 0, { dx: 1, dy: 2, k: 0.6 });
+  schein(p, CX, 44, 31, [1.6, 1.1, 0.8]);
   return p;
 }
 
@@ -225,7 +336,7 @@ function rohr(): Pix {
 
 /** Pfeiler, dessen Kanten in Eisen stecken; im Feld dazwischen eine Kette über Kreuz. top: der Kragen mit den Haken */
 function schmiedePfeiler(top: boolean): Pix {
-  const p = grund(bricks(1227, SCHLACKE, 32, 16, 0.12, 1), STEIN, 1227);
+  const p = schlackemauer(1227, 64, 32).bild({ base: 2.3 });
   for (let y = 0; y < FEIN; y++) for (let x = 11; x < 53; x++) {
     const e = Math.min(x - 11, 52 - x);
     if (e < 3) dunkler(p, x, y, x < 32 ? 0.35 + e * 0.15 : 0.6 + e * 0.1);
@@ -300,12 +411,32 @@ function schmiedeBoden(): Pix {
 
 // ---------------------------------------------------------------- Kerker
 
+/** Kalter Stein des Kerkers, grob behauen: auf manchen Quadern stehen noch die Hiebe */
+function kerkerstein(seed: number, w: number, hh: number): Meissel {
+  const m = new Meissel([KERKER]).quader(Meissel.verband(w, hh), seed, { rau: 0.9, platten: 6, scharten: 2.4, kante: 2.2 });
+  const wo = rauschen(seed + 5, 4),
+    zug = rauschen(seed + 6, 9),
+    korn = rauschen(seed + 7, 26);
+  m.alle((x, y, i) => {
+    if (m.fuge[i]) return;
+    const f = (((x * 0.7 + y * 0.5 + (zug(x, y) - 0.5) * 7) % 4.6) + 4.6) % 4.6;
+    if (wo(x, y) > 0.64 && f < 1.1) m.h[i] -= 0.7;
+    if (korn(x, y) > 0.88) m.h[i] -= 0.9;
+  });
+  m.riss(20, 10, 1, 24, seed + 8);
+  m.riss(52, 38, 2, 18, seed + 9);
+  return m;
+}
+
 /** Kerkermauer: große, kalte Quader; unten steht die Nässe darin. kratz: die Striche der Gefangenen, und wo ihnen die Nägel abbrachen */
 function kerker(seed: number, kratz: boolean): Pix {
-  const p = grund(bricks(seed, KERKER, 16, 16, 0.12, 3), STEIN, seed);
-  for (let y = 0; y < FEIN; y++) for (let x = 0; x < FEIN; x++) {
-    if (rund(x, 3, 0, seed + 5) * 0.6 + 0.4 * beide(x, y, 15, seed + 6) > 0.6) dunkler(p, x, y, 0.72);
-  }
+  const m = kerkerstein(seed, 32, 32);
+  // Nässe: in Bahnen von oben, und unten steht sie bis in halbe Höhe
+  const nass = rauschen(1246, 9, 4);
+  m.alle((x, y, i) => {
+    if (nass(x, y) + Math.max(0, y - 34) * 0.012 > 0.66) m.ton[i] -= 0.7;
+  });
+  const p = m.bild({ base: 2.25 });
   if (!kratz) return p;
   const ritz = (x0: number, y0: number, x1: number, y1: number): void => {
     const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0));
@@ -378,13 +509,26 @@ function ketten(): Pix {
   return davor(p, vorn(b, FEIN, FEIN), 0, 0, { dx: 3, dy: 3, k: 0.5 });
 }
 
+/** Torhalle: zwei leere Schellen an langen Ketten */
+function fesseln(): Pix {
+  const p = hallenmauer(1234).bild({ base: HALLE });
+  const b = new Bildwerk(),
+    fe = iron(113, ROST.slice(0, 5), 0.3),
+    E = EISEN.slice(0, 6);
+  for (const [x, L] of [[19, 41], [45, 45]]) {
+    b.slab(at(x, 6, 2), [4.4, 3, 1.2], E, fe);
+    chain(b, at(x, 8, 4), at(x, L, 4), 1.5, E, fe);
+    b.tube(rot(0, 90, 0), at(x, L + 5, 4), [0, 0, 0], 5, 1.6, E, { tex: (t) => fe(t, [t.x + x, t.z, t.y], 0) });
+  }
+  return davor(p, vorn(b, FEIN, FEIN), 0, 0, { dx: 3, dy: 2, k: 0.5 });
+}
+
 /** Kerkerpfeiler: vier Quader, um den Leib ein eiserner Ring mit Dornen. top: der Kämpfer, daran blanke Haken für Köpfe */
 function kerkerPfeiler(top: boolean): Pix {
-  const p = grund(bricks(1233, KERKER, 32, top ? 32 : 16, 0.1, 2), STEIN, 1233);
+  const m = kerkerstein(1233, 64, top ? 64 : 32);
+  if (top) m.profil(0, [4, 5.8, 6.4, 6.4, 6, 5.8, 5.2, 4, 2.4, 4.4, 5.4, 5.6, 5.4, 4.8, 4, 3, 1.4, 0.6], { ton: 0.4, seed: 131, rau: 1.2 });
+  const p = m.bild({ base: 2.4 });
   for (let y = 0; y < FEIN; y++) for (const [x, k] of [[0, 1.25], [1, 1.12], [62, 0.7], [63, 0.5]]) if (k < 1) dunkler(p, x, y, k);
-  if (top) for (let y = 0; y < 18; y++) for (let x = 0; x < FEIN; x++) {
-    p.set(x, y, stufe(KERKER, y === 0 ? 5 : y < 3 ? 4 : y === 8 ? 1 : y === 9 ? 4 : y > 15 ? 0.6 : 2.6 + (beide(x, y, 6, 121) - 0.5) * 2));
-  }
   const b = new Bildwerk(),
     fe = iron(122, ROST.slice(0, 5), 0.42),
     E = EISEN.slice(0, 6);
@@ -397,7 +541,7 @@ function kerkerPfeiler(top: boolean): Pix {
 
 /** Kerkerboden: Platten, dazwischen eine Rinne, in der es schwarz geworden ist */
 function kerkerBoden(): Pix {
-  const p = grund(floor(1235, 0, KERKER, [KERKER[1]]), STEIN, 1235);
+  const p = new Meissel([KERKER]).quader(Meissel.verband(32, 32), 1235, { ...GEPFLASTERT, rau: 0.6, scharten: 3 }).fahnen(1247, -0.4, 0, 999, 0.3).bild({ base: 2.3 });
   for (let y = 0; y < FEIN; y++) for (let x = 0; x < FEIN; x++) {
     const n = beide(x, y, 17, 131);
     if (n > 0.6) p.set(x, y, stufe(BLUT, (n - 0.6) * 5 + (beide(x, y, 4, 132) - 0.5) * 2));
@@ -450,7 +594,7 @@ function wirbelPfeiler(top: boolean): Pix {
 
 /** Kraterwand der Terrassen: in den Fels sind Schädel gemauert, Reihe über Reihe, manche sind herausgebrochen */
 function schaedelwand(): Pix {
-  const o = grund(hellRock(1239), FELS, 1239);
+  const o = kraterlicht(kraterfels(1239));
   const b = new Bildwerk();
   for (let j = 0; j < 4; j++) for (let k = -1; k < 4; k++) {
     const K = (k + 4) % 4,
@@ -470,23 +614,20 @@ function schaedelwand(): Pix {
 
 // ---------------------------------------------------------------- Pyramide
 
-/** Pfeiler der Insel: geriefter Obsidian, in jeder zweiten Rille Zeichen aus Schwefelgold */
+const SCHRIFT: Strich[][] = [[[0, 0, 1.3, 1.6], [2.6, 0, 1.3, 1.6], [1.3, 1.6, 1.3, 4], [0.2, 3, 2.4, 3]], [[0, 0, 2.6, 2.6], [2.6, 0, 0, 2.6], [0, 4, 2.6, 4]], [[1.3, 0, 1.3, 4], [0, 1.4, 2.6, 1.4], [0, 4, 1.3, 2.8], [2.6, 4, 1.3, 2.8]], [[0, 0, 0, 1.8], [0, 1.8, 2.6, 1.8], [2.6, 1.8, 2.6, 4]]];
+/** Pfeiler der Insel: kantiger Obsidian wie die im Tal, auf jedem zweiten Stab Zeichen, mit Schwefelgold ausgelegt */
 function goldPfeiler(top: boolean): Pix {
-  const p = grund(pillar(top, OBSID), ZIER, 1240);
-  const ZEICHEN = [['XXX', 'X.X', 'XXX', '.X.'], ['X.X', '.X.', 'X.X', 'XXX'], ['.X.', 'XXX', '.X.', 'X.X'], ['X..', 'XXX', '..X', '..X']];
-  for (let c = 0; c < 4; c += 2) for (let k = 0; k < (top ? 2 : 4); k++) {
-    const z = ZEICHEN[(c * 3 + k * 5 + (c & k)) % 4],
-      x0 = 5 + c * 16,
-      y0 = 5 + k * 15;
-    if (y0 > (top ? 26 : 54)) break;
-    z.forEach((r, j) => [...r].forEach((ch, i) => {
-      if (ch !== 'X') return;
-      const matt = beide(x0 + i * 2, y0 + j * 2, 5, 171) < 0.42;
-      p.set(x0 + i * 2, y0 + j * 2, SCHWEFEL[matt ? 1 : 3]);
-      p.set(x0 + i * 2 + 1, y0 + j * 2, SCHWEFEL[matt ? 1 : 2]);
-      p.set(x0 + i * 2, y0 + j * 2 + 1, SCHWEFEL[matt ? 1 : 3]);
-      p.set(x0 + i * 2 + 1, y0 + j * 2 + 1, SCHWEFEL[matt ? 1 : 2]);
-    }));
+  const m = obsidianpfeiler(top, false);
+  // drei Töne: der Grund der Kerbe matt, ihre Mitte blank
+  const GOLD = [SCHWEFEL[1], SCHWEFEL[2], SCHWEFEL[3]];
+  for (const c of [0, 2]) for (const [k, y] of (top ? [3, 17] : [4, 33, 43]).entries()) {
+    m.zeichen(4.6 + c * 16, y, SCHRIFT[(c * 3 + k * 5 + (c & k)) % 4], top || k === 0 ? 2.5 : 1.7, GOLD, { r: 1.05, hof: 0.9 });
+  }
+  const p = m.bild({ ref: 5, base: 2.9, k: 1.05 });
+  // das Gold ist stellenweise abgeplatzt
+  for (let y = 0; y < FEIN; y++) for (let x = 0; x < FEIN; x++) {
+    const j = (y * FEIN + x) * 4;
+    if (p.d[j] > p.d[j + 2] + 30 && beide(x, y, 5, 171) < 0.36) p.set(x, y, SCHWEFEL[0]);
   }
   return p;
 }
@@ -519,6 +660,7 @@ export const hoelleOrteFein: Fein = {
   [T.TITAN_RUSS]: () => titan('russ'),
   [T.TITAN_HORN]: () => titan('horn'),
   [T.SM_WAND]: () => schmiede(1224),
+  [T.HELL_FORGE]: esse,
   [T.SM_ROHR]: rohr,
   [T.SM_PFEILER]: () => schmiedePfeiler(false),
   [T.SM_PFEILER_TOP]: () => schmiedePfeiler(true),
@@ -528,6 +670,7 @@ export const hoelleOrteFein: Fein = {
   [T.KE_WAND2]: () => kerker(1230, true),
   [T.KE_ZELLE]: zelle,
   [T.KE_KETTEN]: ketten,
+  [T.HELL_CHAINS]: fesseln,
   [T.KE_PFEILER]: () => kerkerPfeiler(false),
   [T.KE_PFEILER_TOP]: () => kerkerPfeiler(true),
   [T.KE_DECKE]: () => decke(KERKER.slice(0, 4), 1236),
