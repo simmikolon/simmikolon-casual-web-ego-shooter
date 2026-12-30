@@ -1,14 +1,16 @@
 // Feine Kacheln am Chor des Beinhauses und davor: Blendbogen und Lisene der Schauseite, die Brüstung, das Gewölbe – und der Nachen im Totenwasser.
-import { Pix, hex, type Col } from '../../../gfx/pix';
+import { Pix, hex, ramp, type Col } from '../../../gfx/pix';
 import { clamp } from '../../../core/util';
 import { Gebein } from '../../deko/gebein';
 import { Bildwerk, cloud, rot } from '../../deko/werkzeug';
-import { CRYPT, IRON, MOSS, bricks, inArch } from '../common';
+import { CRYPT, IRON } from '../common';
 import { T } from '../ids';
 import { CHALK, WOOD } from '../ossuar';
 import { GRUEN, kopf } from './beinhaus';
+import { auflegen, blendnische, KIRCHE, lisenengrund, werkstueck } from './beinhaus-mauern';
 import { ALT, BEIN, tiefe } from './gebein';
-import { FEIN, bogen, davor, dunkler, grund, ort, rund, vorn, type Fein } from './werk';
+import { kappen } from './krypta-boeden';
+import { FEIN, davor, dunkler, ort, rund, vorn, type Fein } from './werk';
 
 const PITCH = hex('#070908');
 const pair = [1, -1] as const;
@@ -16,13 +18,12 @@ const at = ort(FEIN);
 
 /** Blendbogen in der Schauseite, darin gestapelte Schädel */
 function blendbogen(): Pix {
-  const o = grund(bricks(1511, CHALK, 16, 8, 0.1, 1));
   const back = tiefe(1511);
-  bogen(o, 32, 22, 28, 62, [CHALK[5], CHALK[5], CHALK[3], CHALK[2], CHALK[0]], (x, y) => {
+  const [o, tief] = blendnische(1511, (x, y) => {
     const i = (y * FEIN + x) * 4;
     return y < 16 + Math.abs(x - 32) * 0.5 ? PITCH : (back.d[i] << 16) | (back.d[i + 1] << 8) | back.d[i + 2];
   });
-  const drin = (x: number, y: number): boolean => y < 62 && inArch(x + 0.5, y + 0.5, 32, 17, 28);
+  const drin = (x: number, y: number): boolean => tief(x + 0.5, y + 0.5) > 0;
   const nur = (fig: Pix): Pix => {
     for (let y = 0; y < FEIN; y++) for (let x = 0; x < FEIN; x++) if (!drin(x, y)) fig.erase(x, y);
     return fig;
@@ -44,17 +45,7 @@ function blendbogen(): Pix {
 
 /** Die Schauseite mit einer Lisene: Wirbel an Wirbel, so hoch wie die Kirche */
 function lisene(): Pix {
-  const o = grund(bricks(1501, CHALK, 32, 16, 0.1, 2));
-  for (let y = 0; y < FEIN; y++) {
-    for (let x = 18; x < 46; x++) {
-      const n = cloud(x / 4, 50 + Math.sin((y / FEIN) * 6.283) * 4, 50 + Math.cos((y / FEIN) * 6.283) * 4, 1502);
-      const e = Math.min(x - 18, 45 - x);
-      // eine Rinne zwischen zwei Stäben
-      const i = x < 20 ? 5 : x < 24 ? 4 : x < 26 ? 2 : x > 43 ? 0 : x > 40 ? 3 : x > 38 ? 4 : 1;
-      o.set(x, y, CHALK[clamp(i + (e > 1 && n > 0.68 ? 1 : n < 0.3 ? -1 : 0), 0, 5)]);
-    }
-    for (let x = 46; x < 50; x++) dunkler(o, x, y, 0.6);
-  }
+  const o = lisenengrund(1501);
   const p = new Bildwerk();
   for (let k = -1; k < 6; k++) {
     const y = k * 16 + 6,
@@ -75,19 +66,13 @@ function bruestung(): Pix {
   const p = new Bildwerk();
   for (let k = 0; k < 4; k++) new Gebein(p, k === 2 ? ALT : BEIN, 1, 1522 + k, { dirt: 0.7, much: 0 }).shaft(at(k * 16 + 8, 40.6), at(k * 16 + 8, 55.6), 2.5);
   davor(o, vorn(p, FEIN, FEIN), 0, 0, { dx: 3, dy: 1, k: 0.45 });
-  for (let x = 0; x < FEIN; x++) {
-    const n = rund(x, 5, 0, 1523) > 0.7 ? 1 : 0;
-    [5, 5 - n, 4, 4 - n, 1, 0].forEach((i, k) => o.set(x, 32 + k, CHALK[i]));
-    [5, 5 - n, 3, 3 - n, 1, 0].forEach((i, k) => o.set(x, 58 + k, CHALK[i]));
-    for (let k = 38; k < 41; k++) dunkler(o, x, k, 0.6);
-  }
+  auflegen(o, werkstueck(CHALK).profil(32, [5, 6, 5.8, 4.8, 3, 1.4], { ton: 0.8, seed: 71 }).profil(58, [4.6, 5.6, 5.2, 3.8, 2, 0.6], { ton: 0.6, seed: 72 }), KIRCHE + 0.4, 3);
   return o;
 }
 
 /** Gewölbe: Stein zwischen Gurten aus Knochen, im Scheitel ein Kranz mit Schädel */
 function gewoelbe(): Pix {
-  const o = grund(bricks(1411, CRYPT, 16, 8, 0.12, 1));
-  for (let y = 0; y < FEIN; y++) for (let x = 0; x < FEIN; x++) dunkler(o, x, y, 0.75);
+  const o = kappen([CRYPT], 1411).bild({ base: 1.5, ref: 3 });
   const p = new Bildwerk();
   for (const [a, b] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
     const G = new Gebein(p, a * b > 0 ? BEIN : ALT, 1, 1412 + a + b * 3, { dirt: 0.8, much: 0 });
@@ -118,6 +103,7 @@ const planke = (x: number, y: number, i: number): Col => {
   return WOOD[clamp(Math.round(i + (n > 0.62 ? 0.9 : n < 0.34 ? -0.9 : 0) + (m > 0.72 ? -1 : 0)), 0, 5)];
 };
 
+const ALGEN = ramp('#07120d', '#0d2018', '#153426', '#1f4c36', '#2f6b48');
 /** Bordwand des Nachens (untere Hälfte): Planken über Spanten aus Rippen, unten hängt Algenbart */
 function bordwand(): Pix {
   const o = new Pix(FEIN, FEIN);
@@ -137,11 +123,14 @@ function bordwand(): Pix {
     p.orb(at(x + 0.6, 36.4, 2), [3.4, 2.4, 2.6], G.R, G.B, { group: 1 + k });
   }
   davor(o, vorn(p, FEIN, FEIN), 0, 0, { dx: 2, dy: 1, k: 0.55 });
+  // Algen, die sich am Holz hinaufgezogen haben: schmierige Zungen, darüber ein nasser Rand
   for (let x = 0; x < FEIN; x++) {
-    const L = 5 + rund(x, 2.4, 0, 1544) * 5 - rund(x, 9, 3, 1545) * 2;
-    for (let y = Math.round(FEIN - L); y < FEIN; y++) {
-      const n = rund(x, 1.8, y / 6, 1546);
-      o.set(x, y, MOSS[n > 0.6 ? 1 : 0]);
+    const L = 3 + rund(x, 6, 0, 1544) * 9 - rund(x, 1.5, 3, 1545) * 3;
+    for (let k = 0; k < 4; k++) dunkler(o, x, Math.round(FEIN - L) - 1 - k, 0.6 + k * 0.08);
+    for (let y = Math.max(32, Math.round(FEIN - L)); y < FEIN; y++) {
+      const n = rund(x, 1.5, y / 5, 1546) * 0.6 + rund(x, 5, y / 3, 1547) * 0.4,
+        v = y - FEIN + L;
+      o.set(x, y, ALGEN[clamp(Math.floor((n - 0.5) * 7 + 2.4 + (v < 1 ? 1 : 0) - Math.max(0, v - 5) * 0.25), 0, 4)]);
     }
   }
   return o;

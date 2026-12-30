@@ -116,10 +116,11 @@ function hoehlenboden(seed: number, lachen: number): Pix {
   return p;
 }
 
-/** Moos über Fels: Polster an Polster, darin Büschel; mit `licht` stehen winzige Leuchtpilze darin */
-function moosboden(seed: number, viel: number, bueschel: number, licht: Col[] | null = null): Pix {
-  const m = new Meissel([KLROCK, KLAMMOOS]);
-  grundfels(m, seed);
+/** Moos über Fels – oder über Erde: Polster an Polster, darin Büschel; mit `licht` stehen winzige Leuchtpilze darin */
+export function moosboden(seed: number, viel: number, bueschel: number, licht: Col[] | null = null, { boden = KLROCK, moos = KLAMMOOS, erde = false, base = 2.15 } = {}): Pix {
+  const m = new Meissel([boden, moos]);
+  if (erde) schollenerde(m, seed);
+  else grundfels(m, seed);
   geroell(m, seed + 11, 5);
   const n = randgleich(9211, seed + 21, 4),
     f = randgleich(9212, seed + 22, 11),
@@ -152,7 +153,7 @@ function moosboden(seed: number, viel: number, bueschel: number, licht: Col[] | 
     if (m.stoff[i]) return;
     for (const [u, v] of [[-1, 0], [0, -1], [-1, -2], [-2, -1]]) if (x + u > 0 && y + v > 0 && m.stoff[m.i(Math.floor(x) + u, Math.floor(y) + v)]) return void (m.ton[i] -= 0.8);
   });
-  const o = m.bild({ base: 2.15, ref: 3.2, k: 1.05 });
+  const o = m.bild({ base, ref: 3.2, k: 1.05 });
   const rng = mulberry32(seed + 31);
   for (let k = 0; k < bueschel; k++) {
     const x = 6 + Math.floor(rng() * 52),
@@ -160,7 +161,7 @@ function moosboden(seed: number, viel: number, bueschel: number, licht: Col[] | 
     if (dicht(x, y) < 0) continue;
     dunkler(o, x + 1, y + 1, 0.6);
     dunkler(o, x + 2, y + 1, 0.7);
-    for (let j = 0; j < 4; j++) halm(o, x + j - 1, y, 4 + rng() * 4, (j - 1.5) * 0.5 + (rng() - 0.5) * 0.5, 0.6 + rng() * 1.3, KLAMMOOS);
+    for (let j = 0; j < 4; j++) halm(o, x + j - 1, y, 4 + rng() * 4, (j - 1.5) * 0.5 + (rng() - 0.5) * 0.5, 0.6 + rng() * 1.3, moos);
   }
   if (licht) for (let k = 0; k < 6; k++) {
     const x = 6 + Math.floor(rng() * 50),
@@ -180,9 +181,8 @@ function moosboden(seed: number, viel: number, bueschel: number, licht: Col[] | 
 
 // ---------------------------------------------------------------- Erde und Asche
 
-/** Schwere Graberde: Schollen, Steine, dürres Gras */
-export function graberde(seed: number, gras: number): Pix {
-  const m = new Meissel([ERDE, FORT]);
+/** Erdschollen, dazwischen Krume */
+function schollenerde(m: Meissel, seed: number): void {
   const zug = randgleich(9221, seed + 1, 9),
     hoch = randgleich(9222, seed + 2, 5),
     krume = randgleich(9223, seed + 3, 30),
@@ -192,6 +192,11 @@ export function graberde(seed: number, gras: number): Pix {
     m.h[i] = 0.6 + hoch(x, y) * 2.4 + Math.min(1, rand * 4) * (0.8 + k(0) * 0.9) + Math.max(0, 0.6 - a) + (krume(x, y) > 0.7 ? 0.7 : krume(x, y) < 0.28 ? -0.8 : 0);
     m.ton[i] = (k(1) - 0.5) * 1.5 + (hoch(x, y) > 0.6 ? 0.4 : hoch(x, y) < 0.38 ? -0.5 : 0);
   });
+}
+/** Schwere Graberde: Schollen, Steine, dürres Gras */
+export function graberde(seed: number, gras: number): Pix {
+  const m = new Meissel([ERDE, FORT]);
+  schollenerde(m, seed);
   // Steine aus dem Aushub
   const rng = mulberry32(seed + 11);
   for (let k = 0; k < 5; k++) {
@@ -359,7 +364,7 @@ function kopfstein(seed: number, R: Col[], o: Kopfstein): Pix {
 }
 
 /** Knochensplitter, von Schuhen in den Boden getreten */
-function splitter(o: Pix, seed: number, n: number): Pix {
+export function splitter(o: Pix, seed: number, n: number): Pix {
   const rng = mulberry32(seed);
   for (let k = 0; k < n; k++) {
     const x = 4 + rng() * 54,

@@ -1,15 +1,15 @@
 // Feine Böden, aus denen einen etwas ansieht: Gartenerde, Grabplatten, Totenwasser und der Stern im Chor des Beinhauses, die Asche der Hölle, die Graberde der Klamm.
-// Erde, Asche und Stein sind die groben Kacheln, damit sie ohne Bruch in die Nachbarn übergehen; neu ist nur, was darauf liegt.
+// Erde, Schiefer, Wasser und Stein kommen von den Böden nebenan (beinhaus-boeden.ts, klamm-boeden.ts); hier steht, was darauf liegt.
 import { Pix, ramp } from '../../../gfx/pix';
 import { Gebein } from '../../deko/gebein';
 import { Bildwerk, cloud, rot } from '../../deko/werkzeug';
 import { clamp } from '../../../core/util';
 import { POLISHED, T, WET } from '../ids';
-import { CHALK, OLD, choir, deadWater, earth, grave } from '../ossuar';
+import { CHALK, OLD } from '../ossuar';
+import { chorplatte, gartenerde, grabplatte, totenwasser } from './beinhaus-boeden';
 import { ALT, BEIN } from './gebein';
 import { brandboden, graberde } from './klamm-boeden';
-import { ERDE, GLATT, STEIN } from './verfeinern';
-import { FEIN, davor, dunkler, grund, ort, vorn, type Fein } from './werk';
+import { FEIN, davor, dunkler, ort, vorn, type Fein } from './werk';
 
 const at = ort(FEIN);
 
@@ -42,39 +42,13 @@ function fund(o: Pix, seed: number, f: Fund, tief: number): Pix {
 
 /** Grabplatte mit Totenkopf: tief ins Relief gehauen, von Schritten blank gelaufen */
 function totenplatte(): Pix {
-  const o = grund(grave(1), STEIN, 1452);
+  const o = grabplatte(1452);
   const p = new Bildwerk();
   const G = new Gebein(p, CHALK, 1, 1452, { dirt: 0.5, much: 0.8 });
   G.shaft(at(17, 50, -4), at(47, 40, -4), 1.7);
   G.shaft(at(17, 40, -5), at(47, 50, -5), 1.7);
   G.schaedel(rot(0, 4, 0), at(32, 34, 3), 1.8, { jaw: 0.16, gaps: [2, 5] });
   return davor(o, vorn(p, FEIN, FEIN), 0, 0, { dx: 2, dy: 2, k: 0.45 });
-}
-
-/**
- * Haut etwas in eine Grabplatte: `tief` sagt, wie tief der Stein bei (x, y) fehlt (0..1). Das Licht kommt von links oben: die Wand dort liegt
- * im Schatten, die gegenüber fängt es. Unzählige Schritte haben die Kanten verschliffen, stellenweise ist kaum noch etwas da.
- */
-function gehauen(kind: number, tief: (x: number, y: number) => number): Pix {
-  const o = grund(grave(kind), STEIN, 1461 + kind);
-  const T0 = (x: number, y: number): number => {
-    const t = tief(x + 0.5, y + 0.5);
-    return t > 0 ? t * (cloud(x / 9, y / 9, 0, 1461 + kind) > 0.68 ? 0.45 : 1) + (cloud(x / 1.6, y / 1.6, 0, 1463 + kind) - 0.5) * 0.3 : 0;
-  };
-  for (let y = 8; y < 54; y++) for (let x = 8; x < 54; x++) {
-    const t = T0(x, y),
-      hell = T0(x - 1, y - 1) - T0(x + 1, y + 1);
-    if (t <= 0) {
-      // die Lippe rechts unten: dort bricht der Stein hell aus
-      if (hell > 0.35) o.set(x, y, CHALK[hell > 0.75 ? 5 : 4]);
-      continue;
-    }
-    // im Grund steht Schmutz
-    if (hell > 0.3) o.set(x, y, CHALK[4]);
-    else if (hell < -0.3) o.set(x, y, CHALK[0]);
-    else o.set(x, y, t > 0.7 ? CHALK[0] : t > 0.3 ? CHALK[1] : CHALK[2]);
-  }
-  return o;
 }
 
 /** Zeilen, die niemand mehr lesen kann: Kratzer, Stummel von Buchstaben, Lücken. Je Zeile [x, y, Breite] */
@@ -104,7 +78,7 @@ function kreuzplatte(): Pix {
     const half = 2.9 + Math.max(0, (u - L * 0.5) / (L * 0.5)) ** 2 * 2.4;
     return clamp((half - Math.abs(v)) / 1.5, 0, 1) * clamp((L - u) / 1.2, 0, 1);
   };
-  return gehauen(0, (x, y) => {
+  return grabplatte(1461, (x, y) => {
     const X = x - 32,
       Y = y - 21;
     return Math.max(balken(-Y, X, 11), balken(Y, X, 19.5), balken(X, Y, 13.5), balken(-X, Y, 13.5), text(x, y));
@@ -116,7 +90,7 @@ function stundenplatte(): Pix {
   const text = zeilen(1477, [[17, 47.6, 30]]);
   /** halbe Weite des Glases, v = Abstand vom Hals */
   const weit = (v: number): number => 1.3 + 10.4 * Math.sin((clamp(v / 14.5, 0, 1) * Math.PI) / 2) ** 1.5;
-  return gehauen(2, (x, y) => {
+  return grabplatte(1464, (x, y) => {
     const X = Math.abs(x - 32),
       Y = y - 27;
     const v = Math.abs(Y);
@@ -133,7 +107,7 @@ function stundenplatte(): Pix {
 
 /** Der Stern im Chor: acht Schenkelknochen, bündig in den Schiefer eingelegt, die Köpfe nach außen, in der Mitte ein durchgesägter Knochen, ringsum ein Reif */
 function stern(): Pix {
-  const o = grund(choir(1562), GLATT);
+  const o = chorplatte(1562);
   /** Umriss eines Knochens, u von der Mitte nach außen, v quer: > 0 ist innen */
   const femur = (u: number, v: number): number =>
     Math.max(
@@ -193,7 +167,8 @@ function stern(): Pix {
 
 /** Totenwasser, in dem ein Gesicht liegt: bleich, mit offenem Mund, von Schlieren überzogen */
 function gesicht(seed: number, x: number, y: number, yaw: number, roll: number): Pix {
-  const o = grund(deadWater(), GLATT);
+  const o = new Pix(FEIN, FEIN);
+  o.d.set(totenwasser(0).d);
   const R = ramp('#020506', '#050c0d', '#0a1716', '#10241f', '#17332a', '#214538');
   const p = new Bildwerk();
   const G = new Gebein(p, R, 1, seed, { dirt: 0.8, much: 0 });
@@ -212,9 +187,9 @@ function gesicht(seed: number, x: number, y: number, yaw: number, roll: number):
 }
 
 export const bodenFein: Fein = {
-  [T.BH_EARTH0]: () => fund(grund(earth(1569, 0), ERDE, 1569), 1569, { kopf: [[37, 28, 1.4, 24, -16]], bein: [[25, 24, 0.5, 5], [50, 52, -1.3, 6], [12, 50, 0.9, 5]] }, 0.6),
-  [T.BH_EARTH1]: () => fund(grund(earth(1570, 0.07), ERDE, 1570), 1570, { bein: [[15, 16, 0.5, 6], [22, 52, 1.9, 5.4], [50, 50, 1.5, 6]] }, 0.6),
-  [T.BH_EARTH2]: () => fund(grund(earth(1571, 0.14), ERDE, 1571), 1571, { bein: [[32, 16, -0.3, 6], [29, 36, 0.1, 6], [50, 50, 1.3, 6]] }, 0.6),
+  [T.BH_EARTH0]: () => fund(gartenerde(1569, 0.5), 1569, { kopf: [[37, 28, 1.4, 24, -16]], bein: [[25, 24, 0.5, 5], [50, 52, -1.3, 6], [12, 50, 0.9, 5]] }, 0.6),
+  [T.BH_EARTH1]: () => fund(gartenerde(1570, 0.62), 1570, { bein: [[15, 16, 0.5, 6], [22, 52, 1.9, 5.4], [50, 50, 1.5, 6]] }, 0.6),
+  [T.BH_EARTH2]: () => fund(gartenerde(1571, 0.7), 1571, { bein: [[32, 16, -0.3, 6], [29, 36, 0.1, 6], [50, 50, 1.3, 6]] }, 0.6),
   [T.BH_GRAVE0]: kreuzplatte,
   [T.BH_GRAVE1]: totenplatte,
   [T.BH_GRAVE2]: stundenplatte,

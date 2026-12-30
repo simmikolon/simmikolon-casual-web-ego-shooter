@@ -1,16 +1,19 @@
-// Feine Kacheln der Siederei im Beinhaus: die Feuerstelle, in der statt der Scheite Knochen brennen, das Werkzeug an der Wand und die Tischplatte.
+// Feine Kacheln der Siederei im Beinhaus: die Feuerstelle, in der statt der Scheite Knochen brennen, das Werkzeug an der Wand,
+// der Tisch, der Kessel mit seinem Sud und die Balkendecke darüber.
 import { Pix, emi, hex, ramp } from '../../../gfx/pix';
 import { clamp } from '../../../core/util';
 import { Gebein } from '../../deko/gebein';
 import { flamme, kerze, type Docht } from '../../deko/licht';
-import { Bildwerk, cloud, crack, iron, rot, zig, type Skin, type V3 } from '../../deko/werkzeug';
-import { CRYPT, HEAT, IRON, bricks, soot } from '../common';
+import { Bildwerk, cell, cloud, crack, iron, rot, zig, type Skin, type V3 } from '../../deko/werkzeug';
+import { CRYPT, HEAT, IRON } from '../common';
 import { T } from '../ids';
-import { WOOD, rows } from '../ossuar';
+import { WOOD } from '../ossuar';
 import { GRUEN, kopf } from './beinhaus';
+import { blockwerk, GRUFT, rauchwand } from './beinhaus-mauern';
 import { ALT, BEIN } from './gebein';
-import { HOLZ, STEIN } from './verfeinern';
-import { FEIN, davor, dunkler, grund, ort, schein, tafelbild, vorn, type Fein } from './werk';
+import { maserung } from './kloster-pfeiler';
+import { bruch, Meissel, rauschen, zellen } from './meissel';
+import { FEIN, davor, dunkler, ort, schein, tafelbild, vorn, type Fein } from './werk';
 
 const PITCH = hex('#070908');
 const ROST = ramp('#120a07', '#26160f', '#3e2618', '#5a3a24', '#785236');
@@ -25,8 +28,7 @@ function feuerstelle(): Pix {
     H = FEIN * 2,
     C = W / 2;
   const at = ort(H);
-  const o = new Pix(W, H);
-  for (let y = 0; y < 2; y++) for (let x = 0; x < 4; x++) o.blit(grund(bricks(1351 + x + y * 4, CRYPT, 16, 16, 0.12, 2), STEIN, 1351 + x + y * 4), x * FEIN, y * FEIN);
+  const o = blockwerk(1351, CRYPT, GRUFT, 4, 2);
   /** Unterkante des Bogens über x */
   const scheitel = (x: number): number => 44 + ((x - C) / 100) ** 2 * 32;
   for (let y = 26; y < H; y++) for (let x = C - 104; x < C + 104; x++) {
@@ -118,9 +120,7 @@ function feuerstelle(): Pix {
 
 /** Rußige Mauer mit Haken: eine Knochensäge, ein Bündel, das trocknet, Zange und Kelle */
 function haken(): Pix {
-  const g = bricks(1341, CRYPT, 16, 8, 0.12, 2);
-  soot(g, 1342, 0.7);
-  const o = grund(g);
+  const o = rauchwand(1341);
   const at = ort(FEIN);
   // ---- die Leiste, an der alles hängt
   for (let x = 0; x < FEIN; x++) for (let k = 0; k < 6; k++) {
@@ -161,7 +161,20 @@ function haken(): Pix {
 
 /** Die Tischplatte von oben: Kerben im Holz, darauf liegt, was noch in den Kessel soll */
 function tisch(): Pix {
-  const o = grund(rows(WOOD, 1632, (x, y, r) => (y % 11 === 0 ? 1 : 3 + (r < 0.12 ? 1 : r > 0.85 ? -1 : 0) + (x === 0 ? 1 : 0))), HOLZ);
+  const m = new Meissel([WOOD]);
+  const quer = maserung(1632, true),
+    kerb = rauschen(1638, 16, 8);
+  m.alle((x, y, i) => {
+    // drei Bohlen, zwischen ihnen klafft es
+    const k = Math.floor(y / 22),
+      e = Math.min(y - k * 22, (k < 2 ? 22 : 20) - (y - k * 22));
+    const [h, t] = quer(x, y);
+    m.h[i] = (e < 0.9 ? 0.3 : e < 2 ? 2.2 : 3) + h - (e < 3 && kerb(x, y) > 0.7 ? 1.6 : 0) - (x < 1 ? 1.4 : 0);
+    m.ton[i] = t * 0.6 + (cell(k, 1, 0, 1639) - 0.5) * 0.9;
+  });
+  m.riss(3, 33, 0.02, 24, 1640, { ast: 0, krumm: 0.12 });
+  m.riss(62, 53, 3.12, 17, 1641, { ast: 0, krumm: 0.12 });
+  const o = m.bild({ base: 2.75, ref: 3 });
   const at = ort(FEIN);
   // Hiebe des Beils, dunkle Ringe von Töpfen
   for (let k = 0; k < 9; k++) {
@@ -188,8 +201,172 @@ function tisch(): Pix {
   return davor(o, vorn(p, FEIN, FEIN), 0, 0, { dx: 3, dy: 3, k: 0.5 });
 }
 
+/** Ein Tisch von der Seite (untere Hälfte): die Kante der Platte, darunter zwei Beine und unten der Steg; dahinter ist es dunkel */
+function tischseite(): Pix {
+  const m = new Meissel([WOOD]);
+  const quer = maserung(1651, true),
+    lang = maserung(1653, false),
+    kerb = rauschen(1655, 14);
+  m.alle((x, y, i) => {
+    const bein = Math.min(x, FEIN - x),
+      [hq, tq] = quer(x, y),
+      [hl, tl] = lang(x, y);
+    // im Dunkeln unter der Platte ahnt man die Bretter der Rückseite
+    m.h[i] = 0.4 + hl * 0.4 - (x % 16 < 1 ? 0.8 : 0);
+    m.ton[i] = -1.4 + tl * 0.3;
+    if (y > 58) (m.h[i] = [3, 4, 4, 3, 1.4, 0.4][Math.floor(y - 58)] + hq), (m.ton[i] = tq * 0.5 - 0.4);
+    if (bein < 8) (m.h[i] = (bein < 1 ? 2 : bein < 2 ? 3.6 : bein > 7 ? 2.6 : 4.2) + hl - (kerb(x, y) > 0.76 ? 1.3 : 0)), (m.ton[i] = tl * 0.6);
+  });
+  m.feld(0, 32, FEIN, 8, (x, y, i) => {
+    const [h, t] = quer(x, y);
+    m.h[i] = [5, 6, 6, 5.8, 5.6, 5, 3.4, 1.4][Math.floor(y - 32)] + h - (kerb(x, y) > 0.74 && y < 35 ? 1.8 : 0);
+    m.ton[i] = 0.5 + t * 0.5;
+  });
+  // Zapfen, mit denen die Beine in der Platte sitzen
+  for (const x of [4, 60]) m.feld(x - 1.5, 41, 3, 3, (_x, _y, i) => void ((m.h[i] += 1), (m.ton[i] -= 0.9)));
+  m.riss(20, 34, 0.04, 17, 1656, { ast: 0, krumm: 0.1 });
+  return m.bild({ base: 2.3, ref: 4 });
+}
+
+/** Balkendecke über Archiv und Siederei: schwere Balken, darüber Bretter, die sich geworfen haben; in einem fehlt ein Stück */
+function balkendecke(): Pix {
+  const m = new Meissel([WOOD]);
+  const quer = maserung(1421, true),
+    lang = maserung(1423, false),
+    faul = rauschen(1425, 11),
+    korn = rauschen(1426, 24),
+    russ = rauschen(1427, 4);
+  m.alle((x, y, i) => {
+    const b = Math.floor(y / 32),
+      e = y - b * 32;
+    const ab = (russ(x, y) - 0.5) * 1.8;
+    if (e < 12) {
+      const r = Math.min(e, 12 - e),
+        [h, t] = quer(x, y);
+      // die Kanten sind mit dem Beil gebrochen, stellenweise frisst sie der Wurm
+      m.h[i] = (r < 1 ? 3 : r < 2.2 ? 5 : 6) + h * 1.2 - (faul(x, y) > 0.7 && r < 4 ? 2 : 0) - (korn(x, y) > 0.92 ? 1.4 : 0);
+      m.ton[i] = 0.5 + t * 0.6 + ab * 0.6 + (b ? -0.2 : 0.1);
+      return;
+    }
+    const k = Math.floor(x / 16),
+      f = Math.min(x - k * 16, (k + 1) * 16 - x),
+      [h, t] = lang(x, y);
+    m.h[i] = (f < 0.9 ? -1.2 : f < 2 ? 1 : 1.7) + h + (cell(k, b, 0, 1428) - 0.5) * 1.2 + (x - k * 16 - 8) * (cell(k, b, 1, 1428) - 0.5) * 0.12;
+    m.ton[i] = 0.1 + t * 0.6 + (cell(k, b, 2, 1428) - 0.5) * 1.3 + ab * 0.6;
+    // ein Brett ist gebrochen: dahinter Schwärze, am Rand stehen Splitter
+    if (b === 1 && k === 2) {
+      const s = y - 51 - (faul(x * 1.7, 3) - 0.5) * 9 - (korn(x, 5) - 0.5) * 5;
+      if (Math.abs(s) < 4 && f > 0.9) (m.h[i] = -2.6), (m.ton[i] = -2.2);
+    }
+  });
+  // zwei Nägel, wo ein Brett auf dem Balken liegt; darunter läuft der Rost
+  for (let k = 0; k < 4; k++) for (const y of [6, 38]) {
+    const x = k * 16 + 8 + (cell(k, y, 3, 1428) - 0.5) * 5;
+    m.feld(x - 2, y - 2, 4, 4, (X, Y, i) => void (Math.hypot(X - x, Y - y) < 1.4 && ((m.h[i] += 0.9), (m.ton[i] = -1.6))));
+  }
+  m.riss(6, 5, 0.05, 40, 1429, { ast: 0.04, krumm: 0.14, tief: 2.6 });
+  m.riss(58, 39, 3.08, 30, 1430, { ast: 0.04, krumm: 0.14, tief: 2.6 });
+  return m.bild({ base: 2.35, ref: 4.6, k: 1.1 });
+}
+
+/** Der Kessel (sichtbar ab y 16): genietetes Eisen, verrußt und verrostet; über den Rand ist es gelaufen und angetrocknet */
+function kessel(): Pix {
+  const m = new Meissel([IRON, ROST]);
+  const beule = bruch(1661, 5),
+    korn = rauschen(1662, 26),
+    rostig = rauschen(1663, 7),
+    fein = rauschen(1664, 15),
+    lauf = rauschen(1665, 13, 3),
+    russ = rauschen(1666, 9, 4);
+  m.alle((x, y, i) => {
+    // rund: am hellsten links der Mitte
+    const u = (x - 23) / 32;
+    let h = 3 + beule(x, y) * 0.14 - (korn(x, y) > 0.86 ? 0.9 : 0),
+      t = 1.5 - Math.abs(u) * 2.6;
+    // zwei Bänder, unter denen die Bleche zusammenstoßen; darauf Niet an Niet
+    for (const y0 of [20, 44]) {
+      const v = y - y0;
+      if (Math.abs(v) < 4) {
+        h += 2.2 - (Math.abs(v) > 3 ? 1.2 : 0);
+        t += 0.4;
+        const w = ((x + 64) % 8) - 4,
+          d = Math.hypot(w, v);
+        if (d < 2.3) (h += 2.6 - d * 0.6), (t += 0.7);
+      }
+    }
+    if (y < 17) h += 1.6;
+    // unten schlägt das Feuer an
+    t -= Math.max(0, (y - 46) / 9) * (0.6 + russ(x, y));
+    if (rostig(x, y) * 0.6 + fein(x, y) * 0.4 + (lauf(x, y) - 0.5) * 0.3 > 0.665) (m.stoff[i] = 1), (t += 0.1), (h -= (korn(y, x) - 0.5) * 1.2);
+    m.h[i] = h;
+    m.ton[i] = t;
+  });
+  const o = m.bild({ base: 1.75, ref: 3.6 });
+  // ---- der Sud: zähe Bahnen, unten ein Tropfen, neben ihnen eine Kruste
+  for (const [x0, L, r] of [[10, 20, 2.1], [26, 11, 1.6], [45, 27, 2.4], [57, 14, 1.7]]) {
+    const E = 16 + L;
+    for (let y = 14; y < E + 5; y++) for (let x = x0 - 6; x <= x0 + 6; x++) {
+      const v = (y - 14) / (E - 14);
+      const cx = x0 + (cloud(x0, y / 7, 0, 1667) - 0.5) * 2.4;
+      const w = y < E ? r * (1.5 - v * 0.9) + (y < 19 ? (19 - y) * 0.5 : 0) : Math.sqrt(Math.max(0, (r + 0.5) ** 2 - (y - E) ** 2));
+      const d = (x + 0.5 - cx) / Math.max(0.5, w);
+      if (Math.abs(d) < 1) o.set(x, y, SUD[Math.abs(d) > 0.66 ? (d > 0 ? 0 : 1) : d < -0.1 && d > -0.5 ? (y > E - 2 && y < E + 1 ? 5 : 4) : y > E + r * 0.4 ? 1 : 3]);
+      else if (Math.abs(d) < 1.9 && cloud(x / 1.4, y / 5, 0, 1668) > 0.46) o.set(x, y, KRUSTE[cloud(x, y / 2, 0, 1669) > 0.55 ? 1 : 0]);
+    }
+  }
+  return o;
+}
+const SUD = ['#0a4a2a', '#0f6a3c', '#169152', '#1fc070', '#6dffb0', '#dcffe9'].map((c) => emi(c));
+const KRUSTE = [hex('#0c2a1b'), hex('#1b4a30')];
+
+/** Der Sud: dick, mit fettigen Schlieren, Schaumnestern und Blasen, von denen eine gerade geplatzt ist */
+function sud(): Pix {
+  const m = new Meissel([SUD]);
+  const feld = rauschen(1634, 4),
+    fein = rauschen(1635, 9),
+    zug = rauschen(1671, 3),
+    dreh = rauschen(1672, 6),
+    schaum = rauschen(1673, 5),
+    korn = rauschen(1674, 28),
+    perl = zellen(1675, 15);
+  m.alle((x, y, i) => {
+    const X = x + (zug(x, y) - 0.5) * 22 + (dreh(y, x) - 0.5) * 9,
+      Y = y + (zug(y, x) - 0.5) * 22 + (dreh(x, y) - 0.5) * 9;
+    const n = feld(X, Y) * 0.8 + fein(X, Y) * 0.2,
+      s = n * 5 - Math.floor(n * 5);
+    m.h[i] = 3 + (fein(X, Y) - 0.5);
+    m.ton[i] = (n - 0.5) * 3.4 + (s > 0.88 ? 1 : 0);
+    // Schaum: kleine Blasen dicht an dicht, sein Rand franst aus
+    const f = schaum(x, y) + (korn(x, y) - 0.5) * 0.16;
+    if (f > 0.69) {
+      const [a, b] = perl(x, y);
+      m.h[i] = 3.4 + Math.min(1, (b - a) * 2.4) * 0.8;
+      m.ton[i] = b - a < 0.14 ? -0.8 : 0.5;
+    } else if (f > 0.665) m.ton[i] -= 0.8;
+  });
+  for (const [bx, by, r, offen] of [[14, 18, 6, 0], [43, 12, 4.6, 0], [50, 44, 7.4, 0], [24, 47, 4.4, 0], [33, 30, 5.6, 1], [8, 39, 3.4, 0]]) {
+    m.feld(bx - r - 3, by - r - 3, r * 2 + 6, r * 2 + 6, (x, y, i) => {
+      const d = Math.hypot(x - bx, y - by) + (offen ? (korn(x, y) - 0.5) * 1.4 : 0);
+      if (d > r + 2) return;
+      if (d > r) return void (m.ton[i] -= 0.9);
+      if (offen) (m.h[i] = d > r - 1.8 ? 5.6 : 1.4), (m.ton[i] = d > r - 1.8 ? 0.9 : -1.2);
+      else {
+        // eine Haut, durch die man hinuntersieht: der Rand hell, oben links ein Glanz
+        m.h[i] = 3 + Math.sqrt(1 - (d / r) ** 2) * r * 0.62;
+        m.ton[i] = d > r - 1.2 ? 0.4 : -0.6;
+        if (Math.hypot(x - bx + r * 0.38, y - by + r * 0.4) < r * 0.2 + 0.3) m.fest[i] = SUD[5];
+      }
+    });
+  }
+  return m.bild({ base: 2.2, ref: 3.2, k: 0.7, schatten: 0.5 });
+}
+
 export const siedereiFein: Fein = {
   ...tafelbild(T.BH_HERD, 4, 2, feuerstelle),
   [T.BH_HAKEN]: haken,
   [T.BH_TABLETOP]: tisch,
+  [T.BH_TABLE]: tischseite,
+  [T.BH_BEAMS]: balkendecke,
+  [T.BH_POT]: kessel,
+  [T.BH_BREW]: sud,
 };

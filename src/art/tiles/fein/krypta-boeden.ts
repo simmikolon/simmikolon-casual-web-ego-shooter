@@ -122,9 +122,9 @@ export function stufe(R: Col[] = KING, base = 2.6): Pix {
   return m.bild({ ref: 2.8, base });
 }
 
-/** Stirn der Stufen: unter jeder Kante Schatten, in den untersten Fugen glimmt es */
-function stirn(): Pix {
-  const m = new Meissel([KING]);
+/** Stirn der Stufen: unter jeder Kante Schatten; mit `glut` glimmt es in den untersten Fugen */
+export function stirn(R: Col[] = KING, base = 2.4, glut = true): Pix {
+  const m = new Meissel([R]);
   const flach = bruch(9691, 10, 10),
     korn = rauschen(9692, 26),
     kerb = rauschen(9693, 14, 8),
@@ -137,9 +137,9 @@ function stirn(): Pix {
     m.h[i] = v < 2 ? (stoss ? 2.6 : 4.8 - v * 0.4) : v < 3 ? 1.6 : v < 7 ? 2.4 + flach(x, y) * 0.18 - (korn(x, y) > 0.87 ? 1 : 0) : 0;
     if (fuge) m.h[i] -= 1.8;
     m.ton[i] = (cloud(Math.floor((x + (reihe & 1) * 16) / 32) * 3.1 + 0.5, reihe * 1.9 + 0.5, 0, 9695) - 0.5) * 1 - (v > 2 ? 0.6 : 0);
-    if (v > 7 && y > 48 && glimm(x, y) > 0.6) m.fest[i] = HEAT[glimm(x, y) > 0.74 ? 1 : 0];
+    if (glut && v > 7 && y > 48 && glimm(x, y) > 0.6) m.fest[i] = HEAT[glimm(x, y) > 0.74 ? 1 : 0];
   });
-  return m.bild({ ref: 3.4, base: 2.4 });
+  return m.bild({ ref: 3.4, base });
 }
 
 // ---------------------------------------------------------------- Obsidian
@@ -402,12 +402,9 @@ function rost(): Pix {
 
 // ---------------------------------------------------------------- Decken
 
-/**
- * Kreuzgewölbe, ein Joch je Kachel: von den Ecken laufen Rippen zum Schlussstein. In den vier Kappen dazwischen sind die Steine in Reihen gemauert,
- * die zur Mitte hin steigen; an den Rändern der Kachel stößt Joch an Joch. (Diese Decke hängt auch in anderen Arenen.)
- */
-export function gewoelbe(slab: Col[] = CINDER, rib: Col[] = BASALT, seed = 9801, wirbel = false): Pix {
-  const m = new Meissel([slab, rib]);
+/** Die Kappen eines Kreuzgewölbes: die Steine liegen in Reihen, die von den Rändern der Kachel zur Mitte hin steigen */
+export function kappen(rampen: Col[][], seed: number): Meissel {
+  const m = new Meissel(rampen);
   const flach = bruch(seed, 9),
     korn = rauschen(seed + 1, 24),
     fleck = rauschen(seed + 2, 6),
@@ -438,6 +435,16 @@ export function gewoelbe(slab: Col[] = CINDER, rib: Col[] = BASALT, seed = 9801,
   m.riss(8, 30, 0.4, 18, seed + 6);
   m.riss(38, 6, 1.4, 14, seed + 7);
   m.riss(56, 44, 2.6, 14, seed + 8);
+  return m;
+}
+
+/**
+ * Kreuzgewölbe, ein Joch je Kachel: von den Ecken laufen Rippen zum Schlussstein. In den vier Kappen dazwischen sind die Steine in Reihen gemauert,
+ * die zur Mitte hin steigen; an den Rändern der Kachel stößt Joch an Joch. (Diese Decke hängt auch in anderen Arenen.)
+ */
+export function gewoelbe(slab: Col[] = CINDER, rib: Col[] = BASALT, seed = 9801, wirbel = false): Pix {
+  const m = kappen([slab, rib], seed),
+    korn = rauschen(seed + 1, 24);
   // ---- Rippen: Kehle, Plättchen, Rundstab; alle paar Punkte eine Fuge
   m.alle((x, y, i) => {
     const X = Math.abs(x - 32),

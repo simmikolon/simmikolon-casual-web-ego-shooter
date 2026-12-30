@@ -30,7 +30,7 @@ const VOLLMOND = ['#4a78ac', '#7fb2e6', '#c9e6ff', '#f2fbff'].map((c) => emi(c))
 const GROSS: Hieb = { fuge: 2, rau: 0.5, platten: 4, kante: 2.8, hoch: 3.6, scharten: 1.8, ton: 0.9, wackel: 2.2 };
 
 /** Große Quader, einen Schritt breit, jede zweite Reihe um die Hälfte versetzt; das Wasser läuft daran herab */
-export function quaderwand(seed: number, R: Col[], base: number, o: { risse?: number; moos?: number } = {}): Pix {
+export function quaderwerk(seed: number, R: Col[], risse = 1): Meissel {
   const m = new Meissel([R]).quader(Meissel.verband(64, 32), seed, GROSS).fahnen(seed + 3, -0.6, 0, 999, 0.3);
   const fleck = rauschen(seed + 4, 7),
     flechte = rauschen(seed + 5, 16),
@@ -44,13 +44,17 @@ export function quaderwand(seed: number, R: Col[], base: number, o: { risse?: nu
     if (flechte(x, y) > 0.8) (m.h[i] += 0.5), (m.ton[i] += 0.5);
   });
   m.riss(14, 5, 1.1, 24, seed + 7, { ast: 0.12 });
-  if ((o.risse ?? 1) > 1) m.riss(46, 38, 1.9, 24, seed + 8);
+  if (risse > 1) m.riss(46, 38, 1.9, 24, seed + 8);
   // eine Ecke ist abgesprengt
   m.feld(24, 26, 16, 12, (x, y, i) => {
     const d = Math.hypot(x - 31.5, (y - 33) * 1.2) - 4.6 + (flechte(y, x) - 0.5) * 4;
     if (d < 0) (m.h[i] = Math.min(m.h[i], 1 - d * 0.1)), (m.ton[i] = -0.6);
   });
-  const p = m.bild({ base });
+  return m;
+}
+export function quaderwand(seed: number, R: Col[], base: number, o: { risse?: number; moos?: number } = {}): Pix {
+  const m = quaderwerk(seed, R, o.risse),
+    p = m.bild({ base });
   return o.moos ? moos(m, p, seed + 9, o.moos, 34, KLAMMOOS) : p;
 }
 

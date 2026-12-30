@@ -141,26 +141,6 @@ function wasserrand(): Pix {
   });
 }
 
-/** Der Sud im Kessel der Siederei: dick, mit Blasen und Schlieren */
-function sud(): Pix {
-  const n1 = tileNoise(1634, 4, 4),
-    n2 = tileNoise(1635, 9, 9);
-  const o = jeder((_x, _y, u, v) => {
-    const n = n1(u, v) * 0.8 + n2(u, v) * 0.2,
-      s = n * 3 - Math.floor(n * 3);
-    return SUD[clamp(Math.floor(n * 3), 0, 2) + (s > 0.86 ? 1 : 0)];
-  });
-  for (const [x, y, r] of [[14, 18, 4.4], [43, 12, 3.2], [50, 44, 5.2], [24, 47, 3], [33, 31, 2.4], [8, 40, 2.2]]) {
-    for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) {
-      const d = Math.hypot(i, j);
-      if (d > r) continue;
-      o.set(x + i, y + j, d > r - 1.2 ? SUD[i + j < -r * 0.5 ? 3 : 0] : SUD[i < 0 && j < 0 && d > r - 2.6 && d < r - 1.4 ? 3 : 1]);
-    }
-  }
-  return o;
-}
-const SUD: Col[] = ['#0f6a3c', '#1fc070', '#6dffb0', '#dcffe9'].map((c) => parseInt(c.slice(1), 16) | 0x1000000);
-
 export const flussFein: Fein = {
   [T.LAVA]: lava,
   [T.LAVAFALL]: glutfall,
@@ -168,5 +148,4 @@ export const flussFein: Fein = {
   [T.WATER]: wasser,
   [T.WATERFALL]: wasserfall,
   [T.WATERRIM]: wasserrand,
-  [T.BH_BREW]: sud,
 };

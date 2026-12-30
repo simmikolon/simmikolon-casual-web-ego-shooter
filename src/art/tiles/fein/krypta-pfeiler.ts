@@ -231,7 +231,7 @@ function stele(oben: boolean): Pix {
 // ---------------------------------------------------------------- Brüstung, Platten, Sockel
 
 /** Glatte Platte mit gebrochenem Rand, abgetreten und gesprungen (auch für den Boden vor dem Thron) */
-export function platte(seed: number, R: Col[], o: { ton?: number; risse?: [number, number, number, number][] } = {}): Pix {
+export function platte(seed: number, R: Col[], o: { ton?: number; base?: number; risse?: [number, number, number, number][] } = {}): Pix {
   const m = new Meissel([R]);
   m.quader([{ x: 0, y: 0, w: 64, h: 64, ton: o.ton ?? 0 }], seed, { rau: 0.55, platten: 5, kante: 2.4, ton: 0, scharten: 2.4, fuge: 1.6 });
   // innen läuft eine Rille mit, die Mitte ist blank getreten
@@ -245,7 +245,7 @@ export function platte(seed: number, R: Col[], o: { ton?: number; risse?: [numbe
     if (korn(x, y) > 0.88) m.h[i] -= 0.9;
   });
   (o.risse ?? [[14, 60, -1.1, 34]]).forEach(([x, y, a, L], k) => m.riss(x, y, a, L, seed + 11 + k, { tief: 1.8 }));
-  return m.bild({ base: 2.6 });
+  return m.bild({ base: o.base ?? 2.6 });
 }
 
 /** Brüstung (untere Hälfte): zwischen Handlauf und Fußleiste stehen Klingen; durch die Lücken scheint, was dahinter brennt */

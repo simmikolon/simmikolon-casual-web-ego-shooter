@@ -95,12 +95,19 @@ export function belag(n: number, R: Col[], seed: number, o: Belag): Pix {
 
 const hofpflaster = einmal((k: number) => belag(k, PAVE, 8860 + k * 40, { base: k ? 2.6 : 3, risse: k ? 1 : 2, gras: 0.52 }));
 
-/** Eine Pfütze auf dem Pflaster: Wasser steht um die Ecken der Kachel, die in `bits` genannt sind (1 = NW, 2 = NO, 4 = SW, 8 = SO) */
-function pfuetze(bits: number): Pix {
-  const o = kopie(hofpflaster(1 + (bits % 4)));
-  // derselbe Saum wie in den groben Kacheln (tiles/abtei.ts, puddle): er passt über die Kachelgrenzen hinweg
-  const rim = tileNoise(921, 5, 5),
-    fine = tileNoise(922, 11, 11),
+interface Lache {
+  /** Rauschen ihres Saums: derselbe wie in den groben Kacheln, er passt über die Kachelgrenzen hinweg */
+  saum: [number, number];
+  /** der Stein, auf dem sie steht; wie nasser Stein und wie der Grund unter Wasser getönt sind (Rot, Grün, Blau) */
+  R: Col[];
+  stein: [number, number, number];
+  tief: [number, number, number];
+}
+/** Eine Pfütze auf Pflaster: Wasser steht um die Ecken der Kachel, die in `bits` genannt sind (1 = NW, 2 = NO, 4 = SW, 8 = SO) */
+export function pfuetze(boden: Pix, bits: number, { saum: [s1, s2], R, stein, tief: grund }: Lache = { saum: [921, 922], R: PAVE, stein: [1, 1.03, 1.14], tief: [0.8, 0.95, 1.28] }): Pix {
+  const o = kopie(boden);
+  const rim = tileNoise(s1, 5, 5),
+    fine = tileNoise(s2, 11, 11),
     zart = rauschen(8653, 26);
   const c = [bits & 1, (bits >> 1) & 1, (bits >> 2) & 1, (bits >> 3) & 1];
   const tief = (x: number, y: number): number => {
@@ -117,7 +124,7 @@ function pfuetze(bits: number): Pix {
     if (w < 0.5) {
       // der Stein ist nass: je näher am Wasser, desto dunkler
       const k = w > 0.44 ? 0.54 : w > 0.39 ? 0.68 : 0.84;
-      o.set(x, y, mal(q, i, k, k * 1.03, k * 1.14));
+      o.set(x, y, mal(q, i, k * stein[0], k * stein[1], k * stein[2]));
       continue;
     }
     // unter Wasser verschiebt sich, was man sieht, und versinkt, je tiefer es wird
@@ -127,7 +134,7 @@ function pfuetze(bits: number): Pix {
       k = 0.44 - 0.24 * deep;
     // der Rand des Wassers fängt das Licht, aber nicht überall
     const saum = w < 0.522 && zart(x + 9, y) > 0.36;
-    o.set(x, y, saum ? PAVE[zart(x, y + 7) > 0.6 ? 4 : 3] : mal(q, j, k * 0.8, k * 0.95, k * 1.28));
+    o.set(x, y, saum ? R[zart(x, y + 7) > 0.6 ? 4 : 3] : mal(q, j, k * grund[0], k * grund[1], k * grund[2]));
     o.d[i + 3] = WET;
   }
   return o;
@@ -438,7 +445,7 @@ const reihe = (von: number, n: number, f: (k: number) => Pix, ab = 0): Fein => O
 
 export const klosterBoeden: Fein = {
   ...reihe(T.KH_PAVE0, 5, hofpflaster),
-  ...reihe(T.KH_WET0, 15, pfuetze, 1),
+  ...reihe(T.KH_WET0, 15, (bits) => pfuetze(hofpflaster(1 + (bits % 4)), bits), 1),
   ...reihe(T.KH_BED0, 16, (k) => randstein(kopie(erde(ERDEN[k % 3])), k, 10, STONE, 8720 + k)),
   ...reihe(T.KH_POOL0, 16, becken),
   [T.KH_TURF]: () => erde([934, 0]),

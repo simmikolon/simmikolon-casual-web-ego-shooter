@@ -6,15 +6,15 @@ import { Gebein } from '../../deko/gebein';
 import { letters } from '../../deko/kloster';
 import { flamme, kerze } from '../../deko/licht';
 import { Bildwerk, cloud, rot, zig, type Skin, type V3 } from '../../deko/werkzeug';
-import { CRYPT, GHOST, GHOST_HI, IRON, bricks } from '../common';
+import { CRYPT, GHOST, GHOST_HI, IRON } from '../common';
 import { T } from '../ids';
-import { CHALK, WOOD, sturzStein } from '../ossuar';
+import { CHALK, WOOD } from '../ossuar';
+import { auflegen, friesgrund, GRUFT, KIRCHE, nische, sturzstein, wandfaecher, werkstueck } from './beinhaus-mauern';
 import { ALT, BEIN, tiefe } from './gebein';
-import { SCHRIFT, STEIN } from './verfeinern';
-import { FEIN, bogen, davor, dunkler, grund, ohneSchlund, ort, schein, tafelbild, vorn, zeile, type Fein } from './werk';
+import { Meissel, rauschen } from './meissel';
+import { FEIN, davor, dunkler, ohneSchlund, ort, schein, tafelbild, vorn, type Fein } from './werk';
 
 const TUCH = ramp('#15110c', '#2a2118', '#44382a', '#64543d', '#85714f');
-const NACHT = [hex('#050606'), hex('#0b0d0d')];
 const PITCH = hex('#070908');
 const WACHS = ramp('#5c4a30', '#8f7a50', '#c4b07c', '#ece0b4');
 const FLAMME = ['#c9601a', '#ff9a34', '#ffc860', '#fff0b8'].map((c) => emi(c));
@@ -113,19 +113,13 @@ function verband(seed: number, kind: number): Pix {
 /** Stützmauer: derselbe Verband unter einer Kante aus Stein */
 function stuetze(): Pix {
   const p = verband(1584, 0);
-  [5, 4, 2, 0].forEach((i, y) => zeile(p, y, CRYPT[i]));
+  auflegen(p, werkstueck(CRYPT).profil(0, KRANZ, { ton: 0.6, seed: 61 }));
   return p;
 }
 
 /** Fries: Schädel über gekreuzten Knochen zwischen zwei Wülsten; unter dem Himmel der Abschluss der Mauern */
 function fries(seed: number, R: Col[]): Pix {
-  const o = grund(bricks(seed, R, 16, 8, 0.08, 0), STEIN, seed);
-  [5, 4, 2, 0].forEach((i, y) => zeile(o, y, R[i]));
-  for (let y = 14; y < 58; y++) for (let x = 0; x < FEIN; x++) o.set(x, y, R[cloud(x / 5, y / 5, 0, seed) > 0.7 ? 2 : 1]);
-  [5, 3, 1].forEach((i, k) => {
-    zeile(o, 7 + k, R[i]);
-    zeile(o, 26 + k, R[i]);
-  });
+  const o = friesgrund(seed, R, R === CHALK ? KIRCHE + 0.4 : GRUFT);
   const p = new Bildwerk();
   const G = new Gebein(p, BEIN, 1, seed, { dirt: 0.7, much: 0 });
   for (const x of [0, 32, 64]) {
@@ -171,19 +165,10 @@ function toter(kind: number, y0: number): Pix {
 
 /** Wandgräber: ein offenes, in dem noch einer liegt, und ein verschlossenes mit Namen und Licht. `open`: das obere ist offen */
 function wandgrab(seed: number, open: boolean): Pix {
-  const p = grund(bricks(seed, CRYPT, 32, 16, 0.08, 1), STEIN, seed);
+  const p = wandfaecher(seed, [open, !open]);
   const rng = mulberry32(seed + 1);
   for (const y0 of [2, 34]) {
     const o = (y0 === 2) === open;
-    // Rahmen aus Stein: oben im Schatten, unten und links trifft ihn Licht; innen eine Kehle
-    for (let y = 0; y < 28; y++) for (let x = 2; x < 62; x++) {
-      const e = Math.min(x - 2, 61 - x, y, 27 - y);
-      const n = cloud(x / 5, (y + y0) / 5, 0, seed);
-      const low = 27 - y === e || x - 2 === e;
-      let c = CRYPT[e === 0 ? (low ? 5 : 3) : e === 1 ? (low ? 4 : 2) : e === 2 ? 1 : 3];
-      if (e > 2) c = o ? (n > 0.6 ? NACHT[1] : NACHT[0]) : e === 3 ? CRYPT[low ? 2 : 5] : CRYPT[n > 0.68 ? 4 : n < 0.3 ? 2 : 3];
-      p.set(x, y0 + y, c);
-    }
     if (o) {
       // vermodertes Tuch, das über die Kante hängt
       for (let x = 5; x < 59; x++) {
@@ -193,14 +178,7 @@ function wandgrab(seed: number, open: boolean): Pix {
       }
       davor(p, toter(open ? 0 : 1, y0), 0, 0, { dx: 1, dy: 2, k: 0.6 });
     } else {
-      // eingemeißelt: ein Kreuz und der Name; darunter auf einem Sims das Licht, das ihn noch lesen lässt
-      const nut = (x: number, y: number, w: number, h: number): void => {
-        p.rect(x, y, w, h, CRYPT[1]);
-        p.rect(x, y + h, w, 1, CRYPT[5]);
-      };
-      nut(11, y0 + 6, 2, 15);
-      nut(7, y0 + 10, 10, 2);
-      p.rect(11, y0 + 10, 2, 11, CRYPT[1]);
+      // eingemeißelt: neben dem Kreuz der Name; darunter auf einem Sims das Licht, das ihn noch lesen lässt
       letters(p, 20, y0 + 6, 27, rng, CRYPT[1], CRYPT[4]);
       letters(p, 20, y0 + 13, 24, rng, CRYPT[1], CRYPT[4]);
       letters(p, 20, y0 + 20, 17, rng, CRYPT[1], CRYPT[4]);
@@ -224,10 +202,8 @@ const KUTTE = [ramp('#0c0807', '#1c130f', '#30211a', '#483327', '#644a38', '#806
 function mumie(kind: number): Pix {
   const W = FEIN,
     H = FEIN * 2;
-  const o = new Pix(W, H);
-  o.blit(grund(bricks(1301 + kind, CRYPT, 16, 8, 0.1, 1), STEIN, 1301 + kind), 0, 0);
-  o.blit(grund(bricks(1304 + kind, CRYPT, 16, 8, 0.1, 0), STEIN, 1304 + kind), 0, FEIN);
-  bogen(o, 32, 24, 30, 118, [CRYPT[5], CRYPT[5], CRYPT[4], CRYPT[3], CRYPT[1], CRYPT[0]], (x, y) => (cloud(x / 5, y / 6, 0, 1301) > 0.68 ? hex('#12130f') : PITCH));
+  const o = nische(1301 + kind * 50);
+  const schwelle = o.d.slice(118 * W * 4, 126 * W * 4);
   const q = ort(H);
   const p = new Bildwerk();
   const R = KUTTE[kind];
@@ -304,8 +280,8 @@ function mumie(kind: number): Pix {
   }
   for (const [y, w] of [[2, 12], [6, 9]]) letters(o, 26, 55 + y, w, rng, WACHS[0], WACHS[2]);
   o.set(31, 55, CRYPT[0]);
-  // ---- Schwelle der Nische
-  for (let x = 6; x < 58; x++) [5, 5, 4, 3, 2, 1, 0, 0].forEach((i, j) => o.set(x, 118 + j, CRYPT[Math.max(0, i - (cloud(x / 4, j / 2, 0, 1340 + kind) > 0.7 ? 1 : 0))]));
+  // ---- die Schwelle der Nische liegt vor dem Saum
+  o.d.set(schwelle, 118 * W * 4);
   return o;
 }
 const norm = (v: V3): V3 => {
@@ -405,6 +381,27 @@ function regal(seed: number, kind: number): Pix {
 
 // ---------------------------------------------------------------- Pfeiler und Kiste
 
+/** Gesims, eine Achtelkachel hoch: Wulst, Platte, Kehle */
+const KRANZ = [5, 5.8, 6, 5.6, 4.6, 3, 1.4, 0.4];
+/** Der Sockel eines Pfeilers (y 40 bis unten): eine Platte mit drei vertieften Feldern, an den Kanten abgetreten */
+function sockel(): Meissel {
+  const m = werkstueck(CRYPT);
+  const korn = rauschen(1398, 24),
+    fleck = rauschen(1399, 7),
+    kerb = rauschen(1400, 12);
+  m.feld(0, 46, FEIN, 18, (x, y, i) => {
+    const rand = Math.min(x, FEIN - x, (FEIN - y) * 1.4);
+    m.h[i] = 3.4 - Math.max(0, 1.6 - rand) * 1.5 - (korn(x, y) > 0.86 ? 0.9 : 0) - (kerb(x, y) > 0.76 && rand < 5 ? 1.4 : 0);
+    m.ton[i] = 0.4 + (fleck(x, y) - 0.5) * 1.8;
+    for (const x0 of [8, 26, 44]) {
+      const e = Math.min(x - x0, x0 + 12 - x, y - 50, 58 - y);
+      if (e > 0) (m.h[i] = e < 1 ? 2 : 0.7 + (korn(y, x) - 0.5) * 0.8), (m.ton[i] = -0.4);
+    }
+  });
+  m.profil(40, [4.8, 5.8, 6, 5, 3.6, 1.8], { ton: 0.6, seed: 62 });
+  m.riss(39, 45, 1.3, 17, 1401, { ast: 0.1 });
+  return m;
+}
 /** Pfeiler aus Schenkelknochen, in Ketten gebunden: 0 = Fuß, 1 = Mitte mit drei Schädeln (lässt sich stapeln), 2 = Kapitell aus Schulterblättern */
 function pfeiler(part: number): Pix {
   const o = tiefe(1391);
@@ -435,16 +432,7 @@ function pfeiler(part: number): Pix {
   };
   if (part === 0) {
     kette(12);
-    for (let y = 40; y < FEIN; y++) for (let x = 0; x < FEIN; x++) o.set(x, y, CRYPT[cloud(x / 3, y / 3, 0, 1398) > 0.68 ? 2 : 3]);
-    [5, 4, 1].forEach((i, k) => zeile(o, 20 + k, CRYPT[i]));
-    zeile(o, 31, CRYPT[0]);
-    // drei vertiefte Felder
-    for (const x of [8, 26, 44]) {
-      o.rect(x, 50, 12, 7, CRYPT[1]);
-      o.rect(x, 50, 12, 1, CRYPT[0]);
-      o.rect(x, 50, 1, 7, CRYPT[0]);
-      o.rect(x, 57, 12, 1, CRYPT[4]);
-    }
+    auflegen(o, sockel());
   } else if (part === 1) {
     const q = new Bildwerk();
     for (const [x, yaw] of [[10.7, -9], [32, 0], [53.3, 9]]) kopf(q, x, 47, 1.86, { seed: 1392 + x, yaw, pitch: 5, jaw: yaw ? 0.1 : 0.34, R: yaw < 0 ? ALT : BEIN, glow: yaw ? undefined : GRUEN });
@@ -464,7 +452,7 @@ function pfeiler(part: number): Pix {
       q.orb(at(x, 63, 2), [3.8, 3, 3], R, undefined, { group: 40 + k });
     }
     davor(o, vorn(q, FEIN, FEIN), 0, 0, { dx: 2, dy: 2, k: 0.5 });
-    [5, 4, 2, 0].forEach((i, k) => zeile(o, 16 + k, CRYPT[i]));
+    auflegen(o, werkstueck(CRYPT).profil(32, KRANZ, { ton: 0.6, seed: 63 }));
   }
   return o;
 }
@@ -474,13 +462,20 @@ function kiste(): Pix {
   const p = new Bildwerk();
   rollen(p, 1531, 36, 60);
   const o = davor(tiefe(1531), vorn(p, FEIN, FEIN), 0, 0, { dx: 2, dy: 2, k: 0.45 });
-  for (const x of [0, 30, 60]) for (let y = 38; y < 58; y++) {
-    [4, 4, 1, 1].forEach((i, k) => o.set(x + k, y, CRYPT[i]));
-    if (x < 60) dunkler(o, x + 4, y, 0.55);
+  // der Rahmen: drei Pfosten zwischen Deckel und Fußleiste, bestoßen
+  const m = werkstueck(CRYPT);
+  const korn = rauschen(1532, 24),
+    kerb = rauschen(1533, 12);
+  for (const x0 of [0, 30, 60]) {
+    m.feld(x0, 38, 4, 20, (x, y, i) => {
+      m.h[i] = [3.2, 4.6, 4.2, 2.6][Math.floor(x - x0)] - (korn(x, y) > 0.84 ? 1 : 0) - (kerb(x, y) > 0.72 ? 1.5 : 0);
+      m.ton[i] = 0.3 + (kerb(y, x) - 0.5) * 1.6;
+    });
+    if (x0 < 60) for (let y = 38; y < 58; y++) dunkler(o, x0 + 4, y, 0.55);
   }
-  for (let x = 0; x < FEIN; x++) dunkler(o, x, 38, 0.55);
-  [5, 4, 1].forEach((i, k) => zeile(o, 16 + k, CRYPT[i]));
-  [4, 2, 0].forEach((i, k) => zeile(o, 29 + k, CRYPT[i]));
+  m.profil(32, [4.8, 5.8, 6, 5, 3.4, 1.6], { ton: 0.6, seed: 64 });
+  m.profil(58, [4.4, 5.4, 5, 3.6, 2, 0.6], { ton: 0.2, seed: 65 });
+  auflegen(o, m);
   return o;
 }
 
@@ -493,7 +488,7 @@ function kiste(): Pix {
 function torsturz(cells: number, text: boolean, R = CRYPT): Pix {
   const W = cells * FEIN,
     C = W / 2;
-  const o = grund(sturzStein(cells, text, R), text ? SCHRIFT : STEIN);
+  const o = sturzstein(cells, text, R, R === CHALK ? KIRCHE + 0.4 : GRUFT);
   const p = new Bildwerk();
   if (!text) {
     // Girlande: ein durchhängendes Seil, daran Wirbel, in der Mitte jeder Kachel ein kleiner Schädel

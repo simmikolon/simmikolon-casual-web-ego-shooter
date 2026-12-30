@@ -3,6 +3,8 @@
 // Gezeichnet wird eine erst, wenn eine Karte sie braucht (gfx/renderer.ts, packTiles).
 import type { Pix } from '../../../gfx/pix';
 import { beinhausFein } from './beinhaus';
+import { beinhausBoeden } from './beinhaus-boeden';
+import { beinhausMauern } from './beinhaus-mauern';
 import { bodenFein } from './boden';
 import { chorFein } from './chor';
 import { flussFein } from './fluss';
@@ -32,7 +34,7 @@ import { verfeinern } from './verfeinern';
 import { fern, type Fein } from './werk';
 import { TILE } from '../ids';
 
-const FEINE: Fein = { ...gebeinFein, ...beinhausFein, ...hoelleFein, ...hoelleOrteFein, ...klammFein, ...klammFels, ...klammBoeden, ...klammMauern, ...gruft, ...klosterFein, ...klosterBoeden, ...klosterMauern, ...klosterPfeiler, ...klosterSaeulen, ...kryptaFein, ...kryptaMauern, ...kryptaBoeden, ...kryptaPfeiler, ...maskeFein, ...orgelFein, ...bodenFein, ...chorFein, ...siedereiFein, ...flussFein };
+const FEINE: Fein = { ...gebeinFein, ...beinhausFein, ...beinhausBoeden, ...beinhausMauern, ...hoelleFein, ...hoelleOrteFein, ...klammFein, ...klammFels, ...klammBoeden, ...klammMauern, ...gruft, ...klosterFein, ...klosterBoeden, ...klosterMauern, ...klosterPfeiler, ...klosterSaeulen, ...kryptaFein, ...kryptaMauern, ...kryptaBoeden, ...kryptaPfeiler, ...maskeFein, ...orgelFein, ...bodenFein, ...chorFein, ...siedereiFein, ...flussFein };
 
 const drawn = new Map<number, Pix>();
 
