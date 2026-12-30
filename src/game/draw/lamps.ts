@@ -52,7 +52,7 @@ export class Lamps {
       let k: number;
       let c = l.col;
       let near = 1;
-      if (far) {
+      if (far && !l.far) {
         near = clamp((reach + l.radius - Math.hypot(l.x - cam.x, l.z - cam.z)) / 6, 0, 1);
         if (near <= 0) continue;
       }
@@ -124,18 +124,20 @@ export class Lamps {
       } else if (l.sprite === 'hfire') {
         // Höllenfeuer in den Feuerschalen: es leuchtet aus sich heraus und ist von weitem zu sehen;
         // im Funkensturm lodert es höher
-        const rect = r.rects['hfire' + (Math.floor(time * 9 + l.phase) % 3)];
+        const rect = r.prop('hfire' + (Math.floor(time * 9 + l.phase) % 3), Math.hypot(l.sx - cam.x, l.sz - cam.z))!;
         const k = 1 - 0.75 * dk;
         const up = 1 + 0.4 * g.hell.fury + 0.06 * Math.sin(time * 7 + l.phase);
         r.world.billboard(rect, rx, rz, l.sx, l.sy, l.sz, 22 / 32, (30 / 32) * up, WHITE, k < 1 ? [k, k, k] : WHITE, 1, 0, 1);
         if (Math.hypot(l.sx - cam.x, l.sz - cam.z) < 40) r.add.disc(rx, rz, l.sx, l.sy + 0.45, l.sz, 0.85, 1, 0.36, 0.07, 0.15 * k);
       } else if (l.sprite === 'hseele') {
         // Seelenlaternen: fahles Licht, das leise atmet
-        const rect = r.rects['hseele' + (Math.floor(time * 5 + l.phase) % 3)];
+        const rect = r.prop('hseele' + (Math.floor(time * 5 + l.phase) % 3), Math.hypot(l.sx - cam.x, l.sz - cam.z))!;
         const k = (0.86 + 0.14 * Math.sin(time * 2.3 + l.phase)) * (1 - 0.7 * dk);
         r.world.billboard(rect, rx, rz, l.sx, l.sy, l.sz, 12 / 32, 18 / 32, WHITE, [k, k, k], 1, 0, 1);
       } else if (l.sprite) {
-        const rect = r.rects[l.sprite + (Math.floor(time * 9 + l.phase) % 3)];
+        // (in den feinen Karten ist auch die Fackel fein: deko/feuer.ts)
+        const name = l.sprite + (Math.floor(time * 9 + l.phase) % 3);
+        const rect = r.prop('f' + name, Math.hypot(l.sx - cam.x, l.sz - cam.z)) ?? r.rects[name];
         L.sample(l.sx, l.sy, l.sz, tmpL, 0.3);
         r.world.billboard(rect, rx, rz, l.sx, l.sy, l.sz, 12 / 32, 18 / 32, tmpL, WHITE, 1 - 0.8 * dk);
       }

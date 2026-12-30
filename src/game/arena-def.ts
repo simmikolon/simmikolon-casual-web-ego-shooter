@@ -2,6 +2,7 @@
 import type { RGB, Theme } from '../gfx/renderer';
 import type { Arena, CellType } from './arena';
 import type { EType } from './data/enemies';
+import type { Emit } from './formen';
 
 export interface LightDef {
   x: number;
@@ -21,6 +22,8 @@ export interface LightDef {
    * 'broken' = Wackelkontakt, fällt immer wieder aus; 'steady' = brennt ruhig.
    */
   mode?: 'blink' | 'broken' | 'steady';
+  /** brennt, so weit weg man auch steht (sonst nur bis ArenaDef.lightReach) – nur für Wahrzeichen: jedes solche Licht kostet immer */
+  far?: boolean;
 }
 
 /** Ein Licht, das immer gleich brennt: es wird beim Laden einmal ausgerechnet, mit Schatten (siehe bake.ts) */
@@ -416,6 +419,8 @@ export interface ArenaDef {
   /** Kulisse: Requisiten, Lichterketten, ein Leuchtfeuer */
   props?: (a: Arena) => PropDef[];
   strings?: (a: Arena) => StringDef[];
+  /** Körper im Netz der Karte, die zu keiner Zelle gehören (formen.ts) – nur zum Ansehen: Weg, Schuss und Blick wissen nichts von ihnen */
+  bodies?: (a: Arena, emit: Emit) => void;
   beacon?: BeaconDef;
   /** Getier und das, was unter dem Eis schwimmt */
   critters?: CritterDef[];

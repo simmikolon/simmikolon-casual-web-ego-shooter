@@ -8,7 +8,7 @@ import { T, TILE } from './ids';
 
 // verbrannter, blutroter Fels; Obsidian mit violettem Schimmer; versengte Erde
 export const HELLR = ramp('#0e0607', '#1d0c0d', '#301514', '#48201b', '#653226', '#8a4d39');
-const OBSID = ramp('#07060b', '#110e19', '#1d192a', '#2d2840', '#453e5c', '#6f688d');
+export const OBSID = ramp('#07060b', '#110e19', '#1d192a', '#2d2840', '#453e5c', '#6f688d');
 export const SCORCH = ramp('#0b0808', '#181011', '#281a19', '#3b2723', '#523830', '#6d4d40');
 
 /** Glühender Riss: läuft von (x, y0) hinab bis y1 – zur Mitte hin breiter und heißer, mit kurzen Seitenästen. */

@@ -14,8 +14,8 @@ const black: Skin = () => VOID;
 const pair = [1, -1] as const;
 const at = ort(FEIN);
 /** Geschmiedetes Eisen des Tors, dunkel nach hell, und wo der Rost sitzt */
-const EISEN = ramp('#08080b', '#14131a', '#23222d', '#373644', '#525166', '#7b7a94', '#a9a9c0');
-const ROST = ramp('#0d0807', '#1f110c', '#371d13', '#54301d', '#774a2c', '#9a6a42');
+export const EISEN = ramp('#08080b', '#14131a', '#23222d', '#373644', '#525166', '#7b7a94', '#a9a9c0');
+export const ROST = ramp('#0d0807', '#1f110c', '#371d13', '#54301d', '#774a2c', '#9a6a42');
 
 // ---------------------------------------------------------------- Fels
 

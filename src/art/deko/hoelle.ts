@@ -1,7 +1,8 @@
 // Gebein und Folter der Hölle in voller Feinheit: Gerippe in Ketten, der Käfig mit seinem Gefangenen, aufgespießte Schädel, Hände, die aus dem
-// Boden greifen, Schädel und Rippen des Titanen. Feuer, Fahnen und Laternen stehen in art/hell.ts.
+// Boden greifen, Schädel und Rippen des Titanen, dazu Schalenfeuer, Laternen und Banner. Was der Funkensturm wirft, steht in art/hell.ts.
 import { emi, hex, Pix, ramp, type Col } from '../../gfx/pix';
 import { mulberry32 } from '../../core/util';
+import { funken, lohe, SEELE } from './feuer';
 import { Gebein, lumpen, sehne } from './gebein';
 import { add, bark, Bildwerk, cloud, crack, iron, mix, plate, rot, TAU, turn, zig, type Deko, type Skin, type V3 } from './werkzeug';
 
@@ -16,7 +17,9 @@ const HIDE = ramp('#140b0a', '#2c1914', '#4b2c20', '#70462f');
 const CHAR = ramp('#0b0606', '#1d100e', '#341c17', '#4d281d', '#6e3822', '#96542b');
 const HORN = ramp('#0f0a0c', '#241819', '#40302c', '#64493e', '#8c6c58', '#b89a80');
 const ROCK = ramp('#0e0607', '#1d0c0d', '#301514', '#48201b', '#653226');
-const GLUT = [emi('#8a1206'), emi('#d8320a'), emi('#ff7a18'), emi('#ffc23a')];
+const GLUT = [emi('#8a1206'), emi('#d8320a'), emi('#ff7a18'), emi('#ffc23a'), emi('#fff3b0')];
+const TUCH = ramp('#0c0308', '#1e0610', '#380a18', '#561220', '#781c28', '#9c2c32');
+const BLUT = ramp('#160305', '#2e0609', '#4c0b0e', '#701414');
 const pair = [1, -1] as const;
 
 /** Kette von a nach b: Glieder, abwechselnd flach und hochkant */
@@ -254,7 +257,188 @@ function rippe(): Pix {
   return plate(p, W, H, { tilt: 0 });
 }
 
+// ---------------------------------------------------------------- Feuer und Licht: Schale, Seelenlaterne (beide auch in der Klamm)
+
+/** Höllenfeuer in einer Schale: eine große Lohe, zwei Nebenzungen, Funken */
+function schalenfeuer(f: number): Pix {
+  const p = new Pix(44, 60);
+  lohe(p, 59, [
+    { x: 22, w: 31, h: 50 + (f === 0 ? 3 : 0), seed: 2, sway: [0, 0.6, -0.6][f] },
+    { x: 11 + (f === 1 ? 2 : 0), w: 17, h: 27 + (f === 2 ? 7 : 0), seed: 5, sway: [0, -0.6, 0.6][f] },
+    { x: 33 - (f === 2 ? 2 : 0), w: 17, h: 25 + (f === 1 ? 8 : 0), seed: 9, sway: [0, 0.6, -0.6][f] },
+  ], f);
+  funken(p, 9, 3, f, 3, 41, 1, 34);
+  return p;
+}
+
+/** Seelenlaterne: ein eiserner Käfig an der Kette, darin ein gefangenes Licht – es hat noch ein Gesicht */
+function seele(f: number): Pix {
+  const p = new Pix(24, 36);
+  const F = (x: number): Col[] => (x < 9 ? [IRON[5], IRON[4], IRON[3]] : x < 14 ? [IRON[4], IRON[3], IRON[2]] : [IRON[3], IRON[2], IRON[1]]);
+  // Kette
+  for (let y = 0; y < 8; y++) {
+    const l = y % 4;
+    if (l < 2) for (const x of [10, 13]) p.set(x, y, IRON[x === 10 ? 5 : 3]);
+    if (l !== 1) for (const x of [11, 12]) p.set(x, y, IRON[l === 2 ? 4 : 3]);
+  }
+  // Haube und Boden: zwei Kegel aus getriebenem Eisen, dazwischen die Stäbe
+  const cone = (y0: number, w: number[]): void => w.forEach((h, k) => {
+    for (let x = 0; x < 24; x++) {
+      const u = (x + 0.5 - 12) / h;
+      if (Math.abs(u) > 1) continue;
+      const rust = cloud(x / 3, (y0 + k) / 2, 0, 8) > 0.68;
+      p.set(x, y0 + k, (rust ? RUST : IRON)[Math.max(0, Math.min(4, Math.round(2.6 - u * 1.7 + (k === 0 || w[k - 1] < h - 1 ? 0.6 : 0))))]);
+    }
+  });
+  cone(7, [2, 3.2, 5, 7.4, 9, 9.4]);
+  cone(26, [9.4, 9, 6.6, 4, 2.4, 1.6, 1.6, 1, 1, 0.6]);
+  // das Licht: es drängt gegen die Stäbe; Augen und Mund sind Löcher darin
+  const q = new Pix(24, 36);
+  const cx = 12 + [0, 0.8, -0.8][f],
+    cy = 19.5;
+  for (let y = 13; y < 26; y++) for (let x = 4; x < 20; x++) {
+    const dx = (x + 0.5 - cx) / 6.4,
+      dy = (y + 0.5 - cy) / 6.6;
+    const r = Math.hypot(dx, dy) + (cloud(x / 2.4, y / 2.4 - f * 2.7, f, 77) - 0.5) * 0.5;
+    if (r > 1) continue;
+    q.set(x, y, SEELE[r < 0.42 ? 4 : r < 0.62 ? 3 : r < 0.8 ? 2 : r < 0.92 ? 1 : 0]);
+  }
+  const X = Math.round(cx);
+  for (const s of [-3, 1]) q.rect(X + s, 17, 2, 3, hex('#04121e'));
+  q.rect(X - 1, 21, 2, 3 + (f === 1 ? 1 : 0), hex('#04121e'));
+  p.blit(q, 0, 0);
+  for (const x of [3, 6, 17, 20]) for (let y = 13; y < 26; y++) {
+    p.set(x, y, F(x)[y === 13 || y === 25 ? 0 : 1]);
+    if (x < 5 || x > 18) p.set(x + (x < 12 ? 1 : -1), y, F(x)[2]);
+  }
+  p.outline(hex('#05060a'));
+  return p;
+}
+
+// ---------------------------------------------------------------- Banner, Kette, Amboss
+
+/** Banner der Hölle: zerfetztes Tuch an einer Stange mit Dornen, darauf der Dreizack – weht im heißen Wind */
+function fahne(f: number): Pix {
+  const p = new Pix(40, 88);
+  const ph = f * 2.09;
+  for (let x = 3; x < 37; x++) {
+    // Saum: in Streifen gerissen, zwischen den Streifen klaffen Schlitze
+    const strip = Math.floor((x - 3) / 5.7),
+      u = ((x - 3) / 5.7) % 1;
+    const hem = 74 + 10 * (cloud(strip * 2.7, 0, 0, 91) - 0.5) * 2 - 5 * Math.abs(u - 0.5) + 2.6 * Math.sin(x * 0.35 + ph) - 3 * cloud(x / 1.1, 3, 0, 92);
+    const slit = u < 0.16 && strip > 0 ? hem - 18 - 14 * cloud(strip * 3.1, 7, 0, 93) : 999;
+    for (let y = 5; y < Math.min(87, hem); y++) {
+      if (y > slit) continue;
+      const sway = 1.6 * Math.sin(y * 0.07 + ph) * (y / 80);
+      const a = (x + sway) * 0.46 + 0.5 * Math.sin(y * 0.05 + ph);
+      const fold = Math.sin(a) * 0.7 + 0.3 * Math.sin(a * 2.3 + 1);
+      let q = 2 + fold * 1.5 - (y < 9 ? 1.2 : 0) - (y > hem - 3 ? 0.9 : 0);
+      // Webe, Flecken von Ruß, unten versengt
+      if (cloud(x / 1.2, y / 9, 0, 94) > 0.72) q += 0.5;
+      const dirt = cloud(x / 7, y / 9, 0, 95) + Math.max(0, y - 52) / 70;
+      if (dirt > 0.82) q -= 1.3;
+      p.set(x, y, dirt > 1.02 ? CHAR[Math.max(0, Math.min(2, Math.round(q)))] : TUCH[Math.max(0, Math.min(5, Math.round(q)))]);
+    }
+  }
+  // Löcher mit verkohltem Rand
+  for (const [cx, cy, r] of [[10, 50, 3], [28, 59, 3.8], [22, 70, 2.2]]) for (let y = cy - 7; y < cy + 8; y++) for (let x = cx - 7; x < cx + 8; x++) {
+    const d = Math.hypot(x + 0.5 - cx, (y + 0.5 - cy) * 0.8) + 1.6 * (cloud(x / 2, y / 2, f, 96) - 0.5);
+    if (d < r) p.erase(x, y);
+    else if (d < r + 1.3 && p.has(x, y)) p.set(x, y, CHAR[1]);
+  }
+  // der Dreizack: aufgenähte Glutfäden, die mit den Falten gehen
+  const w = (y: number): number => 1.2 * Math.sin(y * 0.09 + ph);
+  const stich = (x0: number, y0: number, x1: number, y1: number, hot = 0): void => {
+    const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0));
+    for (let i = 0; i <= n; i++) {
+      const x = x0 + ((x1 - x0) * i) / n,
+        y = y0 + ((y1 - y0) * i) / n;
+      const lit = cloud(x / 3, y / 3, f, 97);
+      if (i % 5 === 4) continue;
+      const X = Math.round(x + w(y));
+      if (p.has(X, Math.round(y))) p.set(X, y, GLUT[lit > 0.62 + hot * -0.2 ? 3 : 2]);
+      if (p.has(X + 1, Math.round(y))) p.set(X + 1, y, GLUT[lit > 0.5 ? 1 : 0]);
+    }
+  };
+  stich(20, 17, 20, 47, 1);
+  for (const s of [-1, 1]) {
+    stich(20 + s * 9, 19, 20 + s * 9, 29);
+    stich(20 + s * 9, 29, 20 + s * 5, 34);
+    stich(20 + s * 5, 34, 20, 35);
+    stich(20 + s * 9, 19, 20 + s * 11, 22);
+    stich(20 + s * 9, 19, 20 + s * 7, 22);
+  }
+  stich(20, 16, 18, 20);
+  stich(20, 16, 22, 20);
+  stich(15, 41, 25, 41);
+  // Stange: vorn Ringe, an den Enden Dornen
+  for (let x = 1; x < 39; x++) for (let y = 2; y < 6; y++) p.set(x, y, (cloud(x / 4, y, 0, 98) > 0.66 ? RUST : IRON)[[4, 3, 2, 1][y - 2]]);
+  for (const x of [0, 1, 2, 37, 38, 39]) p.rect(x, 1 + (x % 3 === 1 ? 0 : 1), 1, 5 - (x % 3 === 1 ? -1 : 1), IRON[x < 9 ? 4 : 2]);
+  for (let x = 6; x < 36; x += 7) for (let y = 1; y < 8; y++) p.set(x, y, IRON[y < 3 ? 5 : 3]);
+  p.outline(VOID);
+  return p;
+}
+
+/** Kette mit Haken, die von der Decke hängt */
+function kette(): Pix {
+  const p = new Bildwerk();
+  const fe = iron(17, RUST, 0.42);
+  chain(p, [0, 28, 0], [0, 118, 0], 2.5, IRON, fe);
+  // der Haken: zweimal gebogen, die Spitze blank – und an ihr klebt noch etwas
+  p.orb([0, 27, 0], [2.6, 2.6, 2.2], IRON, fe, { group: 3 });
+  p.path([[0, 26, 0], [0.6, 19, 0], [-3.4, 12, 0], [-3.6, 5.6, 0], [0.6, 2.4, 0], [4.6, 6, 0], [4.8, 13, 0]], (t) => 1.8 - 1.4 * t ** 3, IRON, (t, w, up) => {
+    if (w[0] > 3 && w[1] > 7) t.l += 0.3;
+    if (w[1] < 6 && cloud(w[0] / 2, w[1] / 2, 0, 5) > 0.5) t.ramp = BLUT;
+    return fe(t, w, up);
+  }, { group: 4, step: 5 });
+  p.path([[-1, 3, 0.8], [-1.2, 1, 0.8], [-1, -0.6, 0.6]], [0.9, 0.4], BLUT, undefined, { group: 5, step: 2 });
+  return plate(p, 16, 116, { ay: 115, tilt: 0 });
+}
+
+/** Amboss der Seelenschmiede: darauf eine Klinge, die noch glüht; der Klotz darunter ist verkohlt und mit Eisen gebunden */
+function amboss(): Pix {
+  const p = new Bildwerk();
+  const fe = iron(27, RUST, 0.26),
+    wood = bark(28, 15);
+  p.tube(rot(0, 90, 0), [0, 8, 0], [0, 0, 0], 18, 8, CHAR, { group: 1, tex: (t) => {
+    const w: V3 = [t.x, 8 - t.z, t.y];
+    if (Math.abs(t.nz) > 0.6) return void (t.l = 0.46 + 0.2 * zig(Math.hypot(t.x, t.y) * 0.5));
+    t.l += 0.06;
+    t.nz = -t.ny;
+    return wood(t, w, 0);
+  } });
+  for (const y of [4, 12]) p.tube(rot(0, 90, 0), [0, y, 0], [0, 0, 0], 18.7, 1.4, IRON, { group: 3, tex: (t) => fe(t, [t.x * 2, y, t.z], 0) });
+  // Fuß, Taille, Bahn, Horn
+  const E = (t: Parameters<Skin>[0], w: V3, up: number): Col | void => {
+    if (up > 0.6 && cloud(w[0] / 2.4, w[2] / 1.4, 0, 29) > 0.6) t.l += 0.14;
+    return fe(t, w, up);
+  };
+  p.slab([0, 19.4, 0], [14, 2.4, 8], IRON, E, { group: 4 });
+  p.slab([0, 25, 0], [8, 4, 5.6], IRON, E, { group: 5 });
+  p.slab([1.6, 33, 0], [17, 4.4, 6.6], IRON, E, { group: 6 });
+  p.path([[17, 33.6, 0], [23, 34.6, 0], [30, 36.4, 0]], (t) => 4.4 * (1 - t) ** 0.8 + 0.5, IRON, E, { group: 7, step: 5 });
+  p.slab([-12.6, 38, 0], [1.4, 0.8, 1.4], [VOID, VOID], undefined, { group: 8 });
+  // die Klinge: am Griff schwarz, zur Spitze hin weißglühend
+  p.path([[-24, 39.6, 3], [-8, 39.2, 3.4], [12, 39.4, 3], [21, 41.4, 2]], (t) => 1.9 * (1 - t ** 4) + 0.3, IRON, (t, w) => {
+    const k = (w[0] + 20) / 42 + 0.24 * (cloud(w[0] / 4, w[1], 0, 30) - 0.5) + (t.ny > 0.3 ? 0.1 : -0.06);
+    if (k < 0.12) return;
+    return k > 0.86 ? GLUT[4] : k > 0.6 ? GLUT[3] : k > 0.36 ? GLUT[2] : k > 0.22 ? GLUT[1] : GLUT[0];
+  }, { group: 9, step: 5 });
+  p.bar([-22, 37.4, 3.4], [-22, 42, 2.8], 1, 1, IRON, fe, { group: 10 });
+  // Hammer, der noch daliegt
+  p.bar([4, 38.6, 6], [16, 36.6, 12], 0.9, 0.9, HORN, undefined, { group: 11 });
+  p.slab([2, 40, 5], [3.4, 2.4, 2], IRON, E, { group: 12, m: rot(24, 0, 8) });
+  return plate(p, 64, 48, { tilt: 9 });
+}
+
 export const hoelleDeko: Deko = {
+  ...Object.fromEntries([0, 1, 2].flatMap((f) => [
+    ['hfire' + f, () => schalenfeuer(f)],
+    ['hseele' + f, () => seele(f)],
+    ['hfahne' + f, () => fahne(f)],
+  ])),
+  hkette: kette,
+  hamboss: amboss,
   hgerippe: gerippe,
   hkaefig: kaefig,
   hpfahl0: () => pfahl(0),

@@ -1,4 +1,5 @@
 // Arenen: Geometrie-Aufbau, Kollision, Sichtlinien und Wegfindung. Die Karten selbst stehen in arenas/.
+import type { Form } from './formen';
 import { T } from '../art/tiles/ids';
 import type { ArenaDef, FallDef, LightDef, PropDef, Rod, StringDef } from './arena-def';
 import { type Bake, bakeLights } from './bake';
@@ -49,7 +50,7 @@ export interface CellType {
   /** Himmelslicht: 1 = offen, 0 = überdacht (die Vorgaben), darunter = finsterer */
   shade?: number;
   /** Stirnseite dieser Zelle, vom tieferen Nachbarn aus gesehen (Standard: rimTex der Arena) */
-  riserTex?: number;
+  riserTex?: Tex;
   /** Blitzableiter (nur für solide Zellen) */
   rod?: boolean;
   /** Blankes Eis: wer darüber läuft, kommt ins Rutschen – der Spieler wie die Brut */
@@ -89,6 +90,11 @@ export interface CellType {
    * über ihr ihre Flanke. Für überdachte Zellen und für niedrige Blöcke unter einem Dach.
    */
   over?: number;
+  /**
+   * Nur für feste Zellen: statt des Würfels ein eigener Körper (formen.ts). `height` gilt weiter für Weg, Schuss und Blick; `segs` und
+   * `topTex` entfallen. Der Boden des Nachbarn läuft darunter durch, ebenso seine Decke darüber.
+   */
+  form?: Form;
 }
 
 /** Eine Tür: versperrt Weg, Schuss und Blick, solange sie zu ist (siehe CellType.door). */
@@ -319,6 +325,8 @@ export class Arena {
   /** Textur für den Level-Shader, vier Bytes je Zelle: R = Verdeckung, G = Glutschein, B = zweiter Schein */
   readonly lightMap: Uint8Array;
   readonly mesh: Float32Array;
+  /** so viele Zahlen davon sind gerade Flächen, je Viereck sechs Ecken; dahinter kommen die eigenen Körper (formen.ts) in Dreiecken */
+  meshFlat = 0;
   readonly lights: LightDef[];
   /** Festes Licht der Karte (ArenaDef.fixed) – null, wenn sie keines hat */
   readonly bake: Bake | null;
@@ -451,7 +459,8 @@ export class Arena {
         this.ceil[i] = c.ceil;
         this.top[i] = c.solid && c.height <= FLY_OVER ? b + c.height : 1e9;
         this.wall[i] = this.shot[i] && this.top[i] >= 1e8 ? 1 : 0;
-        this.occ[i] = c.solid ? (c.height >= 0.9 ? 255 : 150) : 0;
+        // (eine Form deckt ihre Zelle nicht ganz: sonst lägen ihre eigenen Schultern im Schatten)
+        this.occ[i] = !c.solid ? 0 : c.form ? 80 : c.height >= 0.9 ? 255 : 150;
         this.shade[i] = c.solid ? -9 : (c.shade ?? (c.dark ? -1 : c.ceil > 0 ? 0 : 1));
         if (c.shade !== undefined || c.dark) shaded = true;
         if (!c.solid && c.dark) {
@@ -1026,6 +1035,12 @@ export class Arena {
     const quad = (p: number[][], uv: number[][], layer: number, nx: number, ny: number, nz: number, sky: number, foot = 0): void => {
       for (const k of [0, 1, 2, 0, 2, 3]) vert(p[k][0], p[k][1], p[k][2], uv[k][0], uv[k][1], layer, nx, ny, nz, sky, foot);
     };
+    /** Fläche eines eigenen Körpers (formen.ts): läuft sie oben in eine Spitze zusammen, genügt ein Dreieck. Sie kommen ans Ende des Netzes */
+    const bodies: number[] = [];
+    const facet = (p: number[][], uv: number[][], layer: number, n: number[], sky: number, foot: number): void => {
+      const tip = p[0][0] === p[1][0] && p[0][1] === p[1][1] && p[0][2] === p[1][2];
+      for (const k of tip ? [0, 2, 3] : [0, 1, 2, 0, 2, 3]) bodies.push(p[k][0], p[k][1], p[k][2], uv[k][0], uv[k][1], layer, n[0], n[1], n[2], sky, foot);
+    };
     const texOf = (t: Tex, x: number, z: number, dx = 0, dz = 0): number => (typeof t === 'function' ? t(x, z, dx, dz) : t);
     // waagerechte Fläche
     const rect = (x0: number, z0: number, x1: number, z1: number, y: number, layer: number, ny: number, sky: number): void => {
@@ -1178,6 +1193,22 @@ export class Arena {
       for (let x = 0; x < w; x++) {
         const c = this.cell(x, z);
         const i = z * w + x;
+        if (c.solid && c.form) {
+          // eine eigene Form: Boden und Decke gehören der offenen Zelle daneben, das Licht auch
+          let k = -1;
+          for (const [dx, dz] of DIRS) {
+            const ni = (z + dz) * w + x + dx;
+            if (x + dx < 0 || z + dz < 0 || x + dx >= w || z + dz >= h || this.solid[ni] || stair[ni]) continue;
+            if (k < 0 || Math.abs(base[ni] - base[i]) < Math.abs(base[k] - base[i])) k = ni;
+          }
+          const nb = k < 0 ? undefined : this.cell(k % w, Math.floor(k / w));
+          const sky = nb ? this.shade[k] : 1,
+            wet = !!nb && (nb.lava || nb.water);
+          flat(x, z, wet ? floor[k] : base[i], texOf(nb?.floorTex ?? T.FLOOR, x, z), 1, sky);
+          if (nb && ceilY[k] > 0) flat(x, z, ceilY[k], texOf(nb.ceilTex ?? T.CEIL, x, z), -1, Math.min(sky, 0));
+          c.form(x, z, base[i], (p, uv, tex, n) => facet(p, uv, tex, n, sky, base[i]));
+          continue;
+        }
         if (c.solid) {
           // Oberseite niedriger Blöcke (Altar) – von oben einsehbar; mit Höhen auch die niedriger Mauern
           if (c.topTex !== undefined) flat(x, z, base[i] + c.height, texOf(c.topTex, x, z), 1, c.roofTex !== undefined ? (c.shade ?? 0) : 1);
@@ -1262,7 +1293,7 @@ export class Arena {
         if (stair[i]) {
           // Stufen: Tritt und Stirn im Wechsel, vom Fuß zum Kopf der Treppe
           const [sx, sz] = DIRS[stair[i] - 1];
-          const rt = c.riserTex ?? rimTex;
+          const rt = texOf(c.riserTex ?? rimTex, x, z);
           for (let q = 0; q < STEPS; q++) {
             const y = fy + (q + 0.5) * STEP_H;
             const t0 = q / STEPS,
@@ -1328,7 +1359,7 @@ export class Arena {
             const nbBase = inside ? base[ni] : base[i];
             const nbTop = nbBase + nb.height;
             const top = cy > 0 ? Math.min(nbTop, cy) : nbTop;
-            for (const s of nb.segs ?? []) {
+            if (!nb.form) for (const s of nb.segs ?? []) {
               const y0 = Math.max(nbBase + s.y0, fy),
                 y1 = Math.min(nbBase + s.y1, top);
               if (y0 >= y1) continue;
@@ -1340,7 +1371,7 @@ export class Arena {
             // ... und über einer Brüstung, die in einer Arkade steht, das Gesims – vom Freien aus gesehen
             else if (roof > 0 && cy === 0 && nb.lintel) soffit(x, z, dx, dz, roof, 1e9, sky, foot);
             // Sockel: der Wandfuß unter der Mauer, wo sie in Glut oder Wasser steht oder der Boden davor tiefer liegt
-            if (fy < nbBase) {
+            if (fy < nbBase && !(nb.form && (c.lava || c.water))) {
               const st = Math.min(nbBase, top);
               const ft = nb.footTex ?? (c.lava ? T.LAVARIM : c.water ? bankTex : rimTex);
               // die Glut frisst nur den Saum an: steht die Mauer auf einer Stufe darüber, ist der Rest gewöhnlicher Fels
@@ -1355,7 +1386,7 @@ export class Arena {
             // Kante zum höheren Nachbarn: Rand der Glutrinne, Ufer, Stufe, Terrasse
             profile(i, k, pa);
             profile(ni, k ^ 1, pn);
-            const rt = nb.riserTex ?? (c.water ? bankTex : rimTex);
+            const rt = texOf(nb.riserTex ?? (c.water ? bankTex : rimTex), x + dx, z + dz, dx, dz);
             for (let q = 0; q < STEPS; ) {
               let e = q + 1;
               while (e < STEPS && pa[e] === pa[q] && pn[e] === pn[q]) e++;
@@ -1385,6 +1416,10 @@ export class Arena {
         }
       }
     }
+    // freie Körper stehen auf keinem Boden: ihr Fuß liegt so tief, dass kein Wandfuß-Schatten auf ihnen entsteht
+    this.def.bodies?.(this, (p, uv, tex, n) => facet(p, uv, tex, n, 1, -99));
+    this.meshFlat = out.length;
+    for (const v of bodies) out.push(v);
     return new Float32Array(out);
   }
 

@@ -445,7 +445,7 @@ export class Gore {
   update(dt: number): void {
     if (this.amount <= 0) return;
     const g = this.g;
-    this.skin ??= new Skin(g.arena.mesh, g.arena.w, g.arena.h);
+    this.skin ??= new Skin(g.arena.mesh, g.arena.w, g.arena.h, g.arena.meshFlat);
     this.frame++;
     this.hush -= dt;
     this.hushBig -= dt;

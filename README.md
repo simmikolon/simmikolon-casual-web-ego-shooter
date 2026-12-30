@@ -1522,17 +1522,19 @@ geschah:
 Glut unter einer schwarzen Sonne, deren Flammenkranz durch Aschewolken brennt;
 am Horizont speien Vulkane. Man beginnt im Süden in der **Torhalle** vor dem
 Höllentor. Davor liegt das **Knochenfeld**: über den Weg nach Norden wölben
-sich die Rippen eines Titanen, sein Schädel liegt daneben in der Asche. In der
+sich die Rippen eines Titanen, sein Schädel, Wirbel und Hände liegen daneben in
+der Asche. In der
 Mitte des Kraters der **Glutsee** mit der Insel, auf der eine
 **Stufenpyramide** steht – auf ihrer Spitze der Altar, über dem eine Säule aus
 Licht in die Sonne steigt. Drei Stege führen hinüber (Süden, Westen, Osten),
 zwei weitere von der Insel nach Norden. Im Westen liegt die
 **Seelenschmiede**, im Osten der **Kerker**: zwei Pfeilerhallen im Fels, durch
-die je ein Glutfall stürzt (Ambosse und Ketten hier, Käfige und Gerippe dort).
+die je ein Glutfall stürzt (hier werden aus Seelen Waffen, dort wird gefoltert).
 Im Norden steigen zwei **Terrassen** den Kraterrand hinauf, mit einem Tempel,
 Arkaden unter der Klippe und einer Glutrinne, die über zwei Wehre in den See
-stürzt. Acht Obsidiannadeln und die Pyramide sind von überall zu sehen –
-verlaufen kann man sich trotzdem.
+stürzt; über die oberste Brüstung krallen sich, zu beiden Seiten der schwarzen
+Sonne, die **Hände eines zweiten Titanen**. Sie, acht Obsidiannadeln und die
+Pyramide sind von weitem zu sehen – verlaufen kann man sich trotzdem.
 
 - **Funkenflug:** Unter freiem Himmel treiben Funken im heißen Wind, und schon
   bei ruhigem Himmel stürzt alle paar Sekunden ein **Glutbrocken** herab. Er
@@ -1593,11 +1595,18 @@ verlaufen kann man sich trotzdem.
   glimmen, erlöschen.
 - Unter dem Blutmond brennt der Kranz der schwarzen Sonne blutrot.
 
-Kulisse: Banner der Hölle wehen an Torhalle, Torbögen, Tempel und Hallen;
-Schädel auf Pfählen säumen die Wege, Knochenhände greifen aus Asche und Glut,
-über Kratern steht Schwefeldampf, Glutketten spannen sich von den Nadeln der
-Insel zu den Feuerschalen der Pyramide, und in jeder Feuerschale brennt
-Höllenfeuer.
+Kulisse: Jeder Ort hat sein eigenes Gesicht. Die Terrassen sind die Richtstätte
+(im Westen wird gehängt, im Osten gerädert; ihre Pfeiler sind Wirbel), die
+Schmiede ist aus Schlacke und genietetem Eisen – Blasebälge, Gussformen,
+Löschbottiche, und an Ketten halb geschmiedete Seelen –, der Kerker aus kaltem
+Stein mit Zellen, Streckbank, Dornenstuhl und Eiserner Jungfrau. Um die Pyramide
+stehen Schädelgerüste, auf ihren Stufen liegt, wer nicht oben ankam. An den Ufern
+verkohlte Bäume, Schwefelkristalle an den Kratern (samt Dampf) und Glutechsen wie
+in der Krypta. Banner wehen an Torhalle, Torbögen, Tempel und Hallen, Schädel auf
+Pfählen säumen die Wege, Knochenhände greifen aus Asche und Glut, Glutketten
+spannen sich von den Nadeln der Insel zu den Feuerschalen der Pyramide. Farbe
+tragen Knochen, Schwarz, Schwefelgelb und das Blau der Seelen; rot ist nur, was
+brennt.
 
 **Das Tech-Labor:** Kein Gemäuer mehr, sondern Stahl, Glas und Neonröhren –
 ein verlassenes Forschungslabor (96 x 76 Felder), in dem die Versuche
@@ -2300,6 +2309,7 @@ src/
     deko/          die Kulisse in der Feinheit der Gegner: was einen Körper hat, wächst oder verwest – für alle Karten
                    (kloster.ts, krypta.ts, beinhaus.ts, hoelle.ts, klamm.ts, frost.ts, turm.ts); index.ts sucht der
                    geladenen Karte ihre Bilder heraus; gebein.ts (Schädel, Rippen, Gerippe), gewaechs.ts (Bäume, Wedel, Laub),
+                   hoelle-orte.ts (was in der Hölle Ort für Ort steht), feuer.ts (Fackeln der feinen Karten, Feuer- und Seelenflammen),
                    kerzen.ts (Opferkerzen, Leuchter, Totenlichter, das Lebenslicht), licht.ts (Wachs und Flamme), werkzeug.ts (der Bildhauer: Puppe mit Rissen, Moos und Ruß)
     waffen/        was der Spieler im Turm in Händen hält: bank.ts (Zeichner), fleisch.ts und hand.ts (Hände), waffe.ts
                    (Bewegungen), feuer.ts (Mündungsfeuer, Rauch, Hülse), adler.ts und adler-ablauf.ts (die Pistole),
@@ -2316,6 +2326,7 @@ src/
                    (Requisiten, Lichterketten, Leuchtfeuer)
     bake.ts        festes Licht: einmal beim Laden mit Schatten in ein 3D-Raster gerechnet
     arena-def.ts   wie eine Arena beschrieben wird (ArenaDef und ihre Teile)
+    formen.ts      Blöcke, die keine Würfel sind (Felsbrocken, Knochenhaufen, Feuerschalen, Obelisken, Basalt), und die Hände des Titanen
     arenas/        die Karten: je Arena eine Datei, ARENAS in index.ts,
                    Lichtfarben und Fackeln in common.ts
     tower/         Turmsturm: die Etagen (etage0.ts bis etage4.ts; FLOORS in index.ts), der Baukasten
@@ -2356,7 +2367,7 @@ src/
                    scene.ts (Kulisse: Requisiten, Pinguine, die Gestalt unter dem Eis, Fußspuren),
                    portal.ts (das Tor am Altar, wenn eine Arena bezwungen ist: Ablauf, Bogen, Stufen – das Wurmloch
                    malt `GATE_FS` in gfx/shaders.ts),
-                   yard.ts (Klosterhof: Raben; Ringe im Wasser), newts.ts (Glutkrypta: Glutechsen),
+                   yard.ts (Klosterhof: Raben; Ringe im Wasser), newts.ts (Glutkrypta und Hölle: Glutechsen),
                    gaffer.ts (Beinhaus: Schädel, die sich umdrehen), orgel.ts (Beinhaus: Organist und Rose),
                    tower.ts (Turmsturm: Posten, Alarm, Schlösser, Lichtschalter, Stromausfall, Treppenhäuser, Aufzug und Fahrt),
                    foyer.ts (Große Halle: Drehtüren, gläserne Aufzüge, Planetenuhr, Lichtbrunnen, Lauflichter,
@@ -2413,7 +2424,8 @@ oder tropfen (`emit`) und Geräusche machen (`sound`). `strings` sind Lichterket
 zwei Punkten, `beacon` ein kreisendes Leuchtfeuer, `critters` Getier ohne
 Anteil am Kampf, `ravens` Plätze, auf denen Raben hocken, `wet` sagt, wo man Ringe im Wasser zieht, `deep` die Runde dessen, was unter dem Eis schwimmt. Lichter
 kennen neben dem Flackern drei Betriebsarten (`mode`): `blink` (Warnlicht),
-`broken` (Wackelkontakt) und `steady`. Gerät und Bauteile der Frostwarte stehen in
+`broken` (Wackelkontakt) und `steady`; mit `far` brennen sie auch jenseits von
+`lightReach` (nur für Wahrzeichen). Gerät und Bauteile der Frostwarte stehen in
 `src/art/frost.ts`, die der Hölle in `src/art/hell.ts`, die des Tech-Labors in
 `src/art/labor.ts`.
 
@@ -2438,6 +2450,8 @@ Beides steht in `src/art/tiles/fein`:
   denen ohne `fein` – das trifft nur Wasser und Glut (`fluss.ts`). Die Figuren stehen in
   der groben Datei nicht mehr. Das Mauerwerk um sie herum kommt aus der groben
   Kachel (`grund()`), damit es ohne Bruch an die Nachbarn anschließt.
+- *Nur fein* gibt es die Kacheln einiger Orte der Hölle (`hoelle-orte.ts`): Sie haben eine
+  Nummer, aber keine grobe Fassung, und taugen darum nur für Karten mit `fein: true`.
 - *Alles andere* – Mauern, Böden, Pfeiler, Decken – macht `verfeinern.ts` beim Laden aus
   der groben Kachel: gleiche Steine und Fugen, aber gebrochene Kanten, Haarrisse,
   Abplatzer und Korn. Woraus eine Kachel ist, sagt `stoff.ts` (Stein, Fels, Erde, Holz,
@@ -2448,6 +2462,14 @@ Wer eine Kachel ändert, ändert also die grobe; eine neue Arena wird mit `fein:
 fein und braucht höchstens Einträge in `stoff.ts`. Kommt in einer Karte eine feine Kachel
 vor, legt `Renderer` alle Lagen in 64 × 64 an, grobe einfach verdoppelt; aus der Ferne
 gilt eine Fassung mit 32 × 32, damit nichts flimmert.
+
+Ein fester Block muss kein Würfel sein: Mit `form` bekommt er statt seiner Wände einen
+eigenen Körper aus `src/game/formen.ts` (Ringe um eine Achse, dazwischen Vierecke mit
+eigener Normale). Weg, Schuss, Deckung und Blick rechnen weiter mit dem Block und seiner
+`height` – die Form darf also kaum über ihn hinausragen. Was zu gar keinem Block gehört,
+baut `bodies` der Karte ins Netz (die Hände des Titanen in der Hölle, aus `glied()`);
+davon weiß das Spiel nichts, es ist nur zum Ansehen. Beides steht am Ende des Netzes
+(`Arena.meshFlat` sagt, ab wo), weil die Blutflecken nur auf geraden Flächen haften.
 
 Optional: Monster-Mischung (`mix`),
 Tonart der Musik (`musicKey`), ein Hinweis zur ersten Welle (`tip`) sowie Name,

@@ -5,6 +5,7 @@ import { clamp, lerp, mulberry32 } from '../core/util';
 import { UZIS } from './uzi';
 import { arsenalSprites } from './arsenal';
 import { frostSprites } from './frost';
+import { TORCH_COLORS } from './deko/feuer';
 import { hellSprites } from './hell';
 import { laborSprites } from './labor';
 import { klammSprites } from './klamm';
@@ -1111,16 +1112,6 @@ function rot90(src: Pix): Pix {
   }
   return p;
 }
-
-export const TORCH_COLORS: Record<string, [string, string]> = {
-  m: ['#ff3df0', '#ffa8f8'],
-  c: ['#2fd6ff', '#b8f6ff'],
-  o: ['#ff7a1e', '#ffd166'],
-  // Totenlicht im Beinhaus
-  g: ['#2fe89a', '#c4ffe4'],
-  // Elmsfeuer der Sturmfeste
-  v: ['#7a5cff', '#dcd4ff'],
-};
 
 export function buildSprites(): Record<string, Pix> {
   const s: Record<string, Pix> = {};

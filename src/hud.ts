@@ -1181,7 +1181,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       for (let x = -6, i = 0; x < r.W; x += 44, i++) {
         const n = (Math.floor(ui.clock * 9) + i * 2) % 3;
         const dy = Math.round(2 * Math.sin(ui.clock * 7 + i * 1.9));
-        r.hands.sprite2d('hsaum' + n, x, r.H - 28 + lift + dy, 1, WHITE, 0.9, g.hell.ablaze ? 0.9 : 0.35 + 0.4 * heat);
+        r.hands.sprite2d('hsaum' + n, x, r.H - 28 + lift + dy, 0.5, WHITE, 0.9, g.hell.ablaze ? 0.9 : 0.35 + 0.4 * heat);
       }
     }
 

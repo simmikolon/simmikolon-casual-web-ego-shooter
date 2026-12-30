@@ -70,12 +70,14 @@ export class SkinMap {
     readonly mesh: Float32Array,
     readonly w: number,
     readonly h: number,
+    /** bis hier (Zahlen) reichen die geraden Flächen; dahinter stehen eigene Körper (formen.ts): schräg, nicht im Raster der Texel – an ihnen haftet nichts */
+    end = mesh.length,
   ) {
-    const n = mesh.length / STRIDE / CORNERS;
+    const n = end / STRIDE / CORNERS;
     const dir = new Uint8Array(n),
       flat: number[][] = [];
     const cell = new Int32Array(n).fill(-1);
-    this.patches = new Float32Array(n * CORNERS).fill(NO_PATCH);
+    this.patches = new Float32Array(mesh.length / STRIDE).fill(NO_PATCH);
     const col = new Int32Array(n).fill(-1);
     for (let q = 0; q < n; q++) {
       const o = q * CORNERS * STRIDE;
@@ -214,8 +216,8 @@ export class Skin implements StainSource {
   private cv = NaN;
   private id = -1;
 
-  constructor(mesh: Float32Array, w: number, h: number) {
-    if (known?.mesh.length !== mesh.length || !same(known.mesh, mesh)) known = new SkinMap(mesh, w, h);
+  constructor(mesh: Float32Array, w: number, h: number, end?: number) {
+    if (known?.mesh.length !== mesh.length || !same(known.mesh, mesh)) known = new SkinMap(mesh, w, h, end);
     this.map = known;
     this.at = new Uint16Array(ROW * Math.ceil(this.map.count / ROW));
     shared ??= new Uint8Array(PAGES * TILE * TILE * 4);

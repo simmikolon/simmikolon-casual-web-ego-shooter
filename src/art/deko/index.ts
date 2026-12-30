@@ -3,8 +3,10 @@
 import type { Pix } from '../../gfx/pix';
 import type { Arena } from '../../game/arena';
 import { beinhausDeko } from './beinhaus';
+import { feuerDeko } from './feuer';
 import { frostDeko } from './frost';
 import { hoelleDeko } from './hoelle';
+import { hoelleOrteDeko } from './hoelle-orte';
 import { kerzenDeko } from './kerzen';
 import { klammDeko } from './klamm';
 import { klosterDeko } from './kloster';
@@ -12,7 +14,7 @@ import { kryptaDeko } from './krypta';
 import { turmDeko } from './turm';
 import { half, type Deko } from './werkzeug';
 
-const ALL: Deko = { ...klosterDeko, ...hoelleDeko, ...beinhausDeko, ...klammDeko, ...kryptaDeko, ...frostDeko, ...turmDeko, ...kerzenDeko };
+const ALL: Deko = { ...klosterDeko, ...hoelleDeko, ...hoelleOrteDeko, ...beinhausDeko, ...klammDeko, ...kryptaDeko, ...frostDeko, ...turmDeko, ...kerzenDeko, ...feuerDeko };
 const done = new Map<string, Pix>();
 
 const painted = (name: string): Pix => {
@@ -30,6 +32,9 @@ export function scenery(A: Arena): Record<string, Pix> {
     if (p.sprite) stems.add(p.sprite);
     if (p.back) stems.add(p.back);
   }
+  // Laternen und Schalen; die Fackeln an der Wand nur in Karten, die auch sonst fein sind (draw/lamps.ts)
+  for (const l of A.lights) if (l.sprite) stems.add(l.sprite.startsWith('torch_') ? (A.def.fein ? 'f' + l.sprite : '') : l.sprite);
+  stems.delete('');
   // das Lebenslicht kann überall liegen
   stems.add('candle');
   const d = A.def;

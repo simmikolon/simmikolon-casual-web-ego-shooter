@@ -1148,8 +1148,8 @@ function planKlamm(): KlPlan {
   puts(72, 96, 73, 96, KB.SARC);
   puts(51, 78, 51, 79, KB.SARC);
   puts(76, 78, 76, 79, KB.SARC);
-  prop('hamboss', 54.5, 0, 74.6, 1.0, { glow: 0.3 });
-  prop('hamboss', 73.5, 0, 74.6, 1.0, { glow: 0.3 });
+  prop('hamboss', 54.5, 0, 74.6, 1.0, { tint: [0.62, 0.62, 0.68] });
+  prop('hamboss', 73.5, 0, 74.6, 1.0, { tint: [0.62, 0.62, 0.68] });
   for (const [x, z] of [
     [57.5, 73.5],
     [70.5, 73.5],
