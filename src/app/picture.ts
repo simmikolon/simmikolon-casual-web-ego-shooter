@@ -31,11 +31,12 @@ export class Picture {
     const live = app.mode === 'playing' || app.mode === 'dead';
     // was der Spieler spürt (Treffer, Rückstoß, Explosionen), rüttelt an der Kamera – im Titel und in den Menüs nicht.
     // Der Helm bekommt die ruhige: er misst an ihr, wie sich der Kopf bewegt
-    const { feel, gore } = app.game;
+    const { feel, gore, fumes } = app.game;
     feel.amount = settings.sliders.shake;
     if (live) feel.update(dt);
     gore.amount = settings.sliders.gore;
     if (live) gore.update(dt);
+    if (live) fumes.update(dt);
     const still = this.camera();
     const cam = app.inTitle ? still : feel.view(still);
     // im Titel steht die Arena in ihrem eigenen Licht, im Spiel färbt der Blutmond mit

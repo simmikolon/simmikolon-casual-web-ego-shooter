@@ -10,6 +10,7 @@ import { EYE } from '../common';
 import type { Enemy, V3 } from '../entities';
 import type { Game } from '../game';
 import * as klang from '../../klang/relikt';
+import { drawBolt, drawStrike, slim, type Node } from '../draw/effects';
 
 /** Ein Ende: wer daran hängt (null: niemand, dann steht er an der Stelle), und wo er herkommt (null: aus der Waffe, an dieser Mündung) */
 export interface Bond {
@@ -134,28 +135,23 @@ export class Bonds {
       const fade = Math.min(1, b.left / FADE);
       const [ax, ay, az] = b.from ? [b.from.x, b.from.y, b.from.z] : atMuzzle(this.g, b.mz);
       const len = Math.hypot(b.x - ax, b.y - ay, b.z - az);
-      const n = Math.max(6, Math.min(22, Math.ceil(len / 0.26))),
-        amp = Math.min(0.24, 0.07 + len * 0.035);
+      const n = Math.max(3, Math.min(9, Math.ceil(len / 0.7))),
+        amp = Math.min(0.26, 0.08 + len * 0.035);
       const beat = Math.floor(time * 12 + i * 0.37);
-      let p = closer(cam, ax, ay, az);
-      for (let k = 1; k <= n; k++) {
-        // (große Bögen, darauf kleine Zacken; an beiden Enden sitzt er fest)
+      // (große Bögen, an beiden Enden sitzt er fest; dazwischen zackt er fein. Dicht vor dem Gesicht dünner und matter, sonst wird das Bild weiß)
+      const P = Array.from({ length: n + 1 }, (_, k): Node => {
         const s = k / n,
-          w = amp * Math.min(1, 4 * s * (1 - s) + 0.2) * (k < n ? 1 : 0),
-          j = k / 4,
-          m = Math.floor(j);
-        const off = (d: number): number => (jig(beat, i, m, d) + (jig(beat, i, m + 1, d) - jig(beat, i, m, d)) * (j - m) + 0.8 * jig(beat, i, k, d + 3)) * w;
-        const q = closer(cam, ax + (b.x - ax) * s + off(0), ay + (b.y - ay) * s + off(1), az + (b.z - az) * s + off(2));
-        // (dicht vor dem Gesicht dünner und etwas matter, sonst wird das Bild weiß)
-        const near = Math.min(1, (p.d + q.d) / 6.4),
-          size = ((p.k + q.k) / 2) * near,
-          a = fade * (0.6 + 0.4 * near);
-        r.add.beam(p.x, p.y, p.z, q.x, q.y, q.z, cam.x, cam.y, cam.z, 0.03 * size, ...col, 0.7 * a);
-        r.add.beam(p.x, p.y, p.z, q.x, q.y, q.z, cam.x, cam.y, cam.z, 0.011 * size, 1, 1, 1, 0.85 * a);
-        p = q;
-      }
-      const near = Math.min(1, p.d / 5);
-      r.add.disc(rx, rz, p.x, p.y, p.z, 0.22 * near * p.k, ...col, 0.5 * fade * near);
+          x = ax + (b.x - ax) * s,
+          y = ay + (b.y - ay) * s,
+          z = az + (b.z - az) * s,
+          size = slim(Math.hypot(x - cam.x, z - cam.z)),
+          w = k && k < n ? amp * size : 0;
+        const q = closer(cam, x + jig(beat, i, k, 0) * w, y + jig(beat, i, k, 1) * w, z + jig(beat, i, k, 2) * w);
+        return [q.x, q.y, q.z, q.k * size];
+      });
+      const last = P[n];
+      drawBolt(r, cam, P, col, fade * 0.8, beat + i * 7.3, 0.09, 0.6);
+      drawStrike(r, cam, rx, rz, last, col, fade * 0.8, beat + i * 3.1);
     });
   }
 }

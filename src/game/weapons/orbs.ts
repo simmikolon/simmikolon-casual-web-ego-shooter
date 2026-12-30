@@ -3,7 +3,9 @@
 // seiner Zeit zerplatzt er. Danach wächst im Geweih ein neuer nach (charge).
 import type { Camera, LightSet, Renderer, RGB } from '../../gfx/renderer';
 import { rand } from '../../core/util';
+import { GEIST } from '../../art/deko/geister';
 import { EYE, WHITE } from '../common';
+import { drawBolt, type Node } from '../draw/effects';
 import type { Enemy, V3 } from '../entities';
 import type { Game } from '../game';
 
@@ -104,7 +106,8 @@ export class Orbs {
     const { g } = this;
     this.zap(o);
     g.flashes.push({ x: o.x, y: o.y, z: o.z, radius: 6, col: o.col, t: 0, life: 0.22, ball: 0.6 });
-    g.parts.burst(o.x, o.y, o.z, 14, o.col, 4, 0.4, 0.045, 1);
+    g.parts.burst(o.x, o.y, o.z, 14, o.col, 4, 0.4, 0.026, 1, 1, true);
+    g.fumes.spark(o.x, o.y, o.z, o.col, 1.3, 0.28);
   }
 
   lights(L: LightSet): void {
@@ -115,17 +118,18 @@ export class Orbs {
     for (const o of this.list) {
       // (klein kommt er aus dem Geweih; erst ein Stück weiter ist er ganz da – sonst blendet er)
       const k = Math.min(1, 0.25 + o.t / 0.5),
-        puls = 1 + 0.12 * Math.sin(o.t * 40);
-      r.add.disc(rx, rz, o.x, o.y, o.z, 0.34 * k * puls, ...o.col, 0.32);
-      r.add.disc(rx, rz, o.x, o.y, o.z, 0.1 * k, ...WHITE, 0.8);
+        puls = 1 + 0.05 * Math.sin(o.t * 40);
+      // der Schädel eines Hirschs in einer Hülle aus Entladungen (art/deko/geister.ts)
+      const w = 0.86 * k * puls,
+        d = Math.hypot(o.x - cam.x, o.z - cam.z);
+      r.world.billboard(r.prop('g_blitz' + (Math.floor(o.t * 15) % GEIST), d, w)!, rx, rz, o.x, o.y - w / 2, o.z, w, w, WHITE);
+      r.add.disc(rx, rz, o.x, o.y, o.z, 0.5 * k, ...o.col, 0.1);
       // (Funken, die um ihn herum zucken)
       for (let i = 0; i < 3; i++) {
-        const w = rand(0, 6.283),
+        const a = rand(0, 6.283),
           h = rand(0.18, 0.36) * k;
-        const x = o.x + rx * Math.cos(w) * h,
-          y = o.y + Math.sin(w) * h,
-          z = o.z + rz * Math.cos(w) * h;
-        r.add.beam(o.x, o.y, o.z, x, y, z, cam.x, cam.y, cam.z, 0.011 * k, ...o.col, 0.6);
+        const at = (l: number, size: number): Node => [o.x + rx * Math.cos(a) * l, o.y + Math.sin(a) * l, o.z + rz * Math.cos(a) * l, size * k];
+        drawBolt(r, cam, [at(0.34 * k, 0.8), at(0.34 * k + h, 0.3)], o.col, 0.8, a * 9, 0.07, 0.5);
       }
     }
   }

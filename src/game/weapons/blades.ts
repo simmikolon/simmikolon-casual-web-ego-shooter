@@ -4,7 +4,7 @@
 // Von außen: der Schuss und die Kern-Entladung werfen sie (throw), Game.draw() ruft lights und draw an ihrer Stelle.
 import type { Blade } from '../entities';
 import type { Game } from '../game';
-import type { Camera, LightSet, Renderer } from '../../gfx/renderer';
+import type { Camera, LightSet, Renderer, RGB } from '../../gfx/renderer';
 import { angDiff, clamp, rand } from '../../core/util';
 import { caught } from '../../klang/relikt';
 import { FLUG_BILDER } from '../../art/deko/geschosse';
@@ -88,7 +88,8 @@ export class Blades {
           // prallt ab – nach dem letzten Mal zerspringt es
           if (b.home === 1) this.turnBack(b);
           else if (b.home !== 2 && --b.bounces < 0) b.life = b.t;
-          g.parts.burst(b.x, b.y, b.z, 6, SPARK, 3.2, 0.3, 0.04, 1.5);
+          g.parts.burst(b.x, b.y, b.z, 6, SPARK, 3.2, 0.3, 0.026, 1.5, 1, true);
+          g.fumes.spark(b.x, b.y, b.z, SPARK, 0.55);
           g.sfx.sawBounce(1 / (1 + Math.hypot(g.x - b.x, g.z - b.z) * 0.12));
         }
         // folgt dem Gelände: Treppen hinauf, über Kanten hinab
@@ -124,11 +125,11 @@ export class Blades {
         }
       }
       if (b.t >= b.life) {
-        g.parts.burst(b.x, b.y, b.z, 8, col, 3, 0.35, 0.045, 1.5);
-        g.parts.burst(b.x, b.y, b.z, 4, WHITE, 2, 0.25, 0.04, 1.5);
+        g.parts.burst(b.x, b.y, b.z, 8, col, 3, 0.35, 0.026, 1.5, 1, true);
+        g.parts.burst(b.x, b.y, b.z, 4, WHITE, 2, 0.25, 0.024, 1.5, 1, true);
       } else if (Math.random() < dt * 46) {
         // Funkenspur
-        g.parts.spawn(b.x, b.y - 0.12, b.z, -b.vx * 0.12 + rand(-0.8, 0.8), rand(0.4, 1.8), -b.vz * 0.12 + rand(-0.8, 0.8), rand(0.18, 0.32), 0.035, Math.random() < 0.5 ? SPARK : col, 7, 1);
+        g.parts.spawn(b.x, b.y - 0.12, b.z, -b.vx * 0.12 + rand(-0.8, 0.8), rand(0.4, 1.8), -b.vz * 0.12 + rand(-0.8, 0.8), rand(0.18, 0.32), 0.022, Math.random() < 0.5 ? SPARK : col, 7, 1, true);
       }
     }
     this.list = this.list.filter((b) => b.t < b.life);
@@ -165,7 +166,11 @@ export class Blades {
 
   /** Rotes Glimmen: nur jedes zweite Blatt wirft Licht, sonst sind die Lichter schnell aufgebraucht. */
   lights(L: LightSet): void {
-    for (let i = 0; i < this.list.length; i += 2) L.add(this.list[i].x, this.list[i].y, this.list[i].z, 2.6, 0.9, 0.2, 0.22);
+    for (let i = 0; i < this.list.length; i += 2) {
+      const { x, y, z } = this.list[i],
+        k = clamp(Math.hypot(x - this.g.x, z - this.g.z) / 3.5, 0.15, 1);
+      L.add(x, y, z, 2.6, 0.9 * k, 0.2 * k, 0.22 * k);
+    }
   }
 
   /** Das wirbelnde Blatt, sein Schein und sein Schatten. */
@@ -173,16 +178,19 @@ export class Blades {
     const A = this.g.arena;
     for (const b of this.list) {
       const c = CORES.saw.col;
-      const sz = 0.46,
-        d = Math.hypot(b.x - cam.x, b.z - cam.z);
-      r.world.billboard(r.prop('saw' + (Math.floor(b.t * 26 + b.seed) % FLUG_BILDER), d)!, rx, rz, b.x, b.y - sz * 0.5, b.z, sz, sz, WHITE);
+      // (es kommt klein aus der Mündung und ist erst ein paar Schritte weiter ganz da: sonst stünde es als Klumpen vor dem Fadenkreuz)
+      const d = Math.hypot(b.x - cam.x, b.z - cam.z),
+        k = clamp((d + 0.1) / 3.4, 0.14, 1),
+        sz = 0.52 * k,
+        L: RGB = [0.62 + 0.38 * k, 0.62 + 0.38 * k, 0.62 + 0.38 * k];
+      r.world.billboard(r.prop('saw' + (Math.floor(b.t * 26 + b.seed) % FLUG_BILDER), d, sz)!, rx, rz, b.x, b.y - sz * 0.5, b.z, sz, sz, L);
       // (das heimkehrende glänzt wie Stahl, nicht rot: So erkennt man, was zurückkommt)
       const l = b.trail;
       if (l) {
-        r.add.disc(rx, rz, b.x, b.y, b.z, 0.4, 0.7, 0.82, 1, 0.3);
+        r.add.disc(rx, rz, b.x, b.y, b.z, 0.4 * k, 0.7, 0.82, 1, 0.26);
         for (let i = 0; i + 3 < l.length; i += 3) {
-          const k = 1 - i / (3 * TRAIL);
-          r.add.beam(l[i], l[i + 1], l[i + 2], l[i + 3], l[i + 4], l[i + 5], cam.x, cam.y, cam.z, 0.16 * k, 0.6, 0.78, 1, 0.45 * k);
+          const q = 1 - i / (3 * TRAIL);
+          r.add.beam(l[i], l[i + 1], l[i + 2], l[i + 3], l[i + 4], l[i + 5], cam.x, cam.y, cam.z, 0.16 * q * k, 0.6, 0.78, 1, 0.4 * q);
         }
       }
       else r.add.disc(rx, rz, b.x, b.y, b.z, 0.34, c[0], c[1] * 0.6, c[2] * 0.6, 0.05 + 0.17 * away(d));

@@ -239,19 +239,17 @@ export class Brood {
         e.burn -= dt;
         e.hp -= (0.8 + 0.08 * Math.min(d.hp, 30)) * dt;
         if (Math.random() < dt * 26) {
-          g.parts.spawn(
-            e.x + rand(-0.3, 0.3) * d.w,
-            e.y + d.fly + d.h * rand(0.25, 0.85),
-            e.z + rand(-0.3, 0.3) * d.w,
-            rand(-0.3, 0.3),
-            rand(0.9, 1.9),
-            rand(-0.3, 0.3),
-            rand(0.25, 0.45),
-            0.07,
-            FLAME[Math.floor(Math.random() * 3)],
-            -1.5,
-            1,
-          );
+          const x = e.x + rand(-0.3, 0.3) * d.w,
+            y = e.y + d.fly + d.h * rand(0.25, 0.85),
+            z = e.z + rand(-0.3, 0.3) * d.w;
+          const vx = rand(-0.3, 0.3),
+            up = rand(0.9, 1.9),
+            vz = rand(-0.3, 0.3),
+            life = rand(0.25, 0.45),
+            tone = Math.floor(Math.random() * 3);
+          // (er brennt: kleine Flammen, dazwischen Funken)
+          if (tone === 0) g.fumes.fire(x, y, z, vx, up * 0.7, vz, life * 1.4, 0.34 + 0.16 * d.w);
+          else g.parts.spawn(x, y, z, vx, up, vz, life, 0.03, FLAME[tone], -1.5, 1, true);
         }
         if (e.hp <= 0) {
           g.kill(e, true);

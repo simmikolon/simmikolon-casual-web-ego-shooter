@@ -136,7 +136,12 @@ export class Discharge {
           const a = Math.random() * 6.283,
             d = rand(0.8, R + 3.5);
           const [x, z] = spot(a, d);
-          g.parts.spawn(x, A.groundAt(x, z) + 0.05, z, rand(-0.4, 0.4), rand(1.2, 3.2), rand(-0.4, 0.4), rand(0.45, 0.9), 0.08, FLAME[i % 3], -1.4, 1);
+          const vx = rand(-0.4, 0.4),
+            up = rand(1.2, 3.2),
+            vz = rand(-0.4, 0.4),
+            life = rand(0.45, 0.9);
+          if (i & 1) g.fumes.fire(x, A.groundAt(x, z) + 0.2, z, vx, up * 0.4, vz, life, 0.9);
+          else g.parts.spawn(x, A.groundAt(x, z) + 0.05, z, vx, up, vz, life, 0.035, FLAME[i % 3], -1.4, 1, true);
         }
         break;
       }
@@ -240,10 +245,11 @@ export class Discharge {
         rand(0, 1.6),
         Math.sin(a) * sp,
         rand(0.22, 0.4),
-        0.055,
+        0.036,
         i & 3 ? [col[0] * k, col[1] * k, col[2] * k] : WHITE,
         3,
         1,
+        true,
       );
     }
   }

@@ -4,7 +4,7 @@
 import type { Camera, LightSet, Renderer, RGB } from '../../gfx/renderer';
 import { angDiff, clamp } from '../../core/util';
 import * as klang from '../../klang/relikt';
-import { EYE } from '../common';
+import { EYE, WHITE } from '../common';
 import type { Enemy, V3 } from '../entities';
 import type { Game } from '../game';
 import { atMuzzle, closer } from './bonds';
@@ -113,7 +113,8 @@ export class Serpents {
     s.rest = 0.12;
     g.damage(e, s.dmg, Math.cos(s.a) * 0.5, Math.sin(s.a) * 0.5, s.x, y, s.z, true, true);
     e.flash = Math.min(e.flash, 0.6);
-    g.parts.burst(s.x, y, s.z, 9, s.col, 3, 0.35, 0.045, 1);
+    g.parts.burst(s.x, y, s.z, 9, s.col, 3, 0.35, 0.026, 1, 1, true);
+    g.fumes.spark(s.x, y, s.z, s.col, 0.7);
     g.flashes.push({ x: s.x, y, z: s.z, radius: 3.5, col: s.col, t: 0, life: 0.16, ball: 0.25 });
     g.sfx.play(klang.bite);
   }
@@ -139,24 +140,25 @@ export class Serpents {
         // (dicht vor dem Gesicht dünner, sonst wird das Bild weiß)
         return seen ? { at: [c.x, c.y, c.z] as V3, k: c.k * Math.min(1, c.d / 3.5) } : { at: q, k: Math.min(1, c.d / 3.5) };
       });
+      // ihr Leib: Glied an Glied, zwischen zweien steht noch eins, so ist er rund und ohne Lücke (art/deko/geister.ts). Vom Schwanz her gezeichnet
       const n = p.length;
-      for (let i = 0; i + 1 < n; i++) {
-        const dick = 0.085 * Math.sin(Math.PI * (0.35 + 0.65 * Math.min(1, (i + 1) / LINKS))) * p[i].k;
-        // (fliegt sie genau von ihm weg, lägen alle Glieder übereinander und würden weiß: Je kürzer eines im Bild ist, desto matter)
-        const [x, y, z] = p[i].at,
-          [u, v, w] = p[i + 1].at;
-        const l = Math.hypot(u - x, v - y, w - z) || 1,
-          c = Math.hypot(x - cam.x, y - cam.y, z - cam.z) || 1;
-        const quer = Math.sqrt(Math.max(0, 1 - (((u - x) * (x - cam.x) + (v - y) * (y - cam.y) + (w - z) * (z - cam.z)) / (l * c)) ** 2));
-        r.add.beam(x, y, z, u, v, w, cam.x, cam.y, cam.z, dick, ...s.col, 0.12 + 0.34 * quer);
-        // (die Schuppen: jedes zweite Glied hell)
-        if (i & 1) r.add.beam(x, y, z, u, v, w, cam.x, cam.y, cam.z, dick * 0.4, 1, 0.85, 1, 0.5 * quer);
+      const near = (at: V3): number => Math.hypot(at[0] - cam.x, at[1] - cam.y, at[2] - cam.z);
+      for (let j = 2 * n - 2; j > 0; j--) {
+        const i = j >> 1,
+          u = p[i],
+          v = p[Math.min(n - 1, i + (j & 1))];
+        const at: V3 = [(u.at[0] + v.at[0]) / 2, (u.at[1] + v.at[1]) / 2, (u.at[2] + v.at[2]) / 2];
+        const w = 0.21 * Math.sin(Math.PI * (0.35 + 0.63 * Math.min(1, (j / 2 + 1) / LINKS))) * ((u.k + v.k) / 2);
+        r.world.billboard(r.prop('g_glied' + ((j >> 1) & 1), near(at), w)!, rx, rz, at[0], at[1] - w / 2, at[2], w, w, WHITE);
       }
-      // der Kopf, dahinter der gespreizte Schild
+      // der Kopf vor dem gespreizten Schild: von hinten, von der Seite oder von vorn, je nachdem, wohin sie gleitet
       const { at, k } = p[0];
-      r.add.disc(rx, rz, ...at, 0.1 * k, ...s.col, 0.55);
-      r.add.disc(rx, rz, ...at, 0.045 * k, 1, 0.9, 1, 0.9);
-      if (n > 3) r.add.beam(...p[1].at, ...p[4 < n ? 4 : 3].at, cam.x, cam.y, cam.z, 0.2 * k, ...s.col, 0.18, 0.05 * k);
+      const da = angDiff(s.a, Math.atan2(s.z - cam.z, s.x - cam.x)),
+        blick = Math.abs(da) < 0.8 ? 'h' : Math.abs(da) > 2.35 ? 'v' : 's';
+      const w = 0.52 * k,
+        h = (w * 36) / 44;
+      r.world.billboard(r.prop(`g_kobra_${blick}${Math.floor(s.t * 7) & 1}`, near(at), w)!, rx, rz, at[0], at[1] - h * 0.3, at[2], w, h, WHITE, WHITE, 1, 0, 0, blick === 's' && Math.cos(s.a) * rx + Math.sin(s.a) * rz < 0);
+      r.add.disc(rx, rz, ...at, 0.24 * k, ...s.col, 0.2);
     }
   }
 }

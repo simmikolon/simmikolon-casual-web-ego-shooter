@@ -51,7 +51,7 @@ export class Pyres {
     for (const p of this.list) {
       p.left -= dt;
       p.t += dt;
-      if (Math.random() < dt * 9) g.parts.spawn(p.x + rand(-0.6, 0.6), p.y + 0.2, p.z + rand(-0.6, 0.6), rand(-0.2, 0.2), rand(0.9, 2.1), rand(-0.2, 0.2), rand(0.4, 0.8), 0.045, FLAME[Math.floor(Math.random() * 3)], -1, 1);
+      if (Math.random() < dt * 9) g.parts.spawn(p.x + rand(-0.6, 0.6), p.y + 0.2, p.z + rand(-0.6, 0.6), rand(-0.2, 0.2), rand(0.9, 2.1), rand(-0.2, 0.2), rand(0.4, 0.8), 0.028, FLAME[Math.floor(Math.random() * 3)], -1, 1, true);
     }
     this.list = this.list.filter((p) => p.left > 0);
     this.beat -= dt;

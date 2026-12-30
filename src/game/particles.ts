@@ -1,4 +1,5 @@
 // Pixel-Partikel: Blutspritzer, Funken, Hülsen. Flaches Struct-of-Arrays, kein GC.
+// Ein Funke (streak) zieht einen Strich hinter sich her, so lang, wie er schnell ist; alles andere ist ein Quadrat.
 import type { RGB, SpriteBatch } from '../gfx/renderer';
 
 const MAX = 1400;
@@ -19,6 +20,7 @@ export class Particles {
   private b = new Float32Array(MAX);
   private grav = new Float32Array(MAX);
   private glow = new Float32Array(MAX);
+  private streak = new Uint8Array(MAX);
   /** Höhe des Bodens je Ort, auf dem Partikel liegen bleiben (null = überall null) */
   ground: ((x: number, z: number) => number) | null = null;
 
@@ -38,6 +40,7 @@ export class Particles {
     col: RGB,
     grav = 9,
     glow = 1,
+    streak = false,
   ): void {
     // voll? dann das älteste überschreiben
     const i = this.n < MAX ? this.n++ : Math.floor(Math.random() * MAX);
@@ -55,10 +58,11 @@ export class Particles {
     this.b[i] = col[2];
     this.grav[i] = grav;
     this.glow[i] = glow;
+    this.streak[i] = streak ? 1 : 0;
   }
 
   /** Kugelförmiger Schwall. */
-  burst(x: number, y: number, z: number, count: number, col: RGB, speed: number, life: number, size: number, up = 2, glow = 1): void {
+  burst(x: number, y: number, z: number, count: number, col: RGB, speed: number, life: number, size: number, up = 2, glow = 1, streak = false): void {
     for (let i = 0; i < count; i++) {
       const a = Math.random() * 6.283;
       const s = speed * (0.25 + Math.random() * 0.75);
@@ -77,6 +81,7 @@ export class Particles {
         [col[0] * k, col[1] * k, col[2] * k],
         9,
         glow,
+        streak,
       );
     }
   }
@@ -102,6 +107,7 @@ export class Particles {
         this.b[i] = this.b[l];
         this.grav[i] = this.grav[l];
         this.glow[i] = this.glow[l];
+        this.streak[i] = this.streak[l];
         continue;
       }
       this.vy[i] -= this.grav[i] * dt;
@@ -134,6 +140,31 @@ export class Particles {
       // direkt vor der Linse würden Partikel zu riesigen Klötzen – dort schrumpfen
       const near = Math.hypot(this.x[i] - camX, this.z[i] - camZ);
       const s = this.size[i] * (near < 2.2 ? Math.max(0.12, near / 2.2) : 1);
+      if (this.streak[i]) {
+        // in der Bildebene: vorn der helle Kopf, dahinter der Schweif, halb so breit und dunkler
+        const u = this.vx[i] * rx + this.vz[i] * rz,
+          v = this.vy[i],
+          l = Math.hypot(u, v);
+        if (l > 0.7) {
+          const w = (s * 0.5) / l,
+            long = Math.min(0.24, l * 0.034) * Math.min(1, near / 2.2);
+          const x = this.x[i],
+            y = this.y[i],
+            z = this.z[i];
+          const strip = (from: number, to: number, k0: number): void => {
+            const at = (d: number, e: number): [number, number, number] => {
+              const q = (-u / l) * d - v * w * e,
+                h = (-v / l) * d + u * w * e;
+              return [x + rx * q, y + h, z + rz * q];
+            };
+            const e = k0 < 1 ? 0.6 : 0.85;
+            batch.quad(white, at(from, e), at(to, e), at(to, -e), at(from, -e), 1, 1, 3, 3, L, [tint[0] * k0, tint[1] * k0, tint[2] * k0], this.glow[i] * k);
+          };
+          strip(long * 0.35, long, 0.55);
+          strip(0, long * 0.35 + s * 0.2, 1);
+          continue;
+        }
+      }
       batch.billboard(white, rx, rz, this.x[i], this.y[i] - s * 0.5, this.z[i], s, s, L, tint, 1, 0, this.glow[i] * k);
     }
   }

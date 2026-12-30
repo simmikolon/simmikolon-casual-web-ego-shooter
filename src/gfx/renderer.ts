@@ -730,7 +730,7 @@ export class Renderer {
   hands = new SpriteBatch(64);
   hud = new SpriteBatch(4096);
   shadows = new FxBatch(384);
-  add = new FxBatch(2048);
+  add = new FxBatch(4096);
   /** Steht ein Tor offen? Wer es zeichnet, setzt es jedes Bild neu */
   gate: GateView | null = null;
   rects: Record<string, Rect> = {};
