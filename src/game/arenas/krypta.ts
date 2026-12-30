@@ -485,11 +485,7 @@ function props(): PropDef[] {
     // Wächter und Feuerbecken zu beiden Seiten der Freitreppe
     put('kr_waechter', m(16), TOP + 0.5, 16.5, 64, far);
     put('kr_becken', m(16), TOP + 0.5, 18.1, 84, { ...far, ...fire(s) });
-    // wo die Glut aus den Augen aufschlägt und wo sie in den See stürzt
-    put('kr_gischt', m(21.5), TOP - 0.25, 13.2, 48, fire(s));
-    put('kr_gischt', m(21.5), -0.25, 23.3, 48, fire(s + 1));
-    put('kr_gischt', m(5.35), MID - 0.25, 33, 48, fire(s + 2));
-    put('kr_gischt', m(14.4), -0.25, 33, 48, fire(s + 3));
+    // Dunst, wo die Glut aus den Augen aufschlägt (die Gischt dort zeichnet mechanics/glut.ts)
     P.push({ sprite: '', x: m(21.5), y: TOP, z: 13.4, w: 0, emit: 'fume' }, { sprite: '', x: m(6), y: MID, z: 33, w: 0, emit: 'fume' });
 
     // ---- Maßwerk in den Arkaden, dem See zugewandt
@@ -554,8 +550,6 @@ function props(): PropDef[] {
   }
   panel('kr_bogen4', C, MID + VAULT_H, 43.03, 128, NORTH, { hang: true });
   panel('kr_thron', C, TOP + 0.25, 3.03, 112, SOUTH);
-  put('kr_gischt', 23, TOP, 1.15, 48, fire(0));
-  put('kr_gischt', 25, TOP, 1.15, 48, fire(1));
   // Opfergaben vor dem Thron
   put('kr_urne1', 22.6, TOP + 0.25, 3.7, 26);
   put('kr_urne0', 25.5, TOP + 0.25, 3.6, 26);

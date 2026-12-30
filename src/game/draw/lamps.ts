@@ -82,7 +82,7 @@ export class Lamps {
       if (l.sprite === 'crystal') {
         // (ist die Arena bezwungen, steht an seiner Stelle das Tor)
         if (g.rules.won) continue;
-        const rect = r.rects['crystal' + (Math.floor(time * 3) & 1)];
+        const rect = r.prop('crystal' + (Math.floor(time * 3) & 1), Math.hypot(l.sx - cam.x, l.sz - cam.z))!;
         r.world.billboard(rect, rx, rz, l.sx, l.sy + Math.sin(time * 1.4) * 0.07, l.sz, 0.5, 1.125, WHITE);
       } else if (l.sprite === 'lamp') {
         // erloschene Lichter zerfallen ins Raster, bis nur noch ein Glimmen bleibt

@@ -1,5 +1,5 @@
 // Kulisse der Glutkrypta in voller Feinheit: die Aschekönige auf ihren Thronen, die Wächter am Tor, der leere Thron, Liegefiguren, Totenmasken,
-// Urnen und Asche – und die Glutechsen. Feuerschalen, Banner und Maßwerk stehen in art/krypta.ts.
+// Urnen und Asche – und die Glutechsen. Was brennt, steht in krypta-feuer.ts, Banner und Maßwerk in krypta-zier.ts.
 import { emi, hex, Pix, ramp, type Col } from '../../gfx/pix';
 import { mulberry32 } from '../../core/util';
 import { HEAT } from '../tiles/common';

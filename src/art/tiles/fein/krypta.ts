@@ -4,10 +4,11 @@ import { clamp } from '../../../core/util';
 import { flamme, kerze, type Docht } from '../../deko/licht';
 import { koenigsmaske } from '../../deko/krypta';
 import { Bildwerk, cloud, crack, plate, type Skin } from '../../deko/werkzeug';
-import { BASALT, HEAT, bricks, inArch } from '../common';
+import { BASALT, HEAT, inArch } from '../common';
 import { T } from '../ids';
 import { BRASS } from '../koenige';
-import { FEIN, bogen, davor, grund, ort, schein, vorn, zeile, type Fein } from './werk';
+import { basaltgrund } from './krypta-mauern';
+import { FEIN, bogen, davor, ort, schein, vorn, zeile, type Fein } from './werk';
 
 const PITCH = hex('#0a0608');
 const FLAMME = ['#c94f14', '#ff8a26', '#ffc458', '#fff0b8'].map((c) => emi(c));
@@ -15,7 +16,7 @@ const at = ort(FEIN);
 
 /** Nische mit Kerzen vor einem Bild des Feuers: aus Messing getrieben, von unten beschienen */
 function kerzennische(): Pix {
-  const o = grund(bricks(1161, BASALT, 16, 8, 0.1, 1));
+  const o = basaltgrund(9161);
   bogen(o, 32, 20, 26, 54, [BASALT[5], BASALT[4], BASALT[2], BASALT[1], PITCH, PITCH], (x, y) => {
     const n = cloud(x / 4, y / 3, 0, 1161);
     // unten glimmt der Docht der heruntergebrannten Lichter in der Tiefe
@@ -59,7 +60,7 @@ function kerzennische(): Pix {
 
 /** Fries über den Arkaden: Königsmasken im Wechsel mit Feuerscharten (`lit`). Die Gesimse oben und unten sind die der Nachbarn */
 function fries(lit: boolean): Pix {
-  const o = grund(bricks(1171, BASALT, 16, 8, 0.08, 0));
+  const o = basaltgrund(9171);
   if (lit) {
     for (const cx of [16, 48]) bogen(o, cx, 9, 28, 52, [BASALT[5], BASALT[3], BASALT[1], PITCH], (x, y) => {
       // dahinter brennt es: Zungen, die nach oben hin dünner werden

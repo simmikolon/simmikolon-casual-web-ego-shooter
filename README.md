@@ -1607,7 +1607,6 @@ src/
                    blut.ts (reißen, klatschen, tropfen)
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu Rahmen und Glas des Helm-Visiers;
                    kloster.ts: Bauteile und Gerät des Klosterhofs (Fenster, Türme, Glocken, Banner, Brunnen)
-                   krypta.ts: ... und der Glutkrypta (Feuerschalen, Maßwerk)
                    portal.ts: die Ansichten des goldenen Tors
                    beinhaus.ts, rose.ts: ... und des Beinhauses (Giebel, Gurte, Schädel des Riesen; die Rose mit ihren Blättern)
                    schaedel.ts: der Schädel – ein Körper, aus jeder Richtung und in jeder Größe gezeichnet
@@ -1629,13 +1628,14 @@ src/
     deko/          die Kulisse in der Feinheit der Gegner: was einen Körper hat, wächst oder verwest – für alle Karten
                    (kloster.ts, krypta.ts, beinhaus.ts, hoelle.ts, klamm.ts); index.ts sucht der
                    geladenen Karte ihre Bilder heraus; gebein.ts (Schädel, Rippen, Gerippe), gewaechs.ts (Bäume, Wedel, Laub),
+                   krypta-feuer.ts und krypta-zier.ts (was in der Glutkrypta brennt; Banner, Maßwerk, Zackenkranz, dazu der Kristall über jedem Altar),
                    hoelle-orte.ts (was in der Hölle Ort für Ort steht), feuer.ts (Fackeln der feinen Karten, Feuer- und Seelenflammen),
                    kerzen.ts (Opferkerzen, Leuchter, Totenlichter, das Lebenslicht), licht.ts (Wachs und Flamme), werkzeug.ts (der Bildhauer: Puppe mit Rissen, Moos und Ruß)
     waffen/        was der Spieler in Händen hält: bank.ts (Zeichner), fleisch.ts und faust.ts (Hände), feuer.ts (Mündungsfeuer);
                    relikt.ts (das Relikt, in Lagen), relikt-teile.ts, relikt-koepfe.ts, relikt-erweckt.ts (Stufe IV), relikt-vorrat.ts;
                    schubarm.ts (der Arm, mit dem man rammt)
     tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (abtei.ts: der Klosterhof; krypta.ts und koenige.ts: die Glutkrypta; beinhaus.ts und ossuar.ts: das Beinhaus; stadt.ts: Pflaster, Wasser und Mauerwerk der Klamm),
-                   Geteiltes in common.ts, die Kachelnummern in ids.ts; fein/: Gesichter, Gebein und Kerzen in den Wänden, doppelt so fein
+                   Geteiltes in common.ts, die Kachelnummern in ids.ts; fein/: Gesichter, Gebein und Kerzen in den Wänden und die ganze Glutkrypta, doppelt so fein
   gfx/             Renderer, Shader, Atlas; stains.ts (bringt, was an den Flächen klebt, zur Grafikkarte), glut.ts (malt Glut und Glutfälle)
   game/
     arena.ts       Aufbau einer Arena aus ihrer Karte: Höhen und Treppen, Kollision,
@@ -1749,14 +1749,19 @@ Beides steht in `src/art/tiles/fein`:
   Kachel (`grund()`), damit es ohne Bruch an die Nachbarn anschließt.
 - *Nur fein* gibt es die Kacheln einiger Orte der Hölle (`hoelle-orte.ts`): Sie haben eine
   Nummer, aber keine grobe Fassung, und taugen darum nur für Karten mit `fein: true`.
+- *Gemeißelt* ist die Glutkrypta: Keine ihrer Kacheln ist hochgerechnet, auch Mauern, Böden und
+  Decken nicht (`krypta-mauern.ts`, `krypta-pfeiler.ts`, `krypta-boeden.ts`). Statt Farben setzt
+  `meissel.ts` Höhen – Quader, Fugen, Risse, Zeichen –, und das Licht von links oben sucht die
+  Farbstufe. Fugen und Gesimse liegen, wo sie in der groben Kachel liegen. Einige dieser Kacheln
+  (Basalt, Gewölbe, Rost, Altar) stehen auch in den anderen Arenen.
 - *Alles andere* – Mauern, Böden, Pfeiler, Decken – macht `verfeinern.ts` beim Laden aus
   der groben Kachel: gleiche Steine und Fugen, aber gebrochene Kanten, Haarrisse,
   Abplatzer und Korn. Woraus eine Kachel ist, sagt `stoff.ts` (Stein, Fels, Erde, Holz,
   Zier …); ohne Eintrag ist sie Stein. Wo das nicht reicht, zeichnet `nachtrag.ts` nach
-  (Ketten, Kohlen, Flammen).
+  (Ketten, Kohlen).
 
-Wer eine Kachel ändert, ändert also die grobe; eine neue Arena wird mit `fein: true`
-fein und braucht höchstens Einträge in `stoff.ts`. Kommt in einer Karte eine feine Kachel
+Wer eine Kachel ändert, sieht also zuerst nach, ob ihre Nummer unter `FEINE` steht; sonst
+ändert man die grobe. Eine neue Arena wird mit `fein: true` fein und braucht höchstens Einträge in `stoff.ts`. Kommt in einer Karte eine feine Kachel
 vor, legt `Renderer` alle Lagen in 64 × 64 an, grobe einfach verdoppelt; aus der Ferne
 gilt eine Fassung mit 32 × 32, damit nichts flimmert.
 

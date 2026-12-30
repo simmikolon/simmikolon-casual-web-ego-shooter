@@ -1,7 +1,7 @@
 // Alle Sprites des Spiels: Monster, Pickups, Effekte, HUD-Symbole.
 // Jede Figur wird aus schattierten Grundformen plus handgesetzten Pixeln gebaut.
 import { Pix, ramp, emi, hex, type Col } from '../gfx/pix';
-import { clamp, lerp, mulberry32 } from '../core/util';
+import { clamp, mulberry32 } from '../core/util';
 import { TORCH_COLORS } from './deko/feuer';
 import { hellSprites } from './hell';
 import { klammSprites } from './klamm';
@@ -542,36 +542,6 @@ function lamp(frame: number): Pix {
   return p;
 }
 
-function crystal(frame: number): Pix {
-  const p = new Pix(16, 36);
-  const cx = 8;
-  for (let y = 1; y < 35; y++) {
-    const hw = y < 11 ? lerp(0.6, 6.2, (y - 1) / 10) : lerp(6.2, 0.6, (y - 11) / 23);
-    for (let x = Math.ceil(cx - hw - 0.5); x <= Math.floor(cx + hw - 0.5); x++) {
-      const nx = (x + 0.5 - cx) / Math.max(hw, 0.6);
-      let c: Col;
-      if (nx < -0.35) c = emi('#f0d9ff');
-      else if (nx < 0.25) c = emi('#c98bff');
-      else c = emi('#7a3fe0');
-      if (y < 11 && nx >= -0.35 && nx < 0.25) c = emi('#dcb4ff');
-      p.set(x, y, c);
-    }
-  }
-  // Facettenkante + Funkeln
-  for (let y = 11; y < 30; y += 1) if ((y + frame) % 3 === 0) p.set(cx + 1, y, emi('#a060f0'));
-  if (frame) {
-    p.set(5, 8, E.white);
-    p.set(4, 8, E.white);
-    p.set(5, 7, E.white);
-    p.set(5, 9, E.white);
-  } else {
-    p.set(6, 16, E.white);
-    p.set(9, 5, E.white);
-  }
-  p.outline(emi('#4a1fa8'));
-  return p;
-}
-
 function splat(seed: number): Pix {
   const rng = mulberry32(seed);
   const p = new Pix(16, 16);
@@ -740,8 +710,6 @@ export function buildSprites(): Record<string, Pix> {
   Object.assign(s, klammSprites());
   s.lamp0 = lamp(0);
   s.lamp1 = lamp(1);
-  s.crystal0 = crystal(0);
-  s.crystal1 = crystal(1);
   s.splat0 = splat(5);
   s.splat1 = splat(9);
   s.splat2 = splat(14);

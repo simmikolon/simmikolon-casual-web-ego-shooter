@@ -1,15 +1,15 @@
 // Kerzen in voller Feinheit: die Opferkerzen, der Stand- und der Kronleuchter des Klosterhofs, die kalten Totenlichter der Krypta, die
 // Kerzen der Klamm – und das Lebenslicht, das man aufhebt. Schädel mit Kerzen stehen in beinhaus.ts, Wachs und Flamme selbst in licht.ts.
-import { emi, Pix, ramp } from '../../gfx/pix';
+import { Pix, ramp } from '../../gfx/pix';
 import { FLAME, IRON } from '../kloster';
-import { blaze } from '../krypta';
+import { lohe } from './feuer';
 import { chain } from './hoelle';
+import { EIS } from './krypta-feuer';
 import { kerze, lit, WACHS, type Docht } from './licht';
 import { Bildwerk, cloud, iron, TAU, type Deko, type Skin, type V3 } from './werkzeug';
 
 const RUST = ramp('#150d12', '#29171b', '#472524', '#6c3a2c', '#94583c');
 const MESSING = ramp('#1c0f08', '#3a210e', '#6b4517', '#a5752a', '#dcae52', '#ffe6a0');
-const EIS = ['#0f5a74', '#1f9ec0', '#6fe8ff', '#d8fbff'].map((c) => emi(c));
 const pair = [1, -1] as const;
 
 /** Altes Messing: blank, wo Hände hinkommen, in den Winkeln angelaufen */
@@ -158,7 +158,10 @@ const totenlichter = lit(() => {
   tilt: 5,
   ay: 41,
   // das Feuer der Schalen, nur kalt; es steht hinter ihrem Rand
-  after: (q, f) => SCHALEN.forEach(([x, y], k) => blaze(q, 38 + x, 41 - y - 11, 8, 21 - k * 2, f + k, EIS)),
+  after: (q, f) => SCHALEN.forEach(([x, y], k) => {
+    const X = 38 + x;
+    lohe(q, 41 - y - 10, [{ x: X, w: 14, h: 25 - k * 2, seed: 41 + k, sway: k & 1 ? -0.4 : 0.4 }, { x: X - 5, w: 9, h: 13, seed: 45 + k }, { x: X + 5, w: 9, h: 14, seed: 49 + k }], f * 0.75, EIS);
+  }),
 });
 
 /** Kerzen auf einem Wachsstock: drei Flammen, die in zwei Bildern flackern */

@@ -10,7 +10,6 @@ import { slagSprites } from './art/rippenmaul';
 import { klosterSprites } from './art/kloster';
 import { beinhausSprites } from './art/beinhaus';
 import { goreSprites } from './art/gore';
-import { kryptaSprites } from './art/krypta';
 import { portalSprites } from './art/portal';
 import { buildFont } from './art/font';
 import { lettering } from './art/lettering';
@@ -62,7 +61,7 @@ function boot(): void {
   // (was nach und nach dazukam – die Schlacke des Rippenmauls, die Kulisse des Klosterhofs –, kommt je in
   // einem eigenen Satz hinter alles andere: so behalten die bisherigen Bilder ihren Platz in der Textur. Was beim Treffer
   // fliegt, füllt nur Lücken)
-  const atlas = buildAtlas([{ ...buildSprites(), ...buildFont() }, slagSprites(), klosterSprites(), kryptaSprites(), beinhausSprites(), portalSprites()], { ...goreSprites(), ...lettering() });
+  const atlas = buildAtlas([{ ...buildSprites(), ...buildFont() }, slagSprites(), klosterSprites(), beinhausSprites(), portalSprites()], { ...goreSprites(), ...lettering() });
   if (params.get('debug') === 'art') {
     showArt(canvas, tiles, atlas, allScenery());
     return;
