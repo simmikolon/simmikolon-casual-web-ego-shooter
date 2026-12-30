@@ -10,8 +10,10 @@ import { gebeinFein } from './gebein';
 import { hoelleFein } from './hoelle';
 import { hoelleOrteFein } from './hoelle-orte';
 import { klammFein } from './klamm';
+import { gruft } from './gruft';
 import { klammBoeden } from './klamm-boeden';
 import { klammFels } from './klamm-fels';
+import { klammMauern } from './klamm-mauern';
 import { klosterFein } from './kloster';
 import { klosterBoeden } from './kloster-boeden';
 import { klosterMauern } from './kloster-mauern';
@@ -30,7 +32,7 @@ import { verfeinern } from './verfeinern';
 import { fern, type Fein } from './werk';
 import { TILE } from '../ids';
 
-const FEINE: Fein = { ...gebeinFein, ...beinhausFein, ...hoelleFein, ...hoelleOrteFein, ...klammFein, ...klammFels, ...klammBoeden, ...klosterFein, ...klosterBoeden, ...klosterMauern, ...klosterPfeiler, ...klosterSaeulen, ...kryptaFein, ...kryptaMauern, ...kryptaBoeden, ...kryptaPfeiler, ...maskeFein, ...orgelFein, ...bodenFein, ...chorFein, ...siedereiFein, ...flussFein };
+const FEINE: Fein = { ...gebeinFein, ...beinhausFein, ...hoelleFein, ...hoelleOrteFein, ...klammFein, ...klammFels, ...klammBoeden, ...klammMauern, ...gruft, ...klosterFein, ...klosterBoeden, ...klosterMauern, ...klosterPfeiler, ...klosterSaeulen, ...kryptaFein, ...kryptaMauern, ...kryptaBoeden, ...kryptaPfeiler, ...maskeFein, ...orgelFein, ...bodenFein, ...chorFein, ...siedereiFein, ...flussFein };
 
 const drawn = new Map<number, Pix>();
 

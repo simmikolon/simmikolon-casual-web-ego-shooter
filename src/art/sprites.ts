@@ -3,7 +3,6 @@
 import { Pix, ramp, emi, hex, type Col } from '../gfx/pix';
 import { clamp, mulberry32 } from '../core/util';
 import { hellSprites } from './hell';
-import { klammSprites } from './klamm';
 import { grauenSprites } from './grauen';
 
 const OUT = hex('#0a0612');
@@ -663,7 +662,6 @@ export function buildSprites(): Record<string, Pix> {
   // Die Hölle: ihr Fürst, Höllenfeuer und Glutbrocken, Seelenlaternen, die Rippen des Titanen
   Object.assign(s, hellSprites());
   // Die Nebelklamm: Steintüren, Leuchtpilze, Tropfsteine, Grabmale
-  Object.assign(s, klammSprites());
   s.splat0 = splat(5);
   s.splat1 = splat(9);
   s.splat2 = splat(14);

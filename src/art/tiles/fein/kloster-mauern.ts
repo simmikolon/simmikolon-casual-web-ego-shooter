@@ -32,8 +32,8 @@ export const imBogen = (x: number, y: number, cx: number, half: number, ys: numb
 
 // ---------------------------------------------------------------- Bruchstein
 
-const LAEUFER: Hieb = { rau: 1.15, wackel: 2.6, scharten: 1.5 };
-const laeufer = (seed: number, R: Col[][] = [STONE], o: Hieb = LAEUFER): Meissel => new Meissel(R).quader(Meissel.verband(32, 16), seed, o).fahnen(seed + 40, -0.6, 0, 999, 0.32);
+export const LAEUFER: Hieb = { rau: 1.15, wackel: 2.6, scharten: 1.5 };
+export const laeufer = (seed: number, R: Col[][] = [STONE], o: Hieb = LAEUFER): Meissel => new Meissel(R).quader(Meissel.verband(32, 16), seed, o).fahnen(seed + 40, -0.6, 0, 999, 0.32);
 
 /** Moos: sitzt in den Fugen und auf Kanten, in Polstern; viel = wie viel, von = ab dieser Zeile wächst es nach unten hin zu */
 export function moos(m: Meissel, o: Pix, seed: number, viel: number, von = 20, R: Col[] = MOOS): Pix {
@@ -242,8 +242,8 @@ function traufe(): Pix {
 }
 
 /** Gesims über den Galerien (zweimal derselbe Streifen, je nach Höhe sieht man nur einen): zwischen zwei Wülsten geschliffene Steine */
-function gesims(): Pix {
-  const m = new Meissel([STONE, DARK]);
+export function gesims(R: Col[] = STONE, D: Col[] = DARK, A: Col[] = PINK, B: Col[] = EIS): Pix {
+  const m = new Meissel([R, D]);
   const korn = rauschen(8561, 24, 24);
   for (const y0 of [0, 32]) {
     m.profil(y0, [0.4, 1.2, 5.4, 5.9, 5.6, 5, 4, 3.4, 1.8, 0.8], { ton: 0.6, seed: 33 });
@@ -262,18 +262,18 @@ function gesims(): Pix {
   }
   m.fahnen(8562, -0.8, 0, 999, 0.3);
   const o = m.bild({ ref: 3.6 });
-  for (const cy of [16, 48]) raute(o, [8, 24, 40, 56], cy, 2.7, (k) => (k & 1 ? EIS : PINK), DARK);
+  for (const cy of [16, 48]) raute(o, [8, 24, 40, 56], cy, 2.7, (k) => (k & 1 ? B : A), D);
   return o;
 }
 
 /** Niedrige Mauer: Deckplatten mit Kehle über Bruchstein, unten Moos */
-function mauerchen(): Pix {
-  const m = laeufer(8571);
+export function mauerchen(seed = 8571, R: Col[] = STONE, base = 2.2, M: Col[] = MOOS, viel = 0.17): Pix {
+  const m = laeufer(seed, [R]);
   m.profil(0, [4.6, 5.4, 5.6, 5.6, 5.2, 4.8, 3.8, 2.6, 1, 0.4], { ton: 0.7, seed: 35 });
   for (const x of [30.6, 62.8]) m.kerbe(x, 0, x, 7, 1.1, -2.4);
-  m.riss(12, 12, 1.4, 24, 8572);
-  m.riss(46, 28, 1.9, 22, 8573);
-  return moos(m, m.bild({ base: 2.2 }), 8574, 0.17, 18);
+  m.riss(12, 12, 1.4, 24, seed + 1);
+  m.riss(46, 28, 1.9, 22, seed + 2);
+  return moos(m, m.bild({ base }), seed + 3, viel, 18, M);
 }
 
 // ---------------------------------------------------------------- Terrasse
@@ -536,8 +536,8 @@ export const bruchgrund = (seed: number): Pix => {
 export const klosterMauern: Fein = {
   [T.BRICK]: () => bruchstein(0),
   [T.BRICK2]: () => bruchstein(1),
-  [T.LOWWALL]: mauerchen,
-  [T.TRIM]: gesims,
+  [T.LOWWALL]: () => mauerchen(),
+  [T.TRIM]: () => gesims(),
   [T.KH_IVY]: efeu,
   [T.KH_BLIND]: () => zwilling(8541, 0, 52),
   [T.KH_LIT]: () => zwilling(8542, 1, 52),

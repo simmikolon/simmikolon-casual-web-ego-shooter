@@ -305,11 +305,11 @@ function sockel(): Pix {
 const SIEGEL: Strich[] = [[0, 1.3, 1, 0], [1, 0, 2.5, 1.8], [2.5, 1.8, 4, 0], [4, 0, 5, 1.3], [2.5, 1.8, 2.5, 5.4], [2.5, 2.4, 0.5, 3.4], [0.5, 3.4, 1.3, 4.6], [2.5, 2.4, 4.5, 3.4], [4.5, 3.4, 3.7, 4.6]];
 
 /** Sarkophag von der Seite (untere Hälfte): der Deckel steht über, darunter zwei Felder mit kalt leuchtendem Siegel zwischen kleinen Säulen */
-function sarg(): Pix {
-  const m = new Meissel([BASALT, CINDER]);
-  m.quader([{ x: 0, y: 0, w: 64, h: 64 }], 9501, { rau: 0.9, ton: 0 });
-  const korn = rauschen(9502, 24),
-    flach = bruch(9503, 9);
+export function sarg(seed = 9501, R: Col[] = BASALT, D: Col[] = CINDER, F: Col[] = EIS): Pix {
+  const m = new Meissel([R, D]);
+  m.quader([{ x: 0, y: 0, w: 64, h: 64 }], seed, { rau: 0.9, ton: 0 });
+  const korn = rauschen(seed + 1, 24),
+    flach = bruch(seed + 2, 9);
   m.feld(0, 40, 64, 20, (x, y, i) => {
     m.ton[i] = 0;
     // je Feld 32 breit: außen Säulchen, innen eine vertiefte Tafel mit Spitzbogen
@@ -329,19 +329,19 @@ function sarg(): Pix {
   m.profil(32, [4.8, 6, 6.2, 6, 5.4, 4.6, 2, 0.4], { ton: 0.8, seed: 51 });
   m.profil(60, [3.6, 2.4, 1.2, 0.2], { ton: 0.2, seed: 52 });
   // Risse im Deckel; eine Ecke fehlt
-  m.riss(20, 32, 1.5, 9, 9504, { ast: 0 });
-  m.riss(45, 33, 1.8, 24, 9505);
-  for (const cx of [16, 48]) m.zeichen(cx - 5, 44.6, SIEGEL, 2, EIS, { r: 1.05, hof: 0.8 });
+  m.riss(20, 32, 1.5, 9, seed + 3, { ast: 0 });
+  m.riss(45, 33, 1.8, 24, seed + 4);
+  for (const cx of [16, 48]) m.zeichen(cx - 5, 44.6, SIEGEL, 2, F, { r: 1.05, hof: 0.8 });
   const o = m.bild();
-  for (const cx of [16, 48]) schein(o, cx, 50, 12, [0.86, 1.3, 1.45]);
+  for (const cx of [16, 48]) schein(o, cx, 50, 12, F === EIS ? [0.86, 1.3, 1.45] : [0.84, 1.3, 1.04]);
   return o;
 }
 
 /** Deckplatte des Sarkophags: ein erhabenes Kreuz auf Stufen, in der Vierung ein Stein */
-function sargdeckel(): Pix {
-  const m = new Meissel([BASALT, CINDER]);
-  m.quader([{ x: 0, y: 0, w: 64, h: 64 }], 9511, { rau: 0.9, ton: 0, kante: 3, scharten: 2.6 });
-  const korn = rauschen(9512, 24);
+export function sargdeckel(seed = 9511, R: Col[] = BASALT, F: Col[] = EIS): Pix {
+  const m = new Meissel([R]);
+  m.quader([{ x: 0, y: 0, w: 64, h: 64 }], seed, { rau: 0.9, ton: 0, kante: 3, scharten: 2.6 });
+  const korn = rauschen(seed + 1, 24);
   const kreuz = (x: number, y: number): number => {
     // Balken, die sich zu den Enden hin verbreitern
     const v = Math.min(4.2 + Math.max(0, Math.abs(y - 28) - 10) * 0.16 - Math.abs(x - 31), 22 + (y > 28 ? 4 : -2) - Math.abs(y - 28)),
@@ -358,8 +358,8 @@ function sargdeckel(): Pix {
       m.ton[i] = 0.7;
     }
   });
-  m.riss(50, 6, 2.2, 40, 9513, { tief: 3 });
-  m.riss(12, 44, 0.4, 16, 9514);
+  m.riss(50, 6, 2.2, 40, seed + 2, { tief: 3 });
+  m.riss(12, 44, 0.4, 16, seed + 3);
   // Steinmetzzeichen am Rand: eine Zeile, die keiner mehr liest
   for (let k = 0; k < 9; k++) if (k !== 4) m.kerbe(11 + k * 5.2, 56, 12.4 + k * 5.2 + (k % 3), 58.4, 0.9, -1.6);
   const o = m.bild({ base: 2.5 });
@@ -367,10 +367,10 @@ function sargdeckel(): Pix {
     const u = x + 0.5 - 31,
       v = y + 0.5 - 24,
       d = Math.hypot(u, v);
-    if (d < 3.6) o.set(x, y, d < 1.2 ? EIS[3] : EIS[u + v < 0 ? 2 : d > 2.7 ? 0 : 1]);
-    else if (d < 4.8) o.set(x, y, BASALT[u + v < 0 ? 5 : 1]);
+    if (d < 3.6) o.set(x, y, d < 1.2 ? F[3] : F[u + v < 0 ? 2 : d > 2.7 ? 0 : 1]);
+    else if (d < 4.8) o.set(x, y, R[u + v < 0 ? 5 : 1]);
   }
-  schein(o, 31, 24, 13, [0.86, 1.24, 1.36]);
+  schein(o, 31, 24, 13, F === EIS ? [0.86, 1.24, 1.36] : [0.86, 1.26, 1.04]);
   return o;
 }
 
@@ -439,8 +439,8 @@ export const kryptaPfeiler: Fein = {
   [T.KR_BALU]: bruestung,
   [T.KR_CAP]: () => platte(9541, KING, { ton: 0.6 }),
   [T.KR_SOCKEL]: sockel,
-  [T.SARC]: sarg,
-  [T.SARCTOP]: sargdeckel,
+  [T.SARC]: () => sarg(),
+  [T.SARCTOP]: () => sargdeckel(),
   [T.ALTAR]: altar,
   [T.ALTARTOP]: altarplatte,
 };

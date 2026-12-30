@@ -51,13 +51,13 @@ export function flaechen(gemein: number, eigen: number, n: number, ny = n): (x: 
 /** Zeilen, an denen die Bänke am Rand der Kachel enden */
 const BANK = [0, 19, 43, 64];
 
-interface Fels {
+export interface Fels {
   m: Meissel;
   /** 1 = auf der Oberseite eines Simses */
   sims: Float32Array;
 }
 /** Gewachsener Fels; schroff = wie hart die Bruchflächen gegeneinander stehen */
-function fels(seed: number, R: Col[][], schroff = 1): Fels {
+export function fels(seed: number, R: Col[][], schroff = 1): Fels {
   const m = new Meissel(R),
     sims = new Float32Array(FEIN * FEIN);
   const welle = randgleich(8901, seed + 1, 3, 4),
@@ -113,7 +113,7 @@ function fels(seed: number, R: Col[][], schroff = 1): Fels {
 }
 
 /** Moos in Polstern: auf den Simsen, in den Klüften – und mit `fuss` kriecht es vom Boden herauf */
-function bewuchs(o: Pix, { m, sims }: Fels, seed: number, viel: number, fuss = 0, R: Col[] = KLAMMOOS): Pix {
+export function bewuchs(o: Pix, { m, sims }: Fels, seed: number, viel: number, fuss = 0, R: Col[] = KLAMMOOS): Pix {
   const n = randgleich(8921, seed, 8),
     f = randgleich(8922, seed + 1, 27);
   const v = (x: number, y: number): number => n(x, y) * 0.62 + f(x, y) * 0.38;
@@ -131,11 +131,11 @@ function bewuchs(o: Pix, { m, sims }: Fels, seed: number, viel: number, fuss = 0
 
 const GRAU = 2.45,
   SCHWARZ = 2.2;
-const klammfels = (seed: number, viel: number, fuss = 0): Pix => {
+export const klammfels = (seed: number, viel: number, fuss = 0): Pix => {
   const F = fels(seed, [KLROCK]);
   return bewuchs(F.m.bild({ base: GRAU }), F, seed + 40, viel, fuss);
 };
-const glutfels = (seed: number, russ: number): Pix => {
+export const glutfels = (seed: number, russ: number): Pix => {
   const F = fels(seed, [GLUTROCK], 1.35);
   if (russ) F.m.riss(20, 8, 1.3, 30, seed + 20, { ast: 0.14 }).length;
   if (russ) F.m.fahnen(seed + 21, -0.5, 0, 999, 0.3);

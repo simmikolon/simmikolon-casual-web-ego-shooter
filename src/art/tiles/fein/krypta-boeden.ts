@@ -406,11 +406,11 @@ function rost(): Pix {
  * Kreuzgewölbe, ein Joch je Kachel: von den Ecken laufen Rippen zum Schlussstein. In den vier Kappen dazwischen sind die Steine in Reihen gemauert,
  * die zur Mitte hin steigen; an den Rändern der Kachel stößt Joch an Joch. (Diese Decke hängt auch in anderen Arenen.)
  */
-function gewoelbe(): Pix {
-  const m = new Meissel([CINDER, BASALT]);
-  const flach = bruch(9801, 9),
-    korn = rauschen(9802, 24),
-    fleck = rauschen(9803, 6),
+export function gewoelbe(slab: Col[] = CINDER, rib: Col[] = BASALT, seed = 9801, wirbel = false): Pix {
+  const m = new Meissel([slab, rib]);
+  const flach = bruch(seed, 9),
+    korn = rauschen(seed + 1, 24),
+    fleck = rauschen(seed + 2, 6),
     wx = rauschen(9804, 11),
     wy = rauschen(9805, 11);
   m.alle((x, y, i) => {
@@ -435,9 +435,9 @@ function gewoelbe(): Pix {
     m.h[i] = d < 0 ? 0.6 : Math.min(3, 1 + d * 1.2) + flach(x, y) * 0.22 - (korn(x, y) > 0.86 ? 0.9 : 0);
     m.ton[i] = (cloud(id * 1.7 + 0.5, id * 0.61 + 0.5, 0, 9806) - 0.5) * 1.5 + (fleck(x, y) > 0.66 ? 0.5 : fleck(x, y) < 0.36 ? -0.6 : 0) - 0.1;
   });
-  m.riss(8, 30, 0.4, 18, 9807);
-  m.riss(38, 6, 1.4, 14, 9808);
-  m.riss(56, 44, 2.6, 14, 9809);
+  m.riss(8, 30, 0.4, 18, seed + 6);
+  m.riss(38, 6, 1.4, 14, seed + 7);
+  m.riss(56, 44, 2.6, 14, seed + 8);
   // ---- Rippen: Kehle, Plättchen, Rundstab; alle paar Punkte eine Fuge
   m.alle((x, y, i) => {
     const X = Math.abs(x - 32),
@@ -445,6 +445,24 @@ function gewoelbe(): Pix {
     const q = Math.abs(X - Y) / Math.SQRT2,
       l = (X + Y) / Math.SQRT2;
     const r = Math.hypot(X, Y);
+    if (wirbel && r > 8 && q < 6.4) {
+      // ein Rückgrat: je Wirbel ein Körper, dahinter der Dorn, seitlich zwei Fortsätze, die nach außen zeigen
+      const k = Math.floor((l - 0.9) / 7.4),
+        v = (l - 0.9) / 7.4 - k,
+        t = Math.abs(v - 0.42) / 0.36;
+      const breit = 3 - (1 - Math.min(1, t)) * 0.7,
+        ast = Math.abs(v * 7.4 - 2.2 - q * 0.42) < 1.15 && q < 6 - (k & 1) * 0.6;
+      const alt = cloud(k * 3.1 + (x > 32 ? 7 : 0) + (y > 32 ? 13 : 0) + 0.5, 2, 0, seed + 9) - 0.5;
+      if (t < 1 && q < breit) {
+        m.stoff[i] = 1;
+        m.h[i] = 5.4 + Math.sqrt(1 - (q / breit) ** 2) * 2.2 + (q < 0.9 && v > 0.3 ? 1.2 : 0) - (korn(x, y) > 0.84 ? 1.1 : 0);
+        m.ton[i] = alt * 1.8 - 0.2;
+        return;
+      }
+      if (ast) (m.stoff[i] = 1), (m.h[i] = 4.8 - q * 0.2), (m.ton[i] = alt * 1.8 - 0.7);
+      else if (q < 3.2) (m.h[i] = 0), (m.ton[i] = -1);
+      return;
+    }
     if (q < 4.2 && r > 5) {
       m.stoff[i] = 1;
       const fuge = l % 11 > 10.1;
@@ -531,6 +549,6 @@ export const kryptaBoeden: Fein = {
   [T.KR_PATH_R]: () => prunkweg(1),
   ...Object.fromEntries(Array.from({ length: 16 }, (_, n) => [T.KR_POOL0 + n, () => becken(n)])),
   [T.GRATE]: rost,
-  [T.VAULT]: gewoelbe,
+  [T.VAULT]: () => gewoelbe(),
   [T.KR_COFFER]: kassette,
 };

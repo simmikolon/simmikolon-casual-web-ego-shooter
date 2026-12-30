@@ -21,7 +21,7 @@ const TOWN_DARK = ramp('#12141f', '#212534', '#343a4e', '#4b526a', '#666e88', '#
 const COB = ramp('#12141d', '#212533', '#353c4d', '#4e5669', '#6b7587', '#8f99ab');
 const GASSE = ramp('#090b11', '#131720', '#1e2430', '#2c3442', '#3f4959', '#576577');
 const NASS = ramp('#070d18', '#0c1a2a', '#143046', '#285878');
-const FLIESE = ramp('#0b1113', '#141e21', '#1f2d31', '#2e4045', '#41585c', '#5a7478');
+export const FLIESE = ramp('#0b1113', '#141e21', '#1f2d31', '#2e4045', '#41585c', '#5a7478');
 
 // ---------------------------------------------------------------- Fels und Moos
 
@@ -402,8 +402,8 @@ function steg(): Pix {
   return m.bild({ ref: 3, base: 2.6 });
 }
 
-const hof = einmal((k: number) => belag([4, 1, 3][k], SLATE, 9301 + k * 40, { base: 2.05, risse: 2 + (k & 1), gras: [0.34, 0.5, 0.66][k] }));
-const gruftboden = (k: number): Pix => splitter(belag([2, 4, 1][k], FLIESE, 9421 + k * 40, { base: 2.05, risse: 2 }), 9541 + k, [2, 7, 14][k]);
+const hof = einmal((k: number) => belag([4, 1, 3][k], SLATE, 9301 + k * 40, { base: 2.05, risse: 2, tief: 1.5, gras: [0.34, 0.5, 0.66][k] }));
+const gruftboden = (k: number): Pix => splitter(belag([2, 4, 1][k], FLIESE, 9421 + k * 40, { base: 2.05, risse: 2, tief: 1.6 }), 9541 + k, [2, 7, 14][k]);
 
 export const klammBoeden: Fein = {
   [T.KL_CAVE_FLOOR]: () => hoehlenboden(9341, 0),
@@ -431,8 +431,8 @@ export const klammBoeden: Fein = {
   [T.OSS_FLOOR]: () => gruftboden(0),
   [T.OSS_FLOOR2]: () => gruftboden(1),
   [T.OSS_FLOOR3]: () => gruftboden(2),
-  [T.FLAGS]: () => belag(2, TOWN, 9561, { base: 2.05, risse: 2 }),
-  [T.FLAGS2]: () => belag(4, TOWN, 9581, { base: 2, risse: 2, gras: 0.44 }),
+  [T.FLAGS]: () => belag(2, TOWN, 9561, { base: 2.05, risse: 2, tief: 1.6 }),
+  [T.FLAGS2]: () => belag(4, TOWN, 9581, { base: 2, risse: 2, tief: 1.6, gras: 0.44 }),
   [T.COBBLE]: () => kopfstein(9961, COB, { base: 2.7 }),
   [T.COBBLE2]: () => kopfstein(9971, COB, { base: 2.65, moos: 0.4 }),
   [T.COBBLE3]: () => kopfstein(9981, COB, { base: 2.6, moos: 0.62, fehlt: 0.2 }),

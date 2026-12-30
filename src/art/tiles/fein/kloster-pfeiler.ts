@@ -15,13 +15,13 @@ const TUCH = ramp('#22061c', '#3d0c30', '#5e1445', '#84205c', '#ad3a78');
 const GRUEN = ['#0f5a3c', '#1fa068', '#3dffa6', '#d4ffe8'].map((c) => emi(c));
 
 /** Ein Rundstab: Höhe im Abstand u von seiner Mitte, Halbmesser r; daneben tief */
-const stab = (u: number, r: number): number => (Math.abs(u) < r ? Math.sqrt(1 - (u / r) ** 2) * r : -1.8);
+export const stab = (u: number, r: number): number => (Math.abs(u) < r ? Math.sqrt(1 - (u / r) ** 2) * r : -1.8);
 
 /** ... und sein Licht: links der Mitte am hellsten, nach rechts fällt er in den Schatten */
-const rundung = (u: number, r: number): number => 1.1 - Math.abs(u / r + 0.24) * 2.1 - (u > r * 0.55 ? 0.5 : 0);
+export const rundung = (u: number, r: number): number => 1.1 - Math.abs(u / r + 0.24) * 2.1 - (u > r * 0.55 ? 0.5 : 0);
 
 /** Verwitterter Schaft aus Stäben: Narben, ausgebrochene Stellen, hellere und dunklere Flecken */
-function schaft(m: Meissel, seed: number, h: (x: number) => number, ton: (x: number) => number, lim = 0.8): void {
+export function schaft(m: Meissel, seed: number, h: (x: number) => number, ton: (x: number) => number, lim = 0.8): void {
   const korn = rauschen(seed, 24, 20),
     gross = rauschen(seed + 1, 9, 6),
     fleck = rauschen(seed + 2, 7, 4);
@@ -260,8 +260,8 @@ function banksitz(): Pix {
 // ---------------------------------------------------------------- Runensteine
 
 /** Mauer mit einer vertieften Platte, darin leuchtet ein Zeichen */
-function runenstein(seed: number, n: number, F: Col[]): Pix {
-  const m = new Meissel([STONE, DARK]).quader(Meissel.verband(32, 16), seed, { rau: 1.15, wackel: 2.6, scharten: 1.5 }).fahnen(seed + 1, -0.6, 0, 999, 0.3);
+export function runenstein(seed: number, n: number, F: Col[], { R = STONE, D = DARK, tint = F === EIS ? [0.86, 1.08, 1.18] : [1.18, 0.9, 1.16] }: { R?: Col[]; D?: Col[]; tint?: [number, number, number] } = {}): Pix {
+  const m = new Meissel([R, D]).quader(Meissel.verband(32, 16), seed, { rau: 1.15, wackel: 2.6, scharten: 1.5 }).fahnen(seed + 1, -0.6, 0, 999, 0.3);
   const flach = bruch(seed + 2, 8),
     korn = rauschen(seed + 3, 22);
   m.feld(17, 13, 30, 38, (x, y, i) => {
@@ -277,7 +277,7 @@ function runenstein(seed: number, n: number, F: Col[]): Pix {
   m.riss(50, 22, 1.6, 26, seed + 5);
   m.zeichen(24.6, 22.4, ZEICHEN[n], 2.1, F, { r: 1.35, hof: 1.4 });
   const o = m.bild({ base: 1.95 });
-  schein(o, 32, 32, 20, F === EIS ? [0.86, 1.08, 1.18] : [1.18, 0.9, 1.16]);
+  schein(o, 32, 32, 20, tint);
   return moos(m, o, seed + 6, 0.06, 40);
 }
 

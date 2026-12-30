@@ -105,13 +105,17 @@ export class Doors {
   draw(r: Renderer, cam: Camera, time: number): void {
     const A = this.g.arena;
     const L = r.lights;
-    const rect = r.rects.door,
-      rune = r.rects.doorrune;
     const tintOf = A.def.doorCol;
     const dk = this.g.dark;
     for (const d of A.doors) {
       const dist = Math.hypot(d.x - cam.x, d.z - cam.z);
       if (dist > 48) continue;
+      const rect = r.prop('kl_tuer', dist, 1),
+        rune = r.prop('kl_tuerrune', dist, 0.5);
+      if (!rect || !rune) continue;
+      // Bildpunkte je Schritt: von fern das halb so große Bild
+      const P = rect.w,
+        Q = rune.w;
       const top = d.height;
       const base = A.groundAt(d.x, d.z);
       const raise = d.pos * (top - DOOR_REST);
@@ -132,22 +136,22 @@ export class Doors {
           L.sample(cx + 0.5 + side * 0.45, base + 0.9, cz + 0.5, tmpL, 0.07);
           const a = flip ? cz + 1 : cz,
             b = flip ? cz : cz + 1;
-          r.world.wallQuad(rect, cx + 0.5, a, cx + 0.5, b, base + raise, base + top, 0, raise * 32, 32, top * 32, tmpL);
+          r.world.wallQuad(rect, cx + 0.5, a, cx + 0.5, b, base + raise, base + top, 0, raise * P, P, top * P, tmpL);
         } else {
           L.sample(cx + 0.5, base + 0.9, cz + 0.5 + side * 0.45, tmpL, 0.07);
           const a = flip ? cx + 1 : cx,
             b = flip ? cx : cx + 1;
-          r.world.wallQuad(rect, a, cz + 0.5, b, cz + 0.5, base + raise, base + top, 0, raise * 32, 32, top * 32, tmpL);
+          r.world.wallQuad(rect, a, cz + 0.5, b, cz + 0.5, base + raise, base + top, 0, raise * P, P, top * P, tmpL);
         }
       }
       // die Rune sitzt in der Mitte der Platte, auf beiden Seiten, und fährt mit ihr hoch
       const ry0 = base + raise + 0.78,
         ry1 = Math.min(base + top, ry0 + 0.5);
       if (ry1 - ry0 > 0.03) {
-        const cut = 16 - (ry1 - ry0) * 32;
+        const cut = Q - (ry1 - ry0) * 2 * Q;
         for (const off of [-0.02, 0.02]) {
-          if (d.axis === 0) r.world.wallQuad(rune, d.x + off, d.z - 0.25, d.x + off, d.z + 0.25, ry0, ry1, 0, cut, 16, 16, WHITE, rc, 1);
-          else r.world.wallQuad(rune, d.x - 0.25, d.z + off, d.x + 0.25, d.z + off, ry0, ry1, 0, cut, 16, 16, WHITE, rc, 1);
+          if (d.axis === 0) r.world.wallQuad(rune, d.x + off, d.z - 0.25, d.x + off, d.z + 0.25, ry0, ry1, 0, cut, Q, Q, WHITE, rc, 1);
+          else r.world.wallQuad(rune, d.x - 0.25, d.z + off, d.x + 0.25, d.z + off, ry0, ry1, 0, cut, Q, Q, WHITE, rc, 1);
         }
       }
     }

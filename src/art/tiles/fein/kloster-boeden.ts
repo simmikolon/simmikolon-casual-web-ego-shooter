@@ -57,6 +57,8 @@ interface Belag {
   /** wie viel in den Fugen wächst (0..1) */
   gras?: number;
   hieb?: Hieb;
+  /** wie tief die Risse sind */
+  tief?: number;
 }
 
 /** Plattenbelag: abgetreten, fleckig, gesprungen; in den Fugen Mörtel, Dreck und totes Gras */
@@ -67,7 +69,7 @@ export function belag(n: number, R: Col[], seed: number, o: Belag): Pix {
     zehr = rauschen(seed + 23, 15),
     zug = rauschen(8651, 6);
   const rng = mulberry32(seed + 24);
-  for (let k = 0; k < (o.risse ?? 1); k++) m.riss(10 + rng() * 44, 8 + rng() * 40, rng() * 6.28, 16 + rng() * 18, seed + 31 + k, { tief: 2.2 });
+  for (let k = 0; k < (o.risse ?? 1); k++) m.riss(10 + rng() * 44, 8 + rng() * 40, rng() * 6.28, 16 + rng() * 18, seed + 31 + k, { tief: o.tief ?? 2.2 });
   m.alle((x, y, i) => {
     // (das Rauschen verzogen, sonst sieht man sein Raster)
     const X = x + (zug(x, y) - 0.5) * 20,

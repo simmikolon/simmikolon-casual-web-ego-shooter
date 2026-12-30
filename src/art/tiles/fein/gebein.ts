@@ -1,8 +1,8 @@
 // Feine Kacheln aus Gebein: die Schädel- und Knochenwände, der Knochenpfeiler, der Sturz mit dem Schädel über den Fallgittern (Nebelklamm, Hölle).
 import { Pix, ramp, type Col } from '../../../gfx/pix';
 import { mulberry32 } from '../../../core/util';
-import { archStein } from '../beinhaus';
 import { Gebein } from '../../deko/gebein';
+import { friesstein } from './gruft';
 import { Bildwerk, cloud, rot, type Skin } from '../../deko/werkzeug';
 import { GHOST, GHOST_HI } from '../common';
 import { T } from '../ids';
@@ -78,23 +78,30 @@ function knochenwand(seed: number): Pix {
   return o;
 }
 
+/** Gelenkköpfe im Fries, alle 16 Punkte einer */
+function gelenkkoepfe(o: Pix, wo: (x: number) => boolean = () => true): Pix {
+  const f = new Bildwerk(),
+    q = ort(FEIN);
+  for (let k = 0; k < o.w / 16; k++) {
+    const x = 8.5 + k * 16;
+    if (wo(x)) for (const s of [-1, 1]) f.orb(q(x + s * 2, 48.6, 0), [2.2, 3.2, 2.6], k % 3 ? BEIN : ALT, undefined, { group: 10 + k * 2 + (s > 0 ? 1 : 0) });
+  }
+  return davor(o, vorn(f, o.w, FEIN), 0, 0, { dx: 2, dy: 2 });
+}
+
 /**
  * Sturz über einem Fallgitter, zwei Kacheln breit: oben Quader, unten der Fries mit den Gelenkköpfen und als Schlussstein ein großer Schädel.
  * Seine Augenhöhlen sitzen dort, wo das Spiel sie je nach Zustand des Gitters glühen lässt (mechanics/gates.ts).
  */
 function sturz(): Pix {
-  const o = grund(archStein());
+  const o = new Pix(FEIN * 2, FEIN);
+  o.blit(friesstein(10405), 0, 0);
+  o.blit(friesstein(10407), FEIN, 0);
   const H = FEIN,
     W = FEIN * 2,
     q = ort(H);
   // Gelenkköpfe im Fries, je einer über der alten Stelle
-  const f = new Bildwerk();
-  for (let k = 0; k < 8; k++) {
-    const x = 8.5 + k * 16;
-    if (Math.abs(x - 64) < 26) continue;
-    for (const s of [-1, 1]) f.orb(q(x + s * 2, 48.6, 0), [2.2, 3.2, 2.6], k % 3 ? BEIN : ALT, undefined, { group: 10 + k * 2 + (s > 0 ? 1 : 0) });
-  }
-  davor(o, vorn(f, W, H), 0, 0, { dx: 2, dy: 2 });
+  gelenkkoepfe(o, (x) => Math.abs(x - 64) > 26);
   // der Schädel: in den Stein eingelassen, die Stirn schiebt sich unter den Quadern hervor
   const p = new Bildwerk();
   const G = new Gebein(p, BEIN, 1, 457, { dirt: 0.8, much: 1.4 });
@@ -201,4 +208,5 @@ export const gebeinFein: Fein = {
   [T.OSS_PILLAR]: () => pfeiler(false),
   [T.OSS_PILLAR_TOP]: () => pfeiler(true),
   ...tafelbild(T.OSS_ARCH_L, 2, 1, sturz),
+  [T.KL_ARCH_PLAIN]: () => gelenkkoepfe(friesstein(10406)),
 };

@@ -1,6 +1,6 @@
 // Feine Kacheln des Klosterhofs und der Nebelklamm: die Pfeiler der Kreuzgänge und die dicken Pfeiler im Hof. Beide stehen überall im Blick und
 // tragen die Fackeln; darum sind sie bis in die Tiefe gemeißelt. In der Mitte jeder Seite bleibt Platz für die Platte der Fackel (deko/fackel.ts).
-import { emi, Pix, ramp } from '../../../gfx/pix';
+import { emi, Pix, ramp, type Col } from '../../../gfx/pix';
 import { clamp } from '../../../core/util';
 import { Gebein } from '../../deko/gebein';
 import { Bildwerk, cell, cloud, rot } from '../../deko/werkzeug';
@@ -155,8 +155,8 @@ function pfeiler(oben: boolean): Pix {
 // ---------------------------------------------------------------- dicke Pfeiler
 
 /** Buckelquader: ein glatt geschlagener Rand, in der Mitte steht der rohe Stein */
-function buckel(seed: number): Meissel {
-  const m = new Meissel([DARK, EISEN, ROST]).quader(Meissel.verband(32, 32), seed, { rau: 0.5, platten: 6, scharten: 1.4, wackel: 1.4, rund: 2 });
+function buckel(seed: number, R: Col[]): Meissel {
+  const m = new Meissel([R, EISEN, ROST]).quader(Meissel.verband(32, 32), seed, { rau: 0.5, platten: 6, scharten: 1.4, wackel: 1.4, rund: 2 });
   const flach = bruch(8731, 9),
     grob = rauschen(8732, 13),
     korn = rauschen(8733, 30);
@@ -197,8 +197,8 @@ function klammer(m: Meissel, cx: number, cy: number, L: number): void {
 }
 
 /** 0 = unten, mit Sockel, Klammern und Moos; 1 = oben: darum liegt ein eiserner Gurt, in dem Licht brennt */
-function hofpfeiler(oben: boolean): Pix {
-  const m = buckel(oben ? 8721 : 8720);
+export function hofpfeiler(oben: boolean, R: Col[] = DARK, F: Col[] = BAND, base = oben ? 1.62 : 1.7, tint: [number, number, number] = [1.14, 1, 0.86]): Pix {
+  const m = buckel(oben ? 8721 : 8720, R);
   if (oben) {
     m.riss(12, 42, 1.3, 18, 8723);
     m.riss(50, 4, 1.8, 18, 8724);
@@ -225,14 +225,14 @@ function hofpfeiler(oben: boolean): Pix {
       }
       if (Math.abs(u) > 3) return eisern(m, i, x, y, 6, 0.3);
       m.h[i] = 0.4;
-      m.fest[i] = BAND[clamp(Math.floor(2.7 - Math.abs(u) * 0.42 - (y < 29 ? 0.7 : 0) + (cloud(x / 3, 0, 0, 8725) - 0.4)), 0, 3)];
+      m.fest[i] = F[clamp(Math.floor(2.7 - Math.abs(u) * 0.42 - (y < 29 ? 0.7 : 0) + (cloud(x / 3, 0, 0, 8725) - 0.4)), 0, 3)];
     });
     for (let x = 8; x < 64; x += 16) for (const s of [-1, 1]) m.feld(x - 3, s < 0 ? 17 : 37, 6, 6, (X, y, i) => {
       const t = s < 0 ? (23 - y) / 6 : (y - 37) / 6;
       if (Math.abs(X - x) < 2.4 * (1 - t) + 0.3) eisern(m, i, X, y, 6.4 - t * 1.5 - Math.abs(X - x) * 0.5, X < x ? 0.6 : -0.2);
     });
-    const o = m.bild({ base: 1.62 });
-    schein(o, 32, 29.5, 44, [1.14, 1, 0.86], (_x, y) => Math.abs(y - 29.5) < 8);
+    const o = m.bild({ base });
+    schein(o, 32, 29.5, 44, tint, (_x, y) => Math.abs(y - 29.5) < 8);
     return o;
   }
   m.riss(11, 6, 1.4, 22, 8726);
@@ -257,7 +257,7 @@ function hofpfeiler(oben: boolean): Pix {
     else if (e > 2.4) m.h[i] += 0.5 + bruch(8739, 9)(x, y) * 0.3;
     if (Math.hypot(x - 50, y - 53) < 4.8 + (cloud(x / 2, y / 2, 0, 8728) - 0.5) * 3) (m.h[i] -= 2.6), (m.ton[i] -= 0.5);
   });
-  return moos(m, m.bild({ base: 1.7 }), 8729, 0.08, 34);
+  return moos(m, m.bild({ base }), 8729, 0.08, 34);
 }
 
 export const klosterSaeulen: Fein = {

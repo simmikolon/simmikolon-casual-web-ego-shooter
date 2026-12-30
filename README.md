@@ -1999,7 +1999,7 @@ aussieht, gibt es `CellType.over` („Fels über dem Dach“): eine überdachte
 Zelle zählt für die Flanken (`flanks`) als Mauer dieser Höhe. Jede Mauer zeigt
 dem Raum davor dessen Mauerwerk und darüber den Fels – die Textur wird je
 Blickrichtung gewählt. Die Sprites der Klamm stehen in `src/art/deko/klamm.ts` und
-`src/art/deko/klamm-stein.ts`, ihre Steintür in `src/art/klamm.ts`.
+`src/art/deko/klamm-stein.ts`, ihre Steintür in `src/art/deko/klamm-tuer.ts`.
 
 Finster ist eine Zelle mit `dark` (`Arena.darkAt()`): dorthin dringt kein
 Himmelslicht, und `Torch.update()` schaltet die Lampe ein. Ihre drei Köpfe

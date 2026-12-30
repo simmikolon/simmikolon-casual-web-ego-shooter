@@ -23,28 +23,6 @@ function jamb(): Pix {
   return p;
 }
 
-/** Der Stein des Sturzes über einem Fallgitter, zwei Zellen breit: oben Quader, unten das Band für den Fries. Gebein und Schädel setzt fein/gebein.ts davor. */
-export function archStein(): Pix {
-  const W = TILE * 2;
-  const p = new Pix(W, TILE);
-  const top = bricks(451, CRYPT, 32, 16, 0.08, 2);
-  p.blit(top, 0, 0);
-  p.blit(top, TILE, 0);
-  for (let x = 0; x < W; x++) {
-    // Fries: Wulst, vertieftes Band, Wulst
-    p.set(x, 16, CRYPT[0]);
-    p.set(x, 17, BONE[5]);
-    p.set(x, 18, BONE[3]);
-    p.set(x, 19, CRYPT[0]);
-    for (let y = 20; y <= 27; y++) p.set(x, y, CRYPT[(x + y) % 9 === 0 ? 1 : 2]);
-    p.set(x, 28, CRYPT[0]);
-    p.set(x, 29, BONE[4]);
-    p.set(x, 30, BONE[2]);
-    p.set(x, 31, CRYPT[0]);
-  }
-  return p;
-}
-
 /** Schwelle unter einem Fallgitter: Bodenplatte mit der Eisenschiene, auf der es aufsetzt. */
 function sill(across: boolean): Pix {
   const p = floor(461, 0, FLAG, [BONE[3], BONE[4]]);

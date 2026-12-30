@@ -11,6 +11,7 @@ import { hoelleOrteDeko } from './hoelle-orte';
 import { kerzenDeko } from './kerzen';
 import { klammDeko } from './klamm';
 import { klammStein } from './klamm-stein';
+import { klammTuer } from './klamm-tuer';
 import { klosterDeko } from './kloster';
 import { klosterBau } from './kloster-bau';
 import { klosterGlas } from './kloster-glas';
@@ -19,7 +20,7 @@ import { kryptaFeuer } from './krypta-feuer';
 import { kryptaZier } from './krypta-zier';
 import { half, type Deko } from './werkzeug';
 
-const ALL: Deko = { ...klosterDeko, ...klosterGlas, ...klosterBau, ...hoelleDeko, ...hoelleOrteDeko, ...beinhausDeko, ...beinhausFront, ...klammDeko, ...klammStein, ...kryptaDeko, ...kryptaFeuer, ...kryptaZier, ...kerzenDeko, ...fackelDeko, ...glutDeko };
+const ALL: Deko = { ...klosterDeko, ...klosterGlas, ...klosterBau, ...hoelleDeko, ...hoelleOrteDeko, ...beinhausDeko, ...beinhausFront, ...klammDeko, ...klammStein, ...klammTuer, ...kryptaDeko, ...kryptaFeuer, ...kryptaZier, ...kerzenDeko, ...fackelDeko, ...glutDeko };
 const done = new Map<string, Pix>();
 
 const painted = (name: string): Pix => {
@@ -44,6 +45,7 @@ export function scenery(A: Arena): Record<string, Pix> {
   if (d.newts) stems.add('kr_echse');
   if (d.organ) for (const n of ['bh_organist', 'bh_blatt']) stems.add(n);
   if (d.gazers) stems.add('bh_gaffer');
+  if (A.doors.length > 0) for (const n of ['kl_tuer', 'kl_tuerrune']) stems.add(n);
   if (A.hasLava) for (const n of Object.keys(glutDeko)) stems.add(n);
   const out: Record<string, Pix> = {};
   for (const s of stems) for (const n of family(s)) {
