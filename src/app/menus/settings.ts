@@ -32,6 +32,7 @@ export class SettingsMenu {
   /** Schließt es und kehrt dorthin zurück, wo es geöffnet wurde. */
   close(): void {
     this.app.mode = this.from;
+    this.app.input.stickFree = false;
     this.app.audio.click();
   }
 
@@ -68,8 +69,10 @@ export class SettingsMenu {
     if (input.pressed.has('ArrowLeft') || input.pressed.has('KeyA')) dir = -1;
     if (input.pressed.has('ArrowRight') || input.pressed.has('KeyD')) dir = 1;
     if (dir && this.sel < last) this.change(rows[this.sel], dir);
-    // (auf der Seite des Controllers probiert man seine Knöpfe aus: Dort führt nur B zurück, und A blättert nicht weiter)
+    // (auf der Seite des Controllers probiert man ihn aus: Dort führt nur B zurück, A blättert nicht weiter, und der Stick
+    // rührt nur den gezeichneten)
     const trying = input.pad && this.page === PAGE_PAD;
+    input.stickFree = trying;
     const back = trying ? input.padBack : input.pressed.has('Escape') || input.pressed.has('KeyO') || input.pressed.has('KeyP') || input.altPressed;
     const confirm = (row: SetRow): void => {
       if (row === 'back') this.close();

@@ -48,7 +48,7 @@ In den Menüs wählen Steuerkreuz oder Stick, `A` bestätigt, `B` führt zurück
 Rammstöße und Entladungen rumpeln im Pad, wenn Browser und Pad das können. Unter den Menüs steht nirgends, welche Taste
 was tut; solange man ein Gamepad benutzt, tragen die Schaltflächen aber dessen Knöpfe. Die Seite `CONTROLLER` der
 Einstellungen zeigt ihn gezeichnet und beschriftet: Was man drückt, glüht auf, und die Sticks bewegen sich mit. Darum führt
-dort nur `B` zurück.
+dort nur `B` zurück, und durch die Zeilen kommt man mit dem Steuerkreuz.
 
 **Einstellungen** (`O`, am Gamepad `Y` oder `Select`, der Eintrag der
 Startseite oder der Knopf `EINSTELLUNGEN` in der Pause; aus dem Spiel heraus wird dabei
@@ -103,7 +103,9 @@ Am Tor und auf der Startseite führen Links zu `public/impressum.html` und `publ
 gelb markiert ist (Name, Anschrift, Hosting-Anbieter …), muss vor der Veröffentlichung eingetragen werden, danach den Kasten
 „Entwurf“ und die Zeile mit `noindex` entfernen. Eine solche Abfrage ist eine Selbstauskunft und keine Altersprüfung. Ob sie
 reicht und welche Einstufung stimmt, sollte vorher jemand vom Fach ansehen. Eine Kennzeichnung für Jugendschutzprogramme
-(`age-de.xml`) fehlt noch. Sie gehört nach `public/`.
+(`age-de.xml`) fehlt noch: Mit ihr erklärt der Betreiber die Altersstufe für seine Adresse, darum muss sie von ihm kommen.
+[Jugendschutzprogramm.de](https://www.jugendschutzprogramm.de/) bietet dafür einen Label-Generator an; die Datei gehört nach
+`public/`, damit sie im obersten Verzeichnis der Seite liegt.
 
 **Schwierigkeitsgrade:** Vier Stufen, vorgewählt ist der Pilger. Die Wahl
 wird gemerkt; Bestwert und Bestzeit führt das Spiel je Arena **und** Stufe

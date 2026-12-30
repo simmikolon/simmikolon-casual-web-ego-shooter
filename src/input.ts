@@ -71,6 +71,8 @@ export class Input {
   padNow: PadState | null = null;
   /** B, eben gedrückt: führt in den Menüs zurück (RB und LT tun im Spiel dasselbe, hier nicht überall) */
   padBack = false;
+  /** Der linke Stick führt gerade nicht durch das Menü (dort probiert man ihn aus), nur das Steuerkreuz */
+  stickFree = false;
   private moveId = -1;
   private lookId = -1;
   /** Stick: wo der Daumen aufgesetzt hat und wo er gerade ist (Fensterpixel) – für die Anzeige */
@@ -287,7 +289,9 @@ export class Input {
     };
     this.padFire = b(7) || b(2);
     this.padNow = { on: gp.buttons.map((_, i) => b(i)), lx: gp.axes[0] ?? 0, ly: gp.axes[1] ?? 0, rx: gp.axes[2] ?? 0, ry: gp.axes[3] ?? 0 };
-    const now = [b(0), b(1), b(4), b(5), b(6), b(9), b(12) || this.padY < -0.6, b(13) || this.padY > 0.6, b(14) || this.padX < -0.6, b(15) || this.padX > 0.6, b(3) || b(8)];
+    const sx = this.stickFree ? 0 : this.padX;
+    const sy = this.stickFree ? 0 : this.padY;
+    const now = [b(0), b(1), b(4), b(5), b(6), b(9), b(12) || sy < -0.6, b(13) || sy > 0.6, b(14) || sx < -0.6, b(15) || sx > 0.6, b(3) || b(8)];
     const hit = (i: number): boolean => now[i] && !this.padPrev[i];
     if (hit(0)) {
       this.dashPressed = true;

@@ -716,7 +716,7 @@ export default [
       // auf der Seite des Controllers probiert man ihn aus: Jeder Knopf glüht auf, zurück führt nur B
       ...[[3], [], [15], []].map((b) => [tu(`druck(${b});`), ['frames', 1, 1]]).flat(), liest('ENTLADUNG', 'SCHUB', 'FEUERN', 'TOTZONE'),
       ...[2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((b) => [tu(`druck(${b});`), ['frames', 1, 1], modus('settings'), tu('druck();'), ['frames', 1, 1]]).flat(),
-      tu('druck(0, 3, 6); pad.axes = [0, 0, 0.9, -0.4];'), ['frames', 2, 1], ...BILD, tu('druck(); pad.axes = [0, 0, 0, 0];'), ['frames', 1, 1],
+      tu('druck(0, 3, 6); pad.axes = [-0.9, 0, 0.9, -0.4];'), ['frames', 2, 1], ...BILD, tu('druck(); pad.axes = [0.2, 1, 0, 0];'), ['frames', 2, 1], liest('TOTZONE'), tu('druck(); pad.axes = [0, 0, 0, 0];'), ['frames', 1, 1],
       tu('druck(1);'), ['frames', 1, 1], modus('title'), tu('druck();'), ['frames', 1, 1],
       tu('druck(0);'), ['frames', 1, 1], modus('playing'), tu('druck();'), ['frames', 20, 10], ruhig,
       tu('pad.axes = [0.6, -0.8, 0.5, 0];'), ['frames', 10, 5], tu('pad.axes = [0.05, 0.05, -1, 0]; druck(7);'), ['frames', 10, 5], tu('pad.axes = [0, 0, 0, 0]; druck();'), ['frames', 3, 3],
