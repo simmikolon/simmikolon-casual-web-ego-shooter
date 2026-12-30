@@ -546,8 +546,8 @@ const POOLS: [number, number, number, number, number][] = [
   [CX + 130, CX + 142, 2.2, 3, 42],
 ];
 
-/** Hier lösen sich im Titel Tropfen (hud/logo.ts) */
-export const LOGO_DRIPS: [number, number][] = [[CX + 1, 60], [CX - 6, 76], [CX - 80, 54], [CX + 53, 60], [CX + 131, 60]];
+/** Hier lösen sich im Titel Tropfen (hud/logo.ts): unter dem Maul und an den Spitzen der Klingen */
+export const LOGO_DRIPS: [number, number][] = [[154, 83], [203, 88], [7, 113], [312, 113]];
 
 export interface LogoArt {
   logo: Pix;

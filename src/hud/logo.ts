@@ -5,7 +5,7 @@ import type { Renderer, RGB } from '../gfx/renderer';
 
 /** So groß steht es im Titel (1 = in seinen eigenen Maßen) */
 const SIZE = 0.82;
-/** Breite und Höhe im Bild; ab `foot` ragen nur noch Klingen und Tropfen hinunter */
+/** So weit reicht der Schriftzug hinab; darunter hängen nur noch Klingen und Tropfen */
 export const LOGO_FOOT = Math.round(LOGO.foot * SIZE);
 const WET: RGB = [0.72, 0.07, 0.08];
 const drawn = new Map<number, LogoArt>();
@@ -22,16 +22,13 @@ export function drawLogo(r: Renderer, y: number, clock: number): void {
     if (!r.addSprite(name, art.logo) || !r.addSprite(name + 'e', art.eyes)) return;
   }
   const x = Math.round((r.W - LOGO.w * SIZE) / 2);
-  // die Tropfen fallen hinter dem Logo hervor: erst sammeln sie sich, dann lösen sie sich
   LOGO_DRIPS.forEach(([dx, dy], i) => {
-    const every = 3.1 + i * 1.37;
+    // erst hängt er da und wird schwerer, dann fällt er – hinter der Karte und dem Menü vorbei
+    const every = 2.7 + i * 0.83;
     const t = ((clock + i * 1.9) % every) - (every - 1.1);
-    if (t <= 0) return;
-    const fall = 260 * t * t * 0.5;
-    if (fall > 70) return;
-    const px = Math.round(x + dx * SIZE),
-      py = Math.round(y + dy * SIZE + fall);
-    hud.fill(px, py, 1, 2, WET, 0.1);
+    if (t < -0.9) return;
+    const fall = t > 0 ? 130 * t * t : 0;
+    hud.fill(Math.round(x + dx * SIZE), Math.round(y + dy * SIZE + fall), 1, t < -0.4 ? 1 : 2, WET, 0.15);
   });
   hud.sprite2d(name, x, y, 1 / fine);
   // die Augen: sie leuchten ohnehin, und darüber flackert ein Schein
