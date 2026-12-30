@@ -8,8 +8,9 @@
 // Handrücken hinsieht), x nach vorn oben.
 import { emi, hex, Pix, type Col } from '../../gfx/pix';
 import { add, blend, cross, dot, mix, mul, noise, norm, sub, type Tex, type V3 } from '../puppe';
+import { wolke } from './alter';
 import { at, Bank, bild as ort, type Bild, mitKorn, type Ort } from './bank';
-import { EISEN, faust, type Griff, MESSING, TUCH } from './faust';
+import { EISEN, faust, type Griff, MESSING, narben, TUCH } from './faust';
 import { Fleisch } from './fleisch';
 import { KNOCHEN, LICHT, rippe, type Licht, type P2 } from './relikt-teile';
 
@@ -72,8 +73,9 @@ function bild(a: Arm, n: number): Bild {
 
   // ---- Faust
   const hin = mul(z, -1);
-  faust(f, { m: [cross(hin, y), hin, y], o: add(H, mul(hin, 8.6)) }, -1, FAUST);
+  const hand = faust(f, { m: [cross(hin, y), hin, y], o: add(H, mul(hin, 8.6)) }, -1, FAUST);
   b.fleisch(f, 120);
+  narben(b, hand, 120);
 
   // ---- Schiene: unten ein Harnisch aus Eisen, darauf eine Kammer aus Glas wie an der Waffe, von Rippen gehalten
   const ei = b.teil(q, EISEN, { group: 80 }),
@@ -152,14 +154,6 @@ function bild(a: Arm, n: number): Bild {
     return ort(at(q, zz < -1 ? [2.4, 1.2, zz] : [r(zz) * 0.95, r(zz) * 0.5, zz]));
   });
   return feuer(fertig, kante, c, n);
-}
-
-/** Weiches Rauschen 0..1 */
-function wolke(x: number, y: number): number {
-  const [i, j] = [Math.floor(x), Math.floor(y)];
-  const w = (t: number): number => t * t * (3 - 2 * t);
-  const [u, v] = [w(x - i), w(y - j)];
-  return (noise(i, j) * (1 - u) + noise(i + 1, j) * u) * (1 - v) + (noise(i, j + 1) * (1 - u) + noise(i + 1, j + 1) * u) * v;
 }
 
 /** Feuer hinter einer Kante (Punkte ab der Bildmitte, von rechts nach links): Zungen, die nach oben schlagen und die der Fahrtwind nach

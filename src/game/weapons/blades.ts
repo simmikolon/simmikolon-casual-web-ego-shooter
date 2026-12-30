@@ -182,7 +182,9 @@ export class Blades {
       const d = Math.hypot(b.x - cam.x, b.z - cam.z),
         k = clamp((d + 0.1) / 3.4, 0.14, 1),
         sz = 0.52 * k,
-        L: RGB = [0.62 + 0.38 * k, 0.62 + 0.38 * k, 0.62 + 0.38 * k];
+        // (und solange das Mündungsfeuer steht, dunkel: Es brennte sonst zu einem weißen Fleck aus)
+        h = (0.5 + 0.5 * k) * (1 - 0.72 * this.g.flare.glare(d)),
+        L: RGB = [h, h, h];
       r.world.billboard(r.prop('saw' + (Math.floor(b.t * 26 + b.seed) % FLUG_BILDER), d, sz)!, rx, rz, b.x, b.y - sz * 0.5, b.z, sz, sz, L);
       // (das heimkehrende glänzt wie Stahl, nicht rot: So erkennt man, was zurückkommt)
       const l = b.trail;
