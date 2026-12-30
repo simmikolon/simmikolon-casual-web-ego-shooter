@@ -261,7 +261,7 @@ export default [
       ['eval', zeigt(licht(3.4, [1.1, 0.7, 0.25]))],
       // der Segen über dem Altar: sein Licht, der Kristall nimmt seine Farbe an, die Lichtsäule
       ['eval', '(g) => { if (g.rules) { const s = g.rules.souls; s.now = s.goal; s.check(); } else { g.souls = g.soulGoal; g.checkBoon(); } return g.pickups.map((p) => p.kind); }'],
-      ['eval', beide('boon0', 'boon1', 30)],
+      ['eval', beide('b_segen0', 'b_segen1', 30)],
       ['eval', zeigt(licht(3.8, [0.86, 0.6, 1]))],
       ...BILD,
       ['update', 60, 10],

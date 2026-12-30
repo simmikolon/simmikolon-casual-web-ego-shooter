@@ -1607,7 +1607,7 @@ src/
                    blut.ts (reißen, klatschen, tropfen)
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu Rahmen und Glas des Helm-Visiers;
                    kloster.ts: die Farben des Klosterhofs (gezeichnet wird er in deko/ und tiles/)
-                   portal.ts: die Ansichten des goldenen Tors
+                   portal.ts: die Maße des goldenen Tors (gezeichnet wird es in deko/tor.ts)
                    beinhaus.ts, rose.ts: aus dem Beinhaus der Schädel des Riesen und die Rose mit ihren Blättern
                    schaedel.ts: der Schädel – ein Körper, aus jeder Richtung und in jeder Größe gezeichnet
                    relief.ts: der Bildhauer dazu – Figuren aus Kugeln, Walzen und Quadern, beleuchtet wie Stein
@@ -1632,7 +1632,8 @@ src/
                    kloster-glas.ts und kloster-bau.ts (Fenster und Maßwerk des Klosterhofs; Turmhelme, Glocken, Tor, Brunnen, Banner, dazu die Laternen),
                    beinhaus-front.ts (Giebel, Gurte, Rose), klamm-stein.ts (Kristalle und Tropfsteine), masswerk.ts (das Profil um jede Öffnung in durchbrochenem Stein),
                    hoelle-orte.ts (was in der Hölle Ort für Ort steht), fackel.ts (Wandfackeln: Platte, Arm, Korb, Feuer), feuer.ts (Feuer- und Seelenflammen),
-                   kerzen.ts (Opferkerzen, Leuchter, Totenlichter, das Lebenslicht), licht.ts (Wachs und Flamme), werkzeug.ts (der Bildhauer: Puppe mit Rissen, Moos und Ruß)
+                   kerzen.ts (Opferkerzen, Leuchter, Totenlichter, das Lebenslicht), licht.ts (Wachs und Flamme),
+                   beute.ts (Herz, Rausch, Schutzsiegel, Eisstern, Segen, Kerne, Ampullen), tor.ts (das Tor am Altar: Bogen, Zeichen, Sockel, Stufe), werkzeug.ts (der Bildhauer: Puppe mit Rissen, Moos und Ruß)
     waffen/        was der Spieler in Händen hält: bank.ts (Zeichner), fleisch.ts und faust.ts (Hände), feuer.ts (Mündungsfeuer);
                    relikt.ts (das Relikt, in Lagen), relikt-teile.ts, relikt-koepfe.ts, relikt-erweckt.ts (Stufe IV), relikt-vorrat.ts;
                    schubarm.ts (der Arm, mit dem man rammt)

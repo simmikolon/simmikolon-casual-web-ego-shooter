@@ -4,6 +4,7 @@ import type { Pix } from '../../gfx/pix';
 import type { Arena } from '../../game/arena';
 import { beinhausDeko } from './beinhaus';
 import { beinhausFront } from './beinhaus-front';
+import { beuteDeko } from './beute';
 import { fackelDeko } from './fackel';
 import { glutDeko } from './glut';
 import { hoelleDeko } from './hoelle';
@@ -18,9 +19,10 @@ import { klosterGlas } from './kloster-glas';
 import { kryptaDeko } from './krypta';
 import { kryptaFeuer } from './krypta-feuer';
 import { kryptaZier } from './krypta-zier';
+import { torDeko } from './tor';
 import { half, type Deko } from './werkzeug';
 
-const ALL: Deko = { ...klosterDeko, ...klosterGlas, ...klosterBau, ...hoelleDeko, ...hoelleOrteDeko, ...beinhausDeko, ...beinhausFront, ...klammDeko, ...klammStein, ...klammTuer, ...kryptaDeko, ...kryptaFeuer, ...kryptaZier, ...kerzenDeko, ...fackelDeko, ...glutDeko };
+const ALL: Deko = { ...klosterDeko, ...klosterGlas, ...klosterBau, ...hoelleDeko, ...hoelleOrteDeko, ...beinhausDeko, ...beinhausFront, ...klammDeko, ...klammStein, ...klammTuer, ...kryptaDeko, ...kryptaFeuer, ...kryptaZier, ...kerzenDeko, ...fackelDeko, ...glutDeko, ...beuteDeko, ...torDeko };
 const done = new Map<string, Pix>();
 
 const painted = (name: string): Pix => {
@@ -38,8 +40,10 @@ export function scenery(A: Arena): Record<string, Pix> {
   // Laternen, Schalen und Fackeln; zu denen gehört, was an der Wand sitzt (draw/lamps.ts)
   for (const l of A.lights) if (l.sprite) stems.add(l.sprite);
   if (A.lights.some((l) => l.wall)) for (const n of ['fackel', 'fackel_wand', 'fackel_arm']) stems.add(n);
-  // das Lebenslicht kann überall liegen
-  stems.add('candle');
+  // Beute kann überall liegen, auch das Lebenslicht
+  for (const n of ['candle', ...Object.keys(beuteDeko)]) stems.add(n);
+  // und in jeder Arena öffnet sich am Ende das Tor
+  for (const n of Object.keys(torDeko)) stems.add(n);
   const d = A.def;
   if (d.ravens) stems.add('kh_rabe');
   if (d.newts) stems.add('kr_echse');

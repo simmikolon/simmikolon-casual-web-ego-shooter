@@ -170,20 +170,6 @@ function icon(rows: string[]): Pix {
   return p;
 }
 
-/** Klammer für drei Ampullen: Kappen unten, dazwischen zwei Bänder */
-function clip(): Pix {
-  const p = new Pix(11, 13);
-  const [hell, mitte, dunkel] = ['#ffd98a', '#c98a34', '#6b4218'].map(hex);
-  for (const y of [5, 10]) {
-    p.rect(1, y, 9, 1, hell);
-    p.rect(1, y + 1, 9, 1, mitte);
-    p.rect(9, y, 1, 2, dunkel);
-  }
-  for (const x of [1, 4, 7]) p.rect(x, 12, 2, 1, dunkel);
-  p.outline(OUT);
-  return p;
-}
-
 /** Banner des Rottenführers: Wimpel mit Schwalbenschwanz an einer Stange, in zwei Lagen im Wind */
 const BANNER: string[][] = [
   ['X........', 'XXXXXXXXX', 'XXXXXXXX.', 'XXXXXXX..', 'XXXXXXXX.', 'XXXXXXXXX', 'X........', 'X........', 'X........', 'X........', 'X........'],
@@ -213,143 +199,6 @@ function orb(frame: number, a: Col, b: Col): Pix {
   } else {
     p.set(10, 2, a);
     p.set(1, 9, a);
-  }
-  return p;
-}
-
-function heart(): Pix {
-  const p = new Pix(15, 13);
-  const rows = [
-    '..XXX...XXX..',
-    '.XXXXX.XXXXX.',
-    'XXXXXXXXXXXXX',
-    'XXXXXXXXXXXXX',
-    'XXXXXXXXXXXXX',
-    '.XXXXXXXXXXX.',
-    '..XXXXXXXXX..',
-    '...XXXXXXX...',
-    '....XXXXX....',
-    '.....XXX.....',
-    '......X......',
-  ];
-  for (let y = 0; y < rows.length; y++) {
-    for (let x = 0; x < 13; x++) {
-      if (rows[y][x] !== 'X') continue;
-      const c = x + y > 15 ? emi('#c2143f') : x + y < 5 ? emi('#ff9db0') : emi('#ff3b5c');
-      p.set(x + 1, y + 1, c);
-    }
-  }
-  p.set(3, 3, E.white);
-  p.set(4, 3, E.white);
-  p.set(3, 4, E.white);
-  p.outline(OUT);
-  return p;
-}
-
-/** Overdrive-Pickup: Doppelpfeil nach oben. */
-function over(): Pix {
-  const p = new Pix(13, 15);
-  const rows = [
-    '.....X.....',
-    '....XXX....',
-    '...XXXXX...',
-    '..XXX.XXX..',
-    '.XXX...XXX.',
-    '.XX..X..XX.',
-    '....XXX....',
-    '...XXXXX...',
-    '..XXX.XXX..',
-    '.XXX...XXX.',
-    '.XX.....XX.',
-  ];
-  p.stamp(1, 2, rows, { X: E.yellow });
-  p.set(6, 2, E.white);
-  p.set(6, 3, E.white);
-  p.set(6, 7, E.white);
-  p.set(6, 8, E.white);
-  p.outline(E.magenta);
-  return p;
-}
-
-/** Schutzsiegel-Pickup: ein Schild aus blauem Glas mit hellem Kreuz. */
-function ward(): Pix {
-  const p = new Pix(13, 15);
-  const rows = [
-    'XXXXXXXXXXX',
-    'XOOOOOOOOOX',
-    'XOOOOWOOOOX',
-    'XOOOOWOOOOX',
-    'XOOWWWWWOOX',
-    'XOOOOWOOOOX',
-    'XOOOOWOOOOX',
-    '.XOOOWOOOX.',
-    '.XOOOOOOOX.',
-    '..XOOOOOX..',
-    '...XOOOX...',
-    '....XOX....',
-    '.....X.....',
-  ];
-  p.stamp(1, 1, rows, { X: emi('#6fb4ff'), O: emi('#12306b'), W: E.white });
-  // Glanzlicht oben links
-  p.set(2, 2, emi('#b9dcff'));
-  p.set(3, 2, emi('#b9dcff'));
-  p.set(2, 3, emi('#b9dcff'));
-  p.outline(OUT);
-  return p;
-}
-
-/** Raureif-Pickup: ein Eisstern mit sechs Armen, der funkelt (zwei Bilder). */
-function frost(frame: number): Pix {
-  const p = new Pix(15, 15);
-  const ice = emi('#8fdcff'),
-    pale = emi('#dff8ff');
-  const c = 7;
-  for (let k = 0; k < 6; k++) {
-    const a = (k / 6) * Math.PI * 2 + Math.PI / 2;
-    const dx = Math.cos(a),
-      dy = Math.sin(a);
-    p.line(c, c, c + dx * 6, c + dy * 6, ice);
-    // Widerhaken an jedem Arm
-    for (const side of [-1, 1]) {
-      const b = a + side * 0.95;
-      p.line(c + dx * 3.6, c + dy * 3.6, c + dx * 3.6 + Math.cos(b) * 2, c + dy * 3.6 + Math.sin(b) * 2, ice);
-    }
-  }
-  p.disc(7.5, 7.5, 1.6, 1.6, pale);
-  p.set(c, c, E.white);
-  p.outline(OUT);
-  // Funkeln an wechselnden Spitzen
-  for (let k = frame; k < 6; k += 2) {
-    const a = (k / 6) * Math.PI * 2 + Math.PI / 2;
-    p.set(Math.round(c + Math.cos(a) * 6), Math.round(c + Math.sin(a) * 6), E.white);
-  }
-  return p;
-}
-
-/** Segen, der über dem Altar wartet: ein vierzackiger Stern, der atmet (zwei Bilder). */
-function boon(frame: number): Pix {
-  const p = new Pix(15, 15);
-  const rim = emi('#c77dff'),
-    mid = emi('#f0c8ff');
-  const c = 7;
-  const R = frame ? 6 : 5;
-  for (let y = 0; y < 15; y++) {
-    for (let x = 0; x < 15; x++) {
-      // Astroide: schlank zu den Spitzen hin
-      const v = Math.sqrt(Math.abs(x - c) / R) + Math.sqrt(Math.abs(y - c) / R);
-      if (v <= 1.001) p.set(x, y, v < 0.5 ? E.white : v < 0.85 ? mid : rim);
-    }
-  }
-  p.outline(OUT);
-  // kurze schräge Strahlen
-  const d = frame ? 4 : 3;
-  for (const [sx, sy] of [
-    [-1, -1],
-    [1, -1],
-    [-1, 1],
-    [1, 1],
-  ]) {
-    p.set(c + sx * d, c + sy * d, mid);
   }
   return p;
 }
@@ -644,16 +493,7 @@ export function buildSprites(): Record<string, Pix> {
   s.bubble = bubble();
   s.curse0 = orb(0, emi('#b01fc4'), E.magenta);
   s.curse1 = orb(1, emi('#b01fc4'), E.magenta);
-  s.heart = heart();
-  s.over = over();
-  // Ampullen für das Relikt: drei in einer Klammer aus Messing; das Glas ist ein eigenes Bild und bekommt die Farbe des Kerns
-  s.vials = clip();
-  s.vials_glass = icon(['.X..X..X.', '.X..X..X.', 'XX.XX.XX.', 'XX.XX.XX.', '.........', '.........', 'XX.XX.XX.', 'XX.XX.XX.', 'XX.XX.XX.', '.........', '.........']);
-  s.ward = ward();
-  for (let f = 0; f < 2; f++) {
-    s['frost' + f] = frost(f);
-    s['boon' + f] = boon(f);
-  }
+  // der Kern neben dem Namen der Waffe, unten in der Anzeige (hud/relic.ts); was in der Arena liegt, ist feiner: deko/beute.ts
   for (const k of Object.keys(CORE_COLORS)) {
     s[`core_${k}0`] = core(k, 0);
     s[`core_${k}1`] = core(k, 1);

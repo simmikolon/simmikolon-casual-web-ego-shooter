@@ -5,9 +5,10 @@
 // färbt sich auch der Kristall (lamps.ts). Was fällt und was der Spieler aufhebt, entscheidet Game.
 import type { Pickup } from '../entities';
 import type { Game } from '../game';
-import type { Camera, LightSet, Renderer } from '../../gfx/renderer';
+import type { Camera, LightSet, Renderer, RGB } from '../../gfx/renderer';
 import { CANDLE, FROST, HEART_HEAL, SOUL, WHITE } from '../common';
 import { CORES } from '../data/arms';
+import { clamp } from '../../core/util';
 
 /** Was über dem Altar wartet: ein Kern (altar), ein Segen (boon) */
 export function altarLoot(g: Game): { altar: Pickup | null; boon: Pickup | null } {
@@ -55,29 +56,36 @@ export function drawLoot(g: Game, r: Renderer, cam: Camera, time: number, rx: nu
     if (p.ttl < 3.5 && Math.floor(p.t * 8) & 1) continue; // blinkt vor dem Verschwinden
     const spin = Math.max(0.2, Math.abs(Math.cos(p.t * 3.2)));
     const y = (p.orbit ? p.y : Math.max(p.y, 0.06)) + (p.orbit ? 0 : Math.sin(p.t * 4) * 0.07);
+    // (die Bilder sind so fein wie die Kulisse und liegen dort: art/deko/beute.ts)
+    const far = Math.hypot(p.x - cam.x, p.z - cam.z);
+    // von weitem leuchtet Beute im Ganzen, so findet man sie; steht man davor, tritt der Schein zurück, und man sieht, was es ist
+    const away = clamp((far - 1.5) / 4.5, 0, 1),
+      veil = 0.4 + 0.6 * away;
+    const show = (name: string, w: number, h: number, turn = 1, glow = 0.1 + 0.65 * away, tint: RGB = WHITE, lift = 0): void => {
+      const pic = r.prop(name, far, w);
+      if (pic) r.world.billboard(pic, rx, rz, p.x, y + lift, p.z, w * turn, h, WHITE, tint, 1, 0, glow);
+    };
     if (p.kind === 'heart') {
       // (die kleinen aus dem Gnadenstoß sind auch kleiner)
       const k = small(p) ? 0.72 : 1;
-      r.world.billboard(r.rects.heart, rx, rz, p.x, y, p.z, (15 / 32) * spin * k, (13 / 32) * k, WHITE);
+      show('b_herz', (15 / 32) * k, (13 / 32) * k, spin);
     }
-    else if (p.kind === 'over') r.world.billboard(r.rects.over, rx, rz, p.x, y, p.z, (13 / 32) * 1.2 * spin, (15 / 32) * 1.2, WHITE);
-    else if (p.kind === 'ward') r.world.billboard(r.rects.ward, rx, rz, p.x, y, p.z, (13 / 32) * 1.15 * spin, (15 / 32) * 1.15, WHITE);
+    else if (p.kind === 'over') show('b_rausch', (13 / 32) * 1.2, (15 / 32) * 1.2, spin);
+    else if (p.kind === 'ward') show('b_schild', (13 / 32) * 1.15, (15 / 32) * 1.15, spin);
     else if (p.kind === 'frost') {
       // der Eisstern dreht sich nicht, er funkelt
       const sz = (15 / 32) * (1.1 + 0.08 * Math.sin(p.t * 6));
-      r.world.billboard(r.rects['frost' + (Math.floor(p.t * 5) & 1)], rx, rz, p.x, y, p.z, sz, sz, WHITE);
-      r.add.disc(rx, rz, p.x, y + sz * 0.5, p.z, 0.45, FROST[0], FROST[1], FROST[2], 0.22 + 0.08 * Math.sin(p.t * 6));
+      show('b_eis' + (Math.floor(p.t * 5) & 1), sz, sz);
+      r.add.disc(rx, rz, p.x, y + sz * 0.5, p.z, 0.45, FROST[0], FROST[1], FROST[2], (0.22 + 0.08 * Math.sin(p.t * 6)) * veil);
     } else if (p.kind === 'life') {
       // die Kerze steht still, nur ihre Flamme flackert
-      const w = (9 / 32) * 1.3;
-      const pic = r.prop('candle' + (Math.floor(p.t * 9) & 1), Math.hypot(p.x - cam.x, p.z - cam.z), w);
-      if (pic) r.world.billboard(pic, rx, rz, p.x, y, p.z, w, (15 / 32) * 1.3, WHITE);
+      show('candle' + (Math.floor(p.t * 9) & 1), (9 / 32) * 1.3, (15 / 32) * 1.3, 1, 0);
       r.add.disc(rx, rz, p.x, y + 0.5, p.z, 0.42, CANDLE[0], CANDLE[1], CANDLE[2], 0.24 + 0.1 * Math.sin(p.t * 11));
     } else if (p.kind === 'boon') {
       // der Segen: ein Stern, der pulsiert – von überall her an seiner Lichtsäule zu erkennen
       const sz = (15 / 32) * (1.25 + 0.14 * Math.sin(p.t * 5));
-      r.world.billboard(r.rects['boon' + (Math.floor(p.t * 6) & 1)], rx, rz, p.x, y, p.z, sz, sz, WHITE);
-      r.add.disc(rx, rz, p.x, y + sz * 0.5, p.z, 0.55, SOUL[0], SOUL[1], SOUL[2], 0.32 + 0.12 * Math.sin(p.t * 5));
+      show('b_segen' + (Math.floor(p.t * 6) & 1), sz, sz);
+      r.add.disc(rx, rz, p.x, y + sz * 0.5, p.z, 0.55, SOUL[0], SOUL[1], SOUL[2], (0.32 + 0.12 * Math.sin(p.t * 5)) * veil);
       if (p.orbit) {
         const k = 0.75 + 0.25 * Math.sin(time * 5 + 1);
         r.add.beam(p.x, y + 0.3, p.z, p.x, y + 9, p.z, cam.x, cam.y, cam.z, 0.14, SOUL[0], SOUL[1], SOUL[2], 0.1 * k);
@@ -89,15 +97,15 @@ export function drawLoot(g: Game, r: Renderer, cam: Camera, time: number, rx: nu
       const w = (11 / 32) * big,
         h = (13 / 32) * big;
       const c = CORES[p.core!].col;
-      r.world.billboard(r.rects.vials, rx, rz, p.x, y, p.z, w * spin, h, WHITE);
-      r.world.billboard(r.rects.vials_glass, rx, rz, p.x, y + h / 13, p.z, w * (9 / 11) * spin, h * (11 / 13), WHITE, c, 1, 0, 0.8);
-      r.add.disc(rx, rz, p.x, y + h * 0.5, p.z, 0.36 * big, c[0], c[1], c[2], 0.2 + 0.06 * Math.sin(p.t * 5));
+      show('b_ampullen', w, h, spin);
+      show('b_ampullen_glas', w * (9 / 11), h * (11 / 13), spin, 0.1 + 0.7 * away, c, h / 13);
+      r.add.disc(rx, rz, p.x, y + h * 0.5, p.z, 0.36 * big, c[0], c[1], c[2], (0.2 + 0.06 * Math.sin(p.t * 5)) * veil);
     } else {
-      // Kerne drehen sich nicht, sie pulsieren – so bleibt das Symbol lesbar
+      // Kerne drehen sich nicht, sie pulsieren – so bleibt das Symbol lesbar (und auch von weitem muss es vor dunklem Glas stehen)
       const c = CORES[p.core!].col;
       const sz = (17 / 32) * (1.12 + 0.1 * Math.sin(p.t * 7));
-      r.world.billboard(r.rects['core_' + p.core + (Math.floor(p.t * 6) & 1)], rx, rz, p.x, y, p.z, sz, sz, WHITE);
-      r.add.disc(rx, rz, p.x, y + sz * 0.5, p.z, 0.5, c[0], c[1], c[2], 0.3 + 0.1 * Math.sin(p.t * 7));
+      show(`b_kern_${p.core}${Math.floor(p.t * 6) & 1}`, sz, sz, 1, 0.1 + 0.25 * away);
+      r.add.disc(rx, rz, p.x, y + sz * 0.5, p.z, 0.5, c[0], c[1], c[2], (0.3 + 0.1 * Math.sin(p.t * 7)) * veil);
     }
     if (!p.orbit) r.shadows.floorDisc(p.x, A.surfaceAt(p.x, p.z) + 0.01, p.z, 0.2, 0, 0, 0, 0.4);
   }
