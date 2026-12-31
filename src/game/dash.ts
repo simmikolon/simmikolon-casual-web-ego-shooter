@@ -23,8 +23,10 @@ const DIST = 3.3;
 /** Pause bis zur nächsten Ladung; der Windläufer verkürzt sie je Stufe auf diesen Anteil */
 const COOL = 1.6,
   COOL_SWIFT = 0.65;
-/** Unverwundbar ist man noch so lange über den Schub hinaus – und nach jedem Rammstoß wenigstens so lange */
+/** Unverwundbar ist man noch so lange über den Schub hinaus – und nach jedem Rammstoß wenigstens so lange. Mit den klassischen Waffen gibt es keine
+ * Entladung, da ist der Schub der einzige Notausgang und schützt danach so lange wie sonst sie */
 const AFTER = 0.12,
+  AFTER_ARSENAL = 0.5,
   AFTER_RAM = 0.24;
 /** Wer noch im Schub (oder kurz bevor er wieder bereit ist) drückt, dessen Druck gilt so lange (s) */
 const BUFFER = 0.2;
@@ -217,7 +219,7 @@ export class Dash {
     this.count++;
     this.full = g.perks.ram ? Infinity : FULL;
     this.struck = this.saved = this.held = 0;
-    g.iframes = Math.max(g.iframes, this.len + AFTER);
+    g.iframes = Math.max(g.iframes, this.len + (g.rules.arsenal ? AFTER_ARSENAL : AFTER));
     g.sfx.dash();
   }
 

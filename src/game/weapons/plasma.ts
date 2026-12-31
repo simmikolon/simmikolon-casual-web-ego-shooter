@@ -2,9 +2,9 @@
 // trifft, so viel davon, wie er zum Sterben braucht – was stirbt, hält sie nicht auf. Erst an dem, der stehen bleibt, oder an der Mauer
 // zerplatzt sie, und der Rest fährt in alles, was dicht daneben steht. Schilde bricht sie.
 //
-// Von außen: das Arsenal feuert sie ab (fire) und rückt sie weiter (update), Rules ruft lights und draw. Wie etwas fliegt und trifft: flug.ts.
+// Von außen: das Arsenal feuert sie ab (fire) und rückt sie weiter (update), die zweite Taste lässt sie platzen (sprenge), Rules ruft lights und draw. Wie etwas fliegt und trifft: flug.ts.
 import { FLUG_BILDER, ladung } from '../../art/deko/geschosse';
-import { rand } from '../../core/util';
+import { clamp, rand } from '../../core/util';
 import type { LightSet, Renderer, RGB } from '../../gfx/renderer';
 import * as klang from '../../klang/arsenal';
 import { away, WHITE } from '../common';
@@ -19,6 +19,10 @@ const SPEED = 20,
 /** Zerplatzt sie: so weit reicht es, so viel ihrer vollen Ladung trifft die Umstehenden */
 const WEITE = 1.9,
   SPRITZER = 0.3;
+/** Lässt er sie selbst platzen (die zweite Taste), fährt alles heraus, was sie noch trägt: so weit reicht es, so viel davon trifft in der Mitte und am Rand */
+const WEITER = 2.4,
+  MITTE = 0.65,
+  RAND = 0.35;
 /** Mit weniger als so viel fliegt sie nicht weiter */
 const REST = 0.8;
 
@@ -51,6 +55,14 @@ export class Plasma {
   fire(a: number, mz: V3, dmg: number, col: RGB): void {
     const { x, y, z, dx, dz, ty, td } = abschuss(this.g, a, mz);
     this.list.push({ x, y, z, vx: dx * SPEED, vz: dz * SPEED, t: 0, y0: y, ty, td, s: 0, voll: dmg, kraft: dmg, col, seed: rand(0, 6.283), aus: false });
+  }
+
+  /** Alle, die noch fliegen, platzen, wo sie gerade sind. Liefert, wie viele */
+  sprenge(): number {
+    const n = this.list.length;
+    for (const m of this.list) this.platzt(m, null, true);
+    this.list = [];
+    return n;
   }
 
   /** Einmal je Bild */
@@ -106,25 +118,29 @@ export class Plasma {
     return 1 / (1 + Math.hypot(this.g.x - m.x, this.g.z - m.z) * 0.1);
   }
 
-  /** Sie zerplatzt. `an`: der, an dem sie es tut (er hat seinen Teil schon) */
-  private platzt(m: Kugel, an: Enemy | null): void {
+  /** Sie zerplatzt. `an`: der, an dem sie es tut (er hat seinen Teil schon); `selbst`: Er wollte es so */
+  private platzt(m: Kugel, an: Enemy | null, selbst = false): void {
     const { g } = this;
     const { x, y, z, col } = m;
     m.aus = true;
-    rundum(g, x, y, z, WEITE, 1.7, (e, dx, dz, _, cy) => {
-      if (e !== an) g.damage(e, m.voll * SPRITZER, dx * 0.8, dz * 0.8, e.x, cy, e.z, true, true);
+    const weit = selbst ? WEITER : WEITE,
+      mal = selbst ? 1.5 : 1;
+    rundum(g, x, y, z, weit, 1.7, (e, dx, dz, d, cy) => {
+      if (e === an) return;
+      const dmg = selbst ? m.kraft * (MITTE - (MITTE - RAND) * clamp((d - e.def.radius) / weit, 0, 1)) : m.voll * SPRITZER;
+      g.damage(e, dmg, dx * 0.8 * mal, dz * 0.8 * mal, e.x, cy, e.z, true, true);
     });
-    if (g.shots.list.length) g.gun.quell(x, z, WEITE);
+    if (g.shots.list.length) g.gun.quell(x, z, weit);
     const dp = Math.hypot(g.x - x, g.z - z);
-    g.parts.burst(x, y, z, 18, col, 5.5, 0.5, 0.032, 2.2, 1, true);
+    g.parts.burst(x, y, z, selbst ? 34 : 18, col, 5.5 * mal, 0.5, 0.032, 2.2, 1, true);
     g.parts.burst(x, y, z, 6, WHITE, 3, 0.35, 0.03, 1.5, 1, true);
-    g.fumes.spark(x, y, z, col, 1.7, 0.26);
+    g.fumes.spark(x, y, z, col, 1.7 * mal, 0.26);
     // (dicht vor dem Auge würde der Ball blenden)
-    g.flashes.push({ x, y, z, radius: 5.5, col, t: 0, life: 0.26, ball: Math.min(0.36, 0.08 + dp * 0.05), far: 1.5 });
-    g.rings.push({ x, z, radius: WEITE, col: [col[0] * 0.5, col[1] * 0.5, col[2] * 0.5], t: 0, life: 0.3, glow: 0 });
+    g.flashes.push({ x, y, z, radius: 5.5 * mal, col, t: 0, life: 0.26, ball: Math.min(0.36 * mal, 0.08 + dp * 0.05), far: 1.5 });
+    g.rings.push({ x, z, radius: weit, col: [col[0] * 0.5, col[1] * 0.5, col[2] * 0.5], t: 0, life: 0.3, glow: 0 });
     g.sootMark(x, z, 0.8, [0.05, 0.12, 0.16]);
-    g.shake = Math.min(1.6, g.shake + 0.22 / (1 + dp * 0.3));
-    g.feel.blast(x, z, 0.24);
+    g.shake = Math.min(1.6, g.shake + (0.22 * mal) / (1 + dp * 0.3));
+    g.feel.blast(x, z, 0.24 * mal);
     g.sfx.play(klang.zerplatzt, this.vol(m));
   }
 

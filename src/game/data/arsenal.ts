@@ -23,6 +23,9 @@ export interface Werte {
   /** Mündung im Bild: so weit rechts und so weit unter dem Auge (Einheiten der Welt, eine halbe vor ihm). Beim Paar links gespiegelt */
   vorn: readonly [number, number];
 }
+/** Was die zweite Taste mit ihr tut: alles zünden, was draußen liegt; die fliegende Kugel platzen lassen; nur einen Lauf abfeuern; die Läufe andrehen;
+ * sie werfen (Arsenal.zweitens) */
+export type Zweit = 'zuendet' | 'platzt' | 'einlauf' | 'dreht' | 'wirft';
 export interface WaffenDef {
   /** Platz am Gürtel und Taste: 0, 1, 2, 3 … */
   platz: number;
@@ -75,6 +78,9 @@ export interface WaffenDef {
   kipp?: boolean;
   /** sie sitzt nicht rechts, sondern in der Mitte */
   mitte?: boolean;
+  /** Die zweite Taste: `name` steht auf dem Knopf des Touchscreens, `sagt` am Fadenkreuz, wenn er sie zum ersten Mal in der Hand hat. Mit anderer Munition
+   * (`statt`) gilt, was bei der Waffe selbst steht */
+  zweit?: { art: Zweit; name: string; sagt: string };
   /** Farbe ihrer Anzeige und ihres Fundstücks */
   col: RGB;
   /** ein Satz, wenn er sie findet */
@@ -89,6 +95,7 @@ export const WAFFEN: Record<WaffenId, WaffenDef> = {
     magazin: 1,
     eine: { name: 'MACHETE', pace: 0.38, dmg: 2.5, laden: 1, kick: 0, shake: 0, vorn: [0.1, -0.05] },
     klinge: { weit: 1.95, bogen: 0.95, dritter: { dmg: 7, weit: 2.3, bogen: 0.3, pace: 1.55 }, tempo: 1.1, beute: 3 },
+    zweit: { art: 'wirft', name: 'WERFEN', sagt: 'WIRFT SIE' },
     col: [0.93, 0.87, 0.7],
     sagt: 'WER NAH KOMMT, VERLIERT',
   },
@@ -154,6 +161,7 @@ export const WAFFEN: Record<WaffenId, WaffenDef> = {
     eine: { name: 'PLASMAKANONE', pace: 0.52, dmg: 7, laden: 1.7, kick: 2.4, shake: 0.42, vorn: [0.11, -0.08] },
     kugel: true,
     beide: true,
+    zweit: { art: 'platzt', name: 'PLATZEN', sagt: 'LÄSST DIE KUGEL PLATZEN' },
     col: [0.2, 0.84, 1],
     sagt: 'WAS STIRBT, HÄLT SIE NICHT AUF',
   },
@@ -165,6 +173,7 @@ export const WAFFEN: Record<WaffenId, WaffenDef> = {
     hagel: true,
     beide: true,
     dreht: { an: 0.65, aus: 1.2, ab: 0.35, last: 0.3 },
+    zweit: { art: 'dreht', name: 'ANDREHEN', sagt: 'LÄSST DIE LÄUFE SCHON DREHEN' },
     col: [0.98, 0.9, 0.66],
     sagt: 'LASS SIE ANLAUFEN, DANN MÄHT SIE',
   },
@@ -177,6 +186,7 @@ export const WAFFEN: Record<WaffenId, WaffenDef> = {
     kipp: true,
     beide: true,
     mitte: true,
+    zweit: { art: 'einlauf', name: 'EIN LAUF', sagt: 'FEUERT NUR EINEN LAUF' },
     col: [0.56, 0.9, 0.16],
     sagt: 'BEIDE LÄUFE AUF EINMAL',
   },
@@ -216,6 +226,7 @@ export const WAFFEN: Record<WaffenId, WaffenDef> = {
     einzeln: true,
     trommel: true,
     beide: true,
+    zweit: { art: 'zuendet', name: 'ZÜNDEN', sagt: 'ZÜNDET ALLE GRANATEN' },
     col: [1, 0.9, 0.2],
     sagt: 'WAS LIEGEN BLEIBT, WIRD ZUR MINE',
   },

@@ -234,7 +234,7 @@ const BOARD: readonly (readonly [string, readonly string[], string])[][] = [
   [['', ['P'], 'PAUSE'], ['', ['V'], 'HELM-VISIER']],
 ];
 /** ... und mit den klassischen Waffen */
-const BOARD_ARSENAL: typeof BOARD = [...BOARD.slice(0, 3), [['', ['0-9'], 'WAFFE'], ['', ['P'], 'PAUSE']]];
+const BOARD_ARSENAL: typeof BOARD = [BOARD[0], [BOARD[1][0], ['k_maus_r', [], 'ZWEITSCHUSS']], BOARD[2], [['', ['0-9'], 'WAFFE'], ['', ['P'], 'PAUSE']]];
 const BOARD_STEP = 14;
 /** ... so weit vom linken Rand der Spalte enden die Tasten */
 const BOARD_KEYS = [60, 152] as const;

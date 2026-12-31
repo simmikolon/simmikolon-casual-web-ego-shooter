@@ -167,6 +167,28 @@ export function granateImFlug(f: number, sorte: Sorte): Pix {
   });
 }
 
+/** So viele Bilder hat die geworfene Machete auf eine Umdrehung; sie dreht sich in der Bildebene, damit man die Klinge immer ganz sieht */
+export const FLUG_MACHETE = 12;
+export function macheteImFlug(f: number): Pix {
+  const N = 96,
+    M = N / 2;
+  const { pix, x: x0, y: y0 } = mitKorn(1, () => {
+    const b = new Bank();
+    const m = mal(mal(rot(0, -14, 0), QUER), rot(0, 0, (f / FLUG_MACHETE) * 360));
+    // (um ihre Mitte, nicht um den Griff)
+    const [x, y] = [0, 1].map((i) => -m[2][i] * (MA.LANG / 2 - 10));
+    MA.machete(b, { m, o: [x, y, 215] }, 0);
+    return b.zeichne();
+  });
+  const p = new Pix(N, N);
+  for (let y = 0; y < pix.h; y++) for (let x = 0; x < pix.w; x++) {
+    const u = x + x0 + M,
+      v = y + y0 + M;
+    if (u >= 0 && v >= 0 && u < N && v < N) p.d.set(pix.d.subarray((y * pix.w + x) * 4, (y * pix.w + x + 1) * 4), (v * N + u) * 4);
+  }
+  return p;
+}
+
 /** So viele Bilder hat das Feuer einer Rakete */
 export const FLUG_RAKETE = 3;
 const STRAHL: Col[] = ['#7a2c06', '#d0640e', '#f8a832', '#ffe28a', '#fffbe6'].map((c) => emi(c));

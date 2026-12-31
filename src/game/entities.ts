@@ -387,8 +387,10 @@ export interface Controls {
   /** Drehung in Radiant für diesen Frame */
   turn: number;
   fire: boolean;
-  /** Entladung auslösen (einmaliger Tastendruck) */
+  /** die zweite Taste: mit dem Relikt die Entladung, mit den klassischen Waffen, was die in der Hand tut (einmaliger Tastendruck) */
   alt: boolean;
+  /** ... und ob sie gerade gehalten wird */
+  halt?: boolean;
   /** Schub auslösen (einmaliger Tastendruck) */
   dash: boolean;
   /** Auto-Feuer: feuert von selbst, solange das Fadenkreuz auf einem Monster in Reichweite liegt */

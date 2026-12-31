@@ -15,7 +15,7 @@ import { stageAt, STAGES } from '../game/data/arms';
 import { KALIBER, pulver, stamm, WAFFEN, WAFFEN_IDS, type WaffenId, WAHN } from '../game/data/arsenal';
 import { LEVEL_TIME } from '../game/notes';
 import { type Arsenal, DRIN, type Hand, KOMMT, PUMPE, RASTET, SCHNAPPT } from '../game/weapons/arsenal';
-import { DISCHARGE_LEVEL } from '../game/weapons/discharge';
+import { AUSHOLEN } from '../game/weapons/wurf';
 import type { RGB } from '../gfx/renderer';
 import type { Frame } from './frame';
 import { flash, flying, grid, hang, HOT, light, lit, place, smokes, sprite } from './hand';
@@ -85,9 +85,13 @@ function strahlt({ laser }: Arsenal, h: Hand, zeit: number): string {
 /** Die Hiebe der Machete: bis dahin (s) das nächste Bild; das dritte trifft (TRIFFT in weapons/klinge.ts) */
 const HIEB = [0.035, 0.07, 0.125, 0.165] as const;
 /** `s` = Zeit seit dem Abdrücken. Nach dem ersten ist sie links unten: Kommt kein zweiter, holt er sie außerhalb des Bildes zurück */
-function schlaegt({ klinge }: Arsenal, s: number): Pose {
+function schlaegt({ klinge, wurf }: Arsenal, s: number): Pose {
   const { n, stufe } = klinge;
   const blutig = (haltung: string, dx = 0, dy = 0): Pose => ({ haltung: haltung + (stufe ? '_' + stufe : ''), dx, dy });
+  // geworfen: Er holt aus wie zum Hieb von oben, dann ist die Hand leer und unten, bis er sie fängt
+  if (wurf.phase === 'holt') return blutig(wurf.t < AUSHOLEN * 0.4 ? 'c0' : wurf.t < AUSHOLEN * 0.8 ? 'c1' : 'c2');
+  if (wurf.weg) return blutig('ruhe', 0, 260);
+  if (wurf.gefangen < 0.34) return wurf.gefangen < 0.14 ? blutig('holt', 0, 70 * (1 - weich(wurf.gefangen / 0.1))) : blutig('ruhe', 0, 14 * (1 - weich((wurf.gefangen - 0.14) / 0.2)));
   const i = HIEB.findIndex((bis) => s < bis);
   if (i >= 0) return blutig('abc'[n] + i);
   if (n === 0) return s < 0.4 ? blutig('a4', 0, 150 * weich((s - 0.18) / 0.16)) : blutig('ruhe', 0, 150 * (1 - weich((s - 0.4) / 0.22)));
@@ -225,8 +229,8 @@ function hold(f: Frame, a: Arsenal, h: Hand): void {
     y = at.y + grid(dy + s * 150 + arm * (side < 0 || both ? 130 : 14));
   const [mx, my] = z.muendung;
   const feuer = h.since < 0.07 && a.laden.t < 0 && !a.def.klinge;
-  // (zwei Läufe, zwei Feuer)
-  const muendungen = a.def.kipp ? [-LAUF_AB, LAUF_AB] : [0];
+  // (zwei Läufe, zwei Feuer – feuerte nur einer, nur seines)
+  const muendungen = a.def.kipp ? (h.lauf ? [h.lauf * LAUF_AB] : [-LAUF_AB, LAUF_AB]) : [0];
   if (feuer) muendungen.forEach((d, i) => flash(f, h.since, h.shots + i, x + d + Math.round(mx), y + Math.round(my), FEUER[a.id], pulver(a.def) ? undefined : [a.id, a.color]));
   const { bild: pic, spur } = z;
   // (unter der Klinge ihre Spur; die hat kein Blut an sich und ist darum für alle drei dieselbe)
@@ -289,7 +293,7 @@ export function drawArsenalPanel(f: Frame): void {
   const col = a.color;
   const od = g.overdrive > 0;
 
-  // ---- Rausch: So viel zählen gerade die Punkte, und so weit ist es bis zur Entladung
+  // ---- Rausch: So viel zählen gerade die Punkte
   const y = H - 12;
   const pulse = od ? 0.6 + 0.4 * Math.sin(ui.clock * 14) : 1;
   const c: RGB = [now.col[0] * pulse, now.col[1] * pulse, now.col[2] * pulse];
@@ -302,9 +306,6 @@ export function drawArsenalPanel(f: Frame): void {
   const up = g.notes.levelT > 0 ? LEVEL_TIME - g.notes.levelT : -1;
   const fades = g.fading > 0 && Math.floor(ui.clock * 10) & 1;
   hud.text('X' + g.level, x0 - 4, y - 2, 1, fades ? OFF : up >= 0 && up < 0.25 ? WHITE : now.col, 1, 0.4);
-  // (von hier an ist sie bereit)
-  const { ready } = g.discharge;
-  hud.fill(x0 + Math.round(BALKEN * STAGES.find((s) => s.level >= DISCHARGE_LEVEL)!.at) - 1, y - 3, 3, 2, ready ? WHITE : OFF, ready ? 0.6 : 0);
 
   // ---- Magazin und Vorrat: groß, was drinsteckt, daneben, was noch in den Taschen ist
   const { ammo, size, loading } = a;
@@ -344,7 +345,7 @@ export function drawArsenalPanel(f: Frame): void {
     for (let i = 0; i < zahl; i++) {
       const da = i * je < h.ammo;
       // (die eben verschossene blitzt noch auf)
-      const eben = (kipp ? !da : i * je === h.ammo) && h.since < 0.09;
+      const eben = (kipp ? !da && i < h.ammo + (h.auf ?? 2) : i * je === h.ammo) && h.since < 0.09;
       if (da || eben) hud.fill(px + i * step, py, pw, ph - 1, eben ? WHITE : col, eben ? 0.9 : 0.15);
       else hud.fill(px + i * step, py + ph - 2, pw, 1, OFF);
       const fuss = ph > 8 ? 3 : 1;
@@ -366,18 +367,33 @@ export function drawArsenalPanel(f: Frame): void {
     if (zeigt && !(a.next ? stamm(a.next) === stamm(a.id) : a.blieb)) gy = liste(f, a, x1, gy - 5);
     else gx = tasten(f, a, x1, gy);
   }
-  // Entladung: Ihr Zeichen leuchtet daneben, sobald sie bereit ist (mit Touch-Steuerung leuchtet stattdessen deren Knopf)
-  if (ready && !ui.touch && !zeigt) {
-    const throb = 0.85 + 0.15 * Math.sin(ui.clock * 9);
-    hud.sprite2d('waveicon', gx - 17, gy - 3, 1, [(now.col[0] * 0.7 + 0.3) * throb, (now.col[1] * 0.7 + 0.3) * throb, (now.col[2] * 0.7 + 0.3) * throb], 0.6);
-  }
-  const ty = zeigt ? gy : a.besitz.size > 1 || ready ? gy - 12 : py - 11;
+  if (!ui.touch && !zeigt) zweitens(f, a, gx - 5, gy);
+  const ty = zeigt ? gy : a.besitz.size > 1 ? gy - 12 : py - 11;
 
   // ---- was zu tun ist
   const say = (s: string, tint: RGB, glow = 0.3): void => hud.text(s, x1, ty, 1, tint, 1, glow);
   if (a.got.t < 1.2 && a.got.cal && a.got.n > 0) say('+' + a.got.n + ' ' + KALIBER[a.got.cal].name, KALIBER[a.got.cal].col, 0.6);
   else if (low && a.canLoad && !ui.touch && !kipp) say(ui.pad ? 'X: LADEN' : 'R: LADEN', blink ? col : LAV, 0.2);
-  calls(f, ready, now.col, od);
+  calls(f, a);
+}
+
+/** Links neben dem Gürtel eine Maus mit ihrer rechten Taste, wenn die Waffe in der Hand mit ihr etwas tut: Sie leuchtet, solange es gerade ginge, und
+ * blitzt auf, wenn es geschieht. Beim Granatwerfer steht daneben, wie viele Granaten draußen sind (mit Touch-Steuerung leuchtet stattdessen der Knopf) */
+function zweitens({ r, ui }: Frame, a: Arsenal, x: number, y: number): void {
+  if (!a.zweit) return;
+  const { hud } = r;
+  const an = a.zweitBereit,
+    eben = a.zweitSeit < 0.12;
+  const c = a.color;
+  const n = a.zweit.art === 'zuendet' ? a.granaten.list.length : 0;
+  if (n) {
+    x -= hud.textWidth('' + n);
+    hud.text('' + n, x, y, 1, WHITE, 0, 0.3);
+    x -= 3;
+  }
+  const name = ui.pad ? 'k_LT' : 'k_maus_r';
+  const q = hud.rects[name];
+  hud.sprite2d(name, x - q.w, y - 1, 1, eben ? WHITE : an ? [0.35 + 0.65 * c[0], 0.35 + 0.65 * c[1], 0.35 + 0.65 * c[2]] : [0.4, 0.38, 0.5], eben ? 0.9 : an ? 0.4 : 0);
 }
 
 /** Munition, als einzelne Patrone, die Spitze links: vorn, was herausfliegt, dann Hülse und Rand */
@@ -510,15 +526,15 @@ function tasten({ r }: Frame, a: Arsenal, x1: number, y: number): number {
 }
 
 /** Am Fadenkreuz: die Tasten, solange man sie noch nicht kennt */
-function calls({ g, r, ui, cx, H }: Frame, ready: boolean, col: RGB, od: boolean): void {
+function calls({ g, r, ui, cx, H }: Frame, a: Arsenal): void {
   const { hud } = r;
   const { cry } = g.notes;
   if (cry.t < cry.time) return;
   if (g.dash.tipT > 0 && g.dash.count === 0) {
     if (Math.floor(ui.clock * 5) & 1) hud.text(ui.touch ? 'KNOPF RECHTS UNTEN: SCHUB!' : ui.pad ? 'A: SCHUB!' : 'SHIFT: SCHUB!', cx, H / 2 + 24, 1, CYAN, 0.5, 0.8);
-  } else if (g.discharge.tipT > 0 && ready && Math.floor(ui.clock * 3) % 3 !== 0) {
-    hud.text(ui.touch ? 'KNOPF RECHTS: ENTLADUNG' : ui.pad ? 'B: ENTLADUNG' : 'RECHTSKLICK: ENTLADUNG', cx, H / 2 + 24, 1, od ? YELLOW : col, 0.5, 0.6);
   }
+  // (über dem Fadenkreuz: Darunter läge er halb hinter der Waffe)
+  else if (a.tipT > 0 && a.zweit) hud.text((ui.touch ? 'KNOPF RECHTS ' : ui.pad ? 'LT ' : 'RECHTSKLICK ') + a.zweit.sagt, cx, H / 2 - 34, 1, a.color, 0.5, 0.5 * Math.min(1, a.tipT * 2));
 }
 
 const spot = { x: 0, y: 0 };

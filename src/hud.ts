@@ -449,7 +449,7 @@ function drawDead(r: Renderer, g: Game, ui: Ui): void {
     keyLine(r, rausch, cx, (cy += 10), ASH, BONE);
     const more: [string, string, RGB][] = [
       g.rules.arsenal ? ['SCHÜSSE', '' + g.rules.arsenal.log.shots, BONE] : ['KERNE', '' + g.corePicks, BONE],
-      ['ENTLADUNGEN', '' + g.discharge.count, BONE],
+      g.rules.arsenal ? ['ZWEITSCHÜSSE', '' + g.rules.arsenal.log.zweit, BONE] : ['ENTLADUNGEN', '' + g.discharge.count, BONE],
     ];
     if (g.lord.kills > 0) more.push(['FÜRSTEN', '' + g.lord.kills, CURSE]);
     keyLine(r, more, cx, (cy += 10), ASH, BONE);

@@ -8,7 +8,7 @@
 // Es gibt zwei: Die Splittergranate zerspringt, die Gravitationsgranate reißt einen Riss in den Raum (riss.ts).
 //
 // Von außen: das Arsenal feuert sie ab (fire) und rückt sie weiter (update), Rules ruft lights und draw; steckAn ruft, wer in ihrer Nähe etwas
-// sprengt, zieh der Riss.
+// sprengt, zieh der Riss, zuendeAlle die zweite Taste.
 import { FLUG_GRANATE, granateImFlug } from '../../art/waffen/arsenal/fund';
 import { clamp } from '../../core/util';
 import type { LightSet, Renderer, RGB } from '../../gfx/renderer';
@@ -33,6 +33,9 @@ const WAND = 0.5,
 const SCHARF = 0.35,
   LIEGT = 25,
   MOST = 6;
+/** Der Fernzünder: So viel (s) liegt zwischen zweien, und so lange warten Splittergranaten auf einen Riss, der mit ihnen aufgeht */
+const REIHUM = 0.045,
+  WARTET = 0.6;
 /** So hoch über ihr darf er noch sein: Was darüber wegfliegt, stört sie nicht */
 const HOCH = 0.9;
 
@@ -120,6 +123,16 @@ export class Granaten {
       const d = Math.hypot(m.x - x, m.z - z);
       if (!m.aus && m.zuend < 0 && d < R && this.g.arena.los(x, z, m.x, m.z, this.g.arena.shot)) m.zuend = 0.06 + d * 0.05;
     }
+  }
+
+  /** Der Fernzünder: Alles, was draußen ist, geht hoch, das Nächste zuerst. Reißt dabei auch ein Riss auf, warten die Splittergranaten, bis er sie zu sich
+   * gezogen hat. Liefert, wie viele es sind */
+  zuendeAlle(): number {
+    const { g } = this;
+    const alle = this.list.filter((m) => !m.aus && m.zuend < 0).sort((p, q) => Math.hypot(p.x - g.x, p.z - g.z) - Math.hypot(q.x - g.x, q.z - g.z));
+    const riss = alle.some((m) => m.sorte === 'riss');
+    alle.forEach((m, i) => (m.zuend = i * REIHUM + (riss && m.sorte !== 'riss' ? WARTET : 0)));
+    return alle.length;
   }
 
   /** Einmal je Bild */

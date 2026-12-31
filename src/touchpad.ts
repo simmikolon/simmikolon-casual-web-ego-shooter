@@ -20,7 +20,8 @@ export interface PadState {
   /** ... und mit Doppelschub: so viele Ladungen sind da, von so vielen */
   dashN: number;
   dashMax: number;
-  /** Entladung bereit */
+  /** Die zweite Taste: So heißt, was sie gerade tut ('' = nichts, dann fehlt der Knopf), und ob sie es könnte */
+  altName: string;
   altReady: boolean;
   /** Er trägt die klassischen Waffen: Dann gibt es Knöpfe zum Laden und Wechseln */
   arsenal: boolean;
@@ -185,6 +186,9 @@ export class TouchLayer {
     this.cross.style.transform = `translateX(${cx}px)`;
 
     this.alt.classList.toggle('ready', s.altReady);
+    this.alt.style.display = s.altName ? '' : 'none';
+    const says = this.alt.querySelector('.lbl')!;
+    if (s.altName && says.textContent !== s.altName) says.textContent = s.altName;
     this.dash.classList.toggle('ready', s.dashReady);
     for (const b of [this.laden, this.waffe]) b.style.display = s.arsenal ? '' : 'none';
     this.laden.classList.toggle('dim', !s.canLoad);
@@ -229,9 +233,13 @@ export class TouchLayer {
         e.stopPropagation();
         b.classList.add('down');
         if (what) this.input.press(what);
+        if (what === 'alt') this.input.altHeld = true;
         else toggleFullscreen({ turn: true });
       };
-      const up = (): void => b.classList.remove('down');
+      const up = (): void => {
+        b.classList.remove('down');
+        if (what === 'alt') this.input.altHeld = false;
+      };
       b.addEventListener('touchstart', down, { passive: false });
       b.addEventListener('touchend', up);
       b.addEventListener('touchcancel', up);
@@ -245,7 +253,7 @@ export class TouchLayer {
     const right = 'calc(14px + env(safe-area-inset-right))';
     this.alt = btn('big alt play', ICON.alt, 'ENTLADUNG', 'alt', { right, top: 'calc(min(43%, 76.5% - 135px) - 35px)', color: 'rgb(255, 170, 190)' });
     this.dash = btn('big dash play', '<div class="ring"></div>' + ICON.dash, 'SCHUB', 'dash', { right, top: 'calc(min(71%, 76.5% - 49px) - 35px)', color: 'rgb(190, 250, 255)' });
-    // (nur mit den klassischen Waffen: links neben der Entladung)
+    // (nur mit den klassischen Waffen: links neben der zweiten Taste)
     const beside = 'calc(100px + env(safe-area-inset-right))';
     this.waffe = btn('mid play', ICON.waffe, 'WAFFE', 'waffe', { right: beside, top: 'calc(min(43%, 76.5% - 135px) - 25px)' });
     this.laden = btn('mid play', ICON.laden, 'LADEN', 'laden', { right: beside, top: 'calc(min(43%, 76.5% - 135px) - 97px)' });

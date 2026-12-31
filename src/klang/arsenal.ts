@@ -477,6 +477,31 @@ export function schnitt({ t, out, tone, burst }: Kit, schwer: boolean, tot: bool
   if (tot) burst('bandpass', 560 * p, 1.6, t + 0.09, 0.2, 0.26, out, 210);
 }
 
+/** Geworfen dreht sie sich durch die Luft, `vol` = so nah: ein Schwirren je halbe Umdrehung */
+export function wirbelt({ t, burst, out }: Kit, vol: number): void {
+  const p = 1 + (Math.random() - 0.5) * 0.12;
+  burst('bandpass', 760 * p, 1.6, t, 0.05, 0.6 * vol, out, 1900 * p);
+  burst('bandpass', 1900 * p, 1.8, t + 0.045, 0.06, 0.4 * vol, out, 620 * p);
+}
+/** ... und reißt sich los */
+export function loest({ t, out, tone, burst }: Kit, vol: number): void {
+  burst('bandpass', 1500, 2.2, t, 0.07, 0.8 * vol, out, 420);
+  tone('triangle', 1250, 1720, t, 0.14, 0.13 * vol, out, 0.02);
+}
+/** Er fängt sie: der Griff klatscht in die Hand, die Klinge schwingt nach */
+export function faengt({ t, out, tone, burst }: Kit): void {
+  burst('lowpass', 1500, 0.9, t, 0.05, 0.6, out, 380);
+  tone('sine', 190, 92, t, 0.07, 0.36, out);
+  for (const [f, v] of [[1980, 0.05], [3120, 0.035]]) tone('triangle', f, f * 0.992, t + 0.012, 0.24, v, out);
+}
+
+/** Der Fernzünder: Er drückt, und draußen springt es an */
+export function gezuendet({ t, out, tone, burst }: Kit): void {
+  burst('bandpass', 2500, 5, t, 0.014, 0.7, out);
+  tone('square', 1180, 1180, t + 0.012, 0.03, 0.1, out);
+  tone('square', 1770, 1770, t + 0.05, 0.05, 0.1, out);
+}
+
 /** Sie trifft nur Stein */
 export function stein({ t, out, tone, burst }: Kit): void {
   const p = 1 + (Math.random() - 0.5) * 0.1;

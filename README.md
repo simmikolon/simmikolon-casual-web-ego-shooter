@@ -34,7 +34,7 @@ Namen, seinen Werten und einem Rat (mehr unter [Der Raum der Brut](#der-raum-der
 | `W` `A` `S` `D` | laufen |
 | Maus | zielen (nur links/rechts, wie bei Doom) |
 | Linksklick halten (oder `J`) | feuern |
-| Rechtsklick (oder Leertaste) | Entladung – ab Stufe III des Relikts |
+| Rechtsklick (oder Leertaste) | Entladung – ab Stufe III des Relikts; mit den [klassischen Waffen](#die-klassischen-waffen) der Zweitschuss der Waffe in der Hand |
 | `Shift` (oder mittlere Maustaste, `L`) | Schub: ein Satz in Laufrichtung, der rammt, was im Weg steht |
 | `R` | nachladen |
 | `0` bis `9` / Mausrad | Waffe wechseln, wenn man mit den [klassischen Waffen](#die-klassischen-waffen) spielt |
@@ -49,7 +49,7 @@ Namen, seinen Werten und einem Rat (mehr unter [Der Raum der Brut](#der-raum-der
 
 **Gamepad** (Standardbelegung, wird erkannt, sobald man einen Knopf drückt):
 linker Stick läuft, rechter Stick zielt, `RT` (oder `X`) feuert, `A` (oder
-`LB`) gibt Schub, `B` (oder `RB`, `LT`) zündet die Entladung, `Start` pausiert.
+`LB`) gibt Schub, `B` (oder `RB`, `LT`) zündet die Entladung oder den Zweitschuss, `Start` pausiert.
 In den Menüs wählen Steuerkreuz oder Stick, `A` bestätigt, `B` führt zurück. Treffer,
 Rammstöße und Entladungen rumpeln im Pad, wenn Browser und Pad das können. Unter den Menüs steht nirgends, welche Taste
 was tut; solange man ein Gamepad benutzt, tragen die Schaltflächen aber dessen Knöpfe. Die Seite `CONTROLLER` der
@@ -83,7 +83,7 @@ auf dem Desktop bleibt sie unsichtbar:
 | --- | --- |
 | links: Stick | laufen – der Stick springt dorthin, wo der Daumen in der linken Hälfte aufsetzt |
 | rechts: Zielfläche | waagerecht wischen zielt, solange der Finger liegt, wird gefeuert – auch sie springt unter den Finger |
-| rechter Rand, oben | Entladung (leuchtet ab Stufe III) |
+| rechter Rand, oben | Entladung (leuchtet ab Stufe III); mit den klassischen Waffen der Zweitschuss, auf dem Knopf steht, was er tut (hat die Waffe keinen, fehlt er) |
 | rechter Rand, unten | Schub (ein Ring zeigt, wie weit er wieder bereit ist; mit Doppelschub steht dabei, wie viele geladen sind) |
 | oben rechts | Pause und Vollbild (Vollbild hält das Bild, wo der Browser es kann, quer fest) |
 
@@ -456,13 +456,19 @@ stecken, werfen den Getroffenen zu den anderen und gehen dann hoch, auf jede Ent
 zwei Schritt weit alles ab, dreimal so breit gestreut wie sonst, und dahinter kommt fast nichts mehr an. Welche Munition in der Waffe steckt und wie viel von den
 anderen noch da ist, steht über dem Magazin.
 
+Fünf Waffen können mit der zweiten Taste noch etwas anderes. Die **Machete** wirft man, und sie kommt zurück. Die **Plasmakanone** lässt ihre fliegende
+Kugel mitten in der Gruppe platzen. Die **Chaingun** dreht ihre Läufe schon an, solange man hält. Die **Doppelflinte** feuert nur einen Lauf. Der
+**Granatwerfer** zündet alle Granaten, die draußen liegen. Die Entladung des Relikts gibt es hier nicht,
+dafür bleibt man nach dem Schub noch eine halbe Sekunde unverwundbar.
+
 | Eingabe | Aktion |
 | --- | --- |
 | `0` bis `9`, Mausrad / Gamepad: `Y`, Steuerkreuz links, rechts / Touch: `WAFFE` | Waffe wechseln (`7` noch einmal: Raketenwerfer, Granatwerfer, Gravitationsgranaten) |
 | `T`, die Ziffer der Waffe noch einmal / Gamepad: Steuerkreuz hoch, runter / Touch: `MUNITION` | Munition wechseln |
+| Rechtsklick, Leertaste / Gamepad: `LT`, `RB`, `B` / Touch: der rosa Knopf | Zweitschuss: werfen, platzen lassen, andrehen (halten), ein Lauf, zünden |
 | `R` / Gamepad: `X` / Touch: `LADEN` | nachladen (leer lädt sie von selbst); die Flinte Patrone für Patrone, die beiden Werfer Schuss für Schuss: Wer abdrückt, hört auf |
 
-Der Rausch macht dabei nicht stärker, er gibt Punkte und lädt die Entladung. Bestwerte stehen auf einer eigenen Tafel. Alles Weitere, auch wie eine neue
+Der Rausch macht dabei nicht stärker, er gibt Punkte und treibt die Musik an. Bestwerte stehen auf einer eigenen Tafel. Alles Weitere, auch wie eine neue
 Waffe hineinkommt, steht in `docs/arsenal.md`.
 
 ### Wellen, Druck und Fährte
@@ -1798,7 +1804,7 @@ src/
                    serpents.ts (Schlangen), pyres.ts (Feuer am Boden); casings.ts (leere Hülsen, in der Luft und am Boden),
                    flare.ts (das Mündungslicht); arsenal.ts (die klassischen Waffen), plasma.ts (die Kugeln ihrer Plasmakanone),
                    laeufe.ts (die drehenden Läufe ihrer Chaingun), raketen.ts (ihre Raketen), granaten.ts (ihre Granaten und
-                   Minen), riss.ts (der Riss der Gravitationsgranate), bolzen.ts (die Bolzen des Plasmagewehrs), laser.ts (der Strahl), klinge.ts (die Hiebe der Machete)
+                   Minen), riss.ts (der Riss der Gravitationsgranate), bolzen.ts (die Bolzen des Plasmagewehrs), laser.ts (der Strahl), klinge.ts (die Hiebe der Machete), wurf.ts (die geworfene Machete)
     mechanics/     die Arena-Mechaniken, je eine Klasse mit Zustand, Konstanten, Update,
                    Lichtern und Zeichnen (Game hält sie als game.hell, game.mist …):
                    gates.ts (Fallgitter), hell.ts (Funkenflug und Funkensturm,
@@ -2240,7 +2246,7 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
 - `&visier` – schaltet für diesen Besuch das Helm-Visier ein (`&visier=0`:
   aus), gleich was eingestellt ist
 - `?sim=5` – spielt 5 Partien im Zeitraffer, Ergebnis in der Konsole
-  (`&cores=0` / `&alt=0` / `&dash=0`: der Bot ignoriert Kerne, die Entladung
+  (`&cores=0` / `&alt=0` / `&dash=0`: der Bot ignoriert Kerne, die Entladung (oder den Zweitschuss)
   bzw. den Schub; `&rammen=0`: er benutzt ihn nur zum Ausweichen; `&arena=2` für die Glutkrypta, `&arena=3` fürs Beinhaus,
   `&arena=4` für die Hölle, `&arena=5` für die Nebelklamm; `&stufe=...` und `&perk=...` wie oben;
   `&simmax=1800` lässt eine Partie höchstens so viele Sekunden dauern, sonst

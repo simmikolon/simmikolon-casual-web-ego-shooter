@@ -367,6 +367,7 @@ export class Rules {
     this.arsenal?.sprengsaetze.lights(L);
     this.arsenal?.bolzen.lights(L);
     this.arsenal?.laser.lights(L);
+    this.arsenal?.wurf.lights(L);
     this.portal.lights(L, time);
   }
 
@@ -381,6 +382,7 @@ export class Rules {
     this.arsenal?.sprengsaetze.draw(r, rx, rz);
     this.arsenal?.bolzen.draw(r, rx, rz, cam);
     this.arsenal?.laser.draw(r, rx, rz, cam);
+    this.arsenal?.wurf.draw(r, rx, rz);
     relic.orbs.draw(r, cam, rx, rz);
     relic.bonds.draw(r, cam, rx, rz, time, CORES.arc.col);
     relic.rams.draw(r, rx, rz, cam);
@@ -391,12 +393,16 @@ export class Rules {
 
   // ---------------------------------------------------------------- Waffen
 
-  /** Jedes Bild: was der Spieler in der Hand hat. Die zweite Taste zündet die Entladung, `load` lädt nach; `slot` und `step` wechseln die Waffe, `sorte` ihre Munition (nur im Arsenal). */
-  wield(dt: number, fire: boolean, alt: boolean, load = false, slot = -1, step = 0, sorte = false): void {
+  /** Jedes Bild: was der Spieler in der Hand hat. Mit dem Relikt zündet die zweite Taste die Entladung, im Arsenal tut sie, was die Waffe in der Hand
+   * hergibt (`halt`: Er hält sie). `load` lädt nach; `slot` und `step` wechseln die Waffe, `sorte` ihre Munition (nur im Arsenal). */
+  wield(dt: number, fire: boolean, alt: boolean, load = false, slot = -1, step = 0, sorte = false, halt = false): void {
     this.g.simmer(dt);
+    if (this.arsenal) {
+      this.arsenal.update(dt, fire, load, slot, step, sorte, alt, halt);
+      return;
+    }
     if (alt) this.g.discharge.fire();
-    if (this.arsenal) this.arsenal.update(dt, fire, load, slot, step, sorte);
-    else this.relic.update(dt, fire, load);
+    this.relic.update(dt, fire, load);
   }
 
   /** Unter diesen Wert kühlt es nicht ab: Es wird ganz kalt – nur vor einem Fürsten nicht. Wer da ausweichen muss, fiele sonst immer weiter zurück */
@@ -414,8 +420,8 @@ export class Rules {
 
   /** Welche Segen es zu wählen gibt */
   get perks(): readonly PerkId[] {
-    // (zwei Waffen findet man im Arsenal am Altar, dafür braucht es keinen Segen)
-    if (this.arsenal) return PERK_IDS.filter((id) => id !== 'twin');
+    // (zwei Waffen findet man im Arsenal am Altar, dafür braucht es keinen Segen; und was die Entladung verändert, hilft dort nichts)
+    if (this.arsenal) return PERK_IDS.filter((id) => id !== 'twin' && id !== 'echo' && id !== 'chill');
     return PERK_IDS.filter((id) => this.relic.useful(id));
   }
 

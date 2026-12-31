@@ -62,6 +62,7 @@ export function humanControls(app: App, dt: number): Controls {
     fire: input.mouseFire || input.touchFire || input.padFire || input.down('KeyJ', 'Enter'),
     auto: settings.autoFire,
     alt: input.altPressed || input.pressed.has('Space') || input.pressed.has('KeyK'),
+    halt: input.altHeld || input.padAlt || input.down('Space', 'KeyK'),
     dash: input.dashPressed || input.pressed.has('ShiftLeft') || input.pressed.has('ShiftRight') || input.pressed.has('KeyL'),
     load: input.pressed.has('KeyR'),
     slot: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].findIndex((n) => input.pressed.has('Digit' + n) || input.pressed.has('Numpad' + n)),

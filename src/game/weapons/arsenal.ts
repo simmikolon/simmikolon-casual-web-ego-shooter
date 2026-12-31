@@ -7,7 +7,8 @@
 // lassen.
 //
 //   Laden      ein Magazin auf einmal – beim Paar beide zugleich –, Schrotflinte, Raketen- und Granatwerfer Schuss für Schuss; wer dabei abdrückt, hört auf und schießt
-//   Rausch     macht hier nicht stärker: Er gibt Punkte, treibt die Musik und füllt die Entladung
+//   Rausch     macht hier nicht stärker: Er gibt Punkte und treibt die Musik. Eine Entladung gibt es nicht, die gehört dem Relikt
+//   Zweitens   die zweite Taste tut, was in WAFFEN unter `zweit` steht: Sie kostet nichts als Munition oder Zeit
 //   Overdrive  acht Sekunden lang kostet kein Schuss etwas, und alles geht schneller
 //
 // Von außen: Rules ruft update (jedes Bild, in dem man handeln kann), settle (immer), falls, trove, supply und gift; Game ruft take, wenn etwas
@@ -15,7 +16,7 @@
 import { clamp, rand } from '../../core/util';
 import { EYE, PLAYER_R } from '../common';
 import * as klang from '../../klang/arsenal';
-import { BOX_HP, GABEN, GREIFT_ZU, JEDE, KALIBER, type Kaliber, pulver, SCHWER, stamm, WAFFEN, WAFFEN_IDS, type WaffenDef, type WaffenId, WAHN, type Werte } from '../data/arsenal';
+import { BOX_HP, GABEN, GREIFT_ZU, JEDE, KALIBER, type Kaliber, pulver, SCHWER, stamm, WAFFEN, WAFFEN_IDS, type WaffenDef, type WaffenId, WAHN, type Werte, type Zweit } from '../data/arsenal';
 import type { Enemy, Pickup, V3 } from '../entities';
 import type { Game } from '../game';
 import type { RGB } from '../../gfx/renderer';
@@ -31,6 +32,7 @@ import { Raketen } from './raketen';
 import { Risse } from './riss';
 import { Sprengsaetze } from './sprengsatz';
 import { Wunden } from './wunden';
+import { Wurf } from './wurf';
 
 /** Wechseln: So lange (s) sinkt die alte, so lange kommt die neue hoch; schießen kann man kurz davor */
 const SENKEN = 0.13,
@@ -40,6 +42,14 @@ const SENKEN = 0.13,
 const MERKT = 0.18;
 /** ... und wer nachladen will, solange sie noch durchlädt oder erst hochkommt, dessen Wunsch so lange */
 const MERKT_LADEN = 0.7;
+/** ... und die zweite Taste: So lange dauert es, bis er nach einem Hieb werfen kann */
+const MERKT_ZWEIT = 0.4;
+/** Nur ein Lauf: so kurz (s) ist die Pause danach, und so viel vom Rückstoß bleibt */
+const EIN_LAUF = { pace: 0.24, kick: 0.6 };
+/** Die Chaingun: Tippt er die zweite Taste nur an, drehen sich die Läufe trotzdem so lange (s) */
+const VORLAUF = 1.2;
+/** Der Hinweis, was die zweite Taste tut: So lange (s) steht er da, sobald die Waffe oben ist */
+const HINWEIS = 4.5;
 /** Augenblicke im Laden eines Magazins (0..1): das alte fällt, das neue ist da, es rastet ein, der Schlitten schnappt vor */
 export const FAELLT = 0.2,
   KOMMT = 0.38,
@@ -61,6 +71,9 @@ export interface Hand {
   since: number;
   shots: number;
   kick: number;
+  /** Doppelflinte: so viele Läufe feuerte sie zuletzt, und war es nur einer, welcher (1 = rechts, −1 = links; 0 = beide) */
+  auf?: number;
+  lauf?: -1 | 0 | 1;
 }
 /** Was er von einer Waffe hat */
 export interface Besitz {
@@ -98,6 +111,8 @@ export class Arsenal {
   readonly laser: Laser;
   /** Die Klinge der Machete */
   readonly klinge: Klinge;
+  /** ... und wo sie ist, wenn er sie geworfen hat */
+  readonly wurf: Wurf;
   /** Die drehenden Läufe der Chaingun */
   readonly laeufe: Laeufe;
   /** Was er trägt */
@@ -119,7 +134,15 @@ export class Arsenal {
   /** Zeit, seit die Waffe in der Hand ist (s) */
   held = 0;
   /** für die Auswertung */
-  readonly log = { shots: 0, found: 0, dry: 0, per: Object.fromEntries(WAFFEN_IDS.map((id) => [id, 0])) as Record<WaffenId, number> };
+  readonly log = { shots: 0, zweit: 0, found: 0, dry: 0, per: Object.fromEntries(WAFFEN_IDS.map((id) => [id, 0])) as Record<WaffenId, number> };
+  /** Zeit, seit die zweite Taste zuletzt etwas tat (s) */
+  zweitSeit = 9;
+  /** So lange (s) steht noch da, was sie mit dieser Waffe tut */
+  tipT = 0;
+  /** ... und bei welchen er es schon weiß */
+  private readonly kennt = new Set<WaffenId>();
+  private zweitT = 0;
+  private vorlauf = 0;
   private cool = 0;
   private want = 0;
   private wantLoad = 0;
@@ -153,6 +176,7 @@ export class Arsenal {
     this.bolzen = new BolzenFlug(g);
     this.laser = new Laser(g);
     this.klinge = new Klinge(g);
+    this.wurf = new Wurf(g);
     this.laeufe = new Laeufe(g);
     this.nimm('pistole');
     this.nimm('machete');
@@ -208,6 +232,22 @@ export class Arsenal {
   get kaliber(): Kaliber[] {
     return [...new Set(WAFFEN_IDS.flatMap((id) => (this.besitz.has(id) && WAFFEN[id].kaliber ? [WAFFEN[id].kaliber!] : [])))];
   }
+  /** Was die zweite Taste mit der in der Hand tut (null: nichts) */
+  get zweit(): WaffenDef['zweit'] | null {
+    return WAFFEN[stamm(this.id)].zweit ?? null;
+  }
+  /** ... und ob sie es gerade könnte */
+  get zweitBereit(): boolean {
+    if (this.next !== null) return false;
+    switch (this.zweit?.art) {
+      case 'zuendet': return this.granaten.list.length > 0;
+      case 'platzt': return this.plasma.list.length > 0;
+      case 'einlauf':
+      case 'dreht': return !this.loading && this.ammo > 0;
+      case 'wirft': return this.wurf.bereit;
+      default: return false;
+    }
+  }
   /** So schnell kommt er mit ihr voran (1 = wie sonst) */
   get tempo(): number {
     // (die Machete ist leicht: Mit ihr läuft er schneller, sobald er sie oben hat)
@@ -221,8 +261,9 @@ export class Arsenal {
 
   // ---------------------------------------------------------------- Ein Bild lang
 
-  /** `slot`: Taste 0, 1, 2, 3 … (−1 = keine); `step`: eine weiter (1) oder zurück (−1); `sorte`: dieselbe, aber mit anderer Munition */
-  update(dt: number, fire: boolean, load: boolean, slot = -1, step = 0, sorte = false): void {
+  /** `slot`: Taste 0, 1, 2, 3 … (−1 = keine); `step`: eine weiter (1) oder zurück (−1); `sorte`: dieselbe, aber mit anderer Munition; `alt`: die zweite Taste, eben
+   * gedrückt, `halt`: ... und gehalten */
+  update(dt: number, fire: boolean, load: boolean, slot = -1, step = 0, sorte = false, alt = false, halt = false): void {
     this.got.t += dt;
     this.held += dt;
     this.waehle(slot, step, sorte);
@@ -237,16 +278,25 @@ export class Arsenal {
     this.wantLoad = load ? MERKT_LADEN : Math.max(0, this.wantLoad - dt);
     if (this.loading) this.lade(dt, will);
     else if (this.wantLoad > 0) this.beginne();
-    const ready = this.next === null && this.sunk < BEREIT / HEBEN && !this.loading;
+    const oben = this.next === null && this.sunk < BEREIT / HEBEN;
+    const ready = oben && !this.loading && !(this.def.klinge && this.wurf.weg);
+    const zweit = this.zweit?.art;
+    this.zweitT = alt ? MERKT_ZWEIT : Math.max(0, this.zweitT - dt);
+    this.vorlauf = alt ? VORLAUF : Math.max(0, this.vorlauf - dt);
+    if (alt && oben) this.zweitens(zweit);
+    this.erklaert(dt, oben);
     const { dreht } = this.def;
     const an = ready && will && this.ammo > 0;
     // (drehende Läufe müssen erst in Fahrt kommen)
     const laeuft = !dreht || this.laeufe.fahrt >= dreht.ab;
-    this.laeufe.update(dt, dreht, an, an && laeuft);
+    // (die zweite Taste dreht sie schon an, ohne zu schießen)
+    const vor = ready && zweit === 'dreht' && this.ammo > 0 && (halt || this.vorlauf > 0);
+    if (vor && !an) this.zweitSeit = 0;
+    this.laeufe.update(dt, dreht, an || vor, an && laeuft);
     const hagelt = ready && fire && this.ammo > 0 && !!this.def.hagel && laeuft;
     this.lead.update(dt, hagelt, 1);
     this.laser.update(dt, this.def.strahl, an);
-    this.klinge.update(dt, !!this.def.klinge && this.next === null);
+    this.klinge.update(dt, !!this.def.klinge && this.next === null && !this.wurf.weg);
     if (!ready) {
       this.cool = Math.max(this.cool, 0);
       return;
@@ -263,7 +313,9 @@ export class Arsenal {
       }
       return;
     }
-    if (!will) {
+    const solo = this.zweitT > 0 && zweit === 'einlauf',
+      wirft = this.zweitT > 0 && zweit === 'wirft' && this.wurf.bereit;
+    if (!will && !solo && !wirft) {
       this.cool = Math.max(this.cool, 0);
       return;
     }
@@ -272,17 +324,64 @@ export class Arsenal {
       this.cool = 0;
       return;
     }
+    if (wirft) {
+      this.tat();
+      this.log.per[this.id]++;
+      this.wurf.wirf();
+      return;
+    }
     const { perks, overdrive } = this.g;
     const { klinge } = this.def;
     // (schwere Munition macht eine Klinge nicht schwerer)
-    const pace = (this.werte().pace / (dreht ? this.laeufe.fahrt : 1)) * (perks.heavy && !klinge ? SCHWER.pace : 1) * (overdrive > 0 ? WAHN : 1);
-    this.want = 0;
+    const pace = ((solo ? EIN_LAUF.pace : this.werte().pace) / (dreht ? this.laeufe.fahrt : 1)) * (perks.heavy && !klinge ? SCHWER.pace : 1) * (overdrive > 0 ? WAHN : 1);
+    if (solo) this.tat();
+    else this.want = 0;
     if (klinge) {
       this.cool = pace * this.schlage(klinge, pace);
       return;
     }
     this.cool = Math.max(this.cool, -pace / 2) + pace;
-    this.schiesse();
+    this.schiesse(solo);
+  }
+
+  // ---------------------------------------------------------------- Die zweite Taste
+
+  /** Eben gedrückt. Zünden geht immer, auch mitten im Laden; was ein Schuss ist oder ein Wurf, kommt, sobald sie so weit ist (update) */
+  private zweitens(art: Zweit | undefined): void {
+    const { sfx } = this.g;
+    if (art === 'zuendet' || art === 'platzt') {
+      const n = art === 'zuendet' ? this.granaten.zuendeAlle() : this.plasma.sprenge();
+      if (n) {
+        this.tat();
+        sfx.play(klang.gezuendet);
+        this.haende[0].kick = Math.max(this.haende[0].kick, 0.5);
+      } else sfx.play(klang.klick);
+    } else if (!art) sfx.play(klang.klick);
+    else if (art === 'dreht') this.kann();
+  }
+
+  /** Sie hat etwas getan */
+  private tat(): void {
+    this.zweitT = 0;
+    this.zweitSeit = 0;
+    this.log.zweit++;
+    this.kann();
+  }
+
+  /** Jetzt weiß er, was sie tut */
+  private kann(): void {
+    this.kennt.add(stamm(this.id));
+    this.tipT = 0;
+  }
+
+  /** Hat er eine Waffe zum ersten Mal oben, steht einen Augenblick lang am Fadenkreuz, was die zweite Taste mit ihr tut */
+  private erklaert(dt: number, oben: boolean): void {
+    this.tipT = Math.max(0, this.tipT - dt);
+    if (this.next !== null) this.tipT = 0;
+    const id = stamm(this.id);
+    if (!oben || this.held < 0.5 || !this.zweit || this.kennt.has(id)) return;
+    this.kennt.add(id);
+    this.tipT = HINWEIS;
   }
 
   /** Jedes Bild, auch wenn der Spieler fällt */
@@ -298,6 +397,8 @@ export class Arsenal {
     this.risse.update(dt);
     this.sprengsaetze.update(dt);
     this.wunden.update(dt);
+    this.wurf.update(dt);
+    this.zweitSeit += dt;
     this.bolzen.update(dt);
     this.weicht(dt);
   }
@@ -502,7 +603,8 @@ export class Arsenal {
 
   // ---------------------------------------------------------------- Der Schuss
 
-  private schiesse(): void {
+  /** `solo`: nur aus einem Lauf */
+  private schiesse(solo = false): void {
     const { g, haende, def } = this;
     let h = haende[this.turnOf % haende.length];
     if (h.ammo <= 0) h = haende.find((h) => h.ammo > 0)!;
@@ -510,13 +612,16 @@ export class Arsenal {
     const w = this.werte();
     h.since = 0;
     h.shots++;
-    h.kick = w.kick;
+    const wucht = solo ? EIN_LAUF.kick : 1;
+    h.kick = w.kick * wucht;
     this.log.shots++;
     this.log.per[this.id]++;
     // (aus allen Läufen auf einmal – kostet es gerade nichts, steckt er dafür zwei neue ein)
-    const auf = def.kipp ? h.ammo : 1;
+    const auf = def.kipp && !solo ? h.ammo : 1;
     if (def.kipp) {
-      h.ammo = 0;
+      h.auf = auf;
+      h.lauf = auf > 1 ? 0 : h.ammo > 1 ? 1 : -1;
+      h.ammo -= auf;
       if (g.overdrive > 0 && def.kaliber) this.vorrat[def.kaliber] = Math.min(KALIBER[def.kaliber].most, this.vorrat[def.kaliber] + auf);
     } else if (g.overdrive <= 0) h.ammo--;
 
@@ -550,13 +655,14 @@ export class Arsenal {
     }
     if (def.einzeln) this.pumped = 0;
     g.gun.muzzle = 1;
-    g.shake = Math.min(1.5, g.shake + w.shake);
-    g.feel.fire(def.hagel || def.bolzen ? 0.22 : def.strahl ? 0.05 : w.kick, haende.length > 1 ? h.side : 0);
+    g.shake = Math.min(1.5, g.shake + w.shake * wucht);
+    g.feel.fire(def.hagel || def.bolzen ? 0.22 : def.strahl ? 0.05 : h.kick, haende.length > 1 ? h.side : 0);
     // (was so dicht aufeinander folgt, leuchtet jedes Mal nur halb: Sonst stünde der Boden vor ihm dauernd in Farbe)
     const hell = def.bolzen || def.strahl ? 0.38 : 1;
     g.flare.fire(muzzle[0], pulver(def) ? POWDER : [def.col[0] * hell, def.col[1] * hell, def.col[2] * hell]);
     // (der Strahl summt, solange er steht)
-    if (!def.strahl && this.id !== 'machete') g.sfx.play(klang.knall, this.id, h.side);
+    // (ein Lauf klingt wie die Flinte, einer mit Super Schrot wie sonst beide)
+    if (!def.strahl && this.id !== 'machete') g.sfx.play(klang.knall, def.kipp && auf < def.magazin ? (def.stoss ? 'doppelflinte' : 'flinte') : this.id, h.side);
   }
 
   /** Super Schrot: Es stößt ihn zurück, und vor ihm steht einen Augenblick lang eine Wand aus Funken */

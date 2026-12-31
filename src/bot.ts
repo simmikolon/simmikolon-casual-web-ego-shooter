@@ -253,7 +253,8 @@ export class Bot {
       // (eine Blutschwinge über dem Kopf steht einem nicht auf den Füßen)
       if (d < 2 && !(e.type === 'bat' && e.y - g.y > 0.9)) close++;
     }
-    const alt = this.skill.alt && g.discharge.ready && (near >= 5 || (g.hp < 45 && close >= 2));
+    // (mit den klassischen Waffen gibt es sie nicht: Da zündet er, was er draußen hat, sobald es sich lohnt)
+    const alt = this.skill.alt && (g.rules.arsenal ? this.zuendet(g) : g.discharge.ready && (near >= 5 || (g.hp < 45 && close >= 2)));
     // Sprung: aus dem Gedränge heraus – oder quer weg, wenn ein Geschoss gleich einschlägt
     let dash = this.skill.dash && g.dash.charges > 0 && (close >= 3 || (g.hp < 50 && close >= 1));
     let dodge = false;
@@ -379,7 +380,9 @@ export class Bot {
       }
     }
     // solange niemand da ist, lädt er nach
-    const calm = { alt, dash, load: !aim && (g.rules.arsenal ?? g.rules.relic).canLoad, slot: this.slot(g, aim ? bd : 99, target) };
+    // (und mit der Chaingun lässt er die Läufe schon drehen, wenn gleich jemand um die Ecke kommt)
+    const halt = this.skill.alt && !aim && g.rules.arsenal?.zweit?.art === 'dreht' && g.enemies.some((e) => e.state !== 4 && Math.hypot(e.x - g.x, e.z - g.z) < 12);
+    const calm = { alt, ...(halt && { halt }), dash, load: !aim && (g.rules.arsenal ?? g.rules.relic).canLoad, slot: this.slot(g, aim ? bd : 99, target) };
     const klinge = !!g.rules.arsenal?.def.klinge;
     // (auf dem Weg zum Tor blickt er dorthin, wohin er geht)
     if (!aim && hunt) {
@@ -396,18 +399,37 @@ export class Bot {
     const short = (g.rules.arsenal ?? g.rules.relic).reach !== null;
     const nearT = klinge ? 1.5 : short ? 3.5 : 4,
       farT = klinge ? 2 : short ? 7 : 9;
+    const solo = this.zielt(g, bd, target, aim === target && Math.abs(diff) < 0.1 + this.skill.noise);
     return this.dash(
       g,
       this.safe(g, {
         mx: flee ? fmx : dodge ? side : seek ? gmx : side,
         mz: flee ? fmz : dodge ? 0 : seek ? gmz : bd < nearT ? -1 : bd > farT ? (klinge ? 1 : 0.7) : 0,
         turn: clamp(diff, -this.skill.turn * dt, this.skill.turn * dt),
-        fire: Math.abs(diff) < 0.1 + this.skill.noise * 1.5,
-        alt,
+        fire: !solo && Math.abs(diff) < 0.1 + this.skill.noise * 1.5,
+        alt: alt || solo,
         dash,
         slot: calm.slot,
       }),
     );
+  }
+
+  /** Die zweite Taste der klassischen Waffen, wo er dafür nicht zielen muss: Granaten zündet er, sobald zwei an einer stehen, die Plasmakugel lässt er unter
+   * dreien platzen */
+  private zuendet(g: Game): boolean {
+    const a = g.rules.arsenal!;
+    if (!a.zweitBereit) return false;
+    const um = (m: { x: number; y: number; z: number }, R: number): number => g.enemies.filter((e) => g.solidFoe(e) && Math.abs(e.y - m.y) < 1.6 && Math.hypot(e.x - m.x, e.z - m.z) < R).length;
+    if (a.zweit!.art === 'platzt') return a.plasma.list.some((m) => um(m, 1.8) >= 3);
+    return a.zweit!.art === 'zuendet' && a.granaten.list.some((m) => (m.sorte === 'riss' ? um(m, 3) >= 3 : um(m, 1.9) >= 2));
+  }
+
+  /** ... und wo er zielen muss: Steht nur ein Schwacher vor ihm, nimmt er einen Lauf; ist er mit der Machete noch nicht heran, wirft er sie */
+  private zielt(g: Game, d: number, ziel: { x: number; z: number; hp?: number } | null, trifft: boolean): boolean {
+    const a = g.rules.arsenal;
+    if (!this.skill.alt || !a || !ziel || !trifft || !a.zweitBereit) return false;
+    if (a.zweit!.art === 'wirft') return d > 2.6 && d < 8;
+    return a.zweit!.art === 'einlauf' && a.ammo === 2 && d < 3.5 && (ziel.hp ?? 99) <= 8 && g.enemies.filter((e) => g.solidFoe(e) && Math.hypot(e.x - g.x, e.z - g.z) < 3.5).length === 1;
   }
 
   /** Mit den klassischen Waffen: Stehen sie dicht beisammen oder ist es ein Fürst, nimmt er den Raketenwerfer (nicht direkt vor der Nase), auf eine

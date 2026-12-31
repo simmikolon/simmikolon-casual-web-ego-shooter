@@ -39,8 +39,11 @@ export class Input {
    * Schaltflächen im Menü, die man danach noch einmal treffen können muss.
    */
   keepCursor: ((x: number, y: number) => boolean) | null = null;
-  /** Rechtsklick bzw. Tap auf den Entladungs-Knopf der Touch-Steuerung seit dem letzten Frame */
+  /** Die zweite Taste (Entladung oder was die Waffe in der Hand mit ihr tut): Rechtsklick bzw. Tap auf ihren Knopf der Touch-Steuerung seit dem letzten Frame */
   altPressed = false;
+  /** ... und solange sie gehalten wird: Maus oder Knopf der Touch-Steuerung, Gamepad */
+  altHeld = false;
+  padAlt = false;
   /** mittlere Maustaste bzw. Tap auf den Sprung-Knopf seit dem letzten Frame (Shift läuft über `pressed`) */
   dashPressed = false;
 
@@ -129,6 +132,7 @@ export class Input {
     window.addEventListener('blur', () => {
       this.keys.clear();
       this.mouseFire = false;
+      this.altHeld = false;
     });
 
     canvas.addEventListener('mousedown', (e) => {
@@ -142,7 +146,7 @@ export class Input {
         // Pointer Lock muss direkt in der Nutzergeste angefordert werden
         if (!(this.clickFree && this.keepCursor?.(this.clickX, this.clickY))) this.requestLock();
       } else if (e.button === 2) {
-        this.altPressed = true;
+        this.altPressed = this.altHeld = true;
       } else if (e.button === 1) {
         // sonst schaltet die mittlere Taste den Bildlauf des Browsers ein
         e.preventDefault();
@@ -152,6 +156,7 @@ export class Input {
     });
     window.addEventListener('mouseup', (e) => {
       if (e.button === 0) this.mouseFire = false;
+      if (e.button === 2) this.altHeld = false;
     });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     canvas.addEventListener(
@@ -289,7 +294,7 @@ export class Input {
   /**
    * Am Frame-Anfang aufrufen: liest das erste Gamepad aus (Standardbelegung). Die Sticks liegen
    * danach in padX/padY/padLook; Knöpfe lösen dieselben Signale aus wie Tasten, damit Spiel und
-   * Menüs nichts davon wissen müssen: A = Schub bzw. Bestätigen, B/RB/LT = Entladung, LB =
+   * Menüs nichts davon wissen müssen: A = Schub bzw. Bestätigen, B/RB/LT = Entladung bzw. Zweitschuss, LB =
    * Schub, Start = Pause, Y/Select = Einstellungen, Steuerkreuz und Stick-Ausschläge = Pfeiltasten. Mit dem Arsenal in
    * der Hand: X = Laden, Y und Steuerkreuz links/rechts = Waffe wechseln, hoch/runter = ihre Munition.
    */
@@ -297,7 +302,7 @@ export class Input {
     const gp = this.findPad();
     if (!gp) {
       this.padX = this.padY = this.padLook = 0;
-      this.padFire = false;
+      this.padFire = this.padAlt = false;
       this.padNow = null;
       return;
     }
@@ -323,6 +328,7 @@ export class Input {
       this.pressed.add('Enter');
     }
     if (hit(1) || hit(3) || hit(4)) this.altPressed = true;
+    this.padAlt = now[1] || now[3] || now[4];
     this.padBack = hit(1);
     if (hit(2)) this.dashPressed = true;
     if (hit(5)) this.pressed.add('KeyP');

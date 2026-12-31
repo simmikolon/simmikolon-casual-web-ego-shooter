@@ -4,7 +4,8 @@ Stand: erste Fassung, zum Ausprobieren. Sie liegt neben dem Relikt (`docs/waffen
 Einstellungen, womit man kämpft, und beides teilt sich Arenen, Wellen, Schub, Segen und Gegner.
 
 **In einem Satz:** Man beginnt mit einer Pistole und einer Machete, findet stärkere Waffen am Altar und Munition bei den Toten – Magazin leer,
-nachladen, wechseln. In Pistole, Schrotflinte, Doppelflinte und Granatwerfer passt außerdem besondere Munition.
+nachladen, wechseln. In Pistole, Schrotflinte, Doppelflinte und Granatwerfer passt außerdem besondere Munition, und fünf Waffen können mit der zweiten
+Taste noch etwas anderes.
 
 ## 1 So spielt es sich
 
@@ -103,11 +104,35 @@ Dazu die **besondere Munition**. Jede gehört zu einer Waffe, hat ihren eigenen 
 - **Wechseln:** `0` bis `9`, Mausrad; am Gamepad `Y` und Steuerkreuz links oder rechts (dort lädt `X` nach); auf dem Touchscreen ein Knopf. Raketenwerfer
   und Granatwerfer teilen sich die `7`: Der erste Druck holt, was er dort zuletzt hatte, jeder weitere das Nächste, auch die Gravitationsgranaten. Ist
   eine ganz leer und nichts mehr in den Taschen, greift er selbst zur nächsten (`GREIFT_ZU`).
-- **Rausch:** Er macht hier nicht stärker. Kills füllen ihn, er vervielfacht die Punkte, treibt die Musik an und lädt die Entladung. So fällt
+- **Rausch:** Er macht hier nicht stärker. Kills füllen ihn, er vervielfacht die Punkte und treibt die Musik an. So fällt
   auch nichts zurück, wenn es einmal still ist. **Overdrive** heißt: acht Sekunden kostet kein Schuss etwas, und alles geht schneller.
-- **Segen** gelten wie sonst, nur den Zwilling gibt es nicht zu wählen: Die zweite Waffe findet man.
+- **Eine Entladung** gibt es hier nicht, die gehört dem Relikt. Wird es eng, bleiben der Schub und, was die Waffe in der Hand hergibt.
+  Dafür schützt der Schub hier länger: Man ist danach noch eine halbe Sekunde unverwundbar, so lange wie sonst nach der
+  Entladung (`AFTER_ARSENAL` in `game/dash.ts`; mit dem Relikt ist es eine Achtelsekunde). Gemessen mit dem Autopiloten ist es damit etwa so schwer wie vorher.
+- **Segen** gelten wie sonst, nur drei gibt es nicht zu wählen: den Zwilling, denn die zweite Waffe findet man, und Nachhall und Frosthauch, die nur
+  die Entladung verändern (`Rules.perks`).
 - **Raum der Brut:** Unter `KÄMPFEN` hängt alles am Gürtel, und nichts geht aus – ein Schießstand.
 - **Bestwerte** stehen auf einer eigenen Tafel, Arenen schaltet man mit beidem frei.
+
+### Die zweite Taste
+
+Links schießt, rechts tut die Waffe in der Hand ihr Zweites: Rechtsklick (oder Leertaste), am Gamepad `LT` (oder `RB`, `B`), auf dem Touchscreen ein
+Knopf, der sagt, was er tut. Unten rechts neben den Tasten leuchtet eine kleine Maus, solange es gerade ginge.
+
+| Waffe | rechts | wofür |
+| --- | --- | --- |
+| **Machete** | wirft sie | Sie überschlägt sich, fährt durch alles, was davon fällt, und bleibt im Ersten stecken, der stehen bleibt (5 Schaden, er taumelt, Schilde brechen). Dann kommt sie zurück und schneidet unterwegs noch einmal (1,5). Zehn Schritt weit, und so lange ist die Hand leer. Mehr Munition als sonst lässt nur fallen, wen sie in der Hand fällt |
+| **Plasmakanone** | lässt die fliegende Kugel platzen | mitten in einer Gruppe, die sie sonst nur streifte: 65 % dessen, was sie noch trägt, am Rand (2,4 Schritt) 35 % |
+| **Chaingun** | dreht die Läufe schon an, solange man hält | Der erste Schuss kommt sofort, dafür geht man langsam. Ein kurzer Druck reicht für gut eine Sekunde |
+| **Doppelflinte** | feuert nur einen Lauf | Einer genügt für einen Kleinen, der andere bleibt für den Nächsten. Auch mit Super Schrot |
+| **Granatwerfer** | zündet alles, was draußen ist | auch im Flug, das Nächste zuerst. Neben der kleinen Maus steht, wie viele es sind. Sind Gravitationsgranaten dabei, reißen erst die Risse auf, und die anderen gehen gut eine halbe Sekunde später darin hoch |
+
+Drei Regeln gelten für jeden Zweitschuss, auch für die, die noch kommen: Er braucht **keinen eigenen Balken**, er kostet Munition oder Zeit. Er macht
+**etwas anderes, nicht mehr Schaden**. Und `T` entscheidet, was fliegt, die zweite Taste nur, wie: Mit anderer Munition gilt, was bei der Waffe steht.
+Hat man eine Waffe zum ersten Mal oben, steht ein paar Sekunden lang über dem Fadenkreuz, was sie kann.
+
+Pistole, Schrotflinte, Uzi, Raketenwerfer, Plasmagewehr und Laser haben noch keinen: Da klickt es nur. Zahlen: oben in `weapons/wurf.ts`, `plasma.ts`,
+`granaten.ts` und `arsenal.ts` (`EIN_LAUF`, `VORLAUF`), Namen und Hinweise: `zweit` in `WAFFEN`.
 
 ## 2 Warum so
 
@@ -181,6 +206,12 @@ Dazu die **besondere Munition**. Jede gehört zu einer Waffe, hat ihren eigenen 
   Sekunden ist sie wieder sauber. Ohne Blut (Einstellung) bleibt sie blank.
 - **Er schlägt mit der Schneide voran.** Jeder Hieb hat fünf gezeichnete Lagen, und in jeder zeigt die Schneide dorthin, wohin sie fährt. Getroffen
   wird im dritten Bild, wenn sie mitten im Blick ist; dort stockt das Bild einen Augenblick, damit man es spürt.
+- **Die zweite Taste hängt an der Waffe, nicht an einem Balken.** Die Entladung passte zum Relikt, das sich aufheizt. Mit elf Waffen war sie überall
+  dieselbe Druckwelle, gleich, was man in der Hand hielt. Jetzt fragt jede Waffe etwas anderes: warten oder zünden, beide Läufe oder einer, werfen oder
+  behalten.
+- **Nur, wo es eine Frage gibt.** Eine Waffe ohne guten zweiten Gedanken bekommt lieber keinen, als einen, den niemand drückt.
+- **Geworfen ist die Machete nicht stärker als in der Hand.** Nah dran machen drei Hiebe mehr Schaden, auf Entfernung ist sie etwas langsamer als die Pistole,
+  und nur in der Hand bringt sie dreimal so viel Munition ein.
 - **Das Relikt bleibt, wie es war.** Keine seiner Zahlen und kein Würfel hat sich geändert; der Rauchtest hält das fest.
 
 ## 3 Wo was steht
@@ -188,7 +219,7 @@ Dazu die **besondere Munition**. Jede gehört zu einer Waffe, hat ihren eigenen 
 | | |
 | --- | --- |
 | `game/data/arsenal.ts` | alle Zahlen: Werte je Waffe, Kaliber, Beute, wann der Altar was hergibt |
-| `game/weapons/arsenal.ts` | tragen, wechseln, schießen, laden, Munition (`Rules.arsenal`, `null` beim Relikt) |
+| `game/weapons/arsenal.ts` | tragen, wechseln, schießen, laden, Munition, die zweite Taste (`zweitens`) (`Rules.arsenal`, `null` beim Relikt) |
 | `game/weapons/plasma.ts` | die Kugeln der Plasmakanone: Flug, Durchschlag, Zerplatzen |
 | `game/weapons/raketen.ts` | die Raketen: Schub, Einschlag, Druckwelle; `flug.ts`: was sie mit den Plasmakugeln gemeinsam haben |
 | `game/weapons/granaten.ts` | die Granaten: Bogen, Abprallen, Minen, Kettenreaktion – und was jede Sorte tut (`WIRKUNG`) |
@@ -197,6 +228,7 @@ Dazu die **besondere Munition**. Jede gehört zu einer Waffe, hat ihren eigenen 
 | `game/weapons/sprengsatz.ts` | die Explosionsgeschosse: stecken, zischen, hochgehen |
 | `game/weapons/bolzen.ts` | die Bolzen des Plasmagewehrs: wen sie sich aussuchen, wie sie einbiegen |
 | `game/weapons/klinge.ts` | die Hiebe der Machete: ihre Folge, wen sie erreichen, wie blutig sie ist |
+| `game/weapons/wurf.ts` | die Machete, geworfen: Flug, Steckenbleiben, Rückweg |
 | `game/weapons/laser.ts` | der Strahl: Hitze, wen er trifft, wo er endet, wie er aussieht |
 | `game/weapons/laeufe.ts` | die drehenden Läufe der Chaingun: Fahrt, Drehung, Hitze |
 | `game/weapons/gun.ts` | `volley`: die Schrotgarbe; `game/weapons/casings.ts`: Hülsen, leere Magazine und Kisten |
@@ -208,6 +240,10 @@ Dazu die **besondere Munition**. Jede gehört zu einer Waffe, hat ihren eigenen 
 **Eine neue Munition** ist eine Zeile in `WAFFEN` mit `statt` und demselben `platz` wie ihre Waffe, dazu ihr Vorrat in `KALIBER` (`selten`) und ihr Platz in
 `GABEN`. Sie braucht außerdem einen Zweig in `Arsenal.schiesse`, einen Knall, ihr Zeichen (`PATRONE_BILD`), ihr Fundstück und ihre Schachtel
 (`fund.ts`) und in `BAU` (`hud/arsenal.ts`), als welche Waffe sie gezeichnet wird. Wechseln, Vorrat, Paar, Reihe und Knopf kommen von selbst mit.
+
+**Ein neuer Zweitschuss** ist eine Zeile `zweit` in `WAFFEN` (was, wie der Touch-Knopf heißt, was am Fadenkreuz steht) und ein neues Wort in `Zweit`. Was
+sofort geschieht, gehört in `Arsenal.zweitens`; was ein Schuss ist, kommt in `update` an die Reihe, sobald die Waffe so weit ist (`solo`, `wirft`). Wann er
+bereit ist, sagt `zweitBereit`, danach richten sich Zeichen, Knopf und Autopilot – der braucht noch eine Zeile in `zuendet` oder `zielt` (`bot.ts`).
 
 **Eine neue Granate** ist für das Spiel eine Waffe wie jede andere, nur dass die Zeichnung schon da ist. Sie braucht: wie weit sie wirkt, wie nah ihr
 einer kommen darf und in welcher Farbe sie blinkt (`GRANATEN` in `data/arsenal.ts`), ihre Spitze (`SORTEN` in `art/waffen/arsenal/granatwerfer.ts`),
