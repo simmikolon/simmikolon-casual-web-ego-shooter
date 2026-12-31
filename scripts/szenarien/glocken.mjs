@@ -67,9 +67,9 @@ export default [
     watch: W,
     steps: [START, ['eval', ruhe], ['eval', hier(29.5, 40, 180)], ['eval', dort('grunt', 24.5, 38)], ['eval', '(g) => { g.glocken.lordCall(); return 0; }'], ['update', 60, 30], ['eval', SCHUSS], ['update', 50, 10], ...BILD, ['eval', gilt('g.glocken.stolen === 1 && g.glocken.stunned === 1 && g.glocken.bells.filter((b) => b.armed > 0).length === 3', 'g.glocken.stolen')], ['eval', '(g) => { g.settleArena(); return 0; }'], ['update', 60, 30], ['eval', gilt('g.glocken.hits === 0 && g.glocken.dueIn === 0', 'g.glocken.hits')]],
   },
-  kommtAn('brute', [54.5, 31.5], [30, 8], 60),
-  kommtAn('grunt', [6.5, 47.5], [53, 4], 60),
-  kommtAn('brute', [6.5, 3], [15, 56], 70),
-  kommtAn('grunt', [30, 56.5], [55, 38.8], 50),
+  kommtAn('brute', [53.5, 36.5], [30, 8], 60),
+  kommtAn('grunt', [6.5, 42.5], [48, 6], 60),
+  kommtAn('brute', [9.5, 3], [24.5, 53], 70),
+  kommtAn('grunt', [30, 53.5], [50.5, 41.5], 50),
   { name: 'glocken: der Abt kämpft, der Bot auch', url: `${url}&bot&boss&t=5&glocken=abt`, watch: W, steps: [['frames', 400, 40], ['shot'], ['frames', 300, 30], ['shot']] },
 ];

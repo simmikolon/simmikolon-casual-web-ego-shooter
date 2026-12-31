@@ -1243,7 +1243,7 @@ Brunnenhof, und von beiden führt noch eine Treppe auf die Terrasse.
   steht der Mond, und wer länger hinsieht, erkennt in seinen Kratern einen Schädel. Im Blutmond
   reißt er auf, und in den Augenhöhlen glüht es. Auch das ist nur Kulisse.
 
-**Der Mahlstrom:** Das Schwesterkloster des Klosterhofs (60 x 60 Felder). Ein Strudel hat es verschlungen, seitdem steht es am Grund
+**Der Mahlstrom:** Das Schwesterkloster des Klosterhofs (57 x 59 Felder). Ein Strudel hat es verschlungen, seitdem steht es am Grund
 des Meeres. Links und rechts des Portals bricht das Wasser aus der Kirche, läuft über die Terrasse und stürzt neben der Freitreppe in den
 Hof. Dort liegt es als Ring um die Insel mit dem Altar, und die Kirche mit Rose, Türmen und Feuerbecken steht darin kopf.
 
@@ -1251,10 +1251,12 @@ Hof. Dort liegt es als Ring um die Insel mit dem Altar, und die Kirche mit Rose,
 | --- | --- |
 | Hof (Mitte) | der große Platz: Insel, Ring aus Wasser, an den Ecken vier Glockentürme |
 | Kirche (Norden) | das Dach ist fort, die Nordwand auch: Über dem Hochaltar steht der Mond |
-| Schreibstube (Nordwesten), Korallengarten (Nordosten) | enge Regale voller Schädel; Drusen, Pilze und das Gerippe eines Wals |
-| Friedhof (Westen) | Gräber, eine Kapelle, das Flutgrab, aus dem die Hände ragen |
-| Hafen (Osten) | ein Stockwerk tiefer: Kai, Steg, ein Wrack auf Grund |
-| Refektorium (Süden) | überdacht: das letzte Mahl, und die daran saßen, sitzen noch da |
+| Schreibstube (Nordwesten) | ein Gang zwischen Regalen voller Schädel, an seinem Ende leuchtet das große Fenster und spiegelt sich im Marmor |
+| Grotte (Nordosten) | hinter zwei Rippenbögen wächst ein Kristall aus dem See |
+| Terrasse | im Westen steht der Engel vor den Fenstern, im Osten der Brunnen |
+| Friedhof (Westen) | ein Weg zwischen Gräbern und Laternen, durch die Torkapelle auf das Flutgrab zu: Darin liegt der Schädel des Riesen, und er dreht sich nach einem um |
+| Hafen (Osten) | ein Stockwerk tiefer: Kai, Steg, ein Wrack auf Grund, am Ende der Engel vor dem Wassersturz |
+| Saal (Süden) | überdacht und überflutet: Vom Hof führt ein Damm zwischen den gedeckten Tafeln auf den König vor der Rose zu |
 
 - **Die Glocken:** Schießt man auf einen Turm, läutet seine Glocke, sofern Brut in der Nähe ist. Ihr Schall rast als türkiser Ring neuneinhalb
   Schritt weit, betäubt alles darin gut zwei Sekunden und zerschlägt Schilde. Danach schweigt sie 24 Sekunden.
@@ -1262,7 +1264,7 @@ Hof. Dort liegt es als Ring um die Insel mit dem Altar, und die Kirche mit Rose,
   (11 Leben vor dem Schwierigkeitsgrad). Eine Mauer hält sie auf, der Schub trägt hindurch, und wer eine Glocke anschießt, ehe sie schlägt, nimmt sie ihm weg.
 - **Licht:** Feuerbecken und Glutschalen, Ampeln, Kronleuchter und Kerzen brennen warm. Dagegen stehen Seelenlaternen, kaltes Feuer, Kristalle, die
   atmen, das bunte Licht der Fenster und Mondlicht, das in Schächten hereinfällt. Über dem Wasser ziehen Lichter, die niemand trägt.
-- Es spiegeln der Hof, der Hafen, das Flutgrab, das Refektorium und der Marmor der Kirche.
+- Es spiegeln der Hof, der Hafen, das Flutgrab, der Saal, der See der Grotte und der Marmor von Kirche und Schreibstube.
 - Über der Kirche dreht sich der Strudel am Himmel, der Mond steht in seinem Auge. Ringsum türmen sich Wellen, auf denen Wracks reiten. Im
   Blutmond schiebt sich ein Schatten vor den Mond, bis nur noch der Kranz brennt.
 
@@ -1971,13 +1973,18 @@ Bildpunkte den Alphawert `GLUTFLUSS`, dann fließt sie dort mit.
 Was darauf lebt, zeichnet `src/art/deko/glut.ts`; wann und wo es geschieht, bestimmt `src/game/mechanics/glut.ts`
 allein aus Zeit und Zelle. Es zieht nie aus dem Zufall des Spiels: Sonst verschöbe jede Blase die Partie.
 
-**Woran eine neue Arena gemessen wird:** Klosterhof, Glutkrypta und Beinhaus sind das Maß. Nachgezählt haben sie dreierlei gemeinsam,
+**Woran eine neue Arena gemessen wird:** Klosterhof, Glutkrypta und Beinhaus sind das Maß. Nachgezählt haben sie fünferlei gemeinsam,
 was den späteren ganz oder zum Teil fehlt:
 
 1. **Ein Bauwerk, auf das man vom Start aus blickt.** Kirche mit Rose, Totenmaske, Rosenfront: Es steht 23 bis 34 Schritt entfernt mitten im Bild
    und ragt 14 bis 21 Grad auf, davor liegen Rahmen, Altar und Treppe. Der Himmel ist Hintergrund, nie die Hauptsache.
 2. **Eine Steinfamilie.** Rund 45 Kachelarten je Karte, für sie gemalt (`KH_`, `KR_`, `BH_`). Wer aus sechs bis zwölf Familien mischt, bekommt einen Flickenteppich.
 3. **Dunkel, und darin viele verschiedene Lichter.** Eine Grundfarbe, dagegen eine warme oder kalte: Feuer, Fenster, Kerzen, Kristalle, dazu ihr Spiegel im Boden.
+4. **Klein.** 1442, 1583 und 1766 begehbare Felder; die späteren haben 2914 (Rabenstein) bis 8416 (Hölle). Der Mahlstrom hatte erst 2594, und
+   seine Nebenräume wirkten lieblos: große leere Böden vor kahlen Mauern. Heute sind es 2013. Gänge zwischen Mauern sind rund sechs Felder breit.
+5. **Ein Blickfang je Nebenraum.** Am Ende seiner Achse steht genau ein großes Bild (Brunnen, Altarfenster, Thron, Knochenorgel), und alles andere führt
+   darauf hin: Der Eingang rahmt es, Lichter säumen den Weg, der Boden spiegelt es. Zwei Lichtfarben je Raum, eine warm, eine kalt. Den Reichtum tragen
+   Mauer und Boden (Nischen, Regale, Fenster, in denen Licht brennt); verstreuter Kleinkram ersetzt ihn nicht.
 
 Den Startblick darum zuerst bauen und neben die der ersten drei legen (`?arena=...&zoo=leer&nohud`), ehe der Rest der Karte folgt.
 
