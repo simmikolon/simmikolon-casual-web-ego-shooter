@@ -362,6 +362,7 @@ export class Rules {
     relic.pyres.lights(L);
     this.arsenal?.plasma.lights(L);
     this.arsenal?.raketen.lights(L);
+    this.arsenal?.granaten.lights(L);
     this.arsenal?.bolzen.lights(L);
     this.arsenal?.laser.lights(L);
     this.portal.lights(L, time);
@@ -373,6 +374,7 @@ export class Rules {
     this.arsenal?.cases.draw(r, rx, rz);
     this.arsenal?.plasma.draw(r, rx, rz);
     this.arsenal?.raketen.draw(r, rx, rz);
+    this.arsenal?.granaten.draw(r, rx, rz);
     this.arsenal?.bolzen.draw(r, rx, rz, cam);
     this.arsenal?.laser.draw(r, rx, rz, cam);
     relic.orbs.draw(r, cam, rx, rz);

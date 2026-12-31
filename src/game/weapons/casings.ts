@@ -21,8 +21,8 @@ const LIE = 30,
 /** Schwere vor der Kamera (cm/s²): etwas sachter als in echt, damit man den Bogen sieht */
 const FALL = 760;
 
-/** Messing, eine Schrotpatrone, ein leeres Magazin, eine erloschene Plasmazelle, die leere Kiste eines Gurts oder ein ausgebrannter Kristall */
-export type Huelse = 'messing' | 'schrot' | 'magazin' | 'zelle' | 'kiste' | 'kristall';
+/** Messing, eine Schrotpatrone, die leere Hülse einer Granate, ein leeres Magazin, eine erloschene Plasmazelle, die leere Kiste eines Gurts oder ein ausgebrannter Kristall */
+export type Huelse = 'messing' | 'schrot' | 'magazin' | 'zelle' | 'kiste' | 'kristall' | 'granate';
 
 interface Flying {
   /** Ort und Tempo im Raum der Kamera (cm), Phase des Überschlags */
@@ -54,6 +54,7 @@ interface Lying {
 const ART = ['.ooo.\n#hhm-\n.mmm.', '..o.\n.oh-\nohm.\n#m..', '.o-\nohm\nohm\n#m.', '.o..\n-ho.\n.mho\n..m#'];
 /** ... und was größer ist: eine Schrotpatrone (grün, der Fuß aus Messing), ein Magazin */
 const SCHROT = ['.ogggG.\nohhggG-\nommGGG-', '..gG.\n.ggG-\nohgG.\nomG..', 'gGG\nggG\nggG\nhoo\nmmm', '.gG..\n-ggG.\n.ggho\n..Gom'];
+const GRANATE = ['-bbbbbomo\nTbbbbbomh\nTBBBBBmoo\n-BBBBBm#m\n.KKKKKK#.', '..-T...\n.-TTbb.\nTTTbbbb.\n.TbbbbBom\n..bbbBom#\n...BBom#.\n....om#..', '.TTTT.\nbTTTTB\nbbbbBB\nbbbbBB\nbbbbBB\nooommm\nhooom#', '....T-..\n..bbTT-.\n.bbbbTTT\nmobbbbT.\n#mobbB..\n.#moB...\n..#m....'];
 const MAGAZIN = ['.sssssssss.\nskkkkkkkkks\nskkkkkkkkkK\n.KKKKKKKKK.', '......ss.\n....sskK.\n..sskkK..\nsskkKK...\nskKK.....', '.ssk.\n.skK.\n.skK.\n.skK.\n.skK.\n.skK.\nsskKK', '.ss......\n.Kkss....\n..Kkkss..\n...KKkkss\n.....KKks'];
 const ZELLE = ['.ssttttttss.\nsskTttttTkss\nskkTTTTTTkkK\n.KKkkkkkkKK.', '......sss.\n....ttsskK\n..tttTTkK.\nsstTTkKK..\nskkkKK....\n.KKK......', '.ssss.\nsskkkK\n.tttT.\n.ttTT.\n.ttTT.\n.ttTT.\nsskkkK\n.KKKK.', '.sss......\nsskktt....\n.KkTttttt.\n..KKkTTtss\n....KKkkkK\n......KKK.'];
 const KISTE = ['..sssssss..\n.ssSSSSSss.\nbbbbbbbbbbK\nbBBBBBBBBBK\nbBwwBBBBBBK\nbBBBBBBBBBK\nBBBBBBBBBKK\n.KKKKKKKKK.', '......bbb...\n...bbbbBBK..\nsbbbBBBBBK..\nsbBBwBBBBBK.\nsSBBBwBBBBK.\n.sBBBBBBBBBK\n.SBBBBBBKKKK\n..BKKKKK....', '.bbbbbbbs.\nbBBBBBBBSs\nbBBwBBBBSs\nbBBwBBBBSs\nbBBBBBBBSs\nbBBBBBBBSs\nBBBBBBBKSs\n.KKKKKKKK.', '...bbb......\n..KBBbbbb...\n..KBBBBBbbbs\n.KBBBBBwBBbs\n.KBBBBwBBBSs\nKBBBBBBBBBs.\nKKKKBBBBBBS.\n....KKKKKB..'];
@@ -63,7 +64,7 @@ const INKS: Record<string, number> = {
   g: hex('#3f8a5c'), G: hex('#1c4a31'), s: hex('#6d768a'), t: hex('#2f5664'), T: hex('#15262f'), k: hex('#2b303e'), K: hex('#12141c'),
   b: hex('#7d8254'), B: hex('#4a4e30'), S: hex('#3b404c'), w: hex('#cfc6a4'),
 };
-const BODEN: Record<Huelse, string[]> = { messing: ART, schrot: SCHROT, magazin: MAGAZIN, zelle: ZELLE, kiste: KISTE, kristall: KRISTALL };
+const BODEN: Record<Huelse, string[]> = { messing: ART, schrot: SCHROT, magazin: MAGAZIN, zelle: ZELLE, kiste: KISTE, kristall: KRISTALL, granate: GRANATE };
 
 /** So hoch springt sie, so breit ist ein Punkt der Zeichnung, so groß ihr Schatten (Einheiten der Welt) */
 const HOP = 0.42,

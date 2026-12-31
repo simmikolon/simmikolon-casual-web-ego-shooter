@@ -39,6 +39,14 @@ export function knall({ t, out, tone, burst }: Kit, was: Exclude<WaffenId, 'mach
     burst('bandpass', 900 * p, 0.9, t + 0.06, 0.75, 0.6, out, 3400);
     burst('lowpass', 520 * p, 0.7, t + 0.06, 0.9, 0.42, out, 160);
     tone('sawtooth', 130 * p, 420, t + 0.07, 0.5, 0.07, out, 0.06);
+  } else if (was === 'granatwerfer') {
+    // ein hohler Schlag aus einem kurzen, weiten Rohr: mehr Bauch als Knall
+    burst('lowpass', 1100 * p, 1.1, t, 0.13, 0.9, out, 180);
+    tone('sine', 175 * p, 46, t, 0.2, 1, out);
+    tone('triangle', 330 * p, 92, t, 0.09, 0.3, out);
+    burst('bandpass', 560 * p, 3.2, t + 0.008, 0.16, 0.55, out, 260);
+    burst('highpass', 2400 * p, 0.7, t, 0.018, 0.22, out);
+    burst('lowpass', 420 * p, 0.7, t + 0.05, 0.4, 0.26, out, 90);
   } else if (was === 'plasma') {
     // ein Schlag, darüber etwas Zerreißendes, das in die Tiefe stürzt; dahinter knistert es nach
     burst('highpass', 3600 * p, 0.7, t, 0.03, 0.36, out);
@@ -249,6 +257,58 @@ export function eingesteckt(k: Kit, n: number): void {
   burst('bandpass', 1700 + n * 60, 3, t + 0.08, 0.03, 0.56, out);
   tone('sine', 150 + n * 6, 58, t + 0.08, 0.11, 0.5, out);
   for (let i = 0; i < 3; i++) burst('bandpass', 2700 + (i & 1) * 500, 8, t + 0.16 + i * 0.035, 0.012, 0.18, out);
+}
+
+/** Die Trommel des Granatwerfers: 0 der Hebel fällt, sie schwenkt aus; 1 sie schwenkt ein und rastet */
+export function schwenkt({ t, out, tone, burst }: Kit, step: 0 | 1): void {
+  if (step === 0) {
+    burst('bandpass', 2300, 4, t, 0.022, 0.42, out);
+    burst('bandpass', 800, 1.5, t + 0.04, 0.12, 0.26, out, 1500);
+    burst('bandpass', 1500, 3, t + 0.15, 0.03, 0.4, out);
+    tone('sine', 190, 88, t + 0.15, 0.06, 0.24, out);
+  } else {
+    burst('bandpass', 900, 1.5, t, 0.08, 0.24, out, 1700);
+    burst('bandpass', 1400, 2.2, t + 0.08, 0.045, 0.66, out, 800);
+    burst('bandpass', 3100, 5, t + 0.1, 0.018, 0.4, out);
+    tone('sine', 180, 60, t + 0.08, 0.11, 0.56, out);
+  }
+}
+
+/** Eine Granate rutscht in ihre Kammer, dann dreht er die Trommel weiter */
+export function granate({ t, out, tone, burst }: Kit, n: number): void {
+  burst('bandpass', 1000 + n * 40, 1.6, t, 0.07, 0.36, out, 620);
+  burst('bandpass', 2000 + n * 70, 3.5, t + 0.05, 0.026, 0.5, out);
+  tone('sine', 210 + n * 9, 96, t + 0.05, 0.07, 0.36, out);
+  for (const d of [0.14, 0.19]) burst('bandpass', 3000 + d * 2000, 8, t + d, 0.012, 0.2, out);
+}
+
+/** Sie prallt irgendwo ab, beim `n`-ten Mal: ein schweres Stück Eisen auf Stein */
+export function prallt({ t, out, tone, burst }: Kit, vol: number, n: number): void {
+  const p = (1 + Math.min(5, n) * 0.07) * (1 + (Math.random() - 0.5) * 0.08);
+  burst('bandpass', 1500 * p, 2.4, t, 0.03, 0.5 * vol, out, 800);
+  tone('triangle', 610 * p, 560 * p, t, 0.09, 0.2 * vol, out);
+  tone('sine', 240 * p, 110, t, 0.06, 0.4 * vol, out);
+}
+
+/** Sie liegt, und ihr Zünder ist scharf: zwei kurze Töne */
+export function scharf({ t, out, tone, burst }: Kit, vol: number): void {
+  burst('bandpass', 3600, 7, t, 0.012, 0.24 * vol, out);
+  tone('square', 1320, 1320, t + 0.03, 0.035, 0.05 * vol, out);
+  tone('square', 1760, 1760, t + 0.09, 0.05, 0.05 * vol, out);
+}
+
+/** Eine Granate zerspringt, `vol` = so nah: kürzer und härter als eine Rakete, danach pfeifen die Splitter */
+export function platzt({ t, out, tone, burst }: Kit, vol: number): void {
+  burst('highpass', 2800, 0.5, t, 0.035, 0.6 * vol, out);
+  burst('lowpass', 3400, 0.8, t, 0.24, 0.95 * vol, out, 190);
+  tone('sine', 142, 28, t, 0.42, 0.95 * vol, out);
+  tone('square', 72, 30, t, 0.1, 0.18 * vol, out);
+  burst('lowpass', 560, 0.6, t + 0.05, 0.8, 0.45 * vol, out, 70);
+  for (let i = 0; i < 4; i++) {
+    const f = 2600 + Math.random() * 2600;
+    tone('sine', f, f * 0.55, t + 0.04 + Math.random() * 0.08, 0.22 + Math.random() * 0.16, 0.035 * vol, out);
+    burst('bandpass', f, 6, t + 0.2 + Math.random() * 0.4, 0.016, 0.12 * vol, out);
+  }
 }
 
 /** Eine Rakete geht hoch, `vol` = so nah: ein Riss, ein Schlag, der in den Boden fährt, und lange rollt es nach; dann fallen Brocken */

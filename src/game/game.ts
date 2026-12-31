@@ -861,6 +861,7 @@ export class Game {
       e.flash = Math.min(e.flash, 0.6);
     }
     if (this.shots.list.length) this.gun.quell(x, z, R);
+    this.rules.arsenal?.granaten.steckAn(x, z, R);
     const dp = Math.hypot(this.x - x, this.z - z);
     // bei Dauerfeuer überlagern sich die Ladungen: jede weitere fällt leiser und sparsamer aus
     const calm = this.boomCool > 0;

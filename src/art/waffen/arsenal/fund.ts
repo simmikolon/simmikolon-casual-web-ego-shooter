@@ -1,13 +1,14 @@
 // Was vom Arsenal herumliegt und in der Anzeige steht: jede Waffe von der Seite, als Fundstück und klein als Zeichen am Gürtel, dazu die
 // Schachteln mit Munition. Gezeichnet mit derselben Werkbank wie in der Hand, nur von weiter weg.
 import { type Col, emi, hex, Pix, ramp } from '../../../gfx/pix';
-import type { Kaliber, WaffenId } from '../../../game/data/arsenal';
+import type { Kaliber, Sorte, WaffenId } from '../../../game/data/arsenal';
 import { rot, type M3, type V3 } from '../../puppe';
 import { Bank, mitKorn, type Ort, type Stoff } from '../bank';
 import { MESSING } from '../faust';
 import * as CH from './chaingun';
 import * as DF from './doppelflinte';
 import * as FL from './flinte';
+import * as GW from './granatwerfer';
 import * as LA from './laser';
 import * as MA from './machete';
 import * as PI from './pistole';
@@ -25,7 +26,7 @@ const mal = (a: M3, b: M3): M3 => a.map((z) => [0, 1, 2].map((j) => z[0] * b[0][
 export function seitlich(id: WaffenId, weit: number): Pix {
   return mitKorn(1, () => {
     const b = new Bank();
-    const [lang, hoch] = { pistole: [PI.LANG, 4], flinte: [FL.LANG - 4, 2], uzi: [UZ.LANG, 5], plasma: [PL.LANG - 2, 3], chaingun: [CH.LANG, 3], doppelflinte: [DF.LANG, 3], raketenwerfer: [RW.LANG, 3], plasmagewehr: [PG.LANG, 4], laser: [LA.LANG, 2], machete: [MA.LANG - 10, 1] }[id];
+    const [lang, hoch] = { pistole: [PI.LANG, 4], flinte: [FL.LANG - 4, 2], uzi: [UZ.LANG, 5], plasma: [PL.LANG - 2, 3], chaingun: [CH.LANG, 3], doppelflinte: [DF.LANG, 3], raketenwerfer: [RW.LANG, 3], plasmagewehr: [PG.LANG, 4], laser: [LA.LANG, 2], machete: [MA.LANG - 10, 1], granatwerfer: [GW.LANG, 4] }[id];
     const q: Ort = { m: mal(rot(0, -14, 0), QUER), o: [-lang / 2, hoch, weit] };
     if (id === 'pistole') PI.pistole(b, q, { schlitten: 0, magazin: 0, seite: -1 });
     else if (id === 'flinte') FL.flinte(b, q, { schaft: 0 });
@@ -33,6 +34,7 @@ export function seitlich(id: WaffenId, weit: number): Pix {
     else if (id === 'chaingun') CH.chaingun(b, { ...q, o: [lang / 2, hoch, weit] }, { dreh: 0, heiss: 0, wach: false, gurt: true, kiste: [0, 0, 0], deckel: 0 });
     else if (id === 'doppelflinte') DF.doppelflinte(b, { ...q, o: [lang / 2, hoch, weit] }, { offen: 0, gespannt: true, drin: 0 });
     else if (id === 'raketenwerfer') RW.werfer(b, { ...q, o: [lang / 2, hoch, weit] }, { voll: [0, 1, 2, 3, 4], dreh: 0, glut: 0 });
+    else if (id === 'granatwerfer') GW.granatwerfer(b, { ...q, o: [lang / 2, hoch, weit] }, { voll: [0, 1, 2, 3, 4, 5], dreh: 0, aus: 0 });
     else if (id === 'plasmagewehr') PG.gewehr(b, { ...q, o: [lang / 2, hoch, weit] }, { glut: 2, wirbel: 0, zelle: 0, voll: true });
     else if (id === 'laser') LA.strahler(b, { ...q, o: [lang / 2, hoch, weit] }, { auf: 0.4, glut: 2, wirbel: 0, kristall: 0, voll: true });
     else if (id === 'machete') MA.machete(b, q, 0);
@@ -80,6 +82,16 @@ export function schachtel(k: Kaliber): Pix {
       CH.kiste(b, { m: rot(38, -20, 0), o: [0, 0, 100] }, [7.4, 10.2, -7.6], true);
       return b.zeichne().pix;
     }
+    if (k === 'granate') {
+      // drei Patronen, die Spitzen nach oben, dicht beisammen
+      const auf = (w: number): M3 => {
+        const s = Math.sin(w),
+          c = Math.cos(w);
+        return [[c, -s, 0], [0, 0.3, -0.95], [s, c * 0.95, 0.3]];
+      };
+      for (const [i, [w, x, z]] of [[-0.06, -2.4, 80], [0.08, 2.2, 79], [0, 0, 74]].entries()) GW.patrone(b, { m: auf(w), o: [x, -5, z] }, 'splitter', 60 + i * 20);
+      return b.zeichne().pix;
+    }
     if (k === 'rakete') {
       // zwei Raketen, die Spitzen nach oben, eine lehnt an der anderen
       const auf = (w: number): M3 => {
@@ -105,6 +117,17 @@ export function schachtel(k: Kaliber): Pix {
       b.rohr(b.teil(q, MESSING, { group: 20 }), p(-1.3), p(0.6), 0.55, 0.55, 8);
       b.rohr(b.teil(q, MESSING, { group: 20 }), p(0.6), p(1.5), 0.5, 0.2, 8);
     }
+    return b.zeichne().pix;
+  });
+}
+
+/** So viele Bilder hat eine Granate, die sich überschlägt; im ersten liegt sie */
+export const FLUG_GRANATE = 8;
+export function granateImFlug(f: number, sorte: Sorte): Pix {
+  return mitKorn(1, () => {
+    const b = new Bank();
+    const m = mal(mal(rot(0, -16, 0), QUER), rot(0, 0, (f / FLUG_GRANATE) * 360 + 6));
+    GW.geschoss(b, { m, o: [0, 0, 74] }, sorte, 60);
     return b.zeichne().pix;
   });
 }

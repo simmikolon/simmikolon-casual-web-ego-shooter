@@ -178,7 +178,7 @@ function settingHelp(row: SetRow, ui: Ui): string[] {
     case 'sound':
       return ['MUSIK UND GERÄUSCHE' + (keys ? ' - TASTE M' : '')];
     case 'waffen':
-      return [ui.flags.waffen ? 'MACHETE UND NEUN WAFFEN, MIT MAGAZIN' : 'EINE WAFFE, DIE MIT DIR WÄCHST:', (ui.flags.waffen ? 'UND MUNITION' : 'KERNE FORMEN SIE') + (ui.setFrom === 'paused' ? ' - AB DER NÄCHSTEN PARTIE' : '')];
+      return [ui.flags.waffen ? 'MACHETE UND ZEHN WAFFEN, MIT MAGAZIN' : 'EINE WAFFE, DIE MIT DIR WÄCHST:', (ui.flags.waffen ? 'UND MUNITION' : 'KERNE FORMEN SIE') + (ui.setFrom === 'paused' ? ' - AB DER NÄCHSTEN PARTIE' : '')];
     case 'full':
       return [ui.pad ? 'DAS ERLAUBT DER BROWSER NUR PER KLICK' : 'OHNE DIE LEISTEN DES BROWSERS' + (keys ? ' - TASTE F' : '')];
     case 'sens':

@@ -1,11 +1,13 @@
 // Das klassische Arsenal in Zahlen: was es an Waffen gibt, was sie fressen und was die Gegner davon fallen lassen. Wie sie schießen und laden,
 // steht in weapons/arsenal.ts, wie sie aussehen, in art/waffen/arsenal/. Warum es so ist: docs/arsenal.md.
 //
-// Eine neue Waffe (Granatwerfer …) bekommt hier ihre Zeile und, wenn sie etwas anderes verschießt, ein Kaliber.
+// Eine neue Waffe bekommt hier ihre Zeile und, wenn sie etwas anderes verschießt, ein Kaliber.
 import type { RGB } from '../../gfx/renderer';
 
-export type WaffenId = 'pistole' | 'flinte' | 'uzi' | 'plasma' | 'chaingun' | 'doppelflinte' | 'raketenwerfer' | 'plasmagewehr' | 'laser' | 'machete';
-export type Kaliber = 'schrot' | 'neun' | 'zelle' | 'gurt' | 'rakete' | 'kristall';
+export type WaffenId = 'pistole' | 'flinte' | 'uzi' | 'plasma' | 'chaingun' | 'doppelflinte' | 'raketenwerfer' | 'plasmagewehr' | 'laser' | 'machete' | 'granatwerfer';
+/** Was der Granatwerfer verschießt */
+export type Sorte = 'splitter';
+export type Kaliber = 'schrot' | 'neun' | 'zelle' | 'gurt' | 'rakete' | 'kristall' | 'granate';
 
 /** Wie sie schießt – einzeln oder als Paar, eine in jeder Hand */
 export interface Werte {
@@ -53,6 +55,8 @@ export interface WaffenDef {
   klinge?: { weit: number; bogen: number; dritter: { dmg: number; weit: number; bogen: number; pace: number }; tempo: number; beute: number };
   /** eine Rakete: `dmg` bekommt, wen sie trifft, die Umstehenden einen Teil davon (weapons/raketen.ts) */
   rakete?: boolean;
+  /** eine Granate dieser Sorte: Sie fliegt im Bogen, prallt ab und wartet, wenn sie niemanden trifft (weapons/granaten.ts). `dmg` bekommt, wen sie berührt */
+  granate?: Sorte;
   /** schwer: Er hält sie mit beiden Händen */
   beide?: boolean;
   /** drehende Läufe: So lange (s) laufen sie an und wieder aus. Schießen kann sie, sobald sie `ab` ihrer vollen Fahrt haben – je schneller, desto dichter;
@@ -154,6 +158,19 @@ export const WAFFEN: Record<WaffenId, WaffenDef> = {
     col: [1, 0.52, 0.14],
     sagt: 'EINE RAKETE, EIN KRATER',
   },
+  // (er teilt sich die Taste mit dem Raketenwerfer: noch einmal drücken wechselt zwischen beiden)
+  granatwerfer: {
+    platz: 7,
+    kaliber: 'granate',
+    magazin: 6,
+    eine: { name: 'GRANATWERFER', pace: 0.55, dmg: 11, laden: 0.5, kick: 2.6, shake: 0.36, vorn: [0.11, -0.08] },
+    granate: 'splitter',
+    einzeln: true,
+    trommel: true,
+    beide: true,
+    col: [1, 0.9, 0.2],
+    sagt: 'WAS LIEGEN BLEIBT, WIRD ZUR MINE',
+  },
   plasmagewehr: {
     platz: 8,
     kaliber: 'zelle',
@@ -176,10 +193,14 @@ export const WAFFEN: Record<WaffenId, WaffenDef> = {
     sagt: 'JE LÄNGER ER BRENNT, DESTO TIEFER SCHNEIDET ER',
   },
 };
+/** Die Sorten des Granatwerfers: so weit (Schritt) wirkt eine, in dieser Farbe leuchtet und blinkt sie. Was sie tut, steht in weapons/granaten.ts (WIRKUNG) */
+export const GRANATEN: Record<Sorte, { weite: number; col: RGB }> = {
+  splitter: { weite: 2.7, col: [1, 0.86, 0.3] },
+};
 /** Brennt in ihr Pulver? (Dann raucht sie, und die Anzeige zeigt Messing) */
 export const pulver = (d: WaffenDef): boolean => !d.kugel && !d.bolzen && !d.strahl && !d.klinge;
 /** Ist eine leer, greift er von selbst zu der ersten hier, für die er noch etwas hat: erst, was überall trifft */
-export const GREIFT_ZU: readonly WaffenId[] = ['chaingun', 'plasmagewehr', 'laser', 'plasma', 'uzi', 'raketenwerfer', 'doppelflinte', 'flinte', 'pistole'];
+export const GREIFT_ZU: readonly WaffenId[] = ['chaingun', 'plasmagewehr', 'laser', 'plasma', 'uzi', 'raketenwerfer', 'granatwerfer', 'doppelflinte', 'flinte', 'pistole'];
 export const WAFFEN_IDS = (Object.keys(WAFFEN) as WaffenId[]).sort((a, b) => WAFFEN[a].platz - WAFFEN[b].platz);
 
 export const KALIBER: Record<Kaliber, { name: string; /** höchstens so viel trägt er */ most: number; /** in einer Schachtel, bei der ersten Waffe dabei, vom Altar nach jeder Welle */ box: number; start: number; altar: number; col: RGB }> = {
@@ -188,6 +209,7 @@ export const KALIBER: Record<Kaliber, { name: string; /** höchstens so viel tr�
   zelle: { name: 'PLASMA', most: 60, box: 5, start: 20, altar: 10, col: [0.2, 0.84, 1] },
   gurt: { name: 'GURT', most: 270, box: 24, start: 90, altar: 36, col: [0.98, 0.9, 0.66] },
   rakete: { name: 'RAKETEN', most: 20, box: 2, start: 10, altar: 4, col: [1, 0.52, 0.14] },
+  granate: { name: 'GRANATEN', most: 24, box: 3, start: 12, altar: 6, col: [1, 0.9, 0.2] },
   kristall: { name: 'KRISTALL', most: 270, box: 24, start: 90, altar: 36, col: [0.34, 1, 0.38] },
 };
 /** So viel Leben muss fallen, bis wieder eine Schachtel dabei ist */
@@ -202,6 +224,7 @@ export const GABEN: readonly { welle: number; id: WaffenId }[] = [
   { welle: 4, id: 'plasma' },
   { welle: 4.5, id: 'uzi' },
   { welle: 5, id: 'plasmagewehr' },
+  { welle: 5.5, id: 'granatwerfer' },
   { welle: 6, id: 'chaingun' },
   { welle: 6.5, id: 'laser' },
   { welle: 7, id: 'raketenwerfer' },

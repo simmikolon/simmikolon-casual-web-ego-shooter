@@ -22,7 +22,7 @@
         "pickups": 2,
         "boss": false
       },
-      "bild": "d028ca937a0fe33f"
+      "bild": "1ea73cb18a0918c0"
     },
     "arsenal-chaingun": {
       "stand": {
@@ -92,6 +92,29 @@
         "boss": false
       },
       "bild": "9912aaa988f1b903"
+    },
+    "arsenal-granatwerfer": {
+      "stand": {
+        "t": 13,
+        "score": 650,
+        "kills": 19,
+        "wave": 4,
+        "hp": 103.9775,
+        "pos": [
+          57.34948,
+          0,
+          82.42117,
+          3.77917
+        ],
+        "level": 2,
+        "alive": 10,
+        "dead": false,
+        "gegner": 10,
+        "gegnerSumme": 1243.10311,
+        "pickups": 0,
+        "boss": false
+      },
+      "bild": "b798a1384c74493e"
     },
     "arsenal-laser": {
       "stand": {
@@ -255,7 +278,7 @@
       "bild": "40d155003d01d411"
     },
     "arsenal-sim": {
-      "sim": "SIM gruft pilger\nrun 0: t=240s kills=234 score=6606 wave=3 geschafft=3 relikt=3@ wahl=- schuss=0 ampullen=0 leer=0 arsenal=pistole:99/flinte:91/uzi:73/plasma:0/chaingun:0/doppelflinte:0/raketenwerfer:0/plasmagewehr:0/laser:0/machete:12 gefunden=226 trocken=0 vorrat=19/175/0/0/0/0 wellen=35:1:9:0,68:0:14:0,76:0:17:0 gedränge=[2.2^7/6] zurück=0 cores=0 kerne=arc:0,blast:0,plasma:0,saw:0,burn:0,lead:0 entl=2 nova=0 sprung=16 rammen=28/28/0/0 gnade=0/0/0/0/0 glut=0 fürst=0 altar=1 kraft=3 licht=0/0 segen=ram multi=4 male=0 dieb=0/0 galle=0 eigentor=2 funken=0/0 brocken=0/0 brand=0 nebel=0 lampe=0 türen=0 rotten=0/0 grauen=0/0/0/0 feuer=13/2/2 sturz=8/0/1 schaden=grunt:28,imp:17,skull:7 brut=grunt:63,imp:133,skull:23,bat:5,pyro:6,spitter:1,leaper:1,bloater:5 mut=brittle lv%=32/35/0/25/0/8 | 30s:hp120/n6/x2 60s:hp120/n0/x1 90s:hp120/n8/x6 120s:hp120/n9/x2 150s:hp120/n0/x1 180s:hp120/n16/x2 210s:hp114/n12/x4 240s:hp120/n0/x4"
+      "sim": "SIM gruft pilger\nrun 0: t=240s kills=234 score=6606 wave=3 geschafft=3 relikt=3@ wahl=- schuss=0 ampullen=0 leer=0 arsenal=pistole:99/flinte:91/uzi:73/plasma:0/chaingun:0/doppelflinte:0/raketenwerfer:0/plasmagewehr:0/laser:0/machete:12/granatwerfer:0 gefunden=226 trocken=0 vorrat=19/175/0/0/0/0/0 wellen=35:1:9:0,68:0:14:0,76:0:17:0 gedränge=[2.2^7/6] zurück=0 cores=0 kerne=arc:0,blast:0,plasma:0,saw:0,burn:0,lead:0 entl=2 nova=0 sprung=16 rammen=28/28/0/0 gnade=0/0/0/0/0 glut=0 fürst=0 altar=1 kraft=3 licht=0/0 segen=ram multi=4 male=0 dieb=0/0 galle=0 eigentor=2 funken=0/0 brocken=0/0 brand=0 nebel=0 lampe=0 türen=0 rotten=0/0 grauen=0/0/0/0 feuer=13/2/2 sturz=8/0/1 schaden=grunt:28,imp:17,skull:7 brut=grunt:63,imp:133,skull:23,bat:5,pyro:6,spitter:1,leaper:1,bloater:5 mut=brittle lv%=32/35/0/25/0/8 | 30s:hp120/n6/x2 60s:hp120/n0/x1 90s:hp120/n8/x6 120s:hp120/n9/x2 150s:hp120/n0/x1 180s:hp120/n16/x2 210s:hp114/n12/x4 240s:hp120/n0/x4"
     },
     "arsenal-uzi": {
       "stand": {

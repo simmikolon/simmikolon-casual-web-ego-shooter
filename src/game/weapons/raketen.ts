@@ -94,6 +94,7 @@ export class Raketen {
       this.trifft(e, m.dmg * DRUCK * k, dx, dz, e.x, cy, e.z);
     });
     if (g.shots.list.length) g.gun.quell(x, z, WEITE);
+    g.rules.arsenal?.granaten.steckAn(x, z, WEITE);
 
     const dp = Math.hypot(g.x - x, g.z - z);
     // (geht sie ihm vor der Nase hoch, bliebe von einem so großen Feuerball nur ein weißer Schirm)

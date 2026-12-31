@@ -22,7 +22,7 @@ try {
   for (const art of Object.keys(STAND)) for (const zwei of [false, true]) {
     const name = art + (zwei ? '-zwei' : ''),
       namen = haltungen(art, zwei);
-    if (args[0] ? !name.startsWith(args[0]) : zwei && ['flinte', 'plasma', 'chaingun', 'doppelflinte', 'raketenwerfer', 'plasmagewehr', 'laser', 'machete'].includes(art)) continue;
+    if (args[0] ? !name.startsWith(args[0]) : zwei && ['flinte', 'plasma', 'chaingun', 'doppelflinte', 'raketenwerfer', 'plasmagewehr', 'laser', 'machete', 'granatwerfer'].includes(art)) continue;
     const spalten = Math.min(3, namen.length),
       zeilen = Math.ceil(namen.length / spalten);
     const s = new Sheet(W * spalten * Z, H * zeilen * Z, [30, 27, 38]);
