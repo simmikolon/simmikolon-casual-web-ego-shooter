@@ -379,7 +379,7 @@ export class Bot {
       }
     }
     // solange niemand da ist, lädt er nach
-    const calm = { alt, dash, load: !aim && (g.rules.arsenal ?? g.rules.relic).canLoad, slot: this.slot(g, aim ? bd : 99) };
+    const calm = { alt, dash, load: !aim && (g.rules.arsenal ?? g.rules.relic).canLoad, slot: this.slot(g, aim ? bd : 99, target) };
     // (auf dem Weg zum Tor blickt er dorthin, wohin er geht)
     if (!aim && hunt) {
       const d = angDiff(Math.atan2(this.dir.z, this.dir.x), g.yaw);
@@ -409,13 +409,18 @@ export class Bot {
     );
   }
 
-  /** Mit den klassischen Waffen: Nah nimmt er die Doppelflinte oder die Flinte, sonst die Chaingun, die Plasmakanone, dann die Uzi – und die Pistole, wenn alle leer sind */
-  private slot(g: Game, d: number): number {
+  /** Mit den klassischen Waffen: Stehen sie dicht beisammen oder ist es ein Fürst, nimmt er den Raketenwerfer (nicht direkt vor der Nase). Nah nimmt er die Doppelflinte oder die Flinte, sonst die Chaingun, die Plasmakanone, dann die Uzi – und die Pistole, wenn alle leer sind */
+  private slot(g: Game, d: number, ziel: { x: number; z: number; type?: string } | null): number {
     const a = g.rules.arsenal;
-    if (!a || a.held < 1.2 || a.loading) return 0;
+    // (ist niemand zu sehen, lässt er die Finger davon: Vielleicht greift er gerade von selbst zur nächsten)
+    if (!a || a.held < 1.2 || a.loading || d > 40) return 0;
     const hat = (id: WaffenId): boolean => a.bleibt(id) > 0;
+    if (ziel && d > 3 && hat('raketenwerfer')) {
+      const beisammen = g.enemies.filter((e) => Math.hypot(e.x - ziel.x, e.z - ziel.z) < 3).length;
+      if (ziel.type === 'lord' || beisammen >= (a.id === 'raketenwerfer' ? 2 : 4)) return WAFFEN.raketenwerfer.platz;
+    }
     if (d < (a.id === 'doppelflinte' ? 6 : 4) && hat('doppelflinte')) return WAFFEN.doppelflinte.platz;
-    return WAFFEN[d > 40 ? a.id : hat('flinte') && d < (a.id === 'flinte' ? 8 : 5.5) ? 'flinte' : hat('chaingun') ? 'chaingun' : hat('plasma') ? 'plasma' : hat('uzi') ? 'uzi' : 'pistole'].platz;
+    return WAFFEN[hat('flinte') && d < (a.id === 'flinte' ? 8 : 5.5) ? 'flinte' : hat('chaingun') ? 'chaingun' : hat('plasma') ? 'plasma' : hat('uzi') ? 'uzi' : 'pistole'].platz;
   }
 
   /**

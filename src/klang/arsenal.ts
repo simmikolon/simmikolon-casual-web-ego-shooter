@@ -4,7 +4,7 @@
 import type { Kit } from '../audio';
 
 /** `side` −1: die in der linken Hand ist einen Hauch tiefer */
-export function knall({ t, out, tone, burst }: Kit, was: 'pistole' | 'flinte' | 'uzi' | 'plasma' | 'chaingun' | 'doppelflinte', side: number): void {
+export function knall({ t, out, tone, burst }: Kit, was: 'pistole' | 'flinte' | 'uzi' | 'plasma' | 'chaingun' | 'doppelflinte' | 'raketenwerfer', side: number): void {
   const p = (1 + (Math.random() - 0.5) * 0.07) * (side < 0 ? 0.93 : 1);
   if (was === 'pistole') {
     burst('highpass', 3000 * p, 0.6, t, 0.02, 0.5, out);
@@ -29,6 +29,15 @@ export function knall({ t, out, tone, burst }: Kit, was: 'pistole' | 'flinte' | 
     }
     tone('square', 64 * p, 28, t, 0.15, 0.24, out);
     burst('lowpass', 560 * p, 0.6, t + 0.06, 0.8, 0.5, out, 70);
+  } else if (was === 'raketenwerfer') {
+    // ein dumpfer Stoß aus dem Rohr, dann zündet der Motor und reißt davon
+    burst('lowpass', 1500 * p, 0.7, t, 0.16, 0.9, out, 140);
+    tone('sine', 96 * p, 26, t, 0.36, 0.95, out);
+    tone('square', 58 * p, 30, t, 0.1, 0.2, out);
+    burst('highpass', 1800 * p, 0.6, t + 0.05, 0.1, 0.34, out);
+    burst('bandpass', 900 * p, 0.9, t + 0.06, 0.75, 0.6, out, 3400);
+    burst('lowpass', 520 * p, 0.7, t + 0.06, 0.9, 0.42, out, 160);
+    tone('sawtooth', 130 * p, 420, t + 0.07, 0.5, 0.07, out, 0.06);
   } else if (was === 'plasma') {
     // ein Schlag, darüber etwas Zerreißendes, das in die Tiefe stürzt; dahinter knistert es nach
     burst('highpass', 3600 * p, 0.7, t, 0.03, 0.36, out);
@@ -163,6 +172,39 @@ export function klappt({ t, out, tone, burst }: Kit, step: 0 | 1 | 2): void {
     tone('sine', 175, 52, t, 0.13, 0.66, out);
     for (const d of [0.12, 0.17]) burst('bandpass', 3300 + d * 3000, 6, t + d, 0.016, 0.34, out);
   }
+}
+
+/** Die Trommel: 0 die Sperre löst, und sie rückt; 1 sie rastet ein */
+export function trommel({ t, out, tone, burst }: Kit, step: 0 | 1): void {
+  if (step === 0) {
+    burst('bandpass', 1900, 4, t, 0.022, 0.4, out);
+    for (let i = 1; i < 5; i++) burst('bandpass', 2700 + (i & 1) * 500, 8, t + i * 0.04, 0.012, 0.22, out);
+    burst('bandpass', 620, 1.6, t + 0.02, 0.18, 0.18, out, 900);
+  } else {
+    burst('bandpass', 1250, 2.2, t, 0.045, 0.6, out, 750);
+    burst('bandpass', 2900, 5, t + 0.012, 0.018, 0.36, out);
+    tone('sine', 170, 62, t, 0.1, 0.5, out);
+  }
+}
+
+/** Eine Rakete fährt in ihre Kammer: schwer, Stahl auf Stahl, dann rückt die Trommel weiter */
+export function eingesteckt(k: Kit, n: number): void {
+  const { t, out, tone, burst } = k;
+  burst('bandpass', 800 + n * 40, 1.5, t, 0.1, 0.4, out, 1500);
+  burst('bandpass', 1700 + n * 60, 3, t + 0.08, 0.03, 0.56, out);
+  tone('sine', 150 + n * 6, 58, t + 0.08, 0.11, 0.5, out);
+  for (let i = 0; i < 3; i++) burst('bandpass', 2700 + (i & 1) * 500, 8, t + 0.16 + i * 0.035, 0.012, 0.18, out);
+}
+
+/** Eine Rakete geht hoch, `vol` = so nah: ein Riss, ein Schlag, der in den Boden fährt, und lange rollt es nach; dann fallen Brocken */
+export function detoniert({ t, out, tone, burst }: Kit, vol: number): void {
+  burst('highpass', 2400, 0.5, t, 0.05, 0.6 * vol, out);
+  burst('lowpass', 3200, 0.7, t, 0.4, vol, out, 130);
+  tone('sine', 118, 22, t, 0.7, vol, out);
+  tone('square', 58, 24, t, 0.2, 0.22 * vol, out);
+  burst('lowpass', 480, 0.6, t + 0.08, 1.5, 0.62 * vol, out, 50);
+  burst('bandpass', 1100, 0.7, t + 0.05, 0.5, 0.3 * vol, out, 300);
+  for (let i = 0; i < 6; i++) burst('bandpass', 1500 + Math.random() * 1800, 5, t + 0.45 + Math.random() * 0.6, 0.018, 0.12 * vol, out);
 }
 
 /** Der Vorderschaft: 0 zurück, 1 wieder vor */

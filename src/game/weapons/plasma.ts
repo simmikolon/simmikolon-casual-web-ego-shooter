@@ -2,15 +2,15 @@
 // trifft, so viel davon, wie er zum Sterben braucht – was stirbt, hält sie nicht auf. Erst an dem, der stehen bleibt, oder an der Mauer
 // zerplatzt sie, und der Rest fährt in alles, was dicht daneben steht. Schilde bricht sie.
 //
-// Von außen: das Arsenal feuert sie ab (fire) und rückt sie weiter (update), Rules ruft lights und draw. Zielhöhe und Mauern fragt sie bei den
-// Bolzen des Relikts ab (bolts.ts), die im selben Raum fliegen.
+// Von außen: das Arsenal feuert sie ab (fire) und rückt sie weiter (update), Rules ruft lights und draw. Wie etwas fliegt und trifft: flug.ts.
 import { FLUG_BILDER, ladung } from '../../art/deko/geschosse';
 import { rand } from '../../core/util';
 import type { LightSet, Renderer, RGB } from '../../gfx/renderer';
 import * as klang from '../../klang/arsenal';
-import { away, EYE, WHITE } from '../common';
+import { away, WHITE } from '../common';
 import type { Enemy, V3 } from '../entities';
 import type { Game } from '../game';
+import { abschuss, beruehrt, rundum } from './flug';
 
 /** Schritt je Sekunde; so lange (s) hält sie höchstens zusammen; so dick ist sie */
 const SPEED = 20,
@@ -49,24 +49,8 @@ export class Plasma {
 
   /** Eine Kugel in Richtung a, aus der Mündung (im Kameraraum) */
   fire(a: number, mz: V3, dmg: number, col: RGB): void {
-    const { g } = this;
-    const dx = Math.cos(a),
-      dz = Math.sin(a);
-    let x = g.x + dx * mz[2] - dz * mz[0],
-      z = g.z + dz * mz[2] + dx * mz[0];
-    const y = g.eyeY + EYE + mz[1];
-    // wer mit der Nase an der Mauer steht, feuert von dort, wo er steht
-    if (g.bolts.solidAt(x, z, y)) {
-      x = g.x;
-      z = g.z;
-    }
-    // (sie verlässt den Lauf rechts der Mitte und zieht genau dorthin, wo das Fadenkreuz steht)
-    const aim = g.bolts.aimAt(dx, dz);
-    const td = Math.max(1.5, aim ? aim.t : g.arena.ray(g.x, g.z, dx, dz, 24, g.arena.shot));
-    const zx = g.x + dx * td - x,
-      zz = g.z + dz * td - z;
-    const n = Math.hypot(zx, zz) || 1;
-    this.list.push({ x, y, z, vx: (zx / n) * SPEED, vz: (zz / n) * SPEED, t: 0, y0: y, ty: aim ? aim.y : y, td, s: 0, voll: dmg, kraft: dmg, col, seed: rand(0, 6.283), aus: false });
+    const { x, y, z, dx, dz, ty, td } = abschuss(this.g, a, mz);
+    this.list.push({ x, y, z, vx: dx * SPEED, vz: dz * SPEED, t: 0, y0: y, ty, td, s: 0, voll: dmg, kraft: dmg, col, seed: rand(0, 6.283), aus: false });
   }
 
   /** Einmal je Bild */
@@ -89,11 +73,7 @@ export class Plasma {
         m.x = nx;
         m.z = nz;
         for (const e of g.enemies) {
-          if (!g.solidFoe(e)) continue;
-          const ex = e.x - m.x,
-            ez = e.z - m.z,
-            rr = e.def.hitR + DICK;
-          if (ex * ex + ez * ez > rr * rr || Math.abs(e.y + e.def.fly + e.def.h * 0.5 - m.y) > e.def.h * 0.5 + 0.6) continue;
+          if (!g.solidFoe(e) || !beruehrt(e, m.x, m.y, m.z, DICK)) continue;
           if (this.trifft(m, e)) break;
         }
       }
@@ -130,18 +110,10 @@ export class Plasma {
   private platzt(m: Kugel, an: Enemy | null): void {
     const { g } = this;
     const { x, y, z, col } = m;
-    const A = g.arena;
     m.aus = true;
-    for (const e of g.enemies) {
-      if (e === an || !g.solidFoe(e)) continue;
-      const dx = e.x - x,
-        dz = e.z - z,
-        d = Math.hypot(dx, dz);
-      const cy = e.y + e.def.fly + e.def.h * 0.5;
-      if (d > WEITE + e.def.radius || Math.abs(cy - y) > 1.7 || !A.los(x, z, e.x, e.z, A.shot)) continue;
-      const n = d || 1;
-      g.damage(e, m.voll * SPRITZER, (dx / n) * 0.8, (dz / n) * 0.8, e.x, cy, e.z, true, true);
-    }
+    rundum(g, x, y, z, WEITE, 1.7, (e, dx, dz, _, cy) => {
+      if (e !== an) g.damage(e, m.voll * SPRITZER, dx * 0.8, dz * 0.8, e.x, cy, e.z, true, true);
+    });
     if (g.shots.list.length) g.gun.quell(x, z, WEITE);
     const dp = Math.hypot(g.x - x, g.z - z);
     g.parts.burst(x, y, z, 18, col, 5.5, 0.5, 0.032, 2.2, 1, true);

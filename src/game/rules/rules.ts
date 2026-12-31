@@ -357,6 +357,7 @@ export class Rules {
     relic.serpents.lights(L);
     relic.pyres.lights(L);
     this.arsenal?.plasma.lights(L);
+    this.arsenal?.raketen.lights(L);
     this.portal.lights(L, time);
   }
 
@@ -365,6 +366,7 @@ export class Rules {
     relic.lead.cases.draw(r, rx, rz);
     this.arsenal?.cases.draw(r, rx, rz);
     this.arsenal?.plasma.draw(r, rx, rz);
+    this.arsenal?.raketen.draw(r, rx, rz);
     relic.orbs.draw(r, cam, rx, rz);
     relic.bonds.draw(r, cam, rx, rz, time, CORES.arc.col);
     relic.rams.draw(r, rx, rz, cam);

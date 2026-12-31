@@ -14,10 +14,11 @@ import * as DF from './doppelflinte';
 import * as FL from './flinte';
 import * as PI from './pistole';
 import * as PL from './plasma';
+import * as RW from './raketenwerfer';
 import { greife, stehe, type Stand, stuetze } from './teile';
 import * as UZ from './uzi';
 
-export type Bauart = 'pistole' | 'flinte' | 'uzi' | 'plasma' | 'chaingun' | 'doppelflinte';
+export type Bauart = 'pistole' | 'flinte' | 'uzi' | 'plasma' | 'chaingun' | 'doppelflinte' | 'raketenwerfer';
 /** Was gerade zu sehen ist: `seite` −1 = in der linken Hand, `zwei` = eine von zweien (dann sitzt sie weiter außen) */
 export interface Ansicht {
   art: Bauart;
@@ -40,6 +41,7 @@ const PLATZ: Record<Bauart, { eine: V3; zwei: V3 }> = {
   plasma: { eine: [16.2, -12.2, 38], zwei: [23, -13, 40] },
   chaingun: { eine: [14.8, -11.2, 38], zwei: [23, -13, 40] },
   doppelflinte: { eine: [0, -12.8, 34], zwei: [23, -13, 40] },
+  raketenwerfer: { eine: [18, -12.4, 41], zwei: [24, -13, 42] },
 };
 /** Verschlussteil (Schlitten, Vorderschaft, Verschluss, Klauen) 0..1, Magazin (cm heraus, null = keines), was die linke Hand hält */
 interface Haltung extends Partial<Stand> {
@@ -65,6 +67,9 @@ interface Haltung extends Partial<Stand> {
   offen?: number;
   gespannt?: boolean;
   drin?: number | null;
+  /** Raketenwerfer: in diesen Kammern steckt eine Rakete, so weit (0..1) ist die Trommel weitergerückt */
+  kammern?: readonly number[];
+  gerueckt?: number;
 }
 /** Dieselbe Haltung in jedem Bild der Drehung: name, name1, name2 … */
 const drehend = (name: string, h: Haltung): Record<string, Haltung> => Object.fromEntries(Array.from({ length: CH.BILDER }, (_, i) => [name + (i || ''), { ...h, dreh: i }]));
@@ -73,6 +78,23 @@ const NACH: Haltung = { weg: [-4, 6.5, 2], hoch: 20, roll: -34, gier: 4 };
 const QUER: Haltung = { weg: [-3, 3.4, 3], hoch: 13, roll: -13, gier: 11 };
 /** Die Doppelflinte klappt er auf und dreht sie dabei zur Seite: So blickt man in beide Kammern, und die linke Hand kommt heran */
 const AUF: Haltung = { weg: [-5, 3, 6], hoch: 22, gier: 28, roll: 14, offen: 46, gespannt: false };
+/** Der Raketenwerfer legt sich quer, seine linke Flanke zum Auge: So sieht man die Kammer, in die die Rakete fährt */
+const SCHRAEG: Haltung = { weg: [-9, 3, 12], hoch: 12, gier: -26, roll: 10, hand: 'patrone' };
+const von = (a: number, n: number): number[] => Array.from({ length: n }, (_, i) => a + i);
+/** Seine Haltungen mit n Raketen: Was feuert, ist die oberste, dann rückt die nächste nach. Beim Laden wandern die vollen von links unten herum nach oben */
+const trommel = (n: number): Record<string, Haltung> => ({
+  [n < RW.KAMMERN ? 'ruhe' + n : 'ruhe']: { kammern: von(0, n) },
+  ...(n < RW.KAMMERN && {
+    ['feuer' + n]: { kammern: von(1, n), weg: [0.6, 0.3, -3.4], hoch: 7, feuer: true, glut: 1 },
+    ['rueck' + n]: { kammern: von(1, n), weg: [0.3, 0.2, -1.8], hoch: 4, glut: 1 },
+    ['rueckt' + n]: { kammern: von(1, n), gerueckt: 0.3, weg: [0, 0.2, -0.4], hoch: 1.4, roll: 3 },
+    ['rueckt' + n + 'b']: { kammern: von(1, n), gerueckt: 0.72, hoch: 0.7, roll: 2 },
+    ['lade' + n]: { ...SCHRAEG, kammern: von(4 - n, n), rest: 19 },
+    ['lade' + n + 'b']: { ...SCHRAEG, kammern: von(4 - n, n), rest: 9 },
+    ['lade' + n + 'c']: { ...SCHRAEG, kammern: von(4 - n, n), weg: [-9.3, 3.3, 12.4], hoch: 12.6, rest: 0 },
+    ['lade' + n + 'd']: { ...SCHRAEG, kammern: von(4 - n, n + 1), gerueckt: 0.5, hand: 'fort' },
+  }),
+});
 /** „…z“: Der Schlitten steht dabei offen – so sieht sie aus, wenn sie leergeschossen ist */
 export const STAND: Record<Bauart, Record<string, Haltung>> = {
   pistole: {
@@ -153,6 +175,7 @@ export const STAND: Record<Bauart, Record<string, Haltung>> = {
     lade6: { weg: [-2, 2.8, 3], hoch: 17, gier: 13, roll: 7, offen: 17, hand: 'fort' },
     lade7: { weg: [0, 1.4, 0.6], hoch: 6 },
   },
+  raketenwerfer: Object.assign({}, ...von(0, RW.KAMMERN + 1).reverse().map(trommel)),
 };
 
 /** Welche Haltungen es von ihr gibt. Mit einer in jeder Hand hat er keine frei: Zum Laden kippen beide, werfen das Magazin ab und sinken aus dem Bild */
@@ -163,14 +186,14 @@ export function zeichne({ art, haltung, seite, zwei }: Ansicht): Zeichnung {
   const [px, py, pz] = PLATZ[art][zwei ? 'zwei' : 'eine'];
   const [wx, wy, wz] = h.weg ?? [0, 0, 0];
   const q = stehe({ p: [seite * (px + wx), py + wy, pz + wz], hoch: h.hoch, gier: seite * (h.gier ?? 0), roll: seite * (h.roll ?? 0) });
-  const W = { pistole: PI, flinte: FL, uzi: UZ, plasma: PL, chaingun: CH, doppelflinte: DF }[art];
+  const W = { pistole: PI, flinte: FL, uzi: UZ, plasma: PL, chaingun: CH, doppelflinte: DF, raketenwerfer: RW }[art];
   const vorn = at(q, W.MUENDUNG);
   return mitKorn(1, () => {
     const b = new Bank(seite);
     if (art === 'plasma') {
       const glut = h.glut ?? 0;
       if (glut) b.schein = { at: at(q, [0, 0.5, glut > 2 ? 35 : 36]), r: glut > 2 ? 26 : 6 + glut * 3, farbe: PL.SCHEIN };
-    } else if (h.feuer) b.schein = { at: at(q, [0, 2.5, W.LANG + 2]), r: art === 'doppelflinte' ? 24 : art === 'flinte' ? 18 : 12 };
+    } else if (h.feuer) b.schein = { at: at(q, [0, 2.5, W.LANG + 2]), r: art === 'doppelflinte' || art === 'raketenwerfer' ? 24 : art === 'flinte' ? 18 : 12 };
     const mag = h.mag === undefined ? 0 : h.mag;
     if (art === 'pistole') {
       PI.pistole(b, q, { schlitten: h.lauf ?? 0, magazin: mag, seite });
@@ -200,6 +223,14 @@ export function zeichne({ art, haltung, seite, zwei }: Ansicht): Zeichnung {
       const l = DF.klapp(q, offen);
       if (h.hand === 'patrone') greife(b, DF.anPaar(l, drin!), -1, [2.4, 0, 1.4], 'faust', [50, -40, 30]);
       else if (h.hand !== 'fort') stuetze(b, l, [3.2, -5.1, 12.5]);
+    } else if (art === 'raketenwerfer') {
+      RW.werfer(b, q, { voll: h.kammern!, dreh: h.gerueckt ?? 0, glut: h.glut ?? 0 });
+      greife(b, q, 1, [2.7, -9.2, 0.2], h.feuer ? 'abzug' : 'ruhe');
+      if (h.hand === 'patrone') {
+        const r = RW.anKammer(q, h.rest!);
+        RW.rakete(b, r);
+        greife(b, RW.anRakete(r, h.rest!), -1, [2.4, 0, 1.4], 'faust', [50, -40, 30]);
+      } else if (!h.hand) stuetze(b, q, [2.7, -6.9, 33]);
     } else {
       const s = h.lauf ?? 0;
       FL.flinte(b, q, { schaft: s });

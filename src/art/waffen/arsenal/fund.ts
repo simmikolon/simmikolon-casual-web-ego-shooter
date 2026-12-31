@@ -1,6 +1,6 @@
 // Was vom Arsenal herumliegt und in der Anzeige steht: jede Waffe von der Seite, als Fundstück und klein als Zeichen am Gürtel, dazu die
 // Schachteln mit Munition. Gezeichnet mit derselben Werkbank wie in der Hand, nur von weiter weg.
-import { hex, type Pix, ramp } from '../../../gfx/pix';
+import { type Col, emi, hex, Pix, ramp } from '../../../gfx/pix';
 import type { Kaliber, WaffenId } from '../../../game/data/arsenal';
 import { rot, type M3, type V3 } from '../../puppe';
 import { Bank, mitKorn, type Ort, type Stoff } from '../bank';
@@ -10,6 +10,7 @@ import * as DF from './doppelflinte';
 import * as FL from './flinte';
 import * as PI from './pistole';
 import * as PL from './plasma';
+import * as RW from './raketenwerfer';
 import { DUNKEL, OLIV } from './teile';
 import * as UZ from './uzi';
 
@@ -21,13 +22,14 @@ const mal = (a: M3, b: M3): M3 => a.map((z) => [0, 1, 2].map((j) => z[0] * b[0][
 export function seitlich(id: WaffenId, weit: number): Pix {
   return mitKorn(1, () => {
     const b = new Bank();
-    const [lang, hoch] = { pistole: [PI.LANG, 4], flinte: [FL.LANG - 4, 2], uzi: [UZ.LANG, 5], plasma: [PL.LANG - 2, 3], chaingun: [CH.LANG, 3], doppelflinte: [DF.LANG, 3] }[id];
+    const [lang, hoch] = { pistole: [PI.LANG, 4], flinte: [FL.LANG - 4, 2], uzi: [UZ.LANG, 5], plasma: [PL.LANG - 2, 3], chaingun: [CH.LANG, 3], doppelflinte: [DF.LANG, 3], raketenwerfer: [RW.LANG, 3] }[id];
     const q: Ort = { m: mal(rot(0, -14, 0), QUER), o: [-lang / 2, hoch, weit] };
     if (id === 'pistole') PI.pistole(b, q, { schlitten: 0, magazin: 0, seite: -1 });
     else if (id === 'flinte') FL.flinte(b, q, { schaft: 0 });
     else if (id === 'plasma') PL.kanone(b, { ...q, o: [lang / 2, hoch, weit] }, { auf: 0, glut: 2, wirbel: 0, zelle: 0, voll: true });
     else if (id === 'chaingun') CH.chaingun(b, { ...q, o: [lang / 2, hoch, weit] }, { dreh: 0, heiss: 0, wach: false, gurt: true, kiste: [0, 0, 0], deckel: 0 });
     else if (id === 'doppelflinte') DF.doppelflinte(b, { ...q, o: [lang / 2, hoch, weit] }, { offen: 0, gespannt: true, drin: 0 });
+    else if (id === 'raketenwerfer') RW.werfer(b, { ...q, o: [lang / 2, hoch, weit] }, { voll: [0, 1, 2, 3, 4], dreh: 0, glut: 0 });
     else UZ.uzi(b, q, { verschluss: 0, magazin: 0, seite: -1 });
     return b.zeichne().pix;
   });
@@ -67,6 +69,17 @@ export function schachtel(k: Kaliber): Pix {
       CH.kiste(b, { m: rot(38, -20, 0), o: [0, 0, 100] }, [7.4, 10.2, -7.6], true);
       return b.zeichne().pix;
     }
+    if (k === 'rakete') {
+      // zwei Raketen, die Spitzen nach oben, eine lehnt an der anderen
+      const auf = (w: number): M3 => {
+        const s = Math.sin(w),
+          c = Math.cos(w);
+        return [[c, -s, 0], [0, 0, -1], [s, c, 0]];
+      };
+      RW.rakete(b, { m: auf(-0.12), o: [-2, -7, 82] }, 60, 0.9);
+      RW.rakete(b, { m: auf(0.42), o: [0.6, -7, 76] }, 80, 0.9);
+      return b.zeichne().pix;
+    }
     // eine Blechkiste, davor drei lose Patronen
     const kiste = b.teil(q, OLIV, { group: 1 });
     b.quader(kiste, -4, 4, -3, 2, -1.6, 2.6);
@@ -83,4 +96,32 @@ export function schachtel(k: Kaliber): Pix {
     }
     return b.zeichne().pix;
   });
+}
+
+/** So viele Bilder hat das Feuer einer Rakete */
+export const FLUG_RAKETE = 3;
+const STRAHL: Col[] = ['#7a2c06', '#d0640e', '#f8a832', '#ffe28a', '#fffbe6'].map((c) => emi(c));
+/** Eine Rakete, die davonfliegt: von hinten, die Flossen gespreizt, in der Mitte brennt der Motor */
+export function raketeImFlug(f: number): Pix {
+  const N = 40,
+    M = N / 2;
+  const { pix, x: x0, y: y0 } = mitKorn(1, () => {
+    const b = new Bank();
+    RW.rakete(b, { m: rot(4, -6, 20), o: [0, 0, 66] }, 60, 1.7);
+    return b.zeichne();
+  });
+  const p = new Pix(N, N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const u = x - M - x0,
+      v = y - M - y0;
+    if (u >= 0 && v >= 0 && u < pix.w && v < pix.h) p.d.set(pix.d.subarray((v * pix.w + u) * 4, (v * pix.w + u + 1) * 4), (y * N + x) * 4);
+    // das Feuer: ein greller Kern, zerrissene Zungen
+    const dx = x + 0.5 - M,
+      dy = y + 0.5 - M,
+      a = Math.atan2(dy, dx),
+      d = Math.hypot(dx, dy);
+    const q = (6.6 + 2.2 * Math.sin(a * 5 + f * 2.1) + 1.4 * Math.sin(a * 3 - f * 1.7) - d) * 0.75;
+    if (q > 0) p.set(x, y, STRAHL[Math.min(4, Math.floor(q))]);
+  }
+  return p;
 }

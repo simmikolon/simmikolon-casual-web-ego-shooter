@@ -24,7 +24,7 @@ import { drawArm, foreseeArm, raised } from './schubarm';
 /** Was in jeder Hand zuletzt zu sehen war: Fehlt ein Bild noch, bleibt es stehen */
 const shown = new Map<number, [Ansicht, Zeichnung]>();
 /** Mündungsfeuer: halbe Größe; und so viel Rauch */
-const FEUER: Record<WaffenId, number> = { pistole: 21, flinte: 34, uzi: 16, plasma: 21, chaingun: 24, doppelflinte: 30 };
+const FEUER: Record<WaffenId, number> = { pistole: 21, flinte: 34, uzi: 16, plasma: 21, chaingun: 24, doppelflinte: 30, raketenwerfer: 38 };
 /** Die Läufe der Doppelflinte: so weit (Bildpunkte) liegt jede Mündung neben der Mitte */
 const LAUF_AB = 7;
 /** Nach dem Schuss (s): So lange stehen die Klauen offen, so lange ist die Kammer dunkel, bis dahin sammelt sie sich neu */
@@ -34,6 +34,26 @@ const PLASMA = [0.06, 0.17, 0.33] as const;
 const KLAPPT: readonly [number, string, number][] = [
   [0.09, 'lade1', 0], [0.2, 'lade2', 0.09], [0.36, 'lade3', 0.2], [0.54, 'lade4', 0.36], [0.7, 'lade5', 0.54], [0.8, 'lade6', 0.7], [0.93, 'lade7', 0.8],
 ];
+
+/** So tief (Bildpunkte) hält er den Raketenwerfer beim Laden: Es dauert, und was von vorn kommt, muss er sehen */
+const TIEF = 16;
+/** Der Raketenwerfer: Man sieht, in wie vielen Kammern noch eine Rakete steckt. Nach dem Schuss rückt die Trommel weiter, im Takt von PUMPE */
+function werfer(a: Arsenal, h: Hand, s: number, ruhe: string): Pose {
+  const { laden } = a;
+  const p = laden.t;
+  if (p < 0) {
+    // (kostet der Schuss nichts, ist die Trommel danach so voll wie vorher)
+    const n = Math.min(a.def.magazin - 1, h.ammo),
+      [los, fest] = PUMPE;
+    const haltung = s < 0.075 ? 'feuer' + n : s < los ? 'rueck' + n : s < (los + fest) / 2 ? 'rueckt' + n : s < fest ? `rueckt${n}b` : ruhe;
+    return { haltung, dx: h.kick * 2.4, dy: h.kick * 5 + (s > fest && s < fest + 0.05 ? 2 : 0) };
+  }
+  if (laden.phase === 'auf') return p < 0.45 ? { haltung: ruhe, dx: 0, dy: weich(p / 0.45) * 44 } : { haltung: 'lade' + Math.min(a.def.magazin - 1, h.ammo), dx: 30 * (1 - weich((p - 0.45) / 0.55)), dy: TIEF + 60 * (1 - weich((p - 0.45) / 0.55)) };
+  const drin = 'lade' + Math.max(0, h.ammo - 1);
+  if (laden.phase === 'zu') return p < 0.4 ? { haltung: drin + 'd', dx: 0, dy: TIEF + weich(p / 0.4) * 50 } : { haltung: ruhe, dx: 0, dy: 44 * (1 - weich((p - 0.4) / 0.6)) };
+  if (p < DRIN) return { haltung: 'lade' + h.ammo + (p < 0.34 ? '' : 'b'), dx: 0, dy: TIEF };
+  return p < 0.78 ? { haltung: drin + 'c', dx: 0, dy: TIEF - 4 * (1 - weich((p - DRIN) / 0.1)) } : { haltung: drin + 'd', dx: 0, dy: TIEF };
+}
 
 /** Welche Haltung – und wohin geschoben (Bildpunkte; dx nach außen) */
 interface Pose {
@@ -60,6 +80,7 @@ function pose(a: Arsenal, h: Hand, schnell: number, zeit: number): Pose {
   const { laden, paar, id } = a;
   // (in der Kammer der Plasmakanone tobt es, auch wenn er sie nur hält)
   const ruhe = id === 'chaingun' ? laeuft(a, h) : h.ammo <= 0 && (id === 'pistole' || id === 'plasma' || id === 'doppelflinte') ? 'leer' : id === 'plasma' ? ['ruhe', 'ruhe1', 'ruhe2'][Math.floor(zeit * 7) % 3] : 'ruhe';
+  if (id === 'raketenwerfer') return werfer(a, h, h.since / schnell, h.ammo < a.def.magazin ? 'ruhe' + h.ammo : 'ruhe');
   if (laden.t < 0) {
     const s = h.since / schnell;
     let haltung = ruhe;
@@ -172,7 +193,7 @@ const WIDE = 54;
 /** ... links davon steht, wie oft die Punkte zählen */
 const BALKEN = WIDE - 16;
 /** Patronen: Breite, Höhe, Abstand von einer zur nächsten – und für wie viele Schuss eine steht */
-const PATRONE: Record<WaffenId, readonly [number, number, number, number?]> = { pistole: [2, 5, 3], flinte: [4, 6, 6], uzi: [1, 4, 2], plasma: [4, 6, 5], chaingun: [2, 6, 3, 6], doppelflinte: [6, 12, 9] };
+const PATRONE: Record<WaffenId, readonly [number, number, number, number?]> = { pistole: [2, 5, 3], flinte: [4, 6, 6], uzi: [1, 4, 2], plasma: [4, 6, 5], chaingun: [2, 6, 3, 6], doppelflinte: [6, 12, 9], raketenwerfer: [5, 11, 8] };
 /** So lange (s) stehen nach dem Wechseln Name und Gürtel da */
 const ZEIGT = 2.2;
 

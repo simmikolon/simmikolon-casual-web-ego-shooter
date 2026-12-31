@@ -75,6 +75,31 @@ export class Fumes {
     for (let i = calm ? 3 : 8; i > 0; i--) this.chip(x, y, z, this.rand(2, 5.5), this.rand(0, 6.283), this.rand(1.5, 5), 1.5);
   }
 
+  /** Eine Rakete geht hoch, R = so weit reicht sie: ein Feuerball, um ihn herum platzen kleinere nach, Flammen schlagen flach nach außen, darüber
+   * steht lange der Rauch */
+  gross(x: number, y: number, z: number, R: number): void {
+    this.add('knall', KNALL, x, y + 0.15, z, 0.78, R * 0.9, R * 1.3, { vy: 0.5, drag: 1 });
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * 6.283 + this.rand(-0.4, 0.4),
+        d = R * this.rand(0.3, 0.6),
+        w = R * this.rand(0.4, 0.62);
+      this.add('knall', KNALL, x + Math.cos(a) * d, y + this.rand(-0.3, 0.9), z + Math.sin(a) * d, this.rand(0.45, 0.65), w * 0.7, w, { t: -this.rand(0.03, 0.2), vy: 0.6, drag: 1 });
+    }
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * 6.283 + this.rand(0, 0.5),
+        v = R * this.rand(1.6, 2.6);
+      this.fire(x + Math.cos(a) * 0.5, y - 0.1, z + Math.sin(a) * 0.5, Math.cos(a) * v, 0.4, Math.sin(a) * v, 0.42, 0.75, 0.5);
+    }
+    for (let i = 0; i < 6; i++) this.smoke(x + this.rand(-0.3, 0.3) * R, y + this.rand(0, 1), z + this.rand(-0.3, 0.3) * R, this.rand(1.3, 2.2), R * this.rand(0.32, 0.5), SOOTY, this.rand(0.18, 0.45));
+    for (let i = 14; i > 0; i--) this.chip(x, y, z, this.rand(3, 8), this.rand(0, 6.283), this.rand(2.5, 6.5), 1.8);
+  }
+
+  /** Was eine Rakete im Flug (Richtung dx, dz) hinter sich lässt: eine Flamme, die gleich verlischt, und Rauch, der stehen bleibt */
+  schweif(x: number, y: number, z: number, dx: number, dz: number): void {
+    this.fire(x, y, z, -dx * 1.5, 0, -dz * 1.5, 0.2, 0.34);
+    this.smoke(x - dx * 0.2, y, z - dz * 0.2, this.rand(0.7, 1.1), this.rand(0.34, 0.5), DUSTY, 0.05);
+  }
+
   /** Ein Tritt des Widders: Das Feuer schlägt nur flach aus dem Boden, sonst sähe man ihn nicht */
   tread(x: number, z: number): void {
     const y = this.g.arena.groundAt(x, z);

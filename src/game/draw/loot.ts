@@ -109,7 +109,7 @@ export function drawLoot(g: Game, r: Renderer, cam: Camera, time: number, rx: nu
       const name = 'fund_' + p.waffe;
       if (!r.rects[name] && !r.addSprite(name, seitlich(p.waffe!, WAFFE_WEIT[p.waffe!]))) continue;
       const q = r.rects[name],
-        w = { pistole: 0.95, flinte: 1.7, uzi: 1.1, plasma: 1.7, chaingun: 1.9, doppelflinte: 1.35 }[p.waffe!];
+        w = { pistole: 0.95, flinte: 1.7, uzi: 1.1, plasma: 1.7, chaingun: 1.9, doppelflinte: 1.35, raketenwerfer: 1.9 }[p.waffe!];
       const c = lootColor(p);
       const turn = Math.cos(p.t * 1.3);
       r.world.billboard(q, rx, rz, p.x, y, p.z, w * Math.max(0.45, Math.abs(turn)), (w * q.h) / q.w, WHITE, WHITE, 1, 0, 0.45 + 0.4 * schein, turn < 0);
@@ -118,7 +118,7 @@ export function drawLoot(g: Game, r: Renderer, cam: Camera, time: number, rx: nu
       const name = 'fund_' + p.cal;
       if (!r.rects[name] && !r.addSprite(name, schachtel(p.cal!))) continue;
       const q = r.rects[name],
-        w = ((p.zahl ?? 0) > KALIBER[p.cal!].box * 1.5 ? 0.5 : 0.4) * (p.cal === 'zelle' ? 0.74 : 1);
+        w = ((p.zahl ?? 0) > KALIBER[p.cal!].box * 1.5 ? 0.5 : 0.4) * (p.cal === 'zelle' ? 0.74 : p.cal === 'rakete' ? 1.15 : 1);
       const c = lootColor(p);
       r.world.billboard(q, rx, rz, p.x, y - 0.06, p.z, w, (w * q.h) / q.w, WHITE, WHITE, 1, 0, 0.1 + 0.4 * schein);
       r.add.disc(rx, rz, p.x, y + 0.14, p.z, 0.34, c[0], c[1], c[2], (0.18 + 0.06 * Math.sin(p.t * 5)) * veil);
@@ -134,7 +134,7 @@ export function drawLoot(g: Game, r: Renderer, cam: Camera, time: number, rx: nu
 }
 
 /** So weit weg gezeichnet, dass sie so fein wird wie die übrige Beute */
-const WAFFE_WEIT = { pistole: 150, flinte: 190, uzi: 150, plasma: 180, chaingun: 200, doppelflinte: 170 } as const;
+const WAFFE_WEIT = { pistole: 150, flinte: 190, uzi: 150, plasma: 180, chaingun: 200, doppelflinte: 170, raketenwerfer: 190 } as const;
 
 /** Lichtsäule über dem Altar, an dem ein Kern oder eine Waffe wartet: von überall im Hof zu sehen */
 export function drawAltarBeam(g: Game, r: Renderer, cam: Camera, time: number, altar: Pickup): void {

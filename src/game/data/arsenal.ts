@@ -1,11 +1,11 @@
 // Das klassische Arsenal in Zahlen: was es an Waffen gibt, was sie fressen und was die Gegner davon fallen lassen. Wie sie schießen und laden,
 // steht in weapons/arsenal.ts, wie sie aussehen, in art/waffen/arsenal/. Warum es so ist: docs/arsenal.md.
 //
-// Eine neue Waffe (Raketenwerfer, Granatwerfer …) bekommt hier ihre Zeile und, wenn sie etwas anderes verschießt, ein Kaliber.
+// Eine neue Waffe (Granatwerfer …) bekommt hier ihre Zeile und, wenn sie etwas anderes verschießt, ein Kaliber.
 import type { RGB } from '../../gfx/renderer';
 
-export type WaffenId = 'pistole' | 'flinte' | 'uzi' | 'plasma' | 'chaingun' | 'doppelflinte';
-export type Kaliber = 'schrot' | 'neun' | 'zelle' | 'gurt';
+export type WaffenId = 'pistole' | 'flinte' | 'uzi' | 'plasma' | 'chaingun' | 'doppelflinte' | 'raketenwerfer';
+export type Kaliber = 'schrot' | 'neun' | 'zelle' | 'gurt' | 'rakete';
 
 /** Wie sie schießt – einzeln oder als Paar, eine in jeder Hand */
 export interface Werte {
@@ -35,10 +35,14 @@ export interface WaffenDef {
   schrot?: { zahl: number; streuung: number; nah: number; weit: number };
   /** jede Patrone wird einzeln geladen, nach jedem Schuss wird durchgeladen */
   einzeln?: boolean;
+  /** ... in eine Trommel: Statt durchzuladen, rückt sie nach dem Schuss um eine Kammer weiter */
+  trommel?: boolean;
   /** Dauerfeuer: Die Kugeln ziehen Leuchtspuren und wandern auseinander */
   hagel?: boolean;
   /** statt Blei fliegt eine Kugel aus Plasma: `dmg` ist ihre ganze Ladung (weapons/plasma.ts) */
   kugel?: boolean;
+  /** eine Rakete: `dmg` bekommt, wen sie trifft, die Umstehenden einen Teil davon (weapons/raketen.ts) */
+  rakete?: boolean;
   /** schwer: Er hält sie mit beiden Händen */
   beide?: boolean;
   /** drehende Läufe: So lange (s) laufen sie an und wieder aus. Schießen kann sie, sobald sie `ab` ihrer vollen Fahrt haben – je schneller, desto dichter;
@@ -118,9 +122,21 @@ export const WAFFEN: Record<WaffenId, WaffenDef> = {
     col: [0.56, 0.9, 0.16],
     sagt: 'BEIDE LÄUFE AUF EINMAL',
   },
+  raketenwerfer: {
+    platz: 7,
+    kaliber: 'rakete',
+    magazin: 5,
+    eine: { name: 'RAKETENWERFER', pace: 0.95, dmg: 26, laden: 0.62, kick: 3.4, shake: 0.6, vorn: [0.11, -0.08] },
+    rakete: true,
+    einzeln: true,
+    trommel: true,
+    beide: true,
+    col: [1, 0.52, 0.14],
+    sagt: 'EINE RAKETE, EIN KRATER',
+  },
 };
 /** Ist eine leer, greift er von selbst zu der ersten hier, für die er noch etwas hat: erst, was überall trifft */
-export const GREIFT_ZU: readonly WaffenId[] = ['chaingun', 'plasma', 'uzi', 'doppelflinte', 'flinte', 'pistole'];
+export const GREIFT_ZU: readonly WaffenId[] = ['chaingun', 'plasma', 'uzi', 'raketenwerfer', 'doppelflinte', 'flinte', 'pistole'];
 export const WAFFEN_IDS = (Object.keys(WAFFEN) as WaffenId[]).sort((a, b) => WAFFEN[a].platz - WAFFEN[b].platz);
 
 export const KALIBER: Record<Kaliber, { name: string; /** höchstens so viel trägt er */ most: number; /** in einer Schachtel, bei der ersten Waffe dabei, vom Altar nach jeder Welle */ box: number; start: number; altar: number; col: RGB }> = {
@@ -128,6 +144,7 @@ export const KALIBER: Record<Kaliber, { name: string; /** höchstens so viel tr�
   neun: { name: '9 MM', most: 384, box: 40, start: 96, altar: 64, col: [1, 0.76, 0.34] },
   zelle: { name: 'PLASMA', most: 60, box: 5, start: 20, altar: 10, col: [0.2, 0.84, 1] },
   gurt: { name: 'GURT', most: 270, box: 24, start: 90, altar: 36, col: [0.98, 0.9, 0.66] },
+  rakete: { name: 'RAKETEN', most: 20, box: 2, start: 10, altar: 4, col: [1, 0.52, 0.14] },
 };
 /** So viel Leben muss fallen, bis wieder eine Schachtel dabei ist */
 export const BOX_HP = 24;
@@ -141,6 +158,7 @@ export const GABEN: readonly { welle: number; id: WaffenId }[] = [
   { welle: 4, id: 'plasma' },
   { welle: 5, id: 'uzi' },
   { welle: 6, id: 'chaingun' },
+  { welle: 7, id: 'raketenwerfer' },
 ];
 
 /** Schwere Munition (Segen): so viel mehr Schaden, so viel langsamer */
