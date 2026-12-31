@@ -376,7 +376,7 @@ export class Gewitter {
       const d = Math.hypot(x - cam.x, z - cam.z);
       const a = (1 - t) * 0.5 * k * clamp((BOX - d) / 3, 0, 1);
       const y = A.floor[ci] + 0.015;
-      if (water?.(x, z)) r.add.ring(x, y, z, 0.06 + 0.26 * t, RAIN[0], RAIN[1], RAIN[2], a * 0.9);
+      if (water?.(x, z)) r.add.ring(x, y, z, 0.05 + 0.15 * t, RAIN[0], RAIN[1], RAIN[2], a * clamp(d / 3, 0.25, 0.8));
       else r.add.beam(x, y, z, x, y + 0.05 + 0.07 * Math.sin(t * 3.1), z, cam.x, cam.y, cam.z, 0.012, RAIN[0], RAIN[1], RAIN[2], a * 0.7);
     }
   }
