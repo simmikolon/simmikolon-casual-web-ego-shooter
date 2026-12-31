@@ -4,7 +4,7 @@
 import type { Kit } from '../audio';
 
 /** `side` −1: die in der linken Hand ist einen Hauch tiefer */
-export function knall({ t, out, tone, burst }: Kit, was: 'pistole' | 'flinte' | 'uzi' | 'plasma', side: number): void {
+export function knall({ t, out, tone, burst }: Kit, was: 'pistole' | 'flinte' | 'uzi' | 'plasma' | 'chaingun', side: number): void {
   const p = (1 + (Math.random() - 0.5) * 0.07) * (side < 0 ? 0.93 : 1);
   if (was === 'pistole') {
     burst('highpass', 3000 * p, 0.6, t, 0.02, 0.5, out);
@@ -28,6 +28,13 @@ export function knall({ t, out, tone, burst }: Kit, was: 'pistole' | 'flinte' | 
     tone('square', 620 * p, 58, t + 0.012, 0.16, 0.13, out);
     burst('bandpass', 2600 * p, 1.4, t, 0.3, 0.44, out, 260);
     for (const d of [0.12, 0.17, 0.25]) burst('bandpass', 5200 * p, 7, t + d, 0.014, 0.13, out);
+  } else if (was === 'chaingun') {
+    // (tiefer und schwerer als die Uzi, dafür fast ohne Hall: Bei zwanzig in der Sekunde würde daraus Brei)
+    burst('highpass', 2300 * p, 0.6, t, 0.014, 0.32, out);
+    burst('lowpass', 2100 * p, 0.8, t, 0.07, 0.62, out, 300);
+    tone('sine', 138 * p, 44, t, 0.085, 0.62, out);
+    tone('square', 92 * p, 48, t, 0.03, 0.09, out);
+    burst('bandpass', 3300 * p, 6, t + 0.024, 0.01, 0.12, out);
   } else {
     burst('highpass', 2800 * p, 0.7, t, 0.016, 0.34, out);
     burst('lowpass', 3000 * p, 0.8, t, 0.06, 0.52, out, 480);
@@ -81,6 +88,51 @@ export function zerplatzt({ t, out, tone, burst }: Kit, vol: number): void {
   burst('lowpass', 2600, 0.8, t, 0.24, 0.5 * vol, out, 180);
   burst('highpass', 2800, 0.8, t, 0.16, 0.26 * vol, out, 7600);
   tone('sawtooth', 760, 70, t, 0.14, 0.1 * vol, out);
+}
+
+/** Der Motor der Chaingun: `an` – ein Schütz fällt, und er zieht hoch; sonst läuft er aus, `fahrt` = so schnell war er (0..1) */
+export function motor({ t, out, tone, burst }: Kit, an: boolean, fahrt: number): void {
+  if (an) {
+    burst('bandpass', 2400, 5, t, 0.018, 0.34, out);
+    tone('sine', 120, 60, t, 0.07, 0.3, out);
+    tone('sawtooth', 70 + 260 * fahrt, 340, t, 0.62, 0.075, out, 0.05);
+    tone('triangle', 140 + 520 * fahrt, 690, t, 0.62, 0.1, out, 0.05);
+    burst('bandpass', 700 + 900 * fahrt, 2, t, 0.6, 0.12, out, 1700);
+    return;
+  }
+  const lang = 1.1 * fahrt + 0.1;
+  tone('sawtooth', 330 * fahrt + 30, 42, t, lang, 0.07, out);
+  tone('triangle', 680 * fahrt + 60, 84, t, lang, 0.1, out);
+  burst('bandpass', 1600 * fahrt + 300, 2, t, lang, 0.1, out, 260);
+  // (das Letzte, was man hört: Sie rastet ein)
+  burst('bandpass', 2000, 5, t + lang, 0.02, 0.24, out);
+}
+
+/** Solange sie läuft, surrt sie: lauter kurze Stücke, die ineinander übergehen (weapons/laeufe.ts) */
+export function surrt({ t, out, tone, burst }: Kit): void {
+  tone('sawtooth', 340, 336, t, 0.2, 0.045, out, 0.05);
+  tone('triangle', 690, 682, t, 0.2, 0.06, out, 0.05);
+  burst('bandpass', 1700, 2, t, 0.18, 0.07, out);
+}
+
+/** Ein Gurt: 0 der Deckel springt auf, und die leere Kiste fällt; 1 die volle hängt; 2 der Gurt liegt, der Deckel fällt zu */
+export function gurt({ t, out, tone, burst }: Kit, step: 0 | 1 | 2): void {
+  if (step === 0) {
+    burst('bandpass', 2200, 4, t, 0.022, 0.4, out);
+    burst('bandpass', 900, 1.6, t + 0.04, 0.12, 0.26, out, 1500);
+    burst('bandpass', 1300, 3, t + 0.2, 0.03, 0.3, out);
+  } else if (step === 1) {
+    burst('bandpass', 1000, 1.6, t, 0.08, 0.42, out, 600);
+    burst('bandpass', 1900, 4, t + 0.07, 0.026, 0.5, out);
+    tone('sine', 130, 54, t + 0.07, 0.12, 0.5, out);
+    // (die Glieder klirren über die Kante)
+    for (let i = 0; i < 6; i++) burst('bandpass', 3600 + (i % 3) * 500, 7, t + 0.16 + i * 0.045, 0.014, 0.2, out);
+  } else {
+    burst('bandpass', 1500, 2.4, t, 0.04, 0.6, out, 800);
+    burst('bandpass', 2700, 5, t + 0.012, 0.02, 0.4, out);
+    tone('sine', 165, 58, t, 0.11, 0.55, out);
+    burst('bandpass', 3000, 5, t + 0.16, 0.02, 0.36, out);
+  }
 }
 
 /** Der Vorderschaft: 0 zurück, 1 wieder vor */

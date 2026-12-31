@@ -1,4 +1,4 @@
-// Woraus die klassischen Waffen gebaut sind (pistole.ts, flinte.ts, uzi.ts, plasma.ts): brünierter und vernickelter Stahl, Kunststoff, Holz – und was
+// Woraus die klassischen Waffen gebaut sind (pistole.ts, flinte.ts, uzi.ts, plasma.ts, chaingun.ts): brünierter und vernickelter Stahl, Kunststoff, Holz – und was
 // sie alle gemeinsam haben: wie sie im Raum vor dem Auge stehen (stehe) und wie eine Hand einen Pistolengriff hält (amAbzug).
 //
 // Raum der Waffe (cm): x rechts, y oben, z zur Mündung; Ursprung hinten auf der Laufachse.
@@ -32,6 +32,8 @@ const maser: Tex = (s) => {
 };
 /** Nussholz, vom Schweiß dunkel geworden */
 export const NUSS: Stoff = { ramp: ramp('#0d0605', '#210f0a', '#3b1d12', '#59301c', '#7c4a2a', '#a27144'), blank: 0.25, tief: 0.06, alt: maser };
+/** Blech in Tarnfarbe: Kisten für Munition */
+export const OLIV: Stoff = { ramp: ramp('#0b0e08', '#1b2213', '#313c20', '#4d5a30', '#717d47', '#9ca668'), blank: 0.25 };
 export const DUNKEL: Stoff = { ramp: ramp('#020204', '#07070c', '#0e0e16', '#181822'), blank: 0.1, tief: 0.3 };
 
 /** Rechteck mit gebrochenen Kanten: von x0 bis x1, y0 bis y1, oben um `o`, unten um `u` abgeschrägt */

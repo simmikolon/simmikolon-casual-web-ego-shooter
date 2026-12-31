@@ -109,7 +109,7 @@ export function drawLoot(g: Game, r: Renderer, cam: Camera, time: number, rx: nu
       const name = 'fund_' + p.waffe;
       if (!r.rects[name] && !r.addSprite(name, seitlich(p.waffe!, WAFFE_WEIT[p.waffe!]))) continue;
       const q = r.rects[name],
-        w = { pistole: 0.95, flinte: 1.7, uzi: 1.1, plasma: 1.7 }[p.waffe!];
+        w = { pistole: 0.95, flinte: 1.7, uzi: 1.1, plasma: 1.7, chaingun: 1.9 }[p.waffe!];
       const c = lootColor(p);
       const turn = Math.cos(p.t * 1.3);
       r.world.billboard(q, rx, rz, p.x, y, p.z, w * Math.max(0.45, Math.abs(turn)), (w * q.h) / q.w, WHITE, WHITE, 1, 0, 0.45 + 0.4 * schein, turn < 0);
@@ -134,7 +134,7 @@ export function drawLoot(g: Game, r: Renderer, cam: Camera, time: number, rx: nu
 }
 
 /** So weit weg gezeichnet, dass sie so fein wird wie die übrige Beute */
-const WAFFE_WEIT = { pistole: 150, flinte: 190, uzi: 150, plasma: 180 } as const;
+const WAFFE_WEIT = { pistole: 150, flinte: 190, uzi: 150, plasma: 180, chaingun: 200 } as const;
 
 /** Lichtsäule über dem Altar, an dem ein Kern oder eine Waffe wartet: von überall im Hof zu sehen */
 export function drawAltarBeam(g: Game, r: Renderer, cam: Camera, time: number, altar: Pickup): void {

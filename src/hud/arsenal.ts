@@ -24,7 +24,7 @@ import { drawArm, foreseeArm, raised } from './schubarm';
 /** Was in jeder Hand zuletzt zu sehen war: Fehlt ein Bild noch, bleibt es stehen */
 const shown = new Map<number, [Ansicht, Zeichnung]>();
 /** Mündungsfeuer: halbe Größe; und so viel Rauch */
-const FEUER: Record<WaffenId, number> = { pistole: 21, flinte: 34, uzi: 16, plasma: 21 };
+const FEUER: Record<WaffenId, number> = { pistole: 21, flinte: 34, uzi: 16, plasma: 21, chaingun: 24 };
 /** Nach dem Schuss (s): So lange stehen die Klauen offen, so lange ist die Kammer dunkel, bis dahin sammelt sie sich neu */
 const PLASMA = [0.06, 0.17, 0.33] as const;
 
@@ -39,10 +39,20 @@ const weich = (k: number): number => {
   return c * c * (3 - 2 * c);
 };
 
+/** Die Chaingun: das Bild der Drehung, kalt oder glühend, mit Gurt oder leer. Erst wenn sie steht, erlöschen die Augen */
+function laeuft({ laeufe }: Arsenal, h: Hand): string {
+  const { bild, fahrt, heiss } = laeufe;
+  const glut = heiss > 0.5;
+  const n = bild || '';
+  if (h.ammo <= 0) return glut ? 'glutleer' + n : 'leer';
+  if (h.since < 0.03) return (glut ? 'glutfeuer' : 'feuer') + n;
+  return glut ? 'heiss' + n : fahrt > 0 || bild ? 'dreht' + n : 'ruhe';
+}
+
 function pose(a: Arsenal, h: Hand, schnell: number, zeit: number): Pose {
   const { laden, paar, id } = a;
   // (in der Kammer der Plasmakanone tobt es, auch wenn er sie nur hält)
-  const ruhe = h.ammo <= 0 && (id === 'pistole' || id === 'plasma') ? 'leer' : id === 'plasma' ? ['ruhe', 'ruhe1', 'ruhe2'][Math.floor(zeit * 7) % 3] : 'ruhe';
+  const ruhe = id === 'chaingun' ? laeuft(a, h) : h.ammo <= 0 && (id === 'pistole' || id === 'plasma') ? 'leer' : id === 'plasma' ? ['ruhe', 'ruhe1', 'ruhe2'][Math.floor(zeit * 7) % 3] : 'ruhe';
   if (laden.t < 0) {
     const s = h.since / schnell;
     let haltung = ruhe;
@@ -56,7 +66,8 @@ function pose(a: Arsenal, h: Hand, schnell: number, zeit: number): Pose {
       if (s < PLASMA[0]) haltung = 'feuer';
       else if (s < PLASMA[1]) haltung = 'rueck';
       else if (s < PLASMA[2] && h.ammo > 0) haltung = 'sammelt';
-    } else if (s < (id === 'uzi' ? 0.03 : 0.04)) haltung = 'feuer';
+    } else if (id === 'chaingun') haltung = ruhe;
+    else if (s < (id === 'uzi' ? 0.03 : 0.04)) haltung = 'feuer';
     else if (s < (id === 'uzi' ? 0.056 : 0.095)) haltung = 'rueck';
     return { haltung, dx: h.kick * 2.4, dy: h.kick * (a.def.beide ? 5 : 3.2) };
   }
@@ -130,7 +141,8 @@ function hold(f: Frame, a: Arsenal, h: Hand): void {
   const pic = z.bild;
   const p = sprite(place(r), 'arsenal_' + nameVon(zeigt), () => pic);
   if (p) r.hands.sprite2d(p.name, x + p.x, y + p.y, 1, WHITE, 0, 1, lit);
-  if (!a.def.hagel && !a.def.kugel && a.laden.t < 0 && a.sunk < 0.2) smokes(f, h.since, x + Math.round(mx), y + Math.round(my), side, both ? 1.3 : 0.8);
+  // (die Chaingun raucht erst, wenn sie glühend ausläuft)
+  if ((a.def.dreht ? a.laeufe.heiss > 0.3 && h.since > 0.1 : !a.def.hagel && !a.def.kugel) && a.laden.t < 0 && a.sunk < 0.2) smokes(f, h.since, x + Math.round(mx), y + Math.round(my), side, both ? 1.3 : 0.8);
 }
 
 // ---------------------------------------------------------------- Anzeige
@@ -140,8 +152,8 @@ const TROUGH: RGB = [0.14, 0.09, 0.22];
 const WIDE = 54;
 /** ... links davon steht, wie oft die Punkte zählen */
 const BALKEN = WIDE - 16;
-/** Patronen: Breite, Höhe, Abstand von einer zur nächsten */
-const PATRONE: Record<WaffenId, readonly [number, number, number]> = { pistole: [2, 5, 3], flinte: [4, 6, 6], uzi: [1, 4, 2], plasma: [4, 6, 5] };
+/** Patronen: Breite, Höhe, Abstand von einer zur nächsten – und für wie viele Schuss eine steht */
+const PATRONE: Record<WaffenId, readonly [number, number, number, number?]> = { pistole: [2, 5, 3], flinte: [4, 6, 6], uzi: [1, 4, 2], plasma: [4, 6, 5], chaingun: [2, 6, 3, 6] };
 /** So lange (s) stehen nach dem Wechseln Name und Gürtel da */
 const ZEIGT = 2.2;
 
@@ -190,43 +202,44 @@ export function drawArsenalPanel(f: Frame): void {
   hud.text('' + ammo, sx - 3, ay, 2, loading ? DIM : od ? YELLOW : ammo === 0 ? (blink ? HOT : OFF) : low ? HOT : WHITE, 1, (low || od) && !loading ? 0.4 : 0.1);
 
   // ---- Patrone für Patrone, je Hand eine Reihe
-  const [pw, ph, step] = PATRONE[a.id];
-  const { magazin } = a.def;
+  const [pw, ph, step, je = 1] = PATRONE[a.id];
+  const { magazin, hagel, kugel, dreht } = a.def;
+  const zahl = Math.ceil(magazin / je);
   let py = ay - 3;
   for (const h of a.haende) {
     py -= ph + 1;
-    const wide = magazin * step - (step - pw);
+    const wide = zahl * step - (step - pw);
     const px = x1 - wide;
     hud.fill(px - 1, py - 1, wide + 2, ph + 1, INK);
-    for (let i = 0; i < magazin; i++) {
-      const da = i < h.ammo;
+    for (let i = 0; i < zahl; i++) {
+      const da = i * je < h.ammo;
       // (die eben verschossene blitzt noch auf)
-      const eben = i === h.ammo && h.since < 0.09;
+      const eben = i * je === h.ammo && h.since < 0.09;
       if (da || eben) hud.fill(px + i * step, py, pw, ph - 1, eben ? WHITE : col, eben ? 0.9 : 0.15);
       else hud.fill(px + i * step, py + ph - 2, pw, 1, OFF);
-      if (da && !a.def.hagel && !a.def.kugel) hud.fill(px + i * step, py + ph - 2, pw, 1, [0.85, 0.6, 0.22], 0.1);
+      if (da && (dreht || (!hagel && !kugel))) hud.fill(px + i * step, py + ph - 2, pw, 1, [0.85, 0.6, 0.22], 0.1);
     }
   }
 
   // ---- Darüber der Gürtel: Wechselt er, stehen Name und Waffen da, sonst nur ihre Tasten
-  const zeigt = a.held < ZEIGT || a.next !== null;
+  // (auf dem Touchscreen stehen dort schon die Knöpfe)
+  const zeigt = !ui.touch && (a.held < ZEIGT || a.next !== null);
   let gy = py - 10,
     gx = x1;
+  if (zeigt) {
+    hud.text(a.werte().name, x1, gy - 1, 1, col, 1, a.held < 0.5 ? 0.8 : 0.35);
+    gy -= 11;
+  }
   if (a.besitz.size > 1) {
-    if (zeigt) gy -= 5;
-    gx = guertel(f, a, x1, gy, zeigt);
+    if (zeigt) gy = liste(f, a, x1, gy - 5);
+    else gx = tasten(f, a, x1, gy);
   }
   // Entladung: Ihr Zeichen leuchtet daneben, sobald sie bereit ist (mit Touch-Steuerung leuchtet stattdessen deren Knopf)
   if (ready && !ui.touch && !zeigt) {
     const throb = 0.85 + 0.15 * Math.sin(ui.clock * 9);
     hud.sprite2d('waveicon', gx - 17, gy - 3, 1, [(now.col[0] * 0.7 + 0.3) * throb, (now.col[1] * 0.7 + 0.3) * throb, (now.col[2] * 0.7 + 0.3) * throb], 0.6);
   }
-  let ty = a.besitz.size > 1 || (ready && !zeigt) ? gy - 12 : py - 11;
-  // (auf dem Touchscreen steht dort schon der Knopf für den Schub)
-  if (zeigt && !ui.touch) {
-    hud.text(a.werte().name, x1, ty, 1, col, 1, a.held < 0.5 ? 0.8 : 0.35);
-    ty -= 11;
-  }
+  const ty = zeigt ? gy : a.besitz.size > 1 || ready ? gy - 12 : py - 11;
 
   // ---- was zu tun ist
   const say = (s: string, tint: RGB, glow = 0.3): void => hud.text(s, x1, ty, 1, tint, 1, glow);
@@ -237,41 +250,52 @@ export function drawArsenalPanel(f: Frame): void {
 
 /** Klein am Gürtel: hell genug, dass jede Farbe darauf steht */
 function zeichen(id: WaffenId): Pix {
-  const p = seitlich(id, 430);
+  const p = seitlich(id, 540);
   for (let i = 0; i < p.d.length; i += 4) p.d.fill(Math.round(255 * Math.min(1, 0.5 + (p.d[i] + p.d[i + 1] + p.d[i + 2]) / 700)), i, i + 3);
   return p;
 }
 
-/**
- * Alles, was er trägt, mit der Taste davor – oder (`voll` = false) nur die Tasten. Die in der Hand leuchtet, wofür nichts mehr da ist, ist fast
- * erloschen. Liefert, wo es links beginnt.
- */
-function guertel({ r }: Frame, a: Arsenal, x1: number, y: number, voll: boolean): number {
-  const { hud } = r;
-  let x = x1;
+/** Höhe einer Zeile der Liste, und so weit vom Rand stehen ihre Tasten */
+const ZEILE = 17,
+  SPALTE = 48;
+
+/** Alles, was er trägt, in der Reihenfolge der Tasten: Die in der Hand leuchtet, wofür nichts mehr da ist, ist fast erloschen */
+function traegt(a: Arsenal): { id: WaffenId; on: boolean; leer: boolean; zwei: boolean }[] {
   const now = a.next ?? a.id;
-  for (const id of [...WAFFEN_IDS].reverse()) {
-    const b = a.besitz.get(id);
-    if (!b) continue;
-    const on = id === now;
-    const leer = a.bleibt(id) <= 0;
-    const tint: RGB = on ? WAFFEN[id].col : leer ? OFF : LAV;
-    if (voll) {
-      const name = 'guertel_' + id;
-      if (!r.rects[name] && !r.addSprite(name, zeichen(id))) continue;
+  return WAFFEN_IDS.flatMap((id) => (a.besitz.has(id) ? [{ id, on: id === now, leer: a.bleibt(id) <= 0, zwei: a.besitz.get(id)!.haende.length > 1 }] : []));
+}
+
+/** Beim Wechseln: eine Zeile je Waffe, am Rand übereinander, wo sie die in der Hand nicht verdecken. `y` = die unterste; liefert, wo es darüber weitergeht */
+function liste({ r }: Frame, a: Arsenal, x1: number, y: number): number {
+  const { hud } = r;
+  for (const { id, on, leer, zwei } of traegt(a).reverse()) {
+    const { platz, col } = WAFFEN[id];
+    const tint: RGB = on ? col : leer ? OFF : LAV;
+    const name = 'guertel_' + id;
+    hud.text('' + platz, x1 - SPALTE, y - 3, 1, on ? WHITE : leer ? OFF : DIM, 0, on ? 0.4 : 0);
+    if (r.rects[name] || r.addSprite(name, zeichen(id))) {
       const q = r.rects[name];
-      const zwei = b.haende.length > 1;
-      x -= q.w;
-      const at = y + 3 - Math.round(q.h / 2);
+      const x = x1 - q.w,
+        at = y - Math.round(q.h / 2);
       hud.sprite2d(name, x + 1, at + 1, 1, INK);
       if (zwei) hud.sprite2d(name, x - 3, at - 3, 1, [tint[0] * 0.6, tint[1] * 0.6, tint[2] * 0.6], on ? 0.2 : 0);
       hud.sprite2d(name, x, at, 1, tint, on ? 0.35 : 0);
-      x -= zwei ? 5 : 2;
     }
+    y -= ZEILE;
+  }
+  return y;
+}
+
+/** Sonst nur ihre Tasten, nebeneinander. Liefert, wo es links beginnt */
+function tasten({ r }: Frame, a: Arsenal, x1: number, y: number): number {
+  const { hud } = r;
+  let x = x1;
+  for (const { id, on, leer } of traegt(a).reverse()) {
+    const { platz, col } = WAFFEN[id];
     x -= 5;
-    hud.text('' + WAFFEN[id].platz, x, y, 1, on ? (voll ? WHITE : WAFFEN[id].col) : leer ? OFF : DIM, 0, on ? 0.4 : 0);
-    if (on && !voll) hud.fill(x, y + 8, 5, 1, WAFFEN[id].col, 0.4);
-    x -= voll ? 7 : 5;
+    hud.text('' + platz, x, y, 1, on ? col : leer ? OFF : DIM, 0, on ? 0.4 : 0);
+    if (on) hud.fill(x, y + 8, 5, 1, col, 0.4);
+    x -= 5;
   }
   return x + 5;
 }

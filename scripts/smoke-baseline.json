@@ -4,25 +4,48 @@
     "arsenal-alle": {
       "stand": {
         "t": 13,
-        "score": 111,
-        "kills": 11,
+        "score": 129,
+        "kills": 12,
         "wave": 4,
         "hp": 113.455,
         "pos": [
-          17.23606,
+          16.6465,
           0,
-          40.70731,
-          4.77249
+          45.70959,
+          6.21994
         ],
         "level": 2,
         "alive": 15,
         "dead": false,
         "gegner": 15,
-        "gegnerSumme": 943.67619,
+        "gegnerSumme": 843.63879,
         "pickups": 0,
         "boss": false
       },
-      "bild": "bedcd4dcf8b238b6"
+      "bild": "c064998b6ab44551"
+    },
+    "arsenal-chaingun": {
+      "stand": {
+        "t": 13,
+        "score": 200,
+        "kills": 13,
+        "wave": 4,
+        "hp": 107.25,
+        "pos": [
+          25.5602,
+          1,
+          45.72737,
+          5.73925
+        ],
+        "level": 2,
+        "alive": 12,
+        "dead": false,
+        "gegner": 12,
+        "gegnerSumme": 732.48678,
+        "pickups": 0,
+        "boss": false
+      },
+      "bild": "9020de97be098443"
     },
     "arsenal-flinte": {
       "stand": {
@@ -45,7 +68,7 @@
         "pickups": 1,
         "boss": false
       },
-      "bild": "6c845fea1de05c8d"
+      "bild": "79fb48f6514ed5a1"
     },
     "arsenal-pistole": {
       "stand": {
@@ -117,7 +140,7 @@
       "bild": "cda227c930236e34"
     },
     "arsenal-sim": {
-      "sim": "SIM gruft pilger\nrun 0: t=240s kills=223 score=4351 wave=3 geschafft=3 relikt=1@ wahl=- schuss=0 ampullen=0 leer=0 arsenal=pistole:100/flinte:75/uzi:83/plasma:0 gefunden=208 trocken=0 vorrat=13/157/0 wellen=42:1:9:0,61:0:13:0,66:0:16:0 gedränge=[1.8^7/5] zurück=0 cores=0 kerne=arc:0,blast:0,plasma:0,saw:0,burn:0,lead:0 entl=2 nova=0 sprung=20 rammen=46/46/0/0 gnade=0/0/0/0/0 glut=0 fürst=0 altar=1 kraft=2 licht=0/0 segen=feast multi=5 male=0 dieb=0/0 galle=0 eigentor=0 funken=0/0 brocken=0/0 brand=0 nebel=0 lampe=1 türen=0 rotten=0/0 grauen=0/0/0/0 feuer=12/0/0 sturz=0/0/0 schaden=imp:39,grunt:19,fire:9,skull:7 brut=grunt:56,imp:136,skull:22,pyro:9,bat:4 mut=dark lv%=33/59/0/8/0/0 | 30s:hp114/n3/x2 60s:hp120/n0/x1 90s:hp99/n13/x2 120s:hp79/n8/x2 150s:hp120/n0/x1 180s:hp120/n13/x2 210s:hp99/n14/x4 240s:hp120/n0/x1"
+      "sim": "SIM gruft pilger\nrun 0: t=240s kills=223 score=4351 wave=3 geschafft=3 relikt=1@ wahl=- schuss=0 ampullen=0 leer=0 arsenal=pistole:100/flinte:75/uzi:83/plasma:0/chaingun:0 gefunden=208 trocken=0 vorrat=13/157/0/0 wellen=42:1:9:0,61:0:13:0,66:0:16:0 gedränge=[1.8^7/5] zurück=0 cores=0 kerne=arc:0,blast:0,plasma:0,saw:0,burn:0,lead:0 entl=2 nova=0 sprung=20 rammen=46/46/0/0 gnade=0/0/0/0/0 glut=0 fürst=0 altar=1 kraft=2 licht=0/0 segen=feast multi=5 male=0 dieb=0/0 galle=0 eigentor=0 funken=0/0 brocken=0/0 brand=0 nebel=0 lampe=1 türen=0 rotten=0/0 grauen=0/0/0/0 feuer=12/0/0 sturz=0/0/0 schaden=imp:39,grunt:19,fire:9,skull:7 brut=grunt:56,imp:136,skull:22,pyro:9,bat:4 mut=dark lv%=33/59/0/8/0/0 | 30s:hp114/n3/x2 60s:hp120/n0/x1 90s:hp99/n13/x2 120s:hp79/n8/x2 150s:hp120/n0/x1 180s:hp120/n13/x2 210s:hp99/n14/x4 240s:hp120/n0/x1"
     },
     "arsenal-uzi": {
       "stand": {

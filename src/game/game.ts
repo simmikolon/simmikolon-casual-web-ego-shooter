@@ -662,7 +662,7 @@ export class Game {
     const A = this.arena;
     const terrain = A.hasHeights || A.hasWater || A.decks.length > 0;
     // Wasser bremst
-    const speed = SPEED * (1 + 0.12 * this.perks.swift) * (this.wet ? WATER_SLOW : 1);
+    const speed = SPEED * (1 + 0.12 * this.perks.swift) * (this.wet ? WATER_SLOW : 1) * (this.rules.arsenal?.tempo ?? 1);
     const wx = (fx * mz - fz * mx) * speed,
       wz = (fz * mz + fx * mx) * speed;
 

@@ -4,8 +4,8 @@
 // Eine neue Waffe (Raketenwerfer, Granatwerfer …) bekommt hier ihre Zeile und, wenn sie etwas anderes verschießt, ein Kaliber.
 import type { RGB } from '../../gfx/renderer';
 
-export type WaffenId = 'pistole' | 'flinte' | 'uzi' | 'plasma';
-export type Kaliber = 'schrot' | 'neun' | 'zelle';
+export type WaffenId = 'pistole' | 'flinte' | 'uzi' | 'plasma' | 'chaingun';
+export type Kaliber = 'schrot' | 'neun' | 'zelle' | 'gurt';
 
 /** Wie sie schießt – einzeln oder als Paar, eine in jeder Hand */
 export interface Werte {
@@ -41,6 +41,9 @@ export interface WaffenDef {
   kugel?: boolean;
   /** schwer: Er hält sie mit beiden Händen */
   beide?: boolean;
+  /** drehende Läufe: So lange (s) laufen sie an und wieder aus. Schießen kann sie, sobald sie `ab` ihrer vollen Fahrt haben – je schneller, desto dichter;
+   * `pace` gilt bei voller Fahrt. `last`: So viel seines Tempos kostet ihn das (weapons/laeufe.ts) */
+  dreht?: { an: number; aus: number; ab: number; last: number };
   /** Farbe ihrer Anzeige und ihres Fundstücks */
   col: RGB;
   /** ein Satz, wenn er sie findet */
@@ -88,6 +91,17 @@ export const WAFFEN: Record<WaffenId, WaffenDef> = {
     col: [0.2, 0.84, 1],
     sagt: 'WAS STIRBT, HÄLT SIE NICHT AUF',
   },
+  chaingun: {
+    platz: 5,
+    kaliber: 'gurt',
+    magazin: 90,
+    eine: { name: 'CHAINGUN', pace: 0.05, dmg: 0.85, laden: 2.5, kick: 0.5, shake: 0.1, vorn: [0.1, -0.075] },
+    hagel: true,
+    beide: true,
+    dreht: { an: 0.65, aus: 1.2, ab: 0.35, last: 0.3 },
+    col: [0.98, 0.9, 0.66],
+    sagt: 'LASS SIE ANLAUFEN, DANN MÄHT SIE',
+  },
 };
 export const WAFFEN_IDS = (Object.keys(WAFFEN) as WaffenId[]).sort((a, b) => WAFFEN[a].platz - WAFFEN[b].platz);
 
@@ -95,6 +109,7 @@ export const KALIBER: Record<Kaliber, { name: string; /** höchstens so viel tr�
   schrot: { name: 'SCHROT', most: 48, box: 6, start: 16, altar: 8, col: [0.42, 0.9, 0.58] },
   neun: { name: '9 MM', most: 384, box: 40, start: 96, altar: 64, col: [1, 0.76, 0.34] },
   zelle: { name: 'PLASMA', most: 60, box: 5, start: 20, altar: 10, col: [0.2, 0.84, 1] },
+  gurt: { name: 'GURT', most: 270, box: 24, start: 90, altar: 36, col: [0.98, 0.9, 0.66] },
 };
 /** So viel Leben muss fallen, bis wieder eine Schachtel dabei ist */
 export const BOX_HP = 24;
@@ -105,7 +120,8 @@ export const GABEN: readonly { welle: number; id: WaffenId }[] = [
   { welle: 1, id: 'flinte' },
   { welle: 2, id: 'uzi' },
   { welle: 4, id: 'plasma' },
-  { welle: 6, id: 'uzi' },
+  { welle: 5, id: 'uzi' },
+  { welle: 6, id: 'chaingun' },
 ];
 
 /** Schwere Munition (Segen): so viel mehr Schaden, so viel langsamer */

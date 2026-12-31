@@ -32,7 +32,7 @@ const licht = (ton: number, glut: number): Col => {
   return glut > 0 ? LICHT[Math.max(0, Math.min(4, c + glut - 2))] : AUS[c];
 };
 /** Gehärtetes schwarzes Eisen: dunkler als Brünierung, mit kaltem Stich */
-const EISEN: Stoff = { ramp: ramp('#040509', '#0b0d15', '#151923', '#232936', '#39414f', '#5b6676', '#8c98a8'), blank: 0.55, tief: 0.24, alt: BRUENIERT.alt };
+export const EISEN: Stoff = { ramp: ramp('#040509', '#0b0d15', '#151923', '#232936', '#39414f', '#5b6676', '#8c98a8'), blank: 0.55, tief: 0.24, alt: BRUENIERT.alt };
 /** Zerrissene Bänder, die durch das Glas jagen; in jedem Bild woanders */
 const plasma = (glut: number, wirbel: number, cy = 0): Tex => (s) => {
   const w = Math.atan2(s.x, s.y - cy);

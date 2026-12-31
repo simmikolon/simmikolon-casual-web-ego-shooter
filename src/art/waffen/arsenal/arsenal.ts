@@ -9,13 +9,14 @@
 import type { V3 } from '../../puppe';
 import { at, Bank, type Bild, bild as imBild, mitKorn } from '../bank';
 import type { P2 } from '../relikt-teile';
+import * as CH from './chaingun';
 import * as FL from './flinte';
 import * as PI from './pistole';
 import * as PL from './plasma';
 import { greife, stehe, type Stand, stuetze } from './teile';
 import * as UZ from './uzi';
 
-export type Bauart = 'pistole' | 'flinte' | 'uzi' | 'plasma';
+export type Bauart = 'pistole' | 'flinte' | 'uzi' | 'plasma' | 'chaingun';
 /** Was gerade zu sehen ist: `seite` −1 = in der linken Hand, `zwei` = eine von zweien (dann sitzt sie weiter außen) */
 export interface Ansicht {
   art: Bauart;
@@ -36,6 +37,7 @@ const PLATZ: Record<Bauart, { eine: V3; zwei: V3 }> = {
   flinte: { eine: [15.5, -12, 36], zwei: [21, -13, 38] },
   uzi: { eine: [15.5, -11, 36], zwei: [20.5, -12, 38] },
   plasma: { eine: [16.2, -12.2, 38], zwei: [23, -13, 40] },
+  chaingun: { eine: [14.8, -11.2, 38], zwei: [23, -13, 40] },
 };
 /** Verschlussteil (Schlitten, Vorderschaft, Verschluss, Klauen) 0..1, Magazin (cm heraus, null = keines), was die linke Hand hält */
 interface Haltung extends Partial<Stand> {
@@ -43,14 +45,23 @@ interface Haltung extends Partial<Stand> {
   lauf?: number;
   mag?: number | null;
   feuer?: boolean;
-  hand?: 'magazin' | 'patrone';
+  hand?: 'magazin' | 'patrone' | 'deckel';
   /** die Patrone: so weit ist sie noch vom Ladeschacht weg (cm) */
   rest?: number;
   /** Plasma: so hell leuchtet die Kammer (plasma.ts), das wievielte Bild davon – und ob die Zelle voll ist */
   glut?: number;
   wirbel?: number;
   voll?: boolean;
+  /** Chaingun: das wievielte Bild der Drehung, dreht sie sich, glühen die Läufe, hängt ein Gurt darin, so weit ist die Kiste weg (null = keine), so weit steht der Deckel offen */
+  dreh?: number;
+  wach?: boolean;
+  heiss?: number;
+  gurt?: boolean;
+  kiste?: V3 | null;
+  deckel?: number;
 }
+/** Dieselbe Haltung in jedem Bild der Drehung: name, name1, name2 … */
+const drehend = (name: string, h: Haltung): Record<string, Haltung> => Object.fromEntries(Array.from({ length: CH.BILDER }, (_, i) => [name + (i || ''), { ...h, dreh: i }]));
 const NACH: Haltung = { weg: [-4, 6.5, 2], hoch: 20, roll: -34, gier: 4 };
 /** Die Plasmakanone legt er nur schräg: Die Zelle steckt in ihrer linken Flanke */
 const QUER: Haltung = { weg: [-3, 3.4, 3], hoch: 13, roll: -13, gier: 11 };
@@ -106,6 +117,20 @@ export const STAND: Record<Bauart, Record<string, Haltung>> = {
     lade4: { ...QUER, weg: [-2.2, 3.7, 3], hoch: 14, glut: 1, wirbel: 1, mag: 0, hand: 'magazin', voll: true },
     lade5: { weg: [-1.4, 1, 1], hoch: 4, roll: -5, gier: 4, glut: 3, wirbel: 2, lauf: 0.4 },
   },
+  chaingun: {
+    ruhe: {},
+    ...drehend('dreht', { wach: true }),
+    ...drehend('heiss', { wach: true, heiss: 1 }),
+    ...drehend('feuer', { wach: true, weg: [0.2, 0, -0.7], hoch: 0.8, feuer: true }),
+    ...drehend('glutfeuer', { wach: true, heiss: 1, weg: [0.2, 0, -0.7], hoch: 0.8, feuer: true }),
+    leer: { gurt: false },
+    ...drehend('glutleer', { wach: true, heiss: 1, gurt: false }),
+    lade1: { ...QUER, gurt: false, deckel: 1 },
+    lade2: { ...QUER, gurt: false, kiste: [-7, 1.6, 0], deckel: 1, hand: 'magazin' },
+    lade3: { ...QUER, gurt: false, kiste: [-1.4, 0.4, 0], deckel: 1, hand: 'magazin' },
+    lade4: { ...QUER, weg: [-3, 2.9, 3], hoch: 12, deckel: 0, hand: 'deckel' },
+    lade5: { weg: [-1.4, 1, 1], hoch: 4, roll: -5, gier: 4, dreh: 2 },
+  },
 };
 
 /** Welche Haltungen es von ihr gibt. Mit einer in jeder Hand hat er keine frei: Zum Laden kippen beide, werfen das Magazin ab und sinken aus dem Bild */
@@ -116,7 +141,7 @@ export function zeichne({ art, haltung, seite, zwei }: Ansicht): Zeichnung {
   const [px, py, pz] = PLATZ[art][zwei ? 'zwei' : 'eine'];
   const [wx, wy, wz] = h.weg ?? [0, 0, 0];
   const q = stehe({ p: [seite * (px + wx), py + wy, pz + wz], hoch: h.hoch, gier: seite * (h.gier ?? 0), roll: seite * (h.roll ?? 0) });
-  const W = { pistole: PI, flinte: FL, uzi: UZ, plasma: PL }[art];
+  const W = { pistole: PI, flinte: FL, uzi: UZ, plasma: PL, chaingun: CH }[art];
   const vorn = at(q, W.MUENDUNG);
   return mitKorn(1, () => {
     const b = new Bank(seite);
@@ -138,6 +163,13 @@ export function zeichne({ art, haltung, seite, zwei }: Ansicht): Zeichnung {
       greife(b, q, 1, [2.7, -7.4, 0.2], h.feuer ? 'abzug' : 'ruhe');
       if (h.hand === 'magazin') greife(b, PL.anZelle(q, mag!), -1, [2.4, 3.4 - PL.ZELLE, 1.4], 'faust', [30, -50, 26]);
       else stuetze(b, q, [2.6, -6.9, 27]);
+    } else if (art === 'chaingun') {
+      const weg = h.kiste === undefined ? ([0, 0, 0] as V3) : h.kiste;
+      CH.chaingun(b, q, { dreh: h.dreh ?? 0, heiss: h.heiss ?? 0, wach: !!h.wach, gurt: h.gurt ?? true, kiste: weg, deckel: h.deckel ?? 0 });
+      greife(b, q, 1, [2.7, -7.4, 0.2], h.feuer ? 'abzug' : 'ruhe');
+      if (h.hand === 'magazin') greife(b, CH.anKiste(q, weg!), -1, [2.4, 0.4, 1.4], 'faust', [50, -36, 32]);
+      else if (h.hand === 'deckel') greife(b, CH.aufDeckel(q), -1, [2.4, -0.4, 1.4], 'faust', [48, -34, 30]);
+      else greife(b, CH.anGriff(q), -1, [2.4, -8.2, 1.4], 'faust', [22, -50, 30]);
     } else {
       const s = h.lauf ?? 0;
       FL.flinte(b, q, { schaft: s });

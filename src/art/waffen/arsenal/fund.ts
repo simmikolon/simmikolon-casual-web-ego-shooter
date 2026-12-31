@@ -5,10 +5,11 @@ import type { Kaliber, WaffenId } from '../../../game/data/arsenal';
 import { rot, type M3, type V3 } from '../../puppe';
 import { Bank, mitKorn, type Ort, type Stoff } from '../bank';
 import { MESSING } from '../faust';
+import * as CH from './chaingun';
 import * as FL from './flinte';
 import * as PI from './pistole';
 import * as PL from './plasma';
-import { DUNKEL } from './teile';
+import { DUNKEL, OLIV } from './teile';
 import * as UZ from './uzi';
 
 /** Mündung nach links, ihre linke Seite zum Auge, ein wenig von oben */
@@ -19,18 +20,18 @@ const mal = (a: M3, b: M3): M3 => a.map((z) => [0, 1, 2].map((j) => z[0] * b[0][
 export function seitlich(id: WaffenId, weit: number): Pix {
   return mitKorn(1, () => {
     const b = new Bank();
-    const [lang, hoch] = { pistole: [PI.LANG, 4], flinte: [FL.LANG - 4, 2], uzi: [UZ.LANG, 5], plasma: [PL.LANG - 2, 3] }[id];
+    const [lang, hoch] = { pistole: [PI.LANG, 4], flinte: [FL.LANG - 4, 2], uzi: [UZ.LANG, 5], plasma: [PL.LANG - 2, 3], chaingun: [CH.LANG, 3] }[id];
     const q: Ort = { m: mal(rot(0, -14, 0), QUER), o: [-lang / 2, hoch, weit] };
     if (id === 'pistole') PI.pistole(b, q, { schlitten: 0, magazin: 0, seite: -1 });
     else if (id === 'flinte') FL.flinte(b, q, { schaft: 0 });
     else if (id === 'plasma') PL.kanone(b, { ...q, o: [lang / 2, hoch, weit] }, { auf: 0, glut: 2, wirbel: 0, zelle: 0, voll: true });
+    else if (id === 'chaingun') CH.chaingun(b, { ...q, o: [lang / 2, hoch, weit] }, { dreh: 0, heiss: 0, wach: false, gurt: true, kiste: [0, 0, 0], deckel: 0 });
     else UZ.uzi(b, q, { verschluss: 0, magazin: 0, seite: -1 });
     return b.zeichne().pix;
   });
 }
 
 const PAPPE: Stoff = { ramp: ramp('#1a0f08', '#38220f', '#5e3c1c', '#8a5f30', '#b58a4e', '#dcb778'), blank: 0.15 };
-const OLIV: Stoff = { ramp: ramp('#0b0e08', '#1b2213', '#313c20', '#4d5a30', '#717d47', '#9ca668'), blank: 0.25 };
 
 /** Eine Schachtel voll Munition */
 export function schachtel(k: Kaliber): Pix {
@@ -57,6 +58,11 @@ export function schachtel(k: Kaliber): Pix {
       // zwei volle Zellen, eine steht, eine lehnt daran
       PL.zelle(b, { m: q.m, o: [-1.6, 4.6, 80] }, true, 0, 60);
       PL.zelle(b, { m: mal(q.m, rot(0, 0, -34)), o: [2.6, 3.2, 78] }, true, 1, 70);
+      return b.zeichne().pix;
+    }
+    if (k === 'gurt') {
+      // die Kiste der Chaingun, das Ende des Gurts hängt heraus
+      CH.kiste(b, { m: rot(38, -20, 0), o: [0, 0, 100] }, [7.4, 10.2, -7.6], true);
       return b.zeichne().pix;
     }
     // eine Blechkiste, davor drei lose Patronen
