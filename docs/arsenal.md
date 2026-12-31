@@ -3,12 +3,14 @@
 Stand: erste Fassung, zum Ausprobieren. Sie liegt neben dem Relikt (`docs/waffensystem.md`), nicht an seiner Stelle: Man wählt in den
 Einstellungen, womit man kämpft, und beides teilt sich Arenen, Wellen, Schub, Segen und Gegner.
 
-**In einem Satz:** Man beginnt mit einer Pistole, findet stärkere Waffen am Altar und Munition bei den Toten – Magazin leer, nachladen, wechseln.
+**In einem Satz:** Man beginnt mit einer Pistole und einer Machete, findet stärkere Waffen am Altar und Munition bei den Toten – Magazin leer,
+nachladen, wechseln.
 
 ## 1 So spielt es sich
 
 | Waffe | Taste | Magazin | Munition | wofür |
 | --- | --- | --- | --- | --- |
+| **Machete** | `0` | – | braucht keine | drei Hiebe auf Armlänge, der dritte spaltet Schilde; wen sie fällt, der lässt mehr Munition da |
 | **Pistole** | `1` | 12 | geht nie aus | genau, auf jede Entfernung; zwei Treffer für einen Ghul |
 | **Zwillingspistolen** | `1` | 2 × 12 | geht nie aus | links und rechts abwechselnd, etwas schneller |
 | **Schrotflinte** | `2` | 8 | Schrot | neun Kugeln je Schuss: nah reißt sie alles um, ab fünf Schritt lässt sie nach |
@@ -21,6 +23,12 @@ Einstellungen, womit man kämpft, und beides teilt sich Arenen, Wellen, Schub, S
 | **Plasmagewehr** | `8` | 40 | Plasma | zehn Bolzen in der Sekunde, die ihr Ziel selbst suchen: gegen alles, was fliegt, rennt oder weit weg ist |
 | **Laser** | `9` | 90 | Kristall | ein stehender Strahl durch die ganze Reihe; je länger er brennt, desto tiefer schneidet er |
 
+- **Die Machete** hängt von Anfang an am Gürtel. Drei Hiebe folgen aufeinander: von rechts, mit dem Handrücken zurück, dann von oben. Die ersten
+  beiden (je 2,5 Schaden) treffen alles, was vor ihm bis gut zwei Schritt weit steht; der dritte (7) trifft nur, was er direkt vor sich hat, reicht
+  etwas weiter und bricht Schilde. Die drei Striche unten rechts zeigen, welcher als Nächstes kommt; nach einer halben Sekunde Pause fängt er wieder
+  vorn an. Wen sie trifft, der taumelt kurz, Schwere nur unter dem dritten, Fürsten nie. Was sie fällt, zählt für die Munition dreifach (`beute`) und
+  steht nicht wieder auf. Klageschreie zerplatzen an ihr. Mit ihr läuft er ein Zehntel schneller. Zahlen: `klinge` in `WAFFEN` und oben in
+  `weapons/klinge.ts`.
 - **Waffen** schweben über dem Altar: die zweite Pistole mitten in Welle 1, die Flinte nach Welle 1, die Uzi nach Welle 2, die Doppelflinte nach Welle
   3, die Plasmakanone nach Welle 4 – die Beute des ersten Fürsten –, die zweite Uzi mitten in Welle 5, das Plasmagewehr nach Welle 5, die Chaingun
   nach Welle 6, der Laser mitten in Welle 7, der Raketenwerfer nach Welle 7 (`GABEN`; eine halbe Zahl heißt: mitten in der nächsten). Was man findet,
@@ -49,7 +57,7 @@ Einstellungen, womit man kämpft, und beides teilt sich Arenen, Wellen, Schub, S
   Doppelflinte klappt er auf, die Hülsen springen heraus, zwei neue hinein. Die Flinte wird Patrone für Patrone gestopft, der Raketenwerfer Rakete für
   Rakete; wer dabei kurz abdrückt, hört danach auf und schießt mit dem, was drin ist. Wer eine Waffe in jeder Hand hat, lädt beide zugleich, das
   dauert länger.
-- **Wechseln:** `1` bis `9`, Mausrad; am Gamepad `Y` und Steuerkreuz (dort lädt `X` nach); auf dem Touchscreen zwei Knöpfe. Ist eine ganz leer
+- **Wechseln:** `0` bis `9`, Mausrad; am Gamepad `Y` und Steuerkreuz (dort lädt `X` nach); auf dem Touchscreen zwei Knöpfe. Ist eine ganz leer
   und nichts mehr in den Taschen, greift er selbst zur nächsten (`GREIFT_ZU`).
 - **Rausch:** Er macht hier nicht stärker. Kills füllen ihn, er vervielfacht die Punkte, treibt die Musik an und lädt die Entladung. So fällt
   auch nichts zurück, wenn es einmal still ist. **Overdrive** heißt: acht Sekunden kostet kein Schuss etwas, und alles geht schneller.
@@ -98,7 +106,14 @@ Einstellungen, womit man kämpft, und beides teilt sich Arenen, Wellen, Schub, S
 - **Manche Waffen kommen mitten in einer Welle.** Der Klosterhof hat nur acht, und nach jeder nur eine zu geben, reichte nicht mehr. So fällt außerdem
   auch dann etwas ab, wenn es gerade eng wird.
 - **Beim Wechseln steht die Liste am Rand.** Nebeneinander lagen fünf Waffen quer über der, die er in der Hand hält; übereinander ist Platz für alle
-  neun, ohne dass sie in den Radar ragt.
+  zehn, ohne dass sie in den Radar ragt.
+- **Die Machete ist keine Notlösung, sondern eine Wette.** Allein ist sie etwa so stark wie die Pistole, aber wer sie nimmt, steckt mehr ein. Dafür
+  füllt sie die Taschen: Wem die Munition ausgeht, der holt sie sich mit der Klinge zurück, statt auf eine Schachtel zu warten.
+- **Drei Hiebe statt eines.** Mit einem allein wäre sie ein Knopf, den man hält. So lohnt es sich, den schweren für den Richtigen aufzuheben.
+- **Ihre Spur ist aus Knochen, nicht rot**, und das Blut an ihr ist dunkel. Es trocknet nicht sofort: Nach drei, vier Treffern trieft sie, nach zwanzig
+  Sekunden ist sie wieder sauber. Ohne Blut (Einstellung) bleibt sie blank.
+- **Er schlägt mit der Schneide voran.** Jeder Hieb hat fünf gezeichnete Lagen, und in jeder zeigt die Schneide dorthin, wohin sie fährt. Getroffen wird
+  im dritten Bild, wenn sie mitten im Blick ist; dort stockt das Bild einen Augenblick, damit man es spürt.
 - **Das Relikt bleibt, wie es war.** Keine seiner Zahlen und kein Würfel hat sich geändert; der Rauchtest hält das fest.
 
 ## 3 Wo was steht
@@ -110,12 +125,13 @@ Einstellungen, womit man kämpft, und beides teilt sich Arenen, Wellen, Schub, S
 | `game/weapons/plasma.ts` | die Kugeln der Plasmakanone: Flug, Durchschlag, Zerplatzen |
 | `game/weapons/raketen.ts` | die Raketen: Schub, Einschlag, Druckwelle; `flug.ts`: was sie mit den Plasmakugeln gemeinsam haben |
 | `game/weapons/bolzen.ts` | die Bolzen des Plasmagewehrs: wen sie sich aussuchen, wie sie einbiegen |
+| `game/weapons/klinge.ts` | die Hiebe der Machete: ihre Folge, wen sie erreichen, wie blutig sie ist |
 | `game/weapons/laser.ts` | der Strahl: Hitze, wen er trifft, wo er endet, wie er aussieht |
 | `game/weapons/laeufe.ts` | die drehenden Läufe der Chaingun: Fahrt, Drehung, Hitze |
 | `game/weapons/gun.ts` | `volley`: die Schrotgarbe; `game/weapons/casings.ts`: Hülsen, leere Magazine und Kisten |
 | `art/waffen/arsenal/` | die Zeichnung: `teile.ts` (Werkstoffe, Stand, Hände), je Waffe eine Datei, `arsenal.ts` (Haltungen und Plätze), `fund.ts` (Fundstücke, Zeichen am Gürtel, Schachteln), `vorrat.ts` und `gehilfe.ts` (im Voraus gezeichnet, auf einem anderen Kern) |
 | `hud/arsenal.ts` | welche Haltung wann zu sehen ist, Mündungsfeuer, Anzeige |
-| `klang/arsenal.ts` | Knall, Magazin, Pumpe, Patrone, Zelle, Motor, Gurt, Scharnier, Trommel, Rakete, Bolzen, Strahl, Kristall |
+| `klang/arsenal.ts` | Knall, Magazin, Pumpe, Patrone, Zelle, Motor, Gurt, Scharnier, Trommel, Rakete, Bolzen, Strahl, Kristall, Klinge |
 | `scripts/waffe.mjs` | Werkstatt: `node scripts/waffe.mjs uzi` legt alle Haltungen mit Fadenkreuz nach `figur-out/` |
 
 **Eine neue Waffe** (Granatwerfer) braucht: eine Zeile in `WAFFEN` und, wenn sie etwas anderes verschießt, in
@@ -128,7 +144,7 @@ Stehen sie unter den festen (`art/deko/`), rücken dort alle anderen, und der Ra
 
 - `?waffen=klassisch` spielt sie für diesen Besuch, `?waffen=relikt` das Relikt, gleich, was eingestellt ist.
 - `?arsenal=alle` hängt alles an den Gürtel, und nichts geht aus. `?arsenal=flinte` (`uzi`, `uzi2`, `pistole2`, `plasma`, `chaingun`, `doppelflinte`,
-  `raketenwerfer`, `plasmagewehr`, `laser`) legt nur diese in die Hand; mit der `2` als Paar.
+  `raketenwerfer`, `plasmagewehr`, `laser`, `machete`) legt nur diese in die Hand; mit der `2` als Paar.
 - `?sim=…` rechnet damit genauso; die Zeile nennt dann, womit geschossen und wie viel Munition gefunden wurde.
 
 ## 5 Offen
@@ -136,4 +152,4 @@ Stehen sie unter den festen (`art/deko/`), rücken dort alle anderen, und der Ra
 - **Gemessen ist nur grob:** Der Autopilot kommt mit beiden Systemen etwa gleich weit, am ersten Fürsten braucht er hier länger. Wie sich die
   Waffen in der Hand eines Menschen anfühlen, zeigt erst das Spielen.
 - Munition ist eher reichlich. Wird sie nie knapp, ist `BOX_HP` die Schraube dafür.
-- Nach Welle 7 kommt nichts Neues mehr, und alle neun Zifferntasten sind vergeben. Eine zehnte Waffe braucht eine `0`, oder zwei teilen sich eine Taste.
+- Nach Welle 7 kommt nichts Neues mehr, und alle zehn Zifferntasten sind vergeben. Die nächste Waffe muss sich eine Taste mit einer anderen teilen.

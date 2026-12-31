@@ -1,8 +1,10 @@
-// Das klassische Arsenal: Pistole, Schrotflinte, Uzi, Plasmakanone, Chaingun, Doppelflinte, Raketenwerfer, Plasmagewehr, Laser – mit Magazin, Vorrat und Nachladen. Es ist die andere Art zu
-// spielen neben dem Relikt (relic.ts): Man wählt sie in den Einstellungen, dann baut Rules ein Arsenal auf, und das Relikt bleibt im Schrank.
+// Das klassische Arsenal: Pistole, Schrotflinte, Uzi, Plasmakanone, Chaingun, Doppelflinte, Raketenwerfer, Plasmagewehr, Laser und die Machete – mit
+// Magazin, Vorrat und Nachladen. Es ist die andere Art zu spielen neben dem Relikt (relic.ts): Man wählt sie in den Einstellungen, dann baut Rules ein
+// Arsenal auf, und das Relikt bleibt im Schrank.
 //
-// Man beginnt mit der Pistole. Weitere Waffen bringt der Altar (data/arsenal.ts, GABEN); von Pistole und Uzi eine zweite, dann trägt man ein
-// Paar, eine in jeder Hand. Für die Pistole reicht der Vorrat immer, alles andere frisst Munition, die Gegner fallen lassen.
+// Man beginnt mit der Pistole; die Machete hängt von Anfang an daneben. Weitere Waffen bringt der Altar (data/arsenal.ts, GABEN); von Pistole und Uzi
+// eine zweite, dann trägt man ein Paar, eine in jeder Hand. Für die Pistole reicht der Vorrat immer, alles andere frisst Munition, die Gegner fallen
+// lassen.
 //
 //   Laden      ein Magazin auf einmal – beim Paar beide zugleich –, Schrotflinte und Raketenwerfer Schuss für Schuss; wer dabei abdrückt, hört auf und schießt
 //   Rausch     macht hier nicht stärker: Er gibt Punkte, treibt die Musik und füllt die Entladung
@@ -18,6 +20,7 @@ import type { Game } from '../game';
 import type { RGB } from '../../gfx/renderer';
 import { BolzenFlug } from './bolzen';
 import { Casings, type Huelse } from './casings';
+import { Klinge } from './klinge';
 import { Laeufe } from './laeufe';
 import { Laser } from './laser';
 import { Lead, POWDER } from './lead';
@@ -80,6 +83,8 @@ export class Arsenal {
   readonly bolzen: BolzenFlug;
   /** Der Strahl des Lasers */
   readonly laser: Laser;
+  /** Die Klinge der Machete */
+  readonly klinge: Klinge;
   /** Die drehenden Läufe der Chaingun */
   readonly laeufe: Laeufe;
   /** Was er trägt */
@@ -99,7 +104,7 @@ export class Arsenal {
   /** Zeit, seit die Waffe in der Hand ist (s) */
   held = 0;
   /** für die Auswertung */
-  readonly log = { shots: 0, found: 0, dry: 0, per: { pistole: 0, flinte: 0, uzi: 0, plasma: 0, chaingun: 0, doppelflinte: 0, raketenwerfer: 0, plasmagewehr: 0, laser: 0 } as Record<WaffenId, number> };
+  readonly log = { shots: 0, found: 0, dry: 0, per: { pistole: 0, flinte: 0, uzi: 0, plasma: 0, chaingun: 0, doppelflinte: 0, raketenwerfer: 0, plasmagewehr: 0, laser: 0, machete: 0 } as Record<WaffenId, number> };
   private cool = 0;
   private want = 0;
   private wantLoad = 0;
@@ -118,8 +123,10 @@ export class Arsenal {
     this.raketen = new Raketen(g);
     this.bolzen = new BolzenFlug(g);
     this.laser = new Laser(g);
+    this.klinge = new Klinge(g);
     this.laeufe = new Laeufe(g);
     this.nimm('pistole');
+    this.nimm('machete');
   }
 
   // ---------------------------------------------------------------- Was er hat
@@ -174,17 +181,19 @@ export class Arsenal {
   }
   /** So schnell kommt er mit ihr voran (1 = wie sonst) */
   get tempo(): number {
-    return 1 - (this.def.dreht?.last ?? 0) * this.laeufe.fahrt;
+    // (die Machete ist leicht: Mit ihr läuft er schneller, sobald er sie oben hat)
+    return 1 - (this.def.dreht?.last ?? 0) * this.laeufe.fahrt + ((this.def.klinge?.tempo ?? 1) - 1) * (1 - this.sunk);
   }
   /** So weit trägt sie das Auto-Feuer (null: so weit wie jede) */
   get reach(): number | null {
-    return this.def.schrot?.weit ?? null;
+    const { schrot, klinge } = this.def;
+    return schrot?.weit ?? (klinge ? klinge.weit + 0.15 : null);
   }
 
   // ---------------------------------------------------------------- Ein Bild lang
 
-  /** `slot`: Taste 1, 2, 3 …; `step`: eine weiter (1) oder zurück (−1) */
-  update(dt: number, fire: boolean, load: boolean, slot = 0, step = 0): void {
+  /** `slot`: Taste 0, 1, 2, 3 … (−1 = keine); `step`: eine weiter (1) oder zurück (−1) */
+  update(dt: number, fire: boolean, load: boolean, slot = -1, step = 0): void {
     this.got.t += dt;
     this.held += dt;
     this.waehle(slot, step);
@@ -208,6 +217,7 @@ export class Arsenal {
     const hagelt = ready && fire && this.ammo > 0 && !!this.def.hagel && laeuft;
     this.lead.update(dt, hagelt, 1);
     this.laser.update(dt, this.def.strahl, an);
+    this.klinge.update(dt, !!this.def.klinge && this.next === null);
     if (!ready) {
       this.cool = Math.max(this.cool, 0);
       return;
@@ -234,9 +244,15 @@ export class Arsenal {
       return;
     }
     const { perks, overdrive } = this.g;
-    const pace = (this.werte().pace / (dreht ? this.laeufe.fahrt : 1)) * (perks.heavy ? SCHWER.pace : 1) * (overdrive > 0 ? WAHN : 1);
-    this.cool = Math.max(this.cool, -pace / 2) + pace;
+    const { klinge } = this.def;
+    // (schwere Munition macht eine Klinge nicht schwerer)
+    const pace = (this.werte().pace / (dreht ? this.laeufe.fahrt : 1)) * (perks.heavy && !klinge ? SCHWER.pace : 1) * (overdrive > 0 ? WAHN : 1);
     this.want = 0;
+    if (klinge) {
+      this.cool = pace * this.schlage(klinge, pace);
+      return;
+    }
+    this.cool = Math.max(this.cool, -pace / 2) + pace;
     this.schiesse();
   }
 
@@ -256,7 +272,7 @@ export class Arsenal {
 
   private waehle(slot: number, step: number): void {
     const now = this.next ?? this.id;
-    if (slot > 0) {
+    if (slot >= 0) {
       const id = WAFFEN_IDS.find((id) => WAFFEN[id].platz === slot);
       if (id && this.besitz.has(id)) this.zieh(id);
     } else if (step) {
@@ -289,7 +305,8 @@ export class Arsenal {
     this.cool = 0;
     this.want = 0;
     this.pumped = 2;
-    this.g.sfx.play(klang.ziehen, !!this.def.beide);
+    if (this.def.klinge) this.g.sfx.play(klang.blank);
+    else this.g.sfx.play(klang.ziehen, !!this.def.beide);
   }
 
   /** Die nächste, für die noch etwas da ist */
@@ -399,6 +416,17 @@ export class Arsenal {
     this.pumped++;
   }
 
+  // ---------------------------------------------------------------- Der Hieb
+
+  /** Liefert, wie viel länger als sonst er danach braucht */
+  private schlage(werte: NonNullable<WaffenDef['klinge']>, pace: number): number {
+    const [h] = this.haende;
+    h.since = 0;
+    h.shots++;
+    this.log.per[this.id]++;
+    return this.klinge.hieb(werte, this.werte().dmg, pace);
+  }
+
   // ---------------------------------------------------------------- Der Schuss
 
   private schiesse(): void {
@@ -448,7 +476,7 @@ export class Arsenal {
     const hell = def.bolzen || def.strahl ? 0.38 : 1;
     g.flare.fire(muzzle[0], pulver(def) ? POWDER : [def.col[0] * hell, def.col[1] * hell, def.col[2] * hell]);
     // (der Strahl summt, solange er steht)
-    if (!def.strahl) g.sfx.play(klang.knall, this.id, h.side);
+    if (!def.strahl && this.id !== 'machete') g.sfx.play(klang.knall, this.id, h.side);
   }
 
   // ---------------------------------------------------------------- Fundstücke
@@ -496,11 +524,11 @@ export class Arsenal {
     else if (p.cal) this.munition(p.cal, p.zahl ?? KALIBER[p.cal].box);
   }
 
-  /** Der Spieler hat einen erlegt: ab und zu liegt eine Schachtel da, eher von dem, was ihm fehlt */
+  /** Der Spieler hat einen erlegt: ab und zu liegt eine Schachtel da, eher von dem, was ihm fehlt – und viel öfter, wenn es die Machete war */
   falls(e: Enemy): void {
     const { kaliber } = this;
     if (!kaliber.length || e.type === 'lord') return;
-    this.purse = Math.min(BOX_HP * 1.5, this.purse + clamp(e.def.hp, 1, 20) * (0.7 + 0.3 * this.g.rules.loot.odds));
+    this.purse = Math.min(BOX_HP * 1.5, this.purse + clamp(e.def.hp, 1, 20) * (0.7 + 0.3 * this.g.rules.loot.odds) * (this.klinge.schneidet ? WAFFEN.machete.klinge!.beute : 1));
     if (this.purse < BOX_HP) return;
     const voll = (k: Kaliber): number => this.vorrat[k] / KALIBER[k].most;
     const pool = kaliber.filter((k) => voll(k) < 1);

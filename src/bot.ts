@@ -380,6 +380,7 @@ export class Bot {
     }
     // solange niemand da ist, lädt er nach
     const calm = { alt, dash, load: !aim && (g.rules.arsenal ?? g.rules.relic).canLoad, slot: this.slot(g, aim ? bd : 99, target) };
+    const klinge = !!g.rules.arsenal?.def.klinge;
     // (auf dem Weg zum Tor blickt er dorthin, wohin er geht)
     if (!aim && hunt) {
       const d = angDiff(Math.atan2(this.dir.z, this.dir.x), g.yaw);
@@ -393,13 +394,13 @@ export class Bot {
     const side = Math.sin(g.time * 0.6) > 0 ? 1 : -1;
     // (mit kurzer Reichweite muss er näher heran)
     const short = (g.rules.arsenal ?? g.rules.relic).reach !== null;
-    const nearT = short ? 3.5 : 4,
-      farT = short ? 7 : 9;
+    const nearT = klinge ? 1.5 : short ? 3.5 : 4,
+      farT = klinge ? 2 : short ? 7 : 9;
     return this.dash(
       g,
       this.safe(g, {
         mx: flee ? fmx : dodge ? side : seek ? gmx : side,
-        mz: flee ? fmz : dodge ? 0 : seek ? gmz : bd < nearT ? -1 : bd > farT ? 0.7 : 0,
+        mz: flee ? fmz : dodge ? 0 : seek ? gmz : bd < nearT ? -1 : bd > farT ? (klinge ? 1 : 0.7) : 0,
         turn: clamp(diff, -this.skill.turn * dt, this.skill.turn * dt),
         fire: Math.abs(diff) < 0.1 + this.skill.noise * 1.5,
         alt,
@@ -411,11 +412,11 @@ export class Bot {
 
   /** Mit den klassischen Waffen: Stehen sie dicht beisammen oder ist es ein Fürst, nimmt er den Raketenwerfer (nicht direkt vor der Nase), stehen sie in einer
    * Reihe, den Laser. Nah nimmt er die Doppelflinte oder die Flinte; was fliegt oder weit weg ist, bekommt das Plasmagewehr, der Rest die Chaingun, die
-   * Plasmakanone, dann die Uzi – und die Pistole, wenn alle leer sind */
+   * Plasmakanone, dann die Uzi – und die Pistole, wenn alle leer sind. Kommt ihm dabei einer nah, zieht er die Machete */
   private slot(g: Game, d: number, ziel: { x: number; z: number; type?: string } | null): number {
     const a = g.rules.arsenal;
     // (ist niemand zu sehen, lässt er die Finger davon: Vielleicht greift er gerade von selbst zur nächsten)
-    if (!a || a.held < 1.2 || a.loading || d > 40) return 0;
+    if (!a || a.held < 1.2 || a.loading || d > 40) return -1;
     const hat = (id: WaffenId): boolean => a.bleibt(id) > 0;
     if (ziel && d > 3 && hat('raketenwerfer')) {
       const beisammen = g.enemies.filter((e) => Math.hypot(e.x - ziel.x, e.z - ziel.z) < 3).length;
@@ -430,6 +431,9 @@ export class Bot {
       if (reihe >= (a.id === 'laser' ? 2 : 3)) return WAFFEN.laser.platz;
     }
     if (hat('plasmagewehr') && (ziel?.type === 'bat' || d > (a.id === 'plasmagewehr' ? 6 : 9))) return WAFFEN.plasmagewehr.platz;
+    // (sie holt ihm auch neue Munition; an einen Schweren oder einen Fürsten geht er damit nicht heran)
+    const leer = [...a.besitz.keys()].every((id) => !WAFFEN[id].kaliber || !hat(id));
+    if (leer && ziel?.type !== 'lord' && ziel?.type !== 'brute' && d < (a.id === 'machete' ? 5 : 3)) return WAFFEN.machete.platz;
     return WAFFEN[hat('flinte') && d < (a.id === 'flinte' ? 8 : 5.5) ? 'flinte' : hat('chaingun') ? 'chaingun' : hat('plasmagewehr') ? 'plasmagewehr' : hat('laser') ? 'laser' : hat('plasma') ? 'plasma' : hat('uzi') ? 'uzi' : 'pistole'].platz;
   }
 

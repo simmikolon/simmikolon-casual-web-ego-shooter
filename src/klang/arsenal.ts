@@ -2,9 +2,10 @@
 // Magen, dahinter der Hall – nur die Größe ändert sich. Dazu alles, was klappert: Magazine, Schlitten, der Vorderschaft, Patronen. Kein
 // Pulver kennen nur die Plasmakanone (sie reißt die Luft auf), das Plasmagewehr (es peitscht) und der Laser (er summt, bis er kreischt).
 import type { Kit } from '../audio';
+import type { WaffenId } from '../game/data/arsenal';
 
 /** `side` −1: die in der linken Hand ist einen Hauch tiefer */
-export function knall({ t, out, tone, burst }: Kit, was: 'pistole' | 'flinte' | 'uzi' | 'plasma' | 'chaingun' | 'doppelflinte' | 'raketenwerfer' | 'plasmagewehr' | 'laser', side: number): void {
+export function knall({ t, out, tone, burst }: Kit, was: Exclude<WaffenId, 'machete'>, side: number): void {
   const p = (1 + (Math.random() - 0.5) * 0.07) * (side < 0 ? 0.93 : 1);
   if (was === 'pistole') {
     burst('highpass', 3000 * p, 0.6, t, 0.02, 0.5, out);
@@ -280,6 +281,44 @@ export function patrone({ t, out, tone, burst }: Kit, n: number): void {
 export function ziehen({ t, out, burst }: Kit, schwer: boolean): void {
   burst('bandpass', schwer ? 700 : 1100, 1.1, t, 0.12, 0.2, out, schwer ? 1300 : 2300);
   burst('bandpass', schwer ? 1900 : 2900, 4, t + 0.1, 0.02, 0.26, out);
+}
+
+/** Die Machete kommt aus der Scheide: Leder, dann singt der Stahl */
+export function blank({ t, out, tone, burst }: Kit): void {
+  burst('bandpass', 1500, 1.2, t, 0.09, 0.16, out, 3000);
+  burst('bandpass', 4200, 3, t + 0.04, 0.16, 0.2, out, 6800);
+  for (const [f, v] of [[2860, 0.05], [4310, 0.035], [6170, 0.02]]) tone('sine', f * 0.98, f, t + 0.08, 0.34, v, out, 0.02);
+}
+
+/** Ein Hieb durch die Luft: 0 von rechts, 1 zurück, 2 von oben, schwerer und tiefer */
+export function schwung({ t, out, tone, burst }: Kit, n: number): void {
+  const p = [1, 1.14, 0.7][n] * (1 + (Math.random() - 0.5) * 0.08),
+    k = n === 2 ? 1.35 : 1;
+  burst('bandpass', 620 * p, 1.1, t, 0.09 * k, 0.4 * k, out, 2700 * p);
+  burst('bandpass', 2500 * p, 1.4, t + 0.075 * k, 0.12 * k, 0.32 * k, out, 520 * p);
+  tone('sine', 3300 * p, 2500 * p, t + 0.05, 0.12, 0.018, out, 0.03);
+}
+
+/** Sie fährt in Fleisch; `schwer`: der Hieb von oben, `tot`: Er fällt davon */
+export function schnitt({ t, out, tone, burst }: Kit, schwer: boolean, tot: boolean): void {
+  const p = (1 + (Math.random() - 0.5) * 0.12) * (schwer ? 0.74 : 1),
+    v = schwer ? 1 : 0.72;
+  // der Schlag, das Reißen, dann etwas Nasses
+  burst('highpass', 3200 * p, 0.8, t, 0.014, 0.34 * v, out);
+  burst('lowpass', 1500 * p, 0.9, t, 0.1, 0.8 * v, out, 240);
+  tone('sine', 165 * p, 48, t, 0.14, 0.7 * v, out);
+  burst('bandpass', 950 * p, 2.2, t + 0.02, 0.13, 0.42 * v, out, 330);
+  // (Knochen bricht)
+  if (schwer || tot) for (const d of [0.012, 0.034, 0.05]) burst('bandpass', (1900 - d * 9000) * p, 6, t + d, 0.016, 0.5 * v, out);
+  if (tot) burst('bandpass', 560 * p, 1.6, t + 0.09, 0.2, 0.26, out, 210);
+}
+
+/** Sie trifft nur Stein */
+export function stein({ t, out, tone, burst }: Kit): void {
+  const p = 1 + (Math.random() - 0.5) * 0.1;
+  burst('highpass', 3600, 0.8, t, 0.02, 0.36, out);
+  for (const [f, v] of [[1730, 0.13], [2890, 0.1], [4470, 0.06]]) tone('triangle', f * p, f * p * 0.985, t, 0.26, v, out);
+  burst('bandpass', 2600, 1.4, t + 0.02, 0.09, 0.16, out, 1300);
 }
 
 /** Munition aufgehoben */

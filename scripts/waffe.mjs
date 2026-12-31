@@ -22,7 +22,7 @@ try {
   for (const art of Object.keys(STAND)) for (const zwei of [false, true]) {
     const name = art + (zwei ? '-zwei' : ''),
       namen = haltungen(art, zwei);
-    if (args[0] ? !name.startsWith(args[0]) : zwei && ['flinte', 'plasma', 'chaingun', 'doppelflinte', 'raketenwerfer', 'plasmagewehr', 'laser'].includes(art)) continue;
+    if (args[0] ? !name.startsWith(args[0]) : zwei && ['flinte', 'plasma', 'chaingun', 'doppelflinte', 'raketenwerfer', 'plasmagewehr', 'laser', 'machete'].includes(art)) continue;
     const spalten = Math.min(3, namen.length),
       zeilen = Math.ceil(namen.length / spalten);
     const s = new Sheet(W * spalten * Z, H * zeilen * Z, [30, 27, 38]);
@@ -33,7 +33,8 @@ try {
       for (let y = 0; y < H * Z; y++) for (const x of [0, W * Z - 1]) s.d.set([70, 60, 80], ((oy + y) * s.w + ox + x) * 3);
       for (let x = 0; x < W * Z; x++) s.d.set([70, 60, 80], (oy * s.w + ox + x) * 3);
       for (const seite of zwei ? [1, -1] : [1]) {
-        const b = zeichne({ art, haltung: n, seite, zwei }).bild;
+        const { bild, spur } = zeichne({ art, haltung: n, seite, zwei });
+        for (const b of spur ? [spur, bild] : [bild]) {
         // (was unter dem Bildrand liegt, sieht man auch im Spiel nicht)
         const cut = { w: b.pix.w, h: b.pix.h, d: b.pix.d.slice() };
         for (let v = 0; v < cut.h; v++) for (let u = 0; u < cut.w; u++) {
@@ -42,6 +43,7 @@ try {
           if (X < -W / 2 || X >= W / 2 || Y >= H / 2) cut.d[(v * cut.w + u) * 4 + 3] = 0;
         }
         s.put({ pix: cut, ax: 0, ay: 0 }, ox + Math.round(W / 2 + b.x) * Z, oy + Math.round(H / 2 + b.y) * Z, Z);
+        }
       }
       const [cx, cy] = [ox + Math.round(W / 2) * Z, oy + (H / 2) * Z];
       for (let d = -4; d <= 4; d++) if (Math.abs(d) > 1) for (let a = 0; a < Z; a++) for (let c = 0; c < Z; c++) {

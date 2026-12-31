@@ -389,7 +389,7 @@ export interface Controls {
   auto?: boolean;
   /** Nachladen (einmaliger Tastendruck) */
   load?: boolean;
-  /** Klassisches Arsenal: zu dieser Waffe greifen (Taste 1, 2, 3 …), zur nächsten (1) oder vorigen (−1) */
+  /** Klassisches Arsenal: zu dieser Waffe greifen (Taste 0, 1, 2, 3 …; −1 = keine), zur nächsten (1) oder vorigen (−1) */
   slot?: number;
   step?: number;
 }

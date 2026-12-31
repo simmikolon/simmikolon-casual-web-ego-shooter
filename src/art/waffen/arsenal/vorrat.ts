@@ -2,6 +2,7 @@
 // Gehilfe (ein Worker) auf einem anderen Kern, und zwar gleich alles, was eine Waffe braucht, sobald der Spieler sie hat oder sie am Altar
 // schwebt. Fehlt doch einmal ein Bild, bleibt das vorige stehen; nur die Ruhehaltung zeichnet das Spiel zur Not selbst.
 import { Pix } from '../../../gfx/pix';
+import type { Bild } from '../bank';
 import { type Ansicht, type Bauart, haltungen, nameVon, zeichne, type Zeichnung } from './arsenal';
 
 export type Lieferung = [name: string, was: Zeichnung];
@@ -14,7 +15,8 @@ function schickeLos(): Worker | null {
   if (gehilfe || typeof Worker === 'undefined') return gehilfe;
   gehilfe = new Worker(new URL('./gehilfe.ts', import.meta.url), { type: 'module' });
   // (was herüberkommt, hat seine Klasse verloren: Pix entsteht hier neu)
-  gehilfe.onmessage = ({ data: [name, z] }: MessageEvent<Lieferung>) => fertig.set(name, { ...z, bild: { ...z.bild, pix: new Pix(z.bild.pix.w, z.bild.pix.h, z.bild.pix.d) } });
+  const neu = (b: Bild): Bild => ({ ...b, pix: new Pix(b.pix.w, b.pix.h, b.pix.d) });
+  gehilfe.onmessage = ({ data: [name, z] }: MessageEvent<Lieferung>) => fertig.set(name, { ...z, bild: neu(z.bild), spur: z.spur && neu(z.spur) });
   return gehilfe;
 }
 

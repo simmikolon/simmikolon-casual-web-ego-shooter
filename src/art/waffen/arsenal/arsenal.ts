@@ -13,6 +13,7 @@ import * as CH from './chaingun';
 import * as DF from './doppelflinte';
 import * as FL from './flinte';
 import * as LA from './laser';
+import * as MA from './machete';
 import * as PI from './pistole';
 import * as PL from './plasma';
 import * as PG from './plasmagewehr';
@@ -20,7 +21,7 @@ import * as RW from './raketenwerfer';
 import { greife, stehe, type Stand, stuetze } from './teile';
 import * as UZ from './uzi';
 
-export type Bauart = 'pistole' | 'flinte' | 'uzi' | 'plasma' | 'chaingun' | 'doppelflinte' | 'raketenwerfer' | 'plasmagewehr' | 'laser';
+export type Bauart = 'pistole' | 'flinte' | 'uzi' | 'plasma' | 'chaingun' | 'doppelflinte' | 'raketenwerfer' | 'plasmagewehr' | 'laser' | 'machete';
 /** Was gerade zu sehen ist: `seite` −1 = in der linken Hand, `zwei` = eine von zweien (dann sitzt sie weiter außen) */
 export interface Ansicht {
   art: Bauart;
@@ -34,6 +35,8 @@ export interface Zeichnung {
   muendung: P2;
   /** Mitte ihres Schirms, solange er zum Auge zeigt: Was darauf steht, setzt hud/arsenal.ts */
   schirm?: P2;
+  /** Die Spur ihrer Klinge */
+  spur?: Bild;
 }
 export const nameVon = (a: Ansicht): string => `${a.art}_${a.haltung}${a.zwei ? (a.seite < 0 ? '_l' : '_r') : ''}`;
 
@@ -48,6 +51,7 @@ const PLATZ: Record<Bauart, { eine: V3; zwei: V3 }> = {
   raketenwerfer: { eine: [18, -12.4, 41], zwei: [24, -13, 42] },
   plasmagewehr: { eine: [16.4, -11.8, 39], zwei: [23, -13, 40] },
   laser: { eine: [16.6, -12.4, 40], zwei: [23, -13, 40] },
+  machete: { eine: [0, 0, 0], zwei: [0, 0, 0] },
 };
 /** Verschlussteil (Schlitten, Vorderschaft, Verschluss, Klauen) 0..1, Magazin (cm heraus, null = keines), was die linke Hand hält */
 interface Haltung extends Partial<Stand> {
@@ -76,6 +80,14 @@ interface Haltung extends Partial<Stand> {
   /** Raketenwerfer: in diesen Kammern steckt eine Rakete, so weit (0..1) ist die Trommel weitergerückt */
   kammern?: readonly number[];
   gerueckt?: number;
+  /** Machete: so blutig ist sie, und dorthin geht der Ellbogen (wie bei greife) */
+  blut?: 0 | 1 | 2;
+  spitze?: V3;
+  schneide?: V3;
+  arm?: V3;
+  knick?: number;
+  /** ... und durch diese Haltungen kam sie gerade: Daraus wird ihre Spur */
+  nach?: readonly string[];
 }
 /** Dieselbe Haltung in jedem Bild der Drehung: name, name1, name2 … */
 const drehend = (name: string, h: Haltung): Record<string, Haltung> => Object.fromEntries(Array.from({ length: CH.BILDER }, (_, i) => [name + (i || ''), { ...h, dreh: i }]));
@@ -91,6 +103,9 @@ const brennt = (n: number, lauf: number, glut: number): Record<string, Haltung> 
   ['brennt' + n]: { glut, lauf, wirbel: 0, weg: [0.1, 0, -0.5 - n * 0.2], hoch: 0.5, feuer: true },
   ['brennt' + n + 'b']: { glut, lauf: lauf - 0.06, wirbel: 2, weg: [0.25, 0.08, -0.6 - n * 0.2], hoch: 0.4, feuer: true },
 });
+/** Die Machete, dreimal: sauber, `_1` befleckt, `_2` triefend */
+const blutig = (h: Record<string, Haltung>): Record<string, Haltung> => Object.assign({}, h, ...([1, 2] as const).map((blut) => Object.fromEntries(Object.entries(h).map(([name, x]) => [`${name}_${blut}`, { ...x, blut }]))));
+const lage = ({ weg, spitze, schneide }: Haltung): MA.Lage => ({ p: weg!, spitze: spitze!, schneide: schneide! });
 const von = (a: number, n: number): number[] => Array.from({ length: n }, (_, i) => a + i);
 /** Seine Haltungen mit n Raketen: Was feuert, ist die oberste, dann rückt die nächste nach. Beim Laden wandern die vollen von links unten herum nach oben */
 const trommel = (n: number): Record<string, Haltung> => ({
@@ -218,6 +233,26 @@ export const STAND: Record<Bauart, Record<string, Haltung>> = {
     lade4: { ...QUER, weg: [-2.2, 3.7, 3], hoch: 14, glut: 1, mag: 0, hand: 'magazin', voll: true },
     lade5: { weg: [-1.4, 1, 1], hoch: 4, roll: -5, gier: 4, glut: 3, wirbel: 2, lauf: 0.5 },
   },
+  // (drei Hiebe: a von rechts oben nach links unten, b mit dem Handrücken voran zurück, c von oben herab. Je dreimal: sauber, befleckt, triefend)
+  machete: blutig({
+    ruhe: { weg: [23, -16, 42], spitze: [-0.32, 0.23, 0.92], schneide: [-0.75, -0.6, 0.1], arm: [32, -46, 14], knick: 0.65 },
+    ruhe2: { weg: [22.5, -15.5, 41], spitze: [-0.32, 0.33, 0.88], schneide: [-0.75, -0.5, 0.1], arm: [32, -46, 14], knick: 0.65 },
+    holt: { weg: [22, -11, 39], spitze: [-0.02, 0.75, 0.6], schneide: [-0.85, 0, 0.4], arm: [38, -42, 14] },
+    a0: { weg: [21, -5, 38], spitze: [0.28, 0.9, 0.25], schneide: [-0.85, 0.2, 0.4], arm: [42, -36, 14] },
+    a1: { weg: [16, 0, 44], spitze: [0.08, 0.68, 0.7], schneide: [-0.8, -0.3, 0.4], arm: [36, -38, 14], nach: ['a0'] },
+    a2: { weg: [7, -5, 48], spitze: [-0.45, 0.25, 0.85], schneide: [-0.7, -0.7, -0.1], arm: [32, -38, 14], nach: ['a0', 'a1'] },
+    a3: { weg: [-6, -11, 46], spitze: [-0.85, -0.1, 0.5], schneide: [-0.3, -0.9, -0.3], arm: [28, -40, 14], nach: ['a1', 'a2'] },
+    a4: { weg: [-13, -15, 41], spitze: [-0.9, -0.25, 0.25], schneide: [-0.1, -0.9, -0.3], arm: [24, -44, 14] },
+    b0: { weg: [-13, -13, 40], spitze: [-0.85, 0.2, 0.4], schneide: [0.3, 0.5, 0.7], arm: [24, -44, 14] },
+    b1: { weg: [-6, -9, 46], spitze: [-0.55, 0.35, 0.75], schneide: [0.6, 0.6, 0.3], arm: [26, -42, 14], nach: ['b0'] },
+    b2: { weg: [6, -5, 48], spitze: [0.15, 0.4, 0.9], schneide: [0.85, 0.5, -0.1], arm: [30, -40, 14], nach: ['b0', 'b1'] },
+    b3: { weg: [18, -4, 44], spitze: [0.7, 0.5, 0.5], schneide: [0.6, 0.3, -0.7], arm: [36, -38, 14], nach: ['b1', 'b2'] },
+    c0: { weg: [14, 5, 38], spitze: [0.1, 0.8, -0.1], schneide: [-0.4, 0.3, 0.9], arm: [36, -34, 14] },
+    c1: { weg: [11, 3, 45], spitze: [-0.03, 0.85, 0.5], schneide: [-0.6, -0.4, 0.7], arm: [34, -36, 14], nach: ['c0'] },
+    c2: { weg: [9, -4, 49], spitze: [-0.12, 0.45, 0.88], schneide: [-0.55, -0.75, 0.2], arm: [32, -38, 14], nach: ['c0', 'c1'] },
+    c3: { weg: [7, -11, 47], spitze: [-0.22, 0.02, 0.97], schneide: [-0.6, -0.8, -0.1], arm: [30, -40, 14], nach: ['c1', 'c2'] },
+    c4: { weg: [7, -15, 45], spitze: [-0.22, -0.12, 0.96], schneide: [-0.6, -0.8, -0.1], arm: [30, -42, 14] },
+  }),
   raketenwerfer: Object.assign({}, ...von(0, RW.KAMMERN + 1).reverse().map(trommel)),
 };
 
@@ -228,8 +263,8 @@ export function zeichne({ art, haltung, seite, zwei }: Ansicht): Zeichnung {
   const h = STAND[art][haltung];
   const [px, py, pz] = PLATZ[art][zwei ? 'zwei' : 'eine'];
   const [wx, wy, wz] = h.weg ?? [0, 0, 0];
-  const q = stehe({ p: [seite * (px + wx), py + wy, pz + wz], hoch: h.hoch, gier: seite * (h.gier ?? 0), roll: seite * (h.roll ?? 0) });
-  const W = { pistole: PI, flinte: FL, uzi: UZ, plasma: PL, chaingun: CH, doppelflinte: DF, raketenwerfer: RW, plasmagewehr: PG, laser: LA }[art];
+  const q = art === 'machete' ? MA.steht(h.weg!, h.spitze!, h.schneide!) : stehe({ p: [seite * (px + wx), py + wy, pz + wz], hoch: h.hoch, gier: seite * (h.gier ?? 0), roll: seite * (h.roll ?? 0) });
+  const W = { pistole: PI, flinte: FL, uzi: UZ, plasma: PL, chaingun: CH, doppelflinte: DF, raketenwerfer: RW, plasmagewehr: PG, laser: LA, machete: MA }[art];
   const vorn = at(q, W.MUENDUNG);
   return mitKorn(1, () => {
     const b = new Bank(seite);
@@ -280,6 +315,9 @@ export function zeichne({ art, haltung, seite, zwei }: Ansicht): Zeichnung {
       const l = DF.klapp(q, offen);
       if (h.hand === 'patrone') greife(b, DF.anPaar(l, drin!), -1, [2.4, 0, 1.4], 'faust', [50, -40, 30]);
       else if (h.hand !== 'fort') stuetze(b, l, [3.2, -5.1, 12.5]);
+    } else if (art === 'machete') {
+      MA.machete(b, q, h.blut ?? 0);
+      MA.fasse(b, q, h.arm!, h.knick);
     } else if (art === 'raketenwerfer') {
       RW.werfer(b, q, { voll: h.kammern!, dreh: h.gerueckt ?? 0, glut: h.glut ?? 0 });
       greife(b, q, 1, [2.7, -9.2, 0.2], h.feuer ? 'abzug' : 'ruhe');
@@ -301,7 +339,8 @@ export function zeichne({ art, haltung, seite, zwei }: Ansicht): Zeichnung {
         stuetze(b, q, [fuss[0] + 2.6, fuss[1] - 2, fuss[2] + 3]);
       }
     }
+    const spur = h.nach && MA.spur([...h.nach, haltung].map((n) => lage(STAND[art][n])));
     const schirm = art === 'plasmagewehr' ? PG.SCHIRM : art === 'laser' ? LA.SCHIRM : null;
-    return { bild: b.zeichne(), muendung: imBild(vorn), schirm: schirm && !/lade[1-4]/.test(haltung) ? imBild(at(q, schirm)) : undefined };
-  }, seite > 0 ? 200 : 247);
+    return { bild: b.zeichne(), muendung: imBild(vorn), schirm: schirm && !/lade[1-4]/.test(haltung) ? imBild(at(q, schirm)) : undefined, spur };
+  }, art === 'machete' ? 224 : seite > 0 ? 200 : 247);
 }

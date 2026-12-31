@@ -9,6 +9,7 @@ import * as CH from './chaingun';
 import * as DF from './doppelflinte';
 import * as FL from './flinte';
 import * as LA from './laser';
+import * as MA from './machete';
 import * as PI from './pistole';
 import * as PL from './plasma';
 import * as PG from './plasmagewehr';
@@ -24,7 +25,7 @@ const mal = (a: M3, b: M3): M3 => a.map((z) => [0, 1, 2].map((j) => z[0] * b[0][
 export function seitlich(id: WaffenId, weit: number): Pix {
   return mitKorn(1, () => {
     const b = new Bank();
-    const [lang, hoch] = { pistole: [PI.LANG, 4], flinte: [FL.LANG - 4, 2], uzi: [UZ.LANG, 5], plasma: [PL.LANG - 2, 3], chaingun: [CH.LANG, 3], doppelflinte: [DF.LANG, 3], raketenwerfer: [RW.LANG, 3], plasmagewehr: [PG.LANG, 4], laser: [LA.LANG, 2] }[id];
+    const [lang, hoch] = { pistole: [PI.LANG, 4], flinte: [FL.LANG - 4, 2], uzi: [UZ.LANG, 5], plasma: [PL.LANG - 2, 3], chaingun: [CH.LANG, 3], doppelflinte: [DF.LANG, 3], raketenwerfer: [RW.LANG, 3], plasmagewehr: [PG.LANG, 4], laser: [LA.LANG, 2], machete: [MA.LANG - 10, 1] }[id];
     const q: Ort = { m: mal(rot(0, -14, 0), QUER), o: [-lang / 2, hoch, weit] };
     if (id === 'pistole') PI.pistole(b, q, { schlitten: 0, magazin: 0, seite: -1 });
     else if (id === 'flinte') FL.flinte(b, q, { schaft: 0 });
@@ -34,6 +35,7 @@ export function seitlich(id: WaffenId, weit: number): Pix {
     else if (id === 'raketenwerfer') RW.werfer(b, { ...q, o: [lang / 2, hoch, weit] }, { voll: [0, 1, 2, 3, 4], dreh: 0, glut: 0 });
     else if (id === 'plasmagewehr') PG.gewehr(b, { ...q, o: [lang / 2, hoch, weit] }, { glut: 2, wirbel: 0, zelle: 0, voll: true });
     else if (id === 'laser') LA.strahler(b, { ...q, o: [lang / 2, hoch, weit] }, { auf: 0.4, glut: 2, wirbel: 0, kristall: 0, voll: true });
+    else if (id === 'machete') MA.machete(b, q, 0);
     else UZ.uzi(b, q, { verschluss: 0, magazin: 0, seite: -1 });
     return b.zeichne().pix;
   });

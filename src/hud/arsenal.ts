@@ -24,7 +24,7 @@ import { drawArm, foreseeArm, raised } from './schubarm';
 /** Was in jeder Hand zuletzt zu sehen war: Fehlt ein Bild noch, bleibt es stehen */
 const shown = new Map<number, [Ansicht, Zeichnung]>();
 /** Mündungsfeuer: halbe Größe; und so viel Rauch */
-const FEUER: Record<WaffenId, number> = { pistole: 21, flinte: 34, uzi: 16, plasma: 21, chaingun: 24, doppelflinte: 30, raketenwerfer: 38, plasmagewehr: 14, laser: 13 };
+const FEUER: Record<WaffenId, number> = { pistole: 21, flinte: 34, uzi: 16, plasma: 21, chaingun: 24, doppelflinte: 30, raketenwerfer: 38, plasmagewehr: 14, laser: 13, machete: 0 };
 /** Die Läufe der Doppelflinte: so weit (Bildpunkte) liegt jede Mündung neben der Mitte */
 const LAUF_AB = 7;
 /** Nach dem Schuss (s): So lange stehen die Klauen offen, so lange ist die Kammer dunkel, bis dahin sammelt sie sich neu */
@@ -63,6 +63,19 @@ function strahlt({ laser }: Arsenal, h: Hand, zeit: number): string {
   return h.ammo <= 0 ? 'leer' : ['ruhe', 'ruhe1', 'ruhe2'][Math.floor(zeit * 5) % 3];
 }
 
+/** Die Hiebe der Machete: bis dahin (s) das nächste Bild; das dritte trifft (TRIFFT in weapons/klinge.ts) */
+const HIEB = [0.035, 0.07, 0.125, 0.165] as const;
+/** `s` = Zeit seit dem Abdrücken. Nach dem ersten ist sie links unten: Kommt kein zweiter, holt er sie außerhalb des Bildes zurück */
+function schlaegt({ klinge }: Arsenal, s: number): Pose {
+  const { n, stufe } = klinge;
+  const blutig = (haltung: string, dx = 0, dy = 0): Pose => ({ haltung: haltung + (stufe ? '_' + stufe : ''), dx, dy });
+  const i = HIEB.findIndex((bis) => s < bis);
+  if (i >= 0) return blutig('abc'[n] + i);
+  if (n === 0) return s < 0.4 ? blutig('a4', 0, 150 * weich((s - 0.18) / 0.16)) : blutig('ruhe', 0, 150 * (1 - weich((s - 0.4) / 0.22)));
+  if (n === 1) return s < 0.22 ? blutig('b3', 60 * weich((s - 0.15) / 0.1)) : s < 0.31 ? blutig('holt', 14 * (1 - weich((s - 0.22) / 0.08))) : s < 0.38 ? blutig('ruhe2') : blutig('ruhe');
+  return s < 0.3 ? blutig('c4', 0, 26 * weich((s - 0.16) / 0.14)) : s < 0.44 ? blutig('ruhe2', 0, 40 * (1 - weich((s - 0.3) / 0.14))) : blutig('ruhe');
+}
+
 /** Welche Haltung – und wohin geschoben (Bildpunkte; dx nach außen) */
 interface Pose {
   haltung: string;
@@ -88,6 +101,7 @@ function pose(a: Arsenal, h: Hand, schnell: number, zeit: number): Pose {
   const { laden, paar, id } = a;
   // (in der Kammer der Plasmakanone tobt es, auch wenn er sie nur hält)
   const ruhe = id === 'chaingun' ? laeuft(a, h) : id === 'laser' ? strahlt(a, h, zeit) : h.ammo <= 0 && (id === 'pistole' || id === 'plasma' || id === 'doppelflinte' || id === 'plasmagewehr') ? 'leer' : id === 'plasma' || id === 'plasmagewehr' ? ['ruhe', 'ruhe1', 'ruhe2'][Math.floor(zeit * 7) % 3] : 'ruhe';
+  if (id === 'machete') return schlaegt(a, h.since / schnell);
   if (id === 'raketenwerfer') return werfer(a, h, h.since / schnell, h.ammo < a.def.magazin ? 'ruhe' + h.ammo : 'ruhe');
   if (laden.t < 0) {
     const s = h.since / schnell;
@@ -185,11 +199,14 @@ function hold(f: Frame, a: Arsenal, h: Hand): void {
   const x = at.x + (a.def.mitte ? 0 : grid(side * (dx + s * 26) + arm * (side < 0 ? -40 : 50))),
     y = at.y + grid(dy + s * 150 + arm * (side < 0 || both ? 130 : 14));
   const [mx, my] = z.muendung;
-  const feuer = h.since < 0.07 && a.laden.t < 0;
+  const feuer = h.since < 0.07 && a.laden.t < 0 && !a.def.klinge;
   // (zwei Läufe, zwei Feuer)
   const muendungen = a.def.kipp ? [-LAUF_AB, LAUF_AB] : [0];
   if (feuer) muendungen.forEach((d, i) => flash(f, h.since, h.shots + i, x + d + Math.round(mx), y + Math.round(my), FEUER[a.id], pulver(a.def) ? undefined : [a.id, a.color]));
-  const pic = z.bild;
+  const { bild: pic, spur } = z;
+  // (unter der Klinge ihre Spur; die hat kein Blut an sich und ist darum für alle drei dieselbe)
+  const s1 = spur && sprite(place(r), 'arsenal_spur_' + zeigt.haltung.split('_')[0], () => spur);
+  if (s1) r.hands.sprite2d(s1.name, x + s1.x, y + s1.y, 1, WHITE, 0.12, 1, lit);
   const p = sprite(place(r), 'arsenal_' + nameVon(zeigt), () => pic);
   if (p) r.hands.sprite2d(p.name, x + p.x, y + p.y, 1, WHITE, 0, 1, lit);
   if (z.schirm && a.laden.t < 0) schirm(f, a, h, x + Math.round(z.schirm[0]), y + Math.round(z.schirm[1]));
@@ -228,7 +245,7 @@ const WIDE = 54;
 /** ... links davon steht, wie oft die Punkte zählen */
 const BALKEN = WIDE - 16;
 /** Patronen: Breite, Höhe, Abstand von einer zur nächsten – und für wie viele Schuss eine steht */
-const PATRONE: Record<WaffenId, readonly [number, number, number, number?]> = { pistole: [2, 5, 3], flinte: [4, 6, 6], uzi: [1, 4, 2], plasma: [4, 6, 5], chaingun: [2, 6, 3, 6], doppelflinte: [6, 12, 9], raketenwerfer: [5, 11, 8], plasmagewehr: [3, 6, 4, 3], laser: [3, 6, 4, 8] };
+const PATRONE: Record<WaffenId, readonly [number, number, number, number?]> = { pistole: [2, 5, 3], flinte: [4, 6, 6], uzi: [1, 4, 2], plasma: [4, 6, 5], chaingun: [2, 6, 3, 6], doppelflinte: [6, 12, 9], raketenwerfer: [5, 11, 8], plasmagewehr: [3, 6, 4, 3], laser: [3, 6, 4, 8], machete: [0, 0, 0] };
 /** So lange (s) stehen nach dem Wechseln Name und Gürtel da */
 const ZEIGT = 2.2;
 
@@ -267,21 +284,34 @@ export function drawArsenalPanel(f: Frame): void {
   // ---- Magazin und Vorrat: groß, was drinsteckt, daneben, was noch in den Taschen ist
   const { ammo, size, loading } = a;
   const spare = a.spare();
+  const { klinge } = a.def;
   const ay = y - 19;
   const low = ammo <= size / 4;
   const got = a.got.cal && a.got.cal === a.def.kaliber ? Math.max(0, 1 - a.got.t / 0.6) : 0;
   const rest = spare === Infinity ? '/' : '/' + spare;
   const sx = x1 - hud.textWidth(rest) - (spare === Infinity ? 9 : 0);
-  if (spare === Infinity) endlos(hud, x1 - 8, ay + 8, LAV);
-  hud.text(rest, sx, ay + 6, 1, spare === 0 ? (blink ? HOT : OFF) : got > 0 ? WHITE : spare < size ? [1, 0.62, 0.3] : LAV, 0, got);
-  hud.text('' + ammo, sx - 3, ay, 2, loading ? DIM : od ? YELLOW : ammo === 0 ? (blink ? HOT : OFF) : low ? HOT : WHITE, 1, (low || od) && !loading ? 0.4 : 0.1);
+  if (spare === Infinity && !klinge) endlos(hud, x1 - 8, ay + 8, LAV);
+  if (!klinge) hud.text(rest, sx, ay + 6, 1, spare === 0 ? (blink ? HOT : OFF) : got > 0 ? WHITE : spare < size ? [1, 0.62, 0.3] : LAV, 0, got);
+  if (!klinge) hud.text('' + ammo, sx - 3, ay, 2, loading ? DIM : od ? YELLOW : ammo === 0 ? (blink ? HOT : OFF) : low ? HOT : WHITE, 1, (low || od) && !loading ? 0.4 : 0.1);
 
   // ---- Patrone für Patrone, je Hand eine Reihe
   const [pw, ph, step, je = 1] = PATRONE[a.id];
   const { magazin, hagel, dreht, kipp } = a.def;
   const zahl = Math.ceil(magazin / je);
   let py = ay - 3;
-  for (const h of a.haende) {
+  // (die Machete hat nichts zu zählen als ihre Hiebe: der hellste kommt als Nächster, der dritte ist der schwere)
+  if (klinge) {
+    py = ay + 8;
+    const { next, n } = a.klinge;
+    const eben = a.haende[0].since < 0.12;
+    for (const [i, w] of [7, 7, 13].entries()) {
+      const px = x1 - 29 + i * 8 - 1,
+        an = i <= next || (eben && i <= n);
+      hud.fill(px - 1, py - 1, w + 2, 5, INK);
+      hud.fill(px, py, w, 3, eben && i === n ? WHITE : an ? col : TROUGH, eben && i === n ? 0.9 : i === next ? 0.3 : 0);
+    }
+    py -= 3;
+  } else for (const h of a.haende) {
     py -= ph + 1;
     const wide = zahl * step - (step - pw);
     const px = x1 - wide;

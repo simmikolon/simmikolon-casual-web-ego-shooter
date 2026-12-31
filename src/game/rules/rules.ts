@@ -386,7 +386,7 @@ export class Rules {
   // ---------------------------------------------------------------- Waffen
 
   /** Jedes Bild: was der Spieler in der Hand hat. Die zweite Taste zündet die Entladung, `load` lädt nach; `slot` und `step` wechseln die Waffe (nur im Arsenal). */
-  wield(dt: number, fire: boolean, alt: boolean, load = false, slot = 0, step = 0): void {
+  wield(dt: number, fire: boolean, alt: boolean, load = false, slot = -1, step = 0): void {
     this.g.simmer(dt);
     if (alt) this.g.discharge.fire();
     if (this.arsenal) this.arsenal.update(dt, fire, load, slot, step);

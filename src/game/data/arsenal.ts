@@ -4,7 +4,7 @@
 // Eine neue Waffe (Granatwerfer …) bekommt hier ihre Zeile und, wenn sie etwas anderes verschießt, ein Kaliber.
 import type { RGB } from '../../gfx/renderer';
 
-export type WaffenId = 'pistole' | 'flinte' | 'uzi' | 'plasma' | 'chaingun' | 'doppelflinte' | 'raketenwerfer' | 'plasmagewehr' | 'laser';
+export type WaffenId = 'pistole' | 'flinte' | 'uzi' | 'plasma' | 'chaingun' | 'doppelflinte' | 'raketenwerfer' | 'plasmagewehr' | 'laser' | 'machete';
 export type Kaliber = 'schrot' | 'neun' | 'zelle' | 'gurt' | 'rakete' | 'kristall';
 
 /** Wie sie schießt – einzeln oder als Paar, eine in jeder Hand */
@@ -22,7 +22,7 @@ export interface Werte {
   vorn: readonly [number, number];
 }
 export interface WaffenDef {
-  /** Platz am Gürtel und Taste: 1, 2, 3 … */
+  /** Platz am Gürtel und Taste: 0, 1, 2, 3 … */
   platz: number;
   /** null: davon hat er immer genug */
   kaliber: Kaliber | null;
@@ -48,6 +48,9 @@ export interface WaffenDef {
   /** ein stehender Strahl (weapons/laser.ts): `dmg` bekommt im Takt von `pace` jeder, der darin ist. So lange (s) dauert es, bis er ganz heiß ist, und bis er
    * wieder kalt ist; `mal`: Dann schneidet er so viel tiefer */
   strahl?: { an: number; aus: number; mal: number };
+  /** eine Klinge (weapons/klinge.ts): `dmg` bekommt jeder, der so nah (`weit`, dazu seine Breite) im Bogen steht (Bogenmaß, nach jeder Seite). Der dritte Hieb kommt
+   * von oben und dauert so viel länger. `tempo`: So viel schneller läuft er mit ihr; `beute`: So viel mehr Munition lässt fallen, wen sie fällt */
+  klinge?: { weit: number; bogen: number; dritter: { dmg: number; weit: number; bogen: number; pace: number }; tempo: number; beute: number };
   /** eine Rakete: `dmg` bekommt, wen sie trifft, die Umstehenden einen Teil davon (weapons/raketen.ts) */
   rakete?: boolean;
   /** schwer: Er hält sie mit beiden Händen */
@@ -66,6 +69,16 @@ export interface WaffenDef {
 }
 
 export const WAFFEN: Record<WaffenId, WaffenDef> = {
+  // (sie hat er von Anfang an, sie kostet nichts, und sie wird nie leer)
+  machete: {
+    platz: 0,
+    kaliber: null,
+    magazin: 1,
+    eine: { name: 'MACHETE', pace: 0.38, dmg: 2.5, laden: 1, kick: 0, shake: 0, vorn: [0.1, -0.05] },
+    klinge: { weit: 1.95, bogen: 0.95, dritter: { dmg: 7, weit: 2.3, bogen: 0.3, pace: 1.55 }, tempo: 1.1, beute: 3 },
+    col: [0.93, 0.87, 0.7],
+    sagt: 'WER NAH KOMMT, VERLIERT',
+  },
   pistole: {
     platz: 1,
     kaliber: null,
@@ -164,7 +177,7 @@ export const WAFFEN: Record<WaffenId, WaffenDef> = {
   },
 };
 /** Brennt in ihr Pulver? (Dann raucht sie, und die Anzeige zeigt Messing) */
-export const pulver = (d: WaffenDef): boolean => !d.kugel && !d.bolzen && !d.strahl;
+export const pulver = (d: WaffenDef): boolean => !d.kugel && !d.bolzen && !d.strahl && !d.klinge;
 /** Ist eine leer, greift er von selbst zu der ersten hier, für die er noch etwas hat: erst, was überall trifft */
 export const GREIFT_ZU: readonly WaffenId[] = ['chaingun', 'plasmagewehr', 'laser', 'plasma', 'uzi', 'raketenwerfer', 'doppelflinte', 'flinte', 'pistole'];
 export const WAFFEN_IDS = (Object.keys(WAFFEN) as WaffenId[]).sort((a, b) => WAFFEN[a].platz - WAFFEN[b].platz);
