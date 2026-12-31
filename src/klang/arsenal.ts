@@ -495,6 +495,43 @@ export function faengt({ t, out, tone, burst }: Kit): void {
   for (const [f, v] of [[1980, 0.05], [3120, 0.035]]) tone('triangle', f, f * 0.992, t + 0.012, 0.24, v, out);
 }
 
+/** Er spannt den Hahn, oder das Gewehr wird wach: Die zweite Taste liegt an */
+export function gespannt({ t, out, tone, burst }: Kit): void {
+  burst('bandpass', 1900, 5, t, 0.014, 0.5, out);
+  burst('bandpass', 2900, 6, t + 0.05, 0.016, 0.6, out);
+  tone('triangle', 340, 300, t + 0.05, 0.05, 0.12, out);
+}
+/** Das Ziel sitzt */
+export function sitzt({ t, out, tone, burst }: Kit): void {
+  burst('bandpass', 3600, 7, t, 0.012, 0.6, out);
+  tone('sine', 620, 620, t, 0.09, 0.2, out);
+  tone('sine', 930, 930, t + 0.05, 0.12, 0.2, out);
+}
+/** Unter dem Knall der Pistole, wenn er gezielt hat (`k` = wie lange, 0..1): ein Schlag mehr in den Magen, und es rollt nach */
+export function schwer({ t, out, tone, burst }: Kit, k: number): void {
+  tone('sine', 104, 26, t, 0.34, 0.9 * k, out);
+  burst('lowpass', 1500, 0.7, t, 0.16, 0.6 * k, out, 160);
+  burst('lowpass', 520, 0.6, t + 0.05, 0.6, 0.4 * k, out, 70);
+  tone('sawtooth', 1500, 160, t, 0.12, 0.08 * k, out);
+}
+/** Der wievielte Gemerkte: jeder ein Stück höher */
+export function gemerkt({ t, out, tone, burst }: Kit, n: number): void {
+  const f = 520 * 2 ** ((n * 2) / 12);
+  burst('bandpass', 4200, 6, t, 0.01, 0.4, out);
+  tone('square', f, f, t, 0.045, 0.09, out);
+  tone('sine', f * 2, f * 2, t + 0.03, 0.09, 0.18, out);
+}
+/** Der Laser gibt alles auf einmal her: Es kreischt auf, schlägt ein und stürzt in die Tiefe */
+export function stoss({ t, out, tone, burst }: Kit, heiss: number): void {
+  const v = 0.55 + 0.45 * heiss;
+  burst('highpass', 2600, 0.7, t, 0.05, 0.5 * v, out);
+  tone('sine', 150, 28, t, 0.42, 1 * v, out);
+  tone('sawtooth', 1700 + 700 * heiss, 70, t, 0.34, 0.2 * v, out);
+  tone('square', 880, 48, t + 0.015, 0.3, 0.12 * v, out);
+  burst('bandpass', 3400, 1.2, t, 0.4, 0.5 * v, out, 240);
+  burst('lowpass', 520, 0.6, t + 0.06, 0.7, 0.4 * v, out, 60);
+}
+
 /** Der Fernzünder: Er drückt, und draußen springt es an */
 export function gezuendet({ t, out, tone, burst }: Kit): void {
   burst('bandpass', 2500, 5, t, 0.014, 0.7, out);

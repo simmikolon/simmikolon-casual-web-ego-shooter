@@ -383,6 +383,7 @@ export class Rules {
     this.arsenal?.bolzen.draw(r, rx, rz, cam);
     this.arsenal?.laser.draw(r, rx, rz, cam);
     this.arsenal?.wurf.draw(r, rx, rz);
+    this.arsenal?.zweitschuss.draw(r, rx, rz, cam);
     relic.orbs.draw(r, cam, rx, rz);
     relic.bonds.draw(r, cam, rx, rz, time, CORES.arc.col);
     relic.rams.draw(r, rx, rz, cam);

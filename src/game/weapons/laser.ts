@@ -2,7 +2,10 @@
 // brennt, desto heißer wird er (heiss, 0..1) und desto tiefer schneidet er; lässt man los, kühlt er schnell wieder ab. Wer ihn hält, statt zu
 // tippen, bekommt also mehr für seinen Kristall.
 //
-// Von außen: das Arsenal ruft update (jedes Bild) und brennt (im Takt seiner Schüsse), Rules lights und draw; hud/arsenal.ts sagt, wo im Bild gerade
+// Die zweite Taste gibt die ganze Hitze auf einmal her (stoesst): eine breite Bahn statt eines dünnen Strahls, quer durch alle, die darin stehen.
+// Danach ist er kalt und muss sich kurz sammeln.
+//
+// Von außen: das Arsenal ruft update (jedes Bild), brennt (im Takt seiner Schüsse) und stoesst, Rules lights und draw; hud/arsenal.ts sagt, wo im Bild gerade
 // das Maul ist (maul), damit der Strahl auch beim Gehen genau daraus kommt.
 import { clamp, rand } from '../../core/util';
 import type { Camera, LightSet, Renderer, RGB } from '../../gfx/renderer';
@@ -18,6 +21,14 @@ const WEIT = 40;
 const SUMMT = 0.1;
 /** So steil kippt er höchstens, um einen Kleinen oder einen in der Luft zu fassen */
 const STEIL = 0.45;
+/** Der Stoß: ab so viel Hitze (0..1) geht es, so viel richtet er bei voller an, so weit (Schritt) reicht er nach jeder Seite, so hart wirft er zur Seite */
+const REIF = 0.3,
+  LADUNG = 14,
+  BREIT = 0.75,
+  WURF = 5.5;
+/** ... so lange (s) sieht man ihn, und so lange muss sich der Laser danach sammeln */
+const LEUCHTET = 0.34,
+  SAMMELT = 0.5;
 
 export class Laser {
   /** 0..1 */
@@ -26,6 +37,10 @@ export class Laser {
   an = false;
   /** wo das Maul ist (Kameraraum), wenn das Bild es genauer weiß als die Zahlen der Waffe */
   maul: V3 | null = null;
+  /** So lange (s) sammelt er sich noch nach einem Stoß, und so lange sieht man den noch */
+  private pause = 0;
+  private stossT = 0;
+  private stossK = 0;
   private vorn: V3 = [0.11, -0.08, 0.5];
   private col: RGB = [1, 1, 1];
   private neigt = 0;
@@ -35,11 +50,29 @@ export class Laser {
 
   constructor(private readonly g: Game) {}
 
+  /** Heiß genug für einen Stoß? */
+  get reif(): boolean {
+    return this.heiss >= REIF;
+  }
+  /** Nach einem Stoß: Er kann gerade nicht */
+  get kalt(): boolean {
+    return this.pause > 0;
+  }
+  /** Ein Stoß steht noch in der Luft (1 = eben erst, 0 = vorbei) */
+  get stoss(): number {
+    return this.stossT / LEUCHTET;
+  }
+
   /** `an`: der Finger liegt am Abzug, und es ist etwas im Kristall */
   update(dt: number, strahl: WaffenDef['strahl'], an: boolean): void {
     const { g } = this;
     this.t += dt;
-    if (!strahl) an = false;
+    this.pause = Math.max(0, this.pause - dt);
+    this.stossT = Math.max(0, this.stossT - dt);
+    if (!strahl) {
+      an = false;
+      this.pause = this.stossT = 0;
+    }
     if (an !== this.an) {
       this.an = an;
       g.sfx.play(an ? klang.zuendet : klang.erlischt, this.heiss);
@@ -84,6 +117,48 @@ export class Laser {
       g.fumes.spark(g.x + dx * t, y, g.z + dz * t, col, 0.5 + 0.45 * this.heiss, 0.12);
       if (Math.random() < 0.7) g.parts.burst(g.x + dx * t, y, g.z + dz * t, 2, col, 3, 0.35, 0.026, 2, 1, true);
     }
+  }
+
+  /** Alle Hitze auf einmal: Wer in der Bahn steht, bekommt sie ab und fliegt zur Seite. `mal`: schwere Munition */
+  stoesst(mz: V3, mal: number, col: RGB): void {
+    const { g, heiss } = this;
+    this.vorn = mz;
+    this.col = col;
+    this.neigt = this.neigung();
+    this.stossT = LEUCHTET;
+    this.stossK = heiss;
+    this.pause = SAMMELT;
+    this.heiss = 0;
+    const A = g.arena;
+    const dx = Math.cos(g.yaw),
+      dz = Math.sin(g.yaw);
+    const wand = A.ray(g.x, g.z, dx, dz, WEIT, A.shot);
+    for (const e of [...g.enemies]) {
+      if (!g.solidFoe(e)) continue;
+      const ex = e.x - g.x,
+        ez = e.z - g.z;
+      const t = ex * dx + ez * dz,
+        quer = ez * dx - ex * dz;
+      if (t < 0 || t > wand + e.def.hitR || Math.abs(quer) > BREIT + e.def.hitR || !A.los(g.x, g.z, e.x, e.z, A.shot)) continue;
+      const seite = quer < 0 ? -1 : 1;
+      if (e.type !== 'lord') {
+        const p = WURF * heiss * (0.3 + 0.7 * Math.min(1, e.def.knock / 3.2));
+        e.kx += (dx * 0.6 - dz * seite) * p;
+        e.kz += (dz * 0.6 + dx * seite) * p;
+      }
+      const y = e.y + e.def.fly + e.def.h * 0.5;
+      g.marauder.spark(e);
+      g.damage(e, LADUNG * heiss * mal, dx, dz, e.x, y, e.z, true, true);
+      g.parts.burst(e.x, y, e.z, 9, col, 5, 0.45, 0.03, 2, 1, true);
+      g.fumes.spark(e.x, y, e.z, col, 1.3, 0.2);
+    }
+    if (g.shots.list.length) for (let d = 1; d < wand; d += 1.5) g.gun.quell(g.x + dx * d, g.z + dz * d, BREIT + 0.4);
+    const { x, y, z, boden } = this.ende();
+    g.parts.burst(x, y, z, 26, col, 7, 0.6, 0.032, 3, 1, true);
+    g.flashes.push({ x: x - dx * 0.3, y, z: z - dz * 0.3, radius: 9, col: [col[0] * 0.8, col[1], col[2] * 0.8], t: 0, life: 0.3, ball: 0.3 * heiss, far: 1.4 });
+    if (boden) g.sootMark(x, z, 1.4, [0.05, 0.12, 0.05]);
+    g.feel.blast(x, z, 0.5 * heiss);
+    g.sfx.play(klang.stoss, heiss);
   }
 
   private trifft(e: Enemy, dx: number, dz: number): number {
@@ -140,10 +215,10 @@ export class Laser {
   }
 
   lights(L: LightSet): void {
-    if (!this.an) return;
+    if (!this.an && this.stossT <= 0) return;
     const { x, y, z } = this.ende();
     const [ax, , az] = this.anfang();
-    const k = (0.7 + 0.7 * this.heiss) * (0.9 + 0.1 * Math.sin(this.t * 70));
+    const k = this.stossT > 0 ? 2.4 * this.stoss * this.stossK : (0.7 + 0.7 * this.heiss) * (0.9 + 0.1 * Math.sin(this.t * 70));
     const [r, g, b] = this.col;
     L.add(x, y, z, 5 + 2 * this.heiss, r * k, g * k, b * k);
     // (auch unterwegs wirft er Licht)
@@ -152,6 +227,10 @@ export class Laser {
   }
 
   draw(r: Renderer, rx: number, rz: number, cam: Camera): void {
+    if (this.stossT > 0) {
+      this.bahn(r, rx, rz, cam);
+      return;
+    }
     if (!this.an) return;
     const A = this.anfang(),
       E = this.ende();
@@ -185,5 +264,41 @@ export class Laser {
     const w = (0.2 + 0.26 * heiss) * zuckt;
     r.add.disc(rx, rz, E.x, E.y, E.z, w * 2.4, cr, cg, cb, 0.34);
     r.add.disc(rx, rz, E.x, E.y, E.z, w, 0.85, 1, 0.8, 0.8);
+  }
+
+  /** Der Stoß: Am Maul ist er so dünn wie der Strahl, dann reißt er auf und fällt in sich zusammen; Ringe aus Licht jagen ihm nach */
+  private bahn(r: Renderer, rx: number, rz: number, cam: Camera): void {
+    const A = this.anfang(),
+      E = this.ende();
+    const { stoss, stossK, t } = this;
+    const [cr, cg, cb] = this.col;
+    const lang = Math.hypot(E.x - A[0], E.z - A[2]) || 1;
+    const at = (d: number): V3 => {
+      const k = Math.min(1, d / lang);
+      return [A[0] + (E.x - A[0]) * k, A[1] + (E.y - A[1]) * k, A[2] + (E.z - A[2]) * k];
+    };
+    const auf = stoss * stoss * (0.55 + 0.45 * stossK) * (1 + 0.1 * Math.sin(t * 110));
+    // (weiter hinten ist er so breit wie die Bahn, die er schneidet; nah am Auge verdeckte er sonst alles)
+    const breit = (d: number): number => Math.min(BREIT, 0.012 + 0.062 * d) * (0.12 + auf);
+    const S = [0, 0.5, 1.2, 2.4, 4, 7, 11, 17, 26, 40];
+    for (let i = 0; i + 1 < S.length && S[i] < lang; i++) {
+      const p = at(S[i]),
+        q = at(S[i + 1]);
+      const b0 = breit(S[i]),
+        b1 = breit(Math.min(lang, S[i + 1]));
+      r.add.beam(...p, ...q, cam.x, cam.y, cam.z, b0 * 1.7, cr * 0.7, cg * 0.9, cb * 0.7, 0.24 * Math.min(1, stoss * 2), b1 * 1.7);
+      r.add.beam(...p, ...q, cam.x, cam.y, cam.z, b0, cr * 0.6, cg * 0.9, cb * 0.6, 0.6, b1);
+      r.add.beam(...p, ...q, cam.x, cam.y, cam.z, b0 * 0.36, 0.66, 1, 0.6, 0.9, b1 * 0.36);
+    }
+    const weit = (1 - stoss) * 30;
+    for (let i = 0; i < 4; i++) {
+      const d = weit + 1.5 + i * 2.2;
+      if (d > lang) continue;
+      const p = at(d);
+      r.add.disc(rx, rz, ...p, breit(d) * 2 + 0.08, cr, cg, cb, 0.3 * stoss);
+    }
+    const w = 0.35 + 1.1 * auf;
+    r.add.disc(rx, rz, E.x, E.y, E.z, w * 1.6, cr, cg, cb, 0.4 * Math.min(1, stoss * 2));
+    r.add.disc(rx, rz, E.x, E.y, E.z, w * 0.7, 0.85, 1, 0.8, 0.9 * Math.min(1, stoss * 2));
   }
 }

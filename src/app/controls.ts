@@ -53,6 +53,8 @@ export function humanControls(app: App, dt: number): Controls {
   mx += input.stickX + input.padX;
   mz -= input.stickY + input.padY;
   let turn = input.lookDX * 0.0022 * settings.sliders.sens + input.touchDX * 0.00528 * settings.sliders.touchLook + input.padLook * 3.6 * settings.sliders.padLook * dt;
+  // (rückt der Blick heran, bewegt er sich um so viel langsamer)
+  turn *= app.game.zoom;
   if (input.down('ArrowRight', 'KeyE')) turn += 2.8 * dt;
   if (input.down('ArrowLeft', 'KeyQ')) turn -= 2.8 * dt;
   return {

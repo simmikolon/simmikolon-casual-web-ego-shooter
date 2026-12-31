@@ -12,7 +12,7 @@ import { koerne } from '../art/waffen/bank';
 import { clamp } from '../core/util';
 import { Pix } from '../gfx/pix';
 import { stageAt, STAGES } from '../game/data/arms';
-import { KALIBER, pulver, stamm, WAFFEN, WAFFEN_IDS, type WaffenId, WAHN } from '../game/data/arsenal';
+import { KALIBER, pulver, stamm, WAFFEN, WAFFEN_IDS, type WaffenId } from '../game/data/arsenal';
 import { LEVEL_TIME } from '../game/notes';
 import { type Arsenal, DRIN, type Hand, KOMMT, PUMPE, RASTET, SCHNAPPT } from '../game/weapons/arsenal';
 import { AUSHOLEN } from '../game/weapons/wurf';
@@ -76,7 +76,9 @@ function revolver(a: Arsenal, h: Hand, s: number, ruhe: string): Pose {
 
 /** Der Laser: Solange er brennt, reißt der Schädel das Maul auf, je heißer, desto weiter; danach schließt er es langsam */
 function strahlt({ laser }: Arsenal, h: Hand, zeit: number): string {
-  const { heiss, an } = laser;
+  const { heiss, an, stoss } = laser;
+  // (gibt er alles auf einmal her, steht das Maul so weit offen, wie es geht)
+  if (stoss > 0.25) return 'brennt2' + (Math.floor(zeit * 24) & 1 ? 'b' : '');
   if (an && h.ammo > 0 && h.since < 0.12) return 'brennt' + (heiss < 0.35 ? 0 : heiss < 0.8 ? 1 : 2) + (Math.floor(zeit * 24) & 1 ? 'b' : '');
   if (heiss > 0.25) return heiss > 0.6 ? 'heiss' : 'warm';
   return h.ammo <= 0 ? 'leer' : ['ruhe', 'ruhe1', 'ruhe2'][Math.floor(zeit * 5) % 3];
@@ -199,16 +201,39 @@ export function drawArsenal(f: Frame): void {
     bereite(bau(p.waffe), !!b && (WAFFEN[p.waffe].statt ? b.haende.length > 1 : a.besitz.has(p.waffe)), PATRONEN[p.waffe]);
   }
   for (const h of [...a.haende].sort((x, y) => x.side - y.side)) hold(f, a, h);
+  if (a.zweitschuss.haelt) visier(f, a);
   flying(f, a.cases);
   drawArm(f);
 }
 
+/** Um das Fadenkreuz vier Ecken: Zielt er mit der Pistole, schließen sie sich, bis es sitzt; merkt er sich Ziele, stehen sie so weit, wie sie greifen */
+function visier({ r, ui, cx, H }: Frame, a: Arsenal): void {
+  const { ziel, marken } = a.zweitschuss;
+  const merkt = a.zweit?.art === 'markiert';
+  const sitzt = ziel >= 1;
+  const ab = Math.round(merkt ? 11 : 26 - 18 * weich(ziel)),
+    lang = merkt ? 3 : 5;
+  const c: RGB = sitzt ? [0.75 + 0.25 * a.color[0], 0.75 + 0.25 * a.color[1], 0.75 + 0.25 * a.color[2]] : a.color;
+  const glut = sitzt ? 0.7 + 0.3 * Math.sin(ui.clock * 14) : 0.35;
+  const y0 = Math.round(H / 2),
+    x0 = Math.round(cx);
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+    const x = x0 + sx * ab,
+      y = y0 + sy * ab;
+    r.hud.fill(sx < 0 ? x : x - lang, y - (sy > 0 ? 1 : 0), lang, 1, c, glut);
+    r.hud.fill(x - (sx > 0 ? 1 : 0), sy < 0 ? y : y - lang, 1, lang, c, glut);
+  }
+  // (so viele hat er schon)
+  if (merkt && marken.length) r.hud.text('' + marken.length, x0 + ab + 4, y0 - 4, 1, WHITE, 0, 0.3);
+}
+
+/** So weit (Bildpunkte je Bogenmaß) wandert die Uzi mit, wenn sie schwenkt */
+const SCHWENK_PX = 38;
 function hold(f: Frame, a: Arsenal, h: Hand): void {
   const { r, g } = f;
   const { side } = h;
   const zwei = a.paar;
-  const schnell = g.overdrive > 0 ? WAHN : 1;
-  const { haltung, dx, dy } = pose(a, h, schnell, g.time);
+  const { haltung, dx, dy } = pose(a, h, a.takt, g.time);
   const art = bau(a.id);
   const will: Ansicht = { art, haltung, seite: side, zwei, ...(zeigtPatrone(haltung) && PATRONEN[a.id] && { patrone: PATRONEN[a.id] }) };
   const before = shown.get(side);
@@ -225,7 +250,9 @@ function hold(f: Frame, a: Arsenal, h: Hand): void {
   // (die in der Mitte sinkt gerade nach unten, die anderen weichen nach außen)
   const both = !!a.def.beide;
   const s = a.sunk * a.sunk;
-  const x = at.x + (a.def.mitte ? 0 : grid(side * (dx + s * 26) + arm * (side < 0 ? -40 : 50))),
+  // (im Schwenk zieht er sie quer herüber, beide einander entgegen)
+  const quer = side * a.zweitschuss.schwenk * SCHWENK_PX;
+  const x = at.x + (a.def.mitte ? 0 : grid(quer + side * (dx + s * 26) + arm * (side < 0 ? -40 : 50))),
     y = at.y + grid(dy + s * 150 + arm * (side < 0 || both ? 130 : 14));
   const [mx, my] = z.muendung;
   const feuer = h.since < 0.07 && a.laden.t < 0 && !a.def.klinge;

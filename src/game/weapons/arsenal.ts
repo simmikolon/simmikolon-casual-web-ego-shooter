@@ -14,7 +14,7 @@
 // Von außen: Rules ruft update (jedes Bild, in dem man handeln kann), settle (immer), falls, trove, supply und gift; Game ruft take, wenn etwas
 // aufgehoben ist. Das Bild steht in hud/arsenal.ts, die Zeichnung in art/waffen/arsenal/.
 import { clamp, rand } from '../../core/util';
-import { EYE, PLAYER_R } from '../common';
+import { EYE, PLAYER_R, S_DYING, S_SPAWN } from '../common';
 import * as klang from '../../klang/arsenal';
 import { BOX_HP, GABEN, GREIFT_ZU, JEDE, KALIBER, type Kaliber, pulver, SCHWER, stamm, WAFFEN, WAFFEN_IDS, type WaffenDef, type WaffenId, WAHN, type Werte, type Zweit } from '../data/arsenal';
 import type { Enemy, Pickup, V3 } from '../entities';
@@ -33,6 +33,7 @@ import { Risse } from './riss';
 import { Sprengsaetze } from './sprengsatz';
 import { Wunden } from './wunden';
 import { Wurf } from './wurf';
+import { Zweitschuss } from './zweitschuss';
 
 /** Wechseln: So lange (s) sinkt die alte, so lange kommt die neue hoch; schießen kann man kurz davor */
 const SENKEN = 0.13,
@@ -48,6 +49,10 @@ const MERKT_ZWEIT = 0.4;
 const EIN_LAUF = { pace: 0.24, kick: 0.6 };
 /** Die Chaingun: Tippt er die zweite Taste nur an, drehen sich die Läufe trotzdem so lange (s) */
 const VORLAUF = 1.2;
+/** Die Schrotflinte leert ihr Rohr: Pause und Pumpen dauern nur so viel, die Kugeln fliegen um so viel (Bogenmaß) breiter und jede richtet nur so viel an
+ * (`spreng`: ein Explosionsgeschoss), auch der Rückstoß ist kleiner; Explosionsgeschosse schlagen reihum so weit neben dem Fadenkreuz ein */
+const HAST = { pace: 0.4, breit: 0.2, dmg: 0.8, spreng: 0.7, kick: 0.72 },
+  HAST_AB = [0, -0.17, 0.17, -0.09, 0.09, -0.24, 0.24] as const;
 /** Der Hinweis, was die zweite Taste tut: So lange (s) steht er da, sobald die Waffe oben ist */
 const HINWEIS = 4.5;
 /** Augenblicke im Laden eines Magazins (0..1): das alte fällt, das neue ist da, es rastet ein, der Schlitten schnappt vor */
@@ -75,6 +80,31 @@ export interface Hand {
   auf?: number;
   lauf?: -1 | 0 | 1;
 }
+/** Wie ein Schuss von dem abweicht, was die Waffe sonst tut */
+export interface Schuss {
+  /** aus dieser Hand (sonst abwechselnd) */
+  hand?: Hand;
+  /** Doppelflinte: nur aus einem Lauf */
+  solo?: boolean;
+  /** so weit neben dem Fadenkreuz (Bogenmaß); Schrot: um so viel breiter */
+  ab?: number;
+  breit?: number;
+  /** so viel vom Schaden, vom Rückstoß */
+  mal?: number;
+  wucht?: number;
+  /** Pistole: Er hat gezielt */
+  gezielt?: boolean;
+  /** Uzi: Wen es trifft, der bleibt so lange (s) stehen, wenn er nicht zu schwer ist */
+  steht?: number;
+  /** Plasmagewehr: Der Bolzen gehört diesem */
+  ziel?: Enemy;
+}
+/** Wer mindestens so viel Leben hat, den hält kein Schwenk auf */
+const SCHWER_AB = 12;
+/** So hart (Gun.ray, kick) trifft ein gezielter Schuss der Pistole */
+const GEZIELT = 2.2;
+/** So viel vom Kristall frisst ein Stoß des Lasers, wenn er ganz heiß ist */
+const STOSS_KOSTET = 12;
 /** Was er von einer Waffe hat */
 export interface Besitz {
   id: WaffenId;
@@ -113,6 +143,8 @@ export class Arsenal {
   readonly klinge: Klinge;
   /** ... und wo sie ist, wenn er sie geworfen hat */
   readonly wurf: Wurf;
+  /** Die zweite Taste, wo man sie hält oder wo auf einen Druck mehrere Schüsse folgen */
+  readonly zweitschuss: Zweitschuss;
   /** Die drehenden Läufe der Chaingun */
   readonly laeufe: Laeufe;
   /** Was er trägt */
@@ -143,7 +175,12 @@ export class Arsenal {
   private readonly kennt = new Set<WaffenId>();
   private zweitT = 0;
   private vorlauf = 0;
-  private cool = 0;
+  /** die zweite Taste liegt noch an, seit er sie mit dieser Waffe gedrückt hat */
+  private liegt = false;
+  /** So lange (s) dauert es noch bis zum nächsten Schuss */
+  cool = 0;
+  /** Die Schrotflinte leert gerade ihr Rohr, so oft schon */
+  private hast = 0;
   private want = 0;
   private wantLoad = 0;
   private wasFire = false;
@@ -177,6 +214,7 @@ export class Arsenal {
     this.laser = new Laser(g);
     this.klinge = new Klinge(g);
     this.wurf = new Wurf(g);
+    this.zweitschuss = new Zweitschuss(g, this);
     this.laeufe = new Laeufe(g);
     this.nimm('pistole');
     this.nimm('machete');
@@ -242,16 +280,20 @@ export class Arsenal {
     switch (this.zweit?.art) {
       case 'zuendet': return this.granaten.list.length > 0;
       case 'platzt': return this.plasma.list.length > 0;
-      case 'einlauf':
-      case 'dreht': return !this.loading && this.ammo > 0;
       case 'wirft': return this.wurf.bereit;
-      default: return false;
+      case 'stoss': return !this.loading && this.ammo > 0 && this.laser.reif;
+      case undefined: return false;
+      default: return !this.loading && this.ammo > 0;
     }
+  }
+  /** So viel länger oder kürzer dauert gerade, was nach einem Schuss mit ihr geschieht (Pumpen, Trommel) */
+  get takt(): number {
+    return (this.g.overdrive > 0 ? WAHN : 1) * (this.hast ? HAST.pace : 1);
   }
   /** So schnell kommt er mit ihr voran (1 = wie sonst) */
   get tempo(): number {
     // (die Machete ist leicht: Mit ihr läuft er schneller, sobald er sie oben hat)
-    return 1 - (this.def.dreht?.last ?? 0) * this.laeufe.fahrt + ((this.def.klinge?.tempo ?? 1) - 1) * (1 - this.sunk);
+    return 1 - (this.def.dreht?.last ?? 0) * this.laeufe.fahrt + ((this.def.klinge?.tempo ?? 1) - 1) * (1 - this.sunk) - this.zweitschuss.last;
   }
   /** So weit trägt sie das Auto-Feuer (null: so weit wie jede) */
   get reach(): number | null {
@@ -276,24 +318,29 @@ export class Arsenal {
     this.cool -= dt;
     this.pumpe();
     this.wantLoad = load ? MERKT_LADEN : Math.max(0, this.wantLoad - dt);
-    if (this.loading) this.lade(dt, will);
+    const zweit = this.zweit?.art;
+    this.zweitT = alt ? MERKT_ZWEIT : Math.max(0, this.zweitT - dt);
+    // (wer sie beim Wechseln weiter hält, meint die alte Waffe: Die neue wartet, bis er sie neu drückt)
+    this.liegt = halt && (this.liegt || alt);
+    const leert = zweit === 'leert' && (this.liegt || this.zweitT > 0);
+    if (this.hast && !leert && this.haende[0].since > PUMPE[1]) this.hast = 0;
+    if (this.loading) this.lade(dt, will, leert || (zweit === 'faecher' && this.zweitT > 0));
     else if (this.wantLoad > 0) this.beginne();
     const oben = this.next === null && this.sunk < BEREIT / HEBEN;
     const ready = oben && !this.loading && !(this.def.klinge && this.wurf.weg);
-    const zweit = this.zweit?.art;
-    this.zweitT = alt ? MERKT_ZWEIT : Math.max(0, this.zweitT - dt);
     this.vorlauf = alt ? VORLAUF : Math.max(0, this.vorlauf - dt);
     if (alt && oben) this.zweitens(zweit);
     this.erklaert(dt, oben);
+    const wartet = this.zweitschuss.update(dt, zweit, ready && this.ammo > 0, this.zweitT > 0, this.liegt);
     const { dreht } = this.def;
-    const an = ready && will && this.ammo > 0;
+    const an = ready && will && this.ammo > 0 && !wartet && !this.laser.kalt;
     // (drehende Läufe müssen erst in Fahrt kommen)
     const laeuft = !dreht || this.laeufe.fahrt >= dreht.ab;
     // (die zweite Taste dreht sie schon an, ohne zu schießen)
     const vor = ready && zweit === 'dreht' && this.ammo > 0 && (halt || this.vorlauf > 0);
     if (vor && !an) this.zweitSeit = 0;
     this.laeufe.update(dt, dreht, an || vor, an && laeuft);
-    const hagelt = ready && fire && this.ammo > 0 && !!this.def.hagel && laeuft;
+    const hagelt = an && fire && !!this.def.hagel && laeuft;
     this.lead.update(dt, hagelt, 1);
     this.laser.update(dt, this.def.strahl, an);
     this.klinge.update(dt, !!this.def.klinge && this.next === null && !this.wurf.weg);
@@ -314,8 +361,9 @@ export class Arsenal {
       return;
     }
     const solo = this.zweitT > 0 && zweit === 'einlauf',
+      stoss = this.zweitT > 0 && zweit === 'stoss' && this.laser.reif,
       wirft = this.zweitT > 0 && zweit === 'wirft' && this.wurf.bereit;
-    if (!will && !solo && !wirft) {
+    if (wartet || this.laser.kalt || (!will && !solo && !leert && !stoss && !wirft)) {
       this.cool = Math.max(this.cool, 0);
       return;
     }
@@ -330,18 +378,49 @@ export class Arsenal {
       this.wurf.wirf();
       return;
     }
+    if (stoss) {
+      this.stoesst();
+      return;
+    }
     const { perks, overdrive } = this.g;
     const { klinge } = this.def;
     // (schwere Munition macht eine Klinge nicht schwerer)
-    const pace = ((solo ? EIN_LAUF.pace : this.werte().pace) / (dreht ? this.laeufe.fahrt : 1)) * (perks.heavy && !klinge ? SCHWER.pace : 1) * (overdrive > 0 ? WAHN : 1);
+    const pace = ((solo ? EIN_LAUF.pace : this.werte().pace * (leert ? HAST.pace : 1)) / (dreht ? this.laeufe.fahrt : 1)) * (perks.heavy && !klinge ? SCHWER.pace : 1) * (overdrive > 0 ? WAHN : 1);
+    if (leert) {
+      // (das Ganze zählt als einmal, solange er drückt)
+      if (!this.hast) this.tat();
+      this.zweitT = this.zweitSeit = 0;
+      this.hast++;
+    } else this.hast = 0;
     if (solo) this.tat();
-    else this.want = 0;
+    else if (!leert) this.want = 0;
     if (klinge) {
       this.cool = pace * this.schlage(klinge, pace);
       return;
     }
     this.cool = Math.max(this.cool, -pace / 2) + pace;
-    this.schiesse(solo);
+    if (!leert) this.schuss({ solo });
+    else if (this.def.spreng) this.schuss({ ab: HAST_AB[(this.hast - 1) % HAST_AB.length], wucht: HAST.kick, mal: HAST.spreng });
+    else this.schuss({ breit: HAST.breit, wucht: HAST.kick, mal: HAST.dmg });
+  }
+
+  /** Der Laser gibt seine ganze Hitze auf einmal her: Je heißer er war, desto mehr kostet und trifft es */
+  private stoesst(): void {
+    const { g, laser } = this;
+    const [h] = this.haende;
+    const { heiss } = laser;
+    if (g.overdrive <= 0) h.ammo = Math.max(0, h.ammo - Math.ceil(STOSS_KOSTET * heiss));
+    h.since = 0;
+    h.shots++;
+    h.kick = 1.6 * heiss;
+    this.log.shots++;
+    this.log.per[this.id]++;
+    const { vorn } = this.werte();
+    laser.stoesst([h.side * vorn[0], vorn[1], 0.5], g.perks.heavy ? SCHWER.dmg : 1, this.def.col);
+    g.gun.muzzle = 1;
+    g.shake = Math.min(1.5, g.shake + 0.7 * heiss);
+    g.feel.fire(1.6 * heiss, 0);
+    this.tat();
   }
 
   // ---------------------------------------------------------------- Die zweite Taste
@@ -357,11 +436,16 @@ export class Arsenal {
         this.haende[0].kick = Math.max(this.haende[0].kick, 0.5);
       } else sfx.play(klang.klick);
     } else if (!art) sfx.play(klang.klick);
+    else if (art === 'stoss' && !this.laser.reif) {
+      // (er ist noch zu kalt)
+      this.zweitT = 0;
+      sfx.play(klang.klick);
+    }
     else if (art === 'dreht') this.kann();
   }
 
   /** Sie hat etwas getan */
-  private tat(): void {
+  tat(): void {
     this.zweitT = 0;
     this.zweitSeit = 0;
     this.log.zweit++;
@@ -369,7 +453,7 @@ export class Arsenal {
   }
 
   /** Jetzt weiß er, was sie tut */
-  private kann(): void {
+  kann(): void {
     this.kennt.add(stamm(this.id));
     this.tipT = 0;
   }
@@ -398,6 +482,7 @@ export class Arsenal {
     this.sprengsaetze.update(dt);
     this.wunden.update(dt);
     this.wurf.update(dt);
+    this.zweitschuss.settle(dt);
     this.zweitSeit += dt;
     this.bolzen.update(dt);
     this.weicht(dt);
@@ -445,6 +530,7 @@ export class Arsenal {
     if (id === (this.next ?? this.id)) return;
     // (kehrt er um, ehe die alte unten ist, kommt sie einfach wieder hoch)
     this.next = id === this.id ? null : id;
+    this.liegt = false;
     if (this.loading && this.laden.phase !== 'zu') this.laden.t = -1;
   }
 
@@ -465,6 +551,7 @@ export class Arsenal {
     this.laden.t = -1;
     this.turnOf = 0;
     this.cool = 0;
+    this.hast = 0;
     this.want = 0;
     this.pumped = 2;
     if (this.def.klinge) this.g.sfx.play(klang.blank);
@@ -501,7 +588,8 @@ export class Arsenal {
     return { laut: klang.magazin, leer: 'magazin', wo: (h) => [h.side * (this.paar ? 17 : 9), -26, 44] };
   }
 
-  private lade(dt: number, will: boolean): void {
+  /** `will`, `rechts`: Er will schießen, mit der ersten oder der zweiten Taste */
+  private lade(dt: number, will: boolean, rechts: boolean): void {
     const L = this.laden;
     const { sfx, overdrive } = this.g;
     const schnell = overdrive > 0 ? 1 / WAHN : 1;
@@ -526,6 +614,8 @@ export class Arsenal {
     const [h] = this.haende;
     // (ein kurzer Druck genügt: Er lädt die eine noch zu Ende, dann schießt er)
     if (will && h.ammo > 0) this.want = MERKT;
+    if (rechts && h.ammo > 0) this.zweitT = MERKT_ZWEIT;
+    will ||= rechts;
     if (L.phase === 'auf') {
       L.t += (dt * schnell) / ANSETZEN;
       if (L.t >= 1) {
@@ -576,9 +666,7 @@ export class Arsenal {
   /** Nach jedem Schuss mit der Schrotflinte: zurück (die Hülse springt heraus), wieder vor. Eine Trommel rückt stattdessen weiter */
   private pumpe(): void {
     if (!this.def.einzeln || this.pumped > 1 || this.loading) return;
-    const { since } = this.haende[0];
-    const schnell = this.g.overdrive > 0 ? WAHN : 1;
-    if (since < PUMPE[this.pumped] * schnell) return;
+    if (this.haende[0].since < PUMPE[this.pumped] * this.takt) return;
     if (!this.pumped && !this.def.trommel) this.cases.eject([15, -13.5, 48], 1.5, this.huelse);
     this.g.sfx.play(this.def.trommel ? klang.trommel : klang.pumpe, this.pumped as 0 | 1);
     this.pumped++;
@@ -603,16 +691,16 @@ export class Arsenal {
 
   // ---------------------------------------------------------------- Der Schuss
 
-  /** `solo`: nur aus einem Lauf */
-  private schiesse(solo = false): void {
+  /** Liefert, wen er traf, sofern es gleich feststeht */
+  schuss({ hand, solo, ab = 0, breit = 0, mal = 1, wucht: ruck = 1, gezielt, steht, ziel }: Schuss = {}): Enemy | null {
     const { g, haende, def } = this;
-    let h = haende[this.turnOf % haende.length];
+    let h = hand ?? haende[this.turnOf % haende.length];
     if (h.ammo <= 0) h = haende.find((h) => h.ammo > 0)!;
     this.turnOf = (haende.indexOf(h) + 1) % haende.length;
     const w = this.werte();
     h.since = 0;
     h.shots++;
-    const wucht = solo ? EIN_LAUF.kick : 1;
+    const wucht = solo ? EIN_LAUF.kick : ruck;
     h.kick = w.kick * wucht;
     this.log.shots++;
     this.log.per[this.id]++;
@@ -626,31 +714,38 @@ export class Arsenal {
     } else if (g.overdrive <= 0) h.ammo--;
 
     const muzzle: V3 = [h.side * w.vorn[0], w.vorn[1], 0.5];
-    const dmg = w.dmg * (g.perks.heavy ? SCHWER.dmg : 1);
+    const dmg = w.dmg * mal * (g.perks.heavy ? SCHWER.dmg : 1);
+    const yaw = g.yaw + ab;
+    let traf: Enemy | null = null;
     if (def.schrot) {
-      g.gun.volley(g.yaw, def.schrot.streuung, def.kipp ? Math.round((def.schrot.zahl * auf) / def.magazin) : def.schrot.zahl, def.schrot.nah, muzzle, dmg, POWDER, def.schrot.schwund, def.schrot.fuerst);
+      g.gun.volley(yaw, def.schrot.streuung + breit, def.kipp ? Math.round((def.schrot.zahl * auf) / def.magazin) : def.schrot.zahl, def.schrot.nah, muzzle, dmg, POWDER, def.schrot.schwund, def.schrot.fuerst);
       if (def.stoss) this.wirft(def.stoss * Math.sqrt(auf / def.magazin), def.schrot.streuung, muzzle, def.col);
     } else if (def.hagel) {
-      this.lead.bullet(g.yaw, muzzle, dmg, 1, false, POWDER);
+      traf = this.lead.bullet(yaw, muzzle, dmg, 1, false, POWDER);
+      if (traf && steht && traf.type !== 'lord' && traf.def.hp < SCHWER_AB && !traf.reel && traf.state !== S_DYING && traf.state !== S_SPAWN) g.brood.stun(traf, steht);
       // (von so vielen Hülsen sieht man nur jede zweite)
       if (!def.dreht || h.shots & 1) this.cases.eject([h.side * (this.paar ? 20 : 16.5), -9.5, 50], h.side * 1.3);
     } else if (def.kugel) this.plasma.fire(g.yaw, muzzle, dmg, def.col);
-    else if (def.rakete) this.raketen.fire(g.yaw, muzzle, dmg);
+    else if (def.rakete) this.raketen.fire(yaw, muzzle, dmg);
     else if (def.granate) {
       this.granaten.fire(g.yaw, muzzle, def.granate, dmg);
       this.leere = Math.min(def.magazin, this.leere + 1);
-    } else if (def.spreng) this.sprengsaetze.fire(g.yaw, muzzle, dmg);
-    else if (def.bolzen) this.bolzen.fire(g.yaw, muzzle, dmg, def.col);
+    } else if (def.spreng) this.sprengsaetze.fire(yaw, muzzle, dmg);
+    else if (def.bolzen) this.bolzen.fire(g.yaw, muzzle, dmg, def.col, ziel);
     else if (def.strahl) this.laser.brennt(muzzle, dmg * (1 + (def.strahl.mal - 1) * this.laser.heiss), def.col);
     else {
       // (die erste Kugel sitzt; wer sie herausjagt, streut ein wenig)
-      const a = g.yaw + rand(-1, 1) * 0.008;
-      if (def.wunde) this.wunden.schuss(a, muzzle, dmg, def.wunde, def.col);
-      else g.gun.ray(a, POWDER, null, muzzle, false, dmg);
+      const a = gezielt ? g.yaw : g.yaw + rand(-1, 1) * 0.008;
+      // (ein gezielter wirft um, wen er trifft, und reißt eine doppelt so tiefe Wunde)
+      const kick = gezielt ? GEZIELT : 1;
+      if (def.wunde) this.wunden.schuss(a, muzzle, dmg, def.wunde * (gezielt ? 2 : 1), def.col, kick);
+      else traf = g.gun.ray(a, POWDER, null, muzzle, false, dmg, 40, kick);
       const t = g.tracers[g.tracers.length - 1];
       t.band = 1;
-      t.w = 0.026;
+      t.w = gezielt ? 0.034 : 0.026;
       t.life += 0.04;
+      // (hinter einem gezielten steht noch einen Augenblick lang seine Bahn in der Luft)
+      if (gezielt) g.tracers.push({ ...t, w: 0.012, band: undefined, life: 0.34, col: def.col });
       this.cases.eject([h.side * (this.paar ? 20 : 15.5), -10, 48], h.side * 1.4);
     }
     if (def.einzeln) this.pumped = 0;
@@ -663,6 +758,7 @@ export class Arsenal {
     // (der Strahl summt, solange er steht)
     // (ein Lauf klingt wie die Flinte, einer mit Super Schrot wie sonst beide)
     if (!def.strahl && this.id !== 'machete') g.sfx.play(klang.knall, def.kipp && auf < def.magazin ? (def.stoss ? 'doppelflinte' : 'flinte') : this.id, h.side);
+    return traf;
   }
 
   /** Super Schrot: Es stößt ihn zurück, und vor ihm steht einen Augenblick lang eine Wand aus Funken */

@@ -24,8 +24,9 @@ export interface Werte {
   vorn: readonly [number, number];
 }
 /** Was die zweite Taste mit ihr tut: alles zünden, was draußen liegt; die fliegende Kugel platzen lassen; nur einen Lauf abfeuern; die Läufe andrehen;
- * sie werfen (Arsenal.zweitens) */
-export type Zweit = 'zuendet' | 'platzt' | 'einlauf' | 'dreht' | 'wirft';
+ * sie werfen; das Rohr leeren, solange er drückt; die ganze Hitze auf einmal abgeben (weapons/arsenal.ts) – zielen und schwer treffen; quer durchs Bild
+ * schwenken; drei auf einmal, im Fächer; sich mehrere merken und jedem eine Salve schicken (weapons/zweitschuss.ts) */
+export type Zweit = 'zuendet' | 'platzt' | 'einlauf' | 'dreht' | 'wirft' | 'leert' | 'stoss' | 'zielt' | 'schwenkt' | 'faecher' | 'markiert';
 export interface WaffenDef {
   /** Platz am Gürtel und Taste: 0, 1, 2, 3 … */
   platz: number;
@@ -105,6 +106,7 @@ export const WAFFEN: Record<WaffenId, WaffenDef> = {
     magazin: 12,
     eine: { name: 'PISTOLE', pace: 0.29, dmg: 1.6, laden: 1.15, kick: 1, shake: 0.16, vorn: [0.15, -0.115] },
     paar: { name: 'ZWILLINGSPISTOLEN', pace: 0.24, dmg: 1.7, laden: 1.6, kick: 1, shake: 0.16, vorn: [0.19, -0.12] },
+    zweit: { art: 'zielt', name: 'ZIELEN', sagt: 'HALTEN: ZIELT UND TRIFFT SCHWER' },
     col: [0.72, 0.82, 1],
     sagt: 'EINE IN JEDER HAND',
   },
@@ -128,6 +130,7 @@ export const WAFFEN: Record<WaffenId, WaffenDef> = {
     schrot: { zahl: 9, streuung: 0.1, nah: 5, weit: 9 },
     einzeln: true,
     beide: true,
+    zweit: { art: 'leert', name: 'LEEREN', sagt: 'HALTEN: LEERT DAS GANZE ROHR' },
     col: [0.42, 0.9, 0.58],
     sagt: 'NAH DRAN REISST SIE ALLES UM',
   },
@@ -151,6 +154,7 @@ export const WAFFEN: Record<WaffenId, WaffenDef> = {
     eine: { name: 'UZI', pace: 0.076, dmg: 0.62, laden: 1.3, kick: 0.34, shake: 0.05, vorn: [0.14, -0.105] },
     paar: { name: 'DOPPEL-UZI', pace: 0.044, dmg: 0.62, laden: 1.8, kick: 0.34, shake: 0.05, vorn: [0.185, -0.115] },
     hagel: true,
+    zweit: { art: 'schwenkt', name: 'SCHWENK', sagt: 'SCHWENKT QUER DURCHS BILD' },
     col: [1, 0.76, 0.34],
     sagt: 'HALT DRAUF',
   },
@@ -213,6 +217,7 @@ export const WAFFEN: Record<WaffenId, WaffenDef> = {
     einzeln: true,
     trommel: true,
     beide: true,
+    zweit: { art: 'faecher', name: 'FÄCHER', sagt: 'DREI RAKETEN AUF EINMAL' },
     col: [1, 0.52, 0.14],
     sagt: 'EINE RAKETE, EIN KRATER',
   },
@@ -253,6 +258,7 @@ export const WAFFEN: Record<WaffenId, WaffenDef> = {
     eine: { name: 'PLASMAGEWEHR', pace: 0.1, dmg: 1.4, laden: 1.5, kick: 0.6, shake: 0.06, vorn: [0.115, -0.08] },
     bolzen: true,
     beide: true,
+    zweit: { art: 'markiert', name: 'MERKEN', sagt: 'HALTEN: MERKT SICH VIELE ZIELE' },
     col: [0.36, 0.54, 1],
     sagt: 'SEINE BOLZEN FINDEN IHR ZIEL',
   },
@@ -263,6 +269,7 @@ export const WAFFEN: Record<WaffenId, WaffenDef> = {
     eine: { name: 'LASER', pace: 0.05, dmg: 0.42, laden: 1.9, kick: 0.24, shake: 0.03, vorn: [0.11, -0.08] },
     strahl: { an: 1.5, aus: 0.9, mal: 2.3 },
     beide: true,
+    zweit: { art: 'stoss', name: 'STOSS', sagt: 'GIBT ALLE HITZE AUF EINMAL AB' },
     col: [0.34, 1, 0.38],
     sagt: 'JE LÄNGER ER BRENNT, DESTO TIEFER SCHNEIDET ER',
   },

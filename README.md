@@ -83,7 +83,7 @@ auf dem Desktop bleibt sie unsichtbar:
 | --- | --- |
 | links: Stick | laufen – der Stick springt dorthin, wo der Daumen in der linken Hälfte aufsetzt |
 | rechts: Zielfläche | waagerecht wischen zielt, solange der Finger liegt, wird gefeuert – auch sie springt unter den Finger |
-| rechter Rand, oben | Entladung (leuchtet ab Stufe III); mit den klassischen Waffen der Zweitschuss, auf dem Knopf steht, was er tut (hat die Waffe keinen, fehlt er) |
+| rechter Rand, oben | Entladung (leuchtet ab Stufe III); mit den klassischen Waffen der Zweitschuss, auf dem Knopf steht, was er tut. Hält man ihn, zieht der Finger den Blick mit |
 | rechter Rand, unten | Schub (ein Ring zeigt, wie weit er wieder bereit ist; mit Doppelschub steht dabei, wie viele geladen sind) |
 | oben rechts | Pause und Vollbild (Vollbild hält das Bild, wo der Browser es kann, quer fest) |
 
@@ -456,16 +456,29 @@ stecken, werfen den Getroffenen zu den anderen und gehen dann hoch, auf jede Ent
 zwei Schritt weit alles ab, dreimal so breit gestreut wie sonst, und dahinter kommt fast nichts mehr an. Welche Munition in der Waffe steckt und wie viel von den
 anderen noch da ist, steht über dem Magazin.
 
-Fünf Waffen können mit der zweiten Taste noch etwas anderes. Die **Machete** wirft man, und sie kommt zurück. Die **Plasmakanone** lässt ihre fliegende
-Kugel mitten in der Gruppe platzen. Die **Chaingun** dreht ihre Läufe schon an, solange man hält. Die **Doppelflinte** feuert nur einen Lauf. Der
-**Granatwerfer** zündet alle Granaten, die draußen liegen. Die Entladung des Relikts gibt es hier nicht,
-dafür bleibt man nach dem Schub noch eine halbe Sekunde unverwundbar.
+Jede Waffe kann mit der zweiten Taste noch etwas anderes, ohne eigenen Balken: Es kostet Munition oder Zeit.
+
+| Waffe | zweite Taste |
+| --- | --- |
+| Machete | wirft sie, und sie kommt zurück |
+| Pistole | halten zielt, loslassen gibt einen schweren Schuss ab |
+| Schrotflinte | halten leert das ganze Rohr, schnell und breit gestreut |
+| Uzi | schwenkt quer durchs Bild und hält alle Kleinen auf, die sie trifft |
+| Plasmakanone | lässt die fliegende Kugel platzen |
+| Chaingun | halten dreht die Läufe schon an |
+| Doppelflinte | feuert nur einen Lauf |
+| Raketenwerfer | drei Raketen als Fächer |
+| Granatwerfer | zündet alle Granaten, die draußen liegen |
+| Plasmagewehr | halten merkt sich jeden, über den das Fadenkreuz fährt, loslassen schickt jedem eine Salve |
+| Laser | gibt die ganze Hitze auf einmal ab, als breite Bahn |
+
+Besondere Munition gilt auch dafür. Die Entladung des Relikts gibt es hier nicht, dafür bleibt man nach dem Schub noch eine halbe Sekunde unverwundbar.
 
 | Eingabe | Aktion |
 | --- | --- |
 | `0` bis `9`, Mausrad / Gamepad: `Y`, Steuerkreuz links, rechts / Touch: `WAFFE` | Waffe wechseln (`7` noch einmal: Raketenwerfer, Granatwerfer, Gravitationsgranaten) |
 | `T`, die Ziffer der Waffe noch einmal / Gamepad: Steuerkreuz hoch, runter / Touch: `MUNITION` | Munition wechseln |
-| Rechtsklick, Leertaste / Gamepad: `LT`, `RB`, `B` / Touch: der rosa Knopf | Zweitschuss: werfen, platzen lassen, andrehen (halten), ein Lauf, zünden |
+| Rechtsklick, Leertaste / Gamepad: `LT`, `RB`, `B` / Touch: der rosa Knopf | Zweitschuss der Waffe in der Hand (Tabelle oben) |
 | `R` / Gamepad: `X` / Touch: `LADEN` | nachladen (leer lädt sie von selbst); die Flinte Patrone für Patrone, die beiden Werfer Schuss für Schuss: Wer abdrückt, hört auf |
 
 Der Rausch macht dabei nicht stärker, er gibt Punkte und treibt die Musik an. Bestwerte stehen auf einer eigenen Tafel. Alles Weitere, auch wie eine neue
@@ -1804,7 +1817,8 @@ src/
                    serpents.ts (Schlangen), pyres.ts (Feuer am Boden); casings.ts (leere Hülsen, in der Luft und am Boden),
                    flare.ts (das Mündungslicht); arsenal.ts (die klassischen Waffen), plasma.ts (die Kugeln ihrer Plasmakanone),
                    laeufe.ts (die drehenden Läufe ihrer Chaingun), raketen.ts (ihre Raketen), granaten.ts (ihre Granaten und
-                   Minen), riss.ts (der Riss der Gravitationsgranate), bolzen.ts (die Bolzen des Plasmagewehrs), laser.ts (der Strahl), klinge.ts (die Hiebe der Machete), wurf.ts (die geworfene Machete)
+                   Minen), riss.ts (der Riss der Gravitationsgranate), bolzen.ts (die Bolzen des Plasmagewehrs), laser.ts (der Strahl), klinge.ts (die Hiebe der Machete), wurf.ts (die geworfene Machete),
+                   zweitschuss.ts (die zweite Taste, wo man sie hält: zielen, merken, schwenken, fächern)
     mechanics/     die Arena-Mechaniken, je eine Klasse mit Zustand, Konstanten, Update,
                    Lichtern und Zeichnen (Game hält sie als game.hell, game.mist …):
                    gates.ts (Fallgitter), hell.ts (Funkenflug und Funkensturm,

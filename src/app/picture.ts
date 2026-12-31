@@ -58,7 +58,7 @@ export class Picture {
     // (im Schub reißt das Sichtfeld kurz auf)
     const rush = app.mode === 'playing' ? app.game.dash.rush : 0;
     // (im Raum der Brut steht der Ausschnitt fest: Links der Tafel soll jeder ganz ins Bild passen)
-    r.fovY = ((app.show ? FOV_DEFAULT : settings.sliders.fov) * (1 + RUSH_FOV * rush * (2 - rush)) * (inTitle ? 1 : feel.zoom) * Math.PI) / 180;
+    r.fovY = ((app.show ? FOV_DEFAULT : settings.sliders.fov) * (1 + RUSH_FOV * rush * (2 - rush)) * (inTitle ? 1 : feel.zoom * app.game.zoom) * Math.PI) / 180;
     helm.tanY = Math.tan(r.fovY / 2);
     helm.blurAmt = settings.sliders.blur;
     helm.joltAmt = settings.sliders.shake;

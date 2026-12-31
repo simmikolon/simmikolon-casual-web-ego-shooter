@@ -1612,6 +1612,10 @@ export class Game {
   }
 
   /** Farbstimmung der Arena – unter dem Blutmond ins Rote verschoben, in der Finsternis fast schwarz. */
+  /** So viel vom Blickfeld bleibt, wenn er zielt (1 = alles) */
+  get zoom(): number {
+    return this.rules.arsenal?.zweitschuss.zoom ?? 1;
+  }
   theme(): Theme {
     return themeOf(this);
   }

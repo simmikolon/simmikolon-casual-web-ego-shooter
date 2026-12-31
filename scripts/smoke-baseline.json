@@ -22,7 +22,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "88ba08c4e491c716"
+      "bild": "e29e88c677667fc8"
     },
     "arsenal-chaingun": {
       "stand": {
@@ -91,7 +91,7 @@
         "pickups": 1,
         "boss": false
       },
-      "bild": "6c8183031a4c0a73"
+      "bild": "5cb278b0799c4005"
     },
     "arsenal-flinte": {
       "stand": {
@@ -114,7 +114,7 @@
         "pickups": 1,
         "boss": false
       },
-      "bild": "7176c99e876e8c39"
+      "bild": "6c6165f756da6be0"
     },
     "arsenal-granatwerfer": {
       "stand": {
@@ -183,7 +183,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "98600080d03815c6"
+      "bild": "0e2e4df9e40ab7e0"
     },
     "arsenal-machete": {
       "stand": {
@@ -234,25 +234,25 @@
     "arsenal-pistole2": {
       "stand": {
         "t": 12.93533,
-        "score": 216,
-        "kills": 16,
+        "score": 225,
+        "kills": 17,
         "wave": 4,
         "hp": 120,
         "pos": [
-          26.93071,
+          26.72852,
           1,
-          46.3893,
-          4.81965
+          46.52414,
+          4.52323
         ],
         "level": 2,
-        "alive": 7,
+        "alive": 6,
         "dead": false,
-        "gegner": 7,
-        "gegnerSumme": 474.06528,
+        "gegner": 6,
+        "gegnerSumme": 420.57502,
         "pickups": 0,
         "boss": false
       },
-      "bild": "4b6628693a860de5"
+      "bild": "9df0235a86a20a97"
     },
     "arsenal-plasma": {
       "stand": {
@@ -280,48 +280,48 @@
     "arsenal-plasmagewehr": {
       "stand": {
         "t": 13,
-        "score": 1102,
-        "kills": 32,
+        "score": 1205,
+        "kills": 37,
         "wave": 4,
-        "hp": 120,
+        "hp": 114.39,
         "pos": [
-          19.52686,
+          21.90362,
           0,
-          42.2869,
-          4.81799
+          39.33105,
+          5.42565
         ],
         "level": 4,
-        "alive": 4,
+        "alive": 5,
         "dead": false,
-        "gegner": 4,
-        "gegnerSumme": 207.18661,
-        "pickups": 2,
+        "gegner": 5,
+        "gegnerSumme": 313.41076,
+        "pickups": 1,
         "boss": false
       },
-      "bild": "c4cfcc794baa11ee"
+      "bild": "0f7a8c16d0dfdda6"
     },
     "arsenal-raketenwerfer": {
       "stand": {
-        "t": 12.96767,
-        "score": 841,
-        "kills": 22,
+        "t": 12.97583,
+        "score": 878,
+        "kills": 23,
         "wave": 4,
         "hp": 120,
         "pos": [
-          71.86706,
+          76.36095,
           0,
-          64.42709,
-          1.46074
+          56.66929,
+          8.02799
         ],
         "level": 4,
-        "alive": 11,
+        "alive": 8,
         "dead": false,
-        "gegner": 11,
-        "gegnerSumme": 1534.7155,
+        "gegner": 8,
+        "gegnerSumme": 1129.56959,
         "pickups": 0,
         "boss": false
       },
-      "bild": "61a46aa3cbe49a4e"
+      "bild": "a944264e9768359f"
     },
     "arsenal-sim": {
       "sim": "SIM gruft pilger\nrun 0: t=240s kills=221 score=5569 wave=3 geschafft=3 relikt=3@ wahl=- schuss=0 ampullen=0 leer=0 arsenal=machete:16/pistole:78/dumdum:10/flinte:71/spreng:23/uzi:16/plasma:0/chaingun:0/doppelflinte:0/superschrot:0/raketenwerfer:0/granatwerfer:0/gravitation:0/plasmagewehr:0/laser:0 gefunden=212 trocken=0 vorrat=32/185/0/0/0/0/0/0/46/7/0 wellen=40:1:9:0,63:0:13:0,74:0:15:0 gedränge=[2.0^7/6] zurück=0 cores=0 kerne=arc:0,blast:0,plasma:0,saw:0,burn:0,lead:0 entl=0 nova=0 sprung=21 rammen=26/26/0/0 gnade=0/0/0/0/0 glut=0 fürst=0 altar=1 kraft=1 licht=0/0 segen=calm multi=4 male=0 dieb=0/0 galle=0 eigentor=2 funken=0/0 brocken=0/0 brand=0 nebel=0 lampe=0 türen=0 rotten=0/0 grauen=0/0/0/0 feuer=13/2/2 sturz=12/2/5 schaden=grunt:19,fire:9,bat:7,skull:7,imp:6 brut=grunt:57,imp:107,spitter:3,skull:29,bat:16,pyro:6,leaper:2,bloater:2 mut=brittle lv%=34/37/0/29/0/0 | 30s:hp120/n6/x2 60s:hp120/n0/x1 90s:hp120/n11/x2 120s:hp111/n10/x4 150s:hp120/n0/x1 180s:hp120/n12/x2 210s:hp111/n12/x4 240s:hp120/n0/x4"
@@ -374,49 +374,49 @@
     },
     "arsenal-uzi": {
       "stand": {
-        "t": 12.97583,
-        "score": 211,
-        "kills": 17,
+        "t": 12.92833,
+        "score": 71,
+        "kills": 10,
         "wave": 4,
-        "hp": 120,
+        "hp": 107.675,
         "pos": [
-          57.84047,
+          40.74493,
           0,
-          88.30985,
-          9.5195
+          86.99432,
+          11.3894
         ],
-        "level": 2,
-        "alive": 11,
+        "level": 1,
+        "alive": 10,
         "dead": false,
-        "gegner": 11,
-        "gegnerSumme": 1374.54242,
-        "pickups": 1,
+        "gegner": 10,
+        "gegnerSumme": 1144.43566,
+        "pickups": 0,
         "boss": false
       },
-      "bild": "fd2d8a708253805d"
+      "bild": "87545661a35023e8"
     },
     "arsenal-uzi2": {
       "stand": {
         "t": 13,
-        "score": 908,
-        "kills": 27,
+        "score": 847,
+        "kills": 25,
         "wave": 4,
         "hp": 120,
         "pos": [
-          65.89411,
+          65.74472,
           0,
-          60.14029,
-          1.54769
+          59.70998,
+          1.38732
         ],
         "level": 4,
-        "alive": 10,
+        "alive": 11,
         "dead": false,
-        "gegner": 10,
-        "gegnerSumme": 1306.2928,
-        "pickups": 1,
+        "gegner": 11,
+        "gegnerSumme": 1434.4089,
+        "pickups": 0,
         "boss": false
       },
-      "bild": "fc3014b36708b666"
+      "bild": "0d4b309f7c9a9397"
     },
     "bild-beinhaus": {
       "stand": {

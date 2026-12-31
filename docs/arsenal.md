@@ -4,7 +4,7 @@ Stand: erste Fassung, zum Ausprobieren. Sie liegt neben dem Relikt (`docs/waffen
 Einstellungen, womit man kämpft, und beides teilt sich Arenen, Wellen, Schub, Segen und Gegner.
 
 **In einem Satz:** Man beginnt mit einer Pistole und einer Machete, findet stärkere Waffen am Altar und Munition bei den Toten – Magazin leer,
-nachladen, wechseln. In Pistole, Schrotflinte, Doppelflinte und Granatwerfer passt außerdem besondere Munition, und fünf Waffen können mit der zweiten
+nachladen, wechseln. In Pistole, Schrotflinte, Doppelflinte und Granatwerfer passt außerdem besondere Munition, und jede Waffe kann mit der zweiten
 Taste noch etwas anderes.
 
 ## 1 So spielt es sich
@@ -125,14 +125,27 @@ Knopf, der sagt, was er tut. Unten rechts neben den Tasten leuchtet eine kleine 
 | **Plasmakanone** | lässt die fliegende Kugel platzen | mitten in einer Gruppe, die sie sonst nur streifte: 65 % dessen, was sie noch trägt, am Rand (2,4 Schritt) 35 % |
 | **Chaingun** | dreht die Läufe schon an, solange man hält | Der erste Schuss kommt sofort, dafür geht man langsam. Ein kurzer Druck reicht für gut eine Sekunde |
 | **Doppelflinte** | feuert nur einen Lauf | Einer genügt für einen Kleinen, der andere bleibt für den Nächsten. Auch mit Super Schrot |
+| **Pistole** | halten zielt, loslassen schießt | Der Blick rückt heran, er geht langsamer, und nach 0,6 s sitzt es: ein Schuss, gut dreimal so schwer, der genau dorthin geht, wo das Fadenkreuz steht, und den Getroffenen taumeln lässt. Mit einer in jeder Hand feuern beide. Dum-Dum reißt dabei doppelt so tief. Wer nur antippt, schießt wie mit links |
+| **Schrotflinte** | halten leert das ganze Rohr | wenn man umringt ist: zweieinhalbmal so schnell, dafür dreimal so breit gestreut und jede Kugel schwächer. Explosionsgeschosse schlagen reihum links und rechts vom Fadenkreuz ein. Danach ist das Rohr leer, und Laden dauert |
+| **Uzi** | schwenkt einmal quer durchs Bild | 14 Kugeln je Hand in gut einer Drittelsekunde, 35 Grad nach jeder Seite. Wen es trifft, der bleibt eine halbe Sekunde stehen, wenn er nicht zu schwer ist. Zwei Uzis schwenken einander entgegen |
+| **Raketenwerfer** | drei Raketen als Fächer | ein ganzer Haufen auf einmal, 12 Grad auseinander. Danach dauert es fast doppelt so lange bis zum nächsten Schuss. Sind nur noch zwei da, fächern die zwei |
+| **Plasmagewehr** | halten merkt sich Ziele, loslassen feuert | Man fährt mit dem Fadenkreuz über sie hinweg, um jeden schließen sich vier Ecken, bis zu acht. Beim Loslassen bekommt jeder drei Bolzen, auch wer inzwischen am Rand des Bildes steht |
+| **Laser** | gibt die ganze Hitze auf einmal ab | eine breite Bahn statt eines Strahls: Alle darin bekommen bis zu 14 Schaden und fliegen zur Seite. Es geht ab einem Drittel der Hitze, je heißer, desto stärker (und teurer, bis zu zwölf Schuss). Danach ist er kalt und schweigt eine halbe Sekunde |
 | **Granatwerfer** | zündet alles, was draußen ist | auch im Flug, das Nächste zuerst. Neben der kleinen Maus steht, wie viele es sind. Sind Gravitationsgranaten dabei, reißen erst die Risse auf, und die anderen gehen gut eine halbe Sekunde später darin hoch |
 
 Drei Regeln gelten für jeden Zweitschuss, auch für die, die noch kommen: Er braucht **keinen eigenen Balken**, er kostet Munition oder Zeit. Er macht
 **etwas anderes, nicht mehr Schaden**. Und `T` entscheidet, was fliegt, die zweite Taste nur, wie: Mit anderer Munition gilt, was bei der Waffe steht.
 Hat man eine Waffe zum ersten Mal oben, steht ein paar Sekunden lang über dem Fadenkreuz, was sie kann.
 
-Pistole, Schrotflinte, Uzi, Raketenwerfer, Plasmagewehr und Laser haben noch keinen: Da klickt es nur. Zahlen: oben in `weapons/wurf.ts`, `plasma.ts`,
-`granaten.ts` und `arsenal.ts` (`EIN_LAUF`, `VORLAUF`), Namen und Hinweise: `zweit` in `WAFFEN`.
+Wo man hält, wartet solange die linke Taste. Wer dabei wechselt oder nachlädt, hat es sich anders überlegt: Es geschieht nichts, und die neue Waffe
+wartet, bis man die Taste neu drückt. Auf dem Touchscreen zieht der Finger auf dem Knopf den Blick mit, sonst könnte man beim Halten nicht zielen.
+
+Gemessen auf 3 und 6 Schritt gegen einen, der stehen bleibt (Koloss und Fürst, mit Nachladen): Die Pistole macht rechts etwa so viel Schaden je Sekunde
+wie links (allein bis zu 9 % mehr), der Laser 4 % weniger, das Plasmagewehr 20 % weniger, der Raketenwerfer 10 bis 30 % weniger, die Schrotflinte aus der
+Nähe 15 %, weiter weg 40 bis 50 % weniger, die Uzi nur noch die Hälfte bis ein Sechstel.
+
+Zahlen: oben in `weapons/zweitschuss.ts` (Pistole, Uzi, Raketenwerfer, Plasmagewehr), `wurf.ts`, `plasma.ts`, `granaten.ts`, `laser.ts` und `arsenal.ts`
+(`EIN_LAUF`, `VORLAUF`, `HAST`, `STOSS_KOSTET`), Namen und Hinweise: `zweit` in `WAFFEN`.
 
 ## 2 Warum so
 
@@ -209,7 +222,11 @@ Pistole, Schrotflinte, Uzi, Raketenwerfer, Plasmagewehr und Laser haben noch kei
 - **Die zweite Taste hängt an der Waffe, nicht an einem Balken.** Die Entladung passte zum Relikt, das sich aufheizt. Mit elf Waffen war sie überall
   dieselbe Druckwelle, gleich, was man in der Hand hielt. Jetzt fragt jede Waffe etwas anderes: warten oder zünden, beide Läufe oder einer, werfen oder
   behalten.
-- **Nur, wo es eine Frage gibt.** Eine Waffe ohne guten zweiten Gedanken bekommt lieber keinen, als einen, den niemand drückt.
+- **Breiter statt stärker.** Bei Uzi, Schrotflinte, Raketenwerfer und Laser verteilt die zweite Taste, was die erste auf einen richtet. Gegen einen
+  einzelnen ist links darum immer mindestens so gut, und Fürsten fallen nicht schneller. Bei Uzi und Schrotflinte wäre schneller allein nur mehr vom
+  Gleichen gewesen: Darum hält der Schwenk auf, und das Leeren streut.
+- **Die Pistole ist die Ausnahme:** Sie trifft rechts nur einen, aber weit weg und mit allem auf einmal. Auf Dauer kommt dasselbe heraus, nur steht er
+  dabei fast still und darf nicht verfehlen.
 - **Geworfen ist die Machete nicht stärker als in der Hand.** Nah dran machen drei Hiebe mehr Schaden, auf Entfernung ist sie etwas langsamer als die Pistole,
   und nur in der Hand bringt sie dreimal so viel Munition ein.
 - **Das Relikt bleibt, wie es war.** Keine seiner Zahlen und kein Würfel hat sich geändert; der Rauchtest hält das fest.
@@ -229,7 +246,8 @@ Pistole, Schrotflinte, Uzi, Raketenwerfer, Plasmagewehr und Laser haben noch kei
 | `game/weapons/bolzen.ts` | die Bolzen des Plasmagewehrs: wen sie sich aussuchen, wie sie einbiegen |
 | `game/weapons/klinge.ts` | die Hiebe der Machete: ihre Folge, wen sie erreichen, wie blutig sie ist |
 | `game/weapons/wurf.ts` | die Machete, geworfen: Flug, Steckenbleiben, Rückweg |
-| `game/weapons/laser.ts` | der Strahl: Hitze, wen er trifft, wo er endet, wie er aussieht |
+| `game/weapons/laser.ts` | der Strahl: Hitze, wen er trifft, wo er endet, wie er aussieht; `stoesst`: alle Hitze auf einmal |
+| `game/weapons/zweitschuss.ts` | die zweite Taste, wo man sie hält oder mehrere Schüsse folgen: zielen, merken, schwenken, fächern |
 | `game/weapons/laeufe.ts` | die drehenden Läufe der Chaingun: Fahrt, Drehung, Hitze |
 | `game/weapons/gun.ts` | `volley`: die Schrotgarbe; `game/weapons/casings.ts`: Hülsen, leere Magazine und Kisten |
 | `art/waffen/arsenal/` | die Zeichnung: `teile.ts` (Werkstoffe, Stand, Hände), je Waffe eine Datei, `munition.ts` (die Patronen der besonderen Munition), `arsenal.ts` (Haltungen und Plätze), `fund.ts` (Fundstücke, Zeichen am Gürtel, Schachteln), `vorrat.ts` und `gehilfe.ts` (im Voraus gezeichnet, auf einem anderen Kern) |
@@ -238,12 +256,14 @@ Pistole, Schrotflinte, Uzi, Raketenwerfer, Plasmagewehr und Laser haben noch kei
 | `scripts/waffe.mjs` | Werkstatt: `node scripts/waffe.mjs uzi` legt alle Haltungen mit Fadenkreuz nach `figur-out/` |
 
 **Eine neue Munition** ist eine Zeile in `WAFFEN` mit `statt` und demselben `platz` wie ihre Waffe, dazu ihr Vorrat in `KALIBER` (`selten`) und ihr Platz in
-`GABEN`. Sie braucht außerdem einen Zweig in `Arsenal.schiesse`, einen Knall, ihr Zeichen (`PATRONE_BILD`), ihr Fundstück und ihre Schachtel
+`GABEN`. Sie braucht außerdem einen Zweig in `Arsenal.schuss`, einen Knall, ihr Zeichen (`PATRONE_BILD`), ihr Fundstück und ihre Schachtel
 (`fund.ts`) und in `BAU` (`hud/arsenal.ts`), als welche Waffe sie gezeichnet wird. Wechseln, Vorrat, Paar, Reihe und Knopf kommen von selbst mit.
 
 **Ein neuer Zweitschuss** ist eine Zeile `zweit` in `WAFFEN` (was, wie der Touch-Knopf heißt, was am Fadenkreuz steht) und ein neues Wort in `Zweit`. Was
-sofort geschieht, gehört in `Arsenal.zweitens`; was ein Schuss ist, kommt in `update` an die Reihe, sobald die Waffe so weit ist (`solo`, `wirft`). Wann er
-bereit ist, sagt `zweitBereit`, danach richten sich Zeichen, Knopf und Autopilot – der braucht noch eine Zeile in `zuendet` oder `zielt` (`bot.ts`).
+sofort geschieht, gehört in `Arsenal.zweitens`; was ein Schuss ist, kommt in `update` an die Reihe, sobald die Waffe so weit ist (`solo`, `stoss`, `wirft`). Was
+man hält oder was mehrere Schüsse nacheinander abgibt, steht in `Zweitschuss`; wie einer davon vom gewöhnlichen abweicht, sagt `Schuss`. Wann er
+bereit ist, sagt `zweitBereit`, danach richten sich Zeichen, Knopf und Autopilot – der braucht noch eine Zeile in `zuendet`, `zielt` oder `haelt`
+(`bot.ts`).
 
 **Eine neue Granate** ist für das Spiel eine Waffe wie jede andere, nur dass die Zeichnung schon da ist. Sie braucht: wie weit sie wirkt, wie nah ihr
 einer kommen darf und in welcher Farbe sie blinkt (`GRANATEN` in `data/arsenal.ts`), ihre Spitze (`SORTEN` in `art/waffen/arsenal/granatwerfer.ts`),
@@ -251,7 +271,7 @@ was sie tut (`WIRKUNG` in `weapons/granaten.ts`), dazu eine Zeile in `WAFFEN` mi
 abprallen, liegen und warten kann sie dann schon. Wo sonst noch etwas fehlt, meldet `tsc`.
 
 **Eine neue Waffe** (ein Flammenwerfer etwa) braucht: eine Zeile in `WAFFEN` und, wenn sie etwas anderes verschießt, in
-`KALIBER`; ihren Platz in `GABEN`; eine Zeichnung mit ihren Haltungen in `arsenal.ts`; einen Knall; und in `Arsenal.schiesse` einen Zweig dafür, was
+`KALIBER`; ihren Platz in `GABEN`; eine Zeichnung mit ihren Haltungen in `arsenal.ts`; einen Knall; und in `Arsenal.schuss` einen Zweig dafür, was
 aus dem Lauf kommt. Gürtel, Munition, Altar, Radar, Tasten und Autopilot kommen dann von selbst mit – der Autopilot wählt sie erst, wenn `wunsch` in
 `bot.ts` sie kennt. Bilder, die nur sie braucht (ihr Geschoss, ihr Fundstück), kommen erst in den Atlas, wenn sie zu sehen sind (`addSprite`):
 Stehen sie unter den festen (`art/deko/`), rücken dort alle anderen, und der Rauchtest meldet jedes Bild des Relikts als verändert.

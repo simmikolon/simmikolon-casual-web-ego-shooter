@@ -133,6 +133,9 @@ export class TouchLayer {
   private laden!: HTMLDivElement;
   private waffe!: HTMLDivElement;
   private sorte!: HTMLDivElement;
+  /** wo der Finger auf der zweiten Taste zuletzt lag, und ob er die klassischen Waffen trägt */
+  private zieht: number | null = null;
+  private klassisch = false;
 
   constructor(
     private input: Input,
@@ -185,6 +188,7 @@ export class TouchLayer {
     const cx = inp.looking ? Math.max(-AIM_SWING, Math.min(AIM_SWING, inp.lookX - inp.lookOX)) : 0;
     this.cross.style.transform = `translateX(${cx}px)`;
 
+    this.klassisch = s.arsenal;
     this.alt.classList.toggle('ready', s.altReady);
     this.alt.style.display = s.altName ? '' : 'none';
     const says = this.alt.querySelector('.lbl')!;
@@ -233,14 +237,23 @@ export class TouchLayer {
         e.stopPropagation();
         b.classList.add('down');
         if (what) this.input.press(what);
-        if (what === 'alt') this.input.altHeld = true;
         else toggleFullscreen({ turn: true });
+        if (what !== 'alt') return;
+        this.input.altHeld = true;
+        this.zieht = 'changedTouches' in e ? (e as TouchEvent).changedTouches[0].clientX : null;
       };
       const up = (): void => {
         b.classList.remove('down');
         if (what === 'alt') this.input.altHeld = false;
       };
       b.addEventListener('touchstart', down, { passive: false });
+      // (mancher Zweitschuss wird gehalten, und dabei muss man zielen können: Der Finger zieht den Blick mit, auch wenn er den Knopf verlässt)
+      if (what === 'alt') b.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        const { clientX } = e.changedTouches[0];
+        if (this.klassisch && this.zieht !== null) this.input.touchDX += clientX - this.zieht;
+        this.zieht = clientX;
+      }, { passive: false });
       b.addEventListener('touchend', up);
       b.addEventListener('touchcancel', up);
       // falls doch eine Maus (oder ein Stift ohne Touch-Ereignisse) tippt

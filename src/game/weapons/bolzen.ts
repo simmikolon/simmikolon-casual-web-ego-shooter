@@ -16,6 +16,9 @@ const SPEED = 30,
   DREH = 6.5,
   LIFE = 1.3,
   DICK = 0.16;
+/** Einer, der von Anfang an weiß, zu wem er soll (die zweite Taste), biegt schneller ein; so schräg verlässt er den Lauf höchstens */
+const DREH_ZIEL = 15,
+  SCHRAEG = 0.85;
 /** So weit neben dem Fadenkreuz (Bogenmaß) nimmt er noch jemanden an, und so weit weg; unterwegs sieht er sich weiter um, aber nicht so weit */
 const FASST = 0.3,
   FERN = 26;
@@ -36,6 +39,7 @@ interface Bolzen {
   t: number;
   dmg: number;
   ziel: Enemy | null;
+  dreh: number;
   /** ohne Ziel: auf diese Höhe zieht er, so weit ist es dorthin */
   ty: number;
   td: number;
@@ -52,11 +56,13 @@ export class BolzenFlug {
 
   constructor(private readonly g: Game) {}
 
-  /** Ein Bolzen in Richtung a, aus der Mündung (im Kameraraum) */
-  fire(a: number, mz: V3, dmg: number, col: RGB): void {
+  /** Ein Bolzen in Richtung a, aus der Mündung (im Kameraraum). `an`: Er gehört diesem, sonst sucht er sich selbst einen */
+  fire(a: number, mz: V3, dmg: number, col: RGB, an?: Enemy): void {
     const { g } = this;
     const { x, y, z, dx, dz, ty, td } = abschuss(g, a, mz);
-    this.list.push({ x, y, z, w: Math.atan2(dz, dx) + FAECHER[this.n++ % FAECHER.length], t: 0, dmg, ziel: this.sucht(g.x, g.z, a, FASST, FERN), ty, td, spur: [], spurT: 0, col, aus: false });
+    const da = an && !an.gone && g.solidFoe(an) ? an : null;
+    const w = da ? g.yaw + clamp(wende(Math.atan2(da.z - z, da.x - x) - g.yaw), -SCHRAEG, SCHRAEG) : Math.atan2(dz, dx);
+    this.list.push({ x, y, z, w: w + FAECHER[this.n++ % FAECHER.length] * (da ? 2 : 1), t: 0, dmg, ziel: da ?? this.sucht(g.x, g.z, a, FASST, FERN), dreh: da ? DREH_ZIEL : DREH, ty, td, spur: [], spurT: 0, col, aus: false });
   }
 
   /** Wer dieser Richtung am nächsten steht, sofern keine Mauer dazwischen ist */
@@ -126,7 +132,7 @@ export class BolzenFlug {
     const ab = wende(Math.atan2(dz, dx) - m.w);
     // (vorbei ist vorbei: Er kreist nicht)
     if (Math.abs(ab) > 1.7) m.ziel = null;
-    else m.w += clamp(ab, -DREH * h, DREH * h);
+    else m.w += clamp(ab, -m.dreh * h, m.dreh * h);
     const cy = e.y + e.def.fly + e.def.h * 0.55;
     m.y += (cy - m.y) * clamp((SPEED * h) / Math.max(d, SPEED * h), 0, 1);
     m.ty = m.y;

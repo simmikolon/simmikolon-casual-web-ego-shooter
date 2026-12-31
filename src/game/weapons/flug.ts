@@ -16,12 +16,14 @@ export interface Bahn {
   td: number;
 }
 
-/** Aus der Mündung (im Kameraraum) genau dorthin, wo das Fadenkreuz steht: Der Lauf liegt neben der Mitte */
+/** Aus der Mündung (im Kameraraum) genau dorthin, wo das Fadenkreuz steht – oder, wenn `a` davon abweicht, daneben: Der Lauf liegt neben der Mitte */
 export function abschuss(g: Game, a: number, mz: V3): Bahn {
   const dx = Math.cos(a),
-    dz = Math.sin(a);
-  let x = g.x + dx * mz[2] - dz * mz[0],
-    z = g.z + dz * mz[2] + dx * mz[0];
+    dz = Math.sin(a),
+    vx = Math.cos(g.yaw),
+    vz = Math.sin(g.yaw);
+  let x = g.x + vx * mz[2] - vz * mz[0],
+    z = g.z + vz * mz[2] + vx * mz[0];
   const y = g.eyeY + EYE + mz[1];
   // wer mit der Nase an der Mauer steht, feuert von dort, wo er steht
   if (g.bolts.solidAt(x, z, y)) {

@@ -29,10 +29,10 @@ export class Wunden {
 
   constructor(private readonly g: Game) {}
 
-  /** Ein Schuss in Richtung a. `mehr` = so tief ist die Wunde, die er reißt */
-  schuss(a: number, mz: V3, dmg: number, mehr: number, col: RGB): void {
+  /** Ein Schuss in Richtung a. `mehr` = so tief ist die Wunde, die er reißt, `kick` = so hart trifft er (Gun.ray) */
+  schuss(a: number, mz: V3, dmg: number, mehr: number, col: RGB, kick = 1): void {
     const { g } = this;
-    const e = g.gun.ray(a, POWDER, null, mz, false, dmg);
+    const e = g.gun.ray(a, POWDER, null, mz, false, dmg, 40, kick);
     if (!e) return;
     const dx = Math.cos(a),
       dz = Math.sin(a);

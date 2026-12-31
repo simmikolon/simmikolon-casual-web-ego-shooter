@@ -15,6 +15,9 @@ export class Bot {
   fleeGoal: { x: number; z: number } | null = null;
   private noise = 0;
   private noiseT = 0;
+  /** so lange (s) hält er die zweite Taste schon */
+  private haltT = 0;
+  private hielt = false;
   // Wegfeld zu seinem Ziel (um Glut und Fallgitter herum); gilt, solange Ziel, Arena und Gitter dieselben bleiben
   private field: Int16Array | null = null;
   private goal = '';
@@ -381,6 +384,8 @@ export class Bot {
     }
     // solange niemand da ist, lädt er nach
     // (und mit der Chaingun lässt er die Läufe schon drehen, wenn gleich jemand um die Ecke kommt)
+    const gehalten = this.haelt(g, dt, bd, aim === target ? target : null);
+    if (gehalten.hin) aim = gehalten.hin;
     const halt = this.skill.alt && !aim && g.rules.arsenal?.zweit?.art === 'dreht' && g.enemies.some((e) => e.state !== 4 && Math.hypot(e.x - g.x, e.z - g.z) < 12);
     const calm = { alt, ...(halt && { halt }), dash, load: !aim && (g.rules.arsenal ?? g.rules.relic).canLoad, slot: this.slot(g, aim ? bd : 99, target) };
     const klinge = !!g.rules.arsenal?.def.klinge;
@@ -407,7 +412,8 @@ export class Bot {
         mz: flee ? fmz : dodge ? 0 : seek ? gmz : bd < nearT ? -1 : bd > farT ? (klinge ? 1 : 0.7) : 0,
         turn: clamp(diff, -this.skill.turn * dt, this.skill.turn * dt),
         fire: !solo && Math.abs(diff) < 0.1 + this.skill.noise * 1.5,
-        alt: alt || solo,
+        alt: alt || solo || (gehalten.halt && !this.hielt),
+        halt: gehalten.halt,
         dash,
         slot: calm.slot,
       }),
@@ -429,7 +435,41 @@ export class Bot {
     const a = g.rules.arsenal;
     if (!this.skill.alt || !a || !ziel || !trifft || !a.zweitBereit) return false;
     if (a.zweit!.art === 'wirft') return d > 2.6 && d < 8;
+    // (der Schwenk ist für viele Kleine vor ihm, der Fächer für einen ganzen Haufen, der Stoß für alle in einer Bahn, sobald der Laser heiß genug ist)
+    const vorn = (weit: number, bogen: number): number => g.enemies.filter((e) => g.solidFoe(e) && Math.hypot(e.x - g.x, e.z - g.z) < weit && Math.abs(angDiff(Math.atan2(e.z - g.z, e.x - g.x), g.yaw)) < bogen).length;
+    if (a.zweit!.art === 'schwenkt') return d < 7 && vorn(8, 0.6) >= 4;
+    if (a.zweit!.art === 'faecher') return a.ammo >= 3 && d > 4.5 && vorn(14, 0.35) >= 5;
+    if (a.zweit!.art === 'stoss') {
+      const c = Math.cos(g.yaw),
+        s = Math.sin(g.yaw);
+      const bahn = g.enemies.filter((e) => g.solidFoe(e) && (e.x - g.x) * c + (e.z - g.z) * s > 0 && Math.abs((e.z - g.z) * c - (e.x - g.x) * s) < 1 && Math.hypot(e.x - g.x, e.z - g.z) < 16).length;
+      return a.laser.heiss > 0.85 && bahn >= 3;
+    }
     return a.zweit!.art === 'einlauf' && a.ammo === 2 && d < 3.5 && (ziel.hp ?? 99) <= 8 && g.enemies.filter((e) => g.solidFoe(e) && Math.hypot(e.x - g.x, e.z - g.z) < 3.5).length === 1;
+  }
+
+  /** ... und wo er sie hält: Mit der Pistole zielt er auf Schwere, die noch weit weg sind, mit dem Plasmagewehr fährt er über alle vor ihm (`hin`: dorthin
+   * blickt er als Nächstes), mit der Flinte leert er das Rohr, wenn sie ihn bedrängen */
+  private haelt(g: Game, dt: number, d: number, ziel: Enemy | null): { halt: boolean; hin?: Enemy } {
+    const a = g.rules.arsenal;
+    const war = (this.hielt = this.haltT > 0);
+    let halt = false,
+      hin: Enemy | undefined;
+    if (this.skill.alt && a?.zweitBereit && ziel) {
+      const ab = (e: Enemy): number => Math.abs(angDiff(Math.atan2(e.z - g.z, e.x - g.x), g.yaw));
+      const weg = (e: Enemy): number => Math.hypot(e.x - g.x, e.z - g.z);
+      const { art } = a.zweit!;
+      if (art === 'zielt') halt = d > (war ? 2.5 : 5) && ziel.hp >= (war ? 0 : 6) && this.haltT < 1.6 && (a.zweitschuss.ziel < 1 || ab(ziel) > 0.05 + this.skill.noise * 0.5);
+      else if (art === 'leert') halt = ab(ziel) < 0.4 && g.enemies.filter((e) => g.solidFoe(e) && weg(e) < 4.2 && ab(e) < 0.7).length >= (war ? 2 : 4);
+      else if (art === 'markiert') {
+        const { marken } = a.zweitschuss;
+        const offen = g.enemies.filter((e) => g.solidFoe(e) && !marken.some((m) => m.wer === e) && ab(e) < 1 && weg(e) < 20 && g.arena.los(g.x, g.z, e.x, e.z, g.arena.shot)).sort((x, y) => ab(x) - ab(y));
+        halt = d > 3 && this.haltT < 1.1 && offen.length >= (war ? 1 : 3);
+        if (halt) hin = offen[0];
+      }
+    }
+    this.haltT = halt ? this.haltT + dt : 0;
+    return { halt, hin };
   }
 
   /** Mit den klassischen Waffen: Stehen sie dicht beisammen oder ist es ein Fürst, nimmt er den Raketenwerfer (nicht direkt vor der Nase), auf eine
