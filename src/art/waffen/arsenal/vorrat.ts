@@ -3,7 +3,8 @@
 // schwebt. Fehlt doch einmal ein Bild, bleibt das vorige stehen; nur die Ruhehaltung zeichnet das Spiel zur Not selbst.
 import { Pix } from '../../../gfx/pix';
 import type { Bild } from '../bank';
-import { type Ansicht, type Bauart, haltungen, nameVon, zeichne, type Zeichnung } from './arsenal';
+import { type Ansicht, type Bauart, haltungen, nameVon, zeichne, type Zeichnung, zeigtPatrone } from './arsenal';
+import type { Patrone } from './munition';
 
 export type Lieferung = [name: string, was: Zeichnung];
 
@@ -39,8 +40,12 @@ export function ansicht(a: Ansicht, gleich = false): Zeichnung | null {
 }
 
 const ganz = new Set<string>();
-/** Alles, was diese Waffe je zeigt, wird schon gezeichnet */
-export function bereite(art: Bauart, zwei: boolean): void {
+/** Alles, was diese Waffe je zeigt, wird schon gezeichnet (`patrone`: auch, wie er diese Patronen lädt) */
+export function bereite(art: Bauart, zwei: boolean, patrone?: Patrone): void {
+  if (patrone && !ganz.has(art + patrone)) {
+    ganz.add(art + patrone);
+    for (const haltung of haltungen(art, zwei)) if (zeigtPatrone(haltung)) ansicht({ art, haltung, seite: 1, zwei, patrone });
+  }
   const k = art + zwei;
   if (ganz.has(k)) return;
   ganz.add(k);

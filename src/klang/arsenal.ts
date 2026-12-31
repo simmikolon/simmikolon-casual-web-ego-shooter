@@ -15,6 +15,31 @@ export function knall({ t, out, tone, burst }: Kit, was: Exclude<WaffenId, 'mach
     tone('square', 120 * p, 50, t, 0.05, 0.12, out);
     // (der Schlitten kommt zurück)
     burst('bandpass', 3400 * p, 6, t + 0.07, 0.016, 0.16, out);
+  } else if (was === 'dumdum') {
+    // (dieselbe Pistole, nur mehr Pulver: tiefer, härter, und es klingt länger nach)
+    burst('highpass', 2700 * p, 0.6, t, 0.024, 0.58, out);
+    burst('lowpass', 3500 * p, 0.8, t, 0.12, 1, out, 380);
+    burst('lowpass', 760 * p, 0.6, t + 0.03, 0.34, 0.36, out, 120);
+    tone('sine', 160 * p, 36, t, 0.22, 0.95, out);
+    tone('square', 98 * p, 42, t, 0.07, 0.16, out);
+    burst('bandpass', 3100 * p, 6, t + 0.07, 0.016, 0.16, out);
+  } else if (was === 'spreng') {
+    // (ein einzelnes, schweres Geschoss: weniger Rauschen, mehr Schlag)
+    burst('highpass', 2500 * p, 0.6, t, 0.026, 0.5, out);
+    burst('lowpass', 2100 * p, 0.8, t, 0.16, 0.95, out, 190);
+    burst('lowpass', 600 * p, 0.6, t + 0.04, 0.4, 0.4, out, 90);
+    tone('sine', 150 * p, 32, t, 0.3, 1, out);
+    tone('triangle', 420 * p, 120, t, 0.07, 0.22, out);
+  } else if (was === 'superschrot') {
+    // drei Schläge ineinander, und der Raum bricht darüber zusammen
+    for (const d of [0, 0.012, 0.03]) {
+      burst('highpass', (1700 - d * 9000) * p, 0.5, t + d, 0.05, 0.5, out);
+      burst('lowpass', (2300 - d * 16000) * p, 0.7, t + d, 0.36, 0.95, out, 110);
+      tone('sine', (98 - d * 500) * p, 19, t + d, 0.62, 0.95, out);
+    }
+    tone('square', 54 * p, 22, t, 0.22, 0.28, out);
+    burst('lowpass', 460 * p, 0.6, t + 0.07, 1.3, 0.62, out, 48);
+    burst('bandpass', 1300 * p, 0.8, t + 0.04, 0.5, 0.3, out, 260);
   } else if (was === 'flinte') {
     burst('highpass', 2200 * p, 0.5, t, 0.03, 0.55, out);
     burst('lowpass', 3000 * p, 0.7, t, 0.2, 1, out, 200);
@@ -88,6 +113,40 @@ export function knall({ t, out, tone, burst }: Kit, was: Exclude<WaffenId, 'mach
 export function klick({ t, out, tone, burst }: Kit): void {
   burst('bandpass', 3800, 7, t, 0.012, 0.3, out);
   tone('square', 900, 700, t, 0.012, 0.04, out);
+}
+
+/** Andere Munition in dieselbe Waffe: das eine heraus, das andere hinein, durchgeladen */
+export function umgeladen(k: Kit, was: WaffenId): void {
+  if (was === 'granatwerfer') {
+    schwenkt(k, 0);
+    schwenkt({ ...k, t: k.t + 0.2 }, 1);
+  } else if (was === 'doppelflinte') {
+    klappt(k, 1);
+    klappt({ ...k, t: k.t + 0.14 }, 2);
+  } else if (was === 'flinte') {
+    patrone(k, 2);
+    pumpe({ ...k, t: k.t + 0.09 }, 0);
+    pumpe({ ...k, t: k.t + 0.21 }, 1);
+  } else {
+    magazin(k, 1);
+    magazin({ ...k, t: k.t + 0.13 }, 2);
+  }
+}
+
+/** Ein Dum-Dum-Geschoss geht in ihm auf, `vol` = so nah: ein nasser Schlag, dann reißt es */
+export function klatscht({ t, out, tone, burst }: Kit, vol: number): void {
+  const p = 1 + (Math.random() - 0.5) * 0.14;
+  burst('lowpass', 1300 * p, 0.9, t, 0.09, 0.62 * vol, out, 200);
+  tone('sine', 150 * p, 52, t, 0.11, 0.5 * vol, out);
+  burst('bandpass', 820 * p, 2.4, t + 0.03, 0.14, 0.36 * vol, out, 290);
+}
+
+/** Ein Explosionsgeschoss schlägt ein und bleibt stecken, `vol` = so nah: ein dumpfer Schlag, dann zischt es, bis es knallt */
+export function steckt({ t, out, tone, burst }: Kit, vol: number): void {
+  burst('bandpass', 1100, 1.6, t, 0.04, 0.6 * vol, out, 520);
+  tone('sine', 190, 70, t, 0.07, 0.5 * vol, out);
+  burst('highpass', 3200, 0.8, t + 0.03, 0.17, 0.26 * vol, out, 7600);
+  tone('square', 900, 2300, t + 0.04, 0.15, 0.035 * vol, out, 0.03);
 }
 
 /** Ein Magazin: 0 es rutscht heraus, 1 das volle rastet ein, 2 der Schlitten schnappt vor */

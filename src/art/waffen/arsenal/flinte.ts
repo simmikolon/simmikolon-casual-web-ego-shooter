@@ -1,10 +1,9 @@
 // Die Schrotflinte: ein Grabenfeger. Kurzer, dicker Lauf unter einem gelochten Hitzeblech, darunter das Röhrenmagazin, darauf der
 // Vorderschaft aus Holz, den die linke Hand nach jedem Schuss zurückreißt.
-import { hex, ramp } from '../../../gfx/pix';
+import { hex } from '../../../gfx/pix';
 import type { V3 } from '../../puppe';
 import { niete, schramme } from '../alter';
-import type { Bank, Ort, Stoff } from '../bank';
-import { MESSING } from '../faust';
+import type { Bank, Ort } from '../bank';
 import type { P2 } from '../relikt-teile';
 import { BRUENIERT, DUNKEL, NUSS, ROHSTAHL } from './teile';
 
@@ -16,9 +15,6 @@ export const SCHAFT = 22.5;
 /** Kastenlänge, Achse und Dicke des Röhrenmagazins */
 const KASTEN = 16,
   ROHR = -2.9;
-
-/** Schrotpatrone: grüne Hülse, Fuß aus Messing */
-export const PATRONE: Stoff = { ramp: ramp('#07120c', '#123021', '#1f5237', '#34774f', '#5fa577'), blank: 0.35, tief: 0.02 };
 
 export interface FlintenTeile {
   /** 0 = vorn, 1 = ganz hinten */
@@ -112,10 +108,3 @@ export function flinte(b: Bank, q: Ort, { schaft }: FlintenTeile): void {
   b.platte(g, [[-4.2, -1.8], [2.4, -4], [0.2, -12], [-5, -11]], -1.5, 1.5);
 }
 export const MUENDUNG: V3 = [0, 0.3, LANG + 2];
-
-/** Eine Patrone, der Fuß unten: `h` = wo er ist, `d` = wohin sie zeigt */
-export function patrone(b: Bank, q: Ort, h: V3, d: V3, gruppe = 60): void {
-  const p = (t: number): V3 => [h[0] + d[0] * t, h[1] + d[1] * t, h[2] + d[2] * t];
-  b.rohr(b.teil(q, PATRONE, { group: gruppe }), p(1.4), p(6.4), 1.05, 1.05, 12);
-  b.rohr(b.teil(q, MESSING, { group: gruppe }), p(0), p(1.5), 1.12, 1.12, 12);
-}

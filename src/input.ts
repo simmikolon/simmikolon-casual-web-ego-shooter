@@ -70,6 +70,8 @@ export class Input {
   arsenal = false;
   /** Die Waffe wechseln: eine weiter (1) oder zurück (-1) */
   swap = 0;
+  /** ... oder nur ihre Munition */
+  sorte = false;
   private rolled = 0;
   private rolledAt = 0;
   private padPrev: boolean[] = [];
@@ -251,13 +253,14 @@ export class Input {
   }
 
   /** Ein Knopf der Touch-Steuerung wurde angetippt. */
-  press(what: 'alt' | 'dash' | 'pause' | 'laden' | 'waffe'): void {
+  press(what: 'alt' | 'dash' | 'pause' | 'laden' | 'waffe' | 'sorte'): void {
     this.touch = true;
     this.onGesture?.();
     if (what === 'alt') this.altPressed = true;
     else if (what === 'dash') this.dashPressed = true;
     else if (what === 'laden') this.pressed.add('KeyR');
     else if (what === 'waffe') this.swap = 1;
+    else if (what === 'sorte') this.sorte = true;
     else this.pressed.add('KeyP');
   }
 
@@ -288,7 +291,7 @@ export class Input {
    * danach in padX/padY/padLook; Knöpfe lösen dieselben Signale aus wie Tasten, damit Spiel und
    * Menüs nichts davon wissen müssen: A = Schub bzw. Bestätigen, B/RB/LT = Entladung, LB =
    * Schub, Start = Pause, Y/Select = Einstellungen, Steuerkreuz und Stick-Ausschläge = Pfeiltasten. Mit dem Arsenal in
-   * der Hand: X = Laden, Y und Steuerkreuz = Waffe wechseln.
+   * der Hand: X = Laden, Y und Steuerkreuz links/rechts = Waffe wechseln, hoch/runter = ihre Munition.
    */
   pollPad(): void {
     const gp = this.findPad();
@@ -313,7 +316,7 @@ export class Input {
     this.padNow = { on: gp.buttons.map((_, i) => b(i)), lx: gp.axes[0] ?? 0, ly: gp.axes[1] ?? 0, rx: gp.axes[2] ?? 0, ry: gp.axes[3] ?? 0 };
     const sx = this.stickFree ? 0 : this.padX;
     const sy = this.stickFree ? 0 : this.padY;
-    const now = [b(0), b(1), b(4), b(5), b(6), b(9), b(12) || sy < -0.6, b(13) || sy > 0.6, b(14) || sx < -0.6, b(15) || sx > 0.6, (b(3) && !this.arsenal) || b(8), b(2), b(3) || b(15), b(14)];
+    const now = [b(0), b(1), b(4), b(5), b(6), b(9), b(12) || sy < -0.6, b(13) || sy > 0.6, b(14) || sx < -0.6, b(15) || sx > 0.6, (b(3) && !this.arsenal) || b(8), b(2), b(3) || b(15), b(14), b(12) || b(13)];
     const hit = (i: number): boolean => now[i] && !this.padPrev[i];
     if (hit(0)) {
       this.dashPressed = true;
@@ -328,6 +331,7 @@ export class Input {
       if (hit(11)) this.pressed.add('KeyR');
       if (hit(12)) this.swap = 1;
       if (hit(13)) this.swap = -1;
+      if (hit(14)) this.sorte = true;
     }
     ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].forEach((code, i) => {
       if (hit(6 + i)) this.pressed.add(code);
@@ -366,6 +370,7 @@ export class Input {
     this.altPressed = false;
     this.dashPressed = false;
     this.swap = 0;
+    this.sorte = false;
     this.padBack = false;
   }
 }

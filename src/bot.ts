@@ -413,7 +413,8 @@ export class Bot {
   /** Mit den klassischen Waffen: Stehen sie dicht beisammen oder ist es ein Fürst, nimmt er den Raketenwerfer (nicht direkt vor der Nase), auf eine
    * kleinere Gruppe den Granatwerfer, auf eine große, die verstreut steht, eine Gravitationsgranate, stehen sie in einer Reihe, den Laser. Nah nimmt er die Doppelflinte oder die Flinte; was fliegt oder weit weg
    * ist, bekommt das Plasmagewehr, der Rest die Chaingun, die Plasmakanone, dann die Uzi – und die Pistole, wenn alle leer sind. Kommt ihm dabei
-   * einer nah, zieht er die Machete */
+   * einer nah, zieht er die Machete. Besondere Munition: Super Schrot, wenn ihn mehrere bedrängen oder ein Schwerer vor ihm steht, Explosionsgeschosse auf zwei,
+   * die beisammenstehen, Dum-Dum statt der gewöhnlichen Kugeln */
   private slot(g: Game, d: number, ziel: { x: number; z: number; type?: string } | null): number {
     const a = g.rules.arsenal,
       id = this.wunsch(g, d, ziel);
@@ -431,7 +432,9 @@ export class Bot {
     const beisammen = ziel && d > 3 ? g.enemies.filter((e) => Math.hypot(e.x - ziel.x, e.z - ziel.z) < 3).length : 0;
     if (beisammen && hat('raketenwerfer') && (ziel!.type === 'lord' || beisammen >= (a.id === 'raketenwerfer' ? 2 : 4))) return 'raketenwerfer';
     if (d < 12 && hat('granatwerfer') && beisammen >= (a.id === 'granatwerfer' ? 2 : 3)) return 'granatwerfer';
-    if (d < (a.id === 'doppelflinte' ? 6 : 4) && hat('doppelflinte')) return 'doppelflinte';
+    if (d < 3 && hat('superschrot') && ziel?.type !== 'lord' && (ziel?.type === 'brute' || g.enemies.filter((e) => Math.hypot(e.x - g.x, e.z - g.z) < 3.4).length >= (a.id === 'superschrot' ? 2 : 3))) return 'superschrot';
+    if (d < (a.id === 'doppelflinte' || a.id === 'superschrot' ? 6 : 4) && hat('doppelflinte')) return 'doppelflinte';
+    if (d < 14 && hat('spreng') && beisammen >= (a.id === 'spreng' ? 1 : 2)) return 'spreng';
     if (ziel && hat('laser')) {
       const n = Math.hypot(ziel.x - g.x, ziel.z - g.z) || 1,
         dx = (ziel.x - g.x) / n,
@@ -443,7 +446,7 @@ export class Bot {
     // (sie holt ihm auch neue Munition; an einen Schweren oder einen Fürsten geht er damit nicht heran)
     const leer = [...a.besitz.keys()].every((id) => !WAFFEN[id].kaliber || !hat(id));
     if (leer && ziel?.type !== 'lord' && ziel?.type !== 'brute' && d < (a.id === 'machete' ? 5 : 3)) return 'machete';
-    return hat('flinte') && d < (a.id === 'flinte' ? 8 : 5.5) ? 'flinte' : hat('chaingun') ? 'chaingun' : hat('plasmagewehr') ? 'plasmagewehr' : hat('laser') ? 'laser' : hat('plasma') ? 'plasma' : hat('uzi') ? 'uzi' : 'pistole';
+    return hat('flinte') && d < (a.id === 'flinte' ? 8 : 5.5) ? 'flinte' : hat('chaingun') ? 'chaingun' : hat('plasmagewehr') ? 'plasmagewehr' : hat('laser') ? 'laser' : hat('plasma') ? 'plasma' : hat('uzi') ? 'uzi' : hat('dumdum') ? 'dumdum' : 'pistole';
   }
 
   /**

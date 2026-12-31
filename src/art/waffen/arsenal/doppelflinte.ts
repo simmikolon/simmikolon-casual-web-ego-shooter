@@ -9,7 +9,7 @@ import { niete } from '../alter';
 import { at, type Bank, type Ort, type Stoff } from '../bank';
 import { MESSING } from '../faust';
 import { achteck, type P2 } from '../relikt-teile';
-import { PATRONE } from './flinte';
+import { flintenpatrone, type Patrone, SCHROT } from './munition';
 import { BRUENIERT, DUNKEL, kasten, NICKEL, NUSS, ROHSTAHL } from './teile';
 
 export const LANG = 40;
@@ -30,6 +30,8 @@ export interface DoppelTeile {
   gespannt: boolean;
   /** was in den Kammern steckt: so weit (cm) schauen die Patronen hinten heraus, null = leer */
   drin: number | null;
+  /** ... und was für welche (sonst gewöhnliches Schrot) */
+  patrone?: Patrone;
 }
 
 /** Der Raum der Läufe: Ursprung hinten zwischen den Kammern, z zur Mündung */
@@ -39,11 +41,14 @@ export function klapp(q: Ort, offen: number): Ort {
 }
 
 /** Zwei Patronen nebeneinander, die Füße bei `z` (Raum der Läufe) */
-export function paar(b: Bank, l: Ort, [x, y, z]: V3, gruppe = 70): void {
+export function paar(b: Bank, l: Ort, [x, y, z]: V3, sorte?: Patrone, gruppe = 70): void {
   for (const u of [-1, 1]) {
     const m = x + u * X * 0.86;
-    b.rohr(b.teil(l, PATRONE, { group: gruppe + u }), [m, y, z + 1.3], [m, y, z + 6.4], 0.98, 0.98, 14);
-    b.rohr(b.teil(l, MESSING, { group: gruppe + u }), [m, y, z], [m, y, z + 1.4], 1.12, 1.06, 14);
+    if (sorte) flintenpatrone(b, l, [m, y, z], [0, 0, 1], sorte, gruppe + u, 0.98);
+    else {
+      b.rohr(b.teil(l, SCHROT, { group: gruppe + u }), [m, y, z + 1.3], [m, y, z + 6.4], 0.98, 0.98, 14);
+      b.rohr(b.teil(l, MESSING, { group: gruppe + u }), [m, y, z], [m, y, z + 1.4], 1.12, 1.06, 14);
+    }
     // (das Zündhütchen)
     b.rohr(b.teil(l, ROHSTAHL, { group: gruppe + u }), [m, y, z - 0.06], [m, y, z + 0.1], 0.36, 0.36, 8);
   }
@@ -71,7 +76,7 @@ function fratze(b: Bank, q: Ort): void {
   }
 }
 
-export function doppelflinte(b: Bank, q: Ort, { offen, gespannt, drin }: DoppelTeile): void {
+export function doppelflinte(b: Bank, q: Ort, { offen, gespannt, drin, patrone }: DoppelTeile): void {
   // ---- Kasten: Silber, dunkel angelaufen, hinten die Fratze
   const k = b.teil(q, NICKEL, { group: 10 });
   const quer = (x: number, o: number, u: number): P2[] => [[-x + 0.8, o], [x - 0.8, o], [x, o - 0.9], [x, u + 1], [x - 0.8, u], [-x + 0.8, u], [-x, u + 1], [-x, o - 0.9]];
@@ -117,7 +122,7 @@ export function doppelflinte(b: Bank, q: Ort, { offen, gespannt, drin }: DoppelT
   b.strang(band, [{ z: z1 - 4, q: kasten(X + DICK + 0.3, -DICK - 0.25, DICK + 0.3, 1.2, 1.2) }, { z: z1 - 2.6, q: kasten(X + DICK + 0.3, -DICK - 0.25, DICK + 0.3, 1.2, 1.2) }]);
   // Korn: eine Perle, die leuchtet
   b.rohr(b.teil(l, ROHSTAHL, { group: 3042, tex: (s) => (s.nz < -0.2 || s.ny > 0.3 ? hex('#d6ee72') : undefined) }), [0, DICK + 0.66, z1 - 3.7], [0, DICK + 0.66, z1 - 2.9], 0.36, 0.36, 8);
-  if (drin !== null) paar(b, l, [0, 0, -0.2 - drin]);
+  if (drin !== null) paar(b, l, [0, 0, -0.2 - drin], patrone);
 
   // ---- Vorderschaft: Holz, vorn eine Kappe aus Silber
   const v = b.teil(l, NUSS, { group: 3050 });

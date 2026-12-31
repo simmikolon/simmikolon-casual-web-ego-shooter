@@ -2,7 +2,7 @@
 // Spielers auf sie fällt, Mündungsfeuer, Rauch und die Hülsen, die vor der Kamera fliegen. Die Waffe selbst
 // steht in relic.ts, der Arm beim Schub in schubarm.ts.
 import { EYE } from '../game/common';
-import { type Casings, casePhase } from '../game/weapons/casings';
+import { type Casings, casePhase, type Huelse } from '../game/weapons/casings';
 import { feuer, FEUER_ARTEN, glutIn, huelse, rauch, RAUCH_BILDER } from '../art/waffen/feuer';
 import { type Bild, F, korn, type Stoff } from '../art/waffen/bank';
 import { Pix, ramp } from '../gfx/pix';
@@ -29,7 +29,12 @@ interface Wirt {
 /** Was fein gezeichnet ist, kommt im Atlas in den Streifen für die Hände: dort ist Platz dafür */
 export const place = (r: Renderer): Wirt => (korn === 1 ? r.held : r);
 const smoke = (r: Renderer, n: number) => sprite(place(r), `rauch${n}_${korn}`, () => mid(rauch(n, 2 / korn)));
-const SCHROT: Stoff = { ramp: ramp('#0a1c12', '#1a4530', '#2f7a51', '#58ab79', '#93d6ab'), blank: 0.4 };
+/** Leere Schrotpatronen: gewöhnlich, mit Sprengsatz, Super Schrot */
+const SCHROT: Partial<Record<Huelse, [string, Stoff]>> = {
+  schrot: ['s', { ramp: ramp('#0a1c12', '#1a4530', '#2f7a51', '#58ab79', '#93d6ab'), blank: 0.4 }],
+  spreng: ['x', { ramp: ramp('#07070b', '#171822', '#2b2e3b', '#454a5b', '#767d92'), blank: 0.4 }],
+  super: ['p', { ramp: ramp('#1c0822', '#4a1555', '#872a92', '#bd52c2', '#eb9ce6'), blank: 0.4 }],
+};
 const MESSING: Stoff = { ramp: ramp('#4a2508', '#8f5212', '#cc8a22', '#f2c048', '#ffeea6'), blank: 0.4 };
 
 /** Alles, was der Spieler in Händen hält, hat dasselbe Korn: Abstände rasten darauf ein */
@@ -95,8 +100,9 @@ export function flying(f: Frame, cases: Casings): void {
   const { x, y, bobX, bobY } = hang(f);
   for (const c of cases.flight) {
     const n = casePhase(c.phase);
-    // (eine Schrotpatrone ist dicker und grün, nur ihr Fuß ist aus Messing)
-    const s = c.art === 'schrot' ? sprite(place(f.r), `huelse_s${n}`, () => huelse(SCHROT, n, 40, 6, 1, MESSING)) : sprite(place(f.r), `huelse_${n}_${korn}`, () => huelse(MESSING, n, 42, 2.7, 0.62));
+    // (eine Schrotpatrone ist dicker und hat ihre Farbe, nur ihr Fuß ist aus Messing)
+    const dick = SCHROT[c.art];
+    const s = dick ? sprite(place(f.r), `huelse_${dick[0]}${n}`, () => huelse(dick[1], n, 40, 6, 1, MESSING)) : sprite(place(f.r), `huelse_${n}_${korn}`, () => huelse(MESSING, n, 42, 2.7, 0.62));
     if (s) f.r.hands.sprite2d(s.name, x + grid((c.p[0] / c.p[2]) * F - bobX) + s.x * korn, y - grid((c.p[1] / c.p[2]) * F + bobY) + s.y * korn, korn, WHITE, 0.06, 1, lit);
   }
 }

@@ -4,10 +4,10 @@
 // Eine neue Waffe bekommt hier ihre Zeile und, wenn sie etwas anderes verschießt, ein Kaliber.
 import type { RGB } from '../../gfx/renderer';
 
-export type WaffenId = 'pistole' | 'flinte' | 'uzi' | 'plasma' | 'chaingun' | 'doppelflinte' | 'raketenwerfer' | 'plasmagewehr' | 'laser' | 'machete' | 'granatwerfer' | 'gravitation';
+export type WaffenId = 'pistole' | 'flinte' | 'uzi' | 'plasma' | 'chaingun' | 'doppelflinte' | 'raketenwerfer' | 'plasmagewehr' | 'laser' | 'machete' | 'granatwerfer' | 'gravitation' | 'dumdum' | 'spreng' | 'superschrot';
 /** Was der Granatwerfer verschießt */
 export type Sorte = 'splitter' | 'riss';
-export type Kaliber = 'schrot' | 'neun' | 'zelle' | 'gurt' | 'rakete' | 'kristall' | 'granate' | 'riss';
+export type Kaliber = 'schrot' | 'neun' | 'zelle' | 'gurt' | 'rakete' | 'kristall' | 'granate' | 'riss' | 'dumdum' | 'spreng' | 'super';
 
 /** Wie sie schießt – einzeln oder als Paar, eine in jeder Hand */
 export interface Werte {
@@ -26,6 +26,8 @@ export interface Werte {
 export interface WaffenDef {
   /** Platz am Gürtel und Taste: 0, 1, 2, 3 … */
   platz: number;
+  /** keine eigene Waffe, sondern andere Munition für diese: Sie liegt auf derselben Taste, und trägt er davon ein Paar, dann auch hiervon */
+  statt?: WaffenId;
   /** null: davon hat er immer genug */
   kaliber: Kaliber | null;
   /** so viele passen in eine */
@@ -35,8 +37,15 @@ export interface WaffenDef {
   eine: Werte;
   /** Findet er eine zweite, trägt er beide */
   paar?: Werte;
-  /** Schrot: so viele Kugeln je Schuss, so weit streuen sie (Bogenmaß), ab dieser Entfernung verlieren sie an Kraft, und so weit trägt es das Auto-Feuer */
-  schrot?: { zahl: number; streuung: number; nah: number; weit: number };
+  /** Schrot: so viele Kugeln je Schuss, so weit streuen sie (Bogenmaß), ab dieser Entfernung verlieren sie an Kraft, und so weit trägt es das Auto-Feuer.
+   * `schwund`: So viel verlieren sie je Schritt, und so viel bleibt mindestens; `fuerst`: So viel davon spürt ein Fürst */
+  schrot?: { zahl: number; streuung: number; nah: number; weit: number; schwund?: readonly [number, number]; fuerst?: number };
+  /** Dum-Dum: Wer es überlebt, blutet noch einmal so viel (weapons/wunden.ts) */
+  wunde?: number;
+  /** ein einzelnes Geschoss, das stecken bleibt und dann hochgeht: `dmg` bekommt, in wem es steckt (weapons/sprengsatz.ts) */
+  spreng?: boolean;
+  /** So hart (Schritt je Sekunde) stößt es ihn selbst zurück */
+  stoss?: number;
   /** jede Patrone wird einzeln geladen, nach jedem Schuss wird durchgeladen */
   einzeln?: boolean;
   /** ... in eine Trommel: Statt durchzuladen, rückt sie nach dem Schuss um eine Kammer weiter */
@@ -92,6 +101,18 @@ export const WAFFEN: Record<WaffenId, WaffenDef> = {
     col: [0.72, 0.82, 1],
     sagt: 'EINE IN JEDER HAND',
   },
+  // (Bleikugeln, vorn kreuzweise eingesägt: Sie pilzen auf und bleiben stecken. In die Magazine passen genauso viele)
+  dumdum: {
+    platz: 1,
+    statt: 'pistole',
+    kaliber: 'dumdum',
+    magazin: 12,
+    eine: { name: 'DUM-DUM-GESCHOSSE', pace: 0.29, dmg: 2.3, laden: 1.15, kick: 1.35, shake: 0.24, vorn: [0.15, -0.115] },
+    paar: { name: 'DUM-DUM-GESCHOSSE', pace: 0.24, dmg: 2.3, laden: 1.6, kick: 1.35, shake: 0.24, vorn: [0.19, -0.12] },
+    wunde: 2,
+    col: [1, 0.64, 0.42],
+    sagt: 'WER STEHEN BLEIBT, VERBLUTET',
+  },
   flinte: {
     platz: 2,
     kaliber: 'schrot',
@@ -102,6 +123,19 @@ export const WAFFEN: Record<WaffenId, WaffenDef> = {
     beide: true,
     col: [0.42, 0.9, 0.58],
     sagt: 'NAH DRAN REISST SIE ALLES UM',
+  },
+  // (sie sind länger als Schrot: Ins Rohr passen nur sechs)
+  spreng: {
+    platz: 2,
+    statt: 'flinte',
+    kaliber: 'spreng',
+    magazin: 6,
+    eine: { name: 'EXPLOSIONSGESCHOSSE', pace: 0.9, dmg: 7, laden: 0.42, kick: 2.7, shake: 0.5, vorn: [0.11, -0.09] },
+    spreng: true,
+    einzeln: true,
+    beide: true,
+    col: [1, 0.6, 0.12],
+    sagt: 'ES STECKT, ES TICKT, ES KNALLT',
   },
   uzi: {
     platz: 3,
@@ -146,6 +180,20 @@ export const WAFFEN: Record<WaffenId, WaffenDef> = {
     col: [0.56, 0.9, 0.16],
     sagt: 'BEIDE LÄUFE AUF EINMAL',
   },
+  superschrot: {
+    platz: 6,
+    statt: 'doppelflinte',
+    kaliber: 'super',
+    magazin: 2,
+    eine: { name: 'SUPER SCHROT', pace: 0.4, dmg: 0.95, laden: 1.4, kick: 4.4, shake: 1.3, vorn: [0, -0.1] },
+    schrot: { zahl: 46, streuung: 0.52, nah: 2.4, weit: 4.2, schwund: [0.24, 0.1], fuerst: 0.45 },
+    kipp: true,
+    beide: true,
+    mitte: true,
+    stoss: 8,
+    col: [1, 0.42, 0.88],
+    sagt: 'ZWEI SCHRITT VOR DIR STEHT NICHTS MEHR',
+  },
   raketenwerfer: {
     platz: 7,
     kaliber: 'rakete',
@@ -171,10 +219,11 @@ export const WAFFEN: Record<WaffenId, WaffenDef> = {
     col: [1, 0.9, 0.2],
     sagt: 'WAS LIEGEN BLEIBT, WIRD ZUR MINE',
   },
-  // (derselbe Werfer, nur stecken Gravitationsgranaten darin: Für ihn ist das eine Waffe für sich, mit eigener Munition und eigenem Platz im Wechsel. Schwer
+  // (derselbe Werfer, nur stecken Gravitationsgranaten darin. Schwer
   // sind sie: In die Trommel passen nur drei. `dmg` nimmt der Riss jedem, der in seiner Mitte ist, und zwar im Takt: weapons/riss.ts)
   gravitation: {
     platz: 7,
+    statt: 'granatwerfer',
     kaliber: 'riss',
     magazin: 3,
     eine: { name: 'GRAVITATIONSGRANATEN', pace: 0.9, dmg: 2.1, laden: 0.62, kick: 2.9, shake: 0.4, vorn: [0.11, -0.08] },
@@ -213,31 +262,43 @@ export const GRANATEN: Record<Sorte, { weite: number; nah: number; streift: numb
   splitter: { weite: 2.7, nah: 0.85, streift: 0, col: [1, 0.86, 0.3] },
   riss: { weite: 5.2, nah: 2.3, streift: 0.5, col: [0.66, 0.42, 1] },
 };
+/** Die Waffe selbst, gleich, welche Munition darin steckt */
+export const stamm = (id: WaffenId): WaffenId => WAFFEN[id].statt ?? id;
 /** Brennt in ihr Pulver? (Dann raucht sie, und die Anzeige zeigt Messing) */
 export const pulver = (d: WaffenDef): boolean => !d.kugel && !d.bolzen && !d.strahl && !d.klinge;
-/** Ist eine leer, greift er von selbst zu der ersten hier, für die er noch etwas hat: erst, was überall trifft */
-export const GREIFT_ZU: readonly WaffenId[] = ['chaingun', 'plasmagewehr', 'laser', 'plasma', 'uzi', 'raketenwerfer', 'granatwerfer', 'doppelflinte', 'flinte', 'gravitation', 'pistole'];
+/** Ist eine leer, greift er von selbst zu der ersten hier, für die er noch etwas hat: erst, was überall trifft (und geht ihm nur die besondere Munition aus,
+ * lädt er die gewöhnliche) */
+export const GREIFT_ZU: readonly WaffenId[] = ['chaingun', 'plasmagewehr', 'laser', 'plasma', 'uzi', 'raketenwerfer', 'granatwerfer', 'spreng', 'doppelflinte', 'flinte', 'superschrot', 'gravitation', 'dumdum', 'pistole'];
 export const WAFFEN_IDS = (Object.keys(WAFFEN) as WaffenId[]).sort((a, b) => WAFFEN[a].platz - WAFFEN[b].platz);
 
-export const KALIBER: Record<Kaliber, { name: string; /** höchstens so viel trägt er */ most: number; /** in einer Schachtel, bei der ersten Waffe dabei, vom Altar nach jeder Welle */ box: number; start: number; altar: number; col: RGB }> = {
+/** `selten`: besondere Munition – sie liegt nur in jeder dritten Schachtel (JEDE), und geht sie zur Neige, schlägt der Radar nicht an */
+export const KALIBER: Record<Kaliber, { name: string; /** höchstens so viel trägt er */ most: number; /** in einer Schachtel, bei der ersten Waffe dabei, vom Altar nach jeder Welle */ box: number; start: number; altar: number; selten?: boolean; col: RGB }> = {
   schrot: { name: 'SCHROT', most: 48, box: 6, start: 16, altar: 8, col: [0.42, 0.9, 0.58] },
   neun: { name: '9 MM', most: 384, box: 40, start: 96, altar: 64, col: [1, 0.76, 0.34] },
   zelle: { name: 'PLASMA', most: 60, box: 5, start: 20, altar: 10, col: [0.2, 0.84, 1] },
   gurt: { name: 'GURT', most: 270, box: 24, start: 90, altar: 36, col: [0.98, 0.9, 0.66] },
   rakete: { name: 'RAKETEN', most: 20, box: 2, start: 10, altar: 4, col: [1, 0.52, 0.14] },
   granate: { name: 'GRANATEN', most: 24, box: 3, start: 12, altar: 6, col: [1, 0.9, 0.2] },
-  riss: { name: 'GRAVITATION', most: 6, box: 1, start: 3, altar: 2, col: [0.7, 0.46, 1] },
+  riss: { name: 'GRAVITATION', most: 6, box: 1, start: 3, altar: 2, selten: true, col: [0.7, 0.46, 1] },
+  dumdum: { name: 'DUM-DUM', most: 60, box: 8, start: 24, altar: 12, selten: true, col: [1, 0.64, 0.42] },
+  spreng: { name: 'EXPLOSIV', most: 24, box: 4, start: 12, altar: 4, selten: true, col: [1, 0.6, 0.12] },
+  super: { name: 'SUPER SCHROT', most: 16, box: 2, start: 6, altar: 4, selten: true, col: [1, 0.42, 0.88] },
   kristall: { name: 'KRISTALL', most: 270, box: 24, start: 90, altar: 36, col: [0.34, 1, 0.38] },
 };
 /** So viel Leben muss fallen, bis wieder eine Schachtel dabei ist */
 export const BOX_HP = 24;
+/** ... und jede wievielte davon besondere Munition ist, sobald er welche brauchen kann */
+export const JEDE = 3;
 
 /** Wann der Altar welche Waffe hergibt: `welle` ist geschafft; halbe heißen: mitten in der nächsten (0.5 = mitten in der ersten) */
 export const GABEN: readonly { welle: number; id: WaffenId }[] = [
   { welle: 0.5, id: 'pistole' },
   { welle: 1, id: 'flinte' },
+  { welle: 1.5, id: 'dumdum' },
   { welle: 2, id: 'uzi' },
+  { welle: 2.5, id: 'spreng' },
   { welle: 3, id: 'doppelflinte' },
+  { welle: 3.5, id: 'superschrot' },
   { welle: 4, id: 'plasma' },
   { welle: 4.5, id: 'uzi' },
   { welle: 5, id: 'plasmagewehr' },

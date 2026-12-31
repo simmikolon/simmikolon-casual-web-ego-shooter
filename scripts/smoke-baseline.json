@@ -4,25 +4,25 @@
     "arsenal-alle": {
       "stand": {
         "t": 13,
-        "score": 695,
-        "kills": 30,
+        "score": 402,
+        "kills": 23,
         "wave": 4,
         "hp": 120,
         "pos": [
-          25.67287,
+          25.6819,
           0,
-          42.98243,
-          5.13644
+          43.03499,
+          5.5
         ],
         "level": 4,
-        "alive": 6,
+        "alive": 8,
         "dead": false,
-        "gegner": 6,
-        "gegnerSumme": 324.83762,
-        "pickups": 2,
+        "gegner": 8,
+        "gegnerSumme": 418.70061,
+        "pickups": 1,
         "boss": false
       },
-      "bild": "2c8fdd04372226ed"
+      "bild": "03ad0d69bbe2ea12"
     },
     "arsenal-chaingun": {
       "stand": {
@@ -69,6 +69,29 @@
         "boss": false
       },
       "bild": "2ddb96c959193a62"
+    },
+    "arsenal-dumdum2": {
+      "stand": {
+        "t": 13,
+        "score": 260,
+        "kills": 25,
+        "wave": 4,
+        "hp": 120,
+        "pos": [
+          15.71288,
+          0,
+          41.36575,
+          5.37079
+        ],
+        "level": 4,
+        "alive": 7,
+        "dead": false,
+        "gegner": 7,
+        "gegnerSumme": 455.46417,
+        "pickups": 1,
+        "boss": false
+      },
+      "bild": "da7e0bc18ce0864e"
     },
     "arsenal-flinte": {
       "stand": {
@@ -118,26 +141,26 @@
     },
     "arsenal-gravitation": {
       "stand": {
-        "t": 12.92633,
-        "score": 372,
-        "kills": 18,
+        "t": 13,
+        "score": 1059,
+        "kills": 26,
         "wave": 4,
-        "hp": 111.84,
+        "hp": 106.4,
         "pos": [
-          74.30801,
+          65.90814,
           0,
-          60.82334,
-          7.25564
+          58.47772,
+          1.4745
         ],
         "level": 4,
-        "alive": 13,
+        "alive": 10,
         "dead": false,
-        "gegner": 13,
-        "gegnerSumme": 1798.04455,
+        "gegner": 10,
+        "gegnerSumme": 1385.06299,
         "pickups": 0,
         "boss": false
       },
-      "bild": "c7958088492c3c66"
+      "bild": "45dbec28fee2803e"
     },
     "arsenal-laser": {
       "stand": {
@@ -301,7 +324,53 @@
       "bild": "40d155003d01d411"
     },
     "arsenal-sim": {
-      "sim": "SIM gruft pilger\nrun 0: t=240s kills=234 score=6606 wave=3 geschafft=3 relikt=3@ wahl=- schuss=0 ampullen=0 leer=0 arsenal=pistole:99/flinte:91/uzi:73/plasma:0/chaingun:0/doppelflinte:0/raketenwerfer:0/plasmagewehr:0/laser:0/machete:12/granatwerfer:0/gravitation:0 gefunden=226 trocken=0 vorrat=19/175/0/0/0/0/0/0 wellen=35:1:9:0,68:0:14:0,76:0:17:0 gedränge=[2.2^7/6] zurück=0 cores=0 kerne=arc:0,blast:0,plasma:0,saw:0,burn:0,lead:0 entl=2 nova=0 sprung=16 rammen=28/28/0/0 gnade=0/0/0/0/0 glut=0 fürst=0 altar=1 kraft=3 licht=0/0 segen=ram multi=4 male=0 dieb=0/0 galle=0 eigentor=2 funken=0/0 brocken=0/0 brand=0 nebel=0 lampe=0 türen=0 rotten=0/0 grauen=0/0/0/0 feuer=13/2/2 sturz=8/0/1 schaden=grunt:28,imp:17,skull:7 brut=grunt:63,imp:133,skull:23,bat:5,pyro:6,spitter:1,leaper:1,bloater:5 mut=brittle lv%=32/35/0/25/0/8 | 30s:hp120/n6/x2 60s:hp120/n0/x1 90s:hp120/n8/x6 120s:hp120/n9/x2 150s:hp120/n0/x1 180s:hp120/n16/x2 210s:hp114/n12/x4 240s:hp120/n0/x4"
+      "sim": "SIM gruft pilger\nrun 0: t=240s kills=223 score=5607 wave=3 geschafft=3 relikt=1@ wahl=- schuss=0 ampullen=0 leer=0 arsenal=machete:12/pistole:73/dumdum:25/flinte:60/spreng:22/uzi:81/plasma:0/chaingun:0/doppelflinte:0/superschrot:0/raketenwerfer:0/granatwerfer:0/gravitation:0/plasmagewehr:0/laser:0 gefunden=272 trocken=1 vorrat=31/216/0/0/0/0/0/0/40/4/0 wellen=35:1:9:0,53:1:14:0,65:0:15:0 gedränge=[1.4^6/5] zurück=0 cores=0 kerne=arc:0,blast:0,plasma:0,saw:0,burn:0,lead:0 entl=2 nova=0 sprung=15 rammen=28/32/0/4 gnade=0/0/0/0/0 glut=0 fürst=0 altar=1 kraft=2 licht=0/0 segen=domino multi=4 male=0 dieb=0/0 galle=0 eigentor=1 funken=0/0 brocken=0/0 brand=0 nebel=0 lampe=1 türen=0 rotten=0/0 grauen=0/0/0/0 feuer=12/2/1 sturz=0/0/0 schaden=grunt:19,imp:6 brut=grunt:59,imp:139,spitter:1,skull:18,pyro:6 mut=dark lv%=40/26/0/23/0/11 | 30s:hp120/n6/x2 60s:hp120/n0/x1 90s:hp120/n1/x6 120s:hp120/n0/x2 150s:hp120/n0/x1 180s:hp101/n7/x4 210s:hp101/n8/x4 240s:hp120/n0/x1"
+    },
+    "arsenal-spreng": {
+      "stand": {
+        "t": 13,
+        "score": 278,
+        "kills": 14,
+        "wave": 4,
+        "hp": 120,
+        "pos": [
+          26.85908,
+          1,
+          47.20938,
+          3.88117
+        ],
+        "level": 4,
+        "alive": 8,
+        "dead": false,
+        "gegner": 8,
+        "gegnerSumme": 532.83737,
+        "pickups": 0,
+        "boss": false
+      },
+      "bild": "f7fb992de7ea3698"
+    },
+    "arsenal-superschrot": {
+      "stand": {
+        "t": 12.9415,
+        "score": 235,
+        "kills": 15,
+        "wave": 4,
+        "hp": 112.35,
+        "pos": [
+          22.65776,
+          1,
+          43.48889,
+          3.82816
+        ],
+        "level": 2,
+        "alive": 11,
+        "dead": false,
+        "gegner": 11,
+        "gegnerSumme": 587.75161,
+        "pickups": 0,
+        "boss": false
+      },
+      "bild": "9580c3294bb47932"
     },
     "arsenal-uzi": {
       "stand": {

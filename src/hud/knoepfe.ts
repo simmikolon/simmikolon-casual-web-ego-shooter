@@ -37,7 +37,7 @@ const RIGHT: readonly (readonly [string, readonly Key[]])[] = [
   ['EINSTELLUNGEN', ['Y']],
 ];
 /** ... und mit den klassischen Waffen in der Hand */
-const LEFT_ARSENAL: typeof LEFT = [...LEFT.slice(0, 3), ['WAFFE', ['KREUZ']]];
+const LEFT_ARSENAL: typeof LEFT = [...LEFT.slice(0, 3), ['WAFFE, MUNITION', ['KREUZ']]];
 const RIGHT_ARSENAL: typeof RIGHT = [
   ['FEUERN', ['RT']],
   ['ZIELEN', ['R']],

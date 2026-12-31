@@ -15,6 +15,7 @@ import * as FL from './flinte';
 import * as GW from './granatwerfer';
 import * as LA from './laser';
 import * as MA from './machete';
+import { flintenpatrone, type Patrone } from './munition';
 import * as PI from './pistole';
 import * as PL from './plasma';
 import * as PG from './plasmagewehr';
@@ -29,6 +30,8 @@ export interface Ansicht {
   haltung: string;
   seite: 1 | -1;
   zwei: boolean;
+  /** Flinten: Sie laden gerade andere Patronen als gewöhnliches Schrot */
+  patrone?: Patrone;
 }
 export interface Zeichnung {
   bild: Bild;
@@ -39,7 +42,9 @@ export interface Zeichnung {
   /** Die Spur ihrer Klinge */
   spur?: Bild;
 }
-export const nameVon = (a: Ansicht): string => `${a.art}_${a.haltung}${a.zwei ? (a.seite < 0 ? '_l' : '_r') : ''}`;
+export const nameVon = (a: Ansicht): string => `${a.art}_${a.haltung}${a.zwei ? (a.seite < 0 ? '_l' : '_r') : ''}${a.patrone ? '_' + a.patrone : ''}`;
+/** Sieht man in dieser Haltung einer Flinte, welche Patronen er lädt? In allen anderen gleicht sie sich, was auch immer in ihr steckt */
+export const zeigtPatrone = (haltung: string): boolean => /^lade[1-6]$/.test(haltung);
 
 /** Ihr Platz: einzeln rechts, zu zweit weit außen */
 const PLATZ: Record<Bauart, { eine: V3; zwei: V3 }> = {
@@ -284,7 +289,7 @@ export const STAND: Record<Bauart, Record<string, Haltung>> = {
 /** Welche Haltungen es von ihr gibt. Mit einer in jeder Hand hat er keine frei: Zum Laden kippen beide, werfen das Magazin ab und sinken aus dem Bild */
 export const haltungen = (art: Bauart, zwei: boolean): string[] => Object.keys(STAND[art]).filter((h) => !zwei || !/lade[2-5]/.test(h));
 
-export function zeichne({ art, haltung, seite, zwei }: Ansicht): Zeichnung {
+export function zeichne({ art, haltung, seite, zwei, patrone }: Ansicht): Zeichnung {
   const h = STAND[art][haltung];
   const [px, py, pz] = PLATZ[art][zwei ? 'zwei' : 'eine'];
   const [wx, wy, wz] = h.weg ?? [0, 0, 0];
@@ -335,7 +340,7 @@ export function zeichne({ art, haltung, seite, zwei }: Ansicht): Zeichnung {
     } else if (art === 'doppelflinte') {
       const offen = h.offen ?? 0,
         drin = h.drin === undefined ? 0 : h.drin;
-      DF.doppelflinte(b, q, { offen, gespannt: h.gespannt ?? true, drin });
+      DF.doppelflinte(b, q, { offen, gespannt: h.gespannt ?? true, drin, patrone });
       greife(b, q, 1, [2.7, -7.2, 0.4], h.feuer ? 'abzug' : 'ruhe');
       const l = DF.klapp(q, offen);
       if (h.hand === 'patrone') greife(b, DF.anPaar(l, drin!), -1, [2.4, 0, 1.4], 'faust', [50, -40, 30]);
@@ -369,7 +374,7 @@ export function zeichne({ art, haltung, seite, zwei }: Ansicht): Zeichnung {
         // (der Ladeschacht liegt unten im Kasten: Die Hand bringt die Patrone von links unten und drückt sie nach vorn hinein)
         const r = Math.max(0, h.rest!);
         const fuss: V3 = [-0.7 - 0.55 * r, -5.4 - 0.5 * r, 5.5 - h.rest! * 0.8];
-        if (h.rest! > -3) FL.patrone(b, q, fuss, [0.05, 0.2, 0.98]);
+        if (h.rest! > -3) flintenpatrone(b, q, fuss, [0.05, 0.2, 0.98], patrone, 60);
         stuetze(b, q, [fuss[0] + 2.6, fuss[1] - 2, fuss[2] + 3]);
       }
     }

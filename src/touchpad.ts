@@ -25,6 +25,8 @@ export interface PadState {
   /** Er trägt die klassischen Waffen: Dann gibt es Knöpfe zum Laden und Wechseln */
   arsenal: boolean;
   canLoad: boolean;
+  /** ... und hat für die in der Hand mehr als eine Sorte Munition: Dann auch einen dafür */
+  sorten: boolean;
 }
 
 const CSS = `
@@ -112,6 +114,8 @@ const ICON = {
   laden: '<svg viewBox="-10 -10 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M7.6 -4 A8.6 8.6 0 1 0 8.6 1.5"/><path d="M8.6 -9 V-3.4 H3"/><path d="M-2 4.5 V-1.5 Q0 -6 2 -1.5 V4.5 Z" fill="currentColor" stroke="none"/></svg>',
   // Wechseln: zwei Pfeile
   waffe: '<svg viewBox="-10 -10 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M-8 -4 H7 M3 -8 L7 -4 L3 0"/><path d="M8 5 H-7 M-3 1 L-7 5 L-3 9"/></svg>',
+  // Munition: zwei Patronen, die sich abwechseln
+  sorte: '<svg viewBox="-10 -10 20 20" fill="currentColor"><path d="M-7 8 V-3 Q-4.5 -9 -2 -3 V8 Z"/><path d="M2 8 V-3 Q4.5 -9 7 -3 V8 Z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
   pause: '<svg viewBox="-10 -10 20 20" fill="currentColor"><rect x="-7" y="-8" width="5" height="16"/><rect x="2" y="-8" width="5" height="16"/></svg>',
   full: '<svg viewBox="-10 -10 20 20" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M-9 -3 V-9 H-3 M3 -9 H9 V-3 M9 3 V9 H3 M-3 9 H-9 V3"/></svg>',
 };
@@ -127,6 +131,7 @@ export class TouchLayer {
   private dash!: HTMLDivElement;
   private laden!: HTMLDivElement;
   private waffe!: HTMLDivElement;
+  private sorte!: HTMLDivElement;
 
   constructor(
     private input: Input,
@@ -183,6 +188,7 @@ export class TouchLayer {
     this.dash.classList.toggle('ready', s.dashReady);
     for (const b of [this.laden, this.waffe]) b.style.display = s.arsenal ? '' : 'none';
     this.laden.classList.toggle('dim', !s.canLoad);
+    this.sorte.style.display = s.arsenal && s.sorten ? '' : 'none';
     this.dash.style.setProperty('--k', String(Math.max(0, Math.min(1, s.dashK))));
     const says2 = s.dashMax > 1 ? 'SCHUB ' + s.dashN + '/' + s.dashMax : 'SCHUB',
       lbl2 = this.dash.querySelector('.lbl')!;
@@ -243,6 +249,7 @@ export class TouchLayer {
     const beside = 'calc(100px + env(safe-area-inset-right))';
     this.waffe = btn('mid play', ICON.waffe, 'WAFFE', 'waffe', { right: beside, top: 'calc(min(43%, 76.5% - 135px) - 25px)' });
     this.laden = btn('mid play', ICON.laden, 'LADEN', 'laden', { right: beside, top: 'calc(min(43%, 76.5% - 135px) - 97px)' });
+    this.sorte = btn('mid play', ICON.sorte, 'MUNITION', 'sorte', { right: 'calc(166px + env(safe-area-inset-right))', top: 'calc(min(43%, 76.5% - 135px) - 25px)' });
     btn('small play', ICON.pause, '', 'pause', {}, this.top);
     if (document.fullscreenEnabled) btn('small', ICON.full, '', null, {}, this.top);
     el('turn', 'GERÄT QUER HALTEN');

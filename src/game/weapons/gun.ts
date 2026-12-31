@@ -189,10 +189,11 @@ export class Gun {
 
   /**
    * Schrot (weapons/arsenal.ts): `n` Kugeln auf einmal, in der Mitte dichter als am Rand (`spread` Bogenmaß). Jede trifft den vordersten, der noch
-   * stünde – reichen vier für den ersten, gehen die übrigen in den dahinter. Bis `near` Schritt haben sie volle Kraft. Jeder Gegner nimmt alles auf
-   * einmal: So reißt es ihn aus der Nähe auseinander und wirft ihn, statt neunmal zu kitzeln.
+   * stünde – reichen vier für den ersten, gehen die übrigen in den dahinter. Bis `near` Schritt haben sie volle Kraft, dahinter verlieren sie je Schritt
+   * `fades[0]` davon, bis noch `fades[1]` übrig ist; einem Fürsten tun sie nur `lord` davon. Jeder Gegner nimmt alles auf einmal: So reißt es ihn aus der
+   * Nähe auseinander und wirft ihn, statt neunmal zu kitzeln.
    */
-  volley(a: number, spread: number, n: number, near: number, muzzle: V3, dmg: number, col: RGB): void {
+  volley(a: number, spread: number, n: number, near: number, muzzle: V3, dmg: number, col: RGB, fades: readonly [number, number] = [0.085, 0.3], lord = 1): void {
     const g = this.g;
     const A = g.arena;
     const hits = new Map<Enemy, { n: number; t: number; dmg: number; dx: number; dz: number; left: number }>();
@@ -226,7 +227,7 @@ export class Gun {
         hy = wail.y;
       }
       if (first) {
-        const d = dmg * clamp(1 - Math.max(0, best - near) * 0.085, 0.3, 1);
+        const d = dmg * clamp(1 - Math.max(0, best - near) * fades[0], fades[1], 1) * (first.type === 'lord' ? lord : 1);
         const h = hits.get(first) ?? { n: 0, t: best, dmg: 0, dx: 0, dz: 0, left: first.hp + first.ward };
         h.n++;
         h.dmg += d;
@@ -250,7 +251,7 @@ export class Gun {
       const dx = h.dx / h.n,
         dz = h.dz / h.n;
       const close = h.t < 3.2 && h.n >= 5;
-      const push = 0.5 + h.n * 0.26;
+      const push = 0.5 + Math.min(h.n, 24) * 0.26;
       g.rend = close;
       g.damage(e, h.dmg, dx * push, dz * push, g.x + dx * h.t, e.y + e.def.fly + e.def.h * (0.4 + Math.random() * 0.25), g.z + dz * h.t, true, close);
       if (h.n >= 4 && e.type !== 'lord' && e.state !== S_DYING) g.brood.stun(e, KICK_DAZE);

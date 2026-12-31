@@ -81,6 +81,7 @@ export class Picture {
       altReady: app.game.discharge.ready,
       arsenal: app.game.rules.arsenal !== null,
       canLoad: app.game.rules.arsenal?.canLoad ?? false,
+      sorten: (app.game.rules.arsenal?.sorten().length ?? 0) > 1,
     });
 
     const rage = inTitle ? 0 : clamp((app.game.heat - 0.4) / 0.6, 0, 1);

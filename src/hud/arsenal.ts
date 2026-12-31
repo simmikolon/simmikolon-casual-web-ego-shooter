@@ -4,14 +4,15 @@
 // Jede Haltung ist ein gezeichnetes Bild (art/waffen/arsenal/arsenal.ts), an dem der Lauf schon richtig steht. Hier wird nur entschieden, welches
 // gerade dran ist (pose), und es wird im Ganzen geschoben: beim Gehen, Schwenken, Wechseln, im Rückstoß. Nie verzerrt oder gedreht – sonst zeigte
 // der Lauf nicht mehr aufs Fadenkreuz.
-import { type Ansicht, nameVon, type Zeichnung } from '../art/waffen/arsenal/arsenal';
+import { type Ansicht, type Bauart, nameVon, type Zeichnung, zeigtPatrone } from '../art/waffen/arsenal/arsenal';
 import { seitlich } from '../art/waffen/arsenal/fund';
+import type { Patrone } from '../art/waffen/arsenal/munition';
 import { ansicht, bereite } from '../art/waffen/arsenal/vorrat';
 import { koerne } from '../art/waffen/bank';
 import { clamp } from '../core/util';
 import { Pix } from '../gfx/pix';
 import { stageAt, STAGES } from '../game/data/arms';
-import { KALIBER, pulver, WAFFEN, WAFFEN_IDS, type WaffenId, WAHN } from '../game/data/arsenal';
+import { KALIBER, pulver, stamm, WAFFEN, WAFFEN_IDS, type WaffenId, WAHN } from '../game/data/arsenal';
 import { LEVEL_TIME } from '../game/notes';
 import { type Arsenal, DRIN, type Hand, KOMMT, PUMPE, RASTET, SCHNAPPT } from '../game/weapons/arsenal';
 import { DISCHARGE_LEVEL } from '../game/weapons/discharge';
@@ -21,10 +22,15 @@ import { flash, flying, grid, hang, HOT, light, lit, place, smokes, sprite } fro
 import { CYAN, DIM, INK, LAV, OFF, radarSpot, RADAR_SCALE, WHITE, YELLOW } from './kit';
 import { drawArm, foreseeArm, raised } from './schubarm';
 
+/** Als welche Waffe sie gezeichnet ist: Andere Munition ändert ihr Bild nicht – nur die Patronen, die er dabei in der Hand hat (PATRONEN) */
+const BAU: Partial<Record<WaffenId, Bauart>> = { dumdum: 'pistole', spreng: 'flinte', superschrot: 'doppelflinte' };
+const bau = (id: WaffenId): Bauart => BAU[id] ?? (id as Bauart);
+const PATRONEN: Partial<Record<WaffenId, Patrone>> = { spreng: 'spreng', superschrot: 'super' };
+
 /** Was in jeder Hand zuletzt zu sehen war: Fehlt ein Bild noch, bleibt es stehen */
 const shown = new Map<number, [Ansicht, Zeichnung]>();
 /** Mündungsfeuer: halbe Größe; und so viel Rauch */
-const FEUER: Record<WaffenId, number> = { pistole: 21, flinte: 34, uzi: 16, plasma: 21, chaingun: 24, doppelflinte: 30, raketenwerfer: 38, plasmagewehr: 14, laser: 13, machete: 0, granatwerfer: 27, gravitation: 27 };
+const FEUER: Record<WaffenId, number> = { pistole: 21, flinte: 34, uzi: 16, plasma: 21, chaingun: 24, doppelflinte: 30, raketenwerfer: 38, plasmagewehr: 14, laser: 13, machete: 0, granatwerfer: 27, gravitation: 27, dumdum: 24, spreng: 36, superschrot: 44 };
 /** Die Läufe der Doppelflinte: so weit (Bildpunkte) liegt jede Mündung neben der Mitte */
 const LAUF_AB = 7;
 /** Nach dem Schuss (s): So lange stehen die Klauen offen, so lange ist die Kammer dunkel, bis dahin sammelt sie sich neu */
@@ -111,7 +117,8 @@ function laeuft({ laeufe }: Arsenal, h: Hand): string {
 }
 
 function pose(a: Arsenal, h: Hand, schnell: number, zeit: number): Pose {
-  const { laden, paar, id } = a;
+  const { laden, paar } = a;
+  const id = bau(a.id);
   // (in der Kammer der Plasmakanone tobt es, auch wenn er sie nur hält)
   const ruhe = id === 'chaingun' ? laeuft(a, h) : id === 'laser' ? strahlt(a, h, zeit) : h.ammo <= 0 && (id === 'pistole' || id === 'plasma' || id === 'doppelflinte' || id === 'plasmagewehr') ? 'leer' : id === 'plasma' || id === 'plasmagewehr' ? ['ruhe', 'ruhe1', 'ruhe2'][Math.floor(zeit * 7) % 3] : 'ruhe';
   if (id === 'machete') return schlaegt(a, h.since / schnell);
@@ -182,8 +189,11 @@ export function drawArsenal(f: Frame): void {
   light(f);
   foreseeArm(g);
   // was er gleich brauchen könnte, wird schon gezeichnet: was er trägt, und was am Altar schwebt
-  for (const b of a.besitz.values()) bereite(b.id, b.haende.length > 1);
-  for (const p of g.pickups) if (p.waffe && (WAFFEN[p.waffe].paar || !a.besitz.has(p.waffe))) bereite(p.waffe, a.besitz.has(p.waffe));
+  for (const b of a.besitz.values()) bereite(bau(b.id), b.haende.length > 1, PATRONEN[b.id]);
+  for (const p of g.pickups) if (p.waffe && (WAFFEN[p.waffe].paar || !a.besitz.has(p.waffe))) {
+    const b = a.besitz.get(stamm(p.waffe));
+    bereite(bau(p.waffe), !!b && (WAFFEN[p.waffe].statt ? b.haende.length > 1 : a.besitz.has(p.waffe)), PATRONEN[p.waffe]);
+  }
   for (const h of [...a.haende].sort((x, y) => x.side - y.side)) hold(f, a, h);
   flying(f, a.cases);
   drawArm(f);
@@ -195,9 +205,10 @@ function hold(f: Frame, a: Arsenal, h: Hand): void {
   const zwei = a.paar;
   const schnell = g.overdrive > 0 ? WAHN : 1;
   const { haltung, dx, dy } = pose(a, h, schnell, g.time);
-  const will: Ansicht = { art: a.id, haltung, seite: side, zwei };
+  const art = bau(a.id);
+  const will: Ansicht = { art, haltung, seite: side, zwei, ...(zeigtPatrone(haltung) && PATRONEN[a.id] && { patrone: PATRONEN[a.id] }) };
   const before = shown.get(side);
-  const fremd = !before || before[0].art !== a.id || before[0].zwei !== zwei;
+  const fremd = !before || before[0].art !== art || before[0].zwei !== zwei;
   let z = ansicht(will);
   let zeigt = will;
   if (!z && fremd) z = ansicht((zeigt = { ...will, haltung: 'ruhe' }), true);
@@ -259,7 +270,7 @@ const WIDE = 54;
 /** ... links davon steht, wie oft die Punkte zählen */
 const BALKEN = WIDE - 16;
 /** Patronen: Breite, Höhe, Abstand von einer zur nächsten – und für wie viele Schuss eine steht */
-const PATRONE: Record<WaffenId, readonly [number, number, number, number?]> = { pistole: [2, 5, 3], flinte: [4, 6, 6], uzi: [1, 4, 2], plasma: [4, 6, 5], chaingun: [2, 6, 3, 6], doppelflinte: [6, 12, 9], raketenwerfer: [5, 11, 8], plasmagewehr: [3, 6, 4, 3], laser: [3, 6, 4, 8], machete: [0, 0, 0], granatwerfer: [5, 8, 8], gravitation: [7, 9, 10] };
+const PATRONE: Record<WaffenId, readonly [number, number, number, number?]> = { pistole: [2, 5, 3], flinte: [4, 6, 6], uzi: [1, 4, 2], plasma: [4, 6, 5], chaingun: [2, 6, 3, 6], doppelflinte: [6, 12, 9], raketenwerfer: [5, 11, 8], plasmagewehr: [3, 6, 4, 3], laser: [3, 6, 4, 8], machete: [0, 0, 0], granatwerfer: [5, 8, 8], gravitation: [7, 9, 10], dumdum: [3, 6, 4], spreng: [5, 8, 7], superschrot: [8, 13, 11] };
 /** So lange (s) stehen nach dem Wechseln Name und Gürtel da */
 const ZEIGT = 2.2;
 
@@ -344,14 +355,15 @@ export function drawArsenalPanel(f: Frame): void {
   // ---- Darüber der Gürtel: Wechselt er, stehen Name und Waffen da, sonst nur ihre Tasten
   // (auf dem Touchscreen stehen dort schon die Knöpfe)
   const zeigt = !ui.touch && (a.held < ZEIGT || a.next !== null);
-  let gy = py - 10,
+  let gy = sorten(f, a, x1, py) - 10,
     gx = x1;
   if (zeigt) {
     hud.text(a.werte().name, x1, gy - 1, 1, col, 1, a.held < 0.5 ? 0.8 : 0.35);
     gy -= 11;
   }
   if (a.besitz.size > 1) {
-    if (zeigt) gy = liste(f, a, x1, gy - 5);
+    // (hat er nur die Munition gewechselt, genügt die Reihe davor)
+    if (zeigt && !(a.next ? stamm(a.next) === stamm(a.id) : a.blieb)) gy = liste(f, a, x1, gy - 5);
     else gx = tasten(f, a, x1, gy);
   }
   // Entladung: Ihr Zeichen leuchtet daneben, sobald sie bereit ist (mit Touch-Steuerung leuchtet stattdessen deren Knopf)
@@ -368,19 +380,71 @@ export function drawArsenalPanel(f: Frame): void {
   calls(f, ready, now.col, od);
 }
 
-/** Für die Gravitationsgranaten steht am Gürtel keine Waffe (der Werfer ist schon da), sondern eine davon: vorn der Käfig um die Kugel, Hülse, Rand */
-const GRANATE = ['....###.########.##', '..##.##.99999999.99', '.##.###.########.##', '###.##..########.##', '##.###..88888888.88', '.##.###.77777777.77', '..##.##.77777777.77', '....###.66666666.66'];
+/** Munition, als einzelne Patrone, die Spitze links: vorn, was herausfliegt, dann Hülse und Rand */
+const PATRONE_BILD: Partial<Record<WaffenId, readonly string[]>> = {
+  pistole: ['..###.######.#', '.####.999999.9', '#####.######.#', '#####.888888.8', '.####.777777.7', '..###.666666.6'],
+  // (die Spitze ist eingesägt und biegt sich auf)
+  dumdum: ['##.##.######.#', '.####.999999.9', '..###.######.#', '..###.888888.8', '.####.777777.7', '##.##.666666.6'],
+  flinte: ['############.####', '999999999999.9999', '############.####', '############.####', '888888888888.8888', '777777777777.7777', '666666666666.6666'],
+  // (vorn schaut der Zünder heraus)
+  spreng: ['....#########.###', '..#.999999999.999', '###.#########.###', '###.#########.###', '###.888888888.888', '..#.777777777.777', '....666666666.666'],
+  doppelflinte: ['############.###', '888888888888.888', '777777777777.777', '................', '############.###', '888888888888.888', '777777777777.777'],
+  // (länger, dicker, mit hohem Fuß)
+  superschrot: ['############.######', '############.######', '888888888888.888888', '777777777777.777777', '...................', '############.######', '############.######', '888888888888.888888', '777777777777.777777'],
+  granatwerfer: ['..#####.########.##', '.######.99999999.99', '#######.########.##', '#######.########.##', '#######.88888888.88', '#######.77777777.77', '.######.77777777.77', '..#####.66666666.66'],
+  // (vorn der Käfig um die Kugel)
+  gravitation: ['....###.########.##', '..##.##.99999999.99', '.##.###.########.##', '###.##..########.##', '##.###..88888888.88', '.##.###.77777777.77', '..##.##.77777777.77', '....###.66666666.66'],
+};
+function patrone(id: WaffenId): Pix {
+  const bild = PATRONE_BILD[id]!;
+  const p = new Pix(bild[0].length, bild.length);
+  bild.join('').split('').forEach((c, i) => c !== '.' && p.d.set([0, 1, 2, 3].map((k) => (k === 3 || c === '#' ? 255 : 25 * +c)), i * 4));
+  return p;
+}
 
-/** Klein am Gürtel: hell genug, dass jede Farbe darauf steht */
+/** Klein am Gürtel: hell genug, dass jede Farbe darauf steht. Besondere Munition ist dort eine Patrone neben ihrer Waffe */
 function zeichen(id: WaffenId): Pix {
-  if (id === 'gravitation') {
-    const p = new Pix(GRANATE[0].length, GRANATE.length);
-    GRANATE.join('').split('').forEach((c, i) => c !== '.' && p.d.set([0, 1, 2, 3].map((k) => (k === 3 || c === '#' ? 255 : 25 * +c)), i * 4));
-    return p;
-  }
+  if (WAFFEN[id].statt) return patrone(id);
   const p = seitlich(id, 600);
   for (let i = 0; i < p.d.length; i += 4) p.d.fill(Math.round(255 * Math.min(1, 0.5 + (p.d[i] + p.d[i + 1] + p.d[i + 2]) / 700)), i, i + 3);
   return p;
+}
+
+/** Hat er für die Waffe in der Hand mehr als eine Sorte Munition, stehen sie über dem Magazin nebeneinander: Die geladene leuchtet, an jeder steht, wie
+ * viel davon noch da ist. Liefert, wo es darüber weitergeht */
+function sorten({ r, ui }: Frame, a: Arsenal, x1: number, y: number): number {
+  const alle = a.sorten();
+  if (alle.length < 2) return y;
+  const { hud } = r;
+  const now = a.next ?? a.id;
+  const eben = a.blieb && a.held < 0.35;
+  const reihe = alle.flatMap((id) => {
+    const name = 'sorte_' + id;
+    if (!r.rects[name] && !r.addSprite(name, patrone(id))) return [];
+    const n = a.bleibt(id),
+      zahl = n === Infinity ? '' : '' + n;
+    return [{ id, name, q: r.rects[name], n, zahl, w: zahl ? hud.textWidth(zahl) : 9 }];
+  });
+  // (davor die Taste dazu; am Gamepad und auf dem Touchscreen gibt es dafür Knöpfe)
+  const taste = ui.touch || ui.pad ? 0 : 9;
+  const breit = reihe.reduce((b, { q, w }) => b + q.w + 3 + w + 6, taste - 6);
+  let x = x1 - breit;
+  // (dunkler Grund: Sie steht oft mitten auf der Waffe)
+  hud.fill(x - 2, y - 13, breit + 3, 12, INK);
+  if (taste) hud.text('T', x, y - 11, 1, LAV);
+  x += taste;
+  for (const { id, name, q, n, zahl, w } of reihe) {
+    const { col } = WAFFEN[id];
+    const on = id === now;
+    const tint: RGB = on ? (eben ? WHITE : col) : n <= 0 ? OFF : [col[0] * 0.5, col[1] * 0.5, col[2] * 0.5];
+    hud.sprite2d(name, x, y - 7 - Math.round(q.h / 2), 1, tint, on ? (eben ? 0.9 : 0.35) : 0);
+    const zx = x + q.w + 3;
+    if (zahl) hud.text(zahl, zx, y - 11, 1, on ? WHITE : n <= 0 ? OFF : LAV, 0, on ? 0.2 : 0);
+    else endlos(hud, zx, y - 9, on ? WHITE : LAV);
+    if (on) hud.fill(x, y - 2, q.w + 3 + w, 1, col, 0.5);
+    x = zx + w + 6;
+  }
+  return y - 14;
 }
 
 /** Höhe einer Zeile der Liste – trägt er viel, rücken sie zusammen, damit sie unter dem Radar bleibt –, und so weit vom Rand stehen ihre Tasten */

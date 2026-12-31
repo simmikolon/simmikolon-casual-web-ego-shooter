@@ -364,6 +364,7 @@ export class Rules {
     this.arsenal?.raketen.lights(L);
     this.arsenal?.granaten.lights(L);
     this.arsenal?.risse.lights(L);
+    this.arsenal?.sprengsaetze.lights(L);
     this.arsenal?.bolzen.lights(L);
     this.arsenal?.laser.lights(L);
     this.portal.lights(L, time);
@@ -377,6 +378,7 @@ export class Rules {
     this.arsenal?.raketen.draw(r, rx, rz);
     this.arsenal?.granaten.draw(r, rx, rz);
     this.arsenal?.risse.draw(r, rx, rz);
+    this.arsenal?.sprengsaetze.draw(r, rx, rz);
     this.arsenal?.bolzen.draw(r, rx, rz, cam);
     this.arsenal?.laser.draw(r, rx, rz, cam);
     relic.orbs.draw(r, cam, rx, rz);
@@ -389,11 +391,11 @@ export class Rules {
 
   // ---------------------------------------------------------------- Waffen
 
-  /** Jedes Bild: was der Spieler in der Hand hat. Die zweite Taste zündet die Entladung, `load` lädt nach; `slot` und `step` wechseln die Waffe (nur im Arsenal). */
-  wield(dt: number, fire: boolean, alt: boolean, load = false, slot = -1, step = 0): void {
+  /** Jedes Bild: was der Spieler in der Hand hat. Die zweite Taste zündet die Entladung, `load` lädt nach; `slot` und `step` wechseln die Waffe, `sorte` ihre Munition (nur im Arsenal). */
+  wield(dt: number, fire: boolean, alt: boolean, load = false, slot = -1, step = 0, sorte = false): void {
     this.g.simmer(dt);
     if (alt) this.g.discharge.fire();
-    if (this.arsenal) this.arsenal.update(dt, fire, load, slot, step);
+    if (this.arsenal) this.arsenal.update(dt, fire, load, slot, step, sorte);
     else this.relic.update(dt, fire, load);
   }
 

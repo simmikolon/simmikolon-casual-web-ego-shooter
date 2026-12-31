@@ -66,6 +66,7 @@ export function humanControls(app: App, dt: number): Controls {
     load: input.pressed.has('KeyR'),
     slot: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].findIndex((n) => input.pressed.has('Digit' + n) || input.pressed.has('Numpad' + n)),
     step: input.swap,
+    sorte: input.sorte || input.pressed.has('KeyT'),
   };
 }
 

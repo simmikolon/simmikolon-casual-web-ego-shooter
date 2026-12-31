@@ -11,6 +11,7 @@ import * as FL from './flinte';
 import * as GW from './granatwerfer';
 import * as LA from './laser';
 import * as MA from './machete';
+import { dumdum, flintenpatrone, SCHROT } from './munition';
 import * as PI from './pistole';
 import * as PL from './plasma';
 import * as PG from './plasmagewehr';
@@ -28,6 +29,16 @@ export function seitlich(id: WaffenId, weit: number): Pix {
   if (id === 'gravitation') return mitKorn(1, () => {
     const b = new Bank();
     GW.patrone(b, { m: mal(mal(rot(0, -16, 0), QUER), rot(-24, 0, 0)), o: [5, -2.4, weit * 0.42] }, 'riss', 60);
+    return b.zeichne().pix;
+  });
+  // (und so auch, was sonst in die Waffen passt, die er schon hat)
+  if (id === 'dumdum' || id === 'spreng' || id === 'superschrot') return mitKorn(1, () => {
+    const b = new Bank();
+    const m = mal(mal(rot(0, -16, 0), QUER), rot(-24, 0, 0)),
+      z = weit * 0.42;
+    if (id === 'dumdum') dumdum(b, { m, o: [4.4, -2, z] }, [0, 0, 0], [0, 0, 1], 60, 1.6);
+    else if (id === 'spreng') flintenpatrone(b, { m, o: [5, -2.4, z] }, [0, 0, 0], [0, 0, 1], 'spreng', 60, 1.5);
+    else for (const [i, y] of [1.8, -1.8].entries()) flintenpatrone(b, { m, o: [5, -2.4, z] }, [0, y, i * 1.2], [0, 0, 1], 'super', 60 + i * 10, 1.6);
     return b.zeichne().pix;
   });
   return mitKorn(1, () => {
@@ -67,9 +78,27 @@ export function schachtel(k: Kaliber): Pix {
       b.strich(p, [-3.6, -1.6, -2.4], [3.6, -1.6, -2.4], -2);
       for (let i = 0; i < 4; i++) for (const z of [1, -1]) {
         const x = -2.7 + i * 1.8;
-        b.rohr(b.teil(q, FL.PATRONE, { group: 10 + i }), [x, -1, z], [x, 2.6, z], 0.85, 0.85, 10);
+        b.rohr(b.teil(q, SCHROT, { group: 10 + i }), [x, -1, z], [x, 2.6, z], 0.85, 0.85, 10);
         b.rohr(b.teil(q, MESSING, { group: 10 + i }), [x, 2.4, z], [x, 3.5, z], 0.92, 0.92, 10);
       }
+      return b.zeichne().pix;
+    }
+    if (k === 'dumdum' || k === 'spreng') {
+      // dieselbe Pappschachtel, nur stehen sie darin mit der Spitze nach oben: So sieht man, was es ist
+      const p = b.teil(q, PAPPE, { group: 1 });
+      b.quader(p, -4, 4, -3.2, 0.6, -2.4, 2.4);
+      b.quader(b.teil(q, DUNKEL, { group: 1 }), -3.6, 3.6, 0.5, 0.65, -2, 2);
+      b.strich(p, [-3.6, -0.6, -2.4], [3.6, -0.6, -2.4], 0, weiss);
+      b.strich(p, [-3.6, -1.8, -2.4], [3.6, -1.8, -2.4], -2);
+      if (k === 'spreng') for (let i = 0; i < 4; i++) for (const z of [1, -1]) flintenpatrone(b, q, [-2.7 + i * 1.8, -2.2, z], [0, 1, 0], 'spreng', 10 + i, 0.85);
+      else for (let i = 0; i < 4; i++) for (const z of [1, -1]) dumdum(b, q, [-2.7 + i * 1.8, -1.6, z], [0, 1, 0], 10 + i, 0.86);
+      return b.zeichne().pix;
+    }
+    if (k === 'super') {
+      // zwei dicke Patronen, die eine lehnt an der anderen, das Messing nach oben
+      const auf = (w: number): V3 => [Math.sin(w), -Math.cos(w), 0];
+      flintenpatrone(b, q, [-2.3, 4.4, 0], auf(-0.08), 'super', 60, 1.75);
+      flintenpatrone(b, q, [3, 3.6, -1.4], auf(-0.5), 'super', 80, 1.75);
       return b.zeichne().pix;
     }
     if (k === 'zelle') {

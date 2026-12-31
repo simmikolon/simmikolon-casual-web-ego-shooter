@@ -13,8 +13,9 @@
 // Von außen: Rules ruft update (jedes Bild, in dem man handeln kann), settle (immer), falls, trove, supply und gift; Game ruft take, wenn etwas
 // aufgehoben ist. Das Bild steht in hud/arsenal.ts, die Zeichnung in art/waffen/arsenal/.
 import { clamp, rand } from '../../core/util';
+import { EYE, PLAYER_R } from '../common';
 import * as klang from '../../klang/arsenal';
-import { BOX_HP, GABEN, GREIFT_ZU, KALIBER, type Kaliber, pulver, SCHWER, WAFFEN, WAFFEN_IDS, type WaffenDef, type WaffenId, WAHN, type Werte } from '../data/arsenal';
+import { BOX_HP, GABEN, GREIFT_ZU, JEDE, KALIBER, type Kaliber, pulver, SCHWER, stamm, WAFFEN, WAFFEN_IDS, type WaffenDef, type WaffenId, WAHN, type Werte } from '../data/arsenal';
 import type { Enemy, Pickup, V3 } from '../entities';
 import type { Game } from '../game';
 import type { RGB } from '../../gfx/renderer';
@@ -28,6 +29,8 @@ import { Lead, POWDER } from './lead';
 import { Plasma } from './plasma';
 import { Raketen } from './raketen';
 import { Risse } from './riss';
+import { Sprengsaetze } from './sprengsatz';
+import { Wunden } from './wunden';
 
 /** Wechseln: So lange (s) sinkt die alte, so lange kommt die neue hoch; schießen kann man kurz davor */
 const SENKEN = 0.13,
@@ -85,6 +88,10 @@ export class Arsenal {
   readonly granaten: Granaten;
   /** ... und was seine Gravitationsgranaten aufreißen */
   readonly risse: Risse;
+  /** ... und die Flinte, wenn Explosionsgeschosse in ihr stecken */
+  readonly sprengsaetze: Sprengsaetze;
+  /** Wer von einem Dum-Dum-Geschoss blutet */
+  readonly wunden: Wunden;
   /** ... und das Plasmagewehr */
   readonly bolzen: BolzenFlug;
   /** Der Strahl des Lasers */
@@ -100,9 +107,11 @@ export class Arsenal {
   next: WaffenId | null = null;
   /** Wechseln: so weit ist sie gerade unten (0 = oben, 1 = ganz weg) */
   sunk = 1;
+  /** Beim letzten Wechsel blieb die Waffe, nur ihre Munition ist eine andere */
+  blieb = false;
   laden: Laden = { t: -1, leer: false, phase: 'auf' };
   /** Vorrat je Kaliber */
-  readonly vorrat: Record<Kaliber, number> = { schrot: 0, neun: 0, zelle: 0, gurt: 0, rakete: 0, kristall: 0, granate: 0, riss: 0 };
+  readonly vorrat: Record<Kaliber, number> = { schrot: 0, neun: 0, zelle: 0, gurt: 0, rakete: 0, kristall: 0, granate: 0, riss: 0, dumdum: 0, spreng: 0, super: 0 };
   /** Zum Testen und im Raum der Brut: Nichts geht aus */
   endlos = false;
   /** Zeit seit dem letzten Fund (s), was es war und wie viel */
@@ -110,7 +119,7 @@ export class Arsenal {
   /** Zeit, seit die Waffe in der Hand ist (s) */
   held = 0;
   /** für die Auswertung */
-  readonly log = { shots: 0, found: 0, dry: 0, per: { pistole: 0, flinte: 0, uzi: 0, plasma: 0, chaingun: 0, doppelflinte: 0, raketenwerfer: 0, plasmagewehr: 0, laser: 0, machete: 0, granatwerfer: 0, gravitation: 0 } as Record<WaffenId, number> };
+  readonly log = { shots: 0, found: 0, dry: 0, per: Object.fromEntries(WAFFEN_IDS.map((id) => [id, 0])) as Record<WaffenId, number> };
   private cool = 0;
   private want = 0;
   private wantLoad = 0;
@@ -118,6 +127,10 @@ export class Arsenal {
   /** beim Paar: wer als Nächstes schießt */
   private turnOf = 0;
   private purse = 0;
+  /** so viele Schachteln fielen schon, seit er besondere Munition brauchen kann */
+  private boxes = 0;
+  /** der Rückstoß trägt ihn noch (Schritt je Sekunde) */
+  private readonly schub = { x: 0, z: 0 };
   /** so viele Gaben des Altars sind schon vergeben */
   private given = 0;
   private pumped = 0;
@@ -125,6 +138,8 @@ export class Arsenal {
   private leere = 0;
   /** Teilen sich zwei eine Taste: die, die er dort zuletzt in der Hand hatte */
   private readonly zuletzt = new Map<number, WaffenId>();
+  /** ... und mit welcher Munition er jede Waffe zuletzt geladen hatte */
+  private readonly geladen = new Map<WaffenId, WaffenId>();
 
   constructor(private readonly g: Game) {
     this.lead = new Lead(g);
@@ -133,6 +148,8 @@ export class Arsenal {
     this.raketen = new Raketen(g);
     this.granaten = new Granaten(g);
     this.risse = new Risse(g);
+    this.sprengsaetze = new Sprengsaetze(g);
+    this.wunden = new Wunden(g);
     this.bolzen = new BolzenFlug(g);
     this.laser = new Laser(g);
     this.klinge = new Klinge(g);
@@ -183,9 +200,9 @@ export class Arsenal {
   get canLoad(): boolean {
     return !this.loading && this.next === null && this.spare() > 0 && this.ammo < this.size;
   }
-  /** Fehlt es an Munition für irgendetwas, das er trägt? */
+  /** Fehlt es an Munition für irgendetwas, das er trägt? (Besondere ist immer knapp) */
   get low(): boolean {
-    return this.kaliber.some((k) => this.vorrat[k] < KALIBER[k].box * 1.2);
+    return this.kaliber.some((k) => !KALIBER[k].selten && this.vorrat[k] < KALIBER[k].box * 1.2);
   }
   /** Kaliber, die er brauchen kann */
   get kaliber(): Kaliber[] {
@@ -204,11 +221,11 @@ export class Arsenal {
 
   // ---------------------------------------------------------------- Ein Bild lang
 
-  /** `slot`: Taste 0, 1, 2, 3 … (−1 = keine); `step`: eine weiter (1) oder zurück (−1) */
-  update(dt: number, fire: boolean, load: boolean, slot = -1, step = 0): void {
+  /** `slot`: Taste 0, 1, 2, 3 … (−1 = keine); `step`: eine weiter (1) oder zurück (−1); `sorte`: dieselbe, aber mit anderer Munition */
+  update(dt: number, fire: boolean, load: boolean, slot = -1, step = 0, sorte = false): void {
     this.got.t += dt;
     this.held += dt;
-    this.waehle(slot, step);
+    this.waehle(slot, step, sorte);
     this.wechsle(dt);
     // (wer kurz tippt, während sie noch nachlädt oder durchlädt, dessen Schuss kommt gleich danach)
     this.want = fire ? MERKT : Math.max(0, this.want - dt);
@@ -279,23 +296,46 @@ export class Arsenal {
     this.raketen.update(dt);
     this.granaten.update(dt);
     this.risse.update(dt);
+    this.sprengsaetze.update(dt);
+    this.wunden.update(dt);
     this.bolzen.update(dt);
+    this.weicht(dt);
   }
 
   // ---------------------------------------------------------------- Wechseln
 
-  private waehle(slot: number, step: number): void {
+  /** Womit er diese Waffe laden kann, die gewöhnliche Munition zuerst */
+  sorten(id = this.next ?? this.id): WaffenId[] {
+    const s = stamm(id);
+    return WAFFEN_IDS.filter((i) => stamm(i) === s && this.besitz.has(i));
+  }
+  /** Die nächste davon, für die er etwas hat (null: keine) */
+  private andere(alle: readonly WaffenId[], id: WaffenId): WaffenId | null {
+    const i = alle.indexOf(id);
+    return [...alle.slice(i + 1), ...alle.slice(0, Math.max(0, i))].find((id) => this.bleibt(id) > 0) ?? null;
+  }
+  private waehle(slot: number, step: number, sorte: boolean): void {
     const now = this.next ?? this.id;
     if (slot >= 0) {
-      // (liegen dort zwei, wechselt noch einmal drücken zur anderen; sonst kommt die, die er dort zuletzt hatte – hat sie nichts mehr, die andere)
+      // (liegen dort mehrere, wechselt noch einmal drücken reihum zur nächsten, für die er etwas hat; sonst kommt die, die er dort zuletzt hatte – hat sie
+      // nichts mehr, eine andere)
       const hier = WAFFEN_IDS.filter((id) => WAFFEN[id].platz === slot && this.besitz.has(id));
       const i = hier.indexOf(now),
         alt = this.zuletzt.get(slot);
-      const id = i >= 0 ? hier[(i + 1) % hier.length] : alt && this.bleibt(alt) > 0 ? alt : (hier.find((id) => this.bleibt(id) > 0) ?? hier[0]);
+      const id = i >= 0 ? this.andere(hier, now) : alt && this.bleibt(alt) > 0 ? alt : (hier.find((id) => this.bleibt(id) > 0) ?? hier[0]);
       if (id) this.zieh(id);
     } else if (step) {
-      const alle = WAFFEN_IDS.filter((id) => this.besitz.has(id) && (id === now || this.bleibt(id) > 0));
-      this.zieh(alle[(alle.indexOf(now) + step + alle.length) % alle.length]);
+      // (Waffe für Waffe, jede mit der Munition, die zuletzt darin war)
+      const alle = WAFFEN_IDS.filter((id) => !WAFFEN[id].statt && this.besitz.has(id) && (id === stamm(now) || this.sorten(id).some((i) => this.bleibt(i) > 0)));
+      const s = alle[(alle.indexOf(stamm(now)) + step + alle.length) % alle.length];
+      if (s === stamm(now)) return;
+      const alt = this.geladen.get(s) ?? s;
+      this.zieh(this.bleibt(alt) > 0 ? alt : (this.andere(this.sorten(s), alt) ?? s));
+    } else if (sorte) {
+      const alle = this.sorten(now),
+        id = this.andere(alle, now);
+      if (id) this.zieh(id);
+      else if (alle.length > 1) this.g.sfx.play(klang.klick);
     }
   }
 
@@ -315,9 +355,11 @@ export class Arsenal {
     this.sunk += dt / SENKEN;
     if (this.sunk < 1) return;
     this.sunk = 1;
+    this.blieb = this.id !== this.next && stamm(this.id) === stamm(this.next);
     this.id = this.next;
     this.next = null;
     this.zuletzt.set(this.def.platz, this.id);
+    this.geladen.set(stamm(this.id), this.id);
     this.held = 0;
     this.laden.t = -1;
     this.turnOf = 0;
@@ -325,12 +367,14 @@ export class Arsenal {
     this.want = 0;
     this.pumped = 2;
     if (this.def.klinge) this.g.sfx.play(klang.blank);
+    else if (this.blieb) this.g.sfx.play(klang.umgeladen, stamm(this.id));
     else this.g.sfx.play(klang.ziehen, !!this.def.beide);
   }
 
   /** Die nächste, für die noch etwas da ist */
   private beste(): WaffenId {
-    return GREIFT_ZU.find((id) => this.bleibt(id) > 0) ?? 'pistole';
+    const { statt } = this.def;
+    return statt && this.bleibt(statt) > 0 ? statt : GREIFT_ZU.find((id) => this.bleibt(id) > 0) ?? 'pistole';
   }
 
   // ---------------------------------------------------------------- Laden
@@ -367,7 +411,7 @@ export class Arsenal {
       if (p < FAELLT && L.t >= FAELLT) for (const h of this.haende) {
         if (leer) this.cases.toss(wo(h), leer);
         // (was verschossen ist, springt nach hinten heraus, die eine nach links, die andere nach rechts)
-        else for (let i = h.ammo; i < this.def.magazin; i++) this.cases.eject([i & 1 ? -2.5 : -5.5, -6, 44], i & 1 ? 0.9 : -1, 'schrot');
+        else for (let i = h.ammo; i < this.def.magazin; i++) this.cases.eject([i & 1 ? -2.5 : -5.5, -6, 44], i & 1 ? 0.9 : -1, this.huelse);
       }
       if (p < RASTET && L.t >= RASTET) {
         sfx.play(laut, 1);
@@ -434,9 +478,15 @@ export class Arsenal {
     const { since } = this.haende[0];
     const schnell = this.g.overdrive > 0 ? WAHN : 1;
     if (since < PUMPE[this.pumped] * schnell) return;
-    if (!this.pumped && !this.def.trommel) this.cases.eject([15, -13.5, 48], 1.5, 'schrot');
+    if (!this.pumped && !this.def.trommel) this.cases.eject([15, -13.5, 48], 1.5, this.huelse);
     this.g.sfx.play(this.def.trommel ? klang.trommel : klang.pumpe, this.pumped as 0 | 1);
     this.pumped++;
+  }
+
+  /** Was aus einer Flinte springt */
+  private get huelse(): Huelse {
+    const { spreng, stoss } = this.def;
+    return spreng ? 'spreng' : stoss ? 'super' : 'schrot';
   }
 
   // ---------------------------------------------------------------- Der Hieb
@@ -473,7 +523,8 @@ export class Arsenal {
     const muzzle: V3 = [h.side * w.vorn[0], w.vorn[1], 0.5];
     const dmg = w.dmg * (g.perks.heavy ? SCHWER.dmg : 1);
     if (def.schrot) {
-      g.gun.volley(g.yaw, def.schrot.streuung, def.kipp ? Math.round((def.schrot.zahl * auf) / def.magazin) : def.schrot.zahl, def.schrot.nah, muzzle, dmg, POWDER);
+      g.gun.volley(g.yaw, def.schrot.streuung, def.kipp ? Math.round((def.schrot.zahl * auf) / def.magazin) : def.schrot.zahl, def.schrot.nah, muzzle, dmg, POWDER, def.schrot.schwund, def.schrot.fuerst);
+      if (def.stoss) this.wirft(def.stoss * Math.sqrt(auf / def.magazin), def.schrot.streuung, muzzle, def.col);
     } else if (def.hagel) {
       this.lead.bullet(g.yaw, muzzle, dmg, 1, false, POWDER);
       // (von so vielen Hülsen sieht man nur jede zweite)
@@ -483,11 +534,14 @@ export class Arsenal {
     else if (def.granate) {
       this.granaten.fire(g.yaw, muzzle, def.granate, dmg);
       this.leere = Math.min(def.magazin, this.leere + 1);
-    } else if (def.bolzen) this.bolzen.fire(g.yaw, muzzle, dmg, def.col);
+    } else if (def.spreng) this.sprengsaetze.fire(g.yaw, muzzle, dmg);
+    else if (def.bolzen) this.bolzen.fire(g.yaw, muzzle, dmg, def.col);
     else if (def.strahl) this.laser.brennt(muzzle, dmg * (1 + (def.strahl.mal - 1) * this.laser.heiss), def.col);
     else {
       // (die erste Kugel sitzt; wer sie herausjagt, streut ein wenig)
-      g.gun.ray(g.yaw + rand(-1, 1) * 0.008, POWDER, null, muzzle, false, dmg);
+      const a = g.yaw + rand(-1, 1) * 0.008;
+      if (def.wunde) this.wunden.schuss(a, muzzle, dmg, def.wunde, def.col);
+      else g.gun.ray(a, POWDER, null, muzzle, false, dmg);
       const t = g.tracers[g.tracers.length - 1];
       t.band = 1;
       t.w = 0.026;
@@ -505,17 +559,56 @@ export class Arsenal {
     if (!def.strahl && this.id !== 'machete') g.sfx.play(klang.knall, this.id, h.side);
   }
 
+  /** Super Schrot: Es stößt ihn zurück, und vor ihm steht einen Augenblick lang eine Wand aus Funken */
+  private wirft(v: number, breit: number, [mx, my, mz]: V3, col: RGB): void {
+    const { g } = this;
+    const c = Math.cos(g.yaw),
+      s = Math.sin(g.yaw);
+    this.schub.x -= c * v;
+    this.schub.z -= s * v;
+    const x = g.x + c * mz - s * mx,
+      z = g.z + s * mz + c * mx,
+      y = g.eyeY + EYE + my;
+    for (let i = 0; i < 44; i++) {
+      const a = g.yaw + rand(-1, 1) * breit,
+        w = rand(7, 17);
+      g.parts.spawn(x, y, z, Math.cos(a) * w, rand(-1.6, 2.4), Math.sin(a) * w, rand(0.12, 0.3), rand(0.014, 0.026), i % 3 ? POWDER : col, 3, 1, true);
+    }
+    g.flashes.push({ x: x + c * 1.2, y, z: z + s * 1.2, radius: 8, col: [1, 0.72, 0.5], t: 0, life: 0.16, ball: 0 });
+    g.feel.blast(x + c, z + s, 0.5);
+  }
+
+  /** ... und trägt ihn einen Schritt weit, aber nie in die Glut */
+  private weicht(dt: number): void {
+    const { g, schub } = this;
+    if (!schub.x && !schub.z) return;
+    const v = Math.hypot(schub.x, schub.z);
+    if (v < 0.15 || g.dead || g.dash.t > 0 || g.arena.inLava(g.x + (schub.x / v) * 0.45, g.z + (schub.z / v) * 0.45)) {
+      schub.x = schub.z = 0;
+      return;
+    }
+    g.arena.moveStep(g, schub.x * dt, schub.z * dt, PLAYER_R);
+    const k = Math.exp(-9 * dt);
+    schub.x *= k;
+    schub.z *= k;
+  }
+
   // ---------------------------------------------------------------- Fundstücke
 
   /** Er bekommt diese Waffe – oder, hat er schon eine, die zweite für die linke Hand. Hat er alles, gibt es Munition. `still`: ohne Fanfare */
   nimm(id: WaffenId, still = true): void {
     const { g } = this;
     const d = WAFFEN[id];
+    // (Munition allein nützt nichts: Die Waffe dazu bekommt er mit)
+    if (d.statt && !this.besitz.has(d.statt)) this.nimm(d.statt);
     const da = this.besitz.get(id);
-    const hand = (side: 1 | -1): Hand => ({ side, ammo: d.magazin, since: 9, shots: 0, kick: 0 });
-    if (!da) this.besitz.set(id, { id, haende: [hand(1)] });
-    else if (d.paar && da.haende.length < 2) da.haende.push(hand(-1));
-    else {
+    const hand = (side: 1 | -1, magazin = d.magazin): Hand => ({ side, ammo: magazin, since: 9, shots: 0, kick: 0 });
+    if (!da) this.besitz.set(id, { id, haende: d.statt && this.besitz.get(d.statt)!.haende.length > 1 ? [hand(1), hand(-1)] : [hand(1)] });
+    else if (d.paar && !d.statt && da.haende.length < 2) {
+      da.haende.push(hand(-1));
+      // (auch seine andere Munition verschießt er jetzt mit beiden)
+      for (const b of this.besitz.values()) if (WAFFEN[b.id].statt === id) b.haende.push(hand(-1, WAFFEN[b.id].magazin));
+    } else {
       if (d.kaliber) this.munition(d.kaliber, KALIBER[d.kaliber].start);
       return;
     }
@@ -557,17 +650,20 @@ export class Arsenal {
     this.purse = Math.min(BOX_HP * 1.5, this.purse + clamp(e.def.hp, 1, 20) * (0.7 + 0.3 * this.g.rules.loot.odds) * (this.klinge.schneidet ? WAFFEN.machete.klinge!.beute : 1));
     if (this.purse < BOX_HP) return;
     const voll = (k: Kaliber): number => this.vorrat[k] / KALIBER[k].most;
-    const pool = kaliber.filter((k) => voll(k) < 1);
-    if (!pool.length) return;
+    const alle = kaliber.filter((k) => voll(k) < 1),
+      selten = alle.filter((k) => KALIBER[k].selten),
+      sonst = alle.filter((k) => !KALIBER[k].selten);
+    if (!alle.length) return;
+    const pool = selten.length && (++this.boxes % JEDE === 0 || !sonst.length) ? selten : sonst;
     this.purse -= BOX_HP;
     pool.sort((a, b) => voll(a) - voll(b));
     const k = pool[Math.random() < 0.7 ? 0 : pool.length - 1];
     this.lege({ cal: k, zahl: KALIBER[k].box }, e.x, e.z);
   }
 
-  /** Was ein Großer bei sich trägt: von allem eine doppelte Schachtel (die des Fürsten fliegt einem zu) */
+  /** Was ein Großer bei sich trägt: von allem eine doppelte Schachtel, von besonderer Munition eine einfache (die des Fürsten fliegt einem zu) */
   trove(x: number, z: number, lord = false): void {
-    this.kaliber.forEach((k, i, all) => this.lege({ cal: k, zahl: KALIBER[k].box * 2 }, x + (i - (all.length - 1) / 2) * 0.5, z, lord));
+    this.kaliber.forEach((k, i, all) => this.lege({ cal: k, zahl: KALIBER[k].box * (KALIBER[k].selten ? 1 : 2) }, x + (i - (all.length - 1) / 2) * 0.5, z, lord));
   }
 
   private lege(was: Pick<Pickup, 'cal' | 'zahl' | 'waffe'>, x: number, z: number, homing = false): void {
@@ -618,7 +714,7 @@ export class Arsenal {
   /** Zum Testen: Diese in der Hand, `zwei` = als Paar */
   gib(id: WaffenId, zwei: boolean): void {
     if (!this.besitz.has(id)) this.nimm(id);
-    if (zwei && WAFFEN[id].paar && this.besitz.get(id)!.haende.length < 2) this.nimm(id);
+    if (zwei && WAFFEN[id].paar && this.besitz.get(id)!.haende.length < 2) this.nimm(stamm(id));
     this.id = id;
     this.next = null;
     this.sunk = 0;

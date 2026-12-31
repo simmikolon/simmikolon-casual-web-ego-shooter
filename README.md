@@ -38,6 +38,7 @@ Namen, seinen Werten und einem Rat (mehr unter [Der Raum der Brut](#der-raum-der
 | `Shift` (oder mittlere Maustaste, `L`) | Schub: ein Satz in Laufrichtung, der rammt, was im Weg steht |
 | `R` | nachladen |
 | `0` bis `9` / Mausrad | Waffe wechseln, wenn man mit den [klassischen Waffen](#die-klassischen-waffen) spielt |
+| `T` | andere Munition in dieselbe Waffe (ebenso) |
 | `1` `2` `3` / Maus + Klick | Segen wählen |
 | `P` / `Esc` | Pause |
 | `A` `D` / `←` `→` / Klick auf die Pfeile | Arena wählen (auf der Seite der Arenen) |
@@ -449,9 +450,16 @@ liegende Granaten stürzen hinein, und was es verschluckt, kommt nicht wieder. D
 brennt, desto tiefer. Schrot, 9 mm, Plasma, Gurte, Raketen, beide Sorten Granaten und Kristalle lassen die Toten fallen, und nach jeder Welle füllt der Altar etwas
 auf.
 
+In drei weitere Waffen passt besondere Munition; auch sie schwebt das erste Mal über dem Altar und ist danach rar. **Dum-Dum-Geschosse** für die Pistole
+(mitten in Welle 2) halten auf, wen sie treffen, und er verblutet von selbst. **Explosionsgeschosse** für die Schrotflinte (mitten in Welle 3) bleiben
+stecken, werfen den Getroffenen zu den anderen und gehen dann hoch, auf jede Entfernung. **Super Schrot** für die Doppelflinte (mitten in Welle 4) räumt
+zwei Schritt weit alles ab, dreimal so breit gestreut wie sonst, und dahinter kommt fast nichts mehr an. Welche Munition in der Waffe steckt und wie viel von den
+anderen noch da ist, steht über dem Magazin.
+
 | Eingabe | Aktion |
 | --- | --- |
-| `0` bis `9`, Mausrad / Gamepad: `Y`, Steuerkreuz / Touch: `WAFFE` | Waffe wechseln (`7` noch einmal: Raketenwerfer, Granatwerfer, Gravitationsgranaten) |
+| `0` bis `9`, Mausrad / Gamepad: `Y`, Steuerkreuz links, rechts / Touch: `WAFFE` | Waffe wechseln (`7` noch einmal: Raketenwerfer, Granatwerfer, Gravitationsgranaten) |
+| `T`, die Ziffer der Waffe noch einmal / Gamepad: Steuerkreuz hoch, runter / Touch: `MUNITION` | Munition wechseln |
 | `R` / Gamepad: `X` / Touch: `LADEN` | nachladen (leer lädt sie von selbst); die Flinte Patrone für Patrone, die beiden Werfer Schuss für Schuss: Wer abdrückt, hört auf |
 
 Der Rausch macht dabei nicht stärker, er gibt Punkte und lädt die Entladung. Bestwerte stehen auf einer eigenen Tafel. Alles Weitere, auch wie eine neue
@@ -1551,7 +1559,7 @@ sie weiter wächst (Karten, Kacheln und Sprites ausgenommen). Darüber liegen no
 
 Wer Code umzieht, ohne das Spiel zu ändern, hat zwei Netze:
 
-- **Rauchtest** (`npm run smoke`): 55 Fälle, die Partien als Zahlen, dazu Bilder. Weicht er nach einem
+- **Rauchtest** (`npm run smoke`): 58 Fälle, die Partien als Zahlen, dazu Bilder. Weicht er nach einem
   reinen Umbau ab, ist der Umbau falsch – die Grundlinie schreibt man nur nach einer gewollten Änderung
   am Spiel neu. Bilder vergleicht er nur auf dem Rechner, von dem die Grundlinie stammt („anderer Rechner“:
   dann zählen die Spielstände). Er nimmt auch Namen von Fällen (`npm run smoke -- sim-gruft bild-gruft`).
@@ -2214,7 +2222,7 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
 - `&kern=saw` – nur noch dieser Kern (`arc`, `blast`, `plasma`, `saw`, `burn`, `lead`); mit `?bot` und `?zoo` ist er gleich
   geladen. `&wuchs=4` hält [das Relikt](#das-relikt) auf dieser Stufe (1 bis 4), auch ohne Bot
 - `?waffen=klassisch` – für diesen Besuch die [klassischen Waffen](#die-klassischen-waffen), `?waffen=relikt` das Relikt; `?arsenal=alle` hängt
-  alles an den Gürtel, und nichts geht aus, `?arsenal=flinte` (`pistole2`, `uzi`, `uzi2`, `plasma`, `chaingun`, `doppelflinte`, `raketenwerfer`, `plasmagewehr`, `laser`, `machete`, `granatwerfer`, `gravitation`) legt nur diese in die Hand, mit der `2` als Paar
+  alles an den Gürtel, und nichts geht aus, `?arsenal=flinte` (`pistole2`, `uzi`, `uzi2`, `plasma`, `chaingun`, `doppelflinte`, `raketenwerfer`, `plasmagewehr`, `laser`, `machete`, `granatwerfer`, `gravitation`, `dumdum`, `spreng`, `superschrot`) legt nur diese in die Hand, mit der `2` als Paar
 - `?brut` – führt gleich in den Raum der Brut; `?brut=koloss`, `?brut=lord.ash` oder `?brut=7` schlägt diesen Gegner auf
 - `?zoo` – stellt alle Monster und jede Beute nebeneinander auf (`?zoo=neu`: Häscher, Schemen,
   Unke, Glöckner, der Marodeur mit seinen beiden Flaschenteufeln und der Langfinger; `?zoo=grauen`: Wiedergänger – einer

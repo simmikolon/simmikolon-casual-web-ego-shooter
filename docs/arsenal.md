@@ -4,7 +4,7 @@ Stand: erste Fassung, zum Ausprobieren. Sie liegt neben dem Relikt (`docs/waffen
 Einstellungen, womit man kämpft, und beides teilt sich Arenen, Wellen, Schub, Segen und Gegner.
 
 **In einem Satz:** Man beginnt mit einer Pistole und einer Machete, findet stärkere Waffen am Altar und Munition bei den Toten – Magazin leer,
-nachladen, wechseln.
+nachladen, wechseln. In Pistole, Schrotflinte, Doppelflinte und Granatwerfer passt außerdem besondere Munition.
 
 ## 1 So spielt es sich
 
@@ -21,9 +21,34 @@ nachladen, wechseln.
 | **Doppelflinte** | `6` | 2 | Schrot | beide Läufe auf einmal: ein Schuss räumt alles weg, was vor einem steht; danach muss er laden |
 | **Raketenwerfer** | `7` | 5 | Raketen | eine Rakete, und wo sie einschlägt, steht im Umkreis von drei Schritt kaum noch etwas; Raketen sind rar |
 | **Granatwerfer** | `7` | 6 | Granaten | sie fliegen im Bogen, prallen ab und rollen um Ecken; was liegen bleibt, wartet als Mine |
-| **Gravitationsgranaten** | `7` | 3 | eigene, sehr rar | aus demselben Werfer: Sie reißen für zweieinhalb Sekunden ein Loch in den Raum, und alles stürzt hinein |
 | **Plasmagewehr** | `8` | 40 | Plasma | zehn Bolzen in der Sekunde, die ihr Ziel selbst suchen: gegen alles, was fliegt, rennt oder weit weg ist |
 | **Laser** | `9` | 90 | Kristall | ein stehender Strahl durch die ganze Reihe; je länger er brennt, desto tiefer schneidet er |
+
+Dazu die **besondere Munition**. Jede gehört zu einer Waffe, hat ihren eigenen Vorrat und ist knapp:
+
+| Munition | für | Magazin | in den Taschen | wofür |
+| --- | --- | --- | --- | --- |
+| **Dum-Dum-Geschosse** | Pistole, auch als Paar | 12 | 60 | wen sie treffen, der bleibt stehen und verblutet von selbst |
+| **Explosionsgeschosse** | Schrotflinte | 6 | 24 | ein einzelnes Geschoss: Es bleibt stecken, wirft ihn zurück und geht dann hoch, auf jede Entfernung gleich stark |
+| **Super Schrot** | Doppelflinte | 2 | 16 | 46 Kugeln, dreimal so breit gestreut: Zwei Schritt weit bleibt nichts stehen, ab fünf Schritt kommt fast nichts mehr an |
+| **Gravitationsgranaten** | Granatwerfer | 3 | 6 | sie reißen für zweieinhalb Sekunden ein Loch in den Raum, und alles stürzt hinein |
+
+- **Munition wechseln:** Hat er für die Waffe in der Hand mehr als eine Sorte, stehen sie über dem Magazin in einer Reihe. Die geladene leuchtet und
+  ist unterstrichen, an jeder steht, wie viel davon noch da ist. `T` holt die nächste, für die er noch etwas hat, die Ziffer der Waffe auch, am Gamepad
+  das Steuerkreuz hoch oder runter, auf dem Touchscreen der Knopf `MUNITION`. Er senkt dazu kurz die Waffe, das dauert so lange wie jeder Wechsel. Das
+  Mausrad geht weiter von Waffe zu Waffe und lässt drin, was drin war. Ist die besondere leer, lädt er von selbst die gewöhnliche.
+- **Woher sie kommt:** Das erste Mal schwebt sie über dem Altar, danach steckt sie in jeder dritten Schachtel (`JEDE`), solange noch etwas davon in die
+  Taschen passt. Der Altar füllt nach jeder Welle auch sie ein wenig auf. Wird sie knapp, warnt nichts: Die gewöhnliche ist ja noch da.
+- **Dum-Dum-Geschosse** richten sofort 2,3 Schaden an (die gewöhnliche Kugel 1,6) und reißen eine Wunde, aus der noch einmal 2 herauslaufen, erst schnell,
+  dann langsamer. Mehrere Treffer vertiefen sie, bis höchstens 6. Ein Ghul fällt so nach einem Treffer, aber erst nach gut einer Drittelsekunde.
+  Wer leicht ist, bleibt unter jedem Treffer kurz stehen, Schwere gehen weiter. Fürsten bluten nicht, und was ein Schild auffängt, reißt keine Wunde.
+  Zahlen: `WAFFEN` und oben in `weapons/wunden.ts`.
+- **Explosionsgeschosse** stecken eine Fünftelsekunde lang in dem, den sie treffen, und so lange fliegt er. Darum knallt es oft erst bei denen, die hinter
+  ihm stehen. Er bekommt 9, wer im Umkreis von knapp zwei Schritt steht, bis zu 3,5. Schilde brechen, liegende Granaten gehen mit hoch, in einer
+  Mauer steckt es ebenso. Er drückt langsamer ab als mit Schrot. Zahlen: `WAFFEN` und oben in `weapons/sprengsatz.ts`.
+- **Super Schrot** macht aus anderthalb Schritt 37 Schaden an einem Einzelnen (gewöhnliches Schrot aus der Doppelflinte 17), aus vier Schritt noch 11, aus
+  sechs keine 2 mehr. Was die Kugeln beim ersten nicht brauchen, trifft den nächsten. Der Rückstoß schiebt ihn einen Schritt zurück, nie in die
+  Glut. Fürsten spüren weniger als die Hälfte. Zahlen: `WAFFEN` (`schrot.schwund`, `schrot.fuerst`, `stoss`).
 
 - **Die Machete** hängt von Anfang an am Gürtel. Drei Hiebe folgen aufeinander: von rechts, mit dem Handrücken zurück, dann von oben. Die ersten
   beiden (je 2,5 Schaden) treffen alles, was vor ihm bis gut zwei Schritt weit steht; der dritte (7) trifft nur, was er direkt vor sich hat, reicht
@@ -34,7 +59,8 @@ nachladen, wechseln.
 - **Waffen** schweben über dem Altar: die zweite Pistole mitten in Welle 1, die Flinte nach Welle 1, die Uzi nach Welle 2, die Doppelflinte nach Welle
   3, die Plasmakanone nach Welle 4 – die Beute des ersten Fürsten –, die zweite Uzi mitten in Welle 5, das Plasmagewehr nach Welle 5, der Granatwerfer
   mitten in Welle 6, die Chaingun nach Welle 6, der Laser mitten in Welle 7, der Raketenwerfer nach Welle 7, die Gravitationsgranaten mitten
-  in Welle 8 (`GABEN`; eine halbe Zahl heißt: mitten in der nächsten). Was man findet, hat man gleich in der Hand.
+  in Welle 8 (`GABEN`; eine halbe Zahl heißt: mitten in der nächsten). Die übrige besondere Munition kommt mitten in Welle 2 (Dum-Dum), 3 (Explosionsgeschosse)
+  und 4 (Super Schrot). Was man findet, hat man gleich in der Hand.
 - **Die Plasmakanone** verschießt kein Blei, sondern Kugeln, denen man nachsehen kann (20 Schritt je Sekunde): Auf Entfernung muss man vorhalten.
   Jede trägt eine Ladung von 7 und gibt jedem, den sie trifft, so viel davon, wie er zum Sterben braucht. Was stirbt, hält sie nicht auf: Zwei Ghule
   hintereinander fallen mit einem Schuss. Erst an dem, der stehen bleibt, oder an der Mauer zerplatzt sie; dann trifft knapp ein Drittel der vollen
@@ -74,9 +100,9 @@ nachladen, wechseln.
   Doppelflinte klappt er auf, die Hülsen springen heraus, zwei neue hinein. Die Flinte wird Patrone für Patrone gestopft, der Raketenwerfer Rakete für
   Rakete. Beim Granatwerfer schwenkt die Trommel nach links aus, die leeren Hülsen fallen, dann kommt eine Granate nach der anderen hinein. Wer dabei
   kurz abdrückt, hört danach auf und schießt mit dem, was drin ist. Wer eine Waffe in jeder Hand hat, lädt beide zugleich, das dauert länger.
-- **Wechseln:** `0` bis `9`, Mausrad; am Gamepad `Y` und Steuerkreuz (dort lädt `X` nach); auf dem Touchscreen zwei Knöpfe. Raketenwerfer,
-  Granatwerfer und Gravitationsgranaten teilen sich die `7`: Der erste Druck holt, was er davon zuletzt hatte, jeder weitere das Nächste. Ist eine ganz leer
-  und nichts mehr in den Taschen, greift er selbst zur nächsten (`GREIFT_ZU`).
+- **Wechseln:** `0` bis `9`, Mausrad; am Gamepad `Y` und Steuerkreuz links oder rechts (dort lädt `X` nach); auf dem Touchscreen ein Knopf. Raketenwerfer
+  und Granatwerfer teilen sich die `7`: Der erste Druck holt, was er dort zuletzt hatte, jeder weitere das Nächste, auch die Gravitationsgranaten. Ist
+  eine ganz leer und nichts mehr in den Taschen, greift er selbst zur nächsten (`GREIFT_ZU`).
 - **Rausch:** Er macht hier nicht stärker. Kills füllen ihn, er vervielfacht die Punkte, treibt die Musik an und lädt die Entladung. So fällt
   auch nichts zurück, wenn es einmal still ist. **Overdrive** heißt: acht Sekunden kostet kein Schuss etwas, und alles geht schneller.
 - **Segen** gelten wie sonst, nur den Zwilling gibt es nicht zu wählen: Die zweite Waffe findet man.
@@ -120,6 +146,13 @@ nachladen, wechseln.
   Munition nennt die Farbe die Sorte: Gelb zerspringt, Violett reißt den Raum auf.
 - **Zwei Werfer, eine Taste.** Mehr Ziffern gibt es nicht, und die beiden braucht man für dasselbe. In der Liste stehen sie nebeneinander, dahinter
   eine einzelne Granate für die Gravitation.
+- **Andere Munition, dieselbe Waffe.** Für die Regeln ist jede Sorte ein eigener Eintrag in `WAFFEN`, der mit `statt` sagt, in welche Waffe sie gehört. Im Bild
+  ändert sich an der Waffe nichts, kein Pixel: Was geladen ist, sagt die Anzeige. Nur die Patrone, die er beim Laden in den Fingern hat, die leeren
+  Hülsen und die Farbe des Magazins sind andere.
+- **Jede Sorte dreht um, was die Waffe sonst kann.** Die Pistole tippt an, statt auf jeden zweimal zu schießen; die Flinte reicht auf einmal weit; die
+  Doppelflinte gibt ihre Reichweite ganz her und bekommt dafür die Breite. Keine ist einfach nur stärker, und zurückschalten lohnt sich.
+- **Gegen Fürsten hilft keine besonders.** Super Schrot ist gegen sie schwächer als gewöhnliches, Dum-Dum nur um das besser, was der Treffer selbst mehr hat. Sie sollen lange stehen.
+- **Dum-Dum gibt es in echt, und es ist geächtet.** Das passt hierher: Die Spitze ist über Kreuz eingesägt, man sieht es an der Patrone.
 - **Der Riss räumt nicht auf, er sammelt.** Splitter und Raketen treffen, wo die Brut gerade steht. Er holt sie dorthin, wo man sie haben will, und
   hält ihr so lange die Hände fest: Man wirft ihn in die Menge und schießt dann mit etwas anderem hinein, oder man wirft ihn vor sich und lädt nach.
   Darum ist er fürs Spiel eine Waffe für sich, mit eigener Munition, und sie ist die knappste von allen (sechs in den Taschen, eine je Schachtel).
@@ -160,15 +193,21 @@ nachladen, wechseln.
 | `game/weapons/raketen.ts` | die Raketen: Schub, Einschlag, Druckwelle; `flug.ts`: was sie mit den Plasmakugeln gemeinsam haben |
 | `game/weapons/granaten.ts` | die Granaten: Bogen, Abprallen, Minen, Kettenreaktion – und was jede Sorte tut (`WIRKUNG`) |
 | `game/weapons/riss.ts` | der Riss der Gravitationsgranate: Sog, Verschlucken, Zusammenfallen; sein Bild: `RISS_FS` und `SOG_FS` in `gfx/shaders.ts`, wie es einen hineinzieht: `gesogen` in `game/draw/brood.ts` |
+| `game/weapons/wunden.ts` | Dum-Dum: der Treffer und die Wunde, die weiterblutet (`Enemy.wunde`) |
+| `game/weapons/sprengsatz.ts` | die Explosionsgeschosse: stecken, zischen, hochgehen |
 | `game/weapons/bolzen.ts` | die Bolzen des Plasmagewehrs: wen sie sich aussuchen, wie sie einbiegen |
 | `game/weapons/klinge.ts` | die Hiebe der Machete: ihre Folge, wen sie erreichen, wie blutig sie ist |
 | `game/weapons/laser.ts` | der Strahl: Hitze, wen er trifft, wo er endet, wie er aussieht |
 | `game/weapons/laeufe.ts` | die drehenden Läufe der Chaingun: Fahrt, Drehung, Hitze |
 | `game/weapons/gun.ts` | `volley`: die Schrotgarbe; `game/weapons/casings.ts`: Hülsen, leere Magazine und Kisten |
-| `art/waffen/arsenal/` | die Zeichnung: `teile.ts` (Werkstoffe, Stand, Hände), je Waffe eine Datei, `arsenal.ts` (Haltungen und Plätze), `fund.ts` (Fundstücke, Zeichen am Gürtel, Schachteln), `vorrat.ts` und `gehilfe.ts` (im Voraus gezeichnet, auf einem anderen Kern) |
-| `hud/arsenal.ts` | welche Haltung wann zu sehen ist, Mündungsfeuer, Anzeige |
+| `art/waffen/arsenal/` | die Zeichnung: `teile.ts` (Werkstoffe, Stand, Hände), je Waffe eine Datei, `munition.ts` (die Patronen der besonderen Munition), `arsenal.ts` (Haltungen und Plätze), `fund.ts` (Fundstücke, Zeichen am Gürtel, Schachteln), `vorrat.ts` und `gehilfe.ts` (im Voraus gezeichnet, auf einem anderen Kern) |
+| `hud/arsenal.ts` | welche Haltung wann zu sehen ist, Mündungsfeuer, Anzeige; `sorten`: die Reihe der Munition, `PATRONE_BILD`: ihre Zeichen |
 | `klang/arsenal.ts` | Knall, Magazin, Pumpe, Patrone, Zelle, Motor, Gurt, Scharnier, Trommel, Rakete, Granate, Riss, Bolzen, Strahl, Kristall, Klinge |
 | `scripts/waffe.mjs` | Werkstatt: `node scripts/waffe.mjs uzi` legt alle Haltungen mit Fadenkreuz nach `figur-out/` |
+
+**Eine neue Munition** ist eine Zeile in `WAFFEN` mit `statt` und demselben `platz` wie ihre Waffe, dazu ihr Vorrat in `KALIBER` (`selten`) und ihr Platz in
+`GABEN`. Sie braucht außerdem einen Zweig in `Arsenal.schiesse`, einen Knall, ihr Zeichen (`PATRONE_BILD`), ihr Fundstück und ihre Schachtel
+(`fund.ts`) und in `BAU` (`hud/arsenal.ts`), als welche Waffe sie gezeichnet wird. Wechseln, Vorrat, Paar, Reihe und Knopf kommen von selbst mit.
 
 **Eine neue Granate** ist für das Spiel eine Waffe wie jede andere, nur dass die Zeichnung schon da ist. Sie braucht: wie weit sie wirkt, wie nah ihr
 einer kommen darf und in welcher Farbe sie blinkt (`GRANATEN` in `data/arsenal.ts`), ihre Spitze (`SORTEN` in `art/waffen/arsenal/granatwerfer.ts`),
@@ -185,7 +224,8 @@ Stehen sie unter den festen (`art/deko/`), rücken dort alle anderen, und der Ra
 
 - `?waffen=klassisch` spielt sie für diesen Besuch, `?waffen=relikt` das Relikt, gleich, was eingestellt ist.
 - `?arsenal=alle` hängt alles an den Gürtel, und nichts geht aus. `?arsenal=flinte` (`uzi`, `uzi2`, `pistole2`, `plasma`, `chaingun`, `doppelflinte`,
-  `raketenwerfer`, `plasmagewehr`, `laser`, `machete`, `granatwerfer`, `gravitation`) legt nur diese in die Hand; mit der `2` als Paar.
+  `raketenwerfer`, `plasmagewehr`, `laser`, `machete`, `granatwerfer`, `gravitation`, `dumdum`, `dumdum2`, `spreng`, `superschrot`) legt nur diese in
+  die Hand; mit der `2` als Paar.
 - `?sim=…` rechnet damit genauso; die Zeile nennt dann, womit geschossen und wie viel Munition gefunden wurde.
 
 ## 5 Offen
@@ -194,4 +234,4 @@ Stehen sie unter den festen (`art/deko/`), rücken dort alle anderen, und der Ra
   Waffen in der Hand eines Menschen anfühlen, zeigt erst das Spielen.
 - Munition ist eher reichlich. Wird sie nie knapp, ist `BOX_HP` die Schraube dafür.
 - Nach Welle 8 kommt nichts Neues mehr. Alle zehn Zifferntasten sind vergeben; jede weitere Waffe teilt sich eine mit einer anderen (gleicher `platz`).
-- **Weitere Granaten** sind schnell gebaut, nur wird es auf der `7` eng: Mit einer vierten Sorte bräuchte es einen anderen Weg, sie zu wählen.
+- **Weitere Sorten** sind schnell gebaut, für Uzi und Chaingun gibt es noch keine. Ab vier Sorten für eine Waffe wird die Reihe über dem Magazin breit.

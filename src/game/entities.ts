@@ -144,6 +144,8 @@ export interface Enemy {
   wheelT: number;
   /** wie seine Figur gerade dasteht (draw/bande.ts) */
   fig?: Figure;
+  /** Ein Dum-Dum-Geschoss hat es aufgerissen: So viel Leben läuft noch aus ihm heraus (weapons/wunden.ts) */
+  wunde?: number;
   /** Es hängt im Sog eines Risses (weapons/riss.ts): so sehr (0..1), dorthin zieht es ihn, und so lange (s) wird er schon verschluckt (−1: noch nicht) */
   sog?: { k: number; x: number; y: number; z: number; weg: number };
   /** ... und ist darin verschwunden: Es bleibt nichts von ihm liegen */
@@ -396,6 +398,8 @@ export interface Controls {
   /** Klassisches Arsenal: zu dieser Waffe greifen (Taste 0, 1, 2, 3 …; −1 = keine), zur nächsten (1) oder vorigen (−1) */
   slot?: number;
   step?: number;
+  /** ... und in die Waffe in der Hand andere Munition laden (einmaliger Tastendruck) */
+  sorte?: boolean;
 }
 /**
  * Mündungen im Kameraraum (x rechts, y oben, z nach vorn) – deckungsgleich mit den
