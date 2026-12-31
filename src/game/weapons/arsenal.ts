@@ -27,6 +27,7 @@ import { Laser } from './laser';
 import { Lead, POWDER } from './lead';
 import { Plasma } from './plasma';
 import { Raketen } from './raketen';
+import { Risse } from './riss';
 
 /** Wechseln: So lange (s) sinkt die alte, so lange kommt die neue hoch; schießen kann man kurz davor */
 const SENKEN = 0.13,
@@ -82,6 +83,8 @@ export class Arsenal {
   readonly raketen: Raketen;
   /** ... und der Granatwerfer: Was liegen bleibt, wartet als Mine */
   readonly granaten: Granaten;
+  /** ... und was seine Gravitationsgranaten aufreißen */
+  readonly risse: Risse;
   /** ... und das Plasmagewehr */
   readonly bolzen: BolzenFlug;
   /** Der Strahl des Lasers */
@@ -99,7 +102,7 @@ export class Arsenal {
   sunk = 1;
   laden: Laden = { t: -1, leer: false, phase: 'auf' };
   /** Vorrat je Kaliber */
-  readonly vorrat: Record<Kaliber, number> = { schrot: 0, neun: 0, zelle: 0, gurt: 0, rakete: 0, kristall: 0, granate: 0 };
+  readonly vorrat: Record<Kaliber, number> = { schrot: 0, neun: 0, zelle: 0, gurt: 0, rakete: 0, kristall: 0, granate: 0, riss: 0 };
   /** Zum Testen und im Raum der Brut: Nichts geht aus */
   endlos = false;
   /** Zeit seit dem letzten Fund (s), was es war und wie viel */
@@ -107,7 +110,7 @@ export class Arsenal {
   /** Zeit, seit die Waffe in der Hand ist (s) */
   held = 0;
   /** für die Auswertung */
-  readonly log = { shots: 0, found: 0, dry: 0, per: { pistole: 0, flinte: 0, uzi: 0, plasma: 0, chaingun: 0, doppelflinte: 0, raketenwerfer: 0, plasmagewehr: 0, laser: 0, machete: 0, granatwerfer: 0 } as Record<WaffenId, number> };
+  readonly log = { shots: 0, found: 0, dry: 0, per: { pistole: 0, flinte: 0, uzi: 0, plasma: 0, chaingun: 0, doppelflinte: 0, raketenwerfer: 0, plasmagewehr: 0, laser: 0, machete: 0, granatwerfer: 0, gravitation: 0 } as Record<WaffenId, number> };
   private cool = 0;
   private want = 0;
   private wantLoad = 0;
@@ -129,6 +132,7 @@ export class Arsenal {
     this.plasma = new Plasma(g);
     this.raketen = new Raketen(g);
     this.granaten = new Granaten(g);
+    this.risse = new Risse(g);
     this.bolzen = new BolzenFlug(g);
     this.laser = new Laser(g);
     this.klinge = new Klinge(g);
@@ -274,6 +278,7 @@ export class Arsenal {
     this.plasma.update(dt);
     this.raketen.update(dt);
     this.granaten.update(dt);
+    this.risse.update(dt);
     this.bolzen.update(dt);
   }
 

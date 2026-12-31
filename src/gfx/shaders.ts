@@ -898,6 +898,165 @@ void main(){
   o = vec4(c, glow);
 }`;
 
+// ---------------------------------------------------------------- Der Riss
+// Den reißt eine Gravitationsgranate in den Raum (weapons/riss.ts): ein gezackter Spalt, aufrecht und immer der Kamera zugewandt. Dahinter ist nichts,
+// nur Schwärze, in die alles hineinstrudelt – und ganz hinten ein Auge, das sich öffnet, sooft er etwas verschluckt. Vom Rand springen Sprünge in die
+// Luft, darum kreist, was er ansaugt. Auch er rastet auf Spielpixel ein.
+const RISS_WEIT = 1.9;
+export const RISS_VS = `${HEAD}
+uniform mat4 uViewProj;
+uniform vec2 uFlip; // Spiegelbild: siehe LEVEL_VS
+uniform vec3 uMitte;
+uniform vec2 uSide; // nach rechts im Bild (x, z)
+uniform vec4 uForm; // so hoch und so breit ist er offen (0..1), so groß, so frisch ist der letzte Bissen (0..1)
+out vec2 vQ;
+out vec3 vWorld;
+void main(){
+  vec2 c = vec2[6](vec2(0., 0.), vec2(1., 0.), vec2(1., 1.), vec2(0., 0.), vec2(1., 1.), vec2(0., 1.))[gl_VertexID];
+  vQ = (c * 2.0 - 1.0) * ${RISS_WEIT.toFixed(2)} * uForm.z;
+  vWorld = uMitte + vec3(uSide.x * vQ.x, vQ.y, uSide.y * vQ.x);
+  vec3 p = vWorld;
+  if (uFlip.y > 0.5) p.y = 2.0 * uFlip.x - p.y;
+  gl_Position = uViewProj * vec4(p, 1.0);
+}`;
+
+export const RISS_FS = `${HEAD}
+in vec2 vQ;
+in vec3 vWorld;
+uniform vec2 uFlip;
+uniform vec4 uForm;
+uniform vec2 uArt; // sein Muster, und so herum dreht es sich
+uniform float uTime;
+uniform vec3 uCamPos;
+uniform vec3 uFogColor;
+uniform float uFogDensity;
+out vec4 o;
+${BAYER}
+${MIST}
+const float PX = 32.0;
+const vec3 TON[8] = vec3[8](
+  vec3(0.004, 0.002, 0.012), vec3(0.03, 0.012, 0.075), vec3(0.085, 0.03, 0.2), vec3(0.18, 0.075, 0.42),
+  vec3(0.34, 0.17, 0.72), vec3(0.55, 0.36, 0.95), vec3(0.79, 0.66, 1.0), vec3(0.97, 0.94, 1.0));
+
+// eine gezackte Linie (−0,5..0,5) mit einem Knick bei jedem ganzen v
+float zack(float v, float s){
+  float i = floor(v);
+  return mix(mhash(vec2(i, s)), mhash(vec2(i + 1.0, s)), v - i) - 0.5;
+}
+
+void main(){
+  vec2 px = floor(vQ * PX);
+  vec2 q = (px + 0.5) / PX / uForm.z;
+  float b = bayer(ivec2(px) & 3), seed = uArt.x, dreh = uArt.y, biss = uForm.w;
+  float zuck = floor(uTime * 14.0);
+
+  // der Spalt: Seine Mitte läuft im Zickzack, beide Ränder haben eigene Zähne
+  float hoch = 1.4 * uForm.x;
+  float v = abs(q.y) / max(hoch, 0.01);
+  float mitte = zack(q.y * 3.3 + seed, seed) * 0.34 + zack(q.y * 9.0 + seed, seed + 3.0) * 0.1 + zack(q.y * 8.0, zuck) * 0.035;
+  float seite = q.x < mitte ? -1.0 : 1.0;
+  float weit = 0.46 * uForm.y * pow(max(0.0, 1.0 - v), 0.95) * (0.72 + 0.62 * (zack(q.y * 6.5 + seed, seed + 7.0 * seite) + 0.5)) * (1.0 + 0.16 * biss);
+  float e = v < 1.0 ? abs(q.x - mitte) - weit : 9.0;
+
+  vec3 c = vec3(0.0);
+  float glow = 0.0;
+  float r = length(q * vec2(1.0, 0.86)), a = atan(q.y, q.x) * dreh;
+  if (e < -0.075) {
+    // hinein: Es strudelt am Rand und stürzt in die Schwärze
+    vec2 p = (q - vec2(mitte * 0.4, 0.0)) * vec2(1.7, 0.8);
+    float tief = length(p), turn = atan(p.y, p.x) * dreh + 1.6 * log(tief + 0.05) + uTime * 3.4;
+    float n = mnoise(vec2(cos(turn), sin(turn)) * 1.9 + vec2(4.0 * log(tief + 0.05) + uTime * 3.0, seed));
+    float k = 0.62 * smoothstep(0.3, 0.8, n) * smoothstep(-0.42, -0.06, e) + 0.05 * n;
+    // das Auge: eine Iris mit einem Schlitz darin, zwischen zwei Lidern. Es blinzelt, und nach einem Bissen reißt es sie auf
+    vec2 w = (q - vec2(0.0, 0.04)) / 0.24, blick = vec2(0.14 * sin(uTime * 1.7), 0.0);
+    float takt = fract(uTime * 0.55 + seed);
+    float auf = uForm.y * (0.74 + 0.4 * biss) * smoothstep(0.0, 0.045, abs(takt - 0.5));
+    float lid = abs(w.y) - auf * max(0.0, 1.0 - 0.52 * w.x * w.x);
+    if (abs(w.x) < 1.5 && lid < 0.16) {
+      float iris = length(w - blick), strahl = 0.5 + 0.5 * sin(atan(w.y, w.x - blick.x) * 11.0 + seed);
+      if (lid > 0.0) k = 0.42 + 0.2 * biss;
+      else if (iris > 0.86) k = 0.12;
+      else k = iris > 0.7 ? 0.34 : 0.5 + 0.24 * strahl * (1.2 - iris) + 0.14 * biss;
+      if (lid <= 0.0 && abs(w.x - blick.x) < (0.15 + 0.1 * biss) * (1.0 - 0.8 * w.y * w.y)) k = 0.0;
+    }
+    int ton = int(clamp(floor(k * 8.0 + (b - 0.5) * 0.9), 0.0, 7.0));
+    c = TON[ton];
+    glow = max(0.0, k - 0.35) * 0.55;
+  } else if (e < 0.0) {
+    // der Rand gleißt
+    c = e > -0.04 ? TON[7] : TON[5];
+    glow = 0.75;
+  } else {
+    float k = 0.0;
+    // Sprünge in der Luft
+    for (int i = 0; i < 7; i++) {
+      float f = float(i);
+      if (mhash(vec2(f + seed, floor(uTime * 9.0 + f * 0.37))) < 0.42) continue;
+      float s = (i & 1) == 0 ? 1.0 : -1.0, x = (q.x - mitte * 0.5) * s;
+      float ab = (mhash(vec2(f, seed)) - 0.5) * 1.7 * uForm.x, lang = (0.55 + 0.9 * mhash(vec2(seed, f + 4.0))) * (0.35 + 0.65 * uForm.y) * uForm.x;
+      if (x < 0.0 || x > lang) continue;
+      float y = ab + x * (mhash(vec2(f + 9.0, seed)) - 0.5) * 1.5 + zack(x * 7.0 + f, seed + f) * 0.26;
+      if (abs(q.y - y) < (0.62 + 0.7 * (1.0 - x / lang)) / PX) k = max(k, 1.0 - 0.55 * x / lang);
+    }
+    if (k > 0.0) {
+      c = TON[k > 0.8 ? 7 : k > 0.6 ? 6 : 5];
+      glow = 0.6 * k;
+    } else {
+      // ... und was er ansaugt, zieht in Bögen um ihn herum
+      float arm = pow(0.5 + 0.5 * cos(a * 3.0 + 6.5 * log(r + 0.02) + uTime * 9.0), 5.0);
+      float n = mnoise(vec2(a * 2.2, log(r + 0.02) * 5.0 + uTime * 5.0));
+      float d = arm * smoothstep(0.25, 0.75, n) * smoothstep(${(RISS_WEIT * 0.88).toFixed(2)}, 0.6, r) * uForm.y;
+      if (d * (0.75 + 0.5 * biss) < b * 0.9 + 0.06) discard;
+      c = TON[d > 0.62 ? 5 : d > 0.36 ? 4 : 3];
+      glow = 0.16 * d;
+    }
+  }
+
+  float fog = exp(-distance(vWorld, uCamPos) * uFogDensity);
+  c = mix(uFogColor, c, max(fog, 0.6));
+  if (uFlip.y > 0.5) {
+    c *= 0.8;
+    glow *= 0.6;
+  }
+  if (uMistA.a > 0.0) {
+    vec4 mi = mistTo(uCamPos, vWorld, bayer(ivec2(gl_FragCoord.xy)));
+    float thru = max(mi.a, 0.55);
+    c = c * thru + mi.rgb;
+    glow *= thru;
+  }
+  o = vec4(c, glow);
+}`;
+
+/** So viele Risse biegen das Bild höchstens zugleich */
+export const SOG_MAX = 3;
+/** Um einen Riss herum biegt sich das Bild: Es wird hineingezogen und dabei verdreht. Läuft über die fertige Welt, vor Waffen und Anzeigen */
+export const SOG_FS = `${HEAD}
+uniform sampler2D uTex;
+uniform int uN;
+uniform vec4 uLoch[${SOG_MAX}]; // seine Mitte im Bild, wie weit er reicht (Pixel), wie stark er zieht (0..1)
+uniform vec2 uArt[${SOG_MAX}]; // so herum, und so frisch ist der letzte Bissen
+uniform float uTime;
+out vec4 o;
+void main(){
+  vec2 p = gl_FragCoord.xy, von = p;
+  float tief = 0.0;
+  for (int i = 0; i < uN; i++) {
+    vec4 l = uLoch[i];
+    vec2 d = p - l.xy;
+    float r = length(d) / l.z;
+    if (r >= 1.0) continue;
+    // (ganz innen steht der Riss selbst, der bleibt, wie er ist)
+    float k = l.w * (1.0 - r) * (1.0 - r) * smoothstep(0.14, 0.42, r);
+    // ... und mit jedem Bissen läuft eine Welle hinaus
+    float welle = 0.1 * uArt[i].y * l.w * (1.0 - r) * sin(r * 26.0 - uTime * 24.0);
+    float w = k * 1.7 * uArt[i].x, s = sin(w), c = cos(w);
+    von += vec2(d.x * c - d.y * s, d.x * s + d.y * c) * (1.0 + 1.15 * k + welle) - d;
+    tief = max(tief, k);
+  }
+  o = texelFetch(uTex, ivec2(clamp(von, vec2(0.0), vec2(textureSize(uTex, 0)) - 1.0)), 0);
+  o.rgb *= 1.0 - 0.75 * tief;
+}`;
+
 // ---------------------------------------------------------------- Effekte
 // Farbige Scheiben/Vierecke: Schatten (multiplikativ) und Leuchtspuren (additiv).
 export const FX_VS = `${HEAD}

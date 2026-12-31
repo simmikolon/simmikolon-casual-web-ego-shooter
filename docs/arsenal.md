@@ -21,6 +21,7 @@ nachladen, wechseln.
 | **Doppelflinte** | `6` | 2 | Schrot | beide Läufe auf einmal: ein Schuss räumt alles weg, was vor einem steht; danach muss er laden |
 | **Raketenwerfer** | `7` | 5 | Raketen | eine Rakete, und wo sie einschlägt, steht im Umkreis von drei Schritt kaum noch etwas; Raketen sind rar |
 | **Granatwerfer** | `7` | 6 | Granaten | sie fliegen im Bogen, prallen ab und rollen um Ecken; was liegen bleibt, wartet als Mine |
+| **Gravitationsgranaten** | `7` | 3 | eigene, sehr rar | aus demselben Werfer: Sie reißen für zweieinhalb Sekunden ein Loch in den Raum, und alles stürzt hinein |
 | **Plasmagewehr** | `8` | 40 | Plasma | zehn Bolzen in der Sekunde, die ihr Ziel selbst suchen: gegen alles, was fliegt, rennt oder weit weg ist |
 | **Laser** | `9` | 90 | Kristall | ein stehender Strahl durch die ganze Reihe; je länger er brennt, desto tiefer schneidet er |
 
@@ -32,8 +33,8 @@ nachladen, wechseln.
   `weapons/klinge.ts`.
 - **Waffen** schweben über dem Altar: die zweite Pistole mitten in Welle 1, die Flinte nach Welle 1, die Uzi nach Welle 2, die Doppelflinte nach Welle
   3, die Plasmakanone nach Welle 4 – die Beute des ersten Fürsten –, die zweite Uzi mitten in Welle 5, das Plasmagewehr nach Welle 5, der Granatwerfer
-  mitten in Welle 6, die Chaingun nach Welle 6, der Laser mitten in Welle 7, der Raketenwerfer nach Welle 7 (`GABEN`; eine halbe Zahl heißt: mitten in
-  der nächsten). Was man findet, hat man gleich in der Hand.
+  mitten in Welle 6, die Chaingun nach Welle 6, der Laser mitten in Welle 7, der Raketenwerfer nach Welle 7, die Gravitationsgranaten mitten
+  in Welle 8 (`GABEN`; eine halbe Zahl heißt: mitten in der nächsten). Was man findet, hat man gleich in der Hand.
 - **Die Plasmakanone** verschießt kein Blei, sondern Kugeln, denen man nachsehen kann (20 Schritt je Sekunde): Auf Entfernung muss man vorhalten.
   Jede trägt eine Ladung von 7 und gibt jedem, den sie trifft, so viel davon, wie er zum Sterben braucht. Was stirbt, hält sie nicht auf: Zwei Ghule
   hintereinander fallen mit einem Schuss. Erst an dem, der stehen bleibt, oder an der Mauer zerplatzt sie; dann trifft knapp ein Drittel der vollen
@@ -52,6 +53,15 @@ nachladen, wechseln.
   einen Schritt nahe kommt, zündet sie. Jede Explosion in der Nähe zündet sie mit, auch die einer Rakete; liegen mehrere beisammen, reißt eine die
   nächste mit. Höchstens sechs liegen gleichzeitig, bei der siebten geht die älteste hoch, sonst nach 25 Sekunden von selbst. In Lava knallt sie
   sofort. Zahlen: `WAFFEN`, `GRANATEN` und oben in `weapons/granaten.ts`.
+- **Die Gravitationsgranaten** kommen aus demselben Werfer, aber es passen nur drei in die Trommel. Eine geht auf, sobald sie jemanden streift, oder
+  sie bleibt als Mine liegen und spürt ihn schon auf gut zwei Schritt. Dann reißt der Raum auf. Der Riss zieht alles heran, was er im Umkreis von 5,2
+  Schritt sieht, am Rand sacht, zur Mitte hin immer schneller. Wen er hat, der hängt in der Luft und greift nicht mehr an. Wer in die Mitte gerät,
+  verliert 14 in der Sekunde, und wen das umbringt, den verschluckt er: Es bleibt keine Leiche, ein Blähling platzt nicht mehr, der Marodeur lässt
+  keine Flasche zurück. Punkte, Rausch und Beute gibt es trotzdem. Nach 2,6 Sekunden fällt er zusammen, das kostet alle im Umkreis von 2,4 Schritt noch
+  einmal 10,5 und schleudert sie davon. Schwere zieht er langsamer, ein Koloss übersteht ihn manchmal. Fürsten rühren sich nicht und bekommen knapp
+  die Hälfte ab. Auch ihre Geschosse biegen ab und verschwinden darin, Leichen und Blut rutschen hinterher, und Splittergranaten, die in der Nähe
+  fliegen oder liegen, gehen in seiner Mitte hoch. Ihn selbst zieht er ein wenig, tut ihm aber nichts und zieht ihn nie in die Glut. Hinter Mauern
+  wirkt er nicht, höchstens drei stehen zugleich offen. Zahlen: `WAFFEN`, `GRANATEN` und oben in `weapons/riss.ts`.
 - **Das Plasmagewehr** feuert Bolzen, die einbiegen: Jeder merkt sich beim Abschuss, wer dem Fadenkreuz am nächsten steht (bis gut 17 Grad daneben, 26
   Schritt weit), und fliegt zu ihm. Fällt der vorher, sucht er sich den nächsten auf seinem Weg. Er durchschlägt nichts und sprengt nichts. Es frisst
   dieselben Zellen wie die Plasmakanone: Aus einer Ladung werden vier Bolzen (`je`). Zahlen: `WAFFEN` und oben in `weapons/bolzen.ts`.
@@ -64,8 +74,8 @@ nachladen, wechseln.
   Doppelflinte klappt er auf, die Hülsen springen heraus, zwei neue hinein. Die Flinte wird Patrone für Patrone gestopft, der Raketenwerfer Rakete für
   Rakete. Beim Granatwerfer schwenkt die Trommel nach links aus, die leeren Hülsen fallen, dann kommt eine Granate nach der anderen hinein. Wer dabei
   kurz abdrückt, hört danach auf und schießt mit dem, was drin ist. Wer eine Waffe in jeder Hand hat, lädt beide zugleich, das dauert länger.
-- **Wechseln:** `0` bis `9`, Mausrad; am Gamepad `Y` und Steuerkreuz (dort lädt `X` nach); auf dem Touchscreen zwei Knöpfe. Raketen- und Granatwerfer
-  teilen sich die `7`: Der erste Druck holt den, den er zuletzt hatte, noch einer wechselt zum anderen. Ist eine ganz leer
+- **Wechseln:** `0` bis `9`, Mausrad; am Gamepad `Y` und Steuerkreuz (dort lädt `X` nach); auf dem Touchscreen zwei Knöpfe. Raketenwerfer,
+  Granatwerfer und Gravitationsgranaten teilen sich die `7`: Der erste Druck holt, was er davon zuletzt hatte, jeder weitere das Nächste. Ist eine ganz leer
   und nichts mehr in den Taschen, greift er selbst zur nächsten (`GREIFT_ZU`).
 - **Rausch:** Er macht hier nicht stärker. Kills füllen ihn, er vervielfacht die Punkte, treibt die Musik an und lädt die Entladung. So fällt
   auch nichts zurück, wenn es einmal still ist. **Overdrive** heißt: acht Sekunden kostet kein Schuss etwas, und alles geht schneller.
@@ -96,7 +106,7 @@ nachladen, wechseln.
   Kasten die Kammern.
 - **Zwei Flinten, ein Schrot.** Auf Dauer macht die Doppelflinte aus nächster Nähe knapp doppelt so viel Schaden wie die Flinte, je Patrone kaum mehr,
   und nach jedem Schuss steht er über eine Sekunde ohne Schuss da. Die Flinte trifft weiter und hat acht Schuss.
-- **Der Raketenwerfer ist die stärkste von allen, und das darf er sein:** Er kommt als Letztes, erst nach Welle 7, und hat die knappste Munition
+- **Der Raketenwerfer ist die stärkste von allen, und das darf er sein:** Er kommt als letzte Waffe, erst nach Welle 7, und hat die knappste Munition
   (zwanzig höchstens, zwei je Schachtel). Die ersten Fürsten bekommen ihn nie zu sehen, und beim letzten muss man entscheiden, wem die Raketen gelten.
 - **Der eigene Knall tut nicht weh.** So ist es bei jeder Explosion, die von ihm kommt, auch beim Relikt. Wer dicht umringt ist, darf also abdrücken.
 - **Die Trommel statt eines Magazins.** Man sieht der Waffe an, was noch in ihr steckt, und wer mitten im Laden bedrängt wird, schießt mit dem, was
@@ -107,8 +117,16 @@ nachladen, wechseln.
   Totenkopf aus Bein auf dem Schloss, eine geritzte Zeile um die Achse, Zähne im Rand der Mündung, ein Dorn als Korn. Der erste Entwurf (eine Glocke
   mit einem Brustkorb voller Schädel) war zu viel davon.
 - **Man sieht, was als Nächstes kommt.** In der Wand jeder Kammer ist ein Schlitz, dahinter steht die farbige Spitze der Granate. Wie bei echter
-  Munition nennt die Farbe die Sorte – heute gibt es nur Gelb, aber eine zweite wäre sofort zu erkennen.
-- **Zwei Werfer, eine Taste.** Mehr Ziffern gibt es nicht, und die beiden braucht man für dasselbe. In der Liste stehen sie nebeneinander.
+  Munition nennt die Farbe die Sorte: Gelb zerspringt, Violett reißt den Raum auf.
+- **Zwei Werfer, eine Taste.** Mehr Ziffern gibt es nicht, und die beiden braucht man für dasselbe. In der Liste stehen sie nebeneinander, dahinter
+  eine einzelne Granate für die Gravitation.
+- **Der Riss räumt nicht auf, er sammelt.** Splitter und Raketen treffen, wo die Brut gerade steht. Er holt sie dorthin, wo man sie haben will, und
+  hält ihr so lange die Hände fest: Man wirft ihn in die Menge und schießt dann mit etwas anderem hinein, oder man wirft ihn vor sich und lädt nach.
+  Darum ist er fürs Spiel eine Waffe für sich, mit eigener Munition, und sie ist die knappste von allen (sechs in den Taschen, eine je Schachtel).
+- **Er ist violett, nicht rot**, und er ist kein hübscher Strudel: ein gezackter Spalt, dahinter Schwärze, und ein Auge, das zurückschaut. Es blinzelt,
+  und mit jedem, den er verschluckt, reißt es sich auf.
+- **Das Bild biegt sich mit.** Rund um ihn läuft die fertige Welt durch `SOG_FS`, das sie hineinzieht und verdreht. Waffe und Anzeigen kommen erst
+  danach, sie bleiben gerade. Steht eine Mauer davor, biegt sich nichts.
 - **Das Plasmagewehr zielt mit, dafür kann es sonst nichts.** Es soll sich nicht wie eine blaue Uzi anfühlen. Wer es nimmt, schaut auf das Ganze statt
   auf einen Kopf und bleibt in Bewegung. Gegen Reihen, Schilde und Fürsten ist jede andere besser.
 - **Der Laser belohnt, wer stehen bleibt und durchzieht.** Tippen lohnt sich nicht, denn er muss heiß werden. Und er lohnt sich erst richtig, wenn
@@ -141,6 +159,7 @@ nachladen, wechseln.
 | `game/weapons/plasma.ts` | die Kugeln der Plasmakanone: Flug, Durchschlag, Zerplatzen |
 | `game/weapons/raketen.ts` | die Raketen: Schub, Einschlag, Druckwelle; `flug.ts`: was sie mit den Plasmakugeln gemeinsam haben |
 | `game/weapons/granaten.ts` | die Granaten: Bogen, Abprallen, Minen, Kettenreaktion – und was jede Sorte tut (`WIRKUNG`) |
+| `game/weapons/riss.ts` | der Riss der Gravitationsgranate: Sog, Verschlucken, Zusammenfallen; sein Bild: `RISS_FS` und `SOG_FS` in `gfx/shaders.ts`, wie es einen hineinzieht: `gesogen` in `game/draw/brood.ts` |
 | `game/weapons/bolzen.ts` | die Bolzen des Plasmagewehrs: wen sie sich aussuchen, wie sie einbiegen |
 | `game/weapons/klinge.ts` | die Hiebe der Machete: ihre Folge, wen sie erreichen, wie blutig sie ist |
 | `game/weapons/laser.ts` | der Strahl: Hitze, wen er trifft, wo er endet, wie er aussieht |
@@ -148,13 +167,13 @@ nachladen, wechseln.
 | `game/weapons/gun.ts` | `volley`: die Schrotgarbe; `game/weapons/casings.ts`: Hülsen, leere Magazine und Kisten |
 | `art/waffen/arsenal/` | die Zeichnung: `teile.ts` (Werkstoffe, Stand, Hände), je Waffe eine Datei, `arsenal.ts` (Haltungen und Plätze), `fund.ts` (Fundstücke, Zeichen am Gürtel, Schachteln), `vorrat.ts` und `gehilfe.ts` (im Voraus gezeichnet, auf einem anderen Kern) |
 | `hud/arsenal.ts` | welche Haltung wann zu sehen ist, Mündungsfeuer, Anzeige |
-| `klang/arsenal.ts` | Knall, Magazin, Pumpe, Patrone, Zelle, Motor, Gurt, Scharnier, Trommel, Rakete, Granate, Bolzen, Strahl, Kristall, Klinge |
+| `klang/arsenal.ts` | Knall, Magazin, Pumpe, Patrone, Zelle, Motor, Gurt, Scharnier, Trommel, Rakete, Granate, Riss, Bolzen, Strahl, Kristall, Klinge |
 | `scripts/waffe.mjs` | Werkstatt: `node scripts/waffe.mjs uzi` legt alle Haltungen mit Fadenkreuz nach `figur-out/` |
 
-**Eine neue Granate** braucht drei Zeilen: wie weit sie wirkt und in welcher Farbe sie blinkt (`GRANATEN` in `data/arsenal.ts`), ihre Spitze (`SORTEN`
-in `art/waffen/arsenal/granatwerfer.ts`) und was sie tut (`WIRKUNG` in `weapons/granaten.ts`). Fliegen, abprallen, liegen und warten kann sie dann
-schon. Welche er lädt, steht heute fest (`granate` in `WAFFEN`); bei einer zweiten Sorte muss dazukommen, wie man sie wählt und woher ihre Munition
-kommt.
+**Eine neue Granate** ist für das Spiel eine Waffe wie jede andere, nur dass die Zeichnung schon da ist. Sie braucht: wie weit sie wirkt, wie nah ihr
+einer kommen darf und in welcher Farbe sie blinkt (`GRANATEN` in `data/arsenal.ts`), ihre Spitze (`SORTEN` in `art/waffen/arsenal/granatwerfer.ts`),
+was sie tut (`WIRKUNG` in `weapons/granaten.ts`), dazu eine Zeile in `WAFFEN` mit `granate` und Platz 7 und ihre Munition in `KALIBER`. Fliegen,
+abprallen, liegen und warten kann sie dann schon. Wo sonst noch etwas fehlt, meldet `tsc`.
 
 **Eine neue Waffe** (ein Flammenwerfer etwa) braucht: eine Zeile in `WAFFEN` und, wenn sie etwas anderes verschießt, in
 `KALIBER`; ihren Platz in `GABEN`; eine Zeichnung mit ihren Haltungen in `arsenal.ts`; einen Knall; und in `Arsenal.schiesse` einen Zweig dafür, was
@@ -166,7 +185,7 @@ Stehen sie unter den festen (`art/deko/`), rücken dort alle anderen, und der Ra
 
 - `?waffen=klassisch` spielt sie für diesen Besuch, `?waffen=relikt` das Relikt, gleich, was eingestellt ist.
 - `?arsenal=alle` hängt alles an den Gürtel, und nichts geht aus. `?arsenal=flinte` (`uzi`, `uzi2`, `pistole2`, `plasma`, `chaingun`, `doppelflinte`,
-  `raketenwerfer`, `plasmagewehr`, `laser`, `machete`, `granatwerfer`) legt nur diese in die Hand; mit der `2` als Paar.
+  `raketenwerfer`, `plasmagewehr`, `laser`, `machete`, `granatwerfer`, `gravitation`) legt nur diese in die Hand; mit der `2` als Paar.
 - `?sim=…` rechnet damit genauso; die Zeile nennt dann, womit geschossen und wie viel Munition gefunden wurde.
 
 ## 5 Offen
@@ -174,7 +193,5 @@ Stehen sie unter den festen (`art/deko/`), rücken dort alle anderen, und der Ra
 - **Gemessen ist nur grob:** Der Autopilot kommt mit beiden Systemen etwa gleich weit, am ersten Fürsten braucht er hier länger. Wie sich die
   Waffen in der Hand eines Menschen anfühlen, zeigt erst das Spielen.
 - Munition ist eher reichlich. Wird sie nie knapp, ist `BOX_HP` die Schraube dafür.
-- Nach Welle 7 kommt nichts Neues mehr. Alle zehn Zifferntasten sind vergeben; jede weitere Waffe teilt sich eine mit einer anderen (gleicher `platz`).
-- **Weitere Granaten:** Gedacht ist an eine Gravitationsgranate. Sie reißt für kurze Zeit einen Riss in den Raum, und alles in der Nähe wird
-  hineingezogen. Dafür braucht `granaten.ts` neben dem Knall etwas, das ein paar Sekunden stehen bleibt und zieht. Zu entscheiden ist, ob auch Fürsten,
-  Flieger und liegende Granaten hineingeraten.
+- Nach Welle 8 kommt nichts Neues mehr. Alle zehn Zifferntasten sind vergeben; jede weitere Waffe teilt sich eine mit einer anderen (gleicher `platz`).
+- **Weitere Granaten** sind schnell gebaut, nur wird es auf der `7` eng: Mit einer vierten Sorte bräuchte es einen anderen Weg, sie zu wählen.

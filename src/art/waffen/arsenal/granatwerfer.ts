@@ -46,7 +46,10 @@ const HUELSE: Stoff = { ramp: ramp('#1f1006', '#4b2c0e', '#81551c', '#b98a35', '
 /** Die Farbe der Spitze (dunkel nach hell) */
 const SORTEN: Record<Sorte, Stoff> = {
   splitter: { ramp: ramp('#241604', '#553a0a', '#926a14', '#cc9f26', '#efcf54', '#fff0a6'), blank: 0.4, tief: 0.08 },
+  riss: { ramp: ramp('#150a2c', '#33186a', '#5a30ac', '#8656e4', '#b691ff', '#ece0ff'), blank: 0.55, tief: 0.06 },
 };
+/** ... und was davon durch den Schlitz der Trommel zu sehen ist: im Licht, sonst, im Schatten */
+const SCHLITZ: Record<Sorte, readonly [string, string, string]> = { splitter: ['#f6dc68', '#d2a62a', '#8a6414'], riss: ['#d9c2ff', '#9466f0', '#4c2a94'] };
 /** Aufgestempelt: ein kleiner Totenkopf */
 const TOTENKOPF = ['.#####.', '#######', '#..#..#', '#..#..#', '###.###', '.#####.', '.#.#.#.'];
 const stempel = (z0: number, r: number, mass: number, w0: number): Tex => (s) => {
@@ -61,6 +64,22 @@ export function geschoss(b: Bank, q: Ort, sorte: Sorte = 'splitter', gruppe = 20
   b.rohr(b.teil(q, HUELSE, { group: gruppe }), [0, 0, 0], [0, 0, 0.7], 1.62, 1.66, 16);
   b.rohr(b.teil(q, OLIV, { group: gruppe + 1 }), [0, 0, 0.7], [0, 0, 1.7], 1.52, 1.52, 16);
   const n = b.teil(q, SORTEN[sorte], { group: gruppe + 2 });
+  if (sorte === 'riss') {
+    // vorn kein Splitterkopf, sondern ein Käfig aus Stahl, darin eine Kugel, in der es leuchtet
+    b.rohr(n, [0, 0, 1.7], [0, 0, 2.9], 1.18, 1.36, 16);
+    b.rohr(n, [0, 0, 2.9], [0, 0, 4], 1.36, 1.02, 16);
+    b.rohr(n, [0, 0, 4], [0, 0, 4.5], 1.02, 0.5, 16);
+    const k = b.teil(q, ROHSTAHL, { group: gruppe + 3 });
+    b.rohr(k, [0, 0, 1.7], [0, 0, 2], 1.62, 1.62, 16);
+    for (let i = 0; i < 5; i++) {
+      const w = (i / 5) * 6.2832 + 0.4;
+      const p = (r: number, z: number): V3 => [Math.cos(w) * r, Math.sin(w) * r, z];
+      b.rohr(k, p(1.5, 1.8), p(1.42, 3.2), 0.24, 0.22, 6);
+      b.rohr(k, p(1.42, 3.2), p(0.62, 4.6), 0.22, 0.18, 6);
+    }
+    b.rohr(k, [0, 0, 4.4], [0, 0, 4.8], 0.8, 0.62, 12);
+    return;
+  }
   for (const [z0, r0, z1, r1] of [[1.7, 1.6, 2.6, 1.56], [2.6, 1.56, 3.6, 1.32], [3.6, 1.32, 4.3, 0.94], [4.3, 0.94, 4.7, 0.4]]) b.rohr(n, [0, 0, z0], [0, 0, z1], r0, r1, 16);
 }
 /** Die ganze Patrone: Hülse mit Rand und Zündhütchen, darin das Geschoss */
@@ -80,6 +99,8 @@ export interface GranatwerferTeile {
   dreh: number;
   /** so weit (0..1) ist sie ausgeschwenkt */
   aus: number;
+  /** was darin steckt */
+  sorte?: Sorte;
 }
 const kammer = (n: number): P2 => {
   const w = Math.PI / 2 + (n / KAMMERN) * Math.PI * 2;
@@ -104,7 +125,8 @@ const ZEICHEN: readonly (readonly [number, number, number, number])[][] = [
   [[0, 0, 0, 3], [0, 3, 0.7, 2], [0, 1.6, -0.7, 0.6]],
 ];
 
-function trommel(b: Bank, q: Ort, { voll, dreh, aus }: GranatwerferTeile): void {
+function trommel(b: Bank, q: Ort, { voll, dreh, aus, sorte = 'splitter' }: GranatwerferTeile): void {
+  const [hell, farbe, dunkel] = SCHLITZ[sorte];
   const t = trommelRaum(q, aus);
   b.rohr(b.teil(t, DUNKEL, { group: 40 }), [0, 0, HINTEN + 0.4], [0, 0, VORN - 0.4], 5.1, 5.1, 18);
   for (let i = 0; i < KAMMERN; i++) {
@@ -120,7 +142,7 @@ function trommel(b: Bank, q: Ort, { voll, dreh, aus }: GranatwerferTeile): void 
       if (Math.abs(d) > 0.21 || s.z < 6.7 || s.z > 11.3) return hex('#05060a');
       if (!drin) return hex('#08080d');
       if (s.z < 8) return hex('#3d4726');
-      return hex(d > 0.06 ? '#f6dc68' : d > -0.1 ? '#d2a62a' : '#8a6414');
+      return hex(d > 0.06 ? hell : d > -0.1 ? farbe : dunkel);
     } });
     b.rohr(wand, [x, y, HINTEN + 0.9], [x, y, VORN - 0.7], WAND, WAND, 18);
     // eingeritzte Zeichen vor dem Schlitz
@@ -129,7 +151,7 @@ function trommel(b: Bank, q: Ort, { voll, dreh, aus }: GranatwerferTeile): void 
     // Rand und Loch von hinten
     b.rohr(b.teil(t, ROHSTAHL, { group: g + 2 }), [x, y, HINTEN - 0.12], [x, y, HINTEN + 0.5], WEITE + 0.18, WEITE + 0.18, 18);
     b.rohr(b.teil(t, DUNKEL, { group: g + 3 }), [x, y, HINTEN - 0.16], [x, y, HINTEN + 0.2], WEITE, WEITE, 18);
-    if (drin && aus > 0) patrone(b, { m: t.m, o: at(t, [x, y, HINTEN - 0.3]) }, 'splitter', g + 10);
+    if (drin && aus > 0) patrone(b, { m: t.m, o: at(t, [x, y, HINTEN - 0.3]) }, sorte, g + 10);
   }
   const ring = b.teil(t, BRUENIERT, { group: 41 });
   b.rohr(ring, [0, 0, HINTEN], [0, 0, HINTEN + 1.1], DICK, DICK, 30);

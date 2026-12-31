@@ -22,7 +22,7 @@ import * as RW from './raketenwerfer';
 import { greife, stehe, type Stand, stuetze } from './teile';
 import * as UZ from './uzi';
 
-export type Bauart = 'pistole' | 'flinte' | 'uzi' | 'plasma' | 'chaingun' | 'doppelflinte' | 'raketenwerfer' | 'plasmagewehr' | 'laser' | 'machete' | 'granatwerfer';
+export type Bauart = 'pistole' | 'flinte' | 'uzi' | 'plasma' | 'chaingun' | 'doppelflinte' | 'raketenwerfer' | 'plasmagewehr' | 'laser' | 'machete' | 'granatwerfer' | 'gravitation';
 /** Was gerade zu sehen ist: `seite` −1 = in der linken Hand, `zwei` = eine von zweien (dann sitzt sie weiter außen) */
 export interface Ansicht {
   art: Bauart;
@@ -54,6 +54,7 @@ const PLATZ: Record<Bauart, { eine: V3; zwei: V3 }> = {
   laser: { eine: [16.6, -12.4, 40], zwei: [23, -13, 40] },
   machete: { eine: [0, 0, 0], zwei: [0, 0, 0] },
   granatwerfer: { eine: [17.8, -11.8, 41], zwei: [24, -14, 42] },
+  gravitation: { eine: [17.8, -11.8, 41], zwei: [24, -14, 42] },
 };
 /** Verschlussteil (Schlitten, Vorderschaft, Verschluss, Klauen) 0..1, Magazin (cm heraus, null = keines), was die linke Hand hält */
 interface Haltung extends Partial<Stand> {
@@ -276,6 +277,8 @@ export const STAND: Record<Bauart, Record<string, Haltung>> = {
   }),
   raketenwerfer: Object.assign({}, ...von(0, RW.KAMMERN + 1).reverse().map(trommel)),
   granatwerfer: Object.assign({}, ...von(0, GW.KAMMERN + 1).reverse().map(revolver)),
+  // (derselbe Werfer, nur drei Kammern sind voll)
+  gravitation: Object.assign({ ruhe: revolver(3).ruhe3 }, ...von(0, 4).reverse().map(revolver)),
 };
 
 /** Welche Haltungen es von ihr gibt. Mit einer in jeder Hand hat er keine frei: Zum Laden kippen beide, werfen das Magazin ab und sinken aus dem Bild */
@@ -286,7 +289,7 @@ export function zeichne({ art, haltung, seite, zwei }: Ansicht): Zeichnung {
   const [px, py, pz] = PLATZ[art][zwei ? 'zwei' : 'eine'];
   const [wx, wy, wz] = h.weg ?? [0, 0, 0];
   const q = art === 'machete' ? MA.steht(h.weg!, h.spitze!, h.schneide!) : stehe({ p: [seite * (px + wx), py + wy, pz + wz], hoch: h.hoch, gier: seite * (h.gier ?? 0), roll: seite * (h.roll ?? 0) });
-  const W = { pistole: PI, flinte: FL, uzi: UZ, plasma: PL, chaingun: CH, doppelflinte: DF, raketenwerfer: RW, plasmagewehr: PG, laser: LA, machete: MA, granatwerfer: GW }[art];
+  const W = { pistole: PI, flinte: FL, uzi: UZ, plasma: PL, chaingun: CH, doppelflinte: DF, raketenwerfer: RW, plasmagewehr: PG, laser: LA, machete: MA, granatwerfer: GW, gravitation: GW }[art];
   const vorn = at(q, W.MUENDUNG);
   return mitKorn(1, () => {
     const b = new Bank(seite);
@@ -297,7 +300,7 @@ export function zeichne({ art, haltung, seite, zwei }: Ansicht): Zeichnung {
       if (h.glut) b.schein = { at: at(q, [0, 1, 30]), r: h.glut > 2 ? 24 : 8 + h.glut * 2, farbe: PG.SCHEIN };
     } else if (art === 'laser') {
       if (h.glut) b.schein = { at: at(q, [0, 0.5, 34]), r: 6 + h.glut * 6 + (h.lauf ?? 0) * 6, farbe: LA.SCHEIN };
-    } else if (h.feuer) b.schein = { at: at(q, [0, 2.5, W.LANG + 2]), r: art === 'doppelflinte' || art === 'raketenwerfer' || art === 'granatwerfer' ? 24 : art === 'flinte' ? 18 : 12 };
+    } else if (h.feuer) b.schein = { at: at(q, [0, 2.5, W.LANG + 2]), r: art === 'doppelflinte' || art === 'raketenwerfer' || art === 'granatwerfer' || art === 'gravitation' ? 24 : art === 'flinte' ? 18 : 12 };
     const mag = h.mag === undefined ? 0 : h.mag;
     if (art === 'pistole') {
       PI.pistole(b, q, { schlitten: h.lauf ?? 0, magazin: mag, seite });
@@ -340,12 +343,13 @@ export function zeichne({ art, haltung, seite, zwei }: Ansicht): Zeichnung {
     } else if (art === 'machete') {
       MA.machete(b, q, h.blut ?? 0);
       MA.fasse(b, q, h.arm!, h.knick);
-    } else if (art === 'granatwerfer') {
-      GW.granatwerfer(b, q, { voll: h.kammern!, dreh: h.gerueckt ?? 0, aus: h.aus ?? 0 });
+    } else if (art === 'granatwerfer' || art === 'gravitation') {
+      const sorte = art === 'gravitation' ? 'riss' : 'splitter';
+      GW.granatwerfer(b, q, { voll: h.kammern!, dreh: h.gerueckt ?? 0, aus: h.aus ?? 0, sorte });
       greife(b, q, 1, [2.7, -13, -2.4], h.feuer ? 'abzug' : 'ruhe');
       if (h.hand === 'patrone') {
         const r = GW.anKammer(q, h.rest!);
-        GW.patrone(b, r);
+        GW.patrone(b, r, sorte);
         stuetze(b, { m: q.m, o: r.o }, [2.2, -3.6, 2.2 - Math.max(0, 4 - h.rest!) * 0.9], [-34, -44, 34]);
       } else if (!h.hand) stuetze(b, q, [2.8, -7.1, 28]);
     } else if (art === 'raketenwerfer') {

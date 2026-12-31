@@ -4,10 +4,10 @@
 // Eine neue Waffe bekommt hier ihre Zeile und, wenn sie etwas anderes verschießt, ein Kaliber.
 import type { RGB } from '../../gfx/renderer';
 
-export type WaffenId = 'pistole' | 'flinte' | 'uzi' | 'plasma' | 'chaingun' | 'doppelflinte' | 'raketenwerfer' | 'plasmagewehr' | 'laser' | 'machete' | 'granatwerfer';
+export type WaffenId = 'pistole' | 'flinte' | 'uzi' | 'plasma' | 'chaingun' | 'doppelflinte' | 'raketenwerfer' | 'plasmagewehr' | 'laser' | 'machete' | 'granatwerfer' | 'gravitation';
 /** Was der Granatwerfer verschießt */
-export type Sorte = 'splitter';
-export type Kaliber = 'schrot' | 'neun' | 'zelle' | 'gurt' | 'rakete' | 'kristall' | 'granate';
+export type Sorte = 'splitter' | 'riss';
+export type Kaliber = 'schrot' | 'neun' | 'zelle' | 'gurt' | 'rakete' | 'kristall' | 'granate' | 'riss';
 
 /** Wie sie schießt – einzeln oder als Paar, eine in jeder Hand */
 export interface Werte {
@@ -171,6 +171,20 @@ export const WAFFEN: Record<WaffenId, WaffenDef> = {
     col: [1, 0.9, 0.2],
     sagt: 'WAS LIEGEN BLEIBT, WIRD ZUR MINE',
   },
+  // (derselbe Werfer, nur stecken Gravitationsgranaten darin: Für ihn ist das eine Waffe für sich, mit eigener Munition und eigenem Platz im Wechsel. Schwer
+  // sind sie: In die Trommel passen nur drei. `dmg` nimmt der Riss jedem, der in seiner Mitte ist, und zwar im Takt: weapons/riss.ts)
+  gravitation: {
+    platz: 7,
+    kaliber: 'riss',
+    magazin: 3,
+    eine: { name: 'GRAVITATIONSGRANATEN', pace: 0.9, dmg: 2.1, laden: 0.62, kick: 2.9, shake: 0.4, vorn: [0.11, -0.08] },
+    granate: 'riss',
+    einzeln: true,
+    trommel: true,
+    beide: true,
+    col: [0.7, 0.46, 1],
+    sagt: 'SIE REISSEN EIN LOCH, UND ALLES STÜRZT HINEIN',
+  },
   plasmagewehr: {
     platz: 8,
     kaliber: 'zelle',
@@ -193,14 +207,16 @@ export const WAFFEN: Record<WaffenId, WaffenDef> = {
     sagt: 'JE LÄNGER ER BRENNT, DESTO TIEFER SCHNEIDET ER',
   },
 };
-/** Die Sorten des Granatwerfers: so weit (Schritt) wirkt eine, in dieser Farbe leuchtet und blinkt sie. Was sie tut, steht in weapons/granaten.ts (WIRKUNG) */
-export const GRANATEN: Record<Sorte, { weite: number; col: RGB }> = {
-  splitter: { weite: 2.7, col: [1, 0.86, 0.3] },
+/** Die Sorten des Granatwerfers: so weit (Schritt) wirkt eine, so nah darf ihr einer kommen, wenn sie liegt, um so viel darf sie ihn im Flug verfehlen (beides
+ * neben seiner Breite), und in dieser Farbe leuchtet und blinkt sie. Was sie tut, steht in weapons/granaten.ts (WIRKUNG) */
+export const GRANATEN: Record<Sorte, { weite: number; nah: number; streift: number; col: RGB }> = {
+  splitter: { weite: 2.7, nah: 0.85, streift: 0, col: [1, 0.86, 0.3] },
+  riss: { weite: 5.2, nah: 2.3, streift: 0.5, col: [0.66, 0.42, 1] },
 };
 /** Brennt in ihr Pulver? (Dann raucht sie, und die Anzeige zeigt Messing) */
 export const pulver = (d: WaffenDef): boolean => !d.kugel && !d.bolzen && !d.strahl && !d.klinge;
 /** Ist eine leer, greift er von selbst zu der ersten hier, für die er noch etwas hat: erst, was überall trifft */
-export const GREIFT_ZU: readonly WaffenId[] = ['chaingun', 'plasmagewehr', 'laser', 'plasma', 'uzi', 'raketenwerfer', 'granatwerfer', 'doppelflinte', 'flinte', 'pistole'];
+export const GREIFT_ZU: readonly WaffenId[] = ['chaingun', 'plasmagewehr', 'laser', 'plasma', 'uzi', 'raketenwerfer', 'granatwerfer', 'doppelflinte', 'flinte', 'gravitation', 'pistole'];
 export const WAFFEN_IDS = (Object.keys(WAFFEN) as WaffenId[]).sort((a, b) => WAFFEN[a].platz - WAFFEN[b].platz);
 
 export const KALIBER: Record<Kaliber, { name: string; /** höchstens so viel trägt er */ most: number; /** in einer Schachtel, bei der ersten Waffe dabei, vom Altar nach jeder Welle */ box: number; start: number; altar: number; col: RGB }> = {
@@ -210,6 +226,7 @@ export const KALIBER: Record<Kaliber, { name: string; /** höchstens so viel tr�
   gurt: { name: 'GURT', most: 270, box: 24, start: 90, altar: 36, col: [0.98, 0.9, 0.66] },
   rakete: { name: 'RAKETEN', most: 20, box: 2, start: 10, altar: 4, col: [1, 0.52, 0.14] },
   granate: { name: 'GRANATEN', most: 24, box: 3, start: 12, altar: 6, col: [1, 0.9, 0.2] },
+  riss: { name: 'GRAVITATION', most: 6, box: 1, start: 3, altar: 2, col: [0.7, 0.46, 1] },
   kristall: { name: 'KRISTALL', most: 270, box: 24, start: 90, altar: 36, col: [0.34, 1, 0.38] },
 };
 /** So viel Leben muss fallen, bis wieder eine Schachtel dabei ist */
@@ -228,6 +245,7 @@ export const GABEN: readonly { welle: number; id: WaffenId }[] = [
   { welle: 6, id: 'chaingun' },
   { welle: 6.5, id: 'laser' },
   { welle: 7, id: 'raketenwerfer' },
+  { welle: 7.5, id: 'gravitation' },
 ];
 
 /** Schwere Munition (Segen): so viel mehr Schaden, so viel langsamer */

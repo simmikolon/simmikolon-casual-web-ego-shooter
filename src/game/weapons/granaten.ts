@@ -3,9 +3,12 @@
 // Nähe zündet sie mit – liegen mehrere beisammen, reißt eine die nächste mit.
 //
 // Fliegen, abprallen, liegen und warten ist bei allen Sorten gleich. Was eine tut, wenn sie hochgeht, steht in WIRKUNG, wie weit und in welcher
-// Farbe, in GRANATEN (data/arsenal.ts), wie sie aussieht, in SORTEN (art/waffen/arsenal/granatwerfer.ts): Eine neue Sorte braucht nur diese drei Zeilen.
+// Farbe, in GRANATEN (data/arsenal.ts), wie sie aussieht, in SORTEN (art/waffen/arsenal/granatwerfer.ts).
 //
-// Von außen: das Arsenal feuert sie ab (fire) und rückt sie weiter (update), Rules ruft lights und draw; steckAn ruft, wer in ihrer Nähe etwas sprengt.
+// Es gibt zwei: Die Splittergranate zerspringt, die Gravitationsgranate reißt einen Riss in den Raum (riss.ts).
+//
+// Von außen: das Arsenal feuert sie ab (fire) und rückt sie weiter (update), Rules ruft lights und draw; steckAn ruft, wer in ihrer Nähe etwas
+// sprengt, zieh der Riss.
 import { FLUG_GRANATE, granateImFlug } from '../../art/waffen/arsenal/fund';
 import { clamp } from '../../core/util';
 import type { LightSet, Renderer, RGB } from '../../gfx/renderer';
@@ -26,9 +29,8 @@ const WAND = 0.5,
   HUPF = 0.42,
   GLEIT = 0.72,
   ROLLT = 4.2;
-/** Als Mine: scharf nach so vielen Sekunden, so nah darf ihr einer kommen (dazu seine Breite), so lange liegt sie, und so viele liegen höchstens */
+/** Als Mine: scharf nach so vielen Sekunden, so lange liegt sie, und so viele liegen höchstens (wie nah ihr einer kommen darf: GRANATEN) */
 const SCHARF = 0.35,
-  NAH = 0.85,
   LIEGT = 25,
   MOST = 6;
 /** So hoch über ihr darf er noch sein: Was darüber wegfliegt, stört sie nicht */
@@ -90,7 +92,10 @@ const WIRKUNG: Record<Sorte, (g: Game, m: Granate, an: Enemy | null) => void> = 
     g.shake = Math.min(1.9, g.shake + 0.7 / (1 + dp * 0.26));
     g.feel.blast(x, z, 0.7);
     g.sfx.play(klang.platzt, 1 / (1 + dp * 0.06));
+    g.rules.arsenal!.granaten.steckAn(x, z, weite);
   },
+  // sie reißt den Raum auf
+  riss: (g, m) => g.rules.arsenal!.risse.oeffne(m.x, m.y, m.z, m.dmg),
 };
 
 const LUFT = { lo: 0, hi: 0 };
@@ -140,7 +145,10 @@ export class Granaten {
     m.liegt += dt;
     if (m.liegt < SCHARF) return;
     if (vor < SCHARF) this.g.sfx.play(klang.scharf, this.g.volAt(m.x, m.z));
-    const e = this.g.enemies.find((e) => this.g.solidFoe(e) && Math.hypot(e.x - m.x, e.z - m.z) < NAH + e.def.radius && e.y + e.def.fly - m.y < HOCH);
+    const { nah } = GRANATEN[m.sorte];
+    const { arena } = this.g;
+    // (weiter als einen Schritt fühlt sie nicht durch Mauern)
+    const e = this.g.enemies.find((e) => this.g.solidFoe(e) && Math.hypot(e.x - m.x, e.z - m.z) < nah + e.def.radius && e.y + e.def.fly - m.y < HOCH && (nah <= 1 || arena.los(m.x, m.z, e.x, e.z, arena.shot)));
     if (e || m.liegt > LIEGT) this.knallt(m, e ?? null);
   }
 
@@ -175,7 +183,7 @@ export class Granaten {
         m.y = LUFT.hi - DICK;
         m.vy *= -0.3;
       }
-      const e = g.enemies.find((e) => g.solidFoe(e) && beruehrt(e, m.x, m.y, m.z, DICK));
+      const e = g.enemies.find((e) => g.solidFoe(e) && beruehrt(e, m.x, m.y, m.z, DICK + GRANATEN[m.sorte].streift));
       if (e) {
         this.knallt(m, e);
         return;
@@ -227,7 +235,31 @@ export class Granaten {
   private knallt(m: Granate, an: Enemy | null): void {
     m.aus = true;
     WIRKUNG[m.sorte](this.g, m, an);
-    this.steckAn(m.x, m.z, GRANATEN[m.sorte].weite);
+  }
+
+  /** Ein Riss bei (x,y,z) zieht: Splittergranaten stürzen hinein und gehen darin hoch, ob sie fliegen oder liegen. Seinesgleichen lässt er in Ruhe */
+  zieh(x: number, y: number, z: number, R: number, k: number, dt: number): void {
+    const A = this.g.arena;
+    for (const m of this.list) {
+      const dx = x - m.x,
+        dy = y - m.y,
+        dz = z - m.z,
+        d = Math.hypot(dx, dz);
+      if (m.aus || m.sorte === 'riss' || d > R || !A.los(x, z, m.x, m.z, A.shot)) continue;
+      if (d < 0.5 && m.zuend < 0) m.zuend = 0;
+      if (m.liegt < 0) {
+        const a = (46 * k * (1.1 - d / R) * dt) / (Math.hypot(dx, dy, dz) || 1);
+        m.vx += dx * a;
+        m.vy += dy * a;
+        m.vz += dz * a;
+      } else if (d > 0.01) {
+        const v = Math.min((1 + 5 * (1 - d / R)) * k * dt, d) / d;
+        m.x += dx * v;
+        m.z += dz * v;
+        m.y = Math.max(m.y, A.surfaceAt(m.x, m.z) + DICK * 0.7);
+        m.dreh += v * d * 0.45;
+      }
+    }
   }
 
   /** Blinkt sie gerade? (0..1) */
@@ -256,8 +288,9 @@ export class Granaten {
       const q = r.rects[name],
         // (sie kommt klein aus dem Lauf: So dicht vor dem Auge verdeckte sie sonst, worauf er zielt)
         px = 0.0155 * Math.min(1, 0.22 + m.t * 3);
+      // (die Gravitationsgranate glimmt immer ein wenig: In ihr zerrt es schon)
       const c: RGB = GRANATEN[sorte].col,
-        k = this.blinkt(m);
+        k = Math.max(this.blinkt(m), sorte === 'riss' ? 0.3 + 0.1 * Math.sin(m.t * 23) : 0);
       r.lights.sample(x, y + 0.1, z, licht, 0.4);
       r.world.billboard(q, rx, rz, x, y - (q.h * px) / 2, z, q.w * px, q.h * px, licht, WHITE, 1, 0, 0.1 + 0.45 * k);
       const boden = g.arena.surfaceAt(x, z);

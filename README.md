@@ -441,16 +441,17 @@ Partie). Man beginnt mit einer Pistole, deren Munition nie ausgeht, und einer Ma
 vor einem steht, dann von oben, auch durch Schilde. Wen sie fällt, der lässt dreimal so viel Munition da. Die zweite Pistole schwebt mitten in Welle 1
 über dem Altar, nach Welle 1 die Schrotflinte, nach Welle 2 eine Uzi, nach Welle 3 die Doppelflinte, nach dem ersten Fürsten (Welle 4) die
 Plasmakanone, mitten in Welle 5 die zweite Uzi, danach das Plasmagewehr, mitten in Welle 6 der Granatwerfer, danach die Chaingun, mitten in Welle 7
-der Laser, danach der Raketenwerfer: Von Pistole und Uzi trägt man dann eine in jeder Hand. Die Kugeln der Plasmakanone brennen durch alles hindurch,
-was sie töten. Die Chaingun muss erst anlaufen und bremst ihn, dafür schießt sie am dichtesten. Die Doppelflinte feuert beide Läufe auf einmal und
+der Laser, danach der Raketenwerfer, mitten in Welle 8 die Gravitationsgranaten: Von Pistole und Uzi trägt man dann eine in jeder Hand. Die Kugeln der
+Plasmakanone brennen durch alles hindurch, was sie töten. Die Chaingun muss erst anlaufen und bremst ihn, dafür schießt sie am dichtesten. Die Doppelflinte feuert beide Läufe auf einmal und
 kommt als Einzige aus der Bildmitte. Der Raketenwerfer sprengt ganze Gruppen weg. Die Granaten des Granatwerfers prallen ab und rollen um Ecken, und
-was liegen bleibt, wartet als Mine. Die Bolzen des Plasmagewehrs suchen sich ihr Ziel selbst. Der Laser schneidet durch die ganze Reihe, je länger er
-brennt, desto tiefer. Schrot, 9 mm, Plasma, Gurte, Raketen, Granaten und Kristalle lassen die Toten fallen, und nach jeder Welle füllt der Altar etwas
+was liegen bleibt, wartet als Mine. Seine Gravitationsgranaten reißen für zweieinhalb Sekunden ein Loch in den Raum: Gegner, ihre Geschosse, Leichen und
+liegende Granaten stürzen hinein, und was es verschluckt, kommt nicht wieder. Die Bolzen des Plasmagewehrs suchen sich ihr Ziel selbst. Der Laser schneidet durch die ganze Reihe, je länger er
+brennt, desto tiefer. Schrot, 9 mm, Plasma, Gurte, Raketen, beide Sorten Granaten und Kristalle lassen die Toten fallen, und nach jeder Welle füllt der Altar etwas
 auf.
 
 | Eingabe | Aktion |
 | --- | --- |
-| `0` bis `9`, Mausrad / Gamepad: `Y`, Steuerkreuz / Touch: `WAFFE` | Waffe wechseln (`7` noch einmal: zwischen Raketen- und Granatwerfer) |
+| `0` bis `9`, Mausrad / Gamepad: `Y`, Steuerkreuz / Touch: `WAFFE` | Waffe wechseln (`7` noch einmal: Raketenwerfer, Granatwerfer, Gravitationsgranaten) |
 | `R` / Gamepad: `X` / Touch: `LADEN` | nachladen (leer lädt sie von selbst); die Flinte Patrone für Patrone, die beiden Werfer Schuss für Schuss: Wer abdrückt, hört auf |
 
 Der Rausch macht dabei nicht stärker, er gibt Punkte und lädt die Entladung. Bestwerte stehen auf einer eigenen Tafel. Alles Weitere, auch wie eine neue
@@ -1550,7 +1551,7 @@ sie weiter wächst (Karten, Kacheln und Sprites ausgenommen). Darüber liegen no
 
 Wer Code umzieht, ohne das Spiel zu ändern, hat zwei Netze:
 
-- **Rauchtest** (`npm run smoke`): 54 Fälle, die Partien als Zahlen, dazu Bilder. Weicht er nach einem
+- **Rauchtest** (`npm run smoke`): 55 Fälle, die Partien als Zahlen, dazu Bilder. Weicht er nach einem
   reinen Umbau ab, ist der Umbau falsch – die Grundlinie schreibt man nur nach einer gewollten Änderung
   am Spiel neu. Bilder vergleicht er nur auf dem Rechner, von dem die Grundlinie stammt („anderer Rechner“:
   dann zählen die Spielstände). Er nimmt auch Namen von Fällen (`npm run smoke -- sim-gruft bild-gruft`).
@@ -1789,7 +1790,7 @@ src/
                    serpents.ts (Schlangen), pyres.ts (Feuer am Boden); casings.ts (leere Hülsen, in der Luft und am Boden),
                    flare.ts (das Mündungslicht); arsenal.ts (die klassischen Waffen), plasma.ts (die Kugeln ihrer Plasmakanone),
                    laeufe.ts (die drehenden Läufe ihrer Chaingun), raketen.ts (ihre Raketen), granaten.ts (ihre Granaten und
-                   Minen), bolzen.ts (die Bolzen des Plasmagewehrs), laser.ts (der Strahl), klinge.ts (die Hiebe der Machete)
+                   Minen), riss.ts (der Riss der Gravitationsgranate), bolzen.ts (die Bolzen des Plasmagewehrs), laser.ts (der Strahl), klinge.ts (die Hiebe der Machete)
     mechanics/     die Arena-Mechaniken, je eine Klasse mit Zustand, Konstanten, Update,
                    Lichtern und Zeichnen (Game hält sie als game.hell, game.mist …):
                    gates.ts (Fallgitter), hell.ts (Funkenflug und Funkensturm,
@@ -2213,7 +2214,7 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
 - `&kern=saw` – nur noch dieser Kern (`arc`, `blast`, `plasma`, `saw`, `burn`, `lead`); mit `?bot` und `?zoo` ist er gleich
   geladen. `&wuchs=4` hält [das Relikt](#das-relikt) auf dieser Stufe (1 bis 4), auch ohne Bot
 - `?waffen=klassisch` – für diesen Besuch die [klassischen Waffen](#die-klassischen-waffen), `?waffen=relikt` das Relikt; `?arsenal=alle` hängt
-  alles an den Gürtel, und nichts geht aus, `?arsenal=flinte` (`pistole2`, `uzi`, `uzi2`, `plasma`, `chaingun`, `doppelflinte`, `raketenwerfer`, `plasmagewehr`, `laser`, `machete`, `granatwerfer`) legt nur diese in die Hand, mit der `2` als Paar
+  alles an den Gürtel, und nichts geht aus, `?arsenal=flinte` (`pistole2`, `uzi`, `uzi2`, `plasma`, `chaingun`, `doppelflinte`, `raketenwerfer`, `plasmagewehr`, `laser`, `machete`, `granatwerfer`, `gravitation`) legt nur diese in die Hand, mit der `2` als Paar
 - `?brut` – führt gleich in den Raum der Brut; `?brut=koloss`, `?brut=lord.ash` oder `?brut=7` schlägt diesen Gegner auf
 - `?zoo` – stellt alle Monster und jede Beute nebeneinander auf (`?zoo=neu`: Häscher, Schemen,
   Unke, Glöckner, der Marodeur mit seinen beiden Flaschenteufeln und der Langfinger; `?zoo=grauen`: Wiedergänger – einer

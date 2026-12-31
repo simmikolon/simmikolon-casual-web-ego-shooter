@@ -9,7 +9,7 @@ import { seitlich } from '../art/waffen/arsenal/fund';
 import { ansicht, bereite } from '../art/waffen/arsenal/vorrat';
 import { koerne } from '../art/waffen/bank';
 import { clamp } from '../core/util';
-import type { Pix } from '../gfx/pix';
+import { Pix } from '../gfx/pix';
 import { stageAt, STAGES } from '../game/data/arms';
 import { KALIBER, pulver, WAFFEN, WAFFEN_IDS, type WaffenId, WAHN } from '../game/data/arsenal';
 import { LEVEL_TIME } from '../game/notes';
@@ -24,7 +24,7 @@ import { drawArm, foreseeArm, raised } from './schubarm';
 /** Was in jeder Hand zuletzt zu sehen war: Fehlt ein Bild noch, bleibt es stehen */
 const shown = new Map<number, [Ansicht, Zeichnung]>();
 /** Mündungsfeuer: halbe Größe; und so viel Rauch */
-const FEUER: Record<WaffenId, number> = { pistole: 21, flinte: 34, uzi: 16, plasma: 21, chaingun: 24, doppelflinte: 30, raketenwerfer: 38, plasmagewehr: 14, laser: 13, machete: 0, granatwerfer: 27 };
+const FEUER: Record<WaffenId, number> = { pistole: 21, flinte: 34, uzi: 16, plasma: 21, chaingun: 24, doppelflinte: 30, raketenwerfer: 38, plasmagewehr: 14, laser: 13, machete: 0, granatwerfer: 27, gravitation: 27 };
 /** Die Läufe der Doppelflinte: so weit (Bildpunkte) liegt jede Mündung neben der Mitte */
 const LAUF_AB = 7;
 /** Nach dem Schuss (s): So lange stehen die Klauen offen, so lange ist die Kammer dunkel, bis dahin sammelt sie sich neu */
@@ -115,7 +115,7 @@ function pose(a: Arsenal, h: Hand, schnell: number, zeit: number): Pose {
   // (in der Kammer der Plasmakanone tobt es, auch wenn er sie nur hält)
   const ruhe = id === 'chaingun' ? laeuft(a, h) : id === 'laser' ? strahlt(a, h, zeit) : h.ammo <= 0 && (id === 'pistole' || id === 'plasma' || id === 'doppelflinte' || id === 'plasmagewehr') ? 'leer' : id === 'plasma' || id === 'plasmagewehr' ? ['ruhe', 'ruhe1', 'ruhe2'][Math.floor(zeit * 7) % 3] : 'ruhe';
   if (id === 'machete') return schlaegt(a, h.since / schnell);
-  if (id === 'granatwerfer') return revolver(a, h, h.since / schnell, h.ammo < a.def.magazin ? 'ruhe' + h.ammo : 'ruhe');
+  if (id === 'granatwerfer' || id === 'gravitation') return revolver(a, h, h.since / schnell, h.ammo < a.def.magazin ? 'ruhe' + h.ammo : 'ruhe');
   if (id === 'raketenwerfer') return werfer(a, h, h.since / schnell, h.ammo < a.def.magazin ? 'ruhe' + h.ammo : 'ruhe');
   if (laden.t < 0) {
     const s = h.since / schnell;
@@ -259,7 +259,7 @@ const WIDE = 54;
 /** ... links davon steht, wie oft die Punkte zählen */
 const BALKEN = WIDE - 16;
 /** Patronen: Breite, Höhe, Abstand von einer zur nächsten – und für wie viele Schuss eine steht */
-const PATRONE: Record<WaffenId, readonly [number, number, number, number?]> = { pistole: [2, 5, 3], flinte: [4, 6, 6], uzi: [1, 4, 2], plasma: [4, 6, 5], chaingun: [2, 6, 3, 6], doppelflinte: [6, 12, 9], raketenwerfer: [5, 11, 8], plasmagewehr: [3, 6, 4, 3], laser: [3, 6, 4, 8], machete: [0, 0, 0], granatwerfer: [5, 8, 8] };
+const PATRONE: Record<WaffenId, readonly [number, number, number, number?]> = { pistole: [2, 5, 3], flinte: [4, 6, 6], uzi: [1, 4, 2], plasma: [4, 6, 5], chaingun: [2, 6, 3, 6], doppelflinte: [6, 12, 9], raketenwerfer: [5, 11, 8], plasmagewehr: [3, 6, 4, 3], laser: [3, 6, 4, 8], machete: [0, 0, 0], granatwerfer: [5, 8, 8], gravitation: [7, 9, 10] };
 /** So lange (s) stehen nach dem Wechseln Name und Gürtel da */
 const ZEIGT = 2.2;
 
@@ -368,8 +368,16 @@ export function drawArsenalPanel(f: Frame): void {
   calls(f, ready, now.col, od);
 }
 
+/** Für die Gravitationsgranaten steht am Gürtel keine Waffe (der Werfer ist schon da), sondern eine davon: vorn der Käfig um die Kugel, Hülse, Rand */
+const GRANATE = ['....###.########.##', '..##.##.99999999.99', '.##.###.########.##', '###.##..########.##', '##.###..88888888.88', '.##.###.77777777.77', '..##.##.77777777.77', '....###.66666666.66'];
+
 /** Klein am Gürtel: hell genug, dass jede Farbe darauf steht */
 function zeichen(id: WaffenId): Pix {
+  if (id === 'gravitation') {
+    const p = new Pix(GRANATE[0].length, GRANATE.length);
+    GRANATE.join('').split('').forEach((c, i) => c !== '.' && p.d.set([0, 1, 2, 3].map((k) => (k === 3 || c === '#' ? 255 : 25 * +c)), i * 4));
+    return p;
+  }
   const p = seitlich(id, 600);
   for (let i = 0; i < p.d.length; i += 4) p.d.fill(Math.round(255 * Math.min(1, 0.5 + (p.d[i] + p.d[i + 1] + p.d[i + 2]) / 700)), i, i + 3);
   return p;

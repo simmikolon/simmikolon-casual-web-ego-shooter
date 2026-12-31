@@ -4,6 +4,7 @@
 // Von außen: Game.draw() ruft beide Funktionen an ihrer Stelle. Was ein Monster wirft oder ruft, zeichnet die Klasse,
 // zu der es gehört (toad, flayer, shots, lord in ai/); das Verhalten dazu steht in ai/, die Bilder in art/.
 import type { Enemy } from '../entities';
+import { SCHLUCKT } from '../weapons/riss';
 import type { Game } from '../game';
 import type { Camera, LightSet, Renderer, RGB } from '../../gfx/renderer';
 import { clamp, lerp } from '../../core/util';
@@ -130,6 +131,28 @@ function sprawl(e: Enemy, rx: number, rz: number): typeof sprawled {
   o.lift -= (e.def.h * 0.5 - e.def.w * 0.3) * Math.abs(Math.sin(o.a));
   o.mid = o.lift + e.def.h * 0.5;
   return o;
+}
+
+/**
+ * Ein Riss zieht an ihm (weapons/riss.ts): Es hebt ihn von den Füßen, er kippt und zappelt, wird lang und länger – und verschluckt er ihn, dreht es ihn
+ * hinein, bis nichts mehr da ist. (my) = seine Leibesmitte, `from`: ab diesem Bild gehört alles zu ihm.
+ */
+function gesogen(r: Renderer, e: Enemy, s: NonNullable<Enemy['sog']>, my: number, time: number, rx: number, rz: number, from: number): void {
+  const p = clamp(s.weg / SCHLUCKT, 0, 1),
+    { k } = s;
+  const dx = s.x - e.x,
+    dz = s.z - e.z;
+  // (mal höher, mal tiefer als seine Mitte: Sonst hingen sie alle auf einem Fleck)
+  const hebt = (s.y + 0.32 * Math.sin(e.seed * 5) - my) * 0.85 * k + 0.09 * k * Math.sin(time * 11 + e.seed * 3);
+  const quer = dx * rx + dz * rz;
+  const du = lerp(quer, quer * (1 - p), p),
+    dv = s.y - my - hebt,
+    n = Math.hypot(du, dv) || 1;
+  const a = clamp(quer * 0.7, -0.9, 0.9) * k + 0.45 * k * Math.sin(time * 8.5 + e.seed * 7) + p * p * 7 * (quer >= 0 ? 1 : -1);
+  const zu = p * p * (3 - 2 * p);
+  // (vor dem Riss verschwindet er, nicht dahinter)
+  const vor = 0.35 * p;
+  r.world.saug(from, a, 1 - 0.94 * p ** 1.6, 1 + 0.35 * k * clamp(n * 1.4, 0, 1) + 1.1 * p * (1 - p), du / n, dv / n, rx, rz, e.x, my, e.z, dx * zu - rz * vor, hebt + dv * zu, dz * zu + rx * vor);
 }
 
 export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: number, rz: number): void {
@@ -565,7 +588,7 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       const k = g.mercy.glow(e);
       const hs = (0.17 + 0.05 * d.w) * (0.9 + 0.2 * k);
       if (!g.pact.load.dearth) r.world.billboard(r.rects.perk_heart, rx, rz, e.x, y + lift + d.h * 1.04 + (e.mark ? 0.42 : 0.06), e.z, hs, hs, WHITE, MERCY_HEART, alpha, 0.12 * k, 1);
-    } else if (e.daze > 0 && e.state !== S_DYING) {
+    } else if (e.daze > 0 && e.state !== S_DYING && !e.sog) {
       // ... und sieht Sterne
       const k = Math.min(1, e.daze * 2);
       for (let i = 0; i < 3; i++) {
@@ -607,6 +630,7 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       const ba = e.proof < 0.7 && Math.floor(e.proof * 14) & 1 ? 0.2 : 0.62;
       r.world.billboard(r.rects.bubble, rx, rz, bx, y - d.h * 0.08, bz, d.w * 1.5, d.h * 1.2, WHITE, MARKS.shield.col, ba * alpha, 0, 1);
     }
+    if (e.sog) gesogen(r, e, e.sog, y + lift + d.h * 0.5, time, rx, rz, quad);
     // der Schatten liegt auf dem Boden darunter – wer gerade von einer Kante fällt, hat ihn unter sich
     const fy = A.inLava(e.x, e.z) ? A.surfaceAt(e.x, e.z) + 0.01 : (e.vy !== 0 || d.fly > 0 ? A.groundAt(e.x, e.z) : e.y) + 0.01;
     if (e.type === 'bat') {

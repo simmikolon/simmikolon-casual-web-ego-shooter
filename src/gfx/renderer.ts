@@ -287,6 +287,30 @@ export class SpriteBatch {
   }
 
   /**
+   * Zieht alles, was seit dem Bild Nummer `from` dazukam, in ein Loch: In der Bildebene um (x,y,z) um `a` gedreht (rechtsherum), `k`-mal so groß, in
+   * Richtung (du,dv) des Bildes `lang`-mal so lang (und quer dazu schmaler), dann um (wx,wy,wz) verschoben.
+   */
+  saug(from: number, a: number, k: number, lang: number, du: number, dv: number, rx: number, rz: number, x: number, y: number, z: number, wx: number, wy: number, wz: number): void {
+    const c = Math.cos(a) * k,
+      s = Math.sin(a) * k,
+      schmal = 1 / Math.sqrt(lang);
+    const d = this.data;
+    for (let i = from * 4 * SPR_STRIDE; i < this.n * 4 * SPR_STRIDE; i += SPR_STRIDE) {
+      const u = (d[i] - x) * rx + (d[i + 2] - z) * rz,
+        v = d[i + 1] - y;
+      const u1 = u * c + v * s,
+        v1 = v * c - u * s;
+      const l = u1 * du + v1 * dv,
+        q = v1 * du - u1 * dv;
+      const u2 = (l * du) * lang - q * dv * schmal,
+        v2 = (l * dv) * lang + q * du * schmal;
+      d[i] += rx * (u2 - u) + wx;
+      d[i + 2] += rz * (u2 - u) + wz;
+      d[i + 1] = y + v2 + wy;
+    }
+  }
+
+  /**
    * Senkrechtes Viereck von (ax,az) nach (bx,bz) zwischen den Höhen y0 und y1 – für alles, was
    * fest im Raum steht statt sich zur Kamera zu drehen (Fallgitter). (u0,v0)-(u1,v1) wählt den
    * Ausschnitt des Sprites in Pixeln; v0 liegt oben.
@@ -666,6 +690,23 @@ export interface GateView {
   open: number;
 }
 
+/** Ein Riss (weapons/riss.ts): so hoch und so breit ist er offen (0..1), so groß; `biss` leuchtet auf, wenn er etwas verschluckt, `sog`: So sehr biegt er das Bild (0..1) */
+export interface RissView {
+  x: number;
+  y: number;
+  z: number;
+  hoch: number;
+  breit: number;
+  gross: number;
+  seed: number;
+  biss: number;
+  dreh: number;
+  sog: number;
+}
+
+/** So weit (Schritt) biegt sich das Bild um ihn herum */
+const SOG_WEIT = 3;
+
 export interface PostParams {
   hurt: number;
   /** woher der Treffer kam: im Bild nach rechts, nach oben – und wie einseitig der rote Rand davon ist (fehlt: rundum gleich) */
@@ -737,6 +778,8 @@ export class Renderer {
   add = new FxBatch(4096);
   /** Steht ein Tor offen? Wer es zeichnet, setzt es jedes Bild neu */
   gate: GateView | null = null;
+  /** ... und die offenen Risse, ebenso */
+  readonly risse: RissView[] = [];
   rects: Record<string, Rect> = {};
   /** Was an der Arena klebt (Blut und Schlimmeres) */
   readonly stains: Stains;
@@ -754,6 +797,8 @@ export class Renderer {
   private pSprite: Program;
   private pFx: Program;
   private pGate: Program;
+  private pRiss: Program;
+  private pSog: Program;
   private pExtract: Program;
   private pDown: Program;
   private pUp: Program;
@@ -811,6 +856,8 @@ export class Renderer {
   private mistH = 0;
   // Helm-Visier: die breiter gerenderte Welt, Schichten für Waffen und Anzeigen, Rahmen, Glas und was daran klebt
   private wide: Target | null = null;
+  /** ... und einer ebenso groß, wenn sich darin um einen Riss das Bild biegt */
+  private wide2: Target | null = null;
   private wideDepth: WebGLRenderbuffer | null = null;
   private handsT: Target | null = null;
   private hudT: Target | null = null;
@@ -837,6 +884,8 @@ export class Renderer {
   private mProj = new Float32Array(16);
   private mView = new Float32Array(16);
   private mVP = new Float32Array(16);
+  private readonly loch = new Float32Array(S.SOG_MAX * 4);
+  private readonly lochArt = new Float32Array(S.SOG_MAX * 2);
   private mHud = new Float32Array(16);
   private skyCols = new Float32Array(8 * 3);
   /** die sechs Ebenen des Sichtfelds (nx, ny, nz, d – Normale zeigt hinein) */
@@ -862,6 +911,8 @@ export class Renderer {
     this.pSprite = new Program(gl, S.SPRITE_VS, S.SPRITE_FS);
     this.pFx = new Program(gl, S.FX_VS, S.FX_FS);
     this.pGate = new Program(gl, S.GATE_VS, S.GATE_FS);
+    this.pRiss = new Program(gl, S.RISS_VS, S.RISS_FS);
+    this.pSog = new Program(gl, S.FULLSCREEN_VS, S.SOG_FS);
     this.pExtract = new Program(gl, S.FULLSCREEN_VS, S.EXTRACT_FS);
     this.pDown = new Program(gl, S.FULLSCREEN_VS, S.DOWN_FS);
     this.pUp = new Program(gl, S.FULLSCREEN_VS, S.UP_FS);
@@ -1250,6 +1301,11 @@ export class Renderer {
       gl.deleteTexture(this.wide.tex);
     }
     if (this.wideDepth) gl.deleteRenderbuffer(this.wideDepth);
+    if (this.wide2) {
+      gl.deleteFramebuffer(this.wide2.fbo);
+      gl.deleteTexture(this.wide2.tex);
+      this.wide2 = null;
+    }
     const k = this.ks;
     this.wide = this.mkTarget((W + 2 * this.padX) * k, (H + 2 * this.padY) * k, false);
     this.wideDepth = gl.createRenderbuffer()!;
@@ -1427,6 +1483,61 @@ export class Renderer {
     gl.drawArrays(gl.TRIANGLES, 0, 6);
   }
 
+  /** Die Risse im Raum (flip wie beim Tor) */
+  private drawRisse(cam: Camera, theme: Theme, time: number, mirror: number | null): void {
+    if (!this.risse.length) return;
+    const gl = this.gl;
+    const p = this.pRiss.use();
+    gl.uniformMatrix4fv(p.u('uViewProj'), false, this.mVP);
+    gl.uniform2f(p.u('uFlip'), mirror ?? 0, mirror === null ? 0 : 1);
+    gl.uniform2f(p.u('uSide'), -Math.sin(cam.yaw), Math.cos(cam.yaw));
+    gl.uniform1f(p.u('uTime'), time % 1024);
+    gl.uniform3f(p.u('uCamPos'), cam.x, mirror === null ? cam.y : 2 * mirror - cam.y, cam.z);
+    gl.uniform3fv(p.u('uFogColor'), theme.fog);
+    gl.uniform1f(p.u('uFogDensity'), theme.fogDensity);
+    this.mistUniforms(p, theme, time);
+    gl.bindVertexArray(this.emptyVao);
+    for (const r of this.risse) {
+      gl.uniform3f(p.u('uMitte'), r.x, r.y, r.z);
+      gl.uniform4f(p.u('uForm'), r.hoch, r.breit, r.gross, r.biss);
+      gl.uniform2f(p.u('uArt'), r.seed, r.dreh);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+    }
+  }
+
+  /** Um sie herum biegt sich das Bild: Aus `von` wird `nach()`. Sieht man keinen, bleibt es, wie es ist */
+  private biege(von: Target, nach: () => Target, time: number): Target {
+    const m = this.mVP;
+    let n = 0;
+    for (const r of this.risse) {
+      const w = m[3] * r.x + m[7] * r.y + m[11] * r.z + m[15];
+      if (n >= S.SOG_MAX || w < 0.3 || r.sog < 0.01) continue;
+      const x = ((m[0] * r.x + m[4] * r.y + m[8] * r.z + m[12]) / w + 1) * 0.5 * von.w,
+        y = ((m[1] * r.x + m[5] * r.y + m[9] * r.z + m[13]) / w + 1) * 0.5 * von.h;
+      const weit = Math.min((SOG_WEIT * r.gross * this.mProj[5] * 0.5 * von.h) / w, von.h * 1.1);
+      if (x < -weit || y < -weit || x > von.w + weit || y > von.h + weit) continue;
+      this.loch.set([x, y, weit, r.sog], n * 4);
+      this.lochArt.set([r.dreh, r.biss], n * 2);
+      n++;
+    }
+    if (!n) return von;
+    const { gl } = this;
+    const ziel = nach();
+    const p = this.pSog.use();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, ziel.fbo);
+    gl.viewport(0, 0, ziel.w, ziel.h);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, von.tex);
+    gl.uniform1i(p.u('uTex'), 0);
+    gl.uniform1i(p.u('uN'), n);
+    gl.uniform4fv(p.u('uLoch[0]'), this.loch);
+    gl.uniform2fv(p.u('uArt[0]'), this.lochArt);
+    gl.uniform1f(p.u('uTime'), time % 1024);
+    this.fullscreen();
+    gl.bindTexture(gl.TEXTURE_2D, this.atlasTex);
+    return ziel;
+  }
+
   /** Das Bild, das eben noch zu sehen war, zerläuft über allem, was ab jetzt kommt */
   melt(): void {
     const { gl, last } = this;
@@ -1477,6 +1588,7 @@ export class Renderer {
     this.shadows.clear();
     this.add.clear();
     this.gate = null;
+    this.risse.length = 0;
   }
 
   /**
@@ -1706,6 +1818,7 @@ export class Renderer {
       gl.uniform3f(sp.u('uCamPos'), cam.x, 2 * mir.y - cam.y, cam.z);
       this.drawSprites(this.world);
       this.drawGate(cam, theme, time, mir.y);
+      this.drawRisse(cam, theme, time, mir.y);
       const mfx = this.pFx.use();
       gl.uniformMatrix4fv(mfx.u('uViewProj'), false, this.mVP);
       gl.uniform2f(mfx.u('uFlip'), mir.y, 1);
@@ -1737,6 +1850,7 @@ export class Renderer {
     this.pSprite.use();
     this.drawSprites(this.world);
     this.drawGate(cam, theme, time, null);
+    this.drawRisse(cam, theme, time, null);
 
     // 5) additive Effekte
     gl.depthMask(false);
@@ -1748,23 +1862,25 @@ export class Renderer {
 
     // 6) Waffen und HUD (gleicher Puffer -> bekommt Bloom und CRT mit ab)
     gl.disable(gl.DEPTH_TEST);
-    // ... vorher, ohne Helm, die Bewegungsunschärfe: die Welt wird in den zweiten Puffer verwischt,
-    // Waffen und HUD kommen erst danach darauf und bleiben scharf
-    let out = this.scene;
+    // ... vorher biegt sich um einen Riss die Welt, dann kommt, ohne Helm, die Bewegungsunschärfe: Beides geht von einem Puffer in
+    // den anderen, Waffen und HUD kommen erst danach darauf und bleiben scharf
+    let out = vis ? this.scene : this.biege(this.scene, () => this.scene2, time);
+    const weit = vis && this.biege(this.wide!, () => (this.wide2 ??= this.mkTarget(VW, VH, false)), time);
     const mb = post.blur;
     if (!vis && mb && (Math.abs(mb.x) + Math.abs(mb.y) > 0.3 || mb.zoom > 0.002)) {
       const mp = this.pMotion.use();
-      gl.bindFramebuffer(gl.FRAMEBUFFER, this.scene2.fbo);
+      const von = out;
+      out = von === this.scene ? this.scene2 : this.scene;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, out.fbo);
       gl.viewport(0, 0, SW, SH);
       gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, this.scene.tex);
+      gl.bindTexture(gl.TEXTURE_2D, von.tex);
       gl.uniform1i(mp.u('uTex'), 0);
       gl.uniform2f(mp.u('uRes'), SW, SH);
       // (die Strecke ist in Spielpixeln angegeben)
       gl.uniform3f(mp.u('uMove'), mb.x * ks, mb.y * ks, mb.zoom);
       this.fullscreen();
       gl.bindTexture(gl.TEXTURE_2D, this.atlasTex);
-      out = this.scene2;
     }
     this.pSprite.use();
     gl.uniformMatrix4fv(sp.u('uViewProj'), false, this.mHud);
@@ -1794,7 +1910,7 @@ export class Renderer {
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.scene.fbo);
       gl.viewport(0, 0, SW, SH);
       const vp = this.pVisor.use();
-      [this.wide!.tex, this.handsT!.tex, this.hudT!.tex, this.frameTex, this.lensTex, this.glassTex].forEach((t, i) => {
+      [weit!.tex, this.handsT!.tex, this.hudT!.tex, this.frameTex, this.lensTex, this.glassTex].forEach((t, i) => {
         gl.activeTexture(gl.TEXTURE0 + i);
         gl.bindTexture(gl.TEXTURE_2D, t);
       });

@@ -411,7 +411,7 @@ export class Bot {
   }
 
   /** Mit den klassischen Waffen: Stehen sie dicht beisammen oder ist es ein Fürst, nimmt er den Raketenwerfer (nicht direkt vor der Nase), auf eine
-   * kleinere Gruppe den Granatwerfer, stehen sie in einer Reihe, den Laser. Nah nimmt er die Doppelflinte oder die Flinte; was fliegt oder weit weg
+   * kleinere Gruppe den Granatwerfer, auf eine große, die verstreut steht, eine Gravitationsgranate, stehen sie in einer Reihe, den Laser. Nah nimmt er die Doppelflinte oder die Flinte; was fliegt oder weit weg
    * ist, bekommt das Plasmagewehr, der Rest die Chaingun, die Plasmakanone, dann die Uzi – und die Pistole, wenn alle leer sind. Kommt ihm dabei
    * einer nah, zieht er die Machete */
   private slot(g: Game, d: number, ziel: { x: number; z: number; type?: string } | null): number {
@@ -423,8 +423,11 @@ export class Bot {
   private wunsch(g: Game, d: number, ziel: { x: number; z: number; type?: string } | null): WaffenId | null {
     const a = g.rules.arsenal;
     // (ist niemand zu sehen, lässt er die Finger davon: Vielleicht greift er gerade von selbst zur nächsten)
-    if (!a || a.held < 1.2 || a.loading || d > 40) return null;
+    // (ist ein Riss offen oder gleich, greift er sofort nach etwas anderem und schießt hinein)
+    const riss = !!a && (a.granaten.list.some((m) => m.sorte === 'riss') || a.risse.list.some((r) => !r.zu && r.t < 1.8));
+    if (!a || (a.held < 1.2 && !(riss && a.id === 'gravitation')) || a.loading || d > 40) return null;
     const hat = (id: WaffenId): boolean => a.bleibt(id) > 0;
+    if (ziel && !riss && d > 3.5 && d < 12 && hat('gravitation') && g.enemies.filter((e) => Math.hypot(e.x - ziel.x, e.z - ziel.z) < 4.5).length >= (a.id === 'gravitation' ? 4 : 5)) return 'gravitation';
     const beisammen = ziel && d > 3 ? g.enemies.filter((e) => Math.hypot(e.x - ziel.x, e.z - ziel.z) < 3).length : 0;
     if (beisammen && hat('raketenwerfer') && (ziel!.type === 'lord' || beisammen >= (a.id === 'raketenwerfer' ? 2 : 4))) return 'raketenwerfer';
     if (d < 12 && hat('granatwerfer') && beisammen >= (a.id === 'granatwerfer' ? 2 : 3)) return 'granatwerfer';

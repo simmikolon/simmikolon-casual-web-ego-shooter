@@ -144,6 +144,10 @@ export interface Enemy {
   wheelT: number;
   /** wie seine Figur gerade dasteht (draw/bande.ts) */
   fig?: Figure;
+  /** Es hängt im Sog eines Risses (weapons/riss.ts): so sehr (0..1), dorthin zieht es ihn, und so lange (s) wird er schon verschluckt (−1: noch nicht) */
+  sog?: { k: number; x: number; y: number; z: number; weg: number };
+  /** ... und ist darin verschwunden: Es bleibt nichts von ihm liegen */
+  verschluckt?: boolean;
 }
 
 /** Galle der Unke: fliegt im hohen Bogen und lässt eine Pfütze zurück, wo sie aufschlägt */

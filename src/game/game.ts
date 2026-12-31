@@ -966,34 +966,42 @@ export class Game {
     if (e.powder > 0) e.blown = true;
     if (e.type === 'maw') this.maw.falls(e, torn);
     const lord = e.type === 'lord';
-    if (d.drawn) this.gang.falls(e, torn);
+    // (wen ein Riss verschluckt hat, von dem bleibt nichts: kein Toter, kein Blut)
+    const weg = !!e.verschluckt;
+    if (weg) e.dieT = 0;
+    else if (d.drawn) this.gang.falls(e, torn);
     const cy = e.y + d.fly + d.h * 0.5;
     const big = e.type === 'brute' || lord;
-    this.bits(e, e.x, cy, e.z, big ? 70 : d.minor ? 10 : 22, big ? 5.5 : 4, 0.9, big ? 0.09 : 0.065, 2.6);
-    this.gore.kill(e);
-    this.parts.burst(e.x, cy, e.z, big ? 14 : 5, WHITE, 3, 0.35, 0.05, 2);
-    const splats = big ? 5 : d.minor ? 1 : 2;
+    if (!weg) {
+      this.bits(e, e.x, cy, e.z, big ? 70 : d.minor ? 10 : 22, big ? 5.5 : 4, 0.9, big ? 0.09 : 0.065, 2.6);
+      this.gore.kill(e);
+      this.parts.burst(e.x, cy, e.z, big ? 14 : 5, WHITE, 3, 0.35, 0.05, 2);
+    }
+    const splats = weg ? 0 : big ? 5 : d.minor ? 1 : 2;
     for (let i = 0; i < splats; i++) {
       this.addDecal(e.x + rand(-0.5, 0.5) * d.w, e.z + rand(-0.5, 0.5) * d.w, rand(0.45, 0.95) * (big ? 1.5 : 1), e.type === 'pyro' ? SOOT : e.type === 'revenant' || e.type === 'rattler' ? GRIT : e.type === 'banshee' ? WEPT : e.type === 'alb' ? DREAMT : e.type === 'toad' ? DREGS : d.drawn && e.type !== 'spitter' && e.type !== 'bloater' && e.type !== 'skull' && e.type !== 'wraith' && e.type !== 'familiar' ? STAIN : d.gore, !this.gore.on, e.type === 'pyro');
     }
-    this.flashes.push({ x: e.x, y: cy, z: e.z, radius: big ? 7 : 3.6, col: d.gore, t: 0, life: big ? 0.45 : 0.22, ball: 0 });
-    this.spurt(e.x, cy, e.z, big ? 2.2 : d.minor ? 0.45 : 1, d.gore);
-    this.sfx.kill(big);
+    if (!weg) {
+      this.flashes.push({ x: e.x, y: cy, z: e.z, radius: big ? 7 : 3.6, col: d.gore, t: 0, life: big ? 0.45 : 0.22, ball: 0 });
+      this.spurt(e.x, cy, e.z, big ? 2.2 : d.minor ? 0.45 : 1, d.gore);
+      this.sfx.kill(big);
+    }
     if (e.type === 'imp') this.sfx.squeak(this.volAt(e.x, e.z));
     else if (e.type === 'bat') this.sfx.batDie(this.volAt(e.x, e.z));
 
-    if (e.type === 'bloater') this.blasts.push({ x: e.x, y: e.y, z: e.z, delay: 0.1, byPlayer });
+    if (e.type === 'bloater' && !weg) this.blasts.push({ x: e.x, y: e.y, z: e.z, delay: 0.1, byPlayer });
     // fällt das Klageweib, verstummen ihre Schreie
     if (e.type === 'banshee') for (const s of this.shots.list) if (s.owner === e) s.life = 0;
     const flayer = e.type === 'flayer';
-    if (flayer) {
+    if (flayer && !weg) {
       // der Schinder platzt wie ein nasser Sack
       this.parts.burst(e.x, cy, e.z, 34, GORY, 5, 1, this.gore.on ? 0.035 : 0.075, 2.8, this.gore.on ? 0 : 1);
       this.addDecal(e.x, e.z, 1.5, STAIN, !this.gore.on);
       this.shake = Math.min(2.5, this.shake + 0.5);
     }
     this.foot.falls(e);
-    this.marauder.falls(e);
+    // (und die Flasche auf dem Rücken des Marodeurs ist mit ihm fort)
+    if (!weg) this.marauder.falls(e);
     const thief = e.type === 'thief';
     if (thief) {
       // der Sack platzt: Gold regnet

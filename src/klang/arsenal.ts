@@ -47,6 +47,13 @@ export function knall({ t, out, tone, burst }: Kit, was: Exclude<WaffenId, 'mach
     burst('bandpass', 560 * p, 3.2, t + 0.008, 0.16, 0.55, out, 260);
     burst('highpass', 2400 * p, 0.7, t, 0.018, 0.22, out);
     burst('lowpass', 420 * p, 0.7, t + 0.05, 0.4, 0.26, out, 90);
+  } else if (was === 'gravitation') {
+    // derselbe Werfer, aber was da fliegt, ist schwer: Der Schlag sackt ab, und es summt ihm nach
+    burst('lowpass', 900 * p, 1.1, t, 0.15, 0.9, out, 120);
+    tone('sine', 140 * p, 30, t, 0.32, 1, out);
+    tone('triangle', 260 * p, 60, t, 0.12, 0.3, out);
+    burst('bandpass', 480 * p, 3.2, t + 0.008, 0.18, 0.5, out, 200);
+    for (const f of [311, 329]) tone('sine', f * p, f * 0.5, t + 0.04, 0.5, 0.1, out, 0.05);
   } else if (was === 'plasma') {
     // ein Schlag, darüber etwas Zerreißendes, das in die Tiefe stürzt; dahinter knistert es nach
     burst('highpass', 3600 * p, 0.7, t, 0.03, 0.36, out);
@@ -309,6 +316,44 @@ export function platzt({ t, out, tone, burst }: Kit, vol: number): void {
     tone('sine', f, f * 0.55, t + 0.04 + Math.random() * 0.08, 0.22 + Math.random() * 0.16, 0.035 * vol, out);
     burst('bandpass', f, 6, t + 0.2 + Math.random() * 0.4, 0.016, 0.12 * vol, out);
   }
+}
+
+/** Eine Gravitationsgranate reißt den Raum auf, `vol` = so nah: Es knirscht und platzt, dann zieht es, gut zwei Sekunden lang und immer höher */
+export function reisst({ t, out, tone, burst }: Kit, vol: number): void {
+  burst('highpass', 3000, 0.6, t, 0.05, 0.5 * vol, out);
+  for (let i = 0; i < 7; i++) burst('bandpass', 1500 + Math.random() * 3200, 4, t + i * 0.035 + Math.random() * 0.02, 0.03, 0.4 * vol, out, 500);
+  tone('sine', 150, 26, t, 0.5, 0.95 * vol, out);
+  tone('sawtooth', 900, 60, t, 0.28, 0.12 * vol, out);
+  // (zwei Töne, die sich reiben, und darüber der Wind: lauter kurze Stücke, jedes höher und lauter als das vorige)
+  for (let i = 0; i < 10; i++) {
+    const k = i / 9,
+      s = t + 0.14 + i * 0.235,
+      f = 43 * 2 ** (0.9 * k);
+    for (const d of [1, 1.055]) tone('sawtooth', f * d, f * d * 1.06, s, 0.3, (0.05 + 0.09 * k) * vol, out, 0.14);
+    tone('sine', f * 1.5, f * 1.6, s, 0.3, (0.14 + 0.24 * k) * vol, out, 0.14);
+    tone('sine', 430 + 800 * k, 480 + 860 * k, s, 0.26, (0.012 + 0.022 * k) * vol, out, 0.14);
+    for (const d of [0, 0.118]) burst('bandpass', 260 + 900 * k, 1.1, s + d, 0.4, (0.2 + 0.42 * k) * vol, out, 460 + 1700 * k);
+  }
+}
+
+/** ... er verschluckt einen, den `n`-ten: ein Schmatzen, das nach oben wegkippt und abreißt */
+export function schluckt({ t, out, tone, burst }: Kit, vol: number, n: number): void {
+  const p = 1 + Math.min(8, n) * 0.06;
+  burst('bandpass', 420 * p, 2.2, t, 0.2, 0.55 * vol, out, 2100 * p);
+  tone('sine', 95 * p, 330 * p, t, 0.17, 0.5 * vol, out, 0.05);
+  tone('sine', 120, 38, t + 0.19, 0.12, 0.7 * vol, out);
+  burst('bandpass', 700 * p, 3, t + 0.19, 0.06, 0.4 * vol, out, 240);
+}
+
+/** ... und fällt in sich zusammen: Einen Augenblick ist es still, dann schlägt die Luft in das Loch */
+export function schlaegtZu({ t, out, tone, burst }: Kit, vol: number): void {
+  burst('bandpass', 600, 1.6, t, 0.12, 0.4 * vol, out, 4200);
+  const s = t + 0.13;
+  burst('highpass', 2400, 0.5, s, 0.03, 0.55 * vol, out);
+  burst('lowpass', 1700, 0.8, s, 0.3, 0.95 * vol, out, 90);
+  tone('sine', 104, 20, s, 0.75, vol, out);
+  burst('lowpass', 380, 0.6, s + 0.06, 1.1, 0.5 * vol, out, 45);
+  for (const f of [1870, 2490]) tone('sine', f, f * 0.4, s + 0.02, 0.5, 0.03 * vol, out);
 }
 
 /** Eine Rakete geht hoch, `vol` = so nah: ein Riss, ein Schlag, der in den Boden fährt, und lange rollt es nach; dann fallen Brocken */

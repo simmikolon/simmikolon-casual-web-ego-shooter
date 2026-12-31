@@ -24,6 +24,12 @@ const mal = (a: M3, b: M3): M3 => a.map((z) => [0, 1, 2].map((j) => z[0] * b[0][
 
 /** Eine Waffe von der Seite, `weit` cm entfernt: So groß wird sie (300 / weit Punkte je cm) */
 export function seitlich(id: WaffenId, weit: number): Pix {
+  // (Gravitationsgranaten sind keine Waffe, die herumliegt, sondern das, was hineinkommt: eine einzelne, groß und schräg)
+  if (id === 'gravitation') return mitKorn(1, () => {
+    const b = new Bank();
+    GW.patrone(b, { m: mal(mal(rot(0, -16, 0), QUER), rot(-24, 0, 0)), o: [5, -2.4, weit * 0.42] }, 'riss', 60);
+    return b.zeichne().pix;
+  });
   return mitKorn(1, () => {
     const b = new Bank();
     const [lang, hoch] = { pistole: [PI.LANG, 4], flinte: [FL.LANG - 4, 2], uzi: [UZ.LANG, 5], plasma: [PL.LANG - 2, 3], chaingun: [CH.LANG, 3], doppelflinte: [DF.LANG, 3], raketenwerfer: [RW.LANG, 3], plasmagewehr: [PG.LANG, 4], laser: [LA.LANG, 2], machete: [MA.LANG - 10, 1], granatwerfer: [GW.LANG, 4] }[id];
@@ -82,14 +88,14 @@ export function schachtel(k: Kaliber): Pix {
       CH.kiste(b, { m: rot(38, -20, 0), o: [0, 0, 100] }, [7.4, 10.2, -7.6], true);
       return b.zeichne().pix;
     }
-    if (k === 'granate') {
+    if (k === 'granate' || k === 'riss') {
       // drei Patronen, die Spitzen nach oben, dicht beisammen
       const auf = (w: number): M3 => {
         const s = Math.sin(w),
           c = Math.cos(w);
         return [[c, -s, 0], [0, 0.3, -0.95], [s, c * 0.95, 0.3]];
       };
-      for (const [i, [w, x, z]] of [[-0.06, -2.4, 80], [0.08, 2.2, 79], [0, 0, 74]].entries()) GW.patrone(b, { m: auf(w), o: [x, -5, z] }, 'splitter', 60 + i * 20);
+      for (const [i, [w, x, z]] of [[-0.06, -2.4, 80], [0.08, 2.2, 79], [0, 0, 74]].entries()) GW.patrone(b, { m: auf(w), o: [x, -5, z] }, k === 'riss' ? 'riss' : 'splitter', 60 + i * 20);
       return b.zeichne().pix;
     }
     if (k === 'rakete') {

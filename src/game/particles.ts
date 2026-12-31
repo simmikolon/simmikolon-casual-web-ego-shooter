@@ -126,6 +126,25 @@ export class Particles {
     }
   }
 
+  /** Alles, was in R Schritt Umkreis fliegt oder liegt, stürzt auf (x,y,z) zu und kreist dabei (`dreh`: so herum); was ankommt, ist fort */
+  zieh(x: number, y: number, z: number, R: number, stark: number, dt: number, dreh: number): void {
+    for (let i = 0; i < this.n; i++) {
+      const dx = x - this.x[i],
+        dy = y - this.y[i],
+        dz = z - this.z[i];
+      const d = Math.hypot(dx, dy, dz);
+      if (d > R) continue;
+      if (d < 0.3) {
+        this.life[i] = Math.min(this.life[i], 0.02);
+        continue;
+      }
+      const a = (stark * (1.15 - d / R) * dt) / d;
+      this.vx[i] += (dx - dz * 0.4 * dreh) * a;
+      this.vy[i] += dy * a + this.grav[i] * dt * 0.8;
+      this.vz[i] += (dz + dx * 0.4 * dreh) * a;
+    }
+  }
+
   draw(batch: SpriteBatch, rx: number, rz: number, camX: number, camZ: number): void {
     const white = batch.rects.white;
     const tint: [number, number, number] = [0, 0, 0];

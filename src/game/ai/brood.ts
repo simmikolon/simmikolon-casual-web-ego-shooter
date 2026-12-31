@@ -507,6 +507,8 @@ export class Brood {
       for (let j = i + 1; j < list.length; j++) {
         const b = list[j];
         if (b.state === S_DYING || b.state === S_DOWN) continue;
+        // (in einen Riss stürzen sie alle zugleich)
+        if (a.sog && b.sog) continue;
         // (was hoch über dem anderen fliegt, drängt ihn nicht)
         if ((a.type === 'bat' || b.type === 'bat') && Math.abs(a.y - b.y) > 0.7) continue;
         const dx = b.x - a.x,
