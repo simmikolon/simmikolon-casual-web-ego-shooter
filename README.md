@@ -1246,6 +1246,12 @@ Halle der Könige mit dem leeren Thron.
   gegeneinander versetzt. Beide Galerien teilt eine Glutrinne, auch darüber liegt ein Rost.
 - Es spiegelt nur der polierte Stein und das Wasser: der Obsidian der Insel (Maske, Mond und
   Feuer stehen darin kopf), das stille Becken der Zisterne und der Boden der Königshalle.
+- Am Rand des Kraters sitzt ringsum das Totenreich der Aschekönige: im Süden thronen drei Riesen aus Stein (einer
+  ganz, einer ohne Kopf, einer zerbrochen), dazwischen Kapuzenwächter mit Lanzen, Gepfählte, Käfige und Scheiterhaufen,
+  im Westen liegt ein gestürztes Königshaupt vor einem Stufengrab, auf dem es brennt. Dahinter steht das Land in
+  Flammen, und die Asche zieht in Wolken darüber hin. Über der Totenmaske hängt der geborstene Mond: Von der
+  Südhalle aus sieht ein Schädel über ihre Krone. Im Blutmond läuft auch ihm die Glut aus den Augen, und die
+  Steinkönige ringsum schlagen die ihren auf.
 - Am Ufer wärmen sich Glutechsen. Kommt ihnen jemand zu nahe, tauchen sie in die Glut und
   kriechen anderswo wieder heraus. Dem Kampf tun sie nichts.
 - Zwischen den Säulen stehen Brüstungen, aber nicht überall: durch die Lücken fliegt auch, was
@@ -1685,7 +1691,8 @@ src/
                    kloster.ts: die Farben des Klosterhofs (gezeichnet wird er in deko/ und tiles/)
                    portal.ts: die Maße des goldenen Tors (gezeichnet wird es in deko/tor.ts)
                    rose.ts: aus dem Beinhaus die Rose mit ihren Blättern
-                   himmel/: der gemalte Himmel des Klosterhofs (mond.ts, stadt.ts, wolken.ts, sterne.ts, gesicht.ts; feld.ts: Maße und Rauschen)
+                   himmel/: die gemalten Himmel, je Karte ein Ordner (kloster/: Mond, tote Stadt, Wolken, Sterne; krypta/: geborstener
+                   Mond, Steinkönige, Asche und Feuer); feld.ts: Maße und Rauschen, riss.ts: der Stift für den Horizont
                    schaedel.ts: der Schädel – ein Körper, aus jeder Richtung und in jeder Größe gezeichnet
                    relief.ts: der Bildhauer dazu – Figuren aus Kugeln, Walzen und Quadern, beleuchtet wie Stein
                    lettering.ts: die Lettern der Bühne, dazu kleine für die Zeilen der Startseite
@@ -1723,7 +1730,7 @@ src/
                    schubarm.ts (der Arm, mit dem man rammt)
     tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (abtei.ts: der Klosterhof; krypta.ts und koenige.ts: die Glutkrypta; beinhaus.ts und ossuar.ts: das Beinhaus; stadt.ts: Pflaster, Wasser und Mauerwerk der Klamm),
                    Geteiltes in common.ts, die Kachelnummern in ids.ts; fein/: Gesichter, Gebein und Kerzen in den Wänden, dazu Klosterhof, Glutkrypta, Beinhaus und Nebelklamm ganz, doppelt so fein
-  gfx/             Renderer, Shader, Atlas; stains.ts (bringt, was an den Flächen klebt, zur Grafikkarte), glut.ts (malt Glut und Glutfälle), himmel.ts (malt den gemalten Himmel)
+  gfx/             Renderer, Shader, Atlas; stains.ts (bringt, was an den Flächen klebt, zur Grafikkarte), glut.ts (malt Glut und Glutfälle), himmel/ (malt die gemalten Himmel, je Karte ein Shader; kopf.ts: was sie teilen)
   game/
     arena.ts       Aufbau einer Arena aus ihrer Karte: Höhen und Treppen, Kollision,
                    Wegfindung, Fallgitter, Türen, freier Himmel,
@@ -1873,12 +1880,16 @@ Was darauf lebt, zeichnet `src/art/deko/glut.ts`; wann und wo es geschieht, best
 allein aus Zeit und Zelle. Es zieht nie aus dem Zufall des Spiels: Sonst verschöbe jede Blase die Partie.
 
 **Der Himmel** wird für jede Karte in `SKY_FS` (`src/gfx/shaders.ts`) aus ihren Farben (`theme.sky`) gerechnet.
-Der Klosterhof hat einen eigenen: `ArenaDef.himmel` nennt ein Bild aus `src/art/himmel`, und `src/gfx/himmel.ts`
-malt daraus ein Panorama, 1536 Bildpunkte rundum und doppelt so fein wie der gerechnete. Gezeichnet sind Mond,
-Wolken, Sterne, Gesichter und die Stadt, gerechnet nur das Polarlicht. Das Bild kennt keine Farben, nur Mengen (wie
-hell, wie dicht, wie tief): Die Farben kommen auch hier aus `theme.sky`, darum wirken Finsternis, Rausch und Blutmond
-von selbst. Wie weit der Mond aufreißt, sagt `Sky.blood`. Die Himmelsrichtungen stehen fest (Osten 0, Süden 384,
-Westen 768, Norden mit dem Mond 1152); was tiefer als gut 25 Bildpunkte über dem Horizont steht, verdecken die Mauern.
+Klosterhof und Glutkrypta haben einen eigenen: `ArenaDef.himmel` nennt ein Bild aus `src/art/himmel`, und
+`src/gfx/himmel` malt daraus ein Panorama, 1536 Bildpunkte rundum und doppelt so fein wie der gerechnete. Gezeichnet
+sind Mond, Wolken, Sterne, Gesichter und Horizont, gerechnet nur, was sich bewegt (Polarlicht, Feuer, Rauch,
+Wetterleuchten). Das Bild kennt keine Farben, nur Mengen (wie hell, wie dicht, wie tief): Die Farben kommen auch
+hier aus `theme.sky`, darum wirken Finsternis, Rausch und Blutmond von selbst. Wie weit der Mond aufreißt, sagt
+`Sky.blood`. Die Himmelsrichtungen stehen fest (Osten 0, Süden 384, Westen 768, Norden mit dem Mond 1152); was
+tiefer als gut 25 Bildpunkte über dem Horizont steht (in der Krypta 30 bis 40), verdecken die Mauern.
+
+Ein weiterer Himmel ist ein Ordner in `src/art/himmel` (liefert Bild und Lagen, eingetragen in `MALER`) und ein
+Shader in `src/gfx/himmel` (eingetragen in `HIMMEL_FS`). Übersetzt und gemalt wird er erst, wenn man seine Karte betritt.
 
 Ein fester Block muss kein Würfel sein: Mit `form` bekommt er statt seiner Wände einen
 eigenen Körper aus `src/game/formen.ts` (Ringe um eine Achse, dazwischen Vierecke mit

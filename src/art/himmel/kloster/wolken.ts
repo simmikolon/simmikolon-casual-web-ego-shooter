@@ -1,4 +1,4 @@
-// Wolken und Sternenband des Panoramas, als Dichte 0..1. Farbe und Licht bekommen sie erst im Shader (gfx/himmel.ts): Dort ziehen sie, und
+// Wolken und Sternenband des Panoramas, als Dichte 0..1. Farbe und Licht bekommen sie erst im Shader (gfx/himmel/kloster.ts): Dort ziehen sie, und
 // der Mond fällt auf ihre Ränder.
 import { HOCH, lagen, rausch, RUND, stufe } from '../feld';
 

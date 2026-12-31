@@ -643,6 +643,7 @@ export const KRYPTA: ArenaDef = {
   name: 'DIE GLUTKRYPTA',
   where: 'IN DER GLUTKRYPTA',
   fein: true,
+  himmel: 'krypta',
   unlockWave: UNLOCK_WAVE,
   cells: CELLS,
   map: MAP,

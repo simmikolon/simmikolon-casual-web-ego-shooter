@@ -15,15 +15,20 @@ const streu = (x: number, y: number, saat: number): number => {
 };
 const glatt = (t: number): number => t * t * (3 - 2 * t);
 
-/** Wertrauschen 0..1; in x wiederholt es sich nach `runde` Feldern */
-export function rausch(x: number, y: number, runde: number, saat: number): number {
-  const i = Math.floor(x),
-    j = Math.floor(y);
+/** Wertrauschen 0..1; in x wiederholt es sich nach `runde` Feldern, mit `rundeY` auch in y */
+export function rausch(x: number, y: number, runde: number, saat: number, rundeY = 0): number {
+  const i = Math.floor(x);
+  let j = Math.floor(y);
   const u = glatt(x - i),
     v = glatt(y - j);
   const a = ((i % runde) + runde) % runde,
     b = (a + 1) % runde;
-  return (streu(a, j, saat) * (1 - u) + streu(b, j, saat) * u) * (1 - v) + (streu(a, j + 1, saat) * (1 - u) + streu(b, j + 1, saat) * u) * v;
+  let k = j + 1;
+  if (rundeY) {
+    j = ((j % rundeY) + rundeY) % rundeY;
+    k = (j + 1) % rundeY;
+  }
+  return (streu(a, j, saat) * (1 - u) + streu(b, j, saat) * u) * (1 - v) + (streu(a, k, saat) * (1 - u) + streu(b, k, saat) * u) * v;
 }
 
 /** Mehrere Lagen davon übereinander, jede doppelt so fein und halb so stark. x in Runden (0..1), `felder` = Felder rundum der gröbsten Lage */

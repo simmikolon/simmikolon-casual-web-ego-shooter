@@ -1,15 +1,20 @@
 // Schattenrisse am Horizont: eine Ebene aus Punkten, in die Bauwerke und Gerichtete gesetzt werden, und das bisschen Licht auf ihren Kanten.
 // Was allen Karten gehört, steht hier; ihre eigenen Bauten haben sie im eigenen Ordner.
+import { clamp } from '../../core/util';
 import { HOCH, MOND_X, RUND } from './feld';
 
-/** Eine Ebene: je Punkt die Nummer des Bauwerks (0 = Himmel) und wie hell ein Fenster darin leuchtet */
+/** Eine Ebene: je Punkt die Nummer des Bauwerks (0 = Himmel), wie hell ein Fenster darin leuchtet und um wie viel (Hundertstel) der Stein heller ist als sonst */
 export class Ebene {
   readonly bau = new Uint16Array(RUND * HOCH);
   readonly licht = new Uint8Array(RUND * HOCH);
+  readonly heller = new Int8Array(RUND * HOCH);
   private nr = 0;
+  private hell = 0;
 
-  neu(): this {
+  /** Das nächste Bauwerk (oder Bauteil: wo zwei sich berühren, zeichnet sich eine Kante ab), `hell` Hundertstel heller */
+  neu(hell = 0): this {
     this.nr++;
+    this.hell = hell;
     return this;
   }
   private i(x: number, y: number): number {
@@ -18,7 +23,10 @@ export class Ebene {
   punkt(x: number, y: number): void {
     x = Math.floor(x);
     y = Math.floor(y);
-    if (y >= 0 && y < HOCH) this.bau[this.i(x, y)] = this.nr;
+    if (y < 0 || y >= HOCH) return;
+    const i = this.i(x, y);
+    this.bau[i] = this.nr;
+    this.heller[i] = this.hell;
   }
   loch(x: number, y: number): void {
     x = Math.floor(x);
@@ -52,6 +60,26 @@ export class Ebene {
       const eng = j > hoch * 0.6 ? ((j - hoch * 0.6) / (hoch * 0.4)) * (breite / 2) : 0;
       for (let i = 0; i < breite; i++) if (Math.abs(i + 0.5 - breite / 2) <= breite / 2 - eng + 0.01) this.loch(x + i, y + j);
     }
+  }
+  /** Malt, was `was(u, v)` sagt, um (cx, cy) gedreht und mit dem Maßstab r: die Nummer des Bauteils (0 = nichts), sein Licht, seine Helligkeit */
+  gedreht(cx: number, cy: number, r: number, winkel: number, weit: number, was: (u: number, v: number) => readonly [teil: number, hell: number, licht?: number] | null): void {
+    const c = Math.cos(winkel),
+      s = Math.sin(winkel),
+      n = Math.ceil(r * weit),
+      ab = this.nr;
+    for (let y = -n; y <= n; y++) {
+      for (let x = -n; x <= n; x++) {
+        const w = was(((x + 0.5) * c + (y + 0.5) * s) / r, ((y + 0.5) * c - (x + 0.5) * s) / r);
+        const X = Math.floor(cx) + x,
+          Y = Math.floor(cy) + y;
+        if (!w || Y < 0 || Y >= HOCH) continue;
+        const i = this.i(X, Y);
+        this.bau[i] = ab + w[0];
+        this.heller[i] = w[1];
+        this.licht[i] = w[2] ?? 0;
+      }
+    }
+    this.nr = ab + 20;
   }
   fenster(x: number, y: number, w: number, h: number, hell: number): void {
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (this.da(x + i, y + j)) this.licht[this.i(Math.floor(x + i), Math.floor(y + j))] = hell;
@@ -173,10 +201,11 @@ export function belichte(setze: Setze, hinten: Ebene, vorn: Ebene): void {
       for (let x = 0; x < RUND; x++) {
         const da = e.bau[y * RUND + x];
         if (!da) continue;
-        const s = zumMond(x) > 0 ? -1 : 1;
-        const neben = e.da(x + s, y),
-          oben = e.da(x, y + 1),
-          hinter = e.da(x - s, y);
+        const s = zumMond(x) > 0 ? -1 : 1,
+          z = y * RUND;
+        const neben = e.bau[z + ((x + s + RUND) % RUND)],
+          oben = y + 1 < HOCH ? e.bau[z + RUND + x] : 0,
+          hinter = e.bau[z + ((x - s + RUND) % RUND)];
         // (grob gekörnt: gestreut statt gerauscht, das ist schneller)
         const korn = ((Math.imul((x >> 1) * 73856093 + (y >> 2) * 19349663, 2654435761) >>> 16) & 255) / 255;
         let ton = 0.16 + 0.12 * korn;
@@ -185,7 +214,7 @@ export function belichte(setze: Setze, hinten: Ebene, vorn: Ebene): void {
         else if (neben !== da) ton = 0.36;
         else if (oben !== da) ton = 0.32;
         else if (hinter !== da) ton = 0.04;
-        setze(x, y, nr, ton, e.licht[y * RUND + x]);
+        setze(x, y, nr, clamp(ton + e.heller[y * RUND + x] / 100, 0, 1), e.licht[y * RUND + x]);
       }
     }
   }

@@ -2,8 +2,9 @@
 // (SKY_FS) ist es ein Panorama, das nur mit dem Blickwinkel mitwandert – aber doppelt so fein. Jede Karte hat ihren eigenen Shader.
 import type { Himmelsbild, Himmelsname } from '../../art/himmel';
 import { KLOSTER_FS } from './kloster';
+import { KRYPTA_FS } from './krypta';
 
-export const HIMMEL_FS: Record<Himmelsname, string> = { kloster: KLOSTER_FS };
+export const HIMMEL_FS: Record<Himmelsname, string> = { kloster: KLOSTER_FS, krypta: KRYPTA_FS };
 
 /** Hält das gemalte Bild auf der Grafikkarte. Karten mit gerechnetem Himmel laden nichts davon. */
 export class Himmel {
