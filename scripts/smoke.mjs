@@ -97,6 +97,8 @@ for (const [i, w] of ['pistole', 'pistole2', 'flinte', 'uzi', 'uzi2', 'alle', 'p
 // ... und in den Arenen mit Regen und mit Abgründen, wo ihre Beute nicht über der Leere liegen bleiben darf
 CASES.push({ name: 'arsenal-rabenstein', kind: 'render', frames: 90, url: '?arena=rabenstein&waffen=klassisch&bot&t=14&welle=6&arsenal=doppelflinte&gewitter' });
 CASES.push({ name: 'arsenal-sonnengrab', kind: 'render', frames: 90, url: '?arena=sonnengrab&waffen=klassisch&bot&t=14&welle=6&arsenal=gravitation&sog' });
+// ... und im Level: Was der Altar einer Station hergibt, muss an der nächsten noch da sein
+CASES.push({ name: 'arsenal-sim-abstieg', kind: 'sim', url: '?arena=abstieg&waffen=klassisch&sim=1&simmax=360' });
 
 const SEED = 0x5eed;
 
