@@ -87,9 +87,13 @@ export interface Spot {
   /** Lichtstufe 0..1 und Farbrampe – die Zeichnung darf beides ändern */
   l: number;
   ramp: Col[];
+  /** Bildpunkte je Einheit (0,5 = klein, 1 = groß, 2 = fein): was schmaler wäre als ein Punkt, lässt die Zeichnung besser weg */
+  k: number;
 }
 /** Zeichnung auf einem Teil: ändert Licht oder Rampe der Stelle – oder nennt gleich eine feste Farbe. */
 export type Tex = (s: Spot) => Col | void;
+
+type Clip = (x: number, y: number, z: number, k: number) => boolean;
 
 interface Part {
   /** 0 = Ellipsoid, 1 = Quader, 2 = Röhre längs z, 3 = Glied, 4 = Haut, 5 = Hohlkörper von der Drehbank */
@@ -105,7 +109,9 @@ interface Part {
   b?: V3;
   r0: number;
   r1: number;
-  clip?: (x: number, y: number, z: number) => boolean;
+  clip?: Clip;
+  /** nur in der feinen Fassung */
+  fine?: boolean;
   /** Haut: die Enden der beiden Knochen, zwischen denen sie hängt, wie sie sich bläht, wie weit ihr Saum einschwingt, welches Stück der Zeichnung */
   web?: { a1: V3; b0: V3; b1: V3; belly: V3; cut: number; from: number; to: number; flat?: boolean };
   /** Hohlkörper: Höhe über dem Rand und Halbmesser dort, von unten nach oben; rim: nur so weit vom Umriss weg ist er zu sehen (0..1) */
@@ -116,8 +122,10 @@ interface Part {
 export interface PartOpt {
   tex?: Tex;
   group?: number;
-  /** nur diese Stellen des Teils gibt es */
-  clip?: (x: number, y: number, z: number) => boolean;
+  /** nur diese Stellen des Teils gibt es (k = Bildpunkte je Einheit, wie in Spot) */
+  clip?: Clip;
+  /** true = nur in der feinen Fassung (Figur.fine): Fäden, Knöchel, Zähne, die in der großen kaum einen Punkt breit wären */
+  fine?: boolean;
 }
 
 /** Mündungsfeuer: wo es steht, wohin es schlägt, wie groß es ist und welche Gestalt es hat. */
@@ -171,7 +179,7 @@ const grow = (x0: number, y0: number, x1: number, y1: number): void => {
   if (y1 > by1) by1 = y1;
 };
 
-const spot: Spot = { x: 0, y: 0, z: 0, nx: 0, ny: 0, nz: 0, f: 0, t: 0, l: 0, ramp: [] };
+const spot: Spot = { x: 0, y: 0, z: 0, nx: 0, ny: 0, nz: 0, f: 0, t: 0, l: 0, ramp: [], k: 1 };
 
 /** Kanal für Kanal gemischt */
 export function blend(a: Col, b: Col, k: number): Col {
@@ -214,25 +222,27 @@ export class Puppet {
   big = false;
   /** eine eigene Leinwand (links, oben, breit, hoch um den Fußpunkt, in voller Größe) – für die Kulisse (art/deko) */
   sheet: [number, number, number, number] | null = null;
+  /** feiner abgestufte Farbrampen (grob -> fein) für die feine Fassung: auf doppelt so vielen Punkten hat auch das Licht mehr Stufen */
+  shades: Map<Col[], Col[]> | null = null;
   /** true = dicke Glieder in größeren Schritten: bei einem Riesen sieht man es nicht, und es spart etwas Zeit */
   coarse = false;
 
   ball(m: M3, o: V3, c: V3, h: V3, ramp: Col[], opt: PartOpt = {}): void {
-    this.parts.push({ kind: 0, c: add(o, turn(m, c)), m, h, ramp, r0: 0, r1: 0, group: opt.group ?? this.parts.length + 100, tex: opt.tex, clip: opt.clip });
+    this.parts.push({ kind: 0, c: add(o, turn(m, c)), m, h, ramp, r0: 0, r1: 0, group: opt.group ?? this.parts.length + 100, tex: opt.tex, clip: opt.clip, fine: opt.fine });
   }
 
   box(m: M3, o: V3, c: V3, h: V3, ramp: Col[], opt: PartOpt = {}): void {
-    this.parts.push({ kind: 1, c: add(o, turn(m, c)), m, h, ramp, r0: 0, r1: 0, group: opt.group ?? this.parts.length + 100, tex: opt.tex, clip: opt.clip });
+    this.parts.push({ kind: 1, c: add(o, turn(m, c)), m, h, ramp, r0: 0, r1: 0, group: opt.group ?? this.parts.length + 100, tex: opt.tex, clip: opt.clip, fine: opt.fine });
   }
 
   /** Röhre längs der z-Achse des Teils. */
   tube(m: M3, o: V3, c: V3, r: number, half: number, ramp: Col[], opt: PartOpt = {}): void {
-    this.parts.push({ kind: 2, c: add(o, turn(m, c)), m, h: [r, r, half], ramp, r0: 0, r1: 0, group: opt.group ?? this.parts.length + 100, tex: opt.tex, clip: opt.clip });
+    this.parts.push({ kind: 2, c: add(o, turn(m, c)), m, h: [r, r, half], ramp, r0: 0, r1: 0, group: opt.group ?? this.parts.length + 100, tex: opt.tex, clip: opt.clip, fine: opt.fine });
   }
 
   /** Glied von a nach b, dessen Vorderseite nach `front` zeigt. */
   limb(a: V3, b: V3, r0: number, r1: number, front: V3, ramp: Col[], opt: PartOpt = {}): void {
-    this.parts.push({ kind: 3, c: a, b, m: along(a, b, front), h: [1, 1, 1], ramp, r0, r1, group: opt.group ?? this.parts.length + 100, tex: opt.tex, clip: opt.clip });
+    this.parts.push({ kind: 3, c: a, b, m: along(a, b, front), h: [1, 1, 1], ramp, r0, r1, group: opt.group ?? this.parts.length + 100, tex: opt.tex, clip: opt.clip, fine: opt.fine });
   }
 
   /**
@@ -242,7 +252,7 @@ export class Puppet {
    */
   skin(a0: V3, a1: V3, b0: V3, b1: V3, belly: V3, cut: number, ramp: Col[], opt: PartOpt & { from?: number; to?: number } = {}): void {
     const m: M3 = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
-    this.parts.push({ kind: 4, c: a0, m, h: [1, 1, 1], ramp, r0: 0, r1: 0, group: opt.group ?? this.parts.length + 100, tex: opt.tex, clip: opt.clip, web: { a1, b0, b1, belly, cut, from: opt.from ?? 0, to: opt.to ?? 1 } });
+    this.parts.push({ kind: 4, c: a0, m, h: [1, 1, 1], ramp, r0: 0, r1: 0, group: opt.group ?? this.parts.length + 100, tex: opt.tex, clip: opt.clip, fine: opt.fine, web: { a1, b0, b1, belly, cut, from: opt.from ?? 0, to: opt.to ?? 1 } });
   }
   /** Ein ebenes Stück davon: aus ihnen sind Hemden, Schleier und Haare gewebt, Hunderte je Bild – darum geht es gut zweieinhalbmal so schnell. */
   cloth(a0: V3, a1: V3, b0: V3, b1: V3, ramp: Col[], opt: PartOpt = {}): void {
@@ -257,7 +267,7 @@ export class Puppet {
    * Mit `rim` bleibt nur stehen, was von hier aus am Rand liegt: ein Bogen links, ein Bogen rechts – so sieht man Schall von jeder Seite.
    */
   lathe(m: M3, o: V3, c: V3, profile: [number, number][], ramp: Col[], opt: PartOpt & { rim?: number } = {}): void {
-    this.parts.push({ kind: 5, c: add(o, turn(m, c)), m, h: [1, 1, 1], ramp, r0: 0, r1: 0, group: opt.group ?? this.parts.length + 100, tex: opt.tex, clip: opt.clip, turned: profile, rim: opt.rim });
+    this.parts.push({ kind: 5, c: add(o, turn(m, c)), m, h: [1, 1, 1], ramp, r0: 0, r1: 0, group: opt.group ?? this.parts.length + 100, tex: opt.tex, clip: opt.clip, fine: opt.fine, turned: profile, rim: opt.rim });
   }
 
   /**
@@ -281,7 +291,7 @@ export class Puppet {
       if (p.web) p.web = { ...p.web, a1: f(p.web.a1).at, b0: f(p.web.b0).at, b1: f(p.web.b1).at, belly: mul(p.web.belly, k) };
       else {
         const { clip, tex } = p;
-        if (clip) p.clip = (x, y, z) => clip(x / k, y / k, z / k);
+        if (clip) p.clip = (x, y, z, s) => clip(x / k, y / k, z / k, s);
         if (tex) p.tex = (s) => ((s.x /= k), (s.y /= k), (s.z /= k), tex(s));
       }
     }
@@ -340,6 +350,7 @@ export class Puppet {
     bx1 = by1 = -1;
 
     this.parts.forEach((p, k) => {
+      if (p.fine && s <= 1) return;
       if (p.kind === 4) this.span(p, k, view, s, w, h, ox, oy);
       else if (p.kind === 5) this.hollow(p, k, view(p.c), s, w, h, ox, oy, R, U, D);
       else if (p.kind === 3) this.sweep(p, k, view(p.c), view(p.b!), s, w, h, ox, oy, R, U, D);
@@ -352,11 +363,15 @@ export class Puppet {
     }
 
     // ---- Licht und Zeichnung
+    spot.k = s;
     const fl = this.flame,
       fp = fl ? view(fl.at) : null;
     const group = this.parts.map((q) => q.group);
     const off2 = Math.round(1.5 * s) + Math.round(2 * s) * w,
       off4 = Math.round(3 * s) + Math.round(4 * s) * w;
+    // (die wievielten sie sind, bestimmt den Rand der Wunden mit: was es nur in der feinen Fassung gibt, zählt nicht)
+    let parts = 0;
+    const nth = this.parts.map((q) => (q.fine ? parts : parts++));
     const wounds = this.wounds.map((q) => ({ p: view(q.at), r: q.r * s }));
     for (let y = by0; y <= by1; y++) for (let x = bx0; x <= bx1; x++) {
       const i = y * w + x;
@@ -404,12 +419,12 @@ export class Puppet {
         // Wunden: der Fleck hat einen ausgefransten Rand
         for (const q of wounds) {
           const d = Math.hypot(x + 0.5 - ox - q.p[0], oy - y - 0.5 - q.p[1], (dz - q.p[2]) * 0.7);
-          if (d < q.r * (0.72 + 0.4 * noise(Math.floor(spot.x * 0.8) * 5 + k, Math.floor(spot.y * 0.8)))) {
+          if (d < q.r * (0.72 + 0.4 * noise(Math.floor(spot.x * 0.8) * 5 + nth[k], Math.floor(spot.y * 0.8)))) {
             spot.ramp = this.blood;
             spot.l = Math.min(spot.l * 0.9, 0.8);
           }
         }
-        const r = spot.ramp;
+        const r = (s > 1 && this.shades?.get(spot.ramp)) || spot.ramp;
         const n = Math.max(0, Math.min(r.length - 1, Math.floor(spot.l * r.length)));
         c = r[n];
       }
@@ -437,14 +452,23 @@ export class Puppet {
     this.contour(pix, w, h, X0, Y0);
     if (this.smear.length > 1) this.streak(pix, view, s, w, h, ox, oy, X0, Y0);
     for (const q of this.drops) {
-      if (q.far && s === 1) continue;
+      if (q.far && s >= 1) continue;
       const v = view(q.at);
       const x = Math.round(ox + v[0]) + X0,
         y = Math.round(oy - v[1]) + Y0;
       const bx = x - X0,
         by = y - Y0;
       if (q.hide && bx >= bx0 && bx <= bx1 && by >= by0 && by <= by1 && part[by * w + bx] >= 0 && depth[by * w + bx] > v[2] + s) continue;
-      pix.rect(x, y, Math.max(1, Math.round(q.size * s)), Math.max(1, Math.round(q.size * s)), q.col !== undefined ? q.col : this.sparks ? this.sparks[q.size > 1.4 ? 0 : 1] : this.blood[q.size > 1.4 ? 3 : 4]);
+      const n = Math.max(1, Math.round(q.size * s));
+      if (n > 3 && s > 1 && q.col === undefined && !this.sparks) {
+        // (fein gezeichnet ist ein großer Tropfen rund: oben links glänzt er, unten ist er dunkel)
+        pix.rect(x + 1, y, n - 2, n, this.blood[3]);
+        pix.rect(x, y + 1, n, n - 2, this.blood[3]);
+        pix.rect(x + 1, y + n - 1, n - 2, 1, this.blood[2]);
+        pix.rect(x + 1, y + 1, 1, 1, this.blood[5] ?? this.blood[4]);
+        continue;
+      }
+      pix.rect(x, y, n, n, q.col !== undefined ? q.col : this.sparks ? this.sparks[q.size > 1.4 ? 0 : 1] : this.blood[q.size > 1.4 ? 3 : 4]);
     }
     // (durch den Hinterkopf glüht nichts hindurch)
     if (this.glow.length) this.glow = this.glow.filter((q) => {
@@ -575,7 +599,7 @@ export class Puppet {
         const X = (o0 + l0 * t) / s,
           Y = (o1 + l1 * t) / s,
           Z = (o2 + l2 * t) / s;
-        if (p.clip && !p.clip(X, Y, Z)) continue;
+        if (p.clip && !p.clip(X, Y, Z, s)) continue;
         const nl = Math.hypot(n0, n1, n2) || 1;
         n0 /= nl;
         n1 /= nl;
@@ -597,7 +621,8 @@ export class Puppet {
   private sweep(p: Part, k: number, a: V3, b: V3, s: number, w: number, h: number, ox: number, oy: number, R: V3, U: V3, D: V3): void {
     const way = sub(b, a),
       l2 = dot(way, way) || 1;
-    const n = Math.max(1, Math.ceil(len(way) / (this.coarse ? Math.max(0.8, Math.min(p.r0, p.r1) * 0.3 * s) : 0.8)));
+    // (in der feinen Fassung sind die Kugeln doppelt so dick: da genügt den dicken Gliedern ein größerer Schritt)
+    const n = Math.max(1, Math.ceil(len(way) / (this.coarse ? Math.max(0.8, Math.min(p.r0, p.r1) * 0.3 * s) : s > 1 ? Math.max(0.8, Math.min(1.5, Math.min(p.r0, p.r1) * 0.35 * s)) : 0.8)));
     const L = len(sub(p.b!, p.c));
     for (let q = 0; q <= n; q++) {
       const t = q / n;
@@ -696,7 +721,7 @@ export class Puppet {
         const i = y * w + x,
           d = c[2] - t * s;
         if (d <= depth[i]) break;
-        if (p.clip && !p.clip(X, Y, Z)) continue;
+        if (p.clip && !p.clip(X, Y, Z, s)) continue;
         const lo = Math.max(0, Y - 0.35),
           hi = Math.min(top, Y + 0.35);
         const nm = norm([X, (-(wall(hi) - wall(lo)) / (hi - lo)) * Math.hypot(X, Z), Z]);
@@ -775,7 +800,7 @@ export class Puppet {
             nz = dx * gy - dy * gx;
           const side = nz < 0 ? -1 : 1,
             U = q.from + (q.to - q.from) * u;
-          if (p.clip && !p.clip(U, v, side)) continue;
+          if (p.clip && !p.clip(U, v, side, s)) continue;
           const l = side / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
           grow(x, y, x, y);
           depth[o] = Z;
@@ -805,7 +830,7 @@ export class Puppet {
       at(G, u, v < 0.5 ? v + 0.04 : v - 0.04);
       const n = norm(cross(mul(sub(F, E), u < 0.5 ? 1 : -1), mul(sub(G, E), v < 0.5 ? 1 : -1)));
       const side = n[2] < 0 ? -1 : 1;
-      if (p.clip && !p.clip(U, v, side)) continue;
+      if (p.clip && !p.clip(U, v, side, s)) continue;
       grow(x, y, x, y);
       depth[o] = E[2];
       part[o] = k;

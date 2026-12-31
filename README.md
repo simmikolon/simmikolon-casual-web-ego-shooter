@@ -649,6 +649,8 @@ hindurch.
 - **Er schlägt und beißt im Wechsel:** erst reißt er beide Klauen hoch, beim
   nächsten Mal breitet er die Arme aus und wirft sich mit den Zähnen voran.
   Beides kündigt er mit einem Fauchen an, beides kostet 10 Leben.
+- **Aus der Nähe ist er doppelt so fein gezeichnet** wie die übrige Brut (128 statt 64 Bildpunkte je Schritt):
+  Muskelstränge, Sehnen, Schädelnähte, einzelne Zähne. Weiter weg sieht man das einfachere Bild.
 - **Ist die Hälfte seines Lebens weg,** reißt es ihm den linken Arm ab. Er kommt
   trotzdem weiter. Unter dem Vorzeichen Morsch steigt er schon einarmig aus dem
   Licht.
@@ -1700,7 +1702,7 @@ src/
                    menue.ts: die Bilder der Menüs (Platten, Nieten, Zeiger, Grabsteine); pforte.ts: Ziffern und Ketten des Tors;
                    knoepfe.ts: Knöpfe und Tasten, der Controller; schraege.ts: aus einer Form eine Platte mit Schrägen
                    puppe.ts: Gliederpuppen, aus denen Pixelbilder werden; figur.ts: ihr Skelett, die Haltungen und
-                   Bewegungen;
+                   Bewegungen, dazu die Größen: klein, groß und beim Ghul noch einmal doppelt so fein;
                    ghul.ts, koloss.ts, speier.ts, blaehling.ts, irrlicht.ts, haescher.ts (vier Beine, eigenes Skelett), wicht.ts,
                    feuerteufel.ts (samt Feuerball), blutschwinge.ts (Flughaut, eigenes Skelett), wiedergaenger.ts (zerfällt in Stücke),
                    schinder.ts (samt Haken und Balg), gloeckner.ts (samt Glocke, Dach und Krähe),

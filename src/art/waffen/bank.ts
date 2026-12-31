@@ -166,7 +166,7 @@ let bx0 = 0,
   by1 = 0;
 
 const LIGHT = norm([-0.5, 0.78, -0.42]);
-const spot: Spot = { x: 0, y: 0, z: 0, nx: 0, ny: 0, nz: 0, f: 0, t: 0, l: 0, ramp: [] };
+const spot: Spot = { x: 0, y: 0, z: 0, nx: 0, ny: 0, nz: 0, f: 0, t: 0, l: 0, ramp: [], k: 1 };
 
 /** Ort im Bild, in Bildpunkten ab der Mitte */
 export const bild = (p: V3): [number, number] => [(p[0] / p[2]) * F, (-p[1] / p[2]) * F];

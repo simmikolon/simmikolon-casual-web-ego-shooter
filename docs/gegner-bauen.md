@@ -43,8 +43,24 @@ wie er steht      wo alles sitzt       Körper + Stoff     eine Richtung        
 | `src/game/ai/<typ>.ts` | wie er sich verhält, etwa `ai/maw.ts` | je Gegner eine Datei |
 | `scripts/figur.mjs` | die Werkstatt: `npm run figur` | – |
 
-Bilder entstehen erst, wenn man sie zum ersten Mal sieht (etwa 1 bis 2 ms, bei den großen Fürsten 7; zwei Größen: nah und fern). Eine weitere Figur kostet
+Bilder entstehen erst, wenn man sie zum ersten Mal sieht (etwa 1 bis 2 ms, bei den großen Fürsten 7; zwei Größen: nah und fern, beim Ghul drei). Eine weitere Figur kostet
 beim Start also nichts. Ist der Atlas voll, fliegen die Bilder hinaus und werden bei Bedarf neu gezeichnet.
+
+### Die feine Fassung
+
+Wer dicht vor einem steht, füllt mehr Bildschirmpunkte, als sein Bild hat. Der Ghul hat darum noch eine dritte Größe, doppelt so fein (128 statt 64 Punkte je
+Schritt); bei der höchsten Auflösung sieht man sie, sobald er näher als gut vier Schritt ist, bei der kleinsten näher als zwei. Haltungen, Körper und
+Bewegungen sind dieselben, nur die Zeichnung darauf ist neu. So bekommt eine Figur sie:
+
+- **Einschalten:** letztes Argument von `new Figur(…, 1, true)` (`Figur.fine`). Nicht für Figuren mit `Puppet.big`: Ihr Bild passt doppelt so groß nicht auf die Leinwand.
+- **`s.k`** sagt in jeder `tex` (und als viertes Argument in jedem `clip`), wie viele Bildpunkte eine Einheit hat: 0,5, 1 oder 2. `je(grob, nah)` in `ghul.ts` wählt danach
+  die Zeichnung. Die grobe bleibt, wie sie war: Auf Entfernung wären Fasern und Haarrisse nur Gries.
+- **`fine: true`** an einem Körper gibt es ihn nur in der feinen Fassung: Zähne, Knöchel, Fäden, also Dinge, die vorher zwei gemalte Punkte waren.
+- **`p.shades`** ordnet einer Farbrampe eine feiner gestufte zu (`stufen` in `ghul.ts`: zwischen zwei Farben noch eine). Neue Farben kommen dadurch nicht hinzu.
+- **Ansehen:** `npm run figur -- bogen gh rennen:1:0-3 --fein`. `pruefen` hält beide Größen fest.
+- **Beweisen, dass nur Zeichnung dazukam:** Die alten Größen müssen Punkt für Punkt gleich geblieben sein (`sketch(…, 1)` und `sketch(…, 0.5)` gegen den alten Stand). `diff-lauf.mjs` meldet
+  trotzdem „ANDERS“: Seine Quersumme über das Spiel zählt über `Body.who` auch die gemerkten Bilder der Figur mit, und die Prüfsumme der Aufrufe sieht ihre Maße. Zeit,
+  Ort, Leben, Töne und die Zahl der Aufrufe müssen gleich sein.
 
 ## 2 Ablauf
 
@@ -65,7 +81,7 @@ beim Start also nichts. Ist der Atlas voll, fliegen die Bilder hinaus und werden
 | `npm run figur` | alle Figuren, ihre Bewegungen (Richtungen × Bilder), Zeit je Bild |
 | `… -- bogen sa` | zwei Übersichten: jede Bewegung von vorn, jede Bewegung ringsum |
 | `… -- bogen sa rennen:0,2,4 todK:1:3-10 --zoom 6` | genau diese Zeilen: `bewegung:richtungen:von-bis`; auch `rennen:alle` |
-| `… --fern`, `--angeschlagen`, `--hell`, `--name x` | kleine Fassung, beschädigt, heller Grund, eigener Dateiname |
+| `… --fern`, `--fein`, `--angeschlagen`, `--hell`, `--name x` | kleine Fassung, feine Fassung (wer sie hat), beschädigt, heller Grund, eigener Dateiname |
 | `… -- gif sa` | alle Bewegungen als GIF, 6,4 Sekunden in Schleife |
 | `… -- szene medic kampf` (`treffer`, `tod`) | im Spiel gefilmt: GIF und dazu ein Bogen aus Einzelbildern |
 | `… --arena hoelle` | in dieser Arena statt in der Gruft |
@@ -612,12 +628,17 @@ Jeder davon hat schon einmal Zeit gekostet:
 - **`wache` hat genau sechs Bilder,** darauf besteht `figur -- pruefen`. Was einer zwischendurch tut (klappern, an der Waffe nesteln), ist eine eigene Bewegung (`ruf`).
 - **Immer neben zwei anderen ansehen, im selben Maßstab und auf einer Linie.** Allein auf dem Bogen sah die erste Fassung ordentlich aus. Neben Wiedergänger und Marodeur sah man sofort, dass sie nur halb so viel
   Fläche hatte.
+- **Feiner heißt genauer, nicht mehr.** Beim feinen Ghul standen in der ersten Runde plötzlich Blut an den Zehen, Flecken auf den Binden und Fäden bis zum Knie. Das war ein anderer
+  Ghul. Was die feine Fassung zeigt, muss in der groben schon da sein, nur ungenauer. Ansehen lässt sich das nur nebeneinander: grob in Zoom 4, fein in Zoom 2.
+- **Feine Zeichnung braucht Schatten, kein Licht.** Aus der Nähe steht er im Schein des Spielers, die hellen Stufen laufen zusammen, und Glanzlichter verschwinden darin. Tiefe
+  kommt aus den Furchen: die Fläche etwas dunkler anlegen (`s.l * 0.93`), die Furche kräftig absetzen (−0,3 bis −0,45) und im Spiel nachsehen, nicht auf dem Bogen.
+- **Zähne brauchen Lücken.** Einzelne Körper in einer Gruppe bekommen keine Kante gegeneinander und werden ein Block. Zwischen zwei Zähnen muss mindestens ein Punkt Zahnfleisch zu sehen sein.
 
 ## 9 Fertig?
 
 - [ ] **Qualitätsregeln** (`.claude/rules/gegner-qualitaet.md`) Punkt für Punkt durchgegangen, Vergleichsbild neben zwei fertigen Gegnern gemacht. Was er nicht
       erfüllt, steht mit Grund im Bericht
-- [ ] `bogen` ringsum angesehen: Rücken, Seiten und kleine Fassung stimmen, nichts steckt im Boden
+- [ ] `bogen` ringsum angesehen: Rücken, Seiten und kleine Fassung (und die feine, wenn er eine hat) stimmen, nichts steckt im Boden
 - [ ] `gif` angesehen: Schritt läuft rund, Schläge haben Wucht, jeder Tod ist lesbar
 - [ ] `szene <typ> kampf`, `treffer`, `tod` ohne Fehlermeldung, Füße rutschen nicht
 - [ ] `npm run figur -- pruefen`: neue Figur vollständig und eingebaut, **alle anderen ok**; dann `pruefen --update`

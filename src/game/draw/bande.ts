@@ -491,7 +491,7 @@ function step(who: Figur, move: MoveName, t: number): number {
 }
 /** So lange reißt ihn ein Treffer herum: den Koloss kaum */
 const HURT: Record<string, number> = { gh: 0.22, ko: 0.14, rm: 0.19, sp: 0.2, bl: 0.24, ir: 0.2, ha: 0.2, wi: 0.2, ft: 0.2, bs: 0.2, wg: 0.2, si: 0.16, gn: 0.2, kw: 0.24, ba: 0.2, al: 0.22, sc: 0.26, un: 0.22, fu: 0.24, md: 0.2, te: 0.2, kn: 0.22 };
-/** ab dieser Größe auf dem Schirm (Anteil der vollen) zeigt er die gröbere Fassung */
+/** unter dieser Größe auf dem Schirm (Anteil dessen, was die Fassung an Punkten hat) zeigt er die nächstgröbere */
 const NEAR = 0.8;
 const BRASS: RGB = [0.95, 0.72, 0.3],
   SMOKE: RGB = [0.5, 0.5, 0.52],
@@ -2508,7 +2508,7 @@ function pick(who: Figur, r: Renderer, cam: Camera, x: number, z: number, yaw: n
     } else k = (k + 8) & 7;
   }
   const px = (r.resScale * 208) / d;
-  shown.frame = who.frame(r, move, k, f, px < SCALE * NEAR, worn);
+  shown.frame = who.frame(r, move, k, f, px < SCALE * NEAR ? 0.5 : who.fine && px >= SCALE * 2 * NEAR ? 2 : 1, worn);
   shown.flip = flip;
   return shown;
 }
