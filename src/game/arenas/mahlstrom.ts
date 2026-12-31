@@ -527,9 +527,9 @@ function lights(): LightDef[] {
   L.push(seele(6.2, MID + 0.5, 23.6, GHOST), seele(9.8, MID + 0.6, 27.2, AMBER), seele(6.2, MID + 0.5, 34.2, AMBER), seele(10.5, MID + 0.6, 37.4, GHOST));
   L.push(torch(5, 26.5, 1, 0, 'm', MID + 0.82), torch(11, 35.5, -1, 0, 'v', MID + 0.82));
   L.push(shine(6.3, MID + 1.2, 31, 5, AMBER, 1), shine(9.7, MID + 1.2, 31, 5, AMBER, 1), glimm(6, 0.8, 40.6, 4.4, GHOST, 0.5), glimm(10, 0.8, 40.6, 4.4, CYAN, 0.45));
-  // Hafen: Am Ende leuchtet der Sturz, davor steht der Engel als Schattenriss; am Kai Laternen, am Bug des Wracks noch eine
+  // Hafen: Am Ende leuchtet der Sturz, davor steht der Engel als Schattenriss; an der Mauer über dem Wasser Laternen, am Bug des Wracks noch eine
   L.push(shine(50, 1.5, 45.3, 7, CYAN, 1.3), shine(54, 1.5, 45.3, 7, CYAN, 1.3));
-  L.push(torch(49, 31.5, 1, 0, 'o'), torch(49, 41.6, 1, 0, 'm'), seele(51.7, 0.2, 25.2, AMBER), seele(51.7, 0.2, 31.6, AMBER), shine(53.6, 1.7, 27.4, 5.6, GHOST, 1.1));
+  L.push(torch(49, 31.5, 1, 0, 'o'), torch(49, 41.6, 1, 0, 'm'), seele(54.5, 0.3, 26.2, AMBER), seele(54.5, 0.3, 36.4, AMBER), shine(53.6, 1.7, 27.4, 5.6, GHOST, 1.1));
   // Saal: die Kerzen der Tafeln, die Leuchter darüber, vorn das kalte Feuer am König und die Rose hinter ihm
   L.push(shine(26.5, MID + 1.1, 51.8, 5.5, AMBER, 1), shine(33.5, MID + 1.1, 51.8, 5.5, AMBER, 1), shine(26.5, MID + 1.1, 54, 5.5, AMBER, 1), shine(33.5, MID + 1.1, 54, 5.5, AMBER, 1), shine(C, MID + 2.6, 57, 7, VIOLET, 1.3));
   L.push(torch(25.5, 49, 0, 1, 'o', MID + 0.9), torch(34.5, 49, 0, 1, 'o', MID + 0.9));
