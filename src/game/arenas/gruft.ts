@@ -599,6 +599,7 @@ export const GRUFT: ArenaDef = {
   name: 'DER KLOSTERHOF',
   where: 'IM KLOSTERHOF',
   fein: true,
+  himmel: 'kloster',
   unlockWave: 0,
   // (zum Einstieg kürzer: mit dem zweiten Fürsten ist sie bezwungen, und die Glutkrypta steht offen)
   waves: UNLOCK_WAVE,

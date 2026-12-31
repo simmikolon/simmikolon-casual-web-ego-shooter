@@ -1,4 +1,5 @@
 // Wie eine Arena beschrieben wird: Karte, Lichter, Requisiten und was sie sonst mitbringt.
+import type { Himmelsname } from '../art/himmel';
 import type { RGB, Theme } from '../gfx/renderer';
 import type { Arena, CellType } from './arena';
 import type { Emit } from './formen';
@@ -203,6 +204,8 @@ export interface ArenaDef {
   fixed?: (a: Arena) => FixedLight[];
   /** Alle Kacheln doppelt so fein (art/tiles/fein/verfeinern.ts), nicht nur die, die eigens so gezeichnet sind. Ganz oder gar nicht: feine neben groben Mauern sähen falsch aus */
   fein?: boolean;
+  /** Gemalter Himmel (art/himmel) statt des gerechneten: gezeichneter Mond, Wolken, Stadt am Horizont. Die Farben kommen weiter aus `theme.sky` */
+  himmel?: Himmelsname;
   /** Polierte Böden, in denen sich der Raum spiegelt */
   mirrors?: MirrorDef[];
   /** Hier steht Wasser auf dem Boden (nur knöcheltief, ohne Wirkung): wer hindurchläuft, zieht Ringe – siehe mechanics/yard.ts */

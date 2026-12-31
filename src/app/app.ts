@@ -21,6 +21,7 @@ import { Progress } from './progress';
 import { Settings } from './settings';
 import { store } from './store';
 import { scenery } from '../art/deko';
+import { himmelsbild } from '../art/himmel';
 
 /** Gemerkte Wahl aus der Zeit, als es neun Arenen gab: ihre Nummer damals → heute */
 const OLD_SEL: Record<number, number> = { 1: 1, 2: 2, 6: 3, 8: 4 };
@@ -121,6 +122,7 @@ export class App {
       this.r.setLevel(this.game.arena.mesh, this.game.arena.lightMap, this.game.arena.w, this.game.arena.h, def.fein);
       this.r.setGlut(this.game.arena.glutMap(), this.game.arena.w, this.game.arena.h);
       this.r.setBake(this.game.arena.bake);
+      this.r.setHimmel(def.himmel ? himmelsbild(def.himmel) : null);
       this.r.setScenery(scenery(this.game.arena));
       this.level = def.id;
     }

@@ -8,12 +8,12 @@ export const MAX_LIGHTS = 64;
 /** Köpfe der Taschenlampe (game/mechanics/torch.ts) */
 export const MAX_SPOTS = 3;
 
-const HEAD = `#version 300 es
+export const HEAD = `#version 300 es
 precision highp float;
 precision highp int;
 `;
 
-const BAYER = `
+export const BAYER = `
 const float BAYER[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
 float bayer(ivec2 p){ return (BAYER[(p.x & 3) + (p.y & 3) * 4] + 0.5) / 16.0; }
 `;

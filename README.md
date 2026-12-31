@@ -1171,6 +1171,11 @@ Brunnenhof, und von beiden führt noch eine Treppe auf die Terrasse.
   der Marmor in der Kirche. Wer durchs Wasser läuft, zieht Ringe, auch die Brut.
 - Auf Mauern, Gräbern und Standbildern hocken Raben. Sie fliegen auf, wenn ihnen jemand zu
   nahe kommt oder neben ihnen etwas zerplatzt. Dem Kampf tun sie nichts.
+- Ringsum am Horizont liegt eine tote Stadt: Türme, ausgebrannte Kirchen, Galgen, an denen
+  noch wer hängt, Räder, kahle Bäume, hier und da ein fahles Fenster. Darüber wehen Schleier
+  aus Polarlicht; ab und zu schreit darin für ein paar Atemzüge ein Gesicht. Über der Kirche
+  steht der Mond, und wer länger hinsieht, erkennt in seinen Kratern einen Schädel. Im Blutmond
+  reißt er auf, und in den Augenhöhlen glüht es. Auch das ist nur Kulisse.
 
 **Die Glutkrypta:** Die Grablege der Aschekönige, in einen Krater gebaut, auf drei Ebenen.
 Unten kocht der Glutsee, darin eine Insel aus Obsidian mit dem Altar. Eine Ebene höher
@@ -1615,6 +1620,7 @@ src/
                    kloster.ts: die Farben des Klosterhofs (gezeichnet wird er in deko/ und tiles/)
                    portal.ts: die Maße des goldenen Tors (gezeichnet wird es in deko/tor.ts)
                    rose.ts: aus dem Beinhaus die Rose mit ihren Blättern
+                   himmel/: der gemalte Himmel des Klosterhofs (mond.ts, stadt.ts, wolken.ts, sterne.ts, gesicht.ts; feld.ts: Maße und Rauschen)
                    schaedel.ts: der Schädel – ein Körper, aus jeder Richtung und in jeder Größe gezeichnet
                    relief.ts: der Bildhauer dazu – Figuren aus Kugeln, Walzen und Quadern, beleuchtet wie Stein
                    lettering.ts: die Lettern der Bühne
@@ -1649,7 +1655,7 @@ src/
                    schubarm.ts (der Arm, mit dem man rammt)
     tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (abtei.ts: der Klosterhof; krypta.ts und koenige.ts: die Glutkrypta; beinhaus.ts und ossuar.ts: das Beinhaus; stadt.ts: Pflaster, Wasser und Mauerwerk der Klamm),
                    Geteiltes in common.ts, die Kachelnummern in ids.ts; fein/: Gesichter, Gebein und Kerzen in den Wänden, dazu Klosterhof, Glutkrypta, Beinhaus und Nebelklamm ganz, doppelt so fein
-  gfx/             Renderer, Shader, Atlas; stains.ts (bringt, was an den Flächen klebt, zur Grafikkarte), glut.ts (malt Glut und Glutfälle)
+  gfx/             Renderer, Shader, Atlas; stains.ts (bringt, was an den Flächen klebt, zur Grafikkarte), glut.ts (malt Glut und Glutfälle), himmel.ts (malt den gemalten Himmel)
   game/
     arena.ts       Aufbau einer Arena aus ihrer Karte: Höhen und Treppen, Kollision,
                    Wegfindung, Fallgitter, Türen, freier Himmel,
@@ -1795,6 +1801,14 @@ Läuft Glut durch eine gezeichnete Kachel (die Lippe über einem Fall, das Maul 
 Bildpunkte den Alphawert `GLUTFLUSS`, dann fließt sie dort mit.
 Was darauf lebt, zeichnet `src/art/deko/glut.ts`; wann und wo es geschieht, bestimmt `src/game/mechanics/glut.ts`
 allein aus Zeit und Zelle. Es zieht nie aus dem Zufall des Spiels: Sonst verschöbe jede Blase die Partie.
+
+**Der Himmel** wird für jede Karte in `SKY_FS` (`src/gfx/shaders.ts`) aus ihren Farben (`theme.sky`) gerechnet.
+Der Klosterhof hat einen eigenen: `ArenaDef.himmel` nennt ein Bild aus `src/art/himmel`, und `src/gfx/himmel.ts`
+malt daraus ein Panorama, 1536 Bildpunkte rundum und doppelt so fein wie der gerechnete. Gezeichnet sind Mond,
+Wolken, Sterne, Gesichter und die Stadt, gerechnet nur das Polarlicht. Das Bild kennt keine Farben, nur Mengen (wie
+hell, wie dicht, wie tief): Die Farben kommen auch hier aus `theme.sky`, darum wirken Finsternis, Rausch und Blutmond
+von selbst. Wie weit der Mond aufreißt, sagt `Sky.blood`. Die Himmelsrichtungen stehen fest (Osten 0, Süden 384,
+Westen 768, Norden mit dem Mond 1152); was tiefer als gut 25 Bildpunkte über dem Horizont steht, verdecken die Mauern.
 
 Ein fester Block muss kein Würfel sein: Mit `form` bekommt er statt seiner Wände einen
 eigenen Körper aus `src/game/formen.ts` (Ringe um eine Achse, dazwischen Vierecke mit

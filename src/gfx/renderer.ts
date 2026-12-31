@@ -4,6 +4,8 @@ import * as S from './shaders';
 import { MAX_LIGHTS, MAX_SPOTS, VISOR_K } from './shaders';
 import { Annex, type Atlas, type Rect } from './atlas';
 import { Glut } from './glut';
+import { Himmel, HIMMEL_FS } from './himmel';
+import type { Himmelsbild } from '../art/himmel';
 import { Stains } from './stains';
 import type { Pix } from './pix';
 import { HELM_SHELL, VISOR_BEND, type VisorArt } from '../art/visor';
@@ -589,6 +591,8 @@ export interface Sky {
   halo: RGB;
   /** Silhouette der Türme am Horizont */
   ridge: RGB;
+  /** So weit steht der Blutmond am Himmel (0..1): im gemalten Himmel reißt der Mond auf */
+  blood?: number;
   /**
    * > 0: Höllenhimmel – Vulkane am Horizont, eine schwarze Sonne mit brennendem Kranz, Funken, die
    * aufsteigen, und hinter den Mauern ein Meer aus Feuer.
@@ -737,10 +741,13 @@ export class Renderer {
   /** Was an der Arena klebt (Blut und Schlimmeres) */
   readonly stains: Stains;
   private readonly glut: Glut;
+  private readonly himmel: Himmel;
   /** Gegnerkontrast (Einstellung): Monster bekommen Saum und Mindestlicht – 0 aus, 1 normal, 2 stark, siehe game/draw/kontrast.ts */
   contrast = 1;
 
   private pSky: Program;
+  /** der gemalte Himmel: übersetzt wird sein Shader erst, wenn eine Karte ihn braucht */
+  private pHimmel: Program | null = null;
   private pLevel: Program;
   private pLevelZ: Program;
   private pLevelZG: Program;
@@ -859,6 +866,7 @@ export class Renderer {
     this.stains = new Stains(gl);
     // (0 bis 6 sind im Level-Shader vergeben)
     this.glut = new Glut(gl, 7);
+    this.himmel = new Himmel(gl);
     this.emptyVao = gl.createVertexArray()!;
     this.mistTex = gl.createTexture()!;
     this.setMist(null, 1, 1);
@@ -1132,6 +1140,12 @@ export class Renderer {
   /** Lädt, was die Glut der Karte braucht (Arena.glutMap) – null: es gibt keine. */
   setGlut(map: Uint8Array | null, w: number, h: number): void {
     this.glut.load(map, w, h);
+  }
+
+  /** Lädt den gemalten Himmel der Karte (art/himmel) – null: ihrer wird gerechnet (SKY_FS). */
+  setHimmel(b: Himmelsbild | null): void {
+    if (b) this.pHimmel ??= new Program(this.gl, S.FULLSCREEN_VS, HIMMEL_FS);
+    this.himmel.load(b);
   }
 
   /** Lädt das feste Licht der Karte (siehe game/bake.ts) – null: sie hat keines. */
@@ -1508,8 +1522,9 @@ export class Renderer {
     const mir = post.mirror && post.mirror.k > 0.01 && this.levelVao ? post.mirror : null;
     const pre = this.depthPrepass && this.levelVao !== null;
     const drawSky = (): void => {
-      const sky = this.pSky.use();
-      // der Himmel bleibt im Raster der Spielpixel
+      const gemalt = this.himmel.da && this.pHimmel;
+      const sky = (gemalt || this.pSky).use();
+      // der gerechnete Himmel bleibt im Raster der Spielpixel, der gemalte ist feiner
       gl.uniform2f(sky.u('uRes'), VW / ks, VH / ks);
       gl.uniform1f(sky.u('uScale'), ks);
       gl.uniform1f(sky.u('uYaw'), cam.yaw);
@@ -1520,10 +1535,15 @@ export class Renderer {
       const sc = theme.sky;
       [sc.top, sc.horizon, sc.auroraA, sc.auroraB, sc.moon, sc.moonDark, sc.halo, sc.ridge].forEach((c, i) => this.skyCols.set(c, i * 3));
       gl.uniform3fv(sky.u('uSky[0]'), this.skyCols);
-      // das Feuermeer liegt ein gutes Stück unter den Mauern
-      gl.uniform2f(sky.u('uClouds'), theme.clouds ?? 0, theme.clouds ? cam.y + 7 : 0);
-      gl.uniform2f(sky.u('uCamXZ'), cam.x, cam.z);
-      gl.uniform1f(sky.u('uHell'), sc.hell ?? 0);
+      if (gemalt) {
+        gl.uniform1f(sky.u('uBlut'), sc.blood ?? 0);
+        this.himmel.bind(sky);
+      } else {
+        // das Feuermeer liegt ein gutes Stück unter den Mauern
+        gl.uniform2f(sky.u('uClouds'), theme.clouds ?? 0, theme.clouds ? cam.y + 7 : 0);
+        gl.uniform2f(sky.u('uCamXZ'), cam.x, cam.z);
+        gl.uniform1f(sky.u('uHell'), sc.hell ?? 0);
+      }
       gl.uniform1f(sky.u('uMirror'), mir?.sky ? 1 : 0);
       this.fullscreen();
     };
