@@ -8,13 +8,15 @@ export function ambience(app: App): void {
   const before = !!app.gate || (app.intro >= 0 && app.intro < CRASH);
   if (before !== audio.quiet) audio.holdMusic(before);
   // die Wasserfälle rauschen, je näher man ihnen steht (im Titel: wie vom Altar aus)
-  audio.setFalls(before || app.mode === 'paused' || app.mode === 'settings' ? 0 : inTitle ? app.game.fallVol * 0.6 : app.game.fallVol);
-  // über der Hölle heult der Wind: draußen hell und laut, unter Dach dumpf – in Böen auch über dem Rabenstein, und am Sonnengrab raunt er, bis der Sog ihn zum Heulen bringt
+  // (im Mahlstrom steht ringsum das Meer: dort rauscht es überall)
+  const meer = app.game.glocken.on ? 0.2 : 0;
+  audio.setFalls(before || app.mode === 'paused' || app.mode === 'settings' ? 0 : Math.max(meer, inTitle ? app.game.fallVol * 0.6 : app.game.fallVol));
+  // über der Hölle heult der Wind: draußen hell und laut, unter Dach dumpf – in Böen auch über dem Rabenstein, am Sonnengrab raunt er, bis der Sog ihn zum Heulen bringt, und im Mahlstrom dröhnt das Wasser
   const hell = app.game.arena.hasEmbers;
   const quiet = before || app.mode === 'paused' || app.mode === 'settings';
   const nass = app.game.gewitter.on;
   const sog = app.game.sog;
-  const wind = hell ? app.game.gust : nass ? 0.42 + 0.2 * Math.sin(app.clock * 0.37) + 0.12 * Math.sin(app.clock * 0.93) : sog.on ? 0.16 + 0.06 * Math.sin(app.clock * 0.23) + 0.3 * sog.rise ** 2 + 0.62 * sog.k : 0;
+  const wind = hell ? app.game.gust : nass ? 0.42 + 0.2 * Math.sin(app.clock * 0.37) + 0.12 * Math.sin(app.clock * 0.93) : sog.on ? 0.16 + 0.06 * Math.sin(app.clock * 0.23) + 0.3 * sog.rise ** 2 + 0.62 * sog.k : meer ? 0.24 + 0.08 * Math.sin(app.clock * 0.29) + 0.05 * Math.sin(app.clock * 0.71) : 0;
   audio.setWind(quiet ? 0 : wind, app.game.roof);
   // die Hölle brennt: ein Grollen aus der Tiefe, das im Funkensturm zum Brausen anschwillt
   audio.setInferno(!hell || quiet ? 0 : inTitle ? 0.3 : 0.24 + 0.76 * app.game.hell.fury, app.game.roof);

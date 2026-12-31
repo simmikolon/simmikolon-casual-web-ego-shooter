@@ -69,6 +69,7 @@ export class Lamps {
         }
         k *= 1 - 0.45 * dk;
       } else if (l.mode === 'steady') k = 1 - 0.92 * dk;
+      else if (l.mode === 'atmet') k = (0.78 + 0.22 * Math.sin(time * 0.9 + l.phase)) * (1 - 0.7 * dk);
       else {
         // Fackeln und Laternen flackern – in der Finsternis sind sie so gut wie aus
         k = (0.88 + 0.12 * Math.sin(time * 11 + l.phase) * Math.sin(time * 7.3 + l.phase * 2.1)) * (1 - 0.92 * dk);

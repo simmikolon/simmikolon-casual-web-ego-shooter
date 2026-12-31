@@ -350,6 +350,8 @@ export class Bot {
     for (const m of g.hell.meteors) if (m.t < m.at && Math.abs(g.y - m.y) < 1.3 && away(m.x, m.z, METEOR_R + 0.6) && this.skill.dash && g.dash.charges > 0 && m.at - m.t < 0.3) dash = true;
     // Räder: heraus aus der Lache, ehe der Blitz einschlägt
     for (const q of g.gewitter.rods) if (q.t >= 0 && g.gewitter.within(q, g.x, g.z, 0.8) && away(q.x, q.z, 9) && this.skill.dash && g.dash.charges > 0 && q.t < q.at && q.at - q.t < 0.35 && g.gewitter.within(q, g.x, g.z)) dash = true;
+    // das Geläut des Abts: im rechten Augenblick mit dem Schub hindurch
+    if (g.glocken.waves.length && this.skill.dash && g.dash.charges > 0 && Math.abs(g.glocken.threat(g.x, g.z) - 0.7) < 0.5) dash = true;
     // der Sog zerrt nach Norden: weg vom Rand, solange er zieht oder gleich kommt
     if (g.sog.on && (g.sog.left > 0 || (g.sog.dueIn > 0 && g.sog.dueIn < 1.5))) for (const d of [1.2, 2.4, 3.6]) if (g.arena.inAbyss(g.x, g.z - d) && away(g.x, g.z - d, 4)) break;
     for (const s of g.toad.globs) if (away(s.tx, s.tz, 1.6) && this.skill.dash && g.dash.charges > 0 && s.T - s.t < 0.25) dash = true;

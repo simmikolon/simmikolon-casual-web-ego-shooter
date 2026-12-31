@@ -53,3 +53,29 @@ export const ORT = `  vec2 fc = gl_FragCoord.xy / uScale;
   float du = float(x) - ${f(MOND_X)};
   du -= float(W) * floor(du / float(W) + 0.5);
 `;
+
+/** Polarlicht (Klosterhof und Mahlstrom): vorhang(u, y, nr) */
+export const VORHANG = `// Polarlicht: Vorhänge, deren Stoff Falten wirft. u = Ort rundum (0..1), y = Höhe. x = Stärke, y = Höhe über dem Saum
+vec2 vorhang(float u, float y, float nr){
+  float t = uTime;
+  float saum = 58.0 + nr * 17.0
+    + 30.0 * (ring(u * 6.0 + t * 0.009, 6.0, 11.0 + nr) - 0.5)
+    + 13.0 * (ring(u * 17.0 - t * 0.023, 17.0, 12.0 + nr) - 0.5)
+    + 4.0 * (ring(u * 60.0 + t * 0.09, 60.0, 13.0 + nr) - 0.5);
+  // der Stoff läuft vor und zurück: wo er umkehrt, liegt er doppelt und leuchtet, und der Saum schwingt mit
+  float falte = u * 6.2831853 * 14.0 + t * 0.05 + nr * 2.0 + 5.0 * ring(u * 11.0 + t * 0.017, 11.0, 14.0 + nr);
+  float h = y - saum - 4.5 * sin(falte);
+  if (h < -4.0) return vec2(0.0);
+  float lauf = 1.0 + 1.3 * cos(falte);
+  float stoff = u * 46.0 + 1.3 * 46.0 / (6.2831853 * 14.0) * sin(falte);
+  float dicht = min(1.45, 0.5 / (0.26 + abs(lauf) * 0.42));
+  // Strahlen im Stoff
+  float strahl = 0.3 + 0.7 * ring(stoff * 6.0 + t * 0.14, 276.0, 15.0 + nr);
+  strahl *= 0.5 + 0.6 * ring(stoff * 19.0 - t * 0.31, 874.0, 16.0 + nr);
+  float hoch = (10.0 + 36.0 * strahl) * (0.75 + 0.35 * dicht);
+  float s = smoothstep(-3.0, 1.0, h) * exp(-max(h, 0.0) / hoch);
+  // hier und da reißt es ab
+  float da = smoothstep(0.3, 0.72, ring(u * 5.0 - t * 0.013, 5.0, 17.0 + nr));
+  return vec2(s * strahl * dicht * da * (1.0 - 0.35 * nr), h);
+}
+`;

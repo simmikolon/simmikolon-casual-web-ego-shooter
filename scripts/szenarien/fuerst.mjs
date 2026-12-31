@@ -34,6 +34,7 @@ export default [
   arena('hoelle'),
   arena('klamm'),
   arena('sonnengrab'),
+  arena('mahlstrom'),
   {
     name: 'fürst: Glutsäulen treffen',
     url: '?arena=krypta',

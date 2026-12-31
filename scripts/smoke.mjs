@@ -41,11 +41,12 @@ const update = args.includes('--update');
 const cover = args.includes('--abdeckung');
 const filter = args.filter((a) => !a.startsWith('--'));
 
-const ARENAS = ['gruft', 'krypta', 'beinhaus', 'rabenstein', 'hoelle', 'klamm', 'sonnengrab'];
+const ARENAS = ['gruft', 'mahlstrom', 'krypta', 'beinhaus', 'rabenstein', 'hoelle', 'klamm', 'sonnengrab'];
 /** ... und die fünf, über die sich die Kerne verteilen */
-const KERN_ARENAS = ARENAS.filter((a) => a !== 'rabenstein' && a !== 'sonnengrab');
+const KERN_ARENAS = ARENAS.filter((a) => !['mahlstrom', 'rabenstein', 'sonnengrab'].includes(a));
 /** was in der jeweiligen Arena zusätzlich gleich losgehen soll */
 const EVENTS = {
+  mahlstrom: '&glocken=abt',
   rabenstein: '&gewitter',
   hoelle: '&funkensturm',
   klamm: '&nebel',

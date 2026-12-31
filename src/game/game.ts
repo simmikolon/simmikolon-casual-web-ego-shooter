@@ -28,6 +28,7 @@ import { Doors } from './mechanics/doors';
 import { Gewitter } from './mechanics/gewitter';
 import { Leere } from './mechanics/leere';
 import { Irrsterne } from './mechanics/irrsterne';
+import { Glocken } from './mechanics/glocken';
 import { Sog } from './mechanics/sog';
 import { Wurf } from './mechanics/wurf';
 import { Mist } from './mechanics/mist';
@@ -346,6 +347,10 @@ export class Game {
   /** Nebel und Nebelflut (mechanics/mist.ts) */
   readonly mist = new Mist(this);
 
+  // Der Mahlstrom
+  /** Glocken, die auf Schüsse läuten und die Brut betäuben (mechanics/glocken.ts) */
+  readonly glocken = new Glocken(this);
+
   // Der Rabenstein
   /** Regen, Wetterleuchten und der Blitz, der in die Räder schlägt (mechanics/gewitter.ts) */
   readonly gewitter = new Gewitter(this);
@@ -470,6 +475,7 @@ export class Game {
     this.leere.init();
     this.wurf.init();
     this.sog.init();
+    this.glocken.init();
     this.irrsterne.init();
     this.torch.yaw = this.yaw;
     this.arena.computeFlow(this.x, this.z);
@@ -633,6 +639,7 @@ export class Game {
     if (A.hasEmbers) this.hell.update(dt);
     if (this.gewitter.on) this.gewitter.update(dt);
     if (this.sog.on) this.sog.update(dt);
+    if (this.glocken.on) this.glocken.update(dt);
     this.irrsterne.update(dt);
     if (this.wurf.on) this.wurf.update(dt);
     if (this.leere.on) this.leere.update(dt);
@@ -1233,6 +1240,7 @@ export class Game {
     this.mist.end();
     this.gewitter.end();
     this.sog.end();
+    this.glocken.end();
   }
 
   /** Zum Testen: lädt diesen Kern sofort – und lässt fortan nur noch ihn vorkommen. */
@@ -1675,6 +1683,7 @@ export class Game {
     if (A.hasEmbers) this.hell.lights(r, cam, time);
     if (this.gewitter.on) this.gewitter.lights(r, time);
     if (this.wurf.on) this.wurf.lights(r, time);
+    if (this.glocken.on) this.glocken.lights(r, time);
     this.irrsterne.lights(r, cam);
     this.toad.lights(L, time);
     broodLights(this, L, time);
@@ -1727,6 +1736,7 @@ export class Game {
     if (this.gewitter.on) this.gewitter.draw(r, cam, time, rx, rz);
     if (this.wurf.on) this.wurf.draw(r, cam, time);
     if (this.sog.on) this.sog.draw(r, cam);
+    if (this.glocken.on) this.glocken.draw(r, cam, time, rx, rz);
     this.irrsterne.draw(r, rx, rz);
     drawArcs(this, r, cam, rx, rz);
     drawRings(this, r);

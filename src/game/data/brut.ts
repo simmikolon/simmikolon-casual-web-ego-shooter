@@ -1,4 +1,4 @@
-// Die Brut: alle, denen man begegnet, in der Reihenfolge, in der man ihnen begegnet – und zuletzt die sieben Fürsten. Was über sie im Raum
+// Die Brut: alle, denen man begegnet, in der Reihenfolge, in der man ihnen begegnet – und zuletzt die acht Fürsten. Was über sie im Raum
 // der Brut steht (hud/brut.ts); gezeigt und erlegt werden sie in schau.ts.
 import type { ArenaDef } from '../arena-def';
 import { ENEMIES, type EType } from './enemies';
@@ -63,6 +63,7 @@ export const BROOD: readonly Kin[] = [
   kin('banshee', 'KLAGEWEIB', 'SIE WEINT NICHT UM DICH', 9, 4, 'IHR SCHREI FOLGT DIR. SCHIESS IHN AB.'),
   kin('flayer', 'SCHINDER', 'KEIN STÜCK HAUT IST SEINS', 10, 6, 'KREIST DER HAKEN, WEICH ZUR SEITE, SONST HAT ER DICH.'),
   lord(undefined, 'GRUFTFÜRST', 'ZAUBERN KANN NUR DAS GESICHT', 'IM KLOSTERHOF', 'SCHLÜPF DURCH DIE LÜCKEN IN SEINEM FLUCHRING.'),
+  lord('bell', 'ERTRUNKENER ABT', 'ER LÄUTET NOCH IMMER ZUR MESSE', 'IM MAHLSTROM', 'LÄUTET ER, SCHIESS AUF DIE GLOCKEN, EHE SIE SCHLAGEN.'),
   lord('ash', 'ASCHEFÜRST', 'VERKOHLT, NICHT ERLOSCHEN', 'IN DER GLUTKRYPTA', 'STEH NIE STILL: UNTER DIR BRICHT DIE GLUT HERVOR.'),
   lord('bone', 'GEBEINFÜRST', 'TRÄGT DIE KNOCHEN AUSSEN', 'IM BEINHAUS', 'RUFT ER SEINE IRRLICHTER, WECHSELN DIE FALLGITTER.'),
   lord('storm', 'RABENFÜRST', 'GERÄDERT, NICHT GESTORBEN', 'AM RABENSTEIN', 'RUFT ER DEN BLITZ, RAUS AUS DEM WASSER.'),

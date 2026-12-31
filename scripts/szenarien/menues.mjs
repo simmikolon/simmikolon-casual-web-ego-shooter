@@ -21,7 +21,7 @@ const tu = (js) => ['eval', `(g, h) => { ${js} return 0; }`];
 
 // ---- Stellen
 const TITEL = { start: [0, 132], brut: [0, 156], einstellungen: [0, 180], daneben: [170, 174] };
-const ARENEN = { zurueck: [-134, 33], vor: [134, 33], grab: (i) => [(i - 3) * 27, 95], stufe: (i) => [0, 129 + 13 * i], heim: [-91, 206], kampf: [35, 206], daneben: [170, 150] };
+const ARENEN = { zurueck: [-134, 33], vor: [134, 33], grab: (i) => [(i - 3.5) * 27, 95], stufe: (i) => [0, 129 + 13 * i], heim: [-91, 206], kampf: [35, 206], daneben: [170, 150] };
 /** Der Raum der Brut: Pfeile links und rechts von ihm, er selbst, die Zeilen unter der Tafel */
 const BRUT = { zurueck: [-193, 122], vor: [-20, 122], ihn: [-107, 130], toeten: [93, 173], kampf: [93, 197], heim: [93, 221], daneben: [93, 100] };
 /** Der elfte in der Reihe: Er zerplatzt, statt zu fallen */
@@ -141,7 +141,7 @@ export default [
       ...BILD,
       // die nächste Arena ist gesperrt: Vorgeschmack, kein Start, nichts gemerkt
       t('ArrowRight'), STEHT,
-      liest('DIE GLUTKRYPTA', 'SCHAFFE WELLE 8', 'GESPERRT'),
+      liest('DER MAHLSTROM', 'SCHAFFE WELLE 8', 'GESPERRT'),
       merkt('wahl', null),
       t('Enter'),
       ist("h.mode() === 'title' && h.did('ton.denied') === 1"),
@@ -174,12 +174,12 @@ export default [
   ...beide('titel', { url: '?' }, (auf, art) => [
     START,
     auf(TITEL.start),
-    auf(ARENEN.vor), STEHT, liest('DIE GLUTKRYPTA'),
+    auf(ARENEN.vor), STEHT, liest('DER MAHLSTROM'),
     auf(ARENEN.kampf), ist("h.mode() === 'title' && h.did('ton.denied') === 1"), ['frames', 5, 5],
     auf(ARENEN.zurueck), merkt('wahl', '0'),
     auf(ARENEN.zurueck), STEHT, liest('DAS SONNENGRAB'), auf(ARENEN.vor), STEHT, liest('DER KLOSTERHOF'),
     // die Grabsteine führen gleich hin
-    auf(ARENEN.grab(2)), STEHT, liest('DAS BEINHAUS'), auf(ARENEN.grab(0)), STEHT, liest('DER KLOSTERHOF'),
+    auf(ARENEN.grab(3)), STEHT, liest('DAS BEINHAUS'), auf(ARENEN.grab(0)), STEHT, liest('DER KLOSTERHOF'),
     auf(ARENEN.stufe(2)), merkt('diff', '2'), auf(ARENEN.stufe(0)), auf(ARENEN.stufe(0)), merkt('diff', '0'), auf(ARENEN.stufe(3)), merkt('diff', '3'), auf(ARENEN.stufe(1)),
     auf(ARENEN.daneben), modus('title'),
     ...BILD,
@@ -200,7 +200,7 @@ export default [
     name: 'titel: alle Arenen offen (?unlock)',
     url: '?unlock',
     watch,
-    steps: [START, t('Enter'), ...Array.from({ length: 7 }, (_, i) => [t('KeyD'), ['frames', 30, 15], merkt('wahl', String((i + 1) % 7))]).flat(), t('KeyA'), ...BILD, t('Enter'), modus('playing'), ['frames', 20, 10]],
+    steps: [START, t('Enter'), ...Array.from({ length: 8 }, (_, i) => [t('KeyD'), ['frames', 30, 15], merkt('wahl', String((i + 1) % 8))]).flat(), t('KeyA'), ...BILD, t('Enter'), modus('playing'), ['frames', 20, 10]],
   },
   {
     // die Maus ist im Titel noch gefangen: ein Klick hat dann keine Stelle und führt die markierte Zeile aus
@@ -221,9 +221,9 @@ export default [
     steps: [
       // (die Taste, mit der man hereinkommt, schießt noch nicht, auch wenn man sie hält)
       START, t('KeyS'), ['halte', 'Enter'], modus('brut'), STEHT, ist('g.enemies[0].hp === g.enemies[0].maxHp'), ['lasse', 'Enter'],
-      liest('GHUL', 'LEICHENFRESSER OHNE BAUCH', 'AB WELLE 1', 'IM KAMPF ERLEGT', '1.284', 'TÖTEN', 'KÄMPFEN', 'ZURÜCK', '1/29'), ist("h.did('fang') === 0"), ...BILD,
+      liest('GHUL', 'LEICHENFRESSER OHNE BAUCH', 'AB WELLE 1', 'IM KAMPF ERLEGT', '1.284', 'TÖTEN', 'KÄMPFEN', 'ZURÜCK', '1/30'), ist("h.did('fang') === 0"), ...BILD,
       // links/rechts blättert, über beide Enden
-      t('ArrowRight'), STEHT, liest('IRRLICHT', '2/29'), t('KeyA'), t('ArrowLeft'), STEHT, liest('SONNENFRESSER', '29/29'), ...BILD, t('KeyD'), STEHT, liest('GHUL'),
+      t('ArrowRight'), STEHT, liest('IRRLICHT', '2/30'), t('KeyA'), t('ArrowLeft'), STEHT, liest('SONNENFRESSER', '30/30'), ...BILD, t('KeyD'), STEHT, liest('GHUL'),
       // drei Schüsse, und er liegt da (und sein Arm daneben); dann kommt der Nächste. Gezählt wird das nicht
       ...Array.from({ length: 3 }, () => [t('Space'), ['frames', 12, 6]]).flat(), ist('g.gang.bodies.length === 2 && g.kills === 0'), ...BILD, ['frames', 150, 50], ist('g.enemies.length === 1'), merkt('erlegt.grunt', '1284'),
       // wer die Taste hält, schießt weiter – auch auf den Nächsten
@@ -236,12 +236,12 @@ export default [
       // die Pause führt zur Tafel zurück, und die auf die Startseite
       t('KeyP'), modus('paused'), liest('GHUL', 'WEITER', 'ZUR TAFEL'), ist("!h.reads('HAUPTMENÜ')"), ...BILD, t('Enter'), modus('playing'), ['frames', 5, 5], t('KeyP'), t('KeyS', 2), t('Enter'), modus('brut'), STEHT, liest('GHUL'),
       t('KeyD'), t('Escape'), modus('title'), STEHT, liest('SPIEL STARTEN'), t('Enter'), modus('brut'), STEHT, liest('IRRLICHT'), t('KeyW'), t('Enter'), modus('title'),
-      ist("h.stored('abest@pilger') === null && h.stored('open.krypta') === null"),
+      ist("h.stored('abest@pilger') === null && h.stored('open.mahlstrom') === null"),
     ],
   },
   ...beide('brut', { url: '?', watch: BRUT_WERTE }, (auf, art) => [
     START, auf(TITEL.brut), modus('brut'), STEHT, liest('GHUL'),
-    auf(BRUT.vor), auf(BRUT.vor), STEHT, liest('WICHT', '3/29'), auf(BRUT.zurueck), auf(BRUT.zurueck), STEHT, liest('GHUL', '1/29'), auf(BRUT.daneben), modus('brut'), ist('g.gang.bodies.length === 0'),
+    auf(BRUT.vor), auf(BRUT.vor), STEHT, liest('WICHT', '3/30'), auf(BRUT.zurueck), auf(BRUT.zurueck), STEHT, liest('GHUL', '1/30'), auf(BRUT.daneben), modus('brut'), ist('g.gang.bodies.length === 0'),
     // auf ihn, und auf den Knopf
     auf(BRUT.ihn), ['frames', 12, 12], auf(BRUT.toeten), ['frames', 12, 12], auf(BRUT.ihn), ['frames', 12, 12], ist('g.gang.bodies.length === 2'), ...BILD,
     ...(art === 'klick' ? [['zeiger', ...BRUT.kampf], ...BILD, ['zeiger', ...BRUT.vor], ...BILD, ['zeiger', ...BRUT.heim]] : []),
@@ -257,7 +257,7 @@ export default [
     watch: BRUT_WERTE,
     steps: [
       GAMEPAD, START, ...knoepfe(13, 0), modus('brut'), STEHT, liest('GHUL'), ist('g.enemies[0].hp === g.enemies[0].maxHp'),
-      ...knoepfe(15), STEHT, liest('2/29'), ...knoepfe(14, 14), STEHT, liest('29/29'), ...knoepfe(15), STEHT, liest('1/29'),
+      ...knoepfe(15), STEHT, liest('2/30'), ...knoepfe(14, 14), STEHT, liest('30/30'), ...knoepfe(15), STEHT, liest('1/30'),
       tu('druck(7);'), ['frames', 60, 20], tu('druck();'), ist('g.gang.bodies.length === 2'), ...BILD, ['frames', 100, 50],
       ...knoepfe(13), ...BILD, ...knoepfe(0), modus('playing'), ['frames', 90, 30], liest('ERLEGT 0'), tu('druck(7);'), ['frames', 30, 10], tu('druck();'),
       ...knoepfe(9), modus('paused'), ...BILD, ...knoepfe(13, 13, 0), modus('brut'), STEHT, ...knoepfe(1), modus('title'),
@@ -268,7 +268,7 @@ export default [
     name: 'brut: alle der Reihe nach',
     url: '?brut',
     watch: BRUT_WERTE,
-    steps: [START, modus('brut'), ...Array.from({ length: 29 }, (_, i) => [['frames', 20, 20], liest(`${i + 1}/29`), ist('g.enemies.length === 1 && g.enemies[0].posed'), ['halte', 'Space'], ['frames', 130, 65], ['lasse', 'Space'], ist(i === LANGFINGER ? 'h.mode() === \'brut\'' : 'g.gang.bodies.length > 0'), t('KeyD')]).flat(), STEHT, liest('GHUL')],
+    steps: [START, modus('brut'), ...Array.from({ length: 30 }, (_, i) => [['frames', 20, 20], liest(`${i + 1}/30`), ist('g.enemies.length === 1 && g.enemies[0].posed'), ['halte', 'Space'], ['frames', 130, 65], ['lasse', 'Space'], ist(i === LANGFINGER ? 'h.mode() === \'brut\'' : 'g.gang.bodies.length > 0'), t('KeyD')]).flat(), STEHT, liest('GHUL')],
   },
   {
     // ohne Blut wird auch hier keines vergossen
@@ -388,8 +388,13 @@ export default [
     ['?', { wahl: 6, arenen: 7, 'open.klamm': 1, 'atime.klamm@pilger': 900 }, 'DAS SONNENGRAB'],
     ['?', { wahl: 6, arenen: 7, 'open.klamm': 1 }, 'DER KLOSTERHOF'],
     ['?', { wahl: 2, 'open.krypta': 1 }, 'DER KLOSTERHOF'],
+    // (vor dem Mahlstrom zählte man anders: Wer in der Glutkrypta war, bleibt dort, und wer sie offen hat, hat auch ihn)
+    ['?', { wahl: 1, arenen: 7, 'open.krypta': 1 }, 'DIE GLUTKRYPTA'],
+    ['?', { wahl: 1, arenen: 8, 'open.krypta': 1 }, 'DER MAHLSTROM'],
+    ['?', { wahl: 1, arenen: 8 }, 'DER KLOSTERHOF'],
     ['?arena=klamm&stufe=novize', { diff: 3 }, 'DIE NEBELKLAMM'],
-    ['?arena=2&stufe=4', {}, 'DIE GLUTKRYPTA'],
+    ['?arena=2&stufe=4', {}, 'DER MAHLSTROM'],
+    ['?arena=3', {}, 'DIE GLUTKRYPTA'],
     ['?arena=mond&stufe=held', {}, 'DER KLOSTERHOF'],
     ['?visier=0&fps', { visier: 1 }, 'DER KLOSTERHOF'],
     ['?visier&fps=0', { fps: 1 }, 'DER KLOSTERHOF'],
@@ -602,7 +607,7 @@ export default [
       ...BILD,
       // links/rechts ändert nur die markierte Zeile – auf „Nochmal“ und „Hauptmenü“ gibt es nichts zu ändern
       t('KeyD'), t('ArrowLeft'), t('KeyA'), merkt('wahl', null), merkt('diff', null),
-      t('KeyS'), ...BILD, t('KeyD'), liest('DIE GLUTKRYPTA', 'GESPERRT'), t('KeyW'), ...BILD, t('Enter'), ist("h.mode() === 'dead' && h.did('ton.denied') === 1"),
+      t('KeyS'), ...BILD, t('KeyD'), liest('DER MAHLSTROM', 'GESPERRT'), t('KeyW'), ...BILD, t('Enter'), ist("h.mode() === 'dead' && h.did('ton.denied') === 1"),
       t('ArrowDown'), t('ArrowLeft'), ist("!h.reads('GESPERRT')"), t('Space'), liest('GESPERRT'), t('KeyA'), merkt('diff', null),
       t('ArrowDown'), t('KeyD'), merkt('diff', '2'), t('ArrowRight'), t('ArrowRight'), merkt('diff', '0'), t('KeyA'), merkt('diff', '3'), t('Enter'), merkt('diff', '0'), ...BILD,
       // die Ziffern gelten überall und versetzen die Marke nicht
@@ -638,7 +643,7 @@ export default [
     ['frames', 75, 25],
     modus('dead'),
     ...(art === 'klick' ? [tu('document.exitPointerLock();'), ['frames', 1, 1], ['zeiger', ...TOD.arena], ...BILD, ['zeiger', ...TOD.grad], ...BILD, ['zeiger', ...TOD.titel], ...BILD, ['zeiger', ...TOD.nochmal]] : BILD),
-    auf(TOD.arena), liest('DIE GLUTKRYPTA'), auf(TOD.nochmal), ist("h.mode() === 'dead' && h.did('ton.denied') === 1"), auf(TOD.arenaZurueck),
+    auf(TOD.arena), liest('DER MAHLSTROM'), auf(TOD.nochmal), ist("h.mode() === 'dead' && h.did('ton.denied') === 1"), auf(TOD.arenaZurueck),
     auf(TOD.grad), merkt('diff', '2'), auf(TOD.leichter), merkt('diff', '1'),
     ist(`h.did('fang') === ${art === 'klick' ? 1 : 0}`),
     auf(TOD.nochmal), modus('playing'), ['frames', 5, 5],
@@ -659,17 +664,17 @@ export default [
       ruhig,
       tu('g.time = 300; g.cleared = 7;'),
       ['frames', 2, 1],
-      merkt('open.krypta', null),
+      merkt('open.mahlstrom', null),
       tu('g.cleared = 8;'),
       ['frames', 5, 1],
-      ist("h.stored('open.krypta') === '1' && h.did('ton.unlock') === 1"),
+      ist("h.stored('open.mahlstrom') === '1' && h.stored('open.krypta') === null && h.did('ton.unlock') === 1"),
       ...BILD,
       // die Meldung steht sechs Sekunden da
       ['frames', 360, 40],
-      tu('g.lives = 0; g.die();'), ['frames', 1, 1], merkt('wahl', '1'), ['frames', 75, 25], liest('DIE GLUTKRYPTA'), ...BILD,
+      tu('g.lives = 0; g.die();'), ['frames', 1, 1], merkt('wahl', '1'), ['frames', 75, 25], liest('DER MAHLSTROM'), ...BILD,
       // ... und die nächste, diesmal aus der Pause heraus aufgegeben
-      t('Enter'), ['frames', 10, 10], ruhig, tu('g.time = 180; g.cleared = 8;'), ['frames', 2, 1], merkt('open.beinhaus', '1'),
-      t('KeyP'), t('KeyQ'), ist("h.mode() === 'title' && h.stored('wahl') === '2' && h.stored('atime.krypta@pilger') === null"), ...ZU_DEN_ARENEN, liest('DAS BEINHAUS'),
+      t('Enter'), ['frames', 10, 10], ruhig, tu('g.time = 180; g.cleared = 8;'), ['frames', 2, 1], merkt('open.krypta', '1'),
+      t('KeyP'), t('KeyQ'), ist("h.mode() === 'title' && h.stored('wahl') === '2' && h.stored('atime.mahlstrom@pilger') === null"), ...ZU_DEN_ARENEN, liest('DIE GLUTKRYPTA'),
       ['frames', 380, 95],
     ],
   },
@@ -677,7 +682,7 @@ export default [
     name: 'freischalten: die letzte Arena, und was schon offen ist',
     url: '?unlock',
     watch,
-    store: { wahl: 6, arenen: 7 },
+    store: { wahl: 7, arenen: 8 },
     steps: [START, ...ZU_DEN_ARENEN, liest('DAS SONNENGRAB'), t('Escape'), STEHT, ...LOS, ['frames', 5, 5], ruhig, tu('g.time = 181; g.cleared = 8;'), ['frames', 3, 1], ist("h.did('ton.unlock') === 0"), t('KeyP'), t('KeyQ'), t('Enter'), t('KeyD'), t('Enter'), ruhig, tu('g.time = 181; g.cleared = 8;'), ['frames', 3, 1], ist("h.did('ton.unlock') === 0")],
   },
   {
@@ -687,7 +692,7 @@ export default [
     watch,
     steps: [
       START,
-      tu('g.time = 300; g.cleared = 8;'), ['frames', 5, 1], ist("h.did('ton.unlock') === 1 && h.stored('open.krypta') === null"),
+      tu('g.time = 300; g.cleared = 8;'), ['frames', 5, 1], ist("h.did('ton.unlock') === 1 && h.stored('open.mahlstrom') === null"),
       t('KeyO'), modus('playing'), t('KeyP'), modus('paused'), t('KeyO'), modus('paused'), ['klick', ...PAUSE.einstellungen], modus('settings'), t('Escape'), t('KeyP'), modus('playing'),
       stirb(10, 200), ['frames', 100, 50], t('KeyQ'), modus('dead'), t('Digit4'), merkt('diff', null), ['frames', 160, 40], modus('playing'), merkt('atime@pilger', null), merkt('abest@pilger', null),
       tu("g.choice = ['vamp', 'thorn'];"), ['frames', 60, 20], ist('g.perkList.length > 0'),

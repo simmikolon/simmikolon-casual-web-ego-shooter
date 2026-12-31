@@ -20,9 +20,9 @@ export interface LightDef {
   wall?: [number, number];
   phase: number;
   /**
-   * Statt des gewöhnlichen Flackerns: 'steady' = brennt ruhig.
+   * Statt des gewöhnlichen Flackerns: 'steady' = brennt ruhig, 'atmet' = schwillt langsam an und ab (Kristalle, was im Dunkeln wächst).
    */
-  mode?: 'steady';
+  mode?: 'steady' | 'atmet';
   /** brennt, so weit weg man auch steht (sonst nur bis ArenaDef.lightReach) – nur für Wahrzeichen: jedes solche Licht kostet immer */
   far?: boolean;
 }
@@ -93,8 +93,8 @@ export interface PropDef {
   far?: boolean;
   /** Dampf, kalter Dunst bzw. Schwefeldampf, der hier aufsteigt – oder Wasser, das herabtropft und unten Ringe zieht */
   emit?: 'steam' | 'mist' | 'fume' | 'drip';
-  /** 'shaft' = Lichtschacht (kein Sprite: `w` ist sein Radius, `h` seine Höhe) */
-  role?: 'shaft';
+  /** 'shaft' = Lichtschacht, 'mond' = Mondlicht, das schräg hereinfällt, weich und mit Staub darin (kein Sprite: `w` ist der Radius, `h` die Höhe) */
+  role?: 'shaft' | 'mond';
 }
 
 /** Lichterkette: hängt durch zwischen zwei Punkten, mit so vielen Birnen */
@@ -143,6 +143,14 @@ export interface StarDef {
   turn: number;
   phase: number;
   bob: number;
+}
+
+/** Ein Glockenturm (mechanics/glocken.ts): Mitte und halbe Breite des Klotzes, an dessen Seiten die Glocken hängen; h = so hoch hängen sie über seinem Fuß */
+export interface BellDef {
+  x: number;
+  z: number;
+  half: number;
+  h: number;
 }
 
 /** Ein Wasserfall: wo er aufschlägt – für Gischt und Rauschen. */
@@ -219,8 +227,11 @@ export interface ArenaDef {
    * 'mist' = der Nebelfürst: statt des Fluchrings ruft er die Nebelflut.
    * 'storm' = der Rabenfürst: statt des Fluchrings ruft er den Blitz in alle Räder zugleich.
    * 'sun' = der Sonnenfresser: statt des Fluchrings ruft er den Sog.
+   * 'bell' = der Ertrunkene Abt: statt des Fluchrings läutet er alle Glocken.
    */
-  bossKind?: 'ash' | 'bone' | 'hell' | 'mist' | 'storm' | 'sun';
+  bossKind?: 'ash' | 'bone' | 'hell' | 'mist' | 'storm' | 'sun' | 'bell';
+  /** Glocken, auf die man schießen kann: ihr Schlag betäubt die Brut ringsum – siehe mechanics/glocken.ts */
+  bells?: BellDef[];
   /** Es gewittert: Regen im Freien, und immer wieder schlägt der Blitz in eines dieser Räder – und in alles, was in seiner Lache steht */
   rods?: RodDef[];
   /** Wurfkreise von Insel zu Insel */

@@ -2,7 +2,8 @@
 // (omens), sein Fall und die Beute. Wann er kommt, bestimmt die Regie; g.boss ist der Fürst,
 // solange einer lebt – ihn lesen auch Anzeige, Ton und Mechaniken.
 //
-// Was die Fürsten der Arenen rufen, liegt bei deren Mechaniken: hell.lordCall/lordVolley, mist.lordCall, gewitter.lordCall, sog.lordCall, gates.lordShift.
+// Was die Fürsten der Arenen rufen, liegt bei deren Mechaniken: hell.lordCall/lordVolley, mist.lordCall, gewitter.lordCall, sog.lordCall,
+// glocken.lordCall, gates.lordShift.
 // Game.draw() ruft lights und draw (Glutsäulen) an ihrer Stelle. Ihn selbst zeichnen draw/bande.ts und draw/brood.ts und
 // lesen dafür, was er vorhat (ACT_…, windup), BLINK_TIME und rages; seine Bilder: art/fuerst.ts.
 import type { Enemy, Omen, PickupKind } from '../entities';
@@ -14,6 +15,7 @@ import { BLOOD, BURN_TIME, EYE, FLAME, LIFE_COOL, PLAYER_R, S_CHASE, S_DYING, S_
 import { ASH_LORD, ENEMIES, HELL_LORD, INFERNO, MARKS } from '../data/enemies';
 import { LORD, LORD_PROOF } from '../data/waves';
 import { BLITZ_COL } from '../mechanics/gewitter';
+import { ABT_COL } from '../mechanics/glocken';
 import { MIST_COL } from '../mechanics/mist';
 import { SOG_COL } from '../mechanics/sog';
 import { METEOR_SEAR } from '../mechanics/hell';
@@ -34,7 +36,9 @@ const ACT_CINDER = 4,
   // nur der Rabenfürst: er ruft den Blitz in alle Räder
   ACT_STORM = 6,
   // nur der Sonnenfresser: er ruft den Sog
-  ACT_PULL = 7;
+  ACT_PULL = 7,
+  // nur der Ertrunkene Abt: er läutet die Glocken
+  ACT_TOLL = 8;
 export const BLINK_TIME = 0.32;
 /** So lange steht eine Glutsäule nach dem Ausbruch (nur Schau – getroffen wird im ersten Augenblick) */
 const OMEN_BURN = 0.45;
@@ -60,6 +64,10 @@ export class Lord {
   get sun(): boolean {
     return this.g.arena.def.bossKind === 'sun';
   }
+  /** ... den Ertrunkenen Abt, dem die Glocken gehören */
+  get bell(): boolean {
+    return this.g.arena.def.bossKind === 'bell';
+  }
   /** ... oder den Nebelfürsten, der die Nebelflut ruft – ist nichts davon gesetzt, herrscht der Gruftfürst */
   get mist(): boolean {
     return this.g.arena.def.bossKind === 'mist';
@@ -77,7 +85,7 @@ export class Lord {
     return SHINE[this.kind];
   }
 
-  /** der wievielte der sieben er ist (art/fuerst.ts) */
+  /** der wievielte der acht er ist (art/fuerst.ts) */
   get kind(): number {
     return Math.max(0, KINDS.indexOf(this.g.arena.def.bossKind ?? 'gruft'));
   }
@@ -204,6 +212,8 @@ export class Lord {
         if (e.act === ACT_RING && this.storm && g.gewitter.on && g.gewitter.dueIn === 0 && g.gewitter.cool <= 0 && A.openSky(g.x, g.z)) e.act = ACT_STORM;
         // der Sonnenfresser ruft statt des Rings den Sog – solange der schon zieht oder eben erst zog, bleibt es beim Ring
         if (e.act === ACT_RING && this.sun && g.sog.on && g.sog.dueIn === 0 && g.sog.left === 0 && g.sog.cool <= 0) e.act = ACT_PULL;
+        // der Ertrunkene Abt läutet statt des Rings die Glocken – solange sie noch schwingen, bleibt es beim Ring
+        if (e.act === ACT_RING && this.bell && g.glocken.on && g.glocken.dueIn === 0 && g.glocken.cool <= 0) e.act = ACT_TOLL;
       }
       e.state = S_WINDUP;
       e.t = 0;
@@ -251,6 +261,9 @@ export class Lord {
       } else if (e.act === ACT_PULL) {
         g.sog.lordCall();
         g.flashes.push({ x: e.x, y: cy, z: e.z, radius: 9, col: SOG_COL, t: 0, life: 0.4, ball: 0 });
+      } else if (e.act === ACT_TOLL) {
+        g.glocken.lordCall();
+        g.flashes.push({ x: e.x, y: cy, z: e.z, radius: 9, col: ABT_COL, t: 0, life: 0.4, ball: 0 });
       } else if (e.act === ACT_SUMMON) {
         const n = g.director.fit('skull', (rage ? 5 : 3) + Math.min(2, this.count - 1));
         for (let i = 0; i < n; i++) {

@@ -716,6 +716,7 @@ export class Relic {
       if (kern === 'plasma' && n > 3 && this.serpents.charge >= 1) this.serpents.launch(a, muzzle, base * BITE, col);
     }
 
+    if (g.glocken.on) g.glocken.shot(this.reach ?? undefined);
     g.gun.muzzle = 1;
     g.shake = Math.min(1.5, g.shake + (stream ? 0.03 : kern === 'lead' ? 0.045 : 0.1 + 0.1 * c.kick));
     g.feel.fire(stream ? 0.12 : kern === 'lead' ? 0.22 : c.kick, w.side);

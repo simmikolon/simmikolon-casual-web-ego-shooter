@@ -25,6 +25,8 @@ export const LESSONS = {
   wurf: ['EIN WURFKREIS', 'ER SCHLEUDERT DICH AUF DIE NÄCHSTE INSEL - SCHIESS IM FLUG', [0.4, 0.9, 1]],
   sog: ['DAS SCHWARZE LOCH HOLT ATEM', 'EINE MAUER IM NORDEN SCHÜTZT - WER AM RAND STEHT, DEN HOLT ES', [1, 0.8, 0.42]],
   blitz: ['EIN RAD LÄDT SICH AUF', 'RAUS AUS DEM WASSER - UND LASS DIE BRUT DARIN', [0.5, 0.74, 1]],
+  glocke: ['DIE GLOCKE SCHLÄGT', 'IHR SCHALL BETÄUBT DIE BRUT - DANN MUSS SIE RUHEN', [0.24, 1, 0.86]],
+  gelaeut: ['DER ABT GREIFT NACH DEN SEILEN', 'SCHIESS EINE GLOCKE AN, EHE SIE SCHLÄGT - UND SIE GEHÖRT DIR', [0.92, 0.36, 1]],
 } as const satisfies Record<string, readonly [string, string, RGB]>;
 export type Lesson = keyof typeof LESSONS;
 export const LESSON_ORDER = Object.keys(LESSONS) as Lesson[];

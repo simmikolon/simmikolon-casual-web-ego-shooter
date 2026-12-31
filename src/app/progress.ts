@@ -10,12 +10,13 @@ import { keyOf, store } from './store';
 const OLD_GOAL = 180;
 /**
  * Wer die erste offen hat, bekommt auch die daneben: Zwei gibt es nicht mehr, an ihrer Stelle folgt eine andere. Und wer die Hölle
- * schon kannte, ehe der Rabenstein sich davorschob, soll ihn sich nicht erst verdienen müssen.
+ * schon kannte, ehe der Rabenstein sich davorschob, soll ihn sich nicht erst verdienen müssen – ebenso den Mahlstrom, der sich vor die Glutkrypta geschoben hat.
  */
 const FOLLOWS = [
   ['stufenstadt', 'hoelle'],
   ['labor', 'klamm'],
   ['hoelle', 'rabenstein'],
+  ['krypta', 'mahlstrom'],
 ] as const;
 
 /**
@@ -47,7 +48,9 @@ export class Progress {
     // (siehe FOLLOWS: Wer sich früher schon bis dorthin gespielt hat, behält seinen Stand)
     for (const [gone, id] of FOLLOWS) if (store.get('open.' + gone, 0)) this.open[ARENAS.findIndex((a) => a.id === id)] = true;
     // (... und wer eine Arena bezwungen hat, ehe es die nächste gab, muss sie dafür nicht noch einmal bezwingen)
-    for (let i = 1; i < ARENAS.length; i++) if (this.open[i - 1] && (old(i - 1) >= OLD_GOAL || this.bestTime[i - 1].some((t) => t > 0))) this.open[i] = true;
+    // (den Mahlstrom gab es damals nicht: Für die Glutkrypta zählt, was man im Klosterhof geschafft hat)
+    const damals = (i: number): number => old(ARENAS[i].id === 'mahlstrom' ? i - 1 : i);
+    for (let i = 1; i < ARENAS.length; i++) if (this.open[i - 1] && (damals(i - 1) >= OLD_GOAL || this.bestTime[i - 1].some((t) => t > 0))) this.open[i] = true;
   }
 
   /** Wer genug Wellen schafft, schaltet noch in der laufenden Partie die nächste Arena frei. */

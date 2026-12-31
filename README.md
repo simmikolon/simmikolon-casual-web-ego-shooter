@@ -7,7 +7,7 @@ Düsterer Klosterhof, bunte Neonlichter, Monster als Pixel-Sprites und eine einz
 das [Relikt](#das-relikt), die mit jedem Kill wächst. Jede Welle ist ein Level mit Anfang,
 Ende und Pause danach. Wer acht schafft, schaltet die nächste Arena frei, und wer unter dem Blutmond
 den Fürsten stürzt, nimmt einen Segen mit. Nach der letzten – je nach Arena der achten oder zwölften, für geübte Spieler zehn
-bis zwanzig Minuten – ist die Arena bezwungen, und ein Tor führt hinaus. Sieben Arenen, vier Schwierigkeitsgrade vom
+bis zwanzig Minuten – ist die Arena bezwungen, und ein Tor führt hinaus. Acht Arenen, vier Schwierigkeitsgrade vom
 gnädigen Novizen bis zum Märtyrer, jeder mit eigener Bestenliste.
 
 ## Spielen
@@ -94,7 +94,7 @@ Desktop: `?touch` zeigt sie von Anfang an (bis zum ersten Klick oder Tastendruck
 ### Der Raum der Brut
 
 Vom Titel aus sieht man sich an, was einem unten begegnet: alle 22 Arten in der Reihenfolge, in der sie dazukommen, und zuletzt
-die sieben Fürsten. Der Himmel ist schwarz, der Boden ist der blanke Obsidian aus der Glutkrypta und spiegelt alles. Wer dran ist,
+die acht Fürsten. Der Himmel ist schwarz, der Boden ist der blanke Obsidian aus der Glutkrypta und spiegelt alles. Wer dran ist,
 geht, rennt, holt aus und schlägt zu und dreht sich dabei einmal um sich selbst. Auf der Tafel daneben stehen Leben, Tempo und
 Schaden, ab welcher Welle er kommt, wie viele man in Partien schon erlegt hat und wie man ihn übersteht.
 
@@ -287,6 +287,7 @@ Jede Arena hat ihren eigenen:
 | Fürst | Arena | woran man ihn erkennt |
 | --- | --- | --- |
 | Gruftfürst | Klosterhof | aschviolette Haut, Mantel aus Kirchenpurpur, Stierhörner |
+| Ertrunkener Abt | Mahlstrom | bleich wie eine Wasserleiche, ein Geweih aus Koralle; am Joch schleppt er zwei Glocken |
 | Aschefürst | Glutkrypta | verkohlt, in den Rissen glimmt es; Widderhörner |
 | Gebeinfürst | Beinhaus | trägt die Knochen außen, auf jeder Schulter einen Schädel, der sich in ihm verbissen hat |
 | Rabenfürst | Rabenstein | blauschwarz, ein Kragen aus Rabenfedern, gezackte Hörner; das Rad, auf das man ihn geflochten hat, trägt er noch auf dem Rücken |
@@ -575,7 +576,7 @@ irgendwann gewinnt die Gruft – nur eben nicht mehr durch schiere Masse.
 Monster: Ghul (Nahkampf, siehe unten), Irrlicht (schneller Schädelschwarm, siehe
 unten), Speier (Fernkampf, siehe unten), Blähling (explodiert – reißt andere mit, siehe unten),
 Koloss (dicker Brocken, siehe unten)
-und der Fürst (im Klosterhof der Gruftfürst, in der Krypta der Aschefürst, im
+und der Fürst (im Klosterhof der Gruftfürst, im Mahlstrom der Ertrunkene Abt, in der Krypta der Aschefürst, im
 Beinhaus der Gebeinfürst, am Rabenstein der Rabenfürst, in der Hölle der Höllenfürst, in der Klamm der
 Nebelfürst, im Sonnengrab der Sonnenfresser). Dazu kommt mit
 den Wellen die übrige Brut der Gruft – jede Art verlangt eine eigene Antwort:
@@ -1197,7 +1198,8 @@ zersprengt ist die Rotte erst, wenn auch der Haufen zerschlagen ist.
 | Arena | Freischaltung |
 | --- | --- |
 | Der Klosterhof | von Anfang an offen |
-| Die Glutkrypta | Welle 8 im Klosterhof schaffen |
+| Der Mahlstrom | Welle 8 im Klosterhof schaffen (oder die Glutkrypta schon offen haben) |
+| Die Glutkrypta | Welle 8 im Mahlstrom schaffen |
 | Das Beinhaus | Welle 8 in der Glutkrypta schaffen |
 | Der Rabenstein | Welle 8 im Beinhaus schaffen (oder die Hölle schon offen haben) |
 | Die Hölle | Welle 8 am Rabenstein schaffen |
@@ -1240,6 +1242,29 @@ Brunnenhof, und von beiden führt noch eine Treppe auf die Terrasse.
   aus Polarlicht; ab und zu schreit darin für ein paar Atemzüge ein Gesicht. Über der Kirche
   steht der Mond, und wer länger hinsieht, erkennt in seinen Kratern einen Schädel. Im Blutmond
   reißt er auf, und in den Augenhöhlen glüht es. Auch das ist nur Kulisse.
+
+**Der Mahlstrom:** Das Schwesterkloster des Klosterhofs (60 x 60 Felder). Ein Strudel hat es verschlungen, seitdem steht es am Grund
+des Meeres. Links und rechts des Portals bricht das Wasser aus der Kirche, läuft über die Terrasse und stürzt neben der Freitreppe in den
+Hof. Dort liegt es als Ring um die Insel mit dem Altar, und die Kirche mit Rose, Türmen und Feuerbecken steht darin kopf.
+
+| Ort | Was dort wartet |
+| --- | --- |
+| Hof (Mitte) | der große Platz: Insel, Ring aus Wasser, an den Ecken vier Glockentürme |
+| Kirche (Norden) | das Dach ist fort, die Nordwand auch: Über dem Hochaltar steht der Mond |
+| Schreibstube (Nordwesten), Korallengarten (Nordosten) | enge Regale voller Schädel; Drusen, Pilze und das Gerippe eines Wals |
+| Friedhof (Westen) | Gräber, eine Kapelle, das Flutgrab, aus dem die Hände ragen |
+| Hafen (Osten) | ein Stockwerk tiefer: Kai, Steg, ein Wrack auf Grund |
+| Refektorium (Süden) | überdacht: das letzte Mahl, und die daran saßen, sitzen noch da |
+
+- **Die Glocken:** Schießt man auf einen Turm, läutet seine Glocke, sofern Brut in der Nähe ist. Ihr Schall rast als türkiser Ring neuneinhalb
+  Schritt weit, betäubt alles darin gut zwei Sekunden und zerschlägt Schilde. Danach schweigt sie 24 Sekunden.
+- **Der Ertrunkene Abt** läutet statt des Fluchrings alle vier, eine nach der anderen. Dann sind die Ringe violett und treffen den Spieler
+  (11 Leben vor dem Schwierigkeitsgrad). Eine Mauer hält sie auf, der Schub trägt hindurch, und wer eine Glocke anschießt, ehe sie schlägt, nimmt sie ihm weg.
+- **Licht:** Feuerbecken und Glutschalen, Ampeln, Kronleuchter und Kerzen brennen warm. Dagegen stehen Seelenlaternen, kaltes Feuer, Kristalle, die
+  atmen, das bunte Licht der Fenster und Mondlicht, das in Schächten hereinfällt. Über dem Wasser ziehen Lichter, die niemand trägt.
+- Es spiegeln der Hof, der Hafen, das Flutgrab, das Refektorium und der Marmor der Kirche.
+- Über der Kirche dreht sich der Strudel am Himmel, der Mond steht in seinem Auge. Ringsum türmen sich Wellen, auf denen Wracks reiten. Im
+  Blutmond schiebt sich ein Schatten vor den Mond, bis nur noch der Kranz brennt.
 
 **Die Glutkrypta:** Die Grablege der Aschekönige, in einen Krater gebaut, auf drei Ebenen.
 Unten kocht der Glutsee, darin eine Insel aus Obsidian mit dem Altar. Eine Ebene höher
@@ -1586,7 +1611,7 @@ sie weiter wächst (Karten, Kacheln und Sprites ausgenommen). Darüber liegen no
 
 Wer Code umzieht, ohne das Spiel zu ändern, hat zwei Netze:
 
-- **Rauchtest** (`npm run smoke`): 39 Fälle, die Partien als Zahlen, dazu Bilder. Weicht er nach einem
+- **Rauchtest** (`npm run smoke`): 45 Fälle, die Partien als Zahlen, dazu Bilder. Weicht er nach einem
   reinen Umbau ab, ist der Umbau falsch – die Grundlinie schreibt man nur nach einer gewollten Änderung
   am Spiel neu. Bilder vergleicht er nur auf dem Rechner, von dem die Grundlinie stammt („anderer Rechner“:
   dann zählen die Spielstände). Er nimmt auch Namen von Fällen (`npm run smoke -- sim-gruft bild-gruft`).
@@ -1747,13 +1772,13 @@ src/
                    rippenmaul.ts, speier.ts, blaehling.ts, irrlicht.ts, haescher.ts, wicht.ts, feuerteufel.ts, blutschwinge.ts,
                    wiedergaenger.ts, schinder.ts, gloeckner.ts, klageweib.ts, basilisk.ts, alb.ts, schemen.ts (samt Spieluhr), unke.ts, fuerst.ts,
                    marodeur.ts (Pfanne, Muskete, jeder Handgriff beim Laden, die Flasche), flaschenteufel.ts, gerippe.ts,
-                   schub.ts (Rammstoß, Einschlag, wieder geladen), gnade.ts (einer taumelt, einen zerreißt es), herz.ts (der eigene Herzschlag),
+                   schub.ts (Rammstoß, Einschlag, wieder geladen), glocken.ts (Schlag, Klirren und Geläut im Mahlstrom), gnade.ts (einer taumelt, einen zerreißt es), herz.ts (der eigene Herzschlag),
                    blut.ts (reißen, klatschen, tropfen), pforte.ts (Riegel, Flügel, Ketten), vorspann.ts (Augen, Schädel, Hammerschläge)
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu Rahmen und Glas des Helm-Visiers;
                    kloster.ts: die Farben des Klosterhofs (gezeichnet wird er in deko/ und tiles/)
                    portal.ts: die Maße des goldenen Tors (gezeichnet wird es in deko/tor.ts)
                    rose.ts: aus dem Beinhaus die Rose mit ihren Blättern
-                   himmel/: die gemalten Himmel, je Karte ein Ordner (kloster/: Mond, tote Stadt, Wolken, Sterne; krypta/: geborstener
+                   himmel/: die gemalten Himmel, je Karte ein Ordner (kloster/: Mond, tote Stadt, Wolken, Sterne; mahlstrom/: der Wirbel mit dem Mond im Auge, Wellen, Wracks, ertrunkene Stadt; krypta/: geborstener
                    Mond, Steinkönige, Asche und Feuer; rabenstein/: das Auge des Sturms, Regenschleier, Henker, Galgenhügel, Stadt;
                    sonnengrab/: das Schwarze Loch samt gebogenem Licht, Nebel, Galaxien, treibende Trümmer); feld.ts: Maße und Rauschen, riss.ts: der Stift für den Horizont
                    schaedel.ts: der Schädel – ein Körper, aus jeder Richtung und in jeder Größe gezeichnet
@@ -1772,7 +1797,7 @@ src/
                    alb.ts (samt Sternenmantel, Wecker und Mütze), schemen.ts (drei Masken, jede Bewegung dreimal), unke.ts (eigenes Skelett: eine Hocke mit Händen; samt Galle und Brut),
                    marodeur.ts (zwei Röcke; Muskete, Gabel, Ladestock, Flasche), flaschenteufel.ts (drei Kopfbedeckungen),
                    gerippe.ts (offener Brustkorb aus einzelnen Rippen, Schädel mit Gebiss, Maschinengewehr mit Gurt; zerfällt in Stücke),
-                   fuerst.ts (die sieben Fürsten: ein Leib, sieben Gestalten, jede Bewegung siebenmal; samt Flüchen), tuch.ts (Tücher, die der Leib ausbeult: Klageweib, Alb und Schemen),
+                   fuerst.ts (die acht Fürsten: ein Leib, acht Gestalten, jede Bewegung achtmal; samt Flüchen), tuch.ts (Tücher, die der Leib ausbeult: Klageweib, Alb und Schemen),
                    rippenmaul.ts;
                    vorlage.ts: die Vorlage für neue Figuren (nicht im Spiel)
     deko/          die Kulisse in der Feinheit der Gegner: was einen Körper hat, wächst oder verwest – für alle Karten
@@ -1830,8 +1855,9 @@ src/
                    gates.ts (Fallgitter), hell.ts (Funkenflug und Funkensturm,
                    Glutbrocken, Brandherde, Glut auf der Haut), water.ts (Wasser), torch.ts (Taschenlampe),
                    doors.ts, mist.ts (Nebelklamm: Steintüren, Nebel und Nebelflut),
+                   glocken.ts (Mahlstrom: Glocken, die auf Schüsse läuten und die Brut betäuben, und der Ruf des Abts),
                    gewitter.ts (Rabenstein: Regen, Wetterleuchten, der Blitz in die Räder),
-                   leere.ts, wurf.ts, sog.ts, irrsterne.ts (Sonnengrab: Sturz, Wurfkreise, Sog und wandernde Lichter),
+                   leere.ts, wurf.ts, sog.ts, irrsterne.ts (Sonnengrab: Sturz, Wurfkreise, Sog; wandernde Lichter, auch im Mahlstrom),
                    scene.ts (Kulisse: Requisiten),
                    portal.ts (das Tor am Altar, wenn eine Arena bezwungen ist: Ablauf, Bogen, Stufen – das Wurmloch
                    malt `GATE_FS` in gfx/shaders.ts),
@@ -1884,8 +1910,8 @@ eigener Rückseite), von der Decke hängen (`hang`) oder flach am Boden liegen
 (`flat`); sie können flattern (`frames`, `wind`), leuchten (`glow`), dampfen
 oder tropfen (`emit`) und Geräusche machen (`sound`). `strings` sind Lichterketten zwischen
 zwei Punkten, `ravens` Plätze, auf denen Raben hocken, `wet` sagt, wo man Ringe im Wasser zieht. Lichter
-kennen neben dem Flackern drei Betriebsarten (`mode`): `blink` (Warnlicht),
-`broken` (Wackelkontakt) und `steady`; mit `far` brennen sie auch jenseits von
+kennen neben dem Flackern zwei Betriebsarten (`mode`): `steady` (brennt ruhig) und
+`atmet` (schwillt langsam an und ab); mit `far` brennen sie auch jenseits von
 `lightReach` (nur für Wahrzeichen). Gerät und Bauteile der Hölle stehen in `src/art/hell.ts`, die der übrigen Karten in `src/art/deko`.
 
 Alles, was einen Körper hat, wächst oder verwest (Standbilder, Gerippe, Schädel,
@@ -1945,13 +1971,23 @@ Bildpunkte den Alphawert `GLUTFLUSS`, dann fließt sie dort mit.
 Was darauf lebt, zeichnet `src/art/deko/glut.ts`; wann und wo es geschieht, bestimmt `src/game/mechanics/glut.ts`
 allein aus Zeit und Zelle. Es zieht nie aus dem Zufall des Spiels: Sonst verschöbe jede Blase die Partie.
 
+**Woran eine neue Arena gemessen wird:** Klosterhof, Glutkrypta und Beinhaus sind das Maß. Nachgezählt haben sie dreierlei gemeinsam,
+was den späteren ganz oder zum Teil fehlt:
+
+1. **Ein Bauwerk, auf das man vom Start aus blickt.** Kirche mit Rose, Totenmaske, Rosenfront: Es steht 23 bis 34 Schritt entfernt mitten im Bild
+   und ragt 14 bis 21 Grad auf, davor liegen Rahmen, Altar und Treppe. Der Himmel ist Hintergrund, nie die Hauptsache.
+2. **Eine Steinfamilie.** Rund 45 Kachelarten je Karte, für sie gemalt (`KH_`, `KR_`, `BH_`). Wer aus sechs bis zwölf Familien mischt, bekommt einen Flickenteppich.
+3. **Dunkel, und darin viele verschiedene Lichter.** Eine Grundfarbe, dagegen eine warme oder kalte: Feuer, Fenster, Kerzen, Kristalle, dazu ihr Spiegel im Boden.
+
+Den Startblick darum zuerst bauen und neben die der ersten drei legen (`?arena=...&zoo=leer&nohud`), ehe der Rest der Karte folgt.
+
 **Der Himmel** wird für jede Karte in `SKY_FS` (`src/gfx/shaders.ts`) aus ihren Farben (`theme.sky`) gerechnet.
-Klosterhof, Glutkrypta, Rabenstein und Sonnengrab haben einen eigenen: `ArenaDef.himmel` nennt ein Bild aus `src/art/himmel`, und
+Klosterhof, Mahlstrom, Glutkrypta, Rabenstein und Sonnengrab haben einen eigenen: `ArenaDef.himmel` nennt ein Bild aus `src/art/himmel`, und
 `src/gfx/himmel` malt daraus ein Panorama, 1536 Bildpunkte rundum und doppelt so fein wie der gerechnete. Gezeichnet
 sind Mond, Wolken, Sterne, Gesichter und Horizont, gerechnet nur, was sich bewegt (Polarlicht, Feuer, Rauch,
 Wetterleuchten). Das Bild kennt keine Farben, nur Mengen (wie hell, wie dicht, wie tief): Die Farben kommen auch
 hier aus `theme.sky`, darum wirken Finsternis, Rausch und Blutmond von selbst. Wie weit der Mond aufreißt, sagt
-`Sky.blood`; `Sky.blitz` sagt dem Himmel über dem Rabenstein, wie hell es gerade blitzt und der wievielte Blitz es ist, und dem über dem Sonnengrab, wie stark das Loch gerade zieht. Dieser Himmel
+`Sky.blood`; `Sky.blitz` sagt dem Himmel über dem Rabenstein, wie hell es gerade blitzt und der wievielte Blitz es ist, dem über dem Mahlstrom dasselbe von der letzten Glocke, und dem über dem Sonnengrab, wie stark das Loch gerade zieht. Dieser Himmel
 reicht auch unter den Horizont, weil man zwischen den Inseln hinabsieht. Die Himmelsrichtungen stehen fest (Osten 0, Süden 384, Westen 768, Norden mit dem Mond 1152); was
 tiefer als gut 25 Bildpunkte über dem Horizont steht (in der Krypta 30 bis 40), verdecken die Mauern.
 
@@ -2225,7 +2261,7 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
 
 ### Hilfen zum Testen (URL-Parameter)
 
-- `?arena=2` (oder `?arena=krypta`, `?arena=gruft`, `?arena=beinhaus`, `?arena=rabenstein`, `?arena=hoelle`, `?arena=klamm`, `?arena=sonnengrab`) – startet in dieser
+- `?arena=2` (oder `?arena=mahlstrom`, `?arena=gruft`, `?arena=krypta`, `?arena=beinhaus`, `?arena=rabenstein`, `?arena=hoelle`, `?arena=klamm`, `?arena=sonnengrab`) – startet in dieser
   Arena, auch wenn sie noch gesperrt ist; `?unlock` öffnet für diesen Besuch
   alle Arenen
 - `?stufe=1` (oder `?stufe=novize`, `pilger`, `templer`, `maertyrer`) – wählt
@@ -2249,7 +2285,7 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
   bestimmten Mal); `&taumel` lässt sie alle taumeln, bereit für den Gnadenstoß; `&funkensturm` lässt in der Hölle gleich den
   Funkensturm losbrechen (`&funkensturm=20`: er tobt 20 Sekunden); `&nebel` lässt
   in der Nebelklamm gleich die Nebelflut steigen (`&nebel=30`: sie steht 30
-  Sekunden); `&gewitter` lädt am Rabenstein gleich alle vier Räder auf (`&gewitter=1`: nur eines); `&sog` lässt das
+  Sekunden); `&gewitter` lädt am Rabenstein gleich alle vier Räder auf (`&gewitter=1`: nur eines); `&glocken` läutet im Mahlstrom alle vier Glocken (`&glocken=abt`: der Abt läutet sie); `&sog` lässt das
   Loch überm Sonnengrab gleich Atem holen (`&sog=20`: es zieht 20 Sekunden)
 - `&nur=toad` – nur diese Art kommt als Nachschub (`leaper` = Häscher,
   `wraith` = Schemen, `toad` = Unke, `ringer` = Glöckner, `marauder` = Marodeur, `rattler` = Gerippe,
@@ -2269,7 +2305,7 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
   davon als Haufen Gebein –, Alb (enttarnt), Basilisk, Klageweib und Schinder; `?zoo=wichte`: ein
   Rudel Wichte und zwei Feuerteufel; `?zoo=schwarm`: sechs Blutschwingen – drei im Kreisen,
   eine im Schrei, eine im Sturz, eine benommen; `?zoo=ghul`, `?zoo=koloss`, `?zoo=speier`, `?zoo=blaehling`, `?zoo=irrlicht`, `?zoo=haescher`, `?zoo=wicht`, `?zoo=feuerteufel`, `?zoo=blutschwinge`, `?zoo=wiedergaenger`, `?zoo=schinder`, `?zoo=gloeckner`, `?zoo=klageweib`, `?zoo=basilisk`, `?zoo=alb`, `?zoo=schemen`, `?zoo=unke`, `?zoo=marodeur`, `?zoo=flaschenteufel`, `?zoo=gerippe`, `?zoo=rippenmaul`: einer davon in allen
-  Bewegungen; `?zoo=fuerst`: ebenso der Fürst, alle paar Sekunden ein anderer der sieben; `?zoo=lord`: zum Zoo dazu der Fürst,
+  Bewegungen; `?zoo=fuerst`: ebenso der Fürst, alle paar Sekunden ein anderer der acht; `?zoo=lord`: zum Zoo dazu der Fürst,
   `?zoo=male`: jedes mit einem Mal, `?zoo=glut`: Glutsäulen in vier Stadien,
   `?zoo=brocken`: Glutbrocken der Hölle in vier Stadien samt zwei Brandherden (ohne Monster),
   `?zoo=leer`: nur die Arena)
@@ -2281,8 +2317,8 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
   aus), gleich was eingestellt ist
 - `?sim=5` – spielt 5 Partien im Zeitraffer, Ergebnis in der Konsole
   (`&cores=0` / `&alt=0` / `&dash=0`: der Bot ignoriert Kerne, die Entladung
-  bzw. den Schub; `&rammen=0`: er benutzt ihn nur zum Ausweichen; `&arena=2` für die Glutkrypta, `&arena=3` fürs Beinhaus,
-  `&arena=4` für den Rabenstein, `&arena=5` für die Hölle, `&arena=6` für die Nebelklamm, `&arena=7` für das Sonnengrab; `&stufe=...` und `&perk=...` wie oben;
+  bzw. den Schub; `&rammen=0`: er benutzt ihn nur zum Ausweichen; `&arena=2` für den Mahlstrom, `&arena=3` für die Glutkrypta, `&arena=4` fürs Beinhaus,
+  `&arena=5` für den Rabenstein, `&arena=6` für die Hölle, `&arena=7` für die Nebelklamm, `&arena=8` für das Sonnengrab; `&stufe=...` und `&perk=...` wie oben;
   `&simmax=1800` lässt eine Partie höchstens so viele Sekunden dauern, sonst
   900; `&kern=burn` misst einen Kern allein; `&turn=1.6&noise=0.3` macht den Bot zu einem
   mäßigen Schützen – Drehtempo in rad/s und Streuung beim Zielen;
@@ -2315,7 +2351,7 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
   (Schläge durch Pfützen der Unken), `eigentor` (Monster, die an Galle,
   unter einem Häscher oder unter einem Glutbrocken starben), `funken` (Funkenstürme / wie oft der Spieler
   Feuer fing), `brocken` (vom Glutbrocken erschlagene Monster / Treffer am
-  Spieler), `brand` (Schläge durch Brandherde), `nebel` (Nebelfluten), `blitz` (am Rabenstein: Einschläge, Treffer am Spieler, erschlagene Brut), `sog`, `leere`, `wurf` (im Sonnengrab:
+  Spieler), `brand` (Schläge durch Brandherde), `nebel` (Nebelfluten), `blitz` (am Rabenstein: Einschläge, Treffer am Spieler, erschlagene Brut), `glocken` (im Mahlstrom: Schläge / Betäubte) und `abt` (Schläge des Abts / ihm Entrissene / Treffer am Spieler), `sog`, `leere`, `wurf` (im Sonnengrab:
   wie oft das Loch zog, Stürze des Spielers / der Brut, Würfe des Spielers / der Brut), `lampe` (wie oft die
   Taschenlampe anging), `türen` (wie oft eine Steintür auffuhr),
   `rotten` (eingezogene / zersprengte Rotten), `grauen` (aufgestandene

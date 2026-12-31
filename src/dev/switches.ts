@@ -65,6 +65,8 @@ export const testWave = (g: Game): void => {
   if (params.has('nebel')) g.mist.start(2.5, Number(params.get('nebel')) || 15);
   // &gewitter: am Rabenstein laden sich gleich Räder auf (&gewitter=N: so viele, sonst alle vier)
   if (params.has('gewitter')) g.gewitter.start(Number(params.get('gewitter')) || 4, 2.6);
+  // &glocken: im Mahlstrom schlagen gleich alle Glocken für den Spieler (&glocken=abt: der Abt greift nach den Seilen)
+  if (params.has('glocken') && g.glocken.on) g.glocken.test(params.get('glocken') === 'abt');
   // &sog: überm Sonnengrab holt das Schwarze Loch gleich Atem (&sog=N: es zieht N Sekunden)
   if (params.has('sog') && g.sog.on) g.sog.start(2.5, Number(params.get('sog')) || 5);
 };

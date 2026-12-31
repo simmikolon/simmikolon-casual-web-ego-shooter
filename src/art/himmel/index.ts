@@ -5,10 +5,11 @@
 import type { Flaeche } from './feld';
 import { kloster } from './kloster';
 import { krypta } from './krypta';
+import { mahlstrom } from './mahlstrom';
 import { rabenstein } from './rabenstein';
 import { sonnengrab } from './sonnengrab';
 
-const MALER = { kloster, krypta, rabenstein, sonnengrab };
+const MALER = { kloster, krypta, mahlstrom, rabenstein, sonnengrab };
 export type Himmelsname = keyof typeof MALER;
 
 export interface Himmelsbild extends Flaeche {

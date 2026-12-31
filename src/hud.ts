@@ -26,6 +26,7 @@ import { badge } from './hud/knoepfe';
 import { drawGate, type GateUi } from './hud/pforte';
 import { type ArenaSpot, drawTitle, type Page } from './hud/titel';
 import { BLITZ_COL } from './game/mechanics/gewitter';
+import { ABT_COL } from './game/mechanics/glocken';
 import { SOG_COL } from './game/mechanics/sog';
 import type { PadState } from './input';
 import { ASH, BONE, DULL_INK, ember, GLOW, HOT, HOT_INK, IRON, plate, pointers, row as bar, STEEL_INK, ticks, word } from './hud/eisen';
@@ -516,7 +517,7 @@ function warning(g: Game, clock: number): { text: string; col: RGB; on: boolean 
   const say = (text: string, col: RGB, rate: number): { text: string; col: RGB; on: boolean } => ({ text, col, on: (Math.floor(clock * rate) & 1) === 1 });
   // (ist die Arena bezwungen, tut nichts mehr weh)
   if (g.rules.won) return null;
-  const { hell, mist, gewitter, sog } = g;
+  const { hell, mist, gewitter, sog, glocken } = g;
   if (hell.dueIn > 0) return say('FUNKENSTURM IN ' + Math.ceil(hell.dueIn) + ' - UNTER EIN DACH', CINDER_DUE, 6);
   if ((hell.left > 0 || hell.ablaze) && g.exposed) return say(hell.ablaze ? 'DU BRENNST! UNTER EIN DACH' : 'FUNKENSTURM! UNTER EIN DACH', BLOOD, 8);
   if (mist.dueIn > 0) return say('NEBELFLUT IN ' + Math.ceil(mist.dueIn) + ' - AN DER GLUT BLEIBT ES KLAR', MIST_DUE, 6);
@@ -526,6 +527,8 @@ function warning(g: Game, clock: number): { text: string; col: RGB; on: boolean 
   }
   if (sog.dueIn > 0) return say('DER SOG IN ' + Math.ceil(sog.dueIn) + ' - HINTER EINE MAUER, WEG VOM RAND', SOG_COL, 6);
   if (sog.left > 0 && sog.grip(g.x, g.z) > 0.3) return say('DER SOG! NACH SÜDEN', SOG_COL, 8);
+  if (glocken.dueIn > 0) return say('ER LÄUTET IN ' + Math.ceil(glocken.dueIn) + ' - SCHIESS AUF DIE GLOCKEN', ABT_COL, 6);
+  if (glocken.threat(g.x, g.z) < 7) return say('DER SCHALL! SCHUB HINDURCH ODER HINTER EINE MAUER', ABT_COL, 8);
   if (g.gates.shiftIn > 0 && g.arena.gates.some((gt) => g.gates.due(gt))) return say('GITTERWECHSEL IN ' + Math.ceil(g.gates.shiftIn), GATE_DUE, 5);
   return null;
 }

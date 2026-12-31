@@ -22,6 +22,8 @@ const STRING_FAR = 34;
 /** Dampf, der aus Ritzen steigt, und kalter Dunst über dem Boden */
 const STEAM: RGB = [0.62, 0.68, 0.8],
   MIST: RGB = [0.4, 0.72, 0.85];
+/** So viele Lagen hat ein Schacht aus Mondlicht */
+const MOND_LAGEN = 9;
 /** Wasser, das von Traufen und Brunnenrändern tropft */
 const DRIP: RGB = [0.45, 0.72, 1];
 /** so färbt sich ein Lichtschacht unter dem Blutmond */
@@ -86,6 +88,23 @@ export class Scene {
         r.add.beam(p.x, y0, p.z, p.x, p.y + hh, p.z, cam.x, cam.y, cam.z, p.w * 0.56, c[0], c[1], c[2], 0.045 * k);
         r.add.beam(p.x, y0, p.z, p.x, p.y + hh, p.z, cam.x, cam.y, cam.z, p.w * 0.24, c[0], c[1], c[2], 0.06 * k);
         r.add.floorDisc(p.x, p.y + 0.02, p.z, p.w * 1.15, c[0], c[1], c[2], 0.1 * k);
+        continue;
+      }
+      if (p.role === 'mond') {
+        // Mondlicht: viele dünne Lagen übereinander, darum hat es keinen Rand; oben schmaler, vom Mond im Norden her geneigt
+        const c = p.tint ?? WHITE;
+        const k = (0.85 + 0.15 * Math.sin(time * 0.5 + p.x)) * (1 - 0.8 * dk) * (1 - 0.5 * g.moon) * clamp((Math.sqrt(d2) - 0.6) / 2.5, 0.1, 1);
+        const hh = p.h ?? 8;
+        for (let i = 1; i <= MOND_LAGEN; i++) {
+          const w = p.w * (i / MOND_LAGEN) ** 0.8;
+          r.add.beam(p.x, p.y, p.z, p.x, p.y + hh, p.z - hh * 0.16, cam.x, cam.y, cam.z, w, c[0], c[1], c[2], 0.017 * k, w * 0.62);
+        }
+        r.add.floorDisc(p.x, p.y + 0.02, p.z, p.w * 1.25, c[0], c[1], c[2], 0.12 * k);
+        for (let i = 0; near > 0 && i < 7; i++) {
+          const t = (time * 0.045 + i * 0.143 + p.x * 0.31) % 1,
+            a = i * 2.4 + time * 0.21;
+          r.add.disc(rx, rz, p.x + Math.cos(a) * p.w * 0.6, p.y + 0.2 + t * 2.8, p.z + Math.sin(a * 1.3) * p.w * 0.6, 0.022, c[0], c[1], c[2], 0.75 * Math.sin(t * Math.PI) * near * k);
+        }
         continue;
       }
       if (p.emit === 'fume') {

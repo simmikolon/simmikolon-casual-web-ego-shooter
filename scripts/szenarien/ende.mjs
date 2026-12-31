@@ -86,7 +86,7 @@ export default [
     steps: [START, seite, tu('g.director.off = true; g.wave = 12; g.rules.win(); g.x = g.altar.x + 1.4;'), ['update', 260, 26], ist('g.y === 0.25 && !g.rules.done', 'g.y'), ...BILD, ['eval', bis('g.rules.done', 90, 'mz: 1')]],
   },
   // in jeder Arena ist es zu Fuß zu erreichen: der Bot findet hin
-  ...['gruft', 'krypta', 'beinhaus', 'rabenstein', 'hoelle', 'klamm', 'sonnengrab'].map((a) => ({
+  ...['gruft', 'mahlstrom', 'krypta', 'beinhaus', 'rabenstein', 'hoelle', 'klamm', 'sonnengrab'].map((a) => ({
     name: `ende: der Weg zum Tor, ${a}`,
     url: `?arena=${a}&bot&sieg`,
     watch,
@@ -98,10 +98,10 @@ export default [
     ...menschlich,
     steps: [
       ...los, stand(40000, 700.9), sieg, ['frames', 2, 1],
-      ist("h.stored('abest@pilger') === '44000' && h.stored('atime@pilger') === '700' && h.stored('open.krypta') === '1' && h.mode() === 'playing'", "[h.stored('abest@pilger'), h.stored('atime@pilger')]"),
+      ist("h.stored('abest@pilger') === '44000' && h.stored('atime@pilger') === '700' && h.stored('open.mahlstrom') === '1' && h.mode() === 'playing'", "[h.stored('abest@pilger'), h.stored('atime@pilger')]"),
       ['frames', 270, 90], vor(3), ['eval', bis('g.rules.done', 120, 'mz: 1')], ['frames', 3, 1], ist("h.mode() === 'dead' && h.stored('wahl') === '1'"), ['frames', 90, 30], ['shot'],
       // die Marke auf die Arena, eine zurück und wieder vor
-      t('KeyS'), t('KeyA'), ist("h.stored('wahl') === '0' && h.reads('DER KLOSTERHOF')", "h.stored('wahl')"), ...BILD, t('KeyD'), ist("h.stored('wahl') === '1'"), t('KeyR'), ist("h.mode() === 'playing' && g.arena.def.id === 'krypta' && g.wave === 0 && !g.rules.won && g.perkList.length === 0"),
+      t('KeyS'), t('KeyA'), ist("h.stored('wahl') === '0' && h.reads('DER KLOSTERHOF')", "h.stored('wahl')"), ...BILD, t('KeyD'), ist("h.stored('wahl') === '1'"), t('KeyR'), ist("h.mode() === 'playing' && g.arena.def.id === 'mahlstrom' && g.wave === 0 && !g.rules.won && g.perkList.length === 0"),
     ],
   },
   // die Bestzeit ist die kürzeste; langsamer, aber mit mehr Punkten zählt nur der Bestwert – und die alten Werte bleiben liegen

@@ -33,9 +33,11 @@ import { scenery } from '../art/deko';
 import { himmelsbild } from '../art/himmel';
 
 /** Gemerkte Wahl aus der Zeit, als es neun Arenen gab: ihre Nummer damals → heute */
-const OLD_SEL: Record<number, number> = { 1: 1, 2: 2, 6: 4, 8: 5 };
+const OLD_SEL: Record<number, number> = { 1: 2, 2: 3, 6: 5, 8: 6 };
 /** ... und wer aus der Zeit kommt, als es fünf waren, bei dem rückt sie ab hier eins weiter: Der Rabenstein hat sich vor die Hölle geschoben */
 const ADDED = 3;
+/** ... und noch eins, wer weniger als acht kennt: Hinter dem Klosterhof liegt seitdem der Mahlstrom */
+const EIGHT = 8;
 
 export class App {
   /** ?bot: der Autopilot spielt */
@@ -114,7 +116,9 @@ export class App {
     this.progress = new Progress(audio, this.bot || testWon);
     this.bag = new Bag(this.bot || testWon);
     const last = Math.round(store.get('wahl', OLD_SEL[store.get('arena', 0)] ?? 0));
-    const shift = store.get('wahl', -1) >= ADDED && !store.get('arenen', 0) ? 1 : 0;
+    const had = store.get('wahl', -1),
+      knew = store.get('arenen', 0);
+    const shift = (had >= ADDED && !knew ? 1 : 0) + (had >= 1 && knew < EIGHT ? 1 : 0);
     if (shift) store.set('wahl', last + shift);
     store.set('arenen', ARENAS.length);
     this.sel = clamp(last + shift, 0, ARENAS.length - 1);
