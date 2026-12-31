@@ -9,15 +9,15 @@ export function ambience(app: App): void {
   if (before !== audio.quiet) audio.holdMusic(before);
   // die Wasserfälle rauschen, je näher man ihnen steht (im Titel: wie vom Altar aus)
   audio.setFalls(before || app.mode === 'paused' || app.mode === 'settings' ? 0 : inTitle ? app.game.fallVol * 0.6 : app.game.fallVol);
-  // über der Hölle heult der Wind: draußen hell und laut, unter Dach dumpf
+  // über der Hölle heult der Wind: draußen hell und laut, unter Dach dumpf – und in Böen auch über dem Rabenstein
   const hell = app.game.arena.hasEmbers;
   const quiet = before || app.mode === 'paused' || app.mode === 'settings';
-  audio.setWind(!hell || quiet ? 0 : app.game.gust, app.game.roof);
+  const nass = app.game.gewitter.on;
+  const wind = hell ? app.game.gust : nass ? 0.42 + 0.2 * Math.sin(app.clock * 0.37) + 0.12 * Math.sin(app.clock * 0.93) : 0;
+  audio.setWind(quiet ? 0 : wind, app.game.roof);
   // die Hölle brennt: ein Grollen aus der Tiefe, das im Funkensturm zum Brausen anschwillt
   audio.setInferno(!hell || quiet ? 0 : inTitle ? 0.3 : 0.24 + 0.76 * app.game.hell.fury, app.game.roof);
-  // über dem Rabenstein regnet es, und der Wind geht in Böen
-  const nass = app.game.gewitter.on;
-  if (nass && !quiet) audio.setWind(0.42 + 0.2 * Math.sin(app.clock * 0.37) + 0.12 * Math.sin(app.clock * 0.93), app.game.roof);
+  // über dem Rabenstein regnet es ohne Pause
   audio.setRain(!nass || quiet ? 0 : inTitle ? 0.6 : 1, app.game.roof);
   // in der Nebelklamm raunt der Nebel, je dichter er um einen steht
   audio.setMist(!app.game.arena.hasMist || quiet ? 0 : inTitle ? app.game.mist.fog * 0.5 : app.game.mist.fog);

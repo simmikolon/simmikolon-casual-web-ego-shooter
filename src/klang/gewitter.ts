@@ -23,8 +23,8 @@ export const einschlag =
     burst('highpass', 5200, 0.7, t, 0.07, 0.75 * vol, out, 2200);
     burst('bandpass', 2600, 0.8, t + 0.012, 0.22, 0.6 * vol, out, 500);
     // ... der Schlag
-    tone('sine', 128, 27, t, 0.7, 0.9 * vol, out);
-    burst('lowpass', 1900, 0.8, t + 0.02, 0.85, 0.8 * vol, out, 70);
+    tone('sine', 128, 27, t, 0.7, 0.72 * vol, out);
+    burst('lowpass', 1900, 0.8, t + 0.02, 0.85, 0.66 * vol, out, 70);
     // ... und wie er davonrollt
     for (const [q, w, p] of [
       [0.3, 1, 0.5],
@@ -42,8 +42,8 @@ export const donner =
   (vol: number, spaet: number) =>
   ({ t, out, burst, tone }: Kit): void => {
     const a = t + spaet;
-    tone('sine', 58, 31, a, 1.8, 0.24 * vol, out, 0.2);
-    for (let i = 0; i < 5; i++) burst('lowpass', 210 - 24 * i, 0.8, a + i * 0.36 + 0.2 * Math.random(), 1 + 0.3 * i, (0.42 - 0.06 * i) * vol, out, 46);
+    tone('sine', 58, 31, a, 1.8, 0.34 * vol, out, 0.2);
+    for (let i = 0; i < 5; i++) burst('lowpass', 210 - 24 * i, 0.8, a + i * 0.36 + 0.2 * Math.random(), 1 + 0.3 * i, (0.6 - 0.09 * i) * vol, out, 46);
   };
 
 /** Es regnet: ein helles Rauschen im Freien, unter Dach ein dumpfes Trommeln */
