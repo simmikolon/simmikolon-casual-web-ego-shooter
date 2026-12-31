@@ -4,7 +4,7 @@
 //   npm run figur                              alle Figuren: Kennung, Bewegungen, Bilder, Zeit je Bild
 //   npm run figur -- neu <datei> <kennung>     legt src/art/<datei>.ts aus der Vorlage an
 //   npm run figur -- bogen <figur> [zeile …]   Kontaktbogen; Zeile = bewegung[:richtungen[:von-bis]], etwa rennen:0,2,4:0-7
-//       --zoom 5  --fern (kleine Fassung)  --angeschlagen (worn)  --hell  --name datei
+//       --zoom 5  --fern (kleine Fassung)  --fein (doppelt so feine, wer sie hat)  --angeschlagen (worn)  --hell  --name datei
 //   npm run figur -- gif <figur>               alle Bewegungen nebeneinander als GIF
 //   npm run figur -- blick <gegner> …          was man im Kampf von ihm sieht: Richtungen, Bewegungen, verschiedene Bilder
 //       --arena gruft  --sek 30  --start "js"   (e = jeder der drei: etwa e.lives = 0 für einen Wiedergänger, der schon einmal lag)
@@ -34,7 +34,7 @@ const BASE = join(root, 'scripts', 'figur-baseline.json');
 // ---------------------------------------------------------------- Aufruf
 const words = [];
 const opt = {};
-const FLAGS = ['fern', 'angeschlagen', 'hell', 'update'];
+const FLAGS = ['fern', 'fein', 'angeschlagen', 'hell', 'update'];
 for (let i = 2; i < process.argv.length; i++) {
   const a = process.argv[i];
   if (!a.startsWith('--')) words.push(a);
@@ -80,12 +80,13 @@ const every = (F, fn) => {
   }
 };
 /** Sieht sie angeschlagen (worn) anders aus? */
-const wears = (F) => Buffer.compare(Buffer.from(F.sketch('bereit', 1, 0, false, true).pix.d), Buffer.from(F.sketch('bereit', 1, 0, false).pix.d)) !== 0;
+const wears = (F) => Buffer.compare(Buffer.from(F.sketch('bereit', 1, 0, 1, true).pix.d), Buffer.from(F.sketch('bereit', 1, 0, 1).pix.d)) !== 0;
 const front = (F, m) => (F.dirs(m) === 3 ? 1 : 0);
 
 // ---------------------------------------------------------------- Kontaktbogen
 function bogen({ F, datei }, rows) {
-  const z = +(opt.zoom ?? 4);
+  const z = +(opt.zoom ?? (opt.fein ? 2 : 4));
+  if (opt.fein && !F.fine) stop(`${datei} gibt es nicht in der feinen Fassung (letztes Argument von new Figur).`);
   const lines = rows.map((r) => {
     const [m, dirs, span] = r.split(':');
     if (!F.all[m]) stop(`${datei} kennt „${m}“ nicht. Bekannt: ${Object.keys(F.all).join(', ')}`);
@@ -93,7 +94,7 @@ function bogen({ F, datei }, rows) {
     const ds = !dirs ? [front(F, m)] : dirs === 'alle' ? Array.from({ length: F.dirs(m) }, (_, i) => i) : dirs.split(',').map(Number);
     const bad = ds.find((d) => !(d >= 0 && d < F.dirs(m)));
     if (bad !== undefined) stop(`${m} hat nur die Richtungen 0 bis ${F.dirs(m) - 1}.`);
-    return ds.flatMap((d) => Array.from({ length: (b ?? a) - a + 1 }, (_, i) => F.sketch(m, d, a + i, !!opt.fern, !!opt.angeschlagen)));
+    return ds.flatMap((d) => Array.from({ length: (b ?? a) - a + 1 }, (_, i) => F.sketch(m, d, a + i, opt.fern ? 0.5 : opt.fein ? 2 : 1, !!opt.angeschlagen)));
   });
   const max = (l, f) => Math.max(...l.map(f));
   const cell = lines.map((l) => 2 * max(l, (q) => Math.max(q.ax, q.w - q.ax)) + 3),
@@ -377,7 +378,7 @@ function motley(F) {
 function film(F, cells) {
   const shots = Array.from({ length: FRAMES }, (_, f) => cells.map((c) => {
     const [m, d, i, w] = c(f / FPS);
-    return F.sketch(m, d, i, false, !!w);
+    return F.sketch(m, d, i, 1, !!w);
   }));
   const all = shots.flat();
   const half = Math.max(...all.map((q) => Math.max(q.ax, q.w - q.ax))) + 2,
@@ -433,8 +434,8 @@ function prints(F) {
   const two = wears(F);
   every(F, (m, d, i) => {
     const h = (sums[m] ??= createHash('sha1'));
-    for (const worn of two ? [false, true] : [false]) {
-      const q = F.sketch(m, d, i, false, worn);
+    for (const s of F.fine ? [1, 2] : [1]) for (const worn of two ? [false, true] : [false]) {
+      const q = F.sketch(m, d, i, s, worn);
       h.update(`${q.w},${q.h},${q.ax},${q.ay};`).update(q.pix.d);
     }
   });
@@ -591,14 +592,14 @@ async function blick(...types) {
         seen = new Set();
       let n = 0,
         on = false;
-      Figur.prototype.frame = function (h, m, d, f, far, worn) {
+      Figur.prototype.frame = function (h, m, d, f, size, worn) {
         if (on && this === CAST[type] && !/^tod|^hut|^ball/.test(m)) {
           dirs[this.dirs(m) === 3 ? Math.abs(d - 1) : Math.min(d, 8 - d)]++;
           moves[m] = (moves[m] ?? 0) + 1;
           seen.add(`${m} ${d} ${f}`);
           n++;
         }
-        return draw.call(this, h, m, d, f, far, worn);
+        return draw.call(this, h, m, d, f, size, worn);
       };
       const g = window.game;
       const x0 = g.x,
@@ -670,7 +671,7 @@ if (cmd === 'neu') {
         let n = 0;
         const all = Object.keys(F.all).reduce((s, m) => s + F.dirs(m) * F.length(m), 0);
         const t0 = performance.now();
-        every(F, (m, d, i) => (n++, F.sketch(m, d, i, false)));
+        every(F, (m, d, i) => (n++, F.sketch(m, d, i, 1)));
         console.log(`${F.id}  ${datei.padEnd(10)} ${String(all).padStart(4)} Bilder, ${((performance.now() - t0) / n).toFixed(2)} ms je Bild${wears(F) ? ', auch angeschlagen' : ''}`);
         console.log(`    ${Object.keys(F.all).map((m) => `${m} ${F.dirs(m)}x${F.length(m)}`).join(', ')}`);
       }

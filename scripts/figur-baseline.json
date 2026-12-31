@@ -129,22 +129,22 @@
     "ball": "5f57bea36d6c"
   },
   "gh": {
-    "wache": "d058d49c0e06",
-    "gehen": "c3ea92f83802",
-    "rennen": "a9665f20ae73",
-    "bereit": "fcd39dc6e5d2",
-    "hoch": "9e34d80ee96e",
-    "hieb": "1bb26c6da139",
-    "quer": "cb4f8f9166b2",
-    "schwung": "d25486b6664c",
-    "treffer": "c5058043b6c9",
-    "todR": "163a0131c8ab",
-    "todK": "29e61b8c8643",
-    "todS": "54e0ec5b4904",
-    "todD": "13598dafaeeb",
-    "todX": "5b3593611405",
-    "todM": "98afb3b0f169",
-    "hut": "4098852d8365"
+    "wache": "ebde3e57b7d5",
+    "gehen": "a0c6223ce1e4",
+    "rennen": "f45bd2e11054",
+    "bereit": "3b407e4e7e1f",
+    "hoch": "5f2c89e5c819",
+    "hieb": "2118cfd1bf28",
+    "quer": "3d8f13dc05b2",
+    "schwung": "f4b68044db4a",
+    "treffer": "fa20889fd232",
+    "todR": "c532baacf204",
+    "todK": "db06136a7aab",
+    "todS": "b13a412c8b65",
+    "todD": "546b9632bbd5",
+    "todX": "ab478bf38410",
+    "todM": "6f0357e71e88",
+    "hut": "acf0ec7bfe45"
   },
   "gn": {
     "wache": "9316215488ab",
@@ -447,16 +447,16 @@
     "hut": "fef927cb5c2b"
   },
   "wi": {
-    "wache": "69141c6b9919",
-    "gehen": "c534a2fa232b",
-    "rennen": "6f8476a7505d",
-    "bereit": "d24d88f5c5b4",
-    "hoch": "365f3fdb0377",
-    "hieb": "8c225f9d2c6d",
-    "treffer": "188ebb4c914c",
-    "todR": "6cf6382c29a9",
-    "todK": "d3fe6a261117",
-    "todS": "37b6bb237209",
-    "todX": "182d43ca3ef6"
+    "wache": "ee2037450702",
+    "gehen": "7d47bf461b22",
+    "rennen": "a938e5b17f63",
+    "bereit": "45f1ba554763",
+    "hoch": "1014c5e1d47c",
+    "hieb": "0ba90a97a057",
+    "treffer": "bdf2986218b4",
+    "todR": "d94b87991662",
+    "todK": "27e563c2e52d",
+    "todS": "ae8d626e7c36",
+    "todX": "8d3b3b0145f1"
   }
 }
