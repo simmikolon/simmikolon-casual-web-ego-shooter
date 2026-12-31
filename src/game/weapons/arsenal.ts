@@ -1,4 +1,4 @@
-// Das klassische Arsenal: Pistole, Schrotflinte, Uzi, Plasmakanone, Chaingun, Doppelflinte, Raketenwerfer – mit Magazin, Vorrat und Nachladen. Es ist die andere Art zu
+// Das klassische Arsenal: Pistole, Schrotflinte, Uzi, Plasmakanone, Chaingun, Doppelflinte, Raketenwerfer, Plasmagewehr, Laser – mit Magazin, Vorrat und Nachladen. Es ist die andere Art zu
 // spielen neben dem Relikt (relic.ts): Man wählt sie in den Einstellungen, dann baut Rules ein Arsenal auf, und das Relikt bleibt im Schrank.
 //
 // Man beginnt mit der Pistole. Weitere Waffen bringt der Altar (data/arsenal.ts, GABEN); von Pistole und Uzi eine zweite, dann trägt man ein
@@ -12,12 +12,14 @@
 // aufgehoben ist. Das Bild steht in hud/arsenal.ts, die Zeichnung in art/waffen/arsenal/.
 import { clamp, rand } from '../../core/util';
 import * as klang from '../../klang/arsenal';
-import { BOX_HP, GABEN, GREIFT_ZU, KALIBER, type Kaliber, SCHWER, WAFFEN, WAFFEN_IDS, type WaffenDef, type WaffenId, WAHN, type Werte } from '../data/arsenal';
+import { BOX_HP, GABEN, GREIFT_ZU, KALIBER, type Kaliber, pulver, SCHWER, WAFFEN, WAFFEN_IDS, type WaffenDef, type WaffenId, WAHN, type Werte } from '../data/arsenal';
 import type { Enemy, Pickup, V3 } from '../entities';
 import type { Game } from '../game';
 import type { RGB } from '../../gfx/renderer';
+import { BolzenFlug } from './bolzen';
 import { Casings, type Huelse } from './casings';
 import { Laeufe } from './laeufe';
+import { Laser } from './laser';
 import { Lead, POWDER } from './lead';
 import { Plasma } from './plasma';
 import { Raketen } from './raketen';
@@ -74,6 +76,10 @@ export class Arsenal {
   readonly plasma: Plasma;
   /** ... und der Raketenwerfer */
   readonly raketen: Raketen;
+  /** ... und das Plasmagewehr */
+  readonly bolzen: BolzenFlug;
+  /** Der Strahl des Lasers */
+  readonly laser: Laser;
   /** Die drehenden Läufe der Chaingun */
   readonly laeufe: Laeufe;
   /** Was er trägt */
@@ -85,7 +91,7 @@ export class Arsenal {
   sunk = 1;
   laden: Laden = { t: -1, leer: false, phase: 'auf' };
   /** Vorrat je Kaliber */
-  readonly vorrat: Record<Kaliber, number> = { schrot: 0, neun: 0, zelle: 0, gurt: 0, rakete: 0 };
+  readonly vorrat: Record<Kaliber, number> = { schrot: 0, neun: 0, zelle: 0, gurt: 0, rakete: 0, kristall: 0 };
   /** Zum Testen und im Raum der Brut: Nichts geht aus */
   endlos = false;
   /** Zeit seit dem letzten Fund (s), was es war und wie viel */
@@ -93,7 +99,7 @@ export class Arsenal {
   /** Zeit, seit die Waffe in der Hand ist (s) */
   held = 0;
   /** für die Auswertung */
-  readonly log = { shots: 0, found: 0, dry: 0, per: { pistole: 0, flinte: 0, uzi: 0, plasma: 0, chaingun: 0, doppelflinte: 0, raketenwerfer: 0 } as Record<WaffenId, number> };
+  readonly log = { shots: 0, found: 0, dry: 0, per: { pistole: 0, flinte: 0, uzi: 0, plasma: 0, chaingun: 0, doppelflinte: 0, raketenwerfer: 0, plasmagewehr: 0, laser: 0 } as Record<WaffenId, number> };
   private cool = 0;
   private want = 0;
   private wantLoad = 0;
@@ -110,6 +116,8 @@ export class Arsenal {
     this.cases = this.lead.cases;
     this.plasma = new Plasma(g);
     this.raketen = new Raketen(g);
+    this.bolzen = new BolzenFlug(g);
+    this.laser = new Laser(g);
     this.laeufe = new Laeufe(g);
     this.nimm('pistole');
   }
@@ -140,10 +148,10 @@ export class Arsenal {
   get size(): number {
     return this.def.magazin * this.haende.length;
   }
-  /** Vorrat für diese Waffe (Infinity: geht nie aus) */
+  /** Vorrat für diese Waffe, in Schuss (Infinity: geht nie aus) */
   spare(id = this.id): number {
-    const k = WAFFEN[id].kaliber;
-    return k && !this.endlos ? this.vorrat[k] : Infinity;
+    const { kaliber: k, je = 1 } = WAFFEN[id];
+    return k && !this.endlos ? Math.floor(this.vorrat[k] * je) : Infinity;
   }
   /** Schuss insgesamt, die ihm mit dieser Waffe bleiben */
   bleibt(id: WaffenId): number {
@@ -199,6 +207,7 @@ export class Arsenal {
     this.laeufe.update(dt, dreht, an, an && laeuft);
     const hagelt = ready && fire && this.ammo > 0 && !!this.def.hagel && laeuft;
     this.lead.update(dt, hagelt, 1);
+    this.laser.update(dt, this.def.strahl, an);
     if (!ready) {
       this.cool = Math.max(this.cool, 0);
       return;
@@ -240,6 +249,7 @@ export class Arsenal {
     this.lead.settle(dt);
     this.plasma.update(dt);
     this.raketen.update(dt);
+    this.bolzen.update(dt);
   }
 
   // ---------------------------------------------------------------- Wechseln
@@ -300,9 +310,11 @@ export class Arsenal {
 
   /** Womit er sie lädt: wie es klingt, was dabei zu Boden fällt (null: nichts, sie wirft ihre Hülsen aus) und wo */
   private wechselt(): { laut: typeof klang.magazin; leer: Huelse | null; wo: (h: Hand) => V3 } {
-    const { kugel, dreht, kipp } = this.def;
+    const { kugel, bolzen, strahl, dreht, kipp } = this.def;
     if (kipp) return { laut: klang.klappt, leer: null, wo: () => [0, 0, 0] };
     if (kugel) return { laut: klang.zelle, leer: 'zelle', wo: () => [3, -14, 46] };
+    if (bolzen) return { laut: klang.zelle, leer: 'zelle', wo: () => [9, -26, 44] };
+    if (strahl) return { laut: klang.kristall, leer: 'kristall', wo: () => [3, -14, 46] };
     if (dreht) return { laut: klang.gurt, leer: 'kiste', wo: () => [5, -20, 46] };
     return { laut: klang.magazin, leer: 'magazin', wo: (h) => [h.side * (this.paar ? 17 : 9), -26, 44] };
   }
@@ -370,10 +382,10 @@ export class Arsenal {
   }
 
   private fuelle(h: Hand, n: number): void {
-    const k = this.def.kaliber;
+    const { kaliber: k, je = 1 } = this.def;
     const m = Math.min(n, this.spare());
     h.ammo += m;
-    if (k && !this.endlos) this.vorrat[k] -= m;
+    if (k && !this.endlos) this.vorrat[k] -= m / je;
   }
 
   /** Nach jedem Schuss mit der Schrotflinte: zurück (die Hülse springt heraus), wieder vor. Eine Trommel rückt stattdessen weiter */
@@ -417,6 +429,8 @@ export class Arsenal {
       if (!def.dreht || h.shots & 1) this.cases.eject([h.side * (this.paar ? 20 : 16.5), -9.5, 50], h.side * 1.3);
     } else if (def.kugel) this.plasma.fire(g.yaw, muzzle, dmg, def.col);
     else if (def.rakete) this.raketen.fire(g.yaw, muzzle, dmg);
+    else if (def.bolzen) this.bolzen.fire(g.yaw, muzzle, dmg, def.col);
+    else if (def.strahl) this.laser.brennt(muzzle, dmg * (1 + (def.strahl.mal - 1) * this.laser.heiss), def.col);
     else {
       // (die erste Kugel sitzt; wer sie herausjagt, streut ein wenig)
       g.gun.ray(g.yaw + rand(-1, 1) * 0.008, POWDER, null, muzzle, false, dmg);
@@ -429,9 +443,12 @@ export class Arsenal {
     if (def.einzeln) this.pumped = 0;
     g.gun.muzzle = 1;
     g.shake = Math.min(1.5, g.shake + w.shake);
-    g.feel.fire(def.hagel ? 0.22 : w.kick, haende.length > 1 ? h.side : 0);
-    g.flare.fire(muzzle[0], def.kugel ? def.col : POWDER);
-    g.sfx.play(klang.knall, this.id, h.side);
+    g.feel.fire(def.hagel || def.bolzen ? 0.22 : def.strahl ? 0.05 : w.kick, haende.length > 1 ? h.side : 0);
+    // (was so dicht aufeinander folgt, leuchtet jedes Mal nur halb: Sonst stünde der Boden vor ihm dauernd in Farbe)
+    const hell = def.bolzen || def.strahl ? 0.38 : 1;
+    g.flare.fire(muzzle[0], pulver(def) ? POWDER : [def.col[0] * hell, def.col[1] * hell, def.col[2] * hell]);
+    // (der Strahl summt, solange er steht)
+    if (!def.strahl) g.sfx.play(klang.knall, this.id, h.side);
   }
 
   // ---------------------------------------------------------------- Fundstücke
@@ -467,8 +484,9 @@ export class Arsenal {
     this.vorrat[k] = Math.min(KALIBER[k].most, was + n);
     // (was kurz hintereinander kommt, zählt zusammen)
     const more = this.got.cal === k && this.got.t < 0.8 ? this.got.n : 0;
-    this.got = { t: 0, cal: k, n: more + this.vorrat[k] - was };
-    this.log.found += this.vorrat[k] - was;
+    const mehr = Math.ceil(this.vorrat[k] - was);
+    this.got = { t: 0, cal: k, n: more + mehr };
+    this.log.found += mehr;
     this.g.sfx.play(klang.schachtel);
   }
 
@@ -509,10 +527,15 @@ export class Arsenal {
     this.kaliber.forEach((k, i) => this.lege({ cal: k, zahl: KALIBER[k].altar }, al.x + 0.3 + i * 0.4, al.z, true));
     const id = this.gift(this.g.wave);
     if (!id) return { text: this.kaliber.length ? 'DER ALTAR FÜLLT DEINE TASCHEN' : 'VERSCHNAUF', col: [0.95, 0.85, 0.6] };
-    return { text: this.besitz.has(id) ? 'EINE ZWEITE ' + WAFFEN[id].eine.name + ' AM ALTAR' : WAFFEN[id].eine.name + ' AM ALTAR', col: WAFFEN[id].col };
+    return { text: this.ansage(id), col: WAFFEN[id].col };
   }
 
-  /** Nach so vielen Wellen: Liegt eine Waffe bereit? Dann schwebt sie über dem Altar */
+  /** Was am Altar schwebt */
+  ansage(id: WaffenId): string {
+    return (this.besitz.has(id) ? 'EINE ZWEITE ' : '') + WAFFEN[id].eine.name + ' AM ALTAR';
+  }
+
+  /** Nach so vielen Wellen (GABEN): Liegt eine Waffe bereit? Dann schwebt sie über dem Altar */
   gift(welle: number): WaffenId | null {
     const gabe = GABEN[this.given];
     if (!gabe || gabe.welle > welle) return null;

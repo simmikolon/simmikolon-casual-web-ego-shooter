@@ -409,7 +409,9 @@ export class Bot {
     );
   }
 
-  /** Mit den klassischen Waffen: Stehen sie dicht beisammen oder ist es ein Fürst, nimmt er den Raketenwerfer (nicht direkt vor der Nase). Nah nimmt er die Doppelflinte oder die Flinte, sonst die Chaingun, die Plasmakanone, dann die Uzi – und die Pistole, wenn alle leer sind */
+  /** Mit den klassischen Waffen: Stehen sie dicht beisammen oder ist es ein Fürst, nimmt er den Raketenwerfer (nicht direkt vor der Nase), stehen sie in einer
+   * Reihe, den Laser. Nah nimmt er die Doppelflinte oder die Flinte; was fliegt oder weit weg ist, bekommt das Plasmagewehr, der Rest die Chaingun, die
+   * Plasmakanone, dann die Uzi – und die Pistole, wenn alle leer sind */
   private slot(g: Game, d: number, ziel: { x: number; z: number; type?: string } | null): number {
     const a = g.rules.arsenal;
     // (ist niemand zu sehen, lässt er die Finger davon: Vielleicht greift er gerade von selbst zur nächsten)
@@ -420,7 +422,15 @@ export class Bot {
       if (ziel.type === 'lord' || beisammen >= (a.id === 'raketenwerfer' ? 2 : 4)) return WAFFEN.raketenwerfer.platz;
     }
     if (d < (a.id === 'doppelflinte' ? 6 : 4) && hat('doppelflinte')) return WAFFEN.doppelflinte.platz;
-    return WAFFEN[hat('flinte') && d < (a.id === 'flinte' ? 8 : 5.5) ? 'flinte' : hat('chaingun') ? 'chaingun' : hat('plasma') ? 'plasma' : hat('uzi') ? 'uzi' : 'pistole'].platz;
+    if (ziel && hat('laser')) {
+      const n = Math.hypot(ziel.x - g.x, ziel.z - g.z) || 1,
+        dx = (ziel.x - g.x) / n,
+        dz = (ziel.z - g.z) / n;
+      const reihe = g.enemies.filter((e) => g.rayHit(e, dx, dz, 20) >= 0).length;
+      if (reihe >= (a.id === 'laser' ? 2 : 3)) return WAFFEN.laser.platz;
+    }
+    if (hat('plasmagewehr') && (ziel?.type === 'bat' || d > (a.id === 'plasmagewehr' ? 6 : 9))) return WAFFEN.plasmagewehr.platz;
+    return WAFFEN[hat('flinte') && d < (a.id === 'flinte' ? 8 : 5.5) ? 'flinte' : hat('chaingun') ? 'chaingun' : hat('plasmagewehr') ? 'plasmagewehr' : hat('laser') ? 'laser' : hat('plasma') ? 'plasma' : hat('uzi') ? 'uzi' : 'pistole'].platz;
   }
 
   /**

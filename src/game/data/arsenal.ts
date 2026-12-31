@@ -4,8 +4,8 @@
 // Eine neue Waffe (Granatwerfer …) bekommt hier ihre Zeile und, wenn sie etwas anderes verschießt, ein Kaliber.
 import type { RGB } from '../../gfx/renderer';
 
-export type WaffenId = 'pistole' | 'flinte' | 'uzi' | 'plasma' | 'chaingun' | 'doppelflinte' | 'raketenwerfer';
-export type Kaliber = 'schrot' | 'neun' | 'zelle' | 'gurt' | 'rakete';
+export type WaffenId = 'pistole' | 'flinte' | 'uzi' | 'plasma' | 'chaingun' | 'doppelflinte' | 'raketenwerfer' | 'plasmagewehr' | 'laser';
+export type Kaliber = 'schrot' | 'neun' | 'zelle' | 'gurt' | 'rakete' | 'kristall';
 
 /** Wie sie schießt – einzeln oder als Paar, eine in jeder Hand */
 export interface Werte {
@@ -28,6 +28,8 @@ export interface WaffenDef {
   kaliber: Kaliber | null;
   /** so viele passen in eine */
   magazin: number;
+  /** so viele Schuss gibt ein Stück Munition (sonst einen) */
+  je?: number;
   eine: Werte;
   /** Findet er eine zweite, trägt er beide */
   paar?: Werte;
@@ -41,6 +43,11 @@ export interface WaffenDef {
   hagel?: boolean;
   /** statt Blei fliegt eine Kugel aus Plasma: `dmg` ist ihre ganze Ladung (weapons/plasma.ts) */
   kugel?: boolean;
+  /** statt Blei fliegen kleine Bolzen, die ihr Ziel suchen (weapons/bolzen.ts) */
+  bolzen?: boolean;
+  /** ein stehender Strahl (weapons/laser.ts): `dmg` bekommt im Takt von `pace` jeder, der darin ist. So lange (s) dauert es, bis er ganz heiß ist, und bis er
+   * wieder kalt ist; `mal`: Dann schneidet er so viel tiefer */
+  strahl?: { an: number; aus: number; mal: number };
   /** eine Rakete: `dmg` bekommt, wen sie trifft, die Umstehenden einen Teil davon (weapons/raketen.ts) */
   rakete?: boolean;
   /** schwer: Er hält sie mit beiden Händen */
@@ -134,9 +141,32 @@ export const WAFFEN: Record<WaffenId, WaffenDef> = {
     col: [1, 0.52, 0.14],
     sagt: 'EINE RAKETE, EIN KRATER',
   },
+  plasmagewehr: {
+    platz: 8,
+    kaliber: 'zelle',
+    magazin: 40,
+    je: 4,
+    eine: { name: 'PLASMAGEWEHR', pace: 0.1, dmg: 1.4, laden: 1.5, kick: 0.6, shake: 0.06, vorn: [0.115, -0.08] },
+    bolzen: true,
+    beide: true,
+    col: [0.36, 0.54, 1],
+    sagt: 'SEINE BOLZEN FINDEN IHR ZIEL',
+  },
+  laser: {
+    platz: 9,
+    kaliber: 'kristall',
+    magazin: 90,
+    eine: { name: 'LASER', pace: 0.05, dmg: 0.42, laden: 1.9, kick: 0.24, shake: 0.03, vorn: [0.11, -0.08] },
+    strahl: { an: 1.5, aus: 0.9, mal: 2.3 },
+    beide: true,
+    col: [0.34, 1, 0.38],
+    sagt: 'JE LÄNGER ER BRENNT, DESTO TIEFER SCHNEIDET ER',
+  },
 };
+/** Brennt in ihr Pulver? (Dann raucht sie, und die Anzeige zeigt Messing) */
+export const pulver = (d: WaffenDef): boolean => !d.kugel && !d.bolzen && !d.strahl;
 /** Ist eine leer, greift er von selbst zu der ersten hier, für die er noch etwas hat: erst, was überall trifft */
-export const GREIFT_ZU: readonly WaffenId[] = ['chaingun', 'plasma', 'uzi', 'raketenwerfer', 'doppelflinte', 'flinte', 'pistole'];
+export const GREIFT_ZU: readonly WaffenId[] = ['chaingun', 'plasmagewehr', 'laser', 'plasma', 'uzi', 'raketenwerfer', 'doppelflinte', 'flinte', 'pistole'];
 export const WAFFEN_IDS = (Object.keys(WAFFEN) as WaffenId[]).sort((a, b) => WAFFEN[a].platz - WAFFEN[b].platz);
 
 export const KALIBER: Record<Kaliber, { name: string; /** höchstens so viel trägt er */ most: number; /** in einer Schachtel, bei der ersten Waffe dabei, vom Altar nach jeder Welle */ box: number; start: number; altar: number; col: RGB }> = {
@@ -145,19 +175,22 @@ export const KALIBER: Record<Kaliber, { name: string; /** höchstens so viel tr�
   zelle: { name: 'PLASMA', most: 60, box: 5, start: 20, altar: 10, col: [0.2, 0.84, 1] },
   gurt: { name: 'GURT', most: 270, box: 24, start: 90, altar: 36, col: [0.98, 0.9, 0.66] },
   rakete: { name: 'RAKETEN', most: 20, box: 2, start: 10, altar: 4, col: [1, 0.52, 0.14] },
+  kristall: { name: 'KRISTALL', most: 270, box: 24, start: 90, altar: 36, col: [0.34, 1, 0.38] },
 };
 /** So viel Leben muss fallen, bis wieder eine Schachtel dabei ist */
 export const BOX_HP = 24;
 
-/** Wann der Altar welche Waffe hergibt: `welle` ist geschafft (0: mitten in der ersten) */
+/** Wann der Altar welche Waffe hergibt: `welle` ist geschafft; halbe heißen: mitten in der nächsten (0.5 = mitten in der ersten) */
 export const GABEN: readonly { welle: number; id: WaffenId }[] = [
-  { welle: 0, id: 'pistole' },
+  { welle: 0.5, id: 'pistole' },
   { welle: 1, id: 'flinte' },
   { welle: 2, id: 'uzi' },
   { welle: 3, id: 'doppelflinte' },
   { welle: 4, id: 'plasma' },
-  { welle: 5, id: 'uzi' },
+  { welle: 4.5, id: 'uzi' },
+  { welle: 5, id: 'plasmagewehr' },
   { welle: 6, id: 'chaingun' },
+  { welle: 6.5, id: 'laser' },
   { welle: 7, id: 'raketenwerfer' },
 ];
 

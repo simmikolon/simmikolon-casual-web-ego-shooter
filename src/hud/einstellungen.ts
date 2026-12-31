@@ -178,7 +178,7 @@ function settingHelp(row: SetRow, ui: Ui): string[] {
     case 'sound':
       return ['MUSIK UND GERÄUSCHE' + (keys ? ' - TASTE M' : '')];
     case 'waffen':
-      return [ui.flags.waffen ? 'SIEBEN WAFFEN ZUM FINDEN, MIT MAGAZIN' : 'EINE WAFFE, DIE MIT DIR WÄCHST:', (ui.flags.waffen ? 'UND MUNITION' : 'KERNE FORMEN SIE') + (ui.setFrom === 'paused' ? ' - AB DER NÄCHSTEN PARTIE' : '')];
+      return [ui.flags.waffen ? 'NEUN WAFFEN ZUM FINDEN, MIT MAGAZIN' : 'EINE WAFFE, DIE MIT DIR WÄCHST:', (ui.flags.waffen ? 'UND MUNITION' : 'KERNE FORMEN SIE') + (ui.setFrom === 'paused' ? ' - AB DER NÄCHSTEN PARTIE' : '')];
     case 'full':
       return [ui.pad ? 'DAS ERLAUBT DER BROWSER NUR PER KLICK' : 'OHNE DIE LEISTEN DES BROWSERS' + (keys ? ' - TASTE F' : '')];
     case 'sens':
@@ -234,7 +234,7 @@ const BOARD: readonly (readonly [string, readonly string[], string])[][] = [
   [['', ['P'], 'PAUSE'], ['', ['V'], 'HELM-VISIER']],
 ];
 /** ... und mit den klassischen Waffen */
-const BOARD_ARSENAL: typeof BOARD = [...BOARD.slice(0, 3), [['', ['1-7'], 'WAFFE'], ['', ['P'], 'PAUSE']]];
+const BOARD_ARSENAL: typeof BOARD = [...BOARD.slice(0, 3), [['', ['1-9'], 'WAFFE'], ['', ['P'], 'PAUSE']]];
 const BOARD_STEP = 14;
 /** ... so weit vom linken Rand der Spalte enden die Tasten */
 const BOARD_KEYS = [60, 152] as const;

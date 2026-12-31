@@ -3,26 +3,26 @@
   "faelle": {
     "arsenal-alle": {
       "stand": {
-        "t": 12.92633,
-        "score": 332,
-        "kills": 15,
+        "t": 13,
+        "score": 918,
+        "kills": 26,
         "wave": 4,
-        "hp": 113.455,
+        "hp": 120,
         "pos": [
-          20.02552,
+          27.56872,
           0,
-          45.66832,
-          5.21314
+          35.89184,
+          5.55102
         ],
-        "level": 2,
-        "alive": 14,
+        "level": 4,
+        "alive": 4,
         "dead": false,
-        "gegner": 14,
-        "gegnerSumme": 777.77841,
-        "pickups": 0,
+        "gegner": 4,
+        "gegnerSumme": 146.36366,
+        "pickups": 2,
         "boss": false
       },
-      "bild": "aa24ddb10514c8d5"
+      "bild": "389df135f1a68e9c"
     },
     "arsenal-chaingun": {
       "stand": {
@@ -91,7 +91,30 @@
         "pickups": 1,
         "boss": false
       },
-      "bild": "79fb48f6514ed5a1"
+      "bild": "d65d0ee4a8d0062f"
+    },
+    "arsenal-laser": {
+      "stand": {
+        "t": 12.91817,
+        "score": 278,
+        "kills": 10,
+        "wave": 4,
+        "hp": 120,
+        "pos": [
+          25.70603,
+          1,
+          43.4465,
+          4.68985
+        ],
+        "level": 2,
+        "alive": 8,
+        "dead": false,
+        "gegner": 8,
+        "gegnerSumme": 579.36026,
+        "pickups": 0,
+        "boss": false
+      },
+      "bild": "596b17024eec4da0"
     },
     "arsenal-pistole": {
       "stand": {
@@ -162,6 +185,29 @@
       },
       "bild": "cda227c930236e34"
     },
+    "arsenal-plasmagewehr": {
+      "stand": {
+        "t": 13,
+        "score": 1102,
+        "kills": 32,
+        "wave": 4,
+        "hp": 120,
+        "pos": [
+          19.52686,
+          0,
+          42.2869,
+          4.81799
+        ],
+        "level": 4,
+        "alive": 4,
+        "dead": false,
+        "gegner": 4,
+        "gegnerSumme": 207.18661,
+        "pickups": 2,
+        "boss": false
+      },
+      "bild": "c22bb2ca226c0b39"
+    },
     "arsenal-raketenwerfer": {
       "stand": {
         "t": 12.96767,
@@ -183,10 +229,10 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "1dedef588b7b5cdc"
+      "bild": "5ec107401ec7cdad"
     },
     "arsenal-sim": {
-      "sim": "SIM gruft pilger\nrun 0: t=240s kills=203 score=8579 wave=3 geschafft=3 relikt=1@ wahl=- schuss=0 ampullen=0 leer=0 arsenal=pistole:102/flinte:80/uzi:121/plasma:0/chaingun:0/doppelflinte:0/raketenwerfer:0 gefunden=254 trocken=0 vorrat=36/181/0/0/0 wellen=42:1:9:0,60:0:12:0,66:0:14:0 gedränge=[1.8^6/5] zurück=0 cores=0 kerne=arc:0,blast:0,plasma:0,saw:0,burn:0,lead:0 entl=2 nova=0 sprung=20 rammen=29/29/0/0 gnade=1/0/1/15/0 glut=0 fürst=0 altar=1 kraft=2 licht=0/0 segen=ram multi=5 male=0 dieb=0/0 galle=0 eigentor=0 funken=0/0 brocken=0/0 brand=0 nebel=0 lampe=0 türen=0 rotten=0/0 grauen=0/0/0/0 feuer=10/0/0 sturz=2/1/1 schaden=grunt:75,imp:56,fire:9,bat:7,skull:7 brut=grunt:72,imp:105,skull:18,pyro:7,bat:2 mut=gold lv%=34/44/0/11/0/11 | 30s:hp114/n3/x2 60s:hp120/n0/x1 90s:hp105/n8/x2 120s:hp51/n11/x2 150s:hp102/n0/x1 180s:hp102/n3/x6 210s:hp102/n9/x2 240s:hp120/n0/x1"
+      "sim": "SIM gruft pilger\nrun 0: t=240s kills=203 score=8579 wave=3 geschafft=3 relikt=1@ wahl=- schuss=0 ampullen=0 leer=0 arsenal=pistole:102/flinte:80/uzi:121/plasma:0/chaingun:0/doppelflinte:0/raketenwerfer:0/plasmagewehr:0/laser:0 gefunden=254 trocken=0 vorrat=36/181/0/0/0/0 wellen=42:1:9:0,60:0:12:0,66:0:14:0 gedränge=[1.8^6/5] zurück=0 cores=0 kerne=arc:0,blast:0,plasma:0,saw:0,burn:0,lead:0 entl=2 nova=0 sprung=20 rammen=29/29/0/0 gnade=1/0/1/15/0 glut=0 fürst=0 altar=1 kraft=2 licht=0/0 segen=ram multi=5 male=0 dieb=0/0 galle=0 eigentor=0 funken=0/0 brocken=0/0 brand=0 nebel=0 lampe=0 türen=0 rotten=0/0 grauen=0/0/0/0 feuer=10/0/0 sturz=2/1/1 schaden=grunt:75,imp:56,fire:9,bat:7,skull:7 brut=grunt:72,imp:105,skull:18,pyro:7,bat:2 mut=gold lv%=34/44/0/11/0/11 | 30s:hp114/n3/x2 60s:hp120/n0/x1 90s:hp105/n8/x2 120s:hp51/n11/x2 150s:hp102/n0/x1 180s:hp102/n3/x6 210s:hp102/n9/x2 240s:hp120/n0/x1"
     },
     "arsenal-uzi": {
       "stand": {

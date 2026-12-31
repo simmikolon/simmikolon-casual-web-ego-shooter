@@ -37,7 +37,7 @@ Namen, seinen Werten und einem Rat (mehr unter [Der Raum der Brut](#der-raum-der
 | Rechtsklick (oder Leertaste) | Entladung – ab Stufe III des Relikts |
 | `Shift` (oder mittlere Maustaste, `L`) | Schub: ein Satz in Laufrichtung, der rammt, was im Weg steht |
 | `R` | nachladen |
-| `1` bis `7` / Mausrad | Waffe wechseln, wenn man mit den [klassischen Waffen](#die-klassischen-waffen) spielt |
+| `1` bis `9` / Mausrad | Waffe wechseln, wenn man mit den [klassischen Waffen](#die-klassischen-waffen) spielt |
 | `1` `2` `3` / Maus + Klick | Segen wählen |
 | `P` / `Esc` | Pause |
 | `A` `D` / `←` `→` / Klick auf die Pfeile | Arena wählen (auf der Seite der Arenen) |
@@ -435,18 +435,19 @@ zweieinhalb Sekunden prallt alles an ihm ab: Eine blaue Blase umgibt ihn. Zurüc
 
 ### Die klassischen Waffen
 
-Statt des Relikts kann man auch mit Pistole, Schrotflinte, Uzi, Plasmakanone, Chaingun, Doppelflinte und Raketenwerfer spielen, mit Magazin, Munition
-und Nachladen: `EINSTELLUNGEN`, Seite `SPIEL`, Zeile `WAFFEN`, dort `KLASSISCH` (gilt ab der nächsten Partie). Man beginnt mit einer Pistole, deren
-Munition nie ausgeht. Die zweite schwebt mitten in Welle 1 über dem Altar, nach Welle 1 die Schrotflinte, nach Welle 2 eine Uzi, nach Welle 3 die
-Doppelflinte, nach dem ersten Fürsten (Welle 4) die Plasmakanone, nach Welle 5 die zweite Uzi, nach Welle 6 die Chaingun, nach Welle 7 der
-Raketenwerfer: Von Pistole und Uzi trägt man dann eine in jeder Hand. Die Kugeln der Plasmakanone brennen durch alles hindurch, was sie töten. Die
-Chaingun muss erst anlaufen und bremst ihn, dafür schießt sie am dichtesten. Die Doppelflinte feuert beide Läufe auf einmal und kommt als Einzige aus
-der Bildmitte. Der Raketenwerfer sprengt ganze Gruppen weg. Schrot, 9 mm, Plasma, Gurte und Raketen lassen die Toten fallen, und nach jeder Welle
-füllt der Altar etwas auf.
+Statt des Relikts kann man auch mit Pistole, Schrotflinte, Uzi, Plasmakanone, Chaingun, Doppelflinte, Raketenwerfer, Plasmagewehr und Laser spielen,
+mit Magazin, Munition und Nachladen: `EINSTELLUNGEN`, Seite `SPIEL`, Zeile `WAFFEN`, dort `KLASSISCH` (gilt ab der nächsten Partie). Man beginnt mit
+einer Pistole, deren Munition nie ausgeht. Die zweite schwebt mitten in Welle 1 über dem Altar, nach Welle 1 die Schrotflinte, nach Welle 2 eine Uzi,
+nach Welle 3 die Doppelflinte, nach dem ersten Fürsten (Welle 4) die Plasmakanone, mitten in Welle 5 die zweite Uzi, danach das Plasmagewehr, nach
+Welle 6 die Chaingun, mitten in Welle 7 der Laser, danach der Raketenwerfer: Von Pistole und Uzi trägt man dann eine in jeder Hand. Die Kugeln der
+Plasmakanone brennen durch alles hindurch, was sie töten. Die Chaingun muss erst anlaufen und bremst ihn, dafür schießt sie am dichtesten. Die
+Doppelflinte feuert beide Läufe auf einmal und kommt als Einzige aus der Bildmitte. Der Raketenwerfer sprengt ganze Gruppen weg. Die Bolzen des
+Plasmagewehrs suchen sich ihr Ziel selbst. Der Laser schneidet durch die ganze Reihe, je länger er brennt, desto tiefer. Schrot, 9 mm, Plasma, Gurte,
+Raketen und Kristalle lassen die Toten fallen, und nach jeder Welle füllt der Altar etwas auf.
 
 | Eingabe | Aktion |
 | --- | --- |
-| `1` bis `7`, Mausrad / Gamepad: `Y`, Steuerkreuz / Touch: `WAFFE` | Waffe wechseln |
+| `1` bis `9`, Mausrad / Gamepad: `Y`, Steuerkreuz / Touch: `WAFFE` | Waffe wechseln |
 | `R` / Gamepad: `X` / Touch: `LADEN` | nachladen (leer lädt sie von selbst); die Flinte Patrone für Patrone, der Raketenwerfer Rakete für Rakete: Wer abdrückt, hört auf |
 
 Der Rausch macht dabei nicht stärker, er gibt Punkte und lädt die Entladung. Bestwerte stehen auf einer eigenen Tafel. Alles Weitere, auch wie eine neue
@@ -1546,7 +1547,7 @@ sie weiter wächst (Karten, Kacheln und Sprites ausgenommen). Darüber liegen no
 
 Wer Code umzieht, ohne das Spiel zu ändern, hat zwei Netze:
 
-- **Rauchtest** (`npm run smoke`): 50 Fälle, die Partien als Zahlen, dazu Bilder. Weicht er nach einem
+- **Rauchtest** (`npm run smoke`): 52 Fälle, die Partien als Zahlen, dazu Bilder. Weicht er nach einem
   reinen Umbau ab, ist der Umbau falsch – die Grundlinie schreibt man nur nach einer gewollten Änderung
   am Spiel neu. Bilder vergleicht er nur auf dem Rechner, von dem die Grundlinie stammt („anderer Rechner“:
   dann zählen die Spielstände). Er nimmt auch Namen von Fällen (`npm run smoke -- sim-gruft bild-gruft`).
@@ -1784,7 +1785,8 @@ src/
                    Schockwelle); auf Stufe IV orbs.ts und bonds.ts (Kugelblitz, stehende Blitze), rams.ts (Widder),
                    serpents.ts (Schlangen), pyres.ts (Feuer am Boden); casings.ts (leere Hülsen, in der Luft und am Boden),
                    flare.ts (das Mündungslicht); arsenal.ts (die klassischen Waffen), plasma.ts (die Kugeln ihrer Plasmakanone),
-                   laeufe.ts (die drehenden Läufe ihrer Chaingun)
+                   laeufe.ts (die drehenden Läufe ihrer Chaingun), raketen.ts (ihre Raketen), bolzen.ts (die Bolzen des
+                   Plasmagewehrs), laser.ts (der Strahl)
     mechanics/     die Arena-Mechaniken, je eine Klasse mit Zustand, Konstanten, Update,
                    Lichtern und Zeichnen (Game hält sie als game.hell, game.mist …):
                    gates.ts (Fallgitter), hell.ts (Funkenflug und Funkensturm,
@@ -2208,7 +2210,7 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
 - `&kern=saw` – nur noch dieser Kern (`arc`, `blast`, `plasma`, `saw`, `burn`, `lead`); mit `?bot` und `?zoo` ist er gleich
   geladen. `&wuchs=4` hält [das Relikt](#das-relikt) auf dieser Stufe (1 bis 4), auch ohne Bot
 - `?waffen=klassisch` – für diesen Besuch die [klassischen Waffen](#die-klassischen-waffen), `?waffen=relikt` das Relikt; `?arsenal=alle` hängt
-  alles an den Gürtel, und nichts geht aus, `?arsenal=flinte` (`pistole2`, `uzi`, `uzi2`, `plasma`, `chaingun`, `doppelflinte`, `raketenwerfer`) legt nur diese in die Hand, mit der `2` als Paar
+  alles an den Gürtel, und nichts geht aus, `?arsenal=flinte` (`pistole2`, `uzi`, `uzi2`, `plasma`, `chaingun`, `doppelflinte`, `raketenwerfer`, `plasmagewehr`, `laser`) legt nur diese in die Hand, mit der `2` als Paar
 - `?brut` – führt gleich in den Raum der Brut; `?brut=koloss`, `?brut=lord.ash` oder `?brut=7` schlägt diesen Gegner auf
 - `?zoo` – stellt alle Monster und jede Beute nebeneinander auf (`?zoo=neu`: Häscher, Schemen,
   Unke, Glöckner, der Marodeur mit seinen beiden Flaschenteufeln und der Langfinger; `?zoo=grauen`: Wiedergänger – einer

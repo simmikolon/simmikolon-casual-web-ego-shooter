@@ -11,7 +11,7 @@ import { koerne } from '../art/waffen/bank';
 import { clamp } from '../core/util';
 import type { Pix } from '../gfx/pix';
 import { stageAt, STAGES } from '../game/data/arms';
-import { KALIBER, WAFFEN, WAFFEN_IDS, type WaffenId, WAHN } from '../game/data/arsenal';
+import { KALIBER, pulver, WAFFEN, WAFFEN_IDS, type WaffenId, WAHN } from '../game/data/arsenal';
 import { LEVEL_TIME } from '../game/notes';
 import { type Arsenal, DRIN, type Hand, KOMMT, PUMPE, RASTET, SCHNAPPT } from '../game/weapons/arsenal';
 import { DISCHARGE_LEVEL } from '../game/weapons/discharge';
@@ -24,7 +24,7 @@ import { drawArm, foreseeArm, raised } from './schubarm';
 /** Was in jeder Hand zuletzt zu sehen war: Fehlt ein Bild noch, bleibt es stehen */
 const shown = new Map<number, [Ansicht, Zeichnung]>();
 /** Mündungsfeuer: halbe Größe; und so viel Rauch */
-const FEUER: Record<WaffenId, number> = { pistole: 21, flinte: 34, uzi: 16, plasma: 21, chaingun: 24, doppelflinte: 30, raketenwerfer: 38 };
+const FEUER: Record<WaffenId, number> = { pistole: 21, flinte: 34, uzi: 16, plasma: 21, chaingun: 24, doppelflinte: 30, raketenwerfer: 38, plasmagewehr: 14, laser: 13 };
 /** Die Läufe der Doppelflinte: so weit (Bildpunkte) liegt jede Mündung neben der Mitte */
 const LAUF_AB = 7;
 /** Nach dem Schuss (s): So lange stehen die Klauen offen, so lange ist die Kammer dunkel, bis dahin sammelt sie sich neu */
@@ -55,6 +55,14 @@ function werfer(a: Arsenal, h: Hand, s: number, ruhe: string): Pose {
   return p < 0.78 ? { haltung: drin + 'c', dx: 0, dy: TIEF - 4 * (1 - weich((p - DRIN) / 0.1)) } : { haltung: drin + 'd', dx: 0, dy: TIEF };
 }
 
+/** Der Laser: Solange er brennt, reißt der Schädel das Maul auf, je heißer, desto weiter; danach schließt er es langsam */
+function strahlt({ laser }: Arsenal, h: Hand, zeit: number): string {
+  const { heiss, an } = laser;
+  if (an && h.ammo > 0 && h.since < 0.12) return 'brennt' + (heiss < 0.35 ? 0 : heiss < 0.8 ? 1 : 2) + (Math.floor(zeit * 24) & 1 ? 'b' : '');
+  if (heiss > 0.25) return heiss > 0.6 ? 'heiss' : 'warm';
+  return h.ammo <= 0 ? 'leer' : ['ruhe', 'ruhe1', 'ruhe2'][Math.floor(zeit * 5) % 3];
+}
+
 /** Welche Haltung – und wohin geschoben (Bildpunkte; dx nach außen) */
 interface Pose {
   haltung: string;
@@ -79,7 +87,7 @@ function laeuft({ laeufe }: Arsenal, h: Hand): string {
 function pose(a: Arsenal, h: Hand, schnell: number, zeit: number): Pose {
   const { laden, paar, id } = a;
   // (in der Kammer der Plasmakanone tobt es, auch wenn er sie nur hält)
-  const ruhe = id === 'chaingun' ? laeuft(a, h) : h.ammo <= 0 && (id === 'pistole' || id === 'plasma' || id === 'doppelflinte') ? 'leer' : id === 'plasma' ? ['ruhe', 'ruhe1', 'ruhe2'][Math.floor(zeit * 7) % 3] : 'ruhe';
+  const ruhe = id === 'chaingun' ? laeuft(a, h) : id === 'laser' ? strahlt(a, h, zeit) : h.ammo <= 0 && (id === 'pistole' || id === 'plasma' || id === 'doppelflinte' || id === 'plasmagewehr') ? 'leer' : id === 'plasma' || id === 'plasmagewehr' ? ['ruhe', 'ruhe1', 'ruhe2'][Math.floor(zeit * 7) % 3] : 'ruhe';
   if (id === 'raketenwerfer') return werfer(a, h, h.since / schnell, h.ammo < a.def.magazin ? 'ruhe' + h.ammo : 'ruhe');
   if (laden.t < 0) {
     const s = h.since / schnell;
@@ -94,7 +102,10 @@ function pose(a: Arsenal, h: Hand, schnell: number, zeit: number): Pose {
       if (s < PLASMA[0]) haltung = 'feuer';
       else if (s < PLASMA[1]) haltung = 'rueck';
       else if (s < PLASMA[2] && h.ammo > 0) haltung = 'sammelt';
-    } else if (id === 'chaingun') haltung = ruhe;
+    } else if (id === 'plasmagewehr') {
+      if (s < 0.045) haltung = h.shots & 1 ? 'feuer' : 'feuer1';
+      else if (s < 0.075) haltung = 'rueck';
+    } else if (id === 'chaingun' || id === 'laser') haltung = ruhe;
     else if (id === 'doppelflinte') {
       if (s < 0.17) haltung = s < 0.075 ? 'feuer' : 'rueck';
     }
@@ -177,12 +188,36 @@ function hold(f: Frame, a: Arsenal, h: Hand): void {
   const feuer = h.since < 0.07 && a.laden.t < 0;
   // (zwei Läufe, zwei Feuer)
   const muendungen = a.def.kipp ? [-LAUF_AB, LAUF_AB] : [0];
-  if (feuer) muendungen.forEach((d, i) => flash(f, h.since, h.shots + i, x + d + Math.round(mx), y + Math.round(my), FEUER[a.id], a.def.kugel ? [a.id, a.color] : undefined));
+  if (feuer) muendungen.forEach((d, i) => flash(f, h.since, h.shots + i, x + d + Math.round(mx), y + Math.round(my), FEUER[a.id], pulver(a.def) ? undefined : [a.id, a.color]));
   const pic = z.bild;
   const p = sprite(place(r), 'arsenal_' + nameVon(zeigt), () => pic);
   if (p) r.hands.sprite2d(p.name, x + p.x, y + p.y, 1, WHITE, 0, 1, lit);
-  // (die Chaingun raucht erst, wenn sie glühend ausläuft)
-  if ((a.def.dreht ? a.laeufe.heiss > 0.3 && h.since > 0.1 : !a.def.hagel && !a.def.kugel) && a.laden.t < 0 && a.sunk < 0.2) for (const d of muendungen) smokes(f, h.since, x + d + Math.round(mx), y + Math.round(my), d < 0 ? -1 : side, both ? 1.3 : 0.8);
+  if (z.schirm && a.laden.t < 0) schirm(f, a, h, x + Math.round(z.schirm[0]), y + Math.round(z.schirm[1]));
+  // (der Strahl entspringt da, wo das Maul gerade ist)
+  if (a.def.strahl) {
+    const k = Math.tan(r.fovY / 2) / r.H;
+    a.laser.maul = [(x + mx - f.cx) * k, (f.H / 2 - y - my) * k, 0.5];
+  }
+  // (die Chaingun raucht erst, wenn sie glühend ausläuft, der Laser dampft, wenn er heiß war)
+  if ((a.def.dreht ? a.laeufe.heiss > 0.3 && h.since > 0.1 : a.def.strahl ? a.laser.heiss > 0.2 && h.since > 0.1 : !a.def.hagel && pulver(a.def)) && a.laden.t < 0 && a.sunk < 0.2) for (const d of muendungen) smokes(f, h.since, x + d + Math.round(mx), y + Math.round(my), d < 0 ? -1 : side, both ? 1.3 : 0.8);
+}
+
+/** So viele Lampen hat der Streifen des Lasers: von Grün bis Weiß */
+const LAMPEN = 8;
+/** Der kleine Schirm hinten auf der Waffe: Beim Plasmagewehr steht darauf, wie viel noch drin ist, beim Laser, wie heiß er ist */
+function schirm({ r, ui }: Frame, a: Arsenal, h: Hand, x: number, y: number): void {
+  const out = r.hands;
+  if (a.def.strahl) {
+    const an = Math.ceil(a.laser.heiss * LAMPEN - 0.05);
+    for (let i = 0; i < LAMPEN; i++) {
+      const k = i / (LAMPEN - 1);
+      const c: RGB = i < an ? [0.25 + 0.75 * k, 1, 0.3 + 0.55 * k * k] : [0.05, 0.13, 0.06];
+      out.fill(x - LAMPEN * 2 + i * 4, y - 3, 3, 6, c, i < an ? 0.7 : 0);
+    }
+    return;
+  }
+  if (h.ammo <= 0 && Math.floor(ui.clock * 6) & 1) return;
+  out.text('' + h.ammo, x + 1, y - 7, 2, h.ammo <= a.def.magazin / 4 ? [1, 0.72, 0.36] : [0.62, 0.8, 1], 0.5, 0.75, false);
 }
 
 // ---------------------------------------------------------------- Anzeige
@@ -193,7 +228,7 @@ const WIDE = 54;
 /** ... links davon steht, wie oft die Punkte zählen */
 const BALKEN = WIDE - 16;
 /** Patronen: Breite, Höhe, Abstand von einer zur nächsten – und für wie viele Schuss eine steht */
-const PATRONE: Record<WaffenId, readonly [number, number, number, number?]> = { pistole: [2, 5, 3], flinte: [4, 6, 6], uzi: [1, 4, 2], plasma: [4, 6, 5], chaingun: [2, 6, 3, 6], doppelflinte: [6, 12, 9], raketenwerfer: [5, 11, 8] };
+const PATRONE: Record<WaffenId, readonly [number, number, number, number?]> = { pistole: [2, 5, 3], flinte: [4, 6, 6], uzi: [1, 4, 2], plasma: [4, 6, 5], chaingun: [2, 6, 3, 6], doppelflinte: [6, 12, 9], raketenwerfer: [5, 11, 8], plasmagewehr: [3, 6, 4, 3], laser: [3, 6, 4, 8] };
 /** So lange (s) stehen nach dem Wechseln Name und Gürtel da */
 const ZEIGT = 2.2;
 
@@ -243,7 +278,7 @@ export function drawArsenalPanel(f: Frame): void {
 
   // ---- Patrone für Patrone, je Hand eine Reihe
   const [pw, ph, step, je = 1] = PATRONE[a.id];
-  const { magazin, hagel, kugel, dreht, kipp } = a.def;
+  const { magazin, hagel, dreht, kipp } = a.def;
   const zahl = Math.ceil(magazin / je);
   let py = ay - 3;
   for (const h of a.haende) {
@@ -258,7 +293,7 @@ export function drawArsenalPanel(f: Frame): void {
       if (da || eben) hud.fill(px + i * step, py, pw, ph - 1, eben ? WHITE : col, eben ? 0.9 : 0.15);
       else hud.fill(px + i * step, py + ph - 2, pw, 1, OFF);
       const fuss = ph > 8 ? 3 : 1;
-      if (da && (dreht || (!hagel && !kugel))) hud.fill(px + i * step, py + ph - 1 - fuss, pw, fuss, [0.85, 0.6, 0.22], 0.1);
+      if (da && pulver(a.def) && (dreht || !hagel)) hud.fill(px + i * step, py + ph - 1 - fuss, pw, fuss, [0.85, 0.6, 0.22], 0.1);
     }
   }
 
@@ -291,14 +326,15 @@ export function drawArsenalPanel(f: Frame): void {
 
 /** Klein am Gürtel: hell genug, dass jede Farbe darauf steht */
 function zeichen(id: WaffenId): Pix {
-  const p = seitlich(id, 540);
+  const p = seitlich(id, 600);
   for (let i = 0; i < p.d.length; i += 4) p.d.fill(Math.round(255 * Math.min(1, 0.5 + (p.d[i] + p.d[i + 1] + p.d[i + 2]) / 700)), i, i + 3);
   return p;
 }
 
-/** Höhe einer Zeile der Liste, und so weit vom Rand stehen ihre Tasten */
+/** Höhe einer Zeile der Liste – trägt er viel, rücken sie zusammen, damit sie unter dem Radar bleibt –, und so weit vom Rand stehen ihre Tasten */
 const ZEILE = 17,
-  SPALTE = 48;
+  RADAR_BIS = 68,
+  SPALTE = 46;
 
 /** Alles, was er trägt, in der Reihenfolge der Tasten: Die in der Hand leuchtet, wofür nichts mehr da ist, ist fast erloschen */
 function traegt(a: Arsenal): { id: WaffenId; on: boolean; leer: boolean; zwei: boolean }[] {
@@ -309,7 +345,9 @@ function traegt(a: Arsenal): { id: WaffenId; on: boolean; leer: boolean; zwei: b
 /** Beim Wechseln: eine Zeile je Waffe, am Rand übereinander, wo sie die in der Hand nicht verdecken. `y` = die unterste; liefert, wo es darüber weitergeht */
 function liste({ r }: Frame, a: Arsenal, x1: number, y: number): number {
   const { hud } = r;
-  for (const { id, on, leer, zwei } of traegt(a).reverse()) {
+  const alle = traegt(a).reverse();
+  const zeile = Math.min(ZEILE, Math.floor((y - RADAR_BIS) / Math.max(1, alle.length - 1)));
+  for (const { id, on, leer, zwei } of alle) {
     const { platz, col } = WAFFEN[id];
     const tint: RGB = on ? col : leer ? OFF : LAV;
     const name = 'guertel_' + id;
@@ -322,7 +360,7 @@ function liste({ r }: Frame, a: Arsenal, x1: number, y: number): number {
       if (zwei) hud.sprite2d(name, x - 3, at - 3, 1, [tint[0] * 0.6, tint[1] * 0.6, tint[2] * 0.6], on ? 0.2 : 0);
       hud.sprite2d(name, x, at, 1, tint, on ? 0.35 : 0);
     }
-    y -= ZEILE;
+    y -= zeile;
   }
   return y;
 }

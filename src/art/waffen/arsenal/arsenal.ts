@@ -12,13 +12,15 @@ import type { P2 } from '../relikt-teile';
 import * as CH from './chaingun';
 import * as DF from './doppelflinte';
 import * as FL from './flinte';
+import * as LA from './laser';
 import * as PI from './pistole';
 import * as PL from './plasma';
+import * as PG from './plasmagewehr';
 import * as RW from './raketenwerfer';
 import { greife, stehe, type Stand, stuetze } from './teile';
 import * as UZ from './uzi';
 
-export type Bauart = 'pistole' | 'flinte' | 'uzi' | 'plasma' | 'chaingun' | 'doppelflinte' | 'raketenwerfer';
+export type Bauart = 'pistole' | 'flinte' | 'uzi' | 'plasma' | 'chaingun' | 'doppelflinte' | 'raketenwerfer' | 'plasmagewehr' | 'laser';
 /** Was gerade zu sehen ist: `seite` −1 = in der linken Hand, `zwei` = eine von zweien (dann sitzt sie weiter außen) */
 export interface Ansicht {
   art: Bauart;
@@ -30,6 +32,8 @@ export interface Zeichnung {
   bild: Bild;
   /** Mündung im Bild, ab der Bildmitte */
   muendung: P2;
+  /** Mitte ihres Schirms, solange er zum Auge zeigt: Was darauf steht, setzt hud/arsenal.ts */
+  schirm?: P2;
 }
 export const nameVon = (a: Ansicht): string => `${a.art}_${a.haltung}${a.zwei ? (a.seite < 0 ? '_l' : '_r') : ''}`;
 
@@ -42,6 +46,8 @@ const PLATZ: Record<Bauart, { eine: V3; zwei: V3 }> = {
   chaingun: { eine: [14.8, -11.2, 38], zwei: [23, -13, 40] },
   doppelflinte: { eine: [0, -12.8, 34], zwei: [23, -13, 40] },
   raketenwerfer: { eine: [18, -12.4, 41], zwei: [24, -13, 42] },
+  plasmagewehr: { eine: [16.4, -11.8, 39], zwei: [23, -13, 40] },
+  laser: { eine: [16.6, -12.4, 40], zwei: [23, -13, 40] },
 };
 /** Verschlussteil (Schlitten, Vorderschaft, Verschluss, Klauen) 0..1, Magazin (cm heraus, null = keines), was die linke Hand hält */
 interface Haltung extends Partial<Stand> {
@@ -74,12 +80,17 @@ interface Haltung extends Partial<Stand> {
 /** Dieselbe Haltung in jedem Bild der Drehung: name, name1, name2 … */
 const drehend = (name: string, h: Haltung): Record<string, Haltung> => Object.fromEntries(Array.from({ length: CH.BILDER }, (_, i) => [name + (i || ''), { ...h, dreh: i }]));
 const NACH: Haltung = { weg: [-4, 6.5, 2], hoch: 20, roll: -34, gier: 4 };
-/** Die Plasmakanone legt er nur schräg: Die Zelle steckt in ihrer linken Flanke */
+/** Die Plasmakanone und den Laser legt er nur schräg: Zelle und Kristall stecken in der linken Flanke */
 const QUER: Haltung = { weg: [-3, 3.4, 3], hoch: 13, roll: -13, gier: 11 };
 /** Die Doppelflinte klappt er auf und dreht sie dabei zur Seite: So blickt man in beide Kammern, und die linke Hand kommt heran */
 const AUF: Haltung = { weg: [-5, 3, 6], hoch: 22, gier: 28, roll: 14, offen: 46, gespannt: false };
 /** Der Raketenwerfer legt sich quer, seine linke Flanke zum Auge: So sieht man die Kammer, in die die Rakete fährt */
 const SCHRAEG: Haltung = { weg: [-9, 3, 12], hoch: 12, gier: -26, roll: 10, hand: 'patrone' };
+/** So sieht der Laser aus, solange der Strahl steht */
+const brennt = (n: number, lauf: number, glut: number): Record<string, Haltung> => ({
+  ['brennt' + n]: { glut, lauf, wirbel: 0, weg: [0.1, 0, -0.5 - n * 0.2], hoch: 0.5, feuer: true },
+  ['brennt' + n + 'b']: { glut, lauf: lauf - 0.06, wirbel: 2, weg: [0.25, 0.08, -0.6 - n * 0.2], hoch: 0.4, feuer: true },
+});
 const von = (a: number, n: number): number[] => Array.from({ length: n }, (_, i) => a + i);
 /** Seine Haltungen mit n Raketen: Was feuert, ist die oberste, dann rückt die nächste nach. Beim Laden wandern die vollen von links unten herum nach oben */
 const trommel = (n: number): Record<string, Haltung> => ({
@@ -175,6 +186,38 @@ export const STAND: Record<Bauart, Record<string, Haltung>> = {
     lade6: { weg: [-2, 2.8, 3], hoch: 17, gier: 13, roll: 7, offen: 17, hand: 'fort' },
     lade7: { weg: [0, 1.4, 0.6], hoch: 6 },
   },
+  // (Ringe aus Licht laufen durch den Beschleuniger; schießt es, flammen auch die Runen auf)
+  plasmagewehr: {
+    ruhe: { glut: 2, wirbel: 0 },
+    ruhe1: { glut: 2, wirbel: 1 },
+    ruhe2: { glut: 2, wirbel: 2 },
+    feuer: { glut: 3, wirbel: 1, weg: [0.3, 0, -1.3], hoch: 1.7, feuer: true },
+    feuer1: { glut: 3, wirbel: 2, weg: [0.3, 0.1, -1.2], hoch: 1.3, gier: 0.5, feuer: true },
+    rueck: { glut: 1, wirbel: 0, weg: [0.1, 0, -0.6], hoch: 0.8 },
+    leer: { glut: 0, wirbel: 0, voll: false },
+    lade1: { ...NACH, glut: 0, mag: 5, voll: false },
+    lade2: { ...NACH, glut: 0, mag: 14, hand: 'magazin', voll: true },
+    lade3: { ...NACH, glut: 0, mag: 5, hand: 'magazin', voll: true },
+    lade4: { ...NACH, weg: [-4, 7.5, 2], hoch: 23, glut: 1, wirbel: 1, mag: 0, hand: 'magazin', voll: true },
+    lade5: { weg: [-1.4, 1, 1], hoch: 4, roll: -8, glut: 3, wirbel: 2 },
+  },
+  // (solange er brennt, reißt der Schädel das Maul auf: 0, 1, 2 = so heiß ist er schon, je zwei Bilder; warm und heiss: Er kühlt wieder ab)
+  laser: {
+    ruhe: { glut: 1, wirbel: 0 },
+    ruhe1: { glut: 1, wirbel: 1 },
+    ruhe2: { glut: 1, wirbel: 2 },
+    ...brennt(0, 0.3, 2),
+    ...brennt(1, 0.65, 3),
+    ...brennt(2, 1, 3),
+    warm: { glut: 2, wirbel: 1, lauf: 0.3 },
+    heiss: { glut: 2, wirbel: 2, lauf: 0.65 },
+    leer: { glut: 0, voll: false },
+    lade1: { ...QUER, glut: 0, mag: 3, voll: false },
+    lade2: { ...QUER, glut: 0, mag: 11, hand: 'magazin', voll: true },
+    lade3: { ...QUER, glut: 0, mag: 4.5, hand: 'magazin', voll: true },
+    lade4: { ...QUER, weg: [-2.2, 3.7, 3], hoch: 14, glut: 1, mag: 0, hand: 'magazin', voll: true },
+    lade5: { weg: [-1.4, 1, 1], hoch: 4, roll: -5, gier: 4, glut: 3, wirbel: 2, lauf: 0.5 },
+  },
   raketenwerfer: Object.assign({}, ...von(0, RW.KAMMERN + 1).reverse().map(trommel)),
 };
 
@@ -186,13 +229,17 @@ export function zeichne({ art, haltung, seite, zwei }: Ansicht): Zeichnung {
   const [px, py, pz] = PLATZ[art][zwei ? 'zwei' : 'eine'];
   const [wx, wy, wz] = h.weg ?? [0, 0, 0];
   const q = stehe({ p: [seite * (px + wx), py + wy, pz + wz], hoch: h.hoch, gier: seite * (h.gier ?? 0), roll: seite * (h.roll ?? 0) });
-  const W = { pistole: PI, flinte: FL, uzi: UZ, plasma: PL, chaingun: CH, doppelflinte: DF, raketenwerfer: RW }[art];
+  const W = { pistole: PI, flinte: FL, uzi: UZ, plasma: PL, chaingun: CH, doppelflinte: DF, raketenwerfer: RW, plasmagewehr: PG, laser: LA }[art];
   const vorn = at(q, W.MUENDUNG);
   return mitKorn(1, () => {
     const b = new Bank(seite);
     if (art === 'plasma') {
       const glut = h.glut ?? 0;
       if (glut) b.schein = { at: at(q, [0, 0.5, glut > 2 ? 35 : 36]), r: glut > 2 ? 26 : 6 + glut * 3, farbe: PL.SCHEIN };
+    } else if (art === 'plasmagewehr') {
+      if (h.glut) b.schein = { at: at(q, [0, 1, 30]), r: h.glut > 2 ? 24 : 8 + h.glut * 2, farbe: PG.SCHEIN };
+    } else if (art === 'laser') {
+      if (h.glut) b.schein = { at: at(q, [0, 0.5, 34]), r: 6 + h.glut * 6 + (h.lauf ?? 0) * 6, farbe: LA.SCHEIN };
     } else if (h.feuer) b.schein = { at: at(q, [0, 2.5, W.LANG + 2]), r: art === 'doppelflinte' || art === 'raketenwerfer' ? 24 : art === 'flinte' ? 18 : 12 };
     const mag = h.mag === undefined ? 0 : h.mag;
     if (art === 'pistole') {
@@ -207,6 +254,16 @@ export function zeichne({ art, haltung, seite, zwei }: Ansicht): Zeichnung {
       PL.kanone(b, q, { auf: h.lauf ?? 0, glut: h.glut ?? 0, wirbel: h.wirbel ?? 0, zelle: mag, voll: h.voll ?? true });
       greife(b, q, 1, [2.7, -7.4, 0.2], h.feuer ? 'abzug' : 'ruhe');
       if (h.hand === 'magazin') greife(b, PL.anZelle(q, mag!), -1, [2.4, 3.4 - PL.ZELLE, 1.4], 'faust', [30, -50, 26]);
+      else stuetze(b, q, [2.6, -6.9, 27]);
+    } else if (art === 'plasmagewehr') {
+      PG.gewehr(b, q, { glut: h.glut ?? 0, wirbel: h.wirbel ?? 0, zelle: mag, voll: h.voll ?? true });
+      greife(b, q, 1, [2.7, -6.6, 1], h.feuer ? 'abzug' : 'ruhe');
+      if (h.hand === 'magazin') greife(b, PG.anSchacht(q, mag!), -1, [2.3, -5.4, 1.4], 'faust', [30, -50, 26]);
+      else stuetze(b, q, [2.6, -6.2, 28]);
+    } else if (art === 'laser') {
+      LA.strahler(b, q, { auf: h.lauf ?? 0, glut: h.glut ?? 0, wirbel: h.wirbel ?? 0, kristall: mag, voll: h.voll ?? true });
+      greife(b, q, 1, [2.7, -7, 0.4], h.feuer ? 'abzug' : 'ruhe');
+      if (h.hand === 'magazin') greife(b, LA.anSchacht(q, mag!), -1, [2.4, 3 - LA.KRISTALL, 1.4], 'faust', [30, -50, 26]);
       else stuetze(b, q, [2.6, -6.9, 27]);
     } else if (art === 'chaingun') {
       const weg = h.kiste === undefined ? ([0, 0, 0] as V3) : h.kiste;
@@ -244,6 +301,7 @@ export function zeichne({ art, haltung, seite, zwei }: Ansicht): Zeichnung {
         stuetze(b, q, [fuss[0] + 2.6, fuss[1] - 2, fuss[2] + 3]);
       }
     }
-    return { bild: b.zeichne(), muendung: imBild(vorn) };
+    const schirm = art === 'plasmagewehr' ? PG.SCHIRM : art === 'laser' ? LA.SCHIRM : null;
+    return { bild: b.zeichne(), muendung: imBild(vorn), schirm: schirm && !/lade[1-4]/.test(haltung) ? imBild(at(q, schirm)) : undefined };
   }, seite > 0 ? 200 : 247);
 }

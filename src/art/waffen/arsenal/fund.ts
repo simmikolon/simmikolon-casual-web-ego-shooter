@@ -8,8 +8,10 @@ import { MESSING } from '../faust';
 import * as CH from './chaingun';
 import * as DF from './doppelflinte';
 import * as FL from './flinte';
+import * as LA from './laser';
 import * as PI from './pistole';
 import * as PL from './plasma';
+import * as PG from './plasmagewehr';
 import * as RW from './raketenwerfer';
 import { DUNKEL, OLIV } from './teile';
 import * as UZ from './uzi';
@@ -22,7 +24,7 @@ const mal = (a: M3, b: M3): M3 => a.map((z) => [0, 1, 2].map((j) => z[0] * b[0][
 export function seitlich(id: WaffenId, weit: number): Pix {
   return mitKorn(1, () => {
     const b = new Bank();
-    const [lang, hoch] = { pistole: [PI.LANG, 4], flinte: [FL.LANG - 4, 2], uzi: [UZ.LANG, 5], plasma: [PL.LANG - 2, 3], chaingun: [CH.LANG, 3], doppelflinte: [DF.LANG, 3], raketenwerfer: [RW.LANG, 3] }[id];
+    const [lang, hoch] = { pistole: [PI.LANG, 4], flinte: [FL.LANG - 4, 2], uzi: [UZ.LANG, 5], plasma: [PL.LANG - 2, 3], chaingun: [CH.LANG, 3], doppelflinte: [DF.LANG, 3], raketenwerfer: [RW.LANG, 3], plasmagewehr: [PG.LANG, 4], laser: [LA.LANG, 2] }[id];
     const q: Ort = { m: mal(rot(0, -14, 0), QUER), o: [-lang / 2, hoch, weit] };
     if (id === 'pistole') PI.pistole(b, q, { schlitten: 0, magazin: 0, seite: -1 });
     else if (id === 'flinte') FL.flinte(b, q, { schaft: 0 });
@@ -30,6 +32,8 @@ export function seitlich(id: WaffenId, weit: number): Pix {
     else if (id === 'chaingun') CH.chaingun(b, { ...q, o: [lang / 2, hoch, weit] }, { dreh: 0, heiss: 0, wach: false, gurt: true, kiste: [0, 0, 0], deckel: 0 });
     else if (id === 'doppelflinte') DF.doppelflinte(b, { ...q, o: [lang / 2, hoch, weit] }, { offen: 0, gespannt: true, drin: 0 });
     else if (id === 'raketenwerfer') RW.werfer(b, { ...q, o: [lang / 2, hoch, weit] }, { voll: [0, 1, 2, 3, 4], dreh: 0, glut: 0 });
+    else if (id === 'plasmagewehr') PG.gewehr(b, { ...q, o: [lang / 2, hoch, weit] }, { glut: 2, wirbel: 0, zelle: 0, voll: true });
+    else if (id === 'laser') LA.strahler(b, { ...q, o: [lang / 2, hoch, weit] }, { auf: 0.4, glut: 2, wirbel: 0, kristall: 0, voll: true });
     else UZ.uzi(b, q, { verschluss: 0, magazin: 0, seite: -1 });
     return b.zeichne().pix;
   });
@@ -62,6 +66,11 @@ export function schachtel(k: Kaliber): Pix {
       // zwei volle Zellen, eine steht, eine lehnt daran
       PL.zelle(b, { m: q.m, o: [-1.6, 4.6, 80] }, true, 0, 60);
       PL.zelle(b, { m: mal(q.m, rot(0, 0, -34)), o: [2.6, 3.2, 78] }, true, 1, 70);
+      return b.zeichne().pix;
+    }
+    if (k === 'kristall') {
+      // drei Kristalle, die Spitzen nach oben, gespreizt wie Finger
+      for (const [w, x, y, z] of [[-26, -1.6, 4, 82], [30, 2, 3.6, 80], [4, 0.2, 5.4, 76]]) LA.kristall(b, { m: mal(q.m, rot(0, 0, w)), o: [x + Math.sin((w * Math.PI) / 180) * 2, y, z] }, true, 60 + w);
       return b.zeichne().pix;
     }
     if (k === 'gurt') {

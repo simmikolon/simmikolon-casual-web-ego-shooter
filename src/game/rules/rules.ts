@@ -17,6 +17,7 @@ import { CORES, STAGES } from '../data/arms';
 import { ENEMIES, GOLD, SOUL_OF, type EType } from '../data/enemies';
 import { WAGE_POINTS, WAGE_SOULS, type WageId } from '../data/pacts';
 import { MUT_IDS, MUTATORS, type MutId, PERK_IDS, type PerkId, PERKS } from '../data/perks';
+import { WAFFEN } from '../data/arsenal';
 import * as W from '../data/waves';
 import { BAT_FROM } from '../ai/bat';
 import { Pact } from '../ai/pact';
@@ -157,9 +158,12 @@ export class Rules {
     // aus neuer Richtung: eine der Pforten zieht um
     if (list.length) list[n % list.length].life = 0;
     // die ersten beiden Kerne kommen schon mitten in der ersten Welle: bis dahin kennt man das nackte Relikt
-    if (this.g.wave !== 1 || n !== 1) return;
-    if (!this.arsenal) this.g.notes.tick('ZWEI KERNE AM ALTAR', this.relic.present(), 3.2);
-    else if (this.arsenal.gift(0)) this.g.notes.tick('EINE ZWEITE PISTOLE AM ALTAR', this.arsenal.color, 3.2);
+    if (n !== 1) return;
+    if (this.arsenal) {
+      // (mit den klassischen Waffen gibt der Altar auch später manche mitten in einer Welle her)
+      const id = this.arsenal.gift(this.g.wave - 0.5);
+      if (id) this.g.notes.tick(this.arsenal.ansage(id), WAFFEN[id].col, 3.2);
+    } else if (this.g.wave === 1) this.g.notes.tick('ZWEI KERNE AM ALTAR', this.relic.present(), 3.2);
   }
 
   /** Der Pakt der Kolosse: sie kommen zu jedem Schub obendrauf (nicht aus dem Kontingent), so viele hineinpassen. */
@@ -358,6 +362,8 @@ export class Rules {
     relic.pyres.lights(L);
     this.arsenal?.plasma.lights(L);
     this.arsenal?.raketen.lights(L);
+    this.arsenal?.bolzen.lights(L);
+    this.arsenal?.laser.lights(L);
     this.portal.lights(L, time);
   }
 
@@ -367,6 +373,8 @@ export class Rules {
     this.arsenal?.cases.draw(r, rx, rz);
     this.arsenal?.plasma.draw(r, rx, rz);
     this.arsenal?.raketen.draw(r, rx, rz);
+    this.arsenal?.bolzen.draw(r, rx, rz, cam);
+    this.arsenal?.laser.draw(r, rx, rz, cam);
     relic.orbs.draw(r, cam, rx, rz);
     relic.bonds.draw(r, cam, rx, rz, time, CORES.arc.col);
     relic.rams.draw(r, rx, rz, cam);

@@ -1,10 +1,10 @@
 // Wie die klassischen Waffen klingen: Pulver, Stahl und Federn. Bei jedem Schuss dasselbe Gerüst – ein harter Knall, darunter ein Schlag in den
-// Magen, dahinter der Hall – nur die Größe ändert sich. Dazu alles, was klappert: Magazine, Schlitten, der Vorderschaft, Patronen. Nur die
-// Plasmakanone kennt kein Pulver: Sie reißt die Luft auf.
+// Magen, dahinter der Hall – nur die Größe ändert sich. Dazu alles, was klappert: Magazine, Schlitten, der Vorderschaft, Patronen. Kein
+// Pulver kennen nur die Plasmakanone (sie reißt die Luft auf), das Plasmagewehr (es peitscht) und der Laser (er summt, bis er kreischt).
 import type { Kit } from '../audio';
 
 /** `side` −1: die in der linken Hand ist einen Hauch tiefer */
-export function knall({ t, out, tone, burst }: Kit, was: 'pistole' | 'flinte' | 'uzi' | 'plasma' | 'chaingun' | 'doppelflinte' | 'raketenwerfer', side: number): void {
+export function knall({ t, out, tone, burst }: Kit, was: 'pistole' | 'flinte' | 'uzi' | 'plasma' | 'chaingun' | 'doppelflinte' | 'raketenwerfer' | 'plasmagewehr' | 'laser', side: number): void {
   const p = (1 + (Math.random() - 0.5) * 0.07) * (side < 0 ? 0.93 : 1);
   if (was === 'pistole') {
     burst('highpass', 3000 * p, 0.6, t, 0.02, 0.5, out);
@@ -46,6 +46,13 @@ export function knall({ t, out, tone, burst }: Kit, was: 'pistole' | 'flinte' | 
     tone('square', 620 * p, 58, t + 0.012, 0.16, 0.13, out);
     burst('bandpass', 2600 * p, 1.4, t, 0.3, 0.44, out, 260);
     for (const d of [0.12, 0.17, 0.25]) burst('bandpass', 5200 * p, 7, t + d, 0.014, 0.13, out);
+  } else if (was === 'plasmagewehr') {
+    // (zehn in der Sekunde: ein Peitschen, das von oben herabfällt, und ein kurzer Stoß darunter)
+    burst('highpass', 4200 * p, 0.8, t, 0.014, 0.24, out);
+    tone('sawtooth', 1750 * p, 210, t, 0.085, 0.15, out);
+    tone('square', 880 * p, 120, t, 0.06, 0.09, out);
+    tone('sine', 230 * p, 62, t, 0.1, 0.5, out);
+    burst('bandpass', 3000 * p, 1.6, t, 0.1, 0.2, out, 700);
   } else if (was === 'chaingun') {
     // (tiefer und schwerer als die Uzi, dafür fast ohne Hall: Bei zwanzig in der Sekunde würde daraus Brei)
     burst('highpass', 2300 * p, 0.6, t, 0.014, 0.32, out);
@@ -106,6 +113,53 @@ export function zerplatzt({ t, out, tone, burst }: Kit, vol: number): void {
   burst('lowpass', 2600, 0.8, t, 0.24, 0.5 * vol, out, 180);
   burst('highpass', 2800, 0.8, t, 0.16, 0.26 * vol, out, 7600);
   tone('sawtooth', 760, 70, t, 0.14, 0.1 * vol, out);
+}
+
+/** Ein Bolzen des Plasmagewehrs trifft: ein kurzes Zischen */
+export function bolzenTrifft({ t, out, tone, burst }: Kit, vol: number): void {
+  burst('highpass', 3400, 0.8, t, 0.06, 0.22 * vol, out, 7000);
+  tone('sine', 420, 110, t, 0.07, 0.24 * vol, out);
+}
+
+/** Der Laser zündet, `heiss` = so heiß war er noch */
+export function zuendet({ t, out, tone, burst }: Kit, heiss: number): void {
+  burst('highpass', 2800, 0.7, t, 0.05, 0.3, out);
+  tone('sine', 150, 52, t, 0.16, 0.6, out);
+  tone('sawtooth', 240 + 200 * heiss, 900 + 500 * heiss, t, 0.12, 0.12, out);
+}
+
+/** Solange er brennt: lauter kurze Stücke, die ineinander übergehen. Je heißer, desto höher und schärfer */
+export function strahl({ t, out, tone, burst }: Kit, heiss: number): void {
+  const f = 92 + 54 * heiss;
+  tone('sawtooth', f, f * 1.01, t, 0.2, 0.13, out, 0.05);
+  tone('square', f * 2.02, f * 2.03, t, 0.2, 0.04 + 0.02 * heiss, out, 0.05);
+  tone('sine', 760 + 820 * heiss, 770 + 840 * heiss, t, 0.2, 0.05 + 0.03 * heiss, out, 0.05);
+  burst('bandpass', 2300 + 2200 * heiss, 2.2, t, 0.18, 0.1 + 0.12 * heiss, out);
+  burst('lowpass', 260, 0.8, t, 0.18, 0.2, out);
+}
+
+/** Er erlischt: Der Ton stürzt ab, und das Maul dampft */
+export function erlischt({ t, out, tone, burst }: Kit, heiss: number): void {
+  tone('sawtooth', 300 + 300 * heiss, 46, t, 0.22 + 0.2 * heiss, 0.1, out);
+  tone('sine', 700 + 700 * heiss, 90, t, 0.24, 0.1, out);
+  burst('highpass', 3600, 0.7, t + 0.04, 0.2 + 0.7 * heiss, 0.06 + 0.12 * heiss, out, 6400);
+}
+
+/** Ein Kristall: 0 der ausgebrannte springt heraus; 1 der neue fährt in seinen Schacht; 2 der Schädel erwacht */
+export function kristall({ t, out, tone, burst }: Kit, step: 0 | 1 | 2): void {
+  if (step === 0) {
+    burst('bandpass', 1700, 4, t, 0.028, 0.44, out);
+    burst('highpass', 3000, 0.8, t + 0.02, 0.26, 0.18, out, 6200);
+    tone('triangle', 1480, 1320, t + 0.03, 0.16, 0.1, out);
+  } else if (step === 1) {
+    for (const [d, f] of [[0, 1900], [0.03, 2540], [0.055, 3180]]) tone('triangle', f, f * 0.98, t + d, 0.2, 0.09, out);
+    burst('bandpass', 1200, 1.6, t + 0.05, 0.05, 0.42, out, 700);
+    tone('sine', 160, 64, t + 0.06, 0.12, 0.48, out);
+  } else {
+    tone('sawtooth', 58, 124, t, 0.4, 0.13, out, 0.12);
+    tone('sine', 420, 1260, t, 0.36, 0.1, out, 0.14);
+    burst('bandpass', 700, 1.4, t + 0.04, 0.34, 0.2, out, 1500);
+  }
 }
 
 /** Der Motor der Chaingun: `an` – ein Schütz fällt, und er zieht hoch; sonst läuft er aus, `fahrt` = so schnell war er (0..1) */
