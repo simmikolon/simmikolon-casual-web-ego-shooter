@@ -258,9 +258,9 @@ const open = (floorTex: CellType['floorTex'], riserTex: number = T.BH_RISER): Ce
 const stairs = (dx: number, dz: number, more: Partial<CellType> = {}): CellType => ({ solid: false, height: 0, ceil: 0, floorTex: T.BH_STEP, riserTex: T.BH_RISER, stair: [dx, dz], ...more });
 const roofed = (floorTex: CellType['floorTex'], ceil: number, ceilTex: CellType['ceilTex'], over: number, lintel: Seg[]): CellType => ({ solid: false, height: 0, ceil, floorTex, ceilTex, over, lintel });
 
-/** Der Kerker: so hoch seine Mauern, so hoch die Decke darin */
+/** Der Kerker: so hoch seine Mauern, und so hoch die Decke in Kerker, Schädelkeller und Henkerstube – niedriger käme der Fürst nicht hinein */
 const CELLAR_H = 4.5,
-  CELLAR_CEIL = 2;
+  CELLAR_CEIL = 2.5;
 const cellarWall = (level: number) => (x: number, z: number): number => {
   const r = h2(x * 7 + 3 + level * 13, z * 3 + 5);
   return level > 0 ? (r < 0.2 ? T.KE_WAND2 : T.KE_WAND) : r < 0.24 ? T.KE_ZELLE : r < 0.44 ? T.KE_KETTEN : r < 0.6 ? T.KE_WAND2 : T.KE_WAND;
@@ -272,6 +272,13 @@ const tower = (h: number, ceil: number, top: Seg[] = []): CellType => ({
   ceil: 0,
   segs: [{ y0: 0, y1: ceil - 1, tex: T.KE_PFEILER }, { y0: ceil - 1, y1: ceil, tex: T.KE_PFEILER_TOP }, ...top],
 });
+
+/** Ein Pfeiler darin, bis unter die Decke */
+const POST: Seg[] = [
+  { y0: 0, y1: 1, tex: T.KE_PFEILER },
+  { y0: 1, y1: CELLAR_CEIL - 1, tex: T.KE_PFEILER },
+  { y0: CELLAR_CEIL - 1, y1: CELLAR_CEIL, tex: T.KE_PFEILER_TOP },
+];
 
 const CELLS: Record<string, CellType> = {
   '#': {
@@ -323,8 +330,8 @@ const CELLS: Record<string, CellType> = {
   }),
   n: block(0.25, T.BH_EARTH0 + 1, T.BH_EARTH0 + 1),
   T: block(0.5, T.BH_BOX, T.BH_CAP, { roofTex: T.BH_VAULT }),
-  q: { ...tower(CELLAR_H, CELLAR_CEIL), segs: [{ y0: 0, y1: 1, tex: T.KE_PFEILER }, { y0: 1, y1: CELLAR_CEIL, tex: T.KE_PFEILER_TOP }, { y0: CELLAR_CEIL, y1: CELLAR_H, tex: T.KE_WAND }] },
-  Q: { ...tower(EAVES, 2), segs: [{ y0: 0, y1: 1, tex: T.KE_PFEILER }, { y0: 1, y1: 2, tex: T.KE_PFEILER_TOP }, { y0: 2, y1: EAVES, tex: T.KE_WAND }] },
+  q: { ...tower(CELLAR_H, CELLAR_CEIL), segs: [...POST, { y0: CELLAR_CEIL, y1: CELLAR_H, tex: T.KE_WAND }] },
+  Q: { ...tower(EAVES, CELLAR_CEIL), segs: [...POST, { y0: CELLAR_CEIL, y1: EAVES, tex: T.KE_WAND }] },
   // ---- im Freien
   '.': open(pave),
   x: open((x, z) => (h2(x + 2, z + 19) < 0.86 ? T.HELL_SLAB : T.HELL_LOW)),
@@ -339,8 +346,8 @@ const CELLS: Record<string, CellType> = {
   '<': stairs(-1, 0, { ceil: 1.75, ceilTex: T.KE_DECKE, over: 3.5, lintel: [{ y0: 1.75, y1: 3.5, tex: T.KE_WAND }] }),
   ',': roofed(flag, CEIL_H, T.KE_DECKE, EAVES, UPPER),
   a: roofed(flag, CEIL_H, T.KE_DECKE, EAVES, UPPER),
-  s: roofed(graves, 2, T.BH_VAULT, EAVES, [{ y0: 2, y1: EAVES, tex: T.KE_WAND }]),
-  z: roofed(T.SM_BODEN, 2, T.SM_DECKE, EAVES, [{ y0: 2, y1: EAVES, tex: T.SM_WAND }]),
+  s: roofed(graves, CELLAR_CEIL, T.BH_VAULT, EAVES, [{ y0: CELLAR_CEIL, y1: EAVES, tex: T.KE_WAND }]),
+  z: roofed(T.SM_BODEN, CELLAR_CEIL, T.SM_DECKE, EAVES, [{ y0: CELLAR_CEIL, y1: EAVES, tex: T.SM_WAND }]),
   k: roofed(cellar, CELLAR_CEIL, ribs, CELLAR_H, [{ y0: CELLAR_CEIL, y1: CELLAR_H, tex: T.KE_WAND }]),
   g: roofed(cellar, 1.5, T.KE_DECKE, CELLAR_H, [{ y0: 1.5, y1: 2, tex: T.KE_PFEILER_TOP }, { y0: 2, y1: CELLAR_H, tex: T.KE_WAND }]),
 };
@@ -393,7 +400,7 @@ function lights(): LightDef[] {
   L.push(shine(8, 0.9, 54.5, 6.5, GHOST, 0.42), fackel(2, 50.5, 1, 0, false, MID + 0.82), fackel(15, 57.5, -1, 0, false, MID + 0.82));
   // Schädelkeller: Kerzen auf den Kisten, Leuchter aus Gebein
   L.push(shine(C, MID + 0.9, 55.5, 6, AMBER, 0.95), shine(24, MID + 0.9, 59.8, 4.6, AMBER, 0.85), shine(44, MID + 0.9, 59.8, 4.6, AMBER, 0.85));
-  L.push(shine(24, MID + 1.3, 54.5, 5.5, SULPHUR, 0.8), shine(44, MID + 1.3, 54.5, 5.5, SULPHUR, 0.8));
+  L.push(shine(24, MID + 1.7, 54.5, 5.5, SULPHUR, 0.8), shine(44, MID + 1.7, 54.5, 5.5, SULPHUR, 0.8));
   L.push(fackel(18, 56.5, 1, 0, true, MID + 0.82), fackel(50, 56.5, -1, 0, true, MID + 0.82));
   // Kerker: im Gang brennt Pech, in den Zellen fast nichts
   for (const z of [32, 47]) L.push(fackel(53, z, 1, 0), fackel(66, z - 2, -1, 0, true));
@@ -609,11 +616,11 @@ function props(): PropDef[] {
     on('bh_licht' + k, x, z, k === 'a' ? 20 : 46, 0.5, { ...kerzen, phase: x });
   }
   for (const s of [-1, 1]) {
-    put('bh_leuchter', C + s * 10, MID + 2, 54.6, 62, { ...hang, ...kerzen, phase: s });
+    put('bh_leuchter', C + s * 10, MID + CELLAR_CEIL, 54.6, 62, { ...hang, ...kerzen, phase: s });
     flat('hgeruest0', C + s * 14, MID, 50.06, 58, SOUTH);
     flat('hgeruest0', C + s * 5.5, MID, 60.94, 58, NORTH);
     on('bh_pyramide', C + s * 13.4, 56, 58, 0, { ...kerzen, phase: s });
-    flat('bh_girlande4', C + s * 5, MID + 2, 53.5, 128, SOUTH, hang);
+    flat('bh_girlande4', C + s * 5, MID + CELLAR_CEIL, 53.5, 128, SOUTH, hang);
   }
   on('hjungfer1', 38.6, 51, 38);
   on('hjungfer1', 29.4, 51, 38);
@@ -704,7 +711,7 @@ function props(): PropDef[] {
   on('hwaffen0', 59.8, 11.6, 36);
   on('hwaffen0', 51.8, 5.2, 36);
   on('hbottich', 59.9, 5, 33);
-  put('hkaefig', 55.6, TOP + 2, 6, 22, hang);
+  put('hkaefig', 55.6, TOP + CELLAR_CEIL, 6, 22, hang);
 
   // ---- was aufsteigt und was tropft
   for (const [x, z] of [
@@ -721,9 +728,9 @@ function props(): PropDef[] {
     [47.7, 4.4, 28.6, 0.5],
     [20.3, 4.4, 40.6, 0.45],
     [47.7, 4.4, 39.4, 0.55],
-    [54.6, 2, 30.6, 0.4],
-    [64.2, 2, 38.6, 0.5],
-    [58, 2, 36.2, 0.35],
+    [54.6, CELLAR_CEIL, 30.6, 0.4],
+    [64.2, CELLAR_CEIL, 38.6, 0.5],
+    [58, CELLAR_CEIL, 36.2, 0.35],
   ]) {
     P.push({ sprite: '', x, y, z, w: 0, emit: 'drip', rate, phase: x * 1.37 });
   }

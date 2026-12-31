@@ -21,7 +21,7 @@ const tu = (js) => ['eval', `(g, h) => { ${js} return 0; }`];
 
 // ---- Stellen
 const TITEL = { start: [0, 132], brut: [0, 156], einstellungen: [0, 180], daneben: [170, 174] };
-const ARENEN = { zurueck: [-134, 33], vor: [134, 33], grab: (i) => [(i - 2) * 27, 95], stufe: (i) => [0, 129 + 13 * i], heim: [-91, 206], kampf: [35, 206], daneben: [170, 150] };
+const ARENEN = { zurueck: [-134, 33], vor: [134, 33], grab: (i) => [(i - 2.5) * 27, 95], stufe: (i) => [0, 129 + 13 * i], heim: [-91, 206], kampf: [35, 206], daneben: [170, 150] };
 /** Der Raum der Brut: Pfeile links und rechts von ihm, er selbst, die Zeilen unter der Tafel */
 const BRUT = { zurueck: [-193, 122], vor: [-20, 122], ihn: [-107, 130], toeten: [93, 173], kampf: [93, 197], heim: [93, 221], daneben: [93, 100] };
 /** Der elfte in der Reihe: Er zerplatzt, statt zu fallen */
@@ -200,7 +200,7 @@ export default [
     name: 'titel: alle Arenen offen (?unlock)',
     url: '?unlock',
     watch,
-    steps: [START, t('Enter'), ...Array.from({ length: 5 }, (_, i) => [t('KeyD'), ['frames', 30, 15], merkt('wahl', String((i + 1) % 5))]).flat(), t('KeyA'), ...BILD, t('Enter'), modus('playing'), ['frames', 20, 10]],
+    steps: [START, t('Enter'), ...Array.from({ length: 6 }, (_, i) => [t('KeyD'), ['frames', 30, 15], merkt('wahl', String((i + 1) % 6))]).flat(), t('KeyA'), ...BILD, t('Enter'), modus('playing'), ['frames', 20, 10]],
   },
   {
     // die Maus ist im Titel noch gefangen: ein Klick hat dann keine Stelle und führt die markierte Zeile aus
@@ -221,9 +221,9 @@ export default [
     steps: [
       // (die Taste, mit der man hereinkommt, schießt noch nicht, auch wenn man sie hält)
       START, t('KeyS'), ['halte', 'Enter'], modus('brut'), STEHT, ist('g.enemies[0].hp === g.enemies[0].maxHp'), ['lasse', 'Enter'],
-      liest('GHUL', 'LEICHENFRESSER OHNE BAUCH', 'AB WELLE 1', 'IM KAMPF ERLEGT', '1.284', 'TÖTEN', 'KÄMPFEN', 'ZURÜCK', '1/27'), ist("h.did('fang') === 0"), ...BILD,
+      liest('GHUL', 'LEICHENFRESSER OHNE BAUCH', 'AB WELLE 1', 'IM KAMPF ERLEGT', '1.284', 'TÖTEN', 'KÄMPFEN', 'ZURÜCK', '1/28'), ist("h.did('fang') === 0"), ...BILD,
       // links/rechts blättert, über beide Enden
-      t('ArrowRight'), STEHT, liest('IRRLICHT', '2/27'), t('KeyA'), t('ArrowLeft'), STEHT, liest('NEBELFÜRST', '27/27'), ...BILD, t('KeyD'), STEHT, liest('GHUL'),
+      t('ArrowRight'), STEHT, liest('IRRLICHT', '2/28'), t('KeyA'), t('ArrowLeft'), STEHT, liest('NEBELFÜRST', '28/28'), ...BILD, t('KeyD'), STEHT, liest('GHUL'),
       // drei Schüsse, und er liegt da (und sein Arm daneben); dann kommt der Nächste. Gezählt wird das nicht
       ...Array.from({ length: 3 }, () => [t('Space'), ['frames', 12, 6]]).flat(), ist('g.gang.bodies.length === 2 && g.kills === 0'), ...BILD, ['frames', 150, 50], ist('g.enemies.length === 1'), merkt('erlegt.grunt', '1284'),
       // wer die Taste hält, schießt weiter – auch auf den Nächsten
@@ -241,7 +241,7 @@ export default [
   },
   ...beide('brut', { url: '?', watch: BRUT_WERTE }, (auf, art) => [
     START, auf(TITEL.brut), modus('brut'), STEHT, liest('GHUL'),
-    auf(BRUT.vor), auf(BRUT.vor), STEHT, liest('WICHT', '3/27'), auf(BRUT.zurueck), auf(BRUT.zurueck), STEHT, liest('GHUL', '1/27'), auf(BRUT.daneben), modus('brut'), ist('g.gang.bodies.length === 0'),
+    auf(BRUT.vor), auf(BRUT.vor), STEHT, liest('WICHT', '3/28'), auf(BRUT.zurueck), auf(BRUT.zurueck), STEHT, liest('GHUL', '1/28'), auf(BRUT.daneben), modus('brut'), ist('g.gang.bodies.length === 0'),
     // auf ihn, und auf den Knopf
     auf(BRUT.ihn), ['frames', 12, 12], auf(BRUT.toeten), ['frames', 12, 12], auf(BRUT.ihn), ['frames', 12, 12], ist('g.gang.bodies.length === 2'), ...BILD,
     ...(art === 'klick' ? [['zeiger', ...BRUT.kampf], ...BILD, ['zeiger', ...BRUT.vor], ...BILD, ['zeiger', ...BRUT.heim]] : []),
@@ -257,7 +257,7 @@ export default [
     watch: BRUT_WERTE,
     steps: [
       GAMEPAD, START, ...knoepfe(13, 0), modus('brut'), STEHT, liest('GHUL'), ist('g.enemies[0].hp === g.enemies[0].maxHp'),
-      ...knoepfe(15), STEHT, liest('2/27'), ...knoepfe(14, 14), STEHT, liest('27/27'), ...knoepfe(15), STEHT, liest('1/27'),
+      ...knoepfe(15), STEHT, liest('2/28'), ...knoepfe(14, 14), STEHT, liest('28/28'), ...knoepfe(15), STEHT, liest('1/28'),
       tu('druck(7);'), ['frames', 60, 20], tu('druck();'), ist('g.gang.bodies.length === 2'), ...BILD, ['frames', 100, 50],
       ...knoepfe(13), ...BILD, ...knoepfe(0), modus('playing'), ['frames', 90, 30], liest('ERLEGT 0'), tu('druck(7);'), ['frames', 30, 10], tu('druck();'),
       ...knoepfe(9), modus('paused'), ...BILD, ...knoepfe(13, 13, 0), modus('brut'), STEHT, ...knoepfe(1), modus('title'),
@@ -381,6 +381,9 @@ export default [
     ['?', { wahl: 2, time: 200, 'time.krypta@novize': 181 }, 'DAS BEINHAUS'],
     // (die Nummern von früher, als es neun Arenen gab)
     ['?', { arena: 6, 'open.hoelle': 1 }, 'DIE HÖLLE'],
+    // (... und die aus der Zeit, als es fünf waren: die vierte war die Hölle)
+    ['?', { wahl: 3, 'open.hoelle': 1 }, 'DIE HÖLLE'],
+    ['?', { wahl: 3, arenen: 6, 'open.hoelle': 1 }, 'DER RABENSTEIN'],
     ['?', { wahl: 2, 'open.krypta': 1 }, 'DER KLOSTERHOF'],
     ['?arena=klamm&stufe=novize', { diff: 3 }, 'DIE NEBELKLAMM'],
     ['?arena=2&stufe=4', {}, 'DIE GLUTKRYPTA'],

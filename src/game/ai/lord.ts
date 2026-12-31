@@ -193,8 +193,8 @@ export class Lord {
         if (e.act === ACT_RING && this.hell && A.hasEmbers && g.hell.phase === 0 && g.hell.cool <= 0) e.act = ACT_CINDER;
         // der Nebelfürst ruft statt des Rings die Nebelflut – steht sie schon, bleibt es beim Ring
         if (e.act === ACT_RING && this.mist && A.hasMist && g.mist.phase === 0 && g.mist.cool <= 0) e.act = ACT_MIST;
-        // der Rabenfürst ruft statt des Rings den Blitz – lädt sich schon ein Rad auf, bleibt es beim Ring
-        if (e.act === ACT_RING && this.storm && g.gewitter.on && g.gewitter.dueIn === 0 && g.gewitter.cool <= 0) e.act = ACT_STORM;
+        // der Rabenfürst ruft statt des Rings den Blitz – lädt sich schon ein Rad auf oder steht man unter einem Dach, bleibt es beim Ring
+        if (e.act === ACT_RING && this.storm && g.gewitter.on && g.gewitter.dueIn === 0 && g.gewitter.cool <= 0 && A.openSky(g.x, g.z)) e.act = ACT_STORM;
       }
       e.state = S_WINDUP;
       e.t = 0;
