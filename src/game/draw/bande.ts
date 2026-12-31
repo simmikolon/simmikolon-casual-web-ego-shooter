@@ -2171,6 +2171,11 @@ export function stir(g: Game, bodies: Body[], dt: number): void {
       const [from, count] = F.air;
       if (b.y <= y) b.t = F.hit / F.fps;
       else if (b.t * F.fps >= from + count) b.t -= count / F.fps;
+    } else if (A.inAbyss(b.x, b.z)) {
+      // (über den Rand gerutscht: er fällt, bis das Dunkel ihn hat)
+      b.vy = Math.max(-14, (b.vy ?? 0) - 13 * dt);
+      b.y += b.vy * dt;
+      b.end = Math.min(b.end ?? LIE, b.t + 0.9);
     } else b.y = b.y > y ? Math.max(y, b.y - 3.5 * dt) : y;
     if (b.who === GERIPPE) echo(g, b, Math.floor((b.t - dt) * F.fps), Math.floor(b.t * F.fps));
     if (b.who === MARODEUR && F.stone && !b.rang && b.t * F.fps >= F.stone[0]) {

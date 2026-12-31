@@ -312,7 +312,7 @@ export class Marauder {
         let x = h.x + Math.cos(a) * 0.2,
           z = h.z + Math.sin(a) * 0.2;
         // nicht in die Mauer und nicht vom festen Boden in die Glut
-        if (A.collides(x, z, r) || (A.inLava(x, z) && !A.inLava(h.x, h.z))) {
+        if (A.collides(x, z, r) || (A.inPit(x, z) && !A.inPit(h.x, h.z))) {
           x = h.x;
           z = h.z;
         }
@@ -333,7 +333,7 @@ export class Marauder {
     const A = this.g.arena;
     e.leapX = Math.cos(a);
     e.leapZ = Math.sin(a);
-    if (A.hasLava) while (far > 0.2 && A.inLava(e.x + e.leapX * far, e.z + e.leapZ * far)) far -= 0.3;
+    if (A.hasPit) while (far > 0.2 && A.inPit(e.x + e.leapX * far, e.z + e.leapZ * far)) far -= 0.3;
     e.state = S_LEAP;
     e.actN = job;
     e.leapD = e.leapT = TUMBLE_TIME;

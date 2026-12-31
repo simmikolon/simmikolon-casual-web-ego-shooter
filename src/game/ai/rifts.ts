@@ -216,7 +216,7 @@ export class Rifts {
     for (let tries = 0; tries < 10; tries++) {
       const x = r.x + rand(-2.4, 2.4),
         z = r.z + rand(-2.4, 2.4);
-      if (A.collides(x, z, 0.4) || A.inLava(x, z) || Math.hypot(x - g.x, z - g.z) < RIFT_NEAR - 1) continue;
+      if (A.collides(x, z, 0.4) || A.inPit(x, z) || Math.hypot(x - g.x, z - g.z) < RIFT_NEAR - 1) continue;
       const steps = this.stepsAt(x, z, r.loose);
       if (steps < 0 || Math.abs(steps - base) > 4 || !A.los(x, z, r.x, r.z, A.solid)) continue;
       return { x, z };

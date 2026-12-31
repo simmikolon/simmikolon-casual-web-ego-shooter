@@ -1,6 +1,7 @@
 // Was in einer Partie herumfliegt, -läuft und -liegt: die Datenformen von Monstern, Geschossen,
 // Pickups, Effekten und den Mechaniken der Arenen. Die Logik dazu steht in game.ts,
 // ai/ und mechanics/.
+import type { Flight } from './mechanics/wurf';
 import type { RGB } from '../gfx/renderer';
 import type { Figure } from './draw/bande';
 import type { CoreKind } from './data/arms';
@@ -132,6 +133,8 @@ export interface Enemy {
   veil: number;
   /** Er steht Modell (schau.ts): Bild und Geräusche wie sonst, aber was er tut, bestimmt der Raum der Brut */
   posed?: boolean;
+  /** ein Wurfkreis hat es geschleudert: seine Flugbahn (mechanics/wurf.ts) – so lange tut es nichts anderes */
+  wurf?: Flight | null;
   // ---- der Schwarm
   /**
    * Blutschwinge: der Drehsinn ihrer Bahn um den Spieler (+1/-1) – und so lange dreht sie nach

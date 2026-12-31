@@ -65,7 +65,7 @@ export class Brood {
       type,
       def,
       x,
-      y: g.arena.groundAt(x, z),
+      y: g.arena.hoverAt(x, z),
       z,
       vx: 0,
       vy: 0,
@@ -214,8 +214,17 @@ export class Brood {
       // Flieger schweben über die Glut hinweg; wer läuft, muss außen herum – oder brennt
       const ground = d.fly === 0;
       // (Blutschwingen fliegen in ihrer eigenen Höhe)
+      if (e.wurf) {
+        if (e.state === S_DYING) e.wurf = null;
+        else if (g.wurf.fly(e, dt)) continue;
+      }
       if (e.type === 'bat' && !(e.posed && e.state !== S_DYING)) g.bat.soar(e, dt);
       else if (terrain) this.settle(e, ground, dt);
+      if (A.hasAbyss && ground && !e.posed && e.state !== S_DYING) {
+        // hinabgestoßen oder hinausgezerrt: die Leere behält ihn – und ein Wurfkreis, der ihm den Weg abkürzt, nimmt ihn mit
+        if (g.leere.sinks(e)) continue;
+        if (g.wurf.lift(e)) continue;
+      }
       // Wasser: Läufer waten hindurch und werden langsam; was brennt, erlischt
       const inWater = terrain && ground && e.state !== S_DYING && e.vy === 0 && A.inWater(e.x, e.z);
       if (inWater) {
@@ -472,8 +481,8 @@ export class Brood {
           e.wheelT = 0.8;
           e.fuse = Math.min(BAT_TIGHT, e.fuse + 0.7);
         }
-      } else if (ground && A.hasLava) {
-        // aus eigenem Antrieb nie in die Glut – Rückstoß dagegen schleudert sie auch hinein
+      } else if (ground && A.hasPit) {
+        // aus eigenem Antrieb nie in die Glut und nie in die Leere – Rückstoß dagegen schleudert sie auch hinein
         bumped = A.moveGround(e, e.vx * dt, e.vz * dt, d.radius * 0.8);
         A.moveStep(e, e.kx * dt, e.kz * dt, d.radius * 0.8);
       } else if (ground) {
@@ -551,7 +560,7 @@ export class Brood {
     const g = this.g;
     const A = g.arena;
     if (!ground) {
-      const floor = A.groundBox(e.x, e.z, 0.7);
+      const floor = A.glideBox(e.x, e.z, 0.7);
       e.y += clamp(floor - e.y, -4 * dt, 6 * dt);
       return;
     }
@@ -567,7 +576,7 @@ export class Brood {
     e.vy = 0;
   }
 
-  /** Schiebt ein Monster beiseite: Läufer nie in die Glut, den Fürsten nie unter niedrige Decken. */
+  /** Schiebt ein Monster beiseite: Läufer nie in die Glut oder in die Leere, den Fürsten nie unter niedrige Decken. */
   private shove(e: Enemy, dx: number, dz: number): void {
     const g = this.g;
     const A = g.arena;

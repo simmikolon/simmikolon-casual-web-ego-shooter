@@ -41,7 +41,7 @@ export class Wraith {
       }
       e.x = clamp(x, 1.2, A.w - 1.2);
       e.z = clamp(z, 1.2, A.h - 1.2);
-      if (A.hasHeights) e.y = A.groundBox(e.x, e.z, 0.7);
+      if (A.hasHeights) e.y = A.glideBox(e.x, e.z, 0.7);
       e.vx = e.vz = e.kx = e.kz = 0;
       e.state = S_SPAWN;
       e.t = 0;

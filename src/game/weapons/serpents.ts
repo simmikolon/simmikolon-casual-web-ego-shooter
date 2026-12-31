@@ -78,7 +78,7 @@ export class Serpents {
         s.x += dx * step;
         s.z += dz * step;
       }
-      s.y += (Math.max(high, A.groundAt(s.x, s.z) + 0.4) - s.y) * (1 - Math.exp(-dt * 7));
+      s.y += (Math.max(high, A.hoverAt(s.x, s.z) + 0.4) - s.y) * (1 - Math.exp(-dt * 7));
       const [hx, hy, hz] = s.body[0];
       if (Math.hypot(s.x - hx, s.y - hy, s.z - hz) > LINK) {
         s.body.unshift([s.x, s.y, s.z]);

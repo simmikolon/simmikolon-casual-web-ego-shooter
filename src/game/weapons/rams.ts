@@ -37,7 +37,7 @@ export class Rams {
   /** Los, von dort, wo der Schuss einschlug, in Richtung a. `dmg` macht er mit jedem Tritt */
   charge(x: number, y: number, z: number, a: number, dmg: number, col: RGB): void {
     // (er rennt am Boden, wie hoch der Schuss auch traf)
-    this.list.push({ x, y: Math.min(y, this.g.arena.groundAt(x, z) + LOW), z, dx: Math.cos(a), dz: Math.sin(a), t: 0, next: STRIDE * 0.8, left: STEPS, dmg, col });
+    this.list.push({ x, y: Math.min(y, this.g.arena.hoverAt(x, z) + LOW), z, dx: Math.cos(a), dz: Math.sin(a), t: 0, next: STRIDE * 0.8, left: STEPS, dmg, col });
     this.g.sfx.play(klang.gallop);
   }
 
@@ -53,7 +53,7 @@ export class Rams {
       if (!wall) {
         o.x += o.dx * step;
         o.z += o.dz * step;
-        o.y += (A.groundAt(o.x, o.z) + LOW - o.y) * (1 - Math.exp(-dt * 10));
+        o.y += (A.hoverAt(o.x, o.z) + LOW - o.y) * (1 - Math.exp(-dt * 10));
       }
       o.next -= step;
       if (o.next > 0 && !wall) return true;

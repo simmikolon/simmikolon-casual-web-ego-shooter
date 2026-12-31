@@ -103,7 +103,7 @@ export class Squads {
         const a = turn + (i / (q.who.length - 1)) * 6.283;
         const sx = p.x + Math.cos(a) * 0.7,
           sz = p.z + Math.sin(a) * 0.7;
-        if (!A.collides(sx, sz, def.radius * 0.8) && !A.inLava(sx, sz)) {
+        if (!A.collides(sx, sz, def.radius * 0.8) && !A.inPit(sx, sz)) {
           x = sx;
           z = sz;
         }

@@ -6,7 +6,7 @@
 // Mauern. Die Texel bleiben so groß wie überall (ein Schritt = eine Kachel).
 import { h2 } from './arena';
 
-type P3 = [number, number, number];
+export type P3 = [number, number, number];
 /** Nimmt ein Viereck entgegen: Ecken, ihr Ort auf der Kachel, die Kachel, die Normale */
 export type Emit = (p: P3[], uv: [number, number][], tex: number, n: P3) => void;
 /** Baut die Form der Zelle (x, z); y = der Boden, auf dem sie steht */

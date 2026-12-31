@@ -26,6 +26,10 @@ import { SPRAY, spray, WATER_SLOW } from './mechanics/water';
 import { Gates } from './mechanics/gates';
 import { Doors } from './mechanics/doors';
 import { Gewitter } from './mechanics/gewitter';
+import { Leere } from './mechanics/leere';
+import { Irrsterne } from './mechanics/irrsterne';
+import { Sog } from './mechanics/sog';
+import { Wurf } from './mechanics/wurf';
 import { Mist } from './mechanics/mist';
 import { Torch } from './mechanics/torch';
 import { Scene } from './mechanics/scene';
@@ -192,7 +196,7 @@ export class Game {
   /** die Höhe, der die Kamera folgt: geglättet, damit Stufen nicht ruckeln */
   eyeY = 0;
   /** Nachfedern nach einem Sturz von der Kante */
-  private dip = 0;
+  dip = 0;
   /** steht im Wasser (bremst) */
   wet = false;
   private wadeT = 0;
@@ -346,6 +350,16 @@ export class Game {
   /** Regen, Wetterleuchten und der Blitz, der in die Räder schlägt (mechanics/gewitter.ts) */
   readonly gewitter = new Gewitter(this);
 
+  // Das Sonnengrab
+  /** Die Leere zwischen den Inseln: wer hineinfällt (mechanics/leere.ts) */
+  readonly leere = new Leere(this);
+  /** Wurfkreise von Insel zu Insel (mechanics/wurf.ts) */
+  readonly wurf = new Wurf(this);
+  /** Der Sog des Schwarzen Lochs (mechanics/sog.ts) */
+  readonly sog = new Sog(this);
+  /** Irrsterne um den Altar (mechanics/irrsterne.ts) */
+  readonly irrsterne = new Irrsterne(this);
+
   // Gezeichnete und Vorzeichen
   eliteKills = 0;
   /** das Vorzeichen der laufenden Welle */
@@ -453,6 +467,10 @@ export class Game {
     if (this.arena.gates.length > 0) this.gates.init();
     this.mist.init();
     this.gewitter.init();
+    this.leere.init();
+    this.wurf.init();
+    this.sog.init();
+    this.irrsterne.init();
     this.torch.yaw = this.yaw;
     this.arena.computeFlow(this.x, this.z);
   }
@@ -594,7 +612,9 @@ export class Game {
     this.flowT -= dt;
     if (this.flowT <= 0) {
       this.flowT = 0.15;
-      A.computeFlow(this.x, this.z);
+      // (hängt er über der Leere, läuft die Brut dorthin, wo er gleich wieder steht)
+      const at = A.hasAbyss ? this.leere.foot : this;
+      A.computeFlow(at.x, at.z);
     }
 
     this.brood.update(dt);
@@ -612,6 +632,10 @@ export class Game {
     this.lord.update(dt);
     if (A.hasEmbers) this.hell.update(dt);
     if (this.gewitter.on) this.gewitter.update(dt);
+    if (this.sog.on) this.sog.update(dt);
+    this.irrsterne.update(dt);
+    if (this.wurf.on) this.wurf.update(dt);
+    if (this.leere.on) this.leere.update(dt);
     if (A.hasScene) this.scene.update(dt);
     if (A.hasLava) this.updateEmbers(dt);
     this.parts.update(dt);
@@ -671,8 +695,10 @@ export class Game {
       wz = (fz * mz + fx * mx) * speed;
 
     // Schub in Laufrichtung – wer stillsteht, stößt nach vorn
-    this.dash.steer(dt, c.dash, ml > 0.3 ? wx : fx, ml > 0.3 ? wz : fz);
-    if (this.dash.t > 0) {
+    this.dash.steer(dt, c.dash && !this.wurf.flight, ml > 0.3 ? wx : fx, ml > 0.3 ? wz : fz);
+    if (this.wurf.on && this.wurf.carry(dt)) {
+      // ein Wurfkreis hat ihn geschleudert: bis er drüben ist, lenkt ihn nichts
+    } else if (this.dash.t > 0) {
       this.dash.move(dt, speed, terrain);
     } else {
       // schnelles Ansprechen, minimales Nachgleiten
@@ -1179,6 +1205,8 @@ export class Game {
   /** Legt ein Pickup auf den Boden. */
   drop(kind: PickupKind, x: number, z: number): void {
     if (kind === 'heart' && this.pact.load.dearth) return;
+    // (was über der Leere fällt, treibt ans nächste Ufer)
+    ({ x, z } = this.arena.landNear(x, z));
     this.pickups.push({ x, y: this.arena.groundAt(x, z) + 0.28, z, kind, t: 0, ttl: 16, orbit: false, homing: false });
   }
 
@@ -1204,6 +1232,7 @@ export class Game {
     this.hell.end();
     this.mist.end();
     this.gewitter.end();
+    this.sog.end();
   }
 
   /** Zum Testen: lädt diesen Kern sofort – und lässt fortan nur noch ihn vorkommen. */
@@ -1244,7 +1273,7 @@ export class Game {
   /** Ein Fleck am Boden. shown: false = er wird nur gewürfelt (was dort liegt, malt schon gore) – die Partie soll nicht davon abhängen, wer zusieht. */
   addDecal(x: number, z: number, size: number, col: RGB, shown = true, soot = false): void {
     // in der Glut bleibt kein Fleck liegen
-    if (this.arena.isSolid(x, z) || this.arena.inLava(x, z)) return;
+    if (this.arena.isSolid(x, z) || this.arena.inPit(x, z)) return;
     // ... im Wasser auch nicht, und über Stufen und Kanten hinge er in der Luft
     const y = this.arena.levelAt(x, z, size * 0.4);
     if (Number.isNaN(y)) return;
@@ -1453,7 +1482,7 @@ export class Game {
         p.z += (dz / d) * pull;
       }
       // schwebt knapp über dem Boden – was dem Spieler zufliegt, kommt auf seine Höhe
-      p.y = damp(p.y, (homing && d < 3 ? this.y : this.arena.groundAt(p.x, p.z)) + 0.28, 6, dt);
+      p.y = damp(p.y, (homing && d < 3 ? this.y : this.arena.hoverAt(p.x, p.z)) + 0.28, 6, dt);
       if (d < 0.6) {
         p.ttl = 0;
         if (p.kind === 'heart') {
@@ -1645,6 +1674,8 @@ export class Game {
     this.lord.lights(L, time);
     if (A.hasEmbers) this.hell.lights(r, cam, time);
     if (this.gewitter.on) this.gewitter.lights(r, time);
+    if (this.wurf.on) this.wurf.lights(r, time);
+    this.irrsterne.lights(r, cam);
     this.toad.lights(L, time);
     broodLights(this, L, time);
     // wartet ein Kern am Altar, nimmt der Kristall dessen Farbe an – sonst die eines wartenden Segens
@@ -1694,6 +1725,9 @@ export class Game {
     drawTracers(this, r, cam);
     if (A.hasEmbers) this.hell.draw(r, cam, time, rx, rz);
     if (this.gewitter.on) this.gewitter.draw(r, cam, time, rx, rz);
+    if (this.wurf.on) this.wurf.draw(r, cam, time);
+    if (this.sog.on) this.sog.draw(r, cam);
+    this.irrsterne.draw(r, rx, rz);
     drawArcs(this, r, cam, rx, rz);
     drawRings(this, r);
     drawFlashes(this, r, rx, rz);

@@ -142,7 +142,7 @@ export class Portal {
     for (const u of [-0.7, 0, 0.7]) {
       const x = al.x + nx * (EDGE + STEP_D) + nz * u,
         z = al.z + nz * (EDGE + STEP_D) - nx * u;
-      if (A.collides(x, z, 0.2) || A.inLava(x, z) || Math.abs(A.surfaceAt(x, z) - this.foot) > 0.1) return false;
+      if (A.collides(x, z, 0.2) || A.inPit(x, z) || Math.abs(A.surfaceAt(x, z) - this.foot) > 0.1) return false;
     }
     return true;
   }

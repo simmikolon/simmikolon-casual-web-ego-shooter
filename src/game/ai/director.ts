@@ -280,7 +280,7 @@ export class Director {
       const p = e.type === 'bat' ? g.bat.swoopIn() : g.rules.entry(true)!;
       e.x = p.x;
       e.z = p.z;
-      e.y = g.arena.groundAt(p.x, p.z);
+      e.y = g.arena.hoverAt(p.x, p.z);
       e.vx = e.vy = e.vz = e.kx = e.kz = 0;
       e.state = S_SPAWN;
       e.t = 0;
@@ -452,7 +452,7 @@ export class Director {
         x += rand(-far, far);
         z += rand(-far, far);
         // wer locker steht, darf nicht in der Mauer landen, nicht dahinter und nicht in der Glut
-        if (far > 0.3 && (g.arena.collides(x, z, 0.3) || (!bat && (g.arena.inLava(x, z) || !g.arena.los(x, z, p.x, p.z, g.arena.solid))))) {
+        if (far > 0.3 && (g.arena.collides(x, z, 0.3) || (!bat && (g.arena.inPit(x, z) || !g.arena.los(x, z, p.x, p.z, g.arena.solid))))) {
           x = p.x;
           z = p.z;
         }

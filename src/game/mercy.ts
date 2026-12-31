@@ -129,7 +129,7 @@ export class Mercy {
     // (unter Morsch zerfällt ohnehin alles beim ersten Treffer)
     if (g.dead || g.mutator === 'brittle' || Math.hypot(e.x - g.x, e.z - g.z) > FAR) return false;
     // (in der Glut oder mitten in einer Mauer – der Schemen – ist er nicht zu rammen)
-    return !g.arena.isSolid(e.x, e.z) && !g.arena.inLava(e.x, e.z);
+    return !g.arena.isSolid(e.x, e.z) && !g.arena.inPit(e.x, e.z);
   }
 
   /** Taumelt er nach diesem Treffer? first: es war sein erster */
@@ -214,7 +214,7 @@ export class Mercy {
         nz = e.z - g.z;
       const d = Math.hypot(nx, nz);
       const cos = (nx * dx + nz * dz) / (d || 1);
-      if (d > LURE || d < 0.05 || cos < LURE_COS || A.inLava(e.x, e.z) || !A.los(g.x, g.z, e.x, e.z, A.shot)) continue;
+      if (d > LURE || d < 0.05 || cos < LURE_COS || A.inPit(e.x, e.z) || !A.los(g.x, g.z, e.x, e.z, A.shot)) continue;
       const off = d * (1 + LURE_OFF * (1 - cos));
       if (off >= least) continue;
       least = off;

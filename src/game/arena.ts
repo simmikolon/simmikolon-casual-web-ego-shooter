@@ -1,5 +1,5 @@
 // Arenen: Geometrie-Aufbau, Kollision, Sichtlinien und Wegfindung. Die Karten selbst stehen in arenas/.
-import type { Form } from './formen';
+import type { Emit, Form, P3 } from './formen';
 import { T } from '../art/tiles/ids';
 import type { ArenaDef, FallDef, LightDef, PropDef, StringDef } from './arena-def';
 import { type Bake, bakeLights } from './bake';
@@ -28,6 +28,11 @@ export interface CellType {
    * Bodenmonster meiden sie, Flieger schweben darüber hinweg.
    */
   lava?: boolean;
+  /**
+   * Leere: hier ist nichts – zwischen den schwebenden Inseln gähnt der Raum. Wer zu Fuß ist, meidet sie wie die Glut; wer doch
+   * hineingerät, stürzt ab (mechanics/leere.ts). Flieger ziehen auf Höhe des nächsten Ufers darüber hinweg.
+   */
+  abyss?: boolean;
   /** Textur des Wandfußes unter Bodenhöhe, wo die Wand in der Glut steht (Standard: T.LAVARIM) */
   footTex?: number;
   /**
@@ -155,12 +160,18 @@ export interface Gate {
 export const LAVA_DEPTH = 0.25;
 /** ... und so tief der Wasserspiegel unter dem Ufer */
 export const WATER_DEPTH = 0.2;
+/** So tief unter null „liegt“ die Leere: tief genug, dass niemand je unten ankommt */
+export const ABYSS_DEPTH = 30;
+/** Der Saum einer schwebenden Insel: so hoch ist ihr Mauerwerk, darunter beginnt der nackte Fels */
+const HEM = 0.5;
 /** So viel Höhe überwindet eine Treppenzelle, in so vielen Stufen */
 export const STAIR_RISE = 0.5;
 const STEPS = 4;
 const STEP_H = STAIR_RISE / STEPS;
 /** Bis zu dieser Höhe steigt man im Gehen hinauf; alles darüber ist eine Kante */
 export const STEP_UP = 0.3;
+/** So viele Schritte Weg zählt ein Wurf von Insel zu Insel */
+const LEAP_STEPS = 5;
 /** So weit (in Zellen) scheint die Glut auf Boden und Wände */
 const GLOW_REACH = 3.4;
 /** Unter niedrigeren Decken hat der Fürst keinen Platz */
@@ -248,6 +259,17 @@ export class Arena {
   /** Glut: begehbar, aber sie brennt */
   readonly lava: Uint8Array;
   readonly hasLava: boolean;
+  /** Leere (siehe CellType.abyss) */
+  readonly abyss: Uint8Array;
+  readonly hasAbyss: boolean;
+  /** Glut und Leere zusammen: was Läufer nicht freiwillig betreten */
+  readonly pit: Uint8Array;
+  readonly hasPit: boolean;
+  /** Je Zelle: die nächste, auf der man stehen kann, und deren Höhe – über der Leere fliegt man auf dieser (leer ohne Leere) */
+  private readonly shore: Int32Array;
+  private readonly glide: Float32Array;
+  /** Wurfkreise: je Zelle, auf der einer landet, die Zellen, von denen er abwirft (siehe ArenaDef.leaps) */
+  private readonly leapFrom = new Map<number, number[]>();
   /** Glut oder Wasser werfen einen Schein (siehe glow) */
   readonly hasGlow: boolean;
   /** Wasser: begehbar, aber es bremst */
@@ -277,7 +299,7 @@ export class Arena {
    * hoch genug fliegt. Für alles andere 1e9: Mauern, und was erst ein Gitter oder eine Tür versperrt.
    */
   private readonly top: Float32Array;
-  /** was Bodenmonster nicht freiwillig betreten: Wände und Glut */
+  /** was Bodenmonster nicht freiwillig betreten: Wände, Glut und Leere */
   readonly walkBlock: Uint8Array;
   /** was den Fürsten aufhält: Wände und niedrige Decken */
   readonly tall: Uint8Array;
@@ -357,6 +379,8 @@ export class Arena {
     this.solid = new Uint8Array(n);
     this.shot = new Uint8Array(n);
     this.lava = new Uint8Array(n);
+    this.abyss = new Uint8Array(n);
+    let deep = false;
     this.water = new Uint8Array(n);
     this.walkBlock = new Uint8Array(n);
     this.tall = new Uint8Array(n);
@@ -403,10 +427,12 @@ export class Arena {
         this.shot[i] = c.solid && c.height >= 0.9 ? 1 : 0;
         this.lava[i] = !c.solid && c.lava ? 1 : 0;
         this.water[i] = !c.solid && c.water ? 1 : 0;
-        this.walkBlock[i] = this.solid[i] | this.lava[i];
+        this.abyss[i] = !c.solid && c.abyss ? 1 : 0;
+        if (this.abyss[i]) deep = true;
+        this.walkBlock[i] = this.solid[i] | this.lava[i] | this.abyss[i];
         const b = hm ? (hm[z].charCodeAt(x) - 48) * 0.25 : 0;
         this.base[i] = b;
-        this.floor[i] = b - (this.lava[i] ? LAVA_DEPTH : this.water[i] ? WATER_DEPTH : 0);
+        this.floor[i] = this.abyss[i] ? -ABYSS_DEPTH : b - (this.lava[i] ? LAVA_DEPTH : this.water[i] ? WATER_DEPTH : 0);
         if (!c.solid && c.stair) this.stair[i] = 1 + DIRS.findIndex((d) => d[0] === c.stair![0] && d[1] === c.stair![1]);
         if (b !== 0 || this.stair[i]) heights = true;
         // die Decke hängt über dem oberen Ende einer Treppe
@@ -428,8 +454,9 @@ export class Arena {
           this.mistTint[i] = c.mistTint ?? 0;
           misty = true;
         }
-        if (!c.solid && c.ceil === 0) this.sky[i] = 1;
+        if (!c.solid && c.ceil === 0 && !this.abyss[i]) this.sky[i] = 1;
         if (this.lava[i]) this.lavaCells.push(i);
+        else if (this.abyss[i]) continue;
         else if (!c.solid && !c.gate && !c.door) {
           if (this.water[i]) this.waterCells.push(i);
           // im Wasser und auf Treppen erscheint nichts
@@ -441,6 +468,12 @@ export class Arena {
       }
     }
     this.hasLava = this.lavaCells.length > 0;
+    this.hasAbyss = deep;
+    this.hasPit = this.hasLava || deep;
+    this.pit = deep ? this.lava.map((v, i) => v | this.abyss[i]) : this.lava;
+    this.shore = new Int32Array(deep ? n : 0);
+    this.glide = new Float32Array(deep ? n : 0);
+    if (deep) this.findShores();
     this.hasWater = this.waterCells.length > 0;
     const tg = def.theme.glow;
     this.hasGlow = this.hasLava || (this.hasWater && tg[0] + tg[1] + tg[2] > 0);
@@ -449,7 +482,7 @@ export class Arena {
     this.hasShade = shaded;
     this.hasDark = dim;
     this.hasMist = misty;
-    this.flowWalk = this.hasLava || this.hasHeights ? new Int16Array(n) : this.flow;
+    this.flowWalk = this.hasPit || this.hasHeights ? new Int16Array(n) : this.flow;
     this.gates = this.findGates();
     this.hard = this.gates.length > 0 ? this.solid.slice() : this.solid;
     this.flowSlip = this.gates.length > 0 ? new Int16Array(n) : this.flow;
@@ -465,6 +498,7 @@ export class Arena {
       this.lightMap[i * 4 + 3] = def.mirrors ? Math.round(this.base[i] * 20) : 255;
     }
     this.mesh = this.buildMesh();
+    this.linkLeaps();
     if (this.hasMist) this.buildMist();
     // Türen: erst jetzt, da Räume, Licht und Geometrie stehen – sie beginnen geschlossen
     this.doors = this.findDoors();
@@ -481,6 +515,85 @@ export class Arena {
     const c = this.cells[this.def.map[z][x]];
     if (!c) throw new Error(`Unbekanntes Kartenzeichen "${this.def.map[z][x]}"`);
     return c;
+  }
+
+  // ---- Leere und Wurfkreise
+
+  /** Breitensuche von allem festen Boden in die Leere hinein: jede Zelle kennt danach das nächste Ufer. */
+  private findShores(): void {
+    const { w, h, shore, glide, queue } = this;
+    shore.fill(-1);
+    let head = 0,
+      tail = 0;
+    for (let i = 0; i < w * h; i++) {
+      if (this.solid[i] || this.pit[i]) continue;
+      shore[i] = i;
+      glide[i] = this.floor[i] + (this.stair[i] ? STAIR_RISE : 0);
+      queue[tail++] = i;
+    }
+    while (head < tail) {
+      const i = queue[head++];
+      const x = i % w,
+        z = (i / w) | 0;
+      for (const [dx, dz] of DIRS) {
+        const nx = x + dx,
+          nz = z + dz;
+        if (nx < 0 || nz < 0 || nx >= w || nz >= h || shore[nz * w + nx] >= 0) continue;
+        const ni = nz * w + nx;
+        shore[ni] = shore[i];
+        // (auf halbem Weg zwischen zwei Inseln gleitet man von der einen Höhe zur anderen: das besorgt die träge Bewegung der Flieger)
+        glide[ni] = glide[shore[i]];
+        queue[tail++] = ni;
+      }
+    }
+  }
+
+  /** Hängt dieser Punkt über der Leere? */
+  inAbyss(x: number, z: number): boolean {
+    if (!this.hasAbyss) return false;
+    const cx = Math.floor(x),
+      cz = Math.floor(z);
+    if (cx < 0 || cz < 0 || cx >= this.w || cz >= this.h) return false;
+    return this.abyss[cz * this.w + cx] === 1;
+  }
+
+  /** Glut oder Leere: dorthin setzt keiner freiwillig den Fuß. */
+  inPit(x: number, z: number): boolean {
+    return this.inLava(x, z) || this.inAbyss(x, z);
+  }
+
+  /** Der nächste feste Boden (Zellenmitte) – der Punkt selbst, wenn er schon welcher ist */
+  landNear(x: number, z: number): { x: number; z: number } {
+    if (!this.inAbyss(x, z)) return { x, z };
+    const i = this.shore[Math.floor(z) * this.w + Math.floor(x)];
+    return { x: (i % this.w) + 0.5, z: ((i / this.w) | 0) + 0.5 };
+  }
+
+  /** Auf dieser Höhe schwebt, wer fliegt: der höchste Boden unter ihm – über der Leere der des nächsten Ufers. */
+  glideBox(x: number, z: number, r: number): number {
+    const y = this.groundBox(x, z, r);
+    if (!this.hasAbyss || y > -1) return y;
+    return this.glide[Math.floor(z) * this.w + Math.floor(x)];
+  }
+
+  /** Boden unter einem Geschoss, einer Säge, einem Irrlicht des Spielers: wie groundAt(), aber über der Leere das nächste Ufer */
+  hoverAt(x: number, z: number): number {
+    return this.inAbyss(x, z) ? this.glide[Math.floor(z) * this.w + Math.floor(x)] : this.groundAt(x, z);
+  }
+
+  /** Trägt die Wurfkreise ins Wegenetz ein: wer beim Landeplatz ankommt, kommt auch vom Kreis aus weiter. */
+  private linkLeaps(): void {
+    for (const l of this.def.leaps ?? []) {
+      const to = Math.floor(l.tz) * this.w + Math.floor(l.tx);
+      const from: number[] = this.leapFrom.get(to) ?? [];
+      for (const [dx, dz] of [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]]) {
+        const i = Math.floor(l.z + dz) * this.w + Math.floor(l.x + dx);
+        if (this.solid[i] || this.pit[i]) throw new Error(`Arena ${this.def.id}: Wurfkreis bei ${l.x},${l.z} liegt nicht auf festem Boden`);
+        if (!from.includes(i)) from.push(i);
+      }
+      if (this.solid[to] || this.pit[to]) throw new Error(`Arena ${this.def.id}: Wurf nach ${l.tx},${l.tz} landet nicht auf festem Boden`);
+      this.leapFrom.set(to, from);
+    }
   }
 
   // ---- Festes Licht, polierter Boden
@@ -609,7 +722,7 @@ export class Arena {
     g.closed = closed;
     for (const i of g.cells) {
       this.solid[i] = closed ? 1 : 0;
-      this.walkBlock[i] = this.solid[i] | this.lava[i];
+      this.walkBlock[i] = this.solid[i] | this.pit[i];
     }
     this.gateRev++;
   }
@@ -658,7 +771,7 @@ export class Arena {
     d.shut = shut;
     for (const i of d.cells) {
       this.solid[i] = this.hard[i] = this.shot[i] = this.wall[i] = shut ? 1 : 0;
-      this.walkBlock[i] = this.solid[i] | this.lava[i];
+      this.walkBlock[i] = this.solid[i] | this.pit[i];
       this.tall[i] = shut || (this.ceil[i] > 0 && this.ceil[i] < TALL_CEIL) ? 1 : 0;
     }
   }
@@ -994,6 +1107,29 @@ export class Arena {
       );
     };
 
+    const under = this.hasAbyss ? this.undersides() : null;
+    /** Wer im Bogen von Insel zu Insel fliegt (ArenaDef.leaps), sieht Mauerkronen und Dächer von oben */
+    const fromAbove = !!this.def.leaps;
+    /**
+     * Saum einer Insel, von der Leere (x,z) aus gesehen: oben ihr Mauerwerk von der Höhe `top` abwärts, darunter nackter Fels bis dorthin,
+     * wo die Unterseite beginnt; e0..e1 = Ausschnitt der Kante wie bei wall().
+     */
+    const hem = (x: number, z: number, dx: number, dz: number, top: number, tex: number, rock: number, e0 = 0, e1 = 1): void => {
+      wall(x, z, dx, dz, top - HEM, top, tex, 1, -99, top, e0, e1);
+      const W = w + 1;
+      // die Kante läuft mit der wachsenden Koordinate von Ecke p nach Ecke q
+      const px = dx === 1 ? x + 1 : x,
+        pz = dz === 1 ? z + 1 : z;
+      const p = under![pz * W + px],
+        q = under![dx !== 0 ? (pz + 1) * W + px : pz * W + px + 1];
+      const y = top - HEM,
+        y0 = Math.min(y, p + (q - p) * e0),
+        y1 = Math.min(y, p + (q - p) * e1);
+      const at = (e: number, h: number): number[] => (dx !== 0 ? [px, h, pz + e] : [px + e, h, pz]);
+      const c = dx !== 0 ? pz : px;
+      facet([at(e0, y), at(e1, y), at(e1, y1), at(e0, y0)], [[c + e0, -y], [c + e1, -y], [c + e1, -y1], [c + e0, -y0]], rock, [-dx, 0, -dz], 1, -99);
+    };
+
     /** Höhen, die man an der Kante einer Zelle in Richtung k sieht – in vier Abschnitten, Stufe für Stufe. */
     const profile = (i: number, k: number, out: number[]): void => {
       const f = floor[i];
@@ -1085,7 +1221,7 @@ export class Arena {
         if (c.solid) {
           // Oberseite niedriger Blöcke (Altar) – von oben einsehbar; mit Höhen auch die niedriger Mauern
           if (c.topTex !== undefined) flat(x, z, base[i] + c.height, texOf(c.topTex, x, z), 1, c.roofTex !== undefined ? (c.shade ?? 0) : 1);
-          else if (this.hasHeights && c.height <= 2) flat(x, z, base[i] + c.height, this.def.capTex ?? T.TRIM, 1, 1);
+          else if (this.hasHeights && (c.height <= 2 || fromAbove)) flat(x, z, base[i] + c.height, this.def.capTex ?? T.TRIM, 1, 1);
           if (c.roofTex !== undefined) {
             // unter einem Dach: die Decke der Halle zieht sich über den Block hinweg
             let lim = c.roofY === undefined ? 0 : typeof c.roofY === 'number' ? c.roofY : c.roofY(x, z);
@@ -1216,16 +1352,33 @@ export class Arena {
               y - STEP_H,
             );
           }
-        } else flat(x, z, fy, ftex, 1, sky);
+        } else if (!c.abyss) flat(x, z, fy, ftex, 1, sky);
         // Decke
         const cy = ceilY[i];
         if (cy > 0) flat(x, z, cy, texOf(c.ceilTex ?? T.CEIL, x, z), -1, Math.min(sky, 0));
+        if (fromAbove && c.over !== undefined && cy > 0) flat(x, z, cy - c.ceil + c.over, this.def.capTex ?? T.TRIM, 1, 1);
         if (c.over !== undefined) overFlanks(x, z, c);
         for (let k = 0; k < 4; k++) {
           const [dx, dz] = DIRS[k];
           const nb = this.cell(x + dx, z + dz);
           const inside = x + dx >= 0 && z + dz >= 0 && x + dx < w && z + dz < h;
           const ni = (z + dz) * w + x + dx;
+          if (c.abyss) {
+            // in der Leere gibt es nur den Saum der Inseln zu sehen
+            if (!inside || nb.abyss) continue;
+            const rock = texOf(this.def.rockTex ?? rimTex, x + dx, z + dz, dx, dz);
+            if (nb.solid) hem(x, z, dx, dz, base[ni], texOf(nb.footTex ?? rimTex, x + dx, z + dz, dx, dz), rock);
+            else {
+              profile(ni, k ^ 1, pn);
+              const rt = texOf(nb.riserTex ?? rimTex, x + dx, z + dz, dx, dz);
+              for (let q = 0; q < STEPS; ) {
+                let e = q + 1;
+                while (e < STEPS && pn[e] === pn[q]) e++;
+                hem(x, z, dx, dz, pn[q], rt, rock, q / STEPS, e / STEPS);
+                q = e;
+              }
+            }
+          }
           if (nb.solid) {
             const nbBase = inside ? base[ni] : base[i];
             const nbTop = nbBase + nb.height;
@@ -1242,7 +1395,7 @@ export class Arena {
             // ... und über einer Brüstung, die in einer Arkade steht, das Gesims – vom Freien aus gesehen
             else if (roof > 0 && cy === 0 && nb.lintel) soffit(x, z, dx, dz, roof, 1e9, sky, foot);
             // Sockel: der Wandfuß unter der Mauer, wo sie in Glut oder Wasser steht oder der Boden davor tiefer liegt
-            if (fy < nbBase && !(nb.form && (c.lava || c.water))) {
+            if (fy < nbBase && !c.abyss && !(nb.form && (c.lava || c.water))) {
               const st = Math.min(nbBase, top);
               const ft = nb.footTex ?? (c.lava ? T.LAVARIM : c.water ? bankTex : rimTex);
               // die Glut frisst nur den Saum an: steht die Mauer auf einer Stufe darüber, ist der Rest gewöhnlicher Fels
@@ -1258,7 +1411,7 @@ export class Arena {
             profile(i, k, pa);
             profile(ni, k ^ 1, pn);
             const rt = texOf(nb.riserTex ?? (c.water ? bankTex : rimTex), x + dx, z + dz, dx, dz);
-            for (let q = 0; q < STEPS; ) {
+            for (let q = 0; q < STEPS && !c.abyss; ) {
               let e = q + 1;
               while (e < STEPS && pa[e] === pa[q] && pn[e] === pn[q]) e++;
               if (pn[q] > pa[q] + 1e-4) {
@@ -1287,11 +1440,121 @@ export class Arena {
         }
       }
     }
+    if (under) this.rock(under, (p, uv, tex, n) => facet(p, uv, tex, n, 1, -99));
     // freie Körper stehen auf keinem Boden: ihr Fuß liegt so tief, dass kein Wandfuß-Schatten auf ihnen entsteht
     this.def.bodies?.(this, (p, uv, tex, n) => facet(p, uv, tex, n, 1, -99));
     this.meshFlat = out.length;
     for (const v of bodies) out.push(v);
     return new Float32Array(out);
+  }
+
+  /**
+   * Unterseite der schwebenden Inseln: je Zellenecke, wie tief ihr Fels dort reicht. Am Saum ist er dünn, zur Mitte hin hängt er wie ein
+   * Berg, der auf dem Kopf steht.
+   */
+  private undersides(): Float32Array {
+    const { w, h, base, abyss } = this;
+    const W = w + 1,
+      H = h + 1;
+    const dist = new Float32Array(W * H).fill(1e9),
+      ref = new Float32Array(W * H);
+    for (let z = 0; z < H; z++) {
+      for (let x = 0; x < W; x++) {
+        let land = 0,
+          low = 1e9;
+        for (const [dx, dz] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) {
+          const cx = x + dx,
+            cz = z + dz;
+          if (cx < 0 || cz < 0 || cx >= w || cz >= h || abyss[cz * w + cx]) continue;
+          land++;
+          low = Math.min(low, base[cz * w + cx]);
+        }
+        const i = z * W + x;
+        ref[i] = land ? low : 0;
+        if (land < 4) dist[i] = 0;
+      }
+    }
+    // Abstand zum Rand, hin und zurück (3-4-Maske); die Bezugshöhe wandert mit
+    const step = (i: number, j: number, d: number): void => {
+      if (dist[j] + d >= dist[i]) return;
+      dist[i] = dist[j] + d;
+      ref[i] = ref[j];
+    };
+    for (let pass = 0; pass < 2; pass++) {
+      for (let z = 0; z < H; z++) {
+        for (let x = 0; x < W; x++) {
+          const i = pass ? W * H - 1 - (z * W + x) : z * W + x;
+          const s = pass ? -1 : 1;
+          const X = pass ? W - 1 - x : x;
+          if (x > 0) step(i, i - s, 1);
+          if (z > 0) {
+            step(i, i - s * W, 1);
+            if (X > 0) step(i, i - s * W - 1, 1.4);
+            if (X < W - 1) step(i, i - s * W + 1, 1.4);
+          }
+        }
+      }
+    }
+    // grobes Rauschen aus h2, zwischen den Stützpunkten weich
+    const soft = (x: number, z: number, f: number, s: number): number => {
+      const fx = x / f,
+        fz = z / f;
+      const x0 = Math.floor(fx),
+        z0 = Math.floor(fz);
+      const u = fx - x0,
+        v = fz - z0;
+      const a = h2(x0 + s, z0),
+        b = h2(x0 + 1 + s, z0),
+        c = h2(x0 + s, z0 + 1),
+        d = h2(x0 + 1 + s, z0 + 1);
+      return (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v;
+    };
+    const out = new Float32Array(W * H);
+    for (let z = 0; z < H; z++) {
+      for (let x = 0; x < W; x++) {
+        const i = z * W + x;
+        const d = dist[i];
+        const hang = 0.25 + 0.6 * h2(x * 3 + 7, z * 5 + 11) + Math.pow(d, 0.94) * (0.55 + 0.95 * soft(x, z, 5.3, 71)) + Math.min(d, 3) * 0.55 * h2(x + 31, z + 17);
+        // hie und da ein Zapfen
+        const zapfen = d > 1.2 && h2(x * 7 + 3, z * 11 + 5) < 0.07 ? 1.2 + 0.35 * d : 0;
+        out[i] = ref[i] - HEM - hang - zapfen;
+      }
+    }
+    return out;
+  }
+
+  /** Der Fels unter den Inseln: ein Netz über den Ecken aus undersides(), innen leicht verrückt, damit es nicht nach Kästchen aussieht. */
+  private rock(under: Float32Array, emit: Emit): void {
+    const { w, h, abyss } = this;
+    const W = w + 1;
+    const free = (x: number, z: number): boolean => x < 0 || z < 0 || x >= w || z >= h || abyss[z * w + x] === 1;
+    const at = (x: number, z: number): P3 => {
+      const rand = free(x - 1, z - 1) || free(x, z - 1) || free(x - 1, z) || free(x, z);
+      const j = rand ? 0 : 0.62;
+      return [x + j * (h2(x * 5 + 1, z * 3 + 2) - 0.5), under[z * W + x], z + j * (h2(x * 3 + 4, z * 7 + 6) - 0.5)];
+    };
+    const tex = this.def.rockTex ?? this.def.rimTex ?? T.BLOCKS;
+    for (let z = 0; z < h; z++) {
+      for (let x = 0; x < w; x++) {
+        if (free(x, z)) continue;
+        const q = [at(x, z), at(x + 1, z), at(x + 1, z + 1), at(x, z + 1)];
+        // zwei Dreiecke, jedes mit seiner eigenen Neigung: so bricht sich das Licht am Fels
+        for (const k of [[0, 1, 2], [0, 2, 3]]) {
+          const [a, b, c] = k.map((i) => q[i]);
+          let nx = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]),
+            ny = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]),
+            nz = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+          const l = (Math.hypot(nx, ny, nz) || 1) * (ny > 0 ? -1 : 1);
+          nx /= l;
+          ny /= l;
+          nz /= l;
+          // steile Flächen bekommen ihre Kachel von der Seite, sonst zöge sie sich in die Länge
+          const uv = [a, b, c].map((p): [number, number] => (Math.abs(ny) > 0.6 ? [p[0], p[2]] : Math.abs(nx) > Math.abs(nz) ? [p[2], -p[1]] : [p[0], -p[1]]));
+          const t = typeof tex === 'function' ? tex(x, z, 0, 0) : tex;
+          emit([a, a, b, c], [uv[0], uv[0], uv[1], uv[2]], t, [nx, ny, nz]);
+        }
+      }
+    }
   }
 
   // ---- Kollision
@@ -1424,7 +1687,7 @@ export class Arena {
       cz = Math.floor(z);
     if (cx < 0 || cz < 0 || cx >= this.w || cz >= this.h) return NaN;
     const i = cz * this.w + cx;
-    if (this.stair[i] || this.water[i]) return NaN;
+    if (this.stair[i] || this.water[i] || this.abyss[i]) return NaN;
     const y = this.floor[i];
     for (const [dx, dz] of DIRS) {
       const nx = Math.floor(x + dx * r),
@@ -1501,15 +1764,15 @@ export class Arena {
    * Wer schon drinsteht (hineingestoßen), darf sich frei bewegen – sonst käme er nie wieder heraus.
    */
   moveGround(o: { x: number; y: number; z: number }, dx: number, dz: number, r: number): boolean {
-    if (!this.hasLava || this.inLava(o.x, o.z)) return this.moveStep(o, dx, dz, r);
+    if (!this.hasPit || this.inPit(o.x, o.z)) return this.moveStep(o, dx, dz, r);
     const top = this.hasHeights ? o.y + STEP_UP : 1e9;
     let hit = false;
     if (dx !== 0) {
-      if (!this.collides(o.x + dx, o.z, r) && !this.inLava(o.x + dx, o.z) && (!this.hasHeights || this.groundBox(o.x + dx, o.z, r) <= top)) o.x += dx;
+      if (!this.collides(o.x + dx, o.z, r) && !this.inPit(o.x + dx, o.z) && (!this.hasHeights || this.groundBox(o.x + dx, o.z, r) <= top)) o.x += dx;
       else hit = true;
     }
     if (dz !== 0) {
-      if (!this.collides(o.x, o.z + dz, r) && !this.inLava(o.x, o.z + dz) && (!this.hasHeights || this.groundBox(o.x, o.z + dz, r) <= top)) o.z += dz;
+      if (!this.collides(o.x, o.z + dz, r) && !this.inPit(o.x, o.z + dz) && (!this.hasHeights || this.groundBox(o.x, o.z + dz, r) <= top)) o.z += dz;
       else hit = true;
     }
     return hit;
@@ -1694,7 +1957,7 @@ export class Arena {
           if (top[i] < 1e8 && top[i] > lo) lo = top[i];
           continue;
         }
-        const g = floor[i] + (stair[i] ? STAIR_RISE : 0);
+        const g = this.hasAbyss && this.abyss[i] ? this.glide[i] : floor[i] + (stair[i] ? STAIR_RISE : 0);
         if (g > lo) lo = g;
         if (ceilY[i] > 0 && ceilY[i] < hi) hi = ceilY[i];
       }
@@ -1792,7 +2055,7 @@ export class Arena {
   /** Breitensuche vom Spieler aus: jede Zelle kennt danach ihre Entfernung in Schritten. */
   computeFlow(px: number, pz: number): void {
     this.fillField(this.flow, px, pz, false);
-    if (this.hasLava || this.hasHeights) this.fillField(this.flowWalk, px, pz, true);
+    if (this.hasPit || this.hasHeights) this.fillField(this.flowWalk, px, pz, true);
     if (this.gates.length > 0) this.fillField(this.flowSlip, px, pz, false, this.hard);
   }
 
@@ -1802,7 +2065,9 @@ export class Arena {
    * der Weg an ihrem Rand). `solid`: was den Weg versperrt.
    */
   fillField(field: Int16Array, px: number, pz: number, ground: boolean, solid: Uint8Array = this.solid): void {
-    const { w, h, queue, lava, walkMask } = this;
+    const { w, h, queue, pit, walkMask } = this;
+    // Wurfkreise: ihre Zellen warten, bis die Suche so weit ist, wie der Flug zählt
+    const due: number[] = [];
     const climb = ground && this.hasHeights;
     // Türen gehen von selbst auf: für den Weg zählen sie als offen
     const door = this.doors.length > 0 ? this.doorAt : null;
@@ -1818,8 +2083,19 @@ export class Arena {
     // Fluchtweg für Monster, die hineingestoßen wurden.
     for (let pass = 0; pass < (ground && this.hasLava ? 2 : 1); pass++) {
       if (pass === 1) head = 0;
-      while (head < tail) {
+      while (head < tail || due.length) {
+        if (due.length && (head >= tail || field[queue[head]] >= due[0])) {
+          const d = due.shift()!,
+            i = due.shift()!;
+          if (field[i] < 0) {
+            field[i] = d;
+            queue[tail++] = i;
+          }
+          continue;
+        }
         const i = queue[head++];
+        const pads = ground && pass === 0 && this.leapFrom.size ? this.leapFrom.get(i) : undefined;
+        if (pads) for (const p of pads) if (field[p] < 0) due.push(field[i] + LEAP_STEPS, p);
         const x = i % w,
           z = (i / w) | 0;
         const d = field[i] + 1;
@@ -1829,7 +2105,7 @@ export class Arena {
           if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue;
           const ni = nz * w + nx;
           if (field[ni] >= 0 || (solid[ni] && !(door && door[ni]))) continue;
-          if (ground && pass === 0 && lava[ni] && !lava[i]) continue;
+          if (ground && pass === 0 && pit[ni] && !pit[i]) continue;
           // der Weg läuft vom Nachbarn hierher: er muss von dort ohne Klettern herüberkommen
           // (liegt das Ziel in einem Block wie dem Altar, zählt jede Zelle daneben als angekommen)
           if (climb && !(walkMask[ni] & (1 << (k ^ 1))) && !(d === 1 && solid[i])) continue;
@@ -1845,13 +2121,13 @@ export class Arena {
    * `ground`: zu Fuß – wer nicht schon in der Glut steht, weicht ihr aus.
    */
   fieldDir(field: Int16Array, x: number, z: number, out: { x: number; z: number }, ground: boolean, solid: Uint8Array = this.solid): void {
-    const { w, h, lava, walkMask } = this;
+    const { w, h, pit, walkMask } = this;
     const cx = Math.floor(x),
       cz = Math.floor(z);
     const inside = cx >= 0 && cz >= 0 && cx < w && cz < h;
     let best = inside ? field[cz * w + cx] : -1;
     if (best < 0) best = 32000;
-    const avoid = ground && this.hasLava && !(inside && lava[cz * w + cx]);
+    const avoid = ground && this.hasPit && !(inside && pit[cz * w + cx]);
     const climb = ground && this.hasHeights && inside;
     const m0 = climb ? walkMask[cz * w + cx] : 15;
     let bx = cx,
@@ -1865,14 +2141,14 @@ export class Arena {
         const ni = nz * w + nx;
         const f = field[ni];
         if (f < 0 || f >= best) continue;
-        if (avoid && lava[ni]) continue;
+        if (avoid && pit[ni]) continue;
         const mx = dx > 0 ? 1 : 2,
           mz = dz > 0 ? 4 : 8;
         // nicht diagonal um Ecken schneiden
         if (dx !== 0 && dz !== 0) {
           const a = cz * w + nx,
             b = nz * w + cx;
-          if (solid[a] || solid[b] || (avoid && (lava[a] || lava[b]))) continue;
+          if (solid[a] || solid[b] || (avoid && (pit[a] || pit[b]))) continue;
           // ... und nicht über Kanten: beide Wege um die Ecke müssen ohne Klettern gehen
           if (climb && !(m0 & mx && m0 & mz && walkMask[a] & mz && walkMask[b] & mx)) continue;
         } else if (climb && !(m0 & (dx !== 0 ? mx : mz))) continue;
@@ -1991,7 +2267,7 @@ export class Arena {
         if (solid[ni] || seen[ni]) continue;
         if (this.hasHeights && !(walkMask[i] & (1 << k))) continue;
         // nicht durch die Glut – es sei denn, man steht schon drin
-        if (this.lava[ni] && !this.lava[i]) continue;
+        if (this.pit[ni] && !this.pit[i]) continue;
         seen[ni] = 1;
         queue[tail++] = ni;
       }

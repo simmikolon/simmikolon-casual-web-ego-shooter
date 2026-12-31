@@ -364,6 +364,7 @@ const SIZES: Record<string, number> = {
   'lord.hell': 2.2,
   'lord.mist': 2.4,
   'lord.storm': 2.4,
+  'lord.sun': 2.4,
 };
 
 /** Beute, Segen und Zorn gibt es im Raum der Brut nicht */

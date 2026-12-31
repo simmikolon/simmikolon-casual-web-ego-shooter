@@ -33,6 +33,7 @@ export default [
   arena('rabenstein'),
   arena('hoelle'),
   arena('klamm'),
+  arena('sonnengrab'),
   {
     name: 'fürst: Glutsäulen treffen',
     url: '?arena=krypta',

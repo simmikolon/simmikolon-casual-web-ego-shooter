@@ -33,7 +33,7 @@ export class Pyres {
   light(x: number, z: number, dmg: number): void {
     const { g } = this;
     const A = g.arena;
-    if (A.inWater(x, z) || A.inLava(x, z) || !A.los(g.x, g.z, x, z, A.shot)) return;
+    if (A.inWater(x, z) || A.inPit(x, z) || !A.los(g.x, g.z, x, z, A.shot)) return;
     const old = this.list.find((p) => Math.hypot(p.x - x, p.z - z) < RADIUS * 1.15);
     if (old) {
       old.left = LIFE;

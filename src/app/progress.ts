@@ -46,7 +46,8 @@ export class Progress {
     const old = (i: number): number => Math.max(...DIFFICULTIES.map((_d, d) => store.get(keyOf('time', i, d), 0)));
     // (siehe FOLLOWS: Wer sich früher schon bis dorthin gespielt hat, behält seinen Stand)
     for (const [gone, id] of FOLLOWS) if (store.get('open.' + gone, 0)) this.open[ARENAS.findIndex((a) => a.id === id)] = true;
-    for (let i = 1; i < ARENAS.length; i++) if (this.open[i - 1] && old(i - 1) >= OLD_GOAL) this.open[i] = true;
+    // (... und wer eine Arena bezwungen hat, ehe es die nächste gab, muss sie dafür nicht noch einmal bezwingen)
+    for (let i = 1; i < ARENAS.length; i++) if (this.open[i - 1] && (old(i - 1) >= OLD_GOAL || this.bestTime[i - 1].some((t) => t > 0))) this.open[i] = true;
   }
 
   /** Wer genug Wellen schafft, schaltet noch in der laufenden Partie die nächste Arena frei. */

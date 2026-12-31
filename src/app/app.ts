@@ -164,6 +164,7 @@ export class App {
   private enter(def: ArenaDef): void {
     this.game = new Game(def, this.audio, DIFFICULTIES[this.dsel]);
     if (this.level !== def.id) {
+      this.r.floating = this.game.arena.hasAbyss;
       this.r.setLevel(this.game.arena.mesh, this.game.arena.lightMap, this.game.arena.w, this.game.arena.h, def.fein);
       this.r.setGlut(this.game.arena.glutMap(), this.game.arena.w, this.game.arena.h);
       this.r.setBake(this.game.arena.bake);

@@ -80,8 +80,9 @@ export class Shots {
       let wall = cx < 0 || cz < 0 || cx >= A.w || cz >= A.h || A.shot[cz * A.w + cx] === 1;
       if (A.hasHeights && !wall) {
         const g = A.groundAt(s.x, s.z);
-        // was nicht gezielt ist, folgt dem Gelände hinab – eine Kante hinauf hält es auf
-        if (s.vy === 0 && s.y > g + 0.66) s.y = Math.max(g + 0.66, s.y - 2.6 * dt);
+        // was nicht gezielt ist, folgt dem Gelände hinab (über der Leere nur bis auf die Höhe des nächsten Ufers) – eine Kante hinauf hält es auf
+        const lo = A.hasAbyss ? A.hoverAt(s.x, s.z) : g;
+        if (s.vy === 0 && s.y > lo + 0.66) s.y = Math.max(lo + 0.66, s.y - 2.6 * dt);
         if (s.y < g + 0.1) wall = true;
       }
       const ball = s.kind === FIREBALL;

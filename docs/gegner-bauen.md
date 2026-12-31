@@ -210,7 +210,7 @@ Fester Aufbau, wie in der Vorlage: Beine, Rumpf, Kopf, Waffe, Arme, Wunden. Die 
 | `flucht` | 8 | 16: 0–7 Spieler links, 8–15 rechts | wer wegrennt und zurückschaut (der Marodeur nicht: 8 Bilder; Feuerteufel, Glöckner, Klageweib, Basilisk, Alb, Fürst) |
 | `ruf` | 3 | 16: anheben 0–7, halten 8–15 | wer etwas vom Himmel holt (Fürst); beim Marodeur 8: Er jubelt, weil er getroffen hat; beim Gerippe 6 in 8 Richtungen: Es klappert und reißt am Spannhebel |
 
-Eine Figur in mehreren Gestalten (Schemen: drei Masken, Fürst: sechs Arenen, Marodeur: zwei Röcke, Flaschenteufel: drei Kopfbedeckungen) hat jede Bewegung so oft hintereinander, wie es Gestalten gibt: das letzte Argument von
+Eine Figur in mehreren Gestalten (Schemen: drei Masken, Fürst: sieben Arenen, Marodeur: zwei Röcke, Flaschenteufel: drei Kopfbedeckungen) hat jede Bewegung so oft hintereinander, wie es Gestalten gibt: das letzte Argument von
 `new Figur(…)`, dazu eine Funktion wie `fivefold` in `fuerst.ts`. Bild n der Gestalt j ist dann `j * F.span(move) + n`; in `Body` steht sie als `face`.
 
 Acht Richtungen für alles, was man von hinten sieht; drei für alles, wobei er den Spieler ansieht; fünf (gespiegelt) für

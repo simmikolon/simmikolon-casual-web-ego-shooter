@@ -91,7 +91,7 @@ export class Picture {
       pulse: feel.pulse,
       // im Schub reißen die Farbsäume kurz auf, wie im Rausch
       rage: this.rageSmooth * (app.game.overdrive > 0 ? 0.8 + 0.2 * Math.sin(app.clock * 12) : 0.75) + (app.mode === 'playing' ? 0.9 * app.game.dash.rush : 0),
-      dead: app.mode === 'dead' ? Math.min(1, app.game.deadT * 1.5) : 0,
+      dead: app.mode === 'dead' ? Math.min(1, app.game.deadT * 1.5) : live ? 0.85 * app.game.leere.deep : 0,
       flash: inTitle ? introFlash(app.intro) : app.game.screenFlash,
       ...settings.fx,
       // ohne Helm verwischt ein eigener Durchgang die Welt (mit Helm tut es der Visier-Shader)

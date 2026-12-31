@@ -24,7 +24,7 @@ export class Bot {
     const A = g.arena;
     // (über die Stufe am Tor führt kein Fußweg der Karte: das letzte Stück geht er geradeaus)
     const up = A.decks.length > 0 && Math.hypot(gx - g.x, gz - g.z) < 3;
-    if (up || (!A.hasLava && !A.hasHeights && A.gates.length === 0 && A.doors.length === 0)) {
+    if (up || (!A.hasPit && !A.hasHeights && A.gates.length === 0 && A.doors.length === 0)) {
       const l = Math.hypot(gx - g.x, gz - g.z) || 1;
       this.dir.x = (gx - g.x) / l;
       this.dir.z = (gz - g.z) / l;
@@ -47,11 +47,11 @@ export class Bot {
     const A = g.arena;
     // ... und wer vor dem Funkensturm der Hölle unter Dach steht, tritt nicht hinaus ins Freie
     const front = (g.hell.left > 0 || (g.hell.dueIn > 0 && g.hell.dueIn < 2)) && !A.openSky(g.x, g.z);
-    if (!A.hasLava && !front) return c;
+    if (!A.hasPit && !front) return c;
     const fx = Math.cos(g.yaw + c.turn),
       fz = Math.sin(g.yaw + c.turn);
-    const bad = (x: number, z: number): boolean => A.inLava(x, z) || (front && A.openSky(x, z));
-    if (A.inLava(g.x, g.z)) {
+    const bad = (x: number, z: number): boolean => A.inPit(x, z) || (front && A.openSky(x, z));
+    if (A.inPit(g.x, g.z)) {
       // nichts wie raus: zum nächsten festen Boden
       // (eine Klippe, die er nicht hinaufkommt, zählt nicht – dafür sucht er dort weiter)
       const step = g.y + STEP_UP;
@@ -61,7 +61,7 @@ export class Bot {
             dz = Math.sin((k * Math.PI) / 4);
           const x = g.x + dx * d,
             z = g.z + dz * d;
-          if (A.inLava(x, z) || A.isSolid(x, z)) continue;
+          if (A.inPit(x, z) || A.isSolid(x, z)) continue;
           if (A.hasHeights && A.groundAt(x, z) > step) continue;
           return { ...c, mx: -dx * fz + dz * fx, mz: dx * fx + dz * fz };
         }
@@ -140,7 +140,7 @@ export class Bot {
     if (d > 4.6 || d < 0.05 || !g.dash.ready) return null;
     const x = (e.x - g.x) / d,
       z = (e.z - g.z) / d;
-    for (const w of [2.6, 3.3, 3.8]) if (g.arena.inLava(g.x + x * w, g.z + z * w)) return null;
+    for (const w of [2.6, 3.3, 3.8]) if (g.arena.inPit(g.x + x * w, g.z + z * w)) return null;
     const fx = Math.cos(g.yaw),
       fz = Math.sin(g.yaw);
     return { mx: -x * fz + z * fx, mz: x * fx + z * fz, turn: 0, fire: false, alt, dash: true };
@@ -157,7 +157,7 @@ export class Bot {
     const wx = ml > 0.3 ? (fx * c.mz - fz * c.mx) / ml : fx,
       wz = ml > 0.3 ? (fz * c.mz + fx * c.mx) / ml : fz;
     for (const d of [1.2, 2.3, 3.4]) if (A.isSolid(g.x + wx * d, g.z + wz * d)) return { ...c, dash: false };
-    for (const d of [2.6, 3.3, 3.8]) if (A.inLava(g.x + wx * d, g.z + wz * d)) return { ...c, dash: false };
+    for (const d of [2.6, 3.3, 3.8]) if (A.inPit(g.x + wx * d, g.z + wz * d)) return { ...c, dash: false };
     // ... und nicht aus dem Schutz des Dachs hinaus in den Funkensturm
     if (g.hell.left > 0 && !A.openSky(g.x, g.z)) for (const d of [1.5, 2.6, 3.8]) if (A.openSky(g.x + wx * d, g.z + wz * d)) return { ...c, dash: false };
     // ... und nicht gegen eine Kante, an der er hängen bliebe
@@ -350,6 +350,8 @@ export class Bot {
     for (const m of g.hell.meteors) if (m.t < m.at && Math.abs(g.y - m.y) < 1.3 && away(m.x, m.z, METEOR_R + 0.6) && this.skill.dash && g.dash.charges > 0 && m.at - m.t < 0.3) dash = true;
     // Räder: heraus aus der Lache, ehe der Blitz einschlägt
     for (const q of g.gewitter.rods) if (q.t >= 0 && g.gewitter.within(q, g.x, g.z, 0.8) && away(q.x, q.z, 9) && this.skill.dash && g.dash.charges > 0 && q.t < q.at && q.at - q.t < 0.35 && g.gewitter.within(q, g.x, g.z)) dash = true;
+    // der Sog zerrt nach Norden: weg vom Rand, solange er zieht oder gleich kommt
+    if (g.sog.on && (g.sog.left > 0 || (g.sog.dueIn > 0 && g.sog.dueIn < 1.5))) for (const d of [1.2, 2.4, 3.6]) if (g.arena.inAbyss(g.x, g.z - d) && away(g.x, g.z - d, 4)) break;
     for (const s of g.toad.globs) if (away(s.tx, s.tz, 1.6) && this.skill.dash && g.dash.charges > 0 && s.T - s.t < 0.25) dash = true;
     // der Funkensturm der Hölle: unter das nächste Dach, kurz bevor er losbricht, solange er tobt und solange man noch brennt
     if ((g.hell.left > 0 || (g.hell.dueIn > 0 && g.hell.dueIn < 3.6) || g.hell.ablaze) && g.exposed) {
