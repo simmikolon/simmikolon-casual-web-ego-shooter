@@ -1,4 +1,4 @@
-// Die fünf Fürsten, gezeichnet (ihre Regeln: fuerst.mjs): Jeder steigt in seiner Arena aus dem Boden und schreit, stampft, wirft den Mantel und ruft; seine
+// Die sechs Fürsten, gezeichnet (ihre Regeln: fuerst.mjs): Jeder steigt in seiner Arena aus dem Boden und schreit, stampft, wirft den Mantel und ruft; seine
 // Flüche haben sein Gesicht. Er schreitet, umkreist, flieht. Rückt man ihm auf den Leib, frisst das Gesicht ihn auf. Bei einem Drittel bricht das Horn, und er tobt.
 // Jeder Tod: gekippt, gefressen, geholt, mitten im Zauber zerrissen, gesprengt; über der Glut; der Zoo.
 import { bis, gilt, ruhe } from './lib/trupp.mjs';

@@ -208,7 +208,7 @@ export interface Shot {
   side?: number;
   /** ... und so weit darüber (der Fürst schreit aus dem Bauch) */
   rise?: number;
-  /** Flüche eines Fürsten: welcher der fünf ihn geschrien hat – dessen Gesicht hat er auch */
+  /** Flüche eines Fürsten: welcher der sechs ihn geschrien hat – dessen Gesicht hat er auch */
   face?: number;
 }
 /** Der Haken des Schinders an seiner Kette: fliegt, sitzt – oder wird wieder eingeholt */

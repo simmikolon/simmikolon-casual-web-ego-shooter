@@ -1795,7 +1795,7 @@ function riven(i: number): Pose {
   });
 }
 
-/** Jede Bewegung mit jedem der fünf Fürsten */
+/** Jede Bewegung mit jedem der sechs Fürsten */
 const eachLord = (poses: Pose[]): Pose[] => KINDS.flatMap((_, j) => poses.map((q) => ({ ...q, stowed: j })));
 
 function moves(): Partial<Record<MoveName, Move>> {

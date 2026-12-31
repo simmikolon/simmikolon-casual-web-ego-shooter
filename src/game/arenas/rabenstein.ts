@@ -446,7 +446,7 @@ function fixed(): FixedLight[] {
   pool(63, 1.4, 56.5, 7, SULPHUR, 0.5);
   pool(56, TOP + 1.5, 8.5, 8, AMBER, 0.75);
   // ... und der Schädelkeller
-  for (const s of [-1, 1]) pool(C + s * 10, MID + 1.4, 55.5, 8, AMBER, 0.6);
+  for (const s of [-1, 1]) pool(C + s * 10, MID + 1.6, 55.5, 9, AMBER, 0.85);
   pool(C, MID + 1.4, 51.5, 7, STEEL, 0.5);
   // in den Schacht der Kerkertreppe fällt der Himmel
   spot(62.5, 4, 22, 0, -1, 0.25, 0.8, 8, STEEL, 1.2);

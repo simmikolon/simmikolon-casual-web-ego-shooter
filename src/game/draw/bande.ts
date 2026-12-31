@@ -1,5 +1,5 @@
 // Die gezeichneten Figuren im Bild:
-// Ghul, Koloss, Rippenmaul, Speier, Blähling, Irrlicht, Häscher, Wicht, Feuerteufel, Blutschwinge, Wiedergänger, Schinder, Glöckner, Klageweib, Basilisk, Alb, Schemen, Unke, Gerippe und die fünf Fürsten (die Bilder selbst: art/ghul.ts, art/koloss.ts, art/rippenmaul.ts, art/speier.ts, art/blaehling.ts, art/irrlicht.ts, art/haescher.ts, art/wicht.ts, art/feuerteufel.ts, art/blutschwinge.ts, art/wiedergaenger.ts, art/schinder.ts, art/gloeckner.ts, art/klageweib.ts, art/basilisk.ts, art/alb.ts, art/schemen.ts, art/unke.ts, art/gerippe.ts, art/fuerst.ts). Hier steht, welches davon
+// Ghul, Koloss, Rippenmaul, Speier, Blähling, Irrlicht, Häscher, Wicht, Feuerteufel, Blutschwinge, Wiedergänger, Schinder, Glöckner, Klageweib, Basilisk, Alb, Schemen, Unke, Gerippe und die sechs Fürsten (die Bilder selbst: art/ghul.ts, art/koloss.ts, art/rippenmaul.ts, art/speier.ts, art/blaehling.ts, art/irrlicht.ts, art/haescher.ts, art/wicht.ts, art/feuerteufel.ts, art/blutschwinge.ts, art/wiedergaenger.ts, art/schinder.ts, art/gloeckner.ts, art/klageweib.ts, art/basilisk.ts, art/alb.ts, art/schemen.ts, art/unke.ts, art/gerippe.ts, art/fuerst.ts). Hier steht, welches davon
 // einer gerade zeigt: wohin er schaut, in welchem Gang er läuft und in welcher Phase der Schritt ist, wie er ausholt,
 // zuschlägt, speit, feuert, getroffen wird – und wie er fällt.
 //
@@ -104,7 +104,7 @@ export interface Figure {
   wheel: number;
   whim: number;
   /** Unke: chain = so speit sie diesmal (SPITS), rump = so lange schüttelt sie sich schon, weil ihr die Krone abgerissen ist. Schinder: was seine Kette macht (HAUL) – und wie lange er schon auf dem Hosenboden sitzt, weil sie ihm gerissen ist (unter 0: gar nicht), von wie vielen Sekunden. Der Glöckner: rump = so lange zerrt er schon an der Glocke, die ihm über den Kopf gefallen ist, und das Klageweib verbirgt schon so lange ihr Gesicht, der Basilisk windet sich schon so lange, weil ihm das Eisen abgeplatzt ist, und der Alb fasst sich schon so lange an den Kopf, weil die Mütze fort ist */
-  /** Fürst: turns = der wievielte der fünf, flees = der Spieler steht rechts von ihm, chain = so zaubert er gerade (SPELLS), sits = so lange holt er dazu aus, glee = es folgt noch ein Schlag, shots = der wievielte war das, rump = so lange tobt er schon, weil ihm das Horn gebrochen ist, wheel = 1: das hat er noch vor, wait = vor dieser Zeit reißt ihn kein Treffer mehr herum */
+  /** Fürst: turns = der wievielte der sechs, flees = der Spieler steht rechts von ihm, chain = so zaubert er gerade (SPELLS), sits = so lange holt er dazu aus, glee = es folgt noch ein Schlag, shots = der wievielte war das, rump = so lange tobt er schon, weil ihm das Horn gebrochen ist, wheel = 1: das hat er noch vor, wait = vor dieser Zeit reißt ihn kein Treffer mehr herum */
   chain: number;
   rump: number;
   sits: number;
