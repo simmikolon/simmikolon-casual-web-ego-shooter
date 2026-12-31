@@ -1,9 +1,10 @@
 // Zeichnet ein Bild: Kamera, Welt, Helm-Visier, HUD, Touch-Ebene und die Nachbearbeitung.
 import { buildVisor } from '../art/visor';
 import { clamp } from '../core/util';
-import type { Camera, RGB } from '../gfx/renderer';
+import { type Camera, FOV_DEFAULT, type RGB } from '../gfx/renderer';
 import { EYE } from '../game/common';
 import { drawHud } from '../hud';
+import { introFlash } from '../hud/logo';
 import { params } from '../params';
 import type { Perf } from '../perf';
 import type { TouchLayer } from '../touchpad';
@@ -28,7 +29,7 @@ export class Picture {
     const { app } = this;
     const { audio, helm, r, settings } = app;
     r.begin();
-    const live = app.mode === 'playing' || app.mode === 'dead';
+    const live = app.mode === 'playing' || app.mode === 'dead' || app.mode === 'brut';
     // was der Spieler spürt (Treffer, Rückstoß, Explosionen), rüttelt an der Kamera – im Titel und in den Menüs nicht.
     // Der Helm bekommt die ruhige: er misst an ihr, wie sich der Kopf bewegt
     const { feel, gore, fumes } = app.game;
@@ -41,12 +42,12 @@ export class Picture {
     const cam = app.inTitle ? still : feel.view(still);
     // im Titel steht die Arena in ihrem eigenen Licht, im Spiel färbt der Blutmond mit
     const inTitle = app.inTitle;
-    const theme = inTitle ? app.game.arena.def.theme : app.game.theme();
+    const theme = inTitle || app.show ? app.game.arena.def.theme : app.game.theme();
     r.contrast = settings.contrast;
     app.game.draw(r, cam, app.clock, theme);
     // Helm-Visier: im Titel (Kamerafahrt um den Altar) trägt niemand einen Helm. Rahmen und Glas werden
     // für das Bildformat gebaut, sobald man ihn zum ersten Mal braucht – und neu, wenn es sich ändert.
-    const worn = settings.visor && !inTitle;
+    const worn = settings.visor && !inTitle && !app.show;
     if (worn && helm.width !== r.W) {
       const art = buildVisor(r.W, r.H);
       r.setVisor(art);
@@ -56,7 +57,8 @@ export class Picture {
     r.setScale(settings.detail ? 2 : 1);
     // (im Schub reißt das Sichtfeld kurz auf)
     const rush = app.mode === 'playing' ? app.game.dash.rush : 0;
-    r.fovY = (settings.sliders.fov * (1 + RUSH_FOV * rush * (2 - rush)) * (inTitle ? 1 : feel.zoom) * Math.PI) / 180;
+    // (im Raum der Brut steht der Ausschnitt fest: Links der Tafel soll jeder ganz ins Bild passen)
+    r.fovY = ((app.show ? FOV_DEFAULT : settings.sliders.fov) * (1 + RUSH_FOV * rush * (2 - rush)) * (inTitle ? 1 : feel.zoom) * Math.PI) / 180;
     helm.tanY = Math.tan(r.fovY / 2);
     helm.blurAmt = settings.sliders.blur;
     helm.joltAmt = settings.sliders.shake;
@@ -90,7 +92,7 @@ export class Picture {
       // im Schub reißen die Farbsäume kurz auf, wie im Rausch
       rage: this.rageSmooth * (app.game.overdrive > 0 ? 0.8 + 0.2 * Math.sin(app.clock * 12) : 0.75) + (app.mode === 'playing' ? 0.9 * app.game.dash.rush : 0),
       dead: app.mode === 'dead' ? Math.min(1, app.game.deadT * 1.5) : 0,
-      flash: inTitle ? 0 : app.game.screenFlash,
+      flash: inTitle ? introFlash(app.intro) : app.game.screenFlash,
       ...settings.fx,
       // ohne Helm verwischt ein eigener Durchgang die Welt (mit Helm tut es der Visier-Shader)
       blur: !helmOn && live && settings.sliders.blur > 0 ? helm.blur(r.H) : null,
@@ -109,6 +111,7 @@ export class Picture {
       const al = app.game.arena.def.altar;
       return { x: al.x + Math.cos(a) * 4.2, y: app.game.arena.baseAt(al.x, al.z) + EYE + 0.1, z: al.z + Math.sin(a) * 4.2, yaw: a + Math.PI + 0.35, roll: 0 };
     }
+    if (app.show) return app.show.camera(app.r.W / app.r.H, Math.tan((FOV_DEFAULT * Math.PI) / 360));
     return app.game.camera();
   }
 

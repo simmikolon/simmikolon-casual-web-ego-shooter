@@ -70,7 +70,7 @@ import { Flare } from './weapons/flare';
 import { Gun } from './weapons/gun';
 // Was draw() zeichnet, ohne dass es zu einer Mechanik, einem Monster oder einer Waffe gehört
 import { broodLights, drawBrood } from './draw/brood';
-import { DREAMT, DREGS, drawBodies, GRIT, SOOT, STAIN, WEPT } from './draw/bande';
+import { DREAMT, DREGS, drawBodies, GRIT, SOOT, STAIN, upClose, WEPT } from './draw/bande';
 import { drawArcs, drawDecals, drawFlashes, drawRings, drawTracers, flashLights, ringLights } from './draw/effects';
 import { Lamps } from './draw/lamps';
 import { altarLoot, drawAltarBeam, drawLoot, lootLights } from './draw/loot';
@@ -306,6 +306,14 @@ export class Game {
   /** wer hier herrscht, was er zaubert und wie er fällt (ai/lord.ts) */
   readonly lord: Lord;
 
+  /**
+   * Der Raum der Brut (schau.ts): Hier wird nur geschossen. Es gibt keine Hinweise, keine Beute und keine Segen, nichts zählt, und
+   * wer fällt, steht wieder auf.
+   */
+  staged = false;
+  /** Was der Spieler in dieser Partie erlegt hat: je Art, die Fürsten je Herrscher ('lord.ash'). Wer es gutschreibt, leert es (app/strecke.ts) */
+  bag: Record<string, number> = {};
+
   /** Böe: 0 = Flaute, 1 = Sturm – Funkenflug und Kulisse teilen sie sich */
   gust = 0.5;
 
@@ -429,7 +437,7 @@ export class Game {
     this.hp = this.maxHp = diff.hp;
     this.lives = diff.lives;
     this.rules = new Rules(this);
-    this.lord = new Lord(this, def.bossKind);
+    this.lord = new Lord(this);
     this.x = def.start.x;
     this.z = def.start.z;
     this.y = this.eyeY = this.arena.groundBox(this.x, this.z, PLAYER_R);
@@ -632,8 +640,8 @@ export class Game {
     this.lifeFlash = Math.max(0, this.lifeFlash - dt * 1.2);
     this.lifeLost = Math.max(0, this.lifeLost - dt * 0.8);
     this.dark = damp(this.dark, this.mutator === 'dark' ? 1 : 0, 1.3, dt);
-    // Blutmond: zieht auf, sobald der Fürst angekündigt ist, und verblasst mit seinem Fall
-    const bloody = this.director.bossIn > 0 || (this.boss !== null && this.boss.state !== S_DYING);
+    // Blutmond: zieht auf, sobald der Fürst angekündigt ist, und verblasst mit seinem Fall (im Raum der Brut bleibt der Himmel schwarz)
+    const bloody = !this.staged && (this.director.bossIn > 0 || (this.boss !== null && this.boss.state !== S_DYING));
     this.moon = damp(this.moon, bloody ? 1 : 0, bloody ? 1.1 : 0.7, dt);
   }
 
@@ -896,7 +904,7 @@ export class Game {
     // (das Rippenmaul: solange seine Brust klafft, geht alles doppelt hinein)
     if (e.type === 'maw') dmg = this.maw.hit(e, dmg, hx, hy, hz);
     // (der Fürst: Kämpft er in Akten, nimmt ihm kein Treffer mehr, als der laufende noch hergibt)
-    else if (e.type === 'lord') dmg = this.lord.hit(e, dmg);
+    else if (e.type === 'lord' && !e.posed) dmg = this.lord.hit(e, dmg);
     e.hp -= dmg;
     e.flash = 1;
     // (wen eine Explosion erfasst, der fällt anders als unter Kugeln)
@@ -998,6 +1006,10 @@ export class Game {
     const elite = e.mark !== null;
     if (e.mark) this.markFalls(e, e.mark, big);
 
+    if (byPlayer && !this.staged) {
+      const kin = lord ? 'lord.' + (this.arena.def.bossKind ?? 'gruft') : e.type;
+      this.bag[kin] = (this.bag[kin] ?? 0) + 1;
+    }
     if (byPlayer) {
       this.kills++;
       const mul = this.discharge.killMul || this.level;
@@ -1026,7 +1038,7 @@ export class Game {
       }
       // Kills durch die Entladung heizen nur halb so stark auf – sie soll etwas kosten
       this.addHeat((this.discharge.killMul ? d.heat * 0.5 : d.heat) * (elite ? 2 : 1) * (this.mutator === 'hunt' ? 2 : 1));
-      this.rules.reward(e);
+      if (!this.staged) this.rules.reward(e);
     }
     // zuletzt, damit ihre Einblendungen stehen bleiben
     if (e.type === 'ringer') this.ringer.falls(e, tolling);
@@ -1303,6 +1315,11 @@ export class Game {
   }
 
   die(): void {
+    if (this.staged) {
+      this.rise(CANDLE, 'STEH AUF!');
+      this.sfx.rekindle();
+      return;
+    }
     if (this.perks.phoenix && !this.phoenixUsed) {
       // Phönix: einmal aus der Asche – mit einer Schockwelle, die Luft verschafft
       this.phoenixUsed = true;
@@ -1349,7 +1366,7 @@ export class Game {
 
   /** Eine Art der neuen Brut taucht zum ersten Mal in dieser Partie auf: kurz vorstellen. */
   meet(type: EType): void {
-    if (!INTROS[type] || this.introMet.has(type)) return;
+    if (this.staged || !INTROS[type] || this.introMet.has(type)) return;
     this.introMet.add(type);
     const late = DREAD_ORDER.indexOf(type);
     const word = late >= 0 ? 'dread' : 'seen';
@@ -1366,7 +1383,7 @@ export class Game {
    * es sei denn, der Aufrufer bringt mit `quiet` seine eigene Zeile mit.
    */
   learn(key: Lesson, quiet = false): boolean {
-    if (this.learned.has(key)) return false;
+    if (this.staged || this.learned.has(key)) return false;
     this.learned.add(key);
     // zwei Bit je Hinweis, sechzehn Hinweise je Zahl: die ersten stehen in `seen`, die übrigen in `more`
     const n = INTRO_ORDER.length + LESSON_ORDER.indexOf(key);
@@ -1644,6 +1661,7 @@ export class Game {
     drawDecals(this, r);
     if (A.hasLava) this.glut.draw(r, cam, time, rx, rz);
     this.toad.drawPuddles(r, time);
+    upClose(this.staged);
     if (this.gang.bodies.length) drawBodies(r, cam, this.gang.bodies, rx, rz, this.gore.paints);
     drawBrood(this, r, cam, time, rx, rz);
 

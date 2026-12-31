@@ -14,7 +14,7 @@ import { aimTime, DO_GUN, DO_LULL, DO_ROLL, GAP, MUZZLE_Y, ROLL_TIME, ROUNDS } f
 import { S_CHASE, S_RECOVER, S_SPAWN, S_WINDUP } from '../common';
 import { GLARE } from '../data/enemies';
 import { bowl, clack, clunk, cock, collapse, cooling, crackle, hammer, jug, skid, strip, tumble } from '../../klang/gerippe';
-import { dice, standing, type Body, type Figure, type Look } from './bande';
+import { dice, shrink, standing, type Body, type Figure, type Look } from './bande';
 
 /** Welche Bewegung und das wievielte Bild davon */
 interface Guise {
@@ -267,8 +267,9 @@ export function eyes(r: Renderer, cam: Camera, q: Look, e: Enemy, y: number, tim
     vz = cam.z - e.z;
   const d = Math.hypot(vx, vz) || 1e-3;
   // (das Bild steht, wo put() es hinstellt: reicht es unter den Fußpunkt, rückt es näher heran statt in den Boden)
-  const k = 1 / F.ppu;
-  const front = standing(F, d);
+  const s = shrink(F, cam.y - y);
+  const k = s / F.ppu;
+  const front = s < 1 ? d * (1 - s) : standing(F, d);
   const near = Math.min(front + 0.07, d - 0.5),
     foot = y + Math.max(0, F.ay + 1 - F.h) * k - (front > 0 ? 0 : Math.max(0, F.h - F.ay - 1) * k);
   const hot = e.state === S_WINDUP && e.act === DO_GUN ? clamp(e.t / aimTime(e) / 0.5, 0, 1) : e.state === S_RECOVER && e.act === DO_GUN ? 0.7 : 0;

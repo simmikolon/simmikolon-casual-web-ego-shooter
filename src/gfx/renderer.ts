@@ -760,10 +760,16 @@ export class Renderer {
   private pCrt: Program;
   private pVisor: Program;
   private pMotion: Program;
+  private pMelt: Program;
 
   private scene!: Target;
   /** zweiter Puffer in Bildgröße: in ihn verwischt die Bewegungsunschärfe die Welt, dann kommen Waffen und HUD darauf */
   private scene2!: Target;
+  /** welcher der beiden das letzte fertige Bild hält, und wie tot es aussah */
+  private last: Target | null = null;
+  private lastDead = 0;
+  /** das Bild, das gerade über dem neuen zerläuft (melt): seit wann (time; -1: erst ab dem nächsten) und wie tot es aussah */
+  private melting: { from: Target; at: number; dead: number } | null = null;
   private depth!: WebGLRenderbuffer;
   private bloom: Target[] = [];
 
@@ -862,6 +868,7 @@ export class Renderer {
     this.pCrt = new Program(gl, S.FULLSCREEN_VS, S.CRT_FS);
     this.pVisor = new Program(gl, S.FULLSCREEN_VS, S.VISOR_FS);
     this.pMotion = new Program(gl, S.FULLSCREEN_VS, S.MOTION_FS);
+    this.pMelt = new Program(gl, S.FULLSCREEN_VS, S.MELT_FS);
 
     this.stains = new Stains(gl);
     // (0 bis 6 sind im Level-Shader vergeben)
@@ -918,6 +925,14 @@ export class Renderer {
     }
     this.paste(name, pix, at);
     this.guests.push(name);
+    return true;
+  }
+
+  /** Malt ein Bild, das schon im Atlas ist, an seinem Platz neu (gleiche Größe). false: es ist nicht (mehr) da. */
+  repaint(name: string, pix: Pix): boolean {
+    const at = this.rects[name];
+    if (!at || at.w !== pix.w || at.h !== pix.h) return false;
+    this.paste(name, pix, at);
     return true;
   }
 
@@ -1338,6 +1353,8 @@ export class Renderer {
     // das Visier ist für eine Bildbreite gebaut – gleich breit, aber andere Auflösung: nur den Puffer der Welt neu
     if (this.wide && this.visorW === W && this.visorKs !== ks) this.mkWide(W, INTERNAL_H);
 
+    this.last = null;
+    this.solid();
     if (this.scene) {
       gl.deleteFramebuffer(this.scene.fbo);
       gl.deleteTexture(this.scene.tex);
@@ -1408,6 +1425,29 @@ export class Renderer {
     this.mistUniforms(p, theme, time);
     gl.bindVertexArray(this.emptyVao);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
+  }
+
+  /** Das Bild, das eben noch zu sehen war, zerläuft über allem, was ab jetzt kommt */
+  melt(): void {
+    const { gl, last } = this;
+    if (!last) return;
+    this.solid();
+    const from = this.mkTarget(last.w, last.h, true);
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, last.fbo);
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, from.fbo);
+    gl.blitFramebuffer(0, 0, last.w, last.h, 0, 0, last.w, last.h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    // (mkTarget hat die Textur gebunden, an deren Stelle der Atlas steht)
+    gl.bindTexture(gl.TEXTURE_2D, this.atlasTex);
+    this.melting = { from, at: -1, dead: this.lastDead };
+  }
+
+  /** ... und ist fort */
+  private solid(): void {
+    if (!this.melting) return;
+    this.gl.deleteFramebuffer(this.melting.from.fbo);
+    this.gl.deleteTexture(this.melting.from.tex);
+    this.melting = null;
   }
 
   private fullscreen(): void {
@@ -1773,6 +1813,27 @@ export class Renderer {
     }
     this.pSprite.use();
     gl.uniform1f(sp.u('uSnap'), 0);
+
+    // ... und darüber, was vom vorigen Bild noch nicht zerlaufen ist
+    const m = this.melting;
+    if (m) {
+      if (m.at < 0) m.at = time;
+      if (time - m.at > S.MELT_TIME) this.solid();
+      else {
+        const p = this.pMelt.use();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, out.fbo);
+        gl.viewport(0, 0, SW, SH);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, m.from.tex);
+        gl.uniform1i(p.u('uTex'), 0);
+        gl.uniform2f(p.u('uRes'), W, H);
+        gl.uniform1f(p.u('uT'), time - m.at);
+        gl.uniform1f(p.u('uDead'), m.dead);
+        this.fullscreen();
+      }
+    }
+    this.last = out;
+    this.lastDead = post.dead;
 
     // 7) Bloom (abschaltbar)
     const b = this.bloom;

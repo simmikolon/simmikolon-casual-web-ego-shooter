@@ -1,10 +1,14 @@
 // Eingaben: was das Fenster meldet (listen), was der Spieler im Spiel tut (humanControls), die Tasten, die überall
 // gelten (globalKeys), und was Tasten, Klicks und Berührungen in den Menüs bedeuten (readIntent).
 import { clamp } from '../core/util';
+import { ARENAS } from '../game/arenas';
 import { DIFFICULTIES } from '../game/difficulty';
 import type { Controls } from '../game/entities';
-import { MENU_DIFF, MENU_START, diffHit, menuHit, quitHit, selectorHit, settingsButtonHit } from '../hud';
+import { DEAD_GO, deadHit, PAUSE_QUIT, pauseHit, settingsButtonHit } from '../hud';
+import { BROOD_FIGHT, broodHit } from '../hud/brut';
+import { arenaHit } from '../hud/titel';
 import type { App } from './app';
+import { retryFullscreen, toggleFullscreen } from './vollbild';
 
 /** nichts */
 export const IDLE: Controls = { mx: 0, mz: 0, turn: 0, fire: false, alt: false, dash: false };
@@ -13,19 +17,22 @@ export const IDLE: Controls = { mx: 0, mz: 0, turn: 0, fire: false, alt: false, 
 export function listen(app: App): void {
   const { audio, input, r } = app;
   // Audio und Vollbild dürfen nur direkt aus einer Nutzergeste heraus starten
-  input.onGesture = () => audio.init();
+  input.onGesture = () => {
+    audio.init();
+    retryFullscreen(input.touch);
+  };
   // Klicks auf die Arena-Auswahl (oder auf eine gesperrte Arena) fangen die Maus nicht ein
-  // ... ebenso der Knopf zu den Einstellungen und alles im Einstellungsmenü; im Titel fängt nur „Spiel starten“ die Maus ein
+  // ... ebenso der Knopf zu den Einstellungen und alles im Einstellungsmenü; im Titel fängt nur „Kampf“ die Maus ein
   input.keepCursor = (x, y) => {
-    if (app.mode === 'settings' || settingsButtonHit(r.W, r.H, x, y, app.mode) || quitHit(r.W, r.H, x, y, app.mode)) return true;
-    if (app.mode === 'title') return !(app.canStart && menuHit(r.W, r.H, x, y) === MENU_START);
-    if (app.mode === 'dead') return !app.canStart || selectorHit(r.W, r.H, x, y, app.mode) !== 0 || diffHit(r.W, r.H, x, y, app.mode) !== 0;
+    if (app.gate) return true;
+    if (app.mode === 'settings' || settingsButtonHit(r.W, r.H, x, y, app.mode) || (app.mode === 'paused' && pauseHit(r.W, r.H, x, y) === PAUSE_QUIT)) return true;
+    if (app.mode === 'title') return !(app.page === 'arenen' && app.canStart && arenaHit(r.W, r.H, x, y, ARENAS.length).go);
+    if (app.mode === 'brut') return broodHit(r.W, r.H, x, y).row !== BROOD_FIGHT;
+    if (app.mode === 'dead') return !app.canStart || deadHit(r.W, r.H, x, y).row > DEAD_GO;
     return false;
   };
   window.addEventListener('keydown', (e) => {
-    if (e.code !== 'KeyF' || e.repeat) return;
-    if (document.fullscreenElement) void document.exitFullscreen();
-    else void document.documentElement.requestFullscreen?.().catch(() => undefined);
+    if (e.code === 'KeyF' && !e.repeat) toggleFullscreen();
   });
 
   document.addEventListener('visibilitychange', () => {
@@ -62,8 +69,8 @@ export function humanControls(app: App, dt: number): Controls {
 
 /** Tasten, die in jedem Zustand gelten: Ton, Wölbung der Röhre, Visier, Empfindlichkeit der Maus */
 export function globalKeys(app: App): void {
-  const { audio, input, settings } = app;
-  if (input.pressed.has('KeyM')) audio.toggleMute();
+  const { input, settings } = app;
+  if (input.pressed.has('KeyM')) settings.change('sound', 1);
   if (input.pressed.has('KeyC')) settings.change('curve', 1);
   if (input.pressed.has('KeyV')) settings.change('visor', 1);
   for (const [codes, d] of [
@@ -95,22 +102,20 @@ export function readIntent(app: App): Intent {
       (input.clicked && input.clickFree && settingsButtonHit(r.W, r.H, input.clickX, input.clickY, app.mode)));
 
   const go = input.clicked || input.pressed.has('Enter') || input.pressed.has('Space');
-  // Arena-Auswahl: Tasten oder Klick/Tap auf die Pfeile neben dem Namen.
-  // Schwierigkeitsgrad: im Titel dieselben Tasten, solange seine Menüzeile markiert ist; nach dem
-  // Tod hoch/runter; überall ein Klick/Tap auf seine Pfeile oder gleich die Ziffer der Stufe.
+  // Auf der Seite der Arenen: links/rechts blättert, ebenso ein Klick/Tap auf die Pfeile neben dem Namen – oder gleich auf einen
+  // Grabstein. Schwierigkeitsgrad: hoch/runter (die leichteste Stufe steht oben), Klick/Tap auf seine Zeile oder seine Ziffer.
   let pick = 0,
     dpick = 0;
-  if (app.mode === 'title' || app.mode === 'dead') {
-    const side = input.pressed.has('ArrowLeft') || input.pressed.has('KeyA') ? -1 : input.pressed.has('ArrowRight') || input.pressed.has('KeyD') ? 1 : 0;
-    if (app.mode === 'title' && app.menuSel === MENU_DIFF) dpick = side;
-    else pick = side;
-    if (!pick && !dpick && input.clicked && input.clickFree) {
-      pick = selectorHit(r.W, r.H, input.clickX, input.clickY, app.mode);
-      if (!pick) dpick = diffHit(r.W, r.H, input.clickX, input.clickY, app.mode);
+  if (app.mode === 'title' && app.page === 'arenen') {
+    pick = input.pressed.has('ArrowLeft') || input.pressed.has('KeyA') ? -1 : input.pressed.has('ArrowRight') || input.pressed.has('KeyD') ? 1 : 0;
+    if (!pick && input.clicked && input.clickFree) {
+      const spot = arenaHit(r.W, r.H, input.clickX, input.clickY, ARENAS.length);
+      pick = spot.arena >= 0 ? spot.arena - app.sel : spot.pick;
+      if (spot.diff >= 0) dpick = spot.diff - app.dsel;
     }
-    if (app.mode === 'dead' && !pick && !dpick) {
-      if (input.pressed.has('ArrowUp') || input.pressed.has('KeyW')) dpick = 1;
-      else if (input.pressed.has('ArrowDown') || input.pressed.has('KeyS')) dpick = -1;
+    if (!pick && !dpick) {
+      if (input.pressed.has('ArrowUp') || input.pressed.has('KeyW')) dpick = -1;
+      else if (input.pressed.has('ArrowDown') || input.pressed.has('KeyS')) dpick = 1;
     }
     if (!pick && !dpick) {
       for (let d = 0; d < DIFFICULTIES.length; d++) if (input.pressed.has('Digit' + (d + 1)) || input.pressed.has('Numpad' + (d + 1))) dpick = d - app.dsel;

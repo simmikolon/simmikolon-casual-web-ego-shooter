@@ -1,13 +1,17 @@
 // Der Klang der Arena je Bild: Wasserfälle, Wind, Glut und Nebel.
+import { CRASH } from '../hud/logo';
 import type { App } from './app';
 
 export function ambience(app: App): void {
   const { audio, inTitle } = app;
+  // vor dem Titel ist es still, bis der Vorspann sein letztes Mal zuschlägt
+  const before = !!app.gate || (app.intro >= 0 && app.intro < CRASH);
+  if (before !== audio.quiet) audio.holdMusic(before);
   // die Wasserfälle rauschen, je näher man ihnen steht (im Titel: wie vom Altar aus)
-  audio.setFalls(app.mode === 'paused' || app.mode === 'settings' ? 0 : inTitle ? app.game.fallVol * 0.6 : app.game.fallVol);
+  audio.setFalls(before || app.mode === 'paused' || app.mode === 'settings' ? 0 : inTitle ? app.game.fallVol * 0.6 : app.game.fallVol);
   // über der Hölle heult der Wind: draußen hell und laut, unter Dach dumpf
   const hell = app.game.arena.hasEmbers;
-  const quiet = app.mode === 'paused' || app.mode === 'settings';
+  const quiet = before || app.mode === 'paused' || app.mode === 'settings';
   audio.setWind(!hell || quiet ? 0 : app.game.gust, app.game.roof);
   // die Hölle brennt: ein Grollen aus der Tiefe, das im Funkensturm zum Brausen anschwillt
   audio.setInferno(!hell || quiet ? 0 : inTitle ? 0.3 : 0.24 + 0.76 * app.game.hell.fury, app.game.roof);

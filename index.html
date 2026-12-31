@@ -4,11 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#07040f" />
-    <meta name="description" content="HELLSPAM – ein schneller Arena-Shooter im Browser. Überlebe, so lange du kannst." />
+    <meta name="description" content="HELLSPAM – ein schneller Arena-Shooter im Browser. Ab 18: viel Blut, drastische Gewalt, Horror." />
     <title>HELLSPAM</title>
     <link
       rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Crect width='8' height='8' fill='%2307040f'/%3E%3Crect x='1' y='2' width='6' height='4' fill='%23d63b6b'/%3E%3Crect x='2' y='3' width='1' height='1' fill='%23ffe94d'/%3E%3Crect x='5' y='3' width='1' height='1' fill='%23ffe94d'/%3E%3Crect x='1' y='1' width='1' height='1' fill='%23f2ead3'/%3E%3Crect x='6' y='1' width='1' height='1' fill='%23f2ead3'/%3E%3C/svg%3E"
+      href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACVklEQVR4nL2XvWpUQRiGF1SUTSMBiQTEQrGwkDRKEOwC9oJYeAdWKayCWFrkEiwtUqYTUnoPXoAhVbCyTzHyLD7De8azm10348K3kzNzdp/3+z2bySReN69Ny6Tzay6Dg7cvn5eeIuYy2Djcf11ebEy7C9h9/GgoQjgH/0uANmOlgGXg3LPIlvn8gMcFIcEWiRBw8uVDOft+PDD2sE/7rxYKYf/b0ccq4N6drTIxJ1yYm/YLuBbEWi7OF4p4s/ds9DsUIG/7xq1SK1NVrFiGFSAGQHiKSLgCFKH9+nEys7+izRtqhLuiVM9bjzMNCWcVvvPgftncuF3heq73teB5e393Wg9ShALGTLBwYBh/A08B1hkrDHhfn06HrcimhZEh0tt2xcv0XAHpvQKyzuBgo8NIZazcbP4TbpjbnGfuUyTfQbgFj8JThAIMkR6mCGGGGlNE1oJ59jt/vtu8fFbUyj96Uj8MoBUhRGCK4/4Euq40ZbOFDJ3etkWoGPOux6tMyLkissI1BkgWoEXHfhr7az1b7AIB5fPDUk4PyuH29RmAHLNyxh5n3CN8bCKuLIAuMAoVcnpQBWAzcX/2ucd5cCUCHDyZY73OTsgUZTFeiYBsvex9c20ksHY6ri3AXGo5cBRAxQPnXs8dPmv/wLGPW+/bqk9xSw+dVURgKaIdwwlfq/cvE8KQsf8TTPgHT7ge8BZo7p2U7nfzPgvRNmO1E7ju9ss6I4ABysLzumsE2oePz/62TbvWAUCr3Gjkddf/L52MQrLdrJHuAozA2Fn3CAj6l7N5r9/noeyyVVCHFQAAAABJRU5ErkJggg=="
     />
     <style>
       html,
@@ -30,6 +30,35 @@
         -webkit-user-select: none;
         user-select: none;
       }
+      /* Ladebild: das Zeichen aus dem Reiter, so grob wie im Spiel (240 Zeilen), dort, wo im Vorspann der Schädel erscheint */
+      #laden {
+        position: fixed;
+        left: 50%;
+        top: 38%;
+        width: 13.33vh;
+        height: 13.33vh;
+        margin: -6.67vh 0 0 -6.67vh;
+        image-rendering: pixelated;
+        animation: glimmen 1.1s steps(6) infinite alternate;
+      }
+      @keyframes glimmen {
+        from {
+          opacity: 0.12;
+        }
+        to {
+          opacity: 0.85;
+        }
+      }
+      /* Impressum und Datenschutz: Das Spiel zeichnet die Worte, die Links liegen unsichtbar darüber (src/app/recht.ts) */
+      #recht a {
+        display: none;
+        position: fixed;
+        overflow: hidden;
+        color: transparent;
+        outline: none;
+        font-size: 1px;
+        -webkit-tap-highlight-color: transparent;
+      }
       #fail {
         display: none;
         position: fixed;
@@ -44,7 +73,15 @@
     </style>
   </head>
   <body>
+    <img id="laden" alt="" />
+    <script>
+      document.getElementById('laden').src = document.querySelector('link[rel=icon]').href;
+    </script>
     <canvas id="game" tabindex="0"></canvas>
+    <nav id="recht">
+      <a href="/impressum.html" target="_blank" rel="noopener">Impressum</a>
+      <a href="/datenschutz.html" target="_blank" rel="noopener">Datenschutz</a>
+    </nav>
     <div id="fail">Dieses Spiel braucht WebGL2.<br />Bitte einen aktuellen Browser verwenden.</div>
     <script type="module" src="/src/main.ts"></script>
   </body>

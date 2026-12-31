@@ -22,7 +22,7 @@ const seite = tu('g.place(g.altar.x + 3, g.altar.z, Math.PI);');
 const stand = (punkte, zeit) => tu(`g.score = ${punkte}; g.time = ${zeit}; g.kills = 612;`);
 const menschlich = { url: '?arena=gruft', store: { ankunft: 9 }, watch, fang: true };
 /** eine Partie beginnen, ohne dass noch etwas kommt */
-const los = [START, t('Enter'), ['frames', 5, 5], tu('g.director.off = true; g.enemies.length = 0; g.wave = g.cleared = 8;')];
+const los = [START, t('Enter'), t('Enter'), ['frames', 5, 5], tu('g.director.off = true; g.enemies.length = 0; g.wave = g.cleared = 8;')];
 const sieg = tu('g.director.off = false; g.rules.win();');
 
 export default [
@@ -100,7 +100,8 @@ export default [
       ...los, stand(40000, 700.9), sieg, ['frames', 2, 1],
       ist("h.stored('abest@pilger') === '44000' && h.stored('atime@pilger') === '700' && h.stored('open.krypta') === '1' && h.mode() === 'playing'", "[h.stored('abest@pilger'), h.stored('atime@pilger')]"),
       ['frames', 270, 90], vor(3), ['eval', bis('g.rules.done', 120, 'mz: 1')], ['frames', 3, 1], ist("h.mode() === 'dead' && h.stored('wahl') === '1'"), ['frames', 90, 30], ['shot'],
-      t('KeyA'), ...BILD, t('KeyD'), t('KeyR'), ist("h.mode() === 'playing' && g.arena.def.id === 'krypta' && g.wave === 0 && !g.rules.won && g.perkList.length === 0"),
+      // die Marke auf die Arena, eine zurück und wieder vor
+      t('KeyS'), t('KeyA'), ist("h.stored('wahl') === '0' && h.reads('DER KLOSTERHOF')", "h.stored('wahl')"), ...BILD, t('KeyD'), ist("h.stored('wahl') === '1'"), t('KeyR'), ist("h.mode() === 'playing' && g.arena.def.id === 'krypta' && g.wave === 0 && !g.rules.won && g.perkList.length === 0"),
     ],
   },
   // die Bestzeit ist die kürzeste; langsamer, aber mit mehr Punkten zählt nur der Bestwert – und die alten Werte bleiben liegen

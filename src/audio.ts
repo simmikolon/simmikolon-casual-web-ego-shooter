@@ -14,6 +14,9 @@ const BASS: number[][] = [
 const CHORD: number[] = [0, 0, 5, 1];
 const ARP: number[] = [12, 15, 19, 24, 19, 15, 22, 19, 12, 15, 19, 27, 24, 19, 15, 19];
 
+/** Lautstärke der Musik neben den Geräuschen */
+const MUSIC = 0.55;
+
 /** Die Bausteine für Klänge, die in eigenen Dateien stehen (klang/): Zeitpunkt, Ausgang, Ton und Rauschen */
 export interface Kit {
   t: number;
@@ -126,7 +129,7 @@ export class Audio {
     this.sfxBus.connect(this.master);
 
     this.musicBus = ctx.createGain();
-    this.musicBus.gain.value = 0.55;
+    this.musicBus.gain.value = this.quiet ? 0 : MUSIC;
     this.musicBus.connect(this.master);
 
     // Echo für die Melodiestimme
@@ -158,6 +161,13 @@ export class Audio {
     this.key = k;
     if (!this.ctx) return;
     for (const [o, note] of this.padOsc) o.frequency.setTargetAtTime(midi(note + k), this.ctx.currentTime, 0.4);
+  }
+
+  /** Vor dem Titel (Pforte, Vorspann) schweigt die Musik */
+  quiet = false;
+  holdMusic(on: boolean): void {
+    this.quiet = on;
+    if (this.ctx) this.musicBus.gain.setTargetAtTime(on ? 0 : MUSIC, this.ctx.currentTime, on ? 0.02 : 0.3);
   }
 
   toggleMute(): boolean {

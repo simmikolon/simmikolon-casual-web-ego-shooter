@@ -1,6 +1,15 @@
 // Eingabe: Tastatur + Maus (Pointer Lock), Berührungen (Anzeige und Knöpfe dazu: touchpad.ts) und Gamepad.
 import { clamp } from './core/util';
 
+/** Ein Gamepad, wie es der Browser meldet: Knöpfe der Standardbelegung (0 = A, 1 = B …), beide Sticks (-1..1) */
+export interface PadState {
+  on: boolean[];
+  lx: number;
+  ly: number;
+  rx: number;
+  ry: number;
+}
+
 export class Input {
   keys = new Set<string>();
   /** aufgelaufene Mausbewegung in Pixeln seit dem letzten Frame */
@@ -58,6 +67,12 @@ export class Input {
   padLook = 0;
   padFire = false;
   private padPrev: boolean[] = [];
+  /** was am Gamepad gerade gedrückt ist (null: es ist keines da) */
+  padNow: PadState | null = null;
+  /** B, eben gedrückt: führt in den Menüs zurück (RB und LT tun im Spiel dasselbe, hier nicht überall) */
+  padBack = false;
+  /** Der linke Stick führt gerade nicht durch das Menü (dort probiert man ihn aus), nur das Steuerkreuz */
+  stickFree = false;
   private moveId = -1;
   private lookId = -1;
   /** Stick: wo der Daumen aufgesetzt hat und wo er gerade ist (Fensterpixel) – für die Anzeige */
@@ -250,14 +265,15 @@ export class Input {
   /**
    * Am Frame-Anfang aufrufen: liest das erste Gamepad aus (Standardbelegung). Die Sticks liegen
    * danach in padX/padY/padLook; Knöpfe lösen dieselben Signale aus wie Tasten, damit Spiel und
-   * Menüs nichts davon wissen müssen: A = Sprung bzw. Bestätigen, B/RB/LT = Entladung, LB =
-   * Sprung, Stick-Klick = Waffenwechsel, Start = Pause, Y/Select = Einstellungen, Steuerkreuz und Stick-Ausschläge = Pfeiltasten.
+   * Menüs nichts davon wissen müssen: A = Schub bzw. Bestätigen, B/RB/LT = Entladung, LB =
+   * Schub, Start = Pause, Y/Select = Einstellungen, Steuerkreuz und Stick-Ausschläge = Pfeiltasten.
    */
   pollPad(): void {
     const gp = this.findPad();
     if (!gp) {
       this.padX = this.padY = this.padLook = 0;
       this.padFire = false;
+      this.padNow = null;
       return;
     }
     const dz = this.deadZone;
@@ -272,13 +288,17 @@ export class Input {
       return !!x && (x.pressed || x.value > 0.35);
     };
     this.padFire = b(7) || b(2);
-    const now = [b(0), b(1), b(4), b(5), b(6), b(9), b(12) || this.padY < -0.6, b(13) || this.padY > 0.6, b(14) || this.padX < -0.6, b(15) || this.padX > 0.6, b(3) || b(8)];
+    this.padNow = { on: gp.buttons.map((_, i) => b(i)), lx: gp.axes[0] ?? 0, ly: gp.axes[1] ?? 0, rx: gp.axes[2] ?? 0, ry: gp.axes[3] ?? 0 };
+    const sx = this.stickFree ? 0 : this.padX;
+    const sy = this.stickFree ? 0 : this.padY;
+    const now = [b(0), b(1), b(4), b(5), b(6), b(9), b(12) || sy < -0.6, b(13) || sy > 0.6, b(14) || sx < -0.6, b(15) || sx > 0.6, b(3) || b(8)];
     const hit = (i: number): boolean => now[i] && !this.padPrev[i];
     if (hit(0)) {
       this.dashPressed = true;
       this.pressed.add('Enter');
     }
     if (hit(1) || hit(3) || hit(4)) this.altPressed = true;
+    this.padBack = hit(1);
     if (hit(2)) this.dashPressed = true;
     if (hit(5)) this.pressed.add('KeyP');
     if (hit(10)) this.pressed.add('KeyO');
@@ -318,5 +338,6 @@ export class Input {
     this.ptrMoved = false;
     this.altPressed = false;
     this.dashPressed = false;
+    this.padBack = false;
   }
 }

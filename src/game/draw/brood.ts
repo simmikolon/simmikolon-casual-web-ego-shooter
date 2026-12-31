@@ -180,7 +180,7 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       alpha = Math.min(1, e.t / e.spawnT);
       glow = 1 - alpha;
       // Lichtsäule beim Erscheinen
-      r.add.disc(rx, rz, e.x, e.y + d.fly + d.h * 0.5, e.z, d.w * (1.1 - alpha * 0.6), d.gore[0], d.gore[1], d.gore[2], (1 - alpha) * 0.7);
+      r.add.disc(rx, rz, e.x, e.y + d.fly + d.h * 0.5, e.z, d.w * (1.1 - alpha * 0.6), d.gore[0], d.gore[1], d.gore[2], (1 - alpha) * (e.posed ? 0.16 : 0.7));
     } else if (e.state === S_DYING) {
       // zerfällt in Pixel; nah an der Kamera gedämpft, sonst blendet es
       alpha = 1 - e.t / e.dieT;

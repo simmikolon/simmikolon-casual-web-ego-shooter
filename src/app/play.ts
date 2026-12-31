@@ -39,6 +39,12 @@ export function play(app: App, dt: number, want: Intent): void {
   else if (app.game.hp < hpWas) input.rumble(0.7, 0.4, 150);
   else if (dash.hits > hitsWas) input.rumble(0.8, 0.5, 90);
   audio.dread = app.game.boss !== null;
+  if (app.trial) {
+    // (im Raum der Brut zählt nichts: keine Wellen, keine Bestwerte, kein Ende)
+    app.trial.update(step);
+    audio.intensity = app.game.rules.drive;
+    return;
+  }
   // in der Pause zwischen zwei Wellen kommt auch die Musik zur Ruhe
   audio.intensity = app.game.director.resting ? 0 : app.game.rules.drive;
   progress.checkUnlock(app.game, app.shown);

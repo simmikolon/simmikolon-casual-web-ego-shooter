@@ -1,11 +1,12 @@
 // Einstellungen: Schieberegler und Schalter. Jede Änderung landet gleich im Speicher; was Stick und Finger brauchen
-// (Totzone, Daumenweg), geht dazu an die Eingabe. Das Menü dazu zeichnet hud.ts.
+// (Totzone, Daumenweg), geht dazu an die Eingabe. Das Menü dazu zeichnet hud/einstellungen.ts.
 import type { Audio } from '../audio';
 import { clamp } from '../core/util';
-import { CONTRASTS, SLIDERS, type FlagId, type SetRow, type SliderId } from '../hud';
+import { CONTRASTS, SLIDERS, type FlagId, type SetRow, type SliderId } from '../hud/einstellungen';
 import type { Input } from '../input';
 import { params } from '../params';
 import { store } from './store';
+import { toggleFullscreen } from './vollbild';
 
 export class Settings {
   /** Werte der Schieberegler */
@@ -43,6 +44,7 @@ export class Settings {
     for (const id of Object.keys(this.sliders) as SliderId[]) this.sliders[id] = clamp(this.sliders[id], SLIDERS[id].min, SLIDERS[id].max);
     input.deadZone = this.sliders.padDead;
     input.stickRadius = 48 / this.sliders.touchMove;
+    audio.muted = store.get('ton', 1) === 0;
     this.autoFire = store.get('auto', 0) !== 0;
     // Detail: HIGH = Welt in 480p (Standard), LOW = 240p. Gemerkt unter 'res' als Vielfaches von 240 Zeilen –
     // wer früher noch feiner gestellt hatte (3, 4), bekommt HIGH: mehr sieht man nicht
@@ -66,7 +68,7 @@ export class Settings {
 
   /** Stand aller Schalter des Einstellungsmenüs */
   flags(): Record<FlagId, boolean> {
-    return { auto: this.autoFire, detail: this.detail, visor: this.visor, fps: this.showFps, ...this.fx };
+    return { sound: !this.audio.muted, full: !!document.fullscreenElement, auto: this.autoFire, detail: this.detail, visor: this.visor, fps: this.showFps, ...this.fx };
   }
 
   /** Setzt einen Schieberegler (gerundet auf seine Schrittweite, in seinen Grenzen), merkt ihn und gibt ihn an die Eingabe weiter. */
@@ -85,6 +87,12 @@ export class Settings {
       const was = this.sliders[id];
       this.setSlider(id, this.sliders[id] + dir * SLIDERS[id].step);
       if (this.sliders[id] !== was) this.audio.click();
+    } else if (row === 'sound') {
+      store.set('ton', this.audio.toggleMute() ? 0 : 1);
+      this.audio.click();
+    } else if (row === 'full') {
+      this.audio.click();
+      toggleFullscreen({ later: true, turn: this.input.touch });
     } else if (row === 'auto') {
       this.autoFire = !this.autoFire;
       store.set('auto', this.autoFire ? 1 : 0);

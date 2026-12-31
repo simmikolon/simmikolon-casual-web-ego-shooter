@@ -1,5 +1,7 @@
 # HELLSPAM
 
+![HELLSPAM: gemeißelter Schriftzug mit gehörntem Schädel, von dem Blut tropft](docs/logo/hellspam-logo.gif)
+
 Schneller Arena-Shooter für zwischendurch – läuft komplett im Browser.
 Düsterer Klosterhof, bunte Neonlichter, Monster als Pixel-Sprites und eine einzige Waffe,
 das [Relikt](#das-relikt), die mit jedem Kill wächst. Jede Welle ist ein Level mit Anfang,
@@ -10,12 +12,22 @@ gnädigen Novizen bis zum Märtyrer, jeder mit eigener Bestenliste.
 
 ## Spielen
 
-Der Titel ist ein kleines Menü: oben die Arena-Auswahl, darunter
-`SPIEL STARTEN`, `SCHWIERIGKEIT` und `EINSTELLUNGEN`. `↑` `↓` (oder `W` `S`,
-Steuerkreuz, Mauszeiger) wählen den Eintrag, `←` `→` (oder `A` `D`) die Arena –
-auf der Zeile `SCHWIERIGKEIT` stattdessen den Schwierigkeitsgrad –, `Enter`,
-Leertaste, `A` am Gamepad oder ein Klick führen aus. Ist die Arena noch
-gesperrt, steht statt „Spiel starten“ das Schloss.
+Beim ersten Besuch steht man vor einem verriegelten Tor: Das Spiel ist erst **ab 18** (siehe [Altersabfrage](#altersabfrage)).
+
+Dann wird das Logo geschmiedet: Zwei Augen glimmen im Dunkeln auf, danach schlägt Letter um Letter glühend ein. Jede
+Taste und jeder Klick überspringt das. (Töne darf ein Browser erst nach einem Klick oder Tastendruck spielen. Wer gerade am Tor
+geantwortet hat, hört den Vorspann also, bei späteren Besuchen bleibt er stumm.) Danach steht die **Startseite** da, mit nur drei
+Einträgen: `SPIEL STARTEN`, `DIE BRUT` und `EINSTELLUNGEN` (`↑` `↓`, `W` `S`, Steuerkreuz oder Mauszeiger wählen, `Enter`, Leertaste, `A` am
+Gamepad oder ein Klick führen aus).
+
+`SPIEL STARTEN` führt zu den **Arenen**: `←` `→` (oder `A` `D`, ein Klick auf die Pfeile oder einen Grabstein) wählt die Arena,
+`↑` `↓` (oder `W` `S`, ein Klick auf die Zeile) den Schwierigkeitsgrad. In der Tafel steht zu jeder Stufe, welchen Bestwert und
+welche Bestzeit man dort hat. Ein Grabstein in Ketten heißt: noch gesperrt (dann steht unter dem Namen, was fehlt); auf dem einer
+bezwungenen Arena liegt ein Schädel. `Enter`, Leertaste, `A` oder `KAMPF` beginnt die Partie, `Esc`, `Q`, `B` oder `ZURÜCK` führt
+zurück zur Startseite.
+
+`DIE BRUT` führt in einen schwarzen Raum ohne Ende. Dort steht auf blankem Obsidian einer der Gegner, daneben eine Tafel mit seinem
+Namen, seinen Werten und einem Rat (mehr unter [Der Raum der Brut](#der-raum-der-brut)).
 
 | Eingabe | Aktion |
 | --- | --- |
@@ -27,29 +39,35 @@ gesperrt, steht statt „Spiel starten“ das Schloss.
 | `R` | nachladen |
 | `1` `2` `3` / Maus + Klick | Segen wählen |
 | `P` / `Esc` | Pause |
-| `A` `D` / `←` `→` / Klick auf `<` `>` | Arena wählen (im Titel und nach dem Tod) |
-| `1` – `4` / Klick auf `<` `>` der Zeile | Schwierigkeitsgrad wählen (im Titel und nach dem Tod; nach dem Tod auch `W` `S` / `↑` `↓`) |
+| `A` `D` / `←` `→` / Klick auf die Pfeile | Arena wählen (auf der Seite der Arenen) |
+| `W` `S` / `↑` `↓` / `1` – `4` / Klick auf die Zeile | Schwierigkeitsgrad wählen (ebenso) |
+| `W` `S`, dann `A` `D` | nach dem Tod: Zeile wählen, dann Arena oder Schwierigkeitsgrad ändern – wie in den Einstellungen; `Enter` führt die Zeile aus, `R` beginnt sofort noch einmal, `Q` führt ins Hauptmenü |
 | `M` · `C` · `V` · `F` · `+` `-` | Ton · CRT-Wölbung · Helm-Visier · Vollbild · Maus-Empfindlichkeit |
-| `O` / Menü im Titel, Knopf in der Pause | Einstellungen |
+| `O` / Eintrag der Startseite, Knopf in der Pause | Einstellungen (auf der Seite `SPIEL` steht auch, welche Taste was tut) |
 
 **Gamepad** (Standardbelegung, wird erkannt, sobald man einen Knopf drückt):
 linker Stick läuft, rechter Stick zielt, `RT` (oder `X`) feuert, `A` (oder
 `LB`) gibt Schub, `B` (oder `RB`, `LT`) zündet die Entladung, `Start` pausiert.
-In den Menüs wählen Steuerkreuz oder Stick, `A` bestätigt. Treffer,
-Rammstöße und Entladungen rumpeln im Pad, wenn Browser und Pad das können. Die Hinweise im
-Bild nennen jeweils das Gerät, das zuletzt benutzt wurde.
+In den Menüs wählen Steuerkreuz oder Stick, `A` bestätigt, `B` führt zurück. Treffer,
+Rammstöße und Entladungen rumpeln im Pad, wenn Browser und Pad das können. Unter den Menüs steht nirgends, welche Taste
+was tut; solange man ein Gamepad benutzt, tragen die Schaltflächen aber dessen Knöpfe. Die Seite `CONTROLLER` der
+Einstellungen zeigt ihn gezeichnet und beschriftet: Was man drückt, glüht auf, und die Sticks bewegen sich mit. Darum führt
+dort nur `B` zurück, und durch die Zeilen kommt man mit dem Steuerkreuz.
 
-**Einstellungen** (`O`, am Gamepad `Y` oder `Select`, der Menüeintrag im
-Titel oder der Knopf `EINSTELLUNGEN` in der Pause; aus dem Spiel heraus wird dabei
+**Einstellungen** (`O`, am Gamepad `Y` oder `Select`, der Eintrag der
+Startseite oder der Knopf `EINSTELLUNGEN` in der Pause; aus dem Spiel heraus wird dabei
 pausiert): Zeile mit `W` `S` bzw. Maus wählen, mit `A` `D`, den Pfeilen oder
-einem Klick ändern, `Esc` führt zurück. Alles wird im Browser gemerkt.
+einem Klick ändern, `Esc` führt zurück. Vier Seiten: `SPIEL` (Ton, Auto-Feuer, Empfindlichkeit für das Gerät, das man gerade
+benutzt), `CONTROLLER`, `BILD` und `SHADER`. Alles bis auf das Vollbild wird im Browser gemerkt.
 
 | Einstellung | Wirkung |
 | --- | --- |
+| Ton | (auch mit `M`) Effekte und Musik an oder aus |
+| Vollbild | (auch mit `F`) Der Browser erlaubt es nur nach einem Klick oder Tastendruck, mit dem Gamepad allein geht es nicht: Dann gilt der Wunsch noch gut eine Sekunde lang für die nächste Taste. Wo der Browser kein Vollbild kennt, fehlt die Zeile. |
 | Maus-Empfindlichkeit | 0,2 bis 3,0 (auch mit `+` `-`); gilt auch für den rechten Stick |
 | Auto-Feuer | die Waffe feuert von selbst, solange das Fadenkreuz auf einem Monster in Reichweite (16 Schritt; mit dem Kern Brand weniger) liegt und keine Wand dazwischen ist – zwei Klammern neben dem Fadenkreuz leuchten dann auf. Selbst feuern geht weiterhin. |
 | Wackeln | wie stark die Kamera bei Treffern, Rückstoß, Rammstößen und Explosionen ruckt und die Taschenlampe schaukelt: aus bis 150 % (Grundeinstellung 100 %). Der rote Bildrand bleibt davon unberührt. |
-| Blut | wie viel spritzt, an Boden, Wänden und Decke klebt und von dort heruntertropft: aus bis 200 % (Grundeinstellung 100 % – das ist schon viel). „Aus“ heißt: nur die bunten Funken und die flachen Flecken unter den Toten. Am Spiel selbst ändert es nichts. |
+| Blut | wie viel spritzt, an Boden, Wänden und Decke klebt und von dort heruntertropft: aus bis 200 % (Grundeinstellung 100 % – das ist schon viel). „Aus“ heißt: nur die bunten Funken und die flachen Flecken unter den Toten. Gilt auch für das Logo im Titel. Am Spiel selbst ändert es nichts. |
 | CRT-Wölbung | (auch mit `C`; zunächst aus) wölbt das Bild wie eine alte Bildröhre, mit runden Ecken. |
 | Interlaced | (zunächst an) Bildzeilen und Lochmaske wie auf dem Röhrenfernseher – unabhängig von der Wölbung. |
 | Gegnerkontrast | Aus, Normal (zunächst) oder Stark: Monster bekommen einen feinen Saum um den Umriss und von weitem etwas mehr Licht, damit sie sich vom Hintergrund abheben. Stark: Saum und Licht deutlich kräftiger, auch aus der Nähe. Aus: sie stehen nur im Licht der Arena. |
@@ -73,10 +91,47 @@ benutzt, verschwindet die Steuerung bis zur nächsten Berührung. Zum Testen am
 Desktop: `?touch` zeigt sie von Anfang an (bis zum ersten Klick oder Tastendruck),
 `?touch=0` lässt sie auch auf dem Handy weg, bis man den Bildschirm berührt.
 
+### Der Raum der Brut
+
+Vom Titel aus sieht man sich an, was einem unten begegnet: alle 22 Arten in der Reihenfolge, in der sie dazukommen, und zuletzt
+die fünf Fürsten. Der Himmel ist schwarz, der Boden ist der blanke Obsidian aus der Glutkrypta und spiegelt alles. Wer dran ist,
+geht, rennt, holt aus und schlägt zu und dreht sich dabei einmal um sich selbst. Auf der Tafel daneben stehen Leben, Tempo und
+Schaden, ab welcher Welle er kommt, wie viele man in Partien schon erlegt hat und wie man ihn übersteht.
+
+`←` `→` (oder `A` `D`, ein Klick auf die Pfeile) blättert, `↑` `↓` bewegt die Marke:
+
+- **`TÖTEN`** ist vorgewählt: Leertaste, `Enter`, `RT` oder ein Klick auf ihn selbst schießt, gehalten feuert man weiter. Er blutet,
+  verliert unterwegs Teile, fällt jedes Mal anders, und jeden dritten zerreißt es. Dann steht der nächste auf.
+- **`KÄMPFEN`** macht ihn lebendig. Man steht ihm im selben Raum mit dem Relikt gegenüber; ist er gefallen, kommt einer mehr. Sterben
+  kann man dort nicht. `Esc` und `ZUR TAFEL` führen zurück.
+- **`ZURÜCK`** (auch `Esc`, `Q`, `B`) führt auf die Startseite.
+
+Was hier fällt, zählt nirgends mit. Der Zähler `IM KAMPF ERLEGT` steigt nur in echten Partien (gemerkt je Art unter `erlegt.…`).
+
+### Altersabfrage
+
+Das Spiel zeigt viel Blut und Gewalt, Horror und Lichtblitze. Darum steht vor allem anderen ein eisernes Tor mit einer großen
+18 und zwei Antworten:
+
+- `ICH BIN 18` öffnet es. Der Browser merkt sich das (`neongruft.alter`), beim nächsten Mal geht es gleich mit dem Vorspann los.
+- `NOCH NICHT` legt Ketten davor. Das gilt, bis der Reiter geschlossen wird, auch nach dem Neuladen.
+
+Beim Entwickeln (`npm run dev`) entfällt das Tor mit den Schaltern zum Testen (`?arena`, `?bot`, `?sim`, `?zoo`, `?debug`,
+`?nohud`), im fertig gebauten Spiel nie. `?pforte` stellt es auch dann hin, wenn man schon geantwortet hat. Gezeichnet wird es in
+`hud/pforte.ts`, die Regeln stehen in `app/pforte.ts`.
+
+Am Tor und auf der Startseite führen Links zu `public/impressum.html` und `public/datenschutz.html`. **Beide sind Entwürfe:** Was
+gelb markiert ist (Name, Anschrift, Hosting-Anbieter …), muss vor der Veröffentlichung eingetragen werden, danach den Kasten
+„Entwurf“ und die Zeile mit `noindex` entfernen. Eine solche Abfrage ist eine Selbstauskunft und keine Altersprüfung. Ob sie
+reicht und welche Einstufung stimmt, sollte vorher jemand vom Fach ansehen. Eine Kennzeichnung für Jugendschutzprogramme
+(`age-de.xml`) fehlt noch: Mit ihr erklärt der Betreiber die Altersstufe für seine Adresse, darum muss sie von ihm kommen.
+[Jugendschutzprogramm.de](https://www.jugendschutzprogramm.de/) bietet dafür einen Label-Generator an; die Datei gehört nach
+`public/`, damit sie im obersten Verzeichnis der Seite liegt.
+
 **Schwierigkeitsgrade:** Vier Stufen, vorgewählt ist der Pilger. Die Wahl
 wird gemerkt; Bestwert und Bestzeit führt das Spiel je Arena **und** Stufe
-getrennt (im Titel und beim Ergebnis steht jeweils der Wert der gewählten
-Stufe). Arenen schaltet man auf jeder Stufe frei.
+getrennt (auf der Seite der Arenen stehen alle vier untereinander, beim Ergebnis
+der Wert der gespielten Stufe). Arenen schaltet man auf jeder Stufe frei.
 
 | Stufe | Leben | Lebenslichter | Treffer | Brut | Beute | erster Segen am Altar |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -1425,6 +1480,7 @@ npm run smoke    # Rauchtest: alle Arenen im Zeitraffer und im Bild, gegen eine 
 npm run balance  # Balance: der Autopilot spielt in jeder Arena viele Partien im Zeitraffer
 npm run kampfzeit # Stärke des Relikts: Zeit je Welle, Schaden und Schuss je Sekunde, Dauer der Fürstenkämpfe
 npm run figur    # Werkstatt für gezeichnete Gegner: anlegen, ansehen, filmen, prüfen (docs/gegner-bauen.md)
+npm run logo     # schreibt das Logo als Bilddateien nach docs/logo/ und das Zeichen als Symbol in index.html
 ```
 
 Der Rauchtest braucht Playwright mit Chromium (`npm i -D playwright && npx playwright
@@ -1447,7 +1503,11 @@ Framework und `dist` als Ausgabeordner.
 
 - **Regeln** (Wellen, Beute, Ort der Gaben, Lohn) stehen in `game/rules/rules.ts` (`Rules`, erreichbar als `game.rules`), die
   Beute in `rules/loot.ts`, die Seelenschale in `rules/souls.ts`.
-- **Texte und Anzeigen** des Titels und der Partie stehen in `hud/arena.ts`, die Waffe im Bild in `hud/relic.ts`.
+- **Seiten des Titels** zeichnet `hud/titel.ts`, bedient werden sie in `app/menus/title.ts`; Platten, Zeiger und Lettern für jedes
+  Menü kommen aus `hud/eisen.ts`.
+- **Ein neuer Gegner** gehört auch in den Raum der Brut: eine Zeile in `BROOD` (`game/data/brut.ts`), dazu seine Größe in `SIZES`
+  (`game/schau.ts`).
+- **Texte und Anzeigen** der Partie und die Kniffe auf der Startseite stehen in `hud/arena.ts`, die Waffe im Bild in `hud/relic.ts`.
 - **Was das Relikt kann**, steht in `weapons/relic.ts`; ein Kern oder ein Tier der Stufe IV bekommt eine eigene Klasse daneben.
 - **Klänge**: eine Datei je Sache in `klang/`; gespielt werden sie mit `sfx.play(klang)`, ohne `audio.ts` anzufassen.
 
@@ -1590,11 +1650,13 @@ src/
                    zurück in den Titel); Eingaben, Menüs, Bild und Klang bekommen die App übergeben
     controls.ts    Eingaben: der Mensch am Steuer, globale Tasten, was sie in den Menüs bedeuten
     play.ts        ein Bild lang spielen
-    menus/         die übrigen Zustände, je eine Datei: title.ts, paused.ts, choice.ts (Segenswahl),
-                   settings.ts (Einstellungen), dead.ts – gezeichnet werden sie in hud.ts
+    menus/         die übrigen Zustände, je eine Datei: title.ts, brut.ts (Raum der Brut), paused.ts, choice.ts (Segenswahl),
+                   settings.ts (Einstellungen), dead.ts – gezeichnet werden sie in hud.ts und hud/
+    pforte.ts      das Tor vor allem anderen (ab 18); recht.ts: die Links zu Impressum und Datenschutz
     picture.ts     ein Bild zeichnen: Kamera, Welt, Helm, HUD (Werte dafür: ui.ts), Nachbearbeitung
     ambience.ts    der Klang der Arena: Wasser, Wind, Glut, Nebel
-    settings.ts    Einstellungen: Regler und Schalter
+    settings.ts    Einstellungen: Regler und Schalter; vollbild.ts: Vollbild, sobald der Browser es erlaubt
+    strecke.ts     wie viele man von jeder Art erlegt hat (steht im Raum der Brut)
     progress.ts    Bestwerte und freigeschaltete Arenen; lore.ts: welche Ersthinweise schon kamen; arrival.ts: die Ankunft
     store.ts       was der Browser sich merkt (localStorage)
   bot.ts           der Autopilot (?bot, ?sim)
@@ -1602,10 +1664,13 @@ src/
                    sim.ts (?sim), zoo.ts (?zoo), art.ts (?debug=art)
   params.ts        die Schalter in der Adresse
   hud.ts           HUD und Menüs zeichnen
-  hud/             arena.ts (Titel, Texte, Anzeigen, Radar);
+  hud/             pforte.ts (das Tor: ab 18), titel.ts (der Titel: Startseite und Arenen), brut.ts (die Tafel im Raum der Brut), einstellungen.ts (ihre vier Seiten),
+                   knoepfe.ts (Knöpfe auf den Schaltflächen, der gezeichnete Controller), eisen.ts (womit alle Menüs zeichnen: Eisenplatten, Glut, Lettern,
+                   Schädel als Zeiger); arena.ts (Texte, Anzeigen, Radar);
                    dash.ts (der Schub: Leiste mit den Ladungen, Zähler am Fadenkreuz, Tempolinien);
                    notes.ts (was das Spiel sagt: Bühne, Zuruf, Ticker, Karte), lettering.ts (der Auftritt eines Titels);
                    relic.ts (das Relikt, seine Anzeige und seine Karten am Altar), hand.ts (Wiegen, Licht und Feuer der Waffe),
+                   logo.ts (das Logo im Titel und der Vorspann, in dem es geschmiedet wird), logoblut.ts (das Blut daran: quillt, läuft, tropft, trocknet);
                    schubarm.ts (der Arm beim Schub nach vorn), frame.ts (was ein Bild ausmacht); kit.ts (Farben, Kästen, Zeilen, Schriftzug)
   input.ts         Tastatur, Maus, Touch, Gamepad
   touchpad.ts      Touch-Steuerung für Mobilgeräte (Stick, Zielfläche, Knöpfe)
@@ -1615,7 +1680,7 @@ src/
                    wiedergaenger.ts, schinder.ts, gloeckner.ts, klageweib.ts, basilisk.ts, alb.ts, schemen.ts (samt Spieluhr), unke.ts, fuerst.ts,
                    marodeur.ts (Pfanne, Muskete, jeder Handgriff beim Laden, die Flasche), flaschenteufel.ts, gerippe.ts,
                    schub.ts (Rammstoß, Einschlag, wieder geladen), gnade.ts (einer taumelt, einen zerreißt es), herz.ts (der eigene Herzschlag),
-                   blut.ts (reißen, klatschen, tropfen)
+                   blut.ts (reißen, klatschen, tropfen), pforte.ts (Riegel, Flügel, Ketten), vorspann.ts (Augen, Schädel, Hammerschläge)
   art/             Pixel-Art-Generatoren (Sprites, Schrift), dazu Rahmen und Glas des Helm-Visiers;
                    kloster.ts: die Farben des Klosterhofs (gezeichnet wird er in deko/ und tiles/)
                    portal.ts: die Maße des goldenen Tors (gezeichnet wird es in deko/tor.ts)
@@ -1623,7 +1688,10 @@ src/
                    himmel/: der gemalte Himmel des Klosterhofs (mond.ts, stadt.ts, wolken.ts, sterne.ts, gesicht.ts; feld.ts: Maße und Rauschen)
                    schaedel.ts: der Schädel – ein Körper, aus jeder Richtung und in jeder Größe gezeichnet
                    relief.ts: der Bildhauer dazu – Figuren aus Kugeln, Walzen und Quadern, beleuchtet wie Stein
-                   lettering.ts: die Lettern der Bühne
+                   lettering.ts: die Lettern der Bühne, dazu kleine für die Zeilen der Startseite
+                   logo.ts: das Logo (Lettern, Schädel, Hörner; das Blut fließt in hud/logoblut.ts) und das Zeichen; als Bilddateien schreibt es `npm run logo` nach docs/logo/
+                   menue.ts: die Bilder der Menüs (Platten, Nieten, Zeiger, Grabsteine); pforte.ts: Ziffern und Ketten des Tors;
+                   knoepfe.ts: Knöpfe und Tasten, der Controller; schraege.ts: aus einer Form eine Platte mit Schrägen
                    puppe.ts: Gliederpuppen, aus denen Pixelbilder werden; figur.ts: ihr Skelett, die Haltungen und
                    Bewegungen;
                    ghul.ts, koloss.ts, speier.ts, blaehling.ts, irrlicht.ts, haescher.ts (vier Beine, eigenes Skelett), wicht.ts,
@@ -1664,10 +1732,12 @@ src/
     arena-def.ts   wie eine Arena beschrieben wird (ArenaDef und ihre Teile)
     formen.ts      Blöcke, die keine Würfel sind (Felsbrocken, Knochenhaufen, Feuerschalen, Obelisken, Basalt), und die Hände des Titanen
     arenas/        die Karten: je Arena eine Datei, ARENAS in index.ts,
-                   Lichtfarben und Fackeln in common.ts
+                   Lichtfarben und Fackeln in common.ts; schau.ts: der Raum der Brut (steht nicht in ARENAS)
+    schau.ts       der Raum der Brut: Vorführung (Show) und Kampf (Trial)
     data/          Tabellen: Monster, Fürsten, Male, Rotten (enemies.ts),
                    Rausch-Stufen, Kerne (arms.ts), Segen und
-                   Mutatoren (perks.ts), Pakte (pacts.ts), Wellen (waves.ts), Hinweise zum Zusammenspiel der Brut (lessons.ts)
+                   Mutatoren (perks.ts), Pakte (pacts.ts), Wellen (waves.ts), Hinweise zum Zusammenspiel der Brut (lessons.ts),
+                   die Tafeln im Raum der Brut (brut.ts)
     entities.ts    Datenformen von Monstern, Geschossen, Pickups und Effekten
     difficulty.ts  Schwierigkeitsgrade: je Stufe eine Zeile Zahlen
     dash.ts        der Schub: Ladungen, wen er rammt und wie der fliegt, und seine Segen (Game hält ihn als game.dash)
@@ -2070,6 +2140,9 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
   alle Arenen
 - `?stufe=1` (oder `?stufe=novize`, `pilger`, `templer`, `maertyrer`) – wählt
   für diesen Besuch den Schwierigkeitsgrad
+- `?pforte` – stellt das Tor mit der Altersabfrage hin, auch wenn schon geantwortet ist oder es beim Testen sonst entfällt
+- `?vorspann=0` – ohne den Vorspann gleich auf die Startseite; `?vorspann` zeigt ihn auch dort, wo er sonst entfällt
+  (mit `?arena`, `?debug`, `?nohud`)
 - `?bot` – Autopilot spielt; `?bot&t=60` spult 60 Sekunden vor (was kommen darf –
   `&nur`, `&ohne`, `&kern` – gilt dabei von Anfang an; Vorzeichen, Male,
   Rotte, Funkensturm und Nebelflut kommen danach)
@@ -2099,6 +2172,7 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
   `schwarm`, `schlachtbank`, `trommel`; ohne Namen irgendeine)
 - `&kern=saw` – nur noch dieser Kern (`arc`, `blast`, `plasma`, `saw`, `burn`, `lead`); mit `?bot` und `?zoo` ist er gleich
   geladen. `&wuchs=4` hält [das Relikt](#das-relikt) auf dieser Stufe (1 bis 4), auch ohne Bot
+- `?brut` – führt gleich in den Raum der Brut; `?brut=koloss`, `?brut=lord.ash` oder `?brut=7` schlägt diesen Gegner auf
 - `?zoo` – stellt alle Monster und jede Beute nebeneinander auf (`?zoo=neu`: Häscher, Schemen,
   Unke, Glöckner, der Marodeur mit seinen beiden Flaschenteufeln und der Langfinger; `?zoo=grauen`: Wiedergänger – einer
   davon als Haufen Gebein –, Alb (enttarnt), Basilisk, Klageweib und Schinder; `?zoo=wichte`: ein

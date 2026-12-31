@@ -22,8 +22,11 @@ export function pauseMenu(app: App, want: Intent): void {
   if (input.pressed.has('KeyP')) act = PAUSE_RESUME;
   if (input.pressed.has('KeyQ')) act = PAUSE_QUIT;
   if (toSettings || act === PAUSE_SETTINGS) app.settingsMenu.open();
-  else if (act === PAUSE_QUIT) app.toTitle();
-  else if (act === PAUSE_RESUME) {
+  else if (act === PAUSE_QUIT) {
+    // (aus dem Kampf im Raum der Brut geht es zurück vor die Tafel)
+    if (app.trial) app.toBrood();
+    else app.toTitle();
+  } else if (act === PAUSE_RESUME) {
     app.mode = 'playing';
     app.hadLock = false;
     audio.init();

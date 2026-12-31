@@ -1,7 +1,10 @@
 // Was HUD und Menüs zum Zeichnen brauchen – aus dem Stand der App zusammengetragen (gezeichnet wird in hud.ts).
 import { ARENAS } from '../game/arenas';
+import { WAVES } from '../game/data/waves';
 import { DIFFICULTIES } from '../game/difficulty';
-import { diffHit, quitHit, selectorHit, type Ui } from '../hud';
+import type { Ui } from '../hud';
+import { broodHit } from '../hud/brut';
+import { arenaHit } from '../hud/titel';
 import type { App } from './app';
 
 /** helmOn: der Helm sitzt gerade auf (oder wird auf- bzw. abgesetzt) */
@@ -28,6 +31,7 @@ export function uiState(app: App, helmOn: boolean): Ui {
     helm: helmOn,
     touch: input.touch,
     pad: input.pad,
+    padNow: input.padNow,
     won: app.won,
     onward: app.won && app.sel === app.shown + 1,
     overT: app.won ? app.wonT : app.game.deadT,
@@ -36,8 +40,12 @@ export function uiState(app: App, helmOn: boolean): Ui {
     selName: app.def.name,
     selOpen: app.canStart,
     selNeed: app.sel > 0 ? 'SCHAFFE WELLE ' + ARENAS[app.sel].unlockWave + ' ' + ARENAS[app.sel - 1].where : '',
-    selBest: progress.best[app.sel][app.dsel],
-    selTime: progress.bestTime[app.sel][app.dsel],
+    selWaves: app.def.waves ?? WAVES,
+    selLord: app.def.boss ?? 'DER GRUFTFÜRST',
+    selT: app.clock - app.selAt,
+    ranks: DIFFICULTIES.map((_, d) => ({ score: progress.best[app.sel][d], time: progress.bestTime[app.sel][d] })),
+    open: progress.open,
+    beaten: progress.bestTime.map((times) => times.some((t) => t > 0)),
     diff: DIFFICULTIES[app.dsel],
     goal: next ? next.unlockWave : 0,
     goalName: next ? next.name : '',
@@ -46,10 +54,25 @@ export function uiState(app: App, helmOn: boolean): Ui {
     pick: app.choiceMenu.sel,
     setSel: app.settingsMenu.sel,
     setFrom: app.settingsMenu.from,
+    gate: app.gate,
+    legal: app.legal.hover,
+    intro: app.intro,
+    page: app.page,
+    pageT: app.clock - app.pageAt,
     menuSel: app.menuSel,
+    spot: arenaHit(r.W, r.H, input.ptrX, input.ptrY, ARENAS.length),
+    brut: app.show
+      ? {
+          at: app.show.at,
+          kills: app.bag.count(app.show.kin.key),
+          left: app.show.left,
+          sel: app.broodSel,
+          pick: input.ptrX >= 0 ? broodHit(r.W, r.H, input.ptrX, input.ptrY).pick : 0,
+          t: app.clock - app.kinAt,
+        }
+      : null,
+    trial: app.trial ? { name: app.trial.kin.name, kills: app.trial.kills } : null,
     pauseSel: app.pauseSel,
-    quitHover: app.mode === 'dead' && input.ptrX >= 0 && quitHit(r.W, r.H, input.ptrX, input.ptrY, app.mode),
-    diffHover: app.mode === 'dead' && input.ptrX >= 0 && diffHit(r.W, r.H, input.ptrX, input.ptrY, app.mode) !== 0,
-    selHover: app.mode === 'dead' && input.ptrX >= 0 && selectorHit(r.W, r.H, input.ptrX, input.ptrY, app.mode) !== 0,
+    deadSel: app.deadSel,
   };
 }

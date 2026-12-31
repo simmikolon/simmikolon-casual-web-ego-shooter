@@ -7,16 +7,22 @@ import { buildTiles } from './art/tiles';
 import { fineTile } from './art/tiles/fein';
 import { buildSprites } from './art/sprites';
 import { buildFont } from './art/font';
-import { lettering } from './art/lettering';
+import { lettering, smallLettering } from './art/lettering';
+import { keySprites } from './art/knoepfe';
+import { menuSprites } from './art/menue';
 // (game.ts muss hier stehen, vor allem aus app/, dev/ und hud.ts: es legt fest, in welcher Folge die
 // Dateien geladen werden, und manche würfelt dabei schon – daran hängen die Partien des Rauchtests)
 import './game/game';
+import { ARENAS } from './game/arenas';
+import { BROOD } from './game/data/brut';
 import { Audio } from './audio';
 import { ambience } from './app/ambience';
 import { App } from './app/app';
 import { globalKeys, listen, readIntent } from './app/controls';
+import { gateScreen } from './app/pforte';
 import { LoreLog } from './app/lore';
 import { JUICES } from './game/gore/juice';
+import { broodMenu } from './app/menus/brut';
 import { deadScreen } from './app/menus/dead';
 import { pauseMenu } from './app/menus/paused';
 import { titleMenu } from './app/menus/title';
@@ -33,6 +39,12 @@ import { TouchLayer } from './touchpad';
 import { params } from './params';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
+/** das Ladebild aus index.html: Es weicht dem ersten Bild */
+let loading = document.getElementById('laden');
+const loaded = (): void => {
+  loading?.remove();
+  loading = null;
+};
 
 function boot(): void {
   let r: Renderer;
@@ -41,6 +53,7 @@ function boot(): void {
   } catch (e) {
     console.error(e);
     canvas.style.display = 'none';
+    loaded();
     const fail = document.getElementById('fail')!;
     // WebGL2 ist da, aber die Grafik kommt nicht hoch: dann steht der wahre Grund da (auf der Xbox gibt es keine Konsole)
     if (!(e instanceof NoWebGL2)) fail.textContent = 'Die Grafik ließ sich nicht starten. ' + String(e).slice(0, 600);
@@ -53,9 +66,10 @@ function boot(): void {
   const perf = new Perf(r);
 
   const tiles = buildTiles();
-  const atlas = buildAtlas([{ ...buildSprites(), ...buildFont() }], lettering());
+  const atlas = buildAtlas([{ ...buildSprites(), ...buildFont() }], [lettering(), menuSprites(ARENAS.length), keySprites(), smallLettering()]);
   if (params.get('debug') === 'art') {
     showArt(canvas, tiles, atlas, allScenery());
+    loaded();
     return;
   }
   r.setTiles(tiles.data, fineTile);
@@ -71,7 +85,7 @@ function boot(): void {
   const { settings, helm } = app;
   let last = performance.now();
   listen(app);
-  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__neongruft = { audio, game: () => app.game, mode: () => app.mode, helm, r };
+  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__neongruft = { audio, game: () => app.game, mode: () => app.mode, show: () => app.show, helm, r };
 
   // Für die Balance: ?sim=N spielt N Partien im Zeitraffer und meldet die Ergebnisse
   if (params.has('sim')) simulate(app);
@@ -86,6 +100,13 @@ function boot(): void {
   if (app.zoo) {
     app.start();
     fillZoo(app.game);
+  }
+
+  // Für Sichtprüfungen: ?brut (oder ?brut=koloss, ?brut=lord.ash, ?brut=7) führt gleich in den Raum der Brut
+  if (params.has('brut')) {
+    const want = (params.get('brut') ?? '').toUpperCase();
+    app.kin = Math.max(0, BROOD.findIndex((k, i) => k.name === want || k.key.toUpperCase() === want || String(i + 1) === want));
+    app.toBrood();
   }
 
   // Für Tests in der Konsole: ?debug legt die laufende Partie als window.game offen
@@ -109,34 +130,43 @@ function boot(): void {
     globalKeys(app);
     const want = readIntent(app);
 
-    // ---- Zustände
-    switch (app.mode) {
-      case 'title':
-        titleMenu(app, want);
-        break;
+    // ---- Zustände (vor der Pforte steht noch alles still)
+    if (app.gate) gateScreen(app, dt);
+    else {
+      switch (app.mode) {
+        case 'title':
+          titleMenu(app, dt, want);
+          break;
 
-      case 'playing':
-        play(app, dt, want);
-        break;
+        case 'playing':
+          play(app, dt, want);
+          break;
 
-      case 'paused':
-        pauseMenu(app, want);
-        break;
+        case 'paused':
+          pauseMenu(app, want);
+          break;
 
-      case 'choice':
-        app.choiceMenu.update(dt, want);
-        break;
+        case 'choice':
+          app.choiceMenu.update(dt, want);
+          break;
 
-      case 'settings':
-        app.settingsMenu.update();
-        break;
+        case 'settings':
+          app.settingsMenu.update();
+          break;
 
-      case 'dead':
-        deadScreen(app, dt, want);
-        break;
+        case 'brut':
+          broodMenu(app, dt);
+          break;
+
+        case 'dead':
+          deadScreen(app, dt);
+          break;
+      }
     }
 
+    app.legal.update(app);
     picture.draw(dt);
+    loaded();
     ambience(app);
     input.endFrame();
     perf.end();
