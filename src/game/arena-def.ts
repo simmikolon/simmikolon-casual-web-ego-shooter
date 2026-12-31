@@ -1,7 +1,7 @@
 // Wie eine Arena beschrieben wird: Karte, Lichter, Requisiten und was sie sonst mitbringt.
 import type { Himmelsname } from '../art/himmel';
 import type { RGB, Theme } from '../gfx/renderer';
-import type { Arena, CellType } from './arena';
+import type { Arena, CellType, Tex } from './arena';
 import type { Emit } from './formen';
 
 export interface LightDef {
@@ -112,6 +112,39 @@ export interface StringDef {
   cols: RGB[];
 }
 
+/** Ein Rad auf seinem Pfahl, in das der Blitz schlägt (mechanics/gewitter.ts): `top` = so hoch ragt es über null, rx, rz = Halbachsen seiner Lache */
+export interface RodDef {
+  x: number;
+  z: number;
+  top: number;
+  rx: number;
+  rz: number;
+}
+
+/**
+ * Wurfkreis (mechanics/wurf.ts): wer ihn betritt – der Spieler wie die Brut –, den schleudert er in hohem Bogen von (x,z) nach (tx,tz).
+ * Er belegt die vier Zellen um seine Mitte (eine Zellenecke).
+ */
+export interface LeapDef {
+  x: number;
+  z: number;
+  tx: number;
+  tz: number;
+  col: RGB;
+}
+
+/** Irrstern (mechanics/irrsterne.ts): ein Licht, das im Abstand r um (x,z) kreist, auf Höhe y, die um `bob` schwankt; turn = Bogenmaß je Sekunde */
+export interface StarDef {
+  x: number;
+  z: number;
+  r: number;
+  y: number;
+  col: RGB;
+  turn: number;
+  phase: number;
+  bob: number;
+}
+
 /** Ein Wasserfall: wo er aufschlägt – für Gischt und Rauschen. */
 export interface FallDef {
   /** Mitte seines Fußes, an der Wand */
@@ -184,8 +217,23 @@ export interface ArenaDef {
    * 'bone' = der Gebeinfürst: wenn er Irrlichter ruft, wechseln die Fallgitter außer der Reihe.
    * 'hell' = der Höllenfürst: Höllenfeuer, das den Spieler in Brand setzt, und der Funkensturm.
    * 'mist' = der Nebelfürst: statt des Fluchrings ruft er die Nebelflut.
+   * 'storm' = der Rabenfürst: statt des Fluchrings ruft er den Blitz in alle Räder zugleich.
+   * 'sun' = der Sonnenfresser: statt des Fluchrings ruft er den Sog.
    */
-  bossKind?: 'ash' | 'bone' | 'hell' | 'mist';
+  bossKind?: 'ash' | 'bone' | 'hell' | 'mist' | 'storm' | 'sun';
+  /** Es gewittert: Regen im Freien, und immer wieder schlägt der Blitz in eines dieser Räder – und in alles, was in seiner Lache steht */
+  rods?: RodDef[];
+  /** Wurfkreise von Insel zu Insel */
+  leaps?: LeapDef[];
+  /** Fels unter schwebenden Inseln (siehe CellType.abyss; Standard: rimTex) */
+  rockTex?: Tex;
+  /**
+   * Der Sog: immer wieder zerrt das Schwarze Loch im Norden an allem, was dort draußen steht (mechanics/sog.ts). Schutz bietet, was
+   * zwischen einem und ihm steht – oder ein Dach.
+   */
+  pull?: boolean;
+  /** Irrsterne: wandernde Lichter */
+  stars?: StarDef[];
   /** Wasserfälle der Arena */
   falls?: FallDef[];
   /**

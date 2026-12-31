@@ -552,7 +552,9 @@ export class Relic {
 
   private vial(x: number, z: number, mags = VIAL, homing = false): void {
     const { g } = this;
-    g.pickups.push({ x, y: g.arena.groundAt(x, z) + (homing ? 1 : 0.28), z, kind: 'vial', core: g.core ?? 'arc', mags, t: 0, ttl: 28, orbit: false, homing });
+    // (was über der Leere liegen bliebe, treibt ans nächste Ufer)
+    if (!homing) ({ x, z } = g.arena.landNear(x, z));
+    g.pickups.push({ x, y: g.arena.hoverAt(x, z) + (homing ? 1 : 0.28), z, kind: 'vial', core: g.core ?? 'arc', mags, t: 0, ttl: 28, orbit: false, homing });
   }
 
   /** Aufgehoben */

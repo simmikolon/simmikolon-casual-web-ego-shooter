@@ -17,7 +17,7 @@ export function ringLights(g: Game, L: LightSet): void {
   for (const ring of g.rings) {
     if (ring.glow <= 0) continue;
     const k = (1 - ring.t / ring.life) * ring.glow;
-    L.add(ring.x, A.groundAt(ring.x, ring.z) + 0.6, ring.z, ring.radius * 1.9, ring.col[0] * k, ring.col[1] * k, ring.col[2] * k);
+    L.add(ring.x, A.hoverAt(ring.x, ring.z) + 0.6, ring.z, ring.radius * 1.9, ring.col[0] * k, ring.col[1] * k, ring.col[2] * k);
   }
 }
 
@@ -221,7 +221,7 @@ export function drawRings(g: Game, r: Renderer): void {
     if (ring.t < 0) continue;
     const k = ring.t / ring.life;
     const rad = ring.radius * (0.25 + 0.75 * (1 - (1 - k) * (1 - k)));
-    r.add.ring(ring.x, Math.max(A.groundAt(ring.x, ring.z), 0) + 0.03, ring.z, rad, ring.col[0], ring.col[1], ring.col[2], (1 - k) * 1.3);
+    r.add.ring(ring.x, Math.max(A.hoverAt(ring.x, ring.z), 0) + 0.03, ring.z, rad, ring.col[0], ring.col[1], ring.col[2], (1 - k) * 1.3);
   }
 }
 

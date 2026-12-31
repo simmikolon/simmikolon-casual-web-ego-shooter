@@ -71,6 +71,8 @@ const BODEN: Record<Huelse, string[]> = { messing: ART, schrot: SCHROT, spreng: 
 const HOP = 0.42,
   PX = 1 / 86,
   SHADE = 0.034;
+/** So tief unter dem Rand ist sie in der Leere verschwunden */
+const DEEP = 5;
 
 function paint(art: string): Pix {
   const rows = art.split('\n');
@@ -163,6 +165,10 @@ export class Casings {
       if (A.isSolid(c.x, nz)) c.vz *= -0.4;
       else c.z = nz;
       c.y += c.vy * dt;
+      if (A.inAbyss(c.x, c.z) && c.y < A.hoverAt(c.x, c.z) - DEEP) {
+        this.lying.splice(i, 1);
+        continue;
+      }
       const floor = A.groundAt(c.x, c.z);
       if (c.y > floor || c.vy > 0) continue;
       c.y = floor;

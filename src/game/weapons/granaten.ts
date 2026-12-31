@@ -38,6 +38,8 @@ const REIHUM = 0.045,
   WARTET = 0.6;
 /** So hoch über ihr darf er noch sein: Was darüber wegfliegt, stört sie nicht */
 const HOCH = 0.9;
+/** So tief unter dem Rand ist sie in der Leere verschwunden */
+const TIEF = 5;
 
 export interface Granate {
   sorte: Sorte;
@@ -201,6 +203,11 @@ export class Granaten {
         this.knallt(m, e);
         return;
       }
+      // (in der Leere verschwindet sie spurlos)
+      if (A.inAbyss(m.x, m.z) && m.y < A.hoverAt(m.x, m.z) - TIEF) {
+        m.aus = true;
+        return;
+      }
       // (über einer Treppe zählt ihre Schräge, auf einem Block dessen Oberseite)
       const boden = (A.isSolid(m.x, m.z) ? LUFT.lo : A.surfaceAt(m.x, m.z)) + DICK * 0.7;
       if (m.y > boden || m.vy > 0) continue;
@@ -269,8 +276,10 @@ export class Granaten {
         const v = Math.min((1 + 5 * (1 - d / R)) * k * dt, d) / d;
         m.x += dx * v;
         m.z += dz * v;
-        m.y = Math.max(m.y, A.surfaceAt(m.x, m.z) + DICK * 0.7);
         m.dreh += v * d * 0.45;
+        // (zerrt er sie über den Rand, liegt sie nicht mehr)
+        if (A.inAbyss(m.x, m.z)) m.liegt = -1;
+        else m.y = Math.max(m.y, A.surfaceAt(m.x, m.z) + DICK * 0.7);
       }
     }
   }

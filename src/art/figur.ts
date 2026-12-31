@@ -4,12 +4,15 @@
 // Eine Figur ist eine Gliederpuppe (puppe.ts). `Pose` sagt, wie sie steht; `bones` rechnet daraus aus, wo jedes Gelenk
 // sitzt; ihre eigene Datei hängt Kleidung und Waffe daran und nennt ihre Bewegungen. `Figur` macht daraus Bilder, aber
 // jedes erst, wenn man es braucht. Jedes gibt es zweimal: in voller Größe für die Nähe und halb so groß für die Ferne,
-// wo es sonst flimmern würde. Welches wann zu sehen ist, steht in game/draw/bande.ts.
+// wo es sonst flimmern würde. Wer es kann (`fine`: Ghul und Wicht), hat noch eine dritte Fassung, doppelt so fein, für den, der
+// direkt vor einem steht. Welche wann zu sehen ist, steht in game/draw/bande.ts.
 import { Pix, ramp, type Col } from '../gfx/pix';
 import { add, cross, joint, mix, mul, noise, norm, project, rot, TILT, times, turn, type M3, type Puppet, type Spot, type V3 } from './puppe';
 
 /** Bildpunkte je Einheit der Welt in voller Größe */
 export const SCALE = 64;
+/** Die Fassungen eines Bilds, als Vielfaches davon: klein, groß, fein (nur mit Figur.fine) */
+export type Size = 0.5 | 1 | 2;
 
 // ---------------------------------------------------------------- Farben, die bei allen vorkommen: in den Schatten kühler, im Licht wärmer
 export const VEST = ramp('#08090e', '#10131b', '#1a1f2a', '#282f3d', '#3b4555', '#566274', '#7a8798');
@@ -476,6 +479,8 @@ export class Figur {
     private readonly tilt: (move: MoveName) => number = () => TILT,
     /** so viele Gesichter hat er: jede Bewegung steht so oft hintereinander in moves (Schemen) */
     readonly faces = 1,
+    /** true = es gibt ihn auch doppelt so fein (nur für Figuren, die auf die kleine Leinwand passen: nicht mit Puppet.big) */
+    readonly fine = false,
   ) {}
 
   /** alle Bewegungen, die er kennt */
@@ -493,18 +498,17 @@ export class Figur {
     return this.length(move) / this.faces;
   }
 
-  private key(move: MoveName, dir: number, f: number, far: boolean, worn: boolean): string {
-    return `${this.id}_${move}_${dir}_${f}${worn ? 'b' : ''}${far ? 'f' : ''}`;
+  private key(move: MoveName, dir: number, f: number, s: Size, worn: boolean): string {
+    return `${this.id}_${move}_${dir}_${f}${worn ? 'b' : ''}${s < 1 ? 'f' : s > 1 ? 'n' : ''}`;
   }
 
-  /** Zeichnet ein Bild der Figur (worn: angeschlagen). */
-  sketch(move: MoveName, dir: number, f: number, far: boolean, worn = false): Frame & { pix: Pix } {
+  /** Zeichnet ein Bild der Figur in dieser Größe (worn: angeschlagen). */
+  sketch(move: MoveName, dir: number, f: number, s: Size, worn = false): Frame & { pix: Pix } {
     const m = this.all[move]!;
     const q = m.poses[f % m.poses.length];
     const dolls = worn ? this.hurtDolls : this.dolls;
     let doll = dolls.get(q);
     if (!doll) dolls.set(q, (doll = this.dress(worn ? { ...q, worn: 1 } : q)));
-    const s = far ? 0.5 : 1;
     const a = angles(m.dirs)[dir];
     const tilt = this.tilt(move);
     const o = doll.draw(a, s, tilt);
@@ -513,18 +517,18 @@ export class Figur {
       const [x, y] = project(q, a, s, tilt);
       return [o.ax + x, o.ay - y];
     }) : undefined;
-    return { glow, name: this.key(move, dir, f, far, worn), w: o.pix.w, h: o.pix.h, ax: o.ax, ay: o.ay, mx: o.ax + at[0], my: o.ay - at[1], ppu: SCALE * s, pix: o.pix };
+    return { glow, name: this.key(move, dir, f, s, worn), w: o.pix.w, h: o.pix.h, ax: o.ax, ay: o.ay, mx: o.ax + at[0], my: o.ay - at[1], ppu: SCALE * s, pix: o.pix };
   }
 
   /**
    * Das Bild für diese Bewegung, Richtung und Phase. Beim ersten Mal wird es gezeichnet und kommt in den Atlas (gut eine
    * halbe Millisekunde): so kosten die Figuren beim Start nichts, und wer eine nie trifft, bezahlt nicht für sie.
    */
-  frame(h: Host, move: MoveName, dir: number, f: number, far: boolean, worn = false): Frame {
-    const key = this.key(move, dir, f, far, worn);
+  frame(h: Host, move: MoveName, dir: number, f: number, s: Size, worn = false): Frame {
+    const key = this.key(move, dir, f, s, worn);
     const known = this.frames.get(key);
     if (known && h.rects[key]) return known;
-    const { pix, ...frame } = this.sketch(move, dir, f, far, worn);
+    const { pix, ...frame } = this.sketch(move, dir, f, s, worn);
     h.addSprite(key, pix);
     this.frames.set(key, frame);
     return frame;

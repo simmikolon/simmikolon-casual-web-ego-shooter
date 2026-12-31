@@ -27,7 +27,7 @@ import { oldStand } from './alter-stand.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const ALL = ['gruft', 'krypta', 'beinhaus', 'hoelle', 'klamm'];
+const ALL = ['gruft', 'krypta', 'beinhaus', 'rabenstein', 'hoelle', 'klamm', 'sonnengrab'];
 /** diese Welle muss man für die nächste Arena schaffen (UNLOCK_WAVE in src/game/data/waves.ts) */
 const GOAL = 8;
 /** ... auf alten Ständen, die keine geschafften Wellen kennen, waren es so viele Sekunden */

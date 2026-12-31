@@ -780,12 +780,12 @@ export class Arsenal {
     g.feel.blast(x + c, z + s, 0.5);
   }
 
-  /** ... und trägt ihn einen Schritt weit, aber nie in die Glut */
+  /** ... und trägt ihn einen Schritt weit, aber nie in die Glut und nie in die Leere */
   private weicht(dt: number): void {
     const { g, schub } = this;
     if (!schub.x && !schub.z) return;
     const v = Math.hypot(schub.x, schub.z);
-    if (v < 0.15 || g.dead || g.dash.t > 0 || g.arena.inLava(g.x + (schub.x / v) * 0.45, g.z + (schub.z / v) * 0.45)) {
+    if (v < 0.15 || g.dead || g.dash.t > 0 || g.arena.inPit(g.x + (schub.x / v) * 0.45, g.z + (schub.z / v) * 0.45)) {
       schub.x = schub.z = 0;
       return;
     }
@@ -870,7 +870,9 @@ export class Arsenal {
 
   private lege(was: Pick<Pickup, 'cal' | 'zahl' | 'waffe'>, x: number, z: number, homing = false): void {
     const { g } = this;
-    g.pickups.push({ x, y: g.arena.groundAt(x, z) + (homing ? 1 : 0.28), z, kind: was.waffe ? 'waffe' : 'mun', ...was, t: 0, ttl: 28, orbit: false, homing });
+    // (was über der Leere liegen bliebe, treibt ans nächste Ufer)
+    if (!homing) ({ x, z } = g.arena.landNear(x, z));
+    g.pickups.push({ x, y: g.arena.hoverAt(x, z) + (homing ? 1 : 0.28), z, kind: was.waffe ? 'waffe' : 'mun', ...was, t: 0, ttl: 28, orbit: false, homing });
   }
 
   /** Die Welle ist geschafft: Der Altar füllt auf – und gibt vielleicht eine Waffe her. Liefert, was unter „Geschafft“ steht. */

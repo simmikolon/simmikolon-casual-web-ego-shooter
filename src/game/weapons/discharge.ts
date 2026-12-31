@@ -140,8 +140,8 @@ export class Discharge {
             up = rand(1.2, 3.2),
             vz = rand(-0.4, 0.4),
             life = rand(0.45, 0.9);
-          if (i & 1) g.fumes.fire(x, A.groundAt(x, z) + 0.2, z, vx, up * 0.4, vz, life, 0.9);
-          else g.parts.spawn(x, A.groundAt(x, z) + 0.05, z, vx, up, vz, life, 0.035, FLAME[i % 3], -1.4, 1, true);
+          if (i & 1) g.fumes.fire(x, A.hoverAt(x, z) + 0.2, z, vx, up * 0.4, vz, life, 0.9);
+          else g.parts.spawn(x, A.hoverAt(x, z) + 0.05, z, vx, up, vz, life, 0.035, FLAME[i % 3], -1.4, 1, true);
         }
         break;
       }
@@ -150,7 +150,7 @@ export class Discharge {
         const n = 5 + lv;
         for (let i = 0; i < n; i++) {
           const [x, z] = spot(a0 + (i / n) * 6.283, R + 1.2);
-          g.cores.fuses.push({ x, y: A.groundAt(x, z) + 0.5, z, delay: 0.08 + i * 0.04 });
+          g.cores.fuses.push({ x, y: A.hoverAt(x, z) + 0.5, z, delay: 0.08 + i * 0.04 });
         }
         break;
       }

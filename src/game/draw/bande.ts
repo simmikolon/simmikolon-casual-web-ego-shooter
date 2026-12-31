@@ -1,5 +1,5 @@
 // Die gezeichneten Figuren im Bild:
-// Ghul, Koloss, Rippenmaul, Speier, Blähling, Irrlicht, Häscher, Wicht, Feuerteufel, Blutschwinge, Wiedergänger, Schinder, Glöckner, Klageweib, Basilisk, Alb, Schemen, Unke, Gerippe und die fünf Fürsten (die Bilder selbst: art/ghul.ts, art/koloss.ts, art/rippenmaul.ts, art/speier.ts, art/blaehling.ts, art/irrlicht.ts, art/haescher.ts, art/wicht.ts, art/feuerteufel.ts, art/blutschwinge.ts, art/wiedergaenger.ts, art/schinder.ts, art/gloeckner.ts, art/klageweib.ts, art/basilisk.ts, art/alb.ts, art/schemen.ts, art/unke.ts, art/gerippe.ts, art/fuerst.ts). Hier steht, welches davon
+// Ghul, Koloss, Rippenmaul, Speier, Blähling, Irrlicht, Häscher, Wicht, Feuerteufel, Blutschwinge, Wiedergänger, Schinder, Glöckner, Klageweib, Basilisk, Alb, Schemen, Unke, Gerippe und die sechs Fürsten (die Bilder selbst: art/ghul.ts, art/koloss.ts, art/rippenmaul.ts, art/speier.ts, art/blaehling.ts, art/irrlicht.ts, art/haescher.ts, art/wicht.ts, art/feuerteufel.ts, art/blutschwinge.ts, art/wiedergaenger.ts, art/schinder.ts, art/gloeckner.ts, art/klageweib.ts, art/basilisk.ts, art/alb.ts, art/schemen.ts, art/unke.ts, art/gerippe.ts, art/fuerst.ts). Hier steht, welches davon
 // einer gerade zeigt: wohin er schaut, in welchem Gang er läuft und in welcher Phase der Schritt ist, wie er ausholt,
 // zuschlägt, speit, feuert, getroffen wird – und wie er fällt.
 //
@@ -104,7 +104,7 @@ export interface Figure {
   wheel: number;
   whim: number;
   /** Unke: chain = so speit sie diesmal (SPITS), rump = so lange schüttelt sie sich schon, weil ihr die Krone abgerissen ist. Schinder: was seine Kette macht (HAUL) – und wie lange er schon auf dem Hosenboden sitzt, weil sie ihm gerissen ist (unter 0: gar nicht), von wie vielen Sekunden. Der Glöckner: rump = so lange zerrt er schon an der Glocke, die ihm über den Kopf gefallen ist, und das Klageweib verbirgt schon so lange ihr Gesicht, der Basilisk windet sich schon so lange, weil ihm das Eisen abgeplatzt ist, und der Alb fasst sich schon so lange an den Kopf, weil die Mütze fort ist */
-  /** Fürst: turns = der wievielte der fünf, flees = der Spieler steht rechts von ihm, chain = so zaubert er gerade (SPELLS), sits = so lange holt er dazu aus, glee = es folgt noch ein Schlag, shots = der wievielte war das, rump = so lange tobt er schon, weil ihm das Horn gebrochen ist, wheel = 1: das hat er noch vor, wait = vor dieser Zeit reißt ihn kein Treffer mehr herum */
+  /** Fürst: turns = der wievielte der sechs, flees = der Spieler steht rechts von ihm, chain = so zaubert er gerade (SPELLS), sits = so lange holt er dazu aus, glee = es folgt noch ein Schlag, shots = der wievielte war das, rump = so lange tobt er schon, weil ihm das Horn gebrochen ist, wheel = 1: das hat er noch vor, wait = vor dieser Zeit reißt ihn kein Treffer mehr herum */
   chain: number;
   rump: number;
   sits: number;
@@ -491,7 +491,7 @@ function step(who: Figur, move: MoveName, t: number): number {
 }
 /** So lange reißt ihn ein Treffer herum: den Koloss kaum */
 const HURT: Record<string, number> = { gh: 0.22, ko: 0.14, rm: 0.19, sp: 0.2, bl: 0.24, ir: 0.2, ha: 0.2, wi: 0.2, ft: 0.2, bs: 0.2, wg: 0.2, si: 0.16, gn: 0.2, kw: 0.24, ba: 0.2, al: 0.22, sc: 0.26, un: 0.22, fu: 0.24, md: 0.2, te: 0.2, kn: 0.22 };
-/** ab dieser Größe auf dem Schirm (Anteil der vollen) zeigt er die gröbere Fassung */
+/** unter dieser Größe auf dem Schirm (Anteil dessen, was die Fassung an Punkten hat) zeigt er die nächstgröbere */
 const NEAR = 0.8;
 const BRASS: RGB = [0.95, 0.72, 0.3],
   SMOKE: RGB = [0.5, 0.5, 0.52],
@@ -2171,6 +2171,11 @@ export function stir(g: Game, bodies: Body[], dt: number): void {
       const [from, count] = F.air;
       if (b.y <= y) b.t = F.hit / F.fps;
       else if (b.t * F.fps >= from + count) b.t -= count / F.fps;
+    } else if (A.inAbyss(b.x, b.z)) {
+      // (über den Rand gerutscht: er fällt, bis das Dunkel ihn hat)
+      b.vy = Math.max(-14, (b.vy ?? 0) - 13 * dt);
+      b.y += b.vy * dt;
+      b.end = Math.min(b.end ?? LIE, b.t + 0.9);
     } else b.y = b.y > y ? Math.max(y, b.y - 3.5 * dt) : y;
     if (b.who === GERIPPE) echo(g, b, Math.floor((b.t - dt) * F.fps), Math.floor(b.t * F.fps));
     if (b.who === MARODEUR && F.stone && !b.rang && b.t * F.fps >= F.stone[0]) {
@@ -2508,7 +2513,7 @@ function pick(who: Figur, r: Renderer, cam: Camera, x: number, z: number, yaw: n
     } else k = (k + 8) & 7;
   }
   const px = (r.resScale * 208) / d;
-  shown.frame = who.frame(r, move, k, f, px < SCALE * NEAR, worn);
+  shown.frame = who.frame(r, move, k, f, px < SCALE * NEAR ? 0.5 : who.fine && px >= SCALE * 2 * NEAR ? 2 : 1, worn);
   shown.flip = flip;
   return shown;
 }

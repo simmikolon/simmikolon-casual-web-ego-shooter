@@ -93,8 +93,8 @@ export class Blades {
           g.sfx.sawBounce(1 / (1 + Math.hypot(g.x - b.x, g.z - b.z) * 0.12));
         }
         // folgt dem Gelände: Treppen hinauf, über Kanten hinab
-        if (A.hasHeights) b.y += clamp(A.groundAt(b.x, b.z) + SAW_Y - b.y, -8 * h, 8 * h);
-        if (b.home === 2) b.y += clamp(A.groundAt(b.x, b.z) + HOME_Y - b.y, -9 * h, 9 * h);
+        if (A.hasHeights) b.y += clamp(A.hoverAt(b.x, b.z) + SAW_Y - b.y, -8 * h, 8 * h);
+        if (b.home === 2) b.y += clamp(A.hoverAt(b.x, b.z) + HOME_Y - b.y, -9 * h, 9 * h);
         if (b.trail && Math.hypot(b.x - b.trail[0], b.z - b.trail[2]) > 0.24) {
           b.trail.unshift(b.x, b.y, b.z);
           b.trail.length = Math.min(b.trail.length, 3 * TRAIL);

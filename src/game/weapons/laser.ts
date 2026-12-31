@@ -198,7 +198,8 @@ export class Laser {
       dz = Math.sin(g.yaw);
     let t = A.rayLevel(g.x, g.z, this.auge, dx, dz, WEIT);
     const tief = this.neigt < -0.001 ? (this.auge - g.y - 0.03) / -this.neigt : Infinity;
-    const boden = tief < t;
+    // (über der Leere ist da keiner)
+    const boden = tief < t && !A.inAbyss(g.x + dx * tief, g.z + dz * tief);
     if (boden) t = tief;
     // (ein Stück vor der Mauer, damit es nicht in ihr glüht)
     else t = Math.max(0.3, t - 0.05);

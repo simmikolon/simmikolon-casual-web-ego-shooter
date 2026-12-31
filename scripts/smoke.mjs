@@ -41,11 +41,15 @@ const update = args.includes('--update');
 const cover = args.includes('--abdeckung');
 const filter = args.filter((a) => !a.startsWith('--'));
 
-const ARENAS = ['gruft', 'krypta', 'beinhaus', 'hoelle', 'klamm'];
+const ARENAS = ['gruft', 'krypta', 'beinhaus', 'rabenstein', 'hoelle', 'klamm', 'sonnengrab'];
+/** ... und die fünf, über die sich die Kerne und die klassischen Waffen verteilen */
+const KERN_ARENAS = ARENAS.filter((a) => a !== 'rabenstein' && a !== 'sonnengrab');
 /** was in der jeweiligen Arena zusätzlich gleich losgehen soll */
 const EVENTS = {
+  rabenstein: '&gewitter',
   hoelle: '&funkensturm',
   klamm: '&nebel',
+  sonnengrab: '&sog',
 };
 
 /** @type {{ name: string; url: string; kind: 'sim' | 'render'; frames?: number }[]} */
@@ -81,11 +85,14 @@ CASES.push({ name: 'zoo-haescher', kind: 'render', frames: 30, url: '?arena=gruf
 CASES.push({ name: 'zoo-wicht', kind: 'render', frames: 30, url: '?arena=gruft&zoo=wicht' });
 CASES.push({ name: 'zoo-feuerteufel', kind: 'render', frames: 30, url: '?arena=gruft&zoo=feuerteufel' });
 // Das Relikt: jeder Kern voll erwacht im Kampf, über die Arenen verteilt, dazu alles zugleich
-for (const [i, k] of ['arc', 'blast', 'plasma', 'saw', 'burn', 'lead'].entries()) CASES.push({ name: `kern-${k}`, kind: 'render', frames: 90, url: `?arena=${ARENAS[i % ARENAS.length]}&bot&t=14&welle=6&kern=${k}&wuchs=4` });
+for (const [i, k] of ['arc', 'blast', 'plasma', 'saw', 'burn', 'lead'].entries()) CASES.push({ name: `kern-${k}`, kind: 'render', frames: 90, url: `?arena=${KERN_ARENAS[i % KERN_ARENAS.length]}&bot&t=14&welle=6&kern=${k}&wuchs=4` });
 CASES.push({ name: 'relikt-allerlei', kind: 'render', frames: 90, url: '?arena=krypta&bot&t=20&kern=lead&perk=vamp,thorn,twin&mut=swarm&elite&rotte' });
 // Die klassischen Waffen: eine Partie im Zeitraffer, und jede einmal im Kampf
 CASES.push({ name: 'arsenal-sim', kind: 'sim', url: '?arena=gruft&waffen=klassisch&sim=1&simmax=240' });
-for (const [i, w] of ['pistole', 'pistole2', 'flinte', 'uzi', 'uzi2', 'alle', 'plasma', 'chaingun', 'doppelflinte', 'raketenwerfer', 'plasmagewehr', 'laser', 'machete', 'granatwerfer', 'gravitation', 'dumdum2', 'spreng', 'superschrot'].entries()) CASES.push({ name: `arsenal-${w}`, kind: 'render', frames: 60, url: `?arena=${ARENAS[i % ARENAS.length]}&bot&t=12&welle=4&arsenal=${w}` });
+for (const [i, w] of ['pistole', 'pistole2', 'flinte', 'uzi', 'uzi2', 'alle', 'plasma', 'chaingun', 'doppelflinte', 'raketenwerfer', 'plasmagewehr', 'laser', 'machete', 'granatwerfer', 'gravitation', 'dumdum2', 'spreng', 'superschrot'].entries()) CASES.push({ name: `arsenal-${w}`, kind: 'render', frames: 60, url: `?arena=${KERN_ARENAS[i % KERN_ARENAS.length]}&bot&t=12&welle=4&arsenal=${w}` });
+// ... und in den Arenen mit Regen und mit Abgründen, wo ihre Beute nicht über der Leere liegen bleiben darf
+CASES.push({ name: 'arsenal-rabenstein', kind: 'render', frames: 90, url: '?arena=rabenstein&waffen=klassisch&bot&t=14&welle=6&arsenal=doppelflinte&gewitter' });
+CASES.push({ name: 'arsenal-sonnengrab', kind: 'render', frames: 90, url: '?arena=sonnengrab&waffen=klassisch&bot&t=14&welle=6&arsenal=gravitation&sog' });
 
 const SEED = 0x5eed;
 

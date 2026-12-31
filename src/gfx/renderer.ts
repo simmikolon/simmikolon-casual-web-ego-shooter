@@ -464,7 +464,8 @@ export class FxBatch {
 
   /** Scheibe flach auf dem Boden. */
   floorDisc(x: number, y: number, z: number, rad: number, r: number, g: number, b: number, a: number, soft = 1): void {
-    if (this.n >= this.cap) return;
+    // (über der Leere fällt kein Schatten: dort liegt der „Boden“ weit unter allem, siehe ABYSS_DEPTH in game/arena.ts)
+    if (this.n >= this.cap || y < -20) return;
     const i = this.n++ * 4 * FX_STRIDE;
     this.v(i, x - rad, y, z - rad, -1, -1, r, g, b, a, soft);
     this.v(i + FX_STRIDE, x + rad, y, z - rad, 1, -1, r, g, b, a, soft);
@@ -617,6 +618,8 @@ export interface Sky {
   ridge: RGB;
   /** So weit steht der Blutmond am Himmel (0..1): im gemalten Himmel reißt der Mond auf */
   blood?: number;
+  /** Es blitzt: wie hell der gemalte Himmel davon ist (0..1), und der wievielte Blitz es ist – daraus folgt, wo er steht (Rabenstein) */
+  blitz?: readonly [number, number];
   /**
    * > 0: Höllenhimmel – Vulkane am Horizont, eine schwarze Sonne mit brennendem Kranz, Funken, die
    * aufsteigen, und hinter den Mauern ein Meer aus Feuer.
@@ -763,6 +766,11 @@ export class Renderer {
    * jeden Bildpunkt einmal statt für jede übereinanderliegende Fläche, und der Himmel nur, wo er zu sehen ist
    */
   depthPrepass = true;
+  /**
+   * Die Karte schwebt (Arena.hasAbyss): zwischen den Inseln sieht man in die Tiefe und unter den Boden. Dann genügt es nicht, dass das Spiegelbild
+   * tiefer liegt als der Boden – der Schablonenpuffer hält fest, wo blanker Boden ist, und nur dort wird gespiegelt.
+   */
+  floating = false;
   /** Licht-Culling: der Level-Shader bekommt nur die Lichter, deren Kugel das Sichtfeld berührt */
   cullLights = true;
   /** Zahlen des letzten Bildes – für die Bildzeit-Anzeige */
@@ -794,6 +802,9 @@ export class Renderer {
   private pLevel: Program;
   private pLevelZ: Program;
   private pLevelZG: Program;
+  /** ... und die Löcher im blanken Boden, dazu ein Durchgang, der dort die Tiefe zurücksetzt (nur für schwebende Karten) */
+  private pHoles: Program | null = null;
+  private pFar: Program | null = null;
   private pSprite: Program;
   private pFx: Program;
   private pGate: Program;
@@ -1310,8 +1321,8 @@ export class Renderer {
     this.wide = this.mkTarget((W + 2 * this.padX) * k, (H + 2 * this.padY) * k, false);
     this.wideDepth = gl.createRenderbuffer()!;
     gl.bindRenderbuffer(gl.RENDERBUFFER, this.wideDepth);
-    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, this.wide.w, this.wide.h);
-    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.wideDepth);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH24_STENCIL8, this.wide.w, this.wide.h);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.RENDERBUFFER, this.wideDepth);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     this.visorKs = k;
   }
@@ -1427,8 +1438,8 @@ export class Renderer {
     this.scene = this.mkTarget(SW, SH, true);
     this.depth = gl.createRenderbuffer()!;
     gl.bindRenderbuffer(gl.RENDERBUFFER, this.depth);
-    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, SW, SH);
-    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.depth);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH24_STENCIL8, SW, SH);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.RENDERBUFFER, this.depth);
     this.scene2 = this.mkTarget(SW, SH, true);
     this.bloom = [];
     let bw = SW,
@@ -1464,6 +1475,72 @@ export class Renderer {
   }
 
   /** Der Blick durch das Tor (flip: sein Spiegelbild im Boden, auf der Höhe von mir) */
+  /** Nur dort zeichnen, wo im blanken Boden ein Loch ist (siehe `floating`) */
+  private onlyHoles(on: boolean): void {
+    const { gl } = this;
+    if (!on) return void gl.disable(gl.STENCIL_TEST);
+    gl.enable(gl.STENCIL_TEST);
+    gl.stencilFunc(gl.EQUAL, 1, 1);
+    gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
+  }
+
+  /**
+   * Rückt das Spiegelbild einer schwebenden Karte um einen Hauch nach hinten, in der Tiefe wie in der Farbe. So fällt es nirgends mit dem Fels
+   * unter den Mauern zusammen, die am Abgrund stehen, und beim Einfärben genügt der Vergleich der Tiefe: mit der Schablone würde
+   * mancher Treiber erst alles beleuchten und dann verwerfen.
+   */
+  private apart(on: boolean): void {
+    const { gl } = this;
+    if (!on) return void gl.disable(gl.POLYGON_OFFSET_FILL);
+    gl.enable(gl.POLYGON_OFFSET_FILL);
+    gl.polygonOffset(0, 32);
+  }
+
+  /**
+   * Vordurchgang einer schwebenden Karte mit Spiegel (Farbe ist aus): erst die ganze Welt, dann schreibt der blanke Boden seine Löcher in die
+   * Schablone; in ihnen wird die Tiefe zurückgesetzt – sonst stünde dort der Fels unter der Insel – und dann nur in ihnen das Spiegelbild gelegt.
+   */
+  private punch(cam: Camera, mir: { y: number; k: number }): void {
+    const { gl } = this;
+    this.pHoles ??= new Program(gl, S.LEVEL_VS, S.LEVEL_HOLES_FS);
+    this.pFar ??= new Program(gl, S.FULLSCREEN_VS, S.LEVEL_DEPTH_FS);
+    const all = this.pLevelZ.use();
+    gl.uniformMatrix4fv(all.u('uViewProj'), false, this.mVP);
+    gl.drawArrays(gl.TRIANGLES, 0, this.levelVerts);
+    const bind = (p: Program, flip: number): void => {
+      gl.uniformMatrix4fv(p.u('uViewProj'), false, this.mVP);
+      gl.uniform3f(p.u('uCamPos'), cam.x, cam.y, cam.z);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, this.occTex);
+      gl.uniform1i(p.u('uOcc'), 1);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tilesTex);
+      gl.uniform1i(p.u('uTiles'), 0);
+      gl.uniform2f(p.u('uGloss'), mir.y, mir.k);
+      gl.uniform2f(p.u('uFlip'), flip ? mir.y : 0, flip);
+    };
+    bind(this.pHoles.use(), 0);
+    gl.enable(gl.STENCIL_TEST);
+    gl.stencilFunc(gl.ALWAYS, 1, 1);
+    gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
+    gl.depthMask(false);
+    gl.drawArrays(gl.TRIANGLES, 0, this.levelVerts);
+    gl.depthMask(true);
+    this.onlyHoles(true);
+    this.pFar.use();
+    gl.depthFunc(gl.ALWAYS);
+    gl.depthRange(1, 1);
+    this.fullscreen();
+    gl.depthRange(0, 1);
+    gl.depthFunc(gl.LEQUAL);
+    gl.bindVertexArray(this.levelVao);
+    bind(this.pLevelZG.use(), 2);
+    this.apart(true);
+    gl.drawArrays(gl.TRIANGLES, 0, this.levelVerts);
+    this.apart(false);
+    gl.disable(gl.STENCIL_TEST);
+  }
+
   private drawGate(cam: Camera, theme: Theme, time: number, mirror: number | null): void {
     const g = this.gate;
     if (!g) return;
@@ -1665,15 +1742,18 @@ export class Renderer {
     gl.disable(gl.CULL_FACE);
     gl.depthMask(true);
     gl.clearColor(theme.fog[0], theme.fog[1], theme.fog[2], 0);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | (this.floating ? gl.STENCIL_BUFFER_BIT : 0));
     gl.activeTexture(gl.TEXTURE2);
     gl.bindTexture(gl.TEXTURE_2D, this.mistTex);
     gl.activeTexture(gl.TEXTURE0);
 
     // 1) Himmel – mit Vordurchgang erst nach dem Level, dann nur dort, wo kein Level davor steht
     const mir = post.mirror && post.mirror.k > 0.01 && this.levelVao ? post.mirror : null;
-    const pre = this.depthPrepass && this.levelVao !== null;
-    const drawSky = (): void => {
+    const pre = (this.depthPrepass || this.floating) && this.levelVao !== null;
+    /** Schablone: steht darin eine Eins, ist hier blanker Boden */
+    const holes = this.floating && mir !== null;
+    const flip = this.floating ? 2 : 1;
+    const drawSky = (mirrored = !!mir?.sky): void => {
       const gemalt = this.himmel.name && this.pHimmel[this.himmel.name];
       const sky = (gemalt || this.pSky).use();
       // der gerechnete Himmel bleibt im Raster der Spielpixel, der gemalte ist feiner
@@ -1689,6 +1769,7 @@ export class Renderer {
       gl.uniform3fv(sky.u('uSky[0]'), this.skyCols);
       if (gemalt) {
         gl.uniform1f(sky.u('uBlut'), sc.blood ?? 0);
+        gl.uniform2f(sky.u('uBlitz'), sc.blitz?.[0] ?? 0, sc.blitz?.[1] ?? 0);
         this.himmel.bind(sky);
       } else {
         // das Feuermeer liegt ein gutes Stück unter den Mauern
@@ -1696,7 +1777,7 @@ export class Renderer {
         gl.uniform2f(sky.u('uCamXZ'), cam.x, cam.z);
         gl.uniform1f(sky.u('uHell'), sc.hell ?? 0);
       }
-      gl.uniform1f(sky.u('uMirror'), mir?.sky ? 1 : 0);
+      gl.uniform1f(sky.u('uMirror'), mirrored ? 1 : 0);
       this.fullscreen();
     };
     if (!pre) {
@@ -1718,7 +1799,8 @@ export class Renderer {
       if (pre) {
         // ... a) nur Tiefe (gleicher Vertex-Shader, darum dieselben Tiefen)
         gl.colorMask(false, false, false, false);
-        if (mir) {
+        if (mir && holes) this.punch(cam, mir);
+        else if (mir) {
           // spiegelt der Boden, ist er durchbrochen; in den Löchern liegt die Tiefe des Spiegelbilds
           const lz = this.pLevelZG.use();
           gl.uniformMatrix4fv(lz.u('uViewProj'), false, this.mVP);
@@ -1743,7 +1825,15 @@ export class Renderer {
         // ... b) der Himmel kommt ganz nach hinten und füllt nur, was noch leer ist
         gl.depthMask(false);
         gl.depthRange(1, 1);
-        drawSky();
+        if (holes) {
+          // im blanken Boden steht er kopf, zwischen den Inseln geht er nach unten weiter
+          gl.enable(gl.STENCIL_TEST);
+          gl.stencilFunc(gl.EQUAL, 1, 1);
+          drawSky();
+          gl.stencilFunc(gl.EQUAL, 0, 1);
+          drawSky(false);
+          gl.disable(gl.STENCIL_TEST);
+        } else drawSky();
         gl.depthRange(0, 1);
         gl.bindVertexArray(this.levelVao);
       }
@@ -1790,10 +1880,12 @@ export class Renderer {
       if (mir) {
         // ... d) dieselbe Welt noch einmal, auf den Kopf gestellt: sie liegt unter dem Boden und zeigt sich nur, wo
         // dessen Raster sie durchlässt
-        gl.uniform2f(lv.u('uFlip'), mir.y, 1);
+        gl.uniform2f(lv.u('uFlip'), mir.y, flip);
         gl.uniform2f(lv.u('uGloss'), 0, 0);
         gl.uniform3f(lv.u('uCamPos'), cam.x, 2 * mir.y - cam.y, cam.z);
+        if (holes) this.apart(true);
         gl.drawArrays(gl.TRIANGLES, 0, this.levelVerts);
+        if (holes) this.apart(false);
         gl.depthFunc(gl.LEQUAL);
       }
       gl.activeTexture(gl.TEXTURE0);
@@ -1814,6 +1906,7 @@ export class Renderer {
     gl.uniform1i(sp.u('uOcc'), 1);
     if (mir) {
       // das Spiegelbild von allem, was in der Welt steht und leuchtet
+      if (holes) this.onlyHoles(true);
       gl.uniform2f(sp.u('uFlip'), mir.y, 1);
       gl.uniform3f(sp.u('uCamPos'), cam.x, 2 * mir.y - cam.y, cam.z);
       this.drawSprites(this.world);
@@ -1828,6 +1921,7 @@ export class Renderer {
       this.drawFx(this.add);
       gl.disable(gl.BLEND);
       gl.uniform2f(mfx.u('uFlip'), 0, 0);
+      if (holes) this.onlyHoles(false);
       this.pSprite.use();
       gl.uniform3f(sp.u('uCamPos'), cam.x, cam.y, cam.z);
     }

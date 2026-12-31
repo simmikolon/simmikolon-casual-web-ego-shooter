@@ -2,7 +2,7 @@
 // (omens), sein Fall und die Beute. Wann er kommt, bestimmt die Regie; g.boss ist der Fürst,
 // solange einer lebt – ihn lesen auch Anzeige, Ton und Mechaniken.
 //
-// Was die Fürsten der Arenen rufen, liegt bei deren Mechaniken: hell.lordCall/lordVolley, mist.lordCall, gates.lordShift.
+// Was die Fürsten der Arenen rufen, liegt bei deren Mechaniken: hell.lordCall/lordVolley, mist.lordCall, gewitter.lordCall, sog.lordCall, gates.lordShift.
 // Game.draw() ruft lights und draw (Glutsäulen) an ihrer Stelle. Ihn selbst zeichnen draw/bande.ts und draw/brood.ts und
 // lesen dafür, was er vorhat (ACT_…, windup), BLINK_TIME und rages; seine Bilder: art/fuerst.ts.
 import type { Enemy, Omen, PickupKind } from '../entities';
@@ -13,7 +13,9 @@ import { clamp, rand } from '../../core/util';
 import { BLOOD, BURN_TIME, EYE, FLAME, LIFE_COOL, PLAYER_R, S_CHASE, S_DYING, S_RECOVER, S_SPAWN, S_WINDUP, WHITE } from '../common';
 import { ASH_LORD, ENEMIES, HELL_LORD, INFERNO, MARKS } from '../data/enemies';
 import { LORD, LORD_PROOF } from '../data/waves';
+import { BLITZ_COL } from '../mechanics/gewitter';
 import { MIST_COL } from '../mechanics/mist';
+import { SOG_COL } from '../mechanics/sog';
 import { METEOR_SEAR } from '../mechanics/hell';
 import { tmpDir } from './common';
 import { CURSED, GLOWING, PITCH } from './shots';
@@ -28,7 +30,11 @@ export const ACT_BLINK = 3,
 // nur der Höllenfürst: er ruft den Funkensturm
 const ACT_CINDER = 4,
   // nur der Nebelfürst: er ruft die Nebelflut
-  ACT_MIST = 5;
+  ACT_MIST = 5,
+  // nur der Rabenfürst: er ruft den Blitz in alle Räder
+  ACT_STORM = 6,
+  // nur der Sonnenfresser: er ruft den Sog
+  ACT_PULL = 7;
 export const BLINK_TIME = 0.32;
 /** So lange steht eine Glutsäule nach dem Ausbruch (nur Schau – getroffen wird im ersten Augenblick) */
 const OMEN_BURN = 0.45;
@@ -45,6 +51,14 @@ export class Lord {
   /** ... den Höllenfürsten: Pechschädel, Glutbrocken und der Funkensturm */
   get hell(): boolean {
     return this.g.arena.def.bossKind === 'hell';
+  }
+  /** ... den Rabenfürsten, auf dessen Wink der Blitz in die Räder fährt */
+  get storm(): boolean {
+    return this.g.arena.def.bossKind === 'storm';
+  }
+  /** ... den Sonnenfresser, für den das Schwarze Loch Atem holt */
+  get sun(): boolean {
+    return this.g.arena.def.bossKind === 'sun';
   }
   /** ... oder den Nebelfürsten, der die Nebelflut ruft – ist nichts davon gesetzt, herrscht der Gruftfürst */
   get mist(): boolean {
@@ -63,7 +77,7 @@ export class Lord {
     return SHINE[this.kind];
   }
 
-  /** der wievielte der fünf er ist (art/fuerst.ts) */
+  /** der wievielte der sieben er ist (art/fuerst.ts) */
   get kind(): number {
     return Math.max(0, KINDS.indexOf(this.g.arena.def.bossKind ?? 'gruft'));
   }
@@ -186,6 +200,10 @@ export class Lord {
         if (e.act === ACT_RING && this.hell && A.hasEmbers && g.hell.phase === 0 && g.hell.cool <= 0) e.act = ACT_CINDER;
         // der Nebelfürst ruft statt des Rings die Nebelflut – steht sie schon, bleibt es beim Ring
         if (e.act === ACT_RING && this.mist && A.hasMist && g.mist.phase === 0 && g.mist.cool <= 0) e.act = ACT_MIST;
+        // der Rabenfürst ruft statt des Rings den Blitz – lädt sich schon ein Rad auf oder steht man unter einem Dach, bleibt es beim Ring
+        if (e.act === ACT_RING && this.storm && g.gewitter.on && g.gewitter.dueIn === 0 && g.gewitter.cool <= 0 && A.openSky(g.x, g.z)) e.act = ACT_STORM;
+        // der Sonnenfresser ruft statt des Rings den Sog – solange der schon zieht oder eben erst zog, bleibt es beim Ring
+        if (e.act === ACT_RING && this.sun && g.sog.on && g.sog.dueIn === 0 && g.sog.left === 0 && g.sog.cool <= 0) e.act = ACT_PULL;
       }
       e.state = S_WINDUP;
       e.t = 0;
@@ -227,6 +245,12 @@ export class Lord {
       } else if (e.act === ACT_MIST) {
         g.mist.lordCall(9 + Math.min(3, this.count) + (rage ? 1.5 : 0));
         g.flashes.push({ x: e.x, y: cy, z: e.z, radius: 9, col: MIST_COL, t: 0, life: 0.4, ball: 0 });
+      } else if (e.act === ACT_STORM) {
+        g.gewitter.lordCall();
+        g.flashes.push({ x: e.x, y: cy, z: e.z, radius: 9, col: BLITZ_COL, t: 0, life: 0.4, ball: 0 });
+      } else if (e.act === ACT_PULL) {
+        g.sog.lordCall();
+        g.flashes.push({ x: e.x, y: cy, z: e.z, radius: 9, col: SOG_COL, t: 0, life: 0.4, ball: 0 });
       } else if (e.act === ACT_SUMMON) {
         const n = g.director.fit('skull', (rage ? 5 : 3) + Math.min(2, this.count - 1));
         for (let i = 0; i < n; i++) {
@@ -461,7 +485,7 @@ export class Lord {
   /** Wie drop(), aber die Beute findet von selbst zum Spieler. */
   private bring(kind: PickupKind, x: number, z: number): void {
     const g = this.g;
-    g.pickups.push({ x, y: g.arena.groundAt(x, z) + 1, z, kind, t: 0, ttl: 12, orbit: false, homing: true });
+    g.pickups.push({ x, y: g.arena.hoverAt(x, z) + 1, z, kind, t: 0, ttl: 12, orbit: false, homing: true });
   }
 
   /** Sein eigenes Leuchten und das seiner Glutsäulen. */

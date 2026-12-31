@@ -1,5 +1,5 @@
 // Feine Kacheln (64 × 64), von Hand gezeichnet oder gemeißelt (FEINE): Mauern und Böden, was an Gesichtern, Gebein und Kerzen darin steckt, Wasser und Glut;
-// sie ersetzen die Kachel gleicher Nummer. In den fünf Arenen ist jede Kachel eine solche. Fehlt sie einmal, macht verfeinern.ts sie aus der
+// sie ersetzen die Kachel gleicher Nummer. In allen Arenen ist jede Kachel eine solche. Fehlt sie einmal, macht verfeinern.ts sie aus der
 // groben, in Karten, die ganz umgestellt sind (ArenaDef.fein).
 // Gezeichnet wird eine erst, wenn eine Karte sie braucht (gfx/renderer.ts, packTiles).
 import type { Pix } from '../../../gfx/pix';

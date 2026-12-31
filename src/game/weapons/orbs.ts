@@ -68,7 +68,7 @@ export class Orbs {
       o.x += o.dx * step;
       o.z += o.dz * step;
       const ease = 1 - Math.exp(-dt * 6);
-      o.y += (Math.max(g.eyeY + EYE + ABOVE, A.groundAt(o.x, o.z) + OVER) - o.y) * ease;
+      o.y += (Math.max(g.eyeY + EYE + ABOVE, A.hoverAt(o.x, o.z) + OVER) - o.y) * ease;
       o.v += ((this.near(o, 1.8).length ? SLOW : SPEED) - o.v) * ease;
       o.next -= dt;
       if (o.next <= 0) {

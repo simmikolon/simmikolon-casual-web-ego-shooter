@@ -1,4 +1,4 @@
-// Die Brut: alle, denen man begegnet, in der Reihenfolge, in der man ihnen begegnet – und zuletzt die fünf Fürsten. Was über sie im Raum
+// Die Brut: alle, denen man begegnet, in der Reihenfolge, in der man ihnen begegnet – und zuletzt die sieben Fürsten. Was über sie im Raum
 // der Brut steht (hud/brut.ts); gezeigt und erlegt werden sie in schau.ts.
 import type { ArenaDef } from '../arena-def';
 import { ENEMIES, type EType } from './enemies';
@@ -65,8 +65,10 @@ export const BROOD: readonly Kin[] = [
   lord(undefined, 'GRUFTFÜRST', 'ZAUBERN KANN NUR DAS GESICHT', 'IM KLOSTERHOF', 'SCHLÜPF DURCH DIE LÜCKEN IN SEINEM FLUCHRING.'),
   lord('ash', 'ASCHEFÜRST', 'VERKOHLT, NICHT ERLOSCHEN', 'IN DER GLUTKRYPTA', 'STEH NIE STILL: UNTER DIR BRICHT DIE GLUT HERVOR.'),
   lord('bone', 'GEBEINFÜRST', 'TRÄGT DIE KNOCHEN AUSSEN', 'IM BEINHAUS', 'RUFT ER SEINE IRRLICHTER, WECHSELN DIE FALLGITTER.'),
+  lord('storm', 'RABENFÜRST', 'GERÄDERT, NICHT GESTORBEN', 'AM RABENSTEIN', 'RUFT ER DEN BLITZ, RAUS AUS DEM WASSER.'),
   lord('hell', 'HÖLLENFÜRST', 'DER MASSIGSTE VON ALLEN', 'IN DER HÖLLE', 'TOBT DER FUNKENSTURM, SUCH DIR EIN DACH.'),
   lord('mist', 'NEBELFÜRST', 'AUS IHM WÄCHST DER WALD', 'IN DER NEBELKLAMM', 'KOMMT DIE NEBELFLUT, LAUF ZUR GLUT: DORT BLEIBT ES KLAR.'),
+  lord('sun', 'SONNENFRESSER', 'SATT IST ER NOCH LANGE NICHT', 'IM SONNENGRAB', 'RUFT ER DEN SOG, STELL DICH HINTER EINE MAUER.'),
 ];
 
 /** Wie viele der Grenzen v überschreitet – und eins dazu: 1 bis 5 */

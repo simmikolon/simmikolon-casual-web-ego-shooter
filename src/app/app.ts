@@ -33,7 +33,9 @@ import { scenery } from '../art/deko';
 import { himmelsbild } from '../art/himmel';
 
 /** Gemerkte Wahl aus der Zeit, als es neun Arenen gab: ihre Nummer damals → heute */
-const OLD_SEL: Record<number, number> = { 1: 1, 2: 2, 6: 3, 8: 4 };
+const OLD_SEL: Record<number, number> = { 1: 1, 2: 2, 6: 4, 8: 5 };
+/** ... und wer aus der Zeit kommt, als es fünf waren, bei dem rückt sie ab hier eins weiter: Der Rabenstein hat sich vor die Hölle geschoben */
+const ADDED = 3;
 
 export class App {
   /** ?bot: der Autopilot spielt */
@@ -111,7 +113,11 @@ export class App {
     // ---- Arenen: Bestwerte (je Arena und Schwierigkeitsgrad), Freischaltungen, Auswahl
     this.progress = new Progress(audio, this.bot || testWon);
     this.bag = new Bag(this.bot || testWon);
-    this.sel = clamp(Math.round(store.get('wahl', OLD_SEL[store.get('arena', 0)] ?? 0)), 0, ARENAS.length - 1);
+    const last = Math.round(store.get('wahl', OLD_SEL[store.get('arena', 0)] ?? 0));
+    const shift = store.get('wahl', -1) >= ADDED && !store.get('arenen', 0) ? 1 : 0;
+    if (shift) store.set('wahl', last + shift);
+    store.set('arenen', ARENAS.length);
+    this.sel = clamp(last + shift, 0, ARENAS.length - 1);
     if (!this.progress.open[this.sel]) this.sel = 0;
     // Zum Entwickeln: ?arena=2 (oder ?arena=krypta) lädt eine Arena direkt, auch wenn sie noch gesperrt ist
     const want = params.get('arena');
@@ -158,6 +164,7 @@ export class App {
   private enter(def: ArenaDef): void {
     this.game = new Game(def, this.audio, DIFFICULTIES[this.dsel], this.settings.klassisch);
     if (this.level !== def.id) {
+      this.r.floating = this.game.arena.hasAbyss;
       this.r.setLevel(this.game.arena.mesh, this.game.arena.lightMap, this.game.arena.w, this.game.arena.h, def.fein);
       this.r.setGlut(this.game.arena.glutMap(), this.game.arena.w, this.game.arena.h);
       this.r.setBake(this.game.arena.bake);

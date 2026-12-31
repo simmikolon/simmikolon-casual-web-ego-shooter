@@ -3,8 +3,8 @@
 // was vom Fürsten übrig ist, sitzt ihm auf dem Bauch: ein Gesicht, mit Klammern festgemacht, die Lider zugenäht, damit es nicht sieht, was es tut.
 // Zaubern kann nämlich nur das Gesicht. Zwei Ketten hängen in seinen Mundwinkeln; daran reißt ihm der Teufel das Maul auf, und was es dann schreit, sind Flüche.
 //
-// Fünf Arenen, fünf Fürsten, ein Leib: LOOKS nennt je Arena Haut, Fell, Hörner, Mantel und Glut, `finery` hängt an, was nur dieser eine hat (Pose.stowed
-// = der wievielte, die Reihenfolge steht in KINDS). Jede Bewegung gibt es darum fünfmal hintereinander (`fivefold`).
+// Sieben Arenen, sieben Fürsten, ein Leib: LOOKS nennt je Arena Haut, Fell, Hörner, Mantel und Glut, `finery` hängt an, was nur dieser eine hat (Pose.stowed
+// = der wievielte, die Reihenfolge steht in KINDS). Jede Bewegung gibt es darum siebenmal hintereinander (`eachLord`).
 //
 // Skelett und Posen: figur.ts, nur die Beine rechnet er selbst: Er geht auf Hufen (`shanks`). Die Felder heißen hier: slide = so weit ist das Maul am Bauch
 // offen (0..1), fire = so hell steht der Fluch darin (0..3), lp = [Flamme zwischen den Hörnern (0..1,6), Lider am Bauch offen (0..1), sein eigenes Maul (0..1)],
@@ -25,13 +25,15 @@ const ease = (x: number): number => ((x = clamp01(x)), x * x * (3 - 2 * x));
 const si = (ph: number, o = 0): number => Math.sin((ph + o) * TAU);
 const upTo = (n: number): number[] => Array.from({ length: n }, (_, i) => i);
 
-// ---------------------------------------------------------------- Fünf Fürsten
+// ---------------------------------------------------------------- Sieben Fürsten
 
-export const KINDS = ['gruft', 'ash', 'bone', 'hell', 'mist'] as const;
+export const KINDS = ['gruft', 'ash', 'bone', 'hell', 'mist', 'storm', 'sun'] as const;
 const ASCHE = 1,
   GEBEIN = 2,
   HOELLE = 3,
-  NEBEL = 4;
+  NEBEL = 4,
+  RABE = 5,
+  SONNE = 6;
 
 interface Look {
   hide: Col[];
@@ -51,12 +53,16 @@ interface Look {
 }
 const glow = (...c: string[]): Col[] => c.map((q) => emi(q));
 /** In diesem Schein steht er im Spiel: die Farbe seiner Glut, je Arena */
-export const SHINE: [number, number, number][] = [[0.8, 0.36, 1], [1, 0.5, 0.14], [0.66, 0.4, 1], [1, 0.36, 0.08], [0.7, 0.5, 1]];
+export const SHINE: [number, number, number][] = [[0.8, 0.36, 1], [1, 0.5, 0.14], [0.66, 0.4, 1], [1, 0.36, 0.08], [0.7, 0.5, 1], [0.36, 0.62, 1], [1, 0.74, 0.32]];
 /** Bullenhörner, Widderhörner, Schraube, Geweih, Ast: so läuft das linke */
 const BULL: V3[] = [[3.4, 8.6, 1.4], [8, 11, 0], [12.4, 12.8, 0.6], [15, 17, 3], [14.4, 22.4, 6.4]];
 const RAM: V3[] = [[3.4, 8.8, 0.6], [7.4, 13, -2.6], [12.4, 12.4, -5], [15, 7.4, -3], [13.6, 2.8, 2.4], [15.4, 3.4, 7.6]];
 const SWEEP: V3[] = [[3.2, 8.8, 1], [7.6, 13.4, -2.4], [10.6, 18.6, -4.4], [11, 24.4, -2.4], [8.4, 28.6, 2]];
 const STAG: V3[] = [[3, 9, 0.6], [6.4, 13.6, -2.2], [11, 17.6, -3.4], [13.6, 22.6, -1.6], [13, 27.6, 1.8]];
+/** ... und gezackt, wie der Blitz einschlägt */
+const JAG: V3[] = [[3.4, 8.6, 1], [9.6, 11.2, -1.4], [8.2, 17, -3], [15, 19.6, -2], [13.2, 28.4, 1.6]];
+/** ... und wie zwei Sicheln, die sich über dem Kopf fast berühren */
+const SICKLE: V3[] = [[3.6, 8.2, 0.8], [10.4, 10.6, -1.6], [15.4, 17.4, -2.6], [13.6, 26, -1.4], [5.2, 31.4, 1.2]];
 const VAST: V3[] = [[3.6, 8.4, 1.8], [9.4, 10.4, 0.4], [15, 11.8, 1.6], [18.4, 16.4, 5.4], [17.6, 22, 10.4]];
 
 const LOOKS: Look[] = [
@@ -125,8 +131,35 @@ const LOOKS: Look[] = [
     horns: STAG,
     thick: 2.6,
   },
+  // Rabenstein: gehenkt, gerädert, liegen gelassen – und die Raben haben ihm ihr Kleid dagelassen
+  {
+    hide: ramp('#0a0e14', '#161e29', '#28333f', '#3e4c58', '#5c6b74', '#84918f'),
+    fur: ramp('#05070b', '#0c1119', '#161e2a', '#24303f', '#37475a'),
+    horn: ramp('#090a0e', '#181b22', '#2c323b', '#464e58', '#697178', '#949a98'),
+    coat: ramp('#04060a', '#0a0f18', '#141c2a', '#212e42', '#34475f', '#50698a'),
+    lining: ramp('#0a0906', '#1c1a10', '#34301c', '#4e4828'),
+    pelt: ramp('#04060a', '#0b1019', '#151e2c', '#24334a', '#3c5474'),
+    face: ramp('#1c2024', '#3a4148', '#646b6c', '#8f938a', '#b4b4a2', '#d4d0ba'),
+    glow: glow('#e4f2ff', '#6cacf4', '#2a58ac', '#122a5c'),
+    horns: JAG,
+    thick: 2.8,
+  },
+  // Sonnengrab: Er hat sie gefressen. Seine Haut ist die Nacht, die danach kam, sein Gesicht am Bauch die Totenmaske aus ihrem Gold
+  {
+    hide: ramp('#07060f', '#100e20', '#1c1936', '#2e2950', '#483f6c', '#6c5f8c'),
+    fur: ramp('#040309', '#0a0814', '#141024', '#211a38', '#342a50'),
+    horn: ramp('#120b04', '#2c1c0a', '#533614', '#805822', '#ae8238', '#dcb866'),
+    coat: ramp('#05030c', '#0d0818', '#190f2c', '#2a1a46', '#432b66', '#66478c'),
+    lining: ramp('#1a0f04', '#3a220a', '#643e12', '#946220'),
+    pelt: ramp('#1a0f05', '#3a240a', '#634212', '#90681f', '#c0923a'),
+    face: ramp('#2e1c08', '#5e3e12', '#946a22', '#c4963a', '#e6be62', '#f8e2a0'),
+    glow: glow('#fff0bc', '#f0ac38', '#a05c10', '#4a2606'),
+    horns: SICKLE,
+    thick: 3,
+  },
 ];
 const HOOF = ramp('#070506', '#141012', '#26201f', '#3e3531', '#5c5048', '#82746a');
+const WOOD = ramp('#0b0907', '#1b1610', '#32291d', '#4d4030', '#6d5c46', '#8f7c60');
 const IRON = ramp('#08090c', '#15181d', '#282d34', '#40474f', '#5f6871', '#8b949b', '#bcc3c5');
 const GOLD = ramp('#2c1a06', '#5f3b0c', '#9a6714', '#d09a2a', '#f3cb58', '#fff0aa');
 const RUBY = emi('#a81428');
@@ -164,6 +197,8 @@ const hide =
       s.l -= 0.04;
       return;
     }
+    // im Leib des Sonnenfressers stehen noch Sterne
+    if (kind === SONNE && m > 0.955) return q.off ? s.ramp[4] : LOOKS[SONNE].glow[n > 0.5 ? 0 : 1];
     if (n > 0.74) s.l -= 0.1;
     else if (n < 0.2) s.l += 0.05;
     if (m > 0.9) s.l += 0.1;
@@ -1096,6 +1131,63 @@ function finery(p: Puppet, q: Pose, C: M3, o: V3, N: M3, no: V3, A: Arm[]): void
       const a = w((noise(i, 2) - 0.5) * 34, 24 - t * 34, (noise(i, 3) - 0.5) * 26);
       p.ball(C, low(a, 1), [0, 0, 0], v(0.55, 0.55, 0.55), G, { group: 155, tex: () => G[t < 0.5 ? 1 : 2] });
     }
+  } else if (kind === RABE) {
+    // das Rad, auf das sie ihn geflochten haben, trägt er noch auf dem Rücken: schief, und ein Stück fehlt
+    const R = 21,
+      hub: V3 = [2, 24, -12.4];
+    const rim = (a: number, r: number): V3 => w(hub[0] + Math.cos(a) * r, hub[1] + Math.sin(a) * r, hub[2] - 1.6 * Math.sin(a));
+    const grain = (t: Spot): void => void (t.l += 0.1 * Math.sin(t.y * 1.9) - 0.04);
+    p.ball(C, w(...hub), [0, 0, 0], v(3, 3, 2), WOOD, { group: 160, tex: (t) => (Math.hypot(t.x, t.y) < 1.5 * K ? void (t.ramp = IRON) : grain(t)) });
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * TAU + 0.2;
+      // (eine Speiche ist gesplittert)
+      p.limb(rim(a, 2), rim(a, i === 2 ? 11 : R - 0.8), 1.05 * K, (i === 2 ? 0.3 : 0.85) * K, C[2], WOOD, { group: 161 + (i & 1), tex: grain });
+    }
+    for (let i = 0; i < 16; i++) {
+      if (i === 3 || i === 4) continue;
+      const a = (i / 16) * TAU + 0.2;
+      p.limb(rim(a, R), rim(a + TAU / 16, R), 1.5 * K, 1.5 * K, C[2], WOOD, { group: 163 + (i % 3 === 0 ? 1 : 0), tex: (t) => (t.t < 0.16 ? void (t.ramp = IRON) : grain(t)) });
+      if (i % 4 === 1) p.limb(rim(a, R + 1), rim(a, R + 4.4), 0.8 * K, 0.15 * K, C[2], IRON, { group: 165 });
+    }
+    // Rabenfedern: ein Kragen, der über beide Schultern sticht
+    for (const s of [1, -1]) for (let i = 0; i < 9; i++) {
+      const u = i / 8;
+      const a = add(A[s > 0 ? 0 : 1].sh, turn(C, v(s * (1.6 - 7 * u), 4.6 - 1.2 * Math.abs(u - 0.4), 4.4 - 11 * u))),
+        l = 7.4 + 4 * noise(i, s + 6);
+      const d = norm(add(turn(C, [s * (1.1 - 0.5 * u), 0.62 + 0.5 * noise(i, s + 9), 0.35 - 0.9 * u]), mul(q.wind, 0.4)));
+      p.limb(a, add(a, mul(d, l * K)), 1.5 * K, 0.2 * K, C[2], L.pelt, { group: 166 + (i & 1), tex: (t) => (lit && q.fire >= 1 && Math.abs(t.x) < 0.22 * K && t.t > 0.2 ? G[2] : void (t.l += Math.abs(t.x) < 0.24 * K ? 0.3 : -0.06 + 0.12 * Math.sin(t.t * 26))) });
+    }
+  } else if (kind === SONNE) {
+    // hinter seinen Hörnern hängt, was er geworden ist: ein Loch in der Welt, darum die Scheibe aus dem, was von der Sonne übrig ist. Sie läuft um
+    const hub: V3 = [0, 33, -11.5],
+      M = times(C, rot(0, 0, 13));
+    const rim = (a: number, r: number): V3 => at(M, w(...hub), v(Math.cos(a) * r * 1.12, Math.sin(a) * r * 0.92, -2 * Math.sin(a)));
+    p.ball(M, w(...hub), [0, 0, 0], v(9.6, 8, 1.2), L.coat, { group: 170, tex: () => (lit ? 0x05030a : L.coat[0]) });
+    for (const [k, r, n, dick] of [[0, 10.6, 20, 0.85], [1, 13, 16, 1], [2, 15.8, 16, 1.1], [2, 18.4, 12, 0.6], [3, 20.8, 12, 0.5]] as const) {
+      for (let i = 0; i < n; i++) {
+        // (Lücken wandern um einen Schritt je Umlauf, so schließt sich die Bewegung)
+        if (r > 12 && noise(i, r) > 0.74) continue;
+        const a = ((i + q.wave * (r > 16 ? 1 : 2)) / n) * TAU;
+        const hell = lit && (Math.cos(a) < 0.1 ? k : Math.min(3, k + 1));
+        p.limb(rim(a, r), rim(a + (TAU / n) * 1.04, r), dick * K, dick * K, C[2], G, { group: 171 + (Math.floor(r) % 5), tex: (t) => (lit ? G[Number(hell)] : void ((t.ramp = L.horn), (t.l -= 0.2))) });
+      }
+    }
+    // Strahlen aus Gold stehen von beiden Schultern ab, zwei sind abgebrochen
+    for (const s of [1, -1]) for (let i = 0; i < 6; i++) {
+      const u = i / 5,
+        kurz = (i === 1 && s > 0) || (i === 4 && s < 0);
+      const a = add(A[s > 0 ? 0 : 1].sh, turn(C, v(s * (1.8 - 5 * u), 4.4 - 1.1 * Math.abs(u - 0.4), 4.6 - 10.5 * u)));
+      const d = norm(turn(C, [s * (1.15 - 0.55 * u), 0.7 + 0.3 * (i & 1), 0.5 - 1.1 * u])),
+        l = kurz ? 3.4 : i & 1 ? 9.6 : 7;
+      p.limb(a, add(a, mul(d, l * K)), 1.5 * K, (kurz ? 1.1 : 0.18) * K, C[2], L.pelt, { group: 178 + (i & 1), tex: (t) => (lit && q.fire >= 1 && t.t > 0.55 ? G[1] : void (t.l += Math.abs(t.x) < 0.3 * K ? 0.26 : -0.08)) });
+    }
+    // Scherben der Sonne kreisen um ihn
+    if (lit) for (let i = 0; i < 5; i++) {
+      const a = (i / 5 + q.wave * 0.2) * TAU,
+        c = w(Math.cos(a) * 26, 15 + 4 * Math.sin(a * 2 + i), Math.sin(a) * 20),
+        d = v(0.8 * Math.sin(i * 2), 2.4, 0.6);
+      p.limb(sub(c, d), add(c, d), 1.5 * K, 0.2 * K, C[2], G, { group: 180 + (i & 1), tex: (t) => G[Math.abs(t.x) < 0.5 * K ? 0 : 1] });
+    }
   }
   void N;
   void no;
@@ -1752,11 +1844,11 @@ function riven(i: number): Pose {
   });
 }
 
-/** Jede Bewegung mit jedem der fünf Fürsten */
-const fivefold = (poses: Pose[]): Pose[] => KINDS.flatMap((_, j) => poses.map((q) => ({ ...q, stowed: j })));
+/** Jede Bewegung mit jedem der sieben Fürsten */
+const eachLord = (poses: Pose[]): Pose[] => KINDS.flatMap((_, j) => poses.map((q) => ({ ...q, stowed: j })));
 
 function moves(): Partial<Record<MoveName, Move>> {
-  const all = (poses: Pose[], dirs: 8 | 5 | 3 = 8): Move => ({ dirs, poses: fivefold(poses) });
+  const all = (poses: Pose[], dirs: 8 | 5 | 3 = 8): Move => ({ dirs, poses: eachLord(poses) });
   const still = st();
   return {
     wache: all(upTo(6).map(waits)),

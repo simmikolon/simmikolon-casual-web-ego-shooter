@@ -3,8 +3,10 @@
 import type { Himmelsbild, Himmelsname } from '../../art/himmel';
 import { KLOSTER_FS } from './kloster';
 import { KRYPTA_FS } from './krypta';
+import { RABENSTEIN_FS } from './rabenstein';
+import { SONNENGRAB_FS } from './sonnengrab';
 
-export const HIMMEL_FS: Record<Himmelsname, string> = { kloster: KLOSTER_FS, krypta: KRYPTA_FS };
+export const HIMMEL_FS: Record<Himmelsname, string> = { kloster: KLOSTER_FS, krypta: KRYPTA_FS, rabenstein: RABENSTEIN_FS, sonnengrab: SONNENGRAB_FS };
 
 /** Hält das gemalte Bild auf der Grafikkarte. Karten mit gerechnetem Himmel laden nichts davon. */
 export class Himmel {

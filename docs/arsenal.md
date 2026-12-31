@@ -88,7 +88,7 @@ Dazu die **besondere Munition**. Jede gehört zu einer Waffe, hat ihren eigenen 
   einmal 10,5 und schleudert sie davon. Schwere zieht er langsamer, ein Koloss übersteht ihn manchmal. Fürsten rühren sich nicht und bekommen knapp
   die Hälfte ab. Auch ihre Geschosse biegen ab und verschwinden darin, Leichen und Blut rutschen hinterher, und Splittergranaten, die in der Nähe
   fliegen oder liegen, gehen in seiner Mitte hoch. Ihn selbst zieht er ein wenig, tut ihm aber nichts und zieht ihn nie in die Glut. Hinter Mauern
-  wirkt er nicht, höchstens drei stehen zugleich offen. Zahlen: `WAFFEN`, `GRANATEN` und oben in `weapons/riss.ts`.
+  wirkt er nicht, höchstens drei stehen zugleich offen. Über der Leere des Sonnengrabs hält er seine Beute fest, bis er zufällt: Dann stürzen alle. Zahlen: `WAFFEN`, `GRANATEN` und oben in `weapons/riss.ts`.
 - **Das Plasmagewehr** feuert Bolzen, die einbiegen: Jeder merkt sich beim Abschuss, wer dem Fadenkreuz am nächsten steht (bis gut 17 Grad daneben, 26
   Schritt weit), und fliegt zu ihm. Fällt der vorher, sucht er sich den nächsten auf seinem Weg. Er durchschlägt nichts und sprengt nichts. Es frisst
   dieselben Zellen wie die Plasmakanone: Aus einer Ladung werden vier Bolzen (`je`). Zahlen: `WAFFEN` und oben in `weapons/bolzen.ts`.
@@ -113,6 +113,9 @@ Dazu die **besondere Munition**. Jede gehört zu einer Waffe, hat ihren eigenen 
   die Entladung verändern (`Rules.perks`).
 - **Raum der Brut:** Unter `KÄMPFEN` hängt alles am Gürtel, und nichts geht aus – ein Schießstand.
 - **Bestwerte** stehen auf einer eigenen Tafel, Arenen schaltet man mit beidem frei.
+
+**Am Sonnengrab** gähnt zwischen den Inseln die Leere. Kein Rückstoß und kein Riss bringt den Spieler dort über den Rand, Munition und Waffen treiben ans
+nächste Ufer. Granaten, die hineinfallen, sind fort.
 
 ### Die zweite Taste
 
@@ -291,3 +294,5 @@ Stehen sie unter den festen (`art/deko/`), rücken dort alle anderen, und der Ra
 - Munition ist eher reichlich. Wird sie nie knapp, ist `BOX_HP` die Schraube dafür.
 - Nach Welle 8 kommt nichts Neues mehr. Alle zehn Zifferntasten sind vergeben; jede weitere Waffe teilt sich eine mit einer anderen (gleicher `platz`).
 - **Weitere Sorten** sind schnell gebaut, für Uzi und Chaingun gibt es noch keine. Ab vier Sorten für eine Waffe wird die Reihe über dem Magazin breit.
+- Rabenstein und Sonnengrab sind mit dem Relikt eingestellt. Mit den klassischen Waffen sind beide deutlich schwerer: Der Autopilot (Templer, je 12
+  Partien) hält dort 503 statt 803 und 519 statt 961 Sekunden durch.

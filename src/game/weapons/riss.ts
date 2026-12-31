@@ -97,7 +97,7 @@ export class Risse {
       z -= s * 0.12;
     }
     A.airBox(x, z, 0.1, LUFT);
-    const boden = A.surfaceAt(x, z);
+    const boden = A.inAbyss(x, z) ? A.hoverAt(x, z) : A.surfaceAt(x, z);
     y = clamp(y, boden + 1.25, Math.max(boden + 1.25, LUFT.hi - 1.2));
     const offen = this.list.filter((r) => !r.zu);
     if (offen.length >= MOST) offen[0].t = Math.max(offen[0].t, STEHT);
@@ -151,6 +151,11 @@ export class Risse {
         // (der Rückstoß trägt ihn: Er klingt von selbst ab, sobald der Sog nachlässt)
         e.kx = (nx - nz * SOG.kreis * r.dreh) * v;
         e.kz = (nz + nx * SOG.kreis * r.dreh) * v;
+        // (über der Leere hält er sie: Sie stürzen erst, wenn er zusammenfällt)
+        if (A.inAbyss(e.x, e.z)) {
+          e.y = Math.max(e.y, A.hoverAt(e.x, e.z));
+          e.vy = 0;
+        }
         const nah = k * clamp(1.15 - d / 2.8, 0, 1);
         e.sog ??= { k: 0, x: r.x, y: r.y, z: r.z, weg: -1 };
         Object.assign(e.sog, { k: Math.max(e.sog.k, damp(e.sog.k, nah, 10, dt)), x: r.x, y: r.y, z: r.z });
@@ -261,7 +266,7 @@ export class Risse {
         d = Math.hypot(dx, dz);
       if (p.orbit || p.homing || d > weite || d < 0.8 || !A.los(r.x, r.z, p.x, p.z, A.shot)) continue;
       const v = Math.min(2.6 * k * dt, d - 0.8) / d;
-      if (A.inLava(p.x + dx * v, p.z + dz * v)) continue;
+      if (A.inPit(p.x + dx * v, p.z + dz * v)) continue;
       p.x += dx * v;
       p.z += dz * v;
     }
@@ -280,8 +285,8 @@ export class Risse {
     g.shake = Math.max(g.shake, (0.42 * k) / (1 + d * 0.28));
     if (g.dead || g.dash.t > 0 || d > SPIELER.weit || d < 0.5 || !A.los(g.x, g.z, r.x, r.z, A.shot)) return;
     const v = (SPIELER.sog * k * (1 - d / SPIELER.weit) ** 0.7 * dt) / d;
-    // (in die Glut zieht er ihn nie)
-    if (!A.inLava(g.x + (dx / d) * 0.4, g.z + (dz / d) * 0.4)) A.moveStep(g, dx * v, dz * v, PLAYER_R);
+    // (in die Glut und in die Leere zieht er ihn nie)
+    if (!A.inPit(g.x + (dx / d) * 0.4, g.z + (dz / d) * 0.4)) A.moveStep(g, dx * v, dz * v, PLAYER_R);
   }
 
   // ---------------------------------------------------------------- Er fällt in sich zusammen

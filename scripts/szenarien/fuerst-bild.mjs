@@ -1,4 +1,4 @@
-// Die fünf Fürsten, gezeichnet (ihre Regeln: fuerst.mjs): Jeder steigt in seiner Arena aus dem Boden und schreit, stampft, wirft den Mantel und ruft; seine
+// Die sieben Fürsten, gezeichnet (ihre Regeln: fuerst.mjs): Jeder steigt in seiner Arena aus dem Boden und schreit, stampft, wirft den Mantel und ruft; seine
 // Flüche haben sein Gesicht. Er schreitet, umkreist, flieht. Rückt man ihm auf den Leib, frisst das Gesicht ihn auf. Bei einem Drittel bricht das Horn, und er tobt.
 // Jeder Tod: gekippt, gefressen, geholt, mitten im Zauber zerrissen, gesprengt; über der Glut; der Zoo.
 import { bis, gilt, ruhe } from './lib/trupp.mjs';
@@ -117,7 +117,8 @@ const arena = (id, nr) => ({
 });
 
 export default [
-  ...['gruft', 'krypta', 'beinhaus', 'hoelle', 'klamm'].map(arena),
+  // (in der Reihenfolge ihrer Gesichter, siehe KINDS in art/fuerst.ts)
+  ...['gruft', 'krypta', 'beinhaus', 'hoelle', 'klamm', 'rabenstein', 'sonnengrab'].map(arena),
   { name: 'fürst-bild: schreitet, umkreist und weicht, von allen Seiten', url, watch: W, steps: [START, RUHE, ['eval', einer()], ['update', 20, 10], ...[0, 1, 2, 3].flatMap(() => [['update', 24, 8], ...BILD]), ['eval', reigen(1800)], ...BILD] },
   { name: 'fürst-bild: zu nah: das Gesicht frisst ihn, und anderswo spuckt es ihn aus', url, watch: W, steps: [START, RUHE, ['eval', einer('', 2.6)], ['update', 10, 5], ['eval', HOLT(3)], ...[8, 8, 6].flatMap((n) => [['update', n, 4], ...BILD]), ['eval', bis(`${E}.state !== 2`)], ['eval', gilt(`Math.hypot(${E}.x - g.x, ${E}.z - g.z) > 3`)], ['eval', `(g) => { const e = ${E}; g.yaw = Math.atan2(e.z - g.z, e.x - g.x); return 0; }`], ...[4, 8, 12].flatMap((n) => [['update', n, 4], ...BILD])] },
   {

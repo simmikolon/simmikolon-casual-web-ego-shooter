@@ -28,7 +28,7 @@ export class Leaper {
     tmpDir.x = tmpDir.z = 0;
     if (e.state === S_CHASE) {
       // zu Fuß muss er um die Glut herum – sein Satz aber trägt darüber hinweg
-      const clear = see || (A.hasLava && dist < d.reach && A.los(e.x, e.z, g.x, g.z, A.solid));
+      const clear = see || (A.hasPit && dist < d.reach && A.los(e.x, e.z, g.x, g.z, A.solid));
       if (!see || dist > 5.5) {
         tmpDir.x = nx * spd;
         tmpDir.z = nz * spd;
@@ -53,7 +53,7 @@ export class Leaper {
       e.leapZ = uz;
       let far = Math.min(dist + 1.3, LEAP_MAX);
       // über die Glut hinweg, aber nie mitten hinein: dann lieber kürzer
-      if (A.hasLava) while (far > 1 && A.inLava(e.x + ux * far, e.z + uz * far)) far -= 0.5;
+      if (A.hasPit) while (far > 1 && A.inPit(e.x + ux * far, e.z + uz * far)) far -= 0.5;
       e.leapD = e.leapT = far / LEAP_SPEED;
       e.struck = false;
       e.swept = null;

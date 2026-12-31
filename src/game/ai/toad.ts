@@ -122,7 +122,7 @@ export class Toad {
       const cx = Math.floor(s.x),
         cz = Math.floor(s.z);
       const wall = cx < 0 || cz < 0 || cx >= A.w || cz >= A.h || A.shot[cz * A.w + cx] === 1;
-      const floor = wall ? 0 : A.inLava(s.x, s.z) ? A.surfaceAt(s.x, s.z) : Math.max(A.groundAt(s.x, s.z), 0);
+      const floor = wall ? 0 : A.inPit(s.x, s.z) ? A.surfaceAt(s.x, s.z) : Math.max(A.groundAt(s.x, s.z), 0);
       if (wall || s.y < floor - 0.08) {
         // an einer Mauer oder Kante zerplatzt: keine Pfütze
         s.done = true;
@@ -183,7 +183,7 @@ export class Toad {
   pool(x: number, z: number, y: number, r: number, life: number): boolean {
     const g = this.g;
     const A = g.arena;
-    if (A.inLava(x, z) || A.inWater(x, z) || Number.isNaN(A.levelAt(x, z, r * 0.5))) return false;
+    if (A.inPit(x, z) || A.inWater(x, z) || Number.isNaN(A.levelAt(x, z, r * 0.5))) return false;
     if (this.puddles.length >= PUDDLE_MAX) this.puddles.shift();
     this.puddles.push({ x, y, z, r, t: 0, life, rot: Math.random() * 6.283 });
     return true;
@@ -270,7 +270,7 @@ export class Toad {
     const A = g.arena;
     for (const s of this.globs) {
       drawGlob(r, cam, s, time, rx, rz);
-      const fy = (A.inLava(s.tx, s.tz) ? A.surfaceAt(s.tx, s.tz) : Math.max(A.groundAt(s.tx, s.tz), 0)) + 0.03;
+      const fy = (A.inPit(s.tx, s.tz) ? A.surfaceAt(s.tx, s.tz) : Math.max(A.groundAt(s.tx, s.tz), 0)) + 0.03;
       const k = clamp(s.t / s.T, 0, 1);
       const pulse = 0.65 + 0.35 * Math.sin(time * 26);
       r.add.ring(s.tx, fy, s.tz, GLOB_R * (1.8 - 0.8 * k), BILE[0], BILE[1], BILE[2], 0.3 + 0.5 * k);

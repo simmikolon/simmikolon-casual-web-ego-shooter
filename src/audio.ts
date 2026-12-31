@@ -1,6 +1,7 @@
 // Sound komplett aus der WebAudio-API synthetisiert – keine Audiodateien.
 // Effekte + ein kleiner Step-Sequencer, dessen Musik mit dem Rausch-Level anzieht.
 import { clamp } from './core/util';
+import { Regen } from './klang/gewitter';
 
 const midi = (m: number): number => 440 * Math.pow(2, (m - 69) / 12);
 
@@ -97,6 +98,9 @@ export class Audio {
   private mistVol = -1;
   private lastDoor = 0;
   private lastDoorShut = 0;
+
+  /** Der Rabenstein: Regen (siehe setRain) */
+  private rain: Regen | null = null;
 
   private paused = false;
 
@@ -1183,6 +1187,12 @@ export class Audio {
     if (Math.abs(v - this.mistVol) < 0.01) return;
     this.mistVol = v;
     this.mistGain.gain.setTargetAtTime(v * 0.42, ctx.currentTime, 0.4);
+  }
+
+  /** Es regnet: v = wie sehr es schüttet (0 = gar nicht), roof = 1: man steht unter einem Dach. Die Quelle entsteht erst, wenn sie gebraucht wird. */
+  setRain(v: number, roof: number): void {
+    if (!this.ctx || (v <= 0 && !this.rain)) return;
+    (this.rain ??= new Regen(this.ctx, this.noise, this.sfxBus)).set(v, roof);
   }
 
   // ---------------------------------------------------------------- Das Grauen

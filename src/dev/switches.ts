@@ -69,6 +69,10 @@ export const testWave = (g: Game): void => {
   if (params.has('funkensturm') && g.arena.hasEmbers) g.hell.start(2.5, Number(params.get('funkensturm')) || 12);
   // &nebel: in der Nebelklamm kündigt sich gleich die Nebelflut an (&nebel=N: sie steht N Sekunden)
   if (params.has('nebel')) g.mist.start(2.5, Number(params.get('nebel')) || 15);
+  // &gewitter: am Rabenstein laden sich gleich Räder auf (&gewitter=N: so viele, sonst alle vier)
+  if (params.has('gewitter')) g.gewitter.start(Number(params.get('gewitter')) || 4, 2.6);
+  // &sog: überm Sonnengrab holt das Schwarze Loch gleich Atem (&sog=N: es zieht N Sekunden)
+  if (params.has('sog') && g.sog.on) g.sog.start(2.5, Number(params.get('sog')) || 5);
 };
 
 /** Was kommen darf (?kern, ?nur, ?ohne), gilt von der ersten Sekunde an – in die Hand gibt das noch nichts. */

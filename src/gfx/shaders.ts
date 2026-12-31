@@ -416,7 +416,10 @@ bool sunken(vec3 n){
   if (vWorld.y < uFlip.x + 0.002) return true;
   // (über tieferem Boden ist unter der Höhe des Spiegels Luft: dort hat er nichts zu suchen)
   ivec2 at = ivec2(clamp(vWorld.xz + n.xz * 0.5, vec2(0.0), vec2(textureSize(uOcc, 0)) - 1.0));
-  return texelFetch(uOcc, at, 0).a * 12.75 < uFlip.x - 0.1;
+  float h = texelFetch(uOcc, at, 0).a * 12.75;
+  // (schwebende Inseln, uFlip.y = 2: eine Mauer am Abgrund hat gar keinen Boden vor sich – sie steht trotzdem im Spiegel)
+  if (uFlip.y > 1.5 && h < 0.02) return false;
+  return h < uFlip.x - 0.1;
 }
 // der Boden selbst lässt es durch ein Raster hindurch, je flacher der Blick, desto mehr
 bool pierced(vec3 n, float a){
@@ -447,6 +450,24 @@ void main(){
   // (kein „vNormal.y > 0.5 &&“ davor, auch wenn es Arbeit spart – pierced() prüft das selbst: daran hängt sich der
   // Direct3D-Compiler auf, und auf der Xbox und unter Windows startet das Spiel nicht mehr)
   else if (pierced(vNormal, texture(uTiles, vec3(vUV, vLayer)).a)) discard;
+  o = vec4(0.0);
+}`;
+
+// Schwebende Inseln: nur der blanke Boden, wo er durchbrochen ist – hier und nirgends sonst darf das Spiegelbild stehen (siehe Renderer.floating)
+export const LEVEL_HOLES_FS = `${HEAD}
+precision highp sampler2DArray;
+in vec3 vWorld;
+in vec2 vUV;
+flat in float vLayer;
+flat in vec3 vNormal;
+uniform sampler2DArray uTiles;
+uniform sampler2D uOcc;
+uniform vec3 uCamPos;
+out vec4 o;
+${BAYER}
+${GLOSS}
+void main(){
+  if (!pierced(vNormal, texture(uTiles, vec3(vUV, vLayer)).a)) discard;
   o = vec4(0.0);
 }`;
 

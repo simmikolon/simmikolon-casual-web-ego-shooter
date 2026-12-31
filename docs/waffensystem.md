@@ -1,6 +1,6 @@
 # Eine Waffe, die mit dem Spieler wächst
 
-Stand: Das Relikt begann als Spielprobe im Klosterhof und ist jetzt die einzige Waffe in allen fünf Arenen. Das alte Arsenal (MG, Uzis,
+Stand: Das Relikt begann als Spielprobe im Klosterhof und ist jetzt die einzige Waffe in allen Arenen. Das alte Arsenal (MG, Uzis,
 Sonderwaffen) und die Waffen des Turms sind gelöscht. Wo hier noch Zahlen dazu stehen, sind es Messungen von damals: Daran ist das Relikt abgestimmt.
 
 **In einem Satz:** Man hat eine einzige Waffe, das Relikt, und jede Entscheidung im Spiel sieht man ihr an.
